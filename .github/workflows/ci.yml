@@ -1,8 +1,7 @@
 name: CI
 
 on:
-  push:
-  pull_request:
+  # Cloud copy: manual runs only (keeps GitHub activity small; the PC repo runs the full set).
   workflow_dispatch:
 
 concurrency:

@@ -6,18 +6,7 @@ name: Polygon Phishing
 # and zipped) and WAV (zipped), and the full-length "Lava Works" music video
 # (Track 9, Puppet Stage's foundry style, made as MP4 on Windows).
 on:
-  push:
-    paths:
-      - "apps/puppet_stage/lib/src/mv/**"
-      - "apps/puppet_stage/lib/src/look.dart"
-      - "apps/puppet_stage/lib/src/moves.dart"
-      - "apps/puppet_stage/integration_test/mv_video_test.dart"
-      - "apps/chip_tracker/tool/polygon_skies/**"
-      - "apps/chip_tracker/lib/**"
-      - "packages/chip_synth/**"
-      - "packages/fx_kit/**"
-      - "packages/mp3_kit/**"
-      - ".github/workflows/polygon_skies.yml"
+  # Cloud copy: manual runs only (keeps GitHub activity small; the PC repo runs the full set).
   workflow_dispatch:
 
 concurrency:

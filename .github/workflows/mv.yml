@@ -5,14 +5,7 @@ name: Music video takes
 # its video as MP4 (Windows, where video_encoder writes MP4), and publishes
 # them as the mv-takes-latest pre-release.
 on:
-  push:
-    paths:
-      - "apps/puppet_stage/lib/src/mv/**"
-      - "apps/puppet_stage/lib/src/moves.dart"
-      - "tool/album/lib/band.dart"
-      - "tool/album/lib/style_songs.dart"
-      - "apps/puppet_stage/integration_test/mv_video_test.dart"
-      - ".github/workflows/mv.yml"
+  # Cloud copy: manual runs only (keeps GitHub activity small; the PC repo runs the full set).
   workflow_dispatch:
     inputs:
       from_bar:

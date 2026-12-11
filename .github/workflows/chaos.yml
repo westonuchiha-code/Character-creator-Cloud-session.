@@ -7,15 +7,7 @@
 name: Chaos
 
 on:
-  push:
-    paths:
-      - "apps/character_creator/**"
-      - "packages/pad_input/**"
-      - "packages/app_shell/**"
-      - "packages/character_kit/**"
-      - "packages/ride_kit/**"
-      - "packages/room_kit/**"
-      - ".github/workflows/chaos.yml"
+  # Cloud copy: manual runs only (keeps GitHub activity small; the PC repo runs the full set).
   workflow_dispatch:
 
 concurrency:
