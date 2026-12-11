@@ -12,6 +12,7 @@ import 'design.dart';
 import 'geometry.dart';
 import 'registry.dart';
 
+part 'book_paint.dart';
 part 'treasure_paint.dart';
 
 /// The page's size in PS1 texels.

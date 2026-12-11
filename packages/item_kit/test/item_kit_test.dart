@@ -18,7 +18,8 @@ void main() {
     for (final d in gameItemPresets) {
       expect(ItemKit.validate(d), isEmpty, reason: d.name);
       final m = buildItemModel(d);
-      expect(m.triangleCount, greaterThan(50), reason: d.name);
+      // (A thin soft-cover book is a plain slab: a dozen triangles.)
+      expect(m.triangleCount, greaterThan(d.family == 'book' ? 10 : 50), reason: d.name);
       if (d.family == 'potion') {
         expect(m.info.volumeMl, greaterThan(5), reason: d.name);
       }
@@ -145,7 +146,7 @@ void main() {
   });
 
   test('keys, coins and gems: ready-made sets, repair, shuffle', () {
-    for (final fam in ['key', 'coin', 'gem']) {
+    for (final fam in ['key', 'coin', 'gem', 'book']) {
       expect(ItemKit.presetsOf(fam).length, greaterThanOrEqualTo(8), reason: fam);
       expect(familyOf(fam).ready, isTrue);
       final start = ItemKit.startOf(fam);
@@ -160,7 +161,7 @@ void main() {
         expect(ItemKit.validate(a), isEmpty, reason: '$fam $seed');
         expect(jsonEncode(a.toJson()),
             jsonEncode(ItemKit.shuffle(start, null, seed).toJson()));
-        expect(buildItemModel(a).triangleCount, greaterThan(20));
+        expect(buildItemModel(a).triangleCount, greaterThan(fam == 'book' ? 10 : 20));
       }
     }
     // A potion's slot on a key is refused; a key's bit must fit its shaft.
@@ -174,6 +175,93 @@ void main() {
     // POG milk caps are card or plastic.
     expect(ItemKit.repair(const GameItemDesign(
         family: 'coin', parts: {'coinShape': 'pog'})).part('coinFinish'), 'card');
+  });
+
+  test('books: every type builds, with sizes of its own', () {
+    expect(familyOf('book').ready, isTrue);
+    expect(familyOf('scroll').ready, isFalse);
+    final types = [for (final o in ItemKit.slot('bookType')!.options) o.id];
+    expect(types, hasLength(8));
+    final presets = ItemKit.presetsOf('book');
+    for (final t in types) {
+      expect(presets.any((d) => d.part('bookType') == t), isTrue, reason: t);
+    }
+    final dims = <String, List<double>>{};
+    for (final t in types) {
+      final d = ItemKit.repair(GameItemDesign(family: 'book', parts: {'bookType': t}));
+      expect(ItemKit.validate(d), isEmpty, reason: t);
+      // Each type's own material, spine and page edges are among its options.
+      for (final s in ['bookMaterial', 'bookSpine', 'bookEdges']) {
+        expect(ItemKit.slot(s)!.optionsFor(d).any((o) => o.id == d.part(s)), isTrue,
+            reason: '$t $s');
+      }
+      final m = buildItemModel(d);
+      final (lo, hi) = m.info.bounds;
+      expect(lo.y, closeTo(0, 1e-9), reason: t);
+      expect(m.triangleCount, greaterThan(10), reason: t);
+      dims[t] = [hi.y - lo.y, hi.x - lo.x, hi.z - lo.z];
+      expect(m.info.family, 'book');
+    }
+    // Real sizes: a tome is big and fat, a comic thin, a picture book wide.
+    expect(dims['tome']![2], greaterThan(dims['novel']![2] * 2));
+    expect(dims['comic']![2], lessThan(0.008));
+    expect(dims['picture']![1], greaterThan(dims['picture']![0]));
+    expect(dims['magazine']![0], greaterThan(dims['paperback']![0] * 1.4));
+    // A type fixes what does not fit it: no bands on a comic, no spiral
+    // except on a notebook, no gilding on a paperback.
+    GameItemDesign book(String type, Map<String, String> parts) =>
+        ItemKit.repair(GameItemDesign(family: 'book', parts: {'bookType': type, ...parts}));
+    expect(book('comic', {'bookSpine': 'bands'}).part('bookSpine'), isNot('bands'));
+    expect(book('novel', {'bookSpine': 'spiral'}).part('bookSpine'), isNot('spiral'));
+    expect(book('notebook', {'bookSpine': 'spiral'}).part('bookSpine'), 'spiral');
+    expect(book('paperback', {'bookEdges': 'gilded'}).part('bookEdges'), isNot('gilded'));
+    expect(book('tome', {'bookEdges': 'gilded'}).part('bookEdges'), 'gilded');
+    expect(ItemKit.validate(GameItemDesign(
+        family: 'book', parts: {'bookType': 'comic', 'bookSpine': 'bands'})), isNotEmpty);
+    // Changing the type brings the new type's own choices.
+    expect(book('tome', {}).part('bookMaterial'), 'leather');
+    expect(book('magazine', {}).part('bookSpine'), 'stapled');
+  });
+
+  test('book sliders change the size, wear changes the picture', () {
+    final b = ItemKit.startOf('book');
+    (double, double, double) size(GameItemDesign d) {
+      final (lo, hi) = buildItemModel(d).info.bounds;
+      return (hi.y - lo.y, hi.x - lo.x, hi.z - lo.z);
+    }
+
+    final base = size(b);
+    expect(size(b.withSlider('bookHeight', 1)).$1, greaterThan(base.$1 * 1.2));
+    expect(size(b.withSlider('bookWidth', -1)).$2, lessThan(base.$2 * 0.8));
+    expect(size(b.withSlider('bookThick', 1)).$3, greaterThan(base.$3 * 1.4));
+    final worn = buildItemModel(b.withSlider('bookWear', 1)).page;
+    final fresh = buildItemModel(b.withSlider('bookWear', 0)).page;
+    expect(worn, isNot(equals(fresh)));
+    // Every thickness stays a real book (pages between the boards).
+    for (final t in ItemKit.slot('bookType')!.options) {
+      for (final v in [-1.0, 1.0]) {
+        final d = ItemKit.repair(GameItemDesign(
+            family: 'book', parts: {'bookType': t.id}, sliders: {'bookThick': v}));
+        expect(size(d).$3, greaterThan(0.002), reason: t.id);
+      }
+    }
+  });
+
+  test('a book exports its own game data', () {
+    final m = buildItemModel(ItemKit.repair(
+        ItemKit.presetsOf('book').firstWhere((d) => d.part('bookType') == 'manga')));
+    final side = jsonDecode(itemSidecar(m)) as Map;
+    expect(side['family'], 'book');
+    expect(side['type'], 'manga');
+    expect(side['readsRightToLeft'], isTrue);
+    expect(side['heightMm'], greaterThan(150));
+    expect(side['spine'], hasLength(3));
+    expect(side['coverMaterial'], isA<String>());
+    expect(side['spineStyle'], isA<String>());
+    final j = _glbJson(exportItemGlb(m));
+    final names = [for (final n in j['nodes'] as List) (n as Map)['name']];
+    expect(names, containsAll(['hold', 'spine']));
+    expect(names, isNot(contains('spout')));
   });
 
   test('keys, coins and gems export their own game data', () {

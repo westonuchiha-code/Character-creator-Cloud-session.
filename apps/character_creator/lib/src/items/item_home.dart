@@ -350,6 +350,7 @@ class ItemHomeState extends State<ItemHome>
       'key' => Icons.vpn_key,
       'coin' => Icons.monetization_on,
       'gem' => Icons.diamond,
+      'book' => Icons.menu_book,
       _ => Icons.local_drink,
     };
     Widget art(GameItemDesign r) =>
@@ -485,6 +486,8 @@ class ItemHomeState extends State<ItemHome>
       ('coin', 'cap') => 'Edge',
       ('gem', 'label') => 'Close up',
       ('gem', 'cap') => 'Table',
+      ('book', 'label') => 'Cover',
+      ('book', 'cap') => 'Spine',
       _ => _viewNames[v] ?? v,
     };
   }

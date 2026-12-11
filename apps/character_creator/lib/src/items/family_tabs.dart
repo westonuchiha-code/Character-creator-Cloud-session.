@@ -1,6 +1,6 @@
 part of 'item_tabs.dart';
 
-// The pages of keys, coins and gems (potions are [itemCategories]).
+// The pages of keys, coins, gems and books (potions are [itemCategories]).
 
 /// A key: the type (family and bow), the bow, the stem, the bit, the
 /// metal and what hangs on its ring.
@@ -108,4 +108,38 @@ final List<ItemCategory> gemCategories = [
         NoteRow('A crystal cluster sits on its own rock.'),
     ]),
   ], area: 'setting'),
+];
+
+/// A book: the type (family and kind of book), its size, cover, spine
+/// and page edges.
+final List<ItemCategory> bookCategories = [
+  ItemCategory('type', 'Type', Icons.category_outlined, [
+    ItemPage('Type', 'item', _typeRows),
+  ], area: 'type'),
+  ItemCategory('size', 'Size', Icons.height, [
+    ItemPage('Size', 'item', (c) => [
+      ?_slider(c, 'bookHeight'),
+      ?_slider(c, 'bookWidth'),
+      ?_slider(c, 'bookThick'),
+    ]),
+  ], area: 'shape'),
+  ItemCategory('cover', 'Cover', Icons.menu_book_outlined, [
+    ItemPage('Cover', 'label', (c) => [
+      ?_slot(c, 'bookMaterial', 'label'),
+      ..._colours(c, const ['bookCover', 'bookAccent', 'bookInk']),
+      ?_slider(c, 'bookWear'),
+    ]),
+  ], area: 'cover'),
+  ItemCategory('spine', 'Spine', Icons.view_column_outlined, [
+    ItemPage('Spine', 'cap', (c) => [
+      ?_slot(c, 'bookSpine', 'cap'),
+      ..._colours(c, const ['bookMetal']),
+    ]),
+  ], area: 'spine'),
+  ItemCategory('pages', 'Pages', Icons.article_outlined, [
+    ItemPage('Page edges', 'item', (c) => [
+      ?_slot(c, 'bookEdges', 'item'),
+      ..._colours(c, const ['bookPages']),
+    ]),
+  ], area: 'pages'),
 ];

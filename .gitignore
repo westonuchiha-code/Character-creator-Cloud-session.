@@ -33,3 +33,6 @@ Thumbs.db
 # Generated exports and mocap caches stay out of git (GitHub rules)
 exports/characters/
 apps/puppet_stage/tool/mocap/**/*.npz
+
+# Review pictures for the owner (not for git)
+review/

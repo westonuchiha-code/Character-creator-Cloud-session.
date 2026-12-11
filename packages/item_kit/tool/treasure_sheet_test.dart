@@ -2,11 +2,12 @@
 // (PS1 look):
 //   keys1   every key bow (first keys)
 //   half    bows, bits, shafts, collars, finishes, coins so far
+//   books   every book type, two angles each
 //   final   every part per family, the ready-made sets, the Type page
 //           is drawn by the app's layout tool
 //
 //   flutter test tool/treasure_sheet_test.dart --dart-define=OUT=/some/dir
-//     --dart-define=SHEET=keys1|half|final
+//     --dart-define=SHEET=keys1|half|final|books
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -86,7 +87,11 @@ class _Sheet {
 
 Future<void> _fonts() async {
   final l = FontLoader('Inter');
-  for (final path in ['C:/Windows/Fonts/arial.ttf', 'C:/Windows/Fonts/arialbd.ttf']) {
+  for (final path in [
+    'C:/Windows/Fonts/arial.ttf',
+    'C:/Windows/Fonts/arialbd.ttf',
+    '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
+  ]) {
     final f = File(path);
     if (f.existsSync()) {
       l.addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
@@ -129,6 +134,23 @@ void main() {
   test('treasure sheets', () async {
     await _fonts();
     Directory(out).createSync(recursive: true);
+    if (which == 'books') {
+      // Every book type: its ready-made look from the front and from the
+      // spine's side.
+      final types = ItemKit.slot('bookType')!.options;
+      const cw = 300.0, ch = 340.0;
+      final s = _Sheet(cw * 4, 60 + 4 * ch + 10, 'Books - every type, two angles (front / spine side)');
+      for (final (i, o) in types.indexed) {
+        final d = ItemKit.repair(
+            ItemKit.presetsOf('book').firstWhere((b) => b.part('bookType') == o.id));
+        final x = (i % 2) * cw * 2, y = 60 + (i ~/ 2) * ch;
+        await s.cell(d, x, y, cw, ch, shot: 'item', label: o.label);
+        await s.cell(d, x + cw, y, cw, ch, shot: 'cap', label: 'spine side');
+      }
+      await s.save('$out/books_halfway.png');
+      return;
+    }
+
     final bows = ItemKit.slot('bow')!.options;
     final bowItems = [
       for (final (i, o) in bows.indexed)

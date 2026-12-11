@@ -1,5 +1,6 @@
 // Flush-surface check (package:engine3d/flush_check.dart) for every
 // container with every cap it takes (with a label, liquid and floaties),
+// every book type with every spine it takes (at its size extremes),
 // and every ready-made item: each drawn alone from 16 turns at 3 heights
 // (48 views), the engine's order against a depth-buffered drawing of the
 // same triangles. Wrong pixels per 10000 must stay under [_limit], and no
@@ -37,6 +38,33 @@ Iterable<GameItemDesign> everyCombo() sync* {
           },
         ),
       );
+    }
+  }
+}
+
+/// Books: every type with every spine, cover material and page edge it
+/// takes (rotating), at the slider extremes too.
+Iterable<GameItemDesign> bookCombos() sync* {
+  var i = 0;
+  for (final t in ItemKit.slot('bookType')!.options) {
+    final probe = ItemKit.repair(GameItemDesign(family: 'book', parts: {'bookType': t.id}));
+    final mats = ItemKit.slot('bookMaterial')!.optionsFor(probe);
+    final edges = ItemKit.slot('bookEdges')!.optionsFor(probe);
+    for (final s in ItemKit.slot('bookSpine')!.optionsFor(probe)) {
+      for (final v in const [-1.0, 0.0, 1.0]) {
+        i++;
+        yield ItemKit.repair(GameItemDesign(
+          name: 'book:${t.id}+${s.id}+$v',
+          family: 'book',
+          parts: {
+            'bookType': t.id,
+            'bookSpine': s.id,
+            'bookMaterial': mats[i % mats.length].id,
+            'bookEdges': edges[i % edges.length].id,
+          },
+          sliders: {'bookThick': v, 'bookHeight': -v * 0.5, 'bookWidth': v * 0.7},
+        ));
+      }
     }
   }
 }
@@ -94,7 +122,7 @@ void main() {
     final out = StringBuffer();
     final bad = <String>[];
     final only = Platform.environment['FLUSH_ONLY'];
-    for (final d in [...everyCombo(), ...familyCombos(), ...gameItemPresets]) {
+    for (final d in [...everyCombo(), ...familyCombos(), ...bookCombos(), ...gameItemPresets]) {
       if (only != null && !d.name.contains(only)) continue;
       final v = await buildItemNode(d);
       final scene = Scene(sky: 0xFF000000)..root.add(v.root);

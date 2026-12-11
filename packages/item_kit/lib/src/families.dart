@@ -1,4 +1,4 @@
-/// The families after potions: keys, coins and gems. Their slots,
+/// The families after potions: keys, coins and gems (books: books.dart). Their slots,
 /// colours, sliders and ready-made items (the rules are [ItemKit]'s).
 library;
 
@@ -328,7 +328,7 @@ String? familyDefault(String slot, GameItemDesign d) {
     'coinFinish' => pog ? 'card' : 'gold',
     'faceStyle' => pog ? 'printed' : 'stamped',
     'faceBg' => pog ? 'burst' : 'plain',
-    _ => null,
+    _ => bookDefault(slot, d),
   };
 }
 
@@ -338,6 +338,7 @@ const followMain = <String, List<String>>{
   'key': ['bowCover', 'shaft', 'bit', 'collar', 'keyFinish'],
   'coin': ['coinFinish', 'faceStyle', 'faceBg', 'rim'],
   'gem': ['setting'],
+  'book': bookFollowMain,
   'potion': ['cap', 'material'],
 };
 
