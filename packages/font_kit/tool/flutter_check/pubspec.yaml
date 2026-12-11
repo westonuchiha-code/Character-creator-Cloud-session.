@@ -1,0 +1,17 @@
+name: font_kit_flutter_check
+description: "Loads font_kit's exported .ttf into Flutter's own text engine and draws the review sheet. Not part of the package."
+publish_to: 'none'
+
+environment:
+  sdk: ^3.14.0
+  flutter: '>=3.3.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  font_kit:
+    path: ../..
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

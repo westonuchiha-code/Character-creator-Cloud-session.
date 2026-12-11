@@ -1,0 +1,16 @@
+name: font_kit
+description: "Our own pixel fonts: a font format, text layout and drawing into pixel buffers, and exports to TrueType (.ttf), PNG glyph sheets with BMFont-style metrics, and JSON (Asset Locker kind 'font')."
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  pixel_kit:
+    path: ../pixel_kit
+  image: ^4.13.1
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.26.0

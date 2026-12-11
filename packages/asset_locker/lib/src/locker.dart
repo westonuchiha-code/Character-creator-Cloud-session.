@@ -18,6 +18,7 @@ enum AssetType {
   picture('Pictures', 'Picture'),
   video('Videos', 'Video'),
   model('Models', '3D model'),
+  font('Fonts', 'Font'),
   other('Other', 'Other');
 
   const AssetType(this.folder, this.label);

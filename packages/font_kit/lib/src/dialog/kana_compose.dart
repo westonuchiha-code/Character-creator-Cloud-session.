@@ -1,0 +1,60 @@
+import '../glyph.dart';
+import 'hiragana.dart';
+import 'katakana.dart';
+import 'strokes.dart';
+
+const _dakuten = ['.#.#', '.#.#', '#.#.'];
+const _handakuten = ['.##.', '#..#', '.##.'];
+
+/// Small kana: the full-size strokes shrunk into an 8 x 7 box, low in the cell.
+void addSmallKana(Map<int, Glyph> glyphs, Map<String, String> strokes) {
+  smallKana.forEach((small, big) {
+    final rows = strokesToRows(strokes[big]!, width: 8, height: 7, scale: 0.7);
+    glyphs[small.runes.first] = Glyph.parse(
+      rows.split('/').take(usedRows(rows)).join('/'),
+      top: 4,
+      left: 1,
+      advance: 12,
+    );
+  });
+}
+
+/// Voiced (dakuten) and half-voiced (handakuten) kana: the base kana with
+/// its top right corner cleared and the mark drawn there.
+void addVoicedKana(Map<int, Glyph> glyphs) {
+  void make(String voiced, String bases, List<String> mark) {
+    final vs = voiced.runes.toList(), bs = bases.runes.toList();
+    for (var i = 0; i < vs.length; i++) {
+      glyphs[vs[i]] = _withMark(glyphs[bs[i]]!, mark);
+    }
+  }
+
+  make(hiraganaVoiced, hiraganaVoicedBase, _dakuten);
+  make(katakanaVoiced, katakanaVoicedBase, _dakuten);
+  make(hiraganaHalfVoiced, hiraganaHalfVoicedBase, _handakuten);
+  make(katakanaHalfVoiced, katakanaHalfVoicedBase, _handakuten);
+}
+
+Glyph _withMark(Glyph base, List<String> mark) {
+  // Work in cell rows: the base starts at row [base.top] (1).
+  final h = base.top + base.height;
+  final grid = List.generate(h, (_) => List<bool>.filled(11, false));
+  for (var y = 0; y < base.height; y++) {
+    for (var x = 0; x < base.width; x++) {
+      if (base.ink(x, y)) grid[base.top + y][x] = true;
+    }
+  }
+  // Clear room (with a dot of space) around the mark.
+  for (var y = 0; y <= 3 && y < h; y++) {
+    for (var x = 6; x < 11; x++) {
+      grid[y][x] = false;
+    }
+  }
+  for (var y = 0; y < mark.length; y++) {
+    for (var x = 0; x < mark[y].length; x++) {
+      if (mark[y][x] == '#') grid[y][7 + x] = true;
+    }
+  }
+  final rows = grid.map((r) => r.map((b) => b ? '#' : '.').join()).join('/');
+  return Glyph.parse(rows, top: 0, advance: base.advance);
+}

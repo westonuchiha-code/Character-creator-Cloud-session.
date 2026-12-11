@@ -428,6 +428,11 @@ packages/    # shared Dart/Flutter packages
              #   light_capture - webcam frames on Windows/Linux, brightness or colour (BGRA,
              #                   `color: true, width: N`); the official camera plugin can't
              #                   stream frames on Windows
+             #   font_kit      - our own pixel fonts: PixelFont/Glyph format (JSON kind 'font'),
+             #                   text layout + drawing (wrap, align, scale, outline, shadow) into
+             #                   pixel buffers/sprites, exports: real .ttf (pure Dart), PNG sheet +
+             #                   BMFont-style metrics; first font "Dialog" (Latin, Latin-1, kana);
+             #                   tool/flutter_check = loads the .ttf into Flutter + review sheet
              #   video_kit     - pure-Dart live video: VideoFrame (ARGB), YUV420 conversion,
              #                   VideoEffect + knobs, 19 hardware/signal effects (allEffects),
              #                   Chip Cam clip format (ClipWriter / VideoClip, .lfclip)

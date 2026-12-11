@@ -217,6 +217,7 @@ IconData assetIcon(AssetType t) => switch (t) {
   AssetType.picture => Icons.photo_outlined,
   AssetType.video => Icons.movie_outlined,
   AssetType.model => Icons.view_in_ar_outlined,
+  AssetType.font => Icons.text_fields,
   AssetType.other => Icons.insert_drive_file_outlined,
 };
 
