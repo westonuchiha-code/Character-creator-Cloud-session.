@@ -1,0 +1,74 @@
+// Flush-surface check for rooms (package:engine3d/flush_check.dart):
+// every catalogue object shut and open, room shells with each kind of
+// opening and every finish, and the ready-made rooms
+// (test/flush_subjects.dart: a new object, finish or sample is in it by
+// itself), each drawn from 16 turns at 3 heights from above, the
+// engine's order against a depth-buffered drawing of the same
+// triangles. Wrong pixels per 10000 of the model's must stay under its
+// limit (measured 2026-12-09 after the sort groups and the flush fixes;
+// before them the TV was at 620, the bed 944, the mug 1887), and no two
+// triangles of an object or a shell may lie flat on each other
+// (docs/MODEL_RULES.md). tool/flush_measure_test.dart prints them all.
+import 'package:flutter_test/flutter_test.dart';
+import 'package:room_kit/room_kit.dart' show apartmentBuilding;
+
+import 'flush_subjects.dart';
+
+/// Wrong pixels per 10000, at most (the rest: [_newLimit]).
+const _limits = <String, int>{
+  'obj:plant': 13,
+  'obj:crate:open': 7,
+  // (Shells measured again 2026-12-09 after the walls closed all four
+  // corners (bigger spaces): every one the same or lower.)
+  'shell:start:concrete': 4,
+  'shell:doorOpenIn:cream': 9,
+  'shell:doorOpenOut:white': 5,
+  'shell:windows:mint': 5,
+  'shell:wideWindow:stripes': 5,
+  'shell:doorsAround:brick': 13,
+  // (The plain door shell open again, on the star wallpaper: the plain
+  // door's own numbers, 9 on cream above.)
+  'shell:doorOpenIn:pkPaperStars': 9,
+  'shell:start:whitePlaster': 4,
+  'shell:start:pkPaperOrbit': 4,
+  'room:Living room': 6,
+  'room:Office lobby': 4,
+  'room:Bedroom': 14,
+  // (The biplane rides, measured 2026-12-09: six planes' struts, rails
+  // and arm lamps seen small from the check's distance; each plane by
+  // itself is under 1.)
+  'obj:rdBiplanes': 6,
+  'obj:rdBiplanesB': 7,
+};
+
+/// A subject not in [_limits]: an object or a shell, a full room.
+int _newLimit(String name) => name.startsWith('room:') ? 25 : 5;
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test('rooms and their objects draw their layers in order', () async {
+    final bad = <String>[];
+    for (final s in [...objectSubjects(), ...await roomSubjects()]) {
+      final r = checkSubject(s);
+      if (r.per10k > (_limits[s.name] ?? _newLimit(s.name)) ||
+          r.coplanar * 1e4 > 0.5) {
+        bad.add('$r');
+      }
+      s.dispose?.call();
+    }
+    expect(bad, isEmpty);
+  }, timeout: const Timeout(Duration(minutes: 25)));
+
+  // The building generator's rooms (Sunny Court: 24 units, halls and
+  // stairwells), each a full room.
+  test("the apartment building's rooms draw in order", () async {
+    final bad = <String>[];
+    for (final r in apartmentBuilding.rooms) {
+      final s = await roomSubject('room:${r.design.name}', r.design);
+      final res = checkSubject(s);
+      if (res.per10k > _newLimit(s.name)) bad.add('$res');
+      s.dispose?.call();
+    }
+    expect(bad, isEmpty);
+  }, timeout: const Timeout(Duration(minutes: 10)));
+}

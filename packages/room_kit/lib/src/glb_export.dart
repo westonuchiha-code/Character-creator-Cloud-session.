@@ -1,0 +1,364 @@
+/// A room as a binary glTF 2.0 file (.glb), as apps/character_creator's
+/// EXPORTS.md sets out: metres, +y up, unlit materials with the light
+/// baked into COLOR_0, PNG textures. Every wall is whole (a game cuts
+/// away the walls whose `inward` faces away from its camera); each
+/// object is a node carrying its logic tags and state in its extras, its
+/// moving parts (a lid, doors, a drawer) child nodes on their pivots.
+library;
+
+import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:character_kit/facet.dart' show argbToPng;
+import 'package:engine3d/engine3d.dart';
+
+import 'build.dart';
+import 'design.dart';
+import 'skater_art.dart';
+
+const _float = 5126, _ubyte = 5121, _ushort = 5123, _uint = 5125;
+const _arrayBuffer = 34962, _elementBuffer = 34963;
+
+final _linear = Uint8List.fromList([
+  for (var v = 0; v < 256; v++)
+    (255 *
+            (v / 255 <= 0.04045
+                ? v / 255 / 12.92
+                : math.pow((v / 255 + 0.055) / 1.055, 2.4)))
+        .round(),
+]);
+
+/// The materials, in the file's order.
+const roomGlbMaterials = [
+  'floor',
+  'walls',
+  'ceiling',
+  'shell',
+  'objects',
+  'glow',
+  'glass',
+];
+
+/// [d] as a .glb (pure: run it off the UI thread).
+Uint8List exportRoomGlb(RoomDesign d) => exportRoomModelGlb(buildRoomModel(d));
+
+Uint8List exportRoomModelGlb(RoomModel m) {
+  final data = BytesBuilder(copy: false);
+  final views = <Map<String, Object?>>[];
+  final accessors = <Map<String, Object?>>[];
+  var length = 0;
+
+  int view(Uint8List bytes, {int? target}) {
+    final pad = (4 - length % 4) % 4;
+    if (pad > 0) {
+      data.add(Uint8List(pad));
+      length += pad;
+    }
+    views.add({
+      'buffer': 0,
+      'byteOffset': length,
+      'byteLength': bytes.length,
+      'target': ?target,
+    });
+    data.add(bytes);
+    length += bytes.length;
+    return views.length - 1;
+  }
+
+  int accessor(
+    int view,
+    int type,
+    int count,
+    String kind, {
+    List<double>? min,
+    List<double>? max,
+    bool normalized = false,
+  }) {
+    accessors.add({
+      'bufferView': view,
+      'componentType': type,
+      'count': count,
+      'type': kind,
+      if (normalized) 'normalized': true,
+      'min': ?min,
+      'max': ?max,
+    });
+    return accessors.length - 1;
+  }
+
+  Uint8List bytesOf(TypedData t) => Uint8List.fromList(
+    t.buffer.asUint8List(t.offsetInBytes, t.lengthInBytes),
+  );
+
+  final sun = Vector3(0.4, 1, 0.3)..normalize();
+  final nodes = <Map<String, Object?>>[];
+  final meshes = <Map<String, Object?>>[];
+  var triangles = 0, vertices = 0;
+
+  // (The fixed materials, then one per object texture used: 'tex:<id>',
+  // a light's 'glow:<id>'; one that is off exports as its 'tex:<id>'.)
+  final names = [...roomGlbMaterials];
+  int materialIndex(String m) {
+    final name = m == 'dim'
+        ? 'objects'
+        : m.startsWith('dim:')
+        ? 'tex:${m.substring(4)}'
+        : m;
+    var i = names.indexOf(name);
+    if (i < 0 && name.contains(':')) {
+      names.add(name);
+      i = names.length - 1;
+    }
+    return i < 0 ? names.indexOf('objects') : i;
+  }
+
+  int? meshOf(RoomPart p, Quaternion world) {
+    final mesh = p.mesh;
+    if (mesh == null || mesh.indices.isEmpty) return null;
+    final n = mesh.vertexCount;
+    triangles += mesh.triangleCount;
+    vertices += n;
+    final cols = mesh.colors;
+    final baked = p.material != 'glow' && !p.material.startsWith('glow:');
+    // (A light that is off: its shade darker, as the 'objects' material.)
+    final dim = p.material == 'dim' || p.material.startsWith('dim:')
+        ? 0.55
+        : 1.0;
+    final colours = Uint8List(n * 4);
+    for (var i = 0; i < n; i++) {
+      final c = cols == null ? 0xFFFFFFFF : cols[i];
+      var k = 1.0;
+      if (baked) {
+        final nn = world.rotated(
+          Vector3(
+            mesh.normals[i * 3],
+            mesh.normals[i * 3 + 1],
+            mesh.normals[i * 3 + 2],
+          ),
+        );
+        k = (0.62 + 0.38 * math.max(0, nn.dot(sun))) * dim;
+      }
+      int ch(int v) => _linear[(v * k).round().clamp(0, 255)];
+      colours[i * 4] = ch(c >> 16 & 0xFF);
+      colours[i * 4 + 1] = ch(c >> 8 & 0xFF);
+      colours[i * 4 + 2] = ch(c & 0xFF);
+      colours[i * 4 + 3] = 0xFF;
+    }
+    final b = mesh.bounds;
+    final big = n > 65535;
+    meshes.add({
+      'name': p.name,
+      'primitives': [
+        {
+          'attributes': {
+            'POSITION': accessor(
+              view(bytesOf(mesh.positions), target: _arrayBuffer),
+              _float,
+              n,
+              'VEC3',
+              min: [for (final v in Float32List.fromList(b.sublist(0, 3))) v],
+              max: [for (final v in Float32List.fromList(b.sublist(3, 6))) v],
+            ),
+            'NORMAL': accessor(
+              view(bytesOf(mesh.normals), target: _arrayBuffer),
+              _float,
+              n,
+              'VEC3',
+            ),
+            'TEXCOORD_0': accessor(
+              view(bytesOf(mesh.uvs), target: _arrayBuffer),
+              _float,
+              n,
+              'VEC2',
+            ),
+            'COLOR_0': accessor(
+              view(colours, target: _arrayBuffer),
+              _ubyte,
+              n,
+              'VEC4',
+              normalized: true,
+            ),
+          },
+          'indices': accessor(
+            view(
+              big
+                  ? bytesOf(mesh.indices)
+                  : bytesOf(Uint16List.fromList(mesh.indices)),
+              target: _elementBuffer,
+            ),
+            big ? _uint : _ushort,
+            mesh.indices.length,
+            'SCALAR',
+          ),
+          'material': materialIndex(p.material),
+        },
+      ],
+    });
+    return meshes.length - 1;
+  }
+
+  int add(RoomPart p, Quaternion parent) {
+    final world = parent * p.rotation;
+    final mesh = meshOf(p, world);
+    final kids = [
+      for (final c in p.children)
+        if (c.visible && !c.stub) add(c, world),
+    ];
+    final q = p.rotation;
+    nodes.add({
+      'name': p.name,
+      'mesh': ?mesh,
+      if (p.position.length2 > 0)
+        'translation': [
+          round4(p.position.x),
+          round4(p.position.y),
+          round4(p.position.z),
+        ],
+      if ((q.w - 1).abs() > 1e-9)
+        'rotation': [round4(q.x), round4(q.y), round4(q.z), round4(q.w)],
+      if (kids.isNotEmpty) 'children': kids,
+      if (p.extras.isNotEmpty) 'extras': p.extras,
+    });
+    return nodes.length - 1;
+  }
+
+  final rootIndex = add(m.root, Quaternion.identity());
+
+  final images = <Map<String, Object?>>[];
+  for (final key in ['floor', 'walls', 'ceiling']) {
+    final (f, px) = m.textures[key]!;
+    images.add({
+      'name': key,
+      'mimeType': 'image/png',
+      'bufferView': view(argbToPng(px, f.size, f.size)),
+    });
+  }
+  final texNames = [
+    for (final n in names)
+      if (n.contains(':')) n,
+  ];
+  for (final n in texNames) {
+    final t = roomTextures[n.split(':').last]!;
+    images.add({
+      'name': n,
+      'mimeType': 'image/png',
+      'bufferView': view(argbToPng(t.pixels, t.w, t.h)),
+    });
+  }
+  Map<String, Object?> material(String name) {
+    var tex = ['floor', 'walls', 'ceiling'].indexOf(name);
+    if (texNames.contains(name)) tex = 3 + texNames.indexOf(name);
+    return {
+      'name': name,
+      'pbrMetallicRoughness': {
+        if (tex >= 0) 'baseColorTexture': {'index': tex},
+        if (name == 'glass') 'baseColorFactor': [1, 1, 1, 0.35],
+        'metallicFactor': 0,
+        'roughnessFactor': 1,
+      },
+      'extensions': {'KHR_materials_unlit': <String, Object?>{}},
+      if (name == 'glass') 'alphaMode': 'BLEND',
+      if (name == 'glass') 'doubleSided': true,
+    };
+  }
+
+  final d = m.design;
+  final json = <String, Object?>{
+    'asset': {
+      'version': '2.0',
+      'generator': 'Flutter-apps room_kit (room glTF export)',
+    },
+    'extras': {
+      'room': d.name,
+      'kind': RoomDesign.kind,
+      'units': 'metres',
+      'up': '+Y',
+      'forward': '+Z',
+      'width': d.widthM,
+      'depth': d.depthM,
+      'height': d.height,
+      'cellSize': RoomDesign.cell,
+      'grid': [d.width, d.depth],
+      'floor': d.floor,
+      'walls': d.walls,
+      'ceiling': d.ceiling,
+      'objects': d.objects.length,
+      // (Bigger spaces, version 3: the plan by rows, the floor's outline,
+      // the runs of wall, outdoors, and the levels with their stairs.)
+      'plan': d.planRows,
+      'outline': floorOutline(d),
+      'wallRuns': [for (final r in d.wallRuns) r.toJson()],
+      'outdoor': d.outdoor,
+      if (d.outdoor) ...{'fence': d.fence, 'sky': colourHex(d.sky)},
+      'levels': [
+        {'level': 0, 'height': 0},
+        if (d.decks.isNotEmpty) {'level': 1, 'decks': d.decks.length},
+      ],
+      'decks': [for (final k in d.decks) deckInfo(d, k)],
+      'triangles': triangles,
+      'vertices': vertices,
+      'textureSize': {
+        for (final k in ['floor', 'walls', 'ceiling'])
+          if (m.textures[k] case final t?) k: t.$1.size,
+      },
+      'textureFilter': 'nearest',
+      'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
+      'design': d.toJson(),
+    },
+    'extensionsUsed': ['KHR_materials_unlit'],
+    'scene': 0,
+    'scenes': [
+      {
+        'name': d.name,
+        'nodes': [rootIndex],
+      },
+    ],
+    'nodes': nodes,
+    'meshes': meshes,
+    'materials': [for (final n in names) material(n)],
+    'textures': [
+      for (var i = 0; i < images.length; i++) {'sampler': 0, 'source': i},
+    ],
+    'images': images,
+    'samplers': [
+      {'magFilter': 9728, 'minFilter': 9728, 'wrapS': 10497, 'wrapT': 10497},
+    ],
+    'accessors': accessors,
+    'bufferViews': views,
+    'buffers': [
+      {'byteLength': length},
+    ],
+  };
+
+  final text = utf8.encode(jsonEncode(json));
+  final bin = data.toBytes();
+  final jsonPad = (4 - text.length % 4) % 4;
+  final binPad = (4 - bin.length % 4) % 4;
+  final jsonLen = text.length + jsonPad, binLen = bin.length + binPad;
+  final total = 12 + 8 + jsonLen + 8 + binLen;
+  final out = Uint8List(total);
+  final bd = ByteData.sublistView(out);
+  bd.setUint32(0, 0x46546C67, Endian.little);
+  bd.setUint32(4, 2, Endian.little);
+  bd.setUint32(8, total, Endian.little);
+  bd.setUint32(12, jsonLen, Endian.little);
+  bd.setUint32(16, 0x4E4F534A, Endian.little);
+  out.setRange(20, 20 + text.length, text);
+  for (var i = 0; i < jsonPad; i++) {
+    out[20 + text.length + i] = 0x20;
+  }
+  final o = 20 + jsonLen;
+  bd.setUint32(o, binLen, Endian.little);
+  bd.setUint32(o + 4, 0x004E4942, Endian.little);
+  out.setRange(o + 8, o + 8 + bin.length, bin);
+  return out;
+}
+
+/// The JSON chunk of a .glb (tests, tools).
+Map<String, Object?> glbJson(Uint8List glb) {
+  final bd = ByteData.sublistView(glb);
+  final len = bd.getUint32(12, Endian.little);
+  return jsonDecode(utf8.decode(glb.sublist(20, 20 + len)))
+      as Map<String, Object?>;
+}

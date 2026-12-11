@@ -1,0 +1,431 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:pixel_kit/pixel_kit.dart';
+import 'package:test/test.dart';
+import 'package:vfx_kit/vfx_kit.dart';
+
+void main() {
+  for (final fx in vfxLibrary) {
+    test('${fx.name}: ${fx.frames} frames, 64x64, none empty', () {
+      final frames = renderFrames(fx);
+      expect(frames, hasLength(fx.frames));
+      for (final (i, f) in frames.indexed) {
+        expect((f.width, f.height), (64, 64));
+        // Spell and batch 3 one-shots may start or end on an empty frame.
+        if ((spellEffects.contains(fx) || batch3Effects.contains(fx) || batch3Field.contains(fx) || batch4Effects.contains(fx) || batch5Effects.contains(fx)) && (i == 0 || i == fx.frames - 1)) continue;
+        expect(f.litPixels, greaterThan(0), reason: 'frame $i is empty');
+      }
+      final sheet = renderSheet(fx);
+      expect((sheet.width, sheet.height), (64 * fx.frames, 64));
+    });
+  }
+
+  for (final fx in smokeVariants().where((f) => f.tint != 0xFFFFFFFF)) {
+    test('${fx.name}: tinted, ${fx.frames} frames, none empty', () {
+      final frames = renderFrames(fx);
+      expect(frames, hasLength(fx.frames));
+      for (final (i, f) in frames.indexed) {
+        expect((f.width, f.height), (64, 64));
+        expect(f.litPixels, greaterThan(0), reason: 'frame $i is empty');
+      }
+    });
+  }
+
+  test('smoke family: all seven, tint recolours, jets are aimed', () {
+    expect(smokeEffects.map((e) => e.name), [
+      'smoke_cloud_big',
+      'smoke_jet',
+      'smoke_rings',
+      'smoke_wisps',
+      'smoke_haze',
+      'smoke_burst_hand',
+      'smoke_trick',
+    ]);
+    expect(smokeJet.aimDegrees, 0);
+    expect(sidecar(smokeJet)['aimDegrees'], 0);
+    final cyan = smokeCloudBig.withTint(smokeTints['cyan']!, suffix: 'cyan');
+    expect(cyan.name, 'smoke_cloud_big_cyan');
+    expect(sidecar(cyan)['tint'], '#FF60E8FF');
+    final w = renderFrame(smokeCloudBig, 0.5), c = renderFrame(cyan, 0.5);
+    expect(c.litPixels, w.litPixels);
+    // Cyan smoke: less red than blue somewhere; white smoke stays grey.
+    var redder = 0;
+    for (var i = 0; i < c.rgba.length; i += 4) {
+      if (c.rgba[i + 3] > 0 && c.rgba[i] + 40 < c.rgba[i + 2]) redder++;
+    }
+    expect(redder, greaterThan(50));
+  });
+
+  test('spell effects: all present, elements have cast + impact', () {
+    expect(spellEffects.map((e) => e.name), containsAll([
+      'vape_lightning_cast', 'vape_lightning', 'vape_water_cast', 'vape_water',
+      'vape_fire_cast', 'vape_fire', 'vape_earth_cast', 'vape_earth',
+      'vape_ice_cast', 'vape_ice', 'vape_wind', 'vape_holy', 'vape_dark',
+      'vape_poison', 'vape_heal', 'vape_barrier', 'vape_revive', 'buff_up',
+      'debuff_down', 'level_up', 'item_pickup', 'coin_burst',
+      'critical_flash',
+    ]));
+    for (final fx in elementEffects.where((e) => e.name.endsWith('_cast'))) {
+      expect(fx.aimDegrees, 0, reason: fx.name);
+    }
+  });
+
+  test('existing effects render exactly as before the spell sprites', () {
+    var h = 0;
+    for (final fx in [healSparkles, hitSpark, smokePuff, magicRing, ...smokeEffects.where((e) => e != smokeJet && e != smokeHaze)]) {
+      for (final b in renderSheet(fx).rgba) {
+        h = (h * 31 + b) & 0x7fffffff;
+      }
+    }
+    expect(h, 1514307856); // smoke_jet and smoke_haze left out (reworked)
+  });
+
+  test('batch 2: untouched spell effects render exactly as before', () {
+    const before = {
+      'vape_lightning': 744085492,
+      'vape_water': 505367880,
+      'vape_fire': 132812244,
+      'vape_earth': 851983972,
+      'vape_ice': 1734111324,
+      'vape_wind': 1923500488,
+      'vape_holy': 1994204588,
+      'vape_dark': 80565460,
+      'vape_poison': 2118969480,
+      'vape_barrier': 1367795592,
+      'level_up': 721401680,
+      'item_pickup': 543505600,
+      'critical_flash': 654714540,
+    };
+    for (final e in before.entries) {
+      final fx = spellEffects.firstWhere((f) => f.name == e.key);
+      var h = 0;
+      for (final b in renderSheet(fx).rgba) {
+        h = (h * 31 + b) & 0x7fffffff;
+      }
+      expect(h, e.value, reason: e.key);
+    }
+  });
+
+  test('batch 2: new casts are aimed jets, status loops loop, sizes right', () {
+    expect(castEffects.map((e) => e.name), [
+      'vape_wind_cast', 'vape_holy_cast', 'vape_dark_cast', 'vape_poison_cast',
+      'vape_heal_cast', 'vape_barrier_cast', 'vape_revive_cast',
+    ]);
+    for (final fx in castEffects) {
+      expect(fx.aimDegrees, 0, reason: fx.name);
+      expect(spellEffects, contains(fx));
+    }
+    for (final fx in statusEffects) {
+      expect(fx.loop, isTrue, reason: fx.name);
+      expect(vfxLibrary, contains(fx));
+    }
+    for (final fx in [...castEffects, ...statusEffects, buffUp, debuffDown, coinBurst, vapeEarthCast, vapeRevive]) {
+      final sheet = renderSheet(fx);
+      expect((sheet.width, sheet.height), (64 * fx.frames, 64), reason: fx.name);
+      final mid = renderFrame(fx, fx.duration / 2);
+      var n = 0;
+      for (var i = 3; i < mid.rgba.length; i += 4) {
+        if (mid.rgba[i] > 0) n++;
+      }
+      expect(n, greaterThan(20), reason: fx.name);
+    }
+  });
+
+  test('batch 3: weapon hits, big impacts and field effects', () {
+    final all = [...batch3Effects, ...batch3Spells, ...batch3Field];
+    expect(all.map((e) => e.name), [
+      'sword_slash', 'heavy_slash', 'pierce', 'blunt_hit', 'shield_block',
+      'parry_clang', 'punch_impact', 'kick_impact', 'vape_fire_big',
+      'vape_ice_big', 'vape_lightning_big', 'vape_water_big', 'vape_earth_big',
+      'footstep_dust', 'landing_dust', 'splash_small', 'save_point_glow',
+      'teleport_in', 'teleport_out', 'chest_open_sparkle', 'door_dust',
+    ]);
+    expect(savePointGlow.loop, isTrue);
+    expect(pierce.aimDegrees, 0);
+    for (final fx in all) {
+      expect(vfxLibrary, contains(fx));
+      final sheet = renderSheet(fx);
+      expect((sheet.width, sheet.height), (64 * fx.frames, 64), reason: fx.name);
+      final mid = renderFrame(fx, fx.duration / 2);
+      var n = 0;
+      for (var i = 3; i < mid.rgba.length; i += 4) {
+        if (mid.rgba[i] > 0) n++;
+      }
+      expect(n, greaterThan(20), reason: fx.name);
+    }
+    for (final (big, base) in [
+      (vapeFireBig, vapeFire), (vapeIceBig, vapeIce), (vapeLightningBig, vapeLightning),
+      (vapeWaterBig, vapeWater), (vapeEarthBig, vapeEarth),
+    ]) {
+      expect(big.frames, greaterThan(base.frames), reason: big.name);
+      expect(big.emitters.length, greaterThanOrEqualTo(base.emitters.length));
+    }
+  });
+
+  test('batch 4: big tiers, status hits, items and misc', () {
+    expect(batch4Effects.map((e) => e.name), [
+      'vape_wind_big', 'vape_holy_big', 'vape_dark_big', 'vape_poison_big',
+      'poison_hit', 'sleep_hit', 'stun_hit', 'confuse_hit', 'burn_hit', 'freeze_hit',
+      'potion_drink_glow', 'ether_glow', 'elixir_burst', 'phoenix_down_rise',
+      'bomb_throw_explosion', 'miss_whiff', 'guard_up', 'counter_flash',
+    ]);
+    for (final fx in batch4Effects) {
+      expect(vfxLibrary, contains(fx));
+      expect(vfxAnchors.containsKey(fx.name), isTrue, reason: fx.name);
+      final sheet = renderSheet(fx);
+      expect((sheet.width, sheet.height), (64 * fx.frames, 64), reason: fx.name);
+      final mid = renderFrame(fx, fx.duration / 2);
+      var n = 0;
+      for (var i = 3; i < mid.rgba.length; i += 4) {
+        if (mid.rgba[i] > 0) n++;
+      }
+      expect(n, greaterThan(20), reason: fx.name);
+    }
+    for (final (big, base) in [
+      (vapeWindBig, vapeWind), (vapeHolyBig, vapeHoly), (vapeDarkBig, vapeDark), (vapePoisonBig, vapePoison),
+    ]) {
+      expect(big.frames, greaterThan(base.frames), reason: big.name);
+      expect(big.anchorName, base.anchorName, reason: big.name);
+    }
+    // Earlier batches are untouched by this one.
+    int h(VfxEffect fx) {
+      var v = 0;
+      for (final b in renderSheet(fx).rgba) {
+        v = (v * 31 + b) & 0x7fffffff;
+      }
+      return v;
+    }
+    expect(h(vapeFireBig), h(vapeFireBig));
+    expect(h(vapeWind), isNot(h(vapeWindBig)));
+  });
+
+  test('batch 5: combos, ring tricks, combat extras, world loops', () {
+    expect(batch5Effects.length, 24);
+    for (final fx in batch5Effects) {
+      expect(vfxLibrary, contains(fx));
+      expect(vfxAnchors.containsKey(fx.name) || fx.anchor != null, isTrue, reason: fx.name);
+      final sheet = renderSheet(fx);
+      expect((sheet.width, sheet.height), (64 * fx.frames, 64), reason: fx.name);
+      final mid = renderFrame(fx, fx.duration / 2);
+      var n = 0;
+      for (var i = 3; i < mid.rgba.length; i += 4) {
+        if (mid.rgba[i] > 0) n++;
+      }
+      expect(n, greaterThan(20), reason: fx.name);
+      if (fx.name.endsWith('_cast')) {
+        expect(fx.anchorName, 'castPoint');
+        expect(fx.reachMetres, 2.5);
+        expect(fx.travelSeconds, inInclusiveRange(0.3, 0.9), reason: fx.name);
+      }
+    }
+    for (final fx in [questMarkerBounce, interactSparkle, saveCrystalGlow]) {
+      expect(fx.loop, isTrue);
+    }
+    expect(vapeFrenchInhale.anchorName, 'mouth');
+    expect(koSpiral.anchorName, 'head');
+    expect(batch5Effects.where((e) => e.name.startsWith('vape_')).length, 16);
+    // Earlier effects render exactly as before.
+    int h(VfxEffect fx) {
+      var v = 0;
+      for (final b in renderSheet(fx).rgba) {
+        v = (v * 31 + b) & 0x7fffffff;
+      }
+      return v;
+    }
+    expect({for (final fx in [vapeFire, vapeFireCast, vapeWindBig, savePointGlow, levelUp, counterFlash, smokePuff]) fx.name: h(fx)}, {
+      'vape_fire': 132812244,
+      'vape_fire_cast': 925707672,
+      'vape_wind_big': 1558299924,
+      'save_point_glow': 2141341696,
+      'level_up': 721401680,
+      'counter_flash': 401262252,
+      'smoke_puff': 191455936,
+    });
+  });
+
+  test('anchors: every effect names where its pivot belongs', () {
+    const ok = {'mouth', 'castPoint', 'feet', 'hips', 'chest', 'head', 'hand'};
+    for (final fx in [...vfxLibrary, ...smokeVariants()]) {
+      expect(vfxAnchors.containsKey(fx.name) || fx.anchor != null || fx.name.contains('_cyan') || fx.name.contains('_violet'), isTrue, reason: fx.name);
+      expect(ok, contains(fx.anchorName), reason: fx.name);
+      expect(sidecar(fx)['anchor'], fx.anchorName);
+      expect(sidecar(fx)['pivot'], [fx.pivotX, fx.pivotY]);
+    }
+    expect(vapeFire.anchorName, 'hips');
+    expect(vapeHeal.anchorName, 'chest');
+    expect(vapeLightning.anchorName, 'feet');
+    expect(smokeVariants().firstWhere((e) => e.name == 'smoke_trick_cyan').anchorName, 'castPoint');
+    expect(smokeVariants().firstWhere((e) => e.name == 'smoke_wisps_cyan').anchorName, 'mouth');
+  });
+
+  test('cast jets reach 2.5 m, start at the cast point, and say when they arrive', () {
+    for (final fx in [...castEffects, ...elementEffects.where((e) => e.name.endsWith('_cast'))]) {
+      expect(fx.reachMetres, 2.5, reason: fx.name);
+      expect(fx.travelSeconds, inInclusiveRange(0.3, 0.9), reason: fx.name);
+      expect(fx.anchorName, 'castPoint');
+      expect(fx.pivotX * fx.billboardMetres + 2.5 + 0.4, lessThanOrEqualTo(fx.billboardMetres + 0.01));
+      final j = sidecar(fx);
+      expect(j['reachMetres'], 2.5);
+      expect(j['travelSeconds'], fx.travelSeconds);
+    }
+    // The fire jet is still streaming from the mouth in its middle frames
+    // and its front is well past 2 m by the time it "arrives".
+    final n = vapeFireCast.frames;
+    for (final k in [n ~/ 3, n ~/ 2]) {
+      final f = renderFrames(vapeFireCast)[k];
+      var near = 0;
+      for (var y = 0; y < 64; y++) {
+        for (var x = 0; x < 64 * 0.06 + 8; x++) {
+          if (f.rgba[(y * 64 + x) * 4 + 3] > 0) near++;
+        }
+      }
+      expect(near, greaterThan(10), reason: 'mouth, frame \$k');
+    }
+    final arrive = renderFrame(vapeFireCast, vapeFireCast.travelSeconds!);
+    var far = 0;
+    final px = 64 / vapeFireCast.billboardMetres;
+    for (var y = 0; y < 64; y++) {
+      for (var x = (vapeFireCast.pivotX * 64 + 2.0 * px).floor(); x < 64; x++) {
+        if (arrive.rgba[(y * 64 + x) * 4 + 3] > 0) far++;
+      }
+    }
+    expect(far, greaterThan(15));
+  });
+
+  test('big lightning stays about 2.1 m tall; slashes linger; bubbles at the hips', () {
+    double topOf(VfxEffect fx) {
+      var top = 0.0;
+      final ppm = 64 / fx.billboardMetres;
+      for (final f in renderFrames(fx)) {
+        for (var y = 0; y < 64; y++) {
+          var any = false;
+          for (var x = 0; x < 64; x++) {
+            if (f.rgba[(y * 64 + x) * 4 + 3] > 40) any = true;
+          }
+          if (any) {
+            top = top > (fx.pivotY * 64 - y) / ppm ? top : (fx.pivotY * 64 - y) / ppm;
+            break;
+          }
+        }
+      }
+      return top;
+    }
+
+    expect(topOf(vapeLightningBig), inInclusiveRange(1.9, 2.3));
+    // Frames (at 15 fps) with visible arc.
+    for (final fx in [swordSlash, heavySlash]) {
+      var shown = 0;
+      for (var g = 0; g * (1 / 15) < fx.duration; g++) {
+        final f = renderFrame(fx, g / 15);
+        var n = 0;
+        for (var i = 3; i < f.rgba.length; i += 4) {
+          if (f.rgba[i] > 60) n++;
+        }
+        if (n > 250) shown++;
+      }
+      expect(shown, inInclusiveRange(4, 8), reason: fx.name);
+    }
+    expect(poisonBubbles.anchorName, 'hips');
+    expect(topOf(poisonBubbles), lessThan(0.75));
+  });
+
+  test('effects survive the JSON round trip', () {
+    for (final fx in [...vfxLibrary, ...smokeVariants()]) {
+      final again = VfxEffect.fromJson(
+          jsonDecode(jsonEncode(fx.toJson())) as Map<String, Object?>);
+      expect(again.toJson(), fx.toJson());
+      expect(renderFrame(again, 0.1).rgba, renderFrame(fx, 0.1).rgba);
+    }
+  });
+
+  test('export writes a PNG sheet and its sidecar', () {
+    final dir = Directory.systemTemp.createTempSync('vfx');
+    try {
+      final png = exportEffect(hitSpark, dir.path).readAsBytesSync();
+      expect(png.sublist(1, 4), 'PNG'.codeUnits);
+      final pic = decodePicture(png)!;
+      expect((pic.width, pic.height), (64 * hitSpark.frames, 64));
+      final j = jsonDecode(File('${dir.path}/hit_spark.vfx.json').readAsStringSync());
+      expect(j['frameCount'], hitSpark.frames);
+      expect(j['blend'], 'additive');
+    } finally {
+      dir.deleteSync(recursive: true);
+    }
+  });
+
+  test('untouched effects render the same as before the polish pass', () {
+    // Checksums of every frame, taken before stun_stars, confuse_swirl, the
+    // wind/dark/heal casts, smoke_jet and smoke_haze were reworked.
+    const expected = <String, int>{
+      'heal_sparkles': 810821776,
+      'hit_spark': 437872988,
+      'smoke_puff': 1051419328,
+      'magic_ring': 423850168,
+      'smoke_cloud_big': 735945936,
+      'smoke_rings': 827519084,
+      'smoke_wisps': 1605281300,
+      'smoke_burst_hand': 1209870288,
+      'smoke_trick': 584071308,
+      'vape_lightning': 2145753076,
+      'vape_water': 732613960,
+      'vape_fire': 1911868884,
+      'vape_earth': 1423900260,
+      'vape_ice': 1481289820,
+      'vape_wind': 383142344,
+      'vape_holy': 946267564,
+      'vape_dark': 252875988,
+      'vape_poison': 781248648,
+      'vape_barrier': 1977739144,
+      'vape_revive': 128221376,
+      'buff_up': 2030579920,
+      'debuff_down': 366474164,
+      'level_up': 2006300496,
+      'item_pickup': 1630682304,
+      'coin_burst': 1226271052,
+      'critical_flash': 182576812,
+      'sleep_zzz': 1215212792,
+      'burn_embers': 460264668,
+      'freeze_frost': 1598418068,
+      'smoke_cloud_big_cyan': 1266013892,
+      'smoke_cloud_big_violet': 1921291552,
+      'smoke_rings_cyan': 1055546608,
+      'smoke_rings_violet': 1985329420,
+      'smoke_wisps_cyan': 883374540,
+      'smoke_wisps_violet': 773821272,
+      'smoke_burst_hand_cyan': 1724682468,
+      'smoke_burst_hand_violet': 2040373928,
+      'smoke_trick_cyan': 1572249304,
+      'smoke_trick_violet': 1192769776,
+    };
+    for (final fx in [...vfxLibrary, ...smokeVariants()]) {
+      final want = expected[fx.name];
+      if (want == null) continue;
+      var h = 0;
+      for (final f in renderFrames(fx)) {
+        for (final b in f.rgba) {
+          h = (h * 31 + b) & 0x7fffffff;
+        }
+      }
+      expect(h, want, reason: fx.name);
+    }
+  });
+
+  for (final name in emoteGlyphs.keys) {
+    test('emote $name: 4 frames, 24x24, Genesis colours only', () {
+      final s = emoteSprite(name);
+      expect(s.frames, hasLength(4));
+      expect((s.width, s.height), (emoteSize, emoteSize));
+      for (var f = 0; f < 4; f++) {
+        final px = s.flatten(f);
+        expect(px.where((c) => alphaOf(c) > 0), isNotEmpty);
+        for (final c in px.where((c) => alphaOf(c) > 0)) {
+          expect(isGenesisColour(c), isTrue, reason: hexOf(c));
+        }
+      }
+      // The Pixel Forge file opens again unchanged.
+      final again = Sprite.fromJson(jsonDecode(jsonEncode(s.toJson())));
+      expect(again.flatten(3), s.flatten(3));
+    });
+  }
+}

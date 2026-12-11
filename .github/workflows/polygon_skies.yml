@@ -1,0 +1,152 @@
+name: Polygon Phishing
+
+# Renders "Polygon Phishing" by Professor Polyangle (apps/chip_tracker/tool/polygon_skies: every part a
+# Chip Tracker song, mixed by our own code) and publishes it as the
+# polygon-phishing-latest pre-release: 12 instrumental tracks as MP3 (one by one
+# and zipped) and WAV (zipped), and the full-length "Lava Works" music video
+# (Track 9, Puppet Stage's foundry style, made as MP4 on Windows).
+on:
+  push:
+    paths:
+      - "apps/puppet_stage/lib/src/mv/**"
+      - "apps/puppet_stage/lib/src/look.dart"
+      - "apps/puppet_stage/lib/src/moves.dart"
+      - "apps/puppet_stage/integration_test/mv_video_test.dart"
+      - "apps/chip_tracker/tool/polygon_skies/**"
+      - "apps/chip_tracker/lib/**"
+      - "packages/chip_synth/**"
+      - "packages/fx_kit/**"
+      - "packages/mp3_kit/**"
+      - ".github/workflows/polygon_skies.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: polygon-phishing-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        runner: [make_polygon_skies, make_mellow, make_mid, make_hard]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+      - name: Linux audio headers (flutter_recorder's build hook needs them)
+        run: sudo apt-get update -q && sudo apt-get install -y -q libasound2-dev
+      - name: Render
+        working-directory: apps/chip_tracker
+        env:
+          OUT: ${{ github.workspace }}/out
+        run: |
+          flutter pub get
+          flutter test --timeout none tool/polygon_skies/${{ matrix.runner }}_test.dart
+          ls -l "$OUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tracks-${{ matrix.runner }}
+          path: |
+            out/*.mp3
+            out/*.wav
+            out/*.songmap.json
+          retention-days: 3
+
+  publish:
+    needs: render
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: apps/chip_tracker/tool/polygon_skies/cover
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: tracks-*
+          merge-multiple: true
+          path: out
+      - name: Package
+        run: |
+          cd out
+          ls -l
+          test "$(ls *.mp3 | wc -l)" -eq 12
+          # (the song maps are for the music video job, not the album)
+          mkdir -p ../maps && mv *.songmap.json ../maps/
+          mkdir -p "../pack/mp3/Polygon Phishing" "../pack/wav/Polygon Phishing"
+          cp *.mp3 "../pack/mp3/Polygon Phishing/"
+          cp *.wav "../pack/wav/Polygon Phishing/"
+          cover=../apps/chip_tracker/tool/polygon_skies/cover/cover_1280.png
+          cp "$cover" ../Polygon-Phishing-cover.png
+          cp "$cover" "../pack/mp3/Polygon Phishing/cover.png"
+          cp "$cover" "../pack/wav/Polygon Phishing/cover.png"
+          (cd ../pack/mp3 && zip -qr ../../Polygon-Phishing-MP3.zip "Polygon Phishing")
+          (cd ../pack/wav && zip -qr ../../Polygon-Phishing-WAV.zip "Polygon Phishing")
+      - name: Replace the polygon-phishing-latest pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # the album's old name
+          gh release delete polygon-skies-latest --cleanup-tag --yes || true
+          gh release delete polygon-phishing-latest --cleanup-tag --yes || true
+          gh release create polygon-phishing-latest Polygon-Phishing-MP3.zip out/*.mp3 \
+            Polygon-Phishing-WAV.zip Polygon-Phishing-cover.png \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "Polygon Phishing - Professor Polyangle (latest render)" \
+            --notes "Professor Polyangle: the soundtrack to an imaginary 1998 3D platformer, played on old sound chips (SNES, Genesis, Amiga, C64, AdLib, SCC, POKEY, VRC6) in a jazz hop style. Rendered by apps/chip_tracker/tool/polygon_skies from ${GITHUB_SHA::7}: 12 instrumental tracks as MP3 (320 kbps, one by one and zipped) and WAV (zipped). Every part is a Chip Tracker song in apps/chip_tracker/samples/polygon_skies."
+
+  music-video:
+    # Track 9, "Lava Works": Puppet Stage directs the whole song (the exact
+    # song map the renderer wrote beside the WAV, style "foundry") and renders
+    # it in the real app on Windows, where video_encoder writes H.264 + AAC
+    # MP4 with Media Foundation. 64 bars = 2:47 at 960x720, 30 fps (~5000
+    # frames); a few hours at most (the job limit is 6).
+    needs: publish
+    runs-on: windows-latest
+    timeout-minutes: 345
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: tracks-make_hard
+          path: music
+      - name: Render the video
+        shell: bash
+        working-directory: apps/puppet_stage
+        run: |
+          ls -l ../../music
+          flutter pub get
+          mkdir -p ../../video
+          # No FROM_BAR / TO_BAR: the whole song (take 3 = SEED 3, the one whose
+          # contact sheets were checked).
+          flutter test integration_test/mv_video_test.dart -d windows --timeout none \
+            --dart-define=STYLE=foundry --dart-define=SEED=3 \
+            "--dart-define=WAV=${{ github.workspace }}/music/09_lava_works.wav" \
+            "--dart-define=MAP=${{ github.workspace }}/music/09_lava_works.songmap.json" \
+            "--dart-define=OUT=${{ github.workspace }}/video"
+          ls -l ../../video
+          mv ../../video/foundry.mp4 "../../video/Lava-Works-music-video.mp4"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lava-works-video
+          path: video/*
+          retention-days: 7
+      - name: Add it to polygon-phishing-latest
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload polygon-phishing-latest "video/Lava-Works-music-video.mp4" --clobber

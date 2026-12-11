@@ -1,0 +1,92 @@
+// Flipbook sheet + JSON sidecar export, and a preview contact sheet.
+import 'dart:convert';
+import 'dart:io';
+
+import 'effect.dart';
+import 'png.dart';
+import 'render.dart';
+
+/// All frames of an effect side by side in one row, transparent.
+FxImage renderSheet(VfxEffect fx, {int frameSize = 64}) {
+  final frames = renderFrames(fx, size: frameSize);
+  final sheet = FxImage(frameSize * frames.length, frameSize);
+  for (final (k, f) in frames.indexed) {
+    for (var y = 0; y < frameSize; y++) {
+      sheet.rgba.setRange(
+        (y * sheet.width + k * frameSize) * 4,
+        (y * sheet.width + (k + 1) * frameSize) * 4,
+        f.rgba,
+        y * frameSize * 4,
+      );
+    }
+  }
+  return sheet;
+}
+
+/// The JSON sidecar describing a sheet (see EXPORTS.md, "Effects").
+Map<String, Object?> sidecar(VfxEffect fx, {int frameSize = 64}) => {
+      'format': 'vfx-flipbook/1',
+      'name': fx.name,
+      'image': '${fx.name}.png',
+      'frameWidth': frameSize,
+      'frameHeight': frameSize,
+      'frameCount': fx.frames,
+      'columns': fx.frames,
+      'rows': 1,
+      'fps': fx.fps,
+      'loop': fx.loop,
+      'blend': fx.blend.name,
+      'premultipliedAlpha': false,
+      'billboardMetres': fx.billboardMetres,
+      'pivot': [fx.pivotX, fx.pivotY],
+      'anchor': fx.anchorName,
+      if (fx.reachMetres != null) 'reachMetres': fx.reachMetres,
+      if (fx.travelSeconds != null) 'travelSeconds': fx.travelSeconds,
+      if (fx.tint != 0xFFFFFFFF) 'tint': argbHex(fx.tint),
+      if (fx.aimDegrees != null) 'aimDegrees': fx.aimDegrees,
+      'effect': fx.toJson(),
+    };
+
+/// Writes `<name>.png` and `<name>.vfx.json` into [dir]; returns the PNG.
+File exportEffect(VfxEffect fx, String dir, {int frameSize = 64}) {
+  Directory(dir).createSync(recursive: true);
+  final png = File('$dir/${fx.name}.png')
+    ..writeAsBytesSync(encodePng(renderSheet(fx, frameSize: frameSize)));
+  File('$dir/${fx.name}.vfx.json').writeAsStringSync(
+      const JsonEncoder.withIndent('  ').convert(sidecar(fx, frameSize: frameSize)));
+  return png;
+}
+
+/// Preview for people: one row per effect over a dark background, scaled
+/// up [scale] times. Not an export format.
+FxImage contactSheet(List<VfxEffect> effects,
+    {int frameSize = 64, int scale = 2, int background = 0xFF14141C, int gap = 2}) {
+  final rows = [for (final fx in effects) renderFrames(fx, size: frameSize)];
+  final cols = rows.fold(0, (m, r) => r.length > m ? r.length : m);
+  final cell = frameSize * scale + gap;
+  final out = FxImage(cols * cell + gap, rows.length * cell + gap);
+  final br = (background >> 16) & 0xFF, bg = (background >> 8) & 0xFF;
+  final bb = background & 0xFF;
+  for (var i = 0; i < out.rgba.length; i += 4) {
+    out.rgba
+      ..[i] = br ~/ 2
+      ..[i + 1] = bg ~/ 2
+      ..[i + 2] = bb ~/ 2
+      ..[i + 3] = 255;
+  }
+  for (final (ry, row) in rows.indexed) {
+    for (final (cx, f) in row.indexed) {
+      for (var y = 0; y < frameSize * scale; y++) {
+        for (var x = 0; x < frameSize * scale; x++) {
+          final s = ((y ~/ scale) * frameSize + x ~/ scale) * 4;
+          final a = f.rgba[s + 3] / 255;
+          final o = ((gap + ry * cell + y) * out.width + gap + cx * cell + x) * 4;
+          out.rgba[o] = (f.rgba[s] * a + br * (1 - a)).round();
+          out.rgba[o + 1] = (f.rgba[s + 1] * a + bg * (1 - a)).round();
+          out.rgba[o + 2] = (f.rgba[s + 2] * a + bb * (1 - a)).round();
+        }
+      }
+    }
+  }
+  return out;
+}

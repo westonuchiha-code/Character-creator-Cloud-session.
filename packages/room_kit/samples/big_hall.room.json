@@ -1,0 +1,431 @@
+{
+  "kind": "room",
+  "version": 3,
+  "name": "Big hall",
+  "width": 64,
+  "depth": 48,
+  "cell": 0.5,
+  "height": 6.0,
+  "floor": "marble",
+  "walls": "white",
+  "ceiling": "ceilingTiles",
+  "openings": [
+    {
+      "id": "shutter1",
+      "kind": "door",
+      "wall": "front",
+      "at": 28,
+      "width": 6,
+      "style": "shutter",
+      "lift": 1.0
+    },
+    {
+      "id": "door1",
+      "kind": "door",
+      "wall": "front",
+      "at": 10,
+      "width": 2,
+      "style": "entry",
+      "open": false,
+      "swing": "in",
+      "hinge": "left"
+    },
+    {
+      "id": "door2",
+      "kind": "door",
+      "wall": "front",
+      "at": 52,
+      "width": 2,
+      "style": "entry",
+      "open": false,
+      "swing": "in",
+      "hinge": "left"
+    },
+    {
+      "id": "window1",
+      "kind": "window",
+      "wall": "left",
+      "at": 10,
+      "width": 4,
+      "style": "factory"
+    },
+    {
+      "id": "window2",
+      "kind": "window",
+      "wall": "left",
+      "at": 30,
+      "width": 4,
+      "style": "factory"
+    },
+    {
+      "id": "window3",
+      "kind": "window",
+      "wall": "right",
+      "at": 10,
+      "width": 4,
+      "style": "factory"
+    },
+    {
+      "id": "window4",
+      "kind": "window",
+      "wall": "right",
+      "at": 30,
+      "width": 4,
+      "style": "factory"
+    }
+  ],
+  "objects": [
+    {
+      "id": "counter1",
+      "type": "counter",
+      "x": 30,
+      "z": 20,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "grArcade1",
+      "type": "grArcade",
+      "x": 20,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "grArcadeAlt1",
+      "type": "grArcadeAlt",
+      "x": 22,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "grArcade2",
+      "type": "grArcade",
+      "x": 24,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "grVending1",
+      "type": "grVending",
+      "x": 40,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "grVending2",
+      "type": "grVending",
+      "x": 42,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "plant1",
+      "type": "plant",
+      "x": 12,
+      "z": 12,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "plant2",
+      "type": "plant",
+      "x": 24,
+      "z": 12,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "plant3",
+      "type": "plant",
+      "x": 40,
+      "z": 12,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "plant4",
+      "type": "plant",
+      "x": 52,
+      "z": 12,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "plant5",
+      "type": "plant",
+      "x": 12,
+      "z": 32,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "plant6",
+      "type": "plant",
+      "x": 24,
+      "z": 32,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "plant7",
+      "type": "plant",
+      "x": 40,
+      "z": 32,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "plant8",
+      "type": "plant",
+      "x": 52,
+      "z": 32,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "chair1",
+      "type": "chair",
+      "x": 13,
+      "z": 12,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "chair2",
+      "type": "chair",
+      "x": 25,
+      "z": 12,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "chair3",
+      "type": "chair",
+      "x": 39,
+      "z": 12,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "chair4",
+      "type": "chair",
+      "x": 51,
+      "z": 12,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "chair5",
+      "type": "chair",
+      "x": 13,
+      "z": 32,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "chair6",
+      "type": "chair",
+      "x": 25,
+      "z": 32,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "chair7",
+      "type": "chair",
+      "x": 39,
+      "z": 32,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "chair8",
+      "type": "chair",
+      "x": 51,
+      "z": 32,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "table1",
+      "type": "table",
+      "x": 4,
+      "z": 24,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "table2",
+      "type": "table",
+      "x": 57,
+      "z": 24,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "floorLamp1",
+      "type": "floorLamp",
+      "x": 2,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "floorLamp2",
+      "type": "floorLamp",
+      "x": 61,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "crate1",
+      "type": "crate",
+      "x": 60,
+      "z": 44,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "crate2",
+      "type": "crate",
+      "x": 61,
+      "z": 44,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    }
+  ]
+}

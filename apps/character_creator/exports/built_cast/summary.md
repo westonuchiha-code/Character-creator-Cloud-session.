@@ -1,0 +1,812 @@
+# Built cast: summary
+
+24 characters, 29944 presses, 155 BROKEN, 1411 explained (see below).
+
+Each character's every press is in NN_name.inputs.txt; contact_sheet.png shows the cast; broken/ has the before and after pictures (front, back, face) of each BROKEN press.
+
+| # | Character | From | Presses | Changes | BROKEN |
+|---|---|---|---|---|---|
+| 1 | Ivy | Juno | 1336 | 453 | 8 |
+| 2 | Brick | Kei | 1056 | 374 | 3 |
+| 3 | Pip | Bo | 1043 | 279 | 7 |
+| 4 | Lex | Random 2 | 1316 | 500 | 12 |
+| 5 | Mona | Juno | 1323 | 369 | 4 |
+| 6 | Odo | Kei | 1250 | 389 | 0 |
+| 7 | Tess | Bo | 1356 | 483 | 12 |
+| 8 | Rook | Random 5 | 1010 | 303 | 1 |
+| 9 | Zia | Juno | 1261 | 402 | 6 |
+| 10 | Gus | Kei | 1423 | 499 | 3 |
+| 11 | Nell | Bo | 1457 | 446 | 7 |
+| 12 | Vic | Random 8 | 1107 | 343 | 0 |
+| 13 | Amos | Juno | 1217 | 430 | 8 |
+| 14 | Kiki | Kei | 1385 | 376 | 2 |
+| 15 | Duke | Bo | 1181 | 457 | 0 |
+| 16 | Sable | Random 3 | 1252 | 369 | 3 |
+| 17 | Fox | Juno | 1454 | 411 | 11 |
+| 18 | Moe | Kei | 1166 | 382 | 13 |
+| 19 | Lulu | Bo | 1039 | 421 | 12 |
+| 20 | Jett | Random 9 | 1196 | 375 | 7 |
+| 21 | Rhea | Juno | 1298 | 317 | 6 |
+| 22 | Bram | Kei | 1090 | 402 | 16 |
+| 23 | Yoyo | Bo | 1510 | 444 | 12 |
+| 24 | Quin | Random 6 | 1218 | 397 | 2 |
+
+## BROKEN presses
+
+- **Ivy** #1266 `Left` at Prints › All over › Second [mixer #FF8A2A]: no visible change (change: preview colors.under: #FF8A2A -> #FF662A) [broken/ivy_1266.png]
+- **Ivy** #1267 `Left` at Prints › All over › Second [mixer #FF662A]: no visible change (change: preview colors.under: #FF662A -> #FF432A) [broken/ivy_1267.png]
+- **Ivy** #1268 `Left` at Prints › All over › Second [mixer #FF432A]: no visible change (change: preview colors.under: #FF432A -> #FF2A2A) [broken/ivy_1268.png]
+- **Ivy** #1273 `Right` at Prints › All over › Second [mixer #FF2A2A]: no visible change (change: preview colors.under: #FF2A2A -> #FF1D1D) [broken/ivy_1273.png]
+- **Ivy** #1274 `Right` at Prints › All over › Second [mixer #FF1D1D]: no visible change (change: preview colors.under: #FF1D1D -> #FF1010) [broken/ivy_1274.png]
+- **Ivy** #1276 `Left` at Prints › All over › Second [mixer #FF1010]: no visible change (change: preview colors.under: #FF1010 -> #F21010) [broken/ivy_1276.png]
+- **Ivy** #1277 `Left` at Prints › All over › Second [mixer #F21010]: no visible change (change: preview colors.under: #F21010 -> #E50F0F) [broken/ivy_1277.png]
+- **Ivy** #1279 `A` at Prints › All over › Second [mixer #E50F0F]: no visible change (change: colors.under: #FF8A2A -> #E50F0F) [broken/ivy_1279.png]
+- **Brick** #393 `Down` at Face › Mouth › Mouth [grid: Cat mouth]: no visible change (change: preview face.mouthStyle: "cat" -> "flat") [broken/brick_0393.png]
+- **Brick** #395 `A` at Face › Mouth › Mouth [grid: One fang]: no visible change (change: face.mouthStyle: "cat" -> "fang") [broken/brick_0395.png]
+- **Brick** #889 `A` at Jewels › Own chains › + Add a necklace: the press changed nothing
+- **Pip** #811 `Right` at Jewels › Rings › Ring 2 [mixer #1FE01F]: no visible change (change: preview colors.ring2: #1FE01F -> #14E014) [broken/pip_0811.png]
+- **Pip** #812 `Right` at Jewels › Rings › Ring 2 [mixer #14E014]: no visible change (change: preview colors.ring2: #14E014 -> #08E008) [broken/pip_0812.png]
+- **Pip** #957 `Down` at Prints › All over › Second [grid: Custom]: no visible change (change: preview colors.under: #FF3E9A -> #8CE02C) [broken/pip_0957.png]
+- **Pip** #958 `Right` at Prints › All over › Second [grid: #8CE02C]: no visible change (change: preview colors.under: #8CE02C -> #24C8A0) [broken/pip_0958.png]
+- **Pip** #959 `Right` at Prints › All over › Second [grid: #24C8A0]: no visible change (change: preview colors.under: #24C8A0 -> #3CE6FF) [broken/pip_0959.png]
+- **Pip** #960 `Right` at Prints › All over › Second [grid: #3CE6FF]: no visible change (change: preview colors.under: #3CE6FF -> #2E6CF0) [broken/pip_0960.png]
+- **Pip** #961 `A` at Prints › All over › Second [grid: #2E6CF0]: no visible change (change: colors.under: #FF3E9A -> #2E6CF0) [broken/pip_0961.png]
+- **Lex** #502 `RB` at Face › Mouth › Jewel [grid: Surgical steel]: no visible change (change: preview face.mouthJewel.material: "steel" -> "rubber"; face.mouthJewel.color: null -> #C0C4CC) [broken/lex_0502.png]
+- **Lex** #503 `A` at Face › Mouth › Jewel [grid: Matte rubber]: no visible change (change: face.mouthJewel: null -> {"material":"rubber","color":4290823372}) [broken/lex_0503.png]
+- **Lex** #506 `Right` at Face › Mouth › Jewel colour [grid: Custom]: no visible change (change: preview face.mouthJewel.color: #C0C4CC -> #FF7A1A) [broken/lex_0506.png]
+- **Lex** #507 `A` at Face › Mouth › Jewel colour [grid: #FF7A1A]: no visible change (change: face.mouthJewel.color: #C0C4CC -> #FF7A1A) [broken/lex_0507.png]
+- **Lex** #1194 `Left` at Prints › Words › Word: the press changed nothing
+- **Lex** #1195 `Left` at Prints › Words › Word: the press changed nothing
+- **Lex** #1196 `Left` at Prints › Words › Word: the press changed nothing
+- **Lex** #1197 `Left` at Prints › Words › Word: the press changed nothing
+- **Lex** #1198 `Left` at Prints › Words › Word: the press changed nothing
+- **Lex** #1199 `Left` at Prints › Words › Word: the press changed nothing
+- **Lex** #1200 `Left` at Prints › Words › Word: the press changed nothing
+- **Lex** #1201 `Left` at Prints › Words › Word: the press changed nothing
+- **Mona** #287 `Left` at Face › Brows › Size: no visible change (change: face.browSize: null -> 0.9825) [broken/mona_0287.png]
+- **Mona** #288 `Left` at Face › Brows › Size: no visible change (change: face.browSize: 0.9825 -> 0.9650000000000001) [broken/mona_0288.png]
+- **Mona** #289 `Left` at Face › Brows › Size: no visible change (change: face.browSize: 0.9650000000000001 -> 0.9475000000000001) [broken/mona_0289.png]
+- **Mona** #290 `Left` at Face › Brows › Size: no visible change (change: face.browSize: 0.9475000000000001 -> 0.9300000000000002) [broken/mona_0290.png]
+- **Tess** #1189 `Right` at Jewels › Belts › Belt metal [mixer #C0CCC8]: no visible change (change: preview colors.beltMetal: #C0CCC8 -> #B6CCC5) [broken/tess_1189.png]
+- **Tess** #1190 `Right` at Jewels › Belts › Belt metal [mixer #B6CCC5]: no visible change (change: preview colors.beltMetal: #B6CCC5 -> #ACCCC1) [broken/tess_1190.png]
+- **Tess** #1191 `Right` at Jewels › Belts › Belt metal [mixer #ACCCC1]: no visible change (change: preview colors.beltMetal: #ACCCC1 -> #A1CCBE) [broken/tess_1191.png]
+- **Tess** #1192 `Right` at Jewels › Belts › Belt metal [mixer #A1CCBE]: no visible change (change: preview colors.beltMetal: #A1CCBE -> #97CCBA) [broken/tess_1192.png]
+- **Tess** #1193 `Right` at Jewels › Belts › Belt metal [mixer #97CCBA]: no visible change (change: preview colors.beltMetal: #97CCBA -> #8DCCB7) [broken/tess_1193.png]
+- **Tess** #1194 `Right` at Jewels › Belts › Belt metal [mixer #8DCCB7]: no visible change (change: preview colors.beltMetal: #8DCCB7 -> #83CCB4) [broken/tess_1194.png]
+- **Tess** #1195 `Right` at Jewels › Belts › Belt metal [mixer #83CCB4]: no visible change (change: preview colors.beltMetal: #83CCB4 -> #79CCB0) [broken/tess_1195.png]
+- **Tess** #1196 `Right` at Jewels › Belts › Belt metal [mixer #79CCB0]: no visible change (change: preview colors.beltMetal: #79CCB0 -> #6ECCAD) [broken/tess_1196.png]
+- **Tess** #1197 `Right` at Jewels › Belts › Belt metal [mixer #6ECCAD]: no visible change (change: preview colors.beltMetal: #6ECCAD -> #64CCA9) [broken/tess_1197.png]
+- **Tess** #1198 `Right` at Jewels › Belts › Belt metal [mixer #64CCA9]: no visible change (change: preview colors.beltMetal: #64CCA9 -> #5ACCA6) [broken/tess_1198.png]
+- **Tess** #1200 `Right` at Jewels › Belts › Belt metal [mixer #5ACCA6]: no visible change (change: preview colors.beltMetal: #5ACCA6 -> #60D9B0) [broken/tess_1200.png]
+- **Tess** #1201 `Right` at Jewels › Belts › Belt metal [mixer #60D9B0]: no visible change (change: preview colors.beltMetal: #60D9B0 -> #65E6BB) [broken/tess_1201.png]
+- **Rook** #825 `A` at Jewels › Own chains › + Add a necklace: the press changed nothing
+- **Zia** #1046 `Down` at Jewels › Bags › Bag metal [grid: #C8A8F0]: no visible change (change: preview colors.bagMetal: #C8A8F0 -> #B4B8C4) [broken/zia_1046.png]
+- **Zia** #1049 `Right` at Jewels › Bags › Bag metal [grid: #2A2A34]: no visible change (change: preview colors.bagMetal: #2A2A34 -> #14141C) [broken/zia_1049.png]
+- **Zia** #1050 `A` at Jewels › Bags › Bag metal [grid: #14141C]: picked #14141C (Black) but the model got #888888 (nearest #8F8F8F) (change: colors.bagMetal: #B08D57 -> #14141C) [broken/zia_1050.png]
+- **Zia** #1061 `Right` at Jewels › Bags › Bag metal [grid: #2A2A34]: no visible change (change: preview colors.bagMetal: #2A2A34 -> #14141C) [broken/zia_1061.png]
+- **Zia** #1062 `A` at Jewels › Bags › Bag metal [grid: #14141C]: picked #14141C (Black) but the model got #888888 (nearest #8F8F8F) (change: colors.bagMetal: #2E6CF0 -> #14141C) [broken/zia_1062.png]
+- **Zia** #1134 `A` at Prints › Words › Word [grid: RIVER RATS]: the press changed nothing
+- **Gus** #482 `Right` at Face › Mouth › Jewel colour [mixer #B0CCA1]: no visible change (change: preview face.mouthJewel.color: #B0CCA1 -> #A9CC97) [broken/gus_0482.png]
+- **Gus** #954 `Right` at Extras › Hats › Trim [mixer #64A810]: no visible change (change: preview colors.hatTrim: #64A810 -> #61A807) [broken/gus_0954.png]
+- **Gus** #1206 `Right` at Jewels › Bags › Bag 2 [mixer #8FE83C]: no visible change (change: preview colors.bag2: #8FE83C -> #89E831) [broken/gus_1206.png]
+- **Nell** #439 `Right` at Face › Mouth › Size: no visible change (change: face.mouthSize: null -> 1.0225) [broken/nell_0439.png]
+- **Nell** #440 `Right` at Face › Mouth › Size: no visible change (change: face.mouthSize: 1.0225 -> 1.045) [broken/nell_0440.png]
+- **Nell** #441 `Right` at Face › Mouth › Size: no visible change (change: face.mouthSize: 1.045 -> 1.0675) [broken/nell_0441.png]
+- **Nell** #442 `Right` at Face › Mouth › Size: no visible change (change: face.mouthSize: 1.0675 -> 1.0899999999999999) [broken/nell_0442.png]
+- **Nell** #443 `Right` at Face › Mouth › Size: no visible change (change: face.mouthSize: 1.0899999999999999 -> 1.1124999999999998) [broken/nell_0443.png]
+- **Nell** #444 `Right` at Face › Mouth › Size: no visible change (change: face.mouthSize: 1.1124999999999998 -> 1.1349999999999998) [broken/nell_0444.png]
+- **Nell** #580 `A` at Hair › Style › Hair [grid: Mop over the eyes]: going back to "Mop over the eyes" is not the same: face.ears: true -> false px=[26, 0, 18, 0] (change: face.ears: true -> false; hair: "spikyLong" -> "mopTop") [broken/nell_0580.png]
+- **Amos** #319 `Left` at Face › Brows › Size: no visible change (change: face.browSize: null -> 0.9825) [broken/amos_0319.png]
+- **Amos** #320 `Left` at Face › Brows › Size: no visible change (change: face.browSize: 0.9825 -> 0.9650000000000001) [broken/amos_0320.png]
+- **Amos** #321 `Left` at Face › Brows › Size: no visible change (change: face.browSize: 0.9650000000000001 -> 0.9475000000000001) [broken/amos_0321.png]
+- **Amos** #322 `Left` at Face › Brows › Size: no visible change (change: face.browSize: 0.9475000000000001 -> 0.9300000000000002) [broken/amos_0322.png]
+- **Amos** #323 `Left` at Face › Brows › Size: no visible change (change: face.browSize: 0.9300000000000002 -> 0.9125000000000002) [broken/amos_0323.png]
+- **Amos** #521 `A` at Hair › Style › Hair [grid: Bob]: going back to "Bob" is not the same: face.ears: true -> false px=[5, 0, 86, 48] (change: face.ears: true -> false; hair: "cornrowsZigzag" -> "bob") [broken/amos_0521.png]
+- **Amos** #558 `Left` at Hair › Colour › Light: the press changed nothing
+- **Amos** #559 `Left` at Hair › Colour › Light: the press changed nothing
+- **Kiki** #484 `A` at Hair › Style › Hair colour [grid: #24C8C0]: colour there and back is not the same:  px=[0, 0, 0, 0] (change: colors.hair: #C8A8F0 -> #24C8C0; colors.hairLight: null -> #D8FFF0) [broken/kiki_0484.png]
+- **Kiki** #1200 `A` at Jewels › Bags › Bag metal [grid: #8CE02C]: picked #8CE02C (Lime) but the model got #C8D8B8 (nearest #CFDEB9) (change: colors.bagMetal: #1F2B8A -> #8CE02C) [broken/kiki_1200.png]
+- **Sable** #465 `A` at Face › Marks › Blush colour [mixer #E50C0C]: the press changed nothing
+- **Sable** #997 `Right` at Jewels › Ears › Earring 2 [mixer #8FF4DB]: no visible change (change: preview colors.earring2: #8FF4DB -> #82F4D8) [broken/sable_0997.png]
+- **Sable** #999 `Right` at Jewels › Ears › Earring 2 [mixer #76F4D5]: no visible change (change: preview colors.earring2: #76F4D5 -> #6AF4D1) [broken/sable_0999.png]
+- **Fox** #725 `Right` at Clothes › Shoes › Sole [mixer #441F5A]: no visible change (change: preview colors.shoes:sole: #441F5A -> #4E1F5A) [broken/fox_0725.png]
+- **Fox** #727 `Right` at Clothes › Shoes › Sole [mixer #581F5A]: no visible change (change: preview colors.shoes:sole: #581F5A -> #5A1F52) [broken/fox_0727.png]
+- **Fox** #1270 `Right` at Jewels › Bags › Bag metal [mixer #CCC0C4]: no visible change (change: preview colors.bagMetal: #CCC0C4 -> #CCB6BD) [broken/fox_1270.png]
+- **Fox** #1271 `Right` at Jewels › Bags › Bag metal [mixer #CCB6BD]: no visible change (change: preview colors.bagMetal: #CCB6BD -> #CCACB6) [broken/fox_1271.png]
+- **Fox** #1272 `Right` at Jewels › Bags › Bag metal [mixer #CCACB6]: no visible change (change: preview colors.bagMetal: #CCACB6 -> #CCA1B0) [broken/fox_1272.png]
+- **Fox** #1273 `Right` at Jewels › Bags › Bag metal [mixer #CCA1B0]: no visible change (change: preview colors.bagMetal: #CCA1B0 -> #CC97A9) [broken/fox_1273.png]
+- **Fox** #1274 `Right` at Jewels › Bags › Bag metal [mixer #CC97A9]: no visible change (change: preview colors.bagMetal: #CC97A9 -> #CC8DA2) [broken/fox_1274.png]
+- **Fox** #1275 `Right` at Jewels › Bags › Bag metal [mixer #CC8DA2]: no visible change (change: preview colors.bagMetal: #CC8DA2 -> #CC839B) [broken/fox_1275.png]
+- **Fox** #1277 `Right` at Jewels › Bags › Bag metal [mixer #CC7994]: no visible change (change: preview colors.bagMetal: #CC7994 -> #CC6E8E) [broken/fox_1277.png]
+- **Fox** #1278 `Right` at Jewels › Bags › Bag metal [mixer #CC6E8E]: no visible change (change: preview colors.bagMetal: #CC6E8E -> #CC6487) [broken/fox_1278.png]
+- **Fox** #1282 `Right` at Jewels › Bags › Bag metal [mixer #D96088]: no visible change (change: preview colors.bagMetal: #D96088 -> #E66590) [broken/fox_1282.png]
+- **Moe** #213 `Right` at Face › Eyes › Pupils: no visible change (change: face.pupil: null -> "dot") [broken/moe_0213.png]
+- **Moe** #216 `A` at Face › Eyes › Pupils [grid: Shape's own]: no visible change (change: face.pupil: "dot" -> null) [broken/moe_0216.png]
+- **Moe** #360 `Right` at Face › Brows › Thickness: no visible change (change: face.browThick: 1.0 -> 1.0375) [broken/moe_0360.png]
+- **Moe** #361 `Right` at Face › Brows › Thickness: no visible change (change: face.browThick: 1.0375 -> 1.0750000000000002) [broken/moe_0361.png]
+- **Moe** #362 `Right` at Face › Brows › Thickness: no visible change (change: face.browThick: 1.0750000000000002 -> 1.1125000000000003) [broken/moe_0362.png]
+- **Moe** #363 `Right` at Face › Brows › Thickness: no visible change (change: face.browThick: 1.1125000000000003 -> 1.1500000000000004) [broken/moe_0363.png]
+- **Moe** #364 `Right` at Face › Brows › Thickness: no visible change (change: face.browThick: 1.1500000000000004 -> 1.1875000000000004) [broken/moe_0364.png]
+- **Moe** #445 `LB` at Face › Marks › Marks and paint [grid: Face paint: a heart]: no visible change (change: preview face.marks: ["heart"] -> ["heart","moleEye"]) [broken/moe_0445.png]
+- **Moe** #446 `A` at Face › Marks › Marks and paint [grid: Mole under the eye]: no visible change (change: face.marks: ["heart"] -> ["heart","moleEye"]) [broken/moe_0446.png]
+- **Moe** #521 `A` at Hair › Style › Hair [grid: Space buns]: going back to "Space buns" is not the same: face.ears: false -> true px=[17, 17, 63, 18] (change: hair: "waves360" -> "spaceBuns") [broken/moe_0521.png]
+- **Moe** #978 `Right` at Jewels › Hair › Hair jewels [grid: None]: no visible change (change: preview accessories.locks: null -> "jewels_cuffs") [broken/moe_0978.png]
+- **Moe** #979 `A` at Jewels › Hair › Hair jewels [grid: Cuffs on locs and braids]: no visible change (change: accessories.locks: null -> "jewels_cuffs") [broken/moe_0979.png]
+- **Moe** #980 `Left` at Jewels › Hair › Hair jewels: no visible change (change: accessories.locks: "jewels_cuffs" -> null) [broken/moe_0980.png]
+- **Lulu** #549 `Left` at Hair › Colour › Light: the press changed nothing
+- **Lulu** #550 `Left` at Hair › Colour › Light: the press changed nothing
+- **Lulu** #551 `Left` at Hair › Colour › Light: the press changed nothing
+- **Lulu** #552 `Left` at Hair › Colour › Light: the press changed nothing
+- **Lulu** #875 `Right` at Jewels › Own chains › Pendant: the press changed nothing
+- **Lulu** #876 `Right` at Jewels › Own chains › Pendant: the press changed nothing
+- **Lulu** #877 `Right` at Jewels › Own chains › Pendant: the press changed nothing
+- **Lulu** #878 `Right` at Jewels › Own chains › Pendant: the press changed nothing
+- **Lulu** #879 `Right` at Jewels › Own chains › Pendant: the press changed nothing
+- **Lulu** #880 `Right` at Jewels › Own chains › Pendant: the press changed nothing
+- **Lulu** #881 `Right` at Jewels › Own chains › Pendant: the press changed nothing
+- **Lulu** #882 `Right` at Jewels › Own chains › Pendant: the press changed nothing
+- **Jett** #804 `RB` at Clothes › Bottoms › Bottom metal [grid: Custom]: no visible change (change: preview colors.bottom:bottomMetal: #C89A4A -> #8C1430) [broken/jett_0804.png]
+- **Jett** #805 `Down` at Clothes › Bottoms › Bottom metal [grid: #8C1430]: no visible change (change: preview colors.bottom:bottomMetal: #8C1430 -> #FFB0C8) [broken/jett_0805.png]
+- **Jett** #806 `Down` at Clothes › Bottoms › Bottom metal [grid: #FFB0C8]: no visible change (change: preview colors.bottom:bottomMetal: #FFB0C8 -> #6E6E78) [broken/jett_0806.png]
+- **Jett** #807 `Right` at Clothes › Bottoms › Bottom metal [grid: #6E6E78]: no visible change (change: preview colors.bottom:bottomMetal: #6E6E78 -> #2A2A34) [broken/jett_0807.png]
+- **Jett** #808 `Right` at Clothes › Bottoms › Bottom metal [grid: #2A2A34]: no visible change (change: preview colors.bottom:bottomMetal: #2A2A34 -> #14141C) [broken/jett_0808.png]
+- **Jett** #809 `A` at Clothes › Bottoms › Bottom metal [grid: #14141C]: no visible change (change: colors.bottom:bottomMetal: #C89A4A -> #14141C) [broken/jett_0809.png]
+- **Jett** #1153 `A` at Prints › Treatment › Use these on the whole outfit: the press changed nothing
+- **Rhea** #1134 `Down` at Jewels › Bags › Bag metal [grid: Custom]: no visible change (change: preview colors.bagMetal: #B08D57 -> #F2E82C) [broken/rhea_1134.png]
+- **Rhea** #1135 `Right` at Jewels › Bags › Bag metal [grid: #F2E82C]: no visible change (change: preview colors.bagMetal: #F2E82C -> #8CE02C) [broken/rhea_1135.png]
+- **Rhea** #1136 `Right` at Jewels › Bags › Bag metal [grid: #8CE02C]: no visible change (change: preview colors.bagMetal: #8CE02C -> #24C8A0) [broken/rhea_1136.png]
+- **Rhea** #1137 `Right` at Jewels › Bags › Bag metal [grid: #24C8A0]: no visible change (change: preview colors.bagMetal: #24C8A0 -> #3CE6FF) [broken/rhea_1137.png]
+- **Rhea** #1138 `A` at Jewels › Bags › Bag metal [grid: #3CE6FF]: no visible change (change: colors.bagMetal: #B08D57 -> #3CE6FF) [broken/rhea_1138.png]
+- **Rhea** #1181 `A` at Prints › Back › Back print [grid: None]: no visible change (change: backPrint: "own" -> null) [broken/rhea_1181.png]
+- **Bram** #226 `Down` at Face › Faces › Mouth [grid: Plain]: no visible change (change: preview face.mouthStyle: null -> "cat") [broken/bram_0226.png]
+- **Bram** #227 `Down` at Face › Faces › Mouth [grid: Cat mouth]: no visible change (change: preview face.mouthStyle: "cat" -> "flat") [broken/bram_0227.png]
+- **Bram** #580 `Left` at Hair › Colour › Light: the press changed nothing
+- **Bram** #640 `Left` at Clothes › Bottoms › Socks [mixer #FF7A1A]: no visible change (change: preview colors.bottom:sock: null -> #FF541A; colors.bottom:sockShade: null -> 0) [broken/bram_0640.png]
+- **Bram** #641 `Left` at Clothes › Bottoms › Socks [mixer #FF541A]: no visible change (change: preview colors.bottom:sock: #FF541A -> #FF2E1A) [broken/bram_0641.png]
+- **Bram** #642 `Left` at Clothes › Bottoms › Socks [mixer #FF2E1A]: no visible change (change: preview colors.bottom:sock: #FF2E1A -> #FF1A1A) [broken/bram_0642.png]
+- **Bram** #644 `Right` at Clothes › Bottoms › Socks [mixer #FF1A1A]: no visible change (change: preview colors.bottom:sock: #FF1A1A -> #FF0D0D) [broken/bram_0644.png]
+- **Bram** #646 `Left` at Clothes › Bottoms › Socks [mixer #FF0D0D]: no visible change (change: preview colors.bottom:sock: #FF0D0D -> #F20D0D) [broken/bram_0646.png]
+- **Bram** #647 `Left` at Clothes › Bottoms › Socks [mixer #F20D0D]: no visible change (change: preview colors.bottom:sock: #F20D0D -> #E50C0C) [broken/bram_0647.png]
+- **Bram** #740 `Right` at Extras › Hats › Accent: stepped to #F4F4F0 (White) but the model got #4098A8 #40B8D0 #40B0C8 (nearest #8AB3B9) (change: colors.hatAccent: #F1E6CF -> #F4F4F0) [broken/bram_0740.png]
+- **Bram** #923 `Up` at Jewels › Hair › Hair jewels [grid: Cowrie shells and gold]: no visible change (change: preview accessories.locks: "jewels_shells" -> "jewels_rings") [broken/bram_0923.png]
+- **Bram** #925 `A` at Jewels › Hair › Hair jewels [grid: None]: no visible change (change: accessories.locks: "jewels_shells" -> null) [broken/bram_0925.png]
+- **Bram** #936 `A` at Prints › Words › Word [grid: RIVER RATS]: the press changed nothing
+- **Bram** #946 `Start` at Prints › Words › (menu/keyboard): the press changed nothing
+- **Bram** #965 `X` at Prints › Back › Paint your back print: no visible change (change: backPrint: "own" -> null) [broken/bram_0965.png]
+- **Bram** #972 `A` at Prints › Back › (menu/keyboard): no visible change (change: backPrint: "own" -> null) [broken/bram_0972.png]
+- **Yoyo** #1235 `Right` at Jewels › Rings › Colourway [grid: Acid green eye, silver]: no visible change (change: preview colors.ring: #A6E22E -> #2A7AF0) [broken/yoyo_1235.png]
+- **Yoyo** #1236 `A` at Jewels › Rings › Colourway [grid: Blue eye, silver]: no visible change (change: colors.ring: null -> #2A7AF0; colors.ring2: null -> #E02A2A; colors.ringMetal: null -> #C0C4CC) [broken/yoyo_1236.png]
+- **Yoyo** #1239 `RB` at Jewels › Rings › Ring [grid: Custom]: no visible change (change: preview colors.ring: #2A7AF0 -> #E8304A) [broken/yoyo_1239.png]
+- **Yoyo** #1240 `Down` at Jewels › Rings › Ring [grid: #E8304A]: no visible change (change: preview colors.ring: #E8304A -> #C8A8F0) [broken/yoyo_1240.png]
+- **Yoyo** #1241 `Down` at Jewels › Rings › Ring [grid: #C8A8F0]: no visible change (change: preview colors.ring: #C8A8F0 -> #B4B8C4) [broken/yoyo_1241.png]
+- **Yoyo** #1242 `Right` at Jewels › Rings › Ring [grid: #B4B8C4]: no visible change (change: preview colors.ring: #B4B8C4 -> #6E6E78) [broken/yoyo_1242.png]
+- **Yoyo** #1243 `Right` at Jewels › Rings › Ring [grid: #6E6E78]: no visible change (change: preview colors.ring: #6E6E78 -> #2A2A34) [broken/yoyo_1243.png]
+- **Yoyo** #1244 `Right` at Jewels › Rings › Ring [grid: #2A2A34]: no visible change (change: preview colors.ring: #2A2A34 -> #14141C) [broken/yoyo_1244.png]
+- **Yoyo** #1245 `A` at Jewels › Rings › Ring [grid: #14141C]: no visible change (change: colors.ring: #2A7AF0 -> #14141C) [broken/yoyo_1245.png]
+- **Yoyo** #1248 `Down` at Jewels › Rings › Ring 2 [grid: Custom]: no visible change (change: preview colors.ring2: #E02A2A -> #F2E82C) [broken/yoyo_1248.png]
+- **Yoyo** #1249 `Down` at Jewels › Rings › Ring 2 [grid: #F2E82C]: no visible change (change: preview colors.ring2: #F2E82C -> #2E6CF0) [broken/yoyo_1249.png]
+- **Yoyo** #1250 `A` at Jewels › Rings › Ring 2 [grid: #2E6CF0]: no visible change (change: colors.ring2: #E02A2A -> #2E6CF0) [broken/yoyo_1250.png]
+- **Quin** #226 `Right` at Face › Faces › Lips [grid: None]: no visible change (change: preview face.lips: null -> "gloss") [broken/quin_0226.png]
+- **Quin** #227 `A` at Face › Faces › Lips [grid: Gloss]: no visible change (change: face.lips: null -> "gloss") [broken/quin_0227.png]
+
+## Explained (not bugs)
+
+- 12 × opening the grid shows the cell under the cursor, which looks the same as what is worn (preview face.browJewel: null -> {"material":"steel"})
+- 102 × a step finer than a texel; the row's next presses show
+- 13 × opening the grid shows the cell under the cursor, which looks the same as what is worn (preview face.noseJewel: null -> {"material":"steel"})
+- 2 × covered by the hair (without it, it shows: px=50/46/119/0)
+- 26 × a mood is only shown, not saved: picking the one the grid already shows changes nothing more
+- 61 × Talk and Blink animate the face over time: a still picture cannot show them
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=545/361/0/0)
+- 305 × one press of the mixer, finer than the PS1 look's 15-bit colour
+- 16 × opening the grid shows the cell under the cursor, which looks the same as what is worn (preview )
+- 1 × drawn under this face's lips, mouthStyle, mouthY, mouthSize, beard (0 texels show; 56 on the same face without them)
+- 1 × drawn under this face's lips, mouthStyle, mouthY, mouthSize, beard (0 texels show; 18 on the same face without them)
+- 1 × drawn under this face's lips, mouthStyle, mouthY, mouthSize, beard (0 texels show; 50 on the same face without them)
+- 1 × covered by the beard (without it, it shows: px=4/0/18/33)
+- 1 × drawn under this face's lips, mouthY, mouthSize, beard (0 texels show; 16 on the same face without them)
+- 1 × covered by the beard (without it, it shows: px=1/0/4/6)
+- 1 × covered by the beard (without it, it shows: px=1/0/8/15)
+- 2 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=33/31/0/0)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=2637/2477/2372/9708)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=2874/2904/2386/9708)
+- 2 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1526/1771/1923/2096)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=2913/3355/2147/9417)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=2965/3441/2147/9417)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1421/1672/458/6574)
+- 5 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=66/0/0/1004)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1208/1279/314/4674)
+- 2 × opening the grid shows the cell under the cursor, which looks the same as what is worn (preview clear: null -> {"outer":"plastic.clear"})
+- 18 × "Paint your own" is blank until it is painted
+- 13 × opening the grid shows the cell under the cursor, which looks the same as what is worn (preview face.mouthJewel: null -> {"material":"steel"})
+- 3 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=162/234/0/0)
+- 1 × covered by the hair (without it, it shows: px=10/0/54/0)
+- 2 × covered by the hair (without it, it shows: px=8/0/46/0)
+- 1 × covered by the hair (without it, it shows: px=1/0/20/0)
+- 1 × covered by the hair (without it, it shows: px=2/0/12/0)
+- 1 × covered by the hair (without it, it shows: px=1/0/4/0)
+- 3 × covered by the hair (without it, it shows: px=1/0/8/0)
+- 1 × covered by the hair (without it, it shows: px=0/0/12/0)
+- 1 × drawn under this face's lips, mouthY, mouthSize, beard, marks, under, noseY (0 texels show; 12 on the same face without them)
+- 2 × drawn under this face's lips, mouthY, mouthSize, beard, marks, under, noseY (0 texels show; 16 on the same face without them)
+- 1 × opening the grid shows the cell under the cursor, which looks the same as what is worn (preview colors.shoes:shoe: null -> #F4F4F0; colors.shoes:shoeShade: null -> 0)
+- 2 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=222/244/0/0)
+- 1 × covered by the hair (without it, it shows: px=4/0/38/0)
+- 1 × covered by the hair (without it, it shows: px=0/0/32/3)
+- 2 × covered by the hair (without it, it shows: px=12/0/78/54)
+- 1 × covered by the hair (without it, it shows: px=2/0/246/0)
+- 1 × covered by the hair (without it, it shows: px=9/0/79/0)
+- 1 × covered by the hair (without it, it shows: px=6/0/77/0)
+- 1 × covered by the hair (without it, it shows: px=9/0/64/0)
+- 1 × covered by the hair (without it, it shows: px=17/0/165/0)
+- 1 × covered by the hair (without it, it shows: px=19/0/188/0)
+- 1 × covered by the hair (without it, it shows: px=11/0/121/0)
+- 1 × covered by the hair (without it, it shows: px=0/0/156/0)
+- 2 × covered by the hair (without it, it shows: px=0/0/24/0)
+- 4 × covered by the hair (without it, it shows: px=0/0/6/0)
+- 1 × covered by the hair (without it, it shows: px=0/0/40/0)
+- 1 × covered by the hair (without it, it shows: px=0/0/31/0)
+- 3 × each step finer than a texel, and covered by the hair (without it, it shows: px=0/0/6/0): the row's presses together
+- 1 × covered by the hair (without it, it shows: px=8/0/32/0)
+- 1 × covered by the hair (without it, it shows: px=0/0/14/0)
+- 3 × each step finer than a texel, and covered by the hair (without it, it shows: px=0/0/10/0): the row's presses together
+- 3 × covered by the hair (without it, it shows: px=0/0/10/0)
+- 1 × covered by the hair (without it, it shows: px=0/0/11/1)
+- 1 × covered by the hair (without it, it shows: px=0/0/0/11)
+- 1 × covered by the hair (without it, it shows: px=8/0/110/0)
+- 1 × covered by the hair (without it, it shows: px=10/0/29/0)
+- 1 × covered by the hair (without it, it shows: px=4/0/34/0)
+- 11 × opening the grid shows the cell under the cursor, which looks the same as what is worn (preview colors.socks:sock: null -> 0; colors.socks:sockShade: null -> 0)
+- 4 × glasses and masks share the face (the page says so): putting one on takes the other off, and "None" does not put it back
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=728/707/0/2467)
+- 3 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=99/127/0/287)
+- 3 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=51/72/0/104)
+- 1 × covered by the hair (without it, it shows: px=10/0/28/5)
+- 1 × covered by the hair (without it, it shows: px=10/0/65/23)
+- 1 × covered by the hair (without it, it shows: px=12/0/81/18)
+- 1 × covered by the hair (without it, it shows: px=13/0/93/73)
+- 1 × covered by the hair (without it, it shows: px=4/0/45/37)
+- 1 × covered by the hair (without it, it shows: px=9/0/56/44)
+- 1 × covered by the hair (without it, it shows: px=4/0/15/11)
+- 1 × covered by the hair (without it, it shows: px=6/0/35/26)
+- 2 × covered by the hair (without it, it shows: px=4/0/68/45)
+- 6 × covered by the hair (without it, it shows: px=6/0/106/76)
+- 8 × covered by the hair (without it, it shows: px=11/0/151/111)
+- 7 × covered by the hair (without it, it shows: px=5/0/108/77)
+- 1 × covered by the hair (without it, it shows: px=9/0/65/57)
+- 1 × covered by the hair (without it, it shows: px=3/0/22/23)
+- 1 × covered by the hair (without it, it shows: px=6/0/75/0)
+- 1 × covered by the hair (without it, it shows: px=4/0/101/0)
+- 5 × covered by the hair (without it, it shows: px=2/0/26/0)
+- 6 × covered by the hair (without it, it shows: px=14/0/72/0)
+- 1 × covered by the hair (without it, it shows: px=2/0/21/0)
+- 1 × covered by the hair (without it, it shows: px=0/0/17/0)
+- 1 × covered by the hair (without it, it shows: px=4/0/13/0)
+- 1 × covered by the hair (without it, it shows: px=2/0/93/0)
+- 1 × covered by the hair (without it, it shows: px=0/0/16/0)
+- 1 × covered by the hair (without it, it shows: px=3/0/21/0)
+- 1 × covered by the hair (without it, it shows: px=4/0/30/0)
+- 1 × covered by the hair (without it, it shows: px=2/0/20/0)
+- 1 × covered by the hair (without it, it shows: px=2/0/17/0)
+- 2 × covered by the hair (without it, it shows: px=0/0/4/0)
+- 1 × covered by the hair (without it, it shows: px=2/0/18/0)
+- 1 × covered by the hair (without it, it shows: px=8/0/17/0)
+- 1 × covered by the hair (without it, it shows: px=8/0/21/0)
+- 1 × covered by the hair (without it, it shows: px=2/0/23/0)
+- 1 × covered by the hair (without it, it shows: px=0/0/20/0)
+- 1 × covered by the hair (without it, it shows: px=2/0/19/0)
+- 3 × covered by the hair (without it, it shows: px=0/0/8/0)
+- 4 × each step finer than a texel, and covered by the hair (without it, it shows: px=0/0/8/0): the row's presses together
+- 1 × covered by the beard (without it, it shows: px=4/0/9/14)
+- 1 × drawn under this face's lips, mouthStyle, mouthY, mouthSize, beard, under (0 texels show; 13 on the same face without them)
+- 2 × covered by the beard (without it, it shows: px=4/0/35/31)
+- 1 × covered by the beard (without it, it shows: px=4/0/29/28)
+- 3 × covered by the beard (without it, it shows: px=3/0/11/12)
+- 1 × covered by the beard (without it, it shows: px=3/0/25/21)
+- 1 × covered by the beard (without it, it shows: px=1/0/16/10)
+- 1 × covered by the beard (without it, it shows: px=3/0/21/19)
+- 1 × covered by the beard (without it, it shows: px=3/0/15/14)
+- 2 × covered by the beard (without it, it shows: px=4/0/25/21)
+- 1 × covered by the beard (without it, it shows: px=2/0/11/12)
+- 2 × covered by the beard (without it, it shows: px=2/0/7/10)
+- 1 × covered by the beard (without it, it shows: px=4/0/29/23)
+- 1 × covered by the beard (without it, it shows: px=0/0/8/8)
+- 1 × covered by the beard (without it, it shows: px=1/0/3/4)
+- 1 × covered by the beard (without it, it shows: px=1/0/7/8)
+- 1 × covered by the beard (without it, it shows: px=0/0/4/4)
+- 1 × covered by the hair (without it, it shows: px=0/5/9/0)
+- 1 × covered by the hair (without it, it shows: px=5/0/0/12)
+- 2 × covered by the hair (without it, it shows: px=0/0/4/9)
+- 1 × covered by the hair (without it, it shows: px=0/0/7/12)
+- 1 × covered by the hair (without it, it shows: px=6/0/29/0)
+- 1 × covered by the hair (without it, it shows: px=5/0/30/0)
+- 1 × covered by the hair (without it, it shows: px=3/0/32/0)
+- 1 × covered by the hair (without it, it shows: px=8/0/40/0)
+- 1 × covered by the hair (without it, it shows: px=2/0/73/0)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=18/27/0/0)
+- 4 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=224/259/0/0)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=218/210/0/0)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1786/0/0/6139)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1642/0/0/5611)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1008/0/0/5057)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=956/0/0/3682)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1259/0/0/4174)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1330/0/0/4244)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1579/0/0/4861)
+- 1 × refused, and the page says why: The Cropped puffer is zipped up over the top: its prints are hidden.
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1066/0/0/3441)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=147/0/0/815)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1072/0/0/3463)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=223/0/0/1548)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=5272/4692/2306/11508)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=4933/4692/2306/10002)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=5272/4692/2304/11507)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=165/300/0/508)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=0/255/0/0)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=0/307/0/0)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=0/257/0/0)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=0/418/0/0)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=0/394/0/0)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=4088/2774/1708/8503)
+- 2 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=4412/3987/2436/8543)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=5337/4308/2488/10426)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=4468/4047/2436/8639)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1630/1571/0/586)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=4902/4092/2356/10668)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=5020/4092/2356/11521)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=4850/4038/2305/10640)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=4794/3992/2333/10656)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=4795/3985/2311/10619)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=4676/2549/2240/10026)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=4715/1317/2280/9823)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=4774/3745/2274/10286)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=4672/2533/2228/9819)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=4899/4088/2354/10667)
+- 2 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1546/1482/591/2554)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=4923/3947/2357/11521)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=4803/3937/2357/10670)
+- 2 × covered by the hair (without it, it shows: px=4/0/45/0)
+- 1 × covered by the hair (without it, it shows: px=0/0/13/0)
+- 1 × covered by the hair (without it, it shows: px=4/0/40/0)
+- 1 × covered by the hair (without it, it shows: px=0/0/39/0)
+- 1 × covered by the hair (without it, it shows: px=0/0/25/0)
+- 1 × each step finer than a texel; the row's presses together show
+- 2 × each step finer than a texel, and covered by the hair (without it, it shows: px=4/0/50/0): the row's presses together
+- 1 × covered by the hair (without it, it shows: px=1/0/16/0)
+- 1 × covered by the hair (without it, it shows: px=2/0/8/0)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=80/0/0/920)
+- 3 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=246/307/0/0)
+- 1 × covered by the beard (without it, it shows: px=0/0/1/2)
+- 2 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=4307/3116/3326/11055)
+- 4 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=3247/3596/3154/6307)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=3211/3592/3154/6283)
+- 4 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=39/4/6/52)
+- 2 × covered by the hair or hat (without it, it shows: px=239/618/2016/89)
+- 2 × covered by the hair or hat (without it, it shows: px=166/43/1165/89)
+- 2 × covered by the hair or hat (without it, it shows: px=239/605/2016/89)
+- 1 × covered by the hair or hat (without it, it shows: px=239/609/2016/89)
+- 4 × covered by the hair or hat (without it, it shows: px=239/611/2016/89)
+- 1 × covered by the hair or hat (without it, it shows: px=0/0/9/6)
+- 19 × covered by the hair or hat (without it, it shows: px=8/8/32/23)
+- 1 × opening the grid shows the cell under the cursor, which looks the same as what is worn (preview colors.earMetal: null -> #C0C4CC)
+- 1 × covered by the hair (without it, it shows: px=1/0/12/6)
+- 1 × covered by the beard (without it, it shows: px=3/0/1/0)
+- 2 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=319/396/0/0)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=290/367/0/0)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=285/312/0/0)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=290/322/0/0)
+- 1 × covered by the hair or hat (without it, it shows: px=7/0/186/115)
+- 1 × covered by the mask or glasses (the Masks page says so) (without it, it shows: px=2/0/47/29)
+- 1 × covered by the mask or glasses (the Masks page says so) (without it, it shows: px=0/0/16/7)
+- 1 × covered by the mask or glasses (the Masks page says so) (without it, it shows: px=2/0/43/23)
+- 1 × covered by the mask or glasses (the Masks page says so) (without it, it shows: px=0/0/8/6)
+- 1 × covered by the mask or glasses (the Masks page says so) (without it, it shows: px=0/0/13/9)
+- 1 × covered by the mask or glasses (the Masks page says so) (without it, it shows: px=0/0/35/20)
+- 1 × covered by the mask or glasses (the Masks page says so) (without it, it shows: px=0/0/29/16)
+- 2 × covered by the mask or glasses (the Masks page says so) (without it, it shows: px=18/0/193/105)
+- 4 × covered by the hair or hat (without it, it shows: px=1/0/38/20)
+- 2 × covered by the hair or hat (without it, it shows: px=6/0/116/70)
+- 1 × covered by the hair or hat (without it, it shows: px=2/0/73/42)
+- 1 × covered by the hair or hat (without it, it shows: px=2/0/86/52)
+- 1 × covered by the hair or hat (without it, it shows: px=11/0/135/79)
+- 2 × covered by the hair or hat (without it, it shows: px=10/0/126/71)
+- 1 × covered by the hair or hat (without it, it shows: px=12/0/171/93)
+- 1 × covered by the hair or hat (without it, it shows: px=6/0/102/50)
+- 1 × covered by the hair or hat (without it, it shows: px=4/0/51/27)
+- 3 × covered by the hair or hat (without it, it shows: px=18/0/253/148)
+- 1 × covered by the hair or hat (without it, it shows: px=0/0/18/8)
+- 1 × covered by the hair or hat (without it, it shows: px=0/0/24/14)
+- 1 × covered by the hair or hat (without it, it shows: px=2/0/42/27)
+- 1 × covered by the hair or hat (without it, it shows: px=1/0/30/17)
+- 1 × covered by the hair or hat (without it, it shows: px=13/0/73/32)
+- 1 × covered by the hair or hat (without it, it shows: px=2/0/30/20)
+- 1 × each step finer than a texel, and covered by the hair or hat (without it, it shows: px=2/0/51/39): the row's presses together
+- 1 × covered by the hair or hat (without it, it shows: px=2/0/18/8)
+- 1 × covered by the hair or hat (without it, it shows: px=0/0/8/6)
+- 1 × covered by the hair or hat (without it, it shows: px=0/0/5/6)
+- 3 × covered by the hair or hat (without it, it shows: px=0/0/6/6)
+- 1 × covered by the hair or hat (without it, it shows: px=0/0/14/13)
+- 1 × covered by the hair or hat (without it, it shows: px=1/0/18/13)
+- 1 × covered by the hair or hat (without it, it shows: px=1/0/22/15)
+- 1 × covered by the hair or hat (without it, it shows: px=0/0/22/8)
+- 1 × covered by the hair or hat (without it, it shows: px=4/0/23/14)
+- 1 × covered by the hair or hat (without it, it shows: px=4/0/7/4)
+- 1 × covered by the hair or hat (without it, it shows: px=2/0/35/25)
+- 2 × each step finer than a texel, and covered by the hair or hat (without it, it shows: px=0/0/42/28): the row's presses together
+- 1 × covered by the hair or hat (without it, it shows: px=0/0/6/5)
+- 1 × covered by the hair or hat (without it, it shows: px=0/0/20/15)
+- 2 × covered by the hair or hat (without it, it shows: px=0/0/8/4)
+- 1 × covered by the hair or hat (without it, it shows: px=0/0/8/5)
+- 1 × covered by the hair or hat (without it, it shows: px=2/0/15/13)
+- 2 × each step finer than a texel, and covered by the hair or hat (without it, it shows: px=6/0/58/38): the row's presses together
+- 1 × covered by the hair or hat (without it, it shows: px=4/0/13/7)
+- 1 × covered by the hair or hat (without it, it shows: px=0/0/22/13)
+- 4 × covered by the mask or glasses (the Masks page says so) (without it, it shows: px=0/0/7/4)
+- 2 × covered by the mask or glasses (the Masks page says so) (without it, it shows: px=0/0/5/3)
+- 5 × covered by the hair or hat and the mask or glasses and the beard (without it, it shows: px=0/0/7/4)
+- 1 × covered by the mask or glasses (the Masks page says so) (without it, it shows: px=0/0/5/6)
+- 1 × covered by the mask or glasses (the Masks page says so) (without it, it shows: px=1/0/1/2)
+- 1 × covered by the mask or glasses (the Masks page says so) (without it, it shows: px=0/0/6/6)
+- 1 × covered by the mask or glasses (the Masks page says so) (without it, it shows: px=0/0/3/5)
+- 1 × covered by the mask or glasses (the Masks page says so) (without it, it shows: px=0/0/4/4)
+- 1 × covered by the hair or hat and the mask or glasses and the beard (without it, it shows: px=0/0/8/4)
+- 1 × covered by the mask or glasses (the Masks page says so) (without it, it shows: px=0/0/3/2)
+- 1 × covered by the hair or hat and the mask or glasses and the beard (without it, it shows: px=0/0/0/2)
+- 1 × each step finer than a texel, and covered by the mask or glasses (the Masks page says so) (without it, it shows: px=0/0/3/3): the row's presses together
+- 1 × covered by the hair or hat and the mask or glasses and the beard (without it, it shows: px=0/0/2/0)
+- 1 × covered by the mask or glasses (the Masks page says so) (without it, it shows: px=0/0/0/3)
+- 1 × covered by the mask or glasses (the Masks page says so) (without it, it shows: px=0/0/19/11)
+- 1 × covered by the mask or glasses (the Masks page says so) (without it, it shows: px=6/0/76/38)
+- 1 × covered by the mask or glasses (the Masks page says so) (without it, it shows: px=6/0/95/49)
+- 4 × covered by the mask or glasses (the Masks page says so) (without it, it shows: px=0/0/36/21)
+- 3 × covered by the mask or glasses (the Masks page says so) (without it, it shows: px=0/0/30/17)
+- 1 × covered by the mask or glasses (the Masks page says so) (without it, it shows: px=1/0/10/8)
+- 1 × covered by the mask or glasses (the Masks page says so) (without it, it shows: px=1/0/31/23)
+- 2 × covered by the mask or glasses (the Masks page says so) (without it, it shows: px=0/0/21/15)
+- 1 × covered by the mask or glasses (the Masks page says so) (without it, it shows: px=2/0/32/20)
+- 1 × covered by the mask or glasses (the Masks page says so) (without it, it shows: px=2/0/32/22)
+- 1 × covered by the mask or glasses (the Masks page says so) (without it, it shows: px=0/0/16/10)
+- 1 × covered by the mask or glasses (the Masks page says so) (without it, it shows: px=4/0/34/22)
+- 1 × covered by the hair or hat (without it, it shows: px=0/0/17/8)
+- 1 × covered by the hair or hat (without it, it shows: px=0/0/2/22)
+- 1 × covered by the hair or hat (without it, it shows: px=0/0/7/15)
+- 1 × covered by the hair or hat (without it, it shows: px=0/4/0/0)
+- 1 × covered by the hair or hat (without it, it shows: px=145/366/1954/219)
+- 1 × covered by the hair or hat (without it, it shows: px=124/60/1681/138)
+- 1 × covered by the hair or hat (without it, it shows: px=129/8/1762/92)
+- 1 × covered by the hair or hat (without it, it shows: px=124/4/1630/104)
+- 1 × covered by the hair or hat (without it, it shows: px=72/15/836/0)
+- 1 × covered by the hair or hat (without it, it shows: px=10/2/154/75)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=439/475/0/0)
+- 1 × opening the grid shows the cell under the cursor, which looks the same as what is worn (preview colors.necklace: null -> #17171B)
+- 1 × opening the grid shows the cell under the cursor, which looks the same as what is worn (preview colors.ring: null -> #18A8A0; colors.ring2: null -> #8A3FF0; colors.ringMetal: null -> #C0C4CC)
+- 1 × drawn under this face's lips, mouthStyle, mouthY, blushStyle, under (0 texels show; 42 on the same face without them)
+- 2 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=624/484/0/0)
+- 2 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=4127/4213/1904/12047)
+- 4 × refused, and the page says why: The Colour-block windbreaker is zipped up over the top: its prints are hidden.
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=233/83/1/1001)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=213/0/0/1232)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=310/83/1/1505)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=3921/4059/1902/12302)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=3921/4059/1904/12304)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=3573/4025/1708/10290)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=3921/4059/1904/12307)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=16/418/2/234)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=0/414/0/0)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=0/758/0/0)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=0/716/0/0)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1551/1523/6/441)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=3922/3902/1935/7874)
+- 2 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=3971/3957/1935/7942)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=4169/3893/1625/8571)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=3453/3156/678/8638)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=3709/3443/720/10735)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=3703/3443/690/10642)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=3695/3032/718/10649)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=3716/3443/723/10786)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=748/654/6/1141)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=743/618/6/1107)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=742/641/1/1106)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=751/638/6/1143)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=731/558/6/1084)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=744/636/6/1136)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=737/641/1/1086)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=747/632/6/1129)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=732/300/1/1058)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=717/30/1/1023)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=733/569/6/1065)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=629/32/5/908)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=772/679/6/1248)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=4765/4504/1807/10676)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=3673/3680/1894/10892)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=3673/3680/1901/10907)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=3673/3680/1902/10908)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=3921/3680/1902/12302)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=3921/3680/1903/12303)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=3921/3680/1897/12295)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=3921/3660/1886/12277)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=3921/3680/1904/12309)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=59/6/0/0)
+- 2 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=326/374/0/0)
+- 5 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=296/344/0/0)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=288/165/0/0)
+- 1 × opening the grid shows the cell under the cursor, which looks the same as what is worn (preview colors.wrist: null -> #17171B; colors.wrist2: null -> #3A3A44; colors.wristMetal: null -> #C0C4CC)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=2938/2315/1309/10022)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=3902/3730/2154/12986)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=3108/2877/1512/11454)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=2839/2035/2019/11319)
+- 2 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=4235/3989/2567/13047)
+- 8 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=3214/3283/2213/8768)
+- 3 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1021/706/354/4279)
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=319/111/2/1194)
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=193/0/0/1142)
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=404/111/2/1629)
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=86/0/0/640)
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=137/729/0/586)
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=0/757/0/0)
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=137/643/0/586)
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=340/426/0/0)
+- 2 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=696/719/0/0)
+- 7 × the grid cursor on "its own colour", which is the colour on show already
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=628/651/0/0)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=577/514/0/0)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=479/133/0/0)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=380/210/0/0)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=524/336/0/0)
+- 2 × covered by the hair (without it, it shows: px=28/28/119/57)
+- 3 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=170/199/0/0)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=126/155/0/0)
+- 1 × opening the grid shows the cell under the cursor, which looks the same as what is worn (preview colors.earring: null -> #F4F0E4; colors.earring2: null -> #48B0E8; colors.earMetal: null -> #C0C4CC)
+- 1 × covered by the hair (without it, it shows: px=79/47/403/0)
+- 1 × covered by the hair (without it, it shows: px=10/0/145/22)
+- 1 × covered by the hair (without it, it shows: px=112/6/1021/0)
+- 1 × covered by the hair (without it, it shows: px=88/53/514/0)
+- 3 × covered by the hair (without it, it shows: px=36/57/120/0)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=2623/2409/1336/9106)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=2994/2752/1450/10683)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=2341/2145/1489/10080)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=2053/2001/1352/7704)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=2537/2608/1281/11299)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=2487/2608/1281/10809)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=50/0/0/490)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=516/652/67/2706)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=404/303/0/0)
+- 1 × covered by the hair or hat (without it, it shows: px=0/0/2/2)
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=372/68/0/2106)
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=193/0/0/1784)
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=145/0/0/1487)
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=195/0/0/1640)
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=164/0/0/1497)
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=121/0/0/1005)
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=134/0/0/1099)
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=178/0/0/1469)
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=205/0/0/1741)
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=182/0/0/1617)
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=376/68/0/2122)
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=182/0/0/1623)
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=39/0/0/468)
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=67/0/0/623)
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=56/0/0/628)
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=30/0/0/263)
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=149/222/0/225)
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=0/112/0/0)
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=149/203/0/225)
+- 2 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=70/88/0/253)
+- 4 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=634/673/0/0)
+- 1 × opening the grid shows the cell under the cursor, which looks the same as what is worn (preview colors.ring: null -> #FF4FA0; colors.ring2: null -> #A6E22E)
+- 1 × covered by the hair (without it, it shows: px=16/0/135/77)
+- 1 × covered by the hair (without it, it shows: px=25/0/274/184)
+- 1 × covered by the hair (without it, it shows: px=23/0/298/209)
+- 1 × covered by the hair (without it, it shows: px=0/0/23/12)
+- 1 × covered by the hair (without it, it shows: px=0/0/11/5)
+- 1 × covered by the hair (without it, it shows: px=0/0/12/7)
+- 1 × covered by the hair (without it, it shows: px=12/0/101/76)
+- 1 × covered by the hair (without it, it shows: px=1/0/53/38)
+- 1 × covered by the hair (without it, it shows: px=3/0/79/57)
+- 1 × covered by the hair (without it, it shows: px=7/0/118/82)
+- 2 × covered by the hair (without it, it shows: px=6/0/72/49)
+- 10 × covered by the hair (without it, it shows: px=6/0/68/46)
+- 11 × covered by the hair (without it, it shows: px=12/0/219/152)
+- 1 × covered by the hair (without it, it shows: px=11/0/98/73)
+- 1 × covered by the hair (without it, it shows: px=15/0/60/42)
+- 1 × covered by the hair (without it, it shows: px=1/0/63/46)
+- 1 × covered by the hair (without it, it shows: px=6/0/51/33)
+- 1 × covered by the hair (without it, it shows: px=6/0/65/44)
+- 1 × covered by the hair (without it, it shows: px=4/0/72/61)
+- 1 × covered by the hair (without it, it shows: px=1/0/87/63)
+- 1 × covered by the hair (without it, it shows: px=2/0/32/22)
+- 1 × covered by the hair (without it, it shows: px=0/0/37/28)
+- 1 × covered by the hair (without it, it shows: px=0/0/49/39)
+- 1 × covered by the hair (without it, it shows: px=1/0/32/23)
+- 1 × covered by the hair (without it, it shows: px=2/0/38/22)
+- 1 × covered by the hair (without it, it shows: px=3/0/30/22)
+- 1 × covered by the hair (without it, it shows: px=1/0/39/27)
+- 1 × covered by the hair (without it, it shows: px=2/0/33/27)
+- 1 × covered by the hair (without it, it shows: px=4/0/66/51)
+- 1 × covered by the hair (without it, it shows: px=1/0/36/28)
+- 1 × covered by the hair (without it, it shows: px=4/0/56/41)
+- 1 × covered by the hair (without it, it shows: px=0/0/12/8)
+- 1 × covered by the hair (without it, it shows: px=2/0/43/37)
+- 1 × covered by the hair (without it, it shows: px=2/0/43/27)
+- 1 × covered by the hair (without it, it shows: px=2/0/14/11)
+- 1 × covered by the hair (without it, it shows: px=2/0/29/26)
+- 1 × covered by the hair (without it, it shows: px=0/0/27/18)
+- 1 × covered by the hair (without it, it shows: px=0/0/21/16)
+- 1 × covered by the hair (without it, it shows: px=1/0/20/14)
+- 1 × covered by the hair (without it, it shows: px=0/0/38/26)
+- 1 × covered by the hair (without it, it shows: px=0/0/14/12)
+- 2 × each step finer than a texel, and covered by the hair (without it, it shows: px=0/0/19/12): the row's presses together
+- 1 × covered by the hair (without it, it shows: px=0/0/9/4)
+- 2 × covered by the hair (without it, it shows: px=0/0/14/16)
+- 1 × covered by the hair (without it, it shows: px=0/0/8/6)
+- 1 × covered by the hair (without it, it shows: px=0/0/2/2)
+- 1 × drawn under this face's lips, mouthStyle, mouthY, blushStyle, under, noseY (0 texels show; 35 on the same face without them)
+- 1 × covered by the hair (without it, it shows: px=0/0/21/0)
+- 1 × covered by the hair (without it, it shows: px=0/0/0/2)
+- 3 × covered by the hair (without it, it shows: px=0/0/7/0)
+- 1 × covered by the hair (without it, it shows: px=0/8/0/17)
+- 1 × covered by the hair (without it, it shows: px=0/0/15/5)
+- 1 × covered by the hair (without it, it shows: px=4/0/41/36)
+- 1 × covered by the hair (without it, it shows: px=16/0/119/86)
+- 1 × covered by the hair (without it, it shows: px=2/0/48/37)
+- 1 × covered by the hair (without it, it shows: px=46/121/535/60)
+- 1 × covered by the hair or hat (without it, it shows: px=20/13/106/81)
+- 1 × covered by the hair or hat (without it, it shows: px=33/39/258/228)
+- 2 × covered by the hair or hat (without it, it shows: px=23/30/176/164)
+- 1 × covered by the hair or hat (without it, it shows: px=18/28/153/133)
+- 1 × covered by the hair or hat (without it, it shows: px=21/30/169/154)
+- 1 × covered by the hair or hat (without it, it shows: px=23/30/173/160)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=2904/2949/3052/12471)
+- 2 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=114/15/21/527)
+- 5 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1976/2020/2816/11188)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1976/2020/2816/11187)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1931/2020/2812/10781)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1869/2018/2688/10247)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=55/217/16/210)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=55/94/16/210)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=747/728/0/867)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=276/207/28/1585)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1338/1018/784/5938)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1726/1393/1449/7371)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1380/1075/1118/6165)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=508/318/236/2632)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=2092/2226/2688/9081)
+- 3 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=2129/2255/2709/9525)
+- 2 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=2129/2255/2709/9524)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=2092/2250/2705/9092)
+- 2 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1555/1189/1274/7292)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1666/1776/2568/8074)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=2396/2394/2774/10790)
+- 3 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=2399/2394/2785/10812)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=2397/2394/2783/10789)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=2396/2394/2774/10789)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=2359/2000/2770/10351)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=2289/1734/2658/9954)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=2399/2394/2786/10814)
+- 1 × covered by the hair (without it, it shows: px=2/0/17/10)
+- 1 × covered by the hair (without it, it shows: px=0/0/8/5)
+- 1 × covered by the hair (without it, it shows: px=7/7/130/86)
+- 1 × covered by the hair (without it, it shows: px=0/0/8/2)
+- 1 × covered by the hair (without it, it shows: px=0/3/0/10)
+- 1 × covered by the hair (without it, it shows: px=0/0/19/0)
+- 1 × covered by the hair (without it, it shows: px=3/0/23/0)
+- 1 × covered by the hair (without it, it shows: px=8/8/157/94)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=3195/3271/3351/12574)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=3742/3027/2385/10417)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=5072/4604/3367/11735)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=5504/5570/3318/13108)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=4525/5496/2638/9339)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=4525/5458/2638/9339)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=4069/4746/2511/9043)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=4639/5333/3162/10160)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=3066/3921/141/6061)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=3066/4105/141/6061)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=3066/4122/141/6061)
+- 2 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1041/1022/2456/3074)
+- 2 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=927/1022/1932/2253)
+- 3 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=604/691/669/1278)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1961/1942/365/4482)
+- 2 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=921/0/0/2966)
+- 3 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=806/0/0/2253)
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=583/0/0/1803)
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=89/0/0/414)
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=587/0/0/1825)
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=0/480/0/0)
+- 1 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=0/356/0/0)
+- 3 × covered by the open jacket (its back and sleeves are over the top's) (without it, it shows: px=804/0/0/2839)
+- 2 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=127/163/0/0)
+- 9 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=127/146/0/0)
+- 2 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=127/129/0/0)
+- 2 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=127/131/0/0)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=123/114/0/0)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=123/115/0/0)
+- 7 × covered by the hair (without it, it shows: px=0/0/9/0)
+- 1 × covered by the hair (without it, it shows: px=0/0/2/0)
+- 1 × covered by the hair (without it, it shows: px=0/0/1/4)
+- 1 × opening the grid shows the cell under the cursor, which looks the same as what is worn (preview colors.wrist: null -> #FF4FA0; colors.wrist2: null -> #48B0E8; colors.wristMetal: null -> #F5E050)
+- 1 × drawn under this face's mouthY, mouthSize, under (0 texels show; 16 on the same face without them)
+- 1 × drawn under this face's lips, mouthY, mouthSize, beard, noseY (0 texels show; 14 on the same face without them)
+- 1 × drawn under this face's lips, mouthY, mouthSize, beard, noseY (0 texels show; 17 on the same face without them)
+- 1 × covered by the hair (without it, it shows: px=0/0/0/7)
+- 1 × covered by the hair (without it, it shows: px=0/2/10/0)
+- 1 × covered by the hair (without it, it shows: px=0/0/4/2)
+- 6 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=189/262/0/0)
+- 2 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=154/136/0/0)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=184/116/0/0)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=51/32/0/0)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=166/84/0/0)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=158/143/0/0)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=161/128/0/0)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=167/65/0/0)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=160/53/0/0)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=159/81/0/0)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=161/84/0/0)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=137/13/0/0)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=35/0/0/0)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=136/0/0/0)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=5127/5028/2335/13365)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=6654/5528/1900/12313)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=7270/5674/2294/12087)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=8038/8044/2388/13667)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=6573/7931/1585/9742)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=4458/5998/92/6700)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1521/1340/1431/3034)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=854/871/323/1379)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=872/876/323/1440)
+- 3 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=872/911/323/1440)
+- 4 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=872/920/323/1440)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=854/906/323/1379)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=872/886/323/1440)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=872/908/323/1440)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=872/894/323/1440)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=872/906/323/1440)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=844/113/323/1310)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=854/189/323/1379)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=872/82/323/1440)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=854/889/323/1379)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=3320/1566/299/5025)
+- 1 × opening the grid shows the cell under the cursor, which looks the same as what is worn (preview colors.ring: null -> #A6E22E; colors.ring2: null -> #E02A2A; colors.ringMetal: null -> #C0C4CC)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1035/0/0/2105)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=866/0/0/2210)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1430/0/0/4393)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1464/0/0/4447)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1416/0/0/4252)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1409/0/0/4375)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1182/0/0/2756)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=872/0/0/2271)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1061/0/0/2834)
+- 1 × covered by the zipped jacket (the Top page says so) (without it, it shows: px=1056/0/0/2349)
+- 2 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=561/642/0/0)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=499/580/0/0)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=448/285/0/0)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=438/158/0/0)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=407/116/0/0)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=220/4/0/0)
+- 1 × covered by the bottoms (with short shorts it shows) (without it, it shows: px=400/154/0/0)
+
+## Rows never used
+
+- Start › Origins › Name (the name is typed on the keyboard; it is not drawn on the model (the cast is named directly))
+- Body › Shape › Parts as measured
+- Clothes › Jacket › Use these on the whole outfit
+- Jewels › Neck › Reset colours
+- Jewels › Own chains › Necklace
+- Jewels › Own chains › Take this one off
+- Jewels › Wrists › Use these on the whole outfit
+- Jewels › Hair › Colourway
+- Jewels › Hair › Jewel
+- Jewels › Hair › Jewel 3
+- Jewels › Hair › Reset colours
+- Jewels › Hair › Use these on the whole outfit
+- Prints › Words › Take the jacket off
+- Prints › Back › Paint your back print (opens the paint editor (paint_test covers it))
+- Prints › Back › Take the jacket off
+- Prints › Back › Open the jacket
+- Prints › Back › Name (the name is typed on the keyboard; it is not drawn on the model (the cast is named directly))
+- Prints › Back › Number
+- Gear › Weapons › From the Asset Locker…
+
+## Pages not built on
+
+- Moves › Moves: moves only play in the preview; they are not part of the character
+- Moves › Pose: the pose of the saved picture, not part of the character

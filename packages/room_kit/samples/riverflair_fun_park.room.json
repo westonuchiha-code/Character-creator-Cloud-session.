@@ -1,0 +1,737 @@
+{
+  "kind": "room",
+  "version": 3,
+  "name": "RiverFlair fun park",
+  "width": 60,
+  "depth": 48,
+  "cell": 0.5,
+  "height": 7.0,
+  "floor": "marble",
+  "walls": "cream",
+  "ceiling": "ceilingTiles",
+  "openings": [
+    {
+      "id": "door1",
+      "kind": "door",
+      "wall": "front",
+      "at": 44,
+      "width": 2,
+      "style": "entry",
+      "open": false,
+      "swing": "in",
+      "hinge": "left"
+    },
+    {
+      "id": "door2",
+      "kind": "door",
+      "wall": "front",
+      "at": 52,
+      "width": 2,
+      "style": "entry",
+      "open": false,
+      "swing": "in",
+      "hinge": "left"
+    }
+  ],
+  "objects": [
+    {
+      "id": "rdBiplanes1",
+      "type": "rdBiplanes",
+      "x": 1,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "seat",
+        "ride"
+      ],
+      "state": "running",
+      "flags": {
+        "on": true,
+        "running": true
+      }
+    },
+    {
+      "id": "rdCarousel1",
+      "type": "rdCarousel",
+      "x": 25,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "seat",
+        "ride"
+      ],
+      "state": "running",
+      "flags": {
+        "on": true,
+        "running": true
+      }
+    },
+    {
+      "id": "rdTrackCurve1",
+      "type": "rdTrackCurve",
+      "x": 40,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "ride"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "rdTrackCurve2",
+      "type": "rdTrackCurve",
+      "x": 54,
+      "z": 1,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "ride"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "rdTrackCurve3",
+      "type": "rdTrackCurve",
+      "x": 40,
+      "z": 19,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "ride"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "rdTrackCurve4",
+      "type": "rdTrackCurve",
+      "x": 54,
+      "z": 19,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "ride"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "rdTrack1",
+      "type": "rdTrack",
+      "x": 46,
+      "z": 1,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "ride"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "rdTrack2",
+      "type": "rdTrack",
+      "x": 50,
+      "z": 1,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "ride"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "rdTrack3",
+      "type": "rdTrack",
+      "x": 46,
+      "z": 23,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "ride"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "rdTrack4",
+      "type": "rdTrack",
+      "x": 50,
+      "z": 23,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "ride"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "rdTrack5",
+      "type": "rdTrack",
+      "x": 40,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "ride"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "rdTrack6",
+      "type": "rdTrack",
+      "x": 58,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "ride"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "rdTrack7",
+      "type": "rdTrack",
+      "x": 40,
+      "z": 11,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "ride"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "rdTrack8",
+      "type": "rdTrack",
+      "x": 58,
+      "z": 11,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "ride"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "rdTrack9",
+      "type": "rdTrack",
+      "x": 40,
+      "z": 15,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "ride"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "rdTrack10",
+      "type": "rdTrack",
+      "x": 58,
+      "z": 15,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "ride"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "rdEngine1",
+      "type": "rdEngine",
+      "x": 58,
+      "z": 6,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "light",
+        "seat",
+        "ride"
+      ],
+      "state": "running",
+      "flags": {
+        "on": true,
+        "running": true
+      }
+    },
+    {
+      "id": "rdCar1",
+      "type": "rdCar",
+      "x": 58,
+      "z": 11,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "seat",
+        "ride"
+      ],
+      "state": "running",
+      "flags": {
+        "running": true
+      }
+    },
+    {
+      "id": "rdCar2",
+      "type": "rdCar",
+      "x": 58,
+      "z": 15,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "seat",
+        "ride"
+      ],
+      "state": "running",
+      "flags": {
+        "running": true
+      }
+    },
+    {
+      "id": "rdRinkFloor1",
+      "type": "rdRinkFloor",
+      "x": 2,
+      "z": 30,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "rdRinkFloor2",
+      "type": "rdRinkFloor",
+      "x": 8,
+      "z": 30,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "rdRinkFloor3",
+      "type": "rdRinkFloor",
+      "x": 2,
+      "z": 36,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "rdRinkFloor4",
+      "type": "rdRinkFloor",
+      "x": 8,
+      "z": 36,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "rdRinkWall1",
+      "type": "rdRinkWall",
+      "x": 2,
+      "z": 29,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "rdRinkWall2",
+      "type": "rdRinkWall",
+      "x": 2,
+      "z": 42,
+      "turn": 2,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "rdRinkWall3",
+      "type": "rdRinkWall",
+      "x": 8,
+      "z": 29,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "rdRinkWall4",
+      "type": "rdRinkWall",
+      "x": 8,
+      "z": 42,
+      "turn": 2,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "rdRinkWall5",
+      "type": "rdRinkWall",
+      "x": 1,
+      "z": 30,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "rdRinkWall6",
+      "type": "rdRinkWall",
+      "x": 14,
+      "z": 30,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "rdRinkWall7",
+      "type": "rdRinkWall",
+      "x": 1,
+      "z": 36,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "rdRinkWall8",
+      "type": "rdRinkWall",
+      "x": 14,
+      "z": 36,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "rdRinkCorner1",
+      "type": "rdRinkCorner",
+      "x": 1,
+      "z": 29,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "rdRinkCorner2",
+      "type": "rdRinkCorner",
+      "x": 14,
+      "z": 29,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "rdRinkCorner3",
+      "type": "rdRinkCorner",
+      "x": 1,
+      "z": 42,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "rdRinkCorner4",
+      "type": "rdRinkCorner",
+      "x": 14,
+      "z": 42,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "rdKartCream1",
+      "type": "rdKartCream",
+      "x": 3,
+      "z": 31,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat",
+        "ride"
+      ],
+      "state": "running",
+      "flags": {
+        "running": true
+      }
+    },
+    {
+      "id": "rdKartMint1",
+      "type": "rdKartMint",
+      "x": 9,
+      "z": 32,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "seat",
+        "ride"
+      ],
+      "state": "running",
+      "flags": {
+        "running": true
+      }
+    },
+    {
+      "id": "rdKartMustard1",
+      "type": "rdKartMustard",
+      "x": 4,
+      "z": 37,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "seat",
+        "ride"
+      ],
+      "state": "off",
+      "flags": {
+        "running": false
+      }
+    },
+    {
+      "id": "rdKartPink1",
+      "type": "rdKartPink",
+      "x": 9,
+      "z": 38,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "seat",
+        "ride"
+      ],
+      "state": "off",
+      "flags": {
+        "running": false
+      }
+    },
+    {
+      "id": "rdLaneCurve1",
+      "type": "rdLaneCurve",
+      "x": 17,
+      "z": 28,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "ride"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "rdLaneCurve2",
+      "type": "rdLaneCurve",
+      "x": 33,
+      "z": 28,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "ride"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "rdLaneCurve3",
+      "type": "rdLaneCurve",
+      "x": 17,
+      "z": 36,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "ride"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "rdLaneCurve4",
+      "type": "rdLaneCurve",
+      "x": 33,
+      "z": 36,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "ride"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "rdLane1",
+      "type": "rdLane",
+      "x": 25,
+      "z": 28,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "ride"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "rdLane2",
+      "type": "rdLane",
+      "x": 29,
+      "z": 28,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "ride"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "rdLane3",
+      "type": "rdLane",
+      "x": 25,
+      "z": 41,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "ride"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "rdLane4",
+      "type": "rdLane",
+      "x": 29,
+      "z": 41,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "ride"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "rdSemi1",
+      "type": "rdSemi",
+      "x": 26,
+      "z": 28,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "light",
+        "seat",
+        "ride"
+      ],
+      "state": "running",
+      "flags": {
+        "on": true,
+        "running": true
+      }
+    },
+    {
+      "id": "rdSemi2",
+      "type": "rdSemi",
+      "x": 27,
+      "z": 41,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "light",
+        "seat",
+        "ride"
+      ],
+      "state": "running",
+      "flags": {
+        "on": true,
+        "running": true
+      }
+    },
+    {
+      "id": "bench1",
+      "type": "bench",
+      "x": 26,
+      "z": 18,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "bench2",
+      "type": "bench",
+      "x": 32,
+      "z": 18,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "plant1",
+      "type": "plant",
+      "x": 24,
+      "z": 16,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "plant2",
+      "type": "plant",
+      "x": 38,
+      "z": 16,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "grVending1",
+      "type": "grVending",
+      "x": 44,
+      "z": 28,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "floorLamp1",
+      "type": "floorLamp",
+      "x": 42,
+      "z": 44,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "floorLamp2",
+      "type": "floorLamp",
+      "x": 57,
+      "z": 44,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    }
+  ]
+}

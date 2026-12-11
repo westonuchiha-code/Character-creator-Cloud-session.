@@ -1,0 +1,182 @@
+// The Effects screen: opens from the Start menu, lists every library
+// effect, plays one and exports one.
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:app_shell/app_shell.dart';
+import 'package:character_creator/main.dart';
+import 'package:character_creator/src/effects_page.dart';
+import 'package:character_creator/src/exports.dart';
+import 'package:character_creator/src/home.dart';
+import 'package:character_creator/src/library.dart';
+import 'package:character_creator/src/render.dart';
+import 'package:character_creator/src/sfx.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pad_input/pad_input.dart';
+import 'package:vfx_kit/vfx_kit.dart' hide BlendMode, Key;
+
+void main() {
+  testWidgets('Effects: from the Start menu, listed, played, exported', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final dir = Directory.systemTemp.createTempSync('fx_page');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    Exports.folderOverride = Directory('${dir.path}/exports');
+    addTearDown(() => Exports.folderOverride = null);
+    final services = (await tester.runAsync(
+      () => ShellServices.create(appConfig, root: dir),
+    ))!;
+    final factory = ModelFactory(inline: true);
+    await tester.pumpWidget(
+      ShellApp(
+        services: services,
+        home: (_) => CreatorApp(
+          factory: factory,
+          thumbs: ThumbCache(factory, enabled: false),
+          home: CreatorHome(
+            sfx: Sfx(enabled: false),
+            library: CharacterLibrary(services.storage)..loaded = true,
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    final home = tester.state<CreatorHomeState>(find.byType(CreatorHome));
+
+    Future<void> press(PadButton b) async {
+      home.handlePad(b);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+
+    Future<void> real([int ms = 300]) async {
+      await tester.runAsync(
+        () => Future<void>.delayed(Duration(milliseconds: ms)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    // Start, down to Effects, A.
+    await press(PadButton.start);
+    for (var i = 0; i < 30 && find.byType(EffectsPage).evaluate().isEmpty; i++) {
+      final c = FocusManager.instance.primaryFocus?.context;
+      String? t;
+      void look(Element e) {
+        if (t == null && e.widget is Text) t = (e.widget as Text).data;
+        e.visitChildren(look);
+      }
+
+      (c as Element?)?.visitChildren(look);
+      if (t == 'Effects') {
+        await press(PadButton.south);
+        break;
+      }
+      await press(PadButton.down);
+    }
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(EffectsPage), findsOneWidget);
+    final page = tester.state<EffectsPageState>(find.byType(EffectsPage));
+
+    // Every library effect (and every emote) is in its group.
+    final names = page.items.map((i) => i.name).toSet();
+    for (final fx in vfxLibrary) {
+      expect(names, contains(fx.name));
+    }
+    for (final n in emoteGlyphs.keys) {
+      expect(names, contains('emote_$n'));
+    }
+    for (final g in effectGroups) {
+      expect(page.items.where((i) => i.group == g), isNotEmpty, reason: g);
+    }
+    expect(find.byKey(const ValueKey('fx heal_sparkles')), findsOneWidget);
+
+    // It plays: its picture is made, then the frame moves.
+    for (var i = 0; i < 20 && !page.loaded; i++) {
+      await real();
+    }
+    expect(page.loaded, isTrue);
+    expect(find.byKey(const Key('fxStage')), findsOneWidget);
+
+    // The bumpers flip the groups; down picks.
+    await press(PadButton.r1);
+    await press(PadButton.r1);
+    expect(page.group, 2);
+    await press(PadButton.down);
+    expect(page.at, 1);
+
+    // Export the one picked: PNG + JSON in Effects.
+    final name = page.selected.name;
+    await tester.runAsync(page.exportSelected);
+    final fx = Directory('${dir.path}/exports/Effects');
+    expect(File('${fx.path}/$name.png').lengthSync(), greaterThan(100));
+    final j = jsonDecode(File('${fx.path}/$name.vfx.json').readAsStringSync())
+        as Map<String, Object?>;
+    expect(j['format'], 'vfx-flipbook/1');
+    expect(j['name'], name);
+    await tester.pump();
+    expect(find.textContaining('Saved'), findsWidgets);
+
+    // It is also kept in the Asset Locker (a sprite with its flipbook
+    // description), and not added twice.
+    Future<List<AssetInfo>> kept() async =>
+        (await tester.runAsync(
+          () => services.locker.list(type: AssetType.sprite),
+        ))!;
+    var inLocker = await kept();
+    expect(inLocker.map((a) => a.name), [name]);
+    expect(inLocker.single.tags, contains('effect'));
+    expect(inLocker.single.extra['vfx'], isA<Map<String, Object?>>());
+    expect(page.lockerSaved, 1);
+    expect(find.textContaining('Asset Locker'), findsWidgets);
+    final bytes = (await tester.runAsync(
+      () => services.locker.read(inLocker.single),
+    ))!;
+    expect(bytes, File('${fx.path}/$name.png').readAsBytesSync());
+    await tester.runAsync(page.exportSelected);
+    expect((await kept()).length, 1);
+
+    // A tinted smoke goes out under its tint's name.
+    await press(PadButton.l1);
+    expect(page.selected.tintable, isTrue);
+    await press(PadButton.right);
+    final smoke = page.selected.name;
+    await tester.runAsync(page.exportSelected);
+    expect(File('${fx.path}/${smoke}_cyan.png').existsSync(), isTrue);
+
+    // The picture for progress: a spell's cast and impact together.
+    await press(PadButton.r1);
+    final fire = page.shown.indexWhere((i) => i.name == 'vape_fire_cast');
+    expect(fire, isNonNegative);
+    for (var i = 0; i < fire; i++) {
+      await press(PadButton.down);
+    }
+    for (var i = 0; i < 20; i++) {
+      await real(150);
+    }
+    page.freezeAt(0.65);
+    await tester.pump(const Duration(milliseconds: 100));
+    final boundary = tester.renderObject<RenderRepaintBoundary>(
+      find.byType(RepaintBoundary).first,
+    );
+    final out = Platform.environment['FX_SHOT'];
+    if (out != null) {
+      await tester.runAsync(() async {
+        final img = await boundary.toImage();
+        final png = await img.toByteData(format: ui.ImageByteFormat.png);
+        File(out)
+          ..parent.createSync(recursive: true)
+          ..writeAsBytesSync(png!.buffer.asUint8List());
+      });
+    }
+
+    await press(PadButton.east);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byType(EffectsPage), findsNothing);
+  });
+}

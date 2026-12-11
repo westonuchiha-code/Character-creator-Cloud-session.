@@ -1,0 +1,49 @@
+name: clip_studio
+description: "Clip Studio: vertical dance clips from Puppet Stage people, made from recipes or with a controller."
+publish_to: 'none'
+version: 0.2.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.12.0
+  # Every dance, set, Creator person and imported model comes from here.
+  puppet_stage:
+    path: ../puppet_stage
+  engine3d:
+    path: ../../packages/engine3d
+  # Rooms as sets (the Character Creator's Room Creator).
+  room_kit:
+    path: ../../packages/room_kit
+  app_shell:
+    path: ../../packages/app_shell
+  pad_input:
+    path: ../../packages/pad_input
+  audio_kit:
+    path: ../../packages/audio_kit
+  window_manager: ^0.5.1
+  path: ^1.9.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  # The Character Creator's faces (OFL): Barlow for reading, Pixelify Sans
+  # for titles.
+  fonts:
+    - family: Barlow
+      fonts:
+        - asset: assets/fonts/Barlow-600.ttf
+          weight: 600
+        - asset: assets/fonts/Barlow-700.ttf
+          weight: 700
+    - family: PixelifySans
+      fonts:
+        - asset: assets/fonts/PixelifySans.ttf

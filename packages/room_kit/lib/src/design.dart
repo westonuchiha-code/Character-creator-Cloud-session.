@@ -1,0 +1,1359 @@
+/// A room as the Room Creator makes one: plain data, saved as JSON of
+/// its own Asset Locker kind ([RoomDesign.kind], `room`).
+///
+/// Grid: the floor is [RoomDesign.width] × [RoomDesign.depth] cells of
+/// [RoomDesign.cell] metres. The room's middle is at x = z = 0, the floor
+/// at y = 0; x runs left to right, z from the back wall (-z) to the
+/// front (+z). Cell (0, 0) is the back left corner.
+library;
+
+import 'dart:math' as math;
+
+/// The four walls. [inward] is the way the wall's inside faces.
+enum RoomWall {
+  back('Back'),
+  left('Left'),
+  right('Right'),
+  front('Front');
+
+  const RoomWall(this.label);
+  final String label;
+
+  /// The inside's facing as (x, z).
+  (double, double) get inward => switch (this) {
+    RoomWall.back => (0, 1),
+    RoomWall.front => (0, -1),
+    RoomWall.left => (1, 0),
+    RoomWall.right => (-1, 0),
+  };
+
+  /// Whether it runs along x (the back and the front).
+  bool get alongX => this == RoomWall.back || this == RoomWall.front;
+
+  static RoomWall byName(Object? n) =>
+      values.firstWhere((w) => w.name == n, orElse: () => RoomWall.back);
+}
+
+/// What fills an opening.
+enum OpeningKind {
+  door('Door'),
+  window('Window');
+
+  const OpeningKind(this.label);
+  final String label;
+}
+
+/// A style of door or window: its id (as saved), name, kind, width in
+/// cells and where its hole goes (metres up: [bottom] to [top]; trim
+/// stands round the hole inside its cells). The pack's sizes (the
+/// owner's kitchen and garage pack, Shared/START_HERE.md) are translated
+/// to our grid: cells of 0.5 m, doors 2.1 m (Juno is 1.54 m), window
+/// heads at a door's height.
+class OpeningStyle {
+  const OpeningStyle(
+    this.id,
+    this.label,
+    this.kind,
+    this.cells,
+    this.bottom,
+    this.top, {
+    this.roll = false,
+  });
+  final String id, label;
+  final OpeningKind kind;
+  final int cells;
+  final double bottom, top;
+
+  /// A roll-up shutter (it lifts: [RoomOpening.lift]) instead of a leaf
+  /// on hinges.
+  final bool roll;
+
+  /// Whether it has a leaf on hinges.
+  bool get hinged => kind == OpeningKind.door && !roll;
+}
+
+/// The door and window styles (after the plain door and window, which
+/// have no style id), in the order of the picture grid.
+const openingStyles = <OpeningStyle>[
+  OpeningStyle('entry', 'Panel door', OpeningKind.door, 2, 0, 2.1),
+  OpeningStyle('plank', 'Plank door', OpeningKind.door, 2, 0, 2.1),
+  OpeningStyle('porthole', 'Porthole door', OpeningKind.door, 2, 0, 2.1),
+  OpeningStyle('steel', 'Steel door', OpeningKind.door, 2, 0, 2.1),
+  OpeningStyle('slatted', 'Louvred door', OpeningKind.door, 2, 0, 2.1),
+  OpeningStyle(
+    'shutter',
+    'Roll-up shutter',
+    OpeningKind.door,
+    6,
+    0,
+    2.3,
+    roll: true,
+  ),
+  OpeningStyle('taped', 'Taped window', OpeningKind.window, 3, 0.9, 2.1),
+  OpeningStyle('slider', 'Sliding window', OpeningKind.window, 3, 0.95, 2.1),
+  OpeningStyle('round', 'Round window', OpeningKind.window, 2, 1.05, 2.05),
+  OpeningStyle('glassBlock', 'Glass blocks', OpeningKind.window, 2, 1.0, 2.0),
+  OpeningStyle('arch', 'Arched window', OpeningKind.window, 2, 0.75, 2.1),
+  OpeningStyle('factory', 'Factory window', OpeningKind.window, 4, 0.8, 2.1),
+];
+
+/// The style with [id] (null: none, or the plain door or window).
+OpeningStyle? openingStyle(String? id) {
+  if (id == null) return null;
+  for (final s in openingStyles) {
+    if (s.id == id) return s;
+  }
+  return null;
+}
+
+/// A door or a window in a wall: [at] cells along it (along +x for the
+/// back and front walls, +z for the sides), [width] cells wide, of
+/// [style] (null: the plain door or window of [kind]). A door is open or
+/// closed ([open]), swings into the room or out ([swingIn]) on hinges at
+/// its left or right end ([hingeLeft], seen from inside); a roll-up
+/// shutter is [lift] of the way up (0 down, 1 up).
+class RoomOpening {
+  const RoomOpening({
+    required this.id,
+    required this.kind,
+    required this.wall,
+    required this.at,
+    this.width = 2,
+    this.open = false,
+    this.swingIn = true,
+    this.hingeLeft = true,
+    this.style,
+    this.lift = 0,
+    this.locked = false,
+    this.line,
+  });
+  final String id;
+  final OpeningKind kind;
+  final RoomWall wall;
+  final int at, width;
+
+  /// The grid line its wall stands on (z for the back and front, x for
+  /// the sides; null: the room's outer wall on that side: 0 for the back
+  /// and left, the depth or width for the front and right). A shaped
+  /// room's inner walls need it ([RoomDesign.lineOf]).
+  final int? line;
+  final bool open, swingIn, hingeLeft;
+
+  /// A door that is locked (shut: a key or a lever opens it in a game).
+  final bool locked;
+  final String? style;
+  final double lift;
+
+  /// A new opening of style [s] (null: plain [kind]) at [at] on [wall].
+  factory RoomOpening.of(
+    String id,
+    OpeningStyle? s,
+    RoomWall wall,
+    int at, {
+    OpeningKind kind = OpeningKind.door,
+  }) => RoomOpening(
+    id: id,
+    kind: s?.kind ?? kind,
+    wall: wall,
+    at: at,
+    width: s?.cells ?? 2,
+    style: s?.id,
+  );
+
+  /// A door's height, a window's sill and top (metres).
+  static const doorHeight = 2.1, sill = 0.9, windowTop = 2.1;
+
+  OpeningStyle? get styleInfo => openingStyle(style);
+
+  double get bottom =>
+      styleInfo?.bottom ?? (kind == OpeningKind.door ? 0 : sill);
+  double get top =>
+      styleInfo?.top ?? (kind == OpeningKind.door ? doorHeight : windowTop);
+
+  /// Whether it is a door with a leaf on hinges (the plain door too).
+  bool get hinged => kind == OpeningKind.door && !(styleInfo?.roll ?? false);
+
+  /// Whether it is a roll-up shutter.
+  bool get roll => styleInfo?.roll ?? false;
+
+  /// The states a door can be in (a window: none). A shutter's `half`
+  /// is half up.
+  List<String> get states => kind != OpeningKind.door
+      ? const []
+      : roll
+      ? const ['closed', 'half', 'open', 'locked']
+      : const ['closed', 'open', 'locked'];
+
+  /// Its state now (a window: null).
+  String? get value {
+    if (kind != OpeningKind.door) return null;
+    if (locked) return 'locked';
+    if (roll) return lift >= 1 ? 'open' : (lift > 0 ? 'half' : 'closed');
+    return open ? 'open' : 'closed';
+  }
+
+  /// In state [v] (one of [states]): a locked door is shut.
+  RoomOpening withValue(String v) {
+    if (!states.contains(v)) return this;
+    return roll
+        ? copyWith(
+            locked: v == 'locked',
+            lift: v == 'open' ? 1 : (v == 'half' ? 0.5 : 0),
+          )
+        : copyWith(locked: v == 'locked', open: v == 'open');
+  }
+
+  /// Its logic for glTF extras: `state`, `states` and the `flags` it is
+  /// drawn by.
+  Map<String, Object?> get logicExtras => {
+    'state': value,
+    'states': states,
+    'flags': roll ? {'lift': lift} : {'open': open},
+  };
+
+  RoomOpening copyWith({
+    String? id,
+    OpeningKind? kind,
+    RoomWall? wall,
+    int? at,
+    int? width,
+    bool? open,
+    bool? swingIn,
+    bool? hingeLeft,
+    String? Function()? style,
+    double? lift,
+    bool? locked,
+    int? Function()? line,
+  }) => RoomOpening(
+    id: id ?? this.id,
+    kind: kind ?? this.kind,
+    wall: wall ?? this.wall,
+    at: at ?? this.at,
+    width: width ?? this.width,
+    open: open ?? this.open,
+    swingIn: swingIn ?? this.swingIn,
+    hingeLeft: hingeLeft ?? this.hingeLeft,
+    style: style == null ? this.style : style(),
+    lift: lift ?? this.lift,
+    locked: locked ?? this.locked,
+    line: line == null ? this.line : line(),
+  );
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'kind': kind.name,
+    'wall': wall.name,
+    if (line != null) 'line': line,
+    'at': at,
+    'width': width,
+    if (style != null) 'style': style,
+    if (hinged) ...{
+      'open': open,
+      'swing': swingIn ? 'in' : 'out',
+      'hinge': hingeLeft ? 'left' : 'right',
+    },
+    if (roll) 'lift': lift,
+    if (locked && kind == OpeningKind.door) 'locked': true,
+  };
+
+  static RoomOpening? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final id = j['id'];
+    if (id is! String || id.isEmpty) return null;
+    final s = openingStyle(j['style'] is String ? j['style'] as String : null);
+    return RoomOpening(
+      id: id,
+      kind:
+          s?.kind ??
+          (j['kind'] == 'window' ? OpeningKind.window : OpeningKind.door),
+      wall: RoomWall.byName(j['wall']),
+      at: (j['at'] as num?)?.toInt() ?? 0,
+      width: s?.cells ?? (j['width'] as num?)?.toInt() ?? 2,
+      open: j['open'] == true,
+      swingIn: j['swing'] != 'out',
+      hingeLeft: j['hinge'] != 'right',
+      style: s?.id,
+      lift: ((j['lift'] as num?)?.toDouble() ?? 0).clamp(0.0, 1.0),
+      locked: j['locked'] == true,
+      line: (j['line'] as num?)?.toInt(),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is RoomOpening &&
+      other.id == id &&
+      other.kind == kind &&
+      other.wall == wall &&
+      other.at == at &&
+      other.width == width &&
+      other.open == open &&
+      other.swingIn == swingIn &&
+      other.hingeLeft == hingeLeft &&
+      other.style == style &&
+      other.lift == lift &&
+      other.locked == locked &&
+      other.line == line;
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    kind,
+    wall,
+    at,
+    width,
+    open,
+    swingIn,
+    hingeLeft,
+    style,
+    lift,
+    locked,
+    line,
+  );
+}
+
+/// A link from an object to another thing in the room ([target]: an
+/// object's or a door's id): what a game does to the target when the
+/// object is used ([action], one of [linkActions]): a switch toggles a
+/// lamp, a lever opens a door, a key unlocks a chest.
+class RoomLink {
+  const RoomLink(this.target, [this.action = 'toggle']);
+  final String target, action;
+
+  RoomLink withAction(String a) => RoomLink(target, a);
+
+  Map<String, Object?> toJson() => {'target': target, 'action': action};
+
+  static RoomLink? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final t = j['target'], a = j['action'];
+    if (t is! String || t.isEmpty) return null;
+    return RoomLink(t, a is String && linkActions.contains(a) ? a : 'toggle');
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is RoomLink && other.target == target && other.action == action;
+
+  @override
+  int get hashCode => Object.hash(target, action);
+}
+
+/// What a link can do to its target: `toggle` steps it between its
+/// first two states (off/on, closed/open), the rest set one state
+/// ([linkActionState]).
+const linkActions = ['toggle', 'on', 'off', 'open', 'close', 'unlock', 'lock'];
+
+/// The state each action (but `toggle`) leaves its target in.
+const linkActionState = {
+  'on': 'on',
+  'off': 'off',
+  'open': 'open',
+  'close': 'closed',
+  'unlock': 'closed',
+  'lock': 'locked',
+};
+
+/// The actions that make sense on a target that can be in [states].
+List<String> linkActionsFor(List<String> states) => [
+  for (final a in linkActions)
+    if (a == 'toggle'
+        ? states.length >= 2
+        : a == 'unlock'
+        ? states.contains('locked')
+        : states.contains(linkActionState[a]))
+      a,
+];
+
+/// An item in a container: an [id] for a game ("coins"), its [name] as
+/// shown, how many ([count]).
+class RoomItem {
+  const RoomItem(this.id, this.name, [this.count = 1]);
+  final String id, name;
+  final int count;
+
+  /// The most of one item, and of items in one container.
+  static const maxCount = 99, maxItems = 12;
+
+  /// An item called [name] (its id made from the name).
+  factory RoomItem.named(String name, [int count = 1]) =>
+      RoomItem(itemId(name), name.trim(), count);
+
+  /// "Spray can!" -> `spray_can`.
+  static String itemId(String name) {
+    final s = name
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp('[^a-z0-9]+'), '_')
+        .replaceAll(RegExp(r'^_+|_+$'), '');
+    return s.isEmpty ? 'item' : s;
+  }
+
+  RoomItem withCount(int n) => RoomItem(id, name, n.clamp(1, maxCount));
+
+  Map<String, Object?> toJson() => {'id': id, 'name': name, 'count': count};
+
+  static RoomItem? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final name = j['name'], id = j['id'];
+    if (name is! String || name.trim().isEmpty) return null;
+    return RoomItem(
+      id is String && id.isNotEmpty ? id : itemId(name),
+      name.trim(),
+      ((j['count'] as num?)?.toInt() ?? 1).clamp(1, maxCount),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is RoomItem &&
+      other.id == id &&
+      other.name == name &&
+      other.count == count;
+
+  @override
+  int get hashCode => Object.hash(id, name, count);
+}
+
+/// An object in the room: one of the catalogue's [type]s, its footprint's
+/// first cell ([x], [z]: the back left of the footprint as turned),
+/// [turn] quarter turns (anticlockwise seen from above; 0 faces +z, the
+/// front), what it stands on ([on]: another object's id; null: the
+/// floor), its logic [tags] (from its type), its state ([value]: one of
+/// its type's states, "on", "locked"...; null: it has none), the
+/// [state] flags it is drawn by ("on" for a light, "open" for a
+/// container, "alt" for a swapped look), its [links] to other things,
+/// what it holds ([contents]) and what it says ([text]: a sign, a note).
+class PlacedObject {
+  const PlacedObject({
+    required this.id,
+    required this.type,
+    required this.x,
+    required this.z,
+    this.turn = 0,
+    this.on,
+    this.tags = const [],
+    this.state = const {},
+    this.value,
+    this.links = const [],
+    this.contents = const [],
+    this.text,
+    this.level = 0,
+  });
+  final String id, type;
+  final int x, z, turn;
+
+  /// The level it stands on: 0 the floor, 1 a deck (a mezzanine:
+  /// [RoomDesign.decks]).
+  final int level;
+  final String? on;
+  final List<String> tags;
+  final Map<String, Object?> state;
+  final String? value;
+  final List<RoomLink> links;
+  final List<RoomItem> contents;
+  final String? text;
+
+  /// The most links from one object, and the longest text.
+  static const maxLinks = 8, maxText = 200;
+
+  bool flag(String key) => state[key] == true;
+
+  /// Whether state [v] glows (a light on, a screen of static, a ride
+  /// running with its bulbs lit) and whether it is open (an empty chest
+  /// stands open).
+  static bool glows(String? v) => v == 'on' || v == 'static' || v == 'running';
+  static bool opens(String? v) => v == 'open' || v == 'empty';
+
+  /// In state [v], its flags following: on while it glows, open while
+  /// open.
+  PlacedObject withValue(String? v) => copyWith(
+    value: () => v,
+    state: {
+      ...state,
+      if (state.containsKey('on')) 'on': glows(v),
+      if (state.containsKey('open')) 'open': opens(v),
+      if (state.containsKey('running')) 'running': v == 'running',
+    },
+  );
+
+  /// Its link to [target] (null: none).
+  RoomLink? linkTo(String target) {
+    for (final l in links) {
+      if (l.target == target) return l;
+    }
+    return null;
+  }
+
+  PlacedObject copyWith({
+    String? id,
+    String? type,
+    int? x,
+    int? z,
+    int? turn,
+    String? Function()? on,
+    List<String>? tags,
+    Map<String, Object?>? state,
+    String? Function()? value,
+    List<RoomLink>? links,
+    List<RoomItem>? contents,
+    String? Function()? text,
+    int? level,
+  }) => PlacedObject(
+    id: id ?? this.id,
+    type: type ?? this.type,
+    x: x ?? this.x,
+    z: z ?? this.z,
+    turn: turn ?? this.turn,
+    on: on == null ? this.on : on(),
+    tags: tags ?? this.tags,
+    state: state ?? this.state,
+    value: value == null ? this.value : value(),
+    links: links ?? this.links,
+    contents: contents ?? this.contents,
+    text: text == null ? this.text : text(),
+    level: level ?? this.level,
+  );
+
+  PlacedObject withState(String key, Object? value) =>
+      copyWith(state: {...state, key: value});
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'type': type,
+    'x': x,
+    'z': z,
+    'turn': turn,
+    'on': on,
+    'tags': tags,
+    if (value != null) 'state': value,
+    'flags': state,
+    if (links.isNotEmpty) 'links': [for (final l in links) l.toJson()],
+    if (contents.isNotEmpty) 'contents': [for (final c in contents) c.toJson()],
+    if (text != null) 'text': text,
+    if (level != 0) 'level': level,
+  };
+
+  /// Reads an object back: version 2 (`state` its value, `flags`) or
+  /// version 1 (`state` the flags; repairRoom gives it the value they
+  /// mean).
+  static PlacedObject? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final id = j['id'], type = j['type'];
+    if (id is! String || type is! String || id.isEmpty) return null;
+    final v = j['state'];
+    final state = v is Map ? v : j['flags'];
+    return PlacedObject(
+      id: id,
+      type: type,
+      x: (j['x'] as num?)?.toInt() ?? 0,
+      z: (j['z'] as num?)?.toInt() ?? 0,
+      turn: ((j['turn'] as num?)?.toInt() ?? 0) % 4,
+      on: j['on'] is String ? j['on'] as String : null,
+      tags: [
+        if (j['tags'] is List)
+          for (final t in j['tags'] as List)
+            if (t is String) t,
+      ],
+      state: state is Map
+          ? {for (final e in state.entries) '${e.key}': e.value}
+          : const {},
+      value: v is String ? v : null,
+      links: [
+        if (j['links'] is List)
+          for (final l in j['links'] as List) ?RoomLink.fromJson(l),
+      ],
+      contents: [
+        if (j['contents'] is List)
+          for (final c in j['contents'] as List) ?RoomItem.fromJson(c),
+      ],
+      text: j['text'] is String ? j['text'] as String : null,
+      level: j['level'] == 1 ? 1 : 0,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is PlacedObject &&
+      other.id == id &&
+      other.type == type &&
+      other.x == x &&
+      other.z == z &&
+      other.turn == turn &&
+      other.on == on &&
+      _listEq(other.tags, tags) &&
+      _mapEq(other.state, state) &&
+      other.value == value &&
+      _listEq(other.links, links) &&
+      _listEq(other.contents, contents) &&
+      other.text == text &&
+      other.level == level;
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    type,
+    x,
+    z,
+    turn,
+    on,
+    Object.hashAll(tags),
+    Object.hashAllUnordered([
+      for (final e in state.entries) Object.hash(e.key, e.value),
+    ]),
+    value,
+    Object.hashAll(links),
+    Object.hashAll(contents),
+    text,
+    level,
+  );
+}
+
+bool _listEq<T>(List<T> a, List<T> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
+bool _mapEq(Map<String, Object?> a, Map<String, Object?> b) {
+  if (a.length != b.length) return false;
+  for (final e in a.entries) {
+    if (!b.containsKey(e.key) || b[e.key] != e.value) return false;
+  }
+  return true;
+}
+
+/// A room: its size in cells, its height, the floor, wall and ceiling
+/// finishes (ids of [roomFinishes]), its doors and windows, and the
+/// objects in it. Version 3 adds bigger spaces: a floor plan that is
+/// not a rectangle ([cut]: the cells of the [width] Ã— [depth] grid that
+/// are not floor; the walls follow the outline), outdoor areas
+/// ([outdoor]: no ceiling, a low [fence] or none for walls, a [sky]),
+/// and decks one level up ([decks]: mezzanines, with stairs and ramps).
+class RoomDesign {
+  const RoomDesign({
+    required this.name,
+    this.width = 10,
+    this.depth = 8,
+    this.height = 2.6,
+    this.floor = 'oak',
+    this.walls = 'cream',
+    this.ceiling = 'whitePlaster',
+    this.openings = const [],
+    this.objects = const [],
+    this.cut = const {},
+    this.outdoor = false,
+    this.fence = 0,
+    this.sky = defaultSky,
+    this.decks = const [],
+  });
+
+  /// The Asset Locker kind, and the file format's version (3: `plan`,
+  /// `outdoor`, `fence`, `sky`, `decks`, openings' `line` and objects'
+  /// `level`; 2: objects' `state` is a value, with `flags`, `links`,
+  /// `contents` and `text`; doors can be `locked`. Versions 1 and 2
+  /// still read.)
+  static const kind = 'room', version = 3;
+
+  /// Metres a cell.
+  static const cell = 0.5;
+
+  /// Room sizes in cells (80: 40 m, a mall's hall), and heights in
+  /// metres (8 m: an atrium with a mezzanine).
+  static const minSize = 6, maxSize = 80;
+  static const minHeight = 2.2, maxHeight = 8.0;
+
+  /// The most objects a room up to [smallArea] floor cells (a 12 m
+  /// square) can hold: engine3d sorts triangles with no depth buffer, so
+  /// a room stays small enough to sort every frame. A bigger space gets
+  /// one more for every [cellsPerObject] cells (36 m²) over that, up to
+  /// [maxObjectsBig] ([objectCap]): spread out, things overlap less on
+  /// screen. Measured (tool/bigspace_time_test.dart, 1280 × 1080, exact
+  /// order): a full 12 m room of 40 takes 22-25 ms a frame; a 40 m hall
+  /// of 80 about the same from close up.
+  static const maxObjects = 40, maxObjectsBig = 80;
+  static const smallArea = 576, cellsPerObject = 144;
+
+  /// The most doors and windows in a small room, and in the biggest
+  /// ([openingCap]: one more for every 8 cells of wall over 96).
+  static const maxOpenings = 8, maxOpeningsBig = 32;
+
+  /// The most decks, and a fence's heights (0: none).
+  static const maxDecks = 4;
+  static const maxFence = 2.0, minFence = 0.6;
+
+  /// A clear day.
+  static const defaultSky = 0xFF8CC8F0;
+
+  final String name;
+  final int width, depth;
+  final double height;
+  final String floor, walls, ceiling;
+  final List<RoomOpening> openings;
+  final List<PlacedObject> objects;
+
+  /// The cells of the grid that are not floor (empty: the whole
+  /// rectangle is floor).
+  final Set<(int, int)> cut;
+
+  /// An outdoor area: no ceiling; the walls are a [fence] that high
+  /// (metres; 0: none) and doors in it are gateways.
+  final bool outdoor;
+  final double fence;
+
+  /// The sky's colour (outdoors).
+  final int sky;
+
+  /// Raised decks (one level up), each with its stairs and ramps.
+  final List<RoomDeck> decks;
+
+  /// Metres across and deep.
+  double get widthM => width * cell;
+  double get depthM => depth * cell;
+
+  /// Whether cell ([x], [z]) is floor.
+  bool isFloor(int x, int z) =>
+      x >= 0 && z >= 0 && x < width && z < depth && !cut.contains((x, z));
+
+  /// How many cells are floor.
+  int get floorArea => width * depth - cut.length;
+
+  /// Whether the room is a plain rectangle.
+  bool get rectangular => cut.isEmpty;
+
+  /// How high the walls are: the room's height, or outdoors the fence.
+  double get wallHeight => outdoor ? fence : height;
+
+  /// Whether it has walls at all.
+  bool get hasWalls => !outdoor || fence > 0;
+
+  /// The most objects it can hold (see [maxObjects]).
+  int get objectCap => floorArea <= smallArea
+      ? maxObjects
+      : math.min(
+          maxObjectsBig,
+          maxObjects + (floorArea - smallArea) ~/ cellsPerObject,
+        );
+
+  /// The most doors and windows (see [maxOpenings]).
+  int get openingCap {
+    var len = 0;
+    for (final r in wallRuns) {
+      len += r.length;
+    }
+    return len <= 96
+        ? maxOpenings
+        : math.min(maxOpeningsBig, maxOpenings + (len - 96) ~/ 8);
+  }
+
+  /// The middle of cell ([x], [z]) on the floor, in metres.
+  (double, double) cellCentre(num x, num z) =>
+      ((x + 0.5) * cell - widthM / 2, (z + 0.5) * cell - depthM / 2);
+
+  /// Cells along [w] (the outer rectangle's).
+  int wallCells(RoomWall w) => w.alongX ? width : depth;
+
+  /// The outer rectangle's line on side [w].
+  int outerLine(RoomWall w) => switch (w) {
+    RoomWall.back || RoomWall.left => 0,
+    RoomWall.front => depth,
+    RoomWall.right => width,
+  };
+
+  /// The grid line opening [o]'s wall stands on.
+  int lineOf(RoomOpening o) => o.line ?? outerLine(o.wall);
+
+  /// The straight runs of wall along the floor's outline (none outdoors
+  /// without a fence), in order: by side, then line, then start.
+  List<WallRun> get wallRuns =>
+      hasWalls ? (_runs[this] ??= computeWallRuns(this)) : const [];
+  static final _runs = Expando<List<WallRun>>('wallRuns');
+
+  /// The run of wall a door or window of [side] on [line] covering
+  /// [at] to [at] + [n] cells is in (null: none there).
+  WallRun? runAt(RoomWall side, int line, int at, [int n = 1]) {
+    for (final r in wallRuns) {
+      if (r.side == side && r.line == line && r.from <= at && at + n <= r.to) {
+        return r;
+      }
+    }
+    return null;
+  }
+
+  /// The run [o] is in (null: it is not on a wall).
+  WallRun? runOf(RoomOpening o) => runAt(o.wall, lineOf(o), o.at, o.width);
+
+  /// The deck over cell ([x], [z]), if any.
+  RoomDeck? deckAt(int x, int z) {
+    for (final k in decks) {
+      if (k.covers(x, z)) return k;
+    }
+    return null;
+  }
+
+  RoomDeck? deck(String id) {
+    for (final k in decks) {
+      if (k.id == id) return k;
+    }
+    return null;
+  }
+
+  PlacedObject? object(String id) {
+    for (final o in objects) {
+      if (o.id == id) return o;
+    }
+    return null;
+  }
+
+  RoomOpening? opening(String id) {
+    for (final o in openings) {
+      if (o.id == id) return o;
+    }
+    return null;
+  }
+
+  /// The links that point at [target], each with the id of the object
+  /// it is from.
+  List<(String, RoomLink)> linksTo(String target) => [
+    for (final o in objects)
+      for (final l in o.links)
+        if (l.target == target) (o.id, l),
+  ];
+
+  /// An id not used yet ([prefix] then a number).
+  String freeId(String prefix) {
+    final used = {
+      for (final o in objects) o.id,
+      for (final o in openings) o.id,
+      for (final k in decks) ...[k.id, for (final s in k.stairs) s.id],
+    };
+    for (var n = 1; ; n++) {
+      if (!used.contains('$prefix$n')) return '$prefix$n';
+    }
+  }
+
+  RoomDesign copyWith({
+    String? name,
+    int? width,
+    int? depth,
+    double? height,
+    String? floor,
+    String? walls,
+    String? ceiling,
+    List<RoomOpening>? openings,
+    List<PlacedObject>? objects,
+    Set<(int, int)>? cut,
+    bool? outdoor,
+    double? fence,
+    int? sky,
+    List<RoomDeck>? decks,
+  }) => RoomDesign(
+    name: name ?? this.name,
+    width: width ?? this.width,
+    depth: depth ?? this.depth,
+    height: height ?? this.height,
+    floor: floor ?? this.floor,
+    walls: walls ?? this.walls,
+    ceiling: ceiling ?? this.ceiling,
+    openings: openings ?? this.openings,
+    objects: objects ?? this.objects,
+    cut: cut ?? this.cut,
+    outdoor: outdoor ?? this.outdoor,
+    fence: fence ?? this.fence,
+    sky: sky ?? this.sky,
+    decks: decks ?? this.decks,
+  );
+
+  /// [o] in place of the object with its id.
+  RoomDesign withObject(PlacedObject o) =>
+      copyWith(objects: [for (final x in objects) x.id == o.id ? o : x]);
+
+  RoomDesign withOpening(RoomOpening o) =>
+      copyWith(openings: [for (final x in openings) x.id == o.id ? o : x]);
+
+  RoomDesign withDeck(RoomDeck k) =>
+      copyWith(decks: [for (final x in decks) x.id == k.id ? k : x]);
+
+  /// The floor plan as rows (one a z, the back first): `#` floor, `.`
+  /// not.
+  List<String> get planRows => [
+    for (var z = 0; z < depth; z++)
+      String.fromCharCodes([
+        for (var x = 0; x < width; x++) isFloor(x, z) ? 0x23 : 0x2E,
+      ]),
+  ];
+
+  Map<String, Object?> toJson() => {
+    'kind': kind,
+    'version': version,
+    'name': name,
+    'width': width,
+    'depth': depth,
+    'cell': cell,
+    'height': height,
+    'floor': floor,
+    'walls': walls,
+    'ceiling': ceiling,
+    if (cut.isNotEmpty) 'plan': planRows,
+    if (outdoor) ...{'outdoor': true, 'fence': fence, 'sky': colourHex(sky)},
+    'openings': [for (final o in openings) o.toJson()],
+    'objects': [for (final o in objects) o.toJson()],
+    if (decks.isNotEmpty) 'decks': [for (final k in decks) k.toJson()],
+  };
+
+  /// Reads a room back (null: not a room).
+  static RoomDesign? fromJson(Object? j) {
+    if (j is! Map || j['kind'] != kind) return null;
+    int size(Object? v, int fallback) =>
+        ((v as num?)?.toInt() ?? fallback).clamp(minSize, maxSize);
+    final w = size(j['width'], 10), dp = size(j['depth'], 8);
+    final cut = <(int, int)>{};
+    if (j['plan'] is List) {
+      final rows = j['plan'] as List;
+      for (var z = 0; z < dp; z++) {
+        final row = z < rows.length && rows[z] is String
+            ? rows[z] as String
+            : '';
+        for (var x = 0; x < w; x++) {
+          if (x >= row.length || row.codeUnitAt(x) != 0x23) cut.add((x, z));
+        }
+      }
+    }
+    final outdoor = j['outdoor'] == true;
+    return RoomDesign(
+      name: j['name'] is String ? j['name'] as String : 'Room',
+      width: w,
+      depth: dp,
+      height: ((j['height'] as num?)?.toDouble() ?? 2.6).clamp(
+        minHeight,
+        maxHeight,
+      ),
+      floor: j['floor'] is String ? j['floor'] as String : 'oak',
+      walls: j['walls'] is String ? j['walls'] as String : 'cream',
+      ceiling: j['ceiling'] is String ? j['ceiling'] as String : 'whitePlaster',
+      openings: [
+        if (j['openings'] is List)
+          for (final o in j['openings'] as List) ?RoomOpening.fromJson(o),
+      ],
+      objects: [
+        if (j['objects'] is List)
+          for (final o in j['objects'] as List) ?PlacedObject.fromJson(o),
+      ],
+      cut: cut,
+      outdoor: outdoor,
+      fence: outdoor
+          ? ((j['fence'] as num?)?.toDouble() ?? 0).clamp(0.0, maxFence)
+          : 0,
+      sky: colourFromHex(j['sky']) ?? defaultSky,
+      decks: [
+        if (j['decks'] is List)
+          for (final k in j['decks'] as List) ?RoomDeck.fromJson(k),
+      ],
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is RoomDesign &&
+      other.name == name &&
+      other.width == width &&
+      other.depth == depth &&
+      other.height == height &&
+      other.floor == floor &&
+      other.walls == walls &&
+      other.ceiling == ceiling &&
+      _listEq(other.openings, openings) &&
+      _listEq(other.objects, objects) &&
+      other.cut.length == cut.length &&
+      other.cut.containsAll(cut) &&
+      other.outdoor == outdoor &&
+      other.fence == fence &&
+      other.sky == sky &&
+      _listEq(other.decks, decks);
+
+  @override
+  int get hashCode => Object.hash(
+    name,
+    width,
+    depth,
+    height,
+    floor,
+    walls,
+    ceiling,
+    Object.hashAll(openings),
+    Object.hashAll(objects),
+    Object.hashAllUnordered(cut),
+    outdoor,
+    fence,
+    sky,
+    Object.hashAll(decks),
+  );
+}
+
+/// An opaque colour as `#RRGGBB`.
+String colourHex(int c) =>
+    '#${(c & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
+
+/// `#RRGGBB` as an opaque colour (null: not one).
+int? colourFromHex(Object? v) {
+  if (v is! String || !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(v)) return null;
+  return 0xFF000000 | int.parse(v.substring(1), radix: 16);
+}
+
+/// A straight run of wall along the floor's outline: on [side] (the way
+/// its inside faces: a `back` run has the floor in front of it, +z), on
+/// grid line [line] (z for back and front runs, x for the sides), from
+/// cell [from] to [to] along it (x for back and front, z for the sides).
+/// [name] is its node's name: `wall_<side>` when it is the only run on
+/// that side (a rectangle's walls), else `wall_<side>_<line>_<from>`.
+class WallRun {
+  const WallRun(this.side, this.line, this.from, this.to, this.name);
+  final RoomWall side;
+  final int line, from, to;
+  final String name;
+
+  int get length => to - from;
+
+  /// Whether the run starts at a corner that turns out (convex: the
+  /// floor stops there) rather than in (an L's inner corner). Runs go
+  /// round the floor one way: back +x, right +z, front -x, left -z; each
+  /// starts where the one before it ends.
+  bool convexStart(RoomDesign d) => switch (side) {
+    RoomWall.back => !d.isFloor(from - 1, line),
+    RoomWall.right => !d.isFloor(line - 1, from - 1),
+    RoomWall.front => !d.isFloor(to, line - 1),
+    RoomWall.left => !d.isFloor(line, to),
+  };
+
+  /// The floor cell inside the run at [a] cells along it.
+  (int, int) insideCell(int a) => switch (side) {
+    RoomWall.back => (a, line),
+    RoomWall.front => (a, line - 1),
+    RoomWall.left => (line, a),
+    RoomWall.right => (line - 1, a),
+  };
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'wall': side.name,
+    'line': line,
+    'from': from,
+    'to': to,
+  };
+}
+
+/// The runs of wall round [d]'s floor (see [RoomDesign.wallRuns]).
+List<WallRun> computeWallRuns(RoomDesign d) {
+  final raw = <(RoomWall, int, int, int)>[];
+  void scan(
+    RoomWall side,
+    int lines,
+    int along,
+    bool Function(int l, int a) edge,
+  ) {
+    for (var l = 0; l <= lines; l++) {
+      int? start;
+      for (var a = 0; a <= along; a++) {
+        final e = a < along && edge(l, a);
+        if (e && start == null) start = a;
+        if (!e && start != null) {
+          raw.add((side, l, start, a));
+          start = null;
+        }
+      }
+    }
+  }
+
+  scan(
+    RoomWall.back,
+    d.depth,
+    d.width,
+    (z, x) => d.isFloor(x, z) && !d.isFloor(x, z - 1),
+  );
+  scan(
+    RoomWall.left,
+    d.width,
+    d.depth,
+    (x, z) => d.isFloor(x, z) && !d.isFloor(x - 1, z),
+  );
+  scan(
+    RoomWall.right,
+    d.width,
+    d.depth,
+    (x, z) => d.isFloor(x - 1, z) && !d.isFloor(x, z),
+  );
+  scan(
+    RoomWall.front,
+    d.depth,
+    d.width,
+    (z, x) => d.isFloor(x, z - 1) && !d.isFloor(x, z),
+  );
+  final count = <RoomWall, int>{};
+  for (final r in raw) {
+    count[r.$1] = (count[r.$1] ?? 0) + 1;
+  }
+  return [
+    for (final (side, line, from, to) in raw)
+      WallRun(
+        side,
+        line,
+        from,
+        to,
+        count[side] == 1
+            ? 'wall_${side.name}'
+            : 'wall_${side.name}_${line}_$from',
+      ),
+  ];
+}
+
+/// Why [cut] is no floor plan for a [w] Ã— [d] grid (null: it is one): it
+/// must leave floor, all in one piece (cells joined by their sides), and
+/// no two floor cells may touch by a corner alone (the walls there would
+/// cross).
+String? planProblem(Set<(int, int)> cut, int w, int d) {
+  bool f(int x, int z) =>
+      x >= 0 && z >= 0 && x < w && z < d && !cut.contains((x, z));
+  (int, int)? first;
+  var n = 0;
+  for (var z = 0; z < d; z++) {
+    for (var x = 0; x < w; x++) {
+      if (!f(x, z)) continue;
+      n++;
+      first ??= (x, z);
+    }
+  }
+  if (first == null) return 'The room needs some floor';
+  final seen = {first};
+  final todo = [first];
+  while (todo.isNotEmpty) {
+    final (x, z) = todo.removeLast();
+    for (final (nx, nz) in [(x + 1, z), (x - 1, z), (x, z + 1), (x, z - 1)]) {
+      if (f(nx, nz) && seen.add((nx, nz))) todo.add((nx, nz));
+    }
+  }
+  if (seen.length != n) return 'The floor must stay in one piece';
+  for (var z = -1; z < d; z++) {
+    for (var x = -1; x < w; x++) {
+      final a = f(x, z), b = f(x + 1, z), c = f(x, z + 1), e = f(x + 1, z + 1);
+      if ((a && e && !b && !c) || (b && c && !a && !e)) {
+        return 'Floor cells may not meet at a corner only';
+      }
+    }
+  }
+  return null;
+}
+
+/// A deck one level up (a mezzanine, a stage, a raised platform): cells
+/// [x], [z] to [x] + [width], [z] + [depth], its top [height] metres up,
+/// a solid parapet round its open edges, columns under it, and its
+/// [stairs] (stairs and ramps) down to the floor.
+class RoomDeck {
+  const RoomDeck({
+    required this.id,
+    required this.x,
+    required this.z,
+    this.width = 6,
+    this.depth = 4,
+    this.height = 2.4,
+    this.stairs = const [],
+  });
+  final String id;
+  final int x, z, width, depth;
+  final double height;
+  final List<RoomStair> stairs;
+
+  /// Its heights (metres, in steps of [heightStep]), its smallest size
+  /// (cells), the most stairs and ramps on one, the slab's thickness,
+  /// the parapet's height and thickness, and the headroom kept over it
+  /// under a ceiling.
+  static const minHeight = 1.0, maxHeight = 4.0, heightStep = 0.2;
+  static const minSize = 2, maxStairs = 4;
+  static const slab = 0.2, parapet = 1.0, parapetThickness = 0.1;
+  static const headroom = 2.0;
+
+  bool covers(int cx, int cz) =>
+      cx >= x && cz >= z && cx < x + width && cz < z + depth;
+
+  /// The grid line of its edge on [side] (z for back and front, x for
+  /// the sides), and the cells along that edge (from, to).
+  int edgeLine(RoomWall side) => switch (side) {
+    RoomWall.back => z,
+    RoomWall.front => z + depth,
+    RoomWall.left => x,
+    RoomWall.right => x + width,
+  };
+  (int, int) edgeSpan(RoomWall side) =>
+      side.alongX ? (x, x + width) : (z, z + depth);
+
+  RoomDeck copyWith({
+    String? id,
+    int? x,
+    int? z,
+    int? width,
+    int? depth,
+    double? height,
+    List<RoomStair>? stairs,
+  }) => RoomDeck(
+    id: id ?? this.id,
+    x: x ?? this.x,
+    z: z ?? this.z,
+    width: width ?? this.width,
+    depth: depth ?? this.depth,
+    height: height ?? this.height,
+    stairs: stairs ?? this.stairs,
+  );
+
+  RoomDeck withStair(RoomStair s) =>
+      copyWith(stairs: [for (final x in stairs) x.id == s.id ? s : x]);
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'x': x,
+    'z': z,
+    'width': width,
+    'depth': depth,
+    'height': height,
+    'stairs': [for (final s in stairs) s.toJson()],
+  };
+
+  static RoomDeck? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final id = j['id'];
+    if (id is! String || id.isEmpty) return null;
+    return RoomDeck(
+      id: id,
+      x: (j['x'] as num?)?.toInt() ?? 0,
+      z: (j['z'] as num?)?.toInt() ?? 0,
+      width: (j['width'] as num?)?.toInt() ?? 6,
+      depth: (j['depth'] as num?)?.toInt() ?? 4,
+      height: (j['height'] as num?)?.toDouble() ?? 2.4,
+      stairs: [
+        if (j['stairs'] is List)
+          for (final s in j['stairs'] as List) ?RoomStair.fromJson(s),
+      ],
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is RoomDeck &&
+      other.id == id &&
+      other.x == x &&
+      other.z == z &&
+      other.width == width &&
+      other.depth == depth &&
+      other.height == height &&
+      _listEq(other.stairs, stairs);
+
+  @override
+  int get hashCode =>
+      Object.hash(id, x, z, width, depth, height, Object.hashAll(stairs));
+}
+
+/// Stairs or a ramp ([ramp]) down from a deck's edge on [side] to the
+/// floor: [at] cells along that edge (x for the back and front edges, z
+/// for the sides), [width] cells wide. They run out from the edge, away
+/// from the deck, [length] cells.
+class RoomStair {
+  const RoomStair({
+    required this.id,
+    this.ramp = false,
+    this.side = RoomWall.front,
+    this.at = 0,
+    this.width = 2,
+  });
+  final String id;
+  final bool ramp;
+  final RoomWall side;
+  final int at, width;
+
+  static const minWidth = 1, maxWidth = 8;
+
+  /// Steps rise at most this much (metres) and are this deep or a little
+  /// deeper; a ramp rises this much a cell (1 in 2.5).
+  static const maxRise = 0.2, stepRun = 0.25, rampRise = 0.2;
+
+  /// The steps up to a deck [height] metres up (a ramp: none).
+  int steps(double height) =>
+      ramp ? 0 : (height / maxRise - 1e-6).ceil().clamp(1, 100);
+
+  /// Cells it runs out from the deck.
+  int length(double height) => ramp
+      ? (height / rampRise - 1e-6).ceil()
+      : (steps(height) * stepRun / RoomDesign.cell - 1e-6).ceil();
+
+  /// Each step's rise and depth (metres).
+  double rise(double height) => ramp ? 0 : height / steps(height);
+  double run(double height) =>
+      ramp ? 0 : length(height) * RoomDesign.cell / steps(height);
+
+  /// The floor cells it stands on, from deck [k].
+  Set<(int, int)> cells(RoomDeck k) {
+    final n = length(k.height), l = k.edgeLine(side);
+    return {
+      for (var a = at; a < at + width; a++)
+        for (var i = 0; i < n; i++)
+          switch (side) {
+            RoomWall.back => (a, l - 1 - i),
+            RoomWall.front => (a, l + i),
+            RoomWall.left => (l - 1 - i, a),
+            RoomWall.right => (l + i, a),
+          },
+    };
+  }
+
+  RoomStair copyWith({
+    String? id,
+    bool? ramp,
+    RoomWall? side,
+    int? at,
+    int? width,
+  }) => RoomStair(
+    id: id ?? this.id,
+    ramp: ramp ?? this.ramp,
+    side: side ?? this.side,
+    at: at ?? this.at,
+    width: width ?? this.width,
+  );
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'kind': ramp ? 'ramp' : 'stairs',
+    'side': side.name,
+    'at': at,
+    'width': width,
+  };
+
+  static RoomStair? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final id = j['id'];
+    if (id is! String || id.isEmpty) return null;
+    return RoomStair(
+      id: id,
+      ramp: j['kind'] == 'ramp',
+      side: RoomWall.byName(j['side']),
+      at: (j['at'] as num?)?.toInt() ?? 0,
+      width: (j['width'] as num?)?.toInt() ?? 2,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is RoomStair &&
+      other.id == id &&
+      other.ramp == ramp &&
+      other.side == side &&
+      other.at == at &&
+      other.width == width;
+
+  @override
+  int get hashCode => Object.hash(id, ramp, side, at, width);
+}
+
+/// Rounds to 4 decimals (metres in files).
+double round4(double v) => (v * 10000).round() / 10000;
+
+/// [turn] quarter turns as radians about +y.
+double turnAngle(int turn) => (turn % 4) * math.pi / 2;

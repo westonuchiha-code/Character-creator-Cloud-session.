@@ -1,0 +1,859 @@
+/// Where things can go: the grid, stacking on surfaces, the cap on
+/// objects, doors kept clear, and repairing a design read from a file.
+///
+/// Stacking: a [RoomObjectType.small] object (a lamp, a mug, a TV) put
+/// where a surface stands (a table, a desk, a crate) stands on it, if its
+/// footprint fits inside the surface's; one level only (nothing stands on
+/// something that stands on something). Anything else stands on the
+/// floor, and floor things do not overlap, except a rug, which lies
+/// under them. The cells a door needs to open stay clear.
+library;
+
+import 'dart:math' as math;
+
+import 'catalogue.dart';
+import 'design.dart';
+import 'logic.dart' show statesOf;
+
+/// The cells [o] covers.
+Set<(int, int)> objectCells(PlacedObject o) {
+  final t = roomObjectType(o.type);
+  if (t == null) return const {};
+  return footprintCells(t, o.x, o.z, o.turn);
+}
+
+Set<(int, int)> footprintCells(RoomObjectType t, int x, int z, int turn) {
+  final (w, d) = t.footprint(turn);
+  return {
+    for (var i = 0; i < w; i++)
+      for (var j = 0; j < d; j++) (x + i, z + j),
+  };
+}
+
+/// Where [o] stands in the room: its middle on the floor or on what it
+/// stands on (x, y, z, metres) and its turn (radians about +y).
+(double, double, double, double) objectPlacement(RoomDesign d, PlacedObject o) {
+  final t = roomObjectType(o.type);
+  if (t == null) {
+    final (x, z) = d.cellCentre(o.x, o.z);
+    return (x, 0, z, turnAngle(o.turn));
+  }
+  return objectPose(d, t, o.x, o.z, o.turn, standHeight(d, o));
+}
+
+/// Where an object of type [t] at ([x], [z]) turned [turn] stands, its
+/// feet at [y] (what it stands on): the footprint's middle; a wall
+/// thing's back on its wall; a ceiling thing hanging from the ceiling.
+(double, double, double, double) objectPose(
+  RoomDesign d,
+  RoomObjectType t,
+  int x,
+  int z,
+  int turn,
+  double y,
+) {
+  final (w, dd) = t.footprint(turn);
+  var (cx, cz) = d.cellCentre(x + (w - 1) / 2, z + (dd - 1) / 2);
+  var cy = y;
+  if (t.mount == RoomMount.wall) {
+    // (Back half a cell: the wall's face.)
+    const h = RoomDesign.cell / 2;
+    switch (turn % 4) {
+      case 0:
+        cz -= h;
+      case 1:
+        cx -= h;
+      case 2:
+        cz += h;
+      case 3:
+        cx += h;
+    }
+    cy = 0;
+  } else if (t.mount == RoomMount.ceiling) {
+    cy = d.height;
+  }
+  return (cx, cy, cz, turnAngle(turn));
+}
+
+/// The wall a wall thing turned [turn] hangs on (its back to it).
+RoomWall wallOfTurn(int turn) => switch (turn % 4) {
+  0 => RoomWall.back,
+  1 => RoomWall.left,
+  2 => RoomWall.front,
+  _ => RoomWall.right,
+};
+
+/// Whether a wall thing of [t] at ([x], [z]) turned [turn] has its back
+/// row along a wall of that turn's side (every cell of the row with no
+/// floor behind it: one run of wall).
+bool _onItsWall(RoomDesign d, RoomObjectType t, int x, int z, int turn) {
+  if (!d.hasWalls) return false;
+  final (w, dd) = t.footprint(turn);
+  final (a, n) = _alongWall(t, x, z, turn);
+  for (var i = a; i < a + n; i++) {
+    final behind = switch (turn % 4) {
+      0 => d.isFloor(i, z - 1),
+      1 => d.isFloor(x - 1, i),
+      2 => d.isFloor(i, z + dd),
+      _ => d.isFloor(x + w, i),
+    };
+    if (behind) return false;
+  }
+  return true;
+}
+
+/// The grid line of the wall a wall thing turned [turn] hangs on.
+int wallLineOf(RoomObjectType t, int x, int z, int turn) {
+  final (w, dd) = t.footprint(turn);
+  return switch (turn % 4) {
+    0 => z,
+    1 => x,
+    2 => z + dd,
+    _ => x + w,
+  };
+}
+
+/// The run of wall a placed wall thing [o] hangs on (null: none, or not
+/// a wall thing).
+WallRun? wallRunOfObject(RoomDesign d, PlacedObject o) {
+  final t = roomObjectType(o.type);
+  if (t == null || t.mount != RoomMount.wall) return null;
+  final (a, _) = _alongWall(t, o.x, o.z, o.turn);
+  return d.runAt(wallOfTurn(o.turn), wallLineOf(t, o.x, o.z, o.turn), a);
+}
+
+/// The cells along its wall a wall thing covers ([at], [at] + [n]).
+(int, int) _alongWall(RoomObjectType t, int x, int z, int turn) {
+  final (w, dd) = t.footprint(turn);
+  return turn.isEven ? (x, w) : (z, dd);
+}
+
+/// How high [o]'s feet are: the top of what it stands on, or the floor
+/// of its level (0, or its deck's top).
+double standHeight(RoomDesign d, PlacedObject o) =>
+    levelHeight(d, o.level, o.x, o.z) + _surfaceUnder(d, o);
+
+double _surfaceUnder(RoomDesign d, PlacedObject o) {
+  final base = o.on == null ? null : d.object(o.on!);
+  if (base == null) return 0;
+  return roomObjectType(base.type)?.tags.surfaceTop ?? 0;
+}
+
+/// The floor's height at [level] over cell ([x], [z]): 0, or the top of
+/// the deck there.
+double levelHeight(RoomDesign d, int level, int x, int z) =>
+    level == 0 ? 0 : (d.deckAt(x, z)?.height ?? 0);
+
+/// The cells under deck [k] that its columns stand in: its corners and
+/// every [columnEvery] cells along an open edge (floor beyond it), each
+/// on such an edge, none on a stairs' landing.
+List<(int, int)> deckColumnCells(RoomDesign d, RoomDeck k) {
+  final x1 = k.x + k.width - 1, z1 = k.z + k.depth - 1;
+  bool open(int x, int z) =>
+      (z == k.z && d.isFloor(x, z - 1)) ||
+      (z == z1 && d.isFloor(x, z + 1)) ||
+      (x == k.x && d.isFloor(x - 1, z)) ||
+      (x == x1 && d.isFloor(x + 1, z));
+  final landing = {for (final s in k.stairs) ...landingCells(k, s)};
+  final out = <(int, int)>{};
+  void at(int x, int z) {
+    if (open(x, z) && !landing.contains((x, z))) out.add((x, z));
+  }
+
+  for (var x = k.x; x <= x1; x++) {
+    if ((x - k.x) % columnEvery == 0 || x == x1) {
+      at(x, k.z);
+      at(x, z1);
+    }
+  }
+  for (var z = k.z; z <= z1; z++) {
+    if ((z - k.z) % columnEvery == 0 || z == z1) {
+      at(k.x, z);
+      at(x1, z);
+    }
+  }
+  return out.toList()..sort((a, b) => a.$2 != b.$2 ? a.$2 - b.$2 : a.$1 - b.$1);
+}
+
+/// Cells between a deck's columns.
+const columnEvery = 6;
+
+/// The floor cells taken by stairs and ramps.
+Set<(int, int)> stairCells(RoomDesign d) => {
+  for (final k in d.decks)
+    for (final s in k.stairs) ...s.cells(k),
+};
+
+/// The cells inside the room that each door needs clear: a cell deep in
+/// front of it, or as deep as it is wide when it swings in.
+Set<(int, int)> doorCells(RoomDesign d) {
+  final out = <(int, int)>{};
+  for (final o in d.openings) {
+    if (o.kind != OpeningKind.door) continue;
+    // (A roll-up shutter needs a cell in front; a leaf its swing.)
+    final deep = o.swingIn && !o.roll && !d.outdoor ? o.width : 1;
+    final l = d.lineOf(o);
+    for (var a = o.at; a < o.at + o.width; a++) {
+      for (var k = 0; k < deep; k++) {
+        out.add(switch (o.wall) {
+          RoomWall.back => (a, l + k),
+          RoomWall.front => (a, l - 1 - k),
+          RoomWall.left => (l + k, a),
+          RoomWall.right => (l - 1 - k, a),
+        });
+      }
+    }
+  }
+  return out;
+}
+
+/// Whether an object can go somewhere, and on what.
+class PlaceCheck {
+  const PlaceCheck.ok({this.on, this.y = 0, this.turn}) : problem = null;
+  const PlaceCheck.no(String this.problem) : on = null, y = 0, turn = null;
+
+  /// The turn it goes down at (a wall thing faces out from its wall;
+  /// null: as asked).
+  final int? turn;
+
+  /// What is wrong, in words (null: it fits).
+  final String? problem;
+
+  /// The object it would stand on (null: the floor).
+  final String? on;
+
+  /// How high its feet would be.
+  final double y;
+
+  bool get fits => problem == null;
+}
+
+/// Whether an object of type [type] can go at ([x], [z]) turned [turn]
+/// quarter turns on [level] (0 the floor, 1 a deck) ([moving]: the id of
+/// an object being moved, which does not count against itself or the
+/// cap).
+PlaceCheck checkPlace(
+  RoomDesign d,
+  String type,
+  int x,
+  int z,
+  int turn, {
+  String? moving,
+  int level = 0,
+}) {
+  final t = roomObjectType(type);
+  if (t == null) return const PlaceCheck.no('Unknown object');
+  final others = [
+    for (final o in d.objects)
+      if (o.id != moving) o,
+  ];
+  if (others.length >= d.objectCap) {
+    return const PlaceCheck.no('The room is full');
+  }
+  if (level == 1) return _checkDeck(d, t, others, x, z, turn);
+  if (t.mount == RoomMount.wall) return _checkWall(d, t, others, x, z, turn);
+  final cells = footprintCells(t, x, z, turn);
+  for (final (cx, cz) in cells) {
+    if (!d.isFloor(cx, cz)) return const PlaceCheck.no('Off the floor');
+  }
+  if (t.mount == RoomMount.ceiling) {
+    if (d.outdoor) return const PlaceCheck.no('There is no ceiling');
+    if (cells.any((c) => d.deckAt(c.$1, c.$2) != null)) {
+      return const PlaceCheck.no('The deck is in the way');
+    }
+    // (Only other ceiling things are in its way.)
+    for (final o in others) {
+      if (roomObjectType(o.type)?.mount != RoomMount.ceiling) continue;
+      if (objectCells(o).intersection(cells).isNotEmpty) {
+        return const PlaceCheck.no('Something hangs there');
+      }
+    }
+    // (Its cursor stays on the floor; it hangs from the ceiling.)
+    return const PlaceCheck.ok();
+  }
+  if (stairCells(d).intersection(cells).isNotEmpty) {
+    return const PlaceCheck.no('The stairs are there');
+  }
+  for (final k in d.decks) {
+    if (deckColumnCells(d, k).any(cells.contains)) {
+      return const PlaceCheck.no('A column is there');
+    }
+  }
+  for (final (cx, cz) in cells) {
+    final k = d.deckAt(cx, cz);
+    if (k != null && k.height - RoomDeck.slab < _underDeck) {
+      return const PlaceCheck.no('The deck is too low over there');
+    }
+  }
+  return _onFloorOrSurface(d, t, others, cells, 0, 0);
+}
+
+/// Headroom an object needs to go under a deck (metres).
+const _underDeck = 2.0;
+
+/// On a surface standing on [level] (feet at [y]) if it is small and one
+/// is under it, else on that level's floor, clear of other things.
+PlaceCheck _onFloorOrSurface(
+  RoomDesign d,
+  RoomObjectType t,
+  List<PlacedObject> others,
+  Set<(int, int)> cells,
+  int level,
+  double y,
+) {
+  others = [
+    for (final o in others)
+      if (o.level == level) o,
+  ];
+  // On a surface?
+  if (t.small) {
+    for (final b in others) {
+      final bt = roomObjectType(b.type);
+      if (bt?.tags.surfaceTop == null || b.on != null || bt!.cover) continue;
+      if (bt.mount != RoomMount.floor) continue;
+      final under = objectCells(b);
+      if (!under.containsAll(cells)) continue;
+      for (final o in others) {
+        if (o.on == b.id && objectCells(o).intersection(cells).isNotEmpty) {
+          return const PlaceCheck.no('Something is there');
+        }
+      }
+      return PlaceCheck.ok(on: b.id, y: y + bt.tags.surfaceTop!);
+    }
+  }
+  // On the floor.
+  for (final o in others) {
+    if (o.on != null) continue;
+    final ot = roomObjectType(o.type);
+    if (ot == null || ot.mount != RoomMount.floor) continue;
+    // (A rug lies under things; two rugs do not overlap.)
+    if (ot.cover != t.cover) continue;
+    if (objectCells(o).intersection(cells).isNotEmpty) {
+      return const PlaceCheck.no('Something is in the way');
+    }
+  }
+  if (level == 0 && !t.cover && doorCells(d).intersection(cells).isNotEmpty) {
+    return const PlaceCheck.no('A door needs that space');
+  }
+  return PlaceCheck.ok(y: y);
+}
+
+/// A thing on a deck: floor things only, its footprint on one deck, off
+/// the stairs' landings.
+PlaceCheck _checkDeck(
+  RoomDesign d,
+  RoomObjectType t,
+  List<PlacedObject> others,
+  int x,
+  int z,
+  int turn,
+) {
+  if (t.mount != RoomMount.floor) {
+    return const PlaceCheck.no('Only floor things go on a deck');
+  }
+  final cells = footprintCells(t, x, z, turn);
+  final k = d.deckAt(x, z);
+  if (k == null || !cells.every((c) => k.covers(c.$1, c.$2))) {
+    return const PlaceCheck.no('Off the deck');
+  }
+  for (final s in k.stairs) {
+    if (landingCells(k, s).intersection(cells).isNotEmpty) {
+      return const PlaceCheck.no('The stairs need that space');
+    }
+  }
+  return _onFloorOrSurface(d, t, others, cells, 1, k.height);
+}
+
+/// The deck's cells at the top of stairs [s] (kept clear).
+Set<(int, int)> landingCells(RoomDeck k, RoomStair s) {
+  final l = k.edgeLine(s.side);
+  return {
+    for (var a = s.at; a < s.at + s.width; a++)
+      switch (s.side) {
+        RoomWall.back => (a, l),
+        RoomWall.front => (a, l - 1),
+        RoomWall.left => (l, a),
+        RoomWall.right => (l - 1, a),
+      },
+  };
+}
+
+/// A wall thing: its back row along a wall (the turn asked for if that
+/// wall is there and clear, else the turn of another wall it touches
+/// that is), clear of doors, windows and other wall things on it.
+PlaceCheck _checkWall(
+  RoomDesign d,
+  RoomObjectType t,
+  List<PlacedObject> others,
+  int x,
+  int z,
+  int turn,
+) {
+  String? problem;
+  if (d.outdoor && d.fence < 1.5) {
+    return const PlaceCheck.no('Outdoors, wall things need a fence 1.5 m high');
+  }
+  for (final at in [turn % 4, (turn + 1) % 4, (turn + 3) % 4, (turn + 2) % 4]) {
+    final cells = footprintCells(t, x, z, at);
+    if (!cells.every((c) => d.isFloor(c.$1, c.$2))) continue;
+    if (!_onItsWall(d, t, x, z, at)) continue;
+    if (cells.any((c) => d.deckAt(c.$1, c.$2) != null)) {
+      problem ??= 'The deck is in the way';
+      continue;
+    }
+    final why = _wallClash(d, t, others, x, z, at);
+    if (why == null) return PlaceCheck.ok(turn: at);
+    problem ??= why;
+  }
+  return PlaceCheck.no(problem ?? 'It goes on a wall');
+}
+
+/// What is in the way of a wall thing turned [at] (null: nothing).
+String? _wallClash(
+  RoomDesign d,
+  RoomObjectType t,
+  List<PlacedObject> others,
+  int x,
+  int z,
+  int at,
+) {
+  final wall = wallOfTurn(at);
+  final line = wallLineOf(t, x, z, at);
+  final (a, n) = _alongWall(t, x, z, at);
+  for (final o in d.openings) {
+    // (Wall cells count along the grid: x for the back and front, z for
+    // the sides; the openings count the same way.)
+    if (o.wall == wall &&
+        d.lineOf(o) == line &&
+        o.at < a + n &&
+        a < o.at + o.width) {
+      return 'A door or window is there';
+    }
+  }
+  for (final o in others) {
+    final ot = roomObjectType(o.type);
+    if (ot?.mount != RoomMount.wall || wallOfTurn(o.turn) != wall) continue;
+    if (wallLineOf(ot!, o.x, o.z, o.turn) != line) continue;
+    final (b, m) = _alongWall(ot, o.x, o.z, o.turn);
+    if (b < a + n && a < b + m) return 'Something hangs there';
+  }
+  return null;
+}
+
+/// [d] with a new object of [type] at ([x], [z]), or the reason it
+/// cannot go there. Its flags are [state] (null: its type's start); with
+/// [from] (the object picked up, or copied) it keeps that one's state,
+/// links, contents and text.
+(RoomDesign?, String?) placeObject(
+  RoomDesign d,
+  String type,
+  int x,
+  int z,
+  int turn, {
+  String? id,
+  Map<String, Object?>? state,
+  PlacedObject? from,
+  int level = 0,
+}) {
+  final c = checkPlace(d, type, x, z, turn, moving: id, level: level);
+  if (!c.fits) return (null, c.problem);
+  final t = roomObjectType(type)!;
+  final flags = from?.state ?? state ?? t.tags.startState;
+  final states = t.tags.states;
+  var o = PlacedObject(
+    id: id ?? d.freeId(type),
+    type: type,
+    x: x,
+    z: z,
+    turn: (c.turn ?? turn) % 4,
+    on: c.on,
+    tags: t.tags.names,
+    state: flags,
+    links: from?.links ?? const [],
+    contents: from?.contents ?? const [],
+    text: from?.text,
+    level: level,
+  );
+  if (states.isNotEmpty) {
+    o = o.withValue(
+      states.contains(from?.value) ? from!.value : t.tags.valueFor(flags),
+    );
+  }
+  return (
+    d.copyWith(
+      objects: [
+        for (final x in d.objects)
+          if (x.id != o.id) x,
+        o,
+      ],
+    ),
+    null,
+  );
+}
+
+/// The objects whose footprint covers ([x], [z]), the top one first
+/// ([level]: only those on that level).
+List<PlacedObject> objectsAt(RoomDesign d, int x, int z, {int? level}) {
+  final hits = [
+    for (final o in d.objects)
+      if ((level == null || o.level == level) &&
+          objectCells(o).contains((x, z)))
+        o,
+  ];
+  int rank(PlacedObject o) {
+    if (o.on != null) return 0;
+    final t = roomObjectType(o.type);
+    // (Wall and ceiling things first: they are hard to reach otherwise.)
+    if (t != null && t.mount != RoomMount.floor) return 0;
+    return t?.cover ?? false ? 2 : 1;
+  }
+
+  hits.sort((a, b) => rank(a).compareTo(rank(b)));
+  return hits;
+}
+
+/// [d] without object [id], or why not (something stands on it).
+(RoomDesign?, String?) removeObject(RoomDesign d, String id) {
+  if (d.objects.any((o) => o.on == id)) {
+    return (null, 'Take what is on it off first');
+  }
+  return (
+    d.copyWith(
+      objects: [
+        for (final o in d.objects)
+          if (o.id != id) o,
+      ],
+    ),
+    null,
+  );
+}
+
+/// [d] made whole: sizes in range, known finishes kept as they are (the
+/// builder falls back for unknown ones), openings inside their walls and
+/// not overlapping, objects of known types where they fit (in order:
+/// floor things first), with their type's tags and every state key.
+RoomDesign repairRoom(RoomDesign d) {
+  final w = d.width.clamp(RoomDesign.minSize, RoomDesign.maxSize);
+  final dp = d.depth.clamp(RoomDesign.minSize, RoomDesign.maxSize);
+  // (The plan inside the grid, and whole: else the full rectangle.)
+  var cut = {
+    for (final c in d.cut)
+      if (c.$1 >= 0 && c.$2 >= 0 && c.$1 < w && c.$2 < dp) c,
+  };
+  if (planProblem(cut, w, dp) != null) cut = const {};
+  var out = d.copyWith(
+    name: d.name.trim().isEmpty ? 'Room' : d.name.trim(),
+    width: w,
+    depth: dp,
+    height: d.height.clamp(RoomDesign.minHeight, RoomDesign.maxHeight),
+    cut: cut.length == d.cut.length ? d.cut : cut,
+    fence: d.outdoor ? fenceHeight(d.fence) : 0,
+    sky: 0xFF000000 | d.sky,
+    objects: const [],
+    openings: const [],
+    decks: const [],
+  );
+  final openings = <RoomOpening>[];
+  final ids = <String>{};
+  final cap = out.openingCap;
+  for (final o in d.openings) {
+    if (openings.length >= cap || !ids.add(o.id)) continue;
+    // (Outdoors, a fence takes gateways only.)
+    if (out.outdoor && o.kind != OpeningKind.door) continue;
+    final line = out.lineOf(o);
+    WallRun? run;
+    for (final r in out.wallRuns) {
+      if (r.side == o.wall && r.line == line && r.from <= o.at && o.at < r.to) {
+        run = r;
+      }
+    }
+    if (run == null || run.length < 3) continue;
+    final len = run.length;
+    final style = o.styleInfo;
+    // (A styled one keeps its size, or it does not fit.)
+    if (style != null && style.cells > len - 2) continue;
+    final width = style?.cells ?? o.width.clamp(1, len - 2);
+    final at = o.at.clamp(run.from + 1, run.to - 1 - width);
+    final r = o.copyWith(
+      width: width,
+      at: at,
+      kind: style?.kind,
+      lift: o.roll ? (o.lift * 2).round() / 2 : 0,
+      line: () => line == out.outerLine(o.wall) ? null : line,
+    );
+    final clash = openings.any(
+      (x) =>
+          x.wall == r.wall &&
+          out.lineOf(x) == line &&
+          x.at < r.at + r.width &&
+          r.at < x.at + x.width,
+    );
+    if (!clash) openings.add(r);
+  }
+  out = out.copyWith(openings: openings);
+  out = out.copyWith(decks: _decks(out, d.decks, ids));
+  final ordered = [
+    for (final o in d.objects)
+      if (o.on == null) o,
+    for (final o in d.objects)
+      if (o.on != null) o,
+  ];
+  for (final o in ordered) {
+    final t = roomObjectType(o.type);
+    if (t == null || ids.contains(o.id)) continue;
+    final c = checkPlace(out, o.type, o.x, o.z, o.turn, level: o.level);
+    if (!c.fits) continue;
+    ids.add(o.id);
+    final state = {...t.tags.startState};
+    for (final k in state.keys.toList()) {
+      if (o.state[k] is bool) state[k] = o.state[k];
+    }
+    // (Its state one of its type's, or what a version 1 file's flags
+    // meant; the flags follow it.)
+    final states = t.tags.states;
+    var r = o.copyWith(
+      on: () => c.on,
+      tags: t.tags.names,
+      state: state,
+      turn: (c.turn ?? o.turn) % 4,
+      value: () => null,
+      contents: t.tags.holds ? _items(o.contents) : const [],
+      text: () => t.tags.readable == null ? null : cleanText(o.text),
+    );
+    if (states.isNotEmpty) {
+      r = r.withValue(
+        states.contains(o.value) ? o.value : t.tags.valueFor(o.state),
+      );
+    }
+    out = out.copyWith(objects: [...out.objects, r]);
+  }
+  // (The file's order back, so a design that was whole reads back equal.)
+  final order = {for (final (i, o) in d.objects.indexed) o.id: i};
+  final objs = [...out.objects]
+    ..sort((a, b) => (order[a.id] ?? 0).compareTo(order[b.id] ?? 0));
+  out = out.copyWith(objects: objs);
+  // Links only to things in the room that have states to change: one a
+  // target, never to itself, each action one its target can take.
+  return out.copyWith(
+    objects: [
+      for (final o in out.objects)
+        o.links.isEmpty ? o : o.copyWith(links: _links(out, o)),
+    ],
+  );
+}
+
+/// A fence's height: none (0), or [RoomDesign.minFence] to
+/// [RoomDesign.maxFence] in tenths.
+double fenceHeight(double v) => v <= 0
+    ? 0
+    : ((v.clamp(RoomDesign.minFence, RoomDesign.maxFence) * 10).round() / 10);
+
+/// Decks made whole: inside the room on floor, not overlapping, at most
+/// [RoomDesign.maxDecks], heights in steps with headroom under the
+/// ceiling, clear of the doors and windows they would cut; each one's
+/// stairs on its edge, on floor that is free (no deck over it, no other
+/// stairs, no door's space). [ids]: the ids used so far.
+List<RoomDeck> _decks(RoomDesign d, List<RoomDeck> decks, Set<String> ids) {
+  final out = <RoomDeck>[];
+  final doors = doorCells(d);
+  final taken = <(int, int)>{};
+  for (final k in decks) {
+    if (out.length >= RoomDesign.maxDecks || !ids.add(k.id)) continue;
+    var h =
+        (k.height.clamp(RoomDeck.minHeight, RoomDeck.maxHeight) * 5).round() /
+        5;
+    if (!d.outdoor) {
+      final top = ((d.height - RoomDeck.headroom) * 5 + 1e-6).floor() / 5;
+      if (h > top) h = top;
+    }
+    if (h < RoomDeck.minHeight - 1e-9) continue;
+    final w = k.width.clamp(RoomDeck.minSize, d.width);
+    final dd = k.depth.clamp(RoomDeck.minSize, d.depth);
+    final r = k.copyWith(
+      x: k.x.clamp(0, d.width - w),
+      z: k.z.clamp(0, d.depth - dd),
+      width: w,
+      depth: dd,
+      height: h,
+      stairs: const [],
+    );
+    final cells = {
+      for (var i = r.x; i < r.x + w; i++)
+        for (var j = r.z; j < r.z + dd; j++) (i, j),
+    };
+    if (!cells.every((c) => d.isFloor(c.$1, c.$2))) continue;
+    if (out.any((o) => cells.any((c) => o.covers(c.$1, c.$2)))) continue;
+    if (taken.intersection(cells).isNotEmpty) continue;
+    // (Its slab may not cut through a door or window.)
+    final under = h - RoomDeck.slab;
+    if (d.openings.any(
+      (o) =>
+          o.top > under - 0.05 &&
+          openingCells(d, o).any((c) => cells.contains(c)),
+    )) {
+      continue;
+    }
+    final stairs = <RoomStair>[];
+    for (final s in k.stairs) {
+      if (stairs.length >= RoomDeck.maxStairs || !ids.add(s.id)) continue;
+      final sw = s.width.clamp(RoomStair.minWidth, RoomStair.maxWidth);
+      final (a0, a1) = r.edgeSpan(s.side);
+      if (sw > a1 - a0) continue;
+      final t = s.copyWith(width: sw, at: s.at.clamp(a0, a1 - sw));
+      final sc = t.cells(r);
+      final ok = sc.every(
+        (c) =>
+            d.isFloor(c.$1, c.$2) &&
+            !taken.contains(c) &&
+            !doors.contains(c) &&
+            d.deckAt(c.$1, c.$2) == null &&
+            !out.any((o) => o.covers(c.$1, c.$2)),
+      );
+      if (!ok) continue;
+      taken.addAll(sc);
+      stairs.add(t);
+    }
+    out.add(r.copyWith(stairs: stairs));
+  }
+  return out;
+}
+
+List<RoomLink> _links(RoomDesign d, PlacedObject o) {
+  final out = <RoomLink>[];
+  final seen = <String>{};
+  for (final l in o.links) {
+    if (out.length >= PlacedObject.maxLinks) break;
+    if (l.target == o.id || !seen.add(l.target)) continue;
+    final acts = linkActionsFor(statesOf(d, l.target));
+    if (acts.isEmpty) continue;
+    out.add(acts.contains(l.action) ? l : l.withAction(acts.first));
+  }
+  return out;
+}
+
+/// Contents kept whole: named, counted, one entry an id, a dozen at
+/// most.
+List<RoomItem> _items(List<RoomItem> items) {
+  final out = <RoomItem>[];
+  final ids = <String>{};
+  for (final i in items) {
+    if (out.length >= RoomItem.maxItems) break;
+    if (i.name.trim().isEmpty || !ids.add(i.id)) continue;
+    out.add(RoomItem(i.id, i.name.trim(), i.count.clamp(1, RoomItem.maxCount)));
+  }
+  return out;
+}
+
+/// A readable thing's text: trimmed, [PlacedObject.maxText] at most,
+/// null when empty.
+String? cleanText(String? s) {
+  final t = s?.trim() ?? '';
+  if (t.isEmpty) return null;
+  return t.length > PlacedObject.maxText
+      ? t.substring(0, PlacedObject.maxText)
+      : t;
+}
+
+// ---------------------------------------------------------- openings
+
+/// The run of wall nearest cell ([x], [z]) that has room for [o] (its
+/// own wall wins a tie).
+WallRun? nearestRun(RoomDesign d, int x, int z, RoomOpening o) {
+  WallRun? best;
+  var bestD = 1 << 30;
+  final line = d.lineOf(o);
+  for (final r in d.wallRuns) {
+    if (r.length - 2 < o.width) continue;
+    final a = (r.side.alongX ? x : z).clamp(r.from, r.to - 1);
+    final (cx, cz) = r.insideCell(a);
+    final dist = (cx - x).abs() + (cz - z).abs();
+    final mine = r.side == o.wall && r.line == line;
+    if (dist < bestD || (dist == bestD && mine)) {
+      best = r;
+      bestD = dist;
+    }
+  }
+  return best;
+}
+
+/// [o] moved to where a cursor on cell ([x], [z]) puts it: on the
+/// nearest run of wall, its first cell at the cursor's place along that
+/// wall (kept off the corners).
+RoomOpening openingAtCursor(RoomDesign d, RoomOpening o, int x, int z) {
+  final r = nearestRun(d, x, z, o);
+  if (r == null) return o;
+  final along = r.side.alongX ? x : z;
+  final at = along
+      .clamp(r.from + 1, math.max(r.from + 1, r.to - 1 - o.width))
+      .toInt();
+  return o.copyWith(
+    wall: r.side,
+    at: at,
+    line: () => r.line == d.outerLine(r.side) ? null : r.line,
+  );
+}
+
+/// The floor cells along its wall that [o] covers (the row inside the
+/// wall, [o.at] to [o.at] + [o.width]).
+List<(int, int)> openingCells(RoomDesign d, RoomOpening o) {
+  final l = d.lineOf(o);
+  return [
+    for (var a = o.at; a < o.at + o.width; a++)
+      switch (o.wall) {
+        RoomWall.back => (a, l),
+        RoomWall.front => (a, l - 1),
+        RoomWall.left => (l, a),
+        RoomWall.right => (l - 1, a),
+      },
+  ];
+}
+
+/// The opening whose wall row covers cell ([x], [z]), if any.
+RoomOpening? openingAt(RoomDesign d, int x, int z) {
+  for (final o in d.openings) {
+    if (openingCells(d, o).contains((x, z))) return o;
+  }
+  return null;
+}
+
+/// [d] with [o] in it (replacing the opening with its id), or why it
+/// cannot go there: off its wall or over another door or window, in
+/// the way of something (a wall thing on its cells, furniture where a
+/// door swings), or too many.
+(RoomDesign?, String?) placeOpening(RoomDesign d, RoomOpening o) {
+  final others = [
+    for (final x in d.openings)
+      if (x.id != o.id) x,
+  ];
+  if (others.length >= d.openingCap) {
+    return (null, 'The room has all the doors and windows it can');
+  }
+  if (d.outdoor && o.kind != OpeningKind.door) {
+    return (null, 'A fence takes gateways only');
+  }
+  final run = d.runOf(o);
+  if (run == null || o.at < run.from + 1 || o.at + o.width > run.to - 1) {
+    return (null, 'It does not fit on that wall');
+  }
+  for (final x in others) {
+    if (x.wall == o.wall &&
+        d.lineOf(x) == d.lineOf(o) &&
+        x.at < o.at + o.width &&
+        o.at < x.at + x.width) {
+      return (null, 'Another door or window is there');
+    }
+  }
+  final next = d.copyWith(
+    openings: others.length == d.openings.length
+        ? [...d.openings, o]
+        : [for (final x in d.openings) x.id == o.id ? o : x],
+  );
+  final r = repairRoom(next);
+  if (r.openings.length != next.openings.length) {
+    return (null, 'It does not fit there');
+  }
+  if (r.objects.length != d.objects.length) {
+    return (null, 'Something is in the way');
+  }
+  return (r, null);
+}

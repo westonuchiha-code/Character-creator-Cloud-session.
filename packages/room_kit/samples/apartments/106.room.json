@@ -1,0 +1,504 @@
+{
+  "kind": "room",
+  "version": 3,
+  "name": "106 Jojo (messy)",
+  "width": 14,
+  "depth": 12,
+  "cell": 0.5,
+  "height": 2.7,
+  "floor": "pkRubber",
+  "walls": "pkPeelingBrick",
+  "ceiling": "pkConcrete",
+  "openings": [
+    {
+      "id": "entry",
+      "kind": "door",
+      "wall": "front",
+      "at": 7,
+      "width": 2,
+      "style": "slatted",
+      "open": false,
+      "swing": "in",
+      "hinge": "right"
+    },
+    {
+      "id": "window1",
+      "kind": "window",
+      "wall": "back",
+      "at": 10,
+      "width": 3,
+      "style": "taped"
+    },
+    {
+      "id": "window2",
+      "kind": "window",
+      "wall": "back",
+      "at": 3,
+      "width": 3,
+      "style": "taped"
+    }
+  ],
+  "objects": [
+    {
+      "id": "skCratePink1",
+      "type": "skCratePink",
+      "x": 13,
+      "z": 2,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skCrt1",
+      "type": "skCrt",
+      "x": 13,
+      "z": 2,
+      "turn": 3,
+      "on": "skCratePink1",
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "skConsole1",
+      "type": "skConsole",
+      "x": 12,
+      "z": 2,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skGamepad1",
+      "type": "skGamepad",
+      "x": 11,
+      "z": 3,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "grSofa1",
+      "type": "grSofa",
+      "x": 8,
+      "z": 1,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skBox1",
+      "type": "skBox",
+      "x": 13,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "storage"
+      ],
+      "state": "closed",
+      "flags": {}
+    },
+    {
+      "id": "bed1",
+      "type": "bed",
+      "x": 1,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skCrateLime1",
+      "type": "skCrateLime",
+      "x": 0,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skConeLamp1",
+      "type": "skConeLamp",
+      "x": 0,
+      "z": 0,
+      "turn": 0,
+      "on": "skCrateLime1",
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "skBookcase1",
+      "type": "skBookcase",
+      "x": 0,
+      "z": 4,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skBookcase2",
+      "type": "skBookcase",
+      "x": 0,
+      "z": 5,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skPlant1",
+      "type": "skPlant",
+      "x": 0,
+      "z": 4,
+      "turn": 1,
+      "on": "skBookcase1",
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "books1",
+      "type": "books",
+      "x": 0,
+      "z": 5,
+      "turn": 1,
+      "on": "skBookcase2",
+      "tags": [
+        "readable"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skDoorDesk1",
+      "type": "skDoorDesk",
+      "x": 4,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skChair1",
+      "type": "skChair",
+      "x": 6,
+      "z": 2,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "apShower1",
+      "type": "apShower",
+      "x": 0,
+      "z": 10,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "apToilet1",
+      "type": "apToilet",
+      "x": 2,
+      "z": 10,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "apBasin1",
+      "type": "apBasin",
+      "x": 0,
+      "z": 8,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "ktSink1",
+      "type": "ktSink",
+      "x": 12,
+      "z": 10,
+      "turn": 2,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "ktRange1",
+      "type": "ktRange",
+      "x": 10,
+      "z": 10,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "ktKettle1",
+      "type": "ktKettle",
+      "x": 11,
+      "z": 10,
+      "turn": 2,
+      "on": "ktRange1",
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "ktJarShelves1",
+      "type": "ktJarShelves",
+      "x": 12,
+      "z": 11,
+      "turn": 2,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "ktFridge1",
+      "type": "ktFridge",
+      "x": 12,
+      "z": 8,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "storage"
+      ],
+      "state": "closed",
+      "flags": {}
+    },
+    {
+      "id": "ktTable1",
+      "type": "ktTable",
+      "x": 9,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "ktSchoolChair1",
+      "type": "ktSchoolChair",
+      "x": 11,
+      "z": 6,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "ktWoodChair1",
+      "type": "ktWoodChair",
+      "x": 8,
+      "z": 7,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skPendant1",
+      "type": "skPendant",
+      "x": 6,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "lgSwitch1",
+      "type": "lgSwitch",
+      "x": 6,
+      "z": 11,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "trigger"
+      ],
+      "state": "off",
+      "flags": {
+        "on": false
+      },
+      "links": [
+        {
+          "target": "skPendant1",
+          "action": "toggle"
+        }
+      ]
+    },
+    {
+      "id": "skTee1",
+      "type": "skTee",
+      "x": 5,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skSocks1",
+      "type": "skSocks",
+      "x": 3,
+      "z": 8,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skHoodie1",
+      "type": "skHoodie",
+      "x": 5,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skBox2",
+      "type": "skBox",
+      "x": 4,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "storage"
+      ],
+      "state": "closed",
+      "flags": {}
+    },
+    {
+      "id": "skBox3",
+      "type": "skBox",
+      "x": 1,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "storage"
+      ],
+      "state": "closed",
+      "flags": {}
+    },
+    {
+      "id": "skCrateLime2",
+      "type": "skCrateLime",
+      "x": 3,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "dc_spill1",
+      "type": "dc_spill",
+      "x": 4,
+      "z": 9,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dc_splat1",
+      "type": "dc_splat",
+      "x": 10,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "mug1",
+      "type": "mug",
+      "x": 10,
+      "z": 6,
+      "turn": 0,
+      "on": "ktTable1",
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dc_crack1",
+      "type": "dc_crack",
+      "x": 0,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "lgNote1",
+      "type": "lgNote",
+      "x": 2,
+      "z": 8,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "readable"
+      ],
+      "flags": {},
+      "text": "Rent?? Ask Mr. Okafor to lend me some."
+    }
+  ]
+}

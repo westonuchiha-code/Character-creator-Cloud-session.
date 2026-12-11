@@ -1,0 +1,23 @@
+﻿name: vehicle_kit
+description: "Motorised vehicles for the Vehicle Creator (karts, cars, monster trucks, boats): any body on any chassis, parts, paint, and game exports."
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.14.0
+  flutter: '>=3.3.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  engine3d:
+    path: ../engine3d
+  # Its baked light, look settings, PNG writer and the characters' specs
+  # (the seat fit is checked against them in the tests).
+  character_kit:
+    path: ../character_kit
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

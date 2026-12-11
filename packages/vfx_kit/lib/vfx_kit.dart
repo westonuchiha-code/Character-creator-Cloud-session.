@@ -1,0 +1,22 @@
+/// Game visual effects drawn entirely in code: describe an effect
+/// ([VfxEffect]), simulate and rasterise it on the CPU ([renderFrame]),
+/// and export it as a flipbook sprite sheet plus a JSON sidecar
+/// ([renderSheet], [exportEffect]).
+library;
+
+export 'src/anchors.dart';
+export 'src/casts.dart';
+export 'src/batch3.dart';
+export 'src/batch4.dart';
+export 'src/batch5.dart';
+export 'src/effect.dart';
+export 'src/elements.dart';
+export 'src/emotes.dart';
+export 'src/export.dart';
+export 'src/library.dart';
+export 'src/png.dart';
+export 'src/reach.dart';
+export 'src/render.dart';
+export 'src/smoke.dart';
+export 'src/spells.dart';
+export 'src/status.dart';

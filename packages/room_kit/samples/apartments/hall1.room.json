@@ -1,0 +1,415 @@
+{
+  "kind": "room",
+  "version": 3,
+  "name": "Hall, floor 1",
+  "width": 56,
+  "depth": 6,
+  "cell": 0.5,
+  "height": 2.7,
+  "floor": "terracotta",
+  "walls": "stripes",
+  "ceiling": "ceilingTiles",
+  "openings": [
+    {
+      "id": "d101",
+      "kind": "door",
+      "wall": "back",
+      "at": 5,
+      "width": 2,
+      "style": "entry",
+      "open": false,
+      "swing": "out",
+      "hinge": "left"
+    },
+    {
+      "id": "d102",
+      "kind": "door",
+      "wall": "front",
+      "at": 7,
+      "width": 2,
+      "style": "porthole",
+      "open": false,
+      "swing": "out",
+      "hinge": "left"
+    },
+    {
+      "id": "d103",
+      "kind": "door",
+      "wall": "back",
+      "at": 21,
+      "width": 2,
+      "style": "plank",
+      "open": false,
+      "swing": "out",
+      "hinge": "left"
+    },
+    {
+      "id": "d104",
+      "kind": "door",
+      "wall": "front",
+      "at": 21,
+      "width": 2,
+      "style": "entry",
+      "open": false,
+      "swing": "out",
+      "hinge": "left"
+    },
+    {
+      "id": "d105",
+      "kind": "door",
+      "wall": "back",
+      "at": 33,
+      "width": 2,
+      "style": "entry",
+      "open": false,
+      "swing": "out",
+      "hinge": "left"
+    },
+    {
+      "id": "d106",
+      "kind": "door",
+      "wall": "front",
+      "at": 33,
+      "width": 2,
+      "style": "slatted",
+      "open": false,
+      "swing": "out",
+      "hinge": "left"
+    },
+    {
+      "id": "d107",
+      "kind": "door",
+      "wall": "back",
+      "at": 47,
+      "width": 2,
+      "style": "steel",
+      "open": false,
+      "swing": "out",
+      "hinge": "left"
+    },
+    {
+      "id": "d108",
+      "kind": "door",
+      "wall": "front",
+      "at": 49,
+      "width": 2,
+      "style": "porthole",
+      "open": false,
+      "swing": "out",
+      "hinge": "left"
+    },
+    {
+      "id": "stairs",
+      "kind": "door",
+      "wall": "right",
+      "at": 2,
+      "width": 2,
+      "style": "steel",
+      "open": false,
+      "swing": "in",
+      "hinge": "left"
+    },
+    {
+      "id": "street",
+      "kind": "door",
+      "wall": "left",
+      "at": 2,
+      "width": 2,
+      "style": "entry",
+      "open": false,
+      "swing": "in",
+      "hinge": "left"
+    }
+  ],
+  "objects": [
+    {
+      "id": "skPendant1",
+      "type": "skPendant",
+      "x": 3,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "skPendant2",
+      "type": "skPendant",
+      "x": 10,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "skPendant3",
+      "type": "skPendant",
+      "x": 17,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "skPendant4",
+      "type": "skPendant",
+      "x": 24,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "skPendant5",
+      "type": "skPendant",
+      "x": 31,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "skPendant6",
+      "type": "skPendant",
+      "x": 38,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "skPendant7",
+      "type": "skPendant",
+      "x": 45,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "skPendant8",
+      "type": "skPendant",
+      "x": 52,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "plant1",
+      "type": "plant",
+      "x": 0,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "plant2",
+      "type": "plant",
+      "x": 0,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "plant3",
+      "type": "plant",
+      "x": 55,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "plant4",
+      "type": "plant",
+      "x": 55,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "bench1",
+      "type": "bench",
+      "x": 10,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "bench2",
+      "type": "bench",
+      "x": 38,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "apNoticeBoard1",
+      "type": "apNoticeBoard",
+      "x": 24,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "readable"
+      ],
+      "flags": {},
+      "text": "Floor 1: quiet after 10pm. Lost cat answers to \"Sir\"."
+    },
+    {
+      "id": "lgSign1",
+      "type": "lgSign",
+      "x": 52,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "readable"
+      ],
+      "flags": {},
+      "text": "FLOOR 1"
+    },
+    {
+      "id": "apMailboxes1",
+      "type": "apMailboxes",
+      "x": 1,
+      "z": 5,
+      "turn": 2,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dc_cyan_tag1",
+      "type": "dc_cyan_tag",
+      "x": 36,
+      "z": 5,
+      "turn": 2,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "rug1",
+      "type": "rug",
+      "x": 1,
+      "z": 1,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "lgSwitch1",
+      "type": "lgSwitch",
+      "x": 54,
+      "z": 5,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "trigger"
+      ],
+      "state": "off",
+      "flags": {
+        "on": false
+      },
+      "links": [
+        {
+          "target": "skPendant1",
+          "action": "toggle"
+        },
+        {
+          "target": "skPendant2",
+          "action": "toggle"
+        },
+        {
+          "target": "skPendant3",
+          "action": "toggle"
+        },
+        {
+          "target": "skPendant4",
+          "action": "toggle"
+        },
+        {
+          "target": "skPendant5",
+          "action": "toggle"
+        },
+        {
+          "target": "skPendant6",
+          "action": "toggle"
+        },
+        {
+          "target": "skPendant7",
+          "action": "toggle"
+        },
+        {
+          "target": "skPendant8",
+          "action": "toggle"
+        }
+      ]
+    }
+  ]
+}

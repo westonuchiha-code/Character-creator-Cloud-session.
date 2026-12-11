@@ -1,0 +1,27 @@
+{
+ "kind": "palette",
+ "version": 1,
+ "name": "Polygon Phishing",
+ "colors": [
+  "#14110F",
+  "#1C2A6B",
+  "#1E9A8A",
+  "#1F4FB5",
+  "#2A2230",
+  "#4FA3D8",
+  "#5FD3A8",
+  "#7A2F86",
+  "#8A6A4A",
+  "#8CC63F",
+  "#A9D8F0",
+  "#E3BC8C",
+  "#F0508C",
+  "#F08A20",
+  "#F2D4AC",
+  "#F5C518",
+  "#F79AB8",
+  "#FFE680",
+  "#FFF3DC",
+  "#FFFFFF"
+ ]
+}

@@ -1,0 +1,890 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:character_kit/facet.dart';
+import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/flush_check.dart' show visibleBounds;
+import 'package:flutter/gestures.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:room_kit/room_kit.dart';
+
+import '../backdrops/backdrop.dart';
+import '../frame_cap.dart';
+import '../graphics_safety.dart';
+import '../pad_core.dart';
+import '../stage.dart' show StageBackdrop;
+import '../theme.dart';
+import 'room_controller.dart';
+
+/// The room's camera: it orbits the room's middle (the right stick turns
+/// and tilts it) and glides to a shot ([shots]). Zoom goes from a third
+/// of the room's width out to close up on a corner. Inside ([inside], the
+/// 'inside' shot) it stands in the room at eye height and looks round,
+/// up at the ceiling too: every wall and the ceiling show. In a big space
+/// (over 12 m) it zooms in further, and the closer it is the more it
+/// looks at the cursor ([lookAt]) instead of the room's middle.
+class RoomCam extends OrbitCam {
+  double yaw = 0.75, pitch = -0.6, dist = 10;
+  double _gYaw = 0.75, _gPitch = -0.6, _gDist = 10, _zoom = 1;
+  final at = Vector3(0, 0.8, 0);
+  double _span = 5;
+  bool _fitted = false;
+
+  static const fov = 40.0;
+  static double get _k => math.tan(fov / 2 * math.pi / 180);
+
+  /// The shots: turn, tilt, how close.
+  static const shots = <String, (double, double, double)>{
+    'corner': (0.75, -0.6, 1),
+    'front': (0, -0.55, 1),
+    'above': (0, -1.4, 0.95),
+    'low': (0.45, -0.28, 0.85),
+    'inside': (2.35, 0.22, 1),
+  };
+  String shot = 'corner';
+
+  /// Zoom's range (1: the room fills the view).
+  static const minZoom = 0.35, maxZoom = 6.0;
+
+  /// Standing in the room (the ceiling and every wall show).
+  bool inside = false;
+
+  /// Eye height inside (a little over Juno's 1.54 m).
+  static const eye = 1.6;
+  double _height = 2.6, _width = 5, _depth = 4;
+
+  /// How far the camera may tilt (inside it looks up too).
+  (double, double) get _pitchRange => inside ? (-1.3, 1.2) : (-1.5, -0.08);
+  double _clampPitch(double p) => p.clamp(_pitchRange.$1, _pitchRange.$2);
+
+  /// How far back from the middle it stands.
+  double get _distFor => inside
+      ? _span * 0.45 / _zoom
+      : (_span * 1.1 / 2 / _k + _span * 0.25) / _zoom;
+
+  /// Frames a room [span] metres across, [height] tall ([width] ×
+  /// [depth] inside: where the inside view may stand).
+  void fit(double span, double height, {double? width, double? depth}) {
+    _span = span;
+    _height = height;
+    _width = width ?? span;
+    _depth = depth ?? span;
+    at.y = height * 0.3;
+    if (!_fitted) {
+      _fitted = true;
+      go(shot);
+      yaw = _gYaw;
+      pitch = _gPitch;
+      dist = _gDist;
+    } else {
+      _gDist = _distFor;
+    }
+  }
+
+  void go(String name) {
+    shot = name;
+    inside = name == 'inside';
+    final (y, p, k) = shots[name] ?? shots['corner']!;
+    _zoom = 1 / k;
+    _gDist = _distFor;
+    _gPitch = p;
+    var target = y;
+    while (target - _gYaw > math.pi) {
+      target -= 2 * math.pi;
+    }
+    while (target - _gYaw < -math.pi) {
+      target += 2 * math.pi;
+    }
+    _gYaw = target;
+  }
+
+  @override
+  void reset() => go(shot);
+
+  @override
+  void nudge(double yaw, double pitch) {
+    _gYaw += yaw;
+    _gPitch = _clampPitch(_gPitch + pitch);
+  }
+
+  @override
+  void drag(double dx, double dy) {
+    _gYaw -= dx * 0.01;
+    // (Inside, dragging down looks down, as in a first-person view.)
+    _gPitch = _clampPitch(_gPitch - dy * 0.006 * (inside ? -1 : 1));
+    yaw = _gYaw;
+    pitch = _gPitch;
+  }
+
+  @override
+  void zoom(double factor) {
+    _zoom = (_zoom * factor).clamp(minZoom, _maxZoom);
+    _gDist = _distFor;
+  }
+
+  /// How close it may zoom: [maxZoom], or in a big space as close as
+  /// about 2.5 m of floor across.
+  double get _maxZoom => math.max(maxZoom, _span / 2.5);
+
+  /// A room wider than this is a big space (the camera follows the
+  /// cursor as it zooms in).
+  static const bigSpan = 12.0;
+
+  double _fx = 0, _fz = 0;
+
+  /// What a zoomed-in camera in a big space looks at (room space x, z).
+  void lookAt(double x, double z) {
+    _fx = x;
+    _fz = z;
+  }
+
+  /// Where it looks now: the room's middle, moving toward [lookAt]'s
+  /// point as it zooms in on a big space.
+  (double, double) get _target {
+    if (_span <= bigSpan) return (0, 0);
+    final k = ((_zoom - 1) / 1.5).clamp(0.0, 1.0);
+    return (_fx * k, _fz * k);
+  }
+
+  /// Steps in and out of the room (keeping the turn).
+  void setInside(bool on) {
+    if (on == inside) return;
+    inside = on;
+    shot = on ? 'inside' : 'corner';
+    _zoom = 1;
+    _gPitch = on ? shots['inside']!.$2 : shots['corner']!.$2;
+    _gDist = _distFor;
+  }
+
+  void update(double dt) {
+    final a = 1 - math.exp(-dt * 6);
+    _gYaw += spin * dt;
+    _gPitch = _clampPitch(_gPitch + tilt * dt);
+    if (zoomRate != 0) zoom(math.exp(zoomRate * dt));
+    yaw += (_gYaw - yaw) * a;
+    pitch += (_gPitch - pitch) * a;
+    dist += (_gDist - dist) * a;
+    final (tx, tz) = _target;
+    at.x += (tx - at.x) * a;
+    at.z += (tz - at.z) * a;
+  }
+
+  /// Width over height of the view.
+  double aspect = 1.4;
+
+  Camera get camera {
+    if (inside) {
+      // (A wider lens, standing back from the middle along the view,
+      // never through a wall or the ceiling.)
+      final c = Camera(yaw: yaw, pitch: pitch, fov: 62, near: 0.05);
+      final f = c.forward;
+      final p = Vector3(0, eye, 0) - Vector3(f.x, 0, f.z) * dist;
+      p.x = p.x.clamp(-_width / 2 + 0.2, _width / 2 - 0.2);
+      p.z = p.z.clamp(-_depth / 2 + 0.2, _depth / 2 - 0.2);
+      p.y = p.y.clamp(0.3, _height - 0.2);
+      c.position = p;
+      return c;
+    }
+    final c = Camera(yaw: yaw, pitch: pitch, fov: fov, near: 0.05);
+    c.position = at - c.forward * dist * math.max(1.0, 1.1 / aspect);
+    return c;
+  }
+
+  /// The d-pad's up and right on the floor grid as seen from here: the
+  /// grid step (dx, dz) that goes most nearly away from the camera, and
+  /// the one most nearly to its right.
+  ((int, int), (int, int)) get gridAxes {
+    final fx = -math.sin(yaw), fz = -math.cos(yaw);
+    (int, int) snap(double x, double z) =>
+        x.abs() > z.abs() ? (x.sign.toInt(), 0) : (0, z.sign.toInt());
+    return (snap(fx, fz), snap(-fz, fx));
+  }
+}
+
+/// The scene's light for a room: a soft daylight and fair ambient.
+Scene roomScene() => Scene(
+  sky: 0x00000000,
+  ambient: 0xFF6A6C74,
+  sunDirection: Vector3(-0.3, -1, -0.5),
+  sunColor: 0xFFE8E2D6,
+  fogNear: 60,
+  fogFar: 90,
+);
+
+/// The live room, cut away toward the camera, with the cursor and what
+/// is in hand while [placing]. On the Logic page ([logic]) the links show
+/// as arcs from each object to its targets, coloured by what they do
+/// (the picked thing's thick), the picked thing framed amber and its targets lime;
+/// while targets are being pointed at ([pointing]) the cursor shows.
+/// While the floor plan is shaped ([shaping]) the cursor shows on the
+/// whole grid and the cells that are not floor are outlined.
+/// [onTapCell]: a click or tap on the floor (its cell). Outdoors the sky
+/// is the room's own colour; a big space's fog stands back.
+class RoomStage extends StatefulWidget {
+  const RoomStage({
+    super.key,
+    required this.controller,
+    required this.cam,
+    this.look = FacetLook.ps1,
+    this.backdrop = Backdrop.dark,
+    this.placing = false,
+    this.logic = false,
+    this.pointing = false,
+    this.shaping = false,
+    this.onTapCell,
+  });
+  final RoomController controller;
+  final RoomCam cam;
+  final FacetLook look;
+  final Backdrop backdrop;
+  final bool placing, logic, pointing, shaping;
+  final void Function(int x, int z)? onTapCell;
+
+  @override
+  State<RoomStage> createState() => RoomStageState();
+}
+
+class RoomStageState extends State<RoomStage>
+    with SingleTickerProviderStateMixin {
+  late final Ticker _ticker;
+  final _repaint = ValueNotifier<int>(0);
+  final _renderer = Renderer();
+  final _scene = roomScene();
+  RoomView? _view;
+  RoomDesign? _built;
+  bool _building = false;
+  Node? _cursor;
+  String _cursorKey = '';
+  Node? _logic;
+  String _logicKey = '';
+  double _time = 0;
+  Duration _last = Duration.zero;
+
+  /// The room on show (null until the first is built).
+  RoomView? get shown => _view;
+  bool get busy => _building || widget.controller.shownDesign != _built;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_changed);
+    _ticker = createTicker(_tick)..start();
+    _rebuild();
+  }
+
+  @override
+  void didUpdateWidget(RoomStage oldWidget) {
+    final old = oldWidget;
+    super.didUpdateWidget(old);
+    if (old.controller != widget.controller) {
+      old.controller.removeListener(_changed);
+      widget.controller.addListener(_changed);
+    }
+    if (old.look != widget.look) _renderer.clearCache();
+    _changed();
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_changed);
+    _ticker.dispose();
+    _repaint.dispose();
+    _view?.dispose();
+    super.dispose();
+  }
+
+  void _changed() {
+    if (widget.controller.shownDesign != _built) _rebuild();
+    _syncCursor();
+    _syncLogic();
+  }
+
+  Future<void> _rebuild() async {
+    if (_building) return;
+    _building = true;
+    try {
+      while (mounted && widget.controller.shownDesign != _built) {
+        final d = widget.controller.shownDesign;
+        final v = await GraphicsSafety.gpuWork(
+          () => instantiateRoom(buildRoomModel(d)),
+        );
+        if (!mounted) {
+          v.dispose();
+          return;
+        }
+        final old = _view;
+        if (old != null) _scene.root.children.remove(old.root);
+        _scene.root.children.insert(0, v.root);
+        v.light(_scene, previous: old?.lights ?? const []);
+        _view = v;
+        _built = d;
+        old?.dispose();
+        final (near, far) = roomFogRange(d);
+        _scene
+          ..fogNear = near
+          ..fogFar = far
+          ..sky = d.outdoor ? d.sky : 0x00000000
+          ..fogColor = d.outdoor ? d.sky : _fog;
+        _renderer.clearCache();
+        widget.cam.fit(
+          math.max(d.widthM, d.depthM),
+          d.height,
+          width: d.widthM,
+          depth: d.depthM,
+        );
+        _cursorKey = '';
+        _syncCursor();
+        _logicKey = '';
+        _syncLogic();
+        if (mounted) setState(() {});
+      }
+    } catch (e, st) {
+      FlutterError.reportError(FlutterErrorDetails(exception: e, stack: st));
+    } finally {
+      _building = false;
+    }
+  }
+
+  /// The scene's own fog colour indoors (kept from [roomScene]).
+  late final int _fog = _scene.fogColor;
+
+  /// The cursor's footprint on the floor (cyan: it fits; red: it does
+  /// not) and the object in hand standing on it; while shaping, the cell
+  /// (amber) and the grid's cells that are not floor (faint).
+  void _syncCursor() {
+    final c = widget.controller, d = c.design;
+    final h = c.held;
+    final spot = c.openingSpot;
+    final key = widget.placing || widget.shaping
+        ? '${c.cursorX},${c.cursorZ},${h?.type},${h?.turn},$spot,'
+              '${c.level},${widget.shaping},${identityHashCode(d)}'
+        : '';
+    if (key == _cursorKey) return;
+    _cursorKey = key;
+    if (_cursor != null) _scene.root.children.remove(_cursor);
+    _cursor = null;
+    if (widget.shaping) {
+      final root = Node(name: 'cursor')
+        ..add(
+          _frame(
+            [for (final (x, z) in d.cut) (x, z, 1, 1)],
+            d,
+            0,
+            0xFF8C5CE8,
+            0.03,
+          ),
+        )
+        ..add(
+          _frame([(c.cursorX, c.cursorZ, 1, 1)], d, 0.01, 0xFFFFB02A, 0.07),
+        );
+      _cursor = root;
+      _scene.root.add(root);
+      return;
+    }
+    if (!widget.placing) return;
+    if (spot != null) {
+      // (A door or window in hand: the cells along its wall, cyan where
+      // it fits, red where not; the room on show has it cut in.)
+      final fits = c.openingCheck?.$1 != null;
+      final b = MeshBuilder();
+      const e = 0.06, cell = RoomDesign.cell;
+      for (final (x, z) in openingCells(d, spot)) {
+        final (x0, z0) = d.cellCentre(x - 0.5, z - 0.5);
+        for (final (ox, oz, sx, sz) in [
+          (0.0, 0.0, cell, e),
+          (0.0, cell - e, cell, e),
+          (0.0, e, e, cell - 2 * e),
+          (cell - e, e, e, cell - 2 * e),
+        ]) {
+          b.grid([x0 + ox, 0, z0 + oz + sz], [sx, 0, 0], [0, 0, -sz], 1, 1);
+        }
+      }
+      final root = Node(name: 'cursor', position: Vector3(0, 0.015, 0))
+        ..add(
+          Node(
+            name: 'frame',
+            mesh: b.build(),
+            material: Surface(
+              color: fits ? 0xFF3CE0FF : 0xFFFF4A4A,
+              lit: false,
+              fogged: false,
+            ),
+            layer: 1,
+          ),
+        );
+      _cursor = root;
+      _scene.root.add(root);
+      return;
+    }
+    final (w, dd) = c.cursorSize;
+    final check = c.check;
+    final fits = check?.fits ?? true;
+    final y =
+        check?.y ??
+        (c.under == null
+            ? levelHeight(d, c.level, c.cursorX, c.cursorZ)
+            : standHeight(d, c.under!));
+    final (x0, z0) = d.cellCentre(c.cursorX - 0.5, c.cursorZ - 0.5);
+    final colour = fits ? 0xFF3CE0FF : 0xFFFF4A4A;
+    final b = MeshBuilder();
+    const e = 0.06;
+    final ww = w * RoomDesign.cell, ddm = dd * RoomDesign.cell;
+    // (A frame of four strips: the floor shows through the middle.)
+    for (final (ox, oz, sx, sz) in [
+      (0.0, 0.0, ww, e),
+      (0.0, ddm - e, ww, e),
+      (0.0, e, e, ddm - 2 * e),
+      (ww - e, e, e, ddm - 2 * e),
+    ]) {
+      b.grid([x0 + ox, 0, z0 + oz + sz], [sx, 0, 0], [0, 0, -sz], 1, 1);
+    }
+    final root = Node(name: 'cursor', position: Vector3(0, y + 0.015, 0));
+    root.add(
+      Node(
+        name: 'frame',
+        mesh: b.build(),
+        material: Surface(color: colour, lit: false, fogged: false),
+        layer: 1,
+      ),
+    );
+    final t = h == null ? null : roomObjectType(h.type);
+    if (t != null) {
+      // (Where it would go: a wall thing on its wall, turned to face out,
+      // a ceiling thing hanging from the ceiling.)
+      final turn = check?.turn ?? h!.turn;
+      final (gx, gy, gz, ga) = objectPose(d, t, c.cursorX, c.cursorZ, turn, y);
+      final ghost = objectNode(t, turn: 0, state: h!.state)
+        ..position = Vector3(gx, gy - y - 0.015, gz)
+        ..rotation = Quaternion.axisAngle(Vector3(0, 1, 0), ga);
+      root.add(ghost);
+    }
+    _cursor = root;
+    _scene.root.add(root);
+  }
+
+  /// The links as arcs, the picked thing and its targets framed, and the
+  /// cursor while pointing (the Logic page).
+  void _syncLogic() {
+    final c = widget.controller, d = c.design;
+    final pick = c.picked;
+    final key = widget.logic
+        ? '${identityHashCode(d)},$pick,${widget.pointing},'
+              '${c.cursorX},${c.cursorZ}'
+        : '';
+    if (key == _logicKey) return;
+    _logicKey = key;
+    if (_logic != null) _scene.root.children.remove(_logic);
+    _logic = null;
+    if (!widget.logic) return;
+    final root = Node(name: 'logic');
+    final mine = pick == null ? null : d.object(pick);
+    final targets = {
+      for (final l in mine?.links ?? const <RoomLink>[]) l.target,
+    };
+    for (final o in d.objects) {
+      final from = logicAnchor(d, o.id);
+      if (from == null) continue;
+      for (final l in o.links) {
+        final to = logicAnchor(d, l.target);
+        if (to == null) continue;
+        // (The picked thing's links thick, the rest thin.)
+        final thick = o.id == pick ? 0.05 : 0.03;
+        root.add(_arc(from, to, _actionColour(l.action), thick));
+      }
+    }
+    if (pick != null) {
+      root.add(_thingFrame(d, pick, 0xFFFFB02A, 0.03));
+      for (final t in targets) {
+        root.add(_thingFrame(d, t, 0xFF9CFF4A, 0.04));
+      }
+    }
+    if (widget.pointing) {
+      final under = c.under;
+      final y = under == null ? 0.0 : standHeight(d, under);
+      root.add(
+        _frame([(c.cursorX, c.cursorZ, 1, 1)], d, y + 0.05, 0xFF3CE0FF, 0.07),
+      );
+    }
+    _logic = root;
+    _scene.root.add(root);
+  }
+
+  static int _actionColour(String action) => switch (action) {
+    'unlock' || 'lock' => 0xFFFF8A2A,
+    'open' || 'close' => 0xFFFF5AA8,
+    _ => 0xFFFFD84A,
+  };
+
+  /// A frame of strips round cell rectangles ([cells]: x, z, w, d) at
+  /// height [y].
+  static Node _frame(
+    List<(int, int, int, int)> cells,
+    RoomDesign d,
+    double y,
+    int colour,
+    double e,
+  ) {
+    final b = MeshBuilder();
+    for (final (x, z, w, dd) in cells) {
+      final (x0, z0) = d.cellCentre(x - 0.5, z - 0.5);
+      final ww = w * RoomDesign.cell, ddm = dd * RoomDesign.cell;
+      for (final (ox, oz, sx, sz) in [
+        (0.0, 0.0, ww, e),
+        (0.0, ddm - e, ww, e),
+        (0.0, e, e, ddm - 2 * e),
+        (ww - e, e, e, ddm - 2 * e),
+      ]) {
+        b.grid([x0 + ox, 0, z0 + oz + sz], [sx, 0, 0], [0, 0, -sz], 1, 1);
+      }
+    }
+    return Node(
+      name: 'frame',
+      mesh: b.build(),
+      position: Vector3(0, y + 0.015, 0),
+      material: Surface(color: colour, lit: false, fogged: false),
+      layer: 1,
+    );
+  }
+
+  /// A frame round thing [id]: an object's footprint where it stands, a
+  /// door's cells.
+  static Node _thingFrame(RoomDesign d, String id, int colour, double e) {
+    final o = d.object(id);
+    if (o != null) {
+      final t = roomObjectType(o.type);
+      final (w, dd) = t?.footprint(o.turn) ?? (1, 1);
+      return _frame([(o.x, o.z, w, dd)], d, standHeight(d, o), colour, e);
+    }
+    final w = d.opening(id);
+    return _frame(
+      [
+        if (w != null)
+          for (final (x, z) in openingCells(d, w)) (x, z, 1, 1),
+      ],
+      d,
+      0,
+      colour,
+      e,
+    );
+  }
+
+  /// An arc of thin beams from [a] up and over to [b], a block at its
+  /// end.
+  static Node _arc(Vector3 a, Vector3 b, int colour, double thick) {
+    final root = Node(name: 'link');
+    final surface = Surface(color: colour, lit: false, fogged: false);
+    final rise = 0.25 + 0.12 * (b - a).length;
+    Vector3 at(double t) =>
+        a + (b - a) * t + Vector3(0, rise * 4 * t * (1 - t), 0);
+    const n = 12;
+    for (var i = 0; i < n; i++) {
+      final p = at(i / n), q = at((i + 1) / n);
+      final dir = q - p;
+      final len = dir.length;
+      if (len < 1e-4) continue;
+      root.add(
+        Node(
+          name: 'beam',
+          mesh: boxMesh(thick, thick, len + 0.01, split: 1),
+          material: surface,
+          position: (p + q) * 0.5,
+          rotation: Quaternion.fromTwoVectors(
+            Vector3(0, 0, 1),
+            dir.normalized(),
+          ),
+          layer: 1,
+        ),
+      );
+    }
+    root.add(
+      Node(
+        name: 'tip',
+        mesh: boxMesh(thick * 2.6, thick * 2.6, thick * 2.6, split: 1),
+        material: surface,
+        position: b.clone(),
+        rotation: Quaternion.axisAngle(Vector3(0, 1, 0), math.pi / 4),
+        layer: 1,
+      ),
+    );
+    return root;
+  }
+
+  void _tick(Duration now) {
+    if (skipFrame(now, _last)) return;
+    final dt = _last == Duration.zero
+        ? 1 / 60
+        : math.min(0.1, (now - _last).inMicroseconds / 1e6);
+    _last = now;
+    _time += dt;
+    // (Running rides turn: carousels, planes, wheels.)
+    _view?.animateRides(_time);
+    if (_view != null) {
+      final c = widget.controller, d = c.design;
+      final (w, dd) = c.cursorSize;
+      final (x, z) = d.cellCentre(
+        c.cursorX + (w - 1) / 2,
+        c.cursorZ + (dd - 1) / 2,
+      );
+      widget.cam.lookAt(x, z);
+      widget.cam.update(dt);
+    }
+    _repaint.value++;
+  }
+
+  void _paint(ui.Canvas canvas, ui.Size size, {double pixelRatio = 1}) {
+    final cam = widget.cam.camera;
+    if (widget.cam.inside) {
+      _view?.cutawayAt(cam.position);
+    } else {
+      _view?.cutaway(cam.forward);
+    }
+    _renderer.paint(
+      canvas,
+      size,
+      _scene,
+      cam,
+      GraphicsSafety.stage(widget.look),
+      pixelRatio: pixelRatio,
+    );
+  }
+
+  /// The current frame as a picture ([size] in pixels), no cursor.
+  Future<ui.Image> snapshot(ui.Size size) async {
+    final lines = Backdrop.linesFor(widget.look);
+    await BackdropCache.instance.ensure(widget.backdrop, size, lines);
+    final rec = ui.PictureRecorder();
+    final canvas = ui.Canvas(rec);
+    paintBackdrop(canvas, size, widget.backdrop, t: _time, lines: lines);
+    final cursor = _cursor, logic = _logic;
+    cursor?.visible = false;
+    logic?.visible = false;
+    final was = widget.cam.aspect;
+    widget.cam.aspect = size.width / size.height;
+    _paint(canvas, size);
+    widget.cam.aspect = was;
+    cursor?.visible = true;
+    logic?.visible = true;
+    _renderer.clearCache();
+    return rec.endRecording().toImage(size.width.round(), size.height.round());
+  }
+
+  double _pixelRatio = 1;
+  Offset? _down;
+
+  /// A click that did not drag: the floor cell under it, to [onTapCell].
+  void _tap(Offset at) {
+    final on = widget.onTapCell;
+    final size = context.size;
+    if (on == null || size == null || size.isEmpty) return;
+    final d = widget.controller.design;
+    final p = groundPoint(
+      widget.cam.camera,
+      size.width,
+      size.height,
+      at.dx,
+      at.dy,
+    );
+    if (p == null) return;
+    final x = ((p.x + d.widthM / 2) / RoomDesign.cell).floor();
+    final z = ((p.z + d.depthM / 2) / RoomDesign.cell).floor();
+    on(x.clamp(0, d.width - 1), z.clamp(0, d.depth - 1));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _pixelRatio = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1;
+    _syncCursor();
+    _syncLogic();
+    return Listener(
+      behavior: HitTestBehavior.opaque,
+      onPointerDown: (e) => _down = e.localPosition,
+      onPointerUp: (e) {
+        final at = _down;
+        _down = null;
+        if (at != null && (e.localPosition - at).distance < 6) {
+          _tap(e.localPosition);
+        }
+      },
+      onPointerMove: (e) => widget.cam.drag(e.delta.dx, e.delta.dy),
+      onPointerSignal: (e) {
+        if (e is PointerScrollEvent) {
+          widget.cam.zoom(math.exp(-e.scrollDelta.dy / 500));
+        }
+      },
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          StageBackdrop(
+            backdrop: widget.backdrop,
+            lines: Backdrop.linesFor(widget.look),
+            phase: () => _time,
+            repaint: _repaint,
+          ),
+          CustomPaint(painter: _RoomPainter(this, _repaint)),
+          if (_view == null)
+            Center(
+              child: Text(
+                'LOADING…',
+                style: Cc.head(
+                  22,
+                  color: widget.backdrop.pale ? Cc.night : Cc.dim,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RoomPainter extends CustomPainter {
+  _RoomPainter(this.stage, Listenable repaint) : super(repaint: repaint);
+  final RoomStageState stage;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    stage.widget.cam.aspect = size.width / size.height;
+    stage._paint(canvas, size, pixelRatio: stage._pixelRatio);
+  }
+
+  @override
+  bool shouldRepaint(_RoomPainter old) => true;
+}
+
+/// A picture of an object of the catalogue (the Objects grid).
+class ObjectPicture extends StatelessWidget {
+  const ObjectPicture(this.type, {super.key});
+  final RoomObjectType type;
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(painter: _ObjectPainter(type), size: Size.infinite);
+}
+
+class _ObjectPainter extends CustomPainter {
+  _ObjectPainter(this.type);
+  final RoomObjectType type;
+  static final _renderer = Renderer();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final t = type;
+    final node = objectNode(t);
+    // (Framed on what it is: a wall thing hangs high, a ceiling one below
+    // y = 0.)
+    final b = visibleBounds(node) ?? [0, 0, 0, 1, t.height, 1];
+    final span =
+        math.max(
+          math.max(b[3] - b[0], b[5] - b[2]),
+          math.max(b[4] - b[1], 0.1),
+        ) *
+        1.15;
+    final cam = Camera(yaw: 0.6, pitch: -0.45, fov: 30, near: 0.02);
+    cam.position =
+        Vector3((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2) -
+        cam.forward * (span / 2 / math.tan(15 * math.pi / 180));
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    _renderer.paint(
+      canvas,
+      size,
+      roomScene()..root.add(node),
+      cam,
+      RenderOptions.clean,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_ObjectPainter old) => old.type != type;
+}
+
+/// A finish's texture, tiled 2×2 (the Room page's grids).
+class FinishPicture extends StatelessWidget {
+  const FinishPicture(this.finish, {super.key});
+  final RoomFinish finish;
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(painter: _FinishPainter(finish), size: Size.infinite);
+}
+
+class _FinishPainter extends CustomPainter {
+  _FinishPainter(this.finish);
+  final RoomFinish finish;
+  static final _pixels = <String, Uint32List>{};
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final px = _pixels.putIfAbsent(finish.id, finish.pixels);
+    final n = finish.size;
+    final s = math.min(size.width, size.height) / (n * 2);
+    final ox = (size.width - s * n * 2) / 2, oy = (size.height - s * n * 2) / 2;
+    final paint = Paint();
+    for (var y = 0; y < n * 2; y++) {
+      for (var x = 0; x < n * 2; x++) {
+        paint.color = Color(px[(y % n) * n + (x % n)]);
+        canvas.drawRect(
+          Rect.fromLTWH(ox + x * s, oy + y * s, s + 0.5, s + 0.5),
+          paint,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_FinishPainter old) => old.finish != finish;
+}
+
+/// A picture of a door or window style ([style]: a style id, or
+/// 'plain:door' / 'plain:window'), in a piece of wall.
+class OpeningPicture extends StatelessWidget {
+  const OpeningPicture(this.style, {super.key});
+  final String style;
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(painter: _OpeningPainter(style), size: Size.infinite);
+}
+
+class _OpeningPainter extends CustomPainter {
+  _OpeningPainter(this.style);
+  final String style;
+  static final _renderer = Renderer();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final node = style.startsWith('plain:')
+        ? openingPreviewNode(
+            null,
+            kind: style == 'plain:window'
+                ? OpeningKind.window
+                : OpeningKind.door,
+          )
+        : openingPreviewNode(style);
+    final b = visibleBounds(node) ?? [0, 0, 0, 1, 2, 1];
+    final span = math.max(b[3] - b[0], b[4] - b[1]) * 0.8;
+    final cam = Camera(yaw: 0.35, pitch: -0.12, fov: 30, near: 0.02);
+    cam.position =
+        Vector3((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2) -
+        cam.forward * (span / 2 / math.tan(15 * math.pi / 180));
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    _renderer.paint(
+      canvas,
+      size,
+      roomScene()..root.add(node),
+      cam,
+      RenderOptions.clean,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_OpeningPainter old) => old.style != style;
+}

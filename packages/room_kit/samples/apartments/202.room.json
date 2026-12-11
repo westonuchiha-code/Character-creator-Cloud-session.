@@ -1,0 +1,487 @@
+{
+  "kind": "room",
+  "version": 3,
+  "name": "202 Ben (bookworm)",
+  "width": 14,
+  "depth": 12,
+  "cell": 0.5,
+  "height": 2.7,
+  "floor": "greyCarpet",
+  "walls": "walnut",
+  "ceiling": "beams",
+  "openings": [
+    {
+      "id": "entry",
+      "kind": "door",
+      "wall": "front",
+      "at": 5,
+      "width": 2,
+      "style": "entry",
+      "open": false,
+      "swing": "in",
+      "hinge": "left"
+    },
+    {
+      "id": "window1",
+      "kind": "window",
+      "wall": "back",
+      "at": 1,
+      "width": 2,
+      "style": "arch"
+    },
+    {
+      "id": "window2",
+      "kind": "window",
+      "wall": "back",
+      "at": 8,
+      "width": 2,
+      "style": "arch"
+    }
+  ],
+  "objects": [
+    {
+      "id": "rug1",
+      "type": "rug",
+      "x": 1,
+      "z": 1,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "armchair1",
+      "type": "armchair",
+      "x": 4,
+      "z": 2,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "floorLamp1",
+      "type": "floorLamp",
+      "x": 0,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "bed1",
+      "type": "bed",
+      "x": 10,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skCratePurple1",
+      "type": "skCratePurple",
+      "x": 13,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "tableLamp1",
+      "type": "tableLamp",
+      "x": 13,
+      "z": 0,
+      "turn": 0,
+      "on": "skCratePurple1",
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "wardrobe1",
+      "type": "wardrobe",
+      "x": 13,
+      "z": 4,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "shelf1",
+      "type": "shelf",
+      "x": 13,
+      "z": 6,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "books1",
+      "type": "books",
+      "x": 13,
+      "z": 6,
+      "turn": 3,
+      "on": "shelf1",
+      "tags": [
+        "readable"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "desk1",
+      "type": "desk",
+      "x": 6,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "chair1",
+      "type": "chair",
+      "x": 7,
+      "z": 2,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "apShower1",
+      "type": "apShower",
+      "x": 12,
+      "z": 10,
+      "turn": 2,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "apToilet1",
+      "type": "apToilet",
+      "x": 11,
+      "z": 10,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "apBasin1",
+      "type": "apBasin",
+      "x": 13,
+      "z": 8,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "apKitchenetteWood1",
+      "type": "apKitchenetteWood",
+      "x": 0,
+      "z": 10,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "ktFridge1",
+      "type": "ktFridge",
+      "x": 0,
+      "z": 8,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "storage"
+      ],
+      "state": "closed",
+      "flags": {}
+    },
+    {
+      "id": "table1",
+      "type": "table",
+      "x": 2,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "chair2",
+      "type": "chair",
+      "x": 3,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "chair3",
+      "type": "chair",
+      "x": 3,
+      "z": 8,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skPendant1",
+      "type": "skPendant",
+      "x": 7,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "lgSwitch1",
+      "type": "lgSwitch",
+      "x": 7,
+      "z": 11,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "trigger"
+      ],
+      "state": "off",
+      "flags": {
+        "on": false
+      },
+      "links": [
+        {
+          "target": "skPendant1",
+          "action": "toggle"
+        }
+      ]
+    },
+    {
+      "id": "shelf2",
+      "type": "shelf",
+      "x": 4,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "books2",
+      "type": "books",
+      "x": 4,
+      "z": 0,
+      "turn": 0,
+      "on": "shelf2",
+      "tags": [
+        "readable"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "floorLamp2",
+      "type": "floorLamp",
+      "x": 4,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "skBookcase1",
+      "type": "skBookcase",
+      "x": 12,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skBookcase2",
+      "type": "skBookcase",
+      "x": 12,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "books3",
+      "type": "books",
+      "x": 12,
+      "z": 4,
+      "turn": 0,
+      "on": "skBookcase1",
+      "tags": [
+        "readable"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "books4",
+      "type": "books",
+      "x": 12,
+      "z": 5,
+      "turn": 0,
+      "on": "skBookcase2",
+      "tags": [
+        "readable"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "books5",
+      "type": "books",
+      "x": 6,
+      "z": 0,
+      "turn": 0,
+      "on": "desk1",
+      "tags": [
+        "readable"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "tableLamp2",
+      "type": "tableLamp",
+      "x": 8,
+      "z": 0,
+      "turn": 0,
+      "on": "desk1",
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "books6",
+      "type": "books",
+      "x": 2,
+      "z": 6,
+      "turn": 0,
+      "on": "table1",
+      "tags": [
+        "readable"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "mug1",
+      "type": "mug",
+      "x": 4,
+      "z": 7,
+      "turn": 0,
+      "on": "table1",
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skPoster_cat1",
+      "type": "skPoster_cat",
+      "x": 0,
+      "z": 5,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "readable"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "shelf3",
+      "type": "shelf",
+      "x": 0,
+      "z": 1,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "books7",
+      "type": "books",
+      "x": 0,
+      "z": 1,
+      "turn": 1,
+      "on": "shelf3",
+      "tags": [
+        "readable"
+      ],
+      "flags": {}
+    }
+  ]
+}

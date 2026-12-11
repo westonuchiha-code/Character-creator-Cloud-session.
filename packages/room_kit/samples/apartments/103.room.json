@@ -1,0 +1,466 @@
+{
+  "kind": "room",
+  "version": 3,
+  "name": "103 Dee (skater)",
+  "width": 14,
+  "depth": 12,
+  "cell": 0.5,
+  "height": 2.7,
+  "floor": "skaterOak",
+  "walls": "skaterTeal",
+  "ceiling": "skaterPlaster",
+  "openings": [
+    {
+      "id": "entry",
+      "kind": "door",
+      "wall": "front",
+      "at": 7,
+      "width": 2,
+      "style": "plank",
+      "open": false,
+      "swing": "in",
+      "hinge": "right"
+    },
+    {
+      "id": "window1",
+      "kind": "window",
+      "wall": "back",
+      "at": 10,
+      "width": 3,
+      "style": "taped"
+    },
+    {
+      "id": "window2",
+      "kind": "window",
+      "wall": "back",
+      "at": 3,
+      "width": 3,
+      "style": "taped"
+    }
+  ],
+  "objects": [
+    {
+      "id": "skRug1",
+      "type": "skRug",
+      "x": 9,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tvStand1",
+      "type": "tvStand",
+      "x": 13,
+      "z": 1,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "tv1",
+      "type": "tv",
+      "x": 13,
+      "z": 1,
+      "turn": 3,
+      "on": "tvStand1",
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "grSofa1",
+      "type": "grSofa",
+      "x": 8,
+      "z": 1,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "floorLamp1",
+      "type": "floorLamp",
+      "x": 13,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "skBed1",
+      "type": "skBed",
+      "x": 1,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat",
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "crate1",
+      "type": "crate",
+      "x": 0,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "tableLamp1",
+      "type": "tableLamp",
+      "x": 0,
+      "z": 0,
+      "turn": 0,
+      "on": "crate1",
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "skBookcase1",
+      "type": "skBookcase",
+      "x": 0,
+      "z": 4,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skBookcase2",
+      "type": "skBookcase",
+      "x": 0,
+      "z": 5,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skPlant1",
+      "type": "skPlant",
+      "x": 0,
+      "z": 4,
+      "turn": 1,
+      "on": "skBookcase1",
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "books1",
+      "type": "books",
+      "x": 0,
+      "z": 5,
+      "turn": 1,
+      "on": "skBookcase2",
+      "tags": [
+        "readable"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skDoorDesk1",
+      "type": "skDoorDesk",
+      "x": 4,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skChair1",
+      "type": "skChair",
+      "x": 6,
+      "z": 2,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "apShower1",
+      "type": "apShower",
+      "x": 0,
+      "z": 10,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "apToilet1",
+      "type": "apToilet",
+      "x": 2,
+      "z": 10,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "apBasin1",
+      "type": "apBasin",
+      "x": 0,
+      "z": 8,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "apKitchenette1",
+      "type": "apKitchenette",
+      "x": 10,
+      "z": 10,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "ktFridge1",
+      "type": "ktFridge",
+      "x": 12,
+      "z": 8,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "storage"
+      ],
+      "state": "closed",
+      "flags": {}
+    },
+    {
+      "id": "ktTable1",
+      "type": "ktTable",
+      "x": 9,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "ktSchoolChair1",
+      "type": "ktSchoolChair",
+      "x": 11,
+      "z": 6,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "ktWoodChair1",
+      "type": "ktWoodChair",
+      "x": 8,
+      "z": 7,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skPendant1",
+      "type": "skPendant",
+      "x": 6,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "lgSwitch1",
+      "type": "lgSwitch",
+      "x": 6,
+      "z": 11,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "trigger"
+      ],
+      "state": "off",
+      "flags": {
+        "on": false
+      },
+      "links": [
+        {
+          "target": "skPendant1",
+          "action": "toggle"
+        }
+      ]
+    },
+    {
+      "id": "skDeckRack1",
+      "type": "skDeckRack",
+      "x": 7,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skDeck_alien1",
+      "type": "skDeck_alien",
+      "x": 1,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skDeck_star1",
+      "type": "skDeck_star",
+      "x": 0,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skGraffiti1",
+      "type": "skGraffiti",
+      "x": 13,
+      "z": 4,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dc_cyan_tag1",
+      "type": "dc_cyan_tag",
+      "x": 3,
+      "z": 11,
+      "turn": 2,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skPoster_skater1",
+      "type": "skPoster_skater",
+      "x": 0,
+      "z": 1,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "readable"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skHoodie1",
+      "type": "skHoodie",
+      "x": 3,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skSocks1",
+      "type": "skSocks",
+      "x": 5,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skStool1",
+      "type": "skStool",
+      "x": 4,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "obBoombox1",
+      "type": "obBoombox",
+      "x": 4,
+      "z": 0,
+      "turn": 0,
+      "on": "skDoorDesk1",
+      "tags": [
+        "light",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    }
+  ]
+}

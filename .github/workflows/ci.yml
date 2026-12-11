@@ -1,0 +1,469 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Keep in sync with the Flutter version used for local development.
+  FLUTTER_VERSION: "3.50.1"
+  FLUTTER_CHANNEL: stable
+  # What Flutter's Android builds download (cached between runs).
+  ANDROID_NDK_VERSION: "28.2.13676358"
+  ANDROID_CMAKE_VERSION: "3.22.1"
+  # SDL3 (zlib licence) for apps that read controllers through it (a
+  # windows/needs_sdl3 or linux/needs_sdl3 marker file, e.g. controller_lab).
+  # Windows: the official release zip, checked against this SHA-256.
+  # Linux: the distro's libsdl3-0 (Ubuntu 25.04+), copied into the bundle.
+  SDL3_VERSION: "3.4.20"
+  SDL3_WIN_X64_SHA256: "368bed8b24e44ad9ea372990814f2343fcfb9e468abb7f8f4a3bc146c7304752"
+
+jobs:
+  # Finds every Flutter app under apps/ so each one is checked and built.
+  discover:
+    name: Discover apps
+    runs-on: ubuntu-latest
+    outputs:
+      apps: ${{ steps.find.outputs.apps }}
+      has_apps: ${{ steps.find.outputs.has_apps }}
+      android_apps: ${{ steps.find.outputs.android_apps }}
+      windows_apps: ${{ steps.find.outputs.windows_apps }}
+      linux_apps: ${{ steps.find.outputs.linux_apps }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: find
+        # An app is built for a platform only if it has that platform's
+        # folder (e.g. an Android-only app has no windows/ or linux/).
+        run: |
+          list() {
+            for d in apps/*/; do
+              [ -f "$d/pubspec.yaml" ] || continue
+              [ -f "$d/.ci-skip" ] && continue  # work in progress
+              if [ -z "$1" ] || [ -d "$d/$1" ]; then basename "$d"; fi
+            done | sort | jq -R . | jq -sc .
+          }
+          apps=$(list "")
+          echo "Found apps: $apps"
+          echo "apps=$apps" >> "$GITHUB_OUTPUT"
+          echo "android_apps=$(list android)" >> "$GITHUB_OUTPUT"
+          echo "windows_apps=$(list windows)" >> "$GITHUB_OUTPUT"
+          echo "linux_apps=$(list linux)" >> "$GITHUB_OUTPUT"
+          if [ "$apps" = "[]" ]; then echo "has_apps=false" >> "$GITHUB_OUTPUT"; else echo "has_apps=true" >> "$GITHUB_OUTPUT"; fi
+      # Every app has its own 16-bit icon, drawn with pixel_kit (Pixel Forge's
+      # engine) by tool/icons/bin/make_icons.dart (CLAUDE.md).
+      - name: Every app has its pixel icon
+        run: |
+          missing=""
+          for d in apps/*/; do
+            [ -f "$d/pubspec.yaml" ] || continue
+            [ -f "$d/icon/icon.pixel_sprite.json" ] || missing="$missing $(basename "$d")"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::No icon for:$missing. Draw it in tool/icons/bin/make_icons.dart and run: dart run tool/icons/bin/make_icons.dart"
+            exit 1
+          fi
+
+  analyze-test:
+    name: Analyze & test (${{ matrix.app }})
+    needs: discover
+    if: needs.discover.outputs.has_apps == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJson(needs.discover.outputs.apps) }}
+    defaults:
+      run:
+        working-directory: apps/${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+      - name: Install ALSA headers (flutter test builds audio plugins' native code)
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libmpv-dev
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: flutter analyze
+      - run: flutter test
+
+  packages:
+    name: Packages (analyze, test, native tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+      - name: Install ALSA headers (flutter test builds audio plugins' native code)
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev
+      - name: Analyze and test every package in packages/
+        run: |
+          for dir in packages/*/; do
+            [ -f "$dir/pubspec.yaml" ] || continue
+            echo "::group::$dir"
+            if grep -q "sdk: flutter" "$dir/pubspec.yaml"; then runner="flutter test"; else runner="dart test"; fi
+            (cd "$dir" && flutter pub get && dart format --output=none --set-exit-if-changed lib test \
+              && flutter analyze && { [ ! -d test ] || $runner; }) || exit 1
+            echo "::endgroup::"
+          done
+      - name: Native unit tests
+        run: |
+          for t in packages/*/test_native/*_test.cc; do
+            [ -f "$t" ] || continue
+            pkg=$(dirname "$(dirname "$t")")
+            c++ -std=c++17 -Wall -Wextra -Werror -I "$pkg/common" "$t" -o /tmp/native_test && /tmp/native_test
+          done
+
+  build-android:
+    name: Android (${{ matrix.app }})
+    needs: discover
+    if: needs.discover.outputs.android_apps != '[]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      # Fewer jobs downloading at once: Maven Central answers bursts with
+      # "429 Too Many Requests".
+      max-parallel: 8
+      matrix:
+        app: ${{ fromJson(needs.discover.outputs.android_apps) }}
+    defaults:
+      run:
+        working-directory: apps/${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+      - name: Use the shared signing key (updates install over old builds)
+        run: mkdir -p ~/.android && cp "$GITHUB_WORKSPACE/.github/android/debug.keystore" ~/.android/debug.keystore
+      # The NDK (~1 GB) and CMake used to be downloaded by every job, and a
+      # corrupted download failed the build.
+      - name: Cache Android NDK and CMake
+        uses: actions/cache@v4
+        with:
+          path: |
+            /usr/local/lib/android/sdk/ndk/${{ env.ANDROID_NDK_VERSION }}
+            /usr/local/lib/android/sdk/cmake/${{ env.ANDROID_CMAKE_VERSION }}
+          key: android-ndk-${{ env.ANDROID_NDK_VERSION }}-cmake-${{ env.ANDROID_CMAKE_VERSION }}
+      - run: flutter pub get
+      - name: "Build APK (retried: downloads sometimes fail)"
+        run: |
+          for attempt in 1 2 3; do
+            if flutter build apk --release --dart-define=BUILD_SHA=${{ github.sha }}; then exit 0; fi
+            [ "$attempt" = 3 ] && break
+            echo "::warning::Build attempt $attempt failed (often a download hiccup); retrying in $((attempt * 60)) s"
+            sleep $((attempt * 60))
+          done
+          exit 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app }}-android-apk
+          path: apps/${{ matrix.app }}/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+      # Publish this app's build at once, so other apps' slow or flaky
+      # builds never hold it back (the publish job below tidies up after).
+      - name: Name the APK
+        if: github.event_name != 'pull_request'
+        run: cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/${{ matrix.app }}-android.apk"
+      - name: Publish this build now
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ matrix.app }}-latest
+          APP: ${{ matrix.app }}
+          FILE: ${{ runner.temp }}/${{ matrix.app }}-android.apk
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 ||
+            gh release create "$TAG" --prerelease --target "$GITHUB_SHA" \
+              --title "$APP (latest build)" --notes "Being built…" || true
+          for i in 1 2 3; do gh release upload "$TAG" "$FILE" --clobber && break; sleep 10; done
+          gh release edit "$TAG" --notes "Built from ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}.
+          Android: download the .apk on your phone and open it to install.
+          Windows (if included): unzip and run $APP.exe." || true
+
+  build-windows:
+    name: Windows (${{ matrix.app }})
+    needs: discover
+    if: needs.discover.outputs.windows_apps != '[]'
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJson(needs.discover.outputs.windows_apps) }}
+    defaults:
+      run:
+        working-directory: apps/${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+      - run: flutter pub get
+      # Run the tests on Windows too, to catch platform-specific behaviour
+      # (paths, line endings, etc.).
+      - run: flutter test
+      - run: flutter build windows --release --dart-define=BUILD_SHA=${{ github.sha }}
+      # SDL3.dll next to the .exe (where the app loads it from), plus its
+      # licence, for apps with a windows/needs_sdl3 marker.
+      - name: Add SDL3.dll (apps that need it)
+        if: hashFiles(format('apps/{0}/windows/needs_sdl3', matrix.app)) != ''
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP "SDL3.zip"
+          $url = "https://github.com/libsdl-org/SDL/releases/download/release-$env:SDL3_VERSION/SDL3-$env:SDL3_VERSION-win32-x64.zip"
+          for ($i = 1; $i -le 3; $i++) {
+            try { Invoke-WebRequest -Uri $url -OutFile $zip; break }
+            catch { if ($i -eq 3) { throw }; Start-Sleep -Seconds (20 * $i) }
+          }
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne $env:SDL3_WIN_X64_SHA256) { throw "SDL3 zip checksum mismatch: $hash" }
+          $dir = Join-Path $env:RUNNER_TEMP "SDL3"
+          Expand-Archive $zip -DestinationPath $dir -Force
+          $out = "build\windows\x64\runner\Release"
+          Copy-Item (Join-Path $dir "SDL3.dll") $out
+          Copy-Item (Join-Path $dir "LICENSE.txt") (Join-Path $out "SDL3-LICENSE.txt")
+          Get-ChildItem $out -Filter "SDL3*"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app }}-windows-x64
+          path: apps/${{ matrix.app }}/build/windows/x64/runner/Release/
+          if-no-files-found: error
+      # Publish this app's build at once, so other apps' slow or flaky
+      # builds never hold it back (the publish job below tidies up after).
+      - name: Zip the Windows build
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        run: Compress-Archive -Path "build\windows\x64\runner\Release\*" -DestinationPath (Join-Path $env:RUNNER_TEMP "${{ matrix.app }}-windows-x64.zip") -Force
+      - name: Publish this build now
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ matrix.app }}-latest
+          APP: ${{ matrix.app }}
+          FILE: ${{ runner.temp }}/${{ matrix.app }}-windows-x64.zip
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 ||
+            gh release create "$TAG" --prerelease --target "$GITHUB_SHA" \
+              --title "$APP (latest build)" --notes "Being built…" || true
+          for i in 1 2 3; do gh release upload "$TAG" "$FILE" --clobber && break; sleep 10; done
+          gh release edit "$TAG" --notes "Built from ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}.
+          Android: download the .apk on your phone and open it to install.
+          Windows (if included): unzip and run $APP.exe." || true
+
+  # Linux is a secondary target: it is built on every run, but a failure here
+  # does not fail the workflow.
+  build-linux:
+    name: Linux (${{ matrix.app }}, best-effort)
+    needs: discover
+    if: needs.discover.outputs.linux_apps != '[]'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJson(needs.discover.outputs.linux_apps) }}
+    defaults:
+      run:
+        working-directory: apps/${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Linux desktop build dependencies
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev libasound2-dev libmpv-dev
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+      - run: flutter pub get
+      - run: flutter build linux --release --dart-define=BUILD_SHA=${{ github.sha }}
+      # libSDL3 in the bundle's lib/ (the app looks there first, then the
+      # system) for apps with a linux/needs_sdl3 marker. Ubuntu has
+      # libsdl3-0 from 25.04; on an older runner the app falls back to key
+      # events, as it does on a machine without SDL3.
+      - name: Add libSDL3 (apps that need it)
+        if: hashFiles(format('apps/{0}/linux/needs_sdl3', matrix.app)) != ''
+        run: |
+          if sudo apt-get install -y libsdl3-0; then
+            lib=$(ldconfig -p | awk '/libSDL3\.so\.0 .*x86-64/{print $NF; exit}')
+            cp -L "$lib" build/linux/x64/release/bundle/lib/libSDL3.so.0
+            cp /usr/share/doc/libsdl3-0/copyright build/linux/x64/release/bundle/lib/SDL3-copyright.txt || true
+            ls -l build/linux/x64/release/bundle/lib/
+          else
+            echo "::warning::libsdl3-0 isn't available on this runner; the Linux build has no SDL3 (it falls back to key events)."
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app }}-linux-x64
+          path: apps/${{ matrix.app }}/build/linux/x64/release/bundle/
+          if-no-files-found: error
+
+  # Publishes the latest builds of each app as a GitHub pre-release
+  # ("<app>-latest") so they can be downloaded and installed from a phone.
+  # Each app is published on its own: a flaky or broken build of another
+  # app never holds it back. An app is published only when its own
+  # analyze/test, Android and Windows jobs all passed (Linux is best-effort);
+  # otherwise its previous <app>-latest release stays.
+  publish:
+    name: Publish latest builds (${{ matrix.app }})
+    needs: [discover, analyze-test, packages, build-android, build-windows]
+    if: >-
+      !cancelled() && github.event_name != 'pull_request' &&
+      needs.discover.outputs.has_apps == 'true' &&
+      needs.discover.result == 'success' &&
+      needs.packages.result != 'failure'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJson(needs.discover.outputs.apps) }}
+    steps:
+      - name: Did this app's own jobs pass?
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          APP: ${{ matrix.app }}
+        run: |
+          jobs=$(gh api --paginate \
+            "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs?filter=latest&per_page=100" \
+            --jq '.jobs[] | [.name, (.conclusion // "none")] | @tsv')
+          bad=$(printf '%s\n' "$jobs" | awk -F'\t' -v a="$APP" \
+            '$1 == "Analyze & test (" a ")" || $1 == "Android (" a ")" || $1 == "Windows (" a ")" { if ($2 != "success") print }')
+          if [ -n "$bad" ]; then
+            echo "::warning::$APP not published (its previous release stays): $bad"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@v4
+        if: steps.check.outputs.ok == 'true'
+        with:
+          pattern: ${{ matrix.app }}-*
+          path: dist
+      - name: Package files
+        if: steps.check.outputs.ok == 'true'
+        run: |
+          mkdir out
+          if [ -d dist/${{ matrix.app }}-android-apk ]; then
+            cp dist/${{ matrix.app }}-android-apk/app-release.apk "out/${{ matrix.app }}-android.apk"
+          fi
+          if [ -d dist/${{ matrix.app }}-windows-x64 ]; then
+            (cd dist/${{ matrix.app }}-windows-x64 && zip -qr "$GITHUB_WORKSPACE/out/${{ matrix.app }}-windows-x64.zip" .)
+          fi
+          if [ -d dist/${{ matrix.app }}-linux-x64 ]; then
+            tar -czf "out/${{ matrix.app }}-linux-x64.tar.gz" -C dist/${{ matrix.app }}-linux-x64 .
+          fi
+          ls -l out
+      - name: Replace the <app>-latest pre-release
+        if: steps.check.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ matrix.app }}-latest
+        # Retried: another workflow (creator_fast.yml) may recreate the
+        # release between the delete and the create.
+        run: |
+          for i in 1 2 3; do
+            gh release delete "$TAG" --cleanup-tag --yes || true
+            gh release create "$TAG" out/* \
+              --target "$GITHUB_SHA" --prerelease \
+              --title "${{ matrix.app }} (latest build)" \
+              --notes "Built from ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}.
+          Android: download the .apk on your phone and open it to install.
+          Windows (if included): unzip and run ${{ matrix.app }}.exe." && exit 0
+            sleep 10
+          done
+          exit 1
+
+  # Every app in two labelled zips ("All-Apps-Android.zip" with
+  # "<App Name>.apk", "All-Apps-Windows.zip" with a folder per app), as
+  # the all-apps-latest pre-release.
+  bundle:
+    name: Bundle every app
+    # Only when every app built, so the zips never silently lose an app.
+    needs: [discover, analyze-test, packages, build-android, build-windows, publish]
+    if: >-
+      !cancelled() && github.event_name != 'pull_request' &&
+      !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled') &&
+      needs.publish.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - name: Make the zips
+        run: |
+          mkdir -p "out/android" "out/windows"
+          {
+            echo "Weston's apps, built from ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}."
+            echo
+            echo "Android: open the .apk on the phone to install (or update) it."
+            echo "Windows: unzip, open the app's folder, run its .exe."
+            echo
+          } > out/README.txt
+          for d in apps/*/; do
+            app=$(basename "$d")
+            label=$(grep -oP 'android:label="\K[^"]+' "$d/android/app/src/main/AndroidManifest.xml" 2>/dev/null | head -1)
+            [ -n "$label" ] || label="$app"
+            # plain letters in file names: zip mangles é ("Pok#U00e9ville")
+            label=$(printf %s "$label" | LC_ALL=C.UTF-8 iconv -f UTF-8 -t ASCII//TRANSLIT 2>/dev/null) || label="$app"
+            if [ -f "dist/$app-android-apk/app-release.apk" ]; then
+              cp "dist/$app-android-apk/app-release.apk" "out/android/$label.apk"
+              echo "$label ($app): Android" >> out/README.txt
+            fi
+            if [ -d "dist/$app-windows-x64" ]; then
+              cp -r "dist/$app-windows-x64" "out/windows/$label"
+              echo "$label ($app): Windows" >> out/README.txt
+            fi
+          done
+          cp out/README.txt out/android/ && cp out/README.txt out/windows/
+          (cd out/android && zip -qr "../All-Apps-Android.zip" .)
+          (cd out/windows && zip -qr "../All-Apps-Windows.zip" .)
+          ls -l out
+      - name: Replace the all-apps-latest pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release delete all-apps-latest --cleanup-tag --yes || true
+          gh release create all-apps-latest "out/All-Apps-Android.zip" "out/All-Apps-Windows.zip" \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "All apps (latest builds)" \
+            --notes "Every app, labelled. Android: unzip, then open each .apk. Windows: unzip, open the app's folder, run its .exe."

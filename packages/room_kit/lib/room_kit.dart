@@ -1,0 +1,32 @@
+/// Rooms for the Character Creator's Room Creator and the apps that use
+/// rooms as sets: a [RoomDesign] (size, finishes, doors and windows,
+/// placed objects with logic tags and state; saved as Asset Locker kind
+/// `room`), the object catalogue ([roomObjects]), where things can go
+/// ([checkPlace], stacking on surfaces, [RoomDesign.maxObjects]), a
+/// builder with cut-away walls ([buildRoomModel], [instantiateRoom]) and
+/// the .glb export ([exportRoomGlb]), and the room's logic (states, links
+/// between things, contents, text: [toggleLink], [withValue]...).
+library;
+
+export 'src/apartment_objects.dart';
+export 'src/apartments.dart';
+export 'src/arcade_objects.dart';
+export 'src/build.dart';
+export 'src/catalogue.dart';
+export 'src/decal_objects.dart';
+export 'src/design.dart';
+export 'src/finishes.dart';
+export 'src/garage_objects.dart';
+export 'src/glb_export.dart';
+export 'src/kitchen_objects.dart';
+export 'src/logic.dart';
+export 'src/logic_objects.dart';
+export 'src/ob_boombox_object.dart';
+export 'src/pack_art.dart' show packFinishes, packTile, to15;
+export 'src/pond_objects.dart';
+export 'src/rules.dart';
+export 'src/ride_objects.dart';
+export 'src/samples.dart';
+export 'src/skater_art.dart';
+export 'src/skater_objects.dart';
+export 'src/walk.dart';

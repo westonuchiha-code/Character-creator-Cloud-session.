@@ -1,0 +1,35 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+.idea/
+.vscode/
+*.log
+
+# Android
+**/android/.gradle/
+**/android/captures/
+**/android/local.properties
+**/android/key.properties
+*.jks
+*.keystore
+
+# Windows / Linux generated
+**/windows/flutter/ephemeral/
+**/linux/flutter/ephemeral/
+
+# OS
+.DS_Store
+Thumbs.db
+/optical-theremin-demo.wav
+!.github/android/debug.keystore
+/touch-synth-demo.wav
+
+# Generated exports and mocap caches stay out of git (GitHub rules)
+exports/characters/
+apps/puppet_stage/tool/mocap/**/*.npz

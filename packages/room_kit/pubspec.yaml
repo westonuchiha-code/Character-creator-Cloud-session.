@@ -1,0 +1,25 @@
+name: room_kit
+description: "Rooms for engine3d: a RoomDesign (size, finishes, doors and windows, placed objects with logic tags and state), a catalogue of blocky furniture, stacking rules, a builder with cut-away walls, and a .glb export with the tags in glTF extras."
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.14.0
+  flutter: '>=3.3.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  engine3d:
+    path: ../engine3d
+  # (Its PNG writer, for the .glb's textures.)
+  character_kit:
+    path: ../character_kit
+  # (Its drawing tools paint the skater room's pictures.)
+  pixel_kit:
+    path: ../pixel_kit
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

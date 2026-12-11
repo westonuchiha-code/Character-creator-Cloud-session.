@@ -1,0 +1,556 @@
+// The moves a character's .glb carries: each move baked for that very
+// character as the stage plays it (buildClip, with the gear it carries:
+// gearMove), 30 keys a second, as a named glTF animation. A game plays
+// them by name (EXPORTS.md, Animations). The move files are only read.
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:character_kit/facet.dart';
+import 'package:engine3d/engine3d.dart';
+
+import 'held_props.dart' show clipProps, glbPropSet;
+import 'moves/gear_moves.dart';
+
+export 'moves/gear_moves.dart' show Loadout, designLoadout, loadoutOf;
+import 'moves/moves.dart';
+import 'moves/moves_jrpg.dart' show jrpgLimit;
+import 'moves/moves_limit.dart' show limitEvents;
+import 'moves/moves_more.dart' show jumpTimings;
+import 'moves/moves_remix.dart' show fieldHands, fieldRoot, fieldRootTurn;
+import 'moves/moves_vape.dart' show castPointOffset, mouthOffset, vapeEvents, vapeTiming;
+import 'moves/rig.dart';
+
+/// Keys per second in the baked clips.
+const glbClipFps = 30;
+
+/// What a clip is for: the scene a game plays it in and its group there.
+typedef ClipUse = ({String scene, String group});
+
+ClipUse _b(String group) => (scene: 'battle', group: group);
+ClipUse _f(String group) => (scene: 'field', group: group);
+
+/// The moves a game needs, in file order: every JRPG battle move (idles,
+/// attacks, magic, damage, guard and dodge, summons, victories, limit
+/// breaks, going down) and the field moves (standing, walking and
+/// running, jumps, gestures and talking, world life). The dances are left
+/// out (the "all moves" export has them).
+final Map<String, ClipUse> gameClips = {
+  // ---- battle
+  gearStanceId: _b('showcase'),
+  'battleIdle': _b('idle'),
+  'battleIdleHigh': _b('idle'),
+  'battleIdleEase': _b('idle'),
+  'idleRap': _b('idle'),
+  'idleBounce': _b('idle'),
+  'idleScratch': _b('idle'),
+  'idleTwoStep': _b('idle'),
+  'swordStance': _b('idle'),
+  'attack': _b('attack'),
+  'special': _b('attack'),
+  'swordCut': _b('attack'),
+  'punch': _b('attack'),
+  'kick': _b('attack'),
+  'castMagic': _b('magic'),
+  'defendMagic': _b('magic'),
+  'heal': _b('magic'),
+  // (vape magic: a vape wand's export only)
+  'vapeCast': _b('magic'),
+  'vapeCastBig': _b('magic'),
+  'vapeHeal': _b('magic'),
+  'vapeSummon': _b('summon'),
+  'throwItem': _b('item'),
+  'hit': _b('damage'),
+  'hitHeavy': _b('damage'),
+  'hurt': _b('damage'),
+  'knockedBack': _b('knockback'),
+  'guard': _b('guard'),
+  'dodgeStep': _b('dodge'),
+  'dodgeSlide': _b('dodge'),
+  'summon': _b('summon'),
+  'summonShimmy': _b('summon'),
+  'confused': _b('status'),
+  'poisoned': _b('status'),
+  'dozing': _b('status'),
+  'lowHealth': _b('status'),
+  'stunned': _b('status'),
+  'petrified': _b('status'),
+  'berserk': _b('status'),
+  'victory': _b('victory'),
+  'victoryClap': _b('victory'),
+  'victoryDance': _b('victory'),
+  'victoryDanceSword': _b('victory'),
+  'victoryRap': _b('victory'),
+  'victoryRapSword': _b('victory'),
+  'victoryMic': _b('victory'),
+  for (final m in jrpgLimit) m.id: _b('limit'),
+  'ko': _b('down'),
+  'koLying': _b('down'),
+  'dead': _b('down'),
+  'revive': _b('down'),
+  // ---- field
+  'selectIdle': _f('idle'),
+  'idle': _f('idle'),
+  'idleLong': _f('idle'),
+  'fidget': _f('idle'),
+  'walk': _f('locomotion'),
+  'run': _f('locomotion'),
+  'walkBack': _f('locomotion'),
+  'runStop': _f('locomotion'),
+  'push': _f('locomotion'),
+  'pull': _f('locomotion'),
+  'strafeLeft': _f('locomotion'),
+  'strafeRight': _f('locomotion'),
+  'ladderClimb': _f('locomotion'),
+  'ladderClimbTop': _f('locomotion'),
+  'turnLeft': _f('turn'),
+  'turnRight': _f('turn'),
+  'turnAround': _f('turn'),
+  'jump': _f('jump'),
+  'jumpBack': _f('jump'),
+  'fall': _f('jump'),
+  'land': _f('jump'),
+  'jumpBig': _f('jump'),
+  'jumpBigForward': _f('jump'),
+  'joyHop': _f('jump'),
+  'talk': _f('talk'),
+  'nod': _f('talk'),
+  'shake': _f('talk'),
+  'shrug': _f('talk'),
+  'think': _f('talk'),
+  'point': _f('talk'),
+  'wave': _f('gesture'),
+  'bigWave': _f('gesture'),
+  'cheer': _f('gesture'),
+  'clap': _f('gesture'),
+  'fistPump': _f('gesture'),
+  'bowSmall': _f('gesture'),
+  'bow': _f('gesture'),
+  'bowDeep': _f('gesture'),
+  'taunt': _f('emote'),
+  'angryFists': _f('emote'),
+  'startled': _f('emote'),
+  'shyTwist': _f('emote'),
+  'sad': _f('emote'),
+  'sadKneel': _f('emote'),
+  'lookAround': _f('world'),
+  'inspect': _f('world'),
+  'openChest': _f('world'),
+  'pickUp': _f('world'),
+  'leanWall': _f('world'),
+  'doorOpen': _f('world'),
+  'doorPull': _f('world'),
+  'ledgeClimbUp': _f('world'),
+  'giveItem': _f('world'),
+  'receiveItem': _f('world'),
+  'drinkPotion': _f('item'),
+  'sit': _f('rest'),
+  'standUp': _f('rest'),
+  'sitChair': _f('rest'),
+  'standFromChair': _f('rest'),
+  'kneel': _f('rest'),
+  'crouch': _f('rest'),
+  'squatLow': _f('rest'),
+  'sleep': _f('rest'),
+  'lie': _f('rest'),
+  'getUp': _f('rest'),
+};
+
+/// The clip name of move [moveId] posed for [loadout] (none: as carried).
+String clipName(String moveId, [Loadout? loadout]) =>
+    loadout == null ? moveId : '$moveId@${loadout.name}';
+
+/// The move ids an export carries ([all]: every human move, dances too);
+/// vape magic only for a vape wand's [loadout].
+List<String> glbMoveIds({bool all = false, Loadout? loadout}) => [
+  for (final id in [
+    ...gameClips.keys.where((id) => moveById(id) != null),
+    if (all)
+      for (final m in movesFor('human'))
+        if (!gameClips.containsKey(m.id)) m.id,
+  ])
+    if (!vapeTiming.containsKey(id) || loadout == Loadout.vape) id,
+];
+
+/// A skeleton of [model]'s joints (as instantiateFacet builds them,
+/// without the meshes and pages) for the moves to be played on.
+Character facetRig(FacetModel model) {
+  const parents = {
+    'spine': 'hips', 'chest': 'spine', 'neck': 'chest', 'head': 'neck', //
+    'upperArmL': 'chest', 'lowerArmL': 'upperArmL', 'handL': 'lowerArmL',
+    'upperArmR': 'chest', 'lowerArmR': 'upperArmR', 'handR': 'lowerArmR',
+    'upperLegL': 'hips', 'lowerLegL': 'upperLegL', 'footL': 'lowerLegL',
+    'upperLegR': 'hips', 'lowerLegR': 'upperLegR', 'footR': 'lowerLegR',
+  };
+  final at = model.bindJoints;
+  final root = Node(name: 'actor');
+  final joints = <String, Node>{};
+  for (final name in facetJoints) {
+    final up = parents[name];
+    final n = Node(
+      name: name,
+      position: up == null ? at[name]! : at[name]! - at[up]!,
+    );
+    (up == null ? root : joints[up]!).add(n);
+    joints[name] = n;
+  }
+  return Character(
+    'human',
+    root,
+    joints,
+    const {},
+    model.spec.hipsY,
+    liftRef: FacetCharacter.liftRef,
+  );
+}
+
+/// Move [id] baked for [rig] as the stage plays it with a [sword] in the
+/// right hand and a [shield] on the left fore arm, for [loadout] (by
+/// default that of the sword and the shield) ([use]: its group). [named]:
+/// the clip is the loadout's variant, named `<id>@<loadout>`. [bigRight]
+/// and [bigLeft]: how oversized the carried gear is ([carriedBigness]):
+/// held that much further out, as the stage holds it.
+FacetClip bakeGlbClip(
+  String id,
+  Character rig, {
+  bool sword = false,
+  bool shield = false,
+  ClipUse? use,
+  Loadout? loadout,
+  bool named = false,
+  double bigRight = 0,
+  double bigLeft = 0,
+}) {
+  final m = gearMove(
+    moveById(id)!,
+    sword: sword,
+    shield: shield,
+    loadout: loadout,
+    bigRight: bigRight,
+    bigLeft: bigLeft,
+  );
+  final clip = buildClip(m, rig);
+  final d = m.duration;
+  final times = <double>[
+    for (var k = 0; k / glbClipFps < d - 1e-6; k++) k / glbClipFps,
+    d,
+  ];
+  final n = times.length;
+  final rot = {for (final j in facetJoints) j: Float32List(n * 4)};
+  final hips = Float32List(n * 3);
+  final scale = {
+    for (final j in ['handL', 'handR']) j: Float32List(n * 3),
+  };
+  final prev = <String, Quaternion>{};
+  // A strapped shield's turn on `shield_L` (about its X), as the stage's
+  // Weapon._settle turns it so it stays the right way up.
+  final shieldTurn = Float32List(n * 4);
+  var turn = 0.0;
+  // A field move that moves the root: the feet, frame by frame, to time
+  // the floor going by under a planted foot.
+  final rootKind = fieldRoot[id];
+  final handsAt = fieldHands[id];
+  final feet = <String, List<Vector3>>{};
+  final hands = <String, List<Vector3>>{};
+  for (var k = 0; k < n; k++) {
+    restPose(rig);
+    // (A looping clip wraps to its start at its end: stop just short.)
+    clip.apply(k == n - 1 ? d - 1e-7 : times[k]);
+    for (final j in facetJoints) {
+      final q = Quaternion.copy(rig.joints[j]!.rotation)..normalize();
+      final p = prev[j];
+      if (p != null && p.x * q.x + p.y * q.y + p.z * q.z + p.w * q.w < 0) {
+        q
+          ..x = -q.x
+          ..y = -q.y
+          ..z = -q.z
+          ..w = -q.w;
+      }
+      prev[j] = q;
+      rot[j]!.setAll(k * 4, [q.x, q.y, q.z, q.w]);
+    }
+    var arm = Quaternion.identity();
+    for (final j in shieldArmChain) {
+      arm = arm * rig.joints[j]!.rotation;
+    }
+    // (World up in the fore arm's axes, as the stage's world matrix
+    // gives it.)
+    final up = (arm..normalize()).asRotationMatrix().transposed().transform(
+      Vector3(0, 1, 0),
+    );
+    if (up.y * up.y + up.z * up.z > 0.04) {
+      var t = math.atan2(up.z, up.y);
+      while (t - turn > math.pi) {
+        t -= 2 * math.pi;
+      }
+      while (t - turn < -math.pi) {
+        t += 2 * math.pi;
+      }
+      turn = t;
+    }
+    final st = Quaternion.axisAngle(Vector3(1, 0, 0), turn);
+    shieldTurn.setAll(k * 4, [st.x, st.y, st.z, st.w]);
+    final h = rig.joints['hips']!.position;
+    hips.setAll(k * 3, [h.x, h.y, h.z]);
+    if (rootKind != null || handsAt != null) {
+      rig.root.visit(Matrix4.identity(), (nd, w) {
+        if (nd.name == 'footL' || nd.name == 'footR') {
+          (feet[nd.name] ??= []).add(w.getTranslation());
+        } else if (nd.name == 'handL' || nd.name == 'handR') {
+          (hands[nd.name] ??= []).add(w.getTranslation());
+        }
+      });
+    }
+    for (final e in scale.entries) {
+      final s = rig.joints[e.key]!.scale;
+      e.value.setAll(k * 3, [s.x, s.y, s.z]);
+    }
+  }
+  restPose(rig);
+  // (Only a hand that closes into a fist keys its scale.)
+  scale.removeWhere((_, v) => v.every((x) => (x - 1).abs() < 1e-6));
+  final jt = jumpTimings[id];
+  final size = rig.hipsY / rig.liftRef;
+  final events =
+      vapeEvents(m.id) ??
+      limitEvents(id, loadout ?? loadoutOf(sword: sword, shield: shield));
+  return FacetClip(
+    name: clipName(id, named ? loadout : null),
+    times: Float32List.fromList(times),
+    rotations: rot,
+    hips: hips,
+    scales: scale,
+    attachRotations: {'shield_L': shieldTurn},
+    extras: {
+      'moveId': id,
+      'label': m.label,
+      'loop': m.loop,
+      if (id == 'battleIdle') 'role': 'battleIdle',
+      if (id == gearStanceId) 'role': 'showcase',
+      // Held props (held_props.dart, EXPORTS.md "Props"): which, on which
+      // attach node, and when it is in the hand.
+      'props': ?clipProps(id),
+      // Cues (a vape spell's cloud at the exhale; a limit break's hits
+      // and smoke): EXPORTS.md.
+      if (events != null)
+        'events': [
+          for (final e in events)
+            {
+              ...e,
+              if (e['at'] == 'mouth')
+                'offset': [for (final v in mouthOffset) _r(v * size)],
+              if (e['at'] == 'castPoint')
+                'offset': [for (final v in castPointOffset) _r(v * size)],
+            },
+        ],
+      'duration': _r(d),
+      'fps': glbClipFps,
+      'scene': use?.scene ?? 'dance',
+      'group': use?.group ?? 'dance',
+      'weaponClass': weaponClass(id).name,
+      'loadout': named ? loadout!.name : 'asCarried',
+      if (jt != null)
+        'jump': {
+          'takeOff': jt.takeOff,
+          'apex': jt.apex,
+          'land': jt.land,
+          'end': jt.end,
+          'height': _r(jt.height * size),
+          // In place: the game moves the root this far (+Z) in the air.
+          'distance': jt.distance,
+        },
+      // Root motion (EXPORTS.md): a loop on the spot moves the root at
+      // `rootSpeed` (m/s along +Z; back is negative); a turn or a skid
+      // moves the body itself, and the root takes `rootOffset` ([x, z]
+      // metres in the clip's start axes) and `rootTurnDegrees` (+ left)
+      // at its end; a seat says where the hips sit.
+      if (rootKind == 'speed') 'rootSpeed': _r(floorSpeed(feet, times)),
+      if (rootKind == 'end' || rootKind == 'seat')
+        (rootKind == 'seat' ? 'seatOffset' : 'rootOffset'): [
+          _r(hips[(n - 1) * 3] - hips[0]),
+          _r(hips[(n - 1) * 3 + 2] - hips[2]),
+        ],
+      if (rootKind == 'end') 'rootTurnDegrees': fieldRootTurn[id] ?? 0,
+      // Sideways: `rootSpeed` along `rootDir` ([x, z], +X her left); a
+      // ladder: `rootClimb` (m/s up), timed off a foot on a rung; a ledge:
+      // where she stands at the end, `rootOffset` and `rootRise` (up).
+      if (rootKind == 'side')
+        ...() {
+          final v = floorSpeed(feet, times, sideways: true);
+          return {
+            'rootSpeed': _r(v.abs()),
+            'rootDir': [v < 0 ? -1 : 1, 0],
+          };
+        }(),
+      if (rootKind == 'climb') 'rootClimb': _r(climbSpeed(feet, times)),
+      if (rootKind == 'ledge') ...{
+        'rootOffset': [_r(hips[(n - 1) * 3]), _r(hips[(n - 1) * 3 + 2])],
+        'rootRise': _r(hips[(n - 1) * 3 + 1] - rig.hipsY),
+      },
+      // A hand on a door's handle, or an item passed between two (both
+      // clips hand it over at `handoffAt`): where the wrist is (metres
+      // from the root, the clip's start axes).
+      if (handsAt != null)
+        ...() {
+          final (at, which) = handsAt;
+          var k = 0;
+          while (k + 1 < n && times[k + 1] <= at + 1e-6) {
+            k++;
+          }
+          final mid = Vector3.zero();
+          for (final h in which) {
+            mid.add(hands[h]![k]);
+          }
+          mid.scale(1 / which.length);
+          final point = [_r(mid.x), _r(mid.y), _r(mid.z)];
+          return id.startsWith('door')
+              ? {'handleAt': point}
+              : {'handoffAt': at, 'handoffPoint': point};
+        }(),
+    },
+  );
+}
+
+/// The speed (m/s, + ahead) the floor goes back under a planted foot:
+/// over the frames where a foot is flat on the floor (within 4 mm of its
+/// lowest), how fast it goes back, both feet averaged.
+/// [sideways]: along X (+ to her left) instead.
+double floorSpeed(
+  Map<String, List<Vector3>> feet,
+  List<double> times, {
+  bool sideways = false,
+}) {
+  var sum = 0.0, span = 0.0;
+  for (final f in feet.values) {
+    final low = f.map((p) => p.y).reduce(math.min);
+    for (var k = 0; k + 1 < f.length; k++) {
+      if (f[k].y > low + 0.004 || f[k + 1].y > low + 0.004) continue;
+      sum += sideways ? f[k].x - f[k + 1].x : f[k].z - f[k + 1].z;
+      span += times[k + 1] - times[k];
+    }
+  }
+  return span > 0 ? sum / span : 0;
+}
+
+/// The speed (m/s, up) the root climbs a ladder at: how fast a foot on a
+/// rung goes down (over the frames it goes down), both feet averaged.
+double climbSpeed(Map<String, List<Vector3>> feet, List<double> times) {
+  var sum = 0.0, span = 0.0;
+  for (final f in feet.values) {
+    for (var k = 0; k + 1 < f.length; k++) {
+      final dy = f[k].y - f[k + 1].y;
+      if (dy <= 1e-5) continue;
+      sum += dy;
+      span += times[k + 1] - times[k];
+    }
+  }
+  return span > 0 ? sum / span : 0;
+}
+
+/// The joints from the hips down to the shield's fore arm.
+const shieldArmChain = ['hips', 'spine', 'chest', 'upperArmL', 'lowerArmL'];
+
+double _r(double v) => (v * 10000).round() / 10000;
+
+/// Every clip of an export for [model], carrying a [sword] and a [shield]
+/// as designed, for [loadout] ([all]: every move): each move as carried,
+/// under its plain id, and with gear, right after it, the loadout's own
+/// variant of each battle move it plays as `<moveId>@<loadout>` (the same
+/// keys: a game asks for the variant and falls back to the plain name).
+List<FacetClip> glbClips(
+  FacetModel model, {
+  bool sword = false,
+  bool shield = false,
+  Loadout? loadout,
+  bool all = false,
+  double bigRight = 0,
+  double bigLeft = 0,
+}) {
+  final rig = facetRig(model);
+  final l = loadout ?? loadoutOf(sword: sword, shield: shield);
+  return [
+    for (final id in glbMoveIds(all: all, loadout: l)) ...[
+      bakeGlbClip(
+        id,
+        rig,
+        sword: sword,
+        shield: shield,
+        loadout: l,
+        use: gameClips[id],
+        bigRight: bigRight,
+        bigLeft: bigLeft,
+      ),
+      if (hasLoadoutVariant(id, l))
+        bakeGlbClip(
+          id,
+          rig,
+          sword: sword,
+          shield: shield,
+          loadout: l,
+          use: gameClips[id],
+          named: true,
+          bigRight: bigRight,
+          bigLeft: bigLeft,
+        ),
+    ],
+  ];
+}
+
+/// How oversized design [d]'s carried gear is ([gearBigness]), as the
+/// stage holds it: the right hand's (a sword or a wand), and the left's
+/// (the left hand's sword with two swords, else the strapped shield).
+({double right, double left}) carriedBigness(CharacterDesign d) {
+  double of(WeaponDesign? w) {
+    if (w == null) return 0;
+    final m = buildWeaponModel(w);
+    return m == null ? 0 : gearBigness(m);
+  }
+
+  return (right: of(d.rightHand), left: of(d.leftHand ?? d.leftArm));
+}
+
+/// Whether an export for loadout [l] writes `<id>@<l>`: a move tagged
+/// with a weapon class (posed with gear in mind) that the loadout plays
+/// ([gearSafe]; bare hands play them all, as their unarmed versions).
+bool hasLoadoutVariant(String id, Loadout l) =>
+    weaponClass(id) != WeaponClass.unarmed &&
+    !vapeTiming.containsKey(id) &&
+    gearSafe(id, l);
+
+/// The file extras that say how the clips are named.
+Map<String, Object?> glbClipSet({
+  required bool all,
+  required bool sword,
+  required bool shield,
+  Loadout? loadout,
+}) => {
+  'clipSet': {
+    'set': all ? 'all' : 'game',
+    'fps': glbClipFps,
+    'naming': 'moveId[@loadout]',
+    'loadouts': [for (final l in Loadout.values) l.name],
+    // The clips to play by role: the plain looping battle idle (its
+    // variant for this loadout beside it), the field idle, and the Gear
+    // page's showcase (a long loop with attacks and blocks: not an idle).
+    'idle': {
+      'battle': 'battleIdle',
+      'battleVariant': clipName(
+        'battleIdle',
+        loadout ?? loadoutOf(sword: sword, shield: shield),
+      ),
+      'field': 'idle',
+      'showcase': gearStanceId,
+    },
+    // (A shield alone plays the shield's moves: 'shield'.)
+    'carried': switch (loadout ?? loadoutOf(sword: sword, shield: shield)) {
+      Loadout.swordShield when !sword => 'shield',
+      final l => l.name,
+    },
+    // The held props the clips show, each a .glb of its own.
+    ...glbPropSet(
+      glbMoveIds(
+        all: all,
+        loadout: loadout ?? loadoutOf(sword: sword, shield: shield),
+      ),
+    ),
+  },
+};

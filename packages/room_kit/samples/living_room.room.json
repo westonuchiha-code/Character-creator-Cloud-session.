@@ -1,0 +1,186 @@
+{
+  "kind": "room",
+  "version": 3,
+  "name": "Living room",
+  "width": 12,
+  "depth": 10,
+  "cell": 0.5,
+  "height": 2.6,
+  "floor": "oak",
+  "walls": "cream",
+  "ceiling": "whitePlaster",
+  "openings": [
+    {
+      "id": "door1",
+      "kind": "door",
+      "wall": "left",
+      "at": 6,
+      "width": 2,
+      "open": false,
+      "swing": "in",
+      "hinge": "left"
+    },
+    {
+      "id": "window1",
+      "kind": "window",
+      "wall": "back",
+      "at": 2,
+      "width": 3
+    },
+    {
+      "id": "window2",
+      "kind": "window",
+      "wall": "back",
+      "at": 7,
+      "width": 3
+    }
+  ],
+  "objects": [
+    {
+      "id": "rug1",
+      "type": "rug",
+      "x": 4,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "sofa1",
+      "type": "sofa",
+      "x": 4,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "table1",
+      "type": "table",
+      "x": 5,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "mug1",
+      "type": "mug",
+      "x": 6,
+      "z": 4,
+      "turn": 0,
+      "on": "table1",
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tvStand1",
+      "type": "tvStand",
+      "x": 4,
+      "z": 8,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "tv1",
+      "type": "tv",
+      "x": 4,
+      "z": 8,
+      "turn": 2,
+      "on": "tvStand1",
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "smallPlant1",
+      "type": "smallPlant",
+      "x": 6,
+      "z": 8,
+      "turn": 0,
+      "on": "tvStand1",
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "floorLamp1",
+      "type": "floorLamp",
+      "x": 9,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "armchair1",
+      "type": "armchair",
+      "x": 9,
+      "z": 4,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "shelf1",
+      "type": "shelf",
+      "x": 0,
+      "z": 2,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "books1",
+      "type": "books",
+      "x": 0,
+      "z": 2,
+      "turn": 1,
+      "on": "shelf1",
+      "tags": [
+        "readable"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "plant1",
+      "type": "plant",
+      "x": 11,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    }
+  ]
+}

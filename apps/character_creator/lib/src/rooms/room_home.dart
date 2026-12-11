@@ -1,0 +1,1164 @@
+part of '../home.dart';
+
+/// What the Room Creator keeps while the creator is elsewhere: the room
+/// and its history, the hand and cursor, its camera, the tab it was on,
+/// and its saves.
+class RoomSession {
+  RoomSession({this.library, RoomController? controller, this.category = 0})
+    : ctl = controller ?? RoomController();
+  final RoomController ctl;
+  final cam = RoomCam();
+  int category;
+  FacetLook look = FacetLook.ps1;
+  bool lookRead = false;
+
+  /// The id of the save the room was loaded from (or last saved as):
+  /// saving replaces just that one. Null: saved as a new one.
+  String? savedId;
+  RoomLibrary? library;
+
+  /// Who walked the room last (walk mode).
+  CharacterDesign? walker;
+}
+
+/// The Room Creator: the same screen as the other creators (tabs along
+/// the top, rows on the left, the room on the right). Tabs: Room (size,
+/// finishes, the inside view, indoors or outdoors, the floor plan
+/// (Shape the floor: the d-pad moves over the grid, A takes floor out or
+/// puts it in, B is done), decks with stairs and ramps), Openings (a picture grid of door and
+/// window styles: pick one and it is in hand in Place; each one's
+/// settings), Objects (a picture grid: pick one and it is in hand in
+/// Place), Place (the d-pad moves the cursor on the floor grid, a door
+/// or window in hand riding along the nearest wall; A puts down or picks
+/// up, B picks up or puts away what is in hand, X copies, LB and RB turn
+/// it: a door's way of opening), Logic (pick a thing from the list or
+/// click it in the room: its state (a lamp off, on or broken; a chest
+/// locked), its links (Link to: the d-pad points the cursor at a target,
+/// A links or unlinks it, B is done), its contents and its text; every
+/// thing's state under that). The right stick turns the camera round the room; the
+/// walls on its side cut away. Inside (View, I, or the Room tab), it
+/// stands in the room and the ceiling shows.
+class RoomHome extends StatefulWidget {
+  const RoomHome({
+    super.key,
+    required this.session,
+    required this.sfx,
+    required this.onSubject,
+    required this.onLoadCharacter,
+    this.characters,
+  });
+  final RoomSession session;
+  final Sfx sfx;
+  final ValueChanged<SubjectKind> onSubject;
+  final ValueChanged<CharacterDesign> onLoadCharacter;
+
+  /// My characters, for walk mode's pick (only read).
+  final CharacterLibrary? characters;
+
+  @override
+  State<RoomHome> createState() => RoomHomeState();
+}
+
+class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
+  RoomSession get s => widget.session;
+  RoomController get ctl => s.ctl;
+  RoomCam get cam => s.cam;
+  Sfx get sfx => widget.sfx;
+
+  final _stageKey = GlobalKey<RoomStageState>();
+  final _root = FocusNode(debugLabel: 'room creator');
+  late final PanelNav nav = PanelNav(sfx: sfx);
+  int _shot = 0;
+
+  int get cat => s.category.clamp(0, roomCategories.length - 1);
+  RoomCategory get category => roomCategories[cat];
+
+  /// Place is on show: the d-pad, A, B and the bumpers drive the cursor.
+  bool get placing => category.id == 'place';
+
+  /// Logic is on show.
+  bool get logic => category.id == 'logic';
+
+  /// Pointing at link targets (Logic's Link to): the d-pad moves the
+  /// cursor, A links or unlinks what is under it, B is done.
+  bool pointing = false;
+
+  /// Starts pointing at the picked object's link targets.
+  void startPointing() {
+    if (pointing ||
+        ctl.picked == null ||
+        ctl.design.object(ctl.picked!) == null) {
+      return;
+    }
+    pointing = true;
+    padScopes.add(_pointPad);
+    sfx.play(Blip.select);
+    setState(() {});
+  }
+
+  void stopPointing() {
+    if (!pointing) return;
+    pointing = false;
+    padScopes.remove(_pointPad);
+    if (mounted) setState(() {});
+  }
+
+  /// Shaping the floor plan (the Room page's Shape the floor): the d-pad
+  /// moves the cursor over the whole grid, A puts floor in or takes it
+  /// out, B is done; a click does the same as A.
+  bool shaping = false;
+
+  void startShaping() {
+    if (shaping) return;
+    shaping = true;
+    padScopes.add(_shapePad);
+    sfx.play(Blip.select);
+    setState(() {});
+  }
+
+  void stopShaping() {
+    if (!shaping) return;
+    shaping = false;
+    padScopes.remove(_shapePad);
+    if (mounted) setState(() {});
+  }
+
+  // ------------------------------------------------------------ walk mode
+
+  /// Walk mode (the menu's Walk around): a character walks the room.
+  RoomWalk? walk;
+  final walkKey = GlobalKey<RoomWalkStageState>();
+
+  /// Tests: the walk stick held (x right, y away from the camera).
+  ({double mx, double my, bool run})? walkStick;
+
+  /// When each d-pad direction was last pressed (it repeats while held).
+  final _dpadAt = <PadButton, Duration>{};
+  final _clock = Stopwatch()..start();
+
+  /// The characters to walk with: the ready-made ones, then My
+  /// characters (read only: walking never saves or changes them).
+  static final readyMade = [
+    for (final (name, base) in [
+      ('Juno', junoDesign),
+      ('Kei', keiDesign),
+      ('Bo', boDesign),
+    ])
+      base.copyWith(name: name),
+  ];
+
+  /// Asks who walks (unless [who] is given), then walks the room as it
+  /// is now.
+  Future<void> startWalk([CharacterDesign? who]) async {
+    if (walk != null) return;
+    final studio = Studio.of(context);
+    final factory = studio.factory;
+    who ??= await _pickWalker(studio);
+    if (who == null || !mounted) return;
+    stopPointing();
+    stopShaping();
+    nav.closeLayers();
+    final w = RoomWalk(ctl.design, who);
+    s.walker = who;
+    setState(() => walk = w);
+    sfx.play(Blip.select);
+    try {
+      final model = await factory.build(who, s.look);
+      if (!mounted || walk != w) return;
+      await w.load(model);
+    } catch (e, st) {
+      FlutterError.reportError(FlutterErrorDetails(exception: e, stack: st));
+      if (mounted && walk == w) {
+        _snack('${who.name} could not be built to walk');
+        stopWalk();
+      }
+      return;
+    }
+    if (mounted) setState(() {});
+  }
+
+  Future<CharacterDesign?> _pickWalker(Studio studio) {
+    final mine = widget.characters?.items ?? const <CharacterDesign>[];
+    final last = s.walker;
+    Widget Function() art(CharacterDesign d) =>
+        () => Studio(
+          factory: studio.factory,
+          thumbs: studio.thumbs,
+          child: CharThumb(design: d, framing: Framing.full, look: s.look),
+        );
+    return showLoad<CharacterDesign>(
+      context,
+      title: 'WHO WALKS?',
+      pad: inputMode == InputMode.pad ? padKind : null,
+      first: last != null && mine.any((c) => c.name == last.name) ? 1 : 0,
+      tabs: [
+        LoadTab('Ready-made', [
+          for (final c in readyMade)
+            LoadTile(
+              c.name,
+              c,
+              icon: Icons.person,
+              art: art(c),
+              selected: c.name == last?.name,
+            ),
+        ], empty: 'No characters.'),
+        LoadTab('My characters ${mine.length}', [
+          for (final c in mine)
+            LoadTile(
+              c.name,
+              c,
+              icon: Icons.person,
+              picture: widget.characters?.thumb(c),
+              art: art(c),
+              selected: c.name == last?.name,
+            ),
+        ], empty: 'No characters saved yet: the Character Creator saves them.'),
+      ],
+    );
+  }
+
+  /// Back to editing: the room as it was, with the things' states as
+  /// walking left them (one step to undo).
+  void stopWalk() {
+    final w = walk;
+    if (w == null) return;
+    final d = w.design;
+    if (d != ctl.design) ctl.set(d);
+    w.dispose();
+    setState(() => walk = null);
+    _dpadAt.clear();
+    sfx.play(Blip.back);
+  }
+
+  /// The walk stick, run, and the camera's turn and tilt, as of now: the
+  /// left stick (or a held d-pad direction, or WASD and the arrows), the
+  /// right stick (or Q and E).
+  ({double mx, double my, bool run, double turn, double tilt}) _walkInput() {
+    var a = PadInput.instance.axes;
+    final android = AndroidPadAxes.value;
+    if (android.amount > a.amount) a = android;
+    if (!a.idle && inputMode != InputMode.pad) setInputMode(InputMode.pad);
+    var mx = a.lx, my = a.ly;
+    final now = _clock.elapsed;
+    bool held(PadButton b) {
+      final at = _dpadAt[b];
+      return at != null && now - at < const Duration(milliseconds: 480);
+    }
+
+    if (held(PadButton.up)) my += 1;
+    if (held(PadButton.down)) my -= 1;
+    if (held(PadButton.right)) mx += 1;
+    if (held(PadButton.left)) mx -= 1;
+    final keys = walkKeys();
+    mx += keys.mx;
+    my += keys.my;
+    var run = keys.run;
+    final t = walkStick;
+    if (t != null) {
+      mx = t.mx;
+      my = t.my;
+      run = t.run;
+    }
+    return (
+      mx: mx.clamp(-1.0, 1.0),
+      my: my.clamp(-1.0, 1.0),
+      run: run,
+      turn: -a.rx * 2.6 + keys.turn,
+      tilt: a.ry * 1.4,
+    );
+  }
+
+  /// The controller in walk mode: A does what the prompt says, X its
+  /// second thing (a ride started or stopped), B stands up (standing:
+  /// back to editing), Start goes back to editing, the d-pad walks too,
+  /// LB and RB turn the camera, R3 puts it behind them.
+  void _walkPad(PadButton b) {
+    final w = walk!;
+    switch (b) {
+      case PadButton.up || PadButton.down || PadButton.left || PadButton.right:
+        _dpadAt[b] = _clock.elapsed;
+      case PadButton.south:
+        if (w.actions.isNotEmpty) {
+          w.act(0);
+          sfx.play(Blip.select);
+        }
+      case PadButton.west:
+        if (w.actions.length > 1) {
+          w.act(1);
+          sfx.play(Blip.select);
+        }
+      case PadButton.east:
+        if (w.pose == WalkPose.seated || w.pose == WalkPose.sittingDown) {
+          w.standUp();
+          sfx.play(Blip.back);
+        } else if (w.pose == WalkPose.standing) {
+          stopWalk();
+        }
+      case PadButton.start:
+        stopWalk();
+      case PadButton.l1:
+        w.turnCamera(1);
+      case PadButton.r1:
+        w.turnCamera(-1);
+      case PadButton.r3 || PadButton.l3:
+        w.cameraBehind();
+      default:
+        return;
+    }
+    if (mounted) setState(() {});
+  }
+
+  List<LegendItem> get _walkLegend {
+    final w = walk!;
+    final seated = w.pose != WalkPose.standing;
+    return [
+      (buttons: const [PadButton.l3], keys: 'W A S D', label: 'Walk'),
+      if (w.actions.isNotEmpty)
+        (
+          buttons: const [PadButton.south],
+          keys: 'Enter',
+          label: w.actions.first.label,
+        ),
+      if (w.actions.length > 1)
+        (
+          buttons: const [PadButton.west],
+          keys: 'R',
+          label: w.actions[1].label,
+        ),
+      (buttons: const [PadButton.r3], keys: 'Q  E', label: 'Camera'),
+      (
+        buttons: const [PadButton.east],
+        keys: 'Esc',
+        label: seated ? 'Stand up' : 'Back to editing',
+      ),
+    ];
+  }
+
+  /// Walk mode's keys (WASD, the arrows, Shift and Q/E are read as held).
+  KeyEventResult _walkKey(LogicalKeyboardKey k) {
+    switch (k) {
+      case LogicalKeyboardKey.enter ||
+          LogicalKeyboardKey.numpadEnter ||
+          LogicalKeyboardKey.space:
+        _walkPad(PadButton.south);
+      case LogicalKeyboardKey.keyR:
+        _walkPad(PadButton.west);
+      case LogicalKeyboardKey.escape:
+        _walkPad(PadButton.east);
+      case LogicalKeyboardKey.keyM:
+        _walkPad(PadButton.start);
+      case LogicalKeyboardKey.keyV:
+        _walkPad(PadButton.r3);
+      case LogicalKeyboardKey.keyH || LogicalKeyboardKey.f1:
+        setState(() => helpOpen = true);
+      default:
+        break;
+    }
+    return KeyEventResult.handled;
+  }
+
+  Widget _walkScreen(RoomWalk w) => inputScope(
+    child: Focus(
+      focusNode: _root,
+      autofocus: true,
+      onKeyEvent: _onKey,
+      child: Scaffold(
+        backgroundColor: Cc.ink,
+        body: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: RoomWalkStage(
+                  key: walkKey,
+                  walk: w,
+                  input: _walkInput,
+                  hint: (b, k) => hint(b, k),
+                  look: s.look,
+                  backdrop: _backdrop,
+                ),
+              ),
+              legendBar(big: true),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  void _shapePad(PadButton b) {
+    final (up, right) = cam.gridAxes;
+    switch (b) {
+      case PadButton.up:
+        ctl.moveCursor(up.$1, up.$2);
+      case PadButton.down:
+        ctl.moveCursor(-up.$1, -up.$2);
+      case PadButton.right:
+        ctl.moveCursor(right.$1, right.$2);
+      case PadButton.left:
+        ctl.moveCursor(-right.$1, -right.$2);
+      case PadButton.south:
+        if (ctl.togglePlanCell(ctl.cursorX, ctl.cursorZ)) sfx.play(Blip.select);
+        return;
+      case PadButton.east || PadButton.start:
+        stopShaping();
+        sfx.play(Blip.back);
+        return;
+      default:
+        return;
+    }
+    sfx.play(Blip.move);
+  }
+
+  void _pointPad(PadButton b) {
+    final (up, right) = cam.gridAxes;
+    switch (b) {
+      case PadButton.up:
+        ctl.moveCursor(up.$1, up.$2);
+      case PadButton.down:
+        ctl.moveCursor(-up.$1, -up.$2);
+      case PadButton.right:
+        ctl.moveCursor(right.$1, right.$2);
+      case PadButton.left:
+        ctl.moveCursor(-right.$1, -right.$2);
+      case PadButton.south:
+        if (ctl.linkHere()) sfx.play(Blip.select);
+        return;
+      case PadButton.east || PadButton.start:
+        stopPointing();
+        sfx.play(Blip.back);
+        return;
+      default:
+        return;
+    }
+    sfx.play(Blip.move);
+  }
+
+  /// A click on the room's floor in Logic: pointing, it links or unlinks
+  /// what is there; otherwise it picks it.
+  void _tapCell(int x, int z) {
+    if (shaping) {
+      ctl
+        ..cursorX = x
+        ..cursorZ = z;
+      if (ctl.togglePlanCell(x, z)) sfx.play(Blip.select);
+      return;
+    }
+    if (!logic) return;
+    ctl
+      ..cursorX = x
+      ..cursorZ = z;
+    if (pointing) {
+      if (ctl.linkHere()) sfx.play(Blip.select);
+      return;
+    }
+    final id = ctl.thingHere;
+    if (id != null && logicThings(ctl.design).contains(id)) {
+      ctl.pickThing(id);
+      sfx.play(Blip.select);
+    } else {
+      ctl.refuse(id == null ? 'Nothing there' : 'That has no logic');
+    }
+  }
+
+  Future<String?> _ask(String title, String initial, int max) => askText(
+    context,
+    title: title,
+    initial: initial,
+    maxLength: max,
+    pad: inputMode == InputMode.pad ? padKind : null,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    ctl.addListener(_changed);
+    nav.addListener(_redraw);
+    cam.go(category.shot);
+    startInput();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!s.lookRead) {
+      s.lookRead = true;
+      s.look = savedLook(Shell.of(context).settings);
+    }
+    if (s.library == null) {
+      s.library = RoomLibrary(Shell.of(context).storage);
+      s.library!.load().then((_) => _redraw());
+    }
+  }
+
+  @override
+  void dispose() {
+    ctl.removeListener(_changed);
+    nav.removeListener(_redraw);
+    padScopes.remove(_pointPad);
+    padScopes.remove(_shapePad);
+    walk?.dispose();
+    stopInput();
+    nav.dispose();
+    _root.dispose();
+    super.dispose();
+  }
+
+  void _redraw() {
+    if (mounted) setState(() {});
+  }
+
+  void _changed() {
+    if (!mounted) return;
+    final p = ctl.problem;
+    if (p != null) {
+      ctl.problem = null;
+      sfx.play(Blip.error);
+      _snack(p);
+    }
+    setState(() {});
+  }
+
+  RoomCtx get roomCtx => RoomCtx(
+    ctl,
+    onHold: hold,
+    onHoldOpening: holdOpening,
+    inside: cam.inside,
+    onInside: setInside,
+    onPoint: startPointing,
+    onShape: startShaping,
+    ask: _ask,
+  );
+
+  /// Puts a door or window of style [id] in hand ('plain:door',
+  /// 'plain:window': the plain ones; '': one already picked up) and goes
+  /// to Place.
+  void holdOpening(String id) {
+    if (id.startsWith('plain:')) {
+      ctl.holdOpening(
+        null,
+        kind: id == 'plain:window' ? OpeningKind.window : OpeningKind.door,
+      );
+    } else if (id.isNotEmpty) {
+      ctl.holdOpening(id);
+    }
+    final place = roomCategories.indexWhere((c) => c.id == 'place');
+    Future.microtask(() {
+      if (mounted) goCategory(place);
+    });
+  }
+
+  /// Stands the camera in the room (the ceiling shows) or back outside.
+  void setInside(bool on) {
+    cam.setInside(on);
+    _shot = on ? _shots.indexOf('inside') : 0;
+    if (!on) cam.go(category.shot);
+    sfx.play(Blip.tab);
+    setState(() {});
+  }
+
+  /// Puts [type] in hand and goes to Place.
+  void hold(String type) {
+    ctl.hold(type);
+    final place = roomCategories.indexWhere((c) => c.id == 'place');
+    // (After the grid that picked it has closed.)
+    Future.microtask(() {
+      if (mounted) goCategory(place);
+    });
+  }
+
+  void _syncNav() {
+    nav.source = () => category.rows(roomCtx);
+    nav.showPage('room/${category.id}');
+  }
+
+  void _snack(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  // ------------------------------------------------------------ navigation
+
+  void goCategory(int i) {
+    final n = roomCategories.length;
+    stopPointing();
+    stopShaping();
+    nav.closeLayers();
+    setState(() => s.category = (i % n + n) % n);
+    _syncNav();
+    // (Inside stays inside from tab to tab.)
+    if (!cam.inside) {
+      _shot = 0;
+      cam.go(category.shot);
+    }
+    sfx.play(Blip.tab);
+  }
+
+  static const _shotNames = <String, String>{
+    'corner': 'From the corner',
+    'front': 'From the front',
+    'above': 'From above',
+    'low': 'Low down',
+    'inside': 'Inside',
+  };
+
+  List<String> get _shots => [category.shot, ..._shotNames.keys];
+
+  void _goShot(int i) {
+    _shot = i % _shots.length;
+    cam.go(_shots[_shot]);
+    setState(() {});
+  }
+
+  String get _shotName =>
+      _shot == 0 ? 'This page' : _shotNames[_shots[_shot]] ?? '';
+
+  @override
+  void toggleLook([int step = 1]) {
+    setState(() => s.look = s.look.step(step));
+    saveLook(Shell.of(context).settings, s.look);
+  }
+
+  // ---- what the controller does (pad_core.dart)
+
+  @override
+  OrbitCam get orbitCam => cam;
+  @override
+  Sfx get inputSfx => sfx;
+  @override
+  PanelNav get panelNav => nav;
+  @override
+  int get pageCount => 1;
+  @override
+  bool get canShuffle => false;
+  @override
+  void stepCategory(int direction) => goCategory(cat + direction);
+  @override
+  void stepPage(int direction) {}
+  @override
+  void shuffleHere() {}
+  @override
+  void openMenu() => _menu();
+  @override
+  void nextShot() => _goShot(_shot + 1);
+  @override
+  void pageShot() => _goShot(0);
+  @override
+  void dropPreview() {}
+
+  // (Walking, the sticks are the walk's: the room's camera keeps still.)
+  @override
+  bool get inputActive => walk == null;
+
+  @override
+  void dispatch(PadButton b) {
+    if (walk != null &&
+        padScopes.isEmpty &&
+        !helpOpen &&
+        (ModalRoute.of(context)?.isCurrent ?? true)) {
+      _walkPad(b);
+      return;
+    }
+    final free =
+        placing &&
+        padScopes.isEmpty &&
+        !helpOpen &&
+        !camMode &&
+        nav.layer == null &&
+        (ModalRoute.of(context)?.isCurrent ?? true);
+    if (free && _place(b)) return;
+    super.dispatch(b);
+  }
+
+  /// Place's buttons: true if [b] was one of them.
+  bool _place(PadButton b) {
+    final (up, right) = cam.gridAxes;
+    switch (b) {
+      case PadButton.up:
+        ctl.moveCursor(up.$1, up.$2);
+      case PadButton.down:
+        ctl.moveCursor(-up.$1, -up.$2);
+      case PadButton.right:
+        ctl.moveCursor(right.$1, right.$2);
+      case PadButton.left:
+        ctl.moveCursor(-right.$1, -right.$2);
+      case PadButton.south:
+        if (_holding) {
+          if (ctl.place()) sfx.play(Blip.select);
+        } else if (_somethingHere) {
+          if (ctl.pickUp()) sfx.play(Blip.tab);
+        } else {
+          sfx.play(Blip.error);
+        }
+        return true;
+      case PadButton.east:
+        if (_holding) {
+          ctl.drop();
+          sfx.play(Blip.back);
+        } else if (_somethingHere) {
+          if (ctl.pickUp()) sfx.play(Blip.tab);
+        }
+        return true;
+      case PadButton.west:
+        if (!_holding && ctl.duplicate()) {
+          sfx.play(Blip.select);
+        } else {
+          sfx.play(Blip.error);
+        }
+        return true;
+      case PadButton.l1:
+        ctl.turn(1);
+        sfx.play(Blip.tab);
+        return true;
+      case PadButton.r1:
+        ctl.turn(-1);
+        sfx.play(Blip.tab);
+        return true;
+      default:
+        return false;
+    }
+    sfx.play(Blip.move);
+    return true;
+  }
+
+  /// Something in hand: an object, or a door or window.
+  bool get _holding => ctl.held != null || ctl.heldOpening != null;
+
+  /// Something under the cursor: an object, or a door or window on the
+  /// wall beside it.
+  bool get _somethingHere => ctl.under != null || ctl.openingHere != null;
+
+  @override
+  List<LegendItem> get legendItems {
+    if (walk != null) return _walkLegend;
+    if (shaping) {
+      final floor = ctl.design.isFloor(ctl.cursorX, ctl.cursorZ);
+      return [
+        (
+          buttons: const [PadButton.up, PadButton.down],
+          keys: '',
+          label: 'Move',
+        ),
+        (
+          buttons: const [PadButton.south],
+          keys: 'Enter',
+          label: floor ? 'Take floor out' : 'Put floor in',
+        ),
+        (buttons: const [PadButton.east], keys: 'Esc', label: 'Done'),
+      ];
+    }
+    if (pointing) {
+      final here = ctl.thingHere;
+      final linked =
+          here != null &&
+          ctl.design.object(ctl.picked ?? '')?.linkTo(here) != null;
+      return [
+        (
+          buttons: const [PadButton.up, PadButton.down],
+          keys: '',
+          label: 'Point',
+        ),
+        (
+          buttons: const [PadButton.south],
+          keys: 'Enter',
+          label: linked ? 'Unlink' : 'Link',
+        ),
+        (buttons: const [PadButton.east], keys: 'Esc', label: 'Done'),
+      ];
+    }
+    if (!placing || camMode || nav.layer != null) return super.legendItems;
+    final holding = _holding, under = _somethingHere;
+    return [
+      (buttons: const [PadButton.up, PadButton.down], keys: '', label: 'Move'),
+      if (holding || under)
+        (
+          buttons: const [PadButton.south],
+          keys: 'Enter',
+          label: holding ? 'Put down' : 'Pick up',
+        ),
+      if (holding || under)
+        (
+          buttons: const [PadButton.east],
+          keys: 'Esc',
+          label: holding ? 'Put away' : 'Pick up',
+        ),
+      if (!holding && under)
+        (buttons: const [PadButton.west], keys: 'C', label: 'Copy'),
+      if (holding || under)
+        (
+          buttons: const [PadButton.l1, PadButton.r1],
+          keys: 'Q  E',
+          label: 'Turn',
+        ),
+      (buttons: const [PadButton.north], keys: '', label: 'Camera'),
+      (buttons: const [PadButton.start], keys: 'M', label: 'Menu'),
+    ];
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent e) {
+    if (e is! KeyDownEvent && e is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    if (isPadKey(e.logicalKey)) return KeyEventResult.ignored;
+    setInputMode(InputMode.keys);
+    final k = e.logicalKey;
+    if (walk != null) return _walkKey(k);
+    final ctrl =
+        HardwareKeyboard.instance.isControlPressed ||
+        HardwareKeyboard.instance.isMetaPressed;
+    final shift = HardwareKeyboard.instance.isShiftPressed;
+    if (ctrl && k == LogicalKeyboardKey.keyZ) {
+      shift ? ctl.redo() : ctl.undo();
+      return KeyEventResult.handled;
+    }
+    if (ctrl && k == LogicalKeyboardKey.keyY) {
+      ctl.redo();
+      return KeyEventResult.handled;
+    }
+    if (ctrl && k == LogicalKeyboardKey.keyS) {
+      save();
+      return KeyEventResult.handled;
+    }
+    if (ctrl) return KeyEventResult.ignored;
+    final b = keyButton(k);
+    if (b != null) {
+      dispatch(b);
+      return KeyEventResult.handled;
+    }
+    switch (k) {
+      case LogicalKeyboardKey.keyC when placing:
+        dispatch(PadButton.west);
+      case LogicalKeyboardKey.keyH || LogicalKeyboardKey.f1:
+        setState(() => helpOpen = true);
+      case LogicalKeyboardKey.keyI:
+        setInside(!cam.inside);
+      case LogicalKeyboardKey.pageUp when placing:
+        ctl.setLevel(1);
+      case LogicalKeyboardKey.pageDown when placing:
+        ctl.setLevel(0);
+      case LogicalKeyboardKey.keyA:
+        cam.drag(-40, 0);
+      case LogicalKeyboardKey.keyD:
+        cam.drag(40, 0);
+      case LogicalKeyboardKey.keyW:
+        cam.zoom(1.15);
+      case LogicalKeyboardKey.keyS:
+        cam.zoom(1 / 1.15);
+      default:
+        return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
+
+  // ------------------------------------------------------------ actions
+
+  Backdrop get _backdrop => savedBackdrop(Shell.of(context).settings);
+
+  Future<Uint8List?> picture(int size) async {
+    final st = _stageKey.currentState;
+    if (st == null || st.shown == null) return null;
+    final img = await st.snapshot(ui.Size(size + 0.0, size + 0.0));
+    final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
+    return bytes?.buffer.asUint8List();
+  }
+
+  /// Keeps the room on this device and in the Asset Locker (Presets, kind
+  /// `room`, with its picture), its .glb beside it (Models).
+  /// Asks what to call the room being saved: not empty, not another
+  /// saved room's name.
+  Future<String?> askRoomName() {
+    final lib = s.library!;
+    final was = ctl.design.name.trim();
+    return askSaveName(
+      context,
+      title: 'Name this room',
+      initial: was.isEmpty ? 'My room' : was,
+      taken: (n) => lib.nameTaken(n, exceptId: s.savedId),
+      refuse: _snack,
+      stillHere: () => mounted,
+      pad: inputMode == InputMode.pad ? padKind : null,
+    );
+  }
+
+  Future<void> save() async {
+    final lib = s.library!;
+    final name = await askRoomName();
+    if (name == null) return;
+    ctl.rename(name);
+    final d = ctl.design;
+    final services = Shell.of(context);
+    final thumb = await picture(256);
+    await lib.save(d, id: s.savedId ??= newSaveId(), thumb: thumb);
+    final locker = services.locker;
+    if (!locker.ready && !await locker.connect()) {
+      sfx.play(Blip.save);
+      _snack('Saved "${d.name}" on this device');
+      return;
+    }
+    await locker.save(
+      type: AssetType.preset,
+      name: d.name,
+      bytes: roomBytes(d),
+      extension: 'json',
+      tags: const ['room', 'character creator'],
+      thumbnail: thumb,
+      extra: const {'kind': RoomDesign.kind},
+    );
+    final glb = await runInBackground(roomGlbJob, d.toJson());
+    await locker.save(
+      type: AssetType.model,
+      name: d.name,
+      bytes: glb,
+      extension: 'glb',
+      tags: const ['room', 'character creator'],
+      thumbnail: thumb,
+      extra: const {'kind': RoomDesign.kind},
+    );
+    sfx.play(Blip.save);
+    _snack('Saved "${d.name}" (Asset Locker: Presets, and the .glb in Models)');
+  }
+
+  Future<void> loadFromLocker() async {
+    final locker = Shell.of(context).locker;
+    if (!locker.ready && !await locker.connect()) return;
+    if (!mounted) return;
+    final info = await pickCreation(
+      context,
+      locker,
+      pad: inputMode == InputMode.pad ? padKind : null,
+      kinds: const {RoomDesign.kind},
+    );
+    if (info == null) return;
+    final bytes = await locker.read(info);
+    if (bytes == null) return;
+    try {
+      ctl.load(roomFromBytes(bytes));
+      s.savedId = null; // (From the Locker: saving adds a new save.)
+      sfx.play(Blip.select);
+    } on FormatException {
+      _snack('"${info.name}" is not a room');
+    }
+  }
+
+  /// The Load screen: the ready-made rooms and the ones saved here.
+  Future<void> openLoad() async {
+    final d = ctl.design;
+    final lib = s.library;
+    final mine = lib?.items ?? const <RoomDesign>[];
+    final pick = await showLoad<(RoomDesign, bool)>(
+      context,
+      title: 'LOAD',
+      first: mine.isEmpty ? 0 : 2,
+      pad: inputMode == InputMode.pad ? padKind : null,
+      tabs: [
+        LoadTab('Ready-made', [
+          for (final r in roomSamples)
+            LoadTile(
+              r.name,
+              (r, false),
+              icon: Icons.meeting_room_outlined,
+              selected: r == d,
+            ),
+        ], empty: 'No rooms.'),
+        // (The building generator's: every unit, hall and stairwell of
+        // Sunny Court; walk mode goes from room to room through them.)
+        LoadTab('Apartments', [
+          for (final r in apartmentBuilding.rooms)
+            LoadTile(
+              r.design.name,
+              (r.design, false),
+              icon: Icons.apartment,
+              selected: r.design == d,
+            ),
+        ], empty: 'No rooms.'),
+        LoadTab('My rooms ${mine.length}', [
+          for (final r in mine)
+            LoadTile(
+              r.name,
+              (r, true),
+              icon: Icons.meeting_room_outlined,
+              picture: lib!.thumb(r),
+              selected: r == d,
+            ),
+        ], empty: 'No rooms saved yet: Save is in this menu.'),
+      ],
+    );
+    if (pick == null || !mounted) return;
+    final (r, saved) = pick;
+    ctl.load(r);
+    s.savedId = saved ? lib?.savedIdOf(r) : null;
+    sfx.play(Blip.select);
+  }
+
+  Future<void> exportGlb() async {
+    final services = Shell.of(context);
+    final d = ctl.design;
+    final glb = await runInBackground(roomGlbJob, d.toJson());
+    if (!mounted) return;
+    final msg = await Exports.save(
+      services.exporter,
+      '${Exports.fileName(d.name, 'room')}.glb',
+      glb,
+      pad: inputMode == InputMode.pad,
+      mimeType: 'model/gltf-binary',
+    );
+    if (msg != null) _snack(msg);
+  }
+
+  Future<void> exportPng() async {
+    final services = Shell.of(context);
+    final png = await picture(1024);
+    if (png == null) return;
+    final d = ctl.design;
+    final msg = await Exports.save(
+      services.exporter,
+      '${Exports.fileName(d.name, 'room')}.png',
+      png,
+      pad: inputMode == InputMode.pad,
+      mimeType: 'image/png',
+    );
+    if (msg != null) _snack(msg);
+  }
+
+  Future<void> rename() async {
+    final name = await askText(
+      context,
+      title: 'Name',
+      initial: ctl.design.name,
+      pad: inputMode == InputMode.pad ? padKind : null,
+    );
+    if (name == null || name.isEmpty || !mounted) return;
+    ctl.rename(name);
+    sfx.play(Blip.select);
+  }
+
+  Future<void> _menu() async {
+    final choice = await showCreatorMenu(
+      context,
+      input: this,
+      pages: () => creatorMenuPages(
+        context,
+        subject: SubjectKind.rooms,
+        name: ctl.design.name,
+        canUndo: ctl.canUndo,
+        canRedo: ctl.canRedo,
+        look: s.look,
+        backdrop: _backdrop,
+        shot: _shotName,
+        onLook: toggleLook,
+        onBackdrop: (d) {
+          saveBackdrop(Shell.of(context).settings, _backdrop.step(d));
+          setState(() {});
+        },
+        onShot: (d) => _goShot(_shot + d + _shots.length),
+        loadLabel: 'Load room',
+      ),
+    );
+    if (!mounted) return;
+    switch (choice) {
+      case 'library' || 'saves':
+        await openLoad();
+      case 'walk':
+        await startWalk();
+      case 'undo':
+        ctl.undo();
+        sfx.play(Blip.back);
+      case 'redo':
+        ctl.redo();
+        sfx.play(Blip.select);
+      case 'name':
+        await rename();
+      case 'save':
+        await save();
+      case 'load':
+        await loadFromLocker();
+      case 'glb':
+        await exportGlb();
+      case 'png':
+        await exportPng();
+      case 'random':
+        // (A ready-made room, one step to undo.)
+        ctl.set(roomSamples[DateTime.now().microsecond % roomSamples.length]);
+        sfx.play(Blip.random);
+      case 'subject:character':
+        widget.onSubject(SubjectKind.character);
+      case 'subject:rides':
+        widget.onSubject(SubjectKind.rides);
+      case 'subject:weapons':
+        widget.onSubject(SubjectKind.weapons);
+      case 'subject:vehicles':
+        widget.onSubject(SubjectKind.vehicles);
+      case 'subject:items':
+        widget.onSubject(SubjectKind.items);
+      case 'help':
+        setState(() => helpOpen = true);
+      case 'effects':
+        await openEffects(
+          context,
+          pad: inputMode == InputMode.pad ? padKind : null,
+        );
+      case 'settings':
+        await openShellPage(context, const SettingsPage());
+      case 'about':
+        await openShellPage(context, const AboutShellPage());
+    }
+  }
+
+  // ------------------------------------------------------------ building
+
+  @override
+  Widget build(BuildContext context) {
+    final w = walk;
+    if (w != null) return _walkScreen(w);
+    _syncNav();
+    return inputScope(
+      child: Focus(
+        focusNode: _root,
+        autofocus: true,
+        onKeyEvent: _onKey,
+        child: Scaffold(
+          backgroundColor: Cc.ink,
+          body: SafeArea(
+            child: CreatorFrame(
+              input: this,
+              tabs: [for (final c in roomCategories) (c.icon, c.label)],
+              category: cat,
+              onCategory: goCategory,
+              pages: [category.label],
+              page: 0,
+              onPage: (_) {},
+              name: ctl.design.name,
+              caption:
+                  'Room · ${category.label} · ${ctl.design.objects.length}/${ctl.design.objectCap} objects',
+              shot: _shotName,
+              onMenu: _menu,
+              onView: () => _goShot(_shot + 1),
+              onRename: rename,
+              onUndo: ctl.canUndo ? ctl.undo : null,
+              stage: RoomStage(
+                key: _stageKey,
+                controller: ctl,
+                cam: cam,
+                look: s.look,
+                backdrop: _backdrop,
+                placing: placing,
+                logic: logic,
+                pointing: pointing,
+                shaping: shaping,
+                onTapCell: logic || shaping ? _tapCell : null,
+              ),
+              panel: (compact) => RowPanel(
+                key: ValueKey('room/${category.id}'),
+                nav: nav,
+                rows: nav.rows(),
+                showCursor: inputMode != InputMode.touch,
+                compact: compact,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,165 @@
+// Attach points: where a game hangs things on a character. Each is an
+// empty node in the character's .glb, a child of a joint, so it follows
+// every move (apps/character_creator/EXPORTS.md, "Attach points").
+//
+// grip_R carries a weapon .glb's `grip` node and shield_L a shield's
+// `strap` node exactly where the Creator draws them (attachWeapon uses
+// the same offsets): a game parents the gear's root to the attach node
+// and scales it by the node's `gearScale`.
+import 'dart:math' as math;
+
+import 'package:engine3d/engine3d.dart';
+
+import 'body.dart' show facetBindJoints, headOutline;
+import 'spec.dart';
+import 'wardrobe/earrings.dart' show earLobe;
+import 'weapons.dart';
+
+/// One attach point: an empty node [name] on joint [joint], at [offset]
+/// from it (bind pose, metres), turned by [rotation]. [gearScale]: how
+/// much to scale gear put on it (a weapon by the hand, a shield by the
+/// fore arm); null where nothing is sized to the character.
+class AttachPoint {
+  const AttachPoint(
+    this.name,
+    this.joint,
+    this.offset,
+    this.rotation, {
+    this.gearScale,
+  });
+  final String name, joint;
+  final Vector3 offset;
+  final Quaternion rotation;
+  final double? gearScale;
+}
+
+/// The attach point names, in the order they are written.
+const facetAttachNames = [
+  'grip_R',
+  'grip_L',
+  'back',
+  'hip_R',
+  'hip_L',
+  'head_top',
+  'shield_L',
+  // Equipment (EXPORTS.md, Equipment): what is worn comes off and goes
+  // back on these; armour pieces go on them too.
+  'face',
+  'ear_L',
+  'ear_R',
+  'shoulder_L',
+  'shoulder_R',
+  'forearm_L',
+  'forearm_R',
+  'hand_L',
+  'hand_R',
+  'waist',
+];
+
+/// The joint (a [facetJoints] name) each attach point is on.
+const facetAttachJoint = {
+  'grip_R': 'handR',
+  'grip_L': 'handL',
+  'back': 'chest',
+  'hip_R': 'hips',
+  'hip_L': 'hips',
+  'head_top': 'head',
+  'shield_L': 'lowerArmL',
+  'face': 'head',
+  'ear_L': 'head',
+  'ear_R': 'head',
+  'shoulder_L': 'upperArmL',
+  'shoulder_R': 'upperArmR',
+  'forearm_L': 'lowerArmL',
+  'forearm_R': 'lowerArmR',
+  'hand_L': 'handL',
+  'hand_R': 'handR',
+  'waist': 'hips',
+};
+
+/// [s]'s attach points, in [facetAttachNames] order.
+List<AttachPoint> facetAttachPoints(FacetSpec s) {
+  final at = facetBindJoints(s);
+  // A held grip leans swordSeat in the fist (as the Creator holds one):
+  // +Z along the grip, the way a held blade points; +Y up the fore arm.
+  final seat = Quaternion.axisAngle(Vector3(1, 0, 0), swordSeat);
+  final none = Quaternion.identity();
+  final k = weaponScale(s);
+
+  // Between the shoulder blades: on the back of the chest, a little below
+  // the shoulders.
+  final backY = s.chestY + (s.shoulderY - s.chestY) * 0.4;
+  final chestRing = _ringNear(s, backY);
+  final back = Vector3(0, backY, chestRing.z - chestRing.back);
+  // On the sides of the hips, at the hip joint's height.
+  final hipRing = _ringNear(s, s.hipsY);
+  Vector3 hip(double side) => Vector3(side * hipRing.w, s.hipsY, hipRing.z);
+  final eyes = s.chinY + s.head.eyeY * s.head.height;
+  final face = Vector3(0, eyes, headOutline(s, s.head.eyeY).$2);
+
+  return [
+    AttachPoint('grip_R', 'handR', swordGripOffset(s), seat, gearScale: k),
+    AttachPoint(
+      'grip_L',
+      'handL',
+      swordGripOffset(s, left: true),
+      seat,
+      gearScale: k,
+    ),
+    AttachPoint('back', 'chest', back - at['chest']!, none),
+    AttachPoint('hip_R', 'hips', hip(-1) - at['hips']!, none),
+    AttachPoint('hip_L', 'hips', hip(1) - at['hips']!, none),
+    AttachPoint(
+      'head_top',
+      'head',
+      Vector3(0, s.height, s.headZ) - at['head']!,
+      none,
+    ),
+    AttachPoint(
+      'shield_L',
+      'lowerArmL',
+      shieldStrapOffset(s),
+      none,
+      gearScale: shieldScale(s),
+    ),
+    // The bridge of the nose, on the face at the eyes' height: glasses
+    // and masks.
+    AttachPoint('face', 'head', face - at['head']!, none),
+    AttachPoint('ear_L', 'head', earLobe(s, 1) - at['head']!, none),
+    AttachPoint('ear_R', 'head', earLobe(s, -1) - at['head']!, none),
+    // On top of the shoulder joint: shoulder pads.
+    for (final (side, j) in [('L', 'upperArmL'), ('R', 'upperArmR')])
+      AttachPoint('shoulder_$side', j, Vector3(0, s.arm.first.rx, 0), none),
+    // Half way down the fore arm, on its axis: bracelets, gauntlets.
+    for (final (side, j, h) in [
+      ('L', 'lowerArmL', 'handL'),
+      ('R', 'lowerArmR', 'handR'),
+    ])
+      AttachPoint('forearm_$side', j, (at[h]! - at[j]!) * 0.5, none),
+    // The wrist joint itself: rings, gloves.
+    AttachPoint('hand_L', 'handL', Vector3.zero(), none),
+    AttachPoint('hand_R', 'handR', Vector3.zero(), none),
+    // The front of the hips, in the middle: a bum bag, a buckle.
+    AttachPoint(
+      'waist',
+      'hips',
+      Vector3(0, s.hipsY, hipRing.z + hipRing.front) - at['hips']!,
+      none,
+    ),
+  ];
+}
+
+/// The torso ring nearest height [y] (the widest of those as near: a hem
+/// has two at one height).
+TorsoRing _ringNear(FacetSpec s, double y) {
+  var best = s.torso.first;
+  var d = double.infinity;
+  for (final r in s.torso) {
+    final e = (r.y - y).abs();
+    if (e < d - 1e-6 || ((e - d).abs() <= 1e-6 && r.w > best.w)) {
+      best = r;
+      d = math.min(d, e);
+    }
+  }
+  return best;
+}

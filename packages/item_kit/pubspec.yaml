@@ -1,0 +1,22 @@
+name: item_kit
+description: "Items for the Item Creator: potions and drinks, keys, coins and gems, with game exports."
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.14.0
+  flutter: '>=3.3.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  engine3d:
+    path: ../engine3d
+  # Its baked light, look settings and PNG writer.
+  character_kit:
+    path: ../character_kit
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

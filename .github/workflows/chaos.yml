@@ -1,0 +1,147 @@
+# Chaos run: the Character Creator's real app on Windows, mashed with a
+# controller (integration_test/chaos_test.dart): randomise hammered, every
+# category and page, rides, the menu; then a long random mash
+# (integration_test/long_mash_test.dart). Catches what only shows on Windows
+# (graphics, sound, background isolates, SDL3). Runs when the creator or
+# the controller code changes, or by hand.
+name: Chaos
+
+on:
+  push:
+    paths:
+      - "apps/character_creator/**"
+      - "packages/pad_input/**"
+      - "packages/app_shell/**"
+      - "packages/character_kit/**"
+      - "packages/ride_kit/**"
+      - "packages/room_kit/**"
+      - ".github/workflows/chaos.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: chaos-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: "3.50.1"
+  FLUTTER_CHANNEL: stable
+  SDL3_VERSION: "3.4.20"
+  SDL3_WIN_X64_SHA256: "368bed8b24e44ad9ea372990814f2343fcfb9e468abb7f8f4a3bc146c7304752"
+
+jobs:
+  creator-windows:
+    name: Character Creator chaos (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 100
+    defaults:
+      run:
+        working-directory: apps/character_creator
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+      - run: flutter pub get
+      # SDL3 as the app ships it, so the controller code loads it for real.
+      - name: Get SDL3.dll
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP "SDL3.zip"
+          $url = "https://github.com/libsdl-org/SDL/releases/download/release-$env:SDL3_VERSION/SDL3-$env:SDL3_VERSION-win32-x64.zip"
+          for ($i = 1; $i -le 3; $i++) {
+            try { Invoke-WebRequest -Uri $url -OutFile $zip; break }
+            catch { if ($i -eq 3) { throw }; Start-Sleep -Seconds (20 * $i) }
+          }
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne $env:SDL3_WIN_X64_SHA256) { throw "SDL3 zip checksum mismatch: $hash" }
+          $dir = Join-Path $env:RUNNER_TEMP "SDL3"
+          Expand-Archive $zip -DestinationPath $dir -Force
+          "PAD_INPUT_SDL3=$(Join-Path $dir 'SDL3.dll')" | Out-File -FilePath $env:GITHUB_ENV -Append
+      # The character and the option pictures really show (pixels read
+      # back), in Normal and Gentle graphics: in a debug build, then in a
+      # profile build (asserts off, like the owner's release builds; a
+      # debug-only call once blanked every 3D picture there). flutter drive
+      # on desktop can't report the test's result, so result.txt is read.
+      - name: Character visible (debug)
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP "visible\debug"
+          flutter test integration_test/visible_test.dart -d windows --reporter expanded --dart-define=VIS_DIR=$dir
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $r = Get-Content (Join-Path $dir "result.txt") -Raw
+          $r
+          if (-not $r.StartsWith("PASS")) { "::error::Character not visible (debug)"; exit 1 }
+      - name: Character visible (profile)
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP "visible\profile"
+          flutter drive --profile -d windows --driver=test_driver/integration_test.dart --target=integration_test/visible_test.dart --dart-define=VIS_DIR=$dir
+          $f = Join-Path $dir "result.txt"
+          if (-not (Test-Path $f)) { "::error::The visible test wrote no result (profile)"; exit 1 }
+          $r = Get-Content $f -Raw
+          $r
+          if (-not $r.StartsWith("PASS")) { "::error::Character not visible (profile)"; exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: creator-visible-shots
+          path: ${{ runner.temp }}/visible
+          if-no-files-found: ignore
+      - name: Chaos run
+        if: ${{ !cancelled() }}
+        run: flutter test integration_test/chaos_test.dart -d windows --reporter expanded
+      - name: Every outfit, fast
+        if: ${{ !cancelled() }}
+        run: flutter test integration_test/outfits_test.dart -d windows --reporter expanded
+      # ~18 minutes of random controller mashing: pages, rows, grids,
+      # randomise, undo, the menu, rides and quick toggling. Fails on any
+      # Flutter error, exception or a frame stall over 3 s. The seed is
+      # the run's, so a failure can be replayed with MASH_SEED.
+      - name: Long mash
+        if: ${{ !cancelled() }}
+        timeout-minutes: 35
+        env:
+          MASH_MINUTES: "18"
+          MASH_SEED: ${{ github.run_id }}
+        run: flutter test integration_test/long_mash_test.dart -d windows --reporter expanded --dart-define=MASH_MINUTES=${{ env.MASH_MINUTES }} --dart-define=MASH_SEED=${{ env.MASH_SEED }}
+      # What app_shell's crash catcher caught (native crash or hang reports
+      # from crash_handler.cpp, the last breadcrumbs), shown and kept.
+      - name: Crash catcher's reports
+        if: ${{ always() }}
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:LOCALAPPDATA "character_creator\crash"
+          if (-not (Test-Path $dir)) { "No crash folder."; exit 0 }
+          Get-ChildItem $dir | Format-Table Name, Length, LastWriteTime
+          foreach ($f in Get-ChildItem $dir -Filter *.txt) {
+            "===== $($f.Name)"
+            Get-Content $f.FullName
+          }
+          $reports = @(Get-ChildItem $dir -Filter "native-*.txt") + @(Get-ChildItem $dir -Filter "hang-*.txt")
+          if ($reports.Count -gt 0) { "::warning::The crash catcher wrote $($reports.Count) report(s); see this step." }
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: creator-crash-reports
+          path: ~/AppData/Local/character_creator/crash
+          if-no-files-found: ignore
+
+  creator-dpad:
+    name: Character Creator d-pad reaches every option
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: apps/character_creator
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+      - run: flutter pub get
+      - run: flutter test test_pad

@@ -1,0 +1,1246 @@
+# What the Character Creator exports (the standard)
+
+The one written standard for games and tools that take the Creator's
+files. `packages/character_kit/test/export_contract_test.dart` and
+`packages/ride_kit/test/glb_export_test.dart` check it: if the export
+changes, this file and those tests change together.
+
+Files go to `Documents/Character Creator` (Export menu) and the Asset
+Locker.
+
+## Character: `<name>.glb`
+
+glTF 2.0 binary. Opens in Blender, three.js, Godot and engine3d.
+
+| What | Value |
+|------|-------|
+| Units | metres |
+| Up / facing | +Y up, the character faces **+Z** |
+| Floor | the soles stand on y = 0 |
+| Height | 1.0-2.2 m (kids at the low end) |
+| Size | about 800-1150 triangles; flat faces (each triangle has its own corners) |
+| Skeleton | 17 joints, as glTF nodes under the root node (named after the character): `hips` (top), `spine`, `chest`, `neck`, `head`, `upperArmL`, `lowerArmL`, `handL`, `upperArmR`, `lowerArmR`, `handR`, `upperLegL`, `lowerLegL`, `footL`, `upperLegR`, `lowerLegR`, `footR`. These are Puppet Stage's names: every Puppet Stage move plays on any export. Long hair and a hanging top's tail add swaying joints after these 17 (see Swaying bones below). |
+| Skin | one skin (`<name>_skin`), every mesh node skinned to it |
+| Attach points | empty nodes on the joints: `grip_R`, `grip_L`, `back`, `hip_R`, `hip_L`, `head_top`, `shield_L`, and for equipment `face`, `ear_L`, `ear_R`, `shoulder_L`, `shoulder_R`, `forearm_L`, `forearm_R`, `hand_L`, `hand_R`, `waist` (see Attach points below) |
+| Meshes | one node per part: `mesh_body`, `mesh_face`, `mesh_hair`, ... (`extras.part` names the part) |
+| Materials | unlit (`KHR_materials_unlit`); the light is baked into `COLOR_0` (linear). `body`, `face` (holds the neutral face: swap its texture for other expressions), `hair`, and `gear` when something worn needs its own page |
+| Textures | PNG. PS1, 360, 480 and 720 looks: nearest filtering (keep it: the pixels are the look). 1080 and Clean looks: linear. `extras.textureFilter` says which |
+| Animations | the moves a game needs, one named clip each, baked for this character at 30 fps (see Animations below). The "all moves" export adds every dance. (character_kit's own `exportFacetGlb` writes none unless given clips; Puppet Stage's exports add its own.) |
+
+File extras (three.js: `gltf.userData`): `character`, `look` (`ps1`,
+`r360`, `r480`, `r720`, `r1080` or `clean`), `units`, `up`, `forward`, `height`, `hipsY`, `triangles`,
+`vertices`, `faceMaterial`, `bodyTextureSize`, `faceTextureSize`,
+`textureFilter`, `vertexColors`, `joints`, `attachPoints`, `animationFps`, and:
+
+- `swayChains` (only when something sways): the swaying bones, see
+  Swaying bones below.
+
+- `capsuleRadius`, `capsuleHeight` (metres): collision for a game's
+  character controller. A capsule standing on y = 0 round the vertical
+  through x = z = 0 (its middle at `capsuleHeight` / 2). The radius is how
+  far the body reaches out from that line (a tail left out); the height is
+  the character's `height` (never less than two radii).
+- `design`: the whole character design, the same JSON as its
+  `<name>.character.json`, so the character can be rebuilt and loaded back
+  into the Creator from the .glb alone. character_kit's `glbDesign(bytes)`
+  reads it out of a .glb (rides', rooms' and gear's too); the extras never
+  change the model.
+- `clipSet`: how the clips are named and made: `set` (`game` or `all`),
+  `fps` (30), `naming` (`moveId[@loadout]`), `loadouts` (the loadout
+  names a variant may use), `carried` (`unarmed`, `sword`, `dualSword`,
+  `swordShield`, `vape`, or `shield` for a shield alone: the loadout the
+  character carried when its clips were baked) and `idle`: the clips to
+  play by role (`battle`: `battleIdle`, the plain looping battle idle;
+  `battleVariant`: `battleIdle@<loadout>`; `field`: `idle`; `showcase`:
+  `gearStance`, the Gear page's long loop with attacks and blocks, not
+  an idle).
+- `clips`: each clip's extras by clip name (three.js drops an
+  animation's own extras; they are on each animation as well).
+
+### Animations
+
+Each clip is a Creator move played on this very character as the stage
+plays it (hand placement, ankle and wrist limits solved for its body;
+with a sword the sword hand's grip, with a shield the shield arm's
+guard), sampled 30 times a second plus a key at the very end. Every clip
+keys all 17 joints' rotations and the hips' translation (their height
+changes; a joint that holds still is written as two equal keys). A hand
+that closes into a fist also keys `handL` / `handR` scale. Every clip
+also keys the `shield_L` attach point's rotation: the turn the Creator
+gives a strapped shield on its strap (about the node's X) so it stays
+the right way up whatever the fore arm does (character_kit's
+`Weapon._settle`; identity when the fore arm is upright or at rest). A
+shield .glb parented to `shield_L` turns with it, as on the stage. Linear
+interpolation. Looping clips end on their last pose, not their first.
+The clips stay on the spot: a game moves the root (jumps say how far;
+the field moves' root motion is below).
+
+Clip names: `<moveId>` is the move as played with what the character
+carried when exported (its loadout). A variant posed for a loadout is
+`<moveId>@<loadout>`, loadout one of `unarmed`, `sword`, `dualSword`,
+`swordShield`, `vape` (e.g. `guard`, `guard@sword`, `guard@dualSword`,
+`guard@swordShield`). A game asks for `<moveId>@<its loadout>` and falls
+back to `<moveId>`.
+
+An export writes the variants of the character's own loadout: right after
+each move posed with gear in mind (a weapon class other than `unarmed`)
+that the loadout plays, `<moveId>@<loadout>`, the same keys as the plain
+clip. Characters never hold gear they do not carry:
+
+| Loadout | Gear | How the battle moves play |
+|---------|------|---------------------------|
+| `unarmed` | nothing | fists up in the battle idles, both fore arms up before the face to guard, hands relaxed elsewhere; the stance punches |
+| `sword` | a sword in the right hand | the free left hand up in a guard; the guard is a parry, the blade held across before the face; one-handed attacks |
+| `dualSword` | a sword in each hand (`grip_R`, `grip_L`) | the left hand does what the sword hand does, mirrored; the attack is a two-blade combo (right, then left); the guard crosses the blades in an X. Not played: two-handed moves (`swordCut`, `swordStance`), `throwItem`, magic |
+| `swordShield` | a sword, a shield on the left fore arm | the shield arm up as a guard; the guard blocks high behind the shield |
+| `vape` | a vape wand in the right hand | magic (`castMagic`, `heal`, `summon`, `defendMagic`, `summonShimmy`) cast with the wand hand; the stance casts and shields. Not played: blade work (`attack`, `special`, `swordCut`, `swordStance`, the sword victories) |
+
+A loadout's variants a game should not use for it are still written as
+the plain clips (every move is in the file), but only moves it plays get
+an `@<loadout>` name.
+
+Each animation's `extras`: `moveId`, `label`, `loop` (bool), `duration`
+(seconds), `fps`, `scene` (`battle`, `field`; `dance` in the all-moves
+set), `group` (below), `weaponClass` (what the move's hands are posed to
+hold: `sword`, `swordShield`, `staff` or `unarmed`), `loadout`
+(`asCarried`, or the variant's), `role` on `battleIdle` (`battleIdle`)
+and `gearStance` (`showcase`), and for the big jumps `jump`
+(`takeOff`, `apex`, `land`, `end` in seconds, `height` in metres for this
+character, `distance` the game moves it forward along +Z in the air),
+and for vape magic `events` (below).
+
+**Root motion** (field moves, `moves/moves_remix.dart`). A looping
+locomotion clip stays on the spot and has `rootSpeed`: metres a second
+the game moves the root along +Z (negative: backwards), measured off a
+planted foot for this character, so the feet do not slide (`walk`,
+`run`, `walkBack`, `push`, `pull`). A turn, the run's skid stop
+and the startled jump back move the body inside the clip; at the clip's
+end the game adds `rootTurnDegrees` to the root's yaw (+ turns to the
+left) and moves the root by `rootOffset` (`[x, z]` metres in the clip's
+starting axes, +X her left, +Z ahead), then plays the next clip from
+there (`turnLeft` 90, `turnRight` -90, `turnAround` 180, `runStop`,
+`jumpBack`). `sitChair` has `seatOffset` instead: where the hips sit
+(`[x, z]` from the root), so a game stands the character that far in
+front of the seat. `strafeLeft` and `strafeRight` (loops, the feet
+facing ahead) have `rootSpeed` and `rootDir`: the way the root goes,
+`[x, z]` in the character's axes (`[1, 0]` to her left, `[-1, 0]` to her
+right; a clip without `rootDir` goes along +Z). `ladderClimb` (loop, rungs
+0.25 m apart for the base figure, the hands with the opposite feet) has
+`rootClimb`: metres a second the game moves the root up, timed off a foot
+on a rung. `ledgeClimbUp` starts hanging from a ledge 1.7 m above the
+root (base figure; `rootRise` says for this character) with the wrists on
+its edge just ahead, and ends standing on it: at its end the game moves
+the root up by `rootRise` and by `rootOffset` (`[x, z]`). `doorOpen`
+reaches for a handle (door ahead, hinged on her left, pushed open),
+pushes it about 30 degrees and lets go (the game swings the door the rest
+of the way), and walks through: `rootOffset` at the end, and `handleAt`
+(`[x, y, z]` metres from the root: the right wrist on the handle, the
+handle a few cm on). `giveItem` and `receiveItem` are a pair for two
+characters facing each other: the item changes hands at `handoffAt`
+seconds into both, at `handoffPoint` (`[x, y, z]`, the wrists that hold
+it, the item about 7 cm further ahead); stand them about
+`handoffPoint.z` of each plus 0.15 m apart and start both together. The
+game attaches its own item to `hand_R` (give) and hands it to the
+receiver at `handoffAt`. `ladderClimbTop` climbs off a ladder's top onto
+a floor 1.45 m above the root (base figure; `rootRise` says for this
+character): it starts on `ladderClimb`'s first pose, so a game plays it
+when the loop comes round and the root is `rootRise` under the floor, and
+at its end moves the root up by `rootRise` and by `rootOffset`
+(`[x, z]`). `doorPull` is `doorOpen` for a door that opens towards her
+(hinged on her left): the right hand on the handle (`handleAt`), a pull
+of about 30 degrees as she steps back and to her right, let go (the game
+swings the door the rest of the way, towards her), and through to
+`rootOffset`. Stairs need no clip: `walk` with foot IK. Weapons
+while walking: `walk`, `run` and `idle` carry the smallest gear of
+every loadout clear of the body as they are (the envelope checker),
+so they have no `@<loadout>` variants.
+
+**Vape magic** (`moves/moves_vape.dart`). With a vape wand (loadout
+`vape`) the magic attack, healing and summons are vape spells: the wand
+to the lips, a draw (the chest rises, the shoulders lift), a held beat,
+then the cloud blown at the target. `castMagic@vape` plays `vapeCast`,
+`heal@vape` `vapeHeal`, `summon@vape` `vapeSummon` (and their plain
+`castMagic`, `heal`, `summon` in a vape export too); a vape export also
+carries `vapeCast`, `vapeCastBig` (a big spell: a huge cloud blown up and
+round), `vapeHeal` and `vapeSummon` by name. Other loadouts never carry
+them, and keep their own magic. Each of these clips has `events`, the
+effect cues a game fires (one now, at the exhale):
+
+```json
+"events": [{"t": 1.38, "effect": "smoke_jet", "at": "castPoint",
+            "dir": [0, -0.05, 1], "offset": [0, 0.023, 0.332]}]
+```
+
+- `t`: seconds into the clip; `effect`: a `packages/vfx_kit` effect
+  (`smoke_jet` the magic attack and summons, `smoke_cloud_big` the big
+  spell, `smoke_puff` healing);
+- `at`: `castPoint`, the cast point: like a JRPG, casts and blown smoke start
+  a little in front of the face, not on the lips, the same for every
+  character: the `head` joint plus `offset` (head's axes, metres),
+  `[0, 0.023, 0.332]` on Juno = mouth height, 0.20 m ahead of the lips,
+  scaled by size. `mouth` is still defined (an effect that belongs on the
+  lips, e.g. an inhale wisp); it is the `head` joint plus `offset`, in the head's
+  own axes (metres): `[0, 0.023, 0.132]` on Juno (up and ahead of the head
+  joint, at her lips as measured off the face), scaled for another character by its size (its
+  hips height over Juno's), the scaled value written in `offset`. (No
+  attach node: the game puts the effect there itself.)
+- `dir`: the way it is blown, in the character's own axes (+X its left,
+  +Y up, +Z ahead; not normalised).
+
+The limit breaks are weapon flourishes, one version per loadout
+(`limitOverdrive@sword`, `@dualSword`, `@swordShield`, `@vape`,
+`@unarmed`; the plain name is the one for what the character carries).
+They play once (3-5 s) and their `events` time the blows:
+`{"t": 0.9, "event": "hit"}` at each hit (for damage numbers). The vape
+versions also carry smoke cues as above: `smoke_cloud_big` at the
+exhale after the draw, `smoke_trick` / `smoke_rings` with the blows
+(those have `at` and `offset`; hit events do not).
+
+The game set (`glb_moves.dart`, `gameClips`), by scene and group:
+
+| Scene | Group | Clips |
+|-------|-------|-------|
+| battle | showcase | `gearStance` |
+| battle | idle | `battleIdle`, `battleIdleHigh`, `battleIdleEase`, `idleRap`, `idleBounce`, `idleScratch`, `idleTwoStep`, `swordStance` |
+| battle | attack | `attack`, `special`, `swordCut`, `punch`, `kick` |
+| battle | magic | `castMagic`, `defendMagic`, `heal`; a vape wand's `vapeCast`, `vapeCastBig`, `vapeHeal` |
+| battle | item | `throwItem` |
+| battle | damage | `hit`, `hitHeavy`, `hurt` |
+| battle | knockback | `knockedBack` |
+| battle | guard | `guard` |
+| battle | dodge | `dodgeStep`, `dodgeSlide` |
+| battle | summon | `summon`, `summonShimmy`; a vape wand's `vapeSummon` |
+| battle | status | `confused` |
+| battle | victory | `victory`, `victoryClap`, `victoryDance`, `victoryDanceSword`, `victoryRap`, `victoryRapSword`, `victoryMic` |
+| battle | limit | `limitOverdrive`, `limitSteelRush`, `limitStarfall`, `limitWildWings` |
+| battle | down | `ko`, `koLying`, `dead`, `revive` |
+| field | idle | `selectIdle`, `idle`, `idleLong`, `fidget` |
+| field | locomotion | `walk`, `run`, `walkBack`, `runStop` (skid), `push`, `pull` (a block), `strafeLeft`, `strafeRight`, `ladderClimb`, `ladderClimbTop` |
+| field | turn | `turnLeft`, `turnRight`, `turnAround` (on the spot) |
+| field | jump | `jump` (the small hop), `jumpBig`, `jumpBigForward`, `joyHop`, `jumpBack` (startled, "!"), `fall` (loop), `land` |
+| field | talk | `talk`, `nod`, `shake`, `shrug`, `think`, `point` |
+| field | gesture | `wave`, `bigWave`, `cheer`, `clap`, `fistPump`, `bowSmall`, `bow`, `bowDeep` |
+| field | emote | `taunt`, `angryFists`, `startled`, `shyTwist`, `sad`, `sadKneel` |
+| field | world | `lookAround`, `inspect`, `openChest`, `pickUp`, `leanWall`, `doorOpen`, `doorPull`, `ledgeClimbUp`, `giveItem`, `receiveItem` |
+| field | item | `drinkPotion` |
+| field | rest | `sit`, `standUp` (from the floor), `sitChair`, `standFromChair`, `kneel`, `crouch`, `squatLow`, `sleep`, `lie`, `getUp` (from lying) |
+
+Juno's game
+export is about 2 MB (the plain model about 120 KB), the all-moves one
+about 4.7 MB.
+
+## Character: `<name>.clips.json` (the clips sidecar)
+
+Written beside every character `.glb` that has clips (Export menu,
+Asset Locker, and the crowd, party and cast tools), for engines that
+drop glTF extras. The same data as the file's `extras.clips` and
+`extras.clipSet` (character_kit's `glbClipsSidecar(bytes)` makes it
+from any character .glb; the values below are an example):
+
+    {
+      "kind": "clips", "version": 1, "character": "Juno", "fps": 30,
+      "clipSet": { ...the file's clipSet... },
+      "clips": [
+        {"name": "battleIdle", "moveId": "battleIdle", "label": "...",
+         "loop": true, "duration": 1.6, "fps": 30, "scene": "battle",
+         "group": "idle", "role": "battleIdle", "weaponClass": "sword",
+         "loadout": "asCarried"},
+        ...
+      ]
+    }
+
+`clips` is in the file's animation order, one entry per clip, each its
+`extras` (above) plus `name`. In the Asset Locker it is
+`<id>.clips.json` beside `<id>.glb` in the models folder.
+
+## In Godot
+
+Godot (4.x) imports the .glb with its skeleton, clips and attach nodes,
+but two things need a line each:
+
+- **Looping.** Godot drops glTF animation extras, so every clip imports
+  as non-looping. Read `<name>.clips.json` and set the loop mode:
+
+      for c in JSON.parse_string(FileAccess.get_file_as_string(path))["clips"]:
+          if c["loop"]: player.get_animation(c["name"]).loop_mode = Animation.LOOP_LINEAR
+
+- **Baked light.** The light is baked into the vertex colours
+  (`COLOR_0`, linear) on unlit materials, and Godot's importer leaves
+  them unused, so characters, gear, rides and rooms import flat and
+  full-bright. Switch them on for each imported material (at runtime, or
+  in an `EditorScenePostImport` script):
+
+      material.vertex_color_use_as_albedo = true
+
+  (Leave `vertex_color_is_srgb` off: the colours are already linear.)
+
+## Swaying bones
+
+What hangs off a character gets chains of extra joints that a game's
+own spring / jiggle physics can swing; the export never animates them.
+
+| Part | Chains | Parent | When |
+|------|--------|--------|------|
+| Hair (long hair, ponytails, pigtails, braids, loose locs) | `hair_back`, `hair_L`, `hair_R` (what hangs behind, on the figure's left, on its right) | `head` | hair reaching 8 cm or more below the `head` joint on that side |
+| A top's tail hanging below the hips (long shirts, jerseys; coats) | `coat_back`, `coat_front` | `hips` | 8 cm or more below the hips |
+
+Each chain is 3 joints, `<chain>_0`, `_1`, `_2`: `_0` a child of the
+parent at the parent's height, each next one a child of the one before,
+a third of the way further down, in the middle of what hangs there.
+They come after the 17 in the skin (the 17 keep their names and order)
+and their nodes after everything else (mesh and attach nodes keep their
+numbers). Each has `extras.sway: true` and `extras.swayChain`.
+
+The vertices that hang there hand the share of their weight their
+parent joint had down the chain: fading from the parent into `_0` over
+the first third, from `_0` to `_1`, and from `_1` to `_2` at the tip.
+Other joints keep their shares (hair lying on the back still follows
+the chest as before). So with the chain unposed nothing changes: the
+bind pose and every clip look exactly as without the chains.
+
+`extras.swayChains`: one entry per chain, `name`, `joints` (top
+first), `parent`, `part` (`hair` or `coat`), `length` (metres it hangs
+below the parent) and suggested spring settings in the VRM / Godot
+spring-bone style: `stiffness` (pull back to rest), `damping` (drag,
+0-1), `gravity` (pull down). Hair: 0.8 / 0.4 / 0.2; coat: 1.5 / 0.5 / 0.3.
+
+A character with nothing hanging has the 17 joints only and no
+`swayChains`. (character_kit: `exportFacetGlb(..., swayBones: false)`
+leaves them out.)
+
+In Godot (4.5+), add a `SpringBoneSimulator3D` as a child of the
+imported `Skeleton3D` and give it one setting per chain:
+
+    var sim := SpringBoneSimulator3D.new()
+    skeleton.add_child(sim)
+    var chains = gltf_extras["swayChains"]  # or read them from the .glb
+    sim.setting_count = chains.size()
+    for i in chains.size():
+        var c = chains[i]
+        sim.set_root_bone_name(i, c["joints"][0])
+        sim.set_end_bone_name(i, c["joints"][-1])
+        sim.set_extend_end_bone(i, true)
+        sim.set_end_bone_length(i, c["length"] / 3.0)
+        sim.set_stiffness(i, c["stiffness"])
+        sim.set_drag(i, c["damping"])
+        sim.set_gravity(i, c["gravity"])
+
+(Godot keeps node extras as metadata on import; the file's extras are
+also readable from the .glb JSON chunk.) Add `SpringBoneCollisionSphere3D`
+/ capsules on `head`, `chest` and the thighs so hair and coat tails do
+not pass through the body.
+
+## Character: `<name>.character.json`
+
+The design itself (Asset Locker kind `character`). Load it in the Creator
+to change the character, or in Puppet Stage to use it there. It is the
+source; the .glb is what it builds.
+
+## Character: `<name>.png`
+
+A picture of the character in the chosen pose, on a plain background.
+
+## Ride: `<name>.glb`
+
+| What | Value |
+|------|-------|
+| Units / up | metres, +Y up |
+| Facing | the ride points along **+X** (a rider stands across it, facing +Z) |
+| Nodes | one node per piece under a root; wheels have `extras: {wheel: true, axis: 'Z'}` and turn about their own Z |
+| Materials | one unlit texture page, the baked light in `COLOR_0` |
+
+File extras: `ride`, `type`, `look`, `units`, `up`, `forward`,
+`triangles`, `vertices`, `textureSize`, `textureFilter`, `vertexColors`,
+`wheelRadius`, `frontFoot`, `backFoot`, `tailFoot` (where a rider's soles
+go: [x, y, z] in metres), `seat` (a seated ride's; see Attach points), and `design` (the whole ride design: the ride
+can be rebuilt from the .glb alone).
+
+## Vehicles: `<name>.glb` + `<name>.vehicle.json`
+
+The Vehicle Creator (Start menu) exports the vehicle (package
+`vehicle_kit`) as a .glb and, beside it, its game data as
+`<name>.vehicle.json`. The same game data is in the .glb's file extras, so
+either file is enough. Life-size, like the characters: a kart is about 2 m
+long and its seats fit Character Creator people from the smallest to the
+tallest (checked in `packages/vehicle_kit/test/fit_test.dart`). For a Micro
+Machines style game, build the world oversized; never shrink the vehicles.
+
+| What | Value |
+|------|-------|
+| Units / up / facing | metres, +Y up, the vehicle points along **+X** (its right side is +Z) |
+| Ground | wheels stand on Y = 0; a boat floats with its waterline at Y = 0 |
+| Nodes | one node per piece under a root (`body`, `cabin`, `glass`, `frame` or `hull`, `seats`, `steering`, `parts`, `lamps`, `motor`, `springs`); wheels `wheelFL`/`wheelFR`/`wheelRL`/`wheelRR` at their hubs with `extras: {wheel, axis: 'Z', radius, steer, drive}`, turning about their own Z |
+| Empty nodes | `seat_0`, `seat_1` (hips, `extras.driver`), `headlight_N` / `taillight_N` (`extras.direction`), `prop` (a boat's or an outboard's) |
+| Materials | one unlit texture page (glass is see-through: `alphaMode: BLEND`), the baked light in `COLOR_0`; lamps are baked at full light |
+
+Game data (file extras and the sidecar; `[x, y, z]` in metres):
+
+| Key | What |
+|-----|------|
+| `chassis`, `body` | which chassis and body (`kart`, `car`, `monster`, `boat`; `kart`, `sports`, `pickup`, `van`, `bug`, `speedboat`, `cabin`, `monster`, `hover`, `pod`) |
+| `seats` | each seat: `hip` (where a seated rider's hips joint goes, upright, facing +X), `cushionY`, `driver` |
+| `pedals` | the driver's pedal area (`min`, `max` box): feet go here |
+| `steeringWheel` | the driver's steering wheel hub |
+| `steerAxis` | front wheels steer about Y through their hubs; a boat steers by its prop (rudder) |
+| `wheels` | `node`, `hub`, `radius`, `width`, `steer`, `drive` (front wheels steer, rear wheels drive) |
+| `suspensionTravel` | each way, metres (kart 0.02, car 0.12, monster truck 0.35, boat 0) |
+| `massKg` | a hint (chassis plus body) |
+| `size`, `bounds` | the whole vehicle's box |
+| `collision` | `boxes` (the body, the frame or hull, the roof) and the wheels as cylinders (radius and width round each hub, axis Z) |
+| `lights` | `kind` (`head` / `tail`), `position`, `direction`, `color` |
+| `waterline`, `prop` | boats: the waterline's Y and where the prop is (start a wake there); an outboard on a car has a `prop` too |
+| `roofUnderside` | the Y under a roof, if the body has one |
+
+The sidecar also carries `kind: "vehicle.game"`, `version`, `name` and the
+`design` (Asset Locker kind `vehicle`): load it in the Vehicle Creator to
+change the vehicle.
+
+## Items: potions: `<name>.glb` + `<name>.item.json`
+
+The Item Creator (Start menu) makes game items, one family at a time
+(package `item_kit`). Its first family is **potions and drinks**: 26
+containers (a fantasy flask and vial, soda and sports bottles, cans,
+ramune, sake, a stoneware jug, a fish bottle, juice box, pouch, blood bag,
+2-litre and gallon jug), 15 caps, liquids, floaties, our own labels. It
+exports the item as a .glb and, beside it, its game data as
+`<name>.item.json`; the same data is in the .glb's file extras. Real size:
+a 12 oz can is 12 cm tall.
+
+| What | Value |
+|------|-------|
+| Units / up / front | metres, +Y up, the label's front faces **+Z** |
+| Ground | the item stands on Y = 0 (a fish bottle lies on its side, mouth +X; a blood bag hangs upside down, its spout tip at Y = 0) |
+| Nodes | one node per piece: `body` (the container; glass or clear plastic is a hollow shell with a real neck), `liquid`, `cap`, `cap2`, `wax`, `stopper`, `straw`, `spout`, `label`, `neckLabel`, `tag`, `emboss`, `drops`, `handle`, `fin`; `smoke` (spins about its own Y, `extras.motion: "smoke"`); each floatie its own node `floatie_N` / `bubble_N` / `marble`, at rest, `extras.motion` = `orbitz`, `boba`, `bubble` or `marble`; a carton's or opener's nodes have `extras.carrier` |
+| Empty nodes | `hold` (where a hand grips: on the axis, `extras.radius` = how thick it is there) and `spout` (where a mouth goes: the straw tip, the opening, a can's drink hole) |
+| Materials | one unlit texture page, the baked light in `COLOR_0`; see-through pieces are `alphaMode: BLEND` with their alpha in `baseColorFactor` (glass 0.35, frosted 0.7, liquid by clarity: clear 0.45, see-through 0.62, cloudy 0.88, opaque 1; smoke 0.4 double-sided); printed-on-glass labels are cut out (`MASK`) |
+
+Game data (file extras and the sidecar; `[x, y, z]` in metres):
+
+| Key | What |
+|-----|------|
+| `id` | the name as an id (`health_potion`) |
+| `family` | `potion` (keys, coins and gems: next section; later: chests, accessories, food, scrolls and books, bags) |
+| `container` | `flask`, `vial`, `sports`, `longneck`, `elixir`, `orbitz`, `embossed`, `sculpted`, `pet`, `faceted`, `barrel`, `milk`, `bottlecan`, `can16`, `can12`, `ramune`, `bulbs`, `sake`, `jug`, `fish`, `tube`, `juicebox`, `pouch`, `ivbag`, `twolitre`, `gallon` |
+| `material` | `glass`, `plastic`, `frosted`, `opaque`, `metal`, `ceramic`, `paper` |
+| `cap` | `screw`, `crown`, `sports`, `dome`, `foil`, `cork`, `wax`, `crystal`, `paper`, `straw`, `boba` (wide straw), `ramune`, `tab`, `spout`, `none` |
+| `label` | `none`, `wrap`, `sleeve`, `printed`, `sticker` |
+| `volumeMl`, `volumeHint` | what it holds, and a word for it: `sip` (< 100 ml), `small`, `regular`, `big`, `huge` (2.5 l and up) |
+| `liquid` | `color` (`#rrggbb`), `clarity` (`clear`, `translucent`, `cloudy`, `opaque`), `glow`, `fizz`, `fillMl` and `fill` (0..1 of `volumeMl`), `smoke` (`{color}` when it holds swirling vape smoke, else null) |
+| `floaties` | a list, each `kind`, `count`, `behaviour`, `color`: **`orbitz`** `suspended-drift` (light balls hanging all through the liquid, drifting, never settling), **`boba`** `sink-bounce` (dark pearls resting on the bottom, bouncing when shaken), `marble` `trapped-rattle` (a ramune's marble in its neck). Data only: a game decides what they mean (say Orbitz = an effect that lingers, boba = bonus chunks) |
+| `hold` | `point` and `radius`: where a hand grips and how thick it is there |
+| `spout` | where a mouth goes to drink |
+| `size`, `bounds` | the item alone (not its carton or opener) |
+| `carrier` | `none`, `carton` (a 12-pack tray beside it holding twelve of it), `opener` (a bottle opener on the ground beside it) |
+
+The sidecar also carries `kind: "item.game"`, `version`, `name` and the
+`design` (Asset Locker kind `item`): load it in the Item Creator to change
+the item. Every label is our own made-up brand in our pixel font, over our
+patterns; no real brand, logo or character.
+
+## Items: keys, coins, gems: `<name>.glb` + `<name>.item.json`
+
+The Item Creator's Type page has a **Family** row: potions and drinks,
+**keys**, **coins** and **gems** (package `item_kit`: `keys.dart`,
+`coins.dart`, `gems.dart`). They export like potions: the .glb (one unlit
+texture page, baked light in `COLOR_0`, one node per piece) and the same
+game data in its file extras and in `<name>.item.json` (`kind:
+"item.game"`, `version`, `name`, `design`). All art printed or stamped on
+them is our own pixel art; no real money, logos or characters.
+
+Shared keys: `units`, `up`, `front`, `id`, `family` (`key`, `coin`,
+`gem`), `material`, `hold` (`point`, `radius`), `size`, `bounds` (the item
+alone, not what is beside it), `extra`, and each named point below as
+`[x, y, z]` (also an empty node of that name in the .glb). There is no
+`spout` and no `liquid` for these families.
+
+**Keys** stand on their tip at Y = 0, bow up, flat face toward +Z, bit
+toward +X. Real size: about 7 cm long. Nodes: `stem` (tip, shaft and
+collar), `bow`, `bit`; with an extra, `keyRing` and the things on it
+(`ringKey0_*`, `ringKey1_*`, `keyCharm`), all with `extras.carrier`.
+
+| Key | What |
+|-----|------|
+| `bow` | `ring`, `oval`, `heart`, `clover`, `crown`, `fleur`, `wings`, `flower`, `wheel`, `hexagon`, `coin` (stamped disc), `twist` (two woven wire loops), `plastic` (rubber-capped head), `house`, `househex`, `housenotch` |
+| `bowFinish` | `metal`, `plastic`, `clear` (translucent: `alphaMode: BLEND`), `glow` (drawn at full light) |
+| `collar`, `shaft` | `none`, `rings`, `beads`, `twist`, `neck`; `round`, `pipe`, `blade`, `twisted` |
+| `bit` | `flagL`, `notched`, `stepped`, `heart`, `teeth` (modern cut), `comb`, `tubular` |
+| `metal` | `brass`, `bronze`, `rusty`, `chrome`, `worn` |
+| `opens` | a placeholder lock id, `lock_<id>`: a game replaces it |
+| `cutCode`, `cuts` | the cut pattern (the Bit page's slider) as a code (`T4821`) and the depths of its teeth or flag steps (0..1): a lock can match a key by them |
+| `lengthMm`, `glow`, `turnAxis` | its length; whether it glows; the axis it turns about in a lock (`[0, 1, 0]`) |
+| `tip`, `ring` | where it goes into a lock; the bow's hole (where a key ring goes); `hold` is the bow |
+| `extra` | `none`, `ring` (a ring with a house key and a small skeleton key), `tag`, `charm` (a star), `fob`, `card` (a keycard) |
+
+**Coins** stand on their edge on Y = 0, front face toward +Z (about 26 mm
+across; POGs and slammers 42 mm). Nodes: `coin`; beside it (`extras.carrier`)
+`stack`, `token` or `tickets`.
+
+| Key | What |
+|-----|------|
+| `shape` | `round`, `scallop`, `square`, `holed`, `hex`, `pog` (thin printed milk cap), `slammer` (thick) |
+| `rim` | `plain`, `milled` (reeded edge, in the geometry), `beaded`, `stepped` |
+| `faceStyle` | `stamped` (relief), `printed`, `holo` (rainbow foil) |
+| `front`, `back` | an icon (`star`, `heart`, `crown`, `moon`, `bolt`, `skull`, `cat`, `ghost`, `flame`, `gem`, `key`, `sun`), `value` (the number), `plain` |
+| `background` | `plain`, `burst`, `spiral`, `checker`, `rings`, `stars` |
+| `value`, `currency` | the face value (1, 5, 10, 25, 50, 100) and a hint: `gold`, `silver`, `copper`, `brass`, `iron`, `token` (plastic), `pog` (card) |
+| `diameterMm`, `thicknessMm`, `stack` | its size; how many coins in the stack beside it (0: none) |
+| `face` | the front face's middle |
+
+**Gems** stand point down: the culet, or the setting's foot, at Y = 0,
+the table up (about 12 mm across). Nodes: `gem` (see-through by clarity,
+like a potion's liquid: clear 0.45, see-through 0.62, cloudy 0.88, opaque
+1), `core` (the inner glow, full light), `setting`, `rock` (a cluster's).
+
+| Key | What |
+|-----|------|
+| `cut` | `round`, `emerald`, `princess`, `pear`, `marquise`, `oval`, `heart`, `trillion`, `cabochon`, `cluster` |
+| `carats`, `sizeMm` | a hint from its volume (at 3.52 g/cm³) and its width |
+| `color`, `clarity`, `glow` | `#rrggbb`; `clear`, `translucent`, `cloudy`, `opaque`; inner glow |
+| `setting`, `settingMetal` | `none`, `prong`, `bezel`; `gold`, `silver`, `rose`, `bronze`, `black` (null without a setting) |
+| `mount`, `table` | where a ring or amulet attaches it (the bottom middle, +Y up from there); the top of the table |
+
+Ten ready-made of each family are on the Load screen. Every combination
+the item_kit flush test builds (each bow with each shaft, each bit on each
+shaft, each coin shape with each rim, each cut with each setting) passes
+with no coplanar area and under 15 wrong pixels per 10000 (measured: keys
+at most 1.0, coins 0.4, gems 0).
+
+## Equipment: `<name>.glb` + `<name> - <slot> - <item>.glb`
+
+"Export with separate equipment" (Save page) writes the character without
+what it wears that moves with one joint, and each of those things as a
+.glb of its own, so a game can take them off and put them (or others)
+back on: an equip screen. With a controller they go into
+`Documents/Character Creator/<name> equipment/`; with a mouse the save
+dialog asks for the character's file and the rest go beside it.
+character_kit's `exportFacetWithEquipment` (one item:
+`exportEquipmentGlb(model, slot)`).
+
+What comes off (character_kit's `equipmentSlots`), and what stays:
+
+| Slot | Items | Goes on |
+|------|-------|---------|
+| `head` | hats, caps, beanies, crowns, bands, bows, horns, hair clips (and helmets to come) | `head_top` |
+| `face` | glasses, shades, face masks | `face` |
+| `ears` | earrings, studs, cuffs (dangling ones hang as at rest) | `ear_L` and `ear_R` (one piece each) |
+| `back` | bags and backpacks (they lean on the spine and chest or hips; made rigid on the one they follow most: `rigidFrom` lists what they leaned on) | `back`, or `waist` for a bum bag |
+| `wrists` | bracelets, watches, cuffs | `forearm_L` / `forearm_R` |
+| `hands` | rings | `hand_L` / `hand_R` |
+| stays in the character | clothes, shoes and socks (they bend), neck chains and chokers (they lie over the chest and neck as it bends), belts and wallet chains (hips and spine), jewels on locs (painted on the hair) | |
+
+The character `<name>.glb` is the plain character export without those
+items (every other mesh exactly as in the plain export). Its extras add
+`equipment`: `removed` (each item's `slot`, `part`, `label`, `attach`)
+and, if a hat or band that presses the hair came off, `hairFree`. The
+hair mesh `mesh_hair` stays as the Creator built it under the hat
+(pressed down inside it, so the hat goes back on over it cleanly); the
+extra mesh `mesh_hairFree` is the hair as it is with no hat on. A game
+shows `mesh_hairFree` while no hat is on and hides it while one is.
+
+Each item's .glb:
+
+| What | Value |
+|------|-------|
+| Units / up | metres, +Y up |
+| Nodes | a root named after the item (its label), holding one mesh node per piece, `piece_<attach>`, with `extras: {attach: <node>}` (two for a pair: earrings, a bracelet on each wrist) |
+| Frame | each piece's mesh is in the frame of its attach node in the bind pose: parent `piece_<attach>` to the character's node of that name with no transform of its own and it sits where the Creator draws it, following every move. An item of one piece can be put on whole (its root at the node) |
+| Size | made on this character, scale 1 (`sizedFor`); for another character rebuild it from `design` |
+| Materials | unlit (`KHR_materials_unlit`), `equipment`: the part of the character's page the item uses (whole texels), the baked light in `COLOR_0` (linear); a see-through slot's tinted parts as a blended `clear_<slot>` material |
+
+File extras: `equipment` (its label), `slot`, `part` (its part id),
+`attach` (its nodes), `units`, `up`, `forward`, `frame`, `sizedFor`,
+`triangles`, `vertices`, `textureSize` ([w, h]), `textureFilter`,
+`vertexColors`, `bounds`, and:
+
+- `hair` (head items): what the Creator did to the hair under it:
+  `pressedUnderHat` (everything above its edge pressed down inside it;
+  `hatLine`: `y`, `tilt`, `pad` in head heights above the chin),
+  `pressedUnder` (a band: hair that would come through tucked under it)
+  or `asIs`.
+- `rigidFrom`: the joints it leaned on when it is put on fewer (a bag).
+- `moversAtRest`: its moving parts (a propeller, dangling earrings),
+  written standing still.
+- `clear`: its see-through tint, if any.
+- `design`: `slot`, `part`, `clear` and `character` (the whole character
+  design): the item is that character wearing `part` in `slot`, so it
+  can be rebuilt.
+
+`packages/character_kit/test/equipment_export_test.dart` checks a hat,
+glasses, a backpack, earrings, bracelets and rings on Juno, Kei and Bo:
+put back on their nodes they land within 2 mm of where the character's
+own .glb draws them, at rest and in a pose, and the character without
+them has exactly their triangles fewer.
+
+### Armour
+
+There is no armour yet. An armour piece is an accessory part
+(`AccessoryPart`) whose facets each follow one joint, in a slot of
+`equipmentSlots`; it comes off by the joint it follows
+(`equipmentNode`): a helmet (the head) on `head_top`, shoulder pads (the
+upper arms) on `shoulder_L` / `shoulder_R`, bracers and gauntlets (the
+fore arms) on `forearm_L` / `forearm_R`, gloves (the hands) on `hand_L`
+/ `hand_R`, a breastplate or back plate (the chest) on `back`, a tasset
+(the hips) on `waist`. A slot of its own for armour (shoulders, arms)
+goes into `PartSlot.accessories` and `equipmentSlots`; nothing else
+changes.
+
+## Weapon / shield: `<name>.glb`
+
+A sword (or club) or a shield on its own, so a game can swap gear:
+character_kit's `exportGearGlb(WeaponDesign)`.
+
+| What | Value |
+|------|-------|
+| Units / up | metres, +Y up |
+| Frame | the frame of the attach node it goes on: a sword's blade along **+Z**, edges up (+Y) and down (-Y); a shield's face looking out along **+X**, its top +Y |
+| Size | made for Juno; another character carries it scaled by the attach node's `gearScale` (a sword by its hand width, `weaponScale`: hand width / 0.105 m, 0.7-1.2; a shield by its fore arm, `shieldScale`) |
+| Nodes | a root named after it, holding one mesh node (`mesh_weapon` or `mesh_shield`) and one empty node at the origin: `grip` for a sword (the middle of the fist that holds it; it goes on a character's `grip_R`) or `strap` for a shield (where its back lies on the fore arm; it goes on `shield_L`) |
+| Materials | unlit (`KHR_materials_unlit`), one PNG page (512 px, nearest), the baked light in `COLOR_0` (linear); see-through glass and plastic as blended `clear_<kind>` materials on the same page |
+
+The name (root node, scene, extras `gear`) is the gear's label with a
+word the colourway and the type share said once (`Steel pen`, not
+"Steel steel pen"): character_kit's `gearName`.
+
+File extras: `gear` (its name), `kind` (`sword` or `shield`), `carry`
+(`rightHand` or `leftForearm`), `units`, `up`, `forward`, `holdNode`
+(`grip` or `strap`), `sizedFor`, `triangles`, `vertices`, `textureSize`,
+`textureFilter`, `vertexColors`, `bounds` ([minX, minY, minZ, maxX, maxY,
+maxZ]), and `design` (the whole weapon design: it can be rebuilt from the
+.glb alone).
+
+## Props: `<name> - prop - <id>.glb`
+
+Things a move holds that only the stage draws (the potion bottle of
+`drinkPotion`). They are never part of the character's mesh: each is a
+.glb of its own, written beside the character by "Export with separate
+equipment" and by "Export 3D model with props" (Save page; with a
+controller into `Documents/Character Creator/<name> props/`, with the
+`.clips.json` sidecar). The plain exports write no prop files, but their
+clips still say which prop they show, so a game can use its own.
+`apps/character_creator/lib/src/held_props.dart` (`heldProps`) lists them;
+today: `potion` (`Potion bottle`, type `bottle`, on `grip_R`, held by
+`drinkPotion`). The rap moves (`rapMic`, `victoryMic`) pose a hand at the
+lips but the stage draws no mic, so there is no mic prop yet.
+
+| What | Value |
+|------|-------|
+| Units / up | metres, +Y up |
+| Frame | the frame of the attach node it goes on, baked for this character |
+| Nodes | a root named after it (`Potion bottle`), one mesh node per part (`potion liquid`, `potion glass`, `potion cork`) and one empty node at the origin: `grip` (the middle of the fist that holds it) |
+| Placing | parent the root to the attach node (`grip_R` or `grip_L`) and scale it by that node's `gearScale`, as a sword: it then sits where the Creator's stage draws it (within a millimetre) and follows every move |
+| Materials | unlit (`KHR_materials_unlit`), a flat `baseColorFactor` (linear) per part, no texture |
+
+File extras: `kind` (`prop`), `prop` (its id), `name`, `type`, `attach`
+(`grip_R` / `grip_L`), `hand` (`right` / `left`), `character` (whom it was
+baked for), `units`, `gearScale` (the one it was baked for), `triangles`,
+and `clips`: the clips that show it, each `{clip, show: [tIn, tOut]}`.
+
+In the character's .glb (and its `.clips.json`):
+
+- each clip that shows a prop has `props` in its extras: a list of
+  `{prop, attach, hand, show: [tIn, tOut]}`. `show` is when it is in the
+  hand, in seconds from the clip's start (today the whole clip: the
+  bottle appears at `tIn` and goes at `tOut`). Clips without a prop have
+  no `props`.
+- `clipSet.props`: per prop id, `label`, `type`, `attach`, `fileSuffix`
+  (` - prop - <id>.glb`, after the character's file name) and `clips`
+  (the clips of this export that show it).
+
+## Room: `<name>.room.json`
+
+The design (Asset Locker: Presets, kind `room`, with its picture; the
+Room Creator's Load screen). `packages/room_kit/samples/` has ten
+(four of them bigger spaces: `l_shaped_loft`, `big_hall`, `back_yard`,
+`mezzanine`).
+
+| Key | Value |
+|-----|-------|
+| `kind`, `version` | `room`, 3 (versions 1 and 2 still load: see below) |
+| `name` | the room's name |
+| `width`, `depth` | the grid's size in cells (6-80: up to 40 m) |
+| `cell` | metres a cell (0.5) |
+| `height` | wall height in metres (2.2-8.0) |
+| `floor`, `walls`, `ceiling` | finish ids (room_kit's `roomFinishes`; outdoors `walls` is the fence's look) |
+| `plan` | only when the floor is not the whole grid: one string a row of cells, back row first, `#` floor and `.` not (an L, a T, a courtyard). The floor is one piece; no two floor cells meet at a corner only |
+| `outdoor`, `fence`, `sky` | only outdoors: `outdoor: true`, the fence's height in metres (0: none, else 0.6-2.0), the sky's colour (`#RRGGBB`). No ceiling; doors in the fence are gateways (gaps), no windows |
+| `openings` | doors and windows: `id`, `kind` (`door`/`window`), `wall` (`back`, `left`, `right`, `front`: the way the wall's inside faces is the opposite: a `back` wall has the room in front of it), `line` (the grid line of the wall: z for back and front, x for the sides; left out for the grid's outer wall on that side: 0 for back and left, `depth` or `width` for front and right), `at` (cells along the wall: +x for back and front, +z for the sides, counted from the grid's edge), `width` (cells), `style`; doors also `open`, `swing` (`in`/`out`), `hinge` (`left`/`right`, seen from inside), `locked: true` when locked; a roll-up shutter `lift` (0 down, 0.5, 1 up) |
+| `objects` | `id`, `type` (room_kit's `roomObjects`), `x`, `z` (the footprint's first cell, after turning), `turn` (quarter turns anticlockwise from above; 0 faces +z), `on` (the id of what it stands on, or null for the floor), `tags`, `state` (its state's value, one of its type's states; left out when it has none), `flags` (the true/false flags it is drawn by: `on`, `open`, `alt`), `links`, `contents`, `text` (each left out when empty), `level: 1` when it stands on a deck |
+| `decks` | only when there are some (at most 4): `id`, `x`, `z`, `width`, `depth` (cells), `height` (its top, metres: 1.0-4.0 in steps of 0.2; indoors 2 m stays clear under the ceiling), `stairs`: each `id`, `kind` (`stairs`/`ramp`), `side` (the deck's edge it leaves from), `at` (cells along that edge, counted like an opening's), `width` (1-8 cells). Stairs and ramps run out from the edge, away from the deck, down to the floor |
+
+Grid: the room's middle is x = z = 0, the floor y = 0, the back wall at
+-z, the front at +z; cell (0, 0) is the back left corner.
+
+Tags: `light` (glows while on), `seat` (sit spots), `surface` (things
+can stand on it), `container` (a part opens; holds contents), `storage`
+(holds contents, nothing opens: a fridge, lockers, a storage box),
+`swap` (a second look, flag `alt`), `sound` (plays a clip when used),
+`trigger` (a wall switch, floor button, lever or key: used, it works
+what it links to), `readable` (a sign, book, poster or note: it has
+`text`). Doors (`door`) are openings. Stacking: one level, a small thing
+on a surface; at most 40 objects a room up to 576 floor cells (a 12 m
+square), one more for every 144 cells (36 m²) over that, 80 at most;
+doors and windows 8, one more for every 8 cells of wall over 96, 32 at
+most.
+
+### Bigger spaces (version 3)
+
+- **Walls follow the floor.** Each straight run of the floor's edge is
+  a wall (a rectangle has four, an L six). The runs go round one way
+  (back +x, right +z, front -x, left -z); at an outside corner a run
+  reaches on over the corner's square, at an inside corner it stops
+  short of it, so walls never overlap. Openings and wall things go on
+  any run.
+- **Big spaces.** Up to 80 × 80 cells (40 m). Floors, ceilings and
+  walls are cut in coarser triangles over 12 m (1 m, then 2 m) so a hall
+  costs about what a room does; the object budget grows with the floor.
+  A frame (1280 × 1080, the exact sort order): a full 12 m room of 40
+  objects 22-25 ms; a 40 m hall of 80 objects 23 ms from close up, 1 ms
+  seen whole; a 24 m hall of its 52 29 ms close up
+  (`packages/room_kit/tool/bigspace_time_test.dart`).
+- **Outdoors.** No ceiling; a fence (or none) in place of walls, its
+  doors gateways; ground finishes `grass`, `paving`, `asphalt`, the
+  fence look `hedge`; a sky colour.
+- **Decks (level 1).** A slab 0.2 m thick, its top in the floor's
+  finish, columns under its open corners and every 3 m along its open
+  edges, a 1 m parapet round its open edges (not along a wall, not where
+  stairs come up). Stairs: steps rise at most 0.2 m, 0.25 m deep or a
+  little more (`steps = ceil(height / 0.2)`, the flight `ceil(steps /
+  2)` cells long). Ramps rise 0.2 m a cell (1 in 2.5). Things stand on a
+  deck (`level: 1`) away from the stairs' top row; under a deck only
+  where its underside is 2 m up or more, never on stairs or a column.
+
+Reading versions 1 and 2: no `plan` (the whole grid is floor), indoors,
+no decks, every object on the floor; the rest as before.
+
+### Rides (the fun park)
+
+The Rides group (`room_kit/lib/src/ride_objects.dart`): hover-karts in
+four colourways (`rdKartCream`, `rdKartMint`, `rdKartMustard`,
+`rdKartPink`, 3 × 3 cells) with the rink's floor (`rdRinkFloor`, 6 × 6,
+lies under things), wall (`rdRinkWall`, 6 × 1) and corner
+(`rdRinkCorner`); the kiddie semi (`rdSemi`, 3 × 5) on its guide lane
+(`rdLane` 3 × 4 straight, `rdLaneCurve` an 8 × 8 quarter turn); the mini
+train's engine (`rdEngine`, 2 × 5) and car (`rdCar`, 2 × 4) on track
+(`rdTrack` 2 × 4, `rdTrackCurve` a 6 × 6 quarter turn); the biplane ride
+(22 × 22, 5.96 m: `rdBiplanes` with bodies A and B in turn,
+`rdBiplanesA` all body A, `rdBiplanesB` all body B; plane `i` always in
+colourway `i`: red/black, cream/charcoal, teal/cream, mustard/burgundy,
+pink/cyan, lilac/navy) and the carousel (`rdCarousel`, 14 × 14,
+4.96 m). Track and lane pieces lie under things like rugs, so the cars
+stand on them; tyres stand on the rail top (0.11 m) or lane floor
+(0.02 m).
+
+**State.** A ride is `off` or `running` (flags `running`, and `on` when
+it has bulbs or lamps: they light while it runs). Pieces have no state.
+
+**The `ride` tag** (`logic.ride`, object space, metres):
+
+| Key | Value |
+|-----|-------|
+| `kind` | `bumper` (a free car on a rink), `track` (a car that follows pieces), `spin` (turns round its middle), `piece` (track or lane) |
+| `speed` | metres a second along its path while running (karts: top speed) |
+| `wheelRadius` | its wheels' (spin them by distance: `rpm` below is at `speed`) |
+| `sweep` | the radius a game keeps clear round its middle |
+| `collide` | a bumper's round collision radius |
+| `track`, `gauge` | `rail` (gauge 0.60 m between rails) or `lane` (1.2 m between its banks) |
+| `guides` | a track car's front and back guide points `[x, z]`: sample the path there to turn the car (each car on its own) |
+| `lights` | a ride's marquee bulbs (below) |
+| `path` | a piece's centreline `[[x, y, z], ...]` from one end to the other, `y` the rail top or lane floor. Pieces join end to end: a game chains them by where their ends meet in room space |
+
+Seats (`logic.seat.spots`) carry `part`: the moving part the sitter rides
+(`hull`, `horse3`, `plane2`, `platform` for the chariot), its spot given
+with every part at rest. A biplane's plane has one spot (body A) or two
+(body B, the front cockpit's first), in plane order.
+
+**Moving parts** (`rideParts` on the object, and on each part's node):
+`part`, `parent` (the part it hangs on, nested the same way in the
+nodes: a carousel's `platform` carries the horses, the biplanes'
+`rotor` carries six `arm<i>`, each a `plane<i>` with its `prop<i>` and
+its bulbs `bulb<i>_<j>`; a plane's extras also carry `body` (`A` or
+`B`), `look` (its colourway: `red`, `cream`, `teal`, `mustard`, `pink`,
+`lilac`) and `seats` (1 or 2)),
+`pivot` (object space at rest), `axis`, `rpm` (turns a minute while
+running), `bob` (metres up and down either way), `rock` (radians either
+way about `axis`), `rate` (bobs or rocks a second), `phase` (radians
+in). At time `t` seconds a part turns `rpm·2π/60·t + rock·sin(2π·rate·t +
+phase)` about `axis` and lifts `bob·sin(2π·rate·t + phase)`; its node's
+translation is its pivot less its parent's, plus the lift. At rest
+(t = 0) horses stand at alternate heights and arms at their own angles.
+The Creator turns running rides this way (`RoomView.animateRides`).
+
+The karts' `leverL` / `leverR` (axis x) are for a game to tilt; the
+biplanes' `vane` swings on its own. The planes rise and fall by
+themselves (their arms' `rock`); riders do not steer them.
+
+**Marquee bulbs** (`ride.lights`, the biplanes': eight warm bulbs along
+each arm's top): `strings` (one an arm), `bulbs` (a string; bulb 0 at
+the hub), `circuits` (4: bulb `b` on circuit `b mod 4`), `cycle` (8 s a
+pattern), `gap` (0.3 s dark at each pattern's end), `offset` (steps each
+string runs behind the one before), `patterns` (`[{name, step}]` in
+order), `seed`, and the worn bulbs by part name: `dead` (never light),
+`tired` (flicker), `dim` (about 60%, more orange: their colour says so),
+`stuck` (lit the whole time it runs). Each bulb is a part
+`bulb<string>_<bulb>` on its arm, its extras `string` and `bulb`; its
+lit material swaps glow / dim. Off, all dim. Running, at `t` seconds:
+
+- pattern `patterns[floor(t / cycle) mod count]`, step
+  `n = floor((t mod cycle) / step)`, all dark once `t mod cycle >=
+  cycle - gap`; `m = n - string · offset`;
+- `chaseOut` (0.12 s): lit when `(b - m) mod circuits = 0`; `chaseIn`
+  (0.12 s): `(b + m) mod circuits = 0`; `alternate` (0.4 s):
+  `(b + m) mod 2 = 0`; `fill` (0.09 s): `k = m mod (bulbs + 3)`, lit when
+  `k < bulbs` and `b <= k`; `flash` (0.5 s): `n mod 2 = 0`; `twinkle`
+  (0.1 s): each bulb on or off at random every 1-3 steps; `armChase`
+  (0.3 s): `n mod strings = string`;
+- worn bulbs: dead never, stuck always; a tired one has, in each 4 s, a
+  1-3 s burst starting 0-2 s in, off in about half its 0.05 s slices,
+  and outside bursts catches late on a step in three (dark for its first
+  third).
+
+The random parts come from `seed` through room_kit's
+`RideLights.on(string, bulb, t)`, the one to call to match the Creator
+exactly; `RoomView.animateRides` plays them.
+
+### Arcade cabinets
+
+The Arcade group (`room_kit/lib/src/arcade_objects.dart`): the classic
+upright (`acUprightBlank`, 2 × 2 cells, 1.86 m), the sit-down driver
+(`acDriver<Colour>Blank`, burgundy or teal, 2 × 4), the enclosed pod
+(`acPod<Colour>Blank`, blue or red, 3 × 4), the sit-on motorbike
+(`acBike<Colour>Blank`, yellow or blue, 2 × 4), the motion simulator
+(`acSimBlank`, 5 × 5, 2.5 m) and queue posts with a rope
+(`acStanchions`, 3 × 1). Each cabinet is a light (`off`, `on`,
+`broken`): its screen, marquee and lamps glow while `on`, and it plays
+`sound: arcade`.
+
+**Art slots.** Every cabinet's artwork is a set of Pixel Forge files in
+`room_kit/assets/art`, named `<slot>_<set>.pixelforge.json`. The set
+`blank` ships (dark marquee, a dark CRT that glows deep blue when on, a
+plain panel, plain sides, empty decals). To add a game's artwork: draw a
+file for each slot of the cabinet at the size below, named with the new
+set (`ac_up_screen_zap.pixelforge.json`...), run
+`dart tool/bake_art.dart`, and add the set's name to `arcadeArtSets` in
+`arcade_objects.dart` (every cabinet then gets a `...Zap` version; a slot
+without a file falls back to the blank picture).
+
+| Cabinet | Slot | Texels | Metres | How it is laid on |
+|---|---|---|---|---|
+| Upright | `ac_up_marquee` | 48 × 14 | 0.54 × 0.17 | lit panel, top row up |
+| | `ac_up_screen` | 32 × 24 | 0.40 × 0.30 | lit screen |
+| | `ac_up_panel` | 48 × 17 | 0.60 × 0.215 | control panel overlay, top row toward the screen |
+| | `ac_up_side` | 36 × 76 | the whole side (0.874 × 1.862) | drawn as seen from the side on your left as you face the screen (the cabinet's front at the picture's right); the other side shows it mirrored so it follows the outline |
+| Driver | `ac_drv_screen` | 32 × 24 | 0.36 × 0.27 | lit screen |
+| | `ac_drv_strip` | 40 × 6 | 0.70 × 0.07 | the canopy's lit strip |
+| | `ac_drv_side` | 32 × 29 | 0.40 × 0.36 | cut-out decal on the canopy (clear texels are left out), both sides, unmirrored |
+| Pod | `ac_pod_screen` | 32 × 24 | 0.34 × 0.26 | lit screen |
+| | `ac_pod_side` | 40 × 28 | 0.70 × 0.50 | cut-out decal on the back half, both sides |
+| Motorbike | `ac_bike_screen` | 32 × 24 | 0.40 × 0.30 | lit screen |
+| | `ac_bike_marquee` | 48 × 8 | 0.62 × 0.08 | lit strip over the screen |
+| | `ac_bike_plate` | 16 × 14 | 0.22 × 0.18 | cut-out number plate on the tail, both sides |
+| | `ac_bike_cab` | 20 × 36 | the screen cabinet's side (0.42 × 0.77) | like `ac_up_side` |
+| Motion sim | `ac_sim_screen` | 36 × 27 | 0.44 × 0.33 | lit screen |
+| | `ac_sim_side` | 80 × 45 | the tub's side (2.0 × 1.12, y 0.86 to 1.98) | like `ac_up_side`; the blank set carries the silver and red stripe |
+
+The colourways' own pictures (`ac_drv_shell_<colour>`, `ac_pod_shell_<colour>`,
+`ac_bike_body_<colour>`, `ac_pod_glass`) are the shells' paint, not art
+slots: a new colourway is a line in `driverColourways`,
+`podColourways` or `bikeColourways`.
+
+**Seats** (`logic.seat.spots`): the driver's, the pod's and the bike's
+(`part: bike`) and the sim's (`part: tub`), one player each.
+
+**Parts a game turns** (nodes `<id>_<part>`, at rest as built):
+
+| Cabinet | Part | Axis | Range (radians either way) | Exported as |
+|---|---|---|---|---|
+| Driver | `wheel` (steering wheel) | its column, toward the driver | 2.36 | `axis`, `openAngle` on the node |
+| Motorbike | `bike` (leans on its pivot, under its belly) | z | 0.26 | `axis`, `openAngle` |
+| | `bars` (handlebars, on `bike`) | y | 0.45 | `parent`, `pivot`, `axis`, `range` |
+| Motion sim | `yaw` (turns on its column's ball) | y | 0.35 | `axis`, `openAngle` |
+| | `pitch` (on `yaw`) | x | 0.15 | `parent`, `pivot`, `axis`, `range` |
+| | `tub` (roll, on `pitch`: carries the tub, seat, bars) | z | 0.15 | `parent`, `pivot`, `axis`, `range` |
+
+Every part was checked turned to both ends of its range (no part passes
+through another). A child node's translation is its pivot less its
+parent's.
+
+### The boat pond
+
+The Pond group (`room_kit/lib/src/pond_objects.dart`): round ponds
+(`pdPondS` 6 m, 12 × 12 cells; `pdPondL` 10 m, 20 × 20; `...Railed` with
+the cream post railing on the rim), the railing alone (`pdRail`, a 2 m
+run with its post at the left end; `pdRailPost`, the end post: a run is
+rails then one post), the fountain (`pdFountain`, 3 × 3) and the
+lighthouse island (`pdLighthouse`, 7 × 6, its lamp 3.1 m over the
+water). A pond is a surface at its water height: the fountain and the
+island are small things, so placed inside a pond they stand on its water
+(`standsOn` the pond, y = the water height). The fountain and the
+lighthouse are `off` or `running` (`ride.kind: show`): running, the
+jet's spray bobs, its drops turn and bob, its ripple rings turn, the
+lamp room lights and its beam glint turns (`rideParts`, as for rides).
+`samples/riverflair_boat_pond.room.json` is the RiverFlair boat pond.
+
+**The `water` tag** (`logic.water`, object space, metres):
+
+| Key | Value |
+|-----|-------|
+| `surface` | a pond's water height over the floor (0.32; also its `surface.top`) |
+| `radius` | a pond's water radius (to the rim's inside); the fountain's spray radius |
+| `rim` | the rim's top over the floor (0.52) |
+| `outline` | the island's rock at the waterline, `[[x, z], ...]` round it (its collision) |
+| `top` | the island's rock top over the water (0.30) |
+| `solids` | the island's buildings, `[[x0, z0, x1, z1, height], ...]` (the lighthouse, the cabin) |
+
+### Room logic (version 2)
+
+**States.** Each thing has a list of states and is in one of them:
+
+| Thing | `state` values |
+|-------|----------------|
+| a light (lamps, the arcade, the vending machine) | `off`, `on`, `broken` |
+| a screen (TV, CRT) | `off`, `on`, `static` |
+| a container or storage (crate, desk drawer, TV stand, wardrobe, fridge, lockers, storage box) | `closed`, `open`, `locked`, `empty` |
+| a wall switch, a lever | `off`, `on` |
+| a floor button | `up`, `down` |
+| a door | `closed`, `open`, `locked` |
+| a roll-up shutter | `closed`, `half`, `open`, `locked` |
+
+The `flags` follow the state (`on` while `on` or `static`, `open`
+while `open` or `empty`; a locked door is shut). A key, a note, a chair
+have no state.
+
+**Links.** `links` on an object: `[{target, action}]`, `target` an
+object's or a door's id, `action` what using the object does to it:
+`toggle` (between its first two states: off/on, closed/open), `on`,
+`off`, `open`, `close`, `unlock` (leaves it `closed`), `lock`. A switch
+toggles a lamp, a lever opens a door, a key unlocks a chest. At most 8
+from one object; a target that is deleted takes its links with it.
+
+**Contents.** `contents` on a container or storage: `[{id, name,
+count}]` (`id` from the name: `Spray can` is `spray_can`; count 1-99, 12
+kinds at most).
+
+**Text.** `text` on a readable thing (200 characters at most).
+
+**Version 1 files** (`state` was the flags, `{"on": true}`) load
+unchanged: the state is read from the flags (`on` true: `on`, false:
+`off`; `open` true: `open`, false: `closed`).
+
+## Room: `<name>.glb`
+
+| What | Value |
+|------|-------|
+| Units / up | metres, +Y up; the room's front is +Z |
+| Floor | y = 0, the room centred on x = z = 0 |
+| Walls | whole, one node a run (`wall_back` ... when a side has one run, as in a rectangle; `wall_<side>_<line>_<from>` when it has more), `extras`: `wall` (its side), `inward` (a game cuts away the walls whose `inward` faces away from its camera), `line`, `cells` (from, to along it), `from`, `to` (its inside face's ends, [x, z] metres), `height`, `fence: true` outdoors; each with its cut-away stub (`stub_...`, `stub: true`) |
+| Decks | `deck_<id>` (its `_top` in the floor material, `_slab`, `_build`: columns, parapet, stairs and ramps), `extras`: `deck`, `level` (1), `cells` (x, z, width, depth), `height`, `top` (two corners [x, y, z]), `slab`, `parapet`, `columns` (cells), `stairs` (each `id`, `kind`, `side`, `cells` (floor cells it covers), `width`, `length`, `height`, `steps`, `stepRise`, `stepRun` (stairs) or `slope` (ramp), `down` (the way down, [x, y, z]), `bottom` and `top` (where its middle meets the floor and the deck: walk between them)) |
+| Objects | one node each (`obj_<id>`) placed and turned, `extras`: `object` (type), `id`, `label`, `cell`, `footprint`, `turn`, `standsOn`, `tags`, `logic` (each tag in full, object space: a light's `glow` point, `colour`, `range`; a seat's `spots` with `at` and `facing`; a surface's `top`; a container's moving `part`; a trigger's `kind` and `when: use`; a readable's `kind`), `state` (its value), `states` (the values it can take), `flags`, `links` (each `{target, action, node}`: `node` is the target's node name, `obj_<id>` or `door_<id>`), `contents` (on everything that holds things, `[]` when empty), `text` |
+| Moving parts | child nodes on their pivots (`<id>_lid`, `_doors`, `_drawer`), `extras`: `moves`, and `openAngle` + `axis` or `slide`; a ride's parts nest in the part they ride on (see Rides) |
+| Doors | `door_<id>` on its hinge, `extras`: `opening`, `tags: ['door']`, `state` (`closed`, `open`, `locked`; a shutter `half` too), `states`, `flags` (`{open}`; a shutter `{lift}`), `door: {width, height, swing, hinge, openAngle, axis}` |
+| Materials | unlit, the light baked into `COLOR_0`: `floor`, `walls`, `ceiling` (32 px PNG textures, nearest, repeating), `shell`, `objects`, `glow`, `glass` (blended) |
+
+File extras: `room`, `kind`, `units`, `up`, `forward`, `width`, `depth`,
+`height`, `cellSize`, `grid`, `floor`, `walls`, `ceiling`, `objects`,
+`plan` (the rows, as in the JSON, always), `outline` (the floor's edge as
+closed loops of [x, z] metres, going round as the walls do: a game's
+walkable area and navmesh border), `wallRuns` (each `name`, `wall`,
+`line`, `from`, `to`), `outdoor` (and `fence`, `sky` outdoors), `levels`
+(`[{level: 0, height: 0}, {level: 1, decks: n}]`), `decks` (as on the
+deck nodes), `triangles`, `vertices`, `textureSize`, `textureFilter`,
+`vertexColors`, and `design` (the whole room JSON: it can be rebuilt
+from the .glb). `packages/room_kit/test/room_kit_test.dart`,
+`logic_test.dart` and `bigspace_test.dart` check it.
+
+**In Godot** (4.4 and later keep each node's glTF extras as its `extras`
+meta):
+a switch's link, worked when the player uses it:
+
+    func use(obj: Node3D) -> void:
+        var x: Dictionary = obj.get_meta("extras", {})
+        for link in x.get("links", []):
+            var target := room.find_child(link["node"], true, false)
+            var t: Dictionary = target.get_meta("extras", {})
+            match link["action"]:
+                "toggle": t["state"] = "on" if t["state"] == "off" else "off"
+                "unlock": t["state"] = "closed"
+                _: pass  # on, off, open, close, lock: set that state
+            target.set_meta("extras", t)
+            print(obj.name, " ", link["action"], " ", target.name, ": ", t["state"])
+
+(For doors and containers, `toggle` swings between `closed` and `open`;
+show a door open by turning `door_<id>` `openAngle` about Y, a lid by
+its part's `openAngle` about its `axis`.)
+
+## Attach points
+
+What a game needs to hold a weapon or sit on a ride (approved by the
+owner 2026-12-08). Each is an empty glTF node (no mesh), a child of a
+joint, so it follows every move. They come after the joints and the mesh
+nodes in the character .glb (file extras `attachPoints` lists them); each
+has `extras: {attach: <its name>}`. Given at rest (the character facing
++Z, its left +X):
+
+| Node | Parent | Where |
+|------|--------|-------|
+| `grip_R` / `grip_L` | `handR` / `handL` | the middle of the closed fist (character_kit's `fistGrip`); +Y up the fore arm, +Z along the grip (the way a held blade points), the grip leaning 20 degrees down in the fist (`swordSeat`, as the Creator holds a sword) |
+| `back` | `chest` | between the shoulder blades, on the back, for a sheathed sword or a backpack |
+| `hip_R` / `hip_L` | `hips` | on the sides of the hips, for a holster |
+| `head_top` | `head` | the top of the skull (hair can stand above it), for hats and helmets |
+| `shield_L` | `lowerArmL` | the shield strap half way down the left fore arm, on its outside; +X out of the arm (the way a strapped shield faces), +Y up the fore arm |
+| `face` | `head` | the bridge of the nose: on the face at the eyes' height, for glasses and masks |
+| `ear_L` / `ear_R` | `head` | the ear lobes, for earrings |
+| `shoulder_L` / `shoulder_R` | `upperArmL` / `upperArmR` | on top of the shoulder joint, for shoulder pads |
+| `forearm_L` / `forearm_R` | `lowerArmL` / `lowerArmR` | half way down the fore arm, on its axis, for bracelets, bracers and gauntlets |
+| `hand_L` / `hand_R` | `handL` / `handR` | the wrist joint itself, for rings and gloves |
+| `waist` | `hips` | the front of the hips in the middle, for a bum bag or a buckle |
+
+Only `grip_R`, `grip_L` and `shield_L` are turned; every other node has
+the character's own axes (+Y up, +Z forward, +X its left). character_kit's
+`facetAttachJoint` lists each node's joint.
+
+`grip_R`, `grip_L` and `shield_L` carry `extras.gearScale`: how much a
+weapon .glb (made for Juno's hands) is scaled on this character (by its
+hand width for the grips, its fore arm for the shield).
+
+Putting gear on: parent the weapon .glb's root to `grip_R` (its `grip`
+node is the root's origin) or the shield's to `shield_L` (its `strap`),
+scale it by `gearScale`, and it sits where the Creator draws it
+(`packages/character_kit/test/attach_points_test.dart` checks it, at
+rest and in a pose). The Creator also turns a strapped shield about the
+node's X while a move plays so it stays the right way up; that turn is
+baked into every clip as a rotation track on `shield_L` (see Animations),
+so a shield parented there needs nothing more.
+
+Rides: one with a seat (scooters and bikes) has an empty `seat` node
+under its root, `extras: {attach: 'seat'}`, also in the file extras as
+`seat` ([x, y, z]): where a seated rider's hips go. Boards have none
+(their riders stand on the foot points).
+
+## Portraits
+
+Dialogue-box and menu pictures, made headless by `tool/portraits_test.dart`:
+a face (head and shoulders) and a bust (to mid-chest) for every mood in
+the app's list (plus `neutral`), PNG with a transparent background, one fixed
+camera (square-on, turned a touch) and light, in the `ps1` and `clean` looks.
+
+    cd apps/character_creator
+    flutter test tool/portraits_test.dart --dart-define=CHAR=Juno --dart-define=OUT=/some/dir
+
+Options: `CHAR=` a design `.json` path, a Locker preset name, or Juno / Kei /
+Bo (comma-separate several); `OUT=` folder; `MOODS=` a subset (`joy,panic`);
+`LOOK=` `ps1`, `clean` or both; `SIZES=` face sides, default `256` (add `128`);
+the bust is 1.5 times as tall (256x384). `LOCKER=` names another Asset Locker.
+
+Per character it writes `<OUT>/<name>/<look>/face_256_<mood>.png`,
+`bust_256_<mood>.png`, `index.json` and two contact sheets. The index is
+`{character, camera, looks: {<look>: {face_256: {<mood>: <file>}, bust_256: ...}}}`,
+file paths relative to the character's folder.
+
+## Crowds
+
+NPC townsfolk and enemy colour variants, made headless by `tool/crowd_test.dart`:
+random characters kept under a triangle budget, each as a `.glb` with its
+design JSON and (optionally) a neutral face portrait.
+
+    cd apps/character_creator
+    flutter test tool/crowd_test.dart --dart-define=OUT=/some/dir --dart-define=COUNT=8 --dart-define=VARIANTS=2 --dart-define=PORTRAITS=1
+
+Options: `COUNT=` characters (default 20); `SEED=` start seed (same seed, same
+crowd; default 1000); `OUT=` folder; `MAXTRIS=` triangle budget (default 1000: a
+too-heavy character first loses its outer layer, then accessories and
+necklaces, then is rerolled); `VARIANTS=` recoloured copies per character
+(`<name>_v1`...: same design, other cloth/hair/jewel colours, same skin and
+eyes); `PORTRAITS=1` also writes a 256x256 neutral face. Names are generated
+and never an origin's or one in the Asset Locker (which is only read).
+
+Each `.glb` is made by the app's own export (`facetGlbJob`), so it carries
+the game clips. Writes `<OUT>/<name>/<name>.glb`, `<name>.clips.json`,
+`<name>.character.json`, `<name>.png` and
+`<OUT>/index.json`: a list of `{name, seed, variant, triangles, height, glb,
+clips, design, portrait}`, paths relative to OUT.
+
+## Effects: `<name>.png` + `<name>.vfx.json`
+
+Game effects (JRPG style) made entirely in code by `packages/vfx_kit`: no
+bought or downloaded art. Engine-agnostic: a flipbook sprite sheet plus a
+JSON sidecar. Made headless by `tool/fx_export_test.dart`:
+
+    cd apps/character_creator
+    flutter test tool/fx_export_test.dart --dart-define=OUT=/some/dir
+
+Options: `OUT=` folder (default `build/fx`); `FRAME=` frame size in pixels
+(default 64). Also writes `fx.png`, `smoke.png` and `emotes.png`, preview
+sheets for people (dark/grey background, not for games).
+
+Effects now: `heal_sparkles` (looping rising green/gold twinkles, stand it
+at the feet), `hit_spark` (one-shot white burst: streaks, flash, shock
+ring), `smoke_puff` (one-shot grey puff, alpha), `magic_ring` (looping
+blue-violet ring with motes).
+
+**Smoke family** (vape magic: characters inhale and blow coloured smoke;
+all alpha-blended, dithered, authored white):
+
+| effect | what | pivot |
+|---|---|---|
+| `smoke_cloud_big` | one-shot fat billowing cloud that engulfs head and shoulders, curls peel off the edge | the head |
+| `smoke_jet` | one-shot exhale: narrow stream that widens and breaks into billows; `aimDegrees` 0 | the cast point |
+| `smoke_rings` | one-shot chain of three drifting shaded rings; `aimDegrees` 0 | the cast point |
+| `smoke_wisps` | one-shot thin curling tendrils as smoke dissipates | where the smoke was |
+| `smoke_haze` | looping slow lingering haze | the floor / scene |
+| `smoke_burst_hand` | one-shot cloud bursting out around a point | the palm |
+| `smoke_trick` | one-shot dense rope that loops in the air, holds, then drifts and fades; `aimDegrees` 0 | the cast point |
+
+Each is also exported tinted: `<name>_cyan.png` / `<name>_violet.png` (+
+sidecars). Clouds are drawn as lobed `billow` sprites lit from the upper
+left (white tops, cool grey undersides); a tint colours the body and
+shadows while lit tops stay whiter. Aimed effects carry `aimDegrees` (the
+direction they point as authored, 0 = right): rotate the billboard about
+its pivot by (wanted direction - aimDegrees), or mirror it for left.
+
+**Spell and item effects** (vape magic: all magic is cast by blowing smoke,
+so each spell is smoke plus the element's own shapes; alpha-blended and
+dithered unless noted). Elements come as a cast and an impact:
+`<element>_cast` is a smoke jet from the cast point (`aimDegrees` 0, pivot on the
+cast point = the jet's start), `<element>` is the impact at the target (pivot on the target's
+feet).
+
+| effect | what |
+|---|---|
+| `vape_lightning_cast` / `vape_lightning` | dark storm smoke with crackles / a big storm cloud sparking and firing jagged bolts down onto the target |
+| `vape_water_cast` / `vape_water` | thick deep-blue smoke with white-rimmed curling wave crests (woodblock style) rolling out / a wave that crashes with foam |
+| `vape_fire_cast` / `vape_fire` | red-orange smoke curling into flame tongues with yellow-white rims / smoke igniting into flames and sparks |
+| `vape_earth_cast` / `vape_earth` | brown smoke blown down that spreads along the ground (the ground is 1 m below the mouth) with shaking debris / dust, rock spikes and chunks erupting |
+| `vape_ice_cast` / `vape_ice` | frosty pale-blue vapour with ice shards and glints / vapour freezing into a faceted crystal cluster |
+| `vape_wind` | smoke swept into curved gust streaks (aimed) |
+| `vape_holy`, `vape_dark`, `vape_poison` | luminous white pillar with gold motes; swirling black-violet smoke; sickly green smoke with bubbles |
+| `vape_heal`, `vape_barrier`, `vape_revive` | soft green healing vapour; swirling shell with hexagons; warm vapour with falling feathers |
+| `buff_up`, `debuff_down`, `level_up`, `item_pickup`, `coin_burst`, `critical_flash` | additive (coins alpha): rising green arrows; falling red arrows; flash, ring, stars; sparkle pop; tumbling coins; big white impact star |
+
+**Batch 2.** Casts for the non-elemental spells: `vape_wind_cast`,
+`vape_holy_cast`, `vape_dark_cast`, `vape_poison_cast`, `vape_heal_cast`,
+`vape_barrier_cast`, `vape_revive_cast` (smoke jets from the cast point,
+`aimDegrees` 0, pivot on the cast point, each in the spell's colour). The old ids
+(`vape_wind`, `vape_holy`, ...) stay as the impacts, unchanged (no renames).
+`buff_up` / `debuff_down` are now alpha-blended chunky arrows (green and
+gold up; purple and red down) with a few sparkles; `coin_burst` throws big
+gold coins that tumble, land and bounce twice (frame 1.8 m, ground 0.45 m
+below the pivot); `vape_earth_cast` has denser debris and dust;
+`vape_revive` has big white-gold rocking feathers.
+
+**Status loops** (looping, sit on a character; pivot noted): `poison_bubbles`
+(waist), `sleep_zzz` (just above the head, floating Z letters), `stun_stars`
+(head centre, stars circling), `confuse_swirl` (head, rising spiral),
+`burn_embers` (waist, additive), `freeze_frost` (body centre, additive).
+`status.png` is their preview sheet. New sprites `bigArrow` and `letterZ`.
+
+New sprites: `flame`, `shard`, `bolt` (hangs up from the origin, length 2 x
+size), `rock`, `feather`, `arrow`, `coin`, `hex`, `crest` (hooked wave/flame
+curl with a bright rim). Aimed ones (`streak`, `flame`, `shard`, `arrow`,
+`crest`) point along their motion. New optional emitter key `offset`
+`[x, y]` (metres) shifts the spawn point. `spells.png` is the preview sheet.
+
+**Batch 3** (all one-shots unless noted; `tool/b3.dart` in vfx_kit makes the
+preview sheet). Weapon hits, pivot on the point of impact: `sword_slash`
+(bright arc trail), `heavy_slash` (wide warm arc, sparks, ring), `pierce`
+(thrust streak into a flash, `aimDegrees` 0, pivot at the tip), `blunt_hit`
+(alpha: shock rings and dust), `shield_block` (flash, hexagon and ring,
+sparks), `parry_clang` (cross flash and sparks), `punch_impact`,
+`kick_impact`. Bigger impacts for strong spells: `vape_fire_big`,
+`vape_ice_big`, `vape_lightning_big`, `vape_water_big`, `vape_earth_big`
+(the element impact with more and bigger lobes, a wider frame and a second
+wave; same pivot rule as the small ones; listed with Vape spells). Field
+effects (alpha, pivot at the feet unless noted): `footstep_dust`,
+`landing_dust`, `splash_small` (water step), `save_point_glow` (looping
+pillar of soft vapour with motes, pivot at the base), `teleport_in` /
+`teleport_out` (vapour swirling in / out around a pillar flash),
+`chest_open_sparkle` (additive gold stars, pivot at the opening),
+`door_dust` (pivot mid doorway).
+
+**Batch 4** (one-shots, additive unless noted; `tool/b4.dart` makes the
+preview sheet). Big tiers for the other vape spells: `vape_wind_big`,
+`vape_holy_big`, `vape_dark_big`, `vape_poison_big` (same anchor as the
+small ones). Status-on-hit flashes, played once when a status lands:
+`poison_hit`, `burn_hit`, `freeze_hit` (anchor chest), `sleep_hit`,
+`stun_hit`, `confuse_hit` (anchor head); each is a flash, a ring and a
+spray in the status colour. Items: `potion_drink_glow` (pink) and
+`ether_glow` (blue), rising sparkles at the chest; `elixir_burst` (gold
+burst and rings, chest); `phoenix_down_rise` (alpha: flame-coloured vapour,
+red-gold feathers and flames rising, anchor feet); `bomb_throw_explosion`
+(flash, shock ring, flames and sparks, chest). Misc, all anchored at the
+chest: `miss_whiff` (alpha, aimed right: swooshes and puffs), `guard_up`
+(ring and hexagons snapping out around the body), `counter_flash` (warm
+star flash, inward ring, streaks).
+
+**Batch 5** (`tool/b5.dart` makes the preview sheet). Combo vape spells,
+each a cast (jet from `castPoint`, reach 2.5 m, `travelSeconds`) plus an
+impact: `vape_steam` (fire+water, hips), `vape_thunderstorm`
+(lightning+water, feet), `vape_magma` (fire+earth, hips), `vape_blizzard`
+(ice+wind, hips), `vape_toxic_fog` (poison+dark, hips), `vape_radiant`
+(holy+wind, feet); casts are `<id>_cast`. Smoke-ring tricks as spells (casts
+only): `vape_ring_shot_cast`, `vape_ring_barrage_cast`,
+`vape_jellyfish_cast`, and `vape_french_inhale` (anchor mouth: smoke drawn
+in around nose and lips). Combat: `block_spark_big`, `crit_star_burst`
+(chest), `ko_spiral` (head), `revive_beam`, `level_up_column` (feet). World
+loops: `quest_marker_bounce` (chevron, anchor head), `interact_sparkle`
+(chest), `save_crystal_glow` (feet). All sit in the Vape spells (`vape_`)
+or Effects groups.
+
+**Sheet:** one row of square frames, transparent, straight (not
+premultiplied) alpha, PS1-era look: drawn at half resolution with hard
+pixels, 15-bit colour; smoke has Bayer-dithered transparency. Sample with
+nearest filtering.
+
+**Sidecar** (`format: "vfx-flipbook/1"`):
+
+| key | meaning |
+|---|---|
+| `image` | the sheet's file name |
+| `frameWidth`, `frameHeight`, `frameCount`, `columns`, `rows` | layout (rows is 1) |
+| `fps`, `loop` | playback; one-shots start empty and should be removed after the last frame |
+| `blend` | `additive` (glows: use additive blending; alpha holds brightness, so plain alpha over dark scenes also works) or `alpha` |
+| `premultipliedAlpha` | always false |
+| `billboardMetres` | suggested camera-facing quad size in metres (the frame covers this much world) |
+| `pivot` | `[x, y]` 0..1 in the frame (0,0 = top-left): the point to place on the target (feet for heal, impact point for hits) |
+| `tint` | only on tinted variants: the `#AARRGGBB` colour multiplied in (already baked into the PNG) |
+| `aimDegrees` | only on aimed effects (jets, rings, tricks): the direction the effect points in the sheet, degrees, 0 = right, 90 = up |
+| `effect` | the full effect description, so a game can rebuild it as real particles |
+
+`effect` holds `frames`, `fps`, `loop`, `blend`, `billboardMetres`,
+`pivot`, `pixelScale`, `dither`, `seed`, optional `tint` and `aimDegrees`,
+and `emitters`. Each emitter:
+`shape` (`point`, `circle`, `ring`, `box`) with `radius`/`width`/`height`;
+`burst` count at `burstAt` seconds and `rate` per second; `life` and `speed`
+`[min, max]`; `direction` and `spread` in degrees (0 right, 90 up) or
+`outward` from the origin; `gravity` (m/s^2 on y, + rises) and `drag`
+(velocity lost per second); `sprite` (`dot`, `star`, `streak` (stretched
+along motion; size is its length), `puff`, `ring`, `billow` (cluster of
+round lobes, shaded), `torus` (shaded smoke ring)); `size` as `[[t,
+metres], ...]` and `colour` as `[[t, "#AARRGGBB"], ...]` over life (t 0..1,
+linear between keys); `sizeJitter`; `spin` `[min, max]` deg/s (random
+sign); `twinkle` depth and `twinkleHz`. Optional (absent = off): `stretch` (sprite
+is 1 + stretch * speed times longer along its motion), `curl` `[metres,
+turnsPerSecond]` (swirl radius growing over life), `trail` `[count,
+seconds]` (older copies along the path, smaller and fainter), `emitFor`
+(seconds the `rate` runs for), `orbit` `[radius, turnsPerSecond,
+drift m/s]` (the spawn point circles from the origin while sliding right).
+Space is the billboard plane in
+metres, +y up, origin at the pivot.
+
+### Emote bubbles: `emote_<name>.png` + `.vfx.json` + `.pixelforge.json`
+
+Old-JRPG speech bubbles that pop up above a head: `exclaim`, `question`,
+`sad`, `heart`, `anger`, `sweat`, `music`, `dots`, `zzz`, `idea`. Pixel
+art authored as grids in `packages/vfx_kit/lib/src/emotes.dart`, Sega
+Genesis 9-bit palette only (channels 0, 36, 73, 109, 146, 182, 219, 255;
+the orange accent is on that grid too). 24x24 frames, 4-frame pop-in
+(grow, overshoot up, settle), then hold the last frame.
+
+Same sidecar format, with `kind: "emote"`, `blend: "alpha"`, `loop: false`,
+`holdLastFrame: true`, `frameDurationsMs`, `filter: "nearest"`,
+`billboardMetres` 0.45, `pivot` at the bubble's tail tip and
+`offsetAboveHeadMetres` (put the pivot that far above the head top).
+`emote_<name>.pixelforge.json` is the same emote as a Pixel Forge sprite
+(open it there to edit); `genesis_emotes.palette.json` is the palette.
+
+Next step: an "Effects" page in the Creator to preview, tune and export
+these (and more effects: flames, lightning, ice).

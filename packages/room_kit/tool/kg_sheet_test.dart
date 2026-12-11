@@ -1,0 +1,206 @@
+// Pictures and numbers for the skater bedroom (the owner's concept pack):
+// every skater object checked against a depth-buffered drawing (wrong
+// pixels per 10000, coplanar area) and drawn from four sides, the room
+// at the Creator's camera and from the doorway with Juno by the bed.
+//
+//   flutter test tool/skater_sheet_test.dart --dart-define=OUT=some/dir \
+//     [--dart-define=PART=progress|objects|room|all]
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:character_kit/facet.dart';
+import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/flush_check.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:room_kit/room_kit.dart';
+
+import '../test/flush_subjects.dart';
+
+Future<void> _png(ui.Image img, String path) async {
+  final b = await img.toByteData(format: ui.ImageByteFormat.png);
+  File(path).writeAsBytesSync(Uint8List.sublistView(b!));
+}
+
+/// The Creator's corner camera on [d] (room_stage.dart's RoomCam).
+Camera creatorCam(RoomDesign d, {double yaw = 0.75, double pitch = -0.6}) {
+  const fov = 40.0;
+  final k = math.tan(fov / 2 * math.pi / 180);
+  final span = math.max(d.widthM, d.depthM);
+  final dist = span * 1.1 / 2 / k + span * 0.25;
+  final c = Camera(yaw: yaw, pitch: pitch, fov: fov, near: 0.05);
+  c.position = Vector3(0, d.height * 0.3, 0) - c.forward * dist;
+  return c;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  const out = String.fromEnvironment('OUT', defaultValue: 'build/kg');
+  const part = String.fromEnvironment('PART', defaultValue: 'all');
+  bool want(String p) => part == 'all' || part == p;
+  final r = Renderer();
+
+  double shoot(
+    ui.Canvas canvas,
+    Scene scene,
+    Camera cam,
+    double x,
+    double y,
+    int size,
+  ) {
+    canvas.save();
+    canvas.translate(x, y);
+    canvas.clipRect(ui.Rect.fromLTWH(0, 0, size.toDouble(), size.toDouble()));
+    canvas.drawRect(
+      ui.Rect.fromLTWH(0, 0, size.toDouble(), size.toDouble()),
+      ui.Paint()..color = const ui.Color(0xFF8C8C96),
+    );
+    final f = flushFrame(
+      r,
+      scene,
+      cam,
+      size,
+      canvas: canvas,
+      options: const RenderOptions(fog: false, wobble: false),
+    );
+    canvas.restore();
+    return f.per10k;
+  }
+
+  Future<void> save(ui.PictureRecorder rec, int w, int h, String name) async {
+    final img = await rec.endRecording().toImage(w, h);
+    Directory(out).createSync(recursive: true);
+    await _png(img, '$out/$name');
+    img.dispose();
+  }
+
+  List<RoomObjectType> kgTypes() => [
+    for (final t in roomObjects)
+      if (t.id.startsWith('kt') || t.id.startsWith('gr')) t,
+  ];
+
+  Future<void> sheet(List<RoomObjectType> types, String name) async {
+    final report = StringBuffer();
+    const cell = 220, cols = 8;
+    final rows = (types.length / 2).ceil();
+    final rec = ui.PictureRecorder();
+    final canvas = ui.Canvas(rec);
+    for (final (i, t) in types.indexed) {
+      for (final s in [
+        {'on': true, 'open': false},
+        if (t.tags.light != null) {'on': false},
+      ]) {
+        final n = objectNode(t, state: s);
+        final res = checkSubject(
+          FlushSubject('obj:${t.id} $s', flushScene()..root.add(n), n),
+        );
+        report.writeln(res);
+      }
+      final n = objectNode(t);
+      final scene = flushScene()..root.add(n);
+      final b = visibleBounds(n)!;
+      for (var k = 0; k < 4; k++) {
+        final at = (i * 4 + k);
+        shoot(
+          canvas,
+          scene,
+          flushCamera(b, 0.6 + k * math.pi / 2, k.isEven ? -0.45 : -0.2),
+          (at % cols) * cell.toDouble(),
+          (at ~/ cols) * cell.toDouble(),
+          cell,
+        );
+      }
+    }
+    await save(rec, cols * cell, rows * cell, '$name.png');
+    File('$out/$name.txt').writeAsStringSync(report.toString());
+    // ignore: avoid_print
+    print(report);
+  }
+
+  test('kitchen and garage objects: checked and drawn', () async {
+    if (!want('objects')) return;
+    await sheet(kgTypes(), 'kg_objects');
+  }, timeout: const Timeout(Duration(minutes: 20)));
+
+  test('progress: the first objects drawn and checked', () async {
+    if (!want('progress')) return;
+    await sheet([
+      for (final t in kgTypes())
+        if (const {'ktFridge', 'ktRange', 'grArcade', 'grLockers'}
+            .contains(t.id))
+          t,
+    ], 'kg_progress');
+  }, timeout: const Timeout(Duration(minutes: 10)));
+
+  Future<(Scene, RoomView)> roomScene(RoomDesign d) async {
+    final v = await instantiateRoom(buildRoomModel(d));
+    final scene = Scene(
+      sky: 0xFF8C8C96,
+      ambient: 0xFF8A8494,
+      sunDirection: Vector3(-0.3, -1, -0.5),
+      sunColor: 0xFFE8E2D6,
+      fogNear: 60,
+      fogFar: 90,
+    )..root.add(v.root);
+    v.light(scene);
+    return (scene, v);
+  }
+
+  Future<void> room(
+    RoomDesign d,
+    String name,
+    (double, double) junoAt,
+    (double, double) eyeAt,
+    double eyeYaw,
+  ) async {
+    final (scene, v) = await roomScene(d);
+    final juno = await instantiateFacet(FacetModel.build(junoDesign.toSpec()));
+    final (jx, jz) = d.cellCentre(junoAt.$1, junoAt.$2);
+    juno.root.position = Vector3(jx, 0, jz);
+    juno.root.rotation = Quaternion.axisAngle(Vector3(0, 1, 0), -2.4);
+    scene.root.add(juno.root);
+    const size = 720;
+    final rec = ui.PictureRecorder();
+    final canvas = ui.Canvas(rec);
+    final cam = creatorCam(d);
+    v.cutaway(cam.forward);
+    final a = shoot(canvas, scene, cam, 0, 0, size);
+    final (ex, ez) = d.cellCentre(eyeAt.$1, eyeAt.$2);
+    final eye = Camera(yaw: eyeYaw, pitch: -0.2, fov: 62, near: 0.05);
+    eye.position = Vector3(ex, 1.45, ez);
+    v.cutawayAt(eye.position);
+    final b = shoot(canvas, scene, eye, size.toDouble(), 0, size);
+    final c2 = creatorCam(d, yaw: -0.8, pitch: -0.5);
+    v.cutaway(c2.forward);
+    final c = shoot(canvas, scene, c2, 0, size.toDouble(), size);
+    final c3 = creatorCam(d, yaw: 2.4, pitch: -0.7);
+    v.cutaway(c3.forward);
+    final e = shoot(canvas, scene, c3, size.toDouble(), size.toDouble(), size);
+    await save(rec, size * 2, size * 2, '$name.png');
+    final res = checkSubject(
+      FlushSubject(
+        'room:${d.name}',
+        scene,
+        v.root,
+        prepare: (cam) => v.cutaway(cam.forward),
+      ),
+    );
+    // ignore: avoid_print
+    print(
+      '$name: creator $a, eye $b, corner $c, back $e wrong/10k; $res; '
+      '${d.objects.length} objects',
+    );
+    v.dispose();
+  }
+
+  test('the kitchen', () async {
+    if (!want('kitchen')) return;
+    await room(kitchenSample, 'kitchen_room', (3.5, 3), (1, 6.5), -0.6);
+  }, timeout: const Timeout(Duration(minutes: 20)));
+
+  test('the garage hangout', () async {
+    if (!want('garage')) return;
+    await room(garageSample, 'garage_room', (8, 6.5), (4.5, 8.5), 0.1);
+  }, timeout: const Timeout(Duration(minutes: 20)));
+}

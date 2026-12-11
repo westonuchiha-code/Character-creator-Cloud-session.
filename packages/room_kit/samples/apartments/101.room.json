@@ -1,0 +1,417 @@
+{
+  "kind": "room",
+  "version": 3,
+  "name": "101 Office",
+  "width": 14,
+  "depth": 12,
+  "cell": 0.5,
+  "height": 2.7,
+  "floor": "greyCarpet",
+  "walls": "walnut",
+  "ceiling": "ceilingTiles",
+  "openings": [
+    {
+      "id": "entry",
+      "kind": "door",
+      "wall": "front",
+      "at": 5,
+      "width": 2,
+      "style": "entry",
+      "open": false,
+      "swing": "in",
+      "hinge": "left"
+    },
+    {
+      "id": "window1",
+      "kind": "window",
+      "wall": "back",
+      "at": 9,
+      "width": 3,
+      "style": "slider"
+    }
+  ],
+  "objects": [
+    {
+      "id": "rug1",
+      "type": "rug",
+      "x": 8,
+      "z": 8,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "counter1",
+      "type": "counter",
+      "x": 5,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "apComputer1",
+      "type": "apComputer",
+      "x": 6,
+      "z": 6,
+      "turn": 0,
+      "on": "counter1",
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "lgNote1",
+      "type": "lgNote",
+      "x": 8,
+      "z": 7,
+      "turn": 0,
+      "on": "counter1",
+      "tags": [
+        "readable"
+      ],
+      "flags": {},
+      "text": "Back in 5 minutes! Ring the bell."
+    },
+    {
+      "id": "apOfficeChair1",
+      "type": "apOfficeChair",
+      "x": 6,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "desk1",
+      "type": "desk",
+      "x": 1,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "apComputer2",
+      "type": "apComputer",
+      "x": 1,
+      "z": 0,
+      "turn": 0,
+      "on": "desk1",
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "mug1",
+      "type": "mug",
+      "x": 3,
+      "z": 1,
+      "turn": 0,
+      "on": "desk1",
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tableLamp1",
+      "type": "tableLamp",
+      "x": 3,
+      "z": 0,
+      "turn": 0,
+      "on": "desk1",
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "apOfficeChair2",
+      "type": "apOfficeChair",
+      "x": 2,
+      "z": 2,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "apFiler1",
+      "type": "apFiler",
+      "x": 13,
+      "z": 1,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "apFiler2",
+      "type": "apFiler",
+      "x": 13,
+      "z": 2,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "apFiler3",
+      "type": "apFiler",
+      "x": 13,
+      "z": 3,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "smallPlant1",
+      "type": "smallPlant",
+      "x": 13,
+      "z": 1,
+      "turn": 3,
+      "on": "apFiler1",
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "apKeyBoard1",
+      "type": "apKeyBoard",
+      "x": 5,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "apNoticeBoard1",
+      "type": "apNoticeBoard",
+      "x": 6,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "readable"
+      ],
+      "flags": {},
+      "text": "Bins go out Tuesday. Laundry 7am-10pm. Rent due on the 1st!"
+    },
+    {
+      "id": "lgSign1",
+      "type": "lgSign",
+      "x": 0,
+      "z": 2,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "readable"
+      ],
+      "flags": {},
+      "text": "SUNNY COURT management. Knock, then come in."
+    },
+    {
+      "id": "bench1",
+      "type": "bench",
+      "x": 0,
+      "z": 6,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "floorLamp1",
+      "type": "floorLamp",
+      "x": 0,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "plant1",
+      "type": "plant",
+      "x": 0,
+      "z": 10,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "plant2",
+      "type": "plant",
+      "x": 13,
+      "z": 10,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "crate1",
+      "type": "crate",
+      "x": 12,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "books1",
+      "type": "books",
+      "x": 12,
+      "z": 0,
+      "turn": 0,
+      "on": "crate1",
+      "tags": [
+        "readable"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skPoster_bridge1",
+      "type": "skPoster_bridge",
+      "x": 13,
+      "z": 6,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "readable"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "apFiler4",
+      "type": "apFiler",
+      "x": 13,
+      "z": 7,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "skPendant1",
+      "type": "skPendant",
+      "x": 3,
+      "z": 3,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "skPendant2",
+      "type": "skPendant",
+      "x": 9,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "lgSwitch1",
+      "type": "lgSwitch",
+      "x": 8,
+      "z": 11,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "trigger"
+      ],
+      "state": "off",
+      "flags": {
+        "on": false
+      },
+      "links": [
+        {
+          "target": "skPendant1",
+          "action": "toggle"
+        },
+        {
+          "target": "skPendant2",
+          "action": "toggle"
+        }
+      ]
+    }
+  ]
+}

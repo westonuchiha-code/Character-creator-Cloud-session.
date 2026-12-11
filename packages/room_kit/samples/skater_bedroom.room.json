@@ -1,0 +1,414 @@
+{
+  "kind": "room",
+  "version": 3,
+  "name": "Skater bedroom",
+  "width": 9,
+  "depth": 8,
+  "cell": 0.5,
+  "height": 2.6,
+  "floor": "skaterOak",
+  "walls": "skaterTeal",
+  "ceiling": "skaterPlaster",
+  "openings": [
+    {
+      "id": "door1",
+      "kind": "door",
+      "wall": "left",
+      "at": 5,
+      "width": 2,
+      "open": false,
+      "swing": "in",
+      "hinge": "left"
+    },
+    {
+      "id": "window1",
+      "kind": "window",
+      "wall": "right",
+      "at": 2,
+      "width": 3
+    }
+  ],
+  "objects": [
+    {
+      "id": "skRug1",
+      "type": "skRug",
+      "x": 2,
+      "z": 3,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skBed1",
+      "type": "skBed",
+      "x": 0,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat",
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "skBookcase1",
+      "type": "skBookcase",
+      "x": 2,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skPlant1",
+      "type": "skPlant",
+      "x": 2,
+      "z": 0,
+      "turn": 0,
+      "on": "skBookcase1",
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skCratePink1",
+      "type": "skCratePink",
+      "x": 5,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skCrt1",
+      "type": "skCrt",
+      "x": 5,
+      "z": 0,
+      "turn": 0,
+      "on": "skCratePink1",
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "skConsole1",
+      "type": "skConsole",
+      "x": 4,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skGamepad1",
+      "type": "skGamepad",
+      "x": 4,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skBeanbag1",
+      "type": "skBeanbag",
+      "x": 3,
+      "z": 3,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skDoorDesk1",
+      "type": "skDoorDesk",
+      "x": 7,
+      "z": 2,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skStool1",
+      "type": "skStool",
+      "x": 6,
+      "z": 3,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skConeLamp1",
+      "type": "skConeLamp",
+      "x": 8,
+      "z": 5,
+      "turn": 0,
+      "on": "skDoorDesk1",
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "skBox1",
+      "type": "skBox",
+      "x": 8,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "storage"
+      ],
+      "state": "closed",
+      "flags": {}
+    },
+    {
+      "id": "skCratePurple1",
+      "type": "skCratePurple",
+      "x": 6,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skCrateLime1",
+      "type": "skCrateLime",
+      "x": 6,
+      "z": 0,
+      "turn": 0,
+      "on": "skCratePurple1",
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skChair1",
+      "type": "skChair",
+      "x": 6,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skHoodie1",
+      "type": "skHoodie",
+      "x": 3,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skTee1",
+      "type": "skTee",
+      "x": 5,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skSocks1",
+      "type": "skSocks",
+      "x": 2,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skPendant1",
+      "type": "skPendant",
+      "x": 4,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "skWallShelf1",
+      "type": "skWallShelf",
+      "x": 0,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skDeckRack1",
+      "type": "skDeckRack",
+      "x": 2,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skPoster_flame1",
+      "type": "skPoster_flame",
+      "x": 5,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "readable"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skPoster_skater1",
+      "type": "skPoster_skater",
+      "x": 6,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "readable"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skSticker_star1",
+      "type": "skSticker_star",
+      "x": 8,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skGraffiti1",
+      "type": "skGraffiti",
+      "x": 0,
+      "z": 1,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skSticker_alien1",
+      "type": "skSticker_alien",
+      "x": 0,
+      "z": 4,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skPoster_cat1",
+      "type": "skPoster_cat",
+      "x": 8,
+      "z": 0,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "readable"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skSticker_bolt1",
+      "type": "skSticker_bolt",
+      "x": 8,
+      "z": 1,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skPoster_bolt1",
+      "type": "skPoster_bolt",
+      "x": 8,
+      "z": 5,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "readable"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skPoster_star1",
+      "type": "skPoster_star",
+      "x": 8,
+      "z": 6,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "readable"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skPoster_bridge1",
+      "type": "skPoster_bridge",
+      "x": 6,
+      "z": 7,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "readable"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skSticker_sun1",
+      "type": "skSticker_sun",
+      "x": 3,
+      "z": 7,
+      "turn": 2,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    }
+  ]
+}

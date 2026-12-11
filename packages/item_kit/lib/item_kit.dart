@@ -1,0 +1,17 @@
+/// Items for the Item Creator, built with engine3d. The first family is
+/// potions and drinks: parametric containers (a fantasy flask to a gallon
+/// jug), caps, liquids (clear to cola, glowing, fizzy, holding vape
+/// smoke), floaties (Orbitz balls that drift, boba pearls that sink),
+/// our own pixel-art labels, and exports for games (.glb plus a
+/// `.item.json` sidecar). Then keys (swappable bows, collars, shafts,
+/// bits, metals, key rings), coins (shapes, rims, stamped or printed POG
+/// art) and gems (cuts, clarity, glow, settings).
+library;
+
+export 'src/containers.dart'
+    show ContainerSpec, Mouth, containerSpecs, containerOf, bottleCaps;
+export 'src/design.dart';
+export 'src/glb_export.dart';
+export 'src/item_json.dart';
+export 'src/model.dart';
+export 'src/registry.dart';

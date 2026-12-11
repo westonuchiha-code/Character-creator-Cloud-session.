@@ -1,0 +1,259 @@
+{
+  "kind": "room",
+  "version": 3,
+  "name": "Kitchen",
+  "width": 10,
+  "depth": 8,
+  "cell": 0.5,
+  "height": 2.8,
+  "floor": "pkLinoleum",
+  "walls": "pkKitchenBorder",
+  "ceiling": "skaterPlaster",
+  "openings": [
+    {
+      "id": "door1",
+      "kind": "door",
+      "wall": "left",
+      "at": 5,
+      "width": 2,
+      "style": "entry",
+      "open": false,
+      "swing": "in",
+      "hinge": "left"
+    },
+    {
+      "id": "window1",
+      "kind": "window",
+      "wall": "right",
+      "at": 2,
+      "width": 3,
+      "style": "taped"
+    }
+  ],
+  "objects": [
+    {
+      "id": "skRug1",
+      "type": "skRug",
+      "x": 4,
+      "z": 3,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "ktFridge1",
+      "type": "ktFridge",
+      "x": 0,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "storage"
+      ],
+      "state": "closed",
+      "flags": {}
+    },
+    {
+      "id": "ktRange1",
+      "type": "ktRange",
+      "x": 2,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "ktKettle1",
+      "type": "ktKettle",
+      "x": 2,
+      "z": 0,
+      "turn": 0,
+      "on": "ktRange1",
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "ktSink1",
+      "type": "ktSink",
+      "x": 4,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "ktJarShelves1",
+      "type": "ktJarShelves",
+      "x": 4,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "ktTable1",
+      "type": "ktTable",
+      "x": 5,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "ktSchoolChair1",
+      "type": "ktSchoolChair",
+      "x": 4,
+      "z": 4,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "ktWoodChair1",
+      "type": "ktWoodChair",
+      "x": 7,
+      "z": 5,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skPendant1",
+      "type": "skPendant",
+      "x": 5,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "ktPlanter1",
+      "type": "ktPlanter",
+      "x": 9,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skPlant1",
+      "type": "skPlant",
+      "x": 9,
+      "z": 3,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skDeck_star1",
+      "type": "skDeck_star",
+      "x": 6,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skDeck_alien1",
+      "type": "skDeck_alien",
+      "x": 7,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skDeck_wave1",
+      "type": "skDeck_wave",
+      "x": 8,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skPoster_skater1",
+      "type": "skPoster_skater",
+      "x": 0,
+      "z": 2,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "readable"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skPoster_flame1",
+      "type": "skPoster_flame",
+      "x": 0,
+      "z": 4,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "readable"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skPoster_bolt1",
+      "type": "skPoster_bolt",
+      "x": 9,
+      "z": 1,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "readable"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skSticker_star1",
+      "type": "skSticker_star",
+      "x": 9,
+      "z": 5,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skPoster_cat1",
+      "type": "skPoster_cat",
+      "x": 9,
+      "z": 6,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "readable"
+      ],
+      "flags": {}
+    }
+  ]
+}

@@ -1,0 +1,534 @@
+// CPU simulation + rasteriser. Particles are evaluated in closed form from
+// their spawn values, so any frame can be drawn on its own and loops repeat
+// exactly.
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'effect.dart';
+
+/// A straight-alpha RGBA8 image.
+class FxImage {
+  final int width, height;
+  final Uint8List rgba;
+  FxImage(this.width, this.height) : rgba = Uint8List(width * height * 4);
+
+  /// Number of pixels with any alpha.
+  int get litPixels {
+    var n = 0;
+    for (var i = 3; i < rgba.length; i += 4) {
+      if (rgba[i] != 0) n++;
+    }
+    return n;
+  }
+}
+
+/// One spawned particle (values fixed at birth).
+class _Spawn {
+  final Emitter em;
+  final double born, life, x, y, vx, vy, spin, angle, scale, phase, lump;
+  _Spawn(this.em, this.born, this.life, this.x, this.y, this.vx, this.vy,
+      this.spin, this.angle, this.scale, this.phase, this.lump);
+}
+
+List<_Spawn> _spawns(VfxEffect fx) {
+  final out = <_Spawn>[];
+  for (final (i, em) in fx.emitters.indexed) {
+    final rnd = math.Random(fx.seed * 7919 + i * 104729);
+    double r(double a, double b) => a + (b - a) * rnd.nextDouble();
+    final times = <double>[
+      for (var k = 0; k < em.burst; k++) em.burstAt,
+    ];
+    final span = em.emitFor > 0 ? math.min(em.emitFor, fx.duration) : fx.duration;
+    final n = (em.rate * span).round();
+    for (var k = 0; k < n; k++) {
+      times.add((k + 0.6 * rnd.nextDouble()) / n * span);
+    }
+    for (final born in times) {
+      var x = 0.0, y = 0.0;
+      switch (em.shape) {
+        case EmitterShape.point:
+          break;
+        case EmitterShape.circle:
+          final a = r(0, 2 * math.pi), d = em.radius * math.sqrt(rnd.nextDouble());
+          x = math.cos(a) * d;
+          y = math.sin(a) * d;
+        case EmitterShape.ring:
+          final a = r(0, 2 * math.pi);
+          x = math.cos(a) * em.radius;
+          y = math.sin(a) * em.radius;
+        case EmitterShape.box:
+          x = r(-em.width / 2, em.width / 2);
+          y = r(-em.height / 2, em.height / 2);
+      }
+      x += em.offsetX;
+      y += em.offsetY;
+      if (em.orbit != 0 || em.drift != 0) {
+        final w = 2 * math.pi * em.orbitHz * born;
+        x += em.drift * born + em.orbit * (1 - math.cos(w));
+        y += em.orbit * math.sin(w);
+      }
+      double dir;
+      if (em.outward) {
+        dir = (x == 0 && y == 0) ? r(0, 2 * math.pi) : math.atan2(y, x);
+        dir += r(-em.spread / 2, em.spread / 2) * math.pi / 180;
+      } else {
+        dir = (em.direction + r(-em.spread / 2, em.spread / 2)) * math.pi / 180;
+      }
+      final sp = r(em.speedMin, em.speedMax);
+      final spin = r(em.spinMin, em.spinMax) * (rnd.nextBool() ? 1 : -1);
+      out.add(_Spawn(
+        em,
+        born,
+        r(em.lifeMin, em.lifeMax),
+        x,
+        y,
+        math.cos(dir) * sp,
+        math.sin(dir) * sp,
+        spin,
+        r(0, 360),
+        1 - em.sizeJitter * rnd.nextDouble(),
+        r(0, 2 * math.pi),
+        r(0, 2 * math.pi),
+      ));
+    }
+  }
+  return out;
+}
+
+/// Draws the effect at time [t] seconds into a [size] x [size] frame.
+FxImage renderFrame(VfxEffect fx, double t, {int size = 64}) =>
+    _render(fx, _spawns(fx), t, size);
+
+/// Draws every flipbook frame of the effect.
+List<FxImage> renderFrames(VfxEffect fx, {int size = 64}) {
+  final sp = _spawns(fx);
+  return [for (var i = 0; i < fx.frames; i++) _render(fx, sp, i / fx.fps, size)];
+}
+
+const _bayer4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
+FxImage _render(VfxEffect fx, List<_Spawn> spawns, double t, int size) {
+  final ps = fx.pixelScale.clamp(1, 16);
+  final n = (size / ps).ceil();
+  final pr = Float64List(n * n), pg = Float64List(n * n);
+  final pb = Float64List(n * n), pa = Float64List(n * n);
+  final ppm = n / fx.billboardMetres;
+  final ox = fx.pivotX * n, oy = fx.pivotY * n;
+  final additive = fx.blend == BlendMode.additive;
+  final cycles = fx.loop ? [0.0, -fx.duration, -2 * fx.duration] : [0.0];
+
+  // Oldest first, so newer particles draw on top with alpha blending.
+  final live = <(_Spawn, double)>[];
+  for (final c in cycles.reversed) {
+    for (final s in spawns) {
+      final age = t - (s.born + c);
+      if (age >= 0 && age < s.life) live.add((s, age));
+    }
+  }
+
+  final tr = ((fx.tint >> 16) & 0xFF) / 255, tg = ((fx.tint >> 8) & 0xFF) / 255;
+  final tb = (fx.tint & 0xFF) / 255, ta = ((fx.tint >> 24) & 0xFF) / 255;
+
+  for (final (s, age) in live) {
+    final em = s.em;
+    final life = age / s.life;
+    final c = em.colourAt(life);
+    var alpha = ((c >> 24) & 0xFF) / 255 * ta;
+    if (em.twinkle > 0) {
+      final w = 0.5 + 0.5 * math.cos(2 * math.pi * em.twinkleHz * age + s.phase);
+      alpha *= 1 - em.twinkle * w;
+    }
+    if (alpha <= 0.004) continue;
+    final cr = ((c >> 16) & 0xFF) / 255, cg = ((c >> 8) & 0xFF) / 255;
+    final cb = (c & 0xFF) / 255;
+    final rad0 = em.sizeAt(life) * s.scale * ppm;
+    if (rad0 <= 0) continue;
+    final shaded = em.sprite == SpriteShape.billow || em.sprite == SpriteShape.torus;
+    final turn = s.lump > math.pi ? 1.0 : -1.0;
+
+    // Trail copies first (oldest position), the particle itself last.
+    for (var j = em.trail; j >= 0; j--) {
+      final at = age - j * em.trailGap;
+      if (at < 0) continue;
+      final fade = em.trail == 0 ? 1.0 : 1 - j / (em.trail + 1);
+      final k = em.drag;
+      final f = k > 0 ? (1 - math.exp(-k * at)) / k : at;
+      var wx = s.x + s.vx * f;
+      var wy = s.y + s.vy * f + 0.5 * em.gravity * at * at;
+      if (em.curl != 0) {
+        final w = 2 * math.pi * em.curlHz * at * turn + s.phase;
+        final amp = em.curl * math.min(1.0, at / s.life * 1.6);
+        wx += amp * (math.cos(w) - math.cos(s.phase));
+        wy += amp * (math.sin(w) - math.sin(s.phase));
+      }
+      final damp = k > 0 ? math.exp(-k * at) : 1.0;
+      final vx = s.vx * damp, vy = s.vy * damp + em.gravity * at;
+      final rad = rad0 * (0.55 + 0.45 * fade);
+      final fa = alpha * fade;
+
+      // Snap to the pixel grid: chunky, no sub-pixel shimmer.
+      final px = (ox + wx * ppm).floorToDouble() + 0.5;
+      final py = (oy - wy * ppm).floorToDouble() + 0.5;
+      double ang;
+      if (_aimed.contains(em.sprite)) {
+        ang = math.atan2(-vy, vx);
+      } else if (em.sprite == SpriteShape.letterZ) {
+        ang = 0.25 * math.sin(at * 3 + s.phase);
+      } else if (em.sprite == SpriteShape.bolt) {
+        ang = (-90 + (s.angle - 180) / 14) * math.pi / 180;
+      } else {
+        ang = (s.angle + s.spin * at) * math.pi / 180;
+      }
+      final ca = math.cos(ang), sa = math.sin(ang);
+      var el = 1.0, eca = 1.0, esa = 0.0;
+      if (em.stretch > 0) {
+        el = 1 + em.stretch * math.sqrt(vx * vx + vy * vy);
+        final va = math.atan2(-vy, vx);
+        eca = math.cos(va);
+        esa = math.sin(va);
+      }
+      final lobes = em.sprite == SpriteShape.billow ? _lobes(rad, ang, s.lump) : null;
+      final facet = _facets.contains(em.sprite);
+      final reach = (shaded ? rad * 1.25 : rad) * el * (em.sprite == SpriteShape.bolt ? 2.3 : facet ? 1.5 : 1) + 2;
+      final x0 = math.max(0, (px - reach).floor()), x1 = math.min(n - 1, (px + reach).ceil());
+      final y0 = math.max(0, (py - reach).floor()), y1 = math.min(n - 1, (py + reach).ceil());
+      for (var y = y0; y <= y1; y++) {
+        for (var x = x0; x <= x1; x++) {
+          var dx = x + 0.5 - px, dy = y + 0.5 - py;
+          if (el != 1) {
+            final pu = (dx * eca + dy * esa) / el, pv = -dx * esa + dy * eca;
+            dx = pu * eca - pv * esa;
+            dy = pu * esa + pv * eca;
+          }
+          double cov, lit = 1;
+          if (facet) {
+            final u = dx * ca + dy * sa, v = -dx * sa + dy * ca;
+            (cov, lit) = _facet(em.sprite, dx, dy, u, v, rad, s.lump, ang);
+          } else if (lobes != null) {
+            (cov, lit) = _billow(lobes, dx, dy, rad);
+          } else if (em.sprite == SpriteShape.torus) {
+            (cov, lit) = _torus(dx, dy, rad, s.lump + ang);
+          } else {
+            // Local axes: u along the sprite's angle, v across it.
+            final u = dx * ca + dy * sa, v = -dx * sa + dy * ca;
+            cov = _coverage(em.sprite, u, v, rad, s.lump);
+          }
+          if (cov <= 0) continue;
+          var r = cr * tr, g = cg * tg, b = cb * tb;
+          if (facet) {
+            // Core/lit parts go whiter; shaded facets darker.
+            final wht = _glow.contains(em.sprite)
+                ? lit * lit * 0.8
+                : ((lit - 0.85) / 0.15).clamp(0.0, 1.0) * 0.5;
+            final sh = _glow.contains(em.sprite)
+                ? 1.0
+                : 0.5 + 0.5 * lit;
+            r = (r + (1 - r) * wht) * sh;
+            g = (g + (1 - g) * wht) * sh;
+            b = (b + (1 - b) * wht) * sh;
+          } else if (shaded) {
+            // Lit tops keep a whiter core; shadows go cool grey.
+            final wht = ((lit - 0.78) / 0.22).clamp(0.0, 1.0) * 0.6;
+            r = (r + (cr - r) * wht) * (0.44 + 0.56 * lit);
+            g = (g + (cg - g) * wht) * (0.47 + 0.53 * lit);
+            b = (b + (cb - b) * wht) * (0.56 + 0.44 * lit);
+          }
+          final a = fa * cov;
+          final i = y * n + x;
+          if (additive) {
+            pr[i] += r * a;
+            pg[i] += g * a;
+            pb[i] += b * a;
+          } else {
+            pr[i] = r * a + pr[i] * (1 - a);
+            pg[i] = g * a + pg[i] * (1 - a);
+            pb[i] = b * a + pb[i] * (1 - a);
+            pa[i] = a + pa[i] * (1 - a);
+          }
+        }
+      }
+    }
+  }
+
+  // Resolve to straight alpha, 15-bit colour (5 bits per channel, like the
+  // PS1), then scale up with hard pixels.
+  final img = FxImage(size, size);
+  for (var y = 0; y < size; y++) {
+    for (var x = 0; x < size; x++) {
+      final i = (y ~/ ps) * n + (x ~/ ps);
+      var r = pr[i], g = pg[i], b = pb[i], a = pa[i];
+      if (additive) {
+        a = math.min(1.0, math.max(r, math.max(g, b)));
+        r = math.min(r, 1.0);
+        g = math.min(g, 1.0);
+        b = math.min(b, 1.0);
+      }
+      if (fx.dither) {
+        final th = (_bayer4[((y ~/ ps) & 3) * 4 + ((x ~/ ps) & 3)] + 0.5) / 16;
+        final levels = fx.ditherLevels;
+        final q = (a * levels).floor() + ((a * levels) % 1 > th ? 1 : 0);
+        final na = q / levels;
+        if (a > 0) {
+          final s = na / a;
+          r *= s;
+          g *= s;
+          b *= s;
+        }
+        a = na;
+      }
+      if (a < 1 / 255) continue;
+      final o = (y * size + x) * 4;
+      img.rgba[o] = _q5(r / a);
+      img.rgba[o + 1] = _q5(g / a);
+      img.rgba[o + 2] = _q5(b / a);
+      img.rgba[o + 3] = (a * 255).round().clamp(0, 255);
+    }
+  }
+  return img;
+}
+
+int _q5(double c) {
+  final v = (c.clamp(0.0, 1.0) * 31).round();
+  return (v << 3) | (v >> 2);
+}
+
+/// How much of a pixel at local offset (u, v) a sprite of radius [r]
+/// covers, 0..1. Units are low-res pixels.
+double _coverage(SpriteShape s, double u, double v, double r, double lump) {
+  final d = math.sqrt(u * u + v * v);
+  switch (s) {
+    case SpriteShape.dot:
+      return d <= math.max(r, 0.5) ? 1 : 0;
+    case SpriteShape.star:
+      if (d <= math.max(0.6, r * 0.15)) return 1;
+      final au = u.abs(), av = v.abs();
+      final arm1 = av < 0.6 ? 1 - au / (r + 0.5) : 0.0;
+      final arm2 = au < 0.6 ? 1 - av / (r + 0.5) : 0.0;
+      return math.max(0, math.max(arm1, arm2));
+    case SpriteShape.streak:
+      if (v.abs() > 0.6) return 0;
+      if (u > 0.6 || u < -r) return 0;
+      return u >= 0 ? 1 : 1 - (-u) / (r + 0.5);
+    case SpriteShape.puff:
+      final edge = r * (1 + 0.18 * math.sin(3 * math.atan2(v, u) + lump));
+      if (d >= edge) return 0;
+      final q = d / edge;
+      return 1 - q * q;
+    case SpriteShape.ring:
+      final th = math.max(0.8, r * 0.22);
+      return (d <= r && d >= r - th) ? 1 : 0;
+    case SpriteShape.billow:
+    case SpriteShape.torus:
+    case SpriteShape.flame:
+    case SpriteShape.shard:
+    case SpriteShape.bolt:
+    case SpriteShape.rock:
+    case SpriteShape.feather:
+    case SpriteShape.arrow:
+    case SpriteShape.coin:
+    case SpriteShape.hex:
+    case SpriteShape.crest:
+    case SpriteShape.letterZ:
+      final th = math.max(1.0, 0.3 * r);
+      if (u.abs() > r || v.abs() > r + th * 0.5) return 0;
+      final bar = (v + r).abs() <= th * 0.5 || (v - r).abs() <= th * 0.5;
+      final diag = (u + v).abs() <= th * 0.9;
+      return bar || diag ? 1 : 0;
+    case SpriteShape.bigArrow:
+      return 0; // drawn by _billow / _torus / _facet
+  }
+}
+
+const _aimed = {
+  SpriteShape.streak,
+  SpriteShape.flame,
+  SpriteShape.shard,
+  SpriteShape.arrow,
+  SpriteShape.bigArrow,
+  SpriteShape.crest,
+};
+const _glow = {SpriteShape.flame, SpriteShape.bolt, SpriteShape.crest};
+const _facets = {
+  SpriteShape.flame,
+  SpriteShape.shard,
+  SpriteShape.bolt,
+  SpriteShape.rock,
+  SpriteShape.feather,
+  SpriteShape.arrow,
+  SpriteShape.coin,
+  SpriteShape.hex,
+  SpriteShape.crest,
+  SpriteShape.bigArrow,
+};
+
+/// Coverage and lighting (0 dark .. 1 lit) of the shaped sprites. (dx, dy)
+/// are screen offsets; (u, v) are along/across the sprite's own axis.
+(double, double) _facet(SpriteShape s, double dx, double dy, double u, double v,
+    double r, double lump, double ang) {
+  switch (s) {
+    case SpriteShape.flame:
+      // Tip at +1.3r, round base at -0.6r, a little wobble.
+      final t = (u + 0.6 * r) / (1.9 * r);
+      if (t <= 0 || t >= 1) return (0, 0);
+      final w = 1.25 * r * math.pow(t, 0.45) * math.pow(1 - t, 0.9);
+      final vv = v - 0.14 * r * t * math.sin(t * 5 + lump);
+      if (vv.abs() >= math.max(w, 0.0)) return (0, 0);
+      return (1, (1 - vv.abs() / w).clamp(0.0, 1.0) * (1 - 0.35 * t));
+    case SpriteShape.shard:
+      // Kite: tip +r, widest at -0.1r, flat base at -0.55r.
+      if (u > r || u < -0.55 * r) return (0, 0);
+      final w = u >= -0.1 * r ? 0.34 * r * (r - u) / (1.1 * r) : 0.34 * r * (u + 0.55 * r) / (0.45 * r) + 0.0;
+      if (v.abs() >= math.max(w, 0.4)) return (0, 0);
+      final ridge = v.abs() < 0.7;
+      return (1, ridge ? 1.0 : (v > 0 ? 0.45 : 0.78));
+    case SpriteShape.bolt:
+      // u runs 0 (tip at the origin) .. 2r; zigzag across, thinning down.
+      final len = 2 * r;
+      if (u < 0 || u > len) return (0, 0);
+      final k = u / len;
+      double off(double x) {
+        final seg = x * 6;
+        final i = seg.floor();
+        final f = seg - i;
+        double h(int n) => (_hash(lump * 7.1 + n * 12.9) - 0.5) * 0.9 * r;
+        return (h(i) * (1 - f) + h(i + 1) * f) * math.min(1.0, 1.2 * (1 - k) + 0.2);
+      }
+      final d = (v - off(k)).abs();
+      final w = math.max(0.75, 0.16 * r * (1 - 0.6 * k));
+      if (d < w) return (1, d < w * 0.5 ? 1.0 : 0.6);
+      // One short fork.
+      final fk = 0.45;
+      if (k > fk && k < fk + 0.22) {
+        final fv = v - off(fk) - (k - fk) * 3.2 * r * (lump > math.pi ? 1 : -1);
+        if (fv.abs() < w * 0.7) return (1, 0.5);
+      }
+      return (0, 0);
+    case SpriteShape.rock:
+      final a = math.atan2(v, u);
+      final edge = r * (0.78 + 0.22 * (1 - (math.sin(2.5 * a + lump)).abs()) + 0.08 * math.sin(5 * a + lump * 2));
+      final d = math.sqrt(u * u + v * v);
+      if (d >= edge) return (0, 0);
+      // Fixed light from the upper left, two facets.
+      final l = (-dx * 0.45 - dy * 0.75) / r;
+      final facet = (math.sin(a * 2 + lump * 3) > 0.2 ? 0.12 : 0.0);
+      return (1, (0.6 + 0.4 * l + facet).clamp(0.15, 1.0));
+    case SpriteShape.feather:
+      if (u.abs() > r) return (0, 0);
+      final spine = 0.14 * r * (u / r) * (u / r);
+      final dv = v - spine;
+      if (dv.abs() < 0.55) return (1, 1.0);
+      if (u < -0.75 * r) return (0, 0);
+      final k = u / r;
+      final w = 0.34 * r * math.sqrt(math.max(0, 1 - k * k)) * (k < 0 ? 1 : 0.9);
+      if (dv.abs() >= w) return (0, 0);
+      return (1, 0.68 + 0.14 * (((u * 0.7 + dv.abs()).floor()) % 2));
+    case SpriteShape.arrow:
+      final a = r - u; // distance behind the tip
+      if (a < 0 || a > 2 * r) return (0, 0);
+      final th = math.max(1.2, 0.3 * r);
+      final av = v.abs();
+      final head = a <= 1.2 * r && av <= a * 0.95 && av >= a * 0.95 - th;
+      final shaft = av < th * 0.5 && a > 0.4 * r && a < 1.7 * r;
+      return head || shaft ? (1, 1 - 0.4 * a / (2 * r)) : (0, 0);
+    case SpriteShape.coin:
+      final sq = math.max(0.16, math.cos(ang).abs());
+      final x = dx / r, y = dy / (r * sq);
+      final d = math.sqrt(x * x + y * y);
+      if (d >= 1) return (0, 0);
+      if (d > 0.78) return (1, 1.0 - 0.3 * (dy > 0 ? 1 : 0));
+      if (d > 0.6 && d < 0.7 && sq > 0.4) return (1, 0.42);
+      return (1, 0.7 - 0.25 * (dy / r));
+    case SpriteShape.crest:
+      // Hook: spiral arc, 1.5 turns of pi, thick at the root, claw at the tip.
+      final d = math.sqrt(u * u + v * v);
+      var t = math.atan2(v, u) + 0.6 * math.pi;
+      if (t < 0) t += 2 * math.pi;
+      const span = 1.5 * math.pi;
+      if (t > span) return (0, 0);
+      final k = t / span;
+      final rc = r * (0.62 - 0.3 * k);
+      final h = math.max(0.5, r * 0.3 * math.pow(1 - k, 0.75));
+      final off = d - rc;
+      if (off.abs() > h) return (0, 0);
+      return (1, off > h * 0.35 ? 1.0 : (off > 0 ? 0.55 : 0.1));
+    case SpriteShape.bigArrow:
+      // Solid: head 0..1.1r behind the tip, shaft to 2.1r.
+      bool inside(double a, double av) =>
+          a >= 0 && ((a <= 1.1 * r && av <= 0.8 * a) || (a > 1.1 * r && a <= 2.1 * r && av <= 0.3 * r));
+      final a = r - u, av = v.abs();
+      if (!inside(a, av)) return (0, 0);
+      final rim = !inside(a, av + 1.2) || !inside(a - 1.2, av) || !inside(a + 1.2, av);
+      return (1, rim ? 0.45 : 0.95);
+    case SpriteShape.hex:
+      final q = math.max(u.abs() * 0.866 + v.abs() * 0.5, v.abs());
+      if (q > r) return (0, 0);
+      return q > r - math.max(1.0, r * 0.14) ? (1, 1.0) : (0.2, 0.7);
+    default:
+      return (0, 0);
+  }
+}
+
+double _hash(double x) {
+  final h = math.sin(x) * 43758.5453;
+  return h - h.floorToDouble();
+}
+
+// Light from up-left, towards the viewer (screen y points down).
+const _lx = -0.38, _ly = -0.74, _lz = 0.56;
+
+/// A billow's lobes as [x, y, radius, depth] in low-res pixels around its
+/// centre (screen axes, y down): a big middle lobe and six round ones on
+/// its rim, the upper ones larger (smoke billows upward).
+List<double> _lobes(double r, double ang, double lump) {
+  final out = <double>[0, 0.08 * r, 0.62 * r, 0.25 * r];
+  for (var i = 0; i < 6; i++) {
+    final h = _hash(lump * 12.9898 + i * 78.233);
+    final a = ang + i * math.pi / 3 + (h - 0.5) * 0.7;
+    final dist = (0.4 + 0.14 * h) * r;
+    final ly = math.sin(a) * dist;
+    final lr = (0.36 + 0.2 * _hash(lump * 3.17 + i * 9.1)) * r * (ly < 0 ? 1.15 : 0.95);
+    out.addAll([math.cos(a) * dist, ly, lr, h * 0.3 * r]);
+  }
+  return out;
+}
+
+/// Coverage and lighting (0 dark .. 1 lit) of a billow at (dx, dy).
+(double, double) _billow(List<double> lobes, double dx, double dy, double r) {
+  var best = -1e9, nx = 0.0, ny = 0.0, nz = 1.0, edge = 0.0;
+  for (var i = 0; i < lobes.length; i += 4) {
+    final lr = lobes[i + 2];
+    final ex = dx - lobes[i], ey = dy - lobes[i + 1];
+    final d2 = ex * ex + ey * ey;
+    if (d2 >= lr * lr) continue;
+    final h = math.sqrt(lr * lr - d2);
+    final z = lobes[i + 3] + h;
+    if (z > best) {
+      best = z;
+      nx = ex / lr;
+      ny = ey / lr;
+      nz = h / lr;
+    }
+    final e = lr - math.sqrt(d2);
+    if (e > edge) edge = e;
+  }
+  if (best == -1e9) return (0, 0);
+  final lam = math.max(0.0, nx * _lx + ny * _ly + nz * _lz);
+  // The whole cloud darkens towards its underside.
+  final under = (dy / (r * 1.1)).clamp(0.0, 1.0);
+  final lit = ((0.22 + 0.85 * lam) * (1 - 0.35 * under)).clamp(0.0, 1.0);
+  return ((edge / 1.6).clamp(0.0, 1.0), lit);
+}
+
+/// Coverage and lighting of a smoke ring: a doughnut facing the camera,
+/// its tube a little lumpy.
+(double, double) _torus(double dx, double dy, double r, double lump) {
+  final d = math.sqrt(dx * dx + dy * dy);
+  final th = math.atan2(dy, dx);
+  final tube = math.max(1.0, r * 0.3 * (1 + 0.18 * math.sin(3 * th + lump)));
+  final t = (d - r * 0.68) / tube;
+  if (t.abs() >= 1) return (0, 0);
+  final nz = math.sqrt(1 - t * t);
+  final ux = d > 0 ? dx / d : 0.0, uy = d > 0 ? dy / d : 0.0;
+  final lam = math.max(0.0, ux * t * _lx + uy * t * _ly + nz * _lz);
+  return (((1 - t.abs()) * tube / 1.2).clamp(0.0, 1.0), (0.2 + 0.85 * lam).clamp(0.0, 1.0));
+}

@@ -1,0 +1,865 @@
+{
+  "kind": "building",
+  "version": 1,
+  "name": "Sunny Court",
+  "seed": 1999,
+  "cell": 0.5,
+  "floors": [
+    {
+      "floor": 1,
+      "hall": "hall1",
+      "stairs": "stairs1",
+      "units": [
+        "101",
+        "102",
+        "103",
+        "104",
+        "105",
+        "106",
+        "107",
+        "108"
+      ]
+    },
+    {
+      "floor": 2,
+      "hall": "hall2",
+      "stairs": "stairs2",
+      "units": [
+        "201",
+        "202",
+        "203",
+        "204",
+        "205",
+        "206",
+        "207",
+        "208"
+      ]
+    },
+    {
+      "floor": 3,
+      "hall": "hall3",
+      "stairs": "stairs3",
+      "units": [
+        "301",
+        "302",
+        "303",
+        "304",
+        "305",
+        "306",
+        "307",
+        "308"
+      ]
+    }
+  ],
+  "rooms": [
+    {
+      "key": "101",
+      "file": "101.room.json",
+      "name": "101 Office",
+      "floor": 1,
+      "role": "office",
+      "unit": "101",
+      "plan": {
+        "x": 0,
+        "z": 0,
+        "turn": 0,
+        "width": 14,
+        "depth": 12
+      }
+    },
+    {
+      "key": "102",
+      "file": "102.room.json",
+      "name": "102 Mika (gamer)",
+      "floor": 1,
+      "role": "studio",
+      "unit": "102",
+      "resident": "Mika",
+      "who": "gamer",
+      "plan": {
+        "x": 0,
+        "z": 18,
+        "turn": 2,
+        "width": 14,
+        "depth": 12
+      }
+    },
+    {
+      "key": "103",
+      "file": "103.room.json",
+      "name": "103 Dee (skater)",
+      "floor": 1,
+      "role": "studio",
+      "unit": "103",
+      "resident": "Dee",
+      "who": "skater",
+      "plan": {
+        "x": 14,
+        "z": 0,
+        "turn": 0,
+        "width": 14,
+        "depth": 12
+      }
+    },
+    {
+      "key": "104",
+      "file": "104.room.json",
+      "name": "104 Rosa (plant lover)",
+      "floor": 1,
+      "role": "studio",
+      "unit": "104",
+      "resident": "Rosa",
+      "who": "plant lover",
+      "plan": {
+        "x": 14,
+        "z": 18,
+        "turn": 2,
+        "width": 14,
+        "depth": 12
+      }
+    },
+    {
+      "key": "105",
+      "file": "105.room.json",
+      "name": "105 Mr. Okafor (neat)",
+      "floor": 1,
+      "role": "studio",
+      "unit": "105",
+      "resident": "Mr. Okafor",
+      "who": "neat",
+      "plan": {
+        "x": 28,
+        "z": 0,
+        "turn": 0,
+        "width": 14,
+        "depth": 12
+      }
+    },
+    {
+      "key": "106",
+      "file": "106.room.json",
+      "name": "106 Jojo (messy)",
+      "floor": 1,
+      "role": "studio",
+      "unit": "106",
+      "resident": "Jojo",
+      "who": "messy",
+      "plan": {
+        "x": 28,
+        "z": 18,
+        "turn": 2,
+        "width": 14,
+        "depth": 12
+      }
+    },
+    {
+      "key": "107",
+      "file": "107.room.json",
+      "name": "107 Lou (musician)",
+      "floor": 1,
+      "role": "studio",
+      "unit": "107",
+      "resident": "Lou",
+      "who": "musician",
+      "plan": {
+        "x": 42,
+        "z": 0,
+        "turn": 0,
+        "width": 14,
+        "depth": 12
+      }
+    },
+    {
+      "key": "108",
+      "file": "108.room.json",
+      "name": "108 Laundry",
+      "floor": 1,
+      "role": "laundry",
+      "unit": "108",
+      "plan": {
+        "x": 42,
+        "z": 18,
+        "turn": 2,
+        "width": 14,
+        "depth": 12
+      }
+    },
+    {
+      "key": "hall1",
+      "file": "hall1.room.json",
+      "name": "Hall, floor 1",
+      "floor": 1,
+      "role": "hall",
+      "plan": {
+        "x": 0,
+        "z": 12,
+        "turn": 0,
+        "width": 56,
+        "depth": 6
+      }
+    },
+    {
+      "key": "stairs1",
+      "file": "stairs1.room.json",
+      "name": "Stairs, floor 1",
+      "floor": 1,
+      "role": "stairs",
+      "plan": {
+        "x": 56,
+        "z": 7,
+        "turn": 0,
+        "width": 12,
+        "depth": 12
+      }
+    },
+    {
+      "key": "201",
+      "file": "201.room.json",
+      "name": "201 Ivy (painter)",
+      "floor": 2,
+      "role": "studio",
+      "unit": "201",
+      "resident": "Ivy",
+      "who": "painter",
+      "plan": {
+        "x": 0,
+        "z": 0,
+        "turn": 0,
+        "width": 14,
+        "depth": 12
+      }
+    },
+    {
+      "key": "202",
+      "file": "202.room.json",
+      "name": "202 Ben (bookworm)",
+      "floor": 2,
+      "role": "studio",
+      "unit": "202",
+      "resident": "Ben",
+      "who": "bookworm",
+      "plan": {
+        "x": 0,
+        "z": 18,
+        "turn": 2,
+        "width": 14,
+        "depth": 12
+      }
+    },
+    {
+      "key": "203",
+      "file": "203.room.json",
+      "name": "203 Sunny (arcade collector)",
+      "floor": 2,
+      "role": "studio",
+      "unit": "203",
+      "resident": "Sunny",
+      "who": "arcade collector",
+      "plan": {
+        "x": 14,
+        "z": 0,
+        "turn": 0,
+        "width": 14,
+        "depth": 12
+      }
+    },
+    {
+      "key": "204",
+      "file": "204.room.json",
+      "name": "204 Nana Pearl (grandma)",
+      "floor": 2,
+      "role": "studio",
+      "unit": "204",
+      "resident": "Nana Pearl",
+      "who": "grandma",
+      "plan": {
+        "x": 14,
+        "z": 18,
+        "turn": 2,
+        "width": 14,
+        "depth": 12
+      }
+    },
+    {
+      "key": "205",
+      "file": "205.room.json",
+      "name": "205 Kai (night owl DJ)",
+      "floor": 2,
+      "role": "studio",
+      "unit": "205",
+      "resident": "Kai",
+      "who": "night owl DJ",
+      "plan": {
+        "x": 28,
+        "z": 0,
+        "turn": 0,
+        "width": 14,
+        "depth": 12
+      }
+    },
+    {
+      "key": "206",
+      "file": "206.room.json",
+      "name": "206 Tess (minimalist)",
+      "floor": 2,
+      "role": "studio",
+      "unit": "206",
+      "resident": "Tess",
+      "who": "minimalist",
+      "plan": {
+        "x": 28,
+        "z": 18,
+        "turn": 2,
+        "width": 14,
+        "depth": 12
+      }
+    },
+    {
+      "key": "207",
+      "file": "207.room.json",
+      "name": "207 Gus (tinkerer)",
+      "floor": 2,
+      "role": "studio",
+      "unit": "207",
+      "resident": "Gus",
+      "who": "tinkerer",
+      "plan": {
+        "x": 42,
+        "z": 0,
+        "turn": 0,
+        "width": 14,
+        "depth": 12
+      }
+    },
+    {
+      "key": "208",
+      "file": "208.room.json",
+      "name": "208 Pip (cat person)",
+      "floor": 2,
+      "role": "studio",
+      "unit": "208",
+      "resident": "Pip",
+      "who": "cat person",
+      "plan": {
+        "x": 42,
+        "z": 18,
+        "turn": 2,
+        "width": 14,
+        "depth": 12
+      }
+    },
+    {
+      "key": "hall2",
+      "file": "hall2.room.json",
+      "name": "Hall, floor 2",
+      "floor": 2,
+      "role": "hall",
+      "plan": {
+        "x": 0,
+        "z": 12,
+        "turn": 0,
+        "width": 56,
+        "depth": 6
+      }
+    },
+    {
+      "key": "stairs2",
+      "file": "stairs2.room.json",
+      "name": "Stairs, floor 2",
+      "floor": 2,
+      "role": "stairs",
+      "plan": {
+        "x": 56,
+        "z": 7,
+        "turn": 0,
+        "width": 12,
+        "depth": 12
+      }
+    },
+    {
+      "key": "301",
+      "file": "301.room.json",
+      "name": "301 Vee (snack fiend)",
+      "floor": 3,
+      "role": "studio",
+      "unit": "301",
+      "resident": "Vee",
+      "who": "snack fiend",
+      "plan": {
+        "x": 0,
+        "z": 0,
+        "turn": 0,
+        "width": 14,
+        "depth": 12
+      }
+    },
+    {
+      "key": "302",
+      "file": "302.room.json",
+      "name": "302 Marco (chef)",
+      "floor": 3,
+      "role": "studio",
+      "unit": "302",
+      "resident": "Marco",
+      "who": "chef",
+      "plan": {
+        "x": 0,
+        "z": 18,
+        "turn": 2,
+        "width": 14,
+        "depth": 12
+      }
+    },
+    {
+      "key": "303",
+      "file": "303.room.json",
+      "name": "303 Zed (sci-fi nerd)",
+      "floor": 3,
+      "role": "studio",
+      "unit": "303",
+      "resident": "Zed",
+      "who": "sci-fi nerd",
+      "plan": {
+        "x": 14,
+        "z": 0,
+        "turn": 0,
+        "width": 14,
+        "depth": 12
+      }
+    },
+    {
+      "key": "304",
+      "file": "304.room.json",
+      "name": "304 Lin (student)",
+      "floor": 3,
+      "role": "studio",
+      "unit": "304",
+      "resident": "Lin",
+      "who": "student",
+      "plan": {
+        "x": 14,
+        "z": 18,
+        "turn": 2,
+        "width": 14,
+        "depth": 12
+      }
+    },
+    {
+      "key": "305",
+      "file": "305.room.json",
+      "name": "305 Bea (water lover)",
+      "floor": 3,
+      "role": "studio",
+      "unit": "305",
+      "resident": "Bea",
+      "who": "water lover",
+      "plan": {
+        "x": 28,
+        "z": 0,
+        "turn": 0,
+        "width": 14,
+        "depth": 12
+      }
+    },
+    {
+      "key": "306",
+      "file": "306.room.json",
+      "name": "306 Rex (punk rocker)",
+      "floor": 3,
+      "role": "studio",
+      "unit": "306",
+      "resident": "Rex",
+      "who": "punk rocker",
+      "plan": {
+        "x": 28,
+        "z": 18,
+        "turn": 2,
+        "width": 14,
+        "depth": 12
+      }
+    },
+    {
+      "key": "307",
+      "file": "307.room.json",
+      "name": "307 Momo (kawaii fan)",
+      "floor": 3,
+      "role": "studio",
+      "unit": "307",
+      "resident": "Momo",
+      "who": "kawaii fan",
+      "plan": {
+        "x": 42,
+        "z": 0,
+        "turn": 0,
+        "width": 14,
+        "depth": 12
+      }
+    },
+    {
+      "key": "308",
+      "file": "308.room.json",
+      "name": "308 Ash (just moved in)",
+      "floor": 3,
+      "role": "studio",
+      "unit": "308",
+      "resident": "Ash",
+      "who": "just moved in",
+      "plan": {
+        "x": 42,
+        "z": 18,
+        "turn": 2,
+        "width": 14,
+        "depth": 12
+      }
+    },
+    {
+      "key": "hall3",
+      "file": "hall3.room.json",
+      "name": "Hall, floor 3",
+      "floor": 3,
+      "role": "hall",
+      "plan": {
+        "x": 0,
+        "z": 12,
+        "turn": 0,
+        "width": 56,
+        "depth": 6
+      }
+    },
+    {
+      "key": "stairs3",
+      "file": "stairs3.room.json",
+      "name": "Stairs, floor 3",
+      "floor": 3,
+      "role": "stairs",
+      "plan": {
+        "x": 56,
+        "z": 7,
+        "turn": 0,
+        "width": 12,
+        "depth": 12
+      }
+    }
+  ],
+  "links": [
+    {
+      "kind": "door",
+      "a": {
+        "room": "101",
+        "thing": "entry"
+      },
+      "b": {
+        "room": "hall1",
+        "thing": "d101"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "102",
+        "thing": "entry"
+      },
+      "b": {
+        "room": "hall1",
+        "thing": "d102"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "103",
+        "thing": "entry"
+      },
+      "b": {
+        "room": "hall1",
+        "thing": "d103"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "104",
+        "thing": "entry"
+      },
+      "b": {
+        "room": "hall1",
+        "thing": "d104"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "105",
+        "thing": "entry"
+      },
+      "b": {
+        "room": "hall1",
+        "thing": "d105"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "106",
+        "thing": "entry"
+      },
+      "b": {
+        "room": "hall1",
+        "thing": "d106"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "107",
+        "thing": "entry"
+      },
+      "b": {
+        "room": "hall1",
+        "thing": "d107"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "108",
+        "thing": "entry"
+      },
+      "b": {
+        "room": "hall1",
+        "thing": "d108"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "hall1",
+        "thing": "stairs"
+      },
+      "b": {
+        "room": "stairs1",
+        "thing": "hall"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "201",
+        "thing": "entry"
+      },
+      "b": {
+        "room": "hall2",
+        "thing": "d201"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "202",
+        "thing": "entry"
+      },
+      "b": {
+        "room": "hall2",
+        "thing": "d202"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "203",
+        "thing": "entry"
+      },
+      "b": {
+        "room": "hall2",
+        "thing": "d203"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "204",
+        "thing": "entry"
+      },
+      "b": {
+        "room": "hall2",
+        "thing": "d204"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "205",
+        "thing": "entry"
+      },
+      "b": {
+        "room": "hall2",
+        "thing": "d205"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "206",
+        "thing": "entry"
+      },
+      "b": {
+        "room": "hall2",
+        "thing": "d206"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "207",
+        "thing": "entry"
+      },
+      "b": {
+        "room": "hall2",
+        "thing": "d207"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "208",
+        "thing": "entry"
+      },
+      "b": {
+        "room": "hall2",
+        "thing": "d208"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "hall2",
+        "thing": "stairs"
+      },
+      "b": {
+        "room": "stairs2",
+        "thing": "hall"
+      }
+    },
+    {
+      "kind": "stairs",
+      "a": {
+        "room": "stairs1",
+        "thing": "landing"
+      },
+      "b": {
+        "room": "stairs2",
+        "thing": "down"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "301",
+        "thing": "entry"
+      },
+      "b": {
+        "room": "hall3",
+        "thing": "d301"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "302",
+        "thing": "entry"
+      },
+      "b": {
+        "room": "hall3",
+        "thing": "d302"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "303",
+        "thing": "entry"
+      },
+      "b": {
+        "room": "hall3",
+        "thing": "d303"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "304",
+        "thing": "entry"
+      },
+      "b": {
+        "room": "hall3",
+        "thing": "d304"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "305",
+        "thing": "entry"
+      },
+      "b": {
+        "room": "hall3",
+        "thing": "d305"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "306",
+        "thing": "entry"
+      },
+      "b": {
+        "room": "hall3",
+        "thing": "d306"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "307",
+        "thing": "entry"
+      },
+      "b": {
+        "room": "hall3",
+        "thing": "d307"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "308",
+        "thing": "entry"
+      },
+      "b": {
+        "room": "hall3",
+        "thing": "d308"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "hall3",
+        "thing": "stairs"
+      },
+      "b": {
+        "room": "stairs3",
+        "thing": "hall"
+      }
+    },
+    {
+      "kind": "stairs",
+      "a": {
+        "room": "stairs2",
+        "thing": "landing"
+      },
+      "b": {
+        "room": "stairs3",
+        "thing": "down"
+      }
+    }
+  ]
+}

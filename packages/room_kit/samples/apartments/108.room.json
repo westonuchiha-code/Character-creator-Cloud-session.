@@ -1,0 +1,406 @@
+{
+  "kind": "room",
+  "version": 3,
+  "name": "108 Laundry",
+  "width": 14,
+  "depth": 12,
+  "cell": 0.5,
+  "height": 2.7,
+  "floor": "checker",
+  "walls": "pkBathroom",
+  "ceiling": "ceilingTiles",
+  "openings": [
+    {
+      "id": "entry",
+      "kind": "door",
+      "wall": "front",
+      "at": 5,
+      "width": 2,
+      "style": "porthole",
+      "open": false,
+      "swing": "in",
+      "hinge": "left"
+    },
+    {
+      "id": "window1",
+      "kind": "window",
+      "wall": "back",
+      "at": 9,
+      "width": 2,
+      "style": "glassBlock"
+    }
+  ],
+  "objects": [
+    {
+      "id": "apWasher1",
+      "type": "apWasher",
+      "x": 0,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "apWasher2",
+      "type": "apWasher",
+      "x": 2,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "open",
+      "flags": {
+        "open": true
+      }
+    },
+    {
+      "id": "apWasher3",
+      "type": "apWasher",
+      "x": 4,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "apDryer1",
+      "type": "apDryer",
+      "x": 6,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "apDryer2",
+      "type": "apDryer",
+      "x": 8,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "open",
+      "flags": {
+        "open": true
+      }
+    },
+    {
+      "id": "apDryer3",
+      "type": "apDryer",
+      "x": 10,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "apBasket1",
+      "type": "apBasket",
+      "x": 0,
+      "z": 0,
+      "turn": 0,
+      "on": "apWasher1",
+      "tags": [
+        "storage"
+      ],
+      "state": "closed",
+      "flags": {}
+    },
+    {
+      "id": "apBasket2",
+      "type": "apBasket",
+      "x": 10,
+      "z": 1,
+      "turn": 0,
+      "on": "apDryer3",
+      "tags": [
+        "storage"
+      ],
+      "state": "closed",
+      "flags": {}
+    },
+    {
+      "id": "grVending1",
+      "type": "grVending",
+      "x": 12,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "skWallShelf1",
+      "type": "skWallShelf",
+      "x": 2,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "table1",
+      "type": "table",
+      "x": 5,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "apBasket3",
+      "type": "apBasket",
+      "x": 5,
+      "z": 5,
+      "turn": 0,
+      "on": "table1",
+      "tags": [
+        "storage"
+      ],
+      "state": "closed",
+      "flags": {}
+    },
+    {
+      "id": "apBasket4",
+      "type": "apBasket",
+      "x": 7,
+      "z": 6,
+      "turn": 0,
+      "on": "table1",
+      "tags": [
+        "storage"
+      ],
+      "state": "closed",
+      "flags": {}
+    },
+    {
+      "id": "skTee1",
+      "type": "skTee",
+      "x": 6,
+      "z": 5,
+      "turn": 0,
+      "on": "table1",
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "apBasket5",
+      "type": "apBasket",
+      "x": 1,
+      "z": 3,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "storage"
+      ],
+      "state": "closed",
+      "flags": {}
+    },
+    {
+      "id": "bench1",
+      "type": "bench",
+      "x": 0,
+      "z": 5,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "apNoticeBoard1",
+      "type": "apNoticeBoard",
+      "x": 0,
+      "z": 5,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "readable"
+      ],
+      "flags": {},
+      "text": "LOST: one green sock. FOUND: three green socks."
+    },
+    {
+      "id": "lgSign1",
+      "type": "lgSign",
+      "x": 9,
+      "z": 11,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "readable"
+      ],
+      "flags": {},
+      "text": "LAUNDRY 7am-10pm. Clean the lint trap! No dyeing."
+    },
+    {
+      "id": "dc_spill1",
+      "type": "dc_spill",
+      "x": 9,
+      "z": 8,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skSocks1",
+      "type": "skSocks",
+      "x": 2,
+      "z": 9,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "plant1",
+      "type": "plant",
+      "x": 13,
+      "z": 10,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "ktWoodChair1",
+      "type": "ktWoodChair",
+      "x": 12,
+      "z": 8,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "ktSchoolChair1",
+      "type": "ktSchoolChair",
+      "x": 12,
+      "z": 6,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "obBoombox1",
+      "type": "obBoombox",
+      "x": 6,
+      "z": 6,
+      "turn": 0,
+      "on": "table1",
+      "tags": [
+        "light",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "skPendant1",
+      "type": "skPendant",
+      "x": 3,
+      "z": 3,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "skPendant2",
+      "type": "skPendant",
+      "x": 9,
+      "z": 3,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "lgSwitch1",
+      "type": "lgSwitch",
+      "x": 8,
+      "z": 11,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "trigger"
+      ],
+      "state": "off",
+      "flags": {
+        "on": false
+      },
+      "links": [
+        {
+          "target": "skPendant1",
+          "action": "toggle"
+        },
+        {
+          "target": "skPendant2",
+          "action": "toggle"
+        }
+      ]
+    }
+  ]
+}

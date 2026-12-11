@@ -1,0 +1,469 @@
+// The effect description. Plain data with JSON round-trip, so a game can
+// rebuild an exported effect as real particles in its own engine.
+//
+// Space: a flat 2D plane facing the camera (a billboard), in metres.
+// +x is right, +y is up, the origin is the effect's pivot. Angles are in
+// degrees, 0 = right, 90 = up. Times are in seconds.
+
+import 'anchors.dart';
+
+/// Where new particles appear, relative to the effect origin.
+enum EmitterShape {
+  /// Everything starts at the origin.
+  point,
+
+  /// Anywhere inside a circle of [Emitter.radius].
+  circle,
+
+  /// On the edge of a circle of [Emitter.radius].
+  ring,
+
+  /// Anywhere in a [Emitter.width] x [Emitter.height] box centred on the
+  /// origin (height 0 makes it a horizontal line).
+  box,
+}
+
+/// The sprite each particle is drawn with. All are drawn in code.
+enum SpriteShape {
+  /// Hard-edged round dot.
+  dot,
+
+  /// Four-armed twinkle (a plus sign with a bright core); spins.
+  star,
+
+  /// Line stretched along the particle's motion, bright head, fading tail.
+  streak,
+
+  /// Soft round puff with a slightly lumpy edge; spins.
+  puff,
+
+  /// Thin hollow circle.
+  ring,
+
+  /// Fat cloud: a cluster of round lobes, lit from above (bright core,
+  /// grey shaded undersides). Rolls with spin; lighting stays fixed.
+  billow,
+
+  /// Smoke ring: a thick shaded doughnut.
+  torus,
+
+  /// Flame tongue: teardrop with a bright core, tip along its motion.
+  flame,
+
+  /// Crystal shard: faceted kite, tip along its motion.
+  shard,
+
+  /// Jagged lightning bolt hanging up from the origin (length = 2 x size).
+  bolt,
+
+  /// Rock chunk: lumpy faceted polygon, lit from the upper left; spins.
+  rock,
+
+  /// Feather: curved spine with a tapered vane; spins slowly.
+  feather,
+
+  /// Arrow (chevron plus shaft), tip along its motion.
+  arrow,
+
+  /// Coin: tumbling disc with a rim (squashes as it flips; spin = flip).
+  coin,
+
+  /// Woodblock wave/flame curl: a hooked crescent tapering to a claw tip,
+  /// dark body with a bright rim; the hook leads along its motion.
+  crest,
+
+  /// Hexagon: faint fill with a bright outline; spins.
+  hex,
+
+  /// Chunky solid arrow (filled head and shaft, dark rim), tip along its
+  /// motion.
+  bigArrow,
+
+  /// Chunky letter Z (the sleep emote), upright with a gentle sway.
+  letterZ,
+}
+
+/// How a frame is meant to be composited in the game.
+enum BlendMode {
+  /// Colours add up (glows, sparks, magic). In the PNG the alpha channel
+  /// holds the brightness, so it also looks right with plain alpha blending
+  /// over dark scenes; use additive blending for the real look.
+  additive,
+
+  /// Normal transparency (smoke, dust).
+  alpha,
+}
+
+/// One key of a curve over a particle's life: [t] goes 0 (born) .. 1 (dies).
+class Key<T> {
+  final double t;
+  final T value;
+  const Key(this.t, this.value);
+}
+
+/// One particle emitter. An effect can stack several.
+class Emitter {
+  final EmitterShape shape;
+  final double radius, width, height;
+
+  /// Particles all born at [burstAt].
+  final int burst;
+  final double burstAt;
+
+  /// Particles per second, spread evenly over the effect's duration.
+  final double rate;
+
+  final double lifeMin, lifeMax;
+  final double speedMin, speedMax;
+
+  /// Launch direction and the total spread around it, in degrees.
+  final double direction, spread;
+
+  /// Launch away from the origin instead of along [direction].
+  final bool outward;
+
+  /// Acceleration on y in m/s^2 (negative falls, positive rises).
+  final double gravity;
+
+  /// Velocity loss per second (0 = none; 5 = stops almost at once).
+  final double drag;
+
+  final SpriteShape sprite;
+
+  /// Sprite radius in metres over life (for [SpriteShape.streak]: length).
+  final List<Key<double>> size;
+
+  /// Random size scale per particle: 0.3 = each one is 70%..100% size.
+  final double sizeJitter;
+
+  /// Colour over life, 0xAARRGGBB.
+  final List<Key<int>> colour;
+
+  /// Spin speed range in degrees per second (random sign).
+  final double spinMin, spinMax;
+
+  /// Brightness flicker: [twinkle] 0..1 depth at [twinkleHz].
+  final double twinkle, twinkleHz;
+
+  /// Stretch along the motion: the sprite is (1 + stretch * speed m/s)
+  /// times longer along its velocity (fast streams, jets).
+  final double stretch;
+
+  /// Swirl: each particle also circles with a radius growing to [curl]
+  /// metres at [curlHz] turns per second (curling tendrils).
+  final double curl, curlHz;
+
+  /// Trail: also draws [trail] older copies [trailGap] seconds apart along
+  /// the path, smaller and fainter (wisps).
+  final int trail;
+  final double trailGap;
+
+  /// Emit the [rate] particles only during the first [emitFor] seconds
+  /// (0 = the whole effect).
+  final double emitFor;
+
+  /// Moving source: the spawn point circles with radius [orbit] metres at
+  /// [orbitHz] turns per second (starting at the origin) while sliding
+  /// right at [drift] m/s. Slow particles then hold the path in the air
+  /// (smoke-trick ropes and loops).
+  final double orbit, orbitHz, drift;
+
+  /// Shifts the whole emitter (spawn point) by this many metres.
+  final double offsetX, offsetY;
+
+  const Emitter({
+    this.shape = EmitterShape.point,
+    this.radius = 0,
+    this.width = 0,
+    this.height = 0,
+    this.burst = 0,
+    this.burstAt = 0,
+    this.rate = 0,
+    this.lifeMin = 1,
+    this.lifeMax = 1,
+    this.speedMin = 0,
+    this.speedMax = 0,
+    this.direction = 90,
+    this.spread = 0,
+    this.outward = false,
+    this.gravity = 0,
+    this.drag = 0,
+    this.sprite = SpriteShape.dot,
+    this.size = const [Key(0, 0.05)],
+    this.sizeJitter = 0,
+    this.colour = const [Key(0, 0xFFFFFFFF)],
+    this.spinMin = 0,
+    this.spinMax = 0,
+    this.twinkle = 0,
+    this.twinkleHz = 0,
+    this.stretch = 0,
+    this.curl = 0,
+    this.curlHz = 0,
+    this.trail = 0,
+    this.trailGap = 0,
+    this.emitFor = 0,
+    this.orbit = 0,
+    this.orbitHz = 0,
+    this.drift = 0,
+    this.offsetX = 0,
+    this.offsetY = 0,
+  });
+
+  double sizeAt(double t) => _curve(size, t, (a, b, f) => a + (b - a) * f);
+  int colourAt(double t) => _curve(colour, t, _lerpArgb);
+
+  Map<String, Object?> toJson() => {
+        'shape': shape.name,
+        'radius': radius,
+        'width': width,
+        'height': height,
+        'burst': burst,
+        'burstAt': burstAt,
+        'rate': rate,
+        'life': [lifeMin, lifeMax],
+        'speed': [speedMin, speedMax],
+        'direction': direction,
+        'spread': spread,
+        'outward': outward,
+        'gravity': gravity,
+        'drag': drag,
+        'sprite': sprite.name,
+        'size': [for (final k in size) [k.t, k.value]],
+        'sizeJitter': sizeJitter,
+        'colour': [for (final k in colour) [k.t, argbHex(k.value)]],
+        'spin': [spinMin, spinMax],
+        'twinkle': twinkle,
+        'twinkleHz': twinkleHz,
+        if (stretch != 0) 'stretch': stretch,
+        if (curl != 0) 'curl': [curl, curlHz],
+        if (trail != 0) 'trail': [trail, trailGap],
+        if (emitFor != 0) 'emitFor': emitFor,
+        if (orbit != 0 || drift != 0) 'orbit': [orbit, orbitHz, drift],
+        if (offsetX != 0 || offsetY != 0) 'offset': [offsetX, offsetY],
+      };
+
+  factory Emitter.fromJson(Map<String, Object?> j) {
+    List<num> pair(String k) => (j[k] as List).cast<num>();
+    double d(String k) => (j[k] as num? ?? 0).toDouble();
+    return Emitter(
+      shape: EmitterShape.values.byName(j['shape'] as String),
+      radius: d('radius'),
+      width: d('width'),
+      height: d('height'),
+      burst: (j['burst'] as num? ?? 0).toInt(),
+      burstAt: d('burstAt'),
+      rate: d('rate'),
+      lifeMin: pair('life')[0].toDouble(),
+      lifeMax: pair('life')[1].toDouble(),
+      speedMin: pair('speed')[0].toDouble(),
+      speedMax: pair('speed')[1].toDouble(),
+      direction: d('direction'),
+      spread: d('spread'),
+      outward: j['outward'] as bool? ?? false,
+      gravity: d('gravity'),
+      drag: d('drag'),
+      sprite: SpriteShape.values.byName(j['sprite'] as String),
+      size: [
+        for (final k in (j['size'] as List).cast<List>())
+          Key((k[0] as num).toDouble(), (k[1] as num).toDouble()),
+      ],
+      sizeJitter: d('sizeJitter'),
+      colour: [
+        for (final k in (j['colour'] as List).cast<List>())
+          Key((k[0] as num).toDouble(), parseArgbHex(k[1] as String)),
+      ],
+      spinMin: pair('spin')[0].toDouble(),
+      spinMax: pair('spin')[1].toDouble(),
+      twinkle: d('twinkle'),
+      twinkleHz: d('twinkleHz'),
+      stretch: d('stretch'),
+      curl: j['curl'] == null ? 0 : pair('curl')[0].toDouble(),
+      curlHz: j['curl'] == null ? 0 : pair('curl')[1].toDouble(),
+      trail: j['trail'] == null ? 0 : pair('trail')[0].toInt(),
+      trailGap: j['trail'] == null ? 0 : pair('trail')[1].toDouble(),
+      emitFor: d('emitFor'),
+      orbit: j['orbit'] == null ? 0 : pair('orbit')[0].toDouble(),
+      orbitHz: j['orbit'] == null ? 0 : pair('orbit')[1].toDouble(),
+      drift: j['orbit'] == null ? 0 : pair('orbit')[2].toDouble(),
+      offsetX: j['offset'] == null ? 0 : pair('offset')[0].toDouble(),
+      offsetY: j['offset'] == null ? 0 : pair('offset')[1].toDouble(),
+    );
+  }
+}
+
+/// A whole effect: one or more emitters plus how it is framed and played.
+class VfxEffect {
+  /// File-safe id, e.g. `heal_sparkles`.
+  final String name;
+
+  /// Flipbook length and speed. The effect lasts [frames] / [fps] seconds.
+  final int frames;
+  final double fps;
+
+  /// Looping effects repeat seamlessly (particles from the previous cycle
+  /// are still alive at the start); one-shots start empty.
+  final bool loop;
+
+  final BlendMode blend;
+
+  /// How many metres the square frame covers; also the suggested billboard
+  /// size in the game.
+  final double billboardMetres;
+
+  /// Where the origin sits in the frame, 0..1 (0,0 = top-left).
+  final double pivotX, pivotY;
+
+  /// Chunky look: the frame is drawn at 1/[pixelScale] resolution, then
+  /// scaled up with hard pixels.
+  final int pixelScale;
+
+  /// Ordered (Bayer) dithering of transparency, PS1 style.
+  final bool dither;
+
+  /// Alpha steps the dither works between (more = smoother haze).
+  final int ditherLevels;
+
+  /// Random seed: the same seed always gives the same frames.
+  final int seed;
+
+  final List<Emitter> emitters;
+
+  /// Colour multiplied into every particle (0xAARRGGBB; white = as
+  /// authored). Shaded sprites keep a whiter core, like lit smoke.
+  final int tint;
+
+  /// Which way the effect points as authored, in degrees (0 = right). Set
+  /// for aimed effects (jets): rotate the billboard about the pivot by
+  /// (wanted direction - aimDegrees). Null = not aimed.
+  final double? aimDegrees;
+
+  /// Where on a character the pivot belongs: `mouth`, `castPoint`, `feet`,
+  /// `hips`, `chest`, `head` or `hand`. Null = looked up by name in [vfxAnchors].
+  final String? anchor;
+
+  /// For jets that travel to a target (the `_cast` effects): how far the
+  /// front reaches from the pivot, and how long it takes to get there.
+  /// A game starts the impact [travelSeconds] after the cast.
+  final double? reachMetres, travelSeconds;
+
+  const VfxEffect({
+    required this.name,
+    required this.emitters,
+    this.frames = 12,
+    this.fps = 12,
+    this.loop = false,
+    this.blend = BlendMode.additive,
+    this.billboardMetres = 1,
+    this.pivotX = 0.5,
+    this.pivotY = 0.5,
+    this.pixelScale = 2,
+    this.dither = false,
+    this.ditherLevels = 4,
+    this.seed = 1,
+    this.tint = 0xFFFFFFFF,
+    this.aimDegrees,
+    this.anchor,
+    this.reachMetres,
+    this.travelSeconds,
+  });
+
+  /// [anchor], or the one listed for this effect's name.
+  String get anchorName => anchor ?? vfxAnchors[name] ?? 'feet';
+
+  /// The same effect recoloured; the name becomes `<name>_<suffix>`.
+  VfxEffect withTint(int colour, {String? suffix}) => VfxEffect(
+        name: suffix == null ? name : '${name}_$suffix',
+        emitters: emitters,
+        frames: frames,
+        fps: fps,
+        loop: loop,
+        blend: blend,
+        billboardMetres: billboardMetres,
+        pivotX: pivotX,
+        pivotY: pivotY,
+        pixelScale: pixelScale,
+        dither: dither,
+        ditherLevels: ditherLevels,
+        seed: seed,
+        tint: colour,
+        aimDegrees: aimDegrees,
+        anchor: anchorName,
+        reachMetres: reachMetres,
+        travelSeconds: travelSeconds,
+      );
+
+  double get duration => frames / fps;
+
+  Map<String, Object?> toJson() => {
+        'name': name,
+        'frames': frames,
+        'fps': fps,
+        'loop': loop,
+        'blend': blend.name,
+        'billboardMetres': billboardMetres,
+        'pivot': [pivotX, pivotY],
+        'anchor': anchorName,
+        if (reachMetres != null) 'reachMetres': reachMetres,
+        if (travelSeconds != null) 'travelSeconds': travelSeconds,
+        'pixelScale': pixelScale,
+        'dither': dither,
+        if (ditherLevels != 4) 'ditherLevels': ditherLevels,
+        'seed': seed,
+        if (tint != 0xFFFFFFFF) 'tint': argbHex(tint),
+        if (aimDegrees != null) 'aimDegrees': aimDegrees,
+        'emitters': [for (final e in emitters) e.toJson()],
+      };
+
+  factory VfxEffect.fromJson(Map<String, Object?> j) {
+    final pivot = (j['pivot'] as List).cast<num>();
+    return VfxEffect(
+      name: j['name'] as String,
+      frames: (j['frames'] as num).toInt(),
+      fps: (j['fps'] as num).toDouble(),
+      loop: j['loop'] as bool,
+      blend: BlendMode.values.byName(j['blend'] as String),
+      billboardMetres: (j['billboardMetres'] as num).toDouble(),
+      pivotX: pivot[0].toDouble(),
+      pivotY: pivot[1].toDouble(),
+      pixelScale: (j['pixelScale'] as num? ?? 2).toInt(),
+      dither: j['dither'] as bool? ?? false,
+      ditherLevels: (j['ditherLevels'] as num? ?? 4).toInt(),
+      seed: (j['seed'] as num? ?? 1).toInt(),
+      tint: j['tint'] == null ? 0xFFFFFFFF : parseArgbHex(j['tint'] as String),
+      aimDegrees: (j['aimDegrees'] as num?)?.toDouble(),
+      anchor: j['anchor'] as String?,
+      reachMetres: (j['reachMetres'] as num?)?.toDouble(),
+      travelSeconds: (j['travelSeconds'] as num?)?.toDouble(),
+      emitters: [
+        for (final e in (j['emitters'] as List).cast<Map<String, Object?>>())
+          Emitter.fromJson(e),
+      ],
+    );
+  }
+}
+
+String argbHex(int c) => '#${c.toRadixString(16).padLeft(8, '0').toUpperCase()}';
+
+int parseArgbHex(String s) => int.parse(s.replaceFirst('#', ''), radix: 16);
+
+int _lerpArgb(int a, int b, double f) {
+  int ch(int s) {
+    final x = (a >> s) & 0xFF, y = (b >> s) & 0xFF;
+    return (x + (y - x) * f).round().clamp(0, 255) << s;
+  }
+
+  return ch(24) | ch(16) | ch(8) | ch(0);
+}
+
+T _curve<T>(List<Key<T>> keys, double t, T Function(T, T, double) lerp) {
+  if (t <= keys.first.t) return keys.first.value;
+  for (var i = 1; i < keys.length; i++) {
+    final b = keys[i];
+    if (t <= b.t) {
+      final a = keys[i - 1];
+      final span = b.t - a.t;
+      return lerp(a.value, b.value, span <= 0 ? 1 : (t - a.t) / span);
+    }
+  }
+  return keys.last.value;
+}

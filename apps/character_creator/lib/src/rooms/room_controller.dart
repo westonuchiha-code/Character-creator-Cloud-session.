@@ -1,0 +1,625 @@
+import 'dart:convert';
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:room_kit/room_kit.dart';
+
+import '../saved_library.dart';
+
+/// The room being made, with undo and redo, and what the hand holds in
+/// Place: an object or a door or window, picked from a grid or picked up
+/// from the room. A door or window in hand rides the cursor along the
+/// nearest wall; the room on show has it cut in where it would go. In
+/// Logic: the thing picked ([logicPick]), its state, its links (made by
+/// pointing the cursor at their targets), its contents and its text.
+class RoomController extends ChangeNotifier {
+  RoomController([RoomDesign? start])
+    : _design = repairRoom(start ?? startRoom);
+
+  RoomDesign _design;
+  final _undo = <RoomDesign>[];
+  final _redo = <RoomDesign>[];
+  static const history = 100;
+
+  RoomDesign get design => _design;
+  bool get canUndo => _undo.isNotEmpty;
+  bool get canRedo => _redo.isNotEmpty;
+
+  /// What a change could not do, in words (shown once, then cleared).
+  String? problem;
+
+  /// Changes the room to [next] (made whole first).
+  void set(RoomDesign next) {
+    final d = repairRoom(next);
+    if (d == _design) {
+      notifyListeners();
+      return;
+    }
+    _undo.add(_design);
+    if (_undo.length > history) _undo.removeAt(0);
+    _redo.clear();
+    _design = d;
+    notifyListeners();
+  }
+
+  /// [next] only if nothing in it is lost or moved on the way (an object,
+  /// an opening, a deck or its stairs that would no longer fit, a floor
+  /// plan that is not whole): false, and [problem] says why.
+  bool setKeeping(RoomDesign next, String why) {
+    final d = repairRoom(next);
+    if (d.objects.length != next.objects.length ||
+        d.openings.length != next.openings.length ||
+        !listEquals(d.decks, next.decks) ||
+        d.cut.length != next.cut.length) {
+      refuse(why);
+      return false;
+    }
+    set(d);
+    return true;
+  }
+
+  /// Says why something could not be done.
+  void refuse(String why) {
+    problem = why;
+    notifyListeners();
+  }
+
+  /// Starts again from [d] (a loaded room): history cleared, hand empty.
+  void load(RoomDesign d) {
+    _undo.clear();
+    _redo.clear();
+    _design = repairRoom(d);
+    held = null;
+    heldOpening = null;
+    _incoming = const [];
+    logicPick = null;
+    cursorLevel = 0;
+    notifyListeners();
+  }
+
+  void _step(List<RoomDesign> from, List<RoomDesign> to) {
+    if (from.isEmpty) return;
+    to.add(_design);
+    _design = from.removeLast();
+    held = null;
+    heldOpening = null;
+    _incoming = const [];
+    notifyListeners();
+  }
+
+  void undo() => _step(_undo, _redo);
+  void redo() => _step(_redo, _undo);
+
+  void rename(String name) {
+    final n = name.trim();
+    if (n.isEmpty || n == _design.name) return;
+    set(_design.copyWith(name: n));
+  }
+
+  // ---- Place
+
+  /// What is in hand (null: nothing): an object not in the room yet.
+  PlacedObject? held;
+
+  /// The links to what is in hand, from things still in the room: put
+  /// back when it goes down again (a move keeps them; letting go of it
+  /// loses them, as it is gone).
+  List<(String, RoomLink)> _incoming = const [];
+
+  /// The cursor's cell, and the level it is on (0 the floor, 1 a deck).
+  int cursorX = 0, cursorZ = 0;
+  int cursorLevel = 0;
+
+  /// Puts the cursor on level [l] (a deck's only if the room has one).
+  void setLevel(int l) {
+    cursorLevel = _design.decks.isEmpty ? 0 : l.clamp(0, 1);
+    notifyListeners();
+  }
+
+  /// The cursor's level as it is now (back to the floor once no deck is
+  /// left).
+  int get level => _design.decks.isEmpty ? 0 : cursorLevel;
+
+  /// Puts a new [type] in hand (from the picture grid).
+  void hold(String type) {
+    final t = roomObjectType(type);
+    if (t == null) return;
+    heldOpening = null;
+    _incoming = const [];
+    held = PlacedObject(
+      id: '',
+      type: type,
+      x: cursorX,
+      z: cursorZ,
+      tags: t.tags.names,
+      state: t.tags.startState,
+      value: t.tags.startValue,
+    );
+    clampCursor();
+    notifyListeners();
+  }
+
+  /// The cells the cursor covers: what is in hand, or one.
+  (int, int) get cursorSize {
+    final h = held;
+    final t = h == null ? null : roomObjectType(h.type);
+    return t?.footprint(h!.turn) ?? (1, 1);
+  }
+
+  void clampCursor() {
+    final (w, d) = cursorSize;
+    cursorX = cursorX.clamp(0, _design.width - w);
+    cursorZ = cursorZ.clamp(0, _design.depth - d);
+  }
+
+  void moveCursor(int dx, int dz) {
+    cursorX += dx;
+    cursorZ += dz;
+    clampCursor();
+    notifyListeners();
+  }
+
+  /// Whether what is in hand can go down where the cursor is.
+  PlaceCheck? get check {
+    final h = held;
+    if (h == null) return null;
+    return checkPlace(_design, h.type, cursorX, cursorZ, h.turn, level: level);
+  }
+
+  /// The object the cursor is on (the top one on its level), if any.
+  PlacedObject? get under {
+    final hits = objectsAt(_design, cursorX, cursorZ, level: level);
+    return hits.isEmpty ? null : hits.first;
+  }
+
+  /// Puts what is in hand down at the cursor: true if it went.
+  bool place() {
+    if (heldOpening != null) return _placeOpening();
+    final h = held;
+    if (h == null) return false;
+    final (d, why) = placeObject(
+      _design,
+      h.type,
+      cursorX,
+      cursorZ,
+      h.turn,
+      id: h.id.isEmpty ? null : h.id,
+      from: h,
+      level: level,
+    );
+    if (d == null) {
+      problem = why;
+      notifyListeners();
+      return false;
+    }
+    held = null;
+    set(restoreLinks(d, _incoming));
+    _incoming = const [];
+    return true;
+  }
+
+  /// Takes the object under the cursor out of the room into the hand
+  /// (or, with none there, the door or window on the wall beside it).
+  bool pickUp() {
+    if (held != null || heldOpening != null) return false;
+    final o = under;
+    if (o == null) return _pickUpOpening();
+    final (d, why) = removeObject(_design, o.id);
+    if (d == null) {
+      problem = why;
+      notifyListeners();
+      return false;
+    }
+    final t = roomObjectType(o.type);
+    final (w, dd) = t?.footprint(o.turn) ?? (1, 1);
+    // (The cursor goes to the object's first cell, so it stays put.)
+    if (w > 1 || dd > 1) {
+      cursorX = o.x;
+      cursorZ = o.z;
+    }
+    held = o.copyWith(on: () => null);
+    _incoming = _design.linksTo(o.id);
+    set(d);
+    return true;
+  }
+
+  /// Puts a copy of the object under the cursor in hand (same turn and
+  /// state, a new id when it goes down): true if there was one.
+  bool duplicate() {
+    if (held != null || heldOpening != null) return false;
+    final o = under;
+    if (o == null) {
+      final w = openingHere;
+      if (w == null) return false;
+      heldOpening = w.copyWith(id: '', open: false, locked: false);
+      _incoming = const [];
+      notifyListeners();
+      return true;
+    }
+    // (A copy keeps its state, its links, contents and text; links to
+    // the one copied stay with that one.)
+    _incoming = const [];
+    held = o.copyWith(id: '', x: cursorX, z: cursorZ, on: () => null);
+    clampCursor();
+    notifyListeners();
+    return true;
+  }
+
+  /// Lets go of what is in hand (it is not in the room: it is gone).
+  void drop() {
+    if (held == null && heldOpening == null) return;
+    held = null;
+    heldOpening = null;
+    _incoming = const [];
+    notifyListeners();
+  }
+
+  /// Turns what is in hand a quarter ([dir] 1: anticlockwise), or the
+  /// object under the cursor where it stands (if it still fits).
+  void turn(int dir) {
+    final w = heldOpening;
+    if (w != null) {
+      if (w.hinged) heldOpening = _turned(w, dir);
+      notifyListeners();
+      return;
+    }
+    final h = held;
+    if (h != null) {
+      held = h.copyWith(turn: (h.turn + dir) % 4);
+      clampCursor();
+      notifyListeners();
+      return;
+    }
+    final o = under;
+    if (o == null) {
+      final w = openingHere;
+      if (w != null && w.hinged) set(_design.withOpening(_turned(w, dir)));
+      return;
+    }
+    if (_design.objects.any((x) => x.on == o.id)) {
+      problem = 'Take what is on it off first';
+      notifyListeners();
+      return;
+    }
+    final (d, why) = placeObject(
+      _design,
+      o.type,
+      o.x,
+      o.z,
+      (o.turn + dir) % 4,
+      id: o.id,
+      from: o,
+      level: o.level,
+    );
+    if (d == null) {
+      problem = why;
+      notifyListeners();
+      return;
+    }
+    set(d);
+  }
+  // ---- doors and windows in hand
+
+  /// A door or window in hand (null: none): it goes on the wall nearest
+  /// the cursor ([openingSpot]).
+  RoomOpening? heldOpening;
+
+  /// Puts a new door or window of [style] (null: the plain [kind]) in
+  /// hand.
+  void holdOpening(String? style, {OpeningKind kind = OpeningKind.door}) {
+    held = null;
+    _incoming = const [];
+    heldOpening = RoomOpening.of(
+      '',
+      openingStyle(style),
+      RoomWall.back,
+      1,
+      kind: kind,
+    );
+    notifyListeners();
+  }
+
+  /// Picks up a door or window that is in the room (its id kept: Move).
+  void moveOpening(String id) {
+    final o = _design.opening(id);
+    if (o == null) return;
+    held = null;
+    // (The cursor goes to its first cell, so it stays put.)
+    final (x, z) = openingCells(_design, o).first;
+    cursorX = x;
+    cursorZ = z;
+    final incoming = _design.linksTo(id);
+    set(
+      _design.copyWith(
+        openings: [
+          for (final x in _design.openings)
+            if (x.id != id) x,
+        ],
+      ),
+    );
+    heldOpening = o;
+    _incoming = incoming;
+    notifyListeners();
+  }
+
+  /// The door or window on the wall beside the cursor (with nothing in
+  /// hand).
+  RoomOpening? get openingHere =>
+      heldOpening != null ? null : openingAt(_design, cursorX, cursorZ);
+
+  /// Where the door or window in hand would go (its id given if new).
+  RoomOpening? get openingSpot {
+    final w = heldOpening;
+    if (w == null) return null;
+    final o = openingAtCursor(_design, w, cursorX, cursorZ);
+    return o.id.isEmpty ? o.copyWith(id: _design.freeId(o.kind.name)) : o;
+  }
+
+  (RoomOpening, RoomDesign, (RoomDesign?, String?))? _spotMemo;
+
+  /// The room with the door or window in hand put down where the cursor
+  /// is, or why it cannot go there (null: none in hand).
+  (RoomDesign?, String?)? get openingCheck {
+    final o = openingSpot;
+    if (o == null) return null;
+    final m = _spotMemo;
+    if (m != null && m.$1 == o && identical(m.$2, _design)) return m.$3;
+    final r = placeOpening(_design, o);
+    _spotMemo = (o, _design, r);
+    return r;
+  }
+
+  /// The room to show: with the door or window in hand cut in where it
+  /// would go (when it fits there).
+  RoomDesign get shownDesign => openingCheck?.$1 ?? _design;
+
+  bool _placeOpening() {
+    final (d, why) = openingCheck!;
+    if (d == null) {
+      problem = why;
+      notifyListeners();
+      return false;
+    }
+    heldOpening = null;
+    set(restoreLinks(d, _incoming));
+    _incoming = const [];
+    return true;
+  }
+
+  bool _pickUpOpening() {
+    final w = openingHere;
+    if (w == null) return false;
+    moveOpening(w.id);
+    return true;
+  }
+
+  // ---- the floor plan and the decks
+
+  /// Puts floor in or takes it out at cell ([x], [z]) (shaping the floor
+  /// plan): true if it changed. The floor stays in one piece, and
+  /// nothing may stand where floor goes.
+  bool togglePlanCell(int x, int z) {
+    final d = _design;
+    if (x < 0 || z < 0 || x >= d.width || z >= d.depth) return false;
+    final cut = {...d.cut};
+    if (!cut.remove((x, z))) cut.add((x, z));
+    final why = planProblem(cut, d.width, d.depth);
+    if (why != null) {
+      refuse(why);
+      return false;
+    }
+    return setKeeping(
+      d.copyWith(cut: cut),
+      cut.contains((x, z))
+          ? 'Something is in the way there'
+          : 'A door or window is in the way there',
+    );
+  }
+
+  /// The whole grid floor again.
+  void fillPlan() =>
+      setKeeping(_design.copyWith(cut: const {}), 'Something is in the way');
+
+  /// Adds a deck where one fits (6 × 4 cells, 2.4 m up; the room raised
+  /// to keep 2 m over it).
+  bool addDeck() {
+    final d = _design;
+    if (d.decks.length >= RoomDesign.maxDecks) {
+      refuse('The room has all the decks it can');
+      return false;
+    }
+    const h = 2.4;
+    final w = math.min(8, d.width), dp = math.min(4, d.depth);
+    for (var z = 0; z + dp <= d.depth; z++) {
+      for (var x = 0; x + w <= d.width; x++) {
+        var ok = true;
+        for (var i = x; i < x + w && ok; i++) {
+          for (var j = z; j < z + dp && ok; j++) {
+            ok = d.isFloor(i, j) && d.deckAt(i, j) == null;
+          }
+        }
+        if (!ok) continue;
+        var next = d.copyWith(
+          decks: [
+            ...d.decks,
+            RoomDeck(
+              id: d.freeId('deck'),
+              x: x,
+              z: z,
+              width: w,
+              depth: dp,
+              height: h,
+            ),
+          ],
+        );
+        if (!d.outdoor && d.height < h + RoomDeck.headroom) {
+          next = next.copyWith(height: h + RoomDeck.headroom);
+        }
+        final r = repairRoom(next);
+        if (listEquals(r.decks, next.decks) &&
+            r.objects.length == d.objects.length) {
+          set(r);
+          return true;
+        }
+      }
+    }
+    refuse('There is no room for a deck');
+    return false;
+  }
+
+  /// Adds stairs (or a ramp) to deck [id], on the first edge with room
+  /// for them.
+  bool addStairs(String id, {bool ramp = false}) {
+    final d = _design;
+    final k = d.deck(id);
+    if (k == null) return false;
+    if (k.stairs.length >= RoomDeck.maxStairs) {
+      refuse('The deck has all the stairs it can');
+      return false;
+    }
+    final sid = d.freeId(ramp ? 'ramp' : 'stairs');
+    for (final side in const [
+      RoomWall.front,
+      RoomWall.right,
+      RoomWall.left,
+      RoomWall.back,
+    ]) {
+      final (a0, a1) = k.edgeSpan(side);
+      for (var at = a0; at + 2 <= a1; at++) {
+        final s = RoomStair(id: sid, ramp: ramp, side: side, at: at);
+        final next = d.withDeck(k.copyWith(stairs: [...k.stairs, s]));
+        final r = repairRoom(next);
+        if (listEquals(r.decks, next.decks) &&
+            r.objects.length == d.objects.length) {
+          set(r);
+          return true;
+        }
+      }
+    }
+    refuse(
+      ramp ? 'There is no room for a ramp' : 'There is no room for stairs',
+    );
+    return false;
+  }
+
+  // ---- Logic
+
+  /// The thing picked in Logic (an object's or a door's id; null: none).
+  String? logicPick;
+
+  /// The thing [logicPick] names, if it is still in the room.
+  String? get picked {
+    final id = logicPick;
+    if (id == null) return null;
+    return _design.object(id) != null || _design.opening(id) != null
+        ? id
+        : null;
+  }
+
+  /// Picks thing [id] in Logic, the cursor going to it.
+  void pickThing(String? id) {
+    logicPick = id;
+    final o = id == null ? null : _design.object(id);
+    final w = id == null ? null : _design.opening(id);
+    if (o != null) {
+      cursorX = o.x;
+      cursorZ = o.z;
+    } else if (w != null) {
+      final (x, z) = openingCells(_design, w).first;
+      cursorX = x;
+      cursorZ = z;
+    }
+    notifyListeners();
+  }
+
+  /// The thing the cursor is on: an object, or a door beside it.
+  String? get thingHere {
+    final o = under;
+    if (o != null) return o.id;
+    final w = openingHere;
+    return w != null && w.kind == OpeningKind.door ? w.id : null;
+  }
+
+  /// Puts thing [id] in state [v].
+  void setValue(String id, String v) => set(withValue(_design, id, v));
+
+  /// Links the picked object to the thing under the cursor, or takes
+  /// that link off: true if it changed.
+  bool linkHere() {
+    final from = picked, to = thingHere;
+    if (from == null || _design.object(from) == null) {
+      refuse('Pick an object to link from first');
+      return false;
+    }
+    if (to == null) {
+      refuse('Nothing here to link to');
+      return false;
+    }
+    final (d, why) = toggleLink(_design, from, to);
+    if (d == null) {
+      refuse(why!);
+      return false;
+    }
+    set(d);
+    return true;
+  }
+
+  /// A door's next way round ([dir] steps): opening in or out, hinged
+  /// left or right.
+  static RoomOpening _turned(RoomOpening o, int dir) {
+    const ways = [(true, true), (true, false), (false, false), (false, true)];
+    final i = ways.indexOf((o.swingIn, o.hingeLeft));
+    final (swingIn, hingeLeft) = ways[(i + dir) % 4];
+    return o.copyWith(swingIn: swingIn, hingeLeft: hingeLeft);
+  }
+}
+
+/// The rooms saved on this device (the Asset Locker has them too):
+/// newest first, each under its own id (names can repeat).
+class RoomLibrary extends SavedLibrary<RoomDesign> {
+  RoomLibrary(super.storage);
+
+  @override
+  String get file => 'rooms.json';
+  @override
+  String get listKey => 'rooms';
+  @override
+  String get thumbKind => 'm';
+
+  @override
+  RoomDesign? decode(Object? json) {
+    final d = RoomDesign.fromJson(json);
+    return d == null ? null : repairRoom(d);
+  }
+
+  @override
+  Map<String, Object?> encode(RoomDesign d) => d.toJson();
+  @override
+  String nameOf(RoomDesign d) => d.name;
+}
+
+/// A room as the Asset Locker keeps it: the design's JSON.
+List<int> roomBytes(RoomDesign d) =>
+    utf8.encode(const JsonEncoder.withIndent(' ').convert(d.toJson()));
+
+/// Reads a room back from the Asset Locker's bytes (a [FormatException]
+/// if it is something else).
+RoomDesign roomFromBytes(List<int> bytes) {
+  final d = RoomDesign.fromJson(jsonDecode(utf8.decode(bytes)));
+  if (d == null) throw const FormatException('Not a room');
+  return repairRoom(d);
+}
+
+/// Whether the Asset Locker's [bytes] are a room.
+bool isRoomBytes(List<int> bytes) {
+  try {
+    final j = jsonDecode(utf8.decode(bytes));
+    return j is Map && j['kind'] == RoomDesign.kind;
+  } on FormatException {
+    return false;
+  }
+}
+
+/// The room's .glb, built off the UI thread.
+Uint8List roomGlbJob(Map<String, Object?> json) =>
+    exportRoomGlb(RoomDesign.fromJson(json)!);

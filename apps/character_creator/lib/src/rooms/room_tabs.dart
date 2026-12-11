@@ -1,0 +1,997 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:room_kit/room_kit.dart';
+
+import '../rows.dart';
+import 'room_controller.dart';
+import 'room_stage.dart';
+
+/// What a room page needs: the room, how to change it, what to do when
+/// an object or a door or window is picked from a grid (go and place
+/// it: [onHoldOpening] gets a style id, or 'plain:door' / 'plain:window'),
+/// the camera's inside view ([inside], [onInside]), shaping the floor
+/// plan ([onShape]: the cursor puts floor in or takes it out), and for
+/// Logic: how to start pointing the cursor at link targets ([onPoint])
+/// and to ask for a text ([ask]: a title, the text so far, the longest it
+/// may be).
+class RoomCtx {
+  RoomCtx(
+    this.controller, {
+    required this.onHold,
+    ValueChanged<String>? onHoldOpening,
+    this.inside = false,
+    this.onInside,
+    this.onPoint,
+    this.onShape,
+    this.ask,
+  }) : onHoldOpening = onHoldOpening ?? ((_) {});
+  final RoomController controller;
+  final ValueChanged<String> onHold;
+  final ValueChanged<String> onHoldOpening;
+  final bool inside;
+  final ValueChanged<bool>? onInside;
+  final VoidCallback? onPoint, onShape;
+  final Future<String?> Function(String title, String initial, int max)? ask;
+
+  RoomDesign get d => controller.design;
+  void set(RoomDesign next) => controller.set(next);
+}
+
+/// A tab of the Room Creator: its id, name, icon, the camera shot it
+/// wants and its rows. (One page each: LB and RB turn the object in
+/// Place.)
+class RoomCategory {
+  const RoomCategory(this.id, this.label, this.icon, this.shot, this.rows);
+  final String id, label;
+  final IconData icon;
+  final String shot;
+  final List<PageRow> Function(RoomCtx ctx) rows;
+}
+
+final roomCategories = <RoomCategory>[
+  RoomCategory('room', 'Room', Icons.crop_square, 'corner', _roomRows),
+  RoomCategory(
+    'openings',
+    'Openings',
+    Icons.door_front_door_outlined,
+    'front',
+    _openingRows,
+  ),
+  RoomCategory(
+    'objects',
+    'Objects',
+    Icons.chair_outlined,
+    'corner',
+    _objectRows,
+  ),
+  RoomCategory('place', 'Place', Icons.open_with, 'corner', _placeRows),
+  RoomCategory('logic', 'Logic', Icons.lightbulb_outline, 'corner', _logicRows),
+];
+
+/// Metres, short: '3m', '2.5m' (a narrow bar has no room for more).
+String _metres(double v) {
+  final r = (v * 10).round() / 10;
+  return r == r.roundToDouble() ? '${r.round()}m' : '${r}m';
+}
+
+ChoiceRow _finishRow(
+  RoomCtx ctx,
+  String label,
+  FinishUse use,
+  String now,
+  RoomDesign Function(String id) apply,
+) {
+  final list = finishesFor(use);
+  return ChoiceRow(label, [
+    for (final f in list)
+      Choice(
+        f.label,
+        selected: f.id == now,
+        swatch: f.colour,
+        pick: () => ctx.set(apply(f.id)),
+        picture: () => FinishPicture(f),
+      ),
+  ], id: 'finish:$label');
+}
+
+List<PageRow> _roomRows(RoomCtx ctx) {
+  final d = ctx.d;
+  return [
+    NumberRow(
+      'Width',
+      value: d.width.toDouble(),
+      min: RoomDesign.minSize.toDouble(),
+      max: RoomDesign.maxSize.toDouble(),
+      steps: RoomDesign.maxSize - RoomDesign.minSize,
+      format: (v) => _metres(v * RoomDesign.cell),
+      onChanged: (v) => ctx.controller.setKeeping(
+        d.copyWith(width: v.round()),
+        'Something would no longer fit',
+      ),
+    ),
+    NumberRow(
+      'Depth',
+      value: d.depth.toDouble(),
+      min: RoomDesign.minSize.toDouble(),
+      max: RoomDesign.maxSize.toDouble(),
+      steps: RoomDesign.maxSize - RoomDesign.minSize,
+      format: (v) => _metres(v * RoomDesign.cell),
+      onChanged: (v) => ctx.controller.setKeeping(
+        d.copyWith(depth: v.round()),
+        'Something would no longer fit',
+      ),
+    ),
+    if (!d.outdoor)
+      NumberRow(
+        'Height',
+        value: d.height,
+        min: RoomDesign.minHeight,
+        max: RoomDesign.maxHeight,
+        steps: ((RoomDesign.maxHeight - RoomDesign.minHeight) * 10).round(),
+        format: _metres,
+        onChanged: (v) => ctx.controller.setKeeping(
+          d.copyWith(height: (v * 10).round() / 10),
+          'A deck needs 2m over it',
+        ),
+      ),
+    ChoiceRow('Space', [
+      Choice(
+        'Indoors',
+        selected: !d.outdoor,
+        pick: () => ctx.controller.setKeeping(
+          d.copyWith(outdoor: false, fence: 0),
+          'Something would no longer fit',
+        ),
+      ),
+      Choice(
+        'Outdoors',
+        selected: d.outdoor,
+        // (Outdoors has no windows and no ceiling: they go; undo brings
+        // them back.)
+        pick: () => ctx.set(
+          d.copyWith(
+            outdoor: true,
+            fence: d.outdoor ? d.fence : 1.0,
+            openings: [
+              for (final o in d.openings)
+                if (o.kind == OpeningKind.door) o,
+            ],
+            objects: [
+              for (final o in d.objects)
+                if (roomObjectType(o.type)?.mount != RoomMount.ceiling) o,
+            ],
+          ),
+        ),
+      ),
+    ], id: 'space'),
+    if (d.outdoor) ...[
+      ChoiceRow('Fence', [
+        for (final (v, name) in const [
+          (0.0, 'None'),
+          (0.6, '0.6m'),
+          (1.0, '1m'),
+          (1.5, '1.5m'),
+          (2.0, '2m'),
+        ])
+          Choice(
+            name,
+            selected: d.fence == v,
+            // (No fence: its gateways and wall things go; undo brings
+            // them back.)
+            pick: () => v == 0
+                ? ctx.set(
+                    d.copyWith(
+                      fence: 0,
+                      openings: const [],
+                      objects: [
+                        for (final o in d.objects)
+                          if (roomObjectType(o.type)?.mount != RoomMount.wall)
+                            o,
+                      ],
+                    ),
+                  )
+                : ctx.controller.setKeeping(
+                    d.copyWith(fence: v),
+                    'Something would no longer fit',
+                  ),
+          ),
+      ], id: 'fence'),
+      ChoiceRow('Sky', [
+        for (final (v, name) in roomSkies)
+          Choice(
+            name,
+            selected: d.sky == v,
+            swatch: v,
+            pick: () => ctx.set(d.copyWith(sky: v)),
+          ),
+      ], id: 'sky'),
+    ],
+    _finishRow(
+      ctx,
+      d.outdoor ? 'Ground' : 'Floor',
+      FinishUse.floor,
+      d.floor,
+      (id) => d.copyWith(floor: id),
+    ),
+    if (d.hasWalls)
+      _finishRow(
+        ctx,
+        d.outdoor ? 'Fence look' : 'Walls',
+        FinishUse.walls,
+        d.walls,
+        (id) => d.copyWith(walls: id),
+      ),
+    if (!d.outdoor)
+      _finishRow(
+        ctx,
+        'Ceiling',
+        FinishUse.ceiling,
+        d.ceiling,
+        (id) => d.copyWith(ceiling: id),
+      ),
+    HeadingRow('Floor plan'),
+    if (ctx.onShape case final shape?)
+      ActionRow(
+        'Shape the floor',
+        id: 'shape',
+        icon: Icons.grid_on,
+        run: (_) => shape(),
+      ),
+    if (d.cut.isNotEmpty)
+      ActionRow(
+        'Make the whole grid floor',
+        id: 'fillPlan',
+        icon: Icons.crop_square,
+        run: (_) => ctx.controller.fillPlan(),
+      ),
+    NoteRow(
+      d.rectangular
+          ? 'A rectangle. Shape the floor to take cells out (an L, a T, '
+                'a courtyard): the walls follow the edge.'
+          : '${d.floorArea} of ${d.width * d.depth} cells are floor; '
+                '${d.wallRuns.length} runs of wall.',
+    ),
+    ..._deckRows(ctx),
+    if (ctx.onInside case final on?)
+      SwitchRow(
+        'Inside view (the ceiling shows)',
+        id: 'inside',
+        value: ctx.inside,
+        onChanged: on,
+      ),
+  ];
+}
+
+/// The name of a door or window (its style's, or the plain one's).
+String openingName(RoomOpening o) =>
+    o.styleInfo?.label ?? (o.kind == OpeningKind.door ? 'Door' : 'Window');
+
+/// The sky colours an outdoor area can have (the world's palette, a
+/// little muted: ROOM_STYLE.md).
+const roomSkies = <(int, String)>[
+  (RoomDesign.defaultSky, 'Clear day'),
+  (0xFFB8C4D0, 'Overcast'),
+  (0xFFF0A868, 'Sunset'),
+  (0xFF8C5CA8, 'Dusk'),
+  (0xFF1E2448, 'Night'),
+];
+
+/// A run of wall's name: its side, and a number when the side has more
+/// than one ('Back 2').
+String runLabel(RoomDesign d, WallRun r) {
+  final same = [
+    for (final x in d.wallRuns)
+      if (x.side == r.side) x,
+  ];
+  return same.length == 1
+      ? r.side.label
+      : '${r.side.label} ${same.indexOf(r) + 1}';
+}
+
+/// The decks: add one; each one's place, size and height, its stairs
+/// and ramps (side, place along it, width), removing.
+List<PageRow> _deckRows(RoomCtx ctx) {
+  final d = ctx.d;
+  final c = ctx.controller;
+  void change(RoomDeck k) =>
+      c.setKeeping(d.withDeck(k), 'It does not fit there');
+  final rows = <PageRow>[
+    HeadingRow('Decks'),
+    if (d.decks.length < RoomDesign.maxDecks)
+      ActionRow(
+        'Add a deck',
+        id: 'addDeck',
+        icon: Icons.layers_outlined,
+        run: (_) => c.addDeck(),
+      ),
+    NoteRow(
+      d.decks.isEmpty
+          ? 'A deck is a floor one level up (a mezzanine, a stage), with '
+                'stairs or a ramp down. Place puts things on it.'
+          : 'Place: Level (or Page Up, Page Down) puts the cursor on a deck.',
+    ),
+  ];
+  for (final (i, k) in d.decks.indexed) {
+    NumberRow? range(
+      String label,
+      String id,
+      int value,
+      int min,
+      int max,
+      RoomDeck Function(int v) apply,
+    ) => max <= min
+        ? null
+        : NumberRow(
+            label,
+            id: '$id:${k.id}',
+            value: value.toDouble(),
+            min: min.toDouble(),
+            max: max.toDouble(),
+            steps: max - min,
+            format: (v) => _metres(v * RoomDesign.cell),
+            onChanged: (v) => change(apply(v.round())),
+          );
+    rows.addAll([
+      HeadingRow('Deck ${i + 1} · ${_metres(k.height)} up'),
+      ?range(
+        'Across',
+        'deckX',
+        k.x,
+        0,
+        d.width - k.width,
+        (v) => k.copyWith(x: v),
+      ),
+      ?range(
+        'Back to front',
+        'deckZ',
+        k.z,
+        0,
+        d.depth - k.depth,
+        (v) => k.copyWith(z: v),
+      ),
+      ?range(
+        'Width',
+        'deckW',
+        k.width,
+        RoomDeck.minSize,
+        d.width - k.x,
+        (v) => k.copyWith(width: v),
+      ),
+      ?range(
+        'Depth',
+        'deckD',
+        k.depth,
+        RoomDeck.minSize,
+        d.depth - k.z,
+        (v) => k.copyWith(depth: v),
+      ),
+      NumberRow(
+        'Height',
+        id: 'deckH:${k.id}',
+        value: k.height,
+        min: RoomDeck.minHeight,
+        max: RoomDeck.maxHeight,
+        steps: ((RoomDeck.maxHeight - RoomDeck.minHeight) / RoomDeck.heightStep)
+            .round(),
+        format: _metres,
+        onChanged: (v) => change(k.copyWith(height: (v * 5).round() / 5)),
+      ),
+      if (k.stairs.length < RoomDeck.maxStairs) ...[
+        ActionRow(
+          'Add stairs',
+          id: 'addStairs:${k.id}',
+          icon: Icons.stairs_outlined,
+          run: (_) => c.addStairs(k.id),
+        ),
+        ActionRow(
+          'Add a ramp',
+          id: 'addRamp:${k.id}',
+          icon: Icons.trending_up,
+          run: (_) => c.addStairs(k.id, ramp: true),
+        ),
+      ],
+    ]);
+    for (final s in k.stairs) {
+      void changeStair(RoomStair n) => change(k.withStair(n));
+      final (a0, a1) = k.edgeSpan(s.side);
+      rows.addAll([
+        HeadingRow(
+          '${s.ramp ? 'Ramp' : 'Stairs'} · ${s.side.label.toLowerCase()} '
+          'edge · ${_metres(s.length(k.height) * RoomDesign.cell)} long',
+        ),
+        ChoiceRow('Side', [
+          for (final w in RoomWall.values)
+            Choice(
+              w.label,
+              selected: s.side == w,
+              pick: () {
+                final (b0, b1) = k.edgeSpan(w);
+                changeStair(
+                  s.copyWith(
+                    side: w,
+                    at: s.at.clamp(b0, (b1 - s.width).clamp(b0, b1)),
+                  ),
+                );
+              },
+            ),
+        ], id: 'stairSide:${s.id}'),
+        if (a1 - s.width > a0)
+          NumberRow(
+            'Along',
+            id: 'stairAt:${s.id}',
+            value: s.at.toDouble(),
+            min: a0.toDouble(),
+            max: (a1 - s.width).toDouble(),
+            steps: a1 - s.width - a0,
+            format: (v) => _metres((v - a0) * RoomDesign.cell),
+            onChanged: (v) => changeStair(s.copyWith(at: v.round())),
+          ),
+        NumberRow(
+          'Width',
+          id: 'stairW:${s.id}',
+          value: s.width.toDouble(),
+          min: RoomStair.minWidth.toDouble(),
+          max: RoomStair.maxWidth.toDouble(),
+          steps: RoomStair.maxWidth - RoomStair.minWidth,
+          format: (v) => _metres(v * RoomDesign.cell),
+          onChanged: (v) => changeStair(s.copyWith(width: v.round())),
+        ),
+        ActionRow(
+          'Remove',
+          id: 'removeStair:${s.id}',
+          icon: Icons.delete_outline,
+          run: (_) => change(
+            k.copyWith(
+              stairs: [
+                for (final x in k.stairs)
+                  if (x.id != s.id) x,
+              ],
+            ),
+          ),
+        ),
+      ]);
+    }
+    rows.add(
+      ActionRow(
+        'Remove deck',
+        id: 'removeDeck:${k.id}',
+        icon: Icons.delete_outline,
+        run: (_) => c.setKeeping(
+          d.copyWith(
+            decks: [
+              for (final x in d.decks)
+                if (x.id != k.id) x,
+            ],
+          ),
+          'Take what is on the deck off first',
+        ),
+      ),
+    );
+  }
+  return rows;
+}
+
+List<PageRow> _openingRows(RoomCtx ctx) {
+  final d = ctx.d;
+  final c = ctx.controller;
+  void change(RoomOpening o) =>
+      c.setKeeping(d.withOpening(o), 'It does not fit there');
+  final room = d.openings.length < d.openingCap;
+  final rows = <PageRow>[
+    ChoiceRow(
+      'Add',
+      [
+        for (final (id, label) in const [
+          ('plain:door', 'Plain door'),
+          ('plain:window', 'Plain window'),
+        ])
+          Choice(
+            label,
+            selected: false,
+            pick: () => ctx.onHoldOpening(id),
+            picture: () => OpeningPicture(id),
+          ),
+        for (final s in openingStyles)
+          Choice(
+            s.label,
+            selected: false,
+            pick: () => ctx.onHoldOpening(s.id),
+            picture: () => OpeningPicture(s.id),
+          ),
+      ],
+      id: 'addOpening',
+      kind: ChoiceKind.add,
+      none: room ? 'Pick a door or window' : 'The walls are full',
+      gridTitle: 'DOORS AND WINDOWS',
+      tile: 0.8,
+    ),
+    NoteRow(
+      '${d.openings.length} of ${d.openingCap} doors and windows. '
+      'The one picked rides the cursor along the nearest wall in Place.'
+      '${d.outdoor ? ' Outdoors a door is a gateway in the fence.' : ''}',
+    ),
+  ];
+  final count = <String, int>{};
+  for (final o in d.openings) {
+    final name = openingName(o);
+    final n = count[name] = (count[name] ?? 0) + 1;
+    final run = d.runOf(o);
+    if (run == null) continue;
+    final len = run.length;
+    rows.addAll([
+      HeadingRow('$name${n > 1 ? ' $n' : ''} · ${runLabel(d, run)} wall'),
+      ActionRow(
+        'Move',
+        id: 'move:${o.id}',
+        icon: Icons.open_with,
+        run: (_) {
+          c.moveOpening(o.id);
+          ctx.onHoldOpening('');
+        },
+      ),
+      ChoiceRow('Wall', [
+        for (final r in d.wallRuns)
+          if (r.length - 2 >= o.width)
+            Choice(
+              runLabel(d, r),
+              selected: r == run,
+              pick: () => change(
+                o.copyWith(
+                  wall: r.side,
+                  line: () => r.line == d.outerLine(r.side) ? null : r.line,
+                  at: o.at.clamp(r.from + 1, r.to - 1 - o.width),
+                ),
+              ),
+            ),
+      ], id: 'wall:${o.id}'),
+      if (run.to - 1 - o.width > run.from + 1)
+        NumberRow(
+          'Along',
+          id: 'at:${o.id}',
+          value: o.at.toDouble(),
+          min: (run.from + 1).toDouble(),
+          max: (run.to - 1 - o.width).toDouble(),
+          steps: (run.to - run.from - 2 - o.width).clamp(1, 160),
+          format: (v) => _metres((v - run.from) * RoomDesign.cell),
+          onChanged: (v) => change(o.copyWith(at: v.round())),
+        ),
+      if (o.style == null)
+        NumberRow(
+          'Width',
+          id: 'width:${o.id}',
+          value: o.width.toDouble(),
+          min: 1,
+          max: (len - 3).clamp(2, 6).toDouble(),
+          steps: (len - 3).clamp(2, 6) - 1,
+          format: (v) => _metres(v * RoomDesign.cell),
+          onChanged: (v) => change(o.copyWith(width: v.round())),
+        ),
+      if (o.hinged) ...[
+        ChoiceRow('Opens', [
+          Choice(
+            'Into the room',
+            selected: o.swingIn,
+            pick: () => change(o.copyWith(swingIn: true)),
+          ),
+          Choice(
+            'Outward',
+            selected: !o.swingIn,
+            pick: () => change(o.copyWith(swingIn: false)),
+          ),
+        ], id: 'swing:${o.id}'),
+        ChoiceRow('Hinges', [
+          Choice(
+            'Left',
+            selected: o.hingeLeft,
+            pick: () => change(o.copyWith(hingeLeft: true)),
+          ),
+          Choice(
+            'Right',
+            selected: !o.hingeLeft,
+            pick: () => change(o.copyWith(hingeLeft: false)),
+          ),
+        ], id: 'hinge:${o.id}'),
+      ],
+      if (o.roll) _liftRow(ctx, o),
+      ActionRow(
+        'Remove',
+        id: 'remove:${o.id}',
+        icon: Icons.delete_outline,
+        run: (_) => c.set(
+          d.copyWith(
+            openings: [
+              for (final x in d.openings)
+                if (x.id != o.id) x,
+            ],
+          ),
+        ),
+      ),
+    ]);
+  }
+  return rows;
+}
+
+/// A roll-up shutter's height: down, half up or up.
+ChoiceRow _liftRow(RoomCtx ctx, RoomOpening o, [String label = 'Shutter']) =>
+    ChoiceRow(label, [
+      for (final (v, name) in const [
+        (0.0, 'Down'),
+        (0.5, 'Half up'),
+        (1.0, 'Up'),
+      ])
+        Choice(
+          name,
+          selected: o.lift == v,
+          pick: () => ctx.set(ctx.d.withOpening(o.copyWith(lift: v))),
+        ),
+    ], id: 'lift:${o.id}');
+
+List<PageRow> _objectRows(RoomCtx ctx) {
+  final d = ctx.d;
+  return [
+    ChoiceRow(
+      'Add',
+      [
+        for (final t in roomObjects)
+          Choice(
+            t.label,
+            selected: false,
+            pick: () => ctx.onHold(t.id),
+            picture: () => ObjectPicture(t),
+          ),
+      ],
+      kind: ChoiceKind.add,
+      none: 'Pick an object',
+      gridTitle: 'OBJECTS',
+      tile: 0.8,
+    ),
+    NoteRow(
+      '${d.objects.length} of ${d.objectCap} objects in the room'
+      '${d.objectCap > RoomDesign.maxObjects ? ' (a big space holds more)' : ''}',
+    ),
+  ];
+}
+
+List<PageRow> _placeRows(RoomCtx ctx) {
+  final c = ctx.controller;
+  final h = c.held;
+  final under = c.under;
+  final check = c.check;
+  final w = c.heldOpening, here = c.openingHere;
+  final wCheck = c.openingCheck;
+  String name(PlacedObject o) => roomObjectType(o.type)?.label ?? o.type;
+  final d = c.design;
+  return [
+    if (d.decks.isNotEmpty)
+      ChoiceRow('Level', [
+        Choice('Floor', selected: c.level == 0, pick: () => c.setLevel(0)),
+        Choice('Deck', selected: c.level == 1, pick: () => c.setLevel(1)),
+      ], id: 'level'),
+    NoteRow(
+      h != null
+          ? 'In hand: ${name(h)}'
+          : w != null
+          ? 'In hand: ${openingName(w)} '
+                '(${_spotWall(c)} wall)'
+          : 'In hand: nothing',
+    ),
+    if (under != null) NoteRow('Here: ${name(under)}'),
+    if (under == null && here != null) NoteRow('Here: ${openingName(here)}'),
+    if (wCheck != null && wCheck.$2 != null) NoteRow(wCheck.$2!, warn: true),
+    if (w != null && w.hinged)
+      NoteRow(
+        'Turn: opens ${w.swingIn ? 'in' : 'out'}, '
+        'hinges ${w.hingeLeft ? 'left' : 'right'}',
+      ),
+    if (check != null && check.on != null)
+      NoteRow('Goes on: ${name(c.design.object(check.on!)!)}'),
+    if (check != null && !check.fits) NoteRow(check.problem!, warn: true),
+  ];
+}
+
+String _spotWall(RoomController c) {
+  final o = c.openingSpot!;
+  final r = c.design.runOf(o);
+  return (r == null ? o.wall.label : runLabel(c.design, r)).toLowerCase();
+}
+
+/// The things in [d] with logic to edit, in the room's order: objects
+/// with states, contents, text, a trigger or a second look, then the
+/// doors.
+List<String> logicThings(RoomDesign d) => [
+  for (final o in d.objects)
+    if (roomObjectType(o.type)?.tags case final t?
+        when t.states.isNotEmpty ||
+            t.holds ||
+            t.readable != null ||
+            t.trigger != null ||
+            t.swap != null)
+      o.id,
+  for (final o in d.openings)
+    if (o.kind == OpeningKind.door) o.id,
+];
+
+/// Each thing's name as shown: its type's, numbered from the second of
+/// a type on ("Floor lamp 2"); a door's with its wall.
+Map<String, String> thingNames(RoomDesign d) {
+  final out = <String, String>{};
+  final seen = <String, int>{};
+  for (final o in d.objects) {
+    final label = roomObjectType(o.type)?.label ?? o.type;
+    final n = seen[label] = (seen[label] ?? 0) + 1;
+    out[o.id] = n > 1 ? '$label $n' : label;
+  }
+  var doors = 0;
+  for (final o in d.openings) {
+    if (o.kind != OpeningKind.door) continue;
+    doors++;
+    out[o.id] =
+        '${o.roll ? openingName(o) : 'Door $doors'} '
+        '(${o.wall.label.toLowerCase()} wall)';
+  }
+  return out;
+}
+
+/// A state as shown ("half": "Half up").
+String stateLabel(String v) => switch (v) {
+  'half' => 'Half up',
+  _ => '${v[0].toUpperCase()}${v.substring(1)}',
+};
+
+/// A link's action as shown.
+String actionLabel(String a) => switch (a) {
+  'toggle' => 'Toggle',
+  'on' => 'Switch on',
+  'off' => 'Switch off',
+  'open' => 'Open',
+  'close' => 'Close',
+  'unlock' => 'Unlock',
+  'lock' => 'Lock',
+  _ => a,
+};
+
+/// Thing [id]'s state, stepped with left and right.
+PageRow _stateRow(RoomCtx ctx, String id, String label, String rowId) {
+  final d = ctx.d;
+  final now = valueOf(d, id);
+  return ChoiceRow(
+    label,
+    [
+      for (final v in statesOf(d, id))
+        Choice(
+          stateLabel(v),
+          selected: v == now,
+          pick: () => ctx.controller.setValue(id, v),
+        ),
+    ],
+    id: rowId,
+    grid: false,
+  );
+}
+
+/// Logic: pick a thing (from the list, or by clicking it in the room),
+/// then its state, its links (Link to: point the cursor at each target
+/// and press A), what it holds and what it says; under that every
+/// thing's state at a glance.
+List<PageRow> _logicRows(RoomCtx ctx) {
+  final d = ctx.d, c = ctx.controller;
+  final things = logicThings(d);
+  final names = thingNames(d);
+  if (things.isEmpty) {
+    return [
+      NoteRow(
+        'Nothing in this room has logic yet: add a lamp, a switch, a key, '
+        'a chest or a note (Objects).',
+      ),
+    ];
+  }
+  final pick = c.picked;
+  final rows = <PageRow>[
+    ChoiceRow(
+      'Thing',
+      [
+        for (final id in things)
+          Choice(
+            names[id] ?? id,
+            selected: id == pick,
+            pick: () => c.pickThing(id),
+          ),
+      ],
+      id: 'logic:pick',
+      none: 'Pick one',
+      gridTitle: 'THINGS WITH LOGIC',
+    ),
+  ];
+  if (pick == null) {
+    rows.add(
+      NoteRow(
+        'Pick a thing here or click it in the room: its state, links, '
+        'contents and text show below.',
+      ),
+    );
+  } else {
+    rows.addAll(_pickedRows(ctx, pick, names));
+  }
+  final stateful = [
+    for (final id in things)
+      if (statesOf(d, id).isNotEmpty ||
+          (d.object(id) != null && _swap(d, id) != null))
+        id,
+  ];
+  if (stateful.isNotEmpty) rows.add(HeadingRow('Every state'));
+  for (final id in stateful) {
+    final name = names[id] ?? id;
+    if (statesOf(d, id).isNotEmpty) {
+      rows.add(_stateRow(ctx, id, name, 'every:$id'));
+    }
+    final swap = _swap(d, id);
+    if (swap != null) rows.add(_swapRow(ctx, id, '$name: $swap', 'alt:$id'));
+  }
+  return rows;
+}
+
+String? _swap(RoomDesign d, String id) {
+  final o = d.object(id);
+  return o == null ? null : roomObjectType(o.type)?.tags.swap;
+}
+
+PageRow _swapRow(RoomCtx ctx, String id, String label, String rowId) {
+  final o = ctx.d.object(id)!;
+  return SwitchRow(
+    label,
+    id: rowId,
+    value: o.flag('alt'),
+    onChanged: (v) => ctx.set(ctx.d.withObject(o.withState('alt', v))),
+  );
+}
+
+/// The picked thing's rows: state, links, contents, text.
+List<PageRow> _pickedRows(RoomCtx ctx, String id, Map<String, String> names) {
+  final d = ctx.d, c = ctx.controller;
+  final o = d.object(id);
+  final t = o == null ? null : roomObjectType(o.type)?.tags;
+  final rows = <PageRow>[];
+  if (statesOf(d, id).isNotEmpty) {
+    rows.add(_stateRow(ctx, id, 'State', 'state'));
+  }
+  final from = d.linksTo(id);
+  if (from.isNotEmpty) {
+    rows.add(
+      NoteRow(
+        'Used by: ${[for (final (s, l) in from) '${names[s] ?? s} (${actionLabel(l.action).toLowerCase()})'].join(', ')}',
+      ),
+    );
+  }
+  if (o == null || t == null) return rows;
+  // Links.
+  rows.add(
+    ActionRow(
+      'Link to…',
+      id: 'link',
+      icon: Icons.link,
+      value: o.links.isEmpty ? 'nothing' : '${o.links.length}',
+      enabled: ctx.onPoint != null,
+      run: (_) => ctx.onPoint?.call(),
+    ),
+  );
+  if (o.links.isEmpty) {
+    rows.add(
+      NoteRow(
+        t.trigger != null
+            ? 'Link it to what it works: point at a lamp, a door or a '
+                  'chest and press A.'
+            : 'Anything can work other things: point at a lamp, a door '
+                  'or a chest and press A.',
+      ),
+    );
+  }
+  for (final l in o.links) {
+    final name = names[l.target] ?? l.target;
+    rows.add(
+      ChoiceRow(
+        '→ $name',
+        [
+          for (final a in linkActionsFor(statesOf(d, l.target)))
+            Choice(
+              actionLabel(a),
+              selected: a == l.action,
+              pick: () => ctx.set(setLinkAction(ctx.d, id, l.target, a)),
+            ),
+        ],
+        id: 'act:${l.target}',
+        grid: false,
+      ),
+    );
+    rows.add(
+      ActionRow(
+        'Unlink $name',
+        id: 'unlink:${l.target}',
+        icon: Icons.link_off,
+        run: (_) => ctx.set(unlink(ctx.d, id, l.target)),
+      ),
+    );
+  }
+  // Contents.
+  if (t.holds) {
+    void put(RoomItem item) {
+      final (next, why) = addItem(ctx.d, id, item);
+      next == null ? c.refuse(why!) : ctx.set(next);
+    }
+
+    rows.addAll([
+      HeadingRow('Contents'),
+      ChoiceRow(
+        'Put in',
+        [
+          for (final p in itemPresets)
+            Choice(p, selected: false, pick: () => put(RoomItem.named(p))),
+        ],
+        id: 'put',
+        kind: ChoiceKind.add,
+        none: o.contents.isEmpty ? 'Empty: pick a thing' : 'Pick a thing',
+        gridTitle: 'PUT IN',
+      ),
+      if (ctx.ask case final ask?)
+        ActionRow(
+          'Put in something else…',
+          id: 'putTyped',
+          icon: Icons.keyboard_outlined,
+          run: (_) async {
+            final name = await ask('Name the thing', '', 24);
+            if (name != null && name.trim().isNotEmpty) {
+              put(RoomItem.named(name));
+            }
+          },
+        ),
+    ]);
+    for (final item in o.contents) {
+      rows.addAll([
+        NumberRow(
+          item.name,
+          id: 'count:${item.id}',
+          value: item.count.toDouble(),
+          min: 1,
+          max: RoomItem.maxCount.toDouble(),
+          steps: RoomItem.maxCount - 1,
+          format: (v) => '× ${v.round()}',
+          onChanged: (v) =>
+              ctx.set(setItemCount(ctx.d, id, item.id, v.round())),
+        ),
+        ActionRow(
+          'Take out ${item.name.toLowerCase()}',
+          id: 'out:${item.id}',
+          icon: Icons.remove_circle_outline,
+          run: (_) => ctx.set(removeItem(ctx.d, id, item.id)),
+        ),
+      ]);
+    }
+  }
+  // Text.
+  if (t.readable != null) {
+    final text = o.text;
+    rows.addAll([
+      HeadingRow('What it says (${t.readable})'),
+      ActionRow(
+        text == null ? 'Write it' : 'Change it',
+        id: 'text',
+        icon: Icons.edit_note,
+        enabled: ctx.ask != null,
+        value: text == null
+            ? 'nothing yet'
+            : text.length > 18
+            ? '${text.substring(0, 17)}…'
+            : text,
+        run: (_) async {
+          final s = await ctx.ask?.call(
+            'What it says',
+            ctx.d.object(id)?.text ?? '',
+            PlacedObject.maxText,
+          );
+          if (s != null) ctx.set(setText(ctx.d, id, s));
+        },
+      ),
+      if (text != null) NoteRow('"$text"'),
+    ]);
+  }
+  if (t.swap != null) rows.add(_swapRow(ctx, id, 'Look: ${t.swap}', 'alt'));
+  return rows;
+}

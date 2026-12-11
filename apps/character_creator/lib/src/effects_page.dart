@@ -1,0 +1,597 @@
+// The Effects screen: browse, watch and export the effects library of
+// packages/vfx_kit (effects, smoke, vape spells, status loops, emotes).
+// Opens from the Start menu. A controller: LB/RB flip the groups, the
+// d-pad picks (up/down) and tints (left/right), A exports this one, X the
+// group, Y all, B closes. Exports go to Documents/Character Creator/Effects
+// as `<name>.png` + `<name>.vfx.json` (EXPORTS.md, "Effects").
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:app_shell/app_shell.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pad_input/pad_input.dart';
+import 'package:path/path.dart' as p;
+import 'package:vfx_kit/vfx_kit.dart' hide BlendMode, Key;
+
+import 'backdrops/backdrop.dart';
+import 'exports.dart';
+import 'pad_core.dart';
+import 'saves.dart' show PickFrame;
+import 'theme.dart';
+import 'widgets.dart' show compactUi;
+
+/// Shows the Effects screen ([pad]: the controller's kind, null for a
+/// mouse or fingers).
+Future<void> openEffects(BuildContext context, {PadKind? pad}) =>
+    showDialog<void>(
+      context: context,
+      builder: (context) =>
+          Theme(data: Cc.theme(), child: EffectsPage(pad: pad)),
+    );
+
+/// The groups, in tab order.
+const effectGroups = ['Effects', 'Smoke', 'Vape spells', 'Status', 'Emotes'];
+
+/// One thing in the list: an effect of the library or an emote.
+class FxItem {
+  const FxItem(this.name, this.group, {this.fx});
+  final String name;
+  final String group;
+
+  /// Null for an emote.
+  final VfxEffect? fx;
+
+  bool get tintable => group == 'Smoke';
+}
+
+/// Every library effect and emote, grouped.
+List<FxItem> effectItems() {
+  final smoke = {for (final f in smokeEffects) f.name};
+  final spells = {for (final f in spellEffects) f.name};
+  final status = {for (final f in statusEffects) f.name};
+  return [
+    for (final f in vfxLibrary)
+      FxItem(
+        f.name,
+        smoke.contains(f.name)
+            ? 'Smoke'
+            : spells.contains(f.name) || f.name.startsWith('vape_')
+            ? 'Vape spells'
+            : status.contains(f.name) ||
+                  (f.name.endsWith('_hit') && f.name != 'blunt_hit')
+            ? 'Status'
+            : 'Effects',
+        fx: f,
+      ),
+    for (final n in emoteGlyphs.keys) FxItem('emote_$n', 'Emotes'),
+  ];
+}
+
+/// The tints a tintable effect can be given (null: as authored).
+final effectTints = <String, int?>{'white': null, ...smokeTints};
+
+class _Sheet {
+  _Sheet(this.image, this.frames, this.fps, this.loop, this.size);
+  final ui.Image image;
+  final int frames, size;
+  final double fps;
+  final bool loop;
+  double get duration => frames / fps;
+}
+
+class EffectsPage extends StatefulWidget {
+  const EffectsPage({super.key, this.pad});
+  final PadKind? pad;
+
+  @override
+  State<EffectsPage> createState() => EffectsPageState();
+}
+
+class EffectsPageState extends State<EffectsPage>
+    with SingleTickerProviderStateMixin {
+  final items = effectItems();
+  int group = 0, at = 0, tintAt = 0;
+  String message = '';
+  bool busy = false;
+
+  /// How many effects the last export added to the Asset Locker.
+  int lockerSaved = 0;
+
+  final _sheets = <String, _Sheet>{};
+  final _loading = <String>{};
+  final _time = ValueNotifier<double>(0);
+  late final Ticker _ticker;
+  final _scroll = ScrollController();
+  double? _frozen;
+
+  /// Holds the clock at [t] seconds (a picture of one moment, tests).
+  @visibleForTesting
+  void freezeAt(double t) => _time.value = _frozen = t;
+
+  List<FxItem> get shown => [
+    for (final i in items)
+      if (i.group == effectGroups[group]) i,
+  ];
+
+  FxItem get selected => shown[at];
+
+  /// Whether the picture of the one picked is made (tests).
+  @visibleForTesting
+  bool get loaded => _sheets.containsKey(_key(selected));
+
+  int? get tint => selected.tintable
+      ? effectTints.values.elementAt(tintAt)
+      : null;
+
+  /// The effect as it will play and export (tinted).
+  VfxEffect? _tinted(FxItem i, int? tint) {
+    final fx = i.fx;
+    if (fx == null || !i.tintable || tint == null) return fx;
+    final name = effectTints.entries.firstWhere((e) => e.value == tint).key;
+    return fx.withTint(tint, suffix: name);
+  }
+
+  /// The cast and impact of a spell, shown together (the one picked
+  /// first, the other after it).
+  List<FxItem> get _panels {
+    final s = selected;
+    final n = s.name.endsWith('_cast')
+        ? s.name.substring(0, s.name.length - 5)
+        : s.name;
+    final cast = items.where((i) => i.name == '${n}_cast');
+    final hit = items.where((i) => i.name == n);
+    return cast.isNotEmpty && hit.isNotEmpty ? [cast.first, hit.first] : [s];
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = createTicker((d) {
+      if (_frozen == null) _time.value = d.inMicroseconds / 1e6;
+    })
+      ..start();
+    _want();
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    _time.dispose();
+    _scroll.dispose();
+    for (final s in _sheets.values) {
+      s.image.dispose();
+    }
+    super.dispose();
+  }
+
+  String _key(FxItem i) => '${i.name}/${i.tintable ? tint : null}';
+
+  /// Starts making the pictures of what is on show.
+  void _want() {
+    for (final i in _panels) {
+      final key = _key(i);
+      if (_sheets.containsKey(key) || !_loading.add(key)) continue;
+      final fx = _tinted(i, i.tintable ? tint : null);
+      final FxImage sheet;
+      final int frames, size;
+      final double fps;
+      final bool loop;
+      if (fx != null) {
+        sheet = renderSheet(fx);
+        (frames, size, fps, loop) = (fx.frames, 64, fx.fps, fx.loop);
+      } else {
+        final s = emoteSprite(i.name.substring(6));
+        sheet = emoteSheet(s);
+        (frames, size, fps, loop) = (s.frames.length, emoteSize, 8.0, false);
+      }
+      ui.decodeImageFromPixels(
+        sheet.rgba,
+        sheet.width,
+        sheet.height,
+        ui.PixelFormat.rgba8888,
+        (img) {
+          _loading.remove(key);
+          if (!mounted) return img.dispose();
+          setState(() => _sheets[key] = _Sheet(img, frames, fps, loop, size));
+        },
+      );
+    }
+  }
+
+  void _select(int g, int i) {
+    setState(() {
+      group = (g % effectGroups.length + effectGroups.length) %
+          effectGroups.length;
+      at = i.clamp(0, shown.length - 1);
+      if (!selected.tintable) tintAt = 0;
+    });
+    _want();
+    _reveal();
+  }
+
+  void _reveal() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!_scroll.hasClients) return;
+    final h = _rowHeight;
+    final top = at * h, view = _scroll.position.viewportDimension;
+    if (top < _scroll.offset) {
+      _scroll.jumpTo(top);
+    } else if (top + h > _scroll.offset + view) {
+      _scroll.jumpTo(top + h - view);
+    }
+  });
+
+  double get _rowHeight => compactUi(context) ? 34 : 44;
+
+  void setTint(int step) {
+    if (!selected.tintable) return;
+    setState(() => tintAt = (tintAt + step) % effectTints.length);
+    _want();
+  }
+
+  bool _onPad(PadButton b) {
+    switch (b) {
+      case PadButton.l1:
+        _select(group - 1, 0);
+      case PadButton.r1:
+        _select(group + 1, 0);
+      case PadButton.up:
+        _select(group, math.max(0, at - 1));
+      case PadButton.down:
+        _select(group, at + 1);
+      case PadButton.left:
+        setTint(effectTints.length - 1);
+      case PadButton.right:
+        setTint(1);
+      case PadButton.south:
+        unawaited(exportSelected());
+      case PadButton.west:
+        unawaited(exportGroup());
+      case PadButton.north:
+        unawaited(exportAll());
+      default:
+        return false;
+    }
+    return true;
+  }
+
+  // ------------------------------------------------------------ export
+
+  /// Where the files go: Documents/Character Creator/Effects.
+  static Future<Directory> folder() async =>
+      Directory(p.join((await Exports.folder()).path, 'Effects'));
+
+  /// Writes [list] (tinted by [tint] where they can be) into [folder];
+  /// how many effects were written.
+  Future<int> exportList(List<FxItem> list, {Directory? into}) async {
+    final dir = into ?? await folder();
+    await dir.create(recursive: true);
+    final locker = into == null ? Shell.of(context).locker : null;
+    final kept = locker != null && locker.ready
+        ? {
+            for (final a in await locker.list(type: AssetType.sprite))
+              if (a.tags.contains('effect')) a.name,
+          }
+        : null;
+    var n = 0;
+    for (final i in list) {
+      final fx = _tinted(i, i.tintable ? tint : null);
+      final String id;
+      if (fx != null) {
+        exportEffect(fx, dir.path);
+        id = fx.name;
+      } else {
+        _exportEmote(i.name.substring(6), dir.path);
+        id = i.name;
+      }
+      // Also into the Asset Locker (once per name): the sheet as a
+      // sprite, its flipbook description in `extra`.
+      if (kept != null && kept.add(id)) {
+        final png = File(p.join(dir.path, '$id.png')).readAsBytesSync();
+        final side = jsonDecode(
+          File(p.join(dir.path, '$id.vfx.json')).readAsStringSync(),
+        ) as Map<String, Object?>;
+        await locker!.save(
+          type: AssetType.sprite,
+          name: id,
+          bytes: png,
+          extension: 'png',
+          tags: ['effect', 'vfx', i.group.toLowerCase(), 'character creator'],
+          extra: {'vfx': side},
+        );
+        lockerSaved++;
+      }
+      n++;
+      if (list.length > 1) {
+        if (mounted) setState(() => message = 'Exporting $n of ${list.length}');
+        // (A frame between each, so the screen keeps up.)
+        await Future<void>.delayed(Duration.zero);
+      }
+    }
+    return n;
+  }
+
+  void _exportEmote(String name, String dir) {
+    final s = emoteSprite(name);
+    File(p.join(dir, 'emote_$name.png')).writeAsBytesSync(encodePng(emoteSheet(s)));
+    File(p.join(dir, 'emote_$name.vfx.json')).writeAsStringSync(
+      const JsonEncoder.withIndent('  ').convert(emoteSidecar(name, s)),
+    );
+  }
+
+  Future<void> _export(List<FxItem> list, String what) async {
+    if (busy) return;
+    setState(() {
+      busy = true;
+      message = 'Exporting...';
+    });
+    String msg;
+    lockerSaved = 0;
+    try {
+      final n = await exportList(list);
+      msg = 'Saved $what ($n) in Documents/${Exports.folderName}/Effects'
+          '${lockerSaved > 0 ? ' and the Asset Locker' : ''}';
+    } catch (e) {
+      msg = 'Could not export: $e';
+    }
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      message = msg;
+    });
+  }
+
+  Future<void> exportSelected() => _export([selected], selected.name);
+  Future<void> exportGroup() => _export(shown, effectGroups[group]);
+  Future<void> exportAll() => _export(items, 'everything');
+
+  // ------------------------------------------------------------- build
+
+  @override
+  Widget build(BuildContext context) {
+    final big = !compactUi(context);
+    final pad = widget.pad;
+    final list = shown;
+    final row = _rowHeight;
+    return PadScope(
+      autofocus: false,
+      onButton: _onPad,
+      child: PickFrame(
+        title: 'EFFECTS',
+        pad: pad,
+        tabs: effectGroups,
+        tab: group,
+        onTab: (g) => _select(g, 0),
+        prompts: [
+          (PadButton.south, 'Export'),
+          (PadButton.west, 'Group'),
+          (PadButton.north, 'All'),
+          (PadButton.east, 'Close'),
+        ],
+        child: Row(
+          children: [
+            SizedBox(
+              width: big ? 300 : 190,
+              child: ListView.builder(
+                key: const Key('fxList'),
+                controller: _scroll,
+                itemExtent: row,
+                itemCount: list.length,
+                itemBuilder: (context, i) => _FxRow(
+                  key: ValueKey('fx ${list[i].name}'),
+                  item: list[i],
+                  on: i == at,
+                  big: big,
+                  onTap: () => _select(group, i),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: _preview(big, pad == null)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _preview(bool big, bool buttons) {
+    final s = selected;
+    final panels = _panels;
+    final tinted = s.tintable;
+    final fx = s.fx;
+    final info = fx == null
+        ? 'Emote bubble, 5 frames, holds the last'
+        : '${fx.frames} frames at ${fx.fps.round()} fps, '
+              '${fx.loop ? 'loops' : 'plays once'}, ${fx.blend.name}'
+              '${panels.length > 1 ? '. Cast, then impact.' : ''}';
+    final backdrop = savedBackdrop(Shell.of(context).settings);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: ClipRect(
+            child: CustomPaint(
+              key: const Key('fxStage'),
+              painter: _StagePainter(
+                backdrop: backdrop,
+                time: _time,
+                sheets: [for (final i in panels) _sheets[_key(i)]],
+                repaint: Listenable.merge([_time, BackdropCache.instance.changed]),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(s.name, style: Cc.head(big ? 22 : 16, color: Cc.amber)),
+        Text(info, style: Cc.label(big ? 17 : 13, color: Cc.dim)),
+        if (tinted)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Row(
+              children: [
+                Text('Tint', style: Cc.label(big ? 17 : 13, color: Cc.dim)),
+                const SizedBox(width: 8),
+                for (final (i, e) in effectTints.entries.indexed)
+                  GestureDetector(
+                    key: ValueKey('tint ${e.key}'),
+                    onTap: () {
+                      setState(() => tintAt = i);
+                      _want();
+                    },
+                    child: Container(
+                      width: big ? 34 : 28,
+                      height: big ? 34 : 28,
+                      margin: const EdgeInsets.only(right: 6),
+                      decoration: BoxDecoration(
+                        color: Color(e.value ?? 0xFFFFFFFF),
+                        border: Border.all(
+                          color: i == tintAt ? Cc.amber : Cc.line,
+                          width: i == tintAt ? 3 : 1,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        if (buttons)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Wrap(
+              spacing: 8,
+              children: [
+                FilledButton(
+                  key: const Key('exportOne'),
+                  onPressed: busy ? null : exportSelected,
+                  child: const Text('Export this'),
+                ),
+                OutlinedButton(
+                  key: const Key('exportGroup'),
+                  onPressed: busy ? null : exportGroup,
+                  child: Text('Export ${effectGroups[group]}'),
+                ),
+                OutlinedButton(
+                  key: const Key('exportAll'),
+                  onPressed: busy ? null : exportAll,
+                  child: const Text('Export all'),
+                ),
+              ],
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(
+            message.isEmpty
+                ? 'Saves to Documents/${Exports.folderName}/Effects'
+                : message,
+            key: const Key('fxMessage'),
+            style: Cc.label(big ? 17 : 13, color: Cc.dim),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _FxRow extends StatelessWidget {
+  const _FxRow({
+    super.key,
+    required this.item,
+    required this.on,
+    required this.big,
+    required this.onTap,
+  });
+  final FxItem item;
+  final bool on, big;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Container(
+      alignment: Alignment.centerLeft,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: on ? Cc.line : null,
+        border: Border(
+          left: BorderSide(color: on ? Cc.amber : Colors.transparent, width: 4),
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              item.name.replaceAll('_', ' '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Cc.label(big ? 20 : 15, color: on ? Cc.amber : Cc.text),
+            ),
+          ),
+          if (item.fx?.loop ?? false)
+            Icon(Icons.repeat, size: big ? 18 : 14, color: Cc.dim),
+        ],
+      ),
+    ),
+  );
+}
+
+/// The backdrop with the effect (or the cast and impact side by side)
+/// playing on it, hard pixels.
+class _StagePainter extends CustomPainter {
+  _StagePainter({
+    required this.backdrop,
+    required this.time,
+    required this.sheets,
+    required Listenable repaint,
+  }) : super(repaint: repaint);
+  final Backdrop backdrop;
+  final ValueNotifier<double> time;
+  final List<_Sheet?> sheets;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    paintBackdrop(canvas, size, backdrop, t: time.value);
+    final n = sheets.length;
+    final cell = math.min(size.height, size.width / n);
+    // One-shots play in turn, then rest; loops just go.
+    final done = sheets.whereType<_Sheet>().toList();
+    final total = done.fold(0.0, (a, s) => a + (s.loop ? 0 : s.duration));
+    final u = total > 0 ? time.value % (total + 0.8) : time.value;
+    var start = 0.0;
+    for (final (i, s) in sheets.indexed) {
+      if (s == null) continue;
+      final int f;
+      if (s.loop) {
+        f = (time.value * s.fps).floor() % s.frames;
+      } else {
+        final k = ((u - start) * s.fps).floor();
+        start += s.duration;
+        // (Not yet, or over: only the last one holds its end.)
+        if (k < 0 || (k >= s.frames && i < n - 1)) continue;
+        f = math.min(s.frames - 1, k);
+      }
+      final rect = Rect.fromLTWH(
+        (size.width - cell * n) / 2 + i * cell,
+        (size.height - cell) / 2,
+        cell,
+        cell,
+      );
+      canvas.drawImageRect(
+        s.image,
+        Rect.fromLTWH(f * s.size.toDouble(), 0, s.size.toDouble(), s.size.toDouble()),
+        rect,
+        Paint()..filterQuality = FilterQuality.none,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_StagePainter old) =>
+      old.backdrop != backdrop || !listEquals(old.sheets, sheets);
+}

@@ -1,0 +1,204 @@
+{
+  "kind": "room",
+  "version": 3,
+  "name": "L-shaped loft",
+  "width": 16,
+  "depth": 14,
+  "cell": 0.5,
+  "height": 2.8,
+  "floor": "oak",
+  "walls": "cream",
+  "ceiling": "whitePlaster",
+  "plan": [
+    "################",
+    "################",
+    "################",
+    "################",
+    "################",
+    "################",
+    "################",
+    "#########.......",
+    "#########.......",
+    "#########.......",
+    "#########.......",
+    "#########.......",
+    "#########.......",
+    "#########......."
+  ],
+  "openings": [
+    {
+      "id": "door1",
+      "kind": "door",
+      "wall": "front",
+      "line": 7,
+      "at": 13,
+      "width": 2,
+      "open": false,
+      "swing": "in",
+      "hinge": "left"
+    },
+    {
+      "id": "window1",
+      "kind": "window",
+      "wall": "right",
+      "line": 9,
+      "at": 9,
+      "width": 3
+    },
+    {
+      "id": "window2",
+      "kind": "window",
+      "wall": "back",
+      "at": 9,
+      "width": 3
+    },
+    {
+      "id": "door2",
+      "kind": "door",
+      "wall": "left",
+      "at": 9,
+      "width": 2,
+      "open": false,
+      "swing": "in",
+      "hinge": "left"
+    }
+  ],
+  "objects": [
+    {
+      "id": "bed1",
+      "type": "bed",
+      "x": 1,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "wardrobe1",
+      "type": "wardrobe",
+      "x": 5,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "rug1",
+      "type": "rug",
+      "x": 9,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "armchair1",
+      "type": "armchair",
+      "x": 13,
+      "z": 2,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "tvStand1",
+      "type": "tvStand",
+      "x": 9,
+      "z": 6,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "plant1",
+      "type": "plant",
+      "x": 15,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "table1",
+      "type": "table",
+      "x": 2,
+      "z": 9,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "chair1",
+      "type": "chair",
+      "x": 3,
+      "z": 8,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "chair2",
+      "type": "chair",
+      "x": 3,
+      "z": 11,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "floorLamp1",
+      "type": "floorLamp",
+      "x": 7,
+      "z": 12,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "skWallShelf1",
+      "type": "skWallShelf",
+      "x": 8,
+      "z": 12,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    }
+  ]
+}

@@ -1,0 +1,445 @@
+{
+  "kind": "room",
+  "version": 3,
+  "name": "303 Zed (sci-fi nerd)",
+  "width": 14,
+  "depth": 12,
+  "cell": 0.5,
+  "height": 2.7,
+  "floor": "greyCarpet",
+  "walls": "pkPaperOrbit",
+  "ceiling": "ceilingTiles",
+  "openings": [
+    {
+      "id": "entry",
+      "kind": "door",
+      "wall": "front",
+      "at": 5,
+      "width": 2,
+      "style": "porthole",
+      "open": false,
+      "swing": "in",
+      "hinge": "left"
+    },
+    {
+      "id": "window1",
+      "kind": "window",
+      "wall": "back",
+      "at": 1,
+      "width": 2,
+      "style": "round"
+    },
+    {
+      "id": "window2",
+      "kind": "window",
+      "wall": "back",
+      "at": 8,
+      "width": 2,
+      "style": "round"
+    }
+  ],
+  "objects": [
+    {
+      "id": "skRug1",
+      "type": "skRug",
+      "x": 1,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skCratePink1",
+      "type": "skCratePink",
+      "x": 0,
+      "z": 2,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skCrt1",
+      "type": "skCrt",
+      "x": 0,
+      "z": 2,
+      "turn": 1,
+      "on": "skCratePink1",
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "skConsole1",
+      "type": "skConsole",
+      "x": 1,
+      "z": 2,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skGamepad1",
+      "type": "skGamepad",
+      "x": 2,
+      "z": 3,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skBeanbag1",
+      "type": "skBeanbag",
+      "x": 3,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "floorLamp1",
+      "type": "floorLamp",
+      "x": 0,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "skBed1",
+      "type": "skBed",
+      "x": 11,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat",
+        "swap"
+      ],
+      "flags": {
+        "alt": true
+      }
+    },
+    {
+      "id": "skCrateLime1",
+      "type": "skCrateLime",
+      "x": 13,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skConeLamp1",
+      "type": "skConeLamp",
+      "x": 13,
+      "z": 0,
+      "turn": 0,
+      "on": "skCrateLime1",
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "skBookcase1",
+      "type": "skBookcase",
+      "x": 13,
+      "z": 4,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skBookcase2",
+      "type": "skBookcase",
+      "x": 13,
+      "z": 5,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skPlant1",
+      "type": "skPlant",
+      "x": 13,
+      "z": 4,
+      "turn": 3,
+      "on": "skBookcase1",
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "books1",
+      "type": "books",
+      "x": 13,
+      "z": 5,
+      "turn": 3,
+      "on": "skBookcase2",
+      "tags": [
+        "readable"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "desk1",
+      "type": "desk",
+      "x": 6,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "chair1",
+      "type": "chair",
+      "x": 7,
+      "z": 2,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "apShower1",
+      "type": "apShower",
+      "x": 12,
+      "z": 10,
+      "turn": 2,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "apToilet1",
+      "type": "apToilet",
+      "x": 11,
+      "z": 10,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "apBasin1",
+      "type": "apBasin",
+      "x": 13,
+      "z": 8,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "apKitchenette1",
+      "type": "apKitchenette",
+      "x": 0,
+      "z": 10,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "ktFridge1",
+      "type": "ktFridge",
+      "x": 0,
+      "z": 8,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "storage"
+      ],
+      "state": "closed",
+      "flags": {}
+    },
+    {
+      "id": "skPendant1",
+      "type": "skPendant",
+      "x": 7,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "lgSwitch1",
+      "type": "lgSwitch",
+      "x": 7,
+      "z": 11,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "trigger"
+      ],
+      "state": "off",
+      "flags": {
+        "on": false
+      },
+      "links": [
+        {
+          "target": "skPendant1",
+          "action": "toggle"
+        }
+      ]
+    },
+    {
+      "id": "apComputer1",
+      "type": "apComputer",
+      "x": 6,
+      "z": 0,
+      "turn": 0,
+      "on": "desk1",
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "skConeLamp2",
+      "type": "skConeLamp",
+      "x": 8,
+      "z": 1,
+      "turn": 0,
+      "on": "desk1",
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "skSticker_alien1",
+      "type": "skSticker_alien",
+      "x": 12,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skSticker_alien2",
+      "type": "skSticker_alien",
+      "x": 13,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skPoster_star1",
+      "type": "skPoster_star",
+      "x": 0,
+      "z": 5,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "readable"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skDeck_alien1",
+      "type": "skDeck_alien",
+      "x": 5,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dc_cyan_tag1",
+      "type": "dc_cyan_tag",
+      "x": 8,
+      "z": 11,
+      "turn": 2,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "lgKey1",
+      "type": "lgKey",
+      "x": 9,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "trigger"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "floorLamp2",
+      "type": "floorLamp",
+      "x": 12,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    }
+  ]
+}

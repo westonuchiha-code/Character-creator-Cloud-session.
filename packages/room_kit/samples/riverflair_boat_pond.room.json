@@ -1,0 +1,306 @@
+{
+  "kind": "room",
+  "version": 3,
+  "name": "RiverFlair boat pond",
+  "width": 28,
+  "depth": 28,
+  "cell": 0.5,
+  "height": 5.0,
+  "floor": "marble",
+  "walls": "cream",
+  "ceiling": "ceilingTiles",
+  "openings": [
+    {
+      "id": "door1",
+      "kind": "door",
+      "wall": "front",
+      "at": 13,
+      "width": 2,
+      "style": "entry",
+      "open": false,
+      "swing": "in",
+      "hinge": "left"
+    }
+  ],
+  "objects": [
+    {
+      "id": "pdPondLRailed1",
+      "type": "pdPondLRailed",
+      "x": 4,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "water"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "pdLighthouse1",
+      "type": "pdLighthouse",
+      "x": 8,
+      "z": 9,
+      "turn": 0,
+      "on": "pdPondLRailed1",
+      "tags": [
+        "light",
+        "ride",
+        "water"
+      ],
+      "state": "running",
+      "flags": {
+        "on": true,
+        "running": true
+      }
+    },
+    {
+      "id": "pdFountain1",
+      "type": "pdFountain",
+      "x": 16,
+      "z": 16,
+      "turn": 0,
+      "on": "pdPondLRailed1",
+      "tags": [
+        "light",
+        "ride",
+        "water"
+      ],
+      "state": "running",
+      "flags": {
+        "on": true,
+        "running": true
+      }
+    },
+    {
+      "id": "table1",
+      "type": "table",
+      "x": 3,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "chair1",
+      "type": "chair",
+      "x": 2,
+      "z": 1,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "chair2",
+      "type": "chair",
+      "x": 6,
+      "z": 1,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "table2",
+      "type": "table",
+      "x": 22,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "chair3",
+      "type": "chair",
+      "x": 21,
+      "z": 1,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "chair4",
+      "type": "chair",
+      "x": 25,
+      "z": 1,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "plant1",
+      "type": "plant",
+      "x": 10,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "plant2",
+      "type": "plant",
+      "x": 17,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "bench1",
+      "type": "bench",
+      "x": 0,
+      "z": 12,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "bench2",
+      "type": "bench",
+      "x": 26,
+      "z": 12,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "bench3",
+      "type": "bench",
+      "x": 7,
+      "z": 26,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "bench4",
+      "type": "bench",
+      "x": 18,
+      "z": 26,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "plant3",
+      "type": "plant",
+      "x": 1,
+      "z": 25,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "plant4",
+      "type": "plant",
+      "x": 26,
+      "z": 25,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "floorLamp1",
+      "type": "floorLamp",
+      "x": 1,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "floorLamp2",
+      "type": "floorLamp",
+      "x": 26,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "pdRail1",
+      "type": "pdRail",
+      "x": 6,
+      "z": 27,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "pdRailPost1",
+      "type": "pdRailPost",
+      "x": 10,
+      "z": 27,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "pdRail2",
+      "type": "pdRail",
+      "x": 18,
+      "z": 27,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "pdRailPost2",
+      "type": "pdRailPost",
+      "x": 22,
+      "z": 27,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    }
+  ]
+}
