@@ -607,6 +607,17 @@ Started 2026-12-07 (owner chose to build them now). Built on wt-jrpgmoves
 (baf2e04). Owner: "a lot of these look good", but in Basic attack's wind-up
 (3rd frame) the sword stabs her straight in the eye.
 
+## Japanese mannerisms moves (owner, 2026-12-11; AFTER the usage reset)
+
+We have bow, bowSmall and bowDeep (apps/character_creator/lib/src/moves/moves.dart). Add
+more moves from common Japanese mannerisms, for games:
+- More bows: humbler ones (eshaku, keirei, saikeirei), the kneeling bow from seiza
+  (hands on the floor), the full bow to the ground (dogeza).
+- Prayer clapping (shrine: bow, bow, clap, clap, bow), hands together in prayer.
+- Head nodding (agreeing, listening along).
+- Ritual and ceremonial moves that would be cool in a game.
+Plan with the owner first; animation work may need Fable.
+
 ## Rival cast (owner, 2026-12-07)
 
 10 characters made with the Creator, two rival crews of 5 (rivals that
