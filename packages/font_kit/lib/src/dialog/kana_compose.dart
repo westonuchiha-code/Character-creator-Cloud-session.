@@ -1,22 +1,24 @@
 import '../glyph.dart';
 import 'hiragana.dart';
 import 'katakana.dart';
-import 'strokes.dart';
+import 'katakana_small.dart';
 
 const _dakuten = ['.#.#', '.#.#', '#.#.'];
 const _handakuten = ['.##.', '#..#', '.##.'];
 
-/// Small kana: the full-size strokes shrunk into an 8 x 7 box, low in the cell.
-void addSmallKana(Map<int, Glyph> glyphs, Map<String, String> strokes) {
-  smallKana.forEach((small, big) {
-    final rows = strokesToRows(strokes[big]!, width: 8, height: 7, scale: 0.7);
-    glyphs[small.runes.first] = Glyph.parse(
-      rows.split('/').take(usedRows(rows)).join('/'),
-      top: 4,
-      left: 1,
-      advance: 12,
-    );
-  });
+/// Small kana: drawn dot by dot, bottom row on the baseline row, to the left.
+void addSmallKana(Map<int, Glyph> glyphs) {
+  for (final m in [hiraganaSmall, katakanaSmall]) {
+    m.forEach((k, v) {
+      final rows = v.trim().split('\n').map((l) => l.trim()).toList();
+      glyphs[k.runes.first] = Glyph.parse(
+        rows.join('/'),
+        top: 11 - rows.length,
+        left: 1,
+        advance: 12,
+      );
+    });
+  }
 }
 
 /// Voiced (dakuten) and half-voiced (handakuten) kana: the base kana with

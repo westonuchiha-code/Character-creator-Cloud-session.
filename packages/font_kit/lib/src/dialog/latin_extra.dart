@@ -69,6 +69,7 @@ const _accents = <String, _Accent>{
   'diaer': _Accent(['#.#'], 1),
   'tilde': _Accent(['.##.#', '#.##.'], 2),
   'ring': _Accent(['.#.', '#.#', '.#.'], 1),
+  'ringcap': _Accent(['###', '#.#'], 1),
   'cedil': _Accent(['.#.', '##.'], 1, below: true),
 };
 
@@ -79,13 +80,14 @@ const _compose = <String, String>{
   'circ': 'AÂ EÊ IÎ OÔ UÛ aâ eê iî oô uû',
   'diaer': 'AÄ EË IÏ OÖ UÜ aä eë iï oö uü yÿ',
   'tilde': 'AÃ NÑ OÕ aã nñ oõ',
-  'ring': 'AÅ aå',
+  'ringcap': 'AÅ',
+  'ring': 'aå',
   'cedil': 'CÇ cç',
 };
 
 /// Accented capitals and small letters, built from the base letter and a
 /// mark drawn once: small letters carry the mark in rows 1-3 (a free row
-/// between), capitals in rows 0-1 (the ring, 3 rows, rests on the letter).
+/// between), capitals in rows 0-1 (the capital ring is 2 rows with a free row).
 void addComposedLatin(Map<int, Glyph> glyphs) {
   _compose.forEach((name, pairs) {
     final acc = _accents[name]!;

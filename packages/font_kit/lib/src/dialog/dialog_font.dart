@@ -51,10 +51,16 @@ PixelFont buildDialogFont() {
     });
   }
 
-  kana(hiraganaStrokes);
+  hiraganaBase.forEach((k, v) {
+    glyphs[k.runes.first] = Glyph.parse(
+      v.trim().split('\n').map((l) => l.trim()).join('/'),
+      top: 1,
+      advance: 12,
+    );
+  });
   kana(katakanaStrokes);
   kana(japanesePunct);
-  addSmallKana(glyphs, {...hiraganaStrokes, ...katakanaStrokes});
+  addSmallKana(glyphs);
   addVoicedKana(glyphs);
 
   final font = PixelFont(
