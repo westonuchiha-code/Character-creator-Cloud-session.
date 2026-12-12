@@ -247,6 +247,106 @@ void main() {
     }
   });
 
+  test('book corners, closures and ribbons fit only the types that take them', () {
+    GameItemDesign book(String type, Map<String, String> parts) =>
+        ItemKit.repair(GameItemDesign(family: 'book', parts: {'bookType': type, ...parts}));
+    List<String> opts(String slot, String type) =>
+        [for (final o in ItemKit.slot(slot)!.optionsFor(book(type, {}))) o.id];
+    expect(opts('bookCorners', 'novel'), ['plain', 'caps']);
+    expect(opts('bookCorners', 'comic'), ['plain']);
+    expect(opts('bookClosure', 'tome'), ['none', 'strap', 'clasp', 'lock']);
+    expect(opts('bookClosure', 'notebook'), hasLength(4));
+    expect(opts('bookClosure', 'paperback'), ['none']);
+    expect(opts('bookRibbon', 'picture'), ['none', 'ribbon']);
+    expect(opts('bookRibbon', 'magazine'), ['none']);
+    expect(opts('bookLayout', 'comic'), contains('panels'));
+    expect(opts('bookLayout', 'novel'), isNot(contains('panels')));
+    expect(book('comic', {'bookCorners': 'caps'}).part('bookCorners'), 'plain');
+    expect(book('manga', {'bookClosure': 'lock'}).part('bookClosure'), 'none');
+    expect(book('novel', {'bookLayout': 'panels'}).part('bookLayout'), 'band');
+    expect(ItemKit.validate(GameItemDesign(
+        family: 'book', parts: {'bookType': 'comic', 'bookRibbon': 'ribbon'})), isNotEmpty);
+    // Their pieces are built only when chosen (and fit).
+    List<String> names(GameItemDesign d) => [for (final p in buildItemModel(d).pieces) p.name];
+    final plain = names(book('tome', {}));
+    expect(plain, isNot(contains('caps')));
+    expect(plain, isNot(contains('ribbon')));
+    expect(names(book('tome', {'bookCorners': 'caps'})), contains('caps'));
+    expect(names(book('tome', {'bookRibbon': 'ribbon'})), contains('ribbon'));
+    expect(names(book('tome', {'bookClosure': 'strap'})), containsAll(['strap', 'buckle']));
+    expect(names(book('tome', {'bookClosure': 'clasp'})), containsAll(['hasp', 'plate']));
+    expect(names(book('tome', {'bookClosure': 'lock'})), containsAll(['hasp', 'plate']));
+    // The ribbon rests on the floor, nothing goes under it.
+    final (lo, _) = buildItemModel(book('novel', {'bookRibbon': 'ribbon'})).info.bounds;
+    expect(lo.y, closeTo(0, 1e-9));
+    // Metal's colour matters when there is metal.
+    expect(ItemKit.channel('bookMetal')!.when!(book('tome', {'bookClosure': 'lock'})), isTrue);
+    expect(ItemKit.channel('bookMetal')!.when!(book('novel', {})), isFalse);
+  });
+
+  test('a book soft cover has a page block that shows', () {
+    for (final t in ['comic', 'magazine', 'paperback', 'manga']) {
+      final d = ItemKit.repair(GameItemDesign(
+          family: 'book', parts: {'bookType': t}, sliders: {'bookThick': -1}));
+      final names = [for (final p in buildItemModel(d).pieces) p.name];
+      expect(names, containsAll(['cover', 'pages', 'spine']), reason: t);
+      expect(buildItemModel(d).info.bounds.$2.z - buildItemModel(d).info.bounds.$1.z,
+          greaterThan(0.0045), reason: t);
+    }
+  });
+
+  test('a book keeps the owner\'s title, saved with the design', () {
+    const d = GameItemDesign(
+        family: 'book', name: 'B', parts: {'bookType': 'tome'}, text: '\u307e\u307b\u3046\u306e\u304f\u306b');
+    final j = jsonDecode(jsonEncode(d.toJson())) as Map;
+    expect(j['text'], d.text);
+    expect(GameItemDesign.fromJson(j).text, d.text);
+    expect(ItemKit.repair(d).text, d.text);
+    // Old files have no text and still load; designs without any omit it.
+    final old = Map<String, Object?>.from(j)..remove('text');
+    expect(GameItemDesign.fromJson(old).text, '');
+    expect(const GameItemDesign(family: 'book').toJson().containsKey('text'), isFalse);
+    expect(GameItemDesign.fromJson({...old, 'text': 5}).text, '');
+    // No words typed: a made-up title from our word list, always the same.
+    const blank = GameItemDesign(family: 'book', name: 'Diary');
+    expect(bookTitleOf(blank), bookTitleOf(blank));
+    expect(bookTitleOf(blank).trim(), isNotEmpty);
+    expect(bookTitleOf(blank.copyWith(text: '  Sea \n  Song  ')), 'Sea Song');
+    expect(cleanTitle('x' * 99).length, bookTitleMax);
+    // A title shows on the page; other families keep no text.
+    final a = buildItemModel(ItemKit.repair(d)).page;
+    final b = buildItemModel(ItemKit.repair(d.copyWith(text: 'Salt & Bones'))).page;
+    expect(a, isNot(equals(b)));
+    expect(ItemKit.repair(const GameItemDesign(text: 'hi')).text, '');
+    // The ready-made books each have a title, one in kana.
+    final presets = ItemKit.presetsOf('book');
+    expect(presets.length, inInclusiveRange(10, 15));
+    expect(presets.every((p) => p.text.isNotEmpty), isTrue);
+    expect(presets.any((p) => p.text.runes.any((c) => c >= 0x3040 && c <= 0x30FF)), isTrue);
+    final font = bookFontOf('dialog');
+    for (final p in presets) {
+      for (final c in p.text.runes) {
+        expect(font.has(c) || c == 0x20, isTrue, reason: '${p.name}: ${String.fromCharCode(c)}');
+      }
+    }
+    expect(bookFontOf('nope'), same(font));
+    expect(ItemKit.slot('bookFont')!.options.first.id, 'dialog');
+  });
+
+  test('book colourways and shuffling', () {
+    expect(bookColorways.length, inInclusiveRange(6, 10));
+    final d = ItemKit.startOf('book');
+    for (final w in bookColorways) {
+      expect(w.isOn(w.applyTo(d)), isTrue);
+      expect(ItemKit.validate(w.applyTo(d)), isEmpty);
+    }
+    final s = ItemKit.shuffle(d, null, 5);
+    expect(ItemKit.validate(s), isEmpty);
+    expect(s.text, isNotEmpty);
+    expect(ItemKit.shuffle(d, 'cover', 5).text, d.text);
+    expect(ItemKit.shuffle(d, 'title', 5).text, isNot(d.text));
+  });
+
   test('a book exports its own game data', () {
     final m = buildItemModel(ItemKit.repair(
         ItemKit.presetsOf('book').firstWhere((d) => d.part('bookType') == 'manga')));

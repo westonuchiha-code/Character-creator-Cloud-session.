@@ -3,6 +3,8 @@ import 'package:item_kit/item_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../rows.dart';
+import '../text_entry.dart';
+import '../widgets.dart' show padUi;
 import 'item_controller.dart';
 import 'item_render.dart';
 

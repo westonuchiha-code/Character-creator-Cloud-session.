@@ -1,12 +1,13 @@
 /// Builds a closed book, standing on its bottom edge on Y = 0, its front
 /// cover toward +Z and its spine on the left (the right for manga). A
-/// hard-cover book is two boards, a spine and a page block set in from
-/// the boards' edge (the square); a soft one is a single solid (cover,
-/// spine and page edges). Nothing lies flat on anything and nothing cuts
-/// through anything (docs/MODEL_RULES.md): the pages stand at least 1.5 mm
-/// in from the board edges, the covers' inner faces touch the page block
-/// with their faces turned away from it, and raised bands stand 2 mm off
-/// the spine.
+/// book is two boards (a soft one's thin card), a spine and a page block
+/// set in from the boards' edge (the square), so its page edges show on
+/// the three open sides; then corner caps, a closure and a ribbon. Nothing
+/// lies flat on anything and nothing cuts through anything
+/// (docs/MODEL_RULES.md): the pages stand at least 1.2 mm in from the
+/// board edges, faces that touch another solid are not built, raised
+/// bands stand 2 mm off the spine, and the hardware's plates meet each
+/// other only along edges.
 library;
 
 import 'dart:math' as math;
@@ -20,35 +21,6 @@ import 'kit_build.dart';
 import 'model.dart';
 import 'paint.dart';
 import 'registry.dart';
-
-/// A book's measures, in metres, from its type and sliders.
-class BookDims {
-  BookDims(GameItemDesign d) : spec = bookOf(d) {
-    double v(String id) => ItemKit.slider(id)!.valueIn(d);
-    h = spec.h * (1 + 0.3 * v('bookHeight'));
-    w = spec.w * (1 + 0.3 * v('bookWidth'));
-    final minT = spec.wrapped ? 0.0025 : 2 * spec.board + 0.004;
-    t = math.max(minT, spec.t * (1 + 0.6 * v('bookThick')));
-    spine = d.part('bookSpine', 'flat');
-    sx = spec.rtl ? 1.0 : -1.0;
-  }
-  final BookSpec spec;
-  late final double h, w, t, sx;
-  late final String spine;
-
-  /// The spine's outer edge (x) and the way to the fore-edge (+1 or -1).
-  double get e => sx * w / 2;
-  double get fx => -sx;
-
-  /// Half the page block's thickness (a soft book: half the whole).
-  double get pz => spec.wrapped ? t / 2 : t / 2 - spec.board;
-
-  /// How far a rounded spine bulges out.
-  double get bulge => math.max(0.0012, 0.4 * pz);
-
-  /// A raised band's height off the spine.
-  static const bandH = 0.002;
-}
 
 typedef _Xz = (double x, double z);
 
@@ -131,149 +103,95 @@ ItemModel buildBook(GameItemDesign d, FacetLook look) {
   final spineFlat = flat(BAtlas.spineFlat);
   final coverFlat = flat(BAtlas.coverFlat);
 
-  if (k.spec.wrapped) {
-    // One solid: front, back, the spine (flat or half round), page edges.
-    final f = parts.of('book', Surf.solid);
-    final foreX = sx < 0 ? x1 : x0;
+  // Every book is two boards (a soft one's thin card), a spine and a page
+  // block set in from the boards' edge by the square, so the page edges
+  // show as a band on the three open sides.
+  final b = k.cov, sq = k.sq;
+  final spiral = k.spine == 'spiral';
+  // Boards: the cover outside, its own edges, an end-paper inside.
+  final boards = parts.of('cover', Surf.solid);
+  _slab(
+    boards,
+    Vector3(x0, 0, t / 2 - b),
+    Vector3(x1, h, t / 2),
+    pz: front(),
+    nz: flat(BAtlas.inner),
+    px: coverFlat,
+    nx: coverFlat,
+    py: coverFlat,
+    ny: coverFlat,
+  );
+  _slab(
+    boards,
+    Vector3(x0, 0, -t / 2),
+    Vector3(x1, h, -t / 2 + b),
+    nz: back(),
+    pz: flat(BAtlas.inner),
+    px: coverFlat,
+    nx: coverFlat,
+    py: coverFlat,
+    ny: coverFlat,
+  );
+
+  // The page block, set in by the square, touching the boards' inner
+  // faces (those faces are not built) and the spine.
+  final ts = spiral ? 0.0 : 0.003;
+  final pages = parts.of('pages', Surf.solid);
+  final pa = e + fx * ts, pb = e + fx * (w - sq);
+  final px0 = math.min(pa, pb), px1 = math.max(pa, pb);
+  final foreUv = edgeMap(0, h, false);
+  final spineSideUv = spiral ? edgeMap(0, h, false) : null;
+  // (A spiral book's page block shows its spine side between the wire.)
+  _slab(
+    pages,
+    Vector3(px0, sq, -k.pz),
+    Vector3(px1, h - sq, k.pz),
+    px: fx > 0 ? foreUv : spineSideUv,
+    nx: fx > 0 ? spineSideUv : foreUv,
+    py: edgeMap(px0, px1, true),
+    ny: edgeMap(px0, px1, true),
+  );
+  if (!spiral) {
+    // The spine piece between the boards.
+    final sp = parts.of('spine', Surf.solid);
     final arc = _arc(k, round: round);
-    final inside = Vector3((e + foreX) / 2, h / 2, 0);
-    // Front and back.
-    f.face(
-      [
-        Vector3(foreX, h, t / 2), Vector3(e, h, t / 2), //
-        Vector3(e, 0, t / 2), Vector3(foreX, 0, t / 2),
-      ],
-      front(),
-      inside: inside,
-    );
-    f.face(
-      [
-        Vector3(e, h, -t / 2), Vector3(foreX, h, -t / 2), //
-        Vector3(foreX, 0, -t / 2), Vector3(e, 0, -t / 2),
-      ],
-      back(),
-      inside: inside,
-    );
-    // The spine.
+    final inner = e + fx * ts;
+    final c = Vector3(e + fx * ts / 2, h / 2, 0);
     for (var i = 0; i + 1 < arc.length; i++) {
       final (ax, az) = arc[i];
       final (bx, bz) = arc[i + 1];
-      f.face(
+      sp.face(
         [
           Vector3(ax, h, az), Vector3(bx, h, bz), //
           Vector3(bx, 0, bz), Vector3(ax, 0, az),
         ],
         spineMap(),
-        inside: inside,
+        inside: c,
       );
     }
-    // The fore-edge and the top and bottom (page edges, the spine's
-    // curve in cover colour).
-    f.face(
-      [
-        Vector3(foreX, h, -t / 2), Vector3(foreX, h, t / 2), //
-        Vector3(foreX, 0, t / 2), Vector3(foreX, 0, -t / 2),
-      ],
-      edgeMap(0, h, false),
-      inside: inside,
-    );
-    for (final top in [true, false]) {
-      final y = top ? h : 0.0;
-      f.face(
+    for (final y in [h, 0.0]) {
+      sp.face(
         [
-          Vector3(foreX, y, -t / 2), Vector3(foreX, y, t / 2), //
-          Vector3(e, y, t / 2), Vector3(e, y, -t / 2),
+          for (final (x, z) in arc) Vector3(x, y, z),
+          Vector3(inner, y, -k.pz),
+          Vector3(inner, y, k.pz),
         ],
-        edgeMap(math.min(e, foreX), math.max(e, foreX), true),
-        inside: inside,
+        spineFlat,
+        inside: c,
       );
-      if (arc.length > 2) {
-        f.face(
-          [for (final (x, z) in arc) Vector3(x, y, z)],
-          spineFlat,
-          inside: inside,
-        );
-      }
     }
-  } else {
-    final b = k.spec.board, sq = k.spec.square;
-    final spiral = k.spine == 'spiral';
-    // Boards: the cover outside, its own edges, an end-paper inside.
-    final boards = parts.of('cover', Surf.solid);
-    _slab(
-      boards,
-      Vector3(x0, 0, t / 2 - b),
-      Vector3(x1, h, t / 2),
-      pz: front(),
-      nz: flat(BAtlas.inner),
-      px: coverFlat,
-      nx: coverFlat,
-      py: coverFlat,
-      ny: coverFlat,
-    );
-    _slab(
-      boards,
-      Vector3(x0, 0, -t / 2),
-      Vector3(x1, h, -t / 2 + b),
-      nz: back(),
-      pz: flat(BAtlas.inner),
-      px: coverFlat,
-      nx: coverFlat,
-      py: coverFlat,
-      ny: coverFlat,
-    );
-
-    // The page block, set in by the square, touching the boards' inner
-    // faces (those faces are not built) and the spine.
-    final ts = spiral ? 0.0 : 0.003;
-    final pages = parts.of('pages', Surf.solid);
-    final pa = e + fx * ts, pb = e + fx * (w - sq);
-    final px0 = math.min(pa, pb), px1 = math.max(pa, pb);
-    final foreUv = edgeMap(0, h, false);
-    final spineSideUv = spiral ? edgeMap(0, h, false) : null;
-    // (A spiral book's page block shows its spine side between the wire.)
-    _slab(
-      pages,
-      Vector3(px0, sq, -k.pz),
-      Vector3(px1, h - sq, k.pz),
-      px: fx > 0 ? foreUv : spineSideUv,
-      nx: fx > 0 ? spineSideUv : foreUv,
-      py: edgeMap(px0, px1, true),
-      ny: edgeMap(px0, px1, true),
-    );
-    if (!spiral) {
-      // The spine piece between the boards.
-      final sp = parts.of('spine', Surf.solid);
-      final arc = _arc(k, round: round);
-      final inner = e + fx * ts;
-      final c = Vector3(e + fx * ts / 2, h / 2, 0);
-      for (var i = 0; i + 1 < arc.length; i++) {
-        final (ax, az) = arc[i];
-        final (bx, bz) = arc[i + 1];
-        sp.face(
-          [
-            Vector3(ax, h, az), Vector3(bx, h, bz), //
-            Vector3(bx, 0, bz), Vector3(ax, 0, az),
-          ],
-          spineMap(),
-          inside: c,
-        );
-      }
-      for (final y in [h, 0.0]) {
-        sp.face(
-          [
-            for (final (x, z) in arc) Vector3(x, y, z),
-            Vector3(inner, y, -k.pz),
-            Vector3(inner, y, k.pz),
-          ],
-          spineFlat,
-          inside: c,
-        );
-      }
-      if (k.spine == 'bands') _bands(parts, k, round, c);
-    }
-    if (spiral) _spiral(parts, k);
+    if (k.spine == 'bands') _bands(parts, k, round, c);
   }
+  if (spiral) _spiral(parts, k);
+
+  final corners = d.part('bookCorners') == 'caps' && k.spec.corners;
+  final closure = k.spec.closures.contains(d.part('bookClosure'))
+      ? d.part('bookClosure')
+      : 'none';
+  final ribbon = d.part('bookRibbon') == 'ribbon' && k.spec.ribbon;
+  if (corners) _corners(parts, k);
+  if (closure != 'none') _closure(parts, k, closure);
+  if (ribbon) _ribbon(parts, k);
 
   final pieces = parts.pieces();
   final (lo, hi) = piecesBounds(pieces);
@@ -304,9 +222,13 @@ ItemModel buildBook(GameItemDesign d, FacetLook look) {
     points: {'cover': front0, 'spine': spineAt},
     game: {
       'type': k.spec.id,
+      'title': bookTitleOf(d),
       'coverMaterial': d.part('bookMaterial', 'cloth'),
       'spineStyle': k.spine,
       'pageEdges': d.part('bookEdges', 'cream'),
+      'corners': corners ? 'metal caps' : 'plain',
+      'closure': closure,
+      'ribbon': ribbon,
       'readsRightToLeft': k.spec.rtl,
       'heightMm': (h * 10000).round() / 10,
       'widthMm': (w * 10000).round() / 10,
@@ -322,6 +244,232 @@ ItemModel buildBook(GameItemDesign d, FacetLook look) {
     info: info,
     shots: shots,
   );
+}
+
+Vector3 _v(double x, double y, double z) => Vector3(x, y, z);
+
+/// Metal caps on the fore corners of both boards: a plate on the cover,
+/// one on the fore-edge and (at the top) one on the head, each a thin
+/// solid standing proud of the board, touching it only by faces that are
+/// not built and each other only along an edge.
+void _corners(Parts parts, BookDims k) {
+  final f = parts.of('caps', Surf.solid);
+  final m = flat(BAtlas.metal);
+  final len = math.min(0.024, 0.13 * k.w);
+  const g = 0.0009;
+  final fe = k.fore, fx = k.fx;
+  final xa = fe - fx * len;
+  for (final front in [true, false]) {
+    final zb0 = front ? k.pz : -k.t / 2, zb1 = front ? k.t / 2 : -k.pz;
+    for (final top in [true, false]) {
+      final ye = top ? k.h : 0.0;
+      final yb = top ? k.h - len : len;
+      // On the cover.
+      _slab(
+        f,
+        _v(xa, ye, front ? zb1 : zb0),
+        _v(fe, yb, front ? zb1 + g : zb0 - g),
+        pz: front ? m : null,
+        nz: front ? null : m,
+        px: m,
+        nx: m,
+        py: m,
+        ny: m,
+      );
+      // On the fore-edge.
+      _slab(
+        f,
+        _v(fe, ye, zb0),
+        _v(fe + fx * g, yb, zb1),
+        pz: m,
+        nz: m,
+        px: fx > 0 ? m : null,
+        nx: fx > 0 ? null : m,
+        py: m,
+        ny: m,
+      );
+      // On the head (the foot would stand below the floor).
+      if (top) {
+        _slab(
+          f,
+          _v(xa, ye, zb0),
+          _v(fe, ye + g, zb1),
+          pz: m,
+          nz: m,
+          px: m,
+          nx: m,
+          py: m,
+        );
+      }
+    }
+  }
+}
+
+/// A hasp round the fore-edge: a thin band [sw] wide at height [yc],
+/// lying on the front cover for [lf] and on the back for [lb], [g] thick.
+/// One solid in a U (its inner faces, which touch the boards, are not
+/// built).
+void _hasp(
+  Facets f,
+  BookDims k,
+  double yc,
+  double sw,
+  double g,
+  double lf,
+  double lb,
+  UvMap uv,
+) {
+  final t2 = k.t / 2, fx = k.fx, fe = k.fore;
+  double xo(double d) => fe + fx * d;
+  final y0 = yc - sw / 2, y1 = yc + sw / 2;
+  void wall(double ax, double az, double bx, double bz, double ox, double oz) {
+    final mid = _v((ax + bx) / 2, yc, (az + bz) / 2);
+    final out = _v(ox, 0, oz);
+    f.face(
+      [_v(ax, y1, az), _v(bx, y1, bz), _v(bx, y0, bz), _v(ax, y0, az)],
+      uv,
+      inside: mid - out * 1e-3,
+    );
+  }
+
+  wall(xo(-lf), t2 + g, xo(g), t2 + g, 0, 1);
+  wall(xo(g), t2 + g, xo(g), -t2 - g, fx, 0);
+  wall(xo(g), -t2 - g, xo(-lb), -t2 - g, 0, -1);
+  wall(xo(-lf), t2, xo(-lf), t2 + g, -fx, 0);
+  wall(xo(-lb), -t2 - g, xo(-lb), -t2, -fx, 0);
+  // The top and the bottom: the front arm, the fore part, the back arm.
+  for (final (xa, xb, za, zb) in [
+    (xo(-lf), xo(g), t2, t2 + g),
+    (xo(0), xo(g), -t2, t2),
+    (xo(-lb), xo(g), -t2 - g, -t2),
+  ]) {
+    for (final up in [true, false]) {
+      final y = up ? y1 : y0;
+      f.face(
+        [_v(xa, y, za), _v(xb, y, za), _v(xb, y, zb), _v(xa, y, zb)],
+        uv,
+        inside: _v((xa + xb) / 2, up ? y - 1 : y + 1, (za + zb) / 2),
+      );
+    }
+  }
+}
+
+/// Closures at the fore-edge: a leather strap with a buckle, a metal
+/// clasp (hasp and catch) or a lock (a hasp and a keyhole plate).
+void _closure(Parts parts, BookDims k, String kind) {
+  final t2 = k.t / 2, fx = k.fx, fe = k.fore;
+  final yc = k.h * 0.5;
+  double xo(double d) => fe + fx * d;
+  final metal = flat(BAtlas.metal);
+  if (kind == 'strap') {
+    final sw = math.min(0.03, math.max(0.012, k.h * 0.085));
+    const g = 0.0011;
+    final lf = 0.3 * k.w;
+    _hasp(parts.of('strap', Surf.solid), k, yc, sw, g, lf, 0.12 * k.w,
+        flat(BAtlas.strap));
+    // The buckle: a metal frame round the strap (a block each side) with
+    // its plate on top; nothing but their outer faces is built.
+    final f = parts.of('buckle', Surf.solid);
+    const bl = 0.022, gb = 0.0013, ew = 0.0018;
+    final bx = xo(-0.1 * k.w);
+    final za = t2, zb = t2 + g + gb;
+    for (final up in [true, false]) {
+      final ya = up ? yc + sw / 2 : yc - sw / 2 - ew;
+      _slab(
+        f,
+        _v(bx - bl / 2, ya, za),
+        _v(bx + bl / 2, ya + ew, zb),
+        pz: metal,
+        px: metal,
+        nx: metal,
+        py: up ? metal : null,
+        ny: up ? null : metal,
+      );
+    }
+    _slab(
+      f,
+      _v(bx - bl / 2, yc - sw / 2, t2 + g),
+      _v(bx + bl / 2, yc + sw / 2, zb),
+      pz: planarXY(BAtlas.buckle, bx - bl / 2, bx + bl / 2, yc - sw / 2, yc + sw / 2),
+      px: metal,
+      nx: metal,
+    );
+    return;
+  }
+  final lock = kind == 'lock';
+  final sw = lock ? 0.026 : 0.018;
+  const g = 0.001;
+  final lf = (lock ? 0.2 : 0.17) * k.w;
+  _hasp(parts.of('hasp', Surf.solid), k, yc, sw, g, lf, 0.1 * k.w, metal);
+  // The plate (a catch, or a lock's body) on the hasp's end.
+  final f = parts.of('plate', Surf.solid);
+  final pl = lock ? 0.028 : 0.022, ph = lock ? 0.003 : 0.0014;
+  final pxc = xo(-lf + pl / 2 + 0.002);
+  _slab(
+    f,
+    _v(pxc - pl / 2, yc - sw / 2, t2 + g),
+    _v(pxc + pl / 2, yc + sw / 2, t2 + g + ph),
+    pz: planarXY(lock ? BAtlas.lock : BAtlas.catchPlate, pxc - pl / 2,
+        pxc + pl / 2, yc - sw / 2, yc + sw / 2),
+    px: metal,
+    nx: metal,
+    py: metal,
+    ny: metal,
+  );
+}
+
+/// A bookmark ribbon: out of the foot of the page block, down to the
+/// floor, then lying along it out past the fore-edge with a pointed end.
+void _ribbon(Parts parts, BookDims k) {
+  final f = parts.of('ribbon', Surf.solid);
+  final rb = flat(BAtlas.ribbon);
+  final fx = k.fx;
+  final wr = math.min(0.012, 0.7 * 2 * k.pz);
+  const tr = 0.0007;
+  final xr = k.e + fx * 0.62 * k.w;
+  final lh = fx * (k.fore - xr) + 0.07;
+  double xs(double s) => xr + fx * s;
+  final hw = wr / 2;
+  // The drop: a thin box from the floor ribbon up to the pages.
+  _slab(
+    f,
+    _v(xs(0), tr, -hw),
+    _v(xs(tr), k.sq, hw),
+    pz: rb,
+    nz: rb,
+    px: rb,
+    nx: rb,
+  );
+  // The flat part: a plate with a pointed end. Its top is built from where
+  // the drop stands off.
+  final tip = [
+    (0.0, -hw), (lh - wr, -hw), (lh, 0.0), (lh - wr, hw), (0.0, hw), //
+  ];
+  final topStart = [
+    (tr, -hw), (lh - wr, -hw), (lh, 0.0), (lh - wr, hw), (tr, hw), //
+  ];
+  f.face(
+    [for (final (s, z) in topStart) _v(xs(s), tr, z)],
+    rb,
+    inside: _v(xs(lh / 2), 0, 0),
+  );
+  f.face(
+    [for (final (s, z) in tip) _v(xs(s), 0, z)],
+    rb,
+    inside: _v(xs(lh / 2), tr, 0),
+  );
+  for (var i = 0; i < tip.length; i++) {
+    final (s0, z0) = tip[i];
+    final (s1, z1) = tip[(i + 1) % tip.length];
+    f.face(
+      [
+        _v(xs(s0), tr, z0), _v(xs(s1), tr, z1), //
+        _v(xs(s1), 0, z1), _v(xs(s0), 0, z0),
+      ],
+      rb,
+      inside: _v(xs(lh / 2), tr / 2, 0),
+    );
+  }
 }
 
 /// Raised bands across the spine (four, the top and bottom ones a little

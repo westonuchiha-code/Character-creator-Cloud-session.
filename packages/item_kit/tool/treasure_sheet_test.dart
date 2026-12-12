@@ -2,7 +2,8 @@
 // (PS1 look):
 //   keys1   every key bow (first keys)
 //   half    bows, bits, shafts, collars, finishes, coins so far
-//   books   every book type, two angles each
+//   books   the Books family: every type (front/spine), the new parts,
+//           the ready-made books, titles (English, kana, spine close-up)
 //   final   every part per family, the ready-made sets, the Type page
 //           is drawn by the app's layout tool
 //
@@ -125,6 +126,119 @@ Future<double> _grid(_Sheet s, String title, double y, List<(GameItemDesign, Str
   return y + ((items.length + per - 1) ~/ per) * ch + 10;
 }
 
+
+GameItemDesign _bk(String type, Map<String, String> parts,
+        {Map<String, int> colors = const {}, String text = '', String name = 'b'}) =>
+    ItemKit.repair(GameItemDesign(
+        name: name, family: 'book', parts: {'bookType': type, ...parts}, colors: colors, text: text));
+
+/// The Books family: types, new parts, ready-made books, titles.
+Future<void> _booksSheet(String out) async {
+  const cw = 200.0, ch = 250.0, per = 6;
+  final types = ItemKit.slot('bookType')!.options;
+  final presets = ItemKit.presetsOf('book');
+  GameItemDesign ready(String name) =>
+      ItemKit.repair(presets.firstWhere((b) => b.name == name));
+  final novel = ready('Hardcover Novel');
+  final tome = ready('Spell Tome');
+  final diary = ready('Diary');
+  final plainNovel = _bk('novel', {'bookCorners': 'plain', 'bookClosure': 'none', 'bookRibbon': 'none'},
+      colors: {'bookCover': 0xFF2D6BFF, 'bookAccent': 0xFFFFE36E, 'bookInk': 0xFFF4EFE2},
+      text: 'Ashen Tides');
+  final rows = <(String, List<(GameItemDesign, String, String)>)>[
+    ('Corners', [
+      (plainNovel, 'plain', 'item'),
+      (plainNovel.withPart('bookCorners', 'caps'), 'metal caps', 'item'),
+      (diary.withPart('bookCorners', 'caps'), 'caps on a diary', 'item'),
+      (ready('Picture Book'), 'picture book caps', 'item'),
+      (tome.withPart('bookCorners', 'plain'), 'tome, no caps', 'item'),
+      (tome, 'tome, caps + clasp', 'item'),
+    ]),
+    ('Closures', [
+      (plainNovel.withPart('bookClosure', 'strap'), 'strap and buckle', 'item'),
+      (plainNovel.withPart('bookClosure', 'clasp'), 'clasp', 'item'),
+      (plainNovel.withPart('bookClosure', 'lock'), 'lock', 'item'),
+      (diary.withPart('bookClosure', 'lock'), 'diary lock', 'item'),
+      (tome.withPart('bookClosure', 'strap'), 'tome strap', 'item'),
+      (tome.withPart('bookClosure', 'lock'), 'tome lock', 'item'),
+    ]),
+    ('Ribbon', [
+      (plainNovel.withPart('bookRibbon', 'ribbon'), 'ribbon', 'item'),
+      (diary, 'diary ribbon', 'item'),
+      (ready('Picture Book').withPart('bookRibbon', 'ribbon'), 'picture ribbon', 'item'),
+      (tome.withPart('bookRibbon', 'ribbon'), 'tome ribbon', 'item'),
+      (ItemKit.repair(GameItemDesign(family: 'book', name: 'x', parts: {'bookType': 'comic', 'bookRibbon': 'ribbon'})), 'comic: none allowed', 'item'),
+      (plainNovel.withPart('bookRibbon', 'ribbon'), 'ribbon, fore-edge side', 'cap'),
+    ]),
+    ('Emblems and layouts', [
+      for (final e in ['star', 'moon', 'eye', 'sword', 'flower', 'skull', 'sun'])
+        (plainNovel.withPart('bookEmblem', e), e, 'front'),
+      (plainNovel.withPart('bookLayout', 'plain'), 'big title', 'front'),
+      (plainNovel.withPart('bookBorder', 'line'), 'frame', 'front'),
+      (plainNovel.withPart('bookBorder', 'double'), 'double frame', 'front'),
+      (_bk('comic', {'bookLayout': 'panels'}, text: 'Comet Kids',
+          colors: {'bookCover': 0xFF8A4BFF, 'bookAccent': 0xFFFFE36E, 'bookInk': 0xFFF4EFE2}), 'panels', 'front'),
+      (ready('Magazine').withPart('bookLayout', 'panels'), 'magazine panels', 'front'),
+    ]),
+    ('Colourways', [
+      for (final w in bookColorways)
+        (w.applyTo(_bk('novel', {'bookEmblem': 'star', 'bookBorder': 'line'}, text: 'Moss & Lantern')), w.label, 'front'),
+    ]),
+  ];
+  const typeRows = 4;
+  var height = 60.0 + typeRows * 340 + 30;
+  for (final (_, items) in rows) {
+    height += 40 + ((items.length + per - 1) ~/ per) * ch;
+  }
+  height += 40 + ((presets.length + per - 1) ~/ per) * ch;
+  height += 40 + 2 * 300;
+  final s = _Sheet(cw * per, height, 'Books - final');
+  s.heading('Every type: front and spine side', 56);
+  var y = 96.0;
+  for (final (i, o) in types.indexed) {
+    final d = ItemKit.repair(presets.firstWhere((b) => b.part('bookType') == o.id));
+    final x = (i % 2) * cw * 3, yy = y + (i ~/ 2) * 340;
+    await s.cell(d, x, yy, cw * 1.5, 340, shot: 'item', label: o.label);
+    await s.cell(d, x + cw * 1.5, yy, cw * 1.5, 340, shot: 'cap', label: 'spine side');
+  }
+  y += typeRows * 340 + 10;
+  for (final (title, items) in rows) {
+    s.heading(title, y);
+    y += 40;
+    for (final (i, (d, label, shot)) in items.indexed) {
+      await s.cell(d, (i % per) * cw, y + (i ~/ per) * ch, cw, ch, shot: shot, label: label);
+    }
+    y += ((items.length + per - 1) ~/ per) * ch;
+  }
+  s.heading('Ready-made books', y);
+  y += 40;
+  for (final (i, b) in presets.indexed) {
+    await s.cell(ItemKit.repair(b), (i % per) * cw, y + (i ~/ per) * ch, cw, ch, shot: 'item', label: b.name);
+  }
+  y += ((presets.length + per - 1) ~/ per) * ch;
+  s.heading('Titles: English, kana, spines close up', y);
+  y += 40;
+  const tw = cw * 1.5, th = 300.0;
+  final titled = [
+    (ready('Hardcover Novel'), 'label', 'English, on a band'),
+    (ready('Magazine'), 'label', 'English, big title'),
+    (ready('Manga Volume'), 'label', 'kana'),
+    (ready('Robot Manga'), 'label', 'katakana, panels'),
+  ];
+  for (final (i, (d, shot, label)) in titled.indexed) {
+    await s.cell(d, (i % 4) * (cw * per / 4), y, cw * per / 4, th, shot: shot, label: label);
+  }
+  y += th;
+  final spines = [
+    ready('Hardcover Novel'), ready('Spell Tome'), ready('Manga Volume'),
+    ready('Robot Manga'), ready('Diary'), ready('Comic Book'),
+  ];
+  for (final (i, d) in spines.indexed) {
+    await s.cell(d, i * cw, y, cw, th, shot: 'cap', label: 'spine: ${d.name}');
+  }
+  await s.save('$out/books_final.png', y + th);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const out = String.fromEnvironment('OUT', defaultValue: '.');
@@ -135,19 +249,7 @@ void main() {
     await _fonts();
     Directory(out).createSync(recursive: true);
     if (which == 'books') {
-      // Every book type: its ready-made look from the front and from the
-      // spine's side.
-      final types = ItemKit.slot('bookType')!.options;
-      const cw = 300.0, ch = 340.0;
-      final s = _Sheet(cw * 4, 60 + 4 * ch + 10, 'Books - every type, two angles (front / spine side)');
-      for (final (i, o) in types.indexed) {
-        final d = ItemKit.repair(
-            ItemKit.presetsOf('book').firstWhere((b) => b.part('bookType') == o.id));
-        final x = (i % 2) * cw * 2, y = 60 + (i ~/ 2) * ch;
-        await s.cell(d, x, y, cw, ch, shot: 'item', label: o.label);
-        await s.cell(d, x + cw, y, cw, ch, shot: 'cap', label: 'spine side');
-      }
-      await s.save('$out/books_halfway.png');
+      await _booksSheet(out);
       return;
     }
 

@@ -8,6 +8,15 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:font_kit/font_kit.dart'
+    show
+        PixelAlign,
+        PixelBuffer,
+        PixelFont,
+        PixelFontText,
+        PixelTextStyle,
+        TextLayout;
+
 import 'design.dart';
 import 'geometry.dart';
 import 'registry.dart';

@@ -723,6 +723,7 @@ abstract final class ItemKit {
         for (final s in slidersOf(family))
           s.id: s.whole ? s.valueIn(d).roundToDouble() : s.valueIn(d),
       },
+      text: family == 'book' ? cleanTitle(d.text) : '',
     );
   }
 
@@ -756,6 +757,11 @@ abstract final class ItemKit {
           ? (v * 0.7 * 20).round() / 20
           : (v * 20).round() / 20;
     }
-    return repair(out.copyWith(colors: colors, sliders: sliders));
+    var done = out.copyWith(colors: colors, sliders: sliders);
+    // (A new set of words too, for a book's title.)
+    if (family == 'book' && (area == null || area == 'title')) {
+      done = done.copyWith(text: madeUpTitle(r.nextInt(1 << 30)));
+    }
+    return repair(done);
   }
 }

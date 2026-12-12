@@ -13,6 +13,7 @@ class GameItemDesign {
     this.parts = const {},
     this.colors = const {},
     this.sliders = const {},
+    this.text = '',
   });
 
   static const kind = 'item';
@@ -22,6 +23,10 @@ class GameItemDesign {
   final Map<String, String> parts;
   final Map<String, int> colors;
   final Map<String, double> sliders;
+
+  /// Words the owner typed (a book's title; empty: the family's own
+  /// default). Saved only when there is some, so older files load as is.
+  final String text;
 
   String get container => parts['container'] ?? 'flask';
 
@@ -39,12 +44,14 @@ class GameItemDesign {
     Map<String, String>? parts,
     Map<String, int>? colors,
     Map<String, double>? sliders,
+    String? text,
   }) => GameItemDesign(
     name: name ?? this.name,
     family: family ?? this.family,
     parts: parts ?? this.parts,
     colors: colors ?? this.colors,
     sliders: sliders ?? this.sliders,
+    text: text ?? this.text,
   );
 
   GameItemDesign withPart(String slot, String option) =>
@@ -56,6 +63,8 @@ class GameItemDesign {
   GameItemDesign withSlider(String id, double v) =>
       copyWith(sliders: {...sliders, id: v});
 
+  GameItemDesign withText(String text) => copyWith(text: text);
+
   Map<String, Object?> toJson() => {
     'kind': kind,
     'version': version,
@@ -66,6 +75,7 @@ class GameItemDesign {
     'sliders': {
       for (final e in sliders.entries) e.key: (e.value * 1000).round() / 1000,
     },
+    if (text.isNotEmpty) 'text': text,
   };
 
   factory GameItemDesign.fromJson(Object? j) {
@@ -93,6 +103,7 @@ class GameItemDesign {
             if (e.key is String && e.value is num)
               e.key as String: (e.value as num).toDouble(),
       },
+      text: j['text'] is String ? j['text'] as String : '',
     );
   }
 }

@@ -43,13 +43,16 @@ Iterable<GameItemDesign> everyCombo() sync* {
 }
 
 /// Books: every type with every spine, cover material and page edge it
-/// takes (rotating), at the slider extremes too.
+/// takes (rotating), at the slider extremes too; and every type with each
+/// corner, closure and ribbon it takes, art and titles rotating.
 Iterable<GameItemDesign> bookCombos() sync* {
   var i = 0;
   for (final t in ItemKit.slot('bookType')!.options) {
     final probe = ItemKit.repair(GameItemDesign(family: 'book', parts: {'bookType': t.id}));
     final mats = ItemKit.slot('bookMaterial')!.optionsFor(probe);
     final edges = ItemKit.slot('bookEdges')!.optionsFor(probe);
+    final layouts = ItemKit.slot('bookLayout')!.optionsFor(probe);
+    final emblems = ItemKit.slot('bookEmblem')!.options;
     for (final s in ItemKit.slot('bookSpine')!.optionsFor(probe)) {
       for (final v in const [-1.0, 0.0, 1.0]) {
         i++;
@@ -61,9 +64,35 @@ Iterable<GameItemDesign> bookCombos() sync* {
             'bookSpine': s.id,
             'bookMaterial': mats[i % mats.length].id,
             'bookEdges': edges[i % edges.length].id,
+            'bookLayout': layouts[i % layouts.length].id,
+            'bookEmblem': emblems[i % emblems.length].id,
           },
           sliders: {'bookThick': v, 'bookHeight': -v * 0.5, 'bookWidth': v * 0.7},
         ));
+      }
+    }
+    // The new parts: each corner, closure and ribbon the type takes, on
+    // each spine, at a thin and a thick size.
+    for (final c in ItemKit.slot('bookCorners')!.optionsFor(probe)) {
+      for (final cl in ItemKit.slot('bookClosure')!.optionsFor(probe)) {
+        for (final r in ItemKit.slot('bookRibbon')!.optionsFor(probe)) {
+          if (c.id == 'plain' && cl.id == 'none' && r.id == 'none') continue;
+          i++;
+          final spines = ItemKit.slot('bookSpine')!.optionsFor(probe);
+          yield ItemKit.repair(GameItemDesign(
+            name: 'book:${t.id}+${c.id}+${cl.id}+${r.id}',
+            family: 'book',
+            parts: {
+              'bookType': t.id,
+              'bookCorners': c.id,
+              'bookClosure': cl.id,
+              'bookRibbon': r.id,
+              'bookSpine': spines[i % spines.length].id,
+              'bookBorder': i.isEven ? 'double' : 'line',
+            },
+            sliders: {'bookThick': (i % 3 - 1).toDouble(), 'bookWidth': (i % 2) * 0.8 - 0.4},
+          ));
+        }
       }
     }
   }

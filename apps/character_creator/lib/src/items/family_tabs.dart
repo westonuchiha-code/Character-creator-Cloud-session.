@@ -110,8 +110,9 @@ final List<ItemCategory> gemCategories = [
   ], area: 'setting'),
 ];
 
-/// A book: the type (family and kind of book), its size, cover, spine
-/// and page edges.
+/// A book: the type (family and kind of book), its size, cover (material,
+/// colours, art), title, spine, page edges and the extras (corners,
+/// closure, ribbon).
 final List<ItemCategory> bookCategories = [
   ItemCategory('type', 'Type', Icons.category_outlined, [
     ItemPage('Type', 'item', _typeRows),
@@ -129,7 +130,56 @@ final List<ItemCategory> bookCategories = [
       ..._colours(c, const ['bookCover', 'bookAccent', 'bookInk']),
       ?_slider(c, 'bookWear'),
     ]),
+    ItemPage('Colourway', 'front', (c) => [
+      _row(
+        c,
+        'Colourway',
+        [for (final w in bookColorways) (w.label, w.applyTo(c.d), w.isOn(c.d))],
+        shot: 'front',
+        id: 'colourway',
+      ),
+      ..._colours(c, const ['bookCover', 'bookAccent', 'bookInk']),
+    ]),
+    ItemPage('Art', 'front', (c) => [
+      ?_slot(c, 'bookLayout', 'front'),
+      ..._optional(c, 'bookEmblem', 'front', 'A comic cover is all panels.'),
+      ?_slot(c, 'bookBorder', 'front'),
+    ]),
   ], area: 'cover'),
+  ItemCategory('title', 'Title', Icons.title, [
+    ItemPage('Title', 'label', (c) => [
+      ActionRow(
+        'Type a title',
+        icon: Icons.keyboard_outlined,
+        id: 'bookTitle',
+        key: const Key('bookTitleButton'),
+        value: bookTitleOf(c.d),
+        run: (context) async {
+          final w = await askText(
+            context,
+            title: 'Title',
+            initial: bookTitleOf(c.d),
+            maxLength: bookTitleMax,
+            allowed: padUi(context) == null ? null : RegExp("[A-Za-z0-9 !?.,&'-]"),
+            pad: padUi(context),
+          );
+          if (w != null) c.set(c.d.withText(cleanTitle(w)), group: 'title');
+        },
+      ),
+      ActionRow(
+        'Make one up',
+        icon: Icons.auto_awesome_outlined,
+        id: 'bookTitleRandom',
+        run: (_) => c.set(
+          c.d.withText(madeUpTitle(DateTime.now().microsecondsSinceEpoch)),
+        ),
+      ),
+      ?_slot(c, 'bookFont', 'label'),
+      NoteRow('Kana and other letters can be typed with a keyboard; the '
+          'controller keyboard types Latin letters. The title is on the '
+          'cover, the back and, where it fits, the spine.'),
+    ]),
+  ], area: 'title'),
   ItemCategory('spine', 'Spine', Icons.view_column_outlined, [
     ItemPage('Spine', 'cap', (c) => [
       ?_slot(c, 'bookSpine', 'cap'),
@@ -142,4 +192,25 @@ final List<ItemCategory> bookCategories = [
       ..._colours(c, const ['bookPages']),
     ]),
   ], area: 'pages'),
+  ItemCategory('extra', 'Extras', Icons.inventory_2_outlined, [
+    ItemPage('Corners', 'item', (c) => [
+      ..._fits(c, 'bookCorners', 'item', 'Soft covers have no metal corners.'),
+      ..._colours(c, const ['bookMetal']),
+    ]),
+    ItemPage('Closure', 'item', (c) => [
+      ..._fits(c, 'bookClosure', 'item', 'Only a novel, a tome or a diary closes.'),
+      ..._colours(c, const ['bookMetal']),
+    ]),
+    ItemPage('Ribbon', 'cap', (c) => [
+      ..._fits(c, 'bookRibbon', 'cap', 'Only hardcovers carry a ribbon.'),
+      ..._colours(c, const ['bookRibbon']),
+    ]),
+  ], area: 'extra'),
 ];
+
+/// A slot's row when the item has a choice there, or a note why not.
+List<PageRow> _fits(ItemCtx ctx, String id, String shot, String why) {
+  final slot = ItemKit.slot(id)!;
+  if (slot.optionsFor(ctx.d).length < 2) return [NoteRow(why)];
+  return [?_slot(ctx, id, shot)];
+}

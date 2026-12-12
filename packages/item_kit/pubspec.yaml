@@ -15,6 +15,9 @@ dependencies:
   # Its baked light, look settings and PNG writer.
   character_kit:
     path: ../character_kit
+  # Our own pixel fonts: the titles on covers and spines.
+  font_kit:
+    path: ../font_kit
 
 dev_dependencies:
   flutter_test:
