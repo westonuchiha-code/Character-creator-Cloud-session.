@@ -27,7 +27,15 @@ void addVoicedKana(Map<int, Glyph> glyphs) {
   void make(String voiced, String bases, List<String> mark) {
     final vs = voiced.runes.toList(), bs = bases.runes.toList();
     for (var i = 0; i < vs.length; i++) {
-      glyphs[vs[i]] = _withMark(glyphs[bs[i]]!, mark);
+      final shape = hiraganaVoicedShape[String.fromCharCode(bs[i])];
+      final base = shape == null
+          ? glyphs[bs[i]]!
+          : Glyph.parse(
+              shape.trim().split('\n').map((l) => l.trim()).join('/'),
+              top: 1,
+              advance: 12,
+            );
+      glyphs[vs[i]] = _withMark(base, mark);
     }
   }
 
