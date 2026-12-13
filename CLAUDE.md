@@ -431,8 +431,12 @@ packages/    # shared Dart/Flutter packages
              #   font_kit      - our own pixel fonts: PixelFont/Glyph format (JSON kind 'font'),
              #                   text layout + drawing (wrap, align, scale, outline, shadow) into
              #                   pixel buffers/sprites, exports: real .ttf (pure Dart), PNG sheet +
-             #                   BMFont-style metrics; first font "Dialog" (Latin, Latin-1, kana);
-             #                   tool/flutter_check = loads the .ttf into Flutter + review sheet
+             #                   BMFont-style metrics; 8 fonts (allFonts / buildFontById): Dialog
+             #                   (Latin, Latin-1, kana), Small (4x7 labels), Arcade (8x8 bold + kana),
+             #                   Terminal (8x16, box drawing, kana), Blackletter, Handwriting (+kana),
+             #                   Comic (small caps, katakana), Runes (made-up alphabet, runeStrokes;
+             #                   runesEncode/runesDecode); tool/flutter_check = loads the .ttf into
+             #                   Flutter + review sheet
              #   video_kit     - pure-Dart live video: VideoFrame (ARGB), YUV420 conversion,
              #                   VideoEffect + knobs, 19 hardware/signal effects (allEffects),
              #                   Chip Cam clip format (ClipWriter / VideoClip, .lfclip)

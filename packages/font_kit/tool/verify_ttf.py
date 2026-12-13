@@ -1,18 +1,27 @@
 """Checks a font_kit .ttf with fontTools (and Pillow/FreeType if present).
 
   pip install fonttools pillow
-  python3 tool/verify_ttf.py review/Dialog.ttf
+  python3 tool/verify_ttf.py review/Dialog.ttf [all|latin1|ascii]
+
+The second argument says which characters the font must have: `all` (the
+default: Latin-1 and kana, like Dialog), `latin1` (no kana) or `ascii`.
 """
 import sys
 from fontTools.ttLib import TTFont
 
 path = sys.argv[1]
+mode = sys.argv[2] if len(sys.argv) > 2 else "all"
 f = TTFont(path)
 cmap = f.getBestCmap()
 glyf = f["glyf"]
 assert f["head"].unitsPerEm == f["hhea"].ascent - f["hhea"].descent
 assert len(f.getGlyphOrder()) == f["maxp"].numGlyphs
-for c in "Aaé" + "あいうえおかきくけこ" + "がぱヴ" + "ァッ" + "、。「」『』・～！？ー":
+need = "Aa"
+if mode in ("all", "latin1"):
+    need += "é"
+if mode == "all":
+    need += "あいうえおかきくけこ" + "がぱヴ" + "ァッ" + "、。「」『』・～！？ー"
+for c in need:
     assert ord(c) in cmap, c
 for cp, name in cmap.items():
     g = glyf[name]
@@ -31,7 +40,8 @@ try:
     em = f["head"].unitsPerEm // 128  # cell height
     font = ImageFont.truetype(path, em * 3)
     im = Image.new("L", (520, 60), 0)
-    ImageDraw.Draw(im).text((4, 4), "Hello, Wörld! ようこそ ゲーム", font=font, fill=255, fontmode="1")
+    sample = "Hello, Wörld! ようこそ ゲーム" if mode == "all" else "Hello, World!"
+    ImageDraw.Draw(im).text((4, 4), sample, font=font, fill=255, fontmode="1")
     ink = sum(1 for p in im.getdata() if p)
     assert ink > 400, ink
     print("FreeType drew", ink, "dots")
