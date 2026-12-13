@@ -557,6 +557,12 @@ installed). Windows builds must be verified on a Windows machine or in CI
 - Name things plainly by what they really are (Kei Truck, Tall Wagon); only avoid
   trademarked names. Final names can come later.
 - The full plan is worked out with the owner and the PC session together.
+- **Item Creator vs plain models** (owner's rule, repeated often): the Item Creator
+  is only for things a game needs a hundred variations of (and the families the
+  owner names). Everything else is a few plain models (3-4) in the Room Creator,
+  with colourways or a swappable picture/label as its only options. Never assume
+  something needs a creator or a big option set: ask. Example: a CD is one model
+  with a changeable cover picture; spiky balls needed 3-4 models, not a family.
 
 **HOW THE OWNER LIKES TO WORK (owner, 2026-12-11 to 2026-12-13):**
 - The owner often listens to replies as audio on a phone: keep replies short,
