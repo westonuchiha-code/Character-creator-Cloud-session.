@@ -14,8 +14,13 @@
 //               wheels at full lock (fitting and rubbing), the arch-fit
 //               rules at work, finished combinations, other bodies
 //
+//   paint.png   paint (MODE=paint): every finish on the Hot Hatch in one
+//               colour (three-quarter, close, a door panel, the page's
+//               texels), finishes in several colours, two-tone splits,
+//               trim choices, the colourways beside a person
+//
 //   flutter test tool/car_sheet_test.dart --dart-define=OUT=/some/dir
-//   (MODE=scale, hatch or wheels; later steps add their own modes)
+//   (MODE=scale, hatch, wheels or paint; later steps add their own modes)
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -140,6 +145,7 @@ void main() {
     if (mode == 'hatch') return _hatchSheet(out);
     if (mode == 'close') return _closeUps(out);
     if (mode == 'wheels') return _wheelsSheet(out);
+    if (mode == 'paint') return _paintSheet(out);
     if (mode != 'scale') return;
 
     final person = await buildFacet(keiDesign.toSpec(), look: FacetLook.clean);
@@ -989,5 +995,349 @@ Future<void> _wheelsSheet(String out) async {
   final img = await rec.endRecording().toImage(w.round(), h.round());
   final png = await img.toByteData(format: ui.ImageByteFormat.png);
   File('$out/wheels.png').writeAsBytesSync(png!.buffer.asUint8List());
+  person.dispose();
+}
+
+/// The paint sheet (step 4).
+Future<void> _paintSheet(String out) async {
+  const cols = 6, cw = 360.0, ch = 270.0, label = 40.0, title = 34.0;
+  const ps1 = RenderOptions(fog: false);
+  final person = await buildFacet(keiDesign.toSpec(), look: FacetLook.ps1);
+  final floor = Node(
+    name: 'floor',
+    mesh: planeMesh(200, 200, split: 20),
+    material: Surface(color: _floor, lit: false, fogged: false),
+    layer: -2,
+  );
+  CarDesign car({
+    Map<String, String> parts = const {},
+    Map<String, int> colors = const {},
+    CarColorway? way,
+    String body = 'hotHatch',
+  }) {
+    var d = CarDesign(parts: {'body': body});
+    if (way != null) d = way.applyTo(d);
+    return CarKit.repair(
+      d.copyWith(
+        parts: {...d.parts, ...parts},
+        colors: {...d.colors, ...colors},
+      ),
+    );
+  }
+
+  String says(CarDesign d) {
+    final f = PaintFinish.of(d), t = TwoTone.of(d), tr = TrimStyle.of(d);
+    return '${f.label}; two-tone: ${t.label.toLowerCase()}; '
+        'trim: ${tr.label.toLowerCase()}';
+  }
+
+  const cobalt = 0xFF2E58C8;
+  const one = {'twoTone': 'mono', 'trimStyle': 'plastic'};
+  final sections = <(String, List<(String, CarDesign, String)>)>[];
+  sections.add((
+    'Every finish in one colour (cobalt, one colour all over): front '
+        'three-quarter',
+    [
+      for (final f in PaintFinish.values)
+        (
+          f.label,
+          car(
+            parts: {...one, 'paintFinish': f.name},
+            colors: {'paint': cobalt},
+          ),
+          'car',
+        ),
+    ],
+  ));
+  sections.add((
+    'The same, close: the front half',
+    [
+      for (final f in PaintFinish.values)
+        (
+          f.label,
+          car(
+            parts: {...one, 'paintFinish': f.name},
+            colors: {'paint': cobalt},
+          ),
+          'close',
+        ),
+    ],
+  ));
+  sections.add((
+    'The grain kept under the paint: the driver\'s door up close, then '
+        'the page itself (the right side, texels x4)',
+    [
+      for (final f in PaintFinish.values)
+        (
+          f.label,
+          car(
+            parts: {...one, 'paintFinish': f.name},
+            colors: {'paint': cobalt},
+          ),
+          'panel',
+        ),
+      for (final f in [
+        PaintFinish.solid,
+        PaintFinish.metallic,
+        PaintFinish.pearl,
+        PaintFinish.candy,
+        PaintFinish.matte,
+      ])
+        (
+          'Page: ${f.label.toLowerCase()}',
+          car(
+            parts: {...one, 'paintFinish': f.name},
+            colors: {'paint': cobalt},
+          ),
+          'page',
+        ),
+    ],
+  ));
+  const shades = [
+    ('white', 0xFFF0F0EC),
+    ('silver', 0xFFB8BCC2),
+    ('black', 0xFF202228),
+    ('red', 0xFFC8302C),
+    ('lime', 0xFFB6E04A),
+    ('purple', 0xFF6A3FA0),
+  ];
+  for (final f in [
+    PaintFinish.metallic,
+    PaintFinish.pearl,
+    PaintFinish.candy,
+  ]) {
+    sections.add((
+      '${f.label} in several colours',
+      [
+        for (final (name, c) in shades)
+          (
+            '${f.label} $name',
+            car(parts: {...one, 'paintFinish': f.name}, colors: {'paint': c}),
+            'car',
+          ),
+      ],
+    ));
+  }
+  sections.add((
+    'Two-tone: where the second colour goes (metallic tangerine over '
+        'navy)',
+    [
+      for (final t in TwoTone.values)
+        (
+          t.label,
+          car(
+            parts: {'twoTone': t.name, 'paintFinish': 'metallic'},
+            colors: {'paint': 0xFFE8742A, 'paint2': 0xFF1D2B5C},
+          ),
+          t.top ? 'high' : 'car',
+        ),
+      (
+        'Roof, from behind',
+        car(
+          parts: {'twoTone': 'roof', 'paintFinish': 'metallic'},
+          colors: {'paint': 0xFFE8742A, 'paint2': 0xFF1D2B5C},
+        ),
+        'rear',
+      ),
+    ],
+  ));
+  sections.add((
+    'Trim: plastic (in the trim colour), chrome, body colour; the accent '
+        'is the pinstripe in the side strip and the bar in the bumper',
+    [
+      for (final t in TrimStyle.values)
+        (
+          '${t.label}: the nose',
+          car(
+            parts: {'trimStyle': t.name, 'twoTone': 'mono'},
+            colors: {'paint': 0xFF9EDFC0, 'accent': 0xFFE0408C},
+          ),
+          'nose',
+        ),
+      for (final t in TrimStyle.values)
+        (
+          '${t.label}: the side',
+          car(
+            parts: {'trimStyle': t.name, 'twoTone': 'mono'},
+            colors: {'paint': 0xFF9EDFC0, 'accent': 0xFFE0408C},
+          ),
+          'strip',
+        ),
+    ],
+  ));
+  sections.add((
+    'Hot Hatch colourways (each sets its finish, two-tone and trim; '
+        'the last is the one faithful look)',
+    [
+      for (final w in CarKit.hatchColorways)
+        ('${w.label}${w.faithful ? ' (faithful)' : ''}', car(way: w), 'full'),
+    ],
+  ));
+  sections.add((
+    'The generic colourways (any body; the grey boxes stay grey until '
+        'their panels are made), here on the Hot Hatch',
+    [
+      for (final w in CarKit.colorways)
+        ('${w.label}${w.faithful ? ' (faithful)' : ''}', car(way: w), 'full'),
+    ],
+  ));
+  sections.add((
+    'Moving panels keep their finish: doors, bonnet and hatch open',
+    [
+      for (final w in CarKit.hatchColorways.take(3))
+        (w.label, car(way: w), 'open'),
+      (
+        'Pearl white, open',
+        car(
+          parts: {...one, 'paintFinish': 'pearl'},
+          colors: {'paint': 0xFFF0F0EC},
+        ),
+        'open',
+      ),
+    ],
+  ));
+
+  final rowH = label + ch;
+  var h = 64.0;
+  for (final (_, cells) in sections) {
+    h += title + rowH * ((cells.length + cols - 1) ~/ cols);
+  }
+  const w = cw * cols;
+  final rec = ui.PictureRecorder();
+  final canvas = ui.Canvas(rec);
+  canvas.drawRect(
+    ui.Rect.fromLTWH(0, 0, w, h),
+    ui.Paint()..color = const ui.Color(_bg),
+  );
+  _text(
+    canvas,
+    'Car Creator, step 4: paint (finishes, two-tone, trim, accent; '
+    'colourways)',
+    12,
+    10,
+    size: 19,
+  );
+  _text(
+    canvas,
+    'PS1 look. Seven finishes baked into the page and the vertex light '
+    '(nothing per frame): panels on the enamel tile, bumpers on the '
+    'plastic tile, chrome on the metal tile, primer on the paper tile.',
+    12,
+    38,
+    size: 13,
+  );
+  final renderer = Renderer();
+  var y = 64.0;
+  for (final (name, cells) in sections) {
+    _text(canvas, name, 12, y + 8, size: 15);
+    y += title;
+    for (final (i, (what, d, view)) in cells.indexed) {
+      final x = (i % cols) * cw, top = y + (i ~/ cols) * rowH;
+      _text(canvas, what, x + 8, top + 3, size: 12);
+      _text(
+        canvas,
+        says(d),
+        x + 8,
+        top + 20,
+        size: 10,
+        color: 0xFFDADADF,
+        width: cw - 16,
+      );
+      if (view == 'page') {
+        // The right side's paint as the page holds it, around the door.
+        final m = buildCarModel(d);
+        const x0 = 40, y0 = 8, n = 88, k = 3.0;
+        final px = m.page!;
+        canvas.save();
+        canvas.translate(x + 2, top + label + 2);
+        for (var ty = 0; ty < 64; ty++) {
+          for (var tx = 0; tx < n; tx++) {
+            final c = px[(y0 + ty) * m.pageSize + x0 + tx];
+            canvas.drawRect(
+              ui.Rect.fromLTWH(
+                tx * k * 4 / 3,
+                ty * k * 4 / 3,
+                k * 4 / 3,
+                k * 4 / 3,
+              ),
+              ui.Paint()..color = ui.Color(c),
+            );
+          }
+        }
+        canvas.restore();
+        continue;
+      }
+      final c = await buildCar(d);
+      if (view == 'open') c.pose = CarPose.allOpen;
+      final b = c.model.body;
+      final lift = c.model.lift;
+      final (yaw, pitch, span, target, personAt) = switch (view) {
+        'close' => (
+          math.pi / 4,
+          -0.2,
+          1.6,
+          Vector3(0.95, 0.6 + lift, 0.25),
+          null,
+        ),
+        'panel' => (0.22, -0.06, 0.42, Vector3(0.25, 0.62 + lift, 0.7), null),
+        'nose' => (
+          math.pi / 2 - 0.25,
+          -0.1,
+          1.25,
+          Vector3(1.55, 0.42 + lift, 0.05),
+          null,
+        ),
+        'strip' => (0.18, -0.08, 1.0, Vector3(0.45, 0.62 + lift, 0.7), null),
+        'car' => (math.pi / 4, -0.22, 3.0, Vector3(0.05, 0.7, 0), null),
+        'high' => (math.pi / 4, -0.55, 3.0, Vector3(0.05, 0.6, 0), null),
+        'rear' => (
+          -3 * math.pi / 4 + math.pi / 2,
+          -0.3,
+          3.0,
+          Vector3(-0.05, 0.7, 0),
+          null,
+        ),
+        'open' => (math.pi / 4, -0.25, 3.6, Vector3(0.05, 0.75, 0), null),
+        _ => (
+          math.pi / 4,
+          -0.22,
+          3.4,
+          Vector3(0.2, 0.75, -0.2),
+          Vector3(b.length / 2 + 0.1, 0, -(b.width / 2 + 0.7)),
+        ),
+      };
+      final scene =
+          Scene(
+              sky: _bg,
+              fogNear: 150,
+              fogFar: 200,
+              ambient: 0xFF9098A0,
+              sunDirection: Vector3(-0.5, -1, -0.45),
+            )
+            ..root.add(floor)
+            ..root.add(c.root);
+      if (personAt != null) {
+        person.root
+          ..position = personAt
+          ..rotation = Quaternion.axisAngle(Vector3(0, 1, 0), yaw);
+        scene.root.add(person.root);
+      }
+      const fov = 14.0;
+      final cam = Camera(yaw: yaw, pitch: pitch, fov: fov, near: 0.1);
+      cam.position =
+          target - cam.forward * (span / 2 / math.tan(fov / 2 * math.pi / 180));
+      canvas.save();
+      canvas.translate(x, top + label);
+      canvas.clipRect(ui.Rect.fromLTWH(0, 0, cw - 2, ch - 2));
+      renderer.paint(canvas, ui.Size(cw - 2, ch - 2), scene, cam, ps1);
+      canvas.restore();
+      renderer.clearCache();
+      c.dispose();
+    }
+    y += rowH * ((cells.length + cols - 1) ~/ cols);
+  }
+  final img = await rec.endRecording().toImage(w.round(), h.round());
+  final png = await img.toByteData(format: ui.ImageByteFormat.png);
+  File('$out/paint.png').writeAsBytesSync(png!.buffer.asUint8List());
   person.dispose();
 }

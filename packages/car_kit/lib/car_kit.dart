@@ -12,6 +12,8 @@ export 'src/geometry.dart' show carShade, flushGap, shutGap;
 export 'src/greybox.dart' show greyBox;
 export 'src/model.dart';
 export 'src/mounts.dart';
+export 'src/paint/finish.dart'
+    show Coat, PaintFinish, TrimStyle, TwoTone, bakeFinish, isPaintTexel;
 export 'src/paint/page.dart' show pageTexels;
 export 'src/parts/wheels.dart'
     show

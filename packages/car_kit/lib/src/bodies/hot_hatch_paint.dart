@@ -9,6 +9,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import '../design.dart';
+import '../paint/finish.dart';
 import '../paint/page.dart';
 import '../paint/tiles.dart';
 import '../registry.dart';
@@ -18,7 +19,7 @@ import 'hot_hatch_shape.dart';
 typedef _S = HatchShape;
 
 const _white = 0xFFFFFFFF, _amber = 0xFFF2A030, _red = 0xFFC8281C;
-const _hole = 0xFF131317;
+const _hole = 0xFF131317, _chrome = 0xFFC4C8CE;
 
 /// Distance from ([px], [py]) to the segment a-b.
 double _seg(double px, double py, double ax, double ay, double bx, double by) {
@@ -64,29 +65,64 @@ bool _inside(double px, double py, List<(double, double)> poly) {
 Uint32List paintHotHatch(CarDesign d) {
   int col(String id) => CarKit.channel(id)!.valueIn(d) | 0xFF000000;
   final paint = col('paint'), paint2 = col('paint2'), trim = col('trim');
-  final interior = col('interior');
+  final interior = col('interior'), accent = col('accent');
+  final finish = PaintFinish.of(d), tone = TwoTone.of(d);
+  final trimStyle = TrimStyle.of(d);
+  // The paint (panels on the enamel grain, bumpers on the plastic) and
+  // the second colour.
+  final coat = Coat(finish, paint);
+  final coat2 = tone == TwoTone.mono ? coat : Coat(finish, paint2);
   final page = Page();
-  final gloss = grain('plastic'), plastic = gloss;
+  final plastic = grain('plastic'), chrome = grain('chrome');
   final rubber = grain('rubber'), vinyl = grain('vinyl');
+  final enamel = grain('enamel');
   const fr = hatchPaintFrame;
   const l = _S.length, w2 = _S.w2;
 
   int line(int c) => shade(c, 0.4);
 
+  // The trim: strips, lamp surrounds, handles, mirrors, window frames.
+  final trimBase = switch (trimStyle) {
+    TrimStyle.plastic => trim,
+    TrimStyle.chrome => _chrome,
+    TrimStyle.body => coat.base,
+  };
+  int trimAt(int x, int y) => switch (trimStyle) {
+    TrimStyle.plastic => plastic.tint(trim, x, y, 0.1),
+    TrimStyle.chrome => chrome.tint(_chrome, x, y, 0.16),
+    TrimStyle.body => coat.at(x, y, 0.6),
+  };
+  // Black plastic where trim in chrome or paint would be odd (the B
+  // pillar); plastic trim keeps its own colour there.
+  int pillarAt(int x, int y) => trimStyle == TrimStyle.plastic
+      ? plastic.tint(trim, x, y, 0.1)
+      : plastic.tint(0xFF1C1C20, x, y, 0.1);
+  int accentAt(int x, int y) => enamel.tint(accent, x, y, 0.03);
+
+  // Which coat covers a point low on the car ([h] up from the ground),
+  // and whether a joint line runs along the two-tone's split.
+  final splitY = tone == TwoTone.halves ? _S.crease : _S.split;
+  Coat lowAt(double h) => tone.lower && h < splitY ? coat2 : coat;
+  final splitLine = tone == TwoTone.sills || tone == TwoTone.roofSills;
+  final roofCoat = tone.top ? coat2 : coat;
+
   // The paint at a height: the second colour below the split, a soft
-  // light under the shoulder and the ground's shade low down.
+  // light under the shoulder (as glossy as the finish) and the ground's
+  // shade low down. Bumpers are painted plastic.
   int bodyAt(int x, int y, double s, double h) {
-    final base = h < _S.split ? paint2 : paint;
-    var c = gloss.tint(base, x, y, 0.026);
     final belt = _S.beltY(s);
+    final bumper = h < _S.crease && (s < 0.34 || s > 3.1);
+    final light = ((h - _S.base) / (belt - _S.base)).clamp(0.0, 1.0) * 0.9;
+    final co = lowAt(h);
+    var c = co.at(x, y, light, on: bumper ? plastic : null);
     if (h <= _S.crease) {
       final t = (_S.crease - h) / (_S.crease - _S.base);
       c = shade(c, 0.97 - 0.13 * t);
-      if ((h - _S.split).abs() < 0.009) c = line(c);
+      if (splitLine && (h - _S.split).abs() < 0.009) c = line(c);
     } else if (h < belt) {
       final t = (h - _S.crease) / (belt - _S.crease);
-      if (t > 0.62 && t < 0.86) {
-        c = mix(c, _white, dither(x, y, 0.5) ? 0.16 : 0.1);
+      if (t > 0.62 && t < 0.86 && co.gloss > 0) {
+        c = mix(c, _white, (dither(x, y, 0.5) ? 0.16 : 0.1) * co.gloss);
       }
     }
     return c;
@@ -119,18 +155,16 @@ Uint32List paintHotHatch(CarDesign d) {
       if (h > belt + 0.004) {
         // The glasshouse: body-colour pillars, a black B pillar, rubber
         // round the quarter window.
-        c = gloss.tint(paint, x, y, 0.026);
-        if (s > _S.doorS1 && s < _S.quarterS0 + 0.004) {
-          c = plastic.tint(trim, x, y, 0.1);
-        }
+        c = roofCoat.at(x, y, 0.95);
+        if (s > _S.doorS1 && s < _S.quarterS0 + 0.004) c = pillarAt(x, y);
         if (_inside(s, h, quarter) || _outline(s, h, quarter) < texel * 0.9) {
           c = rubber.tint(0xFF1A1A1E, x, y, 0.08);
         }
       } else {
         // The crease strip between the arches.
+        // (Its upper half a pinstripe in the accent colour.)
         if (h > _S.crease && h < _S.crease + 0.036 && s > 0.34 && s < 3.1) {
-          c = plastic.tint(trim, x, y, 0.1);
-          if (h > _S.crease + 0.018) c = mix(c, _white, 0.12);
+          c = h > _S.crease + 0.018 ? accentAt(x, y) : trimAt(x, y);
         }
         // The arches' lips.
         for (final axle in [_S.frontAxle, _S.rearAxle]) {
@@ -146,7 +180,7 @@ Uint32List paintHotHatch(CarDesign d) {
         }
         // The door handle, the side repeater, the fuel flap.
         if (s > 1.855 && s < 1.955 && h > 0.695 && h < 0.74) {
-          c = h > 0.725 ? shade(trim, 0.5) : plastic.tint(trim, x, y, 0.1);
+          c = h > 0.725 ? shade(trimBase, 0.5) : trimAt(x, y);
         }
         if (s > 0.79 && s < 0.83 && h > 0.6 && h < 0.625) c = _amber;
         if (left && _outline(s, h, flap) < texel * 0.5) c = line(c);
@@ -170,7 +204,8 @@ Uint32List paintHotHatch(CarDesign d) {
   ];
   page.fill(Atlas.top, (x, y, u, v) {
     final s = u * l, z = (v - 0.5) * 2 * w2;
-    var c = gloss.tint(paint, x, y, 0.026);
+    final roofs = s > _S.cowlS + 0.02;
+    var c = (roofs ? roofCoat : coat).at(x, y, roofs ? 1 : 0.85);
     if (_outline(s, z, bonnet) < texel * 0.55) return line(c);
     if (s < _S.bonnetS1) {
       // Washer jets.
@@ -198,11 +233,12 @@ Uint32List paintHotHatch(CarDesign d) {
   page.fill(Atlas.front, (x, y, u, v) {
     final z = (u - 0.5) * 2 * w2, h = fr.y0 + (1 - v) * (fr.frontY1 - fr.y0);
     final a = z.abs();
-    var c = gloss.tint(h < _S.split ? paint2 : paint, x, y, 0.026);
+    final light = 0.3 + 0.5 * (h - fr.y0) / (fr.frontY1 - fr.y0);
+    var c = lowAt(h).at(x, y, light, on: h < _S.crease ? plastic : null);
     if (h < _S.crease) {
-      if ((h - _S.split).abs() < 0.01) c = line(c);
+      if (splitLine && (h - _S.split).abs() < 0.01) c = line(c);
       if (a > 0.21 && a < 0.5 && h > 0.25 && h < 0.335) {
-        return (h > 0.283 && h < 0.302) ? shade(trim, 0.9) : _hole;
+        return (h > 0.283 && h < 0.302) ? accentAt(x, y) : _hole;
       }
       if (a < 0.3 && h > 0.165 && h < 0.2) return _hole;
       if ((h - _S.crease).abs() < 0.01) c = line(c);
@@ -219,7 +255,7 @@ Uint32List paintHotHatch(CarDesign d) {
           a < _S.grilleZ + 0.024 &&
           h > _S.grilleY0 - 0.02 &&
           h < _S.grilleY1 + 0.02;
-      if (lamp || slot) return plastic.tint(trim, x, y, 0.1);
+      if (lamp || slot) return trimAt(x, y);
     }
     return c;
   });
@@ -228,10 +264,12 @@ Uint32List paintHotHatch(CarDesign d) {
   page.fill(Atlas.back, (x, y, u, v) {
     final z = (u - 0.5) * 2 * w2, h = fr.y1 - v * (fr.y1 - fr.y0);
     final a = z.abs();
-    var c = gloss.tint(h < _S.split ? paint2 : paint, x, y, 0.026);
+    final light = 0.3 + 0.5 * (h - fr.y0) / (fr.y1 - fr.y0);
+    final co = h > _S.rearFootY ? roofCoat : lowAt(h);
+    var c = co.at(x, y, light, on: h < _S.crease ? plastic : null);
     const tx = 2 * w2 / 64;
     if (h < _S.crease) {
-      if ((h - _S.split).abs() < 0.011) c = line(c);
+      if (splitLine && (h - _S.split).abs() < 0.011) c = line(c);
       if (z < -0.33 && z > -0.45 && h < 0.2) return _hole;
       if (a > 0.4 && a < 0.52 && h > 0.385 && h < 0.43) return _red;
       if ((h - _S.crease).abs() < 0.011) c = line(c);
@@ -243,12 +281,12 @@ Uint32List paintHotHatch(CarDesign d) {
           a < _S.tailZ1 + 0.024 &&
           h > _S.tailY0 - 0.022 &&
           h < _S.tailY1 + 0.022;
-      if (lamp) return plastic.tint(trim, x, y, 0.1);
+      if (lamp) return trimAt(x, y);
       // The hatch's cut; the grip over the plate.
       if ((a - _S.hatchLowZ).abs() < tx * 0.5 && h > _S.hatchY0) return line(c);
       if ((h - _S.hatchY0).abs() < 0.011 && a < _S.hatchLowZ) return line(c);
       if (a < 0.2 && h > 0.735 && h < 0.78) {
-        return h > 0.765 ? shade(trim, 0.5) : plastic.tint(trim, x, y, 0.1);
+        return h > 0.765 ? shade(trimBase, 0.5) : trimAt(x, y);
       }
       return c;
     }
@@ -286,9 +324,10 @@ Uint32List paintHotHatch(CarDesign d) {
   });
   page.fill(Atlas.grille, (x, y, u, v) {
     final ty = y - Atlas.grille.y.toInt();
-    return ty % 3 == 1
+    if (ty % 3 != 1) return _hole;
+    return trimStyle == TrimStyle.plastic
         ? plastic.tint(mix(trim, 0xFF50545A, 0.45), x, y, 0.1)
-        : _hole;
+        : trimAt(x, y);
   });
   // A plain plate: no letters until the owner types them.
   page.fill(Atlas.plate, (x, y, u, v) {
@@ -385,10 +424,10 @@ Uint32List paintHotHatch(CarDesign d) {
   });
 
   // The swatches.
-  page.swatch(Atlas.trim, plastic, trim, 0.1);
+  page.fill(Atlas.trim, (x, y, u, v) => trimAt(x, y));
   page.swatch(Atlas.dark, plastic, dash, 0.1);
   page.swatch(Atlas.under, rubber, 0xFF26272B, 0.1);
-  page.swatch(Atlas.bay, gloss, shade(paint, 0.74), 0.05);
+  page.swatch(Atlas.bay, enamel, shade(coat.base, 0.74), 0.05);
   page.swatch(Atlas.alloy, grain('chrome'), 0xFFA4A8AE, 0.14);
   page.swatch(Atlas.iron, grain('gunmetal'), 0xFF50545A, 0.14);
   page.fill(Atlas.cover, (x, y, u, v) {
@@ -407,7 +446,7 @@ Uint32List paintHotHatch(CarDesign d) {
   page.swatch(Atlas.chrome, grain('chrome'), 0xFFC4C8CE, 0.16);
   page.swatch(Atlas.well, rubber, 0xFF1B1B1F, 0.08);
   page.swatch(Atlas.grip, grain('leather'), 0xFF222226, 0.14);
-  page.swatch(Atlas.jamb, gloss, shade(paint, 0.88), 0.026);
+  page.swatch(Atlas.jamb, enamel, shade(coat.base, 0.88), 0.03);
   page.swatch(Atlas.seal, rubber, 0xFF18181C, 0.08);
   page.fill(Atlas.cowl, (x, y, u, v) {
     final c = plastic.tint(0xFF222428, x, y, 0.1);

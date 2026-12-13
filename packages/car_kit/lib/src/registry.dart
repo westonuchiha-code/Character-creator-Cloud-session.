@@ -9,6 +9,7 @@ import 'bodies/bodies.dart';
 import 'body_mounts.dart';
 import 'design.dart';
 import 'mounts.dart';
+import 'paint/finish.dart';
 import 'parts/wheels.dart';
 
 /// One choice in a slot.
@@ -89,18 +90,29 @@ class CarChannel {
   int valueIn(CarDesign d) => 0xFF000000 | (d.colors[id] ?? start);
 }
 
-/// A named set of colours by channel id.
+/// A named set of colours by channel id, and the paint's choices (its
+/// finish, two-tone and trim) by slot id.
 class CarColorway {
-  const CarColorway(this.label, this.colors, {this.faithful = false});
+  const CarColorway(
+    this.label,
+    this.colors, {
+    this.parts = const {},
+    this.faithful = false,
+  });
   final String label;
   final Map<String, int> colors;
+
+  /// Paint slots it sets ('paintFinish', 'twoTone', 'trimStyle').
+  final Map<String, String> parts;
 
   /// The one colourway that copies a real car's usual look (at most one;
   /// the rest are our own pairings).
   final bool faithful;
 
-  CarDesign applyTo(CarDesign d) =>
-      d.copyWith(colors: {...d.colors, ...colors});
+  CarDesign applyTo(CarDesign d) => d.copyWith(
+    colors: {...d.colors, ...colors},
+    parts: {...d.parts, ...parts},
+  );
 }
 
 /// A category of the creator, and the camera shot that shows it.
@@ -161,6 +173,22 @@ abstract final class CarKit {
       keep: true,
     ),
     ...wheelSlots,
+    ...paintSlots,
+  ];
+
+  /// The paint's slots (paint/finish.dart); its colours are [channels].
+  static final List<CarSlot> paintSlots = [
+    CarSlot(PaintFinish.slot, 'Finish', [
+      for (final f in PaintFinish.values)
+        CarOption(f.name, f.label, note: f.note),
+    ], area: 'paint'),
+    CarSlot(TwoTone.slot, 'Two-tone', [
+      for (final t in TwoTone.values) CarOption(t.name, t.label, note: t.note),
+    ], area: 'paint'),
+    CarSlot(TrimStyle.slot, 'Trim', [
+      for (final t in TrimStyle.values)
+        CarOption(t.name, t.label, note: t.note),
+    ], area: 'paint'),
   ];
 
   /// The wheels' slots (parts/wheels.dart): what fits a body's arches is
@@ -206,7 +234,18 @@ abstract final class CarKit {
   static const channels = [
     CarChannel('paint', 'Body colour', 0xFFF0F0EC, _swatches, area: 'paint'),
     CarChannel('paint2', 'Second colour', 0xFF2A2C30, _swatches, area: 'paint'),
-    CarChannel('trim', 'Trim', 0xFF202226, [
+    CarChannel('accent', 'Accent', 0xFFC8302C, [
+      0xFFC8302C,
+      0xFFF2D640,
+      0xFF1E8C8A,
+      0xFFF4F1E6,
+      0xFFE0408C,
+      0xFF2240B0,
+      0xFFD8B04A,
+      0xFFB6E04A,
+      0xFF202226,
+    ], area: 'paint'),
+    CarChannel('trim', 'Trim colour', 0xFF202226, [
       0xFF202226,
       0xFFC4C8CC,
       0xFFDCDCE0,
@@ -236,54 +275,248 @@ abstract final class CarKit {
       0xFF26304A,
       0xFF5C4038,
       0xFF3A3050,
+      0xFF8C6A48,
+      0xFF4A1C22,
+      0xFF1E3A3C,
+      0xFFB8B0A0,
     ], area: 'paint'),
   ];
 
-  /// Bold pairings first (the owner's rule), one faithful look last.
+  /// The generic colourways: any body, bold pairings first (the owner's
+  /// rule), one faithful look last.
   static const colorways = [
     CarColorway('Tangerine Teal', {
       'paint': 0xFFE8742A,
       'paint2': 0xFF1E8C8A,
+      'accent': 0xFF1E8C8A,
       'trim': 0xFF202226,
       'rim': 0xFFF4F1E6,
       'interior': 0xFF3A2F4A,
     }),
-    CarColorway('Mint Plum', {
-      'paint': 0xFF9EDFC0,
-      'paint2': 0xFF5B2E5E,
-      'trim': 0xFFDCDCE0,
-      'rim': 0xFF5B2E5E,
-      'interior': 0xFF2E2A30,
-    }),
+    CarColorway(
+      'Mint Plum',
+      {
+        'paint': 0xFF9EDFC0,
+        'paint2': 0xFF5B2E5E,
+        'accent': 0xFF5B2E5E,
+        'trim': 0xFFDCDCE0,
+        'rim': 0xFF5B2E5E,
+        'interior': 0xFF2E2A30,
+      },
+      parts: {'paintFinish': 'pearl'},
+    ),
     CarColorway('Lemon Navy', {
       'paint': 0xFFF2D640,
       'paint2': 0xFF1D2B5C,
+      'accent': 0xFFC8302C,
       'trim': 0xFF1D2B5C,
       'rim': 0xFFF4F1E6,
       'interior': 0xFF26304A,
     }),
-    CarColorway('Coral Slate', {
-      'paint': 0xFFF07C6C,
-      'paint2': 0xFF4A5560,
-      'trim': 0xFF202226,
-      'rim': 0xFFC4C8CC,
-      'interior': 0xFF5C4038,
-    }),
-    CarColorway('Lilac Lime', {
-      'paint': 0xFFB8A2E0,
-      'paint2': 0xFFB6E04A,
-      'trim': 0xFF2A2440,
-      'rim': 0xFFB6E04A,
-      'interior': 0xFF3A3050,
-    }),
-    CarColorway('Showroom White', {
-      'paint': 0xFFF0F0EC,
-      'paint2': 0xFF2A2C30,
-      'trim': 0xFF202226,
-      'rim': 0xFFC4C8CC,
-      'interior': 0xFF4A4C50,
-    }, faithful: true),
+    CarColorway(
+      'Coral Slate',
+      {
+        'paint': 0xFFF07C6C,
+        'paint2': 0xFF4A5560,
+        'accent': 0xFFF4F1E6,
+        'trim': 0xFF202226,
+        'rim': 0xFFC4C8CC,
+        'interior': 0xFF5C4038,
+      },
+      parts: {'paintFinish': 'metallic'},
+    ),
+    CarColorway(
+      'Lilac Lime',
+      {
+        'paint': 0xFFB8A2E0,
+        'paint2': 0xFFB6E04A,
+        'accent': 0xFFB6E04A,
+        'trim': 0xFF2A2440,
+        'rim': 0xFFB6E04A,
+        'interior': 0xFF3A3050,
+      },
+      parts: {'paintFinish': 'satin'},
+    ),
+    CarColorway(
+      'Showroom White',
+      {
+        'paint': 0xFFF0F0EC,
+        'paint2': 0xFF2A2C30,
+        'accent': 0xFFC8302C,
+        'trim': 0xFF202226,
+        'rim': 0xFFC4C8CC,
+        'interior': 0xFF4A4C50,
+      },
+      parts: {'paintFinish': 'solid'},
+      faithful: true,
+    ),
   ];
+
+  /// The Hot Hatch's own colourways: era palettes and odd pairings, each
+  /// with its finish, two-tone and trim; one faithful look last.
+  static const hatchColorways = [
+    CarColorway(
+      'Grape Soda',
+      {
+        'paint': 0xFF6A3FA0,
+        'paint2': 0xFF9EE6C8,
+        'accent': 0xFF9EE6C8,
+        'trim': 0xFF2A2440,
+        'rim': 0xFFF4F1E6,
+        'caliper': 0xFF9EE6C8,
+        'interior': 0xFF3A3050,
+      },
+      parts: {'paintFinish': 'pearl', 'twoTone': 'sills'},
+    ),
+    CarColorway(
+      'Tangerine Cream',
+      {
+        'paint': 0xFFE8601C,
+        'paint2': 0xFFF4ECD2,
+        'accent': 0xFF1E8C8A,
+        'trim': 0xFF202226,
+        'rim': 0xFFF4ECD2,
+        'caliper': 0xFF1E8C8A,
+        'interior': 0xFF1E3A3C,
+      },
+      parts: {'paintFinish': 'candy', 'twoTone': 'roof', 'trimStyle': 'chrome'},
+    ),
+    CarColorway(
+      'Arcade Night',
+      {
+        'paint': 0xFF2BB5B0,
+        'paint2': 0xFFE0408C,
+        'accent': 0xFFF2D640,
+        'trim': 0xFF202226,
+        'rim': 0xFFF4F1E6,
+        'caliper': 0xFFF2D640,
+        'interior': 0xFF3A2F4A,
+      },
+      parts: {'paintFinish': 'metallic', 'twoTone': 'halves'},
+    ),
+    CarColorway(
+      'Mustard Brick',
+      {
+        'paint': 0xFFD8A21E,
+        'paint2': 0xFF8C3A26,
+        'accent': 0xFFF4ECD2,
+        'trim': 0xFF202226,
+        'rim': 0xFFF4F1E6,
+        'caliper': 0xFF202226,
+        'interior': 0xFF5C4038,
+      },
+      parts: {
+        'paintFinish': 'solid',
+        'twoTone': 'halves',
+        'trimStyle': 'chrome',
+      },
+    ),
+    CarColorway(
+      'Primer Racer',
+      {
+        'paint': 0xFF8E8C88,
+        'paint2': 0xFF2A2C30,
+        'accent': 0xFFF26A1E,
+        'trim': 0xFF202226,
+        'rim': 0xFFB0782E,
+        'caliper': 0xFFF26A1E,
+        'interior': 0xFF2E2A30,
+      },
+      parts: {'paintFinish': 'primer', 'twoTone': 'roof'},
+    ),
+    CarColorway(
+      'Lilac Lime',
+      {
+        'paint': 0xFFB8A2E0,
+        'paint2': 0xFFB6E04A,
+        'accent': 0xFFB6E04A,
+        'trim': 0xFF2A2440,
+        'rim': 0xFFB6E04A,
+        'caliper': 0xFF2A2440,
+        'interior': 0xFF3A3050,
+      },
+      parts: {'paintFinish': 'matte', 'twoTone': 'sills', 'trimStyle': 'body'},
+    ),
+    CarColorway(
+      'Midnight Cherry',
+      {
+        'paint': 0xFF9C1430,
+        'paint2': 0xFF16161A,
+        'accent': 0xFFD8B04A,
+        'trim': 0xFF202226,
+        'rim': 0xFFD8B04A,
+        'caliper': 0xFFD8B04A,
+        'interior': 0xFF4A1C22,
+      },
+      parts: {
+        'paintFinish': 'candy',
+        'twoTone': 'roofSills',
+        'trimStyle': 'chrome',
+      },
+    ),
+    CarColorway(
+      'Seafoam Coral',
+      {
+        'paint': 0xFF9EDFC8,
+        'paint2': 0xFFF07C6C,
+        'accent': 0xFFF07C6C,
+        'trim': 0xFF202226,
+        'rim': 0xFFF4F1E6,
+        'caliper': 0xFFF07C6C,
+        'interior': 0xFF8C4A44,
+      },
+      parts: {'paintFinish': 'solid', 'twoTone': 'roof', 'trimStyle': 'chrome'},
+    ),
+    CarColorway(
+      'Tricolour',
+      {
+        'paint': 0xFFF2F0EA,
+        'paint2': 0xFF2240B0,
+        'accent': 0xFFD8302C,
+        'trim': 0xFF1D2B5C,
+        'rim': 0xFFF4F1E6,
+        'caliper': 0xFFD8302C,
+        'interior': 0xFF26304A,
+      },
+      parts: {'paintFinish': 'pearl', 'twoTone': 'halves'},
+    ),
+    CarColorway(
+      'Olive Tangerine',
+      {
+        'paint': 0xFF6E7438,
+        'paint2': 0xFFE8742A,
+        'accent': 0xFFE8742A,
+        'trim': 0xFF202226,
+        'rim': 0xFF202226,
+        'caliper': 0xFFE8742A,
+        'interior': 0xFF3A3A2E,
+      },
+      parts: {'paintFinish': 'satin', 'twoTone': 'sills'},
+    ),
+    CarColorway(
+      'Showroom White',
+      {
+        'paint': 0xFFF0F0EC,
+        'paint2': 0xFF2A2C30,
+        'accent': 0xFFC8302C,
+        'trim': 0xFF202226,
+        'rim': 0xFFC4C8CC,
+        'caliper': 0xFFC8302C,
+        'interior': 0xFF4A4C50,
+      },
+      parts: {
+        'paintFinish': 'solid',
+        'twoTone': 'sills',
+        'trimStyle': 'plastic',
+      },
+      faithful: true,
+    ),
+  ];
+
+  /// The colourways offered for the body [bodyId]: its own where it has
+  /// them, else the generic set.
+  static List<CarColorway> colorwaysFor(String bodyId) =>
+      bodyId == 'hotHatch' ? hatchColorways : colorways;
 
   static CarSlot? slot(String id) {
     for (final s in slots) {
@@ -308,7 +541,7 @@ abstract final class CarKit {
   static List<CarDesign> get presets => [
     for (final (i, b) in carBodies.indexed)
       repair(
-        colorways[i % colorways.length].applyTo(
+        colorwaysFor(b.id)[i % colorwaysFor(b.id).length].applyTo(
           CarDesign(name: b.label, parts: {'body': b.id}),
         ),
       ),
@@ -521,7 +754,8 @@ abstract final class CarKit {
       out = out.copyWith(colors: colors);
       // Half the time a whole colourway instead.
       if ((area == null || area == 'paint') && r.nextBool()) {
-        out = colorways[r.nextInt(colorways.length)].applyTo(out);
+        final ways = colorwaysFor(out.body);
+        out = ways[r.nextInt(ways.length)].applyTo(out);
       }
     }
     return repair(out);

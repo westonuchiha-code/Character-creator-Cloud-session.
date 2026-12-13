@@ -358,17 +358,27 @@ class Facets {
 /// Bakes the light into [mesh]'s colours again, for a piece turned by
 /// [turn] since it was built (a rolling wheel, an open door). [built]:
 /// its colours as it was built; what was at full light (a lamp) stays so.
+/// A colour a paint finish changed (a metallic's flop, a pearl's shift)
+/// keeps the change: it is scaled by the new light over the light it was
+/// built with.
 void rebake(Mesh mesh, Uint32List built, Quaternion turn) {
   final colors = mesh.colors;
   if (colors == null) return;
   final n = mesh.normals;
   for (var v = 0; v < colors.length; v++) {
-    if (built[v] == 0xFFFFFFFF) continue;
-    final s =
-        (carShade(turn.rotated(Vector3(n[v * 3], n[v * 3 + 1], n[v * 3 + 2])))
-                    .clamp(0.0, 1.0) *
-                255)
-            .round();
-    colors[v] = 0xFF000000 | (s << 16) | (s << 8) | s;
+    final b = built[v];
+    if (b == 0xFFFFFFFF) continue;
+    final normal = Vector3(n[v * 3], n[v * 3 + 1], n[v * 3 + 2]);
+    final light = carShade(turn.rotated(normal)).clamp(0.0, 1.0);
+    final r = b >> 16 & 255, g = b >> 8 & 255, bl = b & 255;
+    final was = carShade(normal).clamp(0.01, 1.0);
+    if (r == g && g == bl && r == (was * 255).round()) {
+      final s = (light * 255).round();
+      colors[v] = 0xFF000000 | (s << 16) | (s << 8) | s;
+      continue;
+    }
+    final k = light / was;
+    int ch(int c) => (c * k).round().clamp(0, 255);
+    colors[v] = 0xFF000000 | ch(r) << 16 | ch(g) << 8 | ch(bl);
   }
 }

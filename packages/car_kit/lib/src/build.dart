@@ -11,6 +11,7 @@ import 'body_mounts.dart';
 import 'design.dart';
 import 'greybox.dart';
 import 'model.dart';
+import 'paint/finish.dart';
 import 'paint/page.dart';
 import 'parts/wheel_paint.dart';
 import 'parts/wheels.dart';
@@ -44,6 +45,16 @@ CarModel _build(CarDesign d, bool fit) {
   final (shell, movers) = modelled == null
       ? (greyBox(body), const <CarMover>[])
       : modelled.build(r.drive);
+  // The finish's answer to the light, baked into the painted faces'
+  // colours (a grey box keeps its plain grey).
+  if (modelled != null) {
+    final coat = Coat(PaintFinish.of(r), CarKit.channel('paint')!.valueIn(r));
+    for (final p in shell) {
+      final m = p.mesh;
+      if (p.glass || m.colors == null) continue;
+      bakeFinish(m.colors!, m.normals, m.uvs, coat);
+    }
+  }
   // The body stands at its ride height; the wheels stay on the ground.
   final lift = Vector3(0, wheels.ride, 0);
   // A grey box's page is white but for the wheels' tiles (its own
