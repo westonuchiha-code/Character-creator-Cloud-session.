@@ -1,5 +1,5 @@
 /// A body's grey box: its true size and outline as plain shaded solids
-/// (the lower body with its wheel arches, the glasshouse, the wheels), to
+/// (the lower body with its wheel arches, the glasshouse), to
 /// check size and proportion before its panels are modelled.
 library;
 
@@ -12,34 +12,19 @@ import 'bodies/body.dart';
 import 'model.dart';
 
 /// Grey-box colours (opaque ARGB).
-const greyBody = 0xFFB4B4B8, greyGlass = 0xFF6E7C8E, greyTyre = 0xFF3A3A3F;
-const greyHub = 0xFF8A8A90;
+const greyBody = 0xFFB4B4B8, greyGlass = 0xFF6E7C8E;
 
 /// The longest a face runs before it is cut (long faces sort badly next
 /// to small ones).
 const _slab = 0.3;
 
-/// The grey box of [b]: the body, the glasshouse and four wheels.
+/// The grey box of [b]: the body and the glasshouse (the wheels are
+/// built by parts/wheels.dart, as on every body).
 List<CarPiece> greyBox(CarBody b) {
   final pieces = <CarPiece>[
     CarPiece('body', _lower(b)),
     CarPiece('glass', _glasshouse(b)),
   ];
-  for (final (axle, s, track) in [
-    ('front', b.frontAxleS, b.trackF),
-    ('rear', b.rearAxleS, b.trackR),
-  ]) {
-    for (final (side, sign) in [('left', -1.0), ('right', 1.0)]) {
-      pieces.add(
-        CarPiece(
-          'wheel.$axle.$side',
-          _wheel(b.wheelRadius, b.wheelWidth, sign),
-          position: Vector3(b.x(s), b.wheelRadius, sign * track / 2),
-          wheel: true,
-        ),
-      );
-    }
-  }
   return pieces;
 }
 
@@ -327,40 +312,6 @@ Mesh _glasshouse(CarBody b) {
         v(sb, yb, 0),
         greyGlass,
         out,
-      );
-    }
-  }
-  return f.build();
-}
-
-/// A wheel centred on its hub, its axle along Z; [sign]: which side's
-/// face is the outer one (-1 left, 1 right).
-Mesh _wheel(double r, double w, double sign) {
-  final f = _Flat();
-  const n = 10;
-  final h = w / 2;
-  Vector3 rim(int i, double z) {
-    final a = 2 * math.pi * i / n - math.pi / 2;
-    return Vector3(r * math.cos(a), r * math.sin(a), z);
-  }
-
-  for (var i = 0; i < n; i++) {
-    final a = 2 * math.pi * (i + 0.5) / n - math.pi / 2;
-    f.quad(
-      rim(i, -h),
-      rim(i + 1, -h),
-      rim(i + 1, h),
-      rim(i, h),
-      greyTyre,
-      Vector3(math.cos(a), math.sin(a), 0),
-    );
-    for (final z in [h, -h]) {
-      final outer = z * sign > 0;
-      f.tri(
-        Vector3(0, 0, z),
-        z > 0 ? rim(i, z) : rim(i + 1, z),
-        z > 0 ? rim(i + 1, z) : rim(i, z),
-        outer ? greyHub : greyTyre,
       );
     }
   }

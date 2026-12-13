@@ -18,6 +18,7 @@ const retroCoupe = CarBody(
   // 4.50-10.
   wheelRadius: 0.25,
   wheelWidth: 0.115,
+  rimInch: 10,
   frontOverhang: 0.5,
   engine: EnginePlace.rear,
   lower: [

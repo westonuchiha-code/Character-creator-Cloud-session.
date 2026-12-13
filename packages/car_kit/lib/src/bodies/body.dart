@@ -78,6 +78,7 @@ class CarBody {
     this.cargo,
     this.mirrorS,
     this.fourWheelDrive = false,
+    this.rimInch = 13,
   });
 
   final String id, label;
@@ -94,6 +95,9 @@ class CarBody {
 
   /// The stock tyre's outer radius and tread width.
   final double wheelRadius, wheelWidth;
+
+  /// The stock rim's size (inches).
+  final int rimInch;
 
   /// From the nose to the front axle.
   final double frontOverhang;

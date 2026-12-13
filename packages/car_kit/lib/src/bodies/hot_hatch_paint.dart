@@ -1,6 +1,6 @@
 /// The Hot Hatch's texture page: paint with its shut lines, crease
 /// strip, handles and lamp surrounds laid over the car in world space,
-/// then the wheel, lamps, plates, the cabin's tiles and the swatches.
+/// then the lamps, plates, the cabin's tiles and the swatches.
 /// Every surface carries the grain of one of the owner's photo tiles;
 /// nothing here is a badge, a name or lettering.
 library;
@@ -11,9 +11,7 @@ import 'dart:typed_data';
 import '../design.dart';
 import '../paint/page.dart';
 import '../paint/tiles.dart';
-import '../parts/wheels.dart';
 import '../registry.dart';
-import 'hot_hatch.dart';
 import 'hot_hatch_build.dart' show hatchPaintFrame;
 import 'hot_hatch_shape.dart';
 
@@ -66,7 +64,7 @@ bool _inside(double px, double py, List<(double, double)> poly) {
 Uint32List paintHotHatch(CarDesign d) {
   int col(String id) => CarKit.channel(id)!.valueIn(d) | 0xFF000000;
   final paint = col('paint'), paint2 = col('paint2'), trim = col('trim');
-  final rim = col('rim'), interior = col('interior');
+  final interior = col('interior');
   final page = Page();
   final gloss = grain('plastic'), plastic = gloss;
   final rubber = grain('rubber'), vinyl = grain('vinyl');
@@ -259,8 +257,6 @@ Uint32List paintHotHatch(CarDesign d) {
     }
     return c;
   });
-
-  paintSteelWheel(page, rim: rim, radius: hotHatch.wheelRadius);
 
   // The headlamp: indicator at its outer end, a fluted reflector.
   page.fill(Atlas.head, (x, y, u, v) {

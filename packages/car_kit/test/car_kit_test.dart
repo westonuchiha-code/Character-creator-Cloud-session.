@@ -83,7 +83,7 @@ void main() {
       expect(CarKit.validate(fixed), isEmpty);
       expect(fixed.body, carBodies.first.id);
       expect(fixed.drive, Drive.rhd);
-      expect(fixed.parts.keys.toSet(), {'body', 'drive'});
+      expect(fixed.parts.keys.toSet(), {for (final s in CarKit.slots) s.id});
       expect(fixed.colors['paint'], 0xFFFF0000);
       expect(fixed.colors.keys.toSet(), {
         for (final c in CarKit.channels) c.id,

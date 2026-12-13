@@ -1,5 +1,5 @@
 /// The Hot Hatch, built: body panels with shut lines between them, glass,
-/// lamps set back in their sockets, steel wheels, a plain cabin (driver
+/// lamps set back in their sockets, a plain cabin (driver
 /// on the design's side), an engine bay and a boot, and the doors, bonnet
 /// and hatch as moving parts. Every number is from [HatchShape].
 library;
@@ -12,8 +12,6 @@ import '../design.dart';
 import '../geometry.dart';
 import '../model.dart';
 import '../paint/page.dart';
-import '../parts/wheels.dart';
-import 'hot_hatch.dart';
 import 'hot_hatch_shape.dart';
 
 typedef _S = HatchShape;
@@ -54,7 +52,6 @@ class _Build {
   final _facets = <String, Facets>{};
   final _mover = <String, String>{};
   final _glass = <String>{}, _extra = <String>{};
-  final _wheels = <CarPiece>[];
 
   Facets f(
     String name, {
@@ -104,7 +101,6 @@ class _Build {
           mover: _mover[e.key],
           extra: _extra.contains(e.key),
         ),
-    ..._wheels,
   ];
 
   void all() {
@@ -127,7 +123,6 @@ class _Build {
     seats();
     controls();
     bay();
-    wheels();
   }
 
   // --- The sides --------------------------------------------------------
@@ -1661,33 +1656,5 @@ class _Build {
       Fitted(Atlas.radiator),
       skip: {'-y'},
     );
-  }
-
-  // --- The wheels -------------------------------------------------------
-
-  void wheels() {
-    for (final (axle, s, track) in [
-      ('front', hotHatch.frontAxleS, hotHatch.trackF),
-      ('rear', hotHatch.rearAxleS, hotHatch.trackR),
-    ]) {
-      for (final (side, sign) in [('left', -1.0), ('right', 1.0)]) {
-        _wheels.add(
-          CarPiece(
-            'wheel.$axle.$side',
-            steelWheel(
-              radius: hotHatch.wheelRadius,
-              width: hotHatch.wheelWidth,
-              sign: sign,
-            ),
-            position: Vector3(
-              hotHatch.x(s),
-              hotHatch.wheelRadius,
-              sign * track / 2,
-            ),
-            wheel: true,
-          ),
-        );
-      }
-    }
   }
 }

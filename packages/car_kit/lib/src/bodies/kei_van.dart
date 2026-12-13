@@ -18,6 +18,7 @@ const keiVan = CarBody(
   // 145 R12.
   wheelRadius: 0.271,
   wheelWidth: 0.145,
+  rimInch: 12,
   frontOverhang: 0.6,
   engine: EnginePlace.underSeat,
   lower: [(0, 0.95), (3.295, 0.95)],

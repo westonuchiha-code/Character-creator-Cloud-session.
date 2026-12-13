@@ -17,6 +17,7 @@ const keiTruck = CarBody(
   clearance: 0.17,
   wheelRadius: 0.265,
   wheelWidth: 0.135,
+  rimInch: 12,
   // (The blueprint: 0.56 behind the rear axle.)
   frontOverhang: 0.705,
   engine: EnginePlace.underSeat,

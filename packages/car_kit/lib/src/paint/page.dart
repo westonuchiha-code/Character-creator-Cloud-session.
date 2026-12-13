@@ -36,6 +36,13 @@ abstract final class Atlas {
   static const plate = Tex(160, 224, 24, 12);
   static const grille = Tex(0, 240, 32, 8);
 
+  /// The wheels' small swatches: the rim's paint (spokes' sides), the
+  /// barrel's shadowed inside, the dark back of the barrel, the brake.
+  static const rimPaint = Tex(0, 248, 16, 8);
+  static const rimDeep = Tex(16, 248, 16, 8);
+  static const hubDark = Tex(32, 248, 16, 8);
+  static const disc = Tex(48, 248, 16, 8);
+
   static const _slots = [
     (240, 96), (240, 112), (240, 128), (224, 144), (240, 144), //
     (192, 224), (208, 224), (224, 224), (240, 224), (192, 240),
@@ -63,7 +70,8 @@ abstract final class Atlas {
       cowl = _sw(14),
       radiator = _sw(15),
       plastic = _sw(16),
-      pedal = _sw(17);
+      pedal = _sw(17),
+      caliper = _sw(18);
 }
 
 /// The box the body's paint is mapped over (car space).
@@ -106,8 +114,12 @@ class PaintFrame {
 
 /// A page being painted (ARGB, not premultiplied; every texel solid).
 class Page {
-  final px = Uint32List(pageTexels * pageTexels)
-    ..fillRange(0, pageTexels * pageTexels, 0xFF808080);
+  Page([Uint32List? px])
+    : px =
+          px ??
+          (Uint32List(pageTexels * pageTexels)
+            ..fillRange(0, pageTexels * pageTexels, 0xFF808080));
+  final Uint32List px;
 
   /// Paints [t]: [f] gives each texel's colour from its place on the
   /// page ([x], [y]) and in the region ([u], [v]: 0..1 across and down,

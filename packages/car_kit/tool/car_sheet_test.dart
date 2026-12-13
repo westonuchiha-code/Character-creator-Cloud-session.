@@ -8,8 +8,13 @@
 //               eight all open, in the PS1 look, a person beside it; then
 //               the cabin right-hand and left-hand drive
 //
+//   wheels.png  the wheels (MODE=wheels): every rim close up, the tyres,
+//               size, width, offset, camber and ride height at their
+//               extremes on the Hot Hatch beside a person, the arch-fit
+//               rules at work, finished combinations, other bodies
+//
 //   flutter test tool/car_sheet_test.dart --dart-define=OUT=/some/dir
-//   (MODE=scale or hatch; later steps add their own modes)
+//   (MODE=scale, hatch or wheels; later steps add their own modes)
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -131,6 +136,7 @@ void main() {
     Directory(out).createSync(recursive: true);
     if (mode == 'hatch') return _hatchSheet(out);
     if (mode == 'close') return _closeUps(out);
+    if (mode == 'wheels') return _wheelsSheet(out);
     if (mode != 'scale') return;
 
     final person = await buildFacet(keiDesign.toSpec(), look: FacetLook.clean);
@@ -501,4 +507,438 @@ Future<void> _closeUps(String out) async {
     renderer.clearCache();
   }
   car.dispose();
+}
+
+/// The wheels' sheet.
+Future<void> _wheelsSheet(String out) async {
+  const cols = 5, cw = 420.0, ch = 300.0, label = 40.0, title = 34.0;
+  const ps1 = RenderOptions(fog: false);
+  final person = await buildFacet(keiDesign.toSpec(), look: FacetLook.ps1);
+  final floor = Node(
+    name: 'floor',
+    mesh: planeMesh(200, 200, split: 20),
+    material: Surface(color: _floor, lit: false, fogged: false),
+    layer: -2,
+  );
+  CarDesign car(
+    Map<String, String> parts, {
+    String body = 'hotHatch',
+    String? way,
+    Map<String, int> colors = const {},
+  }) {
+    var d = CarDesign(parts: {'body': body, ...parts});
+    for (final w in CarKit.colorways) {
+      if (w.label == way) d = w.applyTo(d);
+    }
+    return CarKit.repair(d.copyWith(colors: {...d.colors, ...colors}));
+  }
+
+  String says(CarDesign d) {
+    final w = CarKit.wheelsOf(d);
+    final mm = (w.radius * 2000).round();
+    return '${w.rim.label}, ${w.finish.label.toLowerCase()}; '
+        '${w.tyre.label.toLowerCase()} ${(w.width * 1000).round()} mm on '
+        '${w.inch} in ($mm mm tall)';
+  }
+
+  // The sections: a title and its cells (label, design, view).
+  final sections = <(String, List<(String, CarDesign, String)>)>[];
+  const rims = <(RimStyle, RimFinish, int, String, String)>[
+    (RimStyle.steelDome, RimFinish.painted, 0xFFC4C8CC, 'stock', 'drum'),
+    (RimStyle.steelCap, RimFinish.painted, 0xFFDCDDE0, 'stock', 'drum'),
+    (RimStyle.rally8, RimFinish.painted, 0xFFF4F1E6, '14', 'disc'),
+    (RimStyle.spoke5, RimFinish.gunmetal, 0, '15', 'big'),
+    (RimStyle.spoke6, RimFinish.polishedLip, 0xFF1D2B5C, '14', 'disc'),
+    (RimStyle.split5, RimFinish.painted, 0xFF202226, '15', 'big'),
+    (RimStyle.deepDish, RimFinish.painted, 0xFFC8302C, '15', 'disc'),
+    (RimStyle.mesh, RimFinish.painted, 0xFFC4C8CC, '14', 'disc'),
+    (RimStyle.fineMesh, RimFinish.gold, 0, '14', 'disc'),
+    (RimStyle.turbine, RimFinish.chrome, 0, '14', 'disc'),
+  ];
+  sections.add((
+    'Rims, close up (open rims show their brakes; the sheet picks a '
+        'finish and colour for each, all can be any)',
+    [
+      for (final (rim, fin, c, size, brakes) in rims)
+        () {
+          final d = car(
+            {
+              'rim': rim.name,
+              'rimFinish': fin.name,
+              'wheelSize': size,
+              'brakes': brakes,
+            },
+            colors: {if (c != 0) 'rim': c, 'caliper': 0xFFF2D640},
+          );
+          return (
+            '${rim.label}: ${fin.label.toLowerCase()}, '
+                '${CarKit.wheelsOf(d).inch} in, '
+                '${Brakes.values.byName(brakes).label.toLowerCase()}',
+            d,
+            'close',
+          );
+        }(),
+    ],
+  ));
+  sections.add((
+    'Tyres (plain rubber: no lettering), on 14 inch 6-spokes',
+    [
+      for (final t in TyreKind.values)
+        () {
+          final d = car({
+            'rim': 'spoke6',
+            'wheelSize': '14',
+            'tyre': t.name,
+            if (t == TyreKind.offroad) 'ride': 'lifted',
+            if (t == TyreKind.stretched) 'tyreWidth': '175',
+          });
+          final w = CarKit.wheelsOf(d);
+          return (
+            '${t.label}: ${(w.width * 1000).round()} mm, '
+                '${(w.radius * 2000).round()} mm tall',
+            d,
+            'tyre',
+          );
+        }(),
+    ],
+  ));
+  sections.add((
+    'Extremes on the Hot Hatch (each the furthest the stock arches take)',
+    [
+      ('Size: 12 inch', car({'wheelSize': '12', 'rim': 'spoke5'}), 'side'),
+      ('Size: 17 inch', car({'wheelSize': '17', 'rim': 'spoke5'}), 'side'),
+      (
+        'Width: 135 mm',
+        car({'tyreWidth': '135', 'rim': 'spoke5', 'wheelSize': '14'}),
+        'corner',
+      ),
+      (
+        'Width: 195 mm (the widest that fits)',
+        car({'tyreWidth': '195', 'rim': 'spoke5', 'wheelSize': '14'}),
+        'corner',
+      ),
+      (
+        'Offset: tucked in 20 mm',
+        car({'offset': 'in20', 'rim': 'deepDish', 'wheelSize': '14'}),
+        'corner',
+      ),
+      (
+        'Offset: out 20 mm',
+        car({'offset': 'out20', 'rim': 'deepDish', 'wheelSize': '14'}),
+        'corner',
+      ),
+      (
+        'Camber: extreme 8°, out 20 mm',
+        car({
+          'camber': 'extreme',
+          'offset': 'out20',
+          'rim': 'deepDish',
+          'wheelSize': '14',
+          'tyre': 'stretched',
+        }),
+        'corner',
+      ),
+      (
+        'Ride: slammed (-45 mm), stretched',
+        car({
+          'ride': 'slammed',
+          'tyre': 'stretched',
+          'wheelSize': '14',
+          'rim': 'deepDish',
+        }),
+        'side',
+      ),
+      ('Ride: lowered (-20 mm)', car({'ride': 'lowered'}), 'side'),
+      (
+        'Ride: lifted (+70 mm), off-road',
+        car({'ride': 'lifted', 'tyre': 'offroad', 'rim': 'spoke6'}),
+        'side',
+      ),
+    ],
+  ));
+  sections.add((
+    'Finished combinations',
+    [
+      (
+        'Rally',
+        car(
+          {
+            'rim': 'rally8',
+            'wheelSize': '13',
+            'ride': 'raised',
+            'brakes': 'disc',
+          },
+          way: 'Lemon Navy',
+          colors: {'rim': 0xFFF4F1E6, 'caliper': 0xFFC8302C},
+        ),
+        'full',
+      ),
+      (
+        'Stance',
+        car(
+          {
+            'rim': 'deepDish',
+            'tyre': 'stretched',
+            'wheelSize': '15',
+            'tyreWidth': '175',
+            'ride': 'slammed',
+            'camber': 'stance',
+            'offset': 'out10',
+          },
+          way: 'Mint Plum',
+          colors: {'rim': 0xFF5B2E5E},
+        ),
+        'full',
+      ),
+      (
+        'Gold mesh',
+        car(
+          {
+            'rim': 'fineMesh',
+            'rimFinish': 'gold',
+            'wheelSize': '14',
+            'ride': 'lowered',
+          },
+          colors: {'paint': 0xFF2A2C30, 'paint2': 0xFF2A2C30},
+        ),
+        'full',
+      ),
+      (
+        'Track',
+        car(
+          {
+            'rim': 'split5',
+            'tyre': 'slick',
+            'wheelSize': '15',
+            'tyreWidth': '185',
+            'ride': 'lowered',
+            'camber': 'mild',
+            'brakes': 'big',
+          },
+          way: 'Tangerine Teal',
+          colors: {'rim': 0xFF202226, 'caliper': 0xFFF2D640},
+        ),
+        'full',
+      ),
+      (
+        'Trail',
+        car(
+          {
+            'rim': 'steelCap',
+            'tyre': 'offroad',
+            'ride': 'lifted',
+            'tyreWidth': '165',
+          },
+          way: 'Coral Slate',
+          colors: {'rim': 0xFFF4F1E6},
+        ),
+        'full',
+      ),
+    ],
+  ));
+  sections.add((
+    'Any body (grey boxes until their panels are made)',
+    [
+      (
+        'Kei Truck: turbine, white walls',
+        car({
+          'rim': 'turbine',
+          'rimFinish': 'chrome',
+          'tyre': 'whitewall',
+        }, body: 'keiTruck'),
+        'full',
+      ),
+      (
+        'Roadster: mesh, lowered',
+        car({'rim': 'mesh', 'ride': 'lowered'}, body: 'roadster'),
+        'full',
+      ),
+      (
+        'Kei 4x4: 6-spoke, off-road, lifted',
+        car({
+          'rim': 'spoke6',
+          'tyre': 'offroad',
+          'ride': 'lifted',
+        }, body: 'kei4x4'),
+        'full',
+      ),
+      (
+        'Retro Coupe: steel, white walls',
+        car({'rim': 'steelCap', 'tyre': 'whitewall'}, body: 'retroCoupe'),
+        'full',
+      ),
+      (
+        'Tall Wagon: deep dish, stretched, slammed',
+        car({
+          'rim': 'deepDish',
+          'tyre': 'stretched',
+          'ride': 'slammed',
+          'wheelSize': '14',
+        }, body: 'tallWagon'),
+        'full',
+      ),
+    ],
+  ));
+
+  // The arch-fit rules at work: what is asked, what is flagged, what
+  // repair picks.
+  final asks = <(String, Map<String, String>)>[
+    ('17 in, 205 mm', {'wheelSize': '17', 'tyreWidth': '205'}),
+    ('Chunky off-road at stock height', {'tyre': 'offroad'}),
+    ('Slammed on stock tyres', {'ride': 'slammed'}),
+    ('Poke 35 mm', {'offset': 'out35'}),
+    ('Extreme camber', {'camber': 'extreme'}),
+    (
+      'Big brakes on 12 in',
+      {'wheelSize': '12', 'brakes': 'big', 'rim': 'spoke5'},
+    ),
+  ];
+  final rules = <String>[
+    for (final (what, parts) in asks)
+      () {
+        final d = CarDesign(parts: {'body': 'hotHatch', ...parts});
+        final why = CarKit.wheelFit(d).map((p) => p.message).join('; ');
+        final fixed = CarKit.repair(d);
+        final changed = [
+          for (final e in parts.keys)
+            if (fixed.parts[e] != parts[e]) '$e ${fixed.parts[e]}',
+          for (final e in ['ride', 'tyre', 'wheelSize', 'offset'])
+            if (!parts.containsKey(e) &&
+                fixed.parts[e] != 'stock' &&
+                fixed.parts[e] != 'street')
+              '$e ${fixed.parts[e]}',
+        ];
+        return '$what: $why.  Repair: ${changed.join(', ')}';
+      }(),
+  ];
+
+  final rowH = label + ch;
+  var h = 64.0;
+  for (final (_, cells) in sections) {
+    h += title + rowH * ((cells.length + cols - 1) ~/ cols);
+  }
+  h += title + rules.length * 20 + 20;
+  const w = cw * cols;
+  final rec = ui.PictureRecorder();
+  final canvas = ui.Canvas(rec);
+  canvas.drawRect(
+    ui.Rect.fromLTWH(0, 0, w, h),
+    ui.Paint()..color = const ui.Color(_bg),
+  );
+  _text(
+    canvas,
+    'Car Creator, step 3: wheels (rims, tyres, size, width, offset, '
+    'camber, ride height, brakes; arch-fit rules)',
+    12,
+    10,
+    size: 19,
+  );
+  _text(
+    canvas,
+    'PS1 look. Ten rims in five finishes, five tyres (tread from the '
+    'tread tile), 12-17 in, 135-205 mm. Triangles per car shown under '
+    'each.',
+    12,
+    38,
+    size: 13,
+  );
+  final renderer = Renderer();
+  var y = 64.0;
+  for (final (name, cells) in sections) {
+    _text(canvas, name, 12, y + 8, size: 15);
+    y += title;
+    for (final (i, (what, d, view)) in cells.indexed) {
+      final x = (i % cols) * cw, top = y + (i ~/ cols) * rowH;
+      final c = await buildCar(d);
+      final m = c.model;
+      final hub = m.pieces.firstWhere((p) => p.name == 'wheel.front.right');
+      final b = m.body;
+      final (yaw, pitch, span, target, personAt) = switch (view) {
+        'close' => (0.3, -0.1, 0.78, hub.position + Vector3(0, 0, 0.05), null),
+        'tyre' => (0.6, -0.18, 0.95, hub.position + Vector3(0, 0, 0.03), null),
+        'side' => (
+          0.0,
+          -0.04,
+          3.6,
+          Vector3(0.4, 0.75, 0),
+          Vector3(b.length / 2 + 0.55, 0, -0.2),
+        ),
+        'corner' => (
+          1.2,
+          -0.03,
+          0.95,
+          hub.position + Vector3(0, 0.04, 0),
+          null,
+        ),
+        'front' => (
+          math.pi / 2,
+          -0.04,
+          2.4,
+          Vector3(0, 0.7, -0.35),
+          Vector3(0, 0, -(b.width / 2 + 0.45)),
+        ),
+        _ => (
+          math.pi / 4,
+          -0.22,
+          3.4,
+          Vector3(0.2, 0.75, -0.2),
+          Vector3(b.length / 2 + 0.1, 0, -(b.width / 2 + 0.7)),
+        ),
+      };
+      final scene =
+          Scene(
+              sky: _bg,
+              fogNear: 150,
+              fogFar: 200,
+              ambient: 0xFF9098A0,
+              sunDirection: Vector3(-0.5, -1, -0.45),
+            )
+            ..root.add(floor)
+            ..root.add(c.root);
+      if (personAt != null) {
+        person.root
+          ..position = personAt
+          ..rotation = Quaternion.axisAngle(Vector3(0, 1, 0), yaw);
+        scene.root.add(person.root);
+      }
+      const fov = 14.0;
+      final cam = Camera(yaw: yaw, pitch: pitch, fov: fov, near: 0.2);
+      cam.position =
+          target - cam.forward * (span / 2 / math.tan(fov / 2 * math.pi / 180));
+      canvas.save();
+      canvas.translate(x, top + label);
+      canvas.clipRect(ui.Rect.fromLTWH(0, 0, cw - 2, ch - 2));
+      renderer.paint(canvas, ui.Size(cw - 2, ch - 2), scene, cam, ps1);
+      canvas.restore();
+      renderer.clearCache();
+      _text(canvas, what, x + 8, top + 3, size: 12);
+      _text(
+        canvas,
+        '${says(d)}; ${m.triangleCount} tris',
+        x + 8,
+        top + 20,
+        size: 10,
+        color: 0xFFDADADF,
+      );
+      c.dispose();
+    }
+    y += rowH * ((cells.length + cols - 1) ~/ cols);
+  }
+  _text(
+    canvas,
+    'Arch fit: asked for on the Hot Hatch -> flagged with the reason -> '
+    'what repair picks',
+    12,
+    y + 8,
+    size: 15,
+  );
+  y += title;
+  for (final r in rules) {
+    _text(canvas, r, 12, y, size: 12);
+    y += 20;
+  }
+  final img = await rec.endRecording().toImage(w.round(), h.round());
+  final png = await img.toByteData(format: ui.ImageByteFormat.png);
+  File('$out/wheels.png').writeAsBytesSync(png!.buffer.asUint8List());
+  person.dispose();
 }

@@ -18,6 +18,7 @@ const roadster = CarBody(
   // 165/60 R14.
   wheelRadius: 0.277,
   wheelWidth: 0.165,
+  rimInch: 14,
   frontOverhang: 0.61,
   engine: EnginePlace.mid,
   lower: [(0, 0.55), (0.95, 0.78), (2.6, 0.8), (3.395, 0.75)],

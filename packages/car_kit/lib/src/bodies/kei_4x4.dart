@@ -17,6 +17,7 @@ const kei4x4 = CarBody(
   clearance: 0.235,
   wheelRadius: 0.31,
   wheelWidth: 0.13,
+  rimInch: 16,
   frontOverhang: 0.45,
   engine: EnginePlace.front,
   fourWheelDrive: true,

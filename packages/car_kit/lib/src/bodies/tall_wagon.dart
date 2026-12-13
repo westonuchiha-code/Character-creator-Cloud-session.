@@ -18,6 +18,7 @@ const tallWagon = CarBody(
   // 155/65 R13.
   wheelRadius: 0.266,
   wheelWidth: 0.155,
+  rimInch: 14,
   frontOverhang: 0.58,
   engine: EnginePlace.front,
   lower: [(0, 0.68), (0.62, 0.9), (3.395, 0.95)],

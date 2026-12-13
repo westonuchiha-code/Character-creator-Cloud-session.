@@ -18,6 +18,7 @@ const microVan = CarBody(
   // 145 R12.
   wheelRadius: 0.271,
   wheelWidth: 0.145,
+  rimInch: 12,
   frontOverhang: 0.42,
   engine: EnginePlace.underSeat,
   lower: [(0, 0.68), (0.4, 0.9), (1.4, 0.95), (1.4, 1.65), (2.795, 1.65)],

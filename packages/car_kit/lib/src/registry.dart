@@ -9,6 +9,7 @@ import 'bodies/bodies.dart';
 import 'body_mounts.dart';
 import 'design.dart';
 import 'mounts.dart';
+import 'parts/wheels.dart';
 
 /// One choice in a slot.
 class CarOption {
@@ -137,6 +138,7 @@ String mountNeed(MountKind k) => switch (k) {
 abstract final class CarKit {
   static const areas = [
     CarArea('body', 'Body', 'side'),
+    CarArea('wheels', 'Wheels', 'wheel'),
     CarArea('paint', 'Paint', 'full'),
   ];
 
@@ -158,6 +160,41 @@ abstract final class CarKit {
       area: 'body',
       keep: true,
     ),
+    ...wheelSlots,
+  ];
+
+  /// The wheels' slots (parts/wheels.dart): what fits a body's arches is
+  /// checked by [wheelFit], not per option.
+  static final List<CarSlot> wheelSlots = [
+    CarSlot(WheelSlots.rim, 'Rims', [
+      for (final r in RimStyle.values) CarOption(r.name, r.label),
+    ], area: 'wheels'),
+    CarSlot(WheelSlots.finish, 'Rim finish', [
+      for (final f in RimFinish.values) CarOption(f.name, f.label),
+    ], area: 'wheels'),
+    CarSlot(WheelSlots.tyre, 'Tyres', [
+      for (final t in TyreKind.values) CarOption(t.name, t.label),
+    ], area: 'wheels'),
+    CarSlot(WheelSlots.size, 'Wheel size', [
+      const CarOption('stock', 'Stock'),
+      for (final i in rimInches) CarOption('$i', '$i inch'),
+    ], area: 'wheels'),
+    CarSlot(WheelSlots.width, 'Width', [
+      const CarOption('stock', 'Stock'),
+      for (final w in tyreWidths) CarOption('$w', '$w mm'),
+    ], area: 'wheels'),
+    CarSlot(WheelSlots.offset, 'Offset', [
+      for (final e in wheelOffsets.entries) CarOption(e.key, e.value.$1),
+    ], area: 'wheels'),
+    CarSlot(WheelSlots.camber, 'Camber', [
+      for (final e in wheelCambers.entries) CarOption(e.key, e.value.$1),
+    ], area: 'wheels'),
+    CarSlot(WheelSlots.ride, 'Ride height', [
+      for (final e in rideHeights.entries) CarOption(e.key, e.value.$1),
+    ], area: 'wheels'),
+    CarSlot(WheelSlots.brakes, 'Brakes', [
+      for (final b in Brakes.values) CarOption(b.name, b.label),
+    ], area: 'wheels'),
   ];
 
   static const _swatches = [
@@ -176,7 +213,22 @@ abstract final class CarKit {
       0xFF1D2B5C,
       0xFF2A2440,
     ], area: 'paint'),
-    CarChannel('rim', 'Wheels', 0xFFC4C8CC, _swatches, area: 'paint'),
+    CarChannel('rim', 'Rims', 0xFFC4C8CC, [
+      0xFFC4C8CC,
+      0xFFF4F1E6,
+      0xFF202226,
+      ..._swatches,
+    ], area: 'wheels'),
+    CarChannel('caliper', 'Callipers', 0xFFC8302C, [
+      0xFFC8302C,
+      0xFFF2D640,
+      0xFF1E5CB8,
+      0xFFE8742A,
+      0xFF202226,
+      0xFFB6E04A,
+      0xFFB8A2E0,
+      0xFFC4C8CC,
+    ], area: 'wheels'),
     CarChannel('interior', 'Interior', 0xFF4A4C50, [
       0xFF4A4C50,
       0xFF3A2F4A,
@@ -303,6 +355,9 @@ abstract final class CarKit {
         out.add('${o.label} on the ${body.label}: $why');
       }
     }
+    for (final p in wheelFit(d)) {
+      out.add('Wheels on the ${body.label}: ${p.message}');
+    }
     for (final e in d.colors.entries) {
       if (channel(e.key) == null) {
         out.add('A car has no colour "${e.key}"');
@@ -329,10 +384,108 @@ abstract final class CarKit {
           ? v.id
           : s.options.firstWhere((o) => fitProblem(o, body) == null).id;
     }
-    return CarDesign(
-      name: d.name,
-      parts: parts,
-      colors: {for (final c in channels) c.id: c.valueIn(d)},
+    return _fitWheels(
+      CarDesign(
+        name: d.name,
+        parts: parts,
+        colors: {for (final c in channels) c.id: c.valueIn(d)},
+      ),
+    );
+  }
+
+  /// [d]'s wheels resolved on its body.
+  static WheelSpec wheelsOf(CarDesign d) => WheelSpec.of(d, bodyOf(d));
+
+  /// Why [d]'s wheels do not fit its body's arches (empty: they do).
+  static List<WheelProblem> wheelFit(CarDesign d) =>
+      wheelProblems(wheelsOf(d), mountsOf(bodyOf(d)).arches);
+
+  /// Why choosing [option] in the wheel slot [slot] would not fit [d]'s
+  /// body with the rest of [d]'s wheels (null: it fits). The creator
+  /// greys such an option out with this reason.
+  static String? wheelProblem(CarDesign d, String slot, String option) {
+    final p = wheelFit(d.withPart(slot, option));
+    return p.isEmpty ? null : p.first.message;
+  }
+
+  /// The slots that can cure each kind of wheel problem, in the order
+  /// they are tried.
+  static const _cures = {
+    'tall': [WheelSlots.size, WheelSlots.ride, WheelSlots.tyre],
+    'poke': [WheelSlots.offset, WheelSlots.width, WheelSlots.camber],
+    'inner': [WheelSlots.camber, WheelSlots.offset, WheelSlots.width],
+    'brakes': [WheelSlots.brakes, WheelSlots.size, WheelSlots.rim],
+  };
+
+  /// How far [id] is from [d]'s choice in the slot [s]: wheel sizes,
+  /// widths, offsets, camber and ride heights by how much they change;
+  /// brakes by their place in the list; rims and tyres stock first, then
+  /// by their place.
+  static double _distance(CarDesign d, CarSlot s, String id) {
+    final body = bodyOf(d);
+    double v(String o) {
+      final w = WheelSpec.of(d.withPart(s.id, o), body);
+      return switch (s.id) {
+        WheelSlots.size => w.inch.toDouble(),
+        WheelSlots.width => w.width * 1000,
+        WheelSlots.offset => w.offset * 1000,
+        WheelSlots.ride => w.ride * 1000,
+        WheelSlots.camber => w.camber * 180 / math.pi,
+        _ => s.options.indexWhere((x) => x.id == o).toDouble(),
+      };
+    }
+
+    final numeric = s.id != WheelSlots.rim && s.id != WheelSlots.tyre;
+    final now = s.valueIn(d);
+    if (!numeric && id == s.start) return id == now ? 0 : 0.5;
+    // (Equally near: the smaller first.)
+    return (v(id) - v(now)).abs() * 2 + (v(id) < v(now) ? 0 : 1) + 1;
+  }
+
+  static double _over(List<WheelProblem> p) => p.fold(0.0, (a, b) => a + b.by);
+
+  /// [d] with wheels that fit: for each problem, the nearest choice (the
+  /// largest wheel that fits, the least change of offset...) of the
+  /// slots that can cure it; stock wheels if nothing else does.
+  static CarDesign _fitWheels(CarDesign d) {
+    var out = d;
+    for (var round = 0; round < 8; round++) {
+      final problems = wheelFit(out);
+      if (problems.isEmpty) return out;
+      final first = problems.first;
+      CarDesign? best;
+      var bestOver = _over(problems);
+      for (final id in _cures[first.kind]!) {
+        final s = slot(id)!;
+        final options = [...s.options]
+          ..sort(
+            (a, b) =>
+                _distance(out, s, a.id).compareTo(_distance(out, s, b.id)),
+          );
+        for (final o in options) {
+          final t = out.withPart(id, o.id);
+          final p = wheelFit(t);
+          final cured = !p.any((x) => x.kind == first.kind);
+          if (cured && _over(p) < bestOver) {
+            best = t;
+            bestOver = _over(p);
+            break;
+          }
+        }
+        if (best != null) break;
+      }
+      if (best == null) break;
+      out = best;
+    }
+    if (wheelFit(out).isEmpty) return out;
+    // Stock wheels fit every body.
+    return out.copyWith(
+      parts: {
+        ...out.parts,
+        for (final s in wheelSlots)
+          if (s.id != WheelSlots.rim && s.id != WheelSlots.finish)
+            s.id: s.start,
+      },
     );
   }
 
@@ -351,7 +504,7 @@ abstract final class CarKit {
       ];
       out = s.setIn(out, pool[r.nextInt(pool.length)].id);
     }
-    if (area == null || area == 'paint') {
+    if (area == null || channels.any((c) => c.area == area)) {
       final colors = {...out.colors};
       for (final c in channels) {
         if (area != null && c.area != area) continue;
@@ -359,7 +512,7 @@ abstract final class CarKit {
       }
       out = out.copyWith(colors: colors);
       // Half the time a whole colourway instead.
-      if (r.nextBool()) {
+      if ((area == null || area == 'paint') && r.nextBool()) {
         out = colorways[r.nextInt(colorways.length)].applyTo(out);
       }
     }

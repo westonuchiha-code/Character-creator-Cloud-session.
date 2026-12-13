@@ -112,7 +112,9 @@ CarMounts mountsFor(CarBody b, Drive drive) {
         axle: axle,
         hub: Vector3(b.x(s), b.wheelRadius, track / 2),
         archRadius: r,
-        archWidth: w2 - (track / 2 - b.wheelWidth / 2),
+        // (Out to the side, in past the stock wheel's back by a well's
+        // room.)
+        archWidth: w2 - (track / 2 - b.wheelWidth / 2) + 0.04,
         maxWheelRadius: r - 0.025,
         maxWheelWidth: 2 * (w2 - track / 2),
         wheelRadius: b.wheelRadius,

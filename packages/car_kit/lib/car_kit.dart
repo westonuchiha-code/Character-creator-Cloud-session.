@@ -13,5 +13,22 @@ export 'src/greybox.dart' show greyBox;
 export 'src/model.dart';
 export 'src/mounts.dart';
 export 'src/paint/page.dart' show pageTexels;
+export 'src/parts/wheels.dart'
+    show
+        Brakes,
+        RimFinish,
+        RimStyle,
+        TyreKind,
+        WheelProblem,
+        WheelSlots,
+        WheelSpec,
+        archGap,
+        pokeAllowance,
+        rideHeights,
+        rimInches,
+        tyreWidths,
+        wheelCambers,
+        wheelOffsets,
+        wheelProblems;
 export 'src/pose.dart';
 export 'src/registry.dart';

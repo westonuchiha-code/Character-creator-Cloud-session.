@@ -2,39 +2,56 @@
 /// run it off the UI thread (`runInBackground(buildCarModel, design)`).
 library;
 
+import 'dart:typed_data';
+
+import 'package:engine3d/engine3d.dart' show Vector3;
+
 import 'bodies/bodies.dart';
 import 'body_mounts.dart';
 import 'design.dart';
 import 'greybox.dart';
 import 'model.dart';
 import 'paint/page.dart';
+import 'parts/wheel_paint.dart';
+import 'parts/wheels.dart';
 import 'registry.dart';
 
 /// Builds [d]'s model. A design that does not validate is built as
 /// [CarKit.repair] makes it. (Until a body's panels are modelled it is
-/// built as its grey box.)
+/// built as its grey box, on real wheels.)
 CarModel buildCarModel(CarDesign d) {
   final r = CarKit.repair(d);
   final body = CarKit.bodyOf(r);
   final mounts = mountsFor(body, r.drive);
+  final wheels = WheelSpec.of(r, body);
   final modelled = modelledBodies[body.id];
-  if (modelled == null) {
-    return CarModel(
-      design: r,
-      body: body,
-      pieces: greyBox(body),
-      mounts: mounts,
-    );
-  }
-  final (pieces, movers) = modelled.build(r.drive);
+  final (shell, movers) = modelled == null
+      ? (greyBox(body), const <CarMover>[])
+      : modelled.build(r.drive);
+  // The body stands at its ride height; the wheels stay on the ground.
+  final lift = Vector3(0, wheels.ride, 0);
+  // A grey box's page is white but for the wheels' tiles (its own
+  // colours are in its vertices).
+  final page = modelled == null
+      ? Page(
+          Uint32List(pageTexels * pageTexels)
+            ..fillRange(0, pageTexels * pageTexels, 0xFFFFFFFF),
+        )
+      : Page(modelled.paint(r));
+  int col(String id) => CarKit.channel(id)!.valueIn(r);
+  paintWheels(page, wheels, rim: col('rim'), caliper: col('caliper'));
   return CarModel(
     design: r,
     body: body,
-    pieces: pieces,
+    pieces: [
+      for (final p in shell) p.moved(lift),
+      ...buildWheels(wheels, mounts.arches),
+    ],
     mounts: mounts,
-    movers: movers,
-    page: modelled.paint(r),
+    movers: [for (final m in movers) m.moved(lift)],
+    page: page.px,
     pageSize: pageTexels,
+    lift: wheels.ride,
   );
 }
 

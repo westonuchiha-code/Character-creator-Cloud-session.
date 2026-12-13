@@ -24,13 +24,23 @@ class CarPiece {
     this.glass = false,
     this.mover,
     this.extra = false,
-  }) : position = position ?? Vector3.zero();
+    Vector3? axle,
+    this.unsprung = false,
+  }) : position = position ?? Vector3.zero(),
+       axle = axle ?? Vector3(0, 0, 1);
   final String name;
   final Mesh mesh;
   final Vector3 position;
 
-  /// It rolls: turns about its own Z axis.
+  /// It rolls: turns about [axle] through its [position] (the hub).
   final bool wheel;
+
+  /// The axis a wheel rolls round (its own Z, leant by its camber).
+  final Vector3 axle;
+
+  /// It stays with the wheels when the body is raised or lowered (a
+  /// brake calliper), not with the body.
+  final bool unsprung;
 
   /// See-through (window glass).
   final bool glass;
@@ -41,6 +51,19 @@ class CarPiece {
 
   /// Outside the size a car is measured by (door mirrors).
   final bool extra;
+
+  /// This piece moved by [by].
+  CarPiece moved(Vector3 by) => CarPiece(
+    name,
+    mesh,
+    position: position + by,
+    wheel: wheel,
+    glass: glass,
+    mover: mover,
+    extra: extra,
+    axle: axle,
+    unsprung: unsprung,
+  );
 }
 
 /// A part that opens: every piece of it turns about [pivot] round
@@ -52,6 +75,9 @@ class CarMover {
   final String id;
   final Vector3 pivot, axis;
   final double angle;
+
+  /// This part moved by [by].
+  CarMover moved(Vector3 by) => CarMover(id, pivot + by, axis, angle);
 }
 
 /// A camera shot of a car: looking at [target] across [span] metres, from
@@ -82,11 +108,18 @@ class CarModel {
     this.page,
     this.pageSize = 0,
     this.glassTint = 0xFFB9D2CC,
+    this.lift = 0,
   });
   final CarDesign design;
   final CarBody body;
   final List<CarPiece> pieces;
+
+  /// The body's mounts, where they are on the body: the body stands
+  /// [lift] higher in the car than they say (its ride height).
   final CarMounts mounts;
+
+  /// How much higher the body stands than stock (lowered: below 0).
+  final double lift;
 
   /// What opens (empty for a grey box).
   final List<CarMover> movers;
@@ -128,11 +161,18 @@ class CarModel {
   }
 
   /// Its camera shots: 'full' (three-quarter front), 'front', 'side',
-  /// 'back'.
+  /// 'back', 'wheel' (the front right wheel close up).
   Map<String, CarShot> get shots {
     final t = Vector3(0, body.height / 2, 0);
     final span = body.length * 1.25;
+    final hub = pieces
+        .firstWhere(
+          (p) => p.name == 'wheel.front.right',
+          orElse: () => pieces.first,
+        )
+        .position;
     return {
+      'wheel': CarShot(hub, 1.1, -0.12, 0.35),
       'full': CarShot(t, span, -0.25, math.pi / 4),
       'front': CarShot(t, body.width * 1.6, -0.05, math.pi / 2),
       'side': CarShot(t, span, -0.03, 0),
@@ -143,10 +183,18 @@ class CarModel {
 
 /// A car in a scene.
 class Car {
-  Car._(this.model, this.root, this.wheels, this._movers, this._page);
+  Car._(
+    this.model,
+    this.root,
+    this.wheels,
+    this._axles,
+    this._movers,
+    this._page,
+  );
   final CarModel model;
   final Node root;
   final List<Node> wheels;
+  final List<Vector3> _axles;
   final Map<String, Node> _movers;
   final ui.Image? _page;
 
@@ -170,8 +218,8 @@ class Car {
   /// Turns the wheels to [angle] (radians; rolling towards +X is
   /// negative).
   void roll(double angle) {
-    final q = Quaternion.axisAngle(Vector3(0, 0, 1), angle);
-    for (final w in wheels) {
+    for (final (i, w) in wheels.indexed) {
+      final q = Quaternion.axisAngle(_axles[i], angle);
       w.rotation = q;
       _rebake(w, q);
     }
@@ -229,6 +277,7 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
       m.id: root.add(Node(name: m.id, position: m.pivot.clone())),
   };
   final wheels = <Node>[];
+  final axles = <Vector3>[];
   for (final p in model.pieces) {
     final mover = model.movers.where((m) => m.id == p.mover).firstOrNull;
     final n = (movers[p.mover] ?? root).add(
@@ -241,7 +290,10 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
         sortSlack: carSortSlack,
       ),
     );
-    if (p.wheel) wheels.add(n);
+    if (p.wheel) {
+      wheels.add(n);
+      axles.add(p.axle);
+    }
   }
-  return Car._(model, root, wheels, movers, page);
+  return Car._(model, root, wheels, axles, movers, page);
 }
