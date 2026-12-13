@@ -531,6 +531,22 @@ installed). Windows builds must be verified on a Windows machine or in CI
 - Read the owner's WHOLE message before acting. "Sounds fine" followed by more
   words is not a go-ahead: the rest usually changes the plan. Act on all of it.
 
+**WHO DOES WHAT (owner's rule, 2026-12-13; spend tokens where they count):**
+- **Fable:** only artwork, extremely complicated code, or fixing what Opus can't fix.
+- **Opus:** the medium-level work (most coding, features, tools).
+- **Sonnet:** the cheap workhorse. Use it wherever and whenever it can do the job.
+- **Haiku:** even cheaper. Use it whenever the job is easy enough that its
+  work won't need proofreading afterwards.
+- **ChatGPT:** free to the owner. Use it for art ideas and research: write the
+  prompt as a file, tell it exactly what this session can't reach (Wikimedia
+  and others are blocked) and how to deliver (e.g. images in one zip, never links).
+- **Main session:** stays free to talk to the owner; agents do the work in the background.
+
+**IF THE OWNER SAYS "I TOLD YOU" AND THERE'S NO RECORD (owner's rule, 2026-12-13):**
+Don't argue or keep searching. Say: "I'm sorry, I don't have a record of that.
+Please tell me again and I'll write it down." Then write it down. When the owner
+is frustrated, calm things down and help; never spend their tokens proving them wrong.
+
 
 The owner works from the Claude **mobile app** and often has no computer.
 Never require steps that need a desktop (environment approval cards,
