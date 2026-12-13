@@ -20,6 +20,12 @@ Last updated 2026-12-06.
   note the weak spots, then make more items and expand the room kit's abilities.
   (Plan it with the owner first, as always.)
 
+## Polish later (owner, 2026-12-13: not now, come back to these)
+
+- Books: the hand-and-key picture reads like a lever; the bird reads like a jet;
+  the cat is blocky; big pictures on dark covers are low in contrast (monorail
+  on purple); embossing on lime board is soft; the fan corner is busy at 9 dots.
+
 ## The team (owner, 2026-12-06): spend tokens where they count
 
 - **Fable**: art and art direction only (looks, how moves feel, new
