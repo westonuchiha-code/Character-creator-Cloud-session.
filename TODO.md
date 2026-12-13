@@ -15,6 +15,11 @@ Last updated 2026-12-06.
   JRPG. There is at least as much creator work ahead as done so far, maybe double.
 - The full plan is still to be talked through with the owner and the PC session.
 
+- NEXT after the books are approved (owner, 2026-12-13): many individual
+  objects for the Room Creator, for more variety to place. While building rooms,
+  note the weak spots, then make more items and expand the room kit's abilities.
+  (Plan it with the owner first, as always.)
+
 ## The team (owner, 2026-12-06): spend tokens where they count
 
 - **Fable**: art and art direction only (looks, how moves feel, new
