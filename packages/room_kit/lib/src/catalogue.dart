@@ -9,6 +9,7 @@ import 'package:engine3d/engine3d.dart';
 
 import 'apartment_objects.dart';
 import 'arcade_objects.dart';
+import 'audio_objects.dart';
 import 'decal_objects.dart';
 import 'design.dart' show PlacedObject;
 import 'garage_objects.dart';
@@ -1004,6 +1005,7 @@ final roomObjects = <RoomObjectType>[
   ...garageObjects,
   ...obObjects,
   ...handheldObjects,
+  ...audioObjects,
   // Triggers and things to read (the room logic's).
   ...logicObjects,
   // Decals (the kitchen / garage pack's, drawn by us).

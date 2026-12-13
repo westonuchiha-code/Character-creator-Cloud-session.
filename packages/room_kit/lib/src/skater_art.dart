@@ -20,6 +20,7 @@ import 'ride_graphics.dart';
 import 'arcade_objects.dart' show arcadeTextures;
 import 'beanbag_art.dart' show beanbagTextures;
 import 'handheld_art.dart' show handheldTextures;
+import 'audio_art.dart' show audioTextures;
 import 'ob_boombox_object.dart' show obTextures;
 import 'photo_tiles.dart' show photoTextures;
 import 'pond_objects.dart' show pondTextures;
@@ -334,6 +335,8 @@ final Map<String, RoomTexture> roomTextures = {
   ...beanbagTextures,
   // The handheld games' pictures (handheld_art.dart).
   ...handheldTextures,
+  // The audio gear's pictures (audio_art.dart).
+  ...audioTextures,
   // The kitchen's and the garage's (kg_art.dart).
   ..._kgTextures,
   ...obTextures,

@@ -304,6 +304,7 @@ void main() {
             garageObjects.length -
             obObjects.length -
             handheldObjects.length -
+            audioObjects.length -
             decalObjects.length -
             logicObjects.length -
             rideObjects.length -
