@@ -14,8 +14,11 @@ class BookFont {
   final PixelFont Function() build;
 }
 
-/// The fonts, the first being the default.
-const bookFonts = <BookFont>[BookFont('dialog', 'Dialog', buildDialogFont)];
+/// The fonts, the first being the default: every font of font_kit's
+/// library (`allFonts`, Dialog first).
+final bookFonts = <BookFont>[
+  for (final f in allFonts) BookFont(f.id, f.name, f.build),
+];
 
 final _built = <String, PixelFont>{};
 

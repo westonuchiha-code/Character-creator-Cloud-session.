@@ -139,7 +139,6 @@ Future<void> _booksSheet(String out) async {
   final presets = ItemKit.presetsOf('book');
   GameItemDesign ready(String name) =>
       ItemKit.repair(presets.firstWhere((b) => b.name == name));
-  final novel = ready('Hardcover Novel');
   final tome = ready('Spell Tome');
   final diary = ready('Diary');
   final plainNovel = _bk('novel', {'bookCorners': 'plain', 'bookClosure': 'none', 'bookRibbon': 'none'},
@@ -218,7 +217,7 @@ Future<void> _booksSheet(String out) async {
   y += ((presets.length + per - 1) ~/ per) * ch;
   s.heading('Titles: English, kana, spines close up', y);
   y += 40;
-  const tw = cw * 1.5, th = 300.0;
+  const th = 300.0;
   final titled = [
     (ready('Hardcover Novel'), 'label', 'English, on a band'),
     (ready('Magazine'), 'label', 'English, big title'),
