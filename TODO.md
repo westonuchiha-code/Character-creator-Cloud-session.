@@ -618,6 +618,14 @@ more moves from common Japanese mannerisms, for games:
 - Ritual and ceremonial moves that would be cool in a game.
 Plan with the owner first; animation work may need Fable.
 
+## Public-domain library (owner, 2026-12-13; NOT started, ask before building)
+
+- Books in the Book Creator filled with real public-domain novels (e.g. Project Gutenberg),
+  readable and editable in the book reader. Could become its own game: a library game.
+- Include public-domain COMIC BOOKS too (Golden Age comics that are public domain).
+- Covers: use the ORIGINAL first-edition covers, which are public domain; later reprint
+  covers may be copyrighted. Check each item's status before using it.
+
 ## Rival cast (owner, 2026-12-07)
 
 10 characters made with the Creator, two rival crews of 5 (rivals that
