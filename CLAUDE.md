@@ -552,6 +552,10 @@ installed). Windows builds must be verified on a Windows machine or in CI
   serve any game, even in another art style.
 - Creators are never finished "only as far as the JRPG needs". The JRPG is the
   first TEST game; it starts once the suite can build a small one.
+- The creators are creation tools: make design choices (options, sizes, left/right
+  versions), not game-design choices. Offer both where a game might want either.
+- Name things plainly by what they really are (Kei Truck, Tall Wagon); only avoid
+  trademarked names. Final names can come later.
 - The full plan is worked out with the owner and the PC session together.
 
 **HOW THE OWNER LIKES TO WORK (owner, 2026-12-11 to 2026-12-13):**
