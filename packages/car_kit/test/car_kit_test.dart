@@ -334,4 +334,119 @@ void main() {
       }
     });
   });
+
+  group('hot hatch', () {
+    (double, double) zSpan(CarModel m, String piece) {
+      final p = m.pieces.firstWhere((p) => p.name == piece);
+      var lo = double.infinity, hi = -double.infinity;
+      for (var i = 2; i < p.mesh.positions.length; i += 3) {
+        final z = p.mesh.positions[i] + p.position.z;
+        if (z < lo) lo = z;
+        if (z > hi) hi = z;
+      }
+      return (lo, hi);
+    }
+
+    test('a modelled body: panels, glass, lamps, cabin, one page', () {
+      final m = buildCarModel(_on('hotHatch'));
+      final names = {for (final p in m.pieces) p.name};
+      expect(
+        names,
+        containsAll([
+          'door.right',
+          'door.left',
+          'bonnet',
+          'hatch',
+          'roof',
+          'glass.windscreen',
+          'glass.hatch',
+          'light.head.right',
+          'light.tail.left',
+          'seat.front.right',
+          'seat.rear',
+          'dash',
+          'steering',
+          'wheel.front.right',
+        ]),
+      );
+      expect(m.page, isNotNull);
+      expect(m.page!.length, m.pageSize * m.pageSize);
+      expect(m.pageSize, pageTexels);
+      expect(m.pieces.where((p) => p.glass), isNotEmpty);
+      for (final p in m.pieces.where((p) => p.glass)) {
+        expect(p.name, startsWith('glass.'));
+      }
+    });
+
+    test('doors, bonnet and hatch open about their mounts', () {
+      final m = buildCarModel(_on('hotHatch'));
+      expect(
+        {for (final v in m.movers) v.id},
+        {'door.right', 'door.left', 'bonnet', 'hatch'},
+      );
+      for (final v in m.movers) {
+        expect(v.angle.abs(), greaterThan(0.5), reason: v.id);
+        expect(
+          m.pieces.where((p) => p.mover == v.id),
+          isNotEmpty,
+          reason: v.id,
+        );
+      }
+      // Hinged at the front of the door, the back of the bonnet and the
+      // top of the hatch.
+      final door = m.movers.firstWhere((v) => v.id == 'door.right');
+      final bonnet = m.movers.firstWhere((v) => v.id == 'bonnet');
+      final hatch = m.movers.firstWhere((v) => v.id == 'hatch');
+      expect(door.pivot.x, greaterThan(0));
+      expect(door.pivot.z, greaterThan(0.5));
+      expect(bonnet.pivot.x, lessThan(door.pivot.x + 0.3));
+      expect(hatch.pivot.y, greaterThan(1.2));
+      expect(hatch.pivot.x, lessThan(-1));
+    });
+
+    test('poses', () {
+      expect(CarPose.shut.of('bonnet'), 0);
+      expect(CarPose.allOpen.of('door.left'), 1);
+      final p = CarPose.shut.withPart('hatch', 0.5);
+      expect(p.of('hatch'), 0.5);
+      expect(p.of('bonnet'), 0);
+    });
+
+    test('the wheel and pedals are on the driving side', () {
+      final r = buildCarModel(_on('hotHatch'));
+      final l = buildCarModel(_on('hotHatch', Drive.lhd));
+      for (final piece in ['steering', 'pedals']) {
+        final (rLo, rHi) = zSpan(r, piece);
+        final (lLo, lHi) = zSpan(l, piece);
+        expect(rLo, greaterThan(0), reason: piece);
+        expect(lHi, lessThan(0), reason: piece);
+        // (The pedals keep their order, so they are not an exact mirror.)
+        expect(lLo, closeTo(-rHi, 0.02), reason: piece);
+        expect(lHi, closeTo(-rLo, 0.02), reason: piece);
+      }
+      // The wheel sits at the cabin mount's column.
+      final hub = r.mounts.cabin.columnTo;
+      final (lo, hi) = zSpan(r, 'steering');
+      expect(hub.z, inInclusiveRange(lo, hi));
+      // Nothing else of the body changes side.
+      expect(l.triangleCount, r.triangleCount);
+      expect(zSpan(l, 'roof'), zSpan(r, 'roof'));
+    });
+
+    test('lamp sockets and plates are measured off the body', () {
+      final m = buildCarModel(_on('hotHatch'));
+      for (final (id, piece) in [
+        ('headSocket.right', 'light.head.right'),
+        ('headSocket.left', 'light.head.left'),
+        ('tailSocket.right', 'light.tail.right'),
+        ('tailSocket.left', 'light.tail.left'),
+      ]) {
+        final s = m.mounts.byId(id) as OpeningMount;
+        final (lo, hi) = zSpan(m, piece);
+        expect(s.centre.z, inInclusiveRange(lo, hi), reason: id);
+        expect(hi - lo, closeTo(s.width, 0.02), reason: id);
+        expect(s.depth, greaterThan(0.01), reason: id);
+      }
+    });
+  });
 }

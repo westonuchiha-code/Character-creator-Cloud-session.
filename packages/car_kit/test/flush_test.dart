@@ -1,5 +1,6 @@
 // Flush-surface check for every body (package:engine3d/flush_check.dart):
-// each car drawn alone from the standard views, the engine's order
+// each car drawn alone (shut, and all open where it opens) from the
+// standard views, the engine's order
 // against a depth-buffered drawing of the same triangles. Wrong pixels
 // per 10000 must stay under the limit (the plan's 15), and no two
 // triangles may lie flat on each other (docs/MODEL_RULES.md).
@@ -27,15 +28,25 @@ void main() {
         );
         final car = await buildCar(d);
         final scene = Scene(sky: 0xFF000000)..root.add(car.root);
-        final name = '${b.id}.${drive.name}';
-        final r = flushCheck(name, scene, subject: car.root);
-        r.coplanar = coplanarLayers(car.root).values.fold(0.0, (a, b) => a + b);
-        out.writeln(
-          '$name\t${r.per10k.toStringAsFixed(1)}\t'
-          '${r.worst.toStringAsFixed(0)}\t'
-          '${(r.coplanar * 1e4).toStringAsFixed(1)}',
-        );
-        if (r.per10k > _limit || r.coplanar * 1e4 > 0.5) bad.add('$r');
+        // Shut, and (where the body has doors, a bonnet or a hatch that
+        // open) with everything open.
+        for (final pose in [
+          CarPose.shut,
+          if (car.model.movers.isNotEmpty) CarPose.allOpen,
+        ]) {
+          car.pose = pose;
+          final name =
+              '${b.id}.${drive.name}.${pose == CarPose.shut ? 'shut' : 'open'}';
+          final r = flushCheck(name, scene, subject: car.root);
+          r.coplanar = coplanarLayers(car.root).values
+              .fold(0.0, (a, b) => a + b);
+          out.writeln(
+            '$name\t${r.per10k.toStringAsFixed(1)}\t'
+            '${r.worst.toStringAsFixed(0)}\t'
+            '${(r.coplanar * 1e4).toStringAsFixed(1)}',
+          );
+          if (r.per10k > _limit || r.coplanar * 1e4 > 0.5) bad.add('$r');
+        }
         car.dispose();
       }
     }

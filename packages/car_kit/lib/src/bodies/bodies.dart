@@ -3,6 +3,7 @@ library;
 
 export 'body.dart';
 export 'hot_hatch.dart';
+export 'hot_hatch_shape.dart';
 export 'kei_truck.dart';
 export 'kei_van.dart';
 export 'tall_wagon.dart';
@@ -22,6 +23,14 @@ import 'micro_van.dart';
 import 'retro_coupe.dart';
 import 'kei_4x4.dart';
 import 'body.dart';
+import 'hot_hatch_build.dart';
+import 'hot_hatch_mounts.dart';
+import 'hot_hatch_paint.dart';
+import '../design.dart';
+import '../model.dart';
+import '../mounts.dart';
+
+import 'dart:typed_data';
 
 /// The bodies, in build order.
 const List<CarBody> carBodies = [
@@ -43,3 +52,26 @@ CarBody? carBody(String id) {
   }
   return null;
 }
+
+/// A body whose panels are modelled: its pieces and moving parts, its
+/// texture page, and the mounts measured from it (right-hand drive;
+/// they take the place of the worked-out ones with the same id).
+class ModelledBody {
+  const ModelledBody({
+    required this.build,
+    required this.paint,
+    required this.mounts,
+  });
+  final (List<CarPiece>, List<CarMover>) Function(Drive drive) build;
+  final Uint32List Function(CarDesign d) paint;
+  final List<CarMount> Function() mounts;
+}
+
+/// The bodies modelled so far, by id (the rest are built as grey boxes).
+const modelledBodies = <String, ModelledBody>{
+  'hotHatch': ModelledBody(
+    build: buildHotHatch,
+    paint: paintHotHatch,
+    mounts: hotHatchMounts,
+  ),
+};

@@ -2,24 +2,56 @@
 library;
 
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:engine3d/engine3d.dart';
 
 import 'bodies/body.dart';
 import 'design.dart';
+import 'geometry.dart';
 import 'mounts.dart';
+import 'pose.dart';
 
 /// One piece of a car: a mesh with the light baked into its colours,
 /// placed at [position] in car space.
 class CarPiece {
-  CarPiece(this.name, this.mesh, {Vector3? position, this.wheel = false})
-    : position = position ?? Vector3.zero();
+  CarPiece(
+    this.name,
+    this.mesh, {
+    Vector3? position,
+    this.wheel = false,
+    this.glass = false,
+    this.mover,
+    this.extra = false,
+  }) : position = position ?? Vector3.zero();
   final String name;
   final Mesh mesh;
   final Vector3 position;
 
   /// It rolls: turns about its own Z axis.
   final bool wheel;
+
+  /// See-through (window glass).
+  final bool glass;
+
+  /// The moving part it belongs to ([CarMover.id]: a door, the bonnet,
+  /// the hatch), if any.
+  final String? mover;
+
+  /// Outside the size a car is measured by (door mirrors).
+  final bool extra;
+}
+
+/// A part that opens: every piece of it turns about [pivot] round
+/// [axis], by [angle] (radians) when fully open.
+class CarMover {
+  CarMover(this.id, this.pivot, this.axis, this.angle);
+
+  /// Its mount's id: 'door.right', 'door.left', 'bonnet', 'hatch'.
+  final String id;
+  final Vector3 pivot, axis;
+  final double angle;
 }
 
 /// A camera shot of a car: looking at [target] across [span] metres, from
@@ -46,18 +78,34 @@ class CarModel {
     required this.body,
     required this.pieces,
     required this.mounts,
+    this.movers = const [],
+    this.page,
+    this.pageSize = 0,
+    this.glassTint = 0xFFB9D2CC,
   });
   final CarDesign design;
   final CarBody body;
   final List<CarPiece> pieces;
   final CarMounts mounts;
 
+  /// What opens (empty for a grey box).
+  final List<CarMover> movers;
+
+  /// The texture page: ARGB, [pageSize] square (null for a grey box:
+  /// plain shaded solids).
+  final Uint32List? page;
+  final int pageSize;
+
+  /// The window glass's tint.
+  final int glassTint;
+
   /// The body's size: length (x), height (y), width (z).
   Vector3 get size => Vector3(body.length, body.height, body.width);
 
   int get triangleCount => pieces.fold(0, (n, p) => n + p.mesh.triangleCount);
 
-  /// The smallest box round every piece: (minX, minY, minZ, maxX, maxY,
+  /// The smallest box round every piece, as a car is measured (without
+  /// its door mirrors; everything shut): (minX, minY, minZ, maxX, maxY,
   /// maxZ).
   List<double> get bounds {
     final b = [
@@ -69,6 +117,7 @@ class CarModel {
       -double.infinity,
     ];
     for (final p in pieces) {
+      if (p.extra) continue;
       final m = p.mesh.bounds;
       for (var k = 0; k < 3; k++) {
         b[k] = math.min(b[k], m[k] + p.position[k]);
@@ -94,10 +143,29 @@ class CarModel {
 
 /// A car in a scene.
 class Car {
-  Car._(this.model, this.root, this.wheels);
+  Car._(this.model, this.root, this.wheels, this._movers, this._page);
   final CarModel model;
   final Node root;
   final List<Node> wheels;
+  final Map<String, Node> _movers;
+  final ui.Image? _page;
+
+  /// Each mesh's colours as it was built (the light is baked again when
+  /// a piece turns).
+  final _built = <Mesh, Uint32List>{};
+
+  CarPose _pose = CarPose.shut;
+  CarPose get pose => _pose;
+
+  void _rebake(Node n, Quaternion turn) {
+    final m = n.mesh;
+    if (m?.colors case final c?) {
+      rebake(m!, _built[m] ??= Uint32List.fromList(c), turn);
+    }
+    for (final child in n.children) {
+      _rebake(child, turn);
+    }
+  }
 
   /// Turns the wheels to [angle] (radians; rolling towards +X is
   /// negative).
@@ -105,10 +173,25 @@ class Car {
     final q = Quaternion.axisAngle(Vector3(0, 0, 1), angle);
     for (final w in wheels) {
       w.rotation = q;
+      _rebake(w, q);
     }
   }
 
-  void dispose() {}
+  /// Opens and shuts the doors, the bonnet and the hatch.
+  set pose(CarPose pose) {
+    _pose = pose;
+    for (final m in model.movers) {
+      final node = _movers[m.id];
+      if (node == null) continue;
+      final q = Quaternion.axisAngle(m.axis, m.angle * pose.of(m.id));
+      node.rotation = q;
+      _rebake(node, q);
+    }
+  }
+
+  void dispose() {
+    if (_page case final p?) releaseImage(p);
+  }
 }
 
 /// The sort group of a car's pieces: character_kit's `facetSortGroup`,
@@ -120,24 +203,45 @@ const carSortGroup = 1;
 /// `Node.sortSlack`; the plan: 0.5 mm).
 const carSortSlack = 0.0005;
 
-/// Makes [model]'s nodes. The car carries its own light (baked into its
-/// colours) unless [lit] asks for the scene's.
+/// Window glass: clear, with a soft glint (the sun full on a windscreen
+/// would hide the cabin).
+const carGlass = Clear(tint: 0.8, cover: 0.04, edge: 0.4, shine: 0.3);
+
+/// Makes [model]'s texture and nodes. The car carries its own light
+/// (baked into its colours) unless [lit] asks for the scene's. Each
+/// moving part is its own node (named as its mount: 'door.right',
+/// 'bonnet'...) with its pieces under it.
 Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
-  final surface = Surface(lit: lit, name: 'car');
+  final page = model.page == null
+      ? null
+      : await imageFromArgb(model.page!, model.pageSize, model.pageSize);
+  final surface = Surface(texture: page, lit: lit, name: 'car');
+  final glass = Surface(
+    color: model.glassTint,
+    lit: lit,
+    doubleSided: true,
+    clear: carGlass,
+    name: 'car glass',
+  );
   final root = Node(name: 'car');
+  final movers = <String, Node>{
+    for (final m in model.movers)
+      m.id: root.add(Node(name: m.id, position: m.pivot.clone())),
+  };
   final wheels = <Node>[];
   for (final p in model.pieces) {
-    final n = root.add(
+    final mover = model.movers.where((m) => m.id == p.mover).firstOrNull;
+    final n = (movers[p.mover] ?? root).add(
       Node(
         name: p.name,
         mesh: p.mesh,
-        material: surface,
-        position: p.position.clone(),
+        material: p.glass ? glass : surface,
+        position: mover == null ? p.position.clone() : p.position - mover.pivot,
         sortGroup: carSortGroup,
         sortSlack: carSortSlack,
       ),
     );
     if (p.wheel) wheels.add(n);
   }
-  return Car._(model, root, wheels);
+  return Car._(model, root, wheels, movers, page);
 }

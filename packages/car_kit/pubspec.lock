@@ -26,7 +26,7 @@ packages:
     source: hosted
     version: "2.1.2"
   character_kit:
-    dependency: "direct dev"
+    dependency: "direct main"
     description:
       path: "../character_kit"
       relative: true
@@ -111,7 +111,7 @@ packages:
     source: sdk
     version: "0.0.0"
   image:
-    dependency: transitive
+    dependency: "direct dev"
     description:
       name: image
       sha256: bc13f61f0f5cb77936e78ae5dae3800f442718dac5d2bc4654f03c239230ed0c

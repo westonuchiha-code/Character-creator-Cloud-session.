@@ -1,0 +1,128 @@
+/// A car's texture page: the body's paint laid over the car in world
+/// space (two sides, top, front, back: a line or a stripe painted there
+/// runs on across the panels), then the parts' own tiles (wheel, tread,
+/// lamps, seats, dash) and small swatches of each material's grain.
+library;
+
+import 'dart:typed_data';
+
+import 'package:engine3d/engine3d.dart' show Vector3;
+
+import '../geometry.dart';
+import 'tiles.dart';
+
+/// The page's size in PS1 texels.
+const pageTexels = 256;
+
+/// The page's regions.
+abstract final class Atlas {
+  static const sideR = Tex(0, 0, 192, 72);
+  static const sideL = Tex(0, 72, 192, 72);
+  static const top = Tex(0, 144, 192, 80);
+  static const front = Tex(192, 0, 64, 36);
+  static const back = Tex(192, 36, 64, 60);
+
+  static const wheel = Tex(192, 96, 48, 48);
+  static const tread = Tex(192, 144, 32, 16);
+  static const seat = Tex(192, 160, 32, 32);
+  static const insert = Tex(224, 160, 32, 32);
+  static const carpet = Tex(192, 192, 32, 32);
+  static const headliner = Tex(224, 192, 32, 32);
+
+  static const head = Tex(0, 224, 32, 16);
+  static const tail = Tex(32, 224, 16, 24);
+  static const doorCard = Tex(48, 224, 48, 24);
+  static const dash = Tex(96, 224, 64, 16);
+  static const plate = Tex(160, 224, 24, 12);
+  static const grille = Tex(0, 240, 32, 8);
+
+  static const _slots = [
+    (240, 96), (240, 112), (240, 128), (224, 144), (240, 144), //
+    (192, 224), (208, 224), (224, 224), (240, 224), (192, 240),
+    (208, 240), (224, 240), (240, 240), (96, 240), (112, 240),
+    (128, 240), (144, 240), (160, 240), (176, 240),
+  ];
+  static Tex _sw(int i) =>
+      Tex(_slots[i].$1.toDouble(), _slots[i].$2.toDouble(), 16, 16);
+
+  /// Swatches: a material's grain in one colour, 16 texels square.
+  static final trim = _sw(0),
+      dark = _sw(1),
+      under = _sw(2),
+      bay = _sw(3),
+      alloy = _sw(4),
+      iron = _sw(5),
+      cover = _sw(6),
+      battery = _sw(7),
+      mirror = _sw(8),
+      chrome = _sw(9),
+      well = _sw(10),
+      grip = _sw(11),
+      jamb = _sw(12),
+      seal = _sw(13),
+      cowl = _sw(14),
+      radiator = _sw(15),
+      plastic = _sw(16),
+      pedal = _sw(17);
+}
+
+/// The box the body's paint is mapped over (car space).
+class PaintFrame {
+  const PaintFrame({
+    required this.length,
+    required this.halfWidth,
+    required this.y0,
+    required this.y1,
+    required this.frontY1,
+  });
+  final double length, halfWidth;
+
+  /// The sides' and back's height range; the front's top.
+  final double y0, y1, frontY1;
+
+  double _s(Vector3 p) => (length / 2 - p.x) / length;
+  double _z(Vector3 p) => (p.z + halfWidth) / (2 * halfWidth);
+  double _v(Vector3 p) => 1 - (p.y - y0) / (y1 - y0);
+
+  (double, double) top(Vector3 p) => Atlas.top.at(_s(p), _z(p));
+  (double, double) sideR(Vector3 p) => Atlas.sideR.at(_s(p), _v(p));
+  (double, double) sideL(Vector3 p) => Atlas.sideL.at(_s(p), _v(p));
+  (double, double) front(Vector3 p) =>
+      Atlas.front.at(_z(p), 1 - (p.y - y0) / (frontY1 - y0));
+  (double, double) back(Vector3 p) => Atlas.back.at(_z(p), _v(p));
+
+  /// The body's paint for a face facing [n].
+  UvMap byNormal(Vector3 n) {
+    final ax = n.x.abs(), ay = n.y.abs(), az = n.z.abs();
+    if (ay >= ax && ay >= az) {
+      if (n.y > 0) return top;
+      final m = Atlas.under.mid;
+      return (_) => m;
+    }
+    if (az >= ax) return n.z > 0 ? sideR : sideL;
+    return n.x > 0 ? front : back;
+  }
+}
+
+/// A page being painted (ARGB, not premultiplied; every texel solid).
+class Page {
+  final px = Uint32List(pageTexels * pageTexels)
+    ..fillRange(0, pageTexels * pageTexels, 0xFF808080);
+
+  /// Paints [t]: [f] gives each texel's colour from its place on the
+  /// page ([x], [y]) and in the region ([u], [v]: 0..1 across and down,
+  /// at the texel's middle).
+  void fill(Tex t, int Function(int x, int y, double u, double v) f) {
+    for (var y = t.y.toInt(); y < (t.y + t.h).toInt(); y++) {
+      for (var x = t.x.toInt(); x < (t.x + t.w).toInt(); x++) {
+        px[y * pageTexels + x] = to15(
+          f(x, y, (x + 0.5 - t.x) / t.w, (y + 0.5 - t.y) / t.h),
+        );
+      }
+    }
+  }
+
+  /// [t] in [color] with [g]'s grain.
+  void swatch(Tex t, Grain g, int color, [double swing = 0.12]) =>
+      fill(t, (x, y, _, _) => g.tint(color, x, y, swing));
+}

@@ -4,8 +4,12 @@
 //               front three-quarter, beside a Character Creator person,
 //               all at one scale, labelled with its size in mm
 //
+//   hatch_body.png  the Hot Hatch (MODE=hatch): eight views shut and
+//               eight all open, in the PS1 look, a person beside it; then
+//               the cabin right-hand and left-hand drive
+//
 //   flutter test tool/car_sheet_test.dart --dart-define=OUT=/some/dir
-//   (MODE=scale; later steps add their own modes)
+//   (MODE=scale or hatch; later steps add their own modes)
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -125,6 +129,8 @@ void main() {
   test('car sheets', () async {
     await _fonts();
     Directory(out).createSync(recursive: true);
+    if (mode == 'hatch') return _hatchSheet(out);
+    if (mode == 'close') return _closeUps(out);
     if (mode != 'scale') return;
 
     final person = await buildFacet(keiDesign.toSpec(), look: FacetLook.clean);
@@ -232,4 +238,267 @@ void main() {
     File('$out/scale.png').writeAsBytesSync(png!.buffer.asUint8List());
     person.dispose();
   }, timeout: const Timeout(Duration(minutes: 5)));
+}
+
+/// The Hot Hatch's sheet: 8 views shut, 8 all open, then the cabin with
+/// the driver on the right and on the left.
+Future<void> _hatchSheet(String out) async {
+  const design = String.fromEnvironment('WAY', defaultValue: '');
+  const cw = 520.0, ch = 360.0, header = 64.0, label = 26.0;
+  const cols = 4;
+  const ps1 = RenderOptions(fog: false);
+  final person = await buildFacet(keiDesign.toSpec(), look: FacetLook.ps1);
+  final personBox = visibleBounds(person.root)!;
+  final personH = personBox[4] - personBox[1];
+  final floor = Node(
+    name: 'floor',
+    mesh: planeMesh(200, 200, split: 20),
+    material: Surface(color: _floor, lit: false, fogged: false),
+    layer: -2,
+  );
+  CarDesign of(Drive drive) {
+    var d = CarDesign(parts: {'body': 'hotHatch', 'drive': drive.name});
+    for (final w in CarKit.colorways) {
+      if (w.label == design) d = w.applyTo(d);
+    }
+    return CarKit.repair(d);
+  }
+
+  final rhd = await buildCar(of(Drive.rhd));
+  final lhd = await buildCar(of(Drive.lhd));
+  final b = rhd.model.body;
+  const views = [
+    ('front', math.pi / 2, -0.08),
+    ('front three-quarter, right', math.pi / 4, -0.26),
+    ('right side', 0.0, -0.05),
+    ('rear three-quarter, right', -math.pi / 4, -0.26),
+    ('rear', -math.pi / 2, -0.08),
+    ('rear three-quarter, left', -3 * math.pi / 4, -0.26),
+    ('left side', math.pi, -0.05),
+    ('front three-quarter, left', 3 * math.pi / 4, -0.26),
+  ];
+  final rowH = ch + label;
+  final w = cw * cols, h = header + rowH * 6 + 40;
+  final rec = ui.PictureRecorder();
+  final canvas = ui.Canvas(rec);
+  canvas.drawRect(
+    ui.Rect.fromLTWH(0, 0, w, h),
+    ui.Paint()..color = const ui.Color(_bg),
+  );
+  String mm(double m) => '${(m * 1000).round()}';
+  _text(
+    canvas,
+    'Car Creator, step 2: the Hot Hatch body '
+    '(${mm(b.length)} x ${mm(b.width)} x ${mm(b.height)} mm, '
+    '${rhd.model.triangleCount} triangles) beside a person '
+    '(${(personH * 1000).round()} mm)',
+    12,
+    10,
+    size: 19,
+  );
+  _text(
+    canvas,
+    'PS1 look. Rows 1-2: shut. Rows 3-4: doors, bonnet and hatch open. '
+    'Rows 5-6: the cabin, right-hand drive and left-hand drive.',
+    12,
+    38,
+    size: 13,
+  );
+  final renderer = Renderer();
+  var cell = 0;
+  void shot(
+    String name,
+    Car car,
+    double yaw,
+    double pitch, {
+    double span = 3.5,
+    Vector3? target,
+    Vector3? personAt,
+    double turn = 0,
+    Set<String> hide = const {},
+  }) {
+    final x = (cell % cols) * cw, y = header + (cell ~/ cols) * rowH;
+    cell++;
+    final scene =
+        Scene(
+            sky: _bg,
+            fogNear: 150,
+            fogFar: 200,
+            ambient: 0xFF9098A0,
+            sunDirection: Vector3(-0.5, -1, -0.45),
+          )
+          ..root.add(floor)
+          ..root.add(car.root);
+    if (personAt != null) {
+      person.root
+        ..position = personAt
+        ..rotation = Quaternion.axisAngle(Vector3(0, 1, 0), turn);
+      scene.root.add(person.root);
+    }
+    final nodes = car.root.byName();
+    for (final e in nodes.entries) {
+      e.value.visible = !hide.any((p) => e.key.startsWith(p));
+    }
+    const fov = 14.0;
+    final cam = Camera(yaw: yaw, pitch: pitch, fov: fov, near: 0.4);
+    final t = target ?? Vector3(0, 0.72, 0);
+    cam.position =
+        t - cam.forward * (span / 2 / math.tan(fov / 2 * math.pi / 180));
+    canvas.save();
+    canvas.translate(x, y + label);
+    canvas.clipRect(ui.Rect.fromLTWH(0, 0, cw - 2, ch - 2));
+    renderer.paint(canvas, ui.Size(cw - 2, ch - 2), scene, cam, ps1);
+    canvas.restore();
+    renderer.clearCache();
+    _text(canvas, name, x + 8, y + 5, size: 13);
+    for (final n in nodes.values) {
+      n.visible = true;
+    }
+  }
+
+  // Where the person stands for a view: beside the car, clear of the
+  // doors, never between it and the camera.
+  (Vector3, double) stand(double yaw) {
+    final c = math.cos(yaw), s = math.sin(yaw);
+    // To the picture's right of the car, a little behind it.
+    final right = Vector3(c, 0, -s), back = Vector3(-s, 0, -c);
+    final reach = (c.abs() * b.length + s.abs() * b.width) / 2;
+    final at = right * (reach + 0.55) + back * 0.3;
+    return (at, yaw);
+  }
+
+  for (final pose in [CarPose.shut, CarPose.allOpen]) {
+    rhd.pose = pose;
+    for (final (name, yaw, pitch) in views) {
+      final (at, turn) = stand(yaw);
+      final open = pose == CarPose.allOpen;
+      shot(
+        '${open ? 'open' : 'shut'}: $name',
+        rhd,
+        yaw,
+        pitch,
+        span: open ? 3.7 : 3.1,
+        target:
+            Vector3(0, open ? 1.0 : 0.8, 0) +
+            Vector3(math.cos(yaw), 0, -math.sin(yaw)) * 0.45,
+        personAt:
+            at +
+            (open
+                ? Vector3(math.cos(yaw), 0, -math.sin(yaw)) *
+                      (0.15 + 0.7 * math.sin(yaw).abs())
+                : Vector3.zero()),
+        turn: turn,
+      );
+    }
+  }
+  // The cabin: from above with the roof and glass lifted off, through
+  // the open doors, through the windscreen, and the boot.
+  const lifted = {'roof', 'headliner', 'glass'};
+  for (final (drive, car) in [
+    ('right-hand drive', rhd),
+    ('left-hand drive', lhd),
+  ]) {
+    final dz = car.model.mounts.cabin.driverSide.sign;
+    car.pose = CarPose.shut;
+    shot(
+      '$drive: from above, roof and glass lifted off',
+      car,
+      math.pi / 2 - 0.5 * dz,
+      -0.95,
+      span: 3.3,
+      target: Vector3(-0.1, 0.6, 0),
+      hide: lifted,
+    );
+    shot(
+      '$drive: through the windscreen',
+      car,
+      math.pi / 2 + 0.22 * dz,
+      -0.2,
+      span: 1.9,
+      target: Vector3(0.5, 0.85, 0),
+    );
+    car.pose = CarPose.allOpen;
+    shot(
+      "$drive: in at the driver's door",
+      car,
+      -0.5 + (dz > 0 ? 0 : math.pi + 1.0),
+      -0.3,
+      span: 2.3,
+      target: Vector3(0.45, 0.6, dz * 0.45),
+    );
+    shot(
+      '$drive: all open, from behind',
+      car,
+      -math.pi / 2 - 0.5 * dz,
+      -0.34,
+      span: 3.3,
+      target: Vector3(-0.3, 0.9, 0),
+    );
+  }
+  final img = await rec.endRecording().toImage(w.round(), h.round());
+  final png = await img.toByteData(format: ui.ImageByteFormat.png);
+  File(
+    '$out/hatch_body${design.isEmpty ? '' : '_${design.replaceAll(' ', '_')}'}.png',
+  ).writeAsBytesSync(png!.buffer.asUint8List());
+  person.dispose();
+  rhd.dispose();
+  lhd.dispose();
+}
+
+/// Close-ups of the Hot Hatch in the clean look (to check its details):
+/// `close_<n>.png`. VIEWS: "yaw,pitch,span,x,y,z,open" separated by ";"
+/// (degrees, metres; open 0 or 1).
+Future<void> _closeUps(String out) async {
+  const views = String.fromEnvironment(
+    'VIEWS',
+    defaultValue: '45,-15,3.2,0,0.7,0,0;-45,-15,3.2,0,0.7,0,0',
+  );
+  const drive = String.fromEnvironment('DRIVE', defaultValue: 'rhd');
+  const hide = String.fromEnvironment('HIDE', defaultValue: '');
+  const ps1 = bool.fromEnvironment('PS1');
+  final car = await buildCar(
+    CarKit.repair(CarDesign(parts: {'body': 'hotHatch', 'drive': drive})),
+  );
+  final floor = Node(
+    name: 'floor',
+    mesh: planeMesh(200, 200, split: 20),
+    material: Surface(color: _floor, lit: false, fogged: false),
+    layer: -2,
+  );
+  final renderer = Renderer();
+  for (final (i, v) in views.split(';').indexed) {
+    final n = [for (final x in v.split(',')) double.parse(x)];
+    car.pose = n[6] > 0 ? CarPose.allOpen : CarPose.shut;
+    for (final e in car.root.byName().entries) {
+      e.value.visible =
+          hide.isEmpty || !hide.split(',').any((p) => e.key.startsWith(p));
+    }
+    final scene = Scene(sky: _bg, fogNear: 100, fogFar: 200)
+      ..root.add(floor)
+      ..root.add(car.root);
+    const fov = 20.0;
+    final cam = Camera(
+      yaw: n[0] * math.pi / 180,
+      pitch: n[1] * math.pi / 180,
+      fov: fov,
+      near: 0.2,
+    );
+    cam.position =
+        Vector3(n[3], n[4], n[5]) -
+        cam.forward * (n[2] / 2 / math.tan(fov / 2 * math.pi / 180));
+    final rec = ui.PictureRecorder();
+    final canvas = ui.Canvas(rec);
+    renderer.paint(
+      canvas,
+      const ui.Size(1000, 640),
+      scene,
+      cam,
+      ps1 ? const RenderOptions(lowRes: 320, fog: false) : RenderOptions.clean,
+    );
+    final img = await rec.endRecording().toImage(1000, 640);
+    final png = await img.toByteData(format: ui.ImageByteFormat.png);
+    File('$out/close_$i.png').writeAsBytesSync(png!.buffer.asUint8List());
+    renderer.clearCache();
+  }
+  car.dispose();
 }

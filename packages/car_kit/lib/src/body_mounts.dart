@@ -7,7 +7,7 @@ import 'dart:math' as math;
 
 import 'package:engine3d/engine3d.dart' show Vector3;
 
-import 'bodies/body.dart';
+import 'bodies/bodies.dart';
 import 'design.dart';
 import 'mounts.dart';
 
@@ -363,8 +363,18 @@ CarMounts mountsFor(CarBody b, Drive drive) {
       normal: Vector3(0, -1, 0),
     ),
   );
-  final cabin = _cabin(b);
-  out.add(drive == Drive.rhd ? cabin : cabin.mirrored());
+  out.add(_cabin(b));
+  // A modelled body's own measurements take the worked-out ones' places.
+  if (modelledBodies[b.id] case final m?) {
+    for (final own in m.mounts()) {
+      final i = out.indexWhere((x) => x.id == own.id);
+      i < 0 ? out.add(own) : out[i] = own;
+    }
+  }
+  if (drive == Drive.lhd) {
+    final i = out.indexWhere((x) => x is CabinMount);
+    out[i] = out[i].mirrored();
+  }
   return CarMounts(out);
 }
 
