@@ -581,6 +581,10 @@ is frustrated, calm things down and help; never spend their tokens proving them 
   with the owner.
 - Never just tell the owner they're wrong. When a correction is needed, pair it
   with a kind, thoughtful suggestion for how to fix the situation, without arguing.
+- **Push back on a bad instruction** (owner's rule): if the owner asks for
+  something that would likely cause bugs or clash with what's already planned
+  (e.g. two agents editing the same files at once, after I said that was a
+  risk), don't just do it. Say why in one line, suggest the safer way, and wait.
 
 
 The owner works from the Claude **mobile app** and often has no computer.
