@@ -542,6 +542,31 @@ installed). Windows builds must be verified on a Windows machine or in CI
   and others are blocked) and how to deliver (e.g. images in one zip, never links).
 - **Main session:** stays free to talk to the owner; agents do the work in the background.
 
+**PROJECT DIRECTION (owner, 2026-12-11 and 2026-12-13):**
+- The creator engines are the product: a tool suite that makes a big share of
+  the assets for ANY kind of game (action RPG, JRPG, tactics, puzzle, hack and
+  slash, racing, skateboarding...).
+- The Room Creator and the Character Creator matter most. The Room Creator can
+  serve any game, even in another art style.
+- Creators are never finished "only as far as the JRPG needs". The JRPG is the
+  first TEST game; it starts once the suite can build a small one.
+- The full plan is worked out with the owner and the PC session together.
+
+**HOW THE OWNER LIKES TO WORK (owner, 2026-12-11 to 2026-12-13):**
+- The owner often listens to replies as audio on a phone: keep replies short,
+  answer what was asked, and ask only what's needed.
+- Don't mention held or unpushed commits. Push "every once in a while", staying
+  within GitHub's own rules (small, fast-forward, no force).
+- The owner can't open web pages, links or code from the phone: send files
+  (pictures, .md) instead, and never ask them to change settings or allow hosts.
+- Use the owner's own textures (metal, fabric, paper, leather photo tiles) in
+  every creator. Flat colour blocks look like "construction paper".
+- Art must not look AI-made: no fake text, wonky perspective, even grime over
+  everything, or mixed resolutions. References are interpreted, never traced.
+- Reference pictures are a study library: every one has something to learn
+  (textures, wear, fonts, layouts, sizes). Never call one useless.
+- Public-domain material may be used directly; invented items should match its style.
+
 **IF THE OWNER SAYS "I TOLD YOU" AND THERE'S NO RECORD (owner's rule, 2026-12-13):**
 Don't argue or keep searching. Say: "I'm sorry, I don't have a record of that.
 Please tell me again and I'll write it down." Then write it down. When the owner
