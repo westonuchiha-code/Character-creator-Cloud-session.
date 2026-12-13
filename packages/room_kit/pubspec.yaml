@@ -18,6 +18,9 @@ dependencies:
   # (Its drawing tools paint the skater room's pictures.)
   pixel_kit:
     path: ../pixel_kit
+  # (Its pixel fonts print the money's numbers.)
+  font_kit:
+    path: ../font_kit
 
 dev_dependencies:
   flutter_test:
