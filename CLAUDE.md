@@ -533,6 +533,8 @@ installed). Windows builds must be verified on a Windows machine or in CI
 
 **WHO DOES WHAT (owner's rule, 2026-12-13; spend tokens where they count):**
 - **Fable:** only artwork, extremely complicated code, or fixing what Opus can't fix.
+  Simple everyday objects whose look is basically fixed (a box, dice, a crate)
+  go to Opus first; Fable only if Opus's result isn't good enough.
 - **Opus:** the medium-level work (most coding, features, tools).
 - **Sonnet:** the cheap workhorse. Use it wherever and whenever it can do the job.
 - **Haiku:** even cheaper. Use it whenever the job is easy enough that its
