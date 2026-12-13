@@ -530,6 +530,8 @@ installed). Windows builds must be verified on a Windows machine or in CI
 - Old lists and plans (TODO, earlier suggestions) are not approval to build.
 - Read the owner's WHOLE message before acting. "Sounds fine" followed by more
   words is not a go-ahead: the rest usually changes the plan. Act on all of it.
+- When the owner asks a question, just answer it. Don't tack on an offer or
+  "should I...?" about where it might lead: a stray yes starts unwanted work.
 
 **WHO DOES WHAT (owner's rule, 2026-12-13; spend tokens where they count):**
 - **Fable:** only artwork, extremely complicated code, or fixing what Opus can't fix.
