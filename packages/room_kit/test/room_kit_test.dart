@@ -19,7 +19,11 @@ void main() {
     test('every sample is whole as made', () {
       for (final d in roomSamples) {
         expect(repairRoom(d), d, reason: d.name);
-        expect(d.objects.length, lessThanOrEqualTo(d.objectCap), reason: d.name);
+        expect(
+          d.objects.length,
+          lessThanOrEqualTo(d.objectCap),
+          reason: d.name,
+        );
       }
     });
 
@@ -299,6 +303,7 @@ void main() {
             kitchenObjects.length -
             garageObjects.length -
             obObjects.length -
+            handheldObjects.length -
             decalObjects.length -
             logicObjects.length -
             rideObjects.length -

@@ -1468,6 +1468,18 @@ RoomPart _object(
       );
     }
   }
+  // Clear plastic (a blister pack's bubble): a see-through node of its
+  // own.
+  final clear = groups.remove('clear');
+  if (clear != null) {
+    children.add(
+      RoomPart(
+        '${o.id}_clear',
+        mesh: _merge(clear, all: k.parts, cull: cullFor('clear')),
+        material: 'clear',
+      ),
+    );
+  }
   // Moving parts: each a node on its pivot, in its parent's node (a
   // carousel's horses on its platform, a plane on its arm on the rotor),
   // its lit and textured blocks in nodes of their own inside it.
@@ -2226,6 +2238,11 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
     doubleSided: true,
     name: 'glass',
   );
+  surfaces['clear'] = Surface(
+    clear: Clear.plastic,
+    doubleSided: true,
+    name: 'clear',
+  );
   final fulls = <WallRun, Node>{}, stubs = <WallRun, Node>{};
   final named = <String, List<Node>>{};
   Node? ceiling;
@@ -2300,6 +2317,7 @@ Node objectNode(
   final p = _object(t, o);
   final glow = Surface(lit: false), body = Surface();
   final dim = Surface(color: dimColour);
+  final clear = Surface(clear: Clear.plastic, doubleSided: true);
   Node make(RoomPart p) => Node(
     name: p.name,
     mesh: p.mesh,
@@ -2308,6 +2326,7 @@ Node objectNode(
         : switch (p.material) {
             'glow' => glow,
             'dim' => dim,
+            'clear' => clear,
             _ => texturedSurface(p.material) ?? body,
           },
     position: p.position.clone(),

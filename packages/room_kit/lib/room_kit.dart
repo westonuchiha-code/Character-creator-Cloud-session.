@@ -12,6 +12,7 @@ export 'src/apartment_objects.dart';
 export 'src/apartments.dart';
 export 'src/arcade_objects.dart';
 export 'src/beanbag_objects.dart';
+export 'src/handheld_objects.dart';
 export 'src/build.dart';
 export 'src/catalogue.dart';
 export 'src/colourways.dart';

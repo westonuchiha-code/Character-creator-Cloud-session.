@@ -1,5 +1,6 @@
-/// Reading a room picture from its Pixel Forge file (assets/art/<id>
-/// .pixelforge.json, baked into art_files.g.dart by tool/bake_art.dart).
+/// Reading a room picture from its Pixel Forge file
+/// (`assets/art/<id>.pixelforge.json`, baked into art_files.g.dart by
+/// tool/bake_art.dart).
 library;
 
 import 'dart:convert';

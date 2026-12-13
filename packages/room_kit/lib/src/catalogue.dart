@@ -12,6 +12,7 @@ import 'arcade_objects.dart';
 import 'decal_objects.dart';
 import 'design.dart' show PlacedObject;
 import 'garage_objects.dart';
+import 'handheld_objects.dart';
 import 'kitchen_objects.dart';
 import 'logic_objects.dart';
 import 'ob_boombox_object.dart';
@@ -248,8 +249,7 @@ class RideLights {
     'gap': gap,
     'offset': offset,
     'patterns': [
-      for (final p in patterns)
-        {'name': p, 'step': patternRules[p]?.step},
+      for (final p in patterns) {'name': p, 'step': patternRules[p]?.step},
     ],
     'seed': seed,
     'dead': _names(wear.dead),
@@ -1003,6 +1003,7 @@ final roomObjects = <RoomObjectType>[
   ...kitchenObjects,
   ...garageObjects,
   ...obObjects,
+  ...handheldObjects,
   // Triggers and things to read (the room logic's).
   ...logicObjects,
   // Decals (the kitchen / garage pack's, drawn by us).

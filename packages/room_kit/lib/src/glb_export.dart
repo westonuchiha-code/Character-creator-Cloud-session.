@@ -100,8 +100,11 @@ Uint8List exportRoomModelGlb(RoomModel m) {
   // a light's 'glow:<id>'; one that is off exports as its 'tex:<id>'.)
   final names = [...roomGlbMaterials];
   int materialIndex(String m) {
+    // (Clear plastic exports as the windows' glass.)
     final name = m == 'dim'
         ? 'objects'
+        : m == 'clear'
+        ? 'glass'
         : m.startsWith('dim:')
         ? 'tex:${m.substring(4)}'
         : m;
