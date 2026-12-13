@@ -125,6 +125,17 @@ const _photoOf = {'rib_upright': 'rib_navy'};
 /// The cloths there are tiles for.
 Iterable<String> get fabricMaterials => fabricTileData.keys;
 
+/// The thread of [material]'s tile ([finish]: the photo or its redraw)
+/// at ([x], [y]), repeating: -1 (darkest) .. 1 (lightest); null if there
+/// is no such cloth. For things outside the wardrobe that are covered in
+/// cloth (a book's boards).
+double? clothAt(
+  String material,
+  int x,
+  int y, {
+  FabricFinish finish = FabricFinish.photo,
+}) => _tile(material, finish)?.at(x, y);
+
 /// Lays [material] over the box in the colours [base] (the cloth),
 /// [shade] and [light], if [slot] of [s] is finished in cloth. [where]
 /// keeps it to part of the box; [strength] is how far the weave swings

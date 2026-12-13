@@ -145,3 +145,41 @@ int pickedMetalShine(int color, double t) => _steps([
 
 /// A jewel's own shine.
 int jewelShine(Jewel j, double t) => materialShine(j.material, j.color, t);
+
+/// One of the owner's photo tiles (`tool/material_tiles.dart`) as plain
+/// data, for things made outside the wardrobe (the Item Creator's books):
+/// its grey structure ([size] square, 128 its middle) and its ramp.
+class PhotoTile {
+  PhotoTile._(this.id, this.ramp, this.grey)
+    : size = math.sqrt(grey.length).round();
+  final String id;
+  final List<int> ramp;
+  final Uint8List grey;
+  final int size;
+
+  /// The grain at ([x], [y]), repeating: -1 (its darkest) .. 1.
+  double at(int x, int y) =>
+      ((grey[(y % size) * size + x % size] - 128) / 128).clamp(-1.0, 1.0);
+
+  /// [color] at ([x], [y]): darker toward black, lighter toward white by
+  /// [gain] of the grain.
+  int texel(int color, int x, int y, {double gain = 1}) {
+    final k = (at(x, y) * gain).clamp(-1.0, 1.0);
+    return k < 0
+        ? mixColor(color, mixColor(color, _black, 0.75), -k)
+        : mixColor(color, _white, k);
+  }
+}
+
+final _photoTiles = <String, PhotoTile>{};
+
+/// The photo tiles there are: plastic, rubber, acrylic, enamel, paper,
+/// leather.
+Iterable<String> get photoTileIds => materialTileData.keys;
+
+/// The photo tile [id] (null if there is none).
+PhotoTile? photoTile(String id) {
+  final d = materialTileData[id];
+  if (d == null) return null;
+  return _photoTiles[id] ??= PhotoTile._(id, d.$1, base64Decode(d.$2));
+}

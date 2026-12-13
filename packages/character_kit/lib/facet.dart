@@ -116,7 +116,13 @@ export 'src/facet/wardrobe/pixel_font.dart' show pixelText;
 export 'src/facet/wardrobe/prints.dart'
     show ChestPrint, chestPrint, chestPrints;
 export 'src/facet/wardrobe/fabric.dart'
-    show FabricFinish, MetalLook, fabricMaterials, finishOf, metalLike;
+    show
+        FabricFinish,
+        MetalLook,
+        clothAt,
+        fabricMaterials,
+        finishOf,
+        metalLike;
 export 'src/facet/accessories.dart' show takesClear;
 export 'src/facet/clear.dart';
 export 'src/facet/jewel.dart';
@@ -125,7 +131,14 @@ export 'src/facet/lashes.dart'
 export 'src/facet/necklace.dart';
 export 'src/facet/weapons.dart';
 export 'src/facet/wardrobe/materials.dart'
-    show jewelShine, materialHasTile, materialShine, materialTexel;
+    show
+        PhotoTile,
+        jewelShine,
+        materialHasTile,
+        materialShine,
+        materialTexel,
+        photoTile,
+        photoTileIds;
 export 'src/facet/wardrobe/bags.dart' show bagParts, waistParts;
 export 'src/facet/wardrobe/earrings.dart' show earLobe, earringParts;
 export 'src/facet/wardrobe/clips.dart' show hairClipParts;
