@@ -10,6 +10,7 @@ import 'registry.dart';
 
 export 'book_font.dart' show BookFont, bookFonts, bookFontOf;
 export 'cover_layouts.dart';
+export 'cover_pictures.dart';
 
 /// What makes a type of book: its size in metres (height, width of the
 /// cover, thickness with both covers) and how it is bound. A [board]
@@ -280,7 +281,9 @@ const bookMetals = <int>[
   0xFFE8A088,
 ];
 
-const bookEmblems = <ItemOption>[
+/// What a cover's picture slot can hold: the stamped emblems, then the
+/// picture library's prints (cover_pictures.dart).
+final bookEmblems = <ItemOption>[
   ItemOption('none', 'None'),
   ItemOption('star', 'Star'),
   ItemOption('moon', 'Moon'),
@@ -296,7 +299,8 @@ const bookEmblems = <ItemOption>[
   ItemOption('moth', 'Moth'),
   ItemOption('skyline', 'Skyline'),
   ItemOption('crest', 'Crest'),
-  ItemOption('compass', 'Compass star'),
+  const ItemOption('compass', 'Compass star'),
+  for (final p in coverPrints) ItemOption(p.id, p.label),
 ];
 
 final List<ItemSlot> bookSlots = [
@@ -371,9 +375,9 @@ final List<ItemSlot> bookSlots = [
     family: 'book',
     allowed: (d) => bookOf(d).layouts,
   ),
-  const ItemSlot(
+  ItemSlot(
     'bookEmblem',
-    'Emblem',
+    'Picture',
     bookEmblems,
     area: 'cover',
     family: 'book',
@@ -975,7 +979,8 @@ final List<GameItemDesign> bookPresets = [
     'Moss & Lantern',
     {
       'bookLayout': 'title_top_frame', 'bookLetters': 'foil', //
-      'bookMaterial': 'cloth', 'bookRibbon': 'ribbon', 'bookEmblem': 'lamp',
+      'bookMaterial': 'cloth', 'bookRibbon': 'ribbon',
+      'bookEmblem': 'pic_lantern',
     },
     colors: {
       'bookCover': 0xFF1E5440,
@@ -992,6 +997,7 @@ final List<GameItemDesign> bookPresets = [
     'Neon Orchard',
     {
       'bookLayout': 'full_illustration', 'bookLetters': 'ink', //
+      'bookEmblem': 'pic_neon',
     },
     colors: {
       'bookCover': 0xFF4A38B0,
@@ -1041,6 +1047,7 @@ final List<GameItemDesign> bookPresets = [
     'まほうのくに',
     {
       'bookLayout': 'masthead_top', 'bookLetters': 'ink', //
+      'bookEmblem': 'pic_cat',
     },
     colors: {
       'bookCover': 0xFF8FCDB0,
@@ -1055,6 +1062,7 @@ final List<GameItemDesign> bookPresets = [
     'Glow Monthly',
     {
       'bookLayout': 'masthead_top', 'bookLetters': 'ink', //
+      'bookEmblem': 'pic_headphones',
     },
     colors: {
       'bookCover': 0xFFE2437F,
@@ -1088,6 +1096,7 @@ final List<GameItemDesign> bookPresets = [
     'Fox & Kettle',
     {
       'bookLayout': 'title_bottom_band', 'bookLetters': 'ink', //
+      'bookEmblem': 'pic_mask',
     },
     colors: {
       'bookCover': 0xFF14586C,
@@ -1139,7 +1148,7 @@ final List<GameItemDesign> bookPresets = [
     'Soup Season',
     {
       'bookLayout': 'border_panel', 'bookLetters': 'ink', //
-      'bookMaterial': 'cloth', 'bookEmblem': 'flower',
+      'bookMaterial': 'cloth', 'bookEmblem': 'pic_ramen',
       'bookSpine': 'flat',
     },
     colors: {

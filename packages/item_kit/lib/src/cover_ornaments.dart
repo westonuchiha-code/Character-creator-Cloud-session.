@@ -46,8 +46,8 @@ class CoverOrnament {
       x >= 0 && y >= 0 && x < w && y < h && _on[y * w + x] != 0;
 }
 
-/// The first emblems (star, moon, eye, sword, flower, skull, sun) from
-/// their outlines, one flat stamp, 21 dots.
+/// The first emblems (star, moon, sword, skull, sun) from their
+/// outlines, one flat stamp, 21 dots.
 CoverOrnament _outlineEmblem(String id) {
   final layers = _emblemLayers(id);
   return CoverOrnament.by(21, (u, v) {
@@ -81,7 +81,7 @@ CoverOrnament _compass() => CoverOrnament.by(21, (u, v) {
 });
 
 final Map<String, CoverOrnament> _ornaments = {
-  for (final id in ['star', 'moon', 'eye', 'sword', 'flower', 'skull', 'sun'])
+  for (final id in ['star', 'moon', 'sword', 'skull', 'sun'])
     id: _outlineEmblem(id),
   'gear': _gear(),
   'compass': _compass(),
@@ -259,25 +259,69 @@ final Map<String, CoverOrnament> _ornaments = {
     '#.#.#..',
     '#.#.#..',
   ]),
+  // A leaf laid in the corner, its midrib cut out.
   'corner_leaf': CoverOrnament([
-    '#####.#',
-    '####...',
-    '###.#..',
-    '##.#...',
-    '#.#....',
-    '.......',
-    '#......',
+    '##......',
+    '#.##....',
+    '.#.###..',
+    '.##.###.',
+    '..##.##.',
+    '..###.#.',
+    '...###..',
   ]),
+  // A fan opened from the corner: five ribs and its scalloped edge.
   'corner_fan': CoverOrnament([
-    '#.#.#.#',
-    '.##.#..',
-    '###.#..',
-    '....#..',
-    '####...',
-    '.......',
-    '#......',
+    '#######.#',
+    '###.....#',
+    '###.#...#',
+    '#..#..##.',
+    '#.#.#..#.',
+    '#....##..',
+    '#..#.#...',
+    '...##....',
+    '###......',
   ]),
-  'corner_dot': CoverOrnament(['.#.', '###', '.#.']),
+  // A small pierced lozenge (inside a double frame's corners), and a
+  // bigger one with its middle dot (a spine's foot).
+  'corner_dot': CoverOrnament(['.#.', '#.#', '.#.']),
+  'lozenge': CoverOrnament(['..#..', '.#.#.', '#.#.#', '.#.#.', '..#..']),
+  // An open eye under three rays: lids, an iris ring, a pupil.
+  'eye': CoverOrnament([
+    '..........#',
+    '....#.....#',
+    '.....#.....',
+    '.......####',
+    '.....###...',
+    '...###...##',
+    '..##...####',
+    '.##...##..#',
+    '##....##..#',
+    '.##...##..#',
+    '..##...####',
+    '...###...##',
+    '.....###...',
+    '.......####',
+  ], mirror: true),
+  // A six-petalled flower, its petals apart round a ring.
+  'flower': CoverOrnament([
+    '.........##',
+    '........###',
+    '........###',
+    '...##...###',
+    '..####...##',
+    '..#####..#.',
+    '...#####...',
+    '....####.##',
+    '.........#.',
+    '....####.##',
+    '...#####...',
+    '..#####..#.',
+    '..####...##',
+    '...##...###',
+    '........###',
+    '........###',
+    '.........##',
+  ], mirror: true),
 };
 
 /// The emblems a cover's picture slot offers beyond the first seven.

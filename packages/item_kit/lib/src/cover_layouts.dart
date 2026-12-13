@@ -17,7 +17,8 @@ class CoverBox {
   double get cy => y + h / 2;
 }
 
-/// What fills a layout's picture slot until the art library exists.
+/// What fills a layout's picture slot when no picture is chosen (a
+/// chosen picture or emblem goes in any of them).
 enum CoverPicture {
   /// An emblem from the ornament library.
   ornament,
@@ -147,6 +148,7 @@ const coverLayouts = <CoverLayout>[
     rules: [(0.25, 0.3), (0.57, 0.3)],
     caps: true,
     ruleStyle: 'thick_thin',
+    corner: 'fan',
   ),
   CoverLayout(
     'label_pasted',

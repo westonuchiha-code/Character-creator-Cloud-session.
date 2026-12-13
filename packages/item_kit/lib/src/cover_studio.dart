@@ -15,9 +15,10 @@ part of 'paint.dart';
 //      a lit edge and a shadow), gilt stamped (catching the light in
 //      bands, a dark edge under it) or on a pasted paper label;
 //   4. decoration from the ornament library (cover_ornaments.dart): rules,
-//      frames, corner pieces, fleurons, emblems; a big picture slot holds
-//      a two-colour print (a skyline or a sea under a slatted sun) until
-//      the illustration library is drawn;
+//      frames, corner pieces, fleurons, emblems; a picture from the picture
+//      library (cover_pictures.dart: small prints in up to three inks,
+//      bolder in a big slot), or a two-colour print of roofs or a sea
+//      under a slatted sun;
 //   5. wear where hands touch: rubbed then bare fore corners and foot,
 //      the spine's head and foot, rubbed gilt, scratches, a paperback's
 //      creases by the spine;
@@ -223,15 +224,15 @@ class _Studio {
         final slub = clothAt(_bookCloth, x ~/ 3 + y * 5, y)!;
         t = l + (y.isOdd ? -0.09 : 0.05) + 0.24 * slub;
       case 'leather':
-        // Hide: a little mottled, dark pores, a soft sheen slanting
-        // across the board.
+        // Hide: even, single dark pores, a soft sheen slanting across
+        // the board.
         final g = _leatherTile.at(x, y);
         final u = (x + 0.5) / _w, v = (y + 0.5) / _h;
         final s = (u + 0.5 * v - 0.42) / 0.14;
         t =
             l +
-            (_noise(x, y, seed, cell: 5 * q) - 0.5) * 0.16 +
-            (g < -0.55 ? -0.3 : 0) +
+            (_noise(x, y, seed, cell: 9 * q) - 0.5) * 0.05 +
+            (g < -0.72 && _hash(x, y, seed + 5) < 0.6 ? -0.24 : 0) +
             (_side == CoverSide.spine ? 0 : 0.14 * math.exp(-s * s));
       case 'paper':
         final f = _paperTile.at(x, y);
@@ -247,7 +248,7 @@ class _Studio {
         t =
             l +
             0.3 * _boardTile.at(x ~/ 4 + y * 3, y) +
-            (_hash(x, y, seed) < 0.035 ? -0.4 : 0);
+            (_hash(x, y, seed) < 0.02 ? -0.3 : 0);
       default:
         // Glossy card: flat, two slanting bands of light.
         final s = ((x + y * 0.5) / q).floor() % 72;
@@ -504,6 +505,26 @@ class _Studio {
     }
     final out = <(int, int, int)>[];
     final phase = seed % 29;
+    if (style != 'foil') {
+      // The grain pressed out round a blind stamp: flat for two texels.
+      bool near(int i, int j) {
+        for (var b = -2; b <= 2; b++) {
+          for (var a = -2; a <= 2; a++) {
+            if (on(i + a, j + b)) return true;
+          }
+        }
+        return false;
+      }
+
+      for (var j = -2; j < h + 2; j++) {
+        for (var i = -2; i < w + 2; i++) {
+          final x = xa + i, y = ya + j;
+          if (x < 0 || y < 0 || x >= _w || y >= _h) continue;
+          if (_m.paper[y * _w + x] != 0 || _m.gilt[y * _w + x] != 0) continue;
+          if (near(i, j)) _p.set(x, y, _baseAt(x, y));
+        }
+      }
+    }
     for (var j = -1; j <= h; j++) {
       for (var i = -1; i <= w; i++) {
         final x = xa + i, y = ya + j;
@@ -513,9 +534,9 @@ class _Studio {
           final lead = thick && (!on(i - 1, j) || !on(i, j - 1));
           switch (style) {
             case 'raised':
-              out.add((x, y, _tone(b, !thick || lead ? 4 : 3)));
+              out.add((x, y, !thick || lead ? _blindHi(b) : b));
             case 'pressed':
-              out.add((x, y, _tone(b, !thick || lead ? 0 : 1)));
+              out.add((x, y, !thick || lead ? _blindLo(b) : _tone(b, 1)));
             default:
               _m.gilt[y * _w + x] = _tone(b, 0);
               final band = ((x + 0.55 * y) / q + phase).floor() % 44 < 10;
@@ -532,7 +553,15 @@ class _Studio {
           }
         } else if (on(i - 1, j - 1) ||
             (thick && style != 'foil' && (on(i - 1, j) || on(i, j - 1)))) {
-          out.add((x, y, _tone(b, style == 'pressed' ? 4 : 0)));
+          out.add((
+            x,
+            y,
+            style == 'pressed'
+                ? _blindHi(b)
+                : style == 'raised'
+                ? _blindLo(b)
+                : _tone(b, 0),
+          ));
         }
       }
     }
@@ -540,6 +569,13 @@ class _Studio {
       _p.set(x, y, c);
     }
   }
+
+  /// A blind stamp's lit and shaded tones of the field [b]: further
+  /// from it than the material's own tones, and furthest the way the
+  /// field has room to go (a light board reads by its shadows, a dark
+  /// leather by its lit edges).
+  int _blindHi(int b) => mix(b, 0xFFFFFFFF, _lum(b) > 0.45 ? 0.5 : 0.45);
+  int _blindLo(int b) => shade(b, _lum(b) > 0.45 ? 0.52 : 0.4);
 
   /// A paper texel (a pasted label): flat, a darker fibre here and
   /// there.
@@ -682,17 +718,22 @@ class _Studio {
 
   // ---------------------------------------------------------- picture
 
-  /// The picture slot ([bx], [by], [bw], [bh] texels). Until the
-  /// illustration library is drawn it holds work from the ornament
-  /// library: the design's emblem, or one the studio picks (an emblem,
-  /// or a fleuron in a fleuron's slot); a big picture is a two-colour
-  /// print.
+  /// The picture slot ([bx], [by], [bw], [bh] texels): the design's
+  /// picture (a print from the picture library, cover_pictures.dart, or
+  /// an emblem from the ornament library), or one the studio picks (an
+  /// emblem, or a fleuron in a fleuron's slot); a big slot with no
+  /// picture chosen holds a two-colour print of roofs or sea.
   void _picture(int bx, int by, int bw, int bh, CoverPicture kind) {
     if (kind == CoverPicture.scene) {
       _scene(bx, by, bw, bh);
       return;
     }
     final emblem = d.part('bookEmblem', 'none');
+    if (coverPrintOf(emblem) case final pr?
+        when pr.w * q <= bw && pr.h * q <= bh) {
+      _printSmall(pr, bx, by, bw, bh);
+      return;
+    }
     var o = _ornaments[emblem];
     if (o == null && kind == CoverPicture.ornament) {
       o = _ornaments[coverEmblemIds[(seed >> 2) % coverEmblemIds.length]];
@@ -710,10 +751,148 @@ class _Studio {
     );
   }
 
+  /// [p]'s dots of ink [k] with its corner at ([x0], [y0]), [s] texels a
+  /// dot.
+  _Cov _printCov(CoverPrint p, int k, int x0, int y0, int s) {
+    final w = p.w * s, h = p.h * s;
+    final m = List<double>.filled(w * h, 0);
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        if (p.at(x ~/ s, y ~/ s) == k) m[y * w + x] = 1;
+      }
+    }
+    return (x0, y0, w, h, m);
+  }
+
+  /// A second colour that is neither [bg] nor [key]: the accent, else
+  /// the lettering's ink, else a tone of [bg].
+  int _secondInk(int bg, int key) {
+    for (final c in [accent, ink, metal]) {
+      if (_rgbDist(c, bg) > 34 && _rgbDist(c, key) > 34) return c;
+    }
+    return _tone(bg, _lum(bg) > 0.5 ? 1 : 4);
+  }
+
+  /// A library picture in a small slot, put on like the book's
+  /// decoration. Printed: the key block in the lettering's ink, the
+  /// second colour, the light one. Gilt: the key block stamped in gold,
+  /// the second colour printed beside it (black and gold work on cloth).
+  /// Blind: the key block alone.
+  void _printSmall(CoverPrint p, int bx, int by, int bw, int bh) {
+    final int s = q * math.max(1, math.min(bw ~/ (p.w * q), bh ~/ (p.h * q)));
+    final x0 = bx + (bw - p.w * s) ~/ 2, y0 = by + (bh - p.h * s) ~/ 2;
+    final bg = _baseAt(bx + bw ~/ 2, by + bh ~/ 2);
+    final style = decoFinish;
+    if (style != 'ink') {
+      _put(_printCov(p, 1, x0, y0, s), style);
+      if (style == 'foil') {
+        final second = _secondInk(bg, metal);
+        _put(_printCov(p, 2, x0, y0, s), 'ink', colour: second);
+      }
+      return;
+    }
+    final key = _pick(bg, [ink]);
+    final light = _lum(key) > 0.55
+        ? _tone(bg, 0)
+        : _lum(bg) > 0.7
+        ? mix(bg, 0xFFFFFFFF, 0.7)
+        : _cream;
+    _put(_printCov(p, 3, x0, y0, s), 'ink', colour: light);
+    _put(_printCov(p, 2, x0, y0, s), 'ink', colour: _secondInk(bg, key));
+    _put(_printCov(p, 1, x0, y0, s), 'ink', colour: key);
+  }
+
+  /// A library picture in a big slot, bold as a pulp or a comic cover:
+  /// its dots two or three texels each, a black key block, a pale disc
+  /// behind it (unless it has a moon or sun of its own), the ground run
+  /// across the slot under a picture that stands on it.
+  void _printBig(CoverPrint p, int bx, int by, int bw, int bh) {
+    final whole = by == 0 && bh >= _h;
+    // (A whole cover keeps its head for the title, its foot for the
+    // author.)
+    final ay = whole ? by + (bh * 0.3).round() : by;
+    final ah = whole ? (bh * 0.56).round() : bh;
+    _materialFill(bx, by, bw, bh, cover);
+    final room = p.ground ? ah * 0.86 : ah - 4.0 * q;
+    final int s =
+        q *
+        math.max(
+          1,
+          math.min(3, math.min((bw - 2 * q) ~/ (p.w * q), room ~/ (p.h * q))),
+        );
+    final pw = p.w * s, ph = p.h * s;
+    final x0 = bx + (bw - pw) ~/ 2;
+    final horizon = ay + (ah * 0.9).round();
+    final y0 = p.ground ? horizon - ph : ay + (ah - ph) ~/ 2;
+    final dark = _lum(cover) < 0.45;
+    final key = dark ? shade(cover, 0.38) : _dark;
+    void set(int x, int y, int c) {
+      if (x < bx || y < by || x >= bx + bw || y >= by + bh) return;
+      if (x < 0 || y < 0 || x >= _w || y >= _h) return;
+      _p.set(x, y, c);
+    }
+
+    var own = 0;
+    for (var y = 0; y < p.h; y++) {
+      for (var x = 0; x < p.w; x++) {
+        if (p.at(x, y) == 2) own++;
+      }
+    }
+    if (own < p.w * p.h * 0.14) {
+      // The disc: slats of the cover cut across its foot, as the prints'
+      // sun has.
+      final disc = dark
+          ? mix(cover, 0xFFFFFFFF, 0.3)
+          : _lum(cover) > 0.7
+          ? _tone(cover, 2)
+          : mix(cover, 0xFFFFFFFF, 0.36);
+      final r =
+          (math.min(
+                    math.min(bw / 2 - 2 * q, math.max(pw, ph) * 0.62),
+                    ah * 0.5,
+                  ) /
+                  q)
+              .floor() *
+          q.toDouble();
+      final cx = x0 + pw / 2;
+      final cy = p.ground
+          ? math.min(y0 + ph * 0.45, horizon - r * 0.5)
+          : y0 + ph / 2;
+      for (var y = (cy - r).floor(); y <= (cy + r).ceil(); y++) {
+        if (p.ground && y >= horizon) break;
+        final dy = y + 0.5 - cy;
+        if (dy > r * 0.35 && ((dy - r * 0.35) / q).floor() % 3 == 2) continue;
+        for (var x = (cx - r).floor(); x <= (cx + r).ceil(); x++) {
+          final dx = x + 0.5 - cx;
+          if (dx * dx + dy * dy <= r * r) set(x, y, disc);
+        }
+      }
+    }
+    if (p.ground) {
+      for (var y = horizon; y < by + bh; y++) {
+        for (var x = bx; x < bx + bw; x++) {
+          set(x, y, key);
+        }
+      }
+    }
+    final second = _secondInk(cover, key);
+    final inks = [0, key, second, _cream];
+    for (var y = 0; y < ph; y++) {
+      for (var x = 0; x < pw; x++) {
+        final k = p.at(x ~/ s, y ~/ s);
+        if (k != 0) set(x0 + x, y0 + y, inks[k]);
+      }
+    }
+  }
+
   /// A printed picture in the cover's own colours, flat as a poster: the
   /// city's roofs (their windows lit) or a sea, under a slatted sun (or
   /// the design's emblem) in the accent.
   void _scene(int bx, int by, int bw, int bh) {
+    if (coverPrintOf(d.part('bookEmblem', 'none')) case final pr?) {
+      _printBig(pr, bx, by, bw, bh);
+      return;
+    }
     final sea = (seed >> 3).isOdd;
     final dusk = _lum(cover) < 0.3 ? shade(cover, 0.5) : _tone(cover, 0);
     final whole = by == 0 && bh >= _h;
@@ -973,12 +1152,13 @@ class _Studio {
   /// How words go on a pasted label: gilt stays gilt, the rest is ink.
   String get _labelInk => gilt ? 'foil' : 'ink';
 
-  /// A small repeating motif over the whole cover, printed in the
-  /// accent, eight dots apart and staggered row to row: lozenges, little
-  /// four-petal flowers, scallops or pairs of pinstripes (the design's
-  /// seed picks).
+  /// A small repeating motif over the whole cover, printed quietly (the
+  /// cover's colour turned a little way to the accent), ten dots apart
+  /// and staggered row to row: lozenges, little four-petal flowers,
+  /// scallops or pairs of pinstripes (the design's seed picks).
   void _pattern() {
-    const per = 8;
+    const per = 10;
+    final tint = mix(cover, accent, 0.4);
     final kind = seed % 4;
     for (var y = 0; y < _h; y++) {
       for (var x = 0; x < _w; x++) {
@@ -994,11 +1174,11 @@ class _Studio {
             final a = (i + (row.isOdd ? per ~/ 2 : 0)) % per - per / 2 + 0.5;
             final b = j % (per ~/ 2) - per / 2 + 0.5;
             final r = math.sqrt(a * a + b * b);
-            return (r - 3.6).abs() < 0.55;
+            return (r - 4.6).abs() < 0.55;
           }(),
           _ => i % per == 0 || i % per == 2,
         };
-        if (on) _p.set(x, y, _mat(accent, x, y));
+        if (on) _p.set(x, y, tint);
       }
     }
   }
@@ -1082,7 +1262,7 @@ class _Studio {
       if (a != null) {
         _put(_cov(a, (_w - a.w) ~/ 2, fy0 + (fh - a.h) ~/ 2), st);
       } else if (_w >= 5 * q) {
-        final o = _ornaments['corner_dot']!;
+        final o = _ornaments['lozenge']!;
         _put(
           _ornCov(o, (_w - o.w * q) ~/ 2, fy0 + (fh - o.h * q) ~/ 2, q),
           st,
@@ -1346,6 +1526,8 @@ class _Studio {
       want(_tone(cover, lv));
     }
     want(ink);
+    want(_blindHi(cover));
+    want(_blindLo(cover));
     want(accent);
     want(metal);
     want(metalLight);

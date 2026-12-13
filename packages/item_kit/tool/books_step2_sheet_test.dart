@@ -2,12 +2,14 @@
 // the PS1 size, each texel drawn 3 x 3) across its layouts, lettering
 // finishes and materials; the wear slider; the finer looks' size; then
 // the parts and six ready-made books in 3D from two sides (engine3d's
-// renderer, PS1 look). Written as books_art_pass.png.
+// renderer, PS1 look), and the picture library in a row. Written as
+// books_art_pass2.png.
 //
 //   flutter test tool/books_step2_sheet_test.dart --dart-define=OUT=/some/dir
 //     [--dart-define=PART=covers|parts]   (one half only, for a quick look)
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -87,6 +89,7 @@ List<(String, GameItemDesign)> _covers() => [
         'bookLayout': 'title_top_frame',
         'bookLetters': 'foil',
         'bookMaterial': 'cloth',
+        'bookEmblem': 'pic_lantern',
       },
       colors: {'bookCover': 0xFF1F7A72, 'bookMetal': 0xFFF0C030},
       wear: 0.5,
@@ -124,7 +127,11 @@ List<(String, GameItemDesign)> _covers() => [
     _bk(
       'paperback',
       'Neon Orchard',
-      {'bookLayout': 'full_illustration', 'bookLetters': 'ink'},
+      {
+        'bookLayout': 'full_illustration',
+        'bookLetters': 'ink',
+        'bookEmblem': 'pic_monorail',
+      },
       colors: {
         'bookCover': 0xFF4A38B0,
         'bookAccent': 0xFFE8761E,
@@ -182,7 +189,11 @@ List<(String, GameItemDesign)> _covers() => [
     _bk(
       'comic',
       'Comet Kids',
-      {'bookLayout': 'masthead_top', 'bookLetters': 'ink'},
+      {
+        'bookLayout': 'masthead_top',
+        'bookLetters': 'ink',
+        'bookEmblem': 'pic_robot',
+      },
       colors: {
         'bookCover': 0xFFE8761E,
         'bookAccent': 0xFF234BB8,
@@ -199,6 +210,7 @@ List<(String, GameItemDesign)> _covers() => [
         'bookLayout': 'title_bottom_band',
         'bookLetters': 'ink',
         'bookMaterial': 'paper',
+        'bookEmblem': 'pic_ship',
       },
       colors: {
         'bookCover': 0xFF2A9DB5,
@@ -257,7 +269,11 @@ List<(String, GameItemDesign)> _covers() => [
     _bk(
       'manga',
       'まほうのくに',
-      {'bookLayout': 'masthead_top', 'bookLetters': 'ink'},
+      {
+        'bookLayout': 'masthead_top',
+        'bookLetters': 'ink',
+        'bookEmblem': 'pic_cat',
+      },
       colors: {
         'bookCover': 0xFF8FCDB0,
         'bookAccent': 0xFFC8402E,
@@ -287,7 +303,7 @@ List<(String, GameItemDesign)> _covers() => [
         'bookLayout': 'emblem_center',
         'bookLetters': 'label',
         'bookMaterial': 'cloth',
-        'bookEmblem': 'none',
+        'bookEmblem': 'pic_lighthouse',
       },
       colors: {'bookCover': 0xFF1F7A72, 'bookPages': 0xFFE6D9A8},
       wear: 0.6,
@@ -298,7 +314,7 @@ List<(String, GameItemDesign)> _covers() => [
     _bk(
       'paperback',
       'Glass Parade',
-      {'bookLayout': 'band', 'bookEmblem': 'sun'},
+      {'bookLayout': 'band', 'bookEmblem': 'pic_tram'},
       colors: {
         'bookCover': 0xFF2A9DB5,
         'bookAccent': 0xFFE2437F,
@@ -472,12 +488,15 @@ void main() {
           ];
     const pw = 270.0, ph = 270.0;
     const wearH = 96 * zoom + 70, cleanH = 192 * 2 + 70;
+    const libCell = 28 * zoom + 12, libPer = 16;
+    final libH =
+        50 + ((coverPrints.length + libPer - 1) ~/ libPer) * (libCell + 22);
     final coverRows = (covers.length + per - 1) ~/ per;
-    final w = per * cellW + 20;
+    final w = math.max(per * cellW + 20, 20 + libPer * (libCell + 12));
     final h =
         60 +
         coverRows * cellH +
-        (covers.isEmpty ? 0 : wearH + cleanH) +
+        (covers.isEmpty ? 0 : wearH + cleanH + libH) +
         rows3d.length * (60 + 2 * ph + 40);
     final rec = ui.PictureRecorder();
     final c = ui.Canvas(rec);
@@ -487,7 +506,7 @@ void main() {
     );
     _text(
       c,
-      'Books, art pass: Cover Studio covers (PS1 size, front + spine, 3x)',
+      'Books, art pass 2: Cover Studio covers (PS1 size, front + spine, 3x)',
       20,
       14,
       size: 24,
@@ -539,6 +558,37 @@ void main() {
         await draw(paintCover(covers[n].$2, clean: true), x, y + 34, 2);
       }
       y += cleanH.round();
+      _text(
+        c,
+        'The picture library (each dot a texel, 3x; key, second colour, light)',
+        20,
+        y,
+        size: 22,
+      );
+      const inks = [0, 0xFF1E1B26, 0xFFC8402E, 0xFFF4EFE2];
+      const grounds = [0xFF2A9DB5, 0xFFD9952A, 0xFF8FCDB0, 0xFFDD7C96];
+      for (final (i, p) in coverPrints.indexed) {
+        final x = 10 + (i % libPer) * (libCell + 12);
+        final yy = y + 38 + (i ~/ libPer) * (libCell + 22);
+        c.drawRect(
+          ui.Rect.fromLTWH(x, yy, libCell, libCell),
+          ui.Paint()..color = ui.Color(grounds[i % grounds.length]),
+        );
+        final ox = x + ((libCell - p.w * zoom) / 2).floorToDouble();
+        final oy = yy + ((libCell - p.h * zoom) / 2).floorToDouble();
+        for (var py = 0; py < p.h; py++) {
+          for (var px = 0; px < p.w; px++) {
+            final k = p.at(px, py);
+            if (k == 0) continue;
+            c.drawRect(
+              ui.Rect.fromLTWH(ox + px * zoom, oy + py * zoom, zoom, zoom),
+              ui.Paint()..color = ui.Color(inks[k]),
+            );
+          }
+        }
+        _text(c, p.label, x, yy + libCell + 3, size: 10);
+      }
+      y += libH.round();
     }
     final renderer = Renderer();
     for (final (heading, books) in rows3d) {
@@ -583,6 +633,7 @@ void main() {
     }
     final img = await rec.endRecording().toImage(w.round(), h.round());
     final png = await img.toByteData(format: ui.ImageByteFormat.png);
-    File('$out/books_art_pass.png').writeAsBytesSync(png!.buffer.asUint8List());
+    File('$out/books_art_pass2.png')
+        .writeAsBytesSync(png!.buffer.asUint8List());
   }, timeout: const Timeout(Duration(minutes: 10)));
 }

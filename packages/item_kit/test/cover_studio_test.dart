@@ -76,6 +76,55 @@ void main() {
     }
   });
 
+  test('the picture library: 24 small prints, each paints in every slot', () {
+    expect(coverPrints.length, greaterThanOrEqualTo(24));
+    expect({for (final p in coverPrints) p.id}, hasLength(coverPrints.length));
+    final offered = {for (final o in ItemKit.slot('bookEmblem')!.options) o.id};
+    for (final p in coverPrints) {
+      expect(p.id, startsWith('pic_'));
+      expect(coverPrintOf(p.id), same(p));
+      expect(offered, contains(p.id));
+      expect(p.w, lessThanOrEqualTo(25), reason: p.id);
+      expect(p.h, lessThanOrEqualTo(25), reason: p.id);
+      var key = 0;
+      for (var y = 0; y < p.h; y++) {
+        for (var x = 0; x < p.w; x++) {
+          expect(p.at(x, y), inInclusiveRange(0, 3));
+          if (p.at(x, y) == 1) key++;
+        }
+      }
+      // (The key block reads alone: it is what gets stamped.)
+      expect(key, greaterThan(40), reason: p.id);
+      for (final (type, layout, letters) in [
+        ('novel', 'emblem_center', 'ink'),
+        ('novel', 'border_panel', 'foil'),
+        ('notebook', 'emblem_center', 'pressed'),
+        ('paperback', 'full_illustration', 'ink'),
+        ('manga', 'masthead_top', 'ink'),
+        ('picture', 'title_bottom_band', 'ink'),
+      ]) {
+        final d = _book(type, {
+          'bookLayout': layout,
+          'bookLetters': letters,
+          'bookEmblem': p.id,
+        });
+        final plain = paintCover(d.withPart('bookEmblem', 'none'));
+        for (final clean in [false, true]) {
+          final img = paintCover(d, clean: clean);
+          final what = '${p.id} $type $layout';
+          expect(
+            img.colours.length,
+            lessThanOrEqualTo(coverPaletteSize),
+            reason: what,
+          );
+          if (!clean && d.part('bookLayout') == layout) {
+            expect(img.px, isNot(plain.px), reason: '$what shows the picture');
+          }
+        }
+      }
+    }
+  });
+
   test('the new parts build and are reported', () {
     final d = _book('novel', {
       'bookObi': 'obi',
