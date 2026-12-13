@@ -603,12 +603,14 @@ void main() {
       }
     }
 
-    // Keys, coins and gems: every page of their categories, on two
-    // ready-made items each (one with an extra on, one plain).
+    // Keys, coins, gems and books: every page of their categories, on
+    // two ready-made items each (one with an extra on, one plain; a
+    // book read left to right and a manga).
     for (final (fam, names) in const [
       ('key', ['Heart Key', 'Dungeon Key']),
       ('coin', ['Gold Stack', 'Skull POG']),
       ('gem', ['Diamond Stone', 'Crystal Cluster']),
+      ('book', ['Spell Tome', 'Robot Manga']),
     ]) {
       for (final (ci, c) in itemCategoriesFor(fam).indexed) {
         for (final (pi, p) in c.pages.indexed) {

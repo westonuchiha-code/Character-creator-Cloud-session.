@@ -175,6 +175,7 @@ final List<ItemCategory> bookCategories = [
         ),
       ),
       ?_slot(c, 'bookFont', 'label'),
+      ?_slot(c, 'bookLetters', 'label'),
       NoteRow('Kana and other letters can be typed with a keyboard; the '
           'controller keyboard types Latin letters. The title is on the '
           'cover, the back and, where it fits, the spine.'),
@@ -190,6 +191,24 @@ final List<ItemCategory> bookCategories = [
     ItemPage('Page edges', 'item', (c) => [
       ?_slot(c, 'bookEdges', 'item'),
       ..._colours(c, const ['bookPages']),
+    ]),
+    ItemPage('Read', 'label', (c) => [
+      ActionRow(
+        'Read and write',
+        icon: Icons.chrome_reader_mode_outlined,
+        id: 'bookRead',
+        key: const Key('bookReadButton'),
+        value: c.d.pages.isEmpty
+            ? 'blank'
+            : '${c.d.pages.length} page${c.d.pages.length == 1 ? '' : 's'}',
+        run: (context) =>
+            openBookReader(context, c.controller, pad: padUi(context)),
+      ),
+      ..._colours(c, const ['bookPages']),
+      ?_slot(c, 'bookFont', 'label'),
+      NoteRow('Opens the book on two facing pages: turn them, write on '
+          'them, put pages in or take them out. The pages go with the '
+          'book when it is saved and in its game export.'),
     ]),
   ], area: 'pages'),
   ItemCategory('extra', 'Extras', Icons.inventory_2_outlined, [
