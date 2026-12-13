@@ -1,7 +1,7 @@
 part of 'item_tabs.dart';
 
-// The pages of keys, coins, gems, books, boxes and spiky balls (potions
-// are [itemCategories]).
+// The pages of keys, coins, gems, books, boxes, spiky balls and orbs
+// (potions are [itemCategories]).
 
 /// A key: the type (family and bow), the bow, the stem, the bit, the
 /// metal and what hangs on its ring.
@@ -496,6 +496,121 @@ final List<ItemCategory> spikeballCategories = [
       ],
     ),
   ], area: 'fitting'),
+];
+
+/// An orb: the type (family and kind), its shape (and size, squash),
+/// its pattern (colours, sparkle, twist), what it is made of and its
+/// colourway, and what holds it (a stand, a jar, a bowl).
+final List<ItemCategory> orbCategories = [
+  ItemCategory('type', 'Type', Icons.category_outlined, [
+    ItemPage('Type', 'item', _typeRows),
+  ], area: 'type'),
+  ItemCategory('shape', 'Shape', Icons.circle_outlined, [
+    ItemPage(
+      'Shape',
+      'item',
+      (c) => [
+        ?_slot(c, 'orbShape', 'item'),
+        ?_slider(c, 'orbSize'),
+        ?_slider(c, 'orbSquash'),
+        NoteRow(
+          'From a bead a few millimetres across to a crystal ball: the '
+          'kind sets the size, the slider takes it from half to three '
+          'times that.',
+        ),
+      ],
+    ),
+  ], area: 'shape'),
+  ItemCategory('pattern', 'Pattern', Icons.blur_circular, [
+    ItemPage(
+      'Pattern',
+      'label',
+      (c) => [
+        ?_slot(c, 'orbPattern', 'label'),
+        ..._sliders(c, const [
+          'orbTwist',
+          'orbDetail',
+        ], 'A plain orb has no pattern to turn or size.'),
+      ],
+    ),
+    ItemPage(
+      'Colours',
+      'label',
+      (c) => [
+        ..._optional(c, 'orbMix', 'label', 'A plain orb has one colour.'),
+        ..._colours(c, const ['orbA', 'orbB', 'orbC']),
+      ],
+    ),
+    ItemPage(
+      'Sparkle',
+      'label',
+      (c) => [
+        ?_slot(c, 'orbSparkle', 'label'),
+        NoteRow(
+          'Glitter is fine and bright; aventurine is thick and coppery.',
+        ),
+      ],
+    ),
+  ], area: 'pattern'),
+  ItemCategory('material', 'Material', Icons.palette_outlined, [
+    ItemPage(
+      'Material',
+      'item',
+      (c) => [
+        ?_slot(c, 'orbMaterial', 'item'),
+        ..._colours(c, const ['orbBase']),
+        NoteRow(
+          'In clear glass the pattern is inside: a vane, ribbons or a '
+          'core you can see through to.',
+        ),
+      ],
+    ),
+    ItemPage(
+      'Colourway',
+      'item',
+      (c) => [
+        _row(
+          c,
+          'Colourway',
+          [
+            for (final w in orbColorways)
+              (w.label, ItemKit.repair(withOrbColorway(c.d, w)), w.isOn(c.d)),
+          ],
+          shot: 'item',
+          id: 'colourway',
+        ),
+        ..._colours(c, const ['orbBase', 'orbA']),
+      ],
+    ),
+  ], area: 'material'),
+  ItemCategory('extras', 'Extras', Icons.emoji_events_outlined, [
+    ItemPage(
+      'Stand',
+      'full',
+      (c) => [
+        ..._optional(
+          c,
+          'orbStand',
+          'full',
+          'A stand holds one orb: a jar or bowl has none.',
+        ),
+        ..._colours(c, const ['orbStand']),
+      ],
+    ),
+    ItemPage(
+      'How many',
+      'full',
+      (c) => [
+        ?_slot(c, 'orbGroup', 'full'),
+        ..._colours(c, const ['orbStand']),
+        NoteRow(
+          'A game is told what it is for (marble, gem, treasure, pickup, '
+          'eye or projectile), what it is made of, whether it glows, is '
+          'see-through, rolls or can be thrown, and how many there are.',
+        ),
+      ],
+    ),
+  ], area: 'extras'),
 ];
 
 /// A slot's row when the item has a choice there, or a note why not.

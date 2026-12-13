@@ -20,6 +20,7 @@ import 'gems.dart';
 import 'geometry.dart';
 import 'keys.dart';
 import 'model.dart';
+import 'orb_build.dart';
 import 'paint.dart';
 import 'registry.dart';
 import 'spikeball_build.dart';
@@ -42,6 +43,7 @@ ItemModel buildItem(GameItemDesign raw, FacetLook look) {
     'book' => buildBook(d, look),
     'box' => buildBox(d, look),
     'spikeball' => buildSpikeBall(d, look),
+    'orb' => buildOrb(d, look),
     _ => _Builder(d, look).build(),
   };
 }

@@ -353,6 +353,7 @@ class ItemHomeState extends State<ItemHome>
       'book' => Icons.menu_book,
       'box' => Icons.inventory_2,
       'spikeball' => Icons.brightness_7,
+      'orb' => Icons.blur_circular,
       _ => Icons.local_drink,
     };
     Widget art(GameItemDesign r) =>
@@ -494,6 +495,8 @@ class ItemHomeState extends State<ItemHome>
       ('box', 'cap') => 'From above',
       ('spikeball', 'label') => 'Close up',
       ('spikeball', 'cap') => 'Fitting',
+      ('orb', 'label') => 'Close up',
+      ('orb', 'cap') => 'From above',
       _ => _viewNames[v] ?? v,
     };
   }

@@ -3,6 +3,7 @@
 // every book type with every spine it takes (at its size extremes),
 // every box type in every state it takes (contents, sizes),
 // every spiky ball's spike type, layout and fitting (sizes, bodies),
+// every orb shape in every material and pattern (sizes, stands, piles),
 // and every ready-made item: each drawn alone from 16 turns at 3 heights
 // (48 views), the engine's order against a depth-buffered drawing of the
 // same triangles. Wrong pixels per 10000 must stay under [_limit], and no
@@ -307,13 +308,103 @@ Iterable<GameItemDesign> spikeCombos() sync* {
   }
 }
 
+/// Orbs: every shape in every material (patterns and sparkle in turn)
+/// at the size and squash extremes; every pattern in clear glass and
+/// solid; every stand under every shape; a jar and a bowl of each
+/// material.
+Iterable<GameItemDesign> orbCombos() sync* {
+  final shapes = ItemKit.slot('orbShape')!.options;
+  final patterns = ItemKit.slot('orbPattern')!.options;
+  final materials = ItemKit.slot('orbMaterial')!.options;
+  const sparkles = ['none', 'glitter', 'aventurine'];
+  const mixes = ['one', 'two', 'three'];
+  const kinds = ['bead', 'marble', 'crystal'];
+  GameItemDesign orb(
+    String name,
+    String kind,
+    Map<String, String> parts, [
+    Map<String, double> sliders = const {},
+  ]) => ItemKit.repair(
+    GameItemDesign(
+      name: 'orb:$name',
+      family: 'orb',
+      parts: {'orbKind': kind, 'orbStand': 'none', ...parts},
+      sliders: sliders,
+    ),
+  );
+  var i = 0;
+  for (final s in shapes) {
+    for (final m in materials) {
+      i++;
+      final v = const [-1.0, 0.0, 1.0][i % 3];
+      yield orb(
+        '${s.id}+${m.id}+$v',
+        kinds[i % 3],
+        {
+          'orbShape': s.id,
+          'orbMaterial': m.id,
+          'orbPattern': patterns[i % patterns.length].id,
+          'orbSparkle': sparkles[i % 3],
+          'orbMix': mixes[i % 3],
+        },
+        {'orbSize': v, 'orbSquash': i.isEven ? v : -v, 'orbTwist': v},
+      );
+    }
+  }
+  for (final p in patterns) {
+    for (final m in const ['core', 'tinted', 'gloss', 'glow']) {
+      i++;
+      yield orb(
+        '${p.id}+$m',
+        const ['marble', 'shooter', 'eye'][i % 3],
+        {'orbPattern': p.id, 'orbMaterial': m, 'orbMix': 'three'},
+        {'orbTwist': i.isEven ? 1 : -1, 'orbDetail': i % 3 - 1},
+      );
+    }
+  }
+  for (final st in const ['ring', 'cup', 'claw']) {
+    for (final s in shapes) {
+      for (final v in const [-1.0, 1.0]) {
+        i++;
+        yield orb(
+          '$st+${s.id}+$v',
+          kinds[i % 3],
+          {
+            'orbStand': st,
+            'orbShape': s.id,
+            'orbMaterial': materials[i % materials.length].id,
+            'orbPattern': patterns[i % patterns.length].id,
+          },
+          {'orbSize': v, 'orbSquash': i % 4 == 0 ? -v : 0},
+        );
+      }
+    }
+  }
+  for (final g in const ['jar', 'bowl']) {
+    for (final m in materials) {
+      i++;
+      yield orb(
+        '$g+${m.id}',
+        const ['bead', 'marble', 'bouncy'][i % 3],
+        {
+          'orbGroup': g,
+          'orbMaterial': m.id,
+          'orbShape': shapes[i % shapes.length].id,
+          'orbPattern': patterns[i % patterns.length].id,
+        },
+        {'orbSize': const [-1.0, 0.0, 1.0][i % 3]},
+      );
+    }
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test('every container and cap, and the ready-made items, draw in order', () async {
     final out = StringBuffer();
     final bad = <String>[];
     final only = Platform.environment['FLUSH_ONLY'];
-    for (final d in [...everyCombo(), ...familyCombos(), ...bookCombos(), ...boxCombos(), ...spikeCombos(), ...gameItemPresets]) {
+    for (final d in [...everyCombo(), ...familyCombos(), ...bookCombos(), ...boxCombos(), ...spikeCombos(), ...orbCombos(), ...gameItemPresets]) {
       if (only != null && !d.name.contains(only)) continue;
       final v = await buildItemNode(d);
       final scene = Scene(sky: 0xFF000000)..root.add(v.root);

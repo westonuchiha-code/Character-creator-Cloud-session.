@@ -10,6 +10,7 @@ import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart'
     show PhotoTile, clothAt, metalLike, photoTile;
+import 'package:engine3d/engine3d.dart' show Vector3;
 import 'package:font_kit/font_kit.dart'
     show
         PixelAlign,
@@ -27,6 +28,7 @@ part 'book_paint.dart';
 part 'box_paint.dart';
 part 'cover_ornaments.dart';
 part 'cover_studio.dart';
+part 'orb_paint.dart';
 part 'spikeball_paint.dart';
 part 'treasure_paint.dart';
 

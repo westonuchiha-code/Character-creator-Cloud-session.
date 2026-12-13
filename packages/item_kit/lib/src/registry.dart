@@ -11,11 +11,13 @@ import 'boxes.dart';
 import 'containers.dart';
 import 'design.dart';
 import 'families.dart';
+import 'orbs.dart';
 import 'spikeballs.dart';
 
 export 'books.dart';
 export 'boxes.dart';
 export 'families.dart';
+export 'orbs.dart';
 export 'spikeballs.dart';
 
 /// A family of items (the Item Creator's first page). Only [ready] ones
@@ -52,6 +54,7 @@ const itemFamilies = <ItemFamily>[
     main: 'spikeKind',
     noun: 'Ball',
   ),
+  ItemFamily('orb', 'Orbs', ready: true, main: 'orbKind', noun: 'Orb'),
   ItemFamily('chest', 'Chests'),
   ItemFamily('accessory', 'Accessories'),
   ItemFamily('food', 'Food'),
@@ -249,6 +252,7 @@ final List<ItemSlot> itemSlots = [
   ...bookSlots,
   ...boxSlots,
   ...spikeSlots,
+  ...orbSlots,
 ];
 
 final List<ItemSlot> _potionSlots = [
@@ -407,6 +411,7 @@ final List<ItemChannel> itemChannels = [
   ...bookChannels,
   ...boxChannels,
   ...spikeChannels,
+  ...orbChannels,
 ];
 
 final List<ItemChannel> _potionChannels = [
@@ -448,6 +453,7 @@ final List<ItemSlider> itemSliders = [
   ...bookSliders,
   ...boxSliders,
   ...spikeSliders,
+  ...orbSliders,
 ];
 
 final List<ItemSlider> _potionSliders = [
@@ -526,6 +532,7 @@ final List<GameItemDesign> gameItemPresets = [
   ...bookPresets,
   ...boxPresets,
   ...spikePresets,
+  ...orbPresets,
 ];
 
 final List<GameItemDesign> _potionPresets = [

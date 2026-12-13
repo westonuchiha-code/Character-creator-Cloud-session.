@@ -734,4 +734,219 @@ void main() {
     expect(itemGameJson(of('Pineapple Grenade'))['pinRing'], hasLength(3));
     expect(exportItemGlb(of('Morning Star')).length, greaterThan(1000));
   });
+
+  test('orbs: a kind brings its parts; sliders size and squash it', () {
+    expect(familyOf('orb').ready, isTrue);
+    expect(ItemKit.presetsOf('orb').length, greaterThanOrEqualTo(12));
+    for (final d in ItemKit.presetsOf('orb')) {
+      expect(ItemKit.validate(d), isEmpty, reason: d.name);
+      final m = buildItemModel(d);
+      expect(m.info.bounds.$1.y, closeTo(0, 1e-6), reason: d.name);
+      expect(m.triangleCount, lessThan(2600), reason: d.name);
+    }
+    GameItemDesign of(String kind, [Map<String, String> parts = const {}]) =>
+        ItemKit.repair(
+          GameItemDesign(family: 'orb', parts: {'orbKind': kind, ...parts}),
+        );
+    final marble = of('marble');
+    expect(marble.part('orbPattern'), 'catseye');
+    expect(marble.part('orbMaterial'), 'core');
+    expect(of('xp').part('orbMaterial'), 'glow');
+    expect(of('crystal').part('orbStand'), 'ring');
+    expect(of('gem').part('orbShape'), 'facet');
+    expect(followMain['orb'], contains('orbMaterial'));
+    double dia(GameItemDesign d) =>
+        buildItemModel(d).info.game['diameterMm']! as double;
+    expect(dia(marble), 16);
+    expect(dia(marble.withSlider('orbSize', 1)), 48);
+    expect(dia(marble.withSlider('orbSize', -1)), 8);
+    expect(dia(of('bead').withSlider('orbSize', -0.5)), 6);
+    expect(dia(of('crystal')), 150);
+    expect(dia(of('crystal').withSlider('orbSize', 1)), 450);
+    // Squash keeps the orb on the ground, lower and wider.
+    final ball = of('bouncy');
+    double tall(GameItemDesign d) => buildItemModel(d).info.bounds.$2.y;
+    double across(GameItemDesign d) {
+      final (lo, hi) = buildItemModel(d).info.bounds;
+      return hi.x - lo.x;
+    }
+
+    expect(tall(ball.withSlider('orbSquash', -1)), lessThan(tall(ball) * 0.6));
+    expect(tall(ball.withSlider('orbSquash', 1)), greaterThan(tall(ball) * 1.4));
+    expect(across(ball.withSlider('orbSquash', -1)), greaterThan(across(ball)));
+    for (final s in ItemKit.slot('orbShape')!.options) {
+      final m = buildItemModel(ball.withPart('orbShape', s.id));
+      expect(m.info.bounds.$1.y, closeTo(0, 1e-6), reason: s.id);
+      expect(m.info.game['shape'], s.id);
+    }
+    for (var seed = 0; seed < 40; seed++) {
+      final a = ItemKit.shuffle(marble, null, seed);
+      expect(a.family, 'orb');
+      expect(ItemKit.validate(a), isEmpty, reason: '$seed');
+      final m = buildItemModel(a);
+      expect(m.triangleCount, greaterThan(60), reason: '$seed');
+      expect(m.info.bounds.$1.y, closeTo(0, 1e-6), reason: '$seed');
+    }
+  });
+
+  test('orbs: layers inside glass, coats, halos, and what holds them', () {
+    GameItemDesign of(String kind, [Map<String, String> parts = const {}]) =>
+        ItemKit.repair(
+          GameItemDesign(
+            family: 'orb',
+            parts: {'orbKind': kind, 'orbStand': 'none', ...parts},
+          ),
+        );
+    Set<String> names(GameItemDesign d) => {
+      for (final p in buildItemModel(d).pieces) p.name,
+    };
+    // A cat's eye is a real vane inside a clear shell; ribbons are a
+    // layer with its far side; a plain glass marble has a core.
+    expect(names(of('marble')), {'glass', 'vane'});
+    expect(names(of('marble', {'orbPattern': 'twist'})), {
+      'glass',
+      'ribbons',
+      'ribbonsBack',
+    });
+    expect(names(of('marble', {'orbPattern': 'solid'})), {'glass', 'core'});
+    expect(
+      names(of('marble', {'orbMaterial': 'tinted', 'orbPattern': 'solid'})),
+      {'glass', 'wall'},
+    );
+    expect(names(of('shooter')), {'coat', 'body'});
+    expect(names(of('bouncy')), {'body'});
+    expect(names(of('xp')), {'halo', 'haloMid', 'core'});
+    // Every layer keeps its distance from the next.
+    for (final s in ItemKit.slot('orbShape')!.options) {
+      for (final v in const [-1.0, 0.0, 1.0]) {
+        for (final k in const ['bead', 'marble', 'crystal']) {
+          final plan = OrbPlan(
+            of(k, {
+              'orbShape': s.id,
+              'orbPattern': 'twist',
+              'orbMaterial': 'core',
+            }).withSlider('orbSize', v).withSlider('orbSquash', -v),
+          );
+          final why = '$k ${s.id} $v';
+          if (plan.inner == 'none') {
+            expect(plan.onSkin, isTrue, reason: why);
+            continue;
+          }
+          final room = (1 - plan.ribbons) * plan.thin * plan.r;
+          expect(room, greaterThanOrEqualTo(0.00054), reason: why);
+          expect(plan.ribbonsBack, lessThan(plan.ribbons), reason: why);
+        }
+      }
+    }
+    // A glass page is see-through between its ribbons; a solid one is not.
+    bool clearTexels(GameItemDesign d) =>
+        buildItemModel(d).page.any((c) => (c >> 24) & 255 != 255);
+    expect(clearTexels(of('marble', {'orbPattern': 'twist'})), isTrue);
+    expect(clearTexels(of('shooter')), isFalse);
+    // On a stand the orb is held off the ground, above the stand's seat.
+    for (final st in const ['ring', 'cup', 'claw']) {
+      for (final s in ItemKit.slot('orbShape')!.options) {
+        final m = buildItemModel(
+          of('crystal', {'orbStand': st, 'orbShape': s.id}),
+        );
+        final glass = m.pieces.firstWhere((p) => p.name == 'glass');
+        final why = '$st ${s.id}';
+        expect(glass.mesh.bounds[1], greaterThan(0.001), reason: why);
+        expect(m.info.points['seat'], isNotNull, reason: why);
+        expect(m.info.bounds.$1.y, closeTo(0, 1e-6), reason: why);
+        expect(m.info.game['rolls'], isFalse, reason: why);
+      }
+    }
+    // A pile: a few dozen at most, none touching another.
+    for (final (heap, room) in const [(false, 1.54), (true, 1.75)]) {
+      final at = orbPile(room * 2.1, 4, 2.1, heap: heap, seed: 3);
+      expect(at.length, inInclusiveRange(12, 40));
+      for (var i = 0; i < at.length; i++) {
+        for (var j = i + 1; j < at.length; j++) {
+          expect((at[i] - at[j]).length, greaterThan(2.05));
+        }
+      }
+    }
+  });
+
+  test('an orb page: patterns, materials, sparkle and colourways', () {
+    final base = ItemKit.repair(
+      const GameItemDesign(
+        family: 'orb',
+        parts: {
+          'orbKind': 'shooter',
+          'orbPattern': 'solid',
+          'orbMaterial': 'gloss',
+        },
+      ),
+    );
+    List<int> page(GameItemDesign d) => buildItemModel(d).page;
+    final plain = page(base);
+    final seen = <String, List<int>>{};
+    for (final o in ItemKit.slot('orbPattern')!.options) {
+      if (o.id == 'solid') continue;
+      final p = page(base.withPart('orbPattern', o.id).withPart('orbMix', 'three'));
+      expect(p, isNot(plain), reason: o.id);
+      for (final e in seen.entries) {
+        expect(p, isNot(e.value), reason: '${o.id} = ${e.key}');
+      }
+      seen[o.id] = p;
+    }
+    for (final o in ItemKit.slot('orbMaterial')!.options) {
+      if (o.id == 'gloss') continue;
+      expect(page(base.withPart('orbMaterial', o.id)), isNot(plain), reason: o.id);
+    }
+    expect(page(base.withPart('orbSparkle', 'glitter')), isNot(plain));
+    expect(page(base.withPart('orbSparkle', 'aventurine')), isNot(plain));
+    final swirl = base.withPart('orbPattern', 'swirl');
+    expect(page(swirl.withSlider('orbTwist', 1)), isNot(page(swirl)));
+    expect(page(swirl.withSlider('orbDetail', 1)), isNot(page(swirl)));
+    expect(orbColorways.length, greaterThanOrEqualTo(8));
+    expect(orbColorways.where((w) => w.label == 'River Stone'), hasLength(1));
+    final way = ItemKit.repair(withOrbColorway(base, orbColorways[3]));
+    expect(orbColorways[3].isOn(way), isTrue);
+    expect(page(way), isNot(plain));
+  });
+
+  test('an orb exports its own game data', () {
+    ItemModel of(String name) => buildItemModel(
+      ItemKit.presetsOf('orb').firstWhere((p) => p.name == name),
+    );
+    final cat = itemGameJson(of("Classic Cat's Eye"));
+    expect(cat['family'], 'orb');
+    expect(cat['use'], 'marble');
+    expect(cat['material'], 'clear glass');
+    expect(cat['transparent'], isTrue);
+    expect(cat['glow'], isFalse);
+    expect(cat['sizeMm'], closeTo(16, 0.5));
+    expect(cat['throwable'], isTrue);
+    expect(cat['rolls'], isTrue);
+    expect(cat['count'], 1);
+    final xp = itemGameJson(of('XP Orb'));
+    expect(xp['use'], 'xp');
+    expect(xp['glow'], isTrue);
+    expect(xp['glowColor'], '#a8e61d');
+    expect(xp['weightG'], 0);
+    final bouncy = itemGameJson(of('Bouncy Ball'));
+    expect(bouncy['bounces'], isTrue);
+    expect(bouncy['material'], 'rubber');
+    final ball = of('Crystal Ball on a Stand');
+    expect(itemGameJson(ball)['stand'], 'ring');
+    expect(itemGameJson(ball)['use'], 'decor');
+    expect(itemGameJson(ball)['rolls'], isFalse);
+    expect(itemGameJson(ball)['seat'], hasLength(3));
+    expect(itemGameJson(of('Statue Eye'))['use'], 'eye');
+    expect(itemGameJson(of('Ruby Gem'))['use'], 'gem');
+    expect(itemGameJson(of('Ruby Gem'))['rolls'], isFalse);
+    expect(itemGameJson(of('Cannonball'))['use'], 'projectile');
+    expect(itemGameJson(of('Pearl'))['use'], 'treasure');
+    final jar = itemGameJson(of('Jar of Marbles'));
+    expect(jar['holder'], 'jar');
+    expect(jar['count'], inInclusiveRange(24, 40));
+    expect(jar['throwable'], isFalse);
+    expect(jar['opening'], hasLength(3));
+    expect(itemGameJson(of('Bowl of Bouncy Balls'))['holder'], 'bowl');
+    expect(exportItemGlb(of('Jar of Marbles')).length, greaterThan(1000));
+    expect(exportItemGlb(of('XP Orb')).length, greaterThan(1000));
+  });
 }

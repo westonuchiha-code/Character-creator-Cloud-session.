@@ -8,7 +8,8 @@
 /// art) and gems (cuts, clarity, glow, settings), books, and cardboard
 /// boxes (flaps, lids, mailers; open or shut, empty or packed), and
 /// spiky balls (wobbling toys, sensory balls, bombs, grenades, sea mines,
-/// mace heads).
+/// mace heads), and orbs (marbles, beads, bouncy balls, gems, crystal
+/// balls, glowing orbs; on a stand, in a jar or a bowl).
 library;
 
 export 'src/book_pages.dart';

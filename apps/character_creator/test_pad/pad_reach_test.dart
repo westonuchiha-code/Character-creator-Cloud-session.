@@ -604,7 +604,7 @@ void main() {
       }
     }
 
-    // Keys, coins, gems, books, boxes and spiky balls: every page of their categories, on
+    // Keys, coins, gems, books, boxes, spiky balls and orbs: every page of their categories, on
     // two ready-made items each (one with an extra on, one plain; a
     // book read left to right and a manga), and a novel with every book
     // extra on (obi, tabs, clear cover, sticker, library label, tape).
@@ -636,6 +636,10 @@ void main() {
       ('book', ['Spell Tome', 'Robot Manga', 'Loaded Novel']),
       ('box', ['Moving Box', 'Half-Open Parcel', 'Lid Box']),
       ('spikeball', ['Wobble Buzz Ball', 'Sea Mine', 'Cartoon Bomb']),
+      (
+        'orb',
+        ["Classic Cat's Eye", 'Crystal Ball on a Stand', 'Jar of Marbles'],
+      ),
     ]) {
       for (final (ci, c) in itemCategoriesFor(fam).indexed) {
         for (final (pi, p) in c.pages.indexed) {
