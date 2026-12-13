@@ -48,7 +48,7 @@ enum RimStyle {
     mesh => 0.02,
     steelDome => 0.022,
     steelCap => 0.012,
-    fineMesh => 0.009,
+    fineMesh => 0.013,
     _ => 0.011,
   };
 
@@ -73,6 +73,19 @@ enum RimStyle {
     deepDish => (0.044, 0.058),
     _ => (0, 0),
   };
+
+  /// A mesh rim's lattice: how many thin straight spokes lean each way
+  /// round it, how far each leans from the cap to the lip (in steps
+  /// between spokes: 1 crosses its neighbour once, 1.5 twice) and how
+  /// wide each is. (0, 0, 0): not a mesh rim.
+  (int, double, double) get lattice => switch (this) {
+    mesh => (16, 1, 0.014),
+    fineMesh => (22, 1.5, 0.009),
+    _ => (0, 0, 0),
+  };
+
+  /// Its centre cap's radius.
+  double get cap => this == mesh ? 0.058 : centreCap;
 
   /// How much deeper the spokes sit at the hub than at the rim.
   double get concave => switch (this) {
@@ -185,6 +198,13 @@ const archGap = 0.006;
 /// How far a wheel may stand out past the body's side (a little poke).
 const pokeAllowance = 0.012;
 
+/// How far the front wheels steer each way at full lock (radians).
+const steerLock = 35 * math.pi / 180;
+
+/// Gap kept between a tyre and the arch round it while it steers (less
+/// than [archGap]: it may come close, never touch).
+const lockGap = 0.002;
+
 /// Rim edge past the tyre's bead (the flange).
 const _flange = 0.013;
 
@@ -269,6 +289,15 @@ class WheelSpec {
   /// rim).
   double get treadH => tyre == TyreKind.stretched ? 0.82 * h : h;
 
+  /// How far in from the tread's edge the tyre's shoulder starts to turn
+  /// down to the sidewall, and how far down it has come at the edge.
+  double get shoulder => switch (tyre) {
+    TyreKind.slick => 0.018,
+    TyreKind.offroad => 0.006,
+    _ => 0.012,
+  };
+  static const shoulderDrop = 0.016;
+
   /// The rim's bead seat and its lip's outer radius.
   double get bead => inch * 0.0127;
   double get rimRadius => bead + _flange;
@@ -308,7 +337,7 @@ class WheelSpec {
 class WheelProblem {
   const WheelProblem(this.kind, this.by, this.message);
 
-  /// 'tall', 'poke', 'inner' or 'brakes'.
+  /// 'tall', 'poke', 'inner', 'lock' or 'brakes'.
   final String kind;
 
   /// How far over (metres).
@@ -318,14 +347,60 @@ class WheelProblem {
 
 String _mm(double m) => '${(m * 1000).ceil()}';
 
+/// How far [w]'s tyre on the steering arch [a] gets into the arch's
+/// round ([lockGap] kept) as it steers to [steerLock] either way:
+/// metres, at most 0 where it clears.
+///
+/// The wheel turns about an upright line through the stock hub, so a
+/// wheel set further out (or in) swings on a longer arm; the tyre's
+/// corners reach further along the car as it turns, and its top sits
+/// higher in the arch on a lowered car. Measured over the arch's top and
+/// shoulders (from 30° up each side, where the wing comes down over the
+/// tyre); lower down, the opening's ends are left to the standing fit.
+double lockRub(WheelSpec w, ArchMount a) {
+  final limit = a.archRadius - lockGap;
+  final centre = a.hub.y + w.ride, hub = w.reach;
+  final cg = math.cos(w.camber), sg = math.sin(w.camber);
+  const steps = 7, round = 36;
+  var rub = double.negativeInfinity;
+  for (var k = 1; k <= steps; k++) {
+    // (Either way: the tyre's two ends swap.)
+    final d = steerLock * k / steps;
+    final cd = math.cos(d), sd = math.sin(d);
+    // The tyre as built: the tread's edges and, lower, its shoulders'.
+    for (final (rad, zl) in [
+      (w.radius, w.treadH - w.shoulder),
+      (w.radius, w.shoulder - w.treadH),
+      (w.radius - WheelSpec.shoulderDrop, w.treadH),
+      (w.radius - WheelSpec.shoulderDrop, -w.treadH),
+    ]) {
+      for (var i = 0; i < round; i++) {
+        final t = 2 * math.pi * i / round;
+        final xl = rad * math.cos(t), yl = rad * math.sin(t);
+        // Leant by its camber, set out by its offset, then steered.
+        final out = w.offset + zl * cg - yl * sg;
+        final x = xl * cd + out * sd;
+        final dy = hub + yl * cg + zl * sg - centre;
+        if (dy > a.archRadius / 2) {
+          rub = math.max(rub, math.sqrt(x * x + dy * dy) - limit);
+        }
+      }
+    }
+  }
+  return rub;
+}
+
 /// Why [w] does not fit [arches] (empty: it fits). The tyre must clear
 /// the arch's top (the hub rises with a bigger tyre, and drops with the
 /// body), stand out no more than [pokeAllowance] past the side, and keep
-/// clear of the arch's inner wall at the top (camber leans it in); big
-/// brakes must fit inside the rim.
+/// clear of the arch's inner wall at the top (camber leans it in); the
+/// front wheels must still clear their arches steered to full lock
+/// either way ([lockRub]); big brakes must fit inside the rim.
 List<WheelProblem> wheelProblems(WheelSpec w, List<ArchMount> arches) {
   var tall = 0.0, poke = 0.0, inner = 0.0;
+  var lock = 0.0;
   for (final a in arches) {
+    if (a.steers) lock = math.max(lock, lockRub(w, a));
     final hz = a.hub.z.abs();
     final skin = hz + a.maxWheelWidth / 2, wall = skin - a.archWidth;
     // The tyre's round must stay inside the arch's round: its hub sits
@@ -361,6 +436,15 @@ List<WheelProblem> wheelProblems(WheelSpec w, List<ArchMount> arches) {
         'Rubs the inside of the arches by ${_mm(inner)} mm: needs less '
             'width or camber, or more offset',
       ),
+    // (Only what steering adds: a wheel too tall standing straight is
+    // said so above.)
+    if (tall <= 1e-9 && lock > 1e-9)
+      WheelProblem(
+        'lock',
+        lock,
+        'Rubs the arch at full lock by ${_mm(lock)} mm: needs less offset, '
+            'a narrower wheel or more ride height',
+      ),
     if (w.brakes != Brakes.drum && w.caliperOuter + 0.004 > w.barrel)
       WheelProblem(
         'brakes',
@@ -383,6 +467,9 @@ List<CarPiece> buildWheels(WheelSpec w, List<ArchMount> arches) {
     final wheel = _tilted(wheelMesh(w, sign), tilt);
     final b = wheel.bounds;
     final at = Vector3(a.hub.x, -b[1], a.hub.z + sign * w.offset);
+    // A steering wheel turns about the upright line through its stock
+    // hub (set out, it swings on that arm).
+    final kingpin = a.steers ? Vector3(a.hub.x, -b[1], a.hub.z) : null;
     out.add(
       CarPiece(
         'wheel.$id',
@@ -390,6 +477,7 @@ List<CarPiece> buildWheels(WheelSpec w, List<ArchMount> arches) {
         position: at,
         wheel: true,
         axle: tilt.rotated(Vector3(0, 0, 1)),
+        kingpin: kingpin,
       ),
     );
     if (w.rim.open && w.brakes != Brakes.drum) {
@@ -399,6 +487,7 @@ List<CarPiece> buildWheels(WheelSpec w, List<ArchMount> arches) {
           _tilted(caliperMesh(w, sign), tilt),
           position: at.clone(),
           unsprung: true,
+          kingpin: kingpin?.clone(),
         ),
       );
     }
@@ -436,6 +525,9 @@ const wheelSides = 12;
 /// The radius of an open rim's centre cap.
 const centreCap = 0.05;
 
+/// How far behind a mesh rim's face its dark back lies.
+const latticeDepth = 0.014;
+
 /// One wheel: tyre, rim and (behind an open rim) the brake and the
 /// barrel's inside, untilted, round its hub; [sign]: the outer side (-1
 /// left, 1 right).
@@ -453,6 +545,7 @@ class _Wheel {
   static final deep = Fitted(Atlas.rimDeep, density: 90);
   static final dark = Fitted(Atlas.hubDark, density: 90);
   static final iron = Fitted(Atlas.disc, density: 90);
+  static final lip = Fitted(Atlas.rimLip, density: 90);
 
   Vector3 p(double x, double y, double z) => Vector3(x, y, sign * z);
   Vector3 at(int i, double rad, double z, [int sides = n]) {
@@ -505,13 +598,8 @@ class _Wheel {
   }
 
   void tyre() {
-    final r = w.radius, th = w.treadH;
-    final edge = switch (w.tyre) {
-      TyreKind.slick => 0.018,
-      TyreKind.offroad => 0.006,
-      _ => 0.012,
-    };
-    const wall = 0.016, groove = 0.009;
+    final r = w.radius, th = w.treadH, edge = w.shoulder;
+    const wall = WheelSpec.shoulderDrop, groove = 0.009;
     // The tread: each side of the wheel shows half the tread tile, so its
     // pattern runs on round the tyre. Chunky tyres: every other segment a
     // block standing proud of the groove between.
@@ -603,10 +691,11 @@ class _Wheel {
         band(rb, zl, rb - 0.004, zf, polar, -1, 0.3);
         band(rb - 0.004, zf, 0.07, zf + 0.012, polar, 0.2, 1);
         fan(0.07, zf + 0.012, zf + 0.016, polar, 1);
-      case RimStyle.mesh || RimStyle.fineMesh || RimStyle.turbine:
-        // A lip, the dish's wall, the face (a turbine's is concave), a
-        // centre cap.
-        final crown = w.rim == RimStyle.turbine ? -0.01 : 0.004;
+      case RimStyle.mesh || RimStyle.fineMesh:
+        lattice();
+      case RimStyle.turbine:
+        // A lip, the dish's wall, the concave face, a centre cap.
+        const crown = -0.01;
         band(rr, zl, rb, zl, polar, 0, 1);
         band(rb, zl, rb - 0.003, zf, polar, -1, 0.2);
         band(rb - 0.003, zf, 0.06, zf + crown, polar, 0, 1);
@@ -614,6 +703,58 @@ class _Wheel {
         fan(0.045, zf + 0.012, zf + 0.016, polar, 1);
       default:
         open();
+    }
+  }
+
+  /// A mesh rim: a lip, the dish's shadowed wall down to a dark back, a
+  /// centre cap, and over the back a lattice of thin straight spokes,
+  /// half leaning one way in the face's plane, half the other way just
+  /// behind them (a basket weave: they cross, never in one plane). Each
+  /// stops just short of the cap and of the dish's flat sides.
+  void lattice() {
+    final rb = w.barrel, zl = w.zLip, zf = w.zFace;
+    final (count, lean, wide) = w.rim.lattice;
+    final rc = w.rim.cap, rw = rb - 0.003, zb = zf - latticeDepth;
+    band(w.rimRadius, zl, rb, zl, lip, 0, 1);
+    band(rb, zl, rw, zb, deep, -1, 0.2);
+    fan(rw, zb, zb, dark, 1);
+    band(rc, zf + 0.004, rc, zb, side, 1, 0);
+    fan(rc, zf + 0.004, zf + 0.009, polar, 1);
+    // How far out a spoke's corner may reach at the angle [a]: to the
+    // dish's flat side there.
+    final apothem = rw * math.cos(math.pi / n);
+    double reach(double a) {
+      final rel = a / (2 * math.pi / n);
+      final d = (rel - rel.floor() - 0.5).abs() * 2 * math.pi / n;
+      return apothem / math.cos(d) - 0.0015;
+    }
+
+    Vector3 polarAt(double rad, double a, double z) =>
+        p(rad * math.cos(a), rad * math.sin(a), z);
+    final step = 2 * math.pi / count;
+    for (final way in [1.0, -1.0]) {
+      final z = way > 0 ? zf : zf - flushGap;
+      for (var k = 0; k < count; k++) {
+        final a0 = math.pi / 2 + k * step, a1 = a0 + way * lean * step;
+        // Its middle line, and how it lies to the radius at each end
+        // (the spoke is [wide] across, wider measured round the rim).
+        final ri = rc + 0.0015, ro = apothem - 0.0015;
+        final dx = ro * math.cos(a1 - a0) - ri, dy = ro * math.sin(a1 - a0);
+        final along = math.atan2(dy, dx).abs();
+        final di = wide / 2 / (ri * math.cos(along));
+        final dO = wide / 2 / (ro * math.cos((a1 - a0).abs() - along));
+        final rin = rc / math.cos(di) + 0.001;
+        f.face(
+          [
+            polarAt(rin, a0 - di, z),
+            polarAt(reach(a1 - dO), a1 - dO, z),
+            polarAt(reach(a1 + dO), a1 + dO, z),
+            polarAt(rin, a0 + di, z),
+          ],
+          way > 0 ? polar : side,
+          toward: p(0, 0, 1),
+        );
+      }
     }
   }
 

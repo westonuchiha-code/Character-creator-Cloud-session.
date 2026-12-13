@@ -232,7 +232,264 @@ void main() {
     });
   });
 
+  group('steering', () {
+    const rubs = {'wheelSize': '15', 'offset': 'out20', 'ride': 'lowered'};
+
+    test('stock wheels clear their arches at full lock on every body', () {
+      for (final b in carBodies) {
+        final w = CarKit.wheelsOf(CarKit.repair(_car(b.id)));
+        final arches = CarKit.mountsOf(b).arches;
+        expect(arches.where((a) => a.steers), hasLength(2), reason: b.id);
+        for (final a in arches.where((a) => a.steers)) {
+          expect(a.axle, Axle.front);
+          expect(lockRub(w, a), lessThan(0), reason: b.id);
+        }
+      }
+    });
+
+    test('a wheel that fits straight but rubs at full lock is flagged', () {
+      // The same wheels fit at stock height; lowered, they fit standing
+      // straight only.
+      expect(
+        CarKit.wheelFit(
+          _car('hotHatch', {'wheelSize': '15', 'offset': 'out20'}),
+        ),
+        isEmpty,
+      );
+      final p = CarKit.wheelFit(_car('hotHatch', rubs)).single;
+      expect(p.kind, 'lock');
+      expect(p.by, inInclusiveRange(0.002, 0.012));
+      expect(
+        p.message,
+        matches(RegExp(r'^Rubs the arch at full lock by \d+ mm: needs ')),
+      );
+      expect(p.message, contains('ride height'));
+      expect(
+        CarKit.validate(_car('hotHatch', rubs)).single,
+        startsWith('Wheels on the Hot Hatch: Rubs the arch at full lock'),
+      );
+      // A wheel too tall standing straight is said so once, not twice.
+      final tall = CarKit.wheelFit(_car('hotHatch', {'ride': 'slammed'}));
+      expect(tall.map((x) => x.kind), ['tall']);
+    });
+
+    test('size, width, offset either way, camber and ride height count', () {
+      final a = CarKit.mountsOf(CarKit.bodyOf(_car('hotHatch'))).arches
+          .firstWhere((a) => a.steers);
+      double rub(Map<String, String> parts) =>
+          lockRub(CarKit.wheelsOf(_car('hotHatch', parts)), a);
+      final base = rub({'wheelSize': '14'});
+      expect(rub({'wheelSize': '16'}), greaterThan(base));
+      expect(rub({'wheelSize': '14', 'tyreWidth': '185'}), greaterThan(base));
+      expect(rub({'wheelSize': '14', 'offset': 'out20'}), greaterThan(base));
+      expect(rub({'wheelSize': '14', 'offset': 'in20'}), greaterThan(base));
+      expect(rub({'wheelSize': '14', 'ride': 'lowered'}), greaterThan(base));
+      expect(rub({'wheelSize': '14', 'ride': 'raised'}), lessThan(base));
+      expect(
+        rub({'wheelSize': '14', 'camber': 'stance'}),
+        isNot(closeTo(base, 1e-4)),
+      );
+      // Lowering takes exactly its height out of the room at the top...
+      // and the tyre's corners more as they swing.
+      expect(
+        rub({'wheelSize': '14', 'ride': 'lowered'}) - base,
+        inInclusiveRange(0.012, 0.02),
+      );
+    });
+
+    test('repair picks the nearest fix; the creator greys what would rub', () {
+      final d = CarKit.repair(_car('hotHatch', rubs));
+      expect(CarKit.wheelFit(d), isEmpty);
+      // No offset or width clears it lowered: back up to stock height.
+      expect(d.parts['wheelSize'], '15');
+      expect(d.parts['offset'], 'out20');
+      expect(d.parts['ride'], 'stock');
+      expect(
+        CarKit.wheelProblem(d, 'ride', 'lowered'),
+        startsWith('Rubs the arch at full lock by '),
+      );
+      // Where less offset does it, the offset gives way first.
+      final e = CarKit.repair(
+        _car('hotHatch', {
+          'wheelSize': '14',
+          'offset': 'out20',
+          'ride': 'lowered',
+        }),
+      );
+      expect(e.parts['ride'], 'lowered');
+      expect(e.parts['wheelSize'], '14');
+      expect(e.parts['offset'], isNot('out20'));
+      expect(CarKit.wheelFit(e), isEmpty);
+    });
+
+    /// The furthest any vertex of [m]'s front tyres gets past the arch's
+    /// round (over its top and shoulders) steered either way.
+    double worst(CarModel m) {
+      var over = double.negativeInfinity;
+      for (final a in m.mounts.arches.where((a) => a.steers)) {
+        final p = m.pieces.firstWhere(
+          (p) => p.name == 'wheel.${a.axle.name}.${a.side.name}',
+        );
+        final k = p.kingpin!;
+        expect(k.x, a.hub.x);
+        expect(k.z, a.hub.z);
+        final centre = a.hub.y + m.lift;
+        for (var i = -7; i <= 7; i++) {
+          final d = steerLock * i / 7;
+          final c = math.cos(d), s = math.sin(d);
+          for (final v in _points(p)) {
+            final x = v.x - k.x, z = v.z - k.z;
+            final dx = x * c + z * s, dy = v.y - centre;
+            if (dy > a.archRadius / 2) {
+              over = math.max(
+                over,
+                math.sqrt(dx * dx + dy * dy) - a.archRadius,
+              );
+            }
+          }
+        }
+      }
+      return over;
+    }
+
+    test('what repair lets through really clears: the tyres as built', () {
+      for (final b in carBodies) {
+        for (final ask in [..._asks, rubs]) {
+          for (final tyre in TyreKind.values) {
+            final m = buildCarModel(
+              CarKit.repair(_car(b.id, {...ask, 'tyre': tyre.name})),
+            );
+            expect(
+              worst(m),
+              lessThan(-lockGap + 0.0005),
+              reason: '${b.id} $ask $tyre',
+            );
+          }
+        }
+      }
+      // Built as asked, the flagged wheels are in the arch by what the
+      // flag says.
+      final asked = _car('hotHatch', rubs);
+      final by = CarKit.wheelFit(asked).single.by;
+      expect(worst(buildCarModelAsAsked(asked)), closeTo(by - lockGap, 0.0015));
+    });
+
+    test('built as asked keeps wheels that do not fit', () {
+      final asked = _car('hotHatch', {...rubs, 'rim': 'mesh', 'nope': 'x'});
+      final m = buildCarModelAsAsked(asked);
+      expect(m.design.parts['ride'], 'lowered');
+      expect(m.design.parts['rim'], 'mesh');
+      expect(m.design.parts.containsKey('nope'), isFalse);
+      expect(m.lift, -0.02);
+      expect(buildCarModel(asked).design.parts['ride'], 'stock');
+    });
+
+    test('the front wheels steer about their kingpins', () async {
+      final m = buildCarModel(
+        CarKit.repair(
+          _car('hotHatch', {
+            'rim': 'spoke5',
+            'brakes': 'disc',
+            'offset': 'out20',
+          }),
+        ),
+      );
+      final car = await instantiateCar(m);
+      final nodes = car.root.byName();
+      Vector3 at(String name) => nodes[name]!.position.clone();
+      final before = {for (final p in m.pieces) p.name: at(p.name)};
+      for (final angle in [steerLock, -steerLock]) {
+        car.steer(angle);
+        expect(car.steering, angle);
+        for (final p in m.pieces) {
+          final now = at(p.name), was = before[p.name]!;
+          final front = p.name.contains('.front.');
+          if (!front || !(p.wheel || p.unsprung)) {
+            expect(p.kingpin, isNull, reason: p.name);
+            expect(now, was, reason: p.name);
+            continue;
+          }
+          // Still its offset from the kingpin, swung round it.
+          final k = p.kingpin!;
+          expect((now - k).length, closeTo(0.02, 1e-9), reason: p.name);
+          expect(
+            (now - was).length,
+            closeTo(0.04 * math.sin(angle.abs() / 2), 1e-9),
+          );
+          expect(now.y, was.y);
+          // A point on the tyre's front (wheel space +X) turns to the
+          // left for a positive angle (-Z).
+          final nose = nodes[p.name]!.local.transformed3(Vector3(0.2, 0, 0));
+          expect((nose.z - now.z).sign, -angle.sign, reason: p.name);
+          expect(nose.x - now.x, closeTo(0.2 * math.cos(angle), 1e-9));
+        }
+      }
+      // Rolling and steering together; straight again.
+      car.roll(0.7);
+      expect(nodes['wheel.front.right']!.rotation.radians, greaterThan(0.7));
+      expect(nodes['wheel.rear.right']!.rotation.radians, closeTo(0.7, 1e-9));
+      car.roll(0);
+      car.steer(0);
+      for (final p in m.pieces) {
+        expect((at(p.name) - before[p.name]!).length, lessThan(1e-12));
+      }
+      car.dispose();
+    });
+  });
+
   group('build', () {
+    test('mesh rims: a real lattice between the cap and the lip', () {
+      for (final (rim, most) in [
+        (RimStyle.mesh, 2520),
+        (RimStyle.fineMesh, 2620),
+      ]) {
+        final (count, lean, wide) = rim.lattice;
+        expect(count, greaterThanOrEqualTo(16));
+        expect(2 * lean % 1, 0, reason: 'the spokes meet at both ends');
+        expect(wide, inInclusiveRange(0.006, 0.02));
+        expect(rim.open, isFalse);
+        for (final size in ['12', '14', '17']) {
+          final d = CarKit.repair(
+            _car('hotHatch', {'rim': rim.name, 'wheelSize': size}),
+          );
+          final w = CarKit.wheelsOf(d);
+          final m = buildCarModel(d);
+          expect(m.triangleCount, lessThan(most), reason: rim.name);
+          final wheel = m.pieces.firstWhere(
+            (p) => p.name == 'wheel.front.right',
+          );
+          // Its spokes: flat faces in the face's plane and one just
+          // behind it, between the cap and the dish's wall.
+          final v = wheel.mesh.positions, idx = wheel.mesh.indices;
+          final planes = <int, int>{};
+          for (var t = 0; t < idx.length; t += 3) {
+            final zs = [for (var k = 0; k < 3; k++) v[idx[t + k] * 3 + 2]];
+            if ((zs[0] - zs[1]).abs() > 1e-6 || (zs[0] - zs[2]).abs() > 1e-6) {
+              continue;
+            }
+            final rs = [
+              for (var k = 0; k < 3; k++)
+                math.sqrt(
+                  math.pow(v[idx[t + k] * 3], 2) +
+                      math.pow(v[idx[t + k] * 3 + 1], 2),
+                ),
+            ];
+            final lo = rs.reduce(math.min), hi = rs.reduce(math.max);
+            if (lo < rim.cap || hi > w.barrel - 0.003 || lo > hi - 0.03) {
+              continue;
+            }
+            final z = (zs[0] * 1e4).round();
+            planes[z] = (planes[z] ?? 0) + 1;
+          }
+          expect(planes.length, 2, reason: '$planes');
+          expect(planes.values, everyElement(2 * count));
+          final zs = planes.keys.toList()..sort();
+          expect((zs[1] - zs[0]) / 1e4, closeTo(flushGap, 1e-4));
+          expect(zs[1] / 1e4, closeTo(w.zFace, 1e-4));
+        }
+      }
+    });
+
     test('ride height raises the body, not the wheels', () {
       final stock = buildCarModel(CarKit.repair(_car('hotHatch')));
       for (final (ride, mm) in [('lowered', -20), ('raised', 35)]) {

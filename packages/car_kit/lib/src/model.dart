@@ -26,6 +26,7 @@ class CarPiece {
     this.extra = false,
     Vector3? axle,
     this.unsprung = false,
+    this.kingpin,
   }) : position = position ?? Vector3.zero(),
        axle = axle ?? Vector3(0, 0, 1);
   final String name;
@@ -41,6 +42,10 @@ class CarPiece {
   /// It stays with the wheels when the body is raised or lowered (a
   /// brake calliper), not with the body.
   final bool unsprung;
+
+  /// It steers (a front wheel, its calliper): it turns about the upright
+  /// line through this point. Null: it does not.
+  final Vector3? kingpin;
 
   /// See-through (window glass).
   final bool glass;
@@ -63,6 +68,7 @@ class CarPiece {
     extra: extra,
     axle: axle,
     unsprung: unsprung,
+    kingpin: kingpin == null ? null : kingpin! + by,
   );
 }
 
@@ -190,6 +196,7 @@ class Car {
     this._axles,
     this._movers,
     this._page,
+    this._steered,
   );
   final CarModel model;
   final Node root;
@@ -197,6 +204,11 @@ class Car {
   final List<Vector3> _axles;
   final Map<String, Node> _movers;
   final ui.Image? _page;
+
+  /// What steers: each node, where it stands straight ahead and the
+  /// point it turns about.
+  final List<(Node, Vector3, Vector3)> _steered;
+  double _roll = 0, _steer = 0;
 
   /// Each mesh's colours as it was built (the light is baked again when
   /// a piece turns).
@@ -218,10 +230,40 @@ class Car {
   /// Turns the wheels to [angle] (radians; rolling towards +X is
   /// negative).
   void roll(double angle) {
+    _roll = angle;
+    _turnWheels();
+  }
+
+  /// How far the front wheels are steered (radians).
+  double get steering => _steer;
+
+  /// Steers the front wheels (and their callipers) to [angle] (radians;
+  /// to the car's left is positive), each about its kingpin. A view
+  /// state: a design's wheels are checked to clear the arches up to
+  /// `steerLock` either way.
+  void steer(double angle) {
+    _steer = angle;
+    final q = Quaternion.axisAngle(Vector3(0, 1, 0), angle);
+    final c = math.cos(angle), s = math.sin(angle);
+    for (final (n, at, pivot) in _steered) {
+      final d = at - pivot;
+      n.position = pivot + Vector3(d.x * c + d.z * s, d.y, d.z * c - d.x * s);
+      if (!wheels.contains(n)) {
+        n.rotation = q;
+        _rebake(n, q.conjugated());
+      }
+    }
+    _turnWheels();
+  }
+
+  void _turnWheels() {
+    final turn = Quaternion.axisAngle(Vector3(0, 1, 0), _steer);
     for (final (i, w) in wheels.indexed) {
-      final q = Quaternion.axisAngle(_axles[i], angle);
+      final spin = Quaternion.axisAngle(_axles[i], _roll);
+      final q = _steered.any((s) => s.$1 == w) ? turn * spin : spin;
       w.rotation = q;
-      _rebake(w, q);
+      // (The light is baked the way the node is drawn.)
+      _rebake(w, q.conjugated());
     }
   }
 
@@ -278,6 +320,7 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
   };
   final wheels = <Node>[];
   final axles = <Vector3>[];
+  final steered = <(Node, Vector3, Vector3)>[];
   for (final p in model.pieces) {
     final mover = model.movers.where((m) => m.id == p.mover).firstOrNull;
     final n = (movers[p.mover] ?? root).add(
@@ -294,6 +337,7 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
       wheels.add(n);
       axles.add(p.axle);
     }
+    if (p.kingpin case final k?) steered.add((n, p.position.clone(), k));
   }
-  return Car._(model, root, wheels, axles, movers, page);
+  return Car._(model, root, wheels, axles, movers, page, steered);
 }

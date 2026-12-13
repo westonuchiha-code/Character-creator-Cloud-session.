@@ -37,11 +37,13 @@ abstract final class Atlas {
   static const grille = Tex(0, 240, 32, 8);
 
   /// The wheels' small swatches: the rim's paint (spokes' sides), the
-  /// barrel's shadowed inside, the dark back of the barrel, the brake.
+  /// barrel's shadowed inside, the dark back of the barrel, the brake,
+  /// the lip's metal (a mesh rim's lip).
   static const rimPaint = Tex(0, 248, 16, 8);
   static const rimDeep = Tex(16, 248, 16, 8);
   static const hubDark = Tex(32, 248, 16, 8);
   static const disc = Tex(48, 248, 16, 8);
+  static const rimLip = Tex(64, 248, 16, 8);
 
   static const _slots = [
     (240, 96), (240, 112), (240, 128), (224, 144), (240, 144), //

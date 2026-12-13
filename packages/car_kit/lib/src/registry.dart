@@ -414,6 +414,14 @@ abstract final class CarKit {
     'tall': [WheelSlots.size, WheelSlots.ride, WheelSlots.tyre],
     'poke': [WheelSlots.offset, WheelSlots.width, WheelSlots.camber],
     'inner': [WheelSlots.camber, WheelSlots.offset, WheelSlots.width],
+    'lock': [
+      WheelSlots.offset,
+      WheelSlots.width,
+      WheelSlots.ride,
+      WheelSlots.size,
+      WheelSlots.tyre,
+      WheelSlots.camber,
+    ],
     'brakes': [WheelSlots.brakes, WheelSlots.size, WheelSlots.rim],
   };
 

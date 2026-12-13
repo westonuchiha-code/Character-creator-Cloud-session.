@@ -10,7 +10,8 @@
 //
 //   wheels.png  the wheels (MODE=wheels): every rim close up, the tyres,
 //               size, width, offset, camber and ride height at their
-//               extremes on the Hot Hatch beside a person, the arch-fit
+//               extremes on the Hot Hatch beside a person, the front
+//               wheels at full lock (fitting and rubbing), the arch-fit
 //               rules at work, finished combinations, other bodies
 //
 //   flutter test tool/car_sheet_test.dart --dart-define=OUT=/some/dir
@@ -32,13 +33,14 @@ const _headerH = 54.0, _labelH = 40.0, _cellH = 250.0;
 /// Metres seen top to bottom in every cell (one scale for the sheet).
 const _span = 2.3;
 
-void _text(
+double _text(
   ui.Canvas c,
   String s,
   double x,
   double y, {
   double size = 12,
   int color = 0xFFF2F2F4,
+  double width = 1600,
 }) {
   final pb =
       ui.ParagraphBuilder(
@@ -46,8 +48,9 @@ void _text(
         )
         ..pushStyle(ui.TextStyle(color: ui.Color(color)))
         ..addText(s);
-  final p = pb.build()..layout(const ui.ParagraphConstraints(width: 1600));
+  final p = pb.build()..layout(ui.ParagraphConstraints(width: width));
   c.drawParagraph(p, ui.Offset(x, y));
+  return p.height;
 }
 
 /// The labels' font: Inter where it is installed, else Windows' Arial.
@@ -656,6 +659,27 @@ Future<void> _wheelsSheet(String out) async {
       ),
     ],
   ));
+  // Steering: the same wheels at stock height (they fit) and lowered
+  // (they rub at full lock), built as asked, then as repair makes them.
+  CarDesign asked(Map<String, String> parts) {
+    final d = car({});
+    return d.copyWith(parts: {...d.parts, ...parts});
+  }
+
+  const turned = {'rim': 'mesh', 'wheelSize': '15', 'offset': 'out20'};
+  final rubs = asked({...turned, 'ride': 'lowered'});
+  sections.add((
+    'Steering: the front wheels at full lock '
+        '(${(steerLock * 180 / math.pi).round()}° either way), checked to '
+        'clear the arches',
+    [
+      ('15 in, out 20 mm, stock height: right lock', asked(turned), 'steer-'),
+      ('The same from above: left lock', asked(turned), 'steerTop+'),
+      ('15 in, out 20 mm, lowered: right lock', rubs, 'steer-'),
+      ('The same from above: left lock', rubs, 'steerTop+'),
+      ('What repair makes of it', CarKit.repair(rubs), 'steer-'),
+    ],
+  ));
   sections.add((
     'Finished combinations',
     [
@@ -789,6 +813,10 @@ Future<void> _wheelsSheet(String out) async {
     ('Poke 35 mm', {'offset': 'out35'}),
     ('Extreme camber', {'camber': 'extreme'}),
     (
+      'Lowered on 15 in, out 20 mm',
+      {'wheelSize': '15', 'offset': 'out20', 'ride': 'lowered'},
+    ),
+    (
       'Big brakes on 12 in',
       {'wheelSize': '12', 'brakes': 'big', 'rim': 'spoke5'},
     ),
@@ -817,7 +845,7 @@ Future<void> _wheelsSheet(String out) async {
   for (final (_, cells) in sections) {
     h += title + rowH * ((cells.length + cols - 1) ~/ cols);
   }
-  h += title + rules.length * 20 + 20;
+  h += title + rules.length * 20 + 60;
   const w = cw * cols;
   final rec = ui.PictureRecorder();
   final canvas = ui.Canvas(rec);
@@ -849,7 +877,11 @@ Future<void> _wheelsSheet(String out) async {
     y += title;
     for (final (i, (what, d, view)) in cells.indexed) {
       final x = (i % cols) * cw, top = y + (i ~/ cols) * rowH;
-      final c = await buildCar(d);
+      final steers = view.startsWith('steer');
+      final c = steers
+          ? await instantiateCar(buildCarModelAsAsked(d))
+          : await buildCar(d);
+      if (steers) c.steer(view.endsWith('-') ? -steerLock : steerLock);
       final m = c.model;
       final hub = m.pieces.firstWhere((p) => p.name == 'wheel.front.right');
       final b = m.body;
@@ -868,6 +900,20 @@ Future<void> _wheelsSheet(String out) async {
           -0.03,
           0.95,
           hub.position + Vector3(0, 0.04, 0),
+          null,
+        ),
+        'steer-' || 'steer+' => (
+          0.95,
+          -0.16,
+          1.5,
+          hub.position + Vector3(0.05, 0.14, 0),
+          null,
+        ),
+        'steerTop-' || 'steerTop+' => (
+          math.pi / 2,
+          -1.35,
+          2.0,
+          Vector3(hub.position.x - 0.1, 0.5, 0),
           null,
         ),
         'front' => (
@@ -912,13 +958,17 @@ Future<void> _wheelsSheet(String out) async {
       canvas.restore();
       renderer.clearCache();
       _text(canvas, what, x + 8, top + 3, size: 12);
+      final fit = CarKit.wheelFit(d).map((p) => p.message).join('; ');
       _text(
         canvas,
-        '${says(d)}; ${m.triangleCount} tris',
+        steers
+            ? (fit.isEmpty ? 'Fits: clears the arches at full lock' : fit)
+            : '${says(d)}; ${m.triangleCount} tris',
         x + 8,
-        top + 20,
+        steers && fit.isNotEmpty ? top + 17 : top + 20,
         size: 10,
         color: 0xFFDADADF,
+        width: cw - 16,
       );
       c.dispose();
     }
@@ -934,8 +984,7 @@ Future<void> _wheelsSheet(String out) async {
   );
   y += title;
   for (final r in rules) {
-    _text(canvas, r, 12, y, size: 12);
-    y += 20;
+    y += _text(canvas, r, 12, y, size: 12, width: w - 24) + 4;
   }
   final img = await rec.endRecording().toImage(w.round(), h.round());
   final png = await img.toByteData(format: ui.ImageByteFormat.png);

@@ -70,14 +70,16 @@ void paintWheels(
     final ang = math.atan2(dy, dx);
     if (rho > rr) return _tyre(w, rubber, x, y, rho, ang);
     if (rho > rb) {
-      // The lip: a bright rolled edge; a mesh rim's ring of bolts.
+      // The lip: a bright rolled edge; a deep dish's ring of bolts. (A
+      // mesh rim's lip has its own tile.)
+      if (w.rim.lattice.$1 > 0) return surface(lip, x, y, dy, r);
       if (rho > rr - 0.004) return mix(surface(lip, x, y, dy, r), _white, 0.3);
       if (w.rim == RimStyle.steelDome) {
         return shade(surface(face, x, y, dy, r), dy > 0 ? 0.5 : 0.66);
       }
       var c = surface(lip, x, y, dy, r);
-      if (w.rim == RimStyle.mesh || w.rim == RimStyle.deepDish) {
-        final step = 2 * math.pi / (w.rim == RimStyle.mesh ? 24 : 16);
+      if (w.rim == RimStyle.deepDish) {
+        const step = 2 * math.pi / 16;
         final near = (ang / step - (ang / step).round()).abs() * step * rho;
         if ((rho - (rr + rb) / 2).abs() < 0.004 && near < 0.004) {
           c = shade(c, 0.5);
@@ -122,6 +124,12 @@ void paintWheels(
   );
   page.swatch(Atlas.rimDeep, fm ? chrome : enamel, shade(fc, 0.42), 0.1);
   page.swatch(Atlas.hubDark, rubber, 0xFF18181C, 0.08);
+  // The lip's metal, a little brighter than the face.
+  final (lc, lm) = lip;
+  page.fill(Atlas.rimLip, (x, y, u, v) {
+    final c = (lm ? chrome : enamel).tint(lc, x, y, lm ? 0.1 : 0.05);
+    return mix(c, _white, lm ? 0.12 : 0.04);
+  });
   page.fill(Atlas.disc, (x, y, u, v) {
     final tx = x - Atlas.disc.x.toInt(), ty = y - Atlas.disc.y.toInt();
     if (w.brakes == Brakes.drum) {
@@ -225,21 +233,11 @@ int _face(
       if (rho < 0.03) return mix(base, _white, 0.25);
       return rho < 0.07 ? mix(base, _white, 0.12) : base;
     case RimStyle.mesh || RimStyle.fineMesh:
-      // Crossed wires (a fine one: a basket weave): lines out from the
-      // cap leaning each way, crossing between cap and lip, with dark
-      // holes between. Sized for the page's texels.
-      if (rho < 0.045) return _cap(base, color, rho, dx, dy, nut);
-      final fine = w.rim == RimStyle.fineMesh;
-      if (rho > rb - (fine ? 0.005 : 0.006)) return shade(base, 0.6);
-      final n = fine ? 14 : 10, cross = fine ? 2 : 1;
-      final a = ang * n / (2 * math.pi);
-      final t = (rho - 0.045) / (rb - 0.045) * cross;
-      final s1 = (a + t) % 1, s2 = (a - t) % 1;
-      final width = fine ? 0.34 : 0.26;
-      final on1 = s1 < width, on2 = s2 < width;
-      if (!on1 && !on2) return fine ? _hole : shade(_hole, 1.4);
-      if (on1 && on2) return mix(base, _white, 0.22);
-      return on1 ? base : shade(base, 0.78);
+      // The lattice is real spokes (wheels.dart): their metal, plain,
+      // round the cap. The holes are the dark back behind them.
+      final rc = w.rim.cap;
+      if (rho < rc) return _cap(base, color, rho, dx, dy, nut, rc);
+      return base;
     case RimStyle.turbine:
       // Curved vanes round a plain cap.
       if (rho < 0.06) return _cap(base, color, rho, dx, dy, nut);
@@ -276,10 +274,12 @@ int _cap(
   double rho,
   double dx,
   double dy,
-  bool Function(double pitch, double size) nut,
-) {
-  if (rho > centreCap - 0.004) return shade(base, 0.62);
-  if (rho < 0.022) return mix(base, _white, dy > 0 ? 0.35 : 0.15);
-  if (nut(0.034, 0.0065)) return shade(color, 0.42);
+  bool Function(double pitch, double size) nut, [
+  double radius = centreCap,
+]) {
+  final k = radius / centreCap;
+  if (rho > radius - 0.004) return shade(base, 0.62);
+  if (rho < 0.022 * k) return mix(base, _white, dy > 0 ? 0.35 : 0.15);
+  if (nut(0.034 * k, 0.0065)) return shade(color, 0.42);
   return base;
 }

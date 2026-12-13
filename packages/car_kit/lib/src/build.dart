@@ -19,8 +19,24 @@ import 'registry.dart';
 /// Builds [d]'s model. A design that does not validate is built as
 /// [CarKit.repair] makes it. (Until a body's panels are modelled it is
 /// built as its grey box, on real wheels.)
-CarModel buildCarModel(CarDesign d) {
-  final r = CarKit.repair(d);
+CarModel buildCarModel(CarDesign d) => _build(d, true);
+
+/// [d]'s model on the wheels it asks for, even where they do not fit
+/// its arches (to show why: [CarKit.wheelFit]); the rest as
+/// [buildCarModel] builds it.
+CarModel buildCarModelAsAsked(CarDesign d) => _build(d, false);
+
+CarModel _build(CarDesign d, bool fit) {
+  var r = CarKit.repair(d);
+  if (!fit) {
+    r = r.copyWith(
+      parts: {
+        ...r.parts,
+        for (final s in CarKit.wheelSlots)
+          if (s.option(d.parts[s.id] ?? '') != null) s.id: d.parts[s.id]!,
+      },
+    );
+  }
   final body = CarKit.bodyOf(r);
   final mounts = mountsFor(body, r.drive);
   final wheels = WheelSpec.of(r, body);
