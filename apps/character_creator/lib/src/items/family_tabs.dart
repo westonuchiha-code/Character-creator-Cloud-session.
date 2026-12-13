@@ -1,7 +1,7 @@
 part of 'item_tabs.dart';
 
-// The pages of keys, coins, gems, books and boxes (potions are
-// [itemCategories]).
+// The pages of keys, coins, gems, books, boxes and spiky balls (potions
+// are [itemCategories]).
 
 /// A key: the type (family and bow), the bow, the stem, the bit, the
 /// metal and what hangs on its ring.
@@ -384,6 +384,118 @@ final List<ItemCategory> boxCategories = [
       ],
     ),
   ], area: 'marks'),
+];
+
+/// A spiky ball: the type (family and kind), the ball (body, size and
+/// colours), its spikes (type, how many, shape, colours), its finish and
+/// colourway, and its fitting (fuse, pin, chain, haft).
+final List<ItemCategory> spikeballCategories = [
+  ItemCategory('type', 'Type', Icons.category_outlined, [
+    ItemPage('Type', 'item', _typeRows),
+  ], area: 'type'),
+  ItemCategory('ball', 'Ball', Icons.circle_outlined, [
+    ItemPage(
+      'Ball',
+      'item',
+      (c) => [
+        ?_slot(c, 'spikeBody', 'item'),
+        ?_slider(c, 'spikeSize'),
+        ..._colours(c, const ['spikeBall', 'spikeBand']),
+        NoteRow(
+          'From a 10 cm toy to a metre-wide sea mine: the kind sets the '
+          'size, the slider takes it from about half to twice that.',
+        ),
+      ],
+    ),
+  ], area: 'body'),
+  ItemCategory('spikes', 'Spikes', Icons.brightness_7_outlined, [
+    ItemPage(
+      'Spikes',
+      'label',
+      (c) => [
+        ?_slot(c, 'spikeType', 'label'),
+        ?_slot(c, 'spikeLayout', 'item'),
+        if (c.d.part('spikeFitting') != 'none' &&
+            c.d.part('spikeLayout') != 'none')
+          NoteRow('A spike where the fitting goes is left out.'),
+      ],
+    ),
+    ItemPage(
+      'Shape',
+      'label',
+      (c) => [
+        ..._sliders(c, const [
+          'spikeLength',
+          'spikeThick',
+        ], 'This ball has no spikes.'),
+        if (c.d.part('spikeLayout') != 'none')
+          NoteRow('Crowded spikes are made thinner so they never touch.'),
+      ],
+    ),
+    ItemPage(
+      'Colours',
+      'item',
+      (c) => [
+        ..._optional(c, 'spikeMix', 'item', 'This ball has no spikes.'),
+        ..._colours(c, const [
+          'spikeA',
+          'spikeB',
+          'spikeC',
+          'spikeD',
+          'spikeCollar',
+        ]),
+      ],
+    ),
+  ], area: 'spikes'),
+  ItemCategory('finish', 'Finish', Icons.palette_outlined, [
+    ItemPage(
+      'Finish',
+      'item',
+      (c) => [
+        ?_slot(c, 'spikeFinish', 'item'),
+        ?_slider(c, 'spikeWear'),
+        NoteRow(
+          'Wear scuffs plastic, rusts iron and chips painted metal.',
+        ),
+      ],
+    ),
+    ItemPage(
+      'Colourway',
+      'item',
+      (c) => [
+        _row(
+          c,
+          'Colourway',
+          [
+            for (final w in spikeColorways)
+              (
+                w.label,
+                ItemKit.repair(withSpikeColorway(c.d, w)),
+                w.isOn(c.d),
+              ),
+          ],
+          shot: 'item',
+          id: 'colourway',
+        ),
+        ..._colours(c, const ['spikeBall', 'spikeA']),
+      ],
+    ),
+  ], area: 'finish'),
+  ItemCategory('fitting', 'Fitting', Icons.local_fire_department_outlined, [
+    ItemPage(
+      'Fitting',
+      'cap',
+      (c) => [
+        ?_slot(c, 'spikeFitting', 'cap'),
+        ..._colours(c, const ['spikeFit']),
+        NoteRow(
+          'A game is told what it is for (toy, bomb, grenade, mine or '
+          'mace), whether it can be thrown and where its fuse, ring, '
+          'chain or grip is.',
+        ),
+      ],
+    ),
+  ], area: 'fitting'),
 ];
 
 /// A slot's row when the item has a choice there, or a note why not.

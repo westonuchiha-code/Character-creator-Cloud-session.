@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:item_kit/item_kit.dart';
+import 'package:item_kit/src/spikeball_build.dart' show SpikeBody;
 
 Map<String, Object?> _glbJson(Uint8List glb) {
   final bd = ByteData.sublistView(glb);
@@ -567,5 +568,170 @@ void main() {
     );
     expect(stack.info.game['boxes'], 4);
     expect(stack.info.game['surfaceTop'], isNull);
+  });
+
+  test('spiky balls: spikes stand on their seats and never meet', () {
+    expect(familyOf('spikeball').ready, isTrue);
+    expect(ItemKit.presetsOf('spikeball').length, greaterThanOrEqualTo(10));
+    for (final d in ItemKit.presetsOf('spikeball')) {
+      expect(ItemKit.validate(d), isEmpty, reason: d.name);
+    }
+    var built = 0;
+    for (final k in spikeKinds) {
+      for (final t in ItemKit.slot('spikeType')!.options) {
+        for (final l in spikeLayouts) {
+          for (final v in const [-1.0, 1.0]) {
+            final d = ItemKit.repair(
+              GameItemDesign(
+                name: '${k.id} ${t.id} $l $v',
+                family: 'spikeball',
+                parts: {'spikeKind': k.id, 'spikeType': t.id, 'spikeLayout': l},
+                sliders: {'spikeSize': v, 'spikeLength': v, 'spikeThick': v},
+              ),
+            );
+            final plan = SpikePlan(d);
+            final why = d.name;
+            expect(
+              plan.spikes.length + plan.dropped,
+              spikeDirections(l).length,
+              reason: why,
+            );
+            final body = SpikeBody(plan);
+            // Every foot fits on its flat seat.
+            for (final room in body.footRoom) {
+              expect(room, greaterThanOrEqualTo(0), reason: why);
+            }
+            if (plan.fitting != 'none') {
+              expect(body.fitRoom, greaterThanOrEqualTo(0), reason: why);
+            }
+            // Each spike keeps to its own cone from the middle: no two
+            // meet, and none meets the fitting.
+            final env = [for (final c in body.footC) plan.envelope(c)];
+            for (var i = 0; i < plan.spikes.length; i++) {
+              for (var j = i + 1; j < plan.spikes.length; j++) {
+                expect(
+                  env[i] + env[j],
+                  lessThan(angleOf(plan.spikes[i].dir, plan.spikes[j].dir)),
+                  reason: why,
+                );
+              }
+              for (final (dir, half) in plan.fitCones) {
+                expect(
+                  env[i] + half,
+                  lessThan(angleOf(plan.spikes[i].dir, dir)),
+                  reason: why,
+                );
+              }
+            }
+            if ((built++).isEven && v > 0) {
+              final m = buildItemModel(d);
+              expect(m.info.bounds.$1.y, closeTo(0, 1e-6), reason: why);
+              expect(m.info.game['spikes'], plan.spikes.length, reason: why);
+              expect(m.info.game['use'], k.use, reason: why);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  test('a spiky ball kind brings its parts; sliders size it', () {
+    final mine = ItemKit.repair(
+      const GameItemDesign(family: 'spikeball', parts: {'spikeKind': 'mine'}),
+    );
+    expect(mine.part('spikeFinish'), 'rusty');
+    expect(mine.part('spikeFitting'), 'chain');
+    expect(mine.part('spikeType'), 'prong');
+    expect(followMain['spikeball'], contains('spikeFitting'));
+    final toy = ItemKit.repair(
+      const GameItemDesign(family: 'spikeball', parts: {'spikeKind': 'toy'}),
+    );
+    double dia(GameItemDesign d) =>
+        buildItemModel(d).info.game['diameterMm']! as double;
+    expect(dia(toy), 100);
+    expect(dia(toy.withSlider('spikeSize', 1)), 230);
+    expect(dia(toy.withSlider('spikeSize', -1)), 45);
+    expect(dia(mine), 900);
+    double len(GameItemDesign d) => SpikePlan(d).spikeLength;
+    expect(len(toy.withSlider('spikeLength', 1)), greaterThan(len(toy)));
+    expect(len(toy.withSlider('spikeLength', -1)), lessThan(len(toy)));
+    double foot(GameItemDesign d) => SpikePlan(d).foot;
+    expect(foot(toy.withSlider('spikeThick', -1)), lessThan(foot(toy)));
+    // (Crowded spikes are narrowed to fit.)
+    final crowd = toy.withPart('spikeLayout', '20').withSlider('spikeThick', 1);
+    expect(foot(crowd), lessThan(foot(toy.withSlider('spikeThick', 1))));
+    // Mixed colours go round the spikes in turn.
+    expect(
+      {for (final s in SpikePlan(toy).spikes) s.colour},
+      {0, 1, 2, 3},
+    );
+    expect(
+      {for (final s in SpikePlan(toy.withPart('spikeMix', 'two')).spikes) s.colour},
+      {0, 1},
+    );
+    for (var seed = 0; seed < 30; seed++) {
+      final a = ItemKit.shuffle(toy, null, seed);
+      expect(a.family, 'spikeball');
+      expect(ItemKit.validate(a), isEmpty, reason: '$seed');
+      expect(buildItemModel(a).triangleCount, greaterThan(100));
+    }
+  });
+
+  test('a spiky ball page: bodies, finishes and colourways', () {
+    final base = ItemKit.repair(
+      const GameItemDesign(
+        family: 'spikeball',
+        parts: {'spikeKind': 'toy', 'spikeBody': 'smooth'},
+      ),
+    );
+    List<int> page(GameItemDesign d) => buildItemModel(d).page;
+    final plain = page(base);
+    expect(plain.every((c) => (c >> 24) & 255 == 255), isTrue);
+    for (final (slot, option) in const [
+      ('spikeBody', 'emboss'),
+      ('spikeBody', 'ridges'),
+      ('spikeBody', 'halves'),
+      ('spikeFinish', 'soft'),
+      ('spikeFinish', 'rusty'),
+      ('spikeFinish', 'military'),
+      ('spikeFinish', 'cast'),
+    ]) {
+      expect(page(base.withPart(slot, option)), isNot(plain), reason: option);
+    }
+    expect(page(base.withSlider('spikeWear', 1)), isNot(plain));
+    expect(spikeColorways.length, greaterThanOrEqualTo(8));
+    expect(spikeColorways.where((w) => w.label == 'Olive Drab'), hasLength(1));
+    final way = ItemKit.repair(withSpikeColorway(base, spikeColorways[4]));
+    expect(spikeColorways[4].isOn(way), isTrue);
+    expect(page(way), isNot(plain));
+  });
+
+  test('a spiky ball exports its own game data', () {
+    ItemModel of(String name) => buildItemModel(
+      ItemKit.presetsOf('spikeball').firstWhere((p) => p.name == name),
+    );
+    final mine = itemGameJson(of('Sea Mine'));
+    expect(mine['family'], 'spikeball');
+    expect(mine['use'], 'mine');
+    expect(mine['explosive'], isTrue);
+    expect(mine['contactFuse'], isTrue);
+    expect(mine['throwable'], isFalse);
+    expect(mine['material'], 'rusty iron');
+    expect(mine['chainEnd'], hasLength(3));
+    final bomb = itemGameJson(of('Cartoon Bomb'));
+    expect(bomb['lit'], isTrue);
+    expect(bomb['throwable'], isTrue);
+    expect(bomb['fuseTip'], hasLength(3));
+    expect(bomb['spikes'], 0);
+    final mace = of('Spiked Mace Head');
+    expect(itemGameJson(mace)['sharp'], isTrue);
+    expect(mace.info.points['grip'], isNotNull);
+    expect(mace.info.hold, mace.info.points['grip']);
+    final toy = itemGameJson(of('Wobble Buzz Ball'));
+    expect(toy['use'], 'toy');
+    expect(toy['bounces'], isTrue);
+    expect(toy['diameterMm'], 100);
+    expect(itemGameJson(of('Pineapple Grenade'))['pinRing'], hasLength(3));
+    expect(exportItemGlb(of('Morning Star')).length, greaterThan(1000));
   });
 }

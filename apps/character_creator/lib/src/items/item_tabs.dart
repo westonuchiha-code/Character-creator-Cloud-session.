@@ -50,6 +50,7 @@ List<ItemCategory> itemCategoriesFor(String family) => switch (family) {
   'gem' => gemCategories,
   'book' => bookCategories,
   'box' => boxCategories,
+  'spikeball' => spikeballCategories,
   _ => itemCategories,
 };
 

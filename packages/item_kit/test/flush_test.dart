@@ -2,6 +2,7 @@
 // container with every cap it takes (with a label, liquid and floaties),
 // every book type with every spine it takes (at its size extremes),
 // every box type in every state it takes (contents, sizes),
+// every spiky ball's spike type, layout and fitting (sizes, bodies),
 // and every ready-made item: each drawn alone from 16 turns at 3 heights
 // (48 views), the engine's order against a depth-buffered drawing of the
 // same triangles. Wrong pixels per 10000 must stay under [_limit], and no
@@ -246,13 +247,73 @@ Iterable<GameItemDesign> boxCombos() sync* {
   }
 }
 
+/// Spiky balls: every spike type with every layout, on each body (in
+/// turn), at the size, length and thickness extremes; and every fitting
+/// with every layout and type it can meet.
+Iterable<GameItemDesign> spikeCombos() sync* {
+  const bodies = ['smooth', 'emboss', 'ridges', 'halves'];
+  const finishes = ['gloss', 'soft', 'rusty', 'military', 'cast'];
+  const mixes = ['one', 'two', 'four'];
+  var i = 0;
+  for (final t in ItemKit.slot('spikeType')!.options) {
+    for (final l in spikeLayouts) {
+      for (final v in const [-1.0, 0.0, 1.0]) {
+        i++;
+        yield ItemKit.repair(
+          GameItemDesign(
+            name: 'spike:${t.id}+$l+$v',
+            family: 'spikeball',
+            parts: {
+              'spikeKind': 'toy',
+              'spikeType': t.id,
+              'spikeLayout': l,
+              'spikeBody': bodies[i % 4],
+              'spikeFinish': finishes[i % 5],
+              'spikeMix': mixes[i % 3],
+            },
+            sliders: {
+              'spikeSize': v,
+              'spikeLength': i.isEven ? v : -v,
+              'spikeThick': v,
+              'spikeWear': (i % 3) / 2,
+            },
+          ),
+        );
+      }
+    }
+  }
+  for (final f in ItemKit.slot('spikeFitting')!.options) {
+    if (f.id == 'none') continue;
+    for (final l in spikeLayouts) {
+      for (final v in const [-1.0, 1.0]) {
+        i++;
+        final t = ItemKit.slot('spikeType')!.options[i % 5].id;
+        yield ItemKit.repair(
+          GameItemDesign(
+            name: 'spike:${f.id}+$t+$l+$v',
+            family: 'spikeball',
+            parts: {
+              'spikeKind': 'bomb',
+              'spikeFitting': f.id,
+              'spikeType': t,
+              'spikeLayout': l,
+              'spikeBody': bodies[i % 4],
+            },
+            sliders: {'spikeSize': v, 'spikeLength': v, 'spikeThick': v},
+          ),
+        );
+      }
+    }
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test('every container and cap, and the ready-made items, draw in order', () async {
     final out = StringBuffer();
     final bad = <String>[];
     final only = Platform.environment['FLUSH_ONLY'];
-    for (final d in [...everyCombo(), ...familyCombos(), ...bookCombos(), ...boxCombos(), ...gameItemPresets]) {
+    for (final d in [...everyCombo(), ...familyCombos(), ...bookCombos(), ...boxCombos(), ...spikeCombos(), ...gameItemPresets]) {
       if (only != null && !d.name.contains(only)) continue;
       final v = await buildItemNode(d);
       final scene = Scene(sky: 0xFF000000)..root.add(v.root);

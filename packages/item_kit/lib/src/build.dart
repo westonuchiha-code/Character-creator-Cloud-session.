@@ -22,6 +22,7 @@ import 'keys.dart';
 import 'model.dart';
 import 'paint.dart';
 import 'registry.dart';
+import 'spikeball_build.dart';
 
 /// The space between two layers (glass and liquid, glass and label, a
 /// cap and its neck): more than the sort slack and the flat-layer check.
@@ -40,6 +41,7 @@ ItemModel buildItem(GameItemDesign raw, FacetLook look) {
     'gem' => buildGem(d, look),
     'book' => buildBook(d, look),
     'box' => buildBox(d, look),
+    'spikeball' => buildSpikeBall(d, look),
     _ => _Builder(d, look).build(),
   };
 }

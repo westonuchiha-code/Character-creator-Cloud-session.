@@ -11,10 +11,12 @@ import 'boxes.dart';
 import 'containers.dart';
 import 'design.dart';
 import 'families.dart';
+import 'spikeballs.dart';
 
 export 'books.dart';
 export 'boxes.dart';
 export 'families.dart';
+export 'spikeballs.dart';
 
 /// A family of items (the Item Creator's first page). Only [ready] ones
 /// can be made yet; the rest are listed as coming.
@@ -43,6 +45,13 @@ const itemFamilies = <ItemFamily>[
   ItemFamily('gem', 'Gems', ready: true, main: 'cut', noun: 'Gem'),
   ItemFamily('book', 'Books', ready: true, main: 'bookType', noun: 'Book'),
   ItemFamily('box', 'Boxes', ready: true, main: 'boxType', noun: 'Box'),
+  ItemFamily(
+    'spikeball',
+    'Spiky balls',
+    ready: true,
+    main: 'spikeKind',
+    noun: 'Ball',
+  ),
   ItemFamily('chest', 'Chests'),
   ItemFamily('accessory', 'Accessories'),
   ItemFamily('food', 'Food'),
@@ -239,6 +248,7 @@ final List<ItemSlot> itemSlots = [
   ...gemSlots,
   ...bookSlots,
   ...boxSlots,
+  ...spikeSlots,
 ];
 
 final List<ItemSlot> _potionSlots = [
@@ -396,6 +406,7 @@ final List<ItemChannel> itemChannels = [
   ...gemChannels,
   ...bookChannels,
   ...boxChannels,
+  ...spikeChannels,
 ];
 
 final List<ItemChannel> _potionChannels = [
@@ -436,6 +447,7 @@ final List<ItemSlider> itemSliders = [
   ...gemSliders,
   ...bookSliders,
   ...boxSliders,
+  ...spikeSliders,
 ];
 
 final List<ItemSlider> _potionSliders = [
@@ -513,6 +525,7 @@ final List<GameItemDesign> gameItemPresets = [
   ...gemPresets,
   ...bookPresets,
   ...boxPresets,
+  ...spikePresets,
 ];
 
 final List<GameItemDesign> _potionPresets = [

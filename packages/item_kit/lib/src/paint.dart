@@ -27,6 +27,7 @@ part 'book_paint.dart';
 part 'box_paint.dart';
 part 'cover_ornaments.dart';
 part 'cover_studio.dart';
+part 'spikeball_paint.dart';
 part 'treasure_paint.dart';
 
 /// The page's size in PS1 texels.

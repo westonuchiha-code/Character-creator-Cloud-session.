@@ -328,7 +328,7 @@ String? familyDefault(String slot, GameItemDesign d) {
     'coinFinish' => pog ? 'card' : 'gold',
     'faceStyle' => pog ? 'printed' : 'stamped',
     'faceBg' => pog ? 'burst' : 'plain',
-    _ => bookDefault(slot, d),
+    _ => bookDefault(slot, d) ?? spikeDefault(slot, d),
   };
 }
 
@@ -340,6 +340,7 @@ const followMain = <String, List<String>>{
   'gem': ['setting'],
   'book': bookFollowMain,
   'box': boxFollowMain,
+  'spikeball': spikeFollowMain,
   'potion': ['cap', 'material'],
 };
 

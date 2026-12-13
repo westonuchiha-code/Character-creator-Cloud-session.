@@ -352,6 +352,7 @@ class ItemHomeState extends State<ItemHome>
       'gem' => Icons.diamond,
       'book' => Icons.menu_book,
       'box' => Icons.inventory_2,
+      'spikeball' => Icons.brightness_7,
       _ => Icons.local_drink,
     };
     Widget art(GameItemDesign r) =>
@@ -491,6 +492,8 @@ class ItemHomeState extends State<ItemHome>
       ('book', 'cap') => 'Spine',
       ('box', 'label') => 'Front',
       ('box', 'cap') => 'From above',
+      ('spikeball', 'label') => 'Close up',
+      ('spikeball', 'cap') => 'Fitting',
       _ => _viewNames[v] ?? v,
     };
   }

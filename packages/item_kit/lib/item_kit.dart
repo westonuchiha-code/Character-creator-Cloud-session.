@@ -6,7 +6,9 @@
 /// `.item.json` sidecar). Then keys (swappable bows, collars, shafts,
 /// bits, metals, key rings), coins (shapes, rims, stamped or printed POG
 /// art) and gems (cuts, clarity, glow, settings), books, and cardboard
-/// boxes (flaps, lids, mailers; open or shut, empty or packed).
+/// boxes (flaps, lids, mailers; open or shut, empty or packed), and
+/// spiky balls (wobbling toys, sensory balls, bombs, grenades, sea mines,
+/// mace heads).
 library;
 
 export 'src/book_pages.dart';
