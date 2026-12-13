@@ -15,5 +15,12 @@ export 'src/design.dart';
 export 'src/glb_export.dart';
 export 'src/item_json.dart';
 export 'src/model.dart';
-export 'src/paint.dart' show CoverImage, CoverSide, bookTabColours, paintCover;
+export 'src/paint.dart'
+    show
+        CoverImage,
+        CoverSide,
+        bookTabColours,
+        coverEmblemIds,
+        coverPaletteSize,
+        paintCover;
 export 'src/registry.dart';

@@ -289,6 +289,14 @@ const bookEmblems = <ItemOption>[
   ItemOption('flower', 'Flower'),
   ItemOption('skull', 'Skull'),
   ItemOption('sun', 'Sun'),
+  ItemOption('lamp', 'Lantern'),
+  ItemOption('key', 'Key'),
+  ItemOption('gear', 'Cog'),
+  ItemOption('wave', 'Wave'),
+  ItemOption('moth', 'Moth'),
+  ItemOption('skyline', 'Skyline'),
+  ItemOption('crest', 'Crest'),
+  ItemOption('compass', 'Compass star'),
 ];
 
 final List<ItemSlot> bookSlots = [
@@ -603,7 +611,7 @@ final List<ItemChannel> bookChannels = [
   const ItemChannel(
     'bookAccent',
     'Accent',
-    0xFFD4A21F,
+    0xFFD9A32A,
     area: 'cover',
     family: 'book',
   ),
@@ -633,7 +641,7 @@ final List<ItemChannel> bookChannels = [
   ItemChannel(
     'bookRibbon',
     'Ribbon',
-    0xFFD23A2E,
+    0xFFC8402E,
     area: 'extra',
     family: 'book',
     when: (d) => d.part('bookRibbon') == 'ribbon',
@@ -641,7 +649,7 @@ final List<ItemChannel> bookChannels = [
   ItemChannel(
     'bookObi',
     'Obi',
-    0xFFFFE36E,
+    0xFFF0C445,
     area: 'extra',
     family: 'book',
     when: (d) => d.part('bookObi') == 'obi',
@@ -649,7 +657,7 @@ final List<ItemChannel> bookChannels = [
   ItemChannel(
     'bookTabs',
     'Tabs',
-    0xFF19D3F0,
+    0xFF2A9DB5,
     area: 'extra',
     family: 'book',
     when: (d) => d.part('bookTabs') == 'tabs',
@@ -657,7 +665,7 @@ final List<ItemChannel> bookChannels = [
   ItemChannel(
     'bookSticker',
     'Sticker',
-    0xFFFF8A1F,
+    0xFFE8761E,
     area: 'extra',
     family: 'book',
     when: (d) => d.part('bookSticker') == 'price',
@@ -905,37 +913,40 @@ GameItemDesign withPageRemoved(GameItemDesign d, int index) {
 
 // ------------------------------------------------------------ colourways
 
-/// Bold colours for covers; the last is the one faithful, muted set.
+/// Colours for covers: the deep colours of real bindings (oxblood,
+/// bottle green, navy, plum, saffron) set against bold accents, and a
+/// few brighter ones of the city's own; the last is the one faithful,
+/// muted set.
 const bookColorways = <ItemColorway>[
-  ItemColorway('Grape Soda', {
-    'bookCover': 0xFF8A4BFF, 'bookAccent': 0xFFA8E61D, 'bookInk': 0xFFF4EFE2, //
+  ItemColorway('Oxblood & Seaglass', {
+    'bookCover': 0xFF7A1F26, 'bookAccent': 0xFF4FC4B0, 'bookInk': 0xFFF2E4C4, //
   }),
-  ItemColorway('Lime Pulp', {
-    'bookCover': 0xFFA8E61D, 'bookAccent': 0xFFFF3EA5, 'bookInk': 0xFF26262B, //
+  ItemColorway('Bottle & Coral', {
+    'bookCover': 0xFF1E5440, 'bookAccent': 0xFFF0714F, 'bookInk': 0xFFF3E6C0, //
   }),
-  ItemColorway('Hot Cyan', {
-    'bookCover': 0xFF19D3F0, 'bookAccent': 0xFFFF8A1F, 'bookInk': 0xFF26262B, //
+  ItemColorway('Midnight Marigold', {
+    'bookCover': 0xFF1F2B5C, 'bookAccent': 0xFFF0AE1E, 'bookInk': 0xFFF4EAD0, //
   }),
-  ItemColorway('Tangerine Noir', {
-    'bookCover': 0xFF26262B, 'bookAccent': 0xFFFF8A1F, 'bookInk': 0xFFF2E26B, //
+  ItemColorway('Plum Absinthe', {
+    'bookCover': 0xFF52265A, 'bookAccent': 0xFFC4D63C, 'bookInk': 0xFFF2E3D6, //
   }),
-  ItemColorway('Bubblegum', {
-    'bookCover': 0xFFF58BB4, 'bookAccent': 0xFF2D6BFF, 'bookInk': 0xFFF4EFE2, //
+  ItemColorway('Saffron & Ink', {
+    'bookCover': 0xFFD9952A, 'bookAccent': 0xFF1F3470, 'bookInk': 0xFF1E1B26, //
   }),
-  ItemColorway('Teal Custard', {
-    'bookCover': 0xFF2AA39A, 'bookAccent': 0xFFFFE36E, 'bookInk': 0xFFF4EFE2, //
+  ItemColorway('Vermilion Teal', {
+    'bookCover': 0xFFC8452E, 'bookAccent': 0xFF16606A, 'bookInk': 0xFFF7E9C8, //
   }),
-  ItemColorway('Blood Ink', {
-    'bookCover': 0xFF8B0F1E, 'bookAccent': 0xFF19D3F0, 'bookInk': 0xFFF4EFE2, //
+  ItemColorway('Petrol Rose', {
+    'bookCover': 0xFF14586C, 'bookAccent': 0xFFF08CA6, 'bookInk': 0xFFF5EAD2, //
   }),
-  ItemColorway('Cobalt Flame', {
-    'bookCover': 0xFF2D6BFF, 'bookAccent': 0xFFFF3EA5, 'bookInk': 0xFFFFE36E, //
+  ItemColorway('Ultraviolet Citrus', {
+    'bookCover': 0xFF4A38B0, 'bookAccent': 0xFFEADB3A, 'bookInk': 0xFFF4EFE2, //
   }),
-  ItemColorway('Mint Cherry', {
-    'bookCover': 0xFFA9E6C9, 'bookAccent': 0xFFD23A2E, 'bookInk': 0xFF26262B, //
+  ItemColorway('Signal Orange', {
+    'bookCover': 0xFFE2671C, 'bookAccent': 0xFF23242C, 'bookInk': 0xFF1E1B26, //
   }),
   ItemColorway('Old Library', {
-    'bookCover': 0xFF3B1A12, 'bookAccent': 0xFFD4A21F, 'bookInk': 0xFFE6D9A8, //
+    'bookCover': 0xFF3B2418, 'bookAccent': 0xFFB48C3C, 'bookInk': 0xFFE2D4AA, //
   }),
 ];
 
@@ -963,46 +974,51 @@ final List<GameItemDesign> bookPresets = [
     'novel',
     'Moss & Lantern',
     {
-      'bookBorder': 'double', 'bookRibbon': 'ribbon', 'bookEmblem': 'none', //
+      'bookLayout': 'title_top_frame', 'bookLetters': 'foil', //
+      'bookMaterial': 'cloth', 'bookRibbon': 'ribbon', 'bookEmblem': 'lamp',
     },
     colors: {
-      'bookCover': 0xFF8B0F1E,
-      'bookAccent': 0xFF19D3F0,
-      'bookInk': 0xFFF4EFE2,
-      'bookRibbon': 0xFFFFE36E,
+      'bookCover': 0xFF1E5440,
+      'bookAccent': 0xFFF0714F,
+      'bookInk': 0xFFF3E6C0,
+      'bookMetal': 0xFFD9A93A,
+      'bookRibbon': 0xFFF0714F,
     },
+    sliders: {'bookWear': 0.3},
   ),
   _b(
     'Paperback',
     'paperback',
     'Neon Orchard',
     {
-      'bookEmblem': 'sun', 'bookLayout': 'band', //
+      'bookLayout': 'full_illustration', 'bookLetters': 'ink', //
     },
     colors: {
-      'bookCover': 0xFF19D3F0,
-      'bookAccent': 0xFFFF3EA5,
-      'bookInk': 0xFF26262B,
+      'bookCover': 0xFF4A38B0,
+      'bookAccent': 0xFFF0AE1E,
+      'bookInk': 0xFFF4EAD0,
       'bookPages': 0xFFE6D9A8,
     },
-    sliders: {'bookWear': 0.35},
+    sliders: {'bookWear': 0.5},
   ),
   _b(
     'Spell Tome',
     'tome',
     'Ashen Tides',
     {
-      'bookEmblem': 'eye', 'bookBorder': 'line', 'bookCorners': 'caps', //
+      'bookLayout': 'emblem_center', 'bookLetters': 'foil', //
+      'bookEmblem': 'eye', 'bookCorners': 'caps',
       'bookClosure': 'clasp', 'bookEdges': 'gilded', 'bookRibbon': 'ribbon',
     },
     colors: {
-      'bookCover': 0xFF3B1A12,
-      'bookAccent': 0xFFD4A21F,
-      'bookInk': 0xFFE6D9A8,
+      'bookCover': 0xFF3B2418,
+      'bookAccent': 0xFF7A1F26,
+      'bookInk': 0xFFE2D4AA,
       'bookPages': 0xFFD8CDB4,
       'bookMetal': 0xFFD9A93A,
-      'bookRibbon': 0xFFD23A2E,
+      'bookRibbon': 0xFFC8402E,
     },
+    sliders: {'bookWear': 0.55},
   ),
   _b(
     'Comic Book',
@@ -1012,9 +1028,9 @@ final List<GameItemDesign> bookPresets = [
       'bookLayout': 'panels', //
     },
     colors: {
-      'bookCover': 0xFFFF8A1F,
-      'bookAccent': 0xFF2D6BFF,
-      'bookInk': 0xFFFFE36E,
+      'bookCover': 0xFFE8761E,
+      'bookAccent': 0xFF234BB8,
+      'bookInk': 0xFFF0C445,
       'bookPages': 0xFFF4EFE2,
       'bookMetal': 0xFFC9CED8,
     },
@@ -1024,12 +1040,12 @@ final List<GameItemDesign> bookPresets = [
     'manga',
     'まほうのくに',
     {
-      'bookEmblem': 'star', 'bookLayout': 'band', //
+      'bookLayout': 'masthead_top', 'bookLetters': 'ink', //
     },
     colors: {
-      'bookCover': 0xFFA9E6C9,
-      'bookAccent': 0xFFD23A2E,
-      'bookInk': 0xFF26262B,
+      'bookCover': 0xFF8FCDB0,
+      'bookAccent': 0xFFC8402E,
+      'bookInk': 0xFF23242C,
       'bookPages': 0xFFE6D9A8,
     },
   ),
@@ -1038,12 +1054,12 @@ final List<GameItemDesign> bookPresets = [
     'magazine',
     'Glow Monthly',
     {
-      'bookLayout': 'plain', 'bookEmblem': 'star', //
+      'bookLayout': 'masthead_top', 'bookLetters': 'ink', //
     },
     colors: {
-      'bookCover': 0xFFFF3EA5,
-      'bookAccent': 0xFFF2E26B,
-      'bookInk': 0xFFFFFFFF,
+      'bookCover': 0xFFE2437F,
+      'bookAccent': 0xFF23242C,
+      'bookInk': 0xFFF4EFE2,
       'bookPages': 0xFFF4EFE2,
       'bookMetal': 0xFFC9CED8,
     },
@@ -1053,29 +1069,31 @@ final List<GameItemDesign> bookPresets = [
     'notebook',
     'Moon Diary',
     {
-      'bookEmblem': 'moon', 'bookClosure': 'strap', 'bookRibbon': 'ribbon', //
+      'bookLayout': 'label_pasted', 'bookLetters': 'foil', //
+      'bookMaterial': 'leather',
+      'bookClosure': 'strap', 'bookRibbon': 'ribbon',
     },
     colors: {
-      'bookCover': 0xFF8A4BFF,
-      'bookAccent': 0xFFF58BB4,
-      'bookInk': 0xFFF2E26B,
+      'bookCover': 0xFF52265A,
+      'bookAccent': 0xFF1F7A72,
+      'bookInk': 0xFFF2E3D6,
       'bookMetal': 0xFFD9A93A,
-      'bookRibbon': 0xFF19D3F0,
+      'bookRibbon': 0xFF4FC4B0,
     },
+    sliders: {'bookWear': 0.25},
   ),
   _b(
     'Picture Book',
     'picture',
     'Fox & Kettle',
     {
-      'bookEmblem': 'flower', 'bookBorder': 'double', 'bookCorners': 'caps', //
+      'bookLayout': 'title_bottom_band', 'bookLetters': 'ink', //
     },
     colors: {
-      'bookCover': 0xFF2AA39A,
-      'bookAccent': 0xFFFFE36E,
-      'bookInk': 0xFFD23A2E,
+      'bookCover': 0xFF14586C,
+      'bookAccent': 0xFFF08CA6,
+      'bookInk': 0xFF23242C,
       'bookPages': 0xFFF4EFE2,
-      'bookMetal': 0xFFFF8A1F,
     },
   ),
   _b(
@@ -1083,61 +1101,70 @@ final List<GameItemDesign> bookPresets = [
     'notebook',
     'Science Notes',
     {
-      'bookMaterial': 'glossy', 'bookSpine': 'spiral', 'bookBorder': 'line', //
+      'bookMaterial': 'board', 'bookSpine': 'spiral', //
+      'bookLayout': 'label_pasted', 'bookLetters': 'ink',
       'bookEdges': 'white',
     },
     colors: {
-      'bookCover': 0xFFA8E61D,
-      'bookAccent': 0xFFFF3EA5,
-      'bookInk': 0xFF26262B,
+      'bookCover': 0xFFB9CC36,
+      'bookAccent': 0xFFE2437F,
+      'bookInk': 0xFF23242C,
       'bookPages': 0xFFF4EFE2,
       'bookMetal': 0xFF4A4D57,
     },
+    sliders: {'bookWear': 0.4},
   ),
   _b(
     'Pirate Log',
     'notebook',
     'Salt & Bones',
     {
-      'bookEmblem': 'skull', 'bookClosure': 'lock', 'bookCorners': 'caps', //
-      'bookRibbon': 'ribbon', 'bookEdges': 'aged', 'bookBorder': 'line',
+      'bookLayout': 'emblem_center', 'bookLetters': 'pressed', //
+      'bookMaterial': 'leather',
+      'bookEmblem': 'skull', 'bookClosure': 'lock', 'bookCorners': 'caps',
+      'bookRibbon': 'ribbon', 'bookEdges': 'aged',
     },
     colors: {
-      'bookCover': 0xFF26262B,
-      'bookAccent': 0xFFFF8A1F,
-      'bookInk': 0xFFF2E26B,
-      'bookMetal': 0xFFD9A93A,
-      'bookRibbon': 0xFFFF3EA5,
+      'bookCover': 0xFF7A1F26,
+      'bookAccent': 0xFF4FC4B0,
+      'bookInk': 0xFFEBD25A,
+      'bookMetal': 0xFFB0702E,
+      'bookRibbon': 0xFF4FC4B0,
     },
+    sliders: {'bookWear': 0.8},
   ),
   _b(
     'Cookbook',
     'novel',
     'Soup Season',
     {
-      'bookEmblem': 'flower', 'bookBorder': 'line', 'bookMaterial': 'cloth', //
+      'bookLayout': 'border_panel', 'bookLetters': 'ink', //
+      'bookMaterial': 'cloth', 'bookEmblem': 'flower',
       'bookSpine': 'flat',
     },
     colors: {
-      'bookCover': 0xFFF2E26B,
-      'bookAccent': 0xFFD23A2E,
-      'bookInk': 0xFF26262B,
+      'bookCover': 0xFFD9952A,
+      'bookAccent': 0xFF1F3470,
+      'bookInk': 0xFF1F3470,
     },
+    sliders: {'bookWear': 0.2},
   ),
   _b(
     'Sword Primer',
     'novel',
     'The Sword Primer',
     {
-      'bookEmblem': 'sword', 'bookCorners': 'caps', 'bookBorder': 'double', //
+      'bookLayout': 'title_center_plain', 'bookLetters': 'foil', //
+      'bookEmblem': 'sword', 'bookCorners': 'caps', 'bookBorder': 'double',
       'bookClosure': 'strap', 'bookMaterial': 'leather',
     },
     colors: {
-      'bookCover': 0xFF2D6BFF,
-      'bookAccent': 0xFFC8CDD6,
+      'bookCover': 0xFF1F2B5C,
+      'bookAccent': 0xFFC8402E,
       'bookInk': 0xFFF4EFE2,
       'bookMetal': 0xFFC9CED8,
     },
+    sliders: {'bookWear': 0.35},
   ),
   _b(
     'Robot Manga',
@@ -1147,8 +1174,8 @@ final List<GameItemDesign> bookPresets = [
       'bookLayout': 'panels', //
     },
     colors: {
-      'bookCover': 0xFF8A4BFF,
-      'bookAccent': 0xFFA8E61D,
+      'bookCover': 0xFF4A38B0,
+      'bookAccent': 0xFFB9CC36,
       'bookInk': 0xFFF4EFE2,
       'bookPages': 0xFFE6D9A8,
     },

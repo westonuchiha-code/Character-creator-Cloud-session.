@@ -9,8 +9,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart'
-    show JewelMaterial, PhotoTile, clothAt, materialTexel,
-        metalLike, photoTile;
+    show PhotoTile, clothAt, metalLike, photoTile;
 import 'package:font_kit/font_kit.dart'
     show
         PixelAlign,
@@ -25,6 +24,7 @@ import 'geometry.dart';
 import 'registry.dart';
 
 part 'book_paint.dart';
+part 'cover_ornaments.dart';
 part 'cover_studio.dart';
 part 'treasure_paint.dart';
 

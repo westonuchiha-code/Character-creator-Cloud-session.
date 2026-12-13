@@ -19,8 +19,11 @@ class CoverBox {
 
 /// What fills a layout's picture slot until the art library exists.
 enum CoverPicture {
-  /// A small ornament (a publisher's mark, a fleuron).
+  /// An emblem from the ornament library.
   ornament,
+
+  /// A fleuron (a small printer's flower), unless an emblem is chosen.
+  fleuron,
 
   /// A big picture (a pulp's painting, a picture book's scene).
   scene,
@@ -49,6 +52,9 @@ class CoverLayout {
     this.badge,
     this.cartouche = false,
     this.placeholder = true,
+    this.caps = false,
+    this.ruleStyle = 'plain',
+    this.corner,
   });
 
   /// The layout code (as in the reference study), its name and a note.
@@ -101,9 +107,20 @@ class CoverLayout {
   /// (over a pattern).
   final bool cartouche;
 
-  /// Whether an empty picture slot (no emblem chosen) still shows a
-  /// placeholder; if not it is left empty.
+  /// Whether an empty picture slot (no emblem chosen) still shows an
+  /// ornament of the studio's choosing; if not it is left empty.
   final bool placeholder;
+
+  /// The title is set in capitals, letterspaced where there is room.
+  final bool caps;
+
+  /// How [rules] are drawn: 'plain', 'double', 'thick_thin', 'dotted',
+  /// 'swell' (a hairline with a lozenge in its middle).
+  final String ruleStyle;
+
+  /// The corner piece inside the frame's corners ('deco', 'leaf', 'fan',
+  /// 'dot'; null: none).
+  final String? corner;
 }
 
 const coverLayouts = <CoverLayout>[
@@ -111,19 +128,25 @@ const coverLayouts = <CoverLayout>[
     'title_top_frame',
     'Title on top',
     'The title high up in a thin frame, an empty field below',
-    title: CoverBox(0.12, 0.1, 0.76, 0.28),
-    author: CoverBox(0.14, 0.43, 0.72, 0.1),
-    picture: CoverBox(0.4, 0.7, 0.2, 0.13),
-    frame: 0.055,
-    rules: [(0.405, 0.22)],
+    title: CoverBox(0.14, 0.11, 0.72, 0.25),
+    author: CoverBox(0.14, 0.44, 0.72, 0.09),
+    picture: CoverBox(0.28, 0.6, 0.44, 0.27),
+    pictureKind: CoverPicture.fleuron,
+    frame: 0.07,
+    doubleFrame: true,
+    rules: [(0.39, 0.2)],
+    caps: true,
+    ruleStyle: 'swell',
   ),
   CoverLayout(
     'title_center_plain',
     'Plain, title centred',
     'Title and author in the middle of a plain cover',
-    title: CoverBox(0.1, 0.33, 0.8, 0.22),
-    author: CoverBox(0.14, 0.6, 0.72, 0.1),
-    rules: [(0.3, 0.12), (0.575, 0.12)],
+    title: CoverBox(0.1, 0.31, 0.8, 0.22),
+    author: CoverBox(0.14, 0.62, 0.72, 0.09),
+    rules: [(0.25, 0.3), (0.57, 0.3)],
+    caps: true,
+    ruleStyle: 'thick_thin',
   ),
   CoverLayout(
     'label_pasted',
@@ -148,20 +171,22 @@ const coverLayouts = <CoverLayout>[
     'emblem_center',
     'Emblem',
     'An emblem in the middle, the title above it',
-    title: CoverBox(0.1, 0.1, 0.8, 0.22),
-    author: CoverBox(0.14, 0.79, 0.72, 0.1),
-    picture: CoverBox(0.27, 0.38, 0.46, 0.34),
+    title: CoverBox(0.1, 0.13, 0.8, 0.2),
+    author: CoverBox(0.2, 0.79, 0.6, 0.08),
+    picture: CoverBox(0.25, 0.39, 0.5, 0.34),
+    caps: true,
+    corner: 'leaf',
   ),
   CoverLayout(
     'border_panel',
     'Border and panel',
     'A decorated border round a framed panel',
-    title: CoverBox(0.22, 0.2, 0.56, 0.22),
-    author: CoverBox(0.2, 0.7, 0.6, 0.1),
-    picture: CoverBox(0.38, 0.47, 0.24, 0.18),
-    frame: 0.06,
-    doubleFrame: true,
-    panel: CoverBox(0.17, 0.15, 0.66, 0.7),
+    title: CoverBox(0.25, 0.17, 0.5, 0.22),
+    author: CoverBox(0.25, 0.74, 0.5, 0.09),
+    picture: CoverBox(0.28, 0.43, 0.44, 0.27),
+    frame: 0.04,
+    panel: CoverBox(0.2, 0.125, 0.6, 0.75),
+    corner: 'deco',
   ),
   CoverLayout(
     'spine_bands',

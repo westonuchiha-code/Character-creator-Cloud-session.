@@ -1,7 +1,8 @@
-// Review sheet for books, step 2: the Cover Studio's covers (front and
-// spine, at the PS1 size, each texel drawn 3 x 3) across its layouts,
-// lettering finishes and materials, then the new parts on 3D books from
-// two sides (engine3d's renderer, PS1 look).
+// Review sheet for books: the Cover Studio's covers (front and spine, at
+// the PS1 size, each texel drawn 3 x 3) across its layouts, lettering
+// finishes and materials; the wear slider; the finer looks' size; then
+// the parts and six ready-made books in 3D from two sides (engine3d's
+// renderer, PS1 look). Written as books_art_pass.png.
 //
 //   flutter test tool/books_step2_sheet_test.dart --dart-define=OUT=/some/dir
 //     [--dart-define=PART=covers|parts]   (one half only, for a quick look)
@@ -87,7 +88,7 @@ List<(String, GameItemDesign)> _covers() => [
         'bookLetters': 'foil',
         'bookMaterial': 'cloth',
       },
-      colors: {'bookCover': 0xFF2AA39A, 'bookMetal': 0xFFF0C030},
+      colors: {'bookCover': 0xFF1F7A72, 'bookMetal': 0xFFF0C030},
       wear: 0.5,
     ),
   ),
@@ -101,7 +102,7 @@ List<(String, GameItemDesign)> _covers() => [
         'bookLetters': 'pressed',
         'bookMaterial': 'leather',
       },
-      colors: {'bookCover': 0xFF8B0F1E},
+      colors: {'bookCover': 0xFF7A1F26},
     ),
   ),
   (
@@ -114,7 +115,7 @@ List<(String, GameItemDesign)> _covers() => [
         'bookLetters': 'ink',
         'bookMaterial': 'cloth',
       },
-      colors: {'bookCover': 0xFF2D6BFF, 'bookPages': 0xFFF4EFE2},
+      colors: {'bookCover': 0xFF234BB8, 'bookPages': 0xFFF4EFE2},
       wear: 0.7,
     ),
   ),
@@ -125,9 +126,9 @@ List<(String, GameItemDesign)> _covers() => [
       'Neon Orchard',
       {'bookLayout': 'full_illustration', 'bookLetters': 'ink'},
       colors: {
-        'bookCover': 0xFF8A4BFF,
-        'bookAccent': 0xFFFF8A1F,
-        'bookInk': 0xFFFFE36E,
+        'bookCover': 0xFF4A38B0,
+        'bookAccent': 0xFFE8761E,
+        'bookInk': 0xFFF0C445,
       },
     ),
   ),
@@ -141,7 +142,7 @@ List<(String, GameItemDesign)> _covers() => [
         'bookLetters': 'foil',
         'bookEmblem': 'eye',
       },
-      colors: {'bookCover': 0xFF3B1A12, 'bookMetal': 0xFFD9A93A},
+      colors: {'bookCover': 0xFF3B2418, 'bookMetal': 0xFFD9A93A},
       wear: 0.8,
     ),
   ),
@@ -157,8 +158,8 @@ List<(String, GameItemDesign)> _covers() => [
         'bookEmblem': 'flower',
       },
       colors: {
-        'bookCover': 0xFFF58BB4,
-        'bookAccent': 0xFF2D6BFF,
+        'bookCover': 0xFFDD7C96,
+        'bookAccent': 0xFF234BB8,
         'bookInk': 0xFF26262B,
       },
     ),
@@ -173,7 +174,7 @@ List<(String, GameItemDesign)> _covers() => [
         'bookLetters': 'raised',
         'bookMaterial': 'board',
       },
-      colors: {'bookCover': 0xFFA8E61D, 'bookAccent': 0xFFFF3EA5},
+      colors: {'bookCover': 0xFFB9CC36, 'bookAccent': 0xFFE2437F},
     ),
   ),
   (
@@ -183,9 +184,9 @@ List<(String, GameItemDesign)> _covers() => [
       'Comet Kids',
       {'bookLayout': 'masthead_top', 'bookLetters': 'ink'},
       colors: {
-        'bookCover': 0xFFFF8A1F,
-        'bookAccent': 0xFF2D6BFF,
-        'bookInk': 0xFFFFE36E,
+        'bookCover': 0xFFE8761E,
+        'bookAccent': 0xFF234BB8,
+        'bookInk': 0xFFF0C445,
       },
     ),
   ),
@@ -200,8 +201,8 @@ List<(String, GameItemDesign)> _covers() => [
         'bookMaterial': 'paper',
       },
       colors: {
-        'bookCover': 0xFF19D3F0,
-        'bookAccent': 0xFFD23A2E,
+        'bookCover': 0xFF2A9DB5,
+        'bookAccent': 0xFFC8402E,
         'bookInk': 0xFFF4EFE2,
       },
     ),
@@ -216,7 +217,7 @@ List<(String, GameItemDesign)> _covers() => [
         'bookLetters': 'label',
         'bookMaterial': 'cloth',
       },
-      colors: {'bookCover': 0xFF26262B, 'bookAccent': 0xFFFF8A1F},
+      colors: {'bookCover': 0xFF26262B, 'bookAccent': 0xFFE8761E},
       wear: 0.4,
     ),
   ),
@@ -231,8 +232,8 @@ List<(String, GameItemDesign)> _covers() => [
         'bookMaterial': 'paper',
       },
       colors: {
-        'bookCover': 0xFF2D6BFF,
-        'bookAccent': 0xFFFFE36E,
+        'bookCover': 0xFF234BB8,
+        'bookAccent': 0xFFF0C445,
         'bookMetal': 0xFFF0C030,
       },
     ),
@@ -247,7 +248,7 @@ List<(String, GameItemDesign)> _covers() => [
         'bookLetters': 'raised',
         'bookMaterial': 'board',
       },
-      colors: {'bookCover': 0xFFC9B48A},
+      colors: {'bookCover': 0xFFB89C6C},
       wear: 0.9,
     ),
   ),
@@ -258,8 +259,8 @@ List<(String, GameItemDesign)> _covers() => [
       'まほうのくに',
       {'bookLayout': 'masthead_top', 'bookLetters': 'ink'},
       colors: {
-        'bookCover': 0xFFA9E6C9,
-        'bookAccent': 0xFFD23A2E,
+        'bookCover': 0xFF8FCDB0,
+        'bookAccent': 0xFFC8402E,
         'bookInk': 0xFF26262B,
       },
     ),
@@ -274,7 +275,7 @@ List<(String, GameItemDesign)> _covers() => [
         'bookLetters': 'foil',
         'bookMaterial': 'leather',
       },
-      colors: {'bookCover': 0xFF8A4BFF, 'bookMetal': 0xFFD9A93A},
+      colors: {'bookCover': 0xFF4A38B0, 'bookMetal': 0xFFD9A93A},
     ),
   ),
   (
@@ -288,7 +289,7 @@ List<(String, GameItemDesign)> _covers() => [
         'bookMaterial': 'cloth',
         'bookEmblem': 'none',
       },
-      colors: {'bookCover': 0xFF2AA39A, 'bookPages': 0xFFE6D9A8},
+      colors: {'bookCover': 0xFF1F7A72, 'bookPages': 0xFFE6D9A8},
       wear: 0.6,
     ),
   ),
@@ -299,8 +300,8 @@ List<(String, GameItemDesign)> _covers() => [
       'Glass Parade',
       {'bookLayout': 'band', 'bookEmblem': 'sun'},
       colors: {
-        'bookCover': 0xFF19D3F0,
-        'bookAccent': 0xFFFF3EA5,
+        'bookCover': 0xFF2A9DB5,
+        'bookAccent': 0xFFE2437F,
         'bookInk': 0xFF26262B,
       },
       wear: 0.35,
@@ -317,9 +318,9 @@ List<(String, GameItemDesign)> _parts() => [
       'ロボットだいさくせん',
       {'bookObi': 'obi', 'bookLayout': 'masthead_top'},
       colors: {
-        'bookCover': 0xFF8A4BFF,
-        'bookAccent': 0xFFA8E61D,
-        'bookObi': 0xFFFFE36E,
+        'bookCover': 0xFF4A38B0,
+        'bookAccent': 0xFFB9CC36,
+        'bookObi': 0xFFF0C445,
       },
     ),
   ),
@@ -334,7 +335,7 @@ List<(String, GameItemDesign)> _parts() => [
         'bookMaterial': 'board',
         'bookLayout': 'title_top_frame',
       },
-      colors: {'bookCover': 0xFFFF8A1F, 'bookMetal': 0xFFC9CED8},
+      colors: {'bookCover': 0xFFE8761E, 'bookMetal': 0xFFC9CED8},
     ),
   ),
   (
@@ -348,7 +349,7 @@ List<(String, GameItemDesign)> _parts() => [
         'bookEmblem': 'moon',
         'bookLetters': 'foil',
       },
-      colors: {'bookCover': 0xFFF58BB4, 'bookMetal': 0xFFD9A93A},
+      colors: {'bookCover': 0xFFDD7C96, 'bookMetal': 0xFFD9A93A},
     ),
   ),
   (
@@ -361,7 +362,7 @@ List<(String, GameItemDesign)> _parts() => [
         'bookSticker': 'price',
         'bookLayout': 'full_illustration',
       },
-      colors: {'bookCover': 0xFF2AA39A, 'bookAccent': 0xFFFFE36E},
+      colors: {'bookCover': 0xFF1F7A72, 'bookAccent': 0xFFF0C445},
     ),
   ),
   (
@@ -375,7 +376,7 @@ List<(String, GameItemDesign)> _parts() => [
         'bookLayout': 'label_pasted',
         'bookSpine': 'rounded',
       },
-      colors: {'bookCover': 0xFF8B0F1E},
+      colors: {'bookCover': 0xFF7A1F26},
       wear: 0.6,
     ),
   ),
@@ -394,9 +395,44 @@ List<(String, GameItemDesign)> _parts() => [
         'bookSpine': 'flat',
         'bookLayout': 'split_colour',
       },
-      colors: {'bookCover': 0xFF2D6BFF, 'bookAccent': 0xFFFF3EA5},
+      colors: {'bookCover': 0xFF234BB8, 'bookAccent': 0xFFE2437F},
     ),
   ),
+];
+
+/// One book at steps of the wear slider: (label, design).
+List<(String, GameItemDesign)> _wear() => [
+  for (final w in [0.0, 0.35, 0.7, 1.0])
+    (
+      'cloth, gilt: wear ${w.toStringAsFixed(2)}',
+      _bk(
+        'novel',
+        'Paper Lanterns',
+        {
+          'bookLayout': 'title_top_frame',
+          'bookLetters': 'foil',
+          'bookMaterial': 'cloth',
+          'bookEmblem': 'moth',
+        },
+        colors: {'bookCover': 0xFF1F2B5C, 'bookMetal': 0xFFD9A93A},
+        wear: w,
+      ),
+    ),
+  for (final w in [0.0, 0.5, 1.0])
+    (
+      'paperback: wear ${w.toStringAsFixed(2)}',
+      _bk(
+        'paperback',
+        'Rust Parade',
+        {'bookLayout': 'full_illustration', 'bookLetters': 'ink'},
+        colors: {
+          'bookCover': 0xFFC8452E,
+          'bookAccent': 0xFFF0C445,
+          'bookInk': 0xFFF7E9C8,
+        },
+        wear: w,
+      ),
+    ),
 ];
 
 void main() {
@@ -404,15 +440,45 @@ void main() {
   const out = String.fromEnvironment('OUT', defaultValue: '.');
   const part = String.fromEnvironment('PART');
 
-  test('books step 2 sheet', () async {
+  test('books art pass sheet', () async {
     await _fonts();
     const zoom = 3.0, cellW = 440.0, cellH = 96 * zoom + 46, per = 4;
     final covers = part == 'parts' ? <(String, GameItemDesign)>[] : _covers();
-    final parts = part == 'covers' ? <(String, GameItemDesign)>[] : _parts();
+    final wears = part == 'parts' ? <(String, GameItemDesign)>[] : _wear();
+    final rows3d = part == 'covers'
+        ? <(String, List<(String, GameItemDesign)>)>[]
+        : [
+            ('Parts, two sides each', _parts()),
+            (
+              'Ready-made books',
+              [
+                for (final name in [
+                  'Hardcover Novel',
+                  'Spell Tome',
+                  'Paperback',
+                  'Diary',
+                  'Pirate Log',
+                  'Cookbook',
+                ])
+                  (
+                    name,
+                    ItemKit.repair(
+                      ItemKit.presetsOf('book')
+                          .firstWhere((d) => d.name == name),
+                    ),
+                  ),
+              ],
+            ),
+          ];
     const pw = 270.0, ph = 270.0;
+    const wearH = 96 * zoom + 70, cleanH = 192 * 2 + 70;
     final coverRows = (covers.length + per - 1) ~/ per;
     final w = per * cellW + 20;
-    final h = 60 + coverRows * cellH + (parts.isEmpty ? 0 : 60 + 2 * ph + 40);
+    final h =
+        60 +
+        coverRows * cellH +
+        (covers.isEmpty ? 0 : wearH + cleanH) +
+        rows3d.length * (60 + 2 * ph + 40);
     final rec = ui.PictureRecorder();
     final c = ui.Canvas(rec);
     c.drawRect(
@@ -421,33 +487,28 @@ void main() {
     );
     _text(
       c,
-      'Books step 2: Cover Studio covers (PS1 size, front + spine, 3x), '
-      'then the new parts',
+      'Books, art pass: Cover Studio covers (PS1 size, front + spine, 3x)',
       20,
       14,
       size: 24,
     );
     final paint = ui.Paint()..filterQuality = ui.FilterQuality.none;
+    Future<void> draw(CoverImage im, double x, double y, double z) async {
+      c.drawImageRect(
+        await _image(im),
+        ui.Rect.fromLTWH(0, 0, im.w.toDouble(), im.h.toDouble()),
+        ui.Rect.fromLTWH(x, y, im.w * z, im.h * z),
+        paint,
+      );
+    }
+
     for (final (i, (label, d)) in covers.indexed) {
       final x = 10 + (i % per) * cellW, y = 56 + (i ~/ per) * cellH;
       final front = paintCover(d);
       final spine = paintCover(d, side: CoverSide.spine);
       final rtl = d.part('bookType') == 'manga';
-      final fi = await _image(front), si = await _image(spine);
-      final sx = rtl ? x + front.w * zoom + 4 : x;
-      final fx = rtl ? x : x + spine.w * zoom + 4;
-      c.drawImageRect(
-        si,
-        ui.Rect.fromLTWH(0, 0, spine.w.toDouble(), spine.h.toDouble()),
-        ui.Rect.fromLTWH(sx, y, spine.w * zoom, spine.h * zoom),
-        paint,
-      );
-      c.drawImageRect(
-        fi,
-        ui.Rect.fromLTWH(0, 0, front.w.toDouble(), front.h.toDouble()),
-        ui.Rect.fromLTWH(fx, y, front.w * zoom, front.h * zoom),
-        paint,
-      );
+      await draw(spine, rtl ? x + front.w * zoom + 4 : x, y, zoom);
+      await draw(front, rtl ? x : x + spine.w * zoom + 4, y, zoom);
       _text(c, label, x, y + front.h * zoom + 4, size: 13);
       _text(
         c,
@@ -457,12 +518,33 @@ void main() {
         size: 12,
       );
     }
-    if (parts.isNotEmpty) {
-      var y = 60 + coverRows * cellH;
-      _text(c, 'New parts, two sides each', 20, y, size: 22);
+    var y = 60 + coverRows * cellH;
+    if (covers.isNotEmpty) {
+      _text(c, 'The wear slider (PS1 size, 3x)', 20, y, size: 22);
+      for (final (i, (label, d)) in wears.indexed) {
+        final x = 10 + i * 250.0;
+        await draw(paintCover(d), x, y + 34, zoom);
+        _text(c, label, x, y + 38 + 96 * zoom, size: 12);
+      }
+      y += wearH.round();
+      _text(
+        c,
+        'The finer looks\' size (twice the texels each way, 2x)',
+        20,
+        y,
+        size: 22,
+      );
+      for (final (i, n) in [0, 1, 2, 4, 5, 10].indexed) {
+        final x = 10 + i * 290.0;
+        await draw(paintCover(covers[n].$2, clean: true), x, y + 34, 2);
+      }
+      y += cleanH.round();
+    }
+    final renderer = Renderer();
+    for (final (heading, books) in rows3d) {
+      _text(c, heading, 20, y, size: 22);
       y += 36;
-      final renderer = Renderer();
-      for (final (i, (label, d)) in parts.indexed) {
+      for (final (i, (label, d)) in books.indexed) {
         final v = await buildItemNode(d);
         final x = 10 + i * (pw + 30) / 1.0;
         // From the spine's side, then from the fore-edge's, higher up.
@@ -497,9 +579,10 @@ void main() {
         _text(c, label, x, y + 2 * ph + 12, size: 14);
         v.dispose();
       }
+      y += (2 * ph + 64).round();
     }
     final img = await rec.endRecording().toImage(w.round(), h.round());
     final png = await img.toByteData(format: ui.ImageByteFormat.png);
-    File('$out/books_step2.png').writeAsBytesSync(png!.buffer.asUint8List());
+    File('$out/books_art_pass.png').writeAsBytesSync(png!.buffer.asUint8List());
   }, timeout: const Timeout(Duration(minutes: 10)));
 }

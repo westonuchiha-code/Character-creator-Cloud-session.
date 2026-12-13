@@ -44,7 +44,13 @@ void main() {
               expect((img.w, img.h), (cw * q, ch * q), reason: what);
             }
             final n = img.colours.length;
-            expect(n, inInclusiveRange(2, 12), reason: '$what: $n colours');
+            // (At most a PS1 4-bit CLUT's 16: five tones of the cover's
+            // material, the accent's, gilt's three, paper, the worn ones.)
+            expect(
+              n,
+              inInclusiveRange(2, coverPaletteSize),
+              reason: '$what: $n colours',
+            );
             // Same design, same picture.
             final again = paintCover(d, side: side, clean: clean);
             expect(again.px, img.px, reason: what);
@@ -64,7 +70,7 @@ void main() {
             'bookLayout': layout,
           });
           final img = paintCover(d, clean: true);
-          expect(img.colours.length, lessThanOrEqualTo(12));
+          expect(img.colours.length, lessThanOrEqualTo(coverPaletteSize));
         }
       }
     }
