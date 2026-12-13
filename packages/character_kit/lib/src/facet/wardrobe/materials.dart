@@ -174,7 +174,7 @@ class PhotoTile {
 final _photoTiles = <String, PhotoTile>{};
 
 /// The photo tiles there are: plastic, rubber, acrylic, enamel, paper,
-/// leather.
+/// leather, board.
 Iterable<String> get photoTileIds => materialTileData.keys;
 
 /// The photo tile [id] (null if there is none).

@@ -20,8 +20,8 @@ void main() {
     expect(photoTile('nothing'), isNull);
   });
 
-  test('paper and leather are the big tiles, and have a grain', () {
-    for (final id in ['paper', 'leather']) {
+  test('paper, leather and board are the big tiles, and have a grain', () {
+    for (final id in ['paper', 'leather', 'board']) {
       final t = photoTile(id)!;
       expect(t.size, 32);
       final colours = {

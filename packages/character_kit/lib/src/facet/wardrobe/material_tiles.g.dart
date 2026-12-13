@@ -2,8 +2,8 @@
 // photo textures. Do not edit by hand.
 //
 // Per material: its shine ramp (six brightness levels, 128 is
-// its own colour) and its grey tile (base64; 16 x 16, paper and
-// leather 32 x 32).
+// its own colour) and its grey tile (base64; 16 x 16; paper,
+// leather and board 32 x 32).
 const materialTileData = <String, (List<int>, String)>{
   'plastic': (
     [120, 125, 127, 128, 131, 136],
@@ -28,5 +28,9 @@ const materialTileData = <String, (List<int>, String)>{
   'leather': (
     [101, 119, 126, 133, 138, 144],
     'jI+Mio2MkpWUkJGIioyFgoCDgn58a2BbY2BWRkBihYKSjZSRjImQkJCNjImOgH2FiIaDhoVsX3N7dmJbXm52gIqPk5GSiY2Qj4iIgIZ8aHaAhYqDgHhidHt4dnZ2cHN4gIiQlYqAh4J6goSAfIp/fIB+fHZ/fW55dnByeHRucXR3hJGZiH9vZnJ+hIB7d31+g3x0ZHZ8gIB7dHR5em1tdHmGlpiViHx0f3J3gnt5gYN7dnBsfIKPgHZ1bmx2en55foCRjY2MhHh4d3uAcWqDgXdvan+Jj5GCeHF0Zmx5foaMi4uLjIiAdHJ3fX5uY36LhoCCjpSSlZaCamZqcnqCiIyRj4eLjIh1c3aCgn5xiZCSipCUjZaYlIJ5NWJ2foKDgoqJhYeRi399foCCeXWOjZeRkoyJio+Ign9WbHl+goB5hYOGhY+HgYODf39ufJmSjo2OjpGPin92bGx7goB/dHB/goKFhYCIiIV7f3mDlYuGhXyCh4+IhYNvaIGEgoB4d3l7fYB+f4aHhHeCh4eNf4SKh4KMjJadnJ6LhYWIgniAioKAgHh5eHWHfICKgIGAiI6KipWRpaSZpqKThoN+fYWJf4WCeHBwd4V+d3t0bXqKjZGKmZKVnZanm4+IhH+AhXl0hIV8eHqAhn9udnJkaHuCiYiUlJSOmaaXlZWQg4V9g4eHg4N5fIKGgnd2gHNvdnWEiJuimpGNmZmRkYqDjXmKjoqAf3Z2e4V/cnBwYGR0foiMmp+alpGRiYaHf359ho+Sko2Ff3mDhYGAc3NgYnqMj5iRjpKWj4WChouNj4WPlZWWjXuFhYWCf4CAi3hziJeem4yFe3t7c3uNkZaSkZKIiYyUi4J/eXZ8hIiakZGiqZ6QhINub3yDgIyVj46RjI+KjZWGgICBgoiBiJiWnZ2clYaGfm+AhoaCgol7h4uKkJSSiXyAhISMjo2IkZmWiIV9e4OHhn19gnyEgoCIiI2SkpJ5dIqIgoiNkZGJlodza2tyeoSDe39yfYZ8dH6IjJCNiHRoeHJyc4KIh4CIgX59eHVqiIqAeXN0eGFbboWKkJCGgm1gaHNzfICIloyAWoKEe2qBhHlydH52Z0tmepOUkJF6bGRjZWd4gnmQkYhzh4WAaW1uY2RgfHtwTGWBkI6TkISAa2deaHSChoOKgIWJh3diYmBiXmBocHZZUYKHgpSQjIx4b3ZtcYSKioaKhIKCgHloZmZwX1NgeGtjgoV/goeIhH50XV94hoqGhoqKjIqQgWJaW2ZfaGhua2uBiXxwgIV8gn98f4eEjIJ+hYeQjo11UVJSX2RjRU1fWYGLhn+LjoWNiYuPj4KJin6Cgo6NenRqWTxMY2tNQlFyhA==',
+  ),
+  'board': (
+    [117, 121, 126, 129, 131, 134],
+    'hJOKf4B9gH1wjJl8c4J5ea2PjYiCg4F1mIxsbnNpf4J/j4d/gXt8hnqIk3pzfnh5po+DhH2AgnWWkXhtbnJ/gn+OhYGCeHuHeIOHenV8dHaYjICEeICHeJaVfHFoc4SNiY+Ef4Z4fYd4enx3dXl1dJaJgIR4gId9kpWBd2h3hpeRjYBzhXaChHh9fHJ1d3h2kIaGhH2AgoKMk4F2cXSEj46QfmuBe4KEeHp8cndzdnaKhImEf4CHioGEg3p2dIKPhY9+bXyAgoh6d3xwend1c4aDiX2EgISHfISGend3hY95kH58e4WBhHh5dnN6d3h2iI2GfX+Ah4SBiYl/dnmLinGIfIR/h4CDen5xcXN9fXyMkoV6eYCHf4mLgYZzeY58bIB5hISKgYqEgm1zc39/goyWind3e4KCjpB/hXJ4i3p0hXyJgYqCjIaCa3N4fn6EiJmPcHp2goKTi3x8bXeJd3SQgYyBhIqJh35ucH9/eYeIlopzenGCgoqGfHNocoV8b5CKiICBhIaEfWtrgX95ho2Zh3h/d4KCgIZ8cnN4goFljYyEhYF/goh9aWt/gn2Gj56HeIKCh395h4J1fX2BgWeDjH+AfH99jIJfb3VzgISRnop9e4KCfXaFh359fYJ8dIKMhIGAhHyPhmRzdXCCgJGajIJ9goJ9e4aRfnh9gHyRkIh4dX99eJaRb2lwZnx+hJaKf4V9gIZ4foB3eHh7fZCNgnN1gH94l5J4a3BzgIKCkoh/hHyAin2Chnt4en1/jIp7cXN8hHiWkXlzaXiGjYKMg4SFeHyKfH+Cenh8fXuJh3t1dYCHfZGRfn1reIiPjJGDf4Z7gYd7foB6enx9doWGgHp4gIKCiIx9eHN1goqRkINvhnaFg3uCgXd6en17g3+CfX+Ch4t9gn54eHSCipKTfmOBe4WHfX9/dX96enuEg4N6goKEi3OBfnx4c4KGjJOCa3uChYd9en91f3p6eISNf3p/goSHfIODfXZ0hoCDlYF/f4aBgnh6enh+fnt7gpKCenWCiIGGiH2Fc3eHdn6NfYR/ioGCdX96eHiBgoGCk4d6dYCGhIyMfIJvd4Vyfoh9iISNgYZ/f3p9eYSGiH+WjHV6doCEkIp3d2pzgXGIiICOhIqFioaEe3x8g4OKgpOHdX9tfoCGhnxvY259coOOg5GEhYqJh4F7eIODf4qIkYZ6fXh/f36DfG1td3l3cI+IjIWChoaHgXNzg4N9jYiWhnp/f4R9doaBcXmBfHddh4yGhoKDhIyBbnN/hoCNjJOGenh9gntvhIt+doJ8dWeHj4KAe4Z9kYZkc3p4hImMk4h7eHuAe2+KnH9zgHt7iI+SiIF9iH2YjGF1enOGiA==',
   ),
 };

@@ -9,7 +9,7 @@
 // bright its high spots: glass ranges widely, a glazed tile hardly at
 // all). `materials.dart` adds each material's glint to it.
 //
-// Paper and leather (the Item Creator's books) are bigger tiles, 32 x 32,
+// Paper, leather and board (the Item Creator's books) are bigger tiles, 32 x 32,
 // levelled to an even contrast: a page or a cover is a big flat surface,
 // where a 16-texel tile repeats too plainly.
 //
@@ -44,6 +44,8 @@ const sized = <String, (String, int, int, int, int, double)>{
   'paper': ('ab_tan_smooth.png', 128, 128, 512, 32, 7),
   // Mottled tan hide with its pores: grained leather.
   'leather': ('ab_tan_mottled.png', 0, 0, 512, 32, 16),
+  // Pressed grey-tan card with long fibres: a book's bare board.
+  'board': ('gs_card.png', 0, 0, 256, 32, 10),
 };
 
 /// The share of the patch's texels at or under each of the ramp's levels.
@@ -68,9 +70,9 @@ void main(List<String> args) {
     ..writeln('//')
     ..writeln('// Per material: its shine ramp (six brightness levels, 128 is')
     ..writeln(
-      '// its own colour) and its grey tile (base64; 16 x 16, paper and',
+      '// its own colour) and its grey tile (base64; 16 x 16; paper,',
     )
-    ..writeln('// leather 32 x 32).')
+    ..writeln('// leather and board 32 x 32).')
     ..writeln('const materialTileData = <String, (List<int>, String)>{');
   for (final name in [...sources.keys, ...sized.keys]) {
     if (only.isNotEmpty && !only.contains(name)) {
