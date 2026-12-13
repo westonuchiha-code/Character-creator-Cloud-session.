@@ -520,6 +520,16 @@ installed). Windows builds must be verified on a Windows machine or in CI
 
 ## Working style
 
+**ASK FIRST, FINISH FIRST (owner's rule, repeated many times; 2026-12-13):**
+- Never start any work (new feature, new family, new creator, next item on a list,
+  even a "small" follow-up) without asking the owner first and getting a clear yes
+  for that exact thing. "Do whatever order you see best" covers only the items
+  already approved in that same message, nothing beyond them.
+- Nothing is finished until the owner says it looks good. A review sheet sent is
+  not approval. Don't move on from a piece of work until the owner approves it.
+- Old lists and plans (TODO, earlier suggestions) are not approval to build.
+
+
 The owner works from the Claude **mobile app** and often has no computer.
 Never require steps that need a desktop (environment approval cards,
 local IDEs, Windows machines). Verify through this container (analyze, test,
