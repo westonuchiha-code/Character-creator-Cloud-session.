@@ -2,6 +2,19 @@
 
 Last updated 2026-12-06.
 
+## Direction (owner, 2026-12-11 and 2026-12-13): the creators ARE the product
+
+- The creator engines are the main focus: a tool suite that can make a big
+  share of the assets for ANY kind of game (action RPG, JRPG, tactics,
+  puzzle, hack and slash, racing, skateboarding...).
+- The Room Creator and the Character Creator are the two most important
+  pieces. The Room Creator can be adapted to any game, even another art style.
+- Creators are never finished "only as far as the JRPG needs" (that line in
+  the PC's month plan is replaced by this).
+- The JRPG is the first TEST game: it starts once the suite can build a small
+  JRPG. There is at least as much creator work ahead as done so far, maybe double.
+- The full plan is still to be talked through with the owner and the PC session.
+
 ## The team (owner, 2026-12-06): spend tokens where they count
 
 - **Fable**: art and art direction only (looks, how moves feel, new
