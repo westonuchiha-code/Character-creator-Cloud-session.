@@ -356,6 +356,18 @@ final List<ItemSlot> bookSlots = [
     area: 'title',
     family: 'book',
   ),
+  const ItemSlot(
+    'bookLetters',
+    'Title stamp',
+    [
+      ItemOption('ink', 'Printed', note: 'Ink on the cover'),
+      ItemOption('raised', 'Embossed', note: 'Raised out of the cover, lit on one side'),
+      ItemOption('pressed', 'Debossed', note: 'Pressed into the cover'),
+      ItemOption('foil', 'Foil', note: 'Pressed in and filled with the metal'),
+    ],
+    area: 'title',
+    family: 'book',
+  ),
   ItemSlot(
     'bookCorners',
     'Corners',
@@ -398,6 +410,7 @@ bool _showsEmblem(GameItemDesign d) => d.part('bookLayout') != 'panels';
 bool _usesMetal(GameItemDesign d) =>
     const {'spiral', 'stapled'}.contains(d.part('bookSpine')) ||
     d.part('bookEdges') == 'gilded' ||
+    d.part('bookLetters') == 'foil' ||
     d.part('bookCorners') == 'caps' ||
     const {'clasp', 'lock', 'strap'}.contains(d.part('bookClosure'));
 
@@ -519,6 +532,57 @@ String bookTitleOf(GameItemDesign d) {
     h = (h * 31 + c) & 0x3FFFFFFF;
   }
   return madeUpTitle(h);
+}
+
+// ------------------------------------------------------------ pages
+
+/// The most letters one page may hold, and the most pages a book keeps.
+const bookPageMax = 400;
+const bookPagesMax = 200;
+
+/// [s] as a page's text: line breaks kept (at most two in a row), other
+/// control characters gone, not too long.
+String cleanPage(String s) {
+  final t = s
+      .replaceAll('\r\n', '\n')
+      .replaceAll(RegExp(r'[\u0000-\u0009\u000B-\u001F\u007F]+'), ' ')
+      .replaceAll(RegExp(r'\n{3,}'), '\n\n');
+  final runes = t.runes.take(bookPageMax).toList();
+  return String.fromCharCodes(runes).trimRight();
+}
+
+/// [pages] cleaned, at most [bookPagesMax] (blank pages are kept: a
+/// book may have them).
+List<String> cleanPages(List<String> pages) =>
+    List.unmodifiable([for (final p in pages.take(bookPagesMax)) cleanPage(p)]);
+
+/// [d] with page [index] (0 first) set to [text]: pages before it that
+/// do not exist yet are left blank.
+GameItemDesign withBookPage(GameItemDesign d, int index, String text) {
+  final pages = [...d.pages];
+  while (pages.length <= index) {
+    pages.add('');
+  }
+  pages[index] = cleanPage(text);
+  return d.withPages(cleanPages(pages));
+}
+
+/// [d] with a blank page put in at [index] (the pages from there move
+/// on one).
+GameItemDesign withPageInserted(GameItemDesign d, int index) {
+  final pages = [...d.pages];
+  while (pages.length < index) {
+    pages.add('');
+  }
+  pages.insert(index.clamp(0, pages.length), '');
+  if (pages.length > bookPagesMax) return d;
+  return d.withPages(cleanPages(pages));
+}
+
+/// [d] without page [index] (the pages after it move back one).
+GameItemDesign withPageRemoved(GameItemDesign d, int index) {
+  if (index < 0 || index >= d.pages.length) return d;
+  return d.withPages(cleanPages([...d.pages]..removeAt(index)));
 }
 
 // ------------------------------------------------------------ colourways

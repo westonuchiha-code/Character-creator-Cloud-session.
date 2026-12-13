@@ -14,6 +14,7 @@ class GameItemDesign {
     this.colors = const {},
     this.sliders = const {},
     this.text = '',
+    this.pages = const [],
   });
 
   static const kind = 'item';
@@ -27,6 +28,10 @@ class GameItemDesign {
   /// Words the owner typed (a book's title; empty: the family's own
   /// default). Saved only when there is some, so older files load as is.
   final String text;
+
+  /// A book's pages, one text each, in reading order (empty: a blank
+  /// book). Saved only when there are some, so older files load as is.
+  final List<String> pages;
 
   String get container => parts['container'] ?? 'flask';
 
@@ -45,6 +50,7 @@ class GameItemDesign {
     Map<String, int>? colors,
     Map<String, double>? sliders,
     String? text,
+    List<String>? pages,
   }) => GameItemDesign(
     name: name ?? this.name,
     family: family ?? this.family,
@@ -52,6 +58,7 @@ class GameItemDesign {
     colors: colors ?? this.colors,
     sliders: sliders ?? this.sliders,
     text: text ?? this.text,
+    pages: pages ?? this.pages,
   );
 
   GameItemDesign withPart(String slot, String option) =>
@@ -65,6 +72,9 @@ class GameItemDesign {
 
   GameItemDesign withText(String text) => copyWith(text: text);
 
+  GameItemDesign withPages(List<String> pages) =>
+      copyWith(pages: List.unmodifiable(pages));
+
   Map<String, Object?> toJson() => {
     'kind': kind,
     'version': version,
@@ -76,6 +86,7 @@ class GameItemDesign {
       for (final e in sliders.entries) e.key: (e.value * 1000).round() / 1000,
     },
     if (text.isNotEmpty) 'text': text,
+    if (pages.isNotEmpty) 'pages': pages,
   };
 
   factory GameItemDesign.fromJson(Object? j) {
@@ -104,6 +115,10 @@ class GameItemDesign {
               e.key as String: (e.value as num).toDouble(),
       },
       text: j['text'] is String ? j['text'] as String : '',
+      pages: [
+        if (j['pages'] case final List l)
+          for (final p in l) p is String ? p : '',
+      ],
     );
   }
 }

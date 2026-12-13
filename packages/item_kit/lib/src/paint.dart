@@ -8,6 +8,9 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:character_kit/facet.dart'
+    show JewelMaterial, PhotoTile, clothAt, materialShine, materialTexel,
+        metalLike, photoTile;
 import 'package:font_kit/font_kit.dart'
     show
         PixelAlign,

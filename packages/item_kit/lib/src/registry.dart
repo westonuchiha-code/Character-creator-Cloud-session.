@@ -723,6 +723,7 @@ abstract final class ItemKit {
           s.id: s.whole ? s.valueIn(d).roundToDouble() : s.valueIn(d),
       },
       text: family == 'book' ? cleanTitle(d.text) : '',
+      pages: family == 'book' ? cleanPages(d.pages) : const [],
     );
   }
 

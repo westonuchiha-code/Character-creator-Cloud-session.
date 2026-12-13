@@ -234,6 +234,8 @@ ItemModel buildBook(GameItemDesign d, FacetLook look) {
       'widthMm': (w * 10000).round() / 10,
       'thicknessMm': (t * 10000).round() / 10,
       'pages': math.max(8, (2 * k.pz / 0.00009).round() ~/ 2 * 2),
+      // What is written on them, page by page (empty: a blank book).
+      'pageTexts': d.pages,
     },
   );
   return assemble(
@@ -248,13 +250,20 @@ ItemModel buildBook(GameItemDesign d, FacetLook look) {
 
 Vector3 _v(double x, double y, double z) => Vector3(x, y, z);
 
+/// The metal's photo tile laid over a piece round [c], [span] metres
+/// across the tile: seen from the front (x across, y down), leaning with
+/// z so its sides and edges carry the grain too.
+UvMap _metalOver(Vector3 c, double span) => (q) => BAtlas.metalTile.at(
+  0.5 + ((q.x - c.x) + 0.6 * (q.z - c.z)) / span,
+  0.5 + ((c.y - q.y) + 0.4 * (q.z - c.z)) / span,
+);
+
 /// Metal caps on the fore corners of both boards: a plate on the cover,
 /// one on the fore-edge and (at the top) one on the head, each a thin
 /// solid standing proud of the board, touching it only by faces that are
 /// not built and each other only along an edge.
 void _corners(Parts parts, BookDims k) {
   final f = parts.of('caps', Surf.solid);
-  final m = flat(BAtlas.metal);
   final len = math.min(0.024, 0.13 * k.w);
   const g = 0.0009;
   final fe = k.fore, fx = k.fx;
@@ -264,6 +273,10 @@ void _corners(Parts parts, BookDims k) {
     for (final top in [true, false]) {
       final ye = top ? k.h : 0.0;
       final yb = top ? k.h - len : len;
+      final m = _metalOver(
+        _v(fe - fx * len / 2, (ye + yb) / 2, front ? k.t / 2 : -k.t / 2),
+        len * 1.3,
+      );
       // On the cover.
       _slab(
         f,
@@ -360,7 +373,6 @@ void _closure(Parts parts, BookDims k, String kind) {
   final t2 = k.t / 2, fx = k.fx, fe = k.fore;
   final yc = k.h * 0.5;
   double xo(double d) => fe + fx * d;
-  final metal = flat(BAtlas.metal);
   if (kind == 'strap') {
     final sw = math.min(0.03, math.max(0.012, k.h * 0.085));
     const g = 0.0011;
@@ -372,6 +384,7 @@ void _closure(Parts parts, BookDims k, String kind) {
     final f = parts.of('buckle', Surf.solid);
     const bl = 0.022, gb = 0.0013, ew = 0.0018;
     final bx = xo(-0.1 * k.w);
+    final metal = _metalOver(_v(bx, yc, t2), bl * 1.2);
     final za = t2, zb = t2 + g + gb;
     for (final up in [true, false]) {
       final ya = up ? yc + sw / 2 : yc - sw / 2 - ew;
@@ -400,6 +413,7 @@ void _closure(Parts parts, BookDims k, String kind) {
   final sw = lock ? 0.026 : 0.018;
   const g = 0.001;
   final lf = (lock ? 0.2 : 0.17) * k.w;
+  final metal = _metalOver(_v(xo(-lf / 2), yc, 0), math.max(lf, k.t) * 1.1);
   _hasp(parts.of('hasp', Surf.solid), k, yc, sw, g, lf, 0.1 * k.w, metal);
   // The plate (a catch, or a lock's body) on the hasp's end.
   final f = parts.of('plate', Surf.solid);
@@ -530,7 +544,6 @@ void _bands(Parts parts, BookDims k, bool round, Vector3 inside) {
 /// spine edge.
 void _spiral(Parts parts, BookDims k) {
   final f = parts.of('spiral', Surf.solid);
-  final metal = flat(BAtlas.metal);
   const r = 0.0009;
   final zt = k.t / 2 + r * 1.05;
   final n = math.max(6, (k.h / 0.0127).floor());
@@ -543,6 +556,7 @@ void _spiral(Parts parts, BookDims k) {
       path.add(Vector3(k.e + k.sx * zt * math.cos(a), y, zt * math.sin(a)));
     }
     path.add(Vector3(k.e + k.fx * 0.004, y, -zt));
+    final metal = _metalOver(_v(k.e, y, 0), 2 * zt + 0.004);
     f.tube(path, 2 * r, metal, sides: 5, plane: Vector3(0, 1, 0));
   }
 }

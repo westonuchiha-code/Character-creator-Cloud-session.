@@ -8,6 +8,7 @@
 /// art) and gems (cuts, clarity, glow, settings).
 library;
 
+export 'src/book_pages.dart';
 export 'src/containers.dart'
     show ContainerSpec, Mouth, containerSpecs, containerOf, bottleCaps;
 export 'src/design.dart';

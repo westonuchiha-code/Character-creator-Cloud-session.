@@ -15,6 +15,10 @@ abstract final class BAtlas {
   static const catchPlate = Tex(144, 128, 32, 32);
   static const buckle = Tex(176, 128, 32, 32);
 
+  /// The book's metal as the owner's photo tile, in its own colour: what
+  /// corners, hasps, buckles and the spiral are mapped onto.
+  static const metalTile = Tex(208, 128, 32, 32);
+
   static Tex _sw(int i) =>
       Tex(48.0 + i % 13 * 16, 192.0 + (i ~/ 13) * 16, 16, 16);
   static final coverFlat = _sw(0),
@@ -52,6 +56,49 @@ int _pick(int bg, List<int> options) {
   return best;
 }
 
+// ------------------------------------------------------------ materials
+
+/// The owner's photo tiles a book is made of (character_kit's): paper
+/// for its pages, leather and paper covers; cloth for cloth covers.
+final PhotoTile _paperTile = photoTile('paper')!,
+    _leatherTile = photoTile('leather')!;
+
+/// The cloth a cloth cover is: the Fabric Lab's smooth taffeta photo
+/// tile, one tile texel a page texel (its weave is finer than a
+/// texel), a fine even weave like book cloth.
+const _bookCloth = 'taffeta_smooth';
+
+/// How big a tile's texel is on a book, in metres (a 32-texel tile of
+/// leather repeats every 2.9 cm).
+const _grainM = 0.0009;
+
+/// The tile texel under the page texel ([x], [y]) of a region whose
+/// texels are [tw] by [th] metres.
+(int, int) _grainAt(int x, int y, double tw, double th) =>
+    ((x * tw / _grainM).floor(), (y * th / _grainM).floor());
+
+/// The metal [metal] at ([x], [y]): the Metal Lab's photo tile nearest
+/// it in colour (gold, brass, silver, gunmetal), recoloured to [metal]
+/// by its light and dark.
+int _metalTexel(int metal, int x, int y) {
+  final look = metalLike(metal);
+  final mid = _lum(look.ramp[look.ramp.length ~/ 2]);
+  final r = mid <= 0 ? 1.0 : _lum(look.photo(x, y)) / mid;
+  return r <= 1
+      ? shade(metal, 0.35 + 0.65 * r)
+      : mix(metal, 0xFFFFFFFF, ((r - 1) * 0.9).clamp(0.0, 0.8));
+}
+
+/// Region [t] filled with the metal tile, [k] its light.
+void _metalFill(_Page p, int x0, int y0, int w, int h, int metal,
+    [double k = 1]) {
+  for (var y = y0; y < y0 + h; y++) {
+    for (var x = x0; x < x0 + w; x++) {
+      p.set(x, y, shade(_metalTexel(metal, x, y), k));
+    }
+  }
+}
+
 // ------------------------------------------------------------ faces
 
 /// A cover's region with the size of a texel in metres: art is placed in
@@ -83,6 +130,20 @@ class _Face {
     for (var y = ya; y < yb; y++) {
       for (var x = xa; x < xb; x++) {
         set(x, y, c);
+      }
+    }
+  }
+
+  /// A rectangle painted texel by texel ([paint] gets the face's
+  /// texel).
+  void rectBy(double xm, double ym, double wm, double hm,
+      int Function(int x, int y) paint) {
+    final xa = (xm / tw).round(), ya = (ym / th).round();
+    final xb = math.max(xa + 1, ((xm + wm) / tw).round());
+    final yb = math.max(ya + 1, ((ym + hm) / th).round());
+    for (var y = ya; y < yb; y++) {
+      for (var x = xa; x < xb; x++) {
+        set(x, y, paint(x0 + x, y0 + y));
       }
     }
   }
@@ -260,6 +321,109 @@ _Ink? _spineInk(
   return _Ink(buf, pm);
 }
 
+// ------------------------------------------------------------ stamping
+
+/// How much of each face texel [b] covers when put at ([x0], [y0]) texels,
+/// each of its dots [sx] by [sy] texels (0..1; a texel round it to
+/// spare). Returns the box's corner and size with the coverage.
+(int, int, int, int, List<double>) _coverage(
+  PixelBuffer b,
+  double x0,
+  double y0,
+  double sx,
+  double sy,
+) {
+  final xa = x0.floor() - 1, xb = (x0 + b.width * sx).ceil() + 1;
+  final ya = y0.floor() - 1, yb = (y0 + b.height * sy).ceil() + 1;
+  final w = xb - xa, h = yb - ya;
+  final m = List<double>.filled(w * h, 0);
+  for (var j = ya; j < yb; j++) {
+    final c0 = (j - y0) / sy, c1 = (j + 1 - y0) / sy;
+    for (var i = xa; i < xb; i++) {
+      final a0 = (i - x0) / sx, a1 = (i + 1 - x0) / sx;
+      var cov = 0.0;
+      for (var yy = math.max(0, c0.floor()); yy < math.min(b.height, c1.ceil()); yy++) {
+        final wy = math.min(c1, yy + 1.0) - math.max(c0, yy.toDouble());
+        if (wy <= 0) continue;
+        for (var xx = math.max(0, a0.floor()); xx < math.min(b.width, a1.ceil()); xx++) {
+          final wx = math.min(a1, xx + 1.0) - math.max(a0, xx.toDouble());
+          if (wx <= 0) continue;
+          cov += wx * wy * ((b.pixels[yy * b.width + xx] >> 24) & 255) / 255;
+        }
+      }
+      m[(j - ya) * w + (i - xa)] =
+          (cov / ((a1 - a0) * (c1 - c0)) * 1.4).clamp(0.0, 1.0);
+    }
+  }
+  return (xa, ya, w, h, m);
+}
+
+/// [ink]'s letters stamped into the face at ([cxm], [cym]) metres, lit
+/// from the top left: embossed ([style] 'raised': the letters lighter,
+/// a lit lip above-left of each stroke, a shadow cast below-right),
+/// debossed ('pressed': the letters darker, the hollow's upper-left wall
+/// in shadow, its lower-right lip lit) or foil (pressed in and filled
+/// with the metal's photo tile, [metal] its colour, glinting along the
+/// lit side). The cover's own material shows through embossing and
+/// debossing: they only shade what is there.
+void _stamp(_Face fc, _Ink ink, double cxm, double cym, String style,
+    int metal) {
+  final (xa, ya, w, h, m) = _coverage(
+    ink.buf,
+    (cxm - ink.width / 2) / fc.tw,
+    (cym - ink.height / 2) / fc.th,
+    ink.pm / fc.tw,
+    ink.pm / fc.th,
+  );
+  double at(int i, int j) =>
+      i < 0 || j < 0 || i >= w || j >= h ? 0 : m[j * w + i];
+  final out = <(int, int, int)>[];
+  for (var j = 0; j < h; j++) {
+    for (var i = 0; i < w; i++) {
+      final x = xa + i, y = ya + j;
+      if (x < 0 || y < 0 || x >= fc.w || y >= fc.h) continue;
+      final base = fc.get(x, y);
+      final me = at(i, j);
+      // A letter's texel up-left (its lit side faces here) or down-right.
+      final ul = math.max(at(i - 1, j - 1), math.max(at(i - 1, j), at(i, j - 1)));
+      final dr = math.max(at(i + 1, j + 1), math.max(at(i + 1, j), at(i, j + 1)));
+      int? c;
+      if (me > 0.5) {
+        c = switch (style) {
+          'raised' => mix(shade(base, 1.12), 0xFFFFFFFF, 0.2),
+          'pressed' => shade(base, 0.6),
+          _ => () {
+            final g = _metalTexel(metal, fc.x0 + x, fc.y0 + y);
+            // The lit edge of the foil glints.
+            return ul < 0.5 ? mix(g, 0xFFFFFFFF, 0.4) : g;
+          }(),
+        };
+        c = mix(base, c, ((me - 0.5) * 2.5).clamp(0.0, 1.0));
+      } else if (dr > 0.5) {
+        // Just above-left of a stroke.
+        c = style == 'raised'
+            ? mix(base, 0xFFFFFFFF, 0.45)
+            : shade(base, 0.42);
+      } else if (ul > 0.5) {
+        // Just below-right of a stroke.
+        c = style == 'raised'
+            ? shade(base, 0.45)
+            : mix(base, 0xFFFFFFFF, 0.38);
+      }
+      if (c != null) out.add((x, y, c));
+    }
+  }
+  for (final (x, y, c) in out) {
+    fc.set(x, y, c);
+  }
+}
+
+/// The title [ink] put on the way the book asks: printed, or stamped.
+void _title(_Face fc, _Art a, _Ink ink, double cxm, double cym) =>
+    a.printed
+        ? _putInk(fc, ink, cxm, cym)
+        : _stamp(fc, ink, cxm, cym, a.letters, a.metal);
+
 // ------------------------------------------------------------ emblems
 
 typedef _Sdf = double Function(double u, double v);
@@ -422,34 +586,45 @@ void _rect(_Page p, int x0, int y0, int w, int h, int c) {
   }
 }
 
-/// Region [t] painted as the cover material [material] in colour [base].
-void _coverTexture(_Page p, Tex t, String material, int base, int seed) {
+/// Region [t] painted as the cover material [material] in colour [base]
+/// ([tw] by [th] metres a texel): the owner's photo tiles, sampled at
+/// their real size so the grain keeps its shape on a tall cover or a
+/// narrow spine. Cloth is the Fabric Lab's weave, leather and paper their
+/// photo tiles; glossy card is moulded plastic's fine pebble under an
+/// enamel-like glaze that catches a slanting light.
+void _coverTexture(_Page p, Tex t, String material, int base, int seed,
+    double tw, double th) {
   final x0 = t.x.toInt(), y0 = t.y.toInt();
+  final glaze = materialShine(JewelMaterial.enamel, base, 1);
   for (var y = 0; y < t.h; y++) {
     for (var x = 0; x < t.w; x++) {
       final gx = x0 + x, gy = y0 + y;
-      final n = _noise(gx, gy, seed, cell: 6);
+      final (ux, uy) = _grainAt(x, y, tw, th);
+      // (Leather's pebble is finer than a sheet's fibres.)
+      final (lx, ly) = _grainAt(x, y, tw * 1.5, th * 1.5);
+      // (A broad, faint mottle: no two repeats of a tile quite alike.)
+      final n = _noise(gx, gy, seed, cell: 12);
       final c = switch (material) {
-        'cloth' => shade(
-          base,
-          0.93 +
-              0.05 * n +
-              ((gx % 3 == 0) ? -0.05 : 0) +
-              ((gy % 3 == 0) ? -0.04 : 0) +
-              ((gx + gy) % 2 == 0 ? 0.02 : 0),
-        ),
-        'leather' => () {
-          final m = _noise(gx, gy, seed + 1, cell: 3) * 0.4 + n * 0.6;
-          var c = shade(base, 0.74 + 0.38 * m);
-          if (m < 0.32 && _dither(gx, gy, 0.5)) c = shade(c, 0.82);
-          return c;
+        'cloth' => () {
+          final d = clothAt(_bookCloth, x, y)! * 0.5;
+          final c = d < 0
+              ? mix(base, shade(base, 0.6), -d)
+              : mix(base, mix(base, 0xFFFFFFFF, 0.3), d);
+          return shade(c, 0.97 + 0.04 * n);
         }(),
-        'paper' => shade(base, 0.97 + 0.05 * n),
+        'leather' => shade(
+          _leatherTile.texel(base, lx, ly, gain: 0.85),
+          0.93 + 0.1 * n,
+        ),
+        'paper' => shade(
+          _paperTile.texel(base, ux, uy, gain: 1.0),
+          0.98 + 0.03 * n,
+        ),
         _ => () {
-          // Glossy card: smooth, with a slanting shine.
-          final s = (gx * 2 + gy) % 90;
-          var c = shade(base, 1.0 + 0.02 * n);
-          if (s < 9) c = mix(c, 0xFFFFFFFF, 0.16 - s * 0.012);
+          var c = materialTexel(JewelMaterial.plastic, base, ux, uy);
+          // The glaze: a slanting band of light.
+          final s = ((x * tw + y * th * 0.5) / 0.0016).floor() % 90;
+          if (s < 10) c = mix(c, glaze, 0.32 - s * 0.03);
           return c;
         }(),
       };
@@ -496,6 +671,11 @@ class _Art {
   String get emblem => d.part('bookEmblem', 'none');
   String get border => d.part('bookBorder', 'none');
   int get dark => mix(cover, 0xFF000000, 0.72);
+
+  /// How the title is put on: printed, embossed, debossed or foil.
+  String get letters => d.part('bookLetters', 'ink');
+  bool get printed => letters == 'ink';
+  int get metal => _col(d, 'bookMetal');
 }
 
 /// A frame round the cover: one line or two.
@@ -536,7 +716,7 @@ void _bandArt(_Face fc, _Art a) {
   fc.framed(x, y, bw, bh, a.accent, shade(a.accent, 0.62), 0.0016);
   final inkc = _pick(a.accent, [a.ink, 0xFF1E1B26, 0xFFF4EFE2]);
   final t = _fitLines(a.font, a.title, bw * 0.88, bh * 0.78, ink: inkc);
-  if (t != null) _putInk(fc, t, a.w / 2, cy);
+  if (t != null) _title(fc, a, t, a.w / 2, cy);
   if (hasEmblem) {
     _emblemOn(fc, a, a.w / 2, a.h * 0.68, math.min(a.w * 0.44, a.h * 0.3));
   }
@@ -553,9 +733,9 @@ void _plainArt(_Face fc, _Art a) {
     a.w * 0.82,
     a.h * (hasEmblem ? 0.28 : 0.4),
     ink: inkc,
-    shadow: a.dark,
+    shadow: a.printed ? a.dark : null,
   );
-  if (t != null) _putInk(fc, t, a.w / 2, cy);
+  if (t != null) _title(fc, a, t, a.w / 2, cy);
   if (hasEmblem) {
     _emblemOn(fc, a, a.w / 2, a.h * 0.68, math.min(a.w * 0.44, a.h * 0.3));
   }
@@ -575,10 +755,10 @@ void _panelsArt(_Face fc, _Art a) {
     logoH,
     maxLines: 2,
     ink: _pick(a.cover, [a.ink, 0xFFFFE36E]),
-    edge: dark,
+    edge: a.printed ? dark : null,
     shadow: null,
   );
-  if (t != null) _putInk(fc, t, a.w / 2, m + logoH / 2 - 0.001);
+  if (t != null) _title(fc, a, t, a.w / 2, m + logoH / 2 - 0.001);
   final top = m + logoH + gx, bottom = a.h - m;
   // The gutters are paper.
   fc.rect(m - gx, top - gx, a.w - 2 * m + 2 * gx, bottom - top + 2 * gx, paper);
@@ -683,13 +863,13 @@ void _spineArt(_Face fc, _Art a, String spine, int metal, double spineW) {
     a.h * 0.66,
     fc.th,
     ink: _pick(a.cover, [a.ink, a.accent]),
-    shadow: a.dark,
+    shadow: a.printed ? a.dark : null,
   );
   final bandH = a.h * 0.03;
   if (ink != null) {
     fc.rect(0, a.h * 0.04, spineW, bandH, a.accent);
     fc.rect(0, a.h * 0.96 - bandH, spineW, bandH, a.accent);
-    _putInk(fc, ink, spineW / 2, a.h * 0.5);
+    _title(fc, a, ink, spineW / 2, a.h * 0.5);
   } else {
     // A strip that shows from the side: accent, edged in the dark.
     fc.rect(0, 0, spineW, a.h, a.accent);
@@ -701,8 +881,10 @@ void _spineArt(_Face fc, _Art a, String spine, int metal, double spineW) {
   if (spine == 'stapled') {
     final sw = math.min(spineW * 0.5, 0.0016);
     for (final y in [a.h * 0.2, a.h * 0.8]) {
-      fc.rect(spineW / 2 - sw / 2, y, sw, 0.012, metal);
-      fc.rect(spineW / 2 - sw / 2, y + 0.002, sw * 0.4, 0.008, shade(metal, 1.25));
+      fc.rectBy(spineW / 2 - sw / 2, y, sw, 0.012,
+          (x, yy) => _metalTexel(metal, x, yy));
+      fc.rectBy(spineW / 2 - sw / 2, y + 0.002, sw * 0.4, 0.008,
+          (x, yy) => mix(_metalTexel(metal, x, yy), 0xFFFFFFFF, 0.3));
     }
   } else if (spine == 'stitched') {
     for (var y = a.h * 0.1; y < a.h * 0.9; y += 0.012) {
@@ -732,14 +914,17 @@ void _edgeTexture(
     for (var x = 0; x < t.w; x++) {
       final gx = x0 + x, gy = y0 + y;
       final n = _noise(gx, gy, seed + 3, cell: 8);
-      var c = shade(base, 0.94 + 0.08 * n);
+      // Sheets across (u), the paper's grain along them; gilding is the
+      // metal's own tile.
+      var c = edges == 'gilded'
+          ? _metalTexel(metal, x ~/ 2, y)
+          : _paperTile.texel(shade(base, 0.96 + 0.06 * n), x * 3, y, gain: 1.5);
       if (x % 3 == 0) c = shade(c, 0.86);
       if (edges == 'aged') {
         final b = _noise(gx, gy, seed + 7, cell: 9);
         if (b > 0.6) c = mix(c, 0xFF7A5028, (b - 0.6) * 1.3);
       } else if (edges == 'gilded') {
-        if (x % 3 == 0) c = shade(base, 0.8);
-        if ((x + y ~/ 2) % 11 < 2) c = mix(c, 0xFFFFFFFF, 0.28);
+        if ((x + y ~/ 2) % 11 < 2) c = mix(c, 0xFFFFFFFF, 0.2);
       }
       if (wear > 0) c = mix(c, 0xFF8A7048, wear * 0.3 * n);
       p.set(gx, gy, c);
@@ -749,15 +934,16 @@ void _edgeTexture(
 
 // ------------------------------------------------------------ hardware
 
-/// A metal plate picture: [base] with a rim, 4 rivets.
+/// A metal plate picture: [base]'s photo tile with a rim, 4 rivets.
 void _plate(_Page p, Tex t, int base) {
   final x0 = t.x.toInt(), y0 = t.y.toInt(), w = t.w.toInt(), h = t.h.toInt();
-  _rect(p, x0, y0, w, h, shade(base, 0.62));
-  _rect(p, x0 + 2, y0 + 2, w - 4, h - 4, base);
-  _rect(p, x0 + 3, y0 + 3, w - 6, 2, shade(base, 1.18));
-  _rect(p, x0 + 3, y0 + 3, 2, h - 6, shade(base, 1.1));
+  _metalFill(p, x0, y0, w, h, base, 0.62);
+  _metalFill(p, x0 + 2, y0 + 2, w - 4, h - 4, base);
+  _metalFill(p, x0 + 3, y0 + 3, w - 6, 2, base, 1.18);
+  _metalFill(p, x0 + 3, y0 + 3, 2, h - 6, base, 1.1);
   for (final (rx, ry) in [(5, 5), (w - 7, 5), (5, h - 7), (w - 7, h - 7)]) {
     _rect(p, x0 + rx, y0 + ry, 2, 2, shade(base, 0.7));
+    p.set(x0 + rx, y0 + ry, mix(base, 0xFFFFFFFF, 0.5));
   }
 }
 
@@ -797,8 +983,8 @@ void _bucklePlate(_Page p, Tex t, int metal) {
   const dark = 0xFF1E1B26;
   _rect(p, x0 + 7, y0 + 8, 18, 16, dark);
   // The prong across the opening.
-  _rect(p, x0 + 7, y0 + 14, 18, 3, metal);
-  _rect(p, x0 + 7, y0 + 14, 18, 1, shade(metal, 1.2));
+  _metalFill(p, x0 + 7, y0 + 14, 18, 3, metal);
+  _metalFill(p, x0 + 7, y0 + 14, 18, 1, metal, 1.2);
 }
 
 /// A book's page: both covers, the spine, the page edges and swatches.
@@ -827,8 +1013,12 @@ Uint32List paintBookPage(GameItemDesign d, int scale) {
   final spineW = 2 * k.pz;
   final spineF = _Face(p, BAtlas.spine, spineW / 48, k.h / 128);
 
-  for (final t in [BAtlas.front, BAtlas.back, BAtlas.spine]) {
-    _coverTexture(p, t, material, cover, seed);
+  for (final (t, f) in [
+    (BAtlas.front, front),
+    (BAtlas.back, back),
+    (BAtlas.spine, spineF),
+  ]) {
+    _coverTexture(p, t, material, cover, seed, f.tw, f.th);
   }
   _frontArt(front, art);
   _backArt(back, art);
@@ -852,8 +1042,16 @@ Uint32List paintBookPage(GameItemDesign d, int scale) {
     _ => shade(cover, 0.94),
   };
   p.fill(BAtlas.coverFlat, flat);
-  p.fill(BAtlas.inner, mix(cover, pages, 0.62));
+  final endPaper = mix(cover, pages, 0.62);
+  for (var y = 0; y < 16; y++) {
+    for (var x = 0; x < 16; x++) {
+      p.set(BAtlas.inner.x.toInt() + x, BAtlas.inner.y.toInt() + y,
+          _paperTile.texel(endPaper, x, y, gain: 1.5));
+    }
+  }
   p.fill(BAtlas.metal, metal);
+  final mt = BAtlas.metalTile;
+  _metalFill(p, mt.x.toInt(), mt.y.toInt(), mt.w.toInt(), mt.h.toInt(), metal);
   p.fill(BAtlas.band, shade(accent, 0.95));
   p.fill(BAtlas.spineFlat, shade(flat, 0.95));
   p.fill(BAtlas.pagesFlat, pages);
