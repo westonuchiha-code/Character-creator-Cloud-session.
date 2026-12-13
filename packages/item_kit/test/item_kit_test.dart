@@ -18,8 +18,9 @@ void main() {
     for (final d in gameItemPresets) {
       expect(ItemKit.validate(d), isEmpty, reason: d.name);
       final m = buildItemModel(d);
-      // (A thin soft-cover book is a plain slab: a dozen triangles.)
-      expect(m.triangleCount, greaterThan(d.family == 'book' ? 10 : 50), reason: d.name);
+      // (A thin soft-cover book is a plain slab: a dozen triangles; a shut
+      // box is its walls and a top.)
+      expect(m.triangleCount, greaterThan(const {'book': 10, 'box': 6}[d.family] ?? 50), reason: d.name);
       if (d.family == 'potion') {
         expect(m.info.volumeMl, greaterThan(5), reason: d.name);
       }
@@ -404,5 +405,167 @@ void main() {
     final m = buildItemModel(c.withSlider('stackCount', 10));
     expect(m.pieces.any((p) => p.name == 'stack' && p.carrier), isTrue);
     expect((jsonDecode(itemSidecar(m)) as Map)['stack'], 10);
+  });
+
+  test('boxes: every type builds in every state it takes', () {
+    expect(familyOf('box').ready, isTrue);
+    expect(ItemKit.presetsOf('box').length, greaterThanOrEqualTo(10));
+    for (final d in ItemKit.presetsOf('box')) {
+      expect(ItemKit.validate(d), isEmpty, reason: d.name);
+    }
+    for (final b in boxSpecs) {
+      final sizes = <String, int>{};
+      for (final st in b.states) {
+        final d = ItemKit.repair(
+          GameItemDesign(
+            family: 'box',
+            parts: {'boxType': b.id, 'boxState': st},
+          ),
+        );
+        expect(d.part('boxState'), st);
+        final m = buildItemModel(d);
+        sizes[st] = m.triangleCount;
+        final (lo, hi) = m.info.bounds;
+        expect(
+          lo.y,
+          closeTo(0, 1e-6),
+          reason: '${b.id} $st stands on the floor',
+        );
+        expect(hi.y, greaterThan(b.h * 0.9), reason: '${b.id} $st');
+        expect(m.info.game['state'], st);
+        expect(m.info.game['open'], st == 'open' || st == 'half');
+      }
+      // An open box has an inside and flaps (or a lid): more to draw.
+      if (b.states.contains('open')) {
+        expect(sizes['open'], greaterThan(sizes['closed']!), reason: b.id);
+      }
+    }
+    // A state or contents a type does not take is put right.
+    final carry = ItemKit.repair(
+      const GameItemDesign(
+        family: 'box',
+        parts: {'boxType': 'carry', 'boxState': 'open', 'boxFill': 'peanuts'},
+      ),
+    );
+    expect(carry.part('boxState'), 'closed');
+    expect(carry.part('boxFill'), 'empty');
+    expect(
+      ItemKit.validate(
+        const GameItemDesign(
+          family: 'box',
+          parts: {'boxType': 'stack', 'boxState': 'open'},
+        ),
+      ),
+      isNotEmpty,
+    );
+  });
+
+  test('box sliders size it, contents fill it, shuffles build', () {
+    final base = ItemKit.repair(
+      const GameItemDesign(
+        family: 'box',
+        parts: {'boxType': 'shipping', 'boxState': 'open'},
+      ),
+    );
+    Vector3 size(GameItemDesign d) {
+      final (lo, hi) = buildItemModel(d.withPart('boxState', 'closed'))
+          .info
+          .bounds;
+      return hi - lo;
+    }
+
+    final s0 = size(base);
+    expect(s0.x, closeTo(0.40, 1e-6));
+    expect(s0.y, closeTo(0.32, 1e-6));
+    expect(s0.z, closeTo(0.34, 1e-6));
+    expect(size(base.withSlider('boxWidth', 1)).x, closeTo(0.64, 1e-6));
+    expect(size(base.withSlider('boxHeight', -1)).y, closeTo(0.192, 1e-6));
+    expect(size(base.withSlider('boxDepth', 1)).z, greaterThan(s0.z * 1.5));
+    final empty = buildItemModel(base).triangleCount;
+    for (final fill in ['peanuts', 'items']) {
+      final m = buildItemModel(base.withPart('boxFill', fill));
+      expect(m.triangleCount, greaterThan(empty), reason: fill);
+      expect(m.pieces.any((p) => p.name == 'contents'), isTrue);
+      expect(m.info.game['contents'], fill);
+    }
+    // Shut, the contents are told to the game but not built.
+    final shut = buildItemModel(
+      base.withPart('boxState', 'taped').withPart('boxFill', 'items'),
+    );
+    expect(shut.pieces.any((p) => p.name == 'contents'), isFalse);
+    expect(shut.info.game['contents'], 'items');
+    expect(shut.info.game['surfaceTop'], closeTo(0.32, 1e-6));
+    for (var seed = 0; seed < 30; seed++) {
+      final a = ItemKit.shuffle(base, null, seed);
+      expect(a.family, 'box');
+      expect(ItemKit.validate(a), isEmpty, reason: '$seed');
+      expect(buildItemModel(a).triangleCount, greaterThanOrEqualTo(7));
+    }
+  });
+
+  test('a box page: every box on it, materials, markings and wear', () {
+    for (final d in [
+      ...ItemKit.presetsOf('box'),
+      for (final b in boxSpecs)
+        for (final v in [-1.0, 1.0])
+          GameItemDesign(
+            family: 'box',
+            parts: {'boxType': b.id},
+            sliders: {
+              'boxWidth': v, 'boxHeight': v, 'boxDepth': v, //
+            },
+          ),
+    ]) {
+      final plan = BoxPlan(ItemKit.repair(d));
+      expect(plan.texels, inInclusiveRange(20, 128), reason: d.name);
+      for (final u in plan.units) {
+        expect(u.bx + u.blockW, lessThanOrEqualTo(256));
+        expect(u.by + u.blockH, lessThanOrEqualTo(boxArtRows));
+      }
+    }
+    final base = ItemKit.repair(
+      const GameItemDesign(family: 'box', parts: {'boxType': 'shipping'}),
+    );
+    List<int> page(GameItemDesign d) => buildItemModel(d).page;
+    final plain = page(base);
+    expect(plain.every((c) => (c >> 24) & 255 == 255), isTrue);
+    for (final (slot, option) in const [
+      ('boxState', 'taped'),
+      ('boxMaterial', 'white'),
+      ('boxMaterial', 'board'),
+      ('boxMaterial', 'printed'),
+      ('boxLabel', 'label'),
+      ('boxIcons', 'icons'),
+      ('boxScribble', 'arrow'),
+      ('boxScribble', 'word'),
+    ]) {
+      expect(page(base.withPart(slot, option)), isNot(plain), reason: option);
+    }
+    expect(page(base.withSlider('boxWear', 1)), isNot(plain));
+    // A colourway makes a printed box in its colours.
+    final way = ItemKit.repair(withBoxColorway(base, boxColorways.first));
+    expect(way.part('boxMaterial'), 'printed');
+    expect(boxColorways.first.isOn(way), isTrue);
+    expect(boxColorways.where((w) => w.label.contains('Putty')), hasLength(1));
+    expect(boxWords, contains(boxWordOf(base)));
+  });
+
+  test('a box exports its own game data', () {
+    final d = ItemKit.presetsOf('box')
+        .firstWhere((p) => p.name == 'Moving Box');
+    final m = buildItemModel(d);
+    final j = itemGameJson(m);
+    expect(j['family'], 'box');
+    expect(j['type'], 'shipping');
+    expect(j['state'], 'taped');
+    expect(j['container'], isTrue);
+    expect(j['label'], isTrue);
+    expect(j['widthMm'], 400);
+    expect(exportItemGlb(m).length, greaterThan(1000));
+    final stack = buildItemModel(
+      ItemKit.presetsOf('box').firstWhere((p) => p.name == 'Stack of Boxes'),
+    );
+    expect(stack.info.game['boxes'], 4);
+    expect(stack.info.game['surfaceTop'], isNull);
   });
 }

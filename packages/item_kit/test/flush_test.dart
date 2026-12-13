@@ -1,6 +1,7 @@
 // Flush-surface check (package:engine3d/flush_check.dart) for every
 // container with every cap it takes (with a label, liquid and floaties),
 // every book type with every spine it takes (at its size extremes),
+// every box type in every state it takes (contents, sizes),
 // and every ready-made item: each drawn alone from 16 turns at 3 heights
 // (48 views), the engine's order against a depth-buffered drawing of the
 // same triangles. Wrong pixels per 10000 must stay under [_limit], and no
@@ -188,13 +189,70 @@ Iterable<GameItemDesign> familyCombos() sync* {
   }
 }
 
+/// Boxes: every type in every state it takes, with each kind of
+/// contents where it is open, at three sizes (materials, markings and
+/// wear rotating).
+Iterable<GameItemDesign> boxCombos() sync* {
+  const materials = ['kraft', 'white', 'board', 'printed'];
+  const scribbles = ['none', 'arrow', 'word'];
+  var i = 0;
+  for (final b in boxSpecs) {
+    for (final st in b.states) {
+      final shows = st == 'open' || st == 'half';
+      for (final fill in shows ? b.fills : [b.fills.first]) {
+        for (final v in const [-1.0, 0.0, 1.0]) {
+          i++;
+          yield ItemKit.repair(
+            GameItemDesign(
+              name: 'box:${b.id}+$st+$fill+$v',
+              family: 'box',
+              parts: {
+                'boxType': b.id,
+                'boxState': st,
+                'boxFill': fill,
+                'boxMaterial': materials[i % 4],
+                'boxPrint': i.isEven ? 'sparkle' : 'none',
+                'boxLabel': i % 3 == 0 ? 'none' : 'label',
+                'boxIcons': i % 3 == 1 ? 'none' : 'icons',
+                'boxScribble': scribbles[i % 3],
+              },
+              sliders: {
+                'boxWidth': v,
+                'boxHeight': -v * 0.6,
+                'boxDepth': v * 0.8,
+                'boxWear': (i % 3) / 2,
+              },
+            ),
+          );
+          // (A tall, narrow one too.)
+          if (v == 0) {
+            yield ItemKit.repair(
+              GameItemDesign(
+                name: 'box:${b.id}+$st+$fill+tall',
+                family: 'box',
+                parts: {'boxType': b.id, 'boxState': st, 'boxFill': fill},
+                sliders: {
+                  'boxWidth': -1,
+                  'boxHeight': 1,
+                  'boxDepth': -1,
+                  'boxWear': 1,
+                },
+              ),
+            );
+          }
+        }
+      }
+    }
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test('every container and cap, and the ready-made items, draw in order', () async {
     final out = StringBuffer();
     final bad = <String>[];
     final only = Platform.environment['FLUSH_ONLY'];
-    for (final d in [...everyCombo(), ...familyCombos(), ...bookCombos(), ...gameItemPresets]) {
+    for (final d in [...everyCombo(), ...familyCombos(), ...bookCombos(), ...boxCombos(), ...gameItemPresets]) {
       if (only != null && !d.name.contains(only)) continue;
       final v = await buildItemNode(d);
       final scene = Scene(sky: 0xFF000000)..root.add(v.root);

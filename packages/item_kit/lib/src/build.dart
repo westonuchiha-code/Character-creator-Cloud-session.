@@ -12,6 +12,7 @@ import 'package:character_kit/facet.dart' show FacetLook, facetShade;
 import 'package:engine3d/engine3d.dart';
 
 import 'book_build.dart';
+import 'box_build.dart';
 import 'containers.dart';
 import 'design.dart';
 import 'coins.dart';
@@ -38,6 +39,7 @@ ItemModel buildItem(GameItemDesign raw, FacetLook look) {
     'coin' => buildCoin(d, look),
     'gem' => buildGem(d, look),
     'book' => buildBook(d, look),
+    'box' => buildBox(d, look),
     _ => _Builder(d, look).build(),
   };
 }

@@ -1,6 +1,7 @@
 part of 'item_tabs.dart';
 
-// The pages of keys, coins, gems and books (potions are [itemCategories]).
+// The pages of keys, coins, gems, books and boxes (potions are
+// [itemCategories]).
 
 /// A key: the type (family and bow), the bow, the stem, the bit, the
 /// metal and what hangs on its ring.
@@ -273,6 +274,116 @@ final List<ItemCategory> bookCategories = [
       ..._fits(c, 'bookTape', 'cap', 'Tape goes with a library label.'),
     ]),
   ], area: 'extra'),
+];
+
+/// A box: the type (family and kind of box), its size, its state and
+/// contents, what it is made of (material, colourway, wear) and its
+/// markings (print, label, handling icons, marker).
+final List<ItemCategory> boxCategories = [
+  ItemCategory('type', 'Type', Icons.category_outlined, [
+    ItemPage('Type', 'item', _typeRows),
+  ], area: 'type'),
+  ItemCategory('size', 'Size', Icons.height, [
+    ItemPage(
+      'Size',
+      'item',
+      (c) => [
+        ?_slider(c, 'boxWidth'),
+        ?_slider(c, 'boxHeight'),
+        ?_slider(c, 'boxDepth'),
+      ],
+    ),
+  ], area: 'shape'),
+  ItemCategory('state', 'State', Icons.unarchive_outlined, [
+    ItemPage(
+      'State',
+      'inside',
+      (c) => [
+        ?_slot(c, 'boxState', 'inside'),
+        ..._colours(c, const ['boxTape']),
+        NoteRow(
+          'Open is flaps out, a lid up, or a lid off and leaning on '
+          'the box. A game is told the state and what is inside.',
+        ),
+      ],
+    ),
+    ItemPage(
+      'Contents',
+      'inside',
+      (c) => [
+        ..._fits(c, 'boxFill', 'inside', 'These boxes are stacked shut.'),
+        if (const {'closed', 'taped'}.contains(c.d.part('boxState')))
+          NoteRow('The contents show when the box is open.'),
+      ],
+    ),
+  ], area: 'state'),
+  ItemCategory('material', 'Material', Icons.palette_outlined, [
+    ItemPage(
+      'Material',
+      'item',
+      (c) => [
+        ?_slot(c, 'boxMaterial', 'item'),
+        ..._colours(c, const ['boxColour', 'boxInside']),
+        ?_slider(c, 'boxWear'),
+        NoteRow(
+          'Wear scuffs the walls, leaves old tape and a torn patch, '
+          'and crushes a corner of a shut box.',
+        ),
+      ],
+    ),
+    ItemPage(
+      'Colourway',
+      'item',
+      (c) => [
+        _row(
+          c,
+          'Colourway',
+          [
+            for (final w in boxColorways)
+              (
+                w.label,
+                ItemKit.repair(withBoxColorway(c.d, w)),
+                c.d.part('boxMaterial') == 'printed' && w.isOn(c.d),
+              ),
+          ],
+          shot: 'item',
+          id: 'colourway',
+        ),
+        ..._colours(c, const ['boxColour', 'boxInside']),
+        NoteRow('A colourway makes the box a printed one.'),
+      ],
+    ),
+  ], area: 'material'),
+  ItemCategory('marks', 'Markings', Icons.label_outline, [
+    ItemPage(
+      'Print',
+      'label',
+      (c) => [
+        ?_slot(c, 'boxPrint', 'label'),
+        ..._colours(c, const ['boxAccent']),
+      ],
+    ),
+    ItemPage(
+      'Label',
+      'item',
+      (c) => [
+        ?_slot(c, 'boxLabel', 'item'),
+        ?_slot(c, 'boxIcons', 'item'),
+        NoteRow(
+          'They go on the walls of a tall box and on the top of a '
+          'low one.',
+        ),
+      ],
+    ),
+    ItemPage(
+      'Marker',
+      'marker',
+      (c) => [
+        ?_slot(c, 'boxScribble', 'marker'),
+        ..._colours(c, const ['boxInk']),
+      ],
+    ),
+  ], area: 'marks'),
 ];
 
 /// A slot's row when the item has a choice there, or a note why not.

@@ -339,6 +339,7 @@ const followMain = <String, List<String>>{
   'coin': ['coinFinish', 'faceStyle', 'faceBg', 'rim'],
   'gem': ['setting'],
   'book': bookFollowMain,
+  'box': boxFollowMain,
   'potion': ['cap', 'material'],
 };
 

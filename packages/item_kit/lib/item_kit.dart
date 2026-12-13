@@ -5,7 +5,8 @@
 /// our own pixel-art labels, and exports for games (.glb plus a
 /// `.item.json` sidecar). Then keys (swappable bows, collars, shafts,
 /// bits, metals, key rings), coins (shapes, rims, stamped or printed POG
-/// art) and gems (cuts, clarity, glow, settings).
+/// art) and gems (cuts, clarity, glow, settings), books, and cardboard
+/// boxes (flaps, lids, mailers; open or shut, empty or packed).
 library;
 
 export 'src/book_pages.dart';

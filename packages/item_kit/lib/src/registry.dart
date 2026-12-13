@@ -7,11 +7,13 @@ library;
 import 'dart:math' as math;
 
 import 'books.dart';
+import 'boxes.dart';
 import 'containers.dart';
 import 'design.dart';
 import 'families.dart';
 
 export 'books.dart';
+export 'boxes.dart';
 export 'families.dart';
 
 /// A family of items (the Item Creator's first page). Only [ready] ones
@@ -40,6 +42,7 @@ const itemFamilies = <ItemFamily>[
   ItemFamily('coin', 'Coins', ready: true, main: 'coinShape', noun: 'Coin'),
   ItemFamily('gem', 'Gems', ready: true, main: 'cut', noun: 'Gem'),
   ItemFamily('book', 'Books', ready: true, main: 'bookType', noun: 'Book'),
+  ItemFamily('box', 'Boxes', ready: true, main: 'boxType', noun: 'Box'),
   ItemFamily('chest', 'Chests'),
   ItemFamily('accessory', 'Accessories'),
   ItemFamily('food', 'Food'),
@@ -235,6 +238,7 @@ final List<ItemSlot> itemSlots = [
   ...coinSlots,
   ...gemSlots,
   ...bookSlots,
+  ...boxSlots,
 ];
 
 final List<ItemSlot> _potionSlots = [
@@ -391,6 +395,7 @@ final List<ItemChannel> itemChannels = [
   ...coinChannels,
   ...gemChannels,
   ...bookChannels,
+  ...boxChannels,
 ];
 
 final List<ItemChannel> _potionChannels = [
@@ -430,6 +435,7 @@ final List<ItemSlider> itemSliders = [
   ...coinSliders,
   ...gemSliders,
   ...bookSliders,
+  ...boxSliders,
 ];
 
 final List<ItemSlider> _potionSliders = [
@@ -506,6 +512,7 @@ final List<GameItemDesign> gameItemPresets = [
   ...coinPresets,
   ...gemPresets,
   ...bookPresets,
+  ...boxPresets,
 ];
 
 final List<GameItemDesign> _potionPresets = [

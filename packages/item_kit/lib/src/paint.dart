@@ -24,6 +24,7 @@ import 'geometry.dart';
 import 'registry.dart';
 
 part 'book_paint.dart';
+part 'box_paint.dart';
 part 'cover_ornaments.dart';
 part 'cover_studio.dart';
 part 'treasure_paint.dart';
