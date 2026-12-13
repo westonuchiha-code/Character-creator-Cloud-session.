@@ -43,8 +43,10 @@ Iterable<GameItemDesign> everyCombo() sync* {
 }
 
 /// Books: every type with every spine, cover material and page edge it
-/// takes (rotating), at the slider extremes too; and every type with each
-/// corner, closure and ribbon it takes, art and titles rotating.
+/// takes (rotating), at the slider extremes too; every type with each
+/// corner, closure and ribbon it takes, art and titles rotating; and
+/// each extra (obi, tabs, clear jacket, sticker, library label, tape)
+/// alone and all together on every spine.
 Iterable<GameItemDesign> bookCombos() sync* {
   var i = 0;
   for (final t in ItemKit.slot('bookType')!.options) {
@@ -94,6 +96,47 @@ Iterable<GameItemDesign> bookCombos() sync* {
           ));
         }
       }
+    }
+    // Step 2's parts: each extra alone on every spine the type takes (at
+    // a thin and a thick size), then all of them at once.
+    const extras = {
+      'bookObi': 'obi',
+      'bookTabs': 'tabs',
+      'bookJacket': 'clear',
+      'bookSticker': 'price',
+      'bookLabel': 'library',
+      'bookTape': 'tape',
+    };
+    for (final s in ItemKit.slot('bookSpine')!.optionsFor(probe)) {
+      final onSpine = probe.withPart('bookSpine', s.id);
+      for (final e in extras.entries) {
+        if (!ItemKit.slot(e.key)!
+            .optionsFor(onSpine)
+            .any((o) => o.id == e.value)) {
+          continue;
+        }
+        i++;
+        yield ItemKit.repair(
+          GameItemDesign(
+            name: 'book:${t.id}+${s.id}+${e.value}',
+            family: 'book',
+            parts: {'bookType': t.id, 'bookSpine': s.id, e.key: e.value},
+            sliders: {
+              'bookThick': i.isEven ? -1 : 1,
+              'bookHeight': (i % 3 - 1) * 0.5,
+            },
+          ),
+        );
+      }
+      i++;
+      yield ItemKit.repair(
+        GameItemDesign(
+          name: 'book:${t.id}+${s.id}+all extras',
+          family: 'book',
+          parts: {'bookType': t.id, 'bookSpine': s.id, ...extras},
+          sliders: {'bookThick': (i % 3 - 1).toDouble()},
+        ),
+      );
     }
   }
 }

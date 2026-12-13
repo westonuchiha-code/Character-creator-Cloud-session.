@@ -9,6 +9,7 @@ import 'design.dart';
 import 'registry.dart';
 
 export 'book_font.dart' show BookFont, bookFonts, bookFontOf;
+export 'cover_layouts.dart';
 
 /// What makes a type of book: its size in metres (height, width of the
 /// cover, thickness with both covers) and how it is bound. A [board]
@@ -34,7 +35,9 @@ class BookSpec {
     this.corners = false,
     this.closures = const ['none'],
     this.ribbon = false,
-    this.layouts = const ['band', 'plain'],
+    this.layouts = _hard,
+    this.obi = false,
+    this.libraryLabel = true,
   });
   final String id, label, note;
   final double h, w, t, board, square;
@@ -51,6 +54,10 @@ class BookSpec {
   final bool corners, ribbon;
   final List<String> closures, layouts;
 
+  /// Whether it may wear an obi band (the paper strip round a Japanese
+  /// book's lower cover), and a library spine label (and tape).
+  final bool obi, libraryLabel;
+
   bool get wrapped => board <= 0;
 
   /// The thickness of one cover (a soft wrap: a thin card), and how far
@@ -59,8 +66,17 @@ class BookSpec {
   double get inset => wrapped ? 0.0012 : square;
 }
 
-const _closures = ['none', 'strap', 'clasp', 'lock'];
-const _soft = ['band', 'plain', 'panels'];
+const _closures = ['none', 'strap', 'clasp', 'lock', 'padlock'];
+
+/// The Cover Studio's layouts (coverLayouts' ids), after the first
+/// covers' own ('band', 'plain' and the comics' 'panels').
+const _studio = [
+  'title_top_frame', 'title_center_plain', 'label_pasted', //
+  'full_illustration', 'emblem_center', 'border_panel', 'spine_bands',
+  'masthead_top', 'title_bottom_band', 'split_colour', 'all_over_pattern',
+];
+const _hard = ['band', 'plain', ..._studio];
+const _soft = ['band', 'plain', 'panels', ..._studio];
 
 const _ungilded = ['white', 'cream', 'aged'];
 const _all = ['white', 'cream', 'aged', 'gilded'];
@@ -78,12 +94,13 @@ const bookSpecs = <BookSpec>[
     material: 'cloth',
     spine: 'rounded',
     edges: 'cream',
-    materials: ['cloth', 'leather', 'paper', 'glossy'],
+    materials: ['cloth', 'leather', 'paper', 'glossy', 'board'],
     spines: ['flat', 'rounded', 'bands'],
     edgeStyles: _all,
     corners: true,
     closures: _closures,
     ribbon: true,
+    obi: true,
   ),
   BookSpec(
     'paperback',
@@ -98,6 +115,7 @@ const bookSpecs = <BookSpec>[
     materials: ['paper', 'glossy'],
     spines: ['flat', 'rounded'],
     edgeStyles: _ungilded,
+    obi: true,
   ),
   BookSpec(
     'tome',
@@ -132,6 +150,7 @@ const bookSpecs = <BookSpec>[
     spines: ['stapled', 'flat'],
     edgeStyles: _ungilded,
     layouts: _soft,
+    libraryLabel: false,
   ),
   BookSpec(
     'manga',
@@ -148,6 +167,7 @@ const bookSpecs = <BookSpec>[
     spines: ['flat', 'rounded'],
     edgeStyles: _ungilded,
     layouts: _soft,
+    obi: true,
   ),
   BookSpec(
     'magazine',
@@ -163,6 +183,7 @@ const bookSpecs = <BookSpec>[
     spines: ['stapled', 'flat'],
     edgeStyles: _ungilded,
     layouts: _soft,
+    libraryLabel: false,
   ),
   BookSpec(
     'notebook',
@@ -176,8 +197,8 @@ const bookSpecs = <BookSpec>[
     material: 'leather',
     spine: 'stitched',
     edges: 'cream',
-    materials: ['cloth', 'leather', 'paper', 'glossy'],
-    spines: ['flat', 'spiral', 'stitched'],
+    materials: ['cloth', 'leather', 'paper', 'glossy', 'board'],
+    spines: ['flat', 'spiral', 'rings', 'stitched'],
     edgeStyles: _all,
     corners: true,
     closures: _closures,
@@ -195,11 +216,12 @@ const bookSpecs = <BookSpec>[
     material: 'glossy',
     spine: 'flat',
     edges: 'white',
-    materials: ['cloth', 'paper', 'glossy'],
+    materials: ['cloth', 'paper', 'glossy', 'board'],
     spines: ['flat', 'rounded'],
     edgeStyles: _ungilded,
     corners: true,
     ribbon: true,
+    obi: true,
   ),
 ];
 
@@ -285,6 +307,7 @@ final List<ItemSlot> bookSlots = [
       ItemOption('leather', 'Leather'),
       ItemOption('paper', 'Paper'),
       ItemOption('glossy', 'Glossy card'),
+      ItemOption('board', 'Bare board', note: 'Pressed card, unpapered'),
     ],
     area: 'cover',
     family: 'book',
@@ -298,6 +321,11 @@ final List<ItemSlot> bookSlots = [
       ItemOption('rounded', 'Rounded'),
       ItemOption('bands', 'Raised bands'),
       ItemOption('spiral', 'Spiral wire'),
+      ItemOption(
+        'rings',
+        'Metal rings',
+        note: 'A few big rings through the pages',
+      ),
       ItemOption('stitched', 'Stitched'),
       ItemOption('stapled', 'Stapled'),
     ],
@@ -321,10 +349,15 @@ final List<ItemSlot> bookSlots = [
   ItemSlot(
     'bookLayout',
     'Cover layout',
-    const [
+    [
       ItemOption('band', 'Title band', note: 'The title on a band'),
       ItemOption('plain', 'Big title', note: 'Lettering straight on the cover'),
-      ItemOption('panels', 'Panel collage', note: 'Comic panels round the title'),
+      ItemOption(
+        'panels',
+        'Panel collage',
+        note: 'Comic panels round the title',
+      ),
+      for (final l in coverLayouts) ItemOption(l.id, l.label, note: l.note),
     ],
     area: 'cover',
     family: 'book',
@@ -361,9 +394,26 @@ final List<ItemSlot> bookSlots = [
     'Title stamp',
     [
       ItemOption('ink', 'Printed', note: 'Ink on the cover'),
-      ItemOption('raised', 'Embossed', note: 'Raised out of the cover, lit on one side'),
-      ItemOption('pressed', 'Debossed', note: 'Pressed into the cover'),
-      ItemOption('foil', 'Foil', note: 'Pressed in and filled with the metal'),
+      ItemOption(
+        'raised',
+        'Blind embossed',
+        note: 'Raised out of the cover, no ink',
+      ),
+      ItemOption(
+        'pressed',
+        'Blind debossed',
+        note: 'Pressed into the cover, no ink',
+      ),
+      ItemOption(
+        'foil',
+        'Gilt stamped',
+        note: 'Pressed in and filled with the metal',
+      ),
+      ItemOption(
+        'label',
+        'Paper label',
+        note: 'Printed on a pasted paper label',
+      ),
     ],
     area: 'title',
     family: 'book',
@@ -377,16 +427,26 @@ final List<ItemSlot> bookSlots = [
     ],
     area: 'extra',
     family: 'book',
-    allowed: (d) => bookOf(d).corners ? const ['plain', 'caps'] : const ['plain'],
+    allowed: (d) =>
+        bookOf(d).corners ? const ['plain', 'caps'] : const ['plain'],
   ),
   ItemSlot(
     'bookClosure',
     'Closure',
     const [
       ItemOption('none', 'None'),
-      ItemOption('strap', 'Strap and buckle', note: 'A leather strap round the fore-edge'),
+      ItemOption(
+        'strap',
+        'Strap and buckle',
+        note: 'A leather strap round the fore-edge',
+      ),
       ItemOption('clasp', 'Clasp', note: 'A metal hasp and catch'),
       ItemOption('lock', 'Lock', note: 'A hasp with a keyhole plate'),
+      ItemOption(
+        'padlock',
+        'Padlock strap',
+        note: 'A strap with a little padlock',
+      ),
     ],
     area: 'extra',
     family: 'book',
@@ -401,18 +461,136 @@ final List<ItemSlot> bookSlots = [
     ],
     area: 'extra',
     family: 'book',
-    allowed: (d) => bookOf(d).ribbon ? const ['none', 'ribbon'] : const ['none'],
+    allowed: (d) =>
+        bookOf(d).ribbon ? const ['none', 'ribbon'] : const ['none'],
+  ),
+  // The parts after these follow the spine, corners and closure (they
+  // come later in this list, so a design is repaired in that order).
+  ItemSlot(
+    'bookObi',
+    'Obi band',
+    const [
+      ItemOption('none', 'None'),
+      ItemOption(
+        'obi',
+        'Obi band',
+        note: 'A paper strip round the lower cover',
+      ),
+    ],
+    area: 'extra',
+    family: 'book',
+    allowed: (d) => _takesObi(d) ? const ['none', 'obi'] : const ['none'],
+  ),
+  const ItemSlot(
+    'bookTabs',
+    'Index tabs',
+    [
+      ItemOption('none', 'None'),
+      ItemOption(
+        'tabs',
+        'Index tabs',
+        note: 'Lettered tabs out of the fore-edge',
+      ),
+    ],
+    area: 'extra',
+    family: 'book',
+  ),
+  ItemSlot(
+    'bookJacket',
+    'Clear cover',
+    const [
+      ItemOption('none', 'None'),
+      ItemOption(
+        'clear',
+        'Clear plastic',
+        note: 'A clear plastic jacket over the cover',
+      ),
+    ],
+    area: 'extra',
+    family: 'book',
+    allowed: (d) => _wrapsSpine(d) && d.part('bookClosure') == 'none'
+        ? const ['none', 'clear']
+        : const ['none'],
+  ),
+  const ItemSlot(
+    'bookSticker',
+    'Price sticker',
+    [
+      ItemOption('none', 'None'),
+      ItemOption(
+        'price',
+        'Price sticker',
+        note: 'On the front, near the spine',
+      ),
+    ],
+    area: 'extra',
+    family: 'book',
+  ),
+  ItemSlot(
+    'bookLabel',
+    'Library label',
+    const [
+      ItemOption('none', 'None'),
+      ItemOption(
+        'library',
+        'Library label',
+        note: 'A shelf number on the spine',
+      ),
+    ],
+    area: 'extra',
+    family: 'book',
+    allowed: (d) => _takesLabel(d) ? const ['none', 'library'] : const ['none'],
+  ),
+  ItemSlot(
+    'bookTape',
+    'Tape',
+    const [
+      ItemOption('none', 'None'),
+      ItemOption(
+        'tape',
+        'Tape',
+        note: 'Clear tape round the head of the spine',
+      ),
+    ],
+    area: 'extra',
+    family: 'book',
+    allowed: (d) => _takesLabel(d) ? const ['none', 'tape'] : const ['none'],
   ),
 ];
 
-bool _showsEmblem(GameItemDesign d) => d.part('bookLayout') != 'panels';
+/// Whether something may wrap round [d]'s spine (a wire spine has no
+/// room for it).
+bool _wrapsSpine(GameItemDesign d) =>
+    !const {'spiral', 'rings'}.contains(d.part('bookSpine'));
+
+/// An obi wraps the lower cover: not over raised bands or metal corners.
+bool _takesObi(GameItemDesign d) =>
+    bookOf(d).obi &&
+    _wrapsSpine(d) &&
+    d.part('bookSpine') != 'bands' &&
+    d.part('bookCorners') != 'caps';
+
+/// A library label (and tape) needs a spine that takes them.
+bool _takesLabel(GameItemDesign d) =>
+    bookOf(d).libraryLabel &&
+    _wrapsSpine(d) &&
+    d.part('bookSpine') != 'stapled';
+
+/// The emblem shows on the first covers (not a comic's panels) and in a
+/// Cover Studio layout's picture slot (a placeholder until the art
+/// library is drawn).
+bool _showsEmblem(GameItemDesign d) {
+  final l = d.part('bookLayout');
+  if (l == 'band' || l == 'plain') return true;
+  return coverLayoutOf(l)?.picture != null;
+}
 
 bool _usesMetal(GameItemDesign d) =>
-    const {'spiral', 'stapled'}.contains(d.part('bookSpine')) ||
+    const {'spiral', 'rings', 'stapled'}.contains(d.part('bookSpine')) ||
     d.part('bookEdges') == 'gilded' ||
     d.part('bookLetters') == 'foil' ||
     d.part('bookCorners') == 'caps' ||
-    const {'clasp', 'lock', 'strap'}.contains(d.part('bookClosure'));
+    const {'clasp', 'lock', 'strap', 'padlock'}.contains(d.part('bookClosure'));
 
 final List<ItemChannel> bookChannels = [
   const ItemChannel(
@@ -460,6 +638,30 @@ final List<ItemChannel> bookChannels = [
     family: 'book',
     when: (d) => d.part('bookRibbon') == 'ribbon',
   ),
+  ItemChannel(
+    'bookObi',
+    'Obi',
+    0xFFFFE36E,
+    area: 'extra',
+    family: 'book',
+    when: (d) => d.part('bookObi') == 'obi',
+  ),
+  ItemChannel(
+    'bookTabs',
+    'Tabs',
+    0xFF19D3F0,
+    area: 'extra',
+    family: 'book',
+    when: (d) => d.part('bookTabs') == 'tabs',
+  ),
+  ItemChannel(
+    'bookSticker',
+    'Sticker',
+    0xFFFF8A1F,
+    area: 'extra',
+    family: 'book',
+    when: (d) => d.part('bookSticker') == 'price',
+  ),
 ];
 
 final List<ItemSlider> bookSliders = [
@@ -487,19 +689,76 @@ String? bookDefault(String slot, GameItemDesign d) {
   };
 }
 
+/// The extra parts [d] has on (only those its type, spine, corners and
+/// closure take).
+class BookExtras {
+  BookExtras.of(GameItemDesign d)
+    : obi = _on(d, 'bookObi', 'obi'),
+      tabs = _on(d, 'bookTabs', 'tabs'),
+      jacket = _on(d, 'bookJacket', 'clear'),
+      sticker = _on(d, 'bookSticker', 'price'),
+      label = _on(d, 'bookLabel', 'library'),
+      tape = _on(d, 'bookTape', 'tape');
+  final bool obi, tabs, jacket, sticker, label, tape;
+
+  static bool _on(GameItemDesign d, String slot, String option) =>
+      ItemKit.slot(slot)!.valueIn(d) == option;
+}
+
+/// A cover's picture size in the PS1 page's texels (the finer looks
+/// draw twice as many each way): square texels, 96 down the cover (a
+/// novel's is 64 by 96), fewer when a wide book would not fit 128
+/// across; and the spine's texels across ([cw], [ch], [sw]).
+(int, int, int) coverTexels(BookDims k) {
+  var texel = k.h / 96;
+  if (k.w / texel > 128) texel = k.w / 128;
+  return (
+    (k.w / texel).round().clamp(8, 128),
+    (k.h / texel).round().clamp(8, 128),
+    (2 * k.pz / texel).round().clamp(2, 48),
+  );
+}
+
 /// What follows the type: changing it lets these take the new type's own.
 const bookFollowMain = ['bookMaterial', 'bookSpine', 'bookEdges'];
 
 // ------------------------------------------------------------ titles
 
 const _titleFirst = [
-  'Ashen', 'Moss', 'Hollow', 'Silver', 'Paper', 'Velvet', 'Crooked', 'Neon',
-  'Salt', 'Amber', 'Quiet', 'Copper', 'Glass', 'Wild', 'Midnight', 'Lazy',
+  'Ashen',
+  'Moss',
+  'Hollow',
+  'Silver',
+  'Paper',
+  'Velvet',
+  'Crooked',
+  'Neon',
+  'Salt',
+  'Amber',
+  'Quiet',
+  'Copper',
+  'Glass',
+  'Wild',
+  'Midnight',
+  'Lazy',
 ];
 const _titleSecond = [
-  'Tides', 'Lantern', 'Orchard', 'Engine', 'Harbour', 'Almanac', 'Ember',
-  'Garden', 'Atlas', 'Compass', 'Kettle', 'Thunder', 'Meadow', 'Signal',
-  'Parade', 'Orbit',
+  'Tides',
+  'Lantern',
+  'Orchard',
+  'Engine',
+  'Harbour',
+  'Almanac',
+  'Ember',
+  'Garden',
+  'Atlas',
+  'Compass',
+  'Kettle',
+  'Thunder',
+  'Meadow',
+  'Signal',
+  'Parade',
+  'Orbit',
 ];
 
 /// A made-up title ("Ashen Tides", "Moss & Lantern") from our own word
@@ -532,6 +791,65 @@ String bookTitleOf(GameItemDesign d) {
     h = (h * 31 + c) & 0x3FFFFFFF;
   }
   return madeUpTitle(h);
+}
+
+// ------------------------------------------------------------ author
+
+const _initials = 'ABCDEFGHJKLMNPRSTW';
+const _surnames = [
+  'Fenn',
+  'Marlow',
+  'Quill',
+  'Ashby',
+  'Holloway',
+  'Pike',
+  'Brambling',
+  'Weir',
+  'Tansy',
+  'Corrigan',
+  'Lark',
+  'Thistle',
+  'Moray',
+  'Penhallow',
+  'Rook',
+  'Vane',
+];
+
+/// A seed from [d]'s title (the same title, the same made-up details).
+int bookSeedOf(GameItemDesign d) {
+  var h = 7;
+  for (final c in bookTitleOf(d).runes) {
+    h = (h * 31 + c) & 0xFFFFFF;
+  }
+  return h;
+}
+
+/// A made-up author for [d]'s cover ("by R. Quill"), from our own list
+/// of plain surnames.
+String bookAuthorOf(GameItemDesign d) {
+  final r = math.Random(bookSeedOf(d) ^ 0x51F3);
+  final i = _initials[r.nextInt(_initials.length)];
+  return '$i. ${_surnames[r.nextInt(_surnames.length)]}';
+}
+
+/// A library shelf number for [d]'s spine label: a class number and the
+/// first letters of its title ("823.9" over "ASH").
+(String, String) libraryNumberOf(GameItemDesign d) {
+  final r = math.Random(bookSeedOf(d) ^ 0x2C7);
+  final n = '${100 + r.nextInt(800)}.${r.nextInt(10)}';
+  final letters = bookTitleOf(d)
+      .toUpperCase()
+      .replaceAll(RegExp('[^A-Z]'), '')
+      .replaceFirst(RegExp('^THE'), '');
+  final tag = letters.length >= 3 ? letters.substring(0, 3) : 'FIC';
+  return (n, tag);
+}
+
+/// A price for [d]'s sticker ("\$4.99").
+String bookPriceOf(GameItemDesign d) {
+  final r = math.Random(bookSeedOf(d) ^ 0x9B1);
+  const cents = ['00', '50', '95', '99', '25'];
+  return '\$${1 + r.nextInt(14)}.${cents[r.nextInt(cents.length)]}';
 }
 
 // ------------------------------------------------------------ pages
@@ -640,86 +958,199 @@ GameItemDesign _b(
 );
 
 final List<GameItemDesign> bookPresets = [
-  _b('Hardcover Novel', 'novel', 'Moss & Lantern', {
-    'bookBorder': 'double', 'bookRibbon': 'ribbon', 'bookEmblem': 'none', //
-  }, colors: {
-    'bookCover': 0xFF8B0F1E, 'bookAccent': 0xFF19D3F0, 'bookInk': 0xFFF4EFE2,
-    'bookRibbon': 0xFFFFE36E,
-  }),
-  _b('Paperback', 'paperback', 'Neon Orchard', {
-    'bookEmblem': 'sun', 'bookLayout': 'band', //
-  }, colors: {
-    'bookCover': 0xFF19D3F0, 'bookAccent': 0xFFFF3EA5, 'bookInk': 0xFF26262B,
-    'bookPages': 0xFFE6D9A8,
-  }, sliders: {'bookWear': 0.35}),
-  _b('Spell Tome', 'tome', 'Ashen Tides', {
-    'bookEmblem': 'eye', 'bookBorder': 'line', 'bookCorners': 'caps', //
-    'bookClosure': 'clasp', 'bookEdges': 'gilded', 'bookRibbon': 'ribbon',
-  }, colors: {
-    'bookCover': 0xFF3B1A12, 'bookAccent': 0xFFD4A21F, 'bookInk': 0xFFE6D9A8,
-    'bookPages': 0xFFD8CDB4, 'bookMetal': 0xFFD9A93A, 'bookRibbon': 0xFFD23A2E,
-  }),
-  _b('Comic Book', 'comic', 'Comet Kids', {
-    'bookLayout': 'panels', //
-  }, colors: {
-    'bookCover': 0xFFFF8A1F, 'bookAccent': 0xFF2D6BFF, 'bookInk': 0xFFFFE36E,
-    'bookPages': 0xFFF4EFE2, 'bookMetal': 0xFFC9CED8,
-  }),
-  _b('Manga Volume', 'manga', 'まほうのくに', {
-    'bookEmblem': 'star', 'bookLayout': 'band', //
-  }, colors: {
-    'bookCover': 0xFFA9E6C9, 'bookAccent': 0xFFD23A2E, 'bookInk': 0xFF26262B,
-    'bookPages': 0xFFE6D9A8,
-  }),
-  _b('Magazine', 'magazine', 'Glow Monthly', {
-    'bookLayout': 'plain', 'bookEmblem': 'star', //
-  }, colors: {
-    'bookCover': 0xFFFF3EA5, 'bookAccent': 0xFFF2E26B, 'bookInk': 0xFFFFFFFF,
-    'bookPages': 0xFFF4EFE2, 'bookMetal': 0xFFC9CED8,
-  }),
-  _b('Diary', 'notebook', 'Moon Diary', {
-    'bookEmblem': 'moon', 'bookClosure': 'strap', 'bookRibbon': 'ribbon', //
-  }, colors: {
-    'bookCover': 0xFF8A4BFF, 'bookAccent': 0xFFF58BB4, 'bookInk': 0xFFF2E26B,
-    'bookMetal': 0xFFD9A93A, 'bookRibbon': 0xFF19D3F0,
-  }),
-  _b('Picture Book', 'picture', 'Fox & Kettle', {
-    'bookEmblem': 'flower', 'bookBorder': 'double', 'bookCorners': 'caps', //
-  }, colors: {
-    'bookCover': 0xFF2AA39A, 'bookAccent': 0xFFFFE36E, 'bookInk': 0xFFD23A2E,
-    'bookPages': 0xFFF4EFE2, 'bookMetal': 0xFFFF8A1F,
-  }),
-  _b('School Notebook', 'notebook', 'Science Notes', {
-    'bookMaterial': 'glossy', 'bookSpine': 'spiral', 'bookBorder': 'line', //
-    'bookEdges': 'white',
-  }, colors: {
-    'bookCover': 0xFFA8E61D, 'bookAccent': 0xFFFF3EA5, 'bookInk': 0xFF26262B,
-    'bookPages': 0xFFF4EFE2, 'bookMetal': 0xFF4A4D57,
-  }),
-  _b('Pirate Log', 'notebook', 'Salt & Bones', {
-    'bookEmblem': 'skull', 'bookClosure': 'lock', 'bookCorners': 'caps', //
-    'bookRibbon': 'ribbon', 'bookEdges': 'aged', 'bookBorder': 'line',
-  }, colors: {
-    'bookCover': 0xFF26262B, 'bookAccent': 0xFFFF8A1F, 'bookInk': 0xFFF2E26B,
-    'bookMetal': 0xFFD9A93A, 'bookRibbon': 0xFFFF3EA5,
-  }),
-  _b('Cookbook', 'novel', 'Soup Season', {
-    'bookEmblem': 'flower', 'bookBorder': 'line', 'bookMaterial': 'cloth', //
-    'bookSpine': 'flat',
-  }, colors: {
-    'bookCover': 0xFFF2E26B, 'bookAccent': 0xFFD23A2E, 'bookInk': 0xFF26262B,
-  }),
-  _b('Sword Primer', 'novel', 'The Sword Primer', {
-    'bookEmblem': 'sword', 'bookCorners': 'caps', 'bookBorder': 'double', //
-    'bookClosure': 'strap', 'bookMaterial': 'leather',
-  }, colors: {
-    'bookCover': 0xFF2D6BFF, 'bookAccent': 0xFFC8CDD6, 'bookInk': 0xFFF4EFE2,
-    'bookMetal': 0xFFC9CED8,
-  }),
-  _b('Robot Manga', 'manga', 'ロボットだいさくせん', {
-    'bookLayout': 'panels', //
-  }, colors: {
-    'bookCover': 0xFF8A4BFF, 'bookAccent': 0xFFA8E61D, 'bookInk': 0xFFF4EFE2,
-    'bookPages': 0xFFE6D9A8,
-  }),
+  _b(
+    'Hardcover Novel',
+    'novel',
+    'Moss & Lantern',
+    {
+      'bookBorder': 'double', 'bookRibbon': 'ribbon', 'bookEmblem': 'none', //
+    },
+    colors: {
+      'bookCover': 0xFF8B0F1E,
+      'bookAccent': 0xFF19D3F0,
+      'bookInk': 0xFFF4EFE2,
+      'bookRibbon': 0xFFFFE36E,
+    },
+  ),
+  _b(
+    'Paperback',
+    'paperback',
+    'Neon Orchard',
+    {
+      'bookEmblem': 'sun', 'bookLayout': 'band', //
+    },
+    colors: {
+      'bookCover': 0xFF19D3F0,
+      'bookAccent': 0xFFFF3EA5,
+      'bookInk': 0xFF26262B,
+      'bookPages': 0xFFE6D9A8,
+    },
+    sliders: {'bookWear': 0.35},
+  ),
+  _b(
+    'Spell Tome',
+    'tome',
+    'Ashen Tides',
+    {
+      'bookEmblem': 'eye', 'bookBorder': 'line', 'bookCorners': 'caps', //
+      'bookClosure': 'clasp', 'bookEdges': 'gilded', 'bookRibbon': 'ribbon',
+    },
+    colors: {
+      'bookCover': 0xFF3B1A12,
+      'bookAccent': 0xFFD4A21F,
+      'bookInk': 0xFFE6D9A8,
+      'bookPages': 0xFFD8CDB4,
+      'bookMetal': 0xFFD9A93A,
+      'bookRibbon': 0xFFD23A2E,
+    },
+  ),
+  _b(
+    'Comic Book',
+    'comic',
+    'Comet Kids',
+    {
+      'bookLayout': 'panels', //
+    },
+    colors: {
+      'bookCover': 0xFFFF8A1F,
+      'bookAccent': 0xFF2D6BFF,
+      'bookInk': 0xFFFFE36E,
+      'bookPages': 0xFFF4EFE2,
+      'bookMetal': 0xFFC9CED8,
+    },
+  ),
+  _b(
+    'Manga Volume',
+    'manga',
+    'まほうのくに',
+    {
+      'bookEmblem': 'star', 'bookLayout': 'band', //
+    },
+    colors: {
+      'bookCover': 0xFFA9E6C9,
+      'bookAccent': 0xFFD23A2E,
+      'bookInk': 0xFF26262B,
+      'bookPages': 0xFFE6D9A8,
+    },
+  ),
+  _b(
+    'Magazine',
+    'magazine',
+    'Glow Monthly',
+    {
+      'bookLayout': 'plain', 'bookEmblem': 'star', //
+    },
+    colors: {
+      'bookCover': 0xFFFF3EA5,
+      'bookAccent': 0xFFF2E26B,
+      'bookInk': 0xFFFFFFFF,
+      'bookPages': 0xFFF4EFE2,
+      'bookMetal': 0xFFC9CED8,
+    },
+  ),
+  _b(
+    'Diary',
+    'notebook',
+    'Moon Diary',
+    {
+      'bookEmblem': 'moon', 'bookClosure': 'strap', 'bookRibbon': 'ribbon', //
+    },
+    colors: {
+      'bookCover': 0xFF8A4BFF,
+      'bookAccent': 0xFFF58BB4,
+      'bookInk': 0xFFF2E26B,
+      'bookMetal': 0xFFD9A93A,
+      'bookRibbon': 0xFF19D3F0,
+    },
+  ),
+  _b(
+    'Picture Book',
+    'picture',
+    'Fox & Kettle',
+    {
+      'bookEmblem': 'flower', 'bookBorder': 'double', 'bookCorners': 'caps', //
+    },
+    colors: {
+      'bookCover': 0xFF2AA39A,
+      'bookAccent': 0xFFFFE36E,
+      'bookInk': 0xFFD23A2E,
+      'bookPages': 0xFFF4EFE2,
+      'bookMetal': 0xFFFF8A1F,
+    },
+  ),
+  _b(
+    'School Notebook',
+    'notebook',
+    'Science Notes',
+    {
+      'bookMaterial': 'glossy', 'bookSpine': 'spiral', 'bookBorder': 'line', //
+      'bookEdges': 'white',
+    },
+    colors: {
+      'bookCover': 0xFFA8E61D,
+      'bookAccent': 0xFFFF3EA5,
+      'bookInk': 0xFF26262B,
+      'bookPages': 0xFFF4EFE2,
+      'bookMetal': 0xFF4A4D57,
+    },
+  ),
+  _b(
+    'Pirate Log',
+    'notebook',
+    'Salt & Bones',
+    {
+      'bookEmblem': 'skull', 'bookClosure': 'lock', 'bookCorners': 'caps', //
+      'bookRibbon': 'ribbon', 'bookEdges': 'aged', 'bookBorder': 'line',
+    },
+    colors: {
+      'bookCover': 0xFF26262B,
+      'bookAccent': 0xFFFF8A1F,
+      'bookInk': 0xFFF2E26B,
+      'bookMetal': 0xFFD9A93A,
+      'bookRibbon': 0xFFFF3EA5,
+    },
+  ),
+  _b(
+    'Cookbook',
+    'novel',
+    'Soup Season',
+    {
+      'bookEmblem': 'flower', 'bookBorder': 'line', 'bookMaterial': 'cloth', //
+      'bookSpine': 'flat',
+    },
+    colors: {
+      'bookCover': 0xFFF2E26B,
+      'bookAccent': 0xFFD23A2E,
+      'bookInk': 0xFF26262B,
+    },
+  ),
+  _b(
+    'Sword Primer',
+    'novel',
+    'The Sword Primer',
+    {
+      'bookEmblem': 'sword', 'bookCorners': 'caps', 'bookBorder': 'double', //
+      'bookClosure': 'strap', 'bookMaterial': 'leather',
+    },
+    colors: {
+      'bookCover': 0xFF2D6BFF,
+      'bookAccent': 0xFFC8CDD6,
+      'bookInk': 0xFFF4EFE2,
+      'bookMetal': 0xFFC9CED8,
+    },
+  ),
+  _b(
+    'Robot Manga',
+    'manga',
+    'ロボットだいさくせん',
+    {
+      'bookLayout': 'panels', //
+    },
+    colors: {
+      'bookCover': 0xFF8A4BFF,
+      'bookAccent': 0xFFA8E61D,
+      'bookInk': 0xFFF4EFE2,
+      'bookPages': 0xFFE6D9A8,
+    },
+  ),
 ];

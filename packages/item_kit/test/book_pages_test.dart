@@ -89,11 +89,11 @@ void main() {
     expect(bookSpreadOf(manga, 0), (1, 0));
   });
 
-  test('titles can be stamped: embossed, debossed, foil', () {
+  test('titles can be stamped: embossed, debossed, gilt, on a label', () {
     final slot = ItemKit.slot('bookLetters')!;
     expect(
       [for (final o in slot.options) o.id],
-      ['ink', 'raised', 'pressed', 'foil'],
+      ['ink', 'raised', 'pressed', 'foil', 'label'],
     );
     final metal = ItemKit.channel('bookMetal')!;
     expect(metal.when!(_book({'bookLetters': 'foil'})), isTrue);
@@ -104,5 +104,6 @@ void main() {
     expect(pages['raised'], isNot(pages['ink']));
     expect(pages['pressed'], isNot(pages['raised']));
     expect(pages['foil'], isNot(pages['pressed']));
+    expect(pages['label'], isNot(pages['ink']));
   });
 }

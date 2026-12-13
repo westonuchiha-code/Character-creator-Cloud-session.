@@ -253,8 +253,8 @@ void main() {
         [for (final o in ItemKit.slot(slot)!.optionsFor(book(type, {}))) o.id];
     expect(opts('bookCorners', 'novel'), ['plain', 'caps']);
     expect(opts('bookCorners', 'comic'), ['plain']);
-    expect(opts('bookClosure', 'tome'), ['none', 'strap', 'clasp', 'lock']);
-    expect(opts('bookClosure', 'notebook'), hasLength(4));
+    expect(opts('bookClosure', 'tome'), ['none', 'strap', 'clasp', 'lock', 'padlock']);
+    expect(opts('bookClosure', 'notebook'), hasLength(5));
     expect(opts('bookClosure', 'paperback'), ['none']);
     expect(opts('bookRibbon', 'picture'), ['none', 'ribbon']);
     expect(opts('bookRibbon', 'magazine'), ['none']);

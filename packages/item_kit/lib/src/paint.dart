@@ -9,7 +9,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart'
-    show JewelMaterial, PhotoTile, clothAt, materialShine, materialTexel,
+    show JewelMaterial, PhotoTile, clothAt, materialTexel,
         metalLike, photoTile;
 import 'package:font_kit/font_kit.dart'
     show
@@ -25,6 +25,7 @@ import 'geometry.dart';
 import 'registry.dart';
 
 part 'book_paint.dart';
+part 'cover_studio.dart';
 part 'treasure_paint.dart';
 
 /// The page's size in PS1 texels.
