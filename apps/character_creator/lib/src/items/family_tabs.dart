@@ -111,8 +111,9 @@ final List<ItemCategory> gemCategories = [
 ];
 
 /// A book: the type (family and kind of book), its size, cover (material,
-/// colours, art), title, spine, page edges and the extras (corners,
-/// closure, ribbon).
+/// colours, layout, lettering), title, spine, page edges and the extras
+/// (corners, closure, ribbon, obi, tabs, clear cover, stickers, label,
+/// tape).
 final List<ItemCategory> bookCategories = [
   ItemCategory('type', 'Type', Icons.category_outlined, [
     ItemPage('Type', 'item', _typeRows),
@@ -125,10 +126,12 @@ final List<ItemCategory> bookCategories = [
     ]),
   ], area: 'shape'),
   ItemCategory('cover', 'Cover', Icons.menu_book_outlined, [
-    ItemPage('Cover', 'label', (c) => [
+    ItemPage('Material', 'label', (c) => [
       ?_slot(c, 'bookMaterial', 'label'),
       ..._colours(c, const ['bookCover', 'bookAccent', 'bookInk']),
       ?_slider(c, 'bookWear'),
+      NoteRow('Wear rubs the corners, edges and where hands hold the '
+          'book; gilt letters lose their gold first.'),
     ]),
     ItemPage('Colourway', 'front', (c) => [
       _row(
@@ -140,10 +143,20 @@ final List<ItemCategory> bookCategories = [
       ),
       ..._colours(c, const ['bookCover', 'bookAccent', 'bookInk']),
     ]),
-    ItemPage('Art', 'front', (c) => [
+    ItemPage('Layout', 'front', (c) => [
       ?_slot(c, 'bookLayout', 'front'),
-      ..._optional(c, 'bookEmblem', 'front', 'A comic cover is all panels.'),
+      ..._optional(
+        c,
+        'bookEmblem',
+        'front',
+        'This layout has no picture (a comic cover is all panels).',
+      ),
       ?_slot(c, 'bookBorder', 'front'),
+    ]),
+    ItemPage('Lettering', 'label', (c) => [
+      ?_slot(c, 'bookLetters', 'label'),
+      ?_slot(c, 'bookFont', 'label'),
+      ..._colours(c, const ['bookInk']),
     ]),
   ], area: 'cover'),
   ItemCategory('title', 'Title', Icons.title, [
@@ -223,6 +236,41 @@ final List<ItemCategory> bookCategories = [
     ItemPage('Ribbon', 'cap', (c) => [
       ..._fits(c, 'bookRibbon', 'cap', 'Only hardcovers carry a ribbon.'),
       ..._colours(c, const ['bookRibbon']),
+    ]),
+    ItemPage('Obi', 'front', (c) => [
+      ..._fits(
+        c,
+        'bookObi',
+        'front',
+        'A paper band goes round a novel, paperback, manga or picture '
+            'book, not over metal corners or a banded spine.',
+      ),
+      ..._colours(c, const ['bookObi']),
+    ]),
+    ItemPage('Tabs', 'item', (c) => [
+      ..._fits(c, 'bookTabs', 'item', 'This book takes no index tabs.'),
+      ..._colours(c, const ['bookTabs']),
+    ]),
+    ItemPage('Clear cover', 'item', (c) => [
+      ..._fits(
+        c,
+        'bookJacket',
+        'item',
+        'A clear plastic cover fits a book that wraps its spine and has '
+            'no closure.',
+      ),
+    ]),
+    ItemPage('Stickers', 'cap', (c) => [
+      ..._fits(c, 'bookSticker', 'front', 'This book takes no sticker.'),
+      ..._colours(c, const ['bookSticker']),
+      ..._fits(
+        c,
+        'bookLabel',
+        'cap',
+        'Library labels go on a book that wraps its spine (not a comic '
+            'or a magazine).',
+      ),
+      ..._fits(c, 'bookTape', 'cap', 'Tape goes with a library label.'),
     ]),
   ], area: 'extra'),
 ];

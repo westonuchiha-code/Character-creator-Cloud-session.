@@ -41,7 +41,8 @@ import 'package:room_kit/room_kit.dart';
 import 'package:character_creator/src/rooms/room_tabs.dart';
 import 'package:character_creator/src/vehicles/vehicle_tabs.dart';
 import 'package:character_creator/src/items/item_tabs.dart';
-import 'package:item_kit/item_kit.dart' show gameItemPresets;
+import 'package:item_kit/item_kit.dart'
+    show GameItemDesign, ItemKit, gameItemPresets;
 
 Future<CreatorHomeState> _pump(
   WidgetTester tester, {
@@ -605,12 +606,34 @@ void main() {
 
     // Keys, coins, gems and books: every page of their categories, on
     // two ready-made items each (one with an extra on, one plain; a
-    // book read left to right and a manga).
+    // book read left to right and a manga), and a novel with every book
+    // extra on (obi, tabs, clear cover, sticker, library label, tape).
+    final loadedNovel = ItemKit.repair(
+      const GameItemDesign(
+        name: 'Loaded Novel',
+        family: 'book',
+        text: 'Lazy Kettle',
+        parts: {
+          'bookType': 'novel',
+          'bookLayout': 'label_pasted',
+          'bookLetters': 'foil',
+          'bookObi': 'obi',
+          'bookTabs': 'tabs',
+          'bookJacket': 'clear',
+          'bookSticker': 'price',
+          'bookLabel': 'library',
+          'bookTape': 'tape',
+        },
+      ),
+    );
+    GameItemDesign readyItem(String name) => name == loadedNovel.name
+        ? loadedNovel
+        : gameItemPresets.firstWhere((d) => d.name == name);
     for (final (fam, names) in const [
       ('key', ['Heart Key', 'Dungeon Key']),
       ('coin', ['Gold Stack', 'Skull POG']),
       ('gem', ['Diamond Stone', 'Crystal Cluster']),
-      ('book', ['Spell Tome', 'Robot Manga']),
+      ('book', ['Spell Tome', 'Robot Manga', 'Loaded Novel']),
     ]) {
       for (final (ci, c) in itemCategoriesFor(fam).indexed) {
         for (final (pi, p) in c.pages.indexed) {
@@ -625,7 +648,7 @@ void main() {
                 subject: SubjectKind.items,
               );
               final v = tester.state<ItemHomeState>(find.byType(ItemHome));
-              v.ctl.load(gameItemPresets.firstWhere((d) => d.name == ready));
+              v.ctl.load(readyItem(ready));
               await tester.pump();
               v.goCategory(ci, pageIndex: pi);
               await tester.pump();
