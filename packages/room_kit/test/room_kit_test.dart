@@ -306,6 +306,7 @@ void main() {
             handheldObjects.length -
             audioObjects.length -
             moneyObjects.length -
+            tobaccoObjects.length -
             decalObjects.length -
             logicObjects.length -
             rideObjects.length -

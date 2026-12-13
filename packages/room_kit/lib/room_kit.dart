@@ -15,6 +15,7 @@ export 'src/beanbag_objects.dart';
 export 'src/handheld_objects.dart';
 export 'src/audio_objects.dart';
 export 'src/money_objects.dart';
+export 'src/tobacco_objects.dart';
 export 'src/build.dart';
 export 'src/catalogue.dart';
 export 'src/colourways.dart';
