@@ -17,6 +17,7 @@ export 'src/audio_objects.dart';
 export 'src/money_objects.dart';
 export 'src/tobacco_objects.dart';
 export 'src/soda_objects.dart';
+export 'src/tape_objects.dart';
 export 'src/build.dart';
 export 'src/catalogue.dart';
 export 'src/colourways.dart';
