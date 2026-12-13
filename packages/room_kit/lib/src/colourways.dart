@@ -16,6 +16,7 @@ import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
 
+import 'beanbag_objects.dart' show beanbagColourways, beanbagSlots;
 import 'catalogue.dart';
 import 'photo_tiles.dart';
 import 'pack_art.dart' show to15;
@@ -375,6 +376,8 @@ final _slots = <String, List<ColourSlot>>{};
 /// `fabric`; the rest are `body`, `trim` and `accent` by area (more
 /// families join `accent` and keep their own hues, turned with it).
 List<ColourSlot> colourSlotsOf(RoomObjectType t) => _slots[t.id] ??= () {
+  // (The beanbag family names its own.)
+  if (beanbagSlots[t.id] case final own?) return own;
   final area = <int, double>{};
   for (final p in t.shape().parts) {
     if (!_paintable(p)) continue;
@@ -436,6 +439,9 @@ final _ways = <String, List<RoomColourway>>{};
 /// electronics, the putty one among them) of the world's, picked for it
 /// (the same every time). A type with no colour slots has only its own.
 List<RoomColourway> colourwaysOf(RoomObjectType t) => _ways[t.id] ??= () {
+  if (beanbagColourways[t.id] case final own?) {
+    return [originalColourway, ...own];
+  }
   if (colourSlotsOf(t).isEmpty) return const [originalColourway];
   var h = 0;
   for (final c in t.id.codeUnits) {

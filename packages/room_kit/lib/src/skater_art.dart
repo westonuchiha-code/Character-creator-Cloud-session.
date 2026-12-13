@@ -18,6 +18,7 @@ import 'finishes.dart';
 import 'kg_graphics.dart';
 import 'ride_graphics.dart';
 import 'arcade_objects.dart' show arcadeTextures;
+import 'beanbag_art.dart' show beanbagTextures;
 import 'ob_boombox_object.dart' show obTextures;
 import 'photo_tiles.dart' show photoTextures;
 import 'pond_objects.dart' show pondTextures;
@@ -328,6 +329,8 @@ final Map<String, RoomTexture> roomTextures = {
     }
     return (px, Uint8List(128 * 128));
   }),
+  // The beanbag family's skins (beanbag_art.dart).
+  ...beanbagTextures,
   // The kitchen's and the garage's (kg_art.dart).
   ..._kgTextures,
   ...obTextures,

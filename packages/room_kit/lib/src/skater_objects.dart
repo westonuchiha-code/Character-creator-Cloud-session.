@@ -16,6 +16,7 @@ import 'dart:math' as math;
 
 import 'package:engine3d/engine3d.dart';
 
+import 'beanbag_objects.dart';
 import 'catalogue.dart';
 import 'skater_art.dart';
 
@@ -640,6 +641,8 @@ final skaterObjects = <RoomObjectType>[
       );
     }
   }, tags: const RoomTags(seats: [SeatSpot(0, 0.52, 0.05)])),
+  // The rest of the beanbag family (beanbag_objects.dart).
+  ...beanbagObjects,
   // A round braided rug, 1.8 m across, 1.2 cm thick: furniture stands on
   // it (it lies under everything).
   RoomObjectType(
