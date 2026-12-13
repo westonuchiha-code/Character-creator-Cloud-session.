@@ -43,7 +43,6 @@ const itemFamilies = <ItemFamily>[
   ItemFamily('chest', 'Chests'),
   ItemFamily('accessory', 'Accessories'),
   ItemFamily('food', 'Food'),
-  ItemFamily('scroll', 'Scrolls'),
   ItemFamily('bag', 'Bags'),
 ];
 

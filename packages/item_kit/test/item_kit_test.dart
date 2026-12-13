@@ -179,7 +179,6 @@ void main() {
 
   test('books: every type builds, with sizes of its own', () {
     expect(familyOf('book').ready, isTrue);
-    expect(familyOf('scroll').ready, isFalse);
     final types = [for (final o in ItemKit.slot('bookType')!.options) o.id];
     expect(types, hasLength(8));
     final presets = ItemKit.presetsOf('book');

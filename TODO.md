@@ -688,6 +688,10 @@ Left from the owner's notes; Fable only (Opus doesn't do moves well).
 
 ## Later
 
+- SHELVED (owner, 2026-12-13): scrolls. Not a creator and not part of Books;
+  doesn't fit the neo-future city / cyberpunk Dreamcast look. If a game ever needs
+  one, make a single scroll prop then.
+
 - (owner, 2026-12-08) Web version of the Character Creator (and maybe the suite)
   for the owner's web page: a couple of months out, once everything works
   properly, so it's ported ONCE. Needs browser storage instead of files and
