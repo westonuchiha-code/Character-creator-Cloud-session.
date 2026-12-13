@@ -8,6 +8,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -279,6 +280,51 @@ final Map<String, RoomTexture> roomTextures = {
       px[y * 128] = shade(px[y * 128], 0.62);
       px[y * 128 + 1] = shade(px[y * 128 + 1], 0.78);
       if (y % 6 < 3) px[y * 128 + 3] = shade(px[y * 128 + 3], 1.12);
+    }
+    return (px, Uint8List(128 * 128));
+  }),
+  // The panels inside the seat: the same canvas and seam, twice across
+  // (two different panels), with soft creases running down into the dip:
+  // a dark fold, deeper as it goes in, with a lit edge beside it.
+  'beanbag_crease': RoomTexture._('beanbag_crease', 128, 128, () {
+    final (src, _) = _decode('beanbag_canvas');
+    final px = Uint32List.fromList(src);
+    void dab(int x, int y, double k) =>
+        px[y * 128 + x] = shade(src[y * 128 + x], k);
+
+    for (final x0 in [0, 64]) {
+      for (var y = 0; y < 128; y++) {
+        dab(x0, y, 0.62);
+        dab(x0 + 1, y, 0.78);
+        if (y % 6 < 3) dab(x0 + 3, y, 1.12);
+      }
+    }
+    // The dip's own shade, deeper toward its middle, in dithered steps.
+    for (var y = 0; y < 128; y++) {
+      for (var x = 0; x < 128; x++) {
+        if (x % 64 < 2) continue;
+        final d = y / 60 + ((x + y) % 2) * 0.12;
+        final k = d < 0.3 ? 1.0 : (d < 0.6 ? 0.94 : (d < 0.9 ? 0.88 : 0.82));
+        if (k < 1) px[y * 128 + x] = shade(px[y * 128 + x], k);
+      }
+    }
+    // (column at the rim, row it starts, row it ends, drift in texels,
+    // lit edge on the right?)
+    for (final (x0, y0, y1, drift, right) in const [
+      (12, 4, 70, 4, true),
+      (27, 20, 62, -5, false),
+      (64 + 18, 10, 66, -3, false),
+    ]) {
+      for (var y = y0; y <= y1; y++) {
+        final f = (y - y0) / (y1 - y0);
+        // A slight wander, a texel either way.
+        final x = x0 + (drift * f + math.sin(y * 0.23 + x0) * 0.8).round();
+        final ends = f < 0.15 || f > 0.94;
+        final at = y * 128 + x;
+        px[at] = shade(px[at], ends ? 0.90 : 0.84 - 0.10 * f);
+        final lit = at + (right ? 1 : -1);
+        if (!ends) px[lit] = shade(src[lit], 1.06);
+      }
     }
     return (px, Uint8List(128 * 128));
   }),

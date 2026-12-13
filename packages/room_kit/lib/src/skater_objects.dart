@@ -21,16 +21,15 @@ import 'skater_art.dart';
 
 // ------------------------------------------------------------- helpers
 
-/// A ring of a lofted shape: its height [y] (plus [slopeZ] × its z off
-/// the middle: a tilted ring), radii and middle.
+/// A ring of a lofted shape: its height [y], radii and middle.
 class _Ring {
-  const _Ring(this.y, this.rx, this.rz, {this.cz = 0, this.slopeZ = 0});
-  final double y, rx, rz, cz, slopeZ;
+  const _Ring(this.y, this.rx, this.rz, {this.cz = 0});
+  final double y, rx, rz, cz;
   double get cx => 0;
 
   Vector3 at(double t) {
     final x = cx + rx * math.sin(t), z = cz + rz * math.cos(t);
-    return Vector3(x, y + slopeZ * (z - cz), z);
+    return Vector3(x, y, z);
   }
 }
 
@@ -98,6 +97,74 @@ Mesh _loft(
         d.z / mv,
       ));
     }
+  }
+  return b.build();
+}
+
+/// The sat-in beanbag's skin: ten panels from the floor up over the rim
+/// ([dip] false) or from the rim down into the seat ([dip] true), the
+/// even or odd ones ([parity]). Front is +z. Texture: u across each
+/// panel from its seam, v along the profile (0.55 m a repeat).
+Mesh _beanbag(int parity, {required bool dip}) {
+  const sides = 10, m = 0.55;
+  // Unevenness round the bag: how far the base spread, how high the rim.
+  const spread = <double>[0, 12, -6, 10, 0, -8, 6, 14, -4, 8];
+  const lump = <double>[0, 8, 18, -8, 14, 0, 16, -12, 10, -4];
+  // Which half of the crease picture each panel shows.
+  const half = <double>[0, 0.5, 0.5, 0, 0, 0.5, 0, 0.5, 0.5, 0];
+  const dx = 0.02, dz = -0.06, dipY = 0.40;
+  Vector3 at(int j, int level) {
+    final t = j * 2 * math.pi / sides, i = j % sides;
+    final back = (1 - math.cos(t)) / 2, side = math.sin(t) * math.sin(t);
+    final w = spread[i] / 1000, l = lump[i] / 1000;
+    // The rim's height: low in front, high behind.
+    final rim = 0.41 + 0.27 * back + 0.03 * side + l;
+    final (cx, cz, r, y) = switch (level) {
+      0 => (0.0, 0.0, 0.42 + w / 2, 0.004),
+      1 => (0.0, 0.0, 0.472 + w, 0.075),
+      2 => (0.0, 0.0, 0.425 + w * 0.5, 0.18),
+      3 => (0.0, -0.01, 0.375 + 0.03 * back, 0.27 + 0.14 * back + 0.04 * side),
+      4 => (0.005, -0.02, 0.33 + 0.03 * back, rim - 0.04),
+      5 => (0.01, -0.03, 0.265 + 0.03 * back, rim),
+      _ => (dx, dz, 0.19, 0.41 + 0.08 * back + 0.02 * side),
+    };
+    return Vector3(cx + r * math.sin(t), y, cz + r * math.cos(t));
+  }
+
+  final b = MeshBuilder();
+  void tri(
+    Vector3 a,
+    Vector3 c,
+    Vector3 d,
+    (double, double) ua,
+    (double, double) uc,
+    (double, double) ud,
+  ) {
+    final n = (c - a).cross(d - a)..normalize();
+    final i = b.vertex(a.x, a.y, a.z, n.x, n.y, n.z, ua.$1, ua.$2);
+    b.vertex(c.x, c.y, c.z, n.x, n.y, n.z, uc.$1, uc.$2);
+    b.vertex(d.x, d.y, d.z, n.x, n.y, n.z, ud.$1, ud.$2);
+    b.triangle(i, i + 1, i + 2);
+  }
+
+  for (var j = parity; j < sides; j += 2) {
+    final u0 = dip ? half[j] : 0.0;
+    var v = 0.0;
+    for (var r = dip ? 5 : 0; r < (dip ? 6 : 5); r++) {
+      final l0 = at(j, r), l1 = at(j + 1, r);
+      final h0 = at(j, r + 1), h1 = at(j + 1, r + 1);
+      final step = ((h0 - l0).length + (h1 - l1).length) / 2 / m;
+      final wl = (l1 - l0).length / m, wh = (h1 - h0).length / m;
+      tri(l0, l1, h1, (u0, v), (u0 + wl, v), (u0 + wh, v + step));
+      tri(l0, h1, h0, (u0, v), (u0 + wh, v + step), (u0, v + step));
+      v += step;
+    }
+    if (!dip) continue;
+    // The seat itself: each panel runs to a point in the dip.
+    final a = at(j, 6), d = at(j + 1, 6), c = Vector3(dx, dipY, dz);
+    final w = (d - a).length / m;
+    final step = ((c - a).length + (c - d).length) / 2 / m;
+    tri(a, d, c, (u0, v), (u0 + w, v), (u0 + w / 2, v + step));
   }
   return b.build();
 }
@@ -552,21 +619,23 @@ final skaterObjects = <RoomObjectType>[
       swap: 'lime canvas pillow',
     ),
   ),
-  // A beanbag: ten-sided rings, a wide base, a tilted upper ring and a
-  // seat dented low and forward; panels alternate a shade at the seams.
+  // A beanbag someone has sat in: the fill slumped out at the base, the
+  // back and sides puffed up round a seat dip (a little off the middle,
+  // toward the back), a low lip in front; panels alternate a shade at
+  // the seams and creases run down into the dip.
   RoomObjectType('skBeanbag', 'Beanbag', 'Seats', 2, 2, 0.72, (k) {
-    const rings = [
-      _Ring(0.004, 0.40, 0.39),
-      _Ring(0.13, 0.46, 0.45),
-      _Ring(0.33, 0.44, 0.42, cz: 0.01),
-      _Ring(0.52, 0.34, 0.31, cz: -0.05, slopeZ: -0.35),
-      _Ring(0.64, 0.20, 0.17, cz: -0.12, slopeZ: -0.3),
-    ];
     for (final p in [0, 1]) {
+      final tint = p == 0 ? _white : 0xFFE4E4DC;
       k.mesh(
-        _loft(rings, 10, apexY: 0.56, mu: 0.55, mv: 0.55, parity: p),
-        p == 0 ? _white : 0xFFE4E4DC,
+        _beanbag(p, dip: false),
+        tint,
         tex: 'beanbag_panel',
+        map: const TexMap.mesh(),
+      );
+      k.mesh(
+        _beanbag(p, dip: true),
+        tint,
+        tex: 'beanbag_crease',
         map: const TexMap.mesh(),
       );
     }
