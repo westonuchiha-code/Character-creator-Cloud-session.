@@ -7,7 +7,13 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart' show PadButton, PadInput;
 import 'package:room_kit/room_kit.dart'
-    show OpeningKind, RoomDesign, apartmentBuilding, roomSamples;
+    show
+        OpeningKind,
+        RoomDesign,
+        apartmentBuilding,
+        colourwaysOf,
+        roomObjectType,
+        roomSamples;
 import 'package:vehicle_kit/vehicle_kit.dart' show VehicleDesign, VehicleKit;
 import 'package:item_kit/item_kit.dart'
     show GameItemDesign, ItemKit, familyOf;

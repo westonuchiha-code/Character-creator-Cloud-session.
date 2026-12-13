@@ -455,9 +455,10 @@ class RoomStageState extends State<RoomStage>
       // a ceiling thing hanging from the ceiling.)
       final turn = check?.turn ?? h!.turn;
       final (gx, gy, gz, ga) = objectPose(d, t, c.cursorX, c.cursorZ, turn, y);
-      final ghost = objectNode(t, turn: 0, state: h!.state)
-        ..position = Vector3(gx, gy - y - 0.015, gz)
-        ..rotation = Quaternion.axisAngle(Vector3(0, 1, 0), ga);
+      final ghost =
+          objectNode(t, turn: 0, state: h!.state, colourway: h.colourway)
+            ..position = Vector3(gx, gy - y - 0.015, gz)
+            ..rotation = Quaternion.axisAngle(Vector3(0, 1, 0), ga);
       root.add(ghost);
     }
     _cursor = root;
@@ -755,25 +756,31 @@ class _RoomPainter extends CustomPainter {
 }
 
 /// A picture of an object of the catalogue (the Objects grid).
+///
+/// In [colourway] (null: its own look): the Place page's Colour grid.
 class ObjectPicture extends StatelessWidget {
-  const ObjectPicture(this.type, {super.key});
+  const ObjectPicture(this.type, {super.key, this.colourway});
   final RoomObjectType type;
+  final String? colourway;
 
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(painter: _ObjectPainter(type), size: Size.infinite);
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _ObjectPainter(type, colourway),
+    size: Size.infinite,
+  );
 }
 
 class _ObjectPainter extends CustomPainter {
-  _ObjectPainter(this.type);
+  _ObjectPainter(this.type, this.colourway);
   final RoomObjectType type;
+  final String? colourway;
   static final _renderer = Renderer();
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
     final t = type;
-    final node = objectNode(t);
+    final node = objectNode(t, colourway: colourway);
     // (Framed on what it is: a wall thing hangs high, a ceiling one below
     // y = 0.)
     final b = visibleBounds(node) ?? [0, 0, 0, 1, t.height, 1];
@@ -800,7 +807,8 @@ class _ObjectPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ObjectPainter old) => old.type != type;
+  bool shouldRepaint(_ObjectPainter old) =>
+      old.type != type || old.colourway != colourway;
 }
 
 /// A finish's texture, tiled 2×2 (the Room page's grids).

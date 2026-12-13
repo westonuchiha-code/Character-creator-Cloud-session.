@@ -15,6 +15,7 @@ import 'dart:ui' as ui;
 import 'package:engine3d/engine3d.dart';
 
 import 'catalogue.dart';
+import 'colourways.dart';
 import 'design.dart';
 import 'finishes.dart';
 import 'rules.dart';
@@ -1347,7 +1348,9 @@ RoomPart _object(
   PlacedObject o, {
   Set<String> doors = const {},
 }) {
-  final k = t.shape();
+  // (Painted in its colourway: the same blocks, other colours and maybe
+  // a photo material.)
+  final k = colouredShape(t, o.colourway);
   final on = o.flag('on');
   final groups = <String, List<ShapePart>>{};
   for (final p in k.parts) {
@@ -1493,8 +1496,11 @@ RoomPart _object(
     final bulbLit = lights == null || m?.info['bulb'] == null
         ? true
         : o.flag('running') &&
-              lights.on(m!.info['string']! as int, m.info['bulb']! as int,
-                  time);
+              lights.on(
+                m!.info['string']! as int,
+                m.info['bulb']! as int,
+                time,
+              );
     final plain = [
       for (final p in ps)
         if (!p.lit && p.map == null) p,
@@ -1564,6 +1570,7 @@ RoomPart _object(
         }(),
       ],
       'turn': o.turn,
+      if (o.colourway != null) 'colourway': o.colourway,
       'standsOn': o.on,
       'tags': t.tags.names,
       'logic': t.tags.toJson(),
@@ -1614,9 +1621,13 @@ Mesh _merge(
     for (final b in cull ?? parts)
       if (b.half != null) (b, Matrix4.inverted(b.transform)),
   ];
-  final bySize = [...everything]
-    ..sort((a, b) => _volume(b).compareTo(_volume(a)));
-  final pushes = _flushPush(bySize);
+  // (Worked out once for an object's blocks: each of its moving parts
+  // and textures is merged against the same ones.)
+  final (bySize, pushes) = _bySizeOf[everything] ??= () {
+    final bySize = [...everything]
+      ..sort((a, b) => _volume(b).compareTo(_volume(a)));
+    return (bySize, _flushPush(bySize));
+  }();
   final pos = <double>[], nor = <double>[], uv = <double>[];
   final idx = <int>[], col = <int>[], sort = <double>[];
   for (final p in parts) {
@@ -1702,6 +1713,8 @@ Mesh _merge(
     sortOffsets: Float32List.fromList(sort),
   );
 }
+
+final _bySizeOf = Expando<(List<ShapePart>, Map<ShapePart, List<_Push>>)>();
 
 /// Box [p]'s faces less what lies inside the other [boxes] turned the
 /// same way (an arm's side inside a seat's base, a shelf's ends inside
@@ -2063,7 +2076,9 @@ class RoomView {
     }();
     if (parts.isEmpty) return false;
     final lights = roomObjectType(model.design.object(id)!.type)!
-        .tags.ride!.lights;
+        .tags
+        .ride!
+        .lights;
     for (final (g, m, base) in parts) {
       final (q, lift) = m.poseAt(t);
       final s = m.info['string'], b = m.info['bulb'];
@@ -2264,12 +2279,14 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
 }
 
 /// An object on its own (a picture in the grid, the one in hand): its
-/// node, standing on y = 0, facing +z, lit up if [on].
+/// node, standing on y = 0, facing +z, lit up if [on], in [colourway]
+/// (null: its own look).
 Node objectNode(
   RoomObjectType t, {
   bool on = true,
   int turn = 0,
   Map<String, Object?>? state,
+  String? colourway,
 }) {
   final o = PlacedObject(
     id: 'x',
@@ -2278,6 +2295,7 @@ Node objectNode(
     z: 0,
     turn: turn,
     state: state ?? {'on': on},
+    colourway: colourway,
   );
   final p = _object(t, o);
   final glow = Surface(lit: false), body = Surface();

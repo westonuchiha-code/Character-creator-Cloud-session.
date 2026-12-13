@@ -18,6 +18,7 @@ import 'kg_graphics.dart';
 import 'ride_graphics.dart';
 import 'arcade_objects.dart' show arcadeTextures;
 import 'ob_boombox_object.dart' show obTextures;
+import 'photo_tiles.dart' show photoTextures;
 import 'pond_objects.dart' show pondTextures;
 import 'skater_graphics.dart';
 import 'surface_art.dart';
@@ -39,6 +40,27 @@ class RoomTexture {
     int h,
     Uint32List Function() draw,
   ) => _drawn(id, w, h, draw);
+
+  /// A texture made in code by [make] ([w]×[h] ARGB, opaque), with no
+  /// editable file (a photo tile's grain).
+  factory RoomTexture.made(
+    String id,
+    int w,
+    int h,
+    Uint32List Function() make,
+  ) => RoomTexture._(id, w, h, () => (make(), Uint8List(w * h)));
+
+  /// [from] with its texels changed by [paint] (its clear ones kept).
+  factory RoomTexture.derived(
+    String id,
+    RoomTexture from,
+    Uint32List Function(Uint32List px) paint,
+  ) => RoomTexture._(
+    id,
+    from.w,
+    from.h,
+    () => (paint(Uint32List.fromList(from.pixels)), from.clear),
+  );
   final String id;
   final int w, h;
   final (Uint32List, Uint8List) Function() _make;
@@ -269,6 +291,8 @@ final Map<String, RoomTexture> roomTextures = {
   ...pondTextures,
   // The fun park's rides (ride_art.dart).
   ..._rideTextures,
+  // The owner's photo tiles, grey, tinted by the part (photo_tiles.dart).
+  ...photoTextures,
 };
 
 /// The posters' and stickers' pictures: (kind, texels across, down).

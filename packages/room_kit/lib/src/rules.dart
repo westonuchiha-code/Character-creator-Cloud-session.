@@ -473,6 +473,7 @@ String? _wallClash(
     contents: from?.contents ?? const [],
     text: from?.text,
     level: level,
+    colourway: from?.colourway,
   );
   if (states.isNotEmpty) {
     o = o.withValue(

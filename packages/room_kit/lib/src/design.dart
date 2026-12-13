@@ -439,9 +439,14 @@ class PlacedObject {
     this.contents = const [],
     this.text,
     this.level = 0,
+    this.colourway,
   });
   final String id, type;
   final int x, z, turn;
+
+  /// Its colourway's id (colourways.dart: [colourwaysOf] its type; null:
+  /// the type's own look, as every room before colourways had).
+  final String? colourway;
 
   /// The level it stands on: 0 the floor, 1 a deck (a mezzanine:
   /// [RoomDesign.decks]).
@@ -499,6 +504,7 @@ class PlacedObject {
     List<RoomItem>? contents,
     String? Function()? text,
     int? level,
+    String? Function()? colourway,
   }) => PlacedObject(
     id: id ?? this.id,
     type: type ?? this.type,
@@ -513,6 +519,7 @@ class PlacedObject {
     contents: contents ?? this.contents,
     text: text == null ? this.text : text(),
     level: level ?? this.level,
+    colourway: colourway == null ? this.colourway : colourway(),
   );
 
   PlacedObject withState(String key, Object? value) =>
@@ -532,6 +539,7 @@ class PlacedObject {
     if (contents.isNotEmpty) 'contents': [for (final c in contents) c.toJson()],
     if (text != null) 'text': text,
     if (level != 0) 'level': level,
+    if (colourway != null) 'colourway': colourway,
   };
 
   /// Reads an object back: version 2 (`state` its value, `flags`) or
@@ -569,6 +577,7 @@ class PlacedObject {
       ],
       text: j['text'] is String ? j['text'] as String : null,
       level: j['level'] == 1 ? 1 : 0,
+      colourway: j['colourway'] is String ? j['colourway'] as String : null,
     );
   }
 
@@ -587,7 +596,8 @@ class PlacedObject {
       _listEq(other.links, links) &&
       _listEq(other.contents, contents) &&
       other.text == text &&
-      other.level == level;
+      other.level == level &&
+      other.colourway == colourway;
 
   @override
   int get hashCode => Object.hash(
@@ -606,6 +616,7 @@ class PlacedObject {
     Object.hashAll(contents),
     text,
     level,
+    colourway,
   );
 }
 

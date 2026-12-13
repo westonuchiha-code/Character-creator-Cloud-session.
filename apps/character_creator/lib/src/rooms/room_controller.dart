@@ -298,6 +298,26 @@ class RoomController extends ChangeNotifier {
     }
     set(d);
   }
+
+  /// The object a colourway goes on: what is in hand, else the one
+  /// under the cursor.
+  PlacedObject? get colourTarget => held ?? under;
+
+  /// Paints what is in hand, or the object under the cursor, in its
+  /// type's colourway [id] (null or 'original': its own look).
+  void setColourway(String? id) {
+    final way = id == originalColourway.id ? null : id;
+    final h = held;
+    if (h != null) {
+      held = h.copyWith(colourway: () => way);
+      notifyListeners();
+      return;
+    }
+    final o = under;
+    if (o == null || o.colourway == way) return;
+    set(_design.withObject(o.copyWith(colourway: () => way)));
+  }
+
   // ---- doors and windows in hand
 
   /// A door or window in hand (null: none): it goes on the wall nearest

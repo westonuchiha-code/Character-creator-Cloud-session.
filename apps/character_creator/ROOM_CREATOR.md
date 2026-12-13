@@ -206,3 +206,17 @@ oomspartments.png` (plans of the three floors, every unit,
   `packages/room_kit/tool/apartments_sheet_test.dart` draws it.
 - Not yet: the building's outside, a lift, the street, things carried between rooms (a room's
   changed states are not kept when walking out of it).
+
+**Built 2026-12-13 (colourways and photo tiles, groundwork; to review):**
+- **Colourways per placed object** (room_kit `colourways.dart`): each type's colour slots
+  (body, trim, accent, fabric, metal) are found from its own colours; it has its own look
+  plus 3 of the world's colourways (electronics 4, with the one muted Dreamcast putty).
+  Fabric, metal and body slots can be made of a photo tile. Saved as `colourway` on the
+  object (left out: its own look, so old rooms load unchanged). Place: the Colour row, or
+  Y (keyboard K) on the thing in hand or under the cursor opens its colourway grid.
+  Painted pictures (decals, posters, stickers) keep their art.
+- **The owner's photo tiles in rooms** (`photo_tiles.dart`): every character_kit tile
+  (cloth, metals, plastic, rubber, acrylic, enamel, paper, leather, board) as a grey object
+  texture tinted by the part (40 texels a metre, five flat steps, 15-bit, made once), and
+  ten photo finishes for walls, floors and ceilings (panels, tiles, planks; 32 texels a metre).
+- Sheet: `review/rooms_colourways.png` (`packages/room_kit/tool/colourways_sheet_test.dart`).

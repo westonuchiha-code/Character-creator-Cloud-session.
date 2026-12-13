@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'pack_art.dart';
+import 'photo_tiles.dart' show photoFinishes;
 import 'skater_art.dart';
 
 /// Where a finish can go.
@@ -258,6 +259,8 @@ final roomFinishes = <RoomFinish>[
   ...packFinishes,
   // Outdoors (bigger spaces): ground and a hedge for fences.
   ...groundFinishes,
+  // The owner's photo tiles (photo_tiles.dart).
+  ...photoFinishes,
 ];
 
 /// Ground for outdoor areas (and a mall's paving), painted at 32 texels

@@ -1030,10 +1030,20 @@ Future<void> _roomPlace(WidgetTester tester, RoomHomeState r, _Driver d) async {
   expect(c.held!.turn, 1);
   await d.press(PadButton.r1);
   expect(c.held!.turn, 0);
+  // Y opens the Colour grid of what is in hand; right and A pick one.
+  await d.press(PadButton.north, 2);
+  expect(r.nav.layer, isNotNull, reason: 'Y opens the colourways');
+  expect(r.camMode, isFalse);
+  await d.press(PadButton.right, 2);
+  await d.press(PadButton.south, 2);
+  expect(r.nav.layer, isNull, reason: 'A picks one and shuts the grid');
+  final way = c.held!.colourway;
+  expect(way, isNotNull, reason: 'the colourway is on it');
   // A puts it down.
   await d.press(PadButton.south, 2);
   expect(c.held, isNull, reason: 'A puts it down');
   expect(c.design.objects.single.type, 'table');
+  expect(c.design.objects.single.colourway, way, reason: 'it keeps it');
   final table = c.design.objects.single.id;
   // A mug on the table.
   c.hold('mug');

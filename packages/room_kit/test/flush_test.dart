@@ -26,6 +26,9 @@ const _limits = <String, int>{
   'shell:windows:mint': 5,
   'shell:wideWindow:stripes': 5,
   'shell:doorsAround:brick': 13,
+  // (The same four doors on the photo enamel tiles, whose grout shows
+  // the doors' edges as brick does: 12.6, 2026-12-13.)
+  'shell:doorsAround:phEnamelTiles': 13,
   // (The plain door shell open again, on the star wallpaper: the plain
   // door's own numbers, 9 on cream above.)
   'shell:doorOpenIn:pkPaperStars': 9,

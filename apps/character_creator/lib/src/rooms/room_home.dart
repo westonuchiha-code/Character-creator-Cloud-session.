@@ -320,11 +320,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
           label: w.actions.first.label,
         ),
       if (w.actions.length > 1)
-        (
-          buttons: const [PadButton.west],
-          keys: 'R',
-          label: w.actions[1].label,
-        ),
+        (buttons: const [PadButton.west], keys: 'R', label: w.actions[1].label),
       (buttons: const [PadButton.r3], keys: 'Q  E', label: 'Camera'),
       (
         buttons: const [PadButton.east],
@@ -715,11 +711,23 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
         ctl.turn(-1);
         sfx.play(Blip.tab);
         return true;
+      case PadButton.north when _colourable:
+        // (Y on a thing that has colourways: its Colour grid; elsewhere
+        // Y is the camera, as on every page.)
+        nav.openRow(context, 'colourway');
+        return true;
       default:
         return false;
     }
     sfx.play(Blip.move);
     return true;
+  }
+
+  /// What is in hand, or under the cursor, has colourways to pick.
+  bool get _colourable {
+    final o = ctl.colourTarget;
+    final t = o == null ? null : roomObjectType(o.type);
+    return t != null && colourwaysOf(t).length > 1;
   }
 
   /// Something in hand: an object, or a door or window.
@@ -791,7 +799,11 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
           keys: 'Q  E',
           label: 'Turn',
         ),
-      (buttons: const [PadButton.north], keys: '', label: 'Camera'),
+      (
+        buttons: const [PadButton.north],
+        keys: _colourable ? 'K' : '',
+        label: _colourable ? 'Colour' : 'Camera',
+      ),
       (buttons: const [PadButton.start], keys: 'M', label: 'Menu'),
     ];
   }
@@ -829,6 +841,8 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     switch (k) {
       case LogicalKeyboardKey.keyC when placing:
         dispatch(PadButton.west);
+      case LogicalKeyboardKey.keyK when placing && _colourable:
+        nav.openRow(context, 'colourway');
       case LogicalKeyboardKey.keyH || LogicalKeyboardKey.f1:
         setState(() => helpOpen = true);
       case LogicalKeyboardKey.keyI:

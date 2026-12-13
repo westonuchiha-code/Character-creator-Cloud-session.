@@ -685,7 +685,37 @@ List<PageRow> _placeRows(RoomCtx ctx) {
     if (check != null && check.on != null)
       NoteRow('Goes on: ${name(c.design.object(check.on!)!)}'),
     if (check != null && !check.fits) NoteRow(check.problem!, warn: true),
+    ?_colourRow(ctx),
   ];
+}
+
+/// The colourway of what is in hand, or of the object under the cursor:
+/// its own look and the world's colourways for its type (left and right
+/// step through them; A opens the grid of pictures).
+PageRow? _colourRow(RoomCtx ctx) {
+  final c = ctx.controller;
+  final o = c.colourTarget;
+  final t = o == null ? null : roomObjectType(o.type);
+  if (o == null || t == null) return null;
+  final ways = colourwaysOf(t);
+  if (ways.length < 2) return null;
+  final now = colourwayOf(t, o.colourway).id;
+  return ChoiceRow(
+    'Colour',
+    [
+      for (final w in ways)
+        Choice(
+          w.label,
+          selected: w.id == now,
+          swatch: w.isOriginal ? null : w.swatch,
+          pick: () => c.setColourway(w.id),
+          picture: () => ObjectPicture(t, colourway: w.id),
+        ),
+    ],
+    id: 'colourway',
+    gridTitle: 'COLOURWAYS',
+    tile: 0.8,
+  );
 }
 
 String _spotWall(RoomController c) {

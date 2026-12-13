@@ -196,6 +196,16 @@ class PanelNav extends ChangeNotifier {
     _changed();
   }
 
+  /// Opens row [id]'s grid (or steps it) as A on it would, wherever the
+  /// cursor is: a button's shortcut to a row. False: no such row.
+  bool openRow(BuildContext context, String id) {
+    final rows = this.rows();
+    final i = rows.indexWhere((r) => rowKey(r) == id);
+    if (i < 0) return false;
+    activate(context, rows, i);
+    return true;
+  }
+
   // ------------------------------------------------------------ grids
 
   void _openGrid(PageRow r) {
