@@ -528,6 +528,8 @@ installed). Windows builds must be verified on a Windows machine or in CI
 - Nothing is finished until the owner says it looks good. A review sheet sent is
   not approval. Don't move on from a piece of work until the owner approves it.
 - Old lists and plans (TODO, earlier suggestions) are not approval to build.
+- Read the owner's WHOLE message before acting. "Sounds fine" followed by more
+  words is not a go-ahead: the rest usually changes the plan. Act on all of it.
 
 
 The owner works from the Claude **mobile app** and often has no computer.
