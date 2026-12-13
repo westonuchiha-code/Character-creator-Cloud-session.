@@ -1,0 +1,522 @@
+/// Mount points: how any part fits any body. Each body publishes a fixed
+/// list of named mounts; parts never know which body they are on, they
+/// only read mounts. A part is drawn in a unit space and fitted to its
+/// mount, or grown from the mount's line (a lip follows the bumper's
+/// section).
+///
+/// Car space: metres, front at +X, +Y up, the right side at +Z; the
+/// ground is y = 0 and the car's length is centred on x = 0.
+library;
+
+import 'package:engine3d/engine3d.dart' show Vector3;
+
+/// The kinds of mount (the plan's table).
+enum MountKind {
+  /// Headlights: a recessed opening.
+  headSocket,
+
+  /// Taillights: a recessed opening.
+  tailSocket,
+
+  /// Grille, intercooler face: an opening.
+  grille,
+
+  /// Bumpers, lips, diffusers, bull bars: the body's section line.
+  bumperF,
+  bumperR,
+
+  /// Side skirts, step bars, rock sliders, underglow: front arch to rear.
+  sill,
+
+  /// Wheels, overfenders, flares.
+  arch,
+
+  /// Bonnet, scoop, vents, pins: a panel and its hinge.
+  bonnet,
+
+  /// Roof spoiler, rack, sunroof, light bar: the roof's flat area.
+  roof,
+
+  /// GT wing, ducktail: the boot lid or hatch top.
+  deck,
+
+  /// Door or fender mirrors: a point and facing.
+  mirror,
+
+  /// A door: its cut line, hinge and kind.
+  door,
+
+  /// Tailgate, barn doors, drop sides, boot lid.
+  hatch,
+
+  /// Exhaust tips: a cut-out in the rear valance.
+  exhaust,
+
+  /// The engine and its dress-up: a box and where it is.
+  engineBay,
+
+  /// Seats, dash, wheel, cage.
+  cabin,
+
+  /// Truck bed loads, camper and house boxes, a van's cargo floor.
+  cargo,
+
+  /// Number plates.
+  plateF,
+  plateR,
+
+  /// Tank, spare, exhaust run, skid plates: the floor outline.
+  under,
+}
+
+/// Which side of the car a mount is on (seen from the driver's seat).
+enum CarSide {
+  /// -Z.
+  left,
+
+  /// On the centre line (or across the car).
+  centre,
+
+  /// +Z.
+  right;
+
+  /// The sign of z on this side (0 on the centre line).
+  double get sign => switch (this) {
+    left => -1,
+    centre => 0,
+    right => 1,
+  };
+
+  CarSide get mirrored => switch (this) {
+    left => right,
+    centre => centre,
+    right => left,
+  };
+}
+
+/// Where the arch is.
+enum Axle { front, rear }
+
+/// How a door (or hatch) opens.
+enum DoorKind {
+  hinged,
+  sliding,
+  gullwing,
+  scissor,
+  dropSide,
+  barn,
+  liftgate,
+  bootLid,
+}
+
+/// Where the engine sits.
+enum EnginePlace {
+  front('Front'),
+  underSeat('Under the seats'),
+  mid('Middle'),
+  rear('Rear');
+
+  const EnginePlace(this.label);
+  final String label;
+}
+
+/// A mount a body publishes.
+sealed class CarMount {
+  const CarMount(this.kind, this.side, {this.tag = ''});
+  final MountKind kind;
+  final CarSide side;
+
+  /// Which one of its kind on its side ('front' or 'rear' for arches and
+  /// doors; '' when there is only one).
+  final String tag;
+
+  /// Its name in game data and tests ('arch.front.right').
+  String get id => [
+    kind.name,
+    if (tag.isNotEmpty) tag,
+    if (side != CarSide.centre) side.name,
+  ].join('.');
+
+  /// Every point it is made of (to check it lies on the car).
+  List<Vector3> get points;
+
+  /// This mount mirrored to the other side (z negated).
+  CarMount mirrored();
+}
+
+Vector3 _mz(Vector3 v) => Vector3(v.x, v.y, -v.z);
+List<Vector3> _mzs(List<Vector3> l) => [for (final v in l) _mz(v)];
+
+/// A recessed opening (lamp sockets) or a flat one (grille, plates).
+class OpeningMount extends CarMount {
+  const OpeningMount(
+    super.kind,
+    super.side, {
+    required this.centre,
+    required this.width,
+    required this.height,
+    required this.facing,
+    this.depth = 0,
+  });
+
+  /// The opening's middle on the body's surface.
+  final Vector3 centre;
+
+  /// Across (along the surface, horizontally) and up.
+  final double width, height;
+
+  /// Out of the surface (unit).
+  final Vector3 facing;
+
+  /// How far a lens may sit back behind the rim (0: flat).
+  final double depth;
+
+  @override
+  List<Vector3> get points => [centre];
+
+  @override
+  OpeningMount mirrored() => OpeningMount(
+    kind,
+    side.mirrored,
+    centre: _mz(centre),
+    width: width,
+    height: height,
+    facing: _mz(facing),
+    depth: depth,
+  );
+}
+
+/// A line on the body: a bumper's section (left to right) or a sill
+/// (front arch to rear arch).
+class LineMount extends CarMount {
+  const LineMount(
+    super.kind,
+    super.side, {
+    required this.line,
+    required this.outward,
+    this.groundHeight = 0,
+  });
+
+  /// The body's surface along the line, in order.
+  final List<Vector3> line;
+
+  /// Out of the body (unit).
+  final Vector3 outward;
+
+  /// How high the body's bottom is there.
+  final double groundHeight;
+
+  double get length {
+    var l = 0.0;
+    for (var i = 1; i < line.length; i++) {
+      l += (line[i] - line[i - 1]).length;
+    }
+    return l;
+  }
+
+  @override
+  List<Vector3> get points => line;
+
+  @override
+  LineMount mirrored() => LineMount(
+    kind,
+    side.mirrored,
+    line: _mzs(line),
+    outward: _mz(outward),
+    groundHeight: groundHeight,
+  );
+}
+
+/// A wheel arch: the wheel's space.
+class ArchMount extends CarMount {
+  const ArchMount(
+    CarSide side, {
+    required this.axle,
+    required this.hub,
+    required this.archRadius,
+    required this.archWidth,
+    required this.maxWheelRadius,
+    required this.maxWheelWidth,
+    required this.wheelRadius,
+    required this.wheelWidth,
+    required this.steers,
+  }) : super(MountKind.arch, side);
+
+  final Axle axle;
+
+  @override
+  String get tag => axle.name;
+
+  /// The stock wheel's hub (its middle).
+  final Vector3 hub;
+
+  /// The opening's radius round the hub, and how far in it reaches from
+  /// the body's side.
+  final double archRadius, archWidth;
+
+  /// The largest wheel that fits at full steer and full bump.
+  final double maxWheelRadius, maxWheelWidth;
+
+  /// The stock wheel (tyre's outer radius, tread width).
+  final double wheelRadius, wheelWidth;
+
+  /// Whether this wheel steers.
+  final bool steers;
+
+  @override
+  List<Vector3> get points => [hub];
+
+  @override
+  ArchMount mirrored() => ArchMount(
+    side.mirrored,
+    axle: axle,
+    hub: _mz(hub),
+    archRadius: archRadius,
+    archWidth: archWidth,
+    maxWheelRadius: maxWheelRadius,
+    maxWheelWidth: maxWheelWidth,
+    wheelRadius: wheelRadius,
+    wheelWidth: wheelWidth,
+    steers: steers,
+  );
+}
+
+/// An area on the body (bonnet, roof, deck, under): its outline and,
+/// for a panel that opens, its hinge line.
+class PanelMount extends CarMount {
+  const PanelMount(
+    super.kind,
+    super.side, {
+    required this.outline,
+    required this.normal,
+    this.hingeFrom,
+    this.hingeTo,
+  });
+
+  /// The outline, in order round the area.
+  final List<Vector3> outline;
+
+  /// Out of the surface (unit).
+  final Vector3 normal;
+  final Vector3? hingeFrom, hingeTo;
+
+  @override
+  List<Vector3> get points => outline;
+
+  @override
+  PanelMount mirrored() => PanelMount(
+    kind,
+    side.mirrored,
+    outline: _mzs(outline),
+    normal: _mz(normal),
+    hingeFrom: hingeFrom == null ? null : _mz(hingeFrom!),
+    hingeTo: hingeTo == null ? null : _mz(hingeTo!),
+  );
+}
+
+/// A point that faces a way (a mirror, an exhaust tip).
+class PointMount extends CarMount {
+  const PointMount(
+    super.kind,
+    super.side, {
+    required this.at,
+    required this.facing,
+    this.size = 0,
+  });
+  final Vector3 at, facing;
+
+  /// How big the cut-out is (an exhaust's), across.
+  final double size;
+
+  @override
+  List<Vector3> get points => [at];
+
+  @override
+  PointMount mirrored() => PointMount(
+    kind,
+    side.mirrored,
+    at: _mz(at),
+    facing: _mz(facing),
+    size: size,
+  );
+}
+
+/// A door or the hatch: the cut line on the shell, the hinge axis (a
+/// sliding door's: its track) and how far it can swing.
+class DoorMount extends CarMount {
+  const DoorMount(
+    super.kind,
+    super.side, {
+    required this.door,
+    required this.cut,
+    required this.hingeFrom,
+    required this.hingeTo,
+    required this.openAngle,
+    this.slide = 0,
+    super.tag,
+  });
+  final DoorKind door;
+
+  /// The cut line on the shell, in order round the panel.
+  final List<Vector3> cut;
+  final Vector3 hingeFrom, hingeTo;
+
+  /// How far it swings open (radians; 0 for a sliding door).
+  final double openAngle;
+
+  /// How far a sliding door slides back (metres).
+  final double slide;
+
+  @override
+  List<Vector3> get points => [...cut, hingeFrom, hingeTo];
+
+  @override
+  DoorMount mirrored() => DoorMount(
+    kind,
+    side.mirrored,
+    door: door,
+    cut: _mzs(cut),
+    hingeFrom: _mz(hingeFrom),
+    hingeTo: _mz(hingeTo),
+    openAngle: openAngle,
+    slide: slide,
+    tag: tag,
+  );
+}
+
+/// A box inside the car (engine bay, cargo).
+class BoxMount extends CarMount {
+  const BoxMount(
+    MountKind kind, {
+    required this.min,
+    required this.max,
+    this.place,
+    this.railHeight,
+    this.tieDowns = const [],
+  }) : super(kind, CarSide.centre);
+  final Vector3 min, max;
+
+  /// Where an engine sits (engine bays only).
+  final EnginePlace? place;
+
+  /// A bed's rail height above the ground (cargo only).
+  final double? railHeight;
+
+  /// Where loads are strapped (cargo only).
+  final List<Vector3> tieDowns;
+
+  Vector3 get size => max - min;
+
+  @override
+  List<Vector3> get points => [min, max, ...tieDowns];
+
+  @override
+  BoxMount mirrored() => BoxMount(
+    kind,
+    min: Vector3(min.x, min.y, -max.z),
+    max: Vector3(max.x, max.y, -min.z),
+    place: place,
+    railHeight: railHeight,
+    tieDowns: _mzs(tieDowns),
+  );
+}
+
+/// A seat spot: where a sitter's hip joint goes.
+class SeatSpot {
+  const SeatSpot({
+    required this.hip,
+    required this.cushionY,
+    required this.driver,
+  });
+  final Vector3 hip;
+  final double cushionY;
+  final bool driver;
+
+  SeatSpot mirrored() =>
+      SeatSpot(hip: _mz(hip), cushionY: cushionY, driver: driver);
+}
+
+/// The cabin: floor, seats, steering column, pedal box and headroom.
+/// The driver's side follows the design's drive side.
+class CabinMount extends CarMount {
+  const CabinMount({
+    required this.driverSide,
+    required this.floorY,
+    required this.headroomY,
+    required this.seats,
+    required this.columnFrom,
+    required this.columnTo,
+    required this.pedalMin,
+    required this.pedalMax,
+  }) : super(MountKind.cabin, CarSide.centre);
+
+  /// [CarSide.right] for right-hand drive.
+  final CarSide driverSide;
+
+  /// The cabin floor's height and the roof's underside (a car with no
+  /// roof: the windscreen's top).
+  final double floorY, headroomY;
+  final List<SeatSpot> seats;
+
+  /// The steering column, from the bulkhead to the wheel's hub.
+  final Vector3 columnFrom, columnTo;
+
+  /// The pedal box.
+  final Vector3 pedalMin, pedalMax;
+
+  SeatSpot get driverSeat => seats.firstWhere((s) => s.driver);
+
+  @override
+  List<Vector3> get points => [
+    for (final s in seats) s.hip,
+    columnFrom,
+    columnTo,
+    pedalMin,
+    pedalMax,
+  ];
+
+  @override
+  CabinMount mirrored() => CabinMount(
+    driverSide: driverSide.mirrored,
+    floorY: floorY,
+    headroomY: headroomY,
+    seats: [for (final s in seats) s.mirrored()],
+    columnFrom: _mz(columnFrom),
+    columnTo: _mz(columnTo),
+    pedalMin: Vector3(pedalMin.x, pedalMin.y, -pedalMax.z),
+    pedalMax: Vector3(pedalMax.x, pedalMax.y, -pedalMin.z),
+  );
+}
+
+/// Every mount a body publishes.
+class CarMounts {
+  CarMounts(this.all);
+  final List<CarMount> all;
+
+  /// The mounts of [kind].
+  Iterable<CarMount> of(MountKind kind) => all.where((m) => m.kind == kind);
+
+  /// The mount of [kind] on [side] (null: the body has none).
+  CarMount? find(MountKind kind, [CarSide side = CarSide.centre]) {
+    for (final m in all) {
+      if (m.kind == kind && m.side == side) return m;
+    }
+    return null;
+  }
+
+  bool has(MountKind kind) => all.any((m) => m.kind == kind);
+
+  CabinMount get cabin => of(MountKind.cabin).first as CabinMount;
+
+  List<ArchMount> get arches => [
+    for (final m in of(MountKind.arch)) m as ArchMount,
+  ];
+
+  /// The mount called [id] (`CarMount.id`).
+  CarMount? byId(String id) {
+    for (final m in all) {
+      if (m.id == id) return m;
+    }
+    return null;
+  }
+}

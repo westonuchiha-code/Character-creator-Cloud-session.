@@ -1,0 +1,14 @@
+/// Real-size PS1-style cars for engine3d, kei cars first. Each body
+/// publishes named mount points, so every part fits every body; designs
+/// are plain data (Asset Locker kind 'car'), checked and completed by
+/// [CarKit], and built off the UI thread by [buildCarModel].
+library;
+
+export 'src/bodies/bodies.dart';
+export 'src/body_mounts.dart';
+export 'src/build.dart';
+export 'src/design.dart';
+export 'src/greybox.dart' show greyBox;
+export 'src/model.dart';
+export 'src/mounts.dart';
+export 'src/registry.dart';

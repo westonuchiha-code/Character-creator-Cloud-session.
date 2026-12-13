@@ -1,0 +1,22 @@
+name: car_kit
+description: "Real-size PS1-style cars for engine3d (kei cars first): bodies that publish named mount points, a parts registry with validate/repair/shuffle, and models built off the UI thread from a CarDesign."
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.14.0
+  flutter: '>=3.3.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  engine3d:
+    path: ../engine3d
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  # Character Creator people beside the cars on the review sheets.
+  character_kit:
+    path: ../character_kit
