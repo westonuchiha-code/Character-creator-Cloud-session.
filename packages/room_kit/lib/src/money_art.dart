@@ -395,17 +395,21 @@ void _noteB(_Paint p) {
 
 // ---------------------------------------------------------------- edges
 
-/// A stack's paper edges (tiled, 0.75 mm a texel): a line per few notes,
-/// some edges lighter or darker, a note or two sticking out a little.
+/// A stack's paper edges (tiled, 0.75 mm a texel): a little darker than
+/// the face, a thin dark line between every few notes (four rows a
+/// repeat: clear at a distance), some edges lighter or darker, a note or
+/// two sticking out a little.
 void _edge(_Paint p) {
-  p.grain('paper', 0.06);
+  p.grain('paper', 0.05);
+  const rows = [0.02, 0.06, -0.1, -0.34];
   for (var y = 0; y < 16; y++) {
     final shade = (_hash(0, y, 61) % 100) / 100 - 0.5;
     for (var x = 0; x < 16; x++) {
-      p.add(x, y, 0.1 + shade * 0.16);
-      if (y.isOdd) p.add(x, y, -0.2);
+      p.add(x, y, rows[y % 4] + shade * 0.1);
       // Edges not quite in line: short breaks.
-      if (_hash(x ~/ 4, y, 67) % 7 == 0) p.add(x, y, y.isOdd ? 0.16 : -0.1);
+      if (_hash(x ~/ 4, y, 67) % 7 == 0) {
+        p.add(x, y, y % 4 == 3 ? 0.18 : -0.12);
+      }
     }
   }
 }

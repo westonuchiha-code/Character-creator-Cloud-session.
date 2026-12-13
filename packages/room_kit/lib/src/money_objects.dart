@@ -166,7 +166,8 @@ List<_Pc> _block(double h, int colour, {double l = _noteL, double w = _noteW}) {
     final (ax, az) = corners[i];
     final (bx, bz) = corners[(i + 1) % 4];
     final len = (bx - ax).abs() + (bz - az).abs();
-    final out = Vector3(bz - az, 0, -(bx - ax));
+    // (Each side faces out, away from the block.)
+    final out = Vector3(-(bz - az), 0, bx - ax);
     final u0 = s / rep, u1 = (s + len) / rep;
     sides.quad(
       _p(ax, 0, az),
