@@ -139,6 +139,19 @@ did and what I do instead.
     Instead: I tell the owner the rough cost before starting, and warn when a plan
     will eat a lot of usage.
 
+11. **I stopped Fable seconds from the finish line, then paid to start over.**
+    After all the talk about waste, the owner asked why Fable was doing non-art
+    work on the Farm Truck. The truck was finished; Fable was only waiting on its
+    last test run, which uses no Fable while it runs, and would have saved within
+    minutes. In a reflex I stopped it, threw away that nearly finished run, and had
+    Sonnet start the whole test run again from the beginning. That wasted what Fable
+    had already spent and made the truck take longer to save, minutes after I
+    wrote down "never stop running work".
+    Instead: when a job is nearly done, let it finish. The rule about which model
+    does what is for the NEXT job I start, not a reason to kill one already
+    running. Before stopping anything, ask: what has it already cost, and what
+    would stopping it throw away? Then ask the owner.
+
 # Flutter Apps Monorepo — Guidelines
 
 ## GITHUB RULES (read every session; the owner's free account was suspended once, ~2026-12-06)
