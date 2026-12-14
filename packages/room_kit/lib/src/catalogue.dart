@@ -16,6 +16,7 @@ import 'soda_objects.dart';
 import 'tape_objects.dart';
 import 'lighter_objects.dart';
 import 'ashtray_objects.dart';
+import 'storage_objects.dart';
 import 'decal_objects.dart';
 import 'design.dart' show PlacedObject;
 import 'garage_objects.dart';
@@ -1029,6 +1030,7 @@ final roomObjects = <RoomObjectType>[
   ...tapeObjects,
   ...lighterObjects,
   ...ashtrayObjects,
+  ...storageObjects,
   // Triggers and things to read (the room logic's).
   ...logicObjects,
   // Decals (the kitchen / garage pack's, drawn by us).

@@ -311,6 +311,7 @@ void main() {
             tapeObjects.length -
             lighterObjects.length -
             ashtrayObjects.length -
+            storageObjects.length -
             decalObjects.length -
             logicObjects.length -
             rideObjects.length -
