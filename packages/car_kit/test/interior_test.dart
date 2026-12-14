@@ -526,8 +526,10 @@ void main() {
     });
 
     test('the cabin page has room left', () {
+      // (The engine bay's and the underside's tiles took the lower half:
+      // EngineAtlas.)
       final area = CabinAtlas.free.fold(0.0, (a, t) => a + t.w * t.h);
-      expect(area, greaterThanOrEqualTo(128 * 64));
+      expect(area, greaterThanOrEqualTo(2304));
     });
   });
 
@@ -668,7 +670,9 @@ void main() {
       // ignore: avoid_print
       print('heaviest interior $inside, with the heaviest kit and aero $all');
       expect(inside, lessThan(2700));
-      expect(all, lessThan(4150));
+      // (4150 before the underside. The engine bay is counted apart: it
+      // is drawn only while its cover is open.)
+      expect(all, lessThan(4200));
     });
   });
 }

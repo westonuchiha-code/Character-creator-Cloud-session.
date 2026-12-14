@@ -23,6 +23,22 @@ Iterable<Vector3> _points(CarPiece p) sync* {
   }
 }
 
+/// What [o] needs chosen with it (the grille that shows an intercooler:
+/// the front-mount intercooler, and a turbo engine for that).
+Map<String, String> _goesWith(CarOption o) {
+  final out = <String, String>{};
+  void add(String slot, String id) {
+    out[slot] = id;
+    final n = CarKit.slot(slot)!.option(id)!;
+    n.requires.forEach(add);
+    n.requiresAny.forEach((s, ids) => add(s, ids.first));
+  }
+
+  o.requires.forEach(add);
+  // (Any engine that burns fuel is the stock one: nothing to add.)
+  return out;
+}
+
 CarOption _option(String slot, String id) =>
     CarKit.slot(slot)!.options.firstWhere((o) => o.id == id);
 
@@ -152,18 +168,22 @@ void main() {
         ...CarKit.repair(_car('retroCoupe')).parts,
         'bumperF': 'winch',
         'grille': 'intercooler',
+        'engine': 'turboThree',
+        'intercooler': 'front',
         'headlights': 'roundTwin',
         'bumperR': 'step',
         'exhaust': 'twin',
         'fogLamps': 'square',
       });
       final problems = CarKit.validate(bad);
-      expect(problems, hasLength(4), reason: problems.join('\n'));
+      // (With them: a front-mount intercooler, on an engine in the back.)
+      expect(problems, hasLength(5), reason: problems.join('\n'));
       expect(problems.join('\n'), contains('200 mm tall'));
       final fixed = CarKit.repair(bad);
       expect(CarKit.validate(fixed), isEmpty);
       expect(fixed.parts['bumperF'], 'stock');
       expect(fixed.parts['grille'], 'stock');
+      expect(fixed.parts['intercooler'], 'none');
       expect(fixed.parts['headlights'], 'rect');
       expect(fixed.parts['bumperR'], 'stock');
       // What fits is kept.
@@ -183,6 +203,8 @@ void main() {
           'bumperF': 'rally',
           'headlights': 'roundTwin',
           'grille': 'intercooler',
+          'engine': 'turboThree',
+          'intercooler': 'front',
           'taillights': 'round',
         }),
       );
@@ -331,7 +353,7 @@ void main() {
         for (final s in CarKit.kitSlots) {
           for (final o in s.options) {
             if (CarKit.fitProblem(o, b) != null) continue;
-            final m = _build(b.id, {s.id: o.id});
+            final m = _build(b.id, {..._goesWith(o), s.id: o.id});
             expect(m.design.parts[s.id], o.id, reason: '${b.id} ${s.id}');
             for (final p in m.pieces) {
               for (final v in _points(p)) {
@@ -473,12 +495,16 @@ void main() {
     test('each option stays in its budget on the Hot Hatch', () {
       final stock = _build('hotHatch').triangleCount;
       // (2150 before the interior's seats, wheel, lever and mats were
-      // built as parts.)
-      expect(stock, lessThan(2350));
+      // built as parts; step 8's underside (sump, arms, tank, exhaust
+      // run) adds about 130 and takes the old plain engine's 72 away.
+      // The engine bay is counted apart: bayTriangleCount.)
+      expect(stock, lessThan(2420));
       final out = StringBuffer('stock $stock\n');
       for (final s in CarKit.kitSlots) {
         for (final o in s.options) {
-          final n = _build('hotHatch', {s.id: o.id}).triangleCount - stock;
+          final n =
+              _build('hotHatch', {..._goesWith(o), s.id: o.id}).triangleCount -
+              stock;
           out.writeln('${s.id}.${o.id} ${n >= 0 ? '+' : ''}$n');
           expect(n, lessThan(220), reason: '${s.id}.${o.id}');
           expect(n, greaterThan(-40), reason: '${s.id}.${o.id}');
@@ -502,7 +528,8 @@ void main() {
       });
       // ignore: avoid_print
       print('heaviest kit: ${m.triangleCount}');
-      expect(m.triangleCount, lessThan(3250));
+      // (3250 before the underside.)
+      expect(m.triangleCount, lessThan(3350));
     });
   });
 }

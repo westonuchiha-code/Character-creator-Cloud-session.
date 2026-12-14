@@ -1,7 +1,8 @@
 /// The Hot Hatch, built: body panels with shut lines between them, glass,
 /// lamps set back in their sockets, a plain cabin (driver
-/// on the design's side), an engine bay and a boot, and the doors, bonnet
-/// and hatch as moving parts. Every number is from [HatchShape].
+/// on the design's side), an engine bay (the engine in it is built from
+/// the bay's mount: parts/engine_build.dart) and a boot, and the doors,
+/// bonnet and hatch as moving parts. Every number is from [HatchShape].
 library;
 
 import 'dart:math' as math;
@@ -51,7 +52,6 @@ final _fwd = Vector3(1, 0, 0), _aft = Vector3(-1, 0, 0);
 
 final _trim = Fitted(Atlas.trim), _dark = Fitted(Atlas.dark);
 final _under = Fitted(Atlas.under, density: 40), _bay = Fitted(Atlas.bay);
-final _alloy = Fitted(Atlas.alloy), _iron = Fitted(Atlas.iron);
 final _chrome = Fitted(Atlas.chrome), _well = Fitted(Atlas.well);
 final _jamb = Fitted(Atlas.jamb), _seal = Fitted(Atlas.seal);
 final _plastic = Fitted(Atlas.plastic);
@@ -1349,35 +1349,5 @@ class _Build {
         toward: inn,
       );
     }
-    // A plain stock engine, across the car: block, cam cover, gearbox,
-    // battery, air box, radiator.
-    final e = f('engine');
-    const sit = y0 + 0.0006;
-    e.box(_S.at(0.56, sit, -0.3), _S.at(0.3, 0.5, 0.12), _iron, skip: {'-y'});
-    e.box(
-      _S.at(0.5, 0.5006, -0.28),
-      _S.at(0.34, 0.56, 0.1),
-      Fitted(Atlas.cover),
-      skip: {'-y'},
-    );
-    e.box(
-      _S.at(0.53, sit, 0.125),
-      _S.at(0.33, 0.44, 0.38),
-      _alloy,
-      skip: {'-y'},
-    );
-    e.box(
-      _S.at(0.72, sit, -0.46),
-      _S.at(0.58, 0.44, -0.3),
-      Fitted(Atlas.battery),
-      skip: {'-y'},
-    );
-    e.box(_S.at(0.28, sit, 0.2), _S.at(0.14, 0.46, 0.46), _trim, skip: {'-y'});
-    e.box(
-      _S.at(0.14, sit, -0.3),
-      _S.at(0.115, 0.55, 0.18),
-      Fitted(Atlas.radiator),
-      skip: {'-y'},
-    );
   }
 }

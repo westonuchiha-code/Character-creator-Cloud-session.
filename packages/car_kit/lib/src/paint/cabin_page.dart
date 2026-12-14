@@ -50,17 +50,70 @@ abstract final class CabinAtlas {
   /// page).
   static const dash = Tex(0, 48, 64, 16);
 
-  /// Free for the steps to come (the engine bay's parts): the page's
-  /// lower half, and 64 x 16 beside the dash.
-  static const free = [Tex(64, 48, 64, 16), Tex(0, 64, 128, 64)];
+  /// Free for the steps to come: 64 x 16 beside the dash, and 80 x 16
+  /// at the foot of the engine's tiles ([EngineAtlas]).
+  static const free = [Tex(64, 48, 64, 16), Tex(48, 112, 80, 16)];
+}
+
+/// The engine bay's and the underside's tiles, on the cabin page's lower
+/// half (parts/engine_paint.dart).
+abstract final class EngineAtlas {
+  /// Cast iron (the block), cast alloy (the head, the gearbox), the cam
+  /// cover's top (its ribs and bolts) and its sides.
+  static const iron = Tex(0, 64, 16, 16);
+  static const alloy = Tex(16, 64, 16, 16);
+  static const cam = Tex(32, 64, 32, 16);
+  static const camSide = Tex(64, 64, 16, 16);
+
+  /// Hoses, black plastic (the air box, a battery's case), a radiator's
+  /// core.
+  static const rubber = Tex(80, 64, 16, 16);
+  static const plastic = Tex(96, 64, 16, 16);
+  static const core = Tex(112, 64, 16, 16);
+
+  /// A battery's top, the bottles (coolant on the left half, washer on
+  /// the right), a pod filter's pleats, a pulley's face.
+  static const battery = Tex(0, 80, 16, 16);
+  static const bottle = Tex(16, 80, 16, 16);
+  static const filter = Tex(32, 80, 16, 16);
+  static const pulley = Tex(48, 80, 16, 16);
+
+  /// Heat-stained steel (the manifold's shield, the exhaust), polished
+  /// alloy (pipes, a brace), an intercooler's core, a motor's ribs.
+  static const heat = Tex(64, 80, 16, 16);
+  static const polished = Tex(80, 80, 16, 16);
+  static const cooler = Tex(96, 80, 16, 16);
+  static const motor = Tex(112, 80, 16, 16);
+
+  /// Orange cable, a plug lead, the oil cap, a radiator's cap.
+  static const cable = Tex(0, 96, 8, 8);
+  static const lead = Tex(8, 96, 8, 8);
+  static const oilCap = Tex(0, 104, 8, 8);
+  static const radCap = Tex(8, 104, 8, 8);
+
+  /// An inverter's finned lid, the tank's pressed steel, a silencer, a
+  /// skid plate, the chassis black (arms, axles), a battery pack.
+  static const inverter = Tex(16, 96, 32, 16);
+  static const tank = Tex(48, 96, 16, 16);
+  static const silencer = Tex(64, 96, 16, 16);
+  static const skid = Tex(80, 96, 16, 16);
+  static const chassis = Tex(96, 96, 16, 16);
+  static const pack = Tex(112, 96, 16, 16);
+
+  /// The air box's lid (its ribs and clips), a radiator's fan in its
+  /// shroud.
+  static const airBox = Tex(0, 112, 32, 16);
+  static const fan = Tex(32, 112, 16, 16);
 }
 
 /// A cabin page being painted (ARGB, not premultiplied; every texel
 /// solid).
 class CabinPage {
-  CabinPage()
-    : px = Uint32List(cabinTexels * cabinTexels)
-        ..fillRange(0, cabinTexels * cabinTexels, 0xFF808080);
+  CabinPage([Uint32List? px])
+    : px =
+          px ??
+          (Uint32List(cabinTexels * cabinTexels)
+            ..fillRange(0, cabinTexels * cabinTexels, 0xFF808080));
   final Uint32List px;
 
   /// Paints [t]: [f] gives each texel's colour from its place on the

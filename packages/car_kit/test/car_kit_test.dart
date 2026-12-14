@@ -213,8 +213,10 @@ void main() {
       for (final b in carBodies) {
         expect(
           buildCarModel(_on(b.id)).triangleCount,
-          // (With the interior: the Kei Van's long cabin is the most.)
-          lessThan(3150),
+          // (With the interior: the Kei Van's long cabin is the most.
+          // 3150 before the underside's sump, axle, arms, tank and
+          // exhaust run: about 160 on a body with a live axle.)
+          lessThan(3300),
           reason: b.id,
         );
       }

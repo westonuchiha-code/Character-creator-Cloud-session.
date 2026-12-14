@@ -79,6 +79,8 @@ const _builds = <String, Map<String, String>>{
   'timeAttack': {
     'bumperF': 'aero',
     'grille': 'intercooler',
+    'engine': 'turboThree',
+    'intercooler': 'front',
     'towHook': 'strap',
     'bumperR': 'diffuser',
     'exhaust': 'oval',
@@ -720,7 +722,8 @@ void main() {
         final n = _build('hotHatch', e.value).triangleCount;
         // ignore: avoid_print
         print('${e.key}: $n');
-        expect(n, lessThan(3300), reason: e.key);
+        // (3300 before the underside: +64 on the Hot Hatch.)
+        expect(n, lessThan(3400), reason: e.key);
       }
     });
 
@@ -732,8 +735,9 @@ void main() {
       }).triangleCount;
       // ignore: avoid_print
       print('heaviest aero alone: $aero; with the heaviest kit: $all');
-      // (3708 before the stock interior was built as parts: +148.)
-      expect(all, lessThan(3870));
+      // (3708 before the stock interior was built as parts: +148; the
+      // underside under every car: +64 and a twin tip's collector.)
+      expect(all, lessThan(3960));
     });
   });
 }

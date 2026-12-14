@@ -11,6 +11,7 @@ import 'design.dart';
 import 'mounts.dart';
 import 'paint/finish.dart';
 import 'parts/aero.dart';
+import 'parts/engine.dart';
 import 'parts/interior.dart';
 import 'parts/kit.dart';
 import 'parts/wheels.dart';
@@ -25,6 +26,7 @@ class CarOption {
     this.bodies = const [],
     this.fit,
     this.requires = const {},
+    this.requiresAny = const {},
     this.requiresWhy = '',
   });
   final String id, label, note;
@@ -42,6 +44,10 @@ class CarOption {
   /// Choices in other slots it goes with, by slot id (a harness: the
   /// racing buckets), and what it says without them ([requiresWhy]).
   final Map<String, String> requires;
+
+  /// The same, where any of several choices will do (an exhaust tip:
+  /// any engine that burns fuel).
+  final Map<String, Set<String>> requiresAny;
   final String requiresWhy;
 }
 
@@ -173,6 +179,8 @@ abstract final class CarKit {
     CarArea('roof', 'Roof and off-road', 'full'),
     CarArea('wheels', 'Wheels', 'wheel'),
     CarArea('interior', 'Interior', 'cabin'),
+    CarArea('engine', 'Engine', 'engine'),
+    CarArea('under', 'Underside', 'under'),
     CarArea('paint', 'Paint', 'full'),
   ];
 
@@ -194,6 +202,9 @@ abstract final class CarKit {
       area: 'body',
       keep: true,
     ),
+    // (The engine first: other parts go with it. A shuffle picks it
+    // before them.)
+    ...engineSlots,
     ...kitSlots,
     ...aeroSlots,
     ...wheelSlots,
@@ -207,7 +218,96 @@ abstract final class CarKit {
     String note, {
     Set<MountKind> needs = const {},
     String? Function(CarMounts)? fit,
-  }) => CarOption(e.name, label, note: note, needs: needs, fit: fit);
+    Map<String, String> requires = const {},
+    Map<String, Set<String>> requiresAny = const {},
+    String requiresWhy = '',
+  }) => CarOption(
+    e.name,
+    label,
+    note: note,
+    needs: needs,
+    fit: fit,
+    requires: requires,
+    requiresAny: requiresAny,
+    requiresWhy: requiresWhy,
+  );
+
+  /// The engine bay's and the underside's slots (parts/engine.dart). As
+  /// the kits: each part reads only the body's mounts (the engine bay's
+  /// box, the floor, the arches); what a body has no room for says why.
+  /// An intercooler goes with a turbo engine, a pod filter and an
+  /// exhaust tip with an engine that burns fuel ([comboProblem]).
+  static final List<CarSlot> engineSlots = [
+    CarSlot(Engine.slot, 'Engine', [
+      for (final v in Engine.values)
+        _kit(
+          v,
+          v.label,
+          v.note,
+          needs: const {MountKind.engineBay},
+          fit: v == Engine.fourSwap ? fitFourSwap : null,
+        ),
+    ], area: 'engine'),
+    CarSlot(Intake.slot, 'Intake', [
+      for (final v in Intake.values)
+        _kit(
+          v,
+          v.label,
+          v.note,
+          requiresAny: v == Intake.pod
+              ? {Engine.slot: Engine.burning}
+              : const {},
+          requiresWhy: 'An electric motor breathes no air',
+        ),
+    ], area: 'engine'),
+    CarSlot(Intercooler.slot, 'Intercooler', [
+      for (final v in Intercooler.values)
+        _kit(
+          v,
+          v.label,
+          v.note,
+          needs: v == Intercooler.front ? const {MountKind.grille} : const {},
+          fit: v == Intercooler.front ? fitFrontBay : null,
+          requiresAny: v == Intercooler.none
+              ? const {}
+              : {Engine.slot: Engine.turbos},
+          requiresWhy: 'Needs a turbo engine',
+        ),
+    ], area: 'engine'),
+    CarSlot(StrutBrace.slot, 'Strut brace', [
+      for (final v in StrutBrace.values)
+        _kit(v, v.label, v.note, fit: v == StrutBrace.bar ? fitFrontBay : null),
+    ], area: 'engine'),
+    CarSlot(CarBattery.slot, 'Battery', [
+      for (final v in CarBattery.values) _kit(v, v.label, v.note),
+    ], area: 'engine'),
+    CarSlot(Radiator.slot, 'Radiator', [
+      for (final v in Radiator.values)
+        _kit(v, v.label, v.note, fit: v == Radiator.race ? fitFrontBay : null),
+    ], area: 'engine'),
+    CarSlot(SkidPlates.slot, 'Skid plates', [
+      for (final v in SkidPlates.values)
+        _kit(
+          v,
+          v.label,
+          v.note,
+          needs: v == SkidPlates.none ? const {} : const {MountKind.under},
+        ),
+    ], area: 'under'),
+    CarSlot(SpareWheel.slot, 'Spare wheel', [
+      for (final v in SpareWheel.values)
+        _kit(
+          v,
+          v.label,
+          v.note,
+          needs: v == SpareWheel.none ? const {} : const {MountKind.under},
+          fit: v == SpareWheel.under ? fitSpare : null,
+        ),
+    ], area: 'under'),
+  ];
+
+  /// [d]'s engine bay and underside choices.
+  static EngineSpec engineOf(CarDesign d) => EngineSpec.of(d);
 
   /// The front and rear kits' slots (parts/kit.dart). Each part reads
   /// only the body's mounts; what a body has no room for says why.
@@ -232,6 +332,11 @@ abstract final class CarKit {
           g.note,
           needs: const {MountKind.grille},
           fit: g == Grille.intercooler ? fitIntercooler : null,
+          // (The core that shows is the front-mount intercooler's.)
+          requires: g == Grille.intercooler
+              ? {Intercooler.slot: Intercooler.front.name}
+              : const {},
+          requiresWhy: 'Needs the front-mount intercooler',
         ),
     ], area: 'front'),
     CarSlot(TowHook.slot, 'Tow hook', [
@@ -299,6 +404,10 @@ abstract final class CarKit {
             if (e == Exhaust.sideExit) MountKind.sill,
             if (e == Exhaust.highExit) MountKind.arch,
           },
+          requiresAny: e == Exhaust.stock
+              ? const {}
+              : {Engine.slot: Engine.burning},
+          requiresWhy: 'An electric motor has no exhaust',
         ),
     ], area: 'rear'),
   ];
@@ -478,6 +587,10 @@ abstract final class CarKit {
       final s = slot(e.key);
       if (s != null && s.valueIn(d) != e.value) return o.requiresWhy;
     }
+    for (final e in o.requiresAny.entries) {
+      final s = slot(e.key);
+      if (s != null && !e.value.contains(s.valueIn(d))) return o.requiresWhy;
+    }
     return null;
   }
 
@@ -593,6 +706,27 @@ abstract final class CarKit {
       _seatSwatches,
       area: 'interior',
     ),
+    CarChannel('camCover', 'Engine cover', 0xFF2A2C30, [
+      0xFF2A2C30,
+      0xFFC8302C,
+      0xFF1E5CB8,
+      0xFFD8B04A,
+      0xFF7A3FA8,
+      0xFF1E8C8A,
+      0xFFE8742A,
+      0xFFB8BCC0,
+      0xFFB6E04A,
+      0xFFE0408C,
+    ], area: 'engine'),
+    CarChannel('plugLeads', 'Plug leads', 0xFF202226, [
+      0xFF202226,
+      0xFFC8302C,
+      0xFF2A62D8,
+      0xFFF2D640,
+      0xFFE8742A,
+      0xFF6FD070,
+      0xFFB8A2E0,
+    ], area: 'engine'),
   ];
 
   static const _seatSwatches = [
@@ -977,15 +1111,22 @@ abstract final class CarKit {
     }
     // What does not go with the other choices (a harness without the
     // racing buckets): the first option that does.
-    for (final s in slots) {
-      final now = CarDesign(parts: parts);
-      final v = s.option(parts[s.id]!)!;
-      if (comboProblem(now, v) == null) continue;
-      parts[s.id] = s.options
-          .firstWhere(
-            (o) => fitProblem(o, body) == null && comboProblem(now, o) == null,
-          )
-          .id;
+    // (Again while anything changes: a grille that shows an intercooler
+    // goes when the intercooler does.)
+    for (var round = 0, changed = true; changed && round < 6; round++) {
+      changed = false;
+      for (final s in slots) {
+        final now = CarDesign(parts: parts);
+        final v = s.option(parts[s.id]!)!;
+        if (comboProblem(now, v) == null) continue;
+        parts[s.id] = s.options
+            .firstWhere(
+              (o) =>
+                  fitProblem(o, body) == null && comboProblem(now, o) == null,
+            )
+            .id;
+        changed = true;
+      }
     }
     return _fitWheels(
       CarDesign(
@@ -1111,16 +1252,19 @@ abstract final class CarKit {
 
   /// [d] with the choices and colours of [area] (a [CarArea.id], or
   /// null: everything but the [CarSlot.keep] slots) picked at random; the
-  /// same for the same [seed]. Only options that fit the body are picked.
+  /// same for the same [seed]. Only options that fit the body and go with
+  /// the choices already made are picked.
   static CarDesign shuffle(CarDesign d, String? area, int seed) {
     final r = math.Random(seed);
     var out = repair(d);
     for (final s in slots) {
       if (area == null ? s.keep : s.area != area) continue;
       final body = bodyOf(out);
+      // (What goes with the choices made so far; the engine's slots
+      // are picked first.)
       final pool = [
         for (final o in s.options)
-          if (fitProblem(o, body) == null) o,
+          if (fitProblem(o, body) == null && comboProblem(out, o) == null) o,
       ];
       out = s.setIn(out, pool[r.nextInt(pool.length)].id);
     }

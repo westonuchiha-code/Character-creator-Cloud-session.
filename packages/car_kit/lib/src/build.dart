@@ -18,6 +18,9 @@ import 'paint/tiles.dart' show mix;
 import 'parts/aero.dart';
 import 'parts/aero_build.dart';
 import 'parts/aero_paint.dart';
+import 'parts/engine.dart';
+import 'parts/engine_build.dart';
+import 'parts/engine_paint.dart';
 import 'parts/interior.dart';
 import 'parts/interior_build.dart';
 import 'parts/interior_paint.dart';
@@ -61,8 +64,10 @@ CarModel _build(CarDesign d, bool fit) {
       : modelled.build(r.drive, kit);
   final skin = modelled?.skin() ?? KitSkin.grey;
   final aero = AeroSpec.of(r);
+  final engine = EngineSpec.of(r);
   final kitPieces = [
-    ...buildKit(kit, mounts, skin),
+    // (A motor has no tail pipe.)
+    ...buildKit(kit, mounts, skin, exhaust: !engine.engine.isElectric),
     // The sides and aero: what stands on a panel that opens moves with
     // it.
     ...buildAero(aero, mounts, skin, movers: {for (final m in movers) m.id}),
@@ -108,6 +113,23 @@ CarModel _build(CarDesign d, bool fit) {
     clearTint: mix(col('accent'), 0xFFFFFFFF, 0.25),
   );
   if (modelled != null) paintDoorCard(page, interior, cabinColors);
+  // The engine bay and the underside: from the mounts, on the interior
+  // parts' page.
+  final cabinPage = paintCabin(interior, cabinColors);
+  paintEngine(
+    cabinPage,
+    engine,
+    cover: col('camCover'),
+    leads: col('plugLeads'),
+    accent: col('accent'),
+  );
+  final under = buildEngine(
+    engine,
+    mounts,
+    wheels: wheels,
+    kit: kit,
+    modelled: modelled != null,
+  );
   return CarModel(
     design: r,
     body: body,
@@ -115,6 +137,7 @@ CarModel _build(CarDesign d, bool fit) {
       for (final p in shell) p.moved(lift),
       for (final p in kitPieces) p.moved(lift),
       for (final p in inside.pieces) p.moved(lift),
+      for (final p in under) p.moved(lift),
       ...buildWheels(wheels, mounts.arches),
     ],
     mounts: mounts,
@@ -122,9 +145,18 @@ CarModel _build(CarDesign d, bool fit) {
     page: page.px,
     pageSize: pageTexels,
     lift: wheels.ride,
-    cabinPage: paintCabin(interior, cabinColors),
+    cabinPage: cabinPage,
     cabinPageSize: cabinTexels,
     interior: interior,
+    engine: engine,
+    engineData: engineGameData(
+      engine,
+      mounts,
+      size: Vector3(body.length, body.height, body.width),
+      lift: wheels.ride,
+      add: _extraMass(interior),
+      exhaust: kit.exhaust.name,
+    ),
     seats: [
       for (final seat in measuredSeats(mounts.cabin, interior, inside.seats))
         seat.copyWith(
@@ -134,6 +166,17 @@ CarModel _build(CarDesign d, bool fit) {
     ]..sort((a, b) => (b.driver ? 1 : 0) - (a.driver ? 1 : 0)),
   );
 }
+
+/// What the interior's choices weigh over the stock cabin (estimates,
+/// kilograms).
+double _extraMass(InteriorSpec i) =>
+    switch (i.cage) {
+      RollCage.none => 0.0,
+      RollCage.half => 18.0,
+      RollCage.full => 35.0,
+    } +
+    (i.seats == Seats.racing ? -8 : 0) +
+    (i.rear == RearCabin.cargoFloor ? -14 : 0);
 
 Coat _coat(CarDesign d) =>
     Coat(PaintFinish.of(d), CarKit.channel('paint')!.valueIn(d));

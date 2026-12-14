@@ -14,11 +14,14 @@ export 'src/model.dart';
 export 'src/mounts.dart';
 export 'src/paint/finish.dart'
     show Coat, PaintFinish, TrimStyle, TwoTone, bakeFinish, isPaintTexel;
-export 'src/paint/cabin_page.dart' show cabinTexels;
+export 'src/paint/cabin_page.dart' show EngineAtlas, cabinTexels;
 export 'src/paint/page.dart' show pageTexels;
 export 'src/parts/aero.dart';
 export 'src/parts/aero_build.dart' show buildAero, smokeVisor;
 export 'src/parts/aero_paint.dart' show paintAero;
+export 'src/parts/engine.dart';
+export 'src/parts/engine_build.dart' show buildEngine, exhaustInlet;
+export 'src/parts/engine_paint.dart' show paintEngine;
 export 'src/parts/interior.dart';
 export 'src/parts/interior_build.dart' show buildInterior, steeringRim;
 export 'src/parts/interior_paint.dart' show CabinColors, coverAt, paintCabin;

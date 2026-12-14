@@ -441,9 +441,10 @@ void main() {
   group('build', () {
     test('mesh rims: a real lattice between the cap and the lip', () {
       for (final (rim, most) in [
-        // (Each 150 more than before the interior was built as parts.)
-        (RimStyle.mesh, 2720),
-        (RimStyle.fineMesh, 2820),
+        // (Each 150 more than before the interior was built as parts,
+        // 70 more than before the underside.)
+        (RimStyle.mesh, 2790),
+        (RimStyle.fineMesh, 2890),
       ]) {
         final (count, lean, wide) = rim.lattice;
         expect(count, greaterThanOrEqualTo(16));
@@ -604,7 +605,8 @@ void main() {
           most = math.max(most, buildCarModel(d).triangleCount);
         }
       }
-      expect(most, lessThan(3000));
+      // (3000 before the underside: +64.)
+      expect(most, lessThan(3080));
     });
   });
 }

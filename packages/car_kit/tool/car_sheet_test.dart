@@ -1451,6 +1451,8 @@ Future<void> _kitSheets(String out) async {
   const winch = {
     'bumperF': 'winch',
     'grille': 'intercooler',
+    'engine': 'turboThree',
+    'intercooler': 'front',
     'headlights': 'square',
     'fogLamps': 'roundYellow',
     'towHook': 'steel',
@@ -1892,6 +1894,8 @@ Future<void> _aeroSheets(String out) async {
       {
         'bumperF': 'aero',
         'grille': 'intercooler',
+        'engine': 'turboThree',
+        'intercooler': 'front',
         'towHook': 'strap',
         'bumperR': 'diffuser',
         'exhaust': 'oval',

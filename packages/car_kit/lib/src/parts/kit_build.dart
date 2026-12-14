@@ -43,8 +43,12 @@ class KitSkin {
 }
 
 /// The kit [k] on a body with the mounts [m]: its pieces, in car space.
-List<CarPiece> buildKit(KitSpec k, CarMounts m, KitSkin skin) =>
-    (_Kit(k, m, skin)..all()).finish();
+List<CarPiece> buildKit(
+  KitSpec k,
+  CarMounts m,
+  KitSkin skin, {
+  bool exhaust = true,
+}) => (_Kit(k, m, skin)..all(exhaust: exhaust)).finish();
 
 final _trim = Fitted(Atlas.trim), _black = Fitted(Atlas.well);
 final _chrome = Fitted(Atlas.chrome), _iron = Fitted(Atlas.iron);
@@ -225,13 +229,14 @@ class _Kit {
 
   bool get modelled => skin.modelled;
 
-  void all() {
+  /// [exhaust]: the car has a tail pipe (an electric one has none).
+  void all({bool exhaust = true}) {
     front();
     grille();
     lamps(head: true);
     lamps(head: false);
     rear();
-    exhaust();
+    if (exhaust) this.exhaust();
   }
 
   // --- Sweeps -----------------------------------------------------------

@@ -33,6 +33,8 @@ const kits = <String, Map<String, String>>{
   'aero': {
     'bumperF': 'aero',
     'grille': 'intercooler',
+    'engine': 'turboThree',
+    'intercooler': 'front',
     'towHook': 'strap',
     'headlights': 'roundTwin',
     'lightCovers': 'yellow',

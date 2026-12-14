@@ -120,6 +120,9 @@ enum EnginePlace {
   final String label;
 }
 
+/// Which wheels the engine drives.
+enum DrivenWheels { front, rear, all }
+
 /// A mount a body publishes.
 sealed class CarMount {
   const CarMount(this.kind, this.side, {this.tag = ''});
@@ -466,6 +469,7 @@ class BoxMount extends CarMount {
     required this.min,
     required this.max,
     this.place,
+    this.driven = DrivenWheels.front,
     this.railHeight,
     this.tieDowns = const [],
   }) : super(kind, CarSide.centre);
@@ -473,6 +477,9 @@ class BoxMount extends CarMount {
 
   /// Where an engine sits (engine bays only).
   final EnginePlace? place;
+
+  /// The wheels it drives (engine bays only).
+  final DrivenWheels driven;
 
   /// A bed's rail height above the ground (cargo only).
   final double? railHeight;
@@ -491,6 +498,7 @@ class BoxMount extends CarMount {
     min: Vector3(min.x, min.y, -max.z),
     max: Vector3(max.x, max.y, -min.z),
     place: place,
+    driven: driven,
     railHeight: railHeight,
     tieDowns: _mzs(tieDowns),
   );

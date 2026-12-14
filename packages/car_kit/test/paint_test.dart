@@ -45,7 +45,8 @@ void main() {
     });
 
     test('colour channels: body, second, accent, trim, rim, calliper, '
-        'interior, the seats and their inserts', () {
+        'interior, the seats and their inserts, the engine cover and '
+        'the plug leads', () {
       expect(CarKit.channels.map((c) => c.id).toSet(), {
         'paint',
         'paint2',
@@ -56,6 +57,8 @@ void main() {
         'interior',
         'seat',
         'seat2',
+        'camCover',
+        'plugLeads',
       });
     });
 

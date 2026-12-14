@@ -11,6 +11,7 @@ import 'bodies/body.dart';
 import 'design.dart';
 import 'geometry.dart';
 import 'mounts.dart';
+import 'parts/engine.dart';
 import 'parts/interior.dart';
 import 'pose.dart';
 
@@ -32,6 +33,8 @@ class CarPiece {
     this.kingpin,
     this.cabin = false,
     this.plastic = false,
+    this.engine = false,
+    this.bay = false,
   }) : position = position ?? Vector3.zero(),
        axle = axle ?? Vector3(0, 0, 1);
   final String name;
@@ -77,6 +80,14 @@ class CarPiece {
   /// glass, and drawn over what is inside it.
   final bool plastic;
 
+  /// An engine bay or underside part: skinned from the engine's tiles
+  /// on the interior parts' page.
+  final bool engine;
+
+  /// It is in the engine bay: out of sight, and not drawn, until the
+  /// bay's cover ([CarModel.bayAccess]) is open.
+  final bool bay;
+
   /// This piece moved by [by].
   CarPiece moved(Vector3 by) => CarPiece(
     name,
@@ -93,6 +104,8 @@ class CarPiece {
     kingpin: kingpin == null ? null : kingpin! + by,
     cabin: cabin,
     plastic: plastic,
+    engine: engine,
+    bay: bay,
   );
 }
 
@@ -143,6 +156,8 @@ class CarModel {
     this.cabinPageSize = 0,
     this.seats = const [],
     this.interior = const InteriorSpec(),
+    this.engine = const EngineSpec(),
+    this.engineData = const {},
   });
   final CarDesign design;
   final CarBody body;
@@ -177,6 +192,24 @@ class CarModel {
   /// The interior it is built with.
   final InteriorSpec interior;
 
+  /// The engine bay and underside it is built with, and what a game
+  /// needs to know about them (`engineGameData`).
+  final EngineSpec engine;
+  final Map<String, Object?> engineData;
+
+  /// What is opened to see the engine ([CarPose]'s id): the bonnet over
+  /// an engine in front, else the engine's cover (a seat base, a lid;
+  /// a body that does not model one yet has no such moving part, and
+  /// shows its engine in a cut-away). The engine bay's pieces
+  /// ([CarPiece.bay]) are not drawn while it is shut.
+  String get bayAccess {
+    final bay = mounts.find(MountKind.engineBay);
+    final front = bay is! BoxMount || bay.place == EnginePlace.front;
+    return front && movers.any((m) => m.id == 'bonnet')
+        ? 'bonnet'
+        : CarPose.engineCover;
+  }
+
   /// The driver's seat.
   CarSeat get driverSeat => seats.firstWhere((s) => s.driver);
 
@@ -185,15 +218,30 @@ class CarModel {
   /// cushion's height, whether it is the driver's, how far the seat
   /// goes down and back, the tallest person who fits), the driver's
   /// first. Car space, at the ride height.
+  ///
+  /// And its drivetrain, engine and weight ('drivetrain': the layout's
+  /// letters, the driven wheels, where the engine is; 'engine': what it
+  /// is, cylinders, a rough power class, the class of its sound, its
+  /// bay's box; 'mass': estimates of the kerb weight, the centre of
+  /// mass and the front axle's share). Labels and estimates only.
   Map<String, Object?> get gameData => {
     'drive': design.drive.name,
     'seats': [for (final s in seats) s.toJson()],
+    ...engineData,
   };
 
   /// The body's size: length (x), height (y), width (z).
   Vector3 get size => Vector3(body.length, body.height, body.width);
 
-  int get triangleCount => pieces.fold(0, (n, p) => n + p.mesh.triangleCount);
+  /// The triangles drawn with everything shut: every piece but the
+  /// engine bay's, which are out of sight (and not drawn) until its
+  /// cover is open, and are counted by [bayTriangleCount].
+  int get triangleCount =>
+      pieces.fold(0, (n, p) => n + (p.bay ? 0 : p.mesh.triangleCount));
+
+  /// The engine bay's triangles: drawn only while its cover is open.
+  int get bayTriangleCount =>
+      pieces.fold(0, (n, p) => n + (p.bay ? p.mesh.triangleCount : 0));
 
   /// The smallest box round every piece, as a car is measured (without
   /// its door mirrors; everything shut): (minX, minY, minZ, maxX, maxY,
@@ -220,7 +268,8 @@ class CarModel {
 
   /// Its camera shots: 'full' (three-quarter front), 'front', 'side',
   /// 'back', 'wheel' (the front right wheel close up), 'cabin' (in at
-  /// the driver's door).
+  /// the driver's door), 'engine' (down into the engine bay) and 'under'
+  /// (up at the floor).
   Map<String, CarShot> get shots {
     final t = Vector3(0, body.height / 2, 0);
     final span = body.length * 1.25;
@@ -233,7 +282,20 @@ class CarModel {
     // In at the driver's door, from a little ahead and above.
     final side = mounts.cabin.driverSide.sign;
     final driver = mounts.cabin.driverSeat.hip;
+    // Down into the engine bay from the front corner, and up at the
+    // floor from the same side.
+    final box = mounts.find(MountKind.engineBay);
+    final bay = box is BoxMount
+        ? (box.min + box.max) * 0.5 + Vector3(0, lift, 0)
+        : t;
     return {
+      'engine': CarShot(bay, body.width * 1.05, -0.78, math.pi / 2 - 0.45),
+      'under': CarShot(
+        Vector3(0, body.clearance + lift, 0),
+        span * 0.92,
+        0.5,
+        math.pi / 4,
+      ),
       'cabin': CarShot(
         Vector3(driver.x + 0.15, driver.y + lift + 0.3, driver.z * 0.4),
         1.9,
@@ -346,6 +408,10 @@ class Car {
       final q = Quaternion.axisAngle(m.axis, m.angle * pose.of(m.id));
       node.rotation = q;
       _rebake(node, q);
+    }
+    final bay = pose.of(model.bayAccess) > 0;
+    for (final p in model.pieces) {
+      if (p.bay) _named[p.name]?.visible = bay;
     }
   }
 
@@ -462,7 +528,7 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
             ? plastic(p.tint ?? carLensTint)
             : p.glass
             ? (p.tint == null ? glass : clear(p.tint!))
-            : (p.cabin ? cabin : surface),
+            : (p.cabin || p.engine ? cabin : surface),
         // (Clear plastic is drawn over what is inside it.)
         depthBias: p.plastic ? 0.03 : 0,
         position: mover == null ? p.position.clone() : p.position - mover.pivot,
@@ -471,6 +537,8 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
       ),
     );
     named[p.name] = n;
+    // (The engine bay is shut.)
+    if (p.bay) n.visible = false;
     if (p.wheel) {
       wheels.add(n);
       axles.add(p.axle);

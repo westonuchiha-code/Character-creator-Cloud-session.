@@ -398,6 +398,11 @@ CarMounts mountsFor(CarBody b, Drive drive) {
       min: Vector3(b.x(bay.toS), bay.bottomY, -bayW),
       max: Vector3(b.x(bay.fromS), bay.topY, bayW),
       place: b.engine,
+      driven: b.fourWheelDrive
+          ? DrivenWheels.all
+          : (b.engine == EnginePlace.front
+                ? DrivenWheels.front
+                : DrivenWheels.rear),
     ),
   );
   if (b.cargo case final c?) {
