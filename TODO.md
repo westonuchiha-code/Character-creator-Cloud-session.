@@ -15,18 +15,6 @@ Last updated 2026-12-06.
   JRPG. There is at least as much creator work ahead as done so far, maybe double.
 - The full plan is still to be talked through with the owner and the PC session.
 
-## THE MONTH PLAN (to Jan 13, from the PC session's briefing, 2026-12-11)
-1. A turn-based JRPG built with this suite, good enough to cut a polished demo
-   (no Steam work yet). Creator next steps: Monster Creator v1, UI kit (JRPG
-   windows, dialogue boxes, battle display, cursors), chests (Item Creator family,
-   paused half-done on the PC). Character side: lock the export standard, swappable
-   gear, battle moves per weapon type (remixed from dances), status poses, dialogue
-   portraits, NPC/crowd characters from seeds + enemy colour swaps.
-2. Finish Rat Quest.
-3. Gravitation progress.
-Owner's change (2026-12-11): the creators are finished properly, not only as far
-as the JRPG needs (see above).
-
 - NEXT after the books are approved (owner, 2026-12-13): many individual
   objects for the Room Creator, for more variety to place. While building rooms,
   note the weak spots, then make more items and expand the room kit's abilities.
