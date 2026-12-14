@@ -24,12 +24,14 @@ import 'retro_coupe.dart';
 import 'kei_4x4.dart';
 import 'body.dart';
 import 'hot_hatch_build.dart';
+import 'hot_hatch_livery.dart';
 import 'hot_hatch_mounts.dart';
 import 'hot_hatch_paint.dart';
 import '../design.dart';
 import '../model.dart';
 import '../mounts.dart';
 import '../parts/kit.dart';
+import '../paint/livery.dart';
 import '../parts/kit_build.dart' show KitSkin;
 
 import 'dart:typed_data';
@@ -64,6 +66,9 @@ class ModelledBody {
     required this.paint,
     required this.mounts,
     required this.skin,
+    required this.livery,
+    required this.spots,
+    required this.windowStickers,
   });
 
   /// The body for [drive]; [kit] says what the kit builds in its place
@@ -75,6 +80,12 @@ class ModelledBody {
 
   /// How kit parts painted with the body are skinned on it.
   final KitSkin Function() skin;
+
+  /// The lines its liveries follow, where its stickers go on its
+  /// panels, and the stickers on its glass as pieces.
+  final LiveryFrame livery;
+  final DecalSpots spots;
+  final List<CarPiece> Function(LiverySpec spec) windowStickers;
 }
 
 /// The bodies modelled so far, by id (the rest are built as grey boxes).
@@ -84,5 +95,8 @@ const modelledBodies = <String, ModelledBody>{
     paint: paintHotHatch,
     mounts: hotHatchMounts,
     skin: hatchKitSkin,
+    livery: hatchLiveryFrame,
+    spots: hatchDecalSpots,
+    windowStickers: hatchWindowStickers,
   ),
 };

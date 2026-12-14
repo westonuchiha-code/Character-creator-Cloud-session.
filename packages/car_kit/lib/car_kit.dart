@@ -16,7 +16,9 @@ export 'src/mounts.dart';
 export 'src/paint/finish.dart'
     show Coat, PaintFinish, TrimStyle, TwoTone, bakeFinish, isPaintTexel;
 export 'src/paint/cabin_page.dart' show EngineAtlas, cabinTexels;
+export 'src/paint/livery.dart';
 export 'src/paint/page.dart' show pageTexels;
+export 'src/paint/stickers.dart';
 export 'src/parts/aero.dart';
 export 'src/parts/aero_build.dart' show buildAero, smokeVisor;
 export 'src/parts/aero_paint.dart' show paintAero;

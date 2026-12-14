@@ -33,7 +33,17 @@ abstract final class Atlas {
   static const tail = Tex(32, 224, 16, 24);
   static const doorCard = Tex(48, 224, 48, 24);
   static const dash = Tex(96, 224, 64, 16);
-  static const plate = Tex(160, 224, 24, 12);
+
+  /// The number plate (parts/../paint/livery.dart paints it: its style,
+  /// the owner's text).
+  static const plate = Tex(192, 160, 32, 16);
+
+  /// The window stickers' tiles (a sticker shows its own size of its
+  /// tile, from the top left): the windscreen's banner, the back
+  /// window's sticker, the side windows'.
+  static const banner = Tex(192, 176, 64, 10);
+  static const rearSticker = Tex(224, 160, 32, 16);
+  static const windowSticker = Tex(160, 224, 16, 16);
   static const grille = Tex(0, 240, 32, 8);
 
   /// The wheels' small swatches: the rim's paint (spokes' sides), the
@@ -76,12 +86,12 @@ abstract final class Atlas {
   static const glowTube = Tex(240, 192, 16, 8);
   static const glowFade = Tex(224, 200, 32, 8);
 
-  /// Free for the steps to come: 64 x 32 at (192, 160) (the seats'
-  /// tiles are on the interior parts' page now: cabin_page.dart), 24 x 4
-  /// at (160, 236) and the 16 x 16 swatch at (224, 240).
+  /// Free for the steps to come: 64 x 6 under the banner, 8 x 16
+  /// beside the side windows' sticker and the 16 x 16 swatch at
+  /// (224, 240).
   static const free = [
-    Tex(192, 160, 64, 32),
-    Tex(160, 236, 24, 4),
+    Tex(192, 186, 64, 6),
+    Tex(176, 224, 8, 16),
     Tex(224, 240, 16, 16),
   ];
 

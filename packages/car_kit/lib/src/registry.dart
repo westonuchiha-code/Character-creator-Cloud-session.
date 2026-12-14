@@ -11,6 +11,8 @@ import 'design.dart';
 import 'lights.dart';
 import 'mounts.dart';
 import 'paint/finish.dart';
+import 'paint/livery.dart';
+import 'paint/stickers.dart';
 import 'parts/aero.dart';
 import 'parts/engine.dart';
 import 'parts/interior.dart';
@@ -61,9 +63,14 @@ class CarSlot {
     this.options, {
     required this.area,
     this.keep = false,
+    this.sparse = false,
   });
   final String id, label;
   final List<CarOption> options;
+
+  /// A shuffle leaves it at its start half the time (stickers, a
+  /// livery, wear: a car covered in all of them at once is rare).
+  final bool sparse;
 
   /// The category ([CarArea.id]) the creator shows it under.
   final String area;
@@ -111,6 +118,44 @@ class CarChannel {
   final String area;
 
   int valueIn(CarDesign d) => 0xFF000000 | (d.colors[id] ?? start);
+}
+
+/// Words the owner types on the car (its plate, its race number, its
+/// banner): what may be typed and how much fits.
+class CarText {
+  const CarText(
+    this.id,
+    this.label,
+    this.start, {
+    required this.allowed,
+    required this.maxWidth,
+    this.maxLength = 99,
+    this.canBeEmpty = true,
+  });
+  final String id, label, start;
+
+  /// The characters it may hold (typed in capitals).
+  final String allowed;
+
+  /// How wide it may be typed in the Small font (texels), and how many
+  /// characters at most.
+  final int maxWidth, maxLength;
+  final bool canBeEmpty;
+
+  /// [text] as it can be typed here: in capitals, what is not allowed
+  /// left out, cut to what fits.
+  String clean(String text) {
+    final b = StringBuffer();
+    for (final ch in text.toUpperCase().split('')) {
+      if (!allowed.contains(ch)) continue;
+      if (b.length >= maxLength || typedWidth('$b$ch') > maxWidth) break;
+      b.write(ch);
+    }
+    final out = b.toString().trim();
+    return out.isEmpty && !canBeEmpty ? start : out;
+  }
+
+  String valueIn(CarDesign d) => clean(d.texts[id] ?? start);
 }
 
 /// A named set of colours by channel id, and the paint's choices (its
@@ -184,6 +229,7 @@ abstract final class CarKit {
     CarArea('engine', 'Engine', 'engine'),
     CarArea('under', 'Underside', 'under'),
     CarArea('paint', 'Paint', 'full'),
+    CarArea('livery', 'Livery and wear', 'full'),
   ];
 
   static final List<CarSlot> slots = [
@@ -213,6 +259,7 @@ abstract final class CarKit {
     ...wheelSlots,
     ...interiorSlots,
     ...paintSlots,
+    ...liverySlots,
   ];
 
   static CarOption _kit(
@@ -643,6 +690,167 @@ abstract final class CarKit {
     ], area: 'paint'),
   ];
 
+  /// The livery's, the stickers', the plates' and the wear's slots
+  /// (paint/livery.dart, paint/stickers.dart): all painted into the
+  /// car's page when it is built. The livery's colours are the channels
+  /// 'livery1' to 'livery3'; the words on the plate, the number and the
+  /// banner are [texts].
+  static final List<CarSlot> liverySlots = [
+    CarSlot(
+      Livery.slot,
+      'Livery',
+      [for (final l in Livery.values) CarOption(l.name, l.label, note: l.note)],
+      area: 'livery',
+      sparse: true,
+    ),
+    CarSlot(
+      RaceNumber.slot,
+      'Race number',
+      [
+        for (final n in RaceNumber.values)
+          CarOption(n.name, n.label, note: n.note),
+      ],
+      area: 'livery',
+      sparse: true,
+    ),
+    CarSlot(
+      StickerSlots.door,
+      'Door stickers',
+      [
+        const CarOption('none', 'None'),
+        for (final e in makerRows.entries)
+          CarOption(e.key, e.value.$1, note: "A row of makers' labels"),
+      ],
+      area: 'livery',
+      sparse: true,
+    ),
+    CarSlot(
+      StickerSlots.quarter,
+      'Rear quarter sticker',
+      [
+        const CarOption('none', 'None'),
+        for (final e in makerStacks.entries)
+          CarOption(e.key, e.value.$1, note: "Two makers' labels"),
+        for (final s in sceneStickers) CarOption(s.id, s.label, note: s.note),
+      ],
+      area: 'livery',
+      sparse: true,
+    ),
+    CarSlot(
+      StickerSlots.bonnet,
+      'Bonnet sticker',
+      [
+        const CarOption('none', 'None'),
+        for (final s in sceneStickers) CarOption(s.id, s.label, note: s.note),
+      ],
+      area: 'livery',
+      sparse: true,
+    ),
+    CarSlot(
+      StickerSlots.banner,
+      'Windscreen banner',
+      [
+        const CarOption('none', 'None'),
+        for (final id in bannerIds)
+          CarOption(id, bannerLabels[id]!.$1, note: bannerLabels[id]!.$2),
+      ],
+      area: 'livery',
+      sparse: true,
+    ),
+    CarSlot(
+      StickerSlots.rear,
+      'Back window sticker',
+      [
+        const CarOption('none', 'None'),
+        for (final s in rearStickers) CarOption(s.id, s.label, note: s.note),
+        for (final s in sceneStickers) CarOption(s.id, s.label, note: s.note),
+      ],
+      area: 'livery',
+      sparse: true,
+    ),
+    CarSlot(
+      StickerSlots.window,
+      'Side window stickers',
+      [
+        const CarOption('none', 'None'),
+        for (final s in windowStickers) CarOption(s.id, s.label, note: s.note),
+      ],
+      area: 'livery',
+      sparse: true,
+    ),
+    CarSlot(PlateStyle.slot, 'Plates', [
+      for (final p in PlateStyle.values)
+        CarOption(p.name, p.label, note: p.note),
+    ], area: 'livery'),
+    CarSlot(
+      FrontPlate.slot,
+      'Front plate',
+      [
+        for (final p in FrontPlate.values)
+          CarOption(p.name, p.label, note: p.note),
+      ],
+      area: 'livery',
+      sparse: true,
+    ),
+    CarSlot(
+      Wear.slot,
+      'Wear',
+      [for (final w in Wear.values) CarOption(w.name, w.label, note: w.note)],
+      area: 'livery',
+      sparse: true,
+    ),
+    CarSlot(
+      Dirt.slot,
+      'Dirt',
+      [for (final w in Dirt.values) CarOption(w.name, w.label, note: w.note)],
+      area: 'livery',
+      sparse: true,
+    ),
+  ];
+
+  /// The words typed on a car: the plate's (made-up: numerals, capitals,
+  /// a dash), the race number (one or two numerals) and the banner's.
+  static const texts = [
+    CarText(
+      CarTexts.plate,
+      'Plate',
+      '58-21',
+      allowed: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789- ',
+      maxWidth: 25,
+    ),
+    CarText(
+      CarTexts.number,
+      'Race number',
+      '7',
+      allowed: '0123456789',
+      maxWidth: 99,
+      maxLength: 2,
+      canBeEmpty: false,
+    ),
+    CarText(
+      CarTexts.banner,
+      'Banner',
+      'KEI CLUB',
+      allowed: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-.! ',
+      maxWidth: 60,
+    ),
+  ];
+
+  static CarText? text(String id) {
+    for (final t in texts) {
+      if (t.id == id) return t;
+    }
+    return null;
+  }
+
+  /// [d]'s livery, stickers, plates and wear.
+  static LiverySpec liveryOf(CarDesign d) => LiverySpec.of(
+    d,
+    colors: [
+      for (final c in ['livery1', 'livery2', 'livery3']) channel(c)!.valueIn(d),
+    ],
+  );
+
   /// The wheels' slots (parts/wheels.dart): what fits a body's arches is
   /// checked by [wheelFit], not per option.
   static final List<CarSlot> wheelSlots = [
@@ -763,6 +971,27 @@ abstract final class CarKit {
       0xFFB6E04A,
       0xFFE0408C,
     ], area: 'engine'),
+    CarChannel(
+      'livery1',
+      'Livery colour',
+      0xFF1D2B5C,
+      _liverySwatches,
+      area: 'livery',
+    ),
+    CarChannel(
+      'livery2',
+      'Livery second colour',
+      0xFFE8742A,
+      _liverySwatches,
+      area: 'livery',
+    ),
+    CarChannel(
+      'livery3',
+      'Livery third colour',
+      0xFFF2D640,
+      _liverySwatches,
+      area: 'livery',
+    ),
     CarChannel('plugLeads', 'Plug leads', 0xFF202226, [
       0xFF202226,
       0xFFC8302C,
@@ -772,6 +1001,12 @@ abstract final class CarKit {
       0xFF6FD070,
       0xFFB8A2E0,
     ], area: 'engine'),
+  ];
+
+  static const _liverySwatches = [
+    0xFFF4F1E6, 0xFF202226, 0xFFC8302C, 0xFFE8742A, 0xFFF2D640, //
+    0xFF1D2B5C, 0xFF1E8C8A, 0xFFE0408C, 0xFF7848B8, 0xFFB6E04A,
+    0xFF38C0D8, 0xFFD8B04A,
   ];
 
   static const _seatSwatches = [
@@ -1135,6 +1370,14 @@ abstract final class CarKit {
         out.add('The colour "${e.key}" must be solid');
       }
     }
+    for (final e in d.texts.entries) {
+      final t = text(e.key);
+      if (t == null) {
+        out.add('A car has no words "${e.key}"');
+      } else if (t.clean(e.value) != e.value) {
+        out.add('The ${t.label.toLowerCase()} cannot read "${e.value}"');
+      }
+    }
     return out;
   }
 
@@ -1178,6 +1421,7 @@ abstract final class CarKit {
         name: d.name,
         parts: parts,
         colors: {for (final c in channels) c.id: c.valueIn(d)},
+        texts: {for (final t in texts) t.id: t.valueIn(d)},
       ),
     );
   }
@@ -1311,7 +1555,20 @@ abstract final class CarKit {
         for (final o in s.options)
           if (fitProblem(o, body) == null && comboProblem(out, o) == null) o,
       ];
-      out = s.setIn(out, pool[r.nextInt(pool.length)].id);
+      // (A sparse slot: left at its start half the time.)
+      final pick = pool[r.nextInt(pool.length)].id;
+      out = s.setIn(out, s.sparse && r.nextBool() ? pool.first.id : pick);
+    }
+    if (area == null || area == 'livery') {
+      // A made-up plate and a number.
+      int n(int max) => r.nextInt(max);
+      out = out.copyWith(
+        texts: {
+          ...out.texts,
+          CarTexts.plate: '${n(10)}${n(10)}-${n(10)}${n(10)}',
+          CarTexts.number: '${1 + n(99)}',
+        },
+      );
     }
     if (area == null || channels.any((c) => c.area == area)) {
       final colors = {...out.colors};

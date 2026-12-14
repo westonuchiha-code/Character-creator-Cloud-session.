@@ -14,12 +14,15 @@ enum Drive {
 
 /// A car's design. What each map may hold is listed by the registry
 /// (`CarKit`): [parts] by slot id (the body is the slot 'body', the drive
-/// side the slot 'drive'), [colors] (opaque ARGB) by channel id.
+/// side the slot 'drive'), [colors] (opaque ARGB) by channel id, [texts]
+/// (the words typed on it: its plate, its race number, its banner) by
+/// text id.
 class CarDesign {
   const CarDesign({
     this.name = 'Car',
     this.parts = const {},
     this.colors = const {},
+    this.texts = const {},
   });
 
   static const kind = 'car';
@@ -28,6 +31,7 @@ class CarDesign {
   final String name;
   final Map<String, String> parts;
   final Map<String, int> colors;
+  final Map<String, String> texts;
 
   /// The body's id ('' if none is chosen: `CarKit.repair` fills it in).
   String get body => parts['body'] ?? '';
@@ -39,15 +43,21 @@ class CarDesign {
     String? name,
     Map<String, String>? parts,
     Map<String, int>? colors,
+    Map<String, String>? texts,
   }) => CarDesign(
     name: name ?? this.name,
     parts: parts ?? this.parts,
     colors: colors ?? this.colors,
+    texts: texts ?? this.texts,
   );
 
   /// This design with [option] chosen in the slot [slot].
   CarDesign withPart(String slot, String option) =>
       copyWith(parts: {...parts, slot: option});
+
+  /// This design with [text] typed as its [id] (its plate, its number).
+  CarDesign withText(String id, String text) =>
+      copyWith(texts: {...texts, id: text});
 
   Map<String, Object?> toJson() => {
     'kind': kind,
@@ -55,6 +65,7 @@ class CarDesign {
     'name': name,
     'parts': parts,
     'colors': colors,
+    if (texts.isNotEmpty) 'texts': texts,
   };
 
   factory CarDesign.fromJson(Object? j) {
@@ -79,6 +90,12 @@ class CarDesign {
             if (e.key is String && e.value is num)
               e.key as String: (e.value as num).toInt(),
       },
+      texts: {
+        if (j['texts'] case final Map m)
+          for (final e in m.entries)
+            if (e.key is String && e.value is String)
+              e.key as String: e.value as String,
+      },
     );
   }
 
@@ -87,13 +104,15 @@ class CarDesign {
       other is CarDesign &&
       other.name == name &&
       _same(other.parts, parts) &&
-      _same(other.colors, colors);
+      _same(other.colors, colors) &&
+      _same(other.texts, texts);
 
   @override
   int get hashCode => Object.hash(
     name,
     Object.hashAllUnordered(parts.entries.map((e) => '${e.key}=${e.value}')),
     Object.hashAllUnordered(colors.entries.map((e) => '${e.key}=${e.value}')),
+    Object.hashAllUnordered(texts.entries.map((e) => '${e.key}=${e.value}')),
   );
 }
 

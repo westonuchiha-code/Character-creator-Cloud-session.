@@ -12,6 +12,7 @@ import 'design.dart';
 import 'geometry.dart';
 import 'lights.dart';
 import 'mounts.dart';
+import 'paint/livery.dart';
 import 'parts/engine.dart';
 import 'parts/interior.dart';
 import 'pose.dart';
@@ -173,6 +174,7 @@ class CarModel {
     this.litCabinPage,
     this.glowColor = 0xFF40F0FF,
     this.lightsData = const [],
+    this.livery = const LiverySpec(),
   });
   final CarDesign design;
   final CarBody body;
@@ -211,6 +213,9 @@ class CarModel {
 
   /// Each light as a game needs it (`lightsGameData`).
   final List<Map<String, Object?>> lightsData;
+
+  /// Its livery, stickers, plates and wear (painted into [page]).
+  final LiverySpec livery;
 
   /// The lamps it has, each once (the creator offers only their
   /// switches).
@@ -262,6 +267,9 @@ class CarModel {
   /// And its lights ('lights': each lamp's kind, side, where it is, which
   /// way it shines and its colour; 'glow': the underglow's kind, the
   /// under-dash glow, their colour).
+  ///
+  /// And its livery ('livery': the livery's kind and colours, the race
+  /// number, the plates' style and text, how worn and how dirty it is).
   Map<String, Object?> get gameData => {
     'drive': design.drive.name,
     'seats': [for (final s in seats) s.toJson()],
@@ -272,6 +280,7 @@ class CarModel {
       'dash': DashGlow.of(design) == DashGlow.on,
       'color': glowColor,
     },
+    'livery': livery.gameData,
   };
 
   /// The body's size: length (x), height (y), width (z).

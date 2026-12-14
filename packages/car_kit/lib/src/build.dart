@@ -13,6 +13,7 @@ import 'greybox.dart';
 import 'lights.dart';
 import 'model.dart';
 import 'paint/finish.dart';
+import 'paint/livery.dart';
 import 'paint/cabin_page.dart';
 import 'paint/page.dart';
 import 'paint/tiles.dart' show mix;
@@ -62,9 +63,16 @@ CarModel _build(CarDesign d, bool fit) {
   final modelled = modelledBodies[body.id];
   // The front and rear kits, from the body's mounts.
   final kit = KitSpec.of(r);
-  final (shell, movers) = modelled == null
+  // The livery, the stickers, the plates and the wear.
+  final livery = CarKit.liveryOf(r);
+  final (built, movers) = modelled == null
       ? (greyBox(body), const <CarMover>[])
       : modelled.build(r.drive, kit);
+  final shell = [
+    for (final p in built)
+      // (The front plate taken off.)
+      if (p.name != 'plate.front' || livery.frontPlate == FrontPlate.fitted) p,
+  ];
   final skin = modelled?.skin() ?? KitSkin.grey;
   final aero = AeroSpec.of(r);
   final engine = EngineSpec.of(r);
@@ -95,6 +103,14 @@ CarModel _build(CarDesign d, bool fit) {
             ..fillRange(0, pageTexels * pageTexels, 0xFFFFFFFF),
         )
       : Page(modelled.paint(r));
+  if (modelled != null) {
+    // Stickers and plates in their own colours, then wear and dirt over
+    // everything: painted now, once.
+    paintStickers(page, livery, modelled.livery, modelled.spots);
+    paintWindowStickers(page, livery);
+    paintPlate(page, livery.plate, livery.plateText);
+    paintWear(page, modelled.livery, livery.wear, livery.dirt);
+  }
   int col(String id) => CarKit.channel(id)!.valueIn(r);
   paintWheels(page, wheels, rim: col('rim'), caliper: col('caliper'));
   paintKit(page, kit, accent: col('accent'), greyBox: modelled == null);
@@ -150,6 +166,8 @@ CarModel _build(CarDesign d, bool fit) {
     for (final p in inside.pieces) p.moved(lift),
     for (final p in under) p.moved(lift),
     for (final p in glow.body) p.moved(lift),
+    if (modelled != null)
+      for (final p in modelled.windowStickers(livery)) p.moved(lift),
     ...glow.ground,
     ...buildWheels(wheels, mounts.arches),
   ];
@@ -167,6 +185,7 @@ CarModel _build(CarDesign d, bool fit) {
     cabinPageSize: cabinTexels,
     litPage: litPage(page.px, kit),
     litCabinPage: litCabinPage(cabinPage),
+    livery: livery,
     glowColor: glowColor,
     lightsData: lightsGameData(pieces, kit: kit, glow: glowColor),
     interior: interior,

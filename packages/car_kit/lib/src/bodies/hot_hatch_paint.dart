@@ -10,12 +10,14 @@ import 'dart:typed_data';
 
 import '../design.dart';
 import '../paint/finish.dart';
+import '../paint/livery.dart';
 import '../paint/page.dart';
 import '../paint/tiles.dart';
 import '../parts/kit.dart';
 import '../parts/kit_paint.dart';
 import '../registry.dart';
 import 'hot_hatch_build.dart' show hatchPaintFrame;
+import 'hot_hatch_livery.dart';
 import 'hot_hatch_shape.dart';
 
 typedef _S = HatchShape;
@@ -78,6 +80,9 @@ Uint32List paintHotHatch(CarDesign d) {
   // the second colour.
   final coat = Coat(finish, paint);
   final coat2 = tone == TwoTone.mono ? coat : Coat(finish, paint2);
+  // The livery: its colours laid over the paint by where a point is on
+  // the car (so a stripe runs on from region to region).
+  final livery = LiveryPaint(CarKit.liveryOf(d), hatchLiveryFrame);
   final page = Page();
   final plastic = grain('plastic'), chrome = grain('chrome');
   final rubber = grain('rubber');
@@ -115,11 +120,13 @@ Uint32List paintHotHatch(CarDesign d) {
   // The paint at a height: the second colour below the split, a soft
   // light under the shoulder (as glossy as the finish) and the ground's
   // shade low down. Bumpers are painted plastic.
-  int bodyAt(int x, int y, double s, double h) {
+  int bodyAt(int x, int y, double s, double h, PanelFace face) {
     final belt = _S.beltY(s);
     final bumper = h < _S.crease && (s < 0.34 || s > 3.1);
     final light = ((h - _S.base) / (belt - _S.base)).clamp(0.0, 1.0) * 0.9;
-    final co = lowAt(h);
+    final co =
+        livery.coat(face, s, h, face == PanelFace.sideL ? -w2 : w2, x, y) ??
+        lowAt(h);
     var c = co.at(x, y, light, on: bumper ? plastic : null);
     if (h <= _S.crease) {
       final t = (_S.crease - h) / (_S.crease - _S.base);
@@ -154,14 +161,19 @@ Uint32List paintHotHatch(CarDesign d) {
   const texel = l / 192;
 
   for (final left in [false, true]) {
+    final face = left ? PanelFace.sideL : PanelFace.sideR;
     page.fill(left ? Atlas.sideL : Atlas.sideR, (x, y, u, v) {
       final s = u * l, h = fr.y1 - v * (fr.y1 - fr.y0);
       final belt = _S.beltY(s);
-      var c = bodyAt(x, y, s, h);
+      var c = bodyAt(x, y, s, h, face);
       if (h > belt + 0.004) {
         // The glasshouse: body-colour pillars, a black B pillar, rubber
         // round the quarter window.
-        c = roofCoat.at(x, y, 0.95);
+        c = (livery.coat(face, s, h, left ? -w2 : w2, x, y) ?? roofCoat).at(
+          x,
+          y,
+          0.95,
+        );
         if (s > _S.doorS1 && s < _S.quarterS0 + 0.004) c = pillarAt(x, y);
         if (_inside(s, h, quarter) || _outline(s, h, quarter) < texel * 0.9) {
           c = rubber.tint(0xFF1A1A1E, x, y, 0.08);
@@ -193,7 +205,7 @@ Uint32List paintHotHatch(CarDesign d) {
       }
       if (_outline(s, h, doorCut, open: false) < texel * 0.5 &&
           h < _S.frameTopY + 0.01) {
-        c = line(bodyAt(x, y, s, h));
+        c = line(bodyAt(x, y, s, h, face));
       }
       return c;
     });
@@ -211,7 +223,11 @@ Uint32List paintHotHatch(CarDesign d) {
   page.fill(Atlas.top, (x, y, u, v) {
     final s = u * l, z = (v - 0.5) * 2 * w2;
     final roofs = s > _S.cowlS + 0.02;
-    var c = (roofs ? roofCoat : coat).at(x, y, roofs ? 1 : 0.85);
+    final (_, topH, _) = hatchLiveryFrame.at(PanelFace.top, u, v);
+    var c =
+        (livery.coat(PanelFace.top, s, topH, z, x, y) ??
+                (roofs ? roofCoat : coat))
+            .at(x, y, roofs ? 1 : 0.85);
     if (_outline(s, z, bonnet) < texel * 0.55) return line(c);
     if (s < _S.bonnetS1) {
       // Washer jets.
@@ -240,7 +256,12 @@ Uint32List paintHotHatch(CarDesign d) {
     final z = (u - 0.5) * 2 * w2, h = fr.y0 + (1 - v) * (fr.frontY1 - fr.y0);
     final a = z.abs();
     final light = 0.3 + 0.5 * (h - fr.y0) / (fr.frontY1 - fr.y0);
-    var c = lowAt(h).at(x, y, light, on: h < _S.crease ? plastic : null);
+    var c = (livery.coat(PanelFace.front, 0, h, z, x, y) ?? lowAt(h)).at(
+      x,
+      y,
+      light,
+      on: h < _S.crease ? plastic : null,
+    );
     if (h < _S.crease) {
       if (splitLine && (h - _S.split).abs() < 0.01) c = line(c);
       // The bumper's intakes, as the kit's bumper has them.
@@ -277,7 +298,9 @@ Uint32List paintHotHatch(CarDesign d) {
     final z = (u - 0.5) * 2 * w2, h = fr.y1 - v * (fr.y1 - fr.y0);
     final a = z.abs();
     final light = 0.3 + 0.5 * (h - fr.y0) / (fr.y1 - fr.y0);
-    final co = h > _S.rearFootY ? roofCoat : lowAt(h);
+    final co =
+        livery.coat(PanelFace.back, l, h, z, x, y) ??
+        (h > _S.rearFootY ? roofCoat : lowAt(h));
     var c = co.at(x, y, light, on: h < _S.crease ? plastic : null);
     const tx = 2 * w2 / 64;
     if (h < _S.crease) {
@@ -316,14 +339,7 @@ Uint32List paintHotHatch(CarDesign d) {
   });
 
   // (The lamps' and the grille's tiles are the kit's: parts/kit_paint.dart.)
-  // A plain plate: no letters until the owner types them.
-  page.fill(Atlas.plate, (x, y, u, v) {
-    final tx = x - Atlas.plate.x.toInt(), ty = y - Atlas.plate.y.toInt();
-    if (tx == 0 || ty == 0 || tx == 23 || ty == 11) return 0xFF5A5E64;
-    if (ty == 2 && (tx == 5 || tx == 18)) return 0xFF8A8E94;
-    return grain('paper').tint(0xFFF0EDDC, x, y, 0.04);
-  });
-
+  // (The plate's tile is the livery's: paint/livery.dart.)
   // The cabin.
   page.swatch(Atlas.carpet, grain('carpet'), shade(interior, 0.55), 0.2);
   page.swatch(

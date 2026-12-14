@@ -1,0 +1,880 @@
+/// Livery, numbers, stickers, plates, wear and dirt: all painted into
+/// the car's texture page once, when it is built (never a frame). A
+/// livery is a function of where a point is on the car (how far back,
+/// how high, how far out), so a stripe runs on across the panels and
+/// over the edges between the page's regions. Stickers and plates keep
+/// their own colours; wear and dirt go over everything.
+library;
+
+import 'dart:math' as math;
+
+import '../bodies/body.dart';
+import '../design.dart';
+import '../geometry.dart';
+import 'finish.dart';
+import 'page.dart';
+import 'stickers.dart';
+import 'tiles.dart';
+
+T _named<T extends Enum>(List<T> values, String? name, T fallback) {
+  for (final v in values) {
+    if (v.name == name) return v;
+  }
+  return fallback;
+}
+
+/// A livery: stripes and graphic shapes in the livery's own colours
+/// (the channels 'livery1', 'livery2', 'livery3').
+enum Livery {
+  none('None', 'Plain paint', 0),
+  twinStripes('Twin stripes', 'Two racing stripes nose to tail, pinstriped', 2),
+  centreStripe('Centre stripe', 'One wide stripe over the middle', 2),
+  offsetStripe('Offset stripe', 'A stripe down one side of the top', 2),
+  beltStripe('Side stripe', 'A band and a pinstripe right round the car', 2),
+  rockerStripe('Sill stripe', 'A low stripe between the wheels, cut in', 2),
+  rallySplit('Rally split', 'The tail in a second colour, cut on a slant', 3),
+  fadeBack('Fade to the tail', 'The colour fades in toward the back', 1),
+  fadeUp('Fade from the sills', 'The colour fades out going up', 1),
+  speedBlocks('Speed blocks', "'80s leaning blocks, smaller to the front", 2),
+  zigzag('Zigzag', "A '90s zigzag band and its echo", 2),
+  swoosh('Swoosh', "A '90s brush sweep rising to the tail", 2),
+  heritage('Three bands', 'Three bands along the side, up over the roof', 3),
+  checker('Chequered sills', 'Two rows of checks between the wheels', 2),
+  flames('Flames', 'Flames from the nose, licking back', 2);
+
+  const Livery(this.label, this.note, this.colours);
+  final String label, note;
+
+  /// How many of the livery's colours it uses.
+  final int colours;
+
+  static const slot = 'livery';
+  static Livery of(CarDesign d) => _named(values, d.parts[slot], none);
+}
+
+/// A race number on the doors (the design's text 'number').
+enum RaceNumber {
+  none('None', 'No number'),
+  roundel('Roundel', 'Black on a white disc'),
+  panel('Panel', 'Black on a white panel, a rally door plate'),
+  plain('Plain', 'White numerals, edged black');
+
+  const RaceNumber(this.label, this.note);
+  final String label, note;
+
+  static const slot = 'number';
+  static RaceNumber of(CarDesign d) => _named(values, d.parts[slot], none);
+}
+
+/// A number plate's style (our own; the design's text 'plate' on it).
+enum PlateStyle {
+  white('White', 'Green on white'),
+  yellow('Yellow', 'Black on yellow'),
+  black('Black', 'Silver on black, an older plate'),
+  green('Green', 'White on green'),
+  band('Blue band', "Black on white, a blue band: a '90s plate");
+
+  const PlateStyle(this.label, this.note);
+  final String label, note;
+
+  static const slot = 'plate';
+  static PlateStyle of(CarDesign d) => _named(values, d.parts[slot], white);
+}
+
+/// Whether the front plate is on.
+enum FrontPlate {
+  fitted('Fitted', 'A plate front and rear'),
+  none('None', 'The front plate taken off');
+
+  const FrontPlate(this.label, this.note);
+  final String label, note;
+
+  static const slot = 'plateFront';
+  static FrontPlate of(CarDesign d) => _named(values, d.parts[slot], fitted);
+}
+
+/// How worn the paint is.
+enum Wear {
+  showroom('Showroom', 'As new'),
+  scratched('Scratched', 'Scuffed corners, stone chips, a few scratches'),
+  weathered('Weathered', 'Sun-faded top, chips'),
+  rusty('Rusty', 'Rust at the arches, sills and edges'),
+  primerDoor('Primer door', 'One door from another car, in primer');
+
+  const Wear(this.label, this.note);
+  final String label, note;
+
+  static const slot = 'wear';
+  static Wear of(CarDesign d) => _named(values, d.parts[slot], showroom);
+}
+
+/// How dirty the car is.
+enum Dirt {
+  clean('Clean', 'Washed'),
+  dusty('Dusty', 'Road dust low down and on the tail'),
+  muddy('Muddy', 'Mud thrown up behind the wheels and along the sills');
+
+  const Dirt(this.label, this.note);
+  final String label, note;
+
+  static const slot = 'dirt';
+  static Dirt of(CarDesign d) => _named(values, d.parts[slot], clean);
+}
+
+/// The sticker slots' ids.
+abstract final class StickerSlots {
+  static const door = 'stickerDoor';
+  static const quarter = 'stickerQuarter';
+  static const bonnet = 'stickerBonnet';
+  static const banner = 'banner';
+  static const rear = 'stickerRear';
+  static const window = 'stickerWindow';
+}
+
+/// The typed words a car carries: their ids.
+abstract final class CarTexts {
+  static const plate = 'plate', number = 'number', banner = 'banner';
+}
+
+/// A car's livery, stickers, plates and wear.
+class LiverySpec {
+  const LiverySpec({
+    this.livery = Livery.none,
+    this.number = RaceNumber.none,
+    this.numberText = '7',
+    this.door = 'none',
+    this.quarter = 'none',
+    this.bonnet = 'none',
+    this.banner = 'none',
+    this.bannerText = 'KEI CLUB',
+    this.rear = 'none',
+    this.window = 'none',
+    this.plate = PlateStyle.white,
+    this.frontPlate = FrontPlate.fitted,
+    this.plateText = '58-21',
+    this.wear = Wear.showroom,
+    this.dirt = Dirt.clean,
+    this.colors = const [0xFF1D2B5C, 0xFFE8742A, 0xFFF2D640],
+    this.finish = PaintFinish.solid,
+  });
+
+  factory LiverySpec.of(CarDesign d, {List<int>? colors}) => LiverySpec(
+    livery: Livery.of(d),
+    number: RaceNumber.of(d),
+    numberText: d.texts[CarTexts.number] ?? '7',
+    door: d.parts[StickerSlots.door] ?? 'none',
+    quarter: d.parts[StickerSlots.quarter] ?? 'none',
+    bonnet: d.parts[StickerSlots.bonnet] ?? 'none',
+    banner: d.parts[StickerSlots.banner] ?? 'none',
+    bannerText: d.texts[CarTexts.banner] ?? 'KEI CLUB',
+    rear: d.parts[StickerSlots.rear] ?? 'none',
+    window: d.parts[StickerSlots.window] ?? 'none',
+    plate: PlateStyle.of(d),
+    frontPlate: FrontPlate.of(d),
+    plateText: d.texts[CarTexts.plate] ?? '58-21',
+    wear: Wear.of(d),
+    dirt: Dirt.of(d),
+    colors: colors ?? const [0xFF1D2B5C, 0xFFE8742A, 0xFFF2D640],
+    finish: PaintFinish.of(d),
+  );
+
+  final Livery livery;
+  final RaceNumber number;
+  final String numberText;
+
+  /// The sticker chosen in each place ('none': none): a row of makers'
+  /// labels on the doors' foot, a sticker or a stack of labels on the
+  /// rear quarters, one on the bonnet, the windscreen's banner, the
+  /// back window's and the side windows' stickers.
+  final String door, quarter, bonnet, banner, rear, window;
+  final String bannerText;
+  final PlateStyle plate;
+  final FrontPlate frontPlate;
+  final String plateText;
+  final Wear wear;
+  final Dirt dirt;
+
+  /// The livery's three colours and the paint's finish (the livery is
+  /// painted in it too).
+  final List<int> colors;
+  final PaintFinish finish;
+
+  /// The banner's picture (null: none).
+  Decal? get bannerArt =>
+      bannerIds.contains(banner) ? bannerArtOf(banner, bannerText) : null;
+
+  /// The back window's sticker and the side windows' (null: none).
+  Decal? get rearArt =>
+      (stickerIn(rearStickers, rear) ?? stickerIn(sceneStickers, rear))?.art;
+  Decal? get windowArt => stickerIn(windowStickers, window)?.art;
+
+  /// What a game may want to know (JSON).
+  Map<String, Object?> get gameData => {
+    'livery': livery.name,
+    'colors': colors.take(livery.colours).toList(),
+    'number': number == RaceNumber.none ? null : numberText,
+    'plate': {
+      'style': plate.name,
+      'text': plateText,
+      'front': frontPlate == FrontPlate.fitted,
+    },
+    'wear': wear.name,
+    'dirt': dirt.name,
+  };
+}
+
+/// The banner [id]'s picture.
+Decal bannerArtOf(String id, String text) => bannerArt(id, text);
+
+/// The faces the body's paint is laid over.
+enum PanelFace { sideR, sideL, top, front, back }
+
+/// What the livery's painters need to know of a body: its size and the
+/// lines along its side, and where on the page its paint is.
+class LiveryFrame {
+  const LiveryFrame({
+    required this.body,
+    required this.frame,
+    required this.crease,
+    required this.stripTop,
+    required this.sill,
+  });
+  final CarBody body;
+  final PaintFrame frame;
+
+  /// The line along the side at the bumpers' tops; the top of the strip
+  /// (or the line) that runs along it; the sill's top under the doors.
+  final double crease, stripTop, sill;
+
+  double get length => frame.length;
+  double get w2 => frame.halfWidth;
+
+  /// The body's bottom.
+  double get base => frame.y0;
+
+  /// The belt (the lower body's top) at [s].
+  double belt(double s) => body.lowerTop(s.clamp(0.06, length - 0.06));
+
+  /// The region of [face] on the page.
+  static Tex region(PanelFace face) => switch (face) {
+    PanelFace.sideR => Atlas.sideR,
+    PanelFace.sideL => Atlas.sideL,
+    PanelFace.top => Atlas.top,
+    PanelFace.front => Atlas.front,
+    PanelFace.back => Atlas.back,
+  };
+
+  /// Where the texel at ([u], [v]) (0..1 across and down its region) of
+  /// [face] is on the car: metres back from the nose, up from the
+  /// ground, out from the middle (right: positive).
+  (double s, double h, double z) at(PanelFace face, double u, double v) {
+    final f = frame;
+    switch (face) {
+      case PanelFace.sideR:
+      case PanelFace.sideL:
+        return (
+          u * length,
+          f.y1 - v * (f.y1 - f.y0),
+          face == PanelFace.sideR ? w2 : -w2,
+        );
+      case PanelFace.top:
+        final s = u * length;
+        return (s, body.top(s.clamp(0.0, length)), (v - 0.5) * 2 * w2);
+      case PanelFace.front:
+        return (0, f.y0 + (1 - v) * (f.frontY1 - f.y0), (u - 0.5) * 2 * w2);
+      case PanelFace.back:
+        return (length, f.y1 - v * (f.y1 - f.y0), (u - 0.5) * 2 * w2);
+    }
+  }
+
+  /// The page texel of a point on a side (or the top: [h] is then how
+  /// far out, z).
+  (int, int) texel(PanelFace face, double s, double h) {
+    final t = region(face);
+    final f = frame;
+    final x = t.x + s / length * t.w;
+    final y = face == PanelFace.top
+        ? t.y + (h + w2) / (2 * w2) * t.h
+        : t.y + (f.y1 - h) / (f.y1 - f.y0) * t.h;
+    return (x.round(), y.round());
+  }
+}
+
+/// A livery being painted: which of its colours (as a coat of the
+/// paint's finish) covers a point of the car.
+class LiveryPaint {
+  LiveryPaint(this.spec, this.f)
+    : _coats = [for (final c in spec.colors) Coat(spec.finish, c)];
+  final LiverySpec spec;
+  final LiveryFrame f;
+  final List<Coat> _coats;
+
+  bool get isNone => spec.livery == Livery.none;
+
+  /// The coat over the point [s] back, [h] up, [z] out on [face]
+  /// (null: the body's own paint). ([x], [y]: its page texel, for a
+  /// fade's dither.)
+  Coat? coat(PanelFace face, double s, double h, double z, int x, int y) {
+    if (isNone) return null;
+    final k = channel(face, s, h, z, x, y);
+    return k == 0 ? null : _coats[k - 1];
+  }
+
+  /// Which of the livery's colours covers the point: 1, 2 or 3 (0:
+  /// none).
+  int channel(PanelFace face, double s, double h, double z, int x, int y) {
+    final side = face == PanelFace.sideR || face == PanelFace.sideL;
+    final top = face == PanelFace.top;
+    final a = z.abs();
+    final l = f.length, base = f.base, crease = f.crease;
+    final clear = f.stripTop;
+    final fa = f.body.frontAxleS, ra = f.body.rearAxleS;
+    final arch = f.body.archRadius;
+    switch (spec.livery) {
+      case Livery.none:
+        return 0;
+      case Livery.twinStripes:
+        if (side) return 0;
+        if (a > 0.06 && a < 0.2) return 1;
+        return a > 0.228 && a < 0.25 ? 2 : 0;
+      case Livery.centreStripe:
+        if (side) return 0;
+        if (a < 0.15) return 1;
+        return a > 0.182 && a < 0.206 ? 2 : 0;
+      case Livery.offsetStripe:
+        if (side) return 0;
+        if (z > 0.2 && z < 0.4) return 1;
+        return z > 0.432 && z < 0.456 ? 2 : 0;
+      case Livery.beltStripe:
+        if (top) return 0;
+        if (h > clear + 0.02 && h < clear + 0.09) return 1;
+        return h > clear + 0.108 && h < clear + 0.128 ? 2 : 0;
+      case Livery.rockerStripe:
+        if (!side) return 0;
+        final s0 = fa + arch + 0.07, s1 = ra - arch - 0.07;
+        final y0 = base + 0.1, y1 = math.min(base + 0.19, crease - 0.04);
+        // (Its front end cut into three leaning bars.)
+        final q = s - s0 - (h - y0) * 0.8;
+        if (h > y0 && h < y1 && q > 0 && s < s1) {
+          if (q < 0.3) return (q / 0.05).floor().isEven ? 1 : 0;
+          return 1;
+        }
+        if (h > y1 + 0.016 && h < y1 + 0.034 && s > s0 + 0.2 && s < s1) {
+          return 2;
+        }
+        return 0;
+      case Livery.rallySplit:
+        final d = s - (l * 0.5 + (h - base) * 0.55);
+        if (d > 0.17) return 1;
+        if (d > 0.085) return 2;
+        return d > 0 ? 3 : 0;
+      case Livery.fadeBack:
+        final t = (s / l - 0.28) / 0.5;
+        return t > 0 && dither(x, y, t) ? 1 : 0;
+      case Livery.fadeUp:
+        if (top) return 0;
+        final t = 1.05 - (h - base) / (f.belt(s) - base) * 1.15;
+        return t > 0 && dither(x, y, t) ? 1 : 0;
+      case Livery.speedBlocks:
+        if (top) return 0;
+        final y0 = clear + 0.07, y1 = y0 + 0.2;
+        if (h < y0 || h > y1) return 0;
+        // (Leaning forward: measured back from the tail.)
+        var q = l + 0.2 - (s + (h - y0) * 0.5);
+        for (final w in const [0.62, 0.36, 0.22, 0.13, 0.08]) {
+          if (q < 0) return 0;
+          if (q < w) return h > (y0 + y1) / 2 ? 1 : 2;
+          q -= w + 0.07;
+        }
+        return 0;
+      case Livery.zigzag:
+        if (top) return 0;
+        final p = (s / 0.44) % 1;
+        final tri = (p < 0.5 ? p : 1 - p) * 2;
+        final hc = clear + 0.1 + tri * 0.13;
+        if ((h - hc).abs() < 0.038) return 1;
+        return (h - (hc - 0.085)).abs() < 0.017 ? 2 : 0;
+      case Livery.swoosh:
+        if (top) return 0;
+        final t = s / l;
+        final hc = base + 0.16 + t * t * 0.78;
+        final th = 0.035 + 0.13 * t;
+        if (h < hc && h > hc - th) return 1;
+        return h < hc - th - 0.022 && h > hc - th - 0.03 - 0.05 * t ? 2 : 0;
+      case Livery.heritage:
+        // Three bands along the side, turned up over the roof.
+        // (Sheared, not turned: each band keeps its height.)
+        const band = 0.05, slope = 1.5;
+        final sk = l * 0.6, h0 = clear + 0.04;
+        // (Not over the bonnet: the bands go round the nose below it.)
+        if (top && s <= sk) return 0;
+        final q = s <= sk ? h - h0 : h - h0 - (s - sk) * slope;
+        if (q < 0 || q >= band * 3) return 0;
+        return 3 - (q / band).floor().clamp(0, 2);
+      case Livery.checker:
+        if (!side) return 0;
+        final s0 = fa + arch + 0.06, s1 = ra - arch - 0.06;
+        const sq = 0.0858;
+        final y0 = base + 0.085;
+        if (s < s0 || s > s1 || h < y0 || h >= y0 + sq * 2) return 0;
+        final i = ((s - s0) / sq).floor(), j = ((h - y0) / sq).floor();
+        return (i + j).isEven ? 1 : 2;
+      case Livery.flames:
+        // How far back the flames reach here: tongues, by height on the
+        // sides and by the way across on top.
+        final double reach, phase;
+        if (side) {
+          phase = (h - base) / 0.17;
+          reach = l * 0.2;
+        } else if (top) {
+          phase = a / 0.17 + 0.5;
+          reach = l * 0.13;
+        } else {
+          return face == PanelFace.front ? 1 : 0;
+        }
+        final p = phase % 1;
+        // (A tongue: wide at its root, a point at its tip.)
+        final tongue = 1 - (p - 0.5).abs() * 2;
+        final long = 0.45 + 0.55 * ((phase.floor() * 7 + 3) % 5) / 4;
+        final edge = reach + tongue * tongue * l * (side ? 0.3 : 0.1) * long;
+        if (s > edge) return 0;
+        return s > edge - 0.05 - tongue * 0.1 ? 2 : 1;
+    }
+  }
+}
+
+/// A sticker put on the page: [art]'s middle at the texel ([cx], [cy]).
+/// [flip]: left to right (the right side's region is seen mirrored);
+/// [turn]: a quarter turn (the top's region: its up is toward the
+/// tail).
+void stampDecal(
+  Page page,
+  Decal art,
+  int cx,
+  int cy, {
+  bool flip = false,
+  bool turn = false,
+  Tex? within,
+}) {
+  final w = turn ? art.h : art.w, h = turn ? art.w : art.h;
+  final x0 = cx - w ~/ 2, y0 = cy - h ~/ 2;
+  for (var j = 0; j < h; j++) {
+    for (var i = 0; i < w; i++) {
+      // (Turned: the art's top is at the region's right.)
+      var ax = turn ? art.w - 1 - j : i;
+      final ay = turn ? art.h - 1 - i : j;
+      if (flip) ax = art.w - 1 - ax;
+      final c = art.at(ax, ay);
+      if (c == 0) continue;
+      final x = x0 + i, y = y0 + j;
+      if (within != null &&
+          (x < within.x ||
+              y < within.y ||
+              x >= within.x + within.w ||
+              y >= within.y + within.h)) {
+        continue;
+      }
+      if (x < 0 || y < 0 || x >= pageTexels || y >= pageTexels) continue;
+      page.px[y * pageTexels + x] = to15(c);
+    }
+  }
+}
+
+/// Where a body takes its stickers.
+class DecalSpots {
+  const DecalSpots({
+    required this.number,
+    required this.doorRow,
+    required this.quarter,
+    required this.bonnet,
+  });
+
+  /// On each side: the number's middle on the door, the rear quarter's
+  /// sticker (metres back from the nose, up from the ground).
+  final (double s, double h) number, quarter;
+
+  /// The makers' labels along the side's foot, each one's middle: two
+  /// on the door, one behind it.
+  final List<(double s, double h)> doorRow;
+
+  /// The bonnet's sticker (metres back, out from the middle).
+  final (double s, double z) bonnet;
+}
+
+/// A race number's picture: [text] (one or two numerals) in the Arcade
+/// font, doubled.
+Decal numberArt(RaceNumber style, String text) {
+  final digits = arcadeNumerals(text);
+  final w = digits.w, h = digits.h;
+  switch (style) {
+    case RaceNumber.none:
+      return Decal(1, 1);
+    case RaceNumber.plain:
+      // White numerals, edged black.
+      final d = Decal(w, h);
+      for (var i = 0; i < w * h; i++) {
+        if (digits.px[i] != 0) d.px[i] = 0xFFF4F4F0;
+      }
+      return d.edged(0xFF141418);
+    case RaceNumber.panel:
+      final d = Decal(w + 8, h + 6)..rect(0, 0, w + 8, h + 6, 0xFFF4F4F0);
+      d.stamp(digits, 4, 3);
+      return d.edged(0xFF141418);
+    case RaceNumber.roundel:
+      // A disc (two numerals: a disc drawn out to a pill).
+      const r = 11.5;
+      final extra = math.max(0, w - 15);
+      final d = Decal.shape(23 + extra, 23, (x, y) {
+        final cx = x.clamp(r, r + extra);
+        final dx = x - cx, dy = y - r;
+        return dx * dx + dy * dy < r * r ? 0xFFF4F4F0 : 0;
+      });
+      d.stamp(digits, (d.w - w) ~/ 2, (23 - h) ~/ 2);
+      return d;
+  }
+}
+
+/// Paints [spec]'s number and panel stickers on [page] at [spots].
+void paintStickers(
+  Page page,
+  LiverySpec spec,
+  LiveryFrame f,
+  DecalSpots spots,
+) {
+  void sides(Decal art, (double, double) at) {
+    for (final face in [PanelFace.sideR, PanelFace.sideL]) {
+      final (x, y) = f.texel(face, at.$1, at.$2);
+      stampDecal(
+        page,
+        art,
+        x,
+        y,
+        flip: face == PanelFace.sideR,
+        within: LiveryFrame.region(face),
+      );
+    }
+  }
+
+  if (makerRows[spec.door] case final row?) {
+    for (final (i, id) in row.$2.indexed) {
+      if (i < spots.doorRow.length) sides(makerArt(id), spots.doorRow[i]);
+    }
+  }
+  final quarter = makerStacks[spec.quarter] != null
+      ? makerStack(makerStacks[spec.quarter]!.$2)
+      : stickerIn(sceneStickers, spec.quarter)?.art;
+  if (quarter != null) sides(quarter, spots.quarter);
+  if (stickerIn(sceneStickers, spec.bonnet)?.art case final art?) {
+    final (x, y) = f.texel(PanelFace.top, spots.bonnet.$1, spots.bonnet.$2);
+    stampDecal(page, art, x, y, turn: true, within: Atlas.top);
+  }
+  if (spec.number != RaceNumber.none) {
+    sides(numberArt(spec.number, spec.numberText), spots.number);
+  }
+}
+
+/// Paints the window stickers' tiles: the banner, the back window's and
+/// the side windows' stickers, each at its tile's top left.
+void paintWindowStickers(Page page, LiverySpec spec) {
+  void tile(Tex t, Decal? art) {
+    if (art == null) return;
+    for (var j = 0; j < art.h && j < t.h; j++) {
+      for (var i = 0; i < art.w && i < t.w; i++) {
+        final c = art.at(i, j);
+        page.px[(t.y.toInt() + j) * pageTexels + t.x.toInt() + i] = to15(
+          c == 0 ? 0xFFF4F4F0 : c,
+        );
+      }
+    }
+  }
+
+  tile(Atlas.banner, spec.bannerArt);
+  tile(Atlas.rearSticker, spec.rearArt);
+  tile(Atlas.windowSticker, spec.windowArt);
+}
+
+/// A window sticker's part of its tile [t]: [art]'s size at the tile's
+/// top left.
+Tex stickerTex(Tex t, Decal art) => Tex(
+  t.x,
+  t.y,
+  math.min(art.w.toDouble(), t.w),
+  math.min(art.h.toDouble(), t.h),
+);
+
+/// Paints the number plate's tile: [text] typed in the Small font on a
+/// plate of [style].
+void paintPlate(Page page, PlateStyle style, String text) {
+  final (paper, ink, edge) = switch (style) {
+    PlateStyle.white => (0xFFF0EEE4, 0xFF1E5A3A, 0xFF1E5A3A),
+    PlateStyle.yellow => (0xFFF0C830, 0xFF141418, 0xFF141418),
+    PlateStyle.black => (0xFF18181C, 0xFFE4E4DE, 0xFFA8ACB2),
+    PlateStyle.green => (0xFF1E6A44, 0xFFF4F4F0, 0xFFF4F4F0),
+    PlateStyle.band => (0xFFF0EEE4, 0xFF141418, 0xFF141418),
+  };
+  const t = Atlas.plate;
+  final w = t.w.toInt(), h = t.h.toInt();
+  final d = Decal(w, h)..rect(0, 0, w, h, edge);
+  d.rect(1, 1, w - 2, h - 2, paper);
+  final band = style == PlateStyle.band ? 4 : 0;
+  if (band > 0) d.rect(1, 1, band, h - 2, 0xFF2A58C8);
+  // The fixing bolts.
+  final bolt = style == PlateStyle.black ? 0xFF6A6E74 : 0xFF8A8E94;
+  d.set(band + 6, 2, bolt);
+  d.set(w - 7, 2, bolt);
+  final tw = typedWidth(text);
+  typeOn(d, text, band + 1 + (w - 2 - band - tw) ~/ 2, 5, ink);
+  final paperGrain = grain('paper');
+  final x0 = t.x.toInt(), y0 = t.y.toInt();
+  for (var j = 0; j < h; j++) {
+    for (var i = 0; i < w; i++) {
+      page.px[(y0 + j) * pageTexels + x0 + i] = to15(
+        paperGrain.tint(d.px[j * w + i], x0 + i, y0 + j, 0.035),
+      );
+    }
+  }
+}
+
+/// A texel's own number, the same every time.
+double _hash(int x, int y, [int seed = 0]) {
+  var h = (x * 374761393 + y * 668265263 + seed * 362437) & 0x7fffffff;
+  h = ((h ^ (h >> 13)) * 1274126177) & 0x7fffffff;
+  h ^= h >> 16;
+  return (h & 0xFFFF) / 65536;
+}
+
+/// Smooth noise at ([x], [y]) (lattice of one), 0..1.
+double _noise(double x, double y, [int seed = 0]) {
+  final xi = x.floor(), yi = y.floor();
+  var fx = x - xi, fy = y - yi;
+  fx = fx * fx * (3 - 2 * fx);
+  fy = fy * fy * (3 - 2 * fy);
+  final a = _hash(xi, yi, seed), b = _hash(xi + 1, yi, seed);
+  final c = _hash(xi, yi + 1, seed), d = _hash(xi + 1, yi + 1, seed);
+  return a + (b - a) * fx + (c - a + (a - b + d - c) * fx) * fy;
+}
+
+double _segDist(
+  double px,
+  double py,
+  double ax,
+  double ay,
+  double bx,
+  double by,
+) {
+  final dx = bx - ax, dy = by - ay;
+  final l = dx * dx + dy * dy;
+  final t = l < 1e-12
+      ? 0.0
+      : (((px - ax) * dx + (py - ay) * dy) / l).clamp(0.0, 1.0);
+  final qx = ax + dx * t - px, qy = ay + dy * t - py;
+  return math.sqrt(qx * qx + qy * qy);
+}
+
+const _rustCore = 0xFF4E2C18, _rust = 0xFF8A4A22, _rustEdge = 0xFFB4682C;
+const _dust = 0xFFB4A688, _mud = 0xFF75654A, _mudWet = 0xFF4E4232;
+const _primer = 0xFF8E9092, _plasticBare = 0xFF2A2A2E;
+
+/// Paints [wear] and [dirt] over the body's paint on [page]: where a
+/// car really wears and gathers dirt (corners, edges, arches, sills, the
+/// tail), not evenly all over.
+void paintWear(Page page, LiveryFrame f, Wear wear, Dirt dirt) {
+  if (wear == Wear.showroom && dirt == Dirt.clean) return;
+  final l = f.length, base = f.base, crease = f.crease;
+  final body = f.body;
+  final fa = body.frontAxleS, ra = body.rearAxleS, arch = body.archRadius;
+  final hub = body.wheelRadius;
+  final metal = grain('gunmetal'), paper = grain('paper');
+  final door = body.doors.isEmpty ? null : body.doors.first;
+  final roof = body.roofSpan;
+  // A side's scratches, as lines (fractions of the length, heights).
+  const scratches = [
+    [(0.34, 0.615), (0.47, 0.585)],
+    [(0.36, 0.6), (0.44, 0.578)],
+    [(0.68, 0.7), (0.76, 0.62)],
+    [(0.5, 0.4), (0.57, 0.385)],
+    [(0.2, 0.66), (0.245, 0.69)],
+  ];
+  const texel = 0.0172;
+
+  for (final face in PanelFace.values) {
+    final t = LiveryFrame.region(face);
+    final side = face == PanelFace.sideR || face == PanelFace.sideL;
+    final seed = face.index + 1;
+    for (var y = t.y.toInt(); y < t.y + t.h; y++) {
+      for (var x = t.x.toInt(); x < t.x + t.w; x++) {
+        final u = (x + 0.5 - t.x) / t.w, v = (y + 0.5 - t.y) / t.h;
+        final (s, h, z) = f.at(face, u, v);
+        final a = z.abs();
+        final i = y * pageTexels + x;
+        var c = page.px[i];
+        final r = _hash(x, y, seed);
+        // Plastic (the bumpers) does not rust or fade.
+        final bumper = side
+            ? h < crease && (s < fa - arch || s > ra + arch)
+            : (face != PanelFace.top && h < crease);
+        // How far the texel is from each wheel's hub (on a side).
+        final rf = math.sqrt((s - fa) * (s - fa) + (h - hub) * (h - hub));
+        final rr = math.sqrt((s - ra) * (s - ra) + (h - hub) * (h - hub));
+
+        // --- Wear -------------------------------------------------------
+        if (wear == Wear.primerDoor &&
+            face == PanelFace.sideL &&
+            door != null &&
+            s > door.fromS + 0.012 &&
+            s < door.toS - 0.012 &&
+            h > f.sill + 0.02 &&
+            h < f.belt(s) - 0.012) {
+          // A door in primer: chalky and flat, sanded patches.
+          final n = _noise(s * 7, h * 7, 41);
+          c = paper.tint(n > 0.62 ? shade(_primer, 0.86) : _primer, x, y, 0.1);
+        }
+        if (wear == Wear.scratched || wear == Wear.primerDoor) {
+          // Scuffed bumper corners: the bare plastic showing.
+          final corner = side
+              ? (s < 0.13 || s > l - 0.13) && h < crease - 0.03 && h > base
+              : (face != PanelFace.top && a > f.w2 - 0.2 && h < crease - 0.03);
+          if (corner && _noise(x / 2.2, y / 1.4, seed) > 0.58) {
+            c = mix(c, _plasticBare, 0.7);
+          }
+        }
+        if (wear == Wear.scratched || wear == Wear.weathered) {
+          // Stone chips on the nose and the bonnet's front.
+          final nose =
+              face == PanelFace.front ||
+              (face == PanelFace.top && s < 0.3) ||
+              (side && s < 0.5 && h < crease + 0.1);
+          if (nose && r < (face == PanelFace.front ? 0.045 : 0.025)) {
+            c = mix(c, 0xFFB4B4AE, 0.6);
+          }
+        }
+        if (wear == Wear.scratched && side) {
+          for (final (k, line) in scratches.indexed) {
+            // (Each side its own.)
+            if ((k + seed).isOdd && k > 1) continue;
+            final dy = face == PanelFace.sideL ? 0.03 : 0.0;
+            final d = _segDist(
+              s,
+              h,
+              line[0].$1 * l,
+              line[0].$2 + dy,
+              line[1].$1 * l,
+              line[1].$2 + dy,
+            );
+            if (d < texel * 0.55 && r > 0.12) c = mix(c, 0xFFF0F0EC, 0.5);
+          }
+        }
+        if (wear == Wear.weathered && !bumper) {
+          // The lacquer gone chalky where the sun stands on it: the roof
+          // and the bonnet, in patches; a little down the shoulders.
+          final sun = face == PanelFace.top
+              ? 1.0
+              : (side && h > f.belt(s) - 0.1 ? 0.45 : 0.0);
+          if (sun > 0) {
+            final n =
+                _noise(s * 2.6, z * 2.6 + h, 7) * 0.7 +
+                _noise(s * 9, z * 9 + h * 4, 8) * 0.3;
+            final k = n * sun;
+            if (k > 0.5) {
+              c = mix(desaturate(c, 0.4), 0xFFFFFFFF, 0.24);
+              // (Worn through to the primer in the middle of a patch.)
+              if (k > 0.68 && r < 0.4) c = mix(c, _primer, 0.45);
+            } else if (k > 0.45) {
+              c = mix(desaturate(c, 0.2), 0xFFFFFFFF, 0.1);
+            }
+          }
+        }
+        if (wear == Wear.rusty && !bumper) {
+          // Where water sits: the arches' lips, the sills, the hatch's
+          // foot, the bonnet's front edge, the gutters.
+          var wgt = 0.0;
+          if (side) {
+            if (rr > arch - 0.02 && rr < arch + 0.1 && h > hub - 0.05) {
+              wgt = math.max(wgt, 0.82 * (1 - (rr - arch).abs() / 0.1));
+            }
+            if (rf > arch - 0.02 && rf < arch + 0.08 && h > hub - 0.05) {
+              wgt = math.max(wgt, 0.55 * (1 - (rf - arch).abs() / 0.08));
+            }
+            if (h < f.sill + 0.07 && s > fa && s < ra) {
+              wgt = math.max(wgt, 0.62 * (1 - (h - base) / (f.sill + 0.07)));
+            }
+            if (door != null && (s - door.toS).abs() < 0.05 && h < crease) {
+              wgt = math.max(wgt, 0.45);
+            }
+          } else if (face == PanelFace.top) {
+            if (s < 0.14) wgt = 0.42 * (1 - s / 0.14);
+            if (s > roof.$1 && s < roof.$2 && a > f.w2 - 0.14) {
+              wgt = math.max(wgt, 0.5 * (a - (f.w2 - 0.14)) / 0.09);
+            }
+            if ((s - roof.$2).abs() < 0.06) wgt = math.max(wgt, 0.4);
+          } else if (face == PanelFace.back) {
+            if (h > crease && h < crease + 0.12) {
+              wgt = 0.5 * (1 - (h - crease) / 0.12);
+            }
+          }
+          if (wgt > 0) {
+            final n = _noise(x / 2.6, y / 2.6, 90 + seed) * 0.7 + r * 0.3;
+            if (n < wgt * 0.55) {
+              c = metal.tint(n < wgt * 0.3 ? _rustCore : _rust, x, y, 0.3);
+            } else if (n < wgt * 0.7) {
+              c = mix(c, _rustEdge, 0.7);
+            } else if (n < wgt * 0.82) {
+              // (The paint bubbling at a patch's edge.)
+              c = mix(c, _rustEdge, 0.28);
+            }
+          }
+        }
+
+        // --- Dirt -------------------------------------------------------
+        if (dirt != Dirt.clean && face != PanelFace.top) {
+          // Dust: thick low down, thinning by the belt; the tail takes
+          // more (it is drawn in behind the car), in streaks.
+          final up = ((h - base) / (f.belt(s) - base)).clamp(0.0, 1.6);
+          var k = up < 1 ? 0.62 * (1 - up) * (1 - up) : 0.0;
+          if (face == PanelFace.back) k = 0.3 + 0.5 * (1 - up / 1.6);
+          if (side && s > ra - 0.1 && up < 1) k += 0.14 * (1 - up);
+          k *= 0.75 + 0.5 * _noise(x / 1.3, y / 9, 60 + seed);
+          if (dirt == Dirt.muddy) k *= 0.8;
+          // (In steps, as the page's other shades.)
+          final step = ((k + (r - 0.5) * 0.16) * 5).floor() / 5;
+          if (step > 0) c = mix(c, _dust, step.clamp(0.0, 0.8));
+        }
+        if (dirt == Dirt.dusty && face == PanelFace.top) {
+          if (r < 0.1) c = mix(c, _dust, 0.2);
+        }
+        if (dirt == Dirt.muddy) {
+          var m = 0.0;
+          if (side) {
+            // Thrown up behind each wheel, and a little before it; caked
+            // along the sill.
+            for (final (rw, axle) in [(rf, fa), (rr, ra)]) {
+              if (rw < arch - 0.03 || h < hub - 0.1) continue;
+              final behind = s - axle;
+              final reach = behind > 0 ? 0.5 : 0.16;
+              final fall = 1 - (rw - arch) / reach;
+              final low = 1 - ((h - base) / 0.55).clamp(0.0, 1.0);
+              if (fall > 0) m = math.max(m, fall * (0.45 + 0.55 * low));
+            }
+            if (h < base + 0.1) m = math.max(m, 0.9 - (h - base) * 3);
+          } else if (face == PanelFace.back) {
+            m = 0.75 - (h - base) * 1.5;
+          } else if (face == PanelFace.front) {
+            m = 0.5 - (h - base) * 2;
+          }
+          if (m > 0) {
+            // Blobs (a coarse noise) and spatter (single texels).
+            final n =
+                _noise(x / 2.6, y / 2.6, 30 + seed) * 0.75 +
+                _noise(x / 1.1, y / 1.1, 31 + seed) * 0.25;
+            if (n < m * 0.72) {
+              c = paper.tint(n < m * 0.4 ? _mudWet : _mud, x, y, 0.1);
+            } else if (r < m * 0.14) {
+              c = mix(c, _mud, 0.85);
+            }
+          }
+        }
+        page.px[i] = to15(c);
+      }
+    }
+  }
+}

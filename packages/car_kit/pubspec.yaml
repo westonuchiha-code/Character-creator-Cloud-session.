@@ -16,6 +16,9 @@ dependencies:
   # metals); Character Creator people sat in the cars (seating.dart).
   character_kit:
     path: ../character_kit
+  # Our own pixel fonts: the words on plates, banners and stickers.
+  font_kit:
+    path: ../font_kit
 
 dev_dependencies:
   flutter_test:
