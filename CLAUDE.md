@@ -1,4 +1,4 @@
-**Follow WHO DOES WHAT for every agent (owner, 2026-12-14). Fable does art and design (Opus is poor at art); Opus does everything else. I use Fable for art without asking; I ask only for a big, costly Fable job or one Opus could do fine.**
+**Follow WHO DOES WHAT for every agent (owner, 2026-12-14). Fable needs the owner's yes every time.**
 
 **Never throw away work that's already been paid for (owner, 2026-12-14).** If a
 job is already running, even on the wrong model, let it finish. Stopping it wastes
@@ -19,7 +19,7 @@ save 100, or even to save 600: work already done is done.
   and others are blocked) and how to deliver (e.g. images in one zip, never links).
 - **Main session:** stays free to talk to the owner; agents do the work in the background.
 - **Agents get the owner's rules (owner, 2026-12-14):** I prompt every agent with the
-  rules that apply to its job (do only what was asked, no extras, photos only,
+  rules that apply to its job (do only what was asked, no extras, no Fable, photos only,
   every base, never stop or throw away running work, no stamps, no push, send pictures
   as they exist). Agents report back to me and I check their work before it counts:
   the owner doesn't check agents, I do.
@@ -65,8 +65,8 @@ mistake I can make. It must not happen again.
   think something extra would help, I mention it in one line; I don't build it.
 - **Every base:** in a creator, every part is made and checked on every base
   (every car body, every character size) from the start.
-- **Fable:** art and design go to Fable without asking. I ask first only for a
-  big, costly Fable job or one Opus could do fine. Opus does everything else.
+- **Fable:** I ask the owner before every Fable job and say roughly what it will
+  cost. Cheaper models do everything else.
 - **Photos:** I build objects from the owner's photos. When there are none, I ask
   for them.
 - **Progress:** pictures go to the owner the moment they exist, with a line of status.
@@ -112,8 +112,7 @@ did and what I do instead.
 
 3. **I used Fable without asking.** I sent car steps 5, 6, 8 and 10 to Fable
    without asking the owner once.
-   Instead: Fable for art and design; I ask first only for big, costly Fable jobs
-   or ones Opus could do fine.
+   Instead: I ask the owner before every Fable job and say roughly what it costs.
 
 4. **I built objects without the owner's photos.** I built the home objects (15)
    and office objects (10) from general knowledge and started shop/mall the same
@@ -733,7 +732,7 @@ installed). Windows builds must be verified on a Windows machine or in CI
   part is made and checked on ALL its bases (every car body, every character body)
   from the start, never on one and "the rest later". A part isn't done until it
   fits and looks right on every base.
-- **Fable (owner, 2026-12-14, final):** Fable does art and design (Opus is poor at art); Opus does everything else. I use Fable for art without asking; I ask only for a big, costly Fable job or one Opus could do fine. Don't make the owner babysit this.
+- **Fable only with the owner's yes for that job.** A plan saying "Fable" is not a yes.
 - **No reference photos, no model (owner, 2026-12-14):** the world has one
   time-period aesthetic, set by the owner's reference photos. Never build a room
   object, car part or other art from general knowledge: only from the owner's photos
