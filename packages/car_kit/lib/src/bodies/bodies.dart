@@ -35,6 +35,7 @@ import 'shell_build.dart';
 import 'shell_livery.dart';
 import 'shell_mounts.dart';
 import 'shell_paint.dart';
+import 'tall_wagon_shape.dart';
 import '../design.dart';
 import '../model.dart';
 import '../mounts.dart';
@@ -125,6 +126,15 @@ final modelledBodies = <String, ModelledBody>{
       doorRow: [(1.4, 0.42), (1.8, 0.42), (2.1, 0.42)],
       quarter: (2.75, 0.85),
       bonnet: (1.0, 0),
+    ),
+  ),
+  'tallWagon': ModelledBody.of(
+    tallWagonShape,
+    const DecalSpots(
+      number: (1.35, 0.7),
+      doorRow: [(1.2, 0.4), (1.6, 0.4), (2.2, 0.4)],
+      quarter: (2.95, 0.78),
+      bonnet: (0.36, 0),
     ),
   ),
   'hotHatch': const ModelledBody(

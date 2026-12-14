@@ -1,0 +1,91 @@
+/// The Tall Wagon's shape: a tall five-door kei wagon of the late '90s,
+/// our own (the photos: 5129eea9 d4076856 983ab039 420e48dc). A short
+/// sloping bonnet over a flat nose with two tall lamps and a slot
+/// between them, a raked windscreen running up into a high flat roof,
+/// upright sides with four framed doors and a small window behind
+/// them, and an upright tail: a wide back glass over a liftgate that
+/// comes down to the bumper between low lamps.
+library;
+
+import 'shell.dart';
+import 'tall_wagon.dart';
+
+final tallWagonShape = Shape(
+  body: tallWagon,
+  base: 0.2,
+  crease: 0.5,
+  nose: const [(0.504, 0.03, 0.62), (0.76, 0.042, 0.6)],
+  bumperFront: const [
+    (0.2, 0.07, 0.55),
+    (0.26, 0.012, 0.605),
+    (0.475, 0.004, 0.612),
+    (0.5, 0.036, 0.615),
+  ],
+  bumperRear: const [
+    (0.2, 3.335, 0.57),
+    (0.26, 3.386, 0.64),
+    (0.475, 3.395, 0.648),
+    (0.5, 3.368, 0.651),
+  ],
+  cornerS: 0.14,
+  tailCornerS: 3.26,
+  head: (z0: 0.36, z1: 0.585, y0: 0.56, y1: 0.73),
+  grille: (z: 0.3, y0: 0.63, y1: 0.71),
+  bonnetLine: const [(0.05, 0.768), (0.64, 0.93)],
+  bonnetZ: 0.63,
+  bonnetNoseZ: 0.52,
+  cowlS: 0.7,
+  cowlY: 0.93,
+  headerS: 1.24,
+  headerY: 1.62,
+  belt: const [(0.7, 0.93), (3.36, 0.98)],
+  frontAxle: 0.58,
+  rearAxle: 2.94,
+  archR: 0.305,
+  hubY: 0.266,
+  wellZ: 0.53,
+  doors: const [
+    ShellDoor(0.93, 1.8, y0: 0.295, topS: 1.27, tag: 'front'),
+    ShellDoor(1.83, 2.62, y0: 0.295, tag: 'rear'),
+  ],
+  sillY: 0.29,
+  glassZ0: 0.69,
+  tumble: 0.055,
+  roofEdgeY: 1.6,
+  roof: const [
+    (1.24, 1.62),
+    (1.45, 1.665),
+    (1.75, 1.68),
+    (3.05, 1.68),
+    (3.26, 1.66),
+  ],
+  roofFlatZ: 0.52,
+  rear: const HatchRear(lowZ: 0.47, y0: 0.52),
+  tail: const [(0.504, 3.372, 0.655), (0.98, 3.36, 0.675)],
+  tailLamp: (z0: 0.5, z1: 0.63, y0: 0.53, y1: 0.72),
+  rearFootS: 3.36,
+  rearFootY: 0.98,
+  backTopS: 3.3,
+  windows: const [(2.7, 3.21)],
+  pillarC: 0.15,
+  cabin: const ShellCabin(
+    floorY: 0.3,
+    headlinerY: 1.585,
+    trimZ: 0.57,
+    bulkheadS: 0.705,
+    endS: 3.3,
+    hips: [1.55, 2.4],
+    hipZ: 0.31,
+    hipY: 0.62,
+    cushionY: 0.54,
+    dashS: 1.0,
+    dashTopY: 0.93,
+    wheelS: 1.16,
+    wheelY: 0.95,
+    columnY0: 0.71,
+  ),
+  plateFY: 0.36,
+  plateRY: 0.64,
+  exhaustZ: -0.42,
+  bay: (0.1, 0.685, 0.27, 0.85, 0.52),
+);
