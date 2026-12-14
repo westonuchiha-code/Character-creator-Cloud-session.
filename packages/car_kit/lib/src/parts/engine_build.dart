@@ -889,6 +889,8 @@ class _Build {
           Vector3(xs + 0.11, top, 0.22),
           _alloy,
         );
+        // (The shaft starts at the casing's face toward the rear axle.)
+        shaftFrom = xs + (plan.rear.hub.x < xs ? -0.113 : 0.113);
       } else if (long) {
         // (Driving the rear wheels from ahead of them: in line.)
         sump.box(

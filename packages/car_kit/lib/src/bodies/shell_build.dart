@@ -1768,9 +1768,14 @@ class _Build {
         toward: _fwd,
       );
       if (b1 - j1 > 0.03) {
+        // (Over a seat box: from its top, clear of the wheel wells.)
+        final foot = switch (C.seatBox) {
+          (final bs, final by) when bs <= j1 => by,
+          _ => fy,
+        };
         c.quad(
-          p(j1, fy, tz),
-          p(b1, fy, tz),
+          p(j1, foot, tz),
+          p(b1, foot, tz),
           p(b1, trimY, tz),
           p(j1, trimY, tz),
           _plastic,

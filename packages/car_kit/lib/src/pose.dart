@@ -18,10 +18,15 @@ class CarPose {
   /// The id of the cover over an engine that is not under a bonnet.
   static const engineCover = 'engineCover';
 
-  /// Doors, bonnet, hatch and engine cover fully open.
+  /// Doors, bonnet, hatch and engine cover fully open (a body with two
+  /// doors a side: 'door.front.right', 'door.rear.right' and so on).
   static const allOpen = CarPose({
     'door.right': 1,
     'door.left': 1,
+    'door.front.right': 1,
+    'door.front.left': 1,
+    'door.rear.right': 1,
+    'door.rear.left': 1,
     'bonnet': 1,
     'hatch': 1,
     engineCover: 1,
