@@ -142,6 +142,7 @@ no extras nobody asked for; pictures sent as soon as they exist.
   wt-utensilmoves), gear/shield holding fixes, the vape wand moves, and more.
 
 ## Status log (newest first)
+- 2026-12-14: Owner: finish all cars at once. Fable designs the Roadster, Gullwing Coupe, Micro Van, Retro Coupe and Kei 4x4 in parallel (own worktrees), plus the Tall Wagon; design and look ONLY, then stop. Opus/Sonnet then merge, fit parts and fix tests. Owner: Fable only where needed.
 - 2026-12-14: Owner: get started and finish the cars. Fable designs ONE car at a time (moderate, no big job): Tall Wagon started, design only; it waits for the Kei Van commit before touching shared files. Then Opus/Sonnet fit it.
 - 2026-12-14: Cars: Kei Van finishes with Opus (already paid). The other 6 cars would be a big Fable job (design first, per CLAUDE.md); owner did NOT approve it. Cars wait; the main work comes first.
 - 2026-12-14: Owner said yes: Opus tries ONE car (Kei Van) on the shared shell builder, from review/refs/cars photos, to show cost and look. Fable only for what Opus cannot do well, and only after asking the owner.
