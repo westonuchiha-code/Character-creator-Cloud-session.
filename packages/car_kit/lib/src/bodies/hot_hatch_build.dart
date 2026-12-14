@@ -497,27 +497,8 @@ class _Build {
       _none,
       toward: out,
     );
-    // The mirror: a stalk on the frame's front corner, the housing, the
-    // glass facing back.
-    final mirror = f('mirror.$name', mover: id, extra: true);
-    final z0 = _S.glassZ(0.86) + 0.002;
-    mirror.box(
-      p(0.945, 0.845, z0),
-      p(0.985, 0.875, 0.672),
-      _trim,
-      skip: const {'-z', '+z'},
-    );
-    mirror.box(p(0.93, 0.83, 0.672), p(1.0, 0.925, 0.8), _trim);
-    mirror.face(
-      [
-        p(1.003, 0.912, 0.685),
-        p(1.003, 0.912, 0.787),
-        p(1.003, 0.843, 0.787),
-        p(1.003, 0.843, 0.685),
-      ],
-      Fitted(Atlas.mirror),
-      toward: _aft,
-    );
+    // (The mirrors are the aero parts': parts/aero_build.dart, from the
+    // mirror mounts.)
   }
 
   // --- The wheel wells --------------------------------------------------

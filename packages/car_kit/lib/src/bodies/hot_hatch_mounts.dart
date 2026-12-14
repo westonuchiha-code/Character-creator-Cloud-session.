@@ -185,21 +185,28 @@ List<CarMount> hotHatchMounts() {
       normal: Vector3(0.16 / (b1 - b0), 1, 0)..normalize(),
       hingeFrom: b(b1, -bz),
       hingeTo: b(b1, bz),
+      // (As its skin is cut: crowned to 0.3 out, then down to its edge.)
+      crown: const [(0, 0.012), (0.3, 0.01), (bz, 0)],
     ),
   );
-  // The roof's flat middle, and its back edge with the hatch's top
-  // (where a wing's legs stand).
-  Vector3 r(double s, double z) => _S.at(s, _S.roofY(s, z), z);
+  // The roof's flat middle (its edges where the skin is cut, so a rack's
+  // feet find its crown), and the hatch's top behind it (where a wing's
+  // legs stand: it lifts with the hatch).
+  Vector3 r(double s, double z) => s == _S.headerS
+      ? _S.at(_S.screenS(_S.roofY(s, z)), _S.roofY(s, z), z)
+      : _S.at(s, _S.roofY(s, z), z);
+  const rows = [_S.headerS, 1.9, 2.6, _S.roofRearS];
+  const deckS = _S.roofRearS + 0.006, deckY = 1.335;
+  Vector3 deckF(double z) => _S.at(deckS, _S.roofY(_S.roofRearS, z) - 0.004, z);
+  Vector3 deckR(double z) => _S.at(_S.hatchS(deckY), deckY, z);
   out
     ..add(
       PanelMount(
         MountKind.roof,
         CarSide.centre,
         outline: [
-          r(_S.headerS, -0.5),
-          r(_S.headerS, 0.5),
-          r(_S.roofRearS, 0.5),
-          r(_S.roofRearS, -0.5),
+          for (final s in rows) r(s, -0.5),
+          for (final s in rows.reversed) r(s, 0.5),
         ],
         normal: up,
       ),
@@ -209,12 +216,10 @@ List<CarMount> hotHatchMounts() {
         MountKind.deck,
         CarSide.centre,
         outline: [
-          r(2.9, -0.5),
-          r(2.9, 0.5),
-          _S.at(_S.hatchS(1.335), 1.335, 0.5),
-          _S.at(_S.hatchS(1.335), 1.335, -0.5),
+          for (final z in [-0.54, -0.5, 0.5, 0.54]) deckF(z),
+          for (final z in [0.54, 0.5, -0.5, -0.54]) deckR(z),
         ],
-        normal: up,
+        normal: Vector3(0.63, 0.78, 0),
       ),
     );
 
@@ -231,6 +236,7 @@ List<CarMount> hotHatchMounts() {
   // The doors: the cut on the shell, hinged at the front edge.
   const d0 = _S.doorS0, d1 = _S.doorS1, dy = _S.doorY0;
   final t0 = _S.beltY(d0);
+  Vector3 g(double s, double y) => _S.at(s, y, _S.glassZ(y));
   pair(
     DoorMount(
       MountKind.door,
@@ -246,6 +252,12 @@ List<CarMount> hotHatchMounts() {
       hingeFrom: _S.at(d0, dy, _S.w2),
       hingeTo: _S.at(d0, t0, _S.w2),
       openAngle: _S.doorOpen,
+      glass: [
+        g(_S.frameFrontS(t0 + 0.003) + 0.04, t0 + 0.003),
+        g(d1 - 0.035, _S.beltY(d1 - 0.035) + 0.003),
+        g(d1 - 0.035, _S.glassTopY),
+        g(_S.frameFrontS(_S.glassTopY) + 0.04, _S.glassTopY),
+      ],
     ),
   );
 
@@ -272,6 +284,13 @@ List<CarMount> hotHatchMounts() {
       hingeFrom: _S.at(_S.roofRearS + 0.006, 1.36, -_S.hatchZ(top)),
       hingeTo: _S.at(_S.roofRearS + 0.006, 1.36, _S.hatchZ(top)),
       openAngle: _S.hatchOpen,
+      // (The back glass, inside its rails.)
+      glass: [
+        hi(0.9, -(_S.hatchZ(0.9) - 0.04)),
+        hi(0.9, _S.hatchZ(0.9) - 0.04),
+        hi(1.3, _S.hatchZ(1.3) - 0.04),
+        hi(1.3, -(_S.hatchZ(1.3) - 0.04)),
+      ],
     ),
   );
 

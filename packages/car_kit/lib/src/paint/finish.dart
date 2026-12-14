@@ -314,7 +314,9 @@ class Coat {
 }
 
 /// Whether the page texel ([u], [v]) (texels) is body paint: the panels'
-/// world-space regions, the door jambs and the bay.
+/// world-space regions, the door jambs and the bay, and the aero parts'
+/// tiles (painted with the body when that is their finish: only then
+/// are their pieces baked).
 bool isPaintTexel(double u, double v) {
   bool inside(Tex t) => u >= t.x && u < t.x + t.w && v >= t.y && v < t.y + t.h;
   return inside(Atlas.sideR) ||
@@ -322,7 +324,9 @@ bool isPaintTexel(double u, double v) {
       inside(Atlas.top) ||
       inside(Atlas.front) ||
       inside(Atlas.back) ||
-      inside(Atlas.jamb);
+      inside(Atlas.jamb) ||
+      inside(Atlas.aero) ||
+      inside(Atlas.rivet);
 }
 
 /// Bakes [coat]'s answer to the light into the vertex colours of the

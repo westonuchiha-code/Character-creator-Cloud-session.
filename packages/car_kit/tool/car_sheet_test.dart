@@ -24,8 +24,14 @@
 //               finished face kits beside a person, the grey boxes with
 //               a kit (ONLY=front or rear draws one sheet)
 //
+//   aero_parts.png, aero_builds.png  sides and aero (MODE=aero): every
+//               option of every slot on the Hot Hatch, the overfenders
+//               with the wider wheels they allow; then finished builds
+//               beside a person, the panels open, the grey boxes
+//               (ONLY=parts or builds draws one sheet)
+//
 //   flutter test tool/car_sheet_test.dart --dart-define=OUT=/some/dir
-//   (MODE=scale, hatch, wheels, paint or kits; later steps add their own)
+//   (MODE=scale, hatch, wheels, paint, kits or aero)
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -152,6 +158,7 @@ void main() {
     if (mode == 'wheels') return _wheelsSheet(out);
     if (mode == 'paint') return _paintSheet(out);
     if (mode == 'kits') return _kitSheets(out);
+    if (mode == 'aero') return _aeroSheets(out);
     if (mode != 'scale') return;
 
     final person = await buildFacet(keiDesign.toSpec(), look: FacetLook.clean);
@@ -1764,6 +1771,595 @@ Future<void> _kitSheets(String out) async {
             -0.22,
             3.4,
             Vector3(0.2, 0.75, -0.2),
+            Vector3(b.length / 2 + 0.1, 0, -(b.width / 2 + 0.7)),
+          ),
+        };
+        final scene =
+            Scene(
+                sky: _bg,
+                fogNear: 150,
+                fogFar: 200,
+                ambient: 0xFF9098A0,
+                sunDirection: Vector3(-0.5, -1, -0.45),
+              )
+              ..root.add(floor)
+              ..root.add(c.root);
+        if (personAt != null) {
+          person.root
+            ..position = personAt
+            ..rotation = Quaternion.axisAngle(Vector3(0, 1, 0), yaw);
+          scene.root.add(person.root);
+        }
+        const fov = 14.0;
+        final cam = Camera(yaw: yaw, pitch: pitch, fov: fov, near: 0.1);
+        cam.position =
+            target -
+            cam.forward * (span / 2 / math.tan(fov / 2 * math.pi / 180));
+        canvas.save();
+        canvas.translate(x, top + label);
+        canvas.clipRect(ui.Rect.fromLTWH(0, 0, cw - 2, ch - 2));
+        renderer.paint(canvas, ui.Size(cw - 2, ch - 2), scene, cam, ps1);
+        canvas.restore();
+        renderer.clearCache();
+        c.dispose();
+      }
+      y += rowH * ((cells.length + cols - 1) ~/ cols);
+    }
+    final img = await rec.endRecording().toImage(w.round(), h.round());
+    final png = await img.toByteData(format: ui.ImageByteFormat.png);
+    File('$out/$file.png').writeAsBytesSync(png!.buffer.asUint8List());
+  }
+  person.dispose();
+}
+
+/// A cell of the aero sheets: its name, the car, the view, a note, and
+/// whether its doors, bonnet and hatch stand open.
+typedef AeroCell = (String, CarDesign, String, String, bool);
+
+/// The sides and aero sheets (step 6): aero_parts.png and
+/// aero_builds.png.
+Future<void> _aeroSheets(String out) async {
+  const only = String.fromEnvironment('ONLY');
+  const cols = 6, cw = 360.0, ch = 270.0, label = 40.0, title = 34.0;
+  const ps1 = RenderOptions(fog: false);
+  final person = await buildFacet(keiDesign.toSpec(), look: FacetLook.ps1);
+  final floor = Node(
+    name: 'floor',
+    mesh: planeMesh(200, 200, split: 20),
+    material: Surface(color: _floor, lit: false, fogged: false),
+    layer: -2,
+  );
+  const base = {
+    'twoTone': 'mono',
+    'paintFinish': 'solid',
+    'trimStyle': 'plastic',
+  };
+  const teal = {'paint': 0xFF2BA8A4, 'accent': 0xFFF2D640};
+  CarDesign asked(
+    Map<String, String> parts, {
+    Map<String, int> colors = teal,
+    CarColorway? way,
+    String body = 'hotHatch',
+  }) {
+    var d = CarDesign(parts: {'body': body, ...base});
+    if (way != null) d = way.applyTo(d);
+    return d.copyWith(
+      parts: {...d.parts, ...parts},
+      colors: {...d.colors, if (way == null) ...colors},
+    );
+  }
+
+  CarDesign car(
+    Map<String, String> parts, {
+    Map<String, int> colors = teal,
+    CarColorway? way,
+    String body = 'hotHatch',
+  }) => CarKit.repair(asked(parts, colors: colors, way: way, body: body));
+
+  final stockTris = buildCarModel(car(const {})).triangleCount;
+  List<AeroCell> slotRow(
+    String slot,
+    String view, [
+    Map<String, String> more = const {},
+  ]) => [
+    for (final o in CarKit.slot(slot)!.options)
+      (o.label, car({...more, slot: o.id}), view, o.note, false),
+  ];
+  final ways = CarKit.hatchColorways;
+  CarColorway way(String name) => ways.firstWhere((w) => w.label == name);
+
+  // The widest wheel each overfender takes (and what stock arches say
+  // to it).
+  const wide = {
+    'tyreWidth': '195',
+    'wheelSize': '14',
+    'offset': 'out35',
+    'rim': 'deepDish',
+  };
+  String fitNote(Map<String, String> parts) {
+    final d = asked(parts);
+    final p = CarKit.wheelFit(d);
+    final w = CarKit.wheelsOf(d);
+    final what =
+        '${(w.width * 1000).round()} mm tyres, '
+        '${(w.offset * 1000).round()} mm out';
+    return p.isEmpty ? '$what: fits' : '$what: ${p.first.message}';
+  }
+
+  final builds = <(String, Map<String, String>, CarColorway)>[
+    (
+      'Time attack',
+      {
+        'bumperF': 'aero',
+        'grille': 'intercooler',
+        'towHook': 'strap',
+        'bumperR': 'diffuser',
+        'exhaust': 'oval',
+        'skirts': 'aero',
+        'overfenders': 'riveted',
+        'mirrors': 'aero',
+        'bonnet': 'ventedRace',
+        'wing': 'gtHigh',
+        'aeroFinish': 'carbon',
+        'ride': 'lowered',
+        'rim': 'spoke5',
+        'wheelSize': '14',
+        'tyreWidth': '195',
+        'offset': 'out35',
+        'tyre': 'slick',
+        'brakes': 'big',
+      },
+      way('Arcade Night'),
+    ),
+    (
+      'Kei rally',
+      {
+        'bumperF': 'rally',
+        'grille': 'mesh',
+        'fogLamps': 'roundYellow',
+        'towHook': 'strap',
+        'headlights': 'roundTwin',
+        'exhaust': 'singleRound',
+        'skirts': 'stepBar',
+        'bonnet': 'pins',
+        'wing': 'roofLip',
+        'roofRack': 'podRack',
+        'rim': 'rally8',
+      },
+      way('Tricolour'),
+    ),
+    (
+      'Off-road',
+      {
+        'bumperF': 'bullBar',
+        'grille': 'mesh',
+        'towHook': 'steel',
+        'bumperR': 'towHitch',
+        'exhaust': 'highExit',
+        'skirts': 'rockSliders',
+        'overfenders': 'offroad',
+        'roofRack': 'basket',
+        'snorkel': 'snorkel',
+        'ride': 'lifted',
+        'tyre': 'offroad',
+        'tyreWidth': '185',
+        'offset': 'out20',
+      },
+      way('Olive Tangerine'),
+    ),
+    (
+      'Classic',
+      {
+        'bumperF': 'steelBar',
+        'grille': 'chromeRetro',
+        'headlights': 'roundSingle',
+        'taillights': 'round',
+        'exhaust': 'singleRound',
+        'mirrors': 'fender',
+        'wing': 'ducktail',
+        'louvres': 'slats',
+        'aeroFinish': 'black',
+        'skirts': 'plain',
+        'trimStyle': 'chrome',
+        'rim': 'mesh',
+      },
+      way('Seafoam Coral'),
+    ),
+    (
+      'Street',
+      {
+        'bumperF': 'lip',
+        'grille': 'slats',
+        'headlights': 'slant',
+        'taillights': 'smoked',
+        'bumperR': 'diffuser',
+        'exhaust': 'twin',
+        'skirts': 'plain',
+        'overfenders': 'bubble',
+        'mirrors': 'aero',
+        'visors': 'smoke',
+        'bonnet': 'scoop',
+        'wing': 'roofLip',
+        'ride': 'lowered',
+        'rim': 'deepDish',
+        'wheelSize': '14',
+        'tyreWidth': '185',
+        'offset': 'out20',
+      },
+      way('Midnight Cherry'),
+    ),
+    (
+      'Drift',
+      {
+        'bumperF': 'aero',
+        'grille': 'delete',
+        'lightCovers': 'yellow',
+        'exhaust': 'singleRound',
+        'skirts': 'aero',
+        'overfenders': 'riveted',
+        'mirrors': 'aero',
+        'bonnet': 'twinVents',
+        'wing': 'swanNeck',
+        'louvres': 'slats',
+        'roofRack': 'lightBar',
+        'aeroFinish': 'black',
+        'ride': 'slammed',
+        'camber': 'stance',
+        'rim': 'split5',
+        'wheelSize': '14',
+        'tyreWidth': '185',
+        'offset': 'out35',
+        'tyre': 'stretched',
+      },
+      way('Grape Soda'),
+    ),
+  ];
+  const greyAero = {
+    'skirts': 'aero',
+    'overfenders': 'riveted',
+    'mirrors': 'aero',
+    'visors': 'smoke',
+    'bonnet': 'scoop',
+    'wing': 'gtLow',
+    'louvres': 'slats',
+    'roofRack': 'podRack',
+    'aeroFinish': 'black',
+  };
+  const greyAero2 = {
+    'skirts': 'rockSliders',
+    'overfenders': 'offroad',
+    'mirrors': 'fender',
+    'visors': 'smoke',
+    'bonnet': 'twinVents',
+    'wing': 'ducktail',
+    'roofRack': 'basket',
+    'snorkel': 'snorkel',
+    'aeroFinish': 'carbon',
+  };
+  String swaps(String body, Map<String, String> parts) {
+    final b = carBody(body)!;
+    final no = [
+      for (final e in parts.entries)
+        if (CarKit.slot(e.key)!.option(e.value) case final o?)
+          if (CarKit.fitProblem(o, b) case final why?) '${o.label}: $why',
+    ];
+    return no.isEmpty ? 'everything fits' : 'no ${no.join('; no ')}';
+  }
+
+  final sheets = <(String, String, List<(String, List<AeroCell>)>)>[
+    (
+      'aero_parts',
+      'Car Creator, step 6: sides and aero, every option',
+      [
+        ('Side skirts', slotRow('skirts', 'sill')),
+        (
+          'Overfenders (they widen the arches: the wheel fit lets wider '
+              'wheels and more offset)',
+          [
+            ...slotRow('overfenders', 'arch'),
+            for (final o in Overfenders.values)
+              (
+                '${o.label}: 195 mm tyres, 35 mm out, as asked',
+                asked({...wide, 'overfenders': o.name}),
+                'archWide',
+                fitNote({...wide, 'overfenders': o.name}),
+                false,
+              ),
+            (
+              'Riveted, carbon',
+              car({'overfenders': 'riveted', 'aeroFinish': 'carbon'}),
+              'arch',
+              '',
+              false,
+            ),
+            (
+              'Riveted, rear arch',
+              car({'overfenders': 'riveted', ...wide}),
+              'archRear',
+              '',
+              false,
+            ),
+          ],
+        ),
+        (
+          'Mirrors (the glass turned to the driver: right-hand drive, '
+              'then left-hand drive)',
+          [
+            ...slotRow('mirrors', 'mirror'),
+            for (final o in Mirrors.values)
+              (
+                '${o.label}, left-hand drive',
+                car({'mirrors': o.name, 'drive': 'lhd'}),
+                'mirrorTop',
+                '',
+                false,
+              ),
+          ],
+        ),
+        ('Window visors', slotRow('visors', 'visor')),
+        (
+          'Bonnet',
+          [
+            ...slotRow('bonnet', 'bonnet'),
+            (
+              'Vented race, carbon',
+              car({'bonnet': 'ventedRace', 'aeroFinish': 'carbon'}),
+              'bonnet',
+              '',
+              false,
+            ),
+          ],
+        ),
+        ('Wing', slotRow('wing', 'wing')),
+        (
+          'Wing, other finishes',
+          [
+            for (final (w, f) in [
+              ('gtHigh', 'carbon'),
+              ('swanNeck', 'carbon'),
+              ('ducktail', 'black'),
+              ('gtLow', 'black'),
+            ])
+              (
+                '${Wing.values.byName(w).label}, $f',
+                car({'wing': w, 'aeroFinish': f}),
+                'wing',
+                '',
+                false,
+              ),
+          ],
+        ),
+        (
+          'Rear window louvres',
+          [
+            ...slotRow('louvres', 'louvre'),
+            (
+              'Slats, black',
+              car({'louvres': 'slats', 'aeroFinish': 'black'}),
+              'louvre',
+              '',
+              false,
+            ),
+          ],
+        ),
+        ('Roof (lamps unlit)', slotRow('roofRack', 'roof')),
+        ('Snorkel', slotRow('snorkel', 'snorkel')),
+      ],
+    ),
+    (
+      'aero_builds',
+      'Car Creator, step 6: finished builds, open panels, grey boxes',
+      [
+        (
+          'Builds beside a person',
+          [
+            for (final (name, parts, w) in builds)
+              (name, car(parts, way: w), 'full', '', false),
+          ],
+        ),
+        (
+          'The same, from behind',
+          [
+            for (final (name, parts, w) in builds)
+              (name, car(parts, way: w), 'fullRear', '', false),
+          ],
+        ),
+        (
+          'The same, from the side',
+          [
+            for (final (name, parts, w) in builds)
+              (name, car(parts, way: w), 'side', '', false),
+          ],
+        ),
+        (
+          'Doors, bonnet and hatch open: what stands on a panel moves '
+              'with it',
+          [
+            for (final (name, parts, w) in builds)
+              (name, car(parts, way: w), 'open', '', true),
+          ],
+        ),
+        (
+          'Open, from behind',
+          [
+            for (final (name, parts, w) in builds)
+              (name, car(parts, way: w), 'openRear', '', true),
+          ],
+        ),
+        (
+          'The grey boxes with aero parts (rough: parts stand on the '
+              'box\'s faces; what a body has no room for is swapped by '
+              'repair, and says why)',
+          [
+            for (final b in carBodies.skip(1))
+              (
+                b.label,
+                car(b.id.hashCode.isEven ? greyAero : greyAero2, body: b.id),
+                'grey',
+                swaps(b.id, b.id.hashCode.isEven ? greyAero : greyAero2),
+                false,
+              ),
+          ],
+        ),
+        (
+          'The grey boxes, from behind',
+          [
+            for (final b in carBodies.skip(1))
+              (
+                b.label,
+                car(b.id.hashCode.isEven ? greyAero : greyAero2, body: b.id),
+                'greyRear',
+                '',
+                false,
+              ),
+          ],
+        ),
+      ],
+    ),
+  ];
+
+  final renderer = Renderer();
+  for (final (file, heading, sections) in sheets) {
+    if (only.isNotEmpty && !file.endsWith(only)) continue;
+    final rowH = label + ch;
+    var h = 64.0;
+    for (final (_, cells) in sections) {
+      h += title + rowH * ((cells.length + cols - 1) ~/ cols);
+    }
+    const w = cw * cols;
+    final rec = ui.PictureRecorder();
+    final canvas = ui.Canvas(rec);
+    canvas.drawRect(
+      ui.Rect.fromLTWH(0, 0, w, h),
+      ui.Paint()..color = const ui.Color(_bg),
+    );
+    _text(canvas, heading, 12, 10, size: 19);
+    _text(
+      canvas,
+      'PS1 look, on the Hot Hatch (stock: $stockTris triangles). Every part is '
+      'built from the body\'s mounts alone. Under each name: the whole '
+      'car\'s triangles (and the change from stock).',
+      12,
+      38,
+      size: 13,
+    );
+    var y = 64.0;
+    for (final (name, cells) in sections) {
+      _text(canvas, name, 12, y + 8, size: 15);
+      y += title;
+      for (final (i, (what, d, view, note, open)) in cells.indexed) {
+        final x = (i % cols) * cw, top = y + (i ~/ cols) * rowH;
+        final c = await instantiateCar(
+          view == 'archWide' ? buildCarModelAsAsked(d) : buildCarModel(d),
+        );
+        if (open) c.pose = CarPose.allOpen;
+        final m = c.model;
+        final b = m.body;
+        final lift = m.lift;
+        final tris = m.triangleCount;
+        final own = buildCarModel(car(const {}, body: d.body)).triangleCount;
+        _text(canvas, what, x + 8, top + 3, size: 12);
+        _text(
+          canvas,
+          '$tris tris (${tris - own >= 0 ? '+' : ''}${tris - own})'
+          '${note.isEmpty ? '' : '. $note'}',
+          x + 8,
+          top + 20,
+          size: 10,
+          color: 0xFFDADADF,
+          width: cw - 16,
+        );
+        final nx = b.length / 2, hw = b.width / 2;
+        final (yaw, pitch, span, target, personAt) = switch (view) {
+          'sill' => (0.5, -0.1, 2.0, Vector3(-0.1, 0.25 + lift, hw), null),
+          'arch' => (0.45, -0.1, 1.15, Vector3(nx - 0.55, 0.36, hw), null),
+          'archWide' => (0.8, -0.12, 1.15, Vector3(nx - 0.5, 0.36, hw), null),
+          'archRear' => (-0.6, -0.1, 1.25, Vector3(-nx + 0.45, 0.36, hw), null),
+          'mirror' => (
+            0.75,
+            -0.2,
+            1.25,
+            Vector3(nx - 0.75, 0.85 + lift, hw - 0.05),
+            null,
+          ),
+          'mirrorTop' => (
+            math.pi / 2,
+            -0.55,
+            2.0,
+            Vector3(nx - 0.75, 0.85 + lift, 0),
+            null,
+          ),
+          'visor' => (
+            0.45,
+            -0.12,
+            1.15,
+            Vector3(nx - 1.45, 1.05 + lift, hw - 0.1),
+            null,
+          ),
+          'bonnet' => (
+            math.pi / 2 - 0.55,
+            -0.5,
+            1.6,
+            Vector3(nx - 0.4, 0.72 + lift, 0),
+            null,
+          ),
+          'wing' => (
+            -math.pi / 2 + 0.7,
+            -0.2,
+            1.7,
+            Vector3(-nx + 0.3, 1.25 + lift, 0),
+            null,
+          ),
+          'louvre' => (
+            -math.pi / 2 + 0.5,
+            -0.25,
+            1.5,
+            Vector3(-nx + 0.15, 1.05 + lift, 0),
+            null,
+          ),
+          'roof' => (
+            math.pi / 2 - 0.7,
+            -0.3,
+            2.3,
+            Vector3(0, 1.3 + lift, 0),
+            null,
+          ),
+          'snorkel' => (
+            math.pi - 0.9,
+            -0.2,
+            1.6,
+            Vector3(nx - 0.9, 1.0 + lift, -hw),
+            null,
+          ),
+          'side' => (0.0, -0.04, 3.9, Vector3(0, 0.75, 0), null),
+          'open' => (math.pi / 4, -0.24, 4.3, Vector3(0.1, 0.95, 0), null),
+          'openRear' => (
+            -math.pi / 2 - 0.75,
+            -0.24,
+            4.3,
+            Vector3(-0.1, 0.95, 0),
+            null,
+          ),
+          'grey' => (math.pi / 4, -0.24, 4.0, Vector3(0, 0.8, 0), null),
+          'greyRear' => (
+            -math.pi / 2 - 0.75,
+            -0.24,
+            4.0,
+            Vector3(0, 0.8, 0),
+            null,
+          ),
+          'fullRear' => (
+            -math.pi / 2 - 0.75,
+            -0.22,
+            3.6,
+            Vector3(-0.2, 0.8, 0.2),
+            Vector3(-(b.length / 2 + 0.1), 0, b.width / 2 + 0.7),
+          ),
+          _ => (
+            math.pi / 4,
+            -0.22,
+            3.6,
+            Vector3(0.2, 0.8, -0.2),
             Vector3(b.length / 2 + 0.1, 0, -(b.width / 2 + 0.7)),
           ),
         };

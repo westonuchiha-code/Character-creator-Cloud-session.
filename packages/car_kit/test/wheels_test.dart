@@ -141,8 +141,9 @@ void main() {
       // In words, with how far.
       final why = CarKit.wheelFit(_car('hotHatch', {'tyre': 'offroad'}));
       expect(why.single.message, startsWith('Too tall for the arches by '));
-      expect(why.single.message, contains('overfenders'));
+      expect(why.single.message, contains('ride height'));
       final v = CarKit.validate(_car('hotHatch', {'offset': 'out35'}));
+      expect(v.single, contains('overfenders'));
       expect(v.single, startsWith('Wheels on the Hot Hatch: Sticks out'));
     });
 

@@ -339,6 +339,7 @@ class PanelMount extends CarMount {
     required this.normal,
     this.hingeFrom,
     this.hingeTo,
+    this.crown = const [],
   });
 
   /// The outline, in order round the area.
@@ -347,6 +348,24 @@ class PanelMount extends CarMount {
   /// Out of the surface (unit).
   final Vector3 normal;
   final Vector3? hingeFrom, hingeTo;
+
+  /// How far the panel stands over its outline across the car (a crowned
+  /// bonnet): (how far from the middle, how high), from the middle out;
+  /// straight between them. Empty: flat.
+  final List<(double, double)> crown;
+
+  /// The panel's height over its outline [z] from the middle.
+  double crownAt(double z) {
+    if (crown.isEmpty) return 0;
+    final a = z.abs();
+    if (a <= crown.first.$1) return crown.first.$2;
+    for (var i = 0; i + 1 < crown.length; i++) {
+      final (z0, h0) = crown[i];
+      final (z1, h1) = crown[i + 1];
+      if (a <= z1) return h0 + (h1 - h0) * (a - z0) / (z1 - z0);
+    }
+    return crown.last.$2;
+  }
 
   @override
   List<Vector3> get points => outline;
@@ -359,6 +378,7 @@ class PanelMount extends CarMount {
     normal: _mz(normal),
     hingeFrom: hingeFrom == null ? null : _mz(hingeFrom!),
     hingeTo: hingeTo == null ? null : _mz(hingeTo!),
+    crown: crown,
   );
 }
 
@@ -401,9 +421,15 @@ class DoorMount extends CarMount {
     required this.hingeTo,
     required this.openAngle,
     this.slide = 0,
+    this.glass = const [],
     super.tag,
   });
   final DoorKind door;
+
+  /// The window in it, on the panel's outer face: its foot (front, back;
+  /// a hatch's: left, right), then its top (back, front; a hatch's:
+  /// right, left). Empty: it has none.
+  final List<Vector3> glass;
 
   /// The cut line on the shell, in order round the panel.
   final List<Vector3> cut;
@@ -416,7 +442,7 @@ class DoorMount extends CarMount {
   final double slide;
 
   @override
-  List<Vector3> get points => [...cut, hingeFrom, hingeTo];
+  List<Vector3> get points => [...cut, ...glass, hingeFrom, hingeTo];
 
   @override
   DoorMount mirrored() => DoorMount(
@@ -428,6 +454,7 @@ class DoorMount extends CarMount {
     hingeTo: _mz(hingeTo),
     openAngle: openAngle,
     slide: slide,
+    glass: _mzs(glass),
     tag: tag,
   );
 }

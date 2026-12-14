@@ -3,6 +3,9 @@
 // Hatch (shut and open, both drives for the first) and on each grey box
 // (repaired to what it takes). Each car is judged whole and close round
 // its nose and its tail; no two triangles may lie flat on each other.
+// The sides and aero the same way: combos that between them use every
+// aero option, on every body, shut and open; on the Hot Hatch close
+// round each add-on too (a grey box is a few big faces: judged whole).
 // FLUSH_OUT=<file> writes the numbers there too.
 import 'dart:io';
 
@@ -93,6 +96,79 @@ const kits = <String, Map<String, String>>{
     'ride': 'slammed',
   },
 };
+
+/// Sides and aero that between them use every option of every aero slot.
+const aeros = <String, Map<String, String>>{
+  'track': {
+    'skirts': 'aero',
+    'overfenders': 'riveted',
+    'mirrors': 'aero',
+    'bonnet': 'ventedRace',
+    'wing': 'gtHigh',
+    'aeroFinish': 'carbon',
+    'ride': 'lowered',
+  },
+  'street': {
+    'skirts': 'plain',
+    'overfenders': 'bubble',
+    'visors': 'smoke',
+    'bonnet': 'scoop',
+    'wing': 'roofLip',
+    'louvres': 'slats',
+    'roofRack': 'lightBar',
+  },
+  'offroad': {
+    'skirts': 'rockSliders',
+    'overfenders': 'offroad',
+    'bonnet': 'pins',
+    'roofRack': 'basket',
+    'snorkel': 'snorkel',
+    'aeroFinish': 'black',
+    'ride': 'lifted',
+  },
+  'classic': {
+    'skirts': 'stepBar',
+    'mirrors': 'fender',
+    'bonnet': 'twinVents',
+    'wing': 'ducktail',
+    'louvres': 'slats',
+    'roofRack': 'rack',
+  },
+  'drift': {
+    'skirts': 'aero',
+    'overfenders': 'riveted',
+    'mirrors': 'aero',
+    'bonnet': 'twinVents',
+    'wing': 'swanNeck',
+    'roofRack': 'podRack',
+    'aeroFinish': 'black',
+    'ride': 'slammed',
+    'tyre': 'stretched',
+  },
+  'cruiser': {
+    'visors': 'smoke',
+    'wing': 'gtLow',
+    'roofRack': 'lightBar',
+    'snorkel': 'snorkel',
+  },
+};
+
+/// Wrong pixels per 10000 at most with only one add-on in the picture
+/// (the rear flares' legs lie along the bumper's corners: 16 to 20).
+const _closeLimit = 22;
+
+/// The add-ons looked at close up (the first piece of each).
+const _addOns = [
+  'skirt',
+  'flare.front',
+  'flare.rear',
+  'mirror',
+  'bonnet.',
+  'rearWing',
+  'louvres',
+  'roof.',
+  'snorkel',
+];
 
 /// The bumper at one [end] of a car (the kit's, or the body's own).
 Node? _bumper(Map<String, Node> parts, String end) {
@@ -186,4 +262,83 @@ void main() {
     print(out);
     expect(bad, isEmpty, reason: bad.join('\n'));
   }, timeout: const Timeout(Duration(minutes: 30)));
+
+  test('the aero combos between them use every option', () {
+    for (final s in CarKit.aeroSlots) {
+      for (final o in s.options) {
+        expect(
+          aeros.values.any((k) => (k[s.id] ?? s.options.first.id) == o.id),
+          isTrue,
+          reason: '${s.id}.${o.id}',
+        );
+      }
+    }
+  });
+
+  test('every aero combo draws in order', () async {
+    final out = StringBuffer();
+    final bad = <String>[];
+    final seen = <CarDesign>{};
+    for (final b in carBodies) {
+      for (final e in aeros.entries) {
+        for (final drive in Drive.values) {
+          // (Left-hand drive: mirrors, visors and the snorkel change
+          // sides; the Hot Hatch shows it.)
+          if (drive == Drive.lhd &&
+              (b.id != 'hotHatch' || !e.value.containsKey('snorkel'))) {
+            continue;
+          }
+          final d = CarKit.repair(
+            CarDesign(parts: {'body': b.id, 'drive': drive.name, ...e.value}),
+          );
+          if (!seen.add(d)) continue;
+          final car = await buildCar(d);
+          final scene = Scene(sky: 0xFF000000)..root.add(car.root);
+          final parts = car.root.byName();
+          for (final pose in [
+            CarPose.shut,
+            if (car.model.movers.isNotEmpty) CarPose.allOpen,
+          ]) {
+            car.pose = pose;
+            final name =
+                '${b.id}.${e.key}.${drive.name}.'
+                '${pose == CarPose.shut ? 'shut' : 'open'}';
+            final results = [
+              flushCheck(name, scene, subject: car.root),
+              // Close round each add-on.
+              for (final start
+                  in b.id == 'hotHatch' ? _addOns : const <String>[])
+                for (final part
+                    in parts.entries
+                        .where((p) => p.key.startsWith(start))
+                        .take(1))
+                  flushCheck(
+                    '$name.${part.key}',
+                    scene,
+                    subject: part.value,
+                    views: flushViews(pitches: const [-0.25, 0.1], turns: 8),
+                  ),
+            ];
+            final cop = coplanarLayers(car.root).values
+                .fold(0.0, (a, b) => a + b);
+            out.writeln(
+              '$name\t'
+              '${[for (final r in results) r.per10k.toStringAsFixed(1)].join('\t')}\t'
+              '${(cop * 1e4).toStringAsFixed(2)}',
+            );
+            for (final (i, r) in results.indexed) {
+              if (r.per10k > (i == 0 ? _limit : _closeLimit)) bad.add('$r');
+            }
+            if (cop > 0) bad.add('$name: coplanar ${cop * 1e4} cm²');
+          }
+          car.dispose();
+        }
+      }
+    }
+    final path = Platform.environment['AERO_FLUSH_OUT'];
+    if (path != null) File(path).writeAsStringSync(out.toString());
+    // ignore: avoid_print
+    print(out);
+    expect(bad, isEmpty, reason: bad.join('\n'));
+  }, timeout: const Timeout(Duration(minutes: 45)));
 }

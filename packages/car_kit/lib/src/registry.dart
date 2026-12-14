@@ -10,6 +10,7 @@ import 'body_mounts.dart';
 import 'design.dart';
 import 'mounts.dart';
 import 'paint/finish.dart';
+import 'parts/aero.dart';
 import 'parts/kit.dart';
 import 'parts/wheels.dart';
 
@@ -159,6 +160,9 @@ abstract final class CarKit {
     CarArea('front', 'Front', 'front'),
     CarArea('rear', 'Rear', 'back'),
     CarArea('lights', 'Lights', 'front'),
+    CarArea('sides', 'Sides', 'side'),
+    CarArea('aero', 'Aero', 'full'),
+    CarArea('roof', 'Roof and off-road', 'full'),
     CarArea('wheels', 'Wheels', 'wheel'),
     CarArea('paint', 'Paint', 'full'),
   ];
@@ -182,6 +186,7 @@ abstract final class CarKit {
       keep: true,
     ),
     ...kitSlots,
+    ...aeroSlots,
     ...wheelSlots,
     ...paintSlots,
   ];
@@ -287,6 +292,97 @@ abstract final class CarKit {
         ),
     ], area: 'rear'),
   ];
+
+  /// The sides' and aero parts' slots (parts/aero.dart). As the kits:
+  /// each part reads only the body's mounts; what a body has no room for
+  /// says why. Overfenders make the arches wider for the wheels
+  /// ([wheelFit]).
+  static final List<CarSlot> aeroSlots = [
+    CarSlot(SideSkirts.slot, 'Side skirts', [
+      for (final s in SideSkirts.values)
+        _kit(
+          s,
+          s.label,
+          s.note,
+          needs: s == SideSkirts.none ? const {} : const {MountKind.sill},
+        ),
+    ], area: 'sides'),
+    CarSlot(Overfenders.slot, 'Overfenders', [
+      for (final o in Overfenders.values)
+        _kit(
+          o,
+          o.label,
+          o.note,
+          needs: o == Overfenders.none ? const {} : const {MountKind.arch},
+        ),
+    ], area: 'sides'),
+    CarSlot(Mirrors.slot, 'Mirrors', [
+      for (final v in Mirrors.values)
+        _kit(
+          v,
+          v.label,
+          v.note,
+          needs: const {MountKind.mirror},
+          fit: v == Mirrors.fender ? fitFenderMirrors : null,
+        ),
+    ], area: 'sides'),
+    CarSlot(Visors.slot, 'Window visors', [
+      for (final v in Visors.values)
+        _kit(v, v.label, v.note, fit: v == Visors.none ? null : fitVisors),
+    ], area: 'sides'),
+    CarSlot(BonnetStyle.slot, 'Bonnet', [
+      for (final b in BonnetStyle.values)
+        _kit(
+          b,
+          b.label,
+          b.note,
+          needs: b == BonnetStyle.stock ? const {} : const {MountKind.bonnet},
+          fit: b == BonnetStyle.stock || b == BonnetStyle.pins
+              ? null
+              : fitBonnetAddOn,
+        ),
+    ], area: 'aero'),
+    CarSlot(Wing.slot, 'Wing', [
+      for (final w in Wing.values)
+        _kit(
+          w,
+          w.label,
+          w.note,
+          needs: w == Wing.none ? const {} : const {MountKind.deck},
+          fit: w.blade ? fitWing : null,
+        ),
+    ], area: 'aero'),
+    CarSlot(Louvres.slot, 'Rear window louvres', [
+      for (final l in Louvres.values)
+        _kit(
+          l,
+          l.label,
+          l.note,
+          needs: l == Louvres.none ? const {} : const {MountKind.hatch},
+          fit: l == Louvres.none ? null : fitLouvres,
+        ),
+    ], area: 'aero'),
+    CarSlot(AeroFinish.slot, 'Aero finish', [
+      for (final f in AeroFinish.values) _kit(f, f.label, f.note),
+    ], area: 'aero'),
+    CarSlot(RoofRack.slot, 'Roof', [
+      for (final r in RoofRack.values)
+        _kit(
+          r,
+          r.label,
+          r.note,
+          needs: r == RoofRack.none ? const {} : const {MountKind.roof},
+          fit: r == RoofRack.rack || r == RoofRack.basket ? fitRack : null,
+        ),
+    ], area: 'roof'),
+    CarSlot(Snorkel.slot, 'Snorkel', [
+      for (final s in Snorkel.values)
+        _kit(s, s.label, s.note, fit: s == Snorkel.none ? null : fitSnorkel),
+    ], area: 'roof'),
+  ];
+
+  /// [d]'s side and aero choices.
+  static AeroSpec aeroOf(CarDesign d) => AeroSpec.of(d);
 
   /// The paint's slots (paint/finish.dart); its colours are [channels].
   static final List<CarSlot> paintSlots = [
@@ -745,8 +841,17 @@ abstract final class CarKit {
   static WheelSpec wheelsOf(CarDesign d) => WheelSpec.of(d, bodyOf(d));
 
   /// Why [d]'s wheels do not fit its body's arches (empty: they do).
-  static List<WheelProblem> wheelFit(CarDesign d) =>
-      wheelProblems(wheelsOf(d), mountsOf(bodyOf(d)).arches);
+  /// Overfenders make the arches wider: a wheel may stand that much
+  /// further out.
+  static List<WheelProblem> wheelFit(CarDesign d) {
+    final flares = Overfenders.of(d);
+    return wheelProblems(
+      wheelsOf(d),
+      mountsOf(bodyOf(d)).arches,
+      widen: flares.widen,
+      widest: Overfenders.values.every((o) => o.widen <= flares.widen),
+    );
+  }
 
   /// Why choosing [option] in the wheel slot [slot] would not fit [d]'s
   /// body with the rest of [d]'s wheels (null: it fits). The creator

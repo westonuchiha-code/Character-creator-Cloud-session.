@@ -396,7 +396,15 @@ double lockRub(WheelSpec w, ArchMount a) {
 /// clear of the arch's inner wall at the top (camber leans it in); the
 /// front wheels must still clear their arches steered to full lock
 /// either way ([lockRub]); big brakes must fit inside the rim.
-List<WheelProblem> wheelProblems(WheelSpec w, List<ArchMount> arches) {
+///
+/// [widen]: how much further out the arches' sides stand (overfenders);
+/// [widest]: no overfender would make them wider still.
+List<WheelProblem> wheelProblems(
+  WheelSpec w,
+  List<ArchMount> arches, {
+  double widen = 0,
+  bool widest = false,
+}) {
   var tall = 0.0, poke = 0.0, inner = 0.0;
   var lock = 0.0;
   for (final a in arches) {
@@ -407,7 +415,7 @@ List<WheelProblem> wheelProblems(WheelSpec w, List<ArchMount> arches) {
     // [WheelSpec.reach] up, the arch's centre at the body's hub height.
     final rise = math.max(0.0, w.reach - (a.hub.y + w.ride));
     tall = math.max(tall, rise + w.reach - (a.archRadius - archGap));
-    poke = math.max(poke, hz + w.offset + w.h - (skin + pokeAllowance));
+    poke = math.max(poke, hz + w.offset + w.h - (skin + widen + pokeAllowance));
     final innerTop =
         hz +
         w.offset -
@@ -419,15 +427,20 @@ List<WheelProblem> wheelProblems(WheelSpec w, List<ArchMount> arches) {
       WheelProblem(
         'tall',
         tall,
-        'Too tall for the arches by ${_mm(tall)} mm: needs overfenders, '
-            'more ride height or smaller wheels',
+        'Too tall for the arches by ${_mm(tall)} mm: needs more ride '
+            'height or smaller wheels',
       ),
     if (poke > 1e-9)
       WheelProblem(
         'poke',
         poke,
         'Sticks out ${_mm(poke + pokeAllowance)} mm past the arches: needs '
-            'overfenders, a narrower wheel or less offset',
+            '${widest
+                ? ''
+                : widen > 0
+                ? 'wider overfenders, '
+                : 'overfenders, '}'
+            'a narrower wheel or less offset',
       ),
     if (inner > 1e-9)
       WheelProblem(

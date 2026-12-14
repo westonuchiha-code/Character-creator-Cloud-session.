@@ -13,6 +13,9 @@ import 'greybox.dart';
 import 'model.dart';
 import 'paint/finish.dart';
 import 'paint/page.dart';
+import 'parts/aero.dart';
+import 'parts/aero_build.dart';
+import 'parts/aero_paint.dart';
 import 'parts/kit.dart';
 import 'parts/kit_build.dart';
 import 'parts/kit_paint.dart';
@@ -50,11 +53,18 @@ CarModel _build(CarDesign d, bool fit) {
   final (shell, movers) = modelled == null
       ? (greyBox(body), const <CarMover>[])
       : modelled.build(r.drive, kit);
-  final kitPieces = buildKit(kit, mounts, modelled?.skin() ?? KitSkin.grey);
+  final skin = modelled?.skin() ?? KitSkin.grey;
+  final aero = AeroSpec.of(r);
+  final kitPieces = [
+    ...buildKit(kit, mounts, skin),
+    // The sides and aero: what stands on a panel that opens moves with
+    // it.
+    ...buildAero(aero, mounts, skin, movers: {for (final m in movers) m.id}),
+  ];
   // The finish's answer to the light, baked into the painted faces'
   // colours (a grey box keeps its plain grey).
   if (modelled != null) {
-    final coat = Coat(PaintFinish.of(r), CarKit.channel('paint')!.valueIn(r));
+    final coat = _coat(r);
     for (final p in [...shell, ...kitPieces.where((p) => p.paint)]) {
       final m = p.mesh;
       if (p.glass || m.colors == null) continue;
@@ -74,6 +84,7 @@ CarModel _build(CarDesign d, bool fit) {
   int col(String id) => CarKit.channel(id)!.valueIn(r);
   paintWheels(page, wheels, rim: col('rim'), caliper: col('caliper'));
   paintKit(page, kit, accent: col('accent'), greyBox: modelled == null);
+  paintAero(page, aero, coat: modelled == null ? null : _coat(r));
   return CarModel(
     design: r,
     body: body,
@@ -89,6 +100,9 @@ CarModel _build(CarDesign d, bool fit) {
     lift: wheels.ride,
   );
 }
+
+Coat _coat(CarDesign d) =>
+    Coat(PaintFinish.of(d), CarKit.channel('paint')!.valueIn(d));
 
 /// [d] built and put in a scene in one go (on this thread).
 Future<Car> buildCar(CarDesign d, {bool lit = false}) =>

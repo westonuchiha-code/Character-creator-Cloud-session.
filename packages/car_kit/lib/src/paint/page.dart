@@ -63,12 +63,19 @@ abstract final class Atlas {
   /// The pedals' ribbed rubber.
   static const pedal = Tex(160, 248, 8, 8);
 
-  /// Free for the steps to come: 32 x 16 at (224, 192), 16 x 16 at
-  /// (240, 208), 8 x 8 at (88, 248) and 24 x 4 at (160, 236).
+  /// The sides' and aero parts' tiles (parts/aero_paint.dart): what the
+  /// aero parts are finished in (body paint, black plastic or carbon
+  /// weave), the same with a riveted flange's rivets on it, and a roof
+  /// lamp's lens.
+  static const aero = Tex(240, 208, 16, 16);
+  static const rivet = Tex(224, 192, 16, 8);
+  static const roofLamp = Tex(88, 248, 8, 8);
+
+  /// Free for the steps to come: 16 x 8 at (240, 192), 32 x 8 at
+  /// (224, 200) and 24 x 4 at (160, 236).
   static const free = [
-    Tex(224, 192, 32, 16),
-    Tex(240, 208, 16, 16),
-    Tex(88, 248, 8, 8),
+    Tex(240, 192, 16, 8),
+    Tex(224, 200, 32, 8),
     Tex(160, 236, 24, 4),
   ];
 

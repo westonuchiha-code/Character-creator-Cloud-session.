@@ -216,15 +216,45 @@ CarMounts mountsFor(CarBody b, Drive drive) {
 
   // Doors.
   final sillY = clr + 0.08;
+  // The glasshouse's half width at a point of its side (as the grey box
+  // is built: leaning in to the roof).
+  final roofTop = b.cabin.map((p) => p.$2).reduce(math.max);
+  double half(double s, double y) {
+    final foot = b.lowerTop(s);
+    return b.cabinHalfWidth(
+      roofTop - foot < 1e-6 ? 0 : (y - foot) / (roofTop - foot),
+    );
+  }
+
   for (final (i, d) in b.doors.indexed) {
     final tag = b.doors.length == 1 ? '' : (i == 0 ? 'front' : 'rear');
     final x0 = b.x(d.fromS), x1 = b.x(d.toS);
+    // (Its top corners lean in with the glasshouse.)
+    Vector3 topAt(double s) {
+      final y = b.top(s) - 0.03;
+      return Vector3(b.x(s), y, y > b.lowerTop(s) ? half(s, y) : w2);
+    }
+
     final cut = [
       Vector3(x0, sillY, w2),
       Vector3(x1, sillY, w2),
-      Vector3(x1, b.top(d.toS) - 0.03, w2),
-      Vector3(x0, b.top(d.fromS) - 0.03, w2),
+      topAt(d.toS),
+      topAt(d.fromS),
     ];
+    // Its window: on the glasshouse's side, clear of the windscreen's
+    // slope, under the roof's edge.
+    final sa = d.fromS + 0.05, sb = d.toS - 0.05;
+    final st = d.fromS + 0.35 * (d.toS - d.fromS);
+    var glass = const <Vector3>[];
+    final ta = b.cabinTop(st), tb = b.cabinTop(sb);
+    if (ta != null && tb != null && b.cabinTop(sa) != null) {
+      final top = math.min(ta, tb) - 0.07;
+      final foot = math.max(b.lowerTop(sa), b.lowerTop(sb)) + 0.02;
+      if (top - foot >= 0.2) {
+        Vector3 g(double s, double y) => Vector3(b.x(s), y, half(s, y));
+        glass = [g(sa, foot), g(sb, foot), g(sb, top), g(st, top)];
+      }
+    }
     final belt = b.lowerTop(d.fromS);
     final DoorMount right = switch (d.kind) {
       DoorKind.sliding => DoorMount(
@@ -236,6 +266,7 @@ CarMounts mountsFor(CarBody b, Drive drive) {
         hingeTo: Vector3(b.x(d.toS + (d.toS - d.fromS)), sillY, w2),
         openAngle: 0,
         slide: d.toS - d.fromS,
+        glass: glass,
         tag: tag,
       ),
       DoorKind.gullwing => DoorMount(
@@ -246,6 +277,7 @@ CarMounts mountsFor(CarBody b, Drive drive) {
         hingeFrom: Vector3(x0, b.height - 0.01, 0.15),
         hingeTo: Vector3(x1, b.height - 0.01, 0.15),
         openAngle: 80 * math.pi / 180,
+        glass: glass,
         tag: tag,
       ),
       _ => DoorMount(
@@ -256,6 +288,7 @@ CarMounts mountsFor(CarBody b, Drive drive) {
         hingeFrom: Vector3(x0, sillY, w2),
         hingeTo: Vector3(x0, belt, w2),
         openAngle: (d.kind == DoorKind.scissor ? 80 : 70) * math.pi / 180,
+        glass: glass,
         tag: tag,
       ),
     };
@@ -278,6 +311,24 @@ CarMounts mountsFor(CarBody b, Drive drive) {
       Vector3(xr, top, hw),
       Vector3(xr, top, -hw),
     ];
+    // A lift-up hatch's window: the glasshouse's back face, inside its
+    // edges.
+    List<Vector3> backGlass() {
+      final c = b.cabin;
+      final (sp, yp) = c[c.length - 2];
+      final sq = c.last.$1, yq = b.lowerTop(c.last.$1);
+      // (A boot lid behind the cabin has no window in it.)
+      if (h.kind != DoorKind.liftgate || yp - yq < 0.3 || l - sq > 0.12) {
+        return const [];
+      }
+      Vector3 g(double t, double side) {
+        final s = sq + (sp - sq) * t, y = yq + (yp - yq) * t;
+        return Vector3(b.x(s), y, side * (half(s, y) - 0.07));
+      }
+
+      return [g(0.2, -1), g(0.2, 1), g(0.85, 1), g(0.85, -1)];
+    }
+
     out.add(switch (h.kind) {
       DoorKind.dropSide => DoorMount(
         MountKind.hatch,
@@ -323,6 +374,7 @@ CarMounts mountsFor(CarBody b, Drive drive) {
         hingeFrom: rect[3],
         hingeTo: rect[2],
         openAngle: 85 * math.pi / 180,
+        glass: backGlass(),
       ),
     });
   }
