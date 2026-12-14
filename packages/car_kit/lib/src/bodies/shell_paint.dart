@@ -89,7 +89,7 @@ Uint32List paintShell(Shape S, CarDesign d) {
   final l = S.length, w2 = S.w2;
   final bed = S.rear is BedRear ? S.rear as BedRear : null;
   final hatch = S.rear is HatchRear ? S.rear as HatchRear : null;
-  final cabEnd = bed == null ? l : S.rearFootS;
+  final cabEnd = S.rear is HatchRear ? l : S.rearFootS;
 
   int line(int c) => shade(c, 0.4);
 
@@ -320,7 +320,7 @@ Uint32List paintShell(Shape S, CarDesign d) {
     }
     if (s > S.headerS + 0.1 && s < S.roofRearS) {
       // The roof: pressed ribs, the gutters.
-      if (s > S.headerS + 0.2 && s < S.roofRearS - 0.14) {
+      if (S.roofRibs && s > S.headerS + 0.2 && s < S.roofRearS - 0.14) {
         for (final rib in ribZ) {
           if ((a - rib).abs() < 0.012) c = shade(c, 0.84);
           if ((a - rib - 0.024).abs() < 0.012) c = mix(c, _white, 0.14);

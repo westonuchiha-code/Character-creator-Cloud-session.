@@ -89,6 +89,23 @@ class HatchRear extends ShellRear {
   final double open;
 }
 
+/// A notchback: the back glass is fixed, and behind it a deck with a lid
+/// hinged under the glass. On a body with its engine behind, the lid is
+/// the engine's cover (`CarPose.engineCover`) over a bay of its own;
+/// else it is the boot's ('hatch').
+class BootRear extends ShellRear {
+  const BootRear({
+    required this.s0,
+    required this.s1,
+    required this.lidZ,
+    this.open = 68 * math.pi / 180,
+  });
+
+  /// The lid: from, to, its half width.
+  final double s0, s1, lidZ;
+  final double open;
+}
+
 /// A truck: the cab ends in a wall with a window; behind it a bed with
 /// drop sides and a tailgate.
 class BedRear extends ShellRear {
@@ -220,6 +237,8 @@ class Shape {
     this.plateRY = 0.62,
     this.exhaustZ = -0.39,
     this.bay,
+    this.trunk,
+    this.roofRibs = true,
     this.handleY,
     this.mirror,
     this.flap,
@@ -395,8 +414,7 @@ class Shape {
   double get tailY1 => tail.last.$1;
   double tailS(double y) => lineAt([for (final p in tail) (p.$1, p.$2)], y);
   double tailZ(double y) => lineAt([for (final p in tail) (p.$1, p.$3)], y);
-  double get tailLean =>
-      -(tail.last.$2 - tail.first.$2) / (tail.last.$1 - tail.first.$1);
+  double get tailLean => -(tail[1].$2 - tail[0].$2) / (tail[1].$1 - tail[0].$1);
   final Socket tailLamp;
 
   /// Fixed side windows behind the doors: front and back edges.
@@ -415,6 +433,13 @@ class Shape {
   /// The engine's box (null: [CarBody.bay]): from, to, bottom, top and
   /// its half width.
   final (double s0, double s1, double y0, double y1, double z)? bay;
+
+  /// The tub under a bonnet with no engine under it (null: the engine's
+  /// box is under the bonnet): from, to, bottom, top and its half width.
+  final (double s0, double s1, double y0, double y1, double z)? trunk;
+
+  /// Ribs pressed along the roof.
+  final bool roofRibs;
 
   /// The door handles' height (null: under the belt).
   final double? handleY;

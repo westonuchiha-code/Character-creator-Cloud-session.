@@ -249,6 +249,23 @@ List<CarMount> shellMounts(Shape S) {
           )..normalize(),
         ),
       );
+    case BootRear r:
+      // The lid behind the back glass.
+      final a = r.s0 + shutGap, e = r.s1 - shutGap, z = r.lidZ - shutGap;
+      out.add(
+        PanelMount(
+          MountKind.deck,
+          CarSide.centre,
+          outline: [
+            S.at(a, S.beltY(a), -z),
+            S.at(a, S.beltY(a), z),
+            S.at(e, S.beltY(e), z),
+            S.at(e, S.beltY(e), -z),
+          ],
+          normal: Vector3((S.beltY(e) - S.beltY(a)) / (e - a), 1, 0)
+            ..normalize(),
+        ),
+      );
     case BedRear():
       break;
   }
@@ -337,6 +354,25 @@ List<CarMount> shellMounts(Shape S) {
             hi(g1, S.hatchZ(g1) - 0.04),
             hi(g1, -(S.hatchZ(g1) - 0.04)),
           ],
+        ),
+      );
+    case BootRear r:
+      // The lid, hinged along its front edge.
+      final a = r.s0 + shutGap, e = r.s1 - shutGap, z = r.lidZ - shutGap;
+      out.add(
+        DoorMount(
+          MountKind.hatch,
+          CarSide.centre,
+          door: DoorKind.bootLid,
+          cut: [
+            S.at(a, S.beltY(a), -z),
+            S.at(a, S.beltY(a), z),
+            S.at(e, S.beltY(e), z),
+            S.at(e, S.beltY(e), -z),
+          ],
+          hingeFrom: S.at(a, S.beltY(a), -z),
+          hingeTo: S.at(a, S.beltY(a), z),
+          openAngle: r.open,
         ),
       );
     case BedRear r:
