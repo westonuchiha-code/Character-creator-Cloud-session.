@@ -18,6 +18,11 @@ save 100, or even to save 600: work already done is done.
   prompt as a file, tell it exactly what this session can't reach (Wikimedia
   and others are blocked) and how to deliver (e.g. images in one zip, never links).
 - **Main session:** stays free to talk to the owner; agents do the work in the background.
+- **Agents get the owner's rules (owner, 2026-12-14):** I prompt every agent with the
+  rules that apply to its job (do only what was asked, no extras, no Fable, photos only,
+  every base, never stop or throw away running work, no stamps, no push, send pictures
+  as they exist). Agents report back to me and I check their work before it counts:
+  the owner doesn't check agents, I do.
 
 **FIRST: read ALL of PLAN.md before doing anything, every time, and update it every time anything is done. Work only from that list (owner, 2026-12-14).**
 
