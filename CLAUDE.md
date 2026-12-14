@@ -5,8 +5,12 @@ which model does it right the first time, and what must never be done twice.
 **Never do work twice.** Each job goes to the model that can do it well from the
 start. Never let a cheaper model make the foundation and then hand that to a
 better model to fix: fixing mediocre work costs as much as doing it right, so it's
-paid for twice. So the hard part (design, art, the look) goes to Fable first, and
-the small fixes, fitting and checks after it go to the cheaper models.
+paid for twice. So the hard part goes first to the model that will do it right
+(Fable only when the owner asks for it), and the small fixes, fitting and checks
+after it go to the cheaper models.
+
+**No Fable unless the owner asks for it (owner, 2026-12-14).** I never start a
+Fable job on my own. The owner says when to use Fable.
 
 **Follow WHO DOES WHAT for every agent (owner, 2026-12-14).**
 
@@ -21,12 +25,10 @@ a job stopped at the very start (about 1%) may be moved. Never waste 500 tokens 
 save 100, or even to save 600: work already done is done.
 
 **WHO DOES WHAT (owner's rule, 2026-12-13; spend tokens where they count):**
-- **Fable:** art and design (Opus is poor at art), and extremely complicated code.
-  It does the design and the look from the start; cheaper models then do the
-  fitting, checks and small fixes on top. Simple everyday objects whose look is
-  basically fixed (a box, dice, a crate) are Opus's from the start. I use Fable in
-  moderation without asking; I ask the owner first only for a big, costly Fable job
-  or one Opus could do fine.
+- **Fable:** ONLY when the owner asks for it. It is for real art (a detailed
+  painting, work Opus can't do), not simple objects: a box, dice, a floppy disk are
+  Opus's. If I think part of a job would need Fable, I say so in one line; the
+  owner decides.
 - **Opus:** the medium-level work (most coding, features, tools).
 - **Sonnet:** the cheap workhorse. Use it wherever and whenever it can do the job.
 - **Haiku:** even cheaper. Use it whenever the job is easy enough that its
@@ -82,9 +84,7 @@ mistake I can make. It must not happen again.
   think something extra would help, I mention it in one line; I don't build it.
 - **Every base:** in a creator, every part is made and checked on every base
   (every car body, every character size) from the start.
-- **Fable:** design and art go to Fable from the start. I ask the owner first only
-  for a big, costly Fable job (saying roughly what it costs) or one Opus could do fine.
-  Cheaper models do everything else.
+- **Fable:** never, unless the owner asks for it. Cheaper models do everything else.
 - **Photos:** I build objects from the owner's photos. When there are none, I ask
   for them.
 - **Progress:** pictures go to the owner the moment they exist, with a line of status.
@@ -134,8 +134,7 @@ did and what I do instead.
 
 3. **I used Fable without asking.** I sent car steps 5, 6, 8 and 10 to Fable
    without asking the owner once.
-   Instead: Fable for design and art, in moderation; I ask first for big, costly
-   Fable jobs (with the rough cost) or ones Opus could do fine.
+   Instead: no Fable unless the owner asks for it.
 
 4. **I built objects without the owner's photos.** I built the home objects (15)
    and office objects (10) from general knowledge and started shop/mall the same
@@ -211,7 +210,7 @@ did and what I do instead.
   within GitHub's own limits (above) and warn the owner before getting near them.
 - Exception: Cross-Save and the Pokemon save syncs (Pokemon Box, Pokeville Ranch) may push often, but keep each sync tiny (changed save files only). These repos stay PRIVATE.
 - Never: backup branches, force-pushes, pull/push loops, scheduled/auto pushes, commits meant to trigger CI, bulk scripted commits, bulk issues/PRs/stars/follows.
-- Several sessions share one account: before pushing, check no other session pushed today. Count pushes across all sessions.
+- Several sessions share one account: before pushing, check what other sessions pushed, so GitHub's own limits aren't neared.
 - No tokens in code, logs, or chat. Never share a token between tools to get around limits.
 
 ### Actions, Pages, Releases
@@ -443,9 +442,7 @@ the app has that platform's folder (`android/`, `windows/`, `linux/`).
   fx_kit, pixel_kit, engine3d, video_kit, video_encoder, Puppet Stage, Vista,
   Lo-Fi Video Maker...), not outside generators or converters.
 
-- **Art tasks wait for Fable** (owner's call): new art (clothes, faces, hair,
-  accessories, models) is done with Fable when it's available; other models
-  stick to bugs, controller/UI, tests and tooling.
+- **Fable** (owner, 2026-12-14): only when the owner asks for it (see the top).
 - **No AI stamps** (owner's rule): no "Co-Authored-By: Claude" / "Claude-Session"
   lines in commits, and no Claude or AI mentions in code, comments, docs or
   generated files unless truly necessary. Remove such stamps when you come
@@ -756,8 +753,7 @@ installed). Windows builds must be verified on a Windows machine or in CI
   part is made and checked on ALL its bases (every car body, every character body)
   from the start, never on one and "the rest later". A part isn't done until it
   fits and looks right on every base.
-- **Fable:** see WHO DOES WHAT at the top (design and art from the start; ask only
-  for big, costly jobs or ones Opus could do fine).
+- **Fable:** only when the owner asks for it (see the top).
 - **No reference photos, no model (owner, 2026-12-14):** the world has one
   time-period aesthetic, set by the owner's reference photos. Never build a room
   object, car part or other art from general knowledge: only from the owner's photos
@@ -769,8 +765,9 @@ installed). Windows builds must be verified on a Windows machine or in CI
   agent to message the main session each time a new sheet or piece is ready.
 - The owner often listens to replies as audio on a phone: keep replies short,
   answer what was asked, and ask only what's needed.
-- Don't mention held or unpushed commits. Push "every once in a while", staying
-  within GitHub's own rules (small, fast-forward, no force).
+- Don't ask about pushing at the end of every message. Ask once 15-20 commits are
+  waiting; if I reminded the owner recently, don't remind again. Stay within
+  GitHub's own rules (small, fast-forward, no force).
 - The owner can't open web pages, links or code from the phone: send files
   (pictures, .md) instead, and never ask them to change settings or allow hosts.
 - Use the owner's own textures (metal, fabric, paper, leather photo tiles) in
