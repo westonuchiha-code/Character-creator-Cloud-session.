@@ -547,6 +547,7 @@ List<CarMount> shellMounts(Shape S) {
       headerX: S.at(S.headerS - 0.04, 0, 0).x,
       roofRearX: S.at(S.roofRearS + 0.01, 0, 0).x,
       rearX: S.at(C.endS, 0, 0).x,
+      backFoot: (S.at(S.rearFootS, 0, 0).x, S.rearFootY),
     ),
   );
   return out;

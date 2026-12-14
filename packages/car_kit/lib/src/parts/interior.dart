@@ -338,6 +338,13 @@ String? fitCage(CarMounts m) {
     return 'Needs ${_mm(hoopRoom)} mm behind the front seats for its hoop '
         '(here: ${_mm(room < 0 ? 0 : room)} mm)';
   }
+  // (Behind the roof a folding top or the back glass comes down over
+  // where it would stand.)
+  final under = hoopX(c) - hoopRoom / 2 - c.roofRearX;
+  if (c.backFoot != null && under < 0) {
+    return 'Needs the roof over its hoop (here it stands '
+        '${_mm(-under)} mm behind it)';
+  }
   return null;
 }
 

@@ -571,7 +571,23 @@ class CabinMount extends CarMount {
     required this.roofRearX,
     required this.rearX,
     this.screenFootX,
+    this.backFoot,
   }) : super(MountKind.cabin, CarSide.centre);
+
+  /// Where the back glass (or a folding top's back) comes down behind
+  /// the roof: its foot (x, y), where a body gives it.
+  final (double x, double y)? backFoot;
+
+  /// The roof's underside at [x]: [headroomY] under the roof, lower
+  /// under the back's slope behind it.
+  double headroomAt(double x) {
+    final foot = backFoot;
+    if (foot == null || x >= roofRearX || foot.$1 >= roofRearX) {
+      return headroomY;
+    }
+    final t = ((roofRearX - x) / (roofRearX - foot.$1)).clamp(0.0, 1.0);
+    return headroomY + (foot.$2 - headroomY) * t;
+  }
 
   /// The windscreen's foot at the dash's top, where a body gives it
   /// (what stands on the dash keeps clear of the glass).
@@ -667,6 +683,7 @@ class CabinMount extends CarMount {
     roofRearX: roofRearX,
     rearX: rearX,
     screenFootX: screenFootX,
+    backFoot: backFoot,
   );
 }
 
