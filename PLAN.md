@@ -6,8 +6,8 @@ in this order, and only with the owner's yes for that exact item.
 
 ## MISTAKES OF 2026-12-13/14: NEVER REPEAT (read before every job)
 
-What happened: these cost the owner about 30% of the week's Fable usage and
-hours of arguing. Each item says what happened and what to do instead.
+What happened: these cost the owner about 30% of the week's Fable usage, about
+$25 of their money spent on work they never asked for, and hours of arguing. Each item says what happened and what to do instead.
 
 1. **The engine: a whole customization system nobody asked for.**
    What was asked: the owner sent about three photos of engine bays so that when
