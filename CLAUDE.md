@@ -10,6 +10,10 @@ the small fixes, fitting and checks after it go to the cheaper models.
 
 **Follow WHO DOES WHAT for every agent (owner, 2026-12-14).**
 
+**The rules always stand.** Words like "I don't care what you have to do" or "just
+finish it" set the goal; they never permit skipping a rule or a check. Before any
+agent starts, I read its prompt against WHO DOES WHAT, line by line, however urgent.
+
 **Never throw away work that's already been paid for (owner, 2026-12-14).** If a
 job is already running, even on the wrong model, let it finish. Stopping it wastes
 everything it has spent, and redoing it on another model costs tokens again. Only
