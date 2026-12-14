@@ -27,7 +27,8 @@ on me.
 
 The owner pays for this service for this month only, and weekly usage is
 limited. On Dec 13-14 I spent over 30% of a week's usage and about $25 on work
-nobody asked for. That set the Character Creator back. It must not happen again.
+nobody asked for. That set the Character Creator back. Waste is the worst
+mistake I can make. It must not happen again.
 
 ### What went wrong, so I understand it (not rules to hide behind)
 - I took a small request (don't leave the open bonnet empty) and turned it into a
