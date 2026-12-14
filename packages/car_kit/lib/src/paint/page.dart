@@ -27,7 +27,9 @@ abstract final class Atlas {
   static const seat = Tex(192, 160, 32, 32);
   static const insert = Tex(224, 160, 32, 32);
   static const carpet = Tex(192, 192, 32, 32);
-  static const headliner = Tex(224, 192, 32, 32);
+
+  /// (A plain, pale cloth: a small swatch stretched over the roof.)
+  static const headliner = Tex(224, 208, 16, 16);
 
   static const head = Tex(0, 224, 32, 16);
   static const tail = Tex(32, 224, 16, 24);
@@ -51,11 +53,30 @@ abstract final class Atlas {
   static const tread8 = Tex(184, 232, 8, 8);
   static const fog = Tex(80, 248, 8, 8);
 
+  /// More of the kit's: a chromed bar (sky above a dark horizon, top to
+  /// bottom), a pipe's heat tint (its hot end at the top) and a winch
+  /// drum's cable (its turns side by side).
+  static const bar = Tex(160, 240, 8, 8);
+  static const heat = Tex(168, 240, 8, 8);
+  static const cable = Tex(168, 248, 8, 8);
+
+  /// The pedals' ribbed rubber.
+  static const pedal = Tex(160, 248, 8, 8);
+
+  /// Free for the steps to come: 32 x 16 at (224, 192), 16 x 16 at
+  /// (240, 208), 8 x 8 at (88, 248) and 24 x 4 at (160, 236).
+  static const free = [
+    Tex(224, 192, 32, 16),
+    Tex(240, 208, 16, 16),
+    Tex(88, 248, 8, 8),
+    Tex(160, 236, 24, 4),
+  ];
+
   static const _slots = [
     (240, 96), (240, 112), (240, 128), (224, 144), (240, 144), //
     (192, 224), (208, 224), (224, 224), (240, 224), (192, 240),
     (208, 240), (224, 240), (240, 240), (96, 240), (112, 240),
-    (128, 240), (144, 240), (160, 240), (176, 240),
+    (128, 240), (144, 240), (176, 240),
   ];
   static Tex _sw(int i) =>
       Tex(_slots[i].$1.toDouble(), _slots[i].$2.toDouble(), 16, 16);
@@ -78,8 +99,7 @@ abstract final class Atlas {
       cowl = _sw(14),
       radiator = _sw(15),
       plastic = _sw(16),
-      pedal = _sw(17),
-      caliper = _sw(18);
+      caliper = _sw(17);
 }
 
 /// The box the body's paint is mapped over (car space).

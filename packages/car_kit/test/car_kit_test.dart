@@ -374,7 +374,8 @@ void main() {
       expect(m.pageSize, pageTexels);
       expect(m.pieces.where((p) => p.glass), isNotEmpty);
       for (final p in m.pieces.where((p) => p.glass)) {
-        expect(p.name, startsWith('glass.'));
+        // (Windows, and the lamps' lenses.)
+        expect(p.name, anyOf(startsWith('glass.'), startsWith('lens.')));
       }
     });
 

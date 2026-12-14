@@ -308,8 +308,15 @@ const carSortSlack = 0.0005;
 /// would hide the cabin).
 const carGlass = Clear(tint: 0.8, cover: 0.04, edge: 0.4, shine: 0.3);
 
-/// A lamp's clear cover: nearly colourless, a glint across it.
+/// A lamp's clear lens or cover: nearly colourless, a glint across it.
 const carLens = Clear(tint: 0.35, cover: 0.05, edge: 0.5, shine: 0.45);
+
+/// A clear lens's tint: nearly colourless.
+const carLensTint = 0xFFE4ECEE;
+
+/// A coloured film or dark glass over a lamp (any other tint): what is
+/// behind it takes its colour.
+const carFilm = Clear(tint: 0.9, cover: 0.04, edge: 0.4, shine: 0.45);
 
 /// Makes [model]'s texture and nodes. The car carries its own light
 /// (baked into its colours) unless [lit] asks for the scene's. Each
@@ -332,7 +339,7 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
     color: tint,
     lit: lit,
     doubleSided: true,
-    clear: carLens,
+    clear: tint == carLensTint ? carLens : carFilm,
     name: 'car lens',
   );
   final root = Node(name: 'car');

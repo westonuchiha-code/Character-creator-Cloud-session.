@@ -1,8 +1,10 @@
 /// The kit's tiles on the car's page: the headlamp, the taillamp and the
 /// grille as their styles draw them, the fog lamps' lens, the accent
-/// colour and a steel tread plate. Lenses are pictures of what is behind
-/// the glass (reflector, flutes, bulbs); the lamp's depth is modelled
-/// (parts/kit_build.dart). Nothing here is lettering or a badge.
+/// colour, a steel tread plate, a chromed bar, a pipe's heat tint and a
+/// winch's cable. A lamp's tile is what is behind its glass (reflector,
+/// flutes, bulbs); the glass is a clear lens before it and the lamp's
+/// depth is modelled (parts/kit_build.dart). Nothing here is lettering
+/// or a badge.
 library;
 
 import 'dart:math' as math;
@@ -50,8 +52,31 @@ void paintKit(
     return y.isEven ? c : shade(c, 0.82);
   });
 
-  final film = k.covers == LightCovers.yellow;
-  int filmed(int c) => film ? mix(_times(c, 0xFFFFDC50), 0xFFF0C020, 0.12) : c;
+  // A chromed bar: the sky on its top, a bright line, the dark horizon
+  // under its middle, the road's light below.
+  const sky = [
+    0xFFE9EEF4, 0xFFFFFFFF, 0xFFD2D9E2, 0xFFAEB6C0, //
+    0xFF4A4F58, 0xFF6E747C, 0xFF9A9FA6, 0xFF7C8088,
+  ];
+  page.fill(Atlas.bar, (x, y, u, v) {
+    final c = sky[y - Atlas.bar.y.toInt()];
+    return chrome.tint(c, x, y, 0.05);
+  });
+  // A pipe's heat tint: soot at the mouth, blue, purple and straw below
+  // it, then plain steel.
+  const hot = [
+    0xFF2E2C30, 0xFF3C4C78, 0xFF6A4C86, 0xFFA8763C, //
+    0xFFBE9E5A, 0xFF8C8E90, 0xFF7E8286, 0xFF767A80,
+  ];
+  page.fill(Atlas.heat, (x, y, u, v) {
+    return chrome.tint(hot[y - Atlas.heat.y.toInt()], x, y, 0.08);
+  });
+  // A winch drum: dark at its ends, the wire rope's bright turns on it.
+  page.fill(Atlas.cable, (x, y, u, v) {
+    final tx = x - Atlas.cable.x.toInt();
+    if (tx == 0 || tx == 7) return 0xFF24262A;
+    return chrome.tint(tx.isOdd ? 0xFFC4C8CC : 0xFF6C7076, x, y, 0.1);
+  });
 
   // --- The headlamp: 32 x 16, its left end outboard. --------------------
   final head = Atlas.head;
@@ -65,11 +90,11 @@ void paintKit(
         if (tx == 9) return _rim;
         final dx = (tx - 20.5) / 9, dy = (ty - 7.5) / 6;
         final r = dx * dx + dy * dy;
-        if (r < 0.08) return filmed(_white);
+        if (r < 0.08) return _white;
         var c = r < 0.45 ? 0xFFF4F6F8 : 0xFFD4DAE0;
         if (tx % 3 == 0) c = shade(c, 0.86);
         if (ty > 11) c = shade(c, 0.9);
-        return filmed(c);
+        return c;
       });
     case Headlights.roundSingle || Headlights.roundTwin || Headlights.square:
       final round = k.headlights != Headlights.square;
@@ -83,7 +108,7 @@ void paintKit(
           final c = lx % 3 == 0 ? shade(_amber, 0.8) : _amber;
           return ty < 4 ? mix(c, _white, 0.25) : c;
         }
-        return filmed(_beam(lx, ty, round: round, high: second));
+        return _beam(lx, ty, round: round, high: second);
       });
   }
 
@@ -106,9 +131,8 @@ void paintKit(
       case Taillights.stock:
         return stockTail(tx, ty);
       case Taillights.smoked:
-        // The same lamp behind dark glass, a glint across its top.
-        final c = mix(shade(stockTail(tx, ty), 0.42), 0xFF1A1014, 0.3);
-        return ty == 2 && tx > 1 && tx < 12 ? mix(c, _white, 0.3) : c;
+        // The same lamp (its lens is the dark glass).
+        return stockTail(tx, ty);
       case Taillights.clear:
         // Bright metal behind clear glass; the bulbs carry the colour.
         if (tx == 0 || ty == 0 || tx == 15 || ty == 23) return 0xFF70767C;
@@ -212,11 +236,6 @@ int _beam(int tx, int ty, {required bool round, required bool high}) {
   if (ty > 10) c = shade(c, 0.9);
   if (high && q > 2.4 && q < 3.4) c = shade(c, 0.8);
   return c;
-}
-
-int _times(int a, int b) {
-  int ch(int s) => ((a >> s & 255) * (b >> s & 255) / 255).round();
-  return 0xFF000000 | ch(16) << 16 | ch(8) << 8 | ch(0);
 }
 
 /// The texel of a bumper's face at [a] across (signed, 1 the face's

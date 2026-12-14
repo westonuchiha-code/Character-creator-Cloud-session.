@@ -386,6 +386,17 @@ void main() {
             )
             .reduce((a, b) => a > b ? a : b);
         expect(front, lessThan(-0.005), reason: lamps.name);
+        // Its glass is before it, and still behind the mouth.
+        final glass = m.pieces.firstWhere((p) => p.name == 'lens.head.right');
+        final gz = _points(glass)
+            .map(
+              (v) => (v - Vector3(0, m.lift, 0) - head.centre).dot(
+                head.facing.normalized(),
+              ),
+            )
+            .reduce((a, b) => a < b ? a : b);
+        expect(gz, greaterThan(front + 0.003), reason: lamps.name);
+        expect(gz, lessThan(0), reason: lamps.name);
         expect(front, greaterThan(-0.12), reason: lamps.name);
       }
       for (final tails in Taillights.values) {
@@ -404,24 +415,46 @@ void main() {
       }
     });
 
-    test('covers and films: a clear cover is glass, films are painted', () {
+    test('glass: a lens on every lamp, films and smoke are its tint', () {
       final cover = _build('hotHatch', {
         'lightCovers': 'clear',
       }).pieces.firstWhere((p) => p.name == 'cover.head.right');
       expect(cover.glass, isTrue);
       expect(cover.tint, lensTint);
-      // The yellow film and the smoked tails are in the lamps' pictures.
+      // Every lamp has its glass before the reflector's picture; a
+      // yellow film and smoked tails are the glass's own tint.
+      CarPiece piece(Map<String, String> parts, String name) =>
+          _build('hotHatch', parts).pieces.firstWhere((p) => p.name == name);
+      for (final name in ['lens.head.right', 'lens.tail.left']) {
+        final lens = piece(const {}, name);
+        expect(lens.glass, isTrue, reason: name);
+        expect(lens.tint, lensTint, reason: name);
+      }
+      expect(
+        piece(const {'lightCovers': 'yellow'}, 'lens.head.left').tint,
+        yellowFilm,
+      );
+      expect(
+        piece(const {'headlights': 'roundTwin'}, 'lens.head.left').glass,
+        isTrue,
+      );
+      expect(
+        piece(const {'taillights': 'smoked'}, 'lens.tail.right').tint,
+        smokedLens,
+      );
+      expect(
+        piece(const {'taillights': 'round'}, 'lens.tail.right').tint,
+        lensTint,
+      );
+      // The other styles are in the lamps' pictures.
       final page = _build('hotHatch').page!;
       for (final parts in [
-        {'lightCovers': 'yellow'},
-        {'taillights': 'smoked'},
+        {'headlights': 'square'},
         {'taillights': 'clear'},
         {'taillights': 'ledBar'},
         {'grille': 'mesh'},
       ]) {
-        final other = _build('hotHatch', parts);
-        expect(_names(other), _names(_build('hotHatch')), reason: '$parts');
-        expect(other.page, isNot(equals(page)), reason: '$parts');
+        expect(_build('hotHatch', parts).page, isNot(equals(page)));
       }
     });
 

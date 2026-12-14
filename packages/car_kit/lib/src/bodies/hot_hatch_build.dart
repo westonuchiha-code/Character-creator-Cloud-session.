@@ -12,6 +12,7 @@ import '../design.dart';
 import '../geometry.dart';
 import '../model.dart';
 import '../paint/page.dart';
+import '../parts/kit.dart';
 import '../parts/kit_build.dart' show KitSkin;
 import 'hot_hatch_shape.dart';
 
@@ -35,9 +36,13 @@ KitSkin hatchKitSkin() => KitSkin(
   plain: const Fitted(Tex(13, 202, 16, 10)),
 );
 
-/// The Hot Hatch's pieces and moving parts for [drive].
-(List<CarPiece>, List<CarMover>) buildHotHatch(Drive drive) {
-  final b = _Build(drive)..all();
+/// The Hot Hatch's pieces and moving parts for [drive]. [kit]: a grille
+/// smoothed over leaves the slot's walls out.
+(List<CarPiece>, List<CarMover>) buildHotHatch(
+  Drive drive, [
+  KitSpec kit = const KitSpec(),
+]) {
+  final b = _Build(drive, kit)..all();
   return (b.finish(), b.movers);
 }
 
@@ -56,8 +61,9 @@ final _liner = Fitted(Atlas.headliner, density: 50);
 final _none = Mapped((_) => (0.0, 0.0));
 
 class _Build {
-  _Build(this.drive);
+  _Build(this.drive, this.kit);
   final Drive drive;
+  final KitSpec kit;
 
   final _facets = <String, Facets>{};
   final _mover = <String, String>{};
@@ -621,28 +627,32 @@ class _Build {
       wall(hy0, hz1, hy1, hz1, Vector3(0, 0, -k));
       // The grille slot's side wall.
       const gd = _S.grilleDepth;
-      panel.face(
-        [
-          q(gy0, k * gz),
-          q(gy1, k * gz),
-          q(gy1, k * gz, gd),
-          q(gy0, k * gz, gd),
-        ],
-        _trim,
-        toward: Vector3(0, 0, -k),
-      );
+      if (kit.grilleSurround) {
+        panel.face(
+          [
+            q(gy0, k * gz),
+            q(gy1, k * gz),
+            q(gy1, k * gz, gd),
+            q(gy0, k * gz, gd),
+          ],
+          _trim,
+          toward: Vector3(0, 0, -k),
+        );
+      }
     }
     const gd = _S.grilleDepth;
-    panel.face(
-      [q(gy0, -gz), q(gy0, gz), q(gy0, gz, gd), q(gy0, -gz, gd)],
-      _trim,
-      toward: _up,
-    );
-    panel.face(
-      [q(gy1, -gz), q(gy1, gz), q(gy1, gz, gd), q(gy1, -gz, gd)],
-      _trim,
-      toward: _down,
-    );
+    if (kit.grilleSurround) {
+      panel.face(
+        [q(gy0, -gz), q(gy0, gz), q(gy0, gz, gd), q(gy0, -gz, gd)],
+        _trim,
+        toward: _up,
+      );
+      panel.face(
+        [q(gy1, -gz), q(gy1, gz), q(gy1, gz, gd), q(gy1, -gz, gd)],
+        _trim,
+        toward: _down,
+      );
+    }
     // The number plate, standing off the bumper.
     f('plate.front').face(
       [

@@ -50,18 +50,27 @@ final _trim = Fitted(Atlas.trim), _black = Fitted(Atlas.well);
 final _chrome = Fitted(Atlas.chrome), _iron = Fitted(Atlas.iron);
 final _alloy = Fitted(Atlas.alloy);
 const _accent = Fitted(Atlas.accent), _tread = Fitted(Atlas.tread8);
+
+/// A tube's section: [n] sides, a flat one each way across.
+List<(double, double)> _round(double r, int n) => [
+  for (var i = 0; i < n; i++)
+    (
+      r * math.cos((i + 0.5) * 2 * math.pi / n),
+      r * math.sin((i + 0.5) * 2 * math.pi / n),
+    ),
+];
+
 final _none = Mapped((_) => (0.0, 0.0));
 final _up = Vector3(0, 1, 0);
 
-/// A lamp cover's tint: nearly colourless.
-const lensTint = 0xFFE4ECEE;
+/// A lamp lens's tint: nearly colourless.
+const lensTint = carLensTint;
+
+/// A yellow film's and a smoked lens's tints.
+const yellowFilm = 0xFFFFD030, smokedLens = 0xFF5C5258;
 
 /// How far a kit bumper stands off a body that draws its own.
 const _shell = 0.008;
-
-/// How much thicker a bolt-on bumper (pockets, a plate, a step) is on a
-/// body that draws its own: nothing of it may sink into the body.
-const _proud = 0.05;
 
 /// A flat place on the body: [o] on its surface, [a] across (outboard on
 /// a side mount), [u] up along the surface (it may lean), [n] out of it.
@@ -410,13 +419,12 @@ class _Kit {
           _Sec(
             y0,
             own
-                ? b.stock.first.out + _proud
+                ? b.stock.first.out
                 : math.min(b.stock.first.out + 0.03, b.outMax - 0.02),
             b.stock.first.half,
             b.stock.first.end,
           ),
-          for (final s in b.stock.skip(1))
-            own ? _Sec(s.y, s.out + _proud, s.half, s.end, s.cover) : s,
+          for (final s in b.stock.skip(1)) s,
         ]);
         // Its tallest strip holds the pockets.
         var tall = 0;
@@ -427,11 +435,20 @@ class _Kit {
           }
         }
         strips(nose, b, face, skipFlat: {tall});
-        _pockets(nose, b, face[tall], face[tall + 1]);
+        // (On a body with its own bumper they are only as deep as the
+        // skin: nothing sinks into the body.)
+        _pockets(
+          nose,
+          b,
+          face[tall],
+          face[tall + 1],
+          depth: own ? off - 0.003 : 0.05,
+        );
       case FrontBumper.steelBar:
-        // A plain valance set back, the girder before it.
-        const t = 0.03;
-        final back = b.outMax - 0.07;
+        // A plain valance set back, a chromed girder before it on two
+        // brackets: flat-faced, its edges turned back, its ends capped.
+        const hb = 0.05, deep = 0.055;
+        final back = b.outMax - 0.095;
         if (!own) {
           face = [
             _Sec(
@@ -454,27 +471,53 @@ class _Kit {
         final corner = b.p(s.out, yc, s.half);
         final wrap = corner + (Vector3(s.end.x, yc, s.end.z) - corner) * 0.25;
         Vector3 mz(Vector3 v) => Vector3(v.x, v.y, -v.z);
-        // (Its face where the stock bumper's was: just behind the plate.)
+        // (Its face where the stock bumper's was: just behind the plate;
+        // on a body with its own bumper, standing on that.)
+        final a0 = own ? deep + 0.004 : 0.0;
+        final shine = Mapped(
+          (p) => Atlas.bar.at(0.5, (yc + hb - p.y) / (2 * hb)),
+        );
         sweep(
           f('bumper.front.bar'),
           [wrap, corner, mz(corner), mz(wrap)],
           _up,
-          own
-              ? _rect(0.006, 0.006 + t, -0.045, 0.045)
-              : _rect(-t, 0, -0.045, 0.045),
-          _chrome,
+          [
+            (a0 - deep, -hb),
+            (a0 - 0.4 * deep, -hb),
+            (a0, -0.5 * hb),
+            (a0, 0.5 * hb),
+            (a0 - 0.4 * deep, hb),
+            (a0 - deep, hb),
+          ],
+          shine,
         );
+        if (!own) {
+          final from = _sectionAt(face, yc).out + flushGap;
+          final to = s.out - deep - flushGap;
+          if (to - from > 0.012) {
+            for (final side in [1.0, -1.0]) {
+              final z = side * 0.5 * s.half;
+              f('bumper.front.bar').box(
+                b.p(from, yc - 0.028, z - 0.03),
+                b.p(to, yc + 0.028, z + 0.03),
+                _iron,
+                skip: const {'-x', '+x'},
+              );
+            }
+          }
+        }
         fogV = 0.2;
       case FrontBumper.winch:
-        // A flat steel plate bumper, a tread plate on top.
-        final flat = b.outMax + off + (own ? _proud - 0.02 : 0);
+        // A flat steel plate bumper, a tread plate on top (on a body
+        // with its own bumper: a plate on its face).
+        final flat = b.outMax + off;
         face = [
-          _Sec(y0, flat - 0.03, b.at(0).half, b.at(0).end, _iron),
+          _Sec(y0, own ? flat : flat - 0.03, b.at(0).half, b.at(0).end, _iron),
           _Sec(y0 + 0.03, flat, b.at(0.1).half, b.at(0.1).end, _iron),
           _Sec(y1 - 0.03, flat, b.at(0.9).half, b.at(0.9).end, _tread),
           _Sec(
             y1 - (own ? 0.005 : 0),
-            math.min(b.stock.last.out + off, flat - 0.02),
+            own ? flat : math.min(b.stock.last.out, flat - 0.02),
             b.stock.last.half,
             b.stock.last.end,
             _tread,
@@ -538,8 +581,13 @@ class _Kit {
 
   /// The strip from [s0] to [s1] with a square pocket each side: the face
   /// round it, its walls and its dark back; a fog lamp stands in it.
-  void _pockets(Facets f, _Bumper b, _Sec s0, _Sec s1) {
-    const depth = 0.05;
+  void _pockets(
+    Facets f,
+    _Bumper b,
+    _Sec s0,
+    _Sec s1, {
+    required double depth,
+  }) {
     final hh = math.min(0.16, s1.y - s0.y - 0.06);
     final ym = (s0.y + s1.y) / 2, ya = ym - hh / 2, yb = ym + hh / 2;
     final half = math.min(s0.half, s1.half);
@@ -656,71 +704,81 @@ class _Kit {
   /// A steel hoop before the bumper, a bar across it, lamp guards round
   /// the corners and a skid tray under it.
   void _bullBar(_Bumper b) {
-    const t = 0.036;
+    const r = 0.021, bend = 0.06, c45 = 0.2929;
     final bar = f('bullbar', extra: true);
     final head = m.find(MountKind.headSocket, CarSide.right);
     final headY = head is OpeningMount ? head.centre.y : b.y1 + 0.1;
-    final top = head is OpeningMount
-        ? headY + head.height / 2 + 0.055
-        : b.y1 + 0.2;
+    final hh = head is OpeningMount ? head.height / 2 : 0.05;
+    final top = headY + hh + 0.075;
     final off = b.mount.own ? _shell : 0.0;
-    final x = b.outMax + off + 0.03 + t / 2;
+    final x = b.outMax + off + 0.03 + r;
     final zu = 0.46 * b.halfMax, low = b.y0 - 0.035;
-    const ch = 0.05;
     Vector3 p(double y, double z) => b.p(x, y, z);
     final ref = Vector3(b.sx, 0, 0);
+    // The hoop: a round tube, bent at its shoulders.
     sweep(
       bar,
       [
         p(low, zu),
-        p(top - ch, zu),
-        p(top, zu - ch),
-        p(top, -zu + ch),
-        p(top - ch, -zu),
+        p(top - bend, zu),
+        p(top - bend * c45, zu - bend * c45),
+        p(top, zu - bend),
+        p(top, -zu + bend),
+        p(top - bend * c45, -zu + bend * c45),
+        p(top - bend, -zu),
         p(low, -zu),
       ],
       ref,
-      _rect(-t / 2, t / 2, -t / 2, t / 2),
+      _round(r, 6),
       _iron,
+      cap: _black,
+      most: 0.9,
     );
-    // The bar across, between the uprights (it ends on their faces).
-    final ym = b.y1 + 0.01;
-    sweep(
-      bar,
-      [p(ym, zu - t / 2), p(ym, -zu + t / 2)],
-      ref,
-      _rect(-t / 2 + 0.003, t / 2 - 0.003, -t / 2 + 0.003, t / 2 - 0.003),
-      _iron,
-      most: 0.3,
-    );
-    // Lamp guards: from each upright round the corner.
-    final s = b.at(1);
-    for (final side in [1.0, -1.0]) {
-      final gx = b.sx * (x - t / 2 + 0.014);
-      final corner = b.p(s.out, headY, side * s.half);
-      final toEnd = Vector3(s.end.x, headY, side * s.end.z) - corner;
-      Vector3? end;
-      if (toEnd.length > 0.02) {
-        final c = toEnd.normalized();
-        end =
-            corner +
-            toEnd * 0.4 +
-            Vector3(b.sx * c.z.abs(), 0, side * c.x.abs()) * 0.045;
-      }
-      sweep(
-        bar,
-        [
-          Vector3(gx, headY, side * (zu + t / 2)),
-          Vector3(gx, headY, side * (s.half + 0.012)),
-          ?end,
-        ],
-        _up,
+    // The bar across, between the uprights (it ends at their sides).
+    final ym = b.y1 + 0.01, zin = zu - r - flushGap;
+    bar.loft(
+      _rings(
+        [p(ym, zin), p(ym, -zin)],
+        ref,
         _rect(-0.014, 0.014, -0.014, 0.014),
-        _iron,
+      ),
+      _iron,
+      open: 'both',
+    );
+    // Lamp guards: a hoop round each headlamp, from the upright out.
+    if (head is OpeningMount) {
+      const gt = 0.01;
+      final gh = hh + 0.012, zi = zu + r + flushGap;
+      final zo = math.min(
+        head.centre.z.abs() + head.width / 2 + 0.02,
+        b.at(1).half,
       );
+      final c = math.min(0.4 * gh, (zo - zi) / 3);
+      if (zo - zi > 0.08) {
+        for (final side in [1.0, -1.0]) {
+          Vector3 g(double dy, double z) => p(headY + dy, side * z);
+          // (Its ends meet the upright: no caps.)
+          bar.loft(
+            _rings(
+              [
+                g(gh, zi),
+                g(gh, zo - c),
+                g(gh - c, zo),
+                g(-gh + c, zo),
+                g(-gh, zo - c),
+                g(-gh, zi),
+              ],
+              ref,
+              _rect(-gt, gt, -gt, gt),
+            ),
+            _iron,
+            open: 'both',
+          );
+        }
+      }
     }
     // The skid tray, sloping back under the chin.
-    final z = zu - t / 2 - 0.004;
+    final z = zu - r - 0.004;
     List<Vector3> ring(double out, double y, double th) => [
       b.p(out, y, -z),
       b.p(out, y, z),
@@ -728,10 +786,10 @@ class _Kit {
       b.p(out, y - th, -z),
     ];
     bar.loft([
-      ring(x - t / 2, low + 0.03, 0.03),
+      ring(x - r, low + 0.03, 0.03),
       ring(b.stock.first.out - 0.03, b.y0 - 0.012, 0.012),
     ], _iron);
-    _podSeat = b.p(x - 0.012, top + t / 2, 0);
+    _podSeat = b.p(x - 0.012, top + r, 0);
   }
 
   /// A winch in a cradle under the plate (a roller fairlead, the hook on
@@ -741,70 +799,86 @@ class _Kit {
     final flat = face[1].out, y0 = b.y0;
     final plate = m.find(MountKind.plateF);
     final yTop = math.min(
-      y0 + 0.36 * b.h,
-      plate is OpeningMount ? plate.centre.y - plate.height / 2 - 0.02 : 9.0,
+      y0 + 0.45 * b.h,
+      plate is OpeningMount ? plate.centre.y - plate.height / 2 - 0.012 : 9.0,
     );
-    final yBot = y0 + 0.035;
-    const zc = 0.15, reach = 0.075;
-    final a = flat + flushGap, c = flat + reach;
-    w.box(
-      b.p(a, yBot, -zc),
-      b.p(c, yTop, zc),
-      _iron,
-      skip: {b.sx > 0 ? '-x' : '+x'},
-      covers: {b.sx > 0 ? '+x' : '-x': _black},
+    // (It hangs a little below the bumper.)
+    final yBot = y0 - 0.04;
+    final rd = ((yTop - yBot) / 2 - 0.004).clamp(0.03, 0.06);
+    final ym = yBot + rd + 0.004;
+    const half = 0.17, cheek = 0.032;
+    final a = flat + flushGap, xc = a + rd;
+    final hidden = {b.sx > 0 ? '-x' : '+x'};
+    // The drum between two cheeks: dark, the cable's turns bright on it.
+    final zd = half - cheek - flushGap;
+    List<Vector3> drum(double z) => [
+      for (final (dx, dy) in _round(rd, 6)) b.p(xc + dx, ym + dy, z),
+    ];
+    w.loft(
+      [drum(-zd), drum(zd)],
+      Mapped((p) => Atlas.cable.at(0.5 + p.z / (2 * zd), 0.5)),
+      open: 'both',
     );
-    // The fairlead's rollers, standing off the cradle's face.
-    final ym = (yBot + yTop) / 2, r = 0.016, gap = 0.022;
-    final fx = c + flushGap + r / 2;
+    for (final side in [1.0, -1.0]) {
+      w.box(
+        b.p(a, ym - rd - 0.004, side * (half - cheek)),
+        b.p(a + 2 * rd + 0.006, ym + rd + 0.004, side * half),
+        _iron,
+      );
+    }
+    // The fairlead before the drum's middle: two rollers across, two
+    // upright between them.
+    const r = 0.026, gap = 0.016, fz = 0.07;
+    final fx = a + 2 * rd + flushGap + r / 2;
     for (final dy in [gap + r / 2, -gap - r / 2]) {
       sweep(
         w,
-        [b.p(fx, ym + dy, 0.1), b.p(fx, ym + dy, -0.1)],
+        [b.p(fx, ym + dy, fz), b.p(fx, ym + dy, -fz)],
         Vector3(b.sx, 0, 0),
         _rect(-r / 2, r / 2, -r / 2, r / 2),
         _chrome,
       );
     }
-    for (final z in [0.1 - r / 2, -0.1 + r / 2]) {
-      sweep(
-        w,
-        [b.p(fx, ym - gap, z), b.p(fx, ym + gap, z)],
-        Vector3(b.sx, 0, 0),
-        _rect(-r / 2, r / 2, -r / 2, r / 2),
+    for (final z in [fz - r / 2, -fz + r / 2]) {
+      w.loft(
+        _rings(
+          [b.p(fx, ym - gap, z), b.p(fx, ym + gap, z)],
+          Vector3(b.sx, 0, 0),
+          _rect(-r / 2, r / 2, -r / 2, r / 2),
+        ),
         _chrome,
-        cap: _chrome,
+        open: 'both',
       );
     }
     // The hook, hanging before the rollers.
     final hk = fx + r / 2 + flushGap;
     w.box(
-      b.p(hk, ym - gap + 0.004, -0.018),
-      b.p(hk + 0.022, ym + gap - 0.004, 0.018),
+      b.p(hk, ym - gap - r - 0.012, -0.026),
+      b.p(hk + 0.026, ym + gap * 0.5, 0.026),
       _accent,
-      skip: {b.sx > 0 ? '-x' : '+x'},
+      skip: hidden,
     );
     // Shackles: a tab on the face, a ring through it.
-    final ys = y0 + 0.07;
+    final ys = y0 + 0.095;
     for (final side in [1.0, -1.0]) {
       final z = side * 0.8 * b.halfMax;
       w.box(
-        b.p(a, ys - 0.02, z - 0.008),
-        b.p(a + 0.035, ys + 0.02, z + 0.008),
+        b.p(a, ys - 0.03, z - 0.011),
+        b.p(a + 0.04, ys + 0.03, z + 0.011),
         _iron,
-        skip: {b.sx > 0 ? '-x' : '+x'},
+        skip: hidden,
       );
-      final o = a + 0.035 + flushGap + 0.006;
+      final o = a + 0.04 + flushGap + 0.009;
       sweep(
         w,
         [
-          b.p(o, ys + 0.03, z),
-          b.p(o + 0.05, ys + 0.012, z),
-          b.p(o + 0.05, ys - 0.03, z),
-          b.p(o, ys - 0.048, z),
+          b.p(o, ys + 0.04, z),
+          b.p(o + 0.065, ys + 0.018, z),
+          b.p(o + 0.065, ys - 0.04, z),
+          b.p(o, ys - 0.065, z),
         ],
         Vector3(0, 0, 1),
-        _rect(-0.006, 0.006, -0.02, 0.02),
+        _rect(-0.009, 0.009, -0.026, 0.026),
         _accent,
       );
     }
@@ -908,7 +982,7 @@ class _Kit {
             pods,
             lens,
             fr,
-            _Hole(i * step, 0, r, r, 8, Atlas.fog),
+            _Hole(i * step, 0, r, r, 6, Atlas.fog),
             0.075,
             back: true,
             wall: _trim,
@@ -1058,17 +1132,18 @@ class _Kit {
           closed: true,
         );
       case Grille.delete:
-        // Smoothed over: a painted plate just inside the slot.
-        f('grille.plate', paint: true).face(
-          [
-            fr.at(-hw, hh, front - 0.004),
-            fr.at(hw, hh, front - 0.004),
-            fr.at(hw, -hh, front - 0.004),
-            fr.at(-hw, -hh, front - 0.004),
-          ],
-          skin.plain,
-          toward: fr.n,
-        );
+        // Smoothed over: the panel carried on across the slot (the body
+        // leaves its walls out), in the body's own paint, cut down the
+        // middle as the panel is.
+        final plate = f('grille.plate', paint: true);
+        final paint = Mapped(skin.byNormal(fr.n));
+        for (final (x0, x1) in [(-hw, 0.0), (0.0, hw)]) {
+          plate.face(
+            [fr.at(x0, hh), fr.at(x1, hh), fr.at(x1, -hh), fr.at(x0, -hh)],
+            paint,
+            toward: fr.n,
+          );
+        }
       case Grille.intercooler:
         // The core across the slot, an end tank each side.
         backFace(Mapped(whole(Atlas.grille)));
@@ -1228,6 +1303,13 @@ class _Kit {
       final kind = head ? 'head' : 'tail';
       final body = f('lamp.$kind.${side.name}');
       final lens = f('light.$kind.${side.name}');
+      // The glass before the reflector: clear, a yellow film or smoked.
+      final glass = f(
+        'lens.$kind.${side.name}',
+        clear: head
+            ? (k.covers == LightCovers.yellow ? yellowFilm : lensTint)
+            : (k.taillights == Taillights.smoked ? smokedLens : lensTint),
+      );
       // The plate's and the lens's planes: in the socket, or in a
       // housing standing on the face.
       final z = socket ? -0.006 : 0.03;
@@ -1236,19 +1318,45 @@ class _Kit {
       final zBrow = socket ? -0.005 : z - 0.004;
       if (!socket) _walls(body, fr, -hw, hw, -hh, hh, z, _trim);
       final tile = head ? Atlas.head : Atlas.tail;
-      void flat() => lens.face(
-        [
-          fr.at(-hw, hh, zFlat),
-          fr.at(hw, hh, zFlat),
-          fr.at(hw, -hh, zFlat),
-          fr.at(-hw, -hh, zFlat),
-        ],
-        Mapped(_lensMap(fr, _Hole(0, 0, hw, hh, 4, tile), 1)),
-        toward: fr.n,
-        lamp: true,
-      );
-      void unit(double x0, double x1, double y0, double y1, _Hole hole) =>
-          _unit(body, lens, fr, x0, x1, y0, y1, hole, z, zLens, _trim);
+      // The reflector's picture at the back, the glass near the mouth.
+      void flat() {
+        lens.face(
+          [
+            fr.at(-hw, hh, zFlat),
+            fr.at(hw, hh, zFlat),
+            fr.at(hw, -hh, zFlat),
+            fr.at(-hw, -hh, zFlat),
+          ],
+          Mapped(_lensMap(fr, _Hole(0, 0, hw, hh, 4, tile), 1)),
+          toward: fr.n,
+          lamp: true,
+        );
+        final zg = socket ? -0.007 : z - 0.005;
+        const e = 0.002;
+        glass.face(
+          [
+            fr.at(-hw + e, hh - e, zg),
+            fr.at(hw - e, hh - e, zg),
+            fr.at(hw - e, -hh + e, zg),
+            fr.at(-hw + e, -hh + e, zg),
+          ],
+          _none,
+          toward: fr.n,
+        );
+      }
+
+      void unit(double x0, double x1, double y0, double y1, _Hole hole) {
+        _unit(body, lens, fr, x0, x1, y0, y1, hole, z, zLens, _trim);
+        // The glass, just inside the bowl's mouth.
+        const dz = 0.004;
+        final kk = 1 - 0.22 * dz / (z - zLens) - 0.012;
+        glass.face(
+          [for (final (x, y) in hole.ring(kk)) fr.at(x, y, z - dz)],
+          _none,
+          toward: fr.n,
+        );
+      }
+
       if (head) {
         final a = _sub(tile, 0, 0, 16, 16), bTile = _sub(tile, 16, 0, 16, 16);
         // The main lamp is outboard, as wide as the socket is tall.
@@ -1375,25 +1483,32 @@ class _Kit {
         // A bright girder with a tread plate on top, the body's valance
         // above and below it.
         final lo = y0 + 0.28 * h, hi = y0 + 0.8 * h;
-        final flat = b.outMax + off + (own ? _proud - 0.02 : 0);
-        final under = own
-            ? b.stock.first.out + off
-            : math.min(b.stock.first.out + 0.015, flat - 0.03);
+        final flat = b.outMax + off;
         final top = b.stock.last;
         _Sec s(double y, double out, Cover? cover) {
           final at = _sectionAt(b.stock, y);
           return _Sec(y, out, at.half, at.end, cover);
         }
 
-        strips(tail, b, [
-          s(y0, under, null),
-          s(lo, under, _chrome),
-          s(lo + 0.004, flat, _chrome),
-          s(hi, flat, _tread),
-          s(hi + 0.004, math.min(top.out + off, flat - 0.02), null),
-          s(y1 - (own ? 0.005 : 0), math.min(top.out + off, flat - 0.02), null),
-          if (own) s(y1, top.out, null),
-        ]);
+        if (own) {
+          // On a body with its own bumper: the girder alone, on its face.
+          strips(tail, b, [
+            s(lo - 0.005, _sectionAt(b.stock, lo).out, _chrome),
+            s(lo, flat, _chrome),
+            s(hi, flat, _tread),
+            s(hi + 0.005, _sectionAt(b.stock, hi).out, null),
+          ]);
+        } else {
+          final under = math.min(b.stock.first.out + 0.015, flat - 0.03);
+          strips(tail, b, [
+            s(y0, under, null),
+            s(lo, under, _chrome),
+            s(lo + 0.004, flat, _chrome),
+            s(hi, flat, _tread),
+            s(hi + 0.004, math.min(top.out, flat - 0.02), null),
+            s(y1, math.min(top.out, flat - 0.02), null),
+          ]);
+        }
     }
     if (k.bumperR == RearBumper.diffuser) {
       // Fins under the bumper, deeper at the back.
@@ -1491,8 +1606,17 @@ class _Kit {
         m.find(MountKind.exhaust);
     if (mount is! PointMount) return;
     if (!modelled && k.exhaust == Exhaust.stock) return;
-    final at = mount.at, d = mount.facing.normalized();
+    final d = mount.facing.normalized();
     final r = mount.size / 2;
+    // (A body with no cut-out for it: the pipe hangs under its tail.)
+    final tailB = m.find(MountKind.bumperR);
+    final at = tailB is BumperMount && tailB.own
+        ? Vector3(
+            mount.at.x,
+            math.min(mount.at.y, tailB.sections.first.y - 1.4 * r - 0.006),
+            mount.at.z,
+          )
+        : mount.at;
     final across = d.cross(_up).normalized();
     switch (k.exhaust) {
       case Exhaust.stock:
@@ -1552,7 +1676,8 @@ class _Kit {
           r * 1.2,
         );
       case Exhaust.highExit:
-        // A stack up the rear corner, behind the wheel.
+        // A round stack bent up the rear corner, behind the wheel, on
+        // two brackets; its mouth cut at a slant, heat-tinted below it.
         ArchMount? arch;
         for (final a in m.arches) {
           if (a.axle == Axle.rear && a.side == mount.side) arch = a;
@@ -1560,7 +1685,7 @@ class _Kit {
         if (arch == null) return;
         final side = arch.side.sign;
         final halfW = arch.hub.z.abs() + arch.maxWheelWidth / 2;
-        const t = 0.05;
+        const r = 0.027, t = 2 * r, bend = 0.07, c45 = 0.2929;
         final x = arch.hub.x + d.x.sign * (arch.archRadius + 0.05);
         // The body's half width where the stack stands: the tail's
         // corners may be cut off.
@@ -1591,19 +1716,43 @@ class _Kit {
           waist = tailS.centre.y + tailS.height / 2 + 0.05;
           top = math.min(top, waist + 0.5);
         }
-        final z0 = zBody + 0.005 + t / 2;
+        final z0 = zBody + 0.018 + r;
         zTop = zTop.clamp(z0 - 0.12, z0);
         Vector3 p(double y, double z) => Vector3(x, y, side * z);
         // From under the corner, up the side, leaning in with the cabin
         // above the waist.
+        final tube = _round(r, 6);
         final rings = _rings(
-          [p(yb, z0 - 0.16), p(yb, z0), p(waist, z0)],
+          [
+            p(yb, z0 - 0.2),
+            p(yb, z0 - bend),
+            p(yb + bend * c45, z0 - bend * c45),
+            p(yb + bend, z0),
+            p(waist, z0),
+          ],
           Vector3(1, 0, 0),
-          _rect(-t / 2, t / 2, -t / 2, t / 2),
+          tube,
         );
         final lean = p(top, zTop) - p(waist, z0);
-        rings.add([for (final v in rings.last) v + lean]);
-        f('exhaust', extra: true).loft(rings, _iron, cap: _black);
+        // (The mouth: its outer side cut lower.)
+        rings.add([
+          for (final v in rings.last)
+            v + lean + _up * ((z0 - v.z * side) * 0.7),
+        ]);
+        final pipe = f('exhaust', extra: true);
+        pipe.loft(
+          rings,
+          Mapped((q) => Atlas.heat.at(0.5, (top - q.y) / 0.26)),
+          cap: _black,
+        );
+        for (final y in [yb + bend + 0.07, waist - 0.07]) {
+          pipe.box(
+            Vector3(x - 0.02, y - 0.016, side * (zBody + flushGap)),
+            Vector3(x + 0.02, y + 0.016, side * (z0 - r * 0.866 - flushGap)),
+            _iron,
+            skip: const {'-z', '+z'},
+          );
+        }
     }
   }
 }

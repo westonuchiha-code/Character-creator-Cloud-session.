@@ -45,11 +45,11 @@ CarModel _build(CarDesign d, bool fit) {
   final mounts = mountsFor(body, r.drive);
   final wheels = WheelSpec.of(r, body);
   final modelled = modelledBodies[body.id];
-  final (shell, movers) = modelled == null
-      ? (greyBox(body), const <CarMover>[])
-      : modelled.build(r.drive);
   // The front and rear kits, from the body's mounts.
   final kit = KitSpec.of(r);
+  final (shell, movers) = modelled == null
+      ? (greyBox(body), const <CarMover>[])
+      : modelled.build(r.drive, kit);
   final kitPieces = buildKit(kit, mounts, modelled?.skin() ?? KitSkin.grey);
   // The finish's answer to the light, baked into the painted faces'
   // colours (a grey box keeps its plain grey).

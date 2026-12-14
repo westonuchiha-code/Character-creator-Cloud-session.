@@ -29,6 +29,7 @@ import 'hot_hatch_paint.dart';
 import '../design.dart';
 import '../model.dart';
 import '../mounts.dart';
+import '../parts/kit.dart';
 import '../parts/kit_build.dart' show KitSkin;
 
 import 'dart:typed_data';
@@ -64,7 +65,11 @@ class ModelledBody {
     required this.mounts,
     required this.skin,
   });
-  final (List<CarPiece>, List<CarMover>) Function(Drive drive) build;
+
+  /// The body for [drive]; [kit] says what the kit builds in its place
+  /// (a grille smoothed over: no slot).
+  final (List<CarPiece>, List<CarMover>) Function(Drive drive, KitSpec kit)
+  build;
   final Uint32List Function(CarDesign d) paint;
   final List<CarMount> Function() mounts;
 
