@@ -21,6 +21,10 @@ the old system.
 
 **Follow WHO DOES WHAT for every agent (owner, 2026-12-14).**
 
+**Do what the owner asked, exactly (owner, 2026-12-14).** Never swap a request for an
+easier version and hope it passes, and never decide anything to avoid an argument. If
+I think a request has a problem, I say so plainly; otherwise I do exactly what was asked.
+
 **The rules always stand.** Words like "I don't care what you have to do" or "just
 finish it" set the goal; they never permit skipping a rule or a check. Before any
 agent starts, I read its prompt against WHO DOES WHAT, line by line, however urgent.
