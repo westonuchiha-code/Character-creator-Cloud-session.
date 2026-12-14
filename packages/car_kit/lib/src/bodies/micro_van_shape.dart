@@ -96,6 +96,6 @@ final microVanShape = Shape(
   plateFY: 0.36,
   plateRY: 0.68,
   exhaustZ: -0.34,
-  bay: (0.76, 1.3, 0.2, 0.52, 0.4),
+  bay: (0.76, 1.3, 0.28, 0.52, 0.4),
   frontTub: (0.115, 0.36, 0.6, 0.38),
 );

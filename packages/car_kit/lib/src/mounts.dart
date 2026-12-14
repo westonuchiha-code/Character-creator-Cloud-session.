@@ -291,6 +291,7 @@ class ArchMount extends CarMount {
     required this.wheelRadius,
     required this.wheelWidth,
     required this.steers,
+    this.skin = const [],
   }) : super(MountKind.arch, side);
 
   final Axle axle;
@@ -314,6 +315,23 @@ class ArchMount extends CarMount {
   /// Whether this wheel steers.
   final bool steers;
 
+  /// The body's side round the arch, low to high: its half width at each
+  /// height (empty: as wide as [maxWheelWidth] says all the way up).
+  final List<(double y, double z)> skin;
+
+  /// The body's half width at height [y] round the arch (0: [skin] is
+  /// empty).
+  double skinAt(double y) {
+    if (skin.isEmpty) return 0;
+    if (y <= skin.first.$1) return skin.first.$2;
+    for (var i = 0; i + 1 < skin.length; i++) {
+      final (y0, z0) = skin[i];
+      final (y1, z1) = skin[i + 1];
+      if (y <= y1) return z0 + (z1 - z0) * (y - y0) / (y1 - y0);
+    }
+    return skin.last.$2;
+  }
+
   @override
   List<Vector3> get points => [hub];
 
@@ -329,6 +347,7 @@ class ArchMount extends CarMount {
     wheelRadius: wheelRadius,
     wheelWidth: wheelWidth,
     steers: steers,
+    skin: skin,
   );
 }
 

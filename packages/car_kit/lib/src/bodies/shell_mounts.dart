@@ -179,6 +179,20 @@ List<CarMount> shellMounts(Shape S) {
         wheelRadius: b.wheelRadius,
         wheelWidth: b.wheelWidth,
         steers: axle == Axle.front,
+        // (Its widest along the arch and the flare round it.)
+        skin: [
+          for (var i = 0; i <= 6; i++)
+            (
+              S.base + (S.hubY + S.archR - S.base) * i / 6,
+              [
+                for (var j = -4; j <= 4; j++)
+                  S.sideZ(
+                    s + (S.archR + 0.08) * j / 4,
+                    S.base + (S.hubY + S.archR - S.base) * i / 6,
+                  ),
+              ].reduce(math.max),
+            ),
+        ],
       ),
     );
   }
@@ -191,12 +205,17 @@ List<CarMount> shellMounts(Shape S) {
       PanelMount(
         MountKind.bonnet,
         CarSide.centre,
+        // (Its edge through the rows its skin is lofted on.)
         outline: [
           bn(b0, -S.bonnetNoseZ),
           bn(b0, S.bonnetNoseZ),
           bn(S.cornerS, bz),
+          for (final (s, _) in S.bonnetLine!)
+            if (s > S.cornerS + 0.02 && s < b1 - 0.02) bn(s, bz),
           bn(b1, bz),
           bn(b1, -bz),
+          for (final (s, _) in S.bonnetLine!.reversed)
+            if (s > S.cornerS + 0.02 && s < b1 - 0.02) bn(s, -bz),
           bn(S.cornerS, -bz),
         ],
         normal: Vector3((S.bonnetY(b1) - S.bonnetY(b0)) / (b1 - b0), 1, 0)

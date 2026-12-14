@@ -2694,7 +2694,16 @@ class _Build {
     final bay = f('bay');
     final nose = S.noseBox ?? S.bay!;
     final (s0, s1, y0, z) = S.frontTub ?? (nose.$1, nose.$2, nose.$3, nose.$5);
-    double lid(double s) => S.bonnetY(s.clamp(S.bonnetS0, S.bonnetS1)) - 0.03;
+    // (Under the bonnet's underside, which runs straight from its nose
+    // to its back edge however the bonnet's top curves.)
+    final i0 = S.bonnetS0 + 0.014, i1 = S.bonnetS1 - 0.01;
+    final u0 = S.bonnetY(i0) - 0.025, u1 = S.bonnetY(i1) - 0.025;
+    double lid(double s) {
+      final c = s.clamp(S.bonnetS0, S.bonnetS1);
+      final under = u0 + (u1 - u0) * ((c - i0) / (i1 - i0)).clamp(0.0, 1.0);
+      return math.min(S.bonnetY(c) - 0.03, under - 0.008);
+    }
+
     final slamY = lid(s0) - 0.008;
     final n0 = S.panelS(S.panelY1) + 0.008, n1 = s0 - 0.028;
     // Its floor, the bulkhead, the slam panel and the ledge behind the

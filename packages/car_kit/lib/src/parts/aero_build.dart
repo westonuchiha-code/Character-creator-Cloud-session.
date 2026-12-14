@@ -374,7 +374,7 @@ class _Aero {
   /// The body's half width at ([x], [y]) round [arch]: its side, tucked
   /// in low down, cut off round a corner (from the bumper's section).
   double _bodyZ(ArchMount arch, double x, double y) {
-    final zs = arch.hub.z.abs() + arch.maxWheelWidth / 2;
+    final zs = _sideZ(arch, y);
     final bm = m.find(
       arch.axle == Axle.front ? MountKind.bumperF : MountKind.bumperR,
     );
@@ -395,6 +395,11 @@ class _Aero {
     final t = ((x - s.end.x) / (cx - s.end.x)).clamp(0.0, 1.0);
     return side + (math.min(s.half, side) - side) * t;
   }
+
+  /// The body's side round [arch] at height [y]: out to the arch's room,
+  /// or further where the side leans out lower down.
+  static double _sideZ(ArchMount arch, double y) =>
+      math.max(arch.hub.z.abs() + arch.maxWheelWidth / 2, arch.skinAt(y));
 
   void overfenders() {
     final kind = a.overfenders;
@@ -432,8 +437,11 @@ class _Aero {
           return Vector3(x, y, k * (_bodyZ(arch, x, y) + dz));
         }
 
-        Vector3 out(double rad, double dz) =>
-            Vector3(hub.x + c * rad, y0 + s * rad, k * (zs + dz));
+        Vector3 out(double rad, double dz) {
+          final y = y0 + s * rad;
+          return Vector3(hub.x + c * rad, y, k * (_sideZ(arch, y) + dz));
+        }
+
         rings.add(switch (kind) {
           Overfenders.riveted => [
             on(rv + bw, 0.004),
@@ -637,7 +645,16 @@ class _Aero {
               ? edge.first
               : edge.last;
           final nose = identical(rear, edge.first) ? edge.last : edge.first;
-          final foot = rear + (nose - rear) * (near ? 0.5 : 0.68) + out * 0.04;
+          // (Along the bonnet's edge as it runs, through its corners.)
+          final x = rear.x + (nose.x - rear.x) * (near ? 0.5 : 0.68);
+          var on = rear + (nose - rear) * (near ? 0.5 : 0.68);
+          for (var i = 0; i + 1 < edge.length; i++) {
+            final a = edge[i], b = edge[i + 1];
+            if (x >= a.x && x <= b.x && b.x - a.x > 1e-9) {
+              on = a + (b - a) * ((x - a.x) / (b.x - a.x));
+            }
+          }
+          final foot = on + out * 0.04;
           final mir = f(name);
           final top = foot + _up * 0.15 + out * 0.028 + back * 0.02;
           mir.loft(

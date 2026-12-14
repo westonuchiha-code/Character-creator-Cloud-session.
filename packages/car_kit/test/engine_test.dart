@@ -527,9 +527,16 @@ void main() {
       tester,
     ) async {
       await tester.runAsync(() async {
-        for (final id in ['hotHatch', 'keiTruck', 'tallWagon']) {
+        // (A front engine under a bonnet; under the seats; in the back.)
+        const access = {
+          'hotHatch': 'bonnet',
+          'tallWagon': 'bonnet',
+          'keiTruck': 'engineCover',
+          'retroCoupe': 'engineCover',
+        };
+        for (final id in access.keys) {
           final m = _build(id, _setups['turbo']!);
-          expect(m.bayAccess, id == 'hotHatch' ? 'bonnet' : 'engineCover');
+          expect(m.bayAccess, access[id]);
           final c = await instantiateCar(m);
           final nodes = c.root.byName();
           final bay = [
