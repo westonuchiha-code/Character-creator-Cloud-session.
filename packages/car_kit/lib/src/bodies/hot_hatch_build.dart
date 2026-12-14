@@ -54,9 +54,8 @@ final _under = Fitted(Atlas.under, density: 40), _bay = Fitted(Atlas.bay);
 final _alloy = Fitted(Atlas.alloy), _iron = Fitted(Atlas.iron);
 final _chrome = Fitted(Atlas.chrome), _well = Fitted(Atlas.well);
 final _jamb = Fitted(Atlas.jamb), _seal = Fitted(Atlas.seal);
-final _plastic = Fitted(Atlas.plastic), _grip = Fitted(Atlas.grip);
+final _plastic = Fitted(Atlas.plastic);
 final _carpet = Fitted(Atlas.carpet, density: 55);
-final _seat = Fitted(Atlas.seat, density: 64);
 final _liner = Fitted(Atlas.headliner, density: 50);
 final _none = Mapped((_) => (0.0, 0.0));
 
@@ -136,7 +135,6 @@ class _Build {
     underside();
     cabin();
     dash();
-    seats();
     controls();
     bay();
   }
@@ -1243,181 +1241,12 @@ class _Build {
     );
   }
 
-  // --- The seats --------------------------------------------------------
-
-  void seats() {
-    void seat(
-      String name,
-      double hipS,
-      double zc,
-      double half, {
-      required double topY,
-      bool head = false,
-    }) {
-      final s = f(name);
-      final front = hipS - 0.33, back = hipS + 0.15;
-      // A plinth, the cushion (pleated on top).
-      s.box(
-        _S.at(back - 0.04, _S.floorY + 0.0006, zc - half + 0.05),
-        _S.at(front + 0.06, 0.27, zc + half - 0.05),
-        _dark,
-        skip: {'+y', '-y'},
-      );
-      s.box(
-        _S.at(back, 0.27, zc - half),
-        _S.at(front, _S.cushionY, zc + half),
-        _seat,
-        covers: {'+y': Whole(Atlas.insert)},
-      );
-      // The backrest, leaning back.
-      const by = _S.cushionY + 0.005;
-      final ht = half - 0.02;
-      Vector3 fb(double z) => _S.at(hipS + 0.11, by, zc + z);
-      Vector3 bb(double z) => _S.at(hipS + 0.21, by, zc + z);
-      Vector3 ft(double z) => _S.at(hipS + 0.25, topY, zc + z);
-      Vector3 bt(double z) => _S.at(hipS + 0.33, topY, zc + z);
-      s.face(
-        [ft(-ht), fb(-half), fb(half), ft(ht)],
-        Whole(Atlas.insert),
-        toward: Vector3(1, 0.3, 0),
-      );
-      s.face([bt(ht), bt(-ht), bb(-half), bb(half)], _seat, toward: _aft);
-      for (final k in [1.0, -1.0]) {
-        s.face(
-          [ft(k * ht), fb(k * half), bb(k * half), bt(k * ht)],
-          _seat,
-          toward: Vector3(0, 0, k),
-        );
-      }
-      s.face([ft(-ht), ft(ht), bt(ht), bt(-ht)], _seat, toward: _up);
-      if (head) {
-        s.box(
-          _S.at(hipS + 0.325, topY + 0.005, zc - 0.11),
-          _S.at(hipS + 0.255, topY + 0.17, zc + 0.11),
-          _seat,
-          skip: {'-y'},
-        );
-      }
-    }
-
-    seat(
-      'seat.front.right',
-      _S.frontHipS,
-      _S.hipZ,
-      0.22,
-      topY: 0.95,
-      head: true,
-    );
-    seat(
-      'seat.front.left',
-      _S.frontHipS,
-      -_S.hipZ,
-      0.22,
-      topY: 0.95,
-      head: true,
-    );
-    seat('seat.rear', _S.rearHipS, 0, 0.47, topY: 0.84);
-  }
-
-  // --- The steering wheel, the pedals, the gear lever ----------------------
+  // --- The pedals ---------------------------------------------------------
+  // (The seats, the steering wheel and the gear lever are the interior
+  // parts': parts/interior_build.dart, from the cabin mount.)
 
   void controls() {
     final zd = d * _S.hipZ;
-    final st = f('steering');
-    final hub = _S.at(_S.wheelS, _S.wheelY, zd);
-    final axis = (hub - _S.at(_S.columnS0, _S.columnY0, zd)).normalized();
-    final across = Vector3(0, 0, 1), upw = across.cross(axis).normalized();
-    const r = _S.wheelR, rim = 0.03, n = 8, t = 0.012;
-    Vector3 on(int i, double rad, double off) {
-      final a = 2 * math.pi * (i + 0.5) / n;
-      return hub +
-          across * (rad * math.cos(a)) +
-          upw * (rad * math.sin(a)) +
-          axis * off;
-    }
-
-    for (var i = 0; i < n; i++) {
-      final a = 2 * math.pi * (i + 1) / n;
-      final radial = across * math.cos(a) + upw * math.sin(a);
-      st.face(
-        [
-          on(i, r - rim, t),
-          on(i, r, t),
-          on(i + 1, r, t),
-          on(i + 1, r - rim, t),
-        ],
-        _grip,
-        toward: axis,
-      );
-      st.face(
-        [
-          on(i, r - rim, -t),
-          on(i, r, -t),
-          on(i + 1, r, -t),
-          on(i + 1, r - rim, -t),
-        ],
-        _grip,
-        toward: -axis,
-      );
-      st.face(
-        [on(i, r, t), on(i + 1, r, t), on(i + 1, r, -t), on(i, r, -t)],
-        _grip,
-        toward: radial,
-      );
-      st.face(
-        [
-          on(i, r - rim, t),
-          on(i + 1, r - rim, t),
-          on(i + 1, r - rim, -t),
-          on(i, r - rim, -t),
-        ],
-        _grip,
-        toward: -radial,
-      );
-    }
-    // Two spokes and the pad over the hub.
-    Vector3 sp(double x, double y, double off) =>
-        hub + across * x + upw * y + axis * off;
-    const reach = (r - rim) * 0.9;
-    for (final off in [0.008, -0.008]) {
-      st.face(
-        [
-          sp(-reach, 0.012, off),
-          sp(reach, 0.012, off),
-          sp(reach, -0.04, off),
-          sp(-reach, -0.04, off),
-        ],
-        _dark,
-        toward: axis * off.sign,
-      );
-    }
-    st.loft(
-      [
-        [
-          sp(-0.06, 0.035, 0.01),
-          sp(0.06, 0.035, 0.01),
-          sp(0.06, -0.05, 0.01),
-          sp(-0.06, -0.05, 0.01),
-        ],
-        [
-          sp(-0.05, 0.028, 0.035),
-          sp(0.05, 0.028, 0.035),
-          sp(0.05, -0.042, 0.035),
-          sp(-0.05, -0.042, 0.035),
-        ],
-      ],
-      _dark,
-      open: 'first',
-    );
-    // The column, from the dash to the wheel.
-    final from = _S.dashS + 0.014;
-    final fy =
-        _S.columnY0 +
-        (from - _S.columnS0) *
-            (_S.wheelY - _S.columnY0) /
-            (_S.wheelS - _S.columnS0);
-    st.bar(_S.at(from, fy, zd), hub - axis * 0.02, 0.045, _dark);
-
     // The pedals: clutch, brake, accelerator.
     final pedals = f('pedals');
     for (final (z, w, top) in [
@@ -1431,26 +1260,6 @@ class _Build {
         Fitted(Atlas.pedal),
       );
     }
-
-    // The gear lever: a gaiter, the stick, the knob.
-    final lever = f('lever');
-    List<Vector3> sq(double s, double y, double h) => [
-      _S.at(s - h, y, -h),
-      _S.at(s - h, y, h),
-      _S.at(s + h, y, h),
-      _S.at(s + h, y, -h),
-    ];
-    lever.loft(
-      [sq(1.45, _S.floorY + 0.0006, 0.055), sq(1.45, 0.3, 0.014)],
-      _dark,
-      open: 'both',
-    );
-    lever.loft(
-      [sq(1.45, 0.3, 0.011), sq(1.44, 0.47, 0.011)],
-      _chrome,
-      open: 'both',
-    );
-    lever.loft([sq(1.44, 0.47, 0.022), sq(1.44, 0.515, 0.022)], _dark);
   }
 
   // --- The engine bay ---------------------------------------------------

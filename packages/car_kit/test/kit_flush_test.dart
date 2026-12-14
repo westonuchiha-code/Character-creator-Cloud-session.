@@ -223,8 +223,19 @@ void main() {
             final name =
                 '${b.id}.${e.key}.${drive.name}.'
                 '${pose == CarPose.shut ? 'shut' : 'open'}';
+            final whole = flushCheck(name, scene, subject: car.root);
+            // (The close views from behind a bumper stand inside the
+            // cabin: its parts are put away for them. The interior has
+            // its own check, interior_flush_test.dart.)
+            final inside = [
+              for (final p in car.model.pieces)
+                if (p.cabin && parts[p.name]!.visible) parts[p.name]!,
+            ];
+            for (final n in inside) {
+              n.visible = false;
+            }
             final results = [
-              flushCheck(name, scene, subject: car.root),
+              whole,
               // Close round the nose and the tail (shut: the kit does not
               // move).
               if (pose == CarPose.shut)
@@ -240,6 +251,9 @@ void main() {
                       views: flushViews(pitches: const [-0.25, 0.1], turns: 8),
                     ),
             ];
+            for (final n in inside) {
+              n.visible = true;
+            }
             final cop = coplanarLayers(car.root).values
                 .fold(0.0, (a, b) => a + b);
             out.writeln(

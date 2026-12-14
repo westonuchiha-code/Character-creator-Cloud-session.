@@ -1,0 +1,459 @@
+/// The interior: seats and their covers, the steering wheel, the gear
+/// lever and its knob, what stands on the dash, mats, a roll cage,
+/// harnesses and what is behind the front seats. As the kits and the
+/// aero parts, every part reads only the body's mounts (the cabin: its
+/// floor, walls, seat spots, steering column, dash and roof lining); one
+/// a body has no room for says why ([CarOption.fit]).
+library;
+
+import 'package:engine3d/engine3d.dart' show Vector3;
+
+import '../design.dart';
+import '../mounts.dart';
+
+T _named<T extends Enum>(List<T> values, String? name) {
+  for (final v in values) {
+    if (v.name == name) return v;
+  }
+  return values.first;
+}
+
+/// The front seats. [half]: a seat's half width; [sink]: how much lower
+/// than the body's seat spot the hips sit; [recline]: how far the
+/// backrest leans back as built (radians); [maxRecline]: as far as it
+/// goes for a tall driver; [maxDrop]: how far the cushion can be set
+/// down.
+enum Seats {
+  buckets(
+    'Buckets',
+    'Two shaped seats with side bolsters and headrests',
+    half: 0.22,
+    recline: 0.21,
+    maxRecline: 0.56,
+    maxDrop: 0.05,
+  ),
+  bench(
+    'Bench',
+    'One seat right across, a low back',
+    half: 0.22,
+    recline: 0.17,
+    maxRecline: 0.3,
+    maxDrop: 0.03,
+  ),
+  splitBench(
+    'Split bench',
+    'Two flat halves side by side, each with its own back',
+    half: 0.235,
+    recline: 0.19,
+    maxRecline: 0.5,
+    maxDrop: 0.04,
+  ),
+  racing(
+    'Racing buckets',
+    'Deep fixed-back shells with shoulder wings',
+    half: 0.215,
+    sink: 0.04,
+    recline: 0.2,
+    maxRecline: 0.2,
+    maxDrop: 0.06,
+  ),
+  captain(
+    'Captain chairs',
+    'Wide, tall armchairs with an armrest each',
+    half: 0.235,
+    recline: 0.23,
+    maxRecline: 0.6,
+    maxDrop: 0.04,
+  );
+
+  const Seats(
+    this.label,
+    this.note, {
+    required this.half,
+    this.sink = 0,
+    required this.recline,
+    required this.maxRecline,
+    required this.maxDrop,
+  });
+  final String label, note;
+  final double half, sink, recline, maxRecline, maxDrop;
+  static const slot = 'seats';
+  static Seats of(CarDesign d) => _named(values, d.parts[slot]);
+
+  /// One seat across the cabin.
+  bool get across => this == bench;
+}
+
+/// What the seats are covered in.
+enum SeatCover {
+  plain('Plain', 'Grained vinyl with pleated panels'),
+  velour('Velour', 'Soft brushed cloth in wide channels'),
+  corduroy('Corduroy', 'Fine ribbed cloth'),
+  quilted('Quilted diamond', 'Leather stitched in diamonds'),
+  check('Check inserts', 'A woven check in the panels, vinyl round it');
+
+  const SeatCover(this.label, this.note);
+  final String label, note;
+  static const slot = 'seatCover';
+  static SeatCover of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// The steering wheel. [radius]: to the rim's outside; [dish]: how far
+/// the rim stands off the hub towards the driver; [rim]: how thick the
+/// rim is.
+enum SteeringWheel {
+  twoSpoke('Stock two-spoke', 'A plain wheel, a wide pad', 0.175, 0.012, 0.03),
+  threeSpoke('Three-spoke', 'A sport wheel, a round boss', 0.17, 0.02, 0.032),
+  deepDish(
+    'Deep dish',
+    'The rim far out on three long spokes',
+    0.165,
+    0.085,
+    0.03,
+  ),
+  smallRace('Small race', 'Small and thick, a flat bottom', 0.14, 0.03, 0.036),
+  thinRetro(
+    'Thin retro',
+    'A big thin wooden rim on slim bright spokes',
+    0.19,
+    0.03,
+    0.02,
+  );
+
+  const SteeringWheel(this.label, this.note, this.radius, this.dish, this.rim);
+  final String label, note;
+  final double radius, dish, rim;
+  static const slot = 'steering';
+  static SteeringWheel of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// The gear lever.
+enum Shifter {
+  floor('Floor', 'A lever in a gaiter on the floor'),
+  column('Column', 'A stalk on the steering column'),
+  short('Short shift', 'A short lever on a raised plinth');
+
+  const Shifter(this.label, this.note);
+  final String label, note;
+  static const slot = 'shifter';
+  static Shifter of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// The lever's knob.
+enum ShiftKnob {
+  ball('Ball', 'A round black knob'),
+  tall('Tall', 'A long bright grip'),
+  clear('Clear', 'A clear plastic ball with a little shape inside');
+
+  const ShiftKnob(this.label, this.note);
+  final String label, note;
+  static const slot = 'shiftKnob';
+  static ShiftKnob of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// What is on the dash.
+enum Dash {
+  stock('Stock', 'The dash as the body has it'),
+  gaugePod('Gauge pod', 'Three extra dials in a pod, turned to the driver'),
+  screen('Screen', 'A flat screen on a foot in the middle');
+
+  const Dash(this.label, this.note);
+  final String label, note;
+  static const slot = 'dash';
+  static Dash of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// The floor mats.
+enum Mats {
+  plain('Plain', 'Ribbed rubber'),
+  chequer('Chequer', 'Two-colour squares');
+
+  const Mats(this.label, this.note);
+  final String label, note;
+  static const slot = 'mats';
+  static Mats of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// The roll cage.
+enum RollCage {
+  none('None', ''),
+  half('Half cage', 'A hoop behind the front seats, stays to the back'),
+  full('Full cage', 'The hoop, bars along the roof and down the pillars');
+
+  const RollCage(this.label, this.note);
+  final String label, note;
+  static const slot = 'rollCage';
+  static RollCage of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// The harnesses.
+enum Harness {
+  none('None', ''),
+  fourPoint('Four-point', 'Two shoulder straps and a lap belt on each bucket');
+
+  const Harness(this.label, this.note);
+  final String label, note;
+  static const slot = 'harness';
+  static Harness of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// What is behind the front seats.
+enum RearCabin {
+  seat('Rear seat', 'A bench (where the body has a second row)'),
+  foldFlat('Fold-flat seats', 'The rear backrest folded down flat'),
+  cargoFloor('Cargo floor', 'No rear seat: a flat load floor with runners');
+
+  const RearCabin(this.label, this.note);
+  final String label, note;
+  static const slot = 'rearCabin';
+  static RearCabin of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// A design's interior choices.
+class InteriorSpec {
+  const InteriorSpec({
+    this.seats = Seats.buckets,
+    this.cover = SeatCover.plain,
+    this.wheel = SteeringWheel.twoSpoke,
+    this.shifter = Shifter.floor,
+    this.knob = ShiftKnob.ball,
+    this.dash = Dash.stock,
+    this.mats = Mats.plain,
+    this.cage = RollCage.none,
+    this.harness = Harness.none,
+    this.rear = RearCabin.seat,
+  });
+
+  factory InteriorSpec.of(CarDesign d) => InteriorSpec(
+    seats: Seats.of(d),
+    cover: SeatCover.of(d),
+    wheel: SteeringWheel.of(d),
+    shifter: Shifter.of(d),
+    knob: ShiftKnob.of(d),
+    dash: Dash.of(d),
+    mats: Mats.of(d),
+    cage: RollCage.of(d),
+    harness: Harness.of(d),
+    rear: RearCabin.of(d),
+  );
+
+  final Seats seats;
+  final SeatCover cover;
+  final SteeringWheel wheel;
+  final Shifter shifter;
+  final ShiftKnob knob;
+  final Dash dash;
+  final Mats mats;
+  final RollCage cage;
+  final Harness harness;
+  final RearCabin rear;
+}
+
+String _mm(double m) => '${(m * 1000).round()}';
+
+// --- The seats' shape (shared by the builder, the fits and the seating) --
+
+/// A seat runs this far ahead of the hips and this far behind them (its
+/// backrest's top, leaning back).
+const seatAhead = 0.33, seatBehind = 0.33;
+
+/// The rear bench: its half width inside the walls.
+double rearBenchHalf(CabinMount c) => c.halfWidth - 0.02;
+
+/// The front seats' spots, from the left.
+List<SeatSpot> frontRow(CabinMount c) => c.rows.first;
+
+/// The rear seats' spots (empty: the body has one row).
+List<SeatSpot> rearRow(CabinMount c) =>
+    c.rows.length > 1 ? c.rows[1] : const [];
+
+/// A bench runs right across: the body needs two seats in front.
+String? fitBench(CarMounts m) => frontRow(m.cabin).length >= 2
+    ? null
+    : 'Needs two front seats (this body has one)';
+
+/// The least room between two front seats (a console's width).
+const seatGap = 0.02;
+
+/// Why front seats reaching [outer] from the hips towards the door and
+/// [inner] towards the middle have no room in [m]'s cabin (null: they
+/// fit).
+String? _fitWidth(CarMounts m, double outer, double inner, String what) {
+  final c = m.cabin, row = frontRow(c);
+  final out = row.map((s) => s.hip.z.abs()).reduce((a, b) => a > b ? a : b);
+  final room = c.doorHalfWidth - out;
+  if (room + 1e-9 < outer + 0.01) {
+    return '$what need ${_mm(outer + 0.01)} mm from the hips to the door '
+        '(here: ${_mm(room)} mm)';
+  }
+  if (row.length > 1) {
+    final apart = (row.last.hip.z - row.first.hip.z).abs();
+    if (apart + 1e-9 < 2 * inner + seatGap) {
+      return '$what need ${_mm(2 * inner + seatGap)} mm between the '
+          'hips (here: ${_mm(apart)} mm)';
+    }
+  }
+  return null;
+}
+
+/// A split bench's halves nearly meet in the middle: each one's half
+/// width in the cabin [c].
+double splitHalf(CabinMount c) {
+  final row = frontRow(c);
+  if (row.length < 2) return Seats.splitBench.half;
+  final apart = (row.last.hip.z - row.first.hip.z).abs();
+  return (apart / 2 - 0.008).clamp(0.18, 0.3);
+}
+
+String? fitSplitBench(CarMounts m) =>
+    fitBench(m) ??
+    _fitWidth(m, splitHalf(m.cabin), Seats.splitBench.half, 'The halves');
+
+String? fitCaptain(CarMounts m) => _fitWidth(
+  m,
+  Seats.captain.half,
+  Seats.captain.half + captainArm,
+  'Captain chairs',
+);
+
+/// A captain chair's armrest: how far it stands out from the seat,
+/// towards the middle of the car.
+const captainArm = 0.04;
+
+/// The least a cage's hoop needs behind the front seats' backs.
+const hoopRoom = 0.08;
+
+/// Where a cage's main hoop stands (x): just behind the front seats.
+double hoopX(CabinMount c) => c.driverSeat.hip.x - seatBehind - hoopRoom / 2;
+
+/// A cage's hoop stands between the front seats' backs and whatever is
+/// behind them (a rear seat, the cab's back wall).
+String? fitCage(CarMounts m) {
+  final c = m.cabin;
+  final back = c.driverSeat.hip.x - seatBehind;
+  final rear = rearRow(c);
+  final limit = rear.isEmpty ? c.rearX : rear.first.hip.x + seatAhead;
+  final room = back - limit;
+  if (room + 1e-9 < hoopRoom) {
+    return 'Needs ${_mm(hoopRoom)} mm behind the front seats for its hoop '
+        '(here: ${_mm(room < 0 ? 0 : room)} mm)';
+  }
+  return null;
+}
+
+/// A full cage runs along the roof to the windscreen: it needs a roof
+/// lining longer than the hoop is far back.
+String? fitFullCage(CarMounts m) {
+  final c = m.cabin;
+  final why = fitCage(m);
+  if (why != null) return why;
+  final run = c.headerX - hoopX(c);
+  return run >= 0.3
+      ? null
+      : 'Needs 300 mm of roof ahead of its hoop (here: ${_mm(run)} mm)';
+}
+
+/// Fold-flat seats and a cargo floor take the rear seat's place.
+String? fitRearRow(CarMounts m) => rearRow(m.cabin).isEmpty
+    ? 'Needs a rear seat row (this body has one row)'
+    : null;
+
+/// The floor a lever needs between the seats' fronts and the dash.
+const leverRoom = 0.17;
+
+/// A lever on the floor stands ahead of the seats, behind the dash.
+String? fitFloorLever(CarMounts m) {
+  final c = m.cabin;
+  final room = c.dashX - (c.driverSeat.hip.x + seatAhead);
+  return room + 1e-9 >= leverRoom
+      ? null
+      : 'Needs ${_mm(leverRoom)} mm of floor between the seats and the dash '
+            '(here: ${_mm(room < 0 ? 0 : room)} mm)';
+}
+
+/// A seat as built: where a sitter's hips go, and how far the seat can
+/// be set for a tall one (the game data's seat spots).
+class CarSeat {
+  const CarSeat({
+    required this.id,
+    required this.hip,
+    required this.cushionY,
+    required this.driver,
+    required this.row,
+    required this.half,
+    required this.recline,
+    required this.maxRecline,
+    required this.maxDrop,
+    this.cushion,
+    this.back,
+    this.pivot,
+    this.tallest = 0,
+    this.shortest = 0,
+  });
+
+  /// 'front.right', 'front.left', 'rear.right'...
+  final String id;
+
+  /// The hip joint (car space) and the cushion's top under it.
+  final Vector3 hip;
+  final double cushionY;
+  final bool driver;
+
+  /// 0: the front row.
+  final int row;
+
+  /// The seat's half width at the hips.
+  final double half;
+
+  /// How far the backrest leans back as built, and at most (radians);
+  /// how far the cushion can be set down.
+  final double recline, maxRecline, maxDrop;
+
+  /// The pieces that move when the seat is set (`Car.setSeat`): the
+  /// cushion's and the backrest's names, the backrest's hinge. Null: the
+  /// seat is fixed (a rear bench).
+  final String? cushion, back;
+  final Vector3? pivot;
+
+  /// The tallest person who fits (standing height, metres; the seat set
+  /// down and back as far as it goes), and for the driver's seat the
+  /// shortest who still reaches the pedals and the wheel (0: not
+  /// worked out).
+  final double tallest, shortest;
+
+  CarSeat copyWith({
+    Vector3? hip,
+    Vector3? pivot,
+    double? tallest,
+    double? shortest,
+  }) => CarSeat(
+    id: id,
+    hip: hip ?? this.hip,
+    cushionY: cushionY + ((hip?.y ?? this.hip.y) - this.hip.y),
+    driver: driver,
+    row: row,
+    half: half,
+    recline: recline,
+    maxRecline: maxRecline,
+    maxDrop: maxDrop,
+    cushion: cushion,
+    back: back,
+    pivot: pivot ?? this.pivot,
+    tallest: tallest ?? this.tallest,
+    shortest: shortest ?? this.shortest,
+  );
+
+  /// The game data's seat spot.
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'hip': [hip.x, hip.y, hip.z],
+    'cushionY': cushionY,
+    'driver': driver,
+    'row': row,
+    'recline': recline,
+    'maxRecline': maxRecline,
+    'maxDrop': maxDrop,
+    'tallestFits': tallest,
+    if (driver) 'shortestDrives': shortest,
+  };
+}

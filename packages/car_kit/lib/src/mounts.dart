@@ -511,8 +511,9 @@ class SeatSpot {
       SeatSpot(hip: _mz(hip), cushionY: cushionY, driver: driver);
 }
 
-/// The cabin: floor, seats, steering column, pedal box and headroom.
-/// The driver's side follows the design's drive side.
+/// The cabin: floor, seats, steering column, pedal box and headroom, and
+/// the room the interior parts are fitted to (the walls, the dash, the
+/// roof lining). The driver's side follows the design's drive side.
 class CabinMount extends CarMount {
   const CabinMount({
     required this.driverSide,
@@ -523,6 +524,16 @@ class CabinMount extends CarMount {
     required this.columnTo,
     required this.pedalMin,
     required this.pedalMax,
+    required this.halfWidth,
+    required this.doorHalfWidth,
+    required this.roofHalfWidth,
+    required this.sideY,
+    required this.dashX,
+    required this.dashTopY,
+    required this.dashLowY,
+    required this.headerX,
+    required this.roofRearX,
+    required this.rearX,
   }) : super(MountKind.cabin, CarSide.centre);
 
   /// [CarSide.right] for right-hand drive.
@@ -539,7 +550,43 @@ class CabinMount extends CarMount {
   /// The pedal box.
   final Vector3 pedalMin, pedalMax;
 
+  /// The cabin's inner half width: between the trim walls (over the
+  /// wheel arches), between the door cards (beside the front seats) and
+  /// under the roof lining.
+  final double halfWidth, doorHalfWidth, roofHalfWidth;
+
+  /// The top of the trim walls behind the doors (where a cage's rear
+  /// stays land).
+  final double sideY;
+
+  /// The dash: its face (x), its top and its lower edge.
+  final double dashX, dashTopY, dashLowY;
+
+  /// The roof lining: its front edge (at the windscreen's header) and
+  /// its back edge.
+  final double headerX, roofRearX;
+
+  /// The back end of the cabin's floor.
+  final double rearX;
+
   SeatSpot get driverSeat => seats.firstWhere((s) => s.driver);
+
+  /// The seats in rows, front first (each row from the left).
+  List<List<SeatSpot>> get rows {
+    final out = <List<SeatSpot>>[];
+    final sorted = [...seats]..sort((a, b) => b.hip.x.compareTo(a.hip.x));
+    for (final s in sorted) {
+      if (out.isNotEmpty && (out.last.first.hip.x - s.hip.x).abs() < 0.2) {
+        out.last.add(s);
+      } else {
+        out.add([s]);
+      }
+    }
+    for (final r in out) {
+      r.sort((a, b) => a.hip.z.compareTo(b.hip.z));
+    }
+    return out;
+  }
 
   @override
   List<Vector3> get points => [
@@ -560,6 +607,16 @@ class CabinMount extends CarMount {
     columnTo: _mz(columnTo),
     pedalMin: Vector3(pedalMin.x, pedalMin.y, -pedalMax.z),
     pedalMax: Vector3(pedalMax.x, pedalMax.y, -pedalMin.z),
+    halfWidth: halfWidth,
+    doorHalfWidth: doorHalfWidth,
+    roofHalfWidth: roofHalfWidth,
+    sideY: sideY,
+    dashX: dashX,
+    dashTopY: dashTopY,
+    dashLowY: dashLowY,
+    headerX: headerX,
+    roofRearX: roofRearX,
+    rearX: rearX,
   );
 }
 

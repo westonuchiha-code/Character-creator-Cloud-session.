@@ -80,7 +80,7 @@ Uint32List paintHotHatch(CarDesign d) {
   final coat2 = tone == TwoTone.mono ? coat : Coat(finish, paint2);
   final page = Page();
   final plastic = grain('plastic'), chrome = grain('chrome');
-  final rubber = grain('rubber'), vinyl = grain('vinyl');
+  final rubber = grain('rubber');
   final enamel = grain('enamel');
   const fr = hatchPaintFrame;
   const l = _S.length, w2 = _S.w2;
@@ -325,19 +325,6 @@ Uint32List paintHotHatch(CarDesign d) {
   });
 
   // The cabin.
-  final cloth = grain('jersey_dark_b');
-  final seat = mix(interior, _white, 0.1);
-  page.swatch(Atlas.seat, vinyl, seat, 0.14);
-  page.fill(Atlas.insert, (x, y, u, v) {
-    final tx = x - Atlas.insert.x.toInt(), ty = y - Atlas.insert.y.toInt();
-    if (tx < 4 || ty < 4 || tx > 27 || ty > 27) {
-      final c = vinyl.tint(seat, x, y, 0.14);
-      return (tx == 3 || ty == 3 || tx == 28 || ty == 28) ? shade(c, 0.7) : c;
-    }
-    final c = cloth.tint(mix(interior, _white, 0.26), x, y, 0.16);
-    final row = (ty - 4) % 6;
-    return row == 0 ? shade(c, 0.66) : (row == 1 ? mix(c, _white, 0.12) : c);
-  });
   page.swatch(Atlas.carpet, grain('carpet'), shade(interior, 0.55), 0.2);
   page.swatch(
     Atlas.headliner,
@@ -345,25 +332,8 @@ Uint32List paintHotHatch(CarDesign d) {
     mix(interior, 0xFFE8E4DA, 0.78),
     0.06,
   );
-  final card = mix(interior, _white, 0.04);
-  page.fill(Atlas.doorCard, (x, y, u, v) {
-    final tx = x - Atlas.doorCard.x.toInt(), ty = y - Atlas.doorCard.y.toInt();
-    var c = vinyl.tint(card, x, y, 0.12);
-    if (ty < 4) return plastic.tint(shade(interior, 0.62), x, y, 0.1);
-    // A cloth panel, the armrest with its pull, the winder, a pocket.
-    if (ty > 5 && ty < 11 && tx > 3 && tx < 44) {
-      c = cloth.tint(mix(interior, _white, 0.26), x, y, 0.16);
-    }
-    if (ty >= 11 && ty <= 13 && tx > 9 && tx < 41) {
-      c = ty == 11 ? mix(card, _white, 0.2) : shade(card, 0.55);
-    }
-    if (ty == 12 && tx > 24 && tx < 34) c = _hole;
-    if ((tx - 14).abs() < 2 && (ty - 16).abs() < 2) c = shade(card, 0.5);
-    if (tx == 14 && ty == 16) c = 0xFFB8BCC0;
-    if (ty == 19 && tx > 5 && tx < 42) c = shade(card, 0.5);
-    if (ty > 19 && tx > 5 && tx < 42) c = shade(c, 0.84);
-    return c;
-  });
+  // (The door cards are panelled in the seat cover:
+  // parts/interior_paint.dart.)
   // The dash's face (right-hand drive; left-hand drive shows it
   // mirrored): glovebox, vents and heater, the dials before the driver.
   final dash = shade(interior, 0.62);
@@ -432,7 +402,6 @@ Uint32List paintHotHatch(CarDesign d) {
   page.fill(Atlas.mirror, (x, y, u, v) => mix(0xFFC4D8E4, 0xFF7890A4, v));
   page.swatch(Atlas.chrome, grain('chrome'), 0xFFC4C8CE, 0.16);
   page.swatch(Atlas.well, rubber, 0xFF1B1B1F, 0.08);
-  page.swatch(Atlas.grip, grain('leather'), 0xFF222226, 0.14);
   page.swatch(Atlas.jamb, enamel, shade(coat.base, 0.88), 0.03);
   page.swatch(Atlas.seal, rubber, 0xFF18181C, 0.08);
   page.fill(Atlas.cowl, (x, y, u, v) {

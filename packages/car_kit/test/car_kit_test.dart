@@ -213,7 +213,8 @@ void main() {
       for (final b in carBodies) {
         expect(
           buildCarModel(_on(b.id)).triangleCount,
-          lessThan(3000),
+          // (With the interior: the Kei Van's long cabin is the most.)
+          lessThan(3150),
           reason: b.id,
         );
       }

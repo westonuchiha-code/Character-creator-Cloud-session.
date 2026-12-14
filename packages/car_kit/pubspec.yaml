@@ -13,7 +13,7 @@ dependencies:
   engine3d:
     path: ../engine3d
   # The owner's photo tiles (plastic, rubber, enamel, leather, cloth,
-  # metals); Character Creator people beside the cars on the sheets.
+  # metals); Character Creator people sat in the cars (seating.dart).
   character_kit:
     path: ../character_kit
 

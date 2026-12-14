@@ -467,6 +467,11 @@ CabinMount _cabin(CarBody b) {
   final hipS = b.rows.first.s, zd = seats.firstWhere((s) => s.driver).hip.z;
   final floorY = math.max(b.clearance + 0.1, b.hipY - 0.3);
   final p0 = math.max(0.06, hipS - 0.95), p1 = math.max(0.2, hipS - 0.6);
+  // The dash's face a little ahead of the wheel's hub; the cabin's floor
+  // ends at the back glass's foot (or a cab's back wall).
+  final dashS = math.max(0.1, hipS - 0.55);
+  final (roof0, roof1) = b.roofSpan;
+  final rearS = b.cabin.last.$1 - 0.05;
   return CabinMount(
     driverSide: CarSide.right,
     floorY: floorY,
@@ -476,5 +481,15 @@ CabinMount _cabin(CarBody b) {
     columnTo: Vector3(b.x(hipS - 0.42), b.hipY + 0.3, zd),
     pedalMin: Vector3(b.x(p1), floorY, zd - 0.13),
     pedalMax: Vector3(b.x(p0), floorY + 0.15, zd + 0.13),
+    halfWidth: b.width / 2 - 0.2,
+    doorHalfWidth: b.width / 2 - 0.09,
+    roofHalfWidth: b.cabinHalfWidth(1) - 0.04,
+    sideY: math.min(b.lowerTop(b.rows.last.s), b.hipY + 0.4),
+    dashX: b.x(dashS),
+    dashTopY: math.min(b.hipY + 0.36, b.lowerTop(dashS) + 0.02),
+    dashLowY: b.hipY + 0.14,
+    headerX: b.x(roof0 + 0.02),
+    roofRearX: b.x(math.max(roof0 + 0.1, roof1 - 0.02)),
+    rearX: b.x(rearS),
   );
 }

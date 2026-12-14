@@ -12,16 +12,22 @@ import 'design.dart';
 import 'greybox.dart';
 import 'model.dart';
 import 'paint/finish.dart';
+import 'paint/cabin_page.dart';
 import 'paint/page.dart';
+import 'paint/tiles.dart' show mix;
 import 'parts/aero.dart';
 import 'parts/aero_build.dart';
 import 'parts/aero_paint.dart';
+import 'parts/interior.dart';
+import 'parts/interior_build.dart';
+import 'parts/interior_paint.dart';
 import 'parts/kit.dart';
 import 'parts/kit_build.dart';
 import 'parts/kit_paint.dart';
 import 'parts/wheel_paint.dart';
 import 'parts/wheels.dart';
 import 'registry.dart';
+import 'seating.dart';
 
 /// Builds [d]'s model. A design that does not validate is built as
 /// [CarKit.repair] makes it. (Until a body's panels are modelled it is
@@ -85,12 +91,30 @@ CarModel _build(CarDesign d, bool fit) {
   paintWheels(page, wheels, rim: col('rim'), caliper: col('caliper'));
   paintKit(page, kit, accent: col('accent'), greyBox: modelled == null);
   paintAero(page, aero, coat: modelled == null ? null : _coat(r));
+  // The interior: its parts from the cabin mount, on their own page; the
+  // door cards (a modelled body's) panelled in the seat cover.
+  final interior = InteriorSpec.of(r);
+  final cabinColors = CabinColors(
+    interior: col('interior'),
+    seat: col('seat'),
+    seat2: col('seat2'),
+    accent: col('accent'),
+    body: modelled == null ? greyBody : _coat(r).base,
+  );
+  final inside = buildInterior(
+    interior,
+    mounts,
+    shell: modelled == null,
+    clearTint: mix(col('accent'), 0xFFFFFFFF, 0.25),
+  );
+  if (modelled != null) paintDoorCard(page, interior, cabinColors);
   return CarModel(
     design: r,
     body: body,
     pieces: [
       for (final p in shell) p.moved(lift),
       for (final p in kitPieces) p.moved(lift),
+      for (final p in inside.pieces) p.moved(lift),
       ...buildWheels(wheels, mounts.arches),
     ],
     mounts: mounts,
@@ -98,6 +122,16 @@ CarModel _build(CarDesign d, bool fit) {
     page: page.px,
     pageSize: pageTexels,
     lift: wheels.ride,
+    cabinPage: paintCabin(interior, cabinColors),
+    cabinPageSize: cabinTexels,
+    interior: interior,
+    seats: [
+      for (final seat in measuredSeats(mounts.cabin, interior, inside.seats))
+        seat.copyWith(
+          hip: seat.hip + lift,
+          pivot: seat.pivot == null ? null : seat.pivot! + lift,
+        ),
+    ]..sort((a, b) => (b.driver ? 1 : 0) - (a.driver ? 1 : 0)),
   );
 }
 

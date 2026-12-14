@@ -472,7 +472,9 @@ void main() {
   group('triangles', () {
     test('each option stays in its budget on the Hot Hatch', () {
       final stock = _build('hotHatch').triangleCount;
-      expect(stock, lessThan(2200));
+      // (2150 before the interior's seats, wheel, lever and mats were
+      // built as parts.)
+      expect(stock, lessThan(2350));
       final out = StringBuffer('stock $stock\n');
       for (final s in CarKit.kitSlots) {
         for (final o in s.options) {
@@ -486,7 +488,7 @@ void main() {
       print(out);
     });
 
-    test('the heaviest kit keeps the car near 3000 triangles', () {
+    test('the heaviest kit keeps the car near 3200 triangles', () {
       final m = _build('hotHatch', {
         'bumperF': 'bullBar',
         'grille': 'chromeRetro',
@@ -500,7 +502,7 @@ void main() {
       });
       // ignore: avoid_print
       print('heaviest kit: ${m.triangleCount}');
-      expect(m.triangleCount, lessThan(3100));
+      expect(m.triangleCount, lessThan(3250));
     });
   });
 }

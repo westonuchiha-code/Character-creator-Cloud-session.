@@ -11,6 +11,7 @@ import 'design.dart';
 import 'mounts.dart';
 import 'paint/finish.dart';
 import 'parts/aero.dart';
+import 'parts/interior.dart';
 import 'parts/kit.dart';
 import 'parts/wheels.dart';
 
@@ -23,6 +24,8 @@ class CarOption {
     this.needs = const {},
     this.bodies = const [],
     this.fit,
+    this.requires = const {},
+    this.requiresWhy = '',
   });
   final String id, label, note;
 
@@ -35,6 +38,11 @@ class CarOption {
   /// Why it cannot go on a body with these mounts, measured from them
   /// (null: it fits; no check: it fits wherever its [needs] are).
   final String? Function(CarMounts mounts)? fit;
+
+  /// Choices in other slots it goes with, by slot id (a harness: the
+  /// racing buckets), and what it says without them ([requiresWhy]).
+  final Map<String, String> requires;
+  final String requiresWhy;
 }
 
 /// A slot: one thing to choose.
@@ -164,6 +172,7 @@ abstract final class CarKit {
     CarArea('aero', 'Aero', 'full'),
     CarArea('roof', 'Roof and off-road', 'full'),
     CarArea('wheels', 'Wheels', 'wheel'),
+    CarArea('interior', 'Interior', 'cabin'),
     CarArea('paint', 'Paint', 'full'),
   ];
 
@@ -188,6 +197,7 @@ abstract final class CarKit {
     ...kitSlots,
     ...aeroSlots,
     ...wheelSlots,
+    ...interiorSlots,
     ...paintSlots,
   ];
 
@@ -384,6 +394,93 @@ abstract final class CarKit {
   /// [d]'s side and aero choices.
   static AeroSpec aeroOf(CarDesign d) => AeroSpec.of(d);
 
+  /// The interior's slots (parts/interior.dart). As the kits: each part
+  /// reads only the body's cabin mount; what a cabin has no room for
+  /// says why. A harness goes with the racing buckets ([comboProblem]).
+  static final List<CarSlot> interiorSlots = [
+    CarSlot(Seats.slot, 'Seats', [
+      for (final v in Seats.values)
+        _kit(
+          v,
+          v.label,
+          v.note,
+          needs: const {MountKind.cabin},
+          fit: switch (v) {
+            Seats.bench => fitBench,
+            Seats.splitBench => fitSplitBench,
+            Seats.captain => fitCaptain,
+            _ => null,
+          },
+        ),
+    ], area: 'interior'),
+    CarSlot(SeatCover.slot, 'Seat cover', [
+      for (final v in SeatCover.values) _kit(v, v.label, v.note),
+    ], area: 'interior'),
+    CarSlot(SteeringWheel.slot, 'Steering wheel', [
+      for (final v in SteeringWheel.values) _kit(v, v.label, v.note),
+    ], area: 'interior'),
+    CarSlot(Shifter.slot, 'Gear lever', [
+      for (final v in Shifter.values)
+        _kit(
+          v,
+          v.label,
+          v.note,
+          fit: v == Shifter.column ? null : fitFloorLever,
+        ),
+    ], area: 'interior'),
+    CarSlot(ShiftKnob.slot, 'Gear knob', [
+      for (final v in ShiftKnob.values) _kit(v, v.label, v.note),
+    ], area: 'interior'),
+    CarSlot(Dash.slot, 'Dash', [
+      for (final v in Dash.values) _kit(v, v.label, v.note),
+    ], area: 'interior'),
+    CarSlot(Mats.slot, 'Mats', [
+      for (final v in Mats.values) _kit(v, v.label, v.note),
+    ], area: 'interior'),
+    CarSlot(RollCage.slot, 'Roll cage', [
+      for (final v in RollCage.values)
+        _kit(
+          v,
+          v.label,
+          v.note,
+          fit: switch (v) {
+            RollCage.none => null,
+            RollCage.half => fitCage,
+            RollCage.full => fitFullCage,
+          },
+        ),
+    ], area: 'interior'),
+    CarSlot(Harness.slot, 'Harness', [
+      for (final v in Harness.values)
+        v == Harness.none
+            ? _kit(v, v.label, v.note)
+            : CarOption(
+                v.name,
+                v.label,
+                note: v.note,
+                requires: {Seats.slot: Seats.racing.name},
+                requiresWhy: 'Needs racing buckets',
+              ),
+    ], area: 'interior'),
+    CarSlot(RearCabin.slot, 'Rear', [
+      for (final v in RearCabin.values)
+        _kit(v, v.label, v.note, fit: v == RearCabin.seat ? null : fitRearRow),
+    ], area: 'interior'),
+  ];
+
+  /// [d]'s interior choices.
+  static InteriorSpec interiorOf(CarDesign d) => InteriorSpec.of(d);
+
+  /// Why [o] does not go with [d]'s other choices (null: it does): the
+  /// creator greys such an option out with this reason.
+  static String? comboProblem(CarDesign d, CarOption o) {
+    for (final e in o.requires.entries) {
+      final s = slot(e.key);
+      if (s != null && s.valueIn(d) != e.value) return o.requiresWhy;
+    }
+    return null;
+  }
+
   /// The paint's slots (paint/finish.dart); its colours are [channels].
   static final List<CarSlot> paintSlots = [
     CarSlot(PaintFinish.slot, 'Finish', [
@@ -488,6 +585,20 @@ abstract final class CarKit {
       0xFF1E3A3C,
       0xFFB8B0A0,
     ], area: 'paint'),
+    CarChannel('seat', 'Seats', 0xFF54565C, _seatSwatches, area: 'interior'),
+    CarChannel(
+      'seat2',
+      'Seat panels',
+      0xFF777A82,
+      _seatSwatches,
+      area: 'interior',
+    ),
+  ];
+
+  static const _seatSwatches = [
+    0xFF54565C, 0xFF777A82, 0xFF2A2C30, 0xFFB8A888, 0xFF8C5A3A, //
+    0xFF1E6E64, 0xFFC8553A, 0xFF5A3E78, 0xFFD8B04A, 0xFF2E4A8C,
+    0xFF8C2A34, 0xFF6E8C4A, 0xFFE0D8C8, 0xFFE07890, 0xFF3A8CA8,
   ];
 
   /// The generic colourways: any body, bold pairings first (the owner's
@@ -500,6 +611,8 @@ abstract final class CarKit {
       'trim': 0xFF202226,
       'rim': 0xFFF4F1E6,
       'interior': 0xFF3A2F4A,
+      'seat': 0xFF1E6E64,
+      'seat2': 0xFFE8B45A,
     }),
     CarColorway(
       'Mint Plum',
@@ -510,6 +623,8 @@ abstract final class CarKit {
         'trim': 0xFFDCDCE0,
         'rim': 0xFF5B2E5E,
         'interior': 0xFF2E2A30,
+        'seat': 0xFF5B2E5E,
+        'seat2': 0xFFE8E0C8,
       },
       parts: {'paintFinish': 'pearl'},
     ),
@@ -520,6 +635,8 @@ abstract final class CarKit {
       'trim': 0xFF1D2B5C,
       'rim': 0xFFF4F1E6,
       'interior': 0xFF26304A,
+      'seat': 0xFF1D2B5C,
+      'seat2': 0xFFF2D640,
     }),
     CarColorway(
       'Coral Slate',
@@ -530,6 +647,8 @@ abstract final class CarKit {
         'trim': 0xFF202226,
         'rim': 0xFFC4C8CC,
         'interior': 0xFF5C4038,
+        'seat': 0xFF6E4A3A,
+        'seat2': 0xFFF0C8B0,
       },
       parts: {'paintFinish': 'metallic'},
     ),
@@ -542,6 +661,8 @@ abstract final class CarKit {
         'trim': 0xFF2A2440,
         'rim': 0xFFB6E04A,
         'interior': 0xFF3A3050,
+        'seat': 0xFF3A3050,
+        'seat2': 0xFFB6E04A,
       },
       parts: {'paintFinish': 'satin'},
     ),
@@ -554,6 +675,8 @@ abstract final class CarKit {
         'trim': 0xFF202226,
         'rim': 0xFFC4C8CC,
         'interior': 0xFF4A4C50,
+        'seat': 0xFF54565C,
+        'seat2': 0xFF777A82,
       },
       parts: {'paintFinish': 'solid'},
       faithful: true,
@@ -573,6 +696,8 @@ abstract final class CarKit {
         'rim': 0xFFF4F1E6,
         'caliper': 0xFF9EE6C8,
         'interior': 0xFF3A3050,
+        'seat': 0xFF3A3050,
+        'seat2': 0xFF9EE6C8,
       },
       parts: {'paintFinish': 'pearl', 'twoTone': 'sills'},
     ),
@@ -586,6 +711,8 @@ abstract final class CarKit {
         'rim': 0xFFF4ECD2,
         'caliper': 0xFF1E8C8A,
         'interior': 0xFF1E3A3C,
+        'seat': 0xFF1E5A58,
+        'seat2': 0xFFF4ECD2,
       },
       parts: {'paintFinish': 'candy', 'twoTone': 'roof', 'trimStyle': 'chrome'},
     ),
@@ -599,6 +726,8 @@ abstract final class CarKit {
         'rim': 0xFFF4F1E6,
         'caliper': 0xFFF2D640,
         'interior': 0xFF3A2F4A,
+        'seat': 0xFF3A2F4A,
+        'seat2': 0xFFE0408C,
       },
       parts: {'paintFinish': 'metallic', 'twoTone': 'halves'},
     ),
@@ -612,6 +741,8 @@ abstract final class CarKit {
         'rim': 0xFFF4F1E6,
         'caliper': 0xFF202226,
         'interior': 0xFF5C4038,
+        'seat': 0xFF6E3A26,
+        'seat2': 0xFFD8A21E,
       },
       parts: {
         'paintFinish': 'solid',
@@ -629,6 +760,8 @@ abstract final class CarKit {
         'rim': 0xFFB0782E,
         'caliper': 0xFFF26A1E,
         'interior': 0xFF2E2A30,
+        'seat': 0xFF2A2C30,
+        'seat2': 0xFFF26A1E,
       },
       parts: {'paintFinish': 'primer', 'twoTone': 'roof'},
     ),
@@ -642,6 +775,8 @@ abstract final class CarKit {
         'rim': 0xFFB6E04A,
         'caliper': 0xFF2A2440,
         'interior': 0xFF3A3050,
+        'seat': 0xFF2A2440,
+        'seat2': 0xFFB8A2E0,
       },
       parts: {'paintFinish': 'matte', 'twoTone': 'sills', 'trimStyle': 'body'},
     ),
@@ -655,6 +790,8 @@ abstract final class CarKit {
         'rim': 0xFFD8B04A,
         'caliper': 0xFFD8B04A,
         'interior': 0xFF4A1C22,
+        'seat': 0xFF2A1418,
+        'seat2': 0xFFB89048,
       },
       parts: {
         'paintFinish': 'candy',
@@ -672,6 +809,8 @@ abstract final class CarKit {
         'rim': 0xFFF4F1E6,
         'caliper': 0xFFF07C6C,
         'interior': 0xFF8C4A44,
+        'seat': 0xFFE8DCC8,
+        'seat2': 0xFFF07C6C,
       },
       parts: {'paintFinish': 'solid', 'twoTone': 'roof', 'trimStyle': 'chrome'},
     ),
@@ -685,6 +824,8 @@ abstract final class CarKit {
         'rim': 0xFFF4F1E6,
         'caliper': 0xFFD8302C,
         'interior': 0xFF26304A,
+        'seat': 0xFF26304A,
+        'seat2': 0xFFD8302C,
       },
       parts: {'paintFinish': 'pearl', 'twoTone': 'halves'},
     ),
@@ -698,6 +839,8 @@ abstract final class CarKit {
         'rim': 0xFF202226,
         'caliper': 0xFFE8742A,
         'interior': 0xFF3A3A2E,
+        'seat': 0xFF4A4A30,
+        'seat2': 0xFFE8742A,
       },
       parts: {'paintFinish': 'satin', 'twoTone': 'sills'},
     ),
@@ -711,6 +854,8 @@ abstract final class CarKit {
         'rim': 0xFFC4C8CC,
         'caliper': 0xFFC8302C,
         'interior': 0xFF4A4C50,
+        'seat': 0xFF54565C,
+        'seat2': 0xFF777A82,
       },
       parts: {
         'paintFinish': 'solid',
@@ -797,6 +942,8 @@ abstract final class CarKit {
         out.add('Unknown ${s.label.toLowerCase()}: ${e.value}');
       } else if (fitProblem(o, body) case final why?) {
         out.add('${o.label} on the ${body.label}: $why');
+      } else if (comboProblem(d, o) case final why?) {
+        out.add('${o.label}: $why');
       }
     }
     for (final p in wheelFit(d)) {
@@ -827,6 +974,18 @@ abstract final class CarKit {
       parts[s.id] = fitProblem(v, body) == null
           ? v.id
           : s.options.firstWhere((o) => fitProblem(o, body) == null).id;
+    }
+    // What does not go with the other choices (a harness without the
+    // racing buckets): the first option that does.
+    for (final s in slots) {
+      final now = CarDesign(parts: parts);
+      final v = s.option(parts[s.id]!)!;
+      if (comboProblem(now, v) == null) continue;
+      parts[s.id] = s.options
+          .firstWhere(
+            (o) => fitProblem(o, body) == null && comboProblem(now, o) == null,
+          )
+          .id;
     }
     return _fitWheels(
       CarDesign(

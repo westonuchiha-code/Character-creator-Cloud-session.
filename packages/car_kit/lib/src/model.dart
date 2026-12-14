@@ -11,6 +11,7 @@ import 'bodies/body.dart';
 import 'design.dart';
 import 'geometry.dart';
 import 'mounts.dart';
+import 'parts/interior.dart';
 import 'pose.dart';
 
 /// One piece of a car: a mesh with the light baked into its colours,
@@ -29,6 +30,8 @@ class CarPiece {
     Vector3? axle,
     this.unsprung = false,
     this.kingpin,
+    this.cabin = false,
+    this.plastic = false,
   }) : position = position ?? Vector3.zero(),
        axle = axle ?? Vector3(0, 0, 1);
   final String name;
@@ -66,6 +69,14 @@ class CarPiece {
   /// into the body's panels.
   final bool paint;
 
+  /// It is skinned from the interior parts' page ([CarModel.cabinPage]),
+  /// not the body's.
+  final bool cabin;
+
+  /// A see-through piece of clear plastic (a clear knob): milkier than
+  /// glass, and drawn over what is inside it.
+  final bool plastic;
+
   /// This piece moved by [by].
   CarPiece moved(Vector3 by) => CarPiece(
     name,
@@ -80,6 +91,8 @@ class CarPiece {
     axle: axle,
     unsprung: unsprung,
     kingpin: kingpin == null ? null : kingpin! + by,
+    cabin: cabin,
+    plastic: plastic,
   );
 }
 
@@ -126,6 +139,10 @@ class CarModel {
     this.pageSize = 0,
     this.glassTint = 0xFFB9D2CC,
     this.lift = 0,
+    this.cabinPage,
+    this.cabinPageSize = 0,
+    this.seats = const [],
+    this.interior = const InteriorSpec(),
   });
   final CarDesign design;
   final CarBody body;
@@ -148,6 +165,30 @@ class CarModel {
 
   /// The window glass's tint.
   final int glassTint;
+
+  /// The interior parts' texture page: ARGB, [cabinPageSize] square.
+  final Uint32List? cabinPage;
+  final int cabinPageSize;
+
+  /// The seats as built, in car space (the game data's seat spots): the
+  /// driver's first.
+  final List<CarSeat> seats;
+
+  /// The interior it is built with.
+  final InteriorSpec interior;
+
+  /// The driver's seat.
+  CarSeat get driverSeat => seats.firstWhere((s) => s.driver);
+
+  /// What a game needs to know to put people in the car (JSON): which
+  /// side it is driven from, and each seat spot (the hip point, the
+  /// cushion's height, whether it is the driver's, how far the seat
+  /// goes down and back, the tallest person who fits), the driver's
+  /// first. Car space, at the ride height.
+  Map<String, Object?> get gameData => {
+    'drive': design.drive.name,
+    'seats': [for (final s in seats) s.toJson()],
+  };
 
   /// The body's size: length (x), height (y), width (z).
   Vector3 get size => Vector3(body.length, body.height, body.width);
@@ -178,7 +219,8 @@ class CarModel {
   }
 
   /// Its camera shots: 'full' (three-quarter front), 'front', 'side',
-  /// 'back', 'wheel' (the front right wheel close up).
+  /// 'back', 'wheel' (the front right wheel close up), 'cabin' (in at
+  /// the driver's door).
   Map<String, CarShot> get shots {
     final t = Vector3(0, body.height / 2, 0);
     final span = body.length * 1.25;
@@ -188,7 +230,16 @@ class CarModel {
           orElse: () => pieces.first,
         )
         .position;
+    // In at the driver's door, from a little ahead and above.
+    final side = mounts.cabin.driverSide.sign;
+    final driver = mounts.cabin.driverSeat.hip;
     return {
+      'cabin': CarShot(
+        Vector3(driver.x + 0.15, driver.y + lift + 0.3, driver.z * 0.4),
+        1.9,
+        -0.32,
+        side > 0 ? 0.5 : math.pi - 0.5,
+      ),
       'wheel': CarShot(hub, 1.1, -0.12, 0.35),
       'full': CarShot(t, span, -0.25, math.pi / 4),
       'front': CarShot(t, body.width * 1.6, -0.05, math.pi / 2),
@@ -208,13 +259,21 @@ class Car {
     this._movers,
     this._page,
     this._steered,
+    this._cabinPage,
+    this._named,
   );
   final CarModel model;
   final Node root;
   final List<Node> wheels;
   final List<Vector3> _axles;
   final Map<String, Node> _movers;
-  final ui.Image? _page;
+  final ui.Image? _page, _cabinPage;
+  final Map<String, Node> _named;
+
+  /// Where each named node stands as built.
+  late final _home = <Node, Vector3>{
+    for (final n in _named.values) n: n.position.clone(),
+  };
 
   /// What steers: each node, where it stands straight ahead and the
   /// point it turns about.
@@ -290,8 +349,34 @@ class Car {
     }
   }
 
+  /// Sets [seat] for a sitter: its cushion [drop] lower, its backrest
+  /// leaning back by [recline] (radians; null: as built), the seat
+  /// [slide] forward on its rails. A view state,
+  /// as the pose; a fixed seat (a rear bench) stays as it is.
+  void setSeat(
+    CarSeat seat, {
+    double drop = 0,
+    double? recline,
+    double slide = 0,
+  }) {
+    final down = Vector3(slide, -drop, 0);
+    final cushion = _named[seat.cushion], back = _named[seat.back];
+    if (cushion != null) cushion.position = _home[cushion]! + down;
+    if (back != null) {
+      final q = Quaternion.axisAngle(
+        Vector3(0, 0, 1),
+        (recline ?? seat.recline) - seat.recline,
+      );
+      back
+        ..position = _home[back]! + down
+        ..rotation = q;
+      _rebake(back, q);
+    }
+  }
+
   void dispose() {
     if (_page case final p?) releaseImage(p);
+    if (_cabinPage case final p?) releaseImage(p);
   }
 }
 
@@ -327,6 +412,14 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
       ? null
       : await imageFromArgb(model.page!, model.pageSize, model.pageSize);
   final surface = Surface(texture: page, lit: lit, name: 'car');
+  final cabinPage = model.cabinPage == null
+      ? null
+      : await imageFromArgb(
+          model.cabinPage!,
+          model.cabinPageSize,
+          model.cabinPageSize,
+        );
+  final cabin = Surface(texture: cabinPage, lit: lit, name: 'car cabin');
   final glass = Surface(
     color: model.glassTint,
     lit: lit,
@@ -342,6 +435,15 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
     clear: tint == carLensTint ? carLens : carFilm,
     name: 'car lens',
   );
+  final plastics = <int, Surface>{};
+  Surface plastic(int tint) => plastics[tint] ??= Surface(
+    color: tint,
+    lit: lit,
+    doubleSided: true,
+    clear: Clear.plastic,
+    name: 'car clear plastic',
+  );
+  final named = <String, Node>{};
   final root = Node(name: 'car');
   final movers = <String, Node>{
     for (final m in model.movers)
@@ -356,17 +458,34 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
       Node(
         name: p.name,
         mesh: p.mesh,
-        material: p.glass ? (p.tint == null ? glass : clear(p.tint!)) : surface,
+        material: p.plastic
+            ? plastic(p.tint ?? carLensTint)
+            : p.glass
+            ? (p.tint == null ? glass : clear(p.tint!))
+            : (p.cabin ? cabin : surface),
+        // (Clear plastic is drawn over what is inside it.)
+        depthBias: p.plastic ? 0.03 : 0,
         position: mover == null ? p.position.clone() : p.position - mover.pivot,
         sortGroup: carSortGroup,
         sortSlack: carSortSlack,
       ),
     );
+    named[p.name] = n;
     if (p.wheel) {
       wheels.add(n);
       axles.add(p.axle);
     }
     if (p.kingpin case final k?) steered.add((n, p.position.clone(), k));
   }
-  return Car._(model, root, wheels, axles, movers, page, steered);
+  return Car._(
+    model,
+    root,
+    wheels,
+    axles,
+    movers,
+    page,
+    steered,
+    cabinPage,
+    named,
+  );
 }

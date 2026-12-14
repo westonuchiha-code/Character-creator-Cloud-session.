@@ -724,7 +724,7 @@ void main() {
       }
     });
 
-    test('the heaviest kit with the heaviest aero stays near 3500', () {
+    test('the heaviest kit with the heaviest aero stays near 3850', () {
       final aero = _build('hotHatch', _heaviest).triangleCount;
       final all = _build('hotHatch', {
         ..._heaviestKit,
@@ -732,7 +732,8 @@ void main() {
       }).triangleCount;
       // ignore: avoid_print
       print('heaviest aero alone: $aero; with the heaviest kit: $all');
-      expect(all, lessThan(3720));
+      // (3708 before the stock interior was built as parts: +148.)
+      expect(all, lessThan(3870));
     });
   });
 }

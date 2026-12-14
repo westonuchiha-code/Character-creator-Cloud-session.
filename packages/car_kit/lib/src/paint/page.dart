@@ -1,7 +1,7 @@
 /// A car's texture page: the body's paint laid over the car in world
 /// space (two sides, top, front, back: a line or a stripe painted there
 /// runs on across the panels), then the parts' own tiles (wheel, tread,
-/// lamps, seats, dash) and small swatches of each material's grain.
+/// lamps, door cards, dash) and small swatches of each material's grain.
 library;
 
 import 'dart:typed_data';
@@ -24,8 +24,6 @@ abstract final class Atlas {
 
   static const wheel = Tex(192, 96, 48, 48);
   static const tread = Tex(192, 144, 32, 16);
-  static const seat = Tex(192, 160, 32, 32);
-  static const insert = Tex(224, 160, 32, 32);
   static const carpet = Tex(192, 192, 32, 32);
 
   /// (A plain, pale cloth: a small swatch stretched over the roof.)
@@ -71,12 +69,16 @@ abstract final class Atlas {
   static const rivet = Tex(224, 192, 16, 8);
   static const roofLamp = Tex(88, 248, 8, 8);
 
-  /// Free for the steps to come: 16 x 8 at (240, 192), 32 x 8 at
-  /// (224, 200) and 24 x 4 at (160, 236).
+  /// Free for the steps to come: 64 x 32 at (192, 160) (the seats'
+  /// tiles are on the interior parts' page now: cabin_page.dart), 16 x 8
+  /// at (240, 192), 32 x 8 at (224, 200), 24 x 4 at (160, 236) and the
+  /// 16 x 16 swatch at (224, 240).
   static const free = [
+    Tex(192, 160, 64, 32),
     Tex(240, 192, 16, 8),
     Tex(224, 200, 32, 8),
     Tex(160, 236, 24, 4),
+    Tex(224, 240, 16, 16),
   ];
 
   static const _slots = [
@@ -100,7 +102,6 @@ abstract final class Atlas {
       mirror = _sw(8),
       chrome = _sw(9),
       well = _sw(10),
-      grip = _sw(11),
       jamb = _sw(12),
       seal = _sw(13),
       cowl = _sw(14),

@@ -45,7 +45,7 @@ void main() {
     });
 
     test('colour channels: body, second, accent, trim, rim, calliper, '
-        'interior', () {
+        'interior, the seats and their inserts', () {
       expect(CarKit.channels.map((c) => c.id).toSet(), {
         'paint',
         'paint2',
@@ -54,6 +54,8 @@ void main() {
         'rim',
         'caliper',
         'interior',
+        'seat',
+        'seat2',
       });
     });
 

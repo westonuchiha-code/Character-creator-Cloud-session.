@@ -349,6 +349,16 @@ List<CarMount> hotHatchMounts() {
       columnTo: _S.at(_S.wheelS, _S.wheelY, hip),
       pedalMin: _S.at(0.95, _S.floorY, hip - 0.13),
       pedalMax: _S.at(0.78, 0.4, hip + 0.13),
+      halfWidth: _S.trimZ,
+      doorHalfWidth: _S.doorCardZ,
+      roofHalfWidth: 0.553,
+      sideY: 0.82,
+      dashX: _S.at(_S.dashS, 0, 0).x,
+      dashTopY: 0.8,
+      dashLowY: 0.6,
+      headerX: _S.at(1.41, 0, 0).x,
+      roofRearX: _S.at(3.03, 0, 0).x,
+      rearX: _S.at(_S.bootEndS, 0, 0).x,
     ),
   );
   return out;
