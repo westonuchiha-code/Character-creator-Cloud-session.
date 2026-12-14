@@ -36,7 +36,14 @@ const carShowLights = CarLights(
 Map<String, double> carOpenFor(String view, CarModel m) {
   final mode = view.contains('@') ? view.split('@').last : '';
   return switch (mode) {
-    'doors' => const {'door.right': 1, 'door.left': 1},
+    'doors' => const {
+      'door.right': 1,
+      'door.left': 1,
+      'door.front.right': 1,
+      'door.front.left': 1,
+      'door.rear.right': 1,
+      'door.rear.left': 1,
+    },
     'bay' => {m.bayAccess: 1},
     _ => const {},
   };
