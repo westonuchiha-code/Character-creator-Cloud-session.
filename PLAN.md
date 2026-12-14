@@ -142,7 +142,7 @@ no extras nobody asked for; pictures sent as soon as they exist.
   wt-utensilmoves), gear/shield holding fixes, the vape wand moves, and more.
 
 ## Status log (newest first)
-- 2026-12-14: Car plan (WHO DOES WHAT): Opus does each car first; Fable only fixes what Opus cannot do well. Kei Van first, never stop it.
+- 2026-12-14: Car plan (owner): never do work twice. The look and design are done by Fable from the start, never by Opus first and then "fixed" by Fable (a cheap paint job fixed by a good shop is a full redo). Small fixes and the fitting after are for the cheaper models. Kei Van: Opus finishes it (already paid). The other 6: Fable designs each, Opus or Sonnet fits and fixes the small stuff. Finish the cars fast and move on: the main work is waiting.
 - 2026-12-14: Owner said yes: Opus tries ONE car (Kei Van) on the shared shell builder, from review/refs/cars photos, to show cost and look. Fable only for what Opus cannot do well, and only after asking the owner.
 - 2026-12-14: Owner approved the Farm Truck and the Hot Hatch (Hot Hatch approved many times: never ask again). Found: the truck was built on a shared shell builder (shell*.dart); the truck itself is only an 86-line file of shape numbers (kei_truck_shape.dart), so each other body may be a much smaller job.
 - 2026-12-14: Fable stopped (owner: no Fable on simple work). Farm Truck shell + part fits are done on disk; Sonnet runs the tests and commits it.
