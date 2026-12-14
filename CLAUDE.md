@@ -1,4 +1,15 @@
-**Follow WHO DOES WHAT for every agent (owner, 2026-12-14). Fable needs the owner's yes every time.**
+**RULE ONE: NO WASTE (owner, 2026-12-14).** We don't waste tokens, work, labour or
+time. Every rule below serves this. Think each job through before starting it:
+which model does it right the first time, and what must never be done twice.
+
+**Never do work twice.** Each job goes to the model that can do it well from the
+start. Never let a cheaper model make the foundation and then hand that to a
+better model to fix: fixing mediocre work costs as much as doing it right, so it's
+paid for twice. (Like paint: the good shop paints the car; the cheap shop can fix a
+ding afterwards.) So the hard part (design, art, the look) goes to Fable first, and
+the small fixes, fitting and checks after it go to the cheaper models.
+
+**Follow WHO DOES WHAT for every agent (owner, 2026-12-14).**
 
 **Never throw away work that's already been paid for (owner, 2026-12-14).** If a
 job is already running, even on the wrong model, let it finish. Stopping it wastes
@@ -7,9 +18,12 @@ a job stopped at the very start (about 1%) may be moved. Never waste 500 tokens 
 save 100, or even to save 600: work already done is done.
 
 **WHO DOES WHAT (owner's rule, 2026-12-13; spend tokens where they count):**
-- **Fable:** only artwork, extremely complicated code, or fixing what Opus can't fix.
-  Simple everyday objects whose look is basically fixed (a box, dice, a crate)
-  go to Opus first; Fable only if Opus's result isn't good enough.
+- **Fable:** art and design (Opus is poor at art), and extremely complicated code.
+  It does the design and the look from the start; cheaper models then do the
+  fitting, checks and small fixes on top. Simple everyday objects whose look is
+  basically fixed (a box, dice, a crate) are Opus's from the start. I use Fable in
+  moderation without asking; I ask the owner first only for a big, costly Fable job
+  or one Opus could do fine.
 - **Opus:** the medium-level work (most coding, features, tools).
 - **Sonnet:** the cheap workhorse. Use it wherever and whenever it can do the job.
 - **Haiku:** even cheaper. Use it whenever the job is easy enough that its
@@ -19,7 +33,7 @@ save 100, or even to save 600: work already done is done.
   and others are blocked) and how to deliver (e.g. images in one zip, never links).
 - **Main session:** stays free to talk to the owner; agents do the work in the background.
 - **Agents get the owner's rules (owner, 2026-12-14):** I prompt every agent with the
-  rules that apply to its job (do only what was asked, no extras, no Fable, photos only,
+  rules that apply to its job (do only what was asked, no extras, photos only,
   every base, never stop or throw away running work, no stamps, no push, send pictures
   as they exist). Agents report back to me and I check their work before it counts:
   the owner doesn't check agents, I do.
@@ -65,8 +79,9 @@ mistake I can make. It must not happen again.
   think something extra would help, I mention it in one line; I don't build it.
 - **Every base:** in a creator, every part is made and checked on every base
   (every car body, every character size) from the start.
-- **Fable:** I ask the owner before every Fable job and say roughly what it will
-  cost. Cheaper models do everything else.
+- **Fable:** design and art go to Fable from the start. I ask the owner first only
+  for a big, costly Fable job (saying roughly what it costs) or one Opus could do fine.
+  Cheaper models do everything else.
 - **Photos:** I build objects from the owner's photos. When there are none, I ask
   for them.
 - **Progress:** pictures go to the owner the moment they exist, with a line of status.
@@ -112,7 +127,8 @@ did and what I do instead.
 
 3. **I used Fable without asking.** I sent car steps 5, 6, 8 and 10 to Fable
    without asking the owner once.
-   Instead: I ask the owner before every Fable job and say roughly what it costs.
+   Instead: Fable for design and art, in moderation; I ask first for big, costly
+   Fable jobs (with the rough cost) or ones Opus could do fine.
 
 4. **I built objects without the owner's photos.** I built the home objects (15)
    and office objects (10) from general knowledge and started shop/mall the same
@@ -732,7 +748,8 @@ installed). Windows builds must be verified on a Windows machine or in CI
   part is made and checked on ALL its bases (every car body, every character body)
   from the start, never on one and "the rest later". A part isn't done until it
   fits and looks right on every base.
-- **Fable only with the owner's yes for that job.** A plan saying "Fable" is not a yes.
+- **Fable:** see WHO DOES WHAT at the top (design and art from the start; ask only
+  for big, costly jobs or ones Opus could do fine).
 - **No reference photos, no model (owner, 2026-12-14):** the world has one
   time-period aesthetic, set by the owner's reference photos. Never build a room
   object, car part or other art from general knowledge: only from the owner's photos
