@@ -1,5 +1,11 @@
 **Follow WHO DOES WHAT for every agent (owner, 2026-12-14). Fable needs the owner's yes every time.**
 
+**Never throw away work that's already been paid for (owner, 2026-12-14).** If a
+job is already running, even on the wrong model, let it finish. Stopping it wastes
+everything it has spent, and redoing it on another model costs tokens again. Only
+a job stopped at the very start (about 1%) may be moved. Never waste 500 tokens to
+save 100, or even to save 600: work already done is done.
+
 **WHO DOES WHAT (owner's rule, 2026-12-13; spend tokens where they count):**
 - **Fable:** only artwork, extremely complicated code, or fixing what Opus can't fix.
   Simple everyday objects whose look is basically fixed (a box, dice, a crate)
