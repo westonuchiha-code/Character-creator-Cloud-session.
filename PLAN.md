@@ -142,6 +142,7 @@ no extras nobody asked for; pictures sent as soon as they exist.
   wt-utensilmoves), gear/shield holding fixes, the vape wand moves, and more.
 
 ## Status log (newest first)
+- 2026-12-14: Owner approved the Farm Truck and the Hot Hatch (Hot Hatch approved many times: never ask again). Found: the truck was built on a shared shell builder (shell*.dart); the truck itself is only an 86-line file of shape numbers (kei_truck_shape.dart), so each other body may be a much smaller job.
 - 2026-12-14: Fable stopped (owner: no Fable on simple work). Farm Truck shell + part fits are done on disk; Sonnet runs the tests and commits it.
 - 2026-12-14: Farm Truck saved (aaf5c73 + 23b7c50). Opus fixed the tow strap (sat 12 mm inside the bumper), the open-door seat bases (ran through the cab step) and the wing test (measured only one way). car_kit: 243 pass, checked by main.
 - 2026-12-14 19:3x: Fable usage hit 41%. Owner: Fable finishes the Farm Truck only, then stops. The other 7 bodies wait for the owner.
