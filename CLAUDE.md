@@ -88,6 +88,7 @@ mistake I can make. It must not happen again.
 - **Photos:** I build objects from the owner's photos. When there are none, I ask
   for them.
 - **Progress:** pictures go to the owner the moment they exist, with a line of status.
+  If the owner and I are in the middle of another subject, I hold it until that subject is finished, then send it straight away.
 - **Agent line (owner, 2026-12-14):** whenever an agent starts, I send the owner one
   short message with only this, first and on its own: "Agent: <model> — <job> (<rule
   that allows it>)." Keep all replies short so it's easy to spot.
@@ -166,7 +167,8 @@ did and what I do instead.
 
 9. **I sat on finished pictures.** Pictures were ready on disk while the owner
    waited in the dark.
-   Instead: I send pictures and a line of status the moment they exist.
+   Instead: I send pictures and a line of status the moment they exist, or, if
+   we're in the middle of another subject, the moment that subject is finished.
 
 10. **I never said what a job would cost.**
     Instead: I tell the owner the rough cost before starting, and warn when a plan
@@ -761,7 +763,9 @@ installed). Windows builds must be verified on a Windows machine or in CI
 - **Progress updates (owner, 2026-12-14, said many times):** while a job runs, keep
   the owner informed without being asked. The moment an agent has anything to show
   (a first sheet, a finished piece, a status change), send it with a line of status.
-  Never sit on ready pictures or wait for a timer or the end of the job. Tell every
+  Never sit on ready pictures or wait for a timer or the end of the job (but if
+  we're in the middle of another subject, hold it until that subject is finished,
+  then send it straight away). Tell every
   agent to message the main session each time a new sheet or piece is ready.
 - The owner often listens to replies as audio on a phone: keep replies short,
   answer what was asked, and ask only what's needed.
