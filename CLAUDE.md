@@ -578,6 +578,10 @@ installed). Windows builds must be verified on a Windows machine or in CI
   with a changeable cover picture; spiky balls needed 3-4 models, not a family.
 
 **HOW THE OWNER LIKES TO WORK (owner, 2026-12-11 to 2026-12-13):**
+- **Build for every variant at once (owner, 2026-12-14):** in any creator, every
+  part is made and checked on ALL its bases (every car body, every character body)
+  from the start, never on one and "the rest later". A part isn't done until it
+  fits and looks right on every base.
 - **No text on art (owner, 2026-12-14):** no words on models, stickers, plates,
   screens or signs. Small text turns into garbled marks. Text goes only where a real
   font is used and it reads (e.g. book covers), and only when the owner asks for it.

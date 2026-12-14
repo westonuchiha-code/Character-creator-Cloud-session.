@@ -60,5 +60,6 @@ no text on art; pictures sent as soon as they exist.
   wt-utensilmoves), gear/shield holding fixes, the vape wand moves, and more.
 
 ## Status log (newest first)
+- 2026-12-14: owner: FINISH THE CARS (Fable yes for the bodies). Running: Sonnet commits step 11; Fable builds the 8 body shells, checking every existing part on each body.
 - 2026-12-14: everything paused. Waiting for the owner to confirm this list.
 - 2026-12-14: list started. Everything paused until the owner sets item 1.
