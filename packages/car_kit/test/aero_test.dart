@@ -224,8 +224,8 @@ void main() {
     });
 
     test('some body turns down every part that needs room', () {
+      // (Not the visors: every body's doors have framed windows.)
       for (final (slot, id) in [
-        ('visors', 'smoke'),
         ('mirrors', 'fender'),
         ('bonnet', 'scoop'),
         ('wing', 'gtHigh'),

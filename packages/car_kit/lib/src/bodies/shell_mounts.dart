@@ -226,6 +226,9 @@ List<CarMount> shellMounts(Shape S) {
     ),
   );
   switch (S.rear) {
+    case HatchRear() when S.body.deck == null:
+      // (Side-hung doors: no top to stand a wing on.)
+      break;
     case HatchRear():
       // The hatch's top behind the roof (where a wing's legs stand: it
       // lifts with the hatch).

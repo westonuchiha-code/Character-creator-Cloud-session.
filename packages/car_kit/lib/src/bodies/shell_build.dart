@@ -1079,6 +1079,20 @@ class _Build {
   Vector3 _t(double y, double z, [double depth = 0]) =>
       S.at(S.tailS(y) - depth, y, z);
 
+  /// How far the rear plate stands in front of the tail (negative: out
+  /// behind it): 4 mm, and clear of the tail where it bulges out
+  /// between the plate's top and bottom.
+  double get _plateOut {
+    final y0 = S.plateRY - 0.0825, y1 = S.plateRY + 0.0825;
+    final s0 = S.tailS(y0), s1 = S.tailS(y1);
+    var bulge = 0.0;
+    for (final (y, s, _) in S.tail) {
+      if (y <= y0 || y >= y1) continue;
+      bulge = math.max(bulge, s - (s0 + (s1 - s0) * (y - y0) / (y1 - y0)));
+    }
+    return -0.004 - bulge;
+  }
+
   void tail() {
     final panel = f('panel.rear');
     final y0 = S.tailY0, top = S.tailY1;
@@ -1280,10 +1294,10 @@ class _Build {
     final py = S.plateRY;
     f('plate.rear', mover: 'hatch').face(
       [
-        _t(py + 0.0825, -0.165, -0.004),
-        _t(py + 0.0825, 0.165, -0.004),
-        _t(py - 0.0825, 0.165, -0.004),
-        _t(py - 0.0825, -0.165, -0.004),
+        _t(py + 0.0825, -0.165, _plateOut),
+        _t(py + 0.0825, 0.165, _plateOut),
+        _t(py - 0.0825, 0.165, _plateOut),
+        _t(py - 0.0825, -0.165, _plateOut),
       ],
       Whole(Atlas.plate),
       toward: _aft,
@@ -1457,10 +1471,10 @@ class _Build {
     final py = S.plateRY;
     f('plate.rear').face(
       [
-        _t(py + 0.0825, -0.165, -0.004),
-        _t(py + 0.0825, 0.165, -0.004),
-        _t(py - 0.0825, 0.165, -0.004),
-        _t(py - 0.0825, -0.165, -0.004),
+        _t(py + 0.0825, -0.165, _plateOut),
+        _t(py + 0.0825, 0.165, _plateOut),
+        _t(py - 0.0825, 0.165, _plateOut),
+        _t(py - 0.0825, -0.165, _plateOut),
       ],
       Whole(Atlas.plate),
       toward: _aft,
@@ -1843,10 +1857,10 @@ class _Build {
     final py = S.plateRY;
     f('plate.rear').face(
       [
-        _t(py + 0.0825, -0.165, -0.004),
-        _t(py + 0.0825, 0.165, -0.004),
-        _t(py - 0.0825, 0.165, -0.004),
-        _t(py - 0.0825, -0.165, -0.004),
+        _t(py + 0.0825, -0.165, _plateOut),
+        _t(py + 0.0825, 0.165, _plateOut),
+        _t(py - 0.0825, 0.165, _plateOut),
+        _t(py - 0.0825, -0.165, _plateOut),
       ],
       Whole(Atlas.plate),
       toward: _aft,
@@ -2053,10 +2067,10 @@ class _Build {
     final py = S.plateRY;
     f('plate.rear').face(
       [
-        _t(py + 0.0825, -0.165, -0.004),
-        _t(py + 0.0825, 0.165, -0.004),
-        _t(py - 0.0825, 0.165, -0.004),
-        _t(py - 0.0825, -0.165, -0.004),
+        _t(py + 0.0825, -0.165, _plateOut),
+        _t(py + 0.0825, 0.165, _plateOut),
+        _t(py - 0.0825, 0.165, _plateOut),
+        _t(py - 0.0825, -0.165, _plateOut),
       ],
       Whole(Atlas.plate),
       toward: _aft,
@@ -2266,10 +2280,10 @@ class _Build {
     final py = S.plateRY;
     f('plate.rear').face(
       [
-        _t(py + 0.0825, -0.165, -0.004),
-        _t(py + 0.0825, 0.165, -0.004),
-        _t(py - 0.0825, 0.165, -0.004),
-        _t(py - 0.0825, -0.165, -0.004),
+        _t(py + 0.0825, -0.165, _plateOut),
+        _t(py + 0.0825, 0.165, _plateOut),
+        _t(py - 0.0825, 0.165, _plateOut),
+        _t(py - 0.0825, -0.165, _plateOut),
       ],
       Whole(Atlas.plate),
       toward: _aft,
@@ -2303,7 +2317,7 @@ class _Build {
         [
           S.at(fs, y, 0),
           S.at(fs, y, k * fh),
-          S.at(S.cornerS, y, k * z),
+          if (S.cornerS < f0 - 0.01) S.at(S.cornerS, y, k * z),
           S.at(f0, y, k * z),
           S.at(f0, y, 0),
         ],
@@ -2491,10 +2505,14 @@ class _Build {
         _plastic,
         toward: inn,
       );
+      // (A high door: the posts from its step up; below it is the
+      // body's side, round the wheel's well.)
+      double postFoot(ShellDoor d) => math.max(fy, d.y0 - 0.005);
+      final f0 = postFoot(first), f1 = postFoot(last);
       c.face(
         [
-          p(j0, fy, tz),
-          p(j0, fy, sillZ),
+          p(j0, f0, tz),
+          p(j0, f0, sillZ),
           p(j0, kickY, sillZ),
           p(j0, kickY, tz),
         ],
@@ -2505,7 +2523,7 @@ class _Build {
       // glass.
       final jy = S.beltY(j1) - 0.004;
       c.face(
-        [p(j1, fy, tz), p(j1, fy, sillZ), p(j1, jy, sillZ), p(j1, jy, tz)],
+        [p(j1, f1, tz), p(j1, f1, sillZ), p(j1, jy, sillZ), p(j1, jy, tz)],
         _jamb,
         toward: _fwd,
       );

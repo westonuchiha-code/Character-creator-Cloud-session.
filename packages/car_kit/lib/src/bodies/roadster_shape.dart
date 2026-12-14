@@ -40,6 +40,8 @@ final roadsterShape = Shape(
   headerY: 1.14,
   belt: const [(0.96, 0.78), (2.32, 0.805), (3.0, 0.79), (3.335, 0.745)],
   tuck: 0.03,
+  // (Upright over the arches: the stock tyre stays under the skin.)
+  shoulderIn: 0.008,
   frontAxle: 0.61,
   rearAxle: 2.895,
   archR: 0.312,
@@ -68,7 +70,7 @@ final roadsterShape = Shape(
     headlinerY: 1.125,
     trimZ: 0.53,
     bulkheadS: 0.97,
-    endS: 2.12,
+    endS: 2.16,
     hips: [1.75],
     hipZ: 0.31,
     hipY: 0.33,

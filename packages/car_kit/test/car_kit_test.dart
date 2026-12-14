@@ -341,14 +341,24 @@ void main() {
         final r = mountsFor(b, Drive.rhd), l = mountsFor(b, Drive.lhd);
         expect(r.cabin.driverSide, CarSide.right);
         expect(l.cabin.driverSide, CarSide.left);
-        expect(r.cabin.driverSeat.hip.z, greaterThan(0), reason: b.id);
-        expect(l.cabin.driverSeat.hip.z, lessThan(0), reason: b.id);
-        expect(l.cabin.columnTo.z, -r.cabin.columnTo.z);
-        expect(l.cabin.columnTo.z.sign, l.cabin.driverSeat.hip.z.sign);
         final pr = (r.cabin.pedalMin + r.cabin.pedalMax) / 2;
         final pl = (l.cabin.pedalMin + l.cabin.pedalMax) / 2;
-        expect(pl.z, closeTo(-pr.z, 1e-9));
-        expect(pr.z.sign, r.cabin.driverSeat.hip.z.sign);
+        if (r.cabin.seats.length == 1 && b.seats == 1) {
+          // One seat in the middle (the Micro Van): the same either way.
+          for (final c in [r.cabin, l.cabin]) {
+            expect(c.driverSeat.hip.z, 0, reason: b.id);
+            expect(c.columnTo.z, closeTo(0, 1e-9), reason: b.id);
+          }
+          expect(pr.z, closeTo(0, 1e-9), reason: b.id);
+          expect(pl.z, closeTo(0, 1e-9), reason: b.id);
+        } else {
+          expect(r.cabin.driverSeat.hip.z, greaterThan(0), reason: b.id);
+          expect(l.cabin.driverSeat.hip.z, lessThan(0), reason: b.id);
+          expect(l.cabin.columnTo.z, -r.cabin.columnTo.z);
+          expect(l.cabin.columnTo.z.sign, l.cabin.driverSeat.hip.z.sign);
+          expect(pl.z, closeTo(-pr.z, 1e-9));
+          expect(pr.z.sign, r.cabin.driverSeat.hip.z.sign);
+        }
         // Everything else is the same.
         for (final m in r.all.where((m) => m.kind != MountKind.cabin)) {
           final o = l.byId(m.id)!;

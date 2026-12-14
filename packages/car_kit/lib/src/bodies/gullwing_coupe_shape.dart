@@ -44,7 +44,7 @@ final gullwingCoupeShape = Shape(
   headerS: 1.39,
   headerY: 1.125,
   belt: const [(0.7, 0.728), (1.98, 0.795), (2.3, 0.8), (3.235, 0.775)],
-  shoulderIn: 0.03,
+  shoulderIn: 0.02,
   frontAxle: 0.58,
   rearAxle: 2.815,
   archR: 0.3,

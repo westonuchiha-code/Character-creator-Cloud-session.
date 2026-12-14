@@ -125,18 +125,18 @@ void main() {
     });
 
     test('what does not fit says why', () {
-      final retro = carBody('retroCoupe')!;
+      final retro = carBody('retroCoupe')!, four = carBody('kei4x4')!;
       expect(
-        CarKit.fitProblem(_option('bumperF', 'rally'), retro),
-        allOf(contains('200 mm tall'), contains('80 mm')),
+        CarKit.fitProblem(_option('bumperF', 'rally'), four),
+        allOf(contains('200 mm tall'), contains('120 mm')),
       );
       expect(
-        CarKit.fitProblem(_option('bumperF', 'winch'), retro),
+        CarKit.fitProblem(_option('bumperF', 'winch'), four),
         contains('200 mm tall'),
       );
       expect(
-        CarKit.fitProblem(_option('bumperR', 'step'), retro),
-        contains('115 mm'),
+        CarKit.fitProblem(_option('bumperR', 'step'), four),
+        contains('120 mm'),
       );
       expect(CarKit.fitProblem(_option('bumperF', 'lip'), retro), isNull);
       expect(
@@ -157,7 +157,7 @@ void main() {
       expect(
         CarKit.fitProblem(
           _option('headlights', 'roundTwin'),
-          carBody('roadster')!,
+          carBody('keiVan')!,
         ),
         contains('wider headlight sockets'),
       );
@@ -177,18 +177,31 @@ void main() {
       });
       final problems = CarKit.validate(bad);
       // (With them: a front-mount intercooler, on an engine in the back.)
-      expect(problems, hasLength(5), reason: problems.join('\n'));
-      expect(problems.join('\n'), contains('200 mm tall'));
+      expect(problems, hasLength(3), reason: problems.join('\n'));
+      expect(problems.join('\n'), contains('engine in front'));
       final fixed = CarKit.repair(bad);
       expect(CarKit.validate(fixed), isEmpty);
-      expect(fixed.parts['bumperF'], 'stock');
       expect(fixed.parts['grille'], 'stock');
       expect(fixed.parts['intercooler'], 'none');
       expect(fixed.parts['headlights'], 'rect');
-      expect(fixed.parts['bumperR'], 'stock');
       // What fits is kept.
+      expect(fixed.parts['bumperF'], 'winch');
+      expect(fixed.parts['bumperR'], 'step');
       expect(fixed.parts['exhaust'], 'twin');
       expect(fixed.parts['fogLamps'], 'square');
+      // Bumpers that need a tall face, on a body whose is short.
+      final low = _car('kei4x4', {
+        ...CarKit.repair(_car('kei4x4')).parts,
+        'bumperF': 'winch',
+        'bumperR': 'step',
+      });
+      final why = CarKit.validate(low);
+      expect(why, hasLength(2), reason: why.join('\n'));
+      expect(why.join('\n'), contains('200 mm tall'));
+      final up = CarKit.repair(low);
+      expect(CarKit.validate(up), isEmpty);
+      expect(up.parts['bumperF'], 'stock');
+      expect(up.parts['bumperR'], 'stock');
     });
 
     test('an unknown option is repaired to stock', () {
@@ -210,13 +223,14 @@ void main() {
       );
       expect(CarKit.validate(hatch), isEmpty);
       expect(hatch.parts['headlights'], 'roundTwin');
-      final coupe = CarKit.repair(
-        CarDesign(parts: {...hatch.parts, 'body': 'retroCoupe'}),
+      final four = CarKit.repair(
+        CarDesign(parts: {...hatch.parts, 'body': 'kei4x4'}),
       );
-      expect(CarKit.validate(coupe), isEmpty);
-      expect(coupe.parts['bumperF'], 'stock');
-      expect(coupe.parts['headlights'], 'rect');
-      expect(coupe.parts['taillights'], 'round');
+      expect(CarKit.validate(four), isEmpty);
+      expect(four.parts['bumperF'], 'stock');
+      expect(four.parts['headlights'], CarKit.slot('headlights')!.start);
+      expect(four.parts['grille'], 'intercooler');
+      expect(four.parts['taillights'], 'round');
     });
   });
 
