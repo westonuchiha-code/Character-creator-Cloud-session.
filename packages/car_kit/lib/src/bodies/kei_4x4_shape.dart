@@ -69,7 +69,7 @@ final kei4x4Shape = Shape(
   pillarC: 0.14,
   cabin: const ShellCabin(
     floorY: 0.455,
-    headlinerY: 1.665,
+    headlinerY: 1.61,
     trimZ: 0.52,
     bulkheadS: 0.785,
     endS: 2.9,

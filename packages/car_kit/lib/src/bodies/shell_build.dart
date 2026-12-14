@@ -2474,9 +2474,11 @@ class _Build {
     }
     // (A cab: it stops at the back wall's trim.)
     final linerEnd = S.rear is BedRear ? cabBackS - 0.03 : S.roofRearS + 0.01;
+    // (From behind the windscreen's glass at its height.)
+    final linerS = math.max(S.headerS - 0.04, S.screenS(C.headlinerY) + 0.01);
     f('headliner').quad(
-      S.at(S.headerS - 0.04, C.headlinerY, -hz),
-      S.at(S.headerS - 0.04, C.headlinerY, hz),
+      S.at(linerS, C.headlinerY, -hz),
+      S.at(linerS, C.headlinerY, hz),
       S.at(linerEnd, C.headlinerY, hz),
       S.at(linerEnd, C.headlinerY, -hz),
       _liner,
