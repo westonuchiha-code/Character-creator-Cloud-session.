@@ -13,6 +13,7 @@ import '../geometry.dart';
 import '../model.dart';
 import '../mounts.dart';
 import '../paint/page.dart';
+import 'engine.dart' show UnderPlan;
 import 'kit.dart';
 
 /// How the kit's painted parts are skinned on a body.
@@ -1629,14 +1630,23 @@ class _Kit {
     if (k.bumperR == RearBumper.diffuser) {
       // Fins under the bumper, deeper at the back.
       final o = b.stock.first.out, y = y0 - flushGap;
+      // (Behind a rear engine's sump: the fins stop short of it.)
+      var reach = 0.17;
+      final plan = UnderPlan.of(m);
+      if (plan != null && plan.place != EnginePlace.front) {
+        final back = plan.sumpX - 0.125;
+        final x0 = b.p(o, y, 0).x, x1 = b.p(o - 1, y, 0).x;
+        final room = (back - x0) / (x1 - x0);
+        if (room > 0.06) reach = math.min(reach, room);
+      }
       final d = f('diffuser', extra: true);
       for (final a in diffuserFins) {
         final z = a * b.stock.first.half;
         List<Vector3> fin(double zz) => [
-          b.p(o - 0.17, y, zz),
+          b.p(o - reach, y, zz),
           b.p(o + 0.035, y, zz),
           b.p(o + 0.035, y - 0.075, zz),
-          b.p(o - 0.17, y - 0.02, zz),
+          b.p(o - reach, y - 0.02, zz),
         ];
         d.loft([fin(z - 0.006), fin(z + 0.006)], _trim);
       }
