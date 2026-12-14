@@ -142,6 +142,7 @@ no extras nobody asked for; pictures sent as soon as they exist.
   wt-utensilmoves), gear/shield holding fixes, the vape wand moves, and more.
 
 ## Status log (newest first)
+- 2026-12-14: MY MISTAKE: sent 6 Fable agents to pick car shape numbers, which Opus can do (Opus did the Kei Van fine). They finish (already paid). From now on all car work is Opus/Sonnet, no Fable.
 - 2026-12-14: Kei Van saved 0240cad (244 tests pass). Loose ends for the fitting pass: the app's doors camera (apps/character_creator/lib/src/cars/car_render.dart carOpenFor) only opens door.right/left, needs door.front.*/door.rear.* too; the van engine has no lid to see it.
 - 2026-12-14: Owner: finish all cars at once. Fable designs the Roadster, Gullwing Coupe, Micro Van, Retro Coupe and Kei 4x4 in parallel (own worktrees), plus the Tall Wagon; design and look ONLY, then stop. Opus/Sonnet then merge, fit parts and fix tests. Owner: Fable only where needed.
 - 2026-12-14: Owner: get started and finish the cars. Fable designs ONE car at a time (moderate, no big job): Tall Wagon started, design only; it waits for the Kei Van commit before touching shared files. Then Opus/Sonnet fit it.
