@@ -1367,9 +1367,11 @@ class _Aero {
       case RoofRack.podRack:
         // Four round lamps on a bar over the windscreen.
         final x = xf - 0.11;
-        const r = 0.07, br = 0.018;
+        // (On a narrow roof the lamps are smaller: four side by side.)
+        final r = math.min(0.07, (2 * half - 0.1) / 8);
+        const br = 0.018;
         final by = y(x) + 0.05;
-        final step = math.min(2 * r + 0.02, (2 * half - 2 * r - 0.04) / 3);
+        final step = 2 * r + 0.02;
         final w = 1.5 * step + 0.06;
         rack.loft(
           _rings([Vector3(x, by, w), Vector3(x, by, -w)], fwd, _round(br, 4)),
