@@ -30,6 +30,7 @@ import 'ashtray_art.dart' show ashtrayTextures;
 import 'storage_art.dart' show storageTextures;
 import 'vinyl_art.dart' show vinylTextures;
 import 'cleartech_art.dart' show cleartechTextures;
+import 'vintage_art.dart' show vintageTextures;
 import 'ob_boombox_object.dart' show obTextures;
 import 'photo_tiles.dart' show photoTextures;
 import 'pond_objects.dart' show pondTextures;
@@ -364,6 +365,8 @@ final Map<String, RoomTexture> roomTextures = {
   ...vinylTextures,
   // The transparent tech's (cleartech_art.dart).
   ...cleartechTextures,
+  // The vintage tech's (vintage_art.dart).
+  ...vintageTextures,
   // The kitchen's and the garage's (kg_art.dart).
   ..._kgTextures,
   ...obTextures,
