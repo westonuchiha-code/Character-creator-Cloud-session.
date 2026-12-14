@@ -142,6 +142,7 @@ no extras nobody asked for; pictures sent as soon as they exist.
   wt-utensilmoves), gear/shield holding fixes, the vape wand moves, and more.
 
 ## Status log (newest first)
+- 2026-12-14: Owner said YES to today's push once Opus finishes the cars (run the GitHub checklist first), then send the APK link.
 - 2026-12-14: Owner: no waste. Stopped all leftover Fable agents (designs were saved; only redundant test runs left). Only Opus (merge + fit) runs now.
 - 2026-12-14: Opus (fitting and test fixes = medium coding) merges the 5 car branches into main, makes every part fit every body, fixes the doors view in the app, then sheets to review/cars/final. Last car job.
 - 2026-12-14: Retro Coupe design a13720b (branch worktree-agent-abe623d1ca72eb96e). All 7 designs saved: Kei Van 0240cad + Tall Wagon bb2c2d1 on main; Micro Van dd490cf, Kei 4x4 ab1d6cf, Gullwing 81ada64, Roadster 3a416a7, Retro Coupe a13720b on their worktree branches (to merge into main).
