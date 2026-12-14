@@ -241,7 +241,7 @@ This repository holds multiple Flutter applications.
 ## Cloud copy (owner, 2026-12-11)
 
 The Character Creator suite is also in the GitHub repo `westonuchiha-code/Character-creator-Cloud-session.`, so the owner can work on it from a cloud session while away from the PC. The PC is the main copy; at the start of every PC session it fetches that repo and brings new cloud commits into this repo.
-- In the cloud session: work on branch `main`, commit as you go, and push ONCE at the end of a work session (or when the owner asks). This sync repo's pushes are owner-approved; still follow every other GITHUB RULE (small, no force-push, no big or forbidden files).
+- In the cloud session: work on branch `main`, commit as you go, and push when the owner says yes (see "When to push" below); still follow every other GITHUB RULE (small, no force-push, no big or forbidden files).
 - **When to push (owner, 2026-12-13):** once 15-20 commits are waiting, ask the owner
   "Want me to push?" and push only on a yes. Warn the owner well beforehand if we ever
   get near anything GitHub could see as a red flag (push or commit rate, bulk activity,
