@@ -129,6 +129,7 @@ no extras nobody asked for; pictures sent as soon as they exist.
   wt-utensilmoves), gear/shield holding fixes, the vape wand moves, and more.
 
 ## Status log (newest first)
+- 2026-12-14 19:3x: Fable usage hit 41%. Owner: Fable finishes the Farm Truck only, then stops. The other 7 bodies wait for the owner.
 - 2026-12-14: car step 11 (app pages) committed c830e31. test_pad: 789 pass, 1 fail in the skateboard ride page (Trucks > Risers at TV size), not fixed; owner to decide.
 - 2026-12-14: owner: FINISH THE CARS (Fable yes for the bodies). Running: Sonnet commits step 11; Fable builds the 8 body shells, checking every existing part on each body.
 - 2026-12-14: everything paused. Waiting for the owner to confirm this list.
