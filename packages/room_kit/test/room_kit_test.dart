@@ -313,6 +313,7 @@ void main() {
             ashtrayObjects.length -
             storageObjects.length -
             vinylObjects.length -
+            cleartechObjects.length -
             decalObjects.length -
             logicObjects.length -
             rideObjects.length -
