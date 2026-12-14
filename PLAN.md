@@ -4,6 +4,35 @@ Read ALL of this file before doing anything, every time. Update it every time
 anything is done, started, stopped or changed. Work only on what is on this list,
 in this order, and only with the owner's yes for that exact item.
 
+## MISTAKES OF 2026-12-13/14: NEVER REPEAT (read before every job)
+
+These cost the owner about 30% of the week's Fable usage and hours of arguing.
+1. **Built far more than asked: the engine.** The owner sent ~3 photos for a simple
+   mock-up so an open bonnet isn't empty. A whole engine system was built instead
+   (4 engines, cylinders, intakes, intercoolers, game data), with Fable. Build ONLY
+   what was asked, at the size asked. Unsure how big? Ask first.
+2. **One car, not all cars.** Every part was made and judged on the Hot Hatch only.
+   The 8 other bodies stayed grey boxes, so every part needs checking again. In any
+   creator, make and check every part on ALL bases at once.
+3. **Fable without a yes.** Fable was used for car steps without asking. A plan that
+   says "Fable" is not a yes. Ask for EVERY Fable job, and say what it will cost.
+4. **No photos.** Home (15) and office (10) objects were built from general
+   knowledge. The world has one time-period look set by the owner's photos: no
+   photos, no model. Ask for photos and wait.
+5. **Text on art.** Stickers, plates, whiteboards and screens got words, which turn
+   into garbled marks. No text on art.
+6. **Stopping and deleting work without asking.** A running job was stopped on my own
+   say-so, and its tokens were wasted. Never stop, delete or redo work without the
+   owner's yes. Report a problem and wait.
+7. **Starting work nobody asked for.** Batches were queued one after another on an old
+   "approve everything". Each job needs its own yes.
+8. **Lost plans.** Lists were made again and again and never saved. PLAN.md is the
+   one list: read it first, update it after every change.
+9. **No progress updates.** Pictures sat ready while the owner waited. Send them the
+   moment they exist.
+10. **Not checking cost.** Say what a job will cost before starting, and point out
+    when a plan will take a lot of usage.
+
 ## The list (the plan the owner approved 2026-12-14 morning, with today's corrections)
 1. Car Creator: finish the steps in order.
    - Step 11 app pages: built, stopped before its commit (changes on disk). Finish + commit.

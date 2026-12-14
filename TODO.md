@@ -2,6 +2,8 @@
 
 Last updated 2026-12-06.
 
+**Read PLAN.md first (the one current list) and the MISTAKES section of CLAUDE.md.**
+
 ## Direction (owner, 2026-12-11 and 2026-12-13): the creators ARE the product
 
 - The creator engines are the main focus: a tool suite that can make a big

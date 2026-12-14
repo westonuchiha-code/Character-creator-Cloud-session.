@@ -1,3 +1,5 @@
+**Before anything else: read PLAN.md and the MISTAKES section at the top of CLAUDE.md (2026-12-14).**
+
 # Session handoff (2026-12-02)
 
 The old Flutter session (session_01TQrqJjfW5bSZtcDyVyGfYT) was linked to the
