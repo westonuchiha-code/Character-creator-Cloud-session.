@@ -54,6 +54,11 @@ class ColourSlot {
 /// ([colours]; a slot it leaves out keeps the type's own) and the photo
 /// tile each slot is made of ([materials]: an id of [roomPhotos]; none:
 /// plain colour). [muted] marks the one calm colourway.
+///
+/// A clear colourway ([clear]: the slots it makes see-through, opt-in)
+/// turns those slots' plain parts into clear plastic tinted the slot's
+/// colour (the `clear` group), with no photo material, and shows what
+/// the model keeps for it inside ([ShapeKit.inside]).
 class RoomColourway {
   const RoomColourway(
     this.id,
@@ -61,11 +66,17 @@ class RoomColourway {
     this.colours = const {},
     this.materials = const {},
     this.muted = false,
+    this.clear = const {},
   });
   final String id, label;
   final Map<String, int> colours;
   final Map<String, String> materials;
   final bool muted;
+
+  /// The slots made of clear plastic (none: a solid colourway).
+  final Set<String> clear;
+
+  bool get isClear => clear.isNotEmpty;
 
   bool get isOriginal => id == originalColourway.id;
 
@@ -521,6 +532,11 @@ RoomColourway colourwayOf(RoomObjectType t, String? id) {
 /// its own look): every paintable part in a slot takes the slot's new
 /// colour (shades kept in step), and a slot made of a photo material
 /// lays that tile on its plain parts (at [propTexels] a metre).
+///
+/// In a clear colourway the model's [ShapeKit.inside] parts join it, its
+/// [ShapeKit.solidOnly] ones leave, and the body's parts in a clear slot
+/// become the `clear` group in the slot's colour (their grey grain
+/// dropped: clear plastic is smooth).
 ShapeKit colouredShape(RoomObjectType t, String? id) {
   final k = t.shape();
   final w = colourwayOf(t, id);
@@ -532,7 +548,14 @@ ShapeKit colouredShape(RoomObjectType t, String? id) {
     }
   }
   final out = ShapeKit()..moving.addAll(k.moving);
-  for (final p in k.parts) {
+  final parts = w.isClear
+      ? [
+          for (final p in k.parts)
+            if (!k.solidOnly.contains(p)) p,
+          ...k.inside,
+        ]
+      : k.parts;
+  for (final p in parts) {
     if (_pictureSlot(t, p) case final s?) {
       final to = w.colours[s.name];
       out.parts.add(
@@ -557,6 +580,20 @@ ShapeKit colouredShape(RoomObjectType t, String? id) {
     }
     final s = _paintable(p) ? slotOf[p.colour] : null;
     final to = s == null ? null : w.colours[s.name];
+    if (s != null &&
+        w.clear.contains(s.name) &&
+        (p.group == 'body' || p.group == 'clear')) {
+      out.parts.add(
+        ShapePart(
+          'clear',
+          p.mesh,
+          to == null ? p.colour : recolour(p.colour, s.key, to),
+          p.transform,
+          half: p.half,
+        ),
+      );
+      continue;
+    }
     if (s == null || to == null) {
       out.parts.add(p);
       continue;

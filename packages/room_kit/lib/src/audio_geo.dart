@@ -86,13 +86,24 @@ class AgGeo {
 
 /// A piece: triangles, colour, picture and group.
 class AgPiece {
-  AgPiece(this.geo, this.colour, this.tex, {this.group = 'body'});
+  AgPiece(
+    this.geo,
+    this.colour,
+    this.tex, {
+    this.group = 'body',
+    this.inside = false,
+  });
   final AgGeo geo;
   final int colour;
   final String? tex;
   final String group;
 
-  AgPiece moved(Matrix4 m) => AgPiece(geo.moved(m), colour, tex, group: group);
+  /// Only in a clear colourway ([ShapeKit.inside]: a disc seen through
+  /// a clear shell).
+  final bool inside;
+
+  AgPiece moved(Matrix4 m) =>
+      AgPiece(geo.moved(m), colour, tex, group: group, inside: inside);
 }
 
 /// [ps] into [k], moved by [m].
@@ -104,6 +115,7 @@ void agAdd(ShapeKit k, List<AgPiece> ps, Matrix4 m) {
       group: p.group,
       tex: p.tex,
       map: p.tex == null ? null : const TexMap.mesh(),
+      inside: p.inside,
     );
   }
 }

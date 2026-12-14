@@ -583,9 +583,26 @@ class Movable {
 }
 
 /// Collects an object's blocks.
+///
+/// A model that can be made in clear plastic (a colourway with
+/// [RoomColourway.clear] slots) may add what only shows then: [inside]
+/// (reels, a disc, a board, the shell's bottom) and [solidOnly] (a
+/// printed window of reels the clear shell shows for real). Neither
+/// changes its own look or any other colourway's.
 class ShapeKit {
   final parts = <ShapePart>[];
   final moving = <String, Movable>{};
+
+  /// Parts built only in a clear colourway (not in [parts]).
+  final inside = <ShapePart>[];
+
+  /// Parts of [parts] left out in a clear colourway.
+  final solidOnly = Set<ShapePart>.identity();
+
+  void _put(ShapePart p, bool inside, bool solid) {
+    (inside ? this.inside : parts).add(p);
+    if (solid) solidOnly.add(p);
+  }
 
   /// A box [w]×[h]×[d] whose middle is at ([x], [y], [z]).
   void box(
@@ -604,7 +621,9 @@ class ShapeKit {
     String? alt,
     TexMap? map,
     bool lit = false,
-  }) => parts.add(
+    bool inside = false,
+    bool solid = false,
+  }) => _put(
     ShapePart(
       group,
       // (Big faces in smaller cells sort better.)
@@ -623,10 +642,14 @@ class ShapeKit {
       map: tex == null ? null : map ?? const TexMap(0.5, 0.5),
       lit: lit,
     ),
+    inside,
+    solid,
   );
 
   /// A mesh of its own ([m], object space unless placed by [at] and
-  /// turned [turnY]), coloured [c], maybe textured.
+  /// turned [turnY]), coloured [c], maybe textured; [inside]: only in a
+  /// clear colourway, [solid]: never in one ([ShapeKit.inside],
+  /// [ShapeKit.solidOnly]; [box] takes them too).
   void mesh(
     Mesh m,
     int c, {
@@ -638,7 +661,9 @@ class ShapeKit {
     List<String>? looks,
     TexMap? map,
     bool lit = false,
-  }) => parts.add(
+    bool inside = false,
+    bool solid = false,
+  }) => _put(
     ShapePart(
       group,
       m,
@@ -654,6 +679,8 @@ class ShapeKit {
       map: tex == null ? null : map ?? const TexMap(0.5, 0.5),
       lit: lit,
     ),
+    inside,
+    solid,
   );
 
   /// A flat band [band] wide round a [w]×[d] rectangle, [h] thick, lying

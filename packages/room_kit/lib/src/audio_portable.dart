@@ -46,6 +46,40 @@ AgPiece _p(AgGeo g, int c, String? tex, {String group = 'body'}) =>
 AgPiece _btn(List<AgP> o, double z, double h, int c, {double bevel = 0.0004}) =>
     _p(agPrism(o, z, z + h, bevel: bevel, rep: 0.05), c, 'hh_rubber');
 
+/// What a clear shell shows inside ([AgPiece.inside]): the disc on its
+/// motor at ([x], [y]) ([r] round, its top [top] under the face), the
+/// laser's sled under it and the green board at ([bx], [by]) ([bw] ×
+/// [bh]) on the back.
+List<AgPiece> _discInside(
+  double top, {
+  double x = 0,
+  double y = 0,
+  double r = 0.059,
+  required double bx,
+  required double by,
+  required double bw,
+  required double bh,
+}) {
+  const b0 = 0.004, b1 = 0.0055;
+  final d1 = top, d0 = top - 0.0012;
+  AgPiece p(AgGeo g, int c, [String? tex]) => AgPiece(g, c, tex, inside: true);
+  return [
+    p(agPrism(agRR(bx, by, bw, bh, 0.004), b0, b1, back: true), _boardIn),
+    p(agPrism(agCircle(x, y, 0.009, seg: 10), b1, d0 - 0.001), _ink),
+    p(
+      agPrism(agRR(x + r * 0.55, y, r * 0.6, 0.014, 0.002), b1, b1 + 0.004),
+      _sled,
+    ),
+    p(
+      agPrism(agCircle(x, y, r, seg: 24), d0, d1, back: true, fitTop: true),
+      _white,
+      'ag_shiny',
+    ),
+  ];
+}
+
+const _boardIn = 0xFF2E8A4E, _sled = 0xFF5A5C66;
+
 /// A little LCD over [o] at [z].
 AgPiece _lcd(List<AgP> o, double z, {String tex = 'ag_lcd'}) =>
     _p(agPrism(o, z, z + 0.0008, fitTop: true), _white, tex);
@@ -89,6 +123,14 @@ typedef _Jack = (Vector3, Vector3);
         _btn(agCircle(0.02, 0.010, 0.0028, seg: 8), 0, 0.0015, _ink),
         _btn(agPill(-0.014, 0.010, 0.010, 0.0035, seg: 2), 0, 0.0015, c.trim),
       ].map((p) => p.moved(front)),
+      ..._discInside(
+        t - 0.006,
+        y: 0.003,
+        bx: 0,
+        by: -0.04,
+        bw: 0.07,
+        bh: 0.022,
+      ),
     ],
     (Vector3(0.02, flat - 0.0015, 0.010), Vector3(0, -1, 0)),
   );
@@ -153,6 +195,14 @@ typedef _Jack = (Vector3, Vector3);
         ),
       ...[_btn(agCircle(0.012, 0.010, 0.0028, seg: 8), 0, 0.0015, _ink)]
           .map((p) => p.moved(front)),
+      ..._discInside(
+        t - 0.006,
+        y: 0.003,
+        bx: 0,
+        by: -0.04,
+        bw: 0.08,
+        bh: 0.022,
+      ),
     ],
     (Vector3(0.012, flat - 0.005, 0.010), Vector3(0, -1, 0)),
   );
@@ -208,6 +258,14 @@ typedef _Jack = (Vector3, Vector3);
         ),
         c.trim,
         'hh_shell',
+      ),
+      ..._discInside(
+        t - 0.008,
+        y: 0.008,
+        bx: 0,
+        by: -0.048,
+        bw: 0.11,
+        bh: 0.028,
       ),
     ],
     (Vector3(0.03, -0.07, 0.024), Vector3(0, -1, 0)),

@@ -121,7 +121,13 @@ void main() {
             }
           }
           final k = colouredShape(t, w.id);
-          expect(k.parts.length, own.parts.length, reason: t.id);
+          expect(
+            k.parts.length,
+            w.isClear
+                ? own.parts.length - own.solidOnly.length + own.inside.length
+                : own.parts.length,
+            reason: t.id,
+          );
           for (final p in k.parts) {
             if (p.tex != null) {
               expect(
@@ -145,6 +151,57 @@ void main() {
       // Pictures (decals, posters, stickers) keep their art; the rest
       // have colourways.
       expect(withWays, greaterThan(roomObjects.length * 0.8));
+    });
+
+    test('clear colourways are opt-in', () {
+      var clearWays = 0;
+      String look(ShapePart p) =>
+          '${p.group} ${p.colour} ${p.tex} ${p.mesh.positions.length}';
+      for (final t in roomObjects) {
+        final own = t.shape();
+        final slots = {for (final s in colourSlotsOf(t)) s.name};
+        for (final w in colourwaysOf(t)) {
+          final k = colouredShape(t, w.id);
+          if (!w.isClear) {
+            // (The same parts as ever: nothing of the inside, no part
+            // left out, no part made clear that was not.)
+            expect(k.parts.length, own.parts.length, reason: t.id);
+            for (final (i, p) in k.parts.indexed) {
+              expect(
+                p.mesh.positions,
+                own.parts[i].mesh.positions,
+                reason: t.id,
+              );
+              expect(p.group, own.parts[i].group, reason: t.id);
+            }
+            continue;
+          }
+          clearWays++;
+          expect(w.muted, isFalse, reason: '${t.id} ${w.id}');
+          for (final s in w.clear) {
+            expect(slots, contains(s), reason: '${t.id} ${w.id}');
+            expect(w.colours[s], isNotNull, reason: '${t.id} ${w.id} $s');
+          }
+          // (Its clear parts are the slot's colour, with no picture.)
+          final clear = [
+            for (final p in k.parts)
+              if (p.group == 'clear') p,
+          ];
+          expect(
+            clear.length,
+            greaterThan(own.parts.where((p) => p.group == 'clear').length),
+            reason: '${t.id} ${w.id}: something turned clear',
+          );
+          for (final p in clear) {
+            expect(p.tex, isNull, reason: '${t.id} ${w.id}');
+          }
+          expect(
+            [for (final p in k.parts) look(p)].join(','),
+            isNot([for (final p in own.parts) look(p)].join(',')),
+          );
+        }
+      }
+      expect(clearWays, greaterThan(0));
     });
 
     test('seats and beds put fabric on their upholstery', () {

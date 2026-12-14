@@ -34,9 +34,10 @@ Scene flushScene() => Scene(
   fogFar: 90,
 );
 
-/// Every object type in each shape it takes.
+/// Every object type in each shape it takes, and in each of its clear
+/// colourways (their insides show: `obj:<id>@<colourway>`).
 List<FlushSubject> objectSubjects() => [
-  for (final t in roomObjects)
+  for (final t in roomObjects) ...[
     for (final open in [false, if (t.tags.container != null) true])
       () {
         final n = objectNode(t, state: {'on': true, 'open': open});
@@ -46,6 +47,17 @@ List<FlushSubject> objectSubjects() => [
           n,
         );
       }(),
+    for (final w in colourwaysOf(t))
+      if (w.isClear)
+        () {
+          final n = objectNode(t, state: {'on': true}, colourway: w.id);
+          return FlushSubject(
+            'obj:${t.id}@${w.id}',
+            flushScene()..root.add(n),
+            n,
+          );
+        }(),
+  ],
 ];
 
 /// The shells to check: (name, design).

@@ -49,7 +49,9 @@ const _pcbGreen = 0xFF1E6A3A, _dark = 0xFF26242C;
 
 /// How a face looks: its colour, picture, the swap's picture and group;
 /// the part of the face the picture spans ([rect]: s0, t0, s1, t1) and
-/// the part of the picture it uses ([pic]: u0, v0, u1, v1).
+/// the part of the picture it uses ([pic]: u0, v0, u1, v1). [inside]:
+/// only in a clear colourway (a disc seen through the shell); [solid]:
+/// never in one.
 class _Look {
   const _Look(
     this.colour, {
@@ -58,11 +60,25 @@ class _Look {
     this.group = 'body',
     this.rect = (0, 0, 1, 1),
     this.pic = (0, 0, 1, 1),
+    this.inside = false,
+    this.solid = false,
   });
   final int colour;
   final String? tex, alt;
   final String group;
   final (double, double, double, double) rect, pic;
+  final bool inside, solid;
+
+  _Look only({bool inside = false, bool solid = false}) => _Look(
+    colour,
+    tex: tex,
+    alt: alt,
+    group: group,
+    rect: rect,
+    pic: pic,
+    inside: inside,
+    solid: solid,
+  );
 
   AgP uv(double s, double t) {
     final (s0, t0, s1, t1) = rect;
@@ -92,9 +108,16 @@ void _add(ShapeKit k, List<_Pc> ps, [Matrix4? m]) {
       tex: l.tex,
       alt: l.alt,
       map: l.tex == null ? null : const TexMap.mesh(),
+      inside: l.inside,
+      solid: l.solid,
     );
   }
 }
+
+/// [ps] shown only in a clear colourway ([inside]) or never in one.
+List<_Pc> _only(List<_Pc> ps, {bool inside = false}) => [
+  for (final p in ps) _Pc(p.geo, p.look.only(inside: inside, solid: !inside)),
+];
 
 List<_Pc> _moved(List<_Pc> ps, Matrix4 m) => [for (final p in ps) p.moved(m)];
 
@@ -590,7 +613,70 @@ List<_Pc> _disk35({
   ];
 }
 
-void _floppy35(ShapeKit k) => _add(k, _disk35(), Matrix4.rotationY(0.2));
+void _floppy35(ShapeKit k) => _add(k, [
+  ..._disk35(),
+  // (Clear: the disc and the shell's bottom.)
+  _Pc(
+    _ring(0.0012, 0, 0.043, fitR: 0.043, cz: -0.002),
+    const _Look(_pic, tex: 'sg_media', inside: true),
+  ),
+  ..._bottom(0.09, 0.094, _shell35, corners: const {0}, c: 0.003),
+], Matrix4.rotationY(0.2));
+
+/// A clear shell's bottom ([w] × [d] at y = 0, facing down, its
+/// [corners] cut [c] as [_slab]'s): only in a clear colourway.
+List<_Pc> _bottom(
+  double w,
+  double d,
+  int shell, {
+  Set<int> corners = const {},
+  double c = 0.003,
+}) {
+  const at = [(1, 1), (-1, 1), (-1, -1), (1, -1)];
+  final look = _Look(shell, inside: true);
+  final ps = _box(
+    -w / 2,
+    w / 2,
+    0,
+    0,
+    -d / 2,
+    d / 2,
+    keep: (m) {
+      for (final i in corners) {
+        final (sx, sz) = at[i];
+        if ((m.x - sx * w / 2).abs() < c - 1e-7 &&
+            (m.z - sz * d / 2).abs() < c - 1e-7) {
+          return false;
+        }
+      }
+      return true;
+    },
+    bottom: _F(
+      _all(look),
+      ss: _cuts([c / w, 1 - c / w, 0.5]),
+      ts: _cuts([c / d, 1 - c / d, 0.5]),
+    ),
+  );
+  for (final i in corners) {
+    final (sx, sz) = at[i];
+    final cx = sx * w / 2, cz = sz * d / 2;
+    ps.add(
+      _Pc(
+        AgGeo()..tri(
+          _v(cx - sx * c, 0, cz - sz * c),
+          _v(cx - sx * c, 0, cz),
+          _v(cx, 0, cz - sz * c),
+          (0, 0),
+          (1, 0),
+          (0, 1),
+          _v(0, -1, 0),
+        ),
+        look,
+      ),
+    );
+  }
+  return ps;
+}
 
 void _floppy35Clear(ShapeKit k) =>
     _add(k, _disk35(clear: true), Matrix4.rotationY(-0.15));
@@ -737,38 +823,57 @@ void _diskCard(ShapeKit k) {
       ss: cs,
       ts: ct,
       edge: const _Look(_cardShell, tex: _edgeLook),
-    ),
+    )..addAll([
+      // (Clear: the disc on its hub and the shell's bottom.)
+      _Pc(
+        _ring(0.0023, 0, 0.037, fitR: 0.037, cz: 0.006),
+        const _Look(_pic, tex: 'sg_media', inside: true),
+      ),
+      ..._bottom(0.086, 0.104, _cardShell, corners: const {0, 1}, c: 0.006),
+    ]),
     Matrix4.rotationY(-0.25),
   );
 }
 
 /// A thin game card of our own: its art over two thirds, gold contacts
 /// at its front end, one corner cut.
+///
+/// Clear, it is 2.4 mm thick (its layers stand 2 mm off each other: no
+/// depth buffer), its green board its bottom.
 void _gameCardModel(ShapeKit k) {
   const art = (0.03, 0.05, 0.97, 0.7), pins = (0.03, 0.75, 0.97, 0.96);
   const body = _Look(_gameCard, tex: 'sg_plastic');
   const artL = _Look(_pic, tex: 'sg_gcArtA', alt: 'sg_gcArtB', rect: art);
   const pinL = _Look(_pic, tex: 'sg_gcPins', rect: pins);
   final (cs, ct) = _rectCuts([art, pins], nu: 3, nv: 2);
-  _add(
-    k,
-    _slab(
-      0.086,
-      0.054,
-      0.0018,
-      corners: const {1},
-      c: 0.004,
-      top: (s, t) => _inR(art, s, t)
-          ? artL
-          : _inR(pins, s, t)
-          ? pinL
-          : body,
-      ss: cs,
-      ts: ct,
-      edge: const _Look(_gameCard, tex: _edgeLook),
-    ),
-    Matrix4.rotationY(0.35),
+  List<_Pc> card(double h) => _slab(
+    0.086,
+    0.054,
+    h,
+    corners: const {1},
+    c: 0.004,
+    top: (s, t) => _inR(art, s, t)
+        ? artL
+        : _inR(pins, s, t)
+        ? pinL
+        : body,
+    ss: cs,
+    ts: ct,
+    edge: const _Look(_gameCard, tex: _edgeLook),
   );
+  _add(k, [
+    ..._only(card(0.0018)),
+    ..._only(card(0.0024), inside: true),
+    // The board, a little smaller than the card, is its bottom (a clear
+    // bottom under it would lie within a millimetre of it).
+    ..._face(
+      _v(-0.04, 0.0001, -0.024),
+      _v(0.08, 0, 0),
+      _v(0, 0, 0.046),
+      _all(const _Look(_pic, tex: 'sg_pcb', inside: true)),
+      ss: _even(2),
+    ),
+  ], Matrix4.rotationY(0.35));
 }
 
 // ----------------------------------------------------- cartridges
@@ -802,7 +907,14 @@ void _bigCart(ShapeKit k) {
       ss: cs,
       ts: ct,
       edge: const _Look(_bigShell, tex: _edgeLook),
-    ),
+    )..addAll([
+      // (Clear: the disc and the shell's bottom.)
+      _Pc(
+        _ring(0.0045, 0, 0.058, fitR: 0.058, cz: 0.004),
+        const _Look(_pic, tex: 'sg_media', inside: true),
+      ),
+      ..._bottom(0.136, 0.14, _bigShell, corners: const {2, 3}, c: 0.006),
+    ]),
     Matrix4.rotationY(0.18),
   );
 }
@@ -812,7 +924,7 @@ void _bigCart(ShapeKit k) {
 void _dataTape(ShapeKit k) {
   const win = (0.25, 0.18, 0.75, 0.6), label = (0.12, 0.2, 0.88, 0.8);
   const shell = _Look(_tapeShell, tex: 'sg_plastic');
-  const winL = _Look(_pic, tex: 'sg_dtWindow', rect: win);
+  const winL = _Look(_pic, tex: 'sg_dtWindow', rect: win, solid: true);
   const labelL = _Look(
     _pic,
     tex: 'sg_dtLabelA',
@@ -835,9 +947,101 @@ void _dataTape(ShapeKit k) {
       edge: const _Look(_tapeShell, tex: _edgeLook),
       front: (s, t) => _inR(label, s, t) ? labelL : end,
       frontCuts: const [0.12, 0.88],
-    ),
+    )..addAll(_dataTapeInside(win)),
     Matrix4.rotationY(-0.22),
   );
+}
+
+/// What a clear data cartridge shows: plain plastic where the printed
+/// window was, the metal base plate under it, two tape packs on their
+/// hubs and the tape run along the front.
+List<_Pc> _dataTapeInside((double, double, double, double) win) {
+  const w = 0.102, d = 0.105, h = 0.0215;
+  final (s0, t0, s1, t1) = win;
+  return [
+    ..._face(
+      _v(-w / 2 + s0 * w, h, -d / 2 + t0 * d),
+      _v((s1 - s0) * w, 0, 0),
+      _v(0, 0, (t1 - t0) * d),
+      _all(const _Look(_tapeShell, inside: true)),
+      ss: _even(2),
+    ),
+    ..._bottom(w, d, _alu, corners: const {0}, c: 0.008),
+    ..._reelIn(-0.025, -0.008, 0.022, 0.0075, 0.0139, 0.006, 0.0155),
+    ..._reelIn(0.025, -0.008, 0.015, 0.0075, 0.0139, 0.006, 0.0155),
+    _Pc(
+      _tapeRun(
+        const [
+          (-0.0404, 0.0077),
+          (-0.042, 0.044),
+          (0.04, 0.044),
+          (0.0356, 0.0028),
+        ],
+        0.0075,
+        0.0139,
+      ),
+      const _Look(_tapeBrown, inside: true),
+    ),
+  ];
+}
+
+/// A tape pack [r] round ([cx], [cz]) from [y0] up to [y1] on its white
+/// hub (from [h0] up to [h1], a hole through it): only in a clear
+/// colourway.
+List<_Pc> _reelIn(
+  double cx,
+  double cz,
+  double r,
+  double y0,
+  double y1,
+  double h0,
+  double h1, {
+  double hub = 0.0055,
+}) {
+  const tape = _Look(_tapeBrown, inside: true);
+  const pack = _Look(0xFF4A3426, inside: true);
+  const white = _Look(_hubWhite, inside: true);
+  return [
+    _Pc(_wall(y0, y1, r, cx: cx, cz: cz, seg: 20), tape),
+    _Pc(_ring(y1, hub, r, cx: cx, cz: cz, seg: 20), pack),
+    _Pc(_ring(y0, hub, r, up: false, cx: cx, cz: cz, seg: 20), pack),
+    _Pc(_wall(y1, h1, hub, cx: cx, cz: cz, seg: 12), white),
+    _Pc(_wall(h0, y0, hub, cx: cx, cz: cz, seg: 12), white),
+    _Pc(_ring(h1, hub * 0.6, hub, cx: cx, cz: cz, seg: 12), white),
+    _Pc(_ring(h0, hub * 0.6, hub, up: false, cx: cx, cz: cz, seg: 12), white),
+    _Pc(
+      _wall(h0, h1, hub * 0.6, out: false, cx: cx, cz: cz, seg: 12),
+      const _Look(_dark, inside: true),
+    ),
+  ];
+}
+
+/// Tape on its edge from [y0] up to [y1] along [path] ((x, z)): both
+/// sides.
+AgGeo _tapeRun(List<AgP> path, double y0, double y1) {
+  final g = AgGeo();
+  for (var i = 0; i + 1 < path.length; i++) {
+    final (x0, z0) = path[i];
+    final (x1, z1) = path[i + 1];
+    final dx = x1 - x0, dz = z1 - z0;
+    final l = math.sqrt(dx * dx + dz * dz);
+    final n = _v(dz / l, 0, -dx / l);
+    for (final side in [1.0, -1.0]) {
+      final o = n * (0.00015 * side);
+      g.quad(
+        _v(x0, y0, z0) + o,
+        _v(x1, y0, z1) + o,
+        _v(x1, y1, z1) + o,
+        _v(x0, y1, z0) + o,
+        (0, 0),
+        (1, 0),
+        (1, 1),
+        (0, 1),
+        n * side,
+      );
+    }
+  }
+  return g;
 }
 
 // ----------------------------------------------------------- tapes
@@ -854,7 +1058,7 @@ List<_Pc> _micro({required bool clear}) {
   final labelL = clear
       ? const _Look(_pic, tex: 'sg_mcLabelB', alt: 'sg_mcLabelA', rect: label)
       : const _Look(_pic, tex: 'sg_mcLabelA', alt: 'sg_mcLabelB', rect: label);
-  const winL = _Look(_pic, tex: 'tp_casWindow', rect: win);
+  const winL = _Look(_pic, tex: 'tp_casWindow', rect: win, solid: true);
   final (cs, ct) = _rectCuts([label, win], nu: 2, nv: 2);
   return [
     ..._slab(
@@ -871,6 +1075,28 @@ List<_Pc> _micro({required bool clear}) {
       edge: clear ? shell : const _Look(_microDark, tex: _edgeLook),
       front: clear ? null : _all(const _Look(_microDark, tex: 'tp_casHead')),
     ),
+    // (The dark one, clear: plain plastic where its window was printed,
+    // its bottom, the tape packs as the clear one has them.)
+    if (!clear) ...[
+      ..._face(
+        _v(-w / 2 + win.$1 * w, h, -d / 2 + win.$2 * d),
+        _v((win.$3 - win.$1) * w, 0, 0),
+        _v(0, 0, (win.$4 - win.$2) * d),
+        _all(const _Look(_microDark, inside: true)),
+      ),
+      ..._bottom(w, d, _microDark),
+      for (final x in [-0.012, 0.012])
+        ..._reelIn(
+          x,
+          0.003,
+          0.0085,
+          0.0024,
+          0.0054,
+          0.002,
+          0.0055,
+          hub: 0.0032,
+        ),
+    ],
     if (clear)
       for (final x in [-0.012, 0.012]) ...[
         _Pc(
@@ -1294,14 +1520,18 @@ final storageSlots = <String, List<ColourSlot>>{
 };
 
 /// Colourways from (id, name, body, trim, accent) rows; the last one
-/// muted.
-List<RoomColourway> _ways(List<(String, String, int?, int?, int?)> rows) => [
+/// muted; [clear]: the clear ones' see-through slots, by id.
+List<RoomColourway> _ways(
+  List<(String, String, int?, int?, int?)> rows, {
+  Map<String, Set<String>> clear = const {},
+}) => [
   for (final (i, (id, name, b, t, a)) in rows.indexed)
     RoomColourway(
       id,
       name,
       colours: {'body': ?b, 'trim': ?t, 'accent': ?a},
       muted: i == rows.length - 1,
+      clear: clear[id] ?? const {},
     ),
 ];
 
@@ -1319,8 +1549,13 @@ final storageColourways = <String, List<RoomColourway>>{
               s.name: w.colours[s.name] ?? s.key,
           },
           muted: w.muted,
+          clear: w.clear,
         ),
     ],
+};
+
+Map<String, Set<String>> _clearTrim(String id) => {
+  id: const {'trim'},
 };
 
 final _storageWays = <String, List<RoomColourway>>{
@@ -1339,9 +1574,9 @@ final _storageWays = <String, List<RoomColourway>>{
   'sgFloppy35': _ways([
     ('mint', 'Mint shell, gold shutter', 0xFFF06AA8, 0xFF7AD8B8, 0xFFE0C060),
     ('tangerine', 'Tangerine shell', 0xFF2A62E0, 0xFFF0841C, null),
-    ('purple', 'Purple shell, lime label', 0xFF9CE04A, 0xFF7A3AC8, null),
+    ('clearPurple', 'Clear purple, lime label', 0xFF9CE04A, 0xFFB890F8, null),
     ('beige', 'Office beige', 0xFFE8E0C8, 0xFFC8BEA4, null),
-  ]),
+  ], clear: _clearTrim('clearPurple')),
   'sgFloppy35Clear': _ways([
     ('grape', 'Clear grape', null, 0xFFB070F0, null),
     ('lime', 'Clear lime, pink label', 0xFFF06AA8, 0xFFA8F060, null),
@@ -1369,33 +1604,45 @@ final _storageWays = <String, List<RoomColourway>>{
   'sgDiskCard': _ways([
     ('sky', 'Sky shell', 0xFFF07A4A, 0xFF4AA8F0, null),
     ('coral', 'Coral shell, gold shutter', 0xFF3AB8A8, 0xFFF0604A, 0xFFE0C060),
-    ('black', 'Black shell, lime art', 0xFF8CE04A, 0xFF26242C, null),
+    ('clearAqua', 'Clear aqua, coral art', 0xFFF07A4A, 0xFF8CE0F0, null),
     ('grey', 'Grey', 0xFFC8C0AC, 0xFF8A8C94, null),
-  ]),
+  ], clear: _clearTrim('clearAqua')),
   'sgGameCard': _ways([
-    ('black', 'Black card, pink art', 0xFFF06AA8, 0xFF26242C, null),
+    ('clearLime', 'Clear lime card, pink art', 0xFFF06AA8, 0xFFC0F078, null),
     ('red', 'Red card', 0xFF4AA8F0, 0xFFD8282E, null),
     ('teal', 'Teal card, orange art', 0xFFF0841C, 0xFF18A8A0, null),
     ('cream', 'Cream', 0xFFD8D2C4, 0xFFE0D8C0, null),
-  ]),
+  ], clear: _clearTrim('clearLime')),
   'sgBigCart': _ways([
     ('navy', 'Navy shell, lime label', 0xFF9CE04A, 0xFF1E2A6C, null),
     ('red', 'Red shell, gold shutter', 0xFFFFE04A, 0xFFB8202C, 0xFFE0C060),
-    ('white', 'White shell, violet label', 0xFF7A3AC8, 0xFFE8E4DC, null),
+    (
+      'clearBlue',
+      'Clear blue shell, violet label',
+      0xFF7A3AC8,
+      0xFF90BCF8,
+      null,
+    ),
     ('graphite', 'Graphite', 0xFFC8C0AC, 0xFF4A4A52, null),
-  ]),
+  ], clear: _clearTrim('clearBlue')),
   'sgDataTape': _ways([
     ('orange', 'Orange shell, teal label', 0xFF2AB8C8, 0xFFE8641C, null),
     ('blue', 'Blue shell, pink label', 0xFFF06AA8, 0xFF2A4AC8, null),
-    ('yellow', 'Yellow shell', 0xFF6A30D0, 0xFFF0C820, null),
+    ('clearOrange', 'Clear orange shell', 0xFF6A30D0, 0xFFF8B060, null),
     ('grey', 'Grey', 0xFFC8C0AC, 0xFF6A6C74, null),
-  ]),
+  ], clear: _clearTrim('clearOrange')),
   'sgMicroCassettes': _ways([
     ('red', 'Red shell, clear pink', 0xFFFFE04A, 0xFFC8202C, 0xFFF4A0C8),
     ('white', 'White shell, clear aqua', 0xFF2A62E0, 0xFFE8E4DC, 0xFF8CE0E8),
-    ('lime', 'Lime shell, clear amber', 0xFF6A30D0, 0xFF8CD43A, 0xFFF0C060),
+    (
+      'clearLime',
+      'Clear lime and clear amber',
+      0xFF6A30D0,
+      0xFFC0F078,
+      0xFFF0C060,
+    ),
     ('smoke', 'Smoke', 0xFFB0A890, 0xFF4A4A52, 0xFF9C9CA4),
-  ]),
+  ], clear: _clearTrim('clearLime')),
   'sgTapeReel': _ways([
     ('blueReel', 'Blue reel', null, 0xFF4A8CF0, 0xFFE8E4DC),
     ('redReel', 'Red reel, black hub', null, 0xFFF05A6A, 0xFF26242C),

@@ -54,6 +54,7 @@ RoomColourway _way(
   int accent,
   int fabric, {
   bool muted = false,
+  Set<String> clear = const {},
 }) => RoomColourway(
   id,
   label,
@@ -65,6 +66,7 @@ RoomColourway _way(
     'fabric': fabric,
   },
   muted: muted,
+  clear: clear,
 );
 
 /// Disc players and their headphones: Y2K brights, one graphite.
@@ -88,13 +90,14 @@ final _players = [
     0xFFF08A1E,
   ),
   _way(
-    'cherryChrome',
-    'Cherry and chrome',
-    0xFFD8303A,
+    'clearIce',
+    'Clear ice, cherry buttons',
+    0xFFB8E0F4,
     0xFFD8DCE4,
     0xFF2A2830,
-    0xFFF4F0E8,
+    0xFFE8303A,
     0xFF38B8E8,
+    clear: {'body'},
   ),
   _way(
     'graphite',
@@ -137,6 +140,16 @@ final _sporty = [
     0xFFF4D838,
     0xFFF06A1E,
   ),
+  _way(
+    'clearTangerine',
+    'Clear tangerine, navy bumper',
+    0xFFF8B060,
+    0xFFD0D6DE,
+    0xFF2E3A6A,
+    0xFF38D0E8,
+    0xFF9CD83A,
+    clear: {'body'},
+  ),
 ];
 
 /// The kids' one: primaries and candy.
@@ -167,6 +180,16 @@ final _kids = [
     0xFFF4D838,
     0xFF2E6AD8,
     0xFFE03A3A,
+  ),
+  _way(
+    'clearBerry',
+    'Clear berry, lemon lid',
+    0xFFF098C8,
+    0xFF2E6AD8,
+    0xFFF4E040,
+    0xFF3AB04A,
+    0xFF8C3AC0,
+    clear: {'body'},
   ),
 ];
 

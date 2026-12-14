@@ -48,17 +48,68 @@ const _red = 0xFFD8282C, _amber = 0xFFE0A030, _clearBlue = 0xFF48B4F0;
 const _tubeWhite = 0xFFF0F0EC, _jumboBtn = 0xFF2C2C34, _torchRed = 0xFFE03040;
 const _black = 0xFF26262C, _wickC = 0xFFE8E0D0, _darkC = 0xFF6A6A70;
 
-/// A piece: its triangles, colour, picture, the swapped look's, group.
+/// The plastic of a printed body made clear (its own slot, `accent`:
+/// only a clear colourway shows it).
+const _dispClear = 0xFFB8DCF0, _slimClear = 0xFFC8E0EC;
+
+/// A printed plastic body between [rings] made clear ([_Pc.inside]):
+/// its skin, ends ([top] too: false where a metal top stands on it), the
+/// fuel tube from 2.4 mm up to the valve at ([x], [z]) under [valveTop].
+List<_Pc> _clearBody(
+  List<_Ring> rings,
+  int seg,
+  int colour, {
+  required double x,
+  required double valveTop,
+  bool top = true,
+}) {
+  final tube = [_ry(2.4, 1.1, 0, x: x), _ry(valveTop - 4.5, 1.1, 1, x: x)];
+  final valve = [
+    _ry(valveTop - 4.5, 2.4, 0, x: x),
+    _ry(valveTop, 2.4, 1, x: x),
+  ];
+  _Pc pc(AgGeo g, int c) => _Pc(g, c, _plasticTex, inside: true);
+  return [
+    pc(_skin(rings, seg, _yAxis), colour),
+    if (top) pc(_end(rings.last, seg, _up), colour),
+    pc(_end(rings.first, seg, _down), colour),
+    pc(_skin(tube, 8, _yAxis), _tubeWhite),
+    pc(_end(tube.first, 8, _down), _tubeWhite),
+    pc(_skin(valve, 10, _yAxis), _black),
+    pc(_end(valve.first, 10, _down), _black),
+    pc(_end(valve.last, 10, _up), _black),
+  ];
+}
+
+/// A piece: its triangles, colour, picture, the swapped look's, group;
+/// [inside]: only in a clear colourway, [solid]: never in one (the
+/// printed body a clear one replaces).
 class _Pc {
-  _Pc(this.geo, this.colour, this.tex, {this.alt, this.group = 'body'});
+  _Pc(
+    this.geo,
+    this.colour,
+    this.tex, {
+    this.alt,
+    this.group = 'body',
+    this.inside = false,
+    this.solid = false,
+  });
   final AgGeo geo;
   final int colour;
   final String tex;
   final String? alt;
   final String group;
+  final bool inside, solid;
 
-  _Pc moved(Matrix4 m) =>
-      _Pc(geo.moved(m), colour, tex, alt: alt, group: group);
+  _Pc moved(Matrix4 m) => _Pc(
+    geo.moved(m),
+    colour,
+    tex,
+    alt: alt,
+    group: group,
+    inside: inside,
+    solid: solid,
+  );
 }
 
 void _add(ShapeKit k, List<_Pc> ps, Matrix4 m) {
@@ -71,6 +122,8 @@ void _add(ShapeKit k, List<_Pc> ps, Matrix4 m) {
       tex: p.tex,
       alt: p.alt,
       map: const TexMap.mesh(),
+      inside: p.inside,
+      solid: p.solid,
     );
   }
 }
@@ -560,16 +613,26 @@ void _disposable(ShapeKit k) {
     _ry(63.8, 12.6, v(63.8), rz: 6.8),
     _ry(65.2, 11.9, v(65.2), rz: 6.1),
   ];
-  ps.add(_Pc(_skin(rings, seg, _yAxis), _pic, 'lt_dispA', alt: 'lt_dispB'));
+  ps.add(
+    _Pc(
+      _skin(rings, seg, _yAxis),
+      _pic,
+      'lt_dispA',
+      alt: 'lt_dispB',
+      solid: true,
+    ),
+  );
   ps.add(
     _Pc(
       _flatUv(_end(rings.last, seg, _up), (0.5, 0.01)),
       _pic,
       'lt_dispA',
       alt: 'lt_dispB',
+      solid: true,
     ),
   );
   const top = 65.2;
+  ps.addAll(_clearBody(rings, seg, _dispClear, x: -6.6, valveTop: 62.8));
   ps.addAll(_hood(-6.6, 2.0, 4.3, top, 78.5));
   ps.addAll(_wheel(-1.2, 75.0, 4.4, 2.6, 3.88));
   // The nozzle.
@@ -594,22 +657,26 @@ void _slim(ShapeKit k) {
   const seg = 16;
   final ps = <_Pc>[];
   double v(double y) => (57 - y) / 57;
+  final body = [
+    _ry(0, 11.4, v(0), rz: 5.8),
+    _ry(1.2, 12.0, v(1.2), rz: 6.4),
+    _ry(57, 12.0, v(57), rz: 6.4),
+  ];
   ps.add(
     _Pc(
-      _skin(
-        [
-          _ry(0, 11.4, v(0), rz: 5.8),
-          _ry(1.2, 12.0, v(1.2), rz: 6.4),
-          _ry(57, 12.0, v(57), rz: 6.4),
-        ],
-        seg,
-        _yAxis,
-      ),
+      _skin(body, seg, _yAxis),
       _pic,
       'lt_slimA',
       alt: 'lt_slimB',
+      solid: true,
     ),
   );
+  // (Clear: the body, the chrome top's floor over it, the tube and
+  // valve.)
+  ps.addAll(
+    _clearBody(body, seg, _slimClear, x: 2.0, valveTop: 54.6, top: false),
+  );
+  ps.add(_Pc(_end(body.last, seg, _down), _chrome, _chromeTex, inside: true));
   final topRing = _ry(75.6, 11.4, 1, rz: 5.8);
   ps.add(
     _Pc(
@@ -1445,17 +1512,20 @@ const _flipIds = {'ltFlip', 'ltFlipLit'};
 
 /// The lighters' colour slots: prints (`body`, their pictures) and a
 /// button (`trim`); metals (`metal`); see-through plastic and fuel glass
-/// (`accent`).
+/// (`accent`: on the disposable and the slim, the clear body only their
+/// clear colourway shows).
 final lighterSlots = <String, List<ColourSlot>>{
   for (final t in lighterObjects)
     t.id: switch (t.id) {
       'ltDisposable' => const [
         ColourSlot('body', [_pic], textures: {'lt_dispA', 'lt_dispB'}),
         ColourSlot('trim', [_red]),
+        ColourSlot('accent', [_dispClear]),
       ],
       'ltSlim' => const [
         ColourSlot('body', [_pic], textures: {'lt_slimA', 'lt_slimB'}),
         ColourSlot('metal', [_chrome]),
+        ColourSlot('accent', [_slimClear]),
       ],
       'ltJumbo' => const [
         ColourSlot('accent', [_clearBlue]),
@@ -1488,22 +1558,23 @@ const _dispWays = [
   RoomColourway(
     'limeViolet',
     'Lime, violet button',
-    colours: {'body': 0xFF7AD82A, 'trim': 0xFF6A2AC8},
+    colours: {'body': 0xFF7AD82A, 'trim': 0xFF6A2AC8, 'accent': _dispClear},
   ),
   RoomColourway(
     'tangerineTeal',
     'Tangerine, teal button',
-    colours: {'body': 0xFFF07820, 'trim': 0xFF14A098},
+    colours: {'body': 0xFFF07820, 'trim': 0xFF14A098, 'accent': _dispClear},
   ),
   RoomColourway(
-    'bubblegum',
-    'Bubblegum, yellow button',
-    colours: {'body': 0xFFF47AB8, 'trim': 0xFFF4D040},
+    'clearPink',
+    'Clear pink, yellow button',
+    colours: {'body': 0xFFF47AB8, 'trim': 0xFFF4D040, 'accent': 0xFFF8A0D0},
+    clear: {'accent'},
   ),
   RoomColourway(
     'graphite',
     'Graphite, grey button',
-    colours: {'body': 0xFF4A4E58, 'trim': 0xFF9AA0A8},
+    colours: {'body': 0xFF4A4E58, 'trim': 0xFF9AA0A8, 'accent': _dispClear},
     muted: true,
   ),
 ];
@@ -1512,22 +1583,23 @@ const _slimWays = [
   RoomColourway(
     'peachGold',
     'Peach, gold top',
-    colours: {'body': 0xFFF8B898, 'metal': 0xFFE0B848},
+    colours: {'body': 0xFFF8B898, 'metal': 0xFFE0B848, 'accent': _slimClear},
   ),
   RoomColourway(
     'skyRose',
     'Sky, rose gold top',
-    colours: {'body': 0xFF9AD0F4, 'metal': 0xFFE8A08C},
+    colours: {'body': 0xFF9AD0F4, 'metal': 0xFFE8A08C, 'accent': _slimClear},
   ),
   RoomColourway(
-    'lemonBlack',
-    'Lemon, black top',
-    colours: {'body': 0xFFF4E070, 'metal': 0xFF2E2E34},
+    'clearLemon',
+    'Clear lemon, black top',
+    colours: {'body': 0xFFF4E070, 'metal': 0xFF2E2E34, 'accent': 0xFFF0E050},
+    clear: {'accent'},
   ),
   RoomColourway(
     'sand',
     'Sand, pewter top',
-    colours: {'body': 0xFFE0D0B0, 'metal': 0xFF8A8478},
+    colours: {'body': 0xFFE0D0B0, 'metal': 0xFF8A8478, 'accent': _slimClear},
     muted: true,
   ),
 ];

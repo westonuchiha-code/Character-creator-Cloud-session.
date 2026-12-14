@@ -81,13 +81,21 @@ class _Geo {
   }
 }
 
-/// A piece of a toy: its triangles, colour, picture and group.
+/// A piece of a toy: its triangles, colour, picture and group;
+/// [inside]: only in a clear colourway (the board seen through it).
 class _Piece {
-  _Piece(this.geo, this.colour, this.tex, {this.group = 'body'});
+  _Piece(
+    this.geo,
+    this.colour,
+    this.tex, {
+    this.group = 'body',
+    this.inside = false,
+  });
   final _Geo geo;
   final int colour;
   final String? tex;
   final String group;
+  final bool inside;
 }
 
 Vector3 _v(_P p, double z) => Vector3(p.$1, p.$2, z);
@@ -544,6 +552,39 @@ List<_Piece> _screen(List<_P> outer, List<_P> inner, double t) => [
   ),
 ];
 
+const _board = 0xFF2E8A4E, _chip = 0xFF24222A, _module = 0xFF4A4852;
+const _cell = 0xFF3A6AC8;
+
+/// What a clear shell shows inside ([_Piece.inside]): the green board
+/// ([board], from z 4 mm up 1.5 mm) with its [chips] ((x, y, w, h) on
+/// it), the screen's module under the face's [screen] up to 2.5 mm under
+/// the face [t], the speaker under its grille ([speaker]: x, y, r) and
+/// the batteries ([cells]: (x, y, w, h), lying on the board).
+List<_Piece> _inside(
+  double t, {
+  required List<_P> board,
+  required List<_P> screen,
+  List<(double, double, double, double)> chips = const [],
+  (double, double, double)? speaker,
+  (double, double, double, double)? cells,
+}) {
+  const b0 = 0.004, b1 = 0.0055;
+  _Piece p(_Geo g, int c) => _Piece(g, c, null, inside: true);
+  return [
+    p(_prism(board, b0, b1, back: true), _board),
+    for (final (x, y, w, h) in chips)
+      p(_prism(_rr(x, y, w, h, 0.0006, seg: 1), b1, b1 + 0.0018), _chip),
+    p(_prism(screen, t - 0.009, t - 0.0025, back: true), _module),
+    if (speaker case (final x, final y, final r))
+      p(
+        _prism(_circle(x, y, r, seg: 12), t - 0.012, t - 0.0025, back: true),
+        _chip,
+      ),
+    if (cells case (final x, final y, final w, final h))
+      p(_prism(_rr(x, y, w, h, 0.002), b1, b1 + 0.009, bevel: 0.0015), _cell),
+  ];
+}
+
 _Piece _button(List<_P> o, double t, double h, double bevel, int c) =>
     _Piece(_prism(o, t, t + h, bevel: bevel, rep: 0.08), c, 'hh_rubber');
 
@@ -595,6 +636,18 @@ _Toy _classic(_Colours c) {
         ),
         c.body,
         'hh_grille',
+      ),
+      ..._inside(
+        t,
+        board: _rr(0, -0.004, 0.11, 0.09, 0.006),
+        screen: _rr(0, 0.017, 0.056, 0.040, 0.003),
+        chips: const [
+          (-0.034, -0.034, 0.014, 0.012),
+          (0.034, -0.034, 0.012, 0.009),
+          (0.045, 0.026, 0.011, 0.011),
+        ],
+        speaker: (0, -0.036, 0.011),
+        cells: (-0.043, 0.018, 0.016, 0.03),
       ),
     ],
     w + 0.008,
@@ -653,6 +706,17 @@ _Toy _quiz(_Colours c) {
       _button(_circle(-0.070, 0.002, 0.0095), t, 0.0035, 0.001, c.accent),
       for (final y in [0.009, -0.007])
         _button(_pill(0.070, y, 0.016, 0.0085), t, 0.003, 0.0008, c.accent),
+      ..._inside(
+        t,
+        board: _rr(0, -0.004, 0.12, 0.06, 0.006),
+        screen: _rr(0, 0.018, 0.068, 0.026, 0.002),
+        chips: const [
+          (-0.036, -0.022, 0.014, 0.012),
+          (0.036, -0.022, 0.012, 0.01),
+          (0, -0.024, 0.022, 0.008),
+        ],
+        cells: (-0.048, 0.004, 0.018, 0.028),
+      ),
     ],
     0.182,
     0.085,
@@ -712,6 +776,17 @@ _Toy _tall(_Colours c) {
         c.body,
         'hh_grille',
       ),
+      ..._inside(
+        t,
+        board: _rr(0, -0.005, 0.07, 0.12, 0.006),
+        screen: _rr(0, 0.036, 0.052, 0.042, 0.002),
+        chips: const [
+          (-0.02, -0.015, 0.012, 0.012),
+          (0.02, -0.015, 0.012, 0.009),
+          (0, 0.006, 0.02, 0.008),
+        ],
+        speaker: (0, -0.05, 0.013),
+      ),
     ],
     0.096,
     0.145,
@@ -728,6 +803,7 @@ void _add(ShapeKit k, List<_Piece> ps, Matrix4 m) {
       group: p.group,
       tex: p.tex,
       map: p.tex == null ? null : const TexMap.mesh(),
+      inside: p.inside,
     );
   }
 }
@@ -922,6 +998,7 @@ void _carded(ShapeKit k, _Toy toy, int card) {
         p.colour,
         p.tex,
         group: p.group,
+        inside: p.inside,
       ),
     // The bubble: open onto the card, bevelled round its top.
     _Piece(
@@ -1018,14 +1095,15 @@ const _classicWays = [
     },
   ),
   RoomColourway(
-    'slimeMagenta',
-    'Slime and magenta',
+    'clearGrape',
+    'Clear grape, magenta buttons',
     colours: {
-      'body': 0xFF8CDC34,
+      'body': 0xFFB890F8,
       'trim': 0xFF6A2AA8,
       'accent': 0xFFF03C9C,
       'fabric': 0xFF1E8C9C,
     },
+    clear: {'body'},
   ),
   RoomColourway(
     'smokeRed',
@@ -1071,6 +1149,17 @@ const _quizWays = [
       'fabric': 0xFFF08A2A,
     },
   ),
+  RoomColourway(
+    'clearLagoon',
+    'Clear lagoon, orange buttons',
+    colours: {
+      'body': 0xFF80DCEC,
+      'trim': 0xFF5A3CC0,
+      'accent': 0xFFF07A28,
+      'fabric': 0xFFF0D030,
+    },
+    clear: {'body'},
+  ),
 ];
 
 const _tallWays = [
@@ -1103,6 +1192,17 @@ const _tallWays = [
       'accent': 0xFFF4E040,
       'fabric': 0xFF2A2A7A,
     },
+  ),
+  RoomColourway(
+    'clearLime',
+    'Clear lime, pink buttons',
+    colours: {
+      'body': 0xFFC4F084,
+      'trim': 0xFF26306E,
+      'accent': 0xFFF04C92,
+      'fabric': 0xFF8C3AC0,
+    },
+    clear: {'body'},
   ),
 ];
 

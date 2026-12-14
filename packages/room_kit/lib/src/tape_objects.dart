@@ -44,6 +44,9 @@ const _nylon = 0xFF22242C, _zipMetal = 0xFFB8BCC4;
 /// How a face looks: its colour, picture, the swap's picture and group;
 /// the part of the face the picture spans ([rect]: s0, t0, s1, t1) and
 /// the part of the picture it uses ([pic]: u0, v0, u1, v1).
+///
+/// [inside]: only in a clear colourway (a reel seen through the shell);
+/// [solid]: never in one (the printed window it replaces).
 class _Look {
   const _Look(
     this.colour, {
@@ -53,9 +56,12 @@ class _Look {
     this.group = 'body',
     this.rect = (0, 0, 1, 1),
     this.pic = (0, 0, 1, 1),
+    this.inside = false,
+    this.solid = false,
   });
   final int colour;
   final String? tex, alt;
+  final bool inside, solid;
 
   /// Its pictures in the type's more looks ([RoomTags.looks]).
   final List<String>? looks;
@@ -70,6 +76,8 @@ class _Look {
     group: group,
     rect: r,
     pic: pic,
+    inside: inside,
+    solid: solid,
   );
 
   AgP uv(double s, double t) {
@@ -101,6 +109,8 @@ void _add(ShapeKit k, List<_Pc> ps, [Matrix4? m]) {
       alt: l.alt,
       looks: l.looks,
       map: l.tex == null ? null : const TexMap.mesh(),
+      inside: l.inside,
+      solid: l.solid,
     );
   }
 }
@@ -341,7 +351,7 @@ List<_Pc> _cassette({
     looks: looks,
     rect: _casLabel,
   );
-  const win = _Look(_pic, tex: 'tp_casWindow', rect: _casWin);
+  const win = _Look(_pic, tex: 'tp_casWindow', rect: _casWin, solid: true);
   const edge = _Look(_casShell, tex: 'tp_edge');
   final (l0, lt0, l1, lt1) = _casLabel;
   final (w0, wt0, w1, wt1) = _casWin;
@@ -377,11 +387,102 @@ const _casPainted = [
   ('tp_casPaintFace', 'Painted: cartoon face'),
 ];
 
-void _cassetteModel(ShapeKit k) => _add(
-  k,
-  _cassette(looks: [for (final (t, _) in _casPainted) t]),
-  Matrix4.rotationY(0.15),
-);
+void _cassetteModel(ShapeKit k) => _add(k, [
+  ..._cassette(looks: [for (final (t, _) in _casPainted) t]),
+  ..._cassetteInside(),
+], Matrix4.rotationY(0.15));
+
+/// What a clear shell shows ([_Look.inside]): plain plastic for the
+/// printed window and a bottom, the two tape packs on their hubs (one
+/// nearly full), the tape run round the head end.
+List<_Pc> _cassetteInside() {
+  const x0 = -_casW / 2, z0 = -_casD / 2;
+  const shell = _Look(_casShell, inside: true);
+  final (w0, wt0, w1, wt1) = _casWin;
+  const cz = z0 + (0.3125 + 0.5625) / 2 * _casD;
+  return [
+    ..._face(
+      _v(x0 + w0 * _casW, _casH, z0 + wt0 * _casD),
+      _v((w1 - w0) * _casW, 0, 0),
+      _v(0, 0, (wt1 - wt0) * _casD),
+      _all(shell),
+      ss: _even(2),
+    ),
+    ..._box(x0, -x0, 0, _casH, z0, -z0, bottom: _F.plain(shell, nu: 2, nv: 2)),
+    ..._reel(-0.02125, cz, 0.019, 0.0055, 0.0029, 0.0067, 0.0022, 0.0073),
+    ..._reel(0.02125, cz, 0.012, 0.0055, 0.0029, 0.0067, 0.0022, 0.0073),
+    _Pc(
+      _ribbon(
+        const [
+          (-0.0307, 0.0125),
+          (-0.037, 0.0262),
+          (0.037, 0.0262),
+          (0.0273, 0.0064),
+        ],
+        0.0029,
+        0.0067,
+      ),
+      _tapeIn,
+    ),
+  ];
+}
+
+/// The tape inside a clear shell, its hubs and their holes.
+const _tapeIn = _Look(0xFF3A2618, inside: true);
+const _packTop = _Look(0xFF4E3626, inside: true);
+const _hubIn = _Look(0xFFE8E4DC, inside: true);
+const _holeIn = _Look(0xFF3A3840, inside: true);
+
+/// A tape pack [r] round ([cx], [cz]) from [y0] up to [y1] on its hub
+/// ([hub] round, from [h0] up to [h1], a hole through it): only inside a
+/// clear shell.
+List<_Pc> _reel(
+  double cx,
+  double cz,
+  double r,
+  double hub,
+  double y0,
+  double y1,
+  double h0,
+  double h1,
+) => [
+  _Pc(_wall(y0, y1, r, cx: cx, cz: cz, seg: 20), _tapeIn),
+  _Pc(_ring(y1, hub, r, cx: cx, cz: cz, seg: 20), _packTop),
+  _Pc(_ring(y0, hub, r, up: false, cx: cx, cz: cz, seg: 20), _packTop),
+  _Pc(_wall(y1, h1, hub, cx: cx, cz: cz, seg: 12), _hubIn),
+  _Pc(_wall(h0, y0, hub, cx: cx, cz: cz, seg: 12), _hubIn),
+  _Pc(_ring(h1, hub * 0.6, hub, cx: cx, cz: cz, seg: 12), _hubIn),
+  _Pc(_ring(h0, hub * 0.6, hub, up: false, cx: cx, cz: cz, seg: 12), _hubIn),
+  _Pc(_wall(h0, h1, hub * 0.6, out: false, cx: cx, cz: cz, seg: 12), _holeIn),
+];
+
+/// Tape on its edge from [y0] up to [y1] along [path] ((x, z) points):
+/// both its sides.
+AgGeo _ribbon(List<AgP> path, double y0, double y1) {
+  final g = AgGeo();
+  for (var i = 0; i + 1 < path.length; i++) {
+    final (x0, z0) = path[i];
+    final (x1, z1) = path[i + 1];
+    final dx = x1 - x0, dz = z1 - z0;
+    final l = math.sqrt(dx * dx + dz * dz);
+    final n = _v(dz / l, 0, -dx / l);
+    for (final side in [1.0, -1.0]) {
+      final o = n * (0.00015 * side);
+      g.quad(
+        _v(x0, y0, z0) + o,
+        _v(x1, y0, z1) + o,
+        _v(x1, y1, z1) + o,
+        _v(x0, y1, z0) + o,
+        (0, 0),
+        (1, 0),
+        (1, 1),
+        (0, 1),
+        n * side,
+      );
+    }
+  }
+  return g;
+}
 
 /// A cassette in its closed clear box: the insert card's front under
 /// the lid and its spine at the front, the cassette's edges seen through
@@ -498,7 +599,40 @@ List<_Pc> _vhs({double cx = 0, double y0 = 0, double? from}) {
   );
 }
 
-void _vhsModel(ShapeKit k) => _add(k, _vhs(), Matrix4.rotationY(0.15));
+void _vhsModel(ShapeKit k) =>
+    _add(k, [..._vhs(), ..._vhsInside()], Matrix4.rotationY(0.15));
+
+/// What a clear VHS shell shows: its bottom, the two big tape packs on
+/// their hubs, the tape run along the flap end between its guides.
+List<_Pc> _vhsInside() {
+  const x = _vhsW / 2, z = _vhsD / 2;
+  return [
+    ..._box(
+      -x,
+      x,
+      0,
+      _vhsH,
+      -z,
+      z,
+      bottom: _F.plain(const _Look(_vhsShell, inside: true), nu: 3, nv: 2),
+    ),
+    ..._reel(-0.047, 0.012, 0.036, 0.013, 0.0062, 0.0189, 0.0045, 0.0205),
+    ..._reel(0.047, 0.012, 0.022, 0.013, 0.0062, 0.0189, 0.0045, 0.0205),
+    _Pc(
+      _ribbon(
+        const [
+          (-0.0672, -0.0178),
+          (-0.084, -0.043),
+          (0.084, -0.043),
+          (0.0593, -0.0062),
+        ],
+        0.0062,
+        0.0189,
+      ),
+      _tapeIn,
+    ),
+  ];
+}
 
 /// A VHS tape pulled half out of its cardboard slip case: the case's
 /// front, spines and closed end in print, its open end's rim and dark
@@ -984,9 +1118,10 @@ const _cassetteWays = [
     colours: {'body': 0xFFFFD23A, 'trim': 0xFFF27A1A},
   ),
   RoomColourway(
-    'cobaltLime',
-    'Cobalt shell, lime label',
-    colours: {'body': 0xFF8CE04A, 'trim': 0xFF3A5AD8},
+    'clearBlue',
+    'Clear blue shell, lime label',
+    colours: {'body': 0xFF8CE04A, 'trim': 0xFF6AA8F8},
+    clear: {'trim'},
   ),
   RoomColourway(
     'chalk',
@@ -1032,9 +1167,10 @@ const _vhsWays = [
     colours: {'body': 0xFFF07AB0, 'trim': 0xFF189C9C},
   ),
   RoomColourway(
-    'whiteShell',
-    'White shell, blue labels',
-    colours: {'body': 0xFF3A6AE0, 'trim': 0xFFE8E6E0},
+    'clearIce',
+    'Clear ice shell, blue labels',
+    colours: {'body': 0xFF3A6AE0, 'trim': 0xFFC8E4F4},
+    clear: {'trim'},
   ),
   RoomColourway(
     'grey',
