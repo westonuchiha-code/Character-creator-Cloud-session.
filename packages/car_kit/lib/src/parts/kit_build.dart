@@ -1014,7 +1014,12 @@ class _Kit {
     final face = _frontFace;
     final y = b.y0 + 0.035;
     final s = _sectionAt(face, y);
-    final z = 0.56 * b.halfMax;
+    var z = 0.56 * b.halfMax;
+    // Beside a splitter's rod, not in it.
+    if (k.bumperF == FrontBumper.aero) {
+      final rod = 0.6 * face.first.half;
+      if ((z - rod).abs() < 0.035) z = rod - 0.035;
+    }
     final o = s.out + flushGap;
     final h = f('hook', extra: true);
     Vector3 p(double out, double dy) => b.p(o + out, y + dy, z);
