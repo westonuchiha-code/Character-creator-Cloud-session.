@@ -9,11 +9,14 @@
   back and leaves less time for everything after it. Waste is the worst failure.
 
 ### The gate: before starting ANY job, answer all seven
-1. **Did the owner ask for exactly this, in their own words, in this session?**
-   Find the message. If you can't quote it, ask; don't start.
-2. **What is the smallest thing that does what was asked?** Build only that.
-   (Engine bay: the ask was "don't leave it empty", so one engine-looking block or
-   a picture. Not a system.)
+1. **Is this a job the owner asked for or approved?** Keeping track of that is my
+   job, not the owner's: check PLAN.md and the conversation. The owner should never
+   have to spell things out or repeat themselves. A new job (a new feature, family
+   or step) needs the owner's yes first.
+2. **Am I adding a new system, feature or set of options the owner didn't ask for?**
+   Detail, craft and my own interpretation of the owner's photos are the job: do
+   them fully. A new system on top is not (the engine bay was meant to just not be
+   empty; it became a whole engine creator). Mention the idea in one line and ask.
 3. **Does it fit every base?** Every car body, every character size, from the start.
 4. **Are there owner photos for it?** No photos: ask for them and wait.
 5. **Which model?** Haiku or Sonnet for simple jobs, Opus for normal code. Fable
