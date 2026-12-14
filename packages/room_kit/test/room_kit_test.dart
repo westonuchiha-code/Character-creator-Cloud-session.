@@ -312,6 +312,7 @@ void main() {
             lighterObjects.length -
             ashtrayObjects.length -
             storageObjects.length -
+            vinylObjects.length -
             decalObjects.length -
             logicObjects.length -
             rideObjects.length -

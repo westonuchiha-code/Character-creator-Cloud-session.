@@ -21,6 +21,7 @@ export 'src/tape_objects.dart';
 export 'src/lighter_objects.dart';
 export 'src/ashtray_objects.dart';
 export 'src/storage_objects.dart';
+export 'src/vinyl_objects.dart';
 export 'src/build.dart';
 export 'src/catalogue.dart';
 export 'src/colourways.dart';
