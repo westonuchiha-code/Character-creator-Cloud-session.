@@ -88,6 +88,9 @@ mistake I can make. It must not happen again.
 - **Photos:** I build objects from the owner's photos. When there are none, I ask
   for them.
 - **Progress:** pictures go to the owner the moment they exist, with a line of status.
+- **Agent line (owner, 2026-12-14):** whenever an agent starts, I send the owner one
+  short message with only this, first and on its own: "Agent: <model> — <job> (<rule
+  that allows it>)." Keep all replies short so it's easy to spot.
 - **Problems:** if I see a problem in running work, I tell the owner and let them decide.
 - **Memory:** decisions and plans go straight into PLAN.md (or CLAUDE.md for
   standing rules) and get committed before I say they're saved. review/ is not
