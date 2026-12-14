@@ -1467,7 +1467,20 @@ class _Aero {
         fwd * ahead +
         n * (hh + flushGap + 0.004);
     final y1 = g[0].y + 0.06, y2 = g[3].y + 0.02;
-    final p1 = pillar(y1), p2 = pillar(y2);
+    var p1 = pillar(y1);
+    final p2 = pillar(y2);
+    // Its foot comes forward of a door mirror, so the climb passes in
+    // front of the mirror and over its top, not through it.
+    final mirror = m.find(MountKind.mirror, side);
+    if (a.mirrors != Mirrors.fender && mirror is PointMount) {
+      final yt = mirror.at.y + 0.075;
+      final xc = mirror.at.x * fx + 0.04 + hw + 0.012;
+      final mx = mirror.at.x * fx;
+      if (yt > y1 && yt < y2 && mx - 0.04 < p1.x * fx + hw) {
+        final need = (xc * (y2 - y1) - p2.x * fx * (yt - y1)) / (y2 - yt);
+        if (need > p1.x * fx) p1 += fwd * (need - p1.x * fx);
+      }
+    }
     // From the wing's top beside the bonnet.
     var p0 = hinge + fwd * 0.12 + out * 0.045;
     p0 = Vector3(p0.x, p0.y + flushGap + hw + 0.004, p0.z);
