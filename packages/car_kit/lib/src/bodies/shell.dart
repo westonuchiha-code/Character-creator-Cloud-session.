@@ -220,6 +220,7 @@ class Shape {
     this.plateRY = 0.62,
     this.exhaustZ = -0.39,
     this.bay,
+    this.frontTub,
     this.handleY,
     this.mirror,
     this.flap,
@@ -415,6 +416,11 @@ class Shape {
   /// The engine's box (null: [CarBody.bay]): from, to, bottom, top and
   /// its half width.
   final (double s0, double s1, double y0, double y1, double z)? bay;
+
+  /// The tub under the bonnet where the engine is somewhere else (a
+  /// front boot; null: the engine's box is under the bonnet): from, to,
+  /// its floor and its half width.
+  final (double s0, double s1, double y0, double z)? frontTub;
 
   /// The door handles' height (null: under the belt).
   final double? handleY;
