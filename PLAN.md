@@ -142,6 +142,7 @@ no extras nobody asked for; pictures sent as soon as they exist.
   wt-utensilmoves), gear/shield holding fixes, the vape wand moves, and more.
 
 ## Status log (newest first)
+- 2026-12-14: Kei 4x4 design ab1d6cf (branch worktree-agent-abd5b21ec7cae6e60), no shell changes, no test list. Owner asked to cut Fable usage: Tall Wagon, Roadster, 4x4 told to wrap up; the wrap-up message to Gullwing + Retro Coupe was blocked by auto mode, asked the owner.
 - 2026-12-14: Micro Van design dd490cf (branch worktree-agent-aaf4f2e1898e825dc), 6 non-flush tests fail, flush tests not finished; added Shape.frontTub. Worktrees may have started on an old commit: check each branch base before merging.
 - 2026-12-14: MY MISTAKE: sent 6 Fable agents to pick car shape numbers, which Opus can do (Opus did the Kei Van fine). They finish (already paid). From now on all car work is Opus/Sonnet, no Fable.
 - 2026-12-14: Kei Van saved 0240cad (244 tests pass). Loose ends for the fitting pass: the app's doors camera (apps/character_creator/lib/src/cars/car_render.dart carOpenFor) only opens door.right/left, needs door.front.*/door.rear.* too; the van engine has no lid to see it.
