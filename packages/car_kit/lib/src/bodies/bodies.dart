@@ -34,6 +34,7 @@ import 'kei_truck_shape.dart';
 import 'kei_van_shape.dart';
 import 'micro_van_shape.dart';
 import 'roadster_shape.dart';
+import 'retro_coupe_shape.dart';
 import 'shell.dart';
 import 'shell_build.dart';
 import 'shell_livery.dart';
@@ -175,6 +176,15 @@ final modelledBodies = <String, ModelledBody>{
       doorRow: [(1.2, 0.3), (1.45, 0.3), (1.7, 0.3)],
       quarter: (2.2, 0.6),
       bonnet: (0.5, 0),
+    ),
+  ),
+  'retroCoupe': ModelledBody.of(
+    retroCoupeShape,
+    const DecalSpots(
+      number: (1.36, 0.6),
+      doorRow: [(1.15, 0.33), (1.6, 0.33), (1.92, 0.33)],
+      quarter: (2.02, 0.66),
+      bonnet: (0.45, 0),
     ),
   ),
   'hotHatch': const ModelledBody(

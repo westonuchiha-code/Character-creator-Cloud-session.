@@ -174,6 +174,8 @@ class _Build {
     switch (S.rear) {
       case HatchRear r:
         hatch(r);
+      case BootRear r:
+        boot(r);
       case BedRear r:
         cabBack(r);
         bed(r);
@@ -1108,7 +1110,16 @@ class _Build {
       flat(y0, ty0, lz, S.tailZ(y0), S.tailZ(ty0), lz);
       flat(ty0, ty1, lz, tz0, tz0, lz);
       flat(ty0, ty1, tz1, S.tailZ(ty0), S.tailZ(ty1), tz1);
-      flat(ty1, top, lz, S.tailZ(ty1), S.tailZ(top), lz);
+      final over = [
+        ty1,
+        for (final q in S.tail)
+          if (q.$1 > ty1 + 1e-6 && q.$1 < top - 1e-6) q.$1,
+        top,
+      ];
+      for (var i = 0; i + 1 < over.length; i++) {
+        final ya = over[i], yb = over[i + 1];
+        flat(ya, yb, lz, S.tailZ(ya), S.tailZ(yb), lz);
+      }
       final sd = S.socketDepth;
       void wall(double ya, double za, double yb, double zb, Vector3 way) {
         panel.face(
@@ -1268,6 +1279,183 @@ class _Build {
     // The number plate.
     final py = S.plateRY;
     f('plate.rear', mover: 'hatch').face(
+      [
+        _t(py + 0.0825, -0.165, -0.004),
+        _t(py + 0.0825, 0.165, -0.004),
+        _t(py - 0.0825, 0.165, -0.004),
+        _t(py - 0.0825, -0.165, -0.004),
+      ],
+      Whole(Atlas.plate),
+      toward: _aft,
+    );
+  }
+
+  // --- A notchback: the back glass, the deck and its lid ---------------------
+
+  void boot(BootRear r) {
+    final body = f('body');
+    Vector3 h(double y, double z, [double depth = 0]) =>
+        S.at(S.backS(y) - depth, y, z);
+    final yb = S.rearFootY, top = S.roofEdgeY;
+    final g0 = yb + 0.05, g1 = top - 0.045, g2 = top - 0.005;
+    const rail = 0.05, in3 = 0.03;
+    double gz(double y) => S.glassZ(y);
+    for (final k in [1.0, -1.0]) {
+      // The panel round the back glass, and its inner faces.
+      for (final (ya, yc, from) in [
+        (yb, g0, 0.0),
+        (g0, g1, -1.0),
+        (g1, g2, 0),
+      ]) {
+        double z0(double y) => from < 0 ? gz(y) - rail : 0;
+        body.face(
+          [
+            h(ya, k * z0(ya)),
+            h(ya, k * gz(ya)),
+            h(yc, k * gz(yc)),
+            h(yc, k * z0(yc)),
+          ],
+          null,
+          toward: _aft,
+        );
+        body.face(
+          [
+            h(ya, k * z0(ya), in3),
+            h(ya, k * (gz(ya) - 0.01), in3),
+            h(yc, k * (gz(yc) - 0.01), in3),
+            h(yc, k * z0(yc), in3),
+          ],
+          _plastic,
+          toward: _fwd,
+        );
+      }
+      // Its top, up to the roof's edge.
+      final zs = [0.0, S.roofFlatZ, gz(g2)];
+      for (var j = 0; j + 1 < zs.length; j++) {
+        final za = zs[j], zb = zs[j + 1];
+        body.bent(
+          h(g2, k * za),
+          h(g2, k * zb),
+          S.at(S.roofRearS, S.roofY(S.roofRearS, zb), k * zb),
+          S.at(S.roofRearS, S.roofY(S.roofRearS, za), k * za),
+          null,
+          toward: Vector3(-0.3, 1, 0),
+        );
+      }
+    }
+    f('glass.back', glass: true).quad(
+      h(g0, -(gz(g0) - rail), 0.012),
+      h(g0, gz(g0) - rail, 0.012),
+      h(g1, gz(g1) - rail, 0.012),
+      h(g1, -(gz(g1) - rail), 0.012),
+      _none,
+      toward: _aft,
+    );
+
+    // The deck, round the lid, back to the tail's top.
+    final deck = f('deck');
+    final tc = S.tailCornerS, endS = S.tailS(S.tailY1);
+    final l0 = r.s0, l1 = r.s1, lz = r.lidZ;
+    Vector3 d(double s, double z) => S.at(s, S.beltY(s), z);
+    double edge(double s) => S.glassZ(S.beltY(s));
+    List<double> rowsIn(double a, double b) => <double>{
+      a,
+      b,
+      for (final s in [l0, l1])
+        if (s > a && s < b) s,
+      for (final (s, _) in S.belt)
+        if (s > a + 1e-6 && s < b - 1e-6) s,
+    }.toList()..sort();
+    final rows = rowsIn(S.rearFootS, tc);
+    for (final k in [1.0, -1.0]) {
+      for (var i = 0; i + 1 < rows.length; i++) {
+        final sa = rows[i], sb = rows[i + 1], m = (sa + sb) / 2;
+        final from = m > l0 && m < l1 ? lz : 0.0;
+        deck.face(
+          [
+            d(sa, k * from),
+            d(sa, k * edge(sa)),
+            d(sb, k * edge(sb)),
+            d(sb, k * from),
+          ],
+          null,
+          toward: _up,
+        );
+      }
+      deck.face(
+        [
+          d(tc, 0),
+          d(tc, k * S.shoulderZ(tc)),
+          S.at(endS, S.tailY1, k * S.tailZ(S.tailY1)),
+          S.at(endS, S.tailY1, 0),
+        ],
+        null,
+        toward: _up,
+      );
+    }
+
+    // The lid, hinged along its front edge.
+    final cover = S.body.engine != EnginePlace.front;
+    final id = cover ? CarPose.engineCover : 'hatch';
+    const g = shutGap, deep = 0.02;
+    final a = l0 + g, b = l1 - g, z = lz - g;
+    final lid = f('bootLid', mover: id);
+    movers.add(CarMover(id, d(a, 0), Vector3(0, 0, 1), -r.open));
+    Vector3 u(double s, double zz) => S.at(s, S.beltY(s) - deep, zz);
+    final lr = rowsIn(a, b);
+    for (var i = 0; i + 1 < lr.length; i++) {
+      final sa = lr[i], sb = lr[i + 1];
+      lid.face([d(sa, -z), d(sa, z), d(sb, z), d(sb, -z)], null, toward: _up);
+      lid.face([u(sa, -z), u(sa, z), u(sb, z), u(sb, -z)], _bay, toward: _down);
+      for (final k in [1.0, -1.0]) {
+        lid.face(
+          [u(sa, k * z), u(sb, k * z), d(sb, k * z), d(sa, k * z)],
+          _bay,
+          toward: Vector3(0, 0, k),
+        );
+      }
+    }
+    lid.face([u(b, -z), u(b, z), d(b, z), d(b, -z)], _bay, toward: _aft);
+
+    // The engine's bay under it: its floor and walls.
+    if (cover) {
+      final (b0, b1, by0, _, bz) = S.bay!;
+      final bay = f('bay');
+      double wall(double s) => S.beltY(s) - 0.03;
+      bay.quad(
+        S.at(b0, by0, -bz),
+        S.at(b0, by0, bz),
+        S.at(b1, by0, bz),
+        S.at(b1, by0, -bz),
+        _under,
+        toward: _up,
+      );
+      for (final (s, way) in [(b0, _aft), (b1, _fwd)]) {
+        bay.quad(
+          S.at(s, by0, -bz),
+          S.at(s, by0, bz),
+          S.at(s, wall(s), bz),
+          S.at(s, wall(s), -bz),
+          _bay,
+          toward: way,
+        );
+      }
+      final wr = rowsIn(b0, b1);
+      for (final k in [1.0, -1.0]) {
+        bay.face(
+          [
+            S.at(b0, by0, k * bz),
+            S.at(b1, by0, k * bz),
+            for (final s in wr.reversed) S.at(s, wall(s), k * bz),
+          ],
+          _bay,
+          toward: Vector3(0, 0, -k),
+        );
+      }
+    }
+    // The number plate, on the tail's panel.
+    final py = S.plateRY;
+    f('plate.rear').face(
       [
         _t(py + 0.0825, -0.165, -0.004),
         _t(py + 0.0825, 0.165, -0.004),
@@ -2220,6 +2408,31 @@ class _Build {
         S.at(S.tailS(sillTop) - 0.009, sillTop, hlz),
         S.at(S.tailS(sillTop) - 0.009, sillTop, -hlz),
         _jamb,
+        toward: _up,
+      );
+    }
+    // A notchback: the wall behind the seats and the shelf under the
+    // back glass.
+    if (S.rear is BootRear) {
+      final sy = S.rearFootY - 0.012, sz = S.glassZ(sy) - 0.02;
+      c.face(
+        [
+          S.at(b1, fy, -tz),
+          S.at(b1, fy, tz),
+          S.at(b1, trimY, tz),
+          S.at(b1, sy, sz),
+          S.at(b1, sy, -sz),
+          S.at(b1, trimY, -tz),
+        ],
+        _plastic,
+        toward: _fwd,
+      );
+      c.quad(
+        S.at(b1, sy, -sz),
+        S.at(b1, sy, sz),
+        S.at(S.rearFootS, sy, sz),
+        S.at(S.rearFootS, sy, -sz),
+        _plastic,
         toward: _up,
       );
     }

@@ -92,7 +92,7 @@ Uint32List paintShell(Shape S, CarDesign d) {
   final deck = S.rear is DeckRear ? S.rear as DeckRear : null;
   final gullwing = S.doors.any((dr) => dr.kind == DoorKind.gullwing);
   final pdeck = S.rear is PanelDeckRear ? S.rear as PanelDeckRear : null;
-  final cabEnd = bed == null && deck == null && pdeck == null ? l : S.rearFootS;
+  final cabEnd = S.rear is HatchRear ? l : S.rearFootS;
   // A folding top's fabric (the second colour's, when the top wears it).
   final soft = pdeck?.softTop ?? false;
   final vinyl = grain('vinyl');
@@ -400,7 +400,10 @@ Uint32List paintShell(Shape S, CarDesign d) {
     }
     if (s > S.headerS + 0.1 && s < S.roofRearS) {
       // The roof: pressed ribs, the gutters.
-      if (!gullwing && s > S.headerS + 0.2 && s < S.roofRearS - 0.14) {
+      if (!gullwing &&
+          S.roofRibs &&
+          s > S.headerS + 0.2 &&
+          s < S.roofRearS - 0.14) {
         for (final rib in ribZ) {
           if ((a - rib).abs() < 0.012) c = shade(c, 0.84);
           if ((a - rib - 0.024).abs() < 0.012) c = mix(c, _white, 0.14);
