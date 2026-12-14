@@ -5,8 +5,7 @@ which model does it right the first time, and what must never be done twice.
 **Never do work twice.** Each job goes to the model that can do it well from the
 start. Never let a cheaper model make the foundation and then hand that to a
 better model to fix: fixing mediocre work costs as much as doing it right, so it's
-paid for twice. (Like paint: the good shop paints the car; the cheap shop can fix a
-ding afterwards.) So the hard part (design, art, the look) goes to Fable first, and
+paid for twice. So the hard part (design, art, the look) goes to Fable first, and
 the small fixes, fitting and checks after it go to the cheaper models.
 
 **Follow WHO DOES WHAT for every agent (owner, 2026-12-14).**
