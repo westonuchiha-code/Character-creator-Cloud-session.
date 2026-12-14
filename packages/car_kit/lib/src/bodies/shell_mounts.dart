@@ -251,6 +251,21 @@ List<CarMount> shellMounts(Shape S) {
       );
     case BedRear():
       break;
+    case DeckRear r:
+      // The deck's end behind the lid (where a wing's legs stand).
+      final s1 = S.tailS(S.tailY1);
+      final (d0, d1) = b.deck ?? (r.lid.$2 + 0.05, s1 - 0.03);
+      final dz = S.tailZ(S.tailY1) - 0.05;
+      Vector3 dk(double s, double z) =>
+          S.at(s, s >= s1 ? S.tailY1 : S.beltY(s), z);
+      out.add(
+        PanelMount(
+          MountKind.deck,
+          CarSide.centre,
+          outline: [dk(d0, -dz), dk(d0, dz), dk(d1, dz), dk(d1, -dz)],
+          normal: up,
+        ),
+      );
   }
 
   // Door mirrors, on the first door's frame.
@@ -283,8 +298,12 @@ List<CarMount> shellMounts(Shape S) {
           S.at(topS, ft, S.glassZ(ft)),
           S.at(d.s0, t0, S.shoulderZ(d.s0)),
         ],
-        hingeFrom: S.at(d.s0, d.y0, S.w2),
-        hingeTo: S.at(d.s0, t0, S.w2),
+        hingeFrom: d.kind == DoorKind.gullwing
+            ? S.at(topS, S.roofEdgeY, S.roofEdgeZ - d.roofZ)
+            : S.at(d.s0, d.y0, S.w2),
+        hingeTo: d.kind == DoorKind.gullwing
+            ? S.at(d.s1, S.roofEdgeY, S.roofEdgeZ - d.roofZ)
+            : S.at(d.s0, t0, S.w2),
         openAngle: d.kind == DoorKind.sliding ? 0 : d.open,
         slide: d.kind == DoorKind.sliding ? d.open : 0,
         glass: d.framed
@@ -372,6 +391,8 @@ List<CarMount> shellMounts(Shape S) {
             ],
           ),
         );
+    case DeckRear():
+      break;
   }
 
   out.add(

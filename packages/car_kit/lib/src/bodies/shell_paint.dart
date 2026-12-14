@@ -89,7 +89,9 @@ Uint32List paintShell(Shape S, CarDesign d) {
   final l = S.length, w2 = S.w2;
   final bed = S.rear is BedRear ? S.rear as BedRear : null;
   final hatch = S.rear is HatchRear ? S.rear as HatchRear : null;
-  final cabEnd = bed == null ? l : S.rearFootS;
+  final deck = S.rear is DeckRear ? S.rear as DeckRear : null;
+  final cabEnd = bed == null && deck == null ? l : S.rearFootS;
+  final gullwing = S.doors.any((dr) => dr.kind == DoorKind.gullwing);
 
   int line(int c) => shade(c, 0.4);
 
@@ -268,6 +270,14 @@ Uint32List paintShell(Shape S, CarDesign d) {
           c = _amber;
         }
         if (left && _outline(s, h, flapBox) < texel * 0.5) c = line(c);
+        // An intake's slats.
+        if (S.sideVent case (final v0, final v1, final y0, final y1)) {
+          if (s > v0 && s < v1 && h > y0 && h < y1) {
+            c = ((h - y0) / 0.034).floor().isEven
+                ? rubber.tint(_hole, x, y, 0.08)
+                : shade(c, 0.78);
+          }
+        }
       }
       for (final cut in doorCuts) {
         if (_outline(s, h, cut) < texel * 0.5 && h < ft + 0.01) {
@@ -320,7 +330,7 @@ Uint32List paintShell(Shape S, CarDesign d) {
     }
     if (s > S.headerS + 0.1 && s < S.roofRearS) {
       // The roof: pressed ribs, the gutters.
-      if (s > S.headerS + 0.2 && s < S.roofRearS - 0.14) {
+      if (!gullwing && s > S.headerS + 0.2 && s < S.roofRearS - 0.14) {
         for (final rib in ribZ) {
           if ((a - rib).abs() < 0.012) c = shade(c, 0.84);
           if ((a - rib - 0.024).abs() < 0.012) c = mix(c, _white, 0.14);
@@ -330,6 +340,21 @@ Uint32List paintShell(Shape S, CarDesign d) {
     }
     if (hatch != null && (s - (S.roofRearS + 0.003)).abs() < 0.009) {
       c = line(c);
+    }
+    if (deck != null) {
+      // The deck's lid; over an engine: two banks of slats in it.
+      final (l0, l1, lz) = deck.lid;
+      final box = [(l0, -lz), (l0, lz), (l1, lz), (l1, -lz)];
+      if (_outline(s, z, box) < texel * 0.55) return line(c);
+      if (deck.engine &&
+          s > l0 + 0.07 &&
+          s < l1 - 0.13 &&
+          a > 0.07 &&
+          a < lz - 0.07) {
+        return ((s - l0) / texel).floor().isEven
+            ? rubber.tint(_hole, x, y, 0.08)
+            : shade(c, 0.8);
+      }
     }
     return c;
   });
@@ -440,6 +465,15 @@ Uint32List paintShell(Shape S, CarDesign d) {
       // The cab's back: rubber round its window.
       final w = bed.window;
       if (a < w.z1 + 0.02 && h > w.y0 - 0.02 && h < w.y1 + 0.02) {
+        return rubber.tint(0xFF1A1A1E, x, y, 0.08);
+      }
+      return c;
+    }
+    if (deck != null) {
+      // Rubber round the back window.
+      if (h > S.rearFootY + 0.017 &&
+          h < S.roofEdgeY - 0.022 &&
+          a < S.glassZ(h) - 0.027) {
         return rubber.tint(0xFF1A1A1E, x, y, 0.08);
       }
       return c;
