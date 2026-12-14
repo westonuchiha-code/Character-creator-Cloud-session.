@@ -120,9 +120,8 @@ void main() {
         SubjectKind.vehicles => tester.state<VehicleHomeState>(
           find.byType(VehicleHome),
         ),
-        SubjectKind.items => tester.state<ItemHomeState>(
-          find.byType(ItemHome),
-        ),
+        SubjectKind.items => tester.state<ItemHomeState>(find.byType(ItemHome)),
+        SubjectKind.cars => tester.state<CarHomeState>(find.byType(CarHome)),
         SubjectKind.character => tester.state<CreatorHomeState>(
           find.byType(CreatorHome),
         ),
@@ -142,7 +141,8 @@ void main() {
         // (Orbitz drifting in a clear bottle; boba milk tea on the type.)
         input.ctl.load(
           gameItemPresets.firstWhere(
-            (d) => d.name ==
+            (d) =>
+                d.name ==
                 (name.contains('floaties')
                     ? 'Orbit Drift'
                     : name.contains('key')

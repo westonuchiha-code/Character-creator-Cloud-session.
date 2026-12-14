@@ -15,11 +15,15 @@ import 'package:room_kit/room_kit.dart'
         roomObjectType,
         roomSamples;
 import 'package:vehicle_kit/vehicle_kit.dart' show VehicleDesign, VehicleKit;
-import 'package:item_kit/item_kit.dart'
-    show GameItemDesign, ItemKit, familyOf;
+import 'package:item_kit/item_kit.dart' show GameItemDesign, ItemKit, familyOf;
+import 'package:car_kit/car_kit.dart' show CarDesign, CarKit, CarText, Drive;
 
 import 'backdrops/backdrop.dart';
 import 'catalog.dart';
+import 'cars/car_controller.dart';
+import 'cars/car_render.dart';
+import 'cars/car_stage.dart';
+import 'cars/car_tabs.dart';
 import 'chrome.dart';
 import 'controller.dart';
 import 'exports.dart';
@@ -74,6 +78,8 @@ part 'rooms/room_home.dart';
 part 'vehicles/vehicle_home.dart';
 // The Item Creator's screen (ItemHome), the same way.
 part 'items/item_home.dart';
+// The Car Creator's screen (CarHome), the same way.
+part 'cars/car_home.dart';
 
 /// The Character Creator.
 class CreatorHome extends StatefulWidget {
@@ -121,15 +127,16 @@ class CreatorHomeState extends State<CreatorHome>
   late final bool _startOnRide = widget.startSubject == SubjectKind.rides;
   late final bool _startOnWeapon = widget.startSubject == SubjectKind.weapons;
   late final bool _startOnRoom = widget.startSubject == SubjectKind.rooms;
-  late final bool _startOnVehicle =
-      widget.startSubject == SubjectKind.vehicles;
+  late final bool _startOnVehicle = widget.startSubject == SubjectKind.vehicles;
   late final bool _startOnItem = widget.startSubject == SubjectKind.items;
+  late final bool _startOnCar = widget.startSubject == SubjectKind.cars;
   late final bool _startOnCharacter =
       !_startOnRide &&
       !_startOnWeapon &&
       !_startOnRoom &&
       !_startOnVehicle &&
-      !_startOnItem;
+      !_startOnItem &&
+      !_startOnCar;
   late int cat = _startOnCharacter ? widget.startCategory : 0;
   late final List<int> _sub = [
     for (var i = 0; i < categories.length; i++)
@@ -166,6 +173,12 @@ class CreatorHomeState extends State<CreatorHome>
   late final items = ItemSession(
     category: _startOnItem ? widget.startCategory : 0,
     page: _startOnItem ? widget.startSub : 0,
+  );
+
+  // ---- the Car Creator (cars/car_home.dart)
+  late final cars = CarSession(
+    category: _startOnCar ? widget.startCategory : 0,
+    page: _startOnCar ? widget.startSub : 0,
   );
 
   // ---- the Room Creator (rooms/room_home.dart)
@@ -888,6 +901,8 @@ class CreatorHomeState extends State<CreatorHome>
         setSubject(SubjectKind.vehicles);
       case 'subject:items':
         setSubject(SubjectKind.items);
+      case 'subject:cars':
+        setSubject(SubjectKind.cars);
       case 'moves':
         goCategory(moves);
       case 'help':
@@ -934,6 +949,9 @@ class CreatorHomeState extends State<CreatorHome>
     }
     if (subject == SubjectKind.items) {
       return ItemHome(session: items, sfx: sfx, onSubject: setSubject);
+    }
+    if (subject == SubjectKind.cars) {
+      return CarHome(session: cars, sfx: sfx, onSubject: setSubject);
     }
     if (subject == SubjectKind.rooms) {
       return RoomHome(
@@ -1054,6 +1072,7 @@ List<MenuPage> creatorMenuPages(
     SubjectKind.rooms => 'Room',
     SubjectKind.vehicles => 'Vehicle',
     SubjectKind.items => 'Item',
+    SubjectKind.cars => 'Car',
   };
   return [
     MenuPage(label, [
@@ -1099,6 +1118,12 @@ List<MenuPage> creatorMenuPages(
           'subject:items',
           Icons.local_drink_outlined,
           'Item Creator',
+        ),
+      if (subject != SubjectKind.cars)
+        const MenuEntry(
+          'subject:cars',
+          Icons.directions_car_filled_outlined,
+          'Car Creator',
         ),
       const MenuEntry('effects', Icons.auto_awesome, 'Effects'),
     ]),

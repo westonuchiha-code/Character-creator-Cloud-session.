@@ -136,5 +136,5 @@ class _CharacterView extends SubjectView {
 /// character_kit's `WeaponDesign` (weapons/).
 /// A room's is room_kit's `RoomDesign` (rooms/). A vehicle's is
 /// vehicle_kit's `VehicleDesign` (vehicles/). An item's is item_kit's
-/// `ItemDesign` (items/).
-enum SubjectKind { character, rides, weapons, rooms, vehicles, items }
+/// `ItemDesign` (items/). A car's is car_kit's `CarDesign` (cars/).
+enum SubjectKind { character, rides, weapons, rooms, vehicles, items, cars }

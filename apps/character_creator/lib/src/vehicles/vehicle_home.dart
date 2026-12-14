@@ -61,8 +61,7 @@ class VehicleHomeState extends State<VehicleHome>
   List<VehicleCategory> get _cats => vehicleCategories;
   int get cat => s.category.clamp(0, _cats.length - 1);
   VehicleCategory get category => _cats[cat];
-  int get _pageIndex =>
-      (s.pages[cat] ?? 0).clamp(0, category.pages.length - 1);
+  int get _pageIndex => (s.pages[cat] ?? 0).clamp(0, category.pages.length - 1);
   VehiclePage get page => category.pages[_pageIndex];
 
   @override
@@ -525,6 +524,8 @@ class VehicleHomeState extends State<VehicleHome>
         widget.onSubject(SubjectKind.rooms);
       case 'subject:items':
         widget.onSubject(SubjectKind.items);
+      case 'subject:cars':
+        widget.onSubject(SubjectKind.cars);
       case 'help':
         setState(() => helpOpen = true);
       case 'effects':

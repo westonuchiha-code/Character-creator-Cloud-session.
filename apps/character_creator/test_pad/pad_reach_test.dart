@@ -539,8 +539,11 @@ void main() {
             );
             final v = tester.state<VehicleHomeState>(find.byType(VehicleHome));
             v.ctl.load(
-              v.ctl.design.withPart('chassis', chassis).withPart('body', 'pickup')
-                  .withPart('antenna', 'flag').withPart('decal', 'number'),
+              v.ctl.design
+                  .withPart('chassis', chassis)
+                  .withPart('body', 'pickup')
+                  .withPart('antenna', 'flag')
+                  .withPart('decal', 'number'),
             );
             v.goCategory(ci, pageIndex: pi);
             await tester.pump();
@@ -697,6 +700,7 @@ void main() {
           SubjectKind.items => tester.state<ItemHomeState>(
             find.byType(ItemHome),
           ),
+          SubjectKind.cars => tester.state<CarHomeState>(find.byType(CarHome)),
           SubjectKind.character => tester.state<CreatorHomeState>(
             find.byType(CreatorHome),
           ),
@@ -754,6 +758,7 @@ Future<void> _menuPages(
     SubjectKind.rooms => 'room',
     SubjectKind.vehicles => 'vehicle',
     SubjectKind.items => 'item',
+    SubjectKind.cars => 'car',
   };
   Future<void> press(PadButton b) async {
     input.handlePad(b);
@@ -832,6 +837,7 @@ Future<void> _menuPages(
     if (subject != SubjectKind.rooms) 'Room Creator',
     if (subject != SubjectKind.vehicles) 'Vehicle Creator',
     if (subject != SubjectKind.items) 'Item Creator',
+    if (subject != SubjectKind.cars) 'Car Creator',
     'Effects',
     'Save $what',
     'My saves', 'Load from Asset Locker',

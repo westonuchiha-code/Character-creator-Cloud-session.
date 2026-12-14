@@ -48,6 +48,8 @@ dependencies:
     path: ../../packages/room_kit
   vehicle_kit:
     path: ../../packages/vehicle_kit
+  car_kit:
+    path: ../../packages/car_kit
   item_kit:
     path: ../../packages/item_kit
   pad_input:

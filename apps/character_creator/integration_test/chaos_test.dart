@@ -7,6 +7,7 @@ import 'dart:math' as math;
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:character_creator/main.dart' as app;
+import 'package:character_creator/src/cars/car_tabs.dart';
 import 'package:character_creator/src/home.dart';
 import 'package:character_creator/src/pad_core.dart';
 import 'package:character_creator/src/subject.dart';
@@ -220,6 +221,46 @@ void main() {
       await wait(120);
     }
     debugPrint('weapons: ok');
+    // 4c. The Car Creator: every category and page, mashed (the bonnet
+    // opens on Engine, the doors on Interior, the night preview).
+    home.setSubject(SubjectKind.cars);
+    await wait(1500);
+    for (var ci = 0; ci < carCategories.length; ci++) {
+      for (var pi = 0; pi < carCategories[ci].pages.length; pi++) {
+        // (The mashing may have gone to another creator from the Start
+        // menu: back to the cars.)
+        if (home.subject != SubjectKind.cars) {
+          home.setSubject(SubjectKind.cars);
+          await wait(1500);
+        }
+        final car = tester.state<CarHomeState>(find.byType(CarHome));
+        car.goCategory(ci, pageIndex: pi);
+        await wait(150);
+        for (var i = 0; i < 50; i++) {
+          final b = mash[rnd.nextInt(mash.length)];
+          const away = {
+            PadButton.l1,
+            PadButton.r1,
+            PadButton.l2,
+            PadButton.r2,
+            PadButton.start,
+          };
+          if (away.contains(b) && rnd.nextInt(4) > 0) continue;
+          _pad(tester, b);
+          await wait(rnd.nextInt(3) == 0 ? 0 : 25);
+        }
+        for (var i = 0; i < 4; i++) {
+          _pad(tester, PadButton.east);
+          await wait(120);
+        }
+        if (car.mounted && car.camMode) _pad(tester, PadButton.east);
+        await wait(300);
+        debugPrint(
+          'car ${carCategories[ci].id} > '
+          '${carCategories[ci].pages[pi].label}: ok (${errors.length} errors)',
+        );
+      }
+    }
     home.setSubject(SubjectKind.character);
     await wait(1500);
 
@@ -255,6 +296,11 @@ void _pad(WidgetTester tester, PadButton b) {
   final weapon = find.byType(WeaponHome, skipOffstage: false);
   if (weapon.evaluate().isNotEmpty) {
     tester.state<WeaponHomeState>(weapon).handlePad(b);
+    return;
+  }
+  final car = find.byType(CarHome, skipOffstage: false);
+  if (car.evaluate().isNotEmpty) {
+    tester.state<CarHomeState>(car).handlePad(b);
     return;
   }
   // (A dialog or page on top — the menu, the keyboard, Paint — takes the

@@ -46,8 +46,7 @@ class ItemHome extends StatefulWidget {
   State<ItemHome> createState() => ItemHomeState();
 }
 
-class ItemHomeState extends State<ItemHome>
-    with CreatorInput<ItemHome> {
+class ItemHomeState extends State<ItemHome> with CreatorInput<ItemHome> {
   ItemSession get s => widget.session;
   ItemController get ctl => s.ctl;
   ItemCam get cam => s.cam;
@@ -61,8 +60,7 @@ class ItemHomeState extends State<ItemHome>
   List<ItemCategory> get _cats => itemCategoriesFor(ctl.design.family);
   int get cat => s.category.clamp(0, _cats.length - 1);
   ItemCategory get category => _cats[cat];
-  int get _pageIndex =>
-      (s.pages[cat] ?? 0).clamp(0, category.pages.length - 1);
+  int get _pageIndex => (s.pages[cat] ?? 0).clamp(0, category.pages.length - 1);
   ItemPage get page => category.pages[_pageIndex];
 
   @override
@@ -120,9 +118,8 @@ class ItemHomeState extends State<ItemHome>
     if (mounted) setState(() {});
   }
 
-  ItemCtx? get itemCtx => s.thumbs == null
-      ? null
-      : ItemCtx(ctl, s.look, s.thumbs!, shake: _shake);
+  ItemCtx? get itemCtx =>
+      s.thumbs == null ? null : ItemCtx(ctl, s.look, s.thumbs!, shake: _shake);
 
   void _shake() {
     _stageKey.currentState?.shake();
@@ -177,7 +174,15 @@ class ItemHomeState extends State<ItemHome>
     sfx.play(Blip.random);
   }
 
-  static const _views = ['item', 'front', 'back', 'label', 'cap', 'top', 'full'];
+  static const _views = [
+    'item',
+    'front',
+    'back',
+    'label',
+    'cap',
+    'top',
+    'full',
+  ];
   List<String> get _shots => [page.shot, ..._views];
 
   void _goShot(int i) {
@@ -557,6 +562,8 @@ class ItemHomeState extends State<ItemHome>
         widget.onSubject(SubjectKind.rooms);
       case 'subject:vehicles':
         widget.onSubject(SubjectKind.vehicles);
+      case 'subject:cars':
+        widget.onSubject(SubjectKind.cars);
       case 'help':
         setState(() => helpOpen = true);
       case 'effects':

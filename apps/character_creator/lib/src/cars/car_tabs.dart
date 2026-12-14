@@ -1,0 +1,466 @@
+import 'package:car_kit/car_kit.dart';
+import 'package:character_kit/facet.dart' show FacetLook;
+import 'package:material_ui/material_ui.dart';
+
+import '../rows.dart';
+import 'car_controller.dart';
+import 'car_render.dart';
+
+/// What a car page needs: the car, how to change it, the look its
+/// pictures are drawn in and what draws them, the night preview, and a
+/// way to type the words on the car.
+class CarCtx {
+  CarCtx(
+    this.controller,
+    this.look,
+    this.thumbs, {
+    this.night = false,
+    this.onNight,
+    this.typeText,
+  });
+  final CarController controller;
+  final FacetLook look;
+  final CarThumbs thumbs;
+  final bool night;
+  final ValueChanged<bool>? onNight;
+
+  /// Asks for the words of [t] (null: nothing typed).
+  final Future<String?> Function(BuildContext context, CarText t)? typeText;
+
+  CarDesign get d => controller.design;
+  void set(CarDesign next, {String? group}) =>
+      controller.set(next, group: group);
+}
+
+/// One page of a category: its name, the view the camera goes to (see
+/// [carShotOf]: the Engine page's opens the bonnet, the Interior's the
+/// doors), its rows.
+class CarPage {
+  const CarPage(this.label, this.view, this.rows);
+  final String label, view;
+  final List<PageRow> Function(CarCtx ctx) rows;
+}
+
+/// A category of the top bar, with its pages; [areas]: the car_kit areas
+/// "shuffle" changes here.
+class CarCategory {
+  const CarCategory(this.id, this.label, this.icon, this.pages, this.areas);
+  final String id, label;
+  final IconData icon;
+  final List<CarPage> pages;
+  final List<String> areas;
+}
+
+/// The Car Creator's categories: one per group of car_kit's parts.
+final List<CarCategory> carCategories = [
+  CarCategory(
+    'body',
+    'Body',
+    Icons.directions_car_filled_outlined,
+    [
+      CarPage(
+        'Body',
+        'side',
+        (c) => [
+          ?_slot(c, 'body', 'full'),
+          ?_slot(c, 'drive', 'cabin@doors'),
+          if (!modelledBodies.containsKey(c.d.body))
+            NoteRow('This body is a grey box at its true size for now.'),
+        ],
+      ),
+    ],
+    const ['body'],
+  ),
+  CarCategory(
+    'wheels',
+    'Wheels',
+    Icons.trip_origin,
+    [
+      CarPage(
+        'Rims',
+        'wheel',
+        (c) => [
+          ?_slot(c, 'rim', 'wheel'),
+          ?_slot(c, 'rimFinish', 'wheel'),
+          ..._colours(c, const ['rim']),
+          ?_slot(c, 'brakes', 'wheel'),
+          ..._colours(c, const ['caliper']),
+        ],
+      ),
+      CarPage(
+        'Fitment',
+        'side',
+        (c) => [
+          ?_slot(c, 'tyre', 'wheel'),
+          ?_slot(c, 'wheelSize', 'side'),
+          ?_slot(c, 'tyreWidth', 'front'),
+          ?_slot(c, 'offset', 'front'),
+          ?_slot(c, 'camber', 'front'),
+          ?_slot(c, 'ride', 'side'),
+        ],
+      ),
+    ],
+    const ['wheels'],
+  ),
+  CarCategory(
+    'paint',
+    'Paint',
+    Icons.palette_outlined,
+    [
+      const CarPage('Colourway', 'full', _colourway),
+      CarPage(
+        'Finish',
+        'full',
+        (c) => [
+          ?_slot(c, 'paintFinish', 'full'),
+          ?_slot(c, 'twoTone', 'full'),
+          ?_slot(c, 'trimStyle', 'full'),
+        ],
+      ),
+      CarPage(
+        'Colours',
+        'full',
+        (c) => _colours(c, const [
+          'paint',
+          'paint2',
+          'accent',
+          'trim',
+          'interior',
+        ]),
+      ),
+    ],
+    const ['paint'],
+  ),
+  CarCategory(
+    'front',
+    'Front',
+    Icons.arrow_upward,
+    [
+      CarPage(
+        'Front',
+        'front',
+        (c) => [
+          ?_slot(c, 'bumperF', 'front'),
+          ?_slot(c, 'grille', 'front'),
+          ?_slot(c, 'towHook', 'front'),
+        ],
+      ),
+    ],
+    const ['front'],
+  ),
+  CarCategory(
+    'rear',
+    'Rear',
+    Icons.arrow_downward,
+    [
+      CarPage(
+        'Rear',
+        'back',
+        (c) => [?_slot(c, 'bumperR', 'back'), ?_slot(c, 'exhaust', 'back')],
+      ),
+    ],
+    const ['rear'],
+  ),
+  CarCategory(
+    'aero',
+    'Aero',
+    Icons.air,
+    [
+      CarPage(
+        'Sides',
+        'side',
+        (c) => [
+          ?_slot(c, 'skirts', 'side'),
+          ?_slot(c, 'overfenders', 'full'),
+          ?_slot(c, 'mirrors', 'full'),
+          ?_slot(c, 'visors', 'side'),
+        ],
+      ),
+      CarPage(
+        'Aero',
+        'full',
+        (c) => [
+          ?_slot(c, 'bonnet', 'full'),
+          ?_slot(c, 'wing', 'back'),
+          ?_slot(c, 'louvres', 'back'),
+          ?_slot(c, 'aeroFinish', 'full'),
+        ],
+      ),
+      CarPage(
+        'Roof',
+        'full',
+        (c) => [?_slot(c, 'roofRack', 'full'), ?_slot(c, 'snorkel', 'full')],
+      ),
+    ],
+    const ['sides', 'aero', 'roof'],
+  ),
+  CarCategory(
+    'lights',
+    'Lights',
+    Icons.highlight_outlined,
+    [
+      CarPage(
+        'Lamps',
+        'front@lit',
+        (c) => [
+          _night(c),
+          ?_slot(c, 'headlights', 'front@lit'),
+          ?_slot(c, 'lightCovers', 'front@lit'),
+          ?_slot(c, 'fogLamps', 'front@lit'),
+          ?_slot(c, 'taillights', 'back@lit'),
+        ],
+      ),
+      CarPage(
+        'Glow',
+        'side@lit',
+        (c) => [
+          _night(c),
+          ?_slot(c, 'underglow', 'side@lit'),
+          ?_slot(c, 'dashGlow', 'cabin@doors'),
+          ..._colours(c, const ['glow']),
+        ],
+      ),
+    ],
+    const ['lights'],
+  ),
+  CarCategory(
+    'interior',
+    'Interior',
+    Icons.event_seat_outlined,
+    [
+      CarPage(
+        'Seats',
+        'cabin@doors',
+        (c) => [
+          ?_slot(c, 'seats', 'cabin@doors'),
+          ?_slot(c, 'seatCover', 'cabin@doors'),
+          ..._colours(c, const ['seat', 'seat2']),
+          ?_slot(c, 'harness', 'cabin@doors'),
+          ?_slot(c, 'rearCabin', 'cabin@doors'),
+        ],
+      ),
+      CarPage(
+        'Cabin',
+        'cabin@doors',
+        (c) => [
+          ?_slot(c, 'steering', 'cabin@doors'),
+          ?_slot(c, 'shifter', 'cabin@doors'),
+          ?_slot(c, 'shiftKnob', 'cabin@doors'),
+          ?_slot(c, 'dash', 'cabin@doors'),
+          ?_slot(c, 'mats', 'cabin@doors'),
+          ?_slot(c, 'rollCage', 'cabin@doors'),
+        ],
+      ),
+    ],
+    const ['interior'],
+  ),
+  CarCategory(
+    'engine',
+    'Engine',
+    Icons.settings_outlined,
+    [
+      CarPage(
+        'Engine',
+        'engine@bay',
+        (c) => [
+          ?_slot(c, 'engine', 'engine@bay'),
+          ?_slot(c, 'intake', 'engine@bay'),
+          ?_slot(c, 'intercooler', 'engine@bay'),
+          ?_slot(c, 'strutBrace', 'engine@bay'),
+          ?_slot(c, 'battery', 'engine@bay'),
+          ?_slot(c, 'radiator', 'engine@bay'),
+          ..._colours(c, const ['camCover', 'plugLeads']),
+        ],
+      ),
+      CarPage(
+        'Under',
+        'under',
+        (c) => [
+          ?_slot(c, 'skidPlates', 'under'),
+          ?_slot(c, 'spareWheel', 'under'),
+        ],
+      ),
+    ],
+    const ['engine', 'under'],
+  ),
+  CarCategory(
+    'livery',
+    'Livery',
+    Icons.brush_outlined,
+    [
+      CarPage(
+        'Livery',
+        'side',
+        (c) => [
+          ?_slot(c, 'livery', 'full'),
+          ..._colours(c, const ['livery1', 'livery2', 'livery3']),
+          ?_slot(c, 'number', 'side'),
+          _text(c, CarTexts.number),
+        ],
+      ),
+      CarPage(
+        'Stickers',
+        'full',
+        (c) => [
+          ?_slot(c, 'stickerDoor', 'side'),
+          ?_slot(c, 'stickerQuarter', 'side'),
+          ?_slot(c, 'stickerBonnet', 'full'),
+          ?_slot(c, 'stickerWindow', 'side'),
+          ?_slot(c, 'stickerRear', 'back'),
+        ],
+      ),
+      CarPage(
+        'Plates',
+        'back',
+        (c) => [
+          ?_slot(c, 'plate', 'back'),
+          _text(c, CarTexts.plate),
+          ?_slot(c, 'plateFront', 'front'),
+          ?_slot(c, 'banner', 'front'),
+          _text(c, CarTexts.banner),
+        ],
+      ),
+      CarPage(
+        'Wear',
+        'full',
+        (c) => [?_slot(c, 'wear', 'full'), ?_slot(c, 'dirt', 'full')],
+      ),
+    ],
+    const ['livery'],
+  ),
+];
+
+// ------------------------------------------------------------ helpers
+
+/// A row choosing from [results]: left and right step through them (over
+/// the ones that cannot be chosen), A opens a grid of pictures of the car
+/// with each one from [view]; a choice that cannot be chosen shows why.
+ChoiceRow _row(
+  CarCtx ctx,
+  String label,
+  List<(String, CarDesign, bool, String?)> results, {
+  required String view,
+  String? id,
+  List<String?>? tips,
+}) => ChoiceRow(
+  label,
+  [
+    for (final (i, (name, result, on, why)) in results.indexed)
+      Choice(
+        name,
+        selected: on,
+        tip: tips?[i],
+        blocked: why == null ? null : () => why,
+        pick: () => ctx.set(result),
+        preview: why != null ? null : () => ctx.controller.startPreview(result),
+        picture: () => CarThumb(
+          thumbs: ctx.thumbs,
+          design: result,
+          view: view,
+          look: ctx.look,
+        ),
+      ),
+  ],
+  id: id,
+  endPreview: ctx.controller.endPreview,
+);
+
+ChoiceRow? _slot(CarCtx ctx, String id, String view) {
+  final slot = CarKit.slot(id);
+  if (slot == null) return null;
+  final d = ctx.d;
+  final on = slot.valueIn(d);
+  return _row(
+    ctx,
+    slot.label,
+    [
+      for (final o in slot.options)
+        (
+          o.label,
+          slot.setIn(d, o.id),
+          o.id == on,
+          carOptionProblem(d, slot, o),
+        ),
+    ],
+    tips: [
+      for (final o in slot.options)
+        o.note.isEmpty ? o.label : '${o.label} – ${o.note}',
+    ],
+    view: view,
+    id: 'part:$id',
+  );
+}
+
+ColourRow _channel(CarCtx ctx, CarChannel ch) {
+  CarDesign with_(int? c) => c == null
+      ? ctx.d
+      : ctx.d.copyWith(colors: {...ctx.d.colors, ch.id: 0xFF000000 | c});
+  return ColourRow(
+    ch.label,
+    id: 'colour:${ch.id}',
+    value: ch.valueIn(ctx.d),
+    palette: [for (final c in ch.swatches) ('', c)],
+    onPick: (c) {
+      if (c != null) ctx.set(with_(c), group: 'colour ${ch.id}');
+    },
+    onPreview: (c) => ctx.controller.startPreview(with_(c)),
+    endPreview: ctx.controller.endPreview,
+  );
+}
+
+List<PageRow> _colours(CarCtx ctx, List<String> ids) => [
+  for (final id in ids)
+    if (CarKit.channel(id) case final ch?) _channel(ctx, ch),
+];
+
+/// Whether [d] wears the colourway [w] (its colours and paint choices).
+bool carWears(CarDesign d, CarColorway w) =>
+    w.colors.entries.every(
+      (e) => CarKit.channel(e.key)?.valueIn(d) == (0xFF000000 | e.value),
+    ) &&
+    w.parts.entries.every((e) => CarKit.slot(e.key)?.valueIn(d) == e.value);
+
+List<PageRow> _colourway(CarCtx ctx) => [
+  _row(
+    ctx,
+    'Colourway',
+    [
+      for (final w in CarKit.colorwaysFor(ctx.d.body))
+        (w.label, w.applyTo(ctx.d), carWears(ctx.d, w), null),
+    ],
+    view: 'full',
+    id: 'colourway',
+  ),
+  ..._colours(ctx, const ['paint', 'paint2']),
+];
+
+/// The night preview: the scene dark, the car's lamps and glow on.
+SwitchRow _night(CarCtx ctx) => SwitchRow(
+  'Night preview',
+  id: 'night',
+  value: ctx.night,
+  onChanged: (v) => ctx.onNight?.call(v),
+);
+
+/// Words typed on the car ("Plate  58-21"): A opens the keyboard.
+ActionRow _text(CarCtx ctx, String id) {
+  final t = CarKit.text(id)!;
+  final now = t.valueIn(ctx.d);
+  return ActionRow(
+    t.label,
+    id: 'text:$id',
+    icon: Icons.keyboard_outlined,
+    value: now.isEmpty ? '—' : now,
+    enabled: ctx.typeText != null,
+    run: (context) async {
+      final typed = await ctx.typeText?.call(context, t);
+      if (typed == null) return;
+      ctx.set(ctx.d.withText(id, t.clean(typed)), group: 'text $id');
+    },
+  );
+}
+
+/// The ready-made cars, and whether [d] is each.
+List<(String, CarDesign, bool)> readyCars(CarDesign d) => [
+  for (final r in CarKit.presets) (r.name, r, sameCar(d, r)),
+];

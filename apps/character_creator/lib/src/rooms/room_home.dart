@@ -1103,6 +1103,8 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
         widget.onSubject(SubjectKind.weapons);
       case 'subject:vehicles':
         widget.onSubject(SubjectKind.vehicles);
+      case 'subject:cars':
+        widget.onSubject(SubjectKind.cars);
       case 'subject:items':
         widget.onSubject(SubjectKind.items);
       case 'help':
