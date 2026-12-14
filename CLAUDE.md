@@ -1,3 +1,5 @@
+**FIRST: read ALL of PLAN.md before doing anything, every time, and update it every time anything is done. Work only from that list (owner, 2026-12-14).**
+
 # Flutter Apps Monorepo — Guidelines
 
 ## GITHUB RULES (read every session; the owner's free account was suspended once, ~2026-12-06)
