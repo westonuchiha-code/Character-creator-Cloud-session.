@@ -1927,7 +1927,10 @@ class _Build {
 
   void bay() {
     final bay = f('bay');
-    final (s0, s1, y0, _, z) = S.bay!;
+    final (s0, s1, y0, z) = switch (S.frontTub) {
+      final tub? => tub,
+      null => (S.bay!.$1, S.bay!.$2, S.bay!.$3, S.bay!.$5),
+    };
     double lid(double s) => S.bonnetY(s.clamp(S.bonnetS0, S.bonnetS1)) - 0.03;
     final slamY = lid(s0) - 0.008;
     final n0 = S.panelS(S.panelY1) + 0.008, n1 = s0 - 0.028;
