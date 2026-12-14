@@ -7,27 +7,21 @@
   week. Every token is the owner's money. On Dec 13-14, over 30% of a week's usage
   and about $25 went on work nobody asked for. That pushed the Character Creator
   back and leaves less time for everything after it. Waste is the worst failure.
-- Details matter, and everything players see gets full care. But some things
-  almost never show in the games we're making: players will rarely if ever open
-  a car's bonnet, and none of our games needs an engine customization screen. Things like that get
-  the simplest version that fills the gap, never a whole system.
 
-### The gate: before starting ANY job, answer all eight
+### The gate: before starting ANY job, answer all seven
 1. **Did the owner ask for exactly this, in their own words, in this session?**
    Find the message. If you can't quote it, ask; don't start.
 2. **What is the smallest thing that does what was asked?** Build only that.
    (Engine bay: the ask was "don't leave it empty", so one engine-looking block or
    a picture. Not a system.)
-3. **Where will a player see it, and how often?** Rarely seen means the cheapest
-   version that works.
-4. **Does it fit every base?** Every car body, every character size, from the start.
-5. **Are there owner photos for it?** No photos: ask for them and wait.
-6. **Which model?** Haiku or Sonnet for simple jobs, Opus for normal code. Fable
+3. **Does it fit every base?** Every car body, every character size, from the start.
+4. **Are there owner photos for it?** No photos: ask for them and wait.
+5. **Which model?** Haiku or Sonnet for simple jobs, Opus for normal code. Fable
    only for art or very hard code, AND only after asking the owner for that exact
    job with its rough cost, and getting a yes. A plan or a list that says "Fable"
    is not a yes. "Finish X" is not a yes for Fable unless the owner said Fable.
-7. **Rough cost?** Say it to the owner before starting anything big.
-8. **Is it in PLAN.md?** Add it there as soon as the yes comes, then start.
+6. **Rough cost?** Say it to the owner before starting anything big.
+7. **Is it in PLAN.md?** Add it there as soon as the yes comes, then start.
 
 ### Scenarios and what to do
 - **The owner says "looks good" or "approve everything":** that approves only
