@@ -69,9 +69,9 @@ final tallWagonShape = Shape(
   windows: const [(2.7, 3.21)],
   pillarC: 0.15,
   cabin: const ShellCabin(
-    floorY: 0.3,
+    floorY: 0.29,
     headlinerY: 1.585,
-    trimZ: 0.57,
+    trimZ: 0.525,
     bulkheadS: 0.705,
     endS: 3.3,
     hips: [1.55, 2.4],

@@ -2349,23 +2349,122 @@ class _Build {
     final trimY = math.min(S.beltY(j1), S.beltY(b1)) + 0.0 - 0.04;
     // (Under a seat box there is no floor to see.)
     final floorEnd = C.seatBox?.$1 ?? b1;
+    // A wheel arch that rises into a cabin wider than its wells: the
+    // floor and side trim stop at the well over it and a hump closes it.
+    final wz = S.wellZ - 0.005, humpY = S.hubY + S.archR + 0.01;
+    final humps = S.cabinHumps;
+    // [a]..[b] without the humps' spans.
+    List<(double, double)> clear(double a, double b) {
+      final out = <(double, double)>[];
+      var at = a;
+      for (final (h0, h1) in humps) {
+        if (h1 <= at || h0 >= b) continue;
+        if (h0 > at) out.add((at, h0));
+        at = math.max(at, h1);
+      }
+      if (at < b) out.add((at, b));
+      return out;
+    }
+
+    // [a]..[b] cut where the humps start and end (and at [more]), each
+    // piece with whether it is over one.
+    List<(double, double, bool)> pieces(
+      double a,
+      double b, [
+      List<double> more = const [],
+    ]) {
+      final cuts = <double>{
+        a,
+        b,
+        for (final m in more)
+          if (m > a && m < b) m,
+      };
+      for (final (h0, h1) in humps) {
+        if (h0 > a && h0 < b) cuts.add(h0);
+        if (h1 > a && h1 < b) cuts.add(h1);
+      }
+      final xs = cuts.toList()..sort();
+      return [
+        for (var i = 0; i + 1 < xs.length; i++)
+          (
+            xs[i],
+            xs[i + 1],
+            humps.any((h) => h.$1 < xs[i + 1] - 1e-9 && h.$2 > xs[i] + 1e-9),
+          ),
+      ];
+    }
+
+    final fz = humps.isEmpty ? tz : wz;
     c.quad(
-      S.at(b0, fy, -tz),
-      S.at(b0, fy, tz),
-      S.at(floorEnd, fy, tz),
-      S.at(floorEnd, fy, -tz),
+      S.at(b0, fy, -fz),
+      S.at(b0, fy, fz),
+      S.at(floorEnd, fy, fz),
+      S.at(floorEnd, fy, -fz),
       _carpet,
       toward: _up,
       slab: C.seatBox == null ? 0.55 : 0.3,
     );
     c.quad(
-      S.at(b0, fy, -tz),
-      S.at(b0, fy, tz),
-      S.at(b0, C.dashTopY - 0.005, tz),
-      S.at(b0, C.dashTopY - 0.005, -tz),
+      S.at(b0, fy, -fz),
+      S.at(b0, fy, fz),
+      S.at(b0, C.dashTopY - 0.005, fz),
+      S.at(b0, C.dashTopY - 0.005, -fz),
       _dark,
       toward: _aft,
     );
+    if (humps.isNotEmpty) {
+      final overFront = humps.any((h) => h.$1 <= b0 + 1e-9);
+      for (final k in [1.0, -1.0]) {
+        Vector3 p(double s, double y, double z) => S.at(s, y, k * z);
+        for (final (a, b) in clear(b0, floorEnd)) {
+          c.quad(
+            p(a, fy, wz),
+            p(b, fy, wz),
+            p(b, fy, tz),
+            p(a, fy, tz),
+            _carpet,
+            toward: _up,
+          );
+        }
+        final wy = overFront ? humpY : fy;
+        c.face(
+          [
+            p(b0, wy, wz),
+            p(b0, wy, tz),
+            p(b0, C.dashTopY - 0.005, tz),
+            p(b0, C.dashTopY - 0.005, wz),
+          ],
+          _dark,
+          toward: _aft,
+        );
+        for (final (h0, h1) in humps) {
+          c.quad(
+            p(h0, humpY, wz),
+            p(h1, humpY, wz),
+            p(h1, humpY, tz),
+            p(h0, humpY, tz),
+            _plastic,
+            toward: _up,
+          );
+          c.quad(
+            p(h0, fy, wz),
+            p(h1, fy, wz),
+            p(h1, humpY, wz),
+            p(h0, humpY, wz),
+            _plastic,
+            toward: Vector3(0, 0, -k),
+          );
+          for (final (s, way) in [(h0, _fwd), (h1, _aft)]) {
+            if (s <= b0 + 1e-9 || s >= b1 - 1e-9) continue;
+            c.face(
+              [p(s, fy, wz), p(s, fy, tz), p(s, humpY, tz), p(s, humpY, wz)],
+              _plastic,
+              toward: way,
+            );
+          }
+        }
+      }
+    }
     var hz = C.trimZ + 0.06 < S.roofEdgeZ ? S.roofEdgeZ - 0.032 : C.trimZ;
     // (Between gullwing doors: only under what stays of the roof.)
     for (final d in S.doors) {
@@ -2500,11 +2599,14 @@ class _Build {
       }
       // Ahead of the door: the footwell's side and the door's front
       // post.
-      c.face(
-        [p(b0, fy, tz), p(j0, fy, tz), p(j0, kickY, tz), p(b0, kickY, tz)],
-        _plastic,
-        toward: inn,
-      );
+      for (final (a, b, over) in pieces(b0, j0)) {
+        final y = over ? humpY : fy;
+        c.face(
+          [p(a, y, tz), p(b, y, tz), p(b, kickY, tz), p(a, kickY, tz)],
+          _plastic,
+          toward: inn,
+        );
+      }
       // (A high door: the posts from its step up; below it is the
       // body's side, round the wheel's well.)
       double postFoot(ShellDoor d) => math.max(fy, d.y0 - 0.005);
@@ -2529,18 +2631,21 @@ class _Build {
       );
       if (b1 - j1 > 0.03) {
         // (Over a seat box: from its top, clear of the wheel wells.)
-        final foot = switch (C.seatBox) {
-          (final bs, final by) when bs <= j1 => by,
+        double foot(double s) => switch (C.seatBox) {
+          (final bs, final by) when bs <= s + 1e-9 => by,
           _ => fy,
         };
-        c.quad(
-          p(j1, foot, tz),
-          p(b1, foot, tz),
-          p(b1, trimY, tz),
-          p(j1, trimY, tz),
-          _plastic,
-          toward: inn,
-        );
+        for (final (a, b, over) in pieces(j1, b1, [?C.seatBox?.$1])) {
+          final y = over ? math.max(foot(a), humpY) : foot(a);
+          c.quad(
+            p(a, y, tz),
+            p(b, y, tz),
+            p(b, trimY, tz),
+            p(a, trimY, tz),
+            _plastic,
+            toward: inn,
+          );
+        }
         double shelfZ(double s) => S.glassZ(S.beltY(s)) - 0.02;
         c.bent(
           p(j1, trimY, tz),

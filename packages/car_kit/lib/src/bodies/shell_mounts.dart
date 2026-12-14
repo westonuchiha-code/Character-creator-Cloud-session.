@@ -536,7 +536,7 @@ List<CarMount> shellMounts(Shape S) {
       columnTo: S.at(C.wheelS, C.wheelY, zd),
       pedalMin: S.at(C.bulkheadS + 0.185, C.floorY, zd - 0.13),
       pedalMax: S.at(C.bulkheadS + 0.015, C.floorY + 0.165, zd + 0.13),
-      halfWidth: C.trimZ,
+      halfWidth: S.cabinHalfWidth,
       doorHalfWidth: S.w2 - C.doorCard,
       roofHalfWidth: S.roofEdgeZ - 0.032,
       sideY: math.min(S.beltY(C.hips.last), S.beltY(C.endS)) - 0.02,

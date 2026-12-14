@@ -477,6 +477,31 @@ class Shape {
 
   final ShellCabin cabin;
 
+  /// The spans along a cabin wider than its wells where a wheel arch
+  /// rises over its floor (and no seat box covers it): a hump closes
+  /// each, and inside the cabin is only [cabinHalfWidth] wide there.
+  List<(double, double)> get cabinHumps {
+    final c = cabin, wz = wellZ - 0.005, top = hubY + archR + 0.01;
+    if (c.trimZ <= wz || top <= c.floorY) return const [];
+    // (How far along the arch stands over the floor.)
+    final rise = c.floorY - hubY;
+    final half = rise <= 0 ? archR : math.sqrt(archR * archR - rise * rise);
+    // (A seat box over it covers it from there back.)
+    final end = switch (c.seatBox) {
+      (final bs, final by) when by >= top => math.min(c.endS, bs),
+      _ => c.endS,
+    };
+    return [
+      for (final axle in [frontAxle, rearAxle])
+        if (math.min(end, axle + half) - math.max(c.bulkheadS, axle - half) >
+            0.01)
+          (math.max(c.bulkheadS, axle - half), math.min(end, axle + half)),
+    ];
+  }
+
+  /// How wide the cabin is inside, across its floor.
+  double get cabinHalfWidth => cabinHumps.isEmpty ? cabin.trimZ : wellZ - 0.005;
+
   /// The plates' heights; the exhaust's cut-out (across; left).
   final double plateFY, plateRY, exhaustZ;
 
