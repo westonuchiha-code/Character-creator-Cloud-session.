@@ -5,6 +5,7 @@ export 'body.dart';
 export 'hot_hatch.dart';
 export 'hot_hatch_shape.dart';
 export 'kei_truck.dart';
+export 'shell.dart';
 export 'kei_van.dart';
 export 'tall_wagon.dart';
 export 'roadster.dart';
@@ -27,6 +28,12 @@ import 'hot_hatch_build.dart';
 import 'hot_hatch_livery.dart';
 import 'hot_hatch_mounts.dart';
 import 'hot_hatch_paint.dart';
+import 'kei_truck_shape.dart';
+import 'shell.dart';
+import 'shell_build.dart';
+import 'shell_livery.dart';
+import 'shell_mounts.dart';
+import 'shell_paint.dart';
 import '../design.dart';
 import '../model.dart';
 import '../mounts.dart';
@@ -86,11 +93,31 @@ class ModelledBody {
   final LiveryFrame livery;
   final DecalSpots spots;
   final List<CarPiece> Function(LiverySpec spec) windowStickers;
+
+  /// A body built from its [Shape] (shell_build.dart).
+  static ModelledBody of(Shape s, DecalSpots spots) => ModelledBody(
+    build: (drive, kit) => buildShell(s, drive, kit),
+    paint: (d) => paintShell(s, d),
+    mounts: () => shellMounts(s),
+    skin: () => shellKitSkin(s),
+    livery: shellLiveryFrame(s),
+    spots: spots,
+    windowStickers: (spec) => shellWindowStickers(s, spec),
+  );
 }
 
 /// The bodies modelled so far, by id (the rest are built as grey boxes).
-const modelledBodies = <String, ModelledBody>{
-  'hotHatch': ModelledBody(
+final modelledBodies = <String, ModelledBody>{
+  'keiTruck': ModelledBody.of(
+    keiTruckShape,
+    const DecalSpots(
+      number: (0.62, 0.8),
+      doorRow: [(1.35, 0.4), (1.75, 0.4), (2.0, 0.4)],
+      quarter: (1.75, 0.79),
+      bonnet: (0.72, 0),
+    ),
+  ),
+  'hotHatch': const ModelledBody(
     build: buildHotHatch,
     paint: paintHotHatch,
     mounts: hotHatchMounts,

@@ -323,7 +323,7 @@ void main() {
               flushCheck(name, scene, subject: car.root),
               // Close round each add-on.
               for (final start
-                  in b.id == 'hotHatch' ? _addOns : const <String>[])
+                  in modelledBodies[b.id] != null ? _addOns : const <String>[])
                 for (final part
                     in parts.entries
                         .where((p) => p.key.startsWith(start))

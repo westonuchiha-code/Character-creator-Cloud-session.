@@ -1024,12 +1024,26 @@ class _Interior {
         final g = f('dash.pod');
         const turn = 0.35;
         final zd = c.driverSeat.hip.z;
-        final o = Vector3(c.dashX + 0.105, y, zd - d * 0.3);
+        // (Clear of the windscreen where the dash is shallow: its back
+        // corner and its top's corner both.)
+        const turnC = 0.939, turnS = 0.343;
+        const half = 0.12, tall = 0.078, deep = 0.065, clear = 0.012;
+        var ox = c.dashX + 0.105;
+        if (c.glassX(tall * 0.55) case final low?) {
+          final high = c.glassX(tall)!;
+          ox = math.min(
+            ox,
+            math.min(
+              low - clear - deep * turnC - half * turnS,
+              high - clear - half * turnS,
+            ),
+          );
+        }
+        final o = Vector3(ox, y, zd - d * 0.3);
         final n = Vector3(-math.cos(turn), 0, d * math.sin(turn));
         final a = _up.cross(n);
         Vector3 v(double x, double h, double back) =>
             o + a * x + _up * h - n * back;
-        const half = 0.12, tall = 0.078, deep = 0.065;
         for (var i = 0; i < 3; i++) {
           final a0 = -half + i * 0.08, a1 = a0 + 0.08;
           f('dash.pod.dials').face(
@@ -1070,7 +1084,10 @@ class _Interior {
       case Dash.screen:
         // A flat screen on a foot.
         final g = f('dash.screen');
-        final x = c.dashX + 0.1;
+        var x = c.dashX + 0.1;
+        if (c.glassX(0.148) case final glass?) {
+          x = math.min(x, glass - 0.012 - 0.018);
+        }
         final lo = Vector3(x, y + 0.035, mid - 0.11);
         final hi = Vector3(x + 0.018, y + 0.145, mid + 0.11);
         g.box(lo, hi, _dark, skip: {'-x'});

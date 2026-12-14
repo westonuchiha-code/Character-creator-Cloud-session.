@@ -542,7 +542,20 @@ class CabinMount extends CarMount {
     required this.headerX,
     required this.roofRearX,
     required this.rearX,
+    this.screenFootX,
   }) : super(MountKind.cabin, CarSide.centre);
+
+  /// The windscreen's foot at the dash's top, where a body gives it
+  /// (what stands on the dash keeps clear of the glass).
+  final double? screenFootX;
+
+  /// How far forward the glass is at [h] over the dash's top (null: not
+  /// given).
+  double? glassX(double h) => switch (screenFootX) {
+    final foot? =>
+      foot - (foot - headerX) * (h / (headroomY - dashTopY)).clamp(0.0, 1.0),
+    null => null,
+  };
 
   /// [CarSide.right] for right-hand drive.
   final CarSide driverSide;
@@ -625,6 +638,7 @@ class CabinMount extends CarMount {
     headerX: headerX,
     roofRearX: roofRearX,
     rearX: rearX,
+    screenFootX: screenFootX,
   );
 }
 

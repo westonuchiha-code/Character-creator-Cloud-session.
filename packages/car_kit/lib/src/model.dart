@@ -124,15 +124,20 @@ class CarPiece {
 /// A part that opens: every piece of it turns about [pivot] round
 /// [axis], by [angle] (radians) when fully open.
 class CarMover {
-  CarMover(this.id, this.pivot, this.axis, this.angle);
+  CarMover(this.id, this.pivot, this.axis, this.angle, {this.slide});
 
   /// Its mount's id: 'door.right', 'door.left', 'bonnet', 'hatch'.
   final String id;
   final Vector3 pivot, axis;
   final double angle;
 
+  /// A sliding door: how far it has moved when fully open (out from the
+  /// side and back along it; it does not turn). Null: it turns.
+  final Vector3? slide;
+
   /// This part moved by [by].
-  CarMover moved(Vector3 by) => CarMover(id, pivot + by, axis, angle);
+  CarMover moved(Vector3 by) =>
+      CarMover(id, pivot + by, axis, angle, slide: slide);
 }
 
 /// A camera shot of a car: looking at [target] across [span] metres, from
@@ -342,7 +347,15 @@ class CarModel {
         ? (box.min + box.max) * 0.5 + Vector3(0, lift, 0)
         : t;
     return {
-      'engine': CarShot(bay, body.width * 1.05, -0.78, math.pi / 2 - 0.45),
+      // (An engine behind the cabin: from the back corner.)
+      'engine': CarShot(
+        bay,
+        body.width * 1.05,
+        -0.78,
+        box is BoxMount && box.place != EnginePlace.front
+            ? -(math.pi / 2 - 0.45)
+            : math.pi / 2 - 0.45,
+      ),
       'under': CarShot(
         Vector3(0, body.clearance + lift, 0),
         span * 0.92,
@@ -510,6 +523,9 @@ class Car {
       final node = _movers[m.id];
       if (node == null) continue;
       final q = Quaternion.axisAngle(m.axis, m.angle * pose.of(m.id));
+      if (m.slide case final by?) {
+        node.position = m.pivot + by * pose.of(m.id);
+      }
       node.rotation = q;
       _rebake(node, q);
     }

@@ -518,7 +518,7 @@ void main() {
           if (CarKit.fitProblem(o, b) != null) continue;
           for (final drive in Drive.values) {
             final m = _build(b.id, {'mirrors': o.id, 'drive': drive.name});
-            if (o.id == 'door' && b.id != 'hotHatch') {
+            if (o.id == 'door' && modelledBodies[b.id] == null) {
               // (A grey box shows no stock mirrors.)
               expect(_names(m), isNot(contains('mirror.right')));
               continue;

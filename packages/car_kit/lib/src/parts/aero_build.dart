@@ -412,8 +412,11 @@ class _Aero {
       final zs = hub.z.abs() + arch.maxWheelWidth / 2;
       final rv = arch.archRadius / math.cos(math.pi / (2 * steps)) + 0.002;
       final sill = m.find(MountKind.sill, arch.side);
-      final yb =
-          (sill is LineMount ? sill.groundHeight : hub.y - 0.45 * rv) + 0.004;
+      // (A sill above the hub, a truck's: the legs still run down.)
+      final yb = math.min(
+        (sill is LineMount ? sill.groundHeight : hub.y - 0.45 * rv) + 0.004,
+        hub.y - 0.03,
+      );
       final fl = f(
         'flare.${arch.axle.name}.${arch.side.name}',
         fin: kind != Overfenders.offroad,
