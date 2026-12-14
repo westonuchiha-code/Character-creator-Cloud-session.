@@ -24,6 +24,7 @@ import 'micro_van.dart';
 import 'retro_coupe.dart';
 import 'kei_4x4.dart';
 import 'body.dart';
+import 'gullwing_coupe_shape.dart';
 import 'hot_hatch_build.dart';
 import 'hot_hatch_livery.dart';
 import 'hot_hatch_mounts.dart';
@@ -115,6 +116,15 @@ final modelledBodies = <String, ModelledBody>{
       doorRow: [(1.35, 0.4), (1.75, 0.4), (2.0, 0.4)],
       quarter: (1.75, 0.79),
       bonnet: (0.72, 0),
+    ),
+  ),
+  'gullwingCoupe': ModelledBody.of(
+    gullwingCoupeShape,
+    const DecalSpots(
+      number: (1.45, 0.58),
+      doorRow: [(1.2, 0.41), (1.7, 0.41), (2.22, 0.41)],
+      quarter: (2.52, 0.7),
+      bonnet: (0.42, 0),
     ),
   ),
   'hotHatch': const ModelledBody(

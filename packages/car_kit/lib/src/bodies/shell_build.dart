@@ -177,6 +177,9 @@ class _Build {
       case BedRear r:
         cabBack(r);
         bed(r);
+      case DeckRear r:
+        backLight(r);
+        deck(r);
     }
     underside();
     cabin();
@@ -406,7 +409,19 @@ class _Build {
         toward: Vector3(-1, 0, k),
       );
     }
-    if (!apron) {
+    if (S.rear is DeckRear) {
+      // (A deck: the corner's top, beside the deck's end.)
+      final y1 = S.tailY1;
+      quarter.face(
+        [
+          p(tc, ttop, S.glassZ(ttop)),
+          p(S.tailS(y1), y1, S.tailZ(y1)),
+          p(tc, ttop, S.shoulderZ(tc)),
+        ],
+        null,
+        toward: _up,
+      );
+    } else if (!apron) {
       final ty = S.rearFootY;
       quarter.face(
         [
@@ -468,7 +483,10 @@ class _Build {
     var at = 0.0;
     for (final (i, door) in S.doors.indexed) {
       final f0 = (door.topS ?? door.s0) - shutGap, b0 = door.s1 + shutGap;
-      outer([(f0, railY), (b0, railY), (b0, top), (f0, top)], inner: false);
+      // (A gullwing door takes its rail up with it.)
+      if (door.kind != DoorKind.gullwing) {
+        outer([(f0, railY), (b0, railY), (b0, top), (f0, top)], inner: false);
+      }
       jamb(b0, S.beltY(b0), b0, railY, _fwd);
       at = b0;
       if (i + 1 < S.doors.length) {
@@ -559,6 +577,17 @@ class _Build {
             slide: Vector3(-dr.open, 0, k * 0.075),
           ),
         );
+      case DoorKind.gullwing:
+        // Hinged along the roof.
+        final hz = S.roofEdgeZ - dr.roofZ, ms = (s0 + s1) / 2;
+        movers.add(
+          CarMover(
+            id,
+            S.at(ms, S.roofY(ms, hz), k * hz),
+            Vector3(1, 0, 0),
+            -k * dr.open,
+          ),
+        );
       default:
         movers.add(
           CarMover(id, S.at(s0, 0, k * S.w2), Vector3(0, 1, 0), k * dr.open),
@@ -632,6 +661,51 @@ class _Build {
       _none,
       toward: out,
     );
+    if (dr.kind != DoorKind.gullwing) return;
+    // A gullwing door: its frame's top up to the roof's edge, and the
+    // roof out from its hinge (glass in a frame).
+    final top = S.roofEdgeY;
+    final rail = [(topS, ft), (s1, ft), (s1, top), (topS, top)];
+    door.face([for (final (s, y) in rail) g(s, y)], _trim, toward: out);
+    door.face([for (final (s, y) in rail) g(s, y, 0.03)], _trim, toward: inn);
+    const band = 0.035, deep = 0.02;
+    final hz = S.roofEdgeZ - dr.roofZ + shutGap, ez = S.roofEdgeZ;
+    final rows = [
+      topS,
+      topS + band,
+      for (final (s, _) in S.roof)
+        if (s > topS + band + 0.02 && s < s1 - band - 0.02) s,
+      s1 - band,
+      s1,
+    ];
+    final zs = [hz, hz + band, ez - band, ez];
+    Vector3 r(double s, double z, [double drop = 0]) =>
+        S.at(s, S.roofY(s, z) - drop, k * z);
+    final pane = f('glass.$id', mover: id, glass: true);
+    for (var i = 0; i + 1 < rows.length; i++) {
+      for (var j = 0; j + 1 < zs.length; j++) {
+        final sa = rows[i], sb = rows[i + 1], za = zs[j], zb = zs[j + 1];
+        final glass = j == 1 && i > 0 && i + 2 < rows.length;
+        (glass ? pane : door).bent(
+          r(sa, za),
+          r(sa, zb),
+          r(sb, zb),
+          r(sb, za),
+          glass ? _none : _trim,
+          toward: _up,
+        );
+        if (!glass) {
+          door.bent(
+            r(sa, za, deep),
+            r(sa, zb, deep),
+            r(sb, zb, deep),
+            r(sb, za, deep),
+            _trim,
+            toward: _down,
+          );
+        }
+      }
+    }
   }
 
   // --- The wheel wells --------------------------------------------------
@@ -954,16 +1028,34 @@ class _Build {
 
   void roof() {
     final roof = f('roof');
-    final zs = [0.0, S.roofFlatZ, S.roofEdgeZ];
+    // (Gullwing doors: the roof is cut along their hinges and round
+    // what they take of it.)
+    final gull = [
+      for (final d in S.doors)
+        if (d.kind == DoorKind.gullwing)
+          ((d.topS ?? d.s0) - shutGap, d.s1 + shutGap, S.roofEdgeZ - d.roofZ),
+    ];
+    final zs = <double>{
+      0.0,
+      S.roofFlatZ,
+      for (final g in gull) g.$3,
+      S.roofEdgeZ,
+    }.toList()..sort();
+    zs.removeWhere((z) => zs.any((o) => o < z && z - o < 1e-6));
     final rows = <double>{
       S.headerS,
       for (final q in S.roof)
         if (q.$1 > S.headerS + 1e-6 && q.$1 < S.roofRearS - 1e-6) q.$1,
+      for (final g in gull) ...[g.$1, g.$2],
       S.roofRearS,
     }.toList()..sort();
     for (final k in [1.0, -1.0]) {
       for (var i = 0; i + 1 < rows.length; i++) {
         for (var j = 0; j + 1 < zs.length; j++) {
+          final ms = (rows[i] + rows[i + 1]) / 2;
+          if (gull.any((g) => ms > g.$1 && ms < g.$2 && zs[j] > g.$3 - 1e-6)) {
+            continue;
+          }
           roof.bent(
             _r(rows[i], k * zs[j]),
             _r(rows[i], k * zs[j + 1]),
@@ -1270,6 +1362,69 @@ class _Build {
     );
   }
 
+  /// The engine's well under a lid (a bed's, a deck's): its floor and
+  /// its walls up to [top].
+  void engineWell(double top) {
+    final (b0, b1, by0, _, bz) = S.bay!;
+    final bay = f('bay');
+    Vector3 p(double s, double y, double z) => S.at(s, y, z);
+    bay.quad(
+      p(b0, by0, -bz),
+      p(b0, by0, bz),
+      p(b1, by0, bz),
+      p(b1, by0, -bz),
+      _under,
+      toward: _up,
+    );
+    // (Its walls have an outside too: nothing of the engine shows
+    // through the gap between the cab and the bed, or from below.)
+    const skin = 0.006;
+    bay.quad(
+      p(b0 - skin, by0 - skin, -bz - skin),
+      p(b0 - skin, by0 - skin, bz + skin),
+      p(b1 + skin, by0 - skin, bz + skin),
+      p(b1 + skin, by0 - skin, -bz - skin),
+      _under,
+      toward: _down,
+    );
+    for (final (s, way, e) in [(b0, _aft, -skin), (b1, _fwd, skin)]) {
+      bay.quad(
+        p(s, by0, -bz),
+        p(s, by0, bz),
+        p(s, top, bz),
+        p(s, top, -bz),
+        _bay,
+        toward: way,
+      );
+      bay.quad(
+        p(s + e, by0 - skin, -bz - skin),
+        p(s + e, by0 - skin, bz + skin),
+        p(s + e, top, bz + skin),
+        p(s + e, top, -bz - skin),
+        _under,
+        toward: -way,
+      );
+    }
+    for (final k in [1.0, -1.0]) {
+      bay.quad(
+        p(b0, by0, k * bz),
+        p(b1, by0, k * bz),
+        p(b1, top, k * bz),
+        p(b0, top, k * bz),
+        _bay,
+        toward: Vector3(0, 0, -k),
+      );
+      bay.quad(
+        p(b0 - skin, by0 - skin, k * (bz + skin)),
+        p(b1 + skin, by0 - skin, k * (bz + skin)),
+        p(b1 + skin, top, k * (bz + skin)),
+        p(b0 - skin, top, k * (bz + skin)),
+        _under,
+        toward: Vector3(0, 0, k),
+      );
+    }
+  }
+
   /// The bed's back end (the tailgate's outer face).
   double get bedEndS => S.tailS(S.tailY1);
 
@@ -1339,65 +1494,7 @@ class _Build {
           toward: Vector3(0, 0, k),
         );
       }
-      // The bay under it: its floor and walls.
-      final (b0, b1, by0, _, bz) = S.bay!;
-      final bay = f('bay');
-      final top = fy - 0.03;
-      bay.quad(
-        p(b0, by0, -bz),
-        p(b0, by0, bz),
-        p(b1, by0, bz),
-        p(b1, by0, -bz),
-        _under,
-        toward: _up,
-      );
-      // (Its walls have an outside too: nothing of the engine shows
-      // through the gap between the cab and the bed, or from below.)
-      const skin = 0.006;
-      bay.quad(
-        p(b0 - skin, by0 - skin, -bz - skin),
-        p(b0 - skin, by0 - skin, bz + skin),
-        p(b1 + skin, by0 - skin, bz + skin),
-        p(b1 + skin, by0 - skin, -bz - skin),
-        _under,
-        toward: _down,
-      );
-      for (final (s, way, e) in [(b0, _aft, -skin), (b1, _fwd, skin)]) {
-        bay.quad(
-          p(s, by0, -bz),
-          p(s, by0, bz),
-          p(s, top, bz),
-          p(s, top, -bz),
-          _bay,
-          toward: way,
-        );
-        bay.quad(
-          p(s + e, by0 - skin, -bz - skin),
-          p(s + e, by0 - skin, bz + skin),
-          p(s + e, top, bz + skin),
-          p(s + e, top, -bz - skin),
-          _under,
-          toward: -way,
-        );
-      }
-      for (final k in [1.0, -1.0]) {
-        bay.quad(
-          p(b0, by0, k * bz),
-          p(b1, by0, k * bz),
-          p(b1, top, k * bz),
-          p(b0, top, k * bz),
-          _bay,
-          toward: Vector3(0, 0, -k),
-        );
-        bay.quad(
-          p(b0 - skin, by0 - skin, k * (bz + skin)),
-          p(b1 + skin, by0 - skin, k * (bz + skin)),
-          p(b1 + skin, top, k * (bz + skin)),
-          p(b0 - skin, top, k * (bz + skin)),
-          _under,
-          toward: Vector3(0, 0, k),
-        );
-      }
+      engineWell(fy - 0.03);
     } else {
       floor(s0 + t, s1 - t, -zi, zi);
     }
@@ -1565,6 +1662,216 @@ class _Build {
     );
   }
 
+  // --- A coupe: the back window and the deck behind it ---------------------
+
+  /// The back window's glass: its foot and top, its pillars' width.
+  double get lightY0 => S.rearFootY + 0.035;
+  double get lightY1 => S.roofEdgeY - 0.04;
+  static const lightPillar = 0.045;
+
+  void backLight(DeckRear r) {
+    final body = f('body');
+    Vector3 h(double y, double z, [double depth = 0]) =>
+        S.at(S.backS(y) - depth, y, z);
+    final fy = S.rearFootY, top = S.roofEdgeY;
+    final g0 = lightY0, g1 = lightY1, fz = S.roofFlatZ;
+    final way = Vector3(-(top - fy), S.rearFootS - S.backTopS, 0);
+    const rail = lightPillar, lip = 0.03;
+    for (final k in [1.0, -1.0]) {
+      double gz(double y) => k * S.glassZ(y);
+      // Round the glass, and up to the roof's end.
+      for (final (ya, yb, from) in [(fy, g0, 0.0), (g1, top, 0.0)]) {
+        body.face(
+          [h(ya, from), h(ya, gz(ya)), h(yb, gz(yb)), h(yb, from)],
+          null,
+          toward: way,
+        );
+        body.face(
+          [
+            h(ya, 0, lip),
+            h(ya, gz(ya) - k * 0.01, lip),
+            h(yb, gz(yb) - k * 0.01, lip),
+            h(yb, 0, lip),
+          ],
+          _plastic,
+          toward: _fwd,
+        );
+      }
+      body.face(
+        [
+          h(g0, gz(g0) - k * rail),
+          h(g0, gz(g0)),
+          h(g1, gz(g1)),
+          h(g1, gz(g1) - k * rail),
+        ],
+        null,
+        toward: way,
+      );
+      body.face(
+        [
+          h(top, 0),
+          h(top, gz(top)),
+          S.at(S.roofRearS, S.roofY(S.roofRearS, fz), k * fz),
+          S.at(S.roofRearS, S.roofY(S.roofRearS, 0), 0),
+        ],
+        null,
+        toward: way,
+      );
+    }
+    f('glass.back', glass: true).quad(
+      h(g0, -(S.glassZ(g0) - rail), 0.012),
+      h(g0, S.glassZ(g0) - rail, 0.012),
+      h(g1, S.glassZ(g1) - rail, 0.012),
+      h(g1, -(S.glassZ(g1) - rail), 0.012),
+      _none,
+      toward: way,
+    );
+    // The fins behind the pillars, down to the deck's sides.
+    if (r.sailS case final ss?) {
+      final foot = [
+        (S.rearFootS, fy),
+        for (final (s, y) in S.belt)
+          if (s > S.rearFootS && s < ss) (s, y),
+        (ss, S.beltY(ss)),
+      ];
+      for (final k in [1.0, -1.0]) {
+        Vector3 g(double s, double y, [double inset = 0]) =>
+            S.at(s, y, k * (S.glassZ(y) - inset));
+        final poly = [...foot, (S.backTopS, top)];
+        body.face(
+          [for (final (s, y) in poly) g(s, y)],
+          null,
+          toward: Vector3(0, 0, k),
+        );
+        body.face(
+          [for (final (s, y) in poly) g(s, y, lip)],
+          null,
+          toward: Vector3(0, 0, -k),
+        );
+        final (es, ey) = foot.last;
+        body.face(
+          [
+            g(S.backTopS, top),
+            g(es, ey),
+            g(es, ey, lip),
+            g(S.backTopS, top, lip),
+          ],
+          null,
+          toward: way,
+        );
+      }
+    }
+    // Inside: the wall behind the seats and the shelf under the glass.
+    final c = f('cabin');
+    final b1 = C.endS, tz = C.trimZ, shelf = fy - 0.02;
+    final sz = S.glassZ(fy) - 0.02;
+    c.quad(
+      S.at(b1, C.floorY, -tz),
+      S.at(b1, C.floorY, tz),
+      S.at(b1, shelf, tz),
+      S.at(b1, shelf, -tz),
+      _plastic,
+      toward: _fwd,
+    );
+    c.quad(
+      S.at(b1, shelf, -sz),
+      S.at(b1, shelf, sz),
+      S.at(S.rearFootS, shelf, sz),
+      S.at(S.rearFootS, shelf, -sz),
+      _carpet,
+      toward: _up,
+    );
+  }
+
+  void deck(DeckRear r) {
+    final deck = f('deck');
+    final s0 = S.rearFootS, tc = S.tailCornerS, s1 = S.tailS(S.tailY1);
+    final (l0, l1, lz) = r.lid;
+    double dy(double s) => s >= s1 - 1e-9 ? S.tailY1 : S.beltY(s);
+    // (Out to the shelf along the side's top; its end as wide as the
+    // tail.)
+    double dz(double s) {
+      final at = S.glassZ(S.beltY(tc));
+      return s <= tc
+          ? S.glassZ(S.beltY(s))
+          : at + (S.tailZ(S.tailY1) - at) * (s - tc) / (s1 - tc);
+    }
+
+    Vector3 p(double s, double z, [double drop = 0]) =>
+        S.at(s, dy(s) - drop, z);
+    final rows = <double>{
+      s0,
+      l0,
+      l1,
+      tc,
+      s1,
+      for (final (s, _) in S.belt)
+        if (s > s0 && s < s1) s,
+    }.toList()..sort();
+    for (final k in [1.0, -1.0]) {
+      for (var i = 0; i + 1 < rows.length; i++) {
+        final sa = rows[i], sb = rows[i + 1], m = (sa + sb) / 2;
+        final from = m > l0 && m < l1 ? k * lz : 0.0;
+        deck.bent(
+          p(sa, from),
+          p(sa, k * dz(sa)),
+          p(sb, k * dz(sb)),
+          p(sb, from),
+          null,
+          toward: _up,
+        );
+      }
+    }
+    // The lid, hinged at its front.
+    const g = shutGap, deep = 0.02;
+    final id = r.engine ? CarPose.engineCover : 'hatch';
+    final lid = f(r.engine ? 'engineCover' : 'bootLid', mover: id);
+    final a = l0 + g, b = l1 - g, z = lz - g;
+    movers.add(CarMover(id, p(a, 0), Vector3(0, 0, 1), -r.open));
+    lid.quad(p(a, -z), p(a, z), p(b, z), p(b, -z), null, toward: _up);
+    lid.quad(
+      p(a, -z, deep),
+      p(a, z, deep),
+      p(b, z, deep),
+      p(b, -z, deep),
+      _bay,
+      toward: _down,
+    );
+    lid.quad(
+      p(b, -z, deep),
+      p(b, z, deep),
+      p(b, z),
+      p(b, -z),
+      _bay,
+      toward: _aft,
+    );
+    for (final k in [1.0, -1.0]) {
+      lid.quad(
+        p(a, k * z, deep),
+        p(b, k * z, deep),
+        p(b, k * z),
+        p(a, k * z),
+        _bay,
+        toward: Vector3(0, 0, k),
+      );
+    }
+    if (r.engine && S.bay != null) {
+      engineWell(math.min(dy(S.bay!.$1), dy(S.bay!.$2)) - 0.03);
+    }
+    // The number plate, on the tail's panel.
+    final py = S.plateRY;
+    f('plate.rear').face(
+      [
+        _t(py + 0.0825, -0.165, -0.004),
+        _t(py + 0.0825, 0.165, -0.004),
+        _t(py - 0.0825, 0.165, -0.004),
+        _t(py - 0.0825, -0.165, -0.004),
+      ],
+      Whole(Atlas.plate),
+      toward: _aft,
+    );
+  }
+
   // --- The underside ----------------------------------------------------
 
   void underside() {
@@ -1641,7 +1948,13 @@ class _Build {
       _dark,
       toward: _aft,
     );
-    final hz = C.trimZ + 0.06 < S.roofEdgeZ ? S.roofEdgeZ - 0.032 : C.trimZ;
+    var hz = C.trimZ + 0.06 < S.roofEdgeZ ? S.roofEdgeZ - 0.032 : C.trimZ;
+    // (Between gullwing doors: only under what stays of the roof.)
+    for (final d in S.doors) {
+      if (d.kind == DoorKind.gullwing) {
+        hz = math.min(hz, S.roofEdgeZ - d.roofZ - 0.01);
+      }
+    }
     // (A cab: it stops at the back wall's trim.)
     final linerEnd = S.rear is BedRear ? cabBackS - 0.03 : S.roofRearS + 0.01;
     f('headliner').quad(
@@ -1927,7 +2240,7 @@ class _Build {
 
   void bay() {
     final bay = f('bay');
-    final (s0, s1, y0, _, z) = S.bay!;
+    final (s0, s1, y0, _, z) = S.noseBox ?? S.bay!;
     double lid(double s) => S.bonnetY(s.clamp(S.bonnetS0, S.bonnetS1)) - 0.03;
     final slamY = lid(s0) - 0.008;
     final n0 = S.panelS(S.panelY1) + 0.008, n1 = s0 - 0.028;

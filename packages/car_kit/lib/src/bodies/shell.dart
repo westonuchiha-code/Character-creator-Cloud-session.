@@ -61,7 +61,8 @@ class ShellDoor {
   final bool framed;
 
   /// A gullwing door: how far in from the roof's edge its hinge is (it
-  /// takes that much of the roof with it).
+  /// takes that much of the roof with it, as glass in a frame; at or
+  /// outside the roof's flat middle).
   final double roofZ;
 
   String get id => tag.isEmpty ? 'door' : 'door.$tag';
@@ -116,6 +117,29 @@ class BedRear extends ShellRear {
 
   /// The cab's back window.
   final Socket window;
+}
+
+/// A coupe: a fixed back window, and behind it a deck with a lid in it
+/// (hinged at its front) down to the tail.
+class DeckRear extends ShellRear {
+  const DeckRear({
+    required this.lid,
+    this.engine = false,
+    this.open = 55 * math.pi / 180,
+    this.sailS,
+  });
+
+  /// The pillars beside the back window run on down to the deck's sides
+  /// as fins, this far back (null: they end at the window).
+  final double? sailS;
+
+  /// The lid: from, to, half width.
+  final (double s0, double s1, double z) lid;
+
+  /// The engine is under it (it is the engine's cover; else a boot's
+  /// lid).
+  final bool engine;
+  final double open;
 }
 
 /// The cabin's numbers.
@@ -220,6 +244,8 @@ class Shape {
     this.plateRY = 0.62,
     this.exhaustZ = -0.39,
     this.bay,
+    this.noseBox,
+    this.sideVent,
     this.handleY,
     this.mirror,
     this.flap,
@@ -415,6 +441,14 @@ class Shape {
   /// The engine's box (null: [CarBody.bay]): from, to, bottom, top and
   /// its half width.
   final (double s0, double s1, double y0, double y1, double z)? bay;
+
+  /// The box under the bonnet of a body whose engine is elsewhere (null:
+  /// [bay] is under it): as [bay].
+  final (double s0, double s1, double y0, double y1, double z)? noseBox;
+
+  /// An air intake's slats in each side behind the doors: from, to,
+  /// bottom, top.
+  final (double, double, double, double)? sideVent;
 
   /// The door handles' height (null: under the belt).
   final double? handleY;
