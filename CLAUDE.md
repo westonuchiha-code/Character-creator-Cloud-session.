@@ -566,7 +566,12 @@ installed). Windows builds must be verified on a Windows machine or in CI
 - **Item Creator vs plain models** (owner's rule, repeated often): the Item Creator
   is only for things a game needs a hundred variations of (and the families the
   owner names). Everything else is a few plain models (3-4) in the Room Creator,
-  with colourways or a swappable picture/label as its only options. Never assume
+  with colourways or a swappable picture/label as its only options.
+- **Clear versions** (owner, 2026-12-14): whenever we make something that was (or would
+  look cool) made in clear plastic - late-'90s/2000s see-through electronics, cassettes,
+  floppies, handhelds, lighters - give it opt-in clear colourways, with the clear tint
+  recolourable like any other colour. Only where its inside is modelled (reels, disc,
+  board); never on things that make no sense clear (books, boxes). Never assume
   something needs a creator or a big option set: ask. Example: a CD is one model
   with a changeable cover picture; spiky balls needed 3-4 models, not a family.
 
