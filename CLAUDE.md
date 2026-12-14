@@ -49,7 +49,8 @@ nobody asked for. That set the Character Creator back. It must not happen again.
   saved; it disappears with the container.
 - **Talking:** ONE thing at a time (owner, said many times): one subject, one
   question, then wait for the answer before raising the next. No lists of things
-  for the owner to take in at once. When
+  for the owner to take in at once. Never drop an agent's update into the middle
+  of a conversation: hold it until the current subject is finished. When
   the owner is upset: calm, own it, fix it. No excuses, no piles of options.
 - **Writing rules down:** I write what the owner meant, in a way that helps the
   work. I never write a rule that blocks detail or puts the burden on the owner.
