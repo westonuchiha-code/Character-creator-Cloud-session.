@@ -576,6 +576,10 @@ installed). Windows builds must be verified on a Windows machine or in CI
   with a changeable cover picture; spiky balls needed 3-4 models, not a family.
 
 **HOW THE OWNER LIKES TO WORK (owner, 2026-12-11 to 2026-12-13):**
+- **No text on art (owner, 2026-12-14):** no words on models, stickers, plates,
+  screens or signs. Small text turns into garbled marks. Text goes only where a real
+  font is used and it reads (e.g. book covers), and only when the owner asks for it.
+- **Fable only with the owner's yes for that job.** A plan saying "Fable" is not a yes.
 - **No reference photos, no model (owner, 2026-12-14):** the world has one
   time-period aesthetic, set by the owner's reference photos. Never build a room
   object, car part or other art from general knowledge: only from the owner's photos
