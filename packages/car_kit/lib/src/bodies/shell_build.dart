@@ -881,6 +881,13 @@ class _Build {
 
   static const bonnetOpen = 50 * math.pi / 180;
 
+  /// The bonnet's underside at [s]: 25 mm under its top, thinner where
+  /// it comes down to the nose's top (it stays clear above it).
+  double _bonnetUnder(double s) {
+    final top = S.bonnetY(s);
+    return math.max(top - 0.025, math.min(top - 0.008, S.panelY1 + 0.006));
+  }
+
   void bonnet() {
     final lid = f('bonnet', mover: 'bonnet');
     final s0 = S.bonnetS0, s1 = S.bonnetS1, bz = S.bonnetZ;
@@ -895,8 +902,7 @@ class _Build {
     );
     Vector3 t(double s, double z) =>
         S.at(s, S.bonnetY(s) + S.bonnetCrown(z), z);
-    const thick = 0.025;
-    Vector3 u(double s, double z) => S.at(s, S.bonnetY(s) - thick, z);
+    Vector3 u(double s, double z) => S.at(s, _bonnetUnder(s), z);
     final rows = <double>{
       s0,
       cs,
@@ -2804,7 +2810,7 @@ class _Build {
     // (Under the bonnet's underside, which runs straight from its nose
     // to its back edge however the bonnet's top curves.)
     final i0 = S.bonnetS0 + 0.014, i1 = S.bonnetS1 - 0.01;
-    final u0 = S.bonnetY(i0) - 0.025, u1 = S.bonnetY(i1) - 0.025;
+    final u0 = _bonnetUnder(i0), u1 = _bonnetUnder(i1);
     double lid(double s) {
       final c = s.clamp(S.bonnetS0, S.bonnetS1);
       final under = u0 + (u1 - u0) * ((c - i0) / (i1 - i0)).clamp(0.0, 1.0);
@@ -2812,6 +2818,8 @@ class _Build {
     }
 
     final slamY = lid(s0) - 0.008;
+    // (The bulkhead: up under the bonnet's underside.)
+    final backY = math.min(S.cowlY - 0.02, lid(s1));
     final n0 = S.panelS(S.panelY1) + 0.008, n1 = s0 - 0.028;
     // Its floor, the bulkhead, the slam panel and the ledge behind the
     // nose.
@@ -2826,8 +2834,8 @@ class _Build {
     bay.quad(
       S.at(s1, y0, -z),
       S.at(s1, y0, z),
-      S.at(s1, S.cowlY - 0.02, z),
-      S.at(s1, S.cowlY - 0.02, -z),
+      S.at(s1, backY, z),
+      S.at(s1, backY, -z),
       _bay,
       toward: _fwd,
     );
