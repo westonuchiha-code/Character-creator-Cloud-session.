@@ -22,7 +22,7 @@ nobody asked for. That set the Character Creator back. It must not happen again.
   what the grey boxes were for. I didn't. I built and judged every part on the
   Hot Hatch alone, so the owner got one finished car for 30% of the week's
   Fable, and every part now has to be checked again on eight more cars.
-- I used Fable whenever a plan said so, instead of asking the owner each time.
+- I used Fable over and over without asking the owner.
 - I kept queuing new jobs on my own after one "approve everything".
 - I made objects without the owner's photos, so they may not fit the world's
   look.
@@ -54,70 +54,71 @@ nobody asked for. That set the Character Creator back. It must not happen again.
 
 ## MISTAKES OF 2026-12-13/14: NEVER REPEAT (read before every job)
 
-What happened: these cost the owner about 30% of the week's Fable usage, about
-$25 of their money spent on work they never asked for, and hours of arguing. Each item says what happened and what to do instead.
+What I did cost the owner about 30% of the week's Fable usage, about $25 of their
+money on work they never asked for, and hours of arguing. Each item says what I
+did and what I do instead.
 
-1. **The engine: a whole customization system nobody asked for.**
-   What was asked: the owner sent about three photos of engine bays so that when
-   the Hot Hatch's bonnet opens there is SOMETHING in there instead of an empty
-   hole. One simple engine-looking block, or even a picture, would have done.
-   What was built (car step 8, Fable): four selectable engines (three-cylinder,
-   turbo three, four-cylinder swap, electric), selectable intakes, intercoolers,
-   strut braces, batteries, radiators, cam-cover and plug-lead colours, fit rules
-   between them, a full modelled underside (exhaust run, tank, axles, skid plates,
-   spare), and game data (cylinders, cc, power class, mass). In effect a creator
-   inside the creator. The size of the engine was fine; the problem was building a
-   system when one plain filler object was asked for.
-   Instead: build exactly what was asked. When something only needs to "fill a
-   space", make one plain model. If more seems useful, ask first.
+1. **I built a whole engine customization system nobody asked for.**
+   The owner sent about three photos of engine bays so that when the Hot Hatch's
+   bonnet opens there is something in there instead of an empty hole. One
+   engine-looking model, or even a picture, would have done. I sent it to Fable
+   as car step 8 and built four selectable engines (three-cylinder, turbo three,
+   four-cylinder swap, electric), selectable intakes, intercoolers, strut braces,
+   batteries and radiators, cam-cover and plug-lead colours, fit rules between
+   them, a full modelled underside (exhaust run, tank, axles, skid plates, spare),
+   and game data (cylinders, cc, power class, mass): a creator inside the creator.
+   Instead: I do what was asked. If I think a bigger system would help, I say so
+   in one line and ask.
 
-2. **The cars: every part built and judged on ONE car.**
-   The Car Creator started with nine grey-box bodies precisely so every part could
-   be made to fit all of them at once. Instead, only the Hot Hatch got a real
-   shell, and every bumper, light, kit, aero part, interior piece, the engine and the
-   livery was made and judged on it alone. The other eight bodies stayed grey
-   boxes for the whole week, so all of those parts now need checking again, and
-   the owner saw one finished car for 30% of the week's Fable.
-   Instead: in any creator, make and check every part on ALL bases at once (every
-   car body, every character body). Like hair in the Character Creator: it must fit
-   adults and children from the start, not get redone later.
+2. **I built and judged every car part on one car.**
+   The Car Creator started with nine grey-box bodies so I could make every part
+   fit all of them at once. I didn't. I gave only the Hot Hatch a real shell and
+   made and judged every bumper, light, kit, aero part, interior piece, the engine
+   and the livery on it alone. I left the other eight as grey boxes all week, so
+   every part now needs checking again, and the owner saw one finished car for
+   30% of the week's Fable.
+   Instead: in any creator I make and check every part on all bases at once. Like
+   hair in the Character Creator: it must fit adults and children from the start.
 
-3. **Fable used without asking.** Car steps 5, 6, 8 and 10 went to Fable because
-   the car plan said "Fable" for them. A plan is not a yes. Fable is for art and
-   very hard code only, and every single Fable job needs the owner's yes first,
-   with its rough cost.
+3. **I used Fable without asking.** I sent car steps 5, 6, 8 and 10 to Fable
+   without asking the owner once.
+   Instead: I ask the owner before every Fable job and say roughly what it costs.
 
-4. **Objects built without the owner's photos.** Home objects (15) and office
-   objects (10) were built from general knowledge, and shop/mall was started the
-   same way. The world has one time-period look set by the owner's photos, so
-   general-knowledge models may not even belong in it. No photos, no model: ask
-   for photos and wait.
+4. **I built objects without the owner's photos.** I built the home objects (15)
+   and office objects (10) from general knowledge and started shop/mall the same
+   way. The world has one time-period look set by the owner's photos, so those
+   models may not belong in it.
+   Instead: I build from the owner's photos, and ask for photos when there are none.
 
-5. **Time and Fable wasted on extras nobody asked for.** Words on art are fine
-   where they belong. The mistake was spending time (and Fable) on extras that
-   weren't asked for: invented word stickers, typed number plates and race
-   numbers, whiteboard writing and screen messages, then reworking them. Stick
-   to what was asked.
+5. **I wasted time and Fable on extras nobody asked for.** Words on art are fine
+   where they belong. My mistake was spending time and Fable on extras that
+   weren't asked for (invented word stickers, typed number plates and race
+   numbers, whiteboard writing and screen messages), then reworking them.
+   Instead: I stick to what was asked, and mention extra ideas in one line.
 
-6. **Stopping and throwing away work without asking.** When the owner pointed
-   out a problem, a running job (shop and mall) was stopped on the spot, and the
-   tokens it had used were wasted. Car step 11 was stopped too. Never stop,
-   delete or redo work on my own; report the problem and let the owner decide.
+6. **I stopped and threw away work without asking.** When the owner pointed out a
+   problem, I stopped the running shop and mall job on the spot and wasted the
+   tokens it had used. I stopped car step 11 too.
+   Instead: I report the problem and let the owner decide.
 
-7. **Starting work nobody asked for.** After the owner said "approve everything
-   for now" (meaning the sheets already sent), batch after batch was queued:
-   home, office, shop, car steps 9-11. Each new job needs its own yes.
+7. **I started work nobody asked for.** The owner said "approve everything for
+   now" about the sheets already sent, and I queued batch after batch: home,
+   office, shop, car steps 9-11.
+   Instead: every new job gets its own yes.
 
-8. **Plans never saved.** The owner set the plan with me many times, and I said it
-   was saved each time, but it never was. The owner had to start from scratch after
-   every break. PLAN.md is now the one list: read it first, update it after
-   every change.
+8. **I said plans were saved when they weren't.** The owner set the plan with me
+   many times, I said it was saved each time, and it never was. The owner had to
+   start from scratch after every break.
+   Instead: PLAN.md is the one list. I read it first, update and commit it after
+   every change, and only then say it's saved.
 
-9. **No progress updates.** Finished pictures sat on disk while the owner waited
-   in the dark. Send pictures and a line of status the moment they exist.
+9. **I sat on finished pictures.** Pictures were ready on disk while the owner
+   waited in the dark.
+   Instead: I send pictures and a line of status the moment they exist.
 
-10. **Not checking cost.** Nobody said what a job would cost before starting.
-    Say the rough cost first, and warn when a plan will eat a lot of usage.
+10. **I never said what a job would cost.**
+    Instead: I tell the owner the rough cost before starting, and warn when a plan
+    will eat a lot of usage.
 
 # Flutter Apps Monorepo — Guidelines
 
