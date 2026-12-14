@@ -154,14 +154,33 @@ class _Lid {
     n = Vector3(-fwd.y, fwd.x, 0);
     if (n.y < 0) n = -n;
     half = mount.outline.map((p) => p.z.abs()).reduce(math.max);
+    // (A panel that curves along its length: how far its edge stands
+    // over the straight line from hinge to nose.)
+    rise = [
+      for (final p in mount.outline)
+        if (p.z.abs() > half - 0.02) ((p - hinge).dot(fwd), (p - hinge).dot(n)),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
   }
   final PanelMount mount;
   late final Vector3 hinge, fwd;
   late Vector3 n;
   late final double length, half;
+  late final List<(double, double)> rise;
+
+  /// How far the panel stands over its hinge-to-nose line [d] along.
+  double riseAt(double d) {
+    if (rise.length < 3) return 0;
+    if (d <= rise.first.$1) return rise.first.$2;
+    for (var i = 0; i + 1 < rise.length; i++) {
+      final (d0, h0) = rise[i];
+      final (d1, h1) = rise[i + 1];
+      if (d <= d1 && d1 > d0) return h0 + (h1 - h0) * (d - d0) / (d1 - d0);
+    }
+    return rise.last.$2;
+  }
 
   Vector3 at(double d, double z, [double h = 0]) =>
-      hinge + fwd * d + Vector3(0, mount.crownAt(z), z) + n * h;
+      hinge + fwd * d + Vector3(0, mount.crownAt(z), z) + n * (h + riseAt(d));
 }
 
 class _Aero {
