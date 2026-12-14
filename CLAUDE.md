@@ -24,15 +24,11 @@ everything it has spent, and redoing it on another model costs tokens again. Onl
 a job stopped at the very start (about 1%) may be moved. Never waste 500 tokens to
 save 100, or even to save 600: work already done is done.
 
-**WHO DOES WHAT (owner's rule, 2026-12-13; spend tokens where they count):**
-- **Fable:** ONLY when the owner asks for it. It is for real art (a detailed
-  painting, work Opus can't do), not simple objects: a box, dice, a floppy disk are
-  Opus's. If I think part of a job would need Fable, I say so in one line; the
-  owner decides.
-- **Opus:** the medium-level work (most coding, features, tools).
-- **Sonnet:** the cheap workhorse. Use it wherever and whenever it can do the job.
-- **Haiku:** even cheaper. Use it whenever the job is easy enough that its
-  work won't need proofreading afterwards.
+**WHO DOES WHAT (owner, 2026-12-14):**
+- **Opus:** does the work.
+- **Sonnet:** small jobs, where it helps.
+- **Fable:** only when the owner asks for it. If a job looks like it needs Fable (art,
+  or something Opus does badly), I ask the owner first.
 - **ChatGPT:** free to the owner. Use it for art ideas and research: write the
   prompt as a file, tell it exactly what this session can't reach (Wikimedia
   and others are blocked) and how to deliver (e.g. images in one zip, never links).
