@@ -18,8 +18,10 @@ nobody asked for. That set the Character Creator back. It must not happen again.
 - I took a small request (don't leave the open bonnet empty) and turned it into a
   whole engine creator. The detail wasn't the problem; inventing a system nobody
   wanted was.
-- I built every car part around one car and left the others as grey boxes,
-  though the grey boxes existed so every part would fit every car from the start.
+- I was supposed to build every car part to fit all nine cars at once; that is
+  what the grey boxes were for. I didn't. I built and judged every part on the
+  Hot Hatch alone, so the owner got one finished car for 30% of the week's
+  Fable, and every part now has to be checked again on eight more cars.
 - I used Fable whenever a plan said so, instead of asking the owner each time.
 - I kept queuing new jobs on my own after one "approve everything".
 - I made objects without the owner's photos, so they may not fit the world's
