@@ -1165,6 +1165,32 @@ class _Interior {
 
   // --- A roll cage ------------------------------------------------------------
 
+  /// The highest a hoop at [hx] (its tube [tube] square) can stand: clear
+  /// under a back that comes down behind the roof, and over no front
+  /// seat's back (a low seat leans its back far behind its hips).
+  double _hoopTop(double hx, double tube) {
+    final x0 = hx - tube / 2 - 0.01, x1 = hx + tube / 2 + 0.01;
+    // (The back's glass or top stands in from its outside.)
+    var top = c.headroomAt(x0) - 0.1;
+    for (final e in _facets.entries) {
+      if (!e.key.startsWith('seatback.front')) continue;
+      final o = _origin[e.key] ?? Vector3.zero();
+      for (final t in e.value.triangles) {
+        for (var i = 0; i < 3; i++) {
+          final a = t[i] + o, b = t[(i + 1) % 3] + o;
+          // (Where its edges are over the hoop's span.)
+          if (a.x <= x1 && a.x >= x0) top = math.min(top, a.y);
+          for (final x in [x0, x1]) {
+            if ((a.x - x) * (b.x - x) < 0) {
+              top = math.min(top, a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x));
+            }
+          }
+        }
+      }
+    }
+    return top - tube / 2 - 0.012;
+  }
+
   void cage() {
     if (s.cage == RollCage.none) return;
     const tube = 0.04;
@@ -1172,7 +1198,7 @@ class _Interior {
     final hx = hoopX(c);
     final zh = c.halfWidth - 0.035;
     final zt = math.min(zh, c.roofHalfWidth - 0.07);
-    final top = c.headroomY - 0.045;
+    final top = math.min(c.headroomY - 0.045, _hoopTop(hx, tube));
     // Where a tube's leg from [up] ends at [x], [z]: its slanted end
     // stands on the floor, not in it.
     Vector3 foot(Vector3 up, double x, double z) {

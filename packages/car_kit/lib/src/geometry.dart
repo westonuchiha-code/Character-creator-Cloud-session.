@@ -90,6 +90,15 @@ class Facets {
   UvMap Function(Vector3 normal)? byNormal;
 
   int get triangleCount => _i.length ~/ 3;
+
+  /// The triangles so far, each its three corners.
+  Iterable<List<Vector3>> get triangles sync* {
+    Vector3 v(int i) => Vector3(_p[i * 3], _p[i * 3 + 1], _p[i * 3 + 2]);
+    for (var t = 0; t + 2 < _i.length; t += 3) {
+      yield [v(_i[t]), v(_i[t + 1]), v(_i[t + 2])];
+    }
+  }
+
   bool get isEmpty => _i.isEmpty;
 
   /// A flat face through [p], facing [toward]'s side. [lamp]: drawn at
