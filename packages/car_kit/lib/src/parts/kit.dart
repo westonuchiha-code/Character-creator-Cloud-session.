@@ -1,0 +1,335 @@
+/// The front and rear kits: bumpers, grilles, headlights and their
+/// covers, fog lamps, tow hooks, taillights and exhausts. Every part
+/// reads only the body's mounts (the bumper's section, the lamp sockets,
+/// the grille opening, the exhaust's cut-out), so it fits any body that
+/// has room for it; one that has not says why ([CarOption.fit]).
+library;
+
+import '../design.dart';
+import '../mounts.dart';
+
+T _named<T extends Enum>(List<T> values, String? name) {
+  for (final v in values) {
+    if (v.name == name) return v;
+  }
+  return values.first;
+}
+
+/// The front bumper.
+enum FrontBumper {
+  stock('Stock', 'The body\'s own bumper'),
+  lip('Lip', 'A chin lip under the stock bumper'),
+  aero('Full aero', 'A deep jaw with a wide mouth and a splitter on rods'),
+  rally('Rally', 'Square pockets for fog lamps'),
+  steelBar('Steel bar', 'A plain chromed girder on brackets'),
+  bullBar('Bull bar', 'A steel hoop and lamp guards over the bumper'),
+  winch('Winch bumper', 'A steel plate bumper with a winch and shackles');
+
+  const FrontBumper(this.label, this.note);
+  final String label, note;
+  static const slot = 'bumperF';
+  static FrontBumper of(CarDesign d) => _named(values, d.parts[slot]);
+
+  /// It is made of steel (not painted with the body).
+  bool get steel => this == steelBar || this == winch;
+}
+
+/// The grille.
+enum Grille {
+  stock('Stock', 'Thin bars across the slot'),
+  mesh('Mesh', 'Black woven mesh'),
+  slats('Slats', 'Three deep louvres in the trim'),
+  chromeRetro('Chrome retro', 'A bright frame and upright bars'),
+  delete('Delete', 'Smoothed over in the body colour'),
+  intercooler('Intercooler', 'No grille: the intercooler\'s core shows');
+
+  const Grille(this.label, this.note);
+  final String label, note;
+  static const slot = 'grille';
+  static Grille of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// The headlights.
+enum Headlights {
+  rect('Rectangular', 'The stock lamp: reflector and indicator in one'),
+  roundSingle('Round', 'One round lamp, the indicator beside it'),
+  roundTwin('Twin round', 'Two round lamps side by side'),
+  square('Square', 'A square sealed beam, the indicator beside it'),
+  slant('Slant', 'The stock lamp under a brow that slopes to the grille');
+
+  const Headlights(this.label, this.note);
+  final String label, note;
+  static const slot = 'headlights';
+  static Headlights of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// What covers the headlights.
+enum LightCovers {
+  none('None', ''),
+  clear('Clear', 'A smooth clear cover over the socket'),
+  yellow('Yellow film', 'The lenses tinted yellow'),
+  eyelids('Eyelids', 'Body-colour lids over the top of the lamps');
+
+  const LightCovers(this.label, this.note);
+  final String label, note;
+  static const slot = 'lightCovers';
+  static LightCovers of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// The fog lamps.
+enum FogLamps {
+  none('None', ''),
+  roundYellow('Round yellow', 'Two round yellow lamps on the bumper'),
+  square('Square', 'Two flat white lamps on the bumper'),
+  rallyPods('Rally pods', 'Four big lamps on a bar before the grille');
+
+  const FogLamps(this.label, this.note);
+  final String label, note;
+  static const slot = 'fogLamps';
+  static FogLamps of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// The tow hook.
+enum TowHook {
+  none('None', ''),
+  strap('Strap', 'A webbing loop in the accent colour'),
+  steel('Steel hook', 'A fixed steel eye');
+
+  const TowHook(this.label, this.note);
+  final String label, note;
+  static const slot = 'towHook';
+  static TowHook of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// The rear bumper.
+enum RearBumper {
+  stock('Stock', 'The body\'s own bumper'),
+  diffuser('Diffuser', 'Fins under the stock bumper'),
+  step('Step', 'A steel step bumper with a tread plate'),
+  towHitch('Tow hitch', 'A receiver and ball under the stock bumper');
+
+  const RearBumper(this.label, this.note);
+  final String label, note;
+  static const slot = 'bumperR';
+  static RearBumper of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// The taillights.
+enum Taillights {
+  stock('Stock', 'Indicator, tail and reverse in one tall lamp'),
+  round('Round', 'Two round lamps, one over the other'),
+  clear('Clear', 'Clear lenses over chrome, coloured bulbs'),
+  smoked('Smoked', 'The stock lamp behind dark lenses'),
+  ledBar('LED bar', 'Thin bright bars on a dark panel');
+
+  const Taillights(this.label, this.note);
+  final String label, note;
+  static const slot = 'taillights';
+  static Taillights of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// The exhaust's tip.
+enum Exhaust {
+  stock('Stock', 'A plain pipe tucked under the bumper'),
+  singleRound('Single round', 'One bright round tip'),
+  oval('Oval', 'One wide oval tip'),
+  twin('Twin', 'Two round tips side by side'),
+  sideExit('Side exit', 'Out under the sill, ahead of the rear wheel'),
+  highExit('High exit', 'A stack up the rear corner, clear of water and mud');
+
+  const Exhaust(this.label, this.note);
+  final String label, note;
+  static const slot = 'exhaust';
+  static Exhaust of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// A mark painted on a bumper's face.
+enum ArtKind {
+  /// An intake: a dark opening.
+  hole,
+
+  /// A bar in the accent colour.
+  accent,
+
+  /// A woven mesh in an opening.
+  mesh,
+
+  /// A red reflector.
+  reflector,
+}
+
+/// A mark on a bumper's flat face, in the face's own measure, so it
+/// lands on any body's bumper: across from [a0] to [a1] (0 the middle, 1
+/// the face's edge; on both sides unless [side] says one: -1 left, 1
+/// right) and up from [v0] to [v1] (0 the bumper's bottom, 1 its top).
+class BumperArt {
+  const BumperArt(
+    this.kind,
+    this.a0,
+    this.a1,
+    this.v0,
+    this.v1, {
+    this.side = 0,
+  });
+  final ArtKind kind;
+  final double a0, a1, v0, v1;
+  final int side;
+
+  /// Whether it covers the point [a] across (signed: left below 0), [v]
+  /// up.
+  bool covers(double a, double v) {
+    if (side != 0 && a * side < 0) return false;
+    final x = a.abs();
+    return x >= a0 && x <= a1 && v >= v0 && v <= v1;
+  }
+}
+
+/// A design's kit choices.
+class KitSpec {
+  const KitSpec({
+    this.bumperF = FrontBumper.stock,
+    this.grille = Grille.stock,
+    this.headlights = Headlights.rect,
+    this.covers = LightCovers.none,
+    this.fogs = FogLamps.none,
+    this.hook = TowHook.none,
+    this.bumperR = RearBumper.stock,
+    this.taillights = Taillights.stock,
+    this.exhaust = Exhaust.stock,
+  });
+
+  factory KitSpec.of(CarDesign d) => KitSpec(
+    bumperF: FrontBumper.of(d),
+    grille: Grille.of(d),
+    headlights: Headlights.of(d),
+    covers: LightCovers.of(d),
+    fogs: FogLamps.of(d),
+    hook: TowHook.of(d),
+    bumperR: RearBumper.of(d),
+    taillights: Taillights.of(d),
+    exhaust: Exhaust.of(d),
+  );
+
+  final FrontBumper bumperF;
+  final Grille grille;
+  final Headlights headlights;
+  final LightCovers covers;
+  final FogLamps fogs;
+  final TowHook hook;
+  final RearBumper bumperR;
+  final Taillights taillights;
+  final Exhaust exhaust;
+
+  /// Everything stock: what a body is drawn with by itself.
+  bool get isStock =>
+      bumperF == FrontBumper.stock &&
+      grille == Grille.stock &&
+      headlights == Headlights.rect &&
+      covers == LightCovers.none &&
+      fogs == FogLamps.none &&
+      hook == TowHook.none &&
+      bumperR == RearBumper.stock &&
+      taillights == Taillights.stock &&
+      exhaust == Exhaust.stock;
+
+  /// Whether the grille's slot keeps its dark surround (smoothed over:
+  /// it does not).
+  bool get grilleSurround => grille != Grille.delete;
+
+  /// The marks on the front bumper's face.
+  List<BumperArt> get frontArt => switch (bumperF) {
+    // Two intakes with a bar across each, a slot under the plate.
+    FrontBumper.stock || FrontBumper.lip || FrontBumper.bullBar => const [
+      BumperArt(ArtKind.hole, 0.38, 0.9, 0.31, 0.58),
+      BumperArt(ArtKind.accent, 0.38, 0.9, 0.415, 0.475),
+      BumperArt(ArtKind.hole, 0, 0.54, 0.05, 0.155),
+    ],
+    // A wide mouth in the jaw, a brake duct each side.
+    FrontBumper.aero => const [
+      BumperArt(ArtKind.mesh, 0, 0.6, -0.12, 0.22),
+      BumperArt(ArtKind.hole, 0.68, 0.92, -0.08, 0.2),
+      BumperArt(ArtKind.accent, 0.68, 0.92, 0.2, 0.25),
+      BumperArt(ArtKind.hole, 0.4, 0.9, 0.4, 0.56),
+    ],
+    // (The pockets are modelled.) A slot under the plate.
+    FrontBumper.rally => const [
+      BumperArt(ArtKind.mesh, 0, 0.4, 0.05, 0.17),
+      BumperArt(ArtKind.accent, 0.42, 0.9, 0.86, 0.93),
+    ],
+    FrontBumper.steelBar || FrontBumper.winch => const [],
+  };
+
+  /// The marks on the rear bumper's face.
+  List<BumperArt> get rearArt => switch (bumperR) {
+    RearBumper.step => const [],
+    _ => [
+      // The notch over the exhaust (a side or high exit leaves none).
+      if (exhaust != Exhaust.sideExit && exhaust != Exhaust.highExit)
+        const BumperArt(ArtKind.hole, 0.57, 0.78, -0.2, 0.16, side: -1),
+      const BumperArt(ArtKind.reflector, 0.69, 0.9, 0.73, 0.88),
+      if (bumperR == RearBumper.diffuser)
+        const BumperArt(ArtKind.hole, 0, 0.5, -0.2, 0.2),
+    ],
+  };
+}
+
+String _mm(double m) => '${(m * 1000).round()}';
+
+BumperMount? _bumper(CarMounts m, MountKind k) {
+  final b = m.find(k);
+  return b is BumperMount ? b : null;
+}
+
+/// How tall the bumper's face is on [m] (0: it publishes no section).
+double bumperFace(CarMounts m, MountKind k) {
+  final b = _bumper(m, k);
+  return b == null ? 0 : b.sections.last.y - b.sections.first.y;
+}
+
+/// The least bumper face a bumper with pockets, a winch or a step needs.
+const tallBumper = 0.2;
+
+/// Why a bumper that needs a tall face cannot go on [m] (null: it can).
+String? fitTallFront(CarMounts m) => _tall(m, MountKind.bumperF);
+String? fitTallRear(CarMounts m) => _tall(m, MountKind.bumperR);
+
+String? _tall(CarMounts m, MountKind k) {
+  final h = bumperFace(m, k);
+  return h + 1e-9 >= tallBumper
+      ? null
+      : 'Needs a bumper at least ${_mm(tallBumper)} mm tall '
+            '(this one: ${_mm(h)} mm)';
+}
+
+/// Two round lamps side by side need a socket about twice as wide as it
+/// is tall.
+String? fitTwinLamps(CarMounts m) {
+  final s = m.find(MountKind.headSocket, CarSide.right);
+  if (s is! OpeningMount) return null;
+  return s.width + 1e-9 >= 1.8 * s.height
+      ? null
+      : 'Needs wider headlight sockets: two round lamps side by side '
+            '(${_mm(1.8 * s.height)} mm, these are ${_mm(s.width)} mm)';
+}
+
+/// An intercooler behind the grille needs the engine in front.
+String? fitIntercooler(CarMounts m) {
+  final bay = m.find(MountKind.engineBay);
+  return bay is BoxMount && bay.place != EnginePlace.front
+      ? 'Needs the engine in front '
+            '(here: ${bay.place!.label.toLowerCase()})'
+      : null;
+}
+
+/// Pods on a bar before the grille need the bumper's top below the
+/// lamps.
+String? fitPods(CarMounts m) {
+  final b = _bumper(m, MountKind.bumperF);
+  final s = m.find(MountKind.headSocket, CarSide.right);
+  if (b == null || s is! OpeningMount) return null;
+  final room = s.centre.y + s.height / 2 - b.sections.last.y;
+  return room >= 0.1
+      ? null
+      : 'Needs ${_mm(0.1)} mm between the bumper\'s top and the lamps\' '
+            '(here: ${_mm(room)} mm)';
+}

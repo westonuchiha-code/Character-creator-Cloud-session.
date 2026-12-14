@@ -12,6 +12,7 @@ import '../design.dart';
 import '../geometry.dart';
 import '../model.dart';
 import '../paint/page.dart';
+import '../parts/kit_build.dart' show KitSkin;
 import 'hot_hatch_shape.dart';
 
 typedef _S = HatchShape;
@@ -23,6 +24,15 @@ const hatchPaintFrame = PaintFrame(
   y0: _S.base,
   y1: _S.height,
   frontY1: 0.8,
+);
+
+/// How the kit's painted parts are skinned on the Hot Hatch: a bumper by
+/// the paint laid over the car, a small part by a plain patch of the
+/// bonnet's paint.
+KitSkin hatchKitSkin() => KitSkin(
+  modelled: true,
+  byNormal: hatchPaintFrame.byNormal,
+  plain: const Fitted(Tex(13, 202, 16, 10)),
 );
 
 /// The Hot Hatch's pieces and moving parts for [drive].
@@ -311,57 +321,8 @@ class _Build {
       null,
       toward: Vector3(-1, 0, k),
     );
-
-    // The bumpers: rings round the nose and the tail (height, how far
-    // along, the flat face's half width), each ending on the side.
-    void bumper(
-      Facets f,
-      List<(double, double, double)> rings,
-      double end,
-      Vector3 face,
-    ) {
-      for (var i = 0; i + 1 < rings.length; i++) {
-        final (ya, sa, za) = rings[i];
-        final (yb, sb, zb) = rings[i + 1];
-        final tilt = i == 0 ? -1.0 : (i == rings.length - 2 ? 4.0 : 0.0);
-        f.face(
-          [p(sa, ya, 0), p(sa, ya, za), p(sb, yb, zb), p(sb, yb, 0)],
-          null,
-          toward: face + Vector3(0, tilt, 0),
-        );
-        f.bent(
-          p(sa, ya, za),
-          ps(end, ya),
-          ps(end, yb),
-          p(sb, yb, zb),
-          null,
-          toward: face + Vector3(0, tilt, k),
-        );
-      }
-    }
-
-    bumper(
-      bumperF,
-      const [
-        (_S.base, 0.075, 0.49),
-        (0.215, 0.01, 0.545),
-        (0.445, 0.004, 0.55),
-        (_S.crease, 0.04, 0.553),
-      ],
-      cs,
-      _fwd,
-    );
-    bumper(
-      bumperR,
-      const [
-        (_S.base, 3.225, 0.5),
-        (0.2, 3.289, 0.575),
-        (0.445, _S.length, 0.58),
-        (_S.crease, 3.255, 0.583),
-      ],
-      tc,
-      _aft,
-    );
+    // (The bumpers' faces round the nose and the tail are the kit's:
+    // parts/kit_build.dart, from the sections the mounts publish.)
   }
 
   // --- The glasshouse's sides -------------------------------------------
@@ -610,7 +571,6 @@ class _Build {
     }
 
     for (final k in [1.0, -1.0]) {
-      final name = k > 0 ? 'right' : 'left';
       // The panel round the lamp socket and the grille slot.
       panel.face(
         [
@@ -645,7 +605,7 @@ class _Build {
       flat(hy0, hy1, gz, hz0, k);
       flat(hy0, gy0, 0, gz, k);
       flat(gy1, hy1, 0, gz, k);
-      // The socket's walls, and the lamp set back in it.
+      // The socket's walls (the lamp set back in it is the kit's).
       const sd = _S.socketDepth;
       void wall(double ya, double za, double yb, double zb, Vector3 way) {
         panel.face(
@@ -659,17 +619,6 @@ class _Build {
       wall(hy1, hz0, hy1, hz1, _down);
       wall(hy0, hz0, hy1, hz0, Vector3(0, 0, k));
       wall(hy0, hz1, hy1, hz1, Vector3(0, 0, -k));
-      f('light.head.$name').face(
-        [
-          q(hy1, k * hz1, sd),
-          q(hy1, k * hz0, sd),
-          q(hy0, k * hz0, sd),
-          q(hy0, k * hz1, sd),
-        ],
-        Whole(Atlas.head),
-        toward: _fwd,
-        lamp: true,
-      );
       // The grille slot's side wall.
       const gd = _S.grilleDepth;
       panel.face(
@@ -693,11 +642,6 @@ class _Build {
       [q(gy1, -gz), q(gy1, gz), q(gy1, gz, gd), q(gy1, -gz, gd)],
       _trim,
       toward: _down,
-    );
-    panel.face(
-      [q(gy1, gz, gd), q(gy1, -gz, gd), q(gy0, -gz, gd), q(gy0, gz, gd)],
-      Whole(Atlas.grille),
-      toward: _fwd,
     );
     // The number plate, standing off the bumper.
     f('plate.front').face(
@@ -878,7 +822,6 @@ class _Build {
     const lz = _S.hatchLowZ + shutGap;
     const tz0 = _S.tailZ0, tz1 = _S.tailZ1, ty0 = _S.tailY0, ty1 = _S.tailY1;
     for (final k in [1.0, -1.0]) {
-      final name = k > 0 ? 'right' : 'left';
       void flat(
         double ya,
         double yb,
@@ -894,7 +837,8 @@ class _Build {
         );
       }
 
-      // Under the hatch; round the lamp's socket.
+      // Under the hatch; round the lamp's socket (the lamp is the kit's,
+      // as is the exhaust's tip).
       flat(y0, yh, 0, lz, lz, 0);
       flat(y0, ty0, lz, _S.tailZ(y0), _S.tailZ(ty0), lz);
       flat(ty0, ty1, lz, tz0, tz0, lz);
@@ -918,28 +862,7 @@ class _Build {
       wall(ty1, tz0, ty1, tz1, _down);
       wall(ty0, tz0, ty1, tz0, Vector3(0, 0, k));
       wall(ty0, tz1, ty1, tz1, Vector3(0, 0, -k));
-      f('light.tail.$name').face(
-        [
-          _t(ty1, k * tz1, sd),
-          _t(ty1, k * tz0, sd),
-          _t(ty0, k * tz0, sd),
-          _t(ty0, k * tz1, sd),
-        ],
-        Whole(Atlas.tail),
-        toward: _aft,
-        lamp: true,
-      );
     }
-    // The exhaust's tip under the bumper.
-    List<Vector3> ring(double s) => [
-      for (var i = 0; i < 6; i++)
-        _S.at(
-          s,
-          0.115 + 0.026 * math.sin(i * math.pi / 3),
-          -0.39 + 0.026 * math.cos(i * math.pi / 3),
-        ),
-    ];
-    f('exhaust').loft([ring(3.1), ring(3.285)], _chrome, cap: _well);
   }
 
   // --- The hatch --------------------------------------------------------

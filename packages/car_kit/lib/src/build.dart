@@ -13,6 +13,9 @@ import 'greybox.dart';
 import 'model.dart';
 import 'paint/finish.dart';
 import 'paint/page.dart';
+import 'parts/kit.dart';
+import 'parts/kit_build.dart';
+import 'parts/kit_paint.dart';
 import 'parts/wheel_paint.dart';
 import 'parts/wheels.dart';
 import 'registry.dart';
@@ -45,11 +48,14 @@ CarModel _build(CarDesign d, bool fit) {
   final (shell, movers) = modelled == null
       ? (greyBox(body), const <CarMover>[])
       : modelled.build(r.drive);
+  // The front and rear kits, from the body's mounts.
+  final kit = KitSpec.of(r);
+  final kitPieces = buildKit(kit, mounts, modelled?.skin() ?? KitSkin.grey);
   // The finish's answer to the light, baked into the painted faces'
   // colours (a grey box keeps its plain grey).
   if (modelled != null) {
     final coat = Coat(PaintFinish.of(r), CarKit.channel('paint')!.valueIn(r));
-    for (final p in shell) {
+    for (final p in [...shell, ...kitPieces.where((p) => p.paint)]) {
       final m = p.mesh;
       if (p.glass || m.colors == null) continue;
       bakeFinish(m.colors!, m.normals, m.uvs, coat);
@@ -67,11 +73,13 @@ CarModel _build(CarDesign d, bool fit) {
       : Page(modelled.paint(r));
   int col(String id) => CarKit.channel(id)!.valueIn(r);
   paintWheels(page, wheels, rim: col('rim'), caliper: col('caliper'));
+  paintKit(page, kit, accent: col('accent'), greyBox: modelled == null);
   return CarModel(
     design: r,
     body: body,
     pieces: [
       for (final p in shell) p.moved(lift),
+      for (final p in kitPieces) p.moved(lift),
       ...buildWheels(wheels, mounts.arches),
     ],
     mounts: mounts,

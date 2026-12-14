@@ -45,6 +45,12 @@ abstract final class Atlas {
   static const disc = Tex(48, 248, 16, 8);
   static const rimLip = Tex(64, 248, 16, 8);
 
+  /// The kit's small tiles (parts/kit_paint.dart): the accent colour
+  /// (straps, shackles), a steel tread plate and the fog lamps' lens.
+  static const accent = Tex(184, 224, 8, 8);
+  static const tread8 = Tex(184, 232, 8, 8);
+  static const fog = Tex(80, 248, 8, 8);
+
   static const _slots = [
     (240, 96), (240, 112), (240, 128), (224, 144), (240, 144), //
     (192, 224), (208, 224), (224, 224), (240, 224), (192, 240),

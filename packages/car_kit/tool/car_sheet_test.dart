@@ -19,8 +19,13 @@
 //               texels), finishes in several colours, two-tone splits,
 //               trim choices, the colourways beside a person
 //
+//   kits_front.png, kits_rear.png  the front and rear kits (MODE=kits):
+//               every option of every slot close up on the Hot Hatch,
+//               finished face kits beside a person, the grey boxes with
+//               a kit (ONLY=front or rear draws one sheet)
+//
 //   flutter test tool/car_sheet_test.dart --dart-define=OUT=/some/dir
-//   (MODE=scale, hatch, wheels or paint; later steps add their own modes)
+//   (MODE=scale, hatch, wheels, paint or kits; later steps add their own)
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -146,6 +151,7 @@ void main() {
     if (mode == 'close') return _closeUps(out);
     if (mode == 'wheels') return _wheelsSheet(out);
     if (mode == 'paint') return _paintSheet(out);
+    if (mode == 'kits') return _kitSheets(out);
     if (mode != 'scale') return;
 
     final person = await buildFacet(keiDesign.toSpec(), look: FacetLook.clean);
@@ -1339,5 +1345,462 @@ Future<void> _paintSheet(String out) async {
   final img = await rec.endRecording().toImage(w.round(), h.round());
   final png = await img.toByteData(format: ui.ImageByteFormat.png);
   File('$out/paint.png').writeAsBytesSync(png!.buffer.asUint8List());
+  person.dispose();
+}
+
+/// A cell of a kit sheet: its name, the car, the view, a note.
+typedef Cell = (String, CarDesign, String, String);
+
+/// The kit sheets (step 5): kits_front.png and kits_rear.png.
+Future<void> _kitSheets(String out) async {
+  const only = String.fromEnvironment('ONLY');
+  const cols = 6, cw = 360.0, ch = 270.0, label = 40.0, title = 34.0;
+  const ps1 = RenderOptions(fog: false);
+  final person = await buildFacet(keiDesign.toSpec(), look: FacetLook.ps1);
+  final floor = Node(
+    name: 'floor',
+    mesh: planeMesh(200, 200, split: 20),
+    material: Surface(color: _floor, lit: false, fogged: false),
+    layer: -2,
+  );
+  // One colour for the option rows: parts read against a mid paint.
+  const base = {
+    'twoTone': 'mono',
+    'paintFinish': 'solid',
+    'trimStyle': 'plastic',
+  };
+  const teal = {'paint': 0xFF2BA8A4, 'accent': 0xFFF2D640};
+  CarDesign car(
+    Map<String, String> parts, {
+    Map<String, int> colors = teal,
+    CarColorway? way,
+    String body = 'hotHatch',
+  }) {
+    var d = CarDesign(parts: {'body': body, ...base});
+    if (way != null) d = way.applyTo(d);
+    return CarKit.repair(
+      d.copyWith(
+        parts: {...d.parts, ...parts},
+        colors: {...d.colors, if (way == null) ...colors},
+      ),
+    );
+  }
+
+  final stockTris = buildCarModel(car(const {})).triangleCount;
+  List<Cell> slotRow(
+    String slot,
+    String view, [
+    Map<String, String> more = const {},
+  ]) => [
+    for (final o in CarKit.slot(slot)!.options)
+      (o.label, car({...more, slot: o.id}), view, o.note),
+  ];
+  Cell combo(
+    String name,
+    String view,
+    Map<String, String> parts,
+    CarColorway way, [
+    String body = 'hotHatch',
+  ]) => (name, car(parts, way: way, body: body), view, '');
+  final ways = CarKit.hatchColorways;
+  CarColorway way(String name) => ways.firstWhere((w) => w.label == name);
+
+  const rally = {
+    'bumperF': 'rally',
+    'grille': 'mesh',
+    'fogLamps': 'rallyPods',
+    'towHook': 'strap',
+    'headlights': 'roundTwin',
+    'bumperR': 'stock',
+    'taillights': 'stock',
+    'exhaust': 'singleRound',
+    'ride': 'stock',
+    'rim': 'rally8',
+  };
+  const street = {
+    'bumperF': 'lip',
+    'grille': 'slats',
+    'headlights': 'slant',
+    'lightCovers': 'eyelids',
+    'fogLamps': 'square',
+    'bumperR': 'diffuser',
+    'taillights': 'smoked',
+    'exhaust': 'twin',
+    'ride': 'lowered',
+    'rim': 'deepDish',
+    'wheelSize': '14',
+  };
+  const offroad = {
+    'bumperF': 'bullBar',
+    'grille': 'mesh',
+    'fogLamps': 'rallyPods',
+    'towHook': 'steel',
+    'bumperR': 'towHitch',
+    'taillights': 'ledBar',
+    'exhaust': 'highExit',
+    'ride': 'lifted',
+    'tyre': 'offroad',
+  };
+  const winch = {
+    'bumperF': 'winch',
+    'grille': 'intercooler',
+    'headlights': 'square',
+    'fogLamps': 'roundYellow',
+    'towHook': 'steel',
+    'bumperR': 'step',
+    'taillights': 'round',
+    'exhaust': 'highExit',
+    'ride': 'lifted',
+    'tyre': 'offroad',
+  };
+  const retro = {
+    'bumperF': 'steelBar',
+    'grille': 'chromeRetro',
+    'headlights': 'roundSingle',
+    'lightCovers': 'yellow',
+    'fogLamps': 'roundYellow',
+    'bumperR': 'step',
+    'taillights': 'round',
+    'exhaust': 'singleRound',
+    'trimStyle': 'chrome',
+  };
+  const aero = {
+    'bumperF': 'aero',
+    'grille': 'delete',
+    'headlights': 'roundTwin',
+    'lightCovers': 'clear',
+    'towHook': 'strap',
+    'bumperR': 'diffuser',
+    'taillights': 'clear',
+    'exhaust': 'oval',
+    'ride': 'lowered',
+  };
+  final faces = <(String, Map<String, String>, CarColorway)>[
+    ('Rally', rally, way('Tricolour')),
+    ('Street', street, way('Midnight Cherry')),
+    ('Off-road', offroad, way('Olive Tangerine')),
+    ('Winch truck', winch, way('Mustard Brick')),
+    ('Retro', retro, way('Seafoam Coral')),
+    ('Aero', aero, way('Arcade Night')),
+  ];
+  const greyKit = {
+    'bumperF': 'bullBar',
+    'grille': 'mesh',
+    'headlights': 'roundSingle',
+    'fogLamps': 'roundYellow',
+    'towHook': 'strap',
+    'bumperR': 'towHitch',
+    'taillights': 'round',
+    'exhaust': 'twin',
+  };
+  const greyKit2 = {
+    'bumperF': 'aero',
+    'grille': 'chromeRetro',
+    'headlights': 'square',
+    'lightCovers': 'eyelids',
+    'fogLamps': 'square',
+    'towHook': 'steel',
+    'bumperR': 'step',
+    'taillights': 'ledBar',
+    'exhaust': 'highExit',
+  };
+
+  final sheets = <(String, String, List<(String, List<Cell>)>)>[
+    (
+      'kits_front',
+      'Car Creator, step 5: front kits (bumpers, grilles, headlights, '
+          'covers, fog lamps, tow hooks)',
+      [
+        ('Front bumper', slotRow('bumperF', 'nose')),
+        ('Grille', slotRow('grille', 'face')),
+        (
+          'Headlights (set back in their sockets: bezel, bowl, lens)',
+          slotRow('headlights', 'lamp'),
+        ),
+        (
+          'Light covers',
+          [
+            ...slotRow('lightCovers', 'lamp'),
+            (
+              'Eyelids on round lamps',
+              car({'lightCovers': 'eyelids', 'headlights': 'roundTwin'}),
+              'lamp',
+              '',
+            ),
+            (
+              'Yellow film on round lamps',
+              car({'lightCovers': 'yellow', 'headlights': 'roundSingle'}),
+              'lamp',
+              '',
+            ),
+          ],
+        ),
+        (
+          'Fog lamps',
+          [
+            ...slotRow('fogLamps', 'nose'),
+            (
+              'Round yellow in the rally bumper\'s pockets',
+              car({'fogLamps': 'roundYellow', 'bumperF': 'rally'}),
+              'nose',
+              '',
+            ),
+            (
+              'Pods on the bull bar',
+              car({'fogLamps': 'rallyPods', 'bumperF': 'bullBar'}),
+              'nose',
+              '',
+            ),
+          ],
+        ),
+        (
+          'Tow hook',
+          [
+            ...slotRow('towHook', 'hook'),
+            (
+              'Strap, on the aero bumper',
+              car({'towHook': 'strap', 'bumperF': 'aero'}),
+              'hook',
+              '',
+            ),
+          ],
+        ),
+        (
+          'Face kits beside a person',
+          [for (final (name, parts, w) in faces) combo(name, 'full', parts, w)],
+        ),
+        (
+          'The same, close',
+          [for (final (name, parts, w) in faces) combo(name, 'nose', parts, w)],
+        ),
+        (
+          'The grey boxes with a kit (rough: parts stand on the box\'s face; '
+              'what a body has no room for is swapped by repair)',
+          [
+            for (final b in carBodies.skip(1))
+              (
+                b.label,
+                car(b.id.hashCode.isEven ? greyKit : greyKit2, body: b.id),
+                'grey',
+                '',
+              ),
+          ],
+        ),
+      ],
+    ),
+    (
+      'kits_rear',
+      'Car Creator, step 5: rear kits (bumpers, taillights, exhausts)',
+      [
+        ('Rear bumper', slotRow('bumperR', 'tail')),
+        (
+          'Taillights (set back in their sockets)',
+          slotRow('taillights', 'tlamp'),
+        ),
+        ('Exhaust', slotRow('exhaust', 'pipe')),
+        (
+          'Face kits beside a person, from behind',
+          [
+            for (final (name, parts, w) in faces)
+              combo(name, 'fullRear', parts, w),
+          ],
+        ),
+        (
+          'The same, close',
+          [
+            for (final (name, parts, w) in faces)
+              combo(name, 'tailL', parts, w),
+          ],
+        ),
+        (
+          'The grey boxes with a kit, from behind',
+          [
+            for (final b in carBodies.skip(1))
+              (
+                b.label,
+                car(b.id.hashCode.isEven ? greyKit : greyKit2, body: b.id),
+                'greyRear',
+                '',
+              ),
+          ],
+        ),
+      ],
+    ),
+  ];
+
+  final renderer = Renderer();
+  for (final (file, heading, sections) in sheets) {
+    if (only.isNotEmpty && !file.endsWith(only)) continue;
+    final rowH = label + ch;
+    var h = 64.0;
+    for (final (_, cells) in sections) {
+      h += title + rowH * ((cells.length + cols - 1) ~/ cols);
+    }
+    const w = cw * cols;
+    final rec = ui.PictureRecorder();
+    final canvas = ui.Canvas(rec);
+    canvas.drawRect(
+      ui.Rect.fromLTWH(0, 0, w, h),
+      ui.Paint()..color = const ui.Color(_bg),
+    );
+    _text(canvas, heading, 12, 10, size: 19);
+    _text(
+      canvas,
+      'PS1 look, on the Hot Hatch (stock: $stockTris triangles). Every part is '
+      'built from the body\'s mounts alone. Under each name: the whole '
+      'car\'s triangles (and the change from stock).',
+      12,
+      38,
+      size: 13,
+    );
+    var y = 64.0;
+    for (final (name, cells) in sections) {
+      _text(canvas, name, 12, y + 8, size: 15);
+      y += title;
+      for (final (i, (what, d, view, note)) in cells.indexed) {
+        final x = (i % cols) * cw, top = y + (i ~/ cols) * rowH;
+        final c = await buildCar(d);
+        final m = c.model;
+        final b = m.body;
+        final lift = m.lift;
+        final tris = m.triangleCount;
+        final own = buildCarModel(car(const {}, body: d.body)).triangleCount;
+        _text(canvas, what, x + 8, top + 3, size: 12);
+        _text(
+          canvas,
+          '$tris tris (${tris - own >= 0 ? '+' : ''}${tris - own})'
+          '${note.isEmpty ? '' : '. $note'}',
+          x + 8,
+          top + 20,
+          size: 10,
+          color: 0xFFDADADF,
+          width: cw - 16,
+        );
+        final nx = b.length / 2, hw = b.width / 2;
+        final (yaw, pitch, span, target, personAt) = switch (view) {
+          'nose' => (
+            math.pi / 2 - 0.6,
+            -0.14,
+            1.55,
+            Vector3(nx - 0.12, 0.4 + lift, 0.1),
+            null,
+          ),
+          'face' => (
+            math.pi / 2 - 0.35,
+            -0.16,
+            1.0,
+            Vector3(nx, 0.5 + lift, 0.05),
+            null,
+          ),
+          'lamp' => (
+            math.pi / 2 - 0.5,
+            -0.12,
+            0.62,
+            Vector3(nx, 0.54 + lift, 0.36),
+            null,
+          ),
+          'hook' => (
+            math.pi / 2 - 0.75,
+            -0.1,
+            0.8,
+            Vector3(nx, 0.24 + lift, 0.3),
+            null,
+          ),
+          'tail' => (
+            -math.pi / 2 + 0.6,
+            -0.14,
+            1.55,
+            Vector3(-nx + 0.12, 0.42 + lift, 0.1),
+            null,
+          ),
+          'tailL' => (
+            -math.pi / 2 - 0.6,
+            -0.14,
+            1.7,
+            Vector3(-nx + 0.12, 0.5 + lift, -0.1),
+            null,
+          ),
+          'tlamp' => (
+            -math.pi / 2 + 0.5,
+            -0.1,
+            0.62,
+            Vector3(-nx, 0.7 + lift, 0.42),
+            null,
+          ),
+          'pipe' => (
+            -math.pi / 2 - 0.65,
+            -0.08,
+            d.parts['exhaust'] == 'highExit' ? 1.9 : 1.0,
+            d.parts['exhaust'] == 'highExit'
+                ? Vector3(-nx + 0.2, 0.7 + lift, -0.3)
+                : d.parts['exhaust'] == 'sideExit'
+                ? Vector3(-nx + 0.75, 0.25 + lift, -hw)
+                : Vector3(-nx + 0.1, 0.25 + lift, -0.3),
+            null,
+          ),
+          'grey' => (
+            math.pi / 2 - 0.6,
+            -0.16,
+            2.3,
+            Vector3(nx - 0.45, 0.6 + lift, 0),
+            null,
+          ),
+          'greyRear' => (
+            -math.pi / 2 - 0.6,
+            -0.16,
+            2.3,
+            Vector3(-nx + 0.45, 0.6 + lift, 0),
+            null,
+          ),
+          'fullRear' => (
+            -math.pi / 2 - 0.75,
+            -0.22,
+            3.4,
+            Vector3(-0.2, 0.75, 0.2),
+            Vector3(-(b.length / 2 + 0.1), 0, b.width / 2 + 0.7),
+          ),
+          _ => (
+            math.pi / 4,
+            -0.22,
+            3.4,
+            Vector3(0.2, 0.75, -0.2),
+            Vector3(b.length / 2 + 0.1, 0, -(b.width / 2 + 0.7)),
+          ),
+        };
+        final scene =
+            Scene(
+                sky: _bg,
+                fogNear: 150,
+                fogFar: 200,
+                ambient: 0xFF9098A0,
+                sunDirection: Vector3(-0.5, -1, -0.45),
+              )
+              ..root.add(floor)
+              ..root.add(c.root);
+        if (personAt != null) {
+          person.root
+            ..position = personAt
+            ..rotation = Quaternion.axisAngle(Vector3(0, 1, 0), yaw);
+          scene.root.add(person.root);
+        }
+        const fov = 14.0;
+        final cam = Camera(yaw: yaw, pitch: pitch, fov: fov, near: 0.1);
+        cam.position =
+            target -
+            cam.forward * (span / 2 / math.tan(fov / 2 * math.pi / 180));
+        canvas.save();
+        canvas.translate(x, top + label);
+        canvas.clipRect(ui.Rect.fromLTWH(0, 0, cw - 2, ch - 2));
+        renderer.paint(canvas, ui.Size(cw - 2, ch - 2), scene, cam, ps1);
+        canvas.restore();
+        renderer.clearCache();
+        c.dispose();
+      }
+      y += rowH * ((cells.length + cols - 1) ~/ cols);
+    }
+    final img = await rec.endRecording().toImage(w.round(), h.round());
+    final png = await img.toByteData(format: ui.ImageByteFormat.png);
+    File('$out/$file.png').writeAsBytesSync(png!.buffer.asUint8List());
+  }
   person.dispose();
 }

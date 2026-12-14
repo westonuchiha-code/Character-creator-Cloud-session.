@@ -24,6 +24,8 @@ class CarPiece {
     this.glass = false,
     this.mover,
     this.extra = false,
+    this.tint,
+    this.paint = false,
     Vector3? axle,
     this.unsprung = false,
     this.kingpin,
@@ -57,6 +59,13 @@ class CarPiece {
   /// Outside the size a car is measured by (door mirrors).
   final bool extra;
 
+  /// A see-through piece's own tint (null: the window glass's).
+  final int? tint;
+
+  /// A kit part that carries body paint: the finish is baked into it as
+  /// into the body's panels.
+  final bool paint;
+
   /// This piece moved by [by].
   CarPiece moved(Vector3 by) => CarPiece(
     name,
@@ -66,6 +75,8 @@ class CarPiece {
     glass: glass,
     mover: mover,
     extra: extra,
+    tint: tint,
+    paint: paint,
     axle: axle,
     unsprung: unsprung,
     kingpin: kingpin == null ? null : kingpin! + by,
@@ -297,6 +308,9 @@ const carSortSlack = 0.0005;
 /// would hide the cabin).
 const carGlass = Clear(tint: 0.8, cover: 0.04, edge: 0.4, shine: 0.3);
 
+/// A lamp's clear cover: nearly colourless, a glint across it.
+const carLens = Clear(tint: 0.35, cover: 0.05, edge: 0.5, shine: 0.45);
+
 /// Makes [model]'s texture and nodes. The car carries its own light
 /// (baked into its colours) unless [lit] asks for the scene's. Each
 /// moving part is its own node (named as its mount: 'door.right',
@@ -313,6 +327,14 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
     clear: carGlass,
     name: 'car glass',
   );
+  final tinted = <int, Surface>{};
+  Surface clear(int tint) => tinted[tint] ??= Surface(
+    color: tint,
+    lit: lit,
+    doubleSided: true,
+    clear: carLens,
+    name: 'car lens',
+  );
   final root = Node(name: 'car');
   final movers = <String, Node>{
     for (final m in model.movers)
@@ -327,7 +349,7 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
       Node(
         name: p.name,
         mesh: p.mesh,
-        material: p.glass ? glass : surface,
+        material: p.glass ? (p.tint == null ? glass : clear(p.tint!)) : surface,
         position: mover == null ? p.position.clone() : p.position - mover.pivot,
         sortGroup: carSortGroup,
         sortSlack: carSortSlack,

@@ -29,6 +29,7 @@ import 'hot_hatch_paint.dart';
 import '../design.dart';
 import '../model.dart';
 import '../mounts.dart';
+import '../parts/kit_build.dart' show KitSkin;
 
 import 'dart:typed_data';
 
@@ -61,10 +62,14 @@ class ModelledBody {
     required this.build,
     required this.paint,
     required this.mounts,
+    required this.skin,
   });
   final (List<CarPiece>, List<CarMover>) Function(Drive drive) build;
   final Uint32List Function(CarDesign d) paint;
   final List<CarMount> Function() mounts;
+
+  /// How kit parts painted with the body are skinned on it.
+  final KitSkin Function() skin;
 }
 
 /// The bodies modelled so far, by id (the rest are built as grey boxes).
@@ -73,5 +78,6 @@ const modelledBodies = <String, ModelledBody>{
     build: buildHotHatch,
     paint: paintHotHatch,
     mounts: hotHatchMounts,
+    skin: hatchKitSkin,
   ),
 };

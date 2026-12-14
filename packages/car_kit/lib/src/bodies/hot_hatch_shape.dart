@@ -38,6 +38,25 @@ abstract final class HatchShape {
   static double panelS(double y) =>
       0.032 + (y - panelY0) * 0.006 / (panelY1 - panelY0);
 
+  /// How far back the panel leans for each metre up.
+  static const panelLean = 0.006 / (panelY1 - panelY0);
+
+  /// The bumpers' sections, bottom to top: height, how far back from the
+  /// nose, the flat face's half width. Each ends on the side at the
+  /// corner ([cornerS], [tailCornerS]).
+  static const bumperFront = [
+    (base, 0.075, 0.49),
+    (0.215, 0.01, 0.545),
+    (0.445, 0.004, 0.55),
+    (crease, 0.04, 0.553),
+  ];
+  static const bumperRear = [
+    (base, 3.225, 0.5),
+    (0.2, 3.289, 0.575),
+    (0.445, length, 0.58),
+    (crease, 3.255, 0.583),
+  ];
+
   /// Its half width (the nose's flat face).
   static double panelZ(double y) =>
       0.55 - (y - panelY0) * 0.02 / (panelY1 - panelY0);
@@ -149,6 +168,9 @@ abstract final class HatchShape {
 
   /// The tail below the belt (the hatch's lower half, the lamp panels).
   static double tailS(double y) => 3.262 - (y - panelY0) * 0.04 / 0.386;
+
+  /// How far forward the tail leans for each metre up.
+  static const tailLean = 0.04 / 0.386;
 
   /// The tail's half width (its corners are chamfered, less so higher up).
   static double tailZ(double y) => 0.585 + (y - panelY0) * 0.07 / 0.386;

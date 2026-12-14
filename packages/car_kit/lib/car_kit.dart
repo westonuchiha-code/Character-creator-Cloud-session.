@@ -15,6 +15,9 @@ export 'src/mounts.dart';
 export 'src/paint/finish.dart'
     show Coat, PaintFinish, TrimStyle, TwoTone, bakeFinish, isPaintTexel;
 export 'src/paint/page.dart' show pageTexels;
+export 'src/parts/kit.dart';
+export 'src/parts/kit_build.dart' show KitSkin, buildKit, lensTint;
+export 'src/parts/kit_paint.dart' show paintKit;
 export 'src/parts/wheels.dart'
     show
         Brakes,

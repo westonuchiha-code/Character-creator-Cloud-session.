@@ -12,13 +12,15 @@ import '../design.dart';
 import '../paint/finish.dart';
 import '../paint/page.dart';
 import '../paint/tiles.dart';
+import '../parts/kit.dart';
+import '../parts/kit_paint.dart';
 import '../registry.dart';
 import 'hot_hatch_build.dart' show hatchPaintFrame;
 import 'hot_hatch_shape.dart';
 
 typedef _S = HatchShape;
 
-const _white = 0xFFFFFFFF, _amber = 0xFFF2A030, _red = 0xFFC8281C;
+const _white = 0xFFFFFFFF, _amber = 0xFFF2A030;
 const _hole = 0xFF131317, _chrome = 0xFFC4C8CE;
 
 /// Distance from ([px], [py]) to the segment a-b.
@@ -68,6 +70,10 @@ Uint32List paintHotHatch(CarDesign d) {
   final interior = col('interior'), accent = col('accent');
   final finish = PaintFinish.of(d), tone = TwoTone.of(d);
   final trimStyle = TrimStyle.of(d);
+  final kit = KitSpec.of(d);
+  final frontArt = kit.frontArt, rearArt = kit.rearArt;
+  const faceF = 0.553, faceR = 0.583;
+  double artV(double h) => (h - _S.base) / (_S.crease - _S.base);
   // The paint (panels on the enamel grain, bumpers on the plastic) and
   // the second colour.
   final coat = Coat(finish, paint);
@@ -237,10 +243,16 @@ Uint32List paintHotHatch(CarDesign d) {
     var c = lowAt(h).at(x, y, light, on: h < _S.crease ? plastic : null);
     if (h < _S.crease) {
       if (splitLine && (h - _S.split).abs() < 0.01) c = line(c);
-      if (a > 0.21 && a < 0.5 && h > 0.25 && h < 0.335) {
-        return (h > 0.283 && h < 0.302) ? accentAt(x, y) : _hole;
-      }
-      if (a < 0.3 && h > 0.165 && h < 0.2) return _hole;
+      // The bumper's intakes, as the kit's bumper has them.
+      final mark = bumperArtAt(
+        frontArt,
+        z / faceF,
+        artV(h),
+        x,
+        y,
+        accent: accentAt(x, y),
+      );
+      if (mark != null) return mark;
       if ((h - _S.crease).abs() < 0.01) c = line(c);
       return c;
     }
@@ -255,7 +267,7 @@ Uint32List paintHotHatch(CarDesign d) {
           a < _S.grilleZ + 0.024 &&
           h > _S.grilleY0 - 0.02 &&
           h < _S.grilleY1 + 0.02;
-      if (lamp || slot) return trimAt(x, y);
+      if (lamp || (slot && kit.grilleSurround)) return trimAt(x, y);
     }
     return c;
   });
@@ -270,8 +282,15 @@ Uint32List paintHotHatch(CarDesign d) {
     const tx = 2 * w2 / 64;
     if (h < _S.crease) {
       if (splitLine && (h - _S.split).abs() < 0.011) c = line(c);
-      if (z < -0.33 && z > -0.45 && h < 0.2) return _hole;
-      if (a > 0.4 && a < 0.52 && h > 0.385 && h < 0.43) return _red;
+      final mark = bumperArtAt(
+        rearArt,
+        z / faceR,
+        artV(h),
+        x,
+        y,
+        accent: accentAt(x, y),
+      );
+      if (mark != null) return mark;
       if ((h - _S.crease).abs() < 0.011) c = line(c);
       return c;
     }
@@ -296,39 +315,7 @@ Uint32List paintHotHatch(CarDesign d) {
     return c;
   });
 
-  // The headlamp: indicator at its outer end, a fluted reflector.
-  page.fill(Atlas.head, (x, y, u, v) {
-    final tx = x - Atlas.head.x.toInt(), ty = y - Atlas.head.y.toInt();
-    if (tx == 0 || ty == 0 || tx == 31 || ty == 15) return 0xFF8A9098;
-    if (tx < 9) return tx.isEven ? _amber : shade(_amber, 0.82);
-    if (tx == 9) return 0xFF8A9098;
-    final dx = (tx - 20.5) / 9, dy = (ty - 7.5) / 6;
-    final r = dx * dx + dy * dy;
-    if (r < 0.08) return _white;
-    var c = r < 0.45 ? 0xFFF4F6F8 : 0xFFD4DAE0;
-    if (tx % 3 == 0) c = shade(c, 0.86);
-    if (ty > 11) c = shade(c, 0.9);
-    return c;
-  });
-  // The tail lamp: indicator, tail and brake, reverse.
-  page.fill(Atlas.tail, (x, y, u, v) {
-    final tx = x - Atlas.tail.x.toInt(), ty = y - Atlas.tail.y.toInt();
-    if (tx == 0 || ty == 0 || tx == 15 || ty == 23) return 0xFF3A1414;
-    var c = ty < 7 ? _amber : (ty < 18 ? _red : 0xFFE4E4E0);
-    if (ty == 7 || ty == 18) return shade(c, 0.55);
-    if (tx % 3 == 0 || ty % 3 == 1) c = shade(c, 0.86);
-    if (ty > 8 && ty < 17 && tx > 4 && tx < 11 && (tx + ty).isEven) {
-      c = mix(c, _white, 0.25);
-    }
-    return c;
-  });
-  page.fill(Atlas.grille, (x, y, u, v) {
-    final ty = y - Atlas.grille.y.toInt();
-    if (ty % 3 != 1) return _hole;
-    return trimStyle == TrimStyle.plastic
-        ? plastic.tint(mix(trim, 0xFF50545A, 0.45), x, y, 0.1)
-        : trimAt(x, y);
-  });
+  // (The lamps' and the grille's tiles are the kit's: parts/kit_paint.dart.)
   // A plain plate: no letters until the owner types them.
   page.fill(Atlas.plate, (x, y, u, v) {
     final tx = x - Atlas.plate.x.toInt(), ty = y - Atlas.plate.y.toInt();

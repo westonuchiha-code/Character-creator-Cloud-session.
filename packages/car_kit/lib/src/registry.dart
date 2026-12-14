@@ -10,6 +10,7 @@ import 'body_mounts.dart';
 import 'design.dart';
 import 'mounts.dart';
 import 'paint/finish.dart';
+import 'parts/kit.dart';
 import 'parts/wheels.dart';
 
 /// One choice in a slot.
@@ -20,6 +21,7 @@ class CarOption {
     this.note = '',
     this.needs = const {},
     this.bodies = const [],
+    this.fit,
   });
   final String id, label, note;
 
@@ -28,6 +30,10 @@ class CarOption {
 
   /// Only on these bodies (empty: any that has its [needs]).
   final List<String> bodies;
+
+  /// Why it cannot go on a body with these mounts, measured from them
+  /// (null: it fits; no check: it fits wherever its [needs] are).
+  final String? Function(CarMounts mounts)? fit;
 }
 
 /// A slot: one thing to choose.
@@ -150,6 +156,9 @@ String mountNeed(MountKind k) => switch (k) {
 abstract final class CarKit {
   static const areas = [
     CarArea('body', 'Body', 'side'),
+    CarArea('front', 'Front', 'front'),
+    CarArea('rear', 'Rear', 'back'),
+    CarArea('lights', 'Lights', 'front'),
     CarArea('wheels', 'Wheels', 'wheel'),
     CarArea('paint', 'Paint', 'full'),
   ];
@@ -172,8 +181,111 @@ abstract final class CarKit {
       area: 'body',
       keep: true,
     ),
+    ...kitSlots,
     ...wheelSlots,
     ...paintSlots,
+  ];
+
+  static CarOption _kit(
+    Enum e,
+    String label,
+    String note, {
+    Set<MountKind> needs = const {},
+    String? Function(CarMounts)? fit,
+  }) => CarOption(e.name, label, note: note, needs: needs, fit: fit);
+
+  /// The front and rear kits' slots (parts/kit.dart). Each part reads
+  /// only the body's mounts; what a body has no room for says why.
+  static final List<CarSlot> kitSlots = [
+    CarSlot(FrontBumper.slot, 'Front bumper', [
+      for (final b in FrontBumper.values)
+        _kit(
+          b,
+          b.label,
+          b.note,
+          needs: const {MountKind.bumperF},
+          fit: b == FrontBumper.rally || b == FrontBumper.winch
+              ? fitTallFront
+              : null,
+        ),
+    ], area: 'front'),
+    CarSlot(Grille.slot, 'Grille', [
+      for (final g in Grille.values)
+        _kit(
+          g,
+          g.label,
+          g.note,
+          needs: const {MountKind.grille},
+          fit: g == Grille.intercooler ? fitIntercooler : null,
+        ),
+    ], area: 'front'),
+    CarSlot(TowHook.slot, 'Tow hook', [
+      for (final h in TowHook.values)
+        _kit(
+          h,
+          h.label,
+          h.note,
+          needs: h == TowHook.none ? const {} : const {MountKind.bumperF},
+        ),
+    ], area: 'front'),
+    CarSlot(Headlights.slot, 'Headlights', [
+      for (final h in Headlights.values)
+        _kit(
+          h,
+          h.label,
+          h.note,
+          needs: const {MountKind.headSocket},
+          fit: h == Headlights.roundTwin ? fitTwinLamps : null,
+        ),
+    ], area: 'lights'),
+    CarSlot(LightCovers.slot, 'Light covers', [
+      for (final c in LightCovers.values)
+        _kit(
+          c,
+          c.label,
+          c.note,
+          needs: c == LightCovers.none
+              ? const {}
+              : const {MountKind.headSocket},
+        ),
+    ], area: 'lights'),
+    CarSlot(FogLamps.slot, 'Fog lamps', [
+      for (final f in FogLamps.values)
+        _kit(
+          f,
+          f.label,
+          f.note,
+          needs: f == FogLamps.none ? const {} : const {MountKind.bumperF},
+          fit: f == FogLamps.rallyPods ? fitPods : null,
+        ),
+    ], area: 'lights'),
+    CarSlot(Taillights.slot, 'Taillights', [
+      for (final t in Taillights.values)
+        _kit(t, t.label, t.note, needs: const {MountKind.tailSocket}),
+    ], area: 'lights'),
+    CarSlot(RearBumper.slot, 'Rear bumper', [
+      for (final b in RearBumper.values)
+        _kit(
+          b,
+          b.label,
+          b.note,
+          needs: const {MountKind.bumperR},
+          fit: b == RearBumper.step ? fitTallRear : null,
+        ),
+    ], area: 'rear'),
+    CarSlot(Exhaust.slot, 'Exhaust', [
+      for (final e in Exhaust.values)
+        _kit(
+          e,
+          e.label,
+          e.note,
+          needs: {
+            MountKind.exhaust,
+            if (e == Exhaust.sideExit) MountKind.sill,
+            if (e == Exhaust.highExit) MountKind.arch,
+          },
+        ),
+    ], area: 'rear'),
   ];
 
   /// The paint's slots (paint/finish.dart); its colours are [channels].
@@ -563,8 +675,11 @@ abstract final class CarKit {
     for (final k in o.needs) {
       if (!m.has(k)) return 'Needs ${mountNeed(k)}';
     }
-    return null;
+    return o.fit?.call(m);
   }
+
+  /// [d]'s front and rear kit choices.
+  static KitSpec kitOf(CarDesign d) => KitSpec.of(d);
 
   /// The body [d] is built on.
   static CarBody bodyOf(CarDesign d) => carBody(d.body) ?? carBodies.first;

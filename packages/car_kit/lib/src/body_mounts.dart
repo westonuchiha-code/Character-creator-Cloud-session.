@@ -60,23 +60,35 @@ CarMounts mountsFor(CarBody b, Drive drive) {
   List<Vector3> across(double x, double y) => [
     for (var i = 0; i <= 4; i++) Vector3(x, y, -w2 + b.width * i / 4),
   ];
+  // A box's bumpers are part of it (`own`): a flat face up to under the
+  // lamps.
+  List<BumperSection> face(double x, double sign, double top) => [
+    for (final y in [clr, top])
+      BumperSection(y, sign * x, w2, Vector3(x, y, w2)),
+  ];
+  double bumperTop(double lampY) =>
+      math.min(clr + 0.3, math.max(clr + 0.08, lampY));
+  final bumperTopF = bumperTop(headY - 0.075);
+  final bumperTopR = bumperTop(tailY - 0.085);
   out
     ..add(
-      LineMount(
+      BumperMount(
         MountKind.bumperF,
-        CarSide.centre,
         line: across(b.x(0), clr + 0.12),
         outward: front,
         groundHeight: clr,
+        sections: face(b.x(0), 1, bumperTopF),
+        own: true,
       ),
     )
     ..add(
-      LineMount(
+      BumperMount(
         MountKind.bumperR,
-        CarSide.centre,
         line: across(b.x(l), clr + 0.12),
         outward: back,
         groundHeight: clr,
+        sections: face(b.x(l), -1, bumperTopR),
+        own: true,
       ),
     )
     ..add(

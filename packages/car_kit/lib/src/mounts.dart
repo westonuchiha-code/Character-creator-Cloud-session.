@@ -157,6 +157,7 @@ class OpeningMount extends CarMount {
     required this.height,
     required this.facing,
     this.depth = 0,
+    this.lean = 0,
   });
 
   /// The opening's middle on the body's surface.
@@ -171,6 +172,10 @@ class OpeningMount extends CarMount {
   /// How far a lens may sit back behind the rim (0: flat).
   final double depth;
 
+  /// How the surface leans: how far it moves along [facing] for each
+  /// metre up (a nose that leans back: below 0).
+  final double lean;
+
   @override
   List<Vector3> get points => [centre];
 
@@ -183,6 +188,7 @@ class OpeningMount extends CarMount {
     height: height,
     facing: _mz(facing),
     depth: depth,
+    lean: lean,
   );
 }
 
@@ -225,6 +231,48 @@ class LineMount extends CarMount {
     outward: _mz(outward),
     groundHeight: groundHeight,
   );
+}
+
+/// One height of a bumper's section: where its flat face is and where it
+/// ends on the body's side.
+class BumperSection {
+  const BumperSection(this.y, this.out, this.half, this.end);
+
+  /// Its height above the ground.
+  final double y;
+
+  /// How far along the bumper's `outward` its flat face is (the front
+  /// bumper's: car x; the rear's: minus car x).
+  final double out;
+
+  /// The flat face's half width.
+  final double half;
+
+  /// Where it meets the body's side, on the right (the left mirrors it).
+  final Vector3 end;
+}
+
+/// A bumper: its line, and the body's own section there, bottom to top,
+/// so a bumper, a lip or a bar grows from the body's lines.
+class BumperMount extends LineMount {
+  const BumperMount(
+    MountKind kind, {
+    required super.line,
+    required super.outward,
+    required this.sections,
+    super.groundHeight,
+    this.own = false,
+  }) : super(kind, CarSide.centre);
+
+  /// The stock bumper's section, bottom to top.
+  final List<BumperSection> sections;
+
+  /// The body draws its own bumper there (a grey box): a kit bumper is
+  /// laid over it; else the kit builds the bumper.
+  final bool own;
+
+  @override
+  BumperMount mirrored() => this;
 }
 
 /// A wheel arch: the wheel's space.

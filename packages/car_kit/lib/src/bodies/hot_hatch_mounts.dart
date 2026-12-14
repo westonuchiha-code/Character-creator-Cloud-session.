@@ -32,6 +32,7 @@ List<CarMount> hotHatchMounts() {
       height: _S.headY1 - _S.headY0,
       facing: front,
       depth: _S.socketDepth,
+      lean: -_S.panelLean,
     ),
   );
   const ty = (_S.tailY0 + _S.tailY1) / 2, tz = (_S.tailZ0 + _S.tailZ1) / 2;
@@ -44,6 +45,7 @@ List<CarMount> hotHatchMounts() {
       height: _S.tailY1 - _S.tailY0,
       facing: back,
       depth: _S.socketDepth,
+      lean: -_S.tailLean,
     ),
   );
   const gy = (_S.grilleY0 + _S.grilleY1) / 2;
@@ -56,17 +58,30 @@ List<CarMount> hotHatchMounts() {
       height: _S.grilleY1 - _S.grilleY0,
       facing: front,
       depth: _S.grilleDepth,
+      lean: -_S.panelLean,
     ),
   );
 
   // Bumpers: the body's section at the middle of each bumper's face,
   // side to side round the chamfered corners.
   const by = 0.33;
+  List<BumperSection> sections(
+    List<(double, double, double)> rings,
+    double end,
+    double sign,
+  ) => [
+    for (final (y, s, half) in rings)
+      BumperSection(
+        y,
+        sign * (_S.length / 2 - s),
+        half,
+        _S.at(end, y, _S.sideZ(end, y)),
+      ),
+  ];
   out
     ..add(
-      LineMount(
+      BumperMount(
         MountKind.bumperF,
-        CarSide.centre,
         line: [
           _S.at(_S.cornerS, by, -_S.sideZ(_S.cornerS, by)),
           _S.at(0.004, by, -0.55),
@@ -76,12 +91,12 @@ List<CarMount> hotHatchMounts() {
         ],
         outward: front,
         groundHeight: _S.base,
+        sections: sections(_S.bumperFront, _S.cornerS, 1),
       ),
     )
     ..add(
-      LineMount(
+      BumperMount(
         MountKind.bumperR,
-        CarSide.centre,
         line: [
           _S.at(_S.tailCornerS, by, -_S.sideZ(_S.tailCornerS, by)),
           _S.at(_S.length, by, -0.58),
@@ -91,6 +106,7 @@ List<CarMount> hotHatchMounts() {
         ],
         outward: back,
         groundHeight: _S.base,
+        sections: sections(_S.bumperRear, _S.tailCornerS, -1),
       ),
     )
     ..add(
