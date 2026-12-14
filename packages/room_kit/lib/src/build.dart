@@ -1705,10 +1705,11 @@ Mesh _merge(
           b = m.indices[t * 3 + 1],
           cc = m.indices[t * 3 + 2];
       final n = ns[a];
-      // (Hidden: all three corners inside one other box.)
+      // (Hidden: all three corners inside one other box; a clear one
+      // hides nothing: a clear colourway's shell shows what is inside.)
       var hidden = false;
       for (final (o, inv) in boxes) {
-        if (identical(o, p)) continue;
+        if (identical(o, p) || o.group == 'clear') continue;
         final h = o.half! + Vector3.all(1e-4);
         hidden = true;
         for (final v in [vs[a], vs[b], vs[cc]]) {

@@ -30,6 +30,7 @@ import 'vinyl_objects.dart' show vinylColourways, vinylSlots;
 import 'cleartech_objects.dart' show cleartechColourways, cleartechSlots;
 import 'vintage_objects.dart' show vintageColourways, vintageSlots;
 import 'home_objects.dart' show homeColourways, homeSlots;
+import 'office_objects.dart' show officeColourways, officeSlots;
 import 'catalogue.dart';
 import 'photo_tiles.dart';
 import 'pack_art.dart' show to15;
@@ -415,6 +416,7 @@ List<ColourSlot> colourSlotsOf(RoomObjectType t) => _slots[t.id] ??= () {
   if (cleartechSlots[t.id] case final own?) return own;
   if (vintageSlots[t.id] case final own?) return own;
   if (homeSlots[t.id] case final own?) return own;
+  if (officeSlots[t.id] case final own?) return own;
   final area = <int, double>{};
   for (final p in t.shape().parts) {
     if (!_paintable(p)) continue;
@@ -516,6 +518,9 @@ List<RoomColourway> colourwaysOf(RoomObjectType t) => _ways[t.id] ??= () {
     return [originalColourway, ...own];
   }
   if (homeColourways[t.id] case final own?) {
+    return [originalColourway, ...own];
+  }
+  if (officeColourways[t.id] case final own?) {
     return [originalColourway, ...own];
   }
   if (colourSlotsOf(t).isEmpty) return const [originalColourway];

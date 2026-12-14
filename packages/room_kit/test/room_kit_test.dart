@@ -316,6 +316,7 @@ void main() {
             cleartechObjects.length -
             vintageObjects.length -
             homeObjects.length -
+            officeObjects.length -
             decalObjects.length -
             logicObjects.length -
             rideObjects.length -

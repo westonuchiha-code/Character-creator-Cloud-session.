@@ -32,6 +32,7 @@ import 'vinyl_art.dart' show vinylTextures;
 import 'cleartech_art.dart' show cleartechTextures;
 import 'vintage_art.dart' show vintageTextures;
 import 'home_art.dart' show homeTextures;
+import 'office_art.dart' show officeTextures;
 import 'ob_boombox_object.dart' show obTextures;
 import 'photo_tiles.dart' show photoTextures;
 import 'pond_objects.dart' show pondTextures;
@@ -370,6 +371,8 @@ final Map<String, RoomTexture> roomTextures = {
   ...vintageTextures,
   // The home objects' (home_art.dart).
   ...homeTextures,
+  // The office objects' (office_art.dart).
+  ...officeTextures,
   // The kitchen's and the garage's (kg_art.dart).
   ..._kgTextures,
   ...obTextures,
