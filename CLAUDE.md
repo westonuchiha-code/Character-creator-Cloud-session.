@@ -576,6 +576,10 @@ installed). Windows builds must be verified on a Windows machine or in CI
   with a changeable cover picture; spiky balls needed 3-4 models, not a family.
 
 **HOW THE OWNER LIKES TO WORK (owner, 2026-12-11 to 2026-12-13):**
+- **No reference photos, no model (owner, 2026-12-14):** the world has one
+  time-period aesthetic, set by the owner's reference photos. Never build a room
+  object, car part or other art from general knowledge: only from the owner's photos
+  for it (review/refs/). If there are none, ask for them and wait.
 - **Progress updates (owner, 2026-12-14, said many times):** while a job runs, keep
   the owner informed without being asked. The moment an agent has anything to show
   (a first sheet, a finished piece, a status change), send it with a line of status.
