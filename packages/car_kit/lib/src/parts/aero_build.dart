@@ -974,8 +974,11 @@ class _Aero {
         for (final p in front) p.z,
         for (final p in rear) p.z,
       }.where((z) => z.abs() <= half + 1e-9).toList()..sort();
+      // (Its ends a little in from the lid's: their caps would lie in
+      // the lid's own sides.)
       final at = [
-        for (final v in _cut([for (final z in zs) Vector3(z, 0, 0)], 0.62)) v.x,
+        for (final v in _cut([for (final z in zs) Vector3(z, 0, 0)], 0.62))
+          v.x.clamp(-half + 0.004, half - 0.004),
       ];
       final duck = a.wing == Wing.ducktail;
       List<Vector3> section(double z) {
