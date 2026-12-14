@@ -1,3 +1,18 @@
+**MODEL SPLIT, THE MOST IMPORTANT RULE FOR THE BUDGET (owner, 2026-12-14). Check it before EVERY agent.**
+Fable costs about 20 times what Opus costs: Opus could run every test 20 times
+for the price of Fable running it once. Whether the month's goal is met depends
+on following this.
+- **Fable:** ONLY the art itself (a shape, a face, a texture look), or extremely
+  hard code Opus has failed at. Never tests, fitting checks, sheets, saving or
+  simple fixes. Every Fable job needs the owner's yes first.
+- **Opus:** the normal coding: fitting parts, systems, tools, fixes.
+- **Sonnet:** running tests, making sheets and screenshots, saving (commits), simple fixes.
+- **Haiku:** the simplest jobs.
+- **Split every job by these roles.** Example: the Farm Truck. Fable makes only the
+  shell and stops; Opus fits the parts; Sonnet runs the tests, makes the sheets and
+  commits. I gave Fable the whole truck job, tests included. The engine bay went the
+  same way, and that is a big part of why it cost so much.
+
 **FIRST: read ALL of PLAN.md before doing anything, every time, and update it every time anything is done. Work only from that list (owner, 2026-12-14).**
 
 ## PLAYBOOK: HOW TO WORK FOR THE OWNER (read before every reply and every job)
