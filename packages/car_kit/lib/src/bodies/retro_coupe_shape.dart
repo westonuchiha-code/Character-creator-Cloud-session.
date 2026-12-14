@@ -110,7 +110,7 @@ final retroCoupeShape = Shape(
   exhaustZ: -0.33,
   bay: (2.48, 2.9, 0.2, 0.64, 0.42),
   noseBox: (0.17, 0.8, 0.3, 0.7, 0.42),
-  mirror: (0.42, 0.765),
+  mirror: (0.42, 0.8),
   wrapF: 0.19,
   wrapR: 2.86,
   strip: false,
