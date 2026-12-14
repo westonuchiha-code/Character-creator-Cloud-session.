@@ -1,17 +1,17 @@
-**MODEL SPLIT, THE MOST IMPORTANT RULE FOR THE BUDGET (owner, 2026-12-14). Check it before EVERY agent.**
-Fable costs about 20 times what Opus costs: Opus could run every test 20 times
-for the price of Fable running it once. Whether the month's goal is met depends
-on following this.
-- **Fable:** ONLY the art itself (a shape, a face, a texture look), or extremely
-  hard code Opus has failed at. Never tests, fitting checks, sheets, saving or
-  simple fixes. Every Fable job needs the owner's yes first.
-- **Opus:** the normal coding: fitting parts, systems, tools, fixes.
-- **Sonnet:** running tests, making sheets and screenshots, saving (commits), simple fixes.
-- **Haiku:** the simplest jobs.
-- **Split every job by these roles.** Example: the Farm Truck. Fable makes only the
-  shell and stops; Opus fits the parts; Sonnet runs the tests, makes the sheets and
-  commits. I gave Fable the whole truck job, tests included. The engine bay went the
-  same way, and that is a big part of why it cost so much.
+**Follow WHO DOES WHAT for every agent (owner, 2026-12-14). Fable needs the owner's yes every time.**
+
+**WHO DOES WHAT (owner's rule, 2026-12-13; spend tokens where they count):**
+- **Fable:** only artwork, extremely complicated code, or fixing what Opus can't fix.
+  Simple everyday objects whose look is basically fixed (a box, dice, a crate)
+  go to Opus first; Fable only if Opus's result isn't good enough.
+- **Opus:** the medium-level work (most coding, features, tools).
+- **Sonnet:** the cheap workhorse. Use it wherever and whenever it can do the job.
+- **Haiku:** even cheaper. Use it whenever the job is easy enough that its
+  work won't need proofreading afterwards.
+- **ChatGPT:** free to the owner. Use it for art ideas and research: write the
+  prompt as a file, tell it exactly what this session can't reach (Wikimedia
+  and others are blocked) and how to deliver (e.g. images in one zip, never links).
+- **Main session:** stays free to talk to the owner; agents do the work in the background.
 
 **FIRST: read ALL of PLAN.md before doing anything, every time, and update it every time anything is done. Work only from that list (owner, 2026-12-14).**
 
@@ -676,19 +676,6 @@ installed). Windows builds must be verified on a Windows machine or in CI
   words is not a go-ahead: the rest usually changes the plan. Act on all of it.
 - When the owner asks a question, just answer it. Don't tack on an offer or
   "should I...?" about where it might lead: a stray yes starts unwanted work.
-
-**WHO DOES WHAT (owner's rule, 2026-12-13; spend tokens where they count):**
-- **Fable:** only artwork, extremely complicated code, or fixing what Opus can't fix.
-  Simple everyday objects whose look is basically fixed (a box, dice, a crate)
-  go to Opus first; Fable only if Opus's result isn't good enough.
-- **Opus:** the medium-level work (most coding, features, tools).
-- **Sonnet:** the cheap workhorse. Use it wherever and whenever it can do the job.
-- **Haiku:** even cheaper. Use it whenever the job is easy enough that its
-  work won't need proofreading afterwards.
-- **ChatGPT:** free to the owner. Use it for art ideas and research: write the
-  prompt as a file, tell it exactly what this session can't reach (Wikimedia
-  and others are blocked) and how to deliver (e.g. images in one zip, never links).
-- **Main session:** stays free to talk to the owner; agents do the work in the background.
 
 **PROJECT DIRECTION (owner, 2026-12-11 and 2026-12-13):**
 - The creator engines are the product: a tool suite that makes a big share of
