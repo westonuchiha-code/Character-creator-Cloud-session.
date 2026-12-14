@@ -486,9 +486,15 @@ class _Kit {
         final shine = Mapped(
           (p) => Atlas.bar.at(0.5, (yc + hb - p.y) / (2 * hb)),
         );
+        // (Its ends turn back round the corners, unless so short a turn
+        // is sharper than the bar is deep: it would twist.)
+        final along = (mz(corner) - corner).normalized();
+        final last = corner - wrap;
+        final bend = math.acos((last.normalized().dot(along)).clamp(-1.0, 1.0));
+        final turns = last.length > deep * math.tan(bend / 2) + 0.004;
         sweep(
           f('bumper.front.bar'),
-          [wrap, corner, mz(corner), mz(wrap)],
+          [if (turns) wrap, corner, mz(corner), if (turns) mz(wrap)],
           _up,
           [
             (a0 - deep, -hb),
