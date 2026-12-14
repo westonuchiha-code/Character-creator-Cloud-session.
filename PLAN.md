@@ -142,6 +142,7 @@ no extras nobody asked for; pictures sent as soon as they exist.
   wt-utensilmoves), gear/shield holding fixes, the vape wand moves, and more.
 
 ## Status log (newest first)
+- 2026-12-14: Retro Coupe design a13720b (branch worktree-agent-abe623d1ca72eb96e). All 7 designs saved: Kei Van 0240cad + Tall Wagon bb2c2d1 on main; Micro Van dd490cf, Kei 4x4 ab1d6cf, Gullwing 81ada64, Roadster 3a416a7, Retro Coupe a13720b on their worktree branches (to merge into main).
 - 2026-12-14: Tall Wagon design bb2c2d1 (on main). Roadster design 3a416a7 (branch worktree-agent-aea2eb4ca1a90b9d0; added DeckRear, Shape.boot, Shape.sideVent; known fails: arches vs stock wheel, half roll cage room, retro seat order, front flares + classic mirror order). No test lists for Tall Wagon/4x4.
 - 2026-12-14: Kei 4x4 design ab1d6cf (branch worktree-agent-abd5b21ec7cae6e60), no shell changes, no test list. Owner asked to cut Fable usage: Tall Wagon, Roadster, 4x4 told to wrap up; the wrap-up message to Gullwing + Retro Coupe was blocked by auto mode, asked the owner.
 - 2026-12-14: Micro Van design dd490cf (branch worktree-agent-aaf4f2e1898e825dc), 6 non-flush tests fail, flush tests not finished; added Shape.frontTub. Worktrees may have started on an old commit: check each branch base before merging.
