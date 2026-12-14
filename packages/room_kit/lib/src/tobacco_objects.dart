@@ -305,6 +305,15 @@ void _cigLit(ShapeKit k) =>
 void _cigButt(ShapeKit k) =>
     _add(k, _cigarette(0.03, 'butt'), _at(-0.017, 0, 0, 0.6));
 
+/// A stubbed-out butt's length (mouth end to the crushed end), metres.
+const cigButtLength = 0.0355;
+
+/// A stubbed-out butt (the cigarette butt's) into [k], moved by [m]: it
+/// lies along x on y = 0, its mouth end at x = 0 ([cigButtLength] long).
+/// Its swap is the white tip (the ashtrays put butts in theirs).
+void addCigaretteButt(ShapeKit k, Matrix4 m) =>
+    _add(k, _cigarette(0.03, 'butt'), m);
+
 // ---------------------------------------------------------------- cigar
 
 /// A corona's radius; its band (14 mm wide, standing 0.45 mm proud).

@@ -310,6 +310,7 @@ void main() {
             sodaObjects.length -
             tapeObjects.length -
             lighterObjects.length -
+            ashtrayObjects.length -
             decalObjects.length -
             logicObjects.length -
             rideObjects.length -

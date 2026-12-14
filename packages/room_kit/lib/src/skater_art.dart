@@ -26,6 +26,7 @@ import 'tobacco_art.dart' show tobaccoTextures;
 import 'soda_art.dart' show sodaTextures;
 import 'tape_art.dart' show tapeTextures;
 import 'lighter_art.dart' show lighterTextures;
+import 'ashtray_art.dart' show ashtrayTextures;
 import 'ob_boombox_object.dart' show obTextures;
 import 'photo_tiles.dart' show photoTextures;
 import 'pond_objects.dart' show pondTextures;
@@ -352,6 +353,8 @@ final Map<String, RoomTexture> roomTextures = {
   ...tapeTextures,
   // The lighters' pictures (lighter_art.dart).
   ...lighterTextures,
+  // The ashtrays' pictures (ashtray_art.dart).
+  ...ashtrayTextures,
   // The kitchen's and the garage's (kg_art.dart).
   ..._kgTextures,
   ...obTextures,
