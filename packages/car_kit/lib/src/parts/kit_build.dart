@@ -1016,15 +1016,18 @@ class _Kit {
       case TowHook.none:
         return;
       case TowHook.strap:
-        // A webbing loop, hanging a little.
+        // A webbing loop, hanging a little; its two ends on the face at
+        // their own heights (a sloping chin).
+        Vector3 end(double dy) =>
+            b.p(_sectionAt(face, y + dy).out + flushGap, y + dy, z);
         sweep(
           h,
           [
-            p(0, 0.014),
+            end(0.014),
             p(0.06, 0.012),
             p(0.088, -0.004),
             p(0.06, -0.02),
-            p(0, -0.014),
+            end(-0.014),
           ],
           ref,
           _rect(-0.003, 0.003, -0.019, 0.019),

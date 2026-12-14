@@ -510,13 +510,22 @@ class SeatSpot {
     required this.hip,
     required this.cushionY,
     required this.driver,
+    this.floorY,
   });
   final Vector3 hip;
   final double cushionY;
   final bool driver;
 
-  SeatSpot mirrored() =>
-      SeatSpot(hip: _mz(hip), cushionY: cushionY, driver: driver);
+  /// The floor this seat stands on where it is not the cabin's (a step
+  /// over the wheels); null: the cabin's.
+  final double? floorY;
+
+  SeatSpot mirrored() => SeatSpot(
+    hip: _mz(hip),
+    cushionY: cushionY,
+    driver: driver,
+    floorY: floorY,
+  );
 }
 
 /// The cabin: floor, seats, steering column, pedal box and headroom, and

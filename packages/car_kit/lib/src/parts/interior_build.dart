@@ -160,6 +160,10 @@ class _Interior {
   late final rear = rearRow(c);
   double get floor => c.floorY + 0.0006;
 
+  /// The floor under [spot] (a step it stands on, or the cabin's).
+  double floorOf(SeatSpot spot) =>
+      spot.floorY == null ? floor : spot.floorY! + 0.0006;
+
   /// The middle of the front row, across.
   late final double mid = front.length < 2
       ? front.first.hip.z - d * (s.seats.half + 0.12)
@@ -245,7 +249,10 @@ class _Interior {
     double arm = 0,
     bool fixed = false,
     double swing = 0,
+    double? on,
   }) {
+    // (The floor it stands on.)
+    final floor = on ?? this.floor;
     final cu = f('seat.$id');
     Vector3 p(double fx, double y, double z) => Vector3(hx + fx, y, zc + z);
     // (A low cabin's cushion is thinner: it stands on the floor, and
@@ -516,6 +523,7 @@ class _Interior {
         yc,
         st.recline,
         swing: st.maxRecline - st.recline,
+        on: floorOf(front.first),
       );
       for (final spot in front) {
         seats.add(_spot(spot, 0, st, 'front', pivot));
@@ -578,6 +586,7 @@ class _Interior {
         swing: st.maxRecline - st.recline,
         harness: harness,
         arm: st == Seats.captain ? (spot.hip.z >= mid ? -1 : 1) : 0,
+        on: floorOf(spot),
       );
       seats.add(_spot(spot, 0, st, id, pivot));
     }
@@ -586,7 +595,7 @@ class _Interior {
   /// How much lower than the body's own seat [st] sits (a deep bucket),
   /// as far as the floor leaves room.
   double _sink(SeatSpot spot, Seats st) =>
-      math.max(0, math.min(st.sink, spot.cushionY - floor - 0.03));
+      math.max(0, math.min(st.sink, spot.cushionY - floorOf(spot) - 0.03));
 
   CarSeat _spot(SeatSpot spot, int row, Seats st, String piece, Vector3 pivot) {
     final side = spot.hip.z >= mid ? 'right' : 'left';
@@ -632,6 +641,7 @@ class _Interior {
           yc,
           rearLean,
           fixed: true,
+          on: floorOf(rear.first),
         );
         for (final spot in rear) {
           seats.add(

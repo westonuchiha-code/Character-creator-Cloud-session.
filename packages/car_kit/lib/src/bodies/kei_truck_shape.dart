@@ -1,0 +1,86 @@
+/// The Farm Truck's shape: a cab-over kei truck of the '70s-'80s, our
+/// own (the blueprint's size: ad8480ed). A flat upright face with two
+/// lamps and a slot between them over a small bumper, a short cab with
+/// the front wheels under the doors, and behind it a low-sided bed with
+/// a tailgate over a narrow lamp panel, a guard frame behind the cab.
+library;
+
+import 'kei_truck.dart';
+import 'shell.dart';
+
+final keiTruckShape = Shape(
+  body: keiTruck,
+  base: 0.27,
+  crease: 0.47,
+  nose: const [(0.474, 0.03, 0.55), (0.78, 0.036, 0.578), (0.99, 0.065, 0.6)],
+  bumperFront: const [
+    (0.27, 0.04, 0.5),
+    (0.3, 0.012, 0.54),
+    (0.445, 0.006, 0.545),
+    (0.47, 0.035, 0.548),
+  ],
+  bumperRear: const [
+    (0.27, 2.96, 0.51),
+    (0.3, 2.985, 0.555),
+    (0.445, 2.995, 0.56),
+    (0.47, 2.968, 0.563),
+  ],
+  cornerS: 0.11,
+  tailCornerS: 2.9,
+  head: (z0: 0.36, z1: 0.52, y0: 0.6, y1: 0.73),
+  grille: (z: 0.24, y0: 0.63, y1: 0.7),
+  cowlS: 0.065,
+  cowlY: 0.99,
+  headerS: 0.3,
+  headerY: 1.555,
+  belt: const [(0.065, 0.99), (1.105, 0.99)],
+  tuck: 0.015,
+  frontAxle: 0.705,
+  rearAxle: 2.435,
+  archR: 0.3,
+  hubY: 0.265,
+  wellZ: 0.445,
+  doors: const [ShellDoor(0.19, 1.02, y0: 0.6, topS: 0.36)],
+  sillY: 0.33,
+  glassZ0: 0.6,
+  tumble: 0.045,
+  roofEdgeY: 1.53,
+  roof: const [(0.3, 1.555), (0.47, 1.6), (0.7, 1.61), (1.105, 1.604)],
+  roofFlatZ: 0.47,
+  rear: const BedRear(
+    s0: 1.125,
+    floorY: 0.655,
+    railY: 0.93,
+    window: (z0: 0, z1: 0.4, y0: 1.09, y1: 1.44),
+    lid: (1.2, 1.8, 0.47),
+  ),
+  tail: const [(0.474, 2.972, 0.565), (0.65, 2.968, 0.575)],
+  tailLamp: (z0: 0.36, z1: 0.54, y0: 0.5, y1: 0.61),
+  rearFootS: 1.105,
+  rearFootY: 0.99,
+  backTopS: 1.105,
+  cabin: const ShellCabin(
+    floorY: 0.5,
+    headlinerY: 1.525,
+    trimZ: 0.52,
+    bulkheadS: 0.085,
+    endS: 1.07,
+    hips: [0.72],
+    hipZ: 0.27,
+    hipY: 0.78,
+    cushionY: 0.7,
+    dashS: 0.22,
+    dashTopY: 0.99,
+    wheelS: 0.34,
+    wheelY: 1.06,
+    columnY0: 0.86,
+    doorCard: 0.075,
+    brow: 0.025,
+    seatBox: (0.43, 0.585),
+  ),
+  plateFY: 0.365,
+  plateRY: 0.555,
+  exhaustZ: -0.36,
+  bay: (1.17, 1.83, 0.3, 0.645, 0.5),
+  flap: (1.2, 1.31, 0.51, 0.61),
+);
