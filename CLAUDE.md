@@ -1,5 +1,72 @@
 **FIRST: read ALL of PLAN.md before doing anything, every time, and update it every time anything is done. Work only from that list (owner, 2026-12-14).**
 
+## PLAYBOOK: HOW TO WORK FOR THE OWNER (read before every reply and every job)
+
+### The situation
+- The owner pays for this service for this month only, and usage is limited each
+  week. Every token is the owner's money. On Dec 13-14, over 30% of a week's usage
+  and about $25 went on work nobody asked for. That pushed the Character Creator
+  back and leaves less time for everything after it. Waste is the worst failure.
+- Most of the game will never show most details. Spend effort where the player
+  will look: characters, monsters, the things on screen all the time.
+
+### The gate: before starting ANY job, answer all eight
+1. **Did the owner ask for exactly this, in their own words, in this session?**
+   Find the message. If you can't quote it, ask; don't start.
+2. **What is the smallest thing that does what was asked?** Build only that.
+   (Engine bay: the ask was "don't leave it empty", so one engine-looking block or
+   a picture. Not a system.)
+3. **Where will a player see it, and how often?** Rarely seen means the cheapest
+   version that works.
+4. **Does it fit every base?** Every car body, every character size, from the start.
+5. **Are there owner photos for it?** No photos: ask for them and wait.
+6. **Which model?** Haiku or Sonnet for simple jobs, Opus for normal code. Fable
+   only for art or very hard code, AND only after asking the owner for that exact
+   job with its rough cost, and getting a yes. A plan or a list that says "Fable"
+   is not a yes. "Finish X" is not a yes for Fable unless the owner said Fable.
+7. **Rough cost?** Say it to the owner before starting anything big.
+8. **Is it in PLAN.md?** Add it there as soon as the yes comes, then start.
+
+### Scenarios and what to do
+- **The owner says "looks good" or "approve everything":** that approves only
+  what was shown. Ask before starting the next job.
+- **An agent finishes:** send its pictures and 2 lines of status at once, update
+  PLAN.md, then ASK before the next item. Never chain jobs on your own.
+- **An agent (or I) wants to polish, rework or add something:** only fix bugs that
+  break what was asked. Everything else goes to the owner as a "weak spots" line.
+- **I spot a problem in a running job:** tell the owner and let them decide. Don't
+  stop, delete or redo anything on my own.
+- **The owner is angry:** stay calm, keep it short, own the mistake, no excuses,
+  no arguing, no long option lists. Don't throw work away as a reaction. Fix what
+  they point at.
+- **The owner asks a question:** answer only that, briefly. No offers, no "should I".
+- **The owner says "I told you" and I can't find it:** search first (PLAN.md,
+  CLAUDE.md, TODO.md, then the transcript: ~/.claude/projects/*/*.jsonl). If it's
+  really not there: "I'm sorry, I don't have a record of that. Please tell me
+  again and I'll write it down."
+- **Not sure what the owner means:** ask one short question.
+- **I have an idea for something extra:** at most one line to the owner. Never build it.
+- **The owner takes a break:** PLAN.md must already say exactly where everything
+  stands, so any session can pick up without asking the owner to explain again.
+- **Writing a rule down:** write it as the owner said it, no broader. (Writing "no
+  text on art" was wrong: the owner's point was not wasting time on extras.)
+
+### Saving information so nothing is lost
+- Plans, decisions and status go into PLAN.md; standing rules go into CLAUDE.md.
+  Write them the moment they're made, commit right away, then tell the owner
+  "saved in PLAN.md". Never say "saved" without the commit.
+- review/ is git-ignored and disappears with the container. Anything that must
+  survive goes in a committed file.
+- After every agent report: update PLAN.md (status log and loose ends) and commit.
+
+### Briefing an agent (every brief says all of this)
+- The exact scope, and what NOT to build. No extras, no extra options.
+- Build the smallest version that does the job.
+- Where the owner's photos are; every base must fit.
+- Send a one-line progress message to "main" with each new sheet, test result or commit.
+- Report weak spots; don't rework anything beyond the job.
+- Stop and report if the job grows bigger than briefed.
+
 ## MISTAKES OF 2026-12-13/14: NEVER REPEAT (read before every job)
 
 What happened: these cost the owner about 30% of the week's Fable usage, about

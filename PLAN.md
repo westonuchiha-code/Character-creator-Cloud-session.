@@ -4,6 +4,8 @@ Read ALL of this file before doing anything, every time. Update it every time
 anything is done, started, stopped or changed. Work only on what is on this list,
 in this order, and only with the owner's yes for that exact item.
 
+(The PLAYBOOK at the top of CLAUDE.md says how to work. Read it too.)
+
 ## MISTAKES OF 2026-12-13/14: NEVER REPEAT (read before every job)
 
 What happened: these cost the owner about 30% of the week's Fable usage, about
