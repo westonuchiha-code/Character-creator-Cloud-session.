@@ -1,10 +1,12 @@
 // The tapes and CDs for review: a row per object, from the front-left
 // and from above-right, its second design (the swap) from the front and
-// from behind, then its colourways; one sheet (tapes.png).
+// from behind, its more looks (the cassette's painted labels), then
+// its colourways; one sheet (tapes.png).
 //
 //   flutter test tool/tape_sheet_test.dart --dart-define=OUT=../../review
 //   (ONLY=tpCd,tpVhs: just those, into tape_only.png)
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:engine3d/engine3d.dart';
@@ -19,21 +21,28 @@ const only = String.fromEnvironment('ONLY');
 Future<void> _sheet(List<RoomObjectType> types, String name) async {
   const cell = 220.0;
   final r = Renderer();
-  const cols = 8;
+  final cols = [for (final t in types) 8 + (t.tags.looks?.length ?? 0)]
+      .reduce(math.max);
   final rec = ui.PictureRecorder();
   final canvas = ui.Canvas(rec);
   final label = ui.Paint()..color = const ui.Color(0xFF3A3448);
   for (final (row, t) in types.indexed) {
     final ways = colourwaysOf(t);
     final views = [
-      ('original', 0.5, -0.35, false),
-      ('original', -0.7, -0.65, false),
-      ('original', 0.35, -0.5, true),
-      ('original', 3.5, -0.45, true),
-      for (final w in ways.skip(1)) (w.id, 0.35, -0.4, false),
+      ('original', 0.5, -0.35, false, 0),
+      ('original', -0.7, -0.65, false, 0),
+      ('original', 0.35, -0.5, true, 0),
+      ('original', 3.5, -0.45, true, 0),
+      for (var l = 1; l <= (t.tags.looks?.length ?? 0); l++)
+        ('original', 0.35, -0.5, false, l),
+      for (final w in ways.skip(1)) (w.id, 0.35, -0.4, false, 0),
     ];
-    for (final (i, (way, yaw, pitch, alt)) in views.indexed) {
-      final n = objectNode(t, colourway: way, state: {'alt': alt});
+    for (final (i, (way, yaw, pitch, alt, look)) in views.indexed) {
+      final n = objectNode(
+        t,
+        colourway: way,
+        state: {'alt': alt, 'look': look},
+      );
       final scene = Scene(
         sky: 0xFF2E2A3A,
         ambient: 0xFF8A8494,

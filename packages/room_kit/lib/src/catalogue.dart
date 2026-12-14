@@ -318,6 +318,7 @@ class RoomTags {
     this.surfaceTop,
     this.container,
     this.swap,
+    this.looks,
     this.sound,
     this.stateList,
     this.trigger,
@@ -341,6 +342,10 @@ class RoomTags {
   /// A look that can be swapped (its name: "patchwork pillow"): state
   /// `alt` picks each part's [ShapePart.altTex].
   final String? swap;
+
+  /// More looks after the swap (their names): state `look` (1, 2...)
+  /// picks each part's [ShapePart.lookTex]; 0 or none: `alt` as above.
+  final List<String>? looks;
 
   /// The sound it plays when used (a name for the app's sound player:
   /// "arcade"), exported as `sound` for whatever plays the room.
@@ -442,7 +447,7 @@ class RoomTags {
       },
     if (surfaceTop != null) 'surface': {'top': surfaceTop},
     if (container != null) 'container': {'part': container},
-    if (swap != null) 'swap': {'alt': swap},
+    if (swap != null) 'swap': {'alt': swap, 'looks': ?looks},
     if (sound != null) 'sound': {'clip': sound, 'when': 'use'},
     if (trigger != null) 'trigger': {'kind': trigger, 'when': 'use'},
     if (readable != null) 'readable': {'kind': readable},
@@ -464,6 +469,7 @@ class ShapePart {
     this.half,
     this.tex,
     this.altTex,
+    this.lookTex,
     this.map,
     this.lit = false,
   });
@@ -483,6 +489,9 @@ class ShapePart {
   /// for the swapped look ([RoomTags.swap]), and how it lies on the part
   /// (null: plain colour).
   final String? tex, altTex;
+
+  /// Its texture in each of the type's more looks ([RoomTags.looks]).
+  final List<String>? lookTex;
   final TexMap? map;
 }
 
@@ -625,6 +634,7 @@ class ShapeKit {
     double turnY = 0,
     String? tex,
     String? alt,
+    List<String>? looks,
     TexMap? map,
     bool lit = false,
   }) => parts.add(
@@ -639,6 +649,7 @@ class ShapeKit {
       ),
       tex: tex,
       altTex: alt,
+      lookTex: looks,
       map: tex == null ? null : map ?? const TexMap(0.5, 0.5),
       lit: lit,
     ),

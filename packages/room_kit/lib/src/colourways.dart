@@ -541,6 +541,9 @@ ShapeKit colouredShape(RoomObjectType t, String? id) {
                 half: p.half,
                 tex: paintedTexture(p.tex!, to),
                 altTex: p.altTex == null ? null : paintedTexture(p.altTex!, to),
+                lookTex: p.lookTex == null
+                    ? null
+                    : [for (final l in p.lookTex!) paintedTexture(l, to)],
                 map: p.map,
                 lit: p.lit,
               ),
@@ -565,6 +568,7 @@ ShapeKit colouredShape(RoomObjectType t, String? id) {
         half: p.half,
         tex: tex,
         altTex: p.altTex,
+        lookTex: p.lookTex,
         map: p.tex == null && photo != null ? TexMap(repeat, repeat) : p.map,
         lit: p.lit,
       ),

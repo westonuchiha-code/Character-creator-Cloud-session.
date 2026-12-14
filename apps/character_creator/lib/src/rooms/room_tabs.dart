@@ -866,6 +866,30 @@ String? _swap(RoomDesign d, String id) {
 
 PageRow _swapRow(RoomCtx ctx, String id, String label, String rowId) {
   final o = ctx.d.object(id)!;
+  // (More looks than two: a choice of them, state `look` past the swap.)
+  final tags = roomObjectType(o.type)?.tags;
+  if (tags?.looks case final more?) {
+    final look = (o.state['look'] as num?)?.toInt() ?? 0;
+    final now = look > 0 ? look + 1 : (o.flag('alt') ? 1 : 0);
+    final names = ['Original', tags!.swap!, ...more];
+    return ChoiceRow(
+      'Look',
+      [
+        for (final (i, n) in names.indexed)
+          Choice(
+            n,
+            selected: i == now,
+            pick: () => ctx.set(
+              ctx.d.withObject(
+                o.withState('alt', i == 1).withState('look', i > 1 ? i - 1 : 0),
+              ),
+            ),
+          ),
+      ],
+      id: rowId,
+      grid: false,
+    );
+  }
   return SwitchRow(
     label,
     id: rowId,

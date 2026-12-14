@@ -9,7 +9,8 @@
 /// Our own made-up makes and records (tape_art.dart), never a real
 /// brand. Each model's only options: its colourway and its second
 /// picture (the swap: a printed label instead of a hand-written one,
-/// another album's cover and disc).
+/// another album's cover and disc); the audio cassette has four
+/// hand-painted labels too (its more looks).
 ///
 /// True sizes: a cassette is 100 × 64 × 9.5 mm, its box 111 × 69 × 17
 /// mm, a VHS tape 187 × 102 × 25 mm, a CD 120 mm across and 1.2 mm
@@ -48,17 +49,28 @@ class _Look {
     this.colour, {
     this.tex,
     this.alt,
+    this.looks,
     this.group = 'body',
     this.rect = (0, 0, 1, 1),
     this.pic = (0, 0, 1, 1),
   });
   final int colour;
   final String? tex, alt;
+
+  /// Its pictures in the type's more looks ([RoomTags.looks]).
+  final List<String>? looks;
   final String group;
   final (double, double, double, double) rect, pic;
 
-  _Look over((double, double, double, double) r) =>
-      _Look(colour, tex: tex, alt: alt, group: group, rect: r, pic: pic);
+  _Look over((double, double, double, double) r) => _Look(
+    colour,
+    tex: tex,
+    alt: alt,
+    looks: looks,
+    group: group,
+    rect: r,
+    pic: pic,
+  );
 
   AgP uv(double s, double t) {
     final (s0, t0, s1, t1) = rect;
@@ -87,6 +99,7 @@ void _add(ShapeKit k, List<_Pc> ps, [Matrix4? m]) {
       group: l.group,
       tex: l.tex,
       alt: l.alt,
+      looks: l.looks,
       map: l.tex == null ? null : const TexMap.mesh(),
     );
   }
@@ -316,11 +329,18 @@ const _casWin = (0.21, 0.3125, 0.79, 0.5625);
 List<_Pc> _cassette({
   String label = 'tp_casLabelA',
   String alt = 'tp_casLabelB',
+  List<String>? looks,
   bool inBox = false,
 }) {
   const x0 = -_casW / 2, x1 = _casW / 2, z0 = -_casD / 2, z1 = _casD / 2;
   final shell = const _Look(_casShell, tex: 'tp_casTop', group: 'body');
-  final labelL = _Look(_pic, tex: label, alt: alt, rect: _casLabel);
+  final labelL = _Look(
+    _pic,
+    tex: label,
+    alt: alt,
+    looks: looks,
+    rect: _casLabel,
+  );
   const win = _Look(_pic, tex: 'tp_casWindow', rect: _casWin);
   const edge = _Look(_casShell, tex: 'tp_edge');
   final (l0, lt0, l1, lt1) = _casLabel;
@@ -348,8 +368,20 @@ List<_Pc> _cassette({
   );
 }
 
-void _cassetteModel(ShapeKit k) =>
-    _add(k, _cassette(), Matrix4.rotationY(0.15));
+/// The cassette's hand-painted labels (its more looks, after the
+/// printed one): Memphis confetti, bold flowers, stripes, a face.
+const _casPainted = [
+  ('tp_casPaintMemphis', 'Painted: Memphis squiggles'),
+  ('tp_casPaintFlowers', 'Painted: bold flowers'),
+  ('tp_casPaintStripes', 'Painted: stripes and zigzags'),
+  ('tp_casPaintFace', 'Painted: cartoon face'),
+];
+
+void _cassetteModel(ShapeKit k) => _add(
+  k,
+  _cassette(looks: [for (final (t, _) in _casPainted) t]),
+  Matrix4.rotationY(0.15),
+);
 
 /// A cassette in its closed clear box: the insert card's front under
 /// the lid and its spine at the front, the cassette's edges seen through
@@ -840,8 +872,9 @@ RoomObjectType _type(
   String id,
   String label,
   void Function(ShapeKit k) f,
-  String swap,
-) => RoomObjectType(
+  String swap, {
+  List<String>? looks,
+}) => RoomObjectType(
   id,
   label,
   'Small things',
@@ -850,12 +883,18 @@ RoomObjectType _type(
   agTop(f),
   f,
   small: true,
-  tags: RoomTags(swap: swap),
+  tags: RoomTags(swap: swap, looks: looks),
 );
 
 /// The tapes and CDs: tapes, then discs.
 final tapeObjects = <RoomObjectType>[
-  _type('tpCassette', 'Audio cassette', _cassetteModel, 'Printed label'),
+  _type(
+    'tpCassette',
+    'Audio cassette',
+    _cassetteModel,
+    'Printed label',
+    looks: [for (final (_, n) in _casPainted) n],
+  ),
   _type(
     'tpCassetteBox',
     'Cassette in its box',

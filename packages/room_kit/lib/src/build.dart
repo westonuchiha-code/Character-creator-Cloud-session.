@@ -1419,8 +1419,17 @@ RoomPart _object(
 
   // (Textured parts go in a mesh of their own per texture: the swapped
   // look's texture while state `alt` is on.)
+  // (State `look` n > 0: the part's nth more look, if it has one.)
   final alt = o.flag('alt');
-  String? texOf(ShapePart p) => alt && p.altTex != null ? p.altTex : p.tex;
+  final look = (o.state['look'] as num?)?.toInt() ?? 0;
+  String? texOf(ShapePart p) {
+    final looks = p.lookTex;
+    if (look > 0 && looks != null && look <= looks.length) {
+      return looks[look - 1];
+    }
+    return alt && p.altTex != null ? p.altTex : p.tex;
+  }
+
   Map<String?, List<ShapePart>> byTex(List<ShapePart> ps) {
     final out = <String?, List<ShapePart>>{};
     for (final p in ps) {

@@ -545,6 +545,215 @@ void _edge(_Paint p) {
   }
 }
 
+// ------------------------------------------------- hand-painted labels
+
+/// A brush stroke along [pts] about [w] texels wide (its width wobbling
+/// as a hand's does), seeded by [seed].
+void _stroke(_Pic p, List<(double, double)> pts, double w, int col, int seed) {
+  for (var i = 0; i + 1 < pts.length; i++) {
+    final (x0, y0) = pts[i];
+    final (x1, y1) = pts[i + 1];
+    final n = math.max((x1 - x0).abs(), (y1 - y0).abs()).ceil() + 1;
+    for (var k = 0; k <= n; k++) {
+      final t = k / n;
+      final r = w / 2 * (0.8 + 0.4 * (_hash(i * 31 + k, seed, 5) % 100) / 100);
+      p.disc(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, r, col);
+    }
+  }
+}
+
+/// A painted blob: a disc of [r] whose edge wobbles.
+void _blob(_Pic p, double cx, double cy, double r, int col, int seed) {
+  final n = r.ceil() + 3;
+  final a0 = (_hash(seed, 1, 9) % 628) / 100;
+  p.fill(cx.floor() - n, cy.floor() - n, cx.ceil() + n, cy.ceil() + n, (x, y) {
+    final dx = x - cx, dy = y - cy;
+    final a = math.atan2(dy, dx);
+    final edge = r * (1 + 0.08 * math.sin(3 * a + a0) + 0.05 * math.sin(5 * a));
+    return dx * dx + dy * dy <= edge * edge;
+  }, col);
+}
+
+/// Brush marks: each texel a little lighter or darker along the stroke
+/// direction (paint laid on thick), [k] strong.
+void _brushed(_Pic p, double k, int seed) {
+  for (var y = 0; y < p.h; y++) {
+    for (var x = 0; x < p.w; x++) {
+      final v = _hash(x ~/ 3, y, seed) % 5;
+      if (v == 0) p.shade(x, y, k);
+      if (v == 1) p.shade(x, y, -k);
+    }
+  }
+}
+
+/// A painted zigzag from [x0] to [x1] around [y], [amp] high, a tooth
+/// every [step] texels.
+void _zigzag(
+  _Pic p,
+  double x0,
+  double x1,
+  double y,
+  double amp,
+  double step,
+  double w,
+  int col,
+  int seed,
+) {
+  final pts = <(double, double)>[];
+  var i = 0;
+  for (var x = x0; x <= x1 + 0.01; x += step / 2) {
+    pts.add((x, y + (i.isEven ? -amp : amp)));
+    i++;
+  }
+  _stroke(p, pts, w, col, seed);
+}
+
+/// A squiggle: a short wave from ([x], [y]), [len] long, turned [a].
+void _squiggle(
+  _Pic p,
+  double x,
+  double y,
+  double len,
+  double a,
+  int col,
+  int seed,
+) {
+  final pts = <(double, double)>[];
+  for (var k = 0; k <= 8; k++) {
+    final s = len * k / 8, off = 2.2 * math.sin(k * math.pi / 2);
+    pts.add((
+      x + math.cos(a) * s - math.sin(a) * off,
+      y + math.sin(a) * s + math.cos(a) * off,
+    ));
+  }
+  _stroke(p, pts, 2.2, col, seed);
+}
+
+const _pCream = 0xFFF4ECD8, _pPink = 0xFFF27AA8, _pTeal = 0xFF22B8A8;
+const _pYellow = 0xFFFFCE3A, _pBlack = 0xFF1C1A22, _pNavy = 0xFF1E2A5C;
+const _pCoral = 0xFFF2664A, _pLilac = 0xFFB49CF0, _pSky = 0xFF6CC4F0;
+const _pRust = 0xFFC4502A, _pWhite = 0xFFFAF6EE;
+
+/// Memphis confetti: cream paint, squiggles, zigzags, dots and little
+/// triangles in pink, teal, yellow and black, a black zigzag along the
+/// bottom.
+void _casPaintMemphis(_Pic p) {
+  const cols = [_pPink, _pTeal, _pYellow, _pBlack, _pLilac];
+  for (var i = 0; i < 64; i++) {
+    final x = 6.0 + _hash(i, 1, 41) % 172, y = 5.0 + _hash(i, 2, 41) % 76;
+    final col = cols[_hash(i, 3, 41) % cols.length];
+    final a = (_hash(i, 4, 41) % 628) / 100;
+    switch (_hash(i, 5, 41) % 4) {
+      case 0:
+        _squiggle(p, x, y, 16, a, col, i);
+      case 1:
+        _blob(p, x, y, 3.2, col, i);
+      case 2:
+        p.poly([
+          (x + math.cos(a) * 6.5, y + math.sin(a) * 6.5),
+          (x + math.cos(a + 2.1) * 6.5, y + math.sin(a + 2.1) * 6.5),
+          (x + math.cos(a + 4.2) * 6.5, y + math.sin(a + 4.2) * 6.5),
+        ], col);
+      default:
+        _stroke(
+          p,
+          [(x, y), (x + math.cos(a) * 11, y + math.sin(a) * 11)],
+          3,
+          col,
+          i,
+        );
+    }
+  }
+  _zigzag(p, 4, 180, 80, 3, 10, 2.6, _pBlack, 7);
+  _brushed(p, 0.05, 3);
+}
+
+/// Bold flowers: navy paint, five big flowers in pink and white with
+/// dark middles, white dots between.
+void _casPaintFlowers(_Pic p) {
+  for (var i = 0; i < 70; i++) {
+    _blob(
+      p,
+      3.0 + _hash(i, 1, 52) % 180,
+      3.0 + _hash(i, 2, 52) % 82,
+      1.1,
+      _pWhite,
+      i,
+    );
+  }
+  const flowers = [
+    (18.0, 20.0, 16.0, _pPink),
+    (166.0, 22.0, 15.0, _pWhite),
+    (92.0, 14.0, 12.0, _pLilac),
+    (22.0, 74.0, 13.0, _pWhite),
+    (162.0, 74.0, 14.0, _pPink),
+    (92.0, 80.0, 10.0, _pYellow),
+  ];
+  for (final (i, (cx, cy, r, col)) in flowers.indexed) {
+    for (var k = 0; k < 5; k++) {
+      final a = 2 * math.pi * k / 5 + i;
+      _blob(
+        p,
+        cx + math.cos(a) * r * 0.55,
+        cy + math.sin(a) * r * 0.55,
+        r * 0.48,
+        col,
+        i * 7 + k,
+      );
+    }
+    _blob(p, cx, cy, r * 0.28, _pBlack, i);
+    _blob(p, cx - r * 0.06, cy - r * 0.08, r * 0.1, _pYellow, i + 3);
+  }
+  _brushed(p, 0.05, 4);
+}
+
+/// Stripes: bold upright bands (rust, coral, pink, cream, sky, teal),
+/// a black-and-white zigzag band across the bottom.
+void _casPaintStripes(_Pic p) {
+  const bands = [_pRust, _pCoral, _pPink, _pCream, _pSky, _pTeal, _pYellow];
+  for (var x = 0; x < p.w; x++) {
+    // (A hand's stripes: each edge wanders a little down the label.)
+    for (var y = 0; y < 70; y++) {
+      final wob = math.sin(y * 0.21 + x * 0.05) * 1.2;
+      final i = ((x + wob) / 26.3).floor().clamp(0, bands.length - 1);
+      p.set(x, y, bands[i]);
+    }
+  }
+  p.rect(0, 70, p.w - 1, p.h - 1, _pBlack);
+  _zigzag(p, 2, 182, 77.5, 3.5, 12, 2.6, _pWhite, 5);
+  _brushed(p, 0.06, 5);
+}
+
+/// A cartoon face: the reels are its eyes (the window between the
+/// cheeks), brows over them, pink cheeks, a wide grin below, a lilac
+/// fringe of hair along the top.
+void _casPaintFace(_Pic p) {
+  _brushed(p, 0.05, 6);
+  // The fringe: rounded locks hanging from the top.
+  p.rect(0, 0, p.w - 1, 9, _pLilac);
+  for (var i = 0; i < 12; i++) {
+    _blob(p, 8.0 + i * 15.5, 10, 8.5, _pLilac, i);
+  }
+  // Brows over the eyes (the reels at 49 and 135, 50 down).
+  _stroke(p, [(36, 28), (48, 24), (62, 27)], 3.4, _pBlack, 1);
+  _stroke(p, [(122, 27), (136, 24), (148, 28)], 3.4, _pBlack, 2);
+  // Cheeks either side of the window.
+  _blob(p, 18, 54, 8, _pPink, 3);
+  _blob(p, 166, 54, 8, _pPink, 4);
+  // The grin under the window: a red mouth, a white tooth row.
+  final mouth = <(double, double)>[
+    for (var k = 0; k <= 12; k++)
+      (62.0 + k * 5, 70 + math.sin(k / 12 * math.pi) * 10),
+  ];
+  for (var k = 0; k <= 12; k++) {
+    final (x, y) = mouth[k];
+    _stroke(p, [(x, 70), (x, y)], 4.6, _pCoral, k);
+  }
+  _stroke(p, [(64, 71.5), (120, 71.5)], 2.4, _pWhite, 8);
+  _stroke(p, mouth, 2.2, _pBlack, 9);
+  _stroke(p, [(60, 70), (124, 70)], 2.2, _pBlack, 10);
+}
+
 // ------------------------------------------------------- cassette box
 
 /// A cassette box's insert card, two texels every 1.7 mm: its front
@@ -1086,6 +1295,10 @@ RoomTexture _colPic(
   void Function(_Pic p) paint,
 ) => _col(id, w, h, bg, photo, 0.06, paint);
 
+/// A hand-painted cassette label: acrylic over the enamel tile's grain.
+RoomTexture _painted(String id, int bg, void Function(_Pic p) paint) =>
+    _col(id, casLabelW, casLabelH, bg, 'enamel', 0.08, paint);
+
 /// The tapes' and CDs' pictures, by id.
 final tapeTextures = <String, RoomTexture>{
   'tp_casLabelA': _colPic(
@@ -1104,6 +1317,22 @@ final tapeTextures = <String, RoomTexture>{
     'paper',
     _casLabelBands,
   ),
+  'tp_casPaintMemphis': _painted(
+    'tp_casPaintMemphis',
+    _pCream,
+    _casPaintMemphis,
+  ),
+  'tp_casPaintFlowers': _painted(
+    'tp_casPaintFlowers',
+    _pNavy,
+    _casPaintFlowers,
+  ),
+  'tp_casPaintStripes': _painted(
+    'tp_casPaintStripes',
+    _pCream,
+    _casPaintStripes,
+  ),
+  'tp_casPaintFace': _painted('tp_casPaintFace', _pYellow, _casPaintFace),
   'tp_casWindow': _colPic(
     'tp_casWindow',
     116,
