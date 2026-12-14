@@ -1212,8 +1212,9 @@ class _Build {
       _dark,
       toward: Vector3(-1, 1, 0),
     );
-    // Its face: the dials on the driver's side.
-    dash.face(
+    // Its face: the dials on the driver's side (a lamp of their own:
+    // backlit with the lights on).
+    wholeParts(
       [
         _S.at(ds, browY, -half),
         _S.at(ds, browY, half),
@@ -1221,6 +1222,8 @@ class _Build {
         _S.at(ds, lowY, -half),
       ],
       Whole(Atlas.dash, flip: d < 0),
+      dashDials,
+      (i) => i == 1 ? f('dials') : dash,
       toward: _aft,
     );
     dash.quad(

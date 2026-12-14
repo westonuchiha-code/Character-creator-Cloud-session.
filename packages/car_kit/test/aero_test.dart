@@ -736,8 +736,9 @@ void main() {
       // ignore: avoid_print
       print('heaviest aero alone: $aero; with the heaviest kit: $all');
       // (3708 before the stock interior was built as parts: +148; the
-      // underside under every car: +64 and a twin tip's collector.)
-      expect(all, lessThan(3960));
+      // underside under every car: +64 and a twin tip's collector; the
+      // lamps cut by what they do, step 9: +22.)
+      expect(all, lessThan(4010));
     });
   });
 }

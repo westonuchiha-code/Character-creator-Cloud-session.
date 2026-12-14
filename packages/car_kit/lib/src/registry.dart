@@ -8,12 +8,14 @@ import 'dart:math' as math;
 import 'bodies/bodies.dart';
 import 'body_mounts.dart';
 import 'design.dart';
+import 'lights.dart';
 import 'mounts.dart';
 import 'paint/finish.dart';
 import 'parts/aero.dart';
 import 'parts/engine.dart';
 import 'parts/interior.dart';
 import 'parts/kit.dart';
+import 'parts/lights_build.dart';
 import 'parts/wheels.dart';
 
 /// One choice in a slot.
@@ -206,6 +208,7 @@ abstract final class CarKit {
     // before them.)
     ...engineSlots,
     ...kitSlots,
+    ...lightSlots,
     ...aeroSlots,
     ...wheelSlots,
     ...interiorSlots,
@@ -410,6 +413,37 @@ abstract final class CarKit {
           requiresWhy: 'An electric motor has no exhaust',
         ),
     ], area: 'rear'),
+  ];
+
+  /// The glow's slots (lights.dart, parts/lights_build.dart): the
+  /// underglow's tubes run under the sills (and across the ends for a
+  /// full set), the under-dash glow under the dash. Their colour is the
+  /// 'glow' channel; whether they are on is the lights' (a view state).
+  static final List<CarSlot> lightSlots = [
+    CarSlot(Underglow.slot, 'Underglow', [
+      for (final u in Underglow.values)
+        _kit(
+          u,
+          u.label,
+          u.note,
+          needs: u == Underglow.none ? const {} : const {MountKind.sill},
+          fit: switch (u) {
+            Underglow.none => null,
+            Underglow.sides => fitSideGlow,
+            Underglow.full => fitFullGlow,
+          },
+        ),
+    ], area: 'lights'),
+    CarSlot(DashGlow.slot, 'Under-dash glow', [
+      for (final g in DashGlow.values)
+        _kit(
+          g,
+          g.label,
+          g.note,
+          needs: g == DashGlow.none ? const {} : const {MountKind.cabin},
+          fit: g == DashGlow.none ? null : fitDashGlow,
+        ),
+    ], area: 'lights'),
   ];
 
   /// The sides' and aero parts' slots (parts/aero.dart). As the kits:
@@ -706,6 +740,17 @@ abstract final class CarKit {
       _seatSwatches,
       area: 'interior',
     ),
+    CarChannel('glow', 'Glow', 0xFF40F0FF, [
+      0xFF40F0FF,
+      0xFFFF3CC8,
+      0xFF8A50FF,
+      0xFF50FF78,
+      0xFFFF5A28,
+      0xFF3C78FF,
+      0xFFFFE640,
+      0xFFF4F4FF,
+      0xFFFF2840,
+    ], area: 'lights'),
     CarChannel('camCover', 'Engine cover', 0xFF2A2C30, [
       0xFF2A2C30,
       0xFFC8302C,

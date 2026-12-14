@@ -1,5 +1,8 @@
-/// How a car stands open: a view state, never saved in its design.
+/// How a car stands open and which lights are on: a view state, never
+/// saved in its design.
 library;
+
+import 'lights.dart';
 
 /// How far each moving part is open: 0 shut .. 1 fully open, by the
 /// part's id ('door.right', 'door.left', 'bonnet', 'hatch'; and
@@ -7,7 +10,7 @@ library;
 /// seat base or a lid. A body that does not model it yet still shows
 /// its engine when it is open: `CarModel.bayAccess`).
 class CarPose {
-  const CarPose([this.open = const {}]);
+  const CarPose([this.open = const {}, this.lights = CarLights.off]);
 
   /// Everything shut.
   static const shut = CarPose();
@@ -26,9 +29,16 @@ class CarPose {
 
   final Map<String, double> open;
 
+  /// Which lights are on.
+  final CarLights lights;
+
   /// How far the part [id] is open.
   double of(String id) => (open[id] ?? 0).clamp(0.0, 1.0);
 
   /// This pose with the part [id] open by [amount].
-  CarPose withPart(String id, double amount) => CarPose({...open, id: amount});
+  CarPose withPart(String id, double amount) =>
+      CarPose({...open, id: amount}, lights);
+
+  /// This pose with [lights] on.
+  CarPose withLights(CarLights lights) => CarPose(open, lights);
 }

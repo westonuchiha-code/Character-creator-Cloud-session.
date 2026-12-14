@@ -382,3 +382,37 @@ void rebake(Mesh mesh, Uint32List built, Quaternion turn) {
     colors[v] = 0xFF000000 | ch(r) << 16 | ch(g) << 8 | ch(bl);
   }
 }
+
+/// The quad [p] (its first edge the tile's top, left to right, as a
+/// [Whole] cover reads) showing the whole of [w]'s tile, cut across at
+/// the tile's columns [cuts] (texels from its left), part [i] given to
+/// [to] (i) (the dials of a dash face: a lamp of their own).
+void wholeParts(
+  List<Vector3> p,
+  Whole w,
+  List<double> cuts,
+  Facets Function(int part) to, {
+  required Vector3 toward,
+}) {
+  final t = w.tex;
+  final us = [0.0, for (final c in cuts) c / t.w, 1.0];
+  for (var i = 0; i + 1 < us.length; i++) {
+    final u0 = us[i], u1 = us[i + 1];
+    final (s0, s1) = w.flip ? (1 - u1, 1 - u0) : (u0, u1);
+    Vector3 at(Vector3 a, Vector3 b, double s) => a + (b - a) * s;
+    to(i).face(
+      [
+        at(p[0], p[1], s0),
+        at(p[0], p[1], s1),
+        at(p[3], p[2], s1),
+        at(p[3], p[2], s0),
+      ],
+      Whole(Tex(t.x + u0 * t.w, t.y, (u1 - u0) * t.w, t.h), flip: w.flip),
+      toward: toward,
+    );
+  }
+}
+
+/// Where a dash face's dials are on its tile (both pages' dash tiles):
+/// columns 39 to 59 of 64. They are cut out as a lamp of their own.
+const dashDials = [39.0, 60.0];

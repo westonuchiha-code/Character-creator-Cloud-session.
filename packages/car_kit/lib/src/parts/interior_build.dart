@@ -193,12 +193,21 @@ class _Interior {
     // before the driver.
     final dw = c.doorHalfWidth - 0.02;
     final deep = math.min(0.28, math.max(0.08, x0 - c.dashX - 0.02));
-    f('dash').box(
-      Vector3(c.dashX, c.dashLowY, -dw),
-      Vector3(c.dashX + deep, c.dashTopY, dw),
-      _dark,
-      skip: {'+x'},
-      covers: {'-x': Whole(CabinAtlas.dash, flip: d < 0)},
+    final lo = Vector3(c.dashX, c.dashLowY, -dw);
+    final hi = Vector3(c.dashX + deep, c.dashTopY, dw);
+    f('dash').box(lo, hi, _dark, skip: {'+x', '-x'});
+    // Its face (as the box's): the dials a lamp of their own.
+    wholeParts(
+      [
+        Vector3(lo.x, hi.y, lo.z),
+        Vector3(lo.x, hi.y, hi.z),
+        Vector3(lo.x, lo.y, hi.z),
+        Vector3(lo.x, lo.y, lo.z),
+      ],
+      Whole(CabinAtlas.dash, flip: d < 0),
+      dashDials,
+      (i) => f(i == 1 ? 'dash.dials' : 'dash'),
+      toward: Vector3(-1, 0, 0),
     );
     // The pedals: clutch, brake, accelerator.
     final zd = c.driverSeat.hip.z;
@@ -1023,7 +1032,7 @@ class _Interior {
         const half = 0.12, tall = 0.078, deep = 0.065;
         for (var i = 0; i < 3; i++) {
           final a0 = -half + i * 0.08, a1 = a0 + 0.08;
-          g.face(
+          f('dash.pod.dials').face(
             [v(a0, tall, 0), v(a1, tall, 0), v(a1, 0, 0), v(a0, 0, 0)],
             const Whole(CabinAtlas.gauge),
             toward: n,
@@ -1062,11 +1071,19 @@ class _Interior {
         // A flat screen on a foot.
         final g = f('dash.screen');
         final x = c.dashX + 0.1;
-        g.box(
-          Vector3(x, y + 0.035, mid - 0.11),
-          Vector3(x + 0.018, y + 0.145, mid + 0.11),
-          _dark,
-          covers: {'-x': const Whole(CabinAtlas.screen)},
+        final lo = Vector3(x, y + 0.035, mid - 0.11);
+        final hi = Vector3(x + 0.018, y + 0.145, mid + 0.11);
+        g.box(lo, hi, _dark, skip: {'-x'});
+        // Its face (as the box's): a lamp of its own.
+        f('dash.screen.dials').face(
+          [
+            Vector3(lo.x, hi.y, lo.z),
+            Vector3(lo.x, hi.y, hi.z),
+            Vector3(lo.x, lo.y, hi.z),
+            Vector3(lo.x, lo.y, lo.z),
+          ],
+          const Whole(CabinAtlas.screen),
+          toward: Vector3(-1, 0, 0),
         );
         g.box(
           Vector3(x - 0.012, y, mid - 0.035),

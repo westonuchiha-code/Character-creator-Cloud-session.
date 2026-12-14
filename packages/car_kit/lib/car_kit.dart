@@ -8,8 +8,9 @@ export 'src/bodies/bodies.dart';
 export 'src/body_mounts.dart';
 export 'src/build.dart';
 export 'src/design.dart';
-export 'src/geometry.dart' show carShade, flushGap, shutGap;
+export 'src/geometry.dart' show carShade, dashDials, flushGap, shutGap;
 export 'src/greybox.dart' show greyBox;
+export 'src/lights.dart';
 export 'src/model.dart';
 export 'src/mounts.dart';
 export 'src/paint/finish.dart'
@@ -29,6 +30,29 @@ export 'src/parts/kit.dart';
 export 'src/parts/kit_build.dart'
     show KitSkin, buildKit, lensTint, smokedLens, yellowFilm;
 export 'src/parts/kit_paint.dart' show paintKit;
+export 'src/parts/lights_build.dart'
+    show
+        GlowPieces,
+        buildGlow,
+        fitDashGlow,
+        fitFullGlow,
+        fitSideGlow,
+        fitUnderglow,
+        glowGroundY,
+        glowReach,
+        glowTubeR,
+        lightsGameData;
+export 'src/parts/lights_paint.dart'
+    show
+        dialGlow,
+        fogYellow,
+        headLight,
+        indicatorAmber,
+        litCabinPage,
+        litPage,
+        paintGlowTiles,
+        reverseWhite,
+        tailRed;
 export 'src/parts/wheels.dart'
     show
         Brakes,

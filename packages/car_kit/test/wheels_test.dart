@@ -442,9 +442,10 @@ void main() {
     test('mesh rims: a real lattice between the cap and the lip', () {
       for (final (rim, most) in [
         // (Each 150 more than before the interior was built as parts,
-        // 70 more than before the underside.)
-        (RimStyle.mesh, 2790),
-        (RimStyle.fineMesh, 2890),
+        // 70 more than before the underside, 20 more than before the
+        // lamps were cut by what they do.)
+        (RimStyle.mesh, 2810),
+        (RimStyle.fineMesh, 2910),
       ]) {
         final (count, lean, wide) = rim.lattice;
         expect(count, greaterThanOrEqualTo(16));

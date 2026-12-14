@@ -138,10 +138,11 @@ void paintKit(
         if (tx == 0 || ty == 0 || tx == 15 || ty == 23) return 0xFF70767C;
         var c = chrome.tint(0xFFDCE0E4, x, y, 0.14);
         if (tx % 3 == 0) c = shade(c, 0.88);
+        // (Each in its own lamp's rows: 0-6, 8-17, 19-23.)
         for (final (cy, r, bulb) in [
-          (4.5, 2.6, _amber),
-          (12.0, 3.6, _red),
-          (19.5, 2.6, 0xFFF4F4F0),
+          (3.9, 2.5, _amber),
+          (12.5, 3.6, _red),
+          (20.9, 2.4, 0xFFF4F4F0),
         ]) {
           final q = math.sqrt(
             math.pow(tx + 0.5 - 8, 2) + math.pow(ty + 0.5 - cy, 2),

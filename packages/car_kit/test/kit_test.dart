@@ -226,7 +226,8 @@ void main() {
         final d = CarKit.repair(_car(b.id));
         for (final area in ['front', 'lights', 'rear']) {
           final own = {
-            for (final s in CarKit.kitSlots)
+            // (All slots: the lights area holds the underglow too.)
+            for (final s in CarKit.slots)
               if (s.area == area) s.id,
           };
           final seen = <String>{};
@@ -528,8 +529,9 @@ void main() {
       });
       // ignore: avoid_print
       print('heaviest kit: ${m.triangleCount}');
-      // (3250 before the underside.)
-      expect(m.triangleCount, lessThan(3350));
+      // (3250 before the underside; 3350 before the lamps were cut by
+      // what they do, step 9: +16.)
+      expect(m.triangleCount, lessThan(3400));
     });
   });
 }

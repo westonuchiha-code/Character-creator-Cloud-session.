@@ -10,6 +10,7 @@ import 'package:engine3d/engine3d.dart';
 import 'bodies/body.dart';
 import 'design.dart';
 import 'geometry.dart';
+import 'lights.dart';
 import 'mounts.dart';
 import 'parts/engine.dart';
 import 'parts/interior.dart';
@@ -35,6 +36,7 @@ class CarPiece {
     this.plastic = false,
     this.engine = false,
     this.bay = false,
+    this.ground = false,
   }) : position = position ?? Vector3.zero(),
        axle = axle ?? Vector3(0, 0, 1);
   final String name;
@@ -88,6 +90,14 @@ class CarPiece {
   /// bay's cover ([CarModel.bayAccess]) is open.
   final bool bay;
 
+  /// It lies on the ground (an underglow's light): it stays there when
+  /// the body is raised or lowered, is drawn on layer -1 (over the
+  /// ground's base, -2), and only while the glow is on.
+  final bool ground;
+
+  /// The lamp it is (null: none), by its name (lights.dart).
+  late final CarLamp? lamp = CarLamp.of(name);
+
   /// This piece moved by [by].
   CarPiece moved(Vector3 by) => CarPiece(
     name,
@@ -106,6 +116,7 @@ class CarPiece {
     plastic: plastic,
     engine: engine,
     bay: bay,
+    ground: ground,
   );
 }
 
@@ -158,6 +169,10 @@ class CarModel {
     this.interior = const InteriorSpec(),
     this.engine = const EngineSpec(),
     this.engineData = const {},
+    this.litPage,
+    this.litCabinPage,
+    this.glowColor = 0xFF40F0FF,
+    this.lightsData = const [],
   });
   final CarDesign design;
   final CarBody body;
@@ -184,6 +199,25 @@ class CarModel {
   /// The interior parts' texture page: ARGB, [cabinPageSize] square.
   final Uint32List? cabinPage;
   final int cabinPageSize;
+
+  /// The pages with the lamps lit ([page]'s and [cabinPage]'s, the lamps'
+  /// tiles as they look switched on): made once with the model; a lamp
+  /// piece is skinned from one or the other by the lights ([CarLights]).
+  final Uint32List? litPage, litCabinPage;
+
+  /// The underglow's and the under-dash glow's colour (the 'glow'
+  /// channel).
+  final int glowColor;
+
+  /// Each light as a game needs it (`lightsGameData`).
+  final List<Map<String, Object?>> lightsData;
+
+  /// The lamps it has, each once (the creator offers only their
+  /// switches).
+  Set<LampKind> get lampKinds => {
+    for (final p in pieces)
+      if (p.lamp case final l?) l.kind,
+  };
 
   /// The seats as built, in car space (the game data's seat spots): the
   /// driver's first.
@@ -224,10 +258,20 @@ class CarModel {
   /// is, cylinders, a rough power class, the class of its sound, its
   /// bay's box; 'mass': estimates of the kerb weight, the centre of
   /// mass and the front axle's share). Labels and estimates only.
+  ///
+  /// And its lights ('lights': each lamp's kind, side, where it is, which
+  /// way it shines and its colour; 'glow': the underglow's kind, the
+  /// under-dash glow, their colour).
   Map<String, Object?> get gameData => {
     'drive': design.drive.name,
     'seats': [for (final s in seats) s.toJson()],
     ...engineData,
+    'lights': lightsData,
+    'glow': {
+      'underglow': Underglow.of(design).name,
+      'dash': DashGlow.of(design) == DashGlow.on,
+      'color': glowColor,
+    },
   };
 
   /// The body's size: length (x), height (y), width (z).
@@ -323,14 +367,63 @@ class Car {
     this._steered,
     this._cabinPage,
     this._named,
+    this._litPage,
+    this._litCabinPage,
   );
   final CarModel model;
   final Node root;
   final List<Node> wheels;
   final List<Vector3> _axles;
   final Map<String, Node> _movers;
-  final ui.Image? _page, _cabinPage;
+  final ui.Image? _page, _cabinPage, _litPage, _litCabinPage;
   final Map<String, Node> _named;
+
+  /// Each lamp's node, its lamp and the surface it is unlit in.
+  late final _lamps = <(Node, CarLamp, Surface?, bool)>[
+    for (final p in model.pieces)
+      if ((p.lamp, _named[p.name]) case (final l?, final n?))
+        (n, l, n.material, p.cabin),
+  ];
+
+  /// The glow's light on the ground.
+  late final _ground = [
+    for (final p in model.pieces)
+      if (p.ground) ?_named[p.name],
+  ];
+
+  /// The lit looks: made the first time each is asked for, then kept (a
+  /// light switched on swaps a node's surface, nothing more).
+  final _litLooks = <(bool, LampLevel, int), Surface>{};
+
+  Surface _lit(bool cabin, LampLevel level, int? glow) {
+    final s = (level.shade * 255).round();
+    final color = glow ?? (0xFF000000 | s << 16 | s << 8 | s);
+    return _litLooks[(cabin, level, color)] ??= Surface(
+      texture: cabin ? _litCabinPage : _litPage,
+      color: color,
+      lit: false,
+      name: 'car lamp lit',
+    );
+  }
+
+  CarLights _lights = CarLights.off;
+
+  /// Which lights are on (the pose's: [pose] sets them too).
+  CarLights get lights => _lights;
+  set lights(CarLights l) {
+    _lights = l;
+    _pose = CarPose(_pose.open, l);
+    for (final (n, lamp, off, cabin) in _lamps) {
+      final level = l.level(lamp);
+      final glow = lamp.kind == LampKind.glow || lamp.kind == LampKind.dashGlow;
+      n.material = level == LampLevel.off
+          ? off
+          : _lit(cabin, level, glow ? model.glowColor : null);
+    }
+    for (final n in _ground) {
+      n.visible = l.glow;
+    }
+  }
 
   /// Where each named node stands as built.
   late final _home = <Node, Vector3>{
@@ -399,9 +492,11 @@ class Car {
     }
   }
 
-  /// Opens and shuts the doors, the bonnet and the hatch.
+  /// Opens and shuts the doors, the bonnet and the hatch, and sets the
+  /// lights ([lights]).
   set pose(CarPose pose) {
     _pose = pose;
+    if (pose.lights != _lights) lights = pose.lights;
     for (final m in model.movers) {
       final node = _movers[m.id];
       if (node == null) continue;
@@ -441,8 +536,9 @@ class Car {
   }
 
   void dispose() {
-    if (_page case final p?) releaseImage(p);
-    if (_cabinPage case final p?) releaseImage(p);
+    for (final p in [_page, _cabinPage, _litPage, _litCabinPage]) {
+      if (p != null) releaseImage(p);
+    }
   }
 }
 
@@ -461,6 +557,10 @@ const carGlass = Clear(tint: 0.8, cover: 0.04, edge: 0.4, shine: 0.3);
 
 /// A lamp's clear lens or cover: nearly colourless, a glint across it.
 const carLens = Clear(tint: 0.35, cover: 0.05, edge: 0.5, shine: 0.45);
+
+/// An underglow's light on the ground: its colour laid over it (the
+/// page's fade tile says how much), no tint, no glint.
+const carGlowLight = Clear(tint: 0, cover: 1, edge: 0, shine: 0);
 
 /// A clear lens's tint: nearly colourless.
 const carLensTint = 0xFFE4ECEE;
@@ -486,6 +586,27 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
           model.cabinPageSize,
         );
   final cabin = Surface(texture: cabinPage, lit: lit, name: 'car cabin');
+  // The lamps lit: their pages made once, now, beside the others.
+  final litPage = model.litPage == null
+      ? null
+      : await imageFromArgb(model.litPage!, model.pageSize, model.pageSize);
+  final litCabinPage = model.litCabinPage == null
+      ? null
+      : await imageFromArgb(
+          model.litCabinPage!,
+          model.cabinPageSize,
+          model.cabinPageSize,
+        );
+  // The glow's light on the ground: its colour laid over the ground,
+  // fading out (the fade is the page's alpha).
+  final glowGround = Surface(
+    color: model.glowColor,
+    texture: page,
+    lit: false,
+    doubleSided: true,
+    clear: carGlowLight,
+    name: 'car glow',
+  );
   final glass = Surface(
     color: model.glassTint,
     lit: lit,
@@ -524,21 +645,25 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
       Node(
         name: p.name,
         mesh: p.mesh,
-        material: p.plastic
+        material: p.ground
+            ? glowGround
+            : p.plastic
             ? plastic(p.tint ?? carLensTint)
             : p.glass
             ? (p.tint == null ? glass : clear(p.tint!))
             : (p.cabin || p.engine ? cabin : surface),
         // (Clear plastic is drawn over what is inside it.)
         depthBias: p.plastic ? 0.03 : 0,
+        // (The glow's light lies on the ground, over its base.)
+        layer: p.ground ? -1 : 0,
         position: mover == null ? p.position.clone() : p.position - mover.pivot,
         sortGroup: carSortGroup,
         sortSlack: carSortSlack,
       ),
     );
     named[p.name] = n;
-    // (The engine bay is shut.)
-    if (p.bay) n.visible = false;
+    // (The engine bay is shut, the glow off.)
+    if (p.bay || p.ground) n.visible = false;
     if (p.wheel) {
       wheels.add(n);
       axles.add(p.axle);
@@ -555,5 +680,7 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
     steered,
     cabinPage,
     named,
+    litPage,
+    litCabinPage,
   );
 }

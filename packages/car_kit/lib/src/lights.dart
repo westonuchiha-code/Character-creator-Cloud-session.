@@ -1,0 +1,322 @@
+/// Which of a car's lamps are on: a view state (in [CarPose], never in
+/// the design), and what each lamp piece is. A lamp shows its unlit look
+/// from the car's page, or its lit look from the lit page (made once,
+/// beside it: `CarModel.litPage`); nothing is painted or uploaded when a
+/// light changes.
+library;
+
+import 'design.dart';
+
+/// T of [values] named [name] ([values]' first if none is).
+T _named<T extends Enum>(List<T> values, Object? name) {
+  for (final v in values) {
+    if (v.name == name) return v;
+  }
+  return values.first;
+}
+
+/// The headlamps' switch.
+enum Beam {
+  off('Off'),
+
+  /// Side lights: the tails and the dials, no headlamps.
+  parking('Parking'),
+  low('Low beam'),
+  high('High beam');
+
+  const Beam(this.label);
+  final String label;
+}
+
+/// The indicators' stalk.
+enum Indicate {
+  off('Off'),
+  left('Left'),
+  right('Right'),
+  hazard('Hazard');
+
+  const Indicate(this.label);
+  final String label;
+}
+
+/// What a lamp piece does.
+enum LampKind {
+  /// A headlamp's main beam (on low and high).
+  head,
+
+  /// A lamp that lights on high beam only (a twin set's inner lamp).
+  high,
+
+  /// An indicator (front or rear).
+  indicator,
+
+  /// A tail lamp: dim with the lights on, bright on the brakes.
+  tail,
+  reverse,
+  fog,
+
+  /// A lamp on the roof (a light bar, a rally rack).
+  roof,
+
+  /// The dials, a screen: backlit with the lights on.
+  dash,
+
+  /// An underglow tube.
+  glow,
+
+  /// The under-dash glow.
+  dashGlow,
+}
+
+/// A lamp piece: what it does, on which side (-1 left, 0 middle, 1
+/// right).
+class CarLamp {
+  const CarLamp(this.kind, [this.side = 0]);
+  final LampKind kind;
+  final int side;
+
+  /// The lamp a piece called [name] is (null: it is none). Lamp pieces
+  /// are named by what they do: `light.head.<side>` (a main beam, its
+  /// `.high` and `.ind` parts), `light.tail.<side>` (`.ind`, `.rev`),
+  /// `light.fog.<side>`, `light.pods`, `light.roof`, `dials` (a body's
+  /// own dash), `dash.dials`, `glow.<where>`, `glow.dash`.
+  static CarLamp? of(String name) {
+    final p = name.split('.');
+    int side() => p.length > 2
+        ? switch (p[2]) {
+            'right' => 1,
+            'left' => -1,
+            _ => 0,
+          }
+        : 0;
+    final last = p.last;
+    if (p.first == 'glow') {
+      if (p.length > 1 && p[1] == 'ground') return null;
+      return CarLamp(
+        p.length > 1 && p[1] == 'dash' ? LampKind.dashGlow : LampKind.glow,
+      );
+    }
+    if (name == 'dials' || (p.first == 'dash' && last == 'dials')) {
+      return const CarLamp(LampKind.dash);
+    }
+    if (p.first != 'light' || p.length < 2) return null;
+    switch (p[1]) {
+      case 'head':
+        return CarLamp(switch (last) {
+          'high' => LampKind.high,
+          'ind' => LampKind.indicator,
+          _ => LampKind.head,
+        }, side());
+      case 'tail':
+        return CarLamp(switch (last) {
+          'ind' => LampKind.indicator,
+          'rev' => LampKind.reverse,
+          _ => LampKind.tail,
+        }, side());
+      case 'fog' || 'pods':
+        return CarLamp(LampKind.fog, side());
+      case 'roof':
+        return const CarLamp(LampKind.roof);
+    }
+    return null;
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is CarLamp && other.kind == kind && other.side == side;
+
+  @override
+  int get hashCode => Object.hash(kind, side);
+
+  @override
+  String toString() => 'CarLamp(${kind.name}, $side)';
+}
+
+/// How bright a lamp is: off (its unlit look), or lit at a level (the
+/// lit page's look, darkened by [shade]).
+enum LampLevel {
+  off(0),
+
+  /// A tail lamp with the lights on (the brakes are brighter).
+  dim(0.6),
+
+  /// A headlamp on low beam (high is brighter).
+  low(0.84),
+  full(1);
+
+  const LampLevel(this.shade);
+  final double shade;
+}
+
+/// Which lights are on. Plain data: a game sets it each time a switch
+/// moves (an indicator's [blink] twice a second); the car swaps each
+/// lamp between two looks made once, so nothing is uploaded a frame.
+class CarLights {
+  const CarLights({
+    this.beam = Beam.off,
+    this.brake = false,
+    this.reverse = false,
+    this.indicate = Indicate.off,
+    this.blink = true,
+    this.fogs = false,
+    this.roof = false,
+    this.dials = false,
+    this.glow = false,
+  });
+
+  /// Everything off.
+  static const off = CarLights();
+
+  /// Low beam, the tails and the dials.
+  static const night = CarLights(beam: Beam.low);
+
+  final Beam beam;
+  final bool brake, reverse;
+  final Indicate indicate;
+
+  /// The indicators' flash: on (true) or between flashes.
+  final bool blink;
+
+  /// The fog lamps (any on the bumper) and the roof lamps.
+  final bool fogs, roof;
+
+  /// The dials lit with the lights off (the ignition on).
+  final bool dials;
+
+  /// The underglow and the under-dash glow (where the car has them).
+  final bool glow;
+
+  /// How bright [lamp] is.
+  LampLevel level(CarLamp lamp) {
+    final on = beam != Beam.off;
+    final lit = beam == Beam.low || beam == Beam.high;
+    bool flashing(int side) =>
+        blink &&
+        (indicate == Indicate.hazard ||
+            (indicate == Indicate.left && side < 0) ||
+            (indicate == Indicate.right && side > 0));
+    LampLevel when(bool b) => b ? LampLevel.full : LampLevel.off;
+    return switch (lamp.kind) {
+      LampKind.head =>
+        !lit
+            ? LampLevel.off
+            : beam == Beam.high
+            ? LampLevel.full
+            : LampLevel.low,
+      LampKind.high => when(beam == Beam.high),
+      LampKind.indicator => when(flashing(lamp.side)),
+      LampKind.tail =>
+        brake
+            ? LampLevel.full
+            : on
+            ? LampLevel.dim
+            : LampLevel.off,
+      LampKind.reverse => when(reverse),
+      LampKind.fog => when(fogs),
+      LampKind.roof => when(roof),
+      LampKind.dash => when(on || dials),
+      LampKind.glow || LampKind.dashGlow => when(glow),
+    };
+  }
+
+  CarLights copyWith({
+    Beam? beam,
+    bool? brake,
+    bool? reverse,
+    Indicate? indicate,
+    bool? blink,
+    bool? fogs,
+    bool? roof,
+    bool? dials,
+    bool? glow,
+  }) => CarLights(
+    beam: beam ?? this.beam,
+    brake: brake ?? this.brake,
+    reverse: reverse ?? this.reverse,
+    indicate: indicate ?? this.indicate,
+    blink: blink ?? this.blink,
+    fogs: fogs ?? this.fogs,
+    roof: roof ?? this.roof,
+    dials: dials ?? this.dials,
+    glow: glow ?? this.glow,
+  );
+
+  Map<String, Object?> toJson() => {
+    'beam': beam.name,
+    'brake': brake,
+    'reverse': reverse,
+    'indicate': indicate.name,
+    'blink': blink,
+    'fogs': fogs,
+    'roof': roof,
+    'dials': dials,
+    'glow': glow,
+  };
+
+  /// Reads what [toJson] writes; anything missing or unknown is off.
+  factory CarLights.fromJson(Object? j) {
+    final m = j is Map ? j : const {};
+    bool flag(String k, [bool or = false]) => m[k] is bool ? m[k] as bool : or;
+    return CarLights(
+      beam: _named(Beam.values, m['beam']),
+      brake: flag('brake'),
+      reverse: flag('reverse'),
+      indicate: _named(Indicate.values, m['indicate']),
+      blink: flag('blink', true),
+      fogs: flag('fogs'),
+      roof: flag('roof'),
+      dials: flag('dials'),
+      glow: flag('glow'),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is CarLights &&
+      other.beam == beam &&
+      other.brake == brake &&
+      other.reverse == reverse &&
+      other.indicate == indicate &&
+      other.blink == blink &&
+      other.fogs == fogs &&
+      other.roof == roof &&
+      other.dials == dials &&
+      other.glow == glow;
+
+  @override
+  int get hashCode => Object.hash(
+    beam,
+    brake,
+    reverse,
+    indicate,
+    blink,
+    fogs,
+    roof,
+    dials,
+    glow,
+  );
+}
+
+/// The underglow: tubes under the sills (and across the ends), a soft
+/// patch of its light on the ground.
+enum Underglow {
+  none('None', ''),
+  sides('Sides', 'A tube under each sill'),
+  full('Full', 'Tubes under the sills and across both ends');
+
+  const Underglow(this.label, this.note);
+  final String label, note;
+  static const slot = 'underglow';
+  static Underglow of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// A glow tube under the dash, lighting the footwells.
+enum DashGlow {
+  none('None', ''),
+  on('Under-dash glow', 'A tube under the dash, lighting the footwells');
+
+  const DashGlow(this.label, this.note);
+  final String label, note;
+  static const slot = 'dashGlow';
+  static DashGlow of(CarDesign d) => _named(values, d.parts[slot]);
+}

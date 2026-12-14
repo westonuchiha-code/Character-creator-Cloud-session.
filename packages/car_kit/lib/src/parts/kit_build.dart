@@ -73,6 +73,10 @@ const lensTint = carLensTint;
 /// A yellow film's and a smoked lens's tints.
 const yellowFilm = 0xFFFFD030, smokedLens = 0xFF5C5258;
 
+/// Where a diffuser's fins stand across the bumper's flat face (1 its
+/// edge).
+const diffuserFins = [-0.52, -0.2, 0.2, 0.52];
+
 /// How far a kit bumper stands off a body that draws its own.
 const _shell = 0.008;
 
@@ -1222,8 +1226,9 @@ class _Kit {
     _Hole hole,
     double z,
     double zLens,
-    Cover plate,
-  ) {
+    Cover plate, {
+    (Facets, double)? core,
+  }) {
     final ring = hole.ring();
     // Where a ray from the hole's middle through each of its corners
     // meets the rectangle, and on which edge (right, top, left, bottom).
@@ -1282,9 +1287,37 @@ class _Kit {
         toward: (c - mid) + fr.n * (c - mid).length,
       );
     }
-    lens.face(
-      [for (final (x, y) in inner) fr.at(x, y, zLens)],
-      Mapped(_lensMap(fr, hole, 0.78)),
+    final map = Mapped(_lensMap(fr, hole, 0.78));
+    if (core == null) {
+      lens.face(
+        [for (final (x, y) in inner) fr.at(x, y, zLens)],
+        map,
+        toward: fr.n,
+        lamp: true,
+      );
+      return;
+    }
+    // The lens's middle ([core]'s fraction of it) is a lamp of its own
+    // (a reverse lamp in an indicator's ring): a ring and a middle.
+    final (middle, k) = core;
+    final mid = hole.ring(0.78 * k);
+    for (var i = 0; i < inner.length; i++) {
+      final j = (i + 1) % inner.length;
+      lens.face(
+        [
+          fr.at(inner[i].$1, inner[i].$2, zLens),
+          fr.at(inner[j].$1, inner[j].$2, zLens),
+          fr.at(mid[j].$1, mid[j].$2, zLens),
+          fr.at(mid[i].$1, mid[i].$2, zLens),
+        ],
+        map,
+        toward: fr.n,
+        lamp: true,
+      );
+    }
+    middle.face(
+      [for (final (x, y) in mid) fr.at(x, y, zLens)],
+      map,
       toward: fr.n,
       lamp: true,
     );
@@ -1297,17 +1330,17 @@ class _Kit {
         side,
       );
       if (mount is! OpeningMount) continue;
-      final plain = head
-          ? k.headlights == Headlights.rect && k.covers == LightCovers.none
-          : k.taillights == Taillights.stock;
-      // (A body with no sockets shows its stock lamps by itself.)
-      if (!modelled && plain) continue;
+      // (A body with no real sockets, a grey box, gets its lamps as
+      // housings standing on its face, the stock ones too: they light.)
       final fr = _Frame.of(mount);
       final hw = mount.width / 2, hh = mount.height / 2;
       final socket = modelled && mount.depth > 0.01;
       final kind = head ? 'head' : 'tail';
       final body = f('lamp.$kind.${side.name}');
+      // The lenses by what they do (lights.dart: CarLamp.of): the main
+      // beam or the tail, the indicator, the high beam, the reverse.
       final lens = f('light.$kind.${side.name}');
+      final ind = f('light.$kind.${side.name}.ind');
       // The glass before the reflector: clear, a yellow film or smoked.
       final glass = f(
         'lens.$kind.${side.name}',
@@ -1324,18 +1357,37 @@ class _Kit {
       if (!socket) _walls(body, fr, -hw, hw, -hh, hh, z, _trim);
       final tile = head ? Atlas.head : Atlas.tail;
       // The reflector's picture at the back, the glass near the mouth.
+      // Its parts are lamps of their own, cut where the tile's parts
+      // meet: a headlamp's indicator at its outer end (the tile's first
+      // 9 of 32 columns), a tail's indicator over its tail over its
+      // reverse lamp (rows 7 and 18 of 24).
       void flat() {
-        lens.face(
-          [
-            fr.at(-hw, hh, zFlat),
-            fr.at(hw, hh, zFlat),
-            fr.at(hw, -hh, zFlat),
-            fr.at(-hw, -hh, zFlat),
-          ],
-          Mapped(_lensMap(fr, _Hole(0, 0, hw, hh, 4, tile), 1)),
-          toward: fr.n,
-          lamp: true,
-        );
+        final map = Mapped(_lensMap(fr, _Hole(0, 0, hw, hh, 4, tile), 1));
+        // Where the tile's texel line [t] of [n] falls across (from the
+        // outer end) or down (from the top).
+        double at(double t, double n) => 1 - 2 * (t - 0.3) / (n - 0.6);
+        void band(Facets to, double x0, double x1, double y0, double y1) =>
+            to.face(
+              [
+                fr.at(x0, y1, zFlat),
+                fr.at(x1, y1, zFlat),
+                fr.at(x1, y0, zFlat),
+                fr.at(x0, y0, zFlat),
+              ],
+              map,
+              toward: fr.n,
+              lamp: true,
+            );
+        if (head) {
+          final cut = hw * at(9, tile.w);
+          band(lens, -hw, cut, -hh, hh);
+          band(ind, cut, hw, -hh, hh);
+        } else {
+          final a = hh * at(7, tile.h), b = hh * at(18, tile.h);
+          band(ind, -hw, hw, a, hh);
+          band(lens, -hw, hw, b, a);
+          band(f('light.tail.${side.name}.rev'), -hw, hw, -hh, b);
+        }
         final zg = socket ? -0.007 : z - 0.005;
         const e = 0.002;
         glass.face(
@@ -1350,8 +1402,29 @@ class _Kit {
         );
       }
 
-      void unit(double x0, double x1, double y0, double y1, _Hole hole) {
-        _unit(body, lens, fr, x0, x1, y0, y1, hole, z, zLens, _trim);
+      void unit(
+        double x0,
+        double x1,
+        double y0,
+        double y1,
+        _Hole hole, {
+        Facets? to,
+        (Facets, double)? core,
+      }) {
+        _unit(
+          body,
+          to ?? lens,
+          fr,
+          x0,
+          x1,
+          y0,
+          y1,
+          hole,
+          z,
+          zLens,
+          _trim,
+          core: core,
+        );
         // The glass, just inside the bowl's mouth.
         const dz = 0.004;
         final kk = 1 - 0.22 * dz / (z - zLens) - 0.012;
@@ -1405,11 +1478,21 @@ class _Kit {
                 4,
                 bTile,
               ),
+              to: ind,
             );
           case Headlights.roundTwin:
+            // (The inner lamp is the high beam; a twin set has no
+            // indicator in its socket.)
             final r = math.min(hh, hw / 2) - 0.007;
             unit(0, hw, -hh, hh, _Hole(hw / 2, 0, r, r, 8, a));
-            unit(-hw, 0, -hh, hh, _Hole(-hw / 2, 0, r, r, 8, bTile));
+            unit(
+              -hw,
+              0,
+              -hh,
+              hh,
+              _Hole(-hw / 2, 0, r, r, 8, bTile),
+              to: f('light.head.${side.name}.high'),
+            );
         }
         final zFront = socket ? 0.0 : z;
         switch (k.covers) {
@@ -1459,12 +1542,31 @@ class _Kit {
             final th = tile.h / 2;
             final top = _sub(tile, 0, 0, tile.w, th);
             final low = _sub(tile, 0, th, tile.w, th);
+            // The upper (outer) lamp is the tail; the other an amber
+            // indicator ring round a white reverse lamp.
+            final rev = (f('light.tail.${side.name}.rev'), 0.33);
             if (tall) {
               unit(-hw, hw, 0, hh, _Hole(0, hh / 2, r, r, 8, top));
-              unit(-hw, hw, -hh, 0, _Hole(0, -hh / 2, r, r, 8, low));
+              unit(
+                -hw,
+                hw,
+                -hh,
+                0,
+                _Hole(0, -hh / 2, r, r, 8, low),
+                to: ind,
+                core: rev,
+              );
             } else {
               unit(0, hw, -hh, hh, _Hole(hw / 2, 0, r, r, 8, top));
-              unit(-hw, 0, -hh, hh, _Hole(-hw / 2, 0, r, r, 8, low));
+              unit(
+                -hw,
+                0,
+                -hh,
+                hh,
+                _Hole(-hw / 2, 0, r, r, 8, low),
+                to: ind,
+                core: rev,
+              );
             }
         }
       }
@@ -1519,7 +1621,7 @@ class _Kit {
       // Fins under the bumper, deeper at the back.
       final o = b.stock.first.out, y = y0 - flushGap;
       final d = f('diffuser', extra: true);
-      for (final a in [-0.52, -0.2, 0.2, 0.52]) {
+      for (final a in diffuserFins) {
         final z = a * b.stock.first.half;
         List<Vector3> fin(double zz) => [
           b.p(o - 0.17, y, zz),

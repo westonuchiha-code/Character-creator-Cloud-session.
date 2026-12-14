@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:isolate';
+import 'dart:math' as math;
 
 import 'package:car_kit/car_kit.dart';
 import 'package:character_kit/facet.dart' show facetSortGroup;
@@ -7,6 +8,29 @@ import 'package:flutter_test/flutter_test.dart';
 
 CarDesign _on(String body, [Drive drive = Drive.rhd]) =>
     CarKit.repair(CarDesign(parts: {'body': body, 'drive': drive.name}));
+
+/// [m.bounds] without its lamp pieces (housings, glass and lenses).
+List<double> _bodyBounds(CarModel m) {
+  final b = [
+    double.infinity,
+    double.infinity,
+    double.infinity,
+    -double.infinity,
+    -double.infinity,
+    -double.infinity,
+  ];
+  for (final p in m.pieces) {
+    if (p.extra || ['lamp.', 'lens.', 'light.'].any(p.name.startsWith)) {
+      continue;
+    }
+    final mb = p.mesh.bounds;
+    for (var k = 0; k < 3; k++) {
+      b[k] = math.min(b[k], mb[k] + p.position[k]);
+      b[k + 3] = math.max(b[k + 3], mb[k + 3] + p.position[k]);
+    }
+  }
+  return b;
+}
 
 void main() {
   group('design', () {
@@ -134,7 +158,9 @@ void main() {
     test('true size: the grey box is the body measured', () {
       for (final b in carBodies) {
         final m = buildCarModel(_on(b.id));
-        final box = m.bounds;
+        // (Without its lamps: a grey box wears them as housings
+        // standing on its face, so they light, step 9.)
+        final box = _bodyBounds(m);
         expect(box[3] - box[0], closeTo(b.length, 0.001), reason: b.id);
         expect(box[4] - box[1], closeTo(b.height, 0.001), reason: b.id);
         expect(box[5] - box[2], closeTo(b.width, 0.001), reason: b.id);
@@ -215,8 +241,9 @@ void main() {
           buildCarModel(_on(b.id)).triangleCount,
           // (With the interior: the Kei Van's long cabin is the most.
           // 3150 before the underside's sump, axle, arms, tank and
-          // exhaust run: about 160 on a body with a live axle.)
-          lessThan(3300),
+          // exhaust run: about 160 on a body with a live axle; 3300
+          // before a grey box built its stock lamps, which light: +60.)
+          lessThan(3400),
           reason: b.id,
         );
       }
@@ -446,7 +473,15 @@ void main() {
         ('tailSocket.left', 'light.tail.left'),
       ]) {
         final s = m.mounts.byId(id) as OpeningMount;
-        final (lo, hi) = zSpan(m, piece);
+        // (The lens is cut by what its parts do: the indicator and the
+        // high beam are pieces of their own.)
+        var (lo, hi) = zSpan(m, piece);
+        for (final p in m.pieces) {
+          if (!p.name.startsWith('$piece.')) continue;
+          final (l, h) = zSpan(m, p.name);
+          lo = math.min(lo, l);
+          hi = math.max(hi, h);
+        }
         expect(s.centre.z, inInclusiveRange(lo, hi), reason: id);
         expect(hi - lo, closeTo(s.width, 0.02), reason: id);
         expect(s.depth, greaterThan(0.01), reason: id);

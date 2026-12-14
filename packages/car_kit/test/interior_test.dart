@@ -366,8 +366,9 @@ void main() {
         'seatbase.front',
         'seatback.front',
       });
-      expect(added({'dash': 'gaugePod'}), {'dash.pod'});
-      expect(added({'dash': 'screen'}), {'dash.screen'});
+      // (Their dials are lamps of their own: they light, lights.dart.)
+      expect(added({'dash': 'gaugePod'}), {'dash.pod', 'dash.pod.dials'});
+      expect(added({'dash': 'screen'}), {'dash.screen', 'dash.screen.dials'});
       expect(added({'shiftKnob': 'clear'}), {'knob.clear'});
       expect(added({'rollCage': 'half'}), containsAll(['cage', 'cage.feet']));
       expect(
@@ -647,7 +648,9 @@ void main() {
         final n = _build(b.id).triangleCount;
         // ignore: avoid_print
         print('${b.id}: $n');
-        expect(n, lessThan(3300), reason: b.id);
+        // (3300 before a grey box built its stock lamps, which light:
+        // +60.)
+        expect(n, lessThan(3400), reason: b.id);
       }
       expect(_build('hotHatch').triangleCount, lessThan(2400));
     });
@@ -670,9 +673,10 @@ void main() {
       // ignore: avoid_print
       print('heaviest interior $inside, with the heaviest kit and aero $all');
       expect(inside, lessThan(2700));
-      // (4150 before the underside. The engine bay is counted apart: it
+      // (4150 before the underside; 4200 before the lamps were cut by
+      // what they do, step 9: +22. The engine bay is counted apart: it
       // is drawn only while its cover is open.)
-      expect(all, lessThan(4200));
+      expect(all, lessThan(4250));
     });
   });
 }

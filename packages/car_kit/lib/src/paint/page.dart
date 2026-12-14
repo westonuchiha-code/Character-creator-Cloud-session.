@@ -69,14 +69,18 @@ abstract final class Atlas {
   static const rivet = Tex(224, 192, 16, 8);
   static const roofLamp = Tex(88, 248, 8, 8);
 
+  /// The lights' tiles (parts/lights_paint.dart): an underglow tube's
+  /// frosted glass (round it, top to bottom), and its light's fall on the
+  /// ground (white, fading out across the tile: the page's only texels
+  /// that are not solid; the glow's colour is its surface's).
+  static const glowTube = Tex(240, 192, 16, 8);
+  static const glowFade = Tex(224, 200, 32, 8);
+
   /// Free for the steps to come: 64 x 32 at (192, 160) (the seats'
-  /// tiles are on the interior parts' page now: cabin_page.dart), 16 x 8
-  /// at (240, 192), 32 x 8 at (224, 200), 24 x 4 at (160, 236) and the
-  /// 16 x 16 swatch at (224, 240).
+  /// tiles are on the interior parts' page now: cabin_page.dart), 24 x 4
+  /// at (160, 236) and the 16 x 16 swatch at (224, 240).
   static const free = [
     Tex(192, 160, 64, 32),
-    Tex(240, 192, 16, 8),
-    Tex(224, 200, 32, 8),
     Tex(160, 236, 24, 4),
     Tex(224, 240, 16, 16),
   ];

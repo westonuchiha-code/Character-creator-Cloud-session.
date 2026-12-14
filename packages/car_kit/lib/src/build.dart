@@ -10,6 +10,7 @@ import 'bodies/bodies.dart';
 import 'body_mounts.dart';
 import 'design.dart';
 import 'greybox.dart';
+import 'lights.dart';
 import 'model.dart';
 import 'paint/finish.dart';
 import 'paint/cabin_page.dart';
@@ -27,6 +28,8 @@ import 'parts/interior_paint.dart';
 import 'parts/kit.dart';
 import 'parts/kit_build.dart';
 import 'parts/kit_paint.dart';
+import 'parts/lights_build.dart';
+import 'parts/lights_paint.dart';
 import 'parts/wheel_paint.dart';
 import 'parts/wheels.dart';
 import 'registry.dart';
@@ -130,16 +133,31 @@ CarModel _build(CarDesign d, bool fit) {
     kit: kit,
     modelled: modelled != null,
   );
+  // The underglow and the under-dash glow; the lamps lit, on pages of
+  // their own made now, once.
+  final glow = buildGlow(
+    Underglow.of(r),
+    DashGlow.of(r),
+    mounts,
+    kit: kit,
+    exhaust: !engine.engine.isElectric,
+    modelled: modelled != null,
+  );
+  paintGlowTiles(page);
+  final pieces = [
+    for (final p in shell) p.moved(lift),
+    for (final p in kitPieces) p.moved(lift),
+    for (final p in inside.pieces) p.moved(lift),
+    for (final p in under) p.moved(lift),
+    for (final p in glow.body) p.moved(lift),
+    ...glow.ground,
+    ...buildWheels(wheels, mounts.arches),
+  ];
+  final glowColor = col('glow');
   return CarModel(
     design: r,
     body: body,
-    pieces: [
-      for (final p in shell) p.moved(lift),
-      for (final p in kitPieces) p.moved(lift),
-      for (final p in inside.pieces) p.moved(lift),
-      for (final p in under) p.moved(lift),
-      ...buildWheels(wheels, mounts.arches),
-    ],
+    pieces: pieces,
     mounts: mounts,
     movers: [for (final m in movers) m.moved(lift)],
     page: page.px,
@@ -147,6 +165,10 @@ CarModel _build(CarDesign d, bool fit) {
     lift: wheels.ride,
     cabinPage: cabinPage,
     cabinPageSize: cabinTexels,
+    litPage: litPage(page.px, kit),
+    litCabinPage: litCabinPage(cabinPage),
+    glowColor: glowColor,
+    lightsData: lightsGameData(pieces, kit: kit, glow: glowColor),
     interior: interior,
     engine: engine,
     engineData: engineGameData(

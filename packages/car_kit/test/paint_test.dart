@@ -46,7 +46,7 @@ void main() {
 
     test('colour channels: body, second, accent, trim, rim, calliper, '
         'interior, the seats and their inserts, the engine cover and '
-        'the plug leads', () {
+        'the plug leads, the glow', () {
       expect(CarKit.channels.map((c) => c.id).toSet(), {
         'paint',
         'paint2',
@@ -59,6 +59,7 @@ void main() {
         'seat2',
         'camCover',
         'plugLeads',
+        'glow',
       });
     });
 
