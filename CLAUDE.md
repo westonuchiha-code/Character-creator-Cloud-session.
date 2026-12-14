@@ -576,6 +576,11 @@ installed). Windows builds must be verified on a Windows machine or in CI
   with a changeable cover picture; spiky balls needed 3-4 models, not a family.
 
 **HOW THE OWNER LIKES TO WORK (owner, 2026-12-11 to 2026-12-13):**
+- **Progress updates (owner, 2026-12-14, said many times):** while a job runs, keep
+  the owner informed without being asked. The moment an agent has anything to show
+  (a first sheet, a finished piece, a status change), send it with a line of status.
+  Never sit on ready pictures or wait for a timer or the end of the job. Tell every
+  agent to message the main session each time a new sheet or piece is ready.
 - The owner often listens to replies as audio on a phone: keep replies short,
   answer what was asked, and ask only what's needed.
 - Don't mention held or unpushed commits. Push "every once in a while", staying
