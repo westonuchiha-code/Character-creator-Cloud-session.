@@ -398,6 +398,10 @@ class _Aero {
       arch.axle == Axle.front ? MountKind.bumperF : MountKind.bumperR,
     );
     if (bm is! BumperMount) return zs;
+    // (Only the arch's end toward the bumper: a cab-over's front arch
+    // has its bumper ahead and the sill behind.)
+    final toward = bm.outward.x < 0 ? -1.0 : 1.0;
+    if ((x - arch.hub.x) * toward < 0) return zs;
     final secs = bm.sections;
     var s = secs.last;
     var side = zs;
@@ -436,11 +440,11 @@ class _Aero {
       final zs = hub.z.abs() + arch.maxWheelWidth / 2;
       final rv = arch.archRadius / math.cos(math.pi / (2 * steps)) + 0.002;
       final sill = m.find(MountKind.sill, arch.side);
-      // (A sill above the hub, a truck's: the legs still run down.)
-      final yb = math.min(
-        (sill is LineMount ? sill.groundHeight : hub.y - 0.45 * rv) + 0.004,
-        hub.y - 0.03,
-      );
+      // (A sill above the hub, a truck's: the legs still run down; one
+      // just under it: they stop at the body's foot.)
+      final ground =
+          (sill is LineMount ? sill.groundHeight : hub.y - 0.45 * rv) + 0.004;
+      final yb = ground < hub.y ? ground : hub.y - 0.03;
       final fl = f(
         'flare.${arch.axle.name}.${arch.side.name}',
         fin: kind != Overfenders.offroad,
@@ -448,9 +452,25 @@ class _Aero {
       // Round the arch: down the front leg, over the top, down the back
       // leg. Each ring: (radius, how far out of the body's side or, at
       // the outer edge, out past the arch's side).
+      // (A bumper that wraps back past the arch's end, a cab-over's at
+      // its nose: the flare starts over it, not through it.)
+      final bumper = m.find(hub.x > 0 ? MountKind.bumperF : MountKind.bumperR);
+      var clearX = double.infinity, clearY = -double.infinity;
+      if (bumper is BumperMount) {
+        for (final sec in bumper.sections) {
+          clearX = math.min(clearX, sec.end.x.abs());
+          clearY = math.max(clearY, sec.y);
+        }
+      }
       final rings = <List<Vector3>>[];
       final mids = <Vector3>[];
       void ring(double c, double s, double y0, double bw) {
+        final x = hub.x + c * (rv + bw);
+        if (x.abs() > clearX &&
+            x.abs() > hub.x.abs() &&
+            y0 + s * rv < clearY + 0.01) {
+          return;
+        }
         Vector3 on(double rad, double dz) {
           final x = hub.x + c * rad, y = y0 + s * rad;
           return Vector3(x, y, k * (_bodyZ(arch, x, y) + dz));
