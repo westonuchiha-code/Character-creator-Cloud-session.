@@ -24,6 +24,7 @@ export 'src/storage_objects.dart';
 export 'src/vinyl_objects.dart';
 export 'src/cleartech_objects.dart';
 export 'src/vintage_objects.dart';
+export 'src/home_objects.dart';
 export 'src/build.dart';
 export 'src/catalogue.dart';
 export 'src/colourways.dart';

@@ -20,6 +20,7 @@ import 'storage_objects.dart';
 import 'vinyl_objects.dart';
 import 'cleartech_objects.dart';
 import 'vintage_objects.dart';
+import 'home_objects.dart';
 import 'decal_objects.dart';
 import 'design.dart' show PlacedObject;
 import 'garage_objects.dart';
@@ -1064,6 +1065,7 @@ final roomObjects = <RoomObjectType>[
   ...vinylObjects,
   ...cleartechObjects,
   ...vintageObjects,
+  ...homeObjects,
   // Triggers and things to read (the room logic's).
   ...logicObjects,
   // Decals (the kitchen / garage pack's, drawn by us).

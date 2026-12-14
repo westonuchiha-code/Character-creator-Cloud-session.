@@ -315,6 +315,7 @@ void main() {
             vinylObjects.length -
             cleartechObjects.length -
             vintageObjects.length -
+            homeObjects.length -
             decalObjects.length -
             logicObjects.length -
             rideObjects.length -
