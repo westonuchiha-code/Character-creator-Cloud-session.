@@ -7,8 +7,10 @@
   week. Every token is the owner's money. On Dec 13-14, over 30% of a week's usage
   and about $25 went on work nobody asked for. That pushed the Character Creator
   back and leaves less time for everything after it. Waste is the worst failure.
-- Most of the game will never show most details. Spend effort where the player
-  will look: characters, monsters, the things on screen all the time.
+- Details matter, and everything players see gets full care. But some things
+  almost never show in the games we're making: no JRPG has an engine customization
+  screen, and players will rarely if ever open a car's bonnet. Things like that get
+  the simplest version that fills the gap, never a whole system.
 
 ### The gate: before starting ANY job, answer all eight
 1. **Did the owner ask for exactly this, in their own words, in this session?**
