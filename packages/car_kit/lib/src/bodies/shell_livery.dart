@@ -58,6 +58,7 @@ List<CarPiece> shellWindowStickers(Shape S, LiverySpec spec) {
     final (top, room, mover) = switch (S.rear) {
       HatchRear() => (S.roofEdgeY - 0.075, 1.0, 'hatch'),
       BedRear r => (r.window.y1 - 0.02, r.window.z1 * 2 - 0.04, null),
+      DeckRear r => (r.window.y1 - 0.02, r.window.z1 * 2 - 0.04, null),
     };
     final lean = (S.rearFootS - S.backTopS) / (S.roofEdgeY - S.rearFootY);
     Vector3 h(double y, double z) => S.at(S.backS(y) - 0.012 + _off, y, z);

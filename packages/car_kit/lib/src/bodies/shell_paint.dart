@@ -15,7 +15,7 @@ import '../paint/page.dart';
 import '../paint/tiles.dart';
 import '../parts/kit.dart';
 import '../parts/kit_paint.dart';
-import '../mounts.dart' show DoorKind;
+import '../mounts.dart' show DoorKind, EnginePlace;
 import '../registry.dart';
 import 'shell.dart';
 import 'shell_build.dart';
@@ -89,7 +89,20 @@ Uint32List paintShell(Shape S, CarDesign d) {
   final l = S.length, w2 = S.w2;
   final bed = S.rear is BedRear ? S.rear as BedRear : null;
   final hatch = S.rear is HatchRear ? S.rear as HatchRear : null;
-  final cabEnd = bed == null ? l : S.rearFootS;
+  final deck = S.rear is DeckRear ? S.rear as DeckRear : null;
+  final cabEnd = bed == null && deck == null ? l : S.rearFootS;
+  // A folding top's fabric (the second colour's, when the top wears it).
+  final soft = deck?.softTop ?? false;
+  final vinyl = grain('vinyl');
+  final fabric = tone.top ? shade(paint2, 0.8) : 0xFF2B2B31;
+  int fabricAt(int x, int y) => vinyl.tint(fabric, x, y, 0.05);
+  final d0 = S.doors.first;
+  // (Where the top begins on the side: behind the windscreen's pillar.)
+  double topFrontS(double h) =>
+      d0.s0 +
+      (h - S.beltY(d0.s0)) *
+          ((d0.topS ?? d0.s0) - d0.s0) /
+          (S.frameTopY - S.beltY(d0.s0));
 
   int line(int c) => shade(c, 0.4);
 
@@ -228,6 +241,15 @@ Uint32List paintShell(Shape S, CarDesign d) {
             c = rubber.tint(0xFF1A1A1E, x, y, 0.08);
           }
         }
+        if (soft && s > topFrontS(h) - 0.004 && s < S.backS(h) + 0.012) {
+          // The top's side: a seam down it behind the door, its
+          // binding along the foot.
+          c = fabricAt(x, y);
+          if ((s - (S.doors.last.s1 + 0.05)).abs() < texel * 0.5 ||
+              (s > S.doors.last.s1 && h < belt + 0.025)) {
+            c = shade(c, 0.72);
+          }
+        }
       }
       if (h <= top(s) + 0.004) {
         // The crease strip between the bumpers.
@@ -268,6 +290,18 @@ Uint32List paintShell(Shape S, CarDesign d) {
           c = _amber;
         }
         if (left && _outline(s, h, flapBox) < texel * 0.5) c = line(c);
+        // The side intake: a dark mouth with two slats across it.
+        if (S.sideVent case (final v0, final v1, final vy0, final vy1)) {
+          if (s > v0 && s < v1 && h > vy0 && h < vy1) {
+            final t = (h - vy0) / (vy1 - vy0) * 3;
+            c = t - t.floor() > 0.72 && t < 2.5 ? shade(c, 0.7) : _hole;
+          } else if (s > v0 - texel &&
+              s < v1 + texel &&
+              h > vy0 - 0.012 &&
+              h < vy1 + 0.012) {
+            c = line(c);
+          }
+        }
       }
       for (final cut in doorCuts) {
         if (_outline(s, h, cut) < texel * 0.5 && h < ft + 0.01) {
@@ -295,6 +329,7 @@ Uint32List paintShell(Shape S, CarDesign d) {
     final s = u * l, z = (v - 0.5) * 2 * w2;
     final a = z.abs();
     final roofs = s > roofFrom && s <= cabEnd;
+    final b = S.body;
     final (_, topH, _) = lf.at(PanelFace.top, u, v);
     var c =
         (livery.coat(PanelFace.top, s, topH, z, x, y) ??
@@ -314,6 +349,41 @@ Uint32List paintShell(Shape S, CarDesign d) {
         if ((s - (S.bonnetS1 - 0.1)).abs() < 0.012 &&
             (a - 0.22).abs() < 0.012) {
           return _hole;
+        }
+        return c;
+      }
+    }
+    if (deck != null) {
+      if (s > cabEnd) {
+        // The deck: the lid's cut, two banks of slots over the engine.
+        c = coat.at(x, y, 0.85);
+        final (l0, l1, lz) = deck.lid;
+        final lid = [(l0, -lz), (l0, lz), (l1, lz), (l1, -lz)];
+        if (_outline(s, z, lid) < texel * 0.55) return line(c);
+        final run = ((s - l0) / texel).floor();
+        if (s > l0 + 0.1 &&
+            s < l1 - 0.1 &&
+            a > 0.07 &&
+            a < lz - 0.1 &&
+            b.engine != EnginePlace.front) {
+          return run % 4 < 2 ? _hole : c;
+        }
+        return c;
+      }
+      if (soft &&
+          s > S.headerS + 0.012 &&
+          s < S.roofRearS + 0.03 &&
+          a < S.roofEdgeZ + 0.02) {
+        // The folding top: seams over its bows, its edge's binding.
+        c = fabricAt(x, y);
+        final run = S.roofRearS - S.headerS;
+        for (final bow in [0.36, 0.72]) {
+          if ((s - S.headerS - run * bow).abs() < texel * 0.5) {
+            c = shade(c, 0.72);
+          }
+        }
+        if (a > S.roofEdgeZ - 0.03 || s < S.headerS + 0.012 + texel) {
+          c = shade(c, 0.8);
         }
         return c;
       }
@@ -417,6 +487,18 @@ Uint32List paintShell(Shape S, CarDesign d) {
         if (a < 0.2 && h > gy && h < gy + 0.045) {
           return h > gy + 0.03 ? shade(trimBase, 0.5) : trimAt(x, y);
         }
+      }
+      return c;
+    }
+    if (deck != null) {
+      // The top's back: a folding top's fabric, its window sewn in.
+      if (soft) c = fabricAt(x, y);
+      final w = deck.window;
+      final dz = a - w.z1, dy = math.max(w.y0 - h, h - w.y1);
+      if (dz < 0.022 && dy < 0.022) {
+        return soft
+            ? shade(c, dz > 0.008 || dy > 0.008 ? 1.25 : 0.7)
+            : rubber.tint(0xFF1A1A1E, x, y, 0.08);
       }
       return c;
     }

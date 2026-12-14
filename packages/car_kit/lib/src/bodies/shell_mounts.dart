@@ -251,6 +251,23 @@ List<CarMount> shellMounts(Shape S) {
       );
     case BedRear():
       break;
+    case DeckRear r:
+      // The deck behind the lid (where a wing's legs stand).
+      final d0 = r.lid.$2 + 0.02, d1 = S.tailS(S.tailY1) - 0.012;
+      final dz = S.glassZ(S.beltY(d0)) - 0.02;
+      out.add(
+        PanelMount(
+          MountKind.deck,
+          CarSide.centre,
+          outline: [
+            S.at(d0, S.beltY(d0), -dz),
+            S.at(d0, S.beltY(d0), dz),
+            S.at(d1, S.beltY(d1), dz),
+            S.at(d1, S.beltY(d1), -dz),
+          ],
+          normal: up,
+        ),
+      );
   }
 
   // Door mirrors, on the first door's frame.
@@ -372,6 +389,8 @@ List<CarMount> shellMounts(Shape S) {
             ],
           ),
         );
+    case DeckRear():
+      break;
   }
 
   out.add(
