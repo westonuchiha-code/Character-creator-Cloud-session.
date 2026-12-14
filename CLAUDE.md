@@ -203,8 +203,9 @@ did and what I do instead.
 
 ### Pushing and automation
 - Push ONLY when necessary AND with the owner's explicit yes in this session.
-- Max 1 push per repo per day, 3 pushes per day across ALL repos.
-- Before pushing check last push time (git log -1 origin/<branch> / gh repo view). Pushed < 24 h ago = WAIT.
+- Every repo (owner, 2026-12-14): push when the owner says yes. Once 15-20 commits
+  are waiting, ask "Want me to push?". No daily push limit of our own; stay well
+  within GitHub's own limits (above) and warn the owner before getting near them.
 - Exception: Cross-Save and the Pokemon save syncs (Pokemon Box, Pokeville Ranch) may push often, but keep each sync tiny (changed save files only). These repos stay PRIVATE.
 - Never: backup branches, force-pushes, pull/push loops, scheduled/auto pushes, commits meant to trigger CI, bulk scripted commits, bulk issues/PRs/stars/follows.
 - Several sessions share one account: before pushing, check no other session pushed today. Count pushes across all sessions.
@@ -224,7 +225,7 @@ did and what I do instead.
 
 ### Before every push (checklist)
 1. Owner said yes to this push, this session.
-2. Last push to this repo > 24 h ago (except save-sync repos); fewer than 3 pushes today overall.
+2. Not near GitHub's own limits (push rate, size).
 3. git status: no file > 5 MB (git diff --stat, check new files), nothing from the "never commit" list.
 4. No secrets: grep for key/token/password strings; .gitignore covers builds and caches.
 5. Normal fast-forward push, no --force, one push (not a loop), no workflow triggered by it unless wanted.
