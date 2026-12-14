@@ -180,6 +180,9 @@ class _Build {
       case DeckRear r:
         backLight(r);
         deck(r);
+      case PanelDeckRear r:
+        topBack(r);
+        panelDeck(r);
     }
     underside();
     cabin();
@@ -421,7 +424,7 @@ class _Build {
         null,
         toward: _up,
       );
-    } else if (!apron) {
+    } else if (S.rear is HatchRear) {
       final ty = S.rearFootY;
       quarter.face(
         [
@@ -1857,6 +1860,219 @@ class _Build {
     }
     if (r.engine && S.bay != null) {
       engineWell(math.min(dy(S.bay!.$1), dy(S.bay!.$2)) - 0.03);
+    }
+    // The number plate, on the tail's panel.
+    final py = S.plateRY;
+    f('plate.rear').face(
+      [
+        _t(py + 0.0825, -0.165, -0.004),
+        _t(py + 0.0825, 0.165, -0.004),
+        _t(py - 0.0825, 0.165, -0.004),
+        _t(py - 0.0825, -0.165, -0.004),
+      ],
+      Whole(Atlas.plate),
+      toward: _aft,
+    );
+  }
+
+  // --- A deck behind the cabin: the top's back and the deck ----------------
+
+  void topBack(PanelDeckRear r) {
+    final body = f('body');
+    final w = r.window, fy = S.rearFootY, top = S.roofEdgeY;
+    Vector3 h(double y, double z, [double inset = 0]) =>
+        S.at(S.backS(y) - inset, y, z);
+    final way = Vector3(-(top - fy), S.rearFootS - S.backTopS, 0);
+    final fz = S.roofFlatZ, rs = S.roofRearS;
+    for (final k in [1.0, -1.0]) {
+      double gz(double y) => k * S.glassZ(y);
+      // Round the window, out to the last pillars.
+      void band(double ya, double yb, double from) {
+        body.face(
+          [h(ya, k * from), h(ya, gz(ya)), h(yb, gz(yb)), h(yb, k * from)],
+          null,
+          toward: way,
+        );
+        body.face(
+          [
+            h(ya, k * from, 0.025),
+            h(ya, gz(ya) - k * 0.03, 0.025),
+            h(yb, gz(yb) - k * 0.03, 0.025),
+            h(yb, k * from, 0.025),
+          ],
+          _liner,
+          toward: -way,
+        );
+      }
+
+      band(fy, w.y0, 0);
+      band(w.y0, w.y1, w.z1);
+      band(w.y1, top, 0);
+      // Up to the roof's back edge.
+      body.face(
+        [
+          h(top, 0),
+          h(top, k * fz),
+          S.at(rs, S.roofY(rs, fz), k * fz),
+          S.at(rs, S.roofY(rs, 0), 0),
+        ],
+        null,
+        toward: way,
+      );
+      body.face(
+        [h(top, k * fz), h(top, gz(top)), S.at(rs, S.roofY(rs, fz), k * fz)],
+        null,
+        toward: way,
+      );
+    }
+    f('glass.back', glass: true).quad(
+      h(w.y0, -w.z1, 0.012),
+      h(w.y0, w.z1, 0.012),
+      h(w.y1, w.z1, 0.012),
+      h(w.y1, -w.z1, 0.012),
+      _none,
+      toward: way,
+    );
+    // Inside: the wall behind the seats and the shelf under the window.
+    final c = f('cabin');
+    final b1 = C.endS, shelfY = fy - 0.012, sz = S.glassZ(fy) - 0.02;
+    c.quad(
+      S.at(b1, C.floorY, -C.trimZ),
+      S.at(b1, C.floorY, C.trimZ),
+      S.at(b1, shelfY, C.trimZ),
+      S.at(b1, shelfY, -C.trimZ),
+      _plastic,
+      toward: _fwd,
+    );
+    c.quad(
+      S.at(b1, shelfY, -sz),
+      S.at(b1, shelfY, sz),
+      S.at(S.rearFootS - 0.012, shelfY, sz),
+      S.at(S.rearFootS - 0.012, shelfY, -sz),
+      _carpet,
+      toward: _up,
+    );
+  }
+
+  void panelDeck(PanelDeckRear r) {
+    final deck = f('deck');
+    final (l0, l1, lz) = r.lid;
+    final tc = S.tailCornerS, s0 = S.rearFootS;
+    Vector3 p(double s, double z) => S.at(s, S.beltY(s), z);
+    // The deck's skin between the sides' shoulders, round the lid.
+    final at = <double>{
+      s0,
+      l0,
+      l1,
+      tc,
+      for (final (s, _) in S.belt)
+        if (s > s0 && s < tc) s,
+    }.toList()..sort();
+    for (final k in [1.0, -1.0]) {
+      for (var i = 0; i + 1 < at.length; i++) {
+        final sa = at[i], sb = at[i + 1], m = (sa + sb) / 2;
+        final from = m > l0 && m < l1 ? lz : 0.0;
+        deck.bent(
+          p(sa, k * from),
+          p(sa, k * S.glassZ(S.beltY(sa))),
+          p(sb, k * S.glassZ(S.beltY(sb))),
+          p(sb, k * from),
+          null,
+          toward: _up,
+        );
+      }
+      // Its end, down to the tail's top edge.
+      final ty = S.tailY1;
+      deck.bent(
+        p(tc, 0),
+        p(tc, k * S.shoulderZ(tc)),
+        _t(ty, k * S.tailZ(ty)),
+        _t(ty, 0),
+        null,
+        toward: _up,
+      );
+    }
+    // The lid, hinged along its front.
+    const g = shutGap, deep = 0.02;
+    final lid = f('engineCover', mover: CarPose.engineCover);
+    final a = l0 + g, b = l1 - g, z = lz - g;
+    movers.add(
+      CarMover(CarPose.engineCover, p(a, 0), Vector3(0, 0, 1), -r.open),
+    );
+    Vector3 u(double s, double zz) => S.at(s, S.beltY(s) - deep, zz);
+    lid.quad(p(a, -z), p(a, z), p(b, z), p(b, -z), null, toward: _up);
+    lid.quad(u(a, -z), u(a, z), u(b, z), u(b, -z), _bay, toward: _down);
+    for (final (s, way) in [(a, _fwd), (b, _aft)]) {
+      lid.quad(u(s, -z), u(s, z), p(s, z), p(s, -z), _bay, toward: way);
+    }
+    for (final k in [1.0, -1.0]) {
+      lid.quad(
+        u(a, k * z),
+        u(b, k * z),
+        p(b, k * z),
+        p(a, k * z),
+        _bay,
+        toward: Vector3(0, 0, k),
+      );
+    }
+    // The bay under it: its floor and walls (with an outside: nothing
+    // of the engine shows from below).
+    final (b0, b1, by0, _, bz) = S.bay!;
+    final bay = f('bay');
+    final top = math.min(S.beltY(b0), S.beltY(b1)) - 0.03;
+    const skin = 0.006;
+    Vector3 q(double s, double y, double zz) => S.at(s, y, zz);
+    bay.quad(
+      q(b0, by0, -bz),
+      q(b0, by0, bz),
+      q(b1, by0, bz),
+      q(b1, by0, -bz),
+      _under,
+      toward: _up,
+    );
+    bay.quad(
+      q(b0 - skin, by0 - skin, -bz - skin),
+      q(b0 - skin, by0 - skin, bz + skin),
+      q(b1 + skin, by0 - skin, bz + skin),
+      q(b1 + skin, by0 - skin, -bz - skin),
+      _under,
+      toward: _down,
+    );
+    for (final (s, way, e) in [(b0, _aft, -skin), (b1, _fwd, skin)]) {
+      bay.quad(
+        q(s, by0, -bz),
+        q(s, by0, bz),
+        q(s, top, bz),
+        q(s, top, -bz),
+        _bay,
+        toward: way,
+      );
+      bay.quad(
+        q(s + e, by0 - skin, -bz - skin),
+        q(s + e, by0 - skin, bz + skin),
+        q(s + e, top, bz + skin),
+        q(s + e, top, -bz - skin),
+        _under,
+        toward: -way,
+      );
+    }
+    for (final k in [1.0, -1.0]) {
+      bay.quad(
+        q(b0, by0, k * bz),
+        q(b1, by0, k * bz),
+        q(b1, top, k * bz),
+        q(b0, top, k * bz),
+        _bay,
+        toward: Vector3(0, 0, -k),
+      );
+      bay.quad(
+        q(b0 - skin, by0 - skin, k * (bz + skin)),
+        q(b1 + skin, by0 - skin, k * (bz + skin)),
+        q(b1 + skin, top, k * (bz + skin)),
+        q(b0 - skin, top, k * (bz + skin)),
+        _under,
+        toward: Vector3(0, 0, k),
+      );
     }
     // The number plate, on the tail's panel.
     final py = S.plateRY;

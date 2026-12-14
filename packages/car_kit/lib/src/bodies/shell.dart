@@ -142,6 +142,29 @@ class DeckRear extends ShellRear {
   final double open;
 }
 
+/// A roadster or a notchback: the top ends in a back panel with a fixed
+/// window, and behind it a flat deck runs to the tail, with a lid in it.
+class PanelDeckRear extends ShellRear {
+  const PanelDeckRear({
+    required this.lid,
+    this.window = (z0: 0.0, z1: 0.4, y0: 0.9, y1: 1.05),
+    this.softTop = false,
+    this.open = 50 * math.pi / 180,
+  });
+
+  /// The lid in the deck (hinged at its front; over the engine of a
+  /// body that has it there): from, to, half width.
+  final (double s0, double s1, double z) lid;
+
+  /// The window in the top's back.
+  final Socket window;
+
+  /// A folding top: fabric from the windscreen's header back, the
+  /// window sewn into it.
+  final bool softTop;
+  final double open;
+}
+
 /// The cabin's numbers.
 class ShellCabin {
   const ShellCabin({
@@ -247,6 +270,7 @@ class Shape {
     this.frontTub,
     this.noseBox,
     this.sideVent,
+    this.sideIntake,
     this.handleY,
     this.mirror,
     this.flap,
@@ -455,6 +479,10 @@ class Shape {
   /// An air intake's slats in each side behind the doors: from, to,
   /// bottom, top.
   final (double, double, double, double)? sideVent;
+
+  /// An air intake cut in each side ahead of the rear wheel (a
+  /// mid-engined body's): from, to, bottom, top.
+  final (double, double, double, double)? sideIntake;
 
   /// The door handles' height (null: under the belt).
   final double? handleY;
