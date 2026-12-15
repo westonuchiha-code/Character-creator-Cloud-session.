@@ -679,10 +679,10 @@ class CityPop extends PosterPainter {
   @override
   LayoutPlan get plan => const LayoutPlan(
     cast: [CastShot('stand', ShotView(math.pi + 0.15, -0.05, fov: 24))],
-    // (The car from behind and to its left, a second one far ahead; tail
+    // (The car from behind and to its right, a second one far ahead; tail
     // lamps on.)
     cars: [
-      ShotView(math.pi - 0.42, -0.12, fov: 24),
+      ShotView(math.pi + 0.42, -0.04, fov: 24),
       ShotView(math.pi - 0.1, -0.06, fov: 24),
     ],
     carPose: CarPose({}, CarLights(beam: Beam.low, brake: true)),
@@ -803,8 +803,8 @@ class CityPop extends PosterPainter {
   /// another car's lamps far ahead.
   void _nightRoad(ui.Canvas c, PosterArt a, ui.Rect r) {
     final rnd = math.Random(a.seed + 2);
-    final hz = r.top + r.height * 0.68;
-    final vp = ui.Offset(r.left + r.width * 0.64, hz);
+    final hz = r.top + r.height * 0.72;
+    final vp = ui.Offset(r.left + r.width * 0.62, hz);
     const navy = ui.Color(0xFF0A1230);
     const sodium = ui.Color(0xFFFFC27A);
     const tail = ui.Color(0xFFFF4A2E);
@@ -918,82 +918,78 @@ class CityPop extends PosterPainter {
           ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 1.5),
       );
     }
-    // The city: a hazy far row, the glow, a darker near row full of
-    // lit windows, red lights on the tallest.
-    skyline(
-      c,
-      r,
-      hz,
-      46,
-      const ui.Color(0xFF55608E),
-      const ui.Color(0xFFFFE0B0),
-      a.seed + 4,
-      windows: 0.8,
-    );
-    c.drawRect(
-      ui.Rect.fromLTRB(r.left, hz - 30, r.right, hz + 4),
-      ui.Paint()
-        ..color = const ui.Color(0xFFF0907A).withValues(alpha: 0.28)
-        ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 12),
-    );
-    final city = ui.Rect.fromLTRB(r.left + r.width * 0.3, r.top, r.right, hz);
-    skyline(
-      c,
-      city,
-      hz + 1,
-      92,
-      const ui.Color(0xFF1C2448),
-      sodium,
-      a.seed + 7,
-      windows: 2.2,
-    );
-    for (var i = 0; i < 5; i++) {
-      c.drawCircle(
-        ui.Offset(
-          city.left + rnd.nextDouble() * city.width,
-          hz - 50 - rnd.nextDouble() * 40,
-        ),
-        1.1,
-        ui.Paint()..color = tail,
-      );
-    }
-    // The ground and the road running off toward the city.
+    // The city: a hazy far row, the glow behind it, then towers with lit
+    // windows floor by floor, a palm before them.
+    _city(c, r, hz, a.seed);
+    // The ground: our road running off to the city, a median with its
+    // rail and lamps on the left, the other carriageway beyond it, low
+    // verges of grass and clipped bushes either side.
+    const verge = ui.Color(0xFF10223A);
     c.drawRect(
       ui.Rect.fromLTRB(r.left, hz, r.right, r.bottom),
-      ui.Paint()..color = const ui.Color(0xFF111832),
-    );
-    final leftFoot = ui.Offset(r.left - 70, r.bottom);
-    final rightFoot = ui.Offset(r.right + 300, r.bottom);
-    c.drawPath(
-      ui.Path()..addPolygon([
-        vp.translate(-5, 0),
-        vp.translate(7, 0),
-        rightFoot,
-        leftFoot,
-      ], true),
-      ui.Paint()
-        ..shader = ui.Gradient.linear(
-          vp,
-          ui.Offset(vp.dx, r.bottom),
-          const [
-            ui.Color(0xFF4A5478),
-            ui.Color(0xFF2E3656),
-            ui.Color(0xFF20263E),
-          ],
-          [0, 0.4, 1],
-        ),
+      ui.Paint()..color = verge,
     );
     ui.Offset along(ui.Offset foot, double k) => ui.Offset.lerp(vp, foot, k)!;
-    // Its edge lines and the dashes between the lanes.
+    final roadL = ui.Offset(r.left + r.width * 0.02, r.bottom);
+    final roadR = ui.Offset(r.right + r.width * 0.55, r.bottom);
+    final medL = ui.Offset(r.left - r.width * 0.12, r.bottom);
+    final farL = ui.Offset(r.left - r.width * 0.9, r.bottom);
+    final farLL = ui.Offset(r.left - r.width * 1.5, r.bottom);
+    ui.Path wedge(ui.Offset a, ui.Offset b) =>
+        ui.Path()..addPolygon([vp, vp, b, a], true);
+    final asphalt = ui.Paint()
+      ..shader = ui.Gradient.linear(
+        vp,
+        ui.Offset(vp.dx, r.bottom),
+        const [
+          ui.Color(0xFF55608A),
+          ui.Color(0xFF353E62),
+          ui.Color(0xFF242B46),
+        ],
+        [0, 0.35, 1],
+      );
+    // (The other carriageway, a sliver beyond the median.)
+    c.drawPath(wedge(farLL, farL), asphalt);
+    c.drawPath(wedge(roadL, roadR), asphalt);
+    // Texture on the tarmac: specks, patches, a shine down the lane.
+    final rnd2 = math.Random(a.seed + 31);
+    c.save();
+    c.clipPath(wedge(roadL, roadR));
+    final speck = ui.Paint();
+    for (var i = 0; i < 1600; i++) {
+      final k = math.pow(rnd2.nextDouble(), 0.7).toDouble();
+      final p = ui.Offset.lerp(
+        along(roadL, k),
+        along(roadR, k),
+        rnd2.nextDouble(),
+      )!;
+      speck.color =
+          (rnd2.nextBool()
+                  ? const ui.Color(0xFF8A94BC)
+                  : const ui.Color(0xFF14182C))
+              .withValues(alpha: 0.35);
+      c.drawRect(ui.Rect.fromLTWH(p.dx, p.dy, 0.4 + k, 0.4 + k * 0.5), speck);
+    }
+    c.restore();
+    // The median: a kerb, a strip of grass, a low rail.
+    c.drawPath(
+      wedge(medL, roadL),
+      ui.Paint()..color = const ui.Color(0xFF1A2E3E),
+    );
+    c.drawPath(
+      wedge(farL, medL),
+      ui.Paint()..color = const ui.Color(0xFF14283A),
+    );
+    _grass(c, (k) => (along(farL, k), along(roadL, k)), a.seed + 5, 700);
     final edge = ui.Paint()
-      ..color = const ui.Color(0xFFD8D4C4).withValues(alpha: 0.6)
-      ..strokeWidth = 1.4;
-    c.drawLine(along(leftFoot, 0.02), along(leftFoot, 1), edge);
-    c.drawLine(along(rightFoot, 0.02), along(rightFoot, 1), edge);
-    final mid = ui.Offset(r.left + r.width * 0.62, r.bottom);
-    for (var i = 0; i < 10; i++) {
-      final k0 = math.pow(i / 10, 1.7).toDouble();
-      final k1 = math.pow((i + 0.45) / 10, 1.7).toDouble();
+      ..color = const ui.Color(0xFFD8D4C4).withValues(alpha: 0.65)
+      ..strokeWidth = 1.2;
+    c.drawLine(along(roadL, 0.01), along(roadL, 1), edge);
+    c.drawLine(along(roadR, 0.01), along(roadR, 1), edge);
+    final mid = ui.Offset(r.left + r.width * 0.72, r.bottom);
+    for (var i = 0; i < 11; i++) {
+      final k0 = math.pow(i / 11, 1.7).toDouble();
+      final k1 = math.pow((i + 0.45) / 11, 1.7).toDouble();
       c.drawLine(
         along(mid, k0),
         along(mid, k1),
@@ -1002,89 +998,122 @@ class CityPop extends PosterPainter {
           ..strokeWidth = 0.6 + k1 * 3.4,
       );
     }
-    // The median down the left: a dark hedge and a low rail.
-    final hedgeTop = ui.Offset(r.left - 70, r.bottom - 250);
-    c.drawPath(
-      ui.Path()..addPolygon([
-        vp.translate(-6, -2),
-        vp.translate(-5, 0),
-        leftFoot,
-        hedgeTop,
-      ], true),
-      ui.Paint()..color = const ui.Color(0xFF0C1428),
-    );
+    final railFoot = ui.Offset(r.left - r.width * 0.06, r.bottom - 28);
     final rail = ui.Paint()
-      ..color = const ui.Color(0xFF8A94B4).withValues(alpha: 0.7)
-      ..strokeWidth = 1;
-    final railFoot = ui.Offset(r.left - 70, r.bottom - 40);
-    c.drawLine(vp.translate(-5, -1), railFoot, rail);
-    for (var i = 1; i < 14; i++) {
-      final k = math.pow(i / 14, 1.6).toDouble();
-      final p = ui.Offset.lerp(vp.translate(-5, -1), railFoot, k)!;
-      c.drawLine(p, p.translate(0, 2 + k * 22), rail..strokeWidth = 0.6 + k);
+      ..color = const ui.Color(0xFF9AA4C4).withValues(alpha: 0.8)
+      ..strokeWidth = 1.1;
+    c.drawLine(vp.translate(-2, -1), railFoot, rail);
+    for (var i = 1; i < 16; i++) {
+      final k = math.pow(i / 16, 1.6).toDouble();
+      final p = ui.Offset.lerp(vp.translate(-2, -1), railFoot, k)!;
+      c.drawLine(p, p.translate(0, 2 + k * 18), rail..strokeWidth = 0.5 + k);
     }
-    // Lamps along the median: tall poles with an arm over the road, a
-    // warm head and a pool of light under it.
-    for (final k in [0.08, 0.17, 0.32, 0.6]) {
-      final base = ui.Offset.lerp(vp.translate(-5, -1), railFoot, k)!;
-      final h = 22 + k * 520;
+    // The right verge: grass and a row of clipped bushes going away.
+    final vergeR = ui.Offset(r.right + r.width * 1.6, r.bottom);
+    _grass(c, (k) => (along(roadR, k), along(vergeR, k)), a.seed + 9, 500);
+    final bush = math.Random(a.seed + 13);
+    for (var i = 30; i >= 0; i--) {
+      final k = math.pow(i / 30, 1.5).toDouble() * 1.1 + 0.02;
+      final p = along(ui.Offset(r.right + r.width * 0.95, r.bottom), k);
+      final w = 70 * k + 2;
+      c.drawOval(
+        ui.Rect.fromCenter(
+          center: p.translate(0, -w * 0.18),
+          width: w,
+          height: w * 0.5,
+        ),
+        ui.Paint()..color = const ui.Color(0xFF0C1A30),
+      );
+      for (var j = 0; j < 5; j++) {
+        c.drawCircle(
+          p.translate(
+            (bush.nextDouble() - 0.5) * w * 0.7,
+            -w * (0.28 + bush.nextDouble() * 0.12),
+          ),
+          w * 0.08 + 0.3,
+          ui.Paint()..color = const ui.Color(0xFF2A4A5E).withValues(alpha: 0.8),
+        );
+      }
+    }
+    // Far side: a dark hedge row along the far carriageway.
+    for (var i = 26; i >= 0; i--) {
+      final k = math.pow(i / 26, 1.5).toDouble() * 0.9 + 0.02;
+      final p = along(ui.Offset(r.left - r.width * 1.1, r.bottom), k);
+      final w = 90 * k + 2;
+      c.drawOval(
+        ui.Rect.fromCenter(
+          center: p.translate(0, -w * 0.2),
+          width: w * 1.2,
+          height: w * 0.55,
+        ),
+        ui.Paint()..color = const ui.Color(0xFF0A1628),
+      );
+    }
+    // Lamps in the median: tall poles, two arms out over both roads, warm
+    // heads, a pool of light under each.
+    for (final k in [0.1, 0.2, 0.38, 0.72]) {
+      final base = ui.Offset.lerp(vp.translate(-2, -1), railFoot, k)!;
+      final h = 26 + k * 440;
       final top = base.translate(0, -h);
-      final head = top.translate(h * 0.22, h * 0.03);
       final pole = ui.Paint()
         ..color = const ui.Color(0xFF0A1024)
         ..strokeWidth = 0.8 + k * 4
         ..style = ui.PaintingStyle.stroke;
       c.drawLine(base, top, pole);
-      c.drawPath(
-        ui.Path()
-          ..moveTo(top.dx, top.dy)
-          ..quadraticBezierTo(
-            top.dx + h * 0.1,
-            top.dy - h * 0.04,
-            head.dx,
-            head.dy,
+      for (final side in [1.0, -1.0]) {
+        final head = top.translate(side * h * 0.2, h * 0.04);
+        c.drawPath(
+          ui.Path()
+            ..moveTo(top.dx, top.dy + h * 0.05)
+            ..quadraticBezierTo(
+              top.dx + side * h * 0.08,
+              top.dy - h * 0.03,
+              head.dx,
+              head.dy,
+            ),
+          pole,
+        );
+        final pool = ui.Offset(head.dx, base.dy + h * 0.04);
+        c.drawOval(
+          ui.Rect.fromCenter(center: pool, width: h * 0.8, height: h * 0.14),
+          ui.Paint()
+            ..color = sodium.withValues(alpha: 0.16)
+            ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, h * 0.06),
+        );
+        c.drawCircle(
+          head,
+          h * 0.12,
+          ui.Paint()
+            ..color = sodium.withValues(alpha: 0.35)
+            ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, h * 0.06),
+        );
+        c.drawOval(
+          ui.Rect.fromCenter(
+            center: head,
+            width: 3 + h * 0.05,
+            height: 1.4 + h * 0.015,
           ),
-        pole,
-      );
-      final pool = ui.Offset(head.dx + h * 0.05, base.dy + h * 0.05);
-      c.drawOval(
-        ui.Rect.fromCenter(center: pool, width: h * 0.9, height: h * 0.16),
-        ui.Paint()
-          ..color = sodium.withValues(alpha: 0.18)
-          ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, h * 0.06),
-      );
-      c.drawCircle(
-        head,
-        h * 0.16,
-        ui.Paint()
-          ..color = sodium.withValues(alpha: 0.35)
-          ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, h * 0.08),
-      );
-      c.drawOval(
-        ui.Rect.fromCenter(
-          center: head,
-          width: 3 + h * 0.05,
-          height: 1.4 + h * 0.015,
-        ),
-        ui.Paint()..color = const ui.Color(0xFFFFF0D0),
-      );
+          ui.Paint()..color = const ui.Color(0xFFFFF0D0),
+        );
+      }
     }
-    // Palms: a tall stand on the left, a pair far off on the right.
+    // Palms: a tall stand on the left, one before the city, one at the
+    // right edge.
     const leaf = ui.Color(0xFF070C1E);
     for (final (x, base, h, lean) in [
-      (r.left + 4, hz + 70, 380.0, 0.1),
-      (r.left + 60, hz + 40, 300.0, -0.06),
-      (r.left + 104, hz + 22, 220.0, 0.12),
-      (r.right - 70, hz + 6, 150.0, -0.08),
-      (r.right - 26, hz + 12, 214.0, 0.06),
+      (r.left + 6, hz + 46, 360.0, 0.08),
+      (r.left + 58, hz + 24, 290.0, -0.05),
+      (r.left + 100, hz + 12, 200.0, 0.1),
+      (r.left + r.width * 0.7, hz + 2, 96.0, -0.04),
+      (r.right - 14, hz + 30, 250.0, -0.1),
     ]) {
       _palm(c, ui.Offset(x, base), h, leaf, lean, a.seed + x.round());
     }
-    // A car far ahead, its tail lamps two red sparks.
+    // A car far ahead in the other lane, its tail lamps two red sparks.
     if (a.cars.length > 1) {
       final far = a.cars[1];
-      final p = along(ui.Offset(r.left + r.width * 0.42, r.bottom), 0.07);
-      const w = 19.0;
+      final p = along(ui.Offset(r.left + r.width * 1.05, r.bottom), 0.1);
+      const w = 22.0;
       final fr = ui.Rect.fromLTWH(
         p.dx - w / 2,
         p.dy - w / far.aspect,
@@ -1094,12 +1123,17 @@ class CityPop extends PosterPainter {
       drawCut(c, far, fr, paint: tinted(navy, 0.6, light: 0.5));
       _glow(c, far, fr, tail, 0.6);
     }
-    // The car, driving away in the near lane.
+    // The car, driving away in our lane.
     if (a.cars.isNotEmpty) {
       final car = a.cars.first;
-      const w = 262.0;
+      final w = r.width * 0.52;
       final h = w / car.aspect;
-      final cr = ui.Rect.fromLTWH(r.left + 24, r.bottom - 30 - h, w, h);
+      final cr = ui.Rect.fromLTWH(
+        r.left + r.width * 0.06,
+        r.bottom - 22 - h,
+        w,
+        h,
+      );
       final fp = car.marks['shadow'];
       if (fp != null) {
         final pts = [
@@ -1147,6 +1181,238 @@ class CityPop extends PosterPainter {
     }
     // The print's soft dark corners.
     vignette(c, r, alpha: 0.32);
+  }
+
+  /// The city behind the road: a pale far row lost in the haze, the pink
+  /// glow over the horizon, then towers, each lit on one face and shaded
+  /// on the other, stepped back near the top, its windows a grid of
+  /// floors (some offices bright all over, others nearly dark), lit
+  /// crowns and masts with red lamps; mist round their feet.
+  void _city(ui.Canvas c, ui.Rect r, double hz, int seed) {
+    final rnd = math.Random(seed + 41);
+    c.save();
+    c.clipRect(ui.Rect.fromLTRB(r.left, r.top, r.right, hz + 1));
+    // (The farthest row: low, pale, a few dim windows.)
+    var x = r.left - 6;
+    while (x < r.right) {
+      final w = 6 + rnd.nextDouble() * 16;
+      final h = 8 + math.pow(rnd.nextDouble(), 1.5) * 34.0;
+      c.drawRect(
+        ui.Rect.fromLTWH(x, hz - h, w, h),
+        ui.Paint()..color = const ui.Color(0xFF5E6A98),
+      );
+      for (var wy = hz - h + 2; wy < hz - 2; wy += 3) {
+        for (var wx = x + 1.5; wx < x + w - 1.5; wx += 2.5) {
+          if (rnd.nextDouble() < 0.12) {
+            c.drawRect(
+              ui.Rect.fromLTWH(wx, wy, 1, 1),
+              ui.Paint()
+                ..color = const ui.Color(0xFFFFE6C0).withValues(alpha: 0.5),
+            );
+          }
+        }
+      }
+      x += w;
+    }
+    c.drawRect(
+      ui.Rect.fromLTRB(r.left, hz - 44, r.right, hz + 2),
+      ui.Paint()
+        ..shader = ui.Gradient.linear(ui.Offset(0, hz - 44), ui.Offset(0, hz), [
+          const ui.Color(0x00F0907A),
+          const ui.Color(0xFFF0907A).withValues(alpha: 0.5),
+        ]),
+    );
+    // (The towers, two rows: the farther hazier, the nearer darker.)
+    for (final (row, tone, shade, maxH, haze) in [
+      (0, const ui.Color(0xFF3A4878), const ui.Color(0xFF2C3866), 96.0, 0.3),
+      (1, const ui.Color(0xFF222C58), const ui.Color(0xFF161E44), 128.0, 0.0),
+    ]) {
+      x = r.left - 10 + row * 7;
+      while (x < r.right) {
+        // (Taller toward the middle right, where the road runs in.)
+        final mid = 1 - ((x - (r.left + r.width * 0.62)) / r.width).abs();
+        final w = 13 + rnd.nextDouble() * 24;
+        final h =
+            maxH *
+            (0.25 + math.pow(rnd.nextDouble(), 1.4) * 0.75) *
+            (0.55 + mid * 0.5);
+        if (rnd.nextDouble() < 0.18 + row * 0.1) {
+          x += w * 0.6;
+          continue;
+        }
+        final body = ui.Rect.fromLTWH(x, hz - h, w, h + 1);
+        final lit = ui.Paint()..color = tone;
+        final dark = ui.Paint()..color = shade;
+        // A step back near the top on some, a crown on others.
+        final step = rnd.nextDouble() < 0.4;
+        final topH = step ? h * (0.12 + rnd.nextDouble() * 0.12) : 0.0;
+        final inset = step ? w * 0.2 : 0.0;
+        c.drawRect(
+          ui.Rect.fromLTRB(body.left, body.top + topH, body.right, body.bottom),
+          lit,
+        );
+        if (step) {
+          c.drawRect(
+            ui.Rect.fromLTRB(
+              body.left + inset,
+              body.top,
+              body.right - inset,
+              body.top + topH,
+            ),
+            lit,
+          );
+        }
+        // The shaded face: the right third.
+        final sx = body.left + w * 0.66;
+        c.drawRect(
+          ui.Rect.fromLTRB(sx, body.top + topH, body.right, body.bottom),
+          dark,
+        );
+        if (step) {
+          c.drawRect(
+            ui.Rect.fromLTRB(
+              math.max(sx, body.left + inset),
+              body.top,
+              body.right - inset,
+              body.top + topH,
+            ),
+            dark,
+          );
+        }
+        // Windows: rows of floors in columns, each building its own
+        // mood.
+        final busy = math.pow(rnd.nextDouble(), 0.8).toDouble() * 0.75;
+        final warm = rnd.nextDouble() < 0.65;
+        final col = warm
+            ? const ui.Color(0xFFFFD9A0)
+            : const ui.Color(0xFFE4F0FF);
+        final floor = 2.6 + rnd.nextDouble() * 0.8;
+        final cols = math.max(2, (w / 3.2).floor());
+        final cw = (w - 3) / cols;
+        // (Whole floors lit together now and then.)
+        for (var fy = body.top + topH + 3; fy < body.bottom - 3; fy += floor) {
+          final allOn = rnd.nextDouble() < 0.08;
+          for (var i = 0; i < cols; i++) {
+            if (!allOn && rnd.nextDouble() > busy) continue;
+            final wx = body.left + 1.5 + i * cw;
+            final inShade = wx > sx;
+            c.drawRect(
+              ui.Rect.fromLTWH(wx, fy, math.max(0.8, cw * 0.55), 1.2),
+              ui.Paint()
+                ..color = col.withValues(
+                  alpha: (inShade ? 0.45 : 0.85) * (1 - haze),
+                ),
+            );
+          }
+        }
+        // A lit crown band, or a mast with a red lamp.
+        final roll = rnd.nextDouble();
+        if (roll < 0.22) {
+          c.drawRect(
+            ui.Rect.fromLTWH(
+              body.left + inset,
+              body.top - 1,
+              w - inset * 2,
+              1.6,
+            ),
+            ui.Paint()..color = col.withValues(alpha: 0.9),
+          );
+        } else if (roll < 0.45 && h > maxH * 0.45) {
+          final mx = body.left + w * 0.45;
+          final mh = 6 + rnd.nextDouble() * 12;
+          c.drawRect(
+            ui.Rect.fromLTWH(mx, body.top - mh, 1, mh),
+            ui.Paint()..color = tone,
+          );
+          c.drawCircle(
+            ui.Offset(mx + 0.5, body.top - mh),
+            2.4,
+            ui.Paint()
+              ..color = const ui.Color(0xFFFF4A2E).withValues(alpha: 0.4)
+              ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 2),
+          );
+          c.drawCircle(
+            ui.Offset(mx + 0.5, body.top - mh),
+            0.9,
+            ui.Paint()..color = const ui.Color(0xFFFF6A4A),
+          );
+        }
+        x += w + rnd.nextDouble() * 3;
+      }
+      // Mist over each row's feet.
+      c.drawRect(
+        ui.Rect.fromLTRB(r.left, hz - 30, r.right, hz + 1),
+        ui.Paint()
+          ..shader = ui.Gradient.linear(
+            ui.Offset(0, hz - 30),
+            ui.Offset(0, hz),
+            [
+              const ui.Color(0x00C07A90),
+              const ui.Color(0xFFC07A90).withValues(alpha: 0.4 - row * 0.15),
+            ],
+          ),
+      );
+    }
+    // A low band of trees and roofs at the horizon, before the city.
+    final trees = ui.Path()..moveTo(r.left, hz + 1);
+    for (var tx = r.left; tx <= r.right + 4; tx += 3) {
+      trees.lineTo(
+        tx,
+        hz - 2 - rnd.nextDouble() * 4 - (rnd.nextDouble() < 0.1 ? 4 : 0),
+      );
+    }
+    trees
+      ..lineTo(r.right, hz + 1)
+      ..close();
+    c.drawPath(trees, ui.Paint()..color = const ui.Color(0xFF0E1834));
+    c.restore();
+  }
+
+  /// Grass on a strip of ground running off to the vanishing point:
+  /// [edges] gives the strip's two sides at depth k (0 far, 1 near); a
+  /// darker fill, then tufts that grow with nearness.
+  void _grass(
+    ui.Canvas c,
+    (ui.Offset, ui.Offset) Function(double k) edges,
+    int seed,
+    int n,
+  ) {
+    final rnd = math.Random(seed);
+    final (a0, b0) = edges(0);
+    final (a1, b1) = edges(1.2);
+    c.drawPath(
+      ui.Path()..addPolygon([a0, b0, b1, a1], true),
+      ui.Paint()
+        ..shader = ui.Gradient.linear(
+          a0,
+          a1,
+          const [
+            ui.Color(0xFF2A3E5A),
+            ui.Color(0xFF15283C),
+            ui.Color(0xFF0E1C2C),
+          ],
+          [0, 0.4, 1],
+        ),
+    );
+    final tuft = ui.Paint()..strokeCap = ui.StrokeCap.round;
+    for (var i = 0; i < n; i++) {
+      final k = math.pow(rnd.nextDouble(), 0.55).toDouble() * 1.2;
+      final (a, b) = edges(k);
+      final p = ui.Offset.lerp(a, b, rnd.nextDouble())!;
+      final len = 0.6 + k * 6 * (0.5 + rnd.nextDouble());
+      tuft
+        ..strokeWidth = 0.5 + k * 1.1
+        ..color =
+            (rnd.nextDouble() < 0.6
+                    ? const ui.Color(0xFF3C5A70)
+                    : const ui.Color(0xFF081420))
+                .withValues(alpha: 0.7);
+      c.drawLine(
+        p,
+        p.translate((rnd.nextDouble() - 0.5) * len * 0.6, -len),
+        tuft,
+      );
+    }
   }
 
   /// A glow round [cut]'s lit lamps (drawn at [r]): a wide soft haze and
