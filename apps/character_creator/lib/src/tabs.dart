@@ -505,6 +505,15 @@ List<PageRow> _origins(TabCtx ctx) {
       onPicked: (_) => ctx.onLoaded?.call(null),
       help: 'Start from a ready-made character, then change anything.',
     ),
+    optRow(
+      ctx,
+      'Cast',
+      [for (final c in castDesigns) Opt(c.name, c, now == key(c))],
+      tile: 1.1,
+      none: 'Your own',
+      onPicked: (_) => ctx.onLoaded?.call(null),
+      help: 'Characters styled after sodas: start from one, then change anything.',
+    ),
     if (ctx.onRandomAll != null)
       ActionRow(
         'Randomise everything',

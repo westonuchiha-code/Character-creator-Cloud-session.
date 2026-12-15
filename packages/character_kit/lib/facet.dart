@@ -24,6 +24,7 @@ export 'src/facet/body.dart'
         headSection,
         headSurfaceToward,
         tailSwing;
+export 'src/facet/cast.dart';
 export 'src/facet/character.dart';
 export 'src/facet/design.dart';
 export 'src/facet/emotion.dart';
@@ -117,13 +118,7 @@ export 'src/facet/wardrobe/pixel_font.dart' show pixelText;
 export 'src/facet/wardrobe/prints.dart'
     show ChestPrint, chestPrint, chestPrints;
 export 'src/facet/wardrobe/fabric.dart'
-    show
-        FabricFinish,
-        MetalLook,
-        clothAt,
-        fabricMaterials,
-        finishOf,
-        metalLike;
+    show FabricFinish, MetalLook, clothAt, fabricMaterials, finishOf, metalLike;
 export 'src/facet/accessories.dart' show takesClear;
 export 'src/facet/clear.dart';
 export 'src/facet/jewel.dart';

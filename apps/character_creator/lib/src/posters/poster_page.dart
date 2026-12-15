@@ -32,7 +32,7 @@ List<PosterWho> posterCharacters(
   List<CharacterDesign> saved,
 ) => [
   ('current', 'This character (${current.name})', current),
-  for (final d in facetBaseDesigns) (d.name, d.name, d),
+  for (final d in [...facetBaseDesigns, ...castDesigns]) (d.name, d.name, d),
   for (final (i, d) in saved.indexed) ('saved:$i', d.name, d),
 ];
 
