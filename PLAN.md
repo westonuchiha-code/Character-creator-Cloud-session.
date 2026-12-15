@@ -170,7 +170,15 @@ Pairs never touch the same files.
 8. The figure's outfit matches the vehicle's colour.
 Option the owner mentioned (not preferred): tyre tracks that break up dirt ground (the "Sam" parody).
 
+## Posters: how the owner wants them (2026-12-15)
+- Keika (Akira rules, 07c886f) APPROVED: "basically the quality I was expecting from the beginning".
+- Two kinds:
+  1. Centrepieces: a few posters made with this much thought (study the refs: layout, why, lighting, colour; our own look). Big enough to be a third of a bedroom wall and steal the show. At least the posters seen most get this care.
+  2. Collage filler: lots of quick small pictures (faces, reactions, mid-dance poses...) to plaster a whole wall or room like the collage-room reference.
+- Every poster has unique-looking characters and different cars. Some reuse is fine, never to an insane degree.
+
 ## Status log (newest first)
+- 2026-12-15: Owner approved the Keika poster; wrote the poster philosophy above.
 - 2026-12-15: Keika redone by the Akira rules (07c886f), sent. Weak: brushed kana thinner than the original; tall cars fill less width; no held prop.
 - 2026-12-15: Owner: characters before more posters. Juno = Keika only; Bick (owner's, Xbox theme; Juno = Dreamcast) for one; the owner picks posters for their own characters; owner keeps game consoles as their theme. Opus making ~10 soda-themed characters (plain names like Cola, no brands, no kid body), judged on sheets, added as a "Cast" set beside Origins. Sheets: review/cast/. Other 12 posters wait.
 - 2026-12-15: Forward +Z DONE (6f12b04: ride + vehicle exports turned at export time, tests read the front back) and Car triangle counter DONE (538e193: budget 1000, stock cars 2390-2676 shut). car_kit 301/301.
