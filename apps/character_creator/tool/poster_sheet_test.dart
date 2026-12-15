@@ -72,7 +72,6 @@ const citypop = PosterDesign(
   title: 'Night Drive',
   kana: 'ナイトドライブ',
   theme: 'blue',
-  lines: ['NIGHT DRIVE'],
   cast: [],
   car: 'retroCoupe',
   themeCar: false,
