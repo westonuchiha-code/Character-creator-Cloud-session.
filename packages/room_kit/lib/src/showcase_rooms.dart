@@ -201,8 +201,8 @@ final RoomDesign listeningDenShowcase = _room(
     const _Put('crate', 5, 4, 0, cw: 'mustardPanel'),
     const _Put('skConeLamp', 5, 4, 0, state: _on, cw: 'mustardPanel'),
     // Left out on the floor.
-    const _Put('vrRecordSleeve', 3, 2, 0, cw: 'kraft'),
-    const _Put('vrInnerPaper', 4, 2, 0, cw: 'kraft'),
+    const _Put('vrRecordSleeve', 3, 1, 0, cw: 'kraft'),
+    const _Put('vrInnerPaper', 4, 1, 0, cw: 'kraft'),
     const _Put('vrRecord', 2, 2, 0, cw: 'bone'),
     const _Put('vrRecordSleeve', 4, 6, 0, state: {'alt': true}),
     const _Put('vrSingle', 2, 6, 0, cw: 'pink'),
