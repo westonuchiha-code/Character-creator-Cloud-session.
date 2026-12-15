@@ -1,0 +1,583 @@
+{
+  "kind": "room",
+  "version": 3,
+  "name": "Corner shop stock room",
+  "width": 10,
+  "depth": 8,
+  "cell": 0.5,
+  "height": 2.8,
+  "floor": "pkConcrete",
+  "walls": "skaterPlaster",
+  "ceiling": "phBoardCeiling",
+  "openings": [
+    {
+      "id": "backDoor",
+      "kind": "door",
+      "wall": "back",
+      "at": 7,
+      "width": 2,
+      "style": "steel",
+      "open": false,
+      "swing": "in",
+      "hinge": "right"
+    },
+    {
+      "id": "shopDoor",
+      "kind": "door",
+      "wall": "left",
+      "at": 5,
+      "width": 2,
+      "style": "entry",
+      "open": false,
+      "swing": "in",
+      "hinge": "left"
+    },
+    {
+      "id": "window1",
+      "kind": "window",
+      "wall": "back",
+      "at": 2,
+      "width": 2,
+      "style": "glassBlock"
+    }
+  ],
+  "objects": [
+    {
+      "id": "crate1",
+      "type": "crate",
+      "x": 0,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "tbCarton1",
+      "type": "tbCarton",
+      "x": 0,
+      "z": 0,
+      "turn": 0,
+      "on": "crate1",
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "teal"
+    },
+    {
+      "id": "crate2",
+      "type": "crate",
+      "x": 1,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      },
+      "colourway": "mustardPanel"
+    },
+    {
+      "id": "sdCase1",
+      "type": "sdCase",
+      "x": 1,
+      "z": 0,
+      "turn": 0,
+      "on": "crate2",
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "kraft"
+    },
+    {
+      "id": "crate3",
+      "type": "crate",
+      "x": 2,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "skCrateLime1",
+      "type": "skCrateLime",
+      "x": 2,
+      "z": 0,
+      "turn": 0,
+      "on": "crate3",
+      "tags": [
+        "surface"
+      ],
+      "flags": {},
+      "colourway": "rustSky"
+    },
+    {
+      "id": "crate4",
+      "type": "crate",
+      "x": 3,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      },
+      "colourway": "mustardPanel"
+    },
+    {
+      "id": "sdCase2",
+      "type": "sdCase",
+      "x": 3,
+      "z": 0,
+      "turn": 0,
+      "on": "crate4",
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "lime"
+    },
+    {
+      "id": "crate5",
+      "type": "crate",
+      "x": 0,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "sdCase3",
+      "type": "sdCase",
+      "x": 0,
+      "z": 1,
+      "turn": 0,
+      "on": "crate5",
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "tangerine"
+    },
+    {
+      "id": "crate6",
+      "type": "crate",
+      "x": 1,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "skBox1",
+      "type": "skBox",
+      "x": 1,
+      "z": 1,
+      "turn": 0,
+      "on": "crate6",
+      "tags": [
+        "storage"
+      ],
+      "state": "closed",
+      "flags": {},
+      "colourway": "mustardPanel"
+    },
+    {
+      "id": "sdCase4",
+      "type": "sdCase",
+      "x": 2,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "teal"
+    },
+    {
+      "id": "tbCarton2",
+      "type": "tbCarton",
+      "x": 3,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "violet"
+    },
+    {
+      "id": "grVending1",
+      "type": "grVending",
+      "x": 4,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "off",
+      "flags": {
+        "on": false
+      },
+      "colourway": "cherryCola"
+    },
+    {
+      "id": "grLockers1",
+      "type": "grLockers",
+      "x": 0,
+      "z": 2,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "storage"
+      ],
+      "state": "closed",
+      "flags": {},
+      "colourway": "rustSky"
+    },
+    {
+      "id": "grWorkbench1",
+      "type": "grWorkbench",
+      "x": 8,
+      "z": 2,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {},
+      "colourway": "rustSky"
+    },
+    {
+      "id": "mnBrick1",
+      "type": "mnBrick",
+      "x": 9,
+      "z": 2,
+      "turn": 0,
+      "on": "grWorkbench1",
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "beigeBrick"
+    },
+    {
+      "id": "mnLoose1",
+      "type": "mnLoose",
+      "x": 8,
+      "z": 3,
+      "turn": 0,
+      "on": "grWorkbench1",
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "beigeBrick"
+    },
+    {
+      "id": "mnBundle1",
+      "type": "mnBundle",
+      "x": 9,
+      "z": 4,
+      "turn": 0,
+      "on": "grWorkbench1",
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "beigeBrick"
+    },
+    {
+      "id": "sgTapeBox1",
+      "type": "sgTapeBox",
+      "x": 8,
+      "z": 5,
+      "turn": 3,
+      "on": "grWorkbench1",
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "grey"
+    },
+    {
+      "id": "apOfficeChair1",
+      "type": "apOfficeChair",
+      "x": 7,
+      "z": 3,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {},
+      "colourway": "cyanNavy"
+    },
+    {
+      "id": "apFiler1",
+      "type": "apFiler",
+      "x": 9,
+      "z": 7,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      },
+      "colourway": "cyanNavy"
+    },
+    {
+      "id": "skBox2",
+      "type": "skBox",
+      "x": 4,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "storage"
+      ],
+      "state": "closed",
+      "flags": {},
+      "colourway": "bubblegum"
+    },
+    {
+      "id": "sdCase5",
+      "type": "sdCase",
+      "x": 5,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "kraft"
+    },
+    {
+      "id": "sdCase6",
+      "type": "sdCase",
+      "x": 5,
+      "z": 3,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "lime"
+    },
+    {
+      "id": "tbCarton3",
+      "type": "tbCarton",
+      "x": 4,
+      "z": 3,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "tangerine"
+    },
+    {
+      "id": "sdCan1",
+      "type": "sdCan",
+      "x": 3,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "limeGold"
+    },
+    {
+      "id": "sdBottle2L1",
+      "type": "sdBottle2L",
+      "x": 6,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "cherryCola"
+    },
+    {
+      "id": "dc_spill1",
+      "type": "dc_spill",
+      "x": 3,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tbCigButt1",
+      "type": "tbCigButt",
+      "x": 7,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "sdCanCrushed1",
+      "type": "sdCanCrushed",
+      "x": 2,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "skPendant1",
+      "type": "skPendant",
+      "x": 5,
+      "z": 3,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "mustardPanel"
+    },
+    {
+      "id": "apNoticeBoard1",
+      "type": "apNoticeBoard",
+      "x": 9,
+      "z": 5,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "readable"
+      ],
+      "flags": {},
+      "colourway": "mustardPanel"
+    },
+    {
+      "id": "apKeyBoard1",
+      "type": "apKeyBoard",
+      "x": 9,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "cyanNavy"
+    },
+    {
+      "id": "dc_crack1",
+      "type": "dc_crack",
+      "x": 6,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skPoster_bolt1",
+      "type": "skPoster_bolt",
+      "x": 0,
+      "z": 7,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "readable"
+      ],
+      "flags": {}
+    }
+  ]
+}
