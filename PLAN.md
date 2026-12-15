@@ -176,8 +176,10 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
   1. Centrepieces: a few posters made with this much thought (study the refs: layout, why, lighting, colour; our own look). Big enough to be a third of a bedroom wall and steal the show. At least the posters seen most get this care.
   2. Collage filler: lots of quick small pictures (faces, reactions, mid-dance poses...) to plaster a whole wall or room like the collage-room reference.
 - Every poster has unique-looking characters and different cars. Some reuse is fine, never to an insane degree.
+- Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-15: Owner: I title regular posters; owner titles the movie parodies. Of the 3 proposed: city-pop print is mine to title; walk-out and burst wait on owner titles.
 - 2026-12-15: Supermarket cast: 33 characters (32_sparky..64_haldi), 11 regions x 3, all sent. Owner: "enough for now". Agent told to wrap up (line-up, test, commit). Cast total 64.
 - 2026-12-15: Owner said yes: next cast group themed on the top 3 supermarket chains of each major region. Same Opus agent; plain names, no chain names/logos; each sheet to the owner as it comes.
 - 2026-12-15: Cast DONE: 31 characters (fa06b48, e04e338, 631e425), Cast row on Start + in the poster maker. Owner approved the first 11 ("they all look good") and was sent the other 20 + line-up. Zest and Volt keep their jersey lettering unless the owner says otherwise. Fixing the Start-menu pad test (new portrait/icon rows not in its list).
