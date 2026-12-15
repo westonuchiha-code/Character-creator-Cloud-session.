@@ -159,6 +159,17 @@ Pairs never touch the same files.
 4. a) Test scene in 3D Lab: load a saved character, room and items together and walk around (lab3d)  b) Sprite sheets: characters as 2D walk sprites in 4 or 8 directions (creator save menu)
 5. a) Texture memory counter next to the triangle counter (PS1 video memory budget)  b) Game pack: one button copies chosen Locker things into one folder a game loads, with a list file
 
+## Akira-style poster: the rules (from the original + 10 parodies the owner sent, review/refs/posters/akira_parodies/)
+1. Vehicle across the top, seen from the SIDE (near profile, from just a little above), front to the left, filling the width, small shadow under it. Not seen from steeply above, not angled.
+2. Figure small, centred under it, seen from behind and a little above, walking up toward it; often holding something in one hand.
+3. A thin vertical line down the middle (fold line / road line); the figure walks on it.
+4. NO skid marks. A thin ragged CRACK in the ground starts under the vehicle's front end and runs diagonally down-left to the edge, with small debris chips scattered round.
+5. Pale ground (white to a light tint of the theme colour), soft vignette.
+6. Title in the lower third: big heavy black block letters, with the same word in red brushed katakana stamped over them.
+7. Small credit lines under the title (only typed text).
+8. The figure's outfit matches the vehicle's colour.
+Option the owner mentioned (not preferred): tyre tracks that break up dirt ground (the "Sam" parody).
+
 ## Status log (newest first)
 - 2026-12-15: Owner said yes: size data in exports (one bounds format, metres) for every creator except cars. Opus started. Cars get it after the engine toggle job. Owner: no sound work yet.
 - 2026-12-15: Owner said yes: inventory icons (a button in the weapon and item creators that saves a small menu picture of the thing, like portraits). Opus, AFTER the triangle counter finishes (same screens).
