@@ -180,6 +180,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-15: Owner picked the parody title "Pulp Diction" (from my suggestions; "Pulpdiction is hilarious."). Sent to the poster agent.
 - 2026-12-15: Owner said yes to the next posters: public-domain poster (from review/pd_refs, my title), collage filler sheet (cast faces/reactions, no Juno/Bick), movie parody of the Pulp Fiction bed poster (owner to give the title; agent waits for it). One Opus job STARTED.
 - 2026-12-15: Owner approved the ground sheet ("Looks good"). Not at the computer until later tonight: reminder set (~5 h) to ask about the 3D Lab GPU test (push first so the PC session can build).
 - 2026-12-15: Nature polish + ground variety DONE (91d37e4, bc68df9): round/wide/berry bushes rounder (hedge, cone unchanged), berries on the bush, tree crowns block placement; ground laid as varied sheets repeating every ~16 m (8 turned/flipped tile versions in frayed patches, slab swaps for paving, tone drift; outdoors only). Formatting leftovers committed. Open: eye-height views stretch textures near the camera (CPU renderer), deck/door/fence placed after a tree don't check crowns, bigger ground textures make outdoor .glb bigger, ground tone strength one number (reach). Sheet review/outdoor/ground_before_after.png held until the owner answers 'at your computer?'.
