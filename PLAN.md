@@ -142,6 +142,7 @@ no extras nobody asked for; pictures sent as soon as they exist.
   wt-utensilmoves), gear/shield holding fixes, the vape wand moves, and more.
 
 ## Status log (newest first)
+- 2026-12-15: Container restarted; Opus car-fitting job resumed from its transcript (files intact, last commit 343a2df). Engine bays: main session hand-drew both as pixel art (review/cars/engine_pics/bay_*_drawn.png, script in scratchpad baydraw), Hot Hatch preview sent; waiting on the owner.
 - 2026-12-14: Owner asked: redraw 2 engine-bay pictures (review/refs/engine_bay_pics) in our PS1 style as images, and show the Hot Hatch with a picture in the bay instead of the modelled engine. Opus running (demo script only, no car_kit lib changes).
 - 2026-12-14: Owner said YES to the push as soon as Opus finishes the cars (this sync repo pushes on the owner's yes, per CLAUDE.md 'When to push'), then send the APK link.
 - 2026-12-14: Owner: no waste. Stopped all leftover Fable agents (designs were saved; only redundant test runs left). Only Opus (merge + fit) runs now.
