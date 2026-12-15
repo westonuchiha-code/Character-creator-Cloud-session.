@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:app_shell/app_shell.dart';
+import 'package:car_kit/car_kit.dart';
 import 'package:character_creator/main.dart';
 import 'package:character_creator/src/home.dart';
 import 'package:character_creator/src/items/item_render.dart';
@@ -145,7 +146,28 @@ void main() {
       final room = await instantiateRoom(buildRoomModel(startRoom));
       await check('room', room.root);
       room.dispose();
-      expect(checked.length, 8);
+      // Every car body, stock, shut (as the Car Creator first shows it)
+      // and with the engine bay open.
+      for (final id in modelledBodies.keys) {
+        final m = buildCarModel(
+          CarKit.repair(CarDesign(name: id, parts: {'body': id})),
+        );
+        final c = await instantiateCar(m);
+        await check('car $id', c.root);
+        c.pose = CarPose({m.bayAccess: 1}, CarLights.off);
+        await check('car $id, bay open', c.root);
+        expect(
+          checked['car $id, bay open'],
+          greaterThan(checked['car $id']!),
+          reason: id,
+        );
+        c.dispose();
+      }
+      expect(checked.length, 8 + 2 * modelledBodies.length);
+      // ignore: avoid_print
+      print(
+        [for (final e in checked.entries) '${e.key}: ${e.value}'].join('\n'),
+      );
     });
   });
 
@@ -164,6 +186,7 @@ void main() {
         (SubjectKind.rooms, TriangleBudget.room),
         (SubjectKind.rides, TriangleBudget.ride),
         (SubjectKind.vehicles, TriangleBudget.vehicle),
+        (SubjectKind.cars, TriangleBudget.car),
       ]) {
         await _pump(tester, subject, size);
         final readout = find.byKey(const Key('triangleReadout'));

@@ -15,6 +15,7 @@ import '../pad_core.dart';
 import '../settle.dart';
 import '../stage.dart' show CharacterStageState, StageBackdrop;
 import '../theme.dart';
+import '../triangles.dart';
 import 'car_controller.dart';
 import 'car_render.dart';
 
@@ -185,6 +186,9 @@ class CarStageState extends State<CarStage>
     with SingleTickerProviderStateMixin {
   late final Ticker _ticker;
   final _repaint = ValueNotifier<int>(0);
+
+  /// The triangles of the model on show.
+  final triangles = TriangleTally();
   final _renderer = Renderer();
   final _scene = Scene(sky: 0x00000000, fogNear: 60, fogFar: 90);
   late final Node _floor;
@@ -292,6 +296,7 @@ class CarStageState extends State<CarStage>
     widget.controller.removeListener(_changed);
     _ticker.dispose();
     _repaint.dispose();
+    triangles.dispose();
     _car?.dispose();
     super.dispose();
   }
@@ -378,6 +383,7 @@ class CarStageState extends State<CarStage>
       }
     }
     c.pose = CarPose(Map.of(_open), _lights);
+    _countTriangles(c);
     widget.cam.fit(c.model);
     _lightScene();
     _renderer.clearCache();
@@ -456,8 +462,14 @@ class CarStageState extends State<CarStage>
       }
       moved = true;
     }
-    if (moved) c.pose = CarPose(Map.of(_open), _lights);
+    if (moved) {
+      c.pose = CarPose(Map.of(_open), _lights);
+      // (An open bonnet shows the engine bay: more to draw.)
+      _countTriangles(c);
+    }
   }
+
+  void _countTriangles(Car c) => triangles.count(c.root, TriangleBudget.car);
 
   /// Opens and shuts at once (tests and screenshots).
   void settlePose() => _glide(10);
@@ -577,6 +589,7 @@ class CarStageState extends State<CarStage>
           // (Night: the backdrop dimmed under the car.)
           if (widget.night) const ColoredBox(color: Color(0xB0050814)),
           CustomPaint(painter: _CarPainter(this, _repaint)),
+          TriangleReadout(triangles),
           if (_car == null)
             Center(
               child: Text(

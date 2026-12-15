@@ -24,6 +24,12 @@ abstract final class TriangleBudget {
 
   /// A vehicle (kart, car, monster truck, boat).
   static const vehicle = 600;
+
+  /// A Car Creator car, the player's car of a PS1-era racing game: the
+  /// scene's main object, as the character is (PS1 racers drew theirs at
+  /// roughly 300-1,000 triangles), above a vehicle's 600 because these
+  /// cars have cabins, opening parts and an engine bay.
+  static const car = 1000;
 }
 
 /// The triangles drawn of [root] and everything under it: what the
