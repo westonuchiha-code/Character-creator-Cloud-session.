@@ -227,7 +227,10 @@ Future<Cutout> shootCharacter(
     }
     final own = posterPoses[poseId];
     final pose = portraitPoseById(poseId) ?? portraitPoseById('stand')!;
-    final move = moveById(own?.$1 ?? pose.move) ?? moveById('idle')!;
+    final move =
+        _posterMoves[own?.$1] ??
+        moveById(own?.$1 ?? pose.move) ??
+        moveById('idle')!;
     final rig = Character(
       'human',
       c.root,
@@ -294,10 +297,42 @@ Future<Cutout> shootCharacter(
 /// whole body, then a move and time laid over the upper body only.
 /// 'walkVape': a stride, the right hand at the lips mid-draw (the vape
 /// draw's arm, solved to the lips on every body). 'asleep': lying on its
-/// side, dozed off.
+/// side, dozed off. 'proneRead': lying on the stomach across a bed,
+/// propped on the elbows, the head up to the camera, the knees bent and
+/// the feet up behind, the right hand raised by the face.
 const posterPoses = <String, (String, double, String, double)>{
   'walkVape': ('walk', 0, 'vapeCast', 1.5),
   'asleep': ('sleep', 0, 'sleep', 0),
+  'proneRead': ('proneRead', 0, '', 0),
+};
+
+/// Moves only posters hold (by id), keyed as posed.
+final _posterMoves = <String, Move>{
+  'proneRead': const Move('proneRead', 'Lying on the stomach, reading', 1, [
+    (0, _proneRead),
+    (1, _proneRead),
+  ], loop: false),
+};
+
+const _proneRead = <String, (double, double, double)>{
+  'hips': (84, 0, 0),
+  'lift': (-0.62, 0, 0),
+  'spine': (-16, 0, 0),
+  'chest': (-20, 0, 0),
+  'neck': (-14, 14, 0),
+  'head': (-18, 20, 4),
+  'upperArmL': (-38, -45, 8),
+  'lowerArmL': (-95, 0, 0),
+  'handL': (0, 0, 0),
+  'upperArmR': (-42, 0, -12),
+  'lowerArmR': (-135, 0, 0),
+  'handR': (-10, 0, 0),
+  'upperLegL': (4, 0, -5),
+  'lowerLegL': (72, 0, 0),
+  'upperLegR': (2, 0, 5),
+  'lowerLegR': (88, 0, 0),
+  'footL': (30, 0, 0),
+  'footR': (30, 0, 0),
 };
 
 /// The joints an overlaid move sets: the head and the right arm (the

@@ -1987,8 +1987,9 @@ AnimationClip buildClip(Move m, Character c) {
 }
 
 /// Moves whose arms are left exactly as posed (no room made for them):
-/// a robot moves like one, and on the floor the arms carry the body.
-const _asPosed = {'robot', 'lie', 'pushUp', ...onFloorMoves};
+/// a robot moves like one, and on the floor the arms carry the body
+/// (the posters' 'proneRead' too: propped on the elbows).
+const _asPosed = {'robot', 'lie', 'pushUp', 'proneRead', ...onFloorMoves};
 
 /// Whether the arms of move [id] are given room from the body (not the
 /// moves left as posed, nor those whose hands are placed to touch).

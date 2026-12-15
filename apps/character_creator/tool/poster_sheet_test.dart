@@ -420,234 +420,448 @@ Future<ui.Image> _card(
 
 // ---------------------------------------------------------------- pulp
 
-/// "Pulp Diction" (the owner's title): our own late-night take on a pulp
-/// paperback poster. Mali has dozed off on her bed mid-book, the
-/// paperback tented on the quilt by her hand, a bedside lamp the only
-/// light: a warm pool over the bed, the room deep indigo round it. The
-/// title stacked in the lower third, small credit lines under it.
+/// "Pulp Diction" (the owner's title): our take on the pulp-magazine
+/// cover one-sheet. Mali, with a black blunt bob, lies on her stomach
+/// across a bed, propped on her elbows and facing us, a vape in her
+/// hand, an open paperback before her and a pack beside it, on cool
+/// sheets. The title runs big across the top in yellow block letters
+/// outlined in red, a little skewed, a price tag in the corner; the
+/// whole print worn, creased and stained like an old cover.
 Future<ui.Image> _pulp(PosterModels models) async {
   const width = 1200;
   const k = width / posterW;
-  final d = _who('Mali');
+  final d = _who('Mali')
+      .copyWith(hair: 'bluntBob')
+      .withWeapon(WeaponCarry.rightHand, const WeaponDesign('rayGun', 'candy'));
   final fig = await shootCharacter(
     models,
     d,
     FacetLook.ps1,
-    'asleep',
+    'proneRead',
     ShotView(
-      double.parse(Platform.environment['YAW'] ?? '0.4'),
-      double.parse(Platform.environment['PITCH'] ?? '-0.6'),
-      fov: 26,
+      double.parse(Platform.environment['YAW'] ?? '0.55'),
+      double.parse(Platform.environment['PITCH'] ?? '-0.18'),
+      fov: 40,
     ),
     size: 1100,
   );
   final rec = ui.PictureRecorder();
   final c = ui.Canvas(rec)..scale(k);
   c.clipRect(posterRect);
-  const wall = ui.Color(0xFF1B1840),
-      deep = ui.Color(0xFF0B0A1E),
-      lamp = ui.Color(0xFFFFC46A),
-      quilt = ui.Color(0xFFB8344A),
-      quiltDark = ui.Color(0xFF6A1830),
-      cream = ui.Color(0xFFF4E6C8);
-  // The room.
-  vertical(c, posterRect, [wall, deep], [0, 1]);
-  // The lamp's pool of light, from the top right.
-  const glow = ui.Offset(470, 250);
+  const paperTone = ui.Color(0xFFEAD9AE),
+      shade = ui.Color(0xFF1C2238),
+      sheet = ui.Color(0xFF7C9CD4),
+      sheetLight = ui.Color(0xFFD4E2F4),
+      yellow = ui.Color(0xFFFFD31C),
+      red = ui.Color(0xFFD8231B),
+      darkRed = ui.Color(0xFF5A0A0C);
+  // The room behind the bed: deep and dark, for the title to stand on.
+  vertical(c, posterRect, [shade, mix(shade, sheet, 0.35)], [0, 0.5]);
+  // The bed: the sheet's top seen from a little above, from its far edge
+  // to its near edge, where the mattress turns down into shadow.
+  const far = 360.0, near = 838.0;
+  final top = ui.Path()
+    ..moveTo(-10, far + 6)
+    ..quadraticBezierTo(300, far - 8, 610, far + 2)
+    ..lineTo(610, near)
+    ..quadraticBezierTo(300, near + 10, -10, near - 4)
+    ..close();
+  c.drawPath(
+    top,
+    ui.Paint()
+      ..shader = ui.Gradient.linear(
+        const ui.Offset(0, far),
+        const ui.Offset(0, near),
+        [mix(sheet, shade, 0.15), sheet, sheetLight],
+        [0, 0.3, 1],
+      ),
+  );
+  // The mattress's near side, the sheet tucked over it, then the dark
+  // under the bed.
+  c.drawPath(
+    ui.Path()
+      ..moveTo(-10, near - 4)
+      ..quadraticBezierTo(300, near + 10, 610, near)
+      ..lineTo(610, near + 34)
+      ..quadraticBezierTo(300, near + 42, -10, near + 30)
+      ..close(),
+    ui.Paint()
+      ..shader = ui.Gradient.linear(
+        const ui.Offset(0, near),
+        const ui.Offset(0, near + 40),
+        [mix(sheet, shade, 0.25), mix(sheet, shade, 0.6)],
+      ),
+  );
+  c.drawRect(
+    const ui.Rect.fromLTRB(0, near + 30, posterW, posterH),
+    ui.Paint()..color = mix(shade, const ui.Color(0xFF000000), 0.3),
+  );
+  // The far edge's rolled hem, catching the light.
+  c.drawPath(
+    ui.Path()
+      ..moveTo(-10, far + 6)
+      ..quadraticBezierTo(300, far - 8, 610, far + 2),
+    ui.Paint()
+      ..style = ui.PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..color = sheetLight.withValues(alpha: 0.5),
+  );
+  // A pillow at the far left, against the far edge: puffed, its corners
+  // pinched, a dent along its middle.
+  final pillow = ui.Path()
+    ..moveTo(22, far - 26)
+    ..quadraticBezierTo(116, far - 50, 212, far - 30)
+    ..quadraticBezierTo(232, far + 4, 214, far + 36)
+    ..quadraticBezierTo(116, far + 52, 18, far + 38)
+    ..quadraticBezierTo(2, far + 6, 22, far - 26)
+    ..close();
+  c.drawPath(
+    pillow.shift(const ui.Offset(8, 10)),
+    ui.Paint()
+      ..color = shade.withValues(alpha: 0.45)
+      ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 9),
+  );
+  c.drawPath(
+    pillow,
+    ui.Paint()
+      ..shader = ui.Gradient.radial(
+        const ui.Offset(112, far - 14),
+        120,
+        [
+          mix(sheetLight, const ui.Color(0xFFFFFFFF), 0.4),
+          sheetLight,
+          sheet,
+          mix(sheet, shade, 0.4),
+        ],
+        [0, 0.4, 0.8, 1],
+      ),
+  );
+  c.drawPath(
+    ui.Path()
+      ..moveTo(36, far + 4)
+      ..quadraticBezierTo(116, far - 6, 200, far + 2),
+    ui.Paint()
+      ..style = ui.PaintingStyle.stroke
+      ..strokeWidth = 4
+      ..color = sheet.withValues(alpha: 0.5)
+      ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 3),
+  );
+  // Folds in the sheet: soft ridges with a shadowed side, faint.
+  final rnd = math.Random(5);
+  c.save();
+  c.clipPath(top);
+  for (var i = 0; i < 7; i++) {
+    final y0 = far + 40 + rnd.nextDouble() * (near - far - 60);
+    final x0 = -40 + rnd.nextDouble() * 300;
+    final x1 = x0 + 200 + rnd.nextDouble() * 280;
+    final bend = (rnd.nextDouble() - 0.5) * 40;
+    final fold = ui.Path()
+      ..moveTo(x0, y0)
+      ..quadraticBezierTo((x0 + x1) / 2, y0 + bend, x1, y0 - 14 + bend * 0.4);
+    c.drawPath(
+      fold.shift(const ui.Offset(0, 4)),
+      ui.Paint()
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = 7
+        ..color = shade.withValues(alpha: 0.12)
+        ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 5),
+    );
+    c.drawPath(
+      fold,
+      ui.Paint()
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = 5
+        ..color = const ui.Color(0xFFFFFFFF).withValues(alpha: 0.12)
+        ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 4),
+    );
+  }
+  c.restore();
+  // Mali, propped on her elbows on the bed.
+  final r = fitIn(fig, const ui.Rect.fromLTRB(16, 262, 584, 800), alignY: 1);
+  // Her shadow on the sheet: under her middle and legs, and close under
+  // her arms where they rest.
+  c.drawOval(
+    ui.Rect.fromLTRB(
+      r.left + r.width * 0.3,
+      r.top + r.height * 0.6,
+      r.left + r.width * 0.9,
+      r.top + r.height * 0.82,
+    ),
+    ui.Paint()
+      ..color = shade.withValues(alpha: 0.5)
+      ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 12),
+  );
+  c.drawOval(
+    ui.Rect.fromLTRB(
+      r.left - 6,
+      r.top + r.height * 0.8,
+      r.left + r.width * 0.62,
+      r.bottom + 10,
+    ),
+    ui.Paint()
+      ..color = shade.withValues(alpha: 0.5)
+      ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 8),
+  );
+  // The open paperback just before her folded arms, the pack by her
+  // left elbow.
+  _openBook(c, ui.Offset(r.left + r.width * 0.3, r.bottom + 34), 0.04);
+  _pack(c, ui.Offset(r.left + r.width * 0.64, r.top + r.height * 0.9), -0.12);
+  drawCut(c, fig, r);
+  // The title across the top, skewed a little, yellow outlined in red.
+  final run = fitWidth(
+    'PULP DICTION',
+    TypeStyle(PosterFonts.block, weight: 0.2, tracking: 0.2, slant: 0.12),
+    530,
+    aspect: 1.9,
+  );
+  c.save();
+  c.translate(304, 150);
+  c.rotate(-0.06);
+  outlined(
+    c,
+    run,
+    -run.width / 2,
+    -run.inkHeight / 2,
+    yellow,
+    red,
+    3.2,
+    shadow: const ui.Offset(5, 6),
+    shadowColor: darkRed,
+  );
+  c.restore();
+  // The price tag in the top corner.
+  _priceTag(c, const ui.Offset(52, 52), yellow, red, darkRed);
+  // Age: yellowed ink, stains, rubbed edges, creases, grain.
   c.drawRect(
     posterRect,
     ui.Paint()
-      ..shader = ui.Gradient.radial(
-        glow,
-        430,
-        [
-          lamp.withValues(alpha: 0.55),
-          lamp.withValues(alpha: 0.18),
-          lamp.withValues(alpha: 0),
-        ],
-        [0, 0.45, 1],
-      ),
+      ..color = const ui.Color(0xFFF6E6C4)
+      ..blendMode = ui.BlendMode.multiply,
   );
-  // The headboard: a dark slatted board along the left.
-  final board = ui.Paint()..color = mix(deep, wall, 0.4);
-  c.drawRect(const ui.Rect.fromLTRB(0, 210, 46, 640), board);
-  for (var y = 230.0; y < 620; y += 46) {
-    c.drawRect(
-      ui.Rect.fromLTWH(0, y, 46, 3),
-      ui.Paint()..color = deep.withValues(alpha: 0.6),
-    );
-  }
-  // The bed: the quilt seen from above at a slant, lit warm toward the
-  // lamp.
-  final bed = ui.Path()
-    ..moveTo(30, 300)
-    ..lineTo(600, 250)
-    ..lineTo(600, 640)
-    ..lineTo(30, 640)
-    ..close();
-  c.drawPath(
-    bed,
-    ui.Paint()
-      ..shader = ui.Gradient.linear(
-        const ui.Offset(560, 260),
-        const ui.Offset(60, 640),
-        [mix(quilt, lamp, 0.35), quilt, quiltDark],
-        [0, 0.45, 1],
-      ),
-  );
-  // Quilt stitching: a slanted grid.
-  final stitch = ui.Paint()
-    ..color = cream.withValues(alpha: 0.13)
-    ..strokeWidth = 1.2;
-  c.save();
-  c.clipPath(bed);
-  for (var x = -200.0; x < 700; x += 54) {
-    c.drawLine(ui.Offset(x, 640), ui.Offset(x + 120, 240), stitch);
-  }
-  for (var y = 300.0; y < 680; y += 54) {
-    c.drawLine(ui.Offset(0, y), ui.Offset(600, y - 50), stitch);
-  }
-  c.restore();
-  // The quilt's front edge, falling over the side of the bed.
-  c.drawRect(
-    const ui.Rect.fromLTRB(0, 640, 600, 668),
-    ui.Paint()..color = quiltDark,
-  );
-  // The pillow at the head end.
-  final pillow = ui.RRect.fromRectAndRadius(
-    const ui.Rect.fromLTWH(54, 300, 150, 92),
-    const ui.Radius.circular(30),
-  );
-  c.drawRRect(
-    pillow.shift(const ui.Offset(4, 8)),
-    ui.Paint()
-      ..color = deep.withValues(alpha: 0.35)
-      ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 6),
-  );
-  c.drawRRect(
-    pillow,
-    ui.Paint()
-      ..shader = ui.Gradient.linear(
-        const ui.Offset(204, 300),
-        const ui.Offset(54, 392),
-        [cream, mix(cream, quiltDark, 0.35)],
-      ),
-  );
-  // Mali, asleep across the bed, her head on the pillow.
-  final r = fitIn(fig, const ui.Rect.fromLTRB(60, 250, 560, 600));
-  footShadow(
-    c,
-    ui.Offset(r.center.dx, r.bottom - 6),
-    r.width * 0.95,
-    alpha: 0.35,
-  );
-  drawCut(c, fig, r);
-  // The paperback, open face down and tented on the quilt by her hand.
-  _paperback(c, const ui.Offset(440, 560), -0.18);
-  // The bedside lamp's shade, just in at the top right.
-  final shade = ui.Path()
-    ..moveTo(520, 120)
-    ..lineTo(600, 120)
-    ..lineTo(600, 200)
-    ..lineTo(500, 200)
-    ..close();
-  c.drawPath(
-    shade,
-    ui.Paint()
-      ..shader = ui.Gradient.linear(
-        const ui.Offset(520, 120),
-        const ui.Offset(520, 200),
-        [mix(lamp, cream, 0.4), lamp],
-      ),
-  );
-  c.drawRect(
-    const ui.Rect.fromLTRB(498, 198, 600, 203),
-    ui.Paint()..color = mix(lamp, ui.Color(0xFFFFFFFF), 0.6),
-  );
-  vignette(c, posterRect, alpha: 0.55);
-  // The title, stacked in the lower third, cream with a deep shadow.
-  var y = 700.0;
-  for (final w in ['PULP', 'DICTION']) {
-    final run = fitWidth(
-      w,
-      TypeStyle(PosterFonts.block, weight: 0.16, tracking: 0.25),
-      w.length <= 4 ? 250 : 430,
-      aspect: 1.2,
-      maxDot: 14,
-    );
-    outlined(
-      c,
-      run,
-      300 - run.width / 2,
-      y,
-      cream,
-      quiltDark,
-      2,
-      shadow: const ui.Offset(4, 5),
-      shadowColor: deep,
-    );
-    y += run.inkHeight + 8;
-  }
-  final small = TypeStyle(PosterFonts.small, dotW: 1.2, smooth: false);
-  for (final (i, l) in ['MALI', 'A NIGHT OF LIGHT READING'].indexed) {
-    final run = TypeRun(l, small);
-    run.paint(c, 300 - run.width / 2, y + 6 + i * 13.0, lamp);
-  }
-  printWear(c, posterRect, 11, paper: cream, amount: 0.6);
+  _stains(c, 3);
+  printWear(c, posterRect, 23, paper: paperTone, amount: 0.5);
+  _edgeWear(c, paperTone, 9);
   creases(c, posterRect, alpha: 0.12);
-  grain(c, posterRect, 11, amount: 1.6);
+  _extraCreases(c, 4);
+  grain(c, posterRect, 11, amount: 2.2);
   fig.image.dispose();
   return rec.endRecording().toImage(width, (width * posterH / posterW).round());
 }
 
-/// A paperback lying open, face down, its spine up like a little tent,
-/// at [at] turned by [turn] (radians).
-void _paperback(ui.Canvas c, ui.Offset at, double turn) {
+/// A paperback lying open, flat on the bed, its pages fanned a little, at
+/// [at] (the middle of its near edge) turned by [turn] (radians).
+void _openBook(ui.Canvas c, ui.Offset at, double turn) {
   c.save();
   c.translate(at.dx, at.dy);
   c.rotate(turn);
-  // Its shadow on the quilt.
+  c.scale(1.2);
   c.drawOval(
-    const ui.Rect.fromLTWH(-48, -4, 100, 22),
+    const ui.Rect.fromLTWH(-92, -44, 184, 52),
     ui.Paint()
-      ..color = const ui.Color(0x66000000)
-      ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 4),
+      ..color = const ui.Color(0x55000000)
+      ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 6),
   );
-  // The page edges under the covers.
+  // The cover under the pages (red), wider than they are.
   c.drawPath(
     ui.Path()
-      ..moveTo(-42, 8)
-      ..lineTo(0, -24)
-      ..lineTo(42, 8)
+      ..moveTo(-90, 0)
+      ..lineTo(90, 0)
+      ..lineTo(72, -46)
+      ..lineTo(-72, -46)
       ..close(),
-    ui.Paint()..color = const ui.Color(0xFFEFE2C2),
+    ui.Paint()..color = const ui.Color(0xFFB01E22),
   );
-  // The two covers: the near one lit, the far one in shade.
-  c.drawPath(
-    ui.Path()
-      ..moveTo(-46, 6)
-      ..lineTo(0, -28)
-      ..lineTo(-2, -20)
-      ..lineTo(-40, 10)
-      ..close(),
-    ui.Paint()..color = const ui.Color(0xFF1E6E6A),
-  );
-  c.drawPath(
-    ui.Path()
-      ..moveTo(46, 6)
-      ..lineTo(0, -28)
-      ..lineTo(0, -21)
-      ..lineTo(40, 10)
-      ..close(),
-    ui.Paint()..color = const ui.Color(0xFFE8B23A),
-  );
-  // The spine.
+  // The two pages, curving up to the gutter.
+  const page = ui.Color(0xFFF2E6C6);
+  for (final side in [-1.0, 1.0]) {
+    final p = ui.Path()
+      ..moveTo(0, -4)
+      ..quadraticBezierTo(side * 40, -12, side * 84, -5)
+      ..lineTo(side * 68, -44)
+      ..quadraticBezierTo(side * 34, -52, 0, -44)
+      ..close();
+    c.drawPath(
+      p,
+      ui.Paint()
+        ..shader = ui.Gradient.linear(
+          const ui.Offset(0, 0),
+          ui.Offset(side * 84, 0),
+          [mix(page, const ui.Color(0xFF8A7A60), 0.35), page],
+          [0, 0.4],
+        ),
+    );
+  }
+  // The page edges along the near side.
   c.drawLine(
-    const ui.Offset(0, -28),
-    const ui.Offset(0, -22),
+    const ui.Offset(-84, -3),
+    const ui.Offset(84, -3),
     ui.Paint()
-      ..color = const ui.Color(0xFF14100C)
+      ..color = const ui.Color(0xFFD8C8A2)
       ..strokeWidth = 2,
   );
   c.restore();
+}
+
+/// A soft pack of cigarettes lying on its side at [at], turned by [turn]:
+/// a plain white pack with a red band, the foil torn open at the top.
+void _pack(ui.Canvas c, ui.Offset at, double turn) {
+  c.save();
+  c.translate(at.dx, at.dy);
+  c.rotate(turn);
+  c.drawOval(
+    const ui.Rect.fromLTWH(-36, -8, 72, 18),
+    ui.Paint()
+      ..color = const ui.Color(0x55000000)
+      ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 4),
+  );
+  // Top face, then the front.
+  c.drawPath(
+    ui.Path()
+      ..moveTo(-30, -18)
+      ..lineTo(26, -18)
+      ..lineTo(34, -26)
+      ..lineTo(-22, -26)
+      ..close(),
+    ui.Paint()..color = const ui.Color(0xFFD9D6CC),
+  );
+  c.drawRect(
+    const ui.Rect.fromLTRB(-30, -18, 26, 2),
+    ui.Paint()..color = const ui.Color(0xFFF4F1E8),
+  );
+  c.drawRect(
+    const ui.Rect.fromLTRB(-30, -12, 26, -4),
+    ui.Paint()..color = const ui.Color(0xFFC81E24),
+  );
+  // The end, in shade.
+  c.drawPath(
+    ui.Path()
+      ..moveTo(26, -18)
+      ..lineTo(34, -26)
+      ..lineTo(34, -6)
+      ..lineTo(26, 2)
+      ..close(),
+    ui.Paint()..color = const ui.Color(0xFFB8B4A8),
+  );
+  // Two cigarettes slid half out of the open end.
+  final cig = ui.Paint()..color = const ui.Color(0xFFF8F6F0);
+  final tip = ui.Paint()..color = const ui.Color(0xFFD89A4A);
+  for (final y in [-15.0, -8.0]) {
+    c.drawRect(ui.Rect.fromLTWH(30, y, 18, 4.5), cig);
+    c.drawRect(ui.Rect.fromLTWH(30, y, 6, 4.5), tip);
+  }
+  c.restore();
+}
+
+/// The cover price: a small yellow disc ringed in red with "10¢".
+void _priceTag(
+  ui.Canvas c,
+  ui.Offset at,
+  ui.Color fill,
+  ui.Color ring,
+  ui.Color ink,
+) {
+  c.drawCircle(at.translate(2, 3), 30, ui.Paint()..color = ink);
+  c.drawCircle(at, 30, ui.Paint()..color = ring);
+  c.drawCircle(at, 25, ui.Paint()..color = fill);
+  final run = fitWidth(
+    '10¢',
+    TypeStyle(PosterFonts.block, weight: 0.12),
+    36,
+    aspect: 1.3,
+  );
+  run.paint(c, at.dx - run.width / 2, at.dy - run.inkHeight / 2, ink);
+}
+
+/// Stains on an old cover: a cup ring and a few faint brown blotches.
+void _stains(ui.Canvas c, int seed) {
+  final rnd = math.Random(seed * 7 + 1);
+  const brown = ui.Color(0xFF7A5222);
+  for (var i = 0; i < 6; i++) {
+    c.drawCircle(
+      ui.Offset(rnd.nextDouble() * posterW, rnd.nextDouble() * posterH),
+      18 + rnd.nextDouble() * 60,
+      ui.Paint()
+        ..color = brown.withValues(alpha: 0.05 + rnd.nextDouble() * 0.06)
+        ..maskFilter = ui.MaskFilter.blur(
+          ui.BlurStyle.normal,
+          8 + rnd.nextDouble() * 14,
+        ),
+    );
+  }
+  // The cup ring, low on the right.
+  c.drawCircle(
+    const ui.Offset(528, 808),
+    34,
+    ui.Paint()
+      ..style = ui.PaintingStyle.stroke
+      ..strokeWidth = 3.5
+      ..color = brown.withValues(alpha: 0.2)
+      ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 1.5),
+  );
+}
+
+/// Edges rubbed down to the paper: a ragged pale band round the border
+/// and the corners worn round.
+void _edgeWear(ui.Canvas c, ui.Color paper, int seed) {
+  final rnd = math.Random(seed);
+  final p = ui.Paint()
+    ..color = paper.withValues(alpha: 0.5)
+    ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 2);
+  for (var t = 0.0; t < 1; t += 0.004) {
+    for (final side in [0, 1, 2, 3]) {
+      // (Worn more in some stretches than others.)
+      final worn = math.sin(t * 23 + side * 2) * 0.5 + 0.5;
+      if (rnd.nextDouble() > worn * worn) continue;
+      final d = math.pow(rnd.nextDouble(), 3).toDouble() * (3 + worn * 8);
+      final o = switch (side) {
+        0 => ui.Offset(t * posterW, d),
+        1 => ui.Offset(t * posterW, posterH - d),
+        2 => ui.Offset(d, t * posterH),
+        _ => ui.Offset(posterW - d, t * posterH),
+      };
+      c.drawCircle(o, 1.5 + rnd.nextDouble() * 3, p);
+    }
+  }
+  for (final o in const [
+    ui.Offset(0, 0),
+    ui.Offset(posterW, 0),
+    ui.Offset(0, posterH),
+    ui.Offset(posterW, posterH),
+  ]) {
+    c.drawCircle(
+      o,
+      26,
+      ui.Paint()
+        ..color = paper.withValues(alpha: 0.6)
+        ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 10),
+    );
+  }
+}
+
+/// Creases from handling: a folded-down corner's line and a few short
+/// bent-paper marks.
+void _extraCreases(ui.Canvas c, int seed) {
+  final rnd = math.Random(seed);
+  final light = ui.Paint()
+    ..color = const ui.Color(0x30FFFFFF)
+    ..strokeWidth = 1.2;
+  final dark = ui.Paint()
+    ..color = const ui.Color(0x1E000000)
+    ..strokeWidth = 1.6
+    ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 1.2);
+  void crease(ui.Offset a, ui.Offset b) {
+    c.drawLine(a.translate(1.2, 1.2), b.translate(1.2, 1.2), dark);
+    c.drawLine(a, b, light);
+  }
+
+  // The top right corner, once folded down.
+  crease(const ui.Offset(500, 0), const ui.Offset(600, 96));
+  // The bottom left corner, bent.
+  crease(const ui.Offset(0, 812), const ui.Offset(74, 900));
+  for (var i = 0; i < 7; i++) {
+    final a = ui.Offset(rnd.nextDouble() * posterW, rnd.nextDouble() * posterH);
+    final t = rnd.nextDouble() * math.pi;
+    final l = 30 + rnd.nextDouble() * 90;
+    crease(a, a + ui.Offset(math.cos(t) * l, math.sin(t) * l));
+  }
 }
