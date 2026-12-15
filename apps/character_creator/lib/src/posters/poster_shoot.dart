@@ -293,9 +293,11 @@ Future<Cutout> shootCharacter(
 /// Poses only posters use (by id): each a move and its time for the
 /// whole body, then a move and time laid over the upper body only.
 /// 'walkVape': a stride, the right hand at the lips mid-draw (the vape
-/// draw's arm, solved to the lips on every body).
+/// draw's arm, solved to the lips on every body). 'asleep': lying on its
+/// side, dozed off.
 const posterPoses = <String, (String, double, String, double)>{
   'walkVape': ('walk', 0, 'vapeCast', 1.5),
+  'asleep': ('sleep', 0, 'sleep', 0),
 };
 
 /// The joints an overlaid move sets: the head and the right arm (the

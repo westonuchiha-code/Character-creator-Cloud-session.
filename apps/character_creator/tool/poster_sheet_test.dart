@@ -17,6 +17,7 @@ import 'package:character_creator/src/posters/poster_layouts.dart';
 import 'package:character_creator/src/posters/poster_paint.dart';
 import 'package:character_creator/src/posters/poster_render.dart';
 import 'package:character_creator/src/posters/poster_shoot.dart';
+import 'package:character_creator/src/posters/poster_type.dart';
 import 'package:character_kit/facet.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -179,6 +180,8 @@ void main() {
         inline: true,
       );
       await _save(img, 'tripods.png');
+    } else if (_mode == 'pulp') {
+      await _save(await _pulp(models), 'pulp_diction.png');
     } else if (_mode == 'collage') {
       await _collage(models);
     } else if (_mode == 'layouts') {
@@ -413,4 +416,238 @@ Future<ui.Image> _card(
   c.restore();
   final out = await rec.endRecording().toImage(_cardW, _cardH);
   return out;
+}
+
+// ---------------------------------------------------------------- pulp
+
+/// "Pulp Diction" (the owner's title): our own late-night take on a pulp
+/// paperback poster. Mali has dozed off on her bed mid-book, the
+/// paperback tented on the quilt by her hand, a bedside lamp the only
+/// light: a warm pool over the bed, the room deep indigo round it. The
+/// title stacked in the lower third, small credit lines under it.
+Future<ui.Image> _pulp(PosterModels models) async {
+  const width = 1200;
+  const k = width / posterW;
+  final d = _who('Mali');
+  final fig = await shootCharacter(
+    models,
+    d,
+    FacetLook.ps1,
+    'asleep',
+    ShotView(
+      double.parse(Platform.environment['YAW'] ?? '0.4'),
+      double.parse(Platform.environment['PITCH'] ?? '-0.6'),
+      fov: 26,
+    ),
+    size: 1100,
+  );
+  final rec = ui.PictureRecorder();
+  final c = ui.Canvas(rec)..scale(k);
+  c.clipRect(posterRect);
+  const wall = ui.Color(0xFF1B1840),
+      deep = ui.Color(0xFF0B0A1E),
+      lamp = ui.Color(0xFFFFC46A),
+      quilt = ui.Color(0xFFB8344A),
+      quiltDark = ui.Color(0xFF6A1830),
+      cream = ui.Color(0xFFF4E6C8);
+  // The room.
+  vertical(c, posterRect, [wall, deep], [0, 1]);
+  // The lamp's pool of light, from the top right.
+  const glow = ui.Offset(470, 250);
+  c.drawRect(
+    posterRect,
+    ui.Paint()
+      ..shader = ui.Gradient.radial(
+        glow,
+        430,
+        [
+          lamp.withValues(alpha: 0.55),
+          lamp.withValues(alpha: 0.18),
+          lamp.withValues(alpha: 0),
+        ],
+        [0, 0.45, 1],
+      ),
+  );
+  // The headboard: a dark slatted board along the left.
+  final board = ui.Paint()..color = mix(deep, wall, 0.4);
+  c.drawRect(const ui.Rect.fromLTRB(0, 210, 46, 640), board);
+  for (var y = 230.0; y < 620; y += 46) {
+    c.drawRect(
+      ui.Rect.fromLTWH(0, y, 46, 3),
+      ui.Paint()..color = deep.withValues(alpha: 0.6),
+    );
+  }
+  // The bed: the quilt seen from above at a slant, lit warm toward the
+  // lamp.
+  final bed = ui.Path()
+    ..moveTo(30, 300)
+    ..lineTo(600, 250)
+    ..lineTo(600, 640)
+    ..lineTo(30, 640)
+    ..close();
+  c.drawPath(
+    bed,
+    ui.Paint()
+      ..shader = ui.Gradient.linear(
+        const ui.Offset(560, 260),
+        const ui.Offset(60, 640),
+        [mix(quilt, lamp, 0.35), quilt, quiltDark],
+        [0, 0.45, 1],
+      ),
+  );
+  // Quilt stitching: a slanted grid.
+  final stitch = ui.Paint()
+    ..color = cream.withValues(alpha: 0.13)
+    ..strokeWidth = 1.2;
+  c.save();
+  c.clipPath(bed);
+  for (var x = -200.0; x < 700; x += 54) {
+    c.drawLine(ui.Offset(x, 640), ui.Offset(x + 120, 240), stitch);
+  }
+  for (var y = 300.0; y < 680; y += 54) {
+    c.drawLine(ui.Offset(0, y), ui.Offset(600, y - 50), stitch);
+  }
+  c.restore();
+  // The quilt's front edge, falling over the side of the bed.
+  c.drawRect(
+    const ui.Rect.fromLTRB(0, 640, 600, 668),
+    ui.Paint()..color = quiltDark,
+  );
+  // The pillow at the head end.
+  final pillow = ui.RRect.fromRectAndRadius(
+    const ui.Rect.fromLTWH(54, 300, 150, 92),
+    const ui.Radius.circular(30),
+  );
+  c.drawRRect(
+    pillow.shift(const ui.Offset(4, 8)),
+    ui.Paint()
+      ..color = deep.withValues(alpha: 0.35)
+      ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 6),
+  );
+  c.drawRRect(
+    pillow,
+    ui.Paint()
+      ..shader = ui.Gradient.linear(
+        const ui.Offset(204, 300),
+        const ui.Offset(54, 392),
+        [cream, mix(cream, quiltDark, 0.35)],
+      ),
+  );
+  // Mali, asleep across the bed, her head on the pillow.
+  final r = fitIn(fig, const ui.Rect.fromLTRB(60, 250, 560, 600));
+  footShadow(
+    c,
+    ui.Offset(r.center.dx, r.bottom - 6),
+    r.width * 0.95,
+    alpha: 0.35,
+  );
+  drawCut(c, fig, r);
+  // The paperback, open face down and tented on the quilt by her hand.
+  _paperback(c, const ui.Offset(440, 560), -0.18);
+  // The bedside lamp's shade, just in at the top right.
+  final shade = ui.Path()
+    ..moveTo(520, 120)
+    ..lineTo(600, 120)
+    ..lineTo(600, 200)
+    ..lineTo(500, 200)
+    ..close();
+  c.drawPath(
+    shade,
+    ui.Paint()
+      ..shader = ui.Gradient.linear(
+        const ui.Offset(520, 120),
+        const ui.Offset(520, 200),
+        [mix(lamp, cream, 0.4), lamp],
+      ),
+  );
+  c.drawRect(
+    const ui.Rect.fromLTRB(498, 198, 600, 203),
+    ui.Paint()..color = mix(lamp, ui.Color(0xFFFFFFFF), 0.6),
+  );
+  vignette(c, posterRect, alpha: 0.55);
+  // The title, stacked in the lower third, cream with a deep shadow.
+  var y = 700.0;
+  for (final w in ['PULP', 'DICTION']) {
+    final run = fitWidth(
+      w,
+      TypeStyle(PosterFonts.block, weight: 0.16, tracking: 0.25),
+      w.length <= 4 ? 250 : 430,
+      aspect: 1.2,
+      maxDot: 14,
+    );
+    outlined(
+      c,
+      run,
+      300 - run.width / 2,
+      y,
+      cream,
+      quiltDark,
+      2,
+      shadow: const ui.Offset(4, 5),
+      shadowColor: deep,
+    );
+    y += run.inkHeight + 8;
+  }
+  final small = TypeStyle(PosterFonts.small, dotW: 1.2, smooth: false);
+  for (final (i, l) in ['MALI', 'A NIGHT OF LIGHT READING'].indexed) {
+    final run = TypeRun(l, small);
+    run.paint(c, 300 - run.width / 2, y + 6 + i * 13.0, lamp);
+  }
+  printWear(c, posterRect, 11, paper: cream, amount: 0.6);
+  creases(c, posterRect, alpha: 0.12);
+  grain(c, posterRect, 11, amount: 1.6);
+  fig.image.dispose();
+  return rec.endRecording().toImage(width, (width * posterH / posterW).round());
+}
+
+/// A paperback lying open, face down, its spine up like a little tent,
+/// at [at] turned by [turn] (radians).
+void _paperback(ui.Canvas c, ui.Offset at, double turn) {
+  c.save();
+  c.translate(at.dx, at.dy);
+  c.rotate(turn);
+  // Its shadow on the quilt.
+  c.drawOval(
+    const ui.Rect.fromLTWH(-48, -4, 100, 22),
+    ui.Paint()
+      ..color = const ui.Color(0x66000000)
+      ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 4),
+  );
+  // The page edges under the covers.
+  c.drawPath(
+    ui.Path()
+      ..moveTo(-42, 8)
+      ..lineTo(0, -24)
+      ..lineTo(42, 8)
+      ..close(),
+    ui.Paint()..color = const ui.Color(0xFFEFE2C2),
+  );
+  // The two covers: the near one lit, the far one in shade.
+  c.drawPath(
+    ui.Path()
+      ..moveTo(-46, 6)
+      ..lineTo(0, -28)
+      ..lineTo(-2, -20)
+      ..lineTo(-40, 10)
+      ..close(),
+    ui.Paint()..color = const ui.Color(0xFF1E6E6A),
+  );
+  c.drawPath(
+    ui.Path()
+      ..moveTo(46, 6)
+      ..lineTo(0, -28)
+      ..lineTo(0, -21)
+      ..lineTo(40, 10)
+      ..close(),
+    ui.Paint()..color = const ui.Color(0xFFE8B23A),
+  );
+  // The spine.
+  c.drawLine(
+    const ui.Offset(0, -28),
+    const ui.Offset(0, -22),
+    ui.Paint()
+      ..color = const ui.Color(0xFF14100C)
+      ..strokeWidth = 2,
+  );
+  c.restore();
 }
