@@ -13,7 +13,8 @@
 /// nature_shapes.dart: a tree is one skin from its roots to its crown,
 /// so nothing cuts through anything. Each stands on y = 0, its
 /// footprint centred on the origin; a tree's footprint is its trunk's
-/// (its crown reaches over what stands beside it).
+/// and its crown claims the ground it reaches over ([RoomCrown]: nothing
+/// tall stands under it, no wall or other crown cuts into it).
 library;
 
 import 'dart:math' as math;
@@ -250,15 +251,16 @@ void _treePalm(ShapeKit k) => _build(k, (n) {
 
 // ================================================================ bushes
 
-/// A bush's rings: [w] and [d] across, [h] tall, bulging in [lobes]
-/// clumps.
+/// A bush's rings: [w] and [d] across, [h] tall (with its top, [apex]
+/// times [h]), a dome bulging in [lobes] clumps: a tucked-in foot, a
+/// full middle and a rounded crown.
 List<NtRing> _bushRings(
   _Tones t,
   double w,
   double d,
   double h,
   int lobes, {
-  double lobe = 0.16,
+  double lobe = 0.12,
 }) {
   NtRing ring(double y, double r, int c, double turn, double rough) => NtRing(
     y * h,
@@ -267,16 +269,17 @@ List<NtRing> _bushRings(
     rz: r * d / 2,
     turn: turn,
     rough: rough,
-    lift: rough * 0.5 * h,
+    lift: rough * 0.3 * h,
     lobes: lobes,
     lobe: lobe,
     tex: _leafTex,
   );
   return [
-    ring(0, 0.74, t.dark, 0, 0.04),
-    ring(0.27, 1, t.mid, 0.5, 0.1),
-    ring(0.62, 0.9, t.light, 0, 0.12),
-    ring(0.88, 0.5, t.light, 0.5, 0.12),
+    ring(0, 0.76, t.dark, 0, 0.03),
+    ring(0.2, 0.96, t.mid, 0.5, 0.05),
+    ring(0.48, 1, t.mid, 0, 0.06),
+    ring(0.74, 0.84, t.light, 0.5, 0.06),
+    ring(0.92, 0.47, t.light, 0, 0.05),
   ];
 }
 
@@ -284,23 +287,25 @@ List<NtRing> _bushRings(
 void _bushRound(ShapeKit k) => _build(
   k,
   (n) => n.skin(
-    _bushRings(_shrub, 1.25, 1.25, 1, 3),
-    9,
+    _bushRings(_shrub, 1.2, 1.2, 1, 3),
+    10,
     seed: 2,
     apex: 1.0,
     m: 0.8,
+    smooth: true,
   ),
 );
 
-/// A wide bush in clumps, 2 m by 1.3 m, 0.8 m tall.
+/// A wide bush in clumps, 1.9 m by 1.3 m, 0.8 m tall.
 void _bushWide(ShapeKit k) => _build(
   k,
   (n) => n.skin(
-    _bushRings(_shrub, 1.9, 1.2, 0.8, 4, lobe: 0.14),
-    10,
+    _bushRings(_shrub, 1.66, 1.16, 0.8, 4),
+    12,
     seed: 6,
     apex: 0.82,
     m: 0.8,
+    smooth: true,
   ),
 );
 
@@ -334,14 +339,47 @@ void _hedge(ShapeKit k) => _build(k, (n) {
   );
 });
 
-/// A berry bush, 1 m across and 1.25 m tall, berries on its corners.
+/// A berry bush, 0.9 m across and 1.25 m tall, bunches of berries
+/// sitting on its leaves.
 void _bushBerry(ShapeKit k) => _build(k, (n) {
-  final rings = _bushRings(_summer, 1.0, 1.0, 1.25, 0);
-  n.skin(rings, 6, seed: 9, apex: 1.24, m: 0.8);
-  for (final (i, j) in const [(1, 0), (1, 2), (1, 4), (2, 1), (2, 3), (2, 5)]) {
-    final p = NtKit.point(rings, 6, 9, i, j);
-    final out = (p - Vector3(0, p.y * 0.55, 0)).normalized();
-    n.bud(p + out * 0.06, out, 0.075, 0.065, 0.055, 4, _berry, turn: i * 0.5);
+  const sides = 9, seed = 9;
+  final rings = _bushRings(_summer, 0.82, 0.82, 1.25, 0);
+  n.skin(rings, sides, seed: seed, apex: 1.24, m: 0.8, smooth: true);
+  // (A bunch in the middle of a facet, by how it faces: each berry a
+  // small ball resting on the leaves, just clear of them so the two
+  // never cut into each other.)
+  for (final (b, (i, j)) in const [
+    (1, 0),
+    (1, 3),
+    (1, 6),
+    (2, 2),
+    (2, 5),
+    (2, 8),
+  ].indexed) {
+    final l0 = NtKit.point(rings, sides, seed, i, j);
+    final l1 = NtKit.point(rings, sides, seed, i, j + 1);
+    final h0 = NtKit.point(rings, sides, seed, i + 1, j);
+    final h1 = NtKit.point(rings, sides, seed, i + 1, j + 1);
+    final mid = (l0 + l1 + h0 + h1) / 4;
+    var out = (l1 - l0).cross(h1 - l0).normalized();
+    if (out.dot(Vector3(mid.x, 0, mid.z)) < 0) out = -out;
+    final along = (l1 - l0).normalized(), up = (h0 - l0).normalized();
+    final bunch = b % 3 == 1
+        ? const [(-0.05, 0.025), (0.05, 0.035), (0.0, -0.05)]
+        : const [(-0.045, 0.0), (0.045, -0.02)];
+    for (final (bi, (x, y)) in bunch.indexed) {
+      n.bud(
+        mid + along * x + up * y + out * 0.05,
+        out,
+        0.045,
+        0.045,
+        0.04,
+        4,
+        _berry,
+        turn: bi * 0.5 + b,
+        smooth: true,
+      );
+    }
   }
 });
 
@@ -896,7 +934,16 @@ void _flowerMound(ShapeKit k) => _build(k, (n) {
 
 /// The outdoors' plants and rocks, in the order of the picture grid.
 final natureObjects = <RoomObjectType>[
-  RoomObjectType('ntTreeRound', 'Round tree', 'Trees', 2, 2, 3.8, _treeRound),
+  RoomObjectType(
+    'ntTreeRound',
+    'Round tree',
+    'Trees',
+    2,
+    2,
+    3.8,
+    _treeRound,
+    crown: RoomCrown(-1.45, -1.47, 1.52, 1.44, 1.5),
+  ),
   RoomObjectType(
     'ntTreeSpread',
     'Spreading tree',
@@ -905,11 +952,48 @@ final natureObjects = <RoomObjectType>[
     2,
     3.6,
     _treeSpread,
+    crown: RoomCrown(-2.23, -2.02, 2.0, 2.28, 1.25),
   ),
-  RoomObjectType('ntTreeTall', 'Tall tree', 'Trees', 2, 2, 5.6, _treeTall),
-  RoomObjectType('ntTreePine', 'Pine', 'Trees', 2, 2, 4.7, _treePine),
-  RoomObjectType('ntTreeCypress', 'Cypress', 'Trees', 2, 2, 4.9, _treeCypress),
-  RoomObjectType('ntTreePalm', 'Palm', 'Trees', 2, 2, 4.9, _treePalm),
+  RoomObjectType(
+    'ntTreeTall',
+    'Tall tree',
+    'Trees',
+    2,
+    2,
+    5.6,
+    _treeTall,
+    crown: RoomCrown(-1.09, -1.17, 1.12, 1.25, 1.65),
+  ),
+  RoomObjectType(
+    'ntTreePine',
+    'Pine',
+    'Trees',
+    2,
+    2,
+    4.7,
+    _treePine,
+    crown: RoomCrown(-1.22, -1.08, 1.27, 1.15, 0.75),
+  ),
+  RoomObjectType(
+    'ntTreeCypress',
+    'Cypress',
+    'Trees',
+    2,
+    2,
+    4.9,
+    _treeCypress,
+    crown: RoomCrown(-0.77, -0.73, 0.69, 0.68, 0.35),
+  ),
+  RoomObjectType(
+    'ntTreePalm',
+    'Palm',
+    'Trees',
+    2,
+    2,
+    4.9,
+    _treePalm,
+    crown: RoomCrown(-1.4, -1.9, 2.69, 2.28, 3.6),
+  ),
   RoomObjectType('ntBushRound', 'Round bush', 'Bushes', 3, 3, 1.0, _bushRound),
   RoomObjectType('ntBushWide', 'Wide bush', 'Bushes', 4, 3, 0.82, _bushWide),
   RoomObjectType('ntHedge', 'Hedge', 'Bushes', 2, 1, 1.02, _hedge),

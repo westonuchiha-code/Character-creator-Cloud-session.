@@ -30,6 +30,32 @@ Set<(int, int)> footprintCells(RoomObjectType t, int x, int z, int turn) {
   };
 }
 
+/// The cells a crowned thing (a tree, [RoomObjectType.crown]) of [t]
+/// at ([x], [z]) turned [turn] reaches over (empty: no crown): every
+/// cell its crown's reach runs into by more than a few centimetres.
+Set<(int, int)> crownCells(RoomObjectType t, int x, int z, int turn) {
+  final c = t.crown;
+  if (c == null) return const {};
+  final (w, dd) = t.footprint(turn);
+  // (Its middle, in cells; its reach turned as the object turns: a
+  // quarter turn takes (x, z) to (z, -x).)
+  final mx = x + w / 2, mz = z + dd / 2;
+  var (ax, az, bx, bz) = (c.x0, c.z0, c.x1, c.z1);
+  for (var i = 0; i < turn % 4; i++) {
+    (ax, az, bx, bz) = (az, -bx, bz, -ax);
+  }
+  const cell = RoomDesign.cell, give = 0.03;
+  final x0 = (mx + (ax + give) / cell).floor();
+  final x1 = (mx + (bx - give) / cell).ceil();
+  final z0 = (mz + (az + give) / cell).floor();
+  final z1 = (mz + (bz - give) / cell).ceil();
+  return {
+    for (var i = x0; i < x1; i++)
+      for (var j = z0; j < z1; j++) (i, j),
+    ...footprintCells(t, x, z, turn),
+  };
+}
+
 /// Where [o] stands in the room: its middle on the floor or on what it
 /// stands on (x, y, z, metres) and its turn (radians about +y).
 (double, double, double, double) objectPlacement(RoomDesign d, PlacedObject o) {
@@ -302,7 +328,76 @@ PlaceCheck checkPlace(
   if (hi - lo > maxGroundTilt) {
     return const PlaceCheck.no('The ground is too steep there');
   }
-  return _onFloorOrSurface(d, t, others, cells, 0, groundUnder(d, cells));
+  return _crowned(
+    d,
+    t,
+    others,
+    x,
+    z,
+    turn,
+    0,
+    _onFloorOrSurface(d, t, others, cells, 0, groundUnder(d, cells)),
+  );
+}
+
+/// [fits] unless a crown is in the way: [t]'s own (on the floor, clear
+/// of walls, decks, doors, tall things and other crowns), or another
+/// thing's crown over where [t] would stand taller than its underside.
+PlaceCheck _crowned(
+  RoomDesign d,
+  RoomObjectType t,
+  List<PlacedObject> others,
+  int x,
+  int z,
+  int turn,
+  int level,
+  PlaceCheck fits,
+) {
+  if (!fits.fits || t.mount != RoomMount.floor) return fits;
+  final cells = footprintCells(t, x, z, turn);
+  final mine = crownCells(t, x, z, turn);
+  final under = t.crown == null ? 0.0 : fits.y + t.crown!.from;
+  final top = fits.y + t.height;
+  if (mine.isNotEmpty) {
+    final own = level == 1 ? d.deckAt(x, z) : null;
+    for (final (cx, cz) in mine) {
+      if (!d.isFloor(cx, cz)) {
+        return const PlaceCheck.no('No room for its crown');
+      }
+      final k = d.deckAt(cx, cz);
+      if (level == 1 && (own == null || !own.covers(cx, cz))) {
+        return const PlaceCheck.no('Its crown is off the deck');
+      }
+      if (level == 0 && k != null && k.height - RoomDeck.slab < top) {
+        return const PlaceCheck.no('The deck is in the way of its crown');
+      }
+    }
+    if (level == 0 && under < 2.2 && doorCells(d).any(mine.contains)) {
+      return const PlaceCheck.no('A door needs that space');
+    }
+  }
+  for (final o in others) {
+    final ot = roomObjectType(o.type);
+    if (ot == null || ot.mount == RoomMount.ceiling || ot.cover) continue;
+    final theirs = objectCells(o);
+    // (A wall thing hangs high on its wall: always in a crown's way.)
+    final theirTop = ot.mount == RoomMount.wall
+        ? double.infinity
+        : standHeight(d, o) + ot.height;
+    if (mine.isNotEmpty && theirs.any(mine.contains) && theirTop > under) {
+      return const PlaceCheck.no('Something tall is under its crown');
+    }
+    final c = ot.crown;
+    if (c == null || ot.mount != RoomMount.floor) continue;
+    final reach = crownCells(ot, o.x, o.z, o.turn);
+    if (mine.isNotEmpty && reach.any(mine.contains)) {
+      return const PlaceCheck.no('Two crowns would meet');
+    }
+    if (reach.any(cells.contains) && top > standHeight(d, o) + c.from) {
+      return const PlaceCheck.no("A tree's crown is in the way");
+    }
+  }
+  return fits;
 }
 
 /// Headroom an object needs to go under a deck (metres).
@@ -378,7 +473,16 @@ PlaceCheck _checkDeck(
       return const PlaceCheck.no('The stairs need that space');
     }
   }
-  return _onFloorOrSurface(d, t, others, cells, 1, k.height);
+  return _crowned(
+    d,
+    t,
+    others,
+    x,
+    z,
+    turn,
+    1,
+    _onFloorOrSurface(d, t, others, cells, 1, k.height),
+  );
 }
 
 /// The deck's cells at the top of stairs [s] (kept clear).

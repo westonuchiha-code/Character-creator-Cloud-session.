@@ -67,10 +67,28 @@ class NtKit {
     final n = (b - a).cross(c - a);
     if (n.length < 1e-9) return;
     n.normalize();
+    _put(a, b, c, n, n, n, colour, tex, ua, ub, uc);
+  }
+
+  /// A triangle with a normal at each corner ([na], [nb], [nc]): lit
+  /// smoothly across, so a round thing looks round.
+  void _put(
+    Vector3 a,
+    Vector3 b,
+    Vector3 c,
+    Vector3 na,
+    Vector3 nb,
+    Vector3 nc,
+    int colour,
+    String? tex,
+    (double, double) ua,
+    (double, double) ub,
+    (double, double) uc,
+  ) {
     final m = _meshes[(colour, tex)] ??= MeshBuilder();
-    final i = m.vertex(a.x, a.y, a.z, n.x, n.y, n.z, ua.$1, ua.$2);
-    m.vertex(b.x, b.y, b.z, n.x, n.y, n.z, ub.$1, ub.$2);
-    m.vertex(c.x, c.y, c.z, n.x, n.y, n.z, uc.$1, uc.$2);
+    final i = m.vertex(a.x, a.y, a.z, na.x, na.y, na.z, ua.$1, ua.$2);
+    m.vertex(b.x, b.y, b.z, nb.x, nb.y, nb.z, ub.$1, ub.$2);
+    m.vertex(c.x, c.y, c.z, nc.x, nc.y, nc.z, uc.$1, uc.$2);
     m.triangle(i, i + 1, i + 2);
   }
 
@@ -118,14 +136,42 @@ class NtKit {
   /// A skin through [rings] (bottom to top, [sides] round, faces
   /// outward), closed by a fan to [apex] over the last ring's middle if
   /// given; open underneath (it stands on the ground). Its textures
-  /// repeat every [m] metres.
+  /// repeat every [m] metres. A [smooth] skin is lit smoothly across its
+  /// faces (a bush's leafy dome) rather than facet by facet (a rock).
   void skin(
     List<NtRing> rings,
     int sides, {
     int seed = 1,
     double? apex,
     double m = 0.8,
+    bool smooth = false,
   }) {
+    // (Its triangles, then drawn with a normal per corner: each face's
+    // own, or for a smooth skin the faces' round each point summed.)
+    final faces =
+        <
+          (
+            List<Vector3>,
+            List<(int, int)>,
+            int,
+            String?,
+            List<(double, double)>,
+          )
+        >[];
+    void face(
+      Vector3 a,
+      Vector3 b,
+      Vector3 c,
+      (int, int) ka,
+      (int, int) kb,
+      (int, int) kc,
+      int colour,
+      String? tex,
+      (double, double) ua,
+      (double, double) ub,
+      (double, double) uc,
+    ) => faces.add(([a, b, c], [ka, kb, kc], colour, tex, [ua, ub, uc]));
+
     var widest = 0.0;
     for (final g in rings) {
       widest = math.max(widest, math.max(g.r, g.rz ?? g.r));
@@ -153,12 +199,14 @@ class NtKit {
         final uh0 = uv(i + 1, j, v + step), uh1 = uv(i + 1, j + 1, v + step);
         // (Cut along the shorter diagonal: turned rings make a band of
         // triangles pointing up and down in turn.)
+        final kl0 = (i, j), kl1 = (i, (j + 1) % sides);
+        final kh0 = (i + 1, j), kh1 = (i + 1, (j + 1) % sides);
         if ((l0 - h1).length <= (l1 - h0).length) {
-          tri(l0, l1, h1, lo.c, tex: lo.tex, ua: ul0, ub: ul1, uc: uh1);
-          tri(l0, h1, h0, lo.c, tex: lo.tex, ua: ul0, ub: uh1, uc: uh0);
+          face(l0, l1, h1, kl0, kl1, kh1, lo.c, lo.tex, ul0, ul1, uh1);
+          face(l0, h1, h0, kl0, kh1, kh0, lo.c, lo.tex, ul0, uh1, uh0);
         } else {
-          tri(l0, l1, h0, lo.c, tex: lo.tex, ua: ul0, ub: ul1, uc: uh0);
-          tri(l1, h1, h0, lo.c, tex: lo.tex, ua: ul1, ub: uh1, uc: uh0);
+          face(l0, l1, h0, kl0, kl1, kh0, lo.c, lo.tex, ul0, ul1, uh0);
+          face(l1, h1, h0, kl1, kh1, kh0, lo.c, lo.tex, ul1, uh1, uh0);
         }
       }
       v += step;
@@ -169,17 +217,57 @@ class NtKit {
       for (var j = 0; j < sides; j++) {
         final a = point(rings, sides, seed, i, j);
         final d = point(rings, sides, seed, i, j + 1);
-        tri(
+        face(
           c,
           a,
           d,
+          (-1, 0),
+          (i, j),
+          (i, (j + 1) % sides),
           top.c,
-          tex: top.tex,
-          ua: (c.x / m, c.z / m),
-          ub: (a.x / m, a.z / m),
-          uc: (d.x / m, d.z / m),
+          top.tex,
+          (c.x / m, c.z / m),
+          (a.x / m, a.z / m),
+          (d.x / m, d.z / m),
         );
       }
+    }
+    final sums = <(int, int), Vector3>{};
+    if (smooth) {
+      for (final f in faces) {
+        final p = f.$1;
+        final n = (p[1] - p[0]).cross(p[2] - p[0]);
+        for (final key in f.$2) {
+          (sums[key] ??= Vector3.zero()).add(n);
+        }
+      }
+      // (The top stays straight up.)
+      sums[(-1, 0)] = Vector3(0, 1, 0);
+    }
+    for (final f in faces) {
+      final p = f.$1, uv = f.$5;
+      final flat = (p[1] - p[0]).cross(p[2] - p[0]);
+      if (flat.length < 1e-9) continue;
+      flat.normalize();
+      Vector3 normal(int k) {
+        final s = sums[f.$2[k]];
+        if (s == null || s.length < 1e-9) return flat;
+        return s.normalized();
+      }
+
+      _put(
+        p[0],
+        p[1],
+        p[2],
+        normal(0),
+        normal(1),
+        normal(2),
+        f.$3,
+        f.$4,
+        uv[0],
+        uv[1],
+        uv[2],
+      );
     }
   }
 
@@ -224,7 +312,7 @@ class NtKit {
 
   /// A closed bud at [at] along [axis]: a ring of [sides] points [r]
   /// out, a point [up] ahead of it and one [down] behind (0: open behind): a
-  /// berry, a tulip's cup, a seed head.
+  /// berry, a tulip's cup, a seed head; lit like a ball if [smooth].
   void bud(
     Vector3 at,
     Vector3 axis,
@@ -235,6 +323,7 @@ class NtKit {
     int c, {
     int? under,
     double turn = 0,
+    bool smooth = false,
   }) {
     final n = axis.normalized();
     final (u, w) = _across(n);
@@ -245,6 +334,19 @@ class NtKit {
 
     final top = at + n * up, bottom = at - n * down;
     for (var j = 0; j < sides; j++) {
+      if (smooth) {
+        // (Round: each corner lit as if on a ball.)
+        final a = p(j), b = p(j + 1);
+        final na = (a - at).normalized(), nb = (b - at).normalized();
+        _put(top, a, b, n, na, nb, c, null, (0, 0), (0, 0), (0, 0));
+        if (down > 0) {
+          _put(bottom, b, a, -n, nb, na, under ?? c, null, (0, 0), (0, 0), (
+            0,
+            0,
+          ));
+        }
+        continue;
+      }
       tri(top, p(j), p(j + 1), c);
       if (down > 0) tri(bottom, p(j + 1), p(j), under ?? c);
     }

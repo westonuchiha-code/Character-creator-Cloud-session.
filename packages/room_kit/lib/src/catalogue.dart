@@ -737,9 +737,14 @@ class RoomObjectType {
     this.cover = false,
     this.mount = RoomMount.floor,
     this.tags = const RoomTags(),
+    this.crown,
   });
   final String id, label, group;
   final int w, d;
+
+  /// A tree's crown, reaching over more ground than its trunk's
+  /// footprint (null: none).
+  final RoomCrown? crown;
   final double height;
   final bool small, cover;
 
@@ -761,6 +766,15 @@ class RoomObjectType {
 
   /// The footprint in cells after [turn] quarter turns.
   (int, int) footprint(int turn) => turn.isOdd ? (d, w) : (w, d);
+}
+
+/// The ground a tree's crown reaches over ([x0]..[x1] by [z0]..[z1],
+/// metres in its own space, unturned) from [from] metres up: nothing
+/// taller than that stands under it, and no wall, deck, door or other
+/// crown cuts into it (rules.dart's crownCells).
+class RoomCrown {
+  const RoomCrown(this.x0, this.z0, this.x1, this.z1, this.from);
+  final double x0, z0, x1, z1, from;
 }
 
 const _wood = 0xFF9A6A40, _woodDark = 0xFF6A4428, _woodMid = 0xFF7A5232;
