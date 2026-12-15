@@ -328,7 +328,8 @@ final RoomDesign stockRoomShowcase = _room(
 /// for whatever gets wheeled in, an oil spill and paint splat on its
 /// floor. The bench on the back wall is where old radios get fixed (the
 /// scope, a tray of valves, the boombox playing), records on crates
-/// beside it, the lockers and party lights down the right wall.
+/// and the drinks machine beside it, the lockers, two arcade cabinets
+/// and party lights down the right wall.
 final RoomDesign garageHangoutShowcase = _room(
   const RoomDesign(
     name: 'Tin garage hangout',
@@ -383,7 +384,8 @@ final RoomDesign garageHangoutShowcase = _room(
     const _Put('vrRecordBin', 6, 0, 0, cw: 'lime'),
     const _Put('crate', 7, 0, 0, cw: 'cyanNavy'),
     const _Put('skCrateLime', 7, 0, 0, cw: 'tangerine'),
-    const _Put('skBox', 8, 0, 0, cw: 'grapeSoda'),
+    const _Put('skBox', 5, 6, 0, cw: 'grapeSoda'),
+    const _Put('grVending', 8, 0, 0, state: _on, cw: 'tangerine'),
     // The bench: fixing old radios with the boombox on.
     const _Put('grWorkbench', 10, 0, 0, cw: 'rustSky'),
     const _Put(
@@ -399,6 +401,8 @@ final RoomDesign garageHangoutShowcase = _room(
     const _Put('skStool', 11, 2, 0, cw: 'mustardPanel'),
     // Down the right wall.
     const _Put('grLockers', 15, 3, 3, cw: 'mustardPanel'),
+    const _Put('grArcade', 14, 7, 3, state: _on),
+    const _Put('grArcadeAlt', 14, 9, 3, state: _on, cw: 'rustSky'),
     // The bay's floor, and what got dropped.
     const _Put('dc_spill', 10, 6, 0),
     const _Put('dc_splat', 12, 8, 0),

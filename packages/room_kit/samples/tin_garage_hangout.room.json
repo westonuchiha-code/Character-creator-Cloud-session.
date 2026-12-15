@@ -231,8 +231,8 @@
     {
       "id": "skBox1",
       "type": "skBox",
-      "x": 8,
-      "z": 0,
+      "x": 5,
+      "z": 6,
       "turn": 0,
       "on": null,
       "tags": [
@@ -241,6 +241,22 @@
       "state": "closed",
       "flags": {},
       "colourway": "grapeSoda"
+    },
+    {
+      "id": "grVending1",
+      "type": "grVending",
+      "x": 8,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "tangerine"
     },
     {
       "id": "grWorkbench1",
@@ -324,6 +340,39 @@
       "state": "closed",
       "flags": {},
       "colourway": "mustardPanel"
+    },
+    {
+      "id": "grArcade1",
+      "type": "grArcade",
+      "x": 14,
+      "z": 7,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "light",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "grArcadeAlt1",
+      "type": "grArcadeAlt",
+      "x": 14,
+      "z": 9,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "light",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "rustSky"
     },
     {
       "id": "dc_spill1",
