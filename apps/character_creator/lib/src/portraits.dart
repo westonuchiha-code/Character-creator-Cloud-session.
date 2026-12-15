@@ -66,6 +66,36 @@ Camera portraitCamera(double top, double bottom, {double fov = 20}) {
   return cam;
 }
 
+/// [scene] through [cam] as a picture [w] x [h] (the sky's colour behind
+/// it: transparent for a clear one); the caller disposes it. Portraits and
+/// inventory icons share it.
+Future<ui.Image> renderPicture(
+  Renderer r,
+  Scene scene,
+  Camera cam,
+  RenderOptions render,
+  int w,
+  int h,
+) async {
+  final rec = ui.PictureRecorder();
+  r.paint(
+    ui.Canvas(rec),
+    ui.Size(w.toDouble(), h.toDouble()),
+    scene,
+    cam,
+    render,
+  );
+  final pic = rec.endRecording();
+  final img = await pic.toImage(w, h);
+  pic.dispose();
+  r.clearCache();
+  return img;
+}
+
+/// [i] as a PNG.
+Future<Uint8List> pngOf(ui.Image i) async =>
+    (await i.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
+
 /// A built character posed for portraits.
 class PortraitRig {
   PortraitRig._(this.c, this.render, this.scene, this.face, this.bust);
@@ -127,29 +157,10 @@ class PortraitRig {
   }
 
   /// A picture [w] x [h]; the caller disposes it.
-  Future<ui.Image> shot({
-    required bool bust,
-    required int w,
-    required int h,
-  }) async {
-    final rec = ui.PictureRecorder();
-    _r.paint(
-      ui.Canvas(rec),
-      ui.Size(w.toDouble(), h.toDouble()),
-      scene,
-      bust ? this.bust : face,
-      render,
-    );
-    final pic = rec.endRecording();
-    final img = await pic.toImage(w, h);
-    pic.dispose();
-    _r.clearCache();
-    return img;
-  }
+  Future<ui.Image> shot({required bool bust, required int w, required int h}) =>
+      renderPicture(_r, scene, bust ? this.bust : face, render, w, h);
 
-  Future<Uint8List> png(ui.Image i) async =>
-      (await i.toByteData(format: ui.ImageByteFormat.png))!.buffer
-          .asUint8List();
+  Future<Uint8List> png(ui.Image i) => pngOf(i);
 
   /// The face portrait in [e], [size] pixels square, as a PNG.
   Future<Uint8List> portrait(PortraitEmotion e, {int size = portraitSize}) =>

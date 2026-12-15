@@ -462,6 +462,46 @@ class ItemHomeState extends State<ItemHome> with CreatorInput<ItemHome> {
     if (msg != null) _snack(msg);
   }
 
+  bool _iconBusy = false;
+
+  /// A small menu picture of the item (icons.dart), saved to the
+  /// Locker's Pictures under its name.
+  Future<void> makeIcon() async {
+    if (_iconBusy) return;
+    final locker = Shell.of(context).locker;
+    if (!locker.ready && !await locker.connect()) {
+      _snack('Icons need the Asset Locker');
+      return;
+    }
+    if (!mounted) return;
+    _iconBusy = true;
+    final d = ctl.design;
+    final model = s.factory!.build(d, s.look);
+    try {
+      final png = await itemIconPng(await model, GraphicsSafety.stage(s.look));
+      final name = iconName(d.name, familyOf(d.family).noun);
+      await locker.save(
+        type: AssetType.picture,
+        name: name,
+        bytes: png,
+        extension: 'png',
+        tags: [
+          'item',
+          d.family,
+          ItemKit.mainPart(d),
+          'character creator',
+          'icon',
+        ],
+        thumbnail: png,
+        extra: const {'icon': 'item'},
+      );
+      sfx.play(Blip.save);
+      _snack('Saved the icon of "$name" (Asset Locker: Pictures)');
+    } finally {
+      _iconBusy = false;
+    }
+  }
+
   Future<void> rename() async {
     final name = await askText(
       context,
@@ -550,6 +590,8 @@ class ItemHomeState extends State<ItemHome> with CreatorInput<ItemHome> {
         await exportGlb();
       case 'png':
         await exportPng();
+      case 'icon':
+        await makeIcon();
       case 'random':
         _randomise(all: true);
       case 'subject:character':

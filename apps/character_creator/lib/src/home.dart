@@ -29,6 +29,7 @@ import 'controller.dart';
 import 'exports.dart';
 import 'glb_files.dart';
 import 'graphics_safety.dart';
+import 'icons.dart';
 import 'library.dart';
 import 'look_setting.dart';
 import 'effects_page.dart';
@@ -1238,6 +1239,14 @@ List<MenuPage> creatorMenuPages(
           'portraits',
           Icons.face_retouching_natural,
           'Make portraits (every emotion)',
+        ),
+      // (A small menu picture, the kind a game's item list shows, to the
+      // Locker's Pictures.)
+      if (subject == SubjectKind.weapons || subject == SubjectKind.items)
+        const MenuEntry(
+          'icon',
+          Icons.inventory_2_outlined,
+          'Make inventory icon',
         ),
     ]),
     MenuPage('View', [
