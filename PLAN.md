@@ -171,6 +171,7 @@ Pairs never touch the same files.
 Option the owner mentioned (not preferred): tyre tracks that break up dirt ground (the "Sam" parody).
 
 ## Status log (newest first)
+- 2026-12-15: Owner said yes: redo Keika by the Akira rules (poster agent resumed with the owner's words + rules). Owner: use the same philosophy for every poster they send (study layout, why, lighting, colours; our own look, reminiscent of the refs).
 - 2026-12-15: Owner said yes: size data in exports (one bounds format, metres) for every creator except cars. Opus started. Cars get it after the engine toggle job. Owner: no sound work yet.
 - 2026-12-15: Owner said yes: inventory icons (a button in the weapon and item creators that saves a small menu picture of the thing, like portraits). Opus, AFTER the triangle counter finishes (same screens).
 - 2026-12-15: Owner said yes: triangle counter (count vs PS1-era budget) in every creator: characters, weapons, items, rooms, rides, vehicles. Opus started. Car Creator counter added AFTER the engine toggle job (car files busy). Screens: review/triangles/.
