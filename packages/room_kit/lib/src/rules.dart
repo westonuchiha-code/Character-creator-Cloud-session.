@@ -131,7 +131,20 @@ WallRun? wallRunOfObject(RoomDesign d, PlacedObject o) {
 /// How high [o]'s feet are: the top of what it stands on, or the floor
 /// of its level (0, or its deck's top).
 double standHeight(RoomDesign d, PlacedObject o) =>
-    levelHeight(d, o.level, o.x, o.z) + _surfaceUnder(d, o);
+    levelHeight(d, o.level, o.x, o.z) + _groundOf(d, o) + _surfaceUnder(d, o);
+
+/// The ground under a floor thing on level 0 (or under the thing it
+/// stands on): the middle of its footprint (ground.dart).
+double _groundOf(RoomDesign d, PlacedObject o) {
+  if (o.level != 0 || d.areas.isEmpty) return 0;
+  final b = o.on == null ? o : (d.object(o.on!) ?? o);
+  if (roomObjectType(b.type)?.mount != RoomMount.floor) return 0;
+  return groundUnder(d, objectCells(b));
+}
+
+/// How far the ground may rise across a floor thing's footprint before
+/// it will not stand there (a step or a steep slope under it).
+const maxGroundTilt = 0.26;
 
 double _surfaceUnder(RoomDesign d, PlacedObject o) {
   final base = o.on == null ? null : d.object(o.on!);
@@ -285,7 +298,11 @@ PlaceCheck checkPlace(
       return const PlaceCheck.no('The deck is too low over there');
     }
   }
-  return _onFloorOrSurface(d, t, others, cells, 0, 0);
+  final (lo, hi) = groundSpan(d, cells);
+  if (hi - lo > maxGroundTilt) {
+    return const PlaceCheck.no('The ground is too steep there');
+  }
+  return _onFloorOrSurface(d, t, others, cells, 0, groundUnder(d, cells));
 }
 
 /// Headroom an object needs to go under a deck (metres).
@@ -534,8 +551,9 @@ List<PlacedObject> objectsAt(RoomDesign d, int x, int z, {int? level}) {
 /// not overlapping, objects of known types where they fit (in order:
 /// floor things first), with their type's tags and every state key.
 RoomDesign repairRoom(RoomDesign d) {
-  final w = d.width.clamp(RoomDesign.minSize, RoomDesign.maxSize);
-  final dp = d.depth.clamp(RoomDesign.minSize, RoomDesign.maxSize);
+  final big = RoomDesign.maxSizeFor(d.outdoor);
+  final w = d.width.clamp(RoomDesign.minSize, big);
+  final dp = d.depth.clamp(RoomDesign.minSize, big);
   // (The plan inside the grid, and whole: else the full rectangle.)
   var cut = {
     for (final c in d.cut)
@@ -553,9 +571,18 @@ RoomDesign repairRoom(RoomDesign d) {
     objects: const [],
     openings: const [],
     decks: const [],
+    areas: const [],
+    paths: const [],
   );
   final openings = <RoomOpening>[];
   final ids = <String>{};
+  // (Outdoor ground first: what stands on it goes by its height.)
+  if (out.outdoor) {
+    out = out.copyWith(
+      areas: _areas(out, d.areas, ids),
+      paths: _paths(out, d.paths, ids),
+    );
+  }
   final cap = out.openingCap;
   for (final o in d.openings) {
     if (openings.length >= cap || !ids.add(o.id)) continue;
@@ -641,6 +668,54 @@ RoomDesign repairRoom(RoomDesign d) {
         o.links.isEmpty ? o : o.copyWith(links: _links(out, o)),
     ],
   );
+}
+
+/// Ground patches made whole: inside the grid, at least a cell, heights
+/// and rises in steps and in range, at most [RoomDesign.maxAreas].
+List<GroundArea> _areas(RoomDesign d, List<GroundArea> areas, Set<String> ids) {
+  double steps(double v, double lo, double hi) =>
+      (v.clamp(lo, hi) / GroundArea.step).round() * GroundArea.step;
+  return [
+    for (final a in areas)
+      if (ids.add(a.id))
+        () {
+          final x = a.x.clamp(0, d.width - GroundArea.minSize);
+          final z = a.z.clamp(0, d.depth - GroundArea.minSize);
+          return a.copyWith(
+            x: x,
+            z: z,
+            width: a.width.clamp(GroundArea.minSize, d.width - x),
+            depth: a.depth.clamp(GroundArea.minSize, d.depth - z),
+            height: steps(a.height, GroundArea.minHeight, GroundArea.maxHeight),
+            rise: steps(a.rise, GroundArea.minRise, GroundArea.maxRise),
+          );
+        }(),
+  ].take(RoomDesign.maxAreas).toList();
+}
+
+/// Paths made whole: widths in range, points inside the grid, none the
+/// same as the one before, at least two, at most [RoomPath.maxPoints];
+/// at most [RoomDesign.maxPaths].
+List<RoomPath> _paths(RoomDesign d, List<RoomPath> paths, Set<String> ids) {
+  final out = <RoomPath>[];
+  for (final p in paths) {
+    if (out.length >= RoomDesign.maxPaths || ids.contains(p.id)) continue;
+    final pts = <(int, int)>[];
+    for (final (x, z) in p.points) {
+      final q = (x.clamp(0, d.width - 1), z.clamp(0, d.depth - 1));
+      if (pts.isEmpty || pts.last != q) pts.add(q);
+      if (pts.length >= RoomPath.maxPoints) break;
+    }
+    if (pts.length < 2) continue;
+    ids.add(p.id);
+    out.add(
+      p.copyWith(
+        points: pts,
+        width: p.width.clamp(RoomPath.minWidth, RoomPath.maxWidth),
+      ),
+    );
+  }
+  return out;
 }
 
 /// A fence's height: none (0), or [RoomDesign.minFence] to

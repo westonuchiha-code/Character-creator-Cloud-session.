@@ -184,8 +184,10 @@ final Map<String, RoomTexture> photoTextures = {
 /// texels a metre): plain, in panels (a seam every metre, lit and
 /// shaded either side), in tiles ([tile] texels, a grout line, a bevel
 /// and a glint) or in planks (boards [tile] texels wide, ends
-/// staggered).
-enum _Layout { plain, panels, tiles, planks }
+/// staggered) or as ground (the grain stronger, over broad soft
+/// patches a step either way, so a field never reads as one flat
+/// colour).
+enum _Layout { plain, panels, tiles, planks, ground }
 
 /// Finishes cut from the owner's photo tiles: walls, floors and ceilings
 /// in mid values a little muted (ROOM_STYLE.md: walls and floors stay
@@ -259,6 +261,46 @@ final photoFinishes = <RoomFinish>[
     FinishUse.ceiling,
     FinishUse.walls,
   }, _Layout.plain),
+  // Outdoor ground (ground.dart: patches and paths), each from the photo
+  // grain that reads most like it: crinkled nylon as long grass, the
+  // leather's clumps as earth, the plastic's fine speckle as sand, the
+  // paper's blotches as gravel.
+  _photoFinish(
+    'phMeadow',
+    'Meadow grass',
+    'nylon_crinkle',
+    0xFF6A9A48,
+    {FinishUse.floor},
+    _Layout.ground,
+    swing: 0.24,
+  ),
+  _photoFinish(
+    'phDirt',
+    'Dirt',
+    'leather',
+    0xFF8C6A48,
+    {FinishUse.floor},
+    _Layout.ground,
+    swing: 0.26,
+  ),
+  _photoFinish(
+    'phSand',
+    'Sand',
+    'plastic',
+    0xFFD6C08A,
+    {FinishUse.floor},
+    _Layout.ground,
+    swing: 0.14,
+  ),
+  _photoFinish(
+    'phGravel',
+    'Gravel',
+    'paper',
+    0xFF9C968C,
+    {FinishUse.floor},
+    _Layout.ground,
+    swing: 0.34,
+  ),
 ];
 
 RoomFinish _photoFinish(
@@ -269,6 +311,7 @@ RoomFinish _photoFinish(
   Set<FinishUse> uses,
   _Layout layout, {
   int tile = 16,
+  double? swing,
 }) => RoomFinish(
   id,
   label,
@@ -277,17 +320,24 @@ RoomFinish _photoFinish(
   (_) {},
   metres: 2,
   size: 64,
-  source: () => _finishPixels(roomPhotos[photo]!, colour, layout, tile),
+  source: () =>
+      _finishPixels(roomPhotos[photo]!, colour, layout, tile, swing: swing),
 );
 
 /// [c] toward black (k < 0) or white (k > 0).
 int _tone(int c, double k) =>
     k < 0 ? mixColor(c, 0xFF1E1A2A, -k) : mixColor(c, 0xFFF4EEDC, k);
 
-Uint32List _finishPixels(RoomPhoto p, int colour, _Layout layout, int tile) {
+Uint32List _finishPixels(
+  RoomPhoto p,
+  int colour,
+  _Layout layout,
+  int tile, {
+  double? swing,
+}) {
   const n = 64;
   final px = Uint32List(n * n);
-  final swing = p.kind == PhotoKind.cloth ? 0.16 : 0.1;
+  swing ??= p.kind == PhotoKind.cloth ? 0.16 : 0.1;
   // (A cell's tone, a step either way, the same each time.)
   double cellTone(int i, int j) => (((i * 7 + j * 13) % 5) - 2) * 0.025;
   for (var y = 0; y < n; y++) {
@@ -318,6 +368,14 @@ Uint32List _finishPixels(RoomPhoto p, int colour, _Layout layout, int tile) {
           k += cellTone(b, 0);
           if (u == 0 || y == end) k = -0.36;
           if (u == 1) k += 0.08;
+        case _Layout.ground:
+          // (Broad patches: two slow waves that repeat with the page,
+          // cut to three flat steps.)
+          const tau = 2 * math.pi / n;
+          final w =
+              math.sin(x * tau + 1.3) * math.cos(y * tau * 2 + 0.4) +
+              0.6 * math.sin((x + y) * tau * 2 + 2.1);
+          k += (w * 1.2).round().clamp(-1, 1) * 0.05;
       }
       px[y * n + x] = to15(_tone(colour, k.clamp(-1.0, 1.0)));
     }

@@ -71,7 +71,7 @@ class WalkMap {
     final out = <double>[];
     final deck = d.deckAt(cx, cz);
     final under = deck == null || deck.height - RoomDeck.slab >= headroom;
-    if (under && !_blocked0.contains((cx, cz))) out.add(0);
+    if (under && !_blocked0.contains((cx, cz))) out.add(groundHeight(d, x, z));
     if (deck != null && !_blocked1.contains((cx, cz))) out.add(deck.height);
     return out;
   }
@@ -80,7 +80,9 @@ class WalkMap {
   double _stairHeight(RoomDeck k, RoomStair s, double x, double z) {
     const c = RoomDesign.cell;
     final h = k.height;
-    final l = k.edgeLine(s.side) * c - (s.side.alongX ? design.depthM : design.widthM) / 2;
+    final l =
+        k.edgeLine(s.side) * c -
+        (s.side.alongX ? design.depthM : design.widthM) / 2;
     final out = switch (s.side) {
       RoomWall.back => l - z,
       RoomWall.front => z - l,
@@ -232,9 +234,11 @@ List<WalkAction> walkActions(RoomDesign d, String id) {
   final out = <WalkAction>[];
   if (tags.seats.isNotEmpty) {
     out.add(
-      WalkAction(id, tags.ride != null ? 'ride' : 'sit', tags.ride != null
-          ? 'Ride the $name'
-          : 'Sit on the $name'),
+      WalkAction(
+        id,
+        tags.ride != null ? 'ride' : 'sit',
+        tags.ride != null ? 'Ride the $name' : 'Sit on the $name',
+      ),
     );
   }
   if (tags.ride != null && states.contains('running')) {
@@ -336,7 +340,9 @@ WalkUse useThing(RoomDesign d, String id, {String verb = 'use'}) {
     if (tags.trigger == 'key') {
       return WalkUse(
         out,
-        said.isEmpty ? 'Nothing here for this key.' : 'Unlocked: ${said.join(', ')}.',
+        said.isEmpty
+            ? 'Nothing here for this key.'
+            : 'Unlocked: ${said.join(', ')}.',
         changed,
       );
     }
@@ -424,7 +430,9 @@ String? thingInReach(
     final h = standHeight(d, o);
     // (On its level: a thing on a deck from the deck, not from under it;
     // a wall or ceiling thing from the floor of its level.)
-    final base = t.mount == RoomMount.floor ? h : levelHeight(d, o.level, o.x, o.z);
+    final base = t.mount == RoomMount.floor
+        ? h
+        : levelHeight(d, o.level, o.x, o.z);
     if ((base - y).abs() > 1.2) continue;
     final (w, dd) = t.footprint(o.turn);
     final (x0, z0, x1, z1) = rect(o.x, o.z, w, dd);

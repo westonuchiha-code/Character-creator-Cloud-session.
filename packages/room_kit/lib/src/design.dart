@@ -9,6 +9,10 @@ library;
 
 import 'dart:math' as math;
 
+import 'ground.dart';
+
+export 'ground.dart';
+
 /// The four walls. [inward] is the way the wall's inside faces.
 enum RoomWall {
   back('Back'),
@@ -643,6 +647,9 @@ bool _mapEq(Map<String, Object?> a, Map<String, Object?> b) {
 /// are not floor; the walls follow the outline), outdoor areas
 /// ([outdoor]: no ceiling, a low [fence] or none for walls, a [sky]),
 /// and decks one level up ([decks]: mezzanines, with stairs and ramps).
+/// Version 4 adds outdoor ground: patches of other ground, raised, sunk
+/// or sloped ([areas]), and paths ([paths]); an outdoor area can be
+/// bigger ([maxOutdoorSize]).
 class RoomDesign {
   const RoomDesign({
     required this.name,
@@ -659,33 +666,42 @@ class RoomDesign {
     this.fence = 0,
     this.sky = defaultSky,
     this.decks = const [],
+    this.areas = const [],
+    this.paths = const [],
   });
 
-  /// The Asset Locker kind, and the file format's version (3: `plan`,
+  /// The Asset Locker kind, and the file format's version (4: `areas`
+  /// and `paths`, outdoor ground; 3: `plan`,
   /// `outdoor`, `fence`, `sky`, `decks`, openings' `line` and objects'
   /// `level`; 2: objects' `state` is a value, with `flags`, `links`,
-  /// `contents` and `text`; doors can be `locked`. Versions 1 and 2
+  /// `contents` and `text`; doors can be `locked`. Versions 1 to 3
   /// still read.)
-  static const kind = 'room', version = 3;
+  static const kind = 'room', version = 4;
 
   /// Metres a cell.
   static const cell = 0.5;
 
-  /// Room sizes in cells (80: 40 m, a mall's hall), and heights in
-  /// metres (8 m: an atrium with a mezzanine).
-  static const minSize = 6, maxSize = 80;
+  /// Room sizes in cells (80: 40 m, a mall's hall; outdoors 200: 100 m,
+  /// a park or a few streets), and heights in metres (8 m: an atrium
+  /// with a mezzanine).
+  static const minSize = 6, maxSize = 80, maxOutdoorSize = 200;
+
+  /// The biggest size indoors or out.
+  static int maxSizeFor(bool outdoor) => outdoor ? maxOutdoorSize : maxSize;
   static const minHeight = 2.2, maxHeight = 8.0;
 
   /// The most objects a room up to [smallArea] floor cells (a 12 m
   /// square) can hold: engine3d sorts triangles with no depth buffer, so
   /// a room stays small enough to sort every frame. A bigger space gets
-  /// one more for every [cellsPerObject] cells (36 m²) over that, up to
+  /// one more for every [cellsPerObject] cells (12 m²) over that, up to
   /// [maxObjectsBig] ([objectCap]): spread out, things overlap less on
-  /// screen. Measured (tool/bigspace_time_test.dart, 1280 × 1080, exact
-  /// order): a full 12 m room of 40 takes 22-25 ms a frame; a 40 m hall
-  /// of 80 about the same from close up.
-  static const maxObjects = 40, maxObjectsBig = 80;
-  static const smallArea = 576, cellsPerObject = 144;
+  /// screen, and the fog and the screen's edge leave the far ones out.
+  /// The triangle counter shows what a game would pay.
+  static const maxObjects = 60, maxObjectsBig = 200;
+  static const smallArea = 576, cellsPerObject = 48;
+
+  /// The most ground patches and paths.
+  static const maxAreas = 24, maxPaths = 12;
 
   /// The most doors and windows in a small room, and in the biggest
   /// ([openingCap]: one more for every 8 cells of wall over 96).
@@ -719,6 +735,11 @@ class RoomDesign {
 
   /// Raised decks (one level up), each with its stairs and ramps.
   final List<RoomDeck> decks;
+
+  /// Outdoor ground: patches over the base ground ([floor]), the later
+  /// on top, and paths over them.
+  final List<GroundArea> areas;
+  final List<RoomPath> paths;
 
   /// Metres across and deep.
   double get widthM => width * cell;
@@ -839,6 +860,8 @@ class RoomDesign {
       for (final o in objects) o.id,
       for (final o in openings) o.id,
       for (final k in decks) ...[k.id, for (final s in k.stairs) s.id],
+      for (final a in areas) a.id,
+      for (final p in paths) p.id,
     };
     for (var n = 1; ; n++) {
       if (!used.contains('$prefix$n')) return '$prefix$n';
@@ -860,6 +883,8 @@ class RoomDesign {
     double? fence,
     int? sky,
     List<RoomDeck>? decks,
+    List<GroundArea>? areas,
+    List<RoomPath>? paths,
   }) => RoomDesign(
     name: name ?? this.name,
     width: width ?? this.width,
@@ -875,6 +900,8 @@ class RoomDesign {
     fence: fence ?? this.fence,
     sky: sky ?? this.sky,
     decks: decks ?? this.decks,
+    areas: areas ?? this.areas,
+    paths: paths ?? this.paths,
   );
 
   /// [o] in place of the object with its id.
@@ -886,6 +913,12 @@ class RoomDesign {
 
   RoomDesign withDeck(RoomDeck k) =>
       copyWith(decks: [for (final x in decks) x.id == k.id ? k : x]);
+
+  RoomDesign withArea(GroundArea a) =>
+      copyWith(areas: [for (final x in areas) x.id == a.id ? a : x]);
+
+  RoomDesign withPath(RoomPath p) =>
+      copyWith(paths: [for (final x in paths) x.id == p.id ? p : x]);
 
   /// The floor plan as rows (one a z, the back first): `#` floor, `.`
   /// not.
@@ -912,13 +945,16 @@ class RoomDesign {
     'openings': [for (final o in openings) o.toJson()],
     'objects': [for (final o in objects) o.toJson()],
     if (decks.isNotEmpty) 'decks': [for (final k in decks) k.toJson()],
+    if (areas.isNotEmpty) 'areas': [for (final a in areas) a.toJson()],
+    if (paths.isNotEmpty) 'paths': [for (final p in paths) p.toJson()],
   };
 
   /// Reads a room back (null: not a room).
   static RoomDesign? fromJson(Object? j) {
     if (j is! Map || j['kind'] != kind) return null;
+    final outdoor = j['outdoor'] == true;
     int size(Object? v, int fallback) =>
-        ((v as num?)?.toInt() ?? fallback).clamp(minSize, maxSize);
+        ((v as num?)?.toInt() ?? fallback).clamp(minSize, maxSizeFor(outdoor));
     final w = size(j['width'], 10), dp = size(j['depth'], 8);
     final cut = <(int, int)>{};
     if (j['plan'] is List) {
@@ -932,7 +968,6 @@ class RoomDesign {
         }
       }
     }
-    final outdoor = j['outdoor'] == true;
     return RoomDesign(
       name: j['name'] is String ? j['name'] as String : 'Room',
       width: w,
@@ -962,6 +997,14 @@ class RoomDesign {
         if (j['decks'] is List)
           for (final k in j['decks'] as List) ?RoomDeck.fromJson(k),
       ],
+      areas: [
+        if (j['areas'] is List)
+          for (final a in j['areas'] as List) ?GroundArea.fromJson(a),
+      ],
+      paths: [
+        if (j['paths'] is List)
+          for (final p in j['paths'] as List) ?RoomPath.fromJson(p),
+      ],
     );
   }
 
@@ -982,7 +1025,9 @@ class RoomDesign {
       other.outdoor == outdoor &&
       other.fence == fence &&
       other.sky == sky &&
-      _listEq(other.decks, decks);
+      _listEq(other.decks, decks) &&
+      _listEq(other.areas, areas) &&
+      _listEq(other.paths, paths);
 
   @override
   int get hashCode => Object.hash(
@@ -1000,6 +1045,8 @@ class RoomDesign {
     fence,
     sky,
     Object.hashAll(decks),
+    Object.hashAll(areas),
+    Object.hashAll(paths),
   );
 }
 

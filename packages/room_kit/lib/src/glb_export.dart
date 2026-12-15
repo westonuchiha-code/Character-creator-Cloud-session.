@@ -254,6 +254,15 @@ Uint8List exportRoomModelGlb(RoomModel m) {
       if (n.contains(':')) n,
   ];
   for (final n in texNames) {
+    // (Outdoor ground, 'ground:<finish>': the finish's texture.)
+    if (m.textures[n] case (final f, final px)) {
+      images.add({
+        'name': n,
+        'mimeType': 'image/png',
+        'bufferView': view(argbToPng(px, f.size, f.size)),
+      });
+      continue;
+    }
     final t = roomTextures[n.split(':').last]!;
     images.add({
       'name': n,
@@ -312,10 +321,14 @@ Uint8List exportRoomModelGlb(RoomModel m) {
         if (d.decks.isNotEmpty) {'level': 1, 'decks': d.decks.length},
       ],
       'decks': [for (final k in d.decks) deckInfo(d, k)],
+      // (Outdoor ground, version 4: the patches (the last on top: a
+      // cell's height is its patch's plane, else 0) and the paths.)
+      if (d.areas.isNotEmpty) 'areas': [for (final a in d.areas) a.toJson()],
+      if (d.paths.isNotEmpty) 'paths': [for (final p in d.paths) p.toJson()],
       'triangles': triangles,
       'vertices': vertices,
       'textureSize': {
-        for (final k in ['floor', 'walls', 'ceiling'])
+        for (final k in m.textures.keys)
           if (m.textures[k] case final t?) k: t.$1.size,
       },
       'textureFilter': 'nearest',

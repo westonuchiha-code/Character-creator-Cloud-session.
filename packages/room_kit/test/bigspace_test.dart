@@ -44,7 +44,7 @@ void main() {
     test('a plan reads back, and a broken one is put right', () {
       final d = lShapedSample;
       final j = jsonDecode(jsonEncode(d.toJson())) as Map;
-      expect(j['version'], 3);
+      expect(j['version'], RoomDesign.version);
       expect((j['plan'] as List).length, d.depth);
       expect(RoomDesign.fromJson(j), d);
       expect(repairRoom(d), d);
@@ -97,8 +97,21 @@ void main() {
       const small = RoomDesign(name: 'S', width: 24, depth: 24);
       const hall = RoomDesign(name: 'H', width: 80, depth: 80);
       expect(small.objectCap, RoomDesign.maxObjects);
-      expect(hall.objectCap, RoomDesign.maxObjectsBig);
-      expect(bigHallSample.objectCap, inInclusiveRange(41, 79));
+      expect(
+        hall.objectCap,
+        inInclusiveRange(RoomDesign.maxObjects + 1, RoomDesign.maxObjectsBig),
+      );
+      const park = RoomDesign(
+        name: 'P',
+        width: RoomDesign.maxOutdoorSize,
+        depth: RoomDesign.maxOutdoorSize,
+        outdoor: true,
+      );
+      expect(park.objectCap, RoomDesign.maxObjectsBig);
+      expect(
+        bigHallSample.objectCap,
+        inInclusiveRange(RoomDesign.maxObjects + 1, RoomDesign.maxObjectsBig),
+      );
       expect(hall.openingCap, RoomDesign.maxOpeningsBig);
       expect(
         RoomDesign.fromJson({'kind': 'room', 'width': 200})!.width,

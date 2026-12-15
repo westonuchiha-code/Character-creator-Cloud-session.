@@ -22,6 +22,7 @@ import 'rules.dart';
 import 'skater_art.dart';
 import 'skater_objects.dart' show cutoutMesh;
 
+part 'ground_build.dart';
 part 'openings.dart';
 
 /// The engine's sort groups a room draws in ([Node.sortGroup]): where
@@ -251,23 +252,29 @@ RoomModel buildRoomModel(RoomDesign d, {Vector3? cutaway}) {
 
   // The floor and the ceiling, over the floor's cells (in rectangles).
   final rects = floorRects(d);
-  final fb = MeshBuilder();
-  for (final (x0, z0, x1, z1) in rects) {
-    _face(
-      fb,
-      [x0, 0, z1],
-      [x1 - x0, 0, 0],
-      [0, 0, -(z1 - z0)],
-      ((x1 - x0) / (0.5 * g)).ceil(),
-      ((z1 - z0) / (0.5 * g)).ceil(),
-      floor.metres,
-      u0: x0,
-      v0: -z1,
+  final groundTextures = <String, (RoomFinish, Uint32List)>{};
+  if (d.areas.isEmpty && d.paths.isEmpty) {
+    final fb = MeshBuilder();
+    for (final (x0, z0, x1, z1) in rects) {
+      _face(
+        fb,
+        [x0, 0, z1],
+        [x1 - x0, 0, 0],
+        [0, 0, -(z1 - z0)],
+        ((x1 - x0) / (0.5 * g)).ceil(),
+        ((z1 - z0) / (0.5 * g)).ceil(),
+        floor.metres,
+        u0: x0,
+        v0: -z1,
+      );
+    }
+    root.children.add(
+      RoomPart('floor', mesh: fb.build(), material: 'floor', layer: -2),
     );
+  } else {
+    // (Outdoor ground: patches, steps and paths, ground_build.dart.)
+    root.children.addAll(_ground(d, g, groundTextures));
   }
-  root.children.add(
-    RoomPart('floor', mesh: fb.build(), material: 'floor', layer: -2),
-  );
   if (!d.outdoor) {
     final cb = MeshBuilder();
     for (final (x0, z0, x1, z1) in rects) {
@@ -361,6 +368,7 @@ RoomModel buildRoomModel(RoomDesign d, {Vector3? cutaway}) {
     'floor': (floor, floor.pixels()),
     'walls': (walls, walls.pixels()),
     'ceiling': (ceiling, ceiling.pixels()),
+    ...groundTextures,
   }, lights);
 }
 
@@ -878,11 +886,18 @@ void _face(
 }
 
 /// How much coarser than half a metre a room's big faces are cut (1 up
-/// to a 12 m room, 2 up to 24 m, 4 beyond): a hall keeps its triangle
-/// count near a room's.
+/// to a 12 m room, 2 up to 24 m, 4 up to 48 m; beyond, about a twelfth
+/// of the span: a 100 m park's ground is about 12 faces across): a hall
+/// or a park keeps its triangle count near a room's.
 double meshGrain(RoomDesign d) {
   final span = math.max(d.widthM, d.depthM);
-  return span <= 12 ? 1 : (span <= 24 ? 2 : 4);
+  return span <= 12
+      ? 1
+      : span <= 24
+      ? 2
+      : span <= 48
+      ? 4
+      : (span / 6).ceilToDouble();
 }
 
 /// The floor's cells as rectangles (metres: x0, z0, x1, z1): runs along
