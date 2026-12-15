@@ -77,7 +77,7 @@ final gullwingCoupeShape = Shape(
   cabin: const ShellCabin(
     floorY: 0.165,
     headlinerY: 1.115,
-    trimZ: 0.5,
+    trimZ: 0.53,
     bulkheadS: 0.705,
     endS: 2.08,
     hips: [1.74],
