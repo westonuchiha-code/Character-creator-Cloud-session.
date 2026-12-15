@@ -16,6 +16,7 @@ import '../settle.dart';
 import '../backdrops/backdrop.dart';
 import '../stage.dart' show CharacterStageState, StageBackdrop;
 import '../theme.dart';
+import '../triangles.dart';
 import 'ride_controller.dart';
 import 'ride_render.dart';
 
@@ -168,6 +169,9 @@ class RideStageState extends State<RideStage>
     with SingleTickerProviderStateMixin {
   late final Ticker _ticker;
   final _repaint = ValueNotifier<int>(0);
+
+  /// The triangles of the model on show.
+  final triangles = TriangleTally();
   final _renderer = Renderer();
   final _scene = Scene(sky: 0x00000000, fogNear: 60, fogFar: 90);
   late final Node _floor;
@@ -261,6 +265,7 @@ class RideStageState extends State<RideStage>
     widget.controller.removeListener(_changed);
     _ticker.dispose();
     _repaint.dispose();
+    triangles.dispose();
     _ride?.dispose();
     super.dispose();
   }
@@ -335,6 +340,7 @@ class RideStageState extends State<RideStage>
       _renderer.clearCache();
     }
     _scene.root.add(r.root);
+    triangles.count(r.root, TriangleBudget.ride);
     final first = _ride == null;
     _ride = r;
     r.animate(_time);
@@ -453,6 +459,7 @@ class RideStageState extends State<RideStage>
           repaint: _repaint,
         ),
         CustomPaint(painter: _RidePainter(this, _repaint)),
+        TriangleReadout(triangles),
         if (_ride == null)
           Center(
             child: Text(

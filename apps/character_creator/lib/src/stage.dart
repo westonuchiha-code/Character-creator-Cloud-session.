@@ -22,6 +22,7 @@ import 'moves_picker.dart' show PortraitPose, stagePlay;
 import 'render.dart';
 import 'settle.dart';
 import 'theme.dart';
+import 'triangles.dart';
 import 'weapons/weapon_render.dart';
 
 /// The preview's camera: it orbits the character and glides to the shot
@@ -325,6 +326,9 @@ class CharacterStageState extends State<CharacterStage>
   /// The weapons it carries.
   List<Weapon> get weapons => _weapons;
 
+  /// The triangles of the character and what it carries.
+  final triangles = TriangleTally();
+
   @override
   void initState() {
     super.initState();
@@ -414,6 +418,7 @@ class CharacterStageState extends State<CharacterStage>
     widget.controller.removeListener(_changed);
     _ticker.dispose();
     _repaint.dispose();
+    triangles.dispose();
     for (final w in _weapons) {
       w.dispose();
     }
@@ -506,6 +511,10 @@ class CharacterStageState extends State<CharacterStage>
     _scene.root.add(c.root);
     _char = c;
     _weapons = carried;
+    triangles.count(
+      c.root,
+      TriangleBudget.character + TriangleBudget.weapon * carried.length,
+    );
     _leftHand = leftHand;
     _stowed = false;
     if (old != null) dropPotion(old, _potion);
@@ -846,6 +855,7 @@ class CharacterStageState extends State<CharacterStage>
               light: widget.backdrop.pale,
             ),
           ),
+        TriangleReadout(triangles),
         if (_char == null)
           Center(
             child: Text(

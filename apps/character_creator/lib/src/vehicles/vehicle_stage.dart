@@ -16,6 +16,7 @@ import '../settle.dart';
 import '../backdrops/backdrop.dart';
 import '../stage.dart' show CharacterStageState, StageBackdrop;
 import '../theme.dart';
+import '../triangles.dart';
 import 'vehicle_controller.dart';
 import 'vehicle_render.dart';
 
@@ -168,6 +169,9 @@ class VehicleStageState extends State<VehicleStage>
     with SingleTickerProviderStateMixin {
   late final Ticker _ticker;
   final _repaint = ValueNotifier<int>(0);
+
+  /// The triangles of the model on show.
+  final triangles = TriangleTally();
   final _renderer = Renderer();
   final _scene = Scene(sky: 0x00000000, fogNear: 60, fogFar: 90);
   late final Node _floor;
@@ -261,6 +265,7 @@ class VehicleStageState extends State<VehicleStage>
     widget.controller.removeListener(_changed);
     _ticker.dispose();
     _repaint.dispose();
+    triangles.dispose();
     _ride?.dispose();
     super.dispose();
   }
@@ -338,6 +343,7 @@ class VehicleStageState extends State<VehicleStage>
     // waterline.)
     if (r.info.waterline != null) r.root.position = Vector3(0, 0.26, 0);
     _scene.root.add(r.root);
+    triangles.count(r.root, TriangleBudget.vehicle);
     final first = _ride == null;
     _ride = r;
     r.animate(_time);
@@ -456,6 +462,7 @@ class VehicleStageState extends State<VehicleStage>
           repaint: _repaint,
         ),
         CustomPaint(painter: _VehiclePainter(this, _repaint)),
+        TriangleReadout(triangles),
         if (_ride == null)
           Center(
             child: Text(

@@ -16,6 +16,7 @@ import '../graphics_safety.dart';
 import '../pad_core.dart';
 import '../stage.dart' show StageBackdrop;
 import '../theme.dart';
+import '../triangles.dart';
 import 'room_controller.dart';
 
 /// The room's camera: it orbits the room's middle (the right stick turns
@@ -250,6 +251,9 @@ class RoomStageState extends State<RoomStage>
     with SingleTickerProviderStateMixin {
   late final Ticker _ticker;
   final _repaint = ValueNotifier<int>(0);
+
+  /// The triangles of the model on show.
+  final triangles = TriangleTally();
   final _renderer = Renderer();
   final _scene = roomScene();
   RoomView? _view;
@@ -291,6 +295,7 @@ class RoomStageState extends State<RoomStage>
     widget.controller.removeListener(_changed);
     _ticker.dispose();
     _repaint.dispose();
+    triangles.dispose();
     _view?.dispose();
     super.dispose();
   }
@@ -314,6 +319,8 @@ class RoomStageState extends State<RoomStage>
           v.dispose();
           return;
         }
+        // (Counted whole, before any wall is cut away for the camera.)
+        triangles.count(v.root, TriangleBudget.room);
         final old = _view;
         if (old != null) _scene.root.children.remove(old.root);
         _scene.root.children.insert(0, v.root);
@@ -724,6 +731,7 @@ class RoomStageState extends State<RoomStage>
             repaint: _repaint,
           ),
           CustomPaint(painter: _RoomPainter(this, _repaint)),
+          TriangleReadout(triangles),
           if (_view == null)
             Center(
               child: Text(
