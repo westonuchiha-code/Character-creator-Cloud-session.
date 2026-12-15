@@ -160,13 +160,14 @@ class BikeTitle extends PosterPainter {
   @override
   LayoutPlan get plan => const LayoutPlan(
     cast: [CastShot('walk', ShotView(math.pi * 0.88, -0.62, fov: 22))],
-    cars: [ShotView(1.45, -0.82, fov: 22)],
+    // (From high over its back corner, steeply down, like the bike.)
+    cars: [ShotView(math.pi * 0.76, -1.02, fov: 22)],
   );
 
   @override
   ui.Rect get photo => posterRect;
 
-  static const _foot = ui.Offset(300, 512);
+  static const _foot = ui.Offset(300, 520);
 
   @override
   void paintPhoto(ui.Canvas c, PosterArt a) {
@@ -182,102 +183,102 @@ class BikeTitle extends PosterPainter {
         [0, 0.34, 0.62, 1],
       );
     }
-    // The skid: scratched into the ground from under the car's tail down
-    // past the figure to the edge.
-    _skid(c, a);
     if (a.cars.isNotEmpty) {
       final car = a.cars.first;
-      final r = fitIn(
-        car,
-        const ui.Rect.fromLTRB(18, 22, 582, 300),
-        alignY: -0.2,
-      );
-      footShadow(
-        c,
-        ui.Offset(r.center.dx, r.bottom - r.height * 0.18),
-        r.width * 0.9,
-        alpha: 0.1,
-        color: t.ink,
-      );
+      final r = _carBox(car);
+      ui.Offset on(ui.Offset p) =>
+          ui.Offset(r.left + p.dx * r.width, r.top + p.dy * r.height);
+      // The skid: the rear tyres' two tracks, laid on the ground in the
+      // car's own perspective, from the tyres back down the poster.
+      _skid(c, a, car, on);
+      // Its shadow: the footprint on the ground, a little spread and
+      // thrown towards the viewer, soft at the edge.
+      final fp = car.marks['shadow'];
+      if (fp != null) {
+        final pts = [for (final p in fp) on(p)];
+        final mid = pts.reduce((x, y) => x + y) / pts.length.toDouble();
+        c.drawPath(
+          ui.Path()..addPolygon([
+            for (final p in pts)
+              mid + (p - mid) * 1.12 + const ui.Offset(-6, 8),
+          ], true),
+          ui.Paint()
+            ..color = t.ink.withValues(alpha: 0.5)
+            ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, 9),
+        );
+      } else {
+        footShadow(
+          c,
+          ui.Offset(r.center.dx, r.bottom - r.height * 0.18),
+          r.width * 0.9,
+          alpha: 0.3,
+          color: t.ink,
+        );
+      }
       drawCut(c, car, r);
     }
     if (a.cast.isNotEmpty) {
       final fig = a.cast.first;
-      footShadow(c, _foot.translate(0, -2), 64, alpha: 0.18, color: t.ink);
-      drawCut(c, fig, placeAt(fig, _foot, 196));
+      final foot = a.cars.isEmpty ? _foot : _onTracks(a.cars.first);
+      footShadow(c, foot.translate(0, -2), 64, alpha: 0.18, color: t.ink);
+      drawCut(c, fig, placeAt(fig, foot, 196));
     }
   }
 
-  void _skid(ui.Canvas c, PosterArt a) {
-    final rnd = math.Random(a.seed * 7 + 1);
-    final col = mix(a.theme.bottom, a.theme.ink, 0.42);
-    // (From the car's back wheels, curving down and out to the left edge.)
-    final pts = <ui.Offset>[];
-    const start = ui.Offset(282, 300), end = ui.Offset(-10, 650);
-    for (var i = 0; i <= 40; i++) {
-      final s = i / 40;
-      final bend = -math.sin(s * math.pi) * 26;
-      pts.add(
-        ui.Offset(
-          start.dx +
-              (end.dx - start.dx) * s +
-              bend +
-              (rnd.nextDouble() - 0.5) * 2.4,
-          start.dy + (end.dy - start.dy) * s + (rnd.nextDouble() - 0.5) * 1.2,
-        ),
-      );
-    }
-    final main = ui.Path()..addPolygon(pts, false);
-    c.drawPath(
-      main,
-      ui.Paint()
-        ..style = ui.PaintingStyle.stroke
-        ..strokeWidth = 1.6
-        ..color = col.withValues(alpha: 0.75),
-    );
-    // A paler twin a little off, and chips kicked out along it.
-    c.drawPath(
-      main.shift(const ui.Offset(5, 2)),
-      ui.Paint()
-        ..style = ui.PaintingStyle.stroke
-        ..strokeWidth = 0.9
-        ..color = col.withValues(alpha: 0.35),
-    );
-    final chip = ui.Paint()..color = col.withValues(alpha: 0.6);
-    for (var i = 0; i < 46; i++) {
-      final p = pts[rnd.nextInt(pts.length)];
-      final o = p.translate(
-        (rnd.nextDouble() - 0.3) * 22,
-        (rnd.nextDouble() - 0.5) * 10,
-      );
-      final s = 0.6 + rnd.nextDouble() * 1.8;
-      c.drawPath(
-        ui.Path()
-          ..moveTo(o.dx, o.dy - s)
-          ..lineTo(o.dx + s * 1.4, o.dy + s * 0.4)
-          ..lineTo(o.dx - s * 0.6, o.dy + s)
-          ..close(),
-        chip,
-      );
-    }
-    // Cracks off the line.
-    final crack = ui.Paint()
-      ..style = ui.PaintingStyle.stroke
-      ..strokeWidth = 0.7
-      ..color = col.withValues(alpha: 0.45);
-    for (var i = 0; i < 9; i++) {
-      final p = pts[4 + rnd.nextInt(pts.length - 8)];
-      final path = ui.Path()..moveTo(p.dx, p.dy);
-      var q = p;
-      final ang = rnd.nextDouble() * math.pi * 2;
-      for (var k = 0; k < 4; k++) {
-        q = q.translate(
-          math.cos(ang + (rnd.nextDouble() - 0.5)) * 4,
-          math.sin(ang + (rnd.nextDouble() - 0.5)) * 4,
-        );
-        path.lineTo(q.dx, q.dy);
+  /// Where the figure walks: between the tracks, at [_foot]'s height.
+  ui.Offset _onTracks(Cutout car) {
+    final r = _carBox(car);
+    final l = car.marks['trackL.in'], rr = car.marks['trackR.in'];
+    if (l == null || rr == null || l.isEmpty || rr.isEmpty) return _foot;
+    double xAt(List<ui.Offset> pts) {
+      var best = pts.first;
+      for (final p in pts) {
+        final y = r.top + p.dy * r.height;
+        if ((y - _foot.dy).abs() <
+            (r.top + best.dy * r.height - _foot.dy).abs()) {
+          best = p;
+        }
       }
-      c.drawPath(path, crack);
+      return r.left + best.dx * r.width;
+    }
+
+    final x = (xAt(l) + xAt(rr)) / 2;
+    return ui.Offset(x.clamp(150, 450), _foot.dy);
+  }
+
+  static ui.Rect _carBox(Cutout car) =>
+      fitIn(car, const ui.Rect.fromLTRB(40, 24, 560, 330), alignY: -0.4);
+
+  void _skid(
+    ui.Canvas c,
+    PosterArt a,
+    Cutout car,
+    ui.Offset Function(ui.Offset) on,
+  ) {
+    final rnd = math.Random(a.seed * 7 + 1);
+    final col = mix(a.theme.bottom, a.theme.ink, 0.85);
+    for (final key in ['trackL', 'trackR']) {
+      final inner = car.marks['$key.in'], outer = car.marks['$key.out'];
+      if (inner == null || outer == null) continue;
+      final n = math.min(inner.length, outer.length);
+      // Rubber laid in strips: darkest at the tyre, fading and breaking
+      // up as it runs back.
+      for (var i = 0; i + 1 < n; i++) {
+        final fade = 1 - i / n;
+        final alpha = (0.18 + 0.5 * fade) * (0.75 + rnd.nextDouble() * 0.25);
+        if (rnd.nextDouble() < 0.06 * (1 - fade)) continue;
+        c.drawPath(
+          ui.Path()..addPolygon([
+            on(inner[i]),
+            on(inner[i + 1]),
+            on(outer[i + 1]),
+            on(outer[i]),
+          ], true),
+          ui.Paint()
+            ..color = col.withValues(alpha: alpha)
+            ..isAntiAlias = true,
+        );
+      }
     }
   }
 
@@ -287,31 +288,35 @@ class BikeTitle extends PosterPainter {
     drawPhoto(c, shot);
     var y = 590.0;
     if (a.title.isNotEmpty) {
+      // Hard-edged stamped blocks: whole dots, no smoothing.
       final title = fitWidth(
         a.title.toUpperCase(),
-        TypeStyle(PosterFonts.block, weight: 0.1, tracking: 0.9),
-        a.title.length <= 3 ? 300 : 448,
+        TypeStyle(PosterFonts.block, tracking: 1, smooth: false),
+        a.title.length <= 3 ? 300 : 460,
         aspect: 1.5,
-        maxDot: 15,
+        maxDot: 14,
+        whole: true,
       );
       const top = 590.0;
-      title.paint(c, 300 - title.width / 2, top, t.ink);
+      title.paint(c, (300 - title.width / 2).roundToDouble(), top, t.ink);
       y = top + title.inkHeight;
       // The kana brushed over it, big, in the strong colour, a little
       // turned.
       if (a.kana.isNotEmpty && a.kana != a.title) {
         final kana = fitWidth(
           a.kana,
-          TypeStyle(PosterFonts.hand, weight: 0.3, tracking: 0.8, soft: 0.34),
-          math.min(400, title.width * 0.9),
-          aspect: 1.18,
-          maxDot: 14,
+          TypeStyle(PosterFonts.block, tracking: 1, smooth: false),
+          math.min(400, title.width * 0.86),
+          aspect: 1.25,
+          maxDot: 13,
+          whole: true,
         );
-        c.save();
-        c.translate(300, top + title.inkHeight * 0.5);
-        c.rotate(-0.035);
-        kana.paint(c, -kana.width / 2, -kana.inkHeight / 2 - 4, t.accent);
-        c.restore();
+        kana.paint(
+          c,
+          (300 - kana.width / 2).roundToDouble(),
+          (top + title.inkHeight / 2 - kana.inkHeight / 2).roundToDouble(),
+          t.accent,
+        );
         y = math.max(y, top + title.inkHeight / 2 + kana.inkHeight / 2);
       }
     }

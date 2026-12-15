@@ -25,9 +25,16 @@ import '../render.dart' show buildModelJob;
 /// A rendered subject cut to what was drawn, and where on it the feet
 /// (the lowest drawn point's middle) are, as a share of its size.
 class Cutout {
-  Cutout(this.image, this.foot, [this.metres = 1.7]);
+  Cutout(this.image, this.foot, [this.metres = 1.7, this.marks = const {}]);
   final ui.Image image;
   final ui.Offset foot;
+
+  /// Points on the ground worked out in 3D and seen from the shot, as
+  /// shares of the cut's size (they may lie outside it): a car's
+  /// 'shadow' (its footprint) and its rear tyres' tracks ('trackL.in',
+  /// 'trackL.out', 'trackR.in', 'trackR.out': each tyre's two edges, from
+  /// the tyre back).
+  final Map<String, List<ui.Offset>> marks;
 
   /// How tall the subject stands (metres): a child is drawn smaller.
   final double metres;
@@ -126,7 +133,12 @@ RenderOptions posterRender(FacetLook look, int lines) => look.render.copyWith(
 
 /// Cuts [img] to its drawn pixels (a margin of [pad] pixels round them);
 /// disposes [img].
-Future<Cutout> cutOut(ui.Image img, {int pad = 2, double metres = 1.7}) async {
+Future<Cutout> cutOut(
+  ui.Image img, {
+  int pad = 2,
+  double metres = 1.7,
+  Map<String, List<ui.Offset>> marks = const {},
+}) async {
   final w = img.width, h = img.height;
   final px = (await img.toByteData())!;
   var x0 = w, y0 = h, x1 = -1, y1 = -1;
@@ -141,7 +153,10 @@ Future<Cutout> cutOut(ui.Image img, {int pad = 2, double metres = 1.7}) async {
     }
   }
   if (x1 < 0) {
-    return Cutout(img, const ui.Offset(0.5, 1), metres);
+    return Cutout(img, const ui.Offset(0.5, 1), metres, {
+      for (final e in marks.entries)
+        e.key: [for (final p in e.value) p.scale(1 / w, 1 / h)],
+    });
   }
   // (The feet: the middle of the drawn pixels in the lowest few rows.)
   var sx = 0, n = 0;
@@ -178,6 +193,13 @@ Future<Cutout> cutOut(ui.Image img, {int pad = 2, double metres = 1.7}) async {
     out,
     ui.Offset(((n == 0 ? cw / 2 : sx / n - x0) / cw), 1 - pad / ch),
     metres,
+    {
+      for (final e in marks.entries)
+        e.key: [
+          for (final p in e.value)
+            ui.Offset((p.dx - x0) / cw, (p.dy - y0) / ch),
+        ],
+    },
   );
 }
 
@@ -229,6 +251,67 @@ Future<Cutout> shootCharacter(
 /// shot: cars may face any way in their own space.
 double _carFront(CarModel m) => m.shots['front']!.yaw;
 
+/// [p] (world) as a pixel on a [size]-square picture from [cam], or null
+/// behind it.
+ui.Offset? _project(Camera cam, Vector3 p, int size) {
+  final q = cam.view.transformed3(p);
+  if (q.z > -cam.near) return null;
+  final t = math.tan(cam.fov * math.pi / 360);
+  final half = size / 2;
+  return ui.Offset(half + q.x / -q.z / t * half, half - q.y / -q.z / t * half);
+}
+
+/// [m]'s footprint and its rear tyres' tracks (each tyre's two edges,
+/// running straight back from where it meets the ground) seen from [cam].
+Map<String, List<ui.Offset>> _carMarks(CarModel m, Camera cam, int size) {
+  final b = m.bounds;
+  final ground = b[1];
+  final fy = _carFront(m);
+  final front = Vector3(math.sin(fy), 0, math.cos(fy));
+  final side = Vector3(front.z, 0, -front.x);
+  ui.Offset? at(Vector3 p) => _project(cam, p, size);
+  final marks = <String, List<ui.Offset>>{};
+  // (The footprint: the body's box on the ground, its corners turned
+  // with the car.)
+  final mid = Vector3((b[0] + b[3]) / 2, ground, (b[2] + b[5]) / 2);
+  var halfLong = 0.0, halfWide = 0.0;
+  for (final x in [b[0], b[3]]) {
+    for (final z in [b[2], b[5]]) {
+      final d = Vector3(x, ground, z) - mid;
+      halfLong = math.max(halfLong, d.dot(front).abs());
+      halfWide = math.max(halfWide, d.dot(side).abs());
+    }
+  }
+  final corners = [
+    for (final (a, c) in [(1, 1), (1, -1), (-1, -1), (-1, 1)])
+      at(mid + front * (halfLong * 0.92 * a) + side * (halfWide * 0.86 * c)),
+  ];
+  if (corners.every((p) => p != null)) marks['shadow'] = corners.cast();
+  // (The rear tyres: the two wheels furthest back.)
+  final wheels = m.pieces.where((p) => p.wheel).toList()
+    ..sort((a, c) => a.position.dot(front).compareTo(c.position.dot(front)));
+  if (wheels.length < 2) return marks;
+  final rear = wheels.take(2).toList()
+    ..sort((a, c) => a.position.dot(side).compareTo(c.position.dot(side)));
+  const width = 0.1, length = 16.0, steps = 48;
+  for (final (i, w) in rear.indexed) {
+    final key = i == 0 ? 'trackL' : 'trackR';
+    final contact = Vector3(w.position.x, ground, w.position.z);
+    for (final (edge, off) in [('in', -width), ('out', width)]) {
+      final pts = <ui.Offset>[];
+      for (var k = 0; k <= steps; k++) {
+        final s = length * k / steps;
+        final p = at(contact - front * s + side * (i == 0 ? off : -off));
+        // (Stop where the ground passes under the camera.)
+        if (p == null || p.dy > size * 4) break;
+        pts.add(p);
+      }
+      marks['$key.$edge'] = pts;
+    }
+  }
+  return marks;
+}
+
 /// [d] seen from [v] (yaw 0: its front, pi/2: its right side...).
 /// [paint] recolours its body.
 Future<Cutout> shootCar(
@@ -252,15 +335,19 @@ Future<Cutout> shootCar(
     final scene = Scene(sky: 0x00000000, fogNear: 80, fogFar: 120)
       ..root.add(car.root);
     final b = model.bounds;
+    final cam = _frame(
+      b,
+      ShotView(_carFront(model) + v.yaw, v.pitch, fov: v.fov),
+    );
     final img = await renderPicture(
       Renderer(),
       scene,
-      _frame(b, ShotView(_carFront(model) + v.yaw, v.pitch, fov: v.fov)),
+      cam,
       posterRender(look, lines),
       size,
       size,
     );
-    return await cutOut(img);
+    return await cutOut(img, marks: _carMarks(model, cam, size));
   } finally {
     car.dispose();
   }

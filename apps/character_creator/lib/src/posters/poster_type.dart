@@ -237,10 +237,17 @@ TypeRun fitWidth(
   double width, {
   double aspect = 1,
   double? maxDot,
+  bool whole = false,
 }) {
   final probe = TypeRun(text, style.sized(1, aspect));
   var d = probe.widthDots <= 0 ? 1.0 : width / probe.widthDots;
   if (maxDot != null) d = math.min(d, maxDot);
+  // ([whole]: dots a whole number of units wide and tall, so blocks
+  // land on whole pixels: crisp edges, nothing stretched unevenly.)
+  if (whole) {
+    d = math.max(1, d.floorToDouble());
+    return TypeRun(text, style.sized(d, (d * aspect).roundToDouble()));
+  }
   return TypeRun(text, style.sized(d, d * aspect));
 }
 
