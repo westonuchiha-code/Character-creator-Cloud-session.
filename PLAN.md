@@ -180,6 +180,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-15: Pulp Diction redo done (2150f0f): on a bed, title top, 10c tag, no subtext; sent to owner for feedback.
 - 2026-12-15: Owner on Pulp Diction: "I don't like the subtext and it doesn't look like the front cover at all". Redo started (Opus): echo the one-sheet (lying on the bed on her elbows, book, vape/cigarette, big yellow title top, worn pulp cover), no subtext.
 - 2026-12-15: Posters: Tripods (public domain, Frank R. Paul 1927 cover, bc7aa07; source jpg 230 KB in apps/character_creator/tool/poster_pd/), collage filler 1+2 (60 cast cards, 92a3d38), Pulp Diction first pass (a4cdf36) all sent. The agent refused to echo the film one-sheet closely (copying concern); Pulp Diction came out weak (falling pose, grid/stars/lines in the room, floating lamp, eyes open). Asked the owner how to handle it.
 - 2026-12-15: Owner picked the parody title "Pulp Diction" (from my suggestions; "Pulpdiction is hilarious."). Sent to the poster agent.
