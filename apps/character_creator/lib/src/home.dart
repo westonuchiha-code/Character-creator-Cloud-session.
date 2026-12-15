@@ -28,6 +28,7 @@ import 'chrome.dart';
 import 'controller.dart';
 import 'exports.dart';
 import 'glb_files.dart';
+import 'graphics_safety.dart';
 import 'library.dart';
 import 'look_setting.dart';
 import 'effects_page.dart';
@@ -35,6 +36,7 @@ import 'menu.dart';
 import 'moves/gear_moves.dart';
 import 'moves_picker.dart';
 import 'pad_core.dart';
+import 'portraits.dart';
 import 'render.dart';
 import 'rides/ride_controller.dart';
 import 'rides/ride_render.dart';
@@ -817,6 +819,55 @@ class CreatorHomeState extends State<CreatorHome>
     if (msg != null) _snack(msg);
   }
 
+  bool _portraitsBusy = false;
+
+  /// A head-and-shoulders portrait of the character for every basic
+  /// emotion ([portraitEmotions]), saved to the Locker's Pictures.
+  Future<void> makePortraits() async {
+    if (_portraitsBusy) return;
+    final locker = Shell.of(context).locker;
+    if (!locker.ready && !await locker.connect()) {
+      _snack('Portraits need the Asset Locker');
+      return;
+    }
+    if (!mounted) return;
+    _portraitsBusy = true;
+    final d = ctl.design, l = look;
+    _snack('Making ${portraitEmotions.length} portraits of "${d.name}"…');
+    try {
+      final model = await runInBackground(buildModelJob, (d.toJson(), l.index));
+      final rig = await PortraitRig.build(
+        d,
+        l,
+        model: model,
+        render: GraphicsSafety.stage(l),
+      );
+      try {
+        for (final e in portraitEmotions) {
+          final png = await rig.portrait(e);
+          await locker.save(
+            type: AssetType.picture,
+            name: portraitName(d.name, e),
+            bytes: png,
+            extension: 'png',
+            tags: ['character', 'character creator', 'portrait', e.id],
+            thumbnail: png,
+            extra: {'portrait': e.id, 'character': d.name},
+          );
+        }
+      } finally {
+        rig.dispose();
+      }
+      sfx.play(Blip.save);
+      _snack(
+        'Saved ${portraitEmotions.length} portraits of "${d.name}" '
+        '(Asset Locker: Pictures)',
+      );
+    } finally {
+      _portraitsBusy = false;
+    }
+  }
+
   /// Asks for the character's name (a controller: on the on-screen keyboard).
   Future<void> rename() async {
     final name = await askText(
@@ -889,6 +940,8 @@ class CreatorHomeState extends State<CreatorHome>
         await exportGear(ctl.design.leftArm);
       case 'png':
         await exportPng();
+      case 'portraits':
+        await makePortraits();
       case 'random':
         _randomise(Shuffle.all);
       case 'subject:rides':
@@ -1179,6 +1232,13 @@ List<MenuPage> creatorMenuPages(
           'Export shield (.glb)',
         ),
       const MenuEntry('png', Icons.image_outlined, 'Export picture (.png)'),
+      // (A face picture for every basic emotion, to the Locker's Pictures.)
+      if (subject == SubjectKind.character)
+        const MenuEntry(
+          'portraits',
+          Icons.face_retouching_natural,
+          'Make portraits (every emotion)',
+        ),
     ]),
     MenuPage('View', [
       MenuEntry(
