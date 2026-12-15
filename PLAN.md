@@ -171,6 +171,7 @@ Pairs never touch the same files.
 Option the owner mentioned (not preferred): tyre tracks that break up dirt ground (the "Sam" parody).
 
 ## Status log (newest first)
+- 2026-12-15: Keika redone by the Akira rules (07c886f), sent. Weak: brushed kana thinner than the original; tall cars fill less width; no held prop.
 - 2026-12-15: Owner: characters before more posters. Juno = Keika only; Bick (owner's, Xbox theme; Juno = Dreamcast) for one; the owner picks posters for their own characters; owner keeps game consoles as their theme. Opus making ~10 soda-themed characters (plain names like Cola, no brands, no kid body), judged on sheets, added as a "Cast" set beside Origins. Sheets: review/cast/. Other 12 posters wait.
 - 2026-12-15: Forward +Z DONE (6f12b04: ride + vehicle exports turned at export time, tests read the front back) and Car triangle counter DONE (538e193: budget 1000, stock cars 2390-2676 shut). car_kit 301/301.
 - 2026-12-15: Owner said yes: redo Keika by the Akira rules (poster agent resumed with the owner's words + rules). Owner: use the same philosophy for every poster they send (study layout, why, lighting, colours; our own look, reminiscent of the refs).
