@@ -1,0 +1,268 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:app_shell/app_shell.dart';
+import 'package:car_kit/car_kit.dart';
+import 'package:character_creator/src/portraits.dart' show pngOf;
+import 'package:character_creator/src/posters/poster_design.dart';
+import 'package:character_creator/src/posters/poster_layouts.dart';
+import 'package:character_creator/src/posters/poster_page.dart';
+import 'package:character_creator/src/posters/poster_render.dart';
+import 'package:character_creator/src/posters/poster_shoot.dart';
+import 'package:character_creator/src/posters/poster_type.dart';
+import 'package:character_creator/src/theme.dart';
+import 'package:character_kit/facet.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+CharacterDesign _who(String ref) =>
+    facetBaseDesigns.firstWhere((d) => d.name == ref, orElse: () => junoDesign);
+
+CarDesign _car(String ref) => CarKit.presets.firstWhere(
+  (d) => d.body == ref,
+  orElse: () => CarKit.presets.first,
+);
+
+final _sources = PosterSources(
+  character: _who,
+  car: _car,
+  otherCars: CarKit.presets,
+);
+
+/// [d] with every cast slot its layout has filled with [who].
+PosterDesign _cast(PosterDesign d, String who) {
+  final x = withLayout(d.copyWith(cast: const []), d.layout);
+  return x.copyWith(cast: [for (final c in x.cast) PosterCast(who, c.pose)]);
+}
+
+/// How many different colours [img] has (sampled).
+Future<int> _colours(ui.Image img) async {
+  final px = (await img.toByteData())!;
+  final seen = <int>{};
+  for (var i = 0; i < px.lengthInBytes; i += 4 * 37) {
+    seen.add(px.getUint32(i));
+  }
+  return seen.length;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final models = PosterModels(inline: true);
+
+  test('kana is spelt from typed romaji', () {
+    expect(toKatakana('Keika'), 'ケイカ');
+    expect(toKatakana('sakura'), 'サクラ');
+    expect(toKatakana('tokyo'), 'トキョ');
+    expect(toKatakana('kitto'), 'キット');
+    expect(toKatakana('shin'), 'シン');
+    expect(toKatakana('ケイカ'), 'ケイカ');
+    expect(const PosterDesign(title: 'Keika').shownKana, 'ケイカ');
+    expect(const PosterDesign(title: 'Keika', kana: 'けいか').shownKana, 'けいか');
+  });
+
+  test('a design keeps everything through JSON', () {
+    const d = PosterDesign(
+      layout: PosterLayout.kraftGig,
+      theme: 'green',
+      title: 'Keika',
+      kana: 'ケイカ',
+      year: '1997',
+      tagline: 'Live',
+      lines: ['One', 'Two'],
+      cast: [PosterCast('Kei', 'mic')],
+      car: 'roadster',
+      backdrop: 'arcade',
+      look: 'vhs',
+      seed: 7,
+      themeCar: false,
+    );
+    final e = PosterDesign.fromJson(d.toJson());
+    expect(e.toJson(), d.toJson());
+    expect(PosterDesign.fromJson(null).layout, PosterLayout.bikeTitle);
+  });
+
+  test('switching layout puts its cast in its own poses', () {
+    final d = withLayout(const PosterDesign(), PosterLayout.paintedDuo);
+    expect(d.cast.length, 2);
+    expect(d.cast.first.ref, 'Juno');
+    final s = withLayout(d, PosterLayout.skateMag);
+    expect(s.cast.length, 1, reason: 'the rider');
+  });
+
+  // Every layout with every body (slim, lean, kid): it renders, shows
+  // something, and the characters are on it.
+  for (final l in PosterLayout.values) {
+    test('${l.name}: renders with every body', () async {
+      final base = const PosterDesign(title: 'Keika').copyWith(layout: l);
+      final empty = await renderPoster(
+        base.copyWith(cast: const []),
+        _sources,
+        models,
+        width: 120,
+        inline: true,
+      );
+      final emptyPx = (await empty.toByteData())!.buffer.asUint8List();
+      for (final who in ['Juno', 'Kei', 'Bo']) {
+        final img = await renderPoster(
+          _cast(base, who),
+          _sources,
+          models,
+          width: 120,
+          inline: true,
+        );
+        expect((img.width, img.height), (120, 180));
+        expect(await _colours(img), greaterThan(20), reason: '$who: not blank');
+        final px = (await img.toByteData())!.buffer.asUint8List();
+        if (l.cast > 0 || l.ride) {
+          expect(px, isNot(equals(emptyPx)), reason: '$who is on it');
+        }
+        img.dispose();
+      }
+      empty.dispose();
+    }, timeout: const Timeout(Duration(minutes: 3)));
+  }
+
+  // Every car body in each layout that shows a car.
+  test('every modelled car body is drawn, in every car layout', () async {
+    for (final body in modelledBodies.keys) {
+      final cut = await shootCar(
+        models,
+        _car(body),
+        FacetLook.ps1,
+        const ShotView(1.45, -0.82),
+        size: 200,
+      );
+      expect(cut.image.width, greaterThan(40), reason: body);
+      expect(cut.image.height, greaterThan(20), reason: body);
+      cut.image.dispose();
+      for (final l in PosterLayout.values.where((l) => l.car)) {
+        final d = PosterDesign(layout: l, car: body, cast: const []);
+        final img = await renderPoster(
+          d,
+          _sources,
+          models,
+          width: 90,
+          inline: true,
+        );
+        expect(await _colours(img), greaterThan(10), reason: '$body ${l.name}');
+        img.dispose();
+      }
+    }
+  }, timeout: const Timeout(Duration(minutes: 5)));
+
+  // Only typed words are drawn.
+  test('nothing is lettered that was not typed', () async {
+    for (final l in PosterLayout.values) {
+      // Nothing typed: no lettering at all.
+      typeLog = [];
+      final none = await renderPoster(
+        _cast(PosterDesign(layout: l), 'Juno'),
+        _sources,
+        models,
+        width: 90,
+        inline: true,
+      );
+      none.dispose();
+      expect(typeLog, isEmpty, reason: '${l.name}: drew ${typeLog!.toSet()}');
+      // Everything typed: only those words (any case; the kana spelt from
+      // the title).
+      const typed = PosterDesign(
+        title: 'Moon Rally',
+        year: '1998',
+        tagline: 'Tonight',
+        lines: ['North Hall', 'Doors Nine'],
+      );
+      typeLog = [];
+      final d = _cast(typed.copyWith(layout: l), 'Kei');
+      final img = await renderPoster(
+        d,
+        _sources,
+        models,
+        width: 90,
+        inline: true,
+      );
+      img.dispose();
+      final words = [
+        d.title,
+        d.shownKana,
+        d.year,
+        d.tagline,
+        ...d.lines,
+      ].map((s) => s.toUpperCase()).toList();
+      for (final s in typeLog!) {
+        // (Typed lines may share a line, three spaces apart.)
+        for (final part in s.toUpperCase().split('   ')) {
+          final u = part.trim();
+          if (u.isEmpty) continue;
+          expect(
+            words.any((w) => w.contains(u)),
+            isTrue,
+            reason: '${l.name} drew "$s"',
+          );
+        }
+      }
+      if (l != PosterLayout.paintedDuo) {
+        expect(typeLog, isNotEmpty, reason: '${l.name} shows its title');
+      } else {
+        expect(typeLog, isEmpty, reason: 'the painted duo has no words');
+      }
+    }
+    typeLog = null;
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('a poster is saved to the Locker as a picture', () async {
+    final dir = await Directory.systemTemp.createTemp('posters');
+    try {
+      final locker = AssetLocker.atDirectory('test', dir);
+      if (!locker.ready) await locker.connect();
+      final d = withLayout(
+        const PosterDesign(title: 'Keika'),
+        PosterLayout.bikeTitle,
+      ).copyWith(cast: const [PosterCast('Juno', 'walk')]);
+      final img = await renderPoster(
+        d,
+        _sources,
+        models,
+        width: 200,
+        inline: true,
+      );
+      expect(img.height, 300, reason: 'portrait, 2:3');
+      final png = await pngOf(img);
+      img.dispose();
+      final info = await savePoster(locker, d, png);
+      expect(info.type, AssetType.picture);
+      expect(info.name, 'Keika');
+      final all = await locker.list(type: AssetType.picture);
+      expect(all.map((a) => a.id), contains(info.id));
+      final back = await locker.read(info);
+      expect(back, png);
+      expect(PosterDesign.fromJson(info.extra['poster']).title, 'Keika');
+    } finally {
+      await dir.delete(recursive: true);
+    }
+  });
+
+  // The page fits a desktop window, a phone and the Retroid.
+  for (final size in const [Size(1280, 800), Size(400, 820), Size(450, 390)]) {
+    testWidgets('the page lays out at $size', (t) async {
+      t.view.physicalSize = size;
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        MaterialApp(
+          theme: Cc.theme(),
+          home: PosterPage(current: junoDesign, preview: false),
+        ),
+      );
+      await t.pump();
+      expect(t.takeException(), isNull);
+      expect(find.text('Poster maker'), findsOneWidget);
+      // Step to every layout: each lays out its own controls.
+      for (var i = 0; i < PosterLayout.values.length; i++) {
+        await t.tap(find.byTooltip('Next').first);
+        await t.pump();
+        expect(t.takeException(), isNull);
+      }
+    });
+  }
+}

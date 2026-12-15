@@ -38,6 +38,7 @@ import 'moves/gear_moves.dart';
 import 'moves_picker.dart';
 import 'pad_core.dart';
 import 'portraits.dart';
+import 'posters/poster_page.dart';
 import 'render.dart';
 import 'rides/ride_controller.dart';
 import 'rides/ride_render.dart';
@@ -966,6 +967,15 @@ class CreatorHomeState extends State<CreatorHome>
           context,
           pad: inputMode == InputMode.pad ? padKind : null,
         );
+      case 'posters':
+        await openPosters(
+          context,
+          current: ctl.design,
+          savedCharacters: [...?_library?.items],
+          savedCars: [...?cars.library?.items],
+          look: look,
+          pad: inputMode == InputMode.pad ? padKind : null,
+        );
       case 'settings':
         await openShellPage(context, const SettingsPage());
       case 'about':
@@ -1180,6 +1190,13 @@ List<MenuPage> creatorMenuPages(
           'Car Creator',
         ),
       const MenuEntry('effects', Icons.auto_awesome, 'Effects'),
+      // (Posters of characters and cars, to the Locker's Pictures.)
+      if (subject == SubjectKind.character)
+        const MenuEntry(
+          'posters',
+          Icons.photo_library_outlined,
+          'Poster maker',
+        ),
     ]),
     MenuPage('Save', [
       MenuEntry('save', Icons.save_outlined, 'Save ${label.toLowerCase()}'),

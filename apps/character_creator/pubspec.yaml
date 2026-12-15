@@ -56,6 +56,10 @@ dependencies:
     path: ../../packages/pad_input
   pixel_kit:
     path: ../../packages/pixel_kit
+  font_kit:
+    path: ../../packages/font_kit
+  video_kit:
+    path: ../../packages/video_kit
   vfx_kit:
     path: ../../packages/vfx_kit
   path: ^1.9.1

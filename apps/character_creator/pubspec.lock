@@ -285,7 +285,7 @@ packages:
     source: sdk
     version: "0.0.0"
   font_kit:
-    dependency: transitive
+    dependency: "direct main"
     description:
       path: "../../packages/font_kit"
       relative: true
@@ -824,6 +824,13 @@ packages:
     dependency: "direct main"
     description:
       path: "../../packages/vfx_kit"
+      relative: true
+    source: path
+    version: "0.1.0"
+  video_kit:
+    dependency: "direct main"
+    description:
+      path: "../../packages/video_kit"
       relative: true
     source: path
     version: "0.1.0"

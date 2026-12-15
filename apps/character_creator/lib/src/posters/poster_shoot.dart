@@ -1,0 +1,418 @@
+// The poster's photography: a character held in a pose, a car or a ride,
+// each rendered alone on a clear ground from the angle a layout asks for
+// and cut to what was drawn, so a layout can place it like a cut-out. A
+// layout's whole "photo" (a backdrop, a Locker picture) and a film or
+// signal look (video_kit) over it are made here too.
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:app_shell/app_shell.dart';
+import 'package:car_kit/car_kit.dart';
+import 'package:character_kit/facet.dart';
+import 'package:engine3d/engine3d.dart';
+import 'package:ride_kit/ride_kit.dart';
+import 'package:video_kit/video_kit.dart';
+
+import '../backdrops/backdrop.dart';
+import '../cars/car_render.dart' show buildCarJob;
+import '../moves/moves.dart';
+import '../moves/rig.dart';
+import '../moves_picker.dart' show portraitPoseById;
+import '../portraits.dart' show renderPicture;
+import '../render.dart' show buildModelJob;
+
+/// A rendered subject cut to what was drawn, and where on it the feet
+/// (the lowest drawn point's middle) are, as a share of its size.
+class Cutout {
+  Cutout(this.image, this.foot, [this.metres = 1.7]);
+  final ui.Image image;
+  final ui.Offset foot;
+
+  /// How tall the subject stands (metres): a child is drawn smaller.
+  final double metres;
+  double get aspect => image.width / image.height;
+}
+
+/// The angle a subject is seen from: [yaw] round it (0: its front, pi:
+/// its back), [pitch] (negative: from above), [fov] the lens.
+class ShotView {
+  const ShotView(this.yaw, this.pitch, {this.fov = 24});
+  final double yaw, pitch, fov;
+}
+
+/// Builds models on this thread ([inline]: tests and tools) or in the
+/// background, keeping the last few.
+class PosterModels {
+  PosterModels({this.inline = false});
+  final bool inline;
+  final _chars = <String, Future<FacetModel>>{};
+  final _cars = <String, Future<CarModel>>{};
+
+  Future<FacetModel> character(CharacterDesign d, FacetLook look) {
+    final job = (d.toJson(), look.index);
+    final key = '${look.index}|${d.toJson()}';
+    return _keep(
+      _chars,
+      key,
+      () => inline
+          ? Future.sync(() => buildModelJob(job))
+          : runInBackground(buildModelJob, job),
+    );
+  }
+
+  Future<CarModel> car(CarDesign d) {
+    final job = d.toJson();
+    return _keep(
+      _cars,
+      '$job',
+      () => inline
+          ? Future.sync(() => buildCarJob(job))
+          : runInBackground(buildCarJob, job),
+    );
+  }
+
+  Future<T> _keep<T>(
+    Map<String, Future<T>> m,
+    String key,
+    Future<T> Function() make,
+  ) {
+    final f = m.remove(key) ?? make();
+    m[key] = f;
+    f.catchError((Object _) {
+      m.remove(key);
+      return Future<T>.error('');
+    }).ignore();
+    while (m.length > 6) {
+      m.remove(m.keys.first);
+    }
+    return f;
+  }
+}
+
+/// The light characters are shot in: soft, from the front and above.
+Scene _scene() => Scene(
+  sky: 0x00000000,
+  ambient: 0xFFB8B6B4,
+  sunDirection: Vector3(0.35, -0.75, -0.55),
+  sunColor: 0xFF5E5A52,
+  fogNear: 80,
+  fogFar: 120,
+);
+
+/// A camera at [v] round the box [b] (minX, minY, minZ, maxX, maxY,
+/// maxZ), far enough for all of it to fit.
+Camera _frame(List<double> b, ShotView v) {
+  final c = Vector3((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2);
+  final r =
+      math.sqrt(
+        math.pow(b[3] - b[0], 2) +
+            math.pow(b[4] - b[1], 2) +
+            math.pow(b[5] - b[2], 2),
+      ) /
+      2;
+  final cam = Camera(yaw: v.yaw, pitch: v.pitch, fov: v.fov, near: 0.05);
+  final dist = r / math.sin(v.fov / 2 * math.pi / 180) * 1.02;
+  cam.position = c - cam.forward * dist;
+  return cam;
+}
+
+/// The render the poster's subjects are drawn with: the look's own, at
+/// [lines] lines, with no fog.
+RenderOptions posterRender(FacetLook look, int lines) => look.render.copyWith(
+  fog: false,
+  lowRes: look.render.lowRes == 0 ? 0 : lines,
+);
+
+/// Cuts [img] to its drawn pixels (a margin of [pad] pixels round them);
+/// disposes [img].
+Future<Cutout> cutOut(ui.Image img, {int pad = 2, double metres = 1.7}) async {
+  final w = img.width, h = img.height;
+  final px = (await img.toByteData())!;
+  var x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (var y = 0; y < h; y++) {
+    for (var x = 0; x < w; x++) {
+      if (px.getUint8((y * w + x) * 4 + 3) > 8) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+  }
+  if (x1 < 0) {
+    return Cutout(img, const ui.Offset(0.5, 1), metres);
+  }
+  // (The feet: the middle of the drawn pixels in the lowest few rows.)
+  var sx = 0, n = 0;
+  for (var y = math.max(y0, y1 - 3); y <= y1; y++) {
+    for (var x = x0; x <= x1; x++) {
+      if (px.getUint8((y * w + x) * 4 + 3) > 8) {
+        sx += x;
+        n++;
+      }
+    }
+  }
+  x0 = math.max(0, x0 - pad);
+  y0 = math.max(0, y0 - pad);
+  x1 = math.min(w - 1, x1 + pad);
+  y1 = math.min(h - 1, y1 + pad);
+  final cw = x1 - x0 + 1, ch = y1 - y0 + 1;
+  final rec = ui.PictureRecorder();
+  ui.Canvas(rec).drawImageRect(
+    img,
+    ui.Rect.fromLTWH(
+      x0.toDouble(),
+      y0.toDouble(),
+      cw.toDouble(),
+      ch.toDouble(),
+    ),
+    ui.Rect.fromLTWH(0, 0, cw.toDouble(), ch.toDouble()),
+    ui.Paint()..filterQuality = ui.FilterQuality.none,
+  );
+  final pic = rec.endRecording();
+  final out = await pic.toImage(cw, ch);
+  pic.dispose();
+  img.dispose();
+  return Cutout(
+    out,
+    ui.Offset(((n == 0 ? cw / 2 : sx / n - x0) / cw), 1 - pad / ch),
+    metres,
+  );
+}
+
+/// [d] held in [poseId] (a portrait pose; a move [moveAt] seconds in
+/// when given), seen from [v], [size] pixels before cutting.
+Future<Cutout> shootCharacter(
+  PosterModels models,
+  CharacterDesign d,
+  FacetLook look,
+  String poseId,
+  ShotView v, {
+  int size = 900,
+  int lines = 480,
+}) async {
+  final model = await models.character(d, look);
+  final c = await instantiateFacet(model);
+  try {
+    final pose = portraitPoseById(poseId) ?? portraitPoseById('stand')!;
+    final move = moveById(pose.move) ?? moveById('idle')!;
+    final rig = Character(
+      'human',
+      c.root,
+      c.joints,
+      c.rest,
+      c.hipsY,
+      liftRef: FacetCharacter.liftRef,
+    );
+    final clip = buildClip(move, rig);
+    restPose(rig);
+    clip.apply(pose.at);
+    c.animate(0);
+    final scene = _scene()..root.add(c.root);
+    final b = boundsOf(c.root)!;
+    final img = await renderPicture(
+      Renderer(),
+      scene,
+      _frame(b, v),
+      posterRender(look, lines),
+      size,
+      size,
+    );
+    return await cutOut(img, metres: b[4] - b[1]);
+  } finally {
+    c.dispose();
+  }
+}
+
+/// The yaw (as [ShotView.yaw] counts it: 0 sees its front) of [m]'s front
+/// shot: cars may face any way in their own space.
+double _carFront(CarModel m) => m.shots['front']!.yaw;
+
+/// [d] seen from [v] (yaw 0: its front, pi/2: its right side...).
+/// [paint] recolours its body.
+Future<Cutout> shootCar(
+  PosterModels models,
+  CarDesign d,
+  FacetLook look,
+  ShotView v, {
+  int size = 1000,
+  int lines = 520,
+  bool lit = false,
+}) async {
+  final model = await models.car(d);
+  final car = await instantiateCar(model);
+  try {
+    if (lit) {
+      car.pose = const CarPose(
+        {},
+        CarLights(beam: Beam.low, fogs: false, roof: false, dials: true),
+      );
+    }
+    final scene = Scene(sky: 0x00000000, fogNear: 80, fogFar: 120)
+      ..root.add(car.root);
+    final b = model.bounds;
+    final img = await renderPicture(
+      Renderer(),
+      scene,
+      _frame(b, ShotView(_carFront(model) + v.yaw, v.pitch, fov: v.fov)),
+      posterRender(look, lines),
+      size,
+      size,
+    );
+    return await cutOut(img);
+  } finally {
+    car.dispose();
+  }
+}
+
+/// A rider on [board]: [d] in [poseId] stood over the board, the board
+/// kicked up at its nose a little (a trick caught in the air).
+Future<Cutout> shootRider(
+  PosterModels models,
+  CharacterDesign d,
+  ItemDesign board,
+  FacetLook look,
+  String poseId,
+  ShotView v, {
+  int size = 900,
+  int lines = 480,
+}) async {
+  final model = await models.character(d, look);
+  final c = await instantiateFacet(model);
+  final ride = await instantiateRide(buildRideModel(board, look));
+  try {
+    final pose = portraitPoseById(poseId) ?? portraitPoseById('crouch')!;
+    final move = moveById(pose.move) ?? moveById('idle')!;
+    final rig = Character(
+      'human',
+      c.root,
+      c.joints,
+      c.rest,
+      c.hipsY,
+      liftRef: FacetCharacter.liftRef,
+    );
+    final clip = buildClip(move, rig);
+    restPose(rig);
+    clip.apply(pose.at);
+    c.animate(0);
+    final b = boundsOf(c.root)!;
+    final rb = boundsOf(ride.root)!;
+    // The board under the feet, along the stance (side on to the
+    // character, as boards are ridden), its nose up a little.
+    final holder = Node(name: 'board')
+      ..position = Vector3(
+        (b[0] + b[3]) / 2,
+        b[1] - (rb[4] - rb[1]) - 0.03,
+        (b[2] + b[5]) / 2,
+      )
+      ..rotation =
+          Quaternion.axisAngle(Vector3(0, 1, 0), math.pi / 2) *
+          Quaternion.axisAngle(Vector3(0, 0, 1), 0.22);
+    holder.add(ride.root);
+    final scene = _scene()
+      ..root.add(c.root)
+      ..root.add(holder);
+    final all = boundsOf(scene.root)!;
+    final img = await renderPicture(
+      Renderer(),
+      scene,
+      _frame(all, v),
+      posterRender(look, lines),
+      size,
+      size,
+    );
+    return await cutOut(img, metres: all[4] - all[1]);
+  } finally {
+    c.dispose();
+    ride.dispose();
+  }
+}
+
+/// [b] painted at [w] x [h] (its plates painted first).
+Future<ui.Image> backdropImage(Backdrop b, int w, int h, {double t = 0}) async {
+  final size = ui.Size(w.toDouble(), h.toDouble());
+  await BackdropCache.instance.ensure(b, size, 540);
+  final rec = ui.PictureRecorder();
+  paintBackdrop(ui.Canvas(rec), size, b, t: t, lines: 540);
+  final pic = rec.endRecording();
+  final img = await pic.toImage(w, h);
+  pic.dispose();
+  return img;
+}
+
+/// The film and signal looks a poster's art can be put through (all of
+/// video_kit's but the ones that need many frames).
+List<VideoEffect> posterLooks() => [
+  for (final e in allEffects())
+    if (!const {'datamosh', 'feedback', 'slitscan'}.contains(e.id)) e,
+];
+
+/// The look [id] (null: none).
+VideoEffect? posterLook(String id) {
+  if (id.isEmpty) return null;
+  for (final e in allEffects()) {
+    if (e.id == id) return e;
+  }
+  return null;
+}
+
+typedef _LookJob = (String, Uint32List, int, int);
+
+/// Runs a look on ARGB pixels (in the background).
+(Uint32List, int, int) _runLook(_LookJob j) {
+  final e = posterLook(j.$1)!;
+  final out = runEffect(e, VideoFrame(j.$3, j.$4, j.$2), 0.37);
+  return (out.pixels, out.width, out.height);
+}
+
+/// [img] put through the look [id] (as big as [img] again: its pixels
+/// enlarged, kept square); disposes [img]. No look: [img] itself.
+Future<ui.Image> applyLook(
+  ui.Image img,
+  String id, {
+  bool inline = false,
+}) async {
+  if (posterLook(id) == null) return img;
+  final w = img.width, h = img.height;
+  final rgba = (await img.toByteData(
+    format: ui.ImageByteFormat.rawStraightRgba,
+  ))!;
+  final argb = Uint32List(w * h);
+  for (var i = 0; i < w * h; i++) {
+    final r = rgba.getUint8(i * 4),
+        g = rgba.getUint8(i * 4 + 1),
+        b = rgba.getUint8(i * 4 + 2);
+    argb[i] = 0xFF000000 | r << 16 | g << 8 | b;
+  }
+  final job = (id, argb, w, h);
+  final (out, ow, oh) = inline
+      ? _runLook(job)
+      : await runInBackground(_runLook, job);
+  final small = await imageFromArgb(premultiplied(out), ow, oh);
+  final rec = ui.PictureRecorder();
+  ui.Canvas(rec).drawImageRect(
+    small,
+    ui.Rect.fromLTWH(0, 0, ow.toDouble(), oh.toDouble()),
+    ui.Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()),
+    ui.Paint()..filterQuality = ui.FilterQuality.none,
+  );
+  final pic = rec.endRecording();
+  final big = await pic.toImage(w, h);
+  pic.dispose();
+  small.dispose();
+  img.dispose();
+  return big;
+}
+
+/// Opaque ARGB pixels as `imageFromArgb` wants them (already
+/// premultiplied: they are opaque).
+Uint32List premultiplied(Uint32List px) => px;
+
+/// Decodes PNG/JPEG [bytes] (a Locker picture).
+Future<ui.Image> decodePicture(Uint8List bytes) async {
+  final codec = await ui.instantiateImageCodec(bytes);
+  final f = await codec.getNextFrame();
+  codec.dispose();
+  return f.image;
+}

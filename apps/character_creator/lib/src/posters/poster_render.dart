@@ -1,0 +1,167 @@
+// Makes a poster: shoots what its layout asks for (characters in their
+// poses, cars, a rider), paints the photo and puts the look over it, then
+// paints the poster round it. Models are built in the background; the
+// drawing itself is a few pictures, like the portraits'.
+import 'dart:ui' as ui;
+
+import 'package:car_kit/car_kit.dart';
+import 'package:character_kit/facet.dart';
+import 'package:ride_kit/ride_kit.dart';
+
+import '../backdrops/backdrop.dart';
+import 'poster_design.dart';
+import 'poster_layouts.dart';
+import 'poster_paint.dart';
+import 'poster_shoot.dart';
+
+/// Portrait posters: two units tall for every three... (2:3).
+const posterAspect = posterH / posterW;
+
+/// Saved posters are this many pixels wide.
+const posterSaveWidth = 1200;
+
+/// What a poster's refs stand for: the characters, the cars, the board
+/// and a Locker picture (already read).
+class PosterSources {
+  PosterSources({
+    required this.character,
+    required this.car,
+    this.otherCars = const [],
+    ItemDesign? board,
+    this.picture,
+  }) : board = board ?? skateboardType.presets.first;
+
+  /// The character a cast ref names.
+  final CharacterDesign Function(String ref) character;
+
+  /// The car a design's car ref names.
+  final CarDesign Function(String ref) car;
+
+  /// Cars for layouts that show several (after the chosen one).
+  final List<CarDesign> otherCars;
+  final ItemDesign board;
+  final ui.Image? picture;
+}
+
+/// The cars a layout shows: the chosen one (painted in the theme's colour
+/// if asked), then others, each a different body.
+List<CarDesign> posterCars(PosterDesign d, PosterSources s, int n) {
+  final first = s.car(d.car);
+  final main = d.themeCar
+      ? first.copyWith(
+          colors: {
+            ...first.colors,
+            'paint': posterTheme(d.theme).paint.toARGB32(),
+          },
+        )
+      : first;
+  final others = [
+    for (final o in s.otherCars)
+      if (o.body != first.body) o,
+  ];
+  return [
+    main,
+    for (var i = 1; i < n && others.isNotEmpty; i++)
+      others[(i - 1) % others.length],
+  ];
+}
+
+/// Renders [d] [width] pixels wide. The caller disposes the picture.
+Future<ui.Image> renderPoster(
+  PosterDesign d,
+  PosterSources s,
+  PosterModels models, {
+  FacetLook look = FacetLook.ps1,
+  int width = posterSaveWidth,
+  bool inline = false,
+}) async {
+  final painter = painterFor(d.layout);
+  final plan = painter.plan;
+  final k = width / posterW;
+  final owned = <ui.Image>[];
+  try {
+    final cast = <Cutout>[];
+    for (var i = 0; i < plan.cast.length && i < d.cast.length; i++) {
+      final c = d.cast[i];
+      cast.add(
+        await shootCharacter(
+          models,
+          s.character(c.ref),
+          look,
+          c.pose,
+          plan.cast[i].view,
+        ),
+      );
+    }
+    final cars = <Cutout>[];
+    final designs = posterCars(d, s, plan.cars.length);
+    for (var i = 0; i < plan.cars.length && i < designs.length; i++) {
+      cars.add(
+        await shootCar(
+          models,
+          designs[i],
+          look,
+          plan.cars[i],
+          lit: plan.carLit,
+        ),
+      );
+    }
+    Cutout? rider;
+    if (plan.rider != null && d.cast.isNotEmpty) {
+      rider = await shootRider(
+        models,
+        s.character(d.cast.first.ref),
+        s.board,
+        look,
+        d.cast.first.pose,
+        plan.rider!.view,
+      );
+    }
+    for (final c in [...cast, ...cars, ?rider]) {
+      owned.add(c.image);
+    }
+    var picture = s.picture;
+    final photo = painter.photo;
+    if (picture == null && d.backdrop.isNotEmpty) {
+      picture = await backdropImage(
+        Backdrop.named(d.backdrop),
+        (photo.width * k).round(),
+        (photo.height * k).round(),
+      );
+      owned.add(picture);
+    }
+    final art = PosterArt(
+      design: d,
+      cast: cast,
+      cars: cars,
+      rider: rider,
+      picture: picture,
+    );
+    // The photo, then its look.
+    final pw = (photo.width * k).round(), ph = (photo.height * k).round();
+    final rec = ui.PictureRecorder();
+    final c = ui.Canvas(rec)
+      ..scale(k)
+      ..translate(-photo.left, -photo.top)
+      ..clipRect(photo);
+    painter.paintPhoto(c, art);
+    final pic = rec.endRecording();
+    var shot = await pic.toImage(pw, ph);
+    pic.dispose();
+    shot = await applyLook(shot, d.look, inline: inline);
+    owned.add(shot);
+    // The poster.
+    final rec2 = ui.PictureRecorder();
+    final c2 = ui.Canvas(rec2)..scale(k);
+    c2.clipRect(posterRect);
+    painter.paintPoster(c2, art, shot);
+    final pic2 = rec2.endRecording();
+    final out = await pic2.toImage(width, (width * posterAspect).round());
+    pic2.dispose();
+    return out;
+  } finally {
+    for (final i in owned) {
+      i.dispose();
+    }
+  }
+}

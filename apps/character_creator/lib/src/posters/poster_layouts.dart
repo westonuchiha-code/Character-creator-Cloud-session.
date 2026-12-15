@@ -1,0 +1,2257 @@
+// The poster layouts, one per kind of poster in the owner's reference
+// photos, each read for its layout, type, spacing and colour (never
+// traced, no names, words or marks of theirs). A layout says which shots
+// it needs (who, from where, in which pose), paints its "photo" (the part
+// a film or signal look goes over) and then the poster round it. Only the
+// words typed for a poster are ever drawn.
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'poster_design.dart';
+import 'poster_paint.dart';
+import 'poster_shoot.dart';
+import 'poster_type.dart';
+
+/// What a layout is painted from: the design, its colours and the shots.
+class PosterArt {
+  PosterArt({
+    required this.design,
+    this.cast = const [],
+    this.cars = const [],
+    this.rider,
+    this.picture,
+  }) : theme = posterTheme(design.theme);
+
+  final PosterDesign design;
+  final PosterTheme theme;
+
+  /// The characters, as the layout's [LayoutPlan.cast] asked.
+  final List<Cutout> cast;
+
+  /// The cars, as [LayoutPlan.cars] asked.
+  final List<Cutout> cars;
+  final Cutout? rider;
+
+  /// A Locker picture or a backdrop, laid where the layout's own ground
+  /// would be.
+  final ui.Image? picture;
+
+  String get title => design.title.trim();
+  String get kana => design.shownKana;
+  List<String> get lines => design.typedLines;
+  int get seed => design.seed;
+}
+
+/// One character's shot: the pose it starts in and the angle.
+class CastShot {
+  const CastShot(this.pose, this.view);
+  final String pose;
+  final ShotView view;
+}
+
+/// What a layout needs shot.
+class LayoutPlan {
+  const LayoutPlan({
+    this.cast = const [],
+    this.cars = const [],
+    this.rider,
+    this.carLit = false,
+  });
+
+  final List<CastShot> cast;
+  final List<ShotView> cars;
+
+  /// The rider's angle (skate layouts).
+  final CastShot? rider;
+  final bool carLit;
+}
+
+/// A poster layout.
+abstract class PosterPainter {
+  const PosterPainter();
+
+  LayoutPlan get plan;
+
+  /// The part of the poster the look goes over.
+  ui.Rect get photo;
+
+  /// Paints the photo (in poster units; clipped to [photo]).
+  void paintPhoto(ui.Canvas c, PosterArt a);
+
+  /// Paints the whole poster, [shot] being the photo as painted (with its
+  /// look), to be drawn at [photo].
+  void paintPoster(ui.Canvas c, PosterArt a, ui.Image shot);
+
+  void drawPhoto(ui.Canvas c, ui.Image shot, {ui.Paint? paint}) =>
+      c.drawImageRect(
+        shot,
+        ui.Rect.fromLTWH(0, 0, shot.width.toDouble(), shot.height.toDouble()),
+        photo,
+        paint ?? (ui.Paint()..filterQuality = ui.FilterQuality.medium),
+      );
+}
+
+PosterPainter painterFor(PosterLayout l) => switch (l) {
+  PosterLayout.bikeTitle => const BikeTitle(),
+  PosterLayout.filmTitle => const FilmTitle(),
+  PosterLayout.photoCard => const PhotoCard(),
+  PosterLayout.cityPop => const CityPop(),
+  PosterLayout.carMag => const CarMag(),
+  PosterLayout.bandPhoto => const BandPhoto(),
+  PosterLayout.squarePhoto => const SquarePhoto(),
+  PosterLayout.gigFlyer => const GigFlyer(),
+  PosterLayout.burst => const Burst(),
+  PosterLayout.paintedDuo => const PaintedDuo(),
+  PosterLayout.walkOut => const WalkOut(),
+  PosterLayout.skateMag => const SkateMag(),
+  PosterLayout.kraftGig => const KraftGig(),
+};
+
+const _white = ui.Color(0xFFFFFFFF);
+const _black = ui.Color(0xFF000000);
+
+/// Small lines: the Small font, [dot] a dot.
+TypeStyle _smallType(double dot, {double weight = 0}) =>
+    TypeStyle(PosterFonts.small, dotW: dot, weight: weight, smooth: dot > 1.6);
+
+/// Draws [lines] centred on [cx] from [y] down, [gap] apart; returns the
+/// last line's bottom.
+double _centredLines(
+  ui.Canvas c,
+  List<String> lines,
+  double cx,
+  double y,
+  TypeStyle style,
+  ui.Color color, {
+  double gap = 4,
+  double? maxWidth,
+}) {
+  for (final l in lines) {
+    var s = style;
+    if (maxWidth != null) {
+      final w = TypeRun(l, s).width;
+      if (w > maxWidth) s = s.sized(s.dotW * maxWidth / w, s.h * maxWidth / w);
+    }
+    final r = TypeRun(l, s);
+    r.paint(c, cx - r.width / 2, y, color);
+    y += r.style.font.cellHeight * r.style.h * 0.82 + gap;
+  }
+  return y;
+}
+
+/// [title] split into lines for stacking: one word a line up to [max]
+/// lines (the rest joined on the last).
+List<String> _stack(String title, int max) {
+  final words = title.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+  if (words.length <= max) return words;
+  return [...words.take(max - 1), words.skip(max - 1).join(' ')];
+}
+
+// ---------------------------------------------------------------- 1
+
+/// The big title over a vehicle (the owner's favourite): a pale ground
+/// folded in four, a car seen steeply from above filling the top, a small
+/// figure from behind walking up to it, a long skid scratched into the
+/// ground past it, the title stamped big near the bottom with its kana
+/// brushed over it in the strong colour, a tiny credit block under.
+class BikeTitle extends PosterPainter {
+  const BikeTitle();
+
+  @override
+  LayoutPlan get plan => const LayoutPlan(
+    cast: [CastShot('walk', ShotView(math.pi * 0.88, -0.62, fov: 22))],
+    cars: [ShotView(1.45, -0.82, fov: 22)],
+  );
+
+  @override
+  ui.Rect get photo => posterRect;
+
+  static const _foot = ui.Offset(300, 512);
+
+  @override
+  void paintPhoto(ui.Canvas c, PosterArt a) {
+    final t = a.theme;
+    if (a.picture != null) {
+      drawCover(c, a.picture!, posterRect);
+      c.drawRect(posterRect, ui.Paint()..color = t.top.withValues(alpha: 0.35));
+    } else {
+      vertical(
+        c,
+        posterRect,
+        [t.top, t.top, mix(t.top, t.bottom, 0.55), t.bottom],
+        [0, 0.34, 0.62, 1],
+      );
+    }
+    // The skid: scratched into the ground from under the car's tail down
+    // past the figure to the edge.
+    _skid(c, a);
+    if (a.cars.isNotEmpty) {
+      final car = a.cars.first;
+      final r = fitIn(
+        car,
+        const ui.Rect.fromLTRB(18, 22, 582, 300),
+        alignY: -0.2,
+      );
+      footShadow(
+        c,
+        ui.Offset(r.center.dx, r.bottom - r.height * 0.18),
+        r.width * 0.9,
+        alpha: 0.1,
+        color: t.ink,
+      );
+      drawCut(c, car, r);
+    }
+    if (a.cast.isNotEmpty) {
+      final fig = a.cast.first;
+      footShadow(c, _foot.translate(0, -2), 64, alpha: 0.18, color: t.ink);
+      drawCut(c, fig, placeAt(fig, _foot, 196));
+    }
+  }
+
+  void _skid(ui.Canvas c, PosterArt a) {
+    final rnd = math.Random(a.seed * 7 + 1);
+    final col = mix(a.theme.bottom, a.theme.ink, 0.42);
+    // (From the car's back wheels, curving down and out to the left edge.)
+    final pts = <ui.Offset>[];
+    const start = ui.Offset(282, 300), end = ui.Offset(-10, 650);
+    for (var i = 0; i <= 40; i++) {
+      final s = i / 40;
+      final bend = -math.sin(s * math.pi) * 26;
+      pts.add(
+        ui.Offset(
+          start.dx +
+              (end.dx - start.dx) * s +
+              bend +
+              (rnd.nextDouble() - 0.5) * 2.4,
+          start.dy + (end.dy - start.dy) * s + (rnd.nextDouble() - 0.5) * 1.2,
+        ),
+      );
+    }
+    final main = ui.Path()..addPolygon(pts, false);
+    c.drawPath(
+      main,
+      ui.Paint()
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..color = col.withValues(alpha: 0.75),
+    );
+    // A paler twin a little off, and chips kicked out along it.
+    c.drawPath(
+      main.shift(const ui.Offset(5, 2)),
+      ui.Paint()
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = 0.9
+        ..color = col.withValues(alpha: 0.35),
+    );
+    final chip = ui.Paint()..color = col.withValues(alpha: 0.6);
+    for (var i = 0; i < 46; i++) {
+      final p = pts[rnd.nextInt(pts.length)];
+      final o = p.translate(
+        (rnd.nextDouble() - 0.3) * 22,
+        (rnd.nextDouble() - 0.5) * 10,
+      );
+      final s = 0.6 + rnd.nextDouble() * 1.8;
+      c.drawPath(
+        ui.Path()
+          ..moveTo(o.dx, o.dy - s)
+          ..lineTo(o.dx + s * 1.4, o.dy + s * 0.4)
+          ..lineTo(o.dx - s * 0.6, o.dy + s)
+          ..close(),
+        chip,
+      );
+    }
+    // Cracks off the line.
+    final crack = ui.Paint()
+      ..style = ui.PaintingStyle.stroke
+      ..strokeWidth = 0.7
+      ..color = col.withValues(alpha: 0.45);
+    for (var i = 0; i < 9; i++) {
+      final p = pts[4 + rnd.nextInt(pts.length - 8)];
+      final path = ui.Path()..moveTo(p.dx, p.dy);
+      var q = p;
+      final ang = rnd.nextDouble() * math.pi * 2;
+      for (var k = 0; k < 4; k++) {
+        q = q.translate(
+          math.cos(ang + (rnd.nextDouble() - 0.5)) * 4,
+          math.sin(ang + (rnd.nextDouble() - 0.5)) * 4,
+        );
+        path.lineTo(q.dx, q.dy);
+      }
+      c.drawPath(path, crack);
+    }
+  }
+
+  @override
+  void paintPoster(ui.Canvas c, PosterArt a, ui.Image shot) {
+    final t = a.theme;
+    drawPhoto(c, shot);
+    var y = 590.0;
+    if (a.title.isNotEmpty) {
+      final title = fitWidth(
+        a.title.toUpperCase(),
+        TypeStyle(PosterFonts.block, weight: 0.1, tracking: 0.9),
+        a.title.length <= 3 ? 300 : 448,
+        aspect: 1.5,
+        maxDot: 15,
+      );
+      const top = 590.0;
+      title.paint(c, 300 - title.width / 2, top, t.ink);
+      y = top + title.inkHeight;
+      // The kana brushed over it, big, in the strong colour, a little
+      // turned.
+      if (a.kana.isNotEmpty && a.kana != a.title) {
+        final kana = fitWidth(
+          a.kana,
+          TypeStyle(PosterFonts.hand, weight: 0.3, tracking: 0.8, soft: 0.34),
+          math.min(400, title.width * 0.9),
+          aspect: 1.18,
+          maxDot: 14,
+        );
+        c.save();
+        c.translate(300, top + title.inkHeight * 0.5);
+        c.rotate(-0.035);
+        kana.paint(c, -kana.width / 2, -kana.inkHeight / 2 - 4, t.accent);
+        c.restore();
+        y = math.max(y, top + title.inkHeight / 2 + kana.inkHeight / 2);
+      }
+    }
+    // The credit block: small, centred, close under the title; anything
+    // past four lines goes in the tiny line at the foot.
+    final lines = a.lines;
+    _centredLines(
+      c,
+      lines.take(4).toList(),
+      300,
+      y + 26,
+      _smallType(1.55, weight: 0.08),
+      t.ink,
+      gap: 5,
+      maxWidth: 300,
+    );
+    if (lines.length > 4) {
+      _centredLines(
+        c,
+        [lines.skip(4).join('   ')],
+        300,
+        872,
+        _smallType(0.9),
+        t.ink,
+        maxWidth: 560,
+      );
+    }
+    if (a.design.year.isNotEmpty) {
+      paintLeft(c, a.design.year, _smallType(0.9), 20, 880, t.ink);
+    }
+    creases(c, posterRect, alpha: 0.08);
+    grain(c, posterRect, a.seed, amount: 0.8);
+  }
+}
+
+// ---------------------------------------------------------------- 2
+
+/// The film poster: the title stacked big across the top in a bright ink
+/// with a hard shadow, one figure leaning out at the viewer from a strong
+/// colour, the whole print worn (scratches, rubbed edges, folds).
+class FilmTitle extends PosterPainter {
+  const FilmTitle();
+
+  @override
+  LayoutPlan get plan => const LayoutPlan(
+    cast: [CastShot('lean', ShotView(0.25, -0.42, fov: 26))],
+  );
+
+  @override
+  ui.Rect get photo => posterRect;
+
+  @override
+  void paintPhoto(ui.Canvas c, PosterArt a) {
+    final t = a.theme;
+    if (a.picture != null) {
+      drawCover(c, a.picture!, posterRect);
+    } else {
+      c.drawRect(
+        posterRect,
+        ui.Paint()
+          ..shader = ui.Gradient.radial(
+            const ui.Offset(300, 560),
+            620,
+            [mix(t.accent, t.pop, 0.25), t.accent, mix(t.accent, t.deep, 0.55)],
+            [0, 0.5, 1],
+          ),
+      );
+    }
+    if (a.cast.isNotEmpty) {
+      final fig = a.cast.first;
+      // Big, lit hard from below and toned to the print's colour, its
+      // legs off the bottom.
+      final r = placeAt(fig, const ui.Offset(300, 1180), 980, real: false);
+      footShadow(c, const ui.Offset(300, 890), 520, alpha: 0.35);
+      drawCut(c, fig, r, paint: tinted(t.accent, 0.22));
+    }
+    vignette(c, posterRect, alpha: 0.5);
+  }
+
+  @override
+  void paintPoster(ui.Canvas c, PosterArt a, ui.Image shot) {
+    final t = a.theme;
+    drawPhoto(c, shot);
+    if (a.title.isNotEmpty) {
+      var y = 34.0;
+      final stack = _stack(a.title.toUpperCase(), 3);
+      for (final w in stack) {
+        final run = fitWidth(
+          w,
+          TypeStyle(PosterFonts.block, weight: 0.16, tracking: 0.3),
+          w.length <= 3 ? 300 : 500,
+          aspect: 1.35,
+          maxDot: 16,
+        );
+        outlined(
+          c,
+          run,
+          300 - run.width / 2,
+          y,
+          t.pop,
+          t.deep,
+          2.2,
+          shadow: const ui.Offset(5, 6),
+          shadowColor: t.deep.withValues(alpha: 0.85),
+        );
+        y += run.inkHeight + 10;
+      }
+    }
+    final tag = a.design.tagline.trim();
+    final small = [if (tag.isNotEmpty) tag, ...a.lines];
+    _centredLines(
+      c,
+      small,
+      300,
+      860 - small.length * 13,
+      _smallType(1.3, weight: 0.05),
+      t.pop,
+      gap: 3,
+      maxWidth: 540,
+    );
+    printWear(c, posterRect, a.seed, paper: t.paper, amount: 1.2);
+    creases(c, posterRect, alpha: 0.16);
+    grain(c, posterRect, a.seed, amount: 1.6);
+  }
+}
+
+// ---------------------------------------------------------------- 3
+
+/// The minimal photo card: a group "photo" (flash-lit, a warm room with
+/// curtains, a table edge in front) on an off-white card; under it the
+/// title in condensed bold with the year beside it, then a few small
+/// lines, left-aligned.
+class PhotoCard extends PosterPainter {
+  const PhotoCard();
+
+  @override
+  LayoutPlan get plan => const LayoutPlan(
+    cast: [
+      CastShot('think', ShotView(0.35, -0.12, fov: 24)),
+      CastShot('stand', ShotView(0.1, -0.12, fov: 24)),
+      CastShot('shrug', ShotView(-0.3, -0.12, fov: 24)),
+    ],
+  );
+
+  @override
+  ui.Rect get photo => const ui.Rect.fromLTRB(38, 38, 562, 540);
+
+  @override
+  void paintPhoto(ui.Canvas c, PosterArt a) {
+    final t = a.theme;
+    final r = photo;
+    if (a.picture != null) {
+      drawCover(c, a.picture!, r);
+    } else {
+      // A warm wall hung with curtains: soft folds of light and shade.
+      vertical(c, r, [
+        mix(t.paper, t.accent, 0.18),
+        mix(t.paper, t.deep, 0.45),
+      ]);
+      final rnd = math.Random(a.seed);
+      var x = r.left;
+      while (x < r.right) {
+        final w = 10 + rnd.nextDouble() * 18;
+        c.drawRect(
+          ui.Rect.fromLTWH(x, r.top, w, r.height),
+          ui.Paint()
+            ..shader = ui.Gradient.linear(
+              ui.Offset(x, 0),
+              ui.Offset(x + w, 0),
+              [
+                const ui.Color(0x00000000),
+                ui.Color.fromRGBO(0, 0, 0, 0.10 + rnd.nextDouble() * 0.12),
+                const ui.Color(0x00000000),
+              ],
+              [0, 0.5, 1],
+            ),
+        );
+        x += w;
+      }
+      // Darker drapes at each side.
+      for (final side in [r.left, r.right - 70]) {
+        c.drawRect(
+          ui.Rect.fromLTWH(side, r.top, 70, r.height),
+          ui.Paint()
+            ..color = mix(t.deep, t.accent, 0.25).withValues(alpha: 0.55),
+        );
+      }
+    }
+    // The group, the middle one a step back.
+    final n = a.cast.length;
+    const xs = [
+      [0.5],
+      [0.36, 0.64],
+      [0.24, 0.52, 0.78],
+    ];
+    for (final i in _order(n)) {
+      final fx = r.left + r.width * xs[n - 1][i];
+      final back = n == 3 && i == 1;
+      final fig = a.cast[i];
+      final rr = placeAt(
+        fig,
+        ui.Offset(fx, r.bottom + (back ? -30 : 70)),
+        back ? 360 : 400,
+      );
+      drawCut(c, fig, rr);
+    }
+    // The table's edge in front of them, a shine along it.
+    final table = ui.Rect.fromLTRB(r.left, r.bottom - 88, r.right, r.bottom);
+    vertical(c, table, [mix(t.deep, t.accent, 0.3), t.deep]);
+    c.drawRect(
+      ui.Rect.fromLTWH(table.left, table.top, table.width, 2),
+      ui.Paint()..color = _white.withValues(alpha: 0.35),
+    );
+    // Flash: bright in the middle, falling off to the corners.
+    c.drawRect(
+      r,
+      ui.Paint()
+        ..shader = ui.Gradient.radial(
+          r.center,
+          r.width * 0.7,
+          [
+            _white.withValues(alpha: 0.10),
+            const ui.Color(0x00FFFFFF),
+            _black.withValues(alpha: 0.32),
+          ],
+          [0, 0.55, 1],
+        ),
+    );
+  }
+
+  /// The back one drawn first.
+  List<int> _order(int n) => n == 3 ? [1, 0, 2] : List.generate(n, (i) => i);
+
+  @override
+  void paintPoster(ui.Canvas c, PosterArt a, ui.Image shot) {
+    final t = a.theme;
+    paper(c, posterRect, t.paper, a.seed, fibres: 0.4);
+    drawPhoto(c, shot);
+    var y = 566.0;
+    if (a.title.isNotEmpty) {
+      final title = fitWidth(
+        a.title.toUpperCase(),
+        TypeStyle(PosterFonts.tall, weight: 0.42, tracking: 0.5),
+        380,
+        aspect: 1.55,
+        maxDot: 4.2,
+      );
+      title.paint(c, 40, y, t.deep);
+      if (a.design.year.isNotEmpty) {
+        final yr = TypeRun(
+          a.design.year,
+          TypeStyle(
+            PosterFonts.tall,
+            dotW: title.style.dotW * 0.6,
+            dotH: title.style.h * 0.55,
+          ),
+        );
+        yr.paint(
+          c,
+          40 + title.width + 10,
+          y + title.inkHeight - yr.inkHeight,
+          t.deep,
+        );
+      }
+      y += title.inkHeight + 22;
+    }
+    for (final l in a.lines) {
+      paintLeft(c, l, _smallType(1.35), 40, y, t.deep);
+      y += 22;
+    }
+    if (a.design.tagline.trim().isNotEmpty) {
+      paintLeft(
+        c,
+        a.design.tagline.trim(),
+        _smallType(1.35),
+        40,
+        y + 12,
+        t.deep,
+      );
+    }
+    grain(c, posterRect, a.seed, amount: 0.5);
+  }
+}
+
+// ---------------------------------------------------------------- 4
+
+/// The city-pop print: a black frame round an off-white sheet, the kana
+/// title heavy across the top, a thin rule and a row of small typed lines
+/// between little ticks, then the framed scene: a figure at a railing
+/// over a city at dusk (or, with nobody cast, a car on a night road).
+class CityPop extends PosterPainter {
+  const CityPop();
+
+  @override
+  LayoutPlan get plan => const LayoutPlan(
+    cast: [CastShot('stand', ShotView(math.pi + 0.15, -0.05, fov: 24))],
+    cars: [ShotView(math.pi - 0.42, -0.14, fov: 24)],
+    carLit: true,
+  );
+
+  @override
+  ui.Rect get photo => const ui.Rect.fromLTRB(56, 196, 544, 842);
+
+  @override
+  void paintPhoto(ui.Canvas c, PosterArt a) {
+    final t = a.theme;
+    final r = photo;
+    final dusk = a.cast.isNotEmpty;
+    if (a.picture != null) {
+      drawCover(c, a.picture!, r);
+    } else if (dusk) {
+      final hz = r.top + r.height * 0.6;
+      vertical(
+        c,
+        ui.Rect.fromLTRB(r.left, r.top, r.right, hz),
+        [
+          mix(mix(t.deep, t.accent, 0.35), const ui.Color(0xFF2A2C6A), 0.5),
+          mix(mix(t.accent, t.pop, 0.35), const ui.Color(0xFFE8706A), 0.5),
+          mix(mix(t.pop, _white, 0.45), const ui.Color(0xFFFFC890), 0.5),
+        ],
+        [0, 0.55, 1],
+      );
+      // Soft cloud bands lit from below.
+      for (var i = 0; i < 4; i++) {
+        c.drawRect(
+          ui.Rect.fromLTWH(r.left, r.top + 40 + i * 46.0, r.width, 7),
+          ui.Paint()
+            ..color = mix(t.pop, _white, 0.3).withValues(alpha: 0.22)
+            ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 5),
+        );
+      }
+      // The city: far rows hazy, near rows dark with lit windows.
+      skyline(
+        c,
+        r,
+        hz + 6,
+        60,
+        mix(t.deep, t.accent, 0.45),
+        t.pop,
+        a.seed,
+        windows: 0.4,
+      );
+      c.drawRect(
+        ui.Rect.fromLTRB(r.left, hz + 4, r.right, r.bottom),
+        ui.Paint()..color = mix(t.deep, t.accent, 0.2),
+      );
+      final rnd = math.Random(a.seed + 9);
+      final lit = ui.Paint();
+      for (var i = 0; i < 900; i++) {
+        final y = hz + 8 + math.pow(rnd.nextDouble(), 1.4) * (r.bottom - hz);
+        lit.color = mix(
+          t.pop,
+          _white,
+          rnd.nextDouble() * 0.5,
+        ).withValues(alpha: 0.3 + rnd.nextDouble() * 0.6);
+        c.drawRect(
+          ui.Rect.fromLTWH(
+            r.left + rnd.nextDouble() * r.width,
+            y.toDouble(),
+            1.6,
+            1.4,
+          ),
+          lit,
+        );
+      }
+      // Wires sagging across the sky.
+      final wire = ui.Paint()
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = t.deep.withValues(alpha: 0.7);
+      for (var i = 0; i < 4; i++) {
+        final y0 = r.top + 120 + i * 34.0;
+        c.drawPath(
+          ui.Path()
+            ..moveTo(r.left, y0)
+            ..quadraticBezierTo(r.center.dx, y0 + 26, r.right, y0 - 10),
+          wire,
+        );
+      }
+      // The figure, then the railing in front of its legs.
+      final fig = a.cast.first;
+      final foot = ui.Offset(r.center.dx + 10, r.bottom + 30);
+      drawCut(
+        c,
+        fig,
+        placeAt(fig, foot, 400),
+        paint: tinted(t.deep, 0.35, light: 0.8),
+      );
+      final rail = ui.Paint()..color = t.deep;
+      final ry = r.bottom - 170;
+      c.drawRect(ui.Rect.fromLTRB(r.left + 30, ry, r.right - 10, ry + 6), rail);
+      c.drawRect(
+        ui.Rect.fromLTRB(r.left + 30, ry + 62, r.right - 10, ry + 66),
+        rail,
+      );
+      for (final x in [
+        r.left + 34,
+        r.left + 210.0,
+        r.right - 120,
+        r.right - 30,
+      ]) {
+        c.drawRect(ui.Rect.fromLTWH(x, ry, 6, r.bottom - ry), rail);
+      }
+    } else {
+      // A night road: stars, the city's glow, palms, the lanes.
+      final hz = r.top + r.height * 0.6;
+      vertical(
+        c,
+        ui.Rect.fromLTRB(r.left, r.top, r.right, hz),
+        [t.deep, mix(t.deep, t.accent, 0.4), mix(t.accent, t.pop, 0.4)],
+        [0, 0.75, 1],
+      );
+      final rnd = math.Random(a.seed + 2);
+      final s = ui.Paint()..color = _white;
+      for (var i = 0; i < 140; i++) {
+        s.color = _white.withValues(alpha: 0.3 + rnd.nextDouble() * 0.7);
+        c.drawCircle(
+          ui.Offset(
+            r.left + rnd.nextDouble() * r.width,
+            r.top + rnd.nextDouble() * (hz - r.top) * 0.8,
+          ),
+          0.5 + math.pow(rnd.nextDouble(), 4) * 1.6,
+          s,
+        );
+      }
+      skyline(
+        c,
+        r,
+        hz,
+        70,
+        mix(t.deep, t.accent, 0.5),
+        t.pop,
+        a.seed,
+        windows: 1.4,
+      );
+      vertical(c, ui.Rect.fromLTRB(r.left, hz, r.right, r.bottom), [
+        mix(t.deep, _black, 0.2),
+        mix(t.deep, t.accent, 0.15),
+      ]);
+      final lane = ui.Paint()..color = t.pop.withValues(alpha: 0.75);
+      for (var i = 0; i < 7; i++) {
+        final k0 = i / 7, k1 = (i + 0.45) / 7;
+        double yy(double k) => hz + (r.bottom - hz) * k * k;
+        c.drawPath(
+          ui.Path()
+            ..moveTo(r.center.dx - 1 - k0 * 6, yy(k0))
+            ..lineTo(r.center.dx + 1 + k0 * 6, yy(k0))
+            ..lineTo(r.center.dx + 1 + k1 * 6, yy(k1))
+            ..lineTo(r.center.dx - 1 - k1 * 6, yy(k1))
+            ..close(),
+          lane,
+        );
+      }
+      for (final (x, h) in [
+        (r.left + 40, 230.0),
+        (r.left + 110, 170.0),
+        (r.right - 60, 210.0),
+      ]) {
+        palm(c, ui.Offset(x, hz + 10), h, mix(t.deep, _black, 0.4));
+      }
+      if (a.cars.isNotEmpty) {
+        final car = a.cars.first;
+        final cr = fitIn(
+          car,
+          ui.Rect.fromLTRB(r.left + 30, hz - 20, r.left + 320, r.bottom - 40),
+          alignY: 1,
+        );
+        footShadow(
+          c,
+          ui.Offset(cr.center.dx, cr.bottom - 6),
+          cr.width * 0.9,
+          alpha: 0.5,
+        );
+        drawCut(c, car, cr);
+      }
+    }
+  }
+
+  @override
+  void paintPoster(ui.Canvas c, PosterArt a, ui.Image shot) {
+    final t = a.theme;
+    c.drawRect(posterRect, ui.Paint()..color = const ui.Color(0xFF141414));
+    final sheet = const ui.Rect.fromLTRB(22, 22, 578, 878);
+    paper(c, sheet, t.paper, a.seed, fibres: 0.3);
+    final head = a.kana.isNotEmpty ? a.kana : a.title.toUpperCase();
+    if (head.isNotEmpty) {
+      final run = fitWidth(
+        head,
+        TypeStyle(PosterFonts.block, weight: 0.22, tracking: 0.3),
+        488,
+        aspect: 1.05,
+        maxDot: 14,
+      );
+      run.paint(
+        c,
+        56,
+        56 + (96 - run.inkHeight).clamp(0, 96) / 2,
+        const ui.Color(0xFF151515),
+      );
+    }
+    final ink = ui.Paint()..color = const ui.Color(0xFF151515);
+    c.drawRect(const ui.Rect.fromLTWH(56, 166, 488, 1.6), ink);
+    // The row under the rule: the latin title, then typed lines, split by
+    // little ticks, and the black bar at the right end.
+    final cells = [
+      if (a.kana.isNotEmpty && a.title.isNotEmpty) a.title,
+      ...a.lines.take(2),
+    ];
+    var x = 56.0;
+    for (final (i, s) in cells.indexed) {
+      if (i > 0) c.drawRect(ui.Rect.fromLTWH(x - 10, 172, 1, 12), ink);
+      final run = TypeRun(s, _smallType(1.1));
+      run.paint(c, x, 174, const ui.Color(0xFF151515));
+      x += 150;
+    }
+    c.drawRect(const ui.Rect.fromLTWH(470, 173, 74, 8), ink);
+    drawPhoto(c, shot);
+    if (a.design.year.isNotEmpty) {
+      paintLeft(
+        c,
+        a.design.year,
+        _smallType(1),
+        56,
+        854,
+        const ui.Color(0xFF151515),
+      );
+    }
+  }
+}
+
+// ---------------------------------------------------------------- 5
+
+/// The car magazine cover: a masthead across the top, cars at angles
+/// down a night sky over a speed burst, the headline (kana) big and
+/// outlined in two colours, the issue number by it, a list of typed lines
+/// down the left.
+class CarMag extends PosterPainter {
+  const CarMag();
+
+  @override
+  LayoutPlan get plan => const LayoutPlan(
+    cars: [
+      ShotView(0.75, -0.3, fov: 24),
+      ShotView(-0.9, -0.28, fov: 24),
+      ShotView(0.65, -0.32, fov: 24),
+      ShotView(-0.6, -0.3, fov: 24),
+    ],
+  );
+
+  @override
+  ui.Rect get photo => const ui.Rect.fromLTRB(14, 126, 586, 886);
+
+  @override
+  void paintPhoto(ui.Canvas c, PosterArt a) {
+    final t = a.theme;
+    final r = photo;
+    if (a.picture != null) {
+      drawCover(c, a.picture!, r);
+    } else {
+      c.drawRect(
+        r,
+        ui.Paint()
+          ..shader = ui.Gradient.radial(
+            ui.Offset(r.center.dx + 40, r.top + r.height * 0.55),
+            r.height * 0.75,
+            [mix(t.accent, t.deep, 0.35), mix(t.deep, _black, 0.2)],
+          ),
+      );
+      final rnd = math.Random(a.seed);
+      final s = ui.Paint();
+      for (var i = 0; i < 120; i++) {
+        s.color = _white.withValues(alpha: 0.2 + rnd.nextDouble() * 0.6);
+        c.drawCircle(
+          ui.Offset(
+            r.left + rnd.nextDouble() * r.width,
+            r.top + rnd.nextDouble() * r.height,
+          ),
+          0.5 + math.pow(rnd.nextDouble(), 4) * 1.8,
+          s,
+        );
+      }
+    }
+    final o = ui.Offset(r.center.dx + 30, r.top + r.height * 0.48);
+    speedBurst(c, o, 520, t.pop, n: 60, seed: a.seed);
+    speedBurst(c, o, 420, _white, n: 26, seed: a.seed + 1);
+    // The cars, zigzagging down, the first the biggest.
+    const boxes = [
+      ui.Rect.fromLTRB(230, 130, 580, 330),
+      ui.Rect.fromLTRB(20, 440, 330, 620),
+      ui.Rect.fromLTRB(300, 520, 580, 700),
+      ui.Rect.fromLTRB(110, 690, 380, 870),
+    ];
+    for (final (i, car) in a.cars.take(4).indexed) {
+      final cr = fitIn(car, boxes[i]);
+      c.drawImageRect(
+        car.image,
+        ui.Rect.fromLTWH(
+          0,
+          0,
+          car.image.width.toDouble(),
+          car.image.height.toDouble(),
+        ),
+        cr.shift(const ui.Offset(5, 7)),
+        flat(_black.withValues(alpha: 0.35)),
+      );
+      drawCut(c, car, cr);
+    }
+  }
+
+  @override
+  void paintPoster(ui.Canvas c, PosterArt a, ui.Image shot) {
+    final t = a.theme;
+    paper(c, posterRect, mix(t.paper, t.pop, 0.12), a.seed, fibres: 0.6);
+    drawPhoto(c, shot);
+    if (a.title.isNotEmpty) {
+      final mast = fitWidth(
+        a.title.toUpperCase(),
+        TypeStyle(PosterFonts.block, weight: 0.2, tracking: 0.2),
+        a.title.length <= 3 ? 260 : 400,
+        aspect: 1.1,
+        maxDot: 12,
+      );
+      outlined(c, mast, 20, 22, t.paper, t.deep, 2.4);
+      if (a.design.tagline.isNotEmpty) {
+        paintLeft(
+          c,
+          a.design.tagline,
+          _smallType(1.2),
+          20,
+          22 + mast.inkHeight + 8,
+          t.deep,
+        );
+      }
+    }
+    // The headline: the kana, big, filled and twice outlined, tilted up.
+    if (a.kana.isNotEmpty) {
+      final head = fitWidth(
+        a.kana,
+        TypeStyle(PosterFonts.block, weight: 0.24, tracking: 0.4),
+        430,
+        aspect: 1.2,
+        maxDot: 11,
+      );
+      c.save();
+      c.translate(40, 318);
+      c.rotate(-0.06);
+      outlined(c, head, 0, 0, t.pop, _white, 7);
+      outlined(c, head, 0, 0, t.pop, t.accent, 3.5);
+      c.restore();
+      if (a.design.year.isNotEmpty) {
+        final n = fitWidth(
+          a.design.year,
+          TypeStyle(PosterFonts.block, weight: 0.15),
+          70,
+          aspect: 1.6,
+          maxDot: 7,
+        );
+        n.paint(c, 500, 300, t.paper);
+      }
+    }
+    var y = 420.0;
+    for (final l in a.lines.take(8)) {
+      paintLeft(c, l, _smallType(1.25, weight: 0.05), 26, y, _white);
+      y += 18;
+    }
+    printWear(c, posterRect, a.seed, paper: t.paper, amount: 0.5);
+    grain(c, posterRect, a.seed, amount: 1.2);
+  }
+}
+
+// ---------------------------------------------------------------- 6
+
+/// The band photo: the title tall and condensed across the whole top in a
+/// bright ink, the band posed in front of a big sky, one crouched close
+/// in front and cut off by the bottom edge, the others standing behind,
+/// seen a little from below.
+class BandPhoto extends PosterPainter {
+  const BandPhoto();
+
+  @override
+  LayoutPlan get plan => const LayoutPlan(
+    cast: [
+      CastShot('crouch', ShotView(0.2, 0.06, fov: 26)),
+      CastShot('stand', ShotView(0.45, 0.1, fov: 26)),
+      CastShot('think', ShotView(-0.5, 0.1, fov: 26)),
+    ],
+  );
+
+  @override
+  ui.Rect get photo => posterRect;
+
+  @override
+  void paintPhoto(ui.Canvas c, PosterArt a) {
+    final t = a.theme;
+    if (a.picture != null) {
+      drawCover(c, a.picture!, posterRect);
+    } else {
+      final sky = mix(const ui.Color(0xFF2F6FD8), t.accent, 0.15);
+      vertical(
+        c,
+        posterRect,
+        [
+          mix(sky, _black, 0.25),
+          sky,
+          mix(sky, _white, 0.55),
+          mix(t.pop, const ui.Color(0xFFB89A6A), 0.6),
+        ],
+        [0, 0.4, 0.68, 0.7],
+      );
+      cloud(c, const ui.Offset(120, 300), 220, alpha: 0.5);
+      cloud(c, const ui.Offset(470, 420), 260, alpha: 0.4);
+      // Dry ground: a band of warm dirt with texture.
+      final ground = const ui.Rect.fromLTRB(0, 630, 600, 900);
+      vertical(c, ground, [
+        const ui.Color(0xFFB89A6A),
+        const ui.Color(0xFF7A5E3E),
+      ]);
+      grain(
+        c,
+        ground,
+        a.seed + 4,
+        amount: 4,
+        light: const ui.Color(0xFFE8D2A8),
+      );
+    }
+    // Back row first, then the one in front, big and cut by the edge.
+    final n = a.cast.length;
+    final back = [
+      if (n > 1) (a.cast[1], const ui.Offset(190, 760)),
+      if (n > 2) (a.cast[2], const ui.Offset(450, 740)),
+    ];
+    for (final (fig, foot) in back) {
+      drawCut(c, fig, placeAt(fig, foot, 560));
+    }
+    if (n > 0) {
+      final fig = a.cast.first;
+      drawCut(
+        c,
+        fig,
+        placeAt(fig, ui.Offset(n == 1 ? 300 : 330, 1040), n == 1 ? 820 : 640),
+      );
+    }
+    // Warm sun on everything.
+    c.drawRect(
+      posterRect,
+      ui.Paint()
+        ..shader = ui.Gradient.radial(const ui.Offset(560, 120), 700, [
+          const ui.Color(0x33FFE6A0),
+          const ui.Color(0x00FFE6A0),
+        ]),
+    );
+  }
+
+  @override
+  void paintPoster(ui.Canvas c, PosterArt a, ui.Image shot) {
+    final t = a.theme;
+    drawPhoto(c, shot);
+    if (a.title.isNotEmpty) {
+      final run = fitWidth(
+        a.title.toUpperCase(),
+        TypeStyle(PosterFonts.tall, weight: 0.34, tracking: 1.6),
+        556,
+        aspect: 3.1,
+        maxDot: 9,
+      );
+      run.paint(
+        c,
+        300 - run.width / 2 + 3,
+        26 + 4,
+        _black.withValues(alpha: 0.25),
+      );
+      run.paint(c, 300 - run.width / 2, 26, t.pop);
+    }
+    final small = [
+      if (a.design.tagline.isNotEmpty) a.design.tagline,
+      ...a.lines,
+    ];
+    var y = 880.0 - small.length * 15;
+    for (final l in small) {
+      final r = TypeRun(l, _smallType(1.2, weight: 0.05));
+      r.paint(c, 584 - r.width, y, _white);
+      y += 15;
+    }
+    grain(c, posterRect, a.seed, amount: 1.2);
+  }
+}
+
+// ---------------------------------------------------------------- 7
+
+/// The square photo on a light ground: a toned studio photo framed by a
+/// thin dark border, seen close through a wide lens, the title under it
+/// in bold capitals (a bigger first line, a smaller second).
+class SquarePhoto extends PosterPainter {
+  const SquarePhoto();
+
+  @override
+  LayoutPlan get plan => const LayoutPlan(
+    cast: [
+      CastShot('stand', ShotView(0.05, -0.38, fov: 28)),
+      CastShot('think', ShotView(0.5, -0.38, fov: 28)),
+      CastShot('shrug', ShotView(-0.4, -0.38, fov: 28)),
+    ],
+  );
+
+  @override
+  ui.Rect get photo => const ui.Rect.fromLTRB(46, 56, 554, 564);
+
+  @override
+  void paintPhoto(ui.Canvas c, PosterArt a) {
+    final t = a.theme;
+    final r = photo;
+    if (a.picture != null) {
+      drawCover(c, a.picture!, r);
+    } else {
+      // A dim warm room seen through a wide lens: a lit arc of ceiling,
+      // walls falling away into the dark.
+      c.drawRect(r, ui.Paint()..color = mix(t.deep, t.accent, 0.2));
+      c.drawOval(
+        ui.Rect.fromCenter(
+          center: ui.Offset(r.center.dx, r.top + 40),
+          width: r.width * 1.4,
+          height: 220,
+        ),
+        ui.Paint()
+          ..shader = ui.Gradient.linear(
+            ui.Offset(0, r.top),
+            ui.Offset(0, r.top + 150),
+            [
+              mix(t.pop, const ui.Color(0xFFB07840), 0.5),
+              mix(t.deep, t.accent, 0.2),
+            ],
+          ),
+      );
+      for (var i = 0; i < 9; i++) {
+        c.drawArc(
+          ui.Rect.fromCenter(
+            center: ui.Offset(r.center.dx, r.top + 120),
+            width: r.width * 1.3,
+            height: 200 + i * 10.0,
+          ),
+          math.pi,
+          math.pi,
+          false,
+          ui.Paint()
+            ..style = ui.PaintingStyle.stroke
+            ..strokeWidth = 2
+            ..color = _black.withValues(alpha: 0.18),
+        );
+      }
+      // Lights and shapes low in front, soft (out of focus).
+      final rnd = math.Random(a.seed);
+      final b = ui.Paint()
+        ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 3);
+      for (var i = 0; i < 70; i++) {
+        b.color = [
+          t.pop,
+          t.accent,
+          _white,
+          const ui.Color(0xFF6ACB6A),
+        ][rnd.nextInt(4)].withValues(alpha: 0.35 + rnd.nextDouble() * 0.4);
+        c.drawCircle(
+          ui.Offset(
+            r.left + rnd.nextDouble() * r.width,
+            r.bottom - rnd.nextDouble() * 150,
+          ),
+          1.5 + rnd.nextDouble() * 2.5,
+          b,
+        );
+      }
+    }
+    // Leaning in close, their middles cut by a dark sill in front.
+    final n = a.cast.length;
+    const xs = [
+      [0.5],
+      [0.34, 0.66],
+      [0.22, 0.5, 0.78],
+    ];
+    for (final i in [for (var i = n - 1; i >= 0; i--) i]) {
+      final fig = a.cast[i];
+      final x = r.left + r.width * xs[n - 1][i];
+      drawCut(
+        c,
+        fig,
+        placeAt(
+          fig,
+          ui.Offset(x, r.bottom + 250 - (i == 0 ? 20 : 0)),
+          600,
+          real: false,
+        ),
+      );
+    }
+    vertical(c, ui.Rect.fromLTRB(r.left, r.bottom - 130, r.right, r.bottom), [
+      mix(t.deep, _black, 0.2),
+      _black,
+    ]);
+    // Cross-processed tone and the wide lens's dark corners.
+    c.drawRect(
+      r,
+      ui.Paint()
+        ..color = mix(
+          t.pop,
+          const ui.Color(0xFF6A8A20),
+          0.5,
+        ).withValues(alpha: 0.16),
+    );
+    vignette(c, r, alpha: 0.6);
+  }
+
+  @override
+  void paintPoster(ui.Canvas c, PosterArt a, ui.Image shot) {
+    final t = a.theme;
+    paper(c, posterRect, mix(t.paper, _white, 0.4), a.seed, fibres: 0.25);
+    c.drawRRect(
+      ui.RRect.fromRectAndRadius(photo.inflate(4), const ui.Radius.circular(6)),
+      ui.Paint()..color = const ui.Color(0xFF111111),
+    );
+    c.save();
+    c.clipRRect(ui.RRect.fromRectAndRadius(photo, const ui.Radius.circular(4)));
+    drawPhoto(c, shot);
+    c.restore();
+    if (a.title.isNotEmpty) {
+      final words = a.title.toUpperCase().split(RegExp(r'\s+'));
+      final split = words.length > 2
+          ? (words.length / 2).floor()
+          : (words.length > 1 ? 1 : words.length);
+      final first = words.take(split).join(' '),
+          second = words.skip(split).join(' ');
+      final big = fitWidth(
+        first,
+        TypeStyle(PosterFonts.block, weight: 0.12),
+        300,
+        aspect: 1.15,
+        maxDot: 7.5,
+      );
+      big.paint(c, 300 - big.width / 2, 640, t.deep);
+      var y = 640 + big.inkHeight + 8;
+      if (second.isNotEmpty) {
+        final small = TypeRun(
+          second,
+          big.style.sized(big.style.dotW * 0.62, big.style.h * 0.62),
+        );
+        small.paint(c, 300 - small.width / 2, y, t.deep);
+        y += small.inkHeight;
+      }
+      _centredLines(
+        c,
+        a.lines,
+        300,
+        y + 26,
+        _smallType(1.1),
+        t.deep,
+        gap: 4,
+        maxWidth: 480,
+      );
+    }
+    if (a.design.year.isNotEmpty) {
+      paintLeft(c, a.design.year, _smallType(0.9), 20, 880, t.deep);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- 8
+
+/// The gig flyer: two panels. On the left the art: a hot sky with falling
+/// streaks, the figure from below and behind, the title in a fat comic
+/// face with a hard drop shade. On the right a pale sheet: the title
+/// again, smaller, then the typed lines down it as a list of nights and
+/// acts: date lines on coloured bands, act lines big, stars between,
+/// the tagline boxed at the foot and the year in a box (folded in from
+/// the wall of gig flyers).
+class GigFlyer extends PosterPainter {
+  const GigFlyer();
+
+  @override
+  LayoutPlan get plan => const LayoutPlan(
+    cast: [CastShot('point', ShotView(math.pi * 0.82, 0.18, fov: 26))],
+  );
+
+  @override
+  ui.Rect get photo => const ui.Rect.fromLTRB(0, 0, 300, 900);
+
+  @override
+  void paintPhoto(ui.Canvas c, PosterArt a) {
+    final t = a.theme;
+    final r = photo;
+    if (a.picture != null) {
+      drawCover(c, a.picture!, r);
+    } else {
+      vertical(
+        c,
+        r,
+        [t.accent, mix(t.accent, t.pop, 0.55), t.pop],
+        [0, 0.5, 1],
+      );
+      // Falling streaks, each a blazing head with a trail.
+      final rnd = math.Random(a.seed + 5);
+      for (var i = 0; i < 5; i++) {
+        final head = ui.Offset(
+          60 + rnd.nextDouble() * 220,
+          160 + rnd.nextDouble() * 280,
+        );
+        final tail = head.translate(
+          -90 - rnd.nextDouble() * 60,
+          -120 - rnd.nextDouble() * 60,
+        );
+        for (var k = 0; k < 7; k++) {
+          c.drawLine(
+            head.translate(k * 3.0 - 9, -k * 1.5 + 4),
+            tail.translate(k * 3.0 - 9, -k * 1.5 + 4),
+            ui.Paint()
+              ..strokeWidth = 1.4
+              ..shader = ui.Gradient.linear(head, tail, [
+                mix(t.accent, t.deep, 0.3),
+                mix(t.accent, t.deep, 0.3).withValues(alpha: 0),
+              ]),
+          );
+        }
+        c.drawCircle(
+          head,
+          14 + rnd.nextDouble() * 8,
+          ui.Paint()..color = mix(t.accent, t.deep, 0.2),
+        );
+      }
+    }
+    if (a.cast.isNotEmpty) {
+      final fig = a.cast.first;
+      final rr = placeAt(fig, const ui.Offset(170, 1080), 760, real: false);
+      drawEdged(
+        c,
+        fig,
+        rr,
+        width: 3,
+        color: t.deep,
+        paint: tinted(t.pop, 0.25),
+      );
+    }
+  }
+
+  @override
+  void paintPoster(ui.Canvas c, PosterArt a, ui.Image shot) {
+    final t = a.theme;
+    final right = const ui.Rect.fromLTRB(300, 0, 600, 900);
+    paper(c, right, mix(t.top, t.pop, 0.1), a.seed, fibres: 0.4);
+    drawPhoto(c, shot);
+    if (a.title.isNotEmpty) {
+      final big = fitWidth(
+        a.title.toLowerCase(),
+        TypeStyle(PosterFonts.comic, weight: 0.32, tracking: 0.3),
+        262,
+        aspect: 1.1,
+        maxDot: 9,
+      );
+      outlined(
+        c,
+        big,
+        150 - big.width / 2,
+        34,
+        t.top,
+        t.deep,
+        2.5,
+        shadow: const ui.Offset(5, 5),
+      );
+      final small = fitWidth(
+        a.title.toLowerCase(),
+        TypeStyle(PosterFonts.comic, weight: 0.32, tracking: 0.3),
+        240,
+        aspect: 1.1,
+        maxDot: 6,
+      );
+      outlined(
+        c,
+        small,
+        450 - small.width / 2,
+        26,
+        t.accent,
+        t.deep,
+        1.5,
+        shadow: const ui.Offset(3, 3),
+      );
+    }
+    // The list: alternating date bands and big act lines.
+    var y = 112.0;
+    final lines = a.lines;
+    for (final (i, l) in lines.indexed) {
+      if (y > 800) break;
+      if (i.isEven) {
+        final band = ui.RRect.fromRectAndRadius(
+          ui.Rect.fromLTWH(316, y, 268, 20),
+          const ui.Radius.circular(10),
+        );
+        c.drawRRect(band, ui.Paint()..color = t.accent);
+        _centredLines(
+          c,
+          [l.toUpperCase()],
+          450,
+          y + 5,
+          _smallType(1.15, weight: 0.12),
+          t.top,
+          maxWidth: 250,
+        );
+        y += 28;
+      } else {
+        final run = fitWidth(
+          l.toUpperCase(),
+          TypeStyle(PosterFonts.block, weight: 0.12),
+          258,
+          aspect: 1.2,
+          maxDot: 3.4,
+        );
+        run.paint(c, 450 - run.width / 2, y, t.deep);
+        y += run.inkHeight + 10;
+        if (i + 1 < lines.length) {
+          star(c, ui.Offset(450, y + 4), 5, t.accent);
+          y += 16;
+        }
+      }
+    }
+    final tag = a.design.tagline.trim();
+    if (tag.isNotEmpty) {
+      final box = ui.Rect.fromLTRB(320, 820, 580, 846);
+      c.drawRect(box, ui.Paint()..color = t.deep);
+      _centredLines(
+        c,
+        [tag.toUpperCase()],
+        450,
+        827,
+        _smallType(1.2, weight: 0.12),
+        t.top,
+        maxWidth: 240,
+      );
+    }
+    if (a.design.year.isNotEmpty) {
+      final r = TypeRun(a.design.year, _smallType(1.4, weight: 0.1));
+      final box = ui.Rect.fromLTWH(580 - r.width - 12, 856, r.width + 12, 22);
+      c.drawRect(
+        box,
+        ui.Paint()
+          ..style = ui.PaintingStyle.stroke
+          ..strokeWidth = 1.6
+          ..color = t.deep,
+      );
+      r.paint(c, box.left + 6, box.top + 5, t.deep);
+    }
+    // A fold between the panels.
+    c.drawLine(
+      const ui.Offset(300, 0),
+      const ui.Offset(300, 900),
+      ui.Paint()
+        ..color = t.deep
+        ..strokeWidth = 2,
+    );
+    printWear(c, posterRect, a.seed, paper: t.top, amount: 0.4);
+    grain(c, posterRect, a.seed, amount: 1);
+  }
+}
+
+// ---------------------------------------------------------------- 9
+
+/// The cut-out burst: quote lines white on black over the top, one
+/// figure cut out with a white edge in front of a burst of fine lines
+/// coloured in rings, over a street at the bottom; the title in heavy
+/// capitals on a solid colour bar along the foot.
+class Burst extends PosterPainter {
+  const Burst();
+
+  @override
+  LayoutPlan get plan => const LayoutPlan(
+    cast: [CastShot('shrug', ShotView(0.15, 0.02, fov: 26))],
+  );
+
+  static const _bar = 832.0;
+
+  @override
+  ui.Rect get photo => const ui.Rect.fromLTRB(0, 0, 600, _bar);
+
+  double _top(PosterArt a) => a.lines.isEmpty ? 0 : 26.0 + a.lines.length * 24;
+
+  @override
+  void paintPhoto(ui.Canvas c, PosterArt a) {
+    final t = a.theme;
+    final top = _top(a);
+    final o = ui.Offset(300, top + 300);
+    c.drawRect(
+      photo,
+      ui.Paint()..color = mix(t.deep, const ui.Color(0xFF103020), 0.3),
+    );
+    // The burst: fine lines in coloured rings.
+    final rings = [
+      t.pop,
+      mix(t.pop, t.accent, 0.5),
+      t.accent,
+      const ui.Color(0xFF3060E0),
+      const ui.Color(0xFF7A3CC8),
+    ];
+    radialBurst(
+      c,
+      o,
+      30,
+      520,
+      220,
+      rings,
+      width: 1.3,
+      seed: a.seed,
+      jitter: 0.01,
+    );
+    // A street along the bottom: road, kerbs, low buildings and trees.
+    final st = ui.Rect.fromLTRB(0, 610, 600, _bar);
+    if (a.picture != null) {
+      drawCover(c, a.picture!, st);
+    } else {
+      final rnd = math.Random(a.seed + 3);
+      var x = -10.0;
+      while (x < 600) {
+        final w = 40 + rnd.nextDouble() * 70, h = 30 + rnd.nextDouble() * 60;
+        final col = [
+          const ui.Color(0xFFD8C8A8),
+          const ui.Color(0xFFB8C4C8),
+          const ui.Color(0xFFC89A80),
+        ][rnd.nextInt(3)];
+        c.drawRect(
+          ui.Rect.fromLTWH(x, 690 - h, w, h + 2),
+          ui.Paint()..color = col,
+        );
+        for (var wx = x + 5; wx < x + w - 8; wx += 12) {
+          c.drawRect(
+            ui.Rect.fromLTWH(wx, 690 - h + 8, 6, 8),
+            ui.Paint()..color = const ui.Color(0xFF4A5560),
+          );
+        }
+        x += w;
+      }
+      final tree = ui.Paint()..color = const ui.Color(0xFF3E6A30);
+      for (final tx in <double>[40, 470, 545]) {
+        c.drawCircle(ui.Offset(tx, 650), 30, tree);
+        c.drawCircle(ui.Offset(tx + 18, 665), 24, tree);
+      }
+      vertical(c, ui.Rect.fromLTRB(0, 690, 600, _bar), [
+        const ui.Color(0xFF8A9098),
+        const ui.Color(0xFF5A6068),
+      ]);
+      c.drawPath(
+        ui.Path()
+          ..moveTo(300, 690)
+          ..lineTo(306, 690)
+          ..lineTo(360, _bar)
+          ..lineTo(340, _bar)
+          ..close(),
+        ui.Paint()..color = const ui.Color(0xFFE8D070),
+      );
+      c.drawRect(
+        const ui.Rect.fromLTWH(0, 688, 600, 4),
+        ui.Paint()..color = const ui.Color(0xFFB0B4B0),
+      );
+    }
+    if (a.cast.isNotEmpty) {
+      final fig = a.cast.first;
+      final rr = placeAt(
+        fig,
+        const ui.Offset(300, _bar + 200),
+        720,
+        real: false,
+      );
+      drawEdged(c, fig, rr, width: 4.5, paint: tinted(t.accent, 0.3));
+    }
+  }
+
+  @override
+  void paintPoster(ui.Canvas c, PosterArt a, ui.Image shot) {
+    final t = a.theme;
+    drawPhoto(c, shot);
+    final top = _top(a);
+    if (top > 0) {
+      c.drawRect(ui.Rect.fromLTRB(0, 0, 600, top), ui.Paint()..color = _black);
+      _centredLines(
+        c,
+        a.lines.map((l) => l.toUpperCase()).toList(),
+        300,
+        16,
+        _smallType(1.7, weight: 0.2),
+        _white,
+        gap: 6,
+        maxWidth: 560,
+      );
+    }
+    c.drawRect(
+      const ui.Rect.fromLTRB(0, _bar, 600, 900),
+      ui.Paint()..color = t.pop,
+    );
+    if (a.title.isNotEmpty) {
+      final run = fitWidth(
+        a.title.toUpperCase(),
+        TypeStyle(PosterFonts.block, weight: 0.16, tracking: 0.5),
+        400,
+        aspect: 1.1,
+        maxDot: 5.6,
+      );
+      run.paint(c, 300 - run.width / 2, _bar + 10, _black);
+    }
+    final small = [
+      if (a.design.tagline.isNotEmpty) a.design.tagline,
+      if (a.design.year.isNotEmpty) a.design.year,
+    ];
+    if (small.isNotEmpty) {
+      _centredLines(
+        c,
+        [small.join('   ')],
+        300,
+        884,
+        _smallType(0.9),
+        _black,
+        maxWidth: 560,
+      );
+    }
+    grain(c, posterRect, a.seed, amount: 1);
+  }
+}
+
+// ---------------------------------------------------------------- 10
+
+/// The painted duo: two figures dancing face to face on a flat warm wall
+/// over a pale floor, soft shadows, a painted finish (soft edges, brush
+/// marks), a thin black frame. No words at all.
+class PaintedDuo extends PosterPainter {
+  const PaintedDuo();
+
+  @override
+  LayoutPlan get plan => const LayoutPlan(
+    cast: [
+      CastShot('runningMan', ShotView(-1.05, -0.08, fov: 26)),
+      CastShot('dance', ShotView(1.1, -0.08, fov: 26)),
+    ],
+  );
+
+  @override
+  ui.Rect get photo => const ui.Rect.fromLTRB(16, 16, 584, 884);
+
+  @override
+  void paintPhoto(ui.Canvas c, PosterArt a) {
+    final t = a.theme;
+    final r = photo;
+    const floor = 650.0;
+    if (a.picture != null) {
+      drawCover(c, a.picture!, r);
+    } else {
+      c.drawRect(
+        ui.Rect.fromLTRB(r.left, r.top, r.right, floor),
+        ui.Paint()..color = t.pop,
+      );
+      final rnd = math.Random(a.seed);
+      final blot = ui.Paint()
+        ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 16);
+      for (var i = 0; i < 40; i++) {
+        blot.color = (rnd.nextBool() ? _white : t.accent).withValues(
+          alpha: 0.05 + rnd.nextDouble() * 0.07,
+        );
+        c.drawCircle(
+          ui.Offset(
+            r.left + rnd.nextDouble() * r.width,
+            r.top + rnd.nextDouble() * (floor - r.top),
+          ),
+          20 + rnd.nextDouble() * 50,
+          blot,
+        );
+      }
+      c.drawRect(
+        ui.Rect.fromLTRB(r.left, floor - 8, r.right, floor),
+        ui.Paint()..color = mix(t.accent, t.deep, 0.4),
+      );
+      vertical(c, ui.Rect.fromLTRB(r.left, floor, r.right, r.bottom), [
+        mix(t.paper, t.accent, 0.12),
+        t.paper,
+      ]);
+      // A pale ring painted on the floor between them.
+      c.drawOval(
+        ui.Rect.fromCenter(
+          center: const ui.Offset(300, 770),
+          width: 260,
+          height: 56,
+        ),
+        ui.Paint()..color = mix(t.paper, t.deep, 0.25).withValues(alpha: 0.6),
+      );
+      c.drawOval(
+        ui.Rect.fromCenter(
+          center: const ui.Offset(300, 770),
+          width: 120,
+          height: 24,
+        ),
+        ui.Paint()..color = mix(t.paper, t.accent, 0.4).withValues(alpha: 0.5),
+      );
+    }
+    const feet = [ui.Offset(190, 760), ui.Offset(420, 780)];
+    for (final (i, fig) in a.cast.take(2).indexed) {
+      final f = a.cast.length == 1 ? const ui.Offset(300, 770) : feet[i];
+      final rr = placeAt(fig, f, 470);
+      footShadow(c, f, 130, alpha: 0.25);
+      // Painted: a soft under-copy, then the figure.
+      drawCut(
+        c,
+        fig,
+        rr,
+        paint: ui.Paint()
+          ..imageFilter = ui.ImageFilter.blur(sigmaX: 2.2, sigmaY: 2.2),
+      );
+      drawCut(
+        c,
+        fig,
+        rr,
+        paint: ui.Paint()..color = const ui.Color(0xDDFFFFFF),
+      );
+    }
+    // Brush marks over everything.
+    final rnd = math.Random(a.seed + 77);
+    final stroke = ui.Paint()
+      ..strokeCap = ui.StrokeCap.round
+      ..strokeWidth = 3;
+    for (var i = 0; i < 1600; i++) {
+      final p = ui.Offset(
+        r.left + rnd.nextDouble() * r.width,
+        r.top + rnd.nextDouble() * r.height,
+      );
+      final ang = -0.5 + rnd.nextDouble() * 0.4;
+      stroke
+        ..strokeWidth = 1.5 + rnd.nextDouble() * 3
+        ..color = (rnd.nextBool() ? _white : _black).withValues(
+          alpha: 0.025 + rnd.nextDouble() * 0.03,
+        );
+      c.drawLine(
+        p,
+        p.translate(math.cos(ang) * 14, math.sin(ang) * 14),
+        stroke,
+      );
+    }
+  }
+
+  @override
+  void paintPoster(ui.Canvas c, PosterArt a, ui.Image shot) {
+    c.drawRect(posterRect, ui.Paint()..color = const ui.Color(0xFF1A1A1A));
+    drawPhoto(c, shot);
+  }
+}
+
+// ---------------------------------------------------------------- 11
+
+/// The walk-out: names along the top, the title in a band of distressed
+/// stencil capitals between rough rules across the middle of a hazy low
+/// sun, three figures walking out at the viewer in front of a car with
+/// palms on the horizon, the tagline under them in the strong colour.
+class WalkOut extends PosterPainter {
+  const WalkOut();
+
+  @override
+  LayoutPlan get plan => const LayoutPlan(
+    cast: [
+      CastShot('walk', ShotView(0.15, 0.05, fov: 26)),
+      CastShot('walk', ShotView(0.0, 0.05, fov: 26)),
+      CastShot('walk', ShotView(-0.15, 0.05, fov: 26)),
+    ],
+    cars: [ShotView(math.pi + 0.2, -0.04, fov: 24)],
+  );
+
+  @override
+  ui.Rect get photo => posterRect;
+
+  @override
+  void paintPhoto(ui.Canvas c, PosterArt a) {
+    final t = a.theme;
+    const hz = 610.0;
+    if (a.picture != null) {
+      drawCover(c, a.picture!, posterRect);
+    } else {
+      vertical(
+        c,
+        const ui.Rect.fromLTRB(0, 0, 600, hz),
+        [
+          mix(t.pop, t.accent, 0.35),
+          mix(t.pop, _white, 0.25),
+          mix(t.pop, _white, 0.7),
+        ],
+        [0, 0.6, 1],
+      );
+      c.drawCircle(
+        const ui.Offset(300, 520),
+        260,
+        ui.Paint()
+          ..shader = ui.Gradient.radial(const ui.Offset(300, 520), 260, [
+            _white.withValues(alpha: 0.7),
+            _white.withValues(alpha: 0),
+          ]),
+      );
+      vertical(c, const ui.Rect.fromLTRB(0, hz, 600, 900), [
+        mix(t.pop, const ui.Color(0xFFD8B880), 0.6),
+        mix(const ui.Color(0xFFC8A060), t.accent, 0.2),
+      ]);
+      final haze = mix(t.accent, t.deep, 0.3).withValues(alpha: 0.55);
+      for (final (x, h) in [
+        (40.0, 120.0),
+        (80.0, 90.0),
+        (510.0, 110.0),
+        (560.0, 80.0),
+      ]) {
+        palm(c, ui.Offset(x, hz + 4), h, haze);
+      }
+    }
+    if (a.cars.isNotEmpty) {
+      final car = a.cars.first;
+      final cr = fitIn(
+        car,
+        const ui.Rect.fromLTRB(170, 470, 430, 660),
+        alignY: 1,
+      );
+      footShadow(
+        c,
+        ui.Offset(cr.center.dx, cr.bottom - 4),
+        cr.width * 1.05,
+        alpha: 0.35,
+      );
+      drawCut(c, car, cr);
+    }
+    final n = a.cast.length;
+    final feet = switch (n) {
+      1 => const [ui.Offset(300, 870)],
+      2 => const [ui.Offset(170, 880), ui.Offset(430, 880)],
+      _ => const [
+        ui.Offset(110, 885),
+        ui.Offset(300, 830),
+        ui.Offset(490, 885),
+      ],
+    };
+    final order = n == 3 ? [1, 0, 2] : List.generate(n, (i) => i);
+    for (final i in order) {
+      final fig = a.cast[i];
+      final back = n == 3 && i == 1;
+      footShadow(c, feet[i], 100, alpha: 0.3);
+      drawCut(c, fig, placeAt(fig, feet[i], back ? 300 : 360));
+    }
+    // The low sun's warm haze over it all.
+    c.drawRect(posterRect, ui.Paint()..color = t.pop.withValues(alpha: 0.12));
+  }
+
+  @override
+  void paintPoster(ui.Canvas c, PosterArt a, ui.Image shot) {
+    final t = a.theme;
+    drawPhoto(c, shot);
+    // Names across the top.
+    final names = a.lines.take(3).toList();
+    if (names.isNotEmpty) {
+      final w = 560 / names.length;
+      for (final (i, nm) in names.indexed) {
+        final run = fitWidth(
+          nm.toUpperCase(),
+          TypeStyle(PosterFonts.block, weight: 0.1, tracking: 0.4),
+          w - 20,
+          aspect: 1.15,
+          maxDot: 3.4,
+        );
+        run.paint(c, 20 + w * i + (w - run.width) / 2, 26, t.deep);
+      }
+    }
+    if (a.design.tagline.isNotEmpty) {
+      final tag = fitWidth(
+        a.design.tagline.toUpperCase(),
+        TypeStyle(PosterFonts.block, weight: 0.12, tracking: 0.4),
+        340,
+        aspect: 1.1,
+        maxDot: 3,
+      );
+      tag.paint(c, 300 - tag.width / 2, 92, t.accent);
+    }
+    if (a.title.isNotEmpty) {
+      const band = ui.Rect.fromLTRB(26, 150, 574, 270);
+      c.saveLayer(band.inflate(20), ui.Paint());
+      final rough = ui.Paint()..color = t.deep;
+      c.drawRect(
+        ui.Rect.fromLTRB(band.left, band.top, band.right, band.top + 9),
+        rough,
+      );
+      c.drawRect(
+        ui.Rect.fromLTRB(band.left, band.bottom - 9, band.right, band.bottom),
+        rough,
+      );
+      final run = fitWidth(
+        a.title.toUpperCase(),
+        TypeStyle(PosterFonts.block, weight: 0.1, tracking: 0.6, smooth: false),
+        520,
+        aspect: 1.3,
+        maxDot: 10,
+      );
+      run.paint(
+        c,
+        300 - run.width / 2,
+        band.center.dy - run.inkHeight / 2,
+        t.deep,
+      );
+      distress(c, band.inflate(6), a.seed, amount: 0.45);
+      c.restore();
+    }
+    final more = a.lines.skip(3).toList();
+    if (more.isNotEmpty) {
+      _centredLines(
+        c,
+        more,
+        300,
+        862 - more.length * 11,
+        _smallType(0.95),
+        _white,
+        gap: 2,
+        maxWidth: 560,
+      );
+    }
+    grain(c, posterRect, a.seed, amount: 1.3);
+  }
+}
+
+// ---------------------------------------------------------------- 12
+
+/// The skate magazine cover: the masthead huge across the top, leaning
+/// forward, a rider caught in the air over a big steel ledge on a bridge
+/// in the mist, the city faint beyond, the issue number by the masthead.
+class SkateMag extends PosterPainter {
+  const SkateMag();
+
+  @override
+  LayoutPlan get plan => const LayoutPlan(
+    rider: CastShot('crouch', ShotView(0.7, -0.08, fov: 26)),
+  );
+
+  @override
+  ui.Rect get photo => posterRect;
+
+  @override
+  void paintPhoto(ui.Canvas c, PosterArt a) {
+    if (a.picture != null) {
+      drawCover(c, a.picture!, posterRect);
+    } else {
+      vertical(
+        c,
+        posterRect,
+        [
+          const ui.Color(0xFFD9DCDD),
+          const ui.Color(0xFFC4C8CA),
+          const ui.Color(0xFF8E9295),
+        ],
+        [0, 0.55, 1],
+      );
+      // The city, faint in the mist.
+      skyline(
+        c,
+        posterRect,
+        520,
+        60,
+        const ui.Color(0xFFB4B9BC),
+        const ui.Color(0xFFB4B9BC),
+        a.seed,
+        windows: 0,
+      );
+      // The bridge: a tower, its cables, the deck running off.
+      final steel = ui.Paint()..color = const ui.Color(0xFF8A9094);
+      c.drawRect(const ui.Rect.fromLTRB(400, 150, 414, 560), steel);
+      c.drawRect(const ui.Rect.fromLTRB(456, 160, 470, 570), steel);
+      for (final y in <double>[180, 300, 420]) {
+        c.drawRect(ui.Rect.fromLTRB(400, y, 470, y + 10), steel);
+      }
+      final cable = ui.Paint()
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = const ui.Color(0xFF7A8084);
+      c.drawPath(
+        ui.Path()
+          ..moveTo(100, 470)
+          ..quadraticBezierTo(260, 480, 407, 160),
+        cable,
+      );
+      c.drawPath(
+        ui.Path()
+          ..moveTo(462, 165)
+          ..quadraticBezierTo(540, 380, 640, 420),
+        cable,
+      );
+      for (var x = 140.0; x < 400; x += 22) {
+        final y = 470 - math.pow((x - 100) / 307, 2) * 310;
+        c.drawLine(
+          ui.Offset(x, y.toDouble()),
+          ui.Offset(x, 545),
+          cable..strokeWidth = 0.8,
+        );
+      }
+      cable.strokeWidth = 2;
+      // The road deck and its lanes.
+      c.drawPath(
+        ui.Path()
+          ..moveTo(0, 900)
+          ..lineTo(600, 900)
+          ..lineTo(600, 600)
+          ..lineTo(430, 545)
+          ..lineTo(300, 548)
+          ..close(),
+        ui.Paint()..color = const ui.Color(0xFF6E7276),
+      );
+      final lane = ui.Paint()..color = const ui.Color(0xFFDADADA);
+      for (var i = 0; i < 6; i++) {
+        final y = 560 + i * i * 9.0;
+        c.drawRect(
+          ui.Rect.fromLTWH(440 + i * 14.0, y, 2 + i * 0.6, 6 + i * 3.0),
+          lane,
+        );
+      }
+      // The ledge: a big steel wedge with ribs and rivets, front left.
+      final wedge = ui.Path()
+        ..moveTo(30, 900)
+        ..lineTo(70, 520)
+        ..lineTo(170, 500)
+        ..lineTo(300, 900)
+        ..close();
+      c.drawPath(wedge, ui.Paint()..color = const ui.Color(0xFF9CA2A6));
+      c.drawPath(
+        ui.Path()
+          ..moveTo(170, 500)
+          ..lineTo(300, 900)
+          ..lineTo(330, 900)
+          ..lineTo(186, 498)
+          ..close(),
+        ui.Paint()..color = const ui.Color(0xFF6E7478),
+      );
+      final rib = ui.Paint()
+        ..strokeWidth = 2
+        ..color = const ui.Color(0xFF7E8488);
+      for (var k = 1; k < 6; k++) {
+        final s = k / 6;
+        c.drawLine(
+          ui.Offset(70 - 40 * s * 0 + 100 * s, 520 - 20 * s),
+          ui.Offset(30 + 270 * s, 900),
+          rib,
+        );
+      }
+      final rivet = ui.Paint()..color = const ui.Color(0xFF5E6468);
+      for (var k = 0; k < 14; k++) {
+        c.drawCircle(ui.Offset(72 + k * 7.0, 520 - k * 1.4 + 6), 1.4, rivet);
+      }
+    }
+    if (a.rider != null) {
+      final rr = fitIn(
+        a.rider!,
+        const ui.Rect.fromLTRB(20, 200, 330, 520),
+        alignY: 1,
+      );
+      drawCut(c, a.rider!, rr);
+    }
+    // Mist.
+    c.drawRect(
+      posterRect,
+      ui.Paint()
+        ..shader = ui.Gradient.linear(
+          const ui.Offset(0, 100),
+          const ui.Offset(0, 600),
+          [const ui.Color(0x55E8EAEB), const ui.Color(0x00E8EAEB)],
+        ),
+    );
+  }
+
+  @override
+  void paintPoster(ui.Canvas c, PosterArt a, ui.Image shot) {
+    final t = a.theme;
+    drawPhoto(c, shot);
+    if (a.title.isNotEmpty) {
+      final mast = fitWidth(
+        a.title.toUpperCase(),
+        TypeStyle(PosterFonts.comic, weight: 0.28, tracking: 0.2, slant: 0.18),
+        540,
+        aspect: 1.5,
+        maxDot: 14,
+      );
+      outlined(c, mast, 300 - mast.width / 2, 22, t.accent, _black, 2.6);
+      if (a.design.year.isNotEmpty) {
+        final n = TypeRun(
+          a.design.year,
+          TypeStyle(PosterFonts.block, dotW: 2.6, weight: 0.1),
+        );
+        final ctr = ui.Offset(300 + mast.width / 2 - 6, 30 + mast.inkHeight);
+        c.drawCircle(
+          ctr,
+          math.max(n.width, n.inkHeight) / 2 + 7,
+          ui.Paint()..color = _black,
+        );
+        n.paint(c, ctr.dx - n.width / 2, ctr.dy - n.inkHeight / 2, _white);
+      }
+    }
+    final small = [
+      if (a.design.tagline.isNotEmpty) a.design.tagline,
+      ...a.lines,
+    ];
+    if (small.isNotEmpty) {
+      final box = ui.Rect.fromLTRB(420, 880 - small.length * 13 - 10, 588, 888);
+      c.drawRect(box, ui.Paint()..color = _white);
+      var y = box.top + 6;
+      for (final l in small) {
+        paintLeft(c, l, _smallType(0.95), box.left + 6, y, _black);
+        y += 13;
+      }
+    }
+    grain(c, posterRect, a.seed, amount: 1.4);
+  }
+}
+
+// ---------------------------------------------------------------- 13
+
+/// The one-colour gig poster on kraft paper: everything in one ink. The
+/// name hand-lettered big and uneven across the top, the performer
+/// printed below it in the ink, the tagline in a tilted badge, the typed
+/// lines each in its own box down the right, the year boxed at the foot.
+class KraftGig extends PosterPainter {
+  const KraftGig();
+
+  @override
+  LayoutPlan get plan =>
+      const LayoutPlan(cast: [CastShot('mic', ShotView(0.3, -0.05, fov: 26))]);
+
+  @override
+  ui.Rect get photo => const ui.Rect.fromLTRB(30, 150, 400, 860);
+
+  static ui.Color _paper(PosterTheme t) =>
+      mix(const ui.Color(0xFFD8B48A), t.paint, 0.06);
+
+  @override
+  void paintPhoto(ui.Canvas c, PosterArt a) {
+    final t = a.theme;
+    final r = photo;
+    final ink = mix(t.accent, t.deep, 0.25);
+    if (a.picture != null) {
+      drawCover(c, a.picture!, r, paint: oneInk(ink, contrast: 1.8));
+    }
+    if (a.cast.isNotEmpty) {
+      final fig = a.cast.first;
+      final rr = placeAt(
+        fig,
+        ui.Offset(r.center.dx, r.bottom + 160),
+        860,
+        real: false,
+      );
+      drawCut(c, fig, rr, paint: oneInk(ink, contrast: 2.1, lift: 0.08));
+    }
+  }
+
+  @override
+  void paintPoster(ui.Canvas c, PosterArt a, ui.Image shot) {
+    final t = a.theme;
+    final ink = mix(t.accent, t.deep, 0.25);
+    paper(c, posterRect, _paper(t), a.seed, fibres: 1.4);
+    c.saveLayer(posterRect, ui.Paint()..blendMode = ui.BlendMode.multiply);
+    drawPhoto(c, shot);
+    c.restore();
+    // The name: each letter on its own, a little bigger or smaller, up or
+    // down, as if lettered by hand.
+    if (a.title.isNotEmpty) {
+      final s = a.title.toUpperCase();
+      final base = fitWidth(
+        s,
+        TypeStyle(PosterFonts.hand, weight: 0.7, tracking: 1),
+        520,
+        aspect: 1.5,
+        maxDot: 16,
+      );
+      final rnd = math.Random(a.seed + 11);
+      var x = 300 - base.width / 2;
+      for (final (i, ch) in s.runes.indexed) {
+        final k = 0.88 + rnd.nextDouble() * 0.3;
+        final g = TypeRun(
+          String.fromCharCode(ch),
+          base.style.sized(base.style.dotW * k, base.style.h * k),
+        );
+        c.save();
+        c.translate(
+          x + g.width / 2,
+          40 + base.inkHeight / 2 + (rnd.nextDouble() - 0.5) * 14,
+        );
+        c.rotate((rnd.nextDouble() - 0.5) * 0.12);
+        g.paint(c, -g.width / 2, -g.inkHeight / 2, ink);
+        c.restore();
+        x += i + 1 < base.pens.length
+            ? (base.pens[i + 1] - base.pens[i]) * base.style.dotW
+            : g.width;
+      }
+    }
+    final line = ui.Paint()
+      ..style = ui.PaintingStyle.stroke
+      ..strokeWidth = 2.2
+      ..color = ink;
+    if (a.design.tagline.isNotEmpty) {
+      final tag = fitWidth(
+        a.design.tagline.toUpperCase(),
+        TypeStyle(PosterFonts.block, weight: 0.12),
+        150,
+        aspect: 1.15,
+        maxDot: 5,
+      );
+      c.save();
+      c.translate(470, 196);
+      c.rotate(-0.08);
+      final box = ui.Rect.fromLTWH(
+        -tag.width / 2 - 10,
+        -tag.inkHeight / 2 - 8,
+        tag.width + 20,
+        tag.inkHeight + 16,
+      );
+      c.drawRect(box, line);
+      tag.paint(c, -tag.width / 2, -tag.inkHeight / 2, ink);
+      c.restore();
+    }
+    var y = 250.0;
+    for (final l in a.lines) {
+      if (y > 780) break;
+      final run = fitWidth(
+        l.toUpperCase(),
+        TypeStyle(PosterFonts.block, weight: 0.1),
+        150,
+        aspect: 1.2,
+        maxDot: 3.2,
+      );
+      final box = ui.Rect.fromLTWH(400, y, 170, run.inkHeight + 16);
+      c.drawRect(box, ui.Paint()..color = ink);
+      run.paint(c, box.left + 10, y + 8, _paper(t));
+      y += box.height + 10;
+    }
+    if (a.design.year.isNotEmpty) {
+      final run = fitWidth(
+        a.design.year.toUpperCase(),
+        TypeStyle(PosterFonts.block, weight: 0.14),
+        300,
+        aspect: 1.2,
+        maxDot: 6,
+      );
+      final box = ui.Rect.fromLTWH(
+        300 - run.width / 2 - 12,
+        812,
+        run.width + 24,
+        run.inkHeight + 18,
+      );
+      c.drawRect(box, line);
+      run.paint(c, box.left + 12, box.top + 9, ink);
+    }
+    printWear(c, posterRect, a.seed, paper: _paper(t), amount: 0.6);
+    grain(c, posterRect, a.seed, amount: 1.5);
+  }
+}

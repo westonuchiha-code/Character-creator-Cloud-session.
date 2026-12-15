@@ -1,0 +1,139 @@
+// Poster review sheets (review/posters/): MODE=keika (the first
+// showcase), layouts (every layout), akira (the big-title layout across
+// bodies, cars and colour themes).
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:car_kit/car_kit.dart';
+import 'package:character_creator/src/portraits.dart' show pngOf;
+import 'package:character_creator/src/posters/poster_design.dart';
+import 'package:character_creator/src/posters/poster_layouts.dart';
+import 'package:character_creator/src/posters/poster_render.dart';
+import 'package:character_creator/src/posters/poster_shoot.dart';
+import 'package:character_kit/facet.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const _out = '../../review/posters';
+final _mode = Platform.environment['MODE'] ?? 'keika';
+
+CharacterDesign _who(String ref) => facetBaseDesigns.firstWhere(
+  (d) => d.name.toLowerCase() == ref.toLowerCase(),
+  orElse: () => junoDesign,
+);
+
+CarDesign _car(String ref) => CarKit.presets.firstWhere(
+  (d) => d.body == ref,
+  orElse: () => CarKit.presets.firstWhere((d) => d.body == 'hotHatch'),
+);
+
+final sources = PosterSources(
+  character: _who,
+  car: _car,
+  otherCars: [for (final b in modelledBodies.keys) _car(b)],
+);
+
+const keika = PosterDesign(
+  title: 'Keika',
+  kana: 'ケイカ',
+  theme: 'orangeBlue',
+  lines: ['KEIKA', 'ケイカ'],
+  cast: [PosterCast('Juno', 'walk')],
+  car: 'hotHatch',
+);
+
+Future<void> _save(ui.Image img, String name) async {
+  Directory(_out).createSync(recursive: true);
+  File('$_out/$name').writeAsBytesSync(await pngOf(img));
+}
+
+Future<ui.Image> _sheet(List<ui.Image> cells, int cols, int w, int h) async {
+  final rows = (cells.length / cols).ceil();
+  final rec = ui.PictureRecorder();
+  final c = ui.Canvas(rec);
+  const gap = 16;
+  final sw = cols * (w + gap) + gap, sh = rows * (h + gap) + gap;
+  c.drawRect(
+    ui.Rect.fromLTWH(0, 0, sw.toDouble(), sh.toDouble()),
+    ui.Paint()..color = const ui.Color(0xFF2A2C30),
+  );
+  for (final (i, img) in cells.indexed) {
+    c.drawImageRect(
+      img,
+      ui.Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+      ui.Rect.fromLTWH(
+        (gap + (i % cols) * (w + gap)).toDouble(),
+        (gap + (i ~/ cols) * (h + gap)).toDouble(),
+        w.toDouble(),
+        h.toDouble(),
+      ),
+      ui.Paint()..filterQuality = ui.FilterQuality.medium,
+    );
+  }
+  return rec.endRecording().toImage(sw, sh);
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final models = PosterModels(inline: true);
+
+  test('posters: $_mode', () async {
+    if (_mode == 'keika') {
+      final img = await renderPoster(keika, sources, models, inline: true);
+      await _save(img, 'keika.png');
+    } else if (_mode == 'layouts') {
+      final cells = <ui.Image>[];
+      for (final l in PosterLayout.values) {
+        cells.add(
+          await renderPoster(
+            sampleFor(l),
+            sources,
+            models,
+            width: 600,
+            inline: true,
+          ),
+        );
+      }
+      await _save(await _sheet(cells, 5, 400, 600), 'layouts.png');
+    } else if (_mode == 'akira') {
+      final cells = <ui.Image>[];
+      final bodies = ['Juno', 'Kei', 'Bo'];
+      final cars = modelledBodies.keys.toList();
+      final themes = posterThemes;
+      final n = [cars.length, themes.length].reduce((a, b) => a > b ? a : b);
+      for (var i = 0; i < n; i++) {
+        cells.add(
+          await renderPoster(
+            keika.copyWith(
+              theme: themes[i % themes.length].id,
+              car: cars[i % cars.length],
+              cast: [PosterCast(bodies[i % 3], 'walk')],
+            ),
+            sources,
+            models,
+            width: 600,
+            inline: true,
+          ),
+        );
+      }
+      await _save(await _sheet(cells, 5, 400, 600), 'akira_bases.png');
+    }
+  }, timeout: const Timeout(Duration(minutes: 20)));
+}
+
+/// A sample design of [l] for the sheet: the Keika words, a cast of the
+/// three origins.
+PosterDesign sampleFor(PosterLayout l) => keika.copyWith(
+  layout: l,
+  theme: posterThemes[l.index % posterThemes.length].id,
+  cast: [
+    for (final (i, who) in ['Juno', 'Kei', 'Bo'].indexed)
+      PosterCast(who, posePlan(l, i)),
+  ],
+);
+
+/// The pose a layout starts slot [i] in.
+String posePlan(PosterLayout l, int i) {
+  final p = painterFor(l).plan;
+  if (i < p.cast.length) return p.cast[i].pose;
+  return p.rider?.pose ?? 'stand';
+}
