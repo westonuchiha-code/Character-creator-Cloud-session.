@@ -1,7 +1,9 @@
 // Poster review sheets (review/posters/): MODE=keika (the first
 // showcase), baddies, loser, citypop (the next three), layouts (every
 // layout), akira (the big-title layout across bodies, cars and colour
-// themes).
+// themes), pd (a public-domain picture finished as a city-pop print),
+// collage (small face and reaction pictures of the cast, for papering a
+// wall).
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -89,6 +91,29 @@ const citypop = PosterDesign(
   themeCar: false,
 );
 
+/// The public-domain poster: Frank R. Paul's tripods over a burning town
+/// (the cover art of a US science-fiction magazine, August 1927: published
+/// in the US before 1931, so public domain; source: Wikimedia Commons,
+/// File:Amazing_Stories_1927_08.jpg). Cropped to the art in
+/// tool/poster_pd/tripods_1927.jpg, the masthead and printed words painted
+/// out.
+const tripods = PosterDesign(
+  layout: PosterLayout.cityPop,
+  title: 'Tripods',
+  kana: 'トライポッド',
+  theme: 'orangeBlue',
+  year: '1927',
+  lines: ['FIRE OVER THE TOWN'],
+  cast: [],
+  car: 'retroCoupe',
+  themeCar: false,
+);
+
+Future<ui.Image> _readImage(String path) async {
+  final codec = await ui.instantiateImageCodec(File(path).readAsBytesSync());
+  return (await codec.getNextFrame()).image;
+}
+
 Future<void> _save(ui.Image img, String name) async {
   Directory(_out).createSync(recursive: true);
   File('$_out/$name').writeAsBytesSync(await pngOf(img));
@@ -136,6 +161,20 @@ void main() {
       }[_mode]!;
       final img = await renderPoster(d, sources, models, inline: true);
       await _save(img, '$_mode.png');
+    } else if (_mode == 'pd') {
+      final pic = await _readImage('tool/poster_pd/tripods_1927.jpg');
+      final img = await renderPoster(
+        tripods,
+        PosterSources(
+          character: _who,
+          car: _car,
+          otherCars: sources.otherCars,
+          picture: pic,
+        ),
+        models,
+        inline: true,
+      );
+      await _save(img, 'tripods.png');
     } else if (_mode == 'layouts') {
       final cells = <ui.Image>[];
       for (final l in PosterLayout.values) {
