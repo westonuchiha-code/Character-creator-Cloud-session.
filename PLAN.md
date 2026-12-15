@@ -178,6 +178,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Every poster has unique-looking characters and different cars. Some reuse is fine, never to an insane degree.
 
 ## Status log (newest first)
+- 2026-12-15: Owner approved Cola and asked for a character LIBRARY (for posters, NPCs, games): after the first 10, the citrus-soda line + flavours, the spicy-cherry doctor soda, energy drinks, discontinued 90s sodas, then discontinued 90s candy bars. Plain fun names, no brands. Each character sent to the owner one at a time for approval. Same Opus agent continues.
 - 2026-12-15: Owner approved the Keika poster; wrote the poster philosophy above.
 - 2026-12-15: Keika redone by the Akira rules (07c886f), sent. Weak: brushed kana thinner than the original; tall cars fill less width; no held prop.
 - 2026-12-15: Owner: characters before more posters. Juno = Keika only; Bick (owner's, Xbox theme; Juno = Dreamcast) for one; the owner picks posters for their own characters; owner keeps game consoles as their theme. Opus making ~10 soda-themed characters (plain names like Cola, no brands, no kid body), judged on sheets, added as a "Cast" set beside Origins. Sheets: review/cast/. Other 12 posters wait.
