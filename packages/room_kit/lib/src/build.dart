@@ -18,6 +18,7 @@ import 'catalogue.dart';
 import 'colourways.dart';
 import 'design.dart';
 import 'finishes.dart';
+import 'ground_variety.dart';
 import 'rules.dart';
 import 'skater_art.dart';
 import 'skater_objects.dart' show cutoutMesh;
@@ -243,7 +244,7 @@ bool wallFacesCamera(RoomWall w, Vector3 forward) {
 /// Builds [d] ([cutaway]: the camera's forward; the walls on its side are
 /// stubs and the ceiling is left off. Null: every wall whole).
 RoomModel buildRoomModel(RoomDesign d, {Vector3? cutaway}) {
-  final floor = roomFinish(d.floor, FinishUse.floor);
+  final floor = _groundOr(d, d.floor);
   final walls = roomFinish(d.walls, FinishUse.walls);
   final ceiling = roomFinish(d.ceiling, FinishUse.ceiling);
   final h = d.height;
@@ -375,6 +376,11 @@ RoomModel buildRoomModel(RoomDesign d, {Vector3? cutaway}) {
 /// Colours of a deck's slab, columns and parapet (its floor's colour
 /// darker, a concrete grey), its stairs' treads and risers.
 const deckShellColour = 0xFF8C8A86, deckRailColour = 0xFFC8D0DA;
+
+/// Floor finish [id] of [d]: outdoors as ground that hides its repeat
+/// (ground_variety.dart), indoors as it is.
+RoomFinish _groundOr(RoomDesign d, String id) =>
+    d.outdoor ? groundFinish(id) : roomFinish(id, FinishUse.floor);
 
 /// A deck: its top in the floor's finish, its slab's sides and
 /// underside, columns under its free corners and along its open edges,

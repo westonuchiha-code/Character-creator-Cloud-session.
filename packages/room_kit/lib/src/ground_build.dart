@@ -86,14 +86,14 @@ List<RoomPart> _ground(
   final finishes = <String, RoomFinish>{};
   MeshBuilder builderFor(String id) {
     final m = groundMaterial(d, id);
-    finishes[m] ??= roomFinish(id, FinishUse.floor);
+    finishes[m] ??= _groundOr(d, id);
     return builders[m] ??= MeshBuilder();
   }
 
   // The tops: each owner's cells in rectangles, on its plane.
   for (var o = -1; o < d.areas.length; o++) {
     final id = finishOf(o);
-    final f = roomFinish(id, FinishUse.floor);
+    final f = _groundOr(d, id);
     for (final (x0, z0, x1, z1) in cellRects(
       w,
       dp,
@@ -118,7 +118,7 @@ List<RoomPart> _ground(
   }
   // (The base ground's part is always there: it is the room's 'floor'.)
   builders.putIfAbsent('floor', MeshBuilder.new);
-  finishes['floor'] ??= roomFinish(d.floor, FinishUse.floor);
+  finishes['floor'] ??= _groundOr(d, d.floor);
 
   // The steps: along each grid line, runs of edges between the same two
   // owners whose heights differ, cut every few metres (long faces sort
@@ -140,7 +140,7 @@ List<RoomPart> _ground(
     final high = aHigh ? a : b;
     final bank = groundBank(finishOf(high < -1 ? -1 : high));
     final m = groundMaterial(d, bank);
-    stepFinish[m] ??= roomFinish(bank, FinishUse.floor);
+    stepFinish[m] ??= _groundOr(d, bank);
     final mb = steps[m] ??= MeshBuilder();
     final metres = stepFinish[m]!.metres;
     // (It faces the lower side: +z or +x when the cell before is higher.
@@ -227,7 +227,7 @@ List<RoomPart> _ground(
   // The paths.
   for (final p in d.paths) {
     final m = groundMaterial(d, p.ground);
-    final f = finishes[m] ??= roomFinish(p.ground, FinishUse.floor);
+    final f = finishes[m] ??= _groundOr(d, p.ground);
     final mesh = pathMesh(d, p, f.metres);
     if (mesh == null) continue;
     parts.add(

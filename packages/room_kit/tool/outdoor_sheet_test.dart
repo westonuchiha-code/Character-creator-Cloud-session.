@@ -5,6 +5,11 @@
 // whole area from two sides (clean, and the PS1 look) and two closer
 // views (clean), with its triangle count.
 //
+// A second sheet, ground_before_after.png: two big fields (60 x 60 m:
+// meadow, dirt, sand and gravel; grass, asphalt, paving and concrete)
+// with the ground's tile repeating plainly (before) and in its varied
+// sheets (after, ground_variety.dart), from above and from eye height.
+//
 //   flutter test tool/outdoor_sheet_test.dart --dart-define=OUT=/some/dir
 import 'dart:io';
 import 'dart:math' as math;
@@ -301,5 +306,116 @@ void main() {
     );
     final png = await img.toByteData(format: ui.ImageByteFormat.png);
     File('$out/park.png').writeAsBytesSync(png!.buffer.asUint8List());
+  });
+
+  test('ground before and after', () async {
+    await _fonts();
+    Directory(out).createSync(recursive: true);
+    const cw = 640.0, ch = 400.0, ratio = 2.0, head = 40.0;
+    RoomDesign field(String name, List<String> grounds) => RoomDesign(
+      name: name,
+      width: 120,
+      depth: 120,
+      floor: grounds[0],
+      outdoor: true,
+      areas: [
+        for (final (i, g) in grounds.indexed.skip(1))
+          GroundArea(
+            id: 'a$i',
+            x: i == 2 ? 0 : 60,
+            z: i == 1 ? 0 : 60,
+            width: 60,
+            depth: 60,
+            ground: g,
+          ),
+      ],
+    );
+    final loose = field('Meadow, dirt, sand, gravel', [
+      'phMeadow',
+      'phDirt',
+      'phSand',
+      'phGravel',
+    ]);
+    final made = field('Grass, asphalt, paving, concrete', [
+      'grass',
+      'asphalt',
+      'paving',
+      'concrete',
+    ]);
+    Camera eye(RoomDesign d, double x, double z, double yaw) {
+      final c = Camera(yaw: yaw, pitch: -0.05, fov: 60, near: 0.05);
+      final (cx, cz) = d.cellCentre(x, z);
+      c.position = Vector3(cx, 1.6, cz);
+      return c;
+    }
+
+    final rows = [
+      ('from above', loose, _camera(loose, 0.5, -0.9, cw / ch, 1.6)),
+      ('at eye height, across the meadow', loose, eye(loose, 2, 2, -2.36)),
+      ('at eye height, across the sand', loose, eye(loose, 2, 117, -0.79)),
+      ('from above', made, _camera(made, 0.5, -0.9, cw / ch, 1.6)),
+      ('at eye height, across the grass', made, eye(made, 2, 2, -2.36)),
+    ];
+    final renderer = Renderer();
+    final rec = ui.PictureRecorder();
+    final canvas = ui.Canvas(rec);
+    final w = cw * 2, h = head + ch * rows.length;
+    canvas.scale(ratio);
+    canvas.drawRect(
+      ui.Rect.fromLTWH(0, 0, w, h),
+      ui.Paint()..color = const ui.Color(_bg),
+    );
+    _text(
+      canvas,
+      'Ground over 60 x 60 m: before (one tile repeating) | after '
+      '(varied sheets, repeat every ~${groundSheetMetres.round()} m)',
+      12,
+      10,
+      size: 18,
+    );
+    for (final (r, (name, d, cam)) in rows.indexed) {
+      for (final after in [false, true]) {
+        groundVariety = after;
+        final view = await instantiateRoom(buildRoomModel(d));
+        final scene = Scene(
+          sky: d.sky,
+          ambient: 0xFF6A6C74,
+          sunDirection: Vector3(-0.3, -1, -0.5),
+          sunColor: 0xFFE8E2D6,
+          fogNear: 200,
+          fogFar: 400,
+        )..root.add(view.root);
+        view.light(scene);
+        final x = after ? cw : 0.0, y = head + r * ch;
+        canvas.save();
+        canvas.translate(x, y);
+        canvas.clipRect(const ui.Rect.fromLTWH(0, 0, cw - 2, ch - 2));
+        renderer.paint(
+          canvas,
+          const ui.Size(cw, ch),
+          scene,
+          cam,
+          RenderOptions.clean,
+          pixelRatio: ratio,
+        );
+        canvas.restore();
+        renderer.clearCache();
+        view.dispose();
+        _text(
+          canvas,
+          '${after ? 'after' : 'before'}: ${d.name}, $name',
+          x + 8,
+          y + ch - 24,
+        );
+      }
+    }
+    groundVariety = true;
+    final img = await rec.endRecording().toImage(
+      (w * ratio).round(),
+      (h * ratio).round(),
+    );
+    final png = await img.toByteData(format: ui.ImageByteFormat.png);
+    File('$out/ground_before_after.png')
+        .writeAsBytesSync(png!.buffer.asUint8List());
   });
 }
