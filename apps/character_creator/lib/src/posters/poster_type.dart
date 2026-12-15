@@ -4,9 +4,11 @@
 // half their strength, so the letters keep their shapes with rounded,
 // inked edges.
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:font_kit/font_kit.dart';
+import 'package:pixel_kit/pixel_kit.dart' as px;
 
 /// The fonts posters letter in (built once).
 class PosterFonts {
@@ -281,4 +283,174 @@ double paintLeft(
   final r = TypeRun(text, style);
   r.paint(c, x, y, color);
   return y + r.inkHeight;
+}
+
+/// Draws [run] as brush lettering: each glyph's strokes (its runs of dots
+/// across, down and on both diagonals) painted with pixel_kit's brush
+/// (wobble, taper, dry edges) at [sub] brush pixels a dot, [weight] dots
+/// thick, and laid down as hard-edged pixels in [color]. Thin fonts
+/// (Dialog's kana: strokes one dot wide) brush best. The inked top is at
+/// [y], the left at [x].
+void paintBrushed(
+  ui.Canvas c,
+  TypeRun run,
+  double x,
+  double y,
+  ui.Color color, {
+  int sub = 6,
+  double weight = 1.8,
+  int seed = 1,
+}) {
+  typeLog?.add(run.text);
+  final style = run.style;
+  final p = style.dotW / sub;
+  final rowPx = style.h / p;
+  final (top, _) = run.inkRows;
+  final margin = (sub * weight * 2).ceil();
+  final w = (run.width / p).ceil() + margin * 2;
+  final h = (run.inkHeight / p).ceil() + margin * 2;
+  if (w <= 0 || h <= 0 || w * h > 4000000) return;
+  final canvas = px.Canvas(Uint32List(w * h), w, h);
+  final brush = px.BrushStyle(
+    width: sub * weight,
+    wobble: 0.6,
+    dry: 0.35,
+    taper: 0.5,
+    seed: seed,
+  );
+  var n = 0;
+  for (final (i, (glyph, font)) in run.glyphs.indexed) {
+    final k = style.font.cellHeight / font.cellHeight;
+    (int, int) at(int col, int row) => (
+      (margin + (run.pens[i] + (glyph.left + col + 0.5) * k) * sub).round(),
+      (margin + ((glyph.top + row + 0.5) * k - top) * rowPx).round(),
+    );
+    for (final stroke in glyphStrokes(glyph)) {
+      final pts = [for (final (col, row) in stroke) at(col, row)];
+      if (pts.length == 1) {
+        final (bx, by) = pts.first;
+        pts
+          ..clear()
+          ..addAll([(bx - sub ~/ 2, by), (bx + sub ~/ 2, by)]);
+      }
+      px.brushStroke(
+        canvas,
+        pts,
+        0xFFFFFFFF,
+        px.BrushStyle(
+          width: brush.width,
+          wobble: brush.wobble,
+          dry: brush.dry,
+          taper: brush.taper,
+          seed: seed * 31 + n++,
+        ),
+      );
+    }
+  }
+  // Hard-edged pixels, each row's runs as one rect.
+  final path = ui.Path();
+  final ox = x - margin * p, oy = y - margin * p;
+  for (var row = 0; row < h; row++) {
+    var start = -1;
+    for (var col = 0; col <= w; col++) {
+      final inked = col < w && canvas.pixels[row * w + col] != 0;
+      if (inked && start < 0) start = col;
+      if (!inked && start >= 0) {
+        path.addRect(
+          ui.Rect.fromLTRB(
+            ox + start * p,
+            oy + row * p,
+            ox + col * p,
+            oy + (row + 1) * p,
+          ),
+        );
+        start = -1;
+      }
+    }
+  }
+  c.drawPath(path, ui.Paint()..color = color);
+}
+
+/// [g]'s strokes, for a font whose strokes are one dot wide: chains of
+/// touching dots (diagonal steps too) followed from an end or a junction
+/// to the next, carrying straight on through a junction where one way
+/// goes on nearly straight. Lone dots are strokes of one point.
+List<List<(int, int)>> glyphStrokes(Glyph g) {
+  bool on(int x, int y) =>
+      x >= 0 && y >= 0 && x < g.width && y < g.height && g.ink(x, y);
+  List<(int, int)> near(int x, int y) => [
+    for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)])
+      if (on(x + dx, y + dy)) (x + dx, y + dy),
+    // (A diagonal step only where no square step joins the two already.)
+    for (final (dx, dy) in const [(1, 1), (-1, 1), (1, -1), (-1, -1)])
+      if (on(x + dx, y + dy) && !on(x + dx, y) && !on(x, y + dy))
+        (x + dx, y + dy),
+  ];
+  int key((int, int) a, (int, int) b) {
+    final ka = a.$2 * 64 + a.$1, kb = b.$2 * 64 + b.$1;
+    return ka < kb ? ka * 4096 + kb : kb * 4096 + ka;
+  }
+
+  final used = <int>{};
+  final strokes = <List<(int, int)>>[];
+  List<(int, int)> walk((int, int) from, (int, int) to) {
+    final path = [from, to];
+    used.add(key(from, to));
+    var prev = from, cur = to;
+    while (true) {
+      final next = [
+        for (final n in near(cur.$1, cur.$2))
+          if (!used.contains(key(cur, n))) n,
+      ];
+      if (next.isEmpty) break;
+      (int, int)? pick;
+      if (next.length == 1 && near(cur.$1, cur.$2).length <= 2) {
+        pick = next.first;
+      } else {
+        // (Through a junction: the way that goes on straightest.)
+        final dx = (cur.$1 - prev.$1).toDouble(),
+            dy = (cur.$2 - prev.$2).toDouble();
+        var best = 0.7;
+        for (final n in next) {
+          final ex = (n.$1 - cur.$1).toDouble(),
+              ey = (n.$2 - cur.$2).toDouble();
+          final d =
+              (dx * ex + dy * ey) /
+              (math.sqrt(dx * dx + dy * dy) * math.sqrt(ex * ex + ey * ey));
+          if (d > best) {
+            best = d;
+            pick = n;
+          }
+        }
+      }
+      if (pick == null) break;
+      used.add(key(cur, pick));
+      path.add(pick);
+      prev = cur;
+      cur = pick;
+    }
+    return path;
+  }
+
+  final dots = [
+    for (var y = 0; y < g.height; y++)
+      for (var x = 0; x < g.width; x++)
+        if (on(x, y)) (x, y),
+  ];
+  // Ends first, then junctions, then whatever is left (loops).
+  for (final pass in [1, 3, 2]) {
+    for (final d in dots) {
+      final nb = near(d.$1, d.$2);
+      if (pass == 1 ? nb.length != 1 : (pass == 3 ? nb.length < 3 : false)) {
+        continue;
+      }
+      for (final n in nb) {
+        if (!used.contains(key(d, n))) strokes.add(walk(d, n));
+      }
+    }
+  }
+  for (final d in dots) {
+    if (near(d.$1, d.$2).isEmpty) strokes.add([d]);
+  }
+  return strokes;
 }

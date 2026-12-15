@@ -149,136 +149,193 @@ List<String> _stack(String title, int max) {
 
 // ---------------------------------------------------------------- 1
 
-/// The big title over a vehicle (the owner's favourite): a pale ground
-/// folded in four, a car seen steeply from above filling the top, a small
-/// figure from behind walking up to it, a long skid scratched into the
-/// ground past it, the title stamped big near the bottom with its kana
-/// brushed over it in the strong colour, a tiny credit block under.
+/// The big title under a vehicle (the owner's favourite), following what
+/// every take on it keeps: a pale ground, a fold line down the middle; the
+/// vehicle across the top in profile from a little above, front to the
+/// left, filling the width, a small shadow under it; a crack running from
+/// under its front down to the left edge with chips kicked round it; a
+/// small figure from behind and above walking up the fold line to it; the
+/// title in heavy black blocks in the lower third with its kana brushed
+/// over it in the strong colour; a tiny credit block under.
 class BikeTitle extends PosterPainter {
   const BikeTitle();
 
   @override
   LayoutPlan get plan => const LayoutPlan(
-    cast: [CastShot('walk', ShotView(math.pi * 0.88, -0.62, fov: 22))],
-    // (From high over its back corner, steeply down, like the bike.)
-    cars: [ShotView(math.pi * 0.76, -1.02, fov: 22)],
+    cast: [CastShot('walk', ShotView(math.pi * 0.97, -0.5, fov: 22))],
+    // (Its left side, front to the left, from a little above.)
+    cars: [ShotView(math.pi / 2, -0.55, fov: 20)],
   );
 
   @override
   ui.Rect get photo => posterRect;
 
-  static const _foot = ui.Offset(300, 520);
+  static const _foot = ui.Offset(300, 548);
+  static const _carBox = ui.Rect.fromLTRB(16, 46, 584, 300);
 
   @override
   void paintPhoto(ui.Canvas c, PosterArt a) {
     final t = a.theme;
+    const white = ui.Color(0xFFFFFFFF);
+    final tint = mix(white, t.bottom, 0.8);
     if (a.picture != null) {
       drawCover(c, a.picture!, posterRect);
-      c.drawRect(posterRect, ui.Paint()..color = t.top.withValues(alpha: 0.35));
+      c.drawRect(posterRect, ui.Paint()..color = white.withValues(alpha: 0.6));
     } else {
+      // Paper white in the middle, the theme's tint creeping in at the
+      // foot and round the edges.
       vertical(
         c,
         posterRect,
-        [t.top, t.top, mix(t.top, t.bottom, 0.55), t.bottom],
-        [0, 0.34, 0.62, 1],
+        [mix(white, t.top, 0.5), white, mix(white, tint, 0.5), tint],
+        [0, 0.4, 0.75, 1],
       );
     }
+    c.drawRect(
+      posterRect,
+      ui.Paint()
+        ..shader = ui.Gradient.radial(
+          const ui.Offset(300, 420),
+          560,
+          [tint.withValues(alpha: 0), tint.withValues(alpha: 0.85)],
+          [0.5, 1],
+        ),
+    );
+    // The fold down the middle: a bright ridge with a faint shade beside
+    // it; the figure walks up it.
+    c.drawLine(
+      const ui.Offset(299.5, 0),
+      const ui.Offset(299.5, posterH),
+      ui.Paint()
+        ..color = mix(white, t.ink, 0.16).withValues(alpha: 0.55)
+        ..strokeWidth = 1.2,
+    );
+    c.drawLine(
+      const ui.Offset(301, 0),
+      const ui.Offset(301, posterH),
+      ui.Paint()
+        ..color = white.withValues(alpha: 0.9)
+        ..strokeWidth = 1.4,
+    );
+    ui.Rect? car;
     if (a.cars.isNotEmpty) {
-      final car = a.cars.first;
-      final r = _carBox(car);
+      final cut = a.cars.first;
+      final r = fitIn(cut, _carBox, alignY: 0.4);
+      car = r;
+      _crack(c, a, r);
       ui.Offset on(ui.Offset p) =>
           ui.Offset(r.left + p.dx * r.width, r.top + p.dy * r.height);
-      // The skid: the rear tyres' two tracks, laid on the ground in the
-      // car's own perspective, from the tyres back down the poster.
-      _skid(c, a, car, on);
-      // Its shadow: the footprint on the ground, a little spread and
-      // thrown towards the viewer, soft at the edge.
-      final fp = car.marks['shadow'];
+      // A small, soft shadow right under it.
+      final fp = cut.marks['shadow'];
       if (fp != null) {
         final pts = [for (final p in fp) on(p)];
         final mid = pts.reduce((x, y) => x + y) / pts.length.toDouble();
         c.drawPath(
           ui.Path()..addPolygon([
-            for (final p in pts)
-              mid + (p - mid) * 1.12 + const ui.Offset(-6, 8),
+            for (final p in pts) mid + (p - mid) * 1.04 + const ui.Offset(0, 3),
           ], true),
           ui.Paint()
-            ..color = t.ink.withValues(alpha: 0.5)
-            ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, 9),
+            ..color = t.deep.withValues(alpha: 0.32)
+            ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, 5),
         );
       } else {
         footShadow(
           c,
-          ui.Offset(r.center.dx, r.bottom - r.height * 0.18),
-          r.width * 0.9,
+          ui.Offset(r.center.dx, r.bottom - 6),
+          r.width * 0.85,
           alpha: 0.3,
-          color: t.ink,
+          color: t.deep,
         );
       }
-      drawCut(c, car, r);
+      drawCut(c, cut, r);
     }
+    if (car == null) _crack(c, a, const ui.Rect.fromLTRB(16, 120, 584, 300));
     if (a.cast.isNotEmpty) {
       final fig = a.cast.first;
-      final foot = a.cars.isEmpty ? _foot : _onTracks(a.cars.first);
-      footShadow(c, foot.translate(0, -2), 64, alpha: 0.18, color: t.ink);
-      drawCut(c, fig, placeAt(fig, foot, 196));
+      footShadow(c, _foot.translate(0, -2), 74, alpha: 0.2, color: t.deep);
+      drawCut(c, fig, placeAt(fig, _foot, 232));
     }
   }
 
-  /// Where the figure walks: between the tracks, at [_foot]'s height.
-  ui.Offset _onTracks(Cutout car) {
-    final r = _carBox(car);
-    final l = car.marks['trackL.in'], rr = car.marks['trackR.in'];
-    if (l == null || rr == null || l.isEmpty || rr.isEmpty) return _foot;
-    double xAt(List<ui.Offset> pts) {
-      var best = pts.first;
-      for (final p in pts) {
-        final y = r.top + p.dy * r.height;
-        if ((y - _foot.dy).abs() <
-            (r.top + best.dy * r.height - _foot.dy).abs()) {
-          best = p;
-        }
-      }
-      return r.left + best.dx * r.width;
-    }
-
-    final x = (xAt(l) + xAt(rr)) / 2;
-    return ui.Offset(x.clamp(150, 450), _foot.dy);
-  }
-
-  static ui.Rect _carBox(Cutout car) =>
-      fitIn(car, const ui.Rect.fromLTRB(40, 24, 560, 330), alignY: -0.4);
-
-  void _skid(
-    ui.Canvas c,
-    PosterArt a,
-    Cutout car,
-    ui.Offset Function(ui.Offset) on,
-  ) {
+  /// A thin ragged crack from under the vehicle's front ([car]: where it
+  /// is drawn) down and left to the edge, a few hairline branches off it
+  /// and chips of ground scattered round.
+  void _crack(ui.Canvas c, PosterArt a, ui.Rect car) {
     final rnd = math.Random(a.seed * 7 + 1);
-    final col = mix(a.theme.bottom, a.theme.ink, 0.85);
-    for (final key in ['trackL', 'trackR']) {
-      final inner = car.marks['$key.in'], outer = car.marks['$key.out'];
-      if (inner == null || outer == null) continue;
-      final n = math.min(inner.length, outer.length);
-      // Rubber laid in strips: darkest at the tyre, fading and breaking
-      // up as it runs back.
-      for (var i = 0; i + 1 < n; i++) {
-        final fade = 1 - i / n;
-        final alpha = (0.18 + 0.5 * fade) * (0.75 + rnd.nextDouble() * 0.25);
-        if (rnd.nextDouble() < 0.06 * (1 - fade)) continue;
-        c.drawPath(
-          ui.Path()..addPolygon([
-            on(inner[i]),
-            on(inner[i + 1]),
-            on(outer[i + 1]),
-            on(outer[i]),
-          ], true),
-          ui.Paint()
-            ..color = col.withValues(alpha: alpha)
-            ..isAntiAlias = true,
+    final col = mix(const ui.Color(0xFFFFFFFF), a.theme.deep, 0.62);
+    final start = ui.Offset(
+      car.left + car.width * 0.17,
+      car.bottom - car.height * 0.05,
+    );
+    final end = ui.Offset(-4, start.dy + 330 + rnd.nextDouble() * 40);
+    // (Short jagged legs: each turns a little off the line's way.)
+    final pts = <ui.Offset>[start];
+    const legs = 34;
+    for (var i = 1; i <= legs; i++) {
+      final s = i / legs;
+      final base = ui.Offset.lerp(start, end, s)!;
+      final side = (rnd.nextDouble() - 0.5) * 9 * (0.4 + s);
+      pts.add(base.translate(side * 0.8, side * 0.45));
+    }
+    final line = ui.Paint()
+      ..style = ui.PaintingStyle.stroke
+      ..strokeJoin = ui.StrokeJoin.miter
+      ..color = col;
+    // The crack thins out as it runs away from the vehicle.
+    for (var i = 0; i + 1 < pts.length; i++) {
+      line.strokeWidth = 2.0 - 1.2 * i / pts.length;
+      c.drawLine(pts[i], pts[i + 1], line);
+    }
+    // Its lit lip.
+    final lip = ui.Paint()
+      ..style = ui.PaintingStyle.stroke
+      ..strokeWidth = 0.8
+      ..color = const ui.Color(0xFFFFFFFF).withValues(alpha: 0.9);
+    c.drawPath(
+      ui.Path()
+        ..addPolygon([for (final p in pts) p.translate(1.4, 1.2)], false),
+      lip,
+    );
+    // Hairline branches.
+    final hair = ui.Paint()
+      ..style = ui.PaintingStyle.stroke
+      ..strokeWidth = 0.7
+      ..color = col.withValues(alpha: 0.8);
+    for (var b = 0; b < 7; b++) {
+      var q = pts[2 + rnd.nextInt(pts.length - 4)];
+      final path = ui.Path()..moveTo(q.dx, q.dy);
+      final ang = (rnd.nextBool() ? 0.9 : 3.4) + (rnd.nextDouble() - 0.5);
+      for (var k = 0; k < 3 + rnd.nextInt(4); k++) {
+        q = q.translate(
+          math.cos(ang + (rnd.nextDouble() - 0.5) * 1.2) * 5,
+          math.sin(ang + (rnd.nextDouble() - 0.5) * 1.2) * 5,
         );
+        path.lineTo(q.dx, q.dy);
       }
+      c.drawPath(path, hair);
+    }
+    // Chips of ground: most round where it starts, a few along it.
+    final chip = ui.Paint()..color = col;
+    for (var i = 0; i < 40; i++) {
+      final near = i < 22;
+      final o = near
+          ? start.translate(
+              (rnd.nextDouble() - 0.6) * 70,
+              (rnd.nextDouble() - 0.2) * 40,
+            )
+          : pts[rnd.nextInt(pts.length)].translate(
+              (rnd.nextDouble() - 0.5) * 24,
+              (rnd.nextDouble() - 0.5) * 14,
+            );
+      final s = 0.8 + rnd.nextDouble() * (near ? 2.6 : 1.6);
+      final turn = rnd.nextDouble() * math.pi;
+      ui.Offset v(double r, double a) =>
+          o + ui.Offset(math.cos(turn + a) * r, math.sin(turn + a) * r);
+      c.drawPath(
+        ui.Path()
+          ..addPolygon([v(s, 0), v(s * 0.7, 2.1), v(s * 0.9, 4.0)], true),
+        chip,
+      );
     }
   }
 
@@ -286,38 +343,42 @@ class BikeTitle extends PosterPainter {
   void paintPoster(ui.Canvas c, PosterArt a, ui.Image shot) {
     final t = a.theme;
     drawPhoto(c, shot);
-    var y = 590.0;
+    var y = 600.0;
     if (a.title.isNotEmpty) {
-      // Hard-edged stamped blocks: whole dots, no smoothing.
+      // Heavy black blocks: whole dots, hard edges.
       final title = fitWidth(
         a.title.toUpperCase(),
         TypeStyle(PosterFonts.block, tracking: 1, smooth: false),
-        a.title.length <= 3 ? 300 : 460,
-        aspect: 1.5,
+        a.title.length <= 3 ? 300 : 470,
+        aspect: 1.45,
         maxDot: 14,
         whole: true,
       );
-      const top = 590.0;
-      title.paint(c, (300 - title.width / 2).roundToDouble(), top, t.ink);
+      const top = 600.0;
+      final black = mix(t.deep, const ui.Color(0xFF000000), 0.7);
+      title.paint(c, (300 - title.width / 2).roundToDouble(), top, black);
       y = top + title.inkHeight;
-      // The kana brushed over it, big, in the strong colour, a little
-      // turned.
+      // The kana brushed over it in the strong colour, a little taller
+      // than the blocks so it spills over them.
       if (a.kana.isNotEmpty && a.kana != a.title) {
         final kana = fitWidth(
           a.kana,
-          TypeStyle(PosterFonts.block, tracking: 1, smooth: false),
-          math.min(400, title.width * 0.86),
-          aspect: 1.25,
-          maxDot: 13,
-          whole: true,
+          TypeStyle(PosterFonts.dialog, tracking: 1.5, smooth: false),
+          math.min(450, title.width * 0.95),
+          aspect: 1.4,
+          maxDot: 18,
         );
-        kana.paint(
+        final ky = top + title.inkHeight / 2 - kana.inkHeight / 2;
+        paintBrushed(
           c,
-          (300 - kana.width / 2).roundToDouble(),
-          (top + title.inkHeight / 2 - kana.inkHeight / 2).roundToDouble(),
+          kana,
+          300 - kana.width / 2,
+          ky,
           t.accent,
+          seed: a.seed + 3,
+          weight: 2.1,
         );
-        y = math.max(y, top + title.inkHeight / 2 + kana.inkHeight / 2);
+        y = math.max(y, ky + kana.inkHeight);
       }
     }
     // The credit block: small, centred, close under the title; anything
@@ -327,9 +388,9 @@ class BikeTitle extends PosterPainter {
       c,
       lines.take(4).toList(),
       300,
-      y + 26,
+      y + 22,
       _smallType(1.55, weight: 0.08),
-      t.ink,
+      t.deep,
       gap: 5,
       maxWidth: 300,
     );
@@ -340,15 +401,14 @@ class BikeTitle extends PosterPainter {
         300,
         872,
         _smallType(0.9),
-        t.ink,
+        t.deep,
         maxWidth: 560,
       );
     }
     if (a.design.year.isNotEmpty) {
-      paintLeft(c, a.design.year, _smallType(0.9), 20, 880, t.ink);
+      paintLeft(c, a.design.year, _smallType(0.9), 20, 880, t.deep);
     }
-    creases(c, posterRect, alpha: 0.08);
-    grain(c, posterRect, a.seed, amount: 0.8);
+    grain(c, posterRect, a.seed, amount: 0.7);
   }
 }
 

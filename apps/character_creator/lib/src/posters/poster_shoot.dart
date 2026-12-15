@@ -31,9 +31,7 @@ class Cutout {
 
   /// Points on the ground worked out in 3D and seen from the shot, as
   /// shares of the cut's size (they may lie outside it): a car's
-  /// 'shadow' (its footprint) and its rear tyres' tracks ('trackL.in',
-  /// 'trackL.out', 'trackR.in', 'trackR.out': each tyre's two edges, from
-  /// the tyre back).
+  /// 'shadow' (its footprint's corners).
   final Map<String, List<ui.Offset>> marks;
 
   /// How tall the subject stands (metres): a child is drawn smaller.
@@ -261,8 +259,7 @@ ui.Offset? _project(Camera cam, Vector3 p, int size) {
   return ui.Offset(half + q.x / -q.z / t * half, half - q.y / -q.z / t * half);
 }
 
-/// [m]'s footprint and its rear tyres' tracks (each tyre's two edges,
-/// running straight back from where it meets the ground) seen from [cam].
+/// [m]'s footprint on the ground seen from [cam].
 Map<String, List<ui.Offset>> _carMarks(CarModel m, Camera cam, int size) {
   final b = m.bounds;
   final ground = b[1];
@@ -287,28 +284,6 @@ Map<String, List<ui.Offset>> _carMarks(CarModel m, Camera cam, int size) {
       at(mid + front * (halfLong * 0.92 * a) + side * (halfWide * 0.86 * c)),
   ];
   if (corners.every((p) => p != null)) marks['shadow'] = corners.cast();
-  // (The rear tyres: the two wheels furthest back.)
-  final wheels = m.pieces.where((p) => p.wheel).toList()
-    ..sort((a, c) => a.position.dot(front).compareTo(c.position.dot(front)));
-  if (wheels.length < 2) return marks;
-  final rear = wheels.take(2).toList()
-    ..sort((a, c) => a.position.dot(side).compareTo(c.position.dot(side)));
-  const width = 0.1, length = 16.0, steps = 48;
-  for (final (i, w) in rear.indexed) {
-    final key = i == 0 ? 'trackL' : 'trackR';
-    final contact = Vector3(w.position.x, ground, w.position.z);
-    for (final (edge, off) in [('in', -width), ('out', width)]) {
-      final pts = <ui.Offset>[];
-      for (var k = 0; k <= steps; k++) {
-        final s = length * k / steps;
-        final p = at(contact - front * s + side * (i == 0 ? off : -off));
-        // (Stop where the ground passes under the camera.)
-        if (p == null || p.dy > size * 4) break;
-        pts.add(p);
-      }
-      marks['$key.$edge'] = pts;
-    }
-  }
   return marks;
 }
 
