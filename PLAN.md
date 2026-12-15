@@ -180,6 +180,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-15: Owner: "create a set of five rooms to showcase how good you can make a room right now using Opus". Opus started: teen bedroom, hi-fi/record den, corner-shop stock room, garage hangout, arcade corner. Existing objects only (no new objects without photos); each sent as ready to review/rooms_showcase/.
 - 2026-12-15: Owner titles: "Baddies" (Bad Boys parody: Bulk, Redline, Rocket + Gullwing Coupe) and "Loser" (Slacker parody: Okay + rainbow burst). City-pop print (Retro Coupe) titled by me. One Opus agent started on all three; each poster sent as it's ready.
 - 2026-12-15: Owner: I title regular posters; owner titles the movie parodies. Of the 3 proposed: city-pop print is mine to title; walk-out and burst wait on owner titles.
 - 2026-12-15: Supermarket cast: 33 characters (32_sparky..64_haldi), 11 regions x 3, all sent. Owner: "enough for now". Agent told to wrap up (line-up, test, commit). Cast total 64.
