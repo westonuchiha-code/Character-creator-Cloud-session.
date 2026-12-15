@@ -679,11 +679,12 @@ class CityPop extends PosterPainter {
   @override
   LayoutPlan get plan => const LayoutPlan(
     cast: [CastShot('stand', ShotView(math.pi + 0.15, -0.05, fov: 24))],
-    // (The car from behind and to its right, a second one far ahead; tail
+    // (Both cars drive straight up the left lane, as on a Japanese road: the
+    // near one seen a little from its right, the far one from behind; tail
     // lamps on.)
     cars: [
-      ShotView(math.pi + 0.42, -0.04, fov: 24),
-      ShotView(math.pi - 0.1, -0.06, fov: 24),
+      ShotView(math.pi + 0.2, -0.04, fov: 24),
+      ShotView(math.pi + 0.02, -0.04, fov: 24),
     ],
     carPose: CarPose({}, CarLights(beam: Beam.low, brake: true)),
   );
@@ -1109,10 +1110,10 @@ class CityPop extends PosterPainter {
     ]) {
       _palm(c, ui.Offset(x, base), h, leaf, lean, a.seed + x.round());
     }
-    // A car far ahead in the other lane, its tail lamps two red sparks.
+    // A car far ahead in our lane, its tail lamps two red sparks.
     if (a.cars.length > 1) {
       final far = a.cars[1];
-      final p = along(ui.Offset(r.left + r.width * 1.05, r.bottom), 0.1);
+      final p = along(ui.Offset(r.left + r.width * 0.37, r.bottom), 0.1);
       const w = 22.0;
       final fr = ui.Rect.fromLTWH(
         p.dx - w / 2,
