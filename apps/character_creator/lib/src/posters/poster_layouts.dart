@@ -1995,8 +1995,15 @@ class Burst extends PosterPainter {
   const Burst();
 
   @override
-  LayoutPlan get plan =>
-      const LayoutPlan(cast: [CastShot('stand', ShotView(0.18, 0.1, fov: 26))]);
+  LayoutPlan get plan => const LayoutPlan(
+    cast: [CastShot('stand', ShotView(0.18, 0.1, fov: 26))],
+    // (Work vans parked at the left kerb, from behind and the road
+    // side.)
+    cars: [
+      ShotView(math.pi - 0.55, -0.1, fov: 24),
+      ShotView(math.pi - 0.5, -0.08, fov: 24),
+    ],
+  );
 
   static const _bar = 776.0;
 
@@ -2080,7 +2087,7 @@ class Burst extends PosterPainter {
     if (a.picture != null) {
       drawCover(c, a.picture!, st);
     } else {
-      _street(c, hz, a.seed);
+      _street(c, hz, a);
     }
     if (a.cast.isNotEmpty) {
       final fig = a.cast.first;
@@ -2089,165 +2096,508 @@ class Burst extends PosterPainter {
     }
   }
 
-  /// A small-town street seen from the middle of the road: shopfronts
-  /// down the left, trees and a low block down the right, poles and
-  /// wires, all in the faded cyan-green of a hand-tinted photo.
-  void _street(ui.Canvas c, double hz, int seed) {
-    final rnd = math.Random(seed + 3);
-    const vp = ui.Offset(318, 590);
-    const sky = ui.Color(0xFFA8D0C8);
-    // (The far end of the street, under the burst: a pale sky strip.)
-    c.drawRect(
-      ui.Rect.fromLTRB(0, hz - 26, 600, hz),
+  /// A small-town main street seen from the middle of the road, printed
+  /// like the hand-tinted green photo it stands in for: everything drawn
+  /// in light and shade, then toned from deep green to pale mint.
+  /// Shopfronts in the sun down the left (awnings, signboards, windows
+  /// floor by floor, parked work vans at the kerb), big shade trees and a
+  /// row in shadow down the right, poles and their wires, a patched road
+  /// with its lines running off to a far, hazy end of town.
+  void _street(ui.Canvas c, double hz, PosterArt a) {
+    final rnd = math.Random(a.seed + 3);
+    const vp = ui.Offset(300, 590);
+    const b = _bar;
+    const st = ui.Rect.fromLTRB(0, 280, 600, _bar);
+    // (Everything in greys, toned green at the end.)
+    const dark = ui.Color(0xFF03261A), light = ui.Color(0xFFB0EAC2);
+    c.saveLayer(
+      st,
       ui.Paint()
-        ..shader = ui.Gradient.linear(ui.Offset(0, hz - 26), ui.Offset(0, hz), [
-          sky.withValues(alpha: 0),
-          sky,
+        ..colorFilter = ui.ColorFilter.matrix([
+          0.3 * (light.r - dark.r),
+          0.59 * (light.r - dark.r),
+          0.11 * (light.r - dark.r),
+          0,
+          dark.r * 255,
+          0.3 * (light.g - dark.g),
+          0.59 * (light.g - dark.g),
+          0.11 * (light.g - dark.g),
+          0,
+          dark.g * 255,
+          0.3 * (light.b - dark.b),
+          0.59 * (light.b - dark.b),
+          0.11 * (light.b - dark.b),
+          0,
+          dark.b * 255,
+          0,
+          0,
+          0,
+          1,
+          0,
         ]),
     );
-    // The road and pavements, widening toward us.
-    final road = ui.Path()
-      ..moveTo(vp.dx - 8, hz)
-      ..lineTo(vp.dx + 8, hz)
-      ..lineTo(700, _bar)
-      ..lineTo(-120, _bar)
-      ..close();
-    c.drawRect(
-      ui.Rect.fromLTRB(0, hz, 600, _bar),
-      ui.Paint()..color = const ui.Color(0xFFB8CCB8),
+    ui.Color grey(double v) => ui.Color.from(
+      alpha: 1,
+      red: v.clamp(0.0, 1.0),
+      green: v.clamp(0.0, 1.0),
+      blue: v.clamp(0.0, 1.0),
     );
+    // A point [k] of the way from the far end to the foot [footX].
+    ui.Offset at(double footX, double k) =>
+        ui.Offset(vp.dx + (footX - vp.dx) * k, vp.dy + (b - vp.dy) * k);
+    // (Haze: far things paler.)
+    double hazed(double v, double k) => v + (0.82 - v) * (1 - k) * 0.55;
+    ui.Paint fill(double v) => ui.Paint()..color = grey(v);
+    ui.Path quad(ui.Offset p, ui.Offset q, ui.Offset r, ui.Offset s) =>
+        ui.Path()..addPolygon([p, q, r, s], true);
+
+    // The road, the kerbs and the pavements.
+    c.drawRect(ui.Rect.fromLTRB(0, vp.dy, 600, b), fill(0.66));
+    const roadL = -40.0, roadR = 640.0, wallL = -420.0, wallR = 1020.0;
     c.drawPath(
-      road,
+      quad(at(roadL, 0), at(roadR, 0), at(roadR, 1.2), at(roadL, 1.2)),
       ui.Paint()
         ..shader = ui.Gradient.linear(
-          ui.Offset(0, hz),
-          const ui.Offset(0, _bar),
-          const [ui.Color(0xFF8AA49C), ui.Color(0xFF5E7A74)],
+          vp,
+          const ui.Offset(300, b),
+          [grey(0.62), grey(0.46), grey(0.36)],
+          [0, 0.35, 1],
         ),
     );
-    // The lines down the road.
-    final line = ui.Paint()..color = const ui.Color(0xFFE8E4B0);
-    for (var i = 0; i < 9; i++) {
-      final k0 = math.pow(i / 9, 1.8), k1 = math.pow((i + 0.5) / 9, 1.8);
-      ui.Offset at(num k, double side) => ui.Offset(
-        vp.dx + (vp.dx - 260) * -k.toDouble() * side * 0 + side * k * 14,
-        hz + (_bar - hz) * k.toDouble(),
+    // Patches and cracks in the road, wide and flat with distance.
+    for (var i = 0; i < 26; i++) {
+      final k = 0.15 + rnd.nextDouble() * 1.0;
+      final p = at(roadL + rnd.nextDouble() * (roadR - roadL), k);
+      final w = (30 + rnd.nextDouble() * 120) * k;
+      c.drawRect(
+        ui.Rect.fromLTWH(p.dx - w / 2, p.dy, w, w * 0.12),
+        fill(hazed(rnd.nextBool() ? 0.3 : 0.48, k)),
       );
+    }
+    final crack = ui.Paint()
+      ..color = grey(0.18)
+      ..strokeWidth = 0.7
+      ..style = ui.PaintingStyle.stroke;
+    for (var i = 0; i < 14; i++) {
+      final k = 0.4 + rnd.nextDouble() * 0.8;
+      var p = at(roadL + rnd.nextDouble() * (roadR - roadL), k);
+      final path = ui.Path()..moveTo(p.dx, p.dy);
+      for (var j = 0; j < 6; j++) {
+        p = p.translate(
+          (rnd.nextDouble() - 0.3) * 14 * k,
+          (rnd.nextDouble() - 0.5) * 3 * k,
+        );
+        path.lineTo(p.dx, p.dy);
+      }
+      c.drawPath(path, crack);
+    }
+    // Grain of the tarmac.
+    final grit = ui.Paint();
+    for (var i = 0; i < 2400; i++) {
+      final k = math.pow(rnd.nextDouble(), 0.7).toDouble() * 1.2;
+      final p = at(roadL + rnd.nextDouble() * (roadR - roadL), k);
+      grit.color = grey(rnd.nextBool() ? 0.2 : 0.7).withValues(alpha: 0.35);
+      c.drawRect(ui.Rect.fromLTWH(p.dx, p.dy, 0.4 + k, 0.4 + k * 0.6), grit);
+    }
+    // The lines: a double centre line and lane dashes.
+    void band(double footX, double w, double k0, double k1, double v) {
       c.drawPath(
-        ui.Path()..addPolygon([
-          at(k0, -1) + ui.Offset(-(_bar - hz) * k0 * 0.25, 0),
-          at(k0, 1) + ui.Offset(-(_bar - hz) * k0 * 0.25, 0),
-          at(k1, 1) + ui.Offset(-(_bar - hz) * k1 * 0.25, 0),
-          at(k1, -1) + ui.Offset(-(_bar - hz) * k1 * 0.25, 0),
-        ], true),
-        line,
-      );
-    }
-    // Shopfronts down the left, shrinking to the far end.
-    var x = -20.0;
-    while (x < vp.dx - 40) {
-      final k = (vp.dx - x) / (vp.dx + 20);
-      final w = 20 + 70 * k * (0.6 + rnd.nextDouble() * 0.5);
-      final h = 16 + 120 * k * (0.5 + rnd.nextDouble() * 0.6);
-      final base = hz + (_bar - hz) * 0.32 * k;
-      final col = [
-        const ui.Color(0xFFD8D4B8),
-        const ui.Color(0xFFB8CCC4),
-        const ui.Color(0xFFC8B8A0),
-        const ui.Color(0xFFA8BCB0),
-      ][rnd.nextInt(4)];
-      c.drawRect(
-        ui.Rect.fromLTRB(x, base - h, x + w, base),
-        ui.Paint()..color = col,
-      );
-      // Shop window and awning.
-      c.drawRect(
-        ui.Rect.fromLTRB(x + w * 0.12, base - h * 0.42, x + w * 0.88, base - 2),
-        ui.Paint()..color = const ui.Color(0xFF4A6460),
-      );
-      c.drawRect(
-        ui.Rect.fromLTRB(
-          x + w * 0.05,
-          base - h * 0.5,
-          x + w * 0.95,
-          base - h * 0.44,
+        quad(
+          at(footX - w, k0),
+          at(footX + w, k0),
+          at(footX + w, k1),
+          at(footX - w, k1),
         ),
-        ui.Paint()..color = const ui.Color(0xFF7A9A90),
+        fill(v),
       );
-      x += w;
     }
-    // Trees and a low block down the right.
-    final leaf = ui.Paint()..color = const ui.Color(0xFF3E6A4E);
-    final dark = ui.Paint()..color = const ui.Color(0xFF2C5040);
-    c.drawRect(
-      ui.Rect.fromLTRB(vp.dx + 40, hz - 34, vp.dx + 150, hz + 6),
-      ui.Paint()..color = const ui.Color(0xFFC8C4AC),
-    );
-    for (final (tx, ty, tr) in [
-      (vp.dx + 30, hz - 6, 16.0),
-      (vp.dx + 70, hz - 10, 24.0),
-      (vp.dx + 150, hz, 38.0),
-      (vp.dx + 230, hz + 6, 56.0),
-    ]) {
-      c.drawRect(
-        ui.Rect.fromLTWH(tx - tr * 0.08, ty, tr * 0.16, tr * 1.3),
-        dark,
+
+    band(318, 5, 0.01, 1.2, 0.9);
+    band(334, 5, 0.01, 1.2, 0.9);
+    for (final x in [110.0, 520.0]) {
+      for (var i = 0; i < 12; i++) {
+        final k0 = math.pow(i / 12, 1.6).toDouble() * 1.25;
+        final k1 = math.pow((i + 0.45) / 12, 1.6).toDouble() * 1.25;
+        band(x, 6, k0, k1, 0.88);
+      }
+    }
+    // Pavements: pale slabs with joints, a lit kerb edge.
+    for (final (kerb, wall) in [(roadL, wallL), (roadR, wallR)]) {
+      c.drawPath(
+        quad(at(kerb, 0), at(wall, 0), at(wall, 1.2), at(kerb, 1.2)),
+        fill(0.74),
       );
-      for (var k = 0; k < 6; k++) {
-        c.drawCircle(
-          ui.Offset(
-            tx + (rnd.nextDouble() - 0.5) * tr * 1.2,
-            ty - tr * 0.5 + (rnd.nextDouble() - 0.5) * tr * 0.8,
-          ),
-          tr * (0.45 + rnd.nextDouble() * 0.3),
-          k.isEven ? leaf : dark,
+      final joint = ui.Paint()
+        ..color = grey(0.5)
+        ..strokeWidth = 0.6;
+      for (var i = 1; i < 30; i++) {
+        final k = math.pow(i / 30, 1.5).toDouble() * 1.2;
+        c.drawLine(at(kerb, k), at(wall, k), joint);
+      }
+      c.drawLine(
+        at(kerb, 0),
+        at(kerb, 1.2),
+        ui.Paint()
+          ..color = grey(0.95)
+          ..strokeWidth = 1.4,
+      );
+    }
+    // The far end of town: low hazy blocks, a water tower.
+    var fx = vp.dx - 70;
+    while (fx < vp.dx + 70) {
+      final w = 6 + rnd.nextDouble() * 16, h = 6 + rnd.nextDouble() * 26;
+      c.drawRect(
+        ui.Rect.fromLTWH(fx, vp.dy - h, w, h + 1),
+        fill(0.72 + rnd.nextDouble() * 0.1),
+      );
+      fx += w;
+    }
+    final tower = fill(0.62);
+    c.drawRect(ui.Rect.fromLTWH(vp.dx + 32, vp.dy - 52, 1, 22), tower);
+    c.drawRect(ui.Rect.fromLTWH(vp.dx + 44, vp.dy - 52, 1, 22), tower);
+    c.drawOval(ui.Rect.fromLTWH(vp.dx + 28, vp.dy - 64, 21, 14), tower);
+    // Little cars far down the road.
+    for (final (x, k, v) in [
+      (270.0, 0.06, 0.25),
+      (350.0, 0.09, 0.8),
+      (240.0, 0.13, 0.4),
+    ]) {
+      final p = at(x, k);
+      final w = 140 * k;
+      c.drawRRect(
+        ui.RRect.fromRectAndRadius(
+          ui.Rect.fromLTWH(p.dx - w / 2, p.dy - w * 0.55, w, w * 0.55),
+          ui.Radius.circular(w * 0.12),
+        ),
+        fill(hazed(v, k)),
+      );
+      c.drawRect(
+        ui.Rect.fromLTWH(p.dx - w / 2, p.dy - w * 0.1, w, w * 0.1),
+        fill(0.12),
+      );
+    }
+    // A run of buildings along a kerb line, far to near: in sun (left)
+    // or shade (right).
+    void row(double wall, bool sun, List<double> ks) {
+      final side = wall < vp.dx ? -1.0 : 1.0;
+      for (var i = 0; i + 1 < ks.length; i++) {
+        final k0 = ks[i], k1 = ks[i + 1];
+        final floors = 1 + rnd.nextInt(3);
+        final storey = 150.0 + rnd.nextDouble() * 20;
+        final hgt = floors * storey + 24;
+        final base = (sun ? 0.7 : 0.4) + rnd.nextDouble() * 0.16;
+        final km = (k0 + k1) / 2;
+        // (Local u across the front, h up it, in units at the foot.)
+        ui.Offset p(double u, double h) {
+          final k = k0 + (k1 - k0) * u;
+          final g = at(wall, k);
+          return g.translate(0, -h * k);
+        }
+
+        ui.Path face(double u0, double u1, double h0, double h1) =>
+            quad(p(u0, h0), p(u1, h0), p(u1, h1), p(u0, h1));
+        c.drawPath(face(0, 1, 0, hgt), fill(hazed(base, km)));
+        // A parapet and a cornice.
+        c.drawPath(face(0, 1, hgt - 14, hgt), fill(hazed(base + 0.1, km)));
+        c.drawPath(
+          face(0, 1, hgt - 18, hgt - 14),
+          fill(hazed(base - 0.25, km)),
+        );
+        // Upper floors: windows in a row each.
+        for (var f = 1; f < floors; f++) {
+          final y0 = f * storey + 40, y1 = y0 + storey * 0.5;
+          final n = 3 + rnd.nextInt(3);
+          for (var w = 0; w < n; w++) {
+            final u0 = (w + 0.25) / n, u1 = (w + 0.75) / n;
+            c.drawPath(face(u0, u1, y0, y1), fill(hazed(0.16, km)));
+            c.drawPath(face(u0, u1, y1 - 6, y1), fill(hazed(base + 0.12, km)));
+            // (A blind half down in some.)
+            if (rnd.nextDouble() < 0.4) {
+              c.drawPath(
+                face(u0, u1, y1 - storey * 0.22, y1 - 6),
+                fill(hazed(0.6, km)),
+              );
+            }
+          }
+        }
+        // The shopfront: dark glass, a door, a pale signboard above, an
+        // awning out over the pavement.
+        c.drawPath(face(0.06, 0.94, 8, storey * 0.62), fill(hazed(0.12, km)));
+        c.drawPath(
+          face(0.1, 0.5, storey * 0.3, storey * 0.58),
+          fill(hazed(0.32, km))
+            ..color = grey(hazed(0.32, km)).withValues(alpha: 0.6),
+        );
+        c.drawPath(face(0.7, 0.82, 8, storey * 0.55), fill(hazed(0.06, km)));
+        c.drawPath(
+          face(0.04, 0.96, storey * 0.7, storey * 0.92),
+          fill(hazed(rnd.nextBool() ? 0.92 : 0.3, km)),
+        );
+        for (var s = 0; s < 3; s++) {
+          c.drawPath(
+            face(0.12 + s * 0.26, 0.3 + s * 0.26, storey * 0.76, storey * 0.86),
+            fill(hazed(0.55, km)),
+          );
+        }
+        if (rnd.nextDouble() < 0.75) {
+          final out = 34.0 * km * -side;
+          final a0 = p(0.02, storey * 0.66), a1 = p(0.98, storey * 0.66);
+          c.drawPath(
+            quad(
+              a0,
+              a1,
+              a1.translate(out, 14 * km),
+              a0.translate(out, 14 * km),
+            ),
+            fill(hazed(sun ? 0.5 : 0.22, km)),
+          );
+          // (Its stripes.)
+          for (var s = 0; s < 6; s++) {
+            final u0 = s / 6 + 0.02, u1 = u0 + 1 / 12;
+            final q0 = p(u0, storey * 0.66), q1 = p(u1, storey * 0.66);
+            c.drawPath(
+              quad(
+                q0,
+                q1,
+                q1.translate(out, 14 * km),
+                q0.translate(out, 14 * km),
+              ),
+              fill(hazed(sun ? 0.85 : 0.4, km)),
+            );
+          }
+        }
+        // The joint to the next building.
+        c.drawLine(
+          p(1, 0),
+          p(1, hgt),
+          ui.Paint()
+            ..color = grey(0.1)
+            ..strokeWidth = 0.5 + km,
         );
       }
     }
-    // Poles and their wires.
-    final pole = ui.Paint()
-      ..color = const ui.Color(0xFF3A4A48)
-      ..strokeWidth = 2;
+
+    row(wallL, true, const [
+      0.02,
+      0.04,
+      0.06,
+      0.085,
+      0.11,
+      0.14,
+      0.18,
+      0.23,
+      0.3,
+      0.38,
+      0.48,
+    ]);
+    row(wallR, false, const [
+      0.02,
+      0.035,
+      0.05,
+      0.07,
+      0.1,
+      0.13,
+      0.17,
+      0.22,
+      0.29,
+      0.38,
+      0.48,
+    ]);
+    // Poles down the left pavement and their wires.
+    final tops = <ui.Offset>[];
+    for (final k in [0.06, 0.1, 0.16, 0.26, 0.42]) {
+      final g = at(-230, k);
+      final h = 560 * k;
+      final pole = ui.Paint()
+        ..color = grey(hazed(0.1, k))
+        ..strokeWidth = 0.6 + 9 * k;
+      c.drawLine(g, g.translate(0, -h), pole);
+      final arm = g.translate(0, -h * 0.94);
+      c.drawLine(
+        arm.translate(-h * 0.1, 0),
+        arm.translate(h * 0.1, 0),
+        pole..strokeWidth = 0.5 + 5 * k,
+      );
+      c.drawRect(
+        ui.Rect.fromLTWH(
+          arm.dx + h * 0.03,
+          arm.dy + h * 0.05,
+          h * 0.03,
+          h * 0.05,
+        ),
+        fill(0.2),
+      );
+      tops.add(arm);
+    }
     final wire = ui.Paint()
       ..style = ui.PaintingStyle.stroke
-      ..color = const ui.Color(0xFF3A4A48).withValues(alpha: 0.7)
-      ..strokeWidth = 0.7;
-    final tops = <ui.Offset>[];
-    for (final k in [0.25, 0.5, 0.9]) {
-      final px = vp.dx - (vp.dx + 10) * k;
-      final base = hz + (_bar - hz) * 0.3 * k;
-      final h = 30 + 170 * k;
-      c.drawLine(
-        ui.Offset(px, base),
-        ui.Offset(px, base - h),
-        pole..strokeWidth = 0.8 + 2.4 * k,
-      );
-      c.drawLine(
-        ui.Offset(px - h * 0.12, base - h * 0.92),
-        ui.Offset(px + h * 0.12, base - h * 0.92),
-        pole,
-      );
-      tops.add(ui.Offset(px, base - h * 0.92));
-    }
+      ..color = grey(0.12)
+      ..strokeWidth = 0.6;
     for (var i = 0; i + 1 < tops.length; i++) {
-      final p = tops[i], q = tops[i + 1];
-      c.drawPath(
-        ui.Path()
-          ..moveTo(p.dx, p.dy)
-          ..quadraticBezierTo(
-            (p.dx + q.dx) / 2,
-            math.max(p.dy, q.dy) + 8,
-            q.dx,
-            q.dy,
+      for (final d in [-0.08, 0.0, 0.08]) {
+        final h = (tops[i + 1].dx - tops[i].dx).abs();
+        final p = tops[i].translate(d * h * 0.4, 0);
+        final q = tops[i + 1].translate(d * h, 0);
+        c.drawPath(
+          ui.Path()
+            ..moveTo(p.dx, p.dy)
+            ..quadraticBezierTo(
+              (p.dx + q.dx) / 2,
+              math.max(p.dy, q.dy) + h * 0.06,
+              q.dx,
+              q.dy,
+            ),
+          wire,
+        );
+      }
+    }
+    // Work vans parked at the left kerb, far one first.
+    final parked = [
+      for (final (i, k) in [(1, 0.4), (0, 0.62)])
+        if (i < a.cars.length) (a.cars[i], k),
+    ];
+    for (final (car, k) in parked) {
+      final g = at(roadL + 40, k);
+      final w = 330 * k;
+      final h = w / car.aspect;
+      final r = ui.Rect.fromLTWH(g.dx - w * 0.55, g.dy - h, w, h);
+      c.drawOval(
+        ui.Rect.fromCenter(
+          center: g.translate(0, -2),
+          width: w * 1.1,
+          height: w * 0.12,
+        ),
+        ui.Paint()
+          ..color = grey(0.08).withValues(alpha: 0.6)
+          ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, 2 + w * 0.02),
+      );
+      drawCut(c, car, r);
+    }
+    // Shade trees down the right pavement: dappled shadows on the
+    // ground, a trunk, a crown of leafy clumps lit from the left.
+    for (final k in [0.07, 0.12, 0.2, 0.32, 0.5]) {
+      final g = at(780, k);
+      final crown = 300 * k;
+      for (var i = 0; i < 9; i++) {
+        c.drawOval(
+          ui.Rect.fromCenter(
+            center: g.translate(
+              (rnd.nextDouble() - 0.7) * crown * 1.6,
+              (rnd.nextDouble() - 0.5) * crown * 0.12,
+            ),
+            width: crown * (0.4 + rnd.nextDouble() * 0.6),
+            height: crown * 0.1,
           ),
-        wire,
+          ui.Paint()
+            ..color = grey(0.12).withValues(alpha: 0.35)
+            ..maskFilter = ui.MaskFilter.blur(
+              ui.BlurStyle.normal,
+              1 + crown * 0.03,
+            ),
+        );
+      }
+    }
+    for (final k in [0.07, 0.12, 0.2, 0.32, 0.5]) {
+      final g = at(780, k);
+      final crown = 300 * k;
+      final trunkTop = g.translate(0, -crown * 1.1);
+      c.drawPath(
+        quad(
+          g.translate(-crown * 0.05, 0),
+          g.translate(crown * 0.05, 0),
+          trunkTop.translate(crown * 0.03, 0),
+          trunkTop.translate(-crown * 0.03, 0),
+        ),
+        fill(hazed(0.12, k)),
+      );
+      final o = trunkTop.translate(0, -crown * 0.35);
+      for (final (shade, n, spread, size) in [
+        (0.06, 70, 1.0, 0.2),
+        (0.2, 110, 0.92, 0.14),
+        (0.38, 120, 0.8, 0.1),
+        (0.58, 80, 0.66, 0.07),
+      ]) {
+        for (var i = 0; i < n; i++) {
+          final ang = rnd.nextDouble() * math.pi * 2;
+          final d = math.sqrt(rnd.nextDouble()) * crown * 0.62 * spread;
+          // (The lit clumps sit up and to the left.)
+          final lift = shade > 0.3
+              ? ui.Offset(-crown * 0.14, -crown * 0.14) * shade
+              : ui.Offset.zero;
+          final q =
+              o + ui.Offset(math.cos(ang) * d, math.sin(ang) * d * 0.8) + lift;
+          final rr = crown * size * (0.5 + rnd.nextDouble() * 0.6);
+          c.save();
+          c.translate(q.dx, q.dy);
+          c.rotate(rnd.nextDouble() * math.pi);
+          c.drawOval(
+            ui.Rect.fromCenter(
+              center: ui.Offset.zero,
+              width: rr * 1.7,
+              height: rr,
+            ),
+            fill(hazed(shade, k)),
+          );
+          c.restore();
+        }
+      }
+      // Leaves breaking the crown's edge.
+      for (var i = 0; i < 90; i++) {
+        final ang = rnd.nextDouble() * math.pi * 2;
+        final d = crown * (0.55 + rnd.nextDouble() * 0.2);
+        c.drawCircle(
+          o + ui.Offset(math.cos(ang) * d, math.sin(ang) * d * 0.8),
+          crown * 0.02 + 0.4,
+          fill(hazed(rnd.nextBool() ? 0.15 : 0.5, k)),
+        );
+      }
+    }
+    // A traffic light hanging over the far end.
+    final tl = at(470, 0.11);
+    final tlh = 470 * 0.11;
+    c.drawLine(
+      tl,
+      tl.translate(0, -tlh),
+      ui.Paint()
+        ..color = grey(0.2)
+        ..strokeWidth = 1.2,
+    );
+    c.drawLine(
+      tl.translate(0, -tlh),
+      tl.translate(-tlh * 0.9, -tlh),
+      ui.Paint()
+        ..color = grey(0.2)
+        ..strokeWidth = 1,
+    );
+    c.drawRect(
+      ui.Rect.fromLTWH(tl.dx - tlh * 0.6, tl.dy - tlh, 3.5, 9),
+      fill(0.15),
+    );
+    // The print's light and grain.
+    c.drawRect(
+      st,
+      ui.Paint()
+        ..blendMode = ui.BlendMode.srcATop
+        ..shader = ui.Gradient.linear(
+          const ui.Offset(0, 420),
+          const ui.Offset(0, _bar),
+          [grey(1).withValues(alpha: 0.1), grey(0).withValues(alpha: 0.08)],
+        ),
+    );
+    final speck = ui.Paint()..blendMode = ui.BlendMode.srcATop;
+    for (var i = 0; i < 1800; i++) {
+      speck.color = grey(rnd.nextBool() ? 0 : 1).withValues(alpha: 0.12);
+      c.drawRect(
+        ui.Rect.fromLTWH(
+          rnd.nextDouble() * 600,
+          420 + rnd.nextDouble() * (_bar - 420),
+          0.9,
+          0.9,
+        ),
+        speck,
       );
     }
-    // A haze of pale light over it all: an old, faded print.
-    c.drawRect(
-      ui.Rect.fromLTRB(0, hz - 40, 600, _bar),
-      ui.Paint()..color = const ui.Color(0xFFD8F0E8).withValues(alpha: 0.16),
-    );
+    c.restore();
   }
 
   /// [cut] at [r] printed in hot tones (deep red darks, red middles,
@@ -2272,6 +2622,7 @@ class Burst extends PosterPainter {
       cut,
       r,
       paint: ui.Paint()
+        ..blendMode = ui.BlendMode.srcATop
         ..colorFilter = const ui.ColorFilter.matrix([
           0, 0, 0, 0, 255, //
           0, 0, 0, 0, 196,
@@ -2285,6 +2636,7 @@ class Burst extends PosterPainter {
       cut,
       r,
       paint: ui.Paint()
+        ..blendMode = ui.BlendMode.srcATop
         ..colorFilter = const ui.ColorFilter.matrix([
           0, 0, 0, 0, 92, //
           0, 0, 0, 0, 8,
@@ -2292,8 +2644,7 @@ class Burst extends PosterPainter {
           -0.75, -1.47, -0.28, 0, 0.95 * 255,
         ]),
     );
-    // (Kept to the figure's own shape.)
-    drawCut(c, cut, r, paint: ui.Paint()..blendMode = ui.BlendMode.dstIn);
+    // (Both laid only over the figure's own shape: srcATop.)
     c.restore();
   }
 

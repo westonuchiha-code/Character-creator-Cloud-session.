@@ -74,6 +74,8 @@ const loser = PosterDesign(
   title: 'Loser',
   theme: 'orangeBlue',
   cast: [PosterCast('Okay', 'bowSmall')],
+  car: 'keiTruck',
+  themeCar: false,
 );
 
 /// The city-pop print: the retro coupe on a night road.
