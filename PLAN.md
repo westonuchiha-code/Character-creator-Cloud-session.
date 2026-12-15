@@ -178,6 +178,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Every poster has unique-looking characters and different cars. Some reuse is fine, never to an insane degree.
 
 ## Status log (newest first)
+- 2026-12-15: Supermarket cast: 33 characters (32_sparky..64_haldi), 11 regions x 3, all sent. Owner: "enough for now". Agent told to wrap up (line-up, test, commit). Cast total 64.
 - 2026-12-15: Owner said yes: next cast group themed on the top 3 supermarket chains of each major region. Same Opus agent; plain names, no chain names/logos; each sheet to the owner as it comes.
 - 2026-12-15: Cast DONE: 31 characters (fa06b48, e04e338, 631e425), Cast row on Start + in the poster maker. Owner approved the first 11 ("they all look good") and was sent the other 20 + line-up. Zest and Volt keep their jersey lettering unless the owner says otherwise. Fixing the Start-menu pad test (new portrait/icon rows not in its list).
 - 2026-12-15: Owner approved Cola and asked for a character LIBRARY (for posters, NPCs, games): after the first 10, the citrus-soda line + flavours, the spicy-cherry doctor soda, energy drinks, discontinued 90s sodas, then discontinued 90s candy bars. Plain fun names, no brands. Each character sent to the owner one at a time for approval. Same Opus agent continues.
