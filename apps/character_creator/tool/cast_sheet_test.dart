@@ -138,10 +138,13 @@ void main() {
     }
     if (_only.isNotEmpty) return;
 
-    // The line-up: all of them at one scale, a little turned.
-    const lw = 400, lh = 760;
-    final w = cast.length * lw + (cast.length + 1) * _gap;
-    final hh = _top + lh + 2 * _gap;
+    // The line-up: all of them at one scale, a little turned, in rows.
+    const lw = 400, lh = 760, perRow = 8;
+    final cols = math.min(cast.length, perRow);
+    final rows = (cast.length + perRow - 1) ~/ perRow;
+    final w = cols * lw + (cols + 1) * _gap;
+    final rowH = _top + lh + _gap;
+    final hh = rows * rowH + _gap;
     final rec = ui.PictureRecorder();
     final canvas = ui.Canvas(rec)
       ..drawRect(
@@ -154,9 +157,10 @@ void main() {
       relaxArms(c);
       final img = await _draw(c.root, _cam(1.06, 2.3, 0.3), lw, lh);
       c.dispose();
-      final x = (_gap + k * (lw + _gap)).toDouble();
-      _label(canvas, d.name, x, 12, lw.toDouble());
-      canvas.drawImage(img, ui.Offset(x, (_top + _gap) * 1.0), ui.Paint());
+      final x = (_gap + k % perRow * (lw + _gap)).toDouble();
+      final y = (k ~/ perRow * rowH).toDouble();
+      _label(canvas, d.name, x, y + 12, lw.toDouble());
+      canvas.drawImage(img, ui.Offset(x, y + _top + _gap), ui.Paint());
       img.dispose();
     }
     await _save(rec, w, hh, 'lineup.png');
