@@ -117,8 +117,8 @@ const _closeViews =
         ('the bench and the bay', 11, 3, -0.45, -0.42, 5),
       ],
       'Arcade': [
-        ('the back row', 11, 3, 0.25, -0.32, 8),
-        ('the drivers and the island', 9, 11, 1.0, -0.38, 9),
+        ('the back row', 10, 2.5, 0.25, -0.34, 6.5),
+        ('the drivers and the island', 7, 7, 0.95, -0.38, 7),
       ],
     };
 

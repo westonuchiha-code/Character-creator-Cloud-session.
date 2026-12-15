@@ -423,18 +423,19 @@ final RoomDesign garageHangoutShowcase = _room(
   ],
 );
 
-/// An arcade, 20 × 14 m: a row of uprights along the back wall under
-/// strings of party lights, with stools pulled up and the drinks
+/// An arcade hall, 15 × 10 m: a row of uprights along the back wall
+/// under strings of party lights, with stools pulled up and the drinks
 /// machines at the end; an island of uprights back to back down the
 /// middle, aisles all round; sit-down drivers in linked pairs down the
 /// left wall, motorbikes and pods down the right; the motion sim in the
 /// front corner behind its queue rope; the door on the left near the
-/// front. What a busy evening leaves on the floor: cans, butts, coins.
+/// front, with room to come in. What a busy evening leaves on the
+/// floor: a can, coins, a spill.
 final RoomDesign arcadeShowcase = _room(
   RoomDesign(
     name: 'Arcade',
-    width: 40,
-    depth: 28,
+    width: 30,
+    depth: 20,
     height: 3.2,
     floor: 'pkRubber',
     walls: 'pkPaperStars',
@@ -444,7 +445,7 @@ final RoomDesign arcadeShowcase = _room(
         id: 'door1',
         kind: OpeningKind.door,
         wall: RoomWall.left,
-        at: 22,
+        at: 15,
         width: 2,
         style: 'porthole',
       ),
@@ -453,43 +454,40 @@ final RoomDesign arcadeShowcase = _room(
   [
     // The back row.
     for (final (i, (type, cw)) in _backRow.indexed)
-      _Put(type, 4 + i * 2, 0, 0, state: _on, cw: cw),
-    const _Put('grVending', 30, 0, 0, state: _on, cw: 'cyanNavy'),
-    const _Put('grVending', 32, 0, 0, state: _on, cw: 'tangerine'),
-    const _Put('skStool', 5, 2, 0, cw: 'bubblegum'),
-    const _Put('skStool', 9, 2, 0, cw: 'mustardPanel'),
-    const _Put('skStool', 15, 2, 0, cw: 'cyanNavy'),
-    const _Put('skStool', 21, 2, 0, cw: 'bubblegum'),
+      _Put(type, 3 + i * 2, 0, 0, state: _on, cw: cw),
+    const _Put('grVending', 22, 0, 0, state: _on, cw: 'cyanNavy'),
+    const _Put('grVending', 24, 0, 0, state: _on, cw: 'tangerine'),
+    const _Put('skStool', 4, 2, 0, cw: 'bubblegum'),
+    const _Put('skStool', 12, 2, 0, cw: 'cyanNavy'),
     // The island down the middle, back to back.
     for (final (i, (type, cw)) in _island.indexed) ...[
-      _Put(type, 12 + i * 2, 9, 2, state: _on, cw: cw),
+      _Put(type, 8 + i * 2, 7, 2, state: _on, cw: cw),
     ],
     for (final (i, (type, cw)) in _island.reversed.indexed) ...[
-      _Put(type, 12 + i * 2, 11, 0, state: _on, cw: cw),
+      _Put(type, 8 + i * 2, 9, 0, state: _on, cw: cw),
     ],
     // Drivers down the left wall, in linked pairs.
-    const _Put('acDriverTealBlank', 0, 6, 1, state: _on),
-    const _Put('acDriverBurgundyBlank', 0, 8, 1, state: _on),
-    const _Put('acDriverTealBlank', 0, 13, 1, state: _on, cw: 'tangerine'),
-    const _Put('acDriverBurgundyBlank', 0, 15, 1, state: _on, cw: 'cyanNavy'),
+    const _Put('acDriverTealBlank', 0, 4, 1, state: _on),
+    const _Put('acDriverBurgundyBlank', 0, 6, 1, state: _on),
+    const _Put('acDriverTealBlank', 0, 10, 1, state: _on, cw: 'tangerine'),
+    const _Put('acDriverBurgundyBlank', 0, 12, 1, state: _on, cw: 'cyanNavy'),
     // Bikes and pods down the right wall.
-    const _Put('acBikeYellowBlank', 36, 5, 3, state: _on),
-    const _Put('acBikeBlueBlank', 36, 7, 3, state: _on, cw: 'grapeSoda'),
-    const _Put('acPodBlueBlank', 36, 11, 3, state: _on),
-    const _Put('acPodRedBlank', 36, 15, 3, state: _on),
+    const _Put('acBikeYellowBlank', 26, 3, 3, state: _on),
+    const _Put('acBikeBlueBlank', 26, 5, 3, state: _on, cw: 'grapeSoda'),
+    const _Put('acPodBlueBlank', 26, 8, 3, state: _on),
+    const _Put('acPodRedBlank', 26, 11, 3, state: _on),
     // The motion sim in the front corner behind its rope.
-    const _Put('acSimBlank', 33, 21, 3, state: _on, cw: 'cyanNavy'),
-    const _Put('acStanchions', 29, 20, 1, cw: 'cherryCola'),
-    const _Put('acStanchions', 29, 24, 1, cw: 'cherryCola'),
+    const _Put('acSimBlank', 25, 15, 3, state: _on, cw: 'cyanNavy'),
+    const _Put('acStanchions', 23, 14, 1, cw: 'cherryCola'),
+    const _Put('acStanchions', 23, 17, 1, cw: 'cherryCola'),
     // A busy evening's leavings.
-    const _Put('mnCoins', 7, 3, 0, cw: 'copper'),
-    const _Put('sdCanOpen', 19, 6, 0, cw: 'limeGold'),
-    const _Put('tbCigButt', 26, 14, 0),
-    const _Put('dc_spill', 22, 18, 0),
+    const _Put('mnCoins', 5, 3, 0, cw: 'copper'),
+    const _Put('sdCanOpen', 19, 5, 0, cw: 'limeGold'),
+    const _Put('dc_spill', 12, 14, 0),
     // The walls.
-    const _Put('grLights', 4, 0, 0, state: _on, cw: 'bubblegum'),
-    const _Put('grLights', 12, 0, 0, state: _on, cw: 'mallTeal'),
-    const _Put('grLights', 20, 0, 0, state: _on, cw: 'rustSky'),
+    const _Put('grLights', 3, 0, 0, state: _on, cw: 'bubblegum'),
+    const _Put('grLights', 11, 0, 0, state: _on, cw: 'mallTeal'),
+    const _Put('grLights', 19, 0, 0, state: _on, cw: 'rustSky'),
   ],
 );
 
