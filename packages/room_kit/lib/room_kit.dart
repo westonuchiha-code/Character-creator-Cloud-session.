@@ -40,6 +40,8 @@ export 'src/logic_objects.dart';
 export 'src/ob_boombox_object.dart';
 export 'src/pack_art.dart' show packFinishes, packTile, to15;
 export 'src/photo_tiles.dart';
+export 'src/nature_objects.dart';
+export 'src/nature_shapes.dart';
 export 'src/pond_objects.dart';
 export 'src/rules.dart';
 export 'src/ride_objects.dart';

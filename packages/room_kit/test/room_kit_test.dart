@@ -322,6 +322,7 @@ void main() {
             rideObjects.length -
             arcadeObjects.length -
             pondObjects.length -
+            natureObjects.length -
             apartmentObjects.length,
         inInclusiveRange(15, 20),
       );

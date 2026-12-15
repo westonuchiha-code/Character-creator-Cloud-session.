@@ -22,6 +22,7 @@ import 'beanbag_art.dart' show beanbagTextures;
 import 'handheld_art.dart' show handheldTextures;
 import 'audio_art.dart' show audioTextures;
 import 'money_art.dart' show moneyTextures;
+import 'nature_art.dart' show natureTextures;
 import 'tobacco_art.dart' show tobaccoTextures;
 import 'soda_art.dart' show sodaTextures;
 import 'tape_art.dart' show tapeTextures;
@@ -373,6 +374,8 @@ final Map<String, RoomTexture> roomTextures = {
   ...homeTextures,
   // The office objects' (office_art.dart).
   ...officeTextures,
+  // The outdoor plants' and rocks' (nature_art.dart).
+  ...natureTextures,
   // The kitchen's and the garage's (kg_art.dart).
   ..._kgTextures,
   ...obTextures,

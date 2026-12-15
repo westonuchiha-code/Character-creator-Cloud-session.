@@ -11,6 +11,7 @@ import 'apartment_objects.dart';
 import 'arcade_objects.dart';
 import 'audio_objects.dart';
 import 'money_objects.dart';
+import 'nature_objects.dart';
 import 'tobacco_objects.dart';
 import 'soda_objects.dart';
 import 'tape_objects.dart';
@@ -1079,6 +1080,8 @@ final roomObjects = <RoomObjectType>[
   ...pondObjects,
   // The apartment building's (laundry, office, bathroom, kitchenette).
   ...apartmentObjects,
+  // The outdoors' trees, bushes, rocks, grass and flowers.
+  ...natureObjects,
 ];
 
 /// The object type with [id] (null: none).
