@@ -63,7 +63,7 @@ const loser = PosterDesign(
   layout: PosterLayout.burst,
   title: 'Loser',
   theme: 'orangeBlue',
-  cast: [PosterCast('Okay', 'shrug')],
+  cast: [PosterCast('Okay', 'bowSmall')],
 );
 
 /// The city-pop print: the retro coupe on a night road.

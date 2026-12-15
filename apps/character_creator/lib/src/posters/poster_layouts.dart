@@ -1582,112 +1582,317 @@ class GigFlyer extends PosterPainter {
 
 // ---------------------------------------------------------------- 9
 
-/// The cut-out burst: quote lines white on black over the top, one
-/// figure cut out with a white edge in front of a burst of fine lines
-/// coloured in rings, over a street at the bottom; the title in heavy
-/// capitals on a solid colour bar along the foot.
+/// The cut-out burst: quote lines white on black over the top (only when
+/// typed), one figure cut out with a thin white edge and printed in hot
+/// red-orange tones, looming a little from below, in front of a burst of
+/// fine lines whose colours run in rings out from a dark swirl behind its
+/// head; under it a cool, washed-out small-town street running away to
+/// the middle; the title in heavy wide capitals on a solid colour bar
+/// along the foot, the credit lines small under it.
 class Burst extends PosterPainter {
   const Burst();
 
   @override
-  LayoutPlan get plan => const LayoutPlan(
-    cast: [CastShot('shrug', ShotView(0.15, 0.02, fov: 26))],
-  );
+  LayoutPlan get plan =>
+      const LayoutPlan(cast: [CastShot('stand', ShotView(0.18, 0.1, fov: 26))]);
 
-  static const _bar = 832.0;
+  static const _bar = 776.0;
 
   @override
   ui.Rect get photo => const ui.Rect.fromLTRB(0, 0, 600, _bar);
 
   double _top(PosterArt a) => a.lines.isEmpty ? 0 : 26.0 + a.lines.length * 24;
 
+  static const _rings = [
+    ui.Color(0xFF2A1E78),
+    ui.Color(0xFF7ACB3A),
+    ui.Color(0xFFFFE23A),
+    ui.Color(0xFFFFA020),
+    ui.Color(0xFFF2461E),
+    ui.Color(0xFFE02A6A),
+    ui.Color(0xFF8A3AC8),
+    ui.Color(0xFF3A50D8),
+    ui.Color(0xFF28A060),
+  ];
+
+  /// How far out each of [_rings] lies.
+  static const _ringAt = [126.0, 160, 205, 262, 322, 388, 455, 535, 625];
+
   @override
   void paintPhoto(ui.Canvas c, PosterArt a) {
     final t = a.theme;
     final top = _top(a);
-    final o = ui.Offset(300, top + 300);
-    c.drawRect(
-      photo,
-      ui.Paint()..color = mix(t.deep, const ui.Color(0xFF103020), 0.3),
-    );
-    // The burst: fine lines in coloured rings.
-    final rings = [
-      t.pop,
-      mix(t.pop, t.accent, 0.5),
-      t.accent,
-      const ui.Color(0xFF3060E0),
-      const ui.Color(0xFF7A3CC8),
-    ];
-    radialBurst(
-      c,
-      o,
-      30,
-      520,
-      220,
-      rings,
-      width: 1.3,
-      seed: a.seed,
-      jitter: 0.01,
-    );
-    // A street along the bottom: road, kerbs, low buildings and trees.
-    final st = ui.Rect.fromLTRB(0, 610, 600, _bar);
+    // (The burst's heart sits behind the head.)
+    final o = ui.Offset(286, top + 236);
+    c.drawRect(photo, ui.Paint()..color = const ui.Color(0xFF07060C));
+    final rnd = math.Random(a.seed + 5);
+    // The burst: fine straight lines, their colour running out in rings.
+    const n = 420;
+    for (var i = 0; i < n; i++) {
+      final ang = i / n * math.pi * 2 + (rnd.nextDouble() - 0.5) * 0.004;
+      final r0 = 96 + rnd.nextDouble() * 30;
+      const r1 = 760.0;
+      final s = o + ui.Offset(math.cos(ang), math.sin(ang)) * r0;
+      final e = o + ui.Offset(math.cos(ang), math.sin(ang)) * r1;
+      c.drawLine(
+        s,
+        e,
+        ui.Paint()
+          ..strokeWidth = 1.05 + rnd.nextDouble() * 0.5
+          ..shader = ui.Gradient.radial(o, r1, _rings, [
+            for (final rr in _ringAt) rr / r1,
+          ]),
+      );
+    }
+    // The swirl at its heart: fine lines curling in.
+    for (var i = 0; i < 90; i++) {
+      final a0 = i / 90 * math.pi * 2;
+      final path = ui.Path();
+      for (var k = 0; k <= 24; k++) {
+        final f = k / 24;
+        final rr = 4 + f * 124;
+        final ang = a0 + (1 - f) * 2.4;
+        final p = o + ui.Offset(math.cos(ang), math.sin(ang)) * rr;
+        k == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
+      }
+      c.drawPath(
+        path,
+        ui.Paint()
+          ..style = ui.PaintingStyle.stroke
+          ..strokeWidth = 0.9
+          ..shader = ui.Gradient.radial(
+            o,
+            102,
+            const [
+              ui.Color(0xFF0A0820),
+              ui.Color(0xFF3A2C9A),
+              ui.Color(0xFF2E58C8),
+            ],
+            [0, 0.5, 1],
+          ),
+      );
+    }
+    // The street: low, cool and washed out, running off to the middle.
+    const hz = 590.0;
+    final st = ui.Rect.fromLTRB(0, hz - 70, 600, _bar);
     if (a.picture != null) {
       drawCover(c, a.picture!, st);
     } else {
-      final rnd = math.Random(a.seed + 3);
-      var x = -10.0;
-      while (x < 600) {
-        final w = 40 + rnd.nextDouble() * 70, h = 30 + rnd.nextDouble() * 60;
-        final col = [
-          const ui.Color(0xFFD8C8A8),
-          const ui.Color(0xFFB8C4C8),
-          const ui.Color(0xFFC89A80),
-        ][rnd.nextInt(3)];
-        c.drawRect(
-          ui.Rect.fromLTWH(x, 690 - h, w, h + 2),
-          ui.Paint()..color = col,
-        );
-        for (var wx = x + 5; wx < x + w - 8; wx += 12) {
-          c.drawRect(
-            ui.Rect.fromLTWH(wx, 690 - h + 8, 6, 8),
-            ui.Paint()..color = const ui.Color(0xFF4A5560),
-          );
-        }
-        x += w;
-      }
-      final tree = ui.Paint()..color = const ui.Color(0xFF3E6A30);
-      for (final tx in <double>[40, 470, 545]) {
-        c.drawCircle(ui.Offset(tx, 650), 30, tree);
-        c.drawCircle(ui.Offset(tx + 18, 665), 24, tree);
-      }
-      vertical(c, ui.Rect.fromLTRB(0, 690, 600, _bar), [
-        const ui.Color(0xFF8A9098),
-        const ui.Color(0xFF5A6068),
-      ]);
-      c.drawPath(
-        ui.Path()
-          ..moveTo(300, 690)
-          ..lineTo(306, 690)
-          ..lineTo(360, _bar)
-          ..lineTo(340, _bar)
-          ..close(),
-        ui.Paint()..color = const ui.Color(0xFFE8D070),
-      );
-      c.drawRect(
-        const ui.Rect.fromLTWH(0, 688, 600, 4),
-        ui.Paint()..color = const ui.Color(0xFFB0B4B0),
-      );
+      _street(c, hz, a.seed);
     }
     if (a.cast.isNotEmpty) {
       final fig = a.cast.first;
-      final rr = placeAt(
-        fig,
-        const ui.Offset(300, _bar + 200),
-        720,
-        real: false,
-      );
-      drawEdged(c, fig, rr, width: 4.5, paint: tinted(t.accent, 0.3));
+      final rr = placeAt(fig, ui.Offset(300, top + 1150), 1020, real: false);
+      _hotPrint(c, fig, rr, t);
     }
+  }
+
+  /// A small-town street seen from the middle of the road: shopfronts
+  /// down the left, trees and a low block down the right, poles and
+  /// wires, all in the faded cyan-green of a hand-tinted photo.
+  void _street(ui.Canvas c, double hz, int seed) {
+    final rnd = math.Random(seed + 3);
+    const vp = ui.Offset(318, 590);
+    const sky = ui.Color(0xFFA8D0C8);
+    // (The far end of the street, under the burst: a pale sky strip.)
+    c.drawRect(
+      ui.Rect.fromLTRB(0, hz - 26, 600, hz),
+      ui.Paint()
+        ..shader = ui.Gradient.linear(ui.Offset(0, hz - 26), ui.Offset(0, hz), [
+          sky.withValues(alpha: 0),
+          sky,
+        ]),
+    );
+    // The road and pavements, widening toward us.
+    final road = ui.Path()
+      ..moveTo(vp.dx - 8, hz)
+      ..lineTo(vp.dx + 8, hz)
+      ..lineTo(700, _bar)
+      ..lineTo(-120, _bar)
+      ..close();
+    c.drawRect(
+      ui.Rect.fromLTRB(0, hz, 600, _bar),
+      ui.Paint()..color = const ui.Color(0xFFB8CCB8),
+    );
+    c.drawPath(
+      road,
+      ui.Paint()
+        ..shader = ui.Gradient.linear(
+          ui.Offset(0, hz),
+          const ui.Offset(0, _bar),
+          const [ui.Color(0xFF8AA49C), ui.Color(0xFF5E7A74)],
+        ),
+    );
+    // The lines down the road.
+    final line = ui.Paint()..color = const ui.Color(0xFFE8E4B0);
+    for (var i = 0; i < 9; i++) {
+      final k0 = math.pow(i / 9, 1.8), k1 = math.pow((i + 0.5) / 9, 1.8);
+      ui.Offset at(num k, double side) => ui.Offset(
+        vp.dx + (vp.dx - 260) * -k.toDouble() * side * 0 + side * k * 14,
+        hz + (_bar - hz) * k.toDouble(),
+      );
+      c.drawPath(
+        ui.Path()..addPolygon([
+          at(k0, -1) + ui.Offset(-(_bar - hz) * k0 * 0.25, 0),
+          at(k0, 1) + ui.Offset(-(_bar - hz) * k0 * 0.25, 0),
+          at(k1, 1) + ui.Offset(-(_bar - hz) * k1 * 0.25, 0),
+          at(k1, -1) + ui.Offset(-(_bar - hz) * k1 * 0.25, 0),
+        ], true),
+        line,
+      );
+    }
+    // Shopfronts down the left, shrinking to the far end.
+    var x = -20.0;
+    while (x < vp.dx - 40) {
+      final k = (vp.dx - x) / (vp.dx + 20);
+      final w = 20 + 70 * k * (0.6 + rnd.nextDouble() * 0.5);
+      final h = 16 + 120 * k * (0.5 + rnd.nextDouble() * 0.6);
+      final base = hz + (_bar - hz) * 0.32 * k;
+      final col = [
+        const ui.Color(0xFFD8D4B8),
+        const ui.Color(0xFFB8CCC4),
+        const ui.Color(0xFFC8B8A0),
+        const ui.Color(0xFFA8BCB0),
+      ][rnd.nextInt(4)];
+      c.drawRect(
+        ui.Rect.fromLTRB(x, base - h, x + w, base),
+        ui.Paint()..color = col,
+      );
+      // Shop window and awning.
+      c.drawRect(
+        ui.Rect.fromLTRB(x + w * 0.12, base - h * 0.42, x + w * 0.88, base - 2),
+        ui.Paint()..color = const ui.Color(0xFF4A6460),
+      );
+      c.drawRect(
+        ui.Rect.fromLTRB(
+          x + w * 0.05,
+          base - h * 0.5,
+          x + w * 0.95,
+          base - h * 0.44,
+        ),
+        ui.Paint()..color = const ui.Color(0xFF7A9A90),
+      );
+      x += w;
+    }
+    // Trees and a low block down the right.
+    final leaf = ui.Paint()..color = const ui.Color(0xFF3E6A4E);
+    final dark = ui.Paint()..color = const ui.Color(0xFF2C5040);
+    c.drawRect(
+      ui.Rect.fromLTRB(vp.dx + 40, hz - 34, vp.dx + 150, hz + 6),
+      ui.Paint()..color = const ui.Color(0xFFC8C4AC),
+    );
+    for (final (tx, ty, tr) in [
+      (vp.dx + 30, hz - 6, 16.0),
+      (vp.dx + 70, hz - 10, 24.0),
+      (vp.dx + 150, hz, 38.0),
+      (vp.dx + 230, hz + 6, 56.0),
+    ]) {
+      c.drawRect(
+        ui.Rect.fromLTWH(tx - tr * 0.08, ty, tr * 0.16, tr * 1.3),
+        dark,
+      );
+      for (var k = 0; k < 6; k++) {
+        c.drawCircle(
+          ui.Offset(
+            tx + (rnd.nextDouble() - 0.5) * tr * 1.2,
+            ty - tr * 0.5 + (rnd.nextDouble() - 0.5) * tr * 0.8,
+          ),
+          tr * (0.45 + rnd.nextDouble() * 0.3),
+          k.isEven ? leaf : dark,
+        );
+      }
+    }
+    // Poles and their wires.
+    final pole = ui.Paint()
+      ..color = const ui.Color(0xFF3A4A48)
+      ..strokeWidth = 2;
+    final wire = ui.Paint()
+      ..style = ui.PaintingStyle.stroke
+      ..color = const ui.Color(0xFF3A4A48).withValues(alpha: 0.7)
+      ..strokeWidth = 0.7;
+    final tops = <ui.Offset>[];
+    for (final k in [0.25, 0.5, 0.9]) {
+      final px = vp.dx - (vp.dx + 10) * k;
+      final base = hz + (_bar - hz) * 0.3 * k;
+      final h = 30 + 170 * k;
+      c.drawLine(
+        ui.Offset(px, base),
+        ui.Offset(px, base - h),
+        pole..strokeWidth = 0.8 + 2.4 * k,
+      );
+      c.drawLine(
+        ui.Offset(px - h * 0.12, base - h * 0.92),
+        ui.Offset(px + h * 0.12, base - h * 0.92),
+        pole,
+      );
+      tops.add(ui.Offset(px, base - h * 0.92));
+    }
+    for (var i = 0; i + 1 < tops.length; i++) {
+      final p = tops[i], q = tops[i + 1];
+      c.drawPath(
+        ui.Path()
+          ..moveTo(p.dx, p.dy)
+          ..quadraticBezierTo(
+            (p.dx + q.dx) / 2,
+            math.max(p.dy, q.dy) + 8,
+            q.dx,
+            q.dy,
+          ),
+        wire,
+      );
+    }
+    // A haze of pale light over it all: an old, faded print.
+    c.drawRect(
+      ui.Rect.fromLTRB(0, hz - 40, 600, _bar),
+      ui.Paint()..color = const ui.Color(0xFFD8F0E8).withValues(alpha: 0.16),
+    );
+  }
+
+  /// [cut] at [r] printed in hot tones (deep red darks, red middles,
+  /// orange-yellow lights) with a thin white cut edge.
+  void _hotPrint(ui.Canvas c, Cutout cut, ui.Rect r, PosterTheme t) {
+    // The white edge.
+    final edge = flat(_white);
+    for (var k = 0; k < 16; k++) {
+      final ang = k / 16 * math.pi * 2;
+      drawCut(
+        c,
+        cut,
+        r.shift(ui.Offset(math.cos(ang), math.sin(ang)) * 3.2),
+        paint: edge,
+      );
+    }
+    c.saveLayer(r.inflate(2), ui.Paint());
+    drawCut(c, cut, r, paint: flat(const ui.Color(0xFFE0361C)));
+    // (Lights: yellow-orange where it is bright.)
+    drawCut(
+      c,
+      cut,
+      r,
+      paint: ui.Paint()
+        ..colorFilter = const ui.ColorFilter.matrix([
+          0, 0, 0, 0, 255, //
+          0, 0, 0, 0, 196,
+          0, 0, 0, 0, 92,
+          0.6, 1.18, 0.22, 0, -1.0 * 255,
+        ]),
+    );
+    // (Darks: deep red where it is dark.)
+    drawCut(
+      c,
+      cut,
+      r,
+      paint: ui.Paint()
+        ..colorFilter = const ui.ColorFilter.matrix([
+          0, 0, 0, 0, 92, //
+          0, 0, 0, 0, 8,
+          0, 0, 0, 0, 14,
+          -0.75, -1.47, -0.28, 0, 0.95 * 255,
+        ]),
+    );
+    // (Kept to the figure's own shape.)
+    drawCut(c, cut, r, paint: ui.Paint()..blendMode = ui.BlendMode.dstIn);
+    c.restore();
   }
 
   @override
@@ -1712,29 +1917,34 @@ class Burst extends PosterPainter {
       const ui.Rect.fromLTRB(0, _bar, 600, 900),
       ui.Paint()..color = t.pop,
     );
-    if (a.title.isNotEmpty) {
-      final run = fitWidth(
-        a.title.toUpperCase(),
-        TypeStyle(PosterFonts.block, weight: 0.16, tracking: 0.5),
-        400,
-        aspect: 1.1,
-        maxDot: 5.6,
-      );
-      run.paint(c, 300 - run.width / 2, _bar + 10, _black);
-    }
     final small = [
       if (a.design.tagline.isNotEmpty) a.design.tagline,
       if (a.design.year.isNotEmpty) a.design.year,
     ];
+    // (Alone, the title sits in the middle of the bar.)
+    var y = small.isEmpty ? _bar + 26 : _bar + 18;
+    if (a.title.isNotEmpty) {
+      // Heavy, wide capitals: dots wider than tall.
+      final run = fitWidth(
+        a.title.toUpperCase(),
+        TypeStyle(PosterFonts.small, weight: 0.1, tracking: 0.7, smooth: false),
+        a.title.length <= 5 ? 420 : 500,
+        aspect: 0.72,
+        maxDot: 20,
+      );
+      run.paint(c, 300 - run.width / 2, y, _black);
+      y += run.inkHeight + 14;
+    }
     if (small.isNotEmpty) {
       _centredLines(
         c,
-        [small.join('   ')],
+        small.map((l) => l.toUpperCase()).toList(),
         300,
-        884,
-        _smallType(0.9),
+        y,
+        _smallType(1.25, weight: 0.08),
         _black,
-        maxWidth: 560,
+        gap: 3,
+        maxWidth: 520,
       );
     }
     grain(c, posterRect, a.seed, amount: 1);
