@@ -49,6 +49,12 @@ save 100, or even to save 600: work already done is done.
   every base, never stop or throw away running work, no stamps, no push, send pictures
   as they exist). Agents report back to me and I check their work before it counts:
   the owner doesn't check agents, I do.
+- **Agents get the owner's own words (owner, 2026-12-15):** every agent prompt quotes
+  what the owner asked, word for word, and I add only the rules and file paths. I
+  never reword the request, fill gaps with my own choices, or turn one example into
+  a pattern (the poster job: the owner's one "Keika with Juno" poster became Keika and
+  ready-made characters on every poster). If something is unclear, I ask the owner
+  before the agent starts.
 
 **FIRST: read ALL of PLAN.md before doing anything, every time, and update it every time anything is done. Work only from that list (owner, 2026-12-14).**
 
