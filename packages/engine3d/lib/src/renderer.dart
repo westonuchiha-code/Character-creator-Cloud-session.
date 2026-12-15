@@ -909,7 +909,9 @@ class Renderer {
       for (var k = runs.length - 1; k >= 0 && k >= runs.length - 8; k--) {
         final r = runs[k];
         if (identical(r.texture, tex) && r.clear == clear) {
-          into = r;
+          // (See-through triangles stay in their sorted place: moved
+          // into an earlier run, they tint in a different order.)
+          if (!clear) into = r;
           break;
         }
         if (r.overlaps(t)) break;
