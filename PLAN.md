@@ -142,6 +142,7 @@ no extras nobody asked for; pictures sent as soon as they exist.
   wt-utensilmoves), gear/shield holding fixes, the vape wand moves, and more.
 
 ## Status log (newest first)
+- 2026-12-15: EXPORTS.md written (1d4ec22). Mismatches for the owner: forward axis (characters/rooms/items +Z, rides/vehicles/cars +X), node names (grip vs hold, seat vs seat_0), bounds/textureSize formats, weapons+rooms ignore texture filter, extras.kind differs, back/hip attach points have no set turn.
 - 2026-12-15: Owner: no monsters for now; simple JRPG-ready jobs instead (list: export standard, size data in exports, portraits, NPC maker, colour swaps, polygon budgets). Owner said yes to #1: Opus writes EXPORTS.md from the code (mismatches listed, not fixed).
 - 2026-12-15: Owner asked: in the Car Creator, a toggle for the engine: "3D" (the modelled Fable engine, kept) or "2D" (a drawn picture in the bay; the two hand-drawn bays review/cars/engine_pics/bay_one_drawn.png, bay_two_drawn.png, drawing script in scratchpad baydraw/bin/draw.dart, preview script packages/car_kit/tool/engine_pic_demo_test.dart). 2D is the default (owner will mostly use pictures). Must work on every body. Opus, AFTER the car-fitting job finishes (same files).
 - 2026-12-15: Container restarted; Opus car-fitting job resumed from its transcript (files intact, last commit 343a2df). Engine bays: main session hand-drew both as pixel art (review/cars/engine_pics/bay_*_drawn.png, script in scratchpad baydraw), Hot Hatch preview sent; waiting on the owner.
