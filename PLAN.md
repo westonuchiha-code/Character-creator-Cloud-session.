@@ -180,6 +180,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-15: Night Drive car fix sent (51d68d3): both cars straight in the left lane. Tail lamps still white-yellow (told owner).
 - 2026-12-15: Owner: Night Drive car still looks like it's drifting; both cars must drive straight ahead in the LEFT lane (Japanese road). Same poster agent fixing only that. Push question (about 70 commits) asked, not yet answered.
 - 2026-12-15: Poster reworks sent: Baddies f512012, Loser e5bd039, Night Drive 9ff1118 (compare sheets in review/posters/compare/). Still visible: Baddies gullwing doors float; Night Drive tail lamps glow white-yellow (original: red), pink horizon glow weaker than original.
 - 2026-12-15: Owner feedback on posters (side by side with originals, review/posters/compare/): Baddies: ground texture like original, zoom out a little, 1-2 more silhouetted palms, one character vaping (existing vape) for movement. Loser: more love on the lower background (buildings/trees). Night Drive: car angle, background buildings, roadside ground has no texture (looks like walls), shot angle unlike the original. Same Opus poster agent reworking. Rooms: owner asked why all rooms are the same size; arcade far too cramped (my brief said 'small'; rooms were 4-6 m; creator allows up to 40 m).
