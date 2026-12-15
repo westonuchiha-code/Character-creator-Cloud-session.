@@ -256,7 +256,7 @@ final RoomDesign stockRoomShowcase = _room(
         id: 'shopDoor',
         kind: OpeningKind.door,
         wall: RoomWall.left,
-        at: 8,
+        at: 7,
         width: 2,
         style: 'entry',
       ),
