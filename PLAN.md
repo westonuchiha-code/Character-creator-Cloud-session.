@@ -142,6 +142,7 @@ no extras nobody asked for; pictures sent as soon as they exist.
   wt-utensilmoves), gear/shield holding fixes, the vape wand moves, and more.
 
 ## Status log (newest first)
+- 2026-12-15: Owner said yes: inventory icons (a button in the weapon and item creators that saves a small menu picture of the thing, like portraits). Opus, AFTER the triangle counter finishes (same screens).
 - 2026-12-15: Owner said yes: triangle counter (count vs PS1-era budget) in every creator: characters, weapons, items, rooms, rides, vehicles. Opus started. Car Creator counter added AFTER the engine toggle job (car files busy). Screens: review/triangles/.
 - 2026-12-15: Owner said NO to the NPC maker (random characters will never be good enough for the game; the owner makes characters themselves). Dropped from the JRPG list.
 - 2026-12-15: Owner approved portraits and the 7 cars ("looks good for now"). Engine 2D/3D toggle started (Opus; 2D default, both drawn bays, every body; sheets review/cars/engine_toggle/). Forward axis +Z after it (same files).
