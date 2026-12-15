@@ -103,6 +103,7 @@ Future<ui.Image> renderPoster(
           look,
           plan.cars[i],
           lit: plan.carLit,
+          pose: plan.carPose,
         ),
       );
     }

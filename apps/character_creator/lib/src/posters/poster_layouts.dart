@@ -7,6 +7,8 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:car_kit/car_kit.dart' show CarPose;
+
 import 'poster_design.dart';
 import 'poster_paint.dart';
 import 'poster_shoot.dart';
@@ -56,6 +58,7 @@ class LayoutPlan {
     this.cars = const [],
     this.rider,
     this.carLit = false,
+    this.carPose,
   });
 
   final List<CastShot> cast;
@@ -64,6 +67,9 @@ class LayoutPlan {
   /// The rider's angle (skate layouts).
   final CastShot? rider;
   final bool carLit;
+
+  /// The cars' doors and lights (null: shut, lit as [carLit] says).
+  final CarPose? carPose;
 }
 
 /// A poster layout.
@@ -1862,156 +1868,349 @@ class PaintedDuo extends PosterPainter {
 // ---------------------------------------------------------------- 11
 
 /// The walk-out: names along the top, the title in a band of distressed
-/// stencil capitals between rough rules across the middle of a hazy low
-/// sun, three figures walking out at the viewer in front of a car with
-/// palms on the horizon, the tagline under them in the strong colour.
+/// stencil capitals between rough rules, three figures walking out at the
+/// viewer in front of a car with its doors up. The sun sits low right
+/// behind them: the sky burns white round them and deepens to gold and
+/// orange at the edges, the ground is bleached pale near the horizon,
+/// their shadows fall long toward the viewer and a warm rim of light
+/// rounds each figure; palms stand in the heat haze, a mirage under them.
 class WalkOut extends PosterPainter {
   const WalkOut();
 
   @override
   LayoutPlan get plan => const LayoutPlan(
     cast: [
-      CastShot('walk', ShotView(0.15, 0.05, fov: 26)),
-      CastShot('walk', ShotView(0.0, 0.05, fov: 26)),
-      CastShot('walk', ShotView(-0.15, 0.05, fov: 26)),
+      CastShot('walk', ShotView(0.12, 0.06, fov: 26)),
+      CastShot('walk', ShotView(0.0, 0.03, fov: 26)),
+      CastShot('walk', ShotView(-0.12, 0.06, fov: 26)),
     ],
-    cars: [ShotView(math.pi + 0.2, -0.04, fov: 24)],
+    // (From behind and a little above, its doors up.)
+    cars: [ShotView(math.pi + 0.12, -0.07, fov: 22)],
+    carPose: CarPose({
+      'door.left': 1,
+      'door.right': 1,
+      'door.front.left': 1,
+      'door.front.right': 1,
+    }),
   );
 
   @override
   ui.Rect get photo => posterRect;
 
+  static const _hz = 600.0;
+  static const _sun = ui.Offset(300, 540);
+
   @override
   void paintPhoto(ui.Canvas c, PosterArt a) {
     final t = a.theme;
-    const hz = 610.0;
+    final hot = mix(t.pop, _white, 0.82);
+    final rnd = math.Random(a.seed + 11);
     if (a.picture != null) {
       drawCover(c, a.picture!, posterRect);
     } else {
+      // The sky: burnt gold at the top, through yellow, to white heat at
+      // the horizon.
       vertical(
         c,
-        const ui.Rect.fromLTRB(0, 0, 600, hz),
+        const ui.Rect.fromLTRB(0, 0, 600, _hz),
         [
-          mix(t.pop, t.accent, 0.35),
-          mix(t.pop, _white, 0.25),
-          mix(t.pop, _white, 0.7),
+          mix(t.accent, const ui.Color(0xFFC0501A), 0.35),
+          mix(t.accent, t.pop, 0.55),
+          mix(t.pop, _white, 0.35),
+          hot,
         ],
-        [0, 0.6, 1],
+        [0, 0.32, 0.72, 1],
       );
+      // The sun's glare round the car and the heads.
       c.drawCircle(
-        const ui.Offset(300, 520),
-        260,
+        _sun,
+        430,
         ui.Paint()
-          ..shader = ui.Gradient.radial(const ui.Offset(300, 520), 260, [
-            _white.withValues(alpha: 0.7),
-            _white.withValues(alpha: 0),
-          ]),
+          ..shader = ui.Gradient.radial(
+            _sun,
+            430,
+            [
+              _white,
+              _white.withValues(alpha: 0.95),
+              hot.withValues(alpha: 0.6),
+              hot.withValues(alpha: 0),
+            ],
+            [0, 0.3, 0.62, 1],
+          ),
       );
-      vertical(c, const ui.Rect.fromLTRB(0, hz, 600, 900), [
-        mix(t.pop, const ui.Color(0xFFD8B880), 0.6),
-        mix(const ui.Color(0xFFC8A060), t.accent, 0.2),
-      ]);
-      final haze = mix(t.accent, t.deep, 0.3).withValues(alpha: 0.55);
-      for (final (x, h) in [
-        (40.0, 120.0),
-        (80.0, 90.0),
-        (510.0, 110.0),
-        (560.0, 80.0),
-      ]) {
-        palm(c, ui.Offset(x, hz + 4), h, haze);
+      // The ground: bleached at the horizon, warm sand toward us, faint
+      // streaks running off toward the sun.
+      vertical(
+        c,
+        const ui.Rect.fromLTRB(0, _hz, 600, 900),
+        [
+          mix(hot, const ui.Color(0xFFF2DDB0), 0.3),
+          const ui.Color(0xFFE2C48C),
+          mix(const ui.Color(0xFFC8975A), t.accent, 0.25),
+        ],
+        [0, 0.35, 1],
+      );
+      for (var i = 0; i < 70; i++) {
+        final y = _hz + 4 + math.pow(rnd.nextDouble(), 1.7) * (900 - _hz);
+        final k = (y - _hz) / (900 - _hz);
+        final x = rnd.nextDouble() * 600;
+        final len = 20 + k * 160 * rnd.nextDouble();
+        c.drawLine(
+          ui.Offset(x, y),
+          ui.Offset(x + len, y),
+          ui.Paint()
+            ..strokeWidth = 0.6 + k * 1.6
+            ..color = (rnd.nextBool() ? _white : const ui.Color(0xFF9A6A30))
+                .withValues(alpha: 0.08 + k * 0.1),
+        );
       }
+      // Grit near the foot.
+      final grit = ui.Paint();
+      for (var i = 0; i < 500; i++) {
+        final y = _hz + 60 + math.pow(rnd.nextDouble(), 0.6) * (900 - _hz - 60);
+        final k = (y - _hz) / (900 - _hz);
+        grit.color = const ui.Color(0xFF7A5228)
+            .withValues(alpha: 0.12 + rnd.nextDouble() * 0.25);
+        c.drawCircle(
+          ui.Offset(rnd.nextDouble() * 600, y),
+          0.4 + k * rnd.nextDouble() * 1.4,
+          grit,
+        );
+      }
+      // Palms far off in the haze, each with a wavering mirage under it.
+      final haze = mix(t.accent, hot, 0.35);
+      for (final (x, h, lean, al) in [
+        (34.0, 112.0, 0.1, 0.62),
+        (70.0, 84.0, -0.08, 0.5),
+        (108.0, 64.0, 0.14, 0.4),
+        (500.0, 96.0, -0.12, 0.55),
+        (548.0, 122.0, 0.08, 0.62),
+        (585.0, 70.0, -0.05, 0.45),
+      ]) {
+        final col = haze.withValues(alpha: al);
+        palm(c, ui.Offset(x, _hz + 3), h, col, lean: lean);
+        // (The mirage: the palm again upside down, squashed, faint.)
+        c.save();
+        c.translate(x, _hz + 3);
+        c.scale(1, -0.22);
+        palm(
+          c,
+          ui.Offset.zero,
+          h,
+          haze.withValues(alpha: al * 0.35),
+          lean: lean,
+        );
+        c.restore();
+      }
+      // The heat shimmer along the horizon.
+      c.drawRect(
+        const ui.Rect.fromLTRB(0, _hz - 14, 600, _hz + 18),
+        ui.Paint()
+          ..color = hot.withValues(alpha: 0.75)
+          ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 7),
+      );
     }
+    // The car behind them, its doors up.
     if (a.cars.isNotEmpty) {
       final car = a.cars.first;
-      final cr = fitIn(
-        car,
-        const ui.Rect.fromLTRB(140, 380, 460, 650),
-        alignY: 1,
-      );
-      footShadow(
-        c,
-        ui.Offset(cr.center.dx, cr.bottom - 4),
-        cr.width * 1.05,
-        alpha: 0.35,
-      );
-      drawCut(c, car, cr);
+      const w = 390.0;
+      final h = w / car.aspect;
+      final cr = ui.Rect.fromLTWH(300 - w / 2, 664 - h, w, h);
+      _sunShadow(c, ui.Offset(cr.center.dx, cr.bottom - 8), w * 0.95, t.deep);
+      drawCut(c, car, cr, paint: tinted(t.pop, 0.12, light: 0.97));
+      _sunRim(c, car, cr, hot, 3.5, 0.55);
     }
     final n = a.cast.length;
     final feet = switch (n) {
-      1 => const [ui.Offset(300, 870)],
-      2 => const [ui.Offset(170, 880), ui.Offset(430, 880)],
+      1 => const [ui.Offset(300, 790)],
+      2 => const [ui.Offset(175, 790), ui.Offset(425, 790)],
       _ => const [
-        ui.Offset(120, 890),
-        ui.Offset(300, 845),
-        ui.Offset(480, 890),
+        ui.Offset(148, 790),
+        ui.Offset(304, 724),
+        ui.Offset(458, 798),
       ],
     };
+    final tall = n == 3 ? const [410.0, 330.0, 410.0] : const [440.0, 440.0];
     final order = n == 3 ? [1, 0, 2] : List.generate(n, (i) => i);
     for (final i in order) {
       final fig = a.cast[i];
-      final back = n == 3 && i == 1;
-      footShadow(c, feet[i], 100, alpha: 0.3);
-      drawCut(c, fig, placeAt(fig, feet[i], back ? 400 : 470));
+      final r = placeAt(fig, feet[i], tall[i % tall.length]);
+      _sunShadow(c, feet[i], r.width * 0.8, t.deep);
+      footShadow(c, feet[i], r.width * 0.5, alpha: 0.4, color: t.deep);
+      drawCut(c, fig, r, paint: tinted(t.accent, 0.1, light: 0.96));
+      _sunRim(c, fig, r, hot, 4, 0.8);
     }
-    // The low sun's warm haze over it all.
-    c.drawRect(posterRect, ui.Paint()..color = t.pop.withValues(alpha: 0.12));
+    // The low sun's warm haze over it all, strongest at the horizon.
+    c.drawRect(
+      posterRect,
+      ui.Paint()
+        ..shader = ui.Gradient.linear(
+          const ui.Offset(0, 300),
+          const ui.Offset(0, 900),
+          [
+            t.pop.withValues(alpha: 0.05),
+            hot.withValues(alpha: 0.18),
+            t.accent.withValues(alpha: 0.08),
+          ],
+          [0, 0.4, 1],
+        ),
+    );
+  }
+
+  /// The shadow a sun low behind throws toward the viewer from feet at
+  /// [foot]: short, dark at the feet and soft as it runs out.
+  void _sunShadow(ui.Canvas c, ui.Offset foot, double w, ui.Color color) {
+    final r = ui.Rect.fromLTWH(foot.dx - w / 2, foot.dy - 6, w, w * 0.42);
+    c.drawOval(
+      r,
+      ui.Paint()
+        ..shader = ui.Gradient.linear(r.topCenter, r.bottomCenter, [
+          color.withValues(alpha: 0.5),
+          color.withValues(alpha: 0),
+        ])
+        ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, w * 0.06),
+    );
+  }
+
+  /// The sun's rim round [cut] (drawn at [r]): a soft warm light just
+  /// outside its edge, brightest along its top and its sides.
+  void _sunRim(
+    ui.Canvas c,
+    Cutout cut,
+    ui.Rect r,
+    ui.Color light,
+    double width,
+    double alpha,
+  ) {
+    c.saveLayer(r.inflate(width * 4), ui.Paint());
+    c.saveLayer(
+      r.inflate(width * 4),
+      ui.Paint()
+        ..imageFilter = ui.ImageFilter.blur(sigmaX: width, sigmaY: width),
+    );
+    drawCut(
+      c,
+      cut,
+      r.inflate(width * 0.6),
+      paint: flat(light.withValues(alpha: alpha)),
+    );
+    c.restore();
+    // (Only outside the figure: its own pixels cut the light away.)
+    drawCut(c, cut, r, paint: ui.Paint()..blendMode = ui.BlendMode.dstOut);
+    c.restore();
   }
 
   @override
   void paintPoster(ui.Canvas c, PosterArt a, ui.Image shot) {
     final t = a.theme;
     drawPhoto(c, shot);
-    // Names across the top.
+    final burnt = mix(t.accent, const ui.Color(0xFF7A2A0A), 0.45);
+    // The print's sun-burnt edges: deeper at the top corners, sprayed.
+    c.drawRect(
+      posterRect,
+      ui.Paint()
+        ..shader = ui.Gradient.radial(
+          const ui.Offset(300, 520),
+          640,
+          [burnt.withValues(alpha: 0), burnt.withValues(alpha: 0.55)],
+          [0.62, 1],
+        ),
+    );
+    final rnd = math.Random(a.seed + 23);
+    final spray = ui.Paint();
+    for (var i = 0; i < 1400; i++) {
+      final edge = rnd.nextInt(4);
+      final d = math.pow(rnd.nextDouble(), 2.6).toDouble() * 60;
+      final along = rnd.nextDouble();
+      final p = switch (edge) {
+        0 => ui.Offset(along * 600, d),
+        1 => ui.Offset(along * 600, 900 - d * 0.6),
+        2 => ui.Offset(d * 0.8, along * 900),
+        _ => ui.Offset(600 - d * 0.8, along * 900),
+      };
+      spray.color = burnt.withValues(alpha: 0.25 + rnd.nextDouble() * 0.5);
+      c.drawCircle(p, 0.4 + rnd.nextDouble() * 1.3, spray);
+    }
+    final ink = mix(t.deep, _black, 0.6);
+    // The names along the top, spread like billing.
     final names = a.lines.take(3).toList();
     if (names.isNotEmpty) {
-      final w = 560 / names.length;
+      final w = 548 / names.length;
       for (final (i, nm) in names.indexed) {
         final run = fitWidth(
           nm.toUpperCase(),
-          TypeStyle(PosterFonts.block, weight: 0.1, tracking: 0.4),
-          w - 20,
+          TypeStyle(PosterFonts.small, weight: 0.18, tracking: 0.9),
+          w - 34,
           aspect: 1.15,
-          maxDot: 3.4,
+          maxDot: 4.2,
         );
-        run.paint(c, 20 + w * i + (w - run.width) / 2, 26, t.deep);
+        run.paint(c, 26 + w * i + (w - run.width) / 2, 36, ink);
       }
     }
     if (a.design.tagline.isNotEmpty) {
       final tag = fitWidth(
         a.design.tagline.toUpperCase(),
-        TypeStyle(PosterFonts.block, weight: 0.12, tracking: 0.4),
+        TypeStyle(PosterFonts.small, weight: 0.15, tracking: 0.6),
         340,
         aspect: 1.1,
-        maxDot: 3,
+        maxDot: 2.4,
       );
-      tag.paint(c, 300 - tag.width / 2, 92, t.accent);
+      tag.paint(c, 300 - tag.width / 2, 836, mix(t.accent, _black, 0.25));
     }
     if (a.title.isNotEmpty) {
-      const band = ui.Rect.fromLTRB(26, 140, 574, 270);
-      c.saveLayer(band.inflate(20), ui.Paint());
-      final rough = ui.Paint()..color = t.deep;
-      c.drawRect(
-        ui.Rect.fromLTRB(band.left, band.top, band.right, band.top + 9),
-        rough,
-      );
-      c.drawRect(
-        ui.Rect.fromLTRB(band.left, band.bottom - 9, band.right, band.bottom),
-        rough,
-      );
+      // The band: rough rules above and below, the title's heavy capitals
+      // stamped between, worn through in specks and dragged scratches.
+      const band = ui.Rect.fromLTRB(26, 118, 574, 268);
+      c.saveLayer(band.inflate(24), ui.Paint());
+      final rough = ui.Paint()..color = ink;
+      for (final (y0, y1) in [
+        (band.top, band.top + 12.0),
+        (band.bottom - 12, band.bottom),
+      ]) {
+        c.drawRect(ui.Rect.fromLTRB(band.left, y0, band.right, y1), rough);
+        // (Ragged edges.)
+        for (var x = band.left; x < band.right; x += 2 + rnd.nextDouble() * 4) {
+          final up = rnd.nextDouble() * 2.6;
+          c.drawRect(ui.Rect.fromLTWH(x, y0 - up, 3, up + 1), rough);
+          final dn = rnd.nextDouble() * 2.6;
+          c.drawRect(ui.Rect.fromLTWH(x, y1 - 1, 3, dn + 1), rough);
+        }
+      }
       final run = fitWidth(
         a.title.toUpperCase(),
-        TypeStyle(PosterFonts.block, weight: 0.14, tracking: 0.7),
-        510,
-        aspect: 1.3,
-        maxDot: 11,
+        TypeStyle(
+          PosterFonts.small,
+          weight: 0.12,
+          tracking: 0.6,
+          smooth: false,
+        ),
+        520,
+        aspect: 1.15,
+        maxDot: 24,
       );
       run.paint(
         c,
         300 - run.width / 2,
         band.center.dy - run.inkHeight / 2,
-        t.deep,
+        ink,
       );
-      distress(c, band.inflate(6), a.seed, amount: 0.45);
+      // Scratches dragged across the letters, then the specks.
+      final cut = ui.Paint()..blendMode = ui.BlendMode.dstOut;
+      for (var i = 0; i < 9; i++) {
+        final y = band.top + 22 + rnd.nextDouble() * (band.height - 44);
+        final x = band.left + rnd.nextDouble() * band.width * 0.6;
+        cut.color = _black.withValues(alpha: 0.6 + rnd.nextDouble() * 0.4);
+        c.drawRect(
+          ui.Rect.fromLTWH(
+            x,
+            y,
+            60 + rnd.nextDouble() * 240,
+            0.8 + rnd.nextDouble() * 1.8,
+          ),
+          cut,
+        );
+      }
+      distress(c, band.inflate(6), a.seed, amount: 0.7);
       c.restore();
     }
     final more = a.lines.skip(3).toList();
@@ -2020,11 +2219,11 @@ class WalkOut extends PosterPainter {
         c,
         more,
         300,
-        862 - more.length * 11,
-        _smallType(0.95),
-        _white,
-        gap: 2,
-        maxWidth: 560,
+        872 - (more.length - 1) * 12,
+        _smallType(1.2, weight: 0.08),
+        mix(t.deep, _black, 0.3),
+        gap: 3,
+        maxWidth: 520,
       );
     }
     grain(c, posterRect, a.seed, amount: 1.3);

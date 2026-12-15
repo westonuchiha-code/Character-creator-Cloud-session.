@@ -287,8 +287,10 @@ Map<String, List<ui.Offset>> _carMarks(CarModel m, Camera cam, int size) {
   return marks;
 }
 
-/// [d] seen from [v] (yaw 0: its front, pi/2: its right side...).
-/// [paint] recolours its body.
+/// [d] seen from [v] (yaw 0: its front, pi/2: its right side...), in
+/// [pose] (doors open, lights on; [lit]: low beam). With lights on, the
+/// cut's 'lamps' marks are the lit lamps' pixels (the shot against the
+/// same shot with the lights off), for a layout to make them glow.
 Future<Cutout> shootCar(
   PosterModels models,
   CarDesign d,
@@ -297,16 +299,24 @@ Future<Cutout> shootCar(
   int size = 1000,
   int lines = 520,
   bool lit = false,
+  CarPose? pose,
 }) async {
   final model = await models.car(d);
   final car = await instantiateCar(model);
   try {
-    if (lit) {
-      car.pose = const CarPose(
-        {},
-        CarLights(beam: Beam.low, fogs: false, roof: false, dials: true),
-      );
-    }
+    final p =
+        pose ??
+        (lit
+            ? const CarPose(
+                {},
+                CarLights(
+                  beam: Beam.low,
+                  fogs: false,
+                  roof: false,
+                  dials: true,
+                ),
+              )
+            : CarPose.shut);
     final scene = Scene(sky: 0x00000000, fogNear: 80, fogFar: 120)
       ..root.add(car.root);
     final b = model.bounds;
@@ -314,7 +324,7 @@ Future<Cutout> shootCar(
       b,
       ShotView(_carFront(model) + v.yaw, v.pitch, fov: v.fov),
     );
-    final img = await renderPicture(
+    Future<ui.Image> shot() => renderPicture(
       Renderer(),
       scene,
       cam,
@@ -322,10 +332,41 @@ Future<Cutout> shootCar(
       size,
       size,
     );
-    return await cutOut(img, marks: _carMarks(model, cam, size));
+    final marks = _carMarks(model, cam, size);
+    if (p.lights != CarLights.off) {
+      car.pose = CarPose(p.open);
+      final dark = await shot();
+      car.pose = p;
+      final img = await shot();
+      marks['lamps'] = await _lampPixels(dark, img);
+      dark.dispose();
+      return await cutOut(img, marks: marks);
+    }
+    car.pose = p;
+    return await cutOut(await shot(), marks: marks);
   } finally {
     car.dispose();
   }
+}
+
+/// The pixels where [lit] is much brighter than [dark] (the lit lamps),
+/// at most every second pixel each way.
+Future<List<ui.Offset>> _lampPixels(ui.Image dark, ui.Image lit) async {
+  final a = (await dark.toByteData())!, b = (await lit.toByteData())!;
+  final w = lit.width, h = lit.height;
+  final out = <ui.Offset>[];
+  for (var y = 0; y < h; y += 2) {
+    for (var x = 0; x < w; x += 2) {
+      final i = (y * w + x) * 4;
+      if (b.getUint8(i + 3) < 128) continue;
+      var d = 0;
+      for (var k = 0; k < 3; k++) {
+        d += b.getUint8(i + k) - a.getUint8(i + k);
+      }
+      if (d > 90) out.add(ui.Offset(x.toDouble(), y.toDouble()));
+    }
+  }
+  return out;
 }
 
 /// A rider on [board]: [d] in [poseId] stood over the board, the board

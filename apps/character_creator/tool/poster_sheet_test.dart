@@ -1,6 +1,7 @@
 // Poster review sheets (review/posters/): MODE=keika (the first
-// showcase), layouts (every layout), akira (the big-title layout across
-// bodies, cars and colour themes).
+// showcase), baddies, loser, citypop (the next three), layouts (every
+// layout), akira (the big-title layout across bodies, cars and colour
+// themes).
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -16,10 +17,11 @@ import 'package:flutter_test/flutter_test.dart';
 const _out = '../../review/posters';
 final _mode = Platform.environment['MODE'] ?? 'keika';
 
-CharacterDesign _who(String ref) => facetBaseDesigns.firstWhere(
-  (d) => d.name.toLowerCase() == ref.toLowerCase(),
-  orElse: () => junoDesign,
-);
+CharacterDesign _who(String ref) =>
+    [...facetBaseDesigns, ...castDesigns].firstWhere(
+      (d) => d.name.toLowerCase() == ref.toLowerCase(),
+      orElse: () => junoDesign,
+    );
 
 CarDesign _car(String ref) => CarKit.presets.firstWhere(
   (d) => d.body == ref,
@@ -39,6 +41,41 @@ const keika = PosterDesign(
   lines: ['KEIKA', 'ケイカ'],
   cast: [PosterCast('Juno', 'walk')],
   car: 'hotHatch',
+);
+
+/// The walk-out: three walking out in front of the gullwing coupe.
+const baddies = PosterDesign(
+  layout: PosterLayout.walkOut,
+  title: 'Baddies',
+  theme: 'gold',
+  lines: ['BULK', 'REDLINE', 'ROCKET', 'BADDIES'],
+  cast: [
+    PosterCast('Bulk', 'walk'),
+    PosterCast('Redline', 'walk'),
+    PosterCast('Rocket', 'walk'),
+  ],
+  car: 'gullwingCoupe',
+  themeCar: false,
+);
+
+/// The cut-out burst: Okay before a rainbow burst over a street.
+const loser = PosterDesign(
+  layout: PosterLayout.burst,
+  title: 'Loser',
+  theme: 'orangeBlue',
+  cast: [PosterCast('Okay', 'shrug')],
+);
+
+/// The city-pop print: the retro coupe on a night road.
+const citypop = PosterDesign(
+  layout: PosterLayout.cityPop,
+  title: 'Night Drive',
+  kana: 'ナイトドライブ',
+  theme: 'blue',
+  lines: ['NIGHT DRIVE'],
+  cast: [],
+  car: 'retroCoupe',
+  themeCar: false,
 );
 
 Future<void> _save(ui.Image img, String name) async {
@@ -80,6 +117,14 @@ void main() {
     if (_mode == 'keika') {
       final img = await renderPoster(keika, sources, models, inline: true);
       await _save(img, 'keika.png');
+    } else if (const {'baddies', 'loser', 'citypop'}.contains(_mode)) {
+      final d = {
+        'baddies': baddies,
+        'loser': loser,
+        'citypop': citypop,
+      }[_mode]!;
+      final img = await renderPoster(d, sources, models, inline: true);
+      await _save(img, '$_mode.png');
     } else if (_mode == 'layouts') {
       final cells = <ui.Image>[];
       for (final l in PosterLayout.values) {
