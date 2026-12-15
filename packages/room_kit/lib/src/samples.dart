@@ -7,8 +7,10 @@ library;
 import 'design.dart';
 import 'pond_sample.dart';
 import 'rules.dart';
+import 'showcase_rooms.dart';
 
 export 'pond_sample.dart' show boatPondSample;
+export 'showcase_rooms.dart';
 
 /// Places each of [items] (type, x, z, turn, state) in turn: a sample
 /// that does not fit is a mistake here, so it throws.
@@ -751,6 +753,7 @@ List<RoomDesign> get roomSamples => [
   mezzanineSample,
   funParkSample,
   boatPondSample,
+  ...showcaseRooms,
 ];
 
 /// What a new room starts as.
