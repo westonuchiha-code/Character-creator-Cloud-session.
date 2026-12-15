@@ -2,10 +2,10 @@
   "kind": "room",
   "version": 3,
   "name": "Corner shop stock room",
-  "width": 16,
-  "depth": 12,
+  "width": 13,
+  "depth": 10,
   "cell": 0.5,
-  "height": 3.0,
+  "height": 2.8,
   "floor": "pkConcrete",
   "walls": "skaterPlaster",
   "ceiling": "phBoardCeiling",
@@ -14,7 +14,7 @@
       "id": "backDoor",
       "kind": "door",
       "wall": "back",
-      "at": 12,
+      "at": 9,
       "width": 2,
       "style": "steel",
       "open": false,
@@ -25,7 +25,7 @@
       "id": "shopDoor",
       "kind": "door",
       "wall": "left",
-      "at": 9,
+      "at": 8,
       "width": 2,
       "style": "entry",
       "open": false,
@@ -197,9 +197,24 @@
       "colourway": "mustardPanel"
     },
     {
+      "id": "sdCase3",
+      "type": "sdCase",
+      "x": 0,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "tangerine"
+    },
+    {
       "id": "crate6",
       "type": "crate",
-      "x": 4,
+      "x": 3,
       "z": 4,
       "turn": 0,
       "on": null,
@@ -213,9 +228,9 @@
       }
     },
     {
-      "id": "sdCase3",
+      "id": "sdCase4",
       "type": "sdCase",
-      "x": 4,
+      "x": 3,
       "z": 4,
       "turn": 0,
       "on": "crate6",
@@ -230,7 +245,7 @@
     {
       "id": "crate7",
       "type": "crate",
-      "x": 5,
+      "x": 4,
       "z": 4,
       "turn": 0,
       "on": null,
@@ -247,7 +262,7 @@
     {
       "id": "tbCarton2",
       "type": "tbCarton",
-      "x": 5,
+      "x": 4,
       "z": 4,
       "turn": 0,
       "on": "crate7",
@@ -262,7 +277,7 @@
     {
       "id": "crate8",
       "type": "crate",
-      "x": 6,
+      "x": 5,
       "z": 4,
       "turn": 0,
       "on": null,
@@ -278,7 +293,7 @@
     {
       "id": "skCratePink1",
       "type": "skCratePink",
-      "x": 6,
+      "x": 5,
       "z": 4,
       "turn": 0,
       "on": "crate8",
@@ -291,7 +306,7 @@
     {
       "id": "crate9",
       "type": "crate",
-      "x": 7,
+      "x": 6,
       "z": 4,
       "turn": 0,
       "on": null,
@@ -306,9 +321,9 @@
       "colourway": "mustardPanel"
     },
     {
-      "id": "sdCase4",
+      "id": "sdCase5",
       "type": "sdCase",
-      "x": 7,
+      "x": 6,
       "z": 4,
       "turn": 0,
       "on": "crate9",
@@ -323,7 +338,7 @@
     {
       "id": "grVending1",
       "type": "grVending",
-      "x": 7,
+      "x": 6,
       "z": 0,
       "turn": 0,
       "on": null,
@@ -340,7 +355,7 @@
       "id": "grLockers1",
       "type": "grLockers",
       "x": 0,
-      "z": 5,
+      "z": 4,
       "turn": 1,
       "on": null,
       "tags": [
@@ -353,7 +368,7 @@
     {
       "id": "grWorkbench1",
       "type": "grWorkbench",
-      "x": 14,
+      "x": 11,
       "z": 3,
       "turn": 3,
       "on": null,
@@ -366,7 +381,7 @@
     {
       "id": "mnBrick1",
       "type": "mnBrick",
-      "x": 15,
+      "x": 12,
       "z": 3,
       "turn": 0,
       "on": "grWorkbench1",
@@ -381,7 +396,7 @@
     {
       "id": "mnLoose1",
       "type": "mnLoose",
-      "x": 14,
+      "x": 11,
       "z": 4,
       "turn": 0,
       "on": "grWorkbench1",
@@ -396,7 +411,7 @@
     {
       "id": "mnBundle1",
       "type": "mnBundle",
-      "x": 15,
+      "x": 12,
       "z": 5,
       "turn": 0,
       "on": "grWorkbench1",
@@ -411,7 +426,7 @@
     {
       "id": "sgTapeBox1",
       "type": "sgTapeBox",
-      "x": 14,
+      "x": 11,
       "z": 6,
       "turn": 3,
       "on": "grWorkbench1",
@@ -426,7 +441,7 @@
     {
       "id": "apOfficeChair1",
       "type": "apOfficeChair",
-      "x": 13,
+      "x": 10,
       "z": 4,
       "turn": 1,
       "on": null,
@@ -439,8 +454,8 @@
     {
       "id": "apFiler1",
       "type": "apFiler",
-      "x": 15,
-      "z": 10,
+      "x": 12,
+      "z": 9,
       "turn": 3,
       "on": null,
       "tags": [
@@ -457,7 +472,7 @@
       "id": "skBox2",
       "type": "skBox",
       "x": 4,
-      "z": 9,
+      "z": 7,
       "turn": 0,
       "on": null,
       "tags": [
@@ -468,10 +483,10 @@
       "colourway": "bubblegum"
     },
     {
-      "id": "sdCase5",
+      "id": "sdCase6",
       "type": "sdCase",
       "x": 5,
-      "z": 9,
+      "z": 7,
       "turn": 0,
       "on": null,
       "tags": [
@@ -483,7 +498,7 @@
       "colourway": "kraft"
     },
     {
-      "id": "sdCase6",
+      "id": "sdCase7",
       "type": "sdCase",
       "x": 5,
       "z": 8,
@@ -516,7 +531,7 @@
       "id": "sdBottle2L1",
       "type": "sdBottle2L",
       "x": 6,
-      "z": 9,
+      "z": 8,
       "turn": 0,
       "on": null,
       "tags": [
@@ -531,7 +546,7 @@
       "id": "dc_spill1",
       "type": "dc_spill",
       "x": 7,
-      "z": 8,
+      "z": 7,
       "turn": 0,
       "on": null,
       "tags": [],
@@ -540,7 +555,7 @@
     {
       "id": "tbCigButt1",
       "type": "tbCigButt",
-      "x": 11,
+      "x": 9,
       "z": 2,
       "turn": 0,
       "on": null,
@@ -554,7 +569,7 @@
     {
       "id": "skPendant1",
       "type": "skPendant",
-      "x": 5,
+      "x": 4,
       "z": 2,
       "turn": 0,
       "on": null,
@@ -570,8 +585,8 @@
     {
       "id": "skPendant2",
       "type": "skPendant",
-      "x": 11,
-      "z": 6,
+      "x": 9,
+      "z": 5,
       "turn": 0,
       "on": null,
       "tags": [
@@ -586,8 +601,8 @@
     {
       "id": "apNoticeBoard1",
       "type": "apNoticeBoard",
-      "x": 15,
-      "z": 8,
+      "x": 12,
+      "z": 7,
       "turn": 3,
       "on": null,
       "tags": [
@@ -599,7 +614,7 @@
     {
       "id": "apKeyBoard1",
       "type": "apKeyBoard",
-      "x": 15,
+      "x": 12,
       "z": 0,
       "turn": 0,
       "on": null,
@@ -610,7 +625,7 @@
     {
       "id": "dc_crack1",
       "type": "dc_crack",
-      "x": 10,
+      "x": 8,
       "z": 0,
       "turn": 0,
       "on": null,

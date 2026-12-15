@@ -109,8 +109,8 @@ const _closeViews =
         ('the chairs and the sofa', 9, 5, -0.6, -0.45, 4.2),
       ],
       'Corner shop stock room': [
-        ('the stock and the aisles', 5, 3, 0.45, -0.45, 5),
-        ('the bench and the delivery', 11, 7, -0.7, -0.45, 5),
+        ('the stock and the aisles', 4, 3, 0.45, -0.42, 4.4),
+        ('the bench and the delivery', 8, 6, -0.7, -0.42, 4.6),
       ],
       'Tin garage hangout': [
         ('the hangout', 3, 3, 0.6, -0.42, 4.4),

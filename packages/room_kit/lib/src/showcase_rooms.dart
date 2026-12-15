@@ -226,19 +226,19 @@ final RoomDesign listeningDenShowcase = _room(
   ],
 );
 
-/// A corner shop's stock room, 8 × 6 m: stock stacked on crates along
-/// the back wall under the glass blocks and in a run down the middle
-/// with aisles either side, the old drinks machine pushed in at the
-/// back, the staff lockers by the door through to the shop, the bench
-/// on the right wall where the takings are counted, with its chair, the
-/// filing cabinet and the notice board, a delivery half unpacked by the
-/// shop door, and a butt by the back door.
+/// A corner shop's stock room, 6.5 × 5 m: stock stacked on crates along
+/// the back wall under the glass blocks and in a run down the middle,
+/// an aisle either side, the old drinks machine pushed in at the back,
+/// the staff lockers by the door through to the shop, the bench on the
+/// right wall where the takings are counted, with its chair, the filing
+/// cabinet and the notice board, a delivery half unpacked in front, and
+/// a butt by the back door.
 final RoomDesign stockRoomShowcase = _room(
   const RoomDesign(
     name: 'Corner shop stock room',
-    width: 16,
-    depth: 12,
-    height: 3.0,
+    width: 13,
+    depth: 10,
+    height: 2.8,
     floor: 'pkConcrete',
     walls: 'skaterPlaster',
     ceiling: 'phBoardCeiling',
@@ -247,7 +247,7 @@ final RoomDesign stockRoomShowcase = _room(
         id: 'backDoor',
         kind: OpeningKind.door,
         wall: RoomWall.back,
-        at: 12,
+        at: 9,
         width: 2,
         style: 'steel',
         hingeLeft: false,
@@ -256,7 +256,7 @@ final RoomDesign stockRoomShowcase = _room(
         id: 'shopDoor',
         kind: OpeningKind.door,
         wall: RoomWall.left,
-        at: 9,
+        at: 8,
         width: 2,
         style: 'entry',
       ),
@@ -282,41 +282,42 @@ final RoomDesign stockRoomShowcase = _room(
     const _Put('sdCase', 3, 0, 0, cw: 'lime'),
     const _Put('crate', 4, 0, 0),
     const _Put('skBox', 4, 0, 0, cw: 'mustardPanel'),
+    const _Put('sdCase', 0, 1, 0, cw: 'tangerine'),
     // A run of stock down the middle, an aisle each side.
-    const _Put('crate', 4, 4, 0),
-    const _Put('sdCase', 4, 4, 0, cw: 'tangerine'),
-    const _Put('crate', 5, 4, 0, cw: 'mustardPanel'),
-    const _Put('tbCarton', 5, 4, 0, cw: 'violet'),
-    const _Put('crate', 6, 4, 0),
-    const _Put('skCratePink', 6, 4, 0, cw: 'mallTeal'),
-    const _Put('crate', 7, 4, 0, cw: 'mustardPanel'),
-    const _Put('sdCase', 7, 4, 0, cw: 'teal'),
+    const _Put('crate', 3, 4, 0),
+    const _Put('sdCase', 3, 4, 0, cw: 'tangerine'),
+    const _Put('crate', 4, 4, 0, cw: 'mustardPanel'),
+    const _Put('tbCarton', 4, 4, 0, cw: 'violet'),
+    const _Put('crate', 5, 4, 0),
+    const _Put('skCratePink', 5, 4, 0, cw: 'mallTeal'),
+    const _Put('crate', 6, 4, 0, cw: 'mustardPanel'),
+    const _Put('sdCase', 6, 4, 0, cw: 'teal'),
     // The old drinks machine, waiting to go.
-    const _Put('grVending', 7, 0, 0, state: _off, cw: 'cherryCola'),
+    const _Put('grVending', 6, 0, 0, state: _off, cw: 'cherryCola'),
     // The staff lockers by the shop door.
-    const _Put('grLockers', 0, 5, 1, cw: 'rustSky'),
+    const _Put('grLockers', 0, 4, 1, cw: 'rustSky'),
     // The bench where the takings are counted.
-    const _Put('grWorkbench', 14, 3, 3, cw: 'rustSky'),
-    const _Put('mnBrick', 15, 3, 0, cw: 'beigeBrick'),
-    const _Put('mnLoose', 14, 4, 0, cw: 'beigeBrick'),
-    const _Put('mnBundle', 15, 5, 0, cw: 'beigeBrick'),
-    const _Put('sgTapeBox', 14, 6, 3, cw: 'grey'),
-    const _Put('apOfficeChair', 13, 4, 1, cw: 'cyanNavy'),
-    const _Put('apFiler', 15, 10, 3, cw: 'cyanNavy'),
-    // A delivery half unpacked by the shop door.
-    const _Put('skBox', 4, 9, 0, cw: 'bubblegum'),
-    const _Put('sdCase', 5, 9, 0, cw: 'kraft'),
+    const _Put('grWorkbench', 11, 3, 3, cw: 'rustSky'),
+    const _Put('mnBrick', 12, 3, 0, cw: 'beigeBrick'),
+    const _Put('mnLoose', 11, 4, 0, cw: 'beigeBrick'),
+    const _Put('mnBundle', 12, 5, 0, cw: 'beigeBrick'),
+    const _Put('sgTapeBox', 11, 6, 3, cw: 'grey'),
+    const _Put('apOfficeChair', 10, 4, 1, cw: 'cyanNavy'),
+    const _Put('apFiler', 12, 9, 3, cw: 'cyanNavy'),
+    // A delivery half unpacked in front.
+    const _Put('skBox', 4, 7, 0, cw: 'bubblegum'),
+    const _Put('sdCase', 5, 7, 0, cw: 'kraft'),
     const _Put('sdCase', 5, 8, 0, cw: 'lime'),
     const _Put('tbCarton', 4, 8, 0, cw: 'tangerine'),
-    const _Put('sdBottle2L', 6, 9, 0, cw: 'cherryCola'),
-    const _Put('dc_spill', 7, 8, 0),
-    const _Put('tbCigButt', 11, 2, 0),
-    const _Put('skPendant', 5, 2, 0, cw: 'mustardPanel'),
-    const _Put('skPendant', 11, 6, 0, cw: 'mustardPanel'),
+    const _Put('sdBottle2L', 6, 8, 0, cw: 'cherryCola'),
+    const _Put('dc_spill', 7, 7, 0),
+    const _Put('tbCigButt', 9, 2, 0),
+    const _Put('skPendant', 4, 2, 0, cw: 'mustardPanel'),
+    const _Put('skPendant', 9, 5, 0, cw: 'mustardPanel'),
     // The walls.
-    const _Put('apNoticeBoard', 15, 8, 3, cw: 'mustardPanel'),
-    const _Put('apKeyBoard', 15, 0, 0, cw: 'cyanNavy'),
-    const _Put('dc_crack', 10, 0, 0),
+    const _Put('apNoticeBoard', 12, 7, 3, cw: 'mustardPanel'),
+    const _Put('apKeyBoard', 12, 0, 0, cw: 'cyanNavy'),
+    const _Put('dc_crack', 8, 0, 0),
   ],
 );
 
