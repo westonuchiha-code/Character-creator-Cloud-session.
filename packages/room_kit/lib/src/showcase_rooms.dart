@@ -140,5 +140,84 @@ final RoomDesign teenBedroomShowcase = _room(
   ],
 );
 
+/// A hi-fi and record listening den: the separates on a crate and the
+/// turntable between the cubbies at the back, the clear speakers up on
+/// the cubby, the reel-to-reel on its own crate, records filed in the
+/// cubbies down the left wall and in a bin and on a stand in front of
+/// them, a leather beanbag and a club chair on a round rug facing the
+/// music, sleeves and records left out on the floor round them, one
+/// low lamp and the valve radio's dial for light.
+final RoomDesign listeningDenShowcase = _room(
+  const RoomDesign(
+    name: 'Listening den',
+    width: 8,
+    depth: 7,
+    height: 2.4,
+    floor: 'phBoardFloor',
+    walls: 'phLeatherWall',
+    ceiling: 'phBoardCeiling',
+    openings: [
+      RoomOpening(
+        id: 'door1',
+        kind: OpeningKind.door,
+        wall: RoomWall.right,
+        at: 4,
+        width: 2,
+        style: 'slatted',
+      ),
+      RoomOpening(
+        id: 'window1',
+        kind: OpeningKind.window,
+        wall: RoomWall.right,
+        at: 1,
+        width: 2,
+        style: 'glassBlock',
+      ),
+    ],
+  ),
+  [
+    const _Put('skRug', 2, 2, 0, cw: 'rustSky'),
+    // The music wall at the back.
+    const _Put('skBookcase', 1, 0, 0, cw: 'cyanNavy'),
+    const _Put('ctSpeakers', 1, 0, 0, cw: 'clearSmoke'),
+    const _Put('crate', 2, 0, 0),
+    const _Put('agHifiStack', 2, 0, 0, cw: 'graphite'),
+    const _Put('vrTurntable', 3, 0, 0, cw: 'black'),
+    const _Put('crate', 4, 0, 0),
+    const _Put('vtReelDeck', 4, 0, 0, cw: 'silver'),
+    const _Put('skBookcase', 5, 0, 0, cw: 'cyanNavy'),
+    const _Put('vtValveRadio', 5, 0, 0, state: {'alt': true}, cw: 'blondeOak'),
+    const _Put('sgCdTower', 6, 0, 0, cw: 'walnut'),
+    // Records down the left wall.
+    const _Put('skBookcase', 0, 1, 1, cw: 'cyanNavy'),
+    const _Put('skBookcase', 0, 2, 1, cw: 'cyanNavy'),
+    const _Put('skBookcase', 0, 3, 1, cw: 'cyanNavy'),
+    const _Put('skPlant', 0, 3, 1),
+    const _Put('vrRecordBin', 1, 2, 1, cw: 'smoke'),
+    const _Put('vrRecordStand', 1, 4, 1, cw: 'gold'),
+    // Where you sit and listen.
+    const _Put('skBeanbagLeather', 2, 3, 2, cw: 'oxblood'),
+    const _Put('skBeanbagClub', 5, 2, 2, cw: 'graphite'),
+    const _Put('crate', 5, 4, 0, cw: 'mustardPanel'),
+    const _Put('skConeLamp', 5, 4, 0, state: _on, cw: 'mustardPanel'),
+    // Left out on the floor.
+    const _Put('vrRecordSleeve', 3, 2, 0, cw: 'kraft'),
+    const _Put('vrInnerPaper', 4, 2, 0, cw: 'kraft'),
+    const _Put('vrRecord', 2, 2, 0, cw: 'bone'),
+    const _Put('vrRecordSleeve', 4, 6, 0, state: {'alt': true}),
+    const _Put('vrSingle', 2, 6, 0, cw: 'pink'),
+    const _Put('sdGlass', 5, 5, 0, cw: 'rootBeer'),
+    const _Put('sdGlass', 1, 3, 0, cw: 'cherry'),
+    const _Put('skPendant', 3, 3, 0, state: _off, cw: 'mustardPanel'),
+    // The walls.
+    const _Put('skPoster_bridge', 7, 0, 0),
+    const _Put('skPoster_flame', 0, 5, 1),
+    const _Put('skPoster_cat', 7, 3, 3),
+  ],
+);
+
 /// The showcase rooms, in order.
-List<RoomDesign> get showcaseRooms => [teenBedroomShowcase];
+List<RoomDesign> get showcaseRooms => [
+  teenBedroomShowcase,
+  listeningDenShowcase,
+];
