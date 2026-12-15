@@ -142,6 +142,7 @@ no extras nobody asked for; pictures sent as soon as they exist.
   wt-utensilmoves), gear/shield holding fixes, the vape wand moves, and more.
 
 ## Status log (newest first)
+- 2026-12-15: Cars DONE: car_kit 250/250, engine3d clear-batch fix 147d6aa (engine3d 36/36, character_kit clear 19/19; 22 of 30 clear-plastic sheets shift slightly in tint, one old stray tint gone). Final sheets review/cars/final/body_*.png. Next: push (owner yes) + APK link, then engine 2D/3D toggle, then forward axis +Z.
 - 2026-12-15: Portraits: all 9 base sheets sent (review/portraits/), commit 5eeef05. Waiting on the owner's verdict.
 - 2026-12-15: Owner said yes: portraits in the Character Creator, a set per character covering all basic emotions (18, from existing moods), every base, saved to the Locker as pictures. Opus agent started (no car_kit/ride_kit/engine3d). Sheets: review/portraits/.
 - 2026-12-15: Owner said yes: make cars and rides face the same forward (+Z) as characters, rooms and items. Opus, AFTER the car-fitting job finishes (same files: car_kit, ride_kit).
