@@ -1287,7 +1287,7 @@ class GigFlyer extends PosterPainter {
 
   @override
   LayoutPlan get plan => const LayoutPlan(
-    cast: [CastShot('point', ShotView(math.pi * 0.82, 0.18, fov: 26))],
+    cast: [CastShot('cheer', ShotView(math.pi * 0.82, 0.18, fov: 26))],
   );
 
   @override
@@ -1303,8 +1303,13 @@ class GigFlyer extends PosterPainter {
       vertical(
         c,
         r,
-        [t.accent, mix(t.accent, t.pop, 0.55), t.pop],
-        [0, 0.5, 1],
+        [
+          mix(t.accent, const ui.Color(0xFFC81818), 0.35),
+          t.accent,
+          mix(t.pop, const ui.Color(0xFFFFD040), 0.4),
+          mix(t.pop, _white, 0.55),
+        ],
+        [0, 0.35, 0.75, 1],
       );
       // Falling streaks, each a blazing head with a trail.
       final rnd = math.Random(a.seed + 5);
@@ -1317,12 +1322,12 @@ class GigFlyer extends PosterPainter {
           -90 - rnd.nextDouble() * 60,
           -120 - rnd.nextDouble() * 60,
         );
-        for (var k = 0; k < 7; k++) {
+        for (var k = 0; k < 9; k++) {
           c.drawLine(
-            head.translate(k * 3.0 - 9, -k * 1.5 + 4),
-            tail.translate(k * 3.0 - 9, -k * 1.5 + 4),
+            head.translate(k * 3.0 - 12, -k * 1.5 + 6),
+            tail.translate(k * 3.0 - 12, -k * 1.5 + 6),
             ui.Paint()
-              ..strokeWidth = 1.4
+              ..strokeWidth = 2.6
               ..shader = ui.Gradient.linear(head, tail, [
                 mix(t.accent, t.deep, 0.3),
                 mix(t.accent, t.deep, 0.3).withValues(alpha: 0),
@@ -1334,11 +1339,16 @@ class GigFlyer extends PosterPainter {
           14 + rnd.nextDouble() * 8,
           ui.Paint()..color = mix(t.accent, t.deep, 0.2),
         );
+        c.drawCircle(
+          head.translate(-3, -3),
+          7,
+          ui.Paint()..color = mix(t.pop, _white, 0.5),
+        );
       }
     }
     if (a.cast.isNotEmpty) {
       final fig = a.cast.first;
-      final rr = placeAt(fig, const ui.Offset(170, 1080), 760, real: false);
+      final rr = placeAt(fig, const ui.Offset(165, 1010), 660, real: false);
       drawEdged(
         c,
         fig,
@@ -1392,41 +1402,72 @@ class GigFlyer extends PosterPainter {
         shadow: const ui.Offset(3, 3),
       );
     }
-    // The list: alternating date bands and big act lines.
-    var y = 112.0;
-    final lines = a.lines;
+    // The list: alternating date bands and big act lines, spread down
+    // the sheet; the kana stamped down the space under a short list.
+    final lines = a.lines.take(12).toList();
+    final kana = a.kana != a.title ? a.kana : '';
+    final listH = lines.length * 44.0;
+    final room = kana.isEmpty ? 690.0 : 470.0;
+    final gap = lines.isEmpty
+        ? 0.0
+        : ((room - listH) / (lines.length + 1)).clamp(6.0, 40.0);
+    var y = 118 + gap;
     for (final (i, l) in lines.indexed) {
       if (y > 800) break;
       if (i.isEven) {
         final band = ui.RRect.fromRectAndRadius(
-          ui.Rect.fromLTWH(316, y, 268, 20),
-          const ui.Radius.circular(10),
+          ui.Rect.fromLTWH(316, y, 268, 22),
+          const ui.Radius.circular(11),
         );
         c.drawRRect(band, ui.Paint()..color = t.accent);
         _centredLines(
           c,
           [l.toUpperCase()],
           450,
-          y + 5,
-          _smallType(1.15, weight: 0.12),
+          y + 6,
+          _smallType(1.2, weight: 0.12),
           t.top,
           maxWidth: 250,
         );
-        y += 28;
+        y += 22 + gap;
       } else {
         final run = fitWidth(
           l.toUpperCase(),
           TypeStyle(PosterFonts.block, weight: 0.12),
           258,
           aspect: 1.2,
-          maxDot: 3.4,
+          maxDot: 4.4,
         );
         run.paint(c, 450 - run.width / 2, y, t.deep);
-        y += run.inkHeight + 10;
+        y += run.inkHeight + gap * 0.6;
         if (i + 1 < lines.length) {
           star(c, ui.Offset(450, y + 4), 5, t.accent);
-          y += 16;
+          y += 10 + gap * 0.5;
         }
+      }
+    }
+    if (kana.isNotEmpty) {
+      // One character under the other, as a column of stamps.
+      final chars = kana.runes.map(String.fromCharCode).toList();
+      final top = math.max(y + 16, 820.0 - 120.0 * math.min(chars.length, 5));
+      final each = (800 - top) / chars.length;
+      for (final (i, ch) in chars.indexed) {
+        final g = fitWidth(
+          ch,
+          TypeStyle(PosterFonts.block, weight: 0.2),
+          each * 0.86,
+          maxDot: 14,
+        );
+        outlined(
+          c,
+          g,
+          450 - g.width / 2,
+          top + i * each + (each - g.inkHeight) / 2,
+          t.accent,
+          t.deep,
+          2,
+          shadow: const ui.Offset(3, 3),
+        );
       }
     }
     final tag = a.design.tagline.trim();
@@ -1819,7 +1860,7 @@ class WalkOut extends PosterPainter {
       final car = a.cars.first;
       final cr = fitIn(
         car,
-        const ui.Rect.fromLTRB(170, 470, 430, 660),
+        const ui.Rect.fromLTRB(140, 380, 460, 650),
         alignY: 1,
       );
       footShadow(
@@ -1835,9 +1876,9 @@ class WalkOut extends PosterPainter {
       1 => const [ui.Offset(300, 870)],
       2 => const [ui.Offset(170, 880), ui.Offset(430, 880)],
       _ => const [
-        ui.Offset(110, 885),
-        ui.Offset(300, 830),
-        ui.Offset(490, 885),
+        ui.Offset(120, 890),
+        ui.Offset(300, 845),
+        ui.Offset(480, 890),
       ],
     };
     final order = n == 3 ? [1, 0, 2] : List.generate(n, (i) => i);
@@ -1845,7 +1886,7 @@ class WalkOut extends PosterPainter {
       final fig = a.cast[i];
       final back = n == 3 && i == 1;
       footShadow(c, feet[i], 100, alpha: 0.3);
-      drawCut(c, fig, placeAt(fig, feet[i], back ? 300 : 360));
+      drawCut(c, fig, placeAt(fig, feet[i], back ? 400 : 470));
     }
     // The low sun's warm haze over it all.
     c.drawRect(posterRect, ui.Paint()..color = t.pop.withValues(alpha: 0.12));
@@ -1881,7 +1922,7 @@ class WalkOut extends PosterPainter {
       tag.paint(c, 300 - tag.width / 2, 92, t.accent);
     }
     if (a.title.isNotEmpty) {
-      const band = ui.Rect.fromLTRB(26, 150, 574, 270);
+      const band = ui.Rect.fromLTRB(26, 140, 574, 270);
       c.saveLayer(band.inflate(20), ui.Paint());
       final rough = ui.Paint()..color = t.deep;
       c.drawRect(
@@ -1894,10 +1935,10 @@ class WalkOut extends PosterPainter {
       );
       final run = fitWidth(
         a.title.toUpperCase(),
-        TypeStyle(PosterFonts.block, weight: 0.1, tracking: 0.6, smooth: false),
-        520,
+        TypeStyle(PosterFonts.block, weight: 0.14, tracking: 0.7),
+        510,
         aspect: 1.3,
-        maxDot: 10,
+        maxDot: 11,
       );
       run.paint(
         c,

@@ -94,6 +94,16 @@ void main() {
         );
       }
       await _save(await _sheet(cells, 5, 400, 600), 'layouts.png');
+    } else if (_mode == 'one') {
+      // One layout big (LAYOUT=<name>), with the Keika words.
+      final l = PosterLayout.values.byName(Platform.environment['LAYOUT']!);
+      final img = await renderPoster(
+        sampleFor(l),
+        sources,
+        models,
+        inline: true,
+      );
+      await _save(img, 'one_${l.name}.png');
     } else if (_mode == 'akira') {
       final cells = <ui.Image>[];
       final bodies = ['Juno', 'Kei', 'Bo'];

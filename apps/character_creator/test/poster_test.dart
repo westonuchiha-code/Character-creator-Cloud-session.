@@ -5,7 +5,6 @@ import 'package:app_shell/app_shell.dart';
 import 'package:car_kit/car_kit.dart';
 import 'package:character_creator/src/portraits.dart' show pngOf;
 import 'package:character_creator/src/posters/poster_design.dart';
-import 'package:character_creator/src/posters/poster_layouts.dart';
 import 'package:character_creator/src/posters/poster_page.dart';
 import 'package:character_creator/src/posters/poster_render.dart';
 import 'package:character_creator/src/posters/poster_shoot.dart';
