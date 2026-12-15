@@ -1,7 +1,6 @@
 # GPU check: moving engine3d onto the graphics card (2026-12-15)
 
-Research only. No repo files changed. Proof code lives in the scratchpad
-(`/tmp/claude-0/s/458543304456/scratchpad/gpu/`), not in the repo.
+Research only. The throwaway proof code was not kept in the repo.
 
 ## Short answer
 
