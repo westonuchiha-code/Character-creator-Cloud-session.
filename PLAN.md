@@ -180,6 +180,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-15: Posters DONE and sent: Baddies 380b6b5, Loser 7828c8d, Night Drive (city-pop, my title) de8eb1d. Keika unchanged. Open for the owner: Baddies floating gullwing doors + Redline hovering (fix?), names billed along its top (more than small credits); Night Drive tail lamps read white, loose-looking mirror, car's own plate "58-21" shows. Arcade font S reads as 8 (other font used for these titles).
 - 2026-12-15: Owner: "create a set of five rooms to showcase how good you can make a room right now using Opus". Opus started: teen bedroom, hi-fi/record den, corner-shop stock room, garage hangout, arcade corner. Existing objects only (no new objects without photos); each sent as ready to review/rooms_showcase/.
 - 2026-12-15: Owner titles: "Baddies" (Bad Boys parody: Bulk, Redline, Rocket + Gullwing Coupe) and "Loser" (Slacker parody: Okay + rainbow burst). City-pop print (Retro Coupe) titled by me. One Opus agent started on all three; each poster sent as it's ready.
 - 2026-12-15: Owner: I title regular posters; owner titles the movie parodies. Of the 3 proposed: city-pop print is mine to title; walk-out and burst wait on owner titles.
