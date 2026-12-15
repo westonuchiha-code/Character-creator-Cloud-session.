@@ -8,6 +8,39 @@ changes, this file and those tests change together.
 Files go to `Documents/Character Creator` (Export menu) and the Asset
 Locker.
 
+## Size: `size` and `bounds` (every export but cars)
+
+Every .glb below (characters, equipment, weapons and shields, props,
+rides, vehicles, items, rooms) states how big the thing really is, in its
+file extras (and in its sidecar, for vehicles and items), the same way:
+
+```json
+"size":   [0.464, 1.62, 0.433],
+"bounds": {"min": [-0.232, 0.0, -0.216], "max": [0.232, 1.62, 0.217]}
+```
+
+- `bounds`: the box round every triangle in the file, in metres, in the
+  file's own axes (+Y up), as the file places its nodes (a character in
+  its bind pose). `size` = `max - min`: width (x), height (y), depth (z).
+  A vehicle or ride is long along x; a character, room or item faces +Z.
+- Characters: all they wear, hair and hats included (Juno 1.62 m bare,
+  1.79 m in the wizard hat). Held weapons and props are not in the
+  character's file, so not in its size: each has its own.
+- Weapons, shields and props: in the frame of the attach node they go on
+  (`grip_R`, `shield_L`). A game scales them by that node's `gearScale`;
+  their size scales with them.
+- Items: the item alone, not its carton or opener (a 12-pack's `size` is
+  one can). Equipment: the pieces as written, each in its own attach
+  node's frame.
+- Rooms: walls (their outer faces), decks and everything in them; `width`,
+  `depth` and `height` stay the floor plan and the walls' height.
+- Written by character_kit's `ExportBox`; `readExportBounds` also reads
+  the flat `[minX, minY, minZ, maxX, maxY, maxZ]` weapons and equipment
+  wrote before. Checked by each kit's `test/export_size_test.dart` (and
+  `apps/character_creator/test/prop_size_test.dart`) against the real
+  triangles (`glbMeshBox`) on every body (at the sliders' ends), weapon,
+  ride, room, item and vehicle.
+
 ## Character: `<name>.glb`
 
 glTF 2.0 binary. Opens in Blender, three.js, Godot and engine3d.
@@ -28,7 +61,7 @@ glTF 2.0 binary. Opens in Blender, three.js, Godot and engine3d.
 | Animations | the moves a game needs, one named clip each, baked for this character at 30 fps (see Animations below). The "all moves" export adds every dance. (character_kit's own `exportFacetGlb` writes none unless given clips; Puppet Stage's exports add its own.) |
 
 File extras (three.js: `gltf.userData`): `character`, `look` (`ps1`,
-`r360`, `r480`, `r720`, `r1080` or `clean`), `units`, `up`, `forward`, `height`, `hipsY`, `triangles`,
+`r360`, `r480`, `r720`, `r1080` or `clean`), `units`, `up`, `forward`, `height`, `size`, `bounds` (see Size), `hipsY`, `triangles`,
 `vertices`, `faceMaterial`, `bodyTextureSize`, `faceTextureSize`,
 `textureFilter`, `vertexColors`, `joints`, `attachPoints`, `animationFps`, and:
 
@@ -350,7 +383,7 @@ A picture of the character in the chosen pose, on a plain background.
 | Materials | one unlit texture page, the baked light in `COLOR_0` |
 
 File extras: `ride`, `type`, `look`, `units`, `up`, `forward`,
-`triangles`, `vertices`, `textureSize`, `textureFilter`, `vertexColors`,
+`triangles`, `vertices`, `size`, `bounds` (see Size), `textureSize`, `textureFilter`, `vertexColors`,
 `wheelRadius`, `frontFoot`, `backFoot`, `tailFoot` (where a rider's soles
 go: [x, y, z] in metres), `seat` (a seated ride's; see Attach points), and `design` (the whole ride design: the ride
 can be rebuilt from the .glb alone).
@@ -385,7 +418,7 @@ Game data (file extras and the sidecar; `[x, y, z]` in metres):
 | `wheels` | `node`, `hub`, `radius`, `width`, `steer`, `drive` (front wheels steer, rear wheels drive) |
 | `suspensionTravel` | each way, metres (kart 0.02, car 0.12, monster truck 0.35, boat 0) |
 | `massKg` | a hint (chassis plus body) |
-| `size`, `bounds` | the whole vehicle's box |
+| `size`, `bounds` | the whole vehicle's box, wheels included (see Size) |
 | `collision` | `boxes` (the body, the frame or hull, the roof) and the wheels as cylinders (radius and width round each hub, axis Z) |
 | `lights` | `kind` (`head` / `tail`), `position`, `direction`, `color` |
 | `waterline`, `prop` | boats: the waterline's Y and where the prop is (start a wake there); an outboard on a car has a `prop` too |
@@ -429,7 +462,7 @@ Game data (file extras and the sidecar; `[x, y, z]` in metres):
 | `floaties` | a list, each `kind`, `count`, `behaviour`, `color`: **`orbitz`** `suspended-drift` (light balls hanging all through the liquid, drifting, never settling), **`boba`** `sink-bounce` (dark pearls resting on the bottom, bouncing when shaken), `marble` `trapped-rattle` (a ramune's marble in its neck). Data only: a game decides what they mean (say Orbitz = an effect that lingers, boba = bonus chunks) |
 | `hold` | `point` and `radius`: where a hand grips and how thick it is there |
 | `spout` | where a mouth goes to drink |
-| `size`, `bounds` | the item alone (not its carton or opener) |
+| `size`, `bounds` | the item alone (not its carton or opener; see Size) |
 | `carrier` | `none`, `carton` (a 12-pack tray beside it holding twelve of it), `opener` (a bottle opener on the ground beside it) |
 
 The sidecar also carries `kind: "item.game"`, `version`, `name` and the
@@ -550,7 +583,7 @@ Each item's .glb:
 File extras: `equipment` (its label), `slot`, `part` (its part id),
 `attach` (its nodes), `units`, `up`, `forward`, `frame`, `sizedFor`,
 `triangles`, `vertices`, `textureSize` ([w, h]), `textureFilter`,
-`vertexColors`, `bounds`, and:
+`vertexColors`, `size`, `bounds` (see Size), and:
 
 - `hair` (head items): what the Creator did to the hair under it:
   `pressedUnderHat` (everything above its edge pressed down inside it;
@@ -604,8 +637,7 @@ word the colourway and the type share said once (`Steel pen`, not
 File extras: `gear` (its name), `kind` (`sword` or `shield`), `carry`
 (`rightHand` or `leftForearm`), `units`, `up`, `forward`, `holdNode`
 (`grip` or `strap`), `sizedFor`, `triangles`, `vertices`, `textureSize`,
-`textureFilter`, `vertexColors`, `bounds` ([minX, minY, minZ, maxX, maxY,
-maxZ]), and `design` (the whole weapon design: it can be rebuilt from the
+`textureFilter`, `vertexColors`, `size`, `bounds` (see Size), and `design` (the whole weapon design: it can be rebuilt from the
 .glb alone).
 
 ## Props: `<name> - prop - <id>.glb`
@@ -632,7 +664,7 @@ lips but the stage draws no mic, so there is no mic prop yet.
 
 File extras: `kind` (`prop`), `prop` (its id), `name`, `type`, `attach`
 (`grip_R` / `grip_L`), `hand` (`right` / `left`), `character` (whom it was
-baked for), `units`, `gearScale` (the one it was baked for), `triangles`,
+baked for), `units`, `size`, `bounds` (see Size), `gearScale` (the one it was baked for), `triangles`,
 and `clips`: the clips that show it, each `{clip, show: [tIn, tOut]}`.
 
 In the character's .glb (and its `.clips.json`):
@@ -940,7 +972,7 @@ unchanged: the state is read from the flags (`on` true: `on`, false:
 | Materials | unlit, the light baked into `COLOR_0`: `floor`, `walls`, `ceiling` (32 px PNG textures, nearest, repeating), `shell`, `objects`, `glow`, `glass` (blended) |
 
 File extras: `room`, `kind`, `units`, `up`, `forward`, `width`, `depth`,
-`height`, `cellSize`, `grid`, `floor`, `walls`, `ceiling`, `objects`,
+`height`, `size`, `bounds` (see Size), `cellSize`, `grid`, `floor`, `walls`, `ceiling`, `objects`,
 `plan` (the rows, as in the JSON, always), `outline` (the floor's edge as
 closed loops of [x, z] metres, going round as the walls do: a game's
 walkable area and navmesh border), `wallRuns` (each `name`, `wall`,

@@ -246,10 +246,10 @@ void main() {
         expect(tris, extras['triangles'], reason: why);
         // A sword's grip is within its handle; a shield's strap behind
         // its face.
-        final b = (extras['bounds'] as List).cast<num>();
+        final (lo, hi) = readExportBounds(extras['bounds'])!;
         for (var a = 0; a < 3; a++) {
-          expect(b[a], lessThanOrEqualTo(0.06), reason: '$why axis $a');
-          expect(b[a + 3], greaterThanOrEqualTo(-0.06), reason: '$why $a');
+          expect(lo[a], lessThanOrEqualTo(0.06), reason: '$why axis $a');
+          expect(hi[a], greaterThanOrEqualTo(-0.06), reason: '$why $a');
         }
       }
     }

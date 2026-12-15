@@ -5,6 +5,7 @@ library;
 
 import 'dart:convert';
 
+import 'package:character_kit/facet.dart' show ExportBox;
 import 'package:engine3d/engine3d.dart' show Vector3;
 
 import 'model.dart';
@@ -12,6 +13,16 @@ import 'model.dart';
 double _r(double v) => (v * 10000).round() / 10000;
 List<double> _v(Vector3 v) => [_r(v.x), _r(v.y), _r(v.z)];
 Map<String, Object?> _box(Box3 b) => {'min': _v(b.min), 'max': _v(b.max)};
+
+/// The box [m]'s pieces really fill, as the .glb places them.
+ExportBox meshBox(VehicleModel m) {
+  final box = ExportBox();
+  for (final p in m.pieces) {
+    if (p.mesh.vertexCount == 0 || p.mesh.indices.isEmpty) continue;
+    box.addPositions(p.mesh.positions, p.position);
+  }
+  return box;
+}
 
 /// What a game needs to drive [m] (no design).
 Map<String, Object?> vehicleGameJson(VehicleModel m) {
@@ -42,8 +53,8 @@ Map<String, Object?> vehicleGameJson(VehicleModel m) {
     ],
     'suspensionTravel': _r(i.travel),
     'massKg': _r(i.mass),
-    'size': _v(i.bounds.size),
-    'bounds': _box(i.bounds),
+    // What the model really reaches (EXPORTS.md, Size).
+    ...meshBox(m).toJson(),
     'collision': {
       'boxes': [for (final b in i.collision) _box(b)],
       'wheelCylinders': 'each wheel: radius and width round its hub, axis Z',

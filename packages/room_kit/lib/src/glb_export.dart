@@ -10,7 +10,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:character_kit/facet.dart' show argbToPng;
+import 'package:character_kit/facet.dart' show ExportBox, argbToPng;
 import 'package:engine3d/engine3d.dart';
 
 import 'build.dart';
@@ -201,12 +201,24 @@ Uint8List exportRoomModelGlb(RoomModel m) {
     return meshes.length - 1;
   }
 
-  int add(RoomPart p, Quaternion parent) {
+  // (The whole room's box, everything in it: EXPORTS.md, Size.)
+  final box = ExportBox();
+  int add(RoomPart p, Quaternion parent, Matrix4 parentAt) {
     final world = parent * p.rotation;
+    final at = parentAt.multiplied(
+      Matrix4.compose(p.position, p.rotation, Vector3.all(1)),
+    );
     final mesh = meshOf(p, world);
+    if (mesh != null) {
+      final pos = p.mesh!.positions;
+      for (var i = 0; i + 2 < pos.length; i += 3) {
+        final v = at.transform3(Vector3(pos[i], pos[i + 1], pos[i + 2]));
+        box.add(v.x, v.y, v.z);
+      }
+    }
     final kids = [
       for (final c in p.children)
-        if (c.visible && !c.stub) add(c, world),
+        if (c.visible && !c.stub) add(c, world, at),
     ];
     final q = p.rotation;
     nodes.add({
@@ -226,7 +238,7 @@ Uint8List exportRoomModelGlb(RoomModel m) {
     return nodes.length - 1;
   }
 
-  final rootIndex = add(m.root, Quaternion.identity());
+  final rootIndex = add(m.root, Quaternion.identity(), Matrix4.identity());
 
   final images = <Map<String, Object?>>[];
   for (final key in ['floor', 'walls', 'ceiling']) {
@@ -281,6 +293,7 @@ Uint8List exportRoomModelGlb(RoomModel m) {
       'width': d.widthM,
       'depth': d.depthM,
       'height': d.height,
+      ...box.toJson(),
       'cellSize': RoomDesign.cell,
       'grid': [d.width, d.depth],
       'floor': d.floor,

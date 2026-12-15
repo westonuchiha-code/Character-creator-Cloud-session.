@@ -5,12 +5,21 @@ library;
 
 import 'dart:convert';
 
+import 'package:character_kit/facet.dart' show ExportBox;
 import 'package:engine3d/engine3d.dart' show Vector3;
 
 import 'model.dart';
 
 double _r(double v) => (v * 10000).round() / 10000;
 List<double> _v(Vector3 v) => [_r(v.x), _r(v.y), _r(v.z)];
+
+/// The item's `size` and `bounds`, written as every creator writes them
+/// (EXPORTS.md, Size).
+Map<String, Object?> _size(Vector3 lo, Vector3 hi) =>
+    (ExportBox()
+          ..add(lo.x, lo.y, lo.z)
+          ..add(hi.x, hi.y, hi.z))
+        .toJson();
 String _hex(int c) => '#${(c & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
 
 /// A rough size word for a game's shop or inventory.
@@ -44,8 +53,7 @@ Map<String, Object?> itemGameJson(ItemModel m) {
       ...i.game,
       'hold': {'point': _v(i.hold), 'radius': _r(i.holdRadius)},
       for (final e in i.points.entries) e.key: _v(e.value),
-      'size': _v(hi - lo),
-      'bounds': {'min': _v(lo), 'max': _v(hi)},
+      ..._size(lo, hi),
       'extra': i.carrier,
     };
   }
@@ -81,8 +89,7 @@ Map<String, Object?> itemGameJson(ItemModel m) {
     ],
     'hold': {'point': _v(i.hold), 'radius': _r(i.holdRadius)},
     'spout': _v(i.spout),
-    'size': _v(hi - lo),
-    'bounds': {'min': _v(lo), 'max': _v(hi)},
+    ..._size(lo, hi),
     'carrier': i.carrier,
   };
 }

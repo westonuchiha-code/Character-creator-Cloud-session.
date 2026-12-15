@@ -51,6 +51,19 @@ Forward by creator, as written today:
 | Car (car_kit) | +X, right side +Z | no .glb yet | `car_kit/lib/src/model.dart:159`, `apps/character_creator/lib/src/cars/car_home.dart:420` |
 | Held prop (potion bottle) | the `grip` frame | none written | `apps/character_creator/lib/src/held_props.dart:301` |
 
+## Size (every export but cars)
+
+Every .glb states its real box in its file extras (and in the vehicle
+and item sidecars), one way for all: `size: [x, y, z]` (width, height,
+depth, metres) and `bounds: {min: [x, y, z], max: [x, y, z]}`, round
+every triangle as the file places it, in the file's own axes. Characters
+include hair and hats but not held weapons or props (those have their
+own files; gear and props are in their attach node's frame, scaled by its
+`gearScale`). Items: the item alone (no carton or opener). Written by
+`ExportBox` (`packages/character_kit/lib/src/facet/export_size.dart`);
+`readExportBounds` also reads the old flat list. Details:
+`apps/character_creator/EXPORTS.md`, "Size". Cars: a later job.
+
 ## 3. Skeleton (characters)
 
 17 joints, Puppet Stage's names, so every Puppet Stage move plays on any
@@ -179,11 +192,11 @@ props `prop` (`held_props.dart:294`).
    vs `gear_glb_export.dart:211`).
 5. **Seat node.** Rides `seat`, vehicles `seat_0`, `seat_1`
    (`ride_kit/lib/src/glb_export.dart:184`, `vehicle_kit/lib/src/glb_export.dart:173`).
-6. **`bounds` format.** Weapons and equipment: a flat
-   `[minX, minY, minZ, maxX, maxY, maxZ]`; items and vehicles:
-   `{min: [...], max: [...]}` (`gear_glb_export.dart:192`,
-   `equipment_glb_export.dart:464` vs `item_json.dart:48`,
-   `vehicle_json.dart:46`). Characters, rides and rooms write none.
+6. **`bounds` format.** Fixed 2026-12-15 (except cars, which export no
+   .glb yet): every export writes `size` and `bounds` one way (see Size).
+   Weapons and equipment used to write a flat list; characters, props,
+   rides and rooms wrote none; vehicles' box missed the wheels' outer
+   edges by about 3 cm.
 7. **`textureSize` format.** A number (rides, items, vehicles, weapons),
    `[w, h]` (equipment), a map by material (rooms), or two keys
    `bodyTextureSize`/`faceTextureSize` (characters)

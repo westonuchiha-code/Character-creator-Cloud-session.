@@ -19,6 +19,7 @@ import 'body.dart' show Tex;
 import 'character.dart';
 import 'clear.dart';
 import 'emotion.dart';
+import 'export_size.dart';
 import 'hair.dart' show HairFit;
 import 'mesh.dart';
 import 'parts.dart';
@@ -313,6 +314,8 @@ FacetGlbInfo exportFacetGlbInfo(
   // collision capsule's radius. A tail trails behind; a game's capsule
   // leaves it out.)
   var reach = 0.0;
+  // (The whole character's box: EXPORTS.md, Size.)
+  final box = ExportBox();
   for (final entry in drawn.entries) {
     final fm = entry.value;
     final m = fm.mesh;
@@ -331,6 +334,7 @@ FacetGlbInfo exportFacetGlbInfo(
     }
     minY = math.min(minY, lo[1]);
     maxY = math.max(maxY, hi[1]);
+    box.addPositions(pos);
     if (entry.key != 'tail') {
       for (var i = 0; i < n; i++) {
         final x = pos[i * 3], z = pos[i * 3 + 2];
@@ -505,6 +509,7 @@ FacetGlbInfo exportFacetGlbInfo(
       'up': '+Y',
       'forward': '+Z',
       'height': _round(maxY - minY),
+      ...box.toJson(),
       // A capsule standing on y = 0 round the vertical through x = z = 0
       // (its middle at capsuleHeight / 2): what a game's character
       // controller can use.

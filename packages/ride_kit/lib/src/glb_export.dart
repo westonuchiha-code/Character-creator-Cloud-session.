@@ -8,7 +8,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:character_kit/facet.dart' show argbToPng;
+import 'package:character_kit/facet.dart' show ExportBox, argbToPng;
 
 import 'model.dart';
 
@@ -80,6 +80,8 @@ Uint8List exportRideGlb(RideModel m) {
   final nodes = <Map<String, Object?>>[];
   final meshes = <Map<String, Object?>>[];
   var triangles = 0, vertices = 0;
+  // (The whole ride's box: EXPORTS.md, Size.)
+  final box = ExportBox();
   for (final p in m.pieces) {
     final mesh = p.mesh;
     final n = mesh.vertexCount;
@@ -87,6 +89,7 @@ Uint8List exportRideGlb(RideModel m) {
     triangles += mesh.triangleCount;
     vertices += n;
     final b = mesh.bounds;
+    box.addPositions(mesh.positions, p.position);
     final colours = Uint8List(n * 4);
     final cols = mesh.colors;
     for (var i = 0; i < n; i++) {
@@ -201,6 +204,7 @@ Uint8List exportRideGlb(RideModel m) {
       'forward': '+X',
       'triangles': triangles,
       'vertices': vertices,
+      ...box.toJson(),
       'textureSize': m.pageSize,
       'textureFilter': nearest ? 'nearest' : 'linear',
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',

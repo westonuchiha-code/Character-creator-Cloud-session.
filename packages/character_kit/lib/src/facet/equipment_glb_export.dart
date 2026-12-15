@@ -461,7 +461,7 @@ FacetGlbInfo? exportEquipmentGlbInfo(
       'textureSize': [cw, ch],
       'textureFilter': model.look.nearest ? 'nearest' : 'linear',
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
-      'bounds': [for (final v in [...lo, ...hi]) _round(v)],
+      ...(ExportBox()..addBox([...lo, ...hi])).toJson(),
       // Enough to build it again: the character it was made on, with
       // this worn in [slot].
       'design': {

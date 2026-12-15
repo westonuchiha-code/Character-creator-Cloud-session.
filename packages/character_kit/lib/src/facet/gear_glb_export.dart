@@ -189,7 +189,7 @@ GearGlbInfo? exportGearGlbInfo(WeaponDesign design) {
       'textureSize': WeaponModel.pageW,
       'textureFilter': 'nearest',
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
-      'bounds': [for (final v in [...lo, ...hi]) _round(v)],
+      ...(ExportBox()..addBox([...lo, ...hi])).toJson(),
       'design': design.toJson(),
       // A vape wand's cartridge slots (a game's materia slots).
       if (model.type.kind == WeaponKind.vape) 'slots': vapeSlots(design),

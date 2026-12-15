@@ -179,6 +179,8 @@ FacetGlbInfo exportPropGlbInfo(
   final meshes = <Map<String, Object?>>[];
   final materials = <Map<String, Object?>>[];
   var triangles = 0;
+  // (The prop's box in the file: EXPORTS.md, Size.)
+  final box = ExportBox();
   void part(Node n, Matrix4 local, Quaternion rot) {
     final m = n.mesh;
     if (m != null) {
@@ -203,6 +205,7 @@ FacetGlbInfo exportPropGlbInfo(
           lo[a] = math.min(lo[a], v[a]);
           hi[a] = math.max(hi[a], v[a]);
         }
+        box.add(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
       }
       final idx = Uint16List.fromList(m.indices);
       triangles += idx.length ~/ 3;
@@ -299,6 +302,7 @@ FacetGlbInfo exportPropGlbInfo(
       'hand': p.hand,
       'character': ?character,
       'units': 'metres',
+      ...box.toJson(),
       'gearScale': _r(g),
       'triangles': triangles,
       'clips': [
