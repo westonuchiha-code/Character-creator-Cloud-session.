@@ -176,6 +176,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
   1. Centrepieces: a few posters made with this much thought (study the refs: layout, why, lighting, colour; our own look). Big enough to be a third of a bedroom wall and steal the show. At least the posters seen most get this care.
   2. Collage filler: lots of quick small pictures (faces, reactions, mid-dance poses...) to plaster a whole wall or room like the collage-room reference.
 - Every poster has unique-looking characters and different cars. Some reuse is fine, never to an insane degree.
+- Public-domain posters too (owner, 2026-12-15): "you can do cool public domain ones" (old public-domain art/posters used directly, ours matched to their style).
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
