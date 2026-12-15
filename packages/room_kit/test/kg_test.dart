@@ -20,7 +20,9 @@ void main() {
       expect(exportRoomGlb(d).length, greaterThan(1000));
     }
     // The kettle stands on the range, the spray kit on the bench.
-    final kettle = kitchenSample.objects.firstWhere((o) => o.type == 'ktKettle');
+    final kettle = kitchenSample.objects.firstWhere(
+      (o) => o.type == 'ktKettle',
+    );
     expect(kettle.on, isNotNull);
     expect(objectPlacement(kitchenSample, kettle).$2, closeTo(0.901, 1e-9));
     final kit = garageSample.objects.firstWhere((o) => o.type == 'grSprayKit');
@@ -76,7 +78,8 @@ void main() {
     for (final t in roomObjects) {
       if (!t.id.startsWith('kt') && !t.id.startsWith('gr')) continue;
       for (final p in t.shape().parts) {
-        if (p.tex != null) expect(roomTexture(p.tex!), isNotNull, reason: p.tex);
+        if (p.tex != null)
+          expect(roomTexture(p.tex!), isNotNull, reason: p.tex);
       }
     }
   });

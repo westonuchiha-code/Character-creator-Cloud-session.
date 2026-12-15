@@ -68,7 +68,9 @@ void _word(
 void _chips(Art a, int on, {int count = 8, int primer = _primer}) {
   for (var k = 0; k < count * 6 && count > 0; k++) {
     final edge = a.next(3);
-    final x = edge == 0 ? a.next(3) : (edge == 1 ? a.w - 1 - a.next(3) : a.next(a.w));
+    final x = edge == 0
+        ? a.next(3)
+        : (edge == 1 ? a.w - 1 - a.next(3) : a.next(a.w));
     final y = edge == 2 ? a.h - 1 - a.next(a.h ~/ 4 + 1) : a.next(a.h);
     if (a.get(x, y) != on) continue;
     a.set(x, y, primer);
@@ -141,7 +143,15 @@ void _checker(Art a, int x, int y, int cols, int rows, int sq, int c1, int c2) {
   }
 }
 
-void _flame(Art a, double x, double bottom, double w, double h, int c1, int c2) {
+void _flame(
+  Art a,
+  double x,
+  double bottom,
+  double w,
+  double h,
+  int c1,
+  int c2,
+) {
   a.poly([
     (x - w / 2, bottom),
     (x - w * 0.45, bottom - h * 0.45),
@@ -162,9 +172,16 @@ void _flame(Art a, double x, double bottom, double w, double h, int c1, int c2) 
 }
 
 /// A burst: [n] spikes round ([cx], [cy]) between [rIn] and [rOut].
-void _burst(Art a, double cx, double cy, double rOut, double rIn, int col,
-        {int n = 8, double turn = 0.2}) =>
-    a.star(cx, cy, rOut, rIn, col, n: n, turn: turn);
+void _burst(
+  Art a,
+  double cx,
+  double cy,
+  double rOut,
+  double rIn,
+  int col, {
+  int n = 8,
+  double turn = 0.2,
+}) => a.star(cx, cy, rOut, rIn, col, n: n, turn: turn);
 
 // --------------------------------------------------------------- kitchen
 
@@ -368,7 +385,14 @@ Uint32List lockerArt(String kind) {
       _alienFace(a, 11, 40, 7);
     default:
       _checker(a, 3, 60, 5, 6, 3, paper, base);
-      a.poly([(14, 20), (7, 36), (11, 36), (8, 50), (16, 32), (12, 32)], purple);
+      a.poly([
+        (14, 20),
+        (7, 36),
+        (11, 36),
+        (8, 50),
+        (16, 32),
+        (12, 32),
+      ], purple);
       a.edge(purple, plum);
   }
   // A number plate and a dent (a darker smudge with a lit lip).
@@ -648,7 +672,14 @@ Uint32List canLabelArt(String kind) {
   switch (kind) {
     case 'bolt':
       a.fill(_teal);
-      a.poly([(5, 1), (1.5, 7.5), (4, 7.5), (2.5, 13), (6.5, 6), (4, 6)], yellow);
+      a.poly([
+        (5, 1),
+        (1.5, 7.5),
+        (4, 7.5),
+        (2.5, 13),
+        (6.5, 6),
+        (4, 6),
+      ], yellow);
     case 'star':
       a.fill(hotPink);
       a.star(4, 7, 3.6, 1.6, paper);

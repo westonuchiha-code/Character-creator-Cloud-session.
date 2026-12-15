@@ -36,8 +36,7 @@ Uint32List _decodeTile(String id) {
 final _cache = <String, Uint32List>{};
 
 /// The pack tile [id]'s texels (128 square).
-Uint32List packTile(String id) =>
-    _cache.putIfAbsent(id, () => _decodeTile(id));
+Uint32List packTile(String id) => _cache.putIfAbsent(id, () => _decodeTile(id));
 
 /// The concrete with our own paint splats on it (a pink and a cyan one:
 /// a blob, a lit rim at the top left, droplets thrown out one way).
@@ -241,17 +240,12 @@ final packFinishes = <RoomFinish>[
     0xFF3A3640,
     tile: 'rubber',
   ),
-  for (final (id, label, bg, dot, motif) in <(
-    String,
-    String,
-    int,
-    int,
-    void Function(Art, double, double),
-  )>[
-    ('pkPaperBolts', 'Bolt wallpaper', 0xFF2A7A80, 0xFFD8F04A, _bolt),
-    ('pkPaperOrbit', 'Orbit wallpaper', 0xFFD8507E, 0xFFF8E4B8, _orbit),
-    ('pkPaperStars', 'Star wallpaper', 0xFF4E2E6A, 0xFFFFB07A, _sparkle),
-  ])
+  for (final (id, label, bg, dot, motif)
+      in <(String, String, int, int, void Function(Art, double, double))>[
+        ('pkPaperBolts', 'Bolt wallpaper', 0xFF2A7A80, 0xFFD8F04A, _bolt),
+        ('pkPaperOrbit', 'Orbit wallpaper', 0xFFD8507E, 0xFFF8E4B8, _orbit),
+        ('pkPaperStars', 'Star wallpaper', 0xFF4E2E6A, 0xFFFFB07A, _sparkle),
+      ])
     RoomFinish(
       id,
       label,

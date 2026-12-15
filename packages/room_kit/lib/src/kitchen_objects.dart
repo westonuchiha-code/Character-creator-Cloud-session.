@@ -208,7 +208,12 @@ void _kettle(ShapeKit k) {
     map: kgGrain,
   );
   k.mesh(
-    kgLoft([const KgRing(0.0005, 0.085, 0.085)], 10, apexY: 0.0005, inward: true),
+    kgLoft(
+      [const KgRing(0.0005, 0.085, 0.085)],
+      10,
+      apexY: 0.0005,
+      inward: true,
+    ),
     _dark,
   );
   // The lid: a drum on the top, a knob on it.
@@ -383,7 +388,12 @@ void _table(ShapeKit k) {
   k.box(0.11, 0.05, 0.11, c, 0, 0.085, 0, tex: 'worn', map: kgGrain);
   k.box(0.68, 0.04, 0.05, c, 0, 0.04, 0, tex: 'worn', map: kgGrain);
   k.box(0.05, 0.045, 0.68, c, 0, 0.0405, 0, tex: 'worn', map: kgGrain);
-  for (final (x, z) in const [(0.31, 0.0), (-0.31, 0.0), (0.0, 0.31), (0.0, -0.31)]) {
+  for (final (x, z) in const [
+    (0.31, 0.0),
+    (-0.31, 0.0),
+    (0.0, 0.31),
+    (0.0, -0.31),
+  ]) {
     k.box(0.07, 0.025, 0.07, _ink, x, 0.0125, z);
   }
 }
@@ -408,7 +418,17 @@ void _schoolChair(ShapeKit k) {
   );
   for (final sx in [-1.0, 1.0]) {
     for (final sz in [-1.0, 1.0]) {
-      kgLeg(k, sx * 0.16, 0.423, sz * 0.15, sx * 0.19, sz * 0.18, 0.026, steel, _ink);
+      kgLeg(
+        k,
+        sx * 0.16,
+        0.423,
+        sz * 0.15,
+        sx * 0.19,
+        sz * 0.18,
+        0.026,
+        steel,
+        _ink,
+      );
     }
     k.box(0.025, 0.36, 0.025, steel, sx * 0.17, 0.635, -0.17);
   }
@@ -486,7 +506,12 @@ void _planter(ShapeKit k) {
     map: const TexMap.mesh(),
   );
   k.mesh(
-    kgLoft(const [KgRing(1.40, 0.065, 0.065, cz: z)], 8, apexY: 1.40, inward: true),
+    kgLoft(
+      const [KgRing(1.40, 0.065, 0.065, cz: z)],
+      8,
+      apexY: 1.40,
+      inward: true,
+    ),
     0xFFC8306A,
   );
   k.mesh(
@@ -554,7 +579,16 @@ final kitchenObjects = <RoomObjectType>[
     _range,
     tags: const RoomTags(surfaceTop: _rangeTop),
   ),
-  RoomObjectType('ktKettle', 'Kettle', 'Kitchen', 1, 1, 0.275, _kettle, small: true),
+  RoomObjectType(
+    'ktKettle',
+    'Kettle',
+    'Kitchen',
+    1,
+    1,
+    0.275,
+    _kettle,
+    small: true,
+  ),
   RoomObjectType('ktSink', 'Sink cabinet', 'Kitchen', 2, 2, 1.12, _sink),
   // Two shelves of jars, one wall thing (2 cells: 0.96 m).
   RoomObjectType(

@@ -56,7 +56,11 @@ void main() {
       expect(k.moving.values.where((m) => m.rides), isNotEmpty, reason: t.id);
       for (final s in t.tags.seats) {
         if (s.part != null) {
-          expect(k.moving.containsKey(s.part), isTrue, reason: '${t.id} ${s.part}');
+          expect(
+            k.moving.containsKey(s.part),
+            isTrue,
+            reason: '${t.id} ${s.part}',
+          );
         }
       }
     }
@@ -71,15 +75,20 @@ void main() {
   test('the biplanes: bodies, colourways, bulbs playing patterns', () {
     final t = roomObjectType('rdBiplanes')!;
     final k = t.shape();
-    expect([for (var i = 0; i < 6; i++) k.moving['plane$i']!.info['body']],
-        ['A', 'B', 'A', 'B', 'A', 'B']);
-    expect({for (var i = 0; i < 6; i++) k.moving['plane$i']!.info['look']},
-        hasLength(6));
+    expect(
+      [for (var i = 0; i < 6; i++) k.moving['plane$i']!.info['body']],
+      ['A', 'B', 'A', 'B', 'A', 'B'],
+    );
+    expect({
+      for (var i = 0; i < 6; i++) k.moving['plane$i']!.info['look'],
+    }, hasLength(6));
     final l = t.tags.ride!.lights!;
     expect(k.moving['bulb5_7']!.parent, 'arm5');
     final w = l.wear;
-    expect(w.dead.length + w.tired.length + w.dim.length + w.stuck.length,
-        {...w.dead, ...w.tired, ...w.dim, ...w.stuck}.length);
+    expect(
+      w.dead.length + w.tired.length + w.dim.length + w.stuck.length,
+      {...w.dead, ...w.tired, ...w.dim, ...w.stuck}.length,
+    );
     expect(l.toJson()['dead'], l.toJson()['dead']); // same every time
     // Fill: one by one out to the tip on a healthy string.
     final healthy = [
@@ -91,15 +100,20 @@ void main() {
     expect(healthy, isNotEmpty);
     final s = healthy.first;
     final t0 = 3 * l.cycle + s * l.offset * 0.09 + 0.001;
-    expect([for (var b = 0; b < 8; b++) l.on(s, b, t0 + 0.09 * 2)],
-        [true, true, true, false, false, false, false, false]);
+    expect(
+      [for (var b = 0; b < 8; b++) l.on(s, b, t0 + 0.09 * 2)],
+      [true, true, true, false, false, false, false, false],
+    );
     // The dark gap between patterns; dead never, stuck always.
     expect(l.on(s, 0, l.cycle - 0.1), isFalse);
     final dead = w.dead.first, stuck = w.stuck.first;
     expect(l.on(dead ~/ 8, dead % 8, 0.05), isFalse);
     expect(l.on(stuck ~/ 8, stuck % 8, l.cycle - 0.1), isTrue);
     // Bulbs swap glow and dim with the pattern while posed.
-    final node = objectNode(t, state: {'on': true, 'running': true, 'time': t0});
+    final node = objectNode(
+      t,
+      state: {'on': true, 'running': true, 'time': t0},
+    );
     Node? find(Node n, String name) {
       if (n.name == name) return n;
       for (final c in n.children) {
@@ -116,11 +130,11 @@ void main() {
     final t = roomObjectType('rdCarousel')!;
     final off = objectNode(t, state: {'on': false});
     final run = objectNode(t, state: {'on': true, 'running': true, 'time': 2});
-    Node find(Node n, String name) =>
-        n.name == name ? n : n.children.map((c) => find(c, name)).firstWhere(
-          (x) => x.name == name,
-          orElse: () => Node(name: '-'),
-        );
+    Node find(Node n, String name) => n.name == name
+        ? n
+        : n.children
+              .map((c) => find(c, name))
+              .firstWhere((x) => x.name == name, orElse: () => Node(name: '-'));
     final p0 = find(off, 'x_platform'), p1 = find(run, 'x_platform');
     expect(p0.name, 'x_platform');
     expect((p1.rotation.w - p0.rotation.w).abs(), greaterThan(1e-3));
@@ -148,12 +162,16 @@ void main() {
   test('the .glb carries each ride\'s data and moving parts', () {
     final glb = exportRoomGlb(funParkSample);
     final len = ByteData.sublistView(glb).getUint32(12, Endian.little);
-    final json =
-        jsonDecode(utf8.decode(glb.sublist(20, 20 + len))) as Map<String, Object?>;
+    final json = jsonDecode(
+      utf8.decode(glb.sublist(20, 20 + len)),
+    ) as Map<String, Object?>;
     final nodes = (json['nodes'] as List).cast<Map<String, Object?>>();
     Map<String, Object?> extras(String name) =>
-        nodes.firstWhere((n) => n['name'] == name)['extras']! as Map<String, Object?>;
-    final id = funParkSample.objects.firstWhere((o) => o.type == 'rdCarousel').id;
+        nodes.firstWhere((n) => n['name'] == name)['extras']!
+            as Map<String, Object?>;
+    final id = funParkSample.objects
+        .firstWhere((o) => o.type == 'rdCarousel')
+        .id;
     final e = extras('obj_$id');
     expect(e['state'], 'running');
     expect((e['logic']! as Map)['ride'], containsPair('kind', 'spin'));

@@ -105,21 +105,66 @@ void _sofa(ShapeKit k) {
   const c = 0xFF7A4AB8, cDark = 0xFF5E3896;
   const tape = TexMap(0.8, 0.8);
   for (final s in [-1.0, 1.0]) {
-    k.box(0.18, 0.62, 0.85, _white, s * 0.87, 0.35, -0.025,
-        tex: 'gr_sofa_tape', map: tape);
+    k.box(
+      0.18,
+      0.62,
+      0.85,
+      _white,
+      s * 0.87,
+      0.35,
+      -0.025,
+      tex: 'gr_sofa_tape',
+      map: tape,
+    );
   }
   k.box(1.58, 0.24, 0.85, cDark, 0, 0.16, -0.025, tex: 'worn', map: kgGrain);
   k.box(1.58, 0.62, 0.20, c, 0, 0.58, -0.35, tex: 'worn', map: kgGrain);
   for (final s in [-1.0, 1.0]) {
-    k.box(0.775, 0.17, 0.63, _white, s * 0.3925, 0.365, 0.065,
-        tex: 'gr_sofa_tape', map: tape);
-    k.box(0.765, 0.38, 0.14, _white, s * 0.3925, 0.645, -0.18,
-        tex: 'gr_sofa_tape', map: tape);
+    k.box(
+      0.775,
+      0.17,
+      0.63,
+      _white,
+      s * 0.3925,
+      0.365,
+      0.065,
+      tex: 'gr_sofa_tape',
+      map: tape,
+    );
+    k.box(
+      0.765,
+      0.38,
+      0.14,
+      _white,
+      s * 0.3925,
+      0.645,
+      -0.18,
+      tex: 'gr_sofa_tape',
+      map: tape,
+    );
   }
-  k.box(0.32, 0.30, 0.10, _white, -0.50, 0.605, -0.06,
-      tex: 'gr_pillow_check', map: _face(0.32, 0.30));
-  k.box(0.30, 0.28, 0.10, 0xFFE8508E, 0.50, 0.595, -0.06,
-      tex: 'worn', map: kgGrain);
+  k.box(
+    0.32,
+    0.30,
+    0.10,
+    _white,
+    -0.50,
+    0.605,
+    -0.06,
+    tex: 'gr_pillow_check',
+    map: _face(0.32, 0.30),
+  );
+  k.box(
+    0.30,
+    0.28,
+    0.10,
+    0xFFE8508E,
+    0.50,
+    0.595,
+    -0.06,
+    tex: 'worn',
+    map: kgGrain,
+  );
   k.mesh(
     kgCutout(roomTexture('sticker_star')!, 0.14, 0.13),
     _white,
@@ -252,8 +297,15 @@ void _arcade(
     0xFFFFD84A,
     0xFF38D8F0,
   ].indexed) {
-    k.box(0.035, 0.018, 0.035, col, 0.02 + i * 0.07, 1.006,
-        i.isEven ? 0.21 : 0.27);
+    k.box(
+      0.035,
+      0.018,
+      0.035,
+      col,
+      0.02 + i * 0.07,
+      1.006,
+      i.isEven ? 0.21 : 0.27,
+    );
   }
   // The coin door and its two slots.
   k.box(0.26, 0.26, 0.015, _ink, 0, 0.50, 0.2265);
@@ -283,8 +335,17 @@ void _arcade(
 /// mesh group).
 void _workbench(ShapeKit k) {
   const wood = 0xFFE8D4B8, steel = 0xFF8C9096;
-  k.box(1.65, 0.056, 0.71, _white, 0, 0.772, -0.065,
-      tex: 'gr_bench_top', map: const TexMap(0.8, 0.8));
+  k.box(
+    1.65,
+    0.056,
+    0.71,
+    _white,
+    0,
+    0.772,
+    -0.065,
+    tex: 'gr_bench_top',
+    map: const TexMap(0.8, 0.8),
+  );
   for (final x in [-0.78, 0.78]) {
     for (final z in [-0.385, 0.255]) {
       k.box(0.07, 0.75, 0.07, wood, x, 0.375, z, tex: 'wood', map: kgGrain);
@@ -293,8 +354,17 @@ void _workbench(ShapeKit k) {
   kgCrate(k, 0xFFF0509A, x: -0.45, z: -0.065);
   kgCrate(k, 0xFFB8EC4A, x: 0.45, z: -0.065);
   k.box(0.50, 0.04, 0.04, steel, 0, 0.20, -0.065);
-  k.box(1.56, 0.62, 0.02, _white, 0, 1.12, -0.43,
-      tex: 'gr_pegboard', map: const TexMap(0.25, 0.25));
+  k.box(
+    1.56,
+    0.62,
+    0.02,
+    _white,
+    0,
+    1.12,
+    -0.43,
+    tex: 'gr_pegboard',
+    map: const TexMap(0.25, 0.25),
+  );
   for (final x in [-0.80, 0.80]) {
     k.box(0.04, 0.80, 0.04, steel, x, 1.18, -0.43);
   }
@@ -372,7 +442,12 @@ void _sprayKit(ShapeKit k) {
     k.box(0.20, 0.05, 0.01, tray, 0.30, 0.025, s * 0.065);
     k.box(0.01, 0.05, 0.12, tray, 0.30 + s * 0.095, 0.025, 0);
   }
-  for (final (x, z) in const [(0.24, -0.03), (0.28, -0.03), (0.24, 0.02), (0.28, 0.02)]) {
+  for (final (x, z) in const [
+    (0.24, -0.03),
+    (0.28, -0.03),
+    (0.24, 0.02),
+    (0.28, 0.02),
+  ]) {
     kgDrum(k, 0.016, 0.012, 0.024, 0xFF6A7280, x: x, z: z);
     kgDrum(k, 0.007, 0.024, 0.027, _ink, x: x, z: z);
   }
@@ -400,15 +475,10 @@ void _lights(ShapeKit k) {
   // a mm clear: none crosses a socket, a hook or the next length.)
   for (var i = 0; i + 1 < pts.length; i++) {
     final a = pts[i], b = pts[i + 1];
-    final gapA = i == 0 ? 0.009 : 0.014, gapB = i + 2 == pts.length ? 0.009 : 0.014;
+    final gapA = i == 0 ? 0.009 : 0.014,
+        gapB = i + 2 == pts.length ? 0.009 : 0.014;
     final d = b - a;
-    kgRod(
-      k,
-      a + d * (gapA / d.x),
-      b - d * (gapB / d.x),
-      0.008,
-      cord,
-    );
+    kgRod(k, a + d * (gapA / d.x), b - d * (gapB / d.x), 0.008, cord);
   }
   const colours = [
     0xFFFF5AA8,

@@ -60,7 +60,10 @@ List<Pt> _grow(List<Pt> poly, double d) {
         final n1 = normal(poly[(i - 1 + poly.length) % poly.length], p);
         final n2 = normal(p, poly[(i + 1) % poly.length]);
         final k = d / (1 + n1.$1 * n2.$1 + n1.$2 * n2.$2);
-        return (p.$1 + (n1.$1 + n2.$1) * k, math.max(0.0, p.$2 + (n1.$2 + n2.$2) * k));
+        return (
+          p.$1 + (n1.$1 + n2.$1) * k,
+          math.max(0.0, p.$2 + (n1.$2 + n2.$2) * k),
+        );
       }(),
   ];
 }
@@ -81,24 +84,53 @@ void _screen(
   required double y1,
   double depth = 0.03,
 }) {
-  paBox(k, f, w, h, 0.006, _white, 0, y, 0.005,
-      group: 'glow', tex: tex, map: TexMap(w, h, u0: -w / 2, v0: h / 2));
+  paBox(
+    k,
+    f,
+    w,
+    h,
+    0.006,
+    _white,
+    0,
+    y,
+    0.005,
+    group: 'glow',
+    tex: tex,
+    map: TexMap(w, h, u0: -w / 2, v0: h / 2),
+  );
   // The opening 5 mm round the screen.
   final ox = w / 2 + 0.005, oy0 = y - h / 2 - 0.005, oy1 = y + h / 2 + 0.005;
   final z = 0.002 + depth / 2;
   paBox(k, f, bx * 2, y1 - oy1, depth, _ink, 0, (y1 + oy1) / 2, z);
   paBox(k, f, bx * 2, oy0 - y0, depth, _ink, 0, (oy0 + y0) / 2, z);
   for (final s in [-1.0, 1.0]) {
-    paBox(k, f, bx - ox, oy1 - oy0, depth, _ink, s * (bx + ox) / 2,
-        (oy0 + oy1) / 2, z);
+    paBox(
+      k,
+      f,
+      bx - ox,
+      oy1 - oy0,
+      depth,
+      _ink,
+      s * (bx + ox) / 2,
+      (oy0 + oy1) / 2,
+      z,
+    );
   }
 }
 
 /// A cut-out decal (slot [tex], [w]×[h] m, its bottom at [y], middle at
 /// [z]) 8 mm off both sides at ±[x], seen unmirrored from outside; none
 /// where the slot's picture is all clear (a blank set).
-void _sideDecal(ShapeKit k, String tex, double w, double h, double x,
-    double y, double z, {String group = 'body'}) {
+void _sideDecal(
+  ShapeKit k,
+  String tex,
+  double w,
+  double h,
+  double x,
+  double y,
+  double z, {
+  String group = 'body',
+}) {
   final t = roomTexture(tex);
   if (t == null || !t.clear.any((c) => c == 0)) return;
   for (final s in [-1.0, 1.0]) {
@@ -116,8 +148,15 @@ void _sideDecal(ShapeKit k, String tex, double w, double h, double x,
 
 /// A button: a drum [r] round, 1 cm tall, standing on local z 0 of [f]
 /// at ([x], [y]).
-void _button(ShapeKit k, Matrix4 f, double x, double y, int c,
-    {double r = 0.016, double h = 0.010}) => paDrum(
+void _button(
+  ShapeKit k,
+  Matrix4 f,
+  double x,
+  double y,
+  int c, {
+  double r = 0.016,
+  double h = 0.010,
+}) => paDrum(
   k,
   f * Matrix4.translation(Vector3(x, y, 0)) * paTurnX(math.pi / 2),
   r,
@@ -131,8 +170,16 @@ void _button(ShapeKit k, Matrix4 f, double x, double y, int c,
 /// The upright's side outline (z, y): kick plate front, control panel,
 /// screen face leaning back, the marquee box leaning forward, flat back.
 const _upBody = <Pt>[
-  (-0.425, 0), (0.28, 0), (0.28, 0.86), (0.425, 0.89), (0.425, 0.97),
-  (0.21, 1.06), (0.06, 1.56), (0.16, 1.60), (0.20, 1.85), (-0.425, 1.85),
+  (-0.425, 0),
+  (0.28, 0),
+  (0.28, 0.86),
+  (0.425, 0.89),
+  (0.425, 0.97),
+  (0.21, 1.06),
+  (0.06, 1.56),
+  (0.16, 1.60),
+  (0.20, 1.85),
+  (-0.425, 1.85),
 ];
 final _upSide = _grow(_upBody, 0.012);
 (double, double, double, double) _box(List<Pt> p) => (
@@ -184,9 +231,19 @@ void _upright(ShapeKit k, String s) {
   // The control panel: the overlay 2 mm over the panel's top, the
   // sticks and buttons on it.
   final p = paOnFace(_upBody[4], _upBody[5], hint: (0, 1));
-  paBox(k, p, 0.60, 0.215, 0.006, _white, 0, 0, 0.005,
-      tex: 'ac_up_panel_$s',
-      map: const TexMap(0.60, 0.215, u0: -0.30, v0: 0.1075));
+  paBox(
+    k,
+    p,
+    0.60,
+    0.215,
+    0.006,
+    _white,
+    0,
+    0,
+    0.005,
+    tex: 'ac_up_panel_$s',
+    map: const TexMap(0.60, 0.215, u0: -0.30, v0: 0.1075),
+  );
   for (final (stick, buttons) in [
     (-0.215, [-0.135, -0.09, -0.045]),
     (0.045, [0.125, 0.17, 0.215]),
@@ -196,8 +253,13 @@ void _upright(ShapeKit k, String s) {
     paDrum(k, at * paTurnX(math.pi / 2), 0.007, 0.004, 0.058, _chrome);
     paBall(k, at * paTurnX(math.pi / 2), 0.022, 0.080, _ink);
     for (final (i, x) in buttons.indexed) {
-      _button(k, p * Matrix4.translation(Vector3(0, 0, 0.008)), x,
-          i == 1 ? 0.03 : 0.012, [_red, _blue, _yellow][i]);
+      _button(
+        k,
+        p * Matrix4.translation(Vector3(0, 0, 0.008)),
+        x,
+        i == 1 ? 0.03 : 0.012,
+        [_red, _blue, _yellow][i],
+      );
     }
   }
   // The screen in its bezel, on the face leaning back.
@@ -215,10 +277,20 @@ void _upright(ShapeKit k, String s) {
   );
   // The marquee in its trim, on the face leaning forward.
   final m = paOnFace(_upBody[7], _upBody[8], hint: (1, 0));
-  paBox(k, m, 0.54, 0.17, 0.006, _white, 0, 0, 0.005,
-      group: 'glow',
-      tex: 'ac_up_marquee_$s',
-      map: const TexMap(0.54, 0.17, u0: -0.27, v0: 0.085));
+  paBox(
+    k,
+    m,
+    0.54,
+    0.17,
+    0.006,
+    _white,
+    0,
+    0,
+    0.005,
+    group: 'glow',
+    tex: 'ac_up_marquee_$s',
+    map: const TexMap(0.54, 0.17, u0: -0.27, v0: 0.085),
+  );
   for (final y in [-0.1075, 0.1075]) {
     paBox(k, m, 0.60, 0.035, 0.02, _ink, 0, y, 0.012);
   }
@@ -232,10 +304,25 @@ void _upright(ShapeKit k, String s) {
 /// The sit-down driver's shell sides (z, y): the seat's tall back wing,
 /// the low sill, the open front curving up under the canopy.
 const _drvPanel = <Pt>[
-  (-0.92, 0.12), (0.92, 0.12), (0.92, 1.00), (0.82, 1.35), (0.65, 1.62),
-  (0.40, 1.78), (0.10, 1.80), (-0.10, 1.76), (-0.12, 1.50), (0.16, 1.40),
-  (0.32, 1.30), (0.38, 1.00), (0.36, 0.70), (0.30, 0.56), (0.10, 0.50),
-  (-0.45, 0.50), (-0.62, 0.62), (-0.72, 1.32), (-0.86, 1.30),
+  (-0.92, 0.12),
+  (0.92, 0.12),
+  (0.92, 1.00),
+  (0.82, 1.35),
+  (0.65, 1.62),
+  (0.40, 1.78),
+  (0.10, 1.80),
+  (-0.10, 1.76),
+  (-0.12, 1.50),
+  (0.16, 1.40),
+  (0.32, 1.30),
+  (0.38, 1.00),
+  (0.36, 0.70),
+  (0.30, 0.56),
+  (0.10, 0.50),
+  (-0.45, 0.50),
+  (-0.62, 0.62),
+  (-0.72, 1.32),
+  (-0.86, 1.30),
 ];
 const _drvBox = (-0.92, 0.12, 0.92, 1.80);
 
@@ -243,9 +330,20 @@ const _drvBox = (-0.92, 0.12, 0.92, 1.80);
 /// round the top in the shell's colour, the canopy's lip and the
 /// cockpit side black).
 const _drvFront = <Pt>[
-  (0.40, 0.12), (0.92, 0.12), (0.92, 1.00), (0.82, 1.35), (0.65, 1.62),
-  (0.40, 1.78), (0.10, 1.80), (-0.08, 1.74), (-0.10, 1.52), (0.20, 1.40),
-  (0.36, 1.36), (0.42, 1.34), (0.42, 0.72), (0.40, 0.70),
+  (0.40, 0.12),
+  (0.92, 0.12),
+  (0.92, 1.00),
+  (0.82, 1.35),
+  (0.65, 1.62),
+  (0.40, 1.78),
+  (0.10, 1.80),
+  (-0.08, 1.74),
+  (-0.10, 1.52),
+  (0.20, 1.40),
+  (0.36, 1.36),
+  (0.42, 1.34),
+  (0.42, 0.72),
+  (0.40, 0.70),
 ];
 
 /// The driver's colourways: (id, name, shell, stripe).
@@ -287,22 +385,59 @@ void _driver(ShapeKit k, String s, int shell) {
     );
   }
   // Between the sides (open where the sides cover them).
-  paPrism(k, _drvFront, -0.43, 0.43,
-      edge: (i) => i >= 1 && i <= 6 ? sh : _worn);
-  paPrism(k, const [(-0.905, 0.12), (0.40, 0.12), (0.40, 0.26), (-0.905, 0.26)],
-      -0.43, 0.43, edge: (i) => i == 3 ? sh : _worn);
-  paPrism(k, const [(-0.905, 0.26), (-0.05, 0.26), (-0.05, 0.42), (-0.90, 0.42)],
-      -0.43, 0.43, edge: (i) => i == 3 ? sh : _worn);
-  paPrism(k, const [(-0.90, 0.42), (-0.66, 0.42), (-0.78, 1.22), (-0.86, 1.28)],
-      -0.43, 0.43, edge: (i) => i >= 2 ? sh : _worn);
+  paPrism(
+    k,
+    _drvFront,
+    -0.43,
+    0.43,
+    edge: (i) => i >= 1 && i <= 6 ? sh : _worn,
+  );
+  paPrism(
+    k,
+    const [(-0.905, 0.12), (0.40, 0.12), (0.40, 0.26), (-0.905, 0.26)],
+    -0.43,
+    0.43,
+    edge: (i) => i == 3 ? sh : _worn,
+  );
+  paPrism(
+    k,
+    const [(-0.905, 0.26), (-0.05, 0.26), (-0.05, 0.42), (-0.90, 0.42)],
+    -0.43,
+    0.43,
+    edge: (i) => i == 3 ? sh : _worn,
+  );
+  paPrism(
+    k,
+    const [(-0.90, 0.42), (-0.66, 0.42), (-0.78, 1.22), (-0.86, 1.28)],
+    -0.43,
+    0.43,
+    edge: (i) => i >= 2 ? sh : _worn,
+  );
   // The seat: cushion, and its back on the back shell's face.
   k.box(0.48, 0.10, 0.48, _rubber, 0, 0.47, -0.32, tex: 'worn', map: kgGrain);
-  paBox(k, paOnFace((-0.66, 0.42), (-0.78, 1.22), hint: (1, 0)), 0.46, 0.72,
-      0.10, _rubber, 0, 0.02, 0.052, tex: 'worn', map: kgGrain);
+  paBox(
+    k,
+    paOnFace((-0.66, 0.42), (-0.78, 1.22), hint: (1, 0)),
+    0.46,
+    0.72,
+    0.10,
+    _rubber,
+    0,
+    0.02,
+    0.052,
+    tex: 'worn',
+    map: kgGrain,
+  );
   // The dash (its face square to the column), the column, the wheel.
-  paPrism(k, const [(0.20, 0.82), (0.418, 0.82), (0.418, 0.98), (0.2686, 0.98)],
-      -0.30, 0.30,
-      edge: (_) => _worn, cap0: _worn, cap1: _worn);
+  paPrism(
+    k,
+    const [(0.20, 0.82), (0.418, 0.82), (0.418, 0.98), (0.2686, 0.98)],
+    -0.30,
+    0.30,
+    edge: (_) => _worn,
+    cap0: _worn,
+    cap1: _worn,
+  );
   final w = paAlong(_hub, _column);
   paDrum(k, w, 0.022, -0.13, -0.02, _steel, top: false);
   k.movable('wheel', Movable(_hub.clone(), axis: _column.clone(), angle: 2.36));
@@ -328,11 +463,30 @@ void _driver(ShapeKit k, String s, int shell) {
   );
   const r0 = 0.0372, r1 = 0.1187;
   for (final a in [math.pi / 2, math.pi, 3 * math.pi / 2]) {
-    paBox(k, w * paTurnY(a), 0.022, 0.016, r1 - r0, _steel, 0, 0,
-        (r0 + r1) / 2, group: 'wheel');
+    paBox(
+      k,
+      w * paTurnY(a),
+      0.022,
+      0.016,
+      r1 - r0,
+      _steel,
+      0,
+      0,
+      (r0 + r1) / 2,
+      group: 'wheel',
+    );
   }
-  paDrum(k, w, 0.04, -0.02, 0.015, _ink,
-      phase: math.pi / 8, bottom: true, group: 'wheel');
+  paDrum(
+    k,
+    w,
+    0.04,
+    -0.02,
+    0.015,
+    _ink,
+    phase: math.pi / 8,
+    bottom: true,
+    group: 'wheel',
+  );
   paDrum(k, w, 0.02, 0.015, 0.021, _red, group: 'wheel');
   // The screen in its bezel, on the wall under the canopy.
   _screen(
@@ -347,13 +501,33 @@ void _driver(ShapeKit k, String s, int shell) {
   );
   // The canopy's lip: the lit strip and two lamps.
   final lip = paOnFace((-0.10, 1.52), (-0.08, 1.74), hint: (-1, 0));
-  paBox(k, lip, 0.70, 0.07, 0.006, _white, 0, 0.05, 0.005,
-      group: 'glow',
-      tex: 'ac_drv_strip_$s',
-      map: const TexMap(0.70, 0.07, u0: -0.35, v0: 0.035));
+  paBox(
+    k,
+    lip,
+    0.70,
+    0.07,
+    0.006,
+    _white,
+    0,
+    0.05,
+    0.005,
+    group: 'glow',
+    tex: 'ac_drv_strip_$s',
+    map: const TexMap(0.70, 0.07, u0: -0.35, v0: 0.035),
+  );
   for (final x in [-0.13, 0.13]) {
-    paBox(k, lip, 0.09, 0.035, 0.008, 0xFFFFF2D0, x, -0.05, 0.006,
-        group: 'glow');
+    paBox(
+      k,
+      lip,
+      0.09,
+      0.035,
+      0.008,
+      0xFFFFF2D0,
+      x,
+      -0.05,
+      0.006,
+      group: 'glow',
+    );
   }
   // The pedals on their housing.
   k.box(0.40, 0.16, 0.098, _black, 0, 0.34, 0.349);
@@ -380,15 +554,25 @@ List<int> _drvShellArt(int shell, int stripe) => paSideArt(
   lines: [
     (
       const [
-        (-0.77, 1.22), (-0.675, 0.60), (-0.55, 0.44), (0.10, 0.44),
-        (0.30, 0.50), (0.43, 0.70), (0.45, 1.00), (0.40, 1.30), (0.20, 1.48),
+        (-0.77, 1.22),
+        (-0.675, 0.60),
+        (-0.55, 0.44),
+        (0.10, 0.44),
+        (0.30, 0.50),
+        (0.43, 0.70),
+        (0.45, 1.00),
+        (0.40, 1.30),
+        (0.20, 1.48),
       ],
       stripe,
       2,
     ),
     for (var i = 0; i < 4; i++)
       (
-        [(0.44 + i * 0.08, 1.68 - i * 0.05), (0.47 + i * 0.08, 1.62 - i * 0.05)],
+        [
+          (0.44 + i * 0.08, 1.68 - i * 0.05),
+          (0.47 + i * 0.08, 1.62 - i * 0.05),
+        ],
         stripe,
         2,
       ),
@@ -400,17 +584,41 @@ List<int> _drvShellArt(int shell, int stripe) => paSideArt(
 /// The pod's barrel, seen from the front (x, y): flat foot, upright
 /// sides, a rounded top.
 const _podO = <Pt>[
-  (0.50, 0.20), (0.62, 0.40), (0.62, 1.05), (0.50, 1.38), (0.26, 1.55),
-  (-0.26, 1.55), (-0.50, 1.38), (-0.62, 1.05), (-0.62, 0.40), (-0.50, 0.20),
+  (0.50, 0.20),
+  (0.62, 0.40),
+  (0.62, 1.05),
+  (0.50, 1.38),
+  (0.26, 1.55),
+  (-0.26, 1.55),
+  (-0.50, 1.38),
+  (-0.62, 1.05),
+  (-0.62, 0.40),
+  (-0.50, 0.20),
 ];
 
 /// The front half: the barrel's wall, open on the right side (the way
 /// in) from the sill up to the lip.
 const _podC = <Pt>[
-  (0.62, 0.42), (0.62, 0.40), (0.50, 0.20), (-0.50, 0.20), (-0.62, 0.40),
-  (-0.62, 1.05), (-0.50, 1.38), (-0.26, 1.55), (0.26, 1.55), (0.50, 1.38),
-  (0.529, 1.30), (0.452, 1.30), (0.24, 1.47), (-0.24, 1.47), (-0.45, 1.33),
-  (-0.56, 1.04), (-0.56, 0.42), (-0.46, 0.28), (0.46, 0.28), (0.56, 0.42),
+  (0.62, 0.42),
+  (0.62, 0.40),
+  (0.50, 0.20),
+  (-0.50, 0.20),
+  (-0.62, 0.40),
+  (-0.62, 1.05),
+  (-0.50, 1.38),
+  (-0.26, 1.55),
+  (0.26, 1.55),
+  (0.50, 1.38),
+  (0.529, 1.30),
+  (0.452, 1.30),
+  (0.24, 1.47),
+  (-0.24, 1.47),
+  (-0.45, 1.33),
+  (-0.56, 1.04),
+  (-0.56, 0.42),
+  (-0.46, 0.28),
+  (0.46, 0.28),
+  (0.56, 0.42),
 ];
 
 /// The pod's colourways: (id, name, shell, band, stripe).
@@ -433,11 +641,16 @@ void _pod(ShapeKit k, String s, (String, String, int, int, int) c) {
   const inside = PaStyle(0xFF1E1A2A);
   const trim = PaStyle(0xFFC8D0DA);
   final tex = 'ac_pod_shell_$id';
-  final sideR = PaStyle(_white,
-      tex: tex,
-      map: const TexMap(-(_podZ1 - _podZ0), 1.35, u0: -_podZ0, v0: 1.55));
-  final sideL = PaStyle(_white,
-      tex: tex, map: const TexMap(_podZ1 - _podZ0, 1.35, u0: _podZ0, v0: 1.55));
+  final sideR = PaStyle(
+    _white,
+    tex: tex,
+    map: const TexMap(-(_podZ1 - _podZ0), 1.35, u0: -_podZ0, v0: 1.55),
+  );
+  final sideL = PaStyle(
+    _white,
+    tex: tex,
+    map: const TexMap(_podZ1 - _podZ0, 1.35, u0: _podZ0, v0: 1.55),
+  );
   // Each face of the barrel by its index in [_podO].
   PaStyle o(int i) => switch (i) {
     0 || 1 || 2 => sideR,
@@ -451,7 +664,14 @@ void _pod(ShapeKit k, String s, (String, String, int, int, int) c) {
   // The plinth.
   paPrism(
     k,
-    const [(-0.74, 0), (0.74, 0), (0.74, 0.10), (0.70, 0.20), (-0.70, 0.20), (-0.74, 0.10)],
+    const [
+      (-0.74, 0),
+      (0.74, 0),
+      (0.74, 0.10),
+      (0.70, 0.20),
+      (-0.70, 0.20),
+      (-0.74, 0.10),
+    ],
     -0.98,
     0.98,
     alongZ: true,
@@ -460,10 +680,25 @@ void _pod(ShapeKit k, String s, (String, String, int, int, int) c) {
     cap1: PaStyle(band),
   );
   // The barrel: back step, back half, the open front half, front step.
-  paPrism(k, small(_podO), _podZ0, -0.85,
-      alongZ: true, edge: o, cap0: PaStyle(shell));
-  paPrism(k, _podO, -0.85, 0,
-      alongZ: true, edge: o, cap0: PaStyle(shell), cap1: inside);
+  paPrism(
+    k,
+    small(_podO),
+    _podZ0,
+    -0.85,
+    alongZ: true,
+    edge: o,
+    cap0: PaStyle(shell),
+  );
+  paPrism(
+    k,
+    _podO,
+    -0.85,
+    0,
+    alongZ: true,
+    edge: o,
+    cap0: PaStyle(shell),
+    cap1: inside,
+  );
   paPrism(
     k,
     _podC,
@@ -480,8 +715,16 @@ void _pod(ShapeKit k, String s, (String, String, int, int, int) c) {
     },
     cap1: PaStyle(shell),
   );
-  paPrism(k, small(_podO), 0.85, _podZ1,
-      alongZ: true, edge: o, cap0: inside, cap1: PaStyle(shell));
+  paPrism(
+    k,
+    small(_podO),
+    0.85,
+    _podZ1,
+    alongZ: true,
+    edge: o,
+    cap0: inside,
+    cap1: PaStyle(shell),
+  );
   // The smoked top: a painted panel on each top face, end to end.
   for (final i in [3, 4, 5]) {
     final (x0, y0) = _podO[i];
@@ -495,21 +738,42 @@ void _pod(ShapeKit k, String s, (String, String, int, int, int) c) {
       n,
       u.cross(n),
     );
-    paBox(k, f, l - 0.02, 0.006, 1.64, _white, 0, 0, 0,
-        tex: 'ac_pod_glass', map: const TexMap(0.8, 0.8));
+    paBox(
+      k,
+      f,
+      l - 0.02,
+      0.006,
+      1.64,
+      _white,
+      0,
+      0,
+      0,
+      tex: 'ac_pod_glass',
+      map: const TexMap(0.8, 0.8),
+    );
   }
   // Inside: the seat, the console, the screen on the front wall.
   k.box(0.46, 0.64, 0.10, _rubber, 0, 0.60, 0.052, tex: 'worn', map: kgGrain);
   k.box(0.46, 0.10, 0.40, _rubber, 0, 0.33, 0.28, tex: 'worn', map: kgGrain);
   k.box(0.50, 0.06, 0.14, _black, 0, 0.66, 0.778);
   for (final (x, col) in [(-0.10, _red), (0.10, _yellow)]) {
-    _button(k, Matrix4.translation(Vector3(0, 0.69, 0)) * paTurnX(-math.pi / 2),
-        x, -0.78, col, r: 0.018);
+    _button(
+      k,
+      Matrix4.translation(Vector3(0, 0.69, 0)) * paTurnX(-math.pi / 2),
+      x,
+      -0.78,
+      col,
+      r: 0.018,
+    );
   }
   _screen(
     k,
-    paFrame(Vector3(0, 0.95, 0.85), Vector3(-1, 0, 0), Vector3(0, 1, 0),
-        Vector3(0, 0, -1)),
+    paFrame(
+      Vector3(0, 0.95, 0.85),
+      Vector3(-1, 0, 0),
+      Vector3(0, 1, 0),
+      Vector3(0, 0, -1),
+    ),
     'ac_pod_screen_$s',
     0.34,
     0.26,
@@ -521,8 +785,16 @@ void _pod(ShapeKit k, String s, (String, String, int, int, int) c) {
   paPrism(
     k,
     const [
-      (0.42, 0.20), (0.84, 0.20), (0.80, 0.46), (0.30, 1.18), (0.27, 1.26),
-      (0.20, 1.28), (0.14, 1.24), (0.14, 1.17), (0.52, 0.52), (0.44, 0.46),
+      (0.42, 0.20),
+      (0.84, 0.20),
+      (0.80, 0.46),
+      (0.30, 1.18),
+      (0.27, 1.26),
+      (0.20, 1.28),
+      (0.14, 1.24),
+      (0.14, 1.17),
+      (0.52, 0.52),
+      (0.44, 0.46),
     ],
     0.624,
     0.700,
@@ -550,8 +822,13 @@ List<int> _podShellArt(int shell, int band, int stripe) => paSideArt(
   lines: [
     (
       const [
-        (0.90, 0.62), (0.60, 0.66), (0.20, 0.76), (-0.20, 0.92),
-        (-0.50, 1.10), (-0.75, 1.30), (-0.90, 1.45),
+        (0.90, 0.62),
+        (0.60, 0.66),
+        (0.20, 0.76),
+        (-0.20, 0.92),
+        (-0.50, 1.10),
+        (-0.75, 1.30),
+        (-0.90, 1.45),
       ],
       stripe,
       2,
@@ -571,9 +848,20 @@ int shade80(int c) =>
 /// The bike's side (z, y): the tail, the seat's well, the tank, the
 /// cowl's flat head (the bars stand on it), the belly.
 const _bike = <Pt>[
-  (-0.95, 0.60), (-0.95, 0.78), (-0.85, 0.86), (-0.62, 0.84), (-0.52, 0.74),
-  (-0.18, 0.74), (-0.10, 0.86), (0.12, 0.88), (0.14, 0.90), (0.26, 0.90),
-  (0.30, 0.62), (0.10, 0.48), (-0.50, 0.46), (-0.80, 0.52),
+  (-0.95, 0.60),
+  (-0.95, 0.78),
+  (-0.85, 0.86),
+  (-0.62, 0.84),
+  (-0.52, 0.74),
+  (-0.18, 0.74),
+  (-0.10, 0.86),
+  (0.12, 0.88),
+  (0.14, 0.90),
+  (0.26, 0.90),
+  (0.30, 0.62),
+  (0.10, 0.48),
+  (-0.50, 0.46),
+  (-0.80, 0.52),
 ];
 const _bikeBox = (-0.95, 0.46, 0.30, 0.90);
 
@@ -609,7 +897,13 @@ void _motorbike(ShapeKit k, String s, (String, String, int) c) {
   k.box(0.50, 0.55, 0.36, _black, 0, 0.415, 0.78);
   paPrism(
     k,
-    const [(0.56, 0.69), (0.98, 0.69), (0.98, 1.38), (0.88, 1.46), (0.56, 1.46)],
+    const [
+      (0.56, 0.69),
+      (0.98, 0.69),
+      (0.98, 1.38),
+      (0.88, 1.46),
+      (0.56, 1.46),
+    ],
     -0.35,
     0.35,
     edge: (i) => switch (i) {
@@ -621,22 +915,51 @@ void _motorbike(ShapeKit k, String s, (String, String, int) c) {
     cap1: PaStyle(_white, tex: 'ac_bike_cab_$s'),
     uvBox: (0.56, 0.69, 0.98, 1.46),
   );
-  final face = paFrame(Vector3(0, 1.075, 0.56), Vector3(-1, 0, 0),
-      Vector3(0, 1, 0), Vector3(0, 0, -1));
-  paBox(k, face, 0.62, 0.08, 0.006, _white, 0, 0.32, 0.005,
-      group: 'glow',
-      tex: 'ac_bike_marquee_$s',
-      map: const TexMap(0.62, 0.08, u0: -0.31, v0: 0.04));
-  _screen(k, face, 'ac_bike_screen_$s', 0.40, 0.30,
-      y: 0.06, bx: 0.27, y0: -0.14, y1: 0.26);
+  final face = paFrame(
+    Vector3(0, 1.075, 0.56),
+    Vector3(-1, 0, 0),
+    Vector3(0, 1, 0),
+    Vector3(0, 0, -1),
+  );
+  paBox(
+    k,
+    face,
+    0.62,
+    0.08,
+    0.006,
+    _white,
+    0,
+    0.32,
+    0.005,
+    group: 'glow',
+    tex: 'ac_bike_marquee_$s',
+    map: const TexMap(0.62, 0.08, u0: -0.31, v0: 0.04),
+  );
+  _screen(
+    k,
+    face,
+    'ac_bike_screen_$s',
+    0.40,
+    0.30,
+    y: 0.06,
+    bx: 0.27,
+    y0: -0.14,
+    y1: 0.26,
+  );
   for (final x in [-0.16, 0.16]) {
     for (final y in [-0.20, -0.23, -0.26]) {
       paBox(k, face, 0.12, 0.012, 0.006, _ink, x, y, 0.005);
     }
   }
   // The pivot: a pedestal and the axle across it.
-  paDrum(k, Matrix4.translation(Vector3(0, 0, -0.30)), 0.16, 0.14, 0.3138,
-      _black);
+  paDrum(
+    k,
+    Matrix4.translation(Vector3(0, 0, -0.30)),
+    0.16,
+    0.14,
+    0.3138,
+    _black,
+  );
   paDrum(
     k,
     Matrix4.translation(Vector3(0, 0.36, -0.42)) * paTurnX(math.pi / 2),
@@ -670,8 +993,12 @@ void _motorbike(ShapeKit k, String s, (String, String, int) c) {
   paPrism(
     k,
     const [
-      (-0.515, 0.742), (-0.185, 0.742), (-0.16, 0.79), (-0.22, 0.83),
-      (-0.50, 0.84), (-0.555, 0.80),
+      (-0.515, 0.742),
+      (-0.185, 0.742),
+      (-0.16, 0.79),
+      (-0.22, 0.83),
+      (-0.50, 0.84),
+      (-0.555, 0.80),
     ],
     -0.15,
     0.15,
@@ -682,8 +1009,12 @@ void _motorbike(ShapeKit k, String s, (String, String, int) c) {
   );
   paBox(
     k,
-    paFrame(Vector3(0, 0.69, -0.95), Vector3(-1, 0, 0), Vector3(0, 1, 0),
-        Vector3(0, 0, -1)),
+    paFrame(
+      Vector3(0, 0.69, -0.95),
+      Vector3(-1, 0, 0),
+      Vector3(0, 1, 0),
+      Vector3(0, 0, -1),
+    ),
     0.22,
     0.08,
     0.012,
@@ -706,16 +1037,35 @@ void _motorbike(ShapeKit k, String s, (String, String, int) c) {
   for (final x in [-1.0, 1.0]) {
     k.box(0.10, 0.03, 0.06, _chrome, x * 0.222, 0.50, -0.36, group: 'bike');
   }
-  _sideDecal(k, 'ac_bike_plate_$s', 0.22, 0.18, 0.17, 0.64, -0.78,
-      group: 'bike');
+  _sideDecal(
+    k,
+    'ac_bike_plate_$s',
+    0.22,
+    0.18,
+    0.17,
+    0.64,
+    -0.78,
+    group: 'bike',
+  );
   // The handlebars, turning on the cowl's head.
   k.movable(
     'bars',
-    Movable(Vector3(0, 0.90, 0.20),
-        axis: Vector3(0, 1, 0), parent: 'bike', angle: 0.45),
+    Movable(
+      Vector3(0, 0.90, 0.20),
+      axis: Vector3(0, 1, 0),
+      parent: 'bike',
+      angle: 0.45,
+    ),
   );
-  paDrum(k, Matrix4.translation(Vector3(0, 0, 0.20)), 0.03, 0.90, 0.96,
-      _steel, group: 'bars');
+  paDrum(
+    k,
+    Matrix4.translation(Vector3(0, 0, 0.20)),
+    0.03,
+    0.90,
+    0.96,
+    _steel,
+    group: 'bars',
+  );
   k.box(0.56, 0.035, 0.035, _steel, 0, 0.9775, 0.20, group: 'bars');
   for (final x in [-1.0, 1.0]) {
     paDrum(
@@ -741,16 +1091,33 @@ List<int> _bikeBodyArt(int accent) => paSideArt(
   shadeBelow: 0.52,
   fills: [
     (
-      const [(-0.93, 0.62), (-0.66, 0.62), (-0.56, 0.74), (-0.62, 0.84), (-0.85, 0.86), (-0.93, 0.78)],
+      const [
+        (-0.93, 0.62),
+        (-0.66, 0.62),
+        (-0.56, 0.74),
+        (-0.62, 0.84),
+        (-0.85, 0.86),
+        (-0.93, 0.78),
+      ],
       accent,
     ),
     (
-      const [(-0.18, 0.74), (-0.10, 0.86), (0.12, 0.88), (0.20, 0.90), (0.12, 0.70)],
+      const [
+        (-0.18, 0.74),
+        (-0.10, 0.86),
+        (0.12, 0.88),
+        (0.20, 0.90),
+        (0.12, 0.70),
+      ],
       accent,
     ),
   ],
   lines: [
-    (const [(-0.80, 0.56), (-0.40, 0.54), (0.0, 0.60), (0.22, 0.70)], accent, 2),
+    (
+      const [(-0.80, 0.56), (-0.40, 0.54), (0.0, 0.60), (0.22, 0.70)],
+      accent,
+      2,
+    ),
   ],
 );
 
@@ -776,8 +1143,16 @@ const _gold = 0xFFC8A040;
 void _sim(ShapeKit k, String s) {
   // The plinth.
   const ph = math.pi / 8;
-  paMesh(k, kgLoft(const [KgRing(0, 1.24, 1.24), KgRing(0.04, 1.24, 1.24)], 8,
-      phase: ph), _black, Matrix4.identity());
+  paMesh(
+    k,
+    kgLoft(
+      const [KgRing(0, 1.24, 1.24), KgRing(0.04, 1.24, 1.24)],
+      8,
+      phase: ph,
+    ),
+    _black,
+    Matrix4.identity(),
+  );
   paMesh(
     k,
     kgLoft(
@@ -809,37 +1184,117 @@ void _sim(ShapeKit k, String s) {
   paDrum(k, Matrix4.identity(), 0.06, 0.36, 0.67, _steel, top: false);
   paBall(k, Matrix4.identity(), 0.08, 0.75, _chrome);
   // The tub's three turns, each on the last.
-  k.movable('yaw', Movable(_simPivot.clone(), axis: Vector3(0, 1, 0), angle: simYaw));
-  k.movable('pitch', Movable(_simPivot.clone(),
-      axis: Vector3(1, 0, 0), parent: 'yaw', angle: simPitch));
-  k.movable('tub', Movable(_simPivot.clone(),
-      axis: Vector3(0, 0, 1), parent: 'pitch', angle: simRoll));
+  k.movable(
+    'yaw',
+    Movable(_simPivot.clone(), axis: Vector3(0, 1, 0), angle: simYaw),
+  );
+  k.movable(
+    'pitch',
+    Movable(
+      _simPivot.clone(),
+      axis: Vector3(1, 0, 0),
+      parent: 'yaw',
+      angle: simPitch,
+    ),
+  );
+  k.movable(
+    'tub',
+    Movable(
+      _simPivot.clone(),
+      axis: Vector3(0, 0, 1),
+      parent: 'pitch',
+      angle: simRoll,
+    ),
+  );
   const g = 'tub';
   final side = PaStyle(_white, tex: 'ac_sim_side_$s');
-  void block(List<Pt> p, double x0, double x1, {bool outer0 = true, bool outer1 = true}) =>
-      paPrism(k, p, x0, x1,
-          group: g,
-          edge: (_) => _worn,
-          cap0: outer0 ? side : const PaStyle(_black),
-          cap1: outer1 ? side : const PaStyle(_black),
-          uvBox: _simBox);
-  block(const [(-0.60, 0.86), (0.60, 0.86), (1.00, 0.98), (1.00, 1.12), (-1.00, 1.12), (-1.00, 0.98)],
-      -0.50, 0.50);
-  block(const [(0.40, 1.12), (1.00, 1.12), (1.00, 1.86), (0.88, 1.98), (0.60, 1.98), (0.52, 1.88), (0.56, 1.42), (0.40, 1.40)],
-      -0.50, 0.50);
-  block(const [(-1.00, 1.12), (-0.62, 1.12), (-0.66, 1.50), (-0.80, 1.62), (-1.00, 1.62)],
-      -0.50, 0.50);
+  void block(
+    List<Pt> p,
+    double x0,
+    double x1, {
+    bool outer0 = true,
+    bool outer1 = true,
+  }) => paPrism(
+    k,
+    p,
+    x0,
+    x1,
+    group: g,
+    edge: (_) => _worn,
+    cap0: outer0 ? side : const PaStyle(_black),
+    cap1: outer1 ? side : const PaStyle(_black),
+    uvBox: _simBox,
+  );
+  block(
+    const [
+      (-0.60, 0.86),
+      (0.60, 0.86),
+      (1.00, 0.98),
+      (1.00, 1.12),
+      (-1.00, 1.12),
+      (-1.00, 0.98),
+    ],
+    -0.50,
+    0.50,
+  );
+  block(
+    const [
+      (0.40, 1.12),
+      (1.00, 1.12),
+      (1.00, 1.86),
+      (0.88, 1.98),
+      (0.60, 1.98),
+      (0.52, 1.88),
+      (0.56, 1.42),
+      (0.40, 1.40),
+    ],
+    -0.50,
+    0.50,
+  );
+  block(
+    const [
+      (-1.00, 1.12),
+      (-0.62, 1.12),
+      (-0.66, 1.50),
+      (-0.80, 1.62),
+      (-1.00, 1.62),
+    ],
+    -0.50,
+    0.50,
+  );
   for (final sx in [-1.0, 1.0]) {
-    block(const [(-0.62, 1.12), (0.40, 1.12), (0.40, 1.36), (-0.62, 1.30)],
-        sx * 0.42, sx * 0.50, outer0: false);
+    block(
+      const [(-0.62, 1.12), (0.40, 1.12), (0.40, 1.36), (-0.62, 1.30)],
+      sx * 0.42,
+      sx * 0.50,
+      outer0: false,
+    );
   }
   // Blue lit vents on the hood and the rear block.
   for (final sx in [-1.0, 1.0]) {
     for (final (i, y) in [1.55, 1.62, 1.69].indexed) {
-      k.box(0.008, 0.035, 0.22, 0xFF3A6EE8, sx * 0.506, y, 0.80,
-          group: g, lit: true);
-      k.box(0.008, 0.035, 0.18, 0xFF3A6EE8, sx * 0.506, 1.25 + i * 0.07, -0.84,
-          group: g, lit: true);
+      k.box(
+        0.008,
+        0.035,
+        0.22,
+        0xFF3A6EE8,
+        sx * 0.506,
+        y,
+        0.80,
+        group: g,
+        lit: true,
+      );
+      k.box(
+        0.008,
+        0.035,
+        0.18,
+        0xFF3A6EE8,
+        sx * 0.506,
+        1.25 + i * 0.07,
+        -0.84,
+        group: g,
+        lit: true,
+      );
     }
   }
   // The roll bars on their brackets.
@@ -849,25 +1304,53 @@ void _sim(ShapeKit k, String s) {
     Vector3 q(double t) {
       final a = (-0.85, 1.76), b = (-0.25, 2.78), c = (0.74, 2.12);
       final u = 1 - t;
-      return Vector3(x, u * u * a.$2 + 2 * u * t * b.$2 + t * t * c.$2,
-          u * u * a.$1 + 2 * u * t * b.$1 + t * t * c.$1);
+      return Vector3(
+        x,
+        u * u * a.$2 + 2 * u * t * b.$2 + t * t * c.$2,
+        u * u * a.$1 + 2 * u * t * b.$1 + t * t * c.$1,
+      );
     }
 
     k.mesh(
-      paTube([
-        Vector3(x, 1.68, -0.85),
-        for (var i = 0; i <= 14; i++) q(i / 14),
-        Vector3(x, 2.04, 0.74),
-      ], 0.035, Vector3(1, 0, 0)),
+      paTube(
+        [
+          Vector3(x, 1.68, -0.85),
+          for (var i = 0; i <= 14; i++) q(i / 14),
+          Vector3(x, 2.04, 0.74),
+        ],
+        0.035,
+        Vector3(1, 0, 0),
+      ),
       0xFFD8E0EA,
       group: g,
     );
   }
   // The seat, the foot plate.
-  k.box(0.44, 0.10, 0.44, _rubber, 0, 1.17, -0.30,
-      group: g, tex: 'worn', map: kgGrain);
-  k.box(0.46, 0.78, 0.12, _rubber, 0, 1.62, -0.53,
-      group: g, turnX: -0.2, tex: 'worn', map: kgGrain);
+  k.box(
+    0.44,
+    0.10,
+    0.44,
+    _rubber,
+    0,
+    1.17,
+    -0.30,
+    group: g,
+    tex: 'worn',
+    map: kgGrain,
+  );
+  k.box(
+    0.46,
+    0.78,
+    0.12,
+    _rubber,
+    0,
+    1.62,
+    -0.53,
+    group: g,
+    turnX: -0.2,
+    tex: 'worn',
+    map: kgGrain,
+  );
   k.box(0.40, 0.012, 0.26, _chrome, 0, 1.128, 0.24, group: g);
   for (final z in [0.16, 0.24, 0.32]) {
     k.box(0.34, 0.004, 0.012, _steel, 0, 1.136, z, group: g);
@@ -886,24 +1369,76 @@ void _sim(ShapeKit k, String s) {
   for (final x in [-0.03, 0.31]) {
     paBox(k, c, 0.10, 0.06, 0.006, _ink, x, 0.02, 0.005, group: g);
     for (var i = 0; i < 4; i++) {
-      paBox(k, c, 0.018, 0.018, 0.006, [_red, 0xFFFF8A2A, 0xFFEDE2C4, _red][i],
-          x - 0.03 + (i % 2) * 0.06, 0.02 + (i ~/ 2 * 2 - 1) * 0.014, 0.011,
-          group: g, lit: true);
+      paBox(
+        k,
+        c,
+        0.018,
+        0.018,
+        0.006,
+        [_red, 0xFFFF8A2A, 0xFFEDE2C4, _red][i],
+        x - 0.03 + (i % 2) * 0.06,
+        0.02 + (i ~/ 2 * 2 - 1) * 0.014,
+        0.011,
+        group: g,
+        lit: true,
+      );
     }
   }
   // The screen, in the hood's bezel.
   final sf = paOnFace((0.56, 1.42), (0.52, 1.88), hint: (-1, 0));
-  paBox(k, sf, 0.44, 0.33, 0.006, _white, 0, 0, 0.005,
-      group: g,
-      lit: true,
-      tex: 'ac_sim_screen_$s',
-      map: const TexMap(0.44, 0.33, u0: -0.22, v0: 0.165));
+  paBox(
+    k,
+    sf,
+    0.44,
+    0.33,
+    0.006,
+    _white,
+    0,
+    0,
+    0.005,
+    group: g,
+    lit: true,
+    tex: 'ac_sim_screen_$s',
+    map: const TexMap(0.44, 0.33, u0: -0.22, v0: 0.165),
+  );
   const ox = 0.225, oy = 0.17, bx = 0.30, depth = 0.03;
-  paBox(k, sf, bx * 2, 0.22 - oy, depth, _ink, 0, (0.22 + oy) / 2, 0.017, group: g);
-  paBox(k, sf, bx * 2, 0.22 - oy, depth, _ink, 0, -(0.22 + oy) / 2, 0.017, group: g);
+  paBox(
+    k,
+    sf,
+    bx * 2,
+    0.22 - oy,
+    depth,
+    _ink,
+    0,
+    (0.22 + oy) / 2,
+    0.017,
+    group: g,
+  );
+  paBox(
+    k,
+    sf,
+    bx * 2,
+    0.22 - oy,
+    depth,
+    _ink,
+    0,
+    -(0.22 + oy) / 2,
+    0.017,
+    group: g,
+  );
   for (final sx in [-1.0, 1.0]) {
-    paBox(k, sf, bx - ox, oy * 2, depth, _ink, sx * (bx + ox) / 2, 0, 0.017,
-        group: g);
+    paBox(
+      k,
+      sf,
+      bx - ox,
+      oy * 2,
+      depth,
+      _ink,
+      sx * (bx + ox) / 2,
+      0,
+      0.017,
+      group: g,
+    );
   }
 }
 
@@ -932,13 +1467,17 @@ void _stanchions(ShapeKit k) {
   }
   const x0 = -0.60 + 0.025 + 0.022, x1 = 0.60 - 0.025 - 0.022;
   k.mesh(
-    paTube([
-      for (var i = 0; i <= 12; i++)
-        () {
-          final t = i / 12, x = x0 + (x1 - x0) * t;
-          return Vector3(x, 0.84 - 0.16 * 4 * t * (1 - t), 0);
-        }(),
-    ], 0.02, Vector3(0, 0, 1)),
+    paTube(
+      [
+        for (var i = 0; i <= 12; i++)
+          () {
+            final t = i / 12, x = x0 + (x1 - x0) * t;
+            return Vector3(x, 0.84 - 0.16 * 4 * t * (1 - t), 0);
+          }(),
+      ],
+      0.02,
+      Vector3(0, 0, 1),
+    ),
     0xFFB82E3A,
   );
 }
@@ -949,45 +1488,112 @@ void _stanchions(ShapeKit k) {
 final arcadeTextures = <String, RoomTexture>{
   for (final s in arcadeArtSets) ...{
     'ac_up_marquee_$s': RoomTexture.drawn(
-        'ac_up_marquee_$s', 48, 14, () => blankMarqueeArt(48, 14)),
-    'ac_up_screen_$s':
-        RoomTexture.drawn('ac_up_screen_$s', 32, 24, () => blankScreenArt(32, 24)),
-    'ac_up_panel_$s':
-        RoomTexture.drawn('ac_up_panel_$s', 48, 17, () => blankPanelArt(48, 17)),
-    'ac_up_side_$s':
-        RoomTexture.drawn('ac_up_side_$s', 36, 76, () => blankSideArt(36, 76)),
+      'ac_up_marquee_$s',
+      48,
+      14,
+      () => blankMarqueeArt(48, 14),
+    ),
+    'ac_up_screen_$s': RoomTexture.drawn(
+      'ac_up_screen_$s',
+      32,
+      24,
+      () => blankScreenArt(32, 24),
+    ),
+    'ac_up_panel_$s': RoomTexture.drawn(
+      'ac_up_panel_$s',
+      48,
+      17,
+      () => blankPanelArt(48, 17),
+    ),
+    'ac_up_side_$s': RoomTexture.drawn(
+      'ac_up_side_$s',
+      36,
+      76,
+      () => blankSideArt(36, 76),
+    ),
     'ac_drv_screen_$s': RoomTexture.drawn(
-        'ac_drv_screen_$s', 32, 24, () => blankScreenArt(32, 24)),
-    'ac_drv_strip_$s':
-        RoomTexture.drawn('ac_drv_strip_$s', 40, 6, () => blankStripArt(40, 6)),
-    'ac_drv_side_$s':
-        RoomTexture.drawn('ac_drv_side_$s', 32, 29, () => clearArt(32, 29)),
+      'ac_drv_screen_$s',
+      32,
+      24,
+      () => blankScreenArt(32, 24),
+    ),
+    'ac_drv_strip_$s': RoomTexture.drawn(
+      'ac_drv_strip_$s',
+      40,
+      6,
+      () => blankStripArt(40, 6),
+    ),
+    'ac_drv_side_$s': RoomTexture.drawn(
+      'ac_drv_side_$s',
+      32,
+      29,
+      () => clearArt(32, 29),
+    ),
     'ac_pod_screen_$s': RoomTexture.drawn(
-        'ac_pod_screen_$s', 32, 24, () => blankScreenArt(32, 24)),
-    'ac_pod_side_$s':
-        RoomTexture.drawn('ac_pod_side_$s', 40, 28, () => clearArt(40, 28)),
+      'ac_pod_screen_$s',
+      32,
+      24,
+      () => blankScreenArt(32, 24),
+    ),
+    'ac_pod_side_$s': RoomTexture.drawn(
+      'ac_pod_side_$s',
+      40,
+      28,
+      () => clearArt(40, 28),
+    ),
     'ac_bike_screen_$s': RoomTexture.drawn(
-        'ac_bike_screen_$s', 32, 24, () => blankScreenArt(32, 24)),
+      'ac_bike_screen_$s',
+      32,
+      24,
+      () => blankScreenArt(32, 24),
+    ),
     'ac_bike_marquee_$s': RoomTexture.drawn(
-        'ac_bike_marquee_$s', 48, 8, () => blankMarqueeArt(48, 8)),
-    'ac_bike_plate_$s':
-        RoomTexture.drawn('ac_bike_plate_$s', 16, 14, () => clearArt(16, 14)),
-    'ac_bike_cab_$s': RoomTexture.drawn('ac_bike_cab_$s', 20, 36,
-        () => blankSideArt(20, 36, base: 0xFFEDE2C4)),
+      'ac_bike_marquee_$s',
+      48,
+      8,
+      () => blankMarqueeArt(48, 8),
+    ),
+    'ac_bike_plate_$s': RoomTexture.drawn(
+      'ac_bike_plate_$s',
+      16,
+      14,
+      () => clearArt(16, 14),
+    ),
+    'ac_bike_cab_$s': RoomTexture.drawn(
+      'ac_bike_cab_$s',
+      20,
+      36,
+      () => blankSideArt(20, 36, base: 0xFFEDE2C4),
+    ),
     'ac_sim_screen_$s': RoomTexture.drawn(
-        'ac_sim_screen_$s', 36, 27, () => blankScreenArt(36, 27)),
-    'ac_sim_side_$s':
-        RoomTexture.drawn('ac_sim_side_$s', 80, 45, _simSideArt),
+      'ac_sim_screen_$s',
+      36,
+      27,
+      () => blankScreenArt(36, 27),
+    ),
+    'ac_sim_side_$s': RoomTexture.drawn('ac_sim_side_$s', 80, 45, _simSideArt),
   },
   for (final (c, _, shell, stripe) in driverColourways)
     'ac_drv_shell_$c': RoomTexture.drawn(
-        'ac_drv_shell_$c', 72, 66, () => _u32(_drvShellArt(shell, stripe))),
+      'ac_drv_shell_$c',
+      72,
+      66,
+      () => _u32(_drvShellArt(shell, stripe)),
+    ),
   for (final (c, _, shell, band, stripe) in podColourways)
     'ac_pod_shell_$c': RoomTexture.drawn(
-        'ac_pod_shell_$c', 78, 54, () => _u32(_podShellArt(shell, band, stripe))),
+      'ac_pod_shell_$c',
+      78,
+      54,
+      () => _u32(_podShellArt(shell, band, stripe)),
+    ),
   for (final (c, _, accent) in bikeColourways)
     'ac_bike_body_$c': RoomTexture.drawn(
-        'ac_bike_body_$c', 50, 18, () => _u32(_bikeBodyArt(accent))),
+      'ac_bike_body_$c',
+      50,
+      18,
+      () => _u32(_bikeBodyArt(accent)),
+    ),
   'ac_pod_glass': RoomTexture.drawn('ac_pod_glass', 32, 32, podGlassArt),
 };
 
@@ -1073,6 +1679,13 @@ final arcadeObjects = <RoomObjectType>[
       ),
     ),
   ],
-  RoomObjectType('acStanchions', 'Queue posts and rope', 'Arcade', 3, 1, 0.99,
-      _stanchions),
+  RoomObjectType(
+    'acStanchions',
+    'Queue posts and rope',
+    'Arcade',
+    3,
+    1,
+    0.99,
+    _stanchions,
+  ),
 ];

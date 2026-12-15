@@ -229,10 +229,25 @@ void _wheel(
       Matrix4.compose(Vector3(px, y, z), across, Vector3.all(1));
   _drum(k, r, w, _rubber, at(x), group: group, sides: 10);
   final s = x.sign;
-  _drum(k, r * 0.55, 0.01, hub, at(x + s * (w / 2 + 0.009)),
-      group: group, sides: 8, phase: math.pi / 8);
-  _drum(k, r * 0.18, 0.01, _chrome, at(x + s * (w / 2 + 0.019)),
-      group: group, sides: 6);
+  _drum(
+    k,
+    r * 0.55,
+    0.01,
+    hub,
+    at(x + s * (w / 2 + 0.009)),
+    group: group,
+    sides: 8,
+    phase: math.pi / 8,
+  );
+  _drum(
+    k,
+    r * 0.18,
+    0.01,
+    _chrome,
+    at(x + s * (w / 2 + 0.019)),
+    group: group,
+    sides: 6,
+  );
 }
 
 /// A profile ([s] across, [y] up; left to right over the top) swept
@@ -261,8 +276,14 @@ Mesh _sweep(
     return pos + side * q.$1 + Vector3(0, q.$2, 0);
   }
 
-  void quad(Vector3 a, Vector3 b2, Vector3 c, Vector3 d, Vector3 out,
-      List<(double, double)> uv) {
+  void quad(
+    Vector3 a,
+    Vector3 b2,
+    Vector3 c,
+    Vector3 d,
+    Vector3 out,
+    List<(double, double)> uv,
+  ) {
     var n = (b2 - a).cross(c - a);
     if (n.length < 1e-12) n = (c - a).cross(d - a);
     var pts = [a, b2, c, d];
@@ -273,11 +294,27 @@ Mesh _sweep(
       n = -n;
     }
     n.normalize();
-    final i = b.vertex(pts[0].x, pts[0].y, pts[0].z, n.x, n.y, n.z,
-        uvs[0].$1, uvs[0].$2);
+    final i = b.vertex(
+      pts[0].x,
+      pts[0].y,
+      pts[0].z,
+      n.x,
+      n.y,
+      n.z,
+      uvs[0].$1,
+      uvs[0].$2,
+    );
     for (var k = 1; k < 4; k++) {
-      b.vertex(pts[k].x, pts[k].y, pts[k].z, n.x, n.y, n.z, uvs[k].$1,
-          uvs[k].$2);
+      b.vertex(
+        pts[k].x,
+        pts[k].y,
+        pts[k].z,
+        n.x,
+        n.y,
+        n.z,
+        uvs[k].$1,
+        uvs[k].$2,
+      );
     }
     b.triangle(i, i + 1, i + 2);
     b.triangle(i, i + 2, i + 3);
@@ -296,7 +333,12 @@ Mesh _sweep(
       final a0 = p(i, qa), b0 = p(i, qb), a1 = p(i + 1, qa), b1 = p(i + 1, qb);
       final mid = p(i, ((qa.$1 + qb.$1) / 2, (qa.$2 + qb.$2) / 2));
       final out = mid - p(i, (cs, cy));
-      quad(a0, a1, b1, b0, out, [(u, v), (u, v + dv), (u + du, v + dv), (u + du, v)]);
+      quad(a0, a1, b1, b0, out, [
+        (u, v),
+        (u, v + dv),
+        (u + du, v + dv),
+        (u + du, v),
+      ]);
       u += du;
     }
     v += dv;
@@ -340,8 +382,13 @@ List<(Vector3, Vector3)> _line(Vector3 a, Vector3 b) {
 /// A quarter turn round ([cx], [cz]) of radius [r]: from the point
 /// ([cx] - [r], [cz]) at angle 0 to ([cx], [cz] - [r]) at a quarter
 /// turn, [n] steps.
-List<(Vector3, Vector3)> _arc(double cx, double cz, double r, int n,
-    {double y = 0}) => [
+List<(Vector3, Vector3)> _arc(
+  double cx,
+  double cz,
+  double r,
+  int n, {
+  double y = 0,
+}) => [
   for (var i = 0; i <= n; i++)
     () {
       final t = i * math.pi / 2 / n;
@@ -386,12 +433,33 @@ class _Frame {
     bool lit = false,
   }) {
     final p = at(x, y0 + h / 2, z);
-    k.box(w * s, h * s, d * s, c, p.x, p.y, p.z,
-        turnY: turn, group: group, tex: tex, map: map, lit: lit);
+    k.box(
+      w * s,
+      h * s,
+      d * s,
+      c,
+      p.x,
+      p.y,
+      p.z,
+      turnY: turn,
+      group: group,
+      tex: tex,
+      map: map,
+      lit: lit,
+    );
   }
 
-  void mesh(Mesh m, int c, double x, double y, double z,
-      {double extra = 0, String? tex, TexMap? map, bool lit = false}) {
+  void mesh(
+    Mesh m,
+    int c,
+    double x,
+    double y,
+    double z, {
+    double extra = 0,
+    String? tex,
+    TexMap? map,
+    bool lit = false,
+  }) {
     final p = at(x, y, z);
     _part(
       k,
@@ -430,17 +498,14 @@ void _kart(ShapeKit k, _KartLook c) {
   k.movable(g, Movable(Vector3.zero(), bob: 0.012, rate: 2.2));
   _part(
     k,
-    kgLoft(
-      const [
-        KgRing(0.025, 0.60, 0.60),
-        KgRing(0.08, 0.70, 0.70),
-        KgRing(0.16, 0.74, 0.74),
-        KgRing(0.26, 0.72, 0.72),
-        KgRing(0.32, 0.64, 0.64),
-        KgRing(0.34, 0.585, 0.585),
-      ],
-      20,
-    ),
+    kgLoft(const [
+      KgRing(0.025, 0.60, 0.60),
+      KgRing(0.08, 0.70, 0.70),
+      KgRing(0.16, 0.74, 0.74),
+      KgRing(0.26, 0.72, 0.72),
+      KgRing(0.32, 0.64, 0.64),
+      KgRing(0.34, 0.585, 0.585),
+    ], 20),
     _rubber,
     Matrix4.identity(),
     group: g,
@@ -453,8 +518,17 @@ void _kart(ShapeKit k, _KartLook c) {
     Matrix4.identity(),
     group: g,
   );
-  kgDrum(k, 0.57, 0.22, 0.36, c.hull, sides: 20, group: g, tex: 'worn',
-      map: _worn);
+  kgDrum(
+    k,
+    0.57,
+    0.22,
+    0.36,
+    c.hull,
+    sides: 20,
+    group: g,
+    tex: 'worn',
+    map: _worn,
+  );
   final f = _Frame(k, Vector3.zero(), 0, group: g);
   // The seat shell, stepped up to its rounded top.
   for (final (w, y0, h, d, z) in const [
@@ -466,13 +540,31 @@ void _kart(ShapeKit k, _KartLook c) {
     f.box(w, h, d, c.hull, 0, y0, z, tex: 'worn', map: kgGrain);
   }
   for (final s in [-1.0, 1.0]) {
-    f.box(0.07, 0.22, 0.40, c.hull, s * 0.30, 0.36, -0.18,
-        tex: 'worn', map: kgGrain);
+    f.box(
+      0.07,
+      0.22,
+      0.40,
+      c.hull,
+      s * 0.30,
+      0.36,
+      -0.18,
+      tex: 'worn',
+      map: kgGrain,
+    );
     // The stripe: along the wing, and two swoops up the shell's side.
     f.box(0.008, 0.03, 0.36, c.stripe, s * 0.339, 0.50, -0.18);
     for (final (y, tilt) in const [(0.74, 0.55), (0.83, 0.75)]) {
-      k.box(0.008, 0.026, 0.16, c.stripe, s * 0.282, y, -0.42,
-          turnX: tilt, group: g);
+      k.box(
+        0.008,
+        0.026,
+        0.16,
+        c.stripe,
+        s * 0.282,
+        y,
+        -0.42,
+        turnX: tilt,
+        group: g,
+      );
     }
   }
   // Cushion and seat (dark).
@@ -480,8 +572,17 @@ void _kart(ShapeKit k, _KartLook c) {
   f.box(0.42, 0.55, 0.045, _ink, 0, 0.45, -0.3125, tex: 'worn', map: kgGrain);
   // Levers on their blocks.
   for (final (s, name) in const [(-1.0, 'leverL'), (1.0, 'leverR')]) {
-    f.box(0.10, 0.12, 0.16, c.hull, s * 0.30, 0.36, 0.16,
-        tex: 'worn', map: kgGrain);
+    f.box(
+      0.10,
+      0.12,
+      0.16,
+      c.hull,
+      s * 0.30,
+      0.36,
+      0.16,
+      tex: 'worn',
+      map: kgGrain,
+    );
     f.box(0.05, 0.02, 0.008, _ink, s * 0.30, 0.40, 0.244);
     k.movable(
       name,
@@ -588,11 +689,29 @@ void _semi(ShapeKit k) {
     f.box(0.008, 0.05, 0.75, 0xFFE05A2A, s * 0.524, 0.86, 0.475);
   }
   // Grille, bumper, plate, lights.
-  f.box(0.50, 0.40, 0.012, _white, 0, 0.48, 1.216,
-      tex: 'rd_grille', map: _face(0.50, 0.40));
+  f.box(
+    0.50,
+    0.40,
+    0.012,
+    _white,
+    0,
+    0.48,
+    1.216,
+    tex: 'rd_grille',
+    map: _face(0.50, 0.40),
+  );
   f.box(1.12, 0.12, 0.10, _chrome, 0, 0.30, 1.25);
-  f.box(0.20, 0.08, 0.01, _white, 0, 0.32, 1.305,
-      tex: 'rd_plate', map: _face(0.20, 0.08));
+  f.box(
+    0.20,
+    0.08,
+    0.01,
+    _white,
+    0,
+    0.32,
+    1.305,
+    tex: 'rd_plate',
+    map: _face(0.20, 0.08),
+  );
   for (final s in [-1.0, 1.0]) {
     f.box(0.12, 0.12, 0.02, lamp, s * 0.33, 0.64, 1.22, lit: true);
     f.box(0.08, 0.05, 0.02, amber, s * 0.33, 0.52, 1.22, lit: true);
@@ -616,8 +735,17 @@ void _semi(ShapeKit k) {
   // The footwell behind the cab: deck, walls, bench, rails.
   f.box(1.04, 0.06, 1.28, _steel, 0, 0.44, -0.56, tex: 'worn', map: kgGrain);
   for (final s in [-1.0, 1.0]) {
-    f.box(0.06, 0.30, 1.28, mustard, s * 0.49, 0.50, -0.56,
-        tex: 'worn', map: kgGrain);
+    f.box(
+      0.06,
+      0.30,
+      1.28,
+      mustard,
+      s * 0.49,
+      0.50,
+      -0.56,
+      tex: 'worn',
+      map: kgGrain,
+    );
     for (final z in [-0.20, -1.05]) {
       f.box(0.03, 0.12, 0.03, _chrome, s * 0.49, 0.80, z);
     }
@@ -647,26 +775,49 @@ const _railTop = 0.11, _gauge = 0.60, _laneTop = 0.02;
 /// A piece of the mini train's track along [stations]: a gravel bed,
 /// wooden ties across it every [tie] metres (each turned to the track),
 /// two steel rails 0.60 m apart.
-void _rails(ShapeKit k, List<(Vector3, Vector3)> stations, List<(Vector3, double)> ties) {
+void _rails(
+  ShapeKit k,
+  List<(Vector3, Vector3)> stations,
+  List<(Vector3, double)> ties,
+) {
   _part(
     k,
-    _sweep(const [(-0.48, 0), (-0.42, 0.02), (0.42, 0.02), (0.48, 0)], stations),
+    _sweep(const [
+      (-0.48, 0),
+      (-0.42, 0.02),
+      (0.42, 0.02),
+      (0.48, 0),
+    ], stations),
     0xFF8A8078,
     Matrix4.identity(),
   );
   for (final (p, turn) in ties) {
-    k.box(0.86, 0.04, 0.12, _wood, p.x, 0.04, p.z,
-        turnY: turn, tex: 'wood', map: kgGrain);
+    k.box(
+      0.86,
+      0.04,
+      0.12,
+      _wood,
+      p.x,
+      0.04,
+      p.z,
+      turnY: turn,
+      tex: 'wood',
+      map: kgGrain,
+    );
   }
   for (final s in [-_gauge / 2, _gauge / 2]) {
     _part(
       k,
-      _sweep([
-        (s - 0.02, 0.06),
-        (s - 0.02, _railTop),
-        (s + 0.02, _railTop),
-        (s + 0.02, 0.06),
-      ], stations, caps: true),
+      _sweep(
+        [
+          (s - 0.02, 0.06),
+          (s - 0.02, _railTop),
+          (s + 0.02, _railTop),
+          (s + 0.02, 0.06),
+        ],
+        stations,
+        caps: true,
+      ),
       0xFFA0A6B0,
       Matrix4.identity(),
     );
@@ -675,13 +826,9 @@ void _rails(ShapeKit k, List<(Vector3, Vector3)> stations, List<(Vector3, double
 
 /// A straight piece of track: 2 m along z.
 void _trackStraight(ShapeKit k) {
-  _rails(
-    k,
-    _line(Vector3(0, 0, -1), Vector3(0, 0, 1)),
-    [
-      for (var i = 0; i < 5; i++) (Vector3(0, 0, -0.8 + i * 0.4), 0.0),
-    ],
-  );
+  _rails(k, _line(Vector3(0, 0, -1), Vector3(0, 0, 1)), [
+    for (var i = 0; i < 5; i++) (Vector3(0, 0, -0.8 + i * 0.4), 0.0),
+  ]);
 }
 
 /// A quarter-turn piece of track (3 m square, the centreline 2.5 m
@@ -693,7 +840,10 @@ void _trackCurve(ShapeKit k) {
     for (var i = 0; i < 10; i++)
       () {
         final t = (i + 0.5) * math.pi / 2 / 10;
-        return (Vector3(c - r * math.cos(t), 0, c - r * math.sin(t)), math.pi - t);
+        return (
+          Vector3(c - r * math.cos(t), 0, c - r * math.sin(t)),
+          math.pi - t,
+        );
       }(),
   ]);
 }
@@ -707,14 +857,24 @@ List<(double, double, double)> _pathOf(List<(Vector3, Vector3)> st, double y) =>
 void _lane(ShapeKit k, List<(Vector3, Vector3)> stations) {
   _part(
     k,
-    _sweep(const [(-0.60, _laneTop), (-0.05, _laneTop)], stations, mu: 0.8, mv: 0.8),
+    _sweep(
+      const [(-0.60, _laneTop), (-0.05, _laneTop)],
+      stations,
+      mu: 0.8,
+      mv: 0.8,
+    ),
     _white,
     Matrix4.identity(),
     tex: 'rd_lane',
   );
   _part(
     k,
-    _sweep(const [(0.05, _laneTop), (0.60, _laneTop)], stations, mu: 0.8, mv: 0.8),
+    _sweep(
+      const [(0.05, _laneTop), (0.60, _laneTop)],
+      stations,
+      mu: 0.8,
+      mv: 0.8,
+    ),
     _white,
     Matrix4.identity(),
     tex: 'rd_lane',
@@ -778,10 +938,20 @@ void _engine(ShapeKit k) {
   const by = 0.855, br = 0.27;
   final f = _Frame(k, Vector3.zero(), 0);
   final along = Quaternion.axisAngle(Vector3(1, 0, 0), math.pi / 2);
-  Matrix4 onZ(double z) => Matrix4.compose(Vector3(0, by, z), along, Vector3.all(1));
+  Matrix4 onZ(double z) =>
+      Matrix4.compose(Vector3(0, by, z), along, Vector3.all(1));
   // Frame and cowcatcher.
-  f.box(0.90, 0.14, 2.04, _white, 0, 0.44, 0,
-      tex: 'rd_frame', map: const TexMap(0.8, 0.2, v0: 0.07));
+  f.box(
+    0.90,
+    0.14,
+    2.04,
+    _white,
+    0,
+    0.44,
+    0,
+    tex: 'rd_frame',
+    map: const TexMap(0.8, 0.2, v0: 0.07),
+  );
   _part(
     k,
     _sweep(
@@ -834,7 +1004,10 @@ void _engine(ShapeKit k) {
           return p;
         }
 
-        final a = pt(ri, t0), c = pt(ri, t1), d = pt(ri + 1, t1), e = pt(ri + 1, t0);
+        final a = pt(ri, t0),
+            c = pt(ri, t1),
+            d = pt(ri + 1, t1),
+            e = pt(ri + 1, t0);
         for (final (x, y, z) in [(a, c, d), (a, d, e)]) {
           final n = (y - x).cross(z - x);
           if (n.length < 1e-10) continue;
@@ -863,30 +1036,22 @@ void _engine(ShapeKit k) {
   }
 
   k.mesh(
-    onBoiler(0.86, 0.085, const [
-      KgRing(1.24, 0.075, 0.075, cz: 0.86),
-    ], null),
+    onBoiler(0.86, 0.085, const [KgRing(1.24, 0.075, 0.075, cz: 0.86)], null),
     0xFF4A4656,
   );
   k.mesh(
-    kgLoft(
-      const [
-        KgRing(1.24, 0.075, 0.075, cz: 0.86),
-        KgRing(1.33, 0.15, 0.15, cz: 0.86),
-        KgRing(1.385, 0.155, 0.155, cz: 0.86),
-      ],
-      10,
-    ),
+    kgLoft(const [
+      KgRing(1.24, 0.075, 0.075, cz: 0.86),
+      KgRing(1.33, 0.15, 0.15, cz: 0.86),
+      KgRing(1.385, 0.155, 0.155, cz: 0.86),
+    ], 10),
     red,
   );
   k.mesh(
-    kgLoft(
-      const [
-        KgRing(1.385, 0.155, 0.155, cz: 0.86),
-        KgRing(1.42, 0.12, 0.12, cz: 0.86),
-      ],
-      10,
-    ),
+    kgLoft(const [
+      KgRing(1.385, 0.155, 0.155, cz: 0.86),
+      KgRing(1.42, 0.12, 0.12, cz: 0.86),
+    ], 10),
     rideGold,
   );
   k.mesh(
@@ -894,9 +1059,7 @@ void _engine(ShapeKit k) {
     _ink,
   );
   k.mesh(
-    onBoiler(0.30, 0.12, const [
-      KgRing(1.16, 0.12, 0.12, cz: 0.30),
-    ], null),
+    onBoiler(0.30, 0.12, const [KgRing(1.16, 0.12, 0.12, cz: 0.30)], null),
     rideGold,
   );
   k.mesh(
@@ -933,8 +1096,17 @@ void _engine(ShapeKit k) {
   // The cab: walls, posts, arches, canopy, seat.
   f.box(0.90, 0.55, 0.06, blue, 0, 0.58, -0.18, tex: 'worn', map: kgGrain);
   for (final s in [-1.0, 1.0]) {
-    f.box(0.06, 0.37, 0.75, blue, s * 0.42, 0.58, -0.585,
-        tex: 'worn', map: kgGrain);
+    f.box(
+      0.06,
+      0.37,
+      0.75,
+      blue,
+      s * 0.42,
+      0.58,
+      -0.585,
+      tex: 'worn',
+      map: kgGrain,
+    );
     for (final z in [-0.99, -0.60, -0.18]) {
       f.box(0.06, 0.42, 0.06, blue, s * 0.42, 0.95, z);
     }
@@ -961,8 +1133,28 @@ void _engine(ShapeKit k) {
     tex: 'rd_arch',
     map: _worn,
   );
-  f.box(1.02, 0.05, 0.98, 0xFFFFD84A, 0, 1.37, -0.58, tex: 'worn', map: kgGrain);
-  f.box(0.70, 0.04, 0.98, 0xFFFFD84A, 0, 1.42, -0.58, tex: 'worn', map: kgGrain);
+  f.box(
+    1.02,
+    0.05,
+    0.98,
+    0xFFFFD84A,
+    0,
+    1.37,
+    -0.58,
+    tex: 'worn',
+    map: kgGrain,
+  );
+  f.box(
+    0.70,
+    0.04,
+    0.98,
+    0xFFFFD84A,
+    0,
+    1.42,
+    -0.58,
+    tex: 'worn',
+    map: kgGrain,
+  );
   f.box(0.36, 0.02, 0.98, 0xFFFFD84A, 0, 1.46, -0.58);
   f.box(0.50, 0.20, 0.26, _dark, 0, 0.58, -0.78);
   f.box(0.54, 0.08, 0.30, _brown, 0, 0.78, -0.78, tex: 'worn', map: kgGrain);
@@ -992,16 +1184,34 @@ void _car(ShapeKit k) {
   f.box(0.84, 0.04, 1.80, _dark, 0, 0.43, 0);
   for (final s in [-1.0, 1.0]) {
     f.box(0.05, 0.40, 1.84, green, s * 0.415, 0.43, 0);
-    f.box(0.012, 0.40, 1.84, _white, s * 0.446, 0.43, 0,
-        tex: 'rd_car_side', map: _face(1.84, 0.40));
+    f.box(
+      0.012,
+      0.40,
+      1.84,
+      _white,
+      s * 0.446,
+      0.43,
+      0,
+      tex: 'rd_car_side',
+      map: _face(1.84, 0.40),
+    );
     f.box(0.04, 0.04, 1.84, cream, s * 0.415, 0.83, 0);
     for (final z in [-0.85, 0.0, 0.85]) {
       f.box(0.03, 0.14, 0.03, cream, s * 0.415, 0.87, z);
     }
     f.box(0.03, 0.03, 1.73, cream, s * 0.415, 1.01, 0);
     f.box(0.78, 0.40, 0.05, green, 0, 0.43, s * 0.895);
-    f.box(0.88, 0.40, 0.012, _white, 0, 0.43, s * 0.926,
-        tex: 'rd_car_end', map: _face(0.88, 0.40));
+    f.box(
+      0.88,
+      0.40,
+      0.012,
+      _white,
+      0,
+      0.43,
+      s * 0.926,
+      tex: 'rd_car_end',
+      map: _face(0.88, 0.40),
+    );
     f.box(0.86, 0.04, 0.04, cream, 0, 0.83, s * 0.895);
     f.box(0.06, 0.06, 0.10, _ink, 0, 0.35, s * 0.95);
     // Bogie bolsters with their axle bars.
@@ -1011,8 +1221,17 @@ void _car(ShapeKit k) {
   for (final z in [0.30, -0.50]) {
     f.box(0.70, 0.24, 0.26, rideRedDark, 0, 0.47, z);
     f.box(0.74, 0.07, 0.30, maroon, 0, 0.71, z, tex: 'worn', map: kgGrain);
-    f.box(0.74, 0.30, 0.06, maroon, 0, 0.78, z - 0.18,
-        tex: 'worn', map: kgGrain);
+    f.box(
+      0.74,
+      0.30,
+      0.06,
+      maroon,
+      0,
+      0.78,
+      z - 0.18,
+      tex: 'worn',
+      map: kgGrain,
+    );
   }
   for (final (name, z) in const [('axleF', 0.62), ('axleR', -0.62)]) {
     k.movable(
@@ -1072,10 +1291,22 @@ void _plane(ShapeKit k, _Frame f, int i, int n) {
   // Cowling (its engine face dark).
   final along = Quaternion.axisAngle(Vector3(1, 0, 0), math.pi / 2);
   final cowl = f.at(0, 0.33, 0.81);
-  _drum(k, 0.30, 0.22, cream,
-      Matrix4.compose(cowl, Quaternion.axisAngle(_up, f.turn) * along,
-          Vector3.all(1)),
-      sides: 8, phase: math.pi / 8, group: f.group, bottom: false, tex: 'worn');
+  _drum(
+    k,
+    0.30,
+    0.22,
+    cream,
+    Matrix4.compose(
+      cowl,
+      Quaternion.axisAngle(_up, f.turn) * along,
+      Vector3.all(1),
+    ),
+    sides: 8,
+    phase: math.pi / 8,
+    group: f.group,
+    bottom: false,
+    tex: 'worn',
+  );
   f.box(0.30, 0.30, 0.01, 0xFF5A3A2A, 0, 0.18, 0.925);
   // Wings, struts, tail.
   const wing = TexMap(0.8, 0.4);
@@ -1087,8 +1318,17 @@ void _plane(ShapeKit k, _Frame f, int i, int n) {
     }
     f.box(0.04, 0.42, 0.04, _ink, s * 0.27, 0.56, 0.40);
   }
-  f.box(0.04, 0.39, 0.30, red, 0, 0.51, -0.97,
-      tex: tailTex, map: _face(0.30, 0.39));
+  f.box(
+    0.04,
+    0.39,
+    0.30,
+    red,
+    0,
+    0.51,
+    -0.97,
+    tex: tailTex,
+    map: _face(0.30, 0.39),
+  );
   f.box(0.90, 0.03, 0.28, _white, 0, 0.40, -0.98, tex: wingTex, map: wing);
   f.box(0.30, 0.08, 0.12, _dark, 0, 1.04, 0.20);
   // The propeller: a spinner on two blades with red tips.
@@ -1104,8 +1344,15 @@ void _plane(ShapeKit k, _Frame f, int i, int n) {
 
 /// A plane's propeller in [f] (part [prop]): two blades of [blade] with
 /// [tip] tips at height [y], [z] along, a chrome spinner on them.
-void _propeller(ShapeKit k, _Frame f, String prop, double y, double z,
-    int blade, int tip) {
+void _propeller(
+  ShapeKit k,
+  _Frame f,
+  String prop,
+  double y,
+  double z,
+  int blade,
+  int tip,
+) {
   final along = Quaternion.axisAngle(Vector3(1, 0, 0), math.pi / 2);
   final p = _Frame(k, f.o, f.turn, group: prop);
   p.box(0.09, 1.20, 0.025, blade, 0, y - 0.60, z);
@@ -1115,8 +1362,11 @@ void _propeller(ShapeKit k, _Frame f, String prop, double y, double z,
   // (The spinner's loft points up its own y: turned onto the nose.)
   _part(
     k,
-    kgLoft(const [KgRing(0, 0.09, 0.09), KgRing(0.04, 0.085, 0.085)], 8,
-        apexY: 0.15),
+    kgLoft(
+      const [KgRing(0, 0.09, 0.09), KgRing(0.04, 0.085, 0.085)],
+      8,
+      apexY: 0.15,
+    ),
     _chrome,
     Matrix4.compose(
       f.at(0, y, z + 0.013),
@@ -1129,8 +1379,15 @@ void _propeller(ShapeKit k, _Frame f, String prop, double y, double z,
 
 /// [rings] lofted along [f]'s +z (each ring's y is its distance along),
 /// centred at height [y].
-void _noseLoft(ShapeKit k, _Frame f, List<KgRing> rings, double y, int c,
-    {double? apex, String? tex}) {
+void _noseLoft(
+  ShapeKit k,
+  _Frame f,
+  List<KgRing> rings,
+  double y,
+  int c, {
+  double? apex,
+  String? tex,
+}) {
   final along = Quaternion.axisAngle(Vector3(1, 0, 0), math.pi / 2);
   _part(
     k,
@@ -1176,14 +1433,31 @@ void _planeB(ShapeKit k, _Frame f, int i, PlaneLook l) {
   f.box(0.26, 0.22, 0.34, main, 0, 0.30, -1.68, tex: 'worn', map: kgGrain);
   // Round nose, chrome cowl ring, dark engine face (each on the one
   // behind, never through it).
-  _noseLoft(k, f, const [KgRing(0.30, 0.32, 0.25), KgRing(0.50, 0.26, 0.20)],
-      0.38, top, apex: 0.50, tex: 'worn');
-  _noseLoft(k, f,
-      const [KgRing(0.50, 0.27, 0.215), KgRing(0.57, 0.27, 0.215)], 0.38,
-      _chrome, apex: 0.57);
-  _noseLoft(k, f,
-      const [KgRing(0.57, 0.19, 0.15), KgRing(0.585, 0.19, 0.15)], 0.38,
-      _ink, apex: 0.585);
+  _noseLoft(
+    k,
+    f,
+    const [KgRing(0.30, 0.32, 0.25), KgRing(0.50, 0.26, 0.20)],
+    0.38,
+    top,
+    apex: 0.50,
+    tex: 'worn',
+  );
+  _noseLoft(
+    k,
+    f,
+    const [KgRing(0.50, 0.27, 0.215), KgRing(0.57, 0.27, 0.215)],
+    0.38,
+    _chrome,
+    apex: 0.57,
+  );
+  _noseLoft(
+    k,
+    f,
+    const [KgRing(0.57, 0.19, 0.15), KgRing(0.585, 0.19, 0.15)],
+    0.38,
+    _ink,
+    apex: 0.585,
+  );
   // Two cockpits: floor, coaming, ribbed seat back.
   const ribs = TexMap(0.32, 0.32);
   for (final zc in _cockpitsB) {
@@ -1192,8 +1466,17 @@ void _planeB(ShapeKit k, _Frame f, int i, PlaneLook l) {
       f.box(0.05, 0.05, 0.51, main, s * 0.215, 0.62, zc);
       f.box(0.38, 0.05, 0.05, main, 0, 0.62, zc + s * 0.23);
     }
-    f.box(0.34, 0.26, 0.07, seat, 0, 0.632, zc - 0.17,
-        tex: 'rd_ribs', map: ribs);
+    f.box(
+      0.34,
+      0.26,
+      0.07,
+      seat,
+      0,
+      0.632,
+      zc - 0.17,
+      tex: 'rd_ribs',
+      map: ribs,
+    );
   }
   // Wings, cabane struts, N-struts, the yoke.
   f.box(2.80, 0.06, 0.48, main, 0, 0.98, 0.20, tex: 'worn', map: kgGrain);
@@ -1236,8 +1519,12 @@ void _planeB(ShapeKit k, _Frame f, int i, PlaneLook l) {
   final fwd = f.at(0, 0, 1) - f.at(0, 0, 0);
   k.movable(
     prop,
-    Movable(f.at(0, 0.38, 0.615), axis: fwd..normalize(), rpm: 90,
-        parent: f.group),
+    Movable(
+      f.at(0, 0.38, 0.615),
+      axis: fwd..normalize(),
+      rpm: 90,
+      parent: f.group,
+    ),
   );
   _propeller(k, f, prop, 0.38, 0.615, rideCream, main);
 }
@@ -1269,19 +1556,39 @@ void _biplanes(ShapeKit k, String bodies) {
   // Platform and skirt.
   _part(
     k,
-    kgLoft(const [KgRing(0, 5.45, 5.45), KgRing(0.20, 5.45, 5.45)], 24,
-        apexY: 0.20, mu: 2.0, mv: 2.0),
+    kgLoft(
+      const [KgRing(0, 5.45, 5.45), KgRing(0.20, 5.45, 5.45)],
+      24,
+      apexY: 0.20,
+      mu: 2.0,
+      mv: 2.0,
+    ),
     _white,
     Matrix4.identity(),
     tex: 'rd_plat',
   );
-  _band(k, 5.462, 0.03, 0.17, _white,
-      sides: 24, tex: 'rd_skirt', uRepeat: 6, lit: true);
+  _band(
+    k,
+    5.462,
+    0.03,
+    0.17,
+    _white,
+    sides: 24,
+    tex: 'rd_skirt',
+    uRepeat: 6,
+    lit: true,
+  );
   // Base and tower.
   _part(
     k,
-    _cone(const [KgRing(0.20, 1.20, 1.20), KgRing(1.05, 0.95, 0.95)], 8,
-        phase: math.pi / 8, apexY: 1.05, uRepeat: 2, mv: 0.43),
+    _cone(
+      const [KgRing(0.20, 1.20, 1.20), KgRing(1.05, 0.95, 0.95)],
+      8,
+      phase: math.pi / 8,
+      apexY: 1.05,
+      uRepeat: 2,
+      mv: 0.43,
+    ),
     _white,
     Matrix4.identity(),
     tex: 'rd_checks',
@@ -1289,8 +1596,17 @@ void _biplanes(ShapeKit k, String bodies) {
   void stage(double h, double y0, double y1, List<double> levels) {
     for (final sx in [-1.0, 1.0]) {
       for (final sz in [-1.0, 1.0]) {
-        k.box(0.09, y1 - y0, 0.09, lilac, sx * h, (y0 + y1) / 2, sz * h,
-            tex: 'worn', map: kgGrain);
+        k.box(
+          0.09,
+          y1 - y0,
+          0.09,
+          lilac,
+          sx * h,
+          (y0 + y1) / 2,
+          sz * h,
+          tex: 'worn',
+          map: kgGrain,
+        );
       }
     }
     for (final y in levels) {
@@ -1305,11 +1621,21 @@ void _biplanes(ShapeKit k, String bodies) {
         for (final (j, off) in const [0.02, 0.055].indexed) {
           final o = h + 0.045 + off;
           final flip = j == 0 ? 1.0 : -1.0;
-          kgRod(k, Vector3(s * o, a, -h * flip), Vector3(s * o, b, h * flip),
-              0.03, rideLilacDark);
-          kgRod(k, Vector3(-h * flip, a, s * o), Vector3(h * flip, b, s * o),
-              0.03, rideLilacDark,
-              depth: 0.03);
+          kgRod(
+            k,
+            Vector3(s * o, a, -h * flip),
+            Vector3(s * o, b, h * flip),
+            0.03,
+            rideLilacDark,
+          );
+          kgRod(
+            k,
+            Vector3(-h * flip, a, s * o),
+            Vector3(h * flip, b, s * o),
+            0.03,
+            rideLilacDark,
+            depth: 0.03,
+          );
         }
       }
     }
@@ -1350,8 +1676,17 @@ void _biplanes(ShapeKit k, String bodies) {
   k.box(0.05, 0.04, 0.05, _brass, 0, 5.70, 0, group: 'vane');
   k.box(0.335, 0.02, 0.02, _brass, 0.1925, 5.70, 0, group: 'vane');
   k.box(0.335, 0.02, 0.02, _brass, -0.1925, 5.70, 0, group: 'vane');
-  k.box(0.08, 0.012, 0.08, _brass, 0.36 + 0.0566, 5.70, 0,
-      turnY: math.pi / 4, group: 'vane');
+  k.box(
+    0.08,
+    0.012,
+    0.08,
+    _brass,
+    0.36 + 0.0566,
+    5.70,
+    0,
+    turnY: math.pi / 4,
+    group: 'vane',
+  );
   k.box(0.14, 0.10, 0.008, _brass, -0.40, 5.70, 0, group: 'vane');
   // Railing.
   _railing(k, 5.30, 24, 0.20, yellow, rideCream);
@@ -1361,8 +1696,17 @@ void _biplanes(ShapeKit k, String bodies) {
   _ring(k, 1.45, 1.55, _hubY - 0.05, _hubY + 0.05, blue, 'rotor', sides: 24);
   for (var i = 0; i < 4; i++) {
     final a = (i + 0.5) * math.pi / 2;
-    k.box(0.06, 0.05, 0.65, blue, math.sin(a) * 1.125, _hubY,
-        math.cos(a) * 1.125, turnY: a, group: 'rotor');
+    k.box(
+      0.06,
+      0.05,
+      0.65,
+      blue,
+      math.sin(a) * 1.125,
+      _hubY,
+      math.cos(a) * 1.125,
+      turnY: a,
+      group: 'rotor',
+    );
   }
   // Arms and planes.
   final tipY = _socketY + 1.22;
@@ -1386,17 +1730,50 @@ void _biplanes(ShapeKit k, String bodies) {
     final len = math.sqrt(run * run + drop * drop);
     // (Hinge, girder and tip block turned alike: cut where they meet.)
     final mid = dir * (0.90 + run / 2) + Vector3(0, (_hubY + tipY) / 2, 0);
-    k.box(0.12, 0.10, len, rideCream, mid.x, mid.y, mid.z,
-        turnY: a, turnX: tilt, group: arm, tex: 'worn', map: kgGrain);
+    k.box(
+      0.12,
+      0.10,
+      len,
+      rideCream,
+      mid.x,
+      mid.y,
+      mid.z,
+      turnY: a,
+      turnX: tilt,
+      group: arm,
+      tex: 'worn',
+      map: kgGrain,
+    );
     final hinge = dir * 0.90 + Vector3(0, _hubY, 0);
-    k.box(0.16, 0.14, 0.14, blue, hinge.x, hinge.y, hinge.z,
-        turnY: a, turnX: tilt, group: arm);
+    k.box(
+      0.16,
+      0.14,
+      0.14,
+      blue,
+      hinge.x,
+      hinge.y,
+      hinge.z,
+      turnY: a,
+      turnX: tilt,
+      group: arm,
+    );
     final tip = dir * _planeR + Vector3(0, tipY, 0);
-    k.box(0.16, 0.14, 0.14, blue, tip.x, tip.y, tip.z,
-        turnY: a, turnX: tilt, group: arm);
+    k.box(
+      0.16,
+      0.14,
+      0.14,
+      blue,
+      tip.x,
+      tip.y,
+      tip.z,
+      turnY: a,
+      turnX: tilt,
+      group: arm,
+    );
     // Bulbs along the arm's top, lit while it runs.
     final along = (tip - hinge)..normalize();
-    final up = Quaternion.axisAngle(_up, a) *
+    final up =
+        Quaternion.axisAngle(_up, a) *
         Quaternion.axisAngle(Vector3(1, 0, 0), tilt);
     // (Square-cut lamps standing on the beam's top, 5 cm tall, turned
     // with it: on it, never through it.)
@@ -1414,22 +1791,37 @@ void _biplanes(ShapeKit k, String bodies) {
           : w.dim.contains(id)
           ? 0xFFB07A3C
           : 0xFFFFD49A;
-      k.box(0.07, 0.05, 0.07, c, p.x, p.y, p.z,
-          turnY: a, turnX: tilt, group: name, lit: true);
+      k.box(
+        0.07,
+        0.05,
+        0.07,
+        c,
+        p.x,
+        p.y,
+        p.z,
+        turnY: a,
+        turnX: tilt,
+        group: name,
+        lit: true,
+      );
     }
     final plane = 'plane$i';
     final b = bodies[i] == 'B';
     final look = planeLooks[i];
     k.movable(
       plane,
-      Movable(tip, parent: arm, info: {
-        'body': bodies[i],
-        'look': look.id,
-        'seats': b ? 2 : 1,
-      }),
+      Movable(
+        tip,
+        parent: arm,
+        info: {'body': bodies[i], 'look': look.id, 'seats': b ? 2 : 1},
+      ),
     );
-    final f = _Frame(k, dir * _planeR + Vector3(0, _socketY, 0),
-        a + math.pi / 2, group: plane);
+    final f = _Frame(
+      k,
+      dir * _planeR + Vector3(0, _socketY, 0),
+      a + math.pi / 2,
+      group: plane,
+    );
     if (b) {
       _planeB(k, f, i, look);
     } else {
@@ -1440,8 +1832,16 @@ void _biplanes(ShapeKit k, String bodies) {
 
 /// A ring (a hub, a ring wheel): outer and inner walls of radii [r1] and
 /// [r0] from [y0] to [y1], a top and a bottom.
-void _ring(ShapeKit k, double r0, double r1, double y0, double y1, int c,
-    String group, {int sides = 16}) {
+void _ring(
+  ShapeKit k,
+  double r0,
+  double r1,
+  double y0,
+  double y1,
+  int c,
+  String group, {
+  int sides = 16,
+}) {
   for (final rings in [
     [KgRing(y0, r1, r1), KgRing(y1, r1, r1)],
     [KgRing(y1, r1, r1), KgRing(y1, r0, r0)],
@@ -1449,8 +1849,13 @@ void _ring(ShapeKit k, double r0, double r1, double y0, double y1, int c,
   ]) {
     _part(k, kgLoft(rings, sides), c, Matrix4.identity(), group: group);
   }
-  _part(k, kgLoft([KgRing(y0, r0, r0), KgRing(y1, r0, r0)], sides, inward: true),
-      c, Matrix4.identity(), group: group);
+  _part(
+    k,
+    kgLoft([KgRing(y0, r0, r0), KgRing(y1, r0, r0)], sides, inward: true),
+    c,
+    Matrix4.identity(),
+    group: group,
+  );
 }
 
 /// A round railing of [n] posts at radius [r] standing on [y0] (balls on
@@ -1548,8 +1953,16 @@ void _dragon(_Frame f) {
   f.box(0.12, 0.20, 0.12, teal, 0, 0.96, -0.70, tex: 'worn', map: kgGrain);
   final fin = roomTexture('rd_fin')!;
   for (final s in [-1.0, 1.0]) {
-    f.mesh(kgCutout(fin, 0.36, 0.26), _white, s * 0.006, 0.85, -0.30,
-        extra: s * math.pi / 2, tex: 'rd_fin', map: _worn);
+    f.mesh(
+      kgCutout(fin, 0.36, 0.26),
+      _white,
+      s * 0.006,
+      0.85,
+      -0.30,
+      extra: s * math.pi / 2,
+      tex: 'rd_fin',
+      map: _worn,
+    );
   }
 }
 
@@ -1563,8 +1976,16 @@ void _chariot(_Frame f) {
   f.box(0.72, 0.04, 0.12, rideGold, 0, 0.85, -0.30);
   final side = roomTexture('rd_chariot')!;
   for (final s in [-1.0, 1.0]) {
-    f.mesh(kgCutout(side, 1.0, 0.60, mirror: s > 0), _white, s * 0.356, 0,
-        -0.03, extra: s * math.pi / 2, tex: 'rd_chariot', map: _worn);
+    f.mesh(
+      kgCutout(side, 1.0, 0.60, mirror: s > 0),
+      _white,
+      s * 0.356,
+      0,
+      -0.03,
+      extra: s * math.pi / 2,
+      tex: 'rd_chariot',
+      map: _worn,
+    );
   }
 }
 
@@ -1594,8 +2015,13 @@ void _carousel(ShapeKit k) {
   k.movable(p, Movable(Vector3.zero(), axis: Vector3(0, 1, 0), rpm: 4.5));
   _part(
     k,
-    kgLoft(const [KgRing(0.12, 3.10, 3.10), KgRing(_deckTop, 3.10, 3.10)], 24,
-        apexY: _deckTop, mu: 0.8, mv: 0.8),
+    kgLoft(
+      const [KgRing(0.12, 3.10, 3.10), KgRing(_deckTop, 3.10, 3.10)],
+      24,
+      apexY: _deckTop,
+      mu: 0.8,
+      mv: 0.8,
+    ),
     _white,
     Matrix4.identity(),
     group: p,
@@ -1604,8 +2030,11 @@ void _carousel(ShapeKit k) {
   _band(k, 3.112, 0.15, 0.27, rideGold, sides: 24, group: p);
   _part(
     k,
-    _cone(const [KgRing(_deckTop, 0.70, 0.70), KgRing(_canopyY, 0.70, 0.70)],
-        12, mv: 1.4),
+    _cone(
+      const [KgRing(_deckTop, 0.70, 0.70), KgRing(_canopyY, 0.70, 0.70)],
+      12,
+      mv: 1.4,
+    ),
     _white,
     Matrix4.identity(),
     group: p,
@@ -1618,16 +2047,25 @@ void _carousel(ShapeKit k) {
   const sides = 16, ph = 0.0;
   _part(
     k,
-    kgLoft([KgRing(_canopyY, 3.19, 3.19)], sides,
-        phase: ph, apexY: _canopyY, inward: true),
+    kgLoft(
+      [KgRing(_canopyY, 3.19, 3.19)],
+      sides,
+      phase: ph,
+      apexY: _canopyY,
+      inward: true,
+    ),
     0xFFE8D8C0,
     Matrix4.identity(),
     group: p,
   );
   _part(
     k,
-    _cone(const [KgRing(_canopyY, 3.20, 3.20), KgRing(3.70, 3.20, 3.20)], sides,
-        phase: ph, vFit: true),
+    _cone(
+      const [KgRing(_canopyY, 3.20, 3.20), KgRing(3.70, 3.20, 3.20)],
+      sides,
+      phase: ph,
+      vFit: true,
+    ),
     _white,
     Matrix4.identity(),
     group: p,
@@ -1672,10 +2110,20 @@ void _carousel(ShapeKit k) {
     group: p,
     tex: 'rd_canopy',
   );
-  _drum(k, 0.58, 0.10, rideGold, Matrix4.translationValues(0, 4.50, 0),
-      sides: 8, phase: math.pi / 8, group: p, bottom: false);
+  _drum(
+    k,
+    0.58,
+    0.10,
+    rideGold,
+    Matrix4.translationValues(0, 4.50, 0),
+    sides: 8,
+    phase: math.pi / 8,
+    group: p,
+    bottom: false,
+  );
   final crown = roomTexture('rd_crown')!;
-  final cAp = 0.58 * math.cos(math.pi / 8), cFacet = 2 * 0.58 * math.sin(math.pi / 8);
+  final cAp = 0.58 * math.cos(math.pi / 8),
+      cFacet = 2 * 0.58 * math.sin(math.pi / 8);
   for (var j = 0; j < 8; j++) {
     final a = (j + 0.5) * math.pi / 4 + math.pi / 8;
     _part(
@@ -1709,8 +2157,18 @@ void _carousel(ShapeKit k) {
     Matrix4.identity(),
     group: p,
   );
-  _band(k, 0.335, 4.60, 4.68, _white,
-      sides: 8, group: p, tex: 'rd_bulbs', uRepeat: 4, lit: true);
+  _band(
+    k,
+    0.335,
+    4.60,
+    4.68,
+    _white,
+    sides: 8,
+    group: p,
+    tex: 'rd_bulbs',
+    uRepeat: 4,
+    lit: true,
+  );
   // The riders: poles, animals.
   const coats = [0xFFF4EEDC, 0xFFE8C890, 0xFFC8C8D0, 0xFFF4EEDC, 0xFFF0D8E0];
   const saddles = [0xFFFF5AA8, 0xFF2EA8B0, 0xFF3A6EC8, 0xFF8C5CE8, 0xFFFF8A2A];
@@ -1722,8 +2180,7 @@ void _carousel(ShapeKit k) {
       _chariot(_Frame(k, at, turn, group: p));
       continue;
     }
-    kgDrum(k, 0.022, _deckTop, _canopyY, rideGold,
-        x: at.x, z: at.z, group: p);
+    kgDrum(k, 0.022, _deckTop, _canopyY, rideGold, x: at.x, z: at.z, group: p);
     final name = kind == 'd' ? 'dragon' : 'horse${h++}';
     k.movable(
       name,
@@ -1754,16 +2211,25 @@ List<SeatSpot> _carouselSeats() {
   return [
     for (final (r, a, kind) in _slots())
       () {
-        final f = _Frame(ShapeKit(), Vector3(math.sin(a) * r, _deckTop,
-            math.cos(a) * r), a + math.pi / 2, s: r < 2 ? 0.9 : 1);
+        final f = _Frame(
+          ShapeKit(),
+          Vector3(math.sin(a) * r, _deckTop, math.cos(a) * r),
+          a + math.pi / 2,
+          s: r < 2 ? 0.9 : 1,
+        );
         final name = kind == 'c'
             ? 'platform'
             : kind == 'd'
             ? 'dragon'
             : 'horse${h++}';
         final p = kind == 'c' ? f.at(0, 0.48, 0.05) : f.at(0, 0.90, -0.02);
-        return SeatSpot(_r3(p.x), _r3(p.y), _r3(p.z),
-            facing: a + math.pi / 2, part: name);
+        return SeatSpot(
+          _r3(p.x),
+          _r3(p.y),
+          _r3(p.z),
+          facing: a + math.pi / 2,
+          part: name,
+        );
       }(),
   ];
 }
@@ -1771,16 +2237,26 @@ List<SeatSpot> _carouselSeats() {
 /// The planes' sit spots: one in body A, two in body B (front first).
 List<SeatSpot> _planeSeats(String bodies) => [
   for (var i = 0; i < _planes; i++)
-    for (final (y, z) in bodies[i] == 'B'
-        ? [for (final z in _cockpitsB) (0.66, z + 0.02)]
-        : const [(0.58, 0.18)])
+    for (final (y, z)
+        in bodies[i] == 'B'
+            ? [for (final z in _cockpitsB) (0.66, z + 0.02)]
+            : const [(0.58, 0.18)])
       () {
         final a = i * 2 * math.pi / _planes;
-        final f = _Frame(ShapeKit(), Vector3(math.sin(a), 0, math.cos(a)) *
-            _planeR + Vector3(0, _socketY, 0), a + math.pi / 2);
+        final f = _Frame(
+          ShapeKit(),
+          Vector3(math.sin(a), 0, math.cos(a)) * _planeR +
+              Vector3(0, _socketY, 0),
+          a + math.pi / 2,
+        );
         final p = f.at(0, y, z);
-        return SeatSpot(_r3(p.x), _r3(p.y), _r3(p.z),
-            facing: a + math.pi / 2, part: 'plane$i');
+        return SeatSpot(
+          _r3(p.x),
+          _r3(p.y),
+          _r3(p.z),
+          facing: a + math.pi / 2,
+          part: 'plane$i',
+        );
       }(),
 ];
 
@@ -1820,10 +2296,24 @@ final rideObjects = <RoomObjectType>[
     _rinkFloor,
     cover: true,
   ),
-  RoomObjectType('rdRinkWall', 'Kart rink wall', 'Rides', 6, 1, 0.34,
-      _rinkWall),
-  RoomObjectType('rdRinkCorner', 'Kart rink corner', 'Rides', 1, 1, 0.51,
-      _rinkCorner),
+  RoomObjectType(
+    'rdRinkWall',
+    'Kart rink wall',
+    'Rides',
+    6,
+    1,
+    0.34,
+    _rinkWall,
+  ),
+  RoomObjectType(
+    'rdRinkCorner',
+    'Kart rink corner',
+    'Rides',
+    1,
+    1,
+    0.51,
+    _rinkCorner,
+  ),
   // The semi: 3 × 5 cells; its lane: 3 cells wide, straight 2 m or a
   // quarter turn in an 8 × 8 square (3.25 m round its middle).
   RoomObjectType(
@@ -1857,8 +2347,12 @@ final rideObjects = <RoomObjectType>[
     (k) => _lane(k, _laneLine),
     cover: true,
     tags: RoomTags(
-      ride: RideTag('piece', path: _pathOf(_laneLine, _laneTop), gauge: 1.2,
-          track: 'lane'),
+      ride: RideTag(
+        'piece',
+        path: _pathOf(_laneLine, _laneTop),
+        gauge: 1.2,
+        track: 'lane',
+      ),
     ),
   ),
   RoomObjectType(
@@ -1871,8 +2365,12 @@ final rideObjects = <RoomObjectType>[
     (k) => _lane(k, _laneArc),
     cover: true,
     tags: RoomTags(
-      ride: RideTag('piece', path: _pathOf(_laneArc, _laneTop), gauge: 1.2,
-          track: 'lane'),
+      ride: RideTag(
+        'piece',
+        path: _pathOf(_laneArc, _laneTop),
+        gauge: 1.2,
+        track: 'lane',
+      ),
     ),
   ),
   // The mini train: engine 2 × 5 cells, cars 2 × 4, track 2 wide (2 m
@@ -1935,8 +2433,12 @@ final rideObjects = <RoomObjectType>[
     _trackStraight,
     cover: true,
     tags: RoomTags(
-      ride: RideTag('piece', path: _pathOf(_trackLine, _railTop),
-          gauge: _gauge, track: 'rail'),
+      ride: RideTag(
+        'piece',
+        path: _pathOf(_trackLine, _railTop),
+        gauge: _gauge,
+        track: 'rail',
+      ),
     ),
   ),
   RoomObjectType(
@@ -1949,8 +2451,12 @@ final rideObjects = <RoomObjectType>[
     _trackCurve,
     cover: true,
     tags: RoomTags(
-      ride: RideTag('piece', path: _pathOf(_trackArc, _railTop),
-          gauge: _gauge, track: 'rail'),
+      ride: RideTag(
+        'piece',
+        path: _pathOf(_trackArc, _railTop),
+        gauge: _gauge,
+        track: 'rail',
+      ),
     ),
   ),
   // The big two: 22 × 22 and 14 × 14 cells.

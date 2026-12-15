@@ -80,7 +80,16 @@ Uint32List _steelDoor() {
   for (final (x, y, c) in add) {
     a.set(x, y, c);
   }
-  for (final (x, y) in const [(6, 6), (33, 6), (6, 39), (33, 39), (6, 45), (33, 45), (6, 78), (33, 78)]) {
+  for (final (x, y) in const [
+    (6, 6),
+    (33, 6),
+    (6, 39),
+    (33, 39),
+    (6, 45),
+    (33, 45),
+    (6, 78),
+    (33, 78),
+  ]) {
     a.rect(x, y, 2, 2, 0xFFD0C8DC);
   }
   for (final (x, y) in const [(15, 30), (28, 60), (9, 70)]) {
@@ -191,7 +200,11 @@ Uint32List _pinkTag() {
     (86, 30, 3, 2),
     (6, 36, -5, 4),
   ]) {
-    a.poly([(x - 2.0, y + 0.0), (x + 2.0, y + 0.0), (x + dx + 0.0, y + dy + 0.0)], pink);
+    a.poly([
+      (x - 2.0, y + 0.0),
+      (x + 2.0, y + 0.0),
+      (x + dx + 0.0, y + dy + 0.0),
+    ], pink);
   }
   a.edge(pink, pinkDark);
   _drips(a, pinkDark, const [14, 30, 52, 70], const [9, 14, 7, 12]);
@@ -246,8 +259,16 @@ void _alien(Art s, double cx, double cy, double r) {
     (cx, cy + r),
     (cx - r * 0.35, cy + r * 0.8),
   ], lime);
-  s.poly([(cx - r * 0.8, cy - r * 0.3), (cx - r * 0.15, cy - r * 0.05), (cx - r * 0.3, cy + r * 0.4)], ink);
-  s.poly([(cx + r * 0.8, cy - r * 0.3), (cx + r * 0.15, cy - r * 0.05), (cx + r * 0.3, cy + r * 0.4)], ink);
+  s.poly([
+    (cx - r * 0.8, cy - r * 0.3),
+    (cx - r * 0.15, cy - r * 0.05),
+    (cx - r * 0.3, cy + r * 0.4),
+  ], ink);
+  s.poly([
+    (cx + r * 0.8, cy - r * 0.3),
+    (cx + r * 0.15, cy - r * 0.05),
+    (cx + r * 0.3, cy + r * 0.4),
+  ], ink);
 }
 
 /// A sticker bomb (0.64 × 0.53 m): a checker square, a bolt, an alien on
@@ -373,7 +394,9 @@ Uint32List _drip(int w, int h, int col, int lit, int dark, int seed) {
   a.edge(col, dark);
   for (var y = 0; y < h; y++) {
     for (var x = 1; x < w; x++) {
-      if (a.get(x, y) == col && a.get(x - 1, y) != col && a.get(x - 1, y) != lit) {
+      if (a.get(x, y) == col &&
+          a.get(x - 1, y) != col &&
+          a.get(x - 1, y) != lit) {
         a.set(x, y, lit);
       }
     }
@@ -389,7 +412,14 @@ Uint32List _crack() {
   const tape = 0xFFD8B878, tapeLit = 0xFFEED4A0, tapeDark = 0xFFB09058;
   final pts = [(12, 0), (9, 8), (14, 15), (8, 24), (13, 31), (9, 39), (12, 46)];
   for (var i = 0; i + 1 < pts.length; i++) {
-    a.c.line(pts[i].$1, pts[i].$2, pts[i + 1].$1, pts[i + 1].$2, split, size: 2);
+    a.c.line(
+      pts[i].$1,
+      pts[i].$2,
+      pts[i + 1].$1,
+      pts[i + 1].$2,
+      split,
+      size: 2,
+    );
   }
   a.c.line(14, 15, 19, 12, split);
   a.c.line(8, 24, 4, 27, split);

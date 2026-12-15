@@ -55,11 +55,11 @@ void main() {
       expect(RoomDesign.fromJson(jsonDecode(jsonEncode(s.toJson()))), s);
     }
     final shut = styled('shutter', RoomWall.back, 2).copyWith(lift: 0.5);
-    final porthole = styled('porthole', RoomWall.left, 2).copyWith(
-      open: true,
-      swingIn: false,
-      hingeLeft: false,
-    );
+    final porthole = styled(
+      'porthole',
+      RoomWall.left,
+      2,
+    ).copyWith(open: true, swingIn: false, hingeLeft: false);
     final r = empty.copyWith(openings: [shut, porthole]);
     final back = RoomDesign.fromJson(jsonDecode(jsonEncode(r.toJson())))!;
     expect(back, r);
@@ -92,7 +92,10 @@ void main() {
     final (d, why) = placeOpening(empty, o);
     expect(why, isNull);
     expect(d!.openings.single, o);
-    expect(openingAt(d, openingCells(d, o).first.$1, openingCells(d, o).first.$2), o);
+    expect(
+      openingAt(d, openingCells(d, o).first.$1, openingCells(d, o).first.$2),
+      o,
+    );
   });
 
   test('openings keep clear of each other and of what is there', () {
@@ -111,7 +114,10 @@ void main() {
     expect(placeOpening(e, styled('taped', RoomWall.back, 3)).$2, isNull);
     // A shutter too wide for a short wall is not kept.
     final small = const RoomDesign(name: 'S', width: 6, depth: 6);
-    expect(placeOpening(small, styled('shutter', RoomWall.back, 1)).$2, isNotNull);
+    expect(
+      placeOpening(small, styled('shutter', RoomWall.back, 1)).$2,
+      isNotNull,
+    );
   });
 
   test('styled openings cut real holes; doors and shutters move', () async {
@@ -124,7 +130,15 @@ void main() {
     );
     final m = buildRoomModel(d);
     final names = {for (final p in m.root.all) p.name};
-    expect(names, containsAll(['door_oshutter', 'shutterbar_oshutter', 'door_osteel', 'window_oarch']));
+    expect(
+      names,
+      containsAll([
+        'door_oshutter',
+        'shutterbar_oshutter',
+        'door_osteel',
+        'window_oarch',
+      ]),
+    );
     final v = await instantiateRoom(m);
     expect(v.setDoor('osteel', 1), isTrue);
     expect(v.setDoor('oshutter', 0.5), isTrue);

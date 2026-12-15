@@ -149,8 +149,13 @@ Uint32List paSideArt(
       final n = ((x1 - x0).abs() + (y1 - y0).abs()).ceil() * 2 + 1;
       for (var s = 0; s <= n; s++) {
         final x = x0 + (x1 - x0) * s / n, y = y0 + (y1 - y0) * s / n;
-        a.rect((x - thick / 2).round(), (y - thick / 2).round(), thick, thick,
-            c);
+        a.rect(
+          (x - thick / 2).round(),
+          (y - thick / 2).round(),
+          thick,
+          thick,
+          c,
+        );
       }
     }
   }

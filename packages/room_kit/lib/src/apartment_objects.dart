@@ -223,7 +223,12 @@ void _mailboxes(ShapeKit k) {
 void _officeChair(ShapeKit k) {
   k.box(0.52, 0.04, 0.06, _dark, 0, 0.06, 0);
   k.box(0.06, 0.05, 0.52, _dark, 0, 0.06, 0);
-  for (final (x, z) in const [(0.23, 0.0), (-0.23, 0.0), (0.0, 0.23), (0.0, -0.23)]) {
+  for (final (x, z) in const [
+    (0.23, 0.0),
+    (-0.23, 0.0),
+    (0.0, 0.23),
+    (0.0, -0.23),
+  ]) {
     k.box(0.05, 0.045, 0.05, _ink, x, 0.0225, z);
   }
   k.box(0.05, 0.36, 0.05, _chrome, 0, 0.26, 0);
@@ -266,8 +271,15 @@ void _shower(ShapeKit k) {
   for (final (i, c) in const [_pink, _paper, _pink, _paper].indexed) {
     final x0 = -0.465 + i * 0.16;
     final h = i.isEven ? 1.80 : 1.785;
-    k.box(0.17, h, 0.02, c, x0 + 0.085, 0.22 + h / 2 + (i.isEven ? 0 : 0.01),
-        i.isEven ? 0.45 : 0.465);
+    k.box(
+      0.17,
+      h,
+      0.02,
+      c,
+      x0 + 0.085,
+      0.22 + h / 2 + (i.isEven ? 0 : 0.01),
+      i.isEven ? 0.45 : 0.465,
+    );
   }
 }
 

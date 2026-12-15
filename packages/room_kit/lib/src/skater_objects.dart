@@ -919,31 +919,41 @@ final skaterObjects = <RoomObjectType>[
     }
   }, tags: const RoomTags(surfaceTop: 0.78)),
   // A lidded canvas box.
-  RoomObjectType('skBox', 'Storage box', 'Storage', 1, 1, 0.30, (k) {
-    k.box(
-      0.38,
-      0.26,
-      0.32,
-      _white,
-      0,
-      0.13,
-      0,
-      tex: 'beanbag_canvas',
-      map: const TexMap(0.55, 0.55),
-    );
-    k.box(
-      0.392,
-      0.04,
-      0.332,
-      0xFFDCE8C4,
-      0,
-      0.282,
-      0,
-      tex: 'beanbag_canvas',
-      map: const TexMap(0.55, 0.55),
-    );
-    k.box(0.12, 0.035, 0.008, _ink, 0, 0.17, 0.164);
-  }, small: true, tags: const RoomTags(storage: true)),
+  RoomObjectType(
+    'skBox',
+    'Storage box',
+    'Storage',
+    1,
+    1,
+    0.30,
+    (k) {
+      k.box(
+        0.38,
+        0.26,
+        0.32,
+        _white,
+        0,
+        0.13,
+        0,
+        tex: 'beanbag_canvas',
+        map: const TexMap(0.55, 0.55),
+      );
+      k.box(
+        0.392,
+        0.04,
+        0.332,
+        0xFFDCE8C4,
+        0,
+        0.282,
+        0,
+        tex: 'beanbag_canvas',
+        map: const TexMap(0.55, 0.55),
+      );
+      k.box(0.12, 0.035, 0.008, _ink, 0, 0.17, 0.164);
+    },
+    small: true,
+    tags: const RoomTags(storage: true),
+  ),
   // A purple CRT: a deep tapered shell, the picture set back in its
   // bezel (it glows while on), two knobs.
   RoomObjectType(

@@ -20,8 +20,12 @@ import 'skater_graphics.dart';
 
 const rideCream = 0xFFEDE2C4, rideCreamShade = 0xFFD2C4A2;
 const rideRed = 0xFFC8343C, rideRedDark = 0xFF962634, rideRedLit = 0xFFE05A50;
-const rideTeal = 0xFF2EA8B0, rideTealDark = 0xFF1E7C88, rideTealLit = 0xFF5EC8C8;
-const rideGold = 0xFFE8B840, rideGoldDark = 0xFFB0802A, rideGoldLit = 0xFFF8DC78;
+const rideTeal = 0xFF2EA8B0,
+    rideTealDark = 0xFF1E7C88,
+    rideTealLit = 0xFF5EC8C8;
+const rideGold = 0xFFE8B840,
+    rideGoldDark = 0xFFB0802A,
+    rideGoldLit = 0xFFF8DC78;
 const rideGreen = 0xFF2E7A50, rideGreenDark = 0xFF1F5A3C;
 const ridePink = 0xFFE87AA0, ridePinkDark = 0xFFC05A80;
 const rideBulb = 0xFFFFF2B0, rideBulbCore = 0xFFFFC85A;
@@ -147,8 +151,18 @@ Uint32List valanceArt() {
   for (final s in [-1, 1]) {
     int x(int dx) => 24 + s * dx;
     for (final (dx, dy) in const [
-      (13, 12), (14, 11), (15, 10), (16, 10), (17, 11), (18, 12),
-      (19, 13), (20, 13), (21, 12), (14, 13), (15, 14), (16, 14),
+      (13, 12),
+      (14, 11),
+      (15, 10),
+      (16, 10),
+      (17, 11),
+      (18, 12),
+      (19, 13),
+      (20, 13),
+      (21, 12),
+      (14, 13),
+      (15, 14),
+      (16, 14),
     ]) {
       a.set(x(dx), dy, rideCream);
     }
@@ -217,8 +231,15 @@ Uint32List columnArt() {
   a.disc(10, 13, 2, 4, 0xFFF4F8F0);
   a.set(14, 24, 0xFFF0A8C4);
   for (final (x, y) in const [
-    (11, 36), (12, 35), (13, 36), (10, 37), (14, 37), (12, 38), (12, 39),
-    (9, 38), (15, 38),
+    (11, 36),
+    (12, 35),
+    (13, 36),
+    (10, 37),
+    (14, 37),
+    (12, 38),
+    (12, 39),
+    (9, 38),
+    (15, 38),
   ]) {
     a.set(x, y, rideCream);
   }
@@ -251,8 +272,19 @@ Uint32List deckPlanksArt() {
 Uint32List chariotSideArt() {
   final a = Art(40, 24, 41);
   a.poly([
-    (1, 23.5), (1, 8), (6, 5), (24, 6), (31, 2), (37, 2), (39.5, 6),
-    (37, 11), (33, 10), (35, 7), (32, 6), (30, 12), (32, 23.5),
+    (1, 23.5),
+    (1, 8),
+    (6, 5),
+    (24, 6),
+    (31, 2),
+    (37, 2),
+    (39.5, 6),
+    (37, 11),
+    (33, 10),
+    (35, 7),
+    (32, 6),
+    (30, 12),
+    (32, 23.5),
   ], rideTeal);
   a.outline(rideGold);
   a.edge(rideTeal, rideTealDark);
@@ -262,7 +294,13 @@ Uint32List chariotSideArt() {
   a.disc(14.8, 14.5, 1.5, 1.5, ridePink);
   a.disc(17.2, 14.5, 1.5, 1.5, ridePink);
   a.poly([(13.4, 15), (18.6, 15), (16, 18)], ridePink);
-  for (final (x, y) in const [(26, 9), (27, 10), (28, 11), (27, 12), (25, 13)]) {
+  for (final (x, y) in const [
+    (26, 9),
+    (27, 10),
+    (28, 11),
+    (27, 12),
+    (25, 13),
+  ]) {
     a.set(x, y, rideGoldLit);
   }
   return a.px;
@@ -272,8 +310,15 @@ Uint32List chariotSideArt() {
 /// with pale webbing and a gold edge.
 Uint32List dragonFinArt() {
   final a = Art(20, 16, 43);
-  a.poly([(0.5, 15.5), (3, 4), (7, 1), (11, 3), (15, 0.5), (19.5, 6), (17, 15.5)],
-      0xFF7AD0B8);
+  a.poly([
+    (0.5, 15.5),
+    (3, 4),
+    (7, 1),
+    (11, 3),
+    (15, 0.5),
+    (19.5, 6),
+    (17, 15.5),
+  ], 0xFF7AD0B8);
   for (final x in [4, 8, 12, 16]) {
     for (var y = 15; y > 3 + (x % 8) ~/ 2; y--) {
       a.set(x, y, rideTealDark);
@@ -382,27 +427,81 @@ class PlaneLook {
   final int main, dark, lit, second, trim, accent, cowl, bolt, number;
 }
 
-const _red = PlaneLook('red', 'red/black', rideRed, rideRedDark,
-    rideRedLit, 0xFF2A2436, rideCream, rideTeal, rideCream);
+const _red = PlaneLook(
+  'red',
+  'red/black',
+  rideRed,
+  rideRedDark,
+  rideRedLit,
+  0xFF2A2436,
+  rideCream,
+  rideTeal,
+  rideCream,
+);
 
 /// The planes' colourways, plane `i` of a ride in the `i`th with racing
 /// number `i + 1`: red/black (the first plane, as it always was),
 /// cream/charcoal, teal/cream, mustard/burgundy, pink/cyan, lilac/navy.
 const planeLooks = <PlaneLook>[
   _red,
-  PlaneLook('cream', 'cream/charcoal', rideCream, rideCreamShade,
-      0xFFF8F0DC, 0xFF4A4650, rideRed, 0xFFF08A3A, 0xFF4A4650),
-  PlaneLook('teal', 'teal/cream', rideTeal, rideTealDark, rideTealLit,
-      rideCream, ridePink, rideCream, rideCream,
-      number: rideTealDark),
-  PlaneLook('mustard', 'mustard/burgundy', 0xFFD8A838, 0xFFB0802A,
-      0xFFF0C860, 0xFF7A2438, rideCream, 0xFF7A2438, 0xFF7A2438,
-      bolt: rideCream),
-  PlaneLook('pink', 'pink/cyan', ridePink, ridePinkDark, 0xFFF8A0C0,
-      0xFF30C0D8, rideCream, 0xFF30C0D8, rideCream),
-  PlaneLook('lilac', 'lilac/navy', rideLilac, rideLilacDark, 0xFFB8A8DC,
-      0xFF2A3460, rideCream, 0xFFA8D84A, 0xFF2A3460,
-      number: 0xFF2A3460),
+  PlaneLook(
+    'cream',
+    'cream/charcoal',
+    rideCream,
+    rideCreamShade,
+    0xFFF8F0DC,
+    0xFF4A4650,
+    rideRed,
+    0xFFF08A3A,
+    0xFF4A4650,
+  ),
+  PlaneLook(
+    'teal',
+    'teal/cream',
+    rideTeal,
+    rideTealDark,
+    rideTealLit,
+    rideCream,
+    ridePink,
+    rideCream,
+    rideCream,
+    number: rideTealDark,
+  ),
+  PlaneLook(
+    'mustard',
+    'mustard/burgundy',
+    0xFFD8A838,
+    0xFFB0802A,
+    0xFFF0C860,
+    0xFF7A2438,
+    rideCream,
+    0xFF7A2438,
+    0xFF7A2438,
+    bolt: rideCream,
+  ),
+  PlaneLook(
+    'pink',
+    'pink/cyan',
+    ridePink,
+    ridePinkDark,
+    0xFFF8A0C0,
+    0xFF30C0D8,
+    rideCream,
+    0xFF30C0D8,
+    rideCream,
+  ),
+  PlaneLook(
+    'lilac',
+    'lilac/navy',
+    rideLilac,
+    rideLilacDark,
+    0xFFB8A8DC,
+    0xFF2A3460,
+    rideCream,
+    0xFFA8D84A,
+    0xFF2A3460,
+    number: 0xFF2A3460,
+  ),
 ];
 
 /// A plane's side (40 × 16: 1.0 × 0.4 m) in [l]'s colours (red by
@@ -449,7 +548,12 @@ Uint32List tailArt([PlaneLook l = _red]) {
   a.fill(l.main);
   a.rect(0, 13, 16, 3, l.trim);
   a.poly([
-    (10, 1.5), (4.5, 7.5), (7.5, 7.5), (5, 12.5), (11.5, 5.5), (8.5, 5.5),
+    (10, 1.5),
+    (4.5, 7.5),
+    (7.5, 7.5),
+    (5, 12.5),
+    (11.5, 5.5),
+    (8.5, 5.5),
   ], l.bolt);
   a.edge(l.bolt, 0xFFFF8A2A);
   a.specks(3, l.main, l.trim);

@@ -484,8 +484,12 @@ RoomDesign _studio(_Tenant t, int seed) {
   // The kitchen corner.
   switch (t.kitchen) {
     case 'mint' || 'wood':
-      m.put(t.kitchen == 'mint' ? 'apKitchenette' : 'apKitchenetteWood', 0,
-          10, 2);
+      m.put(
+        t.kitchen == 'mint' ? 'apKitchenette' : 'apKitchenetteWood',
+        0,
+        10,
+        2,
+      );
       m.put('ktFridge', 0, 8, 1);
     case 'trio':
       m.put('ktSink', 0, 10, 2);
@@ -1455,7 +1459,10 @@ RoomBuilding generateApartments({int seed = 1999}) {
         door.style ?? 'entry',
       ));
       links.add(
-        BuildingLink(BuildingEnd(unit, 'entry'), BuildingEnd('hall$f', 'd$unit')),
+        BuildingLink(
+          BuildingEnd(unit, 'entry'),
+          BuildingEnd('hall$f', 'd$unit'),
+        ),
       );
     }
     rooms.add(

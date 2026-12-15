@@ -78,11 +78,7 @@ void main() {
       final d = r.design;
       expect(repairRoom(d), d, reason: r.key);
       expect(d.objects.length, lessThanOrEqualTo(d.objectCap), reason: r.key);
-      expect(
-        d.openings.length,
-        lessThanOrEqualTo(d.openingCap),
-        reason: r.key,
-      );
+      expect(d.openings.length, lessThanOrEqualTo(d.openingCap), reason: r.key);
       for (final o in d.objects) {
         expect(roomObjectType(o.type), isNotNull, reason: '${r.key} ${o.type}');
       }
@@ -113,8 +109,14 @@ void main() {
     for (var f = 1; f <= 3; f++) {
       expect(b.across('hall$f', 'stairs')!.$2, BuildingEnd('stairs$f', 'hall'));
     }
-    expect(b.across('stairs1', 'landing')!.$2, const BuildingEnd('stairs2', 'down'));
-    expect(b.across('stairs2', 'landing')!.$2, const BuildingEnd('stairs3', 'down'));
+    expect(
+      b.across('stairs1', 'landing')!.$2,
+      const BuildingEnd('stairs2', 'down'),
+    );
+    expect(
+      b.across('stairs2', 'landing')!.$2,
+      const BuildingEnd('stairs3', 'down'),
+    );
     expect(b.across('stairs3', 'landing'), isNull, reason: 'the roof is shut');
   });
 

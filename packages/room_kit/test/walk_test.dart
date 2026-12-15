@@ -31,7 +31,12 @@ RoomDesign _logicRoom() {
     width: 10,
     depth: 8,
     openings: [
-      RoomOpening(id: 'door1', kind: OpeningKind.door, wall: RoomWall.left, at: 3),
+      RoomOpening(
+        id: 'door1',
+        kind: OpeningKind.door,
+        wall: RoomWall.left,
+        at: 3,
+      ),
       RoomOpening(
         id: 'door2',
         kind: OpeningKind.door,
@@ -128,40 +133,48 @@ void main() {
     expect(m.surfaces(x, edge - 1), containsAll([0.0, k.height]));
   });
 
-  test('using things: doors, a switch and its lamp, a chest, a note, a key', () {
-    var d = _logicRoom();
-    expect(walkActions(d, 'door1').single.label, 'Open the door');
-    var u = useThing(d, 'door1');
-    expect(valueOf(u.design, 'door1'), 'open');
-    expect(walkActions(u.design, 'door1').single.label, 'Close the door');
-    expect(valueOf(useThing(u.design, 'door1').design, 'door1'), 'closed');
-    // Locked: it says so and stays shut; the key unlocks it.
-    u = useThing(d, 'door2');
-    expect(u.say, 'It is locked.');
-    expect(u.design, d);
-    u = useThing(d, 'lgKey1');
-    expect(valueOf(u.design, 'door2'), 'closed');
-    expect(u.say, contains('door'));
-    // The switch flips and its lamp goes off (it starts on).
-    expect(valueOf(d, 'floorLamp1'), 'on');
-    u = useThing(d, 'lgSwitch1');
-    expect(valueOf(u.design, 'floorLamp1'), 'off');
-    expect(u.changed, containsAll(['lgSwitch1', 'floorLamp1']));
-    d = u.design;
-    expect(walkActions(d, 'floorLamp1').single.label, 'Switch on the floor lamp');
-    // The chest opens and says what is in it.
-    u = useThing(d, 'crate1');
-    expect(valueOf(u.design, 'crate1'), 'open');
-    expect(u.say, 'Inside: 3 coins.');
-    // The note is read.
-    expect(walkActions(d, 'lgNote1').single.verb, 'read');
-    expect(useThing(d, 'lgNote1', verb: 'read').say, 'Back at six');
-    // A chair is sat on (the app does the sitting).
-    expect(walkActions(d, 'chair1').single.verb, 'sit');
-    // Only states change.
-    expect(u.design.objects.map((o) => (o.id, o.x, o.z, o.turn)),
-        d.objects.map((o) => (o.id, o.x, o.z, o.turn)));
-  });
+  test(
+    'using things: doors, a switch and its lamp, a chest, a note, a key',
+    () {
+      var d = _logicRoom();
+      expect(walkActions(d, 'door1').single.label, 'Open the door');
+      var u = useThing(d, 'door1');
+      expect(valueOf(u.design, 'door1'), 'open');
+      expect(walkActions(u.design, 'door1').single.label, 'Close the door');
+      expect(valueOf(useThing(u.design, 'door1').design, 'door1'), 'closed');
+      // Locked: it says so and stays shut; the key unlocks it.
+      u = useThing(d, 'door2');
+      expect(u.say, 'It is locked.');
+      expect(u.design, d);
+      u = useThing(d, 'lgKey1');
+      expect(valueOf(u.design, 'door2'), 'closed');
+      expect(u.say, contains('door'));
+      // The switch flips and its lamp goes off (it starts on).
+      expect(valueOf(d, 'floorLamp1'), 'on');
+      u = useThing(d, 'lgSwitch1');
+      expect(valueOf(u.design, 'floorLamp1'), 'off');
+      expect(u.changed, containsAll(['lgSwitch1', 'floorLamp1']));
+      d = u.design;
+      expect(
+        walkActions(d, 'floorLamp1').single.label,
+        'Switch on the floor lamp',
+      );
+      // The chest opens and says what is in it.
+      u = useThing(d, 'crate1');
+      expect(valueOf(u.design, 'crate1'), 'open');
+      expect(u.say, 'Inside: 3 coins.');
+      // The note is read.
+      expect(walkActions(d, 'lgNote1').single.verb, 'read');
+      expect(useThing(d, 'lgNote1', verb: 'read').say, 'Back at six');
+      // A chair is sat on (the app does the sitting).
+      expect(walkActions(d, 'chair1').single.verb, 'sit');
+      // Only states change.
+      expect(
+        u.design.objects.map((o) => (o.id, o.x, o.z, o.turn)),
+        d.objects.map((o) => (o.id, o.x, o.z, o.turn)),
+      );
+    },
+  );
 
   test('what is in reach: the thing faced, near enough', () {
     final d = _logicRoom();
@@ -231,7 +244,8 @@ void main() {
           cam,
           160,
           blame: (shown, nearest) {
-            if ((shown.node.name == 'person') != (nearest.node.name == 'person')) {
+            if ((shown.node.name == 'person') !=
+                (nearest.node.name == 'person')) {
               n++;
             }
           },
@@ -247,7 +261,9 @@ void main() {
     scene.root.add(p);
     final after = wrong();
     // ignore: avoid_print
-    print('person against the room, wrong pixels: $before before, $after after');
+    print(
+      'person against the room, wrong pixels: $before before, $after after',
+    );
     // (Measured 1036 before, 78 after: what is left is where the box
     // stands in the clothes on the floor.)
     expect(after * 5, lessThan(before));

@@ -87,18 +87,14 @@ void main() {
     // by repair-free design, as a file could carry it.)
     final base = room(door(), depth: 10);
     final withCrate = base.copyWith(
-      objects: [
-        const PlacedObject(id: 'c1', type: 'crate', x: 5, z: 1),
-      ],
+      objects: [const PlacedObject(id: 'c1', type: 'crate', x: 5, z: 1)],
     );
     final a = doorSwingLimit(withCrate, withCrate.openings.single);
     expect(a, lessThan(doorOpenAngle));
     expect(a, greaterThan(0.2));
     // A rug underfoot is not in the way.
     final rug = base.copyWith(
-      objects: [
-        const PlacedObject(id: 'r1', type: 'rug', x: 5, z: 1),
-      ],
+      objects: [const PlacedObject(id: 'r1', type: 'rug', x: 5, z: 1)],
     );
     expect(doorSwingLimit(rug, rug.openings.single), doorOpenAngle);
   });
@@ -109,10 +105,16 @@ void main() {
     expect(limit, lessThan(doorOpenAngle));
     final v = await instantiateRoom(buildRoomModel(d));
     final leaf = find(v.root, 'door_d')!;
-    expect(2 * math.acos(leaf.rotation.w.clamp(-1.0, 1.0)), closeTo(limit, 1e-3));
+    expect(
+      2 * math.acos(leaf.rotation.w.clamp(-1.0, 1.0)),
+      closeTo(limit, 1e-3),
+    );
     // And swinging it by hand stops there too.
     expect(v.setDoor('d', 1), isTrue);
-    expect(2 * math.acos(leaf.rotation.w.clamp(-1.0, 1.0)), closeTo(limit, 1e-3));
+    expect(
+      2 * math.acos(leaf.rotation.w.clamp(-1.0, 1.0)),
+      closeTo(limit, 1e-3),
+    );
     expect(v.setDoor('d', 0), isTrue);
     expect(leaf.rotation.w, closeTo(1, 1e-9));
   });

@@ -83,7 +83,8 @@ class PaStyle {
   final TexMap? map;
   final bool lit;
 
-  String get key => '$colour/$tex/${map?.metresU},${map?.metresV},'
+  String get key =>
+      '$colour/$tex/${map?.metresU},${map?.metresV},'
       '${map?.u0},${map?.v0},${map?.mesh}/$lit';
 }
 
@@ -95,8 +96,16 @@ class _Faces {
   final _b = <String, (PaStyle, MeshBuilder)>{};
 
   /// A triangle facing [n] (wound to face it).
-  void tri(PaStyle s, Vector3 a, Vector3 b, Vector3 c, Vector3 n,
-      [Pt ua = (0, 0), Pt ub = (0, 0), Pt uc = (0, 0)]) {
+  void tri(
+    PaStyle s,
+    Vector3 a,
+    Vector3 b,
+    Vector3 c,
+    Vector3 n, [
+    Pt ua = (0, 0),
+    Pt ub = (0, 0),
+    Pt uc = (0, 0),
+  ]) {
     final (_, mb) = _b[s.key] ??= (s, MeshBuilder());
     if ((b - a).cross(c - a).dot(n) < 0) {
       (b, c) = (c, b);
@@ -175,19 +184,23 @@ void paPrism(
       }
     }
   }
-  final box = uvBox ??
+  final box =
+      uvBox ??
       (
         poly.map((p) => p.$1).reduce(math.min),
         poly.map((p) => p.$2).reduce(math.min),
         poly.map((p) => p.$1).reduce(math.max),
         poly.map((p) => p.$2).reduce(math.max),
       );
-  Pt uv(Pt p) =>
-      ((p.$1 - box.$1) / (box.$3 - box.$1), (box.$4 - p.$2) / (box.$4 - box.$2));
+  Pt uv(Pt p) => (
+    (p.$1 - box.$1) / (box.$3 - box.$1),
+    (box.$4 - p.$2) / (box.$4 - box.$2),
+  );
   final tris = paTriangulate(poly);
   for (final (s, st, dir) in [(s0, cap0, -1.0), (s1, cap1, 1.0)]) {
     if (st == null) continue;
-    final n = (alongZ ? Vector3(0, 0, 1) : Vector3(1, 0, 0)) *
+    final n =
+        (alongZ ? Vector3(0, 0, 1) : Vector3(1, 0, 0)) *
         (dir * (s1 > s0 ? 1 : -1));
     for (final (a, b, c) in tris) {
       f.tri(
@@ -220,10 +233,22 @@ Matrix4 paOnFace(Pt a, Pt b, {double t = 0.5, double x = 0, required Pt hint}) {
 
 /// The frame with origin [o] and axes [x], [y], [z].
 Matrix4 paFrame(Vector3 o, Vector3 x, Vector3 y, Vector3 z) => Matrix4(
-  x.x, x.y, x.z, 0, //
-  y.x, y.y, y.z, 0, //
-  z.x, z.y, z.z, 0, //
-  o.x, o.y, o.z, 1,
+  x.x,
+  x.y,
+  x.z,
+  0, //
+  y.x,
+  y.y,
+  y.z,
+  0, //
+  z.x,
+  z.y,
+  z.z,
+  0, //
+  o.x,
+  o.y,
+  o.z,
+  1,
 );
 
 /// A frame at [o] whose local y is [y] (a unit vector with no x: a
@@ -235,17 +260,23 @@ Matrix4 paAlong(Vector3 o, Vector3 y) {
 
 /// [m] turned [a] radians about local x (a drum built round y now lies
 /// along z, out of a face: a = pi / 2).
-Matrix4 paTurnX(double a) =>
-    Matrix4.compose(Vector3.zero(), Quaternion.axisAngle(Vector3(1, 0, 0), a),
-        Vector3.all(1));
+Matrix4 paTurnX(double a) => Matrix4.compose(
+  Vector3.zero(),
+  Quaternion.axisAngle(Vector3(1, 0, 0), a),
+  Vector3.all(1),
+);
 
-Matrix4 paTurnY(double a) =>
-    Matrix4.compose(Vector3.zero(), Quaternion.axisAngle(Vector3(0, 1, 0), a),
-        Vector3.all(1));
+Matrix4 paTurnY(double a) => Matrix4.compose(
+  Vector3.zero(),
+  Quaternion.axisAngle(Vector3(0, 1, 0), a),
+  Vector3.all(1),
+);
 
-Matrix4 paTurnZ(double a) =>
-    Matrix4.compose(Vector3.zero(), Quaternion.axisAngle(Vector3(0, 0, 1), a),
-        Vector3.all(1));
+Matrix4 paTurnZ(double a) => Matrix4.compose(
+  Vector3.zero(),
+  Quaternion.axisAngle(Vector3(0, 0, 1), a),
+  Vector3.all(1),
+);
 
 /// A box [w]×[h]×[d] in frame [f], its middle at ([x], [y], [z]) there
 /// (then turned by [turn]): a box like [ShapeKit.box], so the builder
@@ -346,14 +377,28 @@ void paDrum(
 }
 
 /// A low-poly ball of radius [r] round local (0, [y], 0).
-void paBall(ShapeKit k, Matrix4 xf, double r, double y, int c,
-    {String group = 'body', int sides = 8, bool lit = false}) {
+void paBall(
+  ShapeKit k,
+  Matrix4 xf,
+  double r,
+  double y,
+  int c, {
+  String group = 'body',
+  int sides = 8,
+  bool lit = false,
+}) {
   final rings = [
     for (final a in [-1.1, -0.45, 0.45, 1.1])
       KgRing(y + r * math.sin(a), r * math.cos(a), r * math.cos(a)),
   ];
-  paMesh(k, kgLoft(rings, sides, apexY: y + r), c, xf,
-      group: group, lit: lit);
+  paMesh(
+    k,
+    kgLoft(rings, sides, apexY: y + r),
+    c,
+    xf,
+    group: group,
+    lit: lit,
+  );
   paMesh(
     k,
     kgLoft([rings.first], sides, apexY: y - r, inward: true),
@@ -388,8 +433,10 @@ Mesh paAnnulus(
         t1 = phase + (j + 1) * 2 * math.pi / sides;
     final u0 = j / sides * uRepeat, u1 = (j + 1) / sides * uRepeat;
     if (r0 <= 1e-9) {
-      f.tri(s, Vector3(cx, y, cz), p(r1, t0), p(r1, t1), n, (u0, 0), (u0, 1),
-          (u1, 1));
+      f.tri(s, Vector3(cx, y, cz), p(r1, t0), p(r1, t1), n, (u0, 0), (u0, 1), (
+        u1,
+        1,
+      ));
       continue;
     }
     f.tri(s, p(r0, t0), p(r1, t0), p(r1, t1), n, (u0, 0), (u0, 1), (u1, 1));
@@ -402,8 +449,12 @@ Mesh paAnnulus(
 /// them), each facet's texture running once across it (u 0 to 1) and up
 /// it [mv] metres a repeat: a lighthouse's planks with a dark edge on
 /// every facet.
-Mesh paFacets(List<(double, double)> rings, int sides,
-    {double phase = 0, double mv = 0.5}) {
+Mesh paFacets(
+  List<(double, double)> rings,
+  int sides, {
+  double phase = 0,
+  double mv = 0.5,
+}) {
   final f = _Faces('body', null);
   const s = PaStyle(0);
   var v = 0.0;
@@ -450,8 +501,11 @@ void paRock(
   final n = radii.length;
   Vector3 p(int i, double y, double s) {
     final t = i * 2 * math.pi / n;
-    return Vector3(cx + math.sin(t) * radii[i % n] * rx * s, y,
-        cz + math.cos(t) * radii[i % n] * rz * s);
+    return Vector3(
+      cx + math.sin(t) * radii[i % n] * rx * s,
+      y,
+      cz + math.cos(t) * radii[i % n] * rz * s,
+    );
   }
 
   final centre = Vector3(cx, 0, cz);
@@ -520,9 +574,14 @@ Mesh paTube(List<Vector3> pts, double r, Vector3 side, {int sides = 8}) {
 }
 
 /// The outline of [paRock] at scale [s], (x, z) points.
-List<(double, double)> paRockOutline(List<double> radii,
-    {required double rx, required double rz, double cx = 0, double cz = 0,
-    double s = 1}) => [
+List<(double, double)> paRockOutline(
+  List<double> radii, {
+  required double rx,
+  required double rz,
+  double cx = 0,
+  double cz = 0,
+  double s = 1,
+}) => [
   for (var i = 0; i < radii.length; i++)
     () {
       final t = i * 2 * math.pi / radii.length;

@@ -47,7 +47,10 @@ const _leafD = 0.045, _leafBack = 0.015;
       return (_arc(c, l / 2, 15, 360, 12), c);
     case 'arch':
       final r = l / 2, c = (a + r, y1 - r);
-      return ([..._arc(c, r, 0, 180, 8, closed: false), (a, y0), (a + l, y0)], c);
+      return (
+        [..._arc(c, r, 0, 180, 8, closed: false), (a, y0), (a + l, y0)],
+        c,
+      );
   }
   return null;
 }
@@ -275,7 +278,17 @@ void _casing(
     final z = inside ? 0.002 + d / 2 : -t - 0.002 - d / 2;
     final bottom = y0 > 0 && !(inside && sill) ? y0 - w : y0;
     for (final x in [-w / 2, l + w / 2]) {
-      k.box(w, y1 - bottom, d, c, x, (y1 + bottom) / 2, z, tex: 'worn', map: _worn);
+      k.box(
+        w,
+        y1 - bottom,
+        d,
+        c,
+        x,
+        (y1 + bottom) / 2,
+        z,
+        tex: 'worn',
+        map: _worn,
+      );
     }
     k.box(l + 2 * w, w, d, c, l / 2, y1 + w / 2, z, tex: 'worn', map: _worn);
     if (y0 > 0 && !(inside && sill)) {
@@ -317,10 +330,40 @@ void _sash(
   double mun = 0.03,
 }) {
   final w = x1 - x0, h = y1 - y0;
-  k.box(bar, h, sd, c, x0 + bar / 2, (y0 + y1) / 2, zc, tex: 'worn', map: _worn);
-  k.box(bar, h, sd, c, x1 - bar / 2, (y0 + y1) / 2, zc, tex: 'worn', map: _worn);
+  k.box(
+    bar,
+    h,
+    sd,
+    c,
+    x0 + bar / 2,
+    (y0 + y1) / 2,
+    zc,
+    tex: 'worn',
+    map: _worn,
+  );
+  k.box(
+    bar,
+    h,
+    sd,
+    c,
+    x1 - bar / 2,
+    (y0 + y1) / 2,
+    zc,
+    tex: 'worn',
+    map: _worn,
+  );
   for (final y in [y0 + bar / 2, y1 - bar / 2]) {
-    k.box(w - 2 * bar, bar, sd, c, (x0 + x1) / 2, y, zc, tex: 'worn', map: _worn);
+    k.box(
+      w - 2 * bar,
+      bar,
+      sd,
+      c,
+      (x0 + x1) / 2,
+      y,
+      zc,
+      tex: 'worn',
+      map: _worn,
+    );
   }
   final ix0 = x0 + bar, ix1 = x1 - bar, iy0 = y0 + bar, iy1 = y1 - bar;
   final cw = (ix1 - ix0) / cols, ch = (iy1 - iy0) / rows;
@@ -470,7 +513,17 @@ RoomPart _styledOpening(
       ),
     );
     final bar = ShapeKit()
-      ..box(l - 0.01, _shutterBar, 0.05, _steelGrey, l / 2, _shutterBar / 2, 0, tex: 'worn', map: _worn);
+      ..box(
+        l - 0.01,
+        _shutterBar,
+        0.05,
+        _steelGrey,
+        l / 2,
+        _shutterBar / 2,
+        0,
+        tex: 'worn',
+        map: _worn,
+      );
     for (final z in [0.031, -0.031]) {
       for (final x in [l * 0.25, l * 0.75]) {
         bar.box(0.16, 0.02, 0.012, _darkSteel, x, 0.03, z);
@@ -486,7 +539,11 @@ RoomPart _styledOpening(
   } else {
     final poly = _holeShape(o, 0, l, y0, y1);
     _window(frame, s.id, l, y0, y1, poly);
-    extras['window'] = {'width': round4(l), 'sill': round4(y0), 'top': round4(y1)};
+    extras['window'] = {
+      'width': round4(l),
+      'sill': round4(y0),
+      'top': round4(y1),
+    };
   }
   return RoomPart(
     '${s.kind == OpeningKind.door ? 'doorway' : 'window'}_${o.id}',
@@ -599,8 +656,24 @@ void _leaf(
       }
       final panel = shade(c, 0.92);
       final up0 = 1.07, up1 = yt - 0.12, lo0 = yb + 0.22, lo1 = 0.93;
-      box(lw - 2 * sw, up1 - up0, d / 2, panel, lw / 2, (up0 + up1) / 2, -d / 2);
-      box(lw - 2 * sw, lo1 - lo0, d / 2, panel, lw / 2, (lo0 + lo1) / 2, -d / 2);
+      box(
+        lw - 2 * sw,
+        up1 - up0,
+        d / 2,
+        panel,
+        lw / 2,
+        (up0 + up1) / 2,
+        -d / 2,
+      );
+      box(
+        lw - 2 * sw,
+        lo1 - lo0,
+        d / 2,
+        panel,
+        lw / 2,
+        (lo0 + lo1) / 2,
+        -d / 2,
+      );
       final face = -d / 4 + 0.003;
       for (final (id, x, y) in [
         ('star', 0.34, 1.55),
@@ -621,10 +694,26 @@ void _leaf(
       // Five boards in two pinks, two battens on the room face, a latch.
       for (var i = 0; i < 5; i++) {
         final pw = lw / 5;
-        box(pw, lh, d, i.isEven ? c : shade(c, 0.9), pw * (i + 0.5), mid, -d / 2);
+        box(
+          pw,
+          lh,
+          d,
+          i.isEven ? c : shade(c, 0.9),
+          pw * (i + 0.5),
+          mid,
+          -d / 2,
+        );
       }
       for (final y in [yb + 0.35, yt - 0.35]) {
-        box(lw - 0.1, 0.12, 0.02, shade(c, 0.8), 0.05 + (lw - 0.1) / 2, y, 0.01);
+        box(
+          lw - 0.1,
+          0.12,
+          0.02,
+          shade(c, 0.8),
+          0.05 + (lw - 0.1) / 2,
+          y,
+          0.01,
+        );
       }
       box(0.08, 0.16, 0.012, _darkSteel, lw - 0.1, 1.0, 0.006, tex: null);
       box(0.03, 0.1, 0.03, _steelGrey, lw - 0.1, 1.0, 0.027, tex: null);
@@ -639,14 +728,37 @@ void _leaf(
       final side = (lw - s) / 2;
       box(side, s, d, c, side / 2, cy, -d / 2);
       box(side, s, d, c, lw - side / 2, cy, -d / 2);
-      box(s, s, 0.008, 0xFFFFFFFF, lw / 2, cy, -d / 2, tex: 'op_pane', whole: false);
+      box(
+        s,
+        s,
+        0.008,
+        0xFFFFFFFF,
+        lw / 2,
+        cy,
+        -d / 2,
+        tex: 'op_pane',
+        whole: false,
+      );
       final rc = (0.0, 0.0);
-      final outer = _arc(rc, 0.27, 15, 360, 12), inner = _arc(rc, 0.15, 15, 360, 12);
+      final outer = _arc(rc, 0.27, 15, 360, 12),
+          inner = _arc(rc, 0.15, 15, 360, 12);
       for (final (z0, z1) in [(0.0, 0.02), (-d - 0.02, -d)]) {
-        k.mesh(_ring(outer, inner, z0, z1), _chrome, at: Vector3(dir * lw / 2, cy, 0));
+        k.mesh(
+          _ring(outer, inner, z0, z1),
+          _chrome,
+          at: Vector3(dir * lw / 2, cy, 0),
+        );
       }
       for (final z in [0.003, -d - 0.003]) {
-        box(lw - 0.12, 0.24, 0.006, _steelGrey, 0.06 + (lw - 0.12) / 2, yb + 0.14, z);
+        box(
+          lw - 0.12,
+          0.24,
+          0.006,
+          _steelGrey,
+          0.06 + (lw - 0.12) / 2,
+          yb + 0.14,
+          z,
+        );
       }
       box(0.05, 0.07, 0.02, _chrome, lw - 0.08, 1.0, 0.01, tex: null);
       box(0.14, 0.03, 0.03, _chrome, lw - 0.14, 1.0, 0.035, tex: null);
@@ -654,7 +766,17 @@ void _leaf(
     case 'steel':
       // A slab with our painted X braces and rivets, flat bars proud round
       // it and across its middle, a pull bar.
-      box(lw, lh, d, 0xFFFFFFFF, lw / 2, mid, -d / 2, tex: 'op_steel', whole: true);
+      box(
+        lw,
+        lh,
+        d,
+        0xFFFFFFFF,
+        lw / 2,
+        mid,
+        -d / 2,
+        tex: 'op_steel',
+        whole: true,
+      );
       final bar = shade(c, 0.8);
       for (final z in [0.004, -d - 0.004]) {
         // (The hinge side's bar keeps 5 cm off the hinge.)
@@ -665,9 +787,27 @@ void _leaf(
           box(lw - 0.19, 0.07, 0.008, bar, (0.12 + lw - 0.07) / 2, y, z);
         }
       }
-      box(0.03, 0.32, 0.03, _chrome, lw - 0.1, 1.0, 0.008 + 0.037 + 0.015, tex: null);
+      box(
+        0.03,
+        0.32,
+        0.03,
+        _chrome,
+        lw - 0.1,
+        1.0,
+        0.008 + 0.037 + 0.015,
+        tex: null,
+      );
       for (final y in [0.89, 1.11]) {
-        box(0.02, 0.02, 0.037, _steelGrey, lw - 0.1, y, 0.008 + 0.0185, tex: null);
+        box(
+          0.02,
+          0.02,
+          0.037,
+          _steelGrey,
+          lw - 0.1,
+          y,
+          0.008 + 0.0185,
+          tex: null,
+        );
       }
     case 'slatted':
       // Stiles and rails round slanted louvres (see-through between).
@@ -699,9 +839,29 @@ void _leaf(
 /// A roll-up shutter's housing over the hole and its guide rails.
 void _shutter(ShapeKit k, double l, double y1) {
   const c = 0xFF8A8290;
-  k.box(l + 0.1, 0.3, 0.24, c, l / 2, y1 + 0.15, 0.002 + 0.12, tex: 'worn', map: _worn);
+  k.box(
+    l + 0.1,
+    0.3,
+    0.24,
+    c,
+    l / 2,
+    y1 + 0.15,
+    0.002 + 0.12,
+    tex: 'worn',
+    map: _worn,
+  );
   for (final x in [-0.025, l + 0.025]) {
-    k.box(0.05, y1, 0.05, 0xFF6A6470, x, y1 / 2, 0.002 + 0.025, tex: 'worn', map: _worn);
+    k.box(
+      0.05,
+      y1,
+      0.05,
+      0xFF6A6470,
+      x,
+      y1 / 2,
+      0.002 + 0.025,
+      tex: 'worn',
+      map: _worn,
+    );
     k.box(0.05, y1, 0.04, 0xFF6A6470, x, y1 / 2, -wallThickness - 0.002 - 0.02);
   }
 }
@@ -723,36 +883,106 @@ void _window(
       const c = 0xFFEADCB8;
       _casing(k, l, y0, y1, shade(c, 0.9), sill: true);
       for (final (a, b, side) in [(0.0, l / 2, 0), (l / 2, l, 1)]) {
-        _sash(k, a + (side == 0 ? 0.004 : 0), b - (side == 1 ? 0.004 : 0), y0 + 0.004, y1 - 0.004, -0.045, 0.04, 1, 3, c,
-            (i, j) => (j + side).isEven ? 'op_pane_tape' : 'op_pane');
+        _sash(
+          k,
+          a + (side == 0 ? 0.004 : 0),
+          b - (side == 1 ? 0.004 : 0),
+          y0 + 0.004,
+          y1 - 0.004,
+          -0.045,
+          0.04,
+          1,
+          3,
+          c,
+          (i, j) => (j + side).isEven ? 'op_pane_tape' : 'op_pane',
+        );
         final hx = side == 0 ? l / 2 - 0.03 : l / 2 + 0.03;
         k.box(0.025, 0.12, 0.025, _chrome, hx, (y0 + y1) / 2, -0.025 + 0.0125);
       }
     case 'slider':
       const c = 0xFF4AB8C8;
       _casing(k, l, y0, y1, shade(c, 0.88), sill: true);
-      _sash(k, 0.004, l / 2 + 0.025, y0 + 0.004, y1 - 0.004, -0.035, 0.035, 1, 1, c, pane);
-      _sash(k, l / 2 - 0.025, l - 0.004, y0 + 0.004, y1 - 0.004, -0.085, 0.035, 1, 1, c, pane);
+      _sash(
+        k,
+        0.004,
+        l / 2 + 0.025,
+        y0 + 0.004,
+        y1 - 0.004,
+        -0.035,
+        0.035,
+        1,
+        1,
+        c,
+        pane,
+      );
+      _sash(
+        k,
+        l / 2 - 0.025,
+        l - 0.004,
+        y0 + 0.004,
+        y1 - 0.004,
+        -0.085,
+        0.035,
+        1,
+        1,
+        c,
+        pane,
+      );
       k.box(0.025, 0.14, 0.02, _chrome, 0.03, (y0 + y1) / 2, -0.0175 + 0.01);
-      k.box(0.025, 0.14, 0.02, _chrome, l - 0.03, (y0 + y1) / 2, -0.0675 + 0.01);
+      k.box(
+        0.025,
+        0.14,
+        0.02,
+        _chrome,
+        l - 0.03,
+        (y0 + y1) / 2,
+        -0.0675 + 0.01,
+      );
     case 'round':
       const c = 0xFFE0508C;
       final (outline, centre) = poly!;
       final r = l / 2;
       final ringOut = _arc(centre, r + 0.05, 15, 360, 12);
-      k.mesh(_ring(ringOut, outline, 0.002, 0.03), shade(c, 0.9), tex: 'worn', map: _worn);
+      k.mesh(
+        _ring(ringOut, outline, 0.002, 0.03),
+        shade(c, 0.9),
+        tex: 'worn',
+        map: _worn,
+      );
       k.mesh(_ring(ringOut, outline, -t - 0.026, -t - 0.002), shade(c, 0.9));
       for (var i = 0; i < 4; i++) {
         final a = i * math.pi / 2;
-        k.box(0.04, 0.04, 0.01, _steelGrey, centre.$1 + math.cos(a) * (r + 0.02), centre.$2 + math.sin(a) * (r + 0.02), 0.035, turnZ: math.pi / 4);
+        k.box(
+          0.04,
+          0.04,
+          0.01,
+          _steelGrey,
+          centre.$1 + math.cos(a) * (r + 0.02),
+          centre.$2 + math.sin(a) * (r + 0.02),
+          0.035,
+          turnZ: math.pi / 4,
+        );
       }
-      k.mesh(_prism(outline, -0.044, -0.036), 0xFFFFFFFF, tex: 'op_pane', map: const TexMap.mesh());
+      k.mesh(
+        _prism(outline, -0.044, -0.036),
+        0xFFFFFFFF,
+        tex: 'op_pane',
+        map: const TexMap.mesh(),
+      );
       final inR = r * math.cos(math.pi / 12);
       for (final (z0, z1) in [(-0.034, -0.014), (-0.066, -0.046)]) {
         final zc = (z0 + z1) / 2, dd = z1 - z0;
         k.box(0.035, inR * 2, dd, c, centre.$1, centre.$2, zc);
         for (final s in [-1.0, 1.0]) {
-          k.box(inR - 0.0175, 0.035, dd, c, centre.$1 + s * (inR + 0.0175) / 2, centre.$2, zc);
+          k.box(
+            inR - 0.0175,
+            0.035,
+            dd,
+            c,
+            centre.$1 + s * (inR + 0.0175) / 2,
+            centre.$2,
+            zc,
+          );
         }
       }
     case 'glassBlock':
@@ -763,7 +993,17 @@ void _window(
       for (var i = 0; i < n; i++) {
         for (var j = 0; j < n; j++) {
           final bw = cw - 0.03, bh = ch - 0.03;
-          k.box(bw, bh, 0.08, 0xFFFFFFFF, cw * (i + 0.5), y0 + ch * (j + 0.5), -0.06, tex: 'op_glassblock', map: TexMap(bw, bh, u0: -bw / 2, v0: bh / 2));
+          k.box(
+            bw,
+            bh,
+            0.08,
+            0xFFFFFFFF,
+            cw * (i + 0.5),
+            y0 + ch * (j + 0.5),
+            -0.06,
+            tex: 'op_glassblock',
+            map: TexMap(bw, bh, u0: -bw / 2, v0: bh / 2),
+          );
         }
       }
     case 'arch':
@@ -773,37 +1013,117 @@ void _window(
       final arcIn = _arc(centre, r, 0, 180, 8, closed: false);
       final arcOut = _arc(centre, r + _trimW, 0, 180, 8, closed: false);
       final tc = shade(c, 0.88);
-      k.mesh(_ring(arcOut, arcIn, 0.002, 0.002 + _trimD, closed: false), tc, tex: 'worn', map: _worn);
-      k.mesh(_ring(arcOut, arcIn, -t - 0.002 - _trimD, -t - 0.002, closed: false), tc);
+      k.mesh(
+        _ring(arcOut, arcIn, 0.002, 0.002 + _trimD, closed: false),
+        tc,
+        tex: 'worn',
+        map: _worn,
+      );
+      k.mesh(
+        _ring(arcOut, arcIn, -t - 0.002 - _trimD, -t - 0.002, closed: false),
+        tc,
+      );
       for (final inside in [true, false]) {
         final z = inside ? 0.002 + _trimD / 2 : -t - 0.002 - _trimD / 2;
         final yb = inside ? y0 : y0 - _trimW;
         for (final x in [-_trimW / 2, l + _trimW / 2]) {
-          k.box(_trimW, ys - yb, _trimD, tc, x, (ys + yb) / 2, z, tex: 'worn', map: _worn);
+          k.box(
+            _trimW,
+            ys - yb,
+            _trimD,
+            tc,
+            x,
+            (ys + yb) / 2,
+            z,
+            tex: 'worn',
+            map: _worn,
+          );
         }
         if (!inside) k.box(l, _trimW, _trimD, tc, l / 2, y0 - _trimW / 2, z);
       }
-      k.box(l + 2 * _trimW, 0.045, 0.075, shade(c, 0.95), l / 2, y0 - 0.0225, 0.002 + 0.0375, tex: 'worn', map: _worn);
-      k.mesh(_prism(outline, -0.044, -0.036), 0xFFFFFFFF, tex: 'op_pane', map: const TexMap.mesh());
+      k.box(
+        l + 2 * _trimW,
+        0.045,
+        0.075,
+        shade(c, 0.95),
+        l / 2,
+        y0 - 0.0225,
+        0.002 + 0.0375,
+        tex: 'worn',
+        map: _worn,
+      );
+      k.mesh(
+        _prism(outline, -0.044, -0.036),
+        0xFFFFFFFF,
+        tex: 'op_pane',
+        map: const TexMap.mesh(),
+      );
       for (final (z0, z1) in [(-0.034, -0.014), (-0.066, -0.046)]) {
         final zc = (z0 + z1) / 2, dd = z1 - z0;
-        k.box(0.035, ys + r - 0.004 - y0, dd, c, centre.$1, (y0 + ys + r - 0.004) / 2, zc);
+        k.box(
+          0.035,
+          ys + r - 0.004 - y0,
+          dd,
+          c,
+          centre.$1,
+          (y0 + ys + r - 0.004) / 2,
+          zc,
+        );
         for (final s in [-1.0, 1.0]) {
-          k.box(r - 0.0175, 0.035, dd, c, centre.$1 + s * (r + 0.0175) / 2, ys, zc);
+          k.box(
+            r - 0.0175,
+            0.035,
+            dd,
+            c,
+            centre.$1 + s * (r + 0.0175) / 2,
+            ys,
+            zc,
+          );
         }
         for (final a in [math.pi / 4, 3 * math.pi / 4]) {
           const r0 = 0.06;
           final r1 = r - 0.04;
           final m = (r0 + r1) / 2;
-          k.box(r1 - r0, 0.03, dd, c, centre.$1 + math.cos(a) * m, ys + math.sin(a) * m, zc, turnZ: a);
+          k.box(
+            r1 - r0,
+            0.03,
+            dd,
+            c,
+            centre.$1 + math.cos(a) * m,
+            ys + math.sin(a) * m,
+            zc,
+            turnZ: a,
+          );
         }
       }
     case 'factory':
       const c = 0xFFF07A2A;
       _casing(k, l, y0, y1, shade(c, 0.88), sill: true);
-      _sash(k, 0.004, l - 0.004, y0 + 0.004, y1 - 0.004, -0.06, 0.07, 3, 3, c, pane, bar: 0.06, mun: 0.04);
+      _sash(
+        k,
+        0.004,
+        l - 0.004,
+        y0 + 0.004,
+        y1 - 0.004,
+        -0.06,
+        0.07,
+        3,
+        3,
+        c,
+        pane,
+        bar: 0.06,
+        mun: 0.04,
+      );
       for (final x in [-_trimW / 2, l + _trimW / 2]) {
-        k.box(0.05, 0.05, 0.008, _steelGrey, x, y1 + _trimW / 2, 0.002 + _trimD + 0.004);
+        k.box(
+          0.05,
+          0.05,
+          0.008,
+          _steelGrey,
+          x,
+          y1 + _trimW / 2,
+          0.002 + _trimD + 0.004,
+        );
       }
   }
 }
