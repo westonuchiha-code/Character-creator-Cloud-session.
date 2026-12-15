@@ -522,6 +522,59 @@ void main() {
       });
     }
 
+    // The Room page outdoors, with a ground patch (sloped) and a path:
+    // every ground row reached and pressed.
+    testWidgets("$screen: the pad drives the room's outdoor ground", (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        cat: 0,
+        sub: 0,
+        size: size,
+        subject: SubjectKind.rooms,
+      );
+      final r = tester.state<RoomHomeState>(find.byType(RoomHome));
+      r.ctl.load(
+        const RoomDesign(
+          name: 'Yard',
+          width: 24,
+          depth: 20,
+          floor: 'grass',
+          outdoor: true,
+          areas: [
+            GroundArea(
+              id: 'area1',
+              x: 2,
+              z: 2,
+              width: 6,
+              depth: 6,
+              slope: RoomWall.left,
+            ),
+          ],
+          paths: [
+            RoomPath(id: 'path1', points: [(1, 10), (12, 10), (20, 4)]),
+          ],
+        ),
+      );
+      await tester.pump();
+      final d = _Driver(
+        tester,
+        r,
+        () =>
+            '${jsonEncode(r.ctl.design.toJson())}|'
+            '${r.ctl.held?.toJson()}|${r.category.id}',
+        '$screen room outdoor ground',
+      );
+      r.handlePad(PadButton.down);
+      await tester.pump();
+      await d.reach();
+      await d.everyRow();
+      await d.backOut();
+      expect(r.category.id, 'room', reason: 'the page never left');
+      expect(tester.takeException(), isNull);
+    });
+
     // The Vehicle Creator: every page of every category, on a vehicle
     // with everything on (so the rows that hide for some vehicles show),
     // and on a boat (whose wheel rows give way to a note).

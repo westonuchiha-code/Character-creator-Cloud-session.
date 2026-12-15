@@ -100,8 +100,8 @@ List<PageRow> _roomRows(RoomCtx ctx) {
       'Width',
       value: d.width.toDouble(),
       min: RoomDesign.minSize.toDouble(),
-      max: RoomDesign.maxSize.toDouble(),
-      steps: RoomDesign.maxSize - RoomDesign.minSize,
+      max: RoomDesign.maxSizeFor(d.outdoor).toDouble(),
+      steps: RoomDesign.maxSizeFor(d.outdoor) - RoomDesign.minSize,
       format: (v) => _metres(v * RoomDesign.cell),
       onChanged: (v) => ctx.controller.setKeeping(
         d.copyWith(width: v.round()),
@@ -112,8 +112,8 @@ List<PageRow> _roomRows(RoomCtx ctx) {
       'Depth',
       value: d.depth.toDouble(),
       min: RoomDesign.minSize.toDouble(),
-      max: RoomDesign.maxSize.toDouble(),
-      steps: RoomDesign.maxSize - RoomDesign.minSize,
+      max: RoomDesign.maxSizeFor(d.outdoor).toDouble(),
+      steps: RoomDesign.maxSizeFor(d.outdoor) - RoomDesign.minSize,
       format: (v) => _metres(v * RoomDesign.cell),
       onChanged: (v) => ctx.controller.setKeeping(
         d.copyWith(depth: v.round()),
@@ -138,7 +138,13 @@ List<PageRow> _roomRows(RoomCtx ctx) {
         'Indoors',
         selected: !d.outdoor,
         pick: () => ctx.controller.setKeeping(
-          d.copyWith(outdoor: false, fence: 0),
+          // (Indoors has no outdoor ground: patches and paths go.)
+          d.copyWith(
+            outdoor: false,
+            fence: 0,
+            areas: const [],
+            paths: const [],
+          ),
           'Something would no longer fit',
         ),
       ),
@@ -250,6 +256,7 @@ List<PageRow> _roomRows(RoomCtx ctx) {
           : '${d.floorArea} of ${d.width * d.depth} cells are floor; '
                 '${d.wallRuns.length} runs of wall.',
     ),
+    if (d.outdoor) ..._groundRows(ctx),
     ..._deckRows(ctx),
     if (ctx.onInside case final on?)
       SwitchRow(
@@ -285,6 +292,325 @@ String runLabel(RoomDesign d, WallRun r) {
   return same.length == 1
       ? r.side.label
       : '${r.side.label} ${same.indexOf(r) + 1}';
+}
+
+/// The floor finishes with the outdoor grounds first.
+List<RoomFinish> _grounds() {
+  final all = finishesFor(FinishUse.floor);
+  return [
+    for (final id in groundFirst) ...all.where((f) => f.id == id),
+    ...all.where((f) => !groundFirst.contains(f.id)),
+  ];
+}
+
+ChoiceRow _groundChoice(
+  String label,
+  String now,
+  String id,
+  void Function(String id) pick,
+) => ChoiceRow(label, [
+  for (final f in _grounds())
+    Choice(
+      f.label,
+      selected: f.id == now,
+      swatch: f.colour,
+      pick: () => pick(f.id),
+      picture: () => FinishPicture(f),
+    ),
+], id: id);
+
+/// Outdoor ground: patches of another ground (place, size, ground,
+/// height, slope) and paths (ground, width, each point), added and
+/// removed.
+List<PageRow> _groundRows(RoomCtx ctx) {
+  final d = ctx.d;
+  final c = ctx.controller;
+  void change(RoomDesign next) =>
+      c.setKeeping(next, 'Something standing there would no longer fit');
+  String steps(double v) => v == 0
+      ? 'level'
+      : '${v > 0 ? '+' : '−'}${(v.abs() * 100).round() / 100}m';
+  final rows = <PageRow>[
+    HeadingRow('Ground patches'),
+    if (d.areas.length < RoomDesign.maxAreas)
+      ActionRow(
+        'Add a patch',
+        id: 'addArea',
+        icon: Icons.texture,
+        run: (_) {
+          final w = (d.width ~/ 4).clamp(2, 24),
+              dp = (d.depth ~/ 4).clamp(2, 24);
+          change(
+            d.copyWith(
+              areas: [
+                ...d.areas,
+                GroundArea(
+                  id: d.freeId('area'),
+                  x: (d.width - w) ~/ 2,
+                  z: (d.depth - dp) ~/ 2,
+                  width: w,
+                  depth: dp,
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    NoteRow(
+      d.areas.isEmpty
+          ? 'A patch is another ground over part of the area (dirt, sand, '
+                'asphalt...), raised or sunk as a step, or sloped.'
+          : 'A step of 0.25m is walked up; higher is a ledge. Later '
+                'patches lie on top.',
+    ),
+  ];
+  for (final (i, a) in d.areas.indexed) {
+    NumberRow? range(
+      String label,
+      String id,
+      int value,
+      int min,
+      int max,
+      GroundArea Function(int v) apply,
+    ) => max <= min
+        ? null
+        : NumberRow(
+            label,
+            id: '$id:${a.id}',
+            value: value.toDouble(),
+            min: min.toDouble(),
+            max: max.toDouble(),
+            steps: max - min,
+            format: (v) => _metres(v * RoomDesign.cell),
+            onChanged: (v) => change(d.withArea(apply(v.round()))),
+          );
+    final name = roomFinish(a.ground, FinishUse.floor).label;
+    rows.addAll([
+      HeadingRow(
+        'Patch ${i + 1} · $name · '
+        '${a.slope == null ? steps(a.height) : 'slope'}',
+      ),
+      _groundChoice(
+        'Ground',
+        a.ground,
+        'areaGround:${a.id}',
+        (g) => change(d.withArea(a.copyWith(ground: g))),
+      ),
+      ?range(
+        'Across',
+        'areaX',
+        a.x,
+        0,
+        d.width - a.width,
+        (v) => a.copyWith(x: v),
+      ),
+      ?range(
+        'Back to front',
+        'areaZ',
+        a.z,
+        0,
+        d.depth - a.depth,
+        (v) => a.copyWith(z: v),
+      ),
+      ?range(
+        'Width',
+        'areaW',
+        a.width,
+        GroundArea.minSize,
+        d.width - a.x,
+        (v) => a.copyWith(width: v),
+      ),
+      ?range(
+        'Depth',
+        'areaD',
+        a.depth,
+        GroundArea.minSize,
+        d.depth - a.z,
+        (v) => a.copyWith(depth: v),
+      ),
+      NumberRow(
+        a.slope == null ? 'Height' : 'Low edge',
+        id: 'areaH:${a.id}',
+        value: a.height,
+        min: GroundArea.minHeight,
+        max: GroundArea.maxHeight,
+        steps: ((GroundArea.maxHeight - GroundArea.minHeight) / GroundArea.step)
+            .round(),
+        format: steps,
+        onChanged: (v) => change(d.withArea(a.copyWith(height: v))),
+      ),
+      ChoiceRow('Slope', [
+        Choice(
+          'Flat',
+          selected: a.slope == null,
+          pick: () => change(d.withArea(a.copyWith(slope: () => null))),
+        ),
+        for (final w in RoomWall.values)
+          Choice(
+            'Up to the ${w.label.toLowerCase()}',
+            selected: a.slope == w,
+            pick: () => change(d.withArea(a.copyWith(slope: () => w))),
+          ),
+      ], id: 'areaSlope:${a.id}'),
+      if (a.slope != null)
+        NumberRow(
+          'Rise',
+          id: 'areaRise:${a.id}',
+          value: a.rise,
+          min: GroundArea.minRise,
+          max: GroundArea.maxRise,
+          steps: ((GroundArea.maxRise - GroundArea.minRise) / GroundArea.step)
+              .round(),
+          format: _metres,
+          onChanged: (v) => change(d.withArea(a.copyWith(rise: v))),
+        ),
+      ActionRow(
+        'Remove patch',
+        id: 'removeArea:${a.id}',
+        icon: Icons.delete_outline,
+        run: (_) => change(
+          d.copyWith(
+            areas: [
+              for (final x in d.areas)
+                if (x.id != a.id) x,
+            ],
+          ),
+        ),
+      ),
+    ]);
+  }
+  rows.addAll([
+    HeadingRow('Paths'),
+    if (d.paths.length < RoomDesign.maxPaths)
+      ActionRow(
+        'Add a path',
+        id: 'addPath',
+        icon: Icons.timeline,
+        run: (_) {
+          final z = d.depth ~/ 2;
+          ctx.set(
+            d.copyWith(
+              paths: [
+                ...d.paths,
+                RoomPath(
+                  id: d.freeId('path'),
+                  points: [(d.width ~/ 4, z), (d.width * 3 ~/ 4, z)],
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    NoteRow(
+      d.paths.isEmpty
+          ? 'A path is a strip of ground through points, lying on the '
+                'ground over steps and slopes.'
+          : 'Move each point; add points to turn corners.',
+    ),
+  ]);
+  for (final (i, p) in d.paths.indexed) {
+    void setPath(RoomPath n) => ctx.set(d.withPath(n));
+    rows.addAll([
+      HeadingRow(
+        'Path ${i + 1} · ${roomFinish(p.ground, FinishUse.floor).label} · '
+        '${p.points.length} points',
+      ),
+      _groundChoice(
+        'Ground',
+        p.ground,
+        'pathGround:${p.id}',
+        (g) => setPath(p.copyWith(ground: g)),
+      ),
+      NumberRow(
+        'Width',
+        id: 'pathW:${p.id}',
+        value: p.width.toDouble(),
+        min: RoomPath.minWidth.toDouble(),
+        max: RoomPath.maxWidth.toDouble(),
+        steps: RoomPath.maxWidth - RoomPath.minWidth,
+        format: (v) => _metres(v * RoomDesign.cell),
+        onChanged: (v) => setPath(p.copyWith(width: v.round())),
+      ),
+    ]);
+    for (final (k, (px, pz)) in p.points.indexed) {
+      rows.addAll([
+        NumberRow(
+          'Point ${k + 1} across',
+          id: 'pathX:${p.id}:$k',
+          value: px.toDouble(),
+          min: 0,
+          max: (d.width - 1).toDouble(),
+          steps: d.width - 1,
+          format: (v) => _metres(v * RoomDesign.cell),
+          onChanged: (v) => setPath(p.withPoint(k, (v.round(), pz))),
+        ),
+        NumberRow(
+          'Point ${k + 1} back to front',
+          id: 'pathZ:${p.id}:$k',
+          value: pz.toDouble(),
+          min: 0,
+          max: (d.depth - 1).toDouble(),
+          steps: d.depth - 1,
+          format: (v) => _metres(v * RoomDesign.cell),
+          onChanged: (v) => setPath(p.withPoint(k, (px, v.round()))),
+        ),
+      ]);
+    }
+    if (p.points.length < RoomPath.maxPoints) {
+      rows.add(
+        ActionRow(
+          'Add a point',
+          id: 'addPoint:${p.id}',
+          icon: Icons.add_location_alt_outlined,
+          run: (_) {
+            // (On past the last point, the way the path was going.)
+            final (lx, lz) = p.points.last;
+            final (bx, bz) = p.points[p.points.length - 2];
+            final dx = (lx - bx).sign * 8, dz = (lz - bz).sign * 8;
+            setPath(
+              p.copyWith(
+                points: [
+                  ...p.points,
+                  (
+                    (lx + dx).clamp(0, d.width - 1),
+                    (lz + dz).clamp(0, d.depth - 1),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      );
+    }
+    if (p.points.length > 2) {
+      rows.add(
+        ActionRow(
+          'Remove the last point',
+          id: 'removePoint:${p.id}',
+          icon: Icons.remove_circle_outline,
+          run: (_) => setPath(
+            p.copyWith(points: p.points.sublist(0, p.points.length - 1)),
+          ),
+        ),
+      );
+    }
+    rows.add(
+      ActionRow(
+        'Remove path',
+        id: 'removePath:${p.id}',
+        icon: Icons.delete_outline,
+        run: (_) => ctx.set(
+          d.copyWith(
+            paths: [
+              for (final x in d.paths)
+                if (x.id != p.id) x,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+  return rows;
 }
 
 /// The decks: add one; each one's place, size and height, its stairs
