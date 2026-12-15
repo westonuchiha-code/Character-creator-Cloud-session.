@@ -2560,7 +2560,14 @@ class _Build {
     for (final k in [1.0, -1.0]) {
       Vector3 p(double s, double y, double z) => S.at(s, y, k * z);
       final inn = Vector3(0, 0, -k);
-      final sillZ = S.w2 - 0.015;
+      // (Inside the body's side where the floor meets it: a low floor
+      // stays within the sill's skin.)
+      var sillZ = S.w2 - 0.015;
+      for (final door in S.doors) {
+        for (final s in [door.s0, (door.s0 + door.s1) / 2, door.s1]) {
+          sillZ = math.min(sillZ, S.sideZ(s, fy) - 0.008);
+        }
+      }
       // Beside the seats: out to the doors, the sill's top (a high
       // door: a wall up to its foot).
       for (final door in S.doors) {
