@@ -1,8 +1,9 @@
 import 'design.dart';
 import 'parts.dart';
 
-/// The cast: ready-made characters, each styled after a kind of soda
-/// (its colours, its mood), to star in posters and to start from. Shown
+/// The cast: ready-made characters, each styled after a kind of soda or
+/// sweet (its colours, its mood) or after one of the world's big
+/// supermarket chains, to star in posters and to start from. Shown
 /// beside the Origins on the creator's Start page.
 List<CharacterDesign> get castDesigns => _cast;
 
@@ -1262,6 +1263,231 @@ final List<CharacterDesign> _cast = [
       ColorChannel.sole: 0xFFF6D23A,
       ColorChannel.hat: 0xFFE89A3A,
       ColorChannel.hatAccent: 0xFFF6D23A,
+    },
+  ),
+  // The supermarkets: one character for each of the three biggest
+  // grocery chains of each part of the world, in its colours and that
+  // place's street style (no names, no logos).
+  //
+  // Sparky: the giant American discount chain, eager to help. Bright
+  // blue and a sunny yellow, a bomber over a boxy tee, khaki cargos.
+  _make(
+    name: 'Sparky',
+    body: 'lean',
+    proportions: const Proportions(height: 1.0, build: 1.04, head: 1.02),
+    tweaks: const BodyTweaks(torsoWidth: 0.15, hands: 0.2),
+    face: {
+      'eyes': 'round00s',
+      'browStyle': 'thick',
+      'browTilt': -0.2,
+      'marks': ['frecklesNose'],
+      'ears': true,
+    },
+    hair: 'curtains90s',
+    top: 'tee_boxy_oversized',
+    outer: 'jacket_crop_bomber',
+    bottom: 'pants_cargo_baggy',
+    shoes: 'shoe_runner_chunky_2k',
+    accessories: {PartSlot.wrists: 'wrist_jelly_watch'},
+    colors: {
+      ColorChannel.skin: 0xFFF0C4A0,
+      ColorChannel.hair: 0xFF5A3A22,
+      ColorChannel.hairLight: 0xFFA8743E,
+      ColorChannel.eye: 0xFF1E6ED0,
+      ColorChannel.top: 0xFFFFC220,
+      ColorChannel.accent: 0xFF0071CE,
+      ColorChannel.under: 0xFFFFC220,
+      ColorChannel.outer: 0xFF0071CE,
+      ColorChannel.trim: 0xFFFFC220,
+      ColorChannel.bottom: 0xFFC8B48A,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFF0071CE,
+      ColorChannel.wrist: 0xFFFFC220,
+    },
+  ),
+  // Aisle: the big Midwest grocer, friendly and neat. A tied shirt in
+  // its royal blue, a white denim mini, a scrunchie, crew socks.
+  _make(
+    name: 'Aisle',
+    body: 'slim',
+    proportions: const Proportions(height: 0.98, legs: 1.04, head: 1.01),
+    face: {
+      'eyes': 'gleamOval',
+      'browStyle': 'thinArch',
+      'blushStyle': 'cloud',
+      'lips': 'tint',
+      'eyeTilt': 0.1,
+    },
+    hair: 'softSidePart',
+    top: 'top_tied_shirt',
+    bottom: 'skirt_denim_mini',
+    shoes: 'shoe_skate_mid',
+    socks: 'socks_crew_white',
+    accessories: {PartSlot.head: 'clip_scrunchie', PartSlot.ears: 'ear_huggie'},
+    colors: {
+      ColorChannel.skin: 0xFFF8D6BC,
+      ColorChannel.hair: 0xFF8A4A2A,
+      ColorChannel.hairLight: 0xFFD08A50,
+      ColorChannel.eye: 0xFF2A5AC8,
+      ColorChannel.top: 0xFF1F4FB0,
+      ColorChannel.accent: 0xFFF6F6F2,
+      ColorChannel.under: 0xFFF6F6F2,
+      ColorChannel.bottom: 0xFFF4F2EA,
+      ColorChannel.shoe: 0xFFF6F6F2,
+      ColorChannel.sole: 0xFF1F4FB0,
+      ColorChannel.hat: 0xFF1F4FB0,
+    },
+  ),
+  // Bulk: the members-only warehouse club, big and easy-going. A red and
+  // blue two-tone hoodie, wide charcoal jeans, work boots, a chain.
+  _make(
+    name: 'Bulk',
+    body: 'lean',
+    proportions: const Proportions(
+      height: 1.05,
+      shoulders: 1.12,
+      build: 1.1,
+      legs: 1.0,
+    ),
+    tweaks: const BodyTweaks(torsoWidth: 0.35, armWidth: 0.3, neckWidth: 0.3),
+    face: {
+      'eyes': 'heavyLid',
+      'browStyle': 'straight',
+      'browThick': 1.3,
+      'mouthStyle': 'flat',
+      'jaw': 1.1,
+      'nose': 1.1,
+      'ears': true,
+    },
+    hair: 'waves360',
+    top: 'hoodie_two_tone',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_work_boot_timber',
+    accessories: {PartSlot.neck: 'neck_cuban_chain'},
+    colors: {
+      ColorChannel.skin: 0xFF6A4028,
+      ColorChannel.hair: 0xFF141010,
+      ColorChannel.eye: 0xFF3A2414,
+      ColorChannel.top: 0xFFE31837,
+      ColorChannel.accent: 0xFF005DAA,
+      ColorChannel.under: 0xFF005DAA,
+      ColorChannel.bottom: 0xFF3A3C42,
+      ColorChannel.shoe: 0xFFC89A52,
+      ColorChannel.sole: 0xFF3A2414,
+      ColorChannel.necklace: 0xFFD8D8DC,
+    },
+  ),
+  // Esquina: the red and yellow corner shop on every Mexican street.
+  // A high side tail with red tips, a red cropped track top over a
+  // yellow crop tee, black track pants, gold hoops.
+  _make(
+    name: 'Esquina',
+    body: 'slim',
+    proportions: const Proportions(height: 0.97, shoulders: 1.02, legs: 1.05),
+    face: {
+      'eyes': 'catEye',
+      'browStyle': 'thinArch',
+      'browTilt': 0.25,
+      'lips': 'gloss',
+      'lipColor': 0xFFC8202A,
+      'eyeTilt': 0.3,
+    },
+    hair: 'highSideTail',
+    top: 'top_crop_tee',
+    outer: 'jacket_crop_track',
+    bottom: 'pants_track_sidestripe',
+    shoes: 'shoe_sneaker_white_chunky',
+    accessories: {PartSlot.ears: 'ear_big_hoop'},
+    colors: {
+      ColorChannel.skin: 0xFFC89068,
+      ColorChannel.hair: 0xFF1A1210,
+      ColorChannel.hairLight: 0xFFE0242C,
+      ColorChannel.eye: 0xFF5A2A14,
+      ColorChannel.top: 0xFFFFD21E,
+      ColorChannel.accent: 0xFFE0242C,
+      ColorChannel.under: 0xFFFFD21E,
+      ColorChannel.outer: 0xFFE0242C,
+      ColorChannel.trim: 0xFFFFD21E,
+      ColorChannel.bottom: 0xFF18181C,
+      ColorChannel.shoe: 0xFFF6F4F0,
+      ColorChannel.sole: 0xFFE0242C,
+      ColorChannel.earring: 0xFFE8B83A,
+    },
+  ),
+  // Andes: the big green Chilean hypermarket, calm and outdoorsy. A man
+  // bun, a green jacquard knit, charcoal skinnies, suede skate shoes.
+  _make(
+    name: 'Andes',
+    body: 'lean',
+    proportions: const Proportions(height: 1.03, legs: 1.03, build: 0.98),
+    tweaks: const BodyTweaks(neckLength: 0.2, armWidth: 0.1),
+    face: {
+      'eyes': 'narrow90s',
+      'browStyle': 'tapered',
+      'mouthStyle': 'flat',
+      'nose': 1.15,
+      'chin': 1.08,
+      'ears': true,
+    },
+    hair: 'manBun',
+    top: 'knit_crewneck_chunky',
+    allOver: 'knit_jacquard_drift',
+    bottom: 'jeans_skinny',
+    shoes: 'shoe_skate_suede_low',
+    accessories: {PartSlot.wrists: 'wrist_beads'},
+    colors: {
+      ColorChannel.skin: 0xFFB07650,
+      ColorChannel.hair: 0xFF2A1A12,
+      ColorChannel.hairLight: 0xFF6A4228,
+      ColorChannel.eye: 0xFF3A6A2A,
+      ColorChannel.top: 0xFF2E8A3A,
+      ColorChannel.accent: 0xFFB8E04A,
+      ColorChannel.under: 0xFF1A4A24,
+      ColorChannel.bottom: 0xFF34363C,
+      ColorChannel.shoe: 0xFFB08452,
+      ColorChannel.sole: 0xFFF0EAD8,
+      ColorChannel.wrist: 0xFF2E8A3A,
+    },
+  ),
+  // Feira: the giant Brazilian cash-and-carry, loud and sunny. Golden
+  // ringlets, a yellow crop tank, royal blue shorts, red platforms.
+  _make(
+    name: 'Feira',
+    body: 'slim',
+    proportions: const Proportions(height: 1.0, legs: 1.07, build: 1.0),
+    tweaks: const BodyTweaks(legWidth: 0.15),
+    face: {
+      'eyes': 'innocent',
+      'highlight': 'double',
+      'browStyle': 'thick',
+      'mouthStyle': 'cat',
+      'blushStyle': 'circles',
+      'lips': 'full',
+      'lipColor': 0xFF9A3A2A,
+    },
+    hair: 'ringlets',
+    top: 'top_crop_tank',
+    bottom: 'shorts_short',
+    shoes: 'shoe_platform_hi_quilted',
+    socks: 'socks_crew_white',
+    accessories: {
+      PartSlot.wrists: 'wrist_friendship',
+      PartSlot.ears: 'ear_bamboo_hoop',
+    },
+    colors: {
+      ColorChannel.skin: 0xFF8A5434,
+      ColorChannel.hair: 0xFF3A2214,
+      ColorChannel.hairLight: 0xFFE8B23A,
+      ColorChannel.eye: 0xFF6A3A1A,
+      ColorChannel.top: 0xFFFFD21E,
+      ColorChannel.accent: 0xFFE8302A,
+      ColorChannel.under: 0xFFFFD21E,
+      ColorChannel.bottom: 0xFF1E4ABA,
+      ColorChannel.shoe: 0xFFE8302A,
+      ColorChannel.sole: 0xFFF6F4F0,
+      ColorChannel.wrist: 0xFFFFD21E,
+      ColorChannel.wrist2: 0xFF1E4ABA,
+      ColorChannel.earring: 0xFFE8B83A,
     },
   ),
 ];
