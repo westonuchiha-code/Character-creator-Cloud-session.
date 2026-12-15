@@ -263,6 +263,7 @@ final List<CarCategory> carCategories = [
         'Engine',
         'engine@bay',
         (c) => [
+          ?_slot(c, 'engineView', 'engine@bay'),
           ?_slot(c, 'engine', 'engine@bay'),
           ?_slot(c, 'intake', 'engine@bay'),
           ?_slot(c, 'intercooler', 'engine@bay'),

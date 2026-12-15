@@ -24,6 +24,7 @@ export 'src/parts/aero_build.dart' show buildAero, smokeVisor;
 export 'src/parts/aero_paint.dart' show paintAero;
 export 'src/parts/engine.dart';
 export 'src/parts/engine_build.dart' show buildEngine, exhaustInlet;
+export 'src/parts/engine_picture.dart';
 export 'src/parts/engine_paint.dart' show paintEngine;
 export 'src/parts/interior.dart';
 export 'src/parts/interior_build.dart' show buildInterior, steeringRim;

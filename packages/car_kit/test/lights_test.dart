@@ -295,7 +295,11 @@ void main() {
         // The same few looks, made once each, on the same pictures.
         expect(surfaces.length, lessThan(16), reason: body);
         final after = textures();
-        expect(after.length, 4, reason: '$body: page, cabin, two lit');
+        expect(
+          after.length,
+          5,
+          reason: '$body: page, cabin, two lit, the bay\'s picture',
+        );
         expect(after.containsAll(before), isTrue);
         // Nothing was rebaked or repainted.
         for (final p in m.pieces) {

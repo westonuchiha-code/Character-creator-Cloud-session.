@@ -15,6 +15,7 @@ import 'paint/livery.dart';
 import 'paint/stickers.dart';
 import 'parts/aero.dart';
 import 'parts/engine.dart';
+import 'parts/engine_picture.dart';
 import 'parts/interior.dart';
 import 'parts/kit.dart';
 import 'parts/lights_build.dart';
@@ -253,6 +254,7 @@ abstract final class CarKit {
     // (The engine first: other parts go with it. A shuffle picks it
     // before them.)
     ...engineSlots,
+    bayViewSlot,
     ...kitSlots,
     ...lightSlots,
     ...aeroSlots,
@@ -355,6 +357,19 @@ abstract final class CarKit {
         ),
     ], area: 'under'),
   ];
+
+  /// What the open engine bay shows: a drawn picture (2D, the start) or
+  /// the modelled engine (3D). Kept by a shuffle of everything.
+  static final CarSlot bayViewSlot = CarSlot(
+    BayView.slot,
+    'Engine bay',
+    [
+      for (final v in BayView.values)
+        _kit(v, v.label, v.note, needs: const {MountKind.engineBay}),
+    ],
+    area: 'engine',
+    keep: true,
+  );
 
   /// [d]'s engine bay and underside choices.
   static EngineSpec engineOf(CarDesign d) => EngineSpec.of(d);

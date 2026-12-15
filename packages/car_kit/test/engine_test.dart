@@ -13,8 +13,10 @@ import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/flush_check.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+// (These are the modelled engine's tests: the bay shows it, 3D. The
+// picture in its place, 2D: engine_picture_test.dart.)
 CarDesign _car(String body, [Map<String, String> parts = const {}]) =>
-    CarDesign(parts: {'body': body, ...parts});
+    CarDesign(parts: {'body': body, BayView.slot: 'model', ...parts});
 
 CarModel _build(String body, [Map<String, String> parts = const {}]) =>
     buildCarModel(CarKit.repair(_car(body, parts)));

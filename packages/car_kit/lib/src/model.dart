@@ -38,6 +38,7 @@ class CarPiece {
     this.engine = false,
     this.bay = false,
     this.ground = false,
+    this.picture = false,
   }) : position = position ?? Vector3.zero(),
        axle = axle ?? Vector3(0, 0, 1);
   final String name;
@@ -96,6 +97,10 @@ class CarPiece {
   /// ground's base, -2), and only while the glow is on.
   final bool ground;
 
+  /// It is skinned from the engine bay's picture
+  /// ([CarModel.bayPicture]).
+  final bool picture;
+
   /// The lamp it is (null: none), by its name (lights.dart).
   late final CarLamp? lamp = CarLamp.of(name);
 
@@ -118,6 +123,7 @@ class CarPiece {
     engine: engine,
     bay: bay,
     ground: ground,
+    picture: picture,
   );
 }
 
@@ -180,6 +186,8 @@ class CarModel {
     this.glowColor = 0xFF40F0FF,
     this.lightsData = const [],
     this.livery = const LiverySpec(),
+    this.bayPicture,
+    this.bayPictureSize = 0,
   });
   final CarDesign design;
   final CarBody body;
@@ -211,6 +219,11 @@ class CarModel {
   /// tiles as they look switched on): made once with the model; a lamp
   /// piece is skinned from one or the other by the lights ([CarLights]).
   final Uint32List? litPage, litCabinPage;
+
+  /// The picture laid in the open engine bay ([CarPiece.picture]): ARGB,
+  /// [bayPictureSize] square (null: the bay shows the modelled engine).
+  final Uint32List? bayPicture;
+  final int bayPictureSize;
 
   /// The underglow's and the under-dash glow's colour (the 'glow'
   /// channel).
@@ -391,13 +404,14 @@ class Car {
     this._named,
     this._litPage,
     this._litCabinPage,
+    this._bayPicture,
   );
   final CarModel model;
   final Node root;
   final List<Node> wheels;
   final List<Vector3> _axles;
   final Map<String, Node> _movers;
-  final ui.Image? _page, _cabinPage, _litPage, _litCabinPage;
+  final ui.Image? _page, _cabinPage, _litPage, _litCabinPage, _bayPicture;
   final Map<String, Node> _named;
 
   /// Each lamp's node, its lamp and the surface it is unlit in.
@@ -561,7 +575,7 @@ class Car {
   }
 
   void dispose() {
-    for (final p in [_page, _cabinPage, _litPage, _litCabinPage]) {
+    for (final p in [_page, _cabinPage, _litPage, _litCabinPage, _bayPicture]) {
       if (p != null) releaseImage(p);
     }
   }
@@ -611,6 +625,15 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
           model.cabinPageSize,
         );
   final cabin = Surface(texture: cabinPage, lit: lit, name: 'car cabin');
+  // The engine bay's picture (when it shows one).
+  final bayPicture = model.bayPicture == null
+      ? null
+      : await imageFromArgb(
+          model.bayPicture!,
+          model.bayPictureSize,
+          model.bayPictureSize,
+        );
+  final picture = Surface(texture: bayPicture, lit: lit, name: 'car bay');
   // The lamps lit: their pages made once, now, beside the others.
   final litPage = model.litPage == null
       ? null
@@ -676,6 +699,8 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
             ? plastic(p.tint ?? carLensTint)
             : p.glass
             ? (p.tint == null ? glass : clear(p.tint!))
+            : p.picture
+            ? picture
             : (p.cabin || p.engine ? cabin : surface),
         // (Clear plastic is drawn over what is inside it.)
         depthBias: p.plastic ? 0.03 : 0,
@@ -707,5 +732,6 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
     named,
     litPage,
     litCabinPage,
+    bayPicture,
   );
 }

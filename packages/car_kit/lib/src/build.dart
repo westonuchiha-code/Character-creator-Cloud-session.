@@ -22,6 +22,7 @@ import 'parts/aero_build.dart';
 import 'parts/aero_paint.dart';
 import 'parts/engine.dart';
 import 'parts/engine_build.dart';
+import 'parts/engine_picture.dart';
 import 'parts/engine_paint.dart';
 import 'parts/interior.dart';
 import 'parts/interior_build.dart';
@@ -142,12 +143,22 @@ CarModel _build(CarDesign d, bool fit) {
     leads: col('plugLeads'),
     accent: col('accent'),
   );
-  final under = buildEngine(
-    engine,
-    mounts,
-    wheels: wheels,
-    kit: kit,
-    modelled: modelled != null,
+  // In the bay: the modelled engine, or a picture of one in its place.
+  final view = BayView.of(r);
+  final under = [
+    for (final p in buildEngine(
+      engine,
+      mounts,
+      wheels: wheels,
+      kit: kit,
+      modelled: modelled != null,
+    ))
+      if (!view.isPicture || !p.bay) p,
+    if (view.isPicture) ...buildBayPicture(mounts),
+  ];
+  final bayPicture = bayPicturePage(
+    view,
+    paint: modelled == null ? null : _coat(r).base,
   );
   // The underglow and the under-dash glow; the lamps lit, on pages of
   // their own made now, once.
@@ -186,6 +197,8 @@ CarModel _build(CarDesign d, bool fit) {
     litPage: litPage(page.px, kit),
     litCabinPage: litCabinPage(cabinPage),
     livery: livery,
+    bayPicture: bayPicture,
+    bayPictureSize: bayPicture == null ? 0 : bayPictureTexels,
     glowColor: glowColor,
     lightsData: lightsGameData(pieces, kit: kit, glow: glowColor),
     interior: interior,
