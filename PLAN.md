@@ -142,6 +142,7 @@ no extras nobody asked for; pictures sent as soon as they exist.
   wt-utensilmoves), gear/shield holding fixes, the vape wand moves, and more.
 
 ## Status log (newest first)
+- 2026-12-15: Portraits: all 9 base sheets sent (review/portraits/), commit 5eeef05. Waiting on the owner's verdict.
 - 2026-12-15: Owner said yes: portraits in the Character Creator, a set per character covering all basic emotions (18, from existing moods), every base, saved to the Locker as pictures. Opus agent started (no car_kit/ride_kit/engine3d). Sheets: review/portraits/.
 - 2026-12-15: Owner said yes: make cars and rides face the same forward (+Z) as characters, rooms and items. Opus, AFTER the car-fitting job finishes (same files: car_kit, ride_kit).
 - 2026-12-15: Cars: 241 of 242 car_kit tests pass (last commit 2262760). Last fail = engine3d glass batching quirk; main session said yes to the ~5-line engine3d _merge fix as part of finishing the cars (checking engine3d + character_kit clear tests). Then final sheets, push, APK link.
