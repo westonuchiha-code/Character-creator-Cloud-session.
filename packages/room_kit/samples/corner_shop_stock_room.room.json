@@ -2,10 +2,10 @@
   "kind": "room",
   "version": 3,
   "name": "Corner shop stock room",
-  "width": 10,
-  "depth": 8,
+  "width": 16,
+  "depth": 12,
   "cell": 0.5,
-  "height": 2.8,
+  "height": 3.0,
   "floor": "pkConcrete",
   "walls": "skaterPlaster",
   "ceiling": "phBoardCeiling",
@@ -14,7 +14,7 @@
       "id": "backDoor",
       "kind": "door",
       "wall": "back",
-      "at": 7,
+      "at": 12,
       "width": 2,
       "style": "steel",
       "open": false,
@@ -25,7 +25,7 @@
       "id": "shopDoor",
       "kind": "door",
       "wall": "left",
-      "at": 5,
+      "at": 9,
       "width": 2,
       "style": "entry",
       "open": false,
@@ -169,39 +169,8 @@
     {
       "id": "crate5",
       "type": "crate",
-      "x": 0,
-      "z": 1,
-      "turn": 0,
-      "on": null,
-      "tags": [
-        "surface",
-        "container"
-      ],
-      "state": "closed",
-      "flags": {
-        "open": false
-      }
-    },
-    {
-      "id": "sdCase3",
-      "type": "sdCase",
-      "x": 0,
-      "z": 1,
-      "turn": 0,
-      "on": "crate5",
-      "tags": [
-        "swap"
-      ],
-      "flags": {
-        "alt": false
-      },
-      "colourway": "tangerine"
-    },
-    {
-      "id": "crate6",
-      "type": "crate",
-      "x": 1,
-      "z": 1,
+      "x": 4,
+      "z": 0,
       "turn": 0,
       "on": null,
       "tags": [
@@ -216,10 +185,10 @@
     {
       "id": "skBox1",
       "type": "skBox",
-      "x": 1,
-      "z": 1,
+      "x": 4,
+      "z": 0,
       "turn": 0,
-      "on": "crate6",
+      "on": "crate5",
       "tags": [
         "storage"
       ],
@@ -228,27 +197,60 @@
       "colourway": "mustardPanel"
     },
     {
-      "id": "sdCase4",
-      "type": "sdCase",
-      "x": 2,
-      "z": 1,
+      "id": "crate6",
+      "type": "crate",
+      "x": 4,
+      "z": 4,
       "turn": 0,
       "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "sdCase3",
+      "type": "sdCase",
+      "x": 4,
+      "z": 4,
+      "turn": 0,
+      "on": "crate6",
       "tags": [
         "swap"
       ],
       "flags": {
         "alt": false
       },
-      "colourway": "teal"
+      "colourway": "tangerine"
+    },
+    {
+      "id": "crate7",
+      "type": "crate",
+      "x": 5,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      },
+      "colourway": "mustardPanel"
     },
     {
       "id": "tbCarton2",
       "type": "tbCarton",
-      "x": 3,
-      "z": 1,
+      "x": 5,
+      "z": 4,
       "turn": 0,
-      "on": null,
+      "on": "crate7",
       "tags": [
         "swap"
       ],
@@ -258,9 +260,70 @@
       "colourway": "violet"
     },
     {
+      "id": "crate8",
+      "type": "crate",
+      "x": 6,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "skCratePink1",
+      "type": "skCratePink",
+      "x": 6,
+      "z": 4,
+      "turn": 0,
+      "on": "crate8",
+      "tags": [
+        "surface"
+      ],
+      "flags": {},
+      "colourway": "mallTeal"
+    },
+    {
+      "id": "crate9",
+      "type": "crate",
+      "x": 7,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      },
+      "colourway": "mustardPanel"
+    },
+    {
+      "id": "sdCase4",
+      "type": "sdCase",
+      "x": 7,
+      "z": 4,
+      "turn": 0,
+      "on": "crate9",
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "teal"
+    },
+    {
       "id": "grVending1",
       "type": "grVending",
-      "x": 4,
+      "x": 7,
       "z": 0,
       "turn": 0,
       "on": null,
@@ -277,7 +340,7 @@
       "id": "grLockers1",
       "type": "grLockers",
       "x": 0,
-      "z": 2,
+      "z": 5,
       "turn": 1,
       "on": null,
       "tags": [
@@ -290,8 +353,8 @@
     {
       "id": "grWorkbench1",
       "type": "grWorkbench",
-      "x": 8,
-      "z": 2,
+      "x": 14,
+      "z": 3,
       "turn": 3,
       "on": null,
       "tags": [
@@ -303,8 +366,8 @@
     {
       "id": "mnBrick1",
       "type": "mnBrick",
-      "x": 9,
-      "z": 2,
+      "x": 15,
+      "z": 3,
       "turn": 0,
       "on": "grWorkbench1",
       "tags": [
@@ -318,8 +381,8 @@
     {
       "id": "mnLoose1",
       "type": "mnLoose",
-      "x": 8,
-      "z": 3,
+      "x": 14,
+      "z": 4,
       "turn": 0,
       "on": "grWorkbench1",
       "tags": [
@@ -333,8 +396,8 @@
     {
       "id": "mnBundle1",
       "type": "mnBundle",
-      "x": 9,
-      "z": 4,
+      "x": 15,
+      "z": 5,
       "turn": 0,
       "on": "grWorkbench1",
       "tags": [
@@ -348,8 +411,8 @@
     {
       "id": "sgTapeBox1",
       "type": "sgTapeBox",
-      "x": 8,
-      "z": 5,
+      "x": 14,
+      "z": 6,
       "turn": 3,
       "on": "grWorkbench1",
       "tags": [
@@ -363,8 +426,8 @@
     {
       "id": "apOfficeChair1",
       "type": "apOfficeChair",
-      "x": 7,
-      "z": 3,
+      "x": 13,
+      "z": 4,
       "turn": 1,
       "on": null,
       "tags": [
@@ -376,8 +439,8 @@
     {
       "id": "apFiler1",
       "type": "apFiler",
-      "x": 9,
-      "z": 7,
+      "x": 15,
+      "z": 10,
       "turn": 3,
       "on": null,
       "tags": [
@@ -394,7 +457,7 @@
       "id": "skBox2",
       "type": "skBox",
       "x": 4,
-      "z": 4,
+      "z": 9,
       "turn": 0,
       "on": null,
       "tags": [
@@ -408,7 +471,7 @@
       "id": "sdCase5",
       "type": "sdCase",
       "x": 5,
-      "z": 4,
+      "z": 9,
       "turn": 0,
       "on": null,
       "tags": [
@@ -423,7 +486,7 @@
       "id": "sdCase6",
       "type": "sdCase",
       "x": 5,
-      "z": 3,
+      "z": 8,
       "turn": 0,
       "on": null,
       "tags": [
@@ -438,7 +501,7 @@
       "id": "tbCarton3",
       "type": "tbCarton",
       "x": 4,
-      "z": 3,
+      "z": 8,
       "turn": 0,
       "on": null,
       "tags": [
@@ -450,25 +513,10 @@
       "colourway": "tangerine"
     },
     {
-      "id": "sdCan1",
-      "type": "sdCan",
-      "x": 3,
-      "z": 4,
-      "turn": 0,
-      "on": null,
-      "tags": [
-        "swap"
-      ],
-      "flags": {
-        "alt": false
-      },
-      "colourway": "limeGold"
-    },
-    {
       "id": "sdBottle2L1",
       "type": "sdBottle2L",
       "x": 6,
-      "z": 5,
+      "z": 9,
       "turn": 0,
       "on": null,
       "tags": [
@@ -482,8 +530,8 @@
     {
       "id": "dc_spill1",
       "type": "dc_spill",
-      "x": 3,
-      "z": 5,
+      "x": 7,
+      "z": 8,
       "turn": 0,
       "on": null,
       "tags": [],
@@ -492,22 +540,8 @@
     {
       "id": "tbCigButt1",
       "type": "tbCigButt",
-      "x": 7,
+      "x": 11,
       "z": 2,
-      "turn": 0,
-      "on": null,
-      "tags": [
-        "swap"
-      ],
-      "flags": {
-        "alt": false
-      }
-    },
-    {
-      "id": "sdCanCrushed1",
-      "type": "sdCanCrushed",
-      "x": 2,
-      "z": 6,
       "turn": 0,
       "on": null,
       "tags": [
@@ -521,7 +555,23 @@
       "id": "skPendant1",
       "type": "skPendant",
       "x": 5,
-      "z": 3,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "mustardPanel"
+    },
+    {
+      "id": "skPendant2",
+      "type": "skPendant",
+      "x": 11,
+      "z": 6,
       "turn": 0,
       "on": null,
       "tags": [
@@ -536,8 +586,8 @@
     {
       "id": "apNoticeBoard1",
       "type": "apNoticeBoard",
-      "x": 9,
-      "z": 5,
+      "x": 15,
+      "z": 8,
       "turn": 3,
       "on": null,
       "tags": [
@@ -549,7 +599,7 @@
     {
       "id": "apKeyBoard1",
       "type": "apKeyBoard",
-      "x": 9,
+      "x": 15,
       "z": 0,
       "turn": 0,
       "on": null,
@@ -560,23 +610,11 @@
     {
       "id": "dc_crack1",
       "type": "dc_crack",
-      "x": 6,
+      "x": 10,
       "z": 0,
       "turn": 0,
       "on": null,
       "tags": [],
-      "flags": {}
-    },
-    {
-      "id": "skPoster_bolt1",
-      "type": "skPoster_bolt",
-      "x": 0,
-      "z": 7,
-      "turn": 1,
-      "on": null,
-      "tags": [
-        "readable"
-      ],
       "flags": {}
     }
   ]

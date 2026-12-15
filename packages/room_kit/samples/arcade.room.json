@@ -1,0 +1,709 @@
+{
+  "kind": "room",
+  "version": 3,
+  "name": "Arcade",
+  "width": 40,
+  "depth": 28,
+  "cell": 0.5,
+  "height": 3.2,
+  "floor": "pkRubber",
+  "walls": "pkPaperStars",
+  "ceiling": "phBoardCeiling",
+  "openings": [
+    {
+      "id": "door1",
+      "kind": "door",
+      "wall": "left",
+      "at": 22,
+      "width": 2,
+      "style": "porthole",
+      "open": false,
+      "swing": "in",
+      "hinge": "left"
+    }
+  ],
+  "objects": [
+    {
+      "id": "grArcade1",
+      "type": "grArcade",
+      "x": 4,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "grArcadeAlt1",
+      "type": "grArcadeAlt",
+      "x": 6,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "acUprightBlank1",
+      "type": "acUprightBlank",
+      "x": 8,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "grapeSoda"
+    },
+    {
+      "id": "grArcade2",
+      "type": "grArcade",
+      "x": 10,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "bubblegum"
+    },
+    {
+      "id": "grArcadeAlt2",
+      "type": "grArcadeAlt",
+      "x": 12,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "tangerine"
+    },
+    {
+      "id": "acUprightBlank2",
+      "type": "acUprightBlank",
+      "x": 14,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "cherryCola"
+    },
+    {
+      "id": "grArcade3",
+      "type": "grArcade",
+      "x": 16,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "mustardPanel"
+    },
+    {
+      "id": "grArcadeAlt3",
+      "type": "grArcadeAlt",
+      "x": 18,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "rustSky"
+    },
+    {
+      "id": "acUprightBlank3",
+      "type": "acUprightBlank",
+      "x": 20,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "mustardPanel"
+    },
+    {
+      "id": "grVending1",
+      "type": "grVending",
+      "x": 30,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "cyanNavy"
+    },
+    {
+      "id": "grVending2",
+      "type": "grVending",
+      "x": 32,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "tangerine"
+    },
+    {
+      "id": "skStool1",
+      "type": "skStool",
+      "x": 5,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {},
+      "colourway": "bubblegum"
+    },
+    {
+      "id": "skStool2",
+      "type": "skStool",
+      "x": 9,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {},
+      "colourway": "mustardPanel"
+    },
+    {
+      "id": "skStool3",
+      "type": "skStool",
+      "x": 15,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {},
+      "colourway": "cyanNavy"
+    },
+    {
+      "id": "skStool4",
+      "type": "skStool",
+      "x": 21,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {},
+      "colourway": "bubblegum"
+    },
+    {
+      "id": "grArcadeAlt4",
+      "type": "grArcadeAlt",
+      "x": 12,
+      "z": 9,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "light",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "mustardPanel"
+    },
+    {
+      "id": "grArcade4",
+      "type": "grArcade",
+      "x": 14,
+      "z": 9,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "light",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "grapeSoda"
+    },
+    {
+      "id": "acUprightBlank4",
+      "type": "acUprightBlank",
+      "x": 16,
+      "z": 9,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "light",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "grArcade5",
+      "type": "grArcade",
+      "x": 18,
+      "z": 9,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "light",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "grArcadeAlt5",
+      "type": "grArcadeAlt",
+      "x": 20,
+      "z": 9,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "light",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "tangerine"
+    },
+    {
+      "id": "grArcadeAlt6",
+      "type": "grArcadeAlt",
+      "x": 12,
+      "z": 11,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "tangerine"
+    },
+    {
+      "id": "grArcade6",
+      "type": "grArcade",
+      "x": 14,
+      "z": 11,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "acUprightBlank5",
+      "type": "acUprightBlank",
+      "x": 16,
+      "z": 11,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "grArcade7",
+      "type": "grArcade",
+      "x": 18,
+      "z": 11,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "grapeSoda"
+    },
+    {
+      "id": "grArcadeAlt7",
+      "type": "grArcadeAlt",
+      "x": 20,
+      "z": 11,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "mustardPanel"
+    },
+    {
+      "id": "acDriverTealBlank1",
+      "type": "acDriverTealBlank",
+      "x": 0,
+      "z": 6,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "light",
+        "seat",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "acDriverBurgundyBlank1",
+      "type": "acDriverBurgundyBlank",
+      "x": 0,
+      "z": 8,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "light",
+        "seat",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "acDriverTealBlank2",
+      "type": "acDriverTealBlank",
+      "x": 0,
+      "z": 13,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "light",
+        "seat",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "tangerine"
+    },
+    {
+      "id": "acDriverBurgundyBlank2",
+      "type": "acDriverBurgundyBlank",
+      "x": 0,
+      "z": 15,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "light",
+        "seat",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "cyanNavy"
+    },
+    {
+      "id": "acBikeYellowBlank1",
+      "type": "acBikeYellowBlank",
+      "x": 36,
+      "z": 5,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "light",
+        "seat",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "acBikeBlueBlank1",
+      "type": "acBikeBlueBlank",
+      "x": 36,
+      "z": 7,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "light",
+        "seat",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "grapeSoda"
+    },
+    {
+      "id": "acPodBlueBlank1",
+      "type": "acPodBlueBlank",
+      "x": 36,
+      "z": 11,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "light",
+        "seat",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "acPodRedBlank1",
+      "type": "acPodRedBlank",
+      "x": 36,
+      "z": 15,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "light",
+        "seat",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "acSimBlank1",
+      "type": "acSimBlank",
+      "x": 33,
+      "z": 21,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "light",
+        "seat",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "cyanNavy"
+    },
+    {
+      "id": "acStanchions1",
+      "type": "acStanchions",
+      "x": 29,
+      "z": 20,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "cherryCola"
+    },
+    {
+      "id": "acStanchions2",
+      "type": "acStanchions",
+      "x": 29,
+      "z": 24,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "cherryCola"
+    },
+    {
+      "id": "mnCoins1",
+      "type": "mnCoins",
+      "x": 7,
+      "z": 3,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "copper"
+    },
+    {
+      "id": "sdCanOpen1",
+      "type": "sdCanOpen",
+      "x": 19,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "limeGold"
+    },
+    {
+      "id": "tbCigButt1",
+      "type": "tbCigButt",
+      "x": 26,
+      "z": 14,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "dc_spill1",
+      "type": "dc_spill",
+      "x": 22,
+      "z": 18,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "grLights1",
+      "type": "grLights",
+      "x": 4,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "bubblegum"
+    },
+    {
+      "id": "grLights2",
+      "type": "grLights",
+      "x": 12,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "mallTeal"
+    },
+    {
+      "id": "grLights3",
+      "type": "grLights",
+      "x": 20,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "rustSky"
+    }
+  ]
+}

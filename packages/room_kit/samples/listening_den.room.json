@@ -2,8 +2,8 @@
   "kind": "room",
   "version": 3,
   "name": "Listening den",
-  "width": 8,
-  "depth": 7,
+  "width": 14,
+  "depth": 11,
   "cell": 0.5,
   "height": 2.4,
   "floor": "phBoardFloor",
@@ -13,13 +13,13 @@
     {
       "id": "door1",
       "kind": "door",
-      "wall": "right",
-      "at": 4,
+      "wall": "back",
+      "at": 11,
       "width": 2,
       "style": "slatted",
       "open": false,
       "swing": "in",
-      "hinge": "left"
+      "hinge": "right"
     },
     {
       "id": "window1",
@@ -34,8 +34,8 @@
     {
       "id": "skRug1",
       "type": "skRug",
-      "x": 2,
-      "z": 2,
+      "x": 4,
+      "z": 3,
       "turn": 0,
       "on": null,
       "tags": [],
@@ -45,7 +45,7 @@
     {
       "id": "skBookcase1",
       "type": "skBookcase",
-      "x": 1,
+      "x": 2,
       "z": 0,
       "turn": 0,
       "on": null,
@@ -58,7 +58,7 @@
     {
       "id": "ctSpeakers1",
       "type": "ctSpeakers",
-      "x": 1,
+      "x": 2,
       "z": 0,
       "turn": 0,
       "on": "skBookcase1",
@@ -69,7 +69,7 @@
     {
       "id": "crate1",
       "type": "crate",
-      "x": 2,
+      "x": 3,
       "z": 0,
       "turn": 0,
       "on": null,
@@ -85,7 +85,7 @@
     {
       "id": "agHifiStack1",
       "type": "agHifiStack",
-      "x": 2,
+      "x": 3,
       "z": 0,
       "turn": 0,
       "on": "crate1",
@@ -99,7 +99,7 @@
     {
       "id": "vrTurntable1",
       "type": "vrTurntable",
-      "x": 3,
+      "x": 4,
       "z": 0,
       "turn": 0,
       "on": null,
@@ -114,7 +114,7 @@
     {
       "id": "crate2",
       "type": "crate",
-      "x": 4,
+      "x": 5,
       "z": 0,
       "turn": 0,
       "on": null,
@@ -130,7 +130,7 @@
     {
       "id": "vtReelDeck1",
       "type": "vtReelDeck",
-      "x": 4,
+      "x": 5,
       "z": 0,
       "turn": 0,
       "on": "crate2",
@@ -145,7 +145,7 @@
     {
       "id": "skBookcase2",
       "type": "skBookcase",
-      "x": 5,
+      "x": 6,
       "z": 0,
       "turn": 0,
       "on": null,
@@ -158,7 +158,7 @@
     {
       "id": "vtValveRadio1",
       "type": "vtValveRadio",
-      "x": 5,
+      "x": 6,
       "z": 0,
       "turn": 0,
       "on": "skBookcase2",
@@ -173,7 +173,7 @@
     {
       "id": "sgCdTower1",
       "type": "sgCdTower",
-      "x": 6,
+      "x": 7,
       "z": 0,
       "turn": 0,
       "on": null,
@@ -225,12 +225,38 @@
       "colourway": "cyanNavy"
     },
     {
+      "id": "skBookcase6",
+      "type": "skBookcase",
+      "x": 0,
+      "z": 4,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {},
+      "colourway": "cyanNavy"
+    },
+    {
+      "id": "skBookcase7",
+      "type": "skBookcase",
+      "x": 0,
+      "z": 5,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {},
+      "colourway": "cyanNavy"
+    },
+    {
       "id": "skPlant1",
       "type": "skPlant",
       "x": 0,
-      "z": 3,
+      "z": 5,
       "turn": 1,
-      "on": "skBookcase5",
+      "on": "skBookcase7",
       "tags": [],
       "flags": {}
     },
@@ -267,8 +293,8 @@
     {
       "id": "skBeanbagLeather1",
       "type": "skBeanbagLeather",
-      "x": 2,
-      "z": 3,
+      "x": 4,
+      "z": 4,
       "turn": 2,
       "on": null,
       "tags": [
@@ -280,8 +306,8 @@
     {
       "id": "skBeanbagClub1",
       "type": "skBeanbagClub",
-      "x": 5,
-      "z": 2,
+      "x": 8,
+      "z": 3,
       "turn": 2,
       "on": null,
       "tags": [
@@ -293,8 +319,8 @@
     {
       "id": "crate3",
       "type": "crate",
-      "x": 5,
-      "z": 4,
+      "x": 7,
+      "z": 5,
       "turn": 0,
       "on": null,
       "tags": [
@@ -310,8 +336,8 @@
     {
       "id": "skConeLamp1",
       "type": "skConeLamp",
-      "x": 5,
-      "z": 4,
+      "x": 7,
+      "z": 5,
       "turn": 0,
       "on": "crate3",
       "tags": [
@@ -324,9 +350,96 @@
       "colourway": "mustardPanel"
     },
     {
+      "id": "grSofa1",
+      "type": "grSofa",
+      "x": 12,
+      "z": 3,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {},
+      "colourway": "tangerine"
+    },
+    {
+      "id": "skCratePink1",
+      "type": "skCratePink",
+      "x": 10,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {},
+      "colourway": "grapeSoda"
+    },
+    {
+      "id": "tpCdStack1",
+      "type": "tpCdStack",
+      "x": 10,
+      "z": 5,
+      "turn": 0,
+      "on": "skCratePink1",
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "smoke"
+    },
+    {
+      "id": "crate4",
+      "type": "crate",
+      "x": 13,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "ctWalkman1",
+      "type": "ctWalkman",
+      "x": 13,
+      "z": 0,
+      "turn": 0,
+      "on": "crate4",
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "clearIce"
+    },
+    {
+      "id": "sgTapeBox1",
+      "type": "sgTapeBox",
+      "x": 13,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "grey"
+    },
+    {
       "id": "vrRecordSleeve1",
       "type": "vrRecordSleeve",
-      "x": 3,
+      "x": 4,
       "z": 1,
       "turn": 0,
       "on": null,
@@ -341,7 +454,7 @@
     {
       "id": "vrInnerPaper1",
       "type": "vrInnerPaper",
-      "x": 4,
+      "x": 5,
       "z": 1,
       "turn": 0,
       "on": null,
@@ -356,7 +469,7 @@
     {
       "id": "vrRecord1",
       "type": "vrRecord",
-      "x": 2,
+      "x": 3,
       "z": 2,
       "turn": 0,
       "on": null,
@@ -369,24 +482,10 @@
       "colourway": "bone"
     },
     {
-      "id": "vrRecordSleeve2",
-      "type": "vrRecordSleeve",
-      "x": 4,
-      "z": 6,
-      "turn": 0,
-      "on": null,
-      "tags": [
-        "swap"
-      ],
-      "flags": {
-        "alt": true
-      }
-    },
-    {
       "id": "vrSingle1",
       "type": "vrSingle",
       "x": 2,
-      "z": 6,
+      "z": 7,
       "turn": 0,
       "on": null,
       "tags": [
@@ -400,8 +499,8 @@
     {
       "id": "sdGlass1",
       "type": "sdGlass",
-      "x": 5,
-      "z": 5,
+      "x": 9,
+      "z": 6,
       "turn": 0,
       "on": null,
       "tags": [
@@ -415,8 +514,8 @@
     {
       "id": "sdGlass2",
       "type": "sdGlass",
-      "x": 1,
-      "z": 3,
+      "x": 3,
+      "z": 5,
       "turn": 0,
       "on": null,
       "tags": [
@@ -430,8 +529,8 @@
     {
       "id": "skPendant1",
       "type": "skPendant",
-      "x": 3,
-      "z": 3,
+      "x": 5,
+      "z": 4,
       "turn": 0,
       "on": null,
       "tags": [
@@ -444,9 +543,25 @@
       "colourway": "mustardPanel"
     },
     {
+      "id": "skPendant2",
+      "type": "skPendant",
+      "x": 11,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "mustardPanel"
+    },
+    {
       "id": "skPoster_bridge1",
       "type": "skPoster_bridge",
-      "x": 7,
+      "x": 9,
       "z": 0,
       "turn": 0,
       "on": null,
@@ -459,7 +574,7 @@
       "id": "skPoster_flame1",
       "type": "skPoster_flame",
       "x": 0,
-      "z": 5,
+      "z": 7,
       "turn": 1,
       "on": null,
       "tags": [
@@ -470,8 +585,8 @@
     {
       "id": "skPoster_cat1",
       "type": "skPoster_cat",
-      "x": 7,
-      "z": 3,
+      "x": 13,
+      "z": 4,
       "turn": 3,
       "on": null,
       "tags": [

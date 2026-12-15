@@ -1,6 +1,7 @@
 // The five showcase rooms (showcase_rooms.dart), each on a sheet of its
-// own: four views round it with the walls on the camera's side cut away,
-// in the PS1 look, drawn at twice the size, with its triangle count.
+// own, drawn at twice the size with its triangle count: the whole room
+// from two sides (clean, and the PS1 look) and two closer views of its
+// corners (clean), the walls on the camera's side cut away.
 //
 //   flutter test tool/showcase_sheet_test.dart --dart-define=OUT=/some/dir
 //   flutter test tool/showcase_sheet_test.dart --dart-define=ROOM=2
@@ -79,6 +80,48 @@ Camera _camera(
   return c;
 }
 
+/// A camera [dist] metres from cell ([x], [z]) of [d] (0.6 m up), at
+/// [yaw] round it and [pitch] down.
+Camera _close(
+  RoomDesign d,
+  double x,
+  double z,
+  double yaw,
+  double pitch,
+  double dist,
+) {
+  final c = Camera(yaw: yaw, pitch: pitch, fov: 50, near: 0.05);
+  final (cx, cz) = d.cellCentre(x, z);
+  c.position = Vector3(cx, 0.6, cz) - c.forward * dist;
+  return c;
+}
+
+/// Each room's two close views: (what, cell x, cell z, yaw, pitch,
+/// metres back).
+const _closeViews =
+    <String, List<(String, double, double, double, double, double)>>{
+      'Teen bedroom, 1999': [
+        ('the bed and the desk', 4, 1, 0.4, -0.36, 4),
+        ('the TV corner', 9.5, 5, -2.1, -0.42, 3.6),
+      ],
+      'Listening den': [
+        ('the music wall', 4, 1.5, 0.25, -0.4, 3.6),
+        ('the chairs and the sofa', 9, 5, -0.6, -0.45, 4.2),
+      ],
+      'Corner shop stock room': [
+        ('the stock and the aisles', 5, 3, 0.45, -0.45, 5),
+        ('the bench and the delivery', 11, 7, -0.7, -0.45, 5),
+      ],
+      'Tin garage hangout': [
+        ('the hangout', 3, 3, 0.6, -0.42, 4.4),
+        ('the bench and the bay', 11, 3, -0.45, -0.42, 5),
+      ],
+      'Arcade': [
+        ('the back row', 11, 3, 0.25, -0.32, 8),
+        ('the drivers and the island', 9, 11, 1.0, -0.38, 9),
+      ],
+    };
+
 Scene _scene() => Scene(
   sky: _bg,
   ambient: 0xFF6A6C74,
@@ -96,12 +139,6 @@ void main() {
     await _fonts();
     Directory(out).createSync(recursive: true);
     const cw = 640.0, ch = 480.0, ratio = 2.0, head = 40.0;
-    final views = [
-      ('from the front left', 0.6, -0.5, 1.0),
-      ('from the front right', -0.6, -0.5, 1.0),
-      ('from the back right', -2.5, -0.55, 1.0),
-      ('close, low', 0.25, -0.32, 1.45),
-    ];
     final renderer = Renderer();
     for (final (i, d) in showcaseRooms.indexed) {
       if (only >= 0 && i != only) continue;
@@ -124,8 +161,25 @@ void main() {
         10,
         size: 18,
       );
-      for (final (v, (name, yaw, pitch, zoom)) in views.indexed) {
-        final cam = _camera(d, yaw, pitch, cw / ch, zoom);
+      final views = [
+        (
+          'whole room, clean',
+          _camera(d, 0.6, -0.55, cw / ch, 1),
+          RenderOptions.clean,
+        ),
+        (
+          'whole room, PS1 look',
+          _camera(d, -0.6, -0.55, cw / ch, 1),
+          RenderOptions(),
+        ),
+        for (final (what, x, z, yaw, pitch, dist) in _closeViews[d.name]!)
+          (
+            '$what, clean',
+            _close(d, x, z, yaw, pitch, dist),
+            RenderOptions.clean,
+          ),
+      ];
+      for (final (v, (name, cam, look)) in views.indexed) {
         final view = await instantiateRoom(buildRoomModel(d));
         view.cutaway(cam.forward);
         final scene = _scene()..root.add(view.root);
@@ -139,7 +193,7 @@ void main() {
           const ui.Size(cw, ch),
           scene,
           cam,
-          RenderOptions(),
+          look,
           pixelRatio: ratio,
         );
         canvas.restore();

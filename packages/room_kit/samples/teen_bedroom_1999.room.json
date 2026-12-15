@@ -2,8 +2,8 @@
   "kind": "room",
   "version": 3,
   "name": "Teen bedroom, 1999",
-  "width": 10,
-  "depth": 9,
+  "width": 12,
+  "depth": 10,
   "cell": 0.5,
   "height": 2.5,
   "floor": "pkCarpet",
@@ -14,7 +14,7 @@
       "id": "door1",
       "kind": "door",
       "wall": "back",
-      "at": 7,
+      "at": 9,
       "width": 2,
       "style": "entry",
       "open": false,
@@ -34,7 +34,7 @@
     {
       "id": "skRug1",
       "type": "skRug",
-      "x": 4,
+      "x": 5,
       "z": 3,
       "turn": 0,
       "on": null,
@@ -86,137 +86,6 @@
       "colourway": "clearGrape"
     },
     {
-      "id": "skDoorDesk1",
-      "type": "skDoorDesk",
-      "x": 3,
-      "z": 0,
-      "turn": 0,
-      "on": null,
-      "tags": [
-        "surface"
-      ],
-      "flags": {}
-    },
-    {
-      "id": "skConeLamp1",
-      "type": "skConeLamp",
-      "x": 3,
-      "z": 0,
-      "turn": 0,
-      "on": "skDoorDesk1",
-      "tags": [
-        "light"
-      ],
-      "state": "on",
-      "flags": {
-        "on": true
-      },
-      "colourway": "limeVinyl"
-    },
-    {
-      "id": "ctAllInOne1",
-      "type": "ctAllInOne",
-      "x": 4,
-      "z": 0,
-      "turn": 0,
-      "on": "skDoorDesk1",
-      "tags": [
-        "swap"
-      ],
-      "flags": {
-        "alt": false
-      },
-      "colourway": "clearBlueberry"
-    },
-    {
-      "id": "tpSlimCase1",
-      "type": "tpSlimCase",
-      "x": 6,
-      "z": 1,
-      "turn": 0,
-      "on": "skDoorDesk1",
-      "tags": [
-        "swap"
-      ],
-      "flags": {
-        "alt": false
-      },
-      "colourway": "aqua"
-    },
-    {
-      "id": "skChair1",
-      "type": "skChair",
-      "x": 4,
-      "z": 2,
-      "turn": 2,
-      "on": null,
-      "tags": [
-        "seat"
-      ],
-      "flags": {}
-    },
-    {
-      "id": "skCratePink1",
-      "type": "skCratePink",
-      "x": 9,
-      "z": 3,
-      "turn": 0,
-      "on": null,
-      "tags": [
-        "surface"
-      ],
-      "flags": {}
-    },
-    {
-      "id": "skCrt1",
-      "type": "skCrt",
-      "x": 9,
-      "z": 3,
-      "turn": 3,
-      "on": "skCratePink1",
-      "tags": [
-        "light"
-      ],
-      "state": "on",
-      "flags": {
-        "on": true
-      },
-      "colourway": "putty"
-    },
-    {
-      "id": "skConsole1",
-      "type": "skConsole",
-      "x": 8,
-      "z": 4,
-      "turn": 3,
-      "on": null,
-      "tags": [],
-      "flags": {}
-    },
-    {
-      "id": "skGamepad1",
-      "type": "skGamepad",
-      "x": 7,
-      "z": 5,
-      "turn": 3,
-      "on": null,
-      "tags": [],
-      "flags": {}
-    },
-    {
-      "id": "skBeanbagRing1",
-      "type": "skBeanbagRing",
-      "x": 4,
-      "z": 4,
-      "turn": 1,
-      "on": null,
-      "tags": [
-        "seat"
-      ],
-      "flags": {},
-      "colourway": "pinkTeal"
-    },
-    {
       "id": "sgCdAcrylic1",
       "type": "sgCdAcrylic",
       "x": 2,
@@ -232,10 +101,154 @@
       "colourway": "pink"
     },
     {
+      "id": "skDoorDesk1",
+      "type": "skDoorDesk",
+      "x": 4,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skConeLamp1",
+      "type": "skConeLamp",
+      "x": 4,
+      "z": 0,
+      "turn": 0,
+      "on": "skDoorDesk1",
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "limeVinyl"
+    },
+    {
+      "id": "ctAllInOne1",
+      "type": "ctAllInOne",
+      "x": 5,
+      "z": 0,
+      "turn": 0,
+      "on": "skDoorDesk1",
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "clearBlueberry"
+    },
+    {
+      "id": "tpSlimCase1",
+      "type": "tpSlimCase",
+      "x": 7,
+      "z": 1,
+      "turn": 0,
+      "on": "skDoorDesk1",
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "aqua"
+    },
+    {
+      "id": "skChair1",
+      "type": "skChair",
+      "x": 5,
+      "z": 2,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skCratePink1",
+      "type": "skCratePink",
+      "x": 11,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skCrt1",
+      "type": "skCrt",
+      "x": 11,
+      "z": 4,
+      "turn": 3,
+      "on": "skCratePink1",
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "putty"
+    },
+    {
+      "id": "skConsole1",
+      "type": "skConsole",
+      "x": 10,
+      "z": 5,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skGamepad1",
+      "type": "skGamepad",
+      "x": 9,
+      "z": 6,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skBeanbagRing1",
+      "type": "skBeanbagRing",
+      "x": 6,
+      "z": 4,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {},
+      "colourway": "pinkTeal"
+    },
+    {
+      "id": "skBeanbagPear1",
+      "type": "skBeanbagPear",
+      "x": 8,
+      "z": 7,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {},
+      "colourway": "acidLime"
+    },
+    {
       "id": "agBoomBall1",
       "type": "agBoomBall",
       "x": 2,
-      "z": 4,
+      "z": 5,
       "turn": 1,
       "on": null,
       "tags": [
@@ -245,24 +258,10 @@
       "colourway": "limePurple"
     },
     {
-      "id": "tpJewelCase1",
-      "type": "tpJewelCase",
-      "x": 3,
-      "z": 5,
-      "turn": 0,
-      "on": null,
-      "tags": [
-        "swap"
-      ],
-      "flags": {
-        "alt": false
-      }
-    },
-    {
       "id": "tpCassette1",
       "type": "tpCassette",
       "x": 3,
-      "z": 3,
+      "z": 4,
       "turn": 0,
       "on": null,
       "tags": [
@@ -273,9 +272,9 @@
       }
     },
     {
-      "id": "sdCanOpen1",
-      "type": "sdCanOpen",
-      "x": 6,
+      "id": "tpJewelCase1",
+      "type": "tpJewelCase",
+      "x": 3,
       "z": 6,
       "turn": 0,
       "on": null,
@@ -284,23 +283,7 @@
       ],
       "flags": {
         "alt": false
-      },
-      "colourway": "tangerine"
-    },
-    {
-      "id": "sdCanCrushed1",
-      "type": "sdCanCrushed",
-      "x": 7,
-      "z": 7,
-      "turn": 0,
-      "on": null,
-      "tags": [
-        "swap"
-      ],
-      "flags": {
-        "alt": false
-      },
-      "colourway": "tangerine"
+      }
     },
     {
       "id": "skBookcase1",
@@ -354,7 +337,7 @@
       "id": "skHoodie1",
       "type": "skHoodie",
       "x": 2,
-      "z": 6,
+      "z": 8,
       "turn": 0,
       "on": null,
       "tags": [],
@@ -364,7 +347,7 @@
       "id": "skSocks1",
       "type": "skSocks",
       "x": 6,
-      "z": 7,
+      "z": 8,
       "turn": 0,
       "on": null,
       "tags": [],
@@ -373,17 +356,47 @@
     {
       "id": "skTee1",
       "type": "skTee",
-      "x": 8,
-      "z": 2,
+      "x": 9,
+      "z": 3,
       "turn": 0,
       "on": null,
       "tags": [],
       "flags": {}
     },
     {
+      "id": "sdCanOpen1",
+      "type": "sdCanOpen",
+      "x": 7,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "tangerine"
+    },
+    {
+      "id": "sdCanCrushed1",
+      "type": "sdCanCrushed",
+      "x": 10,
+      "z": 8,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "tangerine"
+    },
+    {
       "id": "skPendant1",
       "type": "skPendant",
-      "x": 4,
+      "x": 6,
       "z": 4,
       "turn": 0,
       "on": null,
@@ -436,7 +449,7 @@
     {
       "id": "skPoster_cat1",
       "type": "skPoster_cat",
-      "x": 9,
+      "x": 11,
       "z": 0,
       "turn": 0,
       "on": null,
@@ -446,19 +459,9 @@
       "flags": {}
     },
     {
-      "id": "skSticker_sun1",
-      "type": "skSticker_sun",
-      "x": 9,
-      "z": 6,
-      "turn": 3,
-      "on": null,
-      "tags": [],
-      "flags": {}
-    },
-    {
       "id": "skPoster_star1",
       "type": "skPoster_star",
-      "x": 9,
+      "x": 11,
       "z": 1,
       "turn": 3,
       "on": null,
@@ -470,7 +473,7 @@
     {
       "id": "skPoster_bolt1",
       "type": "skPoster_bolt",
-      "x": 9,
+      "x": 11,
       "z": 3,
       "turn": 3,
       "on": null,
@@ -482,8 +485,18 @@
     {
       "id": "dc_stickers1",
       "type": "dc_stickers",
-      "x": 9,
-      "z": 4,
+      "x": 11,
+      "z": 6,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skSticker_sun1",
+      "type": "skSticker_sun",
+      "x": 11,
+      "z": 8,
       "turn": 3,
       "on": null,
       "tags": [],
@@ -493,7 +506,7 @@
       "id": "skPoster_bridge1",
       "type": "skPoster_bridge",
       "x": 2,
-      "z": 8,
+      "z": 9,
       "turn": 2,
       "on": null,
       "tags": [
@@ -505,7 +518,7 @@
       "id": "skPoster_flame1",
       "type": "skPoster_flame",
       "x": 5,
-      "z": 8,
+      "z": 9,
       "turn": 2,
       "on": null,
       "tags": [
@@ -516,8 +529,8 @@
     {
       "id": "skSticker_alien1",
       "type": "skSticker_alien",
-      "x": 7,
-      "z": 8,
+      "x": 8,
+      "z": 9,
       "turn": 2,
       "on": null,
       "tags": [],
