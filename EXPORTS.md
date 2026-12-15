@@ -10,7 +10,9 @@ rule plus where the creators disagree.
 Tests that hold the character side to it:
 `packages/character_kit/test/export_contract_test.dart`,
 `attach_points_test.dart`, `equipment_export_test.dart`,
-`packages/ride_kit/test/glb_export_test.dart`.
+`packages/ride_kit/test/glb_export_test.dart`; forward on rides and
+vehicles: `packages/ride_kit/test/forward_test.dart`,
+`packages/vehicle_kit/test/forward_test.dart`.
 
 ## 1. File format
 
@@ -31,10 +33,10 @@ Tests that hold the character side to it:
 |------|-------|--------|
 | Units | metres, real size, scale 1 (a can is 12 cm, a kart about 2 m) | `gltf_export.dart:504` |
 | Up | +Y, always | `gltf_export.dart:505` |
-| Handedness | glTF's: right-handed. Facing +Z, its left is +X; facing +X, its right is +Z | `packages/character_kit/lib/src/facet/attach_points.dart:1` doc, `packages/car_kit/lib/src/model.dart:159` |
+| Handedness | glTF's: right-handed. Facing +Z, its left is +X and its right -X | `packages/character_kit/lib/src/facet/attach_points.dart:1` doc |
 | Ground | the thing stands on y = 0 (soles, wheels, an item's base, a room's floor) | `packages/ride_kit/lib/src/skateboard/spec.dart:12`, `car_kit/lib/src/model.dart:160` |
 | Origin x/z | characters: the vertical through x = z = 0 (the capsule's axis); rooms: centred on x = z = 0; cars: length centred on x = 0 | `gltf_export.dart:507`, `packages/room_kit/lib/src/build.dart:62`, `car_kit/lib/src/mounts.dart:8` |
-| Forward | written in file extras `forward` (see the table below; they differ by creator) | |
+| Forward | **+Z for every creator**, written in file extras `forward` (see the table below). Rides, vehicles and cars are built nose +X in their kits and turned a quarter turn about +Y on the way out (`turnNoseXToZ`: +X becomes +Z, +Z becomes -X); points, boxes, wheel axles and directions in the file turn with them. The in-app models are not turned | `packages/character_kit/lib/src/facet/export_size.dart:81` |
 
 Forward by creator, as written today:
 
@@ -46,9 +48,9 @@ Forward by creator, as written today:
 | Item (potion, key, coin, gem) | label / face +Z | `front: '+Z'` | `packages/item_kit/lib/src/item_json.dart:40,55` |
 | Weapon (sword, vape) | blade +Z (the `grip_R` frame) | `forward: '+Z'` | `packages/character_kit/lib/src/facet/gear_glb_export.dart:184` |
 | Shield | face +X (the `shield_L` frame) | `forward: '+X'` | `gear_glb_export.dart:184` |
-| Ride (skateboard...) | nose +X, rider faces +Z | `forward: '+X'` | `ride_kit/lib/src/glb_export.dart:201` |
-| Vehicle | +X, right side +Z | `forward: '+X'` | `packages/vehicle_kit/lib/src/vehicle_json.dart:22` |
-| Car (car_kit) | +X, right side +Z | no .glb yet | `car_kit/lib/src/model.dart:159`, `apps/character_creator/lib/src/cars/car_home.dart:420` |
+| Ride (skateboard...) | nose +Z, a rider stands across it facing -X; wheel axles along X | `forward: '+Z'` | `ride_kit/lib/src/glb_export.dart:219` |
+| Vehicle | nose +Z, right side -X; wheel axles along X | `forward: '+Z'` | `packages/vehicle_kit/lib/src/vehicle_json.dart:52` |
+| Car (car_kit) | +Z when cars export (built +X, right +Z: turned on the way out like vehicles) | no .glb yet | `car_kit/lib/src/model.dart:165`, `apps/character_creator/lib/src/cars/car_home.dart:420` |
 | Held prop (potion bottle) | the `grip` frame | none written | `apps/character_creator/lib/src/held_props.dart:301` |
 
 ## Size (every export but cars)
@@ -174,13 +176,13 @@ Sidecar kinds: `clips` (`glb_design.dart:60`), `item.game`
 (`item_json.dart:92`), `vehicle.game` (`vehicle_json.dart:69`); held
 props `prop` (`held_props.dart:294`).
 
-## Mismatches (not fixed; the owner decides)
+## Mismatches (not fixed unless marked; the owner decides)
 
-1. **Forward axis.** Characters, rooms, items and equipment face +Z;
-   rides, vehicles and cars point +X (`ride_kit/lib/src/glb_export.dart:201`,
-   `vehicle_kit/lib/src/vehicle_json.dart:22`, `car_kit/lib/src/model.dart:159`
-   vs `gltf_export.dart:506`). A vehicle's seat `hip` faces +X, so a
-   seated character must be turned 90° (`vehicle_kit/lib/src/model.dart:30`).
+1. **Forward axis.** Fixed 2026-12-15 (cars: when they export): rides
+   and vehicles now face +Z in their files like characters, rooms, items
+   and equipment, turned on the way out (see Forward). A vehicle's seat
+   `hip` now faces +Z, so a seated character goes in unturned. They used
+   to point +X.
 2. **Forward key name.** Items write `front`, everyone else `forward`
    (`item_kit/lib/src/item_json.dart:40,55`).
 3. **No axes on props.** Held prop .glbs write `units` but no `up` or
@@ -211,8 +213,9 @@ props `prop` (`held_props.dart:294`).
    `prop`; characters, rides, items and vehicles: none
    (`room_kit/lib/src/glb_export.dart:277`, `gear_glb_export.dart:180`,
    `held_props.dart:294`). `extras.design.kind` is the reliable one.
-10. **Cars have no .glb export yet** (`car_home.dart:420`); car_kit's
-    axes match vehicles (+X), not characters.
+10. **Cars have no .glb export yet** (`car_home.dart:420`); car_kit
+    builds nose +X like vehicles, and its export must turn it to +Z
+    (`turnNoseXToZ`), as vehicles' does.
 11. **No turn on `back` and `hip_*`.** They carry the character's axes
     and no `gearScale`, so a sheathed sword or holstered gun has no agreed
     orientation or size yet (`attach_points.dart:109-111`).

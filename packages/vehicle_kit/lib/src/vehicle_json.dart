@@ -1,25 +1,44 @@
 /// The game data of a vehicle as JSON: in its .glb's extras and in the
 /// sidecar `<name>.vehicle.json` (apps/character_creator/EXPORTS.md,
-/// "Vehicles").
+/// "Vehicles"). The vehicle is built nose +X; its files have it nose +Z
+/// (its right side -X), like every export (`turnNoseXToZ`: EXPORTS.md,
+/// "Forward"), so every point here is turned that way.
 library;
 
 import 'dart:convert';
+import 'dart:math' as math;
 
-import 'package:character_kit/facet.dart' show ExportBox;
+import 'package:character_kit/facet.dart'
+    show ExportBox, turnNoseXToZ, turnNoseXToZList;
 import 'package:engine3d/engine3d.dart' show Vector3;
 
 import 'model.dart';
 
 double _r(double v) => (v * 10000).round() / 10000;
-List<double> _v(Vector3 v) => [_r(v.x), _r(v.y), _r(v.z)];
-Map<String, Object?> _box(Box3 b) => {'min': _v(b.min), 'max': _v(b.max)};
 
-/// The box [m]'s pieces really fill, as the .glb places them.
+/// [v] (the model's axes, nose +X) in the files' (nose +Z).
+List<double> _turned(Vector3 v) => turnNoseXToZ(v.x, v.y, v.z);
+List<double> _v(Vector3 v) => [for (final c in _turned(v)) _r(c)];
+
+/// [b] turned the same way (still an axis-aligned box).
+Map<String, Object?> _box(Box3 b) {
+  final lo = _turned(b.min), hi = _turned(b.max);
+  return {
+    'min': [for (var a = 0; a < 3; a++) _r(math.min(lo[a], hi[a]))],
+    'max': [for (var a = 0; a < 3; a++) _r(math.max(lo[a], hi[a]))],
+  };
+}
+
+/// The box [m]'s pieces really fill, as the .glb places them (turned).
 ExportBox meshBox(VehicleModel m) {
   final box = ExportBox();
   for (final p in m.pieces) {
     if (p.mesh.vertexCount == 0 || p.mesh.indices.isEmpty) continue;
-    box.addPositions(p.mesh.positions, p.position);
+    final at = _turned(p.position);
+    box.addPositions(
+      turnNoseXToZList(p.mesh.positions),
+      Vector3(at[0], at[1], at[2]),
+    );
   }
   return box;
 }
@@ -30,7 +49,7 @@ Map<String, Object?> vehicleGameJson(VehicleModel m) {
   return {
     'units': 'metres',
     'up': '+Y',
-    'forward': '+X',
+    'forward': '+Z',
     'chassis': i.chassis,
     'body': i.body,
     'seats': [
@@ -39,7 +58,9 @@ Map<String, Object?> vehicleGameJson(VehicleModel m) {
     ],
     'pedals': _box(i.pedals),
     'steeringWheel': _v(i.steeringWheel),
-    'steerAxis': i.wheels.isEmpty ? 'rudder (prop)' : 'Y through each front hub',
+    'steerAxis': i.wheels.isEmpty
+        ? 'rudder (prop)'
+        : 'Y through each front hub',
     'wheels': [
       for (final w in i.wheels)
         {
@@ -57,7 +78,7 @@ Map<String, Object?> vehicleGameJson(VehicleModel m) {
     ...meshBox(m).toJson(),
     'collision': {
       'boxes': [for (final b in i.collision) _box(b)],
-      'wheelCylinders': 'each wheel: radius and width round its hub, axis Z',
+      'wheelCylinders': 'each wheel: radius and width round its hub, axis X',
     },
     'lights': [
       for (final l in i.lights)
@@ -75,8 +96,8 @@ Map<String, Object?> vehicleGameJson(VehicleModel m) {
 }
 
 /// The sidecar file's text: the game data and the design.
-String vehicleSidecar(VehicleModel m) =>
-    const JsonEncoder.withIndent('  ').convert({
+String vehicleSidecar(VehicleModel m) => const JsonEncoder.withIndent('  ')
+    .convert({
       'kind': 'vehicle.game',
       'version': 1,
       'name': m.design.name,

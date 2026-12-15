@@ -73,6 +73,24 @@ class ExportBox {
   }
 }
 
+/// Every export faces +Z (EXPORTS.md, "Forward"). Rides and vehicles are
+/// built nose +X (their right side +Z); their exports turn them a quarter
+/// turn about +Y on the way out, so the nose points +Z and the right side
+/// -X, as a character's does. This is that turn for one point or
+/// direction: +X becomes +Z, +Z becomes -X.
+List<double> turnNoseXToZ(double x, double y, double z) => [-z, y, x];
+
+/// [turnNoseXToZ] for flat x, y, z triples (positions or normals).
+Float32List turnNoseXToZList(Float32List xyz) {
+  final out = Float32List(xyz.length);
+  for (var i = 0; i + 2 < xyz.length; i += 3) {
+    out[i] = -xyz[i + 2];
+    out[i + 1] = xyz[i + 1];
+    out[i + 2] = xyz[i];
+  }
+  return out;
+}
+
 /// The `(min, max)` of an export's `bounds` value: the standard
 /// `{min: [x, y, z], max: [x, y, z]}`, or the flat
 /// `[minX, minY, minZ, maxX, maxY, maxZ]` that weapons and equipment

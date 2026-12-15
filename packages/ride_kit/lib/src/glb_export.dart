@@ -1,14 +1,18 @@
 /// A ride as a binary glTF 2.0 file (.glb): one node a piece (wheels can
-/// be turned about their own Z), one texture page, the baked light in
+/// be turned about their own X), one texture page, the baked light in
 /// COLOR_0, unlit. Opens in Blender and three.js; engine3d's loader reads
-/// it back.
+/// it back. The ride is built nose +X; the file has it nose +Z, like
+/// every export (`turnNoseXToZ`: EXPORTS.md, "Forward").
 library;
 
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:character_kit/facet.dart' show ExportBox, argbToPng;
+import 'package:character_kit/facet.dart'
+    show ExportBox, argbToPng, turnNoseXToZ, turnNoseXToZList;
+
+import 'package:engine3d/engine3d.dart' show Vector3;
 
 import 'model.dart';
 
@@ -27,6 +31,9 @@ final _linear = Uint8List.fromList([
 ]);
 
 double _round(double v) => (v * 10000).round() / 10000;
+
+/// [v] (the model's axes, nose +X) in the file's (nose +Z).
+List<double> _turn(Vector3 v) => turnNoseXToZ(v.x, v.y, v.z);
 
 /// [m] as a .glb (pure: run it with `runInBackground`).
 Uint8List exportRideGlb(RideModel m) {
@@ -88,8 +95,19 @@ Uint8List exportRideGlb(RideModel m) {
     if (n == 0 || mesh.indices.isEmpty) continue;
     triangles += mesh.triangleCount;
     vertices += n;
-    final b = mesh.bounds;
-    box.addPositions(mesh.positions, p.position);
+    // Turned to the file's axes (nose +Z).
+    final positions = turnNoseXToZList(mesh.positions);
+    final normals = turnNoseXToZList(mesh.normals);
+    final at = _turn(p.position);
+    final lo = [double.infinity, double.infinity, double.infinity];
+    final hi = [-double.infinity, -double.infinity, -double.infinity];
+    for (var i = 0; i + 2 < positions.length; i += 3) {
+      for (var a = 0; a < 3; a++) {
+        lo[a] = math.min(lo[a], positions[i + a]);
+        hi[a] = math.max(hi[a], positions[i + a]);
+      }
+    }
+    box.addPositions(positions, Vector3(at[0], at[1], at[2]));
     final colours = Uint8List(n * 4);
     final cols = mesh.colors;
     for (var i = 0; i < n; i++) {
@@ -109,16 +127,16 @@ Uint8List exportRideGlb(RideModel m) {
         {
           'attributes': {
             'POSITION': accessor(
-              view(bytesOf(mesh.positions), target: _arrayBuffer),
+              view(bytesOf(positions), target: _arrayBuffer),
               _float,
               n,
               'VEC3',
-              // (As 32-bit floats, so the bounds hold what is stored.)
-              min: [for (final v in Float32List.fromList(b.sublist(0, 3))) v],
-              max: [for (final v in Float32List.fromList(b.sublist(3, 6))) v],
+              // (Read from the stored 32-bit floats.)
+              min: lo,
+              max: hi,
             ),
             'NORMAL': accessor(
-              view(bytesOf(mesh.normals), target: _arrayBuffer),
+              view(bytesOf(normals), target: _arrayBuffer),
               _float,
               n,
               'VEC3',
@@ -150,12 +168,9 @@ Uint8List exportRideGlb(RideModel m) {
     nodes.add({
       'name': p.name,
       'mesh': meshes.length - 1,
-      'translation': [
-        _round(p.position.x),
-        _round(p.position.y),
-        _round(p.position.z),
-      ],
-      if (p.wheel) 'extras': {'wheel': true, 'axis': 'Z'},
+      'translation': [for (final v in at) _round(v)],
+      // (A wheel's axle: the model's Z, the file's X.)
+      if (p.wheel) 'extras': {'wheel': true, 'axis': 'X'},
     });
   }
 
@@ -178,7 +193,7 @@ Uint8List exportRideGlb(RideModel m) {
   final image = view(argbToPng(page, m.pageSize, m.pageSize));
   final nearest = m.look.nearest;
   final at = m.attach;
-  List<double> v3(dynamic v) => [_round(v.x), _round(v.y), _round(v.z)];
+  List<double> v3(Vector3 v) => [for (final c in _turn(v)) _round(c)];
   // A ride with a seat: an empty node there, an attach point a game
   // parents its rider's hips to.
   final seat = at.seat;
@@ -201,7 +216,7 @@ Uint8List exportRideGlb(RideModel m) {
       'look': m.look.name,
       'units': 'metres',
       'up': '+Y',
-      'forward': '+X',
+      'forward': '+Z',
       'triangles': triangles,
       'vertices': vertices,
       ...box.toJson(),
@@ -209,7 +224,7 @@ Uint8List exportRideGlb(RideModel m) {
       'textureFilter': nearest ? 'nearest' : 'linear',
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
       'wheelRadius': _round(m.wheelRadius),
-      // Where a rider's soles go (a rider faces +Z).
+      // Where a rider's soles go (a rider stands across it, facing -X).
       'frontFoot': v3(at.frontFoot),
       'backFoot': v3(at.backFoot),
       'tailFoot': v3(at.tailFoot),

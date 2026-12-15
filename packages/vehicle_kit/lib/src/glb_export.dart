@@ -1,16 +1,18 @@
 /// A vehicle as a binary glTF 2.0 file (.glb): one node a piece (wheels
-/// turn about their own Z), empty nodes for seats, lamps and the prop,
+/// turn about their own X), empty nodes for seats, lamps and the prop,
 /// one texture page, the baked light in COLOR_0, unlit; the game data in
 /// the file's extras and as a sidecar (`<name>.vehicle.json`). Opens in
 /// Blender, three.js and Godot; engine3d's loader reads it back.
-/// (apps/character_creator/EXPORTS.md, "Vehicles".)
+/// (apps/character_creator/EXPORTS.md, "Vehicles".) The vehicle is built
+/// nose +X; the file has it nose +Z, like every export (vehicle_json.dart).
 library;
 
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:character_kit/facet.dart' show argbToPng;
+import 'package:character_kit/facet.dart'
+    show argbToPng, turnNoseXToZ, turnNoseXToZList;
 import 'package:engine3d/engine3d.dart' show Vector3;
 
 import 'model.dart';
@@ -31,7 +33,9 @@ final _linear = Uint8List.fromList([
 ]);
 
 double _round(double v) => (v * 10000).round() / 10000;
-List<double> _v3(Vector3 v) => [_round(v.x), _round(v.y), _round(v.z)];
+List<double> _v3(Vector3 v) => [
+  for (final c in turnNoseXToZ(v.x, v.y, v.z)) _round(c),
+];
 
 /// [m] as a .glb (pure: run it with `runInBackground`).
 Uint8List exportVehicleGlb(VehicleModel m) {
@@ -92,7 +96,17 @@ Uint8List exportVehicleGlb(VehicleModel m) {
     if (n == 0 || mesh.indices.isEmpty) continue;
     triangles += mesh.triangleCount;
     vertices += n;
-    final b = mesh.bounds;
+    // Turned to the file's axes (nose +Z).
+    final positions = turnNoseXToZList(mesh.positions);
+    final normals = turnNoseXToZList(mesh.normals);
+    final lo = [double.infinity, double.infinity, double.infinity];
+    final hi = [-double.infinity, -double.infinity, -double.infinity];
+    for (var i = 0; i + 2 < positions.length; i += 3) {
+      for (var a = 0; a < 3; a++) {
+        lo[a] = math.min(lo[a], positions[i + a]);
+        hi[a] = math.max(hi[a], positions[i + a]);
+      }
+    }
     final colours = Uint8List(n * 4);
     final cols = mesh.colors;
     for (var i = 0; i < n; i++) {
@@ -112,15 +126,15 @@ Uint8List exportVehicleGlb(VehicleModel m) {
         {
           'attributes': {
             'POSITION': accessor(
-              view(bytesOf(mesh.positions), target: _arrayBuffer),
+              view(bytesOf(positions), target: _arrayBuffer),
               _float,
               n,
               'VEC3',
-              min: [for (final v in Float32List.fromList(b.sublist(0, 3))) v],
-              max: [for (final v in Float32List.fromList(b.sublist(3, 6))) v],
+              min: lo,
+              max: hi,
             ),
             'NORMAL': accessor(
-              view(bytesOf(mesh.normals), target: _arrayBuffer),
+              view(bytesOf(normals), target: _arrayBuffer),
               _float,
               n,
               'VEC3',
@@ -160,7 +174,8 @@ Uint8List exportVehicleGlb(VehicleModel m) {
       if (wheel != null)
         'extras': {
           'wheel': true,
-          'axis': 'Z',
+          // (Its axle: the model's Z, the file's X.)
+          'axis': 'X',
           'radius': _round(wheel.radius),
           'steer': wheel.steer,
           'drive': wheel.drive,

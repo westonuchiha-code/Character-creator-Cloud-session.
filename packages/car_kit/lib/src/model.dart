@@ -164,6 +164,9 @@ class CarShot {
 /// A car as plain data: its pieces and mounts. The same every time for
 /// the same design. Car space: metres, front at +X, +Y up, right at +Z,
 /// on the ground at y = 0, its length centred on x = 0.
+/// Its exported files (when cars export) face +Z like every export:
+/// turned on the way out by character_kit's `turnNoseXToZ`, as rides and
+/// vehicles are (EXPORTS.md, "Forward").
 class CarModel {
   CarModel({
     required this.design,

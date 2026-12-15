@@ -416,7 +416,8 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
   }
 
   /// A car's .glb export comes with car_kit's export step: until then
-  /// the menu says so.
+  /// the menu says so. (It must face +Z, turned on the way out like rides
+  /// and vehicles: EXPORTS.md, "Forward".)
   void exportGlb() => _snack('A car cannot be exported as a 3D model yet');
 
   Future<void> exportPng() async {

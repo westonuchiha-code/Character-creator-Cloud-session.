@@ -2,7 +2,8 @@
 
 The one written standard for games and tools that take the Creator's
 files. `packages/character_kit/test/export_contract_test.dart` and
-`packages/ride_kit/test/glb_export_test.dart` check it: if the export
+`packages/ride_kit/test/glb_export_test.dart` check it (forward on rides
+and vehicles: each kit's `test/forward_test.dart`): if the export
 changes, this file and those tests change together.
 
 Files go to `Documents/Character Creator` (Export menu) and the Asset
@@ -22,7 +23,7 @@ file extras (and in its sidecar, for vehicles and items), the same way:
 - `bounds`: the box round every triangle in the file, in metres, in the
   file's own axes (+Y up), as the file places its nodes (a character in
   its bind pose). `size` = `max - min`: width (x), height (y), depth (z).
-  A vehicle or ride is long along x; a character, room or item faces +Z.
+  Every export faces +Z, so a vehicle or ride is long along z.
 - Characters: all they wear, hair and hats included (Juno 1.62 m bare,
   1.79 m in the wizard hat). Held weapons and props are not in the
   character's file, so not in its size: each has its own.
@@ -378,8 +379,8 @@ A picture of the character in the chosen pose, on a plain background.
 | What | Value |
 |------|-------|
 | Units / up | metres, +Y up |
-| Facing | the ride points along **+X** (a rider stands across it, facing +Z) |
-| Nodes | one node per piece under a root; wheels have `extras: {wheel: true, axis: 'Z'}` and turn about their own Z |
+| Facing | the ride points along **+Z** like every export (a rider stands across it, facing -X); built nose +X in ride_kit and turned on the way out |
+| Nodes | one node per piece under a root; wheels have `extras: {wheel: true, axis: 'X'}` and turn about their own X |
 | Materials | one unlit texture page, the baked light in `COLOR_0` |
 
 File extras: `ride`, `type`, `look`, `units`, `up`, `forward`,
@@ -400,9 +401,9 @@ Machines style game, build the world oversized; never shrink the vehicles.
 
 | What | Value |
 |------|-------|
-| Units / up / facing | metres, +Y up, the vehicle points along **+X** (its right side is +Z) |
+| Units / up / facing | metres, +Y up, the vehicle points along **+Z** like every export (its right side is -X); built nose +X in vehicle_kit and turned on the way out, with all the game data below |
 | Ground | wheels stand on Y = 0; a boat floats with its waterline at Y = 0 |
-| Nodes | one node per piece under a root (`body`, `cabin`, `glass`, `frame` or `hull`, `seats`, `steering`, `parts`, `lamps`, `motor`, `springs`); wheels `wheelFL`/`wheelFR`/`wheelRL`/`wheelRR` at their hubs with `extras: {wheel, axis: 'Z', radius, steer, drive}`, turning about their own Z |
+| Nodes | one node per piece under a root (`body`, `cabin`, `glass`, `frame` or `hull`, `seats`, `steering`, `parts`, `lamps`, `motor`, `springs`); wheels `wheelFL`/`wheelFR`/`wheelRL`/`wheelRR` at their hubs with `extras: {wheel, axis: 'X', radius, steer, drive}`, turning about their own X |
 | Empty nodes | `seat_0`, `seat_1` (hips, `extras.driver`), `headlight_N` / `taillight_N` (`extras.direction`), `prop` (a boat's or an outboard's) |
 | Materials | one unlit texture page (glass is see-through: `alphaMode: BLEND`), the baked light in `COLOR_0`; lamps are baked at full light |
 
@@ -411,7 +412,7 @@ Game data (file extras and the sidecar; `[x, y, z]` in metres):
 | Key | What |
 |-----|------|
 | `chassis`, `body` | which chassis and body (`kart`, `car`, `monster`, `boat`; `kart`, `sports`, `pickup`, `van`, `bug`, `speedboat`, `cabin`, `monster`, `hover`, `pod`) |
-| `seats` | each seat: `hip` (where a seated rider's hips joint goes, upright, facing +X), `cushionY`, `driver` |
+| `seats` | each seat: `hip` (where a seated rider's hips joint goes, upright, facing +Z: a character goes in unturned), `cushionY`, `driver` |
 | `pedals` | the driver's pedal area (`min`, `max` box): feet go here |
 | `steeringWheel` | the driver's steering wheel hub |
 | `steerAxis` | front wheels steer about Y through their hubs; a boat steers by its prop (rudder) |
@@ -419,7 +420,7 @@ Game data (file extras and the sidecar; `[x, y, z]` in metres):
 | `suspensionTravel` | each way, metres (kart 0.02, car 0.12, monster truck 0.35, boat 0) |
 | `massKg` | a hint (chassis plus body) |
 | `size`, `bounds` | the whole vehicle's box, wheels included (see Size) |
-| `collision` | `boxes` (the body, the frame or hull, the roof) and the wheels as cylinders (radius and width round each hub, axis Z) |
+| `collision` | `boxes` (the body, the frame or hull, the roof) and the wheels as cylinders (radius and width round each hub, axis X) |
 | `lights` | `kind` (`head` / `tail`), `position`, `direction`, `color` |
 | `waterline`, `prop` | boats: the waterline's Y and where the prop is (start a wake there); an outboard on a car has a `prop` too |
 | `roofUnderside` | the Y under a roof, if the body has one |

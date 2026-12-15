@@ -71,7 +71,8 @@ void main() {
         frontFoot: board.attach.frontFoot,
         backFoot: board.attach.backFoot,
         tailFoot: board.attach.tailFoot,
-        seat: Vector3(-0.1, 0.6, 0),
+        // (Behind the middle, a little to the model's +Z.)
+        seat: Vector3(-0.1, 0.6, 0.05),
       ),
       shots: board.shots,
       wheelRadius: board.wheelRadius,
@@ -80,11 +81,13 @@ void main() {
     final nodes = (j['nodes'] as List).cast<Map>();
     final seat = nodes.singleWhere((n) => n['name'] == 'seat');
     expect(seat['mesh'], isNull);
-    expect(seat['translation'], [-0.1, 0.6, 0]);
+    // Turned with the ride (nose +Z): behind the middle is the file's -Z,
+    // the model's +Z its -X.
+    expect(seat['translation'], [-0.05, 0.6, -0.1]);
     expect((seat['extras'] as Map)['attach'], 'seat');
     // Under the root, with the pieces.
     expect(nodes.last['children'], contains(nodes.indexOf(seat)));
-    expect((j['extras'] as Map)['seat'], [-0.1, 0.6, 0]);
+    expect((j['extras'] as Map)['seat'], [-0.05, 0.6, -0.1]);
   });
 
   test('engine3d reads the exported ride back', () async {
