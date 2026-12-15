@@ -142,6 +142,7 @@ no extras nobody asked for; pictures sent as soon as they exist.
   wt-utensilmoves), gear/shield holding fixes, the vape wand moves, and more.
 
 ## Status log (newest first)
+- 2026-12-15: Owner said yes: make cars and rides face the same forward (+Z) as characters, rooms and items. Opus, AFTER the car-fitting job finishes (same files: car_kit, ride_kit).
 - 2026-12-15: Cars: 241 of 242 car_kit tests pass (last commit 2262760). Last fail = engine3d glass batching quirk; main session said yes to the ~5-line engine3d _merge fix as part of finishing the cars (checking engine3d + character_kit clear tests). Then final sheets, push, APK link.
 - 2026-12-15: EXPORTS.md written (1d4ec22). Mismatches for the owner: forward axis (characters/rooms/items +Z, rides/vehicles/cars +X), node names (grip vs hold, seat vs seat_0), bounds/textureSize formats, weapons+rooms ignore texture filter, extras.kind differs, back/hip attach points have no set turn.
 - 2026-12-15: Owner: no monsters for now; simple JRPG-ready jobs instead (list: export standard, size data in exports, portraits, NPC maker, colour swaps, polygon budgets). Owner said yes to #1: Opus writes EXPORTS.md from the code (mismatches listed, not fixed).
