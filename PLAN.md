@@ -141,6 +141,14 @@ no extras nobody asked for; pictures sent as soon as they exist.
   unmerged branches (wt-weaponfix, wt-weapontex), paused move work (wt-mgroups,
   wt-utensilmoves), gear/shield holding fixes, the vape wand moves, and more.
 
+## Next 10 for the JRPG, two at a time (proposed 2026-12-15; EACH needs the owner's own yes)
+Pairs never touch the same files.
+1. a) Inventory icons (weapon + item screens; owner said yes, queued)  b) Cars and rides face the same way as everything else (car_kit, ride_kit; owner said yes, queued)
+2. a) Cars catch up: triangle counter + size data (car files)  b) Battle moves check: every move a JRPG battle needs exists and exports as a named clip (moves)
+3. a) Cars export game files (.glb) like the other creators (car export)  b) Tidy the rest of the export standard: names that differ, texture filter (other exporters)
+4. a) Test scene in 3D Lab: load a saved character, room and items together and walk around (lab3d)  b) Sprite sheets: characters as 2D walk sprites in 4 or 8 directions (creator save menu)
+5. a) Texture memory counter next to the triangle counter (PS1 video memory budget)  b) Game pack: one button copies chosen Locker things into one folder a game loads, with a list file
+
 ## Status log (newest first)
 - 2026-12-15: Owner said yes: size data in exports (one bounds format, metres) for every creator except cars. Opus started. Cars get it after the engine toggle job. Owner: no sound work yet.
 - 2026-12-15: Owner said yes: inventory icons (a button in the weapon and item creators that saves a small menu picture of the thing, like portraits). Opus, AFTER the triangle counter finishes (same screens).
