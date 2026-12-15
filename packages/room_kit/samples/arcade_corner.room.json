@@ -1,0 +1,433 @@
+{
+  "kind": "room",
+  "version": 3,
+  "name": "Arcade corner",
+  "width": 12,
+  "depth": 10,
+  "cell": 0.5,
+  "height": 2.8,
+  "floor": "pkRubber",
+  "walls": "pkPaperStars",
+  "ceiling": "phBoardCeiling",
+  "openings": [
+    {
+      "id": "door1",
+      "kind": "door",
+      "wall": "right",
+      "at": 7,
+      "width": 2,
+      "style": "porthole",
+      "open": false,
+      "swing": "in",
+      "hinge": "left"
+    }
+  ],
+  "objects": [
+    {
+      "id": "grArcade1",
+      "type": "grArcade",
+      "x": 0,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "grArcadeAlt1",
+      "type": "grArcadeAlt",
+      "x": 2,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "acUprightBlank1",
+      "type": "acUprightBlank",
+      "x": 4,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "grapeSoda"
+    },
+    {
+      "id": "grArcade2",
+      "type": "grArcade",
+      "x": 6,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "bubblegum"
+    },
+    {
+      "id": "grArcadeAlt2",
+      "type": "grArcadeAlt",
+      "x": 8,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "sound"
+      ],
+      "state": "off",
+      "flags": {
+        "on": false
+      },
+      "colourway": "tangerine"
+    },
+    {
+      "id": "grVending1",
+      "type": "grVending",
+      "x": 10,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "cyanNavy"
+    },
+    {
+      "id": "skStool1",
+      "type": "skStool",
+      "x": 1,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {},
+      "colourway": "bubblegum"
+    },
+    {
+      "id": "skStool2",
+      "type": "skStool",
+      "x": 4,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {},
+      "colourway": "mustardPanel"
+    },
+    {
+      "id": "skStool3",
+      "type": "skStool",
+      "x": 7,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {},
+      "colourway": "cyanNavy"
+    },
+    {
+      "id": "acDriverTealBlank1",
+      "type": "acDriverTealBlank",
+      "x": 0,
+      "z": 3,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "light",
+        "seat",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "acDriverBurgundyBlank1",
+      "type": "acDriverBurgundyBlank",
+      "x": 0,
+      "z": 5,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "light",
+        "seat",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "acBikeYellowBlank1",
+      "type": "acBikeYellowBlank",
+      "x": 8,
+      "z": 3,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "light",
+        "seat",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "acBikeBlueBlank1",
+      "type": "acBikeBlueBlank",
+      "x": 8,
+      "z": 5,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "light",
+        "seat",
+        "sound"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "grapeSoda"
+    },
+    {
+      "id": "acStanchions1",
+      "type": "acStanchions",
+      "x": 5,
+      "z": 8,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "cherryCola"
+    },
+    {
+      "id": "mnCoins1",
+      "type": "mnCoins",
+      "x": 5,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "copper"
+    },
+    {
+      "id": "sdCanOpen1",
+      "type": "sdCanOpen",
+      "x": 6,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "limeGold"
+    },
+    {
+      "id": "sdCanCrushed1",
+      "type": "sdCanCrushed",
+      "x": 5,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "tangerine"
+    },
+    {
+      "id": "sdCan1",
+      "type": "sdCan",
+      "x": 11,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "tealCopper"
+    },
+    {
+      "id": "tbCigButt1",
+      "type": "tbCigButt",
+      "x": 3,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "tbCigButt2",
+      "type": "tbCigButt",
+      "x": 7,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "tbCigButt3",
+      "type": "tbCigButt",
+      "x": 2,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "dc_spill1",
+      "type": "dc_spill",
+      "x": 4,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "grLights1",
+      "type": "grLights",
+      "x": 0,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "bubblegum"
+    },
+    {
+      "id": "grLights2",
+      "type": "grLights",
+      "x": 5,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "mallTeal"
+    },
+    {
+      "id": "skPoster_star1",
+      "type": "skPoster_star",
+      "x": 0,
+      "z": 8,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "readable"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "dc_stickers1",
+      "type": "dc_stickers",
+      "x": 11,
+      "z": 0,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skPoster_bolt1",
+      "type": "skPoster_bolt",
+      "x": 11,
+      "z": 3,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "readable"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "dc_cyan_tag1",
+      "type": "dc_cyan_tag",
+      "x": 0,
+      "z": 0,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    }
+  ]
+}

@@ -399,10 +399,74 @@ final RoomDesign garageHangoutShowcase = _room(
   ],
 );
 
+/// A small arcade corner: a row of uprights along the back under two
+/// strings of party lights with the drinks machine at the end, a stool
+/// pulled up to three of them, two sit-down drivers side by side down
+/// the left wall, two motorbikes down the right, the queue rope by the
+/// door, and what a busy evening leaves on the floor: cans, butts and a
+/// dropped stack of coins. The screens light the room.
+final RoomDesign arcadeCornerShowcase = _room(
+  const RoomDesign(
+    name: 'Arcade corner',
+    width: 12,
+    depth: 10,
+    height: 2.8,
+    floor: 'pkRubber',
+    walls: 'pkPaperStars',
+    ceiling: 'phBoardCeiling',
+    openings: [
+      RoomOpening(
+        id: 'door1',
+        kind: OpeningKind.door,
+        wall: RoomWall.right,
+        at: 7,
+        width: 2,
+        style: 'porthole',
+      ),
+    ],
+  ),
+  [
+    // The uprights along the back.
+    const _Put('grArcade', 0, 0, 0, state: _on),
+    const _Put('grArcadeAlt', 2, 0, 0, state: _on),
+    const _Put('acUprightBlank', 4, 0, 0, state: _on, cw: 'grapeSoda'),
+    const _Put('grArcade', 6, 0, 0, state: _on, cw: 'bubblegum'),
+    const _Put('grArcadeAlt', 8, 0, 0, state: _off, cw: 'tangerine'),
+    const _Put('grVending', 10, 0, 0, state: _on, cw: 'cyanNavy'),
+    const _Put('skStool', 1, 2, 0, cw: 'bubblegum'),
+    const _Put('skStool', 4, 2, 0, cw: 'mustardPanel'),
+    const _Put('skStool', 7, 2, 0, cw: 'cyanNavy'),
+    // Drivers down the left wall, bikes down the right.
+    const _Put('acDriverTealBlank', 0, 3, 1, state: _on),
+    const _Put('acDriverBurgundyBlank', 0, 5, 1, state: _on),
+    const _Put('acBikeYellowBlank', 8, 3, 3, state: _on),
+    const _Put('acBikeBlueBlank', 8, 5, 3, state: _on, cw: 'grapeSoda'),
+    // The queue rope by the door.
+    const _Put('acStanchions', 5, 8, 0, cw: 'cherryCola'),
+    // A busy evening's leavings.
+    const _Put('mnCoins', 5, 2, 0, cw: 'copper'),
+    const _Put('sdCanOpen', 6, 4, 0, cw: 'limeGold'),
+    const _Put('sdCanCrushed', 5, 6, 0, cw: 'tangerine'),
+    const _Put('sdCan', 11, 2, 0, cw: 'tealCopper'),
+    const _Put('tbCigButt', 3, 7, 0),
+    const _Put('tbCigButt', 7, 7, 0),
+    const _Put('tbCigButt', 2, 2, 0),
+    const _Put('dc_spill', 4, 5, 0),
+    // The walls.
+    const _Put('grLights', 0, 0, 0, state: _on, cw: 'bubblegum'),
+    const _Put('grLights', 5, 0, 0, state: _on, cw: 'mallTeal'),
+    const _Put('skPoster_star', 0, 8, 1),
+    const _Put('dc_stickers', 11, 0, 3),
+    const _Put('skPoster_bolt', 11, 3, 3),
+    const _Put('dc_cyan_tag', 0, 0, 1),
+  ],
+);
+
 /// The showcase rooms, in order.
 List<RoomDesign> get showcaseRooms => [
   teenBedroomShowcase,
   listeningDenShowcase,
   stockRoomShowcase,
   garageHangoutShowcase,
+  arcadeCornerShowcase,
 ];
