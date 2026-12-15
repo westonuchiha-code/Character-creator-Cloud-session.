@@ -180,6 +180,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-15: Owner said yes: remake the 5 showcase rooms at real walkable sizes (arcade a proper hall with aisles) and shoot them sharper (plus one PS1-look view). Same Opus rooms agent; existing objects only.
 - 2026-12-15: Pushed on the owner's yes: 2e93173..6756d88 (71 commits), checklist passed.
 - 2026-12-15: Owner on Night Drive (after the car fix): "Good enough". Posters Baddies/Loser/Night Drive done.
 - 2026-12-15: Night Drive car fix sent (51d68d3): both cars straight in the left lane. Tail lamps still white-yellow (told owner).
