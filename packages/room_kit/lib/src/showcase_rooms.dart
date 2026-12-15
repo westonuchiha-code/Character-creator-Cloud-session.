@@ -306,9 +306,103 @@ final RoomDesign stockRoomShowcase = _room(
   ],
 );
 
+/// A garage hangout in a tin garage: the shutter half up, the bench on
+/// the back wall where old radios get fixed (the scope, a tray of valves,
+/// the boombox playing), a stool at it, the mural and crates of records
+/// in the back corner, the taped sofa along the left wall under the deck
+/// rack facing a little TV on a crate, a beanbag and a crate table on a
+/// rug between, party lights strung along the right wall past the
+/// window, cans and a hoodie dropped where people sat.
+final RoomDesign garageHangoutShowcase = _room(
+  const RoomDesign(
+    name: 'Tin garage hangout',
+    width: 12,
+    depth: 8,
+    height: 3.0,
+    floor: 'pkConcrete',
+    walls: 'pkCorrugated',
+    ceiling: 'pkCorrugated',
+    openings: [
+      RoomOpening(
+        id: 'shutter1',
+        kind: OpeningKind.door,
+        wall: RoomWall.front,
+        at: 3,
+        width: 6,
+        style: 'shutter',
+        lift: 0.5,
+      ),
+      RoomOpening(
+        id: 'door1',
+        kind: OpeningKind.door,
+        wall: RoomWall.left,
+        at: 1,
+        width: 2,
+        style: 'steel',
+      ),
+      RoomOpening(
+        id: 'window1',
+        kind: OpeningKind.window,
+        wall: RoomWall.right,
+        at: 1,
+        width: 2,
+        style: 'round',
+      ),
+    ],
+  ),
+  [
+    const _Put('skRug', 2, 3, 0, cw: 'mustardPanel'),
+    // The back corner: the mural, records and stuff on crates.
+    const _Put('grMural', 0, 0, 0),
+    const _Put('crate', 2, 0, 0),
+    const _Put('vrRecordBin', 2, 0, 0, cw: 'lime'),
+    const _Put('crate', 3, 0, 0, cw: 'cyanNavy'),
+    const _Put('skCrateLime', 3, 0, 0, cw: 'tangerine'),
+    const _Put('skBox', 4, 0, 0, cw: 'grapeSoda'),
+    // The bench: fixing old radios with the boombox on.
+    const _Put('grWorkbench', 7, 0, 0, cw: 'rustSky'),
+    const _Put(
+      'vtScopeBench',
+      8,
+      0,
+      0,
+      state: {'alt': true},
+      cw: 'tealMustard',
+    ),
+    const _Put('vtValveTray', 9, 1, 0, cw: 'mustardTeal'),
+    const _Put('obBoombox', 10, 0, 0, state: _on, cw: 'tangerine'),
+    const _Put('skStool', 8, 2, 0, cw: 'mustardPanel'),
+    // The sofa corner.
+    const _Put('grSofa', 0, 3, 1, cw: 'limeVinyl'),
+    const _Put('skCratePink', 3, 4, 0, cw: 'grapeSoda'),
+    const _Put('sdCanOpen', 3, 4, 0, cw: 'graphite'),
+    const _Put('skBeanbag', 4, 5, 1, cw: 'rustSky'),
+    const _Put('crate', 6, 4, 0),
+    const _Put('ctTv', 6, 4, 3, state: {'alt': true}, cw: 'clearBlueberry'),
+    const _Put('skGamepad', 5, 4, 3),
+    // Dropped where people sat.
+    const _Put('sdCanCrushed', 1, 7, 0, cw: 'graphite'),
+    const _Put('sdCan', 5, 3, 0, cw: 'tealCopper'),
+    const _Put('skHoodie', 9, 6, 0),
+    const _Put('tbCigButt', 9, 4, 0),
+    const _Put('tbCigButt', 10, 5, 0),
+    const _Put('dc_spill', 8, 5, 0),
+    const _Put('skPendant', 3, 4, 0, cw: 'mallTeal'),
+    const _Put('skPendant', 8, 2, 0, state: _off, cw: 'mallTeal'),
+    // The walls.
+    const _Put('grLights', 11, 3, 3, state: _on, cw: 'bubblegum'),
+    const _Put('skDeckRack', 0, 3, 1, cw: 'tangerine'),
+    const _Put('skDeck_alien', 6, 0, 0),
+    const _Put('skPoster_flame', 11, 0, 0),
+    const _Put('skSticker_bolt', 11, 0, 3),
+    const _Put('dc_teal_drip', 0, 6, 1),
+  ],
+);
+
 /// The showcase rooms, in order.
 List<RoomDesign> get showcaseRooms => [
   teenBedroomShowcase,
   listeningDenShowcase,
   stockRoomShowcase,
+  garageHangoutShowcase,
 ];
