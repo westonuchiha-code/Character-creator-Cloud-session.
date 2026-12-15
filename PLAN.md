@@ -142,6 +142,7 @@ no extras nobody asked for; pictures sent as soon as they exist.
   wt-utensilmoves), gear/shield holding fixes, the vape wand moves, and more.
 
 ## Status log (newest first)
+- 2026-12-15: Owner said yes: triangle counter (count vs PS1-era budget) in every creator: characters, weapons, items, rooms, rides, vehicles. Opus started. Car Creator counter added AFTER the engine toggle job (car files busy). Screens: review/triangles/.
 - 2026-12-15: Owner said NO to the NPC maker (random characters will never be good enough for the game; the owner makes characters themselves). Dropped from the JRPG list.
 - 2026-12-15: Owner approved portraits and the 7 cars ("looks good for now"). Engine 2D/3D toggle started (Opus; 2D default, both drawn bays, every body; sheets review/cars/engine_toggle/). Forward axis +Z after it (same files).
 - 2026-12-15: Pushed main (2e93173, 118 commits). Android APK published to character_creator-latest. Windows fast build fails at checkout: the repo name ends in a dot, which Windows folders cannot (not a code fault). APK link + car sheets go to the owner once the portrait subject is done.
