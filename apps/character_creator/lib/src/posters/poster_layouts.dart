@@ -2516,7 +2516,6 @@ class WalkOut extends PosterPainter {
   void paintPhoto(ui.Canvas c, PosterArt a) {
     final t = a.theme;
     final hot = mix(t.pop, _white, 0.82);
-    final rnd = math.Random(a.seed + 11);
     if (a.picture != null) {
       drawCover(c, a.picture!, posterRect);
     } else {
@@ -2550,45 +2549,7 @@ class WalkOut extends PosterPainter {
             [0, 0.3, 0.62, 1],
           ),
       );
-      // The ground: bleached at the horizon, warm sand toward us, faint
-      // streaks running off toward the sun.
-      vertical(
-        c,
-        const ui.Rect.fromLTRB(0, _hz, 600, 900),
-        [
-          mix(hot, const ui.Color(0xFFF2DDB0), 0.3),
-          const ui.Color(0xFFE2C48C),
-          mix(const ui.Color(0xFFC8975A), t.accent, 0.25),
-        ],
-        [0, 0.35, 1],
-      );
-      for (var i = 0; i < 70; i++) {
-        final y = _hz + 4 + math.pow(rnd.nextDouble(), 1.7) * (900 - _hz);
-        final k = (y - _hz) / (900 - _hz);
-        final x = rnd.nextDouble() * 600;
-        final len = 20 + k * 160 * rnd.nextDouble();
-        c.drawLine(
-          ui.Offset(x, y),
-          ui.Offset(x + len, y),
-          ui.Paint()
-            ..strokeWidth = 0.6 + k * 1.6
-            ..color = (rnd.nextBool() ? _white : const ui.Color(0xFF9A6A30))
-                .withValues(alpha: 0.08 + k * 0.1),
-        );
-      }
-      // Grit near the foot.
-      final grit = ui.Paint();
-      for (var i = 0; i < 500; i++) {
-        final y = _hz + 60 + math.pow(rnd.nextDouble(), 0.6) * (900 - _hz - 60);
-        final k = (y - _hz) / (900 - _hz);
-        grit.color = const ui.Color(0xFF7A5228)
-            .withValues(alpha: 0.12 + rnd.nextDouble() * 0.25);
-        c.drawCircle(
-          ui.Offset(rnd.nextDouble() * 600, y),
-          0.4 + k * rnd.nextDouble() * 1.4,
-          grit,
-        );
-      }
+      _ground(c, a, hot);
       // Palms far off in the haze, each with a wavering mirage under it.
       final haze = mix(t.accent, hot, 0.35);
       for (final (x, h, lean, al) in [
@@ -2614,6 +2575,17 @@ class WalkOut extends PosterPainter {
         );
         c.restore();
       }
+      // Two nearer palms, dark against the glare.
+      final dark = mix(t.deep, t.accent, 0.4);
+      for (final (x, h, lean) in [(26.0, 196.0, 0.12), (578.0, 168.0, -0.1)]) {
+        palm(
+          c,
+          ui.Offset(x, _hz + 6),
+          h,
+          dark.withValues(alpha: 0.82),
+          lean: lean,
+        );
+      }
       // The heat shimmer along the horizon.
       c.drawRect(
         const ui.Rect.fromLTRB(0, _hz - 14, 600, _hz + 18),
@@ -2625,24 +2597,24 @@ class WalkOut extends PosterPainter {
     // The car behind them, its doors up.
     if (a.cars.isNotEmpty) {
       final car = a.cars.first;
-      const w = 390.0;
+      const w = 330.0;
       final h = w / car.aspect;
-      final cr = ui.Rect.fromLTWH(300 - w / 2, 664 - h, w, h);
+      final cr = ui.Rect.fromLTWH(300 - w / 2, 660 - h, w, h);
       _sunShadow(c, ui.Offset(cr.center.dx, cr.bottom - 8), w * 0.95, t.deep);
       drawCut(c, car, cr, paint: tinted(t.pop, 0.12, light: 0.97));
       _sunRim(c, car, cr, hot, 3.5, 0.55);
     }
     final n = a.cast.length;
     final feet = switch (n) {
-      1 => const [ui.Offset(300, 790)],
-      2 => const [ui.Offset(175, 790), ui.Offset(425, 790)],
+      1 => const [ui.Offset(300, 780)],
+      2 => const [ui.Offset(190, 780), ui.Offset(410, 780)],
       _ => const [
-        ui.Offset(148, 790),
-        ui.Offset(304, 724),
-        ui.Offset(458, 798),
+        ui.Offset(166, 778),
+        ui.Offset(302, 718),
+        ui.Offset(440, 786),
       ],
     };
-    final tall = n == 3 ? const [410.0, 330.0, 410.0] : const [440.0, 440.0];
+    final tall = n == 3 ? const [350.0, 285.0, 350.0] : const [380.0, 380.0];
     final order = n == 3 ? [1, 0, 2] : List.generate(n, (i) => i);
     for (final i in order) {
       final fig = a.cast[i];
@@ -2651,6 +2623,14 @@ class WalkOut extends PosterPainter {
       footShadow(c, feet[i], r.width * 0.5, alpha: 0.4, color: t.deep);
       drawCut(c, fig, r, paint: tinted(t.accent, 0.1, light: 0.96));
       _sunRim(c, fig, r, hot, 4, 0.8);
+      final mouth = fig.marks['mouth'];
+      if (mouth != null) {
+        final m = ui.Offset(
+          r.left + mouth.first.dx * r.width,
+          r.top + mouth.first.dy * r.height,
+        );
+        _vapour(c, m, r.height, m.dx >= 300 ? 1 : -1, a.seed + i);
+      }
     }
     // The low sun's warm haze over it all, strongest at the horizon.
     c.drawRect(
@@ -2667,6 +2647,150 @@ class WalkOut extends PosterPainter {
           [0, 0.4, 1],
         ),
     );
+  }
+
+  /// The ground: sun-bleached at the horizon, rust and ochre dust toward
+  /// us, mottled in flat patches that grow as they come near, streaked
+  /// across, gritty, with faint tyre tracks running in to the car.
+  void _ground(ui.Canvas c, PosterArt a, ui.Color hot) {
+    final t = a.theme;
+    final rnd = math.Random(a.seed + 41);
+    const g = ui.Rect.fromLTRB(0, _hz, 600, 900);
+    const sand = ui.Color(0xFFE6C690);
+    const ochre = ui.Color(0xFFD29A58);
+    const rust = ui.Color(0xFFB8643A);
+    vertical(
+      c,
+      g,
+      [mix(hot, sand, 0.35), sand, mix(ochre, t.accent, 0.2), rust],
+      [0, 0.18, 0.55, 1],
+    );
+    double depth(double y) => (y - _hz) / (900 - _hz);
+    // Flat mottled patches, light and dark, bigger as they come near.
+    for (var i = 0; i < 900; i++) {
+      final y = _hz + 2 + math.pow(rnd.nextDouble(), 1.2) * (900 - _hz);
+      final k = depth(y);
+      final w = 8 + k * k * 140 * (0.4 + rnd.nextDouble());
+      final light = rnd.nextBool();
+      c.drawOval(
+        ui.Rect.fromCenter(
+          center: ui.Offset(rnd.nextDouble() * 640 - 20, y),
+          width: w,
+          height: w * (0.08 + k * 0.12),
+        ),
+        ui.Paint()
+          ..color = (light ? const ui.Color(0xFFF6E2B8) : rust).withValues(
+            alpha: (light ? 0.12 : 0.1) + rnd.nextDouble() * 0.1,
+          )
+          ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, 1 + w * 0.08),
+      );
+    }
+    // Long streaks of redder dust across, tight near the horizon.
+    for (var i = 0; i < 60; i++) {
+      final y = _hz + 3 + math.pow(rnd.nextDouble(), 1.8) * (900 - _hz);
+      final k = depth(y);
+      final x = rnd.nextDouble() * 600 - 60;
+      c.drawLine(
+        ui.Offset(x, y),
+        ui.Offset(x + 60 + rnd.nextDouble() * 260, y + (k - 0.5) * 2),
+        ui.Paint()
+          ..strokeWidth = 0.5 + k * 2.5
+          ..color = (i.isEven ? const ui.Color(0xFF9C4A26) : _white).withValues(
+            alpha: 0.07 + (1 - k) * 0.1,
+          )
+          ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, 0.4 + k),
+      );
+    }
+    // Faint tyre tracks from the foot up to the car's rear wheels.
+    for (final (x0, x1) in [
+      (150.0, 214.0),
+      (190.0, 232.0),
+      (450.0, 384.0),
+      (410.0, 368.0),
+    ]) {
+      final p = ui.Path()
+        ..moveTo(x0, 900)
+        ..quadraticBezierTo((x0 + x1) / 2 + (x0 - 300) * 0.2, 760, x1, 652);
+      c.drawPath(
+        p,
+        ui.Paint()
+          ..style = ui.PaintingStyle.stroke
+          ..strokeWidth = 7
+          ..shader = ui.Gradient.linear(
+            const ui.Offset(0, 900),
+            const ui.Offset(0, 652),
+            [
+              const ui.Color(0xFF7A3E1E).withValues(alpha: 0.16),
+              const ui.Color(0xFF7A3E1E).withValues(alpha: 0.03),
+            ],
+          )
+          ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 1.6),
+      );
+    }
+    // Grit and pebbles: specks everywhere, bigger and lit on top near us.
+    final speck = ui.Paint();
+    for (var i = 0; i < 4200; i++) {
+      final y = _hz + math.pow(rnd.nextDouble(), 0.8) * (900 - _hz);
+      final k = depth(y);
+      speck.color =
+          (rnd.nextDouble() < 0.65
+                  ? const ui.Color(0xFF6A3418)
+                  : const ui.Color(0xFFFFF0D0))
+              .withValues(alpha: 0.12 + rnd.nextDouble() * 0.3);
+      c.drawCircle(
+        ui.Offset(rnd.nextDouble() * 600, y),
+        0.25 + k * rnd.nextDouble() * 1.1,
+        speck,
+      );
+    }
+    for (var i = 0; i < 90; i++) {
+      final y = _hz + 100 + rnd.nextDouble() * (800 - _hz);
+      final k = depth(y);
+      final o = ui.Offset(rnd.nextDouble() * 600, y);
+      final r = 0.8 + k * rnd.nextDouble() * 2.6;
+      c.drawOval(
+        ui.Rect.fromCenter(
+          center: o.translate(r * 0.4, r * 0.5),
+          width: r * 2.6,
+          height: r,
+        ),
+        ui.Paint()..color = const ui.Color(0xFF5A2A12).withValues(alpha: 0.3),
+      );
+      c.drawOval(
+        ui.Rect.fromCenter(center: o, width: r * 2, height: r * 1.1),
+        ui.Paint()..color = mix(ochre, _white, 0.3),
+      );
+    }
+  }
+
+  /// A cloud of vapour blown from the lips at [m], drifting up and out to
+  /// the side [side] (1: right): puffs swelling and thinning as they go.
+  void _vapour(ui.Canvas c, ui.Offset m, double size, double side, int seed) {
+    final rnd = math.Random(seed * 13 + 7);
+    final s = size / 350;
+    // (Grey-violet in its shade, so it shows against the glare, lit warm
+    // white along its top.)
+    for (final lit in [false, true]) {
+      final r0 = math.Random(seed * 13 + 7);
+      for (var i = 0; i < 26; i++) {
+        final f = i / 25;
+        final o = m.translate(
+          side * (8 + f * 120) * s + (r0.nextDouble() - 0.5) * 14 * s,
+          (-2 - f * 96 + math.sin(f * 6) * 10) * s,
+        );
+        final r = (4 + f * 34) * s * (0.75 + r0.nextDouble() * 0.5);
+        final a = (0.8 - f * 0.55) * (0.7 + rnd.nextDouble() * 0.3);
+        c.drawCircle(
+          lit ? o.translate(-side * r * 0.15, -r * 0.3) : o,
+          lit ? r * 0.7 : r,
+          ui.Paint()
+            ..color =
+                (lit ? const ui.Color(0xFFFFFCF4) : const ui.Color(0xFFB8AEB8))
+                    .withValues(alpha: lit ? a * 0.8 : a * 0.75)
+            ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, r * 0.32),
+        );
+      }
+    }
   }
 
   /// The shadow a sun low behind throws toward the viewer from feet at

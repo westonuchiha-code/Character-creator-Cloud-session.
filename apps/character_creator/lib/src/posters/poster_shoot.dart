@@ -201,8 +201,10 @@ Future<Cutout> cutOut(
   );
 }
 
-/// [d] held in [poseId] (a portrait pose; a move [moveAt] seconds in
-/// when given), seen from [v], [size] pixels before cutting.
+/// [d] held in [poseId] (a portrait pose, or one of [posterPoses]), seen
+/// from [v], [size] pixels before cutting. What it carries in its hands
+/// is put in them; with a vape wand held, the cut's 'mouth' mark is where
+/// its lips are (for a layout to blow a cloud from).
 Future<Cutout> shootCharacter(
   PosterModels models,
   CharacterDesign d,
@@ -214,9 +216,18 @@ Future<Cutout> shootCharacter(
 }) async {
   final model = await models.character(d, look);
   final c = await instantiateFacet(model);
+  final held = <Weapon>[];
   try {
+    for (final w in [d.rightHand, d.leftArm, d.leftHand]) {
+      final m = w == null ? null : buildWeaponModel(w);
+      if (m == null) continue;
+      final weapon = await instantiateWeapon(m);
+      held.add(weapon);
+      attachWeapon(c, weapon, left: identical(w, d.leftHand));
+    }
+    final own = posterPoses[poseId];
     final pose = portraitPoseById(poseId) ?? portraitPoseById('stand')!;
-    final move = moveById(pose.move) ?? moveById('idle')!;
+    final move = moveById(own?.$1 ?? pose.move) ?? moveById('idle')!;
     final rig = Character(
       'human',
       c.root,
@@ -226,24 +237,70 @@ Future<Cutout> shootCharacter(
       liftRef: FacetCharacter.liftRef,
     );
     final clip = buildClip(move, rig);
+    // (A move laid over the upper body: built first, as building poses
+    // the figure.)
+    final over = own == null ? null : moveById(own.$3);
+    AnimationClip? top;
+    if (own != null && over != null) {
+      final names = {
+        for (final j in _upper)
+          if (c.joints[j] != null) c.joints[j]!: j,
+      };
+      final full = buildClip(over, rig);
+      top = AnimationClip(over.id, [
+        for (final ch in full.channels)
+          if (names.containsKey(ch.target)) ch,
+      ], duration: full.duration);
+    }
     restPose(rig);
-    clip.apply(pose.at);
+    clip.apply(own?.$2 ?? pose.at);
+    top?.apply(own!.$4);
     c.animate(0);
     final scene = _scene()..root.add(c.root);
     final b = boundsOf(c.root)!;
+    final cam = _frame(b, v);
     final img = await renderPicture(
       Renderer(),
       scene,
-      _frame(b, v),
+      cam,
       posterRender(look, lines),
       size,
       size,
     );
-    return await cutOut(img, metres: b[4] - b[1]);
+    final marks = <String, List<ui.Offset>>{};
+    if (d.rightHand?.weaponTypeOf?.kind == WeaponKind.vape) {
+      // (The lips: just ahead of the head joint, scaled to the figure.)
+      final head = c.joints['head'];
+      final k = (b[4] - b[1]) / 1.7;
+      Vector3? lips;
+      c.root.visit(Matrix4.identity(), (n, world) {
+        if (identical(n, head)) {
+          lips = world.transformed3(Vector3(0, -0.01 * k, 0.14 * k));
+        }
+      });
+      final p = lips == null ? null : _project(cam, lips!, size);
+      if (p != null) marks['mouth'] = [p];
+    }
+    return await cutOut(img, metres: b[4] - b[1], marks: marks);
   } finally {
+    for (final w in held) {
+      w.dispose();
+    }
     c.dispose();
   }
 }
+
+/// Poses only posters use (by id): each a move and its time for the
+/// whole body, then a move and time laid over the upper body only.
+/// 'walkVape': a stride, the right hand at the lips mid-draw (the vape
+/// draw's arm, solved to the lips on every body).
+const posterPoses = <String, (String, double, String, double)>{
+  'walkVape': ('walk', 0, 'vapeCast', 1.5),
+};
+
+/// The joints an overlaid move sets: the head and the right arm (the
+/// other arm keeps swinging with the stride).
+const _upper = {'neck', 'head', 'upperArmR', 'lowerArmR', 'handR'};
 
 /// The yaw (as [ShotView.yaw] counts it: 0 sees its front) of [m]'s front
 /// shot: cars may face any way in their own space.

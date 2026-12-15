@@ -17,11 +17,21 @@ import 'package:flutter_test/flutter_test.dart';
 const _out = '../../review/posters';
 final _mode = Platform.environment['MODE'] ?? 'keika';
 
-CharacterDesign _who(String ref) =>
-    [...facetBaseDesigns, ...castDesigns].firstWhere(
-      (d) => d.name.toLowerCase() == ref.toLowerCase(),
-      orElse: () => junoDesign,
-    );
+CharacterDesign _who(String ref) {
+  // ('<name> (vape)': the cast member with a vape wand in the right hand.)
+  final vape = ref.endsWith(' (vape)');
+  final name = vape ? ref.substring(0, ref.length - 7) : ref;
+  final d = [...facetBaseDesigns, ...castDesigns].firstWhere(
+    (d) => d.name.toLowerCase() == name.toLowerCase(),
+    orElse: () => junoDesign,
+  );
+  return vape
+      ? d.withWeapon(
+          WeaponCarry.rightHand,
+          const WeaponDesign('rayGun', 'candy'),
+        )
+      : d;
+}
 
 CarDesign _car(String ref) => CarKit.presets.firstWhere(
   (d) => d.body == ref,
@@ -52,7 +62,7 @@ const baddies = PosterDesign(
   cast: [
     PosterCast('Bulk', 'walk'),
     PosterCast('Redline', 'walk'),
-    PosterCast('Rocket', 'walk'),
+    PosterCast('Rocket (vape)', 'walkVape'),
   ],
   car: 'gullwingCoupe',
   themeCar: false,
