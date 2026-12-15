@@ -142,6 +142,7 @@ no extras nobody asked for; pictures sent as soon as they exist.
   wt-utensilmoves), gear/shield holding fixes, the vape wand moves, and more.
 
 ## Next 10 for the JRPG, two at a time (proposed 2026-12-15; EACH needs the owner's own yes)
+- 2026-12-15: Triangle counter DONE (2dd25fd): top left of every creator preview. Budgets (rough, from memory of PS1 games): character 1000, weapon 200, item 150, room 3000, ride 200, vehicle 600. Most weapons, items, rides, vehicles and big rooms are OVER (e.g. potions up to 4532, fun park 49846). Fun park looks nearly empty in its small preview (not checked). Inventory icons started (Opus).
 Pairs never touch the same files.
 1. a) Inventory icons (weapon + item screens; owner said yes, queued)  b) Cars and rides face the same way as everything else (car_kit, ride_kit; owner said yes, queued)
 2. a) Cars catch up: triangle counter + size data (car files)  b) Battle moves check: every move a JRPG battle needs exists and exports as a named clip (moves)
