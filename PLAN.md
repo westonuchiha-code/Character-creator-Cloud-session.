@@ -180,6 +180,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-15: Owner: "yes start the car export". Opus STARTED: Car Creator .glb export like the other creators (size box, +Z forward, all 9 bodies tested, sheet review/cars/export_sheet.png).
 - 2026-12-15: Owner approved Pulp Diction redo: "That's funny good". (Redo cost ~204k agent tokens, more than the third-of-a-batch estimate.)
 - 2026-12-15: Pulp Diction redo done (2150f0f): on a bed, title top, 10c tag, no subtext; sent to owner for feedback.
 - 2026-12-15: Owner on Pulp Diction: "I don't like the subtext and it doesn't look like the front cover at all". Redo started (Opus): echo the one-sheet (lying on the bed on her elbows, book, vape/cigarette, big yellow title top, worn pulp cover), no subtext.
