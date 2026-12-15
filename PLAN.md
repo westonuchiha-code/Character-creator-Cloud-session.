@@ -180,6 +180,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-15: Pushed on the owner's yes: 2e93173..6756d88 (71 commits), checklist passed.
 - 2026-12-15: Owner on Night Drive (after the car fix): "Good enough". Posters Baddies/Loser/Night Drive done.
 - 2026-12-15: Night Drive car fix sent (51d68d3): both cars straight in the left lane. Tail lamps still white-yellow (told owner).
 - 2026-12-15: Owner: Night Drive car still looks like it's drifting; both cars must drive straight ahead in the LEFT lane (Japanese road). Same poster agent fixing only that. Push question (about 70 commits) asked, not yet answered.
