@@ -1,0 +1,101 @@
+// Vertex shader of engine3d's GPU renderer: per-vertex lighting and fog,
+// like the Classic renderer, plus the PS1 look's snapped corners and
+// affine textures.
+
+uniform FrameInfo {
+  // Camera projection times view.
+  mat4 view_proj;
+  mat4 view;
+  // rgb ambient light.
+  vec4 ambient;
+  // xyz: the way sunlight travels (world space).
+  vec4 sun_dir;
+  vec4 sun_color;
+  // x: fog start, y: fog end (view distance), z: 1 with fog on.
+  vec4 fog;
+  // x, y: target size in pixels; z: snap step in pixels (0: off);
+  // w: 1 for affine (PS1) textures.
+  vec4 snap;
+  // x: point lights in use (up to 8); y: 1 with lighting on.
+  vec4 lights;
+  // xyz: position, w: range.
+  vec4 light_pos[8];
+  // rgb: colour times intensity.
+  vec4 light_color[8];
+  // xyz: the camera's position.
+  vec4 eye_pos;
+}
+frame_info;
+
+uniform ObjectInfo {
+  mat4 model;
+  // rgb: the surface's colour.
+  vec4 color;
+  // x: lit, y: fogged, z: metres nearer the camera in the depth test.
+  vec4 flags;
+}
+object_info;
+
+in vec3 position;
+in vec3 normal;
+in vec2 uv;
+in vec4 color;
+
+out vec4 v_color;
+out vec3 v_uvw;
+out float v_fog;
+
+void main() {
+  vec4 world = object_info.model * vec4(position, 1.0);
+  vec4 clip = frame_info.view_proj * world;
+  vec4 eye = frame_info.view * world;
+
+  // Lighting (world space; uniform scale assumed, as in the Classic one).
+  vec3 light = vec3(1.0);
+  if (object_info.flags.x > 0.5 && frame_info.lights.y > 0.5) {
+    vec3 n = normalize(mat3(object_info.model) * normal + vec3(1e-9));
+    float d = max(0.0, -dot(n, frame_info.sun_dir.xyz));
+    light = frame_info.ambient.rgb + frame_info.sun_color.rgb * d;
+    int count = int(frame_info.lights.x + 0.5);
+    for (int i = 0; i < 8; i++) {
+      if (i >= count) {
+        break;
+      }
+      vec3 to = frame_info.light_pos[i].xyz - world.xyz;
+      float dist = length(to) + 1e-6;
+      float r = dist / frame_info.light_pos[i].w;
+      float k = max(0.0, dot(n, to) / dist) / (1.0 + r * r * 4.0);
+      light += frame_info.light_color[i].rgb * k;
+    }
+  }
+  v_color = vec4(clamp(object_info.color.rgb * light * color.rgb, 0.0, 1.0),
+                 1.0);
+
+  v_fog = 0.0;
+  if (frame_info.fog.z > 0.5 && object_info.flags.y > 0.5) {
+    v_fog = clamp((-eye.z - frame_info.fog.x) /
+                      max(0.001, frame_info.fog.y - frame_info.fog.x),
+                  0.0, 1.0);
+  }
+
+  // Depth nudge: the depth this corner would have this much nearer.
+  float bias = object_info.flags.z;
+  if (bias != 0.0) {
+    vec3 toward = normalize(frame_info.eye_pos.xyz - world.xyz);
+    vec4 nearer = frame_info.view_proj * vec4(world.xyz + toward * bias, 1.0);
+    clip.z = nearer.z / max(1e-6, nearer.w) * clip.w;
+  }
+
+  // PS1 wobble: corners snapped to the low-resolution pixel grid.
+  float step = frame_info.snap.z;
+  if (step > 0.0 && clip.w > 0.0) {
+    vec2 px = (clip.xy / clip.w * 0.5 + 0.5) * frame_info.snap.xy;
+    px = floor(px / step + 0.5) * step;
+    clip.xy = (px / frame_info.snap.xy * 2.0 - 1.0) * clip.w;
+  }
+
+  // Affine textures: interpolated straight across the screen.
+  float w = frame_info.snap.w > 0.5 ? clip.w : 1.0;
+  v_uvw = vec3(uv * w, w);
+  gl_Position = clip;
+}

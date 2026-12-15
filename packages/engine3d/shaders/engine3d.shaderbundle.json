@@ -1,0 +1,4 @@
+{
+  "SceneVertex": {"type": "vertex", "file": "engine3d.vert"},
+  "SceneFragment": {"type": "fragment", "file": "engine3d.frag"}
+}

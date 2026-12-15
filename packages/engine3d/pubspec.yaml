@@ -10,6 +10,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # (The GPU renderer, lib/gpu.dart: needs Impeller + Flutter GPU.)
+  flutter_gpu:
+    sdk: flutter
   material_ui: ^1.11.1
   vector_math: ^2.1.4
 

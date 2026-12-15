@@ -8,6 +8,14 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  archive:
+    dependency: transitive
+    description:
+      name: archive
+      sha256: "2fda90592c0afd219c5e285618a98da835cd10df38372666093d25dfe457a2d0"
+      url: "https://pub.dev"
+    source: hosted
+    version: "4.7.1"
   args:
     dependency: transitive
     description:
@@ -39,6 +47,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.2"
+  character_kit:
+    dependency: transitive
+    description:
+      path: "../../packages/character_kit"
+      relative: true
+    source: path
+    version: "0.1.0"
   characters:
     dependency: transitive
     description:
@@ -219,6 +234,11 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  flutter_gpu:
+    dependency: transitive
+    description: flutter
+    source: sdk
+    version: "0.0.0"
   flutter_lints:
     dependency: "direct dev"
     description:
@@ -242,6 +262,13 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  font_kit:
+    dependency: transitive
+    description:
+      path: "../../packages/font_kit"
+      relative: true
+    source: path
+    version: "0.1.0"
   hooks:
     dependency: transitive
     description:
@@ -266,6 +293,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.1.2"
+  image:
+    dependency: transitive
+    description:
+      name: image
+      sha256: bc13f61f0f5cb77936e78ae5dae3800f442718dac5d2bc4654f03c239230ed0c
+      url: "https://pub.dev"
+    source: hosted
+    version: "4.13.1"
   intl:
     dependency: transitive
     description:
@@ -402,6 +437,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.0.0"
+  pad_input:
+    dependency: transitive
+    description:
+      path: "../../packages/pad_input"
+      relative: true
+    source: path
+    version: "0.1.0"
   path:
     dependency: transitive
     description:
@@ -458,6 +500,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.3.0"
+  pixel_kit:
+    dependency: transitive
+    description:
+      path: "../../packages/pixel_kit"
+      relative: true
+    source: path
+    version: "0.1.0"
   platform:
     dependency: transitive
     description:
@@ -474,6 +523,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.8"
+  posix:
+    dependency: transitive
+    description:
+      name: posix
+      sha256: "613646d076944f3acc125830af935b48d4b8a57a388691547bbfd25b434f4d63"
+      url: "https://pub.dev"
+    source: hosted
+    version: "6.5.4"
   pub_semver:
     dependency: transitive
     description:
@@ -482,6 +539,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.2.1"
+  qr:
+    dependency: transitive
+    description:
+      name: qr
+      sha256: f9461594b257c2ec882159fb8100db28408f6aacdba5b21f109708bce2e482b6
+      url: "https://pub.dev"
+    source: hosted
+    version: "4.0.1"
   record_use:
     dependency: transitive
     description:
@@ -490,6 +555,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.1.1"
+  room_kit:
+    dependency: "direct main"
+    description:
+      path: "../../packages/room_kit"
+      relative: true
+    source: path
+    version: "0.1.0"
   share_plus:
     dependency: transitive
     description:

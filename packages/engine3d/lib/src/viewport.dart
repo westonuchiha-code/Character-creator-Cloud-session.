@@ -22,6 +22,7 @@ class Viewport3D extends StatefulWidget {
     this.showStats = false,
     this.joystick,
     this.onTap,
+    this.renderer,
   });
 
   final Scene scene;
@@ -38,6 +39,11 @@ class Viewport3D extends StatefulWidget {
   /// A tap (press and release without moving) at a point of the view.
   final void Function(Offset position, Size size)? onTap;
 
+  /// Draws the scene (null: a Classic [Renderer] of its own). Pass a
+  /// GpuRenderer (`package:engine3d/gpu.dart`) to draw on the graphics
+  /// card.
+  final Renderer? renderer;
+
   @override
   State<Viewport3D> createState() => _Viewport3DState();
 }
@@ -46,7 +52,8 @@ class _Viewport3DState extends State<Viewport3D>
     with SingleTickerProviderStateMixin {
   late final Ticker _ticker;
   final _repaint = ValueNotifier<int>(0);
-  final _renderer = Renderer();
+  final _ownRenderer = Renderer();
+  Renderer get _renderer => widget.renderer ?? _ownRenderer;
   Duration _last = Duration.zero;
   double _fps = 0;
   final _focus = FocusNode();
@@ -335,5 +342,6 @@ class _ScenePainter extends CustomPainter {
       old.scene != scene ||
       old.rig != rig ||
       old.options != options ||
-      old.pixelRatio != pixelRatio;
+      old.pixelRatio != pixelRatio ||
+      old.renderer != renderer;
 }

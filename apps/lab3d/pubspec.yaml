@@ -39,6 +39,9 @@ dependencies:
     path: ../../packages/app_shell
   engine3d:
     path: ../../packages/engine3d
+  # (The big hall: a Room Creator room full of objects.)
+  room_kit:
+    path: ../../packages/room_kit
   file_selector: ^1.1.0
 
 dev_dependencies:

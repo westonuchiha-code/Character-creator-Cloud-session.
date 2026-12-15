@@ -339,6 +339,9 @@ the app has that platform's folder (`android/`, `windows/`, `linux/`).
   parts ('plastic', 'plasticTrim'); sheets:
   `apps/character_creator/tool/clear_jacket_sheet_test.dart`.
   Pixels for `decodeImageFromPixels`/`imageFromArgb` are premultiplied.
+  GPU renderer: `GpuRenderer` (`package:engine3d/gpu.dart`, depth buffer,
+  Classic fallback; shaders via `tool/build_shaders.sh`), on in 3D Lab only
+  (Flutter GPU flag in its runners/manifest; tests: `--enable-impeller --enable-flutter-gpu`).
   Animation: `AnimationClip`/`Animator` (crossfades), skinned glTF via
   `loadGltfModel` (`.animations`); layer -2 for base ground under -1 paths.
   Puppet Stage's `Action` clashes with Flutter's: import Material
