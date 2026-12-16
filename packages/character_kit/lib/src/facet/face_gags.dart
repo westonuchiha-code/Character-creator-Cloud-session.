@@ -376,7 +376,9 @@ void paintWaterfall(
 /// The hard shadow of a cel ([FaceState.cel]) on the skin, under the eyes
 /// and brows: 1 across the character's right side of the face, its edge
 /// running down from the brow past the nose to the jaw; 2 over the whole
-/// upper face down to under the eyes.
+/// upper face down to under the eyes. Its outer side follows the face's
+/// outline ([halfAt]: the face's half width at a row), so it never ends
+/// in a straight edge where the picture ends.
 void paintCelShadow(
   Painter p,
   FacetSpec s,
@@ -385,29 +387,41 @@ void paintCelShadow(
   double top,
   double underEyes,
   double chin,
+  double Function(double y) halfAt,
 ) {
   if (look.cel < 0.5) return;
   final c = s.palette;
   final shade = mixColor(c.skinShade, 0xFF3A2C5C, 0.1);
+  // (The outline from [y0] down to [y1] on side [d], 1 a texel inside it.)
+  List<(double, double)> outline(double y0, double y1, double d) => [
+    for (var k = 0; k <= 8; k++)
+      () {
+        final y = y0 + (y1 - y0) * k / 8;
+        return (cx + d * (halfAt(y) - 1), y);
+      }(),
+  ];
   if (look.cel >= 1.5) {
     final deep = mixColor(c.skinShade, 0xFF30285C, 0.18);
     // (Ragged along its lower edge, like the fringe that casts it.)
-    final edge = <(double, double)>[(0, top), (64, top)];
+    final edge = <(double, double)>[
+      ...outline(underEyes, top, -1),
+      ...outline(top, underEyes, 1),
+    ];
     for (var i = 8; i >= 0; i--) {
-      edge.add((i * 8.0, underEyes + (i.isEven ? 1.2 : -0.6)));
+      final x = cx + (i - 4) / 4 * (halfAt(underEyes) - 1);
+      edge.add((x, underEyes + (i.isEven ? 1.2 : -0.6)));
     }
     p.poly(edge, deep);
     return;
   }
   p.poly([
-    (0, top),
+    ...outline(chin, top, -1),
     (cx + 5, top),
     (cx + 1.5, top + (underEyes - top) * 0.55),
     (cx - 2.5, underEyes + 1),
     (cx - 1, underEyes + 6),
     (cx - 7, chin - 6),
     (cx - 9, chin),
-    (0, chin),
   ], shade);
 }
 
