@@ -340,8 +340,13 @@ the app has that platform's folder (`android/`, `windows/`, `linux/`).
   `apps/character_creator/tool/clear_jacket_sheet_test.dart`.
   Pixels for `decodeImageFromPixels`/`imageFromArgb` are premultiplied.
   GPU renderer: `GpuRenderer` (`package:engine3d/gpu.dart`, depth buffer,
-  Classic fallback; shaders via `tool/build_shaders.sh`), on in 3D Lab only
-  (Flutter GPU flag in its runners/manifest; tests: `--enable-impeller --enable-flutter-gpu`).
+  Classic fallback; shaders via `tool/build_shaders.sh`), on in every app
+  using engine3d (Impeller + Flutter GPU in its runners/manifest; call
+  `GpuRenderer.prepare()`; tests: `--enable-impeller --enable-flutter-gpu`,
+  CI runs packages' `test/gpu_*_test.dart` so). Pictures kept (thumbnails,
+  sheets, video frames) come from `renderer.renderImage(...)`, never a
+  recorded `paint()`. `GpuRenderer.enabled = false`: Classic (the creator's
+  Gentle setting, `CREATOR_GPU=0`).
   Animation: `AnimationClip`/`Animator` (crossfades), skinned glTF via
   `loadGltfModel` (`.animations`); layer -2 for base ground under -1 paths.
   Puppet Stage's `Action` clashes with Flutter's: import Material
@@ -797,6 +802,11 @@ installed). Windows builds must be verified on a Windows machine or in CI
 - Reference pictures are a study library: every one has something to learn
   (textures, wear, fonts, layouts, sizes). Never call one useless.
 - Public-domain material may be used directly; invented items should match its style.
+
+**Only suggest work that saves the owner real effort (owner, 2026-12-16):** an agent's
+"left open" note is not a job. Before suggesting one, I ask what it saves the owner
+later; if it's about as small as doing it by hand in a game, I don't suggest it.
+(The carry/hold defaults: a one-time tweak per weapon type in a game, so it saved nothing.)
 
 **Puppet Stage is old hat (owner, 2026-12-16):** stop bringing it up in plans and
 suggestions; build for the creators and the games, not for Puppet Stage.
