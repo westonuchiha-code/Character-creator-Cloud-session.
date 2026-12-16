@@ -1543,8 +1543,11 @@ metres, +y up, origin at the pivot.
 ### Voxel effects: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json`
 
 The Effects screen's **Voxel** view (Select) exports an effect's voxel
-version instead of its flipbook, for the effects that have one (the Magic
-group so far; `voxelEffectNames` in `lib/src/effects_voxel.dart`). Made by
+version instead of its flipbook, for the effects that have one: every
+battle effect (102: not the field and world effects such as dust, save
+points and markers, nor the smoke family; `voxelEffects` in vfx_kit's
+`voxel.dart`, checked in batches on review sheets made by
+`tool/vfx_voxel_sheet_test.dart`). Made by
 vfx_kit's `voxel.dart` from the same particles as the flipbook
 (`particlesAt`): each emitter is given depth (`revolve`: turned round the
 upright axis, so bursts become balls; `aim`: turned a little round the aim
@@ -1573,7 +1576,8 @@ the flipbook's. The .glb also goes to the Asset Locker as a model (tags
   flipbook's), `reachMetres` / `travelSeconds` / `aim: "+x"` on casts,
   `axes`, `material`, and `frames` (`voxels`, `triangles` per frame).
 
-A frame is up to about 700 cubes and 2,500 triangles; most are under 1,000.
+A frame is up to about 3,000 cubes and 7,500 triangles (the big vape spells);
+most are under 1,500 triangles.
 
 ### Emote bubbles: `emote_<name>.png` + `.vfx.json` + `.pixelforge.json`
 

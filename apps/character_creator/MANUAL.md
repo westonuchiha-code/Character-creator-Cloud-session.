@@ -937,7 +937,8 @@ Emotes.**
   white).
 - Emotes: small emote bubbles (5 frames, holding the last).
 
-**2D / Voxel**: effects with a voxel version (the Magic group so far) can be
+**2D / Voxel**: effects with a voxel version (every battle effect: all but
+the field and world effects and the plain smoke) can be
 shown as small self-lit 3D cubes instead of the flat picture: tap **Voxel**
 under the effect's name, or press Select. The cubes come from the same
 particles as the flat effect, given depth (bursts become balls, rings lie
@@ -958,8 +959,7 @@ side) and `<name>.voxel.json` (timing, cube size and pivot); the .glb also
 goes to the Asset Locker's Models. Effects without a voxel version still
 export flat.
 
-The battle effects library is growing; the other battle effects are getting
-voxel versions too.
+The battle effects library is growing.
 
 Menus, arrows, damage numbers and other interface pieces are on the
 **Game UI** page (section 22).
