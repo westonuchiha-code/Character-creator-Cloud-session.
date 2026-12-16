@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:app_shell/app_shell.dart';
+import 'package:engine3d/gpu.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart' show leftStickAsDpad;
@@ -130,6 +131,17 @@ class _CreatorAppState extends State<CreatorApp> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     if (widget.manageWindow) HardwareKeyboard.instance.addHandler(_onKey);
+    // The graphics card renderer (Classic until it is ready, and where
+    // Flutter GPU is off).
+    unawaited(
+      GpuRenderer.prepare().then(
+        (ok) => Breadcrumbs.note(
+          ok
+              ? 'renderer: graphics card'
+              : 'renderer: Classic (${GpuRenderer.unavailableReason})',
+        ),
+      ),
+    );
     noteDesignChanges(
       'character',
       _character,

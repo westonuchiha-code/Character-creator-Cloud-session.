@@ -9,10 +9,12 @@
 // [GraphicsSafety.enableGentle] after a graphics-driver crash.
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:app_shell/app_shell.dart';
 import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
 import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter/widgets.dart';
 
@@ -21,8 +23,9 @@ const graphicsSetting = ChoiceSetting(
   key: 'graphics',
   title: 'Graphics',
   subtitle:
-      'Gentle: for graphics drivers that crash or freeze. Fewer pictures '
-      'made at once, option pictures made more slowly.',
+      'Gentle: for graphics drivers that crash or freeze. The Classic '
+      'renderer instead of the graphics card one, fewer pictures made at '
+      'once, option pictures made more slowly.',
   defaultValue: 'normal',
   choices: {'normal': 'Normal', 'gentle': 'Gentle'},
 );
@@ -38,6 +41,7 @@ class GpuToggles {
     this.textureCache = true,
     this.lowResImage = false,
     this.gentle = false,
+    this.gpu = true,
   });
 
   /// From CREATOR_* variables (missing ones keep the defaults).
@@ -57,6 +61,7 @@ class GpuToggles {
       textureCache: flag('CREATOR_TEXCACHE', true),
       lowResImage: (e['CREATOR_LOWRES_MODE'] ?? '').toLowerCase() == 'image',
       gentle: flag('CREATOR_GENTLE', false),
+      gpu: flag('CREATOR_GPU', true),
     );
   }
 
@@ -86,10 +91,15 @@ class GpuToggles {
   /// CREATOR_GENTLE=1: start in Gentle graphics whatever the setting says.
   final bool gentle;
 
+  /// CREATOR_GPU=0: draw with the Classic renderer, never the graphics
+  /// card one (GpuRenderer).
+  final bool gpu;
+
   String describe() =>
       'lowRes=${lowRes ? 1 : 0} lowResMode=${lowResImage ? 'image' : 'layer'} '
       'thumbs=${thumbs ? 1 : 0} serial=${serial ? 1 : 0} '
       'merge=${merge ? 1 : 0} texCache=${textureCache ? 1 : 0} '
+      'gpu=${gpu ? 1 : 0} card=${GpuRenderer.available ? 1 : 0} '
       'gentle=${GraphicsSafety.gentle ? 1 : 0}'
       '${GraphicsSafety.gentle && GraphicsSafety.reason != null ? ' (${GraphicsSafety.reason})' : ''}';
 }
@@ -259,8 +269,10 @@ abstract final class GraphicsSafety {
     }
   }
 
-  /// Sets the engine's knobs for the mode and toggles.
+  /// Sets the engine's knobs for the mode and toggles (Gentle draws with
+  /// the Classic renderer).
   static void _apply() {
+    GpuRenderer.enabled = toggles.gpu && !gentle;
     Renderer.lowResMode = toggles.lowResImage
         ? LowResMode.image
         : LowResMode.layer;
@@ -407,4 +419,30 @@ T? findState<T extends State>() {
   final root = WidgetsBinding.instance.rootElement;
   if (root != null) visit(root);
   return found;
+}
+
+/// [scene] through [camera], drawn by [r] in a picture of its own
+/// ([Renderer.renderImage]) over what [under] paints (a stage's
+/// backdrop): a picture [size] pixels for the stages' snapshots.
+Future<ui.Image> snapshotOver(
+  Renderer r,
+  ui.Size size,
+  void Function(ui.Canvas canvas) under,
+  Scene scene,
+  Camera camera,
+  RenderOptions o,
+) async {
+  final w = size.width.round(), h = size.height.round();
+  final shot = await r.renderImage(scene, camera, o, width: w, height: h);
+  final rec = ui.PictureRecorder();
+  final canvas = ui.Canvas(rec);
+  under(canvas);
+  canvas.drawImage(shot, ui.Offset.zero, ui.Paint());
+  final pic = rec.endRecording();
+  try {
+    return await pic.toImage(w, h);
+  } finally {
+    ImageReleaser.instance.releaseLater(pic.dispose);
+    releaseImage(shot);
+  }
 }

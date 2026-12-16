@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
@@ -277,7 +278,7 @@ class CharacterStageState extends State<CharacterStage>
     with SingleTickerProviderStateMixin {
   late final Ticker _ticker;
   final _repaint = ValueNotifier<int>(0);
-  final _renderer = Renderer();
+  final _renderer = GpuRenderer();
   final _scene = Scene(sky: 0x00000000, fogNear: 60, fogFar: 90);
   late final Node _podium;
   FacetCharacter? _char;
@@ -669,7 +670,7 @@ class CharacterStageState extends State<CharacterStage>
   }
 
   void _tick(Duration now) {
-    if (skipFrame(now, _last)) return;
+    if (_snapping > 0 || skipFrame(now, _last)) return;
     final dt = _last == Duration.zero
         ? 1 / 60
         : math.min(0.1, (now - _last).inMicroseconds / 1e6);
@@ -759,40 +760,48 @@ class CharacterStageState extends State<CharacterStage>
       size,
       Backdrop.linesFor(widget.look),
     );
-    final rec = ui.PictureRecorder();
-    final canvas = ui.Canvas(rec);
     final anim = _anim, rig = _rig, c = _char;
     final posed = pose == null ? null : moveById(pose.move);
     final was = anim?.time ?? 0;
-    if (posed != null && anim != null && rig != null && c != null) {
-      anim.clips[posed.id] = buildClip(posed, rig);
-      anim
-        ..play(posed.id, fade: 0, from: pose!.at)
-        ..update(0);
-      c.animate(_time);
+    // (The character holds still until the picture is drawn.)
+    _snapping++;
+    try {
+      if (posed != null && anim != null && rig != null && c != null) {
+        anim.clips[posed.id] = buildClip(posed, rig);
+        anim
+          ..play(posed.id, fade: 0, from: pose!.at)
+          ..update(0);
+        c.animate(_time);
+      }
+      final t = _time;
+      final img = await snapshotOver(
+        _renderer,
+        size,
+        (canvas) => paintBackdrop(
+          canvas,
+          size,
+          widget.backdrop,
+          t: t,
+          lines: Backdrop.linesFor(widget.look),
+        ),
+        _scene,
+        widget.cam.camera,
+        GraphicsSafety.stage(widget.look),
+      );
+      _renderer.clearCache();
+      return img;
+    } finally {
+      _snapping--;
+      if (posed != null && anim != null && mounted) {
+        _play(from: was);
+        anim.update(0);
+        c?.animate(_time);
+      }
     }
-    paintBackdrop(
-      canvas,
-      size,
-      widget.backdrop,
-      t: _time,
-      lines: Backdrop.linesFor(widget.look),
-    );
-    _renderer.paint(
-      canvas,
-      size,
-      _scene,
-      widget.cam.camera,
-      GraphicsSafety.stage(widget.look),
-    );
-    _renderer.clearCache();
-    if (posed != null && anim != null) {
-      _play(from: was);
-      anim.update(0);
-      c?.animate(_time);
-    }
-    return rec.endRecording().toImage(size.width.round(), size.height.round());
   }
+
+  /// Snapshots being drawn (the ticker leaves the character be).
+  int _snapping = 0;
 
   @override
   Widget build(BuildContext context) => RepaintBoundary(child: _build(context));

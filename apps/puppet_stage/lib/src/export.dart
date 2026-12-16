@@ -1,9 +1,9 @@
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
 import 'package:video_encoder/video_encoder.dart';
 
 import 'look.dart';
@@ -138,7 +138,9 @@ Future<File?> exportMovie({
     audio: music != null,
   );
   final writer = await openVideoWriter(basePath, spec, preferMp4: preferMp4);
-  final renderer = Renderer();
+  // (The graphics card where Flutter GPU is on, else Classic.)
+  await GpuRenderer.prepare();
+  final renderer = GpuRenderer();
   final cam = Camera();
   var audioAt = (((movie.music?.start ?? 0) + from) * 44100).round() * 2;
   try {
@@ -164,15 +166,13 @@ Future<File?> exportMovie({
       final pi = (shot?.place ?? fallbackPlace).clamp(0, places.length - 1);
       final place = places[pi];
       place.follow(cam);
-      final rec = ui.PictureRecorder();
-      renderer.paint(
-        ui.Canvas(rec),
-        ui.Size(width.toDouble(), height.toDouble()),
+      final image = await renderer.renderImage(
         place.scene,
         cam,
         options,
+        width: width,
+        height: height,
       );
-      final image = await rec.endRecording().toImage(width, height);
       final data = (await image.toByteData())!.buffer.asUint8List();
       image.dispose();
       var px = Uint32List(width * height);

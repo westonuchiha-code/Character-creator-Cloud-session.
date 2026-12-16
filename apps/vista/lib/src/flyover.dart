@@ -1,10 +1,10 @@
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:app_shell/app_shell.dart' show runInBackground;
 import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
 import 'package:video_encoder/video_encoder.dart';
 
 import 'package:landscape/landscape.dart';
@@ -144,7 +144,9 @@ Future<File?> exportFlyover({
     VideoSpec(width: width, height: height, fps: fps, audio: false),
     preferMp4: preferMp4,
   );
-  final renderer = Renderer();
+  // (The graphics card where Flutter GPU is on, else Classic.)
+  await GpuRenderer.prepare();
+  final renderer = GpuRenderer();
   final cam = Camera();
   try {
     for (var i = 0; i < frames; i++) {
@@ -162,15 +164,13 @@ Future<File?> exportFlyover({
       } else {
         apply(cam, shot, world.groundAt);
         world.follow(cam);
-        final rec = ui.PictureRecorder();
-        renderer.paint(
-          ui.Canvas(rec),
-          ui.Size(width.toDouble(), height.toDouble()),
+        final image = await renderer.renderImage(
           world.scene,
           cam,
           options,
+          width: width,
+          height: height,
         );
-        final image = await rec.endRecording().toImage(width, height);
         final data = (await image.toByteData())!.buffer.asUint8List();
         image.dispose();
         px = Uint32List(width * height);

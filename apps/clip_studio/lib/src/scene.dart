@@ -11,6 +11,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
 import 'package:path/path.dart' as p;
 import 'package:puppet_stage/clip_api.dart';
 import 'package:room_kit/room_kit.dart'
@@ -446,7 +447,7 @@ class SceneJob {
   /// before the one before it ended...).
   final warnings = <String>[];
 
-  final _renderer = Renderer();
+  final _renderer = GpuRenderer();
   final _cam = Camera();
 
   /// Free-camera shots that keep a person in view (shot index: name).

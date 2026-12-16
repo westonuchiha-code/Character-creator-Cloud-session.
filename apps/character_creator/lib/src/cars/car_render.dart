@@ -7,6 +7,7 @@ import 'package:app_shell/app_shell.dart';
 import 'package:car_kit/car_kit.dart';
 import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../graphics_safety.dart';
@@ -112,7 +113,7 @@ class CarThumbs {
   int _running = 0;
   // (One at a time, like the character's: fewer uploads in flight.)
   static const _parallel = 1;
-  final _renderer = Renderer();
+  final _renderer = GpuRenderer();
 
   static String keyOf(CarDesign d, String view, FacetLook look) =>
       '$view|${look.name}|${CarFactory.keyOf(d)}';
@@ -194,20 +195,18 @@ class CarThumbs {
       final scene = Scene(sky: 0x00000000, fogNear: 50, fogFar: 90)
         ..root.add(car.root);
       final shot = model.shots[carShotOf(j.view)] ?? model.shots['full']!;
-      final rec = ui.PictureRecorder();
-      final canvas = ui.Canvas(rec);
-      _renderer.paint(
-        canvas,
-        const ui.Size(size + 0.0, size + 0.0),
+      final img = await _renderer.renderImage(
         scene,
         shot.camera(),
         j.look.render.copyWith(
           fog: false,
           lowRes: GraphicsSafety.thumbLowRes(j.look, 120),
         ),
+        width: size,
+        height: size,
       );
       _renderer.clearCache();
-      return await rec.endRecording().toImage(size, size);
+      return img;
     } finally {
       car.dispose();
     }

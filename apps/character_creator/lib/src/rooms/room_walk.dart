@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -48,7 +49,7 @@ class RoomWalk {
   WalkMap map;
 
   final scene = roomScene();
-  final renderer = Renderer();
+  final renderer = GpuRenderer();
   RoomView? _view;
   RoomDesign? _built;
   bool _building = false;
@@ -245,7 +246,8 @@ class RoomWalk {
       final want = math.atan2(dx, dz);
       facing = _turnToward(facing, want, 12 * dt);
       final fast = run || push > 0.92;
-      final speed = (fast ? runSpeed : walkSpeed) * (fast ? 1 : push.clamp(0.45, 1));
+      final speed =
+          (fast ? runSpeed : walkSpeed) * (fast ? 1 : push.clamp(0.45, 1));
       final l = math.sqrt(dx * dx + dz * dz);
       final (nx, nz, ny) = map.move(
         x,
@@ -481,9 +483,10 @@ class RoomWalk {
     if (p == null) return null;
     final (hips, f) = p;
     final k = _size;
-    final back = Quaternion.axisAngle(Vector3(0, 1, 0), f).rotated(
-      Vector3(_sitHips.x, 0, _sitHips.z),
-    );
+    final back = Quaternion.axisAngle(
+      Vector3(0, 1, 0),
+      f,
+    ).rotated(Vector3(_sitHips.x, 0, _sitHips.z));
     // (The sit move is made for a seat about 0.48 of the hips' rest
     // height high; the hips' joint sits that much over the seat.)
     return (hips.x - back.x, hips.z - back.z, hips.y - 0.48 * k, f);
@@ -625,9 +628,22 @@ class RoomWalk {
     RenderOptions o, {
     double pixelRatio = 1,
   }) {
+    renderer.paint(
+      canvas,
+      size,
+      scene,
+      readyCamera(size),
+      o,
+      pixelRatio: pixelRatio,
+    );
+  }
+
+  /// The camera for a picture [size] across, with the room cut away
+  /// toward it.
+  Camera readyCamera(ui.Size size) {
     final cam = camera(size.width / size.height);
     _view?.cutawayAt(cam.position);
-    renderer.paint(canvas, size, scene, cam, o, pixelRatio: pixelRatio);
+    return cam;
   }
 
   void dispose() {
@@ -654,8 +670,8 @@ class RoomWalkStage extends StatefulWidget {
 
   /// The walk stick (x right, y away), run held, the camera's turn and
   /// tilt rates: asked each frame.
-  final ({double mx, double my, bool run, double turn, double tilt})
-  Function() input;
+  final ({double mx, double my, bool run, double turn, double tilt}) Function()
+  input;
 
   /// A button's symbol (or its key), as the legend draws them.
   final Widget Function(PadButton b, String key) hint;
@@ -706,19 +722,29 @@ class RoomWalkStageState extends State<RoomWalkStage>
   Future<ui.Image> snapshot(ui.Size size) async {
     final lines = Backdrop.linesFor(widget.look);
     await BackdropCache.instance.ensure(widget.backdrop, size, lines);
-    final rec = ui.PictureRecorder();
-    final canvas = ui.Canvas(rec);
-    paintBackdrop(canvas, size, widget.backdrop, t: widget.walk.time, lines: lines);
-    widget.walk.paint(canvas, size, GraphicsSafety.stage(widget.look));
-    widget.walk.renderer.clearCache();
-    return rec.endRecording().toImage(size.width.round(), size.height.round());
+    final w = widget.walk;
+    final img = await snapshotOver(
+      w.renderer,
+      size,
+      (canvas) =>
+          paintBackdrop(canvas, size, widget.backdrop, t: w.time, lines: lines),
+      w.scene,
+      w.readyCamera(size),
+      GraphicsSafety.stage(widget.look),
+    );
+    w.renderer.clearCache();
+    return img;
   }
 
   Widget _prompt() {
     final w = widget.walk;
     final items = [
       for (final (i, a) in w.actions.take(2).indexed)
-        (i == 0 ? PadButton.south : PadButton.west, i == 0 ? 'Enter' : 'R', a.label),
+        (
+          i == 0 ? PadButton.south : PadButton.west,
+          i == 0 ? 'Enter' : 'R',
+          a.label,
+        ),
     ];
     if (items.isEmpty) return const SizedBox.shrink();
     return Container(
@@ -755,7 +781,10 @@ class RoomWalkStageState extends State<RoomWalkStage>
       },
       onPointerSignal: (e) {
         if (e is PointerScrollEvent) {
-          w.camDist = (w.camDist * math.exp(e.scrollDelta.dy / 500)).clamp(1.6, 9.0);
+          w.camDist = (w.camDist * math.exp(e.scrollDelta.dy / 500)).clamp(
+            1.6,
+            9.0,
+          );
         }
       },
       child: Stack(
@@ -772,7 +801,10 @@ class RoomWalkStageState extends State<RoomWalkStage>
             Center(
               child: Text(
                 'LOADING…',
-                style: Cc.head(22, color: widget.backdrop.pale ? Cc.night : Cc.dim),
+                style: Cc.head(
+                  22,
+                  color: widget.backdrop.pale ? Cc.night : Cc.dim,
+                ),
               ),
             ),
           Positioned(
@@ -798,7 +830,10 @@ class RoomWalkStageState extends State<RoomWalkStage>
                 child: Container(
                   key: const Key('walkSay'),
                   constraints: const BoxConstraints(maxWidth: 640),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: Cc.panel.withValues(alpha: 0.94),
                     border: Border.all(color: Cc.amber, width: 2),

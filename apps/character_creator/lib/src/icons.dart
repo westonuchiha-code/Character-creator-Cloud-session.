@@ -9,6 +9,7 @@ import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
 import 'package:item_kit/item_kit.dart';
 
 import 'graphics_safety.dart';
@@ -123,7 +124,7 @@ Future<Uint8List> iconPng(
   final scene = Scene(sky: 0x00000000, fogNear: 50, fogFar: 90)
     ..root.add(stand);
   final img = await renderPicture(
-    Renderer(),
+    GpuRenderer(),
     scene,
     iconCamera(scene.root),
     render.copyWith(fog: false),
