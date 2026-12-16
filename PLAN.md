@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Slime DONE (186d9d1, 1c30293 app, 8cd62cd docs; MonsterClip.places for squash/stretch). Weak: tentacles can read as horns, pool lifts on hop, puddle insides small. Monster agent finished.
 - 2026-12-16: Slime fixes done (insides readable, Toxic Puddle face) + all option sheets (shapes, finishes, eyes, mouths, extras, inside, colourways, moves 16 x 4, shuffle); 83 tests pass (max 2,192 tris). Held until push answer. Next: commit monster_kit, app screens, docs.
 - 2026-12-16: Hibiscus, Comet, Nova committed 2379196 (cast_test allows Kid members; colour_scope_test allows tights; leather stitching uses Bottom trim). Agent updating MANUAL (cast 74), then hats.
 - 2026-12-16: Slime presets + faces sheets (review/monsters/slime/; 25 presets, 8 shapes, insides, 10 eyes, 7 mouths; no teardrop/crown); held until push answer. Asked: make insides readable (Sword Swallower, Bone Puddle, Blue Blob), Toxic Puddle face faint.
