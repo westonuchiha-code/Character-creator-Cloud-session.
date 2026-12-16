@@ -110,4 +110,13 @@ const vfxAnchors = <String, String>{
   'crit_star_burst': 'chest',
   'revive_beam': 'feet',
   'level_up_column': 'feet',
+  // Batch 6 (magic.dart; the casts set castPoint themselves).
+  'lightning_strike': 'feet',
+  'lightning_dome': 'hips',
+  'cast_circle': 'feet',
+  'fire_ring': 'feet',
+  'ice_slash': 'chest',
+  'energy_slash': 'chest',
+  'energy_pillar': 'feet',
+  'spike_burst': 'chest',
 };

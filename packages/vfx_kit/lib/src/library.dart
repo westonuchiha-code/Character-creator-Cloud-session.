@@ -5,6 +5,7 @@ import 'spells.dart';
 import 'batch3.dart';
 import 'batch4.dart';
 import 'batch5.dart';
+import 'magic.dart';
 import 'status.dart';
 
 /// Rising green and gold twinkles (looping, stand it at the feet).
@@ -186,4 +187,4 @@ const magicRing = VfxEffect(
 );
 
 /// Every built-in effect, in display order.
-final vfxLibrary = [healSparkles, hitSpark, smokePuff, magicRing, ...smokeEffects, ...spellEffects, ...statusEffects, ...batch3Effects, ...batch3Field, ...batch4Effects, ...batch5Effects];
+final vfxLibrary = [healSparkles, hitSpark, smokePuff, magicRing, ...smokeEffects, ...spellEffects, ...statusEffects, ...batch3Effects, ...batch3Field, ...batch4Effects, ...batch5Effects, ...magicEffects];

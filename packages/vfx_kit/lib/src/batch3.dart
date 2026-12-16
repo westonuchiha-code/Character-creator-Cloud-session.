@@ -500,6 +500,7 @@ Emitter _grow(Emitter e, {double size = 1.4, double burst = 1.7, double life = 1
       drift: e.drift,
       offsetX: e.offsetX * size,
       offsetY: e.offsetY * size,
+      flatten: e.flatten,
     );
 
 Emitter _later(Emitter e, double dt) => Emitter(

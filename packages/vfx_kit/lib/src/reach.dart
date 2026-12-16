@@ -56,6 +56,7 @@ Emitter _retune(
   drift: e.drift,
   offsetX: e.offsetX,
   offsetY: e.offsetY,
+  flatten: e.flatten,
 );
 
 /// [fx] as a jet that streams from the pivot for [stream] seconds and whose
