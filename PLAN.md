@@ -138,6 +138,15 @@ no extras nobody asked for; pictures sent as soon as they exist.
   unmerged branches (wt-weaponfix, wt-weapontex), paused move work (wt-mgroups,
   wt-utensilmoves), gear/shield holding fixes, the vape wand moves, and more.
 
+## JRPG-READY: WHAT'S LEFT (owner's game list; checked 2026-12-16 against TODO.md 'GOAL: JRPG-ready' + the Next 10 below)
+Done: export standard, swappable gear/loadouts, battle moves + status poses + field moves, portraits, size + capsule data, swaying bones, triangle counter, inventory icons, car export, game pack. NPC maker: owner said no.
+Left, one at a time, each with its own yes:
+1. Test scene in 3D Lab: a saved character, room and items together, walk around.
+2. Sprite sheets: characters as 2D walk sprites (4 or 8 directions).
+3. Texture memory counter beside the triangle counter.
+4. LODs: lighter versions of characters for NPCs and far away.
+5. Colour/texture swaps for enemy and NPC variants.
+
 ## Next 10 for the JRPG, two at a time (proposed 2026-12-15; EACH needs the owner's own yes)
 - 2026-12-15: MY MISTAKE: I sent Opus to redo the Keika poster (drift + curved skids) without asking the owner. Owner said stop; stopped at once, nothing changed (poster stays at 9c35123). Nothing runs on posters until the owner says.
 - 2026-12-15: Keika poster fixed (9c35123): car from above with shadow, crisp block title, two tracks from the rear tyres. Sent to the owner. My view: tracks too wide/flat, orange kana over the title looks blocky.
