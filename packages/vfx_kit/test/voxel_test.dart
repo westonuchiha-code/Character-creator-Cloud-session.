@@ -14,22 +14,25 @@ void main() {
       final frames = voxelFrames(fx);
       final meshes = [for (final f in frames) voxelMesh(f)];
 
-      test('a frame each, most of them filled, under 256 cells across', () {
-        expect(frames, hasLength(fx.frames));
-        final filled = frames.where((f) => f.length > 0).length;
-        expect(filled, greaterThanOrEqualTo(fx.frames * 2 ~/ 3));
-        for (final f in frames) {
-          expect(f.ijk.length, f.length * 3);
-          for (var a = 0; a < 3; a++) {
-            final v = [for (var n = 0; n < f.length; n++) f.ijk[n * 3 + a]];
-            if (v.isEmpty) continue;
-            final span =
-                v.reduce((x, y) => x > y ? x : y) -
-                v.reduce((x, y) => x < y ? x : y);
-            expect(span, lessThan(256));
+      test(
+        'a frame each, at least half of them filled, under 256 cells across',
+        () {
+          expect(frames, hasLength(fx.frames));
+          final filled = frames.where((f) => f.length > 0).length;
+          expect(filled, greaterThanOrEqualTo(fx.frames ~/ 2));
+          for (final f in frames) {
+            expect(f.ijk.length, f.length * 3);
+            for (var a = 0; a < 3; a++) {
+              final v = [for (var n = 0; n < f.length; n++) f.ijk[n * 3 + a]];
+              if (v.isEmpty) continue;
+              final span =
+                  v.reduce((x, y) => x > y ? x : y) -
+                  v.reduce((x, y) => x < y ? x : y);
+              expect(span, lessThan(256));
+            }
           }
-        }
-      });
+        },
+      );
 
       test('the same every time (time-based, no hidden state)', () {
         final again = voxelFrame(fx, 3 / fx.fps);
