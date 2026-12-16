@@ -713,6 +713,16 @@ big one up to 32.
   flecked, Hard cheese drum: the rind and the cut paste change together)
   and four rind colourways (Green wax, Wine purple, Ash grey, Gold wax;
   the paste keeps its colour).
+- **Candy and ice cream** (Small things): a candy bar, a boxed candy bar,
+  an opened candy bar (its wrapper behind, the bar broken in two showing
+  its middle), a sweet tin with two wrapped sweets, a counter box of 24
+  bars, an ice cream pint and an opened pint with its lid beside it. Their
+  option is the **Look**, which swaps the wrapper or label between our own
+  made-up names: bars Zoomba, Moon Chew, Krakl and Polar (the opened bar
+  and the counter box too); boxed bars Nutty Grand, Double Dark, Toffee
+  Train and Mint Dream; tins Butter Bombs, Mint Riot, Fizz Pebbles and
+  Cherry Chomp; Moo-Town pints in Mint Chip, Berry Swirl, Fudge Brownie,
+  Lemon Sherbet and Cosmic Crunch. They have no colourways.
 - A note shows how many objects are in the room against the limit: 60 for a
   room up to 12 m square, more for bigger spaces (up to 200).
 
