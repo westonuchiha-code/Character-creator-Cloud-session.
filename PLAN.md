@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Game UI docs committed 3f0592f (manual section 22, no renumbering). Docs handed to the rat agent, then effects agent. Game UI job complete.
 - 2026-12-16: Voxel magic batch working (converter any 2D effect -> voxel animation, merged meshes, .voxel.glb + .vox + sidecar, 56 tests; no engine3d change). Sheet review/effects/voxel_magic.png sent. Library: ~102 battle effects, 91 left; agent estimate 1.5-2x the magic voxel batch, batches of ~12. Asked owner whether to do the rest.
 - 2026-12-16: Battle settings DONE: aa85b00 (room_kit battle), 9a72c39 (Battle page, pad case, EXPORTS, MANUAL). Fixes in: closer camera, biggest-size monsters, 1.5 m clear + overlap warning; PS1 hall cracks = general inside-view seams (not battle). Re-rendered sheet sent. Docs handed to game UI agent, then rat agent.
 - 2026-12-16: Cast 72 Hibiscus sheets sent (new: lace V-neck top, floral skater skirt, opaque tights option, low heels, plain side braid; 4 colourways each). Asked fix: floral print reads as blocks, make real dense flowers.
