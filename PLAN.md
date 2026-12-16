@@ -180,6 +180,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Owner said yes to the battle demo: "Sure yeah and I want you to put extra work into the camera on the UI and just look of it, and the camera needs to move like you know how a camera Moves In Like a PlayStation 1 era jrpg and I'll have close-ups of the characters cuz it's of the enemies zoom out it'll pan across stuff it'll circle around the field you know what I mean?" 3 refs in review/refs/battle/. Opus agent STARTED: new app Battle Test (apps/battle_test), clean look. Push held until it is done.
 - 2026-12-16: Owner (via main session): "...you could also have it work out a turn-based battle demo I actually think we already have one hidden somewhere because we accidentally built one at some point." None found in this repo. Owner: push waits until the battle demo is done. Battle demo plan proposed, waiting on the owner's yes.
 - 2026-12-16: Owner: Test Track looks low-res, wanted the clean version. Switched to RenderOptions.clean (full resolution, steady, smooth textures; draw distance 150). analyze clean, 20 tests pass. New APK needs a push.
 - 2026-12-16: Test Track APK built (run 49691890556, success): test_track-latest pre-release, test_track-android.apk; link + file sent to the owner.
