@@ -69,7 +69,7 @@ Effects
 ## Dropped by the owner
 - NPC maker (2026-12-15). Puppet Stage (old hat, 2026-12-16). Zombies/vampires
   for now (2026-12-16). Redoing home/office objects (2026-12-16). Street/outdoor
-  objects until outdoors look good (2026-12-16, see step 8). Low-poly and glow
+  objects until outdoors look good (2026-12-16, see step 9). Low-poly and glow
   effects for now (2026-12-16). Animal head types / cat head (2026-12-09).
   Tattoos (2026-12-16). Carry/hold defaults (2026-12-16). Rival cast
   (2026-12-07). 16 colours per piece (2026-12-06). Elf ears (2026-12-06).
