@@ -180,6 +180,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Owner (via main session): "...you could also have it work out a turn-based battle demo I actually think we already have one hidden somewhere because we accidentally built one at some point." None found in this repo. Owner: push waits until the battle demo is done. Battle demo plan proposed, waiting on the owner's yes.
 - 2026-12-16: Owner: Test Track looks low-res, wanted the clean version. Switched to RenderOptions.clean (full resolution, steady, smooth textures; draw distance 150). analyze clean, 20 tests pass. New APK needs a push.
 - 2026-12-16: Test Track APK built (run 49691890556, success): test_track-latest pre-release, test_track-android.apk; link + file sent to the owner.
 - 2026-12-16: Owner: "yes add it and push". Added .github/workflows/test_track.yml (manual start only, Android APK to the test_track-latest pre-release). Pushed ba223fc..5dcbde2 (4 commits, checklist passed); build started.
