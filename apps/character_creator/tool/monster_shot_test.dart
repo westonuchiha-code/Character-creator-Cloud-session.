@@ -6,7 +6,8 @@
 //   flutter test tool/monster_shot_test.dart --dart-define=OUT=../../review/monsters/spider
 //   (--dart-define=ONLY=retroid to take some; --dart-define=TYPE=bat for
 //   the bat's pages: OUT=../../review/monsters/bat; TYPE=rat for the
-//   rat's: OUT=../../review/monsters/rat)
+//   rat's: OUT=../../review/monsters/rat; TYPE=slime for the slime's:
+//   OUT=../../review/monsters/slime/app)
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -53,6 +54,7 @@ Future<void> _fonts() async {
 int _cat(String id) => (switch (type) {
   'bat' => batCategories,
   'rat' => ratCategories,
+  'slime' => slimeCategories,
   _ => monsterCategories,
 }).indexWhere((c) => c.id == id);
 
@@ -113,6 +115,26 @@ const _rat = <_Shot>[
 
 const _ratPhone = {'head', 'teeth_grid', 'marking_grid', 'moves_sniff'};
 
+const _slime = <_Shot>[
+  ('body', 'body', 0, '', 0),
+  ('kind_grid', 'body', 0, 'grid', 0),
+  ('shape_grid', 'body', 0, 'grid', 1),
+  ('surface_grid', 'body', 0, 'grid', 2),
+  ('finish_grid', 'body', 1, 'grid', 0),
+  ('foot_grid', 'body', 1, 'grid', 1),
+  ('eyes_grid', 'face', 0, 'grid', 0),
+  ('mouth_grid', 'face', 0, 'grid', 1),
+  ('tendrils_grid', 'extras', 0, 'grid', 0),
+  ('top_grid', 'extras', 1, 'grid', 0),
+  ('inside_grid', 'inside', 0, 'grid', 0),
+  ('colourway_grid', 'colours', 0, 'grid', 0),
+  ('moves_walk', 'moves', 0, 'move', 2),
+  ('moves_threat', 'moves', 0, 'move', 8),
+  ('moves_ko', 'moves', 0, 'move', 14),
+];
+
+const _slimePhone = {'body', 'eyes_grid', 'inside_grid', 'moves_threat'};
+
 /// A ready-made spider, so the pages have something to show.
 final _tuned = type == 'bat'
     ? MonsterKit.repair(
@@ -120,6 +142,10 @@ final _tuned = type == 'bat'
       )
     : type == 'rat'
     ? MonsterKit.repair(ratType.presets.firstWhere((d) => d.name == 'Coypu'))
+    : type == 'slime'
+    ? MonsterKit.repair(
+        slimeType.presets.firstWhere((d) => d.name == 'Sludge Horror'),
+      )
     : MonsterKit.repair(
         spiderType.presets.firstWhere((d) => d.name == 'Peacock Jumper'),
       );
@@ -133,12 +159,14 @@ void main() {
     for (final (name, catId, page, step, row) in switch (type) {
       'bat' => _bat,
       'rat' => _rat,
+      'slime' => _slime,
       _ => _all,
     }) {
       if (screen == 'phone' &&
           !(switch (type) {
             'bat' => _batPhone,
             'rat' => _ratPhone,
+            'slime' => _slimePhone,
             _ => _phone,
           }).contains(name)) {
         continue;

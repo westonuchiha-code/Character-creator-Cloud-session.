@@ -53,6 +53,7 @@ class MonsterCategory {
 List<MonsterCategory> monsterCategoriesOf(MonsterType t) => switch (t.id) {
   'bat' => batCategories,
   'rat' => ratCategories,
+  'slime' => slimeCategories,
   _ => monsterCategories,
 };
 
@@ -355,6 +356,108 @@ final List<MonsterCategory> ratCategories = [
       ),
     ],
     const ['tail'],
+  ),
+  MonsterCategory(
+    'colours',
+    'Colours',
+    Icons.palette_outlined,
+    [
+      const MonsterPage('Colourway', 'full', _colourway),
+      MonsterPage(
+        'Colours',
+        'full',
+        (c) => [for (final ch in c.type.channels) _channel(c, ch)],
+      ),
+    ],
+    const ['colours'],
+  ),
+  MonsterCategory('moves', 'Moves', Icons.directions_run, [
+    MonsterPage('Moves', 'moves', _moves),
+  ], const []),
+];
+
+/// The Monster Creator's categories for a slime.
+final List<MonsterCategory> slimeCategories = [
+  MonsterCategory(
+    'body',
+    'Body',
+    Icons.bubble_chart_outlined,
+    [
+      MonsterPage(
+        'Shape',
+        'full',
+        (c) => [
+          _kind(c),
+          ?_slot(c, 'shape', 'full'),
+          ?_slot(c, 'surface', 'full'),
+        ],
+      ),
+      MonsterPage(
+        'Finish',
+        'full',
+        (c) => [?_slot(c, 'finish', 'full'), ?_slot(c, 'base', 'side')],
+      ),
+      MonsterPage(
+        'Sizes',
+        'side',
+        (c) => [
+          ?_slider(c, 'size'),
+          ?_slider(c, 'height'),
+          ?_slider(c, 'width'),
+        ],
+      ),
+    ],
+    const ['body'],
+  ),
+  MonsterCategory(
+    'face',
+    'Face',
+    Icons.face_outlined,
+    [
+      MonsterPage(
+        'Face',
+        'face',
+        (c) => [?_slot(c, 'eyes', 'face'), ?_slot(c, 'mouth', 'face')],
+      ),
+      MonsterPage(
+        'Sizes',
+        'face',
+        (c) => [
+          ?_slider(c, 'face'),
+          ?_slider(c, 'eyeSize'),
+          ?_slider(c, 'eyeGap'),
+          ?_slider(c, 'mouthSize'),
+        ],
+      ),
+    ],
+    const ['face'],
+  ),
+  MonsterCategory(
+    'extras',
+    'Tendrils & top',
+    Icons.gesture,
+    [
+      MonsterPage(
+        'Tendrils',
+        'full',
+        (c) => [?_slot(c, 'tendrils', 'full'), ?_slider(c, 'tendrilLength')],
+      ),
+      MonsterPage('On top', 'full', (c) => [?_slot(c, 'top', 'full')]),
+    ],
+    const ['extras'],
+  ),
+  MonsterCategory(
+    'inside',
+    'Inside',
+    Icons.blur_circular,
+    [
+      MonsterPage(
+        'Inside',
+        'inside',
+        (c) => [?_slot(c, 'inside', 'inside'), ?_slider(c, 'insideSize')],
+      ),
+    ],
+    const ['inside'],
   ),
   MonsterCategory(
     'colours',

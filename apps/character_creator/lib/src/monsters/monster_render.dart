@@ -54,6 +54,7 @@ class MonsterShot {
 Map<String, MonsterShot> monsterShots(MonsterModel m) {
   if (m.design.type == 'bat') return _batShots(m);
   if (m.design.type == 'rat') return _ratShots(m);
+  if (m.design.type == 'slime') return _slimeShots(m);
   final (lo, hi) = m.bounds;
   final mid = Vector3((lo.x + hi.x) / 2, hi.y * 0.35, (lo.z + hi.z) / 2);
   final span = math.max(hi.x - lo.x, math.max(hi.z - lo.z, hi.y)) * 1.05;
@@ -164,6 +165,40 @@ Map<String, MonsterShot> _ratShots(MonsterModel m) {
       Vector3(0, u * 0.3, body.z),
       u * 1.4 + tail * 0.2,
       -0.25,
+      1.0,
+    ),
+  };
+}
+
+/// A slime's shots: 'full' (front three-quarter, a little from above),
+/// 'face', 'side', 'top', 'back', 'inside' (from the side and a little
+/// above, through the jelly: what floats in it) and 'moves' (room for it
+/// to hop and dodge).
+Map<String, MonsterShot> _slimeShots(MonsterModel m) {
+  final s = SlimeSpec(m.design);
+  final (lo, hi) = m.bounds;
+  final mid = (lo + hi) / 2;
+  final d = hi - lo;
+  final span = math.max(d.y * 1.45, math.max(d.x, d.z) * 1.1);
+  final wide = math.max(d.y, math.max(d.x, d.z)) * 1.15;
+  final face = s.point(s.faceT - 0.08, 0) - Vector3(0, 0, s.faceU * 0.2);
+  final inside = s.insideAt;
+  return {
+    'full': MonsterShot(mid, span, -0.32, 0.6),
+    'face': MonsterShot(face, s.faceU * 1.9, -0.12, 0.3),
+    'side': MonsterShot(mid, wide, -0.1, math.pi / 2 - 0.2),
+    'top': MonsterShot(mid, math.max(d.x, d.z) * 1.15, -1.3, 0.3),
+    'back': MonsterShot(mid, span, -0.35, math.pi - 0.5),
+    'inside': MonsterShot(
+      Vector3(inside.x, math.max(inside.y, mid.y * 0.8), inside.z),
+      wide,
+      -0.45,
+      math.pi / 2 - 0.5,
+    ),
+    'moves': MonsterShot(
+      Vector3(0, s.height * 0.6, 0),
+      math.max(s.height * 2.0, math.max(d.x, d.z) * 1.4 + s.u * 0.6),
+      -0.2,
       1.0,
     ),
   };
