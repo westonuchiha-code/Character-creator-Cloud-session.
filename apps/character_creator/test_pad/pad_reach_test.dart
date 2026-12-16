@@ -754,6 +754,9 @@ void main() {
             find.byType(ItemHome),
           ),
           SubjectKind.cars => tester.state<CarHomeState>(find.byType(CarHome)),
+          SubjectKind.monsters => tester.state<MonsterHomeState>(
+            find.byType(MonsterHome),
+          ),
           SubjectKind.character => tester.state<CreatorHomeState>(
             find.byType(CreatorHome),
           ),
@@ -812,6 +815,7 @@ Future<void> _menuPages(
     SubjectKind.vehicles => 'vehicle',
     SubjectKind.items => 'item',
     SubjectKind.cars => 'car',
+    SubjectKind.monsters => 'monster',
   };
   Future<void> press(PadButton b) async {
     input.handlePad(b);
@@ -891,6 +895,7 @@ Future<void> _menuPages(
     if (subject != SubjectKind.vehicles) 'Vehicle Creator',
     if (subject != SubjectKind.items) 'Item Creator',
     if (subject != SubjectKind.cars) 'Car Creator',
+    if (subject != SubjectKind.monsters) 'Monster Creator',
     'Effects',
     if (subject == SubjectKind.character) 'Poster maker',
     if (subject == SubjectKind.character) 'Game pack',

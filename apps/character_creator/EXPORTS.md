@@ -507,6 +507,37 @@ name: `car`, `cabin`, `bay`), `textureFilter`, `vertexColors`, and `design` (the
 design, Asset Locker kind `car`: the car can be rebuilt from the .glb
 alone). The Locker gets the model tagged `car` and its body.
 
+## Monsters: `<name>.glb`
+
+The Monster Creator (Start menu) exports the monster (package
+`monster_kit`; the spider first, on its own skeleton) as one skinned
+.glb with every move. Written by monster_kit's `exportMonsterGlb`;
+checked on every ready-made spider and every leg count, PS1 and Clean
+(`packages/monster_kit/test/glb_export_test.dart`: size and bounds
+against the file's own triangles, joints, attach points and clips by
+name, the design read back, engine3d reads it with every clip).
+
+| What | Value |
+|------|-------|
+| Units / up / facing | metres, +Y up, facing **+Z** (its left +X) |
+| Ground | standing on Y = 0 at rest, its body over X = Z = 0 |
+| Nodes | node 0 the monster (named after it), then its joints (`body` the root, `abdomen`, `fan`, `jawL`/`jawR`, `palpL`/`palpTipL`/`palpR`/`palpTipR`, and per leg `thigh`, `shin`, `foot` + side and pair, front pair 1: `thighL1`), then the attach points, then the skinned mesh |
+| Skin | one mesh, each vertex on one joint (weight 1); bind pose = standing at rest, no turns |
+| Materials | unlit: `monster` (its painted page) and, with glass legs, `monster_clear` (`alphaMode: BLEND`); the baked light in `COLOR_0` |
+| Attach points | `mouth`, `core`, `head_top` (on `body`), `spinnerets` (on `abdomen`): empty nodes with `extras.attach` |
+| Clips | `idle`, `battleIdle`, `walk`, `run`, `attack`, `castMagic`, `hit`, `guard`, `dodge`, `ko`, `victory`; 30 keys a second, joint rotations + the body's translation; each with `extras`: `label`, `duration`, `fps`, `loop`, `group` (`battle` / `field`), `rootSpeed` (walk and run play on the spot: the game moves it at this speed along +Z, m/s), `rootOffset` (dodge: `[x, z]` metres by the end), `events` (`attack`: `hit` at `mouth`; `castMagic`: `cast` at `spinnerets`) |
+
+File extras: `monster`, `kind` (`monster`), `type` (`spider`), `rig`,
+`look`, `units`, `up`, `forward`, `triangles`, `vertices`, `size`,
+`bounds` (see Size), `textureSize`, `textureSizes` (`monster`),
+`textureFilter`, `vertexColors`, `joints`, `jointParents`,
+`attachPoints`, `animationFps`, `clips` (each clip's extras by name),
+`clipSet` (`idle`: `battle` / `field`), `game` (`legs`, `height`,
+`legSpan`, `bodyLength`, `sizeClass`: `tiny` to `huge` by leg span,
+`clearLegs`) and `design` (the whole monster design, Asset Locker kind
+`monster`: it can be rebuilt from the .glb alone). The Locker gets the
+model tagged `monster` and its type.
+
 ## Items: potions: `<name>.glb` + `<name>.item.json`
 
 The Item Creator (Start menu) makes game items, one family at a time

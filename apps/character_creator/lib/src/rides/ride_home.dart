@@ -593,6 +593,8 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
         widget.onSubject(SubjectKind.rooms);
       case 'subject:vehicles':
         widget.onSubject(SubjectKind.vehicles);
+      case 'subject:monsters':
+        widget.onSubject(SubjectKind.monsters);
       case 'subject:cars':
         widget.onSubject(SubjectKind.cars);
       case 'subject:items':

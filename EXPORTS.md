@@ -18,7 +18,9 @@ Tests that hold the character side to it:
 `packages/ride_kit/test/glb_export_test.dart`; forward on rides and
 vehicles: `packages/ride_kit/test/forward_test.dart`,
 `packages/vehicle_kit/test/forward_test.dart`; cars (size, forward,
-triangles, read back): `packages/car_kit/test/glb_export_test.dart`.
+triangles, read back): `packages/car_kit/test/glb_export_test.dart`;
+monsters (size, joints, clips, read back):
+`packages/monster_kit/test/glb_export_test.dart`.
 
 ## 1. File format
 
@@ -192,10 +194,11 @@ Held props have no texture (a flat colour per part) and write none of these.
 
 Every .glb's file extras carry `kind`: the kind of design it came from,
 the same word as the design's own `kind` and its Asset Locker kind
-(`character`, `weapon`, `ride`, `room`, `item`, `vehicle`, `car`), or,
+(`character`, `weapon`, `ride`, `room`, `item`, `vehicle`, `car`,
+`monster`), or,
 for the two that have no design of their own, `equipment` and `prop`. What sort of that kind it is goes in its own key:
 weapons `weaponKind` (`sword`, `shield`, `vape`) and `type`; rides and
-props `type`; items `family`; cars and vehicles `body`.
+props `type`; items `family`; cars and vehicles `body`; monsters `type`.
 (`extras.design.kind` says the same for files that carry a design.)
 Source: each exporter's file extras.
 
@@ -212,6 +215,7 @@ Source: `packages/asset_locker/lib/src/locker.dart:11`.
 | `item` | `item_kit/lib/src/design.dart:20` | `item`, family, main part |
 | `vehicle` | `vehicle_kit/lib/src/design.dart:16` | `vehicle`, chassis, body |
 | `car` | `car_kit/lib/src/design.dart:28` | `car`, body |
+| `monster` | `monster_kit/lib/src/design.dart:17` | `monster`, type |
 
 Sidecar kinds: `clips` (`glb_design.dart:60`), `item.game`
 (`item_json.dart:92`), `vehicle.game` (`vehicle_json.dart:69`); held

@@ -17,6 +17,7 @@ import 'package:room_kit/room_kit.dart'
 import 'package:vehicle_kit/vehicle_kit.dart' show VehicleDesign, VehicleKit;
 import 'package:item_kit/item_kit.dart' show GameItemDesign, ItemKit, familyOf;
 import 'package:car_kit/car_kit.dart' show CarDesign, CarKit, CarText, Drive;
+import 'package:monster_kit/monster_kit.dart' show MonsterDesign, spiderMoves;
 
 import 'backdrops/backdrop.dart';
 import 'catalog.dart';
@@ -34,6 +35,10 @@ import 'library.dart';
 import 'look_setting.dart';
 import 'effects_page.dart';
 import 'menu.dart';
+import 'monsters/monster_controller.dart';
+import 'monsters/monster_render.dart';
+import 'monsters/monster_stage.dart';
+import 'monsters/monster_tabs.dart';
 import 'moves/gear_moves.dart';
 import 'moves_picker.dart';
 import 'pad_core.dart';
@@ -85,6 +90,8 @@ part 'vehicles/vehicle_home.dart';
 part 'items/item_home.dart';
 // The Car Creator's screen (CarHome), the same way.
 part 'cars/car_home.dart';
+// The Monster Creator's screen (MonsterHome), the same way.
+part 'monsters/monster_home.dart';
 
 /// The Character Creator.
 class CreatorHome extends StatefulWidget {
@@ -135,13 +142,15 @@ class CreatorHomeState extends State<CreatorHome>
   late final bool _startOnVehicle = widget.startSubject == SubjectKind.vehicles;
   late final bool _startOnItem = widget.startSubject == SubjectKind.items;
   late final bool _startOnCar = widget.startSubject == SubjectKind.cars;
+  late final bool _startOnMonster = widget.startSubject == SubjectKind.monsters;
   late final bool _startOnCharacter =
       !_startOnRide &&
       !_startOnWeapon &&
       !_startOnRoom &&
       !_startOnVehicle &&
       !_startOnItem &&
-      !_startOnCar;
+      !_startOnCar &&
+      !_startOnMonster;
   late int cat = _startOnCharacter ? widget.startCategory : 0;
   late final List<int> _sub = [
     for (var i = 0; i < categories.length; i++)
@@ -184,6 +193,12 @@ class CreatorHomeState extends State<CreatorHome>
   late final cars = CarSession(
     category: _startOnCar ? widget.startCategory : 0,
     page: _startOnCar ? widget.startSub : 0,
+  );
+
+  // ---- the Monster Creator (monsters/monster_home.dart)
+  late final monsters = MonsterSession(
+    category: _startOnMonster ? widget.startCategory : 0,
+    page: _startOnMonster ? widget.startSub : 0,
   );
 
   // ---- the Room Creator (rooms/room_home.dart)
@@ -960,6 +975,8 @@ class CreatorHomeState extends State<CreatorHome>
         setSubject(SubjectKind.items);
       case 'subject:cars':
         setSubject(SubjectKind.cars);
+      case 'subject:monsters':
+        setSubject(SubjectKind.monsters);
       case 'moves':
         goCategory(moves);
       case 'help':
@@ -1024,6 +1041,9 @@ class CreatorHomeState extends State<CreatorHome>
     }
     if (subject == SubjectKind.cars) {
       return CarHome(session: cars, sfx: sfx, onSubject: setSubject);
+    }
+    if (subject == SubjectKind.monsters) {
+      return MonsterHome(session: monsters, sfx: sfx, onSubject: setSubject);
     }
     if (subject == SubjectKind.rooms) {
       return RoomHome(
@@ -1145,6 +1165,7 @@ List<MenuPage> creatorMenuPages(
     SubjectKind.vehicles => 'Vehicle',
     SubjectKind.items => 'Item',
     SubjectKind.cars => 'Car',
+    SubjectKind.monsters => 'Monster',
   };
   return [
     MenuPage(label, [
@@ -1196,6 +1217,12 @@ List<MenuPage> creatorMenuPages(
           'subject:cars',
           Icons.directions_car_filled_outlined,
           'Car Creator',
+        ),
+      if (subject != SubjectKind.monsters)
+        const MenuEntry(
+          'subject:monsters',
+          Icons.pest_control_outlined,
+          'Monster Creator',
         ),
       const MenuEntry('effects', Icons.auto_awesome, 'Effects'),
       // (Posters of characters and cars, to the Locker's Pictures.)
