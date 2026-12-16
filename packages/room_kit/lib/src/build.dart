@@ -15,6 +15,7 @@ import 'dart:ui' as ui;
 import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:engine3d/engine3d.dart';
 import 'package:item_kit/item_kit.dart' show ItemModel;
+import 'package:landscape/landscape.dart' show noise;
 
 import 'catalogue.dart';
 import 'colourways.dart';
@@ -26,6 +27,7 @@ import 'rules.dart';
 import 'skater_art.dart';
 import 'skater_objects.dart' show cutoutMesh;
 
+part 'battle_build.dart';
 part 'ground_build.dart';
 part 'openings.dart';
 part 'terrain_build.dart';
@@ -387,6 +389,9 @@ RoomModel buildRoomModel(
       );
     }
   }
+
+  // (The battle set-up: its spots, camera and backdrop.)
+  if (d.battle case final b?) root.children.addAll(_battleParts(d, b));
 
   return RoomModel(
     d,
@@ -2307,6 +2312,13 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
   surfaces['shell'] = Surface(name: 'shell');
   surfaces['objects'] = Surface(name: 'objects');
   surfaces['glow'] = Surface(lit: false, name: 'glow');
+  // (The battle backdrop: its haze is in its colours.)
+  surfaces['backdrop'] = Surface(
+    lit: false,
+    fogged: false,
+    doubleSided: true,
+    name: 'backdrop',
+  );
   surfaces['dim'] = Surface(color: dimColour, name: 'dim');
   surfaces['glass'] = Surface(
     clear: Clear.glass,
