@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Owner APPROVED the rats ("The rats look good"). Agent finishing app screens, tests, docs, commit.
 - 2026-12-16: Rat fixes done (distinct heads + side rows, shorter snouts, tails fit, ear room); moves_0-3 (20 moves), colourways, shuffle sheets; sent heads, moves_0, colourways_0. Known: kangaroo rat rest feet stick up. rat_test passes (268 bases, max 1,775 tris). Next app screens, EXPORTS/MANUAL, commit.
 - 2026-12-16: Owner: "Another NPC to try and create" (review/refs/npc/floral_skirt.jpg: white lace V top, floral flared mini skirt, black tights, low heels, side braid). Cast agent (Opus) resumed for #72.
 - 2026-12-16: Cheese: owner sent 7 photos (review/refs/cheese); "Just a few for the room creator". Opus STARTED: 3-4 plain room_kit cheese models (wheel with wedge cut, wedge...) with rind/wax colourways, no brand lettering; sheet review/rooms/cheese.png.
