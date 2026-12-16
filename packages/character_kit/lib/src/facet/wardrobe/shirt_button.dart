@@ -546,3 +546,7 @@ final shirtShortButtonPen = TopPart(
   channels: const [ColorChannel.top, ColorChannel.accent, ColorChannel.under],
   colorways: _shortWays(pen: true),
 );
+
+/// The point collar of the button shirts, for other shirts cut the same
+/// way at the neck (the tied flannel).
+void buildShirtCollar(FacetBuilder b, FacetSpec s) => _collar(b, s);

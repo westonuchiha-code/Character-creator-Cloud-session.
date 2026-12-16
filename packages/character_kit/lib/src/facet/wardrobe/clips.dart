@@ -468,12 +468,25 @@ const _padZ = 0.03;
 /// A padded band over the head, ear to ear, lying on the hair (hair
 /// that stands higher than a hand's width off the head comes up past
 /// it, in front and behind).
-void _buildPadded(FacetBuilder b, FacetSpec s) {
-  final h = _Hair(b, s);
+void _buildPadded(FacetBuilder b, FacetSpec s) => _bandOver(b, s, _Hair(b, s));
+
+/// A band over the head, ear to ear, lying on the hair [h], in the
+/// upright across the head [z] head heights in front of its middle:
+/// [fat] and [fatTop] how far it stands off the hair at the ears and
+/// over the top, [half] half its width (head heights).
+void _bandOver(
+  FacetBuilder b,
+  FacetSpec s,
+  _Hair h, {
+  double z = _padZ,
+  double fat = 0.04,
+  double fatTop = 0.05,
+  double half = 0.075,
+}) {
   final hh = h.hh;
   const steps = [-98.0, -70.0, -40.0, 0.0, 40.0, 70.0, 98.0];
   final (w, _, _) = headOutline(s, 0.6);
-  final o = Vector3(0, s.chinY + 0.5 * hh, _padZ * hh);
+  final o = Vector3(0, s.chinY + 0.5 * hh, z * hh);
   Vector3 way(double d) {
     final a = d * math.pi / 180;
     return Vector3(math.sin(a), math.cos(a), 0);
@@ -509,12 +522,12 @@ void _buildPadded(FacetBuilder b, FacetSpec s) {
       () {
         final out = way(d);
         final p = o + out * far[i];
-        final fat = 0.04 + 0.05 * math.cos(d * math.pi / 180).clamp(0.0, 1.0);
-        final z = Vector3(0, 0, 0.075 * hh);
+        final out2 = fat + fatTop * math.cos(d * math.pi / 180).clamp(0.0, 1.0);
+        final z = Vector3(0, 0, half * hh);
         return [
           b.vert(p + z, hatWt),
-          b.vert(p + z * 0.55 + out * (fat * hh), hatWt),
-          b.vert(p - z * 0.55 + out * (fat * hh), hatWt),
+          b.vert(p + z * 0.55 + out * (out2 * hh), hatWt),
+          b.vert(p - z * 0.55 + out * (out2 * hh), hatWt),
           b.vert(p - z, hatWt),
         ];
       }(),
@@ -536,6 +549,77 @@ void _buildPadded(FacetBuilder b, FacetSpec s) {
       );
     }
   }
+}
+
+/// One loop of a bow (its knot at the left edge), and the knot.
+const _Shape _bowLoop = [
+  (-1, 0.2),
+  (0.3, 1),
+  (1, 0.55),
+  (1, -0.55),
+  (0.3, -1),
+  (-1, -0.2),
+];
+const _Shape _bowKnot = [(-1, 1), (1, 1), (1, -1), (-1, -1)];
+
+/// Headscarf band: a cotton scarf folded flat and tied over the head
+/// behind the front of the hair (a pin-up's rolls stand in front of it),
+/// its knot a bow on top, a little to one side.
+void _buildScarf(FacetBuilder b, FacetSpec s) {
+  final h = _Hair(b, s);
+  _bandOver(b, s, h, z: -0.07, fat: 0.035, fatTop: 0.03, half: 0.095);
+  // The bow: two loops out either way along the band, a knot between.
+  for (final sx in [1.0, -1.0]) {
+    h.plate(
+      62,
+      62,
+      [for (final (x, y) in _bowLoop) ((x + 1) / 2 * sx, y * 0.8)],
+      0.21,
+      _tiles[0],
+      turn: 90,
+      lift: 28,
+      u0: -sx * 0.2,
+      u1: sx,
+      pad: 0.07,
+    );
+  }
+  h.plate(62, 62, _bowKnot, 0.06, _tiles[1], turn: 90, pad: 0.09);
+}
+
+/// Headscarf band: plain cotton in the main colour, a fine print of the
+/// second (none if they are the same), soft folds along it.
+void _paintScarf(Painter p, FacetSpec s) {
+  final c = _Colours.of(s);
+  _clear(p);
+  final deep = mixColor(c.main, _black, 0.3);
+  final light = mixColor(c.main, _white, 0.3);
+  void cloth(TexRect r, {bool knot = false}) {
+    p.region(r);
+    p.fill(c.main);
+    if (c.second != c.main) {
+      p.texels(0, 0, p.w, p.h, (tx, ty) {
+        // (Every other row of dots half a step along.)
+        final dot = (tx + ((ty ~/ 3).isOdd ? 2 : 0)) % 4 == 0 && ty % 3 == 1;
+        return dot ? c.second : null;
+      });
+    }
+    if (knot) {
+      p.rect(0, 0, p.w, p.h * 0.25, deep, opacity: 0.6);
+      p.rect(0, p.h * 0.75, p.w, p.h, deep, opacity: 0.6);
+      return;
+    }
+    // Folds along it, light on top, dark under.
+    p.rect(0, 0, p.w, p.h * 0.12, light, opacity: 0.6);
+    p.rect(0, p.h * 0.45, p.w, p.h * 0.52, deep, opacity: 0.35);
+    p.rect(0, p.h * 0.85, p.w, p.h, deep, opacity: 0.6);
+  }
+
+  cloth(_stripT);
+  cloth(_tiles[0]);
+  // (The loops: the fold where they come out of the knot.)
+  p.region(_tiles[0]);
+  p.rect(0, 0, p.w * 0.18, p.h, deep, opacity: 0.5);
+  cloth(_tiles[1], knot: true);
 }
 
 // ---------------------------------------------------------------------------
@@ -819,6 +903,19 @@ final List<AccessoryPart> hairClipParts = [
     ('Lilac, UV dots', _lilac, _uv, _bone),
     ('Orange, teal dots', _orange, _teal, _bone),
   ]),
+  _part(
+    'band_scarf_bow',
+    'Headscarf band with a bow',
+    _buildScarf,
+    _paintScarf,
+    const [
+      ('Buttercup', 0xFFF2C84A, 0xFFF2C84A, _bone),
+      ('Cherry, white dots', 0xFFD8283A, _bone, _bone),
+      ('Mint, lilac dots', _mint, _lilac, _bone),
+      ('Ink, hot pink dots', _ink, _hotPink, _bone),
+      ('Sky, lemon dots', _sky, _lemon, _bone),
+    ],
+  ),
   _part('clip_bobby_pins', 'Bobby pins', _buildPins, _paintPins, const [
     ('Gold and hot pink', _gold, _hotPink, _bone),
     ('Silver and sky', _silver, _sky, _bone),
