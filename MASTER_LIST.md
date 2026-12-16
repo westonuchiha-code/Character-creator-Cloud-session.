@@ -61,11 +61,6 @@ Effects
 19. **Field effects**: rain, snow, save-point glow, treasure sparkle, exit
     markers (2D + voxel, like the battle effects).
 
-Checking it all together
-20. **Test scene in 3D Lab**: load a saved character, room, items and a monster
-    together and walk around, to check the creators' exports work side by side.
-    (Next 10 item 4a, 2026-12-15; can move earlier if the owner wants.)
-
 ## Questions for the owner (not steps until the owner says)
 - Armour, gloves, vests as gear (owner said "not now" on 2026-12-06): does the JRPG party need them?
 - More body types (older people, very large)?
@@ -80,7 +75,7 @@ Checking it all together
   (2026-12-07). 16 colours per piece (2026-12-06). Elf ears (2026-12-06).
   Scrolls (2026-12-13). Toy/RC polish (shelved 2026-12-13). Parody Pack
   (2026-12-09). Engine customisation (kept as built, never extended).
-Not now: sprite sheets, LODs, texture memory counter. Soundtrack: never this session's job.
+Not now: sprite sheets, LODs, texture memory counter. 3D Lab test scene (owner, 2026-12-16: off the list; pieces fit together by building to the export standard). Soundtrack: never this session's job.
 
 ## Old lists to delete once this list is approved
 TODO.md, ROADMAP.md, HANDOFF_SESSION.md, PLAN.md's old list sections ("The list",

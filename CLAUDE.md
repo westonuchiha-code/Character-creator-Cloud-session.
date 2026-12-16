@@ -4,6 +4,18 @@ finishing every task. Nothing is started that is not on it until it is all finis
 (the goal: the suite can make everything a full-fledged JRPG needs; other directions after).
 Each job still gets the owner's yes.
 
+**WHAT THIS IS, FOR GOOD (owner, 2026-12-16: "please don't make me explain this to you again"):**
+This repo is a SUITE OF TOOLS for making assets for MANY kinds of games (JRPG, racing,
+skating, action...): like a game creation engine without the game part. It is NOT a
+game, and nothing game-specific is built into it: whatever goes into a creator carries
+into every game. Everything it makes is built to work together inside a game (one
+export standard). Game sessions (racing now as a test; later a full racing game and a
+full JRPG, each its own session) only USE the creators and never edit them, and I
+never edit the creators based on what a game session did. The suite's job: make those
+game agents' work easy, so when a game needs art, an item, a room, an outdoor area or
+an enemy, it comes here, makes something quickly that looks good, and puts it in the
+game; the game sessions focus only on mechanics and code.
+
 **THIS SESSION BUILDS THE CREATORS, NOT THE GAME (owner, 2026-12-16, said many times):**
 the JRPG (code, rules, story, soundtrack) is made in another session from this repo.
 Here I only finish the asset creators until they can make everything a JRPG needs.
