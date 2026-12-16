@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Owner on the bat presets and faces: "The bats look good". Agent continues (parts sheets, moves, app screens; eye visibility fix).
 - 2026-12-16: Owner rule (in CLAUDE.md): NPCs from photos are inspiration; every new piece is a Character Creator option fitting all characters; too hard = skip, get close. Told the cast and hair agents.
 - 2026-12-16: Fizz (cast 66, pin-up look) APPROVED as is ("I think she looks great actually"). Float committed 8c860ef. Pin-up picture holds the Item Creator Cola Longneck via holdPotion (tool only).
 - 2026-12-16: Room Creator item import DONE (8a2b59e, 83dfd54): Objects > Items grid of saved Item Creator items (any family, mushrooms too), placed/moved/saved/exported with the room (design copied into the room). Tests pass. Open: clip_studio pubspec.lock needs pub get. Terrain editor now STARTS (was queued behind this). Third cast character queued (sequin tracksuit look, ref review/refs/npc/sequin_tracksuit.jpg), same agent after the pin-up.
