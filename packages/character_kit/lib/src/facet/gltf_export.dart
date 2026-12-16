@@ -116,18 +116,25 @@ const facetMaterialOf = {
 /// below the hips get chains of extra joints after the 17 (see
 /// `sway_export.dart`): at rest they change nothing; a game's spring
 /// physics can swing them. Listed in the file's `extras.swayChains`.
+///
+/// With [faces] (the default) every other face picture goes in too, each
+/// its own named texture ([facePictures]: blink, the lip-sync mouths, the
+/// named faces, every mood), listed in the file's `extras.faces` for a
+/// game to swap onto the face material.
 Uint8List exportFacetGlb(
   FacetModel model, {
   List<FacetClip> clips = const [],
   Map<String, Object?> extras = const {},
   Map<String, Object?>? design,
   bool swayBones = true,
+  bool faces = true,
 }) => exportFacetGlbInfo(
   model,
   clips: clips,
   extras: extras,
   design: design,
   swayBones: swayBones,
+  faces: faces,
 ).bytes;
 
 /// Like [exportFacetGlb], also giving the JSON.
@@ -137,6 +144,7 @@ FacetGlbInfo exportFacetGlbInfo(
   Map<String, Object?> extras = const {},
   Map<String, Object?>? design,
   bool swayBones = true,
+  bool faces = true,
 }) {
   final b = _Buffers();
   final name = model.spec.name;
@@ -263,6 +271,20 @@ FacetGlbInfo exportFacetGlbInfo(
       ? null
       : b.view(_png(gearPage, model.gearSize, model.gearSize));
   if (gearImage != null) materials.add(material('gear', 2, twoSided: true));
+  // ---- every other face picture (blink, the lip-sync mouths, the named
+  // faces, every mood): the same size and layout as the neutral face,
+  // each its own image and texture after the body, neutral face and gear,
+  // for a game to put on the face material in the neutral face's place
+  // (EXPORTS.md, Faces). Pictures that come out the same (a character
+  // with no mouth: every mouth shape) share their bytes in the file.
+  final faceViews = <String, int>{};
+  if (faces) {
+    final viewOf = <String, int>{base64.encode(face): faceImage};
+    for (final (n, argb) in facePictures(model).skip(1)) {
+      final png = _png(argb, model.faceSize, model.faceSize);
+      faceViews[n] = viewOf.putIfAbsent(base64.encode(png), () => b.view(png));
+    }
+  }
   final materialIndex = {'body': 0, 'face': 1, 'hair': 2, 'gear': 3};
   // See-through parts ('clear:<slot>'): their tint, blended.
   for (final key in model.parts.keys) {
@@ -490,6 +512,13 @@ FacetGlbInfo exportFacetGlbInfo(
     }
   }
 
+  // ---- the face pictures' textures, by name (the neutral face first).
+  final firstFace = gearImage == null ? 2 : 3;
+  final faceTextures = <String, int>{
+    'face_neutral': 1,
+    for (final (k, n) in faceViews.keys.indexed) n: firstFace + k,
+  };
+
   // ---- animations
   final animations = <Map<String, Object?>>[];
   for (final c in clips) {
@@ -520,11 +549,13 @@ FacetGlbInfo exportFacetGlbInfo(
       'triangles': triangles,
       'vertices': vertices,
       'faceMaterial': 'face',
+      if (faces) 'faces': _facesExtras(faceTextures, model.faceSize),
       'textureSize': model.pageSize,
       'textureSizes': {
         'body': [model.pageSize, model.pageSize],
         'face_neutral': [model.faceSize, model.faceSize],
         if (gearImage != null) 'gear': [model.gearSize, model.gearSize],
+        for (final n in faceViews.keys) n: [model.faceSize, model.faceSize],
       },
       'textureFilter': nearest ? 'nearest' : 'linear',
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
@@ -554,6 +585,8 @@ FacetGlbInfo exportFacetGlbInfo(
       {'sampler': 0, 'source': 0, 'name': 'body'},
       {'sampler': 0, 'source': 1, 'name': 'face_neutral'},
       if (gearImage != null) {'sampler': 0, 'source': 2, 'name': 'gear'},
+      for (final (k, n) in faceViews.keys.indexed)
+        {'sampler': 0, 'source': firstFace + k, 'name': n},
     ],
     'images': [
       {'name': 'body', 'mimeType': 'image/png', 'bufferView': bodyImage},
@@ -564,6 +597,8 @@ FacetGlbInfo exportFacetGlbInfo(
       },
       if (gearImage != null)
         {'name': 'gear', 'mimeType': 'image/png', 'bufferView': gearImage},
+      for (final e in faceViews.entries)
+        {'name': e.key, 'mimeType': 'image/png', 'bufferView': e.value},
     ],
     'samplers': [
       {
@@ -589,27 +624,69 @@ FacetGlbInfo exportFacetGlbInfo(
 Uint8List argbToPng(Uint32List argb, int width, int height) =>
     _png(argb, width, height);
 
-/// The face pictures of [model] as PNGs by file name (no folder): every
-/// named [FacetFace] as `face_<name>.png` and every [Mood] in full as
-/// `mood_<name>.png`.
-Map<String, Uint8List> facePngs(FacetModel model) {
-  final out = <String, Uint8List>{};
-  for (final f in FacetFace.values) {
-    out['face_${f.name}.png'] = _png(
-      model.faces[f]!,
-      model.faceSize,
-      model.faceSize,
-    );
-  }
-  for (final m in Mood.values) {
-    out['mood_${m.name}.png'] = _png(
-      model.paintState(FaceState.mood(m, 1)),
-      model.faceSize,
-      model.faceSize,
-    );
-  }
-  return out;
-}
+/// The lip-sync mouths, from shut to wide open, with the sounds each is
+/// for (the eyes and brows at rest). The same five the Creator's Mood
+/// page shows and talks with.
+const facetLipSync = [
+  (FacetFace.mouthClosed, 'M B P, and rest between words'),
+  (FacetFace.mouthE, 'E I (teeth showing)'),
+  (FacetFace.mouthO, 'O U W (round)'),
+  (FacetFace.talk, 'other sounds (half open)'),
+  (FacetFace.mouthA, 'A (wide open)'),
+];
+
+/// Every face picture of [model] by name (no extension), in the order an
+/// export writes them: `face_neutral` first, then `face_blink`, the
+/// lip-sync mouths ([facetLipSync]), the other named faces
+/// ([FacetFace.expressions]: `face_<name>`), then every [Mood] in full as
+/// `mood_<name>` (the Creator's Mood page at 100%).
+List<(String, Uint32List)> facePictures(FacetModel model) => [
+  for (final f in _faceOrder) ('face_${f.name}', model.faces[f]!),
+  for (final m in Mood.values)
+    ('mood_${m.name}', model.paintState(FaceState.mood(m, 1))),
+];
+
+/// [FacetFace.values], neutral, blink and the lip-sync mouths first.
+final _faceOrder = [
+  FacetFace.neutral,
+  FacetFace.blink,
+  for (final (f, _) in facetLipSync) f,
+  for (final f in FacetFace.values)
+    if (f != FacetFace.neutral &&
+        f != FacetFace.blink &&
+        !facetLipSync.any((l) => l.$1 == f))
+      f,
+];
+
+/// The file's `extras.faces`: which texture is which face ([textures]:
+/// texture index by picture name, in file order).
+Map<String, Object?> _facesExtras(Map<String, int> textures, int size) => {
+  'material': 'face',
+  'default': 'face_neutral',
+  'size': [size, size],
+  'swap':
+      "Put textures[faces.textures[<name>]] as the face material's "
+      'baseColorTexture (or its image as the face mesh\'s texture): every '
+      'face picture has the neutral face\'s size and layout.',
+  'blink': 'face_blink',
+  'lipSync': [
+    for (final (f, sounds) in facetLipSync)
+      {'face': 'face_${f.name}', 'sounds': sounds},
+  ],
+  'expressions': [
+    for (final f in FacetFace.expressions)
+      if (f != FacetFace.neutral) 'face_${f.name}',
+  ],
+  'moods': [for (final m in Mood.values) 'mood_${m.name}'],
+  'textures': textures,
+};
+
+/// The face pictures of [model] as PNGs by file name (no folder):
+/// [facePictures] as `<name>.png`.
+Map<String, Uint8List> facePngs(FacetModel model) => {
+  for (final (n, argb) in facePictures(model))
+    '$n.png': _png(argb, model.faceSize, model.faceSize),
+};
 
 // -------------------------------------------------------------- internals
 

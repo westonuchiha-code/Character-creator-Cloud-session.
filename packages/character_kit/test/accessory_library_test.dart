@@ -134,7 +134,11 @@ void main() {
       final model = FacetModel.build(back.toSpec());
       expect(model.gearPage, FacetModel.build(d.toSpec()).gearPage);
       final glb = exportFacetGlbInfo(model);
-      expect((glb.json['images'] as List).length, 3);
+      // (Body, neutral face, the gear page, then the other faces.)
+      List<Object?> names(FacetGlbInfo i) => [
+        for (final im in i.json['images'] as List) (im as Map)['name'],
+      ];
+      expect(names(glb).take(3), ['body', 'face_neutral', 'gear']);
       expect(
         (glb.json['materials'] as List).last,
         containsPair('name', 'gear'),
@@ -145,9 +149,10 @@ void main() {
         tris += n.mesh?.triangleCount ?? 0;
       });
       expect(tris, model.triangleCount);
-      // Without glasses the file is as it was: two pictures.
+      // Without glasses the file is as it was: no gear page.
       final plain = exportFacetGlbInfo(FacetModel.build(keiDesign.toSpec()));
-      expect((plain.json['images'] as List).length, 2);
+      expect(names(plain).take(3), ['body', 'face_neutral', 'face_blink']);
+      expect(names(plain), isNot(contains('gear')));
     });
 
     test('tortoiseshell is the same every time, and flecked', () {
