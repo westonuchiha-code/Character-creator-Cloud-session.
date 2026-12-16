@@ -21,3 +21,5 @@ export 'src/render.dart';
 export 'src/smoke.dart';
 export 'src/spells.dart';
 export 'src/status.dart';
+export 'src/voxel.dart';
+export 'src/voxel_export.dart';
