@@ -2,6 +2,7 @@ import '../parts.dart';
 import 'boots.dart';
 import 'chain.dart';
 import 'clear_jacket.dart';
+import 'coat_long.dart';
 import 'crop_jackets.dart';
 import 'crop_tops.dart';
 import 'flannel_tied.dart';
@@ -37,10 +38,14 @@ final List<FacetPart> wardrobeParts = [
   sneakerWhiteChunky,
   jacketTrackStripe,
   pantsTrackSidestripe,
+  jacketTrackSequin,
+  pantsTrackSequin,
+  coatLong,
   hatBucketSoft,
   hatBucketScript,
   hatSnapbackFlat,
   hatSnapbackTurned,
+  hatSnapbackSkull,
   hatBeanieCuff,
   neckGoldMedallion,
   jacketWindbreakerColourblock,

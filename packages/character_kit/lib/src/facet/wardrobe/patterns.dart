@@ -82,3 +82,45 @@ void denimSpeckle(
   light,
   opacity: 0.3,
 );
+
+/// Sequins: small discs in staggered rows, each tipped its own way, so
+/// some flash [light] (a few near white), most show [base] and a few turn
+/// away into [shade]; each disc's lower edge sits a little in shadow.
+/// Wider streaks of flashes run on the diagonal, where the cloth catches
+/// the light. Paints over the box (the cloth there is covered by them).
+void sequins(
+  Painter p,
+  double x0,
+  double y0,
+  double x1,
+  double y1,
+  int base,
+  int shade,
+  int light,
+) {
+  final flash = mixColor(light, 0xFFFFFFFF, 0.5);
+  final soft = mixColor(base, light, 0.45);
+  p.texels(x0, y0, x1, y1, (tx, ty) {
+    final row = ty ~/ 2;
+    final sx = tx + (row.isOdd ? 1 : 0);
+    final cell = sx ~/ 2;
+    var h = (cell * 374761393 + row * 668265263) & 0x7fffffff;
+    h = ((h ^ (h >> 13)) * 1274126177) & 0x7fffffff;
+    final r = (h % 1000) / 1000;
+    // Streaks: flashes come thicker along the diagonal bands.
+    final streak = ((cell * 2 + row * 3) % 19) < 3 ? 0.14 : 0.0;
+    final int face;
+    if (r < 0.025 + streak * 0.4) {
+      face = flash;
+    } else if (r < 0.14 + streak) {
+      face = soft;
+    } else if (r < 0.9) {
+      face = base;
+    } else {
+      face = shade;
+    }
+    // The lower half of each disc, a step darker (not under a flash).
+    if (ty % 2 == 1 && face != flash) return mixColor(face, shade, 0.35);
+    return face;
+  });
+}

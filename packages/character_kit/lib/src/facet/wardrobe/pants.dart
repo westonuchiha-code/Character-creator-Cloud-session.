@@ -13,9 +13,9 @@ import 'patterns.dart';
 const _white = 0xFFFFFFFF;
 
 /// Trousers: cargo pants, parachute pants, flared and skinny jeans,
-/// cuffed joggers and capris. One painter ([_paintLeg]) with each cut's
+/// cuffed joggers, capris and slim leather trousers. One painter ([_paintLeg]) with each cut's
 /// own hem, seams and extras.
-enum _Kind { cargo, parachute, flared, skinny, joggers, capri }
+enum _Kind { cargo, parachute, flared, skinny, joggers, capri, leather }
 
 /// How far along the leg each picture's bottom edge is (2: the ankle;
 /// long ones go on past it, over the shoe).
@@ -29,7 +29,7 @@ double _hemT(_Kind k) => switch (k) {
   _Kind.cargo => 2.06,
   _Kind.parachute => 1.84,
   _Kind.flared => 2.1,
-  _Kind.skinny => 2.0,
+  _Kind.skinny || _Kind.leather => 2.0,
   _Kind.joggers => 1.78,
   _Kind.capri => 1.42,
 };
@@ -40,6 +40,7 @@ Cloth _cloth(_Kind k) => switch (k) {
   _Kind.flared || _Kind.skinny => Cloth.denim,
   _Kind.joggers => Cloth.fleece,
   _Kind.capri => Cloth.twill,
+  _Kind.leather => Cloth.lycra,
 };
 
 List<LimbRing> _fit(BodyForm f, _Kind k) {
@@ -102,7 +103,7 @@ List<LimbRing> _fit(BodyForm f, _Kind k) {
         ring(_hemT(k), r * 1.66, z: 0.016, apart: true),
         ring(_hemT(k) - 0.01, a * 1.3),
       ];
-    case _Kind.skinny:
+    case _Kind.skinny || _Kind.leather:
       // Close all the way down, bunching a little at the ankle.
       return [
         ring(-0.12, r * 0.92),
@@ -167,6 +168,27 @@ void _paintLeg(Painter p, FacetSpec s, _Kind k) {
   p.fill(c.bottom);
   paintCloth(p, s, cloth, 0, 0, w, h);
   paintSideShade(p, lf, 0, h, c.bottomShade);
+  if (k == _Kind.leather) {
+    // Leather's hard shine: a bright streak down the front of each leg
+    // and a softer one down the back, broken where the knee bends.
+    final shine = mixColor(c.bottom, _white, 0.5);
+    p.tint(
+      0,
+      2,
+      w,
+      hem - 2,
+      shine,
+      (x, y) {
+        final d = ((x - fx + 2) / w) % 1;
+        final a = d > 0.5 ? 1 - d : d;
+        final front = 1 - a / 0.035, rear = 0.6 - (a - 0.45).abs() / 0.04;
+        final bend = (y - knee).abs() < 2.5 ? 0.3 : 1.0;
+        return math.max(front, rear) * bend;
+      },
+      max: 0.75,
+      levels: 2,
+    );
+  }
   if (cloth == Cloth.nylon) {
     nylonSheen(p, 3, hem - 4, light, (x, y) {
       final d = ((x - fx + 1.5) / w) % 1;
@@ -227,7 +249,7 @@ void _paintLeg(Painter p, FacetSpec s, _Kind k) {
       p.rect(o + outer - 0.5, 0, o + outer + 0.5, hem, c.bottomShade);
     }
     p.rect(o + inner - 0.5, 0, o + inner + 0.5, hem, c.bottomShade);
-    if (k != _Kind.skinny) {
+    if (k != _Kind.skinny && k != _Kind.leather) {
       paintKnee(
         p,
         o,
@@ -362,7 +384,7 @@ void _paintLeg(Painter p, FacetSpec s, _Kind k) {
       });
       _hemLine(p, s, hem, thread);
       p.rect(0, hem, w, h, mixColor(c.bottomShade, c.line, 0.55));
-    case _Kind.skinny:
+    case _Kind.skinny || _Kind.leather:
       // Bunched at the ankle: a few short rings of crease.
       paintWrapped(p, (o) {
         for (final t in [1.68, 1.76, 1.86]) {
@@ -496,6 +518,11 @@ SeatLook _seatLook(_Kind k) => switch (k) {
     backPockets: false,
   ),
   _Kind.capri => const SeatLook(cloth: Cloth.twill, backPockets: false),
+  _Kind.leather => const SeatLook(
+    cloth: Cloth.lycra,
+    ridge: false,
+    backPockets: false,
+  ),
 };
 
 void _seat(Painter p, FacetSpec s, double from, _Kind k) {
@@ -682,6 +709,35 @@ final List<BottomPart> pants = [
         ColorChannel.bottom: 0xFF24242C,
         ColorChannel.bottomTrim: 0xFF6A6A74,
         ColorChannel.bottomMetal: 0xFFB8BCC4,
+      }),
+    ],
+  ),
+  _part(
+    _Kind.leather,
+    'pants_leather_slim',
+    'Leather trousers',
+    1.04,
+    _trimMetal,
+    const [
+      Colorway('Black', {
+        ColorChannel.bottom: 0xFF1A1A1E,
+        ColorChannel.bottomTrim: 0xFF2E2E34,
+        ColorChannel.bottomMetal: 0xFFB8BCC4,
+      }),
+      Colorway('Oxblood', {
+        ColorChannel.bottom: 0xFF5A1620,
+        ColorChannel.bottomTrim: 0xFF3A0E16,
+        ColorChannel.bottomMetal: 0xFFD8B060,
+      }),
+      Colorway('Bottle green, brass', {
+        ColorChannel.bottom: 0xFF1C4A32,
+        ColorChannel.bottomTrim: 0xFF10301E,
+        ColorChannel.bottomMetal: 0xFFD8A840,
+      }),
+      Colorway('Ultramarine', {
+        ColorChannel.bottom: 0xFF2A2C9C,
+        ColorChannel.bottomTrim: 0xFF1A1A60,
+        ColorChannel.bottomMetal: 0xFFDADCE4,
       }),
     ],
   ),
