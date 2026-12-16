@@ -504,6 +504,8 @@ void main() {
             await _roomOpenings(tester, r, d);
           case 'terrain':
             await _roomTerrain(tester, r, size);
+          case 'battle':
+            await _roomBattle(tester, r, size);
           case 'logic':
             // (Every row, then links, contents and text by the pad.)
             r.handlePad(PadButton.down);
@@ -900,6 +902,7 @@ Future<void> _menuPages(
     if (subject != SubjectKind.cars) 'Car Creator',
     if (subject != SubjectKind.monsters) 'Monster Creator',
     'Effects',
+    'Game UI',
     if (subject == SubjectKind.character) 'Poster maker',
     if (subject == SubjectKind.character) 'Game pack',
     'Save $what',
@@ -1092,6 +1095,53 @@ Future<void> _roomTerrain(
   expect((c.cursorX, c.cursorZ), isNot((x, z)), reason: 'the d-pad moves it');
   await d.press(PadButton.east, 2);
   expect(r.sculpting, isFalse, reason: 'B is done');
+  expect(padScopes, isEmpty);
+}
+
+/// The Battle page: every row reached and pressed (set up, then the
+/// rows of a set-up), then moving a spot with the pad: A picks up the
+/// spot under the cursor, the d-pad moves it, A puts it down, B is done.
+Future<void> _roomBattle(
+  WidgetTester tester,
+  RoomHomeState r,
+  Size size,
+) async {
+  final c = r.ctl;
+  final d = _Driver(
+    tester,
+    r,
+    () =>
+        '${jsonEncode(c.design.toJson())}|${c.heldSpot}|${r.cam.battleView}|'
+        '${r.category.id}',
+    '$size room Battle',
+  );
+  r.handlePad(PadButton.down);
+  await tester.pump();
+  await d.reach();
+  await d.everyRow();
+  await d.backOut();
+  expect(r.category.id, 'battle', reason: 'the page never left');
+  if (c.design.battle == null) c.setUpBattle();
+  await tester.pump();
+  await d.reach();
+  await d.everyRow();
+  await d.backOut();
+  if (c.design.battle == null) c.setUpBattle();
+  final s = c.design.battle!.party[0];
+  c
+    ..cursorX = ((s.x + c.design.widthM / 2) / RoomDesign.cell).floor()
+    ..cursorZ = ((s.z + c.design.depthM / 2) / RoomDesign.cell).floor();
+  await tester.pump();
+  r.startSpotting();
+  await d.press(PadButton.south);
+  expect(c.heldSpot, (true, 0), reason: 'A picks up the spot');
+  await d.press(PadButton.up);
+  await d.press(PadButton.up);
+  await d.press(PadButton.south);
+  expect(c.heldSpot, isNull, reason: 'A puts it down');
+  expect(c.design.battle!.party[0], isNot(s), reason: 'it moved');
+  await d.press(PadButton.east);
+  expect(r.spotting, isFalse, reason: 'B is done');
   expect(padScopes, isEmpty);
 }
 

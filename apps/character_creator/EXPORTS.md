@@ -510,13 +510,15 @@ alone). The Locker gets the model tagged `car` and its body.
 ## Monsters: `<name>.glb`
 
 The Monster Creator (Start menu) exports the monster (package
-`monster_kit`: a spider or a bat, each on its own skeleton; the Monster
+`monster_kit`: a spider, a bat, a rat or a slime, each on its own skeleton; the Monster
 row on the first page picks which) as one skinned .glb with every move. Written by monster_kit's `exportMonsterGlb`;
 checked on every ready-made spider and every leg count, PS1 and Clean
 (`packages/monster_kit/test/glb_export_test.dart`: size and bounds
 against the file's own triangles, joints, attach points and clips by
 name, the design read back, engine3d reads it with every clip; bats:
-`packages/monster_kit/test/bat_test.dart`).
+`packages/monster_kit/test/bat_test.dart`; rats:
+`packages/monster_kit/test/rat_test.dart`; slimes:
+`packages/monster_kit/test/slime_test.dart`).
 
 | What | Value |
 |------|-------|
@@ -540,7 +542,30 @@ name, the design read back, engine3d reads it with every clip; bats:
 | Clips | `idle` (hanging upside-down from a perch at `game.hangHeight`: its feet at the top), `hover`, `battleIdle`, `fly`, `glide`, `crawl` (on its wrists and feet, on the ground), `attack` (a bite: `hit` at `mouth`), `castMagic` (a screech, sonar rings: `cast` at `mouth`), `hit`, `guard` (wings wrapped round), `dodge` (a barrel roll; `rootOffset`), `ko` (falls to the ground), `victory` (a flip); `fly`, `glide` and `crawl` play on the spot with a `rootSpeed` |
 | `game` | `rig` (`bat`), `wingspan`, `height`, `bodyLength`, `flyHeight`, `hangHeight`, `tail`, `sizeClass` (`tiny` to `huge` by wingspan), `sheerWings`, `clearTint` |
 
-File extras: `monster`, `kind` (`monster`), `type` (`spider` or `bat`), `rig`,
+**A rat** differs from the spider where this says (the rest is the same):
+
+| What | Value |
+|------|-------|
+| Ground | standing on all fours on Y = 0 at rest, its hips (`body`) over X = Z = 0, nose toward +Z |
+| Nodes | joints `body` (the root, at the hips), `chest` (the back bends between them), `head`, `jaw`, `earL`/`earR`, per side `arm`, `forearm`, `hand` and `thigh`, `shin`, `foot` (+ `L`/`R`), `tail1`-`tail5` |
+| Skin | the torso follows `body` and `chest` (up to 2 joints a vertex), the tail its five joints (up to 2); every other vertex on one joint (weight 1) |
+| Attach points | `mouth`, `head_top` (on `head`), `core` and `back` (on `body`; `back` is on top, for a rider or a load), `tail_tip` (on `tail5`) |
+| Clips | `idle` (sniffing), `battleIdle` (alert), `walk`, `run` (a gallop; kangaroo-legged rats hop on their hind legs), `creep` (cautious, low), `sniff` (rears up to investigate), `rest` (lying down), `happy`, `nervous`, `scared` (frozen upright), `irritated` (tail lashing), `threat` (side-on, back arched), `sick` (hunched), `attack` (a bite: `hit` at `mouth`), `castMagic` (a squeal: `cast` at `mouth`), `hit`, `guard` (curled up), `dodge` (a hop to its left; `rootOffset`), `ko` (keels over on its side), `victory` (hops on its hind legs); `walk`, `run` and `creep` play on the spot with a `rootSpeed`. Every key has the rat on the ground (or off it only while it hops) |
+| `game` | `rig` (`rat`), `bodyLength` (nose to rump), `tailLength`, `height`, `shoulderHeight`, `legs`, `tail`, `coat`, `sizeClass` (`tiny` to `large` by length) |
+
+**A slime** differs from the spider where this says (the rest is the same):
+
+| What | Value |
+|------|-------|
+| Ground | sitting on Y = 0 at rest, its middle over X = Z = 0, its face toward +Z |
+| Nodes | joints `body` (the root), `rimF`/`rimL`/`rimB`/`rimR` (the foot's edge), `core`, `sideF`/`sideL`/`sideB`/`sideR`, `crown` (the top), `jaw`, `eyeL`/`eyeR` (stalk eyes), `inside` (what floats in it), `tendril1`-`tendril6` with `a`/`b`/`c` (unused tendrils rest inside the body) |
+| Skin | the body follows the rims, sides, core and crown smoothly (up to 4 joints a vertex), the eyes and mouth go with it; tendrils, stalk eyes, toppings and what is inside are on one joint |
+| Materials | the body, tendrils and bubbles are `monster_clear` (`alphaMode: BLEND`) unless the finish is solid; what floats inside, the eyes and the mouth are `monster` |
+| Attach points | `mouth` (on `jaw`), `core` (on `inside`), `head_top` (on `crown`), `back` (on `sideB`) |
+| Clips | `idle` (jiggling), `battleIdle` (bouncing), `walk` (a squishing slide), `run` (bounding hops), `creep` (oozing low), `rest` (melted low), `happy`, `scared` (shivering), `threat` (reared up), `attack` (a lunge: `hit` at `mouth`), `castMagic` (a spit: `cast` at `mouth`), `hit`, `guard` (pulled in flat), `dodge` (a hop to its left; `rootOffset`), `ko` (melts), `victory` (springing); `walk`, `run` and `creep` play on the spot with a `rootSpeed`. The joints **move as well as turn** (squash and stretch): each clip has a translation track for every joint that moves, not only the root. Every key has the slime on the ground (or off it only while it hops) |
+| `game` | `rig` (`slime`), `shape`, `finish`, `surface`, `inside`, `tendrils`, `height` (with toppings), `bodyHeight`, `width`, `sizeClass` (`tiny` to `large` by body height) |
+
+File extras: `monster`, `kind` (`monster`), `type` (`spider`, `bat`, `rat` or `slime`), `rig`,
 `look`, `units`, `up`, `forward`, `triangles`, `vertices`, `size`,
 `bounds` (see Size), `textureSize`, `textureSizes` (`monster`),
 `textureFilter`, `vertexColors`, `joints`, `jointParents`,
@@ -1081,6 +1106,33 @@ metres), `origin` (the back left point, [x, z]), `lowest`, `highest`,
 `grounds` (the base first) and the triangle split; the heights themselves
 are in `design.terrain`.
 
+### Battle set-up (version 5)
+
+A room or outdoor place can carry a `battle`: where a turn-based
+game's fight happens in it. Only the places; the fight itself is the
+game's.
+
+| Key | Value |
+|-----|-------|
+| `party` | 1-4 spots, each `{x, z}` in room-space metres (the room's middle is 0, 0): where the party stands, in order |
+| `enemies` | 1-6 spots, the same way: where the enemies stand |
+| `camera` | left out: framed to see both sides close up (from behind the party and off to one side, about 17 degrees down, inside the walls indoors). Else `{position: [x, y, z], aim: [x, y, z], fov}`: where it stands, the point it looks at (metres, y up from the floor) and its vertical field of view in degrees |
+| `backdrop` | outdoors: `none`, `hills`, `treeline` or `hillsAndTrees`: the far backdrop round the area (indoors it is kept but not built) |
+
+Each spot stands on the ground under it (a terrain's height). The party
+faces the enemies' middle and the enemies face the party's.
+
+In the .glb:
+
+| Node | What it is |
+|------|------------|
+| `battle_party_<i>`, `battle_enemy_<i>` | empty nodes on the ground at each spot, turned so +Z faces the other side; `extras`: `battle` (`party` / `enemy`), `index`, `facing` ([x, z]) |
+| `battle_camera` | a glTF perspective camera (`yfov` from `fov`), looking down the node's -Z at its aim; `extras`: `battle: camera`, `aim`, `fov`, `framed` (true when it was framed automatically) |
+| `battle_backdrop` | outdoors, unless `none`: one mesh, material `backdrop` (unlit, two-sided, colours in `COLOR_0` already hazed toward the sky): a flat skirt of ground from the area's edge out under it, then rows of tree and hill silhouettes past the area's corners (trees about 12 m past them, hills about 34 m); `extras`: `battle: backdrop`, `backdrop` |
+
+The file extras' `battle` lists the node names: `party`, `enemies`,
+`camera`, and outdoors `backdrop` and `backdropNode`.
+
 ### Room logic (version 2)
 
 **States.** Each thing has a list of states and is in one of them:
@@ -1135,7 +1187,7 @@ File extras: `room`, `kind` (`room`), `look`, `units`, `up`, `forward`, `width`,
 `plan` (the rows, as in the JSON, always), `outline` (the floor's edge as
 closed loops of [x, z] metres, going round as the walls do: a game's
 walkable area and navmesh border), `wallRuns` (each `name`, `wall`,
-`line`, `from`, `to`), `outdoor` (and `fence`, `sky` outdoors; `terrain` when it has one: see Outdoor terrain), `levels`
+`line`, `from`, `to`), `outdoor` (and `fence`, `sky` outdoors; `terrain` when it has one: see Outdoor terrain; `battle` when it has one: see Battle set-up), `levels`
 (`[{level: 0, height: 0}, {level: 1, decks: n}]`), `decks` (as on the
 deck nodes), `triangles`, `vertices`, `textureSize` (the biggest
 picture's side), `textureSizes` (each picture's `[w, h]` by its name),
@@ -1436,6 +1488,30 @@ loops: `quest_marker_bounce` (chevron, anchor head), `interact_sparkle`
 (chest), `save_crystal_glow` (feet). All sit in the Vape spells (`vape_`)
 or Effects groups.
 
+**Batch 6: magic** (all additive, the Magic group; `tool/b6.dart` in
+vfx_kit makes the preview sheet, `b6.dart <out> tints` the tinted rows).
+`lightning_strike` (three jagged bolts about 2.3 m tall striking down a
+beat apart, ground flash, sparks, crackles; feet), `lightning_dome`
+(looping crackling sphere about 2 m across with a band round its middle
+and arcs; hips), `fire_stream` (flame stream, `aimDegrees` 0, reach 2.5 m,
+`travelSeconds` 0.38; castPoint), `frost_bolt` (a spinning ice spike flying
+2.5 m in 0.31 s with a frost trail; castPoint, aimed), `cast_circle`
+(looping glowing circle on the ground; feet), `fire_ring` (looping ring of
+flames on the ground with swirling sparks; feet), `ice_slash` (icy arc
+throwing shards; chest), `energy_slash` (flash, rays and curling filaments
+with a cut across; chest), `energy_pillar` (a column of rays and sparkles
+bursting up about 2.3 m; feet), `spike_burst` (a spiky ball of fire where
+a hit lands; chest), `spiral_beam` (a beam with two ribbons winding round
+it, reach 2.5 m, `travelSeconds` 0.42; castPoint, aimed). `cast_circle`,
+`energy_slash`, `energy_pillar` and `spiral_beam` are made white and carry
+a tint as made (gold, violet, violet-pink, teal; in `tint`); the Effects
+screen offers gold, red, teal, violet, blue and white instead, exported as
+`<name>_<tint>`. New sprite `zap` (a short jagged electric arc along its
+motion). New optional emitter key `flatten` (0..1): for `circle` and
+`ring` emitters the spawn area's height is squashed to that fraction, so a
+ring lies on the ground as a game camera sees it (0.32 here); absent = 0,
+round.
+
 **Sheet:** one row of square frames, transparent, straight (not
 premultiplied) alpha, PS1-era look: drawn at half resolution with hard
 pixels, 15-bit colour; smoke has Bayer-dithered transparency. Sample with
@@ -1477,6 +1553,45 @@ drift m/s]` (the spawn point circles from the origin while sliding right).
 Space is the billboard plane in
 metres, +y up, origin at the pivot.
 
+### Voxel effects: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json`
+
+The Effects screen's **Voxel** view (Select) exports an effect's voxel
+version instead of its flipbook, for the effects that have one: every
+battle effect (102: not the field and world effects such as dust, save
+points and markers, nor the smoke family; `voxelEffects` in vfx_kit's
+`voxel.dart`, checked in batches on review sheets made by
+`tool/vfx_voxel_sheet_test.dart`). Made by
+vfx_kit's `voxel.dart` from the same particles as the flipbook
+(`particlesAt`): each emitter is given depth (`revolve`: turned round the
+upright axis, so bursts become balls; `aim`: turned a little round the aim
+axis, so jets become cones; `planar`: paths stay in the picture's plane;
+`ground`: flattened rings lie on the ground), and each sprite is stamped as
+cubes. One cube is one pixel of the flipbook (`billboardMetres` / 32), so
+about 4-9 cm. Colours are 15-bit; see-through is an ordered 3D dither, as
+the flipbook's. The .glb also goes to the Asset Locker as a model (tags
+`effect`, `voxel`; the sidecar in `extra.voxel`).
+
+- **`.voxel.glb`**: a root node named after the effect with one child per
+  frame (`<name>_000`, ...), each a mesh of the frame's cubes with touching
+  faces merged and hidden faces left out (empty frames: a node without a
+  mesh). The animation `play` shows one frame at a time: each frame node's
+  `scale` is keyed `STEP` to 1 during its 1/fps seconds and 0 otherwise
+  (loop it if `loop`). One material, `voxel_glow`, `KHR_materials_unlit`:
+  colours are in `COLOR_0` with the side shading baked in (top brightest), so
+  draw it unlit (self-lit). For glows use additive blending if the engine
+  can; opaque also looks right. Metres, +y up, the pivot at the origin;
+  aimed effects point along +x. Root `extras`: `fps`, `loop`, `anchor`.
+- **`.vox`** (MagicaVoxel 150): one model per frame on a shared grid, placed
+  side by side along x in the scene; up to 255 colours (the most used kept,
+  the rest to the nearest). MagicaVoxel's z is up.
+- **Sidecar** (`format: "vfx-voxel/1"`): `name`, `glb`, `vox`,
+  `frameCount`, `fps`, `loop`, `cellMetres` (cube size), `anchor` (as the
+  flipbook's), `reachMetres` / `travelSeconds` / `aim: "+x"` on casts,
+  `axes`, `material`, and `frames` (`voxels`, `triangles` per frame).
+
+A frame is up to about 3,000 cubes and 7,500 triangles (the big vape spells);
+most are under 1,500 triangles.
+
 ### Emote bubbles: `emote_<name>.png` + `.vfx.json` + `.pixelforge.json`
 
 Old-JRPG speech bubbles that pop up above a head: `exclaim`, `question`,
@@ -1495,3 +1610,38 @@ Same sidecar format, with `kind: "emote"`, `blend: "alpha"`, `loop: false`,
 
 Next step: an "Effects" page in the Creator to preview, tune and export
 these (and more effects: flames, lightning, ice).
+
+## Game UI: `<name>.png` + `<name>.ui.json` + `<name>.pixelforge.json`
+
+Game interface pieces made in code by `packages/game_ui_kit` (Start menu →
+Game UI): arrows, pointing hands, selection marks, buttons, generic
+controller prompts and key caps, digit sets and pop-up words, menu and
+status icons, 9-slice windows, bars and loading animations. Themed pieces
+come in six themes (`ps1`, `clean`, `parchment`, `neon`, `candy`, `iron`)
+and are named `<id>_<theme>`; the others (prompts, numbers, icons, bar
+fills, the plain hands, `press_blink`) are named `<id>`.
+
+`<name>.png` holds every frame side by side in one row, straight alpha,
+drawn for nearest-neighbour scaling. `<name>.pixelforge.json` is the same
+piece as a Pixel Forge sprite (one frame each); `ui_<theme>.palette.json`
+is a theme's palette. The sidecar:
+
+| field | what |
+|---|---|
+| `format` | `"ui-piece/1"` |
+| `kind` | `still`, `variants` (frames are states, directions or colours), `animation`, `glyphs` (one frame per character), `nineSlice` |
+| `name`, `id`, `group`, `theme` | file name, name without the theme, page group, theme id (null: own colours) |
+| `image` | the PNG |
+| `frameWidth`, `frameHeight`, `frameCount`, `columns`, `rows` | every frame the same size; `rows` is 1 |
+| `frameNames` | variants and states: e.g. `right, down, left, up`; `normal, hover, pressed, disabled`; `off, on`; d-pad `neutral, up, right, down, left, up_down, left_right` |
+| `glyphs`, `glyphWidths` | glyph sets: the character of each frame and how many dots of it are ink from the left (advance by width + 1) |
+| `frameDurationsMs`, `loop` | animations (a one-shot holds its last frame) |
+| `pivotPx`, `pivot` | the dot that sits on the spot it marks (a fingertip, an arrow's tip), in dots and as 0..1 of the frame |
+| `slice` | 9-slice: `left`, `top`, `right`, `bottom` dots that stay as drawn; the middle stretches (`center: "stretch"`) |
+| `filter`, `premultipliedAlpha` | `"nearest"`, `false` |
+| `palette`, `editable`, `about` | the theme palette file, the Pixel Forge file, one line saying what it is |
+
+Fitting pieces together: a bar fill (`bar_fill`, frames `hp`, `hp_low`,
+`mp`, `time`, `exp`) goes 2 dots inside a `bar_frame`, 4 dots high,
+stretched across. A `dialog_tail`'s top row lies over a window's bottom
+edge. `burst` / `burst_red` go behind a number, centred.

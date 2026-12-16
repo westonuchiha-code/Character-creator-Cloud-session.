@@ -231,7 +231,8 @@ void main() {
     for (final p in wardrobeParts) {
       // (Worn where it shows: socks under shorts, the windbreaker open.)
       final worn = switch (p.id) {
-        'socks_crew_white' => junoDesign.copyWith(socks: p.id),
+        'socks_crew_white' ||
+        'tights_opaque' => junoDesign.copyWith(socks: p.id),
         'jacket_windbreaker_colourblock' => wardrobeOutfit(
           'windbreaker_jeans',
         )!.on(junoDesign),
@@ -974,6 +975,16 @@ void main() {
         ('hat_slime', 3),
         ('hat_squid', 6),
         ('hat_brain', 1),
+        ('hat_traffic_cone', 0),
+        ('hat_burger', 0),
+        ('hat_stovepipe_striped', 0),
+        ('hat_captain', 0),
+        ('hat_mushroom', 0),
+        ('hat_frog_bucket', 0),
+        ('hat_denim_sun', 0),
+        ('hat_brain_visor', 1),
+        ('hat_bowler_tall', 0),
+        ('hat_slouch_leather', 0),
       ]) {
         final part = FacetParts.find(PartSlot.head, id) as AccessoryPart;
         expect(wardrobeParts, contains(part));

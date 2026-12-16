@@ -99,3 +99,82 @@ const socksCrewWhite = SockPart(
     Colorway('Black', {ColorChannel.sock: 0xFF26262C}),
   ],
 );
+
+/// `tights_opaque`: opaque tights. Not a tube of their own: the leg
+/// picture is painted again with the tights for skin, so they are the
+/// legs wherever the bottom leaves them bare (under a skirt or shorts;
+/// a low shoe shows them on the foot too, see [tightsOf]).
+void _tightsPaint(Painter p, FacetSpec s) {
+  final legs = s.inScope(ColorScope.bottom);
+  paintLegsOf(
+    p,
+    legs.withLook(palette: tightsPalette(legs.palette, s.palette)),
+  );
+}
+
+/// [c] with its skin in the tights' colours of [socks].
+FacetPalette tightsPalette(FacetPalette c, FacetPalette socks) => FacetPalette(
+  skin: socks.sock,
+  skinShade: shadeColor(socks.sock, 0.62),
+  hair: c.hair,
+  hairShade: c.hairShade,
+  hairLight: c.hairLight,
+  eye: c.eye,
+  top: c.top,
+  topShade: c.topShade,
+  accent: c.accent,
+  accentShade: c.accentShade,
+  under: c.under,
+  bottom: c.bottom,
+  bottomShade: c.bottomShade,
+  shoe: c.shoe,
+  shoeShade: c.shoeShade,
+  sole: c.sole,
+  // (No flush at the knees: tights are one colour.)
+  blush: socks.sock,
+  line: c.line,
+  sock: c.sock,
+  sockShade: c.sockShade,
+  outer: c.outer,
+  outerShade: c.outerShade,
+  trim: c.trim,
+  trimShade: c.trimShade,
+  hat: c.hat,
+  hatShade: c.hatShade,
+  metal: c.metal,
+  metalShade: c.metalShade,
+  hatAccentColor: c.hatAccentColor,
+  hatAccentShadeColor: c.hatAccentShadeColor,
+  hatTrimColor: c.hatTrimColor,
+  hairRoots: c.hairRoots,
+  lip: c.lip,
+  jewelColor: c.jewelColor,
+  jewel2Color: c.jewel2Color,
+  jewel3Color: c.jewel3Color,
+  gear: c.gear,
+);
+
+/// The tights' colours on [s] if it wears them ([s] in any scope), else
+/// null: what a low shoe paints the top of the foot in.
+(int, int)? tightsOf(FacetSpec s) {
+  if (s.sockPart != tightsOpaque.id) return null;
+  final c = s.inScope(ColorScope.socks).palette;
+  return (c.sock, shadeColor(c.sock, 0.62));
+}
+
+const tightsOpaque = SockPart(
+  id: 'tights_opaque',
+  label: 'Opaque tights',
+  // (Nothing to build: a part with a build is what keeps them on.)
+  build: _noTube,
+  paint: _tightsPaint,
+  triangles: 0,
+  colorways: [
+    Colorway('Black', {ColorChannel.sock: 0xFF1E1E24}),
+    Colorway('Plum', {ColorChannel.sock: 0xFF5A2450}),
+    Colorway('Bottle green', {ColorChannel.sock: 0xFF1E4A36}),
+    Colorway('Mustard', {ColorChannel.sock: 0xFFC8962A}),
+  ],
+);
+
+void _noTube(FacetBuilder b, FacetSpec s, double side) {}

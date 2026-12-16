@@ -339,6 +339,8 @@ const faceMarks = [
   FaceFeature('stitches', 'Stitches on the cheeks'),
   FaceFeature('dripTears', 'Drip-streak tears'),
   FaceFeature('ticks', 'Little cheek ticks'),
+  FaceFeature('paintWhite', 'Face paint: white all over'),
+  FaceFeature('paintSockets', 'Face paint: dark eyes and hollow cheeks'),
 ];
 const maxFaceMarks = 6;
 
@@ -797,8 +799,48 @@ void paintFaceMarks(
   }
 
   double cheek(double d) => cx + d * (gap + 0.035 * 64);
+  // (A white base goes on first, under every other mark.)
+  if (h.marks.contains('paintWhite')) {
+    const white = 0xFFF2F0EA;
+    final cy = (eyeY + mouthY) / 2 - 0.5;
+    final rx = eyeGap + ew * 1.25 + 4.5, ry = (mouthY - eyeY) * 1.05 + 5;
+    p.ellipse(cx, cy, rx + 1.5, ry + 1.5, white, dither: 0.5);
+    p.ellipse(cx, cy, rx, ry, white);
+  }
   for (final m in h.marks) {
     switch (m) {
+      case 'paintSockets':
+        // Dark hollows painted round the eyes (the eyes drawn over
+        // them), running down into the cheeks toward the mouth.
+        final ink = h.markColor ?? 0xFF3A3A42;
+        final soft = mixColor(ink, c.skin, 0.35);
+        for (final d in oneEye ? [0.0] : [-1.0, 1.0]) {
+          final ex = cx + d * eyeGap;
+          p.ellipse(ex, eyeY, ew * 0.72 + 1, eh * 0.68 + 1, soft, dither: 0.5);
+          p.ellipse(ex, eyeY, ew * 0.7 + 0.5, eh * 0.65 + 0.5, ink);
+        }
+        for (final d in [-1.0, 1.0]) {
+          final ox = cx + d * (eyeGap + ew * 0.45);
+          final y0 = eyeY + eh * 0.4, y1 = mouthY - 0.5;
+          p.poly(
+            [
+              (ox, y0),
+              (ox - d * 2.2, y0),
+              (cx + d * 4.5, y1),
+              (cx + d * 6.5, y1 - 1.5),
+            ],
+            soft,
+            dither: 0.5,
+          );
+          p.poly([
+            (ox - d * 0.4, y0),
+            (ox - d * 1.6, y0),
+            (cx + d * 5.2, y1 - 0.6),
+            (cx + d * 6.0, y1 - 1.4),
+          ], ink);
+        }
+      case 'paintWhite':
+        break;
       case 'frecklesNose':
         for (final (i, x) in [-5.5, -3.5, -1.5, 0.5, 2.5, 4.5].indexed) {
           dot(cx + x, cheekY - 2.4 + (i.isEven ? 0 : 1.2), freckle);

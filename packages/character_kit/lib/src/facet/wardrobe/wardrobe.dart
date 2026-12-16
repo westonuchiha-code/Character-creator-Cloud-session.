@@ -2,13 +2,17 @@ import '../parts.dart';
 import 'boots.dart';
 import 'chain.dart';
 import 'clear_jacket.dart';
+import 'coat_long.dart';
 import 'crop_jackets.dart';
 import 'crop_tops.dart';
 import 'flannel_tied.dart';
 import 'fun_hats.dart';
 import 'fun_hats2.dart';
+import 'fun_hats3.dart';
 import 'hats.dart';
+import 'heels.dart';
 import 'jeans.dart';
+import 'lace_top.dart';
 import 'jersey_hockey.dart';
 import 'jersey_tank.dart';
 import 'overalls.dart';
@@ -35,12 +39,17 @@ final List<FacetPart> wardrobeParts = [
   teeLongPocket,
   jeansBaggyWide,
   sneakerWhiteChunky,
+  shoeHeelLow,
   jacketTrackStripe,
   pantsTrackSidestripe,
+  jacketTrackSequin,
+  pantsTrackSequin,
+  coatLong,
   hatBucketSoft,
   hatBucketScript,
   hatSnapbackFlat,
   hatSnapbackTurned,
+  hatSnapbackSkull,
   hatBeanieCuff,
   neckGoldMedallion,
   jacketWindbreakerColourblock,
@@ -48,6 +57,7 @@ final List<FacetPart> wardrobeParts = [
   shoeWorkBootTimber,
   ...skateShoes,
   socksCrewWhite,
+  tightsOpaque,
   jerseyBasketballTank,
   jerseyHockey,
   sweatCrewneckRaglan,
@@ -62,7 +72,9 @@ final List<FacetPart> wardrobeParts = [
   shirtFlannelTied,
   ...funHats,
   ...funHats2,
+  ...funHats3,
   ...cropTops,
+  topLaceVneck,
   ...cropJackets,
   ...pants,
   ...overalls,

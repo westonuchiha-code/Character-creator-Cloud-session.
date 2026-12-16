@@ -120,13 +120,16 @@ final List<CarCategory> carCategories = [
       CarPage(
         'Colours',
         'full',
-        (c) => _colours(c, const [
-          'paint',
-          'paint2',
-          'accent',
-          'trim',
-          'interior',
-        ]),
+        (c) => [
+          ..._colours(c, const [
+            'paint',
+            'paint2',
+            'accent',
+            'trim',
+            'interior',
+          ]),
+          ?_slot(c, 'windowTint', 'side'),
+        ],
       ),
     ],
     const ['paint'],

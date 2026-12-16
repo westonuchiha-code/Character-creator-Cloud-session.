@@ -691,6 +691,9 @@ RoomDesign repairRoom(RoomDesign d) {
     // (A terrain is outdoors only, fitted to the area's size.)
     terrain: () => d.outdoor ? d.terrain?.fittedTo(w, dp) : null,
   );
+  // (The battle's spots kept inside the area.)
+  final battle = d.battle?.fittedTo(out);
+  if (battle != d.battle) out = out.copyWith(battle: () => battle);
   final openings = <RoomOpening>[];
   final ids = <String>{};
   // (Outdoor ground first: what stands on it goes by its height.)

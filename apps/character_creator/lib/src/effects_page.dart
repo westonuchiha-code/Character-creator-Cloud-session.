@@ -1,9 +1,11 @@
 // The Effects screen: browse, watch and export the effects library of
 // packages/vfx_kit (effects, smoke, vape spells, status loops, emotes).
 // Opens from the Start menu. A controller: LB/RB flip the groups, the
-// d-pad picks (up/down) and tints (left/right), A exports this one, X the
-// group, Y all, B closes. Exports go to Documents/Character Creator/Effects
-// as `<name>.png` + `<name>.vfx.json` (EXPORTS.md, "Effects").
+// d-pad picks (up/down) and tints (left/right), Select flips 2D / Voxel
+// (effects with a voxel version), A exports this one, X the group, Y all,
+// B closes. Exports go to Documents/Character Creator/Effects as
+// `<name>.png` + `<name>.vfx.json`, or in Voxel `<name>.voxel.glb` +
+// `<name>.vox` + `<name>.voxel.json` (EXPORTS.md, "Effects").
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -19,6 +21,7 @@ import 'package:path/path.dart' as p;
 import 'package:vfx_kit/vfx_kit.dart' hide BlendMode, Key;
 
 import 'backdrops/backdrop.dart';
+import 'effects_voxel.dart';
 import 'exports.dart';
 import 'pad_core.dart';
 import 'saves.dart' show PickFrame;
@@ -95,12 +98,28 @@ final effectTints = <String, int?>{'white': null, ...smokeTints};
 final magicTintChoices = <String, int?>{'as made': null, ...magicTints};
 
 class _Sheet {
-  _Sheet(this.image, this.frames, this.fps, this.loop, this.size);
-  final ui.Image image;
+  _Sheet(this.image, this.frames, this.fps, this.loop, this.size)
+    : pictures = null;
+
+  /// The voxel version: one picture a frame.
+  _Sheet.voxel(List<ui.Image> this.pictures, this.fps, this.loop)
+    : image = null,
+      frames = pictures.length,
+      size = voxelPreviewSize;
+
+  final ui.Image? image;
+  final List<ui.Image>? pictures;
   final int frames, size;
   final double fps;
   final bool loop;
   double get duration => frames / fps;
+
+  void dispose() {
+    image?.dispose();
+    for (final p in pictures ?? const <ui.Image>[]) {
+      p.dispose();
+    }
+  }
 }
 
 class EffectsPage extends StatefulWidget {
@@ -115,6 +134,9 @@ class EffectsPageState extends State<EffectsPage>
     with SingleTickerProviderStateMixin {
   final items = effectItems();
   int group = 0, at = 0, tintAt = 0;
+
+  /// Showing (and exporting) the voxel versions, where there are some.
+  bool voxel = false;
   String message = '';
   bool busy = false;
 
@@ -138,6 +160,18 @@ class EffectsPageState extends State<EffectsPage>
   ];
 
   FxItem get selected => shown[at];
+
+  /// Whether [i] has a voxel version.
+  static bool hasVoxels(FxItem i) => voxelEffectNames.contains(i.name);
+
+  /// Whether [i] is shown and exported in voxels now.
+  bool inVoxels(FxItem i) => voxel && hasVoxels(i);
+
+  /// Flips between the flat effects and their voxel versions.
+  void setVoxel(bool on) {
+    setState(() => voxel = on);
+    _want();
+  }
 
   /// Whether the picture of the one picked is made (tests).
   @visibleForTesting
@@ -185,12 +219,13 @@ class EffectsPageState extends State<EffectsPage>
     _time.dispose();
     _scroll.dispose();
     for (final s in _sheets.values) {
-      s.image.dispose();
+      s.dispose();
     }
     super.dispose();
   }
 
-  String _key(FxItem i) => '${i.name}/${i.tintable ? tint : null}';
+  String _key(FxItem i) =>
+      '${i.name}/${i.tintable ? tint : null}${inVoxels(i) ? '/voxel' : ''}';
 
   /// Starts making the pictures of what is on show.
   void _want() {
@@ -198,6 +233,25 @@ class EffectsPageState extends State<EffectsPage>
       final key = _key(i);
       if (_sheets.containsKey(key) || !_loading.add(key)) continue;
       final fx = _tinted(i, i.tintable ? tint : null);
+      if (fx != null && inVoxels(i)) {
+        voxelPreviewFrames(fx).then(
+          (pics) {
+            _loading.remove(key);
+            if (!mounted) {
+              for (final p in pics) {
+                p.dispose();
+              }
+              return;
+            }
+            setState(() => _sheets[key] = _Sheet.voxel(pics, fx.fps, fx.loop));
+          },
+          onError: (Object e) {
+            _loading.remove(key);
+            if (mounted) setState(() => message = 'Voxel preview failed: $e');
+          },
+        );
+        continue;
+      }
       final FxImage sheet;
       final int frames, size;
       final double fps;
@@ -269,6 +323,8 @@ class EffectsPageState extends State<EffectsPage>
         setTint(effectTints.length - 1);
       case PadButton.right:
         setTint(1);
+      case PadButton.select:
+        setVoxel(!voxel);
       case PadButton.south:
         unawaited(exportSelected());
       case PadButton.west:
@@ -299,9 +355,42 @@ class EffectsPageState extends State<EffectsPage>
               if (a.tags.contains('effect')) a.name,
           }
         : null;
+    final keptVoxels = locker != null && locker.ready && voxel
+        ? {
+            for (final a in await locker.list(type: AssetType.model))
+              if (a.tags.contains('voxel')) a.name,
+          }
+        : null;
     var n = 0;
     for (final i in list) {
       final fx = _tinted(i, i.tintable ? tint : null);
+      if (fx != null && inVoxels(i)) {
+        // The voxel version: built in the background, then written.
+        final (frames, meshes) = await runInBackground(bakeVoxels, fx);
+        exportVoxelEffect(fx, dir.path, frames: frames, meshes: meshes);
+        if (keptVoxels != null && keptVoxels.add(fx.name)) {
+          await locker!.save(
+            type: AssetType.model,
+            name: fx.name,
+            bytes: File(p.join(dir.path, '${fx.name}.voxel.glb'))
+                .readAsBytesSync(),
+            extension: 'glb',
+            tags: [
+              'effect',
+              'voxel',
+              i.group.toLowerCase(),
+              'character creator',
+            ],
+            extra: {'voxel': voxelSidecar(fx, frames, meshes)},
+          );
+          lockerSaved++;
+        }
+        n++;
+        if (list.length > 1 && mounted) {
+          setState(() => message = 'Exporting $n of ${list.length}');
+        }
+        continue;
+      }
       final String id;
       if (fx != null) {
         exportEffect(fx, dir.path);
@@ -391,6 +480,7 @@ class EffectsPageState extends State<EffectsPage>
         tab: group,
         onTab: (g) => _select(g, 0),
         prompts: [
+          if (hasVoxels(selected)) (PadButton.select, voxel ? '2D' : 'Voxel'),
           (PadButton.south, 'Export'),
           (PadButton.west, 'Group'),
           (PadButton.north, 'All'),
@@ -427,10 +517,12 @@ class EffectsPageState extends State<EffectsPage>
     final panels = _panels;
     final tinted = s.tintable;
     final fx = s.fx;
+    final cubes = inVoxels(s);
     final info = fx == null
         ? 'Emote bubble, 5 frames, holds the last'
         : '${fx.frames} frames at ${fx.fps.round()} fps, '
-              '${fx.loop ? 'loops' : 'plays once'}, ${fx.blend.name}'
+              '${fx.loop ? 'loops' : 'plays once'}, '
+              '${cubes ? 'voxels (self-lit cubes)' : fx.blend.name}'
               '${panels.length > 1 ? '. Cast, then impact.' : ''}';
     final backdrop = savedBackdrop(Shell.of(context).settings);
     return Column(
@@ -455,6 +547,27 @@ class EffectsPageState extends State<EffectsPage>
         const SizedBox(height: 6),
         Text(s.name, style: Cc.head(big ? 22 : 16, color: Cc.amber)),
         Text(info, style: Cc.label(big ? 17 : 13, color: Cc.dim)),
+        if (hasVoxels(s))
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Wrap(
+              spacing: 8,
+              children: [
+                ChoiceChip(
+                  key: const Key('view2d'),
+                  label: const Text('2D'),
+                  selected: !voxel,
+                  onSelected: (_) => setVoxel(false),
+                ),
+                ChoiceChip(
+                  key: const Key('viewVoxel'),
+                  label: const Text('Voxel'),
+                  selected: voxel,
+                  onSelected: (_) => setVoxel(true),
+                ),
+              ],
+            ),
+          ),
         if (tinted)
           Padding(
             padding: const EdgeInsets.only(top: 6),
@@ -514,6 +627,7 @@ class EffectsPageState extends State<EffectsPage>
           child: Text(
             message.isEmpty
                 ? 'Saves to Documents/${Exports.folderName}/Effects'
+                      '${cubes ? ' as .voxel.glb + .vox' : ''}'
                 : message,
             key: const Key('fxMessage'),
             style: Cc.label(big ? 17 : 13, color: Cc.dim),
@@ -609,8 +723,19 @@ class _StagePainter extends CustomPainter {
         cell,
         cell,
       );
+      final pics = s.pictures;
+      if (pics != null) {
+        final pic = pics[f];
+        canvas.drawImageRect(
+          pic,
+          Rect.fromLTWH(0, 0, pic.width + 0.0, pic.height + 0.0),
+          rect,
+          Paint()..filterQuality = FilterQuality.none,
+        );
+        continue;
+      }
       canvas.drawImageRect(
-        s.image,
+        s.image!,
         Rect.fromLTWH(
           f * s.size.toDouble(),
           0,

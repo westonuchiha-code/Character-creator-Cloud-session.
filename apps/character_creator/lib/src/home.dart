@@ -17,7 +17,7 @@ import 'package:room_kit/room_kit.dart'
 import 'package:vehicle_kit/vehicle_kit.dart' show VehicleDesign, VehicleKit;
 import 'package:item_kit/item_kit.dart' show GameItemDesign, ItemKit, familyOf;
 import 'package:car_kit/car_kit.dart' show CarDesign, CarKit, CarText, Drive;
-import 'package:monster_kit/monster_kit.dart' show MonsterDesign;
+import 'package:monster_kit/monster_kit.dart' show MonsterDesign, SlimeSpec;
 
 import 'backdrops/backdrop.dart';
 import 'catalog.dart';
@@ -34,6 +34,7 @@ import 'icons.dart';
 import 'library.dart';
 import 'look_setting.dart';
 import 'effects_page.dart';
+import 'game_ui_page.dart';
 import 'menu.dart';
 import 'monsters/monster_controller.dart';
 import 'monsters/monster_render.dart';
@@ -986,6 +987,11 @@ class CreatorHomeState extends State<CreatorHome>
           context,
           pad: inputMode == InputMode.pad ? padKind : null,
         );
+      case 'gameui':
+        await openGameUi(
+          context,
+          pad: inputMode == InputMode.pad ? padKind : null,
+        );
       case 'posters':
         await openPosters(
           context,
@@ -1225,6 +1231,7 @@ List<MenuPage> creatorMenuPages(
           'Monster Creator',
         ),
       const MenuEntry('effects', Icons.auto_awesome, 'Effects'),
+      const MenuEntry('gameui', Icons.grid_view, 'Game UI'),
       // (Posters of characters and cars, to the Locker's Pictures.)
       if (subject == SubjectKind.character)
         const MenuEntry(

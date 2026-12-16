@@ -1,0 +1,262 @@
+/// The slime's skeleton: the root at the middle of its foot; four rim
+/// joints round the foot; the core in its middle with four side joints
+/// on its surface and the crown on top; the jaw on the front side; two
+/// eye joints (eyes on stalks) on the crown; the inside things' joint on
+/// the core; and six tendrils of three joints each on the sides (unused
+/// ones rest inside, so every slime has the same skeleton).
+///
+/// A slime squashes and spreads: its rims, sides, core, crown and inside
+/// joints move as well as turn (a clip's `places`). A pose's [SlimePose]
+/// numbers are shares of its size, so one move fits every shape.
+library;
+
+import 'dart:math' as math;
+
+import 'package:engine3d/engine3d.dart';
+
+import 'spec.dart';
+
+/// One moment of a move.
+class SlimePose {
+  SlimePose({
+    Vector3? offset,
+    this.yaw = 0,
+    this.pitch = 0,
+    this.roll = 0,
+    this.twist = 0,
+    this.nod = 0,
+    this.tilt = 0,
+    this.squash = 0,
+    this.wobble = 0,
+    this.wobblePhase = 0,
+    this.reach = 0,
+    this.jaw = 0,
+    this.lookYaw = 0,
+    this.lookPitch = 0,
+    this.tendrilLift = 0,
+    this.tendrilCurl = 0,
+    this.tendrilSway = 0,
+    this.tendrilWave = 0,
+    this.tendrilPhase = 0,
+    this.tendrilReach = 0,
+  }) : offset = offset ?? Vector3.zero();
+
+  /// The root moved from where it stands at rest.
+  final Vector3 offset;
+
+  /// The whole slime turned about up (+ to its left).
+  final double yaw;
+
+  /// Its body leant over its planted foot (sheared): forward (+), to its
+  /// left (+); twisted to its left (+); its top leant further: forward
+  /// (+), to its left (+).
+  final double pitch, roll, twist, nod, tilt;
+
+  /// Flattened and spread (+, up to 0.7) or drawn up tall and thin (-,
+  /// down to -0.45).
+  final double squash;
+
+  /// A jiggle: front and back bulge as the sides pull in, then the other
+  /// way ([wobble] a share of its radius, at [wobblePhase]).
+  final double wobble, wobblePhase;
+
+  /// Its front pushed forward (a share of its radius).
+  final double reach;
+
+  /// The mouth open (0 shut .. 1 wide).
+  final double jaw;
+
+  /// Eyes on stalks looking to its left (+) and up (+).
+  final double lookYaw, lookPitch;
+
+  /// Tendrils raised (+) or lowered, curled more (+), swung forward (+),
+  /// a wave along them of [tendrilWave] radians a joint at
+  /// [tendrilPhase], and the front ones reaching forward (+).
+  final double tendrilLift,
+      tendrilCurl,
+      tendrilSway,
+      tendrilWave,
+      tendrilPhase,
+      tendrilReach;
+}
+
+Quaternion _axis(Vector3 a, double angle) =>
+    Quaternion.axisAngle(a.normalized(), angle);
+
+final _x = Vector3(1, 0, 0), _y = Vector3(0, 1, 0), _z = Vector3(0, 0, 1);
+
+/// The slime's skeleton and how it poses.
+class SlimeRig {
+  SlimeRig(this.spec) {
+    _setUp();
+  }
+  final SlimeSpec spec;
+
+  /// Joint names, parents first.
+  final joints = <String>[];
+  final parent = <String, String?>{};
+
+  /// Where each joint is at rest (world).
+  final bind = <String, Vector3>{};
+
+  static const eyeJoints = ['eyeL', 'eyeR'];
+  static List<String> tendrilJoints(int i) => [
+    'tendril${i + 1}a',
+    'tendril${i + 1}b',
+    'tendril${i + 1}c',
+  ];
+
+  void _add(String name, String? up, Vector3 at) {
+    joints.add(name);
+    parent[name] = up;
+    bind[name] = at;
+  }
+
+  /// Where an eye on a stalk sits (its left; the right mirrors it).
+  Vector3 get stalkBase {
+    final s = spec;
+    final top = s.point(0.93, math.pi / 2 * 0.55);
+    return Vector3(top.x * 0.7, top.y, top.z);
+  }
+
+  void _setUp() {
+    final s = spec;
+    _add('body', null, Vector3.zero());
+    for (var i = 0; i < 4; i++) {
+      _add(SlimeSpec.rimNames[i], 'body', s.rimJoint(i));
+    }
+    _add('core', 'body', s.coreJoint);
+    for (var i = 0; i < 4; i++) {
+      _add(SlimeSpec.sideNames[i], 'core', s.sideJoint(i));
+    }
+    _add('crown', 'core', s.crownJoint);
+    _add('jaw', 'sideF', s.mouthAt.clone());
+    final st = stalkBase;
+    _add('eyeL', 'crown', st);
+    _add('eyeR', 'crown', Vector3(-st.x, st.y, st.z));
+    _add('inside', 'core', s.insideAt);
+    for (var i = 0; i < 6; i++) {
+      final t = s.tendrilList[i];
+      final names = tendrilJoints(i);
+      for (var k = 0; k < 3; k++) {
+        _add(names[k], k == 0 ? t.parent : names[k - 1], t.points[k]);
+      }
+    }
+  }
+
+  /// How far each joint moves from its rest place against its parent in
+  /// [p] (only the ones that move).
+  Map<String, Vector3> moves(SlimePose p) {
+    final s = spec;
+    final sq = p.squash.clamp(-0.45, 0.7);
+    final out = <String, Vector3>{};
+    // (Flattened, it keeps about the same bulk: as tall x (1 - sq), its
+    // middle widens by about half as much, its foot a little less.)
+    final wide = sq >= 0 ? sq * 0.55 : sq * 0.4;
+    final h = s.height;
+    // (It leans by shearing, its foot planted: the core and the crown
+    // carried over, not turned into the ground.)
+    final squat = 1 - sq;
+    out['core'] =
+        Vector3(0, -SlimeSpec.coreT * h * sq, 0) +
+        Vector3(p.roll, 0, p.pitch) * (SlimeSpec.coreT * h * squat * 0.9);
+    out['crown'] =
+        Vector3(0, -(SlimeSpec.crownT - SlimeSpec.coreT) * h * sq, 0) +
+        Vector3(p.roll + p.tilt * 0.6, 0, p.pitch + p.nod * 0.6) *
+            ((SlimeSpec.crownT - SlimeSpec.coreT) * h * squat * 1.1);
+    // (What floats inside sinks as it flattens, but never through its
+    // foot.)
+    final insideY = math.max(
+      SlimeSpec.insideT * h * (1 - sq),
+      SlimeSpec.insideT * h - s.insideDepth,
+    );
+    out['inside'] = Vector3(
+      0,
+      insideY -
+          (SlimeSpec.coreT * h * (1 - sq)) -
+          (SlimeSpec.insideT - SlimeSpec.coreT) * h,
+      0,
+    );
+
+    final j = p.jaw.clamp(0.0, 1.2);
+    // (The jaw rides the front side joint, which sinks as far as the
+    // core; the mouth lower on the body sinks less.)
+    out['jaw'] =
+        Vector3(0, -j * s.jawDrop, j * s.jawDrop * 0.15) * squat +
+        Vector3(0, (SlimeSpec.coreT - s.mouthT) * h * sq, 0);
+    for (var i = 0; i < 4; i++) {
+      final a = SlimeSpec.sideAngles[i];
+      final dir = Vector3(math.sin(a), 0, math.cos(a));
+      final rimR = (s.rimJoint(i) - s.centre(0))..y = 0;
+      final sideR = (s.sideJoint(i) - s.centre(SlimeSpec.coreT))..y = 0;
+      // (The jiggle: front and back one way, the sides the other.)
+      final jig = p.wobble * math.cos(p.wobblePhase) * (i.isEven ? 1 : -1);
+      final push = i == 0 ? p.reach : (i == 2 ? -p.reach * 0.3 : 0.0);
+      out[SlimeSpec.rimNames[i]] =
+          dir * (rimR.length * (wide * 0.7 + jig * 0.4));
+      out[SlimeSpec.sideNames[i]] = dir * (sideR.length * (wide + jig + push));
+    }
+    return out;
+  }
+
+  /// Every joint's turn against its parent, and every place a joint
+  /// moved to (against its parent; the root's in the world), for [p]:
+  /// what a scene's nodes (or a clip's keys) take.
+  (Map<String, Vector3>, Map<String, Quaternion>) local(SlimePose p) {
+    final out = <String, Quaternion>{};
+    out['body'] = _axis(_y, p.yaw);
+    out['core'] = _axis(_y, p.twist);
+    // (A wide, low top tips less: its edge would swing into the ground.)
+    final tip = math.min(1.0, spec.height / (spec.radius * 1.2));
+    out['crown'] =
+        _axis(_x, (p.nod + p.pitch * 0.4) * tip) *
+        _axis(_z, -(p.tilt + p.roll * 0.4) * tip);
+    out['jaw'] = _axis(_x, -p.jaw.clamp(0.0, 1.2) * 0.2);
+    for (final e in eyeJoints) {
+      out[e] = _axis(_y, p.lookYaw) * _axis(_x, -p.lookPitch);
+    }
+    for (var i = 0; i < 6; i++) {
+      final t = spec.tendrilList[i];
+      final o = t.out;
+      // (Its lift turns it about the way across it; its sway about up.)
+      final across = _y.cross(o).normalized();
+      final front = o.z > 0.2 ? 1.0 : 0.0;
+      final names = tendrilJoints(i);
+      final side = o.x >= 0 ? 1.0 : -1.0;
+      for (var k = 0; k < 3; k++) {
+        final wave = p.tendrilWave * math.sin(p.tendrilPhase - k * 1.1 - i);
+        final lift = k == 0
+            ? -p.tendrilLift - p.tendrilReach * front * 0.6
+            : -p.tendrilCurl * 0.5 - wave;
+        final sway = k == 0
+            ? -p.tendrilSway * side - p.tendrilReach * front * side * 0.5
+            : 0.0;
+        out[names[k]] = _axis(_y, sway) * _axis(across, lift);
+      }
+    }
+    final places = <String, Vector3>{};
+    for (final e in moves(p).entries) {
+      final up = parent[e.key]!;
+      places[e.key] = bind[e.key]! - bind[up]! + e.value;
+    }
+    places['body'] = bind['body']! + p.offset;
+    return (places, out);
+  }
+
+  /// Every joint's world matrix in [p].
+  Map<String, Matrix4> world(SlimePose p) {
+    final (places, turns) = local(p);
+    final out = <String, Matrix4>{};
+    for (final j in joints) {
+      final up = parent[j];
+      final pos = places[j] ?? (up == null ? bind[j]! : bind[j]! - bind[up]!);
+      final m = Matrix4.compose(
+        pos,
+        turns[j] ?? Quaternion.identity(),
+        Vector3.all(1),
+      );
+      out[j] = up == null ? m : out[up]! * m;
+    }
+    return out;
+  }
+}

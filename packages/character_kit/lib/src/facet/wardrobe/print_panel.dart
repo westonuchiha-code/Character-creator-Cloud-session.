@@ -490,6 +490,26 @@ PrintArt _wordArt(String id, int fill, int edge) {
       ? words
       : [words.first, words.sublist(1).join(' ')];
   final letters = Bitmap(w, h), line = Bitmap(w, h);
+  // A number alone (up to three digits) is a jersey's front number: big
+  // and bold, with no swoosh.
+  final text = lines.join();
+  if (lines.length == 1 && RegExp(r'^\d{1,3}$').hasMatch(text)) {
+    final (glyphs, width) = pixelLine(text, bold: true);
+    final k = width * 3 <= w - 2 ? 3 : 2;
+    final left = (w - width * k) ~/ 2;
+    for (final (g, x) in glyphs) {
+      letters.stamp(g, left + x * k, 7, k: k);
+    }
+    return _layered(
+      id,
+      'front',
+      w,
+      h,
+      [fill, edge, 0xFF101018],
+      'iid',
+      [(letters, 0, 2, 0, 1)],
+    );
+  }
   var y = lines.length > 1 ? 5 : 10;
   var x0 = w, x1 = 0;
   for (final t in lines) {

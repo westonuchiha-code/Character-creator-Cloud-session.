@@ -16,7 +16,7 @@ const _white = 0xFFFFFFFF;
 /// `legwear.dart`: `buildSkirt`), sorted with the bare legs inside it, a
 /// dark plate under its hem; its waistband and yoke are the seat on the
 /// torso picture.
-enum _Kind { pleated, plaid, denim, flowy }
+enum _Kind { pleated, plaid, denim, flowy, floral }
 
 const _mini = SkirtCut(
   hemT: 0.36,
@@ -32,6 +32,13 @@ const _denimCut = SkirtCut(
   rows: 16,
   follow: 0.4,
 );
+const _skaterCut = SkirtCut(
+  hemT: 0.4,
+  flare: 1.75,
+  mid: [(0.4, 0.42)],
+  rows: 16,
+  follow: 0.4,
+);
 const _flowyCut = SkirtCut(
   hemT: 1.72,
   flare: 2.05,
@@ -44,11 +51,12 @@ SkirtCut _cut(_Kind k) => switch (k) {
   _Kind.pleated || _Kind.plaid => _mini,
   _Kind.denim => _denimCut,
   _Kind.flowy => _flowyCut,
+  _Kind.floral => _skaterCut,
 };
 
 Cloth _cloth(_Kind k) => switch (k) {
   _Kind.denim => Cloth.denim,
-  _Kind.flowy => Cloth.lycra,
+  _Kind.flowy || _Kind.floral => Cloth.lycra,
   _ => Cloth.twill,
 };
 
@@ -81,6 +89,42 @@ int _tartan(FacetSpec s, double x, double y) {
     1 => mixColor(c.bottom, _white, 0.55),
     _ => c.bottom,
   };
+}
+
+/// A print of small blooms packed close over the skirt from row [top] to
+/// [hem], drawn texel by texel so they stay flowers on the smallest
+/// pages: four petals round a heart, in the trim, a pink of it and a
+/// pale tint, a dark leaf here and there in the gaps.
+void _blooms(Painter p, FacetSpec s, double top, double hem) {
+  final c = s.palette;
+  final w = p.w;
+  final trim = bottomTrimOf(s, 0xFFB04AC8);
+  final pink = mixColor(trim, 0xFFFF5AAA, 0.55);
+  final pale = mixColor(trim, _white, 0.8);
+  final leaf = mixColor(c.bottomShade, c.line, 0.3);
+  paintCloth(p, s, Cloth.lycra, 0, top, w, hem);
+  void px(num x, num y, int color) {
+    if (y < top || y >= hem) return;
+    final xx = x % w;
+    p.rect(xx.toDouble(), y.toDouble(), xx + 1.0, y + 1.0, color);
+  }
+
+  var k = 0;
+  for (var y = top.floor(), r = 0; y < hem; y += 3, r++) {
+    for (var x = r % 3, i = 0; x < w; x += 3, k++, i++) {
+      final (petal, heart) = switch ((k * 5 + r * 2) % 3) {
+        0 => (trim, pale),
+        1 => (pink, pale),
+        _ => (pale, trim),
+      };
+      px(x + 1, y, petal);
+      px(x, y + 1, petal);
+      px(x + 2, y + 1, petal);
+      px(x + 1, y + 2, petal);
+      px(x + 1, y + 1, heart);
+      if (i % 3 == 1) px(x + 2, y + 2, leaf);
+    }
+  }
 }
 
 /// The skirt's own picture (the top [_cut].rows of the leg picture):
@@ -181,6 +225,19 @@ void _skirtPicture(Painter p, FacetSpec s, _Kind k) {
         p.line(x - 1.2, top + 8, x - 1.6, hem - 6, light, width: 0.6);
       }
       p.rect(0, hem - 1, w, hem, c.bottomShade, opacity: 0.6);
+    case _Kind.floral:
+      _blooms(p, s, top, hem);
+      // Soft flutes falling from the waist, opening toward the hem.
+      for (var i = 0; i < skirtSides / 2; i++) {
+        final x = i * pw + pw * 0.5;
+        p.poly(
+          [(x, top + 2), (x + 0.5, top + 2), (x + 1.8, hem), (x - 1.0, hem)],
+          c.bottomShade,
+          opacity: 0.45,
+        );
+        p.line(x - 1.4, top + 4, x - 2, hem - 1, light, width: 0.6);
+      }
+      p.rect(0, hem - 1, w, hem, c.bottomShade, opacity: 0.6);
   }
   // Shade down the sides (the middle of the picture) and under the seat.
   p.tint(
@@ -248,6 +305,10 @@ void _seat(Painter p, FacetSpec s, double from, _Kind k) {
       final x = i * w / 16;
       p.line(x, band + 3.5, x + 0.2, start + 1, c.bottomShade);
     }
+  }
+  if (k == _Kind.floral) {
+    // The same print down from the band.
+    _blooms(p, s, band + 3, start + 0.5);
   }
   if (k == _Kind.flowy) {
     // Gathered into the band: little tucks.
@@ -377,6 +438,30 @@ final List<BottomPart> skirts = [
       Colorway('Black, pale flowers', {
         ColorChannel.bottom: 0xFF1E1E24,
         ColorChannel.bottomTrim: 0xFFE8E0D0,
+      }),
+    ],
+  ),
+  _part(
+    _Kind.floral,
+    'skirt_skater_floral',
+    'Floral skater skirt',
+    [ColorChannel.bottom, ColorChannel.bottomTrim],
+    const [
+      Colorway('White, violet blooms', {
+        ColorChannel.bottom: 0xFFF2EEF4,
+        ColorChannel.bottomTrim: 0xFF9A3AC0,
+      }),
+      Colorway('Navy, peach blooms', {
+        ColorChannel.bottom: 0xFF1E2A5A,
+        ColorChannel.bottomTrim: 0xFFFF9A6A,
+      }),
+      Colorway('Mint, red blooms', {
+        ColorChannel.bottom: 0xFFBCEAD4,
+        ColorChannel.bottomTrim: 0xFFD8282E,
+      }),
+      Colorway('Black, yellow blooms', {
+        ColorChannel.bottom: 0xFF1C1C22,
+        ColorChannel.bottomTrim: 0xFFF2C83A,
       }),
     ],
   ),

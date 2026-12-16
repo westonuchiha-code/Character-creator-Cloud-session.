@@ -9,7 +9,9 @@ import 'package:character_kit/facet.dart' show FacetLook, facetSortGroup;
 import 'package:engine3d/engine3d.dart';
 
 import 'bat/build.dart';
+import 'rat/build.dart';
 import 'design.dart';
+import 'slime/build.dart';
 import 'spider/build.dart';
 
 /// A joint of a monster's skeleton: where it is at rest (world).
@@ -73,6 +75,7 @@ class MonsterClip {
     this.events = const [],
     this.rootSpeed,
     this.rootOffset,
+    this.places = const {},
   });
   final String id, label, group;
   final double duration;
@@ -89,6 +92,11 @@ class MonsterClip {
 
   /// The root's move by the end ([x, z] metres).
   final List<double>? rootOffset;
+
+  /// Other joints moved from their rest place against their parent, per
+  /// key (x, y, z): a slime's body squashing and spreading. Most kinds
+  /// only turn their joints (empty).
+  final Map<String, Float32List> places;
 }
 
 const monsterClipFps = 30;
@@ -163,6 +171,8 @@ MonsterModel buildMonsterModel(
   FacetLook look = FacetLook.ps1,
 ]) => switch (d.type) {
   'bat' => buildBatModel(d, look),
+  'rat' => buildRatModel(d, look),
+  'slime' => buildSlimeModel(d, look),
   _ => buildSpiderModel(d, look),
 };
 
@@ -215,10 +225,29 @@ Future<Monster> instantiateMonster(
     lit: lit,
     doubleSided: true,
     // (A bat's sheer wings are thin skin, not glass: more of their own
-    // colour, soft glints.)
-    clear: model.facts['rig'] == 'bat'
-        ? const Clear(tint: 0.75, cover: 0.4, edge: 0.3, shine: 0.2)
-        : Clear.glass,
+    // colour, soft glints. A slime is jelly: clear, milky or glowing.)
+    clear: switch ((model.facts['rig'], model.facts['finish'])) {
+      ('bat', _) => const Clear(tint: 0.75, cover: 0.4, edge: 0.3, shine: 0.2),
+      ('slime', 'cloudy') => const Clear(
+        tint: 0.8,
+        cover: 0.45,
+        edge: 0.45,
+        shine: 0.55,
+      ),
+      ('slime', 'glow') => const Clear(
+        tint: 0.6,
+        cover: 0.38,
+        edge: 0.2,
+        shine: 0.4,
+      ),
+      ('slime', _) => const Clear(
+        tint: 0.62,
+        cover: 0.1,
+        edge: 0.45,
+        shine: 0.7,
+      ),
+      _ => Clear.glass,
+    },
     name: 'monster_clear',
   );
   final root = Node(name: model.design.name);
@@ -294,6 +323,9 @@ Future<Monster> instantiateMonster(
         c.times,
         c.rootPlace,
       ),
+      for (final e in c.places.entries)
+        if (nodes[e.key] != null)
+          Channel(nodes[e.key]!, AnimPath.translation, c.times, e.value),
     ];
     clips[c.id] = AnimationClip(c.id, ch, duration: c.duration, loop: c.loop);
   }

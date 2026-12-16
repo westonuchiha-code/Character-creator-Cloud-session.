@@ -11,9 +11,11 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'ground.dart';
+import 'battle.dart';
 import 'terrain.dart';
 
 export 'ground.dart';
+export 'battle.dart';
 export 'terrain.dart';
 
 /// The four walls. [inward] is the way the wall's inside faces.
@@ -673,7 +675,8 @@ bool _mapEq(Map<String, Object?> a, Map<String, Object?> b) {
 /// or sloped ([areas]), and paths ([paths]); an outdoor area can be
 /// bigger ([maxOutdoorSize]). Version 5 adds the sculpted [terrain]
 /// (terrain.dart): outdoors, a height field painted with blended grounds
-/// in place of the patches.
+/// in place of the patches, and an optional [battle] set-up (battle.dart:
+/// the party's and enemies' spots, the battle camera, a far backdrop).
 class RoomDesign {
   const RoomDesign({
     required this.name,
@@ -693,10 +696,11 @@ class RoomDesign {
     this.areas = const [],
     this.paths = const [],
     this.terrain,
+    this.battle,
   });
 
   /// The Asset Locker kind, and the file format's version (5:
-  /// `terrain`; 4: `areas`
+  /// `terrain`, `battle`; 4: `areas`
   /// and `paths`, outdoor ground; 3: `plan`,
   /// `outdoor`, `fence`, `sky`, `decks`, openings' `line` and objects'
   /// `level`; 2: objects' `state` is a value, with `flags`, `links`,
@@ -770,6 +774,10 @@ class RoomDesign {
   /// The sculpted, painted ground (outdoors; null: flat ground with
   /// [areas]). With a terrain the area has no patches.
   final RoomTerrain? terrain;
+
+  /// The battle set-up (null: none): where the party and the enemies
+  /// stand, the battle camera, outdoors a far backdrop.
+  final RoomBattle? battle;
 
   /// Metres across and deep.
   double get widthM => width * cell;
@@ -916,6 +924,7 @@ class RoomDesign {
     List<GroundArea>? areas,
     List<RoomPath>? paths,
     RoomTerrain? Function()? terrain,
+    RoomBattle? Function()? battle,
   }) => RoomDesign(
     name: name ?? this.name,
     width: width ?? this.width,
@@ -934,6 +943,7 @@ class RoomDesign {
     areas: areas ?? this.areas,
     paths: paths ?? this.paths,
     terrain: terrain == null ? this.terrain : terrain(),
+    battle: battle == null ? this.battle : battle(),
   );
 
   /// [o] in place of the object with its id.
@@ -980,6 +990,7 @@ class RoomDesign {
     if (areas.isNotEmpty) 'areas': [for (final a in areas) a.toJson()],
     if (paths.isNotEmpty) 'paths': [for (final p in paths) p.toJson()],
     if (terrain != null) 'terrain': terrain!.toJson(),
+    if (battle != null) 'battle': battle!.toJson(),
   };
 
   /// Reads a room back (null: not a room).
@@ -1039,6 +1050,7 @@ class RoomDesign {
           for (final p in j['paths'] as List) ?RoomPath.fromJson(p),
       ],
       terrain: outdoor ? RoomTerrain.fromJson(j['terrain']) : null,
+      battle: RoomBattle.fromJson(j['battle']),
     );
   }
 
@@ -1062,7 +1074,8 @@ class RoomDesign {
       _listEq(other.decks, decks) &&
       _listEq(other.areas, areas) &&
       _listEq(other.paths, paths) &&
-      other.terrain == terrain;
+      other.terrain == terrain &&
+      other.battle == battle;
 
   @override
   int get hashCode => Object.hash(
@@ -1083,6 +1096,7 @@ class RoomDesign {
     Object.hashAll(areas),
     Object.hashAll(paths),
     terrain,
+    battle,
   );
 }
 

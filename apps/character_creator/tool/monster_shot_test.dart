@@ -5,7 +5,9 @@
 //
 //   flutter test tool/monster_shot_test.dart --dart-define=OUT=../../review/monsters/spider
 //   (--dart-define=ONLY=retroid to take some; --dart-define=TYPE=bat for
-//   the bat's pages: OUT=../../review/monsters/bat)
+//   the bat's pages: OUT=../../review/monsters/bat; TYPE=rat for the
+//   rat's: OUT=../../review/monsters/rat; TYPE=slime for the slime's:
+//   OUT=../../review/monsters/slime/app)
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -49,8 +51,12 @@ Future<void> _fonts() async {
   }
 }
 
-int _cat(String id) => (type == 'bat' ? batCategories : monsterCategories)
-    .indexWhere((c) => c.id == id);
+int _cat(String id) => (switch (type) {
+  'bat' => batCategories,
+  'rat' => ratCategories,
+  'slime' => slimeCategories,
+  _ => monsterCategories,
+}).indexWhere((c) => c.id == id);
 
 /// A picture: its name, the category and page, and what is done first
 /// ('grid': A on the [row]th row; 'move': the [row]th move playing).
@@ -90,10 +96,55 @@ const _bat = <_Shot>[
 
 const _batPhone = {'head', 'nose_grid', 'wings_grid', 'moves_hover'};
 
+const _rat = <_Shot>[
+  ('head', 'head', 0, '', 0),
+  ('head_grid', 'head', 0, 'grid', 1),
+  ('nose_grid', 'head', 0, 'grid', 2),
+  ('ears_grid', 'head', 1, 'grid', 0),
+  ('teeth_grid', 'head', 1, 'grid', 1),
+  ('build_grid', 'body', 0, 'grid', 0),
+  ('coat_grid', 'body', 0, 'grid', 1),
+  ('marking_grid', 'body', 1, 'grid', 0),
+  ('legs_grid', 'tail', 0, 'grid', 0),
+  ('tail_grid', 'tail', 1, 'grid', 0),
+  ('colourway_grid', 'colours', 0, 'grid', 0),
+  ('moves_walk', 'moves', 0, 'move', 2),
+  ('moves_sniff', 'moves', 0, 'move', 5),
+  ('moves_threat', 'moves', 0, 'move', 11),
+];
+
+const _ratPhone = {'head', 'teeth_grid', 'marking_grid', 'moves_sniff'};
+
+const _slime = <_Shot>[
+  ('body', 'body', 0, '', 0),
+  ('kind_grid', 'body', 0, 'grid', 0),
+  ('shape_grid', 'body', 0, 'grid', 1),
+  ('surface_grid', 'body', 0, 'grid', 2),
+  ('finish_grid', 'body', 1, 'grid', 0),
+  ('foot_grid', 'body', 1, 'grid', 1),
+  ('eyes_grid', 'face', 0, 'grid', 0),
+  ('mouth_grid', 'face', 0, 'grid', 1),
+  ('tendrils_grid', 'extras', 0, 'grid', 0),
+  ('top_grid', 'extras', 1, 'grid', 0),
+  ('inside_grid', 'inside', 0, 'grid', 0),
+  ('colourway_grid', 'colours', 0, 'grid', 0),
+  ('moves_walk', 'moves', 0, 'move', 2),
+  ('moves_threat', 'moves', 0, 'move', 8),
+  ('moves_ko', 'moves', 0, 'move', 14),
+];
+
+const _slimePhone = {'body', 'eyes_grid', 'inside_grid', 'moves_threat'};
+
 /// A ready-made spider, so the pages have something to show.
 final _tuned = type == 'bat'
     ? MonsterKit.repair(
         batType.presets.firstWhere((d) => d.name == 'Leaf-nosed Bat'),
+      )
+    : type == 'rat'
+    ? MonsterKit.repair(ratType.presets.firstWhere((d) => d.name == 'Coypu'))
+    : type == 'slime'
+    ? MonsterKit.repair(
+        slimeType.presets.firstWhere((d) => d.name == 'Sludge Horror'),
       )
     : MonsterKit.repair(
         spiderType.presets.firstWhere((d) => d.name == 'Peacock Jumper'),
@@ -105,9 +156,19 @@ void main() {
     ('retroid', const Size(451, 393), 2.0),
     ('phone', const Size(390, 844), 2.0),
   ]) {
-    for (final (name, catId, page, step, row) in type == 'bat' ? _bat : _all) {
+    for (final (name, catId, page, step, row) in switch (type) {
+      'bat' => _bat,
+      'rat' => _rat,
+      'slime' => _slime,
+      _ => _all,
+    }) {
       if (screen == 'phone' &&
-          !(type == 'bat' ? _batPhone : _phone).contains(name)) {
+          !(switch (type) {
+            'bat' => _batPhone,
+            'rat' => _ratPhone,
+            'slime' => _slimePhone,
+            _ => _phone,
+          }).contains(name)) {
         continue;
       }
       final file = 'app_${screen}_$name';

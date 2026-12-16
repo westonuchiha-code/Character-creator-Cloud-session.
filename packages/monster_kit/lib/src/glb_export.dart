@@ -298,6 +298,19 @@ Uint8List exportMonsterGlb(MonsterModel m) {
       'sampler': samplers.length - 1,
       'target': {'node': jointIndex[rootName], 'path': 'translation'},
     });
+    for (final j in m.joints) {
+      final at = c.places[j.name];
+      if (at == null || j.name == rootName) continue;
+      samplers.add({
+        'input': input,
+        'output': accessor(view(bytes(at)), _float, c.times.length, 'VEC3'),
+        'interpolation': 'LINEAR',
+      });
+      channels.add({
+        'sampler': samplers.length - 1,
+        'target': {'node': jointIndex[j.name], 'path': 'translation'},
+      });
+    }
     final extras = {
       'label': c.label,
       'duration': _r(c.duration),

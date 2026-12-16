@@ -866,6 +866,32 @@ final List<FacetPart> builtinParts = [
     ],
   ),
   const HairPart(
+    id: 'sideBraid',
+    label: 'Side braid over the shoulder',
+    build: buildSideBraidHair,
+    hairline: 0.82,
+    fringeShadow: 0.62,
+    sideHair: 0.46,
+    colorways: [
+      Colorway('Espresso', {
+        ColorChannel.hair: 0xFF2A1E1C,
+        ColorChannel.hairLight: 0xFF5A4038,
+      }),
+      Colorway('Copper', {
+        ColorChannel.hair: 0xFFB0562A,
+        ColorChannel.hairLight: 0xFFF0A070,
+      }),
+      Colorway('Lilac', {
+        ColorChannel.hair: 0xFFA88AD8,
+        ColorChannel.hairLight: 0xFFE8DAFF,
+      }),
+      Colorway('Honey', {
+        ColorChannel.hair: 0xFFD8A048,
+        ColorChannel.hairLight: 0xFFFFE0A0,
+      }),
+    ],
+  ),
+  const HairPart(
     id: 'highSideTail',
     label: 'High side ponytail',
     build: buildHighSideTailHair,

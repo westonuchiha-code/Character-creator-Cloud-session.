@@ -28,6 +28,9 @@ class _Spawn {
   final double born, life, x, y, vx, vy, spin, angle, scale, phase, lump;
   _Spawn(this.em, this.born, this.life, this.x, this.y, this.vx, this.vy,
       this.spin, this.angle, this.scale, this.phase, this.lump);
+
+  /// Index of the emitter in the effect.
+  int ei = 0;
 }
 
 List<_Spawn> _spawns(VfxEffect fx) {
@@ -91,7 +94,7 @@ List<_Spawn> _spawns(VfxEffect fx) {
         1 - em.sizeJitter * rnd.nextDouble(),
         r(0, 2 * math.pi),
         r(0, 2 * math.pi),
-      ));
+      )..ei = i);
     }
   }
   return out;
@@ -546,4 +549,121 @@ List<double> _lobes(double r, double ang, double lump) {
   final ux = d > 0 ? dx / d : 0.0, uy = d > 0 ? dy / d : 0.0;
   final lam = math.max(0.0, ux * t * _lx + uy * t * _ly + nz * _lz);
   return (((1 - t.abs()) * tube / 1.2).clamp(0.0, 1.0), (0.2 + 0.85 * lam).clamp(0.0, 1.0));
+}
+
+/// One particle (or one of its trail copies) as it is at a moment, in the
+/// effect's metres (+y up, origin at the pivot): what the 2D rasteriser
+/// draws, for other ways of drawing the same effect (voxels).
+class FxParticle {
+  FxParticle({
+    required this.emitter,
+    required this.index,
+    required this.x,
+    required this.y,
+    required this.spawnX,
+    required this.spawnY,
+    required this.vx,
+    required this.vy,
+    required this.radius,
+    required this.r,
+    required this.g,
+    required this.b,
+    required this.alpha,
+    required this.angle,
+    required this.lump,
+  });
+
+  /// Its emitter (by position in [VfxEffect.emitters]) and its own number.
+  final int emitter, index;
+
+  /// Where it is now, where it was born (spawn point, offsets and moving
+  /// source included), and its velocity.
+  final double x, y, spawnX, spawnY, vx, vy;
+
+  /// Sprite radius in metres (for a streak: its length).
+  final double radius;
+
+  /// Colour 0..1 with the tint, and opacity (fades and twinkle included).
+  final double r, g, b, alpha;
+
+  /// The sprite's turn in radians (screen axes, as the rasteriser uses it)
+  /// and its per-particle shape seed.
+  final double angle, lump;
+}
+
+/// Every particle alive at [t] seconds, oldest first, with trail copies
+/// (the same simulation [renderFrame] draws).
+List<FxParticle> particlesAt(VfxEffect fx, double t) {
+  final spawns = _spawns(fx);
+  final order = {for (final (i, s) in spawns.indexed) s: i};
+  final cycles = fx.loop ? [0.0, -fx.duration, -2 * fx.duration] : [0.0];
+  final tr = ((fx.tint >> 16) & 0xFF) / 255, tg = ((fx.tint >> 8) & 0xFF) / 255;
+  final tb = (fx.tint & 0xFF) / 255, ta = ((fx.tint >> 24) & 0xFF) / 255;
+  final out = <FxParticle>[];
+  for (final c in cycles.reversed) {
+    for (final s in spawns) {
+      final age = t - (s.born + c);
+      if (age < 0 || age >= s.life) continue;
+      final em = s.em;
+      final life = age / s.life;
+      final col = em.colourAt(life);
+      var alpha = ((col >> 24) & 0xFF) / 255 * ta;
+      if (em.twinkle > 0) {
+        final w =
+            0.5 + 0.5 * math.cos(2 * math.pi * em.twinkleHz * age + s.phase);
+        alpha *= 1 - em.twinkle * w;
+      }
+      if (alpha <= 0.004) continue;
+      final rad0 = em.sizeAt(life) * s.scale;
+      if (rad0 <= 0) continue;
+      final turn = s.lump > math.pi ? 1.0 : -1.0;
+      for (var j = em.trail; j >= 0; j--) {
+        final at = age - j * em.trailGap;
+        if (at < 0) continue;
+        final fade = em.trail == 0 ? 1.0 : 1 - j / (em.trail + 1);
+        final k = em.drag;
+        final f = k > 0 ? (1 - math.exp(-k * at)) / k : at;
+        var wx = s.x + s.vx * f;
+        var wy = s.y + s.vy * f + 0.5 * em.gravity * at * at;
+        if (em.curl != 0) {
+          final w = 2 * math.pi * em.curlHz * at * turn + s.phase;
+          final amp = em.curl * math.min(1.0, at / s.life * 1.6);
+          wx += amp * (math.cos(w) - math.cos(s.phase));
+          wy += amp * (math.sin(w) - math.sin(s.phase));
+        }
+        final damp = k > 0 ? math.exp(-k * at) : 1.0;
+        final vx = s.vx * damp, vy = s.vy * damp + em.gravity * at;
+        double ang;
+        if (_aimed.contains(em.sprite)) {
+          ang = math.atan2(-vy, vx);
+        } else if (em.sprite == SpriteShape.letterZ) {
+          ang = 0.25 * math.sin(at * 3 + s.phase);
+        } else if (em.sprite == SpriteShape.bolt) {
+          ang = (-90 + (s.angle - 180) / 14) * math.pi / 180;
+        } else {
+          ang = (s.angle + s.spin * at) * math.pi / 180;
+        }
+        out.add(
+          FxParticle(
+            emitter: s.ei,
+            index: order[s]!,
+            x: wx,
+            y: wy,
+            spawnX: s.x,
+            spawnY: s.y,
+            vx: vx,
+            vy: vy,
+            radius: rad0 * (0.55 + 0.45 * fade),
+            r: ((col >> 16) & 0xFF) / 255 * tr,
+            g: ((col >> 8) & 0xFF) / 255 * tg,
+            b: (col & 0xFF) / 255 * tb,
+            alpha: alpha * fade,
+            angle: ang,
+            lump: s.lump,
+          ),
+        );
+      }
+    }
+  }
+  return out;
 }

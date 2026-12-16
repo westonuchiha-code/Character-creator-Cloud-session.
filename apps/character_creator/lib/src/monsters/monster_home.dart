@@ -501,10 +501,30 @@ class MonsterHomeState extends State<MonsterHome>
     'moves': 'Flying room',
   };
 
+  static const _ratViewNames = <String, String>{
+    'face': 'Face',
+    'side': 'Side, legs',
+    'top': 'Markings',
+    'back': 'Tail',
+    'moves': 'Moving room',
+  };
+
+  static const _slimeViewNames = <String, String>{
+    'face': 'Face',
+    'back': 'Back',
+    'inside': 'Inside',
+    'moves': 'Moving room',
+  };
+
   String get _shotName {
     if (_shot == 0) return 'This page';
     final v = _shots[_shot % _shots.length];
-    return (ctl.type.id == 'bat' ? _batViewNames[v] : null) ??
+    return switch (ctl.type.id) {
+          'bat' => _batViewNames[v],
+          'rat' => _ratViewNames[v],
+          'slime' => _slimeViewNames[v],
+          _ => null,
+        } ??
         _viewNames[v] ??
         v;
   }
@@ -585,6 +605,17 @@ class MonsterHomeState extends State<MonsterHome>
 
   // ------------------------------------------------------------ building
 
+  (MonsterDesign, double)? _slimeTall;
+
+  /// A slime's height (its spec, kept for the design it was worked out for).
+  double _slimeHeight(MonsterDesign d) {
+    final have = _slimeTall;
+    if (have != null && identical(have.$1, d)) return have.$2;
+    final h = SlimeSpec(d).height;
+    _slimeTall = (d, h);
+    return h;
+  }
+
   @override
   Widget build(BuildContext context) {
     _syncNav();
@@ -593,6 +624,10 @@ class MonsterHomeState extends State<MonsterHome>
     final wings = ctl.type.slider('size');
     final what = legs != null
         ? '$legs legs'
+        : ctl.type.id == 'rat'
+        ? '${wings?.valueIn(d).toStringAsFixed(2)} m long'
+        : ctl.type.id == 'slime'
+        ? '${_slimeHeight(d).toStringAsFixed(2)} m tall'
         : '${wings?.valueIn(d).toStringAsFixed(2)} m wings';
     return inputScope(
       child: Focus(

@@ -43,7 +43,7 @@ void _stripe(Painter p, double x, double y0, double y1, FacetPalette c) {
   p.rect(x - 2, y0, x - 1.5, y1, c.trimShade, opacity: 0.5);
 }
 
-void _leg(Painter p, FacetSpec s) {
+void _leg(Painter p, FacetSpec s, {bool sequin = false}) {
   final c = s.palette;
   p.region(Tex.leg);
   final w = p.w, h = p.h;
@@ -67,11 +67,14 @@ void _leg(Painter p, FacetSpec s) {
     light,
     strength: 0.6,
   );
+  if (sequin) sequins(p, 0, 0, w, cuff, c.bottom, c.bottomShade, light);
   paintSideShade(p, lf, 0, h, c.bottomShade);
-  nylonSheen(p, 3, cuff - 4, light, (x, y) {
-    final d = ((x - fx + 1.5) / w) % 1;
-    return 1 - (d > 0.5 ? 1 - d : d) / 0.035;
-  });
+  if (!sequin) {
+    nylonSheen(p, 3, cuff - 4, light, (x, y) {
+      final d = ((x - fx + 1.5) / w) % 1;
+      return 1 - (d > 0.5 ? 1 - d : d) / 0.035;
+    });
+  }
   paintWrapped(p, (o) {
     _stripe(p, o + outer, 0, cuff, c);
     // The knee's bag and the fold under it; folds behind it.
@@ -118,7 +121,7 @@ void _leg(Painter p, FacetSpec s) {
   paintCast(p, 0, 5, deep, max: 0.7);
 }
 
-void _seat(Painter p, FacetSpec s, double from) {
+void _seat(Painter p, FacetSpec s, double from, {bool sequin = false}) {
   final c = s.palette;
   final w = p.w, h = p.h;
   final top = s.torso.last.y, bottom = s.torso.first.y;
@@ -144,6 +147,7 @@ void _seat(Painter p, FacetSpec s, double from) {
     light,
     strength: 0.6,
   );
+  if (sequin) sequins(p, 0, from, w, h, c.bottom, c.bottomShade, light);
   paintSideShade(p, tf, from, h, c.bottomShade);
   paintWrapped(p, (o) {
     for (final d in [-1.0, 1.0]) {
@@ -201,6 +205,41 @@ const pantsTrackSidestripe = BottomPart(
     Colorway('Black and grey', {
       ColorChannel.bottom: 0xFF1E1E26,
       ColorChannel.trim: 0xFF9DA2AE,
+    }),
+  ],
+);
+
+void _legSequin(Painter p, FacetSpec s) => _leg(p, s, sequin: true);
+void _seatSequin(Painter p, FacetSpec s, double from) =>
+    _seat(p, s, from, sequin: true);
+
+/// `pants_track_sequin`: the stripe track pants cut the same, made in
+/// sequins to match the sequin jacket (stripes, waist and cuffs plain).
+const pantsTrackSequin = BottomPart(
+  defaultFinish: FabricFinish.redraw,
+  id: 'pants_track_sequin',
+  label: 'Sequin track pants',
+  fit: _fit,
+  seatEase: 1.15,
+  paintLeg: _legSequin,
+  paintSeat: _seatSequin,
+  channels: [ColorChannel.bottom, ColorChannel.trim],
+  colorways: [
+    Colorway('Grape and white', {
+      ColorChannel.bottom: 0xFF5E2A8C,
+      ColorChannel.trim: 0xFFF6F2F8,
+    }),
+    Colorway('Lagoon and hot pink', {
+      ColorChannel.bottom: 0xFF138C96,
+      ColorChannel.trim: 0xFFFF5AAE,
+    }),
+    Colorway('Gold and black', {
+      ColorChannel.bottom: 0xFFC89A2A,
+      ColorChannel.trim: 0xFF1C1A20,
+    }),
+    Colorway('Cherry and mint', {
+      ColorChannel.bottom: 0xFFB01E3A,
+      ColorChannel.trim: 0xFFA8F0D0,
     }),
   ],
 );

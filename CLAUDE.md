@@ -101,6 +101,8 @@ mistake I can make. It must not happen again.
 - **Photos:** I build objects from the owner's photos. When there are none, I ask
   for them.
 - **Progress:** pictures go to the owner the moment they exist, with a line of status.
+  A question waiting for the owner's answer (e.g. "Want me to push?") is NOT a reason to hold
+  pictures (owner, 2026-12-16: I held a whole night's pictures behind a push question).
   If the owner and I are in the middle of another subject, I hold it until that subject is finished, then send it straight away.
 - **Agent line (owner, 2026-12-14):** whenever an agent starts, I send the owner one
   short message with only this, first and on its own: "Agent: <model> — <job> (<rule

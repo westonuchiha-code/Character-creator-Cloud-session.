@@ -99,6 +99,7 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
 
   final sun = Vector3(0.4, 1, 0.3)..normalize();
   final nodes = <Map<String, Object?>>[];
+  final cameras = <Map<String, Object?>>[];
   final meshes = <Map<String, Object?>>[];
   var triangles = 0, vertices = 0;
 
@@ -115,7 +116,7 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
         ? 'tex:${m.substring(4)}'
         : m;
     var i = names.indexOf(name);
-    if (i < 0 && name.contains(':')) {
+    if (i < 0 && (name.contains(':') || name == 'backdrop')) {
       names.add(name);
       i = names.length - 1;
     }
@@ -132,6 +133,7 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
     // (An Item Creator item's colours have its light in them already.)
     final baked =
         p.material != 'glow' &&
+        p.material != 'backdrop' &&
         !p.material.startsWith('glow:') &&
         itemMaterialOf(p.material) == null;
     // (A light that is off: its shade darker, as the 'objects' material.)
@@ -231,9 +233,24 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
         if (c.visible && !c.stub) add(c, world, at),
     ];
     final q = p.rotation;
+    // (The battle camera: a glTF camera, looking down the node's -z.)
+    int? camera;
+    if (p.name == 'battle_camera') {
+      cameras.add({
+        'name': 'battle_camera',
+        'type': 'perspective',
+        'perspective': {
+          'yfov': (p.extras['fov'] as num? ?? 45) * math.pi / 180,
+          'znear': 0.05,
+          'zfar': 1000,
+        },
+      });
+      camera = cameras.length - 1;
+    }
     nodes.add({
       'name': p.name,
       'mesh': ?mesh,
+      'camera': ?camera,
       if (p.position.length2 > 0)
         'translation': [
           round4(p.position.x),
@@ -338,7 +355,7 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       },
       'extensions': {'KHR_materials_unlit': <String, Object?>{}},
       if (name == 'glass') 'alphaMode': 'BLEND',
-      if (name == 'glass') 'doubleSided': true,
+      if (name == 'glass' || name == 'backdrop') 'doubleSided': true,
     };
   }
 
@@ -395,6 +412,19 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
               'each square split from its back left corner '
               '(-x, -z) to its front right',
         },
+      // (A battle set-up: its spots, camera and backdrop by node name.)
+      if (d.battle case final b?)
+        'battle': {
+          'party': [for (var i = 0; i < b.party.length; i++) 'battle_party_$i'],
+          'enemies': [
+            for (var i = 0; i < b.enemies.length; i++) 'battle_enemy_$i',
+          ],
+          'camera': 'battle_camera',
+          if (d.outdoor && b.backdrop != BattleBackdrop.none) ...{
+            'backdrop': b.backdrop.name,
+            'backdropNode': 'battle_backdrop',
+          },
+        },
       'triangles': triangles,
       'vertices': vertices,
       'textureSize': sizes.values.expand((s) => s).fold(0, math.max),
@@ -413,6 +443,7 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
     ],
     'nodes': nodes,
     'meshes': meshes,
+    if (cameras.isNotEmpty) 'cameras': cameras,
     'materials': [for (final n in names) material(n)],
     'textures': [
       for (var i = 0; i < images.length; i++) {'sampler': 0, 'source': i},

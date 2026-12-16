@@ -264,6 +264,16 @@ final _tunedBat = MonsterKit.repair(
   batType.presets.firstWhere((d) => d.name == 'Leaf-nosed Bat'),
 );
 
+/// A rat with plenty on.
+final _tunedRat = MonsterKit.repair(
+  ratType.presets.firstWhere((d) => d.name == 'Coypu'),
+);
+
+/// A slime with plenty on.
+final _tunedSlime = MonsterKit.repair(
+  slimeType.presets.firstWhere((d) => d.name == 'Sludge Horror'),
+);
+
 void main() {
   for (final (screen, size) in [
     ('TV', const Size(1280, 720)),
@@ -281,6 +291,48 @@ void main() {
           mon.goCategory(ci, pageIndex: pi);
           await tester.pump();
           final w = _Walk(tester, mon, '$screen bat ${c.label} › ${p.label}');
+          await w.reach();
+          await w.everyRow();
+          await w.backOut();
+          expect(mon.category.id, c.id, reason: 'the page never left');
+          expect(mon.page.label, p.label, reason: 'the page never left');
+          expect(tester.takeException(), isNull);
+        }, timeout: const Timeout(Duration(minutes: 4)));
+      }
+    }
+    for (final (ci, c) in ratCategories.indexed) {
+      for (final (pi, p) in c.pages.indexed) {
+        testWidgets('$screen: the pad drives rat ${c.label} › ${p.label}', (
+          tester,
+        ) async {
+          final mon = await _pump(tester, cat: ci, page: pi, size: size);
+          mon.setInputMode(InputMode.pad);
+          mon.ctl.load(_tunedRat);
+          await tester.pump();
+          mon.goCategory(ci, pageIndex: pi);
+          await tester.pump();
+          final w = _Walk(tester, mon, '$screen rat ${c.label} › ${p.label}');
+          await w.reach();
+          await w.everyRow();
+          await w.backOut();
+          expect(mon.category.id, c.id, reason: 'the page never left');
+          expect(mon.page.label, p.label, reason: 'the page never left');
+          expect(tester.takeException(), isNull);
+        }, timeout: const Timeout(Duration(minutes: 4)));
+      }
+    }
+    for (final (ci, c) in slimeCategories.indexed) {
+      for (final (pi, p) in c.pages.indexed) {
+        testWidgets('$screen: the pad drives slime ${c.label} › ${p.label}', (
+          tester,
+        ) async {
+          final mon = await _pump(tester, cat: ci, page: pi, size: size);
+          mon.setInputMode(InputMode.pad);
+          mon.ctl.load(_tunedSlime);
+          await tester.pump();
+          mon.goCategory(ci, pageIndex: pi);
+          await tester.pump();
+          final w = _Walk(tester, mon, '$screen slime ${c.label} › ${p.label}');
           await w.reach();
           await w.everyRow();
           await w.backOut();

@@ -176,7 +176,7 @@ class CarModel {
     this.movers = const [],
     this.page,
     this.pageSize = 0,
-    this.glassTint = 0xFFB9D2CC,
+    this.glassTint = carStockGlass,
     this.lift = 0,
     this.cabinPage,
     this.cabinPageSize = 0,
@@ -603,6 +603,9 @@ const carLens = Clear(tint: 0.35, cover: 0.05, edge: 0.5, shine: 0.45);
 /// An underglow's light on the ground: its colour laid over it (the
 /// page's fade tile says how much), no tint, no glint.
 const carGlowLight = Clear(tint: 0, cover: 1, edge: 0, shine: 0);
+
+/// Stock window glass's tint: a light green (the window tint 'Stock').
+const carStockGlass = 0xFFB9D2CC;
 
 /// A clear lens's tint: nearly colourless.
 const carLensTint = 0xFFE4ECEE;

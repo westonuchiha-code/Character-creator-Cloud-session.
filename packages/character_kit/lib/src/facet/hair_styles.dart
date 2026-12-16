@@ -3115,7 +3115,15 @@ void buildCatManeHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
 /// A long side braid with an antenna strand: the hair plaited into one
 /// thick braid over the figure's left shoulder, tied at its end; one
 /// strand stands up from the crown, over a spiky fringe.
-void buildBraidAntennaHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+void buildBraidAntennaHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) =>
+    _braidHair(b, s, antenna: true);
+
+/// The same long side braid without the antenna strand: a plain braid
+/// over the figure's left shoulder.
+void buildSideBraidHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) =>
+    _braidHair(b, s, antenna: false);
+
+void _braidHair(FacetBuilder b, FacetSpec s, {required bool antenna}) {
   final h = _Hair(b, s);
   final hh = s.head.height;
   h.dome(
@@ -3157,23 +3165,25 @@ void buildBraidAntennaHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
   );
   // The antenna: one strand up from the crown, nodding forward.
   // (Solid, so it reads from every side: a stalk, then the nodding tip.)
-  h.tail(
-    [
-      Vector3(0.02, 1.04, 0.06),
-      Vector3(0.06, 1.3, 0.07),
-      Vector3(0.16, 1.47, 0.12),
+  if (antenna) {
+    h.tail(
+      [
+        Vector3(0.02, 1.04, 0.06),
+        Vector3(0.06, 1.3, 0.07),
+        Vector3(0.16, 1.47, 0.12),
+        Vector3(0.3, 1.46, 0.2),
+      ],
+      [0.06, 0.05, 0.045, 0.035],
+      sides: 3,
+    );
+    h.spike(
       Vector3(0.3, 1.46, 0.2),
-    ],
-    [0.06, 0.05, 0.045, 0.035],
-    sides: 3,
-  );
-  h.spike(
-    Vector3(0.3, 1.46, 0.2),
-    Vector3(0.46, 1.3, 0.3),
-    0.035,
-    sides: 3,
-    u: 0.38,
-  );
+      Vector3(0.46, 1.3, 0.3),
+      0.035,
+      sides: 3,
+      u: 0.38,
+    );
+  }
   // A spiky fringe, and a lock by each cheek.
   for (final (i, (x, y, w)) in const [
     (-0.42, 0.56, 0.22),

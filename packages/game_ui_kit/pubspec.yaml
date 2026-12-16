@@ -1,0 +1,18 @@
+name: game_ui_kit
+description: "Pure-Dart game UI kit drawn in code: arrows, pointing-hand cursors, buttons, generic controller and key prompts, damage numbers, menu and status icons, 9-slice windows, bars and loading animations, in several themes; exported as PNG sheets with a JSON description and Pixel Forge sprites."
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  image: ^4.13.1
+  pixel_kit:
+    path: ../pixel_kit
+  font_kit:
+    path: ../font_kit
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.26.0

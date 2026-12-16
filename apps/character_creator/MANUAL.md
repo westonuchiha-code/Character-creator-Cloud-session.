@@ -33,6 +33,7 @@ says what each file is for.
 10. [Item Creator](#10-item-creator)
 11. [Room Creator](#11-room-creator)
    - [Terrain (outdoor land)](#terrain-outdoor-land)
+   - [Battle (battle settings)](#battle-battle-settings)
 12. [Monster Creator](#12-monster-creator)
 13. [Effects](#13-effects)
 14. [Portraits and the Poster maker](#14-portraits-and-the-poster-maker)
@@ -43,6 +44,7 @@ says what each file is for.
 19. [Triangle budgets](#19-triangle-budgets)
 20. [If something goes wrong](#20-if-something-goes-wrong)
 21. [Keeping this manual up to date](#21-keeping-this-manual-up-to-date)
+22. [Game UI](#22-game-ui)
 
 ---
 
@@ -58,9 +60,10 @@ All creators are inside the one app. Open them from the Start menu.
 | Vehicle Creator | Karts, cars, monster trucks and boats (toy-like, mix and match) | `vehicle` | `.glb` + `.vehicle.json` |
 | Car Creator | Detailed road cars (nine bodies) with tuning parts | `car` | `.glb` |
 | Item Creator | Potions and drinks, keys, coins, gems, books, boxes, spiky balls, orbs, mushrooms | `item` | `.glb` + `.item.json`, inventory icon |
-| Room Creator | Rooms, yards, big spaces and sculpted outdoor land, with furniture and logic | `room` | `.glb` (+ the room design) |
-| Monster Creator | Monsters on their own skeleton (spider, bat) | `monster` | `.glb` with moves |
-| Effects | Battle and magic effects, smoke, status loops, emote bubbles | (pictures) | `.png` sheet + `.vfx.json` |
+| Room Creator | Rooms, yards, big spaces and sculpted outdoor land, with furniture, logic and battle settings | `room` | `.glb` (+ the room design) |
+| Monster Creator | Monsters on their own skeleton (spider, bat, rat) | `monster` | `.glb` with moves |
+| Effects | Battle and magic effects, smoke, status loops, emote bubbles | (pictures; voxels: models) | `.png` sheet + `.vfx.json`; voxels `.voxel.glb` + `.vox` |
+| Game UI | Arrows, pointing hands, buttons, button prompts, damage numbers, icons, windows, bars, loading animations | (pictures) | `.png` strip + `.ui.json` |
 | Poster maker | Posters of characters and cars | (picture) | `.png` in the Asset Locker |
 | Game pack | One folder with many saved things for a game | (folder) | `pack.json` + files |
 
@@ -211,6 +214,7 @@ right change a setting on the spot; B or Start closes.
   Switching keeps each creator's work, undo history, page and camera, so you
   can come back to it.
 - **Effects**: the effects library (section 13).
+- **Game UI**: the game interface kit (section 22).
 - **Poster maker** and **Game pack** (from the Character Creator).
 
 **Page 2: Save**
@@ -254,8 +258,9 @@ The **Origins** page is where you begin.
 - **Origin**: start from a ready-made character: Juno, Kei, Bo, or one of
   nine random "Rookies". Then change anything.
 - **Cast**: ready-made characters, each styled after a soda, a sweet or a
-  big supermarket chain (Cola, Lima, Root, Ginger, Grape and many more; 66
-  at the time of writing). Pick one, then change anything.
+  big supermarket chain (Cola, Lima, Root, Ginger, Grape and many more; 74
+  at the time of writing). Most are grown-ups; Comet and Nova are kids.
+  Pick one, then change anything.
 - **Randomise everything**.
 
 ### Body
@@ -289,7 +294,9 @@ Pages: **Faces, Eyes, Brows, Nose, Mouth, Beard, Marks, Shape, Mood.**
 - **Mouth**: style, lips and lip colour, and position.
 - **Beard**: style and beard colour.
 - **Marks**: freckles, blush and face paint (up to 6 marks at once: A puts
-  one on or takes it off), with paint and accent colours.
+  one on or takes it off), with paint and accent colours. Face paint
+  includes **white all over** and **dark eyes and hollow cheeks** (the
+  paint colour sets the dark part).
 - **Shape**: jaw, chin, ears showing, ear size.
 - **Mood**: shows the face in any of 84 moods (joy, anger, crying,
   surprise, smug, wink, pout, sleepy and many more), with a **Strength**
@@ -304,6 +311,7 @@ place").
 
 - **Style**: every hairstyle, Bald first. The camera swings round so you see
   the back.
+  Among them: a **Side braid** worn forward over one shoulder.
 - **Colour**: a hair **Colourway** (colour, shine and roots together), or
   "Mix your own" with **Hue, Colour, Light**. Then the shine colour
   (or None) and **roots** (or No roots).
@@ -324,6 +332,25 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
   - Some tops are too bulky to show under an open jacket; a note says so.
   - The **clear plastic jacket** has its own **Plastic** tint and a
     **Ready-made** pairing of tint and trims. The top shows through it.
+- Some pieces to know about (each fits every body, adults and children):
+  - **Long coat**: a long coat to below the knee, with lapels; worn open over a top,
+    or buttoned as the top itself.
+  - **Sequin track jacket** and **Sequin track pants**: a sparkly
+    tracksuit.
+  - **Tied flannel**: a flannel shirt worn open and knotted at the waist
+    over a white top, sleeves rolled.
+  - **Short-sleeved button shirts** (plain, or with a pen in the pocket).
+  - **Leather trousers**: slim, shiny leather; the trim colour is the
+    stitching.
+  - **Lace V-neck top**: puff sleeves, lace along the V and the cuffs.
+  - **Floral skater skirt**: a short flared skirt packed with small
+    flowers.
+  - **Low heels** (Shoes): glossy shoes with a block heel. Under wide or
+    long trousers they sit a little taller so the hem rests on them.
+  - **Opaque tights** (Socks): colour the whole leg; hidden under long
+    trousers.
+  - Jerseys and other print tops: a print of only 1 to 3 digits (for
+    example "00") is drawn as a big jersey number.
 
 ### Outfits
 
@@ -335,6 +362,14 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
 - **Hats**, **Glasses**, **Masks**. Glasses and masks share the face, so
   only one at a time.
 - Glasses lenses can be **see-through**: clear plastic or glass, in a tint.
+- Among the pieces: **thick rectangle glasses** (Glasses) and a
+  **headscarf band tied in a bow** (Hats).
+- More hats: a **traffic cone hat** on a square felt base, a **burger
+  hat**, a **striped stovepipe**, a **captain's cap**, a **mushroom cap**,
+  a **frog bucket hat** (eyes on top, stitched smile), a **denim sun hat**
+  (wide floppy brim), a **brain visor** (the wobbling brain on a sun
+  visor), a **tall bowler** (striped band with studs) and a **slouchy
+  leather hat**. Each fits every body and goes over any hair.
 - Each piece has colour rows. "Made of" can switch a part to a clear
   material.
 
@@ -342,7 +377,8 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
 
 Pages: **Neck, Own chains, Ears, Wrists, Rings, Bags, Belts, Hair.**
 
-- **Neck**: ready-made necklace sets.
+- **Neck**: ready-made necklace sets, and a **skinny striped tie** (a
+  button shirt buttons up under it).
 - **Own chains**: build up to 5 layered necklaces of your own, link by
   link: **Chain, Length, Thickness, Metal, Pendant**, and their colours.
   "Take this one off" removes one.
@@ -519,7 +555,10 @@ Categories and pages:
 - **Wheels**: Rims (rim, finish, colour, brakes and calliper colour) and
   Fitment (tyre, wheel size, tyre width, offset, camber, ride height).
 - **Paint**: Colourway, Finish (paint finish, two-tone, trim style),
-  Colours (paint, second paint, accent, trim, interior).
+  Colours (paint, second paint, accent, trim, interior, and **Window
+  tint**: Stock, or any of the suite's clear colours (the same list as
+  glasses lenses and weapon parts). It tints all the window glass; lamp
+  lenses keep their own. Saved with the car and in its `.glb` glass).
 - **Front**: bumper, grille, tow hook.
 - **Rear**: bumper, exhaust.
 - **Aero**: Sides (skirts, over-fenders, mirrors, visors), Aero (bonnet,
@@ -604,7 +643,7 @@ Builds rooms, yards and big spaces, fills them with objects, and gives the
 objects logic (a lamp that switches, a door that locks, a chest with things
 inside). A character can walk around in it.
 
-Categories: **Room, Terrain, Openings, Objects, Place, Logic.**
+Categories: **Room, Terrain, Openings, Objects, Place, Logic, Battle.**
 
 ### Room
 
@@ -684,6 +723,22 @@ big one up to 32.
   and it is in your hand in Place.
 - **Items**: your saved Item Creator items, by their pictures. Pick one and
   place it like any object. It is saved and exported with the room.
+- **Cheeses** (Small things): a wheel with a wedge cut out, a loose wedge,
+  a whole wheel lying flat and a whole wheel standing on its edge. Each has
+  six **Looks** (Orange rind, Black wax, Red wax, Woven rind, Pepper
+  flecked, Hard cheese drum: the rind and the cut paste change together)
+  and four rind colourways (Green wax, Wine purple, Ash grey, Gold wax;
+  the paste keeps its colour).
+- **Candy and ice cream** (Small things): a candy bar, a boxed candy bar,
+  an opened candy bar (its wrapper behind, the bar broken in two showing
+  its middle), a sweet tin with two wrapped sweets, a counter box of 24
+  bars, an ice cream pint and an opened pint with its lid beside it. Their
+  option is the **Look**, which swaps the wrapper or label between our own
+  made-up names: bars Zoomba, Moon Chew, Krakl and Polar (the opened bar
+  and the counter box too); boxed bars Nutty Grand, Double Dark, Toffee
+  Train and Mint Dream; tins Butter Bombs, Mint Riot, Fizz Pebbles and
+  Cherry Chomp; Moo-Town pints in Mint Chip, Berry Swirl, Fudge Brownie,
+  Lemon Sherbet and Cosmic Crunch. They have no colourways.
 - A note shows how many objects are in the room against the limit: 60 for a
   room up to 12 m square, more for bigger spaces (up to 200).
 
@@ -722,6 +777,44 @@ Pick a thing from the list (or click it in the room). Then:
   letters).
 - Under that, every thing's state at a glance.
 
+### Battle (battle settings)
+
+Makes the room or outdoor place a setting for a turn-based battle: where
+the party and the enemies stand, and the camera the battle is seen
+from. Indoor battles are made in a room, outdoor ones on a terrain or
+outdoor area. Only the places go in; what happens in a battle is up to
+the game.
+
+- **Set up a battle**: four party spots in a row facing three enemy
+  spots across the middle, and a battle camera.
+- The page looks through the **battle camera**. Turning or zooming the
+  camera leaves it; **Look through the battle camera** goes back.
+- On the ground: blue rings are the party's spots, red rings the
+  enemies'. Each has a tick showing which way it faces (each side faces
+  the other).
+- **Move the spots**: the d-pad moves the cursor; A picks up the spot
+  there (it turns amber) and A again puts it down where the cursor is;
+  B lets go of it, and B again is done. With a mouse or touch, click or
+  tap a spot, then click or tap where it goes. Two spots can't be closer
+  than 0.6 m.
+- **Party**: 1 to 4 spots. **Enemies**: 1 to 6 spots. New ones go on
+  along their row.
+- **Battle camera from this view**: the camera as you have turned it
+  becomes the battle camera. **Frame both sides** goes back to the camera
+  that frames every spot by itself (it moves with the spots).
+- **Backdrop** (outdoors): None, Far hills, Treeline, or Hills and trees.
+  These are silhouettes past the area's edge, hazed into the sky, with
+  ground running out to them, so the edges of the battle don't look
+  empty. The sky's colour (time of day) is the Room page's **Sky**.
+- A note warns when something in the room stands on a spot.
+- **Take the battle set-up away** (undo brings it back).
+- In **Walk around** the backdrop is left out.
+
+Saved with the room. In its `.glb` the spots are empty nodes
+(`battle_party_0`... and `battle_enemy_0`...), the camera is a real glTF
+camera (`battle_camera`), and the backdrop is `battle_backdrop` (see
+EXPORTS.md, "Battle set-up"). The rings are only in the editor.
+
 ### Walk around
 
 Start menu → **Walk around**. Pick who walks: Juno, Kei, Bo, or one of your
@@ -759,7 +852,7 @@ every save. Export: `.glb` and `.png`.
 ## 12. Monster Creator
 
 Makes monsters on their own skeleton, with their own moves. Today the
-creator offers the **spider** and the **bat**. The **Monster** row at the top
+creator offers the **spider**, the **bat**, the **rat** and the **slime**. The **Monster** row at the top
 of each kind's first page switches between them (each starts from its own
 first monster; Undo brings the last one back). Each kind has its own
 categories, pages and moves.
@@ -809,12 +902,80 @@ Camera shots: Whole monster, Side, From above, Face, Tail, Flying room (the
 Moves page: room from the ground up to where it flies). At rest the bat
 flies with its wings spread; the `.glb`'s origin is the ground under it.
 
-### Saving and export (both)
+### Rat
+
+- **Head**: Head (Monster row; head: pointed, blunt, broad, round, cheek
+  pouches; nose: small, button, broad, split; eyes: standard, small, big,
+  bulging; eye look: glossy dark, bright colour, odd-eyed, glowing), Ears &
+  teeth (ears: standard, round, large, tall, small, dumbo; teeth: incisors,
+  hidden, buck, big, overgrown, coloured by the Teeth colour, e.g. orange;
+  whiskers: long, short, wild, droopy, none), Sizes (head, ears, whiskers,
+  teeth).
+- **Body**: Body (build: standard, slender, heavy, round, long; coat:
+  smooth, shaggy, coarse, woolly, rex, double rex, hairless), Markings (self,
+  hooded, capped, berkshire, irish, variegated, dalmatian, roan, blaze,
+  masked, himalayan; fur finish: plain, agouti, silvered), Sizes (length 0.08
+  to 1.2 m, body bulk).
+- **Legs & tail**: Legs (standard, long, short, kangaroo hind legs, digging
+  claws; leg length) and Tail (long, short, thick, tufted tip, bushy, none;
+  look: plain, ringed, pale tip, two-tone; tail length).
+- **Colours**: Colourway (18) and Colours (fur, belly, markings, skin, eyes,
+  teeth, claws, whiskers, inside ears and mouth).
+- **Moves**: idle (sniffing), battle idle (alert), walk, run (kangaroo legs
+  hop), creep, investigate (rears up), relaxed (lying down), happy, nervous,
+  startled, irritated, aggressive (arched back), sick, bite, squeal, hit,
+  guard (curled up), dodge (a hop aside), KO, victory (hops on its hind
+  legs). The preview starts on the idle.
+
+26 ready-made rats (Load): Brown Rat, Roof Rat, Wood Rat, Rice Rat, Pocket
+Gopher, Pocket Mouse, Kangaroo Rat, Kangaroo Mouse, Giant Pouched Rat,
+Woolly Rat, Giant Forest Rat, Giant Ground Rat, Tree Rat, Coypu, Hopping Rat,
+Lab Rat, Hooded Rat, Dumbo Rat, Rex Rat, Hairless Rat, Manx Rat, Dwarf Rat,
+Dalmatian Rat, Blaze Rat, Plague King, Masked Rat.
+
+Camera shots: Whole monster, Side, legs, Markings, Face, Tail, Moving room
+(the Moves page: room to rear up and hop).
+
+### Slime
+
+- **Body**: Shape (Monster row; shape: dome, mound, puddle, cube, pyramid,
+  moulded jelly, tower, wave crest; surface: smooth, lumpy, drippy, bubbly,
+  honeycomb, mossy, spiny and veined), Finish (clear jelly, cloudy, glowing,
+  solid; foot: plain, spreading pool, droplets), Sizes (size 0.1 to 3 m,
+  height, width).
+- **Face**: Face (eyes: round, dots, sleepy, angry, glowing, beady, one big
+  eye, many eyes, on stalks, none; mouth: smile, cat mouth, small and round,
+  frown, gaping, fanged maw, none), Sizes (face height, eye size, eye
+  spacing, mouth size).
+- **Tendrils & top**: Tendrils (none, two nubs, two arms, four tentacles,
+  six tentacles; tendril length) and On top (nothing, sprout, cherry, snow
+  cap, feelers, horns, spike ridge).
+- **Inside**: what floats in the jelly (nothing, bubbles, a nucleus, bones,
+  a skull, skull and bones, coins, a sword, coins and a sword) and its size.
+  Greyed out on a solid slime (you could not see it).
+- **Colours**: Colourway (20) and Colours (jelly, deep colour, eyes, mouth,
+  teeth and fangs, bone, gold, steel, top; the jelly colour tints the clear
+  body).
+- **Moves**: idle (jiggling), battle idle (bouncing), walk (a squishing
+  slide), run (bounding hops), creep, resting (melted low), happy, scared
+  (shivering), aggressive (reared up), lunge, spit, hit, guard (pulled in
+  flat), dodge (a hop aside), KO (melts), victory (springing). The body
+  squashes and stretches as it moves.
+
+25 ready-made slimes (Load): Green Blob, Ice Cube, Toxic Puddle, Sand
+Pyramid, Sprout Slime, Cherry Jelly, Bone Cube, Treasure Cube, Moss Mound,
+Glow Dome, Amber Wave, Honeycomb Mass, Ooze Brute, Tentacle Ooze, Tar Maw,
+Sludge Horror, Bubble Buddy, Lava Blob, Cyclops Jelly, Sword Swallower, Bone
+Puddle, Feeler Blob, Thorn Jelly, Ghost Ooze, Blue Blob.
+
+Camera shots: Whole monster, Side, From above, Face, Back, Inside (through
+the jelly), Moving room (the Moves page: room to hop and dodge). The caption
+shows how tall it is.
+
+### Saving and export (all kinds)
 
 Saving: Asset Locker Presets (kind `monster`). Export: one `.glb` with every
 move.
-
-The **rat** is next; its section will be added here when it is in the app.
 
 ---
 
@@ -823,23 +984,47 @@ The **rat** is next; its section will be added here when it is in the app.
 Start menu → **Effects**. Browse, watch and export the effects library. All
 effects are made in code (no bought art).
 
-Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Emotes.**
+Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Magic,
+Emotes.**
 
 - Effects: hits, sparkles, magic rings, puffs and more.
 - Smoke: clouds, jets, rings, wisps, haze, bursts. Smoke can be **tinted**.
 - Vape spells: the smoke magic a vape wand casts.
 - Status: looping status effects.
+- Magic: plain battle magic with no smoke: a lightning strike, a lightning
+  dome, a fire stream, a frost bolt, a glowing cast circle on the ground, a
+  ring of fire, an ice slash, an energy slash, an energy pillar, a spiky fire
+  burst and a spiral beam. The cast circle, energy slash, energy pillar and
+  spiral beam can be **tinted** (as made, gold, red, teal, violet, blue,
+  white).
 - Emotes: small emote bubbles (5 frames, holding the last).
 
-Controls: up and down pick, left and right change the tint, A **Export this**,
-X **Export** the group, Y **Export all**, B closes.
+**2D / Voxel**: effects with a voxel version (every battle effect: all but
+the field and world effects and the plain smoke) can be
+shown as small self-lit 3D cubes instead of the flat picture: tap **Voxel**
+under the effect's name, or press Select. The cubes come from the same
+particles as the flat effect, given depth (bursts become balls, rings lie
+on the ground, beams and slashes stay in their plane), one cube about one
+pixel of the flat effect. The preview turns them three-quarters on, the way
+a battle camera would see them.
+
+Controls: up and down pick, left and right change the tint, Select flips 2D
+and Voxel, A **Export this**, X **Export** the group, Y **Export all**, B
+closes.
 
 Exports go to `Documents/Character Creator/Effects` as `<name>.png` (a
 flipbook sheet) and `<name>.vfx.json` (its timing and pivot). They are also
-saved to the Asset Locker's Sprites.
+saved to the Asset Locker's Sprites. In **Voxel** the export follows the
+view: `<name>.voxel.glb` (a 3D model for game engines, one piece per frame
+played by its animation), `<name>.vox` (for MagicaVoxel, every frame side by
+side) and `<name>.voxel.json` (timing, cube size and pivot); the .glb also
+goes to the Asset Locker's Models. Effects without a voxel version still
+export flat.
 
-The battle effects library is growing; voxel and other 3D versions are
-being tried.
+The battle effects library is growing.
+
+Menus, arrows, damage numbers and other interface pieces are on the
+**Game UI** page (section 22).
 
 ---
 
@@ -975,7 +1160,8 @@ Character `.glb` and `.png` exports also go to the Asset Locker.
 | Item | `<name>.glb` + `<name>.item.json`, `.png`, inventory icon |
 | Room | `<name>.glb`, `.png` (the room design is in the Locker's Presets) |
 | Monster | `<name>.glb` with every move, `.png` |
-| Effects | `<name>.png` + `<name>.vfx.json` |
+| Effects | `<name>.png` + `<name>.vfx.json`; Voxel: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json` |
+| Game UI | `<name>.png` + `<name>.ui.json` + `<name>.pixelforge.json` |
 
 ---
 
@@ -1067,7 +1253,56 @@ buffer.
   such.
 
 Being worked on at the time of writing (not described above until they are
-in the app): the battle set-up for rooms and terrain (party and enemy
-spots, a battle camera, a far backdrop), the rat monster, new cast
-characters, more battle effects (and voxel or 3D versions), and skull
-prints.
+in the app): new cast characters, more battle effects
+(and voxel or 3D versions), and skull prints.
+
+---
+
+## 22. Game UI
+
+Start menu → **Game UI**. Browse and export a kit of game interface
+pieces, all made in code (no bought art), for JRPGs and other games.
+
+Groups (LB/RB flip them):
+
+- **Arrows**: triangle, chevron, double chevron, direction and scroll
+  arrows (each pointing four ways), the bouncing "more text" arrow, a
+  target arrow that bobs over a head, a diamond marker.
+- **Cursors**: pointing hands (white glove, gauntlet, theme colour;
+  pointing right or down, with a bob), selection brackets, a selection
+  frame and a menu-row highlight.
+- **Buttons**: a button and a round button (normal, hover, pressed,
+  disabled), check box, radio button, on/off switch.
+- **Prompts**: plain controller buttons with no console's marks: face
+  buttons lettered A, B, X, Y, blank face buttons in four colours, a
+  which-button diamond, L and R shoulder buttons and triggers, a d-pad,
+  a stick, a small pill button; key caps A-Z and 0-9, arrow keys and a
+  blank wide key.
+- **Numbers**: damage (white), critical (yellow to orange), heal (green),
+  MP (blue), poison (violet) and guard (steel) digits with + - %, small
+  HUD and menu digits, the words MISS, GUARD, WEAK and CRITICAL, and a
+  yellow and a red burst to put behind a big hit.
+- **Icons**: menu commands (attack, magic, skills, items, defend, run,
+  equip, status, save, map, settings, party, back, close, confirm).
+- **Status**: poison, sleep, stun, burn, freeze, silence, blind, regen,
+  haste, slow, attack up/down, defense up/down.
+- **Windows**: windows, border-only windows, sunk panels, title plates, a
+  speech tail, portrait frames, turn-order slots (ally, current, enemy).
+- **Bars**: bar frames and fills (HP, low HP, MP, time, EXP).
+- **Animations**: a loading spinner, a loading ring arrow, a "press a
+  button" blink.
+
+Left and right change the **theme**: PS1 Blue, Clean Glass, Parchment,
+Neon Arcade, Candy Pop, Iron & Ember. Prompts, numbers and icons keep
+their own colours in every theme.
+
+Controls: up and down pick, A **Export this**, X **Export** the group (in
+the theme picked), Y **Export all** (the whole kit, every theme), B
+closes.
+
+Exports go to `Documents/Character Creator/Game UI`: `<name>.png` (all
+its frames in a row), `<name>.ui.json` (sizes, frame names, timing,
+pivot, which edges stay fixed when stretched) and `<name>.pixelforge.json`
+(open it in Pixel Forge to edit). Themed pieces have the theme in the
+name (`window_ps1`). A single export also goes to the Asset Locker's
+Sprites.

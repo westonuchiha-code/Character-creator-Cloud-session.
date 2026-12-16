@@ -191,6 +191,7 @@ CarModel _build(CarDesign d, bool fit) {
     movers: [for (final m in movers) m.moved(lift)],
     page: page.px,
     pageSize: pageTexels,
+    glassTint: CarKit.windowTintOf(r),
     lift: wheels.ride,
     cabinPage: cabinPage,
     cabinPageSize: cabinTexels,

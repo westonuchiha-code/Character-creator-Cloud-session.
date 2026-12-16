@@ -81,7 +81,12 @@ const _cuff = 1.8;
 
 /// The jacket's body from its collar ([rings].last) to its hem
 /// ([rings].first).
-void _body(JacketLay l, FacetSpec s, List<TorsoRing> rings) {
+void _body(
+  JacketLay l,
+  FacetSpec s,
+  List<TorsoRing> rings, {
+  bool sequin = false,
+}) {
   final c = s.palette, p = l.p;
   final hem = l.row(rings[0].y), blouse = l.row(rings[1].y);
   final chest = l.row(rings[2].y);
@@ -103,6 +108,7 @@ void _body(JacketLay l, FacetSpec s, List<TorsoRing> rings) {
     light,
     strength: 0.6,
   );
+  if (sequin) sequins(p, 0, top, p.w, hem, c.outer, c.outerShade, light);
   l.backPrint(s, (base + blouse) / 2 + 1, c.outer);
   // Shade down the sides; nylon catching the light on chest and back.
   l.tint(
@@ -112,10 +118,15 @@ void _body(JacketLay l, FacetSpec s, List<TorsoRing> rings) {
     (a, y) => 1 - ((a - 0.25).abs() - 0.035) / 0.09,
     max: 0.9,
   );
-  nylonSheen(p, base + 2, hem - 5, light, (x, y) {
-    final a = l.around(x);
-    return math.max(1 - (a - 0.115).abs() / 0.022, 1 - (a - 0.4).abs() / 0.03);
-  });
+  if (!sequin) {
+    nylonSheen(p, base + 2, hem - 5, light, (x, y) {
+      final a = l.around(x);
+      return math.max(
+        1 - (a - 0.115).abs() / 0.022,
+        1 - (a - 0.4).abs() / 0.03,
+      );
+    });
+  }
   // Raglan seams, piped: from the collar to under the arms.
   l.line(0.065, base, 0.215, chest + 1.5, c.trim, width: 1.1);
   l.line(0.435, base, 0.285, chest + 1.5, c.trim, width: 1.1);
@@ -172,7 +183,7 @@ void _rib(JacketLay l, double y0, double y1, FacetPalette c) {
 }
 
 /// Zipped up: the whole jacket on the torso picture.
-void _torso(Painter p, FacetSpec s) {
+void _torso(Painter p, FacetSpec s, {bool sequin = false}) {
   final c = s.palette;
   p.region(Tex.torso);
   final w = p.w, h = p.h;
@@ -182,7 +193,7 @@ void _torso(Painter p, FacetSpec s) {
   final hem = row(rings.first.y);
   paintSeatOf(p, s, hem + 1.8);
   final l = JacketLay(p, false, row);
-  _body(l, s, rings);
+  _body(l, s, rings, sequin: sequin);
   // The zip: tape, teeth, and the pull under the collar.
   final base = row(rings[4].y);
   l.band(0, 0.016, 0, hem, c.trimShade);
@@ -200,13 +211,13 @@ void _torso(Painter p, FacetSpec s) {
 
 /// Open: half the jacket on the shell's picture, and the facing inside
 /// its front edge.
-void _shell(Painter p, FacetSpec s) {
+void _shell(Painter p, FacetSpec s, {bool sequin = false}) {
   final c = s.palette;
   p.region(Tex.outer);
   final rings = s.outer;
   final top = rings.last.y, bottom = rings.first.y;
   final l = JacketLay(p, true, (y) => (top - y) / (top - bottom) * p.h);
-  _body(l, s, rings);
+  _body(l, s, rings, sequin: sequin);
   // The front edge: the zip's tape and teeth, then the facing turned in.
   final edge = shellEdgeU * p.w;
   p.rect(edge, 0, p.w, p.h, mixColor(c.outerShade, c.line, 0.25));
@@ -216,7 +227,7 @@ void _shell(Painter p, FacetSpec s) {
   }
 }
 
-void _arm(Painter p, FacetSpec s) {
+void _arm(Painter p, FacetSpec s, {bool sequin = false}) {
   final c = s.palette;
   p.region(Tex.arm);
   final w = p.w, h = p.h;
@@ -239,11 +250,14 @@ void _arm(Painter p, FacetSpec s) {
     light,
     strength: 0.6,
   );
+  if (sequin) sequins(p, 0, 0, w, cuff, c.outer, c.outerShade, light);
   paintSideShade(p, af, 0, h, c.outerShade, inner: true, both: false);
-  nylonSheen(p, 3, cuff - 3, light, (x, y) {
-    final d = ((x - fx + 2.4) / w) % 1;
-    return 1 - (d > 0.5 ? 1 - d : d) / 0.03;
-  });
+  if (!sequin) {
+    nylonSheen(p, 3, cuff - 3, light, (x, y) {
+      final d = ((x - fx + 2.4) / w) % 1;
+      return 1 - (d > 0.5 ? 1 - d : d) / 0.03;
+    });
+  }
   paintWrapped(p, (o) {
     // The stripe down the outside: a broad bar and a narrow one.
     p.rect(o + outer - 2.4, 1, o + outer + 0.4, cuff, c.trim);
@@ -337,6 +351,41 @@ const jacketTrackStripe = TopPart(
     Colorway('Navy and gold', {
       ColorChannel.outer: 0xFF1F2B5A,
       ColorChannel.trim: 0xFFD8A83A,
+    }),
+  ],
+);
+
+void _torsoSequin(Painter p, FacetSpec s) => _torso(p, s, sequin: true);
+void _shellSequin(Painter p, FacetSpec s) => _shell(p, s, sequin: true);
+void _armSequin(Painter p, FacetSpec s) => _arm(p, s, sequin: true);
+
+/// `jacket_track_sequin`: the stripe track jacket cut the same, made in
+/// sequins (the stripes, collar, cuffs and hem stay plain knit).
+const jacketTrackSequin = TopPart(
+  defaultFinish: FabricFinish.redraw,
+  id: 'jacket_track_sequin',
+  label: 'Sequin track jacket',
+  fit: _fit,
+  paintTorso: _torsoSequin,
+  paintArm: _armSequin,
+  paintShell: _shellSequin,
+  channels: [ColorChannel.outer, ColorChannel.trim],
+  colorways: [
+    Colorway('Grape and white', {
+      ColorChannel.outer: 0xFF5E2A8C,
+      ColorChannel.trim: 0xFFF6F2F8,
+    }),
+    Colorway('Lagoon and hot pink', {
+      ColorChannel.outer: 0xFF138C96,
+      ColorChannel.trim: 0xFFFF5AAE,
+    }),
+    Colorway('Gold and black', {
+      ColorChannel.outer: 0xFFC89A2A,
+      ColorChannel.trim: 0xFF1C1A20,
+    }),
+    Colorway('Cherry and mint', {
+      ColorChannel.outer: 0xFFB01E3A,
+      ColorChannel.trim: 0xFFA8F0D0,
     }),
   ],
 );
