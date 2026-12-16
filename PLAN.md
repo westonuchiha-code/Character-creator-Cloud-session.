@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Cast 70 Licorice (face paint) sheets sent (review/cast/70_licorice.png, licorice_parts.png): new face marks white-all-over + dark eyes/hollow cheeks, number-only jersey fronts; no tattoos; fishnet sleeves skipped (needs see-through arm layer). Skull snapback added to wardrobeParts. Effects committed d5a7f61; effects agent waits for EXPORTS.md/MANUAL.md to be clean.
 - 2026-12-16: Effects: 11 new 2D effects (new "Magic" group) sheet review/effects/new_2d.png sent; agent committing, then docs, then voxel experiment.
 - 2026-12-16: Owner: racing session "could also have it work out a turn-based battle demo I actually think we already have one hidden somewhere". Passed to the racing session (session_01TQrqJn7fVjWMJakJZwZkyF) with pointers (godot_party_test, battle moves 4717488, monsters, battle settings in progress). No demo found in this repo. Terrain editor sheets ready review/outdoor/.
 - 2026-12-16: Battle settings APPROVED ("Sure yeah let's try that"): no new creator; outdoor editor + Room Creator get an optional battle setup (party/enemy spots, battle camera, distant backdrop), saved + exported as named nodes. Queued on the terrain agent after the terrain editor. Bat app committed dc55b4b (model e5503b5).
