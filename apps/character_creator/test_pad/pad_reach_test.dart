@@ -502,6 +502,8 @@ void main() {
             await _roomPlace(tester, r, d);
           case 'openings':
             await _roomOpenings(tester, r, d);
+          case 'terrain':
+            await _roomTerrain(tester, r, size);
           case 'logic':
             // (Every row, then links, contents and text by the pad.)
             r.handlePad(PadButton.down);
@@ -660,7 +662,7 @@ void main() {
       }
     }
 
-    // Keys, coins, gems, books, boxes, spiky balls and orbs: every page of their categories, on
+    // Keys, coins, gems, books, boxes, spiky balls, orbs and mushrooms: every page of their categories, on
     // two ready-made items each (one with an extra on, one plain; a
     // book read left to right and a manga), and a novel with every book
     // extra on (obi, tabs, clear cover, sticker, library label, tape).
@@ -696,6 +698,7 @@ void main() {
         'orb',
         ["Classic Cat's Eye", 'Crystal Ball on a Stand', 'Jar of Marbles'],
       ),
+      ('mushroom', ['Eyeball Mushrooms', 'Turkey Tail']),
     ]) {
       for (final (ci, c) in itemCategoriesFor(fam).indexed) {
         for (final (pi, p) in c.pages.indexed) {
@@ -754,6 +757,9 @@ void main() {
             find.byType(ItemHome),
           ),
           SubjectKind.cars => tester.state<CarHomeState>(find.byType(CarHome)),
+          SubjectKind.monsters => tester.state<MonsterHomeState>(
+            find.byType(MonsterHome),
+          ),
           SubjectKind.character => tester.state<CreatorHomeState>(
             find.byType(CreatorHome),
           ),
@@ -812,6 +818,7 @@ Future<void> _menuPages(
     SubjectKind.vehicles => 'vehicle',
     SubjectKind.items => 'item',
     SubjectKind.cars => 'car',
+    SubjectKind.monsters => 'monster',
   };
   Future<void> press(PadButton b) async {
     input.handlePad(b);
@@ -891,8 +898,10 @@ Future<void> _menuPages(
     if (subject != SubjectKind.vehicles) 'Vehicle Creator',
     if (subject != SubjectKind.items) 'Item Creator',
     if (subject != SubjectKind.cars) 'Car Creator',
+    if (subject != SubjectKind.monsters) 'Monster Creator',
     'Effects',
     if (subject == SubjectKind.character) 'Poster maker',
+    if (subject == SubjectKind.character) 'Game pack',
     'Save $what',
     'My saves', 'Load from Asset Locker',
     if (subject == SubjectKind.character) 'Load .glb file',
@@ -1038,6 +1047,54 @@ Future<void> _menuEachWay(
 }
 
 /// The Objects page: A opens the picture grid, the d-pad reaches every
+/// The Terrain page: every row (Make a terrain first, then the brush's
+/// rows, its settings counted as what they change), then sculpting by
+/// the pad: A uses the brush, X changes it, LB and RB its size, the
+/// d-pad moves it, B is done.
+Future<void> _roomTerrain(
+  WidgetTester tester,
+  RoomHomeState r,
+  Size size,
+) async {
+  final c = r.ctl;
+  final d = _Driver(
+    tester,
+    r,
+    () =>
+        '${jsonEncode(c.design.toJson())}|${c.terrainTool}|${c.brushSize}|'
+        '${c.brushStrength}|${c.paintGround}|${r.category.id}',
+    '$size room Terrain',
+  );
+  r.handlePad(PadButton.down);
+  await tester.pump();
+  await d.reach();
+  await d.everyRow();
+  await d.backOut();
+  expect(r.category.id, 'terrain', reason: 'the page never left');
+  // (A terrain again, and the brush driven by the pad.)
+  if (c.design.terrain == null) c.makeTerrain();
+  c
+    ..setTool(tool: TerrainTool.raise, size: 3, strength: 10)
+    ..cursorX = c.design.width ~/ 2
+    ..cursorZ = c.design.depth ~/ 2;
+  await tester.pump();
+  r.startSculpting();
+  await d.press(PadButton.south, 2);
+  expect(hasTerrain(c.design), isTrue, reason: 'A raised the ground');
+  await d.press(PadButton.west);
+  expect(c.terrainTool, TerrainTool.lower, reason: 'X changes the brush');
+  await d.press(PadButton.r1);
+  expect(c.brushSize, 4, reason: 'RB makes it bigger');
+  await d.press(PadButton.l1);
+  expect(c.brushSize, 3, reason: 'LB makes it smaller');
+  final (x, z) = (c.cursorX, c.cursorZ);
+  await d.press(PadButton.up);
+  expect((c.cursorX, c.cursorZ), isNot((x, z)), reason: 'the d-pad moves it');
+  await d.press(PadButton.east, 2);
+  expect(r.sculpting, isFalse, reason: 'B is done');
+  expect(padScopes, isEmpty);
+}
+
 /// object, B closes it leaving the room as it was, and A on an object
 /// puts it in hand and goes to Place.
 Future<void> _roomObjects(

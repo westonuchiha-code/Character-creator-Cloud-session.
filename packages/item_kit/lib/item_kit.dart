@@ -9,7 +9,10 @@
 /// boxes (flaps, lids, mailers; open or shut, empty or packed), and
 /// spiky balls (wobbling toys, sensory balls, bombs, grenades, sea mines,
 /// mace heads), and orbs (marbles, beads, bouncy balls, gems, crystal
-/// balls, glowing orbs; on a stand, in a jar or a bowl).
+/// balls, glowing orbs; on a stand, in a jar or a bowl), and mushrooms
+/// (mix and match: caps, undersides, stems, rings, patterns, drips, a net
+/// veil, eyes, glow; puffballs, cups, shelf fans, coral and more; one to
+/// five together).
 library;
 
 export 'src/book_pages.dart';

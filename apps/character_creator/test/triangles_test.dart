@@ -13,6 +13,7 @@ import 'package:character_creator/src/sfx.dart';
 import 'package:character_creator/src/subject.dart';
 import 'package:character_creator/src/triangles.dart';
 import 'package:character_creator/src/vehicles/vehicle_render.dart';
+import 'package:character_creator/src/monsters/monster_render.dart';
 import 'package:character_creator/src/weapons/weapon_render.dart';
 import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
@@ -187,6 +188,7 @@ void main() {
         (SubjectKind.rides, TriangleBudget.ride),
         (SubjectKind.vehicles, TriangleBudget.vehicle),
         (SubjectKind.cars, TriangleBudget.car),
+        (SubjectKind.monsters, monsterTriangleBudget),
       ]) {
         await _pump(tester, subject, size);
         final readout = find.byKey(const Key('triangleReadout'));

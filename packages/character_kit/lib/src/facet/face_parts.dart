@@ -422,6 +422,7 @@ const beardStyles = [
   FaceFeature('goatee', 'Goatee'),
   FaceFeature('chinStrap', 'Chin strap'),
   FaceFeature('fullBeard', 'Full beard'),
+  FaceFeature('muttonChops', 'Mutton chops'),
 ];
 
 /// Whether the point ([dx] texels from the face's middle, row [y]) of a
@@ -464,6 +465,16 @@ int _beardAt(
       final under = 58.2 + 2.2 * t * t;
       if (!(half - ax < 3.6 || y > under)) return 0;
       return half - ax < 1.2 || y > 60.6 ? 2 : 1;
+    case 'muttonChops':
+      // Broad sideburns down the cheeks' edges, flaring toward the jaw;
+      // the chin and the lip clean.
+      if (y < my - 13 || y > my + 5) return 0;
+      final f = ((y - (my - 13)) / 18).clamp(0.0, 1.0);
+      final width = 2.4 + 5.2 * f;
+      final inner = half - ax;
+      if (inner > width) return 0;
+      if (y > my + 1 + 4 * (1 - inner / width)) return 0;
+      return inner < 1.2 || inner > width - 1 ? 2 : 1;
     case 'fullBeard' || 'stubble':
       if (lips) return 0;
       final top = my - 2.2 - 12 * math.pow(t, 2.2);
@@ -558,6 +569,9 @@ void paintJawBeard(Painter p, FacetSpec s, double Function(double y) row) {
     case 'chinStrap':
       p.rect(1.5, row(0.22), 2.8, 64, base);
       p.rect(1.5, row(0.1), 2.8, 64, shade);
+    case 'muttonChops':
+      p.rect(1.5, row(0.36), 2.8, row(0.12), base);
+      p.rect(1.5, row(0.16), 2.8, row(0.12), shade);
     case 'stubble':
       // (One colour by height here: dots would smear into stripes.)
       p.rect(1.5, row(0.36), 2.8, 64, stubbleBeardColor(s), opacity: 0.6);
@@ -583,6 +597,15 @@ void paintSideBeard(
         (w * 0.1, row(0.26)),
         (0, row(0.1)),
       ], base);
+    case 'muttonChops':
+      p.poly([
+        (0, row(0.56)),
+        (w * 0.08, row(0.56)),
+        (w * 0.14, row(0.3)),
+        (w * 0.1, row(0.16)),
+        (0, row(0.12)),
+      ], base);
+      p.line(w * 0.14, row(0.3), w * 0.1, row(0.16), shade, width: 1);
     case 'fullBeard':
       p.poly([
         (0, row(0.5)),

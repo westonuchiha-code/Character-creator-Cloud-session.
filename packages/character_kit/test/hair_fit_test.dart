@@ -95,21 +95,22 @@ const Map<String, Map<String, double>> _known = {
   'bucketHat': {'float': 0.044, 'over': 545.0},
   'locsHighTop': {'float': 0.06},
   'waves360': {'holes': 67.5, 'skin': 4.3},
+  'wildTufts': {'clip': 0.146, 'clipPairs': 14.0, 'holes': 90.1},
 };
 
 /// All told: no worse than when last measured.
 const Map<String, double> _totalLimits = {
-  'float': 1.25,
+  'float': 1.27,
   'rim': 0.66,
   'through': 0.28,
-  'clip': 5.16,
-  'clipPairs': 237.31,
-  'holes': 823.93,
-  'inside': 11134.3,
-  'skin': 116.52,
+  'clip': 5.31,
+  'clipPairs': 251.31,
+  'holes': 914.0,
+  'inside': 11396.4,
+  'skin': 116.8,
   'skinFrames': 140.71,
-  'over': 3189.91,
-  'flagged styles': 45.0,
+  'over': 3235.91,
+  'flagged styles': 46.0,
 };
 
 void main() {

@@ -4,6 +4,7 @@ import 'chain.dart';
 import 'clear_jacket.dart';
 import 'crop_jackets.dart';
 import 'crop_tops.dart';
+import 'flannel_tied.dart';
 import 'fun_hats.dart';
 import 'fun_hats2.dart';
 import 'hats.dart';
@@ -21,6 +22,7 @@ import 'sneakers.dart';
 import 'socks.dart';
 import 'sweats.dart';
 import 'tee.dart';
+import 'tie.dart';
 import 'track_jacket.dart';
 import 'track_pants.dart';
 import 'windbreaker.dart';
@@ -54,6 +56,10 @@ final List<FacetPart> wardrobeParts = [
   knitCrewneckChunky,
   shirtShootingWarmup,
   shirtChambrayButton,
+  shirtShortButton,
+  shirtShortButtonPen,
+  neckTieSkinny,
+  shirtFlannelTied,
   ...funHats,
   ...funHats2,
   ...cropTops,

@@ -30,12 +30,21 @@ import 'widgets.dart' show compactUi;
 Future<void> openEffects(BuildContext context, {PadKind? pad}) =>
     showDialog<void>(
       context: context,
-      builder: (context) =>
-          Theme(data: Cc.theme(), child: EffectsPage(pad: pad)),
+      builder: (context) => Theme(
+        data: Cc.theme(),
+        child: EffectsPage(pad: pad),
+      ),
     );
 
 /// The groups, in tab order.
-const effectGroups = ['Effects', 'Smoke', 'Vape spells', 'Status', 'Emotes'];
+const effectGroups = [
+  'Effects',
+  'Smoke',
+  'Vape spells',
+  'Status',
+  'Magic',
+  'Emotes',
+];
 
 /// One thing in the list: an effect of the library or an emote.
 class FxItem {
@@ -46,7 +55,11 @@ class FxItem {
   /// Null for an emote.
   final VfxEffect? fx;
 
-  bool get tintable => group == 'Smoke';
+  bool get tintable => group == 'Smoke' || magicTintable.contains(name);
+
+  /// The tints it can be given (null: as authored or as made).
+  Map<String, int?> get tints =>
+      group == 'Smoke' ? effectTints : magicTintChoices;
 }
 
 /// Every library effect and emote, grouped.
@@ -54,12 +67,15 @@ List<FxItem> effectItems() {
   final smoke = {for (final f in smokeEffects) f.name};
   final spells = {for (final f in spellEffects) f.name};
   final status = {for (final f in statusEffects) f.name};
+  final magic = {for (final f in magicEffects) f.name};
   return [
     for (final f in vfxLibrary)
       FxItem(
         f.name,
         smoke.contains(f.name)
             ? 'Smoke'
+            : magic.contains(f.name)
+            ? 'Magic'
             : spells.contains(f.name) || f.name.startsWith('vape_')
             ? 'Vape spells'
             : status.contains(f.name) ||
@@ -74,6 +90,9 @@ List<FxItem> effectItems() {
 
 /// The tints a tintable effect can be given (null: as authored).
 final effectTints = <String, int?>{'white': null, ...smokeTints};
+
+/// The tints a tintable magic effect can be given (null: as made).
+final magicTintChoices = <String, int?>{'as made': null, ...magicTints};
 
 class _Sheet {
   _Sheet(this.image, this.frames, this.fps, this.loop, this.size);
@@ -125,15 +144,18 @@ class EffectsPageState extends State<EffectsPage>
   bool get loaded => _sheets.containsKey(_key(selected));
 
   int? get tint => selected.tintable
-      ? effectTints.values.elementAt(tintAt)
+      ? selected.tints.values.elementAt(tintAt % selected.tints.length)
       : null;
 
   /// The effect as it will play and export (tinted).
   VfxEffect? _tinted(FxItem i, int? tint) {
     final fx = i.fx;
     if (fx == null || !i.tintable || tint == null) return fx;
-    final name = effectTints.entries.firstWhere((e) => e.value == tint).key;
-    return fx.withTint(tint, suffix: name);
+    final name = [
+      for (final e in i.tints.entries)
+        if (e.value == tint) e.key,
+    ].firstOrNull;
+    return name == null ? fx : fx.withTint(tint, suffix: name);
   }
 
   /// The cast and impact of a spell, shown together (the one picked
@@ -153,8 +175,7 @@ class EffectsPageState extends State<EffectsPage>
     super.initState();
     _ticker = createTicker((d) {
       if (_frozen == null) _time.value = d.inMicroseconds / 1e6;
-    })
-      ..start();
+    })..start();
     _want();
   }
 
@@ -205,8 +226,8 @@ class EffectsPageState extends State<EffectsPage>
 
   void _select(int g, int i) {
     setState(() {
-      group = (g % effectGroups.length + effectGroups.length) %
-          effectGroups.length;
+      group =
+          (g % effectGroups.length + effectGroups.length) % effectGroups.length;
       at = i.clamp(0, shown.length - 1);
       if (!selected.tintable) tintAt = 0;
     });
@@ -229,7 +250,8 @@ class EffectsPageState extends State<EffectsPage>
 
   void setTint(int step) {
     if (!selected.tintable) return;
-    setState(() => tintAt = (tintAt + step) % effectTints.length);
+    final n = selected.tints.length;
+    setState(() => tintAt = ((tintAt + step) % n + n) % n);
     _want();
   }
 
@@ -317,7 +339,8 @@ class EffectsPageState extends State<EffectsPage>
 
   void _exportEmote(String name, String dir) {
     final s = emoteSprite(name);
-    File(p.join(dir, 'emote_$name.png')).writeAsBytesSync(encodePng(emoteSheet(s)));
+    File(p.join(dir, 'emote_$name.png'))
+        .writeAsBytesSync(encodePng(emoteSheet(s)));
     File(p.join(dir, 'emote_$name.vfx.json')).writeAsStringSync(
       const JsonEncoder.withIndent('  ').convert(emoteSidecar(name, s)),
     );
@@ -333,7 +356,8 @@ class EffectsPageState extends State<EffectsPage>
     lockerSaved = 0;
     try {
       final n = await exportList(list);
-      msg = 'Saved $what ($n) in Documents/${Exports.folderName}/Effects'
+      msg =
+          'Saved $what ($n) in Documents/${Exports.folderName}/Effects'
           '${lockerSaved > 0 ? ' and the Asset Locker' : ''}';
     } catch (e) {
       msg = 'Could not export: $e';
@@ -420,7 +444,10 @@ class EffectsPageState extends State<EffectsPage>
                 backdrop: backdrop,
                 time: _time,
                 sheets: [for (final i in panels) _sheets[_key(i)]],
-                repaint: Listenable.merge([_time, BackdropCache.instance.changed]),
+                repaint: Listenable.merge([
+                  _time,
+                  BackdropCache.instance.changed,
+                ]),
               ),
             ),
           ),
@@ -435,7 +462,7 @@ class EffectsPageState extends State<EffectsPage>
               children: [
                 Text('Tint', style: Cc.label(big ? 17 : 13, color: Cc.dim)),
                 const SizedBox(width: 8),
-                for (final (i, e) in effectTints.entries.indexed)
+                for (final (i, e) in s.tints.entries.indexed)
                   GestureDetector(
                     key: ValueKey('tint ${e.key}'),
                     onTap: () {
@@ -447,7 +474,7 @@ class EffectsPageState extends State<EffectsPage>
                       height: big ? 34 : 28,
                       margin: const EdgeInsets.only(right: 6),
                       decoration: BoxDecoration(
-                        color: Color(e.value ?? 0xFFFFFFFF),
+                        color: Color(e.value ?? fx?.tint ?? 0xFFFFFFFF),
                         border: Border.all(
                           color: i == tintAt ? Cc.amber : Cc.line,
                           width: i == tintAt ? 3 : 1,
@@ -584,7 +611,12 @@ class _StagePainter extends CustomPainter {
       );
       canvas.drawImageRect(
         s.image,
-        Rect.fromLTWH(f * s.size.toDouble(), 0, s.size.toDouble(), s.size.toDouble()),
+        Rect.fromLTWH(
+          f * s.size.toDouble(),
+          0,
+          s.size.toDouble(),
+          s.size.toDouble(),
+        ),
         rect,
         Paint()..filterQuality = FilterQuality.none,
       );

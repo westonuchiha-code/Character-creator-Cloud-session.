@@ -11,6 +11,7 @@ import 'package:app_shell/app_shell.dart';
 import 'package:car_kit/car_kit.dart';
 import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
 import 'package:ride_kit/ride_kit.dart';
 import 'package:video_kit/video_kit.dart';
 
@@ -263,7 +264,7 @@ Future<Cutout> shootCharacter(
     final b = boundsOf(c.root)!;
     final cam = _frame(b, v);
     final img = await renderPicture(
-      Renderer(),
+      GpuRenderer(),
       scene,
       cam,
       posterRender(look, lines),
@@ -419,7 +420,7 @@ Future<Cutout> shootCar(
       ShotView(_carFront(model) + v.yaw, v.pitch, fov: v.fov),
     );
     Future<ui.Image> shot() => renderPicture(
-      Renderer(),
+      GpuRenderer(),
       scene,
       cam,
       posterRender(look, lines),
@@ -512,7 +513,7 @@ Future<Cutout> shootRider(
       ..root.add(holder);
     final all = boundsOf(scene.root)!;
     final img = await renderPicture(
-      Renderer(),
+      GpuRenderer(),
       scene,
       _frame(all, v),
       posterRender(look, lines),

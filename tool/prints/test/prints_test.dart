@@ -79,6 +79,10 @@ void main() {
         'knit_jacquard_drift',
         'knit_chevron_mono',
         'knit_burst',
+        'skull_specs',
+        'skull_specs_8bit',
+        'skull_specs_mark',
+        'skull_specs_sleeve',
       ]) {
         expect(ids, contains(want));
       }

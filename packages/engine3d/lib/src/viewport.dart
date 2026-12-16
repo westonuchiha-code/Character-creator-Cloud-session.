@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'camera.dart';
+import 'gpu/gpu_renderer.dart';
 import 'renderer.dart';
 import 'scene.dart';
 
@@ -39,9 +40,10 @@ class Viewport3D extends StatefulWidget {
   /// A tap (press and release without moving) at a point of the view.
   final void Function(Offset position, Size size)? onTap;
 
-  /// Draws the scene (null: a Classic [Renderer] of its own). Pass a
-  /// GpuRenderer (`package:engine3d/gpu.dart`) to draw on the graphics
-  /// card.
+  /// Draws the scene (null: a [GpuRenderer] of its own, which draws on
+  /// the graphics card where Flutter GPU is switched on and with the
+  /// Classic renderer everywhere else). Pass a Classic [Renderer] to keep
+  /// to that one.
   final Renderer? renderer;
 
   @override
@@ -52,7 +54,7 @@ class _Viewport3DState extends State<Viewport3D>
     with SingleTickerProviderStateMixin {
   late final Ticker _ticker;
   final _repaint = ValueNotifier<int>(0);
-  final _ownRenderer = Renderer();
+  final _ownRenderer = GpuRenderer();
   Renderer get _renderer => widget.renderer ?? _ownRenderer;
   Duration _last = Duration.zero;
   double _fps = 0;
@@ -75,6 +77,8 @@ class _Viewport3DState extends State<Viewport3D>
   void initState() {
     super.initState();
     _ticker = createTicker(_tick)..start();
+    // (Until it is ready, or where it is not available, it draws Classic.)
+    GpuRenderer.prepare();
   }
 
   @override
@@ -90,6 +94,7 @@ class _Viewport3DState extends State<Viewport3D>
     _ticker.dispose();
     _repaint.dispose();
     _focus.dispose();
+    _ownRenderer.dispose();
     super.dispose();
   }
 

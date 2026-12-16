@@ -666,6 +666,93 @@ final _throwItem = Move(
   ],
 );
 
+/// Chanting a spell (the charge before a cast): the free hand up before
+/// the chest, palm out, the fingers working; the head bowed over it, the
+/// body rocking a little; the sword back out of the way.
+Pose _chant({double lift = -0.06, double rock = 0, double hand = 0}) =>
+    mixPose(_stanceLegs(lift: lift), _swordBack, {
+      'spine': (6 + rock, 2, 0),
+      'chest': (4 + rock * 0.5, 4, 0),
+      'neck': (6, 0, 0),
+      'head': (12, -4, 0),
+      'upperArmL': (-40 + hand, 0, 16),
+      'lowerArmL': (-80 - hand, 0, -10),
+      'handL': (-34 + hand * 1.5, 0, 0),
+    });
+
+final _castChant = Move('castChant', 'Chanting a spell (loop; sword)', 1.6, [
+  (0, _chant()),
+  (0.4, _chant(lift: -0.068, rock: 2, hand: -6)),
+  (0.8, _chant(lift: -0.062, rock: 0, hand: 4)),
+  (1.2, _chant(lift: -0.07, rock: 2, hand: -4)),
+  (1.6, _chant()),
+]);
+
+/// Using an item (a potion): the free hand to the belt pouch, then the
+/// bottle held up high and out ahead, the face looking up at it as it
+/// works, then down and back to the stance; the sword back out of the
+/// way. (The stage puts the potion in the left hand: potion_prop.dart.)
+final _useItem = Move(
+  'useItem',
+  'Use an item, a potion held up (once; sword)',
+  1.9,
+  loop: false,
+  [
+    (0, _ready()),
+    // The free hand goes to the belt pouch.
+    (
+      0.3,
+      mixPose(_stanceLegs(lift: -0.05), _swordBack, {
+        'spine': (4, 10, 0),
+        'chest': (2, 12, 0),
+        'neck': (0, -8, 0),
+        'head': (8, -14, 0),
+        'upperArmL': (12, 0, 12),
+        'lowerArmL': (-92, 0, -42),
+      }),
+    ),
+    // Up it goes: high and a little ahead, the face following it.
+    (
+      0.7,
+      mixPose(_stanceLegs(lift: -0.03), _swordBack, {
+        'spine': (-5, 4, 0),
+        'chest': (-7, 6, 0),
+        'neck': (-6, 0, 0),
+        'head': (-14, -6, 0),
+        'upperArmL': (-140, 0, 40),
+        'lowerArmL': (-20, 0, 0),
+        'handL': (-6, 0, 0),
+      }),
+    ),
+    // Held up while it works.
+    (
+      1.15,
+      mixPose(_stanceLegs(lift: -0.035), _swordBack, {
+        'spine': (-6, 4, 0),
+        'chest': (-8, 6, 0),
+        'neck': (-6, 0, 0),
+        'head': (-16, -6, 0),
+        'upperArmL': (-144, 0, 38),
+        'lowerArmL': (-24, 0, 0),
+        'handL': (-10, 0, 0),
+      }),
+    ),
+    (
+      1.45,
+      mixPose(_stanceLegs(lift: -0.045), _swordBack, {
+        'spine': (2, 6, 0),
+        'chest': (0, 8, 0),
+        'neck': (0, -4, 0),
+        'head': (2, -10, 0),
+        'upperArmL': (-70, 0, 18),
+        'lowerArmL': (-70, 0, 0),
+        'handL': (-10, 0, 0),
+      }),
+    ),
+    (1.9, _ready()),
+  ],
+);
+
 /// The stance's legs with both feet skidded [skid] metres back (the hips
 /// [z] over from the feet's first place).
 Pose _skidLegs(double skid, {double lift = -0.045, double z = 0}) =>
@@ -1476,6 +1563,8 @@ final jrpgBattle = <Move>[
   _defendMagic,
   _heal,
   _throwItem,
+  _castChant,
+  _useItem,
   _hit,
   _hitHeavy,
   _guard,

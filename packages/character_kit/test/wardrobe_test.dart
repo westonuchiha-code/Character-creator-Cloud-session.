@@ -236,6 +236,9 @@ void main() {
           'windbreaker_jeans',
         )!.on(junoDesign),
         'shoe_work_boot_timber' => junoDesign.copyWith(shoes: p.id),
+        'neck_tie_skinny' => junoDesign.copyWith(
+          accessories: {PartSlot.neck: p.id},
+        ),
         // (Bottoms are worn: some colourways change only their trim.)
         _ when p is BottomPart => wardrobeOutfit(
           'crew_track_snapback',
@@ -1127,6 +1130,9 @@ void main() {
               ColorChannel.hatAccent,
               ColorChannel.hatTrim,
               ColorChannel.metal,
+              // (A tie's own: the neck's, kept with the small things.)
+              ColorChannel.necklace,
+              ColorChannel.pendant,
             ]),
           ),
           reason: '${hat.id} ${way.name}',
@@ -1637,7 +1643,6 @@ void p3Tests() {
     expect(page(painted(true)), isNot(page(lopsided)));
     expect(page(painted(true)), isNot(page(look)));
   });
-
 }
 
 void sweatsTests() {

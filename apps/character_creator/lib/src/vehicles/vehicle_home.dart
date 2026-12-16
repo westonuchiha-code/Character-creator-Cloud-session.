@@ -524,6 +524,8 @@ class VehicleHomeState extends State<VehicleHome>
         widget.onSubject(SubjectKind.rooms);
       case 'subject:items':
         widget.onSubject(SubjectKind.items);
+      case 'subject:monsters':
+        widget.onSubject(SubjectKind.monsters);
       case 'subject:cars':
         widget.onSubject(SubjectKind.cars);
       case 'help':

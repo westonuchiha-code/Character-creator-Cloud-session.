@@ -8,6 +8,7 @@ import 'dart:ui' as ui;
 
 import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'graphics_safety.dart';
@@ -175,11 +176,13 @@ List<(String, List<Move>)> get moveGroups {
     (
       'attack and magic',
       [
-        'attack', 'special', 'castMagic', 'throwItem', 'defendMagic', 'heal',
+        'attack', 'special', 'castMagic', 'castChant', 'throwItem', //
+        'useItem', 'defendMagic', 'heal',
         // (vape magic: offered with a vape wand held)
         ...vapeTiming.keys,
       ],
     ),
+    ('enter, step out and flee', ids(remixBattleMove)),
     ('damage', ['hit', 'hitHeavy', ...ids(remixDamage)]),
     ('knocked back', ids(remixKnockedBack)),
     ('guard and dodge', ['guard', ...ids(remixDodge)]),
@@ -376,7 +379,7 @@ class PoseThumbs {
   static const size = 144;
 
   final _sets = <String, PoseSet>{};
-  final _renderer = Renderer();
+  final _renderer = GpuRenderer();
   Future<void> _queue = Future.value();
 
   static final _of = Expando<PoseThumbs>();
@@ -433,17 +436,16 @@ class PoseThumbs {
       c.animate(0);
       final scene = Scene(sky: 0x00000000, fogNear: 50, fogFar: 90)
         ..root.add(c.root);
-      final rec = ui.PictureRecorder();
-      _renderer.paint(
-        ui.Canvas(rec),
-        const ui.Size(size + 0.0, size + 0.0),
-        scene,
-        camera,
-        options,
+      set._add(
+        p.id,
+        await _renderer.renderImage(
+          scene,
+          camera,
+          options,
+          width: size,
+          height: size,
+        ),
       );
-      final picture = rec.endRecording();
-      set._add(p.id, await picture.toImage(size, size));
-      ImageReleaser.instance.releaseLater(picture.dispose);
     } finally {
       _renderer.clearCache();
       c.dispose();

@@ -15,7 +15,7 @@ void main() {
 
   group('glasses', () {
     test('are registered, in budget, and fit every body', () {
-      expect(glassesParts.length, 12);
+      expect(glassesParts.length, 13);
       for (final p in glassesParts) {
         expect(FacetParts.find(PartSlot.face, p.id), same(p));
         expect(p.gear, isTrue);
@@ -772,7 +772,7 @@ void main() {
 
   group('hair accessories', () {
     test('are registered, in budget, on every body, with bold colourways', () {
-      expect(hairClipParts.length, 9);
+      expect(hairClipParts.length, 10);
       for (final p in hairClipParts) {
         expect(FacetParts.find(PartSlot.head, p.id), same(p));
         expect(p.hatLine, isNull);

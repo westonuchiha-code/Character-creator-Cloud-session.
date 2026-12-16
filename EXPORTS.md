@@ -1,11 +1,16 @@
 # The export standard (every creator)
 
 What every creator's 3D export has in common, so a game loads any of
-them the same way. Written from the code as it is today (2026-12-15);
+them the same way. Written from the code as it is today (2026-12-16);
 the "Source" column gives file:line. The full detail per file (every
 extras key, clip list, room logic, items' game data) is in
 `apps/character_creator/EXPORTS.md`; this file is the short, suite-wide
-rule plus where the creators disagree.
+rule plus what is still open.
+
+One of each kind of export (character, equipment, sword, shield, held
+prop, ride, room, item, vehicle, car), in the PS1 and Clean looks, is
+held to this standard and read back by engine3d in
+`apps/character_creator/test/export_standard_test.dart`.
 
 Tests that hold the character side to it:
 `packages/character_kit/test/export_contract_test.dart`,
@@ -13,7 +18,9 @@ Tests that hold the character side to it:
 `packages/ride_kit/test/glb_export_test.dart`; forward on rides and
 vehicles: `packages/ride_kit/test/forward_test.dart`,
 `packages/vehicle_kit/test/forward_test.dart`; cars (size, forward,
-triangles, read back): `packages/car_kit/test/glb_export_test.dart`.
+triangles, read back): `packages/car_kit/test/glb_export_test.dart`;
+monsters (size, joints, clips, read back):
+`packages/monster_kit/test/glb_export_test.dart`.
 
 ## 1. File format
 
@@ -46,13 +53,13 @@ Forward by creator, as written today:
 | Character | +Z | `forward: '+Z'` | `gltf_export.dart:506` |
 | Equipment piece | +Z (character's axes) | `forward: '+Z'` | `packages/character_kit/lib/src/facet/equipment_glb_export.dart:436` |
 | Room | front +Z | `forward: '+Z'` | `packages/room_kit/lib/src/glb_export.dart:280` |
-| Item (potion, key, coin, gem) | label / face +Z | `front: '+Z'` | `packages/item_kit/lib/src/item_json.dart:40,55` |
+| Item (potion, key, coin, gem) | label / face +Z | `forward: '+Z'` | `packages/item_kit/lib/src/item_json.dart:49,63` |
 | Weapon (sword, vape) | blade +Z (the `grip_R` frame) | `forward: '+Z'` | `packages/character_kit/lib/src/facet/gear_glb_export.dart:184` |
 | Shield | face +X (the `shield_L` frame) | `forward: '+X'` | `gear_glb_export.dart:184` |
 | Ride (skateboard...) | nose +Z, a rider stands across it facing -X; wheel axles along X | `forward: '+Z'` | `ride_kit/lib/src/glb_export.dart:219` |
 | Vehicle | nose +Z, right side -X; wheel axles along X | `forward: '+Z'` | `packages/vehicle_kit/lib/src/vehicle_json.dart:52` |
 | Car (car_kit) | nose +Z, right side -X; wheel axles along X (built +X, right +Z: turned on the way out like vehicles) | `forward: '+Z'` | `packages/car_kit/lib/src/glb_export.dart` |
-| Held prop (potion bottle) | the `grip` frame | none written | `apps/character_creator/lib/src/held_props.dart:301` |
+| Held prop (potion bottle) | +Z (the `grip_R` / `grip_L` frame, as a sword) | `forward: '+Z'` | `apps/character_creator/lib/src/held_props.dart` |
 
 ## Size (every export)
 
@@ -99,13 +106,13 @@ extras `swayChains` (`gltf_export.dart:522`). Extras `joints` lists the 17.
 |------|-------|--------|
 | Rate | baked at 30 fps (extras `animationFps`), plus a key at the very end; linear | `gltf_export.dart:524` |
 | Tracks | every joint's rotation, `hips` translation, fists as `handL`/`handR` scale, `shield_L` rotation | `gltf_export.dart:766`, app EXPORTS.md "Animations" |
-| Name | `<moveId>` or `<moveId>@<loadout>`; a game asks for `move@loadout`, falls back to `move` | `apps/character_creator/lib/src/glb_moves.dart:159,529` |
+| Name | `<moveId>` or `<moveId>@<loadout>`; a game asks for `move@loadout`, falls back to `move` | `apps/character_creator/lib/src/glb_moves.dart:168,524` |
 | Loadouts | `unarmed`, `sword`, `dualSword`, `swordShield`, `vape` | app EXPORTS.md "Animations" |
 | On the spot | clips stay in place; the game moves the root (`rootSpeed`, `rootOffset`, `rootTurnDegrees` in clip extras) | app EXPORTS.md "Root motion" |
 | Clip data | each animation's extras, and again in file extras `clips` and the `.clips.json` sidecar (three.js drops animation extras) | `gltf_export.dart:527`, `glb_design.dart:38` |
 
 The move list (battle and field) is in `apps/character_creator/EXPORTS.md`,
-"The game set".
+"The game set" (and "A fight, clip by clip": the clip for each thing a battle does).
 
 ## 5. Attach points
 
@@ -138,9 +145,22 @@ origin: `grip` (weapons, props) or `strap` (shields)
 `piece_<attach>` and sit in their attach node's frame
 (`equipment_glb_export.dart:437`).
 
-Other things' attach nodes: rides `seat` (`ride_kit/lib/src/glb_export.dart:184`),
-vehicles `seat_0`, `seat_1`... (`vehicle_kit/lib/src/glb_export.dart:173`),
-items `hold` and `spout` (`item_kit/lib/src/glb_export.dart:203,209`).
+### Node names in the things' own files
+
+The same job has the same node name in every file, an empty node (no
+mesh) whose `extras.attach` says what goes there:
+
+| Node | In | `extras.attach` | What |
+|------|----|-----------------|------|
+| `grip` | weapons, held props, items | `grip_R` (weapons; props: `grip_R` / `grip_L`), `hand` (items) | where a hand holds it. Weapons and props are in the `grip_R` frame at their origin: parent and go. An item's `grip` is a point on the upright item (`extras.radius`: how thick it is there), not turned to the hand's frame |
+| `strap` | shields | `shield_L` | where its back lies on the fore arm (origin) |
+| `seat_0`, `seat_1`... | rides with a seat, vehicles | `seat` | where a seated rider's hips go (vehicles: `extras.driver`) |
+| `spout` | potions | `mouth` | where a mouth goes |
+| `prop` | vehicles (boats) | `prop` | the propeller |
+
+Weapons also name theirs in file extras `holdNode`. Sources:
+`gear_glb_export.dart`, `held_props.dart`, `item_kit/lib/src/glb_export.dart`,
+`ride_kit/lib/src/glb_export.dart`, `vehicle_kit/lib/src/glb_export.dart`.
 
 ## 6. Textures
 
@@ -148,18 +168,39 @@ items `hold` and `spout` (`item_kit/lib/src/glb_export.dart:203,209`).
 |--------|----------------|--------|--------|
 | Character body / face | 128 / 64 × the look's scale (PS1 1, 360/480 2, 720/1080/Clean 4) | nearest, linear for 1080 and Clean | `packages/character_kit/lib/src/facet/body.dart:14`, `character.dart:26`, `gltf_export.dart:561` |
 | Character gear page | 64 × scale | as the body | `body.dart:38` |
-| Weapon / shield | 512, always | nearest, always | `weapons.dart:418`, `gear_glb_export.dart:190` |
+| Weapon / shield | 512, always | by look | `weapons.dart:418`, `gear_glb_export.dart` |
 | Ride | 128 × scale | by look | `ride_kit/lib/src/skateboard/paint.dart:18`, `glb_export.dart:205` |
 | Item | 256 × scale | by look | `item_kit/lib/src/paint.dart:36`, `glb_export.dart:247` |
 | Vehicle | 256 × scale | by look | `vehicle_kit/lib/src/paint.dart:17`, `glb_export.dart:223` |
 | Car body / interior | 256 / 128, every look | by look | `car_kit/lib/src/paint/page.dart:15`, `paint/cabin_page.dart:13`, `glb_export.dart` |
-| Room floor/walls/ceiling | 32, repeating | nearest, always | `room_kit/lib/src/finishes.dart:50`, `glb_export.dart:308,328` |
+| Room floor/walls/ceiling | 32, repeating | by look | `room_kit/lib/src/finishes.dart:50`, `room_kit/lib/src/glb_export.dart` |
 
-All PNG, square, one page per material. Extras `textureFilter` says which
-filter; keep nearest where it says so (the pixels are the look). Extras
-`look` names the look (`ps1` ... `clean`).
+All PNG. "By look": nearest for the PS1, 360, 480 and 720 looks, linear
+for 1080 and Clean, as the Creator's look setting is when the file is
+written; the samplers say the same (`magFilter` 9728 nearest / 9729
+linear; `minFilter` 9728 / 9987, equipment 9729). File extras, every
+textured export:
 
-## 7. Asset Locker kinds
+| Key | Value |
+|-----|-------|
+| `look` | the look it was written in (`ps1` ... `clean`) |
+| `textureFilter` | `nearest` or `linear`; keep nearest where it says so (the pixels are the look) |
+| `textureSize` | one number, px: the side of the file's biggest page (characters: the body page; cars: the body page) |
+| `textureSizes` | every picture in the file by its glTF image name, `[w, h]` px (`body`, `face_neutral`, `gear`; `car`, `cabin`, `bay`; a room's `floor`, `walls`, `ceiling`...) |
+
+Held props have no texture (a flat colour per part) and write none of these.
+
+## 7. `kind` and Asset Locker kinds
+
+Every .glb's file extras carry `kind`: the kind of design it came from,
+the same word as the design's own `kind` and its Asset Locker kind
+(`character`, `weapon`, `ride`, `room`, `item`, `vehicle`, `car`,
+`monster`), or,
+for the two that have no design of their own, `equipment` and `prop`. What sort of that kind it is goes in its own key:
+weapons `weaponKind` (`sword`, `shield`, `vape`) and `type`; rides and
+props `type`; items `family`; cars and vehicles `body`; monsters `type`.
+(`extras.design.kind` says the same for files that carry a design.)
+Source: each exporter's file extras.
 
 Designs go to Presets (`AssetType.preset`, `.json`) with `extra.kind`;
 models go to Models (`AssetType.model`, `.glb`), tagged.
@@ -170,57 +211,34 @@ Source: `packages/asset_locker/lib/src/locker.dart:11`.
 | `character` | `character_kit/lib/src/facet/design.dart:523` | `character` (+ `<id>.clips.json` beside it, `home.dart:746`) |
 | `weapon` | `weapons.dart:153` | `weapon`, type (`exports.dart:147`) |
 | `ride` | `ride_kit/lib/src/design.dart:88` | `ride`, type |
-| `room` | `room_kit/lib/src/design.dart:669` (version 3) | `room` |
+| `room` | `room_kit/lib/src/design.dart:669` (version 3; an Item Creator item placed in it carries its item design in its object's `item`, `room_kit/lib/src/room_items.dart`) | `room` |
 | `item` | `item_kit/lib/src/design.dart:20` | `item`, family, main part |
 | `vehicle` | `vehicle_kit/lib/src/design.dart:16` | `vehicle`, chassis, body |
 | `car` | `car_kit/lib/src/design.dart:28` | `car`, body |
+| `monster` | `monster_kit/lib/src/design.dart:17` | `monster`, type |
 
 Sidecar kinds: `clips` (`glb_design.dart:60`), `item.game`
 (`item_json.dart:92`), `vehicle.game` (`vehicle_json.dart:69`); held
 props `prop` (`held_props.dart:294`).
 
-## Mismatches (not fixed unless marked; the owner decides)
+## Still open (the owner decides)
 
-1. **Forward axis.** Fixed 2026-12-15 (cars too, from their first
-   export on 2026-12-16): rides
-   and vehicles now face +Z in their files like characters, rooms, items
-   and equipment, turned on the way out (see Forward). A vehicle's seat
-   `hip` now faces +Z, so a seated character goes in unturned. They used
-   to point +X.
-2. **Forward key name.** Items write `front`, everyone else `forward`
-   (`item_kit/lib/src/item_json.dart:40,55`).
-3. **No axes on props.** Held prop .glbs write `units` but no `up` or
-   `forward` (`apps/character_creator/lib/src/held_props.dart:301`).
-4. **Hand-hold node.** Weapons and props use `grip` in the `grip_R`
-   frame (parent and go); items use `hold` (`extras.attach: 'hand'`), a
-   point on the upright item with no grip frame, so an item cannot simply
-   be parented to `grip_R` (`item_kit/lib/src/glb_export.dart:203-205`
-   vs `gear_glb_export.dart:211`).
-5. **Seat node.** Rides `seat`, vehicles `seat_0`, `seat_1`
-   (`ride_kit/lib/src/glb_export.dart:184`, `vehicle_kit/lib/src/glb_export.dart:173`).
-6. **`bounds` format.** Fixed 2026-12-15 (cars write it from their
-   first export): every export writes `size` and `bounds` one way (see Size).
-   Weapons and equipment used to write a flat list; characters, props,
-   rides and rooms wrote none; vehicles' box missed the wheels' outer
-   edges by about 3 cm.
-7. **`textureSize` format.** A number (rides, items, vehicles, weapons),
-   `[w, h]` (equipment), a map by material (rooms), or two keys
-   `bodyTextureSize`/`faceTextureSize` (characters)
-   (`room_kit/lib/src/glb_export.dart:304`, `equipment_glb_export.dart:461`,
-   `gltf_export.dart:517`).
-8. **Look ignored.** Weapons are always 512 px nearest and rooms always
-   nearest, even in the 1080 and Clean looks, where characters, rides,
-   items and vehicles go linear (`gear_glb_export.dart:190`,
-   `room_kit/lib/src/glb_export.dart:308`). Rooms write no `look`.
-9. **`extras.kind` means different things.** Rooms: the design kind
-   (`room`); weapons: the weapon kind (`sword`, `shield`, `vape`); props:
-   `prop`; characters, rides, items and vehicles: none
-   (`room_kit/lib/src/glb_export.dart:277`, `gear_glb_export.dart:180`,
-   `held_props.dart:294`). `extras.design.kind` is the reliable one.
-10. **Cars export.** Fixed 2026-12-16: the Car Creator writes a .glb
-    (`packages/car_kit/lib/src/glb_export.dart`), turned to +Z like
-    vehicles. Its `textureSize` is the body page's (the interior's page
-    is smaller), and it has no game-data sidecar.
-11. **No turn on `back` and `hip_*`.** They carry the character's axes
-    and no `gearScale`, so a sheathed sword or holstered gun has no agreed
-    orientation or size yet (`attach_points.dart:109-111`).
+1. **No turn on `back` and `hip_*`.** They carry the character's axes
+   and no `gearScale`, so a sheathed sword or holstered gun has no agreed
+   orientation or size yet (`attach_points.dart`). A design choice, not
+   a naming one.
+2. **An item's `grip` is not a hand frame.** It is named like a sword's
+   grip, but it is a point on the upright item: a game turns the item
+   into the hand itself (`item_kit/lib/src/glb_export.dart`).
+3. **Cars have no game-data sidecar** (vehicles and items do).
+
+Fixed on 2026-12-15/16: the forward axis (rides, vehicles, cars now +Z),
+`bounds`/`size` (one `ExportBox` format), items' `front` (now
+`forward`), props' missing `up`/`forward`, the hand-hold node (items'
+`hold` is now `grip`; weapons' grip node says `attach` like the others),
+the seat node (rides' `seat` is now `seat_0`, like vehicles'),
+`textureSize` (one number everywhere, plus `textureSizes`; characters'
+`bodyTextureSize`/`faceTextureSize` are gone, cars list the interior's
+page), weapons and rooms now follow the look's texture filter (rooms
+write `look`), and `extras.kind` (the design's kind in every file;
+weapons' old `kind: sword/shield/vape` is now `weaponKind`).

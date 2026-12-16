@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:app_shell/app_shell.dart';
 import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../graphics_safety.dart';
@@ -110,7 +111,7 @@ class WeaponThumbs {
   final _waiting = <String, Completer<ui.Image>>{};
   final _order = <(String, WeaponDesign, FacetLook)>[];
   bool _running = false;
-  final _renderer = Renderer();
+  final _renderer = GpuRenderer();
 
   static String keyOf(WeaponDesign d, FacetLook look) =>
       '${look.name}|${jsonEncode(d.copyWith(name: '').toJson())}';
@@ -168,19 +169,18 @@ class WeaponThumbs {
       try {
         final scene = Scene(sky: 0x00000000, fogNear: 50, fogFar: 90)
           ..root.add(show.root);
-        final rec = ui.PictureRecorder();
-        _renderer.paint(
-          ui.Canvas(rec),
-          const ui.Size(size + 0.0, size + 0.0),
+        final img = await _renderer.renderImage(
           scene,
           show.camera(yaw: weaponFaceYaw + 0.35),
           look.render.copyWith(
             fog: false,
             lowRes: GraphicsSafety.thumbLowRes(look, 120),
           ),
+          width: size,
+          height: size,
         );
         _renderer.clearCache();
-        return await rec.endRecording().toImage(size, size);
+        return img;
       } finally {
         show.dispose();
       }

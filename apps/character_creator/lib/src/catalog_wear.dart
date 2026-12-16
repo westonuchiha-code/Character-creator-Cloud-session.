@@ -47,6 +47,13 @@ String partChannelLabel(FacetPart part, String ch) {
     if (ch == ColorChannel.frame) return 'Cloth';
     if (ch == ColorChannel.frame2) return 'Binding';
   }
+  if (part.id == 'neck_tie_skinny') {
+    if (ch == ColorChannel.necklace) return 'Tie';
+    if (ch == ColorChannel.pendant) return 'Stripes';
+  }
+  if (part.id == 'shirt_short_button_pen' && ch == ColorChannel.under) {
+    return 'Pen';
+  }
   if (metalsOnly(part, ch)) {
     return ch == ColorChannel.metal ? 'Metal' : 'Second metal';
   }

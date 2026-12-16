@@ -8,6 +8,7 @@ import 'dart:ui' as ui;
 
 import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
 
 import 'graphics_safety.dart';
 import 'render.dart' show relaxArms;
@@ -77,17 +78,7 @@ Future<ui.Image> renderPicture(
   int w,
   int h,
 ) async {
-  final rec = ui.PictureRecorder();
-  r.paint(
-    ui.Canvas(rec),
-    ui.Size(w.toDouble(), h.toDouble()),
-    scene,
-    cam,
-    render,
-  );
-  final pic = rec.endRecording();
-  final img = await pic.toImage(w, h);
-  pic.dispose();
+  final img = await r.renderImage(scene, cam, render, width: w, height: h);
   r.clearCache();
   return img;
 }
@@ -103,7 +94,7 @@ class PortraitRig {
   final RenderOptions render;
   final Scene scene;
   final Camera face, bust;
-  final _r = Renderer();
+  final _r = GpuRenderer();
 
   /// [model]: [d] already built (off the UI thread); [render]: the look's
   /// own without fog unless given.

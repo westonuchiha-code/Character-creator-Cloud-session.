@@ -12,6 +12,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
 import 'package:flutter/services.dart' show FontLoader;
 import 'package:path/path.dart' as p;
 import 'package:puppet_stage/clip_api.dart';
@@ -51,7 +52,7 @@ class ClipJob {
   /// The caption, drawn once (RGBA, render size), or null.
   final Uint8List? overlay;
 
-  final _renderer = Renderer();
+  final _renderer = GpuRenderer();
   final _cam = Camera();
 
   /// The camera of the last frame drawn.
@@ -533,15 +534,14 @@ Future<Uint8List> paintFrame(
   int frame = 0,
 }) async {
   place.follow(cam);
-  final rec = ui.PictureRecorder();
-  renderer.paint(
-    ui.Canvas(rec),
-    ui.Size(w.toDouble(), h.toDouble()),
+  await GpuRenderer.prepare();
+  final image = await renderer.renderImage(
     place.scene,
     cam,
     clean ? RenderOptions.clean : RenderOptions(lowRes: math.max(240, h ~/ 4)),
+    width: w,
+    height: h,
   );
-  final image = await rec.endRecording().toImage(w, h);
   final data = (await image.toByteData())!.buffer.asUint8List();
   image.dispose();
   final look = film == null ? null : FilmLook.presets[film];

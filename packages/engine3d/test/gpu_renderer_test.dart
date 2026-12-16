@@ -2,6 +2,7 @@
 // draw with the Classic renderer; with it (`flutter test
 // --enable-impeller --enable-flutter-gpu test/gpu_renderer_test.dart`)
 // its depth buffer, look and picture are checked.
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -59,12 +60,119 @@ Future<(Scene, Camera)> _scene() async {
   return (scene, cam);
 }
 
+/// How far apart two pictures are: the mean difference per channel and
+/// the share of pixels far apart.
+(double, double) _diff(Uint8List a, Uint8List b) {
+  var diff = 0, far = 0;
+  for (var i = 0; i < a.length; i += 4) {
+    var d = 0;
+    for (var k = 0; k < 3; k++) {
+      d += (a[i + k] - b[i + k]).abs();
+    }
+    diff += d;
+    if (d > 90) far++;
+  }
+  final pixels = a.length ~/ 4;
+  return (diff / pixels / 3, far / pixels);
+}
+
+/// Expects the GPU's picture of [scene] to match the Classic one's.
+Future<void> _sameAsClassic(
+  Scene scene,
+  Camera cam,
+  String what, {
+  List<RenderOptions> looks = const [
+    RenderOptions.clean,
+    RenderOptions(lowRes: 120),
+  ],
+  double mean = 12,
+  double share = 0.06,
+}) async {
+  for (final o in looks) {
+    final a = await _pixels(GpuRenderer(), scene, cam, o);
+    final b = await _pixels(Renderer(), scene, cam, o);
+    final (d, far) = _diff(a, b);
+    expect(d, lessThan(mean), reason: '$what, lowRes ${o.lowRes}: mean $d');
+    expect(far, lessThan(share), reason: '$what, lowRes ${o.lowRes}: $far');
+  }
+}
+
+/// A tube [h] tall standing on the origin, [rings] rings high.
+Mesh _tube(double r, double h, {int rings = 8, int segments = 10}) {
+  final b = MeshBuilder();
+  for (var j = 0; j <= rings; j++) {
+    for (var i = 0; i <= segments; i++) {
+      final th = i / segments * 2 * 3.14159265;
+      final x = math.cos(th), z = math.sin(th);
+      b.vertex(x * r, j * h / rings, z * r, x, 0, z, i / segments, j / rings);
+    }
+  }
+  for (var j = 0; j < rings; j++) {
+    for (var i = 0; i < segments; i++) {
+      final a = j * (segments + 1) + i, c = a + segments + 1;
+      b.triangle(a, c, a + 1);
+      b.triangle(a + 1, c, c + 1);
+    }
+  }
+  return b.build();
+}
+
+/// A skinned tube on two joints (the upper half follows the second) and
+/// a clip that bends it to and fro.
+(Node, AnimationClip) _bendingTube() {
+  const h = 1.6;
+  final mesh = _tube(0.18, h);
+  final root = Node(name: 'arm');
+  final lower = root.add(Node(name: 'lower'));
+  final upper = lower.add(Node(name: 'upper', position: Vector3(0, h / 2, 0)));
+  final n = mesh.vertexCount;
+  final joints = Uint16List(n * 4), weights = Float32List(n * 4);
+  for (var i = 0; i < n; i++) {
+    final y = mesh.positions[i * 3 + 1];
+    final w = ((y - h * 0.4) / (h * 0.2)).clamp(0.0, 1.0);
+    joints[i * 4 + 1] = 1;
+    weights[i * 4] = 1 - w;
+    weights[i * 4 + 1] = w;
+  }
+  final skinNode = root.add(
+    Node(name: 'skin', mesh: mesh, material: Surface(color: 0xFFE08040)),
+  );
+  skinNode.skin = Skin(
+    joints: [lower, upper],
+    inverseBind: [
+      Matrix4.identity(),
+      Matrix4.translation(Vector3(0, -h / 2, 0)),
+    ],
+    jointIndices: joints,
+    weights: weights,
+    mesh: mesh,
+  );
+  Float32List q(double a) {
+    final r = Quaternion.axisAngle(Vector3(0, 0, 1), a);
+    return Float32List.fromList([r.x, r.y, r.z, r.w]);
+  }
+
+  final clip = AnimationClip('bend', [
+    Channel(
+      upper,
+      AnimPath.rotation,
+      Float32List.fromList([0, 0.5, 1]),
+      Float32List.fromList([...q(0), ...q(1.2), ...q(0)]),
+    ),
+  ]);
+  return (root, clip);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('draws (on the GPU, or with the Classic renderer)', () async {
     final ok = await GpuRenderer.prepare();
     expect(GpuRenderer.available, ok);
+    // (CI runs it with REQUIRE_GPU: there it must start.)
+    if (const bool.fromEnvironment('REQUIRE_GPU')) {
+      expect(ok, isTrue, reason: '${GpuRenderer.unavailableReason}');
+    }
     expect(ok || GpuRenderer.unavailableReason != null, isTrue);
     final (scene, cam) = await _scene();
     final r = GpuRenderer();
@@ -111,6 +219,63 @@ void main() {
     expect(px[edge + 1], greaterThan(200), reason: 'green around it');
   });
 
+  test('more than 8 point lights: each lights as with Classic', () async {
+    if (!await GpuRenderer.prepare()) {
+      markTestSkipped('no Flutter GPU here');
+      return;
+    }
+    // A dark floor lit by 12 coloured lamps in a row: the last ones light
+    // it too.
+    final scene = Scene(
+      sky: 0xFF000000,
+      ambient: 0xFF101010,
+      sunColor: 0xFF000000,
+      fogNear: 50,
+      fogFar: 60,
+      lights: [
+        for (var i = 0; i < 12; i++)
+          PointLight(
+            position: Vector3(-3.3 + i * 0.6, 0.4, 0),
+            color: i.isEven ? 0xFFFF4020 : 0xFF2040FF,
+            range: 1.2,
+          ),
+      ],
+    );
+    scene.root.add(
+      Node(
+        mesh: planeMesh(8, 4, split: 16),
+        material: Surface(color: 0xFFC0C0C0),
+      ),
+    );
+    final cam = Camera(fov: 60)
+      ..position = Vector3(0, 4, 2.5)
+      ..pitch = -1.0;
+    await _sameAsClassic(scene, cam, '12 lights');
+  });
+
+  test('switched off (enabled = false): the Classic renderer draws', () async {
+    final (scene, cam) = await _scene();
+    final r = GpuRenderer();
+    GpuRenderer.enabled = false;
+    try {
+      await _pixels(r, scene, cam, RenderOptions.clean);
+      expect(r.onGpu, isFalse);
+      final img = await r.renderImage(
+        scene,
+        cam,
+        RenderOptions.clean,
+        width: 64,
+        height: 48,
+      );
+      expect(r.onGpu, isFalse);
+      img.dispose();
+    } finally {
+      GpuRenderer.enabled = true;
+    }
+    await _pixels(r, scene, cam, RenderOptions.clean);
+    expect(r.onGpu, GpuRenderer.available);
+  });
+
   test('looks like the Classic renderer', () async {
     if (!await GpuRenderer.prepare()) {
       markTestSkipped('no Flutter GPU here');
@@ -134,5 +299,415 @@ void main() {
       expect(diff / pixels / 3, lessThan(12), reason: 'lowRes ${o.lowRes}');
       expect(far / pixels, lessThan(0.06), reason: 'lowRes ${o.lowRes}');
     }
+  });
+
+  test('clear plastic: tint, cover and glint, like the Classic one', () async {
+    if (!await GpuRenderer.prepare()) {
+      markTestSkipped('no Flutter GPU here');
+      return;
+    }
+    final (scene, cam) = await _scene();
+    // A green see-through box and a glass ball in front of the others,
+    // overlapping each other.
+    scene.root
+      ..add(
+        Node(
+          mesh: boxMesh(1.2, 1.2, 0.6),
+          material: Surface(
+            color: 0xFF40E060,
+            clear: Clear.plastic,
+            doubleSided: true,
+          ),
+          position: Vector3(-0.3, 0.8, 1.2),
+        ),
+      )
+      ..add(
+        Node(
+          mesh: sphereMesh(0.45),
+          material: Surface(color: 0xFF8080FF, clear: Clear.glass),
+          position: Vector3(0.5, 0.9, 1.6),
+        ),
+      );
+    await _sameAsClassic(scene, cam, 'clear');
+    // Over a fading sky, and over none (a thumbnail's): what shows through
+    // is tinted all the same.
+    scene.skyHorizon = 0xFFC0D0E0;
+    await _sameAsClassic(scene, cam, 'clear, fading sky');
+    scene
+      ..skyHorizon = null
+      ..sky = 0x00000000;
+    await _sameAsClassic(scene, cam, 'clear, no sky');
+    scene.sky = 0xFF202020;
+    // (The box behind shows through, tinted: not the sky, not solid green.)
+    final px = await _pixels(GpuRenderer(), scene, cam, RenderOptions.clean);
+    final i = (60 * 160 + 62) * 4;
+    expect(px[i + 1], greaterThan(px[i]), reason: 'tinted green');
+  });
+
+  test('depthBias: a flat piece on a surface wins on the GPU too', () async {
+    if (!await GpuRenderer.prepare()) {
+      markTestSkipped('no Flutter GPU here');
+      return;
+    }
+    // A red patch on a grey wall, sunk 2 mm into it (as glasses into a
+    // face), seen at a slant: its bias brings it out.
+    final scene = Scene(sky: 0xFF000000, fogNear: 50, fogFar: 60);
+    final up = Quaternion.axisAngle(Vector3(1, 0, 0), 1.5708);
+    scene.root
+      ..add(
+        Node(
+          mesh: planeMesh(1, 1, split: 1),
+          material: Surface(color: 0xFFFF0000, lit: false),
+          position: Vector3(0, 0, -3.002),
+          rotation: up,
+          depthBias: 0.02,
+          sortGroup: 1,
+        ),
+      )
+      ..add(
+        Node(
+          mesh: planeMesh(4, 4, split: 1),
+          material: Surface(color: 0xFF808080, lit: false),
+          position: Vector3(0, 0, -3),
+          rotation: up,
+          sortGroup: 1,
+        ),
+      );
+    final cam = Camera(fov: 60, yaw: 1.0)..position = Vector3(2.2, 0, -1.3);
+    cam.yaw = 0.9;
+    final px = await _pixels(GpuRenderer(), scene, cam, RenderOptions.clean);
+    var red = 0;
+    for (var i = 0; i < px.length; i += 4) {
+      if (px[i] > 200 && px[i + 1] < 40) red++;
+    }
+    final classic = await _pixels(Renderer(), scene, cam, RenderOptions.clean);
+    var classicRed = 0;
+    for (var i = 0; i < classic.length; i += 4) {
+      if (classic[i] > 200 && classic[i + 1] < 40) classicRed++;
+    }
+    expect(classicRed, greaterThan(200));
+    expect(red, greaterThan(classicRed * 0.97), reason: 'the patch whole');
+    await _sameAsClassic(scene, cam, 'depthBias');
+  });
+
+  test('a skinned mesh playing a clip matches the Classic one, and its '
+      'corners go to the card only when they move', () async {
+    if (!await GpuRenderer.prepare()) {
+      markTestSkipped('no Flutter GPU here');
+      return;
+    }
+    final (arm, clip) = _bendingTube();
+    final scene = Scene(sky: 0xFF202020, fogNear: 50, fogFar: 60)
+      ..root.add(arm);
+    final cam = Camera(fov: 50)..position = Vector3(0, 0.9, 4);
+    final gpu = GpuRenderer();
+    await _pixels(gpu, scene, cam, RenderOptions.clean);
+    for (final t in [0.2, 0.45, 0.7]) {
+      final sent = gpu.vertexUploads;
+      clip.apply(t);
+      await _pixels(gpu, scene, cam, RenderOptions.clean);
+      expect(gpu.vertexUploads, sent + 1, reason: 'a new pose at $t');
+      await _sameAsClassic(scene, cam, 'skinned at $t');
+    }
+    // Held still: nothing more is sent.
+    final sent = gpu.vertexUploads;
+    for (var k = 0; k < 4; k++) {
+      await _pixels(gpu, scene, cam, RenderOptions.clean);
+    }
+    expect(gpu.vertexUploads, sent);
+    gpu.dispose();
+  });
+
+  test('renderImage: a picture of its own, like the Classic one', () async {
+    final ok = await GpuRenderer.prepare();
+    final (scene, cam) = await _scene();
+    final r = GpuRenderer();
+    Future<Uint8List> bytes(ui.Image img) async =>
+        (await img.toByteData(format: ui.ImageByteFormat.rawRgba))!.buffer
+            .asUint8List();
+    for (final o in [RenderOptions.clean, const RenderOptions(lowRes: 60)]) {
+      final img = await r.renderImage(scene, cam, o, width: 160, height: 120);
+      expect(r.onGpu, ok);
+      expect((img.width, img.height), (160, 120));
+      final gpu = await bytes(img);
+      // Pictures painted since do not change it.
+      for (var k = 0; k < 4; k++) {
+        await _pixels(r, Scene(sky: 0xFFFF00FF), cam, o);
+      }
+      expect(await bytes(img), gpu);
+      final classic = await Renderer().renderImage(
+        scene,
+        cam,
+        o,
+        width: 160,
+        height: 120,
+      );
+      final (d, far) = _diff(gpu, await bytes(classic));
+      expect(d, lessThan(12), reason: 'lowRes ${o.lowRes}');
+      expect(far, lessThan(0.06), reason: 'lowRes ${o.lowRes}');
+      img.dispose();
+      classic.dispose();
+    }
+    // A see-through background stays see-through (thumbnails).
+    scene.sky = 0x00000000;
+    final img = await r.renderImage(
+      scene,
+      cam,
+      RenderOptions.clean,
+      width: 160,
+      height: 120,
+    );
+    final px = await bytes(img);
+    expect(px[3], 0, reason: 'the corner is background');
+    img.dispose();
+    r.dispose();
+  });
+
+  test('textures: let go after clearCache, made again when drawn', () async {
+    if (!await GpuRenderer.prepare()) {
+      markTestSkipped('no Flutter GPU here');
+      return;
+    }
+    final (scene, cam) = await _scene();
+    final r = GpuRenderer();
+    final a = await _pixels(r, scene, cam, RenderOptions.clean);
+    r.clearCache();
+    final b = await _pixels(r, scene, cam, RenderOptions.clean);
+    expect(r.stats.textures, 1);
+    expect(_diff(a, b).$1, lessThan(0.5));
+    r.dispose();
+  });
+
+  // The clean look, "Dreamcast 2": what it adds to the old clean one.
+  const oldClean = RenderOptions(
+    lowRes: 0,
+    wobble: false,
+    smoothTextures: true,
+    drawDistance: 120,
+  );
+
+  test('clean look: point light worked out per pixel', () async {
+    if (!await GpuRenderer.prepare()) {
+      markTestSkipped('no Flutter GPU here');
+      return;
+    }
+    // One big square (two triangles) with a lamp close over its middle:
+    // per corner the lamp barely reaches the far corners; per pixel the
+    // middle lights up.
+    final scene = Scene(
+      sky: 0xFF000000,
+      ambient: 0xFF101010,
+      sunColor: 0xFF000000,
+      fogNear: 50,
+      fogFar: 60,
+      lights: [
+        PointLight(
+          position: Vector3(0, 0.4, 0),
+          color: 0xFFFFFFFF,
+          range: 1.5,
+          intensity: 2,
+        ),
+      ],
+    );
+    scene.root.add(
+      Node(
+        mesh: planeMesh(8, 8, split: 1),
+        material: Surface(color: 0xFFFFFFFF),
+      ),
+    );
+    final cam = Camera(fov: 50, pitch: -1.2)..position = Vector3(0, 5, 2);
+    final r = GpuRenderer();
+    final pixel = await _pixels(r, scene, cam, RenderOptions.clean);
+    final corner = await _pixels(r, scene, cam, oldClean);
+    int middle(Uint8List px) {
+      // The brightest pixel near the middle of the picture.
+      var best = 0;
+      for (var y = 40; y < 80; y++) {
+        for (var x = 60; x < 100; x++) {
+          best = math.max(best, px[(y * 160 + x) * 4]);
+        }
+      }
+      return best;
+    }
+
+    expect(middle(pixel), greaterThan(200), reason: 'a pool of light');
+    expect(middle(corner), lessThan(120), reason: 'per corner: dim');
+    r.dispose();
+  });
+
+  test('clean look: more point lights than per corner', () async {
+    if (!await GpuRenderer.prepare()) {
+      markTestSkipped('no Flutter GPU here');
+      return;
+    }
+    // A row of 40 small red lamps over a long floor, each its own pool.
+    final scene = Scene(
+      sky: 0xFF000000,
+      ambient: 0xFF000000,
+      sunColor: 0xFF000000,
+      fogNear: 500,
+      fogFar: 600,
+      lights: [
+        for (var i = 0; i < 40; i++)
+          PointLight(
+            position: Vector3(-11.7 + i * 0.6, 0.05, 0),
+            color: 0xFFFF0000,
+            range: 0.1,
+            intensity: 3,
+          ),
+      ],
+    );
+    scene.root.add(
+      Node(
+        mesh: planeMesh(25, 2, split: 100),
+        material: Surface(color: 0xFFFFFFFF),
+      ),
+    );
+    final cam = Camera(fov: 70, pitch: -math.pi / 2 + 0.001)
+      ..position = Vector3(0, 9, 0);
+    final px = await _pixels(
+      GpuRenderer(),
+      scene,
+      cam,
+      RenderOptions.clean,
+      w: 960,
+      h: 120,
+    );
+    // Lit pools along the middle row, counted from one end to the other.
+    var pools = 0, inPool = false;
+    for (var x = 0; x < 960; x++) {
+      final lit = px[(60 * 960 + x) * 4] > 60;
+      if (lit && !inPool) pools++;
+      inPool = lit;
+    }
+    expect(pools, 40);
+  });
+
+  test('clean look: far textures blend their smaller copies', () async {
+    if (!await GpuRenderer.prepare()) {
+      markTestSkipped('no Flutter GPU here');
+      return;
+    }
+    if (!GpuRenderer.mipmapsAvailable) {
+      markTestSkipped('no mip levels on this card');
+      return;
+    }
+    // A floor of one-texel red and blue checks running far away: without
+    // mip levels the far part is a speckle of red and blue; with them it
+    // settles to their mix.
+    final tex = await checkerTexture(
+      0xFFFF0000,
+      0xFF0000FF,
+      size: 64,
+      cells: 64,
+    );
+    final scene = Scene(sky: 0xFF000000, fogNear: 500, fogFar: 600);
+    scene.root.add(
+      Node(
+        mesh: planeMesh(40, 80, split: 8, tile: 0.25),
+        material: Surface(texture: tex, lit: false),
+      ),
+    );
+    final cam = Camera(fov: 60, pitch: -0.25)..position = Vector3(0, 1.5, 38);
+    final r = GpuRenderer();
+    // (The first frame starts the copy with mip levels.)
+    await r.renderImage(scene, cam, RenderOptions.clean, width: 8, height: 8);
+    (double, int) speckle(Uint8List px) {
+      // How far the top band's pixels are from an even red-blue mix.
+      var sum = 0.0, n = 0;
+      for (var y = 30; y < 50; y++) {
+        for (var x = 0; x < 160; x++) {
+          final i = (y * 160 + x) * 4;
+          if (px[i] + px[i + 2] < 60) continue;
+          sum += (px[i] - px[i + 2]).abs();
+          n++;
+        }
+      }
+      return (n == 0 ? 0 : sum / n, n);
+    }
+
+    final mipped = await _pixels(r, scene, cam, RenderOptions.clean);
+    final plain = await _pixels(r, scene, cam, oldClean);
+    expect(speckle(plain).$1, greaterThan(40), reason: 'no mips: speckled');
+    expect(speckle(mipped).$2, greaterThan(1000), reason: 'the floor seen');
+    expect(speckle(mipped).$1, lessThan(15), reason: 'mips: an even mix');
+    r.dispose();
+  });
+
+  test('clean look: smooth edges (anti-aliasing)', () async {
+    if (!await GpuRenderer.prepare()) {
+      markTestSkipped('no Flutter GPU here');
+      return;
+    }
+    if (!GpuRenderer.antiAliasAvailable) {
+      markTestSkipped('no multisampling on this card');
+      return;
+    }
+    // A white box turned on black: anti-aliased, its edges get grey steps.
+    final scene = Scene(sky: 0xFF000000, fogNear: 50, fogFar: 60);
+    scene.root.add(
+      Node(
+        mesh: boxMesh(1, 1, 1),
+        material: Surface(color: 0xFFFFFFFF, lit: false),
+        rotation: Quaternion.axisAngle(Vector3(0, 0, 1), 0.3),
+      ),
+    );
+    final cam = Camera(fov: 50)..position = Vector3(0, 0, 3);
+    int greys(Uint8List px) {
+      var n = 0;
+      for (var i = 0; i < px.length; i += 4) {
+        if (px[i] > 30 && px[i] < 225) n++;
+      }
+      return n;
+    }
+
+    final r = GpuRenderer();
+    final smooth = await _pixels(r, scene, cam, RenderOptions.clean);
+    final hard = await _pixels(r, scene, cam, oldClean);
+    expect(greys(hard), lessThan(5));
+    expect(greys(smooth), greaterThan(100));
+    // Pictures drawn apart too.
+    final img = await r.renderImage(
+      scene,
+      cam,
+      RenderOptions.clean,
+      width: 160,
+      height: 120,
+    );
+    final data = (await img.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+    img.dispose();
+    expect(greys(data.buffer.asUint8List()), greaterThan(100));
+    r.dispose();
+  });
+
+  test('crisp surfaces keep their texels in the clean look', () async {
+    if (!await GpuRenderer.prepare()) {
+      markTestSkipped('no Flutter GPU here');
+      return;
+    }
+    // A 4x4 red/blue checker filling the view: smooth, its cells blend
+    // at their borders; crisp, every pixel is pure red or blue.
+    final tex = await checkerTexture(0xFFFF0000, 0xFF0000FF, size: 4, cells: 4);
+    Future<int> blended(bool crisp) async {
+      final scene = Scene(sky: 0xFF000000, fogNear: 50, fogFar: 60);
+      scene.root.add(
+        Node(
+          mesh: planeMesh(2, 2, split: 1, tile: 2),
+          material: Surface(texture: tex, lit: false, crisp: crisp),
+          rotation: Quaternion.axisAngle(Vector3(1, 0, 0), math.pi / 2),
+        ),
+      );
+      final cam = Camera(fov: 50)..position = Vector3(0, 0, 1.6);
+      final px = await _pixels(GpuRenderer(), scene, cam, RenderOptions.clean);
+      var n = 0;
+      for (var i = 0; i < px.length; i += 4) {
+        if (px[i] > 40 && px[i + 2] > 40) n++;
+      }
+      return n;
+    }
+
+    expect(await blended(false), greaterThan(500));
+    // (Only the edges' smoothing against the black may mix.)
+    expect(await blended(true), lessThan(60));
   });
 }

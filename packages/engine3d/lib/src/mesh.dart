@@ -11,6 +11,7 @@ class Surface {
     this.doubleSided = false,
     this.fogged = true,
     this.clear,
+    this.crisp = false,
     this.name = '',
   });
 
@@ -29,6 +30,11 @@ class Surface {
   /// coloured by this surface's colour (and texture), with a little shine
   /// so its shape reads. Null: solid. See [Clear].
   Clear? clear;
+
+  /// Pixel art (painted faces, prints): its texture is drawn with its
+  /// texels as they are, unblended and without smaller copies, even in a
+  /// look with smooth textures (the graphics card's clean look).
+  bool crisp;
   String name;
 }
 

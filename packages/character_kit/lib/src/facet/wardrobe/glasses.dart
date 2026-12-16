@@ -80,6 +80,16 @@ const _Shape _shield = [
   (-1, -0.35),
 ];
 
+/// A wide rectangle: flat brow and sides, the lower corners rounded off.
+const _Shape _rectangle = [
+  (-1, 1),
+  (1, 1),
+  (1, -0.62),
+  (0.82, -1),
+  (-0.82, -1),
+  (-1, -0.62),
+];
+
 /// Where a pair of glasses is on a head. Lengths are in head heights;
 /// [halfW] and [halfH] are the lens's (frame and all).
 class _Fit {
@@ -675,6 +685,43 @@ void _paintHex(Painter p, FacetSpec s, _Colours c) {
 }
 
 // ---------------------------------------------------------------------------
+// face_thick_rectangle: big, heavy rectangular frames in thick plastic, a
+// deep brow, a solid bridge and wide straight arms, a pin at each hinge.
+
+void _buildThickRect(FacetBuilder b, FacetSpec s) {
+  final h = s.head;
+  _Fit(
+      b,
+      s,
+      halfW: math.min(h.eyeW / 2 + 0.1, 0.2),
+      halfH: h.eyeH / 2 + 0.065,
+      drop: -0.008,
+      bridge: 0.02,
+    )
+    ..frame(_rectangle, 0.05)
+    ..bridge(0.08, 0.025, mid: 0.045, tex: _extraT, into: 0.014)
+    ..arms(0.06, 0.05, 0.036, hook: 0.08);
+}
+
+void _paintThickRect(Painter p, FacetSpec s, _Colours c) {
+  p.region(_lensT);
+  p.fill(c.frame);
+  // The brow: the frame's second colour across the top (the same as the
+  // frame unless it is a two-tone pair), lit along its edge.
+  p.rect(0, 0, 16, 4.6, c.frame2);
+  p.rect(1, 0.3, 15, 1, _white, opacity: 0.3);
+  p.rect(0, 13.4, 16, 16, mixColor(c.frame, _black, 0.3));
+  p.rect(14.4, 3.2, 15.6, 4.4, _metal(c.metal, 1));
+  _paintArm(p, c.frame2, pin: c.metal);
+  p.region(_armT);
+  p.rect(0, 0, 16, 1, _white, opacity: 0.25);
+  p.region(_extraT);
+  p.fill(c.frame2);
+  p.rect(0, 0, 16, 0.8, _white, opacity: 0.3);
+  p.rect(0, 3, 16, 4, mixColor(c.frame2, _black, 0.3));
+}
+
+// ---------------------------------------------------------------------------
 // face_3d_paper (and _stripe, _stars), face_3d_rainbow: card 3D glasses,
 // folded flat: a card front with two lens windows, card arms with hooked
 // ends. The lenses are two colours (or a rainbow sheen); the card is
@@ -979,6 +1026,23 @@ final List<AccessoryPart> glassesParts = [
       ('Tortoiseshell', _Colours(0xFF3A2416, 0xFFC8862E, 0, _gold)),
       ('Black', _Colours(0xFF17171B, 0xFF2A2A30, 0, _gold)),
       ('Clear honey', _Colours(0xFFD9A441, 0xFFF2D896, 0, _gold)),
+    ],
+    channels: const [
+      ColorChannel.frame,
+      ColorChannel.frame2,
+      ColorChannel.frameMetal,
+    ],
+  ),
+  _part(
+    'face_thick_rectangle',
+    'Thick rectangle glasses',
+    _buildThickRect,
+    _paintThickRect,
+    [
+      ('Black', _Colours(0xFF141418, 0xFF141418, 0, _silver)),
+      ('Tomato, black brow', _Colours(0xFFE0402A, 0xFF141418, 0, _silver)),
+      ('Navy, cobalt brow', _Colours(0xFF1F2B8A, 0xFF2E6CF0, 0, _gold)),
+      ('Mint, plum brow', _Colours(0xFF9EE0C0, 0xFF5A2B82, 0, _gold)),
     ],
     channels: const [
       ColorChannel.frame,

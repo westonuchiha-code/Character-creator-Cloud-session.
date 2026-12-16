@@ -57,6 +57,19 @@ List<RoomPart> _ground(
   double g,
   Map<String, (RoomFinish, Uint32List)> textures,
 ) {
+  // (A terrain, terrain_build.dart, in place of the patches; paths on
+  // it.)
+  final t = d.terrain;
+  if (t != null) {
+    final parts = _terrainParts(d, t, textures);
+    final finishes = <String, RoomFinish>{};
+    _pathParts(d, finishes, parts);
+    for (final e in finishes.entries) {
+      if (e.key == 'floor') continue;
+      textures[e.key] ??= (e.value, e.value.pixels());
+    }
+    return parts;
+  }
   const c = RoomDesign.cell;
   final hw = d.widthM / 2, hd = d.depthM / 2;
   final w = d.width, dp = d.depth;
@@ -224,7 +237,23 @@ List<RoomPart> _ground(
   }
   finishes.addAll(stepFinish);
 
-  // The paths.
+  _pathParts(d, finishes, parts);
+
+  for (final e in finishes.entries) {
+    if (e.key == 'floor') continue;
+    textures[e.key] = (e.value, e.value.pixels());
+  }
+  return parts;
+}
+
+/// Each path of [d] as a part in [parts] (its finish added to
+/// [finishes]).
+void _pathParts(
+  RoomDesign d,
+  Map<String, RoomFinish> finishes,
+  List<RoomPart> parts,
+) {
+  const c = RoomDesign.cell;
   for (final p in d.paths) {
     final m = groundMaterial(d, p.ground);
     final f = finishes[m] ??= _groundOr(d, p.ground);
@@ -251,12 +280,6 @@ List<RoomPart> _ground(
       ),
     );
   }
-
-  for (final e in finishes.entries) {
-    if (e.key == 'floor') continue;
-    textures[e.key] = (e.value, e.value.pixels());
-  }
-  return parts;
 }
 
 /// Path [p] of [d] as a strip lying on the ground (null: too short):

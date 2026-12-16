@@ -355,11 +355,9 @@ FacetGlbInfo? exportEquipmentGlbInfo(
       }
       final big = n > 65535;
       final ind = big
-          ? Uint32List.fromList([for (var i = 0; i < n; i++) i])
-                .buffer
+          ? Uint32List.fromList([for (var i = 0; i < n; i++) i]).buffer
                 .asUint8List()
-          : Uint16List.fromList([for (var i = 0; i < n; i++) i])
-                .buffer
+          : Uint16List.fromList([for (var i = 0; i < n; i++) i]).buffer
                 .asUint8List();
       primitives.add({
         'attributes': {
@@ -428,6 +426,8 @@ FacetGlbInfo? exportEquipmentGlbInfo(
     // (three.js gives the file's own extras back as gltf.userData.)
     'extras': {
       'equipment': name,
+      'kind': 'equipment',
+      'look': model.look.name,
       'slot': slot.name,
       'part': a.id,
       'attach': attach,
@@ -458,7 +458,10 @@ FacetGlbInfo? exportEquipmentGlbInfo(
       'clear': ?(tint == null ? null : s.clear[slot.name]),
       'triangles': triangles,
       'vertices': vertices,
-      'textureSize': [cw, ch],
+      'textureSize': math.max(cw, ch),
+      'textureSizes': {
+        'equipment': [cw, ch],
+      },
       'textureFilter': model.look.nearest ? 'nearest' : 'linear',
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
       ...(ExportBox()..addBox([...lo, ...hi])).toJson(),

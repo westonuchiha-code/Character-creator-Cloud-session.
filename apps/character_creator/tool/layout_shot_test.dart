@@ -122,6 +122,9 @@ void main() {
         ),
         SubjectKind.items => tester.state<ItemHomeState>(find.byType(ItemHome)),
         SubjectKind.cars => tester.state<CarHomeState>(find.byType(CarHome)),
+        SubjectKind.monsters => tester.state<MonsterHomeState>(
+          find.byType(MonsterHome),
+        ),
         SubjectKind.character => tester.state<CreatorHomeState>(
           find.byType(CreatorHome),
         ),

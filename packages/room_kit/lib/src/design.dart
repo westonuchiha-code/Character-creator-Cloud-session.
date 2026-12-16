@@ -7,11 +7,14 @@
 /// front (+z). Cell (0, 0) is the back left corner.
 library;
 
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'ground.dart';
+import 'terrain.dart';
 
 export 'ground.dart';
+export 'terrain.dart';
 
 /// The four walls. [inward] is the way the wall's inside faces.
 enum RoomWall {
@@ -428,6 +431,8 @@ class RoomItem {
 /// [state] flags it is drawn by ("on" for a light, "open" for a
 /// container, "alt" for a swapped look), its [links] to other things,
 /// what it holds ([contents]) and what it says ([text]: a sign, a note).
+/// An item made in the Item Creator carries its whole design ([item]:
+/// the item's JSON) and a type of [itemObjectType]'s (room_items.dart).
 class PlacedObject {
   const PlacedObject({
     required this.id,
@@ -444,8 +449,13 @@ class PlacedObject {
     this.text,
     this.level = 0,
     this.colourway,
+    this.item,
   });
   final String id, type;
+
+  /// An Item Creator item's design (its JSON, kind `item`; null: one of
+  /// the catalogue's objects).
+  final Map<String, Object?>? item;
   final int x, z, turn;
 
   /// Its colourway's id (colourways.dart: [colourwaysOf] its type; null:
@@ -509,6 +519,7 @@ class PlacedObject {
     String? Function()? text,
     int? level,
     String? Function()? colourway,
+    Map<String, Object?>? Function()? item,
   }) => PlacedObject(
     id: id ?? this.id,
     type: type ?? this.type,
@@ -524,6 +535,7 @@ class PlacedObject {
     text: text == null ? this.text : text(),
     level: level ?? this.level,
     colourway: colourway == null ? this.colourway : colourway(),
+    item: item == null ? this.item : item(),
   );
 
   PlacedObject withState(String key, Object? value) =>
@@ -544,6 +556,7 @@ class PlacedObject {
     if (text != null) 'text': text,
     if (level != 0) 'level': level,
     if (colourway != null) 'colourway': colourway,
+    if (item != null) 'item': item,
   };
 
   /// Reads an object back: version 2 (`state` its value, `flags`) or
@@ -582,6 +595,9 @@ class PlacedObject {
       text: j['text'] is String ? j['text'] as String : null,
       level: j['level'] == 1 ? 1 : 0,
       colourway: j['colourway'] is String ? j['colourway'] as String : null,
+      item: j['item'] is Map
+          ? {for (final e in (j['item'] as Map).entries) '${e.key}': e.value}
+          : null,
     );
   }
 
@@ -601,7 +617,8 @@ class PlacedObject {
       _listEq(other.contents, contents) &&
       other.text == text &&
       other.level == level &&
-      other.colourway == colourway;
+      other.colourway == colourway &&
+      _itemEq(other.item, item);
 
   @override
   int get hashCode => Object.hash(
@@ -621,8 +638,13 @@ class PlacedObject {
     text,
     level,
     colourway,
+    item == null ? null : jsonEncode(item),
   );
 }
+
+bool _itemEq(Map<String, Object?>? a, Map<String, Object?>? b) =>
+    identical(a, b) ||
+    (a != null && b != null && jsonEncode(a) == jsonEncode(b));
 
 bool _listEq<T>(List<T> a, List<T> b) {
   if (a.length != b.length) return false;
@@ -649,7 +671,9 @@ bool _mapEq(Map<String, Object?> a, Map<String, Object?> b) {
 /// and decks one level up ([decks]: mezzanines, with stairs and ramps).
 /// Version 4 adds outdoor ground: patches of other ground, raised, sunk
 /// or sloped ([areas]), and paths ([paths]); an outdoor area can be
-/// bigger ([maxOutdoorSize]).
+/// bigger ([maxOutdoorSize]). Version 5 adds the sculpted [terrain]
+/// (terrain.dart): outdoors, a height field painted with blended grounds
+/// in place of the patches.
 class RoomDesign {
   const RoomDesign({
     required this.name,
@@ -668,15 +692,17 @@ class RoomDesign {
     this.decks = const [],
     this.areas = const [],
     this.paths = const [],
+    this.terrain,
   });
 
-  /// The Asset Locker kind, and the file format's version (4: `areas`
+  /// The Asset Locker kind, and the file format's version (5:
+  /// `terrain`; 4: `areas`
   /// and `paths`, outdoor ground; 3: `plan`,
   /// `outdoor`, `fence`, `sky`, `decks`, openings' `line` and objects'
   /// `level`; 2: objects' `state` is a value, with `flags`, `links`,
   /// `contents` and `text`; doors can be `locked`. Versions 1 to 3
   /// still read.)
-  static const kind = 'room', version = 4;
+  static const kind = 'room', version = 5;
 
   /// Metres a cell.
   static const cell = 0.5;
@@ -740,6 +766,10 @@ class RoomDesign {
   /// on top, and paths over them.
   final List<GroundArea> areas;
   final List<RoomPath> paths;
+
+  /// The sculpted, painted ground (outdoors; null: flat ground with
+  /// [areas]). With a terrain the area has no patches.
+  final RoomTerrain? terrain;
 
   /// Metres across and deep.
   double get widthM => width * cell;
@@ -885,6 +915,7 @@ class RoomDesign {
     List<RoomDeck>? decks,
     List<GroundArea>? areas,
     List<RoomPath>? paths,
+    RoomTerrain? Function()? terrain,
   }) => RoomDesign(
     name: name ?? this.name,
     width: width ?? this.width,
@@ -902,6 +933,7 @@ class RoomDesign {
     decks: decks ?? this.decks,
     areas: areas ?? this.areas,
     paths: paths ?? this.paths,
+    terrain: terrain == null ? this.terrain : terrain(),
   );
 
   /// [o] in place of the object with its id.
@@ -947,6 +979,7 @@ class RoomDesign {
     if (decks.isNotEmpty) 'decks': [for (final k in decks) k.toJson()],
     if (areas.isNotEmpty) 'areas': [for (final a in areas) a.toJson()],
     if (paths.isNotEmpty) 'paths': [for (final p in paths) p.toJson()],
+    if (terrain != null) 'terrain': terrain!.toJson(),
   };
 
   /// Reads a room back (null: not a room).
@@ -1005,6 +1038,7 @@ class RoomDesign {
         if (j['paths'] is List)
           for (final p in j['paths'] as List) ?RoomPath.fromJson(p),
       ],
+      terrain: outdoor ? RoomTerrain.fromJson(j['terrain']) : null,
     );
   }
 
@@ -1027,7 +1061,8 @@ class RoomDesign {
       other.sky == sky &&
       _listEq(other.decks, decks) &&
       _listEq(other.areas, areas) &&
-      _listEq(other.paths, paths);
+      _listEq(other.paths, paths) &&
+      other.terrain == terrain;
 
   @override
   int get hashCode => Object.hash(
@@ -1047,6 +1082,7 @@ class RoomDesign {
     Object.hashAll(decks),
     Object.hashAll(areas),
     Object.hashAll(paths),
+    terrain,
   );
 }
 

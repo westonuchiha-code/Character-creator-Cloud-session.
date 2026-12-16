@@ -16,8 +16,10 @@ import 'moves/moves.dart';
 import 'moves/moves_jrpg.dart' show jrpgLimit;
 import 'moves/moves_limit.dart' show limitEvents;
 import 'moves/moves_more.dart' show jumpTimings;
-import 'moves/moves_remix.dart' show fieldHands, fieldRoot, fieldRootTurn;
-import 'moves/moves_vape.dart' show castPointOffset, mouthOffset, vapeEvents, vapeTiming;
+import 'moves/moves_remix.dart'
+    show battleRoot, battleRootTurn, fieldHands, fieldRoot, fieldRootTurn;
+import 'moves/moves_vape.dart'
+    show castPointOffset, mouthOffset, vapeEvents, vapeTiming;
 import 'moves/rig.dart';
 
 /// Keys per second in the baked clips.
@@ -37,6 +39,7 @@ ClipUse _f(String group) => (scene: 'field', group: group);
 final Map<String, ClipUse> gameClips = {
   // ---- battle
   gearStanceId: _b('showcase'),
+  'battleEnter': _b('enter'),
   'battleIdle': _b('idle'),
   'battleIdleHigh': _b('idle'),
   'battleIdleEase': _b('idle'),
@@ -45,6 +48,8 @@ final Map<String, ClipUse> gameClips = {
   'idleScratch': _b('idle'),
   'idleTwoStep': _b('idle'),
   'swordStance': _b('idle'),
+  'stepForward': _b('step'),
+  'stepBack': _b('step'),
   'attack': _b('attack'),
   'special': _b('attack'),
   'swordCut': _b('attack'),
@@ -53,12 +58,14 @@ final Map<String, ClipUse> gameClips = {
   'castMagic': _b('magic'),
   'defendMagic': _b('magic'),
   'heal': _b('magic'),
+  'castChant': _b('magic'),
   // (vape magic: a vape wand's export only)
   'vapeCast': _b('magic'),
   'vapeCastBig': _b('magic'),
   'vapeHeal': _b('magic'),
   'vapeSummon': _b('summon'),
   'throwItem': _b('item'),
+  'useItem': _b('item'),
   'hit': _b('damage'),
   'hitHeavy': _b('damage'),
   'hurt': _b('damage'),
@@ -87,6 +94,8 @@ final Map<String, ClipUse> gameClips = {
   'koLying': _b('down'),
   'dead': _b('down'),
   'revive': _b('down'),
+  'flee': _b('flee'),
+  'fleeRun': _b('flee'),
   // ---- field
   'selectIdle': _f('idle'),
   'idle': _f('idle'),
@@ -247,7 +256,7 @@ FacetClip bakeGlbClip(
   var turn = 0.0;
   // A field move that moves the root: the feet, frame by frame, to time
   // the floor going by under a planted foot.
-  final rootKind = fieldRoot[id];
+  final rootKind = fieldRoot[id] ?? battleRoot[id];
   final handsAt = fieldHands[id];
   final feet = <String, List<Vector3>>{};
   final hands = <String, List<Vector3>>{};
@@ -369,7 +378,8 @@ FacetClip bakeGlbClip(
           _r(hips[(n - 1) * 3] - hips[0]),
           _r(hips[(n - 1) * 3 + 2] - hips[2]),
         ],
-      if (rootKind == 'end') 'rootTurnDegrees': fieldRootTurn[id] ?? 0,
+      if (rootKind == 'end')
+        'rootTurnDegrees': fieldRootTurn[id] ?? battleRootTurn[id] ?? 0,
       // Sideways: `rootSpeed` along `rootDir` ([x, z], +X her left); a
       // ladder: `rootClimb` (m/s up), timed off a foot on a rung; a ledge:
       // where she stands at the end, `rootOffset` and `rootRise` (up).

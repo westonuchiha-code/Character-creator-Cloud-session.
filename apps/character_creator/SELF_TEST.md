@@ -80,7 +80,8 @@ These work with or without the self-test (also for normal use).
 | `CREATOR_SERIAL=1` | 0 | Character textures and option pictures take turns, never at the same time |
 | `CREATOR_MERGE=0` | 1 | Triangles drawn strictly in depth order (the old way: about 3 times more draw calls) |
 | `CREATOR_TEXCACHE=0` | 1 | Every texture uploaded anew (no reuse of identical pictures) |
-| `CREATOR_GENTLE=1` | 0 | Start in Gentle graphics (serial, one upload at a time, slower pictures) |
+| `CREATOR_GENTLE=1` | 0 | Start in Gentle graphics (the Classic renderer, serial, one upload at a time, slower pictures) |
+| `CREATOR_GPU=0` | 1 | Draw with the Classic renderer, never the graphics card one (GpuRenderer) |
 
 The log's `toggles:` line shows which ones were in effect.
 

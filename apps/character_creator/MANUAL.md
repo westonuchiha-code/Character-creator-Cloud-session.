@@ -1,0 +1,1073 @@
+# Character Creator: User Manual
+
+This manual explains what the Character Creator app can do and how to use it.
+It covers every creator inside the app. It describes the app as it is built
+today. When a creator changes, its section here changes too.
+
+For the exact file formats a game reads, see `EXPORTS.md`. This manual only
+says what each file is for.
+
+## Contents
+
+1. [What each creator makes](#1-what-each-creator-makes)
+2. [The screen](#2-the-screen)
+3. [Controls](#3-controls)
+4. [The Start menu](#4-the-start-menu)
+5. [Character Creator](#5-character-creator)
+   - [Start: origins and cast](#start-origins-and-cast)
+   - [Body](#body)
+   - [Face](#face)
+   - [Hair](#hair)
+   - [Clothes](#clothes)
+   - [Outfits](#outfits)
+   - [Extras](#extras)
+   - [Jewels](#jewels)
+   - [Prints](#prints)
+   - [Gear](#gear)
+   - [Moves and poses](#moves-and-poses)
+   - [Painting your own print](#painting-your-own-print)
+6. [Weapon Creator](#6-weapon-creator)
+7. [Ride Creator](#7-ride-creator)
+8. [Vehicle Creator](#8-vehicle-creator)
+9. [Car Creator](#9-car-creator)
+10. [Item Creator](#10-item-creator)
+11. [Room Creator](#11-room-creator)
+   - [Terrain (outdoor land)](#terrain-outdoor-land)
+12. [Monster Creator](#12-monster-creator)
+13. [Effects](#13-effects)
+14. [Portraits and the Poster maker](#14-portraits-and-the-poster-maker)
+15. [Game pack](#15-game-pack)
+16. [Saving, loading and the Asset Locker](#16-saving-loading-and-the-asset-locker)
+17. [Exports: what files you get](#17-exports-what-files-you-get)
+18. [Settings and looks](#18-settings-and-looks)
+19. [Triangle budgets](#19-triangle-budgets)
+20. [If something goes wrong](#20-if-something-goes-wrong)
+21. [Keeping this manual up to date](#21-keeping-this-manual-up-to-date)
+
+---
+
+## 1. What each creator makes
+
+All creators are inside the one app. Open them from the Start menu.
+
+| Creator | What it makes | Saved as | Main export |
+|---|---|---|---|
+| Character Creator | People: body, face, hair, clothes, jewels, prints, gear | `character` | `.glb` with moves, `.png`, portraits |
+| Weapon Creator | Swords, shields and vape wands, built from parts | `weapon` | `.glb`, inventory icon |
+| Ride Creator | Skateboards | `ride` | `.glb` |
+| Vehicle Creator | Karts, cars, monster trucks and boats (toy-like, mix and match) | `vehicle` | `.glb` + `.vehicle.json` |
+| Car Creator | Detailed road cars (nine bodies) with tuning parts | `car` | `.glb` |
+| Item Creator | Potions and drinks, keys, coins, gems, books, boxes, spiky balls, orbs, mushrooms | `item` | `.glb` + `.item.json`, inventory icon |
+| Room Creator | Rooms, yards, big spaces and sculpted outdoor land, with furniture and logic | `room` | `.glb` (+ the room design) |
+| Monster Creator | Monsters on their own skeleton (spider, bat) | `monster` | `.glb` with moves |
+| Effects | Battle and magic effects, smoke, status loops, emote bubbles | (pictures) | `.png` sheet + `.vfx.json` |
+| Poster maker | Posters of characters and cars | (picture) | `.png` in the Asset Locker |
+| Game pack | One folder with many saved things for a game | (folder) | `pack.json` + files |
+
+Every creator saves to this device and to the **Asset Locker**, the shared
+library all the apps in the suite use (see section 16).
+
+---
+
+## 2. The screen
+
+Every creator uses the same screen:
+
+- **Top bar:** the categories (Body, Face, Hair...). Under it, the pages of
+  the category you are on.
+- **Left side:** the page's rows. Each row is one setting.
+- **Right side:** the live 3D preview. The name plate sits under it. Tap the
+  name to change it.
+- **Top left of the preview:** how many triangles the model uses against its
+  budget ("1,240 / 1,500 triangles"). It turns pink when over the budget.
+- **Bottom:** the button prompts. They show your controller's own symbols, or
+  keyboard keys. They hide while you use touch.
+
+The screen fits itself to a TV or PC, the Retroid Pocket, or a phone. On a
+big screen everything is drawn larger so it can be read from the sofa.
+
+### Rows
+
+A page is a list of rows, like a console menu.
+
+- **Choice row** (`Top ◀ Hoodie ▶ 4/31`): left and right step through the
+  choices on the spot. A opens a grid of pictures of *your* model wearing
+  each choice. Moving the cursor in the grid shows it on the big model. A
+  picks it. B goes back to how it was.
+- **Colour row** (`Colour ◀ ■ Cobalt ▶`): left and right step through
+  swatches. The grid's first cell, "Custom colour…", lets you mix your own
+  with Hue, Colour and Brightness (and a Hex code).
+- **Number row:** a slider in steps.
+- **On/off row:** a switch.
+- **Action row:** does one thing when you press A (for example "Randomise
+  everything").
+- **Notes:** grey lines that explain why something can't be changed right
+  now.
+
+A choice that would not fit is greyed out with a short reason (for example
+"Too bulky with this jacket"). Left and right step over it, so a row never
+gets stuck.
+
+Each page remembers which row you were on.
+
+### Camera
+
+Each page moves the camera to what it changes: eyes close up, hair from
+behind, shoes from low down, and so on.
+
+- Drag to turn, pinch or scroll to zoom, two fingers or right-drag to move up
+  and down.
+- The buttons on the preview give the next camera shot, and the page's own
+  view again.
+- The Start menu's View page has a Camera row to pick a shot.
+
+### Randomise, undo
+
+- **Shuffle** (X, or R on the keyboard) randomises just this page or
+  category.
+- **Randomise everything** is in the Start menu (and Shift+R).
+- **Undo / Redo** are in the Start menu (and Ctrl+Z / Ctrl+Y). On a touch
+  screen there is also an Undo button.
+
+---
+
+## 3. Controls
+
+The whole app works with a controller alone, with a keyboard and mouse, or
+with touch alone. The prompts at the bottom follow whatever you used last.
+
+### Controller (and the matching keys)
+
+| Button | Key | What it does |
+|---|---|---|
+| D-pad up / down | ↑ ↓ | Move up and down the list |
+| D-pad left / right | ← → | Change the value on the spot |
+| A | Enter | Open all the choices (a grid of pictures); choose there |
+| B | Esc | Back / cancel |
+| LB / RB | Q / E (or `[` `]`) | Pages of this category |
+| LT / RT | Z / C (or Page Up / Page Down) | Categories |
+| X | R | Shuffle this page |
+| Y | A D W S | Camera mode: the d-pad turns, the triggers zoom |
+| Left stick | | Up and down zoom, left and right turn |
+| Right stick | | Turns and tilts the camera |
+| R3 (click right stick) | V | Next camera shot |
+| L3 (click left stick) | Home | Back to this page's camera shot |
+| Start | M | The Start menu |
+| Select | F12 | Screenshot, from anywhere |
+| | H or F1 | The controls help screen |
+
+Only the d-pad moves through rows. The left stick moves the camera.
+
+**Camera mode (Y)** is for pads with no right stick, like the Retroid
+Pocket Classic. The d-pad turns and tilts, the triggers zoom, A goes to the
+next shot, X starts or stops the spin (where there is one), B is done.
+
+### Keyboard only
+
+- Ctrl+Z undo, Ctrl+Y (or Ctrl+Shift+Z) redo, Ctrl+S save.
+- Shift+R randomises everything.
+- A / D turn the model, W / S zoom.
+- F11 switches full screen on the PC.
+
+### Touch
+
+- Tap a row's arrows (they are big, at least 48 dp) to step it.
+- Tap a row's value to open its grid.
+- Drag the preview to turn it, pinch to zoom, two fingers to move.
+- Three big buttons: Menu, next camera shot, and Shuffle (plus Undo).
+
+### Typing names with a controller
+
+An on-screen keyboard opens: the d-pad moves, A types, X rubs out, Y adds a
+space, Select changes case, Start is done, B cancels. A real keyboard or a
+phone gets a normal text box.
+
+### Screenshots
+
+Select (or F12) saves exactly what is on screen as a PNG. On Windows it goes
+to `%USERPROFILE%\Projects\Screenshots\character-creator`; elsewhere to a
+Screenshots folder in the app's documents. A white flash and a "Screenshot
+saved" note confirm it.
+
+---
+
+## 4. The Start menu
+
+Press **Start** (or **M**, or tap Menu). The menu has four pages. LB/RB flip
+pages; up and down move (and run on to the next page); A chooses; left and
+right change a setting on the spot; B or Start closes.
+
+**Page 1 (the creator's name: Character, Ride, Weapon...)**
+
+- **Resume**: close the menu.
+- **Undo / Redo** (when there is something to undo or redo).
+- **Load ...** (in every creator except the character): the ready-made
+  designs and your saves, as pictures.
+- **Walk around** (Room Creator only): walk a character through the room.
+- **Name**: rename what you are making.
+- **Randomise everything**.
+- **The other creators:** Character Creator, Ride Creator, Weapon Creator,
+  Room Creator, Vehicle Creator, Item Creator, Car Creator, Monster Creator.
+  Switching keeps each creator's work, undo history, page and camera, so you
+  can come back to it.
+- **Effects**: the effects library (section 13).
+- **Poster maker** and **Game pack** (from the Character Creator).
+
+**Page 2: Save**
+
+- **Save ...**: saves on this device and to the Asset Locker.
+- **My saves**: what you saved on this device, with pictures.
+- **Load from Asset Locker**.
+- **Export** rows (which ones depends on the creator; see section 17).
+- **Make portraits (every emotion)** (characters).
+- **Make inventory icon** (weapons and items).
+
+**Page 3: View**
+
+- **Look**: PS1, 360, 480, 720, 1080 or Clean (section 18).
+- **Backdrop**: what stands behind the model (14 to pick from).
+- **Camera**: the shot.
+- **Text size**: Normal, Large, Larger, Largest.
+- **Moves and poses** (characters): jumps to the Moves category.
+
+**Page 4: More**
+
+- **Controls**: the help screen.
+- **Settings** (section 18).
+- **About**.
+
+---
+
+## 5. Character Creator
+
+Makes people. Each part fits every body, from children to tall adults.
+
+Categories, left to right: **Start, Body, Face, Hair, Clothes, Outfits,
+Extras, Jewels, Prints, Gear, Moves.**
+
+### Start: origins and cast
+
+The **Origins** page is where you begin.
+
+- **Name**: type the character's name.
+- **My characters**: your saved characters (shown once you have one).
+- **Origin**: start from a ready-made character: Juno, Kei, Bo, or one of
+  nine random "Rookies". Then change anything.
+- **Cast**: ready-made characters, each styled after a soda, a sweet or a
+  big supermarket chain (Cola, Lima, Root, Ginger, Grape and many more; 66
+  at the time of writing). Pick one, then change anything.
+- **Randomise everything**.
+
+### Body
+
+- **Type**: the body type (adult and child bodies), plus the skin rows.
+- **Shape**: five proportions in percent: **Height, Head, Legs,
+  Shoulders, Build**. Under "Part by part" are ten finer sliders, neck down
+  to feet (-10 to +10; 0 is the body type's own). "Parts as measured" resets
+  the fine sliders; "As measured" resets everything. While the cursor is on
+  Height, a ruler stands beside the character (for example `1.56 m · 5'1"`).
+  The camera does not move when you change Height, so you really see the
+  character grow or shrink.
+- **Skin**: **Skin tone**, **Fantasy skin** (pinks, mints, blues...), and
+  **Blush** (or "From the skin").
+
+### Face
+
+Pages: **Faces, Eyes, Brows, Nose, Mouth, Beard, Marks, Shape, Mood.**
+
+- **Faces**: a whole face in one go (Plain, Bright, Doll, Sharp, Soft,
+  Stern, Sleepy, Wide-set, Small, Big grin, Long, Round, Fang kid, Bushy).
+  Colours, marks and beard stay as they are. Under "Part by part" you can
+  pick eyes and lips straight away.
+- **Eyes**: eye shape, eye layout (two, one centred, or three), highlights,
+  pupils, under-the-eye marks, iris colour. **Position**: up/down, spacing,
+  rotate, size. A **Third eye** has its own shape, colour and pupil. Lashes:
+  on/off, lash style and colour.
+- **Brows**: style (also one brow over both eyes, or two meeting), colour
+  (or the hair colour), thickness, and position.
+- **Nose**: style, width, and position.
+- **Mouth**: style, lips and lip colour, and position.
+- **Beard**: style and beard colour.
+- **Marks**: freckles, blush and face paint (up to 6 marks at once: A puts
+  one on or takes it off), with paint and accent colours.
+- **Shape**: jaw, chin, ears showing, ear size.
+- **Mood**: shows the face in any of 84 moods (joy, anger, crying,
+  surprise, smug, wink, pout, sleepy and many more), with a **Strength**
+  slider, **Talk (lip sync)**, **Blink**, and the lip-sync **mouth shapes**
+  held still. *Moods only show in the preview; they are not saved with the
+  character.*
+
+Many face rows explain themselves when a part is off ("No mouth: nothing to
+place").
+
+### Hair
+
+- **Style**: every hairstyle, Bald first. The camera swings round so you see
+  the back.
+- **Colour**: a hair **Colourway** (colour, shine and roots together), or
+  "Mix your own" with **Hue, Colour, Light**. Then the shine colour
+  (or None) and **roots** (or No roots).
+
+### Clothes
+
+Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
+
+- Each page picks the piece, then its **Colourway** and colours.
+- Colours set here change only that piece: the shorts' colour no longer
+  changes the shoes.
+- **Finish**: how the cloth is drawn: Painted (flat), Photo (a photo
+  texture), or Redraw.
+- **Reset colours** and **Use these on the whole outfit** copy or clear
+  colours.
+- **Jacket**: a jacket goes over the top, which stays on underneath.
+  - **Worn open** shows the top in the gap; zipped up hides it.
+  - Some tops are too bulky to show under an open jacket; a note says so.
+  - The **clear plastic jacket** has its own **Plastic** tint and a
+    **Ready-made** pairing of tint and trims. The top shows through it.
+
+### Outfits
+
+- **Looks** and **Street JP**: a whole outfit in one go (top, bottoms,
+  shoes and colours).
+
+### Extras
+
+- **Hats**, **Glasses**, **Masks**. Glasses and masks share the face, so
+  only one at a time.
+- Glasses lenses can be **see-through**: clear plastic or glass, in a tint.
+- Each piece has colour rows. "Made of" can switch a part to a clear
+  material.
+
+### Jewels
+
+Pages: **Neck, Own chains, Ears, Wrists, Rings, Bags, Belts, Hair.**
+
+- **Neck**: ready-made necklace sets.
+- **Own chains**: build up to 5 layered necklaces of your own, link by
+  link: **Chain, Length, Thickness, Metal, Pendant**, and their colours.
+  "Take this one off" removes one.
+- **Ears**: earrings. Long hair can cover the ears.
+- **Wrists, Rings, Bags, Belts** (belts and straps).
+- **Hair**: hair jewels (cuffs, beads, shells). They only show on locs and
+  braids.
+
+### Prints
+
+Pages: **Chest, Words, Back, Sleeve, All over, Treatment.** Prints go on
+the top.
+
+- **Chest**: a chest print picture, a word, or **Paint your own**.
+- **Words**: a team word across the chest (COMETS, ROOKIES, NIGHT SHIFT...)
+  or your own word.
+- **Back**: a back print, or **Name and number** (you type both). Paint your
+  own works here too.
+- **Sleeve**: a print running down both sleeves.
+- **All over**: a pattern over the whole top, sleeves too.
+- **Treatment**: what was done to the tee (distressed, tie-dye in the Accent
+  colour...).
+- If a jacket covers the print, the page says so and offers **Open the
+  jacket** or **Take the jacket off**.
+
+### Gear
+
+One page: **Weapons**. What the character carries in the preview:
+
+- **Right hand**: a sword or a vape wand.
+- **Left arm**: a shield, **or** **Left hand**: a second sword (never both).
+- Each has a colours row for the built-in designs.
+- Pick from the built-ins, your Weapon Creator saves, or **From the Asset
+  Locker…**.
+
+The gear is saved with the character. The preview plays a battle stance with
+the gear. Moves change to suit what is held (one sword, two swords, sword
+and shield, or a vape wand).
+
+### Moves and poses
+
+The **Moves** category has two pages. *Neither is saved with the
+character: they only change how it is shown.*
+
+- **Moves**: a row per group. Left and right play the next move at once; A
+  opens the group as a list. Groups: Standing, Actions, the JRPG battle
+  groups (idle, attack and magic, enter and flee, damage, knocked back, guard
+  and dodge, summon, confused, status, victory), JRPG down, JRPG limit
+  breaks, JRPG world, the JRPG field groups (turn; step, strafe and push;
+  jump back and fall; sit and get up; items; ladder and ledge; door and hand
+  over), Grooves and Hip hop steps.
+  With gear held, moves that don't suit it are marked with a hand icon: the
+  gear is put away while they play.
+- **Pose**: the pose used for the saved picture and the exported `.png`
+  ("As on stage", or a list of portrait poses).
+
+All the game moves go into the exported `.glb` (section 17).
+
+### Painting your own print
+
+"Paint your own" (chest or back print, and a skateboard's deck) opens the
+**Paint** page: a template the real size of the texture, with the model
+beside it changing as you paint.
+
+- Tools: **Paint, Move, Eyedropper, Mirror left and right, Fill the whole
+  page, Wipe the page**, brush **Size** (Smaller / Bigger), two colours with
+  **Swap**, a **Palette**.
+- **Load art from the Locker** and **Save a copy to the Locker** (Asset
+  Locker: Sprites).
+- Undo and redo. Leaving asks: Use it, Leave without it, or Keep painting.
+- Works with fingers, a mouse or a controller.
+
+---
+
+## 6. Weapon Creator
+
+Makes weapons from parts. Any blade fits any guard, grip and pommel.
+
+**Type** (first category): **Blades, Shields or Wands** (vape wands).
+Picking a type starts from its first ready-made design. Ready-made ones are
+in **Load sword or shield** (Start menu, page 1).
+
+Then one category per part:
+
+- **Sword:** Blade, Guard, Grip, Pommel. Longer grips take two hands.
+- **Shield:** Shape, Face, Rim, Boss, Extras (any number of extras at once).
+  Tall shapes hang point down on the arm.
+- **Vape wand:** Body (the battery), Cartridge, Mouthpiece, Buttons, Port,
+  Screen, Details.
+
+Each part has up to three pages:
+
+- **Style**: which part, and its style choices.
+- **Adjust**: its sizes (length, width...). "Back to how it was made"
+  resets them.
+- **Colour**: what it is made of: As made, one of the colourway's colours
+  (Main, Second, Metal, Wrap, Jewel), or a material of its own (Steel, Gold,
+  Bronze, Bone, Obsidian, Wood...). A **Colourway (all parts)** row recolours
+  the whole weapon.
+
+Camera shots: Whole weapon, Flat side, Edge on, From above. In camera mode X
+switches the turntable spin on or off.
+
+Saving: Asset Locker Presets (kind `weapon`). Exports: `.glb`, `.png`, and
+**Make inventory icon** (a small menu picture, to the Locker's Pictures).
+
+The character carries weapons from its **Gear** page.
+
+---
+
+## 7. Ride Creator
+
+Makes skateboards (the only ride type so far).
+
+Categories and pages:
+
+- **Deck**: Shape (deck shape), Material (and plies), Wear.
+- **Graphic**: Art (the deck graphic, or **Paint your deck**; "On the top
+  too" shows it where there is no grip) and Word (words go with the "Big
+  type" graphic).
+- **Grip**: Tape (grip tape) and Bolts.
+- **Trucks**: Kind, Width, Finish, Risers (riser pads).
+- **Wheels**: Kind (size), Compound, Colours.
+- **Extras**: Add-ons (on the deck, on the trucks; any number at once) and
+  **Stickers**: add stickers, a word of your own as a sticker, then move
+  each one **Across**, **Along**, **Size**, **Turn**, **Mirrored**, or take
+  it off. "The ride is full" means no more fit.
+- **Colours**: every colour of the board, and colourways.
+
+Camera shots: Whole ride, Top, Underside.
+
+Saving: Asset Locker Presets (kind `ride`). Export: `.glb` and `.png`.
+
+Not yet: a character standing on the board, bikes and scooters.
+
+---
+
+## 8. Vehicle Creator
+
+Makes toy-like vehicles from mix-and-match parts. Any body goes on any
+chassis.
+
+- **Chassis**: Chassis (Kart frame, Car, Monster truck, Boat hull), Wheels
+  (rims, tread, rim and tyre colours; a boat has none), Motor.
+- **Body**: Kart shell, Sports car, Pickup, Van, Bug, Speedboat, Cabin boat,
+  Monster shell, Hover-kart, Arcade pod.
+- **Cockpit**: Seats and Steering (and a screen, unless the body has its own
+  glass).
+- **Front**: bumper and headlights.
+- **Back**: spoiler, exhaust, bumper, taillights.
+- **Top**: roof rack (needs a flat roof), antenna and flag.
+- **Paint**: Colourway, Stripes, Decal (and a number), Colours.
+
+Vehicles are life-size: seats fit every Character Creator person.
+
+Camera shots: Whole vehicle, Side, Front, Back, Top, Cockpit, Wheel.
+
+Saving: Asset Locker Presets (kind `vehicle`). Export: `.glb` plus
+`<name>.vehicle.json` (seats, wheels, lights, collision and other game
+data).
+
+---
+
+## 9. Car Creator
+
+Makes detailed road cars, the main car of a racing game. Nine bodies, all
+modelled: Kei Truck, Kei Van, Tall Wagon, Micro Van, Kei 4x4, Gullwing
+Coupe, Roadster, Retro Coupe, Hot Hatch. Every part is made to fit every
+body.
+
+Categories and pages:
+
+- **Body**: the body, and which side the driver sits (LHD or RHD).
+- **Wheels**: Rims (rim, finish, colour, brakes and calliper colour) and
+  Fitment (tyre, wheel size, tyre width, offset, camber, ride height).
+- **Paint**: Colourway, Finish (paint finish, two-tone, trim style),
+  Colours (paint, second paint, accent, trim, interior).
+- **Front**: bumper, grille, tow hook.
+- **Rear**: bumper, exhaust.
+- **Aero**: Sides (skirts, over-fenders, mirrors, visors), Aero (bonnet,
+  wing, louvres, finish), Roof (roof rack, snorkel).
+- **Lights**: Lamps (headlights, covers, fog lamps, taillights) and Glow
+  (underglow, dash glow, glow colour).
+- **Interior**: Seats (seats, covers, colours, harness, rear cabin) and
+  Cabin (steering wheel, shifter, knob, dash, mats, roll cage). The camera
+  opens the doors.
+- **Engine**: Engine (the engine bay: the camera opens the bonnet) and
+  Under (skid plates, spare wheel).
+- **Livery**: Livery (pattern, colours, race number), Stickers (door,
+  quarter, bonnet, window, rear), Plates (rear and front plate, banner; you
+  type the words), Wear (wear and dirt).
+
+**Night preview** (an on/off row): the scene goes dark and the lamps and
+glow light up.
+
+Camera shots: Whole car, Side, Front, Back, Wheel, Cabin, Engine bay,
+Underside.
+
+Saving: Asset Locker Presets (kind `car`). Export: `.glb` (everything shut,
+lights off) and `.png`. Cars can also star in posters.
+
+---
+
+## 10. Item Creator
+
+Makes small game items that a game needs many versions of.
+
+Pick the **Family** on the first page. Ready now: **Potions & drinks, Keys,
+Coins, Gems, Books, Boxes, Spiky balls, Orbs, Mushrooms.** Coming later
+(shown as a note): Chests, Accessories, Food, Bags.
+
+Each family has its own categories:
+
+- **Potions & drinks:** Type (shape, size, neck, material, cap), Liquid
+  (the liquid, Magic smoke, Floaties such as orbitz or boba; **Shake it**
+  makes them move), Label (label and colours), Chill (dry, condensation or frosted),
+  Extra (a carrier, such as a 12-pack carton).
+- **Keys:** Type, Bow (the head: rings, heart, crown, house keys...), Stem,
+  Bit (each cut pattern is its own key), Metal, Extra (key ring, tag, charm,
+  fob, keycard).
+- **Coins:** Type, Shape, Faces (Front, Back, Colours), Material, Extra.
+  Includes POG milk caps and slammers.
+- **Gems:** Type, Cut (round brilliant, emerald, princess, pear, heart,
+  cabochon, raw crystal cluster...), Colour, Setting.
+- **Books:** Type, Size, Cover (material, colourway, layout, lettering),
+  Title (type one or **Make one up**), Spine, Pages (page edges, and
+  **Read**), Extras (corners, closure, ribbon, obi band, tabs, clear cover,
+  stickers and library labels). Notes explain which books take which extras.
+- **Boxes:** Type, Size, State (closed, taped, half open, open), Contents
+  (shown when open), Material and colourway, Markings (print, label,
+  marker).
+- **Spiky balls:** Type (from a 10 cm toy to a metre-wide sea mine), Ball,
+  Spikes, Finish (wear scuffs plastic, rusts iron), Fitting (a game is told
+  what it is for: toy, bomb, grenade, mine...).
+- **Orbs:** Type (from a bead to a crystal ball), Shape, Pattern, Sparkle,
+  Material, Extras (a stand, how many).
+- **Mushrooms:** Type (kind: round cap, flat, bell, tall cone, umbrella,
+  wavy, funnel, honeycomb head, puffball, cups, shelf fans, coral, shaggy
+  spines, jelly, earthstar, fingers), Shape, Cap (pattern, drips and eyes),
+  Underside (gills, pores, ridges, teeth or smooth; a net veil), Stem (stem and ring), Colour
+  (colourway, glow), How many (a group).
+
+**Read and write (books):** opens the book on two facing pages. The d-pad
+moves between pages; LB/RB turn a whole spread; A writes on the page; Y adds
+a blank page; X removes one; B or Start closes. Touch: tap to pick, tap
+again to write, swipe to turn. Each change can be undone.
+
+Saving: Asset Locker Presets (kind `item`). Export: `.glb` plus
+`<name>.item.json` (game data). **Make inventory icon** saves a small menu
+picture to the Locker's Pictures.
+
+Saved items can be placed in rooms (section 11).
+
+---
+
+## 11. Room Creator
+
+Builds rooms, yards and big spaces, fills them with objects, and gives the
+objects logic (a lamp that switches, a door that locks, a chest with things
+inside). A character can walk around in it.
+
+Categories: **Room, Terrain, Openings, Objects, Place, Logic.**
+
+### Room
+
+- **Width, Depth**: from 3 m up to 40 m indoors, up to 100 m outdoors
+  (half-metre steps).
+- **Height** (indoors): 2.2 m to 8 m.
+- **Space**: Indoors or Outdoors.
+  - Outdoors has no ceiling or windows. It has a **Fence** (None, 0.6 m,
+    1 m, 1.5 m, 2 m; doors in a fence are gateways), a **Sky** (Clear day,
+    Overcast, Sunset, Dusk, Night) and **Ground**.
+- **Floor / Ground, Walls / Fence look, Ceiling**: finishes, including photo
+  textures.
+- **Inside view (the ceiling shows)**.
+- **Floor plan**: **Shape the floor** lets you take cells out to make an L, a
+  T or a courtyard (the d-pad moves over the grid, A takes floor out or puts
+  it back, B is done). "Make the whole grid floor" undoes it.
+- **Ground patches** (outdoors, up to 24): another ground over part of the
+  area (dirt, sand...), with place, size, a slope and a rise. A step of
+  0.25 m can be walked up; higher is a ledge.
+- **Paths** (outdoors, up to 12): a strip of ground through points; add
+  points to turn corners.
+- **Decks** (up to 4): a floor one level up (a mezzanine, a stage), 1 m to
+  4 m high, with **Add stairs** and **Add a ramp**. Indoors, 2 m must stay
+  clear under the ceiling.
+
+### Terrain (outdoor land)
+
+Turns an outdoor space into rolling land you sculpt and paint, instead of
+flat ground with patches and steps. Indoors, **Make terrain** first makes
+the space outdoors.
+
+- **Make terrain**: starts from the ground as it is now (patch heights and
+  grounds carry over). **Drop terrain** goes back to flat ground with
+  patches.
+- **Sculpt and paint** (A): the cursor becomes a brush, shown as a ring on
+  the ground. Drag with the mouse (left button) or a finger to use it; the
+  right mouse button still turns the camera. On a controller the d-pad
+  moves the brush, A uses it, X changes the brush, LB / RB change its
+  size, B (or Start) is done. Keyboard: arrows move, Enter uses it, C
+  changes the brush, Q / E the size, Esc is done. One stroke is one undo
+  step.
+- **Brush**: Raise, Lower, Smooth, Flatten (holds the height where the
+  stroke started) and Paint.
+- **Brush size**: 1 m to 16 m. **Strength**: 1 to 10.
+- **Paint with**: any ground (grass, dirt, sand, gravel, rock and the other
+  photo grounds). Grounds blend into each other with frayed edges, and big
+  areas of one ground vary so they don't visibly repeat. Up to six grounds
+  besides the base ground (Floor / Ground in Room).
+- A note shows the lowest and highest point and how many grounds are used.
+- **Erode**: weathers the land the way rain would (gullies, softer
+  slopes). One undo step.
+- Heights go from 10 m down to 30 m up.
+- Objects sit on the slope: each one stands at the lowest point under it.
+  Trees, rocks and plants take steep ground; furniture and the like need
+  fairly level ground (a note says why when something does not fit).
+- **Paths** still work on a terrain and follow it. Fences and doors do not
+  follow the land's height yet.
+- In **Walk around**, walkers go up and down the land; far land fades into
+  the sky.
+
+Saved and exported like any room: the land is in the room design and in
+its `.glb` (see EXPORTS.md, "Outdoor terrain").
+
+### Openings
+
+A picture grid of door and window styles. Pick one and it is in your hand in
+Place: it rides along the nearest wall. Each door has settings: which way it
+**Opens** (into the room or outward), **Hinges** (left or right), and roll-up
+**Shutters** (down, half up, up). A small room takes 8 doors and windows; a
+big one up to 32.
+
+### Objects
+
+- **Add**: a picture grid of every object (furniture, electronics, kitchen,
+  bathroom, office, arcade cabinets, fun-park rides, plants, decals and
+  posters, logic things like switches, levers, keys and notes...). Pick one
+  and it is in your hand in Place.
+- **Items**: your saved Item Creator items, by their pictures. Pick one and
+  place it like any object. It is saved and exported with the room.
+- A note shows how many objects are in the room against the limit: 60 for a
+  room up to 12 m square, more for bigger spaces (up to 200).
+
+### Place
+
+The d-pad moves the cursor over the floor.
+
+| Button | Key | What it does |
+|---|---|---|
+| A | Enter | Put down what is in hand / pick up what is here |
+| B | Esc | Put away what is in hand / pick up |
+| X | C | Copy the thing here |
+| LB / RB | Q / E | Turn it (for a door: its way of opening) |
+| Y | K | Colour: the thing's colourway grid (or camera mode) |
+
+- Notes show what is in hand, what is here, what it stands on, and why
+  something does not fit.
+- Things stack on surfaces (a lamp on a table).
+- **Level** (or Page Up / Page Down) puts the cursor on a deck.
+- **Colour**: each object has its own look plus a few of the world's
+  colourways.
+
+### Logic
+
+Pick a thing from the list (or click it in the room). Then:
+
+- **State**: for example a lamp off / on / broken, a TV off / on / static,
+  a container closed / open / locked / empty, a door closed / open / locked.
+- **Link to…**: make it work other things. A wall switch toggles a lamp, a
+  lever opens a door, a key unlocks a chest. Point the cursor at each target
+  and press A to link or unlink; B is done. Links show as arcs. Up to 8 links
+  each.
+- **Contents**: what a container holds (pick from a list or type a name; up
+  to 12 things).
+- **What it says**: the text of a sign, book, poster or note (up to 200
+  letters).
+- Under that, every thing's state at a glance.
+
+### Walk around
+
+Start menu → **Walk around**. Pick who walks: Juno, Kei, Bo, or one of your
+characters (they are only read, never changed).
+
+- Left stick (or d-pad) walks; push all the way to run. Right stick turns
+  the camera; LB/RB turn it an eighth; R3 puts it behind them.
+- A does what the prompt says: open or shut a door, drawer or chest (it says
+  what is inside), switch a lamp, TV or arcade, pull a lever, use a key,
+  read a note, sit down, ride a ride. X does its second thing (start or stop
+  a ride). B stands up, or goes back to editing.
+- Keyboard: WASD or arrows walk, Shift runs, Q/E turn the camera, Enter is
+  A, R is X, Esc is B.
+- Walkers stay on the floor, go round furniture, and climb stairs and ramps.
+- Back in the editor, the room keeps the states the walk left (one undo
+  step).
+
+### Ready-made rooms
+
+**Load room** (Start menu) has the ready-made rooms (bedroom, skater
+bedroom, kitchen, living room, office lobby, garage hangout, back yard,
+L-shaped loft, big hall, mezzanine, RiverFlair fun park and more), an
+**Apartments** tab with the 30 rooms of the Sunny Court apartment building
+(units, halls and stairwells; in walk mode doors lead from room to room),
+and **My rooms**.
+
+Camera shots: From the corner, From the front, From above, Low down,
+Inside. The walls on the camera's side cut away so you can see in.
+
+Saving: Asset Locker Presets (kind `room`) and its `.glb` in Models, both on
+every save. Export: `.glb` and `.png`.
+
+---
+
+## 12. Monster Creator
+
+Makes monsters on their own skeleton, with their own moves. Today the
+creator offers the **spider** and the **bat**. The **Monster** row at the top
+of each kind's first page switches between them (each starts from its own
+first monster; Undo brings the last one back). Each kind has its own
+categories, pages and moves.
+
+### Spider
+
+- **Body**: Shape (carapace, waist, abdomen, fan, hair), Sizes (overall
+  size, carapace, abdomen), Markings.
+- **Legs**: Legs (number of legs: four, six, eight, ten or twelve; leg type,
+  front legs, stance) and Leg look (marks, finish, length, thickness).
+- **Eyes & jaws**: Eyes and Jaws (jaws, jaw size, palps).
+- **Colours**: Colourway and Colours.
+- **Moves**: pick a move to watch: idle, battle idle, walk, run, attack, cast
+  magic, hit, guard, dodge, KO, victory. Every move goes into the exported
+  `.glb`.
+
+Some choices are greyed out with a reason (for example feelers need six legs
+or more).
+
+Camera shots: Whole monster, Side, From above, Eyes and jaws, Abdomen.
+
+### Bat
+
+- **Head**: Head (Monster row, head shape: round, fox, pug, snout, dome,
+  bulldog; eyes: beady, tiny, big, huge; eye look: glossy, ringed, glowing,
+  milky), Ears & nose (ears: pointed, rounded, long, funnel, small, joined,
+  ribbed; tragus; nose: plain, dog, tube, leaf, spear, trident, horseshoe,
+  pad; teeth: hidden, fangs, long, sabre, tusks, jagged), Sizes (head, ears,
+  nose, fangs).
+- **Wings**: Wings (wing shape: standard, broad, narrow, bent, fox; edge:
+  smooth, scalloped, ragged; thumb; wingspan 0.25 to 5 m; wing width) and
+  Wing look (membrane markings; solid or sheer, see-through wings).
+- **Body**: Body (build: slim, stocky, round, long; fur: short, shaggy, ruff,
+  woolly, bare; fur markings), Tail & feet (tail: enclosed, none, short,
+  sheath, free, mouse; feet: small, talons), Sizes (body, legs, tail).
+- **Colours**: Colourway (20, some with sheer wings) and Colours.
+- **Moves**: hanging upside-down (idle), hover, battle idle, fly, glide,
+  crawl, bite, screech, hit, guard (wings wrapped), dodge (barrel roll), KO,
+  victory (a flip). The preview starts on the hover.
+
+20 ready-made bats (Load): Fruit Bat, Flying Fox, Long-eared, Horseshoe,
+Vampire, Leaf-nosed, Spear-nosed, Trident, Tube-nosed, Free-tailed,
+Mouse-tailed, Bulldog, Hoary, Ghost, Bent-wing, Sheath-tailed, Spotted,
+Candy Pipistrelle, Night Terror, Red Bat.
+
+Camera shots: Whole monster, Side, From above, Face, Tail, Flying room (the
+Moves page: room from the ground up to where it flies). At rest the bat
+flies with its wings spread; the `.glb`'s origin is the ground under it.
+
+### Saving and export (both)
+
+Saving: Asset Locker Presets (kind `monster`). Export: one `.glb` with every
+move.
+
+The **rat** is next; its section will be added here when it is in the app.
+
+---
+
+## 13. Effects
+
+Start menu → **Effects**. Browse, watch and export the effects library. All
+effects are made in code (no bought art).
+
+Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Emotes.**
+
+- Effects: hits, sparkles, magic rings, puffs and more.
+- Smoke: clouds, jets, rings, wisps, haze, bursts. Smoke can be **tinted**.
+- Vape spells: the smoke magic a vape wand casts.
+- Status: looping status effects.
+- Emotes: small emote bubbles (5 frames, holding the last).
+
+Controls: up and down pick, left and right change the tint, A **Export this**,
+X **Export** the group, Y **Export all**, B closes.
+
+Exports go to `Documents/Character Creator/Effects` as `<name>.png` (a
+flipbook sheet) and `<name>.vfx.json` (its timing and pivot). They are also
+saved to the Asset Locker's Sprites.
+
+The battle effects library is growing; voxel and other 3D versions are
+being tried.
+
+---
+
+## 14. Portraits and the Poster maker
+
+### Portraits
+
+Start menu → Save page → **Make portraits (every emotion)** (characters).
+Makes a head-and-shoulders face picture for 18 emotions: Neutral, Happy,
+Laughing, Sad, Crying, Angry, Surprised, Scared, Worried, Disgusted,
+Embarrassed, Determined, Smirk, Wink, Pout, Sleepy, Excited, Thinking. Each
+is 256 x 256 pixels on a clear background, from the same camera and light,
+so every character lines up. They go to the Asset Locker's Pictures (it
+needs the Asset Locker).
+
+### Poster maker
+
+Start menu → **Poster maker** (from the Character Creator). Pages are
+stepped with Back and Next.
+
+- **Layout**: Big title over a vehicle, Film poster, Photo card, City-pop
+  print, Car magazine, Band photo, Square photo, Gig flyer, Cut-out burst,
+  Painted duo, Walk-out, Skate magazine, One-colour gig.
+- **Colours**: a theme (Red and white, Orange and blue, Blue, Green, Pink and
+  purple, Gold and brown...).
+- **Title** (you type it), **Kana** (spelt from the title, or none),
+  **Year / issue**, **Tagline** lines.
+- **Who**: the characters on it (this character, Juno, Kei, Bo, or your
+  saved ones), and each one's **Pose**.
+- **Car** (one per body, or your saved cars) and **Car colour**.
+- **Backdrop**, or a **Picture** from the Asset Locker.
+- **Look** (a film or signal look) and **Wear**.
+- **Save poster**: to the Asset Locker's Pictures.
+
+Every word on a poster is one you typed.
+
+---
+
+## 15. Game pack
+
+Start menu → **Game pack** (from the Character Creator). Puts many saved
+things into one folder a game can load.
+
+1. Tick what goes in, from what the creators saved to the Asset Locker:
+   characters, weapons, rides, rooms, items, vehicles and cars. (All / None
+   tick or clear the lot.)
+2. Name the pack.
+3. **Make game pack**.
+
+Each thing is written exactly as its own Export would write it, in the look
+set now. A `pack.json` lists everything. Monsters are not in game packs
+yet.
+
+Where it goes: Windows and Linux: `Documents/Character Creator/<pack>`.
+Android: `Asset Locker/Game packs/<pack>`.
+
+---
+
+## 16. Saving, loading and the Asset Locker
+
+### Saving
+
+**Save** (Start menu → Save, or Ctrl+S) does two things:
+
+- Keeps it on **this device**, with a picture, in **My saves**.
+- Puts it in the **Asset Locker** (Presets), so the other apps can use it.
+
+Saving again updates the same save. Names can repeat; each save has its own
+id.
+
+If the Asset Locker is not connected, it is saved on the device only, and a
+note says so.
+
+### Loading
+
+- **My saves**: what you saved on this device (characters, rides and
+  weapons have tabs; each other creator shows its own). Load or delete.
+- **Load ...** (page 1 of the menu, in the other creators): the
+  **Ready-made** designs and **My ...** saves.
+- **Load from Asset Locker**: anything that kind of creator saved there.
+- **Load .glb file** (characters): a character `.glb` the app exported
+  carries its whole design, so it loads back as a character you can change.
+
+### The Asset Locker
+
+The shared library of every app in the suite. On the PC it is
+`Documents/Asset Locker`. On Android you pick its folder once.
+
+| Locker section | What the Character Creator puts there |
+|---|---|
+| Presets | Every saved design: characters, weapons, rides, rooms, vehicles, items, cars, monsters |
+| Models | Exported `.glb` files (and every saved room's `.glb`) |
+| Pictures | Exported `.png` pictures, portraits, posters, inventory icons |
+| Sprites | Painted prints and deck graphics; exported effects |
+
+---
+
+## 17. Exports: what files you get
+
+Exports go to `Documents/Character Creator`. With a controller on a PC the
+file goes straight there (named after the thing; a number is added rather
+than overwriting). With a mouse a save dialog asks where. On a phone the
+share sheet opens.
+
+Every `.glb` is real size in metres, stands on the floor, and faces
+forward the same way. Each states its size and carries its whole design, so
+it can be rebuilt. Full details: `EXPORTS.md`.
+
+### Character
+
+| Menu row | Files |
+|---|---|
+| Export 3D model (.glb) | `<name>.glb` with the game moves, plus `<name>.clips.json` (each move's loop flag and group, for engines that drop extras) |
+| Export 3D model, all moves (.glb) | The same, with every dance too |
+| Export 3D model with props | The `.glb` and, in a folder, each prop its moves hold (a potion bottle...) as its own `.glb` |
+| Export with separate equipment | The character without hats, glasses, bags and so on, and each of those as its own `.glb`, in a folder |
+| Export held sword / shield (.glb) | What it carries, each as its own `.glb` |
+| Export picture (.png) | A 1024-pixel picture in the Pose you picked |
+
+The character `.glb` has a 17-joint skeleton, attach points for weapons and
+gear, and named clips for the moves. Clips are baked for what the character
+carries (unarmed, sword, two swords, sword and shield, or vape wand).
+Character `.glb` and `.png` exports also go to the Asset Locker.
+
+### The other creators
+
+| Creator | Files |
+|---|---|
+| Weapon | `<name>.glb`, `.png`, inventory icon |
+| Ride | `<name>.glb`, `.png` |
+| Vehicle | `<name>.glb` + `<name>.vehicle.json`, `.png` |
+| Car | `<name>.glb`, `.png` |
+| Item | `<name>.glb` + `<name>.item.json`, `.png`, inventory icon |
+| Room | `<name>.glb`, `.png` (the room design is in the Locker's Presets) |
+| Monster | `<name>.glb` with every move, `.png` |
+| Effects | `<name>.png` + `<name>.vfx.json` |
+
+---
+
+## 18. Settings and looks
+
+### Looks
+
+The look is how the 3D is drawn. Change it in the Start menu's View page; it
+is remembered between runs.
+
+| Look | What it is like |
+|---|---|
+| PS1 | 240 lines, wobbly, chunky pixels (the default) |
+| 360 | A little sharper, still wobbly |
+| 480 | Sharper, less wobble |
+| 720 | No wobble |
+| 1080 | Sharp, smooth textures |
+| Clean | Smooth, for big TVs |
+
+Whatever the look, models are built to the **"Dreamcast 2"** size target:
+past the PS2, short of the PS3, kept on the lower end so a full scene stays
+light (see section 19). Exports are made in the look set now.
+
+### Settings page
+
+Start menu → More → **Settings**:
+
+- **Full screen** (F11 on the PC).
+- **Menu sounds** and **Menu music**, with **Music volume**.
+- **Graphics: Normal or Gentle.** Gentle is for graphics drivers that crash
+  or freeze: it uses the Classic renderer instead of the graphics card one,
+  makes fewer pictures at once, and makes option pictures more slowly. The
+  app switches to Gentle by itself after a graphics-driver crash or freeze,
+  and tells you; switch back here.
+- **Look** (as above).
+- **Backdrop**: Dark, Light, PoMo, Swirl, Blue Skies, Tag Wall, Loop Hills,
+  Polygon Dusk, Arcade, Sunset Grid, Doodle Folder, Test Card, Holo Foil,
+  Skate Park.
+- **Text size**: Normal, Large, Larger, Largest.
+
+---
+
+## 19. Triangle budgets
+
+Triangles are the small flat pieces a 3D model is made of. Each kind of
+thing has a budget so a game scene stays light. The preview's top left shows
+the count; it turns pink when over.
+
+| Thing | Budget |
+|---|---|
+| Character | 6,000 (plus 1,500 for each weapon carried) |
+| Weapon or shield | 1,500 |
+| Item | 1,000 |
+| Ride (skateboard) | 1,000 |
+| Vehicle | 4,000 |
+| Car | 6,000 |
+| Whole room with everything in it | 40,000 |
+
+In the Character Creator a part that would push the character over its
+budget is greyed out with a reason ("Too bulky with this jacket", "Too much
+with everything else on"). Randomise only makes characters that fit. Big
+hats and layered necklaces are the parts most often too much.
+
+Rooms also have an object limit (60 in a room up to 12 m square, up to 200
+in big spaces), because the plain renderer sorts triangles without a depth
+buffer.
+
+---
+
+## 20. If something goes wrong
+
+- **Crash catcher:** if the app closed badly, the next start shows a report
+  with a QR code. It is also in the Dev Dashboard.
+- **Graphics trouble:** the app switches to Gentle graphics by itself after
+  a graphics-driver crash or freeze. If the picture freezes, the character
+  is saved first so it can be brought back.
+- **Self-test:** the app can drive itself to hunt for crashes. See
+  `SELF_TEST.md`.
+
+---
+
+## 21. Keeping this manual up to date
+
+- Every change to a creator updates that creator's section here, in the
+  same piece of work: new pages, rows, parts, families, exports or limits.
+- A new creator gets its own section, a line in the table in section 1, and
+  a line in the Contents.
+- Only what the app really does goes in. Half-built things are marked as
+  such.
+
+Being worked on at the time of writing (not described above until they are
+in the app): the battle set-up for rooms and terrain (party and enemy
+spots, a battle camera, a far backdrop), the rat monster, new cast
+characters, more battle effects (and voxel or 3D versions), and skull
+prints.

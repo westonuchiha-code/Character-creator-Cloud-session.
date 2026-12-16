@@ -199,6 +199,142 @@ Keep the same public API so the 12 packages/apps using engine3d keep working
 4. **Later, own yes (Opus)**: the "Dreamcast 2" clean look (per-pixel
    lighting, mipmaps, AA, more lights).
 
+## Progress
+
+- **Job 1: done** (commit 9d780ad): `GpuRenderer` (`package:engine3d/gpu.dart`),
+  shaders (`shaders/`, `tool/build_shaders.sh`), 3D Lab on it.
+- **Job 2: done** (2026-12-16), owner's go-ahead without waiting for the
+  device test. On the GPU path now:
+  - clear plastic: solid first with depth, then the see-through triangles
+    sorted far to near (depth test on, no depth write) in the Classic
+    passes (multiply filter, cover with rims, additive glint); over a
+    see-through background (thumbnails) the filter's own colour shows as
+    with Classic. The sky is drawn into the picture (needed for the
+    filter to tint it).
+  - depthBias (and layer) as a depth nudge toward the camera.
+  - skinned characters: CPU skinning as before; corners go to the card
+    only when they moved (with the frame's passing data while moving, in
+    a buffer of their own once still). Mesh.sortOffsets count for the
+    clear triangles' order only.
+  - textures: the card's copy per picture (no copy when it is already on
+    the card), at most 256 kept, let go late through ImageReleaser
+    (clearCache lets them all go); full-size texels only (no mip levels,
+    as Classic: the PS1 look's small pictures stay sharp).
+  - offscreen pictures: `Renderer.renderImage(scene, camera, options,
+    width:, height:)` (Classic: paint + toImage; GPU: a target of its own,
+    textures waited for, one at a time). A picture recorded from
+    `paint()` is only good until the renderer paints a few more: thumbnails,
+    sheets and video frames should use renderImage (job 3).
+  - Viewport3D: its own renderer is a GpuRenderer (Classic where Flutter
+    GPU is off, which is every app but 3D Lab until job 3); pass
+    `renderer: Renderer()` to keep Classic. keepOrder on: Classic.
+  - Checks: `packages/engine3d/test/gpu_renderer_test.dart`,
+    `packages/character_kit/test/gpu_compare_test.dart` (jacket, lenses,
+    clear shield, hems, a move, a thumbnail; `--dart-define=OUT=` writes
+    the Classic/GPU sheet).
+- **Job 3: done** (2026-12-16), owner's call ("let's just finish the GPU
+  renderer"), without waiting for a device test:
+  - Impeller + Flutter GPU on in every app on engine3d: Character
+    Creator (its Windows runner no longer turns Impeller off), Puppet
+    Stage, Vista (Windows runner, Android manifest, Linux runner each),
+    Clip Studio (Windows only), 3D Lab (job 1). test_track was already on it.
+  - The Character Creator calls `GpuRenderer.prepare()` at start (the
+    breadcrumbs note which renderer). Graphics: Gentle draws with the
+    Classic renderer (`GpuRenderer.enabled = false`), so the crash
+    catcher's switch to Gentle after a driver crash also leaves the card
+    renderer; `CREATOR_GPU=0` does the same from the environment.
+  - Pictures kept now come from `renderImage`: the creator's option
+    pictures (characters, moods, poses, weapons, items, rides, vehicles,
+    cars), portraits, posters, inventory icons, every stage's snapshot
+    (backdrop under, scene over; the character holds its pose until it is
+    drawn), the Room Creator's object/door/window tiles (now pictures
+    drawn once per size and kept, no longer painted live by one shared
+    renderer), Puppet Stage's MP4 frames and dark-shot check, Vista's
+    flyover frames, Clip Studio's frames.
+  - Point lights: up to 32 (`GpuRenderer.maxLights`); a scene with more
+    draws the 32 that light the camera's surroundings most.
+  - The fragment shader has one way out of `main()` (impellerc warned
+    that early returns next to texture sampling can fail to compile on
+    Windows).
+  - CI: ci.yml runs the packages' `test/gpu_*_test.dart` again with
+    `--enable-impeller --enable-flutter-gpu --dart-define=REQUIRE_GPU=true`
+    (they fail there if Flutter GPU does not start). chaos.yml's Windows
+    runs (visible, chaos, outfits) and the MP4 jobs run the real apps,
+    whose runners now switch it on. Draw-order checks stay on Classic.
+  - The room stage sees as far as the room's fog: the big hall stood past
+    the PS1 look's 40 m draw distance and showed nothing (Classic too).
+  - Review sheet: `apps/character_creator/tool/gpu_apps_sheet_test.dart`
+    (review/gpu/job3_apps.png): character, car, living room, item,
+    weapon, big hall, all on the card and close to Classic. Seen: a few
+    light dots along the cut-away walls' top edges in the PS1 look on the
+    card.
+  - The creator's budget readout shrinks to stay clear of the view
+    buttons (40,000 is wider than 3,000 on the Retroid). The picker test
+    of greyed-out parts is skipped while nothing in the catalogue goes
+    over the new budgets.
+- **Triangle budgets** (job 3): the PS1-era budgets are replaced by
+  "Dreamcast 2" ones, on the lower end of that era. No model was changed.
+
+  | What | PS1 era | Dreamcast 2 |
+  |---|---|---|
+  | Character (creator counter, with what it carries: + a weapon each) | 1,000 | 6,000 |
+  | Weapon or shield | 200 | 1,500 |
+  | Item | 150 | 1,000 |
+  | Room or yard with its objects | 3,000 | 40,000 |
+  | Ride (skateboard) | 200 | 1,000 |
+  | Vehicle | 600 | 4,000 |
+  | Car Creator car | 1,000 | 6,000 |
+  | Character model, fewest (FacetBudget.min) | 500 | 500 |
+  | Character in one layer of clothes (FacetBudget.max) | 900 | 4,500 |
+  | Character, whole outfit (FacetBudget.full, validate()) | 1,200 | 6,000 |
+  | Open jacket shell / clear layer | 120 / 270 | 600 / 1,350 |
+  | Chest / back print | 52 / 115 | 260 / 575 |
+  | Slots: hair, top, bottom, shoes, socks | 240, 290, 260, 150, 96 | 1,200, 1,450, 1,300, 750, 480 |
+  | Slots: head, face, neck, wrists, back | 150, 60, 80, 40, 120 | 750, 300, 400, 200, 600 |
+  | Slots: held, ears, hands, waist | 200, 48, 48, 68 | 1,000, 240, 240, 340 |
+  | Parts with their own count (FacetPart.triangles) | as set | 5 times it |
+
+  Not changed: EraStyle's triangleBudget (the PS1 / N64 / PS2-GC looks of
+  the older character plans: a look chosen on purpose) and the vape wand's
+  800 (its builder uses it to choose how many sides to build: raising it
+  would change the model).
+- **Left:** the owner's run on the PC and the Retroid; solid parts are
+  not sorted on the card, so the CPU draw-order checks (weapon_check,
+  flush, sort/hair checks) still test the Classic renderer only.
+- **Job 4: done** (2026-12-16, owner's yes): the clean look
+  (`RenderOptions.clean`) on the card is "Dreamcast 2". The PS1 look and
+  the steps between (360-1080) are unchanged; Classic draws clean as before.
+  - New `RenderOptions` switches, all on in `clean` and off elsewhere:
+    `pixelLighting` (sun, ambient and point lights worked out per pixel
+    in the fragment shader, same sums as per corner; fog per pixel,
+    eased in and out; clear plastic's rims and glint per pixel too),
+    `mipmaps` (each texture gets a second copy on the card with mip
+    levels, made here by halving, sampled trilinear; the plain copy is
+    used until it is ready; renderImage waits for it), `antiAlias` (4x
+    multisampling resolved into the picture, screen and renderImage).
+  - Point lights: up to 64 with per-pixel lighting
+    (`GpuRenderer.maxPixelLights`), 32 per corner as before.
+  - Already true of clean: full resolution, steady corners, perspective-
+    correct filtered textures. No PBR.
+  - Cards without multisampling or hand-made mip levels go without them
+    (`GpuRenderer.antiAliasAvailable` / `mipmapsAvailable`).
+  - Checks: gpu_renderer_test (lamp pool per pixel, 40 lights, mip mix
+    far away, smooth edges); gpu_compare_test (the clean thumbnail's
+    smoothed edges allowed a little more difference from Classic).
+  - Sheet: `apps/character_creator/tool/gpu_clean_sheet_test.dart`
+    (review/gpu/job4_clean.png): PS1 vs clean on character, car, living
+    room, big hall, item, weapon, spider, clear jacket, a character
+    mid-move, plus close-ups (lamp light, far floor, edges).
+  - Big hall, 1280x1080, this container's software card (whole frame,
+    waited for): PS1 4.2 ms, clean before 5.5 ms, clean "Dreamcast 2"
+    8.1 ms (Dart time 1.7 / 4.1 / 5.8 ms).
+  - Crisp pixel art (owner: "Yes. The clean look is nice so don't get rid
+    of it"): `Surface.crisp` draws a surface's texture unblended and
+    without mip levels in every look; the painted face is crisp
+    (character_kit). Prints share the clothes' texture page, so they are
+    left smooth for now (owner to decide). Sheet: CRISP=true of the sheet
+    tool (review/gpu/job4_crisp.png).
+
 If job 1 shows Impeller still freezing on the owner's PC: stop there and
 look at option B (flutter_angle) instead, which works without Impeller.
 

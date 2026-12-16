@@ -172,42 +172,47 @@ abstract final class ColorScope {
   }
 }
 
-/// The most triangles a model may have (the PS1 budget; the clean look
-/// is the same mesh), the fewest that still look the part, and what each
-/// kind of part may spend of it. [max] is what a body in one layer of
-/// clothes aims for (the base set keeps to it); [full] is the limit for a
-/// whole outfit, with outerwear and accessories.
+/// The most triangles a model may have (the "Dreamcast 2" budget, on the
+/// lower end of that era; the clean look is the same mesh), the fewest
+/// that still look the part, and what each kind of part may spend of it.
+/// [max] is what a body in one layer of clothes aims for; [full] is the
+/// limit for a whole outfit, with outerwear and accessories. (The
+/// PS1-era budgets these replace are in packages/engine3d/GPU_PLAN.md.)
 abstract final class FacetBudget {
-  static const min = 500, max = 900, full = 1200;
+  static const min = 500, max = 4500, full = 6000;
+
+  /// Parts' own counts ([FacetPart.triangles]) were set for the PS1 era's
+  /// budgets: they count this many times over, as the slots' did.
+  static const partScale = 5;
 
   /// What a jacket's shell may add to the top's share when it is worn
   /// open over another top.
-  static const shell = 120;
+  static const shell = 600;
 
   /// What a see-through jacket may add to the top's share (the top and
   /// the arms stay whole under its shell and sleeves).
-  static const clearLayer = 270;
+  static const clearLayer = 1350;
 
   /// What a print panel may add to the top's share (the torso is cut
   /// along its edges): one on the chest, one on the back (which is in up
   /// to five pieces on the page).
-  static const print = 52, backPrint = 115;
+  static const print = 260, backPrint = 575;
   static const perSlot = {
-    PartSlot.hair: 240,
-    PartSlot.top: 290,
-    PartSlot.bottom: 260,
-    PartSlot.shoes: 150,
-    PartSlot.socks: 96,
-    PartSlot.head: 150,
-    PartSlot.face: 60,
-    PartSlot.neck: 80,
-    PartSlot.wrists: 40,
-    PartSlot.back: 120,
-    PartSlot.held: 200,
+    PartSlot.hair: 1200,
+    PartSlot.top: 1450,
+    PartSlot.bottom: 1300,
+    PartSlot.shoes: 750,
+    PartSlot.socks: 480,
+    PartSlot.head: 750,
+    PartSlot.face: 300,
+    PartSlot.neck: 400,
+    PartSlot.wrists: 200,
+    PartSlot.back: 600,
+    PartSlot.held: 1000,
     PartSlot.locks: 0,
-    PartSlot.ears: 48,
-    PartSlot.hands: 48,
-    PartSlot.waist: 68,
+    PartSlot.ears: 240,
+    PartSlot.hands: 240,
+    PartSlot.waist: 340,
   };
 }
 
@@ -254,8 +259,8 @@ abstract class FacetPart {
   /// offers to recolour when this part is chosen.
   final List<String> channels;
 
-  /// The most triangles it may spend (both looks share the mesh); the
-  /// slot's budget ([FacetBudget.perSlot]) if not given.
+  /// The most triangles it was given in the PS1 era (both looks share
+  /// the mesh); [budget] is what it may spend now. Null: the slot's.
   final int? triangles;
 
   /// How its cloth (or metal) is finished unless the design says
@@ -266,7 +271,14 @@ abstract class FacetPart {
   /// Ready-made colourings of it, for a creator to offer.
   final List<Colorway> colorways;
 
-  int? get budget => triangles ?? FacetBudget.perSlot[slot];
+  /// The most triangles it may spend: its own [triangles] (set in the
+  /// PS1 era, so counted [FacetBudget.partScale] times over) or its slot's.
+  int? get budget {
+    final own = triangles;
+    return own == null
+        ? FacetBudget.perSlot[slot]
+        : own * FacetBudget.partScale;
+  }
 
   bool fitsBody(String body) => fits.isEmpty || fits.contains(body);
 }

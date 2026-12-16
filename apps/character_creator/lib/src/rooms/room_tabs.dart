@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:room_kit/room_kit.dart';
 
@@ -12,7 +14,8 @@ import 'room_stage.dart';
 /// plan ([onShape]: the cursor puts floor in or takes it out), and for
 /// Logic: how to start pointing the cursor at link targets ([onPoint])
 /// and to ask for a text ([ask]: a title, the text so far, the longest it
-/// may be).
+/// may be). The Item Creator's saved items ([items]) go in hand by
+/// [onHoldItem].
 class RoomCtx {
   RoomCtx(
     this.controller, {
@@ -22,18 +25,60 @@ class RoomCtx {
     this.onInside,
     this.onPoint,
     this.onShape,
+    this.onSculpt,
     this.ask,
-  }) : onHoldOpening = onHoldOpening ?? ((_) {});
+    this.items = const [],
+    ValueChanged<Map<String, Object?>>? onHoldItem,
+  }) : onHoldOpening = onHoldOpening ?? ((_) {}),
+       onHoldItem = onHoldItem ?? ((_) {});
   final RoomController controller;
   final ValueChanged<String> onHold;
+  final List<SavedRoomItem> items;
+  final ValueChanged<Map<String, Object?>> onHoldItem;
   final ValueChanged<String> onHoldOpening;
   final bool inside;
   final ValueChanged<bool>? onInside;
   final VoidCallback? onPoint, onShape;
+
+  /// Starts sculpting and painting the terrain (the Terrain page).
+  final VoidCallback? onSculpt;
   final Future<String?> Function(String title, String initial, int max)? ask;
 
   RoomDesign get d => controller.design;
   void set(RoomDesign next) => controller.set(next);
+}
+
+/// A saved Item Creator item for the Objects page: its name, its design's
+/// JSON and its saved picture (null: none).
+typedef SavedRoomItem = ({
+  String name,
+  Map<String, Object?> item,
+  Future<Uint8List?>? picture,
+});
+
+/// A saved item's picture in the grid (its icon if it has none).
+class SavedItemPicture extends StatelessWidget {
+  const SavedItemPicture(this.picture, {super.key});
+  final Future<Uint8List?>? picture;
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Uint8List?>(
+    future: picture,
+    builder: (context, snap) {
+      final png = snap.data;
+      if (png == null) {
+        return const Center(child: Icon(Icons.category_outlined));
+      }
+      return Image.memory(
+        png,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.none,
+        gaplessPlayback: true,
+        errorBuilder: (_, _, _) =>
+            const Center(child: Icon(Icons.category_outlined)),
+      );
+    },
+  );
 }
 
 /// A tab of the Room Creator: its id, name, icon, the camera shot it
@@ -49,6 +94,7 @@ class RoomCategory {
 
 final roomCategories = <RoomCategory>[
   RoomCategory('room', 'Room', Icons.crop_square, 'corner', _roomRows),
+  RoomCategory('terrain', 'Terrain', Icons.terrain, 'corner', _terrainRows),
   RoomCategory(
     'openings',
     'Openings',
@@ -331,38 +377,46 @@ List<PageRow> _groundRows(RoomCtx ctx) {
       ? 'level'
       : '${v > 0 ? '+' : '−'}${(v.abs() * 100).round() / 100}m';
   final rows = <PageRow>[
-    HeadingRow('Ground patches'),
-    if (d.areas.length < RoomDesign.maxAreas)
-      ActionRow(
-        'Add a patch',
-        id: 'addArea',
-        icon: Icons.texture,
-        run: (_) {
-          final w = (d.width ~/ 4).clamp(2, 24),
-              dp = (d.depth ~/ 4).clamp(2, 24);
-          change(
-            d.copyWith(
-              areas: [
-                ...d.areas,
-                GroundArea(
-                  id: d.freeId('area'),
-                  x: (d.width - w) ~/ 2,
-                  z: (d.depth - dp) ~/ 2,
-                  width: w,
-                  depth: dp,
-                ),
-              ],
-            ),
-          );
-        },
+    if (d.terrain != null) ...[
+      HeadingRow('Ground'),
+      NoteRow(
+        'The terrain shapes and paints the ground: the Terrain page. '
+        'Paths lie on it.',
       ),
-    NoteRow(
-      d.areas.isEmpty
-          ? 'A patch is another ground over part of the area (dirt, sand, '
-                'asphalt...), raised or sunk as a step, or sloped.'
-          : 'A step of 0.25m is walked up; higher is a ledge. Later '
-                'patches lie on top.',
-    ),
+    ] else ...[
+      HeadingRow('Ground patches'),
+      if (d.areas.length < RoomDesign.maxAreas)
+        ActionRow(
+          'Add a patch',
+          id: 'addArea',
+          icon: Icons.texture,
+          run: (_) {
+            final w = (d.width ~/ 4).clamp(2, 24),
+                dp = (d.depth ~/ 4).clamp(2, 24);
+            change(
+              d.copyWith(
+                areas: [
+                  ...d.areas,
+                  GroundArea(
+                    id: d.freeId('area'),
+                    x: (d.width - w) ~/ 2,
+                    z: (d.depth - dp) ~/ 2,
+                    width: w,
+                    depth: dp,
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      NoteRow(
+        d.areas.isEmpty
+            ? 'A patch is another ground over part of the area (dirt, sand, '
+                  'asphalt...), raised or sunk as a step, or sloped.'
+            : 'A step of 0.25m is walked up; higher is a ledge. Later '
+                  'patches lie on top.',
+      ),
+    ],
   ];
   for (final (i, a) in d.areas.indexed) {
     NumberRow? range(
@@ -970,6 +1024,27 @@ List<PageRow> _objectRows(RoomCtx ctx) {
       gridTitle: 'OBJECTS',
       tile: 0.8,
     ),
+    // (The Item Creator's saved items: picked, one is in hand in Place.)
+    if (ctx.items.isEmpty)
+      NoteRow('No saved items: the Item Creator saves them')
+    else
+      ChoiceRow(
+        'Items',
+        [
+          for (final i in ctx.items)
+            Choice(
+              i.name,
+              selected: false,
+              pick: () => ctx.onHoldItem(i.item),
+              picture: () => SavedItemPicture(i.picture),
+            ),
+        ],
+        id: 'items',
+        kind: ChoiceKind.add,
+        none: 'Pick an item',
+        gridTitle: 'ITEMS',
+        tile: 0.8,
+      ),
     NoteRow(
       '${d.objects.length} of ${d.objectCap} objects in the room'
       '${d.objectCap > RoomDesign.maxObjects ? ' (a big space holds more)' : ''}',
@@ -984,7 +1059,8 @@ List<PageRow> _placeRows(RoomCtx ctx) {
   final check = c.check;
   final w = c.heldOpening, here = c.openingHere;
   final wCheck = c.openingCheck;
-  String name(PlacedObject o) => roomObjectType(o.type)?.label ?? o.type;
+  String name(PlacedObject o) =>
+      roomItemDesign(o.item)?.name ?? roomObjectType(o.type)?.label ?? o.type;
   final d = c.design;
   return [
     if (d.decks.isNotEmpty)
@@ -1374,4 +1450,106 @@ List<PageRow> _pickedRows(RoomCtx ctx, String id, Map<String, String> names) {
   }
   if (t.swap != null) rows.add(_swapRow(ctx, id, 'Look: ${t.swap}', 'alt'));
   return rows;
+}
+
+/// The Terrain page: sculpting and painting an outdoor area's ground
+/// (terrain.dart). Without a terrain: what it is and the button that
+/// makes one (from the ground as it is). With one: Sculpt and paint (the
+/// cursor and the pointer use the brush), the brush (what it does, its
+/// size, how hard, the ground it paints), Weather it (erosion), and
+/// back to flat ground.
+List<PageRow> _terrainRows(RoomCtx ctx) {
+  final d = ctx.d, c = ctx.controller;
+  final t = d.terrain;
+  if (t == null) {
+    return [
+      NoteRow(
+        'A terrain is ground you sculpt (raise, lower, smooth, flatten) '
+        'and paint with grounds that blend into each other. Things '
+        'stand on its slopes; a person walks over it.',
+      ),
+      if (!d.outdoor)
+        NoteRow('Making one takes the room outdoors.')
+      else if (d.areas.isNotEmpty)
+        NoteRow('The ground patches become terrain as they are.'),
+      ActionRow(
+        'Make a terrain',
+        id: 'makeTerrain',
+        icon: Icons.terrain,
+        run: (_) => c.makeTerrain(),
+      ),
+    ];
+  }
+  String m(double v) {
+    final r = (v * 10).round() / 10;
+    return r == 0 ? '0m' : '${r < 0 ? '−' : '+'}${r.abs()}m';
+  }
+
+  final (lo, hi) = t.span;
+  return [
+    if (ctx.onSculpt case final go?)
+      ActionRow(
+        'Sculpt and paint',
+        id: 'sculpt',
+        icon: Icons.brush,
+        value: c.terrainTool.label,
+        run: (_) => go(),
+      ),
+    ChoiceRow(
+      'Brush',
+      [
+        for (final tool in TerrainTool.values)
+          Choice(
+            tool.label,
+            selected: c.terrainTool == tool,
+            pick: () => c.setTool(tool: tool),
+          ),
+      ],
+      id: 'terrainTool',
+      grid: false,
+    ),
+    NumberRow(
+      'Brush size',
+      id: 'brushSize',
+      value: c.brushSize,
+      min: RoomTerrain.minBrush,
+      max: RoomTerrain.maxBrush,
+      steps: (RoomTerrain.maxBrush - RoomTerrain.minBrush).round(),
+      format: _metres,
+      onChanged: (v) => c.setTool(size: v.roundToDouble()),
+    ),
+    NumberRow(
+      'Strength',
+      id: 'brushStrength',
+      value: c.brushStrength.toDouble(),
+      min: RoomTerrain.minStrength.toDouble(),
+      max: RoomTerrain.maxStrength.toDouble(),
+      steps: RoomTerrain.maxStrength - RoomTerrain.minStrength,
+      format: (v) => '${v.round()}',
+      onChanged: (v) => c.setTool(strength: v.round()),
+    ),
+    _groundChoice(
+      'Paint with',
+      c.paintGround,
+      'paintGround',
+      (g) => c.setTool(ground: g, tool: TerrainTool.paint),
+    ),
+    NoteRow(
+      'Lowest ${m(lo)}, highest ${m(hi)}; '
+      '${t.grounds.length + 1} of ${RoomTerrain.maxGrounds + 1} grounds. '
+      'The base ground is the Room page\'s Ground.',
+    ),
+    ActionRow(
+      'Weather it (erosion)',
+      id: 'erode',
+      icon: Icons.water_drop_outlined,
+      run: (_) => c.erodeTerrain(),
+    ),
+    ActionRow(
+      'Back to flat ground',
+      id: 'dropTerrain',
+      icon: Icons.layers_clear_outlined,
+      run: (_) => c.dropTerrain(),
+    ),
+  ];
 }

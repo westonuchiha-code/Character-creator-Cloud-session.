@@ -4,9 +4,9 @@
 library;
 
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
 
 import '../export.dart';
 import '../look.dart';
@@ -27,15 +27,14 @@ Future<Uint32List> renderAt(
   final shot = cameraAt(s.movie, t, cam);
   final place = s.places[(shot?.place ?? 0).clamp(0, s.places.length - 1)];
   place.follow(cam);
-  final rec = ui.PictureRecorder();
-  Renderer().paint(
-    ui.Canvas(rec),
-    ui.Size(w.toDouble(), h.toDouble()),
+  await GpuRenderer.prepare();
+  final img = await GpuRenderer().renderImage(
     place.scene,
     cam,
     options,
+    width: w,
+    height: h,
   );
-  final img = await rec.endRecording().toImage(w, h);
   final d = (await img.toByteData())!.buffer.asUint8List();
   img.dispose();
   final px = Uint32List(w * h);

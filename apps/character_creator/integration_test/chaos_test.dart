@@ -9,6 +9,7 @@ import 'dart:ui' show PlatformDispatcher;
 import 'package:character_creator/main.dart' as app;
 import 'package:character_creator/src/cars/car_tabs.dart';
 import 'package:character_creator/src/home.dart';
+import 'package:character_creator/src/monsters/monster_tabs.dart';
 import 'package:character_creator/src/pad_core.dart';
 import 'package:character_creator/src/subject.dart';
 import 'package:character_creator/src/tabs.dart';
@@ -258,6 +259,47 @@ void main() {
         debugPrint(
           'car ${carCategories[ci].id} > '
           '${carCategories[ci].pages[pi].label}: ok (${errors.length} errors)',
+        );
+      }
+    }
+    // 4d. The Monster Creator: every category and page, mashed (the
+    // moves played on the Moves page).
+    home.setSubject(SubjectKind.monsters);
+    await wait(1500);
+    for (var ci = 0; ci < monsterCategories.length; ci++) {
+      for (var pi = 0; pi < monsterCategories[ci].pages.length; pi++) {
+        // (The mashing may have gone to another creator from the Start
+        // menu: back to the monsters.)
+        if (home.subject != SubjectKind.monsters) {
+          home.setSubject(SubjectKind.monsters);
+          await wait(1500);
+        }
+        final mon = tester.state<MonsterHomeState>(find.byType(MonsterHome));
+        mon.goCategory(ci, pageIndex: pi);
+        await wait(150);
+        for (var i = 0; i < 50; i++) {
+          final b = mash[rnd.nextInt(mash.length)];
+          const away = {
+            PadButton.l1,
+            PadButton.r1,
+            PadButton.l2,
+            PadButton.r2,
+            PadButton.start,
+          };
+          if (away.contains(b) && rnd.nextInt(4) > 0) continue;
+          _pad(tester, b);
+          await wait(rnd.nextInt(3) == 0 ? 0 : 25);
+        }
+        for (var i = 0; i < 4; i++) {
+          _pad(tester, PadButton.east);
+          await wait(120);
+        }
+        if (mon.mounted && mon.camMode) _pad(tester, PadButton.east);
+        await wait(300);
+        debugPrint(
+          'monster ${monsterCategories[ci].id} > '
+          '${monsterCategories[ci].pages[pi].label}: ok '
+          '(${errors.length} errors)',
         );
       }
     }

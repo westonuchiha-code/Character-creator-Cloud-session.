@@ -1,0 +1,23 @@
+name: monster_kit
+description: "Monsters for the Character Creator's Monster Creator, each type on its own skeleton (the spider first): a parts registry with validate/repair/shuffle, a pure builder that runs off the UI thread, procedural moves, and a .glb export."
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.14.0
+  flutter: '>=3.3.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  engine3d:
+    path: ../engine3d
+  # Baked facet light, the owner's photo tiles, the export box and PNG
+  # writer, the looks: so monsters match the characters beside them.
+  character_kit:
+    path: ../character_kit
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

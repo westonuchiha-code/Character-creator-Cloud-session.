@@ -10,11 +10,13 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:character_kit/facet.dart' show ExportBox, argbToPng;
+import 'package:character_kit/facet.dart' show ExportBox, FacetLook, argbToPng;
 import 'package:engine3d/engine3d.dart';
+import 'package:item_kit/item_kit.dart' show Surf;
 
 import 'build.dart';
 import 'design.dart';
+import 'room_items.dart';
 import 'skater_art.dart';
 
 const _float = 5126, _ubyte = 5121, _ushort = 5123, _uint = 5125;
@@ -40,10 +42,14 @@ const roomGlbMaterials = [
   'glass',
 ];
 
-/// [d] as a .glb (pure: run it off the UI thread).
-Uint8List exportRoomGlb(RoomDesign d) => exportRoomModelGlb(buildRoomModel(d));
+/// [d] as a .glb (pure: run it off the UI thread); [look] sets its
+/// textures' filter.
+Uint8List exportRoomGlb(RoomDesign d, {FacetLook look = FacetLook.ps1}) =>
+    exportRoomModelGlb(buildRoomModel(d, look: look), look: look);
 
-Uint8List exportRoomModelGlb(RoomModel m) {
+/// [m] as a .glb; [look] sets its textures' filter.
+Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
+  final nearest = look.nearest;
   final data = BytesBuilder(copy: false);
   final views = <Map<String, Object?>>[];
   final accessors = <Map<String, Object?>>[];
@@ -123,7 +129,11 @@ Uint8List exportRoomModelGlb(RoomModel m) {
     triangles += mesh.triangleCount;
     vertices += n;
     final cols = mesh.colors;
-    final baked = p.material != 'glow' && !p.material.startsWith('glow:');
+    // (An Item Creator item's colours have its light in them already.)
+    final baked =
+        p.material != 'glow' &&
+        !p.material.startsWith('glow:') &&
+        itemMaterialOf(p.material) == null;
     // (A light that is off: its shade darker, as the 'objects' material.)
     final dim = p.material == 'dim' || p.material.startsWith('dim:')
         ? 0.55
@@ -241,8 +251,11 @@ Uint8List exportRoomModelGlb(RoomModel m) {
   final rootIndex = add(m.root, Quaternion.identity(), Matrix4.identity());
 
   final images = <Map<String, Object?>>[];
+  // (Each picture's size, by its name: the extras' `textureSizes`.)
+  final sizes = <String, List<int>>{};
   for (final key in ['floor', 'walls', 'ceiling']) {
     final (f, px) = m.textures[key]!;
+    sizes[key] = [f.size, f.size];
     images.add({
       'name': key,
       'mimeType': 'image/png',
@@ -251,11 +264,20 @@ Uint8List exportRoomModelGlb(RoomModel m) {
   }
   final texNames = [
     for (final n in names)
-      if (n.contains(':')) n,
+      if (n.contains(':') && itemMaterialOf(n) == null) n,
+  ];
+  // (An Item Creator item's page, once for all its materials:
+  // `item:<object id>`, after the room's own pictures.)
+  final itemImages = [
+    ...{
+      for (final n in names)
+        if (itemMaterialOf(n)?.$1 case final id?) 'item:$id',
+    },
   ];
   for (final n in texNames) {
     // (Outdoor ground, 'ground:<finish>': the finish's texture.)
     if (m.textures[n] case (final f, final px)) {
+      sizes[n] = [f.size, f.size];
       images.add({
         'name': n,
         'mimeType': 'image/png',
@@ -264,13 +286,46 @@ Uint8List exportRoomModelGlb(RoomModel m) {
       continue;
     }
     final t = roomTextures[n.split(':').last]!;
+    sizes[n] = [t.w, t.h];
     images.add({
       'name': n,
       'mimeType': 'image/png',
       'bufferView': view(argbToPng(t.pixels, t.w, t.h)),
     });
   }
+  for (final n in itemImages) {
+    final im = m.items[n.substring(5)]!;
+    sizes[n] = [im.pageSize, im.pageSize];
+    images.add({
+      'name': n,
+      'mimeType': 'image/png',
+      'bufferView': view(argbToPng(straightPage(im), im.pageSize, im.pageSize)),
+    });
+  }
   Map<String, Object?> material(String name) {
+    if (itemMaterialOf(name) case (final id, final how)) {
+      final im = m.items[id]!;
+      final alpha = itemAlpha(im, how);
+      return {
+        'name': name,
+        'pbrMetallicRoughness': {
+          'baseColorTexture': {
+            'index': 3 + texNames.length + itemImages.indexOf('item:$id'),
+          },
+          'baseColorFactor': [1, 1, 1, alpha],
+          'metallicFactor': 0,
+          'roughnessFactor': 1,
+        },
+        'extensions': {'KHR_materials_unlit': <String, Object?>{}},
+        if (alpha < 1)
+          'alphaMode': 'BLEND'
+        else if (im.seeThrough) ...{
+          'alphaMode': 'MASK',
+          'alphaCutoff': 0.5,
+        },
+        if (how == Surf.smoke) 'doubleSided': true,
+      };
+    }
     var tex = ['floor', 'walls', 'ceiling'].indexOf(name);
     if (texNames.contains(name)) tex = 3 + texNames.indexOf(name);
     return {
@@ -296,6 +351,7 @@ Uint8List exportRoomModelGlb(RoomModel m) {
     'extras': {
       'room': d.name,
       'kind': RoomDesign.kind,
+      'look': look.name,
       'units': 'metres',
       'up': '+Y',
       'forward': '+Z',
@@ -325,13 +381,25 @@ Uint8List exportRoomModelGlb(RoomModel m) {
       // cell's height is its patch's plane, else 0) and the paths.)
       if (d.areas.isNotEmpty) 'areas': [for (final a in d.areas) a.toJson()],
       if (d.paths.isNotEmpty) 'paths': [for (final p in d.paths) p.toJson()],
+      // (A terrain, version 5: its grid of heights; the heights and
+      // paint themselves are in the design's `terrain`.)
+      if (d.terrain case final t?)
+        'terrain': {
+          'grid': [t.nx, t.nz],
+          'spacing': [d.widthM / (t.nx - 1), d.depthM / (t.nz - 1)],
+          'origin': [-d.widthM / 2, -d.depthM / 2],
+          'lowest': t.span.$1,
+          'highest': t.span.$2,
+          'grounds': [d.floor, ...t.grounds],
+          'triangles':
+              'each square split from its back left corner '
+              '(-x, -z) to its front right',
+        },
       'triangles': triangles,
       'vertices': vertices,
-      'textureSize': {
-        for (final k in m.textures.keys)
-          if (m.textures[k] case final t?) k: t.$1.size,
-      },
-      'textureFilter': 'nearest',
+      'textureSize': sizes.values.expand((s) => s).fold(0, math.max),
+      'textureSizes': sizes,
+      'textureFilter': nearest ? 'nearest' : 'linear',
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
       'design': d.toJson(),
     },
@@ -351,7 +419,12 @@ Uint8List exportRoomModelGlb(RoomModel m) {
     ],
     'images': images,
     'samplers': [
-      {'magFilter': 9728, 'minFilter': 9728, 'wrapS': 10497, 'wrapT': 10497},
+      {
+        'magFilter': nearest ? 9728 : 9729,
+        'minFilter': nearest ? 9728 : 9987,
+        'wrapS': 10497,
+        'wrapT': 10497,
+      },
     ],
     'accessors': accessors,
     'bufferViews': views,

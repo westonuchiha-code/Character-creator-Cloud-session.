@@ -23,19 +23,15 @@ const _gap = 12, _top = 64;
 
 Future<ui.Image> _draw(Node root, Camera cam, int w, int h) async {
   final scene = Scene(sky: _bg, fogNear: 50, fogFar: 90)..root.add(root);
-  final rec = ui.PictureRecorder();
   final r = Renderer();
-  r.paint(
-    ui.Canvas(rec),
-    ui.Size(w.toDouble(), h.toDouble()),
+  final img = await r.renderImage(
     scene,
     cam,
     GraphicsSafety.stage(FacetLook.ps1),
+    width: w,
+    height: h,
   );
   scene.root.children.remove(root);
-  final pic = rec.endRecording();
-  final img = await pic.toImage(w, h);
-  pic.dispose();
   r.clearCache();
   return img;
 }

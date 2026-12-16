@@ -77,6 +77,17 @@ final heldProps = [
     build: potionBottle,
     inHand: potionInHand,
   ),
+  // The same bottle in the left hand (the battle's item use: the right
+  // hand holds the sword).
+  HeldPropDef(
+    id: 'potionLeft',
+    label: 'Potion bottle (left hand)',
+    type: 'bottle',
+    attach: 'grip_L',
+    moves: potionLeftMoves,
+    build: potionBottle,
+    inHand: potionInHand,
+  ),
 ];
 
 double _r(double v) => (v * 10000).round() / 10000;
@@ -302,6 +313,9 @@ FacetGlbInfo exportPropGlbInfo(
       'hand': p.hand,
       'character': ?character,
       'units': 'metres',
+      // (In the frame of its attach node, as a sword's grip is.)
+      'up': '+Y',
+      'forward': '+Z',
       ...box.toJson(),
       'gearScale': _r(g),
       'triangles': triangles,

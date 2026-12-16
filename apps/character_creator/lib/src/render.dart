@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:app_shell/app_shell.dart';
 import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'glb_moves.dart';
@@ -125,10 +126,11 @@ List<(String, Uint8List)> facetPropsJob((Map<String, Object?>, bool) job) {
 }
 
 /// A weapon's or shield's own .glb (null: a design this kit does not
-/// know), run in the background.
-Uint8List? gearGlbJob(Map<String, Object?> json) {
-  final d = WeaponDesign.fromJson(json);
-  return d == null ? null : exportGearGlb(d);
+/// know), run in the background: the design and the look's index (its
+/// page's filter).
+Uint8List? gearGlbJob((Map<String, Object?>, int) job) {
+  final d = WeaponDesign.fromJson(job.$1);
+  return d == null ? null : exportGearGlb(d, look: FacetLook.values[job.$2]);
 }
 
 /// Builds models in the background ([inline] in tests: on this thread),
@@ -286,7 +288,7 @@ class ThumbCache {
   // driver (RTX 5070, D3D11 via ANGLE) crashed on a worker thread while
   // pictures and the preview were being built together.
   static const _parallel = 1;
-  final _renderer = Renderer();
+  final _renderer = GpuRenderer();
 
   static String keyOf(CharacterDesign d, Framing f, FacetLook look) =>
       '${f.name}|${look.name}|${jsonEncode(d.toJson())}';
@@ -374,25 +376,18 @@ class ThumbCache {
       relaxArms(c);
       final scene = Scene(sky: 0x00000000, fogNear: 50, fogFar: 90)
         ..root.add(c.root);
-      final rec = ui.PictureRecorder();
-      final canvas = ui.Canvas(rec);
-      _renderer.paint(
-        canvas,
-        const ui.Size(size + 0.0, size + 0.0),
+      final img = await _renderer.renderImage(
         scene,
         frameCamera(model.spec, j.framing),
         j.look.render.copyWith(
           fog: false,
           lowRes: GraphicsSafety.thumbLowRes(j.look, 120),
         ),
+        width: size,
+        height: size,
       );
       _renderer.clearCache();
-      final picture = rec.endRecording();
-      try {
-        return await picture.toImage(size, size);
-      } finally {
-        ImageReleaser.instance.releaseLater(picture.dispose);
-      }
+      return img;
     } finally {
       c.dispose();
     }

@@ -114,7 +114,7 @@ void main() {
       expect(extras['hold'], isA<Map>());
       expect(extras['spout'], hasLength(3));
       final names = [for (final n in j['nodes'] as List) (n as Map)['name']];
-      expect(names, containsAll(['hold', 'spout', 'body']));
+      expect(names, containsAll(['grip', 'spout', 'body']));
       final side = jsonDecode(itemSidecar(m)) as Map;
       expect(side['kind'], 'item.game');
       expect(side['volumeHint'], isNotNull);
@@ -361,7 +361,7 @@ void main() {
     expect(side['spineStyle'], isA<String>());
     final j = _glbJson(exportItemGlb(m));
     final names = [for (final n in j['nodes'] as List) (n as Map)['name']];
-    expect(names, containsAll(['hold', 'spine']));
+    expect(names, containsAll(['grip', 'spine']));
     expect(names, isNot(contains('spout')));
   });
 
@@ -390,7 +390,7 @@ void main() {
     final m = buildItemModel(gameItemPresets.firstWhere((d) => d.name == 'Castle Key'));
     final j = _glbJson(exportItemGlb(m));
     final names = [for (final n in j['nodes'] as List) (n as Map)['name']];
-    expect(names, containsAll(['hold', 'tip', 'ring', 'stem', 'bow', 'bit']));
+    expect(names, containsAll(['grip', 'tip', 'ring', 'stem', 'bow', 'bit']));
     expect(names, isNot(contains('spout')));
     // A key stands on its tip; a gem's setting holds it above the ground.
     expect(m.info.bounds.$1.y, closeTo(0, 1e-6));

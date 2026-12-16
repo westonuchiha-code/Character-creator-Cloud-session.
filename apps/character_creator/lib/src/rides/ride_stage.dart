@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
@@ -172,7 +173,7 @@ class RideStageState extends State<RideStage>
 
   /// The triangles of the model on show.
   final triangles = TriangleTally();
-  final _renderer = Renderer();
+  final _renderer = GpuRenderer();
   final _scene = Scene(sky: 0x00000000, fogNear: 60, fogFar: 90);
   late final Node _floor;
   List<Node> _rings = const [];
@@ -371,33 +372,45 @@ class RideStageState extends State<RideStage>
   double _pixelRatio = 1;
 
   void _paint(ui.Canvas canvas, ui.Size size, {double pixelRatio = 1}) {
-    final cam = widget.cam.camera;
-    // (From underneath the turntable would hide the ride, and from
-    // straight above it is only a loud ring round it.)
-    _floor.visible = cam.position.y > 0.01 && widget.cam.pitch > -1.15;
     _renderer.paint(
       canvas,
       size,
       _scene,
-      cam,
+      _ready(),
       GraphicsSafety.stage(widget.look),
       pixelRatio: pixelRatio,
     );
+  }
+
+  /// The camera, with what is shown from it set.
+  Camera _ready() {
+    final cam = widget.cam.camera;
+    // (From underneath the turntable would hide the ride, and from
+    // straight above it is only a loud ring round it.)
+    _floor.visible = cam.position.y > 0.01 && widget.cam.pitch > -1.15;
+    return cam;
   }
 
   /// The current frame as a PNG-ready picture ([size] in pixels).
   Future<ui.Image> snapshot(ui.Size size) async {
     final lines = Backdrop.linesFor(widget.look);
     await BackdropCache.instance.ensure(widget.backdrop, size, lines);
-    final rec = ui.PictureRecorder();
-    final canvas = ui.Canvas(rec);
-    paintBackdrop(canvas, size, widget.backdrop, t: _time, lines: lines);
     final was = widget.cam.aspect;
     widget.cam.aspect = size.width / size.height;
-    _paint(canvas, size);
+    final cam = _ready();
     widget.cam.aspect = was;
+    final img = await snapshotOver(
+      _renderer,
+      size,
+      (canvas) {
+        paintBackdrop(canvas, size, widget.backdrop, t: _time, lines: lines);
+      },
+      _scene,
+      cam,
+      GraphicsSafety.stage(widget.look),
+    );
     _renderer.clearCache();
-    return rec.endRecording().toImage(size.width.round(), size.height.round());
+    return img;
   }
 
   // ---- gestures

@@ -50,6 +50,8 @@ dependencies:
     path: ../../packages/vehicle_kit
   car_kit:
     path: ../../packages/car_kit
+  monster_kit:
+    path: ../../packages/monster_kit
   item_kit:
     path: ../../packages/item_kit
   pad_input:

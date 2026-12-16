@@ -3,33 +3,33 @@ import 'package:material_ui/material_ui.dart';
 
 import 'theme.dart';
 
-/// How many triangles each kind of thing may use, so a scene with all of
-/// them on screen together still runs smoothly on PS1-era hardware (about
-/// 3,000-5,000 textured triangles a frame at 30 frames a second).
+/// How many triangles each kind of thing may use: the "Dreamcast 2"
+/// target (past the PS2, short of the PS3), kept on the lower end of
+/// that era, so a scene with all of them on screen together stays light
+/// on the graphics card (the PS1-era budgets these replace are in
+/// packages/engine3d/GPU_PLAN.md).
 abstract final class TriangleBudget {
   /// The main character (with what it carries).
-  static const character = 1000;
+  static const character = 6000;
 
   /// One weapon or shield.
-  static const weapon = 200;
+  static const weapon = 1500;
 
   /// One item (a potion, a key, a book...).
-  static const item = 150;
+  static const item = 1000;
 
   /// A whole room or yard with what stands in it.
-  static const room = 3000;
+  static const room = 40000;
 
   /// A ride (a skateboard).
-  static const ride = 200;
+  static const ride = 1000;
 
   /// A vehicle (kart, car, monster truck, boat).
-  static const vehicle = 600;
+  static const vehicle = 4000;
 
-  /// A Car Creator car, the player's car of a PS1-era racing game: the
-  /// scene's main object, as the character is (PS1 racers drew theirs at
-  /// roughly 300-1,000 triangles), above a vehicle's 600 because these
-  /// cars have cabins, opening parts and an engine bay.
-  static const car = 1000;
+  /// A Car Creator car, the player's car of a racing game: the scene's
+  /// main object, as the character is.
+  static const car = 6000;
 }
 
 /// The triangles drawn of [root] and everything under it: what the
@@ -87,8 +87,11 @@ class TriangleReadout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final narrow = MediaQuery.sizeOf(context).shortestSide < 500;
+    // (Clear of the view buttons at the top right: a long count on a
+    // small preview is drawn smaller.)
     return Positioned(
       left: 6,
+      right: 60,
       top: 6,
       child: IgnorePointer(
         child: ValueListenableBuilder(
@@ -97,18 +100,28 @@ class TriangleReadout extends StatelessWidget {
             if (t == null) return const SizedBox.shrink();
             final over = t.count > t.budget;
             final ink = over ? Cc.pink : Cc.dim;
-            return Container(
-              key: const Key('triangleReadout'),
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: Cc.ink.withValues(alpha: 0.72),
-                border: over ? Border.all(color: Cc.pink) : null,
-              ),
-              child: Text(
-                '${groupedCount(t.count)} / ${groupedCount(t.budget)} '
-                'triangles',
-                maxLines: 1,
-                style: Cc.small(narrow ? 11 : 13, color: ink),
+            return Align(
+              alignment: Alignment.topLeft,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.topLeft,
+                child: Container(
+                  key: const Key('triangleReadout'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Cc.ink.withValues(alpha: 0.72),
+                    border: over ? Border.all(color: Cc.pink) : null,
+                  ),
+                  child: Text(
+                    '${groupedCount(t.count)} / ${groupedCount(t.budget)} '
+                    'triangles',
+                    maxLines: 1,
+                    style: Cc.small(narrow ? 11 : 13, color: ink),
+                  ),
+                ),
               ),
             );
           },

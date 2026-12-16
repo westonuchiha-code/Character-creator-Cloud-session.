@@ -21,6 +21,7 @@ import 'src/designs/tees_p.dart';
 import 'src/designs/tees_q.dart';
 import 'src/designs/tees_r.dart';
 import 'src/designs/tees_s.dart';
+import 'src/designs/tees_skull_specs.dart';
 import 'src/designs/tees_street_jp.dart';
 
 export 'src/design.dart';
@@ -50,4 +51,6 @@ final List<PrintDesign> allPrints = [
   ...teesS,
   // (Street JP: our own tees after ideas in the owner's street photos.)
   ...teesStreetJp,
+  // (Skull in specs: our own skull in thick round glasses.)
+  ...teesSkullSpecs,
 ];

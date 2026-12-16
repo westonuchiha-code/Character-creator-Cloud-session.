@@ -1,0 +1,469 @@
+part of 'build.dart';
+
+/// How a terrain (terrain.dart) is built: its ground cut in chunks of
+/// [terrainChunk] squares a side. A chunk all of one ground is drawn
+/// with that ground's varied sheet (ground_variety.dart: it repeats only
+/// every 16 m or so), the chunks of each ground in one part. A chunk
+/// where grounds meet gets a picture of its own ([terrainTexels] texels
+/// a metre, the grounds' own texel size): each texel takes the ground
+/// that weighs most there, the weights nudged texel by texel so the
+/// border frays into the other ground over a metre or so (no blur: the
+/// ground stays banded pixel art) and never runs straight. Both read the
+/// sheets at the same place in the world, so a chunk meets the next
+/// without a seam.
+///
+/// The old games' tricks for ground that is good to run round on: the
+/// light per corner, plus a shade in each corner's colour (hollows a
+/// little darker, and a broad, slow drift of tone so a big field is
+/// never one even sheet); the terrain's edge closed with banks of earth
+/// down to below its lowest point; and the fog (roomWalkFogRange).
+const terrainChunk = 8, terrainTexels = 32;
+
+/// The parts of [d]'s terrain: the grounds' parts ('floor' for the base
+/// ground, `ground_ID` for the rest), the blended chunks
+/// (`terrain_I_J`, material `terrain:I_J`) and the banks round
+/// the edge ('terrain_edge'). Adds the pictures it uses to [textures]
+/// (all but the base ground's 'floor').
+List<RoomPart> _terrainParts(
+  RoomDesign d,
+  RoomTerrain t,
+  Map<String, (RoomFinish, Uint32List)> textures,
+) {
+  final nx = t.nx, nz = t.nz, np = nx * nz;
+  final sx = d.widthM / (nx - 1), sz = d.depthM / (nz - 1);
+  final hw = d.widthM / 2, hd = d.depthM / 2;
+  // The grounds, each once (the base first), and each point's weights.
+  final ids = <String>[d.floor];
+  final layerOf = <int>[];
+  for (final g in t.grounds) {
+    var k = ids.indexOf(g);
+    if (k < 0) {
+      ids.add(g);
+      k = ids.length - 1;
+    }
+    layerOf.add(k);
+  }
+  final w = List.generate(ids.length, (_) => Uint8List(np));
+  for (var p = 0; p < np; p++) {
+    var rest = 255;
+    for (var l = 0; l < t.grounds.length; l++) {
+      final v = t.paint[l * np + p];
+      w[layerOf[l]][p] = math.min(255, w[layerOf[l]][p] + v);
+      rest -= v;
+    }
+    w[0][p] = math.min(255, w[0][p] + math.max(0, rest));
+  }
+  final finishes = [for (final id in ids) _groundOr(d, id)];
+  final sheets = [for (final f in finishes) f.pixels()];
+
+  // Each point: where it is, its normal, its shade.
+  double h(int i, int j) => t.at(i, j);
+  final pos = Float32List(np * 3), nor = Float32List(np * 3);
+  final shade = Uint32List(np);
+  for (var j = 0; j < nz; j++) {
+    for (var i = 0; i < nx; i++) {
+      final p = j * nx + i;
+      final y = h(i, j);
+      pos
+        ..[p * 3] = i * sx - hw
+        ..[p * 3 + 1] = y
+        ..[p * 3 + 2] = j * sz - hd;
+      final ddx = (h(i + 1, j) - h(i - 1, j)) / (2 * sx);
+      final ddz = (h(i, j + 1) - h(i, j - 1)) / (2 * sz);
+      final l = math.sqrt(ddx * ddx + 1 + ddz * ddz);
+      nor
+        ..[p * 3] = -ddx / l
+        ..[p * 3 + 1] = 1 / l
+        ..[p * 3 + 2] = -ddz / l;
+      // (A hollow: lower than the ground round it, a little darker; and
+      // the field's slow drift of tone.)
+      var round = 0.0;
+      for (final (a, b) in const [
+        (-2, 0),
+        (2, 0),
+        (0, -2),
+        (0, 2),
+        (-1, -1),
+        (1, 1),
+        (-1, 1),
+        (1, -1),
+      ]) {
+        round += h(i + a, j + b);
+      }
+      final hollow = (round / 8 - y).clamp(0.0, 0.5);
+      final drift = _terrainNoise(pos[p * 3] / 11, pos[p * 3 + 2] / 11, 5);
+      final k = ((0.95 + (drift - 0.5) * 0.1) * (1 - hollow * 0.3)).clamp(
+        0.0,
+        1.0,
+      );
+      final v = (255 * k).round();
+      shade[p] = 0xFF000000 | v << 16 | v << 8 | v;
+    }
+  }
+
+  final tops = <int, _TerrainMesh>{};
+  final parts = <RoomPart>[];
+  final cx = ((nx - 1) / terrainChunk).ceil(),
+      cz = ((nz - 1) / terrainChunk).ceil();
+  for (var cj = 0; cj < cz; cj++) {
+    for (var ci = 0; ci < cx; ci++) {
+      final i0 = ci * terrainChunk, j0 = cj * terrainChunk;
+      final i1 = math.min(nx - 1, i0 + terrainChunk);
+      final j1 = math.min(nz - 1, j0 + terrainChunk);
+      // (All one ground: its weight full at every point of the chunk.)
+      int? pure;
+      for (var l = 0; l < ids.length && pure == null; l++) {
+        var all = true;
+        for (var j = j0; j <= j1 && all; j++) {
+          for (var i = i0; i <= i1 && all; i++) {
+            if (w[l][j * nx + i] < 255) all = false;
+          }
+        }
+        if (all) pure = l;
+      }
+      if (pure != null) {
+        final f = finishes[pure];
+        final m = tops[pure] ??= _TerrainMesh();
+        m.squares(pos, nor, shade, nx, i0, i1, j0, j1, (p) {
+          final x = pos[p * 3], z = pos[p * 3 + 2];
+          return (x / f.metres, z / f.metres);
+        });
+        continue;
+      }
+      // (Where grounds meet: a picture of its own.)
+      const n = terrainChunk * terrainTexels;
+      final x0 = i0 * sx - hw, z0 = j0 * sz - hd;
+      final mx = terrainChunk * sx, mz = terrainChunk * sz;
+      final m = _TerrainMesh()
+        ..squares(pos, nor, shade, nx, i0, i1, j0, j1, (p) {
+          final x = pos[p * 3], z = pos[p * 3 + 2];
+          return (
+            (0.5 + (x - x0) / mx * (n - 1)) / n,
+            (0.5 + (z - z0) / mz * (n - 1)) / n,
+          );
+        });
+      final key = StringBuffer('${ids.join(',')}|$x0,$z0,$mx,$mz|');
+      final used = <int>{};
+      for (var j = j0; j <= math.min(nz - 1, j0 + terrainChunk); j++) {
+        for (var i = i0; i <= math.min(nx - 1, i0 + terrainChunk); i++) {
+          for (var l = 0; l < ids.length; l++) {
+            key.writeCharCode(w[l][j * nx + i] + 32);
+            if (w[l][j * nx + i] > 0) used.add(l);
+          }
+        }
+      }
+      final px =
+          _bakeCache.remove(key.toString()) ??
+          _bake(t, w, ids.length, finishes, sheets, used, d, x0, z0, mx, mz);
+      _bakeCache[key.toString()] = px;
+      while (_bakeCache.length > _bakeKeep) {
+        _bakeCache.remove(_bakeCache.keys.first);
+      }
+      final name = 'terrain:${ci}_$cj';
+      textures[name] = (
+        RoomFinish(
+          'terrain_${ci}_$cj',
+          'Terrain',
+          const {FinishUse.floor},
+          finishes[used.first].colour,
+          (_) {},
+          metres: mx,
+          size: n,
+          source: () => px,
+        ),
+        px,
+      );
+      parts.add(
+        RoomPart(
+          'terrain_${ci}_$cj',
+          mesh: m.build(),
+          material: name,
+          layer: -2,
+          extras: {
+            'ground': [for (final l in used) ids[l]],
+          },
+        ),
+      );
+    }
+  }
+  for (final e in tops.entries) {
+    final id = ids[e.key];
+    final mat = groundMaterial(d, id);
+    if (mat != 'floor') textures[mat] = (finishes[e.key], sheets[e.key]);
+    parts.insert(
+      0,
+      RoomPart(
+        mat == 'floor' ? 'floor' : 'ground_$id',
+        mesh: e.value.build(),
+        material: mat,
+        layer: -2,
+        extras: {'ground': id},
+      ),
+    );
+  }
+  if (!tops.containsKey(0)) {
+    // (The base ground's part is always there: it is the room's 'floor'.)
+    parts.insert(
+      0,
+      RoomPart(
+        'floor',
+        mesh: MeshBuilder().build(),
+        material: 'floor',
+        layer: -2,
+      ),
+    );
+  }
+
+  // The banks round the edge, down to below the lowest point.
+  final (lo, _) = t.span;
+  final bottom = math.min(0.0, lo) - 1;
+  final bank = groundBank(d.floor);
+  final bf = _groundOr(d, bank);
+  final edge = _TerrainMesh();
+  void side(List<int> points, double nxv, double nzv) {
+    // (Points along the edge, in an order whose faces look out.)
+    for (var k = 0; k + 1 < points.length; k++) {
+      final a = points[k], b = points[k + 1];
+      double u(int p) => (nzv != 0 ? pos[p * 3] : pos[p * 3 + 2]) / bf.metres;
+      final ya = pos[a * 3 + 1], yb = pos[b * 3 + 1];
+      final s = edge._n;
+      const dark = 0xFFB4B4B4;
+      edge
+        .._vert(
+          pos[a * 3],
+          ya,
+          pos[a * 3 + 2],
+          nxv,
+          0,
+          nzv,
+          u(a),
+          -ya / bf.metres,
+          dark,
+        )
+        .._vert(
+          pos[b * 3],
+          yb,
+          pos[b * 3 + 2],
+          nxv,
+          0,
+          nzv,
+          u(b),
+          -yb / bf.metres,
+          dark,
+        )
+        .._vert(
+          pos[a * 3],
+          bottom,
+          pos[a * 3 + 2],
+          nxv,
+          0,
+          nzv,
+          u(a),
+          -bottom / bf.metres,
+          dark,
+        )
+        .._vert(
+          pos[b * 3],
+          bottom,
+          pos[b * 3 + 2],
+          nxv,
+          0,
+          nzv,
+          u(b),
+          -bottom / bf.metres,
+          dark,
+        );
+      edge._tri(s, s + 2, s + 1);
+      edge._tri(s + 1, s + 2, s + 3);
+    }
+  }
+
+  // (Each run goes the way that keeps its faces outward: checked by the
+  // triangle's own normal in the test.)
+  side([for (var i = nx - 1; i >= 0; i--) i], 0, -1); // back
+  side([for (var i = 0; i < nx; i++) (nz - 1) * nx + i], 0, 1); // front
+  side([for (var j = 0; j < nz; j++) j * nx], -1, 0); // left
+  side([for (var j = nz - 1; j >= 0; j--) j * nx + nx - 1], 1, 0); // right
+  final bm = groundMaterial(d, bank);
+  if (bm != 'floor') textures[bm] = (bf, bf.pixels());
+  parts.add(
+    RoomPart(
+      'terrain_edge',
+      mesh: edge.build(),
+      material: bm,
+      extras: const {'ground': 'edge'},
+    ),
+  );
+  return parts;
+}
+
+/// Baked chunks kept (by their grounds, place and weights): a brush only
+/// bakes again the chunks it changed.
+final _bakeCache = <String, Uint32List>{};
+const _bakeKeep = 160;
+
+/// The picture of the chunk from ([x0], [z0]) [mx] × [mz] metres across:
+/// each texel the ground ([used] of [w]'s layers) that weighs most
+/// there, the weights nudged per ground by a fine wandering noise and
+/// a per-texel scatter, so borders fray (a ground at full weight is
+/// never broken into).
+Uint32List _bake(
+  RoomTerrain t,
+  List<Uint8List> w,
+  int layers,
+  List<RoomFinish> finishes,
+  List<Uint32List> sheets,
+  Set<int> used,
+  RoomDesign d,
+  double x0,
+  double z0,
+  double mx,
+  double mz,
+) {
+  const n = terrainChunk * terrainTexels;
+  final out = Uint32List(n * n);
+  final nx = t.nx, nz = t.nz;
+  final ls = used.toList()..sort();
+  final weights = Float64List(ls.length);
+  for (var row = 0; row < n; row++) {
+    final z = z0 + row * mz / (n - 1);
+    final fz = ((z + d.depthM / 2) / d.depthM * (nz - 1)).clamp(0.0, nz - 1.0);
+    final j = math.min(fz.floor(), nz - 2);
+    final tz = fz - j;
+    for (var col = 0; col < n; col++) {
+      final x = x0 + col * mx / (n - 1);
+      final fx = ((x + d.widthM / 2) / d.widthM * (nx - 1)).clamp(
+        0.0,
+        nx - 1.0,
+      );
+      final i = math.min(fx.floor(), nx - 2);
+      final tx = fx - i;
+      final p00 = j * nx + i, p10 = p00 + 1, p01 = p00 + nx, p11 = p01 + 1;
+      var best = ls.first;
+      var top = -1.0;
+      // (The texel's place in the world, in texels: its own scatter.)
+      final gx = (x * terrainTexels).round(), gz = (z * terrainTexels).round();
+      for (final (k, l) in ls.indexed) {
+        final wl = w[l];
+        final v =
+            ((wl[p00] * (1 - tx) + wl[p10] * tx) * (1 - tz) +
+                (wl[p01] * (1 - tx) + wl[p11] * tx) * tz) /
+            255;
+        weights[k] = v;
+        final jit = v <= 0
+            ? -1.0
+            : v >= 1
+            ? 1.0
+            : (_terrainNoise(x * 1.7, z * 1.7, l * 13 + 1) - 0.5) * 0.5 +
+                  (_terrainHash(gx, gz, l * 7 + 3) - 0.5) * 0.25;
+        final score = v + jit;
+        if (score > top) {
+          top = score;
+          best = l;
+        }
+      }
+      final f = finishes[best], s = sheets[best];
+      final size = f.size;
+      final u = x / f.metres, vv = z / f.metres;
+      final c = ((u - u.floorToDouble()) * size).floor().clamp(0, size - 1);
+      final r = ((vv - vv.floorToDouble()) * size).floor().clamp(0, size - 1);
+      out[row * n + col] = s[r * size + c];
+    }
+  }
+  return out;
+}
+
+/// 0..1 from whole numbers ([a], [b]) and a [seed], the same each time.
+double _terrainHash(int a, int b, int seed) {
+  var h = (a * 374761393 + b * 668265263 + seed * 1274126177) & 0x7FFFFFFF;
+  h = ((h ^ (h >> 13)) * 1103515245) & 0x7FFFFFFF;
+  return ((h ^ (h >> 16)) & 0xFFFF) / 65536;
+}
+
+/// Smooth value noise 0..1 at ([x], [z]) (one lattice cell a unit).
+double _terrainNoise(double x, double z, int seed) {
+  final i = x.floor(), j = z.floor();
+  var tx = x - i, tz = z - j;
+  tx = tx * tx * (3 - 2 * tx);
+  tz = tz * tz * (3 - 2 * tz);
+  final a = _terrainHash(i, j, seed), b = _terrainHash(i + 1, j, seed);
+  final c = _terrainHash(i, j + 1, seed), e = _terrainHash(i + 1, j + 1, seed);
+  final top = a + (b - a) * tx, bottom = c + (e - c) * tx;
+  return top + (bottom - top) * tz;
+}
+
+/// A terrain mesh being built: corners with their colours (the shade).
+class _TerrainMesh {
+  final _p = <double>[], _nm = <double>[], _uv = <double>[];
+  final _c = <int>[], _i = <int>[];
+  int get _n => _c.length;
+
+  void _vert(
+    double x,
+    double y,
+    double z,
+    double nx,
+    double ny,
+    double nz,
+    double u,
+    double v,
+    int colour,
+  ) {
+    _p.addAll([x, y, z]);
+    _nm.addAll([nx, ny, nz]);
+    _uv.addAll([u, v]);
+    _c.add(colour);
+  }
+
+  void _tri(int a, int b, int c) => _i.addAll([a, b, c]);
+
+  /// The squares from point ([i0], [j0]) to ([i1], [j1]), each as two
+  /// triangles split from its back left corner to its front right (as
+  /// RoomTerrain.heightAtPoint), facing up; [uv] gives each point's.
+  void squares(
+    Float32List pos,
+    Float32List nor,
+    Uint32List shade,
+    int nx,
+    int i0,
+    int i1,
+    int j0,
+    int j1,
+    (double, double) Function(int p) uv,
+  ) {
+    final base = _n, w = i1 - i0 + 1;
+    for (var j = j0; j <= j1; j++) {
+      for (var i = i0; i <= i1; i++) {
+        final p = j * nx + i;
+        final (u, v) = uv(p);
+        _vert(
+          pos[p * 3],
+          pos[p * 3 + 1],
+          pos[p * 3 + 2],
+          nor[p * 3],
+          nor[p * 3 + 1],
+          nor[p * 3 + 2],
+          u,
+          v,
+          shade[p],
+        );
+      }
+    }
+    for (var j = 0; j < j1 - j0; j++) {
+      for (var i = 0; i < i1 - i0; i++) {
+        final a = base + j * w + i, b = a + 1, c = a + w, e = c + 1;
+        // (a back left, b back right, c front left, e front right.)
+        _tri(c, e, a);
+        _tri(e, b, a);
+      }
+    }
+  }
+
+  Mesh build() => Mesh(
+    positions: Float32List.fromList(_p),
+    normals: Float32List.fromList(_nm),
+    uvs: Float32List.fromList(_uv),
+    indices: Uint32List.fromList(_i),
+    colors: Uint32List.fromList(_c),
+  );
+}

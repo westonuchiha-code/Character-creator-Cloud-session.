@@ -81,6 +81,10 @@ enum SpriteShape {
 
   /// Chunky letter Z (the sleep emote), upright with a gentle sway.
   letterZ,
+
+  /// Electric arc: a short thin jagged crackle centred on the particle,
+  /// along its motion (each particle jags its own way).
+  zap,
 }
 
 /// How a frame is meant to be composited in the game.
@@ -171,6 +175,12 @@ class Emitter {
   /// Shifts the whole emitter (spawn point) by this many metres.
   final double offsetX, offsetY;
 
+  /// For [EmitterShape.circle] and [EmitterShape.ring]: squashes the
+  /// spawn area's height to this fraction (0 = round), so a circle lies
+  /// on the ground as a game camera sees it (0.3 = an ellipse 30% as
+  /// tall as it is wide).
+  final double flatten;
+
   const Emitter({
     this.shape = EmitterShape.point,
     this.radius = 0,
@@ -207,6 +217,7 @@ class Emitter {
     this.drift = 0,
     this.offsetX = 0,
     this.offsetY = 0,
+    this.flatten = 0,
   });
 
   double sizeAt(double t) => _curve(size, t, (a, b, f) => a + (b - a) * f);
@@ -240,6 +251,7 @@ class Emitter {
         if (emitFor != 0) 'emitFor': emitFor,
         if (orbit != 0 || drift != 0) 'orbit': [orbit, orbitHz, drift],
         if (offsetX != 0 || offsetY != 0) 'offset': [offsetX, offsetY],
+        if (flatten != 0) 'flatten': flatten,
       };
 
   factory Emitter.fromJson(Map<String, Object?> j) {
@@ -287,6 +299,7 @@ class Emitter {
       drift: j['orbit'] == null ? 0 : pair('orbit')[2].toDouble(),
       offsetX: j['offset'] == null ? 0 : pair('offset')[0].toDouble(),
       offsetY: j['offset'] == null ? 0 : pair('offset')[1].toDouble(),
+      flatten: d('flatten'),
     );
   }
 }

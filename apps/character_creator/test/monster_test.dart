@@ -1,0 +1,244 @@
+import 'dart:io';
+
+import 'package:app_shell/app_shell.dart';
+import 'package:character_creator/main.dart';
+import 'package:character_creator/src/home.dart';
+import 'package:character_creator/src/library.dart';
+import 'package:character_creator/src/monsters/monster_controller.dart';
+import 'package:character_creator/src/monsters/monster_render.dart';
+import 'package:character_creator/src/monsters/monster_tabs.dart';
+import 'package:character_creator/src/pad_core.dart';
+import 'package:character_creator/src/render.dart';
+import 'package:character_creator/src/rows.dart';
+import 'package:character_creator/src/sfx.dart';
+import 'package:character_creator/src/subject.dart';
+import 'package:character_kit/facet.dart' show FacetLook;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show Size;
+import 'package:monster_kit/monster_kit.dart';
+import 'package:pad_input/pad_input.dart';
+
+Future<CreatorHomeState> _pump(
+  WidgetTester tester, {
+  int cat = 0,
+  int page = 0,
+  SubjectKind subject = SubjectKind.monsters,
+  Size size = const Size(1280, 800),
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final dir = Directory.systemTemp.createTempSync('creator_monster_test');
+  addTearDown(() => dir.deleteSync(recursive: true));
+  final services = (await tester.runAsync(
+    () => ShellServices.create(appConfig, root: dir),
+  ))!;
+  final factory = ModelFactory(inline: true);
+  await tester.pumpWidget(
+    ShellApp(
+      services: services,
+      home: (_) => CreatorApp(
+        factory: factory,
+        thumbs: ThumbCache(factory, enabled: false),
+        home: CreatorHome(
+          sfx: Sfx(enabled: false),
+          library: CharacterLibrary(services.storage)..loaded = true,
+          startCategory: cat,
+          startSub: page,
+          startSubject: subject,
+        ),
+      ),
+    ),
+  );
+  await tester.pump(const Duration(milliseconds: 50));
+  return tester.state<CreatorHomeState>(find.byType(CreatorHome));
+}
+
+int _cat(String id) => monsterCategories.indexWhere((c) => c.id == id);
+
+void main() {
+  test('every slot, size and colour of the spider is on a page', () {
+    final src = File('lib/src/monsters/monster_tabs.dart').readAsStringSync();
+    for (final s in spiderType.slots) {
+      expect(src.contains("'${s.id}'"), isTrue, reason: 'slot ${s.id}');
+    }
+    for (final s in spiderType.sliders) {
+      expect(src.contains("'${s.id}'"), isTrue, reason: 'size ${s.id}');
+    }
+    // (The colours page lists every channel of the type.)
+    expect(src.contains('c.type.channels'), isTrue);
+    final areas = {for (final c in monsterCategories) ...c.areas};
+    for (final a in spiderType.areas) {
+      expect(areas, contains(a.id), reason: 'area ${a.id}');
+    }
+  });
+
+  test('undo, redo, drags as one step, refuses what cannot be built', () {
+    final c = MonsterController();
+    final start = c.design;
+    for (var i = 0; i < 5; i++) {
+      c.set(
+        c.design.copyWith(
+          colors: {...c.design.colors, 'carapace': 0xFF000100 + i},
+        ),
+        group: 'colour carapace',
+      );
+    }
+    c.undo();
+    expect(sameMonster(c.design, start), isTrue);
+    c.redo();
+    expect(c.design.colors['carapace'], 0xFF000104);
+    // (Feelers in front need more than four legs: repaired away.)
+    final legs = spiderType.slot('legCount')!;
+    final front = spiderType.slot('frontLegs')!;
+    c.set(front.setIn(c.design, 'feelers'));
+    expect(c.set(legs.setIn(c.design, '4')), isTrue);
+    expect(MonsterKit.validate(c.design), isEmpty);
+    expect(front.whyNot(c.design, 'feelers'), isNotNull);
+    for (var i = 0; i < 20; i++) {
+      c.randomise(i.isEven ? null : const ['legs', 'colours']);
+      expect(MonsterKit.validate(c.design), isEmpty);
+    }
+    expect(c.canUndo, isTrue);
+  });
+
+  test('every page opens on a shot the monster has', () {
+    final m = buildMonsterModel(spiderType.start, FacetLook.ps1);
+    final shots = monsterShots(m);
+    for (final c in monsterCategories) {
+      for (final p in c.pages) {
+        expect(shots.containsKey(p.view), isTrue, reason: p.label);
+      }
+    }
+  });
+
+  test('a saved monster reads back; a .glb comes from the job', () {
+    final d = spiderType.presets[3];
+    expect(sameMonster(monsterFromBytes(monsterBytes(d))!, d), isTrue);
+    expect(monsterFromBytes([1, 2, 3]), isNull);
+    final glb = monsterGlbJob((d.toJson(), FacetLook.ps1.index));
+    expect(MonsterDesign.fromJson(monsterGlbDesign(glb)), MonsterKit.repair(d));
+  });
+
+  testWidgets('the Start menu opens the Monster Creator; every page shows', (
+    tester,
+  ) async {
+    final home = await _pump(tester, subject: SubjectKind.character);
+    home.setSubject(SubjectKind.monsters);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byType(MonsterHome), findsOneWidget);
+    final mon = tester.state<MonsterHomeState>(find.byType(MonsterHome));
+    expect(mon.category.id, 'body');
+    for (final (ci, c) in monsterCategories.indexed) {
+      for (var pi = 0; pi < c.pages.length; pi++) {
+        mon.goCategory(ci, pageIndex: pi);
+        await tester.pump(const Duration(milliseconds: 30));
+        expect(mon.panelNav.rows(), isNotEmpty, reason: c.pages[pi].label);
+        expect(mon.cam.shot, c.pages[pi].view);
+        expect(tester.takeException(), isNull);
+      }
+    }
+    home.setSubject(SubjectKind.character);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byType(MonsterHome), findsNothing);
+  });
+
+  testWidgets('the pad changes parts and moves; X randomises one category', (
+    tester,
+  ) async {
+    await _pump(tester, cat: _cat('legs'));
+    final mon = tester.state<MonsterHomeState>(find.byType(MonsterHome));
+    mon.setInputMode(InputMode.pad);
+    final legs = spiderType.slot('legCount')!;
+    final was = legs.valueIn(mon.ctl.design);
+    final rows = mon.panelNav.rows();
+    expect(rowKey(rows[mon.panelNav.cursorIn(rows)]), 'part:legCount');
+    mon.handlePad(PadButton.right);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(legs.valueIn(mon.ctl.design), isNot(was));
+    final eyes = mon.ctl.design.parts['eyes'];
+    final carapace = mon.ctl.design.colors['carapace'];
+    for (var i = 0; i < 5; i++) {
+      mon.handlePad(PadButton.west);
+      await tester.pump(const Duration(milliseconds: 30));
+    }
+    expect(mon.ctl.design.parts['eyes'], eyes);
+    expect(mon.ctl.design.colors['carapace'], carapace);
+    // (On Moves, the row plays another move.)
+    mon.goCategory(_cat('moves'));
+    await tester.pump(const Duration(milliseconds: 30));
+    final move = mon.widget.session.move;
+    mon.handlePad(PadButton.right);
+    await tester.pump(const Duration(milliseconds: 30));
+    expect(mon.widget.session.move, isNot(move));
+    expect(tester.takeException(), isNull);
+  });
+
+  test('every slot, size and colour of the bat is on a page; shots', () {
+    final src = File('lib/src/monsters/monster_tabs.dart').readAsStringSync();
+    for (final s in batType.slots) {
+      expect(src.contains("'${s.id}'"), isTrue, reason: 'slot ${s.id}');
+    }
+    for (final s in batType.sliders) {
+      expect(src.contains("'${s.id}'"), isTrue, reason: 'size ${s.id}');
+    }
+    final areas = {for (final c in batCategories) ...c.areas};
+    for (final a in batType.areas) {
+      expect(areas, contains(a.id), reason: 'area ${a.id}');
+    }
+    final shots = monsterShots(buildMonsterModel(batType.start, FacetLook.ps1));
+    for (final c in batCategories) {
+      for (final p in c.pages) {
+        expect(shots.containsKey(p.view), isTrue, reason: p.label);
+      }
+    }
+    expect(monsterCategoriesOf(batType), same(batCategories));
+    expect(monsterCategoriesOf(spiderType), same(monsterCategories));
+  });
+
+  testWidgets('the Monster row makes a bat: its pages, moves and undo', (
+    tester,
+  ) async {
+    await _pump(tester);
+    final mon = tester.state<MonsterHomeState>(find.byType(MonsterHome));
+    final rows = mon.panelNav.rows();
+    expect(rowKey(rows.first), 'kind');
+    final kind = rows.first as ChoiceRow;
+    kind.choices.firstWhere((c) => c.label == 'Bat').pick();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(mon.ctl.design.type, 'bat');
+    expect(mon.widget.session.move, batType.showMove);
+    for (final (ci, c) in batCategories.indexed) {
+      for (var pi = 0; pi < c.pages.length; pi++) {
+        mon.goCategory(ci, pageIndex: pi);
+        await tester.pump(const Duration(milliseconds: 30));
+        expect(mon.panelNav.rows(), isNotEmpty, reason: c.pages[pi].label);
+        expect(mon.cam.shot, c.pages[pi].view);
+        expect(tester.takeException(), isNull);
+      }
+    }
+    // Every move plays; X on Moves plays another.
+    mon.goCategory(batCategories.indexWhere((c) => c.id == 'moves'));
+    await tester.pump(const Duration(milliseconds: 30));
+    for (final m in batType.moves) {
+      mon.setMove(m.id);
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(tester.takeException(), isNull, reason: m.id);
+    }
+    // Randomising a bat keeps it a bat; undo brings the spider back.
+    mon.goCategory(0);
+    for (var i = 0; i < 5; i++) {
+      mon.shuffleHere();
+      await tester.pump(const Duration(milliseconds: 30));
+      expect(mon.ctl.design.type, 'bat');
+      expect(MonsterKit.validate(mon.ctl.design), isEmpty);
+    }
+    while (mon.ctl.canUndo) {
+      mon.ctl.undo();
+    }
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(mon.ctl.design.type, 'spider');
+    expect(mon.category.id, 'body');
+    expect(tester.takeException(), isNull);
+  });
+}

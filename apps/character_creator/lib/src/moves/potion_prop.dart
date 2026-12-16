@@ -14,6 +14,10 @@ import 'package:engine3d/engine3d.dart';
 /// The moves that hold the potion bottle in the right hand.
 const potionMoves = {'drinkPotion'};
 
+/// The moves that hold it in the left hand (the right holds the sword):
+/// the battle's `useItem`.
+const potionLeftMoves = {'useItem'};
+
 /// The flask's colours: the liquid, the glass of the neck, the cork.
 const potionLiquid = 0xFFD43C6A,
     potionGlass = 0xFFCFE4EC,
@@ -114,18 +118,19 @@ Node potionBottle() {
 /// hand_place.dart sizes the hand at the lips).
 double _size(FacetSpec s) => s.foreArm / 0.235;
 
-/// Puts [bottle] in [c]'s right hand: its middle on the grip the hand
-/// takes a bottle by (hand_place.dart's mic grip), its neck along the
-/// mic's line (forward and a little up through the fist, the figure at
-/// rest), so the mouth comes to the lips while the move drinks.
-void holdPotion(FacetCharacter c, Node bottle) {
+/// Puts [bottle] in [c]'s right hand (or the [left]): its middle on the
+/// grip the hand takes a bottle by (hand_place.dart's mic grip), its neck
+/// along the mic's line (forward and a little up through the fist, the
+/// figure at rest), so the mouth comes to the lips while the move drinks.
+/// (The grip is in the fist's middle, so either hand holds it alike.)
+void holdPotion(FacetCharacter c, Node bottle, {bool left = false}) {
   dropPotion(c, bottle);
   final h = potionInHand(c.model.spec);
   bottle
     ..position = h.position
     ..rotation = h.rotation
     ..scale = Vector3.all(h.scale);
-  c.joints['handR']!.children.add(bottle);
+  c.joints[left ? 'handL' : 'handR']!.children.add(bottle);
 }
 
 /// Where the bottle sits on [s]'s `handR` joint (bind pose, metres): its
@@ -142,9 +147,10 @@ void holdPotion(FacetCharacter c, Node bottle) {
   );
 }
 
-/// Takes [bottle] out of [c]'s hand (if it is there).
+/// Takes [bottle] out of [c]'s hands (if it is there).
 void dropPotion(FacetCharacter c, Node bottle) {
   c.joints['handR']?.children.remove(bottle);
+  c.joints['handL']?.children.remove(bottle);
 }
 
 Quaternion _arc(Vector3 from, Vector3 to) {

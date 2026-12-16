@@ -52,10 +52,12 @@ List<_Spawn> _spawns(VfxEffect fx) {
           final a = r(0, 2 * math.pi), d = em.radius * math.sqrt(rnd.nextDouble());
           x = math.cos(a) * d;
           y = math.sin(a) * d;
+          if (em.flatten > 0) y *= em.flatten;
         case EmitterShape.ring:
           final a = r(0, 2 * math.pi);
           x = math.cos(a) * em.radius;
           y = math.sin(a) * em.radius;
+          if (em.flatten > 0) y *= em.flatten;
         case EmitterShape.box:
           x = r(-em.width / 2, em.width / 2);
           y = r(-em.height / 2, em.height / 2);
@@ -329,6 +331,7 @@ double _coverage(SpriteShape s, double u, double v, double r, double lump) {
     case SpriteShape.hex:
     case SpriteShape.crest:
     case SpriteShape.letterZ:
+    case SpriteShape.zap:
       final th = math.max(1.0, 0.3 * r);
       if (u.abs() > r || v.abs() > r + th * 0.5) return 0;
       final bar = (v + r).abs() <= th * 0.5 || (v - r).abs() <= th * 0.5;
@@ -346,8 +349,9 @@ const _aimed = {
   SpriteShape.arrow,
   SpriteShape.bigArrow,
   SpriteShape.crest,
+  SpriteShape.zap,
 };
-const _glow = {SpriteShape.flame, SpriteShape.bolt, SpriteShape.crest};
+const _glow = {SpriteShape.flame, SpriteShape.bolt, SpriteShape.crest, SpriteShape.zap};
 const _facets = {
   SpriteShape.flame,
   SpriteShape.shard,
@@ -359,6 +363,7 @@ const _facets = {
   SpriteShape.hex,
   SpriteShape.crest,
   SpriteShape.bigArrow,
+  SpriteShape.zap,
 };
 
 /// Coverage and lighting (0 dark .. 1 lit) of the shaped sprites. (dx, dy)
@@ -459,6 +464,16 @@ const _facets = {
       if (!inside(a, av)) return (0, 0);
       final rim = !inside(a, av + 1.2) || !inside(a - 1.2, av) || !inside(a + 1.2, av);
       return (1, rim ? 0.45 : 0.95);
+    case SpriteShape.zap:
+      // u runs -r..r; a jagged line across it, pinned at both ends.
+      if (u.abs() > r) return (0, 0);
+      final k = (u + r) / (2 * r);
+      final seg = k * 5;
+      final i = seg.floor();
+      final f = seg - i;
+      double h(int n) => n <= 0 || n >= 5 ? 0 : (_hash(lump * 5.3 + n * 17.7) - 0.5) * 0.8 * r;
+      final d = (v - (h(i) * (1 - f) + h(i + 1) * f)).abs();
+      return d < 0.7 ? (1, d < 0.35 ? 1.0 : 0.55) : (0, 0);
     case SpriteShape.hex:
       final q = math.max(u.abs() * 0.866 + v.abs() * 0.5, v.abs());
       if (q > r) return (0, 0);

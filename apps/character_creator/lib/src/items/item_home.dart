@@ -359,6 +359,7 @@ class ItemHomeState extends State<ItemHome> with CreatorInput<ItemHome> {
       'box' => Icons.inventory_2,
       'spikeball' => Icons.brightness_7,
       'orb' => Icons.blur_circular,
+      'mushroom' => Icons.forest,
       _ => Icons.local_drink,
     };
     Widget art(GameItemDesign r) =>
@@ -542,6 +543,8 @@ class ItemHomeState extends State<ItemHome> with CreatorInput<ItemHome> {
       ('spikeball', 'cap') => 'Fitting',
       ('orb', 'label') => 'Close up',
       ('orb', 'cap') => 'From above',
+      ('mushroom', 'label') => 'Cap',
+      ('mushroom', 'cap') => 'Stem',
       _ => _viewNames[v] ?? v,
     };
   }
@@ -604,6 +607,8 @@ class ItemHomeState extends State<ItemHome> with CreatorInput<ItemHome> {
         widget.onSubject(SubjectKind.rooms);
       case 'subject:vehicles':
         widget.onSubject(SubjectKind.vehicles);
+      case 'subject:monsters':
+        widget.onSubject(SubjectKind.monsters);
       case 'subject:cars':
         widget.onSubject(SubjectKind.cars);
       case 'help':

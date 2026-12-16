@@ -21,7 +21,15 @@ const _white = 0xFFFFFFFF;
 /// tails cut up at the side seams, a yoke behind. A chest pocket on the
 /// wearer's left unless a print brings its own (the embroidered patches:
 /// `crash_patches`, whose pocket has the word on it).
-TopFit _fit(BodyForm f) {
+///
+/// `shirt_short_button` (and `_pen`): the same cut in plain poplin with
+/// short, wide sleeves to the middle of the upper arm, a stitched hem;
+/// the second with a pen clipped in the chest pocket. Worn with a tie
+/// (`neck_tie_skinny`), any of them is buttoned to the top.
+TopFit _fit(BodyForm f) => _fitOf(f, short: false);
+TopFit _shortFit(BodyForm f) => _fitOf(f, short: true);
+
+TopFit _fitOf(BodyForm f, {required bool short}) {
   final b = f.base, u = f.unit;
   final hemY = b.hipsY - 0.24 * u;
   final chest = f.ring(f.y(3.1), ease: 1.3, add: 0.012);
@@ -64,17 +72,29 @@ TopFit _fit(BodyForm f) {
     arm: [
       LimbRing(-0.1, f.upperArmR * 0.72, x: -0.05 * u),
       LimbRing(0.12, f.upperArmR * 1.5),
-      LimbRing(1, f.elbowR * 1.7),
-      LimbRing(1.56, f.foreArmR * 1.85),
-      LimbRing(_cuff, f.wristR * 1.8),
-      LimbRing(_cuff + 0.02, f.wristR * 1.5),
-      LimbRing(2, f.wristR * 1.42),
+      if (short) ...[
+        // Wide and stiff, standing off the arm.
+        LimbRing(_short, f.upperArmR * 1.85),
+        ...bareArm(f, _short),
+      ] else ...[
+        LimbRing(1, f.elbowR * 1.7),
+        LimbRing(1.56, f.foreArmR * 1.85),
+        LimbRing(_cuff, f.wristR * 1.8),
+        LimbRing(_cuff + 0.02, f.wristR * 1.5),
+        LimbRing(2, f.wristR * 1.42),
+      ],
     ],
   );
 }
 
 /// Where the sleeve gathers into its cuff along the arm (2: the wrist).
 const _cuff = 1.76;
+
+/// Where the short sleeve ends along the arm (1: the elbow).
+const _short = 0.62;
+
+/// The tie that buttons the collar up (see `tie.dart`).
+const _tieId = 'neck_tie_skinny';
 
 /// Rows of the sleeve's picture (0..1) that are plain cloth at its top:
 /// the collar is cut from them.
@@ -157,7 +177,43 @@ void _collar(FacetBuilder b, FacetSpec s) {
   }
 }
 
-void _torso(Painter p, FacetSpec s) {
+/// Poplin: a plain, close weave, only a faint sheen of the threads.
+void _poplin(Painter p, FacetSpec s, double y0, double y1) {
+  final c = s.palette;
+  p.shape(
+    0,
+    y0,
+    p.w,
+    y1,
+    (x, y) => (x.floor() * 3 + y.floor()) % 5 == 0,
+    mixColor(c.top, _white, 0.5),
+    opacity: 0.1,
+  );
+  p.shape(
+    0,
+    y0,
+    p.w,
+    y1,
+    (x, y) => (x.floor() + y.floor() * 4) % 7 == 0,
+    c.topShade,
+    opacity: 0.08,
+  );
+}
+
+void _cloth(Painter p, FacetSpec s, double y0, double y1, bool chambray) =>
+    chambray ? _chambray(p, s, y0, y1) : _poplin(p, s, y0, y1);
+
+void _torso(Painter p, FacetSpec s) => _torsoOf(p, s, chambray: true);
+void _shortTorso(Painter p, FacetSpec s) => _torsoOf(p, s, chambray: false);
+void _penTorso(Painter p, FacetSpec s) =>
+    _torsoOf(p, s, chambray: false, pen: true);
+
+void _torsoOf(
+  Painter p,
+  FacetSpec s, {
+  required bool chambray,
+  bool pen = false,
+}) {
   final c = s.palette;
   p.region(Tex.torso);
   final w = p.w, h = p.h;
@@ -174,7 +230,7 @@ void _torso(Painter p, FacetSpec s) {
   final light = mixColor(c.top, _white, 0.42);
   final deep = mixColor(c.topShade, c.line, 0.3);
   p.rect(0, 0, w, hem, c.top);
-  _chambray(p, s, 0, hem);
+  _cloth(p, s, 0, hem, chambray);
   paintSideShade(p, tf, 0, hem, c.topShade);
   paintWrapped(p, (o) {
     for (final d in [-1.0, 1.0]) {
@@ -284,16 +340,40 @@ void _torso(Painter p, FacetSpec s) {
       p.rect(o + x0 - 0.5, y0, o + x0, y1 - 1.3, c.topShade);
       p.rect(o + x1, y0, o + x1 + 0.5, y1 - 1.3, c.topShade);
       p.rect(o + x0, y0 - 0.5, o + x1, y0, c.topShade, opacity: 0.6);
+      if (pen) {
+        // A pen clipped in it: its cap standing out of the pocket, the
+        // clip down the pocket's front, the pen's shadow inside.
+        final px = o + x1 - 2.4, pc = c.under;
+        final penDeep = mixColor(pc, c.line, 0.45);
+        p.rect(px - 0.7, y0 - 0.2, px + 0.7, y0 + 3.2, deep, opacity: 0.35);
+        p.rect(px - 0.6, y0 - 3.4, px + 0.6, y0 + 0.2, pc);
+        p.rect(px + 0.2, y0 - 3.4, px + 0.6, y0 + 0.2, penDeep);
+        p.rect(
+          px - 0.6,
+          y0 - 3.4,
+          px + 0.6,
+          y0 - 2.8,
+          mixColor(pc, _white, 0.4),
+        );
+        final clip = mixColor(0xFFC0C4CC, c.line, 0.1);
+        p.rect(px - 0.25, y0 - 2.8, px + 0.15, y0 + 2.4, clip);
+        p.rect(px - 0.35, y0 + 2, px + 0.25, y0 + 2.6, penDeep);
+      }
     });
   }
   // The neck: dark inside the collar stand, the stand itself, open in a
-  // small V over the top button.
+  // small V over the top button (buttoned to the top under a tie).
+  final tied = s.accessories[PartSlot.neck.name] == _tieId;
   p.rect(0, 0, w, 1.1, deep);
   p.rect(0, 1.1, w, 3.4, shadeColor(c.top, 0.94));
   p.rect(0, 3.4, w, 4, c.topShade);
   paintCast(p, 4, 2.6, c.topShade, max: 0.55);
   paintWrapped(p, (o) {
     final x = o + fx;
+    if (tied) {
+      p.rect(x - 0.25, 0, x + 0.25, 4.4, deep, opacity: 0.7);
+      return;
+    }
     p.poly([(x - 3.2, 0), (x + 3.2, 0), (x, 4.6)], c.skin);
     p.poly(
       [(x - 3.2, 0), (x + 3.2, 0), (x + 2, 1.6), (x - 2, 1.6)],
@@ -366,6 +446,40 @@ void _arm(Painter p, FacetSpec s) {
   p.rect(0, rows - 0.5, w, rows, deep);
 }
 
+/// The short sleeve: wide and crisp to the middle of the upper arm, a
+/// stitched hem turned up, the bare arm below.
+void _shortArm(Painter p, FacetSpec s) {
+  final c = s.palette;
+  p.region(Tex.arm);
+  final w = p.w, h = p.h;
+  const af = Tex.armFront;
+  final fx = af * w, outer = (af - 0.25) * w;
+  final hem = _short / 2 * h;
+  final light = mixColor(c.top, _white, 0.42);
+  final deep = mixColor(c.topShade, c.line, 0.3);
+  paintArmSkin(p, s, hem);
+  p.rect(0, 0, w, hem, c.top);
+  _poplin(p, s, 0, hem);
+  paintSideShade(p, af, 0, hem, c.topShade, inner: true, both: false);
+  paintWrapped(p, (o) {
+    p.rect(o + outer - 1.5, 6, o + outer + 0.5, hem - 4, light, opacity: 0.5);
+    paintFold(p, o + fx + 3, 5.5, o + fx + 4.5, hem - 3.5, c.topShade, light);
+    paintFold(p, o + fx - 4, hem - 7, o + fx - 3, hem - 3, c.topShade, light);
+  });
+  // The hem: a band turned up and stitched, its shadow on the arm.
+  p.rect(0, hem - 3, w, hem, shadeColor(c.top, 1.05));
+  p.rect(0, hem - 3, w, hem - 2.5, c.topShade, opacity: 0.7);
+  p.rect(0, hem - 0.6, w, hem, c.topShade);
+  p.rect(0, hem, w, hem + 1.8, mixColor(c.topShade, c.line, 0.6));
+  paintCast(p, hem + 1.8, 4, c.skinShade, max: 1);
+  // (The collar, from the sleeve's top rows, as the long sleeve's.)
+  final rows = _collarRows * h;
+  p.rect(0, 0, w, rows, shadeColor(c.top, 1.05));
+  _poplin(p, s, 0, rows);
+  p.rect(0, 0, w, 0.7, c.topShade);
+  p.rect(0, rows - 0.5, w, rows, deep, opacity: 0.5);
+}
+
 const shirtChambrayButton = TopPart(
   id: 'shirt_chambray_button',
   label: 'Chambray button shirt',
@@ -394,3 +508,45 @@ const shirtChambrayButton = TopPart(
     }),
   ],
 );
+
+/// The short-sleeved shirt's colourways ([pen]: with the pen's colour).
+List<Colorway> _shortWays({required bool pen}) => [
+  for (final (name, top, buttons, ink) in const [
+    ('Cream, cream buttons', 0xFFF3E9C6, 0xFFE8DCB4, 0xFF2A5AD8),
+    ('Mint, cherry buttons', 0xFFB8E8CC, 0xFFD8283A, 0xFFD8283A),
+    ('Lilac, mustard buttons', 0xFFC8B4E8, 0xFFD9A441, 0xFF1F2B8A),
+    ('Tangerine, teal buttons', 0xFFFF9A4A, 0xFF1F8F8F, 0xFF14141C),
+  ])
+    Colorway(name, {
+      ColorChannel.top: top,
+      ColorChannel.accent: buttons,
+      if (pen) ColorChannel.under: ink,
+    }),
+];
+
+final shirtShortButton = TopPart(
+  id: 'shirt_short_button',
+  label: 'Short-sleeved button shirt',
+  fit: _shortFit,
+  paintTorso: _shortTorso,
+  paintArm: _shortArm,
+  buildExtra: _collar,
+  prints: const PrintPlacement(frontY: -0.16, frontHalf: 0.84, backY: -0.06),
+  channels: const [ColorChannel.top, ColorChannel.accent],
+  colorways: _shortWays(pen: false),
+);
+
+final shirtShortButtonPen = TopPart(
+  id: 'shirt_short_button_pen',
+  label: 'Short-sleeved button shirt, pocket pen',
+  fit: _shortFit,
+  paintTorso: _penTorso,
+  paintArm: _shortArm,
+  buildExtra: _collar,
+  channels: const [ColorChannel.top, ColorChannel.accent, ColorChannel.under],
+  colorways: _shortWays(pen: true),
+);
+
+/// The point collar of the button shirts, for other shirts cut the same
+/// way at the neck (the tied flannel).
+void buildShirtCollar(FacetBuilder b, FacetSpec s) => _collar(b, s);

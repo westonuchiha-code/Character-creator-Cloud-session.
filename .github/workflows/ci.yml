@@ -115,6 +115,20 @@ jobs:
               && flutter analyze && { [ ! -d test ] || $runner; }) || exit 1
             echo "::endgroup::"
           done
+      # engine3d's GPU renderer (Flutter GPU needs Impeller): the
+      # packages' gpu_*_test.dart files again with both switched on (plain
+      # `flutter test` skips their GPU checks). REQUIRE_GPU fails them if
+      # Flutter GPU does not start.
+      - name: GPU renderer tests (Impeller + Flutter GPU)
+        run: |
+          for t in packages/*/test/gpu_*_test.dart; do
+            [ -f "$t" ] || continue
+            pkg=$(dirname "$(dirname "$t")")
+            echo "::group::$t"
+            (cd "$pkg" && flutter test --enable-impeller --enable-flutter-gpu \
+              --dart-define=REQUIRE_GPU=true "test/$(basename "$t")") || exit 1
+            echo "::endgroup::"
+          done
       - name: Native unit tests
         run: |
           for t in packages/*/test_native/*_test.cc; do

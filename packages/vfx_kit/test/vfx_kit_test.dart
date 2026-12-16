@@ -13,7 +13,7 @@ void main() {
       for (final (i, f) in frames.indexed) {
         expect((f.width, f.height), (64, 64));
         // Spell and batch 3 one-shots may start or end on an empty frame.
-        if ((spellEffects.contains(fx) || batch3Effects.contains(fx) || batch3Field.contains(fx) || batch4Effects.contains(fx) || batch5Effects.contains(fx)) && (i == 0 || i == fx.frames - 1)) continue;
+        if ((spellEffects.contains(fx) || batch3Effects.contains(fx) || batch3Field.contains(fx) || batch4Effects.contains(fx) || batch5Effects.contains(fx) || magicEffects.contains(fx)) && (i == 0 || i == fx.frames - 1)) continue;
         expect(f.litPixels, greaterThan(0), reason: 'frame $i is empty');
       }
       final sheet = renderSheet(fx);
@@ -242,6 +242,90 @@ void main() {
       'counter_flash': 401262252,
       'smoke_puff': 191455936,
     });
+  });
+
+  test('batch 6: magic, tints, casts aimed, ground rings flattened', () {
+    expect(magicEffects.map((e) => e.name), [
+      'lightning_strike',
+      'lightning_dome',
+      'fire_stream',
+      'frost_bolt',
+      'cast_circle',
+      'fire_ring',
+      'ice_slash',
+      'energy_slash',
+      'energy_pillar',
+      'spike_burst',
+      'spiral_beam',
+    ]);
+    for (final fx in [fireStream, frostBolt, spiralBeam]) {
+      expect(fx.aimDegrees, 0, reason: fx.name);
+      expect(fx.anchorName, 'castPoint', reason: fx.name);
+      expect(fx.reachMetres, 2.5, reason: fx.name);
+      expect(fx.travelSeconds, isNotNull, reason: fx.name);
+    }
+    for (final fx in magicEffects) {
+      expect(fx.blend, BlendMode.additive, reason: fx.name);
+      expect(vfxAnchors[fx.name] ?? fx.anchor, isNotNull, reason: fx.name);
+    }
+    expect(lightningDome.loop && castCircle.loop && fireRing.loop, isTrue);
+    // Tintable ones carry a tint as made, and every tint renders.
+    expect(sidecar(castCircle)['tint'], '#FFFFC040');
+    expect(castCircle.name, 'cast_circle');
+    final v = magicVariants();
+    expect(v, hasLength(magicTintable.length * magicTints.length));
+    expect(v.map((e) => e.name), contains('spiral_beam_red'));
+    final red = castCircle.withTint(magicTints['red']!, suffix: 'red');
+    expect(
+      renderFrame(red, 0.3).litPixels,
+      renderFrame(castCircle, 0.3).litPixels,
+    );
+    // flatten squashes the ring: the cast circle is much wider than tall.
+    final f = renderFrame(castCircle, 0.4);
+    var x0 = 64, x1 = 0, y0 = 64, y1 = 0;
+    for (var y = 0; y < 64; y++) {
+      for (var x = 0; x < 64; x++) {
+        if (f.rgba[(y * 64 + x) * 4 + 3] < 60) continue;
+        x0 = x < x0 ? x : x0;
+        x1 = x > x1 ? x : x1;
+        y0 = y < y0 ? y : y0;
+        y1 = y > y1 ? y : y1;
+      }
+    }
+    expect(x1 - x0, greaterThan(2.2 * (y1 - y0)));
+    // The new fields survive JSON.
+    final j = VfxEffect.fromJson(jsonDecode(jsonEncode(castCircle.toJson())));
+    expect(j.emitters[1].flatten, 0.32);
+    expect(
+      VfxEffect.fromJson(jsonDecode(jsonEncode(lightningDome.toJson())))
+          .emitters
+          .any((e) => e.sprite == SpriteShape.zap),
+      isTrue,
+    );
+    // Lightning strikes reach up about 2.3 m from the feet.
+    final bolt = renderFrame(lightningStrike, 0.02);
+    var top = 64;
+    for (var i = 3; i < bolt.rgba.length; i += 4) {
+      if (bolt.rgba[i] > 128) top = (i ~/ 4) ~/ 64 < top ? (i ~/ 4) ~/ 64 : top;
+    }
+    expect(
+      (0.92 * 64 - top) / 64 * lightningStrike.billboardMetres,
+      closeTo(2.3, 0.3),
+    );
+  });
+
+  test('batch 6 exports a sheet and a sidecar', () {
+    final dir = Directory.systemTemp.createTempSync('vfx6');
+    for (final fx in [...magicEffects, ...magicVariants()]) {
+      final png = exportEffect(fx, dir.path);
+      expect(png.lengthSync(), greaterThan(100), reason: fx.name);
+      final side = jsonDecode(
+        File('${dir.path}/${fx.name}.vfx.json').readAsStringSync(),
+      );
+      expect(side['format'], 'vfx-flipbook/1');
+      expect(side['frameCount'], fx.frames);
+    }
+    dir.deleteSync(recursive: true);
   });
 
   test('anchors: every effect names where its pivot belongs', () {

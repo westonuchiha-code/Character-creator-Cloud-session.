@@ -29,6 +29,7 @@ import 'package:character_creator/src/rooms/room_tabs.dart';
 import 'package:character_creator/src/vehicles/vehicle_tabs.dart';
 import 'package:character_creator/src/items/item_tabs.dart';
 import 'package:character_creator/src/cars/car_tabs.dart';
+import 'package:character_creator/src/monsters/monster_tabs.dart';
 
 const _screens = [
   ('phone', Size(390, 844)),
@@ -145,6 +146,9 @@ void main() {
             find.byType(ItemHome),
           ),
           SubjectKind.cars => tester.state<CarHomeState>(find.byType(CarHome)),
+          SubjectKind.monsters => tester.state<MonsterHomeState>(
+            find.byType(MonsterHome),
+          ),
           SubjectKind.character => tester.state<CreatorHomeState>(
             find.byType(CreatorHome),
           ),
@@ -158,6 +162,7 @@ void main() {
           SubjectKind.vehicles => home.vehicles.ctl.design.toJson().toString(),
           SubjectKind.items => home.items.ctl.design.toJson().toString(),
           SubjectKind.cars => home.cars.ctl.design.toJson().toString(),
+          SubjectKind.monsters => home.monsters.ctl.design.toJson().toString(),
           SubjectKind.character => home.ctl.design.toJson().toString(),
         };
         final pages = switch (subject) {
@@ -189,6 +194,11 @@ void main() {
               for (var pi = 0; pi < c.pages.length; pi++)
                 (ci, pi, '${c.label} › ${c.pages[pi].label}'),
           ],
+          SubjectKind.monsters => [
+            for (final (ci, c) in monsterCategories.indexed)
+              for (var pi = 0; pi < c.pages.length; pi++)
+                (ci, pi, '${c.label} › ${c.pages[pi].label}'),
+          ],
           SubjectKind.character => [
             for (final (ci, c) in categories.indexed)
               for (var si = 0; si < c.subs.length; si++)
@@ -209,6 +219,8 @@ void main() {
             (input as ItemHomeState).goCategory(ci, pageIndex: pi);
           } else if (subject == SubjectKind.cars) {
             (input as CarHomeState).goCategory(ci, pageIndex: pi);
+          } else if (subject == SubjectKind.monsters) {
+            (input as MonsterHomeState).goCategory(ci, pageIndex: pi);
           } else {
             home.goCategory(ci, subIndex: pi);
           }

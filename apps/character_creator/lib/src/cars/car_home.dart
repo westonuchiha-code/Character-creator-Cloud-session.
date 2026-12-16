@@ -556,6 +556,8 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
         widget.onSubject(SubjectKind.items);
       case 'subject:vehicles':
         widget.onSubject(SubjectKind.vehicles);
+      case 'subject:monsters':
+        widget.onSubject(SubjectKind.monsters);
       case 'help':
         setState(() => helpOpen = true);
       case 'effects':

@@ -10,6 +10,7 @@ import 'dart:ui' as ui;
 import 'package:app_shell/app_shell.dart';
 import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'graphics_safety.dart';
@@ -56,7 +57,7 @@ class MoodThumbs {
   static const zoom = 1.45;
 
   final _sets = <String, MoodSet>{};
-  final _renderer = Renderer();
+  final _renderer = GpuRenderer();
   Future<void> _queue = Future.value();
 
   static final _of = Expando<MoodThumbs>();
@@ -132,23 +133,29 @@ class MoodThumbs {
           await c.adoptFace(state, faces[m.index]);
           await c.setFaceState(state);
         }
-        final rec = ui.PictureRecorder();
-        // (Closer than the face view: a mood has to read in a small
-        // tile, so the picture is the face and a fringe of hair.)
-        final canvas = ui.Canvas(rec)
-          ..translate(size * 0.5, size * 0.56)
-          ..scale(zoom)
-          ..translate(-size * 0.5, -size * 0.56);
-        _renderer.paint(
-          canvas,
-          const ui.Size(size + 0.0, size + 0.0),
+        final shot = await _renderer.renderImage(
           scene,
           camera,
           options,
+          width: size,
+          height: size,
         );
+        final rec = ui.PictureRecorder();
+        // (Closer than the face view: a mood has to read in a small
+        // tile, so the picture is the face and a fringe of hair.)
+        ui.Canvas(rec)
+          ..translate(size * 0.5, size * 0.56)
+          ..scale(zoom)
+          ..translate(-size * 0.5, -size * 0.56)
+          ..drawImage(
+            shot,
+            ui.Offset.zero,
+            ui.Paint()..filterQuality = ui.FilterQuality.none,
+          );
         final picture = rec.endRecording();
         set._add(m, await picture.toImage(size, size));
         ImageReleaser.instance.releaseLater(picture.dispose);
+        releaseImage(shot);
       }
     } finally {
       _renderer.clearCache();

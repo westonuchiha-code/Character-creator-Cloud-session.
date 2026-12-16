@@ -1,0 +1,358 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:app_shell/app_shell.dart';
+import 'package:character_kit/facet.dart' show FacetLook;
+import 'package:engine3d/engine3d.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:monster_kit/monster_kit.dart';
+
+import '../graphics_safety.dart';
+
+/// What a monster may draw on the preview (its triangle tally's budget):
+/// a battle's enemy, a few on screen at once.
+const monsterTriangleBudget = 3200;
+
+/// Builds a monster's model (meshes, painted page and baked moves) from
+/// its design's JSON and the look's index: the slow part, run in the
+/// background.
+MonsterModel buildMonsterJob((Map<String, Object?>, int) job) =>
+    buildMonsterModel(
+      MonsterKit.repair(MonsterDesign.fromJson(job.$1) ?? spiderType.start),
+      FacetLook.values[job.$2],
+    );
+
+/// A monster's .glb file (monster_kit's `exportMonsterGlb`: facing +Z,
+/// skinned, every move as a named clip), built off the UI thread.
+Uint8List monsterGlbJob((Map<String, Object?>, int) job) =>
+    exportMonsterGlb(buildMonsterJob(job));
+
+/// A camera shot of a monster: what it looks at, how much it shows
+/// across, and from where.
+class MonsterShot {
+  const MonsterShot(this.target, this.span, this.pitch, this.yaw);
+  final Vector3 target;
+  final double span, pitch, yaw;
+
+  static const fov = 28.0;
+
+  Camera camera({double fov = fov, double room = 1}) {
+    final cam = Camera(yaw: yaw, pitch: pitch, fov: fov, near: 0.01);
+    cam.position =
+        target -
+        cam.forward * (span * room / 2 / math.tan(fov / 2 * math.pi / 180));
+    return cam;
+  }
+}
+
+/// The shots of [m]: 'full' (front three-quarter), 'top' (from above:
+/// the markings), 'face' (close on the eyes and jaws), 'side' (the legs)
+/// and 'back' (the abdomen).
+Map<String, MonsterShot> monsterShots(MonsterModel m) {
+  if (m.design.type == 'bat') return _batShots(m);
+  final (lo, hi) = m.bounds;
+  final mid = Vector3((lo.x + hi.x) / 2, hi.y * 0.35, (lo.z + hi.z) / 2);
+  final span = math.max(hi.x - lo.x, math.max(hi.z - lo.z, hi.y)) * 1.05;
+  final s = SpiderSpec(m.design);
+  final c = s.carapace;
+  final body = m.joint('body').bind;
+  final faceSpan = math.max(c.width, c.height) * 2.1 + s.jawLength * 0.8;
+  final abSpan = math.max(s.abdomen.width, s.abdomen.length) * 2.2;
+  return {
+    'full': MonsterShot(mid, span, -0.5, 0.7),
+    'top': MonsterShot(mid, span * 0.92, -1.15, 0.35),
+    'side': MonsterShot(mid, span, -0.3, math.pi / 2 - 0.15),
+    'face': MonsterShot(
+      body + Vector3(0, -s.jawLength * 0.35, c.length * 0.42),
+      faceSpan,
+      -0.22,
+      0.45,
+    ),
+    'back': MonsterShot(
+      body + s.abdomenJoint + Vector3(0, 0, -s.abdomen.length * 0.4),
+      math.max(abSpan, faceSpan),
+      -0.55,
+      math.pi - 0.6,
+    ),
+  };
+}
+
+/// A bat's shots: 'full' (wings spread, from in front and above), 'top'
+/// (the wings' shape), 'side', 'face' (head, ears and nose), 'back' (the
+/// tail and its membrane) and 'moves' (from the ground up to where it
+/// flies: a move that lands, hangs or crawls stays in view).
+Map<String, MonsterShot> _batShots(MonsterModel m) {
+  final s = BatSpec(m.design);
+  final body = m.joint('body').bind;
+  final u = s.u;
+  final head = body + s.head.centre;
+  // (Room round the head: the preview plays its hover, which bobs.)
+  final faceSpan =
+      math.max(s.head.length * 1.5, s.ear.height * 0.9 + s.hu * 1.6) * 1.5;
+  final hang = (m.facts['hangHeight'] as num?)?.toDouble() ?? s.flyHeight;
+  final top = math.max(s.flyHeight + 0.2 * u, hang + 0.1 * u);
+  return {
+    'full': MonsterShot(body, u * 0.95, -0.7, 0.4),
+    'top': MonsterShot(body, u * 1.05, -1.4, 0),
+    'side': MonsterShot(body, u * 0.6, -0.2, math.pi / 2 - 0.2),
+    'face': MonsterShot(
+      head + Vector3(0, s.ear.height * 0.3, 0),
+      faceSpan,
+      -0.1,
+      0.3,
+    ),
+    'back': MonsterShot(
+      body + Vector3(0, 0, -0.16 * u),
+      u * 0.75,
+      -1.2,
+      math.pi - 0.4,
+    ),
+    'moves': MonsterShot(
+      Vector3(0, top * 0.5, 0),
+      math.max(u * 1.15, top * 1.3),
+      -0.25,
+      0.6,
+    ),
+  };
+}
+
+/// Builds monster models in the background ([inline] in tests: on this
+/// thread), keeping the last few: an option's thumbnail and its preview
+/// on the big model share one build.
+class MonsterFactory {
+  MonsterFactory({this.inline = false, this.keep = 24});
+  final bool inline;
+  final int keep;
+  final _recent = <String, Future<MonsterModel>>{};
+
+  static String keyOf(MonsterDesign d, FacetLook look) =>
+      '${look.name}|${jsonEncode(MonsterKit.repair(d).toJson()..remove('name'))}';
+
+  Future<MonsterModel> build(MonsterDesign d, FacetLook look) {
+    final key = keyOf(d, look);
+    final have = _recent.remove(key);
+    if (have != null) return _recent[key] = have;
+    final job = (d.toJson(), look.index);
+    final f = inline
+        ? Future.sync(() => buildMonsterJob(job))
+        : runInBackground(buildMonsterJob, job);
+    _recent[key] = f;
+    f.catchError((Object _) {
+      _recent.remove(key);
+      return Future<MonsterModel>.error('');
+    }).ignore();
+    while (_recent.length > keep) {
+      _recent.remove(_recent.keys.first);
+    }
+    return f;
+  }
+}
+
+/// Pictures of options on the monster being made, rendered from models
+/// built in the background and kept (the newest [keep]) by what they
+/// show.
+class MonsterThumbs {
+  MonsterThumbs(this.factory, {this._enabled = true, this.keep = 300});
+  final MonsterFactory factory;
+
+  /// False: nothing is rendered (widget tests, or CREATOR_THUMBS=0).
+  bool get enabled => _enabled && GraphicsSafety.thumbsEnabled;
+  final bool _enabled;
+  final int keep;
+
+  /// Side of a picture in pixels.
+  static const size = 176;
+
+  final _done = <String, ui.Image>{};
+  final _waiting = <String, _Job>{};
+  final _order = <String>[];
+  int _running = 0;
+  static const _parallel = 1;
+  final _renderer = Renderer();
+
+  static String keyOf(MonsterDesign d, String view, FacetLook look) =>
+      '$view|${MonsterFactory.keyOf(d, look)}';
+
+  ui.Image? peek(String key) {
+    final i = _done.remove(key);
+    if (i != null) _done[key] = i;
+    return i;
+  }
+
+  /// The picture of [d] from [view], when it is ready.
+  Future<ui.Image>? request(MonsterDesign d, String view, FacetLook look) {
+    if (!enabled) return null;
+    final key = keyOf(d, view, look);
+    final have = peek(key);
+    if (have != null) return Future.value(have);
+    final w = _waiting[key];
+    if (w != null) return w.done.future;
+    final job = _Job(d, view, look);
+    _waiting[key] = job;
+    _order.add(key);
+    _pump();
+    return job.done.future;
+  }
+
+  /// Drops a request nobody waits for any more (not started yet).
+  void cancel(String key) {
+    final w = _waiting[key];
+    if (w == null || w.started) return;
+    _waiting.remove(key);
+    _order.remove(key);
+    w.done.future.ignore();
+    w.done.completeError(StateError('cancelled'));
+  }
+
+  void _pump() {
+    while (_running < _parallel && _order.isNotEmpty) {
+      final key = _order.removeAt(0);
+      final job = _waiting[key];
+      if (job == null || job.started) continue;
+      job.started = true;
+      _running++;
+      _render(job)
+          .then(
+            (img) {
+              _done[key] = img;
+              while (_done.length > keep) {
+                // (Not disposed: a picture may still be on screen.)
+                _done.remove(_done.keys.first);
+              }
+              job.done.complete(img);
+            },
+            onError: (Object e) {
+              job.done.future.ignore();
+              job.done.completeError(e);
+            },
+          )
+          .whenComplete(() {
+            _waiting.remove(key);
+            _running--;
+            _pump();
+          });
+    }
+  }
+
+  Future<ui.Image> _render(_Job j) async {
+    final model = await factory.build(j.design, j.look);
+    await GraphicsSafety.beforeThumb();
+    return GraphicsSafety.gpuWork(() => _draw(j, model));
+  }
+
+  Future<ui.Image> _draw(_Job j, MonsterModel model) async {
+    final m = await instantiateMonster(model);
+    try {
+      final pose = MonsterKit.of(model.design.type)?.picturePose;
+      if (pose != null) m.pose(pose, 0);
+      final scene = Scene(sky: 0x00000000, fogNear: 200, fogFar: 400)
+        ..root.add(m.root);
+      final shot = monsterShots(model)[j.view] ?? monsterShots(model)['full']!;
+      final rec = ui.PictureRecorder();
+      final canvas = ui.Canvas(rec);
+      _renderer.paint(
+        canvas,
+        const ui.Size(size + 0.0, size + 0.0),
+        scene,
+        shot.camera(),
+        j.look.render.copyWith(
+          fog: false,
+          lowRes: GraphicsSafety.thumbLowRes(j.look, 120),
+        ),
+      );
+      _renderer.clearCache();
+      return await rec.endRecording().toImage(size, size);
+    } finally {
+      m.dispose();
+    }
+  }
+}
+
+class _Job {
+  _Job(this.design, this.view, this.look);
+  final MonsterDesign design;
+  final String view;
+  final FacetLook look;
+  final done = Completer<ui.Image>();
+  bool started = false;
+}
+
+/// A picture of [design] from [view]; the last picture stays up while a
+/// new one is made.
+class MonsterThumb extends StatefulWidget {
+  const MonsterThumb({
+    super.key,
+    required this.thumbs,
+    required this.design,
+    required this.view,
+    required this.look,
+  });
+  final MonsterThumbs thumbs;
+  final MonsterDesign design;
+  final String view;
+  final FacetLook look;
+
+  @override
+  State<MonsterThumb> createState() => _MonsterThumbState();
+}
+
+class _MonsterThumbState extends State<MonsterThumb> {
+  ui.Image? _image;
+  String? _key;
+
+  @override
+  void initState() {
+    super.initState();
+    _ask();
+  }
+
+  @override
+  void didUpdateWidget(MonsterThumb old) {
+    super.didUpdateWidget(old);
+    if (old.thumbs != widget.thumbs && _key != null) {
+      old.thumbs.cancel(_key!);
+      _key = null;
+    }
+    _ask();
+  }
+
+  void _ask() {
+    final cache = widget.thumbs;
+    final key = MonsterThumbs.keyOf(widget.design, widget.view, widget.look);
+    if (key == _key) return;
+    if (_key != null) cache.cancel(_key!);
+    _key = key;
+    final have = cache.peek(key);
+    if (have != null) {
+      _image = have;
+      return;
+    }
+    cache.request(widget.design, widget.view, widget.look)?.then((img) {
+      if (mounted && _key == key) setState(() => _image = img);
+    }, onError: (Object _) {});
+  }
+
+  @override
+  void dispose() {
+    if (_key != null) widget.thumbs.cancel(_key!);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final img = _image;
+    if (img == null) {
+      return Center(
+        child: Icon(
+          Icons.bug_report_outlined,
+          size: 26,
+          color: Colors.white.withValues(alpha: 0.12),
+        ),
+      );
+    }
+    return RawImage(image: img, fit: BoxFit.contain);
+  }
+}

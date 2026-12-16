@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:app_shell/app_shell.dart';
 import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:item_kit/item_kit.dart';
 
@@ -21,12 +22,10 @@ ItemModel buildItemJob(ItemJob job) =>
     buildItemModel(GameItemDesign.fromJson(job.$1), FacetLook.values[job.$2]);
 
 /// An item's .glb file, built and written off the UI thread.
-Uint8List itemGlbJob(ItemJob job) =>
-    exportItemGlb(buildItemJob(job));
+Uint8List itemGlbJob(ItemJob job) => exportItemGlb(buildItemJob(job));
 
 /// An item's sidecar (`<name>.item.json`), built off the UI thread.
-String itemSidecarJob(ItemJob job) =>
-    itemSidecar(buildItemJob(job));
+String itemSidecarJob(ItemJob job) => itemSidecar(buildItemJob(job));
 
 /// Builds item models in the background ([inline] in tests: on this
 /// thread), keeping the last few: an option's thumbnail and its preview
@@ -79,7 +78,7 @@ class ItemThumbs {
   int _running = 0;
   // (One at a time, like the character's: fewer uploads in flight.)
   static const _parallel = 1;
-  final _renderer = Renderer();
+  final _renderer = GpuRenderer();
 
   static String keyOf(GameItemDesign d, String shot, FacetLook look) =>
       '$shot|${look.name}|${jsonEncode(d.toJson()..remove('name'))}';
@@ -156,20 +155,18 @@ class ItemThumbs {
     try {
       final scene = Scene(sky: 0x00000000, fogNear: 50, fogFar: 90)
         ..root.add(v.root);
-      final rec = ui.PictureRecorder();
-      final canvas = ui.Canvas(rec);
-      _renderer.paint(
-        canvas,
-        const ui.Size(size + 0.0, size + 0.0),
+      final img = await _renderer.renderImage(
         scene,
         v.shot(j.shot).camera(),
         j.look.render.copyWith(
           fog: false,
           lowRes: GraphicsSafety.thumbLowRes(j.look, 120),
         ),
+        width: size,
+        height: size,
       );
       _renderer.clearCache();
-      return await rec.endRecording().toImage(size, size);
+      return img;
     } finally {
       v.dispose();
     }

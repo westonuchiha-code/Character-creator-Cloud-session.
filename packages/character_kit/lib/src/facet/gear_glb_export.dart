@@ -4,7 +4,7 @@ part of 'gltf_export.dart';
 // swaps gear by putting one of these in a character's hand or on its
 // arm. The mesh is the one the Creator builds (buildWeaponModel), written
 // as it is: metres, +Y up, unlit, the baked light in COLOR_0, its page as
-// a PNG (nearest: the pixels are the look).
+// a PNG, filtered as the look says (EXPORTS.md, Textures).
 //
 // Each file holds the weapon's mesh node and one empty node, both under
 // a root named after it:
@@ -37,12 +37,17 @@ String gearName(WeaponDesign design) {
 typedef GearGlbInfo = FacetGlbInfo;
 
 /// A weapon or shield [design] as a .glb (null for a design this kit
-/// does not know).
-Uint8List? exportGearGlb(WeaponDesign design) =>
-    exportGearGlbInfo(design)?.bytes;
+/// does not know); [look] sets its page's filter.
+Uint8List? exportGearGlb(
+  WeaponDesign design, {
+  FacetLook look = FacetLook.ps1,
+}) => exportGearGlbInfo(design, look: look)?.bytes;
 
 /// Like [exportGearGlb], also giving the JSON.
-GearGlbInfo? exportGearGlbInfo(WeaponDesign design) {
+GearGlbInfo? exportGearGlbInfo(
+  WeaponDesign design, {
+  FacetLook look = FacetLook.ps1,
+}) {
   final model = buildWeaponModel(design);
   if (model == null) return null;
   final b = _Buffers();
@@ -168,6 +173,7 @@ GearGlbInfo? exportGearGlbInfo(WeaponDesign design) {
 
   final image = b.view(_png(model.page, WeaponModel.pageW, WeaponModel.pageH));
   final holdNode = sword ? 'grip' : 'strap';
+  final nearest = look.nearest;
 
   final json = <String, Object?>{
     'asset': {
@@ -177,8 +183,11 @@ GearGlbInfo? exportGearGlbInfo(WeaponDesign design) {
     // (three.js gives the file's own extras back as gltf.userData.)
     'extras': {
       'gear': name,
-      'kind': model.type.kind.name,
+      'kind': WeaponDesign.kind,
+      'type': design.type,
+      'weaponKind': model.type.kind.name,
       'carry': model.type.carry.name,
+      'look': look.name,
       'units': 'metres',
       'up': '+Y',
       'forward': sword ? '+Z' : '+X',
@@ -187,7 +196,10 @@ GearGlbInfo? exportGearGlbInfo(WeaponDesign design) {
       'triangles': model.triangleCount,
       'vertices': n,
       'textureSize': WeaponModel.pageW,
-      'textureFilter': 'nearest',
+      'textureSizes': {
+        'gear': [WeaponModel.pageW, WeaponModel.pageH],
+      },
+      'textureFilter': nearest ? 'nearest' : 'linear',
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
       ...(ExportBox()..addBox([...lo, ...hi])).toJson(),
       'design': design.toJson(),
@@ -208,13 +220,13 @@ GearGlbInfo? exportGearGlbInfo(WeaponDesign design) {
         'children': [1, 2],
       },
       {'name': 'mesh_${sword ? 'weapon' : 'shield'}', 'mesh': 0},
-      {'name': holdNode, 'extras': {'hold': holdNode}},
+      {
+        'name': holdNode,
+        'extras': {'attach': sword ? 'grip_R' : 'shield_L'},
+      },
     ],
     'meshes': [
-      {
-        'name': 'mesh_${sword ? 'weapon' : 'shield'}',
-        'primitives': primitives,
-      },
+      {'name': 'mesh_${sword ? 'weapon' : 'shield'}', 'primitives': primitives},
     ],
     'materials': materials,
     'textures': [
@@ -224,7 +236,12 @@ GearGlbInfo? exportGearGlbInfo(WeaponDesign design) {
       {'name': 'gear', 'mimeType': 'image/png', 'bufferView': image},
     ],
     'samplers': [
-      {'magFilter': 9728, 'minFilter': 9728, 'wrapS': 33071, 'wrapT': 33071},
+      {
+        'magFilter': nearest ? 9728 : 9729,
+        'minFilter': nearest ? 9728 : 9987,
+        'wrapS': 33071,
+        'wrapT': 33071,
+      },
     ],
     'accessors': b.accessors,
     'bufferViews': b.views,

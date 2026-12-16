@@ -351,7 +351,17 @@ void _cap(FacetBuilder b, FacetSpec s, {required bool turned}) {
 void _buildCap(FacetBuilder b, FacetSpec s) => _cap(b, s, turned: false);
 void _buildCapTurned(FacetBuilder b, FacetSpec s) => _cap(b, s, turned: true);
 
-void _paintCap(Painter p, FacetSpec s) {
+void _paintCap(Painter p, FacetSpec s) => _paintCapWith(p, s, _crownBadge);
+
+/// The snapback's picture with [badge] on its front (drawn with the
+/// front's middle at fx and its foot at by); [peakAccent]: the peak's top
+/// in the accent colour, else in the cap's own.
+void _paintCapWith(
+  Painter p,
+  FacetSpec s,
+  void Function(Painter p, FacetPalette c, double fx, double by) badge, {
+  bool peakAccent = true,
+}) {
   final c = s.palette;
   p.region(Tex.extra);
   final w = p.w, h = p.h;
@@ -361,9 +371,44 @@ void _paintCap(Painter p, FacetSpec s) {
   p.rect(fx - 10.5, 2, fx + 10.5, band, mixColor(c.hat, _white, 0.12));
   p.rect(fx - 0.4, 0, fx + 0.4, band, c.hatShade);
   paintSideShade(p, hatFront, 0, band, c.hatShade, width: 0.05, max: 0.7);
-  // The badge (original): a crown under a star.
+  badge(p, c, fx, band - 5);
   final a = c.hatAccent, hi = mixColor(a, _white, 0.6);
-  final by = band - 5;
+  // Behind: the opening and the snap strap across it.
+  paintWrapped(p, (o) {
+    p.ellipse(o + bx, band, 5.5, 8, mixColor(c.hairShade, c.line, 0.5));
+    p.rect(o + bx - 6.5, band - 4.4, o + bx + 6.5, band - 1.6, a);
+    p.rect(
+      o + bx - 6.5,
+      band - 2.2,
+      o + bx + 6.5,
+      band - 1.6,
+      c.hatAccentShade,
+    );
+    for (var x = -5.0; x <= 5; x += 2.5) {
+      p.rect(o + bx + x - 0.5, band - 3.6, o + bx + x + 0.5, band - 2.6, hi);
+    }
+  });
+  // The sweatband's edge.
+  p.rect(0, band - 0.8, w, band + 0.4, c.hatShade);
+  // The peak: its top in the accent colour (or the cap's), stitched; a
+  // green under side, as caps had.
+  final peak = peakAccent ? a : c.hat;
+  final peakShade = peakAccent ? c.hatAccentShade : c.hatShade;
+  p.rect(0, band + 0.4, w, h * hatVBrim1 + 1, peak);
+  p.rect(0, h * (hatVBrim1 - 0.03), w, h * hatVBrim1 + 1, peakShade);
+  for (final v in [0.7, 0.76, 0.82]) {
+    paintStitch(p, 0, v * h, w, v * h, peakShade, on: 1.5);
+  }
+  paintCast(p, band + 0.4, 2.5, peakShade, max: 0.7);
+  p.rect(0, h * 0.88, w, h, 0xFF2F7A52);
+  p.rect(0, h * 0.88, w, h * 0.92, 0xFF1F5A3C);
+  // The button.
+  p.rect(w * 0.93, band + 0.4, w, band + 3, a);
+}
+
+/// The snapback's own badge (original): a crown under a star.
+void _crownBadge(Painter p, FacetPalette c, double fx, double by) {
+  final a = c.hatAccent, hi = mixColor(a, _white, 0.6);
   p.poly([
     (fx - 5, by - 6),
     (fx - 2.5, by - 3),
@@ -386,36 +431,47 @@ void _paintCap(Painter p, FacetSpec s) {
     (fx - 3, by - 10.4),
     (fx - 1, by - 10.8),
   ], hi);
-  // Behind: the opening and the snap strap across it.
-  paintWrapped(p, (o) {
-    p.ellipse(o + bx, band, 5.5, 8, mixColor(c.hairShade, c.line, 0.5));
-    p.rect(o + bx - 6.5, band - 4.4, o + bx + 6.5, band - 1.6, a);
-    p.rect(
-      o + bx - 6.5,
-      band - 2.2,
-      o + bx + 6.5,
-      band - 1.6,
-      c.hatAccentShade,
-    );
-    for (var x = -5.0; x <= 5; x += 2.5) {
-      p.rect(o + bx + x - 0.5, band - 3.6, o + bx + x + 0.5, band - 2.6, hi);
-    }
-  });
-  // The sweatband's edge.
-  p.rect(0, band - 0.8, w, band + 0.4, c.hatShade);
-  // The peak: its top in the accent colour, stitched; a green under side,
-  // as caps had.
-  p.rect(0, band + 0.4, w, h * hatVBrim1 + 1, a);
-  p.rect(0, h * (hatVBrim1 - 0.03), w, h * hatVBrim1 + 1, c.hatAccentShade);
-  for (final v in [0.7, 0.76, 0.82]) {
-    paintStitch(p, 0, v * h, w, v * h, c.hatAccentShade, on: 1.5);
-  }
-  paintCast(p, band + 0.4, 2.5, c.hatAccentShade, max: 0.7);
-  p.rect(0, h * 0.88, w, h, 0xFF2F7A52);
-  p.rect(0, h * 0.88, w, h * 0.92, 0xFF1F5A3C);
-  // The button.
-  p.rect(w * 0.93, band + 0.4, w, band + 3, a);
 }
+
+/// A skull in thick round glasses, a pixel badge of our own (the
+/// `skull_specs` prints' skull, cut down to what the cap's picture can
+/// hold: a texel across each cell, two down): 7 x 8 cells. b bone (the
+/// accent colour), g frame, l lens, o the gaps.
+const _skullBadge = [
+  '.bbbbb.',
+  'bbbbbbb',
+  'gllgllg',
+  'golgolg',
+  'bbbobbb',
+  'bobobob',
+  '.ooooo.',
+  '.bobob.',
+];
+
+void _skullSpecsBadge(Painter p, FacetPalette c, double fx, double by) {
+  // (Narrower across than down: the crown's picture is stretched round
+  // the front.)
+  const kx = 1.0, ky = 2.0, ink = 0xFF141418;
+  // (On whole texels, so no row or column is lost.)
+  final x0 = (fx - 3.5 * kx).roundToDouble(),
+      y0 = (by + 4.2 - _skullBadge.length * ky).roundToDouble();
+  for (var r = 0; r < _skullBadge.length; r++) {
+    for (var i = 0; i < _skullBadge[r].length; i++) {
+      final col = switch (_skullBadge[r][i]) {
+        'b' => c.hatAccent,
+        'l' => mixColor(c.hatAccent, 0xFF5E9CD0, 0.7),
+        'o' || 'g' => ink,
+        _ => null,
+      };
+      if (col == null) continue;
+      final x = x0 + i * kx, y = y0 + r * ky;
+      p.rect(x, y, x + kx, y + ky, col);
+    }
+  }
+}
+
+void _paintCapSkull(Painter p, FacetSpec s) =>
+    _paintCapWith(p, s, _skullSpecsBadge, peakAccent: false);
 
 const _capChannels = [ColorChannel.hat, ColorChannel.hatAccent];
 const _capWays = [
@@ -453,6 +509,36 @@ const hatSnapbackTurned = AccessoryPart(
   hatLine: _capLineTurned,
   channels: _capChannels,
   colorways: _capWays,
+);
+
+/// `hat_snapback_skull`: the snapback with our skull-in-specs badge on
+/// its front and a peak in the cap's own colour.
+const hatSnapbackSkull = AccessoryPart(
+  id: 'hat_snapback_skull',
+  slot: PartSlot.head,
+  label: 'Snapback, skull badge',
+  build: _buildCap,
+  paint: _paintCapSkull,
+  hatLine: _capLine,
+  channels: _capChannels,
+  colorways: [
+    Colorway('Black, bone white', {
+      ColorChannel.hat: 0xFF1E1E24,
+      ColorChannel.hatAccent: 0xFFF2F0E8,
+    }),
+    Colorway('Grape, toxic lime', {
+      ColorChannel.hat: 0xFF4A2A7A,
+      ColorChannel.hatAccent: 0xFFB6F03A,
+    }),
+    Colorway('Navy, arcade yellow', {
+      ColorChannel.hat: 0xFF23305E,
+      ColorChannel.hatAccent: 0xFFFFD23C,
+    }),
+    Colorway('Concrete, bone white', {
+      ColorChannel.hat: 0xFF7E8088,
+      ColorChannel.hatAccent: 0xFFF2F0E8,
+    }),
+  ],
 );
 
 // ---------------------------------------------------------------------------

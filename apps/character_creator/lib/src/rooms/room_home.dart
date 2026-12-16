@@ -17,6 +17,9 @@ class RoomSession {
   String? savedId;
   RoomLibrary? library;
 
+  /// The Item Creator's saved items (read only: the Objects page's Items).
+  ItemLibrary? items;
+
   /// Who walked the room last (walk mode).
   CharacterDesign? walker;
 }
@@ -123,6 +126,67 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     if (mounted) setState(() {});
   }
 
+  /// Sculpting the terrain (the Terrain page's Sculpt and paint): the
+  /// d-pad moves the brush, A uses it there, X changes what it does, LB
+  /// and RB make it smaller and bigger, B is done; a drag on the ground
+  /// (the left mouse button, or a finger) brushes along it.
+  bool sculpting = false;
+
+  void startSculpting() {
+    if (sculpting || ctl.design.terrain == null) return;
+    sculpting = true;
+    padScopes.add(_sculptPad);
+    sfx.play(Blip.select);
+    setState(() {});
+  }
+
+  void stopSculpting() {
+    if (!sculpting) return;
+    sculpting = false;
+    ctl.endStroke();
+    padScopes.remove(_sculptPad);
+    if (mounted) setState(() {});
+  }
+
+  void _sculptPad(PadButton b) {
+    final (up, right) = cam.gridAxes;
+    // (A metre a press: big ground is crossed quickly.)
+    const k = 2;
+    switch (b) {
+      case PadButton.up:
+        ctl.moveCursor(up.$1 * k, up.$2 * k);
+      case PadButton.down:
+        ctl.moveCursor(-up.$1 * k, -up.$2 * k);
+      case PadButton.right:
+        ctl.moveCursor(right.$1 * k, right.$2 * k);
+      case PadButton.left:
+        ctl.moveCursor(-right.$1 * k, -right.$2 * k);
+      case PadButton.south:
+        final (x, z) = ctl.design.cellCentre(ctl.cursorX, ctl.cursorZ);
+        sfx.play(ctl.sculptAt(x, z) ? Blip.select : Blip.error);
+        return;
+      case PadButton.west:
+        ctl.stepTool(1);
+        sfx.play(Blip.tab);
+        return;
+      case PadButton.l1:
+        ctl.stepBrush(-1);
+        sfx.play(Blip.tab);
+        return;
+      case PadButton.r1:
+        ctl.stepBrush(1);
+        sfx.play(Blip.tab);
+        return;
+      case PadButton.east || PadButton.start:
+        stopSculpting();
+        sfx.play(Blip.back);
+        return;
+      default:
+        return;
+    }
+    sfx.play(Blip.move);
+  }
+
   // ------------------------------------------------------------ walk mode
 
   /// Walk mode (the menu's Walk around): a character walks the room.
@@ -157,6 +221,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     if (who == null || !mounted) return;
     stopPointing();
     stopShaping();
+    stopSculpting();
     nav.closeLayers();
     final w = RoomWalk(ctl.design, who);
     s.walker = who;
@@ -484,7 +549,17 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
       s.library = RoomLibrary(Shell.of(context).storage);
       s.library!.load().then((_) => _redraw());
     }
+    // (Read again each time the Room Creator opens: the Item Creator may
+    // have saved more.)
+    if (!_itemsRead) {
+      _itemsRead = true;
+      (s.items ??= ItemLibrary(
+        Shell.of(context).storage,
+      )).load().then((_) => _redraw());
+    }
   }
+
+  bool _itemsRead = false;
 
   @override
   void dispose() {
@@ -492,6 +567,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     nav.removeListener(_redraw);
     padScopes.remove(_pointPad);
     padScopes.remove(_shapePad);
+    padScopes.remove(_sculptPad);
     walk?.dispose();
     stopInput();
     nav.dispose();
@@ -522,8 +598,30 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     onInside: setInside,
     onPoint: startPointing,
     onShape: startShaping,
+    onSculpt: startSculpting,
     ask: _ask,
+    items: [
+      for (final i in s.items?.items ?? const <GameItemDesign>[])
+        (
+          name: i.name,
+          item: i.toJson(),
+          picture: _itemThumbs[i] ??= s.items!.thumb(i),
+        ),
+    ],
+    onHoldItem: holdItem,
   );
+
+  final _itemThumbs = Expando<Future<Uint8List?>>('item picture');
+
+  /// Puts an Item Creator item (its design's JSON) in hand and goes to
+  /// Place.
+  void holdItem(Map<String, Object?> item) {
+    if (!ctl.holdItem(item)) return;
+    final place = roomCategories.indexWhere((c) => c.id == 'place');
+    Future.microtask(() {
+      if (mounted) goCategory(place);
+    });
+  }
 
   /// Puts a door or window of style [id] in hand ('plain:door',
   /// 'plain:window': the plain ones; '': one already picked up) and goes
@@ -740,6 +838,27 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
   @override
   List<LegendItem> get legendItems {
     if (walk != null) return _walkLegend;
+    if (sculpting) {
+      return [
+        (
+          buttons: const [PadButton.up, PadButton.down],
+          keys: '',
+          label: 'Move',
+        ),
+        (
+          buttons: const [PadButton.south],
+          keys: 'Enter',
+          label: ctl.terrainTool.label,
+        ),
+        (buttons: const [PadButton.west], keys: 'C', label: 'Brush'),
+        (
+          buttons: const [PadButton.l1, PadButton.r1],
+          keys: 'Q  E',
+          label: 'Size ${ctl.brushSize.round()}m',
+        ),
+        (buttons: const [PadButton.east], keys: 'Esc', label: 'Done'),
+      ];
+    }
     if (shaping) {
       final floor = ctl.design.isFloor(ctl.cursorX, ctl.cursorZ);
       return [
@@ -839,7 +958,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
       return KeyEventResult.handled;
     }
     switch (k) {
-      case LogicalKeyboardKey.keyC when placing:
+      case LogicalKeyboardKey.keyC when placing || sculpting:
         dispatch(PadButton.west);
       case LogicalKeyboardKey.keyK when placing && _colourable:
         nav.openRow(context, 'colourway');
@@ -919,7 +1038,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
       thumbnail: thumb,
       extra: const {'kind': RoomDesign.kind},
     );
-    final glb = await runInBackground(roomGlbJob, d.toJson());
+    final glb = await runInBackground(roomGlbJob, (d.toJson(), s.look.index));
     await locker.save(
       type: AssetType.model,
       name: d.name,
@@ -1008,7 +1127,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
   Future<void> exportGlb() async {
     final services = Shell.of(context);
     final d = ctl.design;
-    final glb = await runInBackground(roomGlbJob, d.toJson());
+    final glb = await runInBackground(roomGlbJob, (d.toJson(), s.look.index));
     if (!mounted) return;
     final msg = await Exports.save(
       services.exporter,
@@ -1103,6 +1222,8 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
         widget.onSubject(SubjectKind.weapons);
       case 'subject:vehicles':
         widget.onSubject(SubjectKind.vehicles);
+      case 'subject:monsters':
+        widget.onSubject(SubjectKind.monsters);
       case 'subject:cars':
         widget.onSubject(SubjectKind.cars);
       case 'subject:items':
@@ -1162,7 +1283,24 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
                 logic: logic,
                 pointing: pointing,
                 shaping: shaping,
+                sculpting: sculpting,
                 onTapCell: logic || shaping ? _tapCell : null,
+                onStroke: sculpting
+                    ? (x, z, first) {
+                        ctl.sculptAt(x, z, stroke: !first);
+                        final (cx, cz) = (
+                          ((x + ctl.design.widthM / 2) / RoomDesign.cell)
+                              .floor(),
+                          ((z + ctl.design.depthM / 2) / RoomDesign.cell)
+                              .floor(),
+                        );
+                        ctl
+                          ..cursorX = cx
+                          ..cursorZ = cz
+                          ..clampCursor();
+                      }
+                    : null,
+                onStrokeEnd: ctl.endStroke,
               ),
               panel: (compact) => RowPanel(
                 key: ValueKey('room/${category.id}'),
