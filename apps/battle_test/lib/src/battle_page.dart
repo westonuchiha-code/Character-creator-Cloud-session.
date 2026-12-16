@@ -636,7 +636,9 @@ class BattlePageState extends State<BattlePage> {
 
   Widget _ending(double u) {
     final won = battle.end == BattleEnd.won;
-    return Center(
+    // (High on the screen: the party stands in the middle.)
+    return Align(
+      alignment: const Alignment(0, -0.5),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

@@ -468,7 +468,7 @@ final homes = <String, Vector3>{
   'kei': Vector3(0.0, 0, 3.2),
   'bo': Vector3(2.1, 0, 2.8),
   'grunt': Vector3(-4.4, 0, -1.6),
-  'spider': Vector3(0.3, 0, -3.4),
+  'spider': Vector3(0.3, 0, -4.3),
   'bat': Vector3(4.4, 0, -1.6),
 };
 
