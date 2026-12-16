@@ -53,6 +53,7 @@ class MonsterShot {
 /// and 'back' (the abdomen).
 Map<String, MonsterShot> monsterShots(MonsterModel m) {
   if (m.design.type == 'bat') return _batShots(m);
+  if (m.design.type == 'rat') return _ratShots(m);
   final (lo, hi) = m.bounds;
   final mid = Vector3((lo.x + hi.x) / 2, hi.y * 0.35, (lo.z + hi.z) / 2);
   final span = math.max(hi.x - lo.x, math.max(hi.z - lo.z, hi.y)) * 1.05;
@@ -115,6 +116,55 @@ Map<String, MonsterShot> _batShots(MonsterModel m) {
       math.max(u * 1.15, top * 1.3),
       -0.25,
       0.6,
+    ),
+  };
+}
+
+/// A rat's shots: 'full' (front three-quarter, its tail in view), 'top'
+/// (the markings), 'side' (the legs), 'face', 'back' (the tail, from
+/// behind and above) and 'moves' (room for it to rear up and hop).
+Map<String, MonsterShot> _ratShots(MonsterModel m) {
+  final s = RatSpec(m.design);
+  final body = m.joint('body').bind;
+  final u = s.u;
+  final mid = body + s.torso.centre;
+  final tail = s.tailPoints.first.z - s.tailPoints.last.z;
+  final whole = u * 1.05 + tail * 0.25;
+  final faceSpan = math.max(
+    s.head.length * 1.7,
+    s.ear.height * 2.4 + s.hu * 2.4,
+  );
+  return {
+    'full': MonsterShot(mid + Vector3(0, 0, -0.05 * u), whole, -0.35, 0.7),
+    'top': MonsterShot(
+      mid + Vector3(0, 0, -tail * 0.25),
+      u * 0.9 + tail * 0.5,
+      -1.3,
+      0.3,
+    ),
+    'side': MonsterShot(
+      mid + Vector3(0, 0, -tail * 0.3),
+      (u + tail) * 0.6,
+      -0.1,
+      math.pi / 2 - 0.25,
+    ),
+    'face': MonsterShot(
+      body + s.head.centre + Vector3(0, s.ear.height * 0.45, 0),
+      faceSpan,
+      -0.12,
+      0.3,
+    ),
+    'back': MonsterShot(
+      mid + Vector3(0, 0, -0.35 * u),
+      u * 0.8 + tail * 0.8,
+      -0.75,
+      math.pi - 0.6,
+    ),
+    'moves': MonsterShot(
+      Vector3(0, u * 0.3, body.z),
+      u * 1.4 + tail * 0.2,
+      -0.25,
+      1.0,
     ),
   };
 }

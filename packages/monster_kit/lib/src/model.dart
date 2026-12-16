@@ -9,6 +9,7 @@ import 'package:character_kit/facet.dart' show FacetLook, facetSortGroup;
 import 'package:engine3d/engine3d.dart';
 
 import 'bat/build.dart';
+import 'rat/build.dart';
 import 'design.dart';
 import 'spider/build.dart';
 
@@ -163,6 +164,7 @@ MonsterModel buildMonsterModel(
   FacetLook look = FacetLook.ps1,
 ]) => switch (d.type) {
   'bat' => buildBatModel(d, look),
+  'rat' => buildRatModel(d, look),
   _ => buildSpiderModel(d, look),
 };
 

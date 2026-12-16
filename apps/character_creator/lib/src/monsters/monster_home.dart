@@ -501,10 +501,22 @@ class MonsterHomeState extends State<MonsterHome>
     'moves': 'Flying room',
   };
 
+  static const _ratViewNames = <String, String>{
+    'face': 'Face',
+    'side': 'Side, legs',
+    'top': 'Markings',
+    'back': 'Tail',
+    'moves': 'Moving room',
+  };
+
   String get _shotName {
     if (_shot == 0) return 'This page';
     final v = _shots[_shot % _shots.length];
-    return (ctl.type.id == 'bat' ? _batViewNames[v] : null) ??
+    return switch (ctl.type.id) {
+          'bat' => _batViewNames[v],
+          'rat' => _ratViewNames[v],
+          _ => null,
+        } ??
         _viewNames[v] ??
         v;
   }
@@ -593,6 +605,8 @@ class MonsterHomeState extends State<MonsterHome>
     final wings = ctl.type.slider('size');
     final what = legs != null
         ? '$legs legs'
+        : ctl.type.id == 'rat'
+        ? '${wings?.valueIn(d).toStringAsFixed(2)} m long'
         : '${wings?.valueIn(d).toStringAsFixed(2)} m wings';
     return inputScope(
       child: Focus(

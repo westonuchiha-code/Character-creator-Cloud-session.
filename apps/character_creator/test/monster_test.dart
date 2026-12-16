@@ -241,4 +241,71 @@ void main() {
     expect(mon.category.id, 'body');
     expect(tester.takeException(), isNull);
   });
+
+  test('every slot, size and colour of the rat is on a page; shots', () {
+    final src = File('lib/src/monsters/monster_tabs.dart').readAsStringSync();
+    for (final s in ratType.slots) {
+      expect(src.contains("'${s.id}'"), isTrue, reason: 'slot ${s.id}');
+    }
+    for (final s in ratType.sliders) {
+      expect(src.contains("'${s.id}'"), isTrue, reason: 'size ${s.id}');
+    }
+    final areas = {for (final c in ratCategories) ...c.areas};
+    for (final a in ratType.areas) {
+      expect(areas, contains(a.id), reason: 'area ${a.id}');
+    }
+    final shots = monsterShots(buildMonsterModel(ratType.start, FacetLook.ps1));
+    for (final c in ratCategories) {
+      for (final p in c.pages) {
+        expect(shots.containsKey(p.view), isTrue, reason: p.label);
+      }
+    }
+    expect(monsterCategoriesOf(ratType), same(ratCategories));
+  });
+
+  testWidgets('the Monster row makes a rat: its pages, moves and undo', (
+    tester,
+  ) async {
+    await _pump(tester);
+    final mon = tester.state<MonsterHomeState>(find.byType(MonsterHome));
+    final rows = mon.panelNav.rows();
+    expect(rowKey(rows.first), 'kind');
+    final kind = rows.first as ChoiceRow;
+    kind.choices.firstWhere((c) => c.label == 'Rat').pick();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(mon.ctl.design.type, 'rat');
+    expect(mon.widget.session.move, ratType.showMove);
+    for (final (ci, c) in ratCategories.indexed) {
+      for (var pi = 0; pi < c.pages.length; pi++) {
+        mon.goCategory(ci, pageIndex: pi);
+        await tester.pump(const Duration(milliseconds: 30));
+        expect(mon.panelNav.rows(), isNotEmpty, reason: c.pages[pi].label);
+        expect(mon.cam.shot, c.pages[pi].view);
+        expect(tester.takeException(), isNull);
+      }
+    }
+    // Every move plays; X on Moves plays another.
+    mon.goCategory(ratCategories.indexWhere((c) => c.id == 'moves'));
+    await tester.pump(const Duration(milliseconds: 30));
+    for (final m in ratType.moves) {
+      mon.setMove(m.id);
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(tester.takeException(), isNull, reason: m.id);
+    }
+    // Randomising a rat keeps it a rat; undo brings the spider back.
+    mon.goCategory(0);
+    for (var i = 0; i < 5; i++) {
+      mon.shuffleHere();
+      await tester.pump(const Duration(milliseconds: 30));
+      expect(mon.ctl.design.type, 'rat');
+      expect(MonsterKit.validate(mon.ctl.design), isEmpty);
+    }
+    while (mon.ctl.canUndo) {
+      mon.ctl.undo();
+    }
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(mon.ctl.design.type, 'spider');
+    expect(mon.category.id, 'body');
+    expect(tester.takeException(), isNull);
+  });
 }
