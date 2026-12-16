@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Cast character started (owner: "make a character ... for our NPC pack that is reminiscent of this guy"): buzzed head, thick black glasses, cream short-sleeve shirt, skinny orange tie, pocket pen; reminiscent, not a likeness. Opus agent; ref review/refs/npc.
 - 2026-12-16: Bat monster started (owner: "yes start the bat"): own wing skeleton, ears/noses/wings/tails/fur/colours, flying moves, in the Monster Creator. Opus agent; refs review/refs/bats (8).
 - 2026-12-16: Owner: "They both get a yes" = (1) outdoor terrain editor (see 2026-12-15 proposal: sculpted heightfield, blended ground painting, texture variation, shares Room Creator objects/export) and (2) Dreamcast-2 clean look. QUEUED: (1) starts when the Room Creator item import finishes, (2) when GPU job 3 finishes (file clashes). Owner sending more photos.
 - 2026-12-16: Room Creator item import started (owner yes): place Item Creator items (every family, mushrooms too) in rooms. Opus agent.
