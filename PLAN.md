@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Skull prints: owner saw all 4 sheets (designs, tops on every body, skull snapback, skateboard stickers); cap badge "looks fine as it is". Agent finishing tests/commit.
 - 2026-12-16: Owner: no tattoo system ("might overcomplicate the character creator"); the face-paint NPC goes without tattoos.
 - 2026-12-16: Another cast NPC queued (owner: "an interesting character"): horrorcore face paint, vinyl bucket hat, sleeveless jersey, fishnet sleeves, tattoos. Same cast agent, after the duo. Ref review/refs/npc/facepaint.jpg.
 - 2026-12-16: Two more cast NPCs queued (owner: homage to an iconic film duo): lanky long-hair beanie + yellow windbreaker, and stocky beard + backwards cap + long black trench coat. Our own names, reminiscent only. Same cast agent, after the tracksuit one. Ref review/refs/npc/duo.jpg.
