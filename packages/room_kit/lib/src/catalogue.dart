@@ -11,6 +11,7 @@ import 'apartment_objects.dart';
 import 'arcade_objects.dart';
 import 'audio_objects.dart';
 import 'money_objects.dart';
+import 'cookie_objects.dart';
 import 'nature_objects.dart';
 import 'tobacco_objects.dart';
 import 'soda_objects.dart';
@@ -1072,6 +1073,7 @@ final roomObjects = <RoomObjectType>[
   ...handheldObjects,
   ...audioObjects,
   ...moneyObjects,
+  ...cookieObjects,
   ...tobaccoObjects,
   ...sodaObjects,
   ...tapeObjects,
