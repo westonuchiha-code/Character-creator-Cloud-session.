@@ -754,6 +754,11 @@ installed). Windows builds must be verified on a Windows machine or in CI
   serve any game, even in another art style.
 - Creators are never finished "only as far as the JRPG needs". The JRPG is the
   first TEST game; it starts once the suite can build a small one.
+- **Save real effort, leave game work to the game (owner, 2026-12-16):** the suite
+  exists to pre-make assets that save effort later. Games are often vibe-coded: an AI
+  agent reads our files and writes the game code. So exports carry the assets and the
+  data a game can't easily make itself; things that belong to a particular game
+  (how it carries gear, game rules) are made in that game, not here.
 - The creators are creation tools: make design choices (options, sizes, left/right
   versions), not game-design choices. Offer both where a game might want either.
 - Name things plainly by what they really are (Kei Truck, Tall Wagon); only avoid
