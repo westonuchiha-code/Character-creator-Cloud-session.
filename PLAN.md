@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Hibiscus skirt redone (packed 4-petal blooms; PS1 texture 32x16 so flowers are 3 texels) and sent. Cast agent on the space-girls pair.
 - 2026-12-16: Rat docs committed 3ca7e09; rat code commit pending app tests. Docs handed to the effects agent.
 - 2026-12-16: Owner: "yes do the rest in voxels". Effects agent (Opus) continues: ~91 battle effects in voxels, batches of ~12, sheets review/effects/voxel_batch_N.png, after the magic batch preview/export/docs.
 - 2026-12-16: Game UI docs committed 3f0592f (manual section 22, no renumbering). Docs handed to the rat agent, then effects agent. Game UI job complete.
