@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Skull tribute prints started (owner yes): our own skull-in-glasses prints (no lettering, clearly unlike the old J!NX logo) for hoodies/caps/tees, stickers if easy; agent may research the brand history. Opus; refs review/refs/tribute.
 - 2026-12-16: GPU job 3 DONE (3cadd58, a72ee91, a5a27ab): all engine3d apps on the card (Creator on Windows too; Gentle/CREATOR_GPU=0 = Classic), pictures via renderImage, Dreamcast-2 budgets (character 6,000, room 40,000, car 6,000...). Big hall blank fixed. Tests pass except 2 old Puppet Stage fails. Open: light dots on cut-away wall tops (PS1 look, GPU); funPark yard 49,846 and Party 12-Pack 4,532 over budget; CI Windows runners have no GPU. Dreamcast-2 clean look (job 4) STARTED, Opus.
 - 2026-12-16: Cast character started (owner: "make a character ... for our NPC pack that is reminiscent of this guy"): buzzed head, thick black glasses, cream short-sleeve shirt, skinny orange tie, pocket pen; reminiscent, not a likeness. Opus agent; ref review/refs/npc.
 - 2026-12-16: Bat monster started (owner: "yes start the bat"): own wing skeleton, ears/noses/wings/tails/fur/colours, flying moves, in the Monster Creator. Opus agent; refs review/refs/bats (8).
