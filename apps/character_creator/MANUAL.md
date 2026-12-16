@@ -258,8 +258,9 @@ The **Origins** page is where you begin.
 - **Origin**: start from a ready-made character: Juno, Kei, Bo, or one of
   nine random "Rookies". Then change anything.
 - **Cast**: ready-made characters, each styled after a soda, a sweet or a
-  big supermarket chain (Cola, Lima, Root, Ginger, Grape and many more; 71
-  at the time of writing). Pick one, then change anything.
+  big supermarket chain (Cola, Lima, Root, Ginger, Grape and many more; 74
+  at the time of writing). Most are grown-ups; Comet and Nova are kids.
+  Pick one, then change anything.
 - **Randomise everything**.
 
 ### Body
@@ -310,6 +311,7 @@ place").
 
 - **Style**: every hairstyle, Bald first. The camera swings round so you see
   the back.
+  Among them: a **Side braid** worn forward over one shoulder.
 - **Colour**: a hair **Colourway** (colour, shine and roots together), or
   "Mix your own" with **Hue, Colour, Light**. Then the shine colour
   (or None) and **roots** (or No roots).
@@ -338,7 +340,15 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
   - **Tied flannel**: a flannel shirt worn open and knotted at the waist
     over a white top, sleeves rolled.
   - **Short-sleeved button shirts** (plain, or with a pen in the pocket).
-  - **Leather trousers**: slim, shiny leather.
+  - **Leather trousers**: slim, shiny leather; the trim colour is the
+    stitching.
+  - **Lace V-neck top**: puff sleeves, lace along the V and the cuffs.
+  - **Floral skater skirt**: a short flared skirt packed with small
+    flowers.
+  - **Low heels** (Shoes): glossy shoes with a block heel. Under wide or
+    long trousers they sit a little taller so the hem rests on them.
+  - **Opaque tights** (Socks): colour the whole leg; hidden under long
+    trousers.
   - Jerseys and other print tops: a print of only 1 to 3 digits (for
     example "00") is drawn as a big jersey number.
 
