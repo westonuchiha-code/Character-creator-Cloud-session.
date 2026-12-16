@@ -6,6 +6,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'bat/parts.dart';
 import 'design.dart';
 import 'spider/parts.dart';
 
@@ -123,6 +124,13 @@ class MonsterArea {
   final String id, label, shot;
 }
 
+/// A move a kind of monster has (every one goes into its .glb as a clip
+/// of this [id]).
+class MonsterMoveInfo {
+  const MonsterMoveInfo(this.id, this.label);
+  final String id, label;
+}
+
 /// A kind of monster: everything the creator needs to list its choices.
 class MonsterType {
   const MonsterType({
@@ -135,8 +143,17 @@ class MonsterType {
     required this.colorways,
     required this.start,
     required this.presets,
+    required this.moves,
+    this.showMove = 'idle',
   });
   final String id, label;
+
+  /// Its moves, in the order its .glb has them.
+  final List<MonsterMoveInfo> moves;
+
+  /// The move its pictures are posed in (at its start), and the preview
+  /// plays first.
+  final String showMove;
   final List<MonsterArea> areas;
   final List<MonsterSlot> slots;
   final List<MonsterSlider> sliders;
@@ -171,7 +188,10 @@ class MonsterType {
 
 /// The kinds of monster, and the rules their designs follow.
 abstract final class MonsterKit {
-  static final Map<String, MonsterType> types = {spiderType.id: spiderType};
+  static final Map<String, MonsterType> types = {
+    spiderType.id: spiderType,
+    batType.id: batType,
+  };
 
   static MonsterType? of(String type) => types[type];
 

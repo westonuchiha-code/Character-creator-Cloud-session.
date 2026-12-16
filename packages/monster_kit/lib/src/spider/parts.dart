@@ -4,6 +4,7 @@ library;
 
 import '../design.dart';
 import '../registry.dart';
+import 'moves.dart';
 
 /// The leg counts there are (pairs of legs: two to six).
 const spiderLegCounts = ['8', '6', '10', '4', '12'];
@@ -241,6 +242,7 @@ final spiderType = MonsterType(
   colorways: _colorways,
   start: spiderStart,
   presets: spiderPresets,
+  moves: [for (final m in spiderMoves) MonsterMoveInfo(m.id, m.label)],
 );
 
 MonsterColorway _way(

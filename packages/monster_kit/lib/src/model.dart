@@ -8,6 +8,7 @@ import 'dart:ui' as ui;
 import 'package:character_kit/facet.dart' show FacetLook, facetSortGroup;
 import 'package:engine3d/engine3d.dart';
 
+import 'bat/build.dart';
 import 'design.dart';
 import 'spider/build.dart';
 
@@ -19,15 +20,34 @@ class MonsterJoint {
   final Vector3 bind;
 }
 
-/// One rigid piece: a mesh in its joint's space (from the joint's rest
-/// place), the light baked into its colours.
+/// How a skinned piece's corners follow the skeleton: four joints a
+/// corner ([index] into [joints]) by [weight] (each four adds up to 1).
+class MonsterSkin {
+  const MonsterSkin(this.joints, this.index, this.weight);
+  final List<String> joints;
+  final Uint16List index;
+  final Float32List weight;
+}
+
+/// One piece: a mesh in its joint's space (from the joint's rest place),
+/// the light baked into its colours. Rigid on its joint, or bent by
+/// [skin] (a bat's wing membranes).
 class MonsterPiece {
-  MonsterPiece(this.name, this.joint, this.mesh, {this.clear = false});
+  MonsterPiece(
+    this.name,
+    this.joint,
+    this.mesh, {
+    this.clear = false,
+    this.skin,
+  });
   final String name, joint;
   final Mesh mesh;
 
-  /// See-through (clear legs).
+  /// See-through (clear legs, sheer wings).
   final bool clear;
+
+  /// Null: rigid on [joint].
+  final MonsterSkin? skin;
 }
 
 /// An empty point a game hangs things on (EXPORTS.md, "Attach points"):
@@ -142,6 +162,7 @@ MonsterModel buildMonsterModel(
   MonsterDesign d, [
   FacetLook look = FacetLook.ps1,
 ]) => switch (d.type) {
+  'bat' => buildBatModel(d, look),
   _ => buildSpiderModel(d, look),
 };
 
@@ -193,7 +214,11 @@ Future<Monster> instantiateMonster(
     color: legsColor,
     lit: lit,
     doubleSided: true,
-    clear: Clear.glass,
+    // (A bat's sheer wings are thin skin, not glass: more of their own
+    // colour, soft glints.)
+    clear: model.facts['rig'] == 'bat'
+        ? const Clear(tint: 0.75, cover: 0.4, edge: 0.3, shine: 0.2)
+        : Clear.glass,
     name: 'monster_clear',
   );
   final root = Node(name: model.design.name);
@@ -208,13 +233,53 @@ Future<Monster> instantiateMonster(
     nodes[j.name] = n;
   }
   for (final p in model.pieces) {
-    nodes[p.joint]!.add(
+    final skin = p.skin;
+    if (skin == null) {
+      nodes[p.joint]!.add(
+        Node(
+          name: p.name,
+          mesh: p.mesh,
+          material: p.clear ? clear : solid,
+          sortGroup: facetSortGroup,
+        ),
+      );
+      continue;
+    }
+    // A skinned piece: its own copy of the mesh (the skin bends it), its
+    // corners where they rest in the monster's space, on a node at the
+    // monster's root.
+    final at = model.joint(p.joint).bind;
+    final pos = Float32List.fromList(p.mesh.positions);
+    for (var i = 0; i + 2 < pos.length; i += 3) {
+      pos[i] += at.x;
+      pos[i + 1] += at.y;
+      pos[i + 2] += at.z;
+    }
+    final mesh = Mesh(
+      positions: pos,
+      normals: Float32List.fromList(p.mesh.normals),
+      uvs: p.mesh.uvs,
+      indices: p.mesh.indices,
+      colors: p.mesh.colors,
+      sortOffsets: p.mesh.sortOffsets,
+    );
+    root.add(
       Node(
-        name: p.name,
-        mesh: p.mesh,
-        material: p.clear ? clear : solid,
-        sortGroup: facetSortGroup,
-      ),
+          name: p.name,
+          mesh: mesh,
+          material: p.clear ? clear : solid,
+          sortGroup: facetSortGroup,
+        )
+        ..skin = Skin(
+          joints: [for (final j in skin.joints) nodes[j]!],
+          inverseBind: [
+            for (final j in skin.joints)
+              Matrix4.translation(-model.joint(j).bind),
+          ],
+          jointIndices: skin.index,
+          weights: skin.weight,
+          mesh: mesh,
+        ),
     );
   }
   final clips = <String, AnimationClip>{};

@@ -10,6 +10,7 @@ import 'dart:math' as math;
 import 'package:engine3d/engine3d.dart';
 
 import '../design.dart';
+import '../mesher.dart';
 import '../registry.dart';
 
 /// A rounded body section along its own Z (front +Z): its outline is a
@@ -17,7 +18,7 @@ import '../registry.dart';
 /// follow the profiles [wp] and [hp] along it (s from -1, the back, to 1,
 /// the front), its underside [bottom] as deep as its top, turned by
 /// [pitch] (radians; its back up) about X, round [centre].
-class Lofted {
+class Lofted implements SectionShape {
   Lofted({
     required this.centre,
     required this.length,
@@ -38,6 +39,7 @@ class Lofted {
 
   /// The surface at [s] along (-1 back .. 1 front) and [a] round (0 the
   /// top, pi/2 its left: +X).
+  @override
   Vector3 point(double s, double a) {
     final z = s * length / 2;
     final w = width / 2 * wp(s);

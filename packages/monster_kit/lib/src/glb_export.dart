@@ -1,6 +1,7 @@
 /// A monster as a binary glTF 2.0 file (.glb), to the export standard
-/// (EXPORTS.md): one skinned mesh (each vertex on one joint: the pieces
-/// are rigid, as a spider's shell is), the skeleton with its moves as
+/// (EXPORTS.md): one skinned mesh (each vertex on one joint where the
+/// pieces are rigid, as a spider's shell is; up to four on a bat's wing
+/// membranes), the skeleton with its moves as
 /// named clips baked at 30 fps, attach points as empty nodes, one texture
 /// page, the baked light in COLOR_0, unlit; metres, +Y up, facing +Z,
 /// standing on y = 0; `kind: 'monster'` and the design in the extras so
@@ -118,7 +119,7 @@ Uint8List exportMonsterGlb(MonsterModel m) {
 
   // The mesh, at rest, every vertex on its piece's joint.
   final pos = <double>[], nor = <double>[], uv = <double>[];
-  final joints = <int>[], cols = <int>[];
+  final joints = <int>[], weighed = <double>[], cols = <int>[];
   final solid = <int>[], clear = <int>[];
   final box = ExportBox();
   for (final p in m.pieces) {
@@ -126,10 +127,23 @@ Uint8List exportMonsterGlb(MonsterModel m) {
     final j = jointIndex[p.joint]! - 1;
     final base = pos.length ~/ 3;
     final mp = p.mesh.positions;
+    final skin = p.skin;
     for (var i = 0; i + 2 < mp.length; i += 3) {
       pos.addAll([mp[i] + at.x, mp[i + 1] + at.y, mp[i + 2] + at.z]);
       box.add(mp[i] + at.x, mp[i + 1] + at.y, mp[i + 2] + at.z);
-      joints.add(j);
+      if (skin == null) {
+        joints.addAll([j, 0, 0, 0]);
+        weighed.addAll(const [1, 0, 0, 0]);
+      } else {
+        final v = i ~/ 3;
+        for (var k = 0; k < 4; k++) {
+          final w = skin.weight[v * 4 + k];
+          joints.add(
+            w == 0 ? 0 : jointIndex[skin.joints[skin.index[v * 4 + k]]]! - 1,
+          );
+          weighed.add(w);
+        }
+      }
     }
     nor.addAll(p.mesh.normals);
     uv.addAll(p.mesh.uvs);
@@ -158,11 +172,8 @@ Uint8List exportMonsterGlb(MonsterModel m) {
     colours[i * 4 + 2] = _linear[cols[i] & 0xFF];
     colours[i * 4 + 3] = 0xFF;
   }
-  final jointData = Uint16List(n * 4), weights = Float32List(n * 4);
-  for (var i = 0; i < n; i++) {
-    jointData[i * 4] = joints[i];
-    weights[i * 4] = 1;
-  }
+  final jointData = Uint16List.fromList(joints);
+  final weights = Float32List.fromList(weighed);
   final attributes = {
     'POSITION': accessor(
       view(bytes(pos32), target: _arrayBuffer),
