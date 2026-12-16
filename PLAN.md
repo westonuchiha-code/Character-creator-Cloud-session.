@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Owner: homage NPCs of two space-age girls from a late-90s TV movie cover (review/refs/npc/space_girls.jpg), Kid body. Queued on the cast agent after #72 (pair like Stretch and Hush; no names/logos/text).
 - 2026-12-16: Owner: "add window tint with all the clear colors we have to the cars as an option". Not done before (fixed glassTint). Opus STARTED: Window tint option on all 9 cars using the shared clearTints, saved + exported in .glb; sheet review/cars/window_tint.png.
 - 2026-12-16: Owner APPROVED the rats ("The rats look good"). Agent finishing app screens, tests, docs, commit.
 - 2026-12-16: Rat fixes done (distinct heads + side rows, shorter snouts, tails fit, ear room); moves_0-3 (20 moves), colourways, shuffle sheets; sent heads, moves_0, colourways_0. Known: kangaroo rat rest feet stick up. rat_test passes (268 bases, max 1,775 tris). Next app screens, EXPORTS/MANUAL, commit.
