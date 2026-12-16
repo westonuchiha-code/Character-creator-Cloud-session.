@@ -211,6 +211,7 @@ Risks:
 
 ## Owner's answers
 - Q1 (2026-12-16): underclothes: bra + underwear for girls, boxer shorts for guys. The bare skin must match the skin shading the midriff already has.
+- Q2 (2026-12-16): yes, a separate fitted copy of each garment per player character.
 
 ## 7. Questions for the owner
 
