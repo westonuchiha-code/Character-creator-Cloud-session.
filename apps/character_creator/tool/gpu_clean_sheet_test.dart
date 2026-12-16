@@ -7,6 +7,9 @@
 //
 //   flutter test --enable-impeller --enable-flutter-gpu \
 //     tool/gpu_clean_sheet_test.dart --dart-define=OUT=../../review/gpu/job4_clean.png
+//
+// CRISP=true writes only the faces' close-up instead (clean look, 4x
+// enlarged): the face smoothed as job 4 drew it, and crisp (Surface.crisp).
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -34,6 +37,7 @@ const flutterRoot = String.fromEnvironment(
 );
 const _w = 560, _h = 420, _gap = 6, _label = 24;
 const _bg = 0xFF4A5058;
+const _crispOnly = bool.fromEnvironment('CRISP');
 
 /// The clean look before job 4 (no per-pixel light, mips or smoothing).
 const _oldClean = RenderOptions(
@@ -270,6 +274,120 @@ final _cases = <_Case>[
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  if (_crispOnly) {
+    testWidgets('faces: smoothed vs crisp in the clean look', (t) async {
+      await t.runAsync(() async {
+        await _fonts();
+        expect(await GpuRenderer.prepare(), isTrue);
+        final r = GpuRenderer();
+        final shots = <(String, List<ui.Image>)>[];
+        for (final (name, d, yaw) in [
+          ('Juno', junoDesign, 0.5),
+          ('Kei', keiDesign, -0.4),
+        ]) {
+          final c = await buildFacet(d.toSpec(), look: FacetLook.clean);
+          relaxArms(c);
+          final s = c.model.spec;
+          final scene = _stage(c.root);
+          final faces = <Surface>[];
+          c.root.visit(Matrix4.identity(), (n, _) {
+            for (final m in [n.material, ...?n.parts?.map((p) => p.$3)]) {
+              if (m != null && m.crisp) faces.add(m);
+            }
+          });
+          final pics = <ui.Image>[];
+          for (final crisp in [false, true]) {
+            for (final f in faces) {
+              f.crisp = crisp;
+            }
+            for (final (k, w, h) in [(3.2, _w ~/ 4, _h ~/ 4), (1.6, _w, _h)]) {
+              final cam = _look(
+                Vector3(0.02, s.neckY + s.head.height * 0.5, 0),
+                s.head.height * k,
+                yaw,
+                -0.05,
+              );
+              pics.add(
+                await r.renderImage(
+                  scene,
+                  cam,
+                  RenderOptions.clean,
+                  width: w,
+                  height: h,
+                ),
+              );
+            }
+          }
+          shots.add((name, pics));
+          c.dispose();
+        }
+        const colW = _w + _gap, rowH = _h + _label + _gap, head = 40;
+        final width = colW * 2 + _gap, height = head + rowH * 4;
+        final rec = ui.PictureRecorder();
+        final c = ui.Canvas(rec)
+          ..drawRect(
+            ui.Rect.fromLTWH(0, 0, width + 0.0, height + 0.0),
+            ui.Paint()..color = const ui.Color(0xFF15161A),
+          );
+        void text(String s, double x, double y, {double size = 16}) =>
+            (TextPainter(
+              text: TextSpan(
+                text: s,
+                style: TextStyle(
+                  fontFamily: 'Roboto',
+                  fontSize: size,
+                  color: const Color(0xFFF2F2F4),
+                ),
+              ),
+              textDirection: TextDirection.ltr,
+            )..layout(maxWidth: width - 12.0)).paint(c, Offset(x, y));
+        text(
+          'Clean look ("Dreamcast 2").  Left: face smoothed (job 4).  '
+          'Right: face crisp',
+          _gap + 0.0,
+          10,
+          size: 20,
+        );
+        var y = head + 0.0;
+        for (final (name, pics) in shots) {
+          for (final (row, label) in [
+            (0, '$name, small picture enlarged 4x'),
+            (1, '$name, close'),
+          ]) {
+            text(label, _gap + 0.0, y + 2);
+            for (final k in [0, 1]) {
+              final img = pics[k * 2 + row];
+              c.drawImageRect(
+                img,
+                ui.Rect.fromLTWH(0, 0, img.width + 0.0, img.height + 0.0),
+                ui.Rect.fromLTWH(
+                  _gap + k * colW + 0.0,
+                  y + _label,
+                  _w + 0.0,
+                  _h + 0.0,
+                ),
+                ui.Paint()..filterQuality = ui.FilterQuality.none,
+              );
+            }
+            y += rowH;
+          }
+        }
+        final sheet = await rec.endRecording().toImage(width, height);
+        final png = await sheet.toByteData(format: ui.ImageByteFormat.png);
+        File(out)
+          ..parent.createSync(recursive: true)
+          ..writeAsBytesSync(png!.buffer.asUint8List());
+        for (final (_, pics) in shots) {
+          for (final p in pics) {
+            p.dispose();
+          }
+        }
+        r.dispose();
+      });
+    });
+    return;
+  }
 
   testWidgets('PS1 vs clean ("Dreamcast 2") on the graphics card', (t) async {
     await t.runAsync(() async {

@@ -679,4 +679,35 @@ void main() {
     expect(greys(data.buffer.asUint8List()), greaterThan(100));
     r.dispose();
   });
+
+  test('crisp surfaces keep their texels in the clean look', () async {
+    if (!await GpuRenderer.prepare()) {
+      markTestSkipped('no Flutter GPU here');
+      return;
+    }
+    // A 4x4 red/blue checker filling the view: smooth, its cells blend
+    // at their borders; crisp, every pixel is pure red or blue.
+    final tex = await checkerTexture(0xFFFF0000, 0xFF0000FF, size: 4, cells: 4);
+    Future<int> blended(bool crisp) async {
+      final scene = Scene(sky: 0xFF000000, fogNear: 50, fogFar: 60);
+      scene.root.add(
+        Node(
+          mesh: planeMesh(2, 2, split: 1, tile: 2),
+          material: Surface(texture: tex, lit: false, crisp: crisp),
+          rotation: Quaternion.axisAngle(Vector3(1, 0, 0), math.pi / 2),
+        ),
+      );
+      final cam = Camera(fov: 50)..position = Vector3(0, 0, 1.6);
+      final px = await _pixels(GpuRenderer(), scene, cam, RenderOptions.clean);
+      var n = 0;
+      for (var i = 0; i < px.length; i += 4) {
+        if (px[i] > 40 && px[i + 2] > 40) n++;
+      }
+      return n;
+    }
+
+    expect(await blended(false), greaterThan(500));
+    // (Only the edges' smoothing against the black may mix.)
+    expect(await blended(true), lessThan(60));
+  });
 }

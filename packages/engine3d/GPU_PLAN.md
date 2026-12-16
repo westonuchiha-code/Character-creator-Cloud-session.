@@ -328,6 +328,12 @@ Keep the same public API so the 12 packages/apps using engine3d keep working
   - Big hall, 1280x1080, this container's software card (whole frame,
     waited for): PS1 4.2 ms, clean before 5.5 ms, clean "Dreamcast 2"
     8.1 ms (Dart time 1.7 / 4.1 / 5.8 ms).
+  - Crisp pixel art (owner: "Yes. The clean look is nice so don't get rid
+    of it"): `Surface.crisp` draws a surface's texture unblended and
+    without mip levels in every look; the painted face is crisp
+    (character_kit). Prints share the clothes' texture page, so they are
+    left smooth for now (owner to decide). Sheet: CRISP=true of the sheet
+    tool (review/gpu/job4_crisp.png).
 
 If job 1 shows Impeller still freezing on the owner's PC: stop there and
 look at option B (flutter_angle) instead, which works without Impeller.

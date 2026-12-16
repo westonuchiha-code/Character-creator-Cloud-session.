@@ -604,17 +604,21 @@ class _Textures {
   /// Waits until every texture under [root] is on the card ([mipped]:
   /// with its mip levels).
   Future<void> ready(_Core core, Node root, {bool mipped = false}) async {
-    final wanted = <ui.Image>{};
+    // (Each picture, and whether any surface draws it smooth.)
+    final wanted = LinkedHashMap<ui.Image, bool>.identity();
+    void want(Surface? s) {
+      final t = s?.texture;
+      if (t != null) wanted[t] = (wanted[t] ?? false) || !s!.crisp;
+    }
+
     root.visit(Matrix4.identity(), (node, _) {
-      final t = node.material?.texture;
-      if (t != null) wanted.add(t);
+      want(node.material);
       for (final p in node.parts ?? const <(int, int, Surface)>[]) {
-        final pt = p.$3.texture;
-        if (pt != null) wanted.add(pt);
+        want(p.$3);
       }
     });
-    for (final image in wanted) {
-      if (mipped && core.mips && !_noMips.contains(image)) {
+    for (final MapEntry(key: image, value: smooth) in wanted.entries) {
+      if (smooth && mipped && core.mips && !_noMips.contains(image)) {
         look(core, image, true);
         final job = _mipping[image];
         if (job != null) await job;
@@ -1078,6 +1082,11 @@ class _FrameState {
       ),
     );
     final mipped = o.mipmaps && o.smoothTextures;
+    // (Crisp surfaces: their texels as they are, in every look.)
+    final crispSampler = gpu.SamplerOptions(
+      widthAddressMode: gpu.SamplerAddressMode.repeat,
+      heightAddressMode: gpu.SamplerAddressMode.repeat,
+    );
     final sampler = gpu.SamplerOptions(
       minFilter: o.smoothTextures
           ? gpu.MinMagFilter.linear
@@ -1119,6 +1128,7 @@ class _FrameState {
     }
 
     gpu.Texture? lastTex;
+    var lastCrisp = false;
     gpu.BufferView? lastFrag, lastVerts, lastObject;
     _Draw? lastObjectOf;
 
@@ -1166,16 +1176,21 @@ class _FrameState {
       final img = mode == 3 ? null : s.texture;
       final (tex, withMips) = img == null
           ? (null, false)
-          : core.textures.look(core, img, mipped);
+          : core.textures.look(core, img, mipped && !s.crisp);
       final fv = fragView(tex != null, mode, s.clear, mipped: withMips);
       if (!identical(fv, lastFrag)) {
         pass.bindUniform(core.fragSlot, fv);
         lastFrag = fv;
       }
       final t = tex ?? core.white;
-      if (!identical(t, lastTex)) {
-        pass.bindTexture(core.texSlot, t, sampler: sampler);
+      if (!identical(t, lastTex) || s.crisp != lastCrisp) {
+        pass.bindTexture(
+          core.texSlot,
+          t,
+          sampler: s.crisp ? crispSampler : sampler,
+        );
         lastTex = t;
+        lastCrisp = s.crisp;
       }
       if (tex != null) used.add(tex);
       pass.setCullMode(

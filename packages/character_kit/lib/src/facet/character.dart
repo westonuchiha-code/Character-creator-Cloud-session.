@@ -711,9 +711,11 @@ Future<FacetCharacter> instantiateFacet(
   final ordered = [for (final n in facetJoints) joints[n]!];
   final inverse = [for (final n in facetJoints) Matrix4.translation(-at[n]!)];
   final k = model.spec.head.height / 0.265;
+  // (The painted face is pixel art: crisp in every look.)
   final headSurface = Surface(
     texture: faces[FacetFace.neutral],
     lit: lit,
+    crisp: true,
     name: 'face',
   );
   final surfaces = {
