@@ -12,13 +12,16 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:engine3d/engine3d.dart';
+import 'package:item_kit/item_kit.dart' show ItemModel;
 
 import 'catalogue.dart';
 import 'colourways.dart';
 import 'design.dart';
 import 'finishes.dart';
 import 'ground_variety.dart';
+import 'room_items.dart';
 import 'rules.dart';
 import 'skater_art.dart';
 import 'skater_objects.dart' show cutoutMesh;
@@ -222,14 +225,22 @@ class RoomLight {
   final bool on;
 }
 
-/// A built room: its parts, its finishes' pixels (by material), and the
-/// lights that are on.
+/// A built room: its parts, its finishes' pixels (by material), the
+/// lights that are on, and its Item Creator items built (by object id:
+/// their pages and how they are drawn).
 class RoomModel {
-  RoomModel(this.design, this.root, this.textures, this.lights);
+  RoomModel(
+    this.design,
+    this.root,
+    this.textures,
+    this.lights, {
+    this.items = const {},
+  });
   final RoomDesign design;
   final RoomPart root;
   final Map<String, (RoomFinish, Uint32List)> textures;
   final List<RoomLight> lights;
+  final Map<String, ItemModel> items;
 }
 
 /// Whether the wall [w] is between a camera looking along [forward] and
@@ -242,8 +253,13 @@ bool wallFacesCamera(RoomWall w, Vector3 forward) {
 }
 
 /// Builds [d] ([cutaway]: the camera's forward; the walls on its side are
-/// stubs and the ceiling is left off. Null: every wall whole).
-RoomModel buildRoomModel(RoomDesign d, {Vector3? cutaway}) {
+/// stubs and the ceiling is left off. Null: every wall whole). Its Item
+/// Creator items are built in [look] (their pages' size).
+RoomModel buildRoomModel(
+  RoomDesign d, {
+  Vector3? cutaway,
+  FacetLook look = FacetLook.ps1,
+}) {
   final floor = _groundOr(d, d.floor);
   final walls = roomFinish(d.walls, FinishUse.walls);
   final ceiling = roomFinish(d.ceiling, FinishUse.ceiling);
@@ -321,6 +337,7 @@ RoomModel buildRoomModel(RoomDesign d, {Vector3? cutaway}) {
 
   // The objects.
   final lights = <RoomLight>[];
+  final items = <String, ItemModel>{};
   final doors = {
     for (final o in d.openings)
       if (o.kind == OpeningKind.door) o.id,
@@ -330,9 +347,14 @@ RoomModel buildRoomModel(RoomDesign d, {Vector3? cutaway}) {
     if (t == null) continue;
     final (x, y, z, a) = objectPlacement(d, o);
     final rot = Quaternion.axisAngle(Vector3(0, 1, 0), a);
-    final part = _object(t, o, doors: doors)
-      ..position.setValues(x, y, z)
-      ..rotation.setFrom(rot);
+    // (An Item Creator item: built from the design it carries.)
+    final item = isItemType(o.type) ? roomItemModel(o.item, look: look) : null;
+    if (isItemType(o.type) && item == null) continue;
+    if (item != null) items[o.id] = item;
+    final part =
+        (item != null ? roomItemPart(o, t, item) : _object(t, o, doors: doors))
+          ..position.setValues(x, y, z)
+          ..rotation.setFrom(rot);
     final wall = t.mount == RoomMount.wall
         ? fullWalls[wallRunOfObject(d, o)?.name]
         : null;
@@ -365,12 +387,18 @@ RoomModel buildRoomModel(RoomDesign d, {Vector3? cutaway}) {
     }
   }
 
-  return RoomModel(d, root, {
-    'floor': (floor, floor.pixels()),
-    'walls': (walls, walls.pixels()),
-    'ceiling': (ceiling, ceiling.pixels()),
-    ...groundTextures,
-  }, lights);
+  return RoomModel(
+    d,
+    root,
+    {
+      'floor': (floor, floor.pixels()),
+      'walls': (walls, walls.pixels()),
+      'ceiling': (ceiling, ceiling.pixels()),
+      ...groundTextures,
+    },
+    lights,
+    items: items,
+  );
 }
 
 /// Colours of a deck's slab, columns and parapet (its floor's colour
@@ -2012,8 +2040,12 @@ class RoomView {
     this._named,
     this._glow,
     this._dim,
+    this._itemPages,
   );
   final RoomModel model;
+
+  /// The items' pages (released, not disposed: they may still be drawn).
+  final List<ui.Image> _itemPages;
   final Node root;
 
   /// Each run of wall: the run, its whole wall and its stub.
@@ -2221,6 +2253,7 @@ class RoomView {
     for (final i in _images) {
       i.dispose();
     }
+    _itemPages.forEach(releaseImage);
   }
 }
 
@@ -2274,6 +2307,20 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
     doubleSided: true,
     name: 'clear',
   );
+  // (Each Item Creator item: its page, its surfaces as the Item Creator
+  // draws them.)
+  final itemPages = <ui.Image>[];
+  for (final e in m.items.entries) {
+    final page = await imageFromArgb(
+      e.value.page,
+      e.value.pageSize,
+      e.value.pageSize,
+    );
+    itemPages.add(page);
+    for (final s in itemSurfaces(e.value, page).entries) {
+      surfaces[itemMaterial(s.key, e.key)] = s.value;
+    }
+  }
   final fulls = <WallRun, Node>{}, stubs = <WallRun, Node>{};
   final named = <String, List<Node>>{};
   Node? ceiling;
@@ -2323,6 +2370,7 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
     named,
     surfaces['glow']!,
     surfaces['dim']!,
+    itemPages,
   );
 }
 

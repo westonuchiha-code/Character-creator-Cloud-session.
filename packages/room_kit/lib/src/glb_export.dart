@@ -12,9 +12,11 @@ import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart' show ExportBox, FacetLook, argbToPng;
 import 'package:engine3d/engine3d.dart';
+import 'package:item_kit/item_kit.dart' show Surf;
 
 import 'build.dart';
 import 'design.dart';
+import 'room_items.dart';
 import 'skater_art.dart';
 
 const _float = 5126, _ubyte = 5121, _ushort = 5123, _uint = 5125;
@@ -43,7 +45,7 @@ const roomGlbMaterials = [
 /// [d] as a .glb (pure: run it off the UI thread); [look] sets its
 /// textures' filter.
 Uint8List exportRoomGlb(RoomDesign d, {FacetLook look = FacetLook.ps1}) =>
-    exportRoomModelGlb(buildRoomModel(d), look: look);
+    exportRoomModelGlb(buildRoomModel(d, look: look), look: look);
 
 /// [m] as a .glb; [look] sets its textures' filter.
 Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
@@ -127,7 +129,11 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
     triangles += mesh.triangleCount;
     vertices += n;
     final cols = mesh.colors;
-    final baked = p.material != 'glow' && !p.material.startsWith('glow:');
+    // (An Item Creator item's colours have its light in them already.)
+    final baked =
+        p.material != 'glow' &&
+        !p.material.startsWith('glow:') &&
+        itemMaterialOf(p.material) == null;
     // (A light that is off: its shade darker, as the 'objects' material.)
     final dim = p.material == 'dim' || p.material.startsWith('dim:')
         ? 0.55
@@ -258,7 +264,15 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
   }
   final texNames = [
     for (final n in names)
-      if (n.contains(':')) n,
+      if (n.contains(':') && itemMaterialOf(n) == null) n,
+  ];
+  // (An Item Creator item's page, once for all its materials:
+  // `item:<object id>`, after the room's own pictures.)
+  final itemImages = [
+    ...{
+      for (final n in names)
+        if (itemMaterialOf(n)?.$1 case final id?) 'item:$id',
+    },
   ];
   for (final n in texNames) {
     // (Outdoor ground, 'ground:<finish>': the finish's texture.)
@@ -279,7 +293,39 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       'bufferView': view(argbToPng(t.pixels, t.w, t.h)),
     });
   }
+  for (final n in itemImages) {
+    final im = m.items[n.substring(5)]!;
+    sizes[n] = [im.pageSize, im.pageSize];
+    images.add({
+      'name': n,
+      'mimeType': 'image/png',
+      'bufferView': view(argbToPng(straightPage(im), im.pageSize, im.pageSize)),
+    });
+  }
   Map<String, Object?> material(String name) {
+    if (itemMaterialOf(name) case (final id, final how)) {
+      final im = m.items[id]!;
+      final alpha = itemAlpha(im, how);
+      return {
+        'name': name,
+        'pbrMetallicRoughness': {
+          'baseColorTexture': {
+            'index': 3 + texNames.length + itemImages.indexOf('item:$id'),
+          },
+          'baseColorFactor': [1, 1, 1, alpha],
+          'metallicFactor': 0,
+          'roughnessFactor': 1,
+        },
+        'extensions': {'KHR_materials_unlit': <String, Object?>{}},
+        if (alpha < 1)
+          'alphaMode': 'BLEND'
+        else if (im.seeThrough) ...{
+          'alphaMode': 'MASK',
+          'alphaCutoff': 0.5,
+        },
+        if (how == Surf.smoke) 'doubleSided': true,
+      };
+    }
     var tex = ['floor', 'walls', 'ceiling'].indexOf(name);
     if (texNames.contains(name)) tex = 3 + texNames.indexOf(name);
     return {

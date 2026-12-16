@@ -5,7 +5,8 @@
 /// ([checkPlace], stacking on surfaces, [RoomDesign.maxObjects]), a
 /// builder with cut-away walls ([buildRoomModel], [instantiateRoom]) and
 /// the .glb export ([exportRoomGlb]), and the room's logic (states, links
-/// between things, contents, text: [toggleLink], [withValue]...).
+/// between things, contents, text: [toggleLink], [withValue]...). Items
+/// made in the Item Creator go in rooms too (room_items.dart).
 library;
 
 export 'src/apartment_objects.dart';
@@ -46,6 +47,7 @@ export 'src/photo_tiles.dart';
 export 'src/nature_objects.dart';
 export 'src/nature_shapes.dart';
 export 'src/pond_objects.dart';
+export 'src/room_items.dart';
 export 'src/rules.dart';
 export 'src/ride_objects.dart';
 export 'src/samples.dart';

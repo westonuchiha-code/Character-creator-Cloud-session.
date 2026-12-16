@@ -33,6 +33,7 @@ import 'kitchen_objects.dart';
 import 'logic_objects.dart';
 import 'ob_boombox_object.dart';
 import 'pond_objects.dart';
+import 'room_items.dart' show isItemType, itemObjectType;
 import 'ride_objects.dart';
 import 'skater_objects.dart';
 
@@ -1102,8 +1103,10 @@ final roomObjects = <RoomObjectType>[
   ...natureObjects,
 ];
 
-/// The object type with [id] (null: none).
+/// The object type with [id] (null: none); an Item Creator item's
+/// ([itemObjectType]) too.
 RoomObjectType? roomObjectType(String id) {
+  if (isItemType(id)) return itemObjectType(id);
   for (final t in roomObjects) {
     if (t.id == id) return t;
   }

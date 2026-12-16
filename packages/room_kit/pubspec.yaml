@@ -21,6 +21,9 @@ dependencies:
   # (Its pixel fonts print the money's numbers.)
   font_kit:
     path: ../font_kit
+  # (Item Creator items placed in rooms are built from their designs.)
+  item_kit:
+    path: ../item_kit
 
 dev_dependencies:
   flutter_test:

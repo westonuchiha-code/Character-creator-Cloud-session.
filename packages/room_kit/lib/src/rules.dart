@@ -14,6 +14,7 @@ import 'dart:math' as math;
 import 'catalogue.dart';
 import 'design.dart';
 import 'logic.dart' show statesOf;
+import 'room_items.dart' show isItemType, roomItemDesign;
 
 /// The cells [o] covers.
 Set<(int, int)> objectCells(PlacedObject o) {
@@ -582,7 +583,7 @@ String? _wallClash(
   final flags = from?.state ?? state ?? t.tags.startState;
   final states = t.tags.states;
   var o = PlacedObject(
-    id: id ?? d.freeId(type),
+    id: id ?? d.freeId(isItemType(type) ? 'item' : type),
     type: type,
     x: x,
     z: z,
@@ -595,6 +596,7 @@ String? _wallClash(
     text: from?.text,
     level: level,
     colourway: from?.colourway,
+    item: from?.item,
   );
   if (states.isNotEmpty) {
     o = o.withValue(
@@ -733,6 +735,8 @@ RoomDesign repairRoom(RoomDesign d) {
   for (final o in ordered) {
     final t = roomObjectType(o.type);
     if (t == null || ids.contains(o.id)) continue;
+    // (An item needs a design it can be built from.)
+    if (isItemType(o.type) && roomItemDesign(o.item) == null) continue;
     final c = checkPlace(out, o.type, o.x, o.z, o.turn, level: o.level);
     if (!c.fits) continue;
     ids.add(o.id);
@@ -750,6 +754,7 @@ RoomDesign repairRoom(RoomDesign d) {
       turn: (c.turn ?? o.turn) % 4,
       value: () => null,
       contents: t.tags.holds ? _items(o.contents) : const [],
+      item: () => isItemType(o.type) ? o.item : null,
       text: () => t.tags.readable == null ? null : cleanText(o.text),
     );
     if (states.isNotEmpty) {

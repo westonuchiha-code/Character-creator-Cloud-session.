@@ -7,6 +7,7 @@
 /// front (+z). Cell (0, 0) is the back left corner.
 library;
 
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'ground.dart';
@@ -428,6 +429,8 @@ class RoomItem {
 /// [state] flags it is drawn by ("on" for a light, "open" for a
 /// container, "alt" for a swapped look), its [links] to other things,
 /// what it holds ([contents]) and what it says ([text]: a sign, a note).
+/// An item made in the Item Creator carries its whole design ([item]:
+/// the item's JSON) and a type of [itemObjectType]'s (room_items.dart).
 class PlacedObject {
   const PlacedObject({
     required this.id,
@@ -444,8 +447,13 @@ class PlacedObject {
     this.text,
     this.level = 0,
     this.colourway,
+    this.item,
   });
   final String id, type;
+
+  /// An Item Creator item's design (its JSON, kind `item`; null: one of
+  /// the catalogue's objects).
+  final Map<String, Object?>? item;
   final int x, z, turn;
 
   /// Its colourway's id (colourways.dart: [colourwaysOf] its type; null:
@@ -509,6 +517,7 @@ class PlacedObject {
     String? Function()? text,
     int? level,
     String? Function()? colourway,
+    Map<String, Object?>? Function()? item,
   }) => PlacedObject(
     id: id ?? this.id,
     type: type ?? this.type,
@@ -524,6 +533,7 @@ class PlacedObject {
     text: text == null ? this.text : text(),
     level: level ?? this.level,
     colourway: colourway == null ? this.colourway : colourway(),
+    item: item == null ? this.item : item(),
   );
 
   PlacedObject withState(String key, Object? value) =>
@@ -544,6 +554,7 @@ class PlacedObject {
     if (text != null) 'text': text,
     if (level != 0) 'level': level,
     if (colourway != null) 'colourway': colourway,
+    if (item != null) 'item': item,
   };
 
   /// Reads an object back: version 2 (`state` its value, `flags`) or
@@ -582,6 +593,9 @@ class PlacedObject {
       text: j['text'] is String ? j['text'] as String : null,
       level: j['level'] == 1 ? 1 : 0,
       colourway: j['colourway'] is String ? j['colourway'] as String : null,
+      item: j['item'] is Map
+          ? {for (final e in (j['item'] as Map).entries) '${e.key}': e.value}
+          : null,
     );
   }
 
@@ -601,7 +615,8 @@ class PlacedObject {
       _listEq(other.contents, contents) &&
       other.text == text &&
       other.level == level &&
-      other.colourway == colourway;
+      other.colourway == colourway &&
+      _itemEq(other.item, item);
 
   @override
   int get hashCode => Object.hash(
@@ -621,8 +636,13 @@ class PlacedObject {
     text,
     level,
     colourway,
+    item == null ? null : jsonEncode(item),
   );
 }
+
+bool _itemEq(Map<String, Object?>? a, Map<String, Object?>? b) =>
+    identical(a, b) ||
+    (a != null && b != null && jsonEncode(a) == jsonEncode(b));
 
 bool _listEq<T>(List<T> a, List<T> b) {
   if (a.length != b.length) return false;
