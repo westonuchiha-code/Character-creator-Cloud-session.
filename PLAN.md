@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Equip plan DONE (docs/equip_plan.md, design for master list step 2): bare body with hideable skin zones + every garment its own skinned piece per player character, layers, equip.json; 6 build steps, ~15-25 Opus agent-hours; creator and NPC exports unchanged. Main's note: build step 6 (load in Godot) is like the test scene the owner took off. Sent to the owner with its 3 questions.
 - 2026-12-16: Owner: "start the armour plan now then". Opus STARTED step 2 PLAN only (reads code, writes review/equip_plan.md; no code changes, faces agent still running).
 - 2026-12-16: Owner: equippable clothing is one of the most important steps; all clothing and every new clothing/item made the same way. Moved to step 2: armour/clothing PLAN starts right after the faces are done.
 - 2026-12-16: Owner: world map not now (2D-JRPG thing); healing food off (potions + cookies cover it); weapon families must be creative like the vape wand, careful with hands (knuckles, bows); armour = clothing: few old-school armour pieces as clothing options + a way for games to equip clothing (bare body + garments as separate pieces), approach to be worked out with the owner. MASTER_LIST updated.
