@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Cast 71 Sarsaparilla (red shirt, hat) sheets sent: new Leather trousers part (6 bodies, 4 colourways); fedora as the hat; gloves skipped (no glove system). Effects docs committed 5d886d8.
 - 2026-12-16: Pushed a5be1da..e7a332f (owner yes; checks: no big files, images, stamps or secrets; fast-forward).
 - 2026-12-16: Terrain editor DONE (b62b4dc room_kit, 41192b6 Room Creator Terrain page + manual/exports). Battle setup job STARTED on the same agent. 27 commits waiting: asked owner to push.
 - 2026-12-16: Cast 70 Licorice (face paint) sheets sent (review/cast/70_licorice.png, licorice_parts.png): new face marks white-all-over + dark eyes/hollow cheeks, number-only jersey fronts; no tattoos; fishnet sleeves skipped (needs see-through arm layer). Skull snapback added to wardrobeParts. Effects committed d5a7f61; effects agent waits for EXPORTS.md/MANUAL.md to be clean.
