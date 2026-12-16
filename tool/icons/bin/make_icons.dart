@@ -526,6 +526,40 @@ final icons = <String, Art>{
       c.line(11, 13, 9, 10, 0xFFF2D06A);
     },
   ),
+  'test_track': (
+    0xFF3A6E3E,
+    (c) {
+      // A little car on a stretch of road, side on, going right.
+      grid(
+        c,
+        2,
+        2,
+        const [
+          '............',
+          '....RRRRR...',
+          '...RGGRGGR..',
+          '..RGGGRGGGR.',
+          '.RRRRRRRRRRR',
+          'TRRRRRRRRRRY',
+          'RRKKKRRRKKKR',
+          '.KKWKK.KKWKK',
+          '..KKK...KKK.',
+          'AAAAAAAAAAAA',
+          'AAAAAAAAAAAA',
+          'WWAAWWAAWWAA',
+        ],
+        const {
+          'R': 0xFFE04A3A,
+          'G': 0xFF9AD0F0,
+          'K': k,
+          'W': 0xFFE8E8E0,
+          'A': 0xFF4A4850,
+          'Y': 0xFFFFE07A,
+          'T': 0xFFFF8A5A,
+        },
+      );
+    },
+  ),
   'texture_capture': (
     0xFF7A4A2E,
     (c) {
