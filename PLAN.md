@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Voxel batch 2 sheet ready (review/effects/voxel_batch_2.png; buff/debuff arrows thinned); held until push answer.
 - 2026-12-16: Space girls #73 Comet, #74 Nova sheets ready (review/cast/73_comet.png, 74_nova.png, 73_74_pair.png; Kid body, existing parts + hot pink tights; pigtails not extra-high, Nova not curly); held until push answer. Cast agent: tests, commit, then hats.
 - 2026-12-16: Voxel batch 1 sheet ready (review/effects/voxel_batch_1.png, 12 effects; magic_ring laid flat); held until the owner answers the push question (48 commits waiting).
 - 2026-12-16: Voxel magic batch DONE: 590a77f (core/export/sheet tool), ee1b5d0 (Effects screen 2D/Voxel chips, Select toggles, export follows mode, Locker model), 62d5f9c (EXPORTS/MANUAL). Docs free. Agent starting voxel batch 1 of ~91.
