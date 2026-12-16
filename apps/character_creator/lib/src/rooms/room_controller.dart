@@ -140,6 +140,19 @@ class RoomController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Puts an Item Creator item in hand (its design's JSON): false if it
+  /// cannot be built.
+  bool holdItem(Map<String, Object?> item) {
+    final type = itemTypeFor(item);
+    if (type == null) return false;
+    heldOpening = null;
+    _incoming = const [];
+    held = PlacedObject(id: '', type: type, x: cursorX, z: cursorZ, item: item);
+    clampCursor();
+    notifyListeners();
+    return true;
+  }
+
   /// The cells the cursor covers: what is in hand, or one.
   (int, int) get cursorSize {
     final h = held;

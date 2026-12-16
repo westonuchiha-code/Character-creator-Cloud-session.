@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:room_kit/room_kit.dart';
 
@@ -12,7 +14,8 @@ import 'room_stage.dart';
 /// plan ([onShape]: the cursor puts floor in or takes it out), and for
 /// Logic: how to start pointing the cursor at link targets ([onPoint])
 /// and to ask for a text ([ask]: a title, the text so far, the longest it
-/// may be).
+/// may be). The Item Creator's saved items ([items]) go in hand by
+/// [onHoldItem].
 class RoomCtx {
   RoomCtx(
     this.controller, {
@@ -23,9 +26,14 @@ class RoomCtx {
     this.onPoint,
     this.onShape,
     this.ask,
-  }) : onHoldOpening = onHoldOpening ?? ((_) {});
+    this.items = const [],
+    ValueChanged<Map<String, Object?>>? onHoldItem,
+  }) : onHoldOpening = onHoldOpening ?? ((_) {}),
+       onHoldItem = onHoldItem ?? ((_) {});
   final RoomController controller;
   final ValueChanged<String> onHold;
+  final List<SavedRoomItem> items;
+  final ValueChanged<Map<String, Object?>> onHoldItem;
   final ValueChanged<String> onHoldOpening;
   final bool inside;
   final ValueChanged<bool>? onInside;
@@ -34,6 +42,39 @@ class RoomCtx {
 
   RoomDesign get d => controller.design;
   void set(RoomDesign next) => controller.set(next);
+}
+
+/// A saved Item Creator item for the Objects page: its name, its design's
+/// JSON and its saved picture (null: none).
+typedef SavedRoomItem = ({
+  String name,
+  Map<String, Object?> item,
+  Future<Uint8List?>? picture,
+});
+
+/// A saved item's picture in the grid (its icon if it has none).
+class SavedItemPicture extends StatelessWidget {
+  const SavedItemPicture(this.picture, {super.key});
+  final Future<Uint8List?>? picture;
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Uint8List?>(
+    future: picture,
+    builder: (context, snap) {
+      final png = snap.data;
+      if (png == null) {
+        return const Center(child: Icon(Icons.category_outlined));
+      }
+      return Image.memory(
+        png,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.none,
+        gaplessPlayback: true,
+        errorBuilder: (_, _, _) =>
+            const Center(child: Icon(Icons.category_outlined)),
+      );
+    },
+  );
 }
 
 /// A tab of the Room Creator: its id, name, icon, the camera shot it
@@ -970,6 +1011,27 @@ List<PageRow> _objectRows(RoomCtx ctx) {
       gridTitle: 'OBJECTS',
       tile: 0.8,
     ),
+    // (The Item Creator's saved items: picked, one is in hand in Place.)
+    if (ctx.items.isEmpty)
+      NoteRow('No saved items: the Item Creator saves them')
+    else
+      ChoiceRow(
+        'Items',
+        [
+          for (final i in ctx.items)
+            Choice(
+              i.name,
+              selected: false,
+              pick: () => ctx.onHoldItem(i.item),
+              picture: () => SavedItemPicture(i.picture),
+            ),
+        ],
+        id: 'items',
+        kind: ChoiceKind.add,
+        none: 'Pick an item',
+        gridTitle: 'ITEMS',
+        tile: 0.8,
+      ),
     NoteRow(
       '${d.objects.length} of ${d.objectCap} objects in the room'
       '${d.objectCap > RoomDesign.maxObjects ? ' (a big space holds more)' : ''}',
@@ -984,7 +1046,8 @@ List<PageRow> _placeRows(RoomCtx ctx) {
   final check = c.check;
   final w = c.heldOpening, here = c.openingHere;
   final wCheck = c.openingCheck;
-  String name(PlacedObject o) => roomObjectType(o.type)?.label ?? o.type;
+  String name(PlacedObject o) =>
+      roomItemDesign(o.item)?.name ?? roomObjectType(o.type)?.label ?? o.type;
   final d = c.design;
   return [
     if (d.decks.isNotEmpty)

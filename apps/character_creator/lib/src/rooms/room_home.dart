@@ -17,6 +17,9 @@ class RoomSession {
   String? savedId;
   RoomLibrary? library;
 
+  /// The Item Creator's saved items (read only: the Objects page's Items).
+  ItemLibrary? items;
+
   /// Who walked the room last (walk mode).
   CharacterDesign? walker;
 }
@@ -484,7 +487,17 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
       s.library = RoomLibrary(Shell.of(context).storage);
       s.library!.load().then((_) => _redraw());
     }
+    // (Read again each time the Room Creator opens: the Item Creator may
+    // have saved more.)
+    if (!_itemsRead) {
+      _itemsRead = true;
+      (s.items ??= ItemLibrary(
+        Shell.of(context).storage,
+      )).load().then((_) => _redraw());
+    }
   }
+
+  bool _itemsRead = false;
 
   @override
   void dispose() {
@@ -523,7 +536,28 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     onPoint: startPointing,
     onShape: startShaping,
     ask: _ask,
+    items: [
+      for (final i in s.items?.items ?? const <GameItemDesign>[])
+        (
+          name: i.name,
+          item: i.toJson(),
+          picture: _itemThumbs[i] ??= s.items!.thumb(i),
+        ),
+    ],
+    onHoldItem: holdItem,
   );
+
+  final _itemThumbs = Expando<Future<Uint8List?>>('item picture');
+
+  /// Puts an Item Creator item (its design's JSON) in hand and goes to
+  /// Place.
+  void holdItem(Map<String, Object?> item) {
+    if (!ctl.holdItem(item)) return;
+    final place = roomCategories.indexWhere((c) => c.id == 'place');
+    Future.microtask(() {
+      if (mounted) goCategory(place);
+    });
+  }
 
   /// Puts a door or window of style [id] in hand ('plain:door',
   /// 'plain:window': the plain ones; '': one already picked up) and goes

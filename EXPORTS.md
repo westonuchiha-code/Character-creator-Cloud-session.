@@ -211,7 +211,7 @@ Source: `packages/asset_locker/lib/src/locker.dart:11`.
 | `character` | `character_kit/lib/src/facet/design.dart:523` | `character` (+ `<id>.clips.json` beside it, `home.dart:746`) |
 | `weapon` | `weapons.dart:153` | `weapon`, type (`exports.dart:147`) |
 | `ride` | `ride_kit/lib/src/design.dart:88` | `ride`, type |
-| `room` | `room_kit/lib/src/design.dart:669` (version 3) | `room` |
+| `room` | `room_kit/lib/src/design.dart:669` (version 3; an Item Creator item placed in it carries its item design in its object's `item`, `room_kit/lib/src/room_items.dart`) | `room` |
 | `item` | `item_kit/lib/src/design.dart:20` | `item`, family, main part |
 | `vehicle` | `vehicle_kit/lib/src/design.dart:16` | `vehicle`, chassis, body |
 | `car` | `car_kit/lib/src/design.dart:28` | `car`, body |

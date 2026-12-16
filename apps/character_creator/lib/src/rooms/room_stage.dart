@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -296,6 +297,7 @@ class RoomStageState extends State<RoomStage>
     widget.controller.removeListener(_changed);
     _ticker.dispose();
     _repaint.dispose();
+    if (_ghost case (_, final page)) releaseImage(page);
     triangles.dispose();
     _view?.dispose();
     super.dispose();
@@ -367,6 +369,7 @@ class RoomStageState extends State<RoomStage>
     final spot = c.openingSpot;
     final key = widget.placing || widget.shaping
         ? '${c.cursorX},${c.cursorZ},${h?.type},${h?.turn},$spot,'
+              '${identityHashCode(h?.item)},'
               '${c.level},${widget.shaping},${identityHashCode(d)}'
         : '';
     if (key == _cursorKey) return;
@@ -463,14 +466,47 @@ class RoomStageState extends State<RoomStage>
       // a ceiling thing hanging from the ceiling.)
       final turn = check?.turn ?? h!.turn;
       final (gx, gy, gz, ga) = objectPose(d, t, c.cursorX, c.cursorZ, turn, y);
-      final ghost =
-          objectNode(t, turn: 0, state: h!.state, colourway: h.colourway)
-            ..position = Vector3(gx, gy - y - 0.015, gz)
-            ..rotation = Quaternion.axisAngle(Vector3(0, 1, 0), ga);
-      root.add(ghost);
+      final ghost = h!.item != null
+          ? _itemGhost(h)
+          : objectNode(t, turn: 0, state: h.state, colourway: h.colourway);
+      if (ghost != null) {
+        ghost
+          ..position = Vector3(gx, gy - y - 0.015, gz)
+          ..rotation = Quaternion.axisAngle(Vector3(0, 1, 0), ga);
+        root.add(ghost);
+      }
     }
     _cursor = root;
     _scene.root.add(root);
+  }
+
+  // The Item Creator item in hand, built (its node and page), and the
+  // design it was built from.
+  (Node, ui.Image)? _ghost;
+  String? _ghostKey;
+  bool _ghostBuilding = false;
+
+  /// The node of the item in hand [h], once it is built (null until then:
+  /// it is built now, and the cursor shows it when it is ready).
+  Node? _itemGhost(PlacedObject h) {
+    final key = jsonEncode(h.item);
+    if (key == _ghostKey) return _ghost?.$1;
+    if (_ghostBuilding) return null;
+    _ghostBuilding = true;
+    itemObjectNode(h).then((g) {
+      _ghostBuilding = false;
+      if (!mounted) {
+        if (g != null) releaseImage(g.$2);
+        return;
+      }
+      final old = _ghost;
+      _ghost = g;
+      _ghostKey = key;
+      if (old != null) releaseImage(old.$2);
+      _cursorKey = '-';
+      _syncCursor();
+    });
+    return null;
   }
 
   /// The links as arcs, the picked thing and its targets framed, and the
