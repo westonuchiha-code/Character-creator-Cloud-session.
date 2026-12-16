@@ -163,7 +163,7 @@ void _paintLeg(Painter p, FacetSpec s, _Kind k) {
   });
   final metal = bottomMetalOf(s);
   final denim = cloth == Cloth.denim;
-  final thread = denim ? trim : bottomThread(c);
+  final thread = denim || k == _Kind.leather ? trim : bottomThread(c);
   final knee = row(1), hem = row(_hemT(k));
   p.fill(c.bottom);
   paintCloth(p, s, cloth, 0, 0, w, h);

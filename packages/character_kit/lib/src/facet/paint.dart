@@ -555,7 +555,7 @@ void _torso(Painter p, FacetSpec s) {
       p.rect(0, hem - 1.2, w, hem, c.topShade);
       _stitch(p, 0, hem - 2.7, w, hem - 2.7, c.topShade, on: 1.5);
       p.rect(0, hem, w, hem + 1.8, c.line);
-      // (Its belt is the bottoms': `paintWornBelt`, below.)
+    // (Its belt is the bottoms': `paintWornBelt`, below.)
     case TopStyle.pufferVest:
       final topLight = mixColor(c.top, _white, 0.38);
       final topDeep = mixColor(c.topShade, c.line, 0.35);
@@ -1552,6 +1552,10 @@ const paintWrapped = _wrapped;
 /// [Tex.leg]) from the row [from] down to [to]; [kneeRow] is the knee's row
 /// (half way down if not given).
 const paintLegSkin = _legSkin;
+
+/// The whole leg picture of [s] (what the bottom paints there, bare legs
+/// and all), for a part that paints it again in other colours (tights).
+const paintLegsOf = _leg;
 
 /// The seat of what [s] wears below, on the torso picture from the row
 /// [from] down (the current region must be [Tex.torso]): the bottom's own

@@ -61,20 +61,30 @@ void main() {
     final group = Node(name: 'pair');
     final people = <FacetCharacter>[];
     var tallest = 0.0;
-    for (final (k, name) in names.indexed) {
+    for (final name in names) {
       final spec = castDesigns.firstWhere((d) => d.name == name).toSpec();
       final c = await instantiateFacet(FacetModel.build(spec, FacetLook.ps1));
       relaxArms(c);
-      c.root.position = Vector3((k - (names.length - 1) / 2) * 0.85, 0, 0);
       group.children.add(c.root);
       people.add(c);
       tallest = math.max(tallest, spec.height);
     }
     final h = tallest;
+    // Side by side, 0.85 m apart; children closer (the camera is closer
+    // too), but no closer than their wider arms allow.
+    final gap = h < 1.4 ? h * 0.64 : 0.85;
+    for (final (k, c) in people.indexed) {
+      c.root.position = Vector3((k - (names.length - 1) / 2) * gap, 0, 0);
+    }
     const pw = 720, ph = 760;
     final shots = [
       for (final yaw in [0.0, -0.5])
-        await _draw(group, _cam(h * 0.53, h * 1.2, yaw), pw, ph),
+        await _draw(
+          group,
+          _cam(h * 0.53, h < 1.4 ? h * 1.5 : h * 1.2, yaw),
+          pw,
+          ph,
+        ),
     ];
     for (final c in people) {
       c.dispose();

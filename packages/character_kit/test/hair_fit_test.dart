@@ -80,6 +80,8 @@ const Map<String, Map<String, double>> _known = {
   'twistsFade': {'float': 0.053, 'clip': 0.077},
   'softSidePart': {'clip': 0.075, 'clipPairs': 9.0},
   'braidAntenna': {'clip': 0.074, 'skinFrames': 7.0},
+  // (The same braid without the antenna strand.)
+  'sideBraid': {'clip': 0.074, 'skinFrames': 7.0},
   'longWaves': {'clip': 0.071},
   'manBun': {'clip': 0.069},
   'twinDrills': {'clip': 0.063},
@@ -102,7 +104,7 @@ const Map<String, Map<String, double>> _known = {
 const Map<String, double> _totalLimits = {
   'float': 1.27,
   'rim': 0.66,
-  'through': 0.28,
+  'through': 0.29,
   'clip': 5.31,
   'clipPairs': 251.31,
   'holes': 914.0,

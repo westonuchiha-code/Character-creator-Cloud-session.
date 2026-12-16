@@ -2801,6 +2801,105 @@ final List<CharacterDesign> _cast = [
       ColorChannel.frameMetal: 0xFFC0C4CC,
     },
   ),
+  // Hibiscus: the flower soda, purple and pink. A quiet-street look: a
+  // fitted white top with a lace V neck, a short floral skater skirt,
+  // black opaque tights and black low heels, long dark hair in a side
+  // braid over one shoulder.
+  _make(
+    name: 'Hibiscus',
+    body: 'slim',
+    proportions: const Proportions(height: 1.0, legs: 1.05),
+    face: {
+      'eyes': 'gleamOval',
+      'browStyle': 'thinArch',
+      'mouthStyle': 'cat',
+      'lips': 'full',
+      'lipColor': 0xFFC8647A,
+      'blushStyle': 'none',
+    },
+    hair: 'sideBraid',
+    top: 'top_lace_vneck',
+    bottom: 'skirt_skater_floral',
+    socks: 'tights_opaque',
+    shoes: 'shoe_heel_low',
+    colors: {
+      ColorChannel.skin: 0xFFF0CDB0,
+      ColorChannel.hair: 0xFF2A1E1C,
+      ColorChannel.hairLight: 0xFF4A3632,
+      ColorChannel.eye: 0xFF4A3426,
+      ColorChannel.top: 0xFFF4F2EE,
+      ColorChannel.accent: 0xFFFFFFFF,
+      ColorChannel.under: 0xFFF4F2EE,
+      ColorChannel.bottom: 0xFFF2EEF4,
+      ColorChannel.bottomTrim: 0xFF9A3AC0,
+      ColorChannel.sock: 0xFF1E1E24,
+      ColorChannel.shoe: 0xFF1C1C22,
+      ColorChannel.sole: 0xFF2A2A30,
+    },
+  ),
+  // Comet and Nova: a pair after a late-90s space-age girls' film. Two
+  // kids in puffy vests over long pink sleeves, mini skirts, hot pink
+  // tights and chunky sneakers. Comet: blonde high pigtails, a teal vest
+  // and skirt, a silver belt and a round pendant.
+  _make(
+    name: 'Comet',
+    body: 'kid',
+    face: {'eyes': 'round', 'mouthStyle': 'cat', 'blushStyle': 'circles'},
+    hair: 'pigtails',
+    top: 'pufferVest',
+    bottom: 'skirt_pleated_mini',
+    socks: 'tights_opaque',
+    shoes: 'shoe_sneaker_white_chunky',
+    accessories: {
+      PartSlot.neck: 'neck_gold_medallion',
+      PartSlot.waist: 'belt_studded',
+    },
+    colors: {
+      ColorChannel.skin: 0xFFF4D4BC,
+      ColorChannel.hair: 0xFFF0D070,
+      ColorChannel.hairLight: 0xFFFFF4C0,
+      ColorChannel.eye: 0xFF3A6AB0,
+      ColorChannel.top: 0xFF1E9EC0,
+      ColorChannel.accent: 0xFF1E9EC0,
+      ColorChannel.under: 0xFFF04A9A,
+      ColorChannel.bottom: 0xFF20A8C4,
+      ColorChannel.bottomTrim: 0xFF20A8C4,
+      ColorChannel.sock: 0xFFF2449E,
+      ColorChannel.shoe: 0xFF1E1E24,
+      ColorChannel.sole: 0xFFF2F2EE,
+      ColorChannel.metal: 0xFFD0D4DC,
+      ColorChannel.metalShade: 0xFF8A909C,
+      ColorChannel.belt: 0xFFC4CAD4,
+      ColorChannel.belt2: 0xFFEEF0F4,
+      ColorChannel.beltMetal: 0xFFEEF0F4,
+    },
+  ),
+  // Nova: dark curly high pigtails, a navy vest over the pink sleeves, a
+  // purple skirt, the same hot pink tights.
+  _make(
+    name: 'Nova',
+    body: 'kid',
+    face: {'eyes': 'gleamOval', 'mouthStyle': 'cat', 'blushStyle': 'none'},
+    hair: 'pigtails',
+    top: 'pufferVest',
+    bottom: 'skirt_pleated_mini',
+    socks: 'tights_opaque',
+    shoes: 'shoe_skate_mid',
+    colors: {
+      ColorChannel.skin: 0xFF8A5A3A,
+      ColorChannel.hair: 0xFF1E1412,
+      ColorChannel.hairLight: 0xFF4A3028,
+      ColorChannel.eye: 0xFF3A2418,
+      ColorChannel.top: 0xFF22285E,
+      ColorChannel.accent: 0xFF22285E,
+      ColorChannel.under: 0xFFF04A9A,
+      ColorChannel.bottom: 0xFF6A2AA8,
+      ColorChannel.bottomTrim: 0xFF6A2AA8,
+      ColorChannel.sock: 0xFFF2449E,
+      ColorChannel.shoe: 0xFF26262C,
+      ColorChannel.sole: 0xFFF2F2EE,
+    },
+  ),
 ];
 
 CharacterDesign _make({

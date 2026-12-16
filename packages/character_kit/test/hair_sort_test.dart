@@ -25,6 +25,7 @@ const _limits = <String, (int, int)>{
   'bob': (112, 17),
   'boxBraids': (64, 42),
   'braidAntenna': (72, 43),
+  'sideBraid': (72, 43),
   'bucketHat': (27, 25),
   'buzzCut': (37, 35),
   'catMane': (121, 13),

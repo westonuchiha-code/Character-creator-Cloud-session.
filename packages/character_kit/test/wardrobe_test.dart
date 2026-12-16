@@ -231,7 +231,8 @@ void main() {
     for (final p in wardrobeParts) {
       // (Worn where it shows: socks under shorts, the windbreaker open.)
       final worn = switch (p.id) {
-        'socks_crew_white' => junoDesign.copyWith(socks: p.id),
+        'socks_crew_white' ||
+        'tights_opaque' => junoDesign.copyWith(socks: p.id),
         'jacket_windbreaker_colourblock' => wardrobeOutfit(
           'windbreaker_jeans',
         )!.on(junoDesign),
