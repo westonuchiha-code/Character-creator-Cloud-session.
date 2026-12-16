@@ -60,7 +60,7 @@ void main() {
     }
 
     final plain = json(board)['nodes'] as List;
-    expect(plain.where((n) => (n as Map)['name'] == 'seat'), isEmpty);
+    expect(plain.where((n) => (n as Map)['name'] == 'seat_0'), isEmpty);
     final seated = RideModel(
       design: board.design,
       look: board.look,
@@ -79,7 +79,7 @@ void main() {
     );
     final j = json(seated);
     final nodes = (j['nodes'] as List).cast<Map>();
-    final seat = nodes.singleWhere((n) => n['name'] == 'seat');
+    final seat = nodes.singleWhere((n) => n['name'] == 'seat_0');
     expect(seat['mesh'], isNull);
     // Turned with the ride (nose +Z): behind the middle is the file's -Z,
     // the model's +Z its -X.

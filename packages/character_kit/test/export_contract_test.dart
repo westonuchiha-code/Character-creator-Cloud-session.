@@ -52,8 +52,8 @@ void main() {
           'hipsY',
           'triangles',
           'vertices',
-          'bodyTextureSize',
-          'faceTextureSize',
+          'textureSize',
+          'textureSizes',
           'vertexColors',
         ]) {
           expect(extras.containsKey(k), isTrue, reason: '$why: $k');
@@ -211,7 +211,8 @@ void main() {
         final json = _json(glb);
         final why = t.id;
         final extras = json['extras'] as Map;
-        expect(extras['kind'], kind.name, reason: why);
+        expect(extras['kind'], 'weapon', reason: why);
+        expect(extras['weaponKind'], kind.name, reason: why);
         expect(extras['units'], 'metres', reason: why);
         expect(extras['up'], '+Y', reason: why);
         expect(extras['textureFilter'], 'nearest', reason: why);

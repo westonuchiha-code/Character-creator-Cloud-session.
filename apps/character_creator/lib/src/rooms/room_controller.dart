@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:flutter/foundation.dart';
 import 'package:room_kit/room_kit.dart';
 
@@ -640,6 +641,7 @@ bool isRoomBytes(List<int> bytes) {
   }
 }
 
-/// The room's .glb, built off the UI thread.
-Uint8List roomGlbJob(Map<String, Object?> json) =>
-    exportRoomGlb(RoomDesign.fromJson(json)!);
+/// The room's .glb, built off the UI thread: the design and the look's
+/// index (its textures' filter).
+Uint8List roomGlbJob((Map<String, Object?>, int) job) =>
+    exportRoomGlb(RoomDesign.fromJson(job.$1)!, look: FacetLook.values[job.$2]);

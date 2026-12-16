@@ -56,8 +56,15 @@ Uint8List exportItemGlb(ItemModel m) {
     return views.length - 1;
   }
 
-  int accessor(int view, int type, int count, String shape,
-      {List<double>? min, List<double>? max, bool normalized = false}) {
+  int accessor(
+    int view,
+    int type,
+    int count,
+    String shape, {
+    List<double>? min,
+    List<double>? max,
+    bool normalized = false,
+  }) {
     accessors.add({
       'bufferView': view,
       'componentType': type,
@@ -70,8 +77,9 @@ Uint8List exportItemGlb(ItemModel m) {
     return accessors.length - 1;
   }
 
-  Uint8List bytesOf(TypedData d) =>
-      Uint8List.fromList(d.buffer.asUint8List(d.offsetInBytes, d.lengthInBytes));
+  Uint8List bytesOf(TypedData d) => Uint8List.fromList(
+    d.buffer.asUint8List(d.offsetInBytes, d.lengthInBytes),
+  );
 
   // Materials by how a piece is drawn.
   final alphaOf = <Surf, double>{
@@ -100,7 +108,10 @@ Uint8List exportItemGlb(ItemModel m) {
         'extensions': {'KHR_materials_unlit': <String, Object?>{}},
         if (alphaOf[s]! < 1)
           'alphaMode': 'BLEND'
-        else if (cutout) ...{'alphaMode': 'MASK', 'alphaCutoff': 0.5},
+        else if (cutout) ...{
+          'alphaMode': 'MASK',
+          'alphaCutoff': 0.5,
+        },
         'doubleSided': s == Surf.smoke,
       },
   ];
@@ -200,7 +211,7 @@ Uint8List exportItemGlb(ItemModel m) {
   }
   final i = m.info;
   nodes.add({
-    'name': 'hold',
+    'name': 'grip',
     'translation': _v3(i.hold),
     'extras': {'attach': 'hand', 'radius': _round(i.holdRadius)},
   });
@@ -212,6 +223,8 @@ Uint8List exportItemGlb(ItemModel m) {
     });
   }
   for (final e in i.points.entries) {
+    // (A haft's `grip` point is the hand's hold: the node above.)
+    if (e.key == 'grip') continue;
     nodes.add({
       'name': e.key,
       'translation': _v3(e.value),
@@ -228,7 +241,8 @@ Uint8List exportItemGlb(ItemModel m) {
       continue;
     }
     int un(int v) => math.min(255, (v * 255 / a).round());
-    page[k] = (a << 24) |
+    page[k] =
+        (a << 24) |
         (un((c >> 16) & 0xFF) << 16) |
         (un((c >> 8) & 0xFF) << 8) |
         un(c & 0xFF);
@@ -237,13 +251,20 @@ Uint8List exportItemGlb(ItemModel m) {
   final nearest = m.look.nearest;
 
   final json = <String, Object?>{
-    'asset': {'version': '2.0', 'generator': 'Flutter-apps item_kit (item glTF export)'},
+    'asset': {
+      'version': '2.0',
+      'generator': 'Flutter-apps item_kit (item glTF export)',
+    },
     'extras': {
       'item': m.design.name,
+      'kind': 'item',
       'look': m.look.name,
       'triangles': triangles,
       'vertices': vertices,
       'textureSize': m.pageSize,
+      'textureSizes': {
+        'item': [m.pageSize, m.pageSize],
+      },
       'textureFilter': nearest ? 'nearest' : 'linear',
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
       ...itemGameJson(m),

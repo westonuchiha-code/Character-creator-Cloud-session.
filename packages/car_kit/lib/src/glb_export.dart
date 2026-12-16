@@ -126,7 +126,10 @@ Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
   final materials = <Map<String, Object?>>[];
   final unlit = {'KHR_materials_unlit': <String, Object?>{}};
 
+  // (Each page's size, by its name: the extras' `textureSizes`.)
+  final sizes = <String, List<int>>{};
   int textured(String name, Uint32List page, int size) {
+    sizes[name] = [size, size];
     images.add({
       'name': name,
       'mimeType': 'image/png',
@@ -337,6 +340,7 @@ Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
     },
     'extras': {
       'car': m.design.name,
+      'kind': 'car',
       'body': m.body.id,
       'look': look.name,
       'units': 'metres',
@@ -347,6 +351,7 @@ Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
       // What the file's triangles really reach (EXPORTS.md, Size).
       ...box.toJson(),
       'textureSize': m.pageSize,
+      'textureSizes': sizes,
       'textureFilter': nearest ? 'nearest' : 'linear',
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
       'design': m.design.toJson(),

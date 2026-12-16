@@ -125,10 +125,11 @@ List<(String, Uint8List)> facetPropsJob((Map<String, Object?>, bool) job) {
 }
 
 /// A weapon's or shield's own .glb (null: a design this kit does not
-/// know), run in the background.
-Uint8List? gearGlbJob(Map<String, Object?> json) {
-  final d = WeaponDesign.fromJson(json);
-  return d == null ? null : exportGearGlb(d);
+/// know), run in the background: the design and the look's index (its
+/// page's filter).
+Uint8List? gearGlbJob((Map<String, Object?>, int) job) {
+  final d = WeaponDesign.fromJson(job.$1);
+  return d == null ? null : exportGearGlb(d, look: FacetLook.values[job.$2]);
 }
 
 /// Builds models in the background ([inline] in tests: on this thread),

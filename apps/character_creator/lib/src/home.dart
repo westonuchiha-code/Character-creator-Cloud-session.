@@ -790,6 +790,7 @@ class CreatorHomeState extends State<CreatorHome>
       Shell.of(context),
       d,
       pad: inputMode == InputMode.pad,
+      look: look,
     );
     if (msg != null && mounted) _snack(msg);
   }

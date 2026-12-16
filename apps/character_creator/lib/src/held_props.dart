@@ -313,6 +313,9 @@ FacetGlbInfo exportPropGlbInfo(
       'hand': p.hand,
       'character': ?character,
       'units': 'metres',
+      // (In the frame of its attach node, as a sword's grip is.)
+      'up': '+Y',
+      'forward': '+Z',
       ...box.toJson(),
       'gearScale': _r(g),
       'triangles': triangles,

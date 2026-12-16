@@ -195,11 +195,11 @@ Uint8List exportRideGlb(RideModel m) {
   final at = m.attach;
   List<double> v3(Vector3 v) => [for (final c in _turn(v)) _round(c)];
   // A ride with a seat: an empty node there, an attach point a game
-  // parents its rider's hips to.
+  // parents its rider's hips to (named as vehicles' seats are).
   final seat = at.seat;
   if (seat != null) {
     nodes.add({
-      'name': 'seat',
+      'name': 'seat_0',
       'translation': v3(seat),
       'extras': {'attach': 'seat'},
     });
@@ -212,6 +212,7 @@ Uint8List exportRideGlb(RideModel m) {
     },
     'extras': {
       'ride': m.design.name,
+      'kind': 'ride',
       'type': m.design.type,
       'look': m.look.name,
       'units': 'metres',
@@ -221,6 +222,9 @@ Uint8List exportRideGlb(RideModel m) {
       'vertices': vertices,
       ...box.toJson(),
       'textureSize': m.pageSize,
+      'textureSizes': {
+        'ride': [m.pageSize, m.pageSize],
+      },
       'textureFilter': nearest ? 'nearest' : 'linear',
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
       'wheelRadius': _round(m.wheelRadius),

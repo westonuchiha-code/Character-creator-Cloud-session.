@@ -46,7 +46,7 @@ Map<String, Object?> itemGameJson(ItemModel m) {
     return {
       'units': 'metres',
       'up': '+Y',
-      'front': '+Z',
+      'forward': '+Z',
       'id': id,
       'family': i.family,
       'material': i.material,
@@ -60,7 +60,7 @@ Map<String, Object?> itemGameJson(ItemModel m) {
   return {
     'units': 'metres',
     'up': '+Y',
-    'front': '+Z',
+    'forward': '+Z',
     'id': id,
     'family': i.family,
     'container': i.container,

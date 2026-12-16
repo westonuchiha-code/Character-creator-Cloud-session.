@@ -919,7 +919,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
       thumbnail: thumb,
       extra: const {'kind': RoomDesign.kind},
     );
-    final glb = await runInBackground(roomGlbJob, d.toJson());
+    final glb = await runInBackground(roomGlbJob, (d.toJson(), s.look.index));
     await locker.save(
       type: AssetType.model,
       name: d.name,
@@ -1008,7 +1008,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
   Future<void> exportGlb() async {
     final services = Shell.of(context);
     final d = ctl.design;
-    final glb = await runInBackground(roomGlbJob, d.toJson());
+    final glb = await runInBackground(roomGlbJob, (d.toJson(), s.look.index));
     if (!mounted) return;
     final msg = await Exports.save(
       services.exporter,

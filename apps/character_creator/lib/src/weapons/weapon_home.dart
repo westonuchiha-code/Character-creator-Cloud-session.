@@ -505,6 +505,7 @@ class WeaponHomeState extends State<WeaponHome> with CreatorInput<WeaponHome> {
       services,
       ctl.design,
       pad: inputMode == InputMode.pad,
+      look: s.look,
       thumbnail: thumb,
     );
     if (msg != null && mounted) _snack(msg);

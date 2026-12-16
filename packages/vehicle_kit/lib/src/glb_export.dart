@@ -231,10 +231,14 @@ Uint8List exportVehicleGlb(VehicleModel m) {
     },
     'extras': {
       'vehicle': m.design.name,
+      'kind': 'vehicle',
       'look': m.look.name,
       'triangles': triangles,
       'vertices': vertices,
       'textureSize': m.pageSize,
+      'textureSizes': {
+        'vehicle': [m.pageSize, m.pageSize],
+      },
       'textureFilter': nearest ? 'nearest' : 'linear',
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
       ...vehicleGameJson(m),

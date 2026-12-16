@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:app_shell/app_shell.dart';
-import 'package:character_kit/facet.dart' show WeaponDesign;
+import 'package:character_kit/facet.dart' show FacetLook, WeaponDesign;
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -126,9 +126,10 @@ abstract final class Exports {
     ShellServices services,
     WeaponDesign d, {
     required bool pad,
+    required FacetLook look,
     Uint8List? thumbnail,
   }) async {
-    final glb = await runInBackground(gearGlbJob, d.toJson());
+    final glb = await runInBackground(gearGlbJob, (d.toJson(), look.index));
     if (glb == null) return 'Could not export ${d.label}';
     final msg = await save(
       services.exporter,

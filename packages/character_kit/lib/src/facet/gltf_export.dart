@@ -504,6 +504,7 @@ FacetGlbInfo exportFacetGlbInfo(
     // (three.js gives the file's own extras back as gltf.userData.)
     'extras': {
       'character': name,
+      'kind': 'character',
       'look': model.look.name,
       'units': 'metres',
       'up': '+Y',
@@ -519,8 +520,12 @@ FacetGlbInfo exportFacetGlbInfo(
       'triangles': triangles,
       'vertices': vertices,
       'faceMaterial': 'face',
-      'bodyTextureSize': model.pageSize,
-      'faceTextureSize': model.faceSize,
+      'textureSize': model.pageSize,
+      'textureSizes': {
+        'body': [model.pageSize, model.pageSize],
+        'face_neutral': [model.faceSize, model.faceSize],
+        if (gearImage != null) 'gear': [model.gearSize, model.gearSize],
+      },
       'textureFilter': nearest ? 'nearest' : 'linear',
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
       'joints': facetJoints,

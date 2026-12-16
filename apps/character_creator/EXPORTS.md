@@ -65,10 +65,11 @@ glTF 2.0 binary. Opens in Blender, three.js, Godot and engine3d.
 | Textures | PNG. PS1, 360, 480 and 720 looks: nearest filtering (keep it: the pixels are the look). 1080 and Clean looks: linear. `extras.textureFilter` says which |
 | Animations | the moves a game needs, one named clip each, baked for this character at 30 fps (see Animations below). The "all moves" export adds every dance. (character_kit's own `exportFacetGlb` writes none unless given clips; Puppet Stage's exports add its own.) |
 
-File extras (three.js: `gltf.userData`): `character`, `look` (`ps1`,
+File extras (three.js: `gltf.userData`): `character`, `kind` (`character`), `look` (`ps1`,
 `r360`, `r480`, `r720`, `r1080` or `clean`), `units`, `up`, `forward`, `height`, `size`, `bounds` (see Size), `hipsY`, `triangles`,
-`vertices`, `faceMaterial`, `bodyTextureSize`, `faceTextureSize`,
-`textureFilter`, `vertexColors`, `joints`, `attachPoints`, `animationFps`, and:
+`vertices`, `faceMaterial`, `textureSize` (the body page's side, px),
+`textureSizes` (each picture's `[w, h]` by its name: `body`,
+`face_neutral`, `gear`), `textureFilter`, `vertexColors`, `joints`, `attachPoints`, `animationFps`, and:
 
 - `swayChains` (only when something sways): the swaying bones, see
   Swaying bones below.
@@ -431,8 +432,8 @@ A picture of the character in the chosen pose, on a plain background.
 | Nodes | one node per piece under a root; wheels have `extras: {wheel: true, axis: 'X'}` and turn about their own X |
 | Materials | one unlit texture page, the baked light in `COLOR_0` |
 
-File extras: `ride`, `type`, `look`, `units`, `up`, `forward`,
-`triangles`, `vertices`, `size`, `bounds` (see Size), `textureSize`, `textureFilter`, `vertexColors`,
+File extras: `ride`, `kind` (`ride`), `type`, `look`, `units`, `up`, `forward`,
+`triangles`, `vertices`, `size`, `bounds` (see Size), `textureSize`, `textureSizes`, `textureFilter`, `vertexColors`,
 `wheelRadius`, `frontFoot`, `backFoot`, `tailFoot` (where a rider's soles
 go: [x, y, z] in metres), `seat` (a seated ride's; see Attach points), and `design` (the whole ride design: the ride
 can be rebuilt from the .glb alone).
@@ -475,7 +476,10 @@ Game data (file extras and the sidecar; `[x, y, z]` in metres):
 
 The sidecar also carries `kind: "vehicle.game"`, `version`, `name` and the
 `design` (Asset Locker kind `vehicle`): load it in the Vehicle Creator to
-change the vehicle.
+change the vehicle. The .glb's file extras also have `vehicle` (its
+name), `kind` (`vehicle`), `look`, `triangles`, `vertices`,
+`textureSize`, `textureSizes` (`vehicle: [w, h]`), `textureFilter` and
+`vertexColors`.
 
 ## Cars: `<name>.glb`
 
@@ -496,9 +500,10 @@ it takes (`packages/car_kit/test/glb_export_test.dart`; review sheet:
 | Materials | unlit; `car` (the body's page: paint, livery, stickers, plates, wear, kit parts) and `cabin` (the interior's and the engine's page), the baked light in `COLOR_0`; glass, lenses, films and clear plastic their tint, blended (`alphaMode: BLEND`) |
 | Not in the file | the engine bay (drawn only while it is open) and an underglow's light on the ground (drawn only while it is on); lamps are unlit |
 
-File extras: `car`, `body`, `look`, `units`, `up`, `forward`,
+File extras: `car`, `kind` (`car`), `body`, `look`, `units`, `up`, `forward`,
 `triangles`, `vertices`, `size`, `bounds` (see Size), `textureSize` (the
-body page's), `textureFilter`, `vertexColors`, and `design` (the whole car
+body page's, the biggest), `textureSizes` (each page's `[w, h]` by its
+name: `car`, `cabin`, `bay`), `textureFilter`, `vertexColors`, and `design` (the whole car
 design, Asset Locker kind `car`: the car can be rebuilt from the .glb
 alone). The Locker gets the model tagged `car` and its body.
 
@@ -515,10 +520,10 @@ a 12 oz can is 12 cm tall.
 
 | What | Value |
 |------|-------|
-| Units / up / front | metres, +Y up, the label's front faces **+Z** |
+| Units / up / forward | metres, +Y up, the label's front faces **+Z** (`forward: '+Z'`) |
 | Ground | the item stands on Y = 0 (a fish bottle lies on its side, mouth +X; a blood bag hangs upside down, its spout tip at Y = 0) |
 | Nodes | one node per piece: `body` (the container; glass or clear plastic is a hollow shell with a real neck), `liquid`, `cap`, `cap2`, `wax`, `stopper`, `straw`, `spout`, `label`, `neckLabel`, `tag`, `emboss`, `drops`, `handle`, `fin`; `smoke` (spins about its own Y, `extras.motion: "smoke"`); each floatie its own node `floatie_N` / `bubble_N` / `marble`, at rest, `extras.motion` = `orbitz`, `boba`, `bubble` or `marble`; a carton's or opener's nodes have `extras.carrier` |
-| Empty nodes | `hold` (where a hand grips: on the axis, `extras.radius` = how thick it is there) and `spout` (where a mouth goes: the straw tip, the opening, a can's drink hole) |
+| Empty nodes | `grip` (where a hand grips: on the axis, `extras: {attach: 'hand', radius}`, `radius` = how thick it is there; a point on the upright item, not turned to a `grip_R` frame) and `spout` (where a mouth goes: the straw tip, the opening, a can's drink hole) |
 | Materials | one unlit texture page, the baked light in `COLOR_0`; see-through pieces are `alphaMode: BLEND` with their alpha in `baseColorFactor` (glass 0.35, frosted 0.7, liquid by clarity: clear 0.45, see-through 0.62, cloudy 0.88, opaque 1; smoke 0.4 double-sided); printed-on-glass labels are cut out (`MASK`) |
 
 Game data (file extras and the sidecar; `[x, y, z]` in metres):
@@ -541,7 +546,9 @@ Game data (file extras and the sidecar; `[x, y, z]` in metres):
 
 The sidecar also carries `kind: "item.game"`, `version`, `name` and the
 `design` (Asset Locker kind `item`): load it in the Item Creator to change
-the item. Every label is our own made-up brand in our pixel font, over our
+the item. The .glb's file extras also have `item` (its name), `kind`
+(`item`), `look`, `triangles`, `vertices`, `textureSize`, `textureSizes`
+(`item: [w, h]`), `textureFilter` and `vertexColors`. Every label is our own made-up brand in our pixel font, over our
 patterns; no real brand, logo or character.
 
 ## Items: keys, coins, gems: `<name>.glb` + `<name>.item.json`
@@ -554,10 +561,11 @@ game data in its file extras and in `<name>.item.json` (`kind:
 "item.game"`, `version`, `name`, `design`). All art printed or stamped on
 them is our own pixel art; no real money, logos or characters.
 
-Shared keys: `units`, `up`, `front`, `id`, `family` (`key`, `coin`,
+Shared keys: `units`, `up`, `forward`, `id`, `family` (`key`, `coin`,
 `gem`), `material`, `hold` (`point`, `radius`), `size`, `bounds` (the item
 alone, not what is beside it), `extra`, and each named point below as
-`[x, y, z]` (also an empty node of that name in the .glb). There is no
+`[x, y, z]` (also an empty node of that name in the .glb; a haft's
+`grip` is the `grip` node itself). There is no
 `spout` and no `liquid` for these families.
 
 **Keys** stand on their tip at Y = 0, bow up, flat face toward +Z, bit
@@ -654,9 +662,10 @@ Each item's .glb:
 | Size | made on this character, scale 1 (`sizedFor`); for another character rebuild it from `design` |
 | Materials | unlit (`KHR_materials_unlit`), `equipment`: the part of the character's page the item uses (whole texels), the baked light in `COLOR_0` (linear); a see-through slot's tinted parts as a blended `clear_<slot>` material |
 
-File extras: `equipment` (its label), `slot`, `part` (its part id),
+File extras: `equipment` (its label), `kind` (`equipment`), `look`, `slot`, `part` (its part id),
 `attach` (its nodes), `units`, `up`, `forward`, `frame`, `sizedFor`,
-`triangles`, `vertices`, `textureSize` ([w, h]), `textureFilter`,
+`triangles`, `vertices`, `textureSize` (the page's longer side, px),
+`textureSizes` (`equipment: [w, h]`), `textureFilter`,
 `vertexColors`, `size`, `bounds` (see Size), and:
 
 - `hair` (head items): what the Creator did to the hair under it:
@@ -701,17 +710,18 @@ character_kit's `exportGearGlb(WeaponDesign)`.
 | Units / up | metres, +Y up |
 | Frame | the frame of the attach node it goes on: a sword's blade along **+Z**, edges up (+Y) and down (-Y); a shield's face looking out along **+X**, its top +Y |
 | Size | made for Juno; another character carries it scaled by the attach node's `gearScale` (a sword by its hand width, `weaponScale`: hand width / 0.105 m, 0.7-1.2; a shield by its fore arm, `shieldScale`) |
-| Nodes | a root named after it, holding one mesh node (`mesh_weapon` or `mesh_shield`) and one empty node at the origin: `grip` for a sword (the middle of the fist that holds it; it goes on a character's `grip_R`) or `strap` for a shield (where its back lies on the fore arm; it goes on `shield_L`) |
-| Materials | unlit (`KHR_materials_unlit`), one PNG page (512 px, nearest), the baked light in `COLOR_0` (linear); see-through glass and plastic as blended `clear_<kind>` materials on the same page |
+| Nodes | a root named after it, holding one mesh node (`mesh_weapon` or `mesh_shield`) and one empty node at the origin: `grip` for a sword (the middle of the fist that holds it; `extras: {attach: 'grip_R'}`: it goes on a character's `grip_R`) or `strap` for a shield (where its back lies on the fore arm; `extras: {attach: 'shield_L'}`) |
+| Materials | unlit (`KHR_materials_unlit`), one PNG page (512 px, filtered as the look says: nearest up to 720, linear for 1080 and Clean), the baked light in `COLOR_0` (linear); see-through glass and plastic as blended `clear_<kind>` materials on the same page |
 
 The name (root node, scene, extras `gear`) is the gear's label with a
 word the colourway and the type share said once (`Steel pen`, not
 "Steel steel pen"): character_kit's `gearName`.
 
-File extras: `gear` (its name), `kind` (`sword` or `shield`), `carry`
-(`rightHand` or `leftForearm`), `units`, `up`, `forward`, `holdNode`
+File extras: `gear` (its name), `kind` (`weapon`), `type` (the design's
+type id), `weaponKind` (`sword`, `shield` or `vape`), `carry`
+(`rightHand` or `leftForearm`), `look`, `units`, `up`, `forward`, `holdNode`
 (`grip` or `strap`), `sizedFor`, `triangles`, `vertices`, `textureSize`,
-`textureFilter`, `vertexColors`, `size`, `bounds` (see Size), and `design` (the whole weapon design: it can be rebuilt from the
+`textureSizes` (`gear: [512, 512]`), `textureFilter`, `vertexColors`, `size`, `bounds` (see Size), and `design` (the whole weapon design: it can be rebuilt from the
 .glb alone).
 
 ## Props: `<name> - prop - <id>.glb`
@@ -739,7 +749,8 @@ lips but the stage draws no mic, so there is no mic prop yet.
 
 File extras: `kind` (`prop`), `prop` (its id), `name`, `type`, `attach`
 (`grip_R` / `grip_L`), `hand` (`right` / `left`), `character` (whom it was
-baked for), `units`, `size`, `bounds` (see Size), `gearScale` (the one it was baked for), `triangles`,
+baked for), `units`, `up` (`+Y`), `forward` (`+Z`, as a sword's: the
+frame of the attach node), `size`, `bounds` (see Size), `gearScale` (the one it was baked for), `triangles`,
 and `clips`: the clips that show it, each `{clip, show: [tIn, tOut]}`.
 
 In the character's .glb (and its `.clips.json`):
@@ -1044,16 +1055,18 @@ unchanged: the state is read from the flags (`on` true: `on`, false:
 | Objects | one node each (`obj_<id>`) placed and turned, `extras`: `object` (type), `id`, `label`, `cell`, `footprint`, `turn`, `standsOn`, `tags`, `logic` (each tag in full, object space: a light's `glow` point, `colour`, `range`; a seat's `spots` with `at` and `facing`; a surface's `top`; a container's moving `part`; a trigger's `kind` and `when: use`; a readable's `kind`), `state` (its value), `states` (the values it can take), `flags`, `links` (each `{target, action, node}`: `node` is the target's node name, `obj_<id>` or `door_<id>`), `contents` (on everything that holds things, `[]` when empty), `text` |
 | Moving parts | child nodes on their pivots (`<id>_lid`, `_doors`, `_drawer`), `extras`: `moves`, and `openAngle` + `axis` or `slide`; a ride's parts nest in the part they ride on (see Rides) |
 | Doors | `door_<id>` on its hinge, `extras`: `opening`, `tags: ['door']`, `state` (`closed`, `open`, `locked`; a shutter `half` too), `states`, `flags` (`{open}`; a shutter `{lift}`), `door: {width, height, swing, hinge, openAngle, axis}` |
-| Materials | unlit, the light baked into `COLOR_0`: `floor`, `walls`, `ceiling` (32 px PNG textures, nearest, repeating), `shell`, `objects`, `glow`, `glass` (blended) |
+| Materials | unlit, the light baked into `COLOR_0`: `floor`, `walls`, `ceiling` (32 px PNG textures, repeating, filtered as the look says), `shell`, `objects`, `glow`, `glass` (blended) |
 
-File extras: `room`, `kind`, `units`, `up`, `forward`, `width`, `depth`,
+File extras: `room`, `kind` (`room`), `look`, `units`, `up`, `forward`, `width`, `depth`,
 `height`, `size`, `bounds` (see Size), `cellSize`, `grid`, `floor`, `walls`, `ceiling`, `objects`,
 `plan` (the rows, as in the JSON, always), `outline` (the floor's edge as
 closed loops of [x, z] metres, going round as the walls do: a game's
 walkable area and navmesh border), `wallRuns` (each `name`, `wall`,
 `line`, `from`, `to`), `outdoor` (and `fence`, `sky` outdoors), `levels`
 (`[{level: 0, height: 0}, {level: 1, decks: n}]`), `decks` (as on the
-deck nodes), `triangles`, `vertices`, `textureSize`, `textureFilter`,
+deck nodes), `triangles`, `vertices`, `textureSize` (the biggest
+picture's side), `textureSizes` (each picture's `[w, h]` by its name),
+`textureFilter`,
 `vertexColors`, and `design` (the whole room JSON: it can be rebuilt
 from the .glb). `packages/room_kit/test/room_kit_test.dart`,
 `logic_test.dart` and `bigspace_test.dart` check it.
@@ -1118,8 +1131,8 @@ node's X while a move plays so it stays the right way up; that turn is
 baked into every clip as a rotation track on `shield_L` (see Animations),
 so a shield parented there needs nothing more.
 
-Rides: one with a seat (scooters and bikes) has an empty `seat` node
-under its root, `extras: {attach: 'seat'}`, also in the file extras as
+Rides: one with a seat (scooters and bikes) has an empty `seat_0` node
+under its root (named as vehicles' seats are), `extras: {attach: 'seat'}`, also in the file extras as
 `seat` ([x, y, z]): where a seated rider's hips go. Boards have none
 (their riders stand on the foot points).
 

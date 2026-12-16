@@ -10,7 +10,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:character_kit/facet.dart' show ExportBox, argbToPng;
+import 'package:character_kit/facet.dart' show ExportBox, FacetLook, argbToPng;
 import 'package:engine3d/engine3d.dart';
 
 import 'build.dart';
@@ -40,10 +40,14 @@ const roomGlbMaterials = [
   'glass',
 ];
 
-/// [d] as a .glb (pure: run it off the UI thread).
-Uint8List exportRoomGlb(RoomDesign d) => exportRoomModelGlb(buildRoomModel(d));
+/// [d] as a .glb (pure: run it off the UI thread); [look] sets its
+/// textures' filter.
+Uint8List exportRoomGlb(RoomDesign d, {FacetLook look = FacetLook.ps1}) =>
+    exportRoomModelGlb(buildRoomModel(d), look: look);
 
-Uint8List exportRoomModelGlb(RoomModel m) {
+/// [m] as a .glb; [look] sets its textures' filter.
+Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
+  final nearest = look.nearest;
   final data = BytesBuilder(copy: false);
   final views = <Map<String, Object?>>[];
   final accessors = <Map<String, Object?>>[];
@@ -241,8 +245,11 @@ Uint8List exportRoomModelGlb(RoomModel m) {
   final rootIndex = add(m.root, Quaternion.identity(), Matrix4.identity());
 
   final images = <Map<String, Object?>>[];
+  // (Each picture's size, by its name: the extras' `textureSizes`.)
+  final sizes = <String, List<int>>{};
   for (final key in ['floor', 'walls', 'ceiling']) {
     final (f, px) = m.textures[key]!;
+    sizes[key] = [f.size, f.size];
     images.add({
       'name': key,
       'mimeType': 'image/png',
@@ -256,6 +263,7 @@ Uint8List exportRoomModelGlb(RoomModel m) {
   for (final n in texNames) {
     // (Outdoor ground, 'ground:<finish>': the finish's texture.)
     if (m.textures[n] case (final f, final px)) {
+      sizes[n] = [f.size, f.size];
       images.add({
         'name': n,
         'mimeType': 'image/png',
@@ -264,6 +272,7 @@ Uint8List exportRoomModelGlb(RoomModel m) {
       continue;
     }
     final t = roomTextures[n.split(':').last]!;
+    sizes[n] = [t.w, t.h];
     images.add({
       'name': n,
       'mimeType': 'image/png',
@@ -296,6 +305,7 @@ Uint8List exportRoomModelGlb(RoomModel m) {
     'extras': {
       'room': d.name,
       'kind': RoomDesign.kind,
+      'look': look.name,
       'units': 'metres',
       'up': '+Y',
       'forward': '+Z',
@@ -327,11 +337,9 @@ Uint8List exportRoomModelGlb(RoomModel m) {
       if (d.paths.isNotEmpty) 'paths': [for (final p in d.paths) p.toJson()],
       'triangles': triangles,
       'vertices': vertices,
-      'textureSize': {
-        for (final k in m.textures.keys)
-          if (m.textures[k] case final t?) k: t.$1.size,
-      },
-      'textureFilter': 'nearest',
+      'textureSize': sizes.values.expand((s) => s).fold(0, math.max),
+      'textureSizes': sizes,
+      'textureFilter': nearest ? 'nearest' : 'linear',
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
       'design': d.toJson(),
     },
@@ -351,7 +359,12 @@ Uint8List exportRoomModelGlb(RoomModel m) {
     ],
     'images': images,
     'samplers': [
-      {'magFilter': 9728, 'minFilter': 9728, 'wrapS': 10497, 'wrapT': 10497},
+      {
+        'magFilter': nearest ? 9728 : 9729,
+        'minFilter': nearest ? 9728 : 9987,
+        'wrapS': 10497,
+        'wrapT': 10497,
+      },
     ],
     'accessors': accessors,
     'bufferViews': views,
