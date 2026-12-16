@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Rat DONE 5ac6595 (+docs 3ca7e09); kangaroo rest pose fixed; tests monster_kit 75, monster_test 10, pad 64 pass. Slime starts after rat app shots.
 - 2026-12-16: Voxel batch 7 committed a8a7a1a (smoke-ring dark under-rims left out in voxels); batch 6 is 7172d08; test fix 48cd4b7 (frames-filled check now >= half, miss_whiff is short); 476 voxel tests pass. Held until push answer.
 - 2026-12-16: Cheese sheet ready (review/rooms/cheese.png: 4 models x 6 Looks + 5 rind colourways); held until push answer. Agent adding manual line, then candy.
 - 2026-12-16: Voxel batch 6 committed 6e4c4b5; held until push answer. Note: effect id "phoenix_down_rise" (older 2D effect) uses a known game item name; consider a plain rename (revive feather) later, owner to decide.
