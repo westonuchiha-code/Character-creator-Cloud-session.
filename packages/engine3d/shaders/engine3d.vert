@@ -1,6 +1,7 @@
 // Vertex shader of engine3d's GPU renderer: per-vertex lighting and fog,
 // like the Classic renderer, plus the PS1 look's snapped corners and
-// affine textures.
+// affine textures. With lighting per pixel (the clean look) it hands the
+// fragment shader the corner's world position, normal and depth instead.
 
 uniform FrameInfo {
   // Camera projection times view.
@@ -16,7 +17,8 @@ uniform FrameInfo {
   // x, y: target size in pixels; z: snap step in pixels (0: off);
   // w: 1 for affine (PS1) textures.
   vec4 snap;
-  // x: point lights in use (up to 32); y: 1 with lighting on.
+  // x: point lights in use (up to 32); y: 1 with lighting on;
+  // z: 1 with lighting and fog per pixel (the fragment shader's).
   vec4 lights;
   // xyz: position, w: range.
   vec4 light_pos[32];
@@ -51,15 +53,31 @@ out float v_fog;
 out vec3 v_base;
 out float v_edge;
 out float v_glint;
+// Lighting per pixel: the corner in the world, its normal, its distance
+// ahead of the camera, and x: lit, y: fogged.
+out vec3 v_world;
+out vec3 v_normal;
+out float v_depth;
+out vec2 v_flags;
 
 void main() {
   vec4 world = object_info.model * vec4(position, 1.0);
   vec4 clip = frame_info.view_proj * world;
   vec4 eye = frame_info.view * world;
 
+  bool per_pixel = frame_info.lights.z > 0.5;
+  v_world = world.xyz;
+  v_normal = mat3(object_info.model) * normal;
+  v_depth = -eye.z;
+  v_flags = vec2(object_info.flags.x > 0.5 && frame_info.lights.y > 0.5
+                     ? 1.0
+                     : 0.0,
+                 object_info.flags.y > 0.5 && frame_info.fog.z > 0.5 ? 1.0
+                                                                       : 0.0);
+
   // Lighting (world space; uniform scale assumed, as in the Classic one).
   vec3 light = vec3(1.0);
-  if (object_info.flags.x > 0.5 && frame_info.lights.y > 0.5) {
+  if (!per_pixel && object_info.flags.x > 0.5 && frame_info.lights.y > 0.5) {
     vec3 n = normalize(mat3(object_info.model) * normal + vec3(1e-9));
     float d = max(0.0, -dot(n, frame_info.sun_dir.xyz));
     light = frame_info.ambient.rgb + frame_info.sun_color.rgb * d;
@@ -82,7 +100,7 @@ void main() {
   v_base = object_info.color.rgb;
   v_edge = 0.0;
   v_glint = 0.0;
-  if (object_info.flags.w > 0.5) {
+  if (!per_pixel && object_info.flags.w > 0.5) {
     vec3 n = mat3(object_info.model) * normal;
     float nl = length(n);
     vec3 to_eye = frame_info.eye_pos.xyz - world.xyz;

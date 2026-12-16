@@ -300,8 +300,34 @@ Keep the same public API so the 12 packages/apps using engine3d keep working
   would change the model).
 - **Left:** the owner's run on the PC and the Retroid; solid parts are
   not sorted on the card, so the CPU draw-order checks (weapon_check,
-  flush, sort/hair checks) still test the Classic renderer only. Later,
-  its own yes: "Dreamcast 2" clean look.
+  flush, sort/hair checks) still test the Classic renderer only.
+- **Job 4: done** (2026-12-16, owner's yes): the clean look
+  (`RenderOptions.clean`) on the card is "Dreamcast 2". The PS1 look and
+  the steps between (360-1080) are unchanged; Classic draws clean as before.
+  - New `RenderOptions` switches, all on in `clean` and off elsewhere:
+    `pixelLighting` (sun, ambient and point lights worked out per pixel
+    in the fragment shader, same sums as per corner; fog per pixel,
+    eased in and out; clear plastic's rims and glint per pixel too),
+    `mipmaps` (each texture gets a second copy on the card with mip
+    levels, made here by halving, sampled trilinear; the plain copy is
+    used until it is ready; renderImage waits for it), `antiAlias` (4x
+    multisampling resolved into the picture, screen and renderImage).
+  - Point lights: up to 64 with per-pixel lighting
+    (`GpuRenderer.maxPixelLights`), 32 per corner as before.
+  - Already true of clean: full resolution, steady corners, perspective-
+    correct filtered textures. No PBR.
+  - Cards without multisampling or hand-made mip levels go without them
+    (`GpuRenderer.antiAliasAvailable` / `mipmapsAvailable`).
+  - Checks: gpu_renderer_test (lamp pool per pixel, 40 lights, mip mix
+    far away, smooth edges); gpu_compare_test (the clean thumbnail's
+    smoothed edges allowed a little more difference from Classic).
+  - Sheet: `apps/character_creator/tool/gpu_clean_sheet_test.dart`
+    (review/gpu/job4_clean.png): PS1 vs clean on character, car, living
+    room, big hall, item, weapon, spider, clear jacket, a character
+    mid-move, plus close-ups (lamp light, far floor, edges).
+  - Big hall, 1280x1080, this container's software card (whole frame,
+    waited for): PS1 4.2 ms, clean before 5.5 ms, clean "Dreamcast 2"
+    8.1 ms (Dart time 1.7 / 4.1 / 5.8 ms).
 
 If job 1 shows Impeller still freezing on the owner's PC: stop there and
 look at option B (flutter_angle) instead, which works without Impeller.

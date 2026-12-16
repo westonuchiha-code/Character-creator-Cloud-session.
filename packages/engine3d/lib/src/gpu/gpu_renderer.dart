@@ -21,7 +21,11 @@ import 'shader_bundle.g.dart';
 /// buffer: meshes are uploaded once and drawn whole, with no sorting of
 /// solid triangles. Lighting and fog are worked out per corner, as in the
 /// Classic [Renderer]; the PS1 look's low resolution, wobble and affine
-/// textures are kept.
+/// textures are kept. The clean look ([RenderOptions.clean], "Dreamcast
+/// 2") adds what [RenderOptions.pixelLighting], [RenderOptions.mipmaps]
+/// and [RenderOptions.antiAlias] ask for: lighting and fog per pixel
+/// with up to [maxPixelLights] point lights, textures with mip levels
+/// blended between them, and 4x multisampled edges.
 ///
 /// Needs Impeller with Flutter GPU switched on (the app's Windows runner,
 /// Android manifest or Linux runner; `flutter test --enable-impeller
@@ -48,8 +52,9 @@ import 'shader_bundle.g.dart';
 /// sheets, video frames) use [renderImage], which draws into a target of
 /// its own.
 class GpuRenderer extends Renderer {
-  /// Point lights drawn at most (the shaders' limit).
-  static const maxLights = 32;
+  /// Point lights drawn at most (the shaders' limit) with lighting per
+  /// corner, and with lighting per pixel ([RenderOptions.pixelLighting]).
+  static const maxLights = 32, maxPixelLights = 64;
 
   /// False: every GpuRenderer draws with the Classic renderer (an app's
   /// Classic or gentle graphics setting); true again: the card.
@@ -66,6 +71,12 @@ class GpuRenderer extends Renderer {
 
   /// Whether Flutter GPU and the shaders are ready.
   static bool get available => _core != null;
+
+  /// Whether the card smooths edges ([RenderOptions.antiAlias]) and gives
+  /// textures mip levels ([RenderOptions.mipmaps]); without, the clean
+  /// look goes without them.
+  static bool get antiAliasAvailable => _core?.msaa ?? false;
+  static bool get mipmapsAvailable => _core?.mips ?? false;
 
   static _Core? _core;
   static Future<bool>? _preparing;
@@ -166,10 +177,23 @@ class GpuRenderer extends Renderer {
           pixelRatio,
     );
     final (iw, ih) = _pictureSize(size, o, s);
-    final (color, image, depth) = _frame.nextTarget(core, iw, ih);
+    final aa = o.antiAlias && core.msaa;
+    final (color, image, depth, multi) = _frame.nextTarget(core, iw, ih, aa);
     final host = _frame.host ??= core.ctx.createHostBuffer();
     host.reset();
-    _frame.render(core, host, color, depth, iw, ih, scene, camera, o, stats);
+    _frame.render(
+      core,
+      host,
+      color,
+      depth,
+      iw,
+      ih,
+      scene,
+      camera,
+      o,
+      stats,
+      multi: multi,
+    );
     _enlarge(canvas, image, iw, ih, size);
     stats
       ..drawCalls += 2
@@ -233,7 +257,11 @@ class GpuRenderer extends Renderer {
         );
       }
       try {
-        await core.textures.ready(core, scene.root);
+        await core.textures.ready(
+          core,
+          scene.root,
+          mipped: o.mipmaps && o.smoothTextures,
+        );
         return await _renderImageGpu(core, scene, camera, o, width, height);
       } catch (e) {
         _reason = _short(e);
@@ -270,7 +298,8 @@ class GpuRenderer extends Renderer {
       ih,
       format: core.ctx.defaultColorFormat,
     );
-    final depth = _frame.offscreenDepth(core, iw, ih);
+    final aa = o.antiAlias && core.msaa;
+    final (depth, multi) = _frame.offscreenDepth(core, iw, ih, aa);
     final host = _frame.offscreenHost ??= core.ctx.createHostBuffer();
     host.reset();
     _frame.render(
@@ -285,6 +314,7 @@ class GpuRenderer extends Renderer {
       o,
       stats,
       keep: true,
+      multi: multi,
     );
     final image = color.asImage();
     final rec = ui.PictureRecorder();
@@ -342,6 +372,15 @@ class _Core {
       fragAt[name] = fragSlot.getMemberOffsetInBytes(name)! ~/ 4;
     }
     fragFloats = (fragSlot.sizeInBytes ?? 0) ~/ 4;
+    lightSlot = frag.getUniformSlot('LightInfo');
+    for (final name in _lightMembers) {
+      final at = lightSlot.getMemberOffsetInBytes(name);
+      if (at == null) throw StateError('no $name in LightInfo');
+      lightAt[name] = at ~/ 4;
+    }
+    lightFloats = (lightSlot.sizeInBytes ?? 0) ~/ 4;
+    msaa = _ask(() => ctx.doesSupportOffscreenMSAA);
+    mips = _ask(() => ctx.doesSupportManuallyMippedTextures);
     white = ctx.createTexture(gpu.StorageMode.hostVisible, 1, 1)
       ..overwrite(ByteData(4)..setUint32(0, 0xFFFFFFFF));
   }
@@ -360,14 +399,39 @@ class _Core {
     'eye_pos',
   ];
 
+  static const _lightMembers = [
+    'ambient',
+    'sun_dir',
+    'sun_color',
+    'fog',
+    'lights',
+    'light_pos',
+    'light_color',
+    'eye_pos',
+  ];
+
+  static bool _ask(bool Function() q) {
+    try {
+      return q();
+    } catch (_) {
+      return false;
+    }
+  }
+
   final gpu.GpuContext ctx;
   final gpu.Shader vert, frag;
   late final gpu.RenderPipeline pipeline;
   late final gpu.UniformSlot frameSlot, objectSlot, fragSlot, texSlot;
+  late final gpu.UniformSlot lightSlot;
   final frameAt = <String, int>{},
       objectAt = <String, int>{},
-      fragAt = <String, int>{};
-  late final int frameFloats, objectFloats, fragFloats;
+      fragAt = <String, int>{},
+      lightAt = <String, int>{};
+  late final int frameFloats, objectFloats, fragFloats, lightFloats;
+
+  /// Whether the card draws multisampled pictures (anti-aliasing), and
+  /// samples textures whose mip levels were made here.
+  late final bool msaa, mips;
   late final gpu.Texture white;
 
   /// Meshes on the card (static ones are uploaded once).
@@ -383,12 +447,18 @@ class _Core {
 /// The card's copy of each texture (a picture already on the card is
 /// used as it is, without a copy), kept for the pictures used most
 /// recently and let go late ([ImageReleaser]): a frame being drawn may
-/// still read it.
+/// still read it. For the clean look a second copy with mip levels
+/// (smaller and smaller halves, made here) is kept too.
 class _Textures {
   final _kept = LinkedHashMap<ui.Image, gpu.Texture>.identity();
   final _copying = HashMap<ui.Image, Future<void>>.identity();
+  final _mipped = LinkedHashMap<ui.Image, gpu.Texture>.identity();
+  final _mipping = HashMap<ui.Image, Future<void>>.identity();
 
-  /// Kept at most (the oldest go first).
+  /// Pictures whose copy with mip levels could not be made.
+  final _noMips = Set<ui.Image>.identity();
+
+  /// Kept at most (the oldest go first), of each kind.
   static const maxKept = 256;
 
   /// Copies made of pictures the card could not use as they are, and
@@ -397,13 +467,30 @@ class _Textures {
   final _late = <gpu.Texture>{};
   int get waiting => _late.length;
 
+  /// Copies made with mip levels.
+  int mipCopies = 0;
+
+  /// The card's copy of [image] (null while it is being made). [mipped]:
+  /// the one with mip levels (the plain one until that is made); the
+  /// second value tells which came back.
+  (gpu.Texture?, bool) look(_Core core, ui.Image image, bool mipped) {
+    if (mipped && core.mips) {
+      final have = _mipped[image];
+      if (have != null) return (have, have.mipLevelCount > 1);
+      if (!_mipping.containsKey(image) && !_noMips.contains(image)) {
+        _startMips(core, image);
+      }
+    }
+    return (of(core, image), false);
+  }
+
   /// The card's copy of [image] (null while it is being made).
   gpu.Texture? of(_Core core, ui.Image image) {
     final have = _kept[image];
     if (have != null) return have;
     if (_copying.containsKey(image)) return null;
     try {
-      return _keep(image, gpu.Texture.fromImage(core.ctx, image));
+      return _keep(_kept, image, gpu.Texture.fromImage(core.ctx, image));
     } catch (_) {
       // (Not on the card as it is: copy its pixels over.)
     }
@@ -418,7 +505,7 @@ class _Textures {
           final t = core.ctx.createTexture(gpu.StorageMode.hostVisible, w, h)
             ..overwrite(data);
           copies++;
-          _keep(image, t);
+          _keep(_kept, image, t);
         }).catchError((Object _) {}).whenComplete(() {
           if (identical(_copying[image], job)) _copying.remove(image);
         });
@@ -426,11 +513,80 @@ class _Textures {
     return null;
   }
 
-  gpu.Texture _keep(ui.Image image, gpu.Texture t) {
-    _kept[image] = t;
-    while (_kept.length > maxKept) {
-      final first = _kept.keys.first;
-      _letGo(_kept.remove(first)!);
+  /// Makes [image]'s copy with mip levels: each level half the last,
+  /// every texel the average of the four under it.
+  void _startMips(_Core core, ui.Image image) {
+    final w = image.width, h = image.height;
+    late final Future<void> job;
+    job =
+        Future(() async {
+              final data = await image.toByteData(
+                format: ui.ImageByteFormat.rawRgba,
+              );
+              if (data == null) return;
+              final levels = gpu.Texture.fullMipCount(w, h);
+              final t = core.ctx.createTexture(
+                gpu.StorageMode.hostVisible,
+                w,
+                h,
+                mipLevelCount: levels,
+              );
+              var px = data.buffer.asUint8List(
+                data.offsetInBytes,
+                data.lengthInBytes,
+              );
+              var lw = w, lh = h;
+              t.overwrite(ByteData.sublistView(px));
+              for (var level = 1; level < levels; level++) {
+                final nw = math.max(1, lw >> 1), nh = math.max(1, lh >> 1);
+                px = _half(px, lw, lh, nw, nh);
+                t.overwrite(ByteData.sublistView(px), mipLevel: level);
+                lw = nw;
+                lh = nh;
+              }
+              mipCopies++;
+              _keep(_mipped, image, t);
+            })
+            .catchError((Object _) {
+              _noMips.add(image);
+            })
+            .whenComplete(() {
+              if (identical(_mipping[image], job)) _mipping.remove(image);
+            });
+    _mipping[image] = job;
+  }
+
+  /// [src] ([w]×[h] RGBA, premultiplied) shrunk to [nw]×[nh]: each texel
+  /// the average of the (up to) four under it.
+  static Uint8List _half(Uint8List src, int w, int h, int nw, int nh) {
+    final out = Uint8List(nw * nh * 4);
+    for (var y = 0; y < nh; y++) {
+      final y0 = math.min(h - 1, y * 2), y1 = math.min(h - 1, y * 2 + 1);
+      for (var x = 0; x < nw; x++) {
+        final x0 = math.min(w - 1, x * 2), x1 = math.min(w - 1, x * 2 + 1);
+        final a = (y0 * w + x0) * 4,
+            b = (y0 * w + x1) * 4,
+            c = (y1 * w + x0) * 4,
+            d = (y1 * w + x1) * 4;
+        final o = (y * nw + x) * 4;
+        for (var k = 0; k < 4; k++) {
+          out[o + k] =
+              (src[a + k] + src[b + k] + src[c + k] + src[d + k] + 2) >> 2;
+        }
+      }
+    }
+    return out;
+  }
+
+  gpu.Texture _keep(
+    LinkedHashMap<ui.Image, gpu.Texture> kept,
+    ui.Image image,
+    gpu.Texture t,
+  ) {
+    kept[image] = t;
+    while (kept.length > maxKept) {
+      final first = kept.keys.first;
+      _letGo(kept.remove(first)!);
     }
     return t;
   }
@@ -440,13 +596,14 @@ class _Textures {
     ImageReleaser.instance.releaseLater(
       () => _late.remove(t),
       bytes: t.storageMode == gpu.StorageMode.hostVisible
-          ? t.width * t.height * 4
+          ? t.width * t.height * (t.mipLevelCount > 1 ? 16 : 12) ~/ 3
           : 0,
     );
   }
 
-  /// Waits until every texture under [root] is on the card.
-  Future<void> ready(_Core core, Node root) async {
+  /// Waits until every texture under [root] is on the card ([mipped]:
+  /// with its mip levels).
+  Future<void> ready(_Core core, Node root, {bool mipped = false}) async {
     final wanted = <ui.Image>{};
     root.visit(Matrix4.identity(), (node, _) {
       final t = node.material?.texture;
@@ -457,6 +614,12 @@ class _Textures {
       }
     });
     for (final image in wanted) {
+      if (mipped && core.mips && !_noMips.contains(image)) {
+        look(core, image, true);
+        final job = _mipping[image];
+        if (job != null) await job;
+        if (_mipped.containsKey(image)) continue;
+      }
       if (of(core, image) != null) continue;
       final job = _copying[image];
       if (job != null) await job;
@@ -465,10 +628,12 @@ class _Textures {
 
   /// Lets go of every copy (late).
   void releaseAll() {
-    for (final t in _kept.values) {
+    for (final t in [..._kept.values, ..._mipped.values]) {
       _letGo(t);
     }
     _kept.clear();
+    _mipped.clear();
+    _noMips.clear();
   }
 }
 
@@ -614,6 +779,11 @@ class _FrameState {
   gpu.Texture? _depth, _offDepth;
   int _w = 0, _h = 0, _next = 0;
 
+  /// With anti-aliasing: the multisampled colour target drawn into (and
+  /// resolved into the picture target), and for pictures drawn apart.
+  gpu.Texture? _multi, _offMulti;
+  bool _aa = false, _offAa = false;
+
   /// Skinned meshes' corners sent again.
   int uploads = 0;
   final _defaultSurface = Surface(color: 0xFFC0C0C0);
@@ -630,12 +800,20 @@ class _FrameState {
     _colors.clear();
     _depth = null;
     _offDepth = null;
+    _multi = null;
+    _offMulti = null;
     _w = _h = 0;
   }
 
-  /// The next picture target (its colour, that as an image, and depth).
-  (gpu.Texture, ui.Image, gpu.Texture) nextTarget(_Core core, int w, int h) {
-    if (w != _w || h != _h || _colors.length != ring) {
+  /// The next picture target (its colour, that as an image, depth, and
+  /// with [aa] the multisampled colour target to draw into).
+  (gpu.Texture, ui.Image, gpu.Texture, gpu.Texture?) nextTarget(
+    _Core core,
+    int w,
+    int h,
+    bool aa,
+  ) {
+    if (w != _w || h != _h || _colors.length != ring || aa != _aa) {
       for (final i in _images) {
         releaseImage(i);
       }
@@ -651,28 +829,50 @@ class _FrameState {
         _colors.add(t);
         _images.add(t.asImage());
       }
-      _depth = _depthTexture(core, w, h);
+      _depth = _depthTexture(core, w, h, aa);
+      _multi = aa ? _multiTexture(core, w, h) : null;
+      _aa = aa;
       _w = w;
       _h = h;
     }
     final k = _next;
     _next = (_next + 1) % ring;
-    return (_colors[k], _images[k], _depth!);
+    return (_colors[k], _images[k], _depth!, _multi);
   }
 
-  /// The depth target for pictures drawn apart ([GpuRenderer.renderImage]).
-  gpu.Texture offscreenDepth(_Core core, int w, int h) {
+  /// The depth target for pictures drawn apart ([GpuRenderer.renderImage])
+  /// and, with [aa], their multisampled colour target.
+  (gpu.Texture, gpu.Texture?) offscreenDepth(
+    _Core core,
+    int w,
+    int h,
+    bool aa,
+  ) {
     final d = _offDepth;
-    if (d != null && d.width == w && d.height == h) return d;
-    return _offDepth = _depthTexture(core, w, h);
+    if (d == null || d.width != w || d.height != h || aa != _offAa) {
+      _offDepth = _depthTexture(core, w, h, aa);
+      _offMulti = aa ? _multiTexture(core, w, h) : null;
+      _offAa = aa;
+    }
+    return (_offDepth!, _offMulti);
   }
 
-  static gpu.Texture _depthTexture(_Core core, int w, int h) =>
+  static gpu.Texture _depthTexture(_Core core, int w, int h, bool aa) =>
       core.ctx.createTexture(
         gpu.StorageMode.deviceTransient,
         w,
         h,
         format: core.ctx.defaultDepthStencilFormat,
+        sampleCount: aa ? 4 : 1,
+      );
+
+  static gpu.Texture _multiTexture(_Core core, int w, int h) =>
+      core.ctx.createTexture(
+        gpu.StorageMode.deviceTransient,
+        w,
+        h,
+        format: core.ctx.defaultColorFormat,
+        sampleCount: 4,
       );
 
   /// Draws [scene] into [color] ([w]×[h]). [keep]: a picture drawn apart
@@ -689,8 +889,10 @@ class _FrameState {
     RenderOptions o,
     RenderStats stats, {
     bool keep = false,
+    gpu.Texture? multi,
   }) {
     final frameNo = ++core.frame;
+    final perPixel = o.pixelLighting;
     if (_hasSkins(scene.root)) updateSkins(scene.root);
 
     // The frame's settings.
@@ -732,9 +934,18 @@ class _FrameState {
       o.wobble ? o.wobbleStep : 0,
       o.wobble ? 1 : 0,
     ]);
-    final lights = _lightsFor(scene, camera);
-    put('lights', [lights.length.toDouble(), o.lighting ? 1 : 0, 0, 0]);
-    for (var i = 0; i < lights.length; i++) {
+    final lights = _lightsFor(
+      scene,
+      camera,
+      perPixel ? GpuRenderer.maxPixelLights : GpuRenderer.maxLights,
+    );
+    put('lights', [
+      perPixel ? 0 : lights.length.toDouble(),
+      o.lighting ? 1 : 0,
+      perPixel ? 1 : 0,
+      0,
+    ]);
+    for (var i = 0; i < (perPixel ? 0 : lights.length); i++) {
       final l = lights[i];
       fi.setAll(core.frameAt['light_pos']! + i * 4, [
         l.position.x,
@@ -753,6 +964,41 @@ class _FrameState {
     final eye = camera.position;
     put('eye_pos', [eye.x, eye.y, eye.z, 1]);
     final frameView = host.emplace(ByteData.sublistView(fi));
+
+    // The lights again for the fragment shader (lighting per pixel).
+    final li = Float32List(core.lightFloats);
+    void lput(String name, List<double> v) => li.setAll(core.lightAt[name]!, v);
+    for (final name in ['ambient', 'sun_dir', 'sun_color', 'eye_pos']) {
+      final at = core.frameAt[name]!;
+      lput(name, fi.sublist(at, at + 4));
+    }
+    final fogAt = core.frameAt['fog']!;
+    lput('fog', fi.sublist(fogAt, fogAt + 4));
+    lput('lights', [
+      perPixel ? lights.length.toDouble() : 0,
+      o.lighting ? 1 : 0,
+      perPixel ? 1 : 0,
+      0,
+    ]);
+    if (perPixel) {
+      for (var i = 0; i < lights.length; i++) {
+        final l = lights[i];
+        li.setAll(core.lightAt['light_pos']! + i * 4, [
+          l.position.x,
+          l.position.y,
+          l.position.z,
+          l.range,
+        ]);
+        final c = l.color;
+        li.setAll(core.lightAt['light_color']! + i * 4, [
+          ((c >> 16) & 255) / 255 * l.intensity,
+          ((c >> 8) & 255) / 255 * l.intensity,
+          (c & 255) / 255 * l.intensity,
+          1,
+        ]);
+      }
+    }
+    final lightView = host.emplace(ByteData.sublistView(li));
 
     // What to draw: solid parts by layer, see-through ones after.
     final solid = <_Draw>[], clear = <_Draw>[];
@@ -774,7 +1020,11 @@ class _FrameState {
     final skyA = ((scene.sky >> 24) & 255) / 255;
     final target = gpu.RenderTarget.singleColor(
       gpu.ColorAttachment(
-        texture: color,
+        texture: multi ?? color,
+        resolveTexture: multi == null ? null : color,
+        storeAction: multi == null
+            ? gpu.StoreAction.store
+            : gpu.StoreAction.multisampleResolve,
         // The sky (premultiplied); a fading one is drawn over it.
         clearValue: vm.Vector4(
           skyA * ((scene.sky >> 16) & 255) / 255,
@@ -794,34 +1044,40 @@ class _FrameState {
       ..setWindingOrder(gpu.WindingOrder.counterClockwise)
       ..setDepthWriteEnable(true)
       ..setDepthCompareOperation(gpu.CompareFunction.lessEqual)
-      ..bindUniform(core.frameSlot, frameView);
+      ..bindUniform(core.frameSlot, frameView)
+      ..bindUniform(core.lightSlot, lightView);
 
     final fogColor = scene.fogColor;
-    final fragViews = <(bool, int, Clear?), gpu.BufferView>{};
-    gpu.BufferView fragView(bool textured, int mode, Clear? c) =>
-        fragViews[(textured, mode, c)] ??= host.emplace(
-          ByteData.sublistView(
-            Float32List(math.max(12, core.fragFloats))
-              ..setAll(core.fragAt['fog_color']!, [
-                ((fogColor >> 16) & 255) / 255,
-                ((fogColor >> 8) & 255) / 255,
-                (fogColor & 255) / 255,
-                1,
-              ])
-              ..setAll(core.fragAt['mode']!, [
-                textured ? 1 : 0,
-                mode.toDouble(),
-                0,
-                0,
-              ])
-              ..setAll(core.fragAt['clear']!, [
-                c?.tint ?? 0,
-                c?.cover ?? 0,
-                c?.edge ?? 0,
-                c?.shine ?? 0,
-              ]),
-          ),
-        );
+    final fragViews = <(bool, bool, int, Clear?), gpu.BufferView>{};
+    gpu.BufferView fragView(
+      bool textured,
+      int mode,
+      Clear? c, {
+      bool mipped = false,
+    }) => fragViews[(textured, mipped, mode, c)] ??= host.emplace(
+      ByteData.sublistView(
+        Float32List(math.max(12, core.fragFloats))
+          ..setAll(core.fragAt['fog_color']!, [
+            ((fogColor >> 16) & 255) / 255,
+            ((fogColor >> 8) & 255) / 255,
+            (fogColor & 255) / 255,
+            1,
+          ])
+          ..setAll(core.fragAt['mode']!, [
+            textured ? 1 : 0,
+            mode.toDouble(),
+            mipped ? 1 : 0,
+            0,
+          ])
+          ..setAll(core.fragAt['clear']!, [
+            c?.tint ?? 0,
+            c?.cover ?? 0,
+            c?.edge ?? 0,
+            c?.shine ?? 0,
+          ]),
+      ),
+    );
+    final mipped = o.mipmaps && o.smoothTextures;
     final sampler = gpu.SamplerOptions(
       minFilter: o.smoothTextures
           ? gpu.MinMagFilter.linear
@@ -829,6 +1085,7 @@ class _FrameState {
       magFilter: o.smoothTextures
           ? gpu.MinMagFilter.linear
           : gpu.MinMagFilter.nearest,
+      mipFilter: mipped ? gpu.MipFilter.linear : gpu.MipFilter.nearest,
       widthAddressMode: gpu.SamplerAddressMode.repeat,
       heightAddressMode: gpu.SamplerAddressMode.repeat,
     );
@@ -907,8 +1164,10 @@ class _FrameState {
         pass.bindUniform(core.objectSlot, lastObject!);
       }
       final img = mode == 3 ? null : s.texture;
-      final tex = img == null ? null : core.textures.of(core, img);
-      final fv = fragView(tex != null, mode, s.clear);
+      final (tex, withMips) = img == null
+          ? (null, false)
+          : core.textures.look(core, img, mipped);
+      final fv = fragView(tex != null, mode, s.clear, mipped: withMips);
       if (!identical(fv, lastFrag)) {
         pass.bindUniform(core.fragSlot, fv);
         lastFrag = fv;
@@ -1193,11 +1452,11 @@ class _FrameState {
   }
 }
 
-/// The point lights a frame draws: all of them, or the
-/// [GpuRenderer.maxLights] that light the camera's surroundings most.
-List<PointLight> _lightsFor(Scene scene, Camera camera) {
+/// The point lights a frame draws: all of them, or the [max] that light
+/// the camera's surroundings most.
+List<PointLight> _lightsFor(Scene scene, Camera camera, int max) {
   final all = scene.lights;
-  if (all.length <= GpuRenderer.maxLights) return all;
+  if (all.length <= max) return all;
   final eye = camera.position;
   double reach(PointLight l) {
     final r = (l.position - eye).length / math.max(1e-6, l.range);
@@ -1205,5 +1464,5 @@ List<PointLight> _lightsFor(Scene scene, Camera camera) {
   }
 
   final ranked = [...all]..sort((a, b) => reach(b).compareTo(reach(a)));
-  return ranked.sublist(0, GpuRenderer.maxLights);
+  return ranked.sublist(0, max);
 }

@@ -477,4 +477,206 @@ void main() {
     expect(_diff(a, b).$1, lessThan(0.5));
     r.dispose();
   });
+
+  // The clean look, "Dreamcast 2": what it adds to the old clean one.
+  const oldClean = RenderOptions(
+    lowRes: 0,
+    wobble: false,
+    smoothTextures: true,
+    drawDistance: 120,
+  );
+
+  test('clean look: point light worked out per pixel', () async {
+    if (!await GpuRenderer.prepare()) {
+      markTestSkipped('no Flutter GPU here');
+      return;
+    }
+    // One big square (two triangles) with a lamp close over its middle:
+    // per corner the lamp barely reaches the far corners; per pixel the
+    // middle lights up.
+    final scene = Scene(
+      sky: 0xFF000000,
+      ambient: 0xFF101010,
+      sunColor: 0xFF000000,
+      fogNear: 50,
+      fogFar: 60,
+      lights: [
+        PointLight(
+          position: Vector3(0, 0.4, 0),
+          color: 0xFFFFFFFF,
+          range: 1.5,
+          intensity: 2,
+        ),
+      ],
+    );
+    scene.root.add(
+      Node(
+        mesh: planeMesh(8, 8, split: 1),
+        material: Surface(color: 0xFFFFFFFF),
+      ),
+    );
+    final cam = Camera(fov: 50, pitch: -1.2)..position = Vector3(0, 5, 2);
+    final r = GpuRenderer();
+    final pixel = await _pixels(r, scene, cam, RenderOptions.clean);
+    final corner = await _pixels(r, scene, cam, oldClean);
+    int middle(Uint8List px) {
+      // The brightest pixel near the middle of the picture.
+      var best = 0;
+      for (var y = 40; y < 80; y++) {
+        for (var x = 60; x < 100; x++) {
+          best = math.max(best, px[(y * 160 + x) * 4]);
+        }
+      }
+      return best;
+    }
+
+    expect(middle(pixel), greaterThan(200), reason: 'a pool of light');
+    expect(middle(corner), lessThan(120), reason: 'per corner: dim');
+    r.dispose();
+  });
+
+  test('clean look: more point lights than per corner', () async {
+    if (!await GpuRenderer.prepare()) {
+      markTestSkipped('no Flutter GPU here');
+      return;
+    }
+    // A row of 40 small red lamps over a long floor, each its own pool.
+    final scene = Scene(
+      sky: 0xFF000000,
+      ambient: 0xFF000000,
+      sunColor: 0xFF000000,
+      fogNear: 500,
+      fogFar: 600,
+      lights: [
+        for (var i = 0; i < 40; i++)
+          PointLight(
+            position: Vector3(-11.7 + i * 0.6, 0.05, 0),
+            color: 0xFFFF0000,
+            range: 0.1,
+            intensity: 3,
+          ),
+      ],
+    );
+    scene.root.add(
+      Node(
+        mesh: planeMesh(25, 2, split: 100),
+        material: Surface(color: 0xFFFFFFFF),
+      ),
+    );
+    final cam = Camera(fov: 70, pitch: -math.pi / 2 + 0.001)
+      ..position = Vector3(0, 9, 0);
+    final px = await _pixels(
+      GpuRenderer(),
+      scene,
+      cam,
+      RenderOptions.clean,
+      w: 960,
+      h: 120,
+    );
+    // Lit pools along the middle row, counted from one end to the other.
+    var pools = 0, inPool = false;
+    for (var x = 0; x < 960; x++) {
+      final lit = px[(60 * 960 + x) * 4] > 60;
+      if (lit && !inPool) pools++;
+      inPool = lit;
+    }
+    expect(pools, 40);
+  });
+
+  test('clean look: far textures blend their smaller copies', () async {
+    if (!await GpuRenderer.prepare()) {
+      markTestSkipped('no Flutter GPU here');
+      return;
+    }
+    if (!GpuRenderer.mipmapsAvailable) {
+      markTestSkipped('no mip levels on this card');
+      return;
+    }
+    // A floor of one-texel red and blue checks running far away: without
+    // mip levels the far part is a speckle of red and blue; with them it
+    // settles to their mix.
+    final tex = await checkerTexture(
+      0xFFFF0000,
+      0xFF0000FF,
+      size: 64,
+      cells: 64,
+    );
+    final scene = Scene(sky: 0xFF000000, fogNear: 500, fogFar: 600);
+    scene.root.add(
+      Node(
+        mesh: planeMesh(40, 80, split: 8, tile: 0.25),
+        material: Surface(texture: tex, lit: false),
+      ),
+    );
+    final cam = Camera(fov: 60, pitch: -0.25)..position = Vector3(0, 1.5, 38);
+    final r = GpuRenderer();
+    // (The first frame starts the copy with mip levels.)
+    await r.renderImage(scene, cam, RenderOptions.clean, width: 8, height: 8);
+    (double, int) speckle(Uint8List px) {
+      // How far the top band's pixels are from an even red-blue mix.
+      var sum = 0.0, n = 0;
+      for (var y = 30; y < 50; y++) {
+        for (var x = 0; x < 160; x++) {
+          final i = (y * 160 + x) * 4;
+          if (px[i] + px[i + 2] < 60) continue;
+          sum += (px[i] - px[i + 2]).abs();
+          n++;
+        }
+      }
+      return (n == 0 ? 0 : sum / n, n);
+    }
+
+    final mipped = await _pixels(r, scene, cam, RenderOptions.clean);
+    final plain = await _pixels(r, scene, cam, oldClean);
+    expect(speckle(plain).$1, greaterThan(40), reason: 'no mips: speckled');
+    expect(speckle(mipped).$2, greaterThan(1000), reason: 'the floor seen');
+    expect(speckle(mipped).$1, lessThan(15), reason: 'mips: an even mix');
+    r.dispose();
+  });
+
+  test('clean look: smooth edges (anti-aliasing)', () async {
+    if (!await GpuRenderer.prepare()) {
+      markTestSkipped('no Flutter GPU here');
+      return;
+    }
+    if (!GpuRenderer.antiAliasAvailable) {
+      markTestSkipped('no multisampling on this card');
+      return;
+    }
+    // A white box turned on black: anti-aliased, its edges get grey steps.
+    final scene = Scene(sky: 0xFF000000, fogNear: 50, fogFar: 60);
+    scene.root.add(
+      Node(
+        mesh: boxMesh(1, 1, 1),
+        material: Surface(color: 0xFFFFFFFF, lit: false),
+        rotation: Quaternion.axisAngle(Vector3(0, 0, 1), 0.3),
+      ),
+    );
+    final cam = Camera(fov: 50)..position = Vector3(0, 0, 3);
+    int greys(Uint8List px) {
+      var n = 0;
+      for (var i = 0; i < px.length; i += 4) {
+        if (px[i] > 30 && px[i] < 225) n++;
+      }
+      return n;
+    }
+
+    final r = GpuRenderer();
+    final smooth = await _pixels(r, scene, cam, RenderOptions.clean);
+    final hard = await _pixels(r, scene, cam, oldClean);
+    expect(greys(hard), lessThan(5));
+    expect(greys(smooth), greaterThan(100));
+    // Pictures drawn apart too.
+    final img = await r.renderImage(
+      scene,
+      cam,
+      RenderOptions.clean,
+      width: 160,
+      height: 120,
+    );
+    final data = (await img.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+    img.dispose();
+    expect(greys(data.buffer.asUint8List()), greaterThan(100));
+    r.dispose();
+  });
 }

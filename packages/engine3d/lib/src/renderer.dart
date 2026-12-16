@@ -22,14 +22,25 @@ class RenderOptions {
     this.lighting = true,
     this.smoothTextures = false,
     this.wobbleStep = 1,
+    this.pixelLighting = false,
+    this.mipmaps = false,
+    this.antiAlias = false,
   });
 
-  /// Clean modern-ish look: full resolution, steady vertices, filtering.
+  /// The clean look, "Dreamcast 2" (past the PS2, short of the PS3): full
+  /// resolution, steady vertices, perspective-correct filtered textures
+  /// with mip levels, lighting and fog worked out per pixel with more
+  /// point lights, anti-aliased edges. Still low-end: no PBR. The last
+  /// three are the graphics card's (`GpuRenderer`); the Classic renderer
+  /// draws it as before (full resolution, steady, filtered).
   static const clean = RenderOptions(
     lowRes: 0,
     wobble: false,
     smoothTextures: true,
     drawDistance: 120,
+    pixelLighting: true,
+    mipmaps: true,
+    antiAlias: true,
   );
 
   /// Internal picture height (0: the screen's own resolution).
@@ -48,6 +59,20 @@ class RenderOptions {
   final bool lighting;
   final bool smoothTextures;
 
+  /// Lighting and fog worked out for each pixel (smooth pools of point
+  /// light, a softer fog), with up to `GpuRenderer.maxPixelLights` point
+  /// lights; else per corner, as the PS1 did. Graphics card only.
+  final bool pixelLighting;
+
+  /// Textures drawn from smaller copies of themselves far away (no
+  /// shimmer), blended between them; with [smoothTextures]. Graphics card
+  /// only.
+  final bool mipmaps;
+
+  /// Smoothed edges (4x multisampling, where the card has it). Graphics
+  /// card only.
+  final bool antiAlias;
+
   RenderOptions copyWith({
     int? lowRes,
     bool? wobble,
@@ -56,6 +81,9 @@ class RenderOptions {
     bool? lighting,
     bool? smoothTextures,
     double? wobbleStep,
+    bool? pixelLighting,
+    bool? mipmaps,
+    bool? antiAlias,
   }) => RenderOptions(
     lowRes: lowRes ?? this.lowRes,
     wobble: wobble ?? this.wobble,
@@ -64,6 +92,9 @@ class RenderOptions {
     lighting: lighting ?? this.lighting,
     smoothTextures: smoothTextures ?? this.smoothTextures,
     wobbleStep: wobbleStep ?? this.wobbleStep,
+    pixelLighting: pixelLighting ?? this.pixelLighting,
+    mipmaps: mipmaps ?? this.mipmaps,
+    antiAlias: antiAlias ?? this.antiAlias,
   );
 }
 

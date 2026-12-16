@@ -386,8 +386,15 @@ void main() {
         }
         expect(await _bytes(b), before, reason: 'the thumbnail is its own');
         final bb = await _bytes(b);
-        // (120 pixels high: a texel or an edge a pixel apart weighs more.)
-        check('$thumbTitle, ${look.label}', await _bytes(a), bb, share: 0.05);
+        // (120 pixels high: a texel or an edge a pixel apart weighs more;
+        // the clean look's smoothed edges against the see-through
+        // background more still.)
+        check(
+          '$thumbTitle, ${look.label}',
+          await _bytes(a),
+          bb,
+          share: look == FacetLook.clean ? 0.08 : 0.05,
+        );
         expect(bb[3], 0, reason: 'its background is see-through');
         // (On a checkerboard, so the see-through background shows.)
         for (final (k, img) in [(0, a), (1, b)]) {
