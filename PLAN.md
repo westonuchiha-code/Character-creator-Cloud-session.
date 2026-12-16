@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Equip plan Q1, owner: bare body = underclothes: bra + underwear for girls, boxer shorts for guys ("mostly won't be seen"); match its skin to the existing midriff skin shading.
 - 2026-12-16: Owner: "yes push". Push rejected (racing session had pushed 11 commits: only its own apps, workflow, icons, PLAN). Stopped and told the owner; owner: "yes merge and push". Merged (PLAN: both sides kept), pushed.
 - 2026-12-16: Shade fix 1 sheet sent (better, not there: band on menace/glower, light forehead strip). Owner: "yes, another pass on the shade after the talk faces". Told the faces agent.
 - 2026-12-16: Owner: yes to the two face fixes (mood shade box; one talk picture per mood). Faces agent resumed (Opus, same context).

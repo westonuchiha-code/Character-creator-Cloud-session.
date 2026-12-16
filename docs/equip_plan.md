@@ -209,6 +209,9 @@ Risks:
   triangles (today's fused one: 800-1,150): hidden zones save some; still
   fine for the PS2/Dreamcast look.
 
+## Owner's answers
+- Q1 (2026-12-16): underclothes: bra + underwear for girls, boxer shorts for guys. The bare skin must match the skin shading the midriff already has.
+
 ## 7. Questions for the owner
 
 1. The bare body: plain underclothes (a vest and shorts, colour of your
