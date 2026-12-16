@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Owner on the bat faces with fixed eyes: "Bats look good".
 - 2026-12-16: Pushed on the owner's yes: 5dcbde2..a5be1da (68 commits + merge of the racing session's Test Track commits). Another cast NPC queued (red shirt, wide-brim hat, round shades, long coat, leather trousers, boots; ref review/refs/npc/red_shirt_hat.jpg), after the face-paint one.
 - 2026-12-16: Skull prints: owner saw all 4 sheets (designs, tops on every body, skull snapback, skateboard stickers); cap badge "looks fine as it is". Agent finishing tests/commit.
 - 2026-12-16: Owner: no tattoo system ("might overcomplicate the character creator"); the face-paint NPC goes without tattoos.
