@@ -813,6 +813,8 @@ installed). Windows builds must be verified on a Windows machine or in CI
 later; if it's about as small as doing it by hand in a game, I don't suggest it.
 (The carry/hold defaults: a one-time tweak per weapon type in a game, so it saved nothing.)
 
+**NPCs from photos (owner, 2026-12-16):** people in the owner's photos are inspiration for NPCs, not likenesses. Anything new a character needs is added as a normal Character Creator option that fits every character; if a piece is too difficult, skip it and get as close as possible with what exists.
+
 **Puppet Stage is old hat (owner, 2026-12-16):** stop bringing it up in plans and
 suggestions; build for the creators and the games, not for Puppet Stage.
 
