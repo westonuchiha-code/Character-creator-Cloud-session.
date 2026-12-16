@@ -4,6 +4,11 @@ finishing every task. Nothing is started that is not on it until it is all finis
 (the goal: the suite can make everything a full-fledged JRPG needs; other directions after).
 Each job still gets the owner's yes.
 
+**THIS SESSION BUILDS THE CREATORS, NOT THE GAME (owner, 2026-12-16, said many times):**
+the JRPG (code, rules, story, soundtrack) is made in another session from this repo.
+Here I only finish the asset creators until they can make everything a JRPG needs.
+No music/soundtrack work ever (a small sound-effect library only if the owner asks).
+
 **RULE ONE: NO WASTE (owner, 2026-12-14).** We don't waste tokens, work, labour or
 time. Every rule below serves this. Think each job through before starting it:
 which model does it right the first time, and what must never be done twice.

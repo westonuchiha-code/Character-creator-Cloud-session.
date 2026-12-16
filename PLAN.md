@@ -186,6 +186,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Owner: this session builds the asset creator suite, NOT the JRPG (made in another session); no music ever. MASTER_LIST.md rewritten by creator (19 steps): music and the 3D Lab test scene removed. Rule in CLAUDE.md.
 - 2026-12-16: MASTER_LIST.md written (agent gathered every list; main reviewed: done items, sprite sheets, LODs, texture counter taken off; 21 steps; old lists to delete named). Sent to the owner for review.
 - 2026-12-16: Owner: the merged list drops everything done and everything a JRPG doesn't need (e.g. sprite sheets); it becomes THE MASTER LIST, checked at every task start/finish, nothing off it started until it's done; once approved, all other lists are deleted. Rule written in CLAUDE.md. Agent told.
 - 2026-12-16: Owner: the 5-item list is not enough; find EVERY list/to-do/plan, combine them, and make Step 1..N to a full-fledged JRPG. Opus STARTED (reading only): writes JRPG_STEPS.md; main checks it, commits it, and it becomes THE list.
