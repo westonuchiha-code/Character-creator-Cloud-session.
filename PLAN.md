@@ -180,6 +180,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Owner: "yes start the battle moves check". Opus STARTED: list JRPG battle moves, export each as a named clip, make missing ones, check on every base (sheet review/moves/battle_sheet.png). Stays out of engine3d/runners/test_track.
 - 2026-12-16: Owner: "Let's just finish the GPU renderer... we're being overly cautious... a minor glitch that happened last month one time". No device test first. GPU job 2 STARTED (Opus: clear plastic, depthBias, skinning, textures, offscreen pictures, Viewport3D default; sheet review/gpu/job2_compare.png). Job 3 (switch apps over incl. the Creator's Impeller setting, drop PS1 budgets) right after it. Dreamcast-2 look = separate, own yes.
 - 2026-12-16: Owner: has never tested on the Retroid; mostly uses the phone. My "don't depend on the GPU renderer" line to the racing session was my own over-caution (it falls back to Classic by itself); corrected in a message to that session. GPU test = PC + phone, not Retroid.
 - 2026-12-16: Owner: "I want to have a different session that has access to the same repo start building a small racing game using the cars to test them out." New cloud session started (Opus, "Racing game: test the cars"): own new app, no changes to shared packages without the owner's yes, owner talks to it directly; it proposes a first step + cost and waits for a yes.
