@@ -61,7 +61,8 @@ glTF 2.0 binary. Opens in Blender, three.js, Godot and engine3d.
 | Skin | one skin (`<name>_skin`), every mesh node skinned to it |
 | Attach points | empty nodes on the joints: `grip_R`, `grip_L`, `back`, `hip_R`, `hip_L`, `head_top`, `shield_L`, and for equipment `face`, `ear_L`, `ear_R`, `shoulder_L`, `shoulder_R`, `forearm_L`, `forearm_R`, `hand_L`, `hand_R`, `waist` (see Attach points below) |
 | Meshes | one node per part: `mesh_body`, `mesh_face`, `mesh_hair`, ... (`extras.part` names the part) |
-| Materials | unlit (`KHR_materials_unlit`); the light is baked into `COLOR_0` (linear). `body`, `face` (holds the neutral face: swap its texture for other expressions), `hair`, and `gear` when something worn needs its own page |
+| Materials | unlit (`KHR_materials_unlit`); the light is baked into `COLOR_0` (linear). `body`, `face` (holds the neutral face: swap its texture for every other face in the file, see Faces below), `hair`, and `gear` when something worn needs its own page |
+| Faces | every face picture of the character, each a named texture: blink, the lip-sync mouths, the named faces and every mood (see Faces below) |
 | Textures | PNG. PS1, 360, 480 and 720 looks: nearest filtering (keep it: the pixels are the look). 1080 and Clean looks: linear. `extras.textureFilter` says which |
 | Animations | the moves a game needs, one named clip each, baked for this character at 30 fps (see Animations below). The "all moves" export adds every dance. (character_kit's own `exportFacetGlb` writes none unless given clips; Puppet Stage's exports add its own.) |
 
@@ -69,7 +70,9 @@ File extras (three.js: `gltf.userData`): `character`, `kind` (`character`), `loo
 `r360`, `r480`, `r720`, `r1080` or `clean`), `units`, `up`, `forward`, `height`, `size`, `bounds` (see Size), `hipsY`, `triangles`,
 `vertices`, `faceMaterial`, `textureSize` (the body page's side, px),
 `textureSizes` (each picture's `[w, h]` by its name: `body`,
-`face_neutral`, `gear`), `textureFilter`, `vertexColors`, `joints`, `attachPoints`, `animationFps`, and:
+`face_neutral`, `gear` and every face picture), `textureFilter`, `vertexColors`, `joints`, `attachPoints`, `animationFps`, and:
+
+- `faces`: which texture is which face (see Faces below).
 
 - `swayChains` (only when something sways): the swaying bones, see
   Swaying bones below.
@@ -95,6 +98,76 @@ File extras (three.js: `gltf.userData`): `character`, `kind` (`character`), `loo
   an idle).
 - `clips`: each clip's extras by clip name (three.js drops an
   animation's own extras; they are on each animation as well).
+
+### Faces
+
+The face is a picture on the front of the head (the `mesh_face` node, the
+`face` material). The file shows the neutral face and holds every other
+face of this character as its own PNG image and texture, all the same
+size and layout as the neutral face, so a game changes the expression by
+putting another picture on the `face` material (nothing else changes:
+same mesh, same UVs). The pictures, in file order, each name used once
+and the same in `images`, `textures` and `textureSizes`:
+
+| Name | What |
+|------|------|
+| `face_neutral` | the face at rest (texture 1, on the `face` material) |
+| `face_blink` | eyes shut (for blinking: swap in for about 0.15 s every few seconds) |
+| `face_mouthClosed`, `face_mouthE`, `face_mouthO`, `face_talk`, `face_mouthA` | the lip-sync mouths, shut to wide open, the eyes at rest (the five the Mood page talks with) |
+| `face_<name>` | the named faces: `smile`, `angry`, `sad`, `crying`, `surprised`, `scared`, `worried`, `determined`, `smirk`, `winkLeft`, `winkRight`, `laughing`, `pout`, `sleepy`, `embarrassed`, `disgusted`, `excited`, `thinking` |
+| `mood_<name>` | every mood on the Creator's Mood page at 100% (84: `mood_joy`, `mood_anger`, `mood_sadness`, `mood_crying`, `mood_smug`, `mood_flirtyWink`, ...), in the Mood page's order |
+
+A named face and a mood can share a word (`face_thinking` and
+`mood_thinking`, `face_pout` and `mood_pout`, `face_crying` and
+`mood_crying`): they are two different drawings with two names. Pictures
+that come out exactly the same (a character with no mouth: its shut and
+"E" mouths are its neutral face) share one copy of the bytes. The faces
+add about 115-150 KB to a PS1-look file (64 px faces), about 210 KB at
+360 and 480 (128 px) and about 360 KB at 720, 1080 and Clean (256 px); a
+Creator export with its clips is about 4 MB.
+
+`extras.faces` says which is which:
+
+    "faces": {
+      "material": "face", "default": "face_neutral", "size": [64, 64],
+      "swap": "...",
+      "blink": "face_blink",
+      "lipSync": [
+        {"face": "face_mouthClosed", "sounds": "M B P, and rest between words"},
+        {"face": "face_mouthE", "sounds": "E I (teeth showing)"},
+        {"face": "face_mouthO", "sounds": "O U W (round)"},
+        {"face": "face_talk", "sounds": "other sounds (half open)"},
+        {"face": "face_mouthA", "sounds": "A (wide open)"}
+      ],
+      "expressions": ["face_smile", "face_angry", ...],
+      "moods": ["mood_joy", "mood_contentment", ...],
+      "textures": {"face_neutral": 1, "face_blink": 2, ...}
+    }
+
+`textures` gives each picture's texture index (its `source` is the
+image; with a `gear` page the face pictures start at 3, not 2). To swap:
+
+- three.js: `const t = await parser.getDependency('texture',
+  gltf.userData.faces.textures['mood_joy'])`; give it the face's settings
+  (`t.flipY = false`, `t.colorSpace = SRGBColorSpace`, `NearestFilter`
+  when `textureFilter` is `nearest`) and set it as the `face` material's
+  `map`.
+- Godot: see In Godot below.
+- Blender and other tools that drop pictures no material uses: the
+  pictures are still in the file's `images`; read them by name.
+
+The lip-sync mouths have the eyes at rest: a character talking in a mood
+shows the mouth pictures while it speaks and the mood's face between
+lines.
+
+character_kit: `exportFacetGlb(..., faces: false)` leaves them out (only
+the neutral face); `facePictures(model)` / `facePngs(model)` give the
+same pictures by the same names. Checked on every body (and its sizes'
+ends), every look and cast characters with glasses, a beard, a mask, no
+mouth and no eyes, picture by picture against the painted faces
+(`packages/character_kit/test/face_export_test.dart`); review sheets
+drawn from the Creator's own export:
+`apps/character_creator/tool/face_export_sheet_test.dart`.
 
 ### Animations
 
@@ -356,6 +429,19 @@ but two things need a line each:
       material.vertex_color_use_as_albedo = true
 
   (Leave `vertex_color_is_srgb` off: the colours are already linear.)
+
+- **Faces.** Godot's scene import keeps only the pictures a material
+  uses, so read the other faces from the .glb at runtime:
+
+      var doc := GLTFDocument.new()
+      var state := GLTFState.new()
+      doc.append_from_file(path, state)
+      var faces = state.json["extras"]["faces"]
+      var t: GLTFTexture = state.get_textures()[faces["textures"]["mood_joy"]]
+      face_material.albedo_texture = state.get_images()[t.src_image]
+
+  (`face_material` is the imported `face` material; keep its nearest
+  filter when `textureFilter` is `nearest`.)
 
 ## Swaying bones
 
