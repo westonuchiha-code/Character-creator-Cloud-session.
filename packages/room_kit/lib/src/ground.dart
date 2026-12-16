@@ -227,8 +227,16 @@ String groundFinishAt(RoomDesign d, int x, int z) =>
     groundAreaAt(d, x, z)?.ground ?? d.floor;
 
 /// The ground's height at grid point ([gx], [gz]) (cells; a fraction is
-/// inside a cell) of [d]: its cell's patch's plane, or 0.
+/// inside a cell) of [d]: on its terrain (terrain.dart), else its cell's
+/// patch's plane, or 0.
 double groundAtGrid(RoomDesign d, double gx, double gz) {
+  final t = d.terrain;
+  if (t != null) {
+    return t.heightAtPoint(
+      gx / d.width * (t.nx - 1),
+      gz / d.depth * (t.nz - 1),
+    );
+  }
   if (d.areas.isEmpty) return 0;
   final cx = gx.floor().clamp(0, d.width - 1);
   final cz = gz.floor().clamp(0, d.depth - 1);
@@ -249,6 +257,22 @@ double groundAtCell(RoomDesign d, int x, int z) =>
 /// The lowest and highest the ground is over [cells] (their corners).
 (double, double) groundSpan(RoomDesign d, Iterable<(int, int)> cells) {
   var lo = double.infinity, hi = double.negativeInfinity;
+  if (d.terrain != null) {
+    for (final (x, z) in cells) {
+      for (final (u, v) in const [
+        (0.0, 0.0),
+        (1.0, 0.0),
+        (0.0, 1.0),
+        (1.0, 1.0),
+        (0.5, 0.5),
+      ]) {
+        final h = groundAtGrid(d, x + u, z + v);
+        lo = math.min(lo, h);
+        hi = math.max(hi, h);
+      }
+    }
+    return lo.isFinite ? (lo, hi) : (0, 0);
+  }
   for (final (x, z) in cells) {
     final a = groundAreaAt(d, x, z);
     for (final (u, v) in const [
@@ -266,8 +290,11 @@ double groundAtCell(RoomDesign d, int x, int z) =>
 }
 
 /// How high a thing standing on [cells] stands: the ground in the middle
-/// of its footprint (the mean of its cells' middles).
+/// of its footprint (the mean of its cells' middles). On a terrain, the
+/// lowest the ground is under it: it sits on the slope, settled into
+/// the rise rather than standing off the fall.
 double groundUnder(RoomDesign d, Iterable<(int, int)> cells) {
+  if (d.terrain != null) return groundSpan(d, cells).$1;
   if (d.areas.isEmpty) return 0;
   var sum = 0.0, n = 0;
   for (final (x, z) in cells) {
@@ -279,7 +306,37 @@ double groundUnder(RoomDesign d, Iterable<(int, int)> cells) {
 
 /// Whether [d]'s ground is anywhere but flat at 0.
 bool hasTerrain(RoomDesign d) =>
+    d.terrain?.heights.any((h) => h != 0) ??
     d.areas.any((a) => a.height != 0 || a.slope != null);
+
+/// Whether [d]'s ground has any height to it to stand things on: patches
+/// or a terrain.
+bool hasGround(RoomDesign d) => d.terrain != null || d.areas.isNotEmpty;
+
+/// The finish of [d]'s ground at room-space ([x], [z]) the most of:
+/// the terrain's heaviest painted ground there, else the patch's.
+String groundFinishHere(RoomDesign d, double x, double z) {
+  final t = d.terrain;
+  if (t == null) {
+    final c = RoomDesign.cell;
+    return groundFinishAt(
+      d,
+      ((x + d.widthM / 2) / c).floor().clamp(0, d.width - 1),
+      ((z + d.depthM / 2) / c).floor().clamp(0, d.depth - 1),
+    );
+  }
+  final (fx, fz) = terrainPoint(d, t, x, z);
+  final i = fx.round(), j = fz.round();
+  var best = d.floor, most = t.weight(-1, i, j);
+  for (var g = 0; g < t.grounds.length; g++) {
+    final w = t.weight(g, i, j);
+    if (w > most) {
+      most = w;
+      best = t.grounds[g];
+    }
+  }
+  return best;
+}
 
 /// The face a step stands in under ground [id] (a bank of earth under
 /// grass, dirt and gravel, sand under sand, a concrete kerb under the

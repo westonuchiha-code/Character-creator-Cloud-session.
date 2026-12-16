@@ -381,6 +381,20 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       // cell's height is its patch's plane, else 0) and the paths.)
       if (d.areas.isNotEmpty) 'areas': [for (final a in d.areas) a.toJson()],
       if (d.paths.isNotEmpty) 'paths': [for (final p in d.paths) p.toJson()],
+      // (A terrain, version 5: its grid of heights; the heights and
+      // paint themselves are in the design's `terrain`.)
+      if (d.terrain case final t?)
+        'terrain': {
+          'grid': [t.nx, t.nz],
+          'spacing': [d.widthM / (t.nx - 1), d.depthM / (t.nz - 1)],
+          'origin': [-d.widthM / 2, -d.depthM / 2],
+          'lowest': t.span.$1,
+          'highest': t.span.$2,
+          'grounds': [d.floor, ...t.grounds],
+          'triangles':
+              'each square split from its back left corner '
+              '(-x, -z) to its front right',
+        },
       'triangles': triangles,
       'vertices': vertices,
       'textureSize': sizes.values.expand((s) => s).fold(0, math.max),

@@ -145,6 +145,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  landscape:
+    dependency: "direct main"
+    description:
+      path: "../landscape"
+      relative: true
+    source: path
+    version: "0.1.0"
   leak_tracker:
     dependency: transitive
     description:
@@ -311,4 +318,4 @@ packages:
     version: "15.4.0"
 sdks:
   dart: ">=3.14.0 <4.0.0"
-  flutter: ">=3.47.0"
+  flutter: ">=3.50.0"

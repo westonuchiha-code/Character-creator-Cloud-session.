@@ -28,6 +28,7 @@ import 'skater_objects.dart' show cutoutMesh;
 
 part 'ground_build.dart';
 part 'openings.dart';
+part 'terrain_build.dart';
 
 /// The engine's sort groups a room draws in ([Node.sortGroup]): where
 /// its walls, doors, windows and objects overlap on screen the nearer is
@@ -270,7 +271,7 @@ RoomModel buildRoomModel(
   // The floor and the ceiling, over the floor's cells (in rectangles).
   final rects = floorRects(d);
   final groundTextures = <String, (RoomFinish, Uint32List)>{};
-  if (d.areas.isEmpty && d.paths.isEmpty) {
+  if (d.areas.isEmpty && d.paths.isEmpty && d.terrain == null) {
     final fb = MeshBuilder();
     for (final (x0, z0, x1, z1) in rects) {
       _face(
@@ -917,6 +918,16 @@ void _face(
 (double, double) roomFogRange(RoomDesign d) {
   final span = math.max(d.widthM, d.depthM);
   return (math.max(60.0, span * 3.5), math.max(90.0, span * 5.0));
+}
+
+/// Where the fog starts and hides everything while walking round [d]:
+/// on a big terrain it closes in as it did in the old games' open
+/// places (the far ground fades into the sky rather than ending), else
+/// as [roomFogRange].
+(double, double) roomWalkFogRange(RoomDesign d) {
+  final span = math.max(d.widthM, d.depthM);
+  if (d.terrain == null || span <= 40) return roomFogRange(d);
+  return (24.0, 60.0);
 }
 
 /// How much coarser than half a metre a room's big faces are cut (1 up

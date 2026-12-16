@@ -39,7 +39,7 @@ void main() {
   test('ground reads back; older rooms read as before', () {
     final d = _park();
     final j = jsonDecode(jsonEncode(d.toJson())) as Map;
-    expect(j['version'], 4);
+    expect(j['version'], RoomDesign.version);
     expect(RoomDesign.fromJson(j), d);
     expect(repairRoom(d), d);
     final old = yardSample.toJson()..['version'] = 3;

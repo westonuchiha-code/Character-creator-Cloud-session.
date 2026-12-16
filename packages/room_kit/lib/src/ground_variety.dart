@@ -69,9 +69,14 @@ RoomFinish _sheet(RoomFinish f, int slab) {
     (_) {},
     metres: f.metres * k,
     size: big,
-    source: () => _vary(base, n, k, slab, f.id.hashCode & 0xFFFF),
+    // (Made once: a terrain's rebuilds read it again and again.)
+    source: () => Uint32List.fromList(
+      _texels[f.id] ??= _vary(base, n, k, slab, f.id.hashCode & 0xFFFF),
+    ),
   );
 }
+
+final _texels = <String, Uint32List>{};
 
 /// A whole number from ([a], [b], [c]), the same each time.
 int _hash(int a, int b, int c) {

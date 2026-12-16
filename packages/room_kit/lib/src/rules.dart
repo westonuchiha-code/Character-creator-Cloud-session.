@@ -163,7 +163,7 @@ double standHeight(RoomDesign d, PlacedObject o) =>
 /// The ground under a floor thing on level 0 (or under the thing it
 /// stands on): the middle of its footprint (ground.dart).
 double _groundOf(RoomDesign d, PlacedObject o) {
-  if (o.level != 0 || d.areas.isEmpty) return 0;
+  if (o.level != 0 || !hasGround(d)) return 0;
   final b = o.on == null ? o : (d.object(o.on!) ?? o);
   if (roomObjectType(b.type)?.mount != RoomMount.floor) return 0;
   return groundUnder(d, objectCells(b));
@@ -172,6 +172,15 @@ double _groundOf(RoomDesign d, PlacedObject o) {
 /// How far the ground may rise across a floor thing's footprint before
 /// it will not stand there (a step or a steep slope under it).
 const maxGroundTilt = 0.26;
+
+/// How far the ground may rise across [t]'s footprint in [d]: on a
+/// terrain, trees, bushes, rocks and the rest of the nature set settle
+/// into a slope up to [maxNatureTilt]; everything else [maxGroundTilt].
+double groundTiltFor(RoomDesign d, RoomObjectType t) =>
+    d.terrain != null && t.id.startsWith('nt') ? maxNatureTilt : maxGroundTilt;
+
+/// See [groundTiltFor].
+const maxNatureTilt = 0.7;
 
 double _surfaceUnder(RoomDesign d, PlacedObject o) {
   final base = o.on == null ? null : d.object(o.on!);
@@ -326,7 +335,7 @@ PlaceCheck checkPlace(
     }
   }
   final (lo, hi) = groundSpan(d, cells);
-  if (hi - lo > maxGroundTilt) {
+  if (hi - lo > groundTiltFor(d, t)) {
     return const PlaceCheck.no('The ground is too steep there');
   }
   return _crowned(
@@ -679,13 +688,16 @@ RoomDesign repairRoom(RoomDesign d) {
     decks: const [],
     areas: const [],
     paths: const [],
+    // (A terrain is outdoors only, fitted to the area's size.)
+    terrain: () => d.outdoor ? d.terrain?.fittedTo(w, dp) : null,
   );
   final openings = <RoomOpening>[];
   final ids = <String>{};
   // (Outdoor ground first: what stands on it goes by its height.)
   if (out.outdoor) {
     out = out.copyWith(
-      areas: _areas(out, d.areas, ids),
+      // (A terrain takes the place of the patches.)
+      areas: out.terrain != null ? const [] : _areas(out, d.areas, ids),
       paths: _paths(out, d.paths, ids),
     );
   }
