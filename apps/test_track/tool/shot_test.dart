@@ -37,7 +37,7 @@ void main() {
     ts.scene.root.add(car.car.root);
     final rig = ChaseRig();
     const w = 640, h = 480;
-    const options = RenderOptions(drawDistance: 150);
+    final options = RenderOptions.clean.copyWith(drawDistance: 150);
 
     final (x, z) = t.at(-8);
     final s = DriveState(x: x, z: z, heading: t.heading(t.locate(x, z).index));

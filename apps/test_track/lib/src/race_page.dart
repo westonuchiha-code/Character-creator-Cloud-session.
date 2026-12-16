@@ -64,7 +64,9 @@ class _RacePageState extends State<RacePage> {
   /// The numbers on screen, updated each frame.
   final _hud = ValueNotifier<int>(0);
 
-  static const _options = RenderOptions(drawDistance: 150);
+  /// The clean look: full screen resolution, steady vertices, smooth
+  /// textures (owner's choice over the PS1 low-res look).
+  static final _options = RenderOptions.clean.copyWith(drawDistance: 150);
 
   @override
   void initState() {
