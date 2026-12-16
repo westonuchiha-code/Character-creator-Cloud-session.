@@ -87,84 +87,6 @@ did and what I do instead.
     running. Before stopping anything, ask: what has it already cost, and what
     would stopping it throw away? Then ask the owner.
 
-## The list (the plan the owner approved 2026-12-14 morning, with today's corrections)
-1. Car Creator: finish the steps in order.
-   - Step 11 app pages: built, stopped before its commit (changes on disk). Finish + commit.
-   - Step 12 export. Step 13 Farm Truck + cargo. Then the other bodies, one per step.
-   - Ask the owner later: the word stickers read as garbled marks when small (an extra nobody asked for).
-2. Room Creator: new objects only from photos the owner sends on their own. Home (15) and
-   office (10) STAY as built: no redo, never ask for photos to redo them (owner, 2026-12-16).
-   Street/transit and outdoor objects are OFF the list until outdoor building looks good
-   (owner, 2026-12-16). Don't ask for photos for shop/mall or arcade/club either.
-3. Monsters (owner, 2026-12-16): its own Monster Creator on the Start menu, own Locker kind. No zombies/vampires for now; one skeleton per monster type (more work, better monsters). FIRST: a spider enemy: choose its parts, number of legs, types of legs, colours, sets of eyes; animated.
-Rules for every item: the owner's yes for that exact job; Fable only with a yes;
-no extras nobody asked for; pictures sent as soon as they exist.
-
-## Where we are: every loose end (2026-12-14, from git, queue.md and TODO.md)
-
-### Stopped half-way
-- Car step 11: DONE, committed c830e31.
-- Shop and mall objects: stopped right at the start; nothing built. Can resume.
-
-### Running now
-- Nothing.
-
-### Done, saved, not pushed (14 commits)
-- Room Creator: transparent tech, vintage tech (from photos); home objects (15) and
-  office objects (10) (NOT from photos).
-- Car Creator: step 8 engine bay (not wanted as a system; kept), step 9 lights and
-  underglow, step 10 livery/stickers/plates/wear.
-- CLAUDE.md rules: progress updates, photos only, Fable only with a yes, every part on every base.
-- This file.
-
-### Extras nobody asked for, and rule breaks (left as they are until the owner says)
-- Extra words on art: car stickers with words, plates, race numbers, windscreen banner;
-  whiteboard words and the copier screen (office); word processor screen text and
-  pager numbers (transparent tech); radio dial numbers (vintage tech).
-- Built without photos: home (15) and office (10) objects.
-- Built with Fable without a yes: car step 10.
-
-### Open questions waiting on the owner
-- Car: fix the mirrored light on open doors (one line)? How strict is the steering check?
-- Vinyl: merge the two inner sleeves into one model?
-- Monster plan: its 5 questions (own creator? bug skeleton shared with the Insect
-  Creator? photos of scales/fur/bark/stone? werewolves later? names OK?).
-
-### Approved and not started
-- Monsters: zombie and vampire first (needs a yes to start).
-
-### Older open items
-- TODO.md still holds older open items: books polish notes, weapon fixes on
-  unmerged branches (wt-weaponfix, wt-weapontex), paused move work (wt-mgroups,
-  wt-utensilmoves), gear/shield holding fixes, the vape wand moves, and more.
-
-## JRPG-READY: WHAT'S LEFT (owner's game list; checked 2026-12-16 against TODO.md 'GOAL: JRPG-ready' + the Next 10 below)
-Done: export standard, swappable gear/loadouts, battle moves + status poses + field moves, portraits, size + capsule data, swaying bones, triangle counter, inventory icons, car export, game pack. NPC maker: owner said no.
-Left, one at a time, each with its own yes:
-1. Test scene in 3D Lab: a saved character, room and items together, walk around.
-2. Sprite sheets: characters as 2D walk sprites (4 or 8 directions).
-3. Texture memory counter beside the triangle counter.
-4. LODs: lighter versions of characters for NPCs and far away.
-5. Colour/texture swaps for enemy and NPC variants.
-
-## Next 10 for the JRPG, two at a time (proposed 2026-12-15; EACH needs the owner's own yes)
-- 2026-12-15: MY MISTAKE: I sent Opus to redo the Keika poster (drift + curved skids) without asking the owner. Owner said stop; stopped at once, nothing changed (poster stays at 9c35123). Nothing runs on posters until the owner says.
-- 2026-12-15: Keika poster fixed (9c35123): car from above with shadow, crisp block title, two tracks from the rear tyres. Sent to the owner. My view: tracks too wide/flat, orange kana over the title looks blocky.
-- 2026-12-15: Owner: Keika poster wrong (floating side-on car, blobby title, one motorcycle skid line not leading to the tyres): poster agent fixing those 3. MY MISTAKE: I told the agent to put "Keika" and Juno/the ready-made characters on every sample poster. Keika was a joke name for that ONE poster; each poster should star carefully hand-made characters, not spat-out defaults. Other posters wait for the owner.
-- 2026-12-15: Poster maker DONE (51488b5, aa67640): Start menu > "Poster maker", 13 layouts, 6 themes, saves 1200-wide PNG to Locker. Weak: no guitar model (needs owner photos), no skate tricks, kana brush pixel-stepped, backdrops brighter than refs. Keika fixes (car floats/side-on, blobby title) asked of the owner, waiting. Car triangle counter committed 538e193 (cars 2390-2676 vs budget 1000).
-- 2026-12-15: Engine toggle DONE (b2e5a37): Car > Engine > "Engine bay" row: 2D Picture 1 (default) / Picture 2 / 3D; bay edges take the paint; car_kit 301/301. Started (Opus, one agent): rides + vehicles face +Z in exported files (in-app models unchanged), then the Car Creator triangle counter. Car size data waits for a car exporter (cars write no .glb yet = list item 3a, needs its own yes).
-- 2026-12-15: Owner sent 7 more poster refs (review/refs/posters/more/). Passed to the poster agent as 5 more layouts: radial-burst cut-out, painted duo on flat colour, action trio walking out with a car, skate magazine cover, one-colour gig poster on kraft (13 in all).
-- 2026-12-15: Owner said start the poster maker: 8 layouts from the owner's photos (Akira-style is the favourite: vehicle from above, figure walking toward it, big stamped title + kana, any colour theme), posed characters, cars, backdrops, our fonts, Locker pictures; text only as typed, no real names/logos. First poster: "Keika" (ケイカ), Juno walking toward one of our cars, orange and blue. Opus started. Poster wall in the Room Creator = later, own yes. Owner will send more movie posters to style after.
-- 2026-12-15: Inventory icons DONE (0e99675): Menu > Save > "Make inventory icon" in Weapon + Item creators, 128 px. Owner sent 14 poster/collage-wall photos (review/refs/posters/, 90s poster walls) with an idea: make posters from our own tools (posed characters, cars, backdrops, fonts, film looks, public-domain art in review/pd_refs, 2040 files) instead of Fable, and paper whole walls with them. Discussing; nothing started.
-- 2026-12-15: Size data DONE (9379c09): every export but cars writes size [w,h,d] m + bounds min/max, one writer. Slim 1.62 m, lean 1.86, kid 1.28 at default sliders; lean at max sliders 2.36 m. Cars after the engine job.
-- 2026-12-15: Triangle counter DONE (2dd25fd): top left of every creator preview. Budgets (rough, from memory of PS1 games): character 1000, weapon 200, item 150, room 3000, ride 200, vehicle 600. Most weapons, items, rides, vehicles and big rooms are OVER (e.g. potions up to 4532, fun park 49846). Fun park looks nearly empty in its small preview (not checked). Inventory icons started (Opus).
-Pairs never touch the same files.
-1. a) Inventory icons (weapon + item screens; owner said yes, queued)  b) Cars and rides face the same way as everything else (car_kit, ride_kit; owner said yes, queued)
-2. a) Cars catch up: triangle counter + size data (car files)  b) Battle moves check: every move a JRPG battle needs exists and exports as a named clip (moves)
-3. a) Cars export game files (.glb) like the other creators (car export)  b) Tidy the rest of the export standard: names that differ, texture filter (other exporters)
-4. a) Test scene in 3D Lab: load a saved character, room and items together and walk around (lab3d)  b) Sprite sheets: characters as 2D walk sprites in 4 or 8 directions (creator save menu)
-5. a) Texture memory counter next to the triangle counter (PS1 video memory budget)  b) Game pack: one button copies chosen Locker things into one folder a game loads, with a list file
-
 ## Akira-style poster: the rules (from the original + 10 parodies the owner sent, review/refs/posters/akira_parodies/)
 1. Vehicle across the top, seen from the SIDE (near profile, from just a little above), front to the left, filling the width, small shadow under it. Not seen from steeply above, not angled.
 2. Figure small, centred under it, seen from behind and a little above, walking up toward it; often holding something in one hand.
@@ -186,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Owner APPROVED MASTER_LIST.md: "start with the faces... I don't want you to just plow through everything... do the list as efficiently as possible and making sure everything is polished looks good and works properly as we go." Old lists deleted (TODO.md, ROADMAP.md, HANDOFF_SESSION.md, FABLE_LIST.md, UI_PLAN.md, REFERENCE_INBOX.md, PLAN's old list sections, review/ lists; all still in git history). Step 1 (faces) starting.
 - 2026-12-16: Owner: 3D Lab test scene OFF the list. Owner explained the suite's purpose once more and asked never to have to again: written at the top of CLAUDE.md ("WHAT THIS IS, FOR GOOD").
 - 2026-12-16: Owner: this session builds the asset creator suite, NOT the JRPG (made in another session); no music ever. MASTER_LIST.md rewritten by creator (19 steps): music and the 3D Lab test scene removed. Rule in CLAUDE.md.
 - 2026-12-16: MASTER_LIST.md written (agent gathered every list; main reviewed: done items, sprite sheets, LODs, texture counter taken off; 21 steps; old lists to delete named). Sent to the owner for review.

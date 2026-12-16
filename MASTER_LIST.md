@@ -1,4 +1,4 @@
-# MASTER LIST: finishing the asset creator suite (2026-12-16, waiting for the owner's approval)
+# MASTER LIST: finishing the asset creator suite (APPROVED by the owner 2026-12-16)
 
 THE one list. Read before starting and after finishing every task. Nothing off
 this list is started until it is all finished. Each step still needs the owner's

@@ -1,5 +1,6 @@
-**THE MASTER LIST (owner, 2026-12-16):** once the owner approves MASTER_LIST.md, it is the
-ONE list: every other list/plan/to-do is deleted. I read it before starting and after
+**THE MASTER LIST (owner, approved 2026-12-16):** MASTER_LIST.md is the ONE list; every
+other list/plan/to-do was deleted. One step at a time, polished, looking good and working
+before the next (owner: "don't just plow through everything"). I read it before starting and after
 finishing every task. Nothing is started that is not on it until it is all finished
 (the goal: the suite can make everything a full-fledged JRPG needs; other directions after).
 Each job still gets the owner's yes.
@@ -79,7 +80,7 @@ save 100, or even to save 600: work already done is done.
   ready-made characters on every poster). If something is unclear, I ask the owner
   before the agent starts.
 
-**FIRST: read ALL of PLAN.md before doing anything, every time, and update it every time anything is done. Work only from that list (owner, 2026-12-14).**
+**FIRST: read MASTER_LIST.md and PLAN.md before doing anything, every time; log every event in PLAN.md's status log. Work only from MASTER_LIST.md (owner, 2026-12-16).**
 
 ## PLAYBOOK: HOW TO WORK FOR THE OWNER (read before every reply and every job)
 
@@ -747,7 +748,7 @@ tool/        # developer scripts (setup_linux_dev.sh, new_app.sh, icons/ = every
              #   runner writes an exact <slug>.songmap.json beside each track's WAV that has
              #   videoSections - Lava Works - and checks its timing; the video is rendered by the
              #   polygon_skies.yml music-video job after publish)
-ROADMAP.md   # agreed app ideas and build order - keep it updated
+MASTER_LIST.md # THE one list of work (owner-approved); PLAN.md = status log + rules
 ```
 
 ## Note on the cloud environment
