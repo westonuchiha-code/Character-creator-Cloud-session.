@@ -510,14 +510,15 @@ alone). The Locker gets the model tagged `car` and its body.
 ## Monsters: `<name>.glb`
 
 The Monster Creator (Start menu) exports the monster (package
-`monster_kit`: a spider, a bat or a rat, each on its own skeleton; the Monster
+`monster_kit`: a spider, a bat, a rat or a slime, each on its own skeleton; the Monster
 row on the first page picks which) as one skinned .glb with every move. Written by monster_kit's `exportMonsterGlb`;
 checked on every ready-made spider and every leg count, PS1 and Clean
 (`packages/monster_kit/test/glb_export_test.dart`: size and bounds
 against the file's own triangles, joints, attach points and clips by
 name, the design read back, engine3d reads it with every clip; bats:
 `packages/monster_kit/test/bat_test.dart`; rats:
-`packages/monster_kit/test/rat_test.dart`).
+`packages/monster_kit/test/rat_test.dart`; slimes:
+`packages/monster_kit/test/slime_test.dart`).
 
 | What | Value |
 |------|-------|
@@ -552,7 +553,19 @@ name, the design read back, engine3d reads it with every clip; bats:
 | Clips | `idle` (sniffing), `battleIdle` (alert), `walk`, `run` (a gallop; kangaroo-legged rats hop on their hind legs), `creep` (cautious, low), `sniff` (rears up to investigate), `rest` (lying down), `happy`, `nervous`, `scared` (frozen upright), `irritated` (tail lashing), `threat` (side-on, back arched), `sick` (hunched), `attack` (a bite: `hit` at `mouth`), `castMagic` (a squeal: `cast` at `mouth`), `hit`, `guard` (curled up), `dodge` (a hop to its left; `rootOffset`), `ko` (keels over on its side), `victory` (hops on its hind legs); `walk`, `run` and `creep` play on the spot with a `rootSpeed`. Every key has the rat on the ground (or off it only while it hops) |
 | `game` | `rig` (`rat`), `bodyLength` (nose to rump), `tailLength`, `height`, `shoulderHeight`, `legs`, `tail`, `coat`, `sizeClass` (`tiny` to `large` by length) |
 
-File extras: `monster`, `kind` (`monster`), `type` (`spider`, `bat` or `rat`), `rig`,
+**A slime** differs from the spider where this says (the rest is the same):
+
+| What | Value |
+|------|-------|
+| Ground | sitting on Y = 0 at rest, its middle over X = Z = 0, its face toward +Z |
+| Nodes | joints `body` (the root), `rimF`/`rimL`/`rimB`/`rimR` (the foot's edge), `core`, `sideF`/`sideL`/`sideB`/`sideR`, `crown` (the top), `jaw`, `eyeL`/`eyeR` (stalk eyes), `inside` (what floats in it), `tendril1`-`tendril6` with `a`/`b`/`c` (unused tendrils rest inside the body) |
+| Skin | the body follows the rims, sides, core and crown smoothly (up to 4 joints a vertex), the eyes and mouth go with it; tendrils, stalk eyes, toppings and what is inside are on one joint |
+| Materials | the body, tendrils and bubbles are `monster_clear` (`alphaMode: BLEND`) unless the finish is solid; what floats inside, the eyes and the mouth are `monster` |
+| Attach points | `mouth` (on `jaw`), `core` (on `inside`), `head_top` (on `crown`), `back` (on `sideB`) |
+| Clips | `idle` (jiggling), `battleIdle` (bouncing), `walk` (a squishing slide), `run` (bounding hops), `creep` (oozing low), `rest` (melted low), `happy`, `scared` (shivering), `threat` (reared up), `attack` (a lunge: `hit` at `mouth`), `castMagic` (a spit: `cast` at `mouth`), `hit`, `guard` (pulled in flat), `dodge` (a hop to its left; `rootOffset`), `ko` (melts), `victory` (springing); `walk`, `run` and `creep` play on the spot with a `rootSpeed`. The joints **move as well as turn** (squash and stretch): each clip has a translation track for every joint that moves, not only the root. Every key has the slime on the ground (or off it only while it hops) |
+| `game` | `rig` (`slime`), `shape`, `finish`, `surface`, `inside`, `tendrils`, `height` (with toppings), `bodyHeight`, `width`, `sizeClass` (`tiny` to `large` by body height) |
+
+File extras: `monster`, `kind` (`monster`), `type` (`spider`, `bat`, `rat` or `slime`), `rig`,
 `look`, `units`, `up`, `forward`, `triangles`, `vertices`, `size`,
 `bounds` (see Size), `textureSize`, `textureSizes` (`monster`),
 `textureFilter`, `vertexColors`, `joints`, `jointParents`,

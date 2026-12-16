@@ -846,7 +846,7 @@ every save. Export: `.glb` and `.png`.
 ## 12. Monster Creator
 
 Makes monsters on their own skeleton, with their own moves. Today the
-creator offers the **spider**, the **bat** and the **rat**. The **Monster** row at the top
+creator offers the **spider**, the **bat**, the **rat** and the **slime**. The **Monster** row at the top
 of each kind's first page switches between them (each starts from its own
 first monster; Undo brings the last one back). Each kind has its own
 categories, pages and moves.
@@ -929,6 +929,42 @@ Dalmatian Rat, Blaze Rat, Plague King, Masked Rat.
 
 Camera shots: Whole monster, Side, legs, Markings, Face, Tail, Moving room
 (the Moves page: room to rear up and hop).
+
+### Slime
+
+- **Body**: Shape (Monster row; shape: dome, mound, puddle, cube, pyramid,
+  moulded jelly, tower, wave crest; surface: smooth, lumpy, drippy, bubbly,
+  honeycomb, mossy, spiny and veined), Finish (clear jelly, cloudy, glowing,
+  solid; foot: plain, spreading pool, droplets), Sizes (size 0.1 to 3 m,
+  height, width).
+- **Face**: Face (eyes: round, dots, sleepy, angry, glowing, beady, one big
+  eye, many eyes, on stalks, none; mouth: smile, cat mouth, small and round,
+  frown, gaping, fanged maw, none), Sizes (face height, eye size, eye
+  spacing, mouth size).
+- **Tendrils & top**: Tendrils (none, two nubs, two arms, four tentacles,
+  six tentacles; tendril length) and On top (nothing, sprout, cherry, snow
+  cap, feelers, horns, spike ridge).
+- **Inside**: what floats in the jelly (nothing, bubbles, a nucleus, bones,
+  a skull, skull and bones, coins, a sword, coins and a sword) and its size.
+  Greyed out on a solid slime (you could not see it).
+- **Colours**: Colourway (20) and Colours (jelly, deep colour, eyes, mouth,
+  teeth and fangs, bone, gold, steel, top; the jelly colour tints the clear
+  body).
+- **Moves**: idle (jiggling), battle idle (bouncing), walk (a squishing
+  slide), run (bounding hops), creep, resting (melted low), happy, scared
+  (shivering), aggressive (reared up), lunge, spit, hit, guard (pulled in
+  flat), dodge (a hop aside), KO (melts), victory (springing). The body
+  squashes and stretches as it moves.
+
+25 ready-made slimes (Load): Green Blob, Ice Cube, Toxic Puddle, Sand
+Pyramid, Sprout Slime, Cherry Jelly, Bone Cube, Treasure Cube, Moss Mound,
+Glow Dome, Amber Wave, Honeycomb Mass, Ooze Brute, Tentacle Ooze, Tar Maw,
+Sludge Horror, Bubble Buddy, Lava Blob, Cyclops Jelly, Sword Swallower, Bone
+Puddle, Feeler Blob, Thorn Jelly, Ghost Ooze, Blue Blob.
+
+Camera shots: Whole monster, Side, From above, Face, Back, Inside (through
+the jelly), Moving room (the Moves page: room to hop and dodge). The caption
+shows how tall it is.
 
 ### Saving and export (all kinds)
 
