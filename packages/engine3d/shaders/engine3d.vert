@@ -31,7 +31,8 @@ uniform ObjectInfo {
   mat4 model;
   // rgb: the surface's colour.
   vec4 color;
-  // x: lit, y: fogged, z: metres nearer the camera in the depth test.
+  // x: lit, y: fogged, z: metres nearer the camera in the depth test,
+  // w: 1 for a see-through surface (its rims and glint are worked out).
   vec4 flags;
 }
 object_info;
@@ -44,6 +45,12 @@ in vec4 color;
 out vec4 v_color;
 out vec3 v_uvw;
 out float v_fog;
+// See-through surfaces: the surface's own colour (unlit), how much the
+// corner turns away from the view (0 facing it, 1 edge on) and the sun's
+// glint on it.
+out vec3 v_base;
+out float v_edge;
+out float v_glint;
 
 void main() {
   vec4 world = object_info.model * vec4(position, 1.0);
@@ -70,6 +77,34 @@ void main() {
   }
   v_color = vec4(clamp(object_info.color.rgb * light * color.rgb, 0.0, 1.0),
                  1.0);
+
+  // See-through surfaces, as the Classic renderer works them out.
+  v_base = object_info.color.rgb;
+  v_edge = 0.0;
+  v_glint = 0.0;
+  if (object_info.flags.w > 0.5) {
+    vec3 n = mat3(object_info.model) * normal;
+    float nl = length(n);
+    vec3 to_eye = frame_info.eye_pos.xyz - world.xyz;
+    float el = length(to_eye);
+    if (nl > 1e-9 && el > 1e-9) {
+      n /= nl;
+      to_eye /= el;
+      float c = dot(n, to_eye);
+      if (c < 0.0) {
+        // (Its back, seen through it or double-sided.)
+        c = -c;
+        n = -n;
+      }
+      float t = 1.0 - c;
+      v_edge = t * t;
+      vec3 h = normalize(to_eye - frame_info.sun_dir.xyz + vec3(1e-9));
+      float k = max(0.0, dot(n, h));
+      float k2 = k * k;
+      float k4 = k2 * k2;
+      v_glint = k4 * k4 * k4;
+    }
+  }
 
   v_fog = 0.0;
   if (frame_info.fog.z > 0.5 && object_info.flags.y > 0.5) {

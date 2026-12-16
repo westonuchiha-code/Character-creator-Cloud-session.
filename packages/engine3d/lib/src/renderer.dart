@@ -289,6 +289,31 @@ class Renderer {
     stats.ms = watch.elapsedMicroseconds / 1000;
   }
 
+  /// A picture of [scene] [width]×[height] pixels to keep (thumbnails,
+  /// sheets, video frames): the caller's to dispose.
+  Future<ui.Image> renderImage(
+    Scene scene,
+    Camera camera,
+    RenderOptions o, {
+    required int width,
+    required int height,
+  }) async {
+    final rec = ui.PictureRecorder();
+    paint(
+      ui.Canvas(rec),
+      ui.Size(width.toDouble(), height.toDouble()),
+      scene,
+      camera,
+      o,
+    );
+    final pic = rec.endRecording();
+    try {
+      return await pic.toImage(width, height);
+    } finally {
+      ImageReleaser.instance.releaseLater(pic.dispose);
+    }
+  }
+
   /// The low-resolution picture without an image of its own: drawn at one
   /// device pixel per picture pixel into a layer, which a nearest-neighbour
   /// matrix filter enlarges to [size]. The layer's render target is the

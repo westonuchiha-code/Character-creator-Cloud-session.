@@ -199,6 +199,46 @@ Keep the same public API so the 12 packages/apps using engine3d keep working
 4. **Later, own yes (Opus)**: the "Dreamcast 2" clean look (per-pixel
    lighting, mipmaps, AA, more lights).
 
+## Progress
+
+- **Job 1: done** (commit 9d780ad): `GpuRenderer` (`package:engine3d/gpu.dart`),
+  shaders (`shaders/`, `tool/build_shaders.sh`), 3D Lab on it.
+- **Job 2: done** (2026-12-16), owner's go-ahead without waiting for the
+  device test. On the GPU path now:
+  - clear plastic: solid first with depth, then the see-through triangles
+    sorted far to near (depth test on, no depth write) in the Classic
+    passes (multiply filter, cover with rims, additive glint); over a
+    see-through background (thumbnails) the filter's own colour shows as
+    with Classic. The sky is drawn into the picture (needed for the
+    filter to tint it).
+  - depthBias (and layer) as a depth nudge toward the camera.
+  - skinned characters: CPU skinning as before; corners go to the card
+    only when they moved (with the frame's passing data while moving, in
+    a buffer of their own once still). Mesh.sortOffsets count for the
+    clear triangles' order only.
+  - textures: the card's copy per picture (no copy when it is already on
+    the card), at most 256 kept, let go late through ImageReleaser
+    (clearCache lets them all go); full-size texels only (no mip levels,
+    as Classic: the PS1 look's small pictures stay sharp).
+  - offscreen pictures: `Renderer.renderImage(scene, camera, options,
+    width:, height:)` (Classic: paint + toImage; GPU: a target of its own,
+    textures waited for, one at a time). A picture recorded from
+    `paint()` is only good until the renderer paints a few more: thumbnails,
+    sheets and video frames should use renderImage (job 3).
+  - Viewport3D: its own renderer is a GpuRenderer (Classic where Flutter
+    GPU is off, which is every app but 3D Lab until job 3); pass
+    `renderer: Renderer()` to keep Classic. keepOrder on: Classic.
+  - Checks: `packages/engine3d/test/gpu_renderer_test.dart`,
+    `packages/character_kit/test/gpu_compare_test.dart` (jacket, lenses,
+    clear shield, hems, a move, a thumbnail; `--dart-define=OUT=` writes
+    the Classic/GPU sheet).
+- **Left:** job 3 (switch the apps: runners/manifests, the Character
+  Creator's Impeller setting, Puppet Stage MP4 and the thumbnail/sheet
+  code onto renderImage, triangle budgets). Still limits on the GPU path:
+  at most 8 point lights (Classic: any number); solid parts are not
+  sorted, so the CPU draw-order checks (weapon_check, flush, sort/hair
+  checks) still test the Classic renderer only. Later: "Dreamcast 2".
+
 If job 1 shows Impeller still freezing on the owner's PC: stop there and
 look at option B (flutter_angle) instead, which works without Impeller.
 
