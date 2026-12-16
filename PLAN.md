@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Candy + ice cream sheet ready (review/rooms/candy.png: 7 models, invented wrappers as the only option); held until push answer.
 - 2026-12-16: Voxel effects ALL DONE: 102 battle effects (batches ec2757b, e92a118, 05b5766, a716b5b, ce52cc0, 7172d08, 685bb90, f21c19c; docs 1a9bc36); 672 vfx_kit tests pass. Batch 8 sheet held until push answer.
 - 2026-12-16: Rat DONE 5ac6595 (+docs 3ca7e09); kangaroo rest pose fixed; tests monster_kit 75, monster_test 10, pad 64 pass. Slime starts after rat app shots.
 - 2026-12-16: Voxel batch 7 committed a8a7a1a (smoke-ring dark under-rims left out in voxels); batch 6 is 7172d08; test fix 48cd4b7 (frames-filled check now >= half, miss_whiff is short); 476 voxel tests pass. Held until push answer.
