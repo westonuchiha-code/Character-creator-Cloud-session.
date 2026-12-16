@@ -900,6 +900,7 @@ Future<void> _menuPages(
     if (subject != SubjectKind.cars) 'Car Creator',
     if (subject != SubjectKind.monsters) 'Monster Creator',
     'Effects',
+    'Game UI',
     if (subject == SubjectKind.character) 'Poster maker',
     if (subject == SubjectKind.character) 'Game pack',
     'Save $what',
