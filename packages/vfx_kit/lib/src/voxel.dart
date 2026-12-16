@@ -43,7 +43,7 @@ List<VfxEffect> voxelBatch(int n) => n == 0
     : voxelBattleRest.skip((n - 1) * 12).take(12).toList();
 
 /// How many batches after magic have been checked.
-const voxelBatchesDone = 5;
+const voxelBatchesDone = 6;
 
 /// The effects that have voxel versions (checked on review sheets).
 List<VfxEffect> get voxelEffects => [
