@@ -1546,3 +1546,38 @@ Same sidecar format, with `kind: "emote"`, `blend: "alpha"`, `loop: false`,
 
 Next step: an "Effects" page in the Creator to preview, tune and export
 these (and more effects: flames, lightning, ice).
+
+## Game UI: `<name>.png` + `<name>.ui.json` + `<name>.pixelforge.json`
+
+Game interface pieces made in code by `packages/game_ui_kit` (Start menu →
+Game UI): arrows, pointing hands, selection marks, buttons, generic
+controller prompts and key caps, digit sets and pop-up words, menu and
+status icons, 9-slice windows, bars and loading animations. Themed pieces
+come in six themes (`ps1`, `clean`, `parchment`, `neon`, `candy`, `iron`)
+and are named `<id>_<theme>`; the others (prompts, numbers, icons, bar
+fills, the plain hands, `press_blink`) are named `<id>`.
+
+`<name>.png` holds every frame side by side in one row, straight alpha,
+drawn for nearest-neighbour scaling. `<name>.pixelforge.json` is the same
+piece as a Pixel Forge sprite (one frame each); `ui_<theme>.palette.json`
+is a theme's palette. The sidecar:
+
+| field | what |
+|---|---|
+| `format` | `"ui-piece/1"` |
+| `kind` | `still`, `variants` (frames are states, directions or colours), `animation`, `glyphs` (one frame per character), `nineSlice` |
+| `name`, `id`, `group`, `theme` | file name, name without the theme, page group, theme id (null: own colours) |
+| `image` | the PNG |
+| `frameWidth`, `frameHeight`, `frameCount`, `columns`, `rows` | every frame the same size; `rows` is 1 |
+| `frameNames` | variants and states: e.g. `right, down, left, up`; `normal, hover, pressed, disabled`; `off, on`; d-pad `neutral, up, right, down, left, up_down, left_right` |
+| `glyphs`, `glyphWidths` | glyph sets: the character of each frame and how many dots of it are ink from the left (advance by width + 1) |
+| `frameDurationsMs`, `loop` | animations (a one-shot holds its last frame) |
+| `pivotPx`, `pivot` | the dot that sits on the spot it marks (a fingertip, an arrow's tip), in dots and as 0..1 of the frame |
+| `slice` | 9-slice: `left`, `top`, `right`, `bottom` dots that stay as drawn; the middle stretches (`center: "stretch"`) |
+| `filter`, `premultipliedAlpha` | `"nearest"`, `false` |
+| `palette`, `editable`, `about` | the theme palette file, the Pixel Forge file, one line saying what it is |
+
+Fitting pieces together: a bar fill (`bar_fill`, frames `hp`, `hp_low`,
+`mp`, `time`, `exp`) goes 2 dots inside a `bar_frame`, 4 dots high,
+stretched across. A `dialog_tail`'s top row lies over a window's bottom
+edge. `burst` / `burst_red` go behind a number, centred.

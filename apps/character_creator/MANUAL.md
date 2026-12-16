@@ -44,6 +44,7 @@ says what each file is for.
 19. [Triangle budgets](#19-triangle-budgets)
 20. [If something goes wrong](#20-if-something-goes-wrong)
 21. [Keeping this manual up to date](#21-keeping-this-manual-up-to-date)
+22. [Game UI](#22-game-ui)
 
 ---
 
@@ -62,6 +63,7 @@ All creators are inside the one app. Open them from the Start menu.
 | Room Creator | Rooms, yards, big spaces and sculpted outdoor land, with furniture, logic and battle settings | `room` | `.glb` (+ the room design) |
 | Monster Creator | Monsters on their own skeleton (spider, bat) | `monster` | `.glb` with moves |
 | Effects | Battle and magic effects, smoke, status loops, emote bubbles | (pictures) | `.png` sheet + `.vfx.json` |
+| Game UI | Arrows, pointing hands, buttons, button prompts, damage numbers, icons, windows, bars, loading animations | (pictures) | `.png` strip + `.ui.json` |
 | Poster maker | Posters of characters and cars | (picture) | `.png` in the Asset Locker |
 | Game pack | One folder with many saved things for a game | (folder) | `pack.json` + files |
 
@@ -212,6 +214,7 @@ right change a setting on the spot; B or Start closes.
   Switching keeps each creator's work, undo history, page and camera, so you
   can come back to it.
 - **Effects**: the effects library (section 13).
+- **Game UI**: the game interface kit (section 22).
 - **Poster maker** and **Game pack** (from the Character Creator).
 
 **Page 2: Save**
@@ -903,6 +906,9 @@ saved to the Asset Locker's Sprites.
 The battle effects library is growing; voxel and other 3D versions are
 being tried.
 
+Menus, arrows, damage numbers and other interface pieces are on the
+**Game UI** page (section 22).
+
 ---
 
 ## 14. Portraits and the Poster maker
@@ -1038,6 +1044,7 @@ Character `.glb` and `.png` exports also go to the Asset Locker.
 | Room | `<name>.glb`, `.png` (the room design is in the Locker's Presets) |
 | Monster | `<name>.glb` with every move, `.png` |
 | Effects | `<name>.png` + `<name>.vfx.json` |
+| Game UI | `<name>.png` + `<name>.ui.json` + `<name>.pixelforge.json` |
 
 ---
 
@@ -1131,3 +1138,54 @@ buffer.
 Being worked on at the time of writing (not described above until they are
 in the app): the rat monster, new cast characters, more battle effects
 (and voxel or 3D versions), and skull prints.
+
+---
+
+## 22. Game UI
+
+Start menu → **Game UI**. Browse and export a kit of game interface
+pieces, all made in code (no bought art), for JRPGs and other games.
+
+Groups (LB/RB flip them):
+
+- **Arrows**: triangle, chevron, double chevron, direction and scroll
+  arrows (each pointing four ways), the bouncing "more text" arrow, a
+  target arrow that bobs over a head, a diamond marker.
+- **Cursors**: pointing hands (white glove, gauntlet, theme colour;
+  pointing right or down, with a bob), selection brackets, a selection
+  frame and a menu-row highlight.
+- **Buttons**: a button and a round button (normal, hover, pressed,
+  disabled), check box, radio button, on/off switch.
+- **Prompts**: plain controller buttons with no console's marks: face
+  buttons lettered A, B, X, Y, blank face buttons in four colours, a
+  which-button diamond, L and R shoulder buttons and triggers, a d-pad,
+  a stick, a small pill button; key caps A-Z and 0-9, arrow keys and a
+  blank wide key.
+- **Numbers**: damage (white), critical (yellow to orange), heal (green),
+  MP (blue), poison (violet) and guard (steel) digits with + - %, small
+  HUD and menu digits, the words MISS, GUARD, WEAK and CRITICAL, and a
+  yellow and a red burst to put behind a big hit.
+- **Icons**: menu commands (attack, magic, skills, items, defend, run,
+  equip, status, save, map, settings, party, back, close, confirm).
+- **Status**: poison, sleep, stun, burn, freeze, silence, blind, regen,
+  haste, slow, attack up/down, defense up/down.
+- **Windows**: windows, border-only windows, sunk panels, title plates, a
+  speech tail, portrait frames, turn-order slots (ally, current, enemy).
+- **Bars**: bar frames and fills (HP, low HP, MP, time, EXP).
+- **Animations**: a loading spinner, a loading ring arrow, a "press a
+  button" blink.
+
+Left and right change the **theme**: PS1 Blue, Clean Glass, Parchment,
+Neon Arcade, Candy Pop, Iron & Ember. Prompts, numbers and icons keep
+their own colours in every theme.
+
+Controls: up and down pick, A **Export this**, X **Export** the group (in
+the theme picked), Y **Export all** (the whole kit, every theme), B
+closes.
+
+Exports go to `Documents/Character Creator/Game UI`: `<name>.png` (all
+its frames in a row), `<name>.ui.json` (sizes, frame names, timing,
+pivot, which edges stay fixed when stretched) and `<name>.pixelforge.json`
+(open it in Pixel Forge to edit). Themed pieces have the theme in the
+name (`window_ps1`). A single export also goes to the Asset Locker's
+Sprites.
