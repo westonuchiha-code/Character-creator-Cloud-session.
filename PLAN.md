@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Two more cast NPCs queued (owner: homage to an iconic film duo): lanky long-hair beanie + yellow windbreaker, and stocky beard + backwards cap + long black trench coat. Our own names, reminiscent only. Same cast agent, after the tracksuit one. Ref review/refs/npc/duo.jpg.
 - 2026-12-16: Wild tufts hair + Mutton chops beard APPROVED ("It's good enough"). Agent finishing tests/commit.
 - 2026-12-16: Owner on the bat presets and faces: "The bats look good". Agent continues (parts sheets, moves, app screens; eye visibility fix).
 - 2026-12-16: Owner rule (in CLAUDE.md): NPCs from photos are inspiration; every new piece is a Character Creator option fitting all characters; too hard = skip, get close. Told the cast and hair agents.
