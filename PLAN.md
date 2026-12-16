@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Battle effects job DONE (d5a7f61 11 magic effects, 5d886d8 docs, bf504b8 voxel/3D experiments in vfx_kit experimental.dart, sheet tool vfx3d_sheet_test.dart). Agent notes: shapes cheapest + cleanest, 3D particles closest to modern games and reuses most of vfx_kit, voxels most distinctive (lightning weakest); engine3d has no additive blending (faint rings look brownish). Waiting for the owner to pick a 3D direction.
 - 2026-12-16: Effects experiments committed bf504b8; sheets review/effects/compare_3d.png + voxel.png sent. Asked owner which 3D style(s) to build out (2D / voxel / low-poly / glow particles).
 - 2026-12-16: Game UI numbers/pop-ups sheet sent; asked agent to fix big 0 (reads as 8) and % (reads as X). Next icons.
 - 2026-12-16: Racing session: owner said yes to the battle demo; Opus building apps/battle_test ("Battle Test": Juno/Kei/Bo vs crowd enemy or spider/bat, commands, moving camera, UI, clean look). Own app folder + icon entry only; push held until done.
