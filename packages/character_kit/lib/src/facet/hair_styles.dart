@@ -3813,3 +3813,84 @@ void buildSoftSidePartHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
     );
   }
 }
+
+/// Wild tufts: an old gentleman's hair, bald on top with a few thin
+/// wisps across the crown, the rest a fringe round the back and sides
+/// that bursts out above and behind the ears in two big wispy wings,
+/// swept up and out, fuller at the back of the head. (Its mutton chops
+/// are the face's: the beard style of that name.)
+void buildWildTuftsHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  // The fringe left round the back and sides: close to the head, down
+  // to just over the ears and to the nape.
+  h.curtain(
+    -3.7,
+    3.7,
+    6,
+    [0.84, 0.62, 0.38],
+    [0.02 * hh, 0.05 * hh, 0.04 * hh],
+    hem: (a) => a.abs() > 2.5 ? 0.58 : (a.abs() > 1.2 ? 0.44 : 0.34),
+    zig: 0.04,
+    ridge: 0.03,
+    linedFrom: 1,
+    laid: true,
+  );
+  // The wings: fat wispy tufts swept up and out over and behind each
+  // ear, the top ones highest, those behind longer and lower; fuller at
+  // the back of the head.
+  for (final (k, (bx, by, bz, tx, ty, tz, r)) in const [
+    (0.3, 0.88, -0.04, 0.64, 1.12, -0.08, 0.16),
+    (0.36, 0.8, -0.14, 0.74, 0.96, -0.24, 0.18),
+    (0.38, 0.7, -0.22, 0.74, 0.76, -0.42, 0.17),
+    (0.34, 0.6, -0.3, 0.6, 0.52, -0.54, 0.14),
+    (0.2, 0.8, -0.38, 0.44, 1.0, -0.64, 0.17),
+  ].indexed) {
+    for (final d in const [1.0, -1.0]) {
+      h.spike(
+        Vector3(bx * d, by, bz),
+        Vector3(tx * d, ty, tz),
+        r,
+        sides: 4,
+        flat: 0.7,
+        u: 0.02 + 0.12 * ((k * 3 + (d > 0 ? 0 : 4)) % 8),
+      );
+    }
+  }
+  for (final (k, (bx, by, bz, tx, ty, tz, r)) in const [
+    (0.0, 0.76, -0.42, 0.02, 0.9, -0.7, 0.19),
+    (0.0, 0.56, -0.46, 0.04, 0.46, -0.68, 0.16),
+  ].indexed) {
+    h.spike(
+      Vector3(bx, by, bz),
+      Vector3(tx, ty, tz),
+      r,
+      sides: 4,
+      flat: 0.7,
+      u: 0.26 + 0.24 * k,
+    );
+  }
+  // Thin on top: a few fine wisps across the bald crown.
+  h.strand(
+    Vector3(0.12, 0.96, 0.3),
+    Vector3(0.02, 1.0, 0.06),
+    Vector3(-0.1, 0.98, -0.18),
+    0.05,
+    0.07,
+    0.03,
+    ridge: 0.015,
+    u: 0.62,
+    lined: false,
+  );
+  h.strand(
+    Vector3(-0.16, 0.95, 0.24),
+    Vector3(-0.2, 1.0, 0.0),
+    Vector3(-0.14, 0.97, -0.24),
+    0.04,
+    0.06,
+    0.03,
+    ridge: 0.015,
+    u: 0.86,
+    lined: false,
+  );
+}

@@ -73,6 +73,7 @@ void main() {
     'shaggyLayers',
     'wavyBobLocks',
     'softSidePart',
+    'wildTufts',
   ];
   CharacterDesign on(CharacterDesign d, String hair) => d.copyWith(hair: hair);
 
@@ -510,7 +511,14 @@ void main() {
     test('facial hair: painted on the face in the hair\'s colour', () {
       expect(
         [for (final f in beardStyles) f.id],
-        ['stubble', 'moustache', 'goatee', 'chinStrap', 'fullBeard'],
+        [
+          'stubble',
+          'moustache',
+          'goatee',
+          'chinStrap',
+          'fullBeard',
+          'muttonChops',
+        ],
       );
       CharacterDesign bearded(CharacterDesign d, String? kind) => d.copyWith(
         face: FaceDesign.fromJson({...d.face.toJson(), 'beard': ?kind}),

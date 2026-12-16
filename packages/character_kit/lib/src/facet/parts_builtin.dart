@@ -1178,6 +1178,33 @@ final List<FacetPart> builtinParts = [
       }),
     ],
   ),
+  const HairPart(
+    id: 'wildTufts',
+    label: 'Bald, wild tufts',
+    build: buildWildTuftsHair,
+    hairline: 1.1,
+    fringeShadow: 1.1,
+    sideHair: 1.1,
+    sideCut: 'bare',
+    colorways: [
+      Colorway('Old white', {
+        ColorChannel.hair: 0xFFE4E0D8,
+        ColorChannel.hairLight: 0xFFFFFFFF,
+      }),
+      Colorway('Thundercloud violet', {
+        ColorChannel.hair: 0xFF6A4CB4,
+        ColorChannel.hairLight: 0xFFFFB4F0,
+      }),
+      Colorway('Ember', {
+        ColorChannel.hair: 0xFFD8582C,
+        ColorChannel.hairLight: 0xFFFFE07C,
+      }),
+      Colorway('Ghost teal', {
+        ColorChannel.hair: 0xFF7CCCC4,
+        ColorChannel.hairLight: 0xFFF0FFF8,
+      }),
+    ],
+  ),
   // Worn in the hair.
   const AccessoryPart(
     id: 'jewels_cuffs',

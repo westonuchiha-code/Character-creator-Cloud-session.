@@ -84,6 +84,7 @@ const _limits = <String, (int, int)>{
   'wavyBobLocks': (93, 16),
   'wavyMane': (137, 7),
   'wildMane': (58, 6),
+  'wildTufts': (170, 17),
 };
 
 void main() {
