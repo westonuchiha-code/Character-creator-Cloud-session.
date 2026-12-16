@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Effects: 11 new 2D effects (new "Magic" group) sheet review/effects/new_2d.png sent; agent committing, then docs, then voxel experiment.
 - 2026-12-16: Owner: racing session "could also have it work out a turn-based battle demo I actually think we already have one hidden somewhere". Passed to the racing session (session_01TQrqJn7fVjWMJakJZwZkyF) with pointers (godot_party_test, battle moves 4717488, monsters, battle settings in progress). No demo found in this repo. Terrain editor sheets ready review/outdoor/.
 - 2026-12-16: Battle settings APPROVED ("Sure yeah let's try that"): no new creator; outdoor editor + Room Creator get an optional battle setup (party/enemy spots, battle camera, distant backdrop), saved + exported as named nodes. Queued on the terrain agent after the terrain editor. Bat app committed dc55b4b (model e5503b5).
 - 2026-12-16: User manual DONE (d0c6f80, apps/character_creator/MANUAL.md, 1000 lines, from the code). Running agents told to update their sections. Notes: README says Select = help (code: Select = screenshot, H/F1 = help); game pack leaves out monsters; no .character.json is written though EXPORTS.md lists it; ROOM_CREATOR.md sizes out of date.
