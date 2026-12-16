@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Voxel batch 6 committed 6e4c4b5; held until push answer. Note: effect id "phoenix_down_rise" (older 2D effect) uses a known game item name; consider a plain rename (revive feather) later, owner to decide.
 - 2026-12-16: Voxel batch 5 committed ce52cc0 (sheet review/effects/voxel_batch_5.png); held until push answer.
 - 2026-12-16: Voxel batch 4 sheet ready (poison bubbles hollow balls, Z letters face camera); held until push answer.
 - 2026-12-16: Window tint docs f505223. Voxel batch 3 sheet ready (coins flat, critical flash solid core 1,500 tris); held until push answer.
