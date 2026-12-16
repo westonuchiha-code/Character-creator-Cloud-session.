@@ -43,7 +43,7 @@ List<VfxEffect> voxelBatch(int n) => n == 0
     : voxelBattleRest.skip((n - 1) * 12).take(12).toList();
 
 /// How many batches after magic have been checked.
-const voxelBatchesDone = 1;
+const voxelBatchesDone = 2;
 
 /// The effects that have voxel versions (checked on review sheets).
 List<VfxEffect> get voxelEffects => [
@@ -404,7 +404,7 @@ void _stamp(_Grid grid, VfxEffect fx, FxParticle p, VoxelLift lift) {
       final side = moving.cross(depth).length > 0.1
           ? moving.cross(depth).unit
           : up;
-      final w = em.sprite == SpriteShape.bigArrow ? r * 0.3 : th;
+      final w = em.sprite == SpriteShape.bigArrow ? math.max(th, r * 0.14) : th;
       grid.line(
         pos + moving * r,
         pos + moving * (-0.1 * r) + side * (0.8 * r),
