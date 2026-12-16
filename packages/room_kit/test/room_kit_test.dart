@@ -308,6 +308,7 @@ void main() {
             moneyObjects.length -
             cookieObjects.length -
             cheeseObjects.length -
+            candyObjects.length -
             bakeryObjects.length -
             tobaccoObjects.length -
             sodaObjects.length -

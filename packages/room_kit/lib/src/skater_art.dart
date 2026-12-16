@@ -24,6 +24,7 @@ import 'audio_art.dart' show audioTextures;
 import 'money_art.dart' show moneyTextures;
 import 'cookie_art.dart' show cookieTextures;
 import 'cheese_art.dart' show cheeseTextures;
+import 'candy_art.dart' show candyTextures;
 import 'bakery_art.dart' show bakeryTextures;
 import 'nature_art.dart' show natureTextures;
 import 'tobacco_art.dart' show tobaccoTextures;
@@ -359,6 +360,8 @@ final Map<String, RoomTexture> roomTextures = {
   ...cookieTextures,
   // The cheeses' pictures (cheese_art.dart).
   ...cheeseTextures,
+  // The candy's and ice cream's pictures (candy_art.dart).
+  ...candyTextures,
   // The bakery's pictures (bakery_art.dart).
   ...bakeryTextures,
   // The tobacco's pictures (tobacco_art.dart).
