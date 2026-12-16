@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Room Creator item import DONE (8a2b59e, 83dfd54): Objects > Items grid of saved Item Creator items (any family, mushrooms too), placed/moved/saved/exported with the room (design copied into the room). Tests pass. Open: clip_studio pubspec.lock needs pub get. Terrain editor now STARTS (was queued behind this). Third cast character queued (sequin tracksuit look, ref review/refs/npc/sequin_tracksuit.jpg), same agent after the pin-up.
 - 2026-12-16: New hair style started (owner: "put this guy's hair in the character creator... a hair option type"): bald top, wild winged side tufts, sideburns if they fit the existing system. Opus; ref review/refs/npc/wild_tufts_hair.jpg.
 - 2026-12-16: Owner: prints stay the same as the rest of the shirt (smooth in the clean look; no change). Clean-look work closed.
 - 2026-12-16: Crisp faces in the clean look DONE (ec1dda2, Surface.crisp). Asked owner: prints crisp only (needs own print texture, after cast agent) or all clothes crisp?
