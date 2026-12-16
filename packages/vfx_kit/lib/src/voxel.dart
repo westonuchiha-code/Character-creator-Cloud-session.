@@ -43,7 +43,7 @@ List<VfxEffect> voxelBatch(int n) => n == 0
     : voxelBattleRest.skip((n - 1) * 12).take(12).toList();
 
 /// How many batches after magic have been checked.
-const voxelBatchesDone = 3;
+const voxelBatchesDone = 4;
 
 /// The effects that have voxel versions (checked on review sheets).
 List<VfxEffect> get voxelEffects => [
@@ -70,7 +70,14 @@ enum VoxelLift {
 
 /// A per-effect change to the automatic lifting.
 class VoxelHint {
-  const VoxelHint({this.lifts = const {}, this.cellScale = 1});
+  const VoxelHint({
+    this.lifts = const {},
+    this.cellScale = 1,
+    this.bubbles = false,
+  });
+
+  /// Ring sprites are bubbles: hollow balls.
+  final bool bubbles;
 
   /// Lift by emitter index.
   final Map<int, VoxelLift> lifts;
@@ -82,6 +89,7 @@ class VoxelHint {
 /// Tuning for effects the automatic lift does not suit.
 const voxelHints = <String, VoxelHint>{
   // The ring and its sparks lie on the ground.
+  'poison_bubbles': VoxelHint(bubbles: true),
   'magic_ring': VoxelHint(lifts: {0: VoxelLift.ground, 1: VoxelLift.ground}),
 };
 
@@ -94,6 +102,8 @@ VoxelLift voxelLift(VfxEffect fx, int i) {
       (e.shape == EmitterShape.ring || e.shape == EmitterShape.circle)) {
     return VoxelLift.ground;
   }
+  // Letters face the camera, as written.
+  if (e.sprite == SpriteShape.letterZ) return VoxelLift.planar;
   if (e.orbit != 0 || e.drift != 0) return VoxelLift.planar;
   if (fx.aimDegrees != null) return VoxelLift.aim;
   return VoxelLift.revolve;
@@ -236,6 +246,27 @@ class _Grid {
     }
   }
 
+  /// A hollow ball of radius [rad], [th] thick.
+  void shell(_V c, double rad, double th) {
+    final n = ((rad + th) / cell).ceil();
+    final ci = (c.x / cell).round(),
+        cj = (c.y / cell).round(),
+        ck = (c.z / cell).round();
+    for (var di = -n; di <= n; di++) {
+      for (var dj = -n; dj <= n; dj++) {
+        for (var dk = -n; dk <= n; dk++) {
+          final x = (ci + di) * cell - c.x,
+              y = (cj + dj) * cell - c.y,
+              z = (ck + dk) * cell - c.z;
+          final d = math.sqrt(x * x + y * y + z * z);
+          if ((d - rad).abs() <= math.max(th, cell * 0.55)) {
+            put(ci + di, cj + dj, ck + dk);
+          }
+        }
+      }
+    }
+  }
+
   /// A filled disc facing [nrm].
   void disc(_V c, _V nrm, double rad) {
     final (u, v) = _across(nrm);
@@ -345,6 +376,8 @@ void _stamp(_Grid grid, VfxEffect fx, FxParticle p, VoxelLift lift) {
       }
     case SpriteShape.streak:
       grid.line(pos, pos - moving * r, th, th);
+    case SpriteShape.ring when voxelHints[fx.name]?.bubbles ?? false:
+      grid.shell(pos, r, th);
     case SpriteShape.ring when lift == VoxelLift.ground:
       grid.ring(pos, const _V(1, 0, 0), const _V(0, 0, 1), r, th);
     case SpriteShape.ring:
