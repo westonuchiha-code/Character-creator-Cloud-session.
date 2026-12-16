@@ -510,13 +510,14 @@ alone). The Locker gets the model tagged `car` and its body.
 ## Monsters: `<name>.glb`
 
 The Monster Creator (Start menu) exports the monster (package
-`monster_kit`: a spider or a bat, each on its own skeleton; the Monster
+`monster_kit`: a spider, a bat or a rat, each on its own skeleton; the Monster
 row on the first page picks which) as one skinned .glb with every move. Written by monster_kit's `exportMonsterGlb`;
 checked on every ready-made spider and every leg count, PS1 and Clean
 (`packages/monster_kit/test/glb_export_test.dart`: size and bounds
 against the file's own triangles, joints, attach points and clips by
 name, the design read back, engine3d reads it with every clip; bats:
-`packages/monster_kit/test/bat_test.dart`).
+`packages/monster_kit/test/bat_test.dart`; rats:
+`packages/monster_kit/test/rat_test.dart`).
 
 | What | Value |
 |------|-------|
@@ -540,7 +541,18 @@ name, the design read back, engine3d reads it with every clip; bats:
 | Clips | `idle` (hanging upside-down from a perch at `game.hangHeight`: its feet at the top), `hover`, `battleIdle`, `fly`, `glide`, `crawl` (on its wrists and feet, on the ground), `attack` (a bite: `hit` at `mouth`), `castMagic` (a screech, sonar rings: `cast` at `mouth`), `hit`, `guard` (wings wrapped round), `dodge` (a barrel roll; `rootOffset`), `ko` (falls to the ground), `victory` (a flip); `fly`, `glide` and `crawl` play on the spot with a `rootSpeed` |
 | `game` | `rig` (`bat`), `wingspan`, `height`, `bodyLength`, `flyHeight`, `hangHeight`, `tail`, `sizeClass` (`tiny` to `huge` by wingspan), `sheerWings`, `clearTint` |
 
-File extras: `monster`, `kind` (`monster`), `type` (`spider` or `bat`), `rig`,
+**A rat** differs from the spider where this says (the rest is the same):
+
+| What | Value |
+|------|-------|
+| Ground | standing on all fours on Y = 0 at rest, its hips (`body`) over X = Z = 0, nose toward +Z |
+| Nodes | joints `body` (the root, at the hips), `chest` (the back bends between them), `head`, `jaw`, `earL`/`earR`, per side `arm`, `forearm`, `hand` and `thigh`, `shin`, `foot` (+ `L`/`R`), `tail1`-`tail5` |
+| Skin | the torso follows `body` and `chest` (up to 2 joints a vertex), the tail its five joints (up to 2); every other vertex on one joint (weight 1) |
+| Attach points | `mouth`, `head_top` (on `head`), `core` and `back` (on `body`; `back` is on top, for a rider or a load), `tail_tip` (on `tail5`) |
+| Clips | `idle` (sniffing), `battleIdle` (alert), `walk`, `run` (a gallop; kangaroo-legged rats hop on their hind legs), `creep` (cautious, low), `sniff` (rears up to investigate), `rest` (lying down), `happy`, `nervous`, `scared` (frozen upright), `irritated` (tail lashing), `threat` (side-on, back arched), `sick` (hunched), `attack` (a bite: `hit` at `mouth`), `castMagic` (a squeal: `cast` at `mouth`), `hit`, `guard` (curled up), `dodge` (a hop to its left; `rootOffset`), `ko` (keels over on its side), `victory` (hops on its hind legs); `walk`, `run` and `creep` play on the spot with a `rootSpeed`. Every key has the rat on the ground (or off it only while it hops) |
+| `game` | `rig` (`rat`), `bodyLength` (nose to rump), `tailLength`, `height`, `shoulderHeight`, `legs`, `tail`, `coat`, `sizeClass` (`tiny` to `large` by length) |
+
+File extras: `monster`, `kind` (`monster`), `type` (`spider`, `bat` or `rat`), `rig`,
 `look`, `units`, `up`, `forward`, `triangles`, `vertices`, `size`,
 `bounds` (see Size), `textureSize`, `textureSizes` (`monster`),
 `textureFilter`, `vertexColors`, `joints`, `jointParents`,

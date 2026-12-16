@@ -61,7 +61,7 @@ All creators are inside the one app. Open them from the Start menu.
 | Car Creator | Detailed road cars (nine bodies) with tuning parts | `car` | `.glb` |
 | Item Creator | Potions and drinks, keys, coins, gems, books, boxes, spiky balls, orbs, mushrooms | `item` | `.glb` + `.item.json`, inventory icon |
 | Room Creator | Rooms, yards, big spaces and sculpted outdoor land, with furniture, logic and battle settings | `room` | `.glb` (+ the room design) |
-| Monster Creator | Monsters on their own skeleton (spider, bat) | `monster` | `.glb` with moves |
+| Monster Creator | Monsters on their own skeleton (spider, bat, rat) | `monster` | `.glb` with moves |
 | Effects | Battle and magic effects, smoke, status loops, emote bubbles | (pictures) | `.png` sheet + `.vfx.json` |
 | Game UI | Arrows, pointing hands, buttons, button prompts, damage numbers, icons, windows, bars, loading animations | (pictures) | `.png` strip + `.ui.json` |
 | Poster maker | Posters of characters and cars | (picture) | `.png` in the Asset Locker |
@@ -817,7 +817,7 @@ every save. Export: `.glb` and `.png`.
 ## 12. Monster Creator
 
 Makes monsters on their own skeleton, with their own moves. Today the
-creator offers the **spider** and the **bat**. The **Monster** row at the top
+creator offers the **spider**, the **bat** and the **rat**. The **Monster** row at the top
 of each kind's first page switches between them (each starts from its own
 first monster; Undo brings the last one back). Each kind has its own
 categories, pages and moves.
@@ -867,12 +867,44 @@ Camera shots: Whole monster, Side, From above, Face, Tail, Flying room (the
 Moves page: room from the ground up to where it flies). At rest the bat
 flies with its wings spread; the `.glb`'s origin is the ground under it.
 
-### Saving and export (both)
+### Rat
+
+- **Head**: Head (Monster row; head: pointed, blunt, broad, round, cheek
+  pouches; nose: small, button, broad, split; eyes: standard, small, big,
+  bulging; eye look: glossy dark, bright colour, odd-eyed, glowing), Ears &
+  teeth (ears: standard, round, large, tall, small, dumbo; teeth: incisors,
+  hidden, buck, big, overgrown, coloured by the Teeth colour, e.g. orange;
+  whiskers: long, short, wild, droopy, none), Sizes (head, ears, whiskers,
+  teeth).
+- **Body**: Body (build: standard, slender, heavy, round, long; coat:
+  smooth, shaggy, coarse, woolly, rex, double rex, hairless), Markings (self,
+  hooded, capped, berkshire, irish, variegated, dalmatian, roan, blaze,
+  masked, himalayan; fur finish: plain, agouti, silvered), Sizes (length 0.08
+  to 1.2 m, body bulk).
+- **Legs & tail**: Legs (standard, long, short, kangaroo hind legs, digging
+  claws; leg length) and Tail (long, short, thick, tufted tip, bushy, none;
+  look: plain, ringed, pale tip, two-tone; tail length).
+- **Colours**: Colourway (18) and Colours (fur, belly, markings, skin, eyes,
+  teeth, claws, whiskers, inside ears and mouth).
+- **Moves**: idle (sniffing), battle idle (alert), walk, run (kangaroo legs
+  hop), creep, investigate (rears up), relaxed (lying down), happy, nervous,
+  startled, irritated, aggressive (arched back), sick, bite, squeal, hit,
+  guard (curled up), dodge (a hop aside), KO, victory (hops on its hind
+  legs). The preview starts on the idle.
+
+26 ready-made rats (Load): Brown Rat, Roof Rat, Wood Rat, Rice Rat, Pocket
+Gopher, Pocket Mouse, Kangaroo Rat, Kangaroo Mouse, Giant Pouched Rat,
+Woolly Rat, Giant Forest Rat, Giant Ground Rat, Tree Rat, Coypu, Hopping Rat,
+Lab Rat, Hooded Rat, Dumbo Rat, Rex Rat, Hairless Rat, Manx Rat, Dwarf Rat,
+Dalmatian Rat, Blaze Rat, Plague King, Masked Rat.
+
+Camera shots: Whole monster, Side, legs, Markings, Face, Tail, Moving room
+(the Moves page: room to rear up and hop).
+
+### Saving and export (all kinds)
 
 Saving: Asset Locker Presets (kind `monster`). Export: one `.glb` with every
 move.
-
-The **rat** is next; its section will be added here when it is in the app.
 
 ---
 
@@ -1136,7 +1168,7 @@ buffer.
   such.
 
 Being worked on at the time of writing (not described above until they are
-in the app): the rat monster, new cast characters, more battle effects
+in the app): new cast characters, more battle effects
 (and voxel or 3D versions), and skull prints.
 
 ---
