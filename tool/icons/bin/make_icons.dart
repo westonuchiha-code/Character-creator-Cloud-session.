@@ -34,6 +34,40 @@ final icons = <String, Art>{
       c.plot(5, 12, 0xFFC9A227);
     },
   ),
+  'battle_test': (
+    0xFF2E3A6E,
+    (c) {
+      // A sword striking, its hit spark beside it.
+      grid(
+        c,
+        2,
+        2,
+        const [
+          '.........KK.',
+          '........KWWK',
+          '.......KWSWK',
+          'Y.....KWSWK.',
+          '.Y.Y.KWSWK..',
+          '..YOKWSWK...',
+          'YYOKWSWK....',
+          '..KGWWK.....',
+          '.YKGGGK.....',
+          '.KGKBGGK....',
+          'KGK.KB.K....',
+          '.K...K......',
+        ],
+        const {
+          'W': 0xFFF0F4F8,
+          'S': 0xFFA8B8C8,
+          'K': k,
+          'Y': 0xFFFFE07A,
+          'O': 0xFFFF9A3A,
+          'G': 0xFFE0B040,
+          'B': 0xFF7A4A2A,
+        },
+      );
+    },
+  ),
   'chip_cam': (
     0xFF1F7A7A,
     (c) {
