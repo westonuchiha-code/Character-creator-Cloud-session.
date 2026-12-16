@@ -99,13 +99,13 @@ extras `swayChains` (`gltf_export.dart:522`). Extras `joints` lists the 17.
 |------|-------|--------|
 | Rate | baked at 30 fps (extras `animationFps`), plus a key at the very end; linear | `gltf_export.dart:524` |
 | Tracks | every joint's rotation, `hips` translation, fists as `handL`/`handR` scale, `shield_L` rotation | `gltf_export.dart:766`, app EXPORTS.md "Animations" |
-| Name | `<moveId>` or `<moveId>@<loadout>`; a game asks for `move@loadout`, falls back to `move` | `apps/character_creator/lib/src/glb_moves.dart:159,529` |
+| Name | `<moveId>` or `<moveId>@<loadout>`; a game asks for `move@loadout`, falls back to `move` | `apps/character_creator/lib/src/glb_moves.dart:168,524` |
 | Loadouts | `unarmed`, `sword`, `dualSword`, `swordShield`, `vape` | app EXPORTS.md "Animations" |
 | On the spot | clips stay in place; the game moves the root (`rootSpeed`, `rootOffset`, `rootTurnDegrees` in clip extras) | app EXPORTS.md "Root motion" |
 | Clip data | each animation's extras, and again in file extras `clips` and the `.clips.json` sidecar (three.js drops animation extras) | `gltf_export.dart:527`, `glb_design.dart:38` |
 
 The move list (battle and field) is in `apps/character_creator/EXPORTS.md`,
-"The game set".
+"The game set" (and "A fight, clip by clip": the clip for each thing a battle does).
 
 ## 5. Attach points
 

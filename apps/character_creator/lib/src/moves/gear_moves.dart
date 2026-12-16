@@ -103,6 +103,8 @@ const weaponClassOf = <String, WeaponClass>{
   'defendMagic': WeaponClass.staff,
   'heal': WeaponClass.staff,
   'throwItem': WeaponClass.sword,
+  'castChant': WeaponClass.staff,
+  'useItem': WeaponClass.sword,
   'hit': WeaponClass.swordShield,
   'hitHeavy': WeaponClass.swordShield,
   'guard': WeaponClass.swordShield,
@@ -135,6 +137,12 @@ const weaponClassOf = <String, WeaponClass>{
   'dodgeStep': WeaponClass.swordShield,
   'dodgeSlide': WeaponClass.swordShield,
   'summonShimmy': WeaponClass.staff,
+  // Into the fight, out of the line and back, and turning tail.
+  'battleEnter': WeaponClass.swordShield,
+  'stepForward': WeaponClass.swordShield,
+  'stepBack': WeaponClass.swordShield,
+  'flee': WeaponClass.swordShield,
+  'fleeRun': WeaponClass.sword,
   'confused': WeaponClass.sword,
   // Status effects: looping battle idles held in the stance.
   'poisoned': WeaponClass.swordShield,
@@ -170,8 +178,17 @@ const bladeWork = {
 };
 
 /// Moves with both hands on one sword, or the left hand free (to throw
-/// an item): two swords do not play them.
-const twoHanded = {'swordCut', 'swordStance', 'throwItem'};
+/// or hold up an item): two swords do not play them.
+const twoHanded = {'swordCut', 'swordStance', 'throwItem', 'useItem'};
+
+/// Sword moves whose arms two swords play as keyed (each hand its own
+/// swing, as a run's), not the left mirroring the right.
+const _ownArms = {'fleeRun'};
+
+/// Sword moves whose left hand does its own work with a shield strapped
+/// on (holding an item up): the shield arm is held as the guard only at
+/// the start and the end (so it meets the battle idle), as keyed between.
+const _freeShieldHand = {'useItem'};
 
 /// Tagged moves that pass a weapon or a shield through the body or the
 /// head with the smallest gear even as played for a loadout (the
@@ -294,7 +311,9 @@ double gearBigness(WeaponModel w) {
 /// How the largest gear is held out from the body by default (degrees,
 /// at the shoulder: out, away from the body's middle; forward): a blade
 /// (either hand), a shield, a wand.
-const _outBlade = (10.0, 10.0), _outShield = (12.0, 0.0), _outWand = (15.0, 0.0);
+const _outBlade = (10.0, 10.0),
+    _outShield = (12.0, 0.0),
+    _outWand = (15.0, 0.0);
 
 /// The moves (`<id>@<loadout>`) that hold the largest gear their own way
 /// (degrees: the right arm out, forward; the left arm out, forward), found
@@ -325,6 +344,14 @@ const _outFor = <String, (double, double, double, double)>{
   // too, with its cast): further out and back, past the turned head and
   // clear of the chest.
   'defendMagic@vape': (60, -45, 0, 0),
+  // Chanting, the wand hand before the chest: out and forward, clear of
+  // the bowed head.
+  'castChant@vape': (40, 0, 0, 0),
+  // Holding an item up, the shield on that arm: out to the side, so a
+  // tall shield hangs clear of the thigh.
+  'useItem@swordShield': (10, 10, 30, 0),
+  // Running away: the shield out and forward, clear of the knee.
+  'fleeRun@swordShield': (10, 10, 40, 30),
   'gearStance@vape': (75, -45, 0, 0),
 };
 
@@ -375,7 +402,10 @@ Move _heldOut(Move m, Loadout l, double bigRight, double bigLeft) {
     ..multiply(Matrix4.rotationX(e.$1 * r))
     ..multiply(Matrix4.rotationZ(e.$3 * r));
   var turned = m;
-  for (final (deg, to) in [(out, Vector3(side, 0, 0)), (fwd, Vector3(0, 0, 1))]) {
+  for (final (deg, to) in [
+    (out, Vector3(side, 0, 0)),
+    (fwd, Vector3(0, 0, 1)),
+  ]) {
     if (deg == 0) continue;
     final down = turned.transformed3(Vector3(0, -1, 0));
     final axis = down.cross(to);
@@ -404,6 +434,7 @@ Move _variant(Move m, Loadout l, {required bool shield}) {
     case Loadout.dualSword:
       if (m.id == 'guard') return _keyed(m, _crossed);
       if (m.id == 'attack') return _dualCombo(m);
+      if (_ownArms.contains(m.id)) return m;
       if (!weaponClass(m.id).holdsSword || twoHanded.contains(m.id)) return m;
       return _keyed(m, _bothBlades);
     case Loadout.vape:
@@ -422,12 +453,17 @@ Move _variant(Move m, Loadout l, {required bool shield}) {
 Move _withShield(Move m, {required bool shield}) {
   if (!shield || !_shieldArm.contains(m.id)) return m;
   final arm = _armFor[m.id] ?? shieldGuard;
+  final free = _freeShieldHand.contains(m.id);
   return Move(
     m.id,
     m.label,
     m.duration,
     [
-      for (final (t, k) in m.keys) (t, {...k, ...arm, ...?_stanceArm(m, t)}),
+      for (final (t, k) in m.keys)
+        if (free && t > 0 && t < m.duration)
+          (t, k)
+        else
+          (t, {...k, ...arm, ...?_stanceArm(m, t)}),
     ],
     loop: m.loop,
     rig: m.rig,

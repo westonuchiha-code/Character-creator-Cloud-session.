@@ -17,6 +17,9 @@
 //                  berserk (Bounce, Head bang, the high guard)
 //   victory:       Clap overhead, the Dance, Rap (both hands), Rap with a
 //                  mic; the Dance and the rap with a sword
+//   enter, steps:  the stance's feet stepping (into the fight, out of the
+//                  line and back)
+//   flee:          Turn around, quick, then Run glancing back
 //
 // Each move's weapon class is in gear_moves.dart (`weaponClassOf`); the
 // weapon envelope checker (test/gear_envelope_test.dart) keeps the ones
@@ -2126,6 +2129,208 @@ const fieldRoot = <String, String>{
 
 // --------------------------------------------------------------- the set
 
+// ------------------------------------ entering, stepping out, fleeing
+//
+// A fight's comings and goings, in the stance's arms: stepping into the
+// stance, out of the line to act and back, and turning tail to run. A
+// game moves the root ([battleRoot], [battleRootTurn]; glb_moves.dart
+// writes `rootOffset`, `rootTurnDegrees` and `rootSpeed`).
+
+/// [p] without its legs (the stance's upper body, or another's).
+Pose _upperOf(Pose p) => {
+  for (final e in p.entries)
+    if (!_legJoints.contains(e.key)) e.key: e.value,
+};
+
+/// 0 outside [a] to [b] seconds, rising to [h] in the middle (a foot up).
+double Function(double) _hump(double a, double b, double h) => (t) {
+  final u = (t - a) / (b - a);
+  return u <= 0 || u >= 1 ? 0 : h * math.sin(math.pi * u);
+};
+
+/// Into the fight: from standing, the left foot steps ahead and the
+/// right back into the stance, the hips dropping, the guard coming up and
+/// the sword brought round (up and out, then down) to the ready.
+final _battleEnter = () {
+  final (fl, fr) = stanceFeet;
+  const d = 1.3;
+  final zL = _track([(0, 0), (0.15, 0), (0.45, fl), (d, fl)]);
+  final zR = _track([(0, 0), (0.35, 0), (0.65, fr), (d, fr)]);
+  final yL = _hump(0.15, 0.45, 0.05), yR = _hump(0.35, 0.65, 0.04);
+  final low = _track([
+    (0, 0), (0.3, -0.02), (0.7, -0.07), (0.95, -0.04), (d, -0.045), //
+  ]);
+  final ready = _upperOf(_ready);
+  return _bake(
+    'battleEnter',
+    'Into the fight, stepping into the stance (once; sword, shield)',
+    d,
+    loop: false,
+    (t) {
+      final legs = _legs(
+        zL: zL(t),
+        zR: zR(t),
+        yL: yL(t),
+        yR: yR(t),
+        lift: low(t),
+      );
+      final up = _mix(_upperOf(_idleAt(t)), ready, _rise(t, 0.1, 0.8));
+      final swing = math.sin(math.pi * _rise(t, 0.25, 0.95));
+      return _plus(
+        {...up, ...legs},
+        {
+          'upperArmR': (-35 * swing, 0, -20 * swing),
+          'lowerArmR': (-20 * swing, 0, 0),
+        },
+      );
+    },
+  );
+}();
+
+/// A step out of (or back into) the line, [dist] metres (+ ahead) over
+/// [d] seconds, in the stance: the foot on the way's side leads (the
+/// front foot going ahead, the back foot going back), the other follows,
+/// the hips riding low between them; the body leans into it.
+Move _stepOut(String id, String label, double dist, double d) {
+  final (fl, fr) = stanceFeet;
+  final ahead = dist > 0;
+  double Function(double) move(double a, double b) =>
+      (t) => dist * _rise(t, a * d, b * d);
+  final lead = move(0.08, 0.5), trail = move(0.38, 0.82);
+  final leadUp = _hump(0.08 * d, 0.5 * d, 0.06);
+  final trailUp = _hump(0.38 * d, 0.82 * d, 0.05);
+  final z = _track([
+    (0, 0),
+    (0.08 * d, 0),
+    (0.5 * d, 0.6 * dist),
+    (0.82 * d, dist),
+    (d, dist),
+  ]);
+  final low = _track([
+    (0, -0.045),
+    (0.3 * d, -0.07),
+    (0.6 * d, -0.065),
+    (0.9 * d, -0.045),
+    (d, -0.045),
+  ]);
+  return _bake(id, label, d, loop: false, (t) {
+    final legs = ahead
+        ? _legs(
+            zL: fl + lead(t),
+            zR: fr + trail(t),
+            yL: leadUp(t),
+            yR: trailUp(t),
+            lift: low(t),
+            z: z(t),
+          )
+        : _legs(
+            zL: fl + trail(t),
+            zR: fr + lead(t),
+            yL: trailUp(t),
+            yR: leadUp(t),
+            lift: low(t),
+            z: z(t),
+          );
+    final lean = (ahead ? 5 : -4) * math.sin(math.pi * (t / d).clamp(0, 1));
+    return _plus(
+      {..._ready, ...legs},
+      {
+        'spine': (lean, 0, 0),
+        'chest': (lean * 0.5, 0, 0),
+        'head': (-lean * 0.6, 0, 0),
+      },
+    );
+  });
+}
+
+final _stepForward = _stepOut(
+  'stepForward',
+  'Step forward out of the line (once; sword, shield; root moves ahead)',
+  0.4,
+  0.8,
+);
+final _stepBack = _stepOut(
+  'stepBack',
+  'Step back into the line (once; sword, shield; root moves back)',
+  -0.4,
+  0.8,
+);
+
+/// Running away (loop): the run, two strides a loop, leaning on and
+/// glancing back over the shoulder once a loop. The sword arm is held,
+/// not swung: the hand before the belly, out to the right, the blade
+/// ahead and a little up (out of the knees' way, never up past the
+/// face), bobbing with the strides.
+final _fleeRun = () {
+  const stride = 0.62;
+  final r = gaitMove('fleeRun', '', stride, runGait);
+  const d = 2 * stride;
+  const carry = <String, (double, double, double)>{
+    'upperArmR': (-30, 0, -22),
+    'lowerArmR': (-30, 0, 0),
+    'handR': (0, 0, 0),
+  };
+  return _bake(
+    'fleeRun',
+    'Running away, glancing back (loop; sword; from Run)',
+    d,
+    (t) {
+      final s = math.sin(math.pi * t / d), g = s * s;
+      final bob = 6 * math.sin(4 * math.pi * t / d);
+      return _plus(_take(_at(r, t), carry, _armsR), {
+        'upperArmR': (bob, 0, 0),
+        'spine': (6, 0, 0),
+        'chest': (2, 18 * g, 0),
+        'neck': (0, 22 * g, 0),
+        'head': (-4 * g, 38 * g, 0),
+      });
+    },
+  );
+}();
+
+/// Fleeing: the feet drawn in from the stance, then turning tail (half a
+/// turn on the spot, quick steps), the arms going from the guard to the
+/// run's and the head looking back at the enemy; [_fleeRun] follows.
+final _flee = () {
+  const collect = 0.2, d = 1.3;
+  final turn = _turn('flee', '', 180, 4, d - collect);
+  final (fl, fr) = stanceFeet;
+  final stance = _legs(zL: fl, zR: fr, lift: -0.045);
+  final ready = _upperOf(_ready);
+  final run0 = _upperOf(_at(_fleeRun, 0));
+  return _bake(
+    'flee',
+    'Flee, turning tail (once; sword, shield; root turns)',
+    d,
+    loop: false,
+    (t) {
+      final p = _at(turn, math.max(0, t - collect));
+      final legs = _mix(stance, {
+        for (final j in _legJoints) j: p[j] ?? _zero,
+      }, _rise(t, 0, collect));
+      final up = _mix(ready, run0, _rise(t, 0.15, 1.0));
+      final look = 30 * math.sin(math.pi * _rise(t, 0.5, d));
+      return _plus(
+        {...up, ...legs},
+        {'head': (0, look, 0), 'neck': (0, look * 0.5, 0)},
+      );
+    },
+  );
+}();
+
+/// How a battle move moves the root (as [fieldRoot]; glb_moves.dart
+/// writes the numbers): the steps and the turn tail move the body, the
+/// root follows at the end; the run away is a loop on the spot.
+const battleRoot = <String, String>{
+  'stepForward': 'end',
+  'stepBack': 'end',
+  'flee': 'end',
+  'fleeRun': 'speed',
+};
+
+/// The turn a battle move ends on (degrees, + to the left).
+const battleRootTurn = <String, double>{'flee': 180};
+
 /// The remixed battle moves, by what the game uses them for.
 final remixIdle = <Move>[_idleRap, _idleBounce, _idleScratch, _idleTwoStep];
 final remixDamage = <Move>[_hurt];
@@ -2141,6 +2346,13 @@ final remixStatus = <Move>[
   _petrified,
   _berserk,
 ];
+final remixBattleMove = <Move>[
+  _battleEnter,
+  _stepForward,
+  _stepBack,
+  _flee,
+  _fleeRun,
+];
 final remixVictory = <Move>[
   _victoryClap,
   _victoryDance,
@@ -2153,6 +2365,7 @@ final remixVictory = <Move>[
 /// Every remixed move, as played.
 final remixMoves = <Move>[
   ...remixIdle,
+  ...remixBattleMove,
   ...remixDamage,
   ...remixKnockedBack,
   ...remixDodge,

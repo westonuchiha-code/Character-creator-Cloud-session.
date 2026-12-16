@@ -570,7 +570,10 @@ class CharacterStageState extends State<CharacterStage>
           base.id != gearStanceId &&
           !gearSafe(base.id, _carried().loadout),
     );
-    _holdPotion(potionMoves.contains(base.id));
+    _holdPotion(
+      potionMoves.contains(base.id) || potionLeftMoves.contains(base.id),
+      left: potionLeftMoves.contains(base.id),
+    );
     final m = _stowed ? base : _withGear(base);
     final clip = buildClip(m, rig);
     final anim = _anim ?? (_anim = Animator({}));
@@ -598,11 +601,12 @@ class CharacterStageState extends State<CharacterStage>
   /// The potion bottle of a drinking move (potion_prop.dart).
   final Node _potion = potionBottle();
 
-  /// Puts the potion bottle in the right hand, or takes it away.
-  void _holdPotion(bool hold) {
+  /// Puts the potion bottle in the right hand (or the [left]), or takes
+  /// it away.
+  void _holdPotion(bool hold, {bool left = false}) {
     final c = _char;
     if (c == null) return;
-    hold ? holdPotion(c, _potion) : dropPotion(c, _potion);
+    hold ? holdPotion(c, _potion, left: left) : dropPotion(c, _potion);
   }
 
   /// What is carried, as the moves see it: the loadout, and how

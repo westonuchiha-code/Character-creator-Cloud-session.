@@ -175,11 +175,13 @@ List<(String, List<Move>)> get moveGroups {
     (
       'attack and magic',
       [
-        'attack', 'special', 'castMagic', 'throwItem', 'defendMagic', 'heal',
+        'attack', 'special', 'castMagic', 'castChant', 'throwItem', //
+        'useItem', 'defendMagic', 'heal',
         // (vape magic: offered with a vape wand held)
         ...vapeTiming.keys,
       ],
     ),
+    ('enter, step out and flee', ids(remixBattleMove)),
     ('damage', ['hit', 'hitHeavy', ...ids(remixDamage)]),
     ('knocked back', ids(remixKnockedBack)),
     ('guard and dodge', ['guard', ...ids(remixDodge)]),

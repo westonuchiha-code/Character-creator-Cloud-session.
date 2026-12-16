@@ -239,19 +239,22 @@ The game set (`glb_moves.dart`, `gameClips`), by scene and group:
 | Scene | Group | Clips |
 |-------|-------|-------|
 | battle | showcase | `gearStance` |
+| battle | enter | `battleEnter` (from standing into the stance) |
 | battle | idle | `battleIdle`, `battleIdleHigh`, `battleIdleEase`, `idleRap`, `idleBounce`, `idleScratch`, `idleTwoStep`, `swordStance` |
+| battle | step | `stepForward` (out of the line to act), `stepBack` (back into it) |
 | battle | attack | `attack`, `special`, `swordCut`, `punch`, `kick` |
-| battle | magic | `castMagic`, `defendMagic`, `heal`; a vape wand's `vapeCast`, `vapeCastBig`, `vapeHeal` |
-| battle | item | `throwItem` |
+| battle | magic | `castChant` (loop: the charge before a cast), `castMagic`, `defendMagic`, `heal`; a vape wand's `vapeCast`, `vapeCastBig`, `vapeHeal` |
+| battle | item | `useItem` (a potion held up), `throwItem` |
 | battle | damage | `hit`, `hitHeavy`, `hurt` |
 | battle | knockback | `knockedBack` |
 | battle | guard | `guard` |
 | battle | dodge | `dodgeStep`, `dodgeSlide` |
 | battle | summon | `summon`, `summonShimmy`; a vape wand's `vapeSummon` |
-| battle | status | `confused` |
+| battle | status | `confused`, `poisoned`, `dozing`, `lowHealth` (the weak idle at low HP), `stunned`, `petrified`, `berserk` |
 | battle | victory | `victory`, `victoryClap`, `victoryDance`, `victoryDanceSword`, `victoryRap`, `victoryRapSword`, `victoryMic` |
 | battle | limit | `limitOverdrive`, `limitSteelRush`, `limitStarfall`, `limitWildWings` |
 | battle | down | `ko`, `koLying`, `dead`, `revive` |
+| battle | flee | `flee` (turning tail), `fleeRun` (loop: running away) |
 | field | idle | `selectIdle`, `idle`, `idleLong`, `fidget` |
 | field | locomotion | `walk`, `run`, `walkBack`, `runStop` (skid), `push`, `pull` (a block), `strafeLeft`, `strafeRight`, `ladderClimb`, `ladderClimbTop` |
 | field | turn | `turnLeft`, `turnRight`, `turnAround` (on the spot) |
@@ -261,6 +264,47 @@ The game set (`glb_moves.dart`, `gameClips`), by scene and group:
 | field | emote | `taunt`, `angryFists`, `startled`, `shyTwist`, `sad`, `sadKneel` |
 | field | world | `lookAround`, `inspect`, `openChest`, `pickUp`, `leanWall`, `doorOpen`, `doorPull`, `ledgeClimbUp`, `giveItem`, `receiveItem` |
 | field | item | `drinkPotion` |
+
+**A fight, clip by clip** (one clip for each thing a JRPG battle does; the
+`@<loadout>` variant first where there is one):
+
+| A fight needs | Clip | Once / loop |
+|---------------|------|-------------|
+| entering the fight | `battleEnter` | once |
+| waiting for a turn | `battleIdle` (others: `battleIdleHigh`, `battleIdleEase`, the remixed idles) | loop |
+| waiting, low on health | `lowHealth` | loop |
+| stepping out to act, and back | `stepForward`, `stepBack` | once each |
+| attacking: a sword, two swords, a sword and shield | `attack`, `special`, `swordCut` (`attack@dualSword` is the two-blade combo) | once |
+| attacking with bare hands | `punch`, `kick` | once |
+| attacking with a vape wand | `vapeCast`, `vapeCastBig` (`castMagic@vape`) | once |
+| charging a spell | `castChant` | loop |
+| casting | `castMagic`, `heal`, `defendMagic`, `summon` | once |
+| using an item | `useItem` (on self or an ally), `throwItem` (at a target) | once |
+| guarding | `guard` | loop |
+| dodging | `dodgeStep`, `dodgeSlide` | once |
+| being hit | `hit`, `hitHeavy`, `hurt`, `knockedBack` | once |
+| status effects | `poisoned`, `dozing`, `stunned`, `petrified`, `berserk`, `confused` | loop |
+| going down | `ko`, then `koLying` (or `dead`) | once, then loop |
+| getting back up | `revive` | once |
+| winning | `victory` and the other victories | once |
+| running away | `flee`, then `fleeRun` | once, then loop |
+| limit breaks | `limitOverdrive`, `limitSteelRush`, `limitStarfall`, `limitWildWings` | once |
+
+The weapons the Creator makes are swords, shields and vape wands, so
+those are the attacks there are (no staff, axe or bow clips).
+
+**Battle root motion** (`moves/moves_remix.dart`, `battleRoot`), as the
+field moves': `stepForward` and `stepBack` move the body inside the clip
+(the front foot leads going ahead, the back foot going back), and at
+their end the game moves the root by `rootOffset` (`[x, z]`; 0.4 m on
+Juno, scaled with the body); `flee` draws the feet in from the stance
+and turns half round on the spot: at its end the game adds
+`rootTurnDegrees` (180) and `rootOffset`, then plays `fleeRun`, a loop
+on the spot the game moves along +Z at `rootSpeed` (the run's speed).
+`battleEnter` stays on the spot. `useItem` holds the potion in the left
+hand (the right holds the sword): its clip's `props` say `potionLeft` on
+`grip_L` (Props, below). Two swords do not play `useItem` or
+`castChant` (both hands are full), as with `throwItem` and the magic.
 | field | rest | `sit`, `standUp` (from the floor), `sitChair`, `standFromChair`, `kneel`, `crouch`, `squatLow`, `sleep`, `lie`, `getUp` (from lying) |
 
 Juno's game
@@ -681,7 +725,8 @@ controller into `Documents/Character Creator/<name> props/`, with the
 clips still say which prop they show, so a game can use its own.
 `apps/character_creator/lib/src/held_props.dart` (`heldProps`) lists them;
 today: `potion` (`Potion bottle`, type `bottle`, on `grip_R`, held by
-`drinkPotion`). The rap moves (`rapMic`, `victoryMic`) pose a hand at the
+`drinkPotion`) and `potionLeft` (`Potion bottle (left hand)`, the same
+bottle on `grip_L`, held up by the battle's `useItem`). The rap moves (`rapMic`, `victoryMic`) pose a hand at the
 lips but the stage draws no mic, so there is no mic prop yet.
 
 | What | Value |
