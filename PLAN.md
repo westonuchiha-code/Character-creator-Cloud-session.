@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Owner: "leave the glow versions and stuff for now... stick with the 2D versions and the voxel versions". Low-poly and glow effects are OFF the list for now.
 - 2026-12-16: Pushed e7a332f..55f3087 (96 commits; owner yes; no big files, images, stamps or secrets; fast-forward).
 - 2026-12-16: MISTAKE: held all pictures behind the unanswered push question while the owner slept; owner upset. Sent them all (cast 72-74 + hats, slimes, cheese, candy, window tint, voxel samples). Rule clarified in CLAUDE.md.
 - 2026-12-16: Cast agent finished: 2379196, a806464, e5aa71f, 0e2b690 (hats manual). All agents idle. Waiting on owner push answer (~92 commits); all held pictures to send after.
