@@ -254,7 +254,7 @@ The **Origins** page is where you begin.
 - **Origin**: start from a ready-made character: Juno, Kei, Bo, or one of
   nine random "Rookies". Then change anything.
 - **Cast**: ready-made characters, each styled after a soda, a sweet or a
-  big supermarket chain (Cola, Lima, Root, Ginger, Grape and many more; 66
+  big supermarket chain (Cola, Lima, Root, Ginger, Grape and many more; 71
   at the time of writing). Pick one, then change anything.
 - **Randomise everything**.
 
@@ -289,7 +289,9 @@ Pages: **Faces, Eyes, Brows, Nose, Mouth, Beard, Marks, Shape, Mood.**
 - **Mouth**: style, lips and lip colour, and position.
 - **Beard**: style and beard colour.
 - **Marks**: freckles, blush and face paint (up to 6 marks at once: A puts
-  one on or takes it off), with paint and accent colours.
+  one on or takes it off), with paint and accent colours. Face paint
+  includes **white all over** and **dark eyes and hollow cheeks** (the
+  paint colour sets the dark part).
 - **Shape**: jaw, chin, ears showing, ear size.
 - **Mood**: shows the face in any of 84 moods (joy, anger, crying,
   surprise, smug, wink, pout, sleepy and many more), with a **Strength**
@@ -324,6 +326,17 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
   - Some tops are too bulky to show under an open jacket; a note says so.
   - The **clear plastic jacket** has its own **Plastic** tint and a
     **Ready-made** pairing of tint and trims. The top shows through it.
+- Some pieces to know about (each fits every body, adults and children):
+  - **Long coat**: a long coat to below the knee, with lapels; worn open over a top,
+    or buttoned as the top itself.
+  - **Sequin track jacket** and **Sequin track pants**: a sparkly
+    tracksuit.
+  - **Tied flannel**: a flannel shirt worn open and knotted at the waist
+    over a white top, sleeves rolled.
+  - **Short-sleeved button shirts** (plain, or with a pen in the pocket).
+  - **Leather trousers**: slim, shiny leather.
+  - Jerseys and other print tops: a print of only 1 to 3 digits (for
+    example "00") is drawn as a big jersey number.
 
 ### Outfits
 
@@ -335,6 +348,8 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
 - **Hats**, **Glasses**, **Masks**. Glasses and masks share the face, so
   only one at a time.
 - Glasses lenses can be **see-through**: clear plastic or glass, in a tint.
+- Among the pieces: **thick rectangle glasses** (Glasses) and a
+  **headscarf band tied in a bow** (Hats).
 - Each piece has colour rows. "Made of" can switch a part to a clear
   material.
 
@@ -342,7 +357,8 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
 
 Pages: **Neck, Own chains, Ears, Wrists, Rings, Bags, Belts, Hair.**
 
-- **Neck**: ready-made necklace sets.
+- **Neck**: ready-made necklace sets, and a **skinny striped tie** (a
+  button shirt buttons up under it).
 - **Own chains**: build up to 5 layered necklaces of your own, link by
   link: **Chain, Length, Thickness, Metal, Pendant**, and their colours.
   "Take this one off" removes one.
