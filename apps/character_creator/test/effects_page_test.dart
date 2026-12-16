@@ -64,7 +64,11 @@ void main() {
 
     // Start, down to Effects, A.
     await press(PadButton.start);
-    for (var i = 0; i < 30 && find.byType(EffectsPage).evaluate().isEmpty; i++) {
+    for (
+      var i = 0;
+      i < 30 && find.byType(EffectsPage).evaluate().isEmpty;
+      i++
+    ) {
       final c = FocusManager.instance.primaryFocus?.context;
       String? t;
       void look(Element e) {
@@ -115,8 +119,9 @@ void main() {
     await tester.runAsync(page.exportSelected);
     final fx = Directory('${dir.path}/exports/Effects');
     expect(File('${fx.path}/$name.png').lengthSync(), greaterThan(100));
-    final j = jsonDecode(File('${fx.path}/$name.vfx.json').readAsStringSync())
-        as Map<String, Object?>;
+    final j = jsonDecode(
+      File('${fx.path}/$name.vfx.json').readAsStringSync(),
+    ) as Map<String, Object?>;
     expect(j['format'], 'vfx-flipbook/1');
     expect(j['name'], name);
     await tester.pump();
@@ -124,10 +129,9 @@ void main() {
 
     // It is also kept in the Asset Locker (a sprite with its flipbook
     // description), and not added twice.
-    Future<List<AssetInfo>> kept() async =>
-        (await tester.runAsync(
-          () => services.locker.list(type: AssetType.sprite),
-        ))!;
+    Future<List<AssetInfo>> kept() async => (await tester.runAsync(
+      () => services.locker.list(type: AssetType.sprite),
+    ))!;
     var inLocker = await kept();
     expect(inLocker.map((a) => a.name), [name]);
     expect(inLocker.single.tags, contains('effect'));
@@ -174,6 +178,31 @@ void main() {
           ..writeAsBytesSync(png!.buffer.asUint8List());
       });
     }
+
+    // Magic in voxels: Select flips to them, the frames are drawn, and
+    // the export is the .voxel.glb, .vox and sidecar (and a Locker model).
+    page.freezeAt(0.3);
+    await press(PadButton.r1);
+    await press(PadButton.r1);
+    expect(effectGroups[page.group], 'Magic');
+    expect(find.byKey(const Key('viewVoxel')), findsOneWidget);
+    await press(PadButton.select);
+    expect(page.voxel, isTrue);
+    for (var i = 0; i < 40 && !page.loaded; i++) {
+      await real(150);
+    }
+    expect(page.loaded, isTrue);
+    final magic = page.selected.name;
+    await tester.runAsync(page.exportSelected);
+    for (final ext in ['voxel.glb', 'vox', 'voxel.json']) {
+      expect(File('${fx.path}/$magic.$ext').existsSync(), isTrue, reason: ext);
+    }
+    final models = (await tester.runAsync(
+      () => services.locker.list(type: AssetType.model),
+    ))!;
+    expect(models.single.tags, containsAll(['effect', 'voxel']));
+    await press(PadButton.select);
+    expect(page.voxel, isFalse);
 
     await press(PadButton.east);
     await tester.pump(const Duration(milliseconds: 200));
