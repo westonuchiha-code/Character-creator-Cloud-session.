@@ -1,0 +1,735 @@
+/// The slime: its slots, sliders, colours, colourways and ready-made
+/// slimes, for the Monster Creator to list. The range comes from the
+/// owner's photos: cute blobs of every type (an ice cube, a toxic
+/// puddle, a sand pyramid, one carrying a sprout, a moulded jelly with
+/// a cherry), colour-coded blobs, a glowing dome with things floating in
+/// it, a mossy mound with red eyes, amber oozes rising in a wave, a
+/// honeycomb mass, a clear cube with bones in it, drippy upright oozes,
+/// a tentacled one and a black many-eyed one with a fanged maw.
+library;
+
+import '../design.dart';
+import '../registry.dart';
+import 'moves.dart';
+
+String? _insideFits(MonsterDesign d, String option) {
+  if (option == 'none') return null;
+  final finish = d.parts['finish'];
+  return finish == 'solid'
+      ? 'Only a see-through slime shows what is inside it'
+      : null;
+}
+
+final slimeType = MonsterType(
+  id: 'slime',
+  label: 'Slime',
+  showMove: 'idle',
+  picturePose: null,
+  areas: const [
+    MonsterArea('body', 'Body', 'side'),
+    MonsterArea('face', 'Face', 'face'),
+    MonsterArea('extras', 'Tendrils and top', 'full'),
+    MonsterArea('inside', 'Inside', 'side'),
+    MonsterArea('colours', 'Colours', 'full'),
+  ],
+  slots: const [
+    MonsterSlot('shape', 'Shape', [
+      MonsterOption('dome', 'Dome'),
+      MonsterOption('mound', 'Mound'),
+      MonsterOption('puddle', 'Puddle'),
+      MonsterOption('cube', 'Cube'),
+      MonsterOption('pyramid', 'Pyramid'),
+      MonsterOption('jelly', 'Moulded jelly'),
+      MonsterOption('tower', 'Tower'),
+      MonsterOption('crest', 'Wave crest'),
+    ], area: 'body'),
+    MonsterSlot('surface', 'Surface', [
+      MonsterOption('smooth', 'Smooth'),
+      MonsterOption('lumpy', 'Lumpy'),
+      MonsterOption('drippy', 'Drippy'),
+      MonsterOption('bubbly', 'Bubbly'),
+      MonsterOption('honeycomb', 'Honeycomb'),
+      MonsterOption('mossy', 'Mossy'),
+      MonsterOption('spiny', 'Spiny, veined'),
+    ], area: 'body'),
+    MonsterSlot('finish', 'Finish', [
+      MonsterOption('clear', 'Clear jelly'),
+      MonsterOption('cloudy', 'Cloudy'),
+      MonsterOption('glow', 'Glowing'),
+      MonsterOption('solid', 'Solid'),
+    ], area: 'body'),
+    MonsterSlot('base', 'Foot', [
+      MonsterOption('none', 'Plain'),
+      MonsterOption('pool', 'Spreading pool'),
+      MonsterOption('droplets', 'Droplets'),
+    ], area: 'body'),
+    MonsterSlot('eyes', 'Eyes', [
+      MonsterOption('round', 'Round'),
+      MonsterOption('dots', 'Dots'),
+      MonsterOption('sleepy', 'Sleepy'),
+      MonsterOption('angry', 'Angry'),
+      MonsterOption('glow', 'Glowing'),
+      MonsterOption('beady', 'Beady'),
+      MonsterOption('cyclops', 'One big eye'),
+      MonsterOption('many', 'Many eyes'),
+      MonsterOption('stalks', 'On stalks'),
+      MonsterOption('none', 'None'),
+    ], area: 'face'),
+    MonsterSlot('mouth', 'Mouth', [
+      MonsterOption('smile', 'Smile'),
+      MonsterOption('cat', 'Cat mouth'),
+      MonsterOption('small', 'Small, round'),
+      MonsterOption('frown', 'Frown'),
+      MonsterOption('gape', 'Gaping'),
+      MonsterOption('fanged', 'Fanged maw'),
+      MonsterOption('none', 'None'),
+    ], area: 'face'),
+    MonsterSlot('tendrils', 'Tendrils', [
+      MonsterOption('none', 'None'),
+      MonsterOption('nubs', 'Two nubs'),
+      MonsterOption('arms', 'Two arms'),
+      MonsterOption('tentacles', 'Four tentacles'),
+      MonsterOption('many', 'Six tentacles'),
+    ], area: 'extras'),
+    MonsterSlot('top', 'On top', [
+      MonsterOption('none', 'Nothing'),
+      MonsterOption('sprout', 'Sprout'),
+      MonsterOption('cherry', 'Cherry'),
+      MonsterOption('snowcap', 'Snow cap'),
+      MonsterOption('feelers', 'Feelers'),
+      MonsterOption('horns', 'Horns'),
+      MonsterOption('spikes', 'Spike ridge'),
+    ], area: 'extras'),
+    MonsterSlot(
+      'inside',
+      'Inside',
+      [
+        MonsterOption('none', 'Nothing'),
+        MonsterOption('bubbles', 'Bubbles'),
+        MonsterOption('nucleus', 'Nucleus'),
+        MonsterOption('bones', 'Bones'),
+        MonsterOption('skull', 'A skull'),
+        MonsterOption('remains', 'Skull and bones'),
+        MonsterOption('coins', 'Coins'),
+        MonsterOption('sword', 'A sword'),
+        MonsterOption('hoard', 'Coins and a sword'),
+      ],
+      area: 'inside',
+      fits: _insideFits,
+    ),
+  ],
+  sliders: const [
+    MonsterSlider(
+      'size',
+      'Size',
+      min: 0.1,
+      max: 3.0,
+      start: 0.5,
+      area: 'body',
+      unit: 'm',
+    ),
+    MonsterSlider(
+      'height',
+      'Height',
+      min: 0.7,
+      max: 1.4,
+      start: 1.0,
+      area: 'body',
+    ),
+    MonsterSlider(
+      'width',
+      'Width',
+      min: 0.7,
+      max: 1.5,
+      start: 1.0,
+      area: 'body',
+    ),
+    MonsterSlider(
+      'face',
+      'Face height',
+      min: 0.35,
+      max: 0.9,
+      start: 0.58,
+      area: 'face',
+    ),
+    MonsterSlider(
+      'eyeSize',
+      'Eye size',
+      min: 0.6,
+      max: 1.7,
+      start: 1.0,
+      area: 'face',
+    ),
+    MonsterSlider(
+      'eyeGap',
+      'Eye spacing',
+      min: 0.6,
+      max: 1.6,
+      start: 1.0,
+      area: 'face',
+    ),
+    MonsterSlider(
+      'mouthSize',
+      'Mouth size',
+      min: 0.6,
+      max: 1.6,
+      start: 1.0,
+      area: 'face',
+    ),
+    MonsterSlider(
+      'tendrilLength',
+      'Tendril length',
+      min: 0.5,
+      max: 1.6,
+      start: 1.0,
+      area: 'extras',
+    ),
+    MonsterSlider(
+      'insideSize',
+      'Size of what is inside',
+      min: 0.6,
+      max: 1.3,
+      start: 1.0,
+      area: 'inside',
+    ),
+  ],
+  channels: const [
+    MonsterChannel('jelly', 'Jelly', 0xFF58D068, [
+      0xFF58D068, 0xFF8A4AE0, 0xFFF06A2A, 0xFFA8F0E8, 0xFFF0A020, //
+      0xFF2A2830, 0xFFC8F020, 0xFFF890C8, 0xFF2A3A9A, 0xFF20F0D0,
+    ], area: 'colours'),
+    MonsterChannel('deep', 'Deep colour', 0xFF1E6A48, [
+      0xFF1E6A48, 0xFF2A1060, 0xFF8A1A20, 0xFF3A8AB0, 0xFF8A4A10, //
+      0xFF0A0A10, 0xFF4A6A10, 0xFFC83A88, 0xFF0A1040, 0xFFF0A020,
+    ], area: 'colours'),
+    MonsterChannel('eyes', 'Eyes', 0xFF1A1420, [
+      0xFF1A1420, 0xFFE02020, 0xFFF0F040, 0xFF40F0E0, 0xFFFF40C0, //
+      0xFF2A60E0, 0xFFF08A20, 0xFF7AF040, 0xFF8A40E0, 0xFFF4F0E8,
+    ], area: 'colours'),
+    MonsterChannel('mouth', 'Mouth', 0xFF5A1830, [
+      0xFF5A1830, 0xFF2A0A10, 0xFF8A2A6A, 0xFF1A3A2A, 0xFFC84A3A, //
+      0xFF3A1A5A, 0xFF6A4A10, 0xFFE06A8A, 0xFF0A0A0A, 0xFF2A4A8A,
+    ], area: 'colours'),
+    MonsterChannel('teeth', 'Teeth and fangs', 0xFFF0EAD8, [
+      0xFFF0EAD8, 0xFFE8D890, 0xFFB8F0C8, 0xFFF8F8F8, 0xFFE0C8F0, //
+      0xFF9AE040, 0xFFF0C040, 0xFFC8C0B0, 0xFFF08A8A, 0xFF60F0E0,
+    ], area: 'colours'),
+    MonsterChannel('bone', 'Bones', 0xFFE8DCC0, [
+      0xFFE8DCC0, 0xFFF4F0E8, 0xFFC8B088, 0xFFB8C8A0, 0xFFE8C8D8, //
+      0xFF8A7A6A, 0xFFD0E0F0, 0xFFF0D890, 0xFF6A6A70, 0xFFC0F0E0,
+    ], area: 'colours'),
+    MonsterChannel('gold', 'Gold', 0xFFE8B830, [
+      0xFFE8B830, 0xFFC8C8D0, 0xFFC87A3A, 0xFFF0D870, 0xFF9AE0C8, //
+      0xFFE87AB0, 0xFF6A6A78, 0xFFB0F040, 0xFF8A60E0, 0xFFF0F0F0,
+    ], area: 'colours'),
+    MonsterChannel('steel', 'Steel', 0xFFB8C4D0, [
+      0xFFB8C4D0, 0xFF8A8A90, 0xFFD8B8A0, 0xFF6A8AB0, 0xFFE0E8F0, //
+      0xFF3A3A44, 0xFFC0A0E0, 0xFF90C8B0, 0xFFE8C860, 0xFFB06A4A,
+    ], area: 'colours'),
+    MonsterChannel('top', 'Topping', 0xFF60B040, [
+      0xFF60B040, 0xFFE02040, 0xFFF4F8FF, 0xFFE8C880, 0xFF3A2A2A, //
+      0xFFF0A0C8, 0xFF40E0F0, 0xFFF08A20, 0xFF8A4AE0, 0xFFC8F020,
+    ], area: 'colours'),
+  ],
+  colorways: _colorways,
+  start: slimeStart,
+  presets: slimePresets,
+  moves: [for (final m in slimeMoves) MonsterMoveInfo(m.id, m.label)],
+);
+
+MonsterColorway _way(
+  String label, {
+  required int jelly,
+  required int deep,
+  required int eyes,
+  required int mouth,
+  int teeth = 0xFFF0EAD8,
+  int bone = 0xFFE8DCC0,
+  int gold = 0xFFE8B830,
+  int steel = 0xFFB8C4D0,
+  required int top,
+}) => MonsterColorway(label, {
+  'jelly': jelly,
+  'deep': deep,
+  'eyes': eyes,
+  'mouth': mouth,
+  'teeth': teeth,
+  'bone': bone,
+  'gold': gold,
+  'steel': steel,
+  'top': top,
+});
+
+/// Colourways: one plain green jelly, the rest bolder pairings.
+final _colorways = <MonsterColorway>[
+  _way(
+    'Lime Jelly',
+    jelly: 0xFF58D068,
+    deep: 0xFF1E6A48,
+    eyes: 0xFF1A1420,
+    mouth: 0xFF5A1830,
+    top: 0xFF60B040,
+  ),
+  _way(
+    'Grape Soda',
+    jelly: 0xFF8A4AE0,
+    deep: 0xFF2A1060,
+    eyes: 0xFFF0F040,
+    mouth: 0xFF1A0A30,
+    teeth: 0xFFE8F0A0,
+    gold: 0xFFF0D870,
+    top: 0xFFC8F020,
+  ),
+  _way(
+    'Blood Orange',
+    jelly: 0xFFF06A2A,
+    deep: 0xFF8A1A20,
+    eyes: 0xFF1A0A0A,
+    mouth: 0xFF3A0A10,
+    bone: 0xFFF4F0E8,
+    top: 0xFF3A2A2A,
+  ),
+  _way(
+    'Glacier Mint',
+    jelly: 0xFFA8F0E8,
+    deep: 0xFF3A8AB0,
+    eyes: 0xFF2A60E0,
+    mouth: 0xFF2A4A8A,
+    steel: 0xFFE0E8F0,
+    top: 0xFFF4F8FF,
+  ),
+  _way(
+    'Amber Honey',
+    jelly: 0xFFF0A020,
+    deep: 0xFF8A4A10,
+    eyes: 0xFF3A1A0A,
+    mouth: 0xFF6A2A10,
+    bone: 0xFFC8B088,
+    gold: 0xFFF0D870,
+    top: 0xFF3A2A2A,
+  ),
+  _way(
+    'Tar Pit',
+    jelly: 0xFF2A2830,
+    deep: 0xFF0A0A10,
+    eyes: 0xFFE02020,
+    mouth: 0xFF0A0A0A,
+    teeth: 0xFF9AE040,
+    bone: 0xFF8A7A6A,
+    steel: 0xFF6A8AB0,
+    top: 0xFF8A4AE0,
+  ),
+  _way(
+    'Toxic Waste',
+    jelly: 0xFFC8F020,
+    deep: 0xFF4A6A10,
+    eyes: 0xFFFF40C0,
+    mouth: 0xFF3A1A5A,
+    teeth: 0xFFE0C8F0,
+    top: 0xFFFF40C0,
+  ),
+  _way(
+    'Bubblegum',
+    jelly: 0xFFF890C8,
+    deep: 0xFFC83A88,
+    eyes: 0xFF2A1A3A,
+    mouth: 0xFF8A2A6A,
+    gold: 0xFF9AE0C8,
+    top: 0xFFE02040,
+  ),
+  _way(
+    'Midnight Ink',
+    jelly: 0xFF2A3A9A,
+    deep: 0xFF0A1040,
+    eyes: 0xFF40F0E0,
+    mouth: 0xFF0A0A1A,
+    teeth: 0xFF60F0E0,
+    bone: 0xFFD0E0F0,
+    top: 0xFF40E0F0,
+  ),
+  _way(
+    'Lava Lamp',
+    jelly: 0xFFFF4A70,
+    deep: 0xFFF0A020,
+    eyes: 0xFF2A0A30,
+    mouth: 0xFF6A1030,
+    gold: 0xFFC8C8D0,
+    top: 0xFF8A4AE0,
+  ),
+  _way(
+    'Sea Glass',
+    jelly: 0xFF6AB8A0,
+    deep: 0xFF2A5A6A,
+    eyes: 0xFF1A2A2A,
+    mouth: 0xFF1A3A2A,
+    bone: 0xFFB8C8A0,
+    top: 0xFF7AD040,
+  ),
+  _way(
+    'Swamp Moss',
+    jelly: 0xFF5A7A30,
+    deep: 0xFF2A3A18,
+    eyes: 0xFFE02020,
+    mouth: 0xFF1A1A0A,
+    teeth: 0xFFE8D890,
+    top: 0xFF3A2A2A,
+  ),
+  _way(
+    'Pumpkin Spice',
+    jelly: 0xFFE87820,
+    deep: 0xFF6A2A10,
+    eyes: 0xFF1A0A0A,
+    mouth: 0xFF3A1008,
+    top: 0xFF60B040,
+  ),
+  _way(
+    'Ghost Milk',
+    jelly: 0xFFE8F0F0,
+    deep: 0xFF9AA8C8,
+    eyes: 0xFF3A2A5A,
+    mouth: 0xFF5A4A7A,
+    steel: 0xFF4A4A58,
+    top: 0xFFF0A0C8,
+  ),
+  _way(
+    'Cherry Cola',
+    jelly: 0xFF8A1A2A,
+    deep: 0xFF3A0A10,
+    eyes: 0xFFF0C040,
+    mouth: 0xFF1A0408,
+    teeth: 0xFFF8F8F8,
+    top: 0xFFE02040,
+  ),
+  _way(
+    'Neon Teal',
+    jelly: 0xFF20F0D0,
+    deep: 0xFF1A40A0,
+    eyes: 0xFFFF40C0,
+    mouth: 0xFF0A1A4A,
+    gold: 0xFFE87AB0,
+    top: 0xFFF08A20,
+  ),
+  _way(
+    'Sunset Duo',
+    jelly: 0xFFF8C840,
+    deep: 0xFFE04A8A,
+    eyes: 0xFF2A0A3A,
+    mouth: 0xFF8A1A4A,
+    top: 0xFF8A4AE0,
+  ),
+  _way(
+    'Rust Ooze',
+    jelly: 0xFFB85A2A,
+    deep: 0xFF3A2A2A,
+    eyes: 0xFFF0F040,
+    mouth: 0xFF1A0A0A,
+    bone: 0xFF6A6A70,
+    steel: 0xFFB06A4A,
+    top: 0xFF40E0F0,
+  ),
+  _way(
+    'Acid Pool',
+    jelly: 0xFFB0E020,
+    deep: 0xFF3A5A10,
+    eyes: 0xFF1A0A2A,
+    mouth: 0xFF2A0A1A,
+    teeth: 0xFFF0E890,
+    top: 0xFFFF40C0,
+  ),
+  _way(
+    'Dune',
+    jelly: 0xFFE8C880,
+    deep: 0xFFA07840,
+    eyes: 0xFF2A1A10,
+    mouth: 0xFF6A3A1A,
+    top: 0xFF60B040,
+  ),
+];
+
+MonsterColorway slimeColorway(String label) =>
+    _colorways.firstWhere((c) => c.label == label);
+
+/// A new slime: a plain green blob.
+const slimeStart = MonsterDesign(
+  type: 'slime',
+  name: 'Slime',
+  parts: {
+    'shape': 'dome',
+    'surface': 'smooth',
+    'finish': 'clear',
+    'base': 'none',
+    'eyes': 'round',
+    'mouth': 'smile',
+    'tendrils': 'none',
+    'top': 'none',
+    'inside': 'none',
+  },
+);
+
+MonsterDesign _preset(
+  String name,
+  String colorway,
+  Map<String, String> parts, [
+  Map<String, double> sizes = const {},
+]) {
+  final base = slimeColorway(colorway).applyTo(slimeStart);
+  return base.copyWith(
+    name: name,
+    parts: {...base.parts, ...parts},
+    sizes: sizes,
+  );
+}
+
+/// Ready-made slimes, from cute blobs to horror oozes: each a different
+/// build, so the range shows.
+final slimePresets = <MonsterDesign>[
+  _preset('Green Blob', 'Lime Jelly', {}, {'size': 0.4}),
+  _preset(
+    'Ice Cube',
+    'Glacier Mint',
+    {'shape': 'cube', 'top': 'snowcap', 'mouth': 'small', 'eyes': 'dots'},
+    {'size': 0.35},
+  ),
+  _preset(
+    'Toxic Puddle',
+    'Acid Pool',
+    {
+      'shape': 'puddle',
+      'surface': 'bubbly',
+      'base': 'pool',
+
+      'mouth': 'frown',
+      'inside': 'bubbles',
+    },
+    {'size': 0.6, 'face': 0.6, 'eyeSize': 1.7, 'mouthSize': 1.4},
+  ),
+  _preset(
+    'Sand Pyramid',
+    'Dune',
+    {
+      'shape': 'pyramid',
+      'surface': 'lumpy',
+      'finish': 'solid',
+      'eyes': 'sleepy',
+      'mouth': 'cat',
+    },
+    {'size': 0.45},
+  ),
+  _preset(
+    'Sprout Slime',
+    'Sea Glass',
+    {'top': 'sprout', 'mouth': 'cat', 'finish': 'cloudy'},
+    {'size': 0.35, 'height': 1.1},
+  ),
+  _preset(
+    'Cherry Jelly',
+    'Bubblegum',
+    {'shape': 'jelly', 'top': 'cherry', 'mouth': 'small', 'eyes': 'dots'},
+    {'size': 0.35},
+  ),
+  _preset(
+    'Bone Cube',
+    'Sea Glass',
+    {'shape': 'cube', 'eyes': 'none', 'mouth': 'none', 'inside': 'remains'},
+    {'size': 2.4},
+  ),
+  _preset(
+    'Treasure Cube',
+    'Amber Honey',
+    {
+      'shape': 'cube',
+      'eyes': 'none',
+      'mouth': 'none',
+      'inside': 'hoard',
+      'surface': 'lumpy',
+    },
+    {'size': 1.6},
+  ),
+  _preset(
+    'Moss Mound',
+    'Swamp Moss',
+    {
+      'shape': 'mound',
+      'surface': 'mossy',
+      'finish': 'solid',
+      'eyes': 'beady',
+      'mouth': 'frown',
+    },
+    {'size': 1.4, 'eyeSize': 1.3},
+  ),
+  _preset(
+    'Glow Dome',
+    'Toxic Waste',
+    {
+      'finish': 'glow',
+      'eyes': 'glow',
+      'mouth': 'none',
+      'inside': 'nucleus',
+      'base': 'pool',
+    },
+    {'size': 0.9, 'width': 1.2},
+  ),
+  _preset(
+    'Amber Wave',
+    'Amber Honey',
+    {
+      'shape': 'crest',
+      'surface': 'drippy',
+      'finish': 'cloudy',
+      'eyes': 'none',
+      'mouth': 'none',
+      'inside': 'bubbles',
+      'base': 'pool',
+    },
+    {'size': 1.8},
+  ),
+  _preset(
+    'Honeycomb Mass',
+    'Pumpkin Spice',
+    {
+      'shape': 'mound',
+      'surface': 'honeycomb',
+      'finish': 'cloudy',
+      'eyes': 'none',
+      'mouth': 'none',
+      'top': 'spikes',
+    },
+    {'size': 1.5, 'width': 1.4, 'height': 0.75},
+  ),
+  _preset(
+    'Ooze Brute',
+    'Rust Ooze',
+    {
+      'shape': 'tower',
+      'surface': 'drippy',
+      'tendrils': 'arms',
+      'eyes': 'angry',
+      'mouth': 'gape',
+      'base': 'pool',
+    },
+    {'size': 1.3},
+  ),
+  _preset(
+    'Tentacle Ooze',
+    'Toxic Waste',
+    {
+      'shape': 'mound',
+      'surface': 'drippy',
+      'finish': 'glow',
+      'tendrils': 'many',
+      'eyes': 'beady',
+      'mouth': 'gape',
+      'inside': 'skull',
+    },
+    {'size': 2.0},
+  ),
+  _preset(
+    'Tar Maw',
+    'Tar Pit',
+    {
+      'shape': 'tower',
+      'surface': 'drippy',
+      'finish': 'solid',
+      'eyes': 'many',
+      'mouth': 'fanged',
+      'base': 'pool',
+    },
+    {'size': 1.6, 'width': 1.3, 'face': 0.55, 'mouthSize': 1.5},
+  ),
+  _preset(
+    'Sludge Horror',
+    'Midnight Ink',
+    {
+      'shape': 'tower',
+      'surface': 'spiny',
+      'eyes': 'stalks',
+      'mouth': 'fanged',
+      'tendrils': 'tentacles',
+      'inside': 'bones',
+    },
+    {'size': 1.4},
+  ),
+  _preset(
+    'Bubble Buddy',
+    'Grape Soda',
+    {
+      'surface': 'bubbly',
+      'eyes': 'stalks',
+      'mouth': 'cat',
+      'inside': 'bubbles',
+    },
+    {'size': 0.4},
+  ),
+  _preset(
+    'Lava Blob',
+    'Lava Lamp',
+    {
+      'surface': 'lumpy',
+      'finish': 'glow',
+      'eyes': 'angry',
+      'mouth': 'frown',
+      'top': 'horns',
+    },
+    {'size': 0.7},
+  ),
+  _preset(
+    'Cyclops Jelly',
+    'Sunset Duo',
+    {'shape': 'jelly', 'eyes': 'cyclops', 'mouth': 'smile', 'finish': 'cloudy'},
+    {'size': 0.5},
+  ),
+  _preset(
+    'Sword Swallower',
+    'Ghost Milk',
+    {'eyes': 'sleepy', 'mouth': 'small', 'inside': 'sword'},
+    {'size': 0.9, 'width': 1.2},
+  ),
+  _preset(
+    'Bone Puddle',
+    'Blood Orange',
+    {
+      'shape': 'puddle',
+      'eyes': 'many',
+      'mouth': 'none',
+      'inside': 'bones',
+      'base': 'pool',
+    },
+    {'size': 1.4, 'height': 1.4, 'insideSize': 1.3},
+  ),
+  _preset(
+    'Feeler Blob',
+    'Bubblegum',
+    {'top': 'feelers', 'tendrils': 'nubs', 'mouth': 'cat'},
+    {'size': 0.45, 'height': 1.15},
+  ),
+  _preset(
+    'Thorn Jelly',
+    'Cherry Cola',
+    {
+      'surface': 'spiny',
+      'top': 'horns',
+      'eyes': 'angry',
+      'mouth': 'fanged',
+      'inside': 'coins',
+    },
+    {'size': 0.8},
+  ),
+  _preset(
+    'Ghost Ooze',
+    'Ghost Milk',
+    {
+      'shape': 'crest',
+      'finish': 'cloudy',
+      'eyes': 'sleepy',
+      'mouth': 'frown',
+      'base': 'droplets',
+    },
+    {'size': 0.9},
+  ),
+  _preset(
+    'Blue Blob',
+    'Midnight Ink',
+    {'eyes': 'glow', 'mouth': 'small', 'base': 'droplets', 'inside': 'coins'},
+    {'size': 0.5},
+  ),
+];

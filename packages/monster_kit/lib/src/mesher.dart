@@ -29,6 +29,10 @@ class Mesher {
   /// The joint a skinned piece's faces follow when given no weights
   /// (null: the piece is rigid and takes no weights).
   final String? joint;
+
+  /// The weights a skinned piece's faces take when given none (null:
+  /// [joint] alone).
+  Map<String, double>? defaultWeights;
   final _p = <double>[], _n = <double>[], _uv = <double>[];
   final _c = <int>[], _i = <int>[], _s = <double>[];
   final _j = <int>[], _w = <double>[];
@@ -107,7 +111,7 @@ class Mesher {
       _n.addAll([n.x, n.y, n.z]);
       _uv.addAll([uv[i].$1 / texels, uv[i].$2 / texels]);
       _c.add(0xFF000000 | (shade << 16) | (shade << 8) | shade);
-      if (skinned) _weigh(weights?[i]);
+      if (skinned) _weigh(weights?[i] ?? defaultWeights);
     }
     for (var k = 1; k + 1 < pts.length; k++) {
       _i.addAll([first, first + k, first + k + 1]);

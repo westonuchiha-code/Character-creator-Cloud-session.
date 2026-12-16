@@ -1,0 +1,722 @@
+/// A slime's measurements, worked out once from its design: the body's
+/// shape (rings round it from its foot to its top), the face on its
+/// front, the tendrils, what floats inside it and what sits on top, all
+/// as shares of its size, so every part fits every shape and size: a
+/// pocket blob to a room-filling ooze, a puddle to a tower.
+///
+/// Body space: the root joint at the middle of its foot, on the ground,
+/// +Z forward (its face), +Y up, its left +X.
+library;
+
+import 'dart:math' as math;
+
+import 'package:engine3d/engine3d.dart';
+
+import '../design.dart';
+import '../registry.dart';
+
+double _se(double t, double n) => math
+    .pow(math.max(0.0, 1 - math.pow(t.clamp(0.0, 1.0), n)), 1 / n)
+    .toDouble();
+
+double _smooth(double a, double b, double x) {
+  final t = ((x - a) / (b - a)).clamp(0.0, 1.0);
+  return t * t * (3 - 2 * t);
+}
+
+/// A repeatable hash 0..1 of two whole numbers.
+double slimeHash(int x, int y, [int seed = 0]) {
+  var h = x * 374761393 + y * 668265263 + seed * 2147483647;
+  h = (h ^ (h >> 13)) * 1274126177;
+  h = h ^ (h >> 16);
+  return (h & 0xFFFF) / 65535.0;
+}
+
+/// Smooth noise 0..1, wrapping round every [wrap] cells across x.
+double _noise(double x, double y, int seed, int wrap) {
+  final x0 = x.floor(), y0 = y.floor();
+  final fx = x - x0, fy = y - y0;
+  double s(double t) => t * t * (3 - 2 * t);
+  int w(int v) => wrap <= 0 ? v : v % wrap;
+  final a = slimeHash(w(x0), y0, seed), b = slimeHash(w(x0 + 1), y0, seed);
+  final c = slimeHash(w(x0), y0 + 1, seed);
+  final d = slimeHash(w(x0 + 1), y0 + 1, seed);
+  final top = a + (b - a) * s(fx), bot = c + (d - c) * s(fx);
+  return top + (bot - top) * s(fy);
+}
+
+/// One tendril (a pseudopod or tentacle): its three joints and tip at
+/// rest (body space), how thick it is at each, the way out from the body
+/// it leaves by, and the side joint it grows from.
+class SlimeTendril {
+  const SlimeTendril(this.points, this.radii, this.out, this.parent);
+  final List<Vector3> points;
+  final List<double> radii;
+  final Vector3 out;
+  final String parent;
+}
+
+/// One thing floating inside: what ('skull', 'bone', 'coin', 'sword',
+/// 'nucleus', 'bubble'), where (body space), its size and its turn.
+class SlimeThing {
+  const SlimeThing(this.kind, this.at, this.size, this.turn);
+  final String kind;
+  final Vector3 at;
+  final double size;
+  final Quaternion turn;
+}
+
+/// One eye: where (body space), the way it looks, its radius and which
+/// picture it wears.
+class SlimeEye {
+  const SlimeEye(this.at, this.normal, this.radius, {this.second = false});
+  final Vector3 at, normal;
+  final double radius;
+
+  /// The right one of a pair (its picture mirrored).
+  final bool second;
+}
+
+class SlimeSpec {
+  SlimeSpec._(this.design);
+  final MonsterDesign design;
+
+  late final String shape,
+      surface,
+      finish,
+      base,
+      eyeKind,
+      mouth,
+      top,
+      tendrils,
+      inside;
+  late final Map<String, int> colors;
+
+  /// The size (metres): a dome of it is [u] x 0.78 tall.
+  late final double u;
+
+  /// Its height and its radius at the foot (metres, at rest).
+  late final double height, radius;
+
+  /// Ring heights (shares of [height]) its body is built of, bottom up.
+  static const rings = [
+    0.0,
+    0.035,
+    0.1,
+    0.19,
+    0.3,
+    0.42,
+    0.54,
+    0.66,
+    0.77,
+    0.86,
+    0.93,
+    0.98,
+  ];
+
+  /// Facets round each ring (24: a cube's corners and a jelly's flutes
+  /// fall on them).
+  static const around = 24;
+
+  /// The core joint's height, the crown's and the inside things'
+  /// (shares of the height).
+  static const coreT = 0.45, crownT = 0.9, insideT = 0.34;
+
+  /// Where the face is (share of the height) and its scale.
+  late final double faceT, faceU;
+  late final double eyeScale, eyeGap;
+
+  late final List<SlimeEye> eyes;
+
+  /// The mouth: its middle on the surface, the way it faces, its width.
+  late final Vector3 mouthAt, mouthNormal;
+  late final double mouthWidth, mouthT;
+
+  late final List<SlimeTendril> tendrilList;
+  late final List<SlimeThing> things;
+
+  /// The ring's shape: its radius share at [t] (of the foot's radius).
+  late final double Function(double t) _profile;
+
+  /// Its shape round (1 a circle) at angle [a] (0 its front).
+  late final double Function(double a) _round;
+  late final double _lumps;
+  late final double _hK, _rK;
+
+  factory SlimeSpec(MonsterDesign d) {
+    final s = SlimeSpec._(MonsterKit.repair(d));
+    s._build(MonsterKit.of('slime')!);
+    return s;
+  }
+
+  void _build(MonsterType t) {
+    final d = design;
+    String p(String id) => t.slot(id)!.valueIn(d);
+    double z(String id) => t.slider(id)!.valueIn(d);
+    shape = p('shape');
+    surface = p('surface');
+    finish = p('finish');
+    base = p('base');
+    eyeKind = p('eyes');
+    mouth = p('mouth');
+    top = p('top');
+    tendrils = p('tendrils');
+    inside = p('inside');
+    colors = {for (final c in t.channels) c.id: c.valueIn(d)};
+    u = z('size');
+
+    double square(double a, double n) {
+      final c = math.cos(a).abs(), s = math.sin(a).abs();
+      return 1 / math.pow(math.pow(c, n) + math.pow(s, n), 1 / n);
+    }
+
+    switch (shape) {
+      case 'mound':
+        _hK = 1.0;
+        _rK = 0.78;
+        _profile = (t) => _se(t, 1.25);
+        _round = (a) => 1;
+      case 'puddle':
+        _hK = 0.34;
+        _rK = 1.0;
+        _profile = (t) => _se(t, 1.8);
+        _round = (a) => 1 + 0.06 * math.cos(3 * a + 0.7);
+      case 'cube':
+        _hK = 1.0;
+        _rK = 0.5;
+        _profile = (t) => _se(t, 7);
+        _round = (a) => square(a, 7);
+      case 'pyramid':
+        _hK = 1.0;
+        _rK = 0.62;
+        _profile = (t) =>
+            math.pow(1 - t.clamp(0.0, 1.0), 0.9) * (1 + 0.2 * t * (1 - t));
+        _round = (a) => square(a, 6);
+      case 'jelly':
+        _hK = 0.85;
+        _rK = 0.55;
+        _profile = (t) => (1 - 0.22 * t) * _se(t, 6);
+        _round = (a) => 1 + 0.08 * math.cos(6 * a);
+      case 'tower':
+        _hK = 1.35;
+        _rK = 0.42;
+        _profile = (t) =>
+            (0.78 + 0.32 * math.pow(1 - t, 3)) * _se(t, 3.2) / 1.1;
+        _round = (a) => 1;
+      case 'crest':
+        _hK = 1.2;
+        _rK = 0.58;
+        _profile = (t) => _se(t, 2.4) * (1 - 0.3 * t);
+        _round = (a) => 1;
+      default: // dome
+        _hK = 0.78;
+        _rK = 0.6;
+        _profile = (t) => _se(t, 2.1) * (1 + 0.1 * math.sin(math.pi * t));
+        _round = (a) => 1;
+    }
+    _lumps = switch (surface) {
+      'lumpy' => 0.09,
+      'mossy' => 0.06,
+      'honeycomb' => 0.045,
+      'spiny' => 0.03,
+      _ => 0.0,
+    };
+    height = u * _hK * z('height');
+    radius = u * _rK * z('width');
+
+    // The face.
+    // (A puddle's face sits up on its top, where there is room for it.)
+    faceT = shape == 'puddle'
+        ? 0.7 + 0.22 * (z('face') - 0.35) / 0.55
+        : z('face');
+    eyeScale = z('eyeSize');
+    eyeGap = z('eyeGap');
+    final frontR = radiusAt(faceT, 0);
+    faceU = math.min(math.max(height, 0.6 * u) * 0.9, frontR * 1.6);
+    final er = 0.12 * faceU * eyeScale;
+    Vector3 onFront(double t, double arc) {
+      final r = radiusAt(t, 0);
+      return point(t, arc / math.max(r, 1e-6));
+    }
+
+    Vector3 normalAt(double t, double a) => normal(t, a);
+
+    double angleOf(double t, double arc) =>
+        arc / math.max(radiusAt(t, 0), 1e-6);
+
+    final eyesOut = <SlimeEye>[];
+    void pairAt(double t, double arc, double r) {
+      for (final side in [1.0, -1.0]) {
+        final a = angleOf(t, arc) * side;
+        eyesOut.add(SlimeEye(point(t, a), normalAt(t, a), r, second: side < 0));
+      }
+    }
+
+    final gapArc = 0.3 * faceU * eyeGap;
+    switch (eyeKind) {
+      case 'none':
+      case 'stalks':
+        break;
+      case 'cyclops':
+        eyesOut.add(SlimeEye(point(faceT, 0), normalAt(faceT, 0), er * 1.7));
+      case 'beady':
+        pairAt(faceT, gapArc * 0.85, er * 0.55);
+      case 'many':
+        // (Scattered over the front and top, every one a different size;
+        // the same ones every time.)
+        var n = 0;
+        for (var q = 0; n < 11 && q < 60; q++) {
+          final t = 0.3 + 0.62 * slimeHash(q, 1, 77);
+          final a = (slimeHash(q, 2, 77) - 0.5) * 2.6;
+          final r = er * (0.45 + 0.6 * slimeHash(q, 3, 77));
+          final at = point(t, a);
+          if (eyesOut.any((e) => (e.at - at).length < (e.radius + r) * 1.15)) {
+            continue;
+          }
+          // (Clear of the mouth.)
+          if (mouth != 'none' &&
+              (t - (faceT - 0.2)).abs() < 0.12 &&
+              a.abs() < 0.7) {
+            continue;
+          }
+          eyesOut.add(SlimeEye(at, normalAt(t, a), r, second: q.isOdd));
+          n++;
+        }
+      default:
+        pairAt(faceT, gapArc, er);
+    }
+    // (Small enough to stay off the ground when it melts flat.)
+    eyes = [
+      for (final e in eyesOut)
+        SlimeEye(
+          e.at,
+          e.normal,
+          math.max(
+            e.radius * 0.4,
+            math.min(e.radius, e.at.y * 0.4 - 0.01 * height),
+          ),
+          second: e.second,
+        ),
+    ];
+
+    // The mouth, under the eyes.
+    final mouthDrop = (eyeKind == 'cyclops' ? 0.34 : 0.26) * faceU;
+    mouthT = math.max(0.18, faceT - mouthDrop / height);
+    mouthAt = onFront(mouthT, 0);
+    mouthNormal = normalAt(mouthT, 0);
+    final want =
+        faceU *
+        switch (mouth) {
+          'small' => 0.16,
+          'cat' => 0.3,
+          'gape' => 0.4,
+          'fanged' => 0.62,
+          'frown' => 0.5,
+          _ => 0.42,
+        } *
+        z('mouthSize');
+    // (Small enough that, open wide, it stays clear of the ground.)
+    final open = mouth == 'small' || mouth == 'gape' || mouth == 'fanged';
+    final k = open ? mouthHalfShare + 0.45 * 1.2 : 0.2;
+    mouthWidth = math.min(want, (mouthT - 0.08) * height / k);
+
+    // Tendrils.
+    final tl = z('tendrilLength');
+    final out = <SlimeTendril>[];
+    final kinds = <(double, double, double, double, double)>[
+      // (angle, height share, rise, curl a segment, length in u)
+      ...switch (tendrils) {
+        'nubs' => [
+          (math.pi / 2, 0.42, 0.3, 0.2, 0.2),
+          (-math.pi / 2, 0.42, 0.3, 0.2, 0.2),
+        ],
+        'arms' => [
+          (math.pi / 2, 0.45, 0.35, 0.3, 0.55),
+          (-math.pi / 2, 0.45, 0.35, 0.3, 0.55),
+        ],
+        'tentacles' => [
+          (0.75, 0.55, 2.4, 0.6, 0.75),
+          (-0.75, 0.55, 2.4, 0.6, 0.75),
+          (2.3, 0.5, 2.0, 0.65, 0.7),
+          (-2.3, 0.5, 2.0, 0.65, 0.7),
+        ],
+        'many' => [
+          (0.6, 0.5, 2.0, 0.6, 0.7),
+          (-0.6, 0.5, 2.0, 0.6, 0.7),
+          (1.65, 0.62, 3.0, 0.55, 0.8),
+          (-1.65, 0.62, 3.0, 0.55, 0.8),
+          (2.6, 0.45, 1.6, 0.7, 0.65),
+          (-2.6, 0.45, 1.6, 0.7, 0.65),
+        ],
+        _ => const <(double, double, double, double, double)>[],
+      },
+    ];
+    final thick = math.min(
+      math.min(height, radius) * 0.16 + 0.02 * u,
+      height * 0.1,
+    );
+    for (var i = 0; i < 6; i++) {
+      // (Unused ones rest inside the body, so every slime has the same
+      // skeleton.)
+      final used = i < kinds.length;
+      final (a, t0, rise, curl, len) = used
+          ? kinds[i]
+          : (i * math.pi / 3, 0.45, 0.5, 0.3, 0.1);
+      // (High enough on a low body to stay off the ground as it squashes.)
+      final t = math.min(0.8, math.max(t0, thick * 4 / height));
+      final o = Vector3(math.sin(a), 0, math.cos(a));
+      final root = used
+          ? point(t, a) - normalAt(t, a) * (thick * 0.6)
+          : centre(t) + Vector3(0, t * height, 0) + o * (radiusAt(t, a) * 0.2);
+      final seg = (used ? len * tl * u : 0.05 * u) / 3;
+      final pts = [root];
+      var dir = (o + Vector3(0, rise, 0)).normalized();
+      final side = o.cross(Vector3(0, 1, 0)).normalized();
+      for (var k = 0; k < 3; k++) {
+        pts.add(pts.last + dir * seg);
+        // (Curling up and over toward the body.)
+        dir = Quaternion.axisAngle(side, -curl).rotated(dir)..normalize();
+      }
+      final r0 = used ? thick * (tendrils == 'nubs' ? 1.15 : 1.0) : 0.0;
+      // The nearest side joint holds it.
+      final parent = sideNames[(((a / (math.pi / 2)).round() % 4) + 4) % 4];
+      out.add(
+        SlimeTendril(
+          pts,
+          tendrils == 'nubs' || tendrils == 'arms'
+              ? [r0, r0 * 0.95, r0 * 0.9, r0 * 0.85]
+              : [r0, r0 * 0.8, r0 * 0.58, r0 * 0.36],
+          o,
+          parent,
+        ),
+      );
+    }
+    tendrilList = out;
+
+    // What floats inside: within the body at its middle, small enough to
+    // stay inside when it melts flat.
+    final inT = insideT;
+    final inR = math.min(radiusAt(inT, 0), radiusAt(inT, math.pi / 2)) * 0.62;
+    final inH = height * 0.15;
+    final mid = insideAt;
+    final things = <SlimeThing>[];
+    Quaternion turn(double yaw, double pitch, double roll) =>
+        Quaternion.axisAngle(Vector3(0, 1, 0), yaw) *
+        Quaternion.axisAngle(Vector3(1, 0, 0), pitch) *
+        Quaternion.axisAngle(Vector3(0, 0, 1), roll);
+    final ts = z('insideSize');
+    // (Lying flatter in a low body.)
+    final flat = math.min(1.0, height / radius);
+    void skull(Vector3 at, double yaw) => things.add(
+      SlimeThing(
+        'skull',
+        at,
+        math.min(inH * 1.2, inR * 0.6) * ts,
+        turn(yaw, -0.15, 0.1),
+      ),
+    );
+    void bones(int n) {
+      for (var i = 0; i < n; i++) {
+        final a = i * 2.1 + 0.4;
+        things.add(
+          SlimeThing(
+            'bone',
+            mid +
+                Vector3(
+                  math.sin(a) * inR * 0.35,
+                  (slimeHash(i, 5, 3) - 0.6) * inH * 0.9,
+                  math.cos(a) * inR * 0.3,
+                ),
+            math.min(inR * 1.1, height * 0.9) * ts,
+            turn(a * 1.3, 0.25 * flat * (i.isEven ? 1 : -1), 0.15 * flat),
+          ),
+        );
+      }
+    }
+
+    void coins(int n) {
+      for (var i = 0; i < n; i++) {
+        final a = i * 2.39996, rr = inR * 0.75 * math.sqrt((i + 0.5) / n);
+        things.add(
+          SlimeThing(
+            'coin',
+            mid +
+                Vector3(
+                  math.sin(a) * rr,
+                  -inH * 0.75 + inH * 0.5 * slimeHash(i, 9, 4),
+                  math.cos(a) * rr,
+                ),
+            math.min(inR * 0.27, inH * 1.4) * ts,
+            turn(a, 0.5 * (slimeHash(i, 7, 4) - 0.5), 0.6 * slimeHash(i, 8, 4)),
+          ),
+        );
+      }
+    }
+
+    void sword(double yaw) => things.add(
+      SlimeThing(
+        'sword',
+        mid + Vector3(0, inH * 0.1, 0),
+        inR * 2.3 * ts,
+        turn(yaw, 0, math.atan2(inH * 1.2, inR * 1.6)),
+      ),
+    );
+
+    switch (inside) {
+      case 'bubbles':
+        for (var i = 0; i < 9; i++) {
+          final a = i * 2.39996;
+          final rr = inR * 0.85 * math.sqrt((i + 0.5) / 9);
+          things.add(
+            SlimeThing(
+              'bubble',
+              mid +
+                  Vector3(
+                    math.sin(a) * rr,
+                    (slimeHash(i, 2, 6) - 0.5) * 1.6 * inH,
+                    math.cos(a) * rr,
+                  ),
+              math.min(inR, inH * 2.4) * (0.1 + 0.1 * slimeHash(i, 3, 6)) * ts,
+              Quaternion.identity(),
+            ),
+          );
+        }
+      case 'nucleus':
+        things.add(
+          SlimeThing(
+            'nucleus',
+            mid + Vector3(0, inH * 0.3, 0),
+            math.min(inR * 0.6, inH * 1.3) * ts,
+            turn(0.3, 0.2, 0),
+          ),
+        );
+      case 'bones':
+        bones(4);
+      case 'skull':
+        skull(mid + Vector3(0, inH * 0.15, inR * 0.15), 0.35);
+      case 'remains':
+        skull(mid + Vector3(inR * 0.25, inH * 0.15, inR * 0.2), 0.5);
+        bones(3);
+      case 'coins':
+        coins(14);
+      case 'sword':
+        sword(-0.35);
+      case 'hoard':
+        coins(10);
+        sword(-0.5);
+    }
+    // (Each one shrunk, if it must be, until it is well inside.)
+    final fitted = [
+      for (final th in things)
+        () {
+          var size = th.size;
+          for (var i = 0; i < 16; i++) {
+            final t = SlimeThing(th.kind, th.at, size, th.turn);
+            if (thingHull(t).every((p) => contains(p, 0.08))) return t;
+            size *= 0.85;
+          }
+          return SlimeThing(th.kind, th.at, size, th.turn);
+        }(),
+    ];
+    this.things = fitted;
+    var floor = mid.y;
+    for (final th in fitted) {
+      for (final p in thingHull(th)) {
+        floor = math.min(floor, p.y);
+      }
+    }
+    insideDepth = math.max(0.0, floor - 0.03 * height);
+  }
+
+  /// How far what floats inside may sink before it would touch its
+  /// foot (metres).
+  late final double insideDepth;
+
+  /// Points round the outside of [th] (body space), to fit it inside.
+  List<Vector3> thingHull(SlimeThing th) {
+    final z = th.size;
+    final local = switch (th.kind) {
+      'bone' => [
+        for (final x in [-0.6, 0.6])
+          for (final (y, w) in [
+            (0.1, 0.0),
+            (-0.1, 0.0),
+            (0.0, 0.14),
+            (0.0, -0.14),
+          ])
+            Vector3(x, y, w),
+      ],
+      'coin' => [
+        for (var j = 0; j < 8; j++)
+          for (final y in [-0.08, 0.08])
+            Vector3(
+              math.cos(j * math.pi / 4) * 0.5,
+              y,
+              math.sin(j * math.pi / 4) * 0.5,
+            ),
+      ],
+      'sword' => [
+        Vector3(0.5, 0, 0),
+        Vector3(-0.5, 0, 0),
+        Vector3(-0.12, 0, 0.14),
+        Vector3(-0.12, 0, -0.14),
+        Vector3(0.2, 0.08, 0),
+        Vector3(0.2, -0.08, 0),
+      ],
+      _ => [
+        for (final (x, y, w) in [
+          (1.0, 0.0, 0.0), (-1.0, 0.0, 0.0), (0.0, 1.0, 0.0), //
+          (0.0, -1.0, 0.0), (0.0, 0.0, 1.0), (0.0, 0.0, -1.0),
+          (0.6, 0.6, 0.6), (-0.6, -0.6, 0.6), (0.6, -0.6, -0.6),
+          (-0.6, 0.6, -0.6),
+        ])
+          Vector3(x, y, w),
+      ],
+    };
+    return [for (final v in local) th.at + th.turn.rotated(v * z)];
+  }
+
+  /// The ring middle's offset at [t] (a crest leans over its front).
+  Vector3 centre(double t) => shape == 'crest'
+      ? Vector3(0, 0, 0.95 * radius * math.pow(t.clamp(0.0, 1.0), 2.4))
+      : Vector3.zero();
+
+  /// The bumps of its surface (a share of the radius) at [t], angle [a]:
+  /// lumps, cells, drips, kept low round the face so the eyes sit well.
+  double bump(double t, double a) {
+    if (surface == 'smooth' || surface == 'bubbly') return 0;
+    final x = (a / (2 * math.pi) + 0.5) * SlimeSpec.around;
+    double v;
+    if (surface == 'drippy') {
+      // (Runs down the sides, wider at their feet.)
+      v = 0;
+      for (var i = 0; i < 7; i++) {
+        final c = -math.pi + (i + 0.5) * 2 * math.pi / 7 + 0.2;
+        var da = (a - c).abs();
+        if (da > math.pi) da = 2 * math.pi - da;
+        final run = 0.25 + 0.4 * slimeHash(i, 1, 12);
+        v +=
+            0.09 *
+            math.exp(-math.pow(da / 0.14, 2)) *
+            _smooth(run + 0.1, run - 0.15, t);
+      }
+      v -= 0.02;
+    } else if (surface == 'honeycomb') {
+      final cu = x / 2, cv = t * 7;
+      final fu = cu - cu.floor() - 0.5, fv = cv - cv.floor() - 0.5;
+      v = _lumps * (1 - 4 * (fu * fu + fv * fv)) - _lumps * 0.3;
+    } else {
+      v = _lumps * (_noise(x / 3, t * 5, 31, 8) - 0.5) * 2;
+    }
+    if (eyeKind == 'none' && mouth == 'none') return v;
+    final face = math.exp(
+      -math.pow(a / 0.75, 2) - math.pow((t - faceT + 0.1) / 0.28, 2),
+    );
+    return v * (1 - 0.85 * face);
+  }
+
+  /// The body's radius at [t], angle [a] (0 its front, + to its left).
+  double radiusAt(double t, double a) {
+    final base = t <= 0 ? 0.9 : 1.0;
+    return radius * _profile(t) * _round(a) * base * (1 + bump(t, a));
+  }
+
+  /// The body's surface at [t] (share of the height), angle [a].
+  Vector3 point(double t, double a) {
+    final r = radiusAt(t, a);
+    return centre(t) +
+        Vector3(r * math.sin(a), t.clamp(0.0, 1.0) * height, r * math.cos(a));
+  }
+
+  /// The way out of the body's surface at [t], angle [a].
+  Vector3 normal(double t, double a) {
+    const e = 1e-3;
+    final da = point(t, a + e) - point(t, a - e);
+    final dt = point(t + e, a) - point(t - e, a);
+    var n = da.cross(dt);
+    if (n.length < 1e-12) {
+      return Vector3(math.sin(a), 0.3, math.cos(a))..normalize();
+    }
+    n.normalize();
+    // (Outward: away from the ring's middle.)
+    final mid = centre(t) + Vector3(0, t.clamp(0.0, 1.0) * height, 0);
+    if (n.dot(point(t, a) - mid) < 0) n = -n;
+    return n;
+  }
+
+  /// An open mouth's half height (a share of its width).
+  double get mouthHalfShare => switch (mouth) {
+    'small' => 0.36,
+    'fanged' => 0.24,
+    _ => 0.28,
+  };
+
+  /// How far the jaw drops when wide open (metres).
+  double get jawDrop => mouthWidth * 0.45;
+
+  /// Joints at rest (body space).
+  Vector3 get coreJoint => centre(coreT) + Vector3(0, coreT * height, 0);
+  Vector3 get crownJoint => centre(crownT) + Vector3(0, crownT * height, 0);
+  Vector3 get insideAt => centre(insideT) + Vector3(0, insideT * height, 0);
+
+  /// The top of its body (where a topping sits) and the way up there.
+  Vector3 get topAt => centre(1) + Vector3(0, height, 0);
+
+  /// The four side joints (front, left, back, right) at the core's height
+  /// on the surface, and the four rim joints round its foot.
+  static const sideNames = ['sideF', 'sideL', 'sideB', 'sideR'];
+  static const rimNames = ['rimF', 'rimL', 'rimB', 'rimR'];
+  static const sideAngles = [0.0, math.pi / 2, math.pi, -math.pi / 2];
+
+  Vector3 sideJoint(int i) => point(coreT, sideAngles[i]);
+  Vector3 rimJoint(int i) => point(0, sideAngles[i]);
+
+  /// How a point of the body at [t], angle [a] follows the skeleton:
+  /// its foot the rims, its middle the sides, its top the crown, each
+  /// shared between the two nearest ways round.
+  Map<String, double> weightsAt(double t, double a) {
+    final q = (a / (math.pi / 2));
+    final i0 = q.floor();
+    final f = q - i0;
+    final w0 = math.pow(math.cos(f * math.pi / 2), 2).toDouble();
+    final n0 = ((i0 % 4) + 4) % 4, n1 = (n0 + 1) % 4;
+    final out = <String, double>{};
+    void add(String k, double w) {
+      if (w > 1e-5) out[k] = (out[k] ?? 0) + w;
+    }
+
+    final tc = t.clamp(0.0, 1.0);
+    if (tc <= coreT) {
+      final k = tc / coreT;
+      add(rimNames[n0], (1 - k) * w0);
+      add(rimNames[n1], (1 - k) * (1 - w0));
+      add(sideNames[n0], k * w0);
+      add(sideNames[n1], k * (1 - w0));
+    } else {
+      final k = _smooth(coreT, 1.0, tc);
+      add(sideNames[n0], (1 - k) * w0);
+      add(sideNames[n1], (1 - k) * (1 - w0));
+      add('crown', k);
+    }
+    return out;
+  }
+
+  /// The weights of a point [p] (body space) on or near the surface.
+  Map<String, double> weightsOf(Vector3 p) {
+    final t = height <= 0 ? 0.0 : p.y / height;
+    final c = centre(t);
+    final a = math.atan2(p.x - c.x, p.z - c.z);
+    return weightsAt(t, a);
+  }
+
+  /// Whether [p] (body space) is inside the body, [margin] (a share)
+  /// within its surface.
+  bool contains(Vector3 p, [double margin = 0.0]) {
+    final t = p.y / height;
+    if (t <= 0 || t >= 1) return false;
+    final c = centre(t);
+    final dx = p.x - c.x, dz = p.z - c.z;
+    final a = math.atan2(dx, dz);
+    return math.sqrt(dx * dx + dz * dz) < radiusAt(t, a) * (1 - margin);
+  }
+}
