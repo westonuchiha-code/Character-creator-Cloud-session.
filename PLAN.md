@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Mushroom maker DONE (1e09fe8): 16 kinds, cap patterns/undersides/stems/extras, 1-5 together, 10 colourways, 27 presets, under 1000 tris; Item Creator pages Type/Shape/Cap/Underside/Stem/Colour/How many; item_kit 50 pass. Places in rooms via the item import (83dfd54). Asked owner: battle settings = outdoor editor + Room Creator with battle spots/camera/backdrop?
 - 2026-12-16: Skull prints DONE (92da413): 12 prints (4 designs x 3 colourways) on the Prints page, skull snapback (needs its wardrobeParts line: cast agent adds it), 6 skateboard stickers. Car stickers untouched (own set). Research: J!NX, San Diego gamer apparel 1999-2023.
 - 2026-12-16: Stretch (68) and Hush (69) APPROVED ("They both look good"). New part: Long coat (coat_long), every body, 4 colourways.
 - 2026-12-16: Owner's vision for the JRPG (not a job): a battle scene like a 3D party JRPG (party in the field, big monster, lightning spell, command bar, HP list, target name) made with all our art, characters and textures. Ref review/refs/jrpg_vision/01.jpg.
