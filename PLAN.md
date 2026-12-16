@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Owner's vision for the JRPG (not a job): a battle scene like a 3D party JRPG (party in the field, big monster, lightning spell, command bar, HP list, target name) made with all our art, characters and textures. Ref review/refs/jrpg_vision/01.jpg.
 - 2026-12-16: Game UI kit STARTED (owner: "a set of other UI elements that you would want to use in a jrpg or other games... arrows and buttons... numbers for damage... menu navigation icons... pointy hands... a loading arrow"; 10 refs review/refs/game_ui): Opus: arrows, hand cursors, buttons + generic prompts, damage/heal number sets + MISS/CRITICAL/WEAK/GUARD, command/menu/status icons, 9-slice windows, bars, loading spinner; themes; Start-menu "Game UI" page + export.
 - 2026-12-16: Wild tufts hair + Mutton chops DONE (af15402); hair tests pass (its clip/sort numbers recorded as known, like other approved styles).
 - 2026-12-16: User manual STARTED (owner: "a user manual that explains every aspect of the Character Creator and we update it as the Character Creator expands and the other creators expand"): Opus writes apps/character_creator/MANUAL.md from the code. Standing rule in CLAUDE.md: every creator change updates the manual.
