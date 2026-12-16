@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Battle settings DONE: aa85b00 (room_kit battle), 9a72c39 (Battle page, pad case, EXPORTS, MANUAL). Fixes in: closer camera, biggest-size monsters, 1.5 m clear + overlap warning; PS1 hall cracks = general inside-view seams (not battle). Re-rendered sheet sent. Docs handed to game UI agent, then rat agent.
 - 2026-12-16: Cast 72 Hibiscus sheets sent (new: lace V-neck top, floral skater skirt, opaque tights option, low heels, plain side braid; 4 colourways each). Asked fix: floral print reads as blocks, make real dense flowers.
 - 2026-12-16: Owner: "Oozes or slimes could be the next monster on the monster creator" (15 refs review/refs/slimes). Queued on the monster agent after the rat: mix-and-match slime/ooze, cute to horror, see-through with things inside; no copying a famous series' teardrop slime.
 - 2026-12-16: Owner: "More hats for the character creator" (7 photos review/refs/hats2: cone, burger, striped stovepipe, captain cap, mushroom, frog bucket, denim face-flap sun hat, brain visor, striped-band bowler, slouchy leather). Queued on the cast agent after the space-girls pair (same wardrobe files); sheet review/cast/hats2.png.
