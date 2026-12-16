@@ -6,7 +6,8 @@
 //   flutter test tool/vfx_voxel_sheet_test.dart \
 //     --dart-define=OUT=../../review/effects/voxel_magic.png
 //
-// ONLY=name,name draws just those.
+// BATCH=n draws voxel batch n (0, the default: magic; voxelBatch in
+// vfx_kit); ONLY=name,name just those of it.
 // Each effect: its fullest frame big, four moments through its run small.
 // Prints voxels, triangles and build/draw time a frame.
 import 'dart:io';
@@ -29,6 +30,7 @@ const _flutterRoot = String.fromEnvironment(
   defaultValue: '/opt/flutter',
 );
 const _only = String.fromEnvironment('ONLY');
+const _batch = int.fromEnvironment('BATCH');
 const _bg = 0xFF101218;
 const _bw = 360, _bh = 270, _sw = 180, _sh = 135, _g = 6, _label = 26;
 const _fov = 38.0;
@@ -139,7 +141,7 @@ void main() {
     final floor = await checkerTexture(0xFF2A2E36, 0xFF30353E, cells: 2);
     final r = Renderer();
     final effects = [
-      for (final fx in magicEffects)
+      for (final fx in voxelBatch(_batch))
         if (_only.isEmpty || _only.split(',').contains(fx.name)) fx,
     ];
     final cells = <(String, ui.Image, List<ui.Image>)>[];

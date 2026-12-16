@@ -15,7 +15,7 @@ import 'package:vfx_kit/vfx_kit.dart';
 import 'graphics_safety.dart';
 
 /// Names of the library effects that have a voxel version.
-final voxelEffectNames = {for (final fx in magicEffects) fx.name};
+final voxelEffectNames = {for (final fx in voxelEffects) fx.name};
 
 /// The cubes of every frame of [fx] and their merged-face meshes.
 typedef VoxelBake = (List<VoxelFrame>, List<VoxelMesh>);

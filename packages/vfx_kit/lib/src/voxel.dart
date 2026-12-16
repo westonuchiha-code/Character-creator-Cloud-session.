@@ -9,8 +9,46 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'batch3.dart' show batch3Field;
 import 'effect.dart';
+import 'library.dart';
+import 'magic.dart';
 import 'render.dart';
+import 'smoke.dart';
+
+/// Library effects that are not battle effects (field and world: dust,
+/// save points, markers; the smoke family): no voxel versions.
+final _notBattle = {
+  smokePuff.name,
+  for (final fx in smokeEffects) fx.name,
+  for (final fx in batch3Field) fx.name,
+  'quest_marker_bounce',
+  'interact_sparkle',
+  'save_crystal_glow',
+};
+
+/// The battle effects after the magic batch, in library order; they get
+/// voxel versions in batches of 12 ([voxelBatch]).
+List<VfxEffect> get voxelBattleRest => [
+  for (final fx in vfxLibrary)
+    if (!_notBattle.contains(fx.name) &&
+        !magicEffects.any((m) => m.name == fx.name))
+      fx,
+];
+
+/// Voxel batch [n]: 0 is the magic batch, 1.. twelve each of
+/// [voxelBattleRest].
+List<VfxEffect> voxelBatch(int n) => n == 0
+    ? magicEffects
+    : voxelBattleRest.skip((n - 1) * 12).take(12).toList();
+
+/// How many batches after magic have been checked.
+const voxelBatchesDone = 1;
+
+/// The effects that have voxel versions (checked on review sheets).
+List<VfxEffect> get voxelEffects => [
+  for (var n = 0; n <= voxelBatchesDone; n++) ...voxelBatch(n),
+];
 
 /// How an emitter's flat particles get depth.
 enum VoxelLift {
@@ -26,7 +64,7 @@ enum VoxelLift {
   planar,
 
   /// A flattened ring or circle lies on the ground (its squashed height
-  /// becomes depth).
+  /// becomes depth); ring sprites lie flat.
   ground,
 }
 
@@ -42,7 +80,10 @@ class VoxelHint {
 }
 
 /// Tuning for effects the automatic lift does not suit.
-const voxelHints = <String, VoxelHint>{};
+const voxelHints = <String, VoxelHint>{
+  // The ring and its sparks lie on the ground.
+  'magic_ring': VoxelHint(lifts: {0: VoxelLift.ground, 1: VoxelLift.ground}),
+};
 
 /// The lift used for emitter [i] of [fx].
 VoxelLift voxelLift(VfxEffect fx, int i) {
@@ -261,7 +302,7 @@ void _stamp(_Grid grid, VfxEffect fx, FxParticle p, VoxelLift lift) {
       dir2 = (x, y) => _V(x, y, 0);
     case VoxelLift.ground:
       final local = p.spawnY - em.offsetY;
-      pos = _V(p.x, p.y - local, -local / em.flatten);
+      pos = _V(p.x, p.y - local, -local / (em.flatten > 0 ? em.flatten : 1));
       vel = _V(p.vx, p.vy, 0);
       dir2 = (x, y) => _V(x, y, 0);
   }
@@ -296,6 +337,8 @@ void _stamp(_Grid grid, VfxEffect fx, FxParticle p, VoxelLift lift) {
       }
     case SpriteShape.streak:
       grid.line(pos, pos - moving * r, th, th);
+    case SpriteShape.ring when lift == VoxelLift.ground:
+      grid.ring(pos, const _V(1, 0, 0), const _V(0, 0, 1), r, th);
     case SpriteShape.ring:
       grid.ring(pos, along, up.cross(along).length > 0.1 ? up : depth, r, th);
     case SpriteShape.billow:

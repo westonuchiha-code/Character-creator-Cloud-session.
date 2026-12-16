@@ -6,7 +6,7 @@ import 'package:test/test.dart';
 import 'package:vfx_kit/vfx_kit.dart';
 
 /// The effects that have voxel versions so far.
-final _voxelled = magicEffects;
+final _voxelled = voxelEffects;
 
 void main() {
   for (final fx in _voxelled) {
