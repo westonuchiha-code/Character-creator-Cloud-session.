@@ -1081,6 +1081,33 @@ metres), `origin` (the back left point, [x, z]), `lowest`, `highest`,
 `grounds` (the base first) and the triangle split; the heights themselves
 are in `design.terrain`.
 
+### Battle set-up (version 5)
+
+A room or outdoor place can carry a `battle`: where a turn-based
+game's fight happens in it. Only the places; the fight itself is the
+game's.
+
+| Key | Value |
+|-----|-------|
+| `party` | 1-4 spots, each `{x, z}` in room-space metres (the room's middle is 0, 0): where the party stands, in order |
+| `enemies` | 1-6 spots, the same way: where the enemies stand |
+| `camera` | left out: framed to see both sides close up (from behind the party and off to one side, about 17 degrees down, inside the walls indoors). Else `{position: [x, y, z], aim: [x, y, z], fov}`: where it stands, the point it looks at (metres, y up from the floor) and its vertical field of view in degrees |
+| `backdrop` | outdoors: `none`, `hills`, `treeline` or `hillsAndTrees`: the far backdrop round the area (indoors it is kept but not built) |
+
+Each spot stands on the ground under it (a terrain's height). The party
+faces the enemies' middle and the enemies face the party's.
+
+In the .glb:
+
+| Node | What it is |
+|------|------------|
+| `battle_party_<i>`, `battle_enemy_<i>` | empty nodes on the ground at each spot, turned so +Z faces the other side; `extras`: `battle` (`party` / `enemy`), `index`, `facing` ([x, z]) |
+| `battle_camera` | a glTF perspective camera (`yfov` from `fov`), looking down the node's -Z at its aim; `extras`: `battle: camera`, `aim`, `fov`, `framed` (true when it was framed automatically) |
+| `battle_backdrop` | outdoors, unless `none`: one mesh, material `backdrop` (unlit, two-sided, colours in `COLOR_0` already hazed toward the sky): a flat skirt of ground from the area's edge out under it, then rows of tree and hill silhouettes past the area's corners (trees about 12 m past them, hills about 34 m); `extras`: `battle: backdrop`, `backdrop` |
+
+The file extras' `battle` lists the node names: `party`, `enemies`,
+`camera`, and outdoors `backdrop` and `backdropNode`.
+
 ### Room logic (version 2)
 
 **States.** Each thing has a list of states and is in one of them:
@@ -1135,7 +1162,7 @@ File extras: `room`, `kind` (`room`), `look`, `units`, `up`, `forward`, `width`,
 `plan` (the rows, as in the JSON, always), `outline` (the floor's edge as
 closed loops of [x, z] metres, going round as the walls do: a game's
 walkable area and navmesh border), `wallRuns` (each `name`, `wall`,
-`line`, `from`, `to`), `outdoor` (and `fence`, `sky` outdoors; `terrain` when it has one: see Outdoor terrain), `levels`
+`line`, `from`, `to`), `outdoor` (and `fence`, `sky` outdoors; `terrain` when it has one: see Outdoor terrain; `battle` when it has one: see Battle set-up), `levels`
 (`[{level: 0, height: 0}, {level: 1, decks: n}]`), `decks` (as on the
 deck nodes), `triangles`, `vertices`, `textureSize` (the biggest
 picture's side), `textureSizes` (each picture's `[w, h]` by its name),

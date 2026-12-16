@@ -82,6 +82,78 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
   /// Logic is on show.
   bool get logic => category.id == 'logic';
 
+  /// The Battle page is on show (the spots show on the ground).
+  bool get battle => category.id == 'battle';
+
+  /// Moving the battle spots (the Battle page's Move the spots): the
+  /// d-pad moves the cursor, A picks up the spot there or puts the one in
+  /// hand down, B is done; a click or tap does what A does there.
+  bool spotting = false;
+
+  void startSpotting() {
+    if (spotting || ctl.design.battle == null) return;
+    spotting = true;
+    padScopes.add(_spotPad);
+    sfx.play(Blip.select);
+    setState(() {});
+  }
+
+  void stopSpotting() {
+    if (!spotting) return;
+    spotting = false;
+    ctl.dropSpot();
+    padScopes.remove(_spotPad);
+    if (mounted) setState(() {});
+  }
+
+  void _spotPad(PadButton b) {
+    final (up, right) = cam.gridAxes;
+    switch (b) {
+      case PadButton.up:
+        ctl.moveCursor(up.$1, up.$2);
+      case PadButton.down:
+        ctl.moveCursor(-up.$1, -up.$2);
+      case PadButton.right:
+        ctl.moveCursor(right.$1, right.$2);
+      case PadButton.left:
+        ctl.moveCursor(-right.$1, -right.$2);
+      case PadButton.south:
+        sfx.play(ctl.spotAction() ? Blip.select : Blip.error);
+        return;
+      case PadButton.east || PadButton.start:
+        if (ctl.heldSpot != null) {
+          ctl.dropSpot();
+        } else {
+          stopSpotting();
+        }
+        sfx.play(Blip.back);
+        return;
+      default:
+        return;
+    }
+    sfx.play(Blip.move);
+  }
+
+  /// Looks through the battle camera (the Battle page's shot).
+  void lookThroughBattle() {
+    _shot = 0;
+    cam.go('battle');
+    sfx.play(Blip.tab);
+    setState(() {});
+  }
+
+  /// The battle camera where the camera is now.
+  void battleCameraHere() {
+    final c = cam.camera;
+    final f = c.forward;
+    ctl.battleCameraFrom(
+      (c.position.x, c.position.y, c.position.z),
+      (f.x, f.y, f.z),
+      c.fov,
+    );
+    sfx.play(Blip.select);
+  }
+
   /// Pointing at link targets (Logic's Link to): the d-pad moves the
   /// cursor, A links or unlinks what is under it, B is done.
   bool pointing = false;
@@ -497,6 +569,13 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
   /// A click on the room's floor in Logic: pointing, it links or unlinks
   /// what is there; otherwise it picks it.
   void _tapCell(int x, int z) {
+    if (spotting) {
+      ctl
+        ..cursorX = x
+        ..cursorZ = z;
+      sfx.play(ctl.spotAction() ? Blip.select : Blip.error);
+      return;
+    }
     if (shaping) {
       ctl
         ..cursorX = x
@@ -534,6 +613,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     super.initState();
     ctl.addListener(_changed);
     nav.addListener(_redraw);
+    cam.battlePose = () => ctl.battleCamera;
     cam.go(category.shot);
     startInput();
   }
@@ -568,6 +648,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     padScopes.remove(_pointPad);
     padScopes.remove(_shapePad);
     padScopes.remove(_sculptPad);
+    padScopes.remove(_spotPad);
     walk?.dispose();
     stopInput();
     nav.dispose();
@@ -599,6 +680,9 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     onPoint: startPointing,
     onShape: startShaping,
     onSculpt: startSculpting,
+    onSpots: startSpotting,
+    onBattleView: lookThroughBattle,
+    onBattleCameraHere: battleCameraHere,
     ask: _ask,
     items: [
       for (final i in s.items?.items ?? const <GameItemDesign>[])
@@ -678,6 +762,8 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     final n = roomCategories.length;
     stopPointing();
     stopShaping();
+    stopSculpting();
+    stopSpotting();
     nav.closeLayers();
     setState(() => s.category = (i % n + n) % n);
     _syncNav();
@@ -838,6 +924,26 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
   @override
   List<LegendItem> get legendItems {
     if (walk != null) return _walkLegend;
+    if (spotting) {
+      final h = ctl.heldSpot;
+      return [
+        (
+          buttons: const [PadButton.up, PadButton.down],
+          keys: '',
+          label: 'Move',
+        ),
+        (
+          buttons: const [PadButton.south],
+          keys: 'Enter',
+          label: h != null ? 'Put it here' : 'Pick up',
+        ),
+        (
+          buttons: const [PadButton.east],
+          keys: 'Esc',
+          label: h != null ? 'Let go' : 'Done',
+        ),
+      ];
+    }
     if (sculpting) {
       return [
         (
@@ -1284,7 +1390,9 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
                 pointing: pointing,
                 shaping: shaping,
                 sculpting: sculpting,
-                onTapCell: logic || shaping ? _tapCell : null,
+                battle: battle,
+                spotting: spotting,
+                onTapCell: logic || shaping || spotting ? _tapCell : null,
                 onStroke: sculpting
                     ? (x, z, first) {
                         ctl.sculptAt(x, z, stroke: !first);

@@ -188,7 +188,9 @@ class RoomWalk {
       while (_built != design) {
         final d = design;
         final v = await GraphicsSafety.gpuWork(
-          () => instantiateRoom(buildRoomModel(d)),
+          // (Without the battle set-up: its far backdrop stands past the
+          // walk's fog.)
+          () => instantiateRoom(buildRoomModel(d.copyWith(battle: () => null))),
         );
         final old = _view;
         if (old != null) scene.root.children.remove(old.root);

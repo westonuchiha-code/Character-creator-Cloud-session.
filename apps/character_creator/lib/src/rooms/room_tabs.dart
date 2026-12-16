@@ -26,6 +26,9 @@ class RoomCtx {
     this.onPoint,
     this.onShape,
     this.onSculpt,
+    this.onSpots,
+    this.onBattleView,
+    this.onBattleCameraHere,
     this.ask,
     this.items = const [],
     ValueChanged<Map<String, Object?>>? onHoldItem,
@@ -42,6 +45,10 @@ class RoomCtx {
 
   /// Starts sculpting and painting the terrain (the Terrain page).
   final VoidCallback? onSculpt;
+
+  /// The Battle page: moving the spots, looking through the battle
+  /// camera, and making the camera's view the battle camera.
+  final VoidCallback? onSpots, onBattleView, onBattleCameraHere;
   final Future<String?> Function(String title, String initial, int max)? ask;
 
   RoomDesign get d => controller.design;
@@ -111,6 +118,13 @@ final roomCategories = <RoomCategory>[
   ),
   RoomCategory('place', 'Place', Icons.open_with, 'corner', _placeRows),
   RoomCategory('logic', 'Logic', Icons.lightbulb_outline, 'corner', _logicRows),
+  RoomCategory(
+    'battle',
+    'Battle',
+    Icons.groups_outlined,
+    'battle',
+    _battleRows,
+  ),
 ];
 
 /// Metres, short: '3m', '2.5m' (a narrow bar has no room for more).
@@ -1550,6 +1564,109 @@ List<PageRow> _terrainRows(RoomCtx ctx) {
       id: 'dropTerrain',
       icon: Icons.layers_clear_outlined,
       run: (_) => c.dropTerrain(),
+    ),
+  ];
+}
+
+List<PageRow> _battleRows(RoomCtx ctx) {
+  final d = ctx.d, c = ctx.controller;
+  final b = d.battle;
+  if (b == null) {
+    return [
+      NoteRow(
+        'A battle setting: spots where the party and the enemies stand, '
+        'a battle camera that sees both sides'
+        '${d.outdoor ? ', and a far backdrop round the area' : ''}. '
+        'They go in the room\'s .glb for a game; what happens in a '
+        'battle is up to the game.',
+      ),
+      ActionRow(
+        'Set up a battle',
+        id: 'setUpBattle',
+        icon: Icons.groups_outlined,
+        run: (_) => c.setUpBattle(),
+      ),
+    ];
+  }
+  return [
+    if (ctx.onSpots case final go?)
+      ActionRow(
+        'Move the spots',
+        id: 'moveSpots',
+        icon: Icons.open_with,
+        run: (_) => go(),
+      ),
+    NumberRow(
+      'Party',
+      id: 'partySpots',
+      value: b.party.length.toDouble(),
+      min: 1,
+      max: RoomBattle.maxParty.toDouble(),
+      steps: RoomBattle.maxParty - 1,
+      format: (v) => '${v.round()}',
+      onChanged: (v) => c.setSpots(v.round(), party: true),
+    ),
+    NumberRow(
+      'Enemies',
+      id: 'enemySpots',
+      value: b.enemies.length.toDouble(),
+      min: 1,
+      max: RoomBattle.maxEnemies.toDouble(),
+      steps: RoomBattle.maxEnemies - 1,
+      format: (v) => '${v.round()}',
+      onChanged: (v) => c.setSpots(v.round(), party: false),
+    ),
+    if (ctx.onBattleView case final go?)
+      ActionRow(
+        'Look through the battle camera',
+        id: 'battleView',
+        icon: Icons.videocam_outlined,
+        run: (_) => go(),
+      ),
+    if (ctx.onBattleCameraHere case final go?)
+      ActionRow(
+        'Battle camera from this view',
+        id: 'battleCameraHere',
+        icon: Icons.camera_alt_outlined,
+        run: (_) => go(),
+      ),
+    ActionRow(
+      'Frame both sides',
+      id: 'battleFramed',
+      icon: Icons.crop_free,
+      value: b.camera == null ? 'Framed' : 'Set by hand',
+      run: (_) => c.setBattleCamera(null),
+    ),
+    if (d.outdoor)
+      ChoiceRow(
+        'Backdrop',
+        [
+          for (final k in BattleBackdrop.values)
+            Choice(
+              k.label,
+              selected: b.backdrop == k,
+              pick: () => c.setBackdrop(k),
+            ),
+        ],
+        id: 'backdrop',
+        grid: false,
+      ),
+    if (c.blockedSpots case final n when n > 0)
+      NoteRow(
+        n == 1
+            ? 'Something stands on a spot: move the spot or the thing.'
+            : 'Things stand on $n spots: move the spots or the things.',
+      ),
+    NoteRow(
+      'Blue spots are the party, red the enemies; each faces the other '
+      'side. The camera ${b.camera == null ? 'frames both sides' : 'was set by hand'}.'
+      '${d.outdoor ? ' The sky is the Room page\'s.' : ''}',
+    ),
+    ActionRow(
+      'Take the battle set-up away',
+      id: 'dropBattle',
+      icon: Icons.delete_outline,
+      run: (_) => c.dropBattle(),
     ),
   ];
 }

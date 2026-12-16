@@ -86,7 +86,29 @@ class RoomCam extends OrbitCam {
     }
   }
 
+  /// The room's battle camera (null: it has no battle set-up): the
+  /// 'battle' shot looks through it.
+  BattleCamera? Function()? battlePose;
+
+  /// Looking through the battle camera (until the camera is moved).
+  bool battleView = false;
+
   void go(String name) {
+    if (name == 'battle') {
+      final b = battlePose?.call();
+      if (b != null) {
+        shot = name;
+        inside = false;
+        battleView = true;
+        // (The d-pad's directions as seen from it.)
+        final (y, p) = b.yawPitch;
+        yaw = _gYaw = y;
+        pitch = _gPitch = _clampPitch(p);
+        return;
+      }
+      name = 'corner';
+    }
+    battleView = false;
     shot = name;
     inside = name == 'inside';
     final (y, p, k) = shots[name] ?? shots['corner']!;
@@ -106,14 +128,23 @@ class RoomCam extends OrbitCam {
   @override
   void reset() => go(shot);
 
+  /// Out of the battle camera's view to the orbit, from where it was.
+  void _leaveBattle() {
+    if (!battleView) return;
+    battleView = false;
+    shot = 'corner';
+  }
+
   @override
   void nudge(double yaw, double pitch) {
+    _leaveBattle();
     _gYaw += yaw;
     _gPitch = _clampPitch(_gPitch + pitch);
   }
 
   @override
   void drag(double dx, double dy) {
+    _leaveBattle();
     _gYaw -= dx * 0.01;
     // (Inside, dragging down looks down, as in a first-person view.)
     _gPitch = _clampPitch(_gPitch - dy * 0.006 * (inside ? -1 : 1));
@@ -123,6 +154,7 @@ class RoomCam extends OrbitCam {
 
   @override
   void zoom(double factor) {
+    _leaveBattle();
     _zoom = (_zoom * factor).clamp(minZoom, _maxZoom);
     _gDist = _distFor;
   }
@@ -162,6 +194,9 @@ class RoomCam extends OrbitCam {
   }
 
   void update(double dt) {
+    if (battleView && (spin != 0 || tilt != 0 || zoomRate != 0)) {
+      _leaveBattle();
+    }
     final a = 1 - math.exp(-dt * 6);
     _gYaw += spin * dt;
     _gPitch = _clampPitch(_gPitch + tilt * dt);
@@ -178,6 +213,19 @@ class RoomCam extends OrbitCam {
   double aspect = 1.4;
 
   Camera get camera {
+    if (battleView) {
+      final b = battlePose?.call();
+      if (b != null) {
+        final (y, p) = b.yawPitch;
+        return Camera(
+          position: Vector3(b.position.$1, b.position.$2, b.position.$3),
+          yaw: y,
+          pitch: p,
+          fov: b.fov,
+          near: 0.05,
+        );
+      }
+    }
     if (inside) {
       // (A wider lens, standing back from the middle along the view,
       // never through a wall or the ceiling.)
@@ -237,6 +285,8 @@ class RoomStage extends StatefulWidget {
     this.pointing = false,
     this.shaping = false,
     this.sculpting = false,
+    this.battle = false,
+    this.spotting = false,
     this.onTapCell,
     this.onStroke,
     this.onStrokeEnd,
@@ -252,6 +302,12 @@ class RoomStage extends StatefulWidget {
   /// ([onStroke]: room-space x, z, and whether it is a new stroke;
   /// [onStrokeEnd] when it lets go), the right button turns the camera.
   final bool sculpting;
+
+  /// The Battle page: the party's spots (blue) and the enemies' (red)
+  /// show on the ground, each with a tick the way it faces; while the
+  /// spots are moved ([spotting]) the cursor shows and the spot in hand
+  /// (amber) rides it.
+  final bool battle, spotting;
   final void Function(int x, int z)? onTapCell;
   final void Function(double x, double z, bool first)? onStroke;
   final VoidCallback? onStrokeEnd;
@@ -276,6 +332,8 @@ class RoomStageState extends State<RoomStage>
   String _cursorKey = '';
   Node? _logic;
   String _logicKey = '';
+  Node? _battle;
+  String _battleKey = '';
   double _time = 0;
   Duration _last = Duration.zero;
 
@@ -318,6 +376,7 @@ class RoomStageState extends State<RoomStage>
     if (widget.controller.shownDesign != _built) _rebuild();
     _syncCursor();
     _syncLogic();
+    _syncBattle();
   }
 
   Future<void> _rebuild() async {
@@ -359,6 +418,8 @@ class RoomStageState extends State<RoomStage>
         _syncCursor();
         _logicKey = '';
         _syncLogic();
+        _battleKey = '';
+        _syncBattle();
         if (mounted) setState(() {});
       }
     } catch (e, st) {
@@ -572,6 +633,109 @@ class RoomStageState extends State<RoomStage>
     }
     _logic = root;
     _scene.root.add(root);
+  }
+
+  /// The battle spots on the ground (the Battle page), and the cursor
+  /// with the spot in hand while they are moved.
+  void _syncBattle() {
+    final c = widget.controller, d = c.design;
+    final b = d.battle;
+    final key = widget.battle && b != null
+        ? '${identityHashCode(d)},${widget.spotting},${c.heldSpot},'
+              '${c.cursorX},${c.cursorZ}'
+        : '';
+    if (key == _battleKey) return;
+    _battleKey = key;
+    if (_battle != null) _scene.root.children.remove(_battle);
+    _battle = null;
+    if (key.isEmpty) return;
+    final root = Node(name: 'battle');
+    final held = widget.spotting ? c.heldSpot : null;
+    for (final (party, list) in [(true, b!.party), (false, b.enemies)]) {
+      for (final (i, s) in list.indexed) {
+        var spot = s;
+        if (held == (party, i)) {
+          final (x, z) = d.cellCentre(c.cursorX, c.cursorZ);
+          spot = BattleSpot(x, z);
+        }
+        root.add(
+          _spotMark(
+            d,
+            spot,
+            battleFacing(b, s, party: party),
+            held == (party, i)
+                ? 0xFFFFB02A
+                : party
+                ? 0xFF3CA0FF
+                : 0xFFFF4A4A,
+          ),
+        );
+      }
+    }
+    if (widget.spotting && held == null) {
+      final (x, z) = d.cellCentre(c.cursorX, c.cursorZ);
+      root.add(
+        _frame(
+          [(c.cursorX, c.cursorZ, 1, 1)],
+          d,
+          groundHeight(d, x, z) + 0.05,
+          0xFF3CE0FF,
+          0.07,
+        ),
+      );
+    }
+    _battle = root;
+    _scene.root.add(root);
+  }
+
+  /// A spot's mark: a ring lying on the ground and a tick out of it the
+  /// way it faces ([turn] about y: 0 faces +z).
+  static Node _spotMark(RoomDesign d, BattleSpot s, double turn, int colour) {
+    final b = MeshBuilder();
+    const e = 0.13, lift = 0.08, r = 0.42;
+    void strip(double x0, double z0, double x1, double z1) {
+      final dx = x1 - x0, dz = z1 - z0;
+      final l = math.max(1e-6, math.sqrt(dx * dx + dz * dz));
+      final ox = -dz / l * e / 2, oz = dx / l * e / 2;
+      final y0 = groundHeight(d, x0, z0) + lift;
+      final y1 = groundHeight(d, x1, z1) + lift;
+      final a = b.vertex(x0 - ox, y0, z0 - oz, 0, 1, 0, 0, 0);
+      final bb = b.vertex(x1 - ox, y1, z1 - oz, 0, 1, 0, 0, 0);
+      final cc = b.vertex(x0 + ox, y0, z0 + oz, 0, 1, 0, 0, 0);
+      final dd = b.vertex(x1 + ox, y1, z1 + oz, 0, 1, 0, 0, 0);
+      b
+        ..triangle(a, bb, cc)
+        ..triangle(bb, dd, cc);
+    }
+
+    const n = 24;
+    for (var i = 0; i < n; i++) {
+      final a0 = i / n * 2 * math.pi, a1 = (i + 1) / n * 2 * math.pi;
+      strip(
+        s.x + math.cos(a0) * r,
+        s.z + math.sin(a0) * r,
+        s.x + math.cos(a1) * r,
+        s.z + math.sin(a1) * r,
+      );
+    }
+    strip(
+      s.x + math.sin(turn) * r,
+      s.z + math.cos(turn) * r,
+      s.x + math.sin(turn) * (r + 0.35),
+      s.z + math.cos(turn) * (r + 0.35),
+    );
+    return Node(
+      name: 'spot',
+      mesh: b.build(),
+      material: Surface(
+        color: colour,
+        lit: false,
+        fogged: false,
+        doubleSided: true,
+      ),
+      layer: 1,
+      depthBias: 0.3,
+    );
   }
 
   static int _actionColour(String action) => switch (action) {
@@ -892,6 +1056,7 @@ class RoomStageState extends State<RoomStage>
     _pixelRatio = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1;
     _syncCursor();
     _syncLogic();
+    _syncBattle();
     return Listener(
       behavior: HitTestBehavior.opaque,
       onPointerDown: (e) {

@@ -33,6 +33,7 @@ says what each file is for.
 10. [Item Creator](#10-item-creator)
 11. [Room Creator](#11-room-creator)
    - [Terrain (outdoor land)](#terrain-outdoor-land)
+   - [Battle (battle settings)](#battle-battle-settings)
 12. [Monster Creator](#12-monster-creator)
 13. [Effects](#13-effects)
 14. [Portraits and the Poster maker](#14-portraits-and-the-poster-maker)
@@ -58,7 +59,7 @@ All creators are inside the one app. Open them from the Start menu.
 | Vehicle Creator | Karts, cars, monster trucks and boats (toy-like, mix and match) | `vehicle` | `.glb` + `.vehicle.json` |
 | Car Creator | Detailed road cars (nine bodies) with tuning parts | `car` | `.glb` |
 | Item Creator | Potions and drinks, keys, coins, gems, books, boxes, spiky balls, orbs, mushrooms | `item` | `.glb` + `.item.json`, inventory icon |
-| Room Creator | Rooms, yards, big spaces and sculpted outdoor land, with furniture and logic | `room` | `.glb` (+ the room design) |
+| Room Creator | Rooms, yards, big spaces and sculpted outdoor land, with furniture, logic and battle settings | `room` | `.glb` (+ the room design) |
 | Monster Creator | Monsters on their own skeleton (spider, bat) | `monster` | `.glb` with moves |
 | Effects | Battle and magic effects, smoke, status loops, emote bubbles | (pictures) | `.png` sheet + `.vfx.json` |
 | Poster maker | Posters of characters and cars | (picture) | `.png` in the Asset Locker |
@@ -620,7 +621,7 @@ Builds rooms, yards and big spaces, fills them with objects, and gives the
 objects logic (a lamp that switches, a door that locks, a chest with things
 inside). A character can walk around in it.
 
-Categories: **Room, Terrain, Openings, Objects, Place, Logic.**
+Categories: **Room, Terrain, Openings, Objects, Place, Logic, Battle.**
 
 ### Room
 
@@ -737,6 +738,44 @@ Pick a thing from the list (or click it in the room). Then:
 - **What it says**: the text of a sign, book, poster or note (up to 200
   letters).
 - Under that, every thing's state at a glance.
+
+### Battle (battle settings)
+
+Makes the room or outdoor place a setting for a turn-based battle: where
+the party and the enemies stand, and the camera the battle is seen
+from. Indoor battles are made in a room, outdoor ones on a terrain or
+outdoor area. Only the places go in; what happens in a battle is up to
+the game.
+
+- **Set up a battle**: four party spots in a row facing three enemy
+  spots across the middle, and a battle camera.
+- The page looks through the **battle camera**. Turning or zooming the
+  camera leaves it; **Look through the battle camera** goes back.
+- On the ground: blue rings are the party's spots, red rings the
+  enemies'. Each has a tick showing which way it faces (each side faces
+  the other).
+- **Move the spots**: the d-pad moves the cursor; A picks up the spot
+  there (it turns amber) and A again puts it down where the cursor is;
+  B lets go of it, and B again is done. With a mouse or touch, click or
+  tap a spot, then click or tap where it goes. Two spots can't be closer
+  than 0.6 m.
+- **Party**: 1 to 4 spots. **Enemies**: 1 to 6 spots. New ones go on
+  along their row.
+- **Battle camera from this view**: the camera as you have turned it
+  becomes the battle camera. **Frame both sides** goes back to the camera
+  that frames every spot by itself (it moves with the spots).
+- **Backdrop** (outdoors): None, Far hills, Treeline, or Hills and trees.
+  These are silhouettes past the area's edge, hazed into the sky, with
+  ground running out to them, so the edges of the battle don't look
+  empty. The sky's colour (time of day) is the Room page's **Sky**.
+- A note warns when something in the room stands on a spot.
+- **Take the battle set-up away** (undo brings it back).
+- In **Walk around** the backdrop is left out.
+
+Saved with the room. In its `.glb` the spots are empty nodes
+(`battle_party_0`... and `battle_enemy_0`...), the camera is a real glTF
+camera (`battle_camera`), and the backdrop is `battle_backdrop` (see
+EXPORTS.md, "Battle set-up"). The rings are only in the editor.
 
 ### Walk around
 
@@ -1090,7 +1129,5 @@ buffer.
   such.
 
 Being worked on at the time of writing (not described above until they are
-in the app): the battle set-up for rooms and terrain (party and enemy
-spots, a battle camera, a far backdrop), the rat monster, new cast
-characters, more battle effects (and voxel or 3D versions), and skull
-prints.
+in the app): the rat monster, new cast characters, more battle effects
+(and voxel or 3D versions), and skull prints.

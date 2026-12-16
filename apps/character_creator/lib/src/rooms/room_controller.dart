@@ -72,6 +72,7 @@ class RoomController extends ChangeNotifier {
     _design = repairRoom(d);
     held = null;
     heldOpening = null;
+    heldSpot = null;
     _incoming = const [];
     logicPick = null;
     cursorLevel = 0;
@@ -84,6 +85,7 @@ class RoomController extends ChangeNotifier {
     _design = from.removeLast();
     held = null;
     heldOpening = null;
+    heldSpot = null;
     _incoming = const [];
     notifyListeners();
   }
@@ -748,8 +750,159 @@ class RoomController extends ChangeNotifier {
     _level = null;
   }
 
-  /// A door's next way round ([dir] steps): opening in or out, hinged
+  // ---- Battle
 
+  /// The battle spot being moved (party or enemies, which one; null:
+  /// none).
+  (bool, int)? heldSpot;
+
+  /// Sets up a battle (the standard one).
+  void setUpBattle() {
+    heldSpot = null;
+    set(_design.copyWith(battle: () => RoomBattle.standard(_design)));
+  }
+
+  /// Takes the battle set-up away (undo brings it back).
+  void dropBattle() {
+    heldSpot = null;
+    set(_design.copyWith(battle: () => null));
+  }
+
+  void _battle(RoomBattle Function(RoomBattle b) change) {
+    final b = _design.battle;
+    if (b == null) return;
+    set(_design.copyWith(battle: () => change(b)));
+  }
+
+  /// [n] spots for the party ([party]) or the enemies: new ones go on
+  /// along their row, the last ones go.
+  void setSpots(int n, {required bool party}) {
+    heldSpot = null;
+    _battle((b) {
+      var list = [...(party ? b.party : b.enemies)];
+      final max = party ? RoomBattle.maxParty : RoomBattle.maxEnemies;
+      n = n.clamp(1, max);
+      if (n < list.length) list = list.sublist(0, n);
+      while (list.length < n) {
+        final next =
+            (party ? b.copyWith(party: list) : b.copyWith(enemies: list))
+                .nextSpot(_design, party: party);
+        if (next == null) break;
+        list.add(next);
+      }
+      return party ? b.copyWith(party: list) : b.copyWith(enemies: list);
+    });
+  }
+
+  void setBackdrop(BattleBackdrop k) => _battle((b) => b.copyWith(backdrop: k));
+
+  /// The battle camera: [c], or null to frame both sides again.
+  void setBattleCamera(BattleCamera? c) =>
+      _battle((b) => b.copyWith(camera: () => c));
+
+  /// How many battle spots have something standing on them (a game's
+  /// fighter would stand in it): the Battle page warns.
+  int get blockedSpots {
+    final b = _design.battle;
+    if (b == null) return 0;
+    var n = 0;
+    for (final s in [...b.party, ...b.enemies]) {
+      final x = ((s.x + _design.widthM / 2) / RoomDesign.cell).floor();
+      final z = ((s.z + _design.depthM / 2) / RoomDesign.cell).floor();
+      if (objectsAt(_design, x, z, level: 0).isNotEmpty) n++;
+    }
+    return n;
+  }
+
+  /// The battle camera as it is (its own or framed; null: no battle).
+  BattleCamera? get battleCamera {
+    final b = _design.battle;
+    return b == null ? null : battleCameraOf(_design, b);
+  }
+
+  /// The battle camera standing at [at], looking along [forward] (at the
+  /// ground ahead, or 10 m out when it looks up), [fov] degrees.
+  void battleCameraFrom(
+    (double, double, double) at,
+    (double, double, double) forward,
+    double fov,
+  ) {
+    final (x, y, z) = at;
+    final (fx, fy, fz) = forward;
+    final k = fy < -0.05 ? ((y - 0.8) / -fy).clamp(0.0, 60.0) : 10.0;
+    double r(double v) => (v * 100).round() / 100;
+    setBattleCamera(
+      BattleCamera(
+        (r(x), r(y), r(z)),
+        (r(x + fx * k), r(y + fy * k), r(z + fz * k)),
+        fov: fov.clamp(20.0, 90.0),
+      ),
+    );
+  }
+
+  /// The spot nearest the cursor's cell (within 0.6 m): party or
+  /// enemies, which one.
+  (bool, int)? get spotHere {
+    final b = _design.battle;
+    if (b == null) return null;
+    final (x, z) = _design.cellCentre(cursorX, cursorZ);
+    (bool, int)? best;
+    var bestD = 0.6 * 0.6;
+    for (final (party, list) in [(true, b.party), (false, b.enemies)]) {
+      for (final (i, s) in list.indexed) {
+        final d = (s.x - x) * (s.x - x) + (s.z - z) * (s.z - z);
+        if (d <= bestD) {
+          bestD = d;
+          best = (party, i);
+        }
+      }
+    }
+    return best;
+  }
+
+  /// A: picks up the spot here, or puts the one in hand down here (not
+  /// within 0.6 m of another). False, with [problem], when it cannot.
+  bool spotAction() {
+    final b = _design.battle;
+    if (b == null) return false;
+    final h = heldSpot;
+    if (h == null) {
+      final here = spotHere;
+      if (here == null) {
+        refuse('No spot here');
+        return false;
+      }
+      heldSpot = here;
+      notifyListeners();
+      return true;
+    }
+    final (x, z) = _design.cellCentre(cursorX, cursorZ);
+    final here = spotHere;
+    if (here != null && here != h) {
+      refuse('Another spot is there');
+      return false;
+    }
+    final (party, i) = h;
+    final list = [...(party ? b.party : b.enemies)];
+    list[i] = BattleSpot(x, z);
+    heldSpot = null;
+    set(
+      _design.copyWith(
+        battle: () =>
+            party ? b.copyWith(party: list) : b.copyWith(enemies: list),
+      ),
+    );
+    return true;
+  }
+
+  /// Lets go of the spot in hand (it stays where it was).
+  void dropSpot() {
+    if (heldSpot == null) return;
+    heldSpot = null;
+    notifyListeners();
+  }
+
+  /// A door's next way round ([dir] steps): opening in or out, hinged
   /// left or right.
   static RoomOpening _turned(RoomOpening o, int dir) {
     const ways = [(true, true), (true, false), (false, false), (false, true)];
