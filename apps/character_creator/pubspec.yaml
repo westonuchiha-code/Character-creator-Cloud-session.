@@ -64,6 +64,8 @@ dependencies:
     path: ../../packages/video_kit
   vfx_kit:
     path: ../../packages/vfx_kit
+  game_ui_kit:
+    path: ../../packages/game_ui_kit
   path: ^1.9.1
   path_provider: ^2.1.6
   chip_synth:
