@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Owner: "Another NPC to try and create" (review/refs/npc/floral_skirt.jpg: white lace V top, floral flared mini skirt, black tights, low heels, side braid). Cast agent (Opus) resumed for #72.
 - 2026-12-16: Cheese: owner sent 7 photos (review/refs/cheese); "Just a few for the room creator". Opus STARTED: 3-4 plain room_kit cheese models (wheel with wedge cut, wedge...) with rind/wax colourways, no brand lettering; sheet review/rooms/cheese.png.
 - 2026-12-16: Game UI agent finished (be5765b, 18ab6e3, 7ba9a1c); its EXPORTS/MANUAL text is drafted in its report; resume it when the battle agent frees those files (Game UI = new LAST manual section, no renumbering). Left out: game pack, word-labelled keys.
 - 2026-12-16: Game UI kit: be5765b (game_ui_kit), 18ab6e3 (pad reach row), 7ba9a1c (Start-menu Game UI page: LB/RB groups, theme left/right, A/X/Y export piece/group/kit as PNG strip + .ui.json + Pixel Forge sprite to Documents/Character Creator/Game UI, Locker). Only EXPORTS/MANUAL left, waiting on the battle agent.
