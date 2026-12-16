@@ -376,9 +376,12 @@ void paintWaterfall(
 /// The hard shadow of a cel ([FaceState.cel]) on the skin, under the eyes
 /// and brows: 1 across the character's right side of the face, its edge
 /// running down from the brow past the nose to the jaw; 2 over the whole
-/// upper face down to under the eyes. Its outer side follows the face's
-/// outline ([halfAt]: the face's half width at a row), so it never ends
-/// in a straight edge where the picture ends.
+/// upper face down to under the eyes, its lower edge ragged like the
+/// fringe that casts it. Both fade out before the face's outline
+/// ([halfAt]: the face's half width at a row), so the shadow follows the
+/// face and never ends in a straight edge where the picture ends. With
+/// [only], only pixels of the colours it accepts are shaded (painted
+/// again over what was drawn after it, such as lids of plain skin).
 void paintCelShadow(
   Painter p,
   FacetSpec s,
@@ -387,42 +390,66 @@ void paintCelShadow(
   double top,
   double underEyes,
   double chin,
-  double Function(double y) halfAt,
-) {
+  double Function(double y) halfAt, {
+  bool Function(int argb)? only,
+}) {
   if (look.cel < 0.5) return;
   final c = s.palette;
-  final shade = mixColor(c.skinShade, 0xFF3A2C5C, 0.1);
-  // (The outline from [y0] down to [y1] on side [d], 1 a texel inside it.)
-  List<(double, double)> outline(double y0, double y1, double d) => [
-    for (var k = 0; k <= 8; k++)
-      () {
-        final y = y0 + (y1 - y0) * k / 8;
-        return (cx + d * (halfAt(y) - 1), y);
-      }(),
-  ];
+  // (Toward the outline: full 4 texels in, nothing at it.)
+  double side(double x, double y) =>
+      ((halfAt(y) - 1 - (x - cx).abs()) / 4).clamp(0.0, 1.0);
   if (look.cel >= 1.5) {
     final deep = mixColor(c.skinShade, 0xFF30285C, 0.18);
-    // (Ragged along its lower edge, like the fringe that casts it.)
-    final edge = <(double, double)>[
-      ...outline(underEyes, top, -1),
-      ...outline(top, underEyes, 1),
-    ];
-    for (var i = 8; i >= 0; i--) {
-      final x = cx + (i - 4) / 4 * (halfAt(underEyes) - 1);
-      edge.add((x, underEyes + (i.isEven ? 1.2 : -0.6)));
-    }
-    p.poly(edge, deep);
+    p.tint(
+      0,
+      top,
+      64,
+      underEyes + 3,
+      deep,
+      (x, y) {
+        // (Ragged along its lower edge, two texels soft.)
+        final edge = underEyes + ((x / 8).floor().isEven ? 1.2 : -0.6);
+        final v = ((edge + 1 - y) / 2).clamp(0.0, 1.0);
+        return v * side(x, y);
+      },
+      levels: 3,
+      only: only,
+    );
     return;
   }
-  p.poly([
-    ...outline(chin, top, -1),
+  final shade = mixColor(c.skinShade, 0xFF3A2C5C, 0.1);
+  // The dividing line, from the brow past the nose to the jaw: the
+  // shadow is on the picture's left of it.
+  final line = [
     (cx + 5, top),
     (cx + 1.5, top + (underEyes - top) * 0.55),
     (cx - 2.5, underEyes + 1),
     (cx - 1, underEyes + 6),
     (cx - 7, chin - 6),
     (cx - 9, chin),
-  ], shade);
+  ];
+  double lineX(double y) {
+    for (var k = 0; k + 1 < line.length; k++) {
+      final (x0, y0) = line[k];
+      final (x1, y1) = line[k + 1];
+      if (y <= y1 || k + 2 == line.length) {
+        final t = ((y - y0) / (y1 - y0)).clamp(0.0, 1.0);
+        return x0 + (x1 - x0) * t;
+      }
+    }
+    return cx;
+  }
+
+  p.tint(
+    0,
+    top,
+    cx + 6,
+    chin,
+    shade,
+    (x, y) => x < lineX(y) ? side(x, y) : 0,
+    levels: 3,
+    only: only,
+  );
 }
 
 /// Drawn over the finished face: cheek hatching, bags under the eyes,

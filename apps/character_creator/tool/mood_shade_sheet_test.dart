@@ -126,8 +126,7 @@ void main() {
           final cam = Camera(yaw: yaw, pitch: -0.03, fov: fov);
           cam.position =
               Vector3(0, spec.height - hh * 0.55, 0) -
-              cam.forward *
-                  (hh * 1.45 / 2 / math.tan(fov / 2 * math.pi / 180));
+              cam.forward * (hh * 1.45 / 2 / math.tan(fov / 2 * math.pi / 180));
           final shot = await r.renderImage(
             scene,
             cam,
@@ -138,10 +137,7 @@ void main() {
           r.clearCache();
           canvas.drawImage(
             shot,
-            ui.Offset(
-              (_left + (k * 2 + v) * (_tile + _gap)).toDouble(),
-              y,
-            ),
+            ui.Offset((_left + (k * 2 + v) * (_tile + _gap)).toDouble(), y),
             ui.Paint(),
           );
           shot.dispose();
