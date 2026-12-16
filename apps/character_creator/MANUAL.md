@@ -707,6 +707,12 @@ big one up to 32.
   and it is in your hand in Place.
 - **Items**: your saved Item Creator items, by their pictures. Pick one and
   place it like any object. It is saved and exported with the room.
+- **Cheeses** (Small things): a wheel with a wedge cut out, a loose wedge,
+  a whole wheel lying flat and a whole wheel standing on its edge. Each has
+  six **Looks** (Orange rind, Black wax, Red wax, Woven rind, Pepper
+  flecked, Hard cheese drum: the rind and the cut paste change together)
+  and four rind colourways (Green wax, Wine purple, Ash grey, Gold wax;
+  the paste keeps its colour).
 - A note shows how many objects are in the room against the limit: 60 for a
   room up to 12 m square, more for bigger spaces (up to 200).
 
