@@ -364,6 +364,12 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
 - Glasses lenses can be **see-through**: clear plastic or glass, in a tint.
 - Among the pieces: **thick rectangle glasses** (Glasses) and a
   **headscarf band tied in a bow** (Hats).
+- More hats: a **traffic cone hat** on a square felt base, a **burger
+  hat**, a **striped stovepipe**, a **captain's cap**, a **mushroom cap**,
+  a **frog bucket hat** (eyes on top, stitched smile), a **denim sun hat**
+  (wide floppy brim), a **brain visor** (the wobbling brain on a sun
+  visor), a **tall bowler** (striped band with studs) and a **slouchy
+  leather hat**. Each fits every body and goes over any hair.
 - Each piece has colour rows. "Made of" can switch a part to a clear
   material.
 
