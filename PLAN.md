@@ -186,6 +186,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Owner: the merged list drops everything done and everything a JRPG doesn't need (e.g. sprite sheets); it becomes THE MASTER LIST, checked at every task start/finish, nothing off it started until it's done; once approved, all other lists are deleted. Rule written in CLAUDE.md. Agent told.
 - 2026-12-16: Owner: the 5-item list is not enough; find EVERY list/to-do/plan, combine them, and make Step 1..N to a full-fledged JRPG. Opus STARTED (reading only): writes JRPG_STEPS.md; main checks it, commits it, and it becomes THE list.
 - 2026-12-16: Owner: stop asking for photos. References come from the Photo World repo (westonuchiha-code/Photo-game: models + references for nearly everything; roads from our asphalt textures redrawn in our style). Still one job at a time, each with the owner's yes; never build a batch from Photo World. Work from the JRPG list (Next 10): left = 4a test scene in 3D Lab, 4b sprite sheets, 5a texture memory counter.
 - 2026-12-16: Owner: no redoing home/office objects (keep them), no asking for photos to redo work; street lamps/street/outdoor objects off the list (no good outdoor building seen yet). Car list items removed (all done).

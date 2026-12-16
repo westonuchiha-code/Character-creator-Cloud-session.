@@ -1,3 +1,9 @@
+**THE MASTER LIST (owner, 2026-12-16):** once the owner approves MASTER_LIST.md, it is the
+ONE list: every other list/plan/to-do is deleted. I read it before starting and after
+finishing every task. Nothing is started that is not on it until it is all finished
+(the goal: the suite can make everything a full-fledged JRPG needs; other directions after).
+Each job still gets the owner's yes.
+
 **RULE ONE: NO WASTE (owner, 2026-12-14).** We don't waste tokens, work, labour or
 time. Every rule below serves this. Think each job through before starting it:
 which model does it right the first time, and what must never be done twice.
