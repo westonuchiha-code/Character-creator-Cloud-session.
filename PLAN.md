@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Window tint sheet ready (review/cars/window_tint.png: 9 cars x 4 tints, Hot Hatch x 14, PS1 row; Paint > Colours > Window tint); held until push answer. Agent given MANUAL.md.
 - 2026-12-16: Voxel batch 2 sheet ready (review/effects/voxel_batch_2.png; buff/debuff arrows thinned); held until push answer.
 - 2026-12-16: Space girls #73 Comet, #74 Nova sheets ready (review/cast/73_comet.png, 74_nova.png, 73_74_pair.png; Kid body, existing parts + hot pink tights; pigtails not extra-high, Nova not curly); held until push answer. Cast agent: tests, commit, then hats.
 - 2026-12-16: Voxel batch 1 sheet ready (review/effects/voxel_batch_1.png, 12 effects; magic_ring laid flat); held until the owner answers the push question (48 commits waiting).
