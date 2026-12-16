@@ -61,14 +61,13 @@ bool _laminate(ItemDesign d) => _material(d, 'deck') == 'laminate';
 bool _dyed(ItemDesign d) =>
     _woodDeck(d) && (d.styles['edge'] ?? 'natural') != 'natural';
 bool _hasGrip(ItemDesign d) => (d.parts['grip'] ?? 'full') != 'none';
-bool _twoGrips(ItemDesign d) =>
-    const {
-      'split',
-      'splitLong',
-      'checker',
-      'zigzag',
-      'wave',
-    }.contains(d.parts['grip']);
+bool _twoGrips(ItemDesign d) => const {
+  'split',
+  'splitLong',
+  'checker',
+  'zigzag',
+  'wave',
+}.contains(d.parts['grip']);
 bool _tintedTruck(ItemDesign d) =>
     const {'anodized', 'painted'}.contains(_material(d, 'trucks'));
 bool _hasRisers(ItemDesign d) => (d.parts['risers'] ?? 'none') != 'none';
@@ -93,7 +92,16 @@ final skateboardType = RideType(
     RideSurface('deckTop', 'Deck top', 'deck top'),
     RideSurface('deckBottom', 'Deck underside', 'underside'),
   ],
-  stickers: [for (final s in rideStickers) (s.id, s.label)],
+  stickers: [
+    for (final s in rideStickers) (s.id, s.label),
+    // (Character prints that make good stickers: the skull in specs.)
+    ('skull_specs', 'Skull in specs'),
+    ('skull_specs_toxic', 'Skull in specs, toxic'),
+    ('skull_specs_arcade', 'Skull in specs, arcade'),
+    ('skull_specs_8bit', 'Skull in specs, 8-bit'),
+    ('skull_specs_8bit_toxic', 'Skull in specs, 8-bit toxic'),
+    ('skull_specs_8bit_arcade', 'Skull in specs, 8-bit arcade'),
+  ],
   slots: [
     RideSlot(RideSlotKind.part, 'graphic', 'Graphic', [
       const RideOption('none', 'None'),
