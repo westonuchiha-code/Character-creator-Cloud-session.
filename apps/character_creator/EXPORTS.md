@@ -9,10 +9,10 @@ changes, this file and those tests change together.
 Files go to `Documents/Character Creator` (Export menu) and the Asset
 Locker.
 
-## Size: `size` and `bounds` (every export but cars)
+## Size: `size` and `bounds` (every export)
 
 Every .glb below (characters, equipment, weapons and shields, props,
-rides, vehicles, items, rooms) states how big the thing really is, in its
+rides, vehicles, cars, items, rooms) states how big the thing really is, in its
 file extras (and in its sidecar, for vehicles and items), the same way:
 
 ```json
@@ -33,6 +33,9 @@ file extras (and in its sidecar, for vehicles and items), the same way:
 - Items: the item alone, not its carton or opener (a 12-pack's `size` is
   one can). Equipment: the pieces as written, each in its own attach
   node's frame.
+- Cars: the car as the creator shows it with everything shut, door
+  mirrors and fitted parts included (the engine bay and an underglow's
+  light on the ground are not in the file).
 - Rooms: walls (their outer faces), decks and everything in them; `width`,
   `depth` and `height` stay the floor plan and the walls' height.
 - Written by character_kit's `ExportBox`; `readExportBounds` also reads
@@ -40,7 +43,8 @@ file extras (and in its sidecar, for vehicles and items), the same way:
   wrote before. Checked by each kit's `test/export_size_test.dart` (and
   `apps/character_creator/test/prop_size_test.dart`) against the real
   triangles (`glbMeshBox`) on every body (at the sliders' ends), weapon,
-  ride, room, item and vehicle.
+  ride, room, item, vehicle and car (`packages/car_kit/test/glb_export_test.dart`:
+  every body plain and kitted).
 
 ## Character: `<name>.glb`
 
@@ -428,6 +432,31 @@ Game data (file extras and the sidecar; `[x, y, z]` in metres):
 The sidecar also carries `kind: "vehicle.game"`, `version`, `name` and the
 `design` (Asset Locker kind `vehicle`): load it in the Vehicle Creator to
 change the vehicle.
+
+## Cars: `<name>.glb`
+
+The Car Creator (Start menu) exports the car (package `car_kit`) as a
+.glb: what the creator shows with everything shut and the lights off,
+life-size (a kei car is about 3.3 m long). Written by car_kit's
+`exportCarGlb`; checked on every body, plain and with as much fitted as
+it takes (`packages/car_kit/test/glb_export_test.dart`; review sheet:
+`packages/car_kit/tool/export_sheet_test.dart`).
+
+| What | Value |
+|------|-------|
+| Units / up / facing | metres, +Y up, the car points along **+Z** like every export (its right side is -X); built nose +X in car_kit and turned on the way out |
+| Ground | the wheels stand on Y = 0; the length is centred on Z = 0 |
+| Nodes | one node per piece under a root named after the car, each named as in car_kit (`body`, `glass`, `wheel.front.right`...) |
+| Parts that open | each its own node at its hinge (`door.right`, `door.left`, `bonnet`, `hatch`..., as the body has them), its pieces under it; `extras: {opens: true, axis, openAngle}` (turn about `axis` through the node by `openAngle` radians), or `slide` (how far a sliding door moves, metres) |
+| Wheels | at their hubs, `extras: {wheel: true, axis: 'X', steer}` (front wheels steer); a steered calliper `extras: {steer: true}` |
+| Materials | unlit; `car` (the body's page: paint, livery, stickers, plates, wear, kit parts) and `cabin` (the interior's and the engine's page), the baked light in `COLOR_0`; glass, lenses, films and clear plastic their tint, blended (`alphaMode: BLEND`) |
+| Not in the file | the engine bay (drawn only while it is open) and an underglow's light on the ground (drawn only while it is on); lamps are unlit |
+
+File extras: `car`, `body`, `look`, `units`, `up`, `forward`,
+`triangles`, `vertices`, `size`, `bounds` (see Size), `textureSize` (the
+body page's), `textureFilter`, `vertexColors`, and `design` (the whole car
+design, Asset Locker kind `car`: the car can be rebuilt from the .glb
+alone). The Locker gets the model tagged `car` and its body.
 
 ## Items: potions: `<name>.glb` + `<name>.item.json`
 

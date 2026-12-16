@@ -12,14 +12,15 @@ Tests that hold the character side to it:
 `attach_points_test.dart`, `equipment_export_test.dart`,
 `packages/ride_kit/test/glb_export_test.dart`; forward on rides and
 vehicles: `packages/ride_kit/test/forward_test.dart`,
-`packages/vehicle_kit/test/forward_test.dart`.
+`packages/vehicle_kit/test/forward_test.dart`; cars (size, forward,
+triangles, read back): `packages/car_kit/test/glb_export_test.dart`.
 
 ## 1. File format
 
 | Rule | Value | Source |
 |------|-------|--------|
 | Model file | glTF 2.0 binary, `<name>.glb`, one buffer, PNGs inside | `packages/character_kit/lib/src/facet/gltf_export.dart:496` |
-| Writers | each kit writes its own .glb (`character_kit`, `ride_kit`, `room_kit`, `item_kit`, `vehicle_kit`); `engine3d` only reads glTF | `packages/engine3d/lib/src/gltf.dart:13` |
+| Writers | each kit writes its own .glb (`character_kit`, `ride_kit`, `room_kit`, `item_kit`, `vehicle_kit`, `car_kit`); `engine3d` only reads glTF | `packages/engine3d/lib/src/gltf.dart:13` |
 | Materials | unlit (`KHR_materials_unlit`), the light baked into `COLOR_0` (linear) | `gltf_export.dart:520,531` |
 | See-through | `alphaMode: BLEND` (glass, clear plastic) | `packages/ride_kit/lib/src/glb_export.dart:240` |
 | Design inside | file extras `design` = the whole design JSON, so the .glb alone loads back into the Creator (`glbDesign`) | `gltf_export.dart:529`, `apps/character_creator/lib/src/glb_files.dart:31` |
@@ -50,10 +51,10 @@ Forward by creator, as written today:
 | Shield | face +X (the `shield_L` frame) | `forward: '+X'` | `gear_glb_export.dart:184` |
 | Ride (skateboard...) | nose +Z, a rider stands across it facing -X; wheel axles along X | `forward: '+Z'` | `ride_kit/lib/src/glb_export.dart:219` |
 | Vehicle | nose +Z, right side -X; wheel axles along X | `forward: '+Z'` | `packages/vehicle_kit/lib/src/vehicle_json.dart:52` |
-| Car (car_kit) | +Z when cars export (built +X, right +Z: turned on the way out like vehicles) | no .glb yet | `car_kit/lib/src/model.dart:165`, `apps/character_creator/lib/src/cars/car_home.dart:420` |
+| Car (car_kit) | nose +Z, right side -X; wheel axles along X (built +X, right +Z: turned on the way out like vehicles) | `forward: '+Z'` | `packages/car_kit/lib/src/glb_export.dart` |
 | Held prop (potion bottle) | the `grip` frame | none written | `apps/character_creator/lib/src/held_props.dart:301` |
 
-## Size (every export but cars)
+## Size (every export)
 
 Every .glb states its real box in its file extras (and in the vehicle
 and item sidecars), one way for all: `size: [x, y, z]` (width, height,
@@ -64,7 +65,8 @@ own files; gear and props are in their attach node's frame, scaled by its
 `gearScale`). Items: the item alone (no carton or opener). Written by
 `ExportBox` (`packages/character_kit/lib/src/facet/export_size.dart`);
 `readExportBounds` also reads the old flat list. Details:
-`apps/character_creator/EXPORTS.md`, "Size". Cars: a later job.
+`apps/character_creator/EXPORTS.md`, "Size". Cars: the car as the
+creator shows it shut, door mirrors included.
 
 ## 3. Skeleton (characters)
 
@@ -150,6 +152,7 @@ items `hold` and `spout` (`item_kit/lib/src/glb_export.dart:203,209`).
 | Ride | 128 × scale | by look | `ride_kit/lib/src/skateboard/paint.dart:18`, `glb_export.dart:205` |
 | Item | 256 × scale | by look | `item_kit/lib/src/paint.dart:36`, `glb_export.dart:247` |
 | Vehicle | 256 × scale | by look | `vehicle_kit/lib/src/paint.dart:17`, `glb_export.dart:223` |
+| Car body / interior | 256 / 128, every look | by look | `car_kit/lib/src/paint/page.dart:15`, `paint/cabin_page.dart:13`, `glb_export.dart` |
 | Room floor/walls/ceiling | 32, repeating | nearest, always | `room_kit/lib/src/finishes.dart:50`, `glb_export.dart:308,328` |
 
 All PNG, square, one page per material. Extras `textureFilter` says which
@@ -170,7 +173,7 @@ Source: `packages/asset_locker/lib/src/locker.dart:11`.
 | `room` | `room_kit/lib/src/design.dart:669` (version 3) | `room` |
 | `item` | `item_kit/lib/src/design.dart:20` | `item`, family, main part |
 | `vehicle` | `vehicle_kit/lib/src/design.dart:16` | `vehicle`, chassis, body |
-| `car` | `car_kit/lib/src/design.dart:28` | none yet (no .glb) |
+| `car` | `car_kit/lib/src/design.dart:28` | `car`, body |
 
 Sidecar kinds: `clips` (`glb_design.dart:60`), `item.game`
 (`item_json.dart:92`), `vehicle.game` (`vehicle_json.dart:69`); held
@@ -178,7 +181,8 @@ props `prop` (`held_props.dart:294`).
 
 ## Mismatches (not fixed unless marked; the owner decides)
 
-1. **Forward axis.** Fixed 2026-12-15 (cars: when they export): rides
+1. **Forward axis.** Fixed 2026-12-15 (cars too, from their first
+   export on 2026-12-16): rides
    and vehicles now face +Z in their files like characters, rooms, items
    and equipment, turned on the way out (see Forward). A vehicle's seat
    `hip` now faces +Z, so a seated character goes in unturned. They used
@@ -194,8 +198,8 @@ props `prop` (`held_props.dart:294`).
    vs `gear_glb_export.dart:211`).
 5. **Seat node.** Rides `seat`, vehicles `seat_0`, `seat_1`
    (`ride_kit/lib/src/glb_export.dart:184`, `vehicle_kit/lib/src/glb_export.dart:173`).
-6. **`bounds` format.** Fixed 2026-12-15 (except cars, which export no
-   .glb yet): every export writes `size` and `bounds` one way (see Size).
+6. **`bounds` format.** Fixed 2026-12-15 (cars write it from their
+   first export): every export writes `size` and `bounds` one way (see Size).
    Weapons and equipment used to write a flat list; characters, props,
    rides and rooms wrote none; vehicles' box missed the wheels' outer
    edges by about 3 cm.
@@ -213,9 +217,10 @@ props `prop` (`held_props.dart:294`).
    `prop`; characters, rides, items and vehicles: none
    (`room_kit/lib/src/glb_export.dart:277`, `gear_glb_export.dart:180`,
    `held_props.dart:294`). `extras.design.kind` is the reliable one.
-10. **Cars have no .glb export yet** (`car_home.dart:420`); car_kit
-    builds nose +X like vehicles, and its export must turn it to +Z
-    (`turnNoseXToZ`), as vehicles' does.
+10. **Cars export.** Fixed 2026-12-16: the Car Creator writes a .glb
+    (`packages/car_kit/lib/src/glb_export.dart`), turned to +Z like
+    vehicles. Its `textureSize` is the body page's (the interior's page
+    is smaller), and it has no game-data sidecar.
 11. **No turn on `back` and `hip_*`.** They carry the character's axes
     and no `gearScale`, so a sheathed sword or holstered gun has no agreed
     orientation or size yet (`attach_points.dart:109-111`).
