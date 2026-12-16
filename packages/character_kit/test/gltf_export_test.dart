@@ -200,7 +200,7 @@ void main() {
     for (final look in FacetLook.values) {
       final model = FacetModel.build(juno, look);
       final pngs = facePngs(model);
-      expect(pngs.length, FacetFace.values.length + Mood.values.length);
+      expect(pngs.length, FacetFace.values.length + 2 * Mood.values.length);
       expect(pngs['face_neutral.png'], isNotNull);
       expect(pngs['mood_joy.png'], isNotNull);
       for (final e in pngs.entries) {

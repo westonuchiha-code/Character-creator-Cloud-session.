@@ -23,6 +23,10 @@ import 'package:material_ui/material_ui.dart';
 
 const _out = String.fromEnvironment('OUT', defaultValue: '.');
 
+/// TALK=true: only the moods, each beside its talking picture
+/// (`faces_talk_<id>.png`).
+const _talk = bool.fromEnvironment('TALK');
+
 const _bg = 0xFF3A3F47;
 const _tile = 150, _labelH = 20, _gap = 6, _cols = 12, _top = 50;
 
@@ -134,7 +138,12 @@ void main() {
           Vector3(0, h - hh * 0.55, 0) -
           cam.forward * (hh * 1.5 / 2 / math.tan(fov / 2 * math.pi / 180));
 
-      final names = textures.keys.toList();
+      final talk = (faces['moodTalk'] as Map).cast<String, String>();
+      final names = _talk
+          ? [
+              for (final e in talk.entries) ...[e.key, e.value],
+            ]
+          : textures.keys.toList();
       final rows = (names.length / _cols).ceil();
       final w = _cols * (_tile + _gap) + _gap;
       final ht = _top + rows * (_tile + _labelH + _gap) + _gap;
@@ -146,7 +155,7 @@ void main() {
         );
       _text(
         canvas,
-        '${d.name} ($id): ${names.length} faces from the .glb '
+        '${d.name} ($id): ${_talk ? 'each mood and its talking picture' : '${names.length} faces'} from the .glb '
         '(${(glb.length / 1024).round()} KB)',
         0,
         12,
@@ -185,7 +194,7 @@ void main() {
       final pic = rec.endRecording();
       final out = await pic.toImage(w, ht);
       final png = await out.toByteData(format: ui.ImageByteFormat.png);
-      final file = File('$_out/faces_$id.png')
+      final file = File('$_out/faces_${_talk ? 'talk_' : ''}$id.png')
         ..writeAsBytesSync(png!.buffer.asUint8List());
       // ignore: avoid_print
       print('${file.path}: ${names.length} faces, glb ${glb.length} bytes');

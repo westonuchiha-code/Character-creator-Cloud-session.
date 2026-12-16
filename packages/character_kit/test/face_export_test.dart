@@ -5,6 +5,7 @@
 // picture against the painted faces, on every body (and its sizes'
 // ends), every look and cast characters with different faces.
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart';
@@ -109,6 +110,13 @@ Future<void> _check(String why, FacetModel model) async {
   );
   final moods = (faces['moods'] as List).cast<String>();
   expect(moods, [for (final m in Mood.values) 'mood_${m.name}']);
+  // Every mood has its talking picture.
+  final talk = (faces['moodTalk'] as Map).cast<String, String>();
+  expect(talk.keys.toList(), moods, reason: why);
+  for (final e in talk.entries) {
+    expect(e.value, '${e.key}_talk', reason: why);
+    expect(textures, contains(e.value), reason: '$why ${e.value}');
+  }
   final named = (faces['expressions'] as List).cast<String>();
   expect(named, hasLength(FacetFace.expressions.length - 1));
   for (final n in [...named, ...moods, for (final l in lip) l['face']]) {
@@ -218,6 +226,35 @@ void main() {
     expect(viewOf['face_mouthA'], isNot(viewOf['face_neutral']));
     // A mood still has its own picture.
     expect(viewOf['mood_anger'], isNot(viewOf['face_neutral']));
+  });
+
+  test('every mood talking: its own face with the talking mouth', () {
+    for (final d in facetBaseDesigns) {
+      final model = FacetModel.build(d.toSpec());
+      final pngs = facePngs(model);
+      final same = <String>[];
+      for (final m in Mood.values) {
+        final mood = pngs['mood_${m.name}.png']!;
+        final talk = pngs['mood_${m.name}_talk.png']!;
+        if (base64.encode(mood) == base64.encode(talk)) same.add(m.name);
+        // The eyes and brows are the mood's own: the talking picture
+        // only changes the mouth (nothing above the eyes' lower edge and the nose).
+        final a = model.paintState(FaceState.mood(m, 1));
+        final b = model.paintState(moodTalkFace(m));
+        final h = d.toSpec().head;
+        final mouthTop = math.min(
+          (64 - (h.eyeY - h.eyeH) * 64).floor(),
+          (64 - h.noseY * 64).floor() - 3,
+        );
+        for (var y = 0; y < mouthTop; y++) {
+          for (var x = 0; x < 64; x++) {
+            expect(b[y * 64 + x], a[y * 64 + x], reason: '${m.name} $x,$y');
+          }
+        }
+      }
+      // (A mood whose own mouth is the talking one already, at most.)
+      expect(same.length, lessThan(3), reason: '${d.body}: $same');
+    }
   });
 
   test('the mouths and moods differ from the neutral face', () {

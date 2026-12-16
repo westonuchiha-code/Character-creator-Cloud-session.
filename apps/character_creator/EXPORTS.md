@@ -62,7 +62,7 @@ glTF 2.0 binary. Opens in Blender, three.js, Godot and engine3d.
 | Attach points | empty nodes on the joints: `grip_R`, `grip_L`, `back`, `hip_R`, `hip_L`, `head_top`, `shield_L`, and for equipment `face`, `ear_L`, `ear_R`, `shoulder_L`, `shoulder_R`, `forearm_L`, `forearm_R`, `hand_L`, `hand_R`, `waist` (see Attach points below) |
 | Meshes | one node per part: `mesh_body`, `mesh_face`, `mesh_hair`, ... (`extras.part` names the part) |
 | Materials | unlit (`KHR_materials_unlit`); the light is baked into `COLOR_0` (linear). `body`, `face` (holds the neutral face: swap its texture for every other face in the file, see Faces below), `hair`, and `gear` when something worn needs its own page |
-| Faces | every face picture of the character, each a named texture: blink, the lip-sync mouths, the named faces and every mood (see Faces below) |
+| Faces | every face picture of the character, each a named texture: blink, the lip-sync mouths, the named faces, every mood and every mood talking (see Faces below) |
 | Textures | PNG. PS1, 360, 480 and 720 looks: nearest filtering (keep it: the pixels are the look). 1080 and Clean looks: linear. `extras.textureFilter` says which |
 | Animations | the moves a game needs, one named clip each, baked for this character at 30 fps (see Animations below). The "all moves" export adds every dance. (character_kit's own `exportFacetGlb` writes none unless given clips; Puppet Stage's exports add its own.) |
 
@@ -116,14 +116,15 @@ and the same in `images`, `textures` and `textureSizes`:
 | `face_mouthClosed`, `face_mouthE`, `face_mouthO`, `face_talk`, `face_mouthA` | the lip-sync mouths, shut to wide open, the eyes at rest (the five the Mood page talks with) |
 | `face_<name>` | the named faces: `smile`, `angry`, `sad`, `crying`, `surprised`, `scared`, `worried`, `determined`, `smirk`, `winkLeft`, `winkRight`, `laughing`, `pout`, `sleepy`, `embarrassed`, `disgusted`, `excited`, `thinking` |
 | `mood_<name>` | every mood on the Creator's Mood page at 100% (84: `mood_joy`, `mood_anger`, `mood_sadness`, `mood_crying`, `mood_smug`, `mood_flirtyWink`, ...), in the Mood page's order |
+| `mood_<name>_talk` | each mood talking: the same face (eyes, brows, tears, blush...) with the half-open talking mouth, as the Mood page's Talk shows it (84) |
 
 A named face and a mood can share a word (`face_thinking` and
 `mood_thinking`, `face_pout` and `mood_pout`, `face_crying` and
 `mood_crying`): they are two different drawings with two names. Pictures
 that come out exactly the same (a character with no mouth: its shut and
-"E" mouths are its neutral face) share one copy of the bytes. The faces
-add about 115-150 KB to a PS1-look file (64 px faces), about 210 KB at
-360 and 480 (128 px) and about 360 KB at 720, 1080 and Clean (256 px); a
+"E" mouths are its neutral face) share one copy of the bytes. The 193 faces
+add about 200-250 KB to a PS1-look file (64 px faces), about 390 KB at
+360 and 480 (128 px) and about 670 KB at 720, 1080 and Clean (256 px); a
 Creator export with its clips is about 4 MB.
 
 `extras.faces` says which is which:
@@ -141,6 +142,7 @@ Creator export with its clips is about 4 MB.
       ],
       "expressions": ["face_smile", "face_angry", ...],
       "moods": ["mood_joy", "mood_contentment", ...],
+      "moodTalk": {"mood_joy": "mood_joy_talk", ...},
       "textures": {"face_neutral": 1, "face_blink": 2, ...}
     }
 
@@ -156,9 +158,11 @@ image; with a `gear` page the face pictures start at 3, not 2). To swap:
 - Blender and other tools that drop pictures no material uses: the
   pictures are still in the file's `images`; read them by name.
 
-The lip-sync mouths have the eyes at rest: a character talking in a mood
-shows the mouth pictures while it speaks and the mood's face between
-lines.
+Talking: in a mood, flip between `mood_<name>` and its talking picture
+(`moodTalk`) while the character speaks (about 6-8 changes a second, on
+the text's syllables or the voice's loudness), and rest on the mood. The
+lip-sync mouths (`lipSync`) have the eyes at rest: use them for a fuller
+lip sync with no mood on.
 
 character_kit: `exportFacetGlb(..., faces: false)` leaves them out (only
 the neutral face); `facePictures(model)` / `facePngs(model)` give the

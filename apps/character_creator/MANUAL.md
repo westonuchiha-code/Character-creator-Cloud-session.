@@ -302,8 +302,9 @@ Pages: **Faces, Eyes, Brows, Nose, Mouth, Beard, Marks, Shape, Mood.**
   surprise, smug, wink, pout, sleepy and many more), with a **Strength**
   slider, **Talk (lip sync)**, **Blink**, and the lip-sync **mouth shapes**
   held still. *Moods only show in the preview; they are not saved with the
-  character.* Every mood (at full strength), the blink and the lip-sync
-  mouths still go into the exported `.glb`, for a game to swap (section 17).
+  character.* Every mood (at full strength, and talking), the blink and
+  the lip-sync mouths still go into the exported `.glb`, for a game to
+  swap (section 17).
 
 Many face rows explain themselves when a part is off ("No mouth: nothing to
 place").
@@ -1150,15 +1151,17 @@ gear, and named clips for the moves. Clips are baked for what the character
 carries (unarmed, sword, two swords, sword and shield, or vape wand).
 
 Every face is in the `.glb` too: the face shows neutral, and the file holds
-all 109 face pictures of this character, each with its own name
+all 193 face pictures of this character, each with its own name
 (`face_blink`, the five lip-sync mouths `face_mouthClosed`, `face_mouthE`,
 `face_mouthO`, `face_talk`, `face_mouthA`, the named faces such as
-`face_angry` and `face_winkLeft`, and all 84 moods on the Mood page as
-`mood_<name>`, e.g. `mood_joy`). A game changes the face by putting one of
-those pictures on the `face` material in place of the neutral one; the
-file's extras list which is which and which mouth goes with which sound.
-They add about 115-150 KB at the PS1 look (about 360 KB at 720, 1080 and
-Clean) to a file of about 4 MB. Details: EXPORTS.md, "Faces".
+`face_angry` and `face_winkLeft`, all 84 moods on the Mood page as
+`mood_<name>`, e.g. `mood_joy`, and each mood talking as
+`mood_<name>_talk`: the same face with its mouth open, so a game flips
+between the two to make a character talk in that mood). A game changes
+the face by putting one of those pictures on the `face` material in place
+of the neutral one; the file's extras list which is which and which mouth
+goes with which sound. They add about 200-250 KB at the PS1 look (about
+670 KB at 720, 1080 and Clean) to a file of about 4 MB. Details: EXPORTS.md, "Faces".
 Character `.glb` and `.png` exports also go to the Asset Locker.
 
 ### The other creators

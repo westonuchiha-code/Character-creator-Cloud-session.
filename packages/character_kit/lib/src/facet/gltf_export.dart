@@ -20,6 +20,7 @@ import 'character.dart';
 import 'clear.dart';
 import 'emotion.dart';
 import 'export_size.dart';
+import 'face.dart' show faceStateOf;
 import 'hair.dart' show HairFit;
 import 'mesh.dart';
 import 'parts.dart';
@@ -639,12 +640,21 @@ const facetLipSync = [
 /// export writes them: `face_neutral` first, then `face_blink`, the
 /// lip-sync mouths ([facetLipSync]), the other named faces
 /// ([FacetFace.expressions]: `face_<name>`), then every [Mood] in full as
-/// `mood_<name>` (the Creator's Mood page at 100%).
+/// `mood_<name>` (the Creator's Mood page at 100%), then every mood
+/// talking as `mood_<name>_talk` ([moodTalkFace]).
 List<(String, Uint32List)> facePictures(FacetModel model) => [
   for (final f in _faceOrder) ('face_${f.name}', model.faces[f]!),
   for (final m in Mood.values)
     ('mood_${m.name}', model.paintState(FaceState.mood(m, 1))),
+  for (final m in Mood.values)
+    ('mood_${m.name}_talk', model.paintState(moodTalkFace(m))),
 ];
+
+/// [mood] at 100% with the half-open talking mouth ([FacetFace.talk]'s),
+/// its eyes, brows and the rest kept: as the Mood page's Talk shows it.
+/// A game flips between the mood and this to talk in that mood.
+FaceState moodTalkFace(Mood mood) =>
+    FaceState.mood(mood, 1).withMouthOf(faceStateOf(FacetFace.talk));
 
 /// [FacetFace.values], neutral, blink and the lip-sync mouths first.
 final _faceOrder = [
@@ -678,6 +688,10 @@ Map<String, Object?> _facesExtras(Map<String, int> textures, int size) => {
       if (f != FacetFace.neutral) 'face_${f.name}',
   ],
   'moods': [for (final m in Mood.values) 'mood_${m.name}'],
+  // (Each mood's talking picture: flip between the two while it speaks.)
+  'moodTalk': {
+    for (final m in Mood.values) 'mood_${m.name}': 'mood_${m.name}_talk',
+  },
   'textures': textures,
 };
 
