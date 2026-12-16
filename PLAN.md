@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Cast 72 Hibiscus sheets sent (new: lace V-neck top, floral skater skirt, opaque tights option, low heels, plain side braid; 4 colourways each). Asked fix: floral print reads as blocks, make real dense flowers.
 - 2026-12-16: Owner: "Oozes or slimes could be the next monster on the monster creator" (15 refs review/refs/slimes). Queued on the monster agent after the rat: mix-and-match slime/ooze, cute to horror, see-through with things inside; no copying a famous series' teardrop slime.
 - 2026-12-16: Owner: "More hats for the character creator" (7 photos review/refs/hats2: cone, burger, striped stovepipe, captain cap, mushroom, frog bucket, denim face-flap sun hat, brain visor, striped-band bowler, slouchy leather). Queued on the cast agent after the space-girls pair (same wardrobe files); sheet review/cast/hats2.png.
 - 2026-12-16: Candy + ice cream APPROVED ("Yes"; refs review/refs/candy, 14): plain room models (wrapped bar, boxed bar, opened bar, candy tin, display box, pint tub closed/open) with our own invented swappable wrappers, no real brands. Queued on the cheese agent. Disk was full: deleted car_kit + item_kit test build caches (31 GB freed); agents told.
