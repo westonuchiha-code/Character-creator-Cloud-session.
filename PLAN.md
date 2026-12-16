@@ -92,9 +92,10 @@ did and what I do instead.
    - Step 11 app pages: built, stopped before its commit (changes on disk). Finish + commit.
    - Step 12 export. Step 13 Farm Truck + cargo. Then the other bodies, one per step.
    - Ask the owner later: the word stickers read as garbled marks when small (an extra nobody asked for).
-2. Room Creator: objects ONLY from the owner's photos (review/refs/). Home (15) and
-   office (10) were built without photos: redo when photos come. Shop/mall, arcade/club,
-   street/transit wait for photos.
+2. Room Creator: new objects only from photos the owner sends on their own. Home (15) and
+   office (10) STAY as built: no redo, never ask for photos to redo them (owner, 2026-12-16).
+   Street/transit and outdoor objects are OFF the list until outdoor building looks good
+   (owner, 2026-12-16). Don't ask for photos for shop/mall or arcade/club either.
 3. Monsters (owner, 2026-12-16): its own Monster Creator on the Start menu, own Locker kind. No zombies/vampires for now; one skeleton per monster type (more work, better monsters). FIRST: a spider enemy: choose its parts, number of legs, types of legs, colours, sets of eyes; animated.
 Rules for every item: the owner's yes for that exact job; Fable only with a yes;
 no extras nobody asked for; pictures sent as soon as they exist.
@@ -130,10 +131,7 @@ no extras nobody asked for; pictures sent as soon as they exist.
   Creator? photos of scales/fur/bark/stone? werewolves later? names OK?).
 
 ### Approved and not started
-- Car: step 12 export, step 13 Farm Truck + cargo, then the other bodies.
 - Monsters: zombie and vampire first (needs a yes to start).
-- Room Creator: shop/mall, arcade/club, street/transit: waiting for photos
-  (review/photos_wanted.md was sent).
 
 ### Older open items
 - TODO.md still holds older open items: books polish notes, weapon fixes on
@@ -179,6 +177,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Owner: no redoing home/office objects (keep them), no asking for photos to redo work; street lamps/street/outdoor objects off the list (no good outdoor building seen yet). Car list items removed (all done).
 - 2026-12-16: Owner: "leave the glow versions and stuff for now... stick with the 2D versions and the voxel versions". Low-poly and glow effects are OFF the list for now.
 - 2026-12-16: Pushed e7a332f..55f3087 (96 commits; owner yes; no big files, images, stamps or secrets; fast-forward).
 - 2026-12-16: MISTAKE: held all pictures behind the unanswered push question while the owner slept; owner upset. Sent them all (cast 72-74 + hats, slimes, cheese, candy, window tint, voxel samples). Rule clarified in CLAUDE.md.
