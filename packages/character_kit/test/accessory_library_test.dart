@@ -15,7 +15,7 @@ void main() {
 
   group('glasses', () {
     test('are registered, in budget, and fit every body', () {
-      expect(glassesParts.length, 12);
+      expect(glassesParts.length, 13);
       for (final p in glassesParts) {
         expect(FacetParts.find(PartSlot.face, p.id), same(p));
         expect(p.gear, isTrue);

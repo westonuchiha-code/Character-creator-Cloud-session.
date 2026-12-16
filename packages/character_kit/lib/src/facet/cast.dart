@@ -2494,6 +2494,51 @@ final List<CharacterDesign> _cast = [
       ColorChannel.necklace: 0xFFD8D8DC,
     },
   ),
+  // Float: an orange float, soda over vanilla ice cream: the nerdy,
+  // quizzical one. A buzzed head, thick black rectangle glasses, a cream
+  // short-sleeved shirt with a pen in the pocket, buttoned up under a long
+  // skinny tangerine tie, dark trousers.
+  _make(
+    name: 'Float',
+    body: 'lean',
+    proportions: const Proportions(height: 1.02, build: 0.94, head: 1.04),
+    tweaks: const BodyTweaks(neckLength: 0.2, armWidth: -0.1),
+    face: {
+      'eyes': 'round',
+      'browStyle': 'worried',
+      'mouthStyle': 'flat',
+      'nose': 1.12,
+      'chin': 1.06,
+      'ears': true,
+    },
+    hair: 'buzzCut',
+    top: 'shirt_short_button_pen',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_skate_suede_low',
+    accessories: {
+      PartSlot.face: 'face_thick_rectangle',
+      PartSlot.neck: 'neck_tie_skinny',
+    },
+    colors: {
+      ColorChannel.skin: 0xFFEDC0A0,
+      ColorChannel.hair: 0xFF8A6A50,
+      ColorChannel.hairLight: 0xFFB08A6A,
+      ColorChannel.eye: 0xFF4A6A8A,
+      ColorChannel.top: 0xFFF3E9C6,
+      ColorChannel.accent: 0xFFE8DCB4,
+      ColorChannel.under: 0xFF2A5AD8,
+      ColorChannel.bottom: 0xFF26242A,
+      ColorChannel.bottomTrim: 0xFF3A3840,
+      ColorChannel.bottomMetal: 0xFF8A8A90,
+      ColorChannel.shoe: 0xFF1E1C20,
+      ColorChannel.sole: 0xFF3A3638,
+      ColorChannel.frame: 0xFF141418,
+      ColorChannel.frame2: 0xFF141418,
+      ColorChannel.frameMetal: 0xFFC0C4CC,
+      ColorChannel.necklace: 0xFFE8782A,
+      ColorChannel.pendant: 0xFFF6A860,
+    },
+  ),
 ];
 
 CharacterDesign _make({
