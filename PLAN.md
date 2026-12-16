@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Game UI kit STARTED (owner: "a set of other UI elements that you would want to use in a jrpg or other games... arrows and buttons... numbers for damage... menu navigation icons... pointy hands... a loading arrow"; 10 refs review/refs/game_ui): Opus: arrows, hand cursors, buttons + generic prompts, damage/heal number sets + MISS/CRITICAL/WEAK/GUARD, command/menu/status icons, 9-slice windows, bars, loading spinner; themes; Start-menu "Game UI" page + export.
 - 2026-12-16: Wild tufts hair + Mutton chops DONE (af15402); hair tests pass (its clip/sort numbers recorded as known, like other approved styles).
 - 2026-12-16: User manual STARTED (owner: "a user manual that explains every aspect of the Character Creator and we update it as the Character Creator expands and the other creators expand"): Opus writes apps/character_creator/MANUAL.md from the code. Standing rule in CLAUDE.md: every creator change updates the manual.
 - 2026-12-16: Battle effects STARTED (owner: "continue adding to the library of battle effects... experiment more with creating voxel versions... maybe other 3D versions"; 10 refs review/refs/effects): Opus: (1) new vfx_kit 2D effects from the photos, (2) voxel experiment, (3) other-3D experiment; experiments are sheets only until the owner picks. Mushroom family committed 1e09fe8.
