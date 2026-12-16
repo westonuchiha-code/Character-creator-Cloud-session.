@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Cast agent finished: 2379196, a806464, e5aa71f, 0e2b690 (hats manual). All agents idle. Waiting on owner push answer (~92 commits); all held pictures to send after.
 - 2026-12-16: Hats2 committed e5aa71f (10 hats on all 6 bodies; denim face flap too hard -> long floppy brim); sheet review/cast/hats2.png held until push answer. Agent adding manual lines.
 - 2026-12-16: Slime DONE (186d9d1, 1c30293 app, 8cd62cd docs; MonsterClip.places for squash/stretch). Weak: tentacles can read as horns, pool lifts on hop, puddle insides small. Monster agent finished.
 - 2026-12-16: Slime fixes done (insides readable, Toxic Puddle face) + all option sheets (shapes, finishes, eyes, mouths, extras, inside, colourways, moves 16 x 4, shuffle); 83 tests pass (max 2,192 tris). Held until push answer. Next: commit monster_kit, app screens, docs.
