@@ -5,10 +5,13 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:character_kit/facet.dart' show clearTint, clearTints;
+
 import 'bodies/bodies.dart';
 import 'body_mounts.dart';
 import 'design.dart';
 import 'lights.dart';
+import 'model.dart' show carStockGlass;
 import 'mounts.dart';
 import 'paint/finish.dart';
 import 'paint/livery.dart';
@@ -703,7 +706,27 @@ abstract final class CarKit {
       for (final t in TrimStyle.values)
         CarOption(t.name, t.label, note: t.note),
     ], area: 'paint'),
+    windowTintSlot,
   ];
+
+  /// The window tint's slot: the stock glass, or any of the suite's
+  /// see-through tints (character_kit's `clearTints`, by their ids). It
+  /// colours all the car's window glass; lamp lenses keep their own.
+  static const windowTint = 'windowTint';
+  static final CarSlot windowTintSlot = CarSlot(
+    windowTint,
+    'Window tint',
+    [
+      const CarOption('stock', 'Stock', note: 'Plain glass, a light green'),
+      for (final t in clearTints) CarOption(t.id, t.label),
+    ],
+    area: 'paint',
+    sparse: true,
+  );
+
+  /// The colour [d]'s window glass tints with (ARGB).
+  static int windowTintOf(CarDesign d) =>
+      clearTint(windowTintSlot.valueIn(d))?.color ?? carStockGlass;
 
   /// The livery's, the stickers', the plates' and the wear's slots
   /// (paint/livery.dart, paint/stickers.dart): all painted into the
