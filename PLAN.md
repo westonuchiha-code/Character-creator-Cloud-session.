@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Slime fixes done (insides readable, Toxic Puddle face) + all option sheets (shapes, finishes, eyes, mouths, extras, inside, colourways, moves 16 x 4, shuffle); 83 tests pass (max 2,192 tris). Held until push answer. Next: commit monster_kit, app screens, docs.
 - 2026-12-16: Hibiscus, Comet, Nova committed 2379196 (cast_test allows Kid members; colour_scope_test allows tights; leather stitching uses Bottom trim). Agent updating MANUAL (cast 74), then hats.
 - 2026-12-16: Slime presets + faces sheets (review/monsters/slime/; 25 presets, 8 shapes, insides, 10 eyes, 7 mouths; no teardrop/crown); held until push answer. Asked: make insides readable (Sword Swallower, Bone Puddle, Blue Blob), Toxic Puddle face faint.
 - 2026-12-16: Terrain + battle agent finished (b62b4dc, 41192b6, aa85b00, 9a72c39). Open: room_kit room_items_test fails ("every family goes in a room", pre-existing, maybe mushroom family); fences/doors ignore terrain height; brush dab rebuilds whole room on main thread; Classic renderer draws terrain unsorted; faint camo pattern from high above. App room_test blocked meanwhile by slime WIP syntax error (in progress, not a bug).
