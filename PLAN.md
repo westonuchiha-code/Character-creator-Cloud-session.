@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: User manual DONE (d0c6f80, apps/character_creator/MANUAL.md, 1000 lines, from the code). Running agents told to update their sections. Notes: README says Select = help (code: Select = screenshot, H/F1 = help); game pack leaves out monsters; no .character.json is written though EXPORTS.md lists it; ROOM_CREATOR.md sizes out of date.
 - 2026-12-16: Mushroom maker DONE (1e09fe8): 16 kinds, cap patterns/undersides/stems/extras, 1-5 together, 10 colourways, 27 presets, under 1000 tris; Item Creator pages Type/Shape/Cap/Underside/Stem/Colour/How many; item_kit 50 pass. Places in rooms via the item import (83dfd54). Asked owner: battle settings = outdoor editor + Room Creator with battle spots/camera/backdrop?
 - 2026-12-16: Skull prints DONE (92da413): 12 prints (4 designs x 3 colourways) on the Prints page, skull snapback (needs its wardrobeParts line: cast agent adds it), 6 skateboard stickers. Car stickers untouched (own set). Research: J!NX, San Diego gamer apparel 1999-2023.
 - 2026-12-16: Stretch (68) and Hush (69) APPROVED ("They both look good"). New part: Long coat (coat_long), every body, 4 colourways.
