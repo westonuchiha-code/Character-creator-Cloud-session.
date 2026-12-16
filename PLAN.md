@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Owner: yes to the two face fixes (mood shade box; one talk picture per mood). Faces agent resumed (Opus, same context).
 - 2026-12-16: Step 1 faces BUILT (337cbef, 5d7df56): all 109 faces (blink, 5 lip-sync mouths, 18 faces, 84 moods) in the .glb, named, extras.faces how-to, +115-150 KB at PS1; 25 new tests pass, character_kit + creator export tests pass. Main checked: sheets line up, no stamps. Open (polish, asked owner): shade band on some moods shows as a box (also in the creator, ends at the face picture edge); lip-sync mouths have neutral eyes (talking loses the mood: fix = one open-mouth picture per mood, +75 KB).
 - 2026-12-16: Equip plan DONE (docs/equip_plan.md, design for master list step 2): bare body with hideable skin zones + every garment its own skinned piece per player character, layers, equip.json; 6 build steps, ~15-25 Opus agent-hours; creator and NPC exports unchanged. Main's note: build step 6 (load in Godot) is like the test scene the owner took off. Sent to the owner with its 3 questions.
 - 2026-12-16: Owner: "start the armour plan now then". Opus STARTED step 2 PLAN only (reads code, writes review/equip_plan.md; no code changes, faces agent still running).
