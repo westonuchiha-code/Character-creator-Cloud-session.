@@ -232,12 +232,76 @@ Keep the same public API so the 12 packages/apps using engine3d keep working
     `packages/character_kit/test/gpu_compare_test.dart` (jacket, lenses,
     clear shield, hems, a move, a thumbnail; `--dart-define=OUT=` writes
     the Classic/GPU sheet).
-- **Left:** job 3 (switch the apps: runners/manifests, the Character
-  Creator's Impeller setting, Puppet Stage MP4 and the thumbnail/sheet
-  code onto renderImage, triangle budgets). Still limits on the GPU path:
-  at most 8 point lights (Classic: any number); solid parts are not
-  sorted, so the CPU draw-order checks (weapon_check, flush, sort/hair
-  checks) still test the Classic renderer only. Later: "Dreamcast 2".
+- **Job 3: done** (2026-12-16), owner's call ("let's just finish the GPU
+  renderer"), without waiting for a device test:
+  - Impeller + Flutter GPU on in every app on engine3d: Character
+    Creator (its Windows runner no longer turns Impeller off), Puppet
+    Stage, Vista (Windows runner, Android manifest, Linux runner each),
+    Clip Studio (Windows only), 3D Lab (job 1). test_track was already on it.
+  - The Character Creator calls `GpuRenderer.prepare()` at start (the
+    breadcrumbs note which renderer). Graphics: Gentle draws with the
+    Classic renderer (`GpuRenderer.enabled = false`), so the crash
+    catcher's switch to Gentle after a driver crash also leaves the card
+    renderer; `CREATOR_GPU=0` does the same from the environment.
+  - Pictures kept now come from `renderImage`: the creator's option
+    pictures (characters, moods, poses, weapons, items, rides, vehicles,
+    cars), portraits, posters, inventory icons, every stage's snapshot
+    (backdrop under, scene over; the character holds its pose until it is
+    drawn), the Room Creator's object/door/window tiles (now pictures
+    drawn once per size and kept, no longer painted live by one shared
+    renderer), Puppet Stage's MP4 frames and dark-shot check, Vista's
+    flyover frames, Clip Studio's frames.
+  - Point lights: up to 32 (`GpuRenderer.maxLights`); a scene with more
+    draws the 32 that light the camera's surroundings most.
+  - The fragment shader has one way out of `main()` (impellerc warned
+    that early returns next to texture sampling can fail to compile on
+    Windows).
+  - CI: ci.yml runs the packages' `test/gpu_*_test.dart` again with
+    `--enable-impeller --enable-flutter-gpu --dart-define=REQUIRE_GPU=true`
+    (they fail there if Flutter GPU does not start). chaos.yml's Windows
+    runs (visible, chaos, outfits) and the MP4 jobs run the real apps,
+    whose runners now switch it on. Draw-order checks stay on Classic.
+  - The room stage sees as far as the room's fog: the big hall stood past
+    the PS1 look's 40 m draw distance and showed nothing (Classic too).
+  - Review sheet: `apps/character_creator/tool/gpu_apps_sheet_test.dart`
+    (review/gpu/job3_apps.png): character, car, living room, item,
+    weapon, big hall, all on the card and close to Classic. Seen: a few
+    light dots along the cut-away walls' top edges in the PS1 look on the
+    card.
+  - The creator's budget readout shrinks to stay clear of the view
+    buttons (40,000 is wider than 3,000 on the Retroid). The picker test
+    of greyed-out parts is skipped while nothing in the catalogue goes
+    over the new budgets.
+- **Triangle budgets** (job 3): the PS1-era budgets are replaced by
+  "Dreamcast 2" ones, on the lower end of that era. No model was changed.
+
+  | What | PS1 era | Dreamcast 2 |
+  |---|---|---|
+  | Character (creator counter, with what it carries: + a weapon each) | 1,000 | 6,000 |
+  | Weapon or shield | 200 | 1,500 |
+  | Item | 150 | 1,000 |
+  | Room or yard with its objects | 3,000 | 40,000 |
+  | Ride (skateboard) | 200 | 1,000 |
+  | Vehicle | 600 | 4,000 |
+  | Car Creator car | 1,000 | 6,000 |
+  | Character model, fewest (FacetBudget.min) | 500 | 500 |
+  | Character in one layer of clothes (FacetBudget.max) | 900 | 4,500 |
+  | Character, whole outfit (FacetBudget.full, validate()) | 1,200 | 6,000 |
+  | Open jacket shell / clear layer | 120 / 270 | 600 / 1,350 |
+  | Chest / back print | 52 / 115 | 260 / 575 |
+  | Slots: hair, top, bottom, shoes, socks | 240, 290, 260, 150, 96 | 1,200, 1,450, 1,300, 750, 480 |
+  | Slots: head, face, neck, wrists, back | 150, 60, 80, 40, 120 | 750, 300, 400, 200, 600 |
+  | Slots: held, ears, hands, waist | 200, 48, 48, 68 | 1,000, 240, 240, 340 |
+  | Parts with their own count (FacetPart.triangles) | as set | 5 times it |
+
+  Not changed: EraStyle's triangleBudget (the PS1 / N64 / PS2-GC looks of
+  the older character plans: a look chosen on purpose) and the vape wand's
+  800 (its builder uses it to choose how many sides to build: raising it
+  would change the model).
+- **Left:** the owner's run on the PC and the Retroid; solid parts are
+  not sorted on the card, so the CPU draw-order checks (weapon_check,
+  flush, sort/hair checks) still test the Classic renderer only. Later,
+  its own yes: "Dreamcast 2" clean look.
 
 If job 1 shows Impeller still freezing on the owner's PC: stop there and
 look at option B (flutter_angle) instead, which works without Impeller.
