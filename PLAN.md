@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Effects experiments committed bf504b8; sheets review/effects/compare_3d.png + voxel.png sent. Asked owner which 3D style(s) to build out (2D / voxel / low-poly / glow particles).
 - 2026-12-16: Game UI numbers/pop-ups sheet sent; asked agent to fix big 0 (reads as 8) and % (reads as X). Next icons.
 - 2026-12-16: Racing session: owner said yes to the battle demo; Opus building apps/battle_test ("Battle Test": Juno/Kei/Bo vs crowd enemy or spider/bat, commands, moving camera, UI, clean look). Own app folder + icon entry only; push held until done.
 - 2026-12-16: Bat app screenshots (30, review/monsters/bat/app_*) done; 3 sent. Rat STARTED (presets + faces first).
