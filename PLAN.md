@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Owner likes all three 3D effect styles, "if it's a reasonable cost". Proposed one Opus agent, one style at a time (glow, then low-poly, then voxel), pictures after each so the owner can stop; waiting for a yes. Game UI windows_bars.png + animations.png ready (held); agent now on the Start-menu page + export.
 - 2026-12-16: Sent owner the labelled effects sheet review/effects/compare_3d_labeled.png (A flat 2D, B voxel, C low-poly, D glow); waiting for letters. Game UI icons sheet ready (review/game_ui/icons.png); held with the numbers fix until then.
 - 2026-12-16: Game UI numbers sheet fixed (0 plain oval, % two circles); held for the owner until the effects-style question is answered. Asked owner: build out all three 3D effect styles one after another on one Opus agent (~1-2 jobs of ~300k tokens each)?
 - 2026-12-16: Battle effects job DONE (d5a7f61 11 magic effects, 5d886d8 docs, bf504b8 voxel/3D experiments in vfx_kit experimental.dart, sheet tool vfx3d_sheet_test.dart). Agent notes: shapes cheapest + cleanest, 3D particles closest to modern games and reuses most of vfx_kit, voxels most distinctive (lightning weakest); engine3d has no additive blending (faint rings look brownish). Waiting for the owner to pick a 3D direction.
