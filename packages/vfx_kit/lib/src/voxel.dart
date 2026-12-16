@@ -43,7 +43,7 @@ List<VfxEffect> voxelBatch(int n) => n == 0
     : voxelBattleRest.skip((n - 1) * 12).take(12).toList();
 
 /// How many batches after magic have been checked.
-const voxelBatchesDone = 2;
+const voxelBatchesDone = 3;
 
 /// The effects that have voxel versions (checked on review sheets).
 List<VfxEffect> get voxelEffects => [
@@ -318,6 +318,14 @@ void _stamp(_Grid grid, VfxEffect fx, FxParticle p, VoxelLift lift) {
       : const _V(0, 0, 1);
   grid.begin(p.r, p.g, p.b, p.alpha);
   switch (em.sprite) {
+    case SpriteShape.dot
+        when r >= 4 * cell && em.colour.any((k) => k.value >>> 24 >= 0xF0):
+      // A big flash: a solid core that shrinks as it fades (thinned
+      // through its depth it would be a cloud of loose cubes).
+      final a = p.alpha.clamp(0.0, 1.0);
+      grid
+        ..ca = math.max(a, 0.75)
+        ..ball(pos, r * math.sqrt(a));
     case SpriteShape.dot:
       grid
         ..solid(r)
@@ -419,7 +427,9 @@ void _stamp(_Grid grid, VfxEffect fx, FxParticle p, VoxelLift lift) {
       );
       grid.line(pos + moving * r, pos - moving * r, w, w);
     case SpriteShape.coin:
-      grid.disc(pos, _V(math.cos(p.angle), 0, math.sin(p.angle)), r);
+      // Flips round its own level axis, as the flipbook's coin.
+      final flat = dir2(1, 0).cross(up).unit;
+      grid.disc(pos, up * math.cos(p.angle) + flat * math.sin(p.angle), r);
     case SpriteShape.crest:
       final side = moving.cross(depth).length > 0.1
           ? moving.cross(depth).unit
