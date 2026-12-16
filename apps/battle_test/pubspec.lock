@@ -298,6 +298,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  game_ui_kit:
+    dependency: transitive
+    description:
+      path: "../../packages/game_ui_kit"
+      relative: true
+    source: path
+    version: "0.1.0"
   glob:
     dependency: transitive
     description:
