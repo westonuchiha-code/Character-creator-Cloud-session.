@@ -1436,6 +1436,30 @@ loops: `quest_marker_bounce` (chevron, anchor head), `interact_sparkle`
 (chest), `save_crystal_glow` (feet). All sit in the Vape spells (`vape_`)
 or Effects groups.
 
+**Batch 6: magic** (all additive, the Magic group; `tool/b6.dart` in
+vfx_kit makes the preview sheet, `b6.dart <out> tints` the tinted rows).
+`lightning_strike` (three jagged bolts about 2.3 m tall striking down a
+beat apart, ground flash, sparks, crackles; feet), `lightning_dome`
+(looping crackling sphere about 2 m across with a band round its middle
+and arcs; hips), `fire_stream` (flame stream, `aimDegrees` 0, reach 2.5 m,
+`travelSeconds` 0.38; castPoint), `frost_bolt` (a spinning ice spike flying
+2.5 m in 0.31 s with a frost trail; castPoint, aimed), `cast_circle`
+(looping glowing circle on the ground; feet), `fire_ring` (looping ring of
+flames on the ground with swirling sparks; feet), `ice_slash` (icy arc
+throwing shards; chest), `energy_slash` (flash, rays and curling filaments
+with a cut across; chest), `energy_pillar` (a column of rays and sparkles
+bursting up about 2.3 m; feet), `spike_burst` (a spiky ball of fire where
+a hit lands; chest), `spiral_beam` (a beam with two ribbons winding round
+it, reach 2.5 m, `travelSeconds` 0.42; castPoint, aimed). `cast_circle`,
+`energy_slash`, `energy_pillar` and `spiral_beam` are made white and carry
+a tint as made (gold, violet, violet-pink, teal; in `tint`); the Effects
+screen offers gold, red, teal, violet, blue and white instead, exported as
+`<name>_<tint>`. New sprite `zap` (a short jagged electric arc along its
+motion). New optional emitter key `flatten` (0..1): for `circle` and
+`ring` emitters the spawn area's height is squashed to that fraction, so a
+ring lies on the ground as a game camera sees it (0.32 here); absent = 0,
+round.
+
 **Sheet:** one row of square frames, transparent, straight (not
 premultiplied) alpha, PS1-era look: drawn at half resolution with hard
 pixels, 15-bit colour; smoke has Bayer-dithered transparency. Sample with

@@ -823,12 +823,19 @@ The **rat** is next; its section will be added here when it is in the app.
 Start menu → **Effects**. Browse, watch and export the effects library. All
 effects are made in code (no bought art).
 
-Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Emotes.**
+Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Magic,
+Emotes.**
 
 - Effects: hits, sparkles, magic rings, puffs and more.
 - Smoke: clouds, jets, rings, wisps, haze, bursts. Smoke can be **tinted**.
 - Vape spells: the smoke magic a vape wand casts.
 - Status: looping status effects.
+- Magic: plain battle magic with no smoke: a lightning strike, a lightning
+  dome, a fire stream, a frost bolt, a glowing cast circle on the ground, a
+  ring of fire, an ice slash, an energy slash, an energy pillar, a spiky fire
+  burst and a spiral beam. The cast circle, energy slash, energy pillar and
+  spiral beam can be **tinted** (as made, gold, red, teal, violet, blue,
+  white).
 - Emotes: small emote bubbles (5 frames, holding the last).
 
 Controls: up and down pick, left and right change the tint, A **Export this**,
