@@ -62,7 +62,7 @@ All creators are inside the one app. Open them from the Start menu.
 | Item Creator | Potions and drinks, keys, coins, gems, books, boxes, spiky balls, orbs, mushrooms | `item` | `.glb` + `.item.json`, inventory icon |
 | Room Creator | Rooms, yards, big spaces and sculpted outdoor land, with furniture, logic and battle settings | `room` | `.glb` (+ the room design) |
 | Monster Creator | Monsters on their own skeleton (spider, bat, rat) | `monster` | `.glb` with moves |
-| Effects | Battle and magic effects, smoke, status loops, emote bubbles | (pictures) | `.png` sheet + `.vfx.json` |
+| Effects | Battle and magic effects, smoke, status loops, emote bubbles | (pictures; voxels: models) | `.png` sheet + `.vfx.json`; voxels `.voxel.glb` + `.vox` |
 | Game UI | Arrows, pointing hands, buttons, button prompts, damage numbers, icons, windows, bars, loading animations | (pictures) | `.png` strip + `.ui.json` |
 | Poster maker | Posters of characters and cars | (picture) | `.png` in the Asset Locker |
 | Game pack | One folder with many saved things for a game | (folder) | `pack.json` + files |
@@ -928,15 +928,29 @@ Emotes.**
   white).
 - Emotes: small emote bubbles (5 frames, holding the last).
 
-Controls: up and down pick, left and right change the tint, A **Export this**,
-X **Export** the group, Y **Export all**, B closes.
+**2D / Voxel**: effects with a voxel version (the Magic group so far) can be
+shown as small self-lit 3D cubes instead of the flat picture: tap **Voxel**
+under the effect's name, or press Select. The cubes come from the same
+particles as the flat effect, given depth (bursts become balls, rings lie
+on the ground, beams and slashes stay in their plane), one cube about one
+pixel of the flat effect. The preview turns them three-quarters on, the way
+a battle camera would see them.
+
+Controls: up and down pick, left and right change the tint, Select flips 2D
+and Voxel, A **Export this**, X **Export** the group, Y **Export all**, B
+closes.
 
 Exports go to `Documents/Character Creator/Effects` as `<name>.png` (a
 flipbook sheet) and `<name>.vfx.json` (its timing and pivot). They are also
-saved to the Asset Locker's Sprites.
+saved to the Asset Locker's Sprites. In **Voxel** the export follows the
+view: `<name>.voxel.glb` (a 3D model for game engines, one piece per frame
+played by its animation), `<name>.vox` (for MagicaVoxel, every frame side by
+side) and `<name>.voxel.json` (timing, cube size and pivot); the .glb also
+goes to the Asset Locker's Models. Effects without a voxel version still
+export flat.
 
-The battle effects library is growing; voxel and other 3D versions are
-being tried.
+The battle effects library is growing; the other battle effects are getting
+voxel versions too.
 
 Menus, arrows, damage numbers and other interface pieces are on the
 **Game UI** page (section 22).
@@ -1075,7 +1089,7 @@ Character `.glb` and `.png` exports also go to the Asset Locker.
 | Item | `<name>.glb` + `<name>.item.json`, `.png`, inventory icon |
 | Room | `<name>.glb`, `.png` (the room design is in the Locker's Presets) |
 | Monster | `<name>.glb` with every move, `.png` |
-| Effects | `<name>.png` + `<name>.vfx.json` |
+| Effects | `<name>.png` + `<name>.vfx.json`; Voxel: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json` |
 | Game UI | `<name>.png` + `<name>.ui.json` + `<name>.pixelforge.json` |
 
 ---

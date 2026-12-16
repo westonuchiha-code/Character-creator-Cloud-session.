@@ -1540,6 +1540,41 @@ drift m/s]` (the spawn point circles from the origin while sliding right).
 Space is the billboard plane in
 metres, +y up, origin at the pivot.
 
+### Voxel effects: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json`
+
+The Effects screen's **Voxel** view (Select) exports an effect's voxel
+version instead of its flipbook, for the effects that have one (the Magic
+group so far; `voxelEffectNames` in `lib/src/effects_voxel.dart`). Made by
+vfx_kit's `voxel.dart` from the same particles as the flipbook
+(`particlesAt`): each emitter is given depth (`revolve`: turned round the
+upright axis, so bursts become balls; `aim`: turned a little round the aim
+axis, so jets become cones; `planar`: paths stay in the picture's plane;
+`ground`: flattened rings lie on the ground), and each sprite is stamped as
+cubes. One cube is one pixel of the flipbook (`billboardMetres` / 32), so
+about 4-9 cm. Colours are 15-bit; see-through is an ordered 3D dither, as
+the flipbook's. The .glb also goes to the Asset Locker as a model (tags
+`effect`, `voxel`; the sidecar in `extra.voxel`).
+
+- **`.voxel.glb`**: a root node named after the effect with one child per
+  frame (`<name>_000`, ...), each a mesh of the frame's cubes with touching
+  faces merged and hidden faces left out (empty frames: a node without a
+  mesh). The animation `play` shows one frame at a time: each frame node's
+  `scale` is keyed `STEP` to 1 during its 1/fps seconds and 0 otherwise
+  (loop it if `loop`). One material, `voxel_glow`, `KHR_materials_unlit`:
+  colours are in `COLOR_0` with the side shading baked in (top brightest), so
+  draw it unlit (self-lit). For glows use additive blending if the engine
+  can; opaque also looks right. Metres, +y up, the pivot at the origin;
+  aimed effects point along +x. Root `extras`: `fps`, `loop`, `anchor`.
+- **`.vox`** (MagicaVoxel 150): one model per frame on a shared grid, placed
+  side by side along x in the scene; up to 255 colours (the most used kept,
+  the rest to the nearest). MagicaVoxel's z is up.
+- **Sidecar** (`format: "vfx-voxel/1"`): `name`, `glb`, `vox`,
+  `frameCount`, `fps`, `loop`, `cellMetres` (cube size), `anchor` (as the
+  flipbook's), `reachMetres` / `travelSeconds` / `aim: "+x"` on casts,
+  `axes`, `material`, and `frames` (`voxels`, `triangles` per frame).
+
+A frame is up to about 700 cubes and 2,500 triangles; most are under 1,000.
+
 ### Emote bubbles: `emote_<name>.png` + `.vfx.json` + `.pixelforge.json`
 
 Old-JRPG speech bubbles that pop up above a head: `exclaim`, `question`,
