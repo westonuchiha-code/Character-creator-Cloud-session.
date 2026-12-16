@@ -20,6 +20,7 @@ import 'gems.dart';
 import 'geometry.dart';
 import 'keys.dart';
 import 'model.dart';
+import 'mushroom_build.dart';
 import 'orb_build.dart';
 import 'paint.dart';
 import 'registry.dart';
@@ -44,6 +45,7 @@ ItemModel buildItem(GameItemDesign raw, FacetLook look) {
     'box' => buildBox(d, look),
     'spikeball' => buildSpikeBall(d, look),
     'orb' => buildOrb(d, look),
+    'mushroom' => buildMushroom(d, look),
     _ => _Builder(d, look).build(),
   };
 }

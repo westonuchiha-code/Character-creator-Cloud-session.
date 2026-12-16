@@ -28,6 +28,7 @@ part 'book_paint.dart';
 part 'box_paint.dart';
 part 'cover_ornaments.dart';
 part 'cover_studio.dart';
+part 'mushroom_paint.dart';
 part 'orb_paint.dart';
 part 'spikeball_paint.dart';
 part 'treasure_paint.dart';

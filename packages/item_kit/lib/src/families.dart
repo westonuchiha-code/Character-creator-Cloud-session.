@@ -329,7 +329,10 @@ String? familyDefault(String slot, GameItemDesign d) {
     'faceStyle' => pog ? 'printed' : 'stamped',
     'faceBg' => pog ? 'burst' : 'plain',
     _ =>
-      bookDefault(slot, d) ?? spikeDefault(slot, d) ?? orbDefault(slot, d),
+      bookDefault(slot, d) ??
+      spikeDefault(slot, d) ??
+      orbDefault(slot, d) ??
+      mushDefault(slot, d),
   };
 }
 
@@ -343,6 +346,7 @@ const followMain = <String, List<String>>{
   'box': boxFollowMain,
   'spikeball': spikeFollowMain,
   'orb': orbFollowMain,
+  'mushroom': mushFollowMain,
   'potion': ['cap', 'material'],
 };
 

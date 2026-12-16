@@ -660,7 +660,7 @@ void main() {
       }
     }
 
-    // Keys, coins, gems, books, boxes, spiky balls and orbs: every page of their categories, on
+    // Keys, coins, gems, books, boxes, spiky balls, orbs and mushrooms: every page of their categories, on
     // two ready-made items each (one with an extra on, one plain; a
     // book read left to right and a manga), and a novel with every book
     // extra on (obi, tabs, clear cover, sticker, library label, tape).
@@ -696,6 +696,7 @@ void main() {
         'orb',
         ["Classic Cat's Eye", 'Crystal Ball on a Stand', 'Jar of Marbles'],
       ),
+      ('mushroom', ['Eyeball Mushrooms', 'Turkey Tail']),
     ]) {
       for (final (ci, c) in itemCategoriesFor(fam).indexed) {
         for (final (pi, p) in c.pages.indexed) {

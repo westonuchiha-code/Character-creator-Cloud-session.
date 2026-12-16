@@ -10,36 +10,54 @@ final List<ItemCategory> keyCategories = [
     ItemPage('Type', 'item', _typeRows),
   ], area: 'bow'),
   ItemCategory('bow', 'Bow', Icons.vpn_key_outlined, [
-    ItemPage('Bow', 'label', (c) => [
-      ?_slot(c, 'bow', 'label'),
-      ?_slot(c, 'bowCover', 'label'),
-      ..._colours(c, const ['keyCap']),
-    ]),
+    ItemPage(
+      'Bow',
+      'label',
+      (c) => [
+        ?_slot(c, 'bow', 'label'),
+        ?_slot(c, 'bowCover', 'label'),
+        ..._colours(c, const ['keyCap']),
+      ],
+    ),
   ], area: 'bow'),
   ItemCategory('stem', 'Stem', Icons.height, [
-    ItemPage('Stem', 'item', (c) => [
-      ?_slot(c, 'collar', 'item'),
-      ?_slot(c, 'shaft', 'item'),
-      ?_slider(c, 'shaftLen'),
-      ?_slider(c, 'keySize'),
-    ]),
+    ItemPage(
+      'Stem',
+      'item',
+      (c) => [
+        ?_slot(c, 'collar', 'item'),
+        ?_slot(c, 'shaft', 'item'),
+        ?_slider(c, 'shaftLen'),
+        ?_slider(c, 'keySize'),
+      ],
+    ),
   ], area: 'stem'),
   ItemCategory('bit', 'Bit', Icons.settings_input_component_outlined, [
-    ItemPage('Bit', 'cap', (c) => [
-      ?_slot(c, 'bit', 'cap'),
-      ?_slider(c, 'keyCut'),
-      NoteRow('Each cut pattern is its own key: the export carries its '
-          'cut code for a lock to match.'),
-    ]),
+    ItemPage(
+      'Bit',
+      'cap',
+      (c) => [
+        ?_slot(c, 'bit', 'cap'),
+        ?_slider(c, 'keyCut'),
+        NoteRow(
+          'Each cut pattern is its own key: the export carries its '
+          'cut code for a lock to match.',
+        ),
+      ],
+    ),
   ], area: 'bit'),
   ItemCategory('metal', 'Metal', Icons.palette_outlined, [
     ItemPage('Metal', 'item', (c) => [?_slot(c, 'keyFinish', 'item')]),
   ], area: 'finish'),
   ItemCategory('extra', 'Extra', Icons.inventory_2_outlined, [
-    ItemPage('Extra', 'full', (c) => [
-      ?_slot(c, 'keyExtra', 'full'),
-      ..._colours(c, const ['keyCharm']),
-    ]),
+    ItemPage(
+      'Extra',
+      'full',
+      (c) => [
+        ?_slot(c, 'keyExtra', 'full'),
+        ..._colours(c, const ['keyCharm']),
+      ],
+    ),
   ], area: 'extra'),
 ];
 
@@ -50,38 +68,56 @@ final List<ItemCategory> coinCategories = [
     ItemPage('Type', 'item', _typeRows),
   ], area: 'coin'),
   ItemCategory('shape', 'Shape', Icons.circle_outlined, [
-    ItemPage('Shape', 'front', (c) => [
-      ?_slot(c, 'rim', 'front'),
-      ?_slider(c, 'coinSize'),
-      ?_slider(c, 'coinThick'),
-    ]),
+    ItemPage(
+      'Shape',
+      'front',
+      (c) => [
+        ?_slot(c, 'rim', 'front'),
+        ?_slider(c, 'coinSize'),
+        ?_slider(c, 'coinThick'),
+      ],
+    ),
   ], area: 'coin'),
   ItemCategory('faces', 'Faces', Icons.image_outlined, [
-    ItemPage('Front', 'label', (c) => [
-      ?_slot(c, 'faceFront', 'label'),
-      ?_slot(c, 'faceStyle', 'label'),
-      ?_slot(c, 'faceBg', 'label'),
-    ]),
-    ItemPage('Back', 'back', (c) => [
-      ?_slot(c, 'faceBack', 'back'),
-      ?_slot(c, 'coinValue', 'back'),
-    ]),
-    ItemPage('Colours', 'label', (c) => [
-      ..._colours(c, const ['coinInk', 'coinInk2']),
-      NoteRow('Print colours show on printed and holographic art.'),
-    ]),
+    ItemPage(
+      'Front',
+      'label',
+      (c) => [
+        ?_slot(c, 'faceFront', 'label'),
+        ?_slot(c, 'faceStyle', 'label'),
+        ?_slot(c, 'faceBg', 'label'),
+      ],
+    ),
+    ItemPage(
+      'Back',
+      'back',
+      (c) => [?_slot(c, 'faceBack', 'back'), ?_slot(c, 'coinValue', 'back')],
+    ),
+    ItemPage(
+      'Colours',
+      'label',
+      (c) => [
+        ..._colours(c, const ['coinInk', 'coinInk2']),
+        NoteRow('Print colours show on printed and holographic art.'),
+      ],
+    ),
   ], area: 'faces'),
   ItemCategory('material', 'Material', Icons.palette_outlined, [
-    ItemPage('Material', 'item', (c) => [
-      ?_slot(c, 'coinFinish', 'item'),
-      ..._colours(c, const ['coinColor']),
-    ]),
+    ItemPage(
+      'Material',
+      'item',
+      (c) => [
+        ?_slot(c, 'coinFinish', 'item'),
+        ..._colours(c, const ['coinColor']),
+      ],
+    ),
   ], area: 'material'),
   ItemCategory('extra', 'Extra', Icons.inventory_2_outlined, [
-    ItemPage('Extra', 'full', (c) => [
-      ?_slot(c, 'coinExtra', 'full'),
-      ?_slider(c, 'stackCount'),
-    ]),
+    ItemPage(
+      'Extra',
+      'full',
+      (c) => [?_slot(c, 'coinExtra', 'full'), ?_slider(c, 'stackCount')],
+    ),
   ], area: 'extra'),
 ];
 
@@ -95,19 +131,27 @@ final List<ItemCategory> gemCategories = [
     ItemPage('Cut', 'item', (c) => [?_slider(c, 'gemSize')]),
   ], area: 'cut'),
   ItemCategory('colour', 'Colour', Icons.palette_outlined, [
-    ItemPage('Colour', 'item', (c) => [
-      ..._colours(c, const ['gem']),
-      ?_slot(c, 'gemClarity', 'item'),
-      ?_slot(c, 'gemGlow', 'item'),
-    ]),
+    ItemPage(
+      'Colour',
+      'item',
+      (c) => [
+        ..._colours(c, const ['gem']),
+        ?_slot(c, 'gemClarity', 'item'),
+        ?_slot(c, 'gemGlow', 'item'),
+      ],
+    ),
   ], area: 'colour'),
   ItemCategory('setting', 'Setting', Icons.radio_button_checked, [
-    ItemPage('Setting', 'item', (c) => [
-      ?_slot(c, 'setting', 'item'),
-      ..._optional(c, 'setFinish', 'item', null),
-      if (c.d.part('cut') == 'cluster')
-        NoteRow('A crystal cluster sits on its own rock.'),
-    ]),
+    ItemPage(
+      'Setting',
+      'item',
+      (c) => [
+        ?_slot(c, 'setting', 'item'),
+        ..._optional(c, 'setFinish', 'item', null),
+        if (c.d.part('cut') == 'cluster')
+          NoteRow('A crystal cluster sits on its own rock.'),
+      ],
+    ),
   ], area: 'setting'),
 ];
 
@@ -120,159 +164,244 @@ final List<ItemCategory> bookCategories = [
     ItemPage('Type', 'item', _typeRows),
   ], area: 'type'),
   ItemCategory('size', 'Size', Icons.height, [
-    ItemPage('Size', 'item', (c) => [
-      ?_slider(c, 'bookHeight'),
-      ?_slider(c, 'bookWidth'),
-      ?_slider(c, 'bookThick'),
-    ]),
+    ItemPage(
+      'Size',
+      'item',
+      (c) => [
+        ?_slider(c, 'bookHeight'),
+        ?_slider(c, 'bookWidth'),
+        ?_slider(c, 'bookThick'),
+      ],
+    ),
   ], area: 'shape'),
   ItemCategory('cover', 'Cover', Icons.menu_book_outlined, [
-    ItemPage('Material', 'label', (c) => [
-      ?_slot(c, 'bookMaterial', 'label'),
-      ..._colours(c, const ['bookCover', 'bookAccent', 'bookInk']),
-      ?_slider(c, 'bookWear'),
-      NoteRow('Wear rubs the corners, edges and where hands hold the '
-          'book; gilt letters lose their gold first.'),
-    ]),
-    ItemPage('Colourway', 'front', (c) => [
-      _row(
-        c,
-        'Colourway',
-        [for (final w in bookColorways) (w.label, w.applyTo(c.d), w.isOn(c.d))],
-        shot: 'front',
-        id: 'colourway',
-      ),
-      ..._colours(c, const ['bookCover', 'bookAccent', 'bookInk']),
-    ]),
-    ItemPage('Layout', 'front', (c) => [
-      ?_slot(c, 'bookLayout', 'front'),
-      ..._optional(
-        c,
-        'bookEmblem',
-        'front',
-        'This layout has no picture (a comic cover is all panels).',
-      ),
-      ?_slot(c, 'bookBorder', 'front'),
-    ]),
-    ItemPage('Lettering', 'label', (c) => [
-      ?_slot(c, 'bookLetters', 'label'),
-      ?_slot(c, 'bookFont', 'label'),
-      ..._colours(c, const ['bookInk']),
-    ]),
+    ItemPage(
+      'Material',
+      'label',
+      (c) => [
+        ?_slot(c, 'bookMaterial', 'label'),
+        ..._colours(c, const ['bookCover', 'bookAccent', 'bookInk']),
+        ?_slider(c, 'bookWear'),
+        NoteRow(
+          'Wear rubs the corners, edges and where hands hold the '
+          'book; gilt letters lose their gold first.',
+        ),
+      ],
+    ),
+    ItemPage(
+      'Colourway',
+      'front',
+      (c) => [
+        _row(
+          c,
+          'Colourway',
+          [
+            for (final w in bookColorways)
+              (w.label, w.applyTo(c.d), w.isOn(c.d)),
+          ],
+          shot: 'front',
+          id: 'colourway',
+        ),
+        ..._colours(c, const ['bookCover', 'bookAccent', 'bookInk']),
+      ],
+    ),
+    ItemPage(
+      'Layout',
+      'front',
+      (c) => [
+        ?_slot(c, 'bookLayout', 'front'),
+        ..._optional(
+          c,
+          'bookEmblem',
+          'front',
+          'This layout has no picture (a comic cover is all panels).',
+        ),
+        ?_slot(c, 'bookBorder', 'front'),
+      ],
+    ),
+    ItemPage(
+      'Lettering',
+      'label',
+      (c) => [
+        ?_slot(c, 'bookLetters', 'label'),
+        ?_slot(c, 'bookFont', 'label'),
+        ..._colours(c, const ['bookInk']),
+      ],
+    ),
   ], area: 'cover'),
   ItemCategory('title', 'Title', Icons.title, [
-    ItemPage('Title', 'label', (c) => [
-      ActionRow(
-        'Type a title',
-        icon: Icons.keyboard_outlined,
-        id: 'bookTitle',
-        key: const Key('bookTitleButton'),
-        value: bookTitleOf(c.d),
-        run: (context) async {
-          final w = await askText(
-            context,
-            title: 'Title',
-            initial: bookTitleOf(c.d),
-            maxLength: bookTitleMax,
-            allowed: padUi(context) == null ? null : RegExp("[A-Za-z0-9 !?.,&'-]"),
-            pad: padUi(context),
-          );
-          if (w != null) c.set(c.d.withText(cleanTitle(w)), group: 'title');
-        },
-      ),
-      ActionRow(
-        'Make one up',
-        icon: Icons.auto_awesome_outlined,
-        id: 'bookTitleRandom',
-        run: (_) => c.set(
-          c.d.withText(madeUpTitle(DateTime.now().microsecondsSinceEpoch)),
+    ItemPage(
+      'Title',
+      'label',
+      (c) => [
+        ActionRow(
+          'Type a title',
+          icon: Icons.keyboard_outlined,
+          id: 'bookTitle',
+          key: const Key('bookTitleButton'),
+          value: bookTitleOf(c.d),
+          run: (context) async {
+            final w = await askText(
+              context,
+              title: 'Title',
+              initial: bookTitleOf(c.d),
+              maxLength: bookTitleMax,
+              allowed: padUi(context) == null
+                  ? null
+                  : RegExp("[A-Za-z0-9 !?.,&'-]"),
+              pad: padUi(context),
+            );
+            if (w != null) c.set(c.d.withText(cleanTitle(w)), group: 'title');
+          },
         ),
-      ),
-      ?_slot(c, 'bookFont', 'label'),
-      ?_slot(c, 'bookLetters', 'label'),
-      NoteRow('Kana and other letters can be typed with a keyboard; the '
+        ActionRow(
+          'Make one up',
+          icon: Icons.auto_awesome_outlined,
+          id: 'bookTitleRandom',
+          run: (_) => c.set(
+            c.d.withText(madeUpTitle(DateTime.now().microsecondsSinceEpoch)),
+          ),
+        ),
+        ?_slot(c, 'bookFont', 'label'),
+        ?_slot(c, 'bookLetters', 'label'),
+        NoteRow(
+          'Kana and other letters can be typed with a keyboard; the '
           'controller keyboard types Latin letters. The title is on the '
-          'cover, the back and, where it fits, the spine.'),
-    ]),
+          'cover, the back and, where it fits, the spine.',
+        ),
+      ],
+    ),
   ], area: 'title'),
   ItemCategory('spine', 'Spine', Icons.view_column_outlined, [
-    ItemPage('Spine', 'cap', (c) => [
-      ?_slot(c, 'bookSpine', 'cap'),
-      ..._colours(c, const ['bookMetal']),
-    ]),
+    ItemPage(
+      'Spine',
+      'cap',
+      (c) => [
+        ?_slot(c, 'bookSpine', 'cap'),
+        ..._colours(c, const ['bookMetal']),
+      ],
+    ),
   ], area: 'spine'),
   ItemCategory('pages', 'Pages', Icons.article_outlined, [
-    ItemPage('Page edges', 'item', (c) => [
-      ?_slot(c, 'bookEdges', 'item'),
-      ..._colours(c, const ['bookPages']),
-    ]),
-    ItemPage('Read', 'label', (c) => [
-      ActionRow(
-        'Read and write',
-        icon: Icons.chrome_reader_mode_outlined,
-        id: 'bookRead',
-        key: const Key('bookReadButton'),
-        value: c.d.pages.isEmpty
-            ? 'blank'
-            : '${c.d.pages.length} page${c.d.pages.length == 1 ? '' : 's'}',
-        run: (context) =>
-            openBookReader(context, c.controller, pad: padUi(context)),
-      ),
-      ..._colours(c, const ['bookPages']),
-      ?_slot(c, 'bookFont', 'label'),
-      NoteRow('Opens the book on two facing pages: turn them, write on '
+    ItemPage(
+      'Page edges',
+      'item',
+      (c) => [
+        ?_slot(c, 'bookEdges', 'item'),
+        ..._colours(c, const ['bookPages']),
+      ],
+    ),
+    ItemPage(
+      'Read',
+      'label',
+      (c) => [
+        ActionRow(
+          'Read and write',
+          icon: Icons.chrome_reader_mode_outlined,
+          id: 'bookRead',
+          key: const Key('bookReadButton'),
+          value: c.d.pages.isEmpty
+              ? 'blank'
+              : '${c.d.pages.length} page${c.d.pages.length == 1 ? '' : 's'}',
+          run: (context) =>
+              openBookReader(context, c.controller, pad: padUi(context)),
+        ),
+        ..._colours(c, const ['bookPages']),
+        ?_slot(c, 'bookFont', 'label'),
+        NoteRow(
+          'Opens the book on two facing pages: turn them, write on '
           'them, put pages in or take them out. The pages go with the '
-          'book when it is saved and in its game export.'),
-    ]),
+          'book when it is saved and in its game export.',
+        ),
+      ],
+    ),
   ], area: 'pages'),
   ItemCategory('extra', 'Extras', Icons.inventory_2_outlined, [
-    ItemPage('Corners', 'item', (c) => [
-      ..._fits(c, 'bookCorners', 'item', 'Soft covers have no metal corners.'),
-      ..._colours(c, const ['bookMetal']),
-    ]),
-    ItemPage('Closure', 'item', (c) => [
-      ..._fits(c, 'bookClosure', 'item', 'Only a novel, a tome or a diary closes.'),
-      ..._colours(c, const ['bookMetal']),
-    ]),
-    ItemPage('Ribbon', 'cap', (c) => [
-      ..._fits(c, 'bookRibbon', 'cap', 'Only hardcovers carry a ribbon.'),
-      ..._colours(c, const ['bookRibbon']),
-    ]),
-    ItemPage('Obi', 'front', (c) => [
-      ..._fits(
-        c,
-        'bookObi',
-        'front',
-        'A paper band goes round a novel, paperback, manga or picture '
-            'book, not over metal corners or a banded spine.',
-      ),
-      ..._colours(c, const ['bookObi']),
-    ]),
-    ItemPage('Tabs', 'item', (c) => [
-      ..._fits(c, 'bookTabs', 'item', 'This book takes no index tabs.'),
-      ..._colours(c, const ['bookTabs']),
-    ]),
-    ItemPage('Clear cover', 'item', (c) => [
-      ..._fits(
-        c,
-        'bookJacket',
-        'item',
-        'A clear plastic cover fits a book that wraps its spine and has '
-            'no closure.',
-      ),
-    ]),
-    ItemPage('Stickers', 'cap', (c) => [
-      ..._fits(c, 'bookSticker', 'front', 'This book takes no sticker.'),
-      ..._colours(c, const ['bookSticker']),
-      ..._fits(
-        c,
-        'bookLabel',
-        'cap',
-        'Library labels go on a book that wraps its spine (not a comic '
-            'or a magazine).',
-      ),
-      ..._fits(c, 'bookTape', 'cap', 'Tape goes with a library label.'),
-    ]),
+    ItemPage(
+      'Corners',
+      'item',
+      (c) => [
+        ..._fits(
+          c,
+          'bookCorners',
+          'item',
+          'Soft covers have no metal corners.',
+        ),
+        ..._colours(c, const ['bookMetal']),
+      ],
+    ),
+    ItemPage(
+      'Closure',
+      'item',
+      (c) => [
+        ..._fits(
+          c,
+          'bookClosure',
+          'item',
+          'Only a novel, a tome or a diary closes.',
+        ),
+        ..._colours(c, const ['bookMetal']),
+      ],
+    ),
+    ItemPage(
+      'Ribbon',
+      'cap',
+      (c) => [
+        ..._fits(c, 'bookRibbon', 'cap', 'Only hardcovers carry a ribbon.'),
+        ..._colours(c, const ['bookRibbon']),
+      ],
+    ),
+    ItemPage(
+      'Obi',
+      'front',
+      (c) => [
+        ..._fits(
+          c,
+          'bookObi',
+          'front',
+          'A paper band goes round a novel, paperback, manga or picture '
+              'book, not over metal corners or a banded spine.',
+        ),
+        ..._colours(c, const ['bookObi']),
+      ],
+    ),
+    ItemPage(
+      'Tabs',
+      'item',
+      (c) => [
+        ..._fits(c, 'bookTabs', 'item', 'This book takes no index tabs.'),
+        ..._colours(c, const ['bookTabs']),
+      ],
+    ),
+    ItemPage(
+      'Clear cover',
+      'item',
+      (c) => [
+        ..._fits(
+          c,
+          'bookJacket',
+          'item',
+          'A clear plastic cover fits a book that wraps its spine and has '
+              'no closure.',
+        ),
+      ],
+    ),
+    ItemPage(
+      'Stickers',
+      'cap',
+      (c) => [
+        ..._fits(c, 'bookSticker', 'front', 'This book takes no sticker.'),
+        ..._colours(c, const ['bookSticker']),
+        ..._fits(
+          c,
+          'bookLabel',
+          'cap',
+          'Library labels go on a book that wraps its spine (not a comic '
+              'or a magazine).',
+        ),
+        ..._fits(c, 'bookTape', 'cap', 'Tape goes with a library label.'),
+      ],
+    ),
   ], area: 'extra'),
 ];
 
@@ -454,9 +583,7 @@ final List<ItemCategory> spikeballCategories = [
       (c) => [
         ?_slot(c, 'spikeFinish', 'item'),
         ?_slider(c, 'spikeWear'),
-        NoteRow(
-          'Wear scuffs plastic, rusts iron and chips painted metal.',
-        ),
+        NoteRow('Wear scuffs plastic, rusts iron and chips painted metal.'),
       ],
     ),
     ItemPage(
@@ -468,11 +595,7 @@ final List<ItemCategory> spikeballCategories = [
           'Colourway',
           [
             for (final w in spikeColorways)
-              (
-                w.label,
-                ItemKit.repair(withSpikeColorway(c.d, w)),
-                w.isOn(c.d),
-              ),
+              (w.label, ItemKit.repair(withSpikeColorway(c.d, w)), w.isOn(c.d)),
           ],
           shot: 'item',
           id: 'colourway',
@@ -546,9 +669,7 @@ final List<ItemCategory> orbCategories = [
       'label',
       (c) => [
         ?_slot(c, 'orbSparkle', 'label'),
-        NoteRow(
-          'Glitter is fine and bright; aventurine is thick and coppery.',
-        ),
+        NoteRow('Glitter is fine and bright; aventurine is thick and coppery.'),
       ],
     ),
   ], area: 'pattern'),
@@ -619,3 +740,129 @@ List<PageRow> _fits(ItemCtx ctx, String id, String shot, String why) {
   if (slot.optionsFor(ctx.d).length < 2) return [NoteRow(why)];
   return [?_slot(ctx, id, shot)];
 }
+
+final List<ItemCategory> mushroomCategories = [
+  ItemCategory('type', 'Type', Icons.category_outlined, [
+    ItemPage('Type', 'item', _typeRows),
+  ], area: 'type'),
+  ItemCategory('shape', 'Shape', Icons.height, [
+    ItemPage(
+      'Shape',
+      'item',
+      (c) => [
+        ?_slider(c, 'mushSize'),
+        ?_slider(c, 'mushWidth'),
+        ?_slider(c, 'mushHeight'),
+        ?_slider(c, 'mushLean'),
+        NoteRow(
+          'The kind sets the size, from a tiny bonnet to a big puffball; '
+          'the sliders take it smaller or bigger, wider, taller and leaning.',
+        ),
+      ],
+    ),
+  ], area: 'shape'),
+  ItemCategory('cap', 'Cap', Icons.umbrella_outlined, [
+    ItemPage(
+      'Pattern',
+      'label',
+      (c) => [
+        ?_slot(c, 'mushSurface', 'label'),
+        ..._colours(c, const ['mushCap', 'mushPattern']),
+      ],
+    ),
+    ItemPage(
+      'Drips and eyes',
+      'label',
+      (c) => [
+        ..._optional(
+          c,
+          'mushDrips',
+          'label',
+          'This kind has no drips or drops.',
+        ),
+        ..._optional(c, 'mushEyes', 'label', 'This kind has no eyes.'),
+        ..._colours(c, const ['mushDrip', 'mushEye']),
+      ],
+    ),
+  ], area: 'cap'),
+  ItemCategory('under', 'Underside', Icons.waves, [
+    ItemPage(
+      'Underside',
+      'item',
+      (c) => [
+        ..._optional(
+          c,
+          'mushUnder',
+          'item',
+          'This kind has no cap to have an underside.',
+        ),
+        ..._colours(c, const ['mushUnder']),
+      ],
+    ),
+    ItemPage(
+      'Net veil',
+      'item',
+      (c) => [
+        ..._optional(c, 'mushVeil', 'item', 'This kind has no veil.'),
+        ..._colours(c, const ['mushVeil']),
+        NoteRow('A lace net hangs from under the cap; not with ink drips.'),
+      ],
+    ),
+  ], area: 'under'),
+  ItemCategory('stem', 'Stem', Icons.park_outlined, [
+    ItemPage(
+      'Stem',
+      'cap',
+      (c) => [
+        ..._optional(c, 'mushStem', 'cap', 'This kind has no stem.'),
+        ..._optional(c, 'mushRing', 'cap', 'This kind has no ring.'),
+        ..._colours(c, const ['mushStem']),
+      ],
+    ),
+  ], area: 'stem'),
+  ItemCategory('colour', 'Colour', Icons.palette_outlined, [
+    ItemPage(
+      'Colourway',
+      'item',
+      (c) => [
+        _row(
+          c,
+          'Colourway',
+          [
+            for (final w in mushColorways)
+              (w.label, ItemKit.repair(withMushColorway(c.d, w)), w.isOn(c.d)),
+          ],
+          shot: 'item',
+          id: 'colourway',
+        ),
+        ..._colours(c, const ['mushCap', 'mushStem']),
+      ],
+    ),
+    ItemPage(
+      'Glow',
+      'item',
+      (c) => [
+        ?_slot(c, 'mushGlow', 'item'),
+        ..._colours(c, const ['mushGlowColor']),
+      ],
+    ),
+  ], area: 'colour'),
+  ItemCategory('group', 'How many', Icons.grain, [
+    ItemPage(
+      'How many',
+      'full',
+      (c) => [
+        ..._optional(
+          c,
+          'mushGroup',
+          'full',
+          'This kind grows as one piece: a bracket, a coral or a clump.',
+        ),
+        NoteRow(
+          'A game is told the kind, underside, stem, ring, pattern, drips, '
+          'eyes, whether it glows, how many there are and their size.',
+        ),
+      ],
+    ),
+  ], area: 'group'),
+];
