@@ -539,7 +539,10 @@ Categories and pages:
 - **Wheels**: Rims (rim, finish, colour, brakes and calliper colour) and
   Fitment (tyre, wheel size, tyre width, offset, camber, ride height).
 - **Paint**: Colourway, Finish (paint finish, two-tone, trim style),
-  Colours (paint, second paint, accent, trim, interior).
+  Colours (paint, second paint, accent, trim, interior, and **Window
+  tint**: Stock, or any of the suite's clear colours (the same list as
+  glasses lenses and weapon parts). It tints all the window glass; lamp
+  lenses keep their own. Saved with the car and in its `.glb` glass).
 - **Front**: bumper, grille, tow hook.
 - **Rear**: bumper, exhaust.
 - **Aero**: Sides (skirts, over-fenders, mirrors, visors), Aero (bonnet,
