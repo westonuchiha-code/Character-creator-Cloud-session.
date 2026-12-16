@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Spider Monster Creator done (3bd88df monster_kit, 16420ca screens: Start menu, 5 tabs, 17 part slots, 20 presets, 11 moves, Locker kind monster, .glb). Tests pass. Open: leg types subtle in thumbnails, glass legs whitish, 4-leg rear-up weak, fan rest pose half-raised, eyes/jaws camera wide. Waiting for owner review.
 - 2026-12-16: Mushroom maker started (owner yes: mix-and-match family in the Item Creator, exportable for the Room Creator). Opus agent; refs review/refs/mushrooms (14). Spider Monster Creator screens and GPU job 3 sheet ready.
 - 2026-12-16: Owner on the final bakery + spider colourways/moves sheets: "that's all looks pretty good". Bakery and cookies approved.
 - 2026-12-16: Bakery DONE (3ef6d57): 25 Room Creator models + basket/tray/rack/blank card; room_kit 122/122; final sheets sent. Spider: 20 colourways + 11 moves on 6 builds (feet kept above ground on every base) sent; monster_kit commit next, then the app screens.
