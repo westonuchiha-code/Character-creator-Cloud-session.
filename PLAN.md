@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Racing session: owner said yes to the battle demo; Opus building apps/battle_test ("Battle Test": Juno/Kei/Bo vs crowd enemy or spider/bat, commands, moving camera, UI, clean look). Own app folder + icon entry only; push held until done.
 - 2026-12-16: Bat app screenshots (30, review/monsters/bat/app_*) done; 3 sent. Rat STARTED (presets + faces first).
 - 2026-12-16: Game UI sheets 1-2 sent (review/game_ui/arrows_cursors.png, buttons_prompts.png; 6 themes). Next numbers + pop-up words. It will ask before touching home.dart/EXPORTS.md/pad_reach_test.dart.
 - 2026-12-16: Cast 71 Sarsaparilla (red shirt, hat) sheets sent: new Leather trousers part (6 bodies, 4 colourways); fedora as the hat; gloves skipped (no glove system). Effects docs committed 5d886d8.
