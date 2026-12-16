@@ -21,6 +21,7 @@ import 'handheld_objects.dart' show handheldColourways, handheldSlots;
 import 'audio_objects.dart' show audioColourways, audioSlots;
 import 'money_objects.dart' show moneyColourways, moneySlots;
 import 'cookie_objects.dart' show cookieColourways, cookieSlots;
+import 'cheese_objects.dart' show cheeseColourways, cheeseSlots;
 import 'bakery_objects.dart' show bakeryColourways, bakerySlots;
 import 'tobacco_objects.dart' show tobaccoColourways, tobaccoSlots;
 import 'soda_objects.dart' show sodaColourways, sodaSlots;
@@ -410,6 +411,7 @@ List<ColourSlot> colourSlotsOf(RoomObjectType t) => _slots[t.id] ??= () {
   if (audioSlots[t.id] case final own?) return own;
   if (moneySlots[t.id] case final own?) return own;
   if (cookieSlots[t.id] case final own?) return own;
+  if (cheeseSlots[t.id] case final own?) return own;
   if (bakerySlots[t.id] case final own?) return own;
   if (tobaccoSlots[t.id] case final own?) return own;
   if (sodaSlots[t.id] case final own?) return own;
@@ -497,6 +499,9 @@ List<RoomColourway> colourwaysOf(RoomObjectType t) => _ways[t.id] ??= () {
     return [originalColourway, ...own];
   }
   if (cookieColourways[t.id] case final own?) {
+    return [originalColourway, ...own];
+  }
+  if (cheeseColourways[t.id] case final own?) {
     return [originalColourway, ...own];
   }
   if (bakeryColourways[t.id] case final own?) {
