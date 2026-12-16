@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Rat first sheets sent (review/monsters/rat/presets.png, presets_faces.png: 26 presets, 1,400-1,790 tris). Agent fixing: ears cut off in face shots, kangaroo legs on all fours, speckled silver woolly fur. Next part sheets + moves. Game UI icons/windows/animations/fixed numbers sent; agent on Start-menu page + export.
 - 2026-12-16: Voxel effects APPROVED ("voxel is I think the one I like the most besides 2D... maybe we should do that one first, then I will decide if we should do the low poly or the glow"). Opus (effects agent resumed) STARTED: voxel description, .glb (+.vox) export, cached merged meshes, self-lit material, Effects preview, tests; magic batch first, then reports count/cost before the rest. Low-poly/glow wait for the owner.
 - 2026-12-16: Owner likes all three 3D effect styles, "if it's a reasonable cost". Proposed one Opus agent, one style at a time (glow, then low-poly, then voxel), pictures after each so the owner can stop; waiting for a yes. Game UI windows_bars.png + animations.png ready (held); agent now on the Start-menu page + export.
 - 2026-12-16: Sent owner the labelled effects sheet review/effects/compare_3d_labeled.png (A flat 2D, B voxel, C low-poly, D glow); waiting for letters. Game UI icons sheet ready (review/game_ui/icons.png); held with the numbers fix until then.
