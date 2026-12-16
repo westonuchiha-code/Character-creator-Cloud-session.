@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Slime presets + faces sheets (review/monsters/slime/; 25 presets, 8 shapes, insides, 10 eyes, 7 mouths; no teardrop/crown); held until push answer. Asked: make insides readable (Sword Swallower, Bone Puddle, Blue Blob), Toxic Puddle face faint.
 - 2026-12-16: Terrain + battle agent finished (b62b4dc, 41192b6, aa85b00, 9a72c39). Open: room_kit room_items_test fails ("every family goes in a room", pre-existing, maybe mushroom family); fences/doors ignore terrain height; brush dab rebuilds whole room on main thread; Classic renderer draws terrain unsorted; faint camo pattern from high above. App room_test blocked meanwhile by slime WIP syntax error (in progress, not a bug).
 - 2026-12-16: Window tint DONE b44a747 (+manual f505223): Stock + 13 clearTints on all 9 bodies, saved, .glb; car_kit 331, car_test 11, car_pad 42 pass. Not done: Item Creator glassTints not included; tints not free-recolourable (same as glasses/weapons).
 - 2026-12-16: Cheese (38e9a7c, 7a4870f) + candy/ice cream (5c2ff15, e49c121) DONE. Stick ice cream bar not made (not in the approved list). Notes: pint lettering near edge at some angles, opened-bar middles small, tin lid name small.
