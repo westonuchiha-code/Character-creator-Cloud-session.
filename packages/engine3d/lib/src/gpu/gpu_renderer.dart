@@ -38,7 +38,9 @@ import 'shader_bundle.g.dart';
 /// so things lying flat on others still win; the sort-only settings (sort
 /// groups, slack, [Mesh.sortOffsets] of solid parts) are not needed and
 /// ignored. Skinned meshes are bent on the CPU as before; their corners
-/// go to the card again only when they moved. Up to 8 point lights.
+/// go to the card again only when they moved. Up to [maxLights] point
+/// lights (the ones that light the camera's surroundings most, when a
+/// scene has more).
 ///
 /// [paint] draws the scene into one of a few picture targets the
 /// renderer takes in turn: a recorded picture of it is good until the
@@ -46,6 +48,13 @@ import 'shader_bundle.g.dart';
 /// sheets, video frames) use [renderImage], which draws into a target of
 /// its own.
 class GpuRenderer extends Renderer {
+  /// Point lights drawn at most (the shaders' limit).
+  static const maxLights = 32;
+
+  /// False: every GpuRenderer draws with the Classic renderer (an app's
+  /// Classic or gentle graphics setting); true again: the card.
+  static bool enabled = true;
+
   /// Whether the last [paint] drew on the graphics card.
   bool get onGpu => _onGpu;
   bool _onGpu = false;
@@ -104,7 +113,7 @@ class GpuRenderer extends Renderer {
     double pixelRatio = 1,
   }) {
     final core = _core;
-    if (core == null || size.isEmpty || keepOrder) {
+    if (core == null || !enabled || size.isEmpty || keepOrder) {
       _onGpu = false;
       super.paint(canvas, size, scene, camera, o, pixelRatio: pixelRatio);
       return;
@@ -202,13 +211,18 @@ class GpuRenderer extends Renderer {
     required int width,
     required int height,
   }) async {
+    if (_core == null || !enabled || keepOrder) {
+      // (Classic pictures need no turn of their own.)
+      _onGpu = false;
+      return super.renderImage(scene, camera, o, width: width, height: height);
+    }
     final before = _offscreen;
     final done = Completer<void>();
     _offscreen = done.future;
     try {
       await before;
       final core = _core;
-      if (core == null || keepOrder) {
+      if (core == null || !enabled) {
         _onGpu = false;
         return await super.renderImage(
           scene,
@@ -718,7 +732,7 @@ class _FrameState {
       o.wobble ? o.wobbleStep : 0,
       o.wobble ? 1 : 0,
     ]);
-    final lights = scene.lights.take(8).toList();
+    final lights = _lightsFor(scene, camera);
     put('lights', [lights.length.toDouble(), o.lighting ? 1 : 0, 0, 0]);
     for (var i = 0; i < lights.length; i++) {
       final l = lights[i];
@@ -1177,4 +1191,19 @@ class _FrameState {
       list[i] = copy[keyed[i].$2];
     }
   }
+}
+
+/// The point lights a frame draws: all of them, or the
+/// [GpuRenderer.maxLights] that light the camera's surroundings most.
+List<PointLight> _lightsFor(Scene scene, Camera camera) {
+  final all = scene.lights;
+  if (all.length <= GpuRenderer.maxLights) return all;
+  final eye = camera.position;
+  double reach(PointLight l) {
+    final r = (l.position - eye).length / math.max(1e-6, l.range);
+    return l.intensity / (1 + r * r * 4);
+  }
+
+  final ranked = [...all]..sort((a, b) => reach(b).compareTo(reach(a)));
+  return ranked.sublist(0, GpuRenderer.maxLights);
 }

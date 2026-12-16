@@ -169,6 +169,10 @@ void main() {
   test('draws (on the GPU, or with the Classic renderer)', () async {
     final ok = await GpuRenderer.prepare();
     expect(GpuRenderer.available, ok);
+    // (CI runs it with REQUIRE_GPU: there it must start.)
+    if (const bool.fromEnvironment('REQUIRE_GPU')) {
+      expect(ok, isTrue, reason: '${GpuRenderer.unavailableReason}');
+    }
     expect(ok || GpuRenderer.unavailableReason != null, isTrue);
     final (scene, cam) = await _scene();
     final r = GpuRenderer();
@@ -213,6 +217,63 @@ void main() {
     expect(px[c], greaterThan(200), reason: 'red in the middle');
     expect(px[c + 1], lessThan(40));
     expect(px[edge + 1], greaterThan(200), reason: 'green around it');
+  });
+
+  test('more than 8 point lights: each lights as with Classic', () async {
+    if (!await GpuRenderer.prepare()) {
+      markTestSkipped('no Flutter GPU here');
+      return;
+    }
+    // A dark floor lit by 12 coloured lamps in a row: the last ones light
+    // it too.
+    final scene = Scene(
+      sky: 0xFF000000,
+      ambient: 0xFF101010,
+      sunColor: 0xFF000000,
+      fogNear: 50,
+      fogFar: 60,
+      lights: [
+        for (var i = 0; i < 12; i++)
+          PointLight(
+            position: Vector3(-3.3 + i * 0.6, 0.4, 0),
+            color: i.isEven ? 0xFFFF4020 : 0xFF2040FF,
+            range: 1.2,
+          ),
+      ],
+    );
+    scene.root.add(
+      Node(
+        mesh: planeMesh(8, 4, split: 16),
+        material: Surface(color: 0xFFC0C0C0),
+      ),
+    );
+    final cam = Camera(fov: 60)
+      ..position = Vector3(0, 4, 2.5)
+      ..pitch = -1.0;
+    await _sameAsClassic(scene, cam, '12 lights');
+  });
+
+  test('switched off (enabled = false): the Classic renderer draws', () async {
+    final (scene, cam) = await _scene();
+    final r = GpuRenderer();
+    GpuRenderer.enabled = false;
+    try {
+      await _pixels(r, scene, cam, RenderOptions.clean);
+      expect(r.onGpu, isFalse);
+      final img = await r.renderImage(
+        scene,
+        cam,
+        RenderOptions.clean,
+        width: 64,
+        height: 48,
+      );
+      expect(r.onGpu, isFalse);
+      img.dispose();
+    } finally {
+      GpuRenderer.enabled = true;
+    }
+    await _pixels(r, scene, cam, RenderOptions.clean);
+    expect(r.onGpu, GpuRenderer.available);
   });
 
   test('looks like the Classic renderer', () async {

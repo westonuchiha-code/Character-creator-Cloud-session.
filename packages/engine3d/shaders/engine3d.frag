@@ -25,13 +25,8 @@ out vec4 frag_color;
 void main() {
   float mode = frag_info.mode.y;
   float keep = 1.0 - v_fog;
-  if (mode > 2.5 && mode < 3.5) {
-    // Clear glint: white added where the sun reflects, and along the rims.
-    float g = clamp(frag_info.clear.w * (v_glint + v_edge * 0.2) * keep, 0.0,
-                    1.0);
-    frag_color = vec4(g, g, g, g);
-    return;
-  }
+  // (One way out of main(): some Windows drivers refuse a shader that
+  // samples a texture and returns early.)
   vec4 t = vec4(1.0);
   if (frag_info.mode.x > 0.5) {
     // (Its full size only, as the Classic renderer: no smaller copies.)
@@ -40,7 +35,12 @@ void main() {
       discard;
     }
   }
-  if (mode > 3.5) {
+  if (mode > 2.5 && mode < 3.5) {
+    // Clear glint: white added where the sun reflects, and along the rims.
+    float g = clamp(frag_info.clear.w * (v_glint + v_edge * 0.2) * keep, 0.0,
+                    1.0);
+    frag_color = vec4(g, g, g, g);
+  } else if (mode > 3.5) {
     // Clear filter where nothing is behind: its own colour, tint of the
     // way (premultiplied; blended under what is there).
     vec3 c = v_base * t.rgb;

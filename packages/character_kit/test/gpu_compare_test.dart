@@ -226,6 +226,12 @@ void main() {
   ) async {
     await t.runAsync(() async {
       if (!await GpuRenderer.prepare()) {
+        // (CI runs it with REQUIRE_GPU: there it must start.)
+        expect(
+          const bool.fromEnvironment('REQUIRE_GPU'),
+          isFalse,
+          reason: '${GpuRenderer.unavailableReason}',
+        );
         markTestSkipped('no Flutter GPU here');
         return;
       }

@@ -16,12 +16,12 @@ uniform FrameInfo {
   // x, y: target size in pixels; z: snap step in pixels (0: off);
   // w: 1 for affine (PS1) textures.
   vec4 snap;
-  // x: point lights in use (up to 8); y: 1 with lighting on.
+  // x: point lights in use (up to 32); y: 1 with lighting on.
   vec4 lights;
   // xyz: position, w: range.
-  vec4 light_pos[8];
+  vec4 light_pos[32];
   // rgb: colour times intensity.
-  vec4 light_color[8];
+  vec4 light_color[32];
   // xyz: the camera's position.
   vec4 eye_pos;
 }
@@ -64,7 +64,7 @@ void main() {
     float d = max(0.0, -dot(n, frame_info.sun_dir.xyz));
     light = frame_info.ambient.rgb + frame_info.sun_color.rgb * d;
     int count = int(frame_info.lights.x + 0.5);
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < 32; i++) {
       if (i >= count) {
         break;
       }
