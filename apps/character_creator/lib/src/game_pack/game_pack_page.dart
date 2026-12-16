@@ -1,0 +1,384 @@
+// The Game pack page: tick what goes in from the Asset Locker's saved
+// characters, weapons, rides, rooms, items, vehicles and cars, name the
+// pack, and one button writes it (game_pack.dart). Windows and Linux:
+// Documents/Character Creator/<name>; Android: the Asset Locker's folder,
+// Game packs/<name> (the folder the app was given; its own Documents
+// can't be reached by a game).
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:app_shell/app_shell.dart';
+import 'package:character_kit/facet.dart' show FacetLook;
+import 'package:material_ui/material_ui.dart';
+import 'package:pad_input/pad_input.dart' show PadKind;
+
+import '../exports.dart';
+import '../pad_core.dart' show PadScope;
+import '../text_entry.dart';
+import '../theme.dart';
+import 'game_pack.dart';
+
+/// Opens the Game pack page; files are made in [look] (the look set now).
+Future<void> openGamePack(
+  BuildContext context, {
+  required FacetLook look,
+  PadKind? pad,
+}) {
+  final locker = Shell.of(context).locker;
+  return Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (context) => Theme(
+        data: Cc.theme(),
+        child: PadScope(
+          child: GamePackPage(locker: locker, look: look, pad: pad),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Where a pack is written: a folder and the parent in it, and how to
+/// name that place to the person.
+typedef PackPlace = ({LockerFs fs, String parent, String shown});
+
+/// Windows/Linux: Documents/Character Creator; Android: the Locker's
+/// folder (Game packs).
+Future<PackPlace> defaultPackPlace(AssetLocker locker) async {
+  if (Platform.isAndroid) {
+    return (
+      fs: locker.fs,
+      parent: 'Game packs',
+      shown: '${AssetLocker.folderName}/Game packs',
+    );
+  }
+  return (
+    fs: IoLockerFs(await Exports.folder()),
+    parent: '',
+    shown: 'Documents/${Exports.folderName}',
+  );
+}
+
+class GamePackPage extends StatefulWidget {
+  const GamePackPage({
+    super.key,
+    required this.locker,
+    required this.look,
+    this.pad,
+    this.place,
+  });
+
+  final AssetLocker locker;
+  final FacetLook look;
+  final PadKind? pad;
+
+  /// Where packs go (null: [defaultPackPlace]).
+  final Future<PackPlace> Function()? place;
+
+  @override
+  State<GamePackPage> createState() => GamePackPageState();
+}
+
+class GamePackPageState extends State<GamePackPage> {
+  /// The Locker's designs a pack takes, by pack kind (null: reading).
+  Map<String, List<AssetInfo>>? things;
+  Object? _error;
+  final picked = <String>{};
+  String name = 'Game pack';
+  (int, int)? _progress;
+  String? _done;
+  final _thumbs = <String, Future<Uint8List?>>{};
+
+  bool get busy => _progress != null;
+
+  @override
+  void initState() {
+    super.initState();
+    reload();
+  }
+
+  /// Reads the Locker's designs again.
+  Future<void> reload() async {
+    final locker = widget.locker;
+    if (!locker.ready) {
+      setState(() => things = null);
+      return;
+    }
+    try {
+      final all = await locker.list(type: AssetType.preset);
+      final by = <String, List<AssetInfo>>{
+        for (final (k, _, _) in packKinds) k: [],
+      };
+      for (final a in all) {
+        if (packKindOf(a) case final k?) by[k]!.add(a);
+      }
+      if (mounted) setState(() => things = by);
+    } catch (e) {
+      if (mounted) setState(() => _error = e);
+    }
+  }
+
+  Future<void> _connect() async {
+    if (await widget.locker.connect()) await reload();
+  }
+
+  Future<void> _rename() async {
+    final s = await askText(
+      context,
+      title: 'Pack name',
+      initial: name,
+      maxLength: 40,
+      pad: widget.pad,
+    );
+    if (s != null && s.trim().isNotEmpty) setState(() => name = s.trim());
+  }
+
+  void _toggle(String id) => setState(() {
+    if (!picked.remove(id)) picked.add(id);
+    _done = null;
+  });
+
+  void _all(String kind, bool on) => setState(() {
+    for (final a in things?[kind] ?? const <AssetInfo>[]) {
+      on ? picked.add(a.id) : picked.remove(a.id);
+    }
+    _done = null;
+  });
+
+  /// Writes the pack: each picked thing's files, then the list file.
+  Future<void> make() async {
+    final all = things;
+    if (busy || all == null || picked.isEmpty) return;
+    setState(() {
+      _progress = (0, picked.length);
+      _done = null;
+    });
+    try {
+      final sources = <PackSource>[];
+      for (final (kind, _, _) in packKinds) {
+        for (final a in all[kind]!) {
+          if (!picked.contains(a.id)) continue;
+          final bytes = await widget.locker.read(a);
+          if (bytes != null) {
+            sources.add((name: a.name, kind: kind, design: bytes));
+          }
+        }
+      }
+      final place =
+          await (widget.place ?? () => defaultPackPlace(widget.locker))();
+      final r = await writeGamePack(
+        place.fs,
+        parent: place.parent,
+        name: name,
+        things: sources,
+        look: widget.look,
+        onProgress: (d, n) {
+          if (mounted) setState(() => _progress = (d, n));
+        },
+      );
+      final where = place.parent.isEmpty
+          ? r.folder
+          : r.folder.substring(place.parent.length + 1);
+      final msg =
+          'Packed ${r.packed} in ${place.shown}/$where'
+          '${r.failed.isEmpty ? '' : '. Could not make: ${r.failed.join(', ')}'}';
+      if (mounted) setState(() => _done = msg);
+    } catch (e) {
+      if (mounted) setState(() => _done = 'Could not write the pack: $e');
+    } finally {
+      if (mounted) setState(() => _progress = null);
+    }
+  }
+
+  // ------------------------------------------------------------ building
+
+  Widget _controls(bool wide) {
+    final p = _progress;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        TextButton.icon(
+          onPressed: busy ? null : _rename,
+          icon: const Icon(Icons.edit_outlined),
+          label: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Name: $name',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+          child: Text(
+            'Look: ${widget.look.label}  ·  ${picked.length} picked',
+            style: Cc.label(13, color: Cc.dim),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(8),
+          child: FilledButton.icon(
+            onPressed: busy || picked.isEmpty ? null : make,
+            icon: const Icon(Icons.inventory_2_outlined),
+            label: Text(
+              p == null ? 'Make game pack' : 'Packing ${p.$1 + 1} of ${p.$2}…',
+            ),
+          ),
+        ),
+        if (p != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: LinearProgressIndicator(
+              value: p.$2 == 0 ? null : p.$1 / p.$2,
+            ),
+          ),
+        if (_done case final d?)
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Text(d, style: Cc.label(13, color: Cc.cyan)),
+          ),
+        if (wide)
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Text(
+              'Each thing is written as its creator\'s Export menu writes '
+              'it (.glb and sidecars), with $packListFile listing '
+              'everything in the folder.',
+              style: Cc.label(12, color: Cc.dim),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _thumb(AssetInfo a) {
+    if (!a.hasThumbnail) {
+      return const SizedBox.square(
+        dimension: 40,
+        child: Icon(Icons.view_in_ar),
+      );
+    }
+    final f = _thumbs[a.id] ??= widget.locker.thumbnail(a);
+    return SizedBox.square(
+      dimension: 40,
+      child: FutureBuilder<Uint8List?>(
+        future: f,
+        builder: (context, s) => s.data == null
+            ? const Icon(Icons.view_in_ar)
+            : Image.memory(
+                s.data!,
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.none,
+              ),
+      ),
+    );
+  }
+
+  List<Widget> _list() {
+    final all = things!;
+    return [
+      for (final (kind, label, _) in packKinds)
+        if (all[kind]!.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 4, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '$label (${all[kind]!.length})',
+                    style: Cc.head(15),
+                  ),
+                ),
+                TextButton(
+                  onPressed: busy ? null : () => _all(kind, true),
+                  child: const Text('All'),
+                ),
+                TextButton(
+                  onPressed: busy ? null : () => _all(kind, false),
+                  child: const Text('None'),
+                ),
+              ],
+            ),
+          ),
+          for (final a in all[kind]!)
+            CheckboxListTile(
+              key: ValueKey('pack ${a.id}'),
+              dense: true,
+              value: picked.contains(a.id),
+              onChanged: busy ? null : (_) => _toggle(a.id),
+              secondary: _thumb(a),
+              title: Text(a.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+        ],
+    ];
+  }
+
+  Widget _body(bool wide) {
+    if (!widget.locker.ready) {
+      return Center(
+        child: FilledButton.icon(
+          onPressed: _connect,
+          icon: const Icon(Icons.folder_open_outlined),
+          label: const Text('Connect the Asset Locker'),
+        ),
+      );
+    }
+    if (_error case final e?) {
+      return Padding(
+        padding: const EdgeInsets.all(14),
+        child: Text(
+          'Could not read the Asset Locker: $e',
+          style: Cc.label(15, color: Cc.pink),
+        ),
+      );
+    }
+    final all = things;
+    if (all == null) return const Center(child: CircularProgressIndicator());
+    if (all.values.every((l) => l.isEmpty)) {
+      return Padding(
+        padding: const EdgeInsets.all(14),
+        child: Text(
+          'Nothing saved in the Asset Locker yet: save characters, '
+          'weapons, rides, rooms, items, vehicles or cars from their '
+          'creators first.',
+          style: Cc.label(15, color: Cc.dim),
+        ),
+      );
+    }
+    final list = ListView(
+      padding: const EdgeInsets.only(bottom: 12),
+      children: _list(),
+    );
+    if (wide) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 320,
+            child: SingleChildScrollView(child: _controls(true)),
+          ),
+          VerticalDivider(width: 1, color: Cc.line),
+          Expanded(child: list),
+        ],
+      );
+    }
+    return Column(
+      children: [
+        _controls(false),
+        Divider(height: 1, color: Cc.line),
+        Expanded(child: list),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: Cc.night,
+    appBar: AppBar(
+      title: const Text('Game pack'),
+      toolbarHeight: MediaQuery.sizeOf(context).height < 520 ? 40 : null,
+    ),
+    body: LayoutBuilder(builder: (context, box) => _body(box.maxWidth >= 760)),
+  );
+}

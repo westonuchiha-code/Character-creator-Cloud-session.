@@ -893,6 +893,7 @@ Future<void> _menuPages(
     if (subject != SubjectKind.cars) 'Car Creator',
     'Effects',
     if (subject == SubjectKind.character) 'Poster maker',
+    if (subject == SubjectKind.character) 'Game pack',
     'Save $what',
     'My saves', 'Load from Asset Locker',
     if (subject == SubjectKind.character) 'Load .glb file',

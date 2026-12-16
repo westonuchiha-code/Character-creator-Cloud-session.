@@ -1,0 +1,262 @@
+// The game pack (Start menu, "Game pack"): characters, weapons, rides,
+// rooms, items, vehicles and cars picked from the Asset Locker, each
+// written as the game file its creator's Export menu writes (the same
+// .glb and sidecars, in the look set now), all in one folder with one
+// list file, `pack.json`, describing everything in it (EXPORTS.md, "Game
+// pack").
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:app_shell/app_shell.dart';
+import 'package:character_kit/facet.dart';
+import 'package:item_kit/item_kit.dart' show exportItemGlb, itemSidecar;
+import 'package:vehicle_kit/vehicle_kit.dart'
+    show exportVehicleGlb, vehicleSidecar;
+
+import '../cars/car_controller.dart' show carFromBytes;
+import '../cars/car_render.dart' show carGlbJob;
+import '../exports.dart';
+import '../items/item_controller.dart' show itemFromBytes;
+import '../items/item_render.dart' show buildItemJob;
+import '../library.dart' show characterFromBytes;
+import '../render.dart' show facetGlbJob, gearGlbJob;
+import '../rides/ride_controller.dart' show rideFromBytes;
+import '../rides/ride_render.dart' show rideGlbJob;
+import '../rooms/room_controller.dart' show roomFromBytes, roomGlbJob;
+import '../vehicles/vehicle_controller.dart' show vehicleFromBytes;
+import '../vehicles/vehicle_render.dart' show buildVehicleJob;
+import '../weapons/weapon_controller.dart' show weaponFromBytes;
+
+/// The list file at the top of every pack.
+const packListFile = 'pack.json';
+
+/// The kinds a pack takes, in the order they are listed: the Locker kind
+/// (`extra.kind` of a saved design), its label and the pack's folder.
+const packKinds = <(String kind, String label, String folder)>[
+  ('character', 'Characters', 'characters'),
+  ('weapon', 'Weapons', 'weapons'),
+  ('ride', 'Rides', 'rides'),
+  ('room', 'Rooms', 'rooms'),
+  ('item', 'Items', 'items'),
+  ('vehicle', 'Vehicles', 'vehicles'),
+  ('car', 'Cars', 'cars'),
+];
+
+/// The pack's kind of [info], a design the creators saved to the Locker
+/// (null: not one a pack takes). Characters saved before designs said
+/// their kind count as characters, as the Locker's load does.
+String? packKindOf(AssetInfo info) {
+  if (info.type != AssetType.preset) return null;
+  final kind = info.extra['kind'];
+  if (kind == null) {
+    return info.extension == 'json' && info.tags.contains('character creator')
+        ? 'character'
+        : null;
+  }
+  return packKinds.any((k) => k.$1 == kind) ? kind as String : null;
+}
+
+/// What the sidecar beside a .glb is called in the list file, by the
+/// suffix that replaces `.glb`.
+const _sidecarNames = {
+  clipsSidecarSuffix: 'clips',
+  '.item.json': 'item',
+  '.vehicle.json': 'vehicle',
+};
+
+/// One thing to pack, sent to the background: its pack kind, its design
+/// as the Locker keeps it, and the look's index.
+typedef PackJob = (String kind, Uint8List design, int look);
+
+/// One thing's files: its .glb and its sidecars by the suffix that
+/// replaces `.glb` (`.clips.json`, `.item.json`, `.vehicle.json`).
+typedef PackFiles = ({Uint8List glb, Map<String, Uint8List> sidecars});
+
+/// Builds one thing's game files as its creator's Export menu does
+/// (render.dart and each creator's `*_render.dart`), run in the
+/// background. Throws a [FormatException] if the design is not that
+/// kind.
+PackFiles packThingJob(PackJob job) {
+  final (kind, bytes, look) = job;
+  switch (kind) {
+    case 'character':
+      final d = characterFromBytes(bytes);
+      final glb = facetGlbJob((d.toJson(), look));
+      return (
+        glb: glb,
+        sidecars: {clipsSidecarSuffix: ?glbClipsSidecarBytes(glb)},
+      );
+    case 'weapon':
+      final glb = gearGlbJob((weaponFromBytes(bytes).toJson(), look));
+      if (glb == null) throw const FormatException('Not a weapon it knows');
+      return (glb: glb, sidecars: const {});
+    case 'ride':
+      return (
+        glb: rideGlbJob((rideFromBytes(bytes).toJson(), look)),
+        sidecars: const {},
+      );
+    case 'room':
+      return (
+        glb: roomGlbJob((roomFromBytes(bytes).toJson(), look)),
+        sidecars: const {},
+      );
+    case 'item':
+      final m = buildItemJob((itemFromBytes(bytes).toJson(), look));
+      return (
+        glb: exportItemGlb(m),
+        sidecars: {'.item.json': utf8.encode(itemSidecar(m))},
+      );
+    case 'vehicle':
+      final m = buildVehicleJob((vehicleFromBytes(bytes).toJson(), look));
+      return (
+        glb: exportVehicleGlb(m),
+        sidecars: {'.vehicle.json': utf8.encode(vehicleSidecar(m))},
+      );
+    case 'car':
+      return (
+        glb: carGlbJob((carFromBytes(bytes).toJson(), look)),
+        sidecars: const {},
+      );
+  }
+  throw FormatException('A pack does not take "$kind"');
+}
+
+/// The file extras of a .glb ({} if it has none).
+Map<String, Object?> _glbJson(Uint8List glb) {
+  final bd = ByteData.sublistView(glb);
+  final len = bd.getUint32(12, Endian.little);
+  return (jsonDecode(utf8.decode(glb.sublist(20, 20 + len))) as Map)
+      .cast<String, Object?>();
+}
+
+/// The file extras the list file repeats for each thing: what it is,
+/// which way it faces, how big it is, its look, and where a game finds
+/// its parts (EXPORTS.md, "Game pack").
+const packedExtras = [
+  'weaponKind',
+  'type',
+  'family',
+  'body',
+  'forward',
+  'size',
+  'bounds',
+  'look',
+  'textureFilter',
+  'holdNode',
+  'attachPoints',
+  'capsuleRadius',
+  'capsuleHeight',
+  'clipSet',
+];
+
+/// One thing picked for a pack: its name, its pack kind, its design as
+/// the Locker keeps it.
+typedef PackSource = ({String name, String kind, Uint8List design});
+
+/// Builds one thing's files (the background job; tests: on this thread).
+typedef PackBuilder = Future<PackFiles> Function(PackJob job);
+
+/// The packing runs off the UI thread, one thing at a time.
+Future<PackFiles> packInBackground(PackJob job) =>
+    runInBackground(packThingJob, job);
+
+/// What [writeGamePack] did: the folder it wrote (under the [LockerFs]'s
+/// root), how many things went in, and those that could not be made.
+typedef PackResult = ({String folder, int packed, List<String> failed});
+
+/// A folder name under [parent] not used yet: [name], else `[name] 2`...
+Future<String> _freeFolder(LockerFs fs, String parent, String name) async {
+  final taken = {for (final e in await fs.list(parent)) e.name.toLowerCase()};
+  var n = name;
+  for (var i = 2; taken.contains(n.toLowerCase()); i++) {
+    n = '$name $i';
+  }
+  return parent.isEmpty ? n : '$parent/$n';
+}
+
+/// Writes [things] into a new folder named [name] under [parent] of
+/// [fs]: each thing's .glb and sidecars in its kind's folder, then the
+/// list file. [onProgress] hears each thing as it starts (done, of all).
+Future<PackResult> writeGamePack(
+  LockerFs fs, {
+  required String parent,
+  required String name,
+  required List<PackSource> things,
+  required FacetLook look,
+  PackBuilder build = packInBackground,
+  void Function(int done, int of)? onProgress,
+  DateTime? made,
+}) async {
+  final folder = await _freeFolder(
+    fs,
+    parent,
+    Exports.fileName(name, 'Game pack'),
+  );
+  final listed = <Map<String, Object?>>[];
+  final failed = <String>[];
+  final used = <String>{};
+  // ([things] in the kinds' order, each kind in the order picked.)
+  final order = [
+    for (final (kind, _, _) in packKinds)
+      ...things.where((t) => t.kind == kind),
+  ];
+  for (final (i, t) in order.indexed) {
+    onProgress?.call(i, order.length);
+    final dir = packKinds.firstWhere((k) => k.$1 == t.kind).$3;
+    final PackFiles files;
+    try {
+      files = await build((t.kind, t.design, look.index));
+    } catch (e) {
+      failed.add('${t.name} (${t.kind})');
+      listed.add({'name': t.name, 'kind': t.kind, 'error': '$e'});
+      continue;
+    }
+    // (Two things of one name: a number added, as the exports do.)
+    final base = Exports.fileName(t.name, t.kind);
+    var stem = base;
+    for (var n = 2; used.contains('$dir/$stem'.toLowerCase()); n++) {
+      stem = '$base $n';
+    }
+    used.add('$dir/$stem'.toLowerCase());
+    final glbPath = '$dir/$stem.glb';
+    await fs.write('$folder/$glbPath', files.glb);
+    final sidecars = <String, Object?>{};
+    for (final e in files.sidecars.entries) {
+      final path = '$dir/$stem${e.key}';
+      await fs.write('$folder/$path', e.value);
+      sidecars[_sidecarNames[e.key] ?? e.key] = {
+        'file': path,
+        'bytes': e.value.length,
+      };
+    }
+    final json = _glbJson(files.glb);
+    final extras = (json['extras'] as Map?)?.cast<String, Object?>() ?? {};
+    listed.add({
+      'name': t.name,
+      'kind': extras['kind'] ?? t.kind,
+      for (final k in packedExtras)
+        if (extras.containsKey(k)) k: extras[k],
+      if (json['animations'] case final List clips)
+        'clips': [for (final c in clips) (c as Map)['name']],
+      'file': glbPath,
+      'bytes': files.glb.length,
+      if (sidecars.isNotEmpty) 'sidecars': sidecars,
+    });
+  }
+  onProgress?.call(order.length, order.length);
+  final list = {
+    'kind': 'game_pack',
+    'version': 1,
+    'name': name,
+    'made': (made ?? DateTime.now()).toUtc().toIso8601String(),
+    'look': look.name,
+    'units': 'metres',
+    'up': '+Y',
+    'things': listed,
+  };
+  await fs.write(
+    '$folder/$packListFile',
+    utf8.encode(const JsonEncoder.withIndent('  ').convert(list)),
+  );
+  return (folder: folder, packed: order.length - failed.length, failed: failed);
+}

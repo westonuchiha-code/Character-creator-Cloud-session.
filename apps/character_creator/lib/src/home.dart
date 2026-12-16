@@ -38,6 +38,7 @@ import 'moves/gear_moves.dart';
 import 'moves_picker.dart';
 import 'pad_core.dart';
 import 'portraits.dart';
+import 'game_pack/game_pack_page.dart';
 import 'posters/poster_page.dart';
 import 'render.dart';
 import 'rides/ride_controller.dart';
@@ -977,6 +978,12 @@ class CreatorHomeState extends State<CreatorHome>
           look: look,
           pad: inputMode == InputMode.pad ? padKind : null,
         );
+      case 'gamepack':
+        await openGamePack(
+          context,
+          look: look,
+          pad: inputMode == InputMode.pad ? padKind : null,
+        );
       case 'settings':
         await openShellPage(context, const SettingsPage());
       case 'about':
@@ -1198,6 +1205,9 @@ List<MenuPage> creatorMenuPages(
           Icons.photo_library_outlined,
           'Poster maker',
         ),
+      // (What the creators saved, written into one folder a game loads.)
+      if (subject == SubjectKind.character)
+        const MenuEntry('gamepack', Icons.inventory_2_outlined, 'Game pack'),
     ]),
     MenuPage('Save', [
       MenuEntry('save', Icons.save_outlined, 'Save ${label.toLowerCase()}'),

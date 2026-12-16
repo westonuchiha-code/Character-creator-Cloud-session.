@@ -1,0 +1,299 @@
+// The game pack: one of each kind the creators save to the Locker,
+// packed into a folder; the list file matches the files, every file is
+// what its creator's Export menu writes, and engine3d reads every .glb
+// back.
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:app_shell/app_shell.dart';
+import 'package:car_kit/car_kit.dart';
+import 'package:character_creator/src/cars/car_controller.dart';
+import 'package:character_creator/src/cars/car_render.dart';
+import 'package:character_creator/src/game_pack/game_pack.dart';
+import 'package:character_creator/src/game_pack/game_pack_page.dart';
+import 'package:character_creator/src/items/item_controller.dart';
+import 'package:character_creator/src/items/item_render.dart';
+import 'package:character_creator/src/library.dart';
+import 'package:character_creator/src/render.dart';
+import 'package:character_creator/src/rides/ride_controller.dart';
+import 'package:character_creator/src/rides/ride_render.dart';
+import 'package:character_creator/src/rooms/room_controller.dart';
+import 'package:character_creator/src/theme.dart';
+import 'package:character_creator/src/vehicles/vehicle_controller.dart';
+import 'package:character_creator/src/vehicles/vehicle_render.dart';
+import 'package:character_creator/src/weapons/weapon_controller.dart';
+import 'package:character_kit/facet.dart';
+import 'package:engine3d/engine3d.dart';
+import 'package:flutter/foundation.dart' show mergeSort;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:item_kit/item_kit.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ride_kit/ride_kit.dart';
+import 'package:room_kit/room_kit.dart' hide glbJson;
+import 'package:vehicle_kit/vehicle_kit.dart';
+
+/// One of each kind, as the creators save them to the Locker (two
+/// characters of one name, to check the second gets a number).
+Future<AssetLocker> _locker(Directory dir) async {
+  final locker = AssetLocker.atDirectory('character_creator', dir);
+  final sword = weaponTypesOf(WeaponKind.sword).first;
+  for (final (name, kind, bytes) in [
+    ('Juno', 'character', characterBytes(junoDesign)),
+    ('Juno', 'character', characterBytes(junoDesign)),
+    ('Sword', 'weapon', weaponBytes(WeaponDesign(sword.id))),
+    ('Board', 'ride', rideBytes(skateboardPresets.first)),
+    ('Room', 'room', roomBytes(startRoom)),
+    ('Potion', 'item', itemBytes(gameItemPresets.first)),
+    ('Kart', 'vehicle', vehicleBytes(vehiclePresets.first)),
+    ('Car', 'car', carBytes(CarKit.presets.first)),
+  ]) {
+    await locker.save(
+      type: AssetType.preset,
+      name: name,
+      bytes: bytes,
+      extension: 'json',
+      tags: [kind, 'character creator'],
+      extra: {'kind': kind},
+    );
+  }
+  // (Not a design a pack takes.)
+  await locker.save(
+    type: AssetType.picture,
+    name: 'Poster',
+    bytes: [1, 2, 3],
+    extension: 'png',
+    tags: const ['poster', 'character creator'],
+  );
+  return locker;
+}
+
+/// What the creators' own Export menus write for [kind] (render.dart
+/// and each creator's `*_render.dart`).
+Map<String, Uint8List> _exported(String kind, Uint8List design, int look) {
+  switch (kind) {
+    case 'character':
+      final glb = facetGlbJob((characterFromBytes(design).toJson(), look));
+      return {'.glb': glb, clipsSidecarSuffix: glbClipsSidecarBytes(glb)!};
+    case 'weapon':
+      return {'.glb': gearGlbJob((weaponFromBytes(design).toJson(), look))!};
+    case 'ride':
+      return {'.glb': rideGlbJob((rideFromBytes(design).toJson(), look))};
+    case 'room':
+      return {'.glb': roomGlbJob((roomFromBytes(design).toJson(), look))};
+    case 'item':
+      final job = (itemFromBytes(design).toJson(), look);
+      return {
+        '.glb': itemGlbJob(job),
+        '.item.json': utf8.encode(itemSidecarJob(job)),
+      };
+    case 'vehicle':
+      final job = (vehicleFromBytes(design).toJson(), look);
+      return {
+        '.glb': vehicleGlbJob(job),
+        '.vehicle.json': utf8.encode(vehicleSidecarJob(job)),
+      };
+    case 'car':
+      return {'.glb': carGlbJob((carFromBytes(design).toJson(), look))};
+  }
+  throw StateError(kind);
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('one of each kind packed: the list file matches the files', () async {
+    final tmp = await Directory.systemTemp.createTemp('game_pack');
+    addTearDown(() => tmp.delete(recursive: true));
+    final locker = await _locker(Directory('${tmp.path}/locker'));
+    final sources = <PackSource>[];
+    for (final a in await locker.list()) {
+      final kind = packKindOf(a);
+      if (kind == null) {
+        expect(a.type, AssetType.picture);
+        continue;
+      }
+      sources.add((name: a.name, kind: kind, design: (await locker.read(a))!));
+    }
+    expect(sources, hasLength(8));
+    // (In the kinds' order, as the pack lists them.)
+    final kinds = [for (final k in packKinds) k.$1];
+    mergeSort(
+      sources,
+      compare: (a, b) => kinds.indexOf(a.kind) - kinds.indexOf(b.kind),
+    );
+
+    final out = Directory('${tmp.path}/out');
+    const look = FacetLook.ps1;
+    final steps = <int>[];
+    final r = await writeGamePack(
+      IoLockerFs(out),
+      parent: '',
+      name: 'Test pack',
+      things: sources,
+      look: look,
+      build: (j) async => packThingJob(j),
+      onProgress: (d, _) => steps.add(d),
+    );
+    expect(r.failed, isEmpty);
+    expect(r.packed, 8);
+    expect(r.folder, 'Test pack');
+    expect(steps, [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+
+    final root = Directory('${out.path}/Test pack');
+    final list = jsonDecode(
+      File('${root.path}/$packListFile').readAsStringSync(),
+    ) as Map;
+    expect(list['kind'], 'game_pack');
+    expect(list['version'], 1);
+    expect(list['name'], 'Test pack');
+    expect(list['look'], 'ps1');
+    expect(list['units'], 'metres');
+    expect(list['up'], '+Y');
+    final things = (list['things'] as List).cast<Map>();
+    expect(things, hasLength(8));
+    // (In the kinds' order.)
+    expect(
+      [for (final t in things) t['kind']],
+      [
+        'character',
+        'character',
+        'weapon',
+        'ride',
+        'room',
+        'item',
+        'vehicle',
+        'car',
+      ],
+    );
+    expect(things[0]['file'], 'characters/Juno.glb');
+    expect(things[1]['file'], 'characters/Juno 2.glb');
+
+    // Every file in the folder is listed, with its size; nothing else.
+    final onDisk = {
+      for (final f in root.listSync(recursive: true).whereType<File>())
+        f.path.substring(root.path.length + 1).replaceAll('\\', '/'): f
+            .lengthSync(),
+    };
+    final listed = <String, int>{packListFile: onDisk[packListFile]!};
+    for (final t in things) {
+      listed[t['file'] as String] = t['bytes'] as int;
+      for (final s in ((t['sidecars'] as Map?) ?? const {}).values) {
+        listed[(s as Map)['file'] as String] = s['bytes'] as int;
+      }
+    }
+    expect(onDisk, listed);
+
+    for (final (i, t) in things.indexed) {
+      final kind = t['kind'] as String;
+      final why = '${t['name']} ($kind)';
+      final glb = File('${root.path}/${t['file']}').readAsBytesSync();
+      // The same bytes the creator's Export menu writes.
+      final want = _exported(kind, sources[i].design, look.index);
+      expect(glb, want['.glb'], reason: why);
+      final sidecars = (t['sidecars'] as Map?) ?? const {};
+      expect(sidecars.length, want.length - 1, reason: why);
+      for (final e in want.entries.where((e) => e.key != '.glb')) {
+        final name = e.key.split('.')[1];
+        final path = (sidecars[name] as Map)['file'] as String;
+        expect(path, (t['file'] as String).replaceAll('.glb', e.key));
+        expect(File('${root.path}/$path').readAsBytesSync(), e.value);
+      }
+      // What a game finds things by, from the file's extras.
+      final extras =
+          (jsonDecode(
+                utf8.decode(
+                  glb.sublist(
+                    20,
+                    20 + ByteData.sublistView(glb).getUint32(12, Endian.little),
+                  ),
+                ),
+              ) as Map)['extras']
+              as Map;
+      expect(extras['kind'], kind, reason: why);
+      for (final k in packedExtras) {
+        expect(t[k], extras[k], reason: '$why $k');
+      }
+      expect(t['forward'], '+Z', reason: why);
+      expect((t['size'] as List), hasLength(3), reason: why);
+      if (kind == 'character') {
+        expect((t['clips'] as List), contains('battleIdle'), reason: why);
+        expect(t['capsuleRadius'], isNotNull, reason: why);
+      }
+      if (kind == 'weapon') expect(t['weaponKind'], 'sword');
+
+      // engine3d reads it back, every triangle there.
+      final loaded = await loadGltfModel(Uint8List.fromList(glb), name: why);
+      var tris = 0;
+      loaded.node.visit(Matrix4.identity(), (n, _) {
+        tris += n.mesh?.triangleCount ?? 0;
+      });
+      expect(tris, greaterThan(0), reason: why);
+    }
+
+    // A second pack of the same name goes in a folder of its own.
+    final again = await writeGamePack(
+      IoLockerFs(out),
+      parent: '',
+      name: 'Test pack',
+      things: [sources.last],
+      look: look,
+      build: (j) async => packThingJob(j),
+    );
+    expect(again.folder, 'Test pack 2');
+  }, timeout: const Timeout(Duration(minutes: 5)));
+
+  test('a design that will not build is listed as not made', () async {
+    final tmp = await Directory.systemTemp.createTemp('game_pack');
+    addTearDown(() => tmp.delete(recursive: true));
+    final r = await writeGamePack(
+      IoLockerFs(tmp),
+      parent: 'Game packs',
+      name: 'Bad',
+      things: [
+        (
+          name: 'Not a car',
+          kind: 'car',
+          design: Uint8List.fromList(utf8.encode('{"kind":"weapon"}')),
+        ),
+      ],
+      look: FacetLook.ps1,
+      build: (j) async => packThingJob(j),
+    );
+    expect(r.packed, 0);
+    expect(r.failed, ['Not a car (car)']);
+    final list = jsonDecode(
+      File('${tmp.path}/Game packs/Bad/$packListFile').readAsStringSync(),
+    ) as Map;
+    expect((list['things'] as List).single['error'], isNotNull);
+  });
+
+  for (final size in const [Size(451, 393), Size(1280, 720)]) {
+    testWidgets('the page lists the Locker at $size', (t) async {
+      t.view.physicalSize = size;
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final tmp = await t.runAsync(
+        () => Directory.systemTemp.createTemp('game_pack'),
+      );
+      final locker = (await t.runAsync(() => _locker(tmp!)))!;
+      await t.pumpWidget(
+        MaterialApp(
+          theme: Cc.theme(),
+          home: GamePackPage(locker: locker, look: FacetLook.ps1),
+        ),
+      );
+      // (The Locker is read for real: outside the test's fake clock.)
+      final state = t.state<GamePackPageState>(find.byType(GamePackPage));
+      await t.runAsync(state.reload);
+      await t.pump();
+      expect(t.takeException(), isNull);
+      expect(find.text('Game pack'), findsOneWidget);
+      expect(find.text('Characters (2)'), findsOneWidget);
+      await t.tap(find.text('All').first);
+      await t.pump();
+      expect(state.picked, hasLength(2));
+      await t.runAsync(() => tmp!.delete(recursive: true));
+    });
+  }
+}

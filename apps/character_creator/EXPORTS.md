@@ -1179,6 +1179,64 @@ the game clips. Writes `<OUT>/<name>/<name>.glb`, `<name>.clips.json`,
 `<OUT>/index.json`: a list of `{name, seed, variant, triangles, height, glb,
 clips, design, portrait}`, paths relative to OUT.
 
+## Game pack: `<pack>/pack.json`
+
+Start menu, "Game pack" (`lib/src/game_pack/`): tick characters, weapons,
+rides, rooms, items, vehicles and cars the creators saved to the Asset
+Locker (Presets, by `extra.kind`; old character saves with no kind count
+as characters), name the pack, and one button writes them into one
+folder a game can load. Each thing is written exactly as its creator's
+Export menu writes it (the same jobs, built off the UI thread), in the
+look set now: its `.glb` and its sidecars, nothing new. Windows and
+Linux: `Documents/Character Creator/<pack>`; Android:
+`Asset Locker/Game packs/<pack>` (the folder the app was given; a number
+is added to the folder's name rather than writing into another).
+
+```
+<pack>/
+  pack.json
+  characters/<name>.glb, <name>.clips.json
+  weapons/<name>.glb
+  rides/<name>.glb
+  rooms/<name>.glb
+  items/<name>.glb, <name>.item.json
+  vehicles/<name>.glb, <name>.vehicle.json
+  cars/<name>.glb
+```
+
+File names are the things' names cleaned as every export does; two of
+one name in a kind get `<name> 2`, `<name> 3`...
+
+`pack.json`:
+
+| Key | Value |
+|-----|-------|
+| `kind` | `game_pack` |
+| `version` | 1 |
+| `name` | the pack's name |
+| `made` | when it was written (UTC, ISO 8601) |
+| `look` | the look every file was made in (`ps1` ... `clean`) |
+| `units`, `up` | `metres`, `+Y` (as every file) |
+| `things` | one entry per thing, in the order above (characters first), each kind in the order picked |
+
+Each entry of `things`:
+
+| Key | Value |
+|-----|-------|
+| `name` | its name in the Locker |
+| `kind` | the file's `extras.kind` (`character`, `weapon`, `ride`, `room`, `item`, `vehicle`, `car`) |
+| `file` | the .glb, relative to the pack (`/`-separated) |
+| `bytes` | the .glb's size in bytes |
+| `sidecars` | (when it has any) by sidecar: `clips`, `item` or `vehicle` → `{file, bytes}` |
+| `clips` | (characters) the animation names in the .glb, in its order |
+| from the file extras, when the file has them | `weaponKind`, `type`, `family`, `body`, `forward`, `size`, `bounds`, `look`, `textureFilter`, `holdNode`, `attachPoints`, `capsuleRadius`, `capsuleHeight`, `clipSet`: the same values as in the .glb (see each kind's section above) |
+
+A thing that could not be made has `name`, `kind` and `error` instead, and
+no files. Every file in the folder is listed in `pack.json`.
+Checked by `apps/character_creator/test/game_pack_test.dart` (one of each
+kind: the list matches the files, every file is the creator's own export,
+engine3d reads every .glb back).
+
 ## Effects: `<name>.png` + `<name>.vfx.json`
 
 Game effects (JRPG style) made entirely in code by `packages/vfx_kit`: no
