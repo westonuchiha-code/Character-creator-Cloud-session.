@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Game UI agent finished (be5765b, 18ab6e3, 7ba9a1c); its EXPORTS/MANUAL text is drafted in its report; resume it when the battle agent frees those files (Game UI = new LAST manual section, no renumbering). Left out: game pack, word-labelled keys.
 - 2026-12-16: Game UI kit: be5765b (game_ui_kit), 18ab6e3 (pad reach row), 7ba9a1c (Start-menu Game UI page: LB/RB groups, theme left/right, A/X/Y export piece/group/kit as PNG strip + .ui.json + Pixel Forge sprite to Documents/Character Creator/Game UI, Locker). Only EXPORTS/MANUAL left, waiting on the battle agent.
 - 2026-12-16: Rat part sheets (heads, eyes, teeth, noses, whiskers, bodies, markings, legs, tails) checked; 3 sent. Asked rat agent: head shapes more distinct + side row, snouts less shrew-like, tails cut off, ears touching top. pad_reach_test.dart: asked game UI agent to commit its Game UI line so battle agent can add its case; EXPORTS/MANUAL held for battle agent.
 - 2026-12-16: Battle settings first sheets sent (review/battle_settings/battle_settings.png, battle_screen_phone.png). Fixes asked: closer default camera, bigger enemies, clear fight area indoors, PS1 hall top-edge gap.
