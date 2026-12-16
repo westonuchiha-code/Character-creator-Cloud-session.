@@ -43,7 +43,7 @@ List<VfxEffect> voxelBatch(int n) => n == 0
     : voxelBattleRest.skip((n - 1) * 12).take(12).toList();
 
 /// How many batches after magic have been checked.
-const voxelBatchesDone = 7;
+const voxelBatchesDone = 8;
 
 /// The effects that have voxel versions (checked on review sheets).
 List<VfxEffect> get voxelEffects => [
@@ -75,7 +75,13 @@ class VoxelHint {
     this.cellScale = 1,
     this.bubbles = false,
     this.skip = const {},
+    this.opaque = const {},
   });
+
+  /// Emitters whose round sprites (dot, puff, billow) stay as solid as
+  /// their colour says instead of thinning through their depth (by
+  /// index): bodies rather than glows.
+  final Set<int> opaque;
 
   /// Emitters left out of the voxels (by index): layers that only help
   /// the flat picture, such as a dark rim under a smoke ring.
@@ -99,6 +105,9 @@ const voxelHints = <String, VoxelHint>{
   // rings in depth.
   'vape_ring_shot_cast': VoxelHint(skip: {0}),
   'vape_ring_barrage_cast': VoxelHint(skip: {0, 2, 4, 6, 8}),
+  'vape_french_inhale': VoxelHint(skip: {0, 1, 2, 6}),
+  // The jellyfish's bell is a body, not a glow.
+  'vape_jellyfish_cast': VoxelHint(opaque: {0}),
   'magic_ring': VoxelHint(lifts: {0: VoxelLift.ground, 1: VoxelLift.ground}),
 };
 
@@ -177,11 +186,15 @@ class _Grid {
 
   // Colour and opacity of the particle being stamped.
   double cr = 1, cg = 1, cb = 1, ca = 1, _ca0 = 1;
+
+  /// The particle being stamped keeps its opacity ([VoxelHint.opaque]).
+  bool keepOpaque = false;
   final _done = <int>{};
 
   /// For a solid of radius [rad] metres: thins its opacity so that, seen
   /// through its depth, it covers about as much as the flat sprite does.
   void solid(double rad) {
+    if (keepOpaque) return;
     final n = math.max(1.0, 1.5 * rad / cell);
     ca = 1 - math.pow(1 - _ca0.clamp(0.0, 0.999), 1 / n).toDouble();
   }
@@ -356,7 +369,9 @@ void _stamp(_Grid grid, VfxEffect fx, FxParticle p, VoxelLift lift) {
   final depth = along.cross(up).length > 0.1
       ? along.cross(up).unit
       : const _V(0, 0, 1);
-  grid.begin(p.r, p.g, p.b, p.alpha);
+  grid
+    ..begin(p.r, p.g, p.b, p.alpha)
+    ..keepOpaque = voxelHints[fx.name]?.opaque.contains(p.emitter) ?? false;
   switch (em.sprite) {
     case SpriteShape.dot
         when r >= 4 * cell && em.colour.any((k) => k.value >>> 24 >= 0xF0):
