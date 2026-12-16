@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:app_shell/app_shell.dart';
@@ -14,6 +15,13 @@ import '../graphics_safety.dart';
 /// JSON: the slow part, run in the background.
 CarModel buildCarJob(Map<String, Object?> design) =>
     buildCarModel(CarDesign.fromJson(design));
+
+/// A car's .glb file, built and written off the UI thread: the design
+/// (as JSON, so it can be sent) and the look's index (the pages' filter).
+Uint8List carGlbJob((Map<String, Object?>, int) job) => exportCarGlb(
+  buildCarModel(CarDesign.fromJson(job.$1)),
+  look: FacetLook.values[job.$2],
+);
 
 /// A view of the car: a camera shot (car_kit's `CarModel.shots`: 'full',
 /// 'front', 'side', 'back', 'wheel', 'cabin', 'engine', 'under') and,

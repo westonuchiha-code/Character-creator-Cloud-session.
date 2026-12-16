@@ -415,10 +415,33 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
     sfx.play(Blip.select);
   }
 
-  /// A car's .glb export comes with car_kit's export step: until then
-  /// the menu says so. (It must face +Z, turned on the way out like rides
-  /// and vehicles: EXPORTS.md, "Forward".)
-  void exportGlb() => _snack('A car cannot be exported as a 3D model yet');
+  /// The car as a .glb (car_kit's `exportCarGlb`: nose +Z, everything
+  /// shut; EXPORTS.md, "Cars"), to the exports folder and the Locker.
+  Future<void> exportGlb() async {
+    final services = Shell.of(context);
+    final d = ctl.design;
+    final glb = await runInBackground(carGlbJob, (d.toJson(), s.look.index));
+    if (!mounted) return;
+    final msg = await Exports.save(
+      services.exporter,
+      '${Exports.fileName(d.name, 'car')}.glb',
+      glb,
+      pad: inputMode == InputMode.pad,
+      mimeType: 'model/gltf-binary',
+    );
+    final locker = services.locker;
+    if (locker.ready) {
+      await locker.save(
+        type: AssetType.model,
+        name: d.name,
+        bytes: glb,
+        extension: 'glb',
+        tags: ['car', d.body, 'character creator'],
+        thumbnail: await picture(256),
+      );
+    }
+    if (msg != null) _snack(msg);
+  }
 
   Future<void> exportPng() async {
     final services = Shell.of(context);
@@ -516,7 +539,7 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
       case 'load':
         await loadFromLocker();
       case 'glb':
-        exportGlb();
+        await exportGlb();
       case 'png':
         await exportPng();
       case 'random':
