@@ -34,35 +34,40 @@ Outdoor Creator
    doors that lead into Room Creator rooms.
 9. **Street and outdoor objects**: lamps, signs, bins, bus stop... only after
    step 5 is approved.
-10. **World map**: a big overworld area with towns and dungeons as small models.
 
 Room Creator
-11. **Town interiors**: shop, inn, mall and arcade objects, from Photo World
+10. **Town interiors**: shop, inn, mall and arcade objects, from Photo World
     references, one batch at a time.
-12. **Dungeons**: cave, ruin, sewer or factory rooms: wall/floor finishes and
+11. **Dungeons**: cave, ruin, sewer or factory rooms: wall/floor finishes and
     layouts over several rooms and levels.
-13. **Marked spots in the export**: doors/exits, start spots, NPC spots and chest
+12. **Marked spots in the export**: doors/exits, start spots, NPC spots and chest
     spots saved as named points in rooms and outdoor areas (like the battle spots).
 
 Item and Weapon Creators
-14. **Chests**: treasure chests, crates, barrels (item_kit lists 'chest' as
+13. **Chests**: treasure chests, crates, barrels (item_kit lists 'chest' as
     coming; the PC may have it half-done: check first).
-15. **Food**: healing food and drink.
-16. **More weapon families and their moves**: staves, spears, axes/hammers, bows,
-    guns, knuckles, each with its battle moves (only swords, shields and vape
-    wands exist).
+14. **More weapon families and their moves**: creative ones that fit our look,
+    like the vape wand, NOT a set of generic RPG weapons. Careful with anything the
+    low-poly hands can't hold (brass knuckles, bow and arrow would need new hands):
+    each family is chosen with the owner. (owner, 2026-12-16)
+15. **Armour = clothing**: the owner's idea (2026-12-16): armour is clothing with
+    stats. (a) NPC knights/guards are made in the Character Creator with armour on,
+    like any outfit; add a few old-school armour pieces + variants (e.g. glass armour)
+    as normal clothing options. (b) For player characters, a game must equip and
+    unequip clothing: export a bare base body plus each garment as its own piece the
+    game can put on, so no character creation moves into the game. Approach to be
+    worked out with the owner before building.
 
 Monster Creator
-17. **More monster types**, one at a time, the owner picks each (humanoids,
+16. **More monster types**, one at a time, the owner picks each (humanoids,
     robots, bugs, birds, snakes, plants, golems...).
-18. **Boss monsters**: big enemies sized for a battle setting.
+17. **Boss monsters**: big enemies sized for a battle setting.
 
 Effects
-19. **Field effects**: rain, snow, save-point glow, treasure sparkle, exit
+18. **Field effects**: rain, snow, save-point glow, treasure sparkle, exit
     markers (2D + voxel, like the battle effects).
 
 ## Questions for the owner (not steps until the owner says)
-- Armour, gloves, vests as gear (owner said "not now" on 2026-12-06): does the JRPG party need them?
 - More body types (older people, very large)?
 - A boat or airship for world travel? (The JRPG probably has no cars.)
 
@@ -75,7 +80,7 @@ Effects
   (2026-12-07). 16 colours per piece (2026-12-06). Elf ears (2026-12-06).
   Scrolls (2026-12-13). Toy/RC polish (shelved 2026-12-13). Parody Pack
   (2026-12-09). Engine customisation (kept as built, never extended).
-Not now: sprite sheets, LODs, texture memory counter. 3D Lab test scene (owner, 2026-12-16: off the list; pieces fit together by building to the export standard). Soundtrack: never this session's job.
+Not now: world map (a 2D-JRPG thing; maybe later), healing food (potions + cookies cover it), sprite sheets, LODs, texture memory counter. 3D Lab test scene (owner, 2026-12-16: off the list; pieces fit together by building to the export standard). Soundtrack: never this session's job.
 
 ## Old lists to delete once this list is approved
 TODO.md, ROADMAP.md, HANDOFF_SESSION.md, PLAN.md's old list sections ("The list",

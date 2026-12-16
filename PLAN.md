@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Owner: world map not now (2D-JRPG thing); healing food off (potions + cookies cover it); weapon families must be creative like the vape wand, careful with hands (knuckles, bows); armour = clothing: few old-school armour pieces as clothing options + a way for games to equip clothing (bare body + garments as separate pieces), approach to be worked out with the owner. MASTER_LIST updated.
 - 2026-12-16: Owner APPROVED MASTER_LIST.md: "start with the faces... I don't want you to just plow through everything... do the list as efficiently as possible and making sure everything is polished looks good and works properly as we go." Old lists deleted (TODO.md, ROADMAP.md, HANDOFF_SESSION.md, FABLE_LIST.md, UI_PLAN.md, REFERENCE_INBOX.md, PLAN's old list sections, review/ lists; all still in git history). Step 1 (faces) starting.
 - 2026-12-16: Owner: 3D Lab test scene OFF the list. Owner explained the suite's purpose once more and asked never to have to again: written at the top of CLAUDE.md ("WHAT THIS IS, FOR GOOD").
 - 2026-12-16: Owner: this session builds the asset creator suite, NOT the JRPG (made in another session); no music ever. MASTER_LIST.md rewritten by creator (19 steps): music and the 3D Lab test scene removed. Rule in CLAUDE.md.
