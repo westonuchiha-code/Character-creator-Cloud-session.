@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Shimmer APPROVED ("Tracksuit guy looks good").
 - 2026-12-16: Shimmer (cast 67, sequin tracksuit) sheet sent; Fizz committed 4a19a7b. Owner: "Next Monster for the monster Creator should be rats" (14 photos, review/refs/rats). Rat queued on the bat agent (Opus) after the bat (same package; avoids clashes).
 - 2026-12-16: Owner on the bat faces with fixed eyes: "Bats look good".
 - 2026-12-16: Pushed on the owner's yes: 5dcbde2..a5be1da (68 commits + merge of the racing session's Test Track commits). Another cast NPC queued (red shirt, wide-brim hat, round shades, long coat, leather trousers, boots; ref review/refs/npc/red_shirt_hat.jpg), after the face-paint one.
