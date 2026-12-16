@@ -798,6 +798,9 @@ installed). Windows builds must be verified on a Windows machine or in CI
   (textures, wear, fonts, layouts, sizes). Never call one useless.
 - Public-domain material may be used directly; invented items should match its style.
 
+**Puppet Stage is old hat (owner, 2026-12-16):** stop bringing it up in plans and
+suggestions; build for the creators and the games, not for Puppet Stage.
+
 **IF THE OWNER SAYS "I TOLD YOU" AND THERE'S NO RECORD (owner's rule, 2026-12-13):**
 Don't argue or keep searching. Say: "I'm sorry, I don't have a record of that.
 Please tell me again and I'll write it down." Then write it down. When the owner
