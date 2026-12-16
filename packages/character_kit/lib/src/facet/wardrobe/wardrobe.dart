@@ -8,6 +8,7 @@ import 'crop_tops.dart';
 import 'flannel_tied.dart';
 import 'fun_hats.dart';
 import 'fun_hats2.dart';
+import 'fun_hats3.dart';
 import 'hats.dart';
 import 'heels.dart';
 import 'jeans.dart';
@@ -71,6 +72,7 @@ final List<FacetPart> wardrobeParts = [
   shirtFlannelTied,
   ...funHats,
   ...funHats2,
+  ...funHats3,
   ...cropTops,
   topLaceVneck,
   ...cropJackets,

@@ -1212,6 +1212,11 @@ void _paintBrain(Painter p, FacetSpec s) {
   p.rect(0, h * 0.975, w, h, mixColor(c.hatTrim, c.line, 0.3));
 }
 
+/// The brain's picture and its wobbling brain (the brain visor has them
+/// too).
+const paintBrain = _paintBrain;
+const brainMovers = _brainMovers;
+
 final hatBrain = AccessoryPart(
   id: 'hat_brain',
   slot: PartSlot.head,
