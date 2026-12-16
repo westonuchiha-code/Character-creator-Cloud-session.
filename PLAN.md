@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: User manual STARTED (owner: "a user manual that explains every aspect of the Character Creator and we update it as the Character Creator expands and the other creators expand"): Opus writes apps/character_creator/MANUAL.md from the code. Standing rule in CLAUDE.md: every creator change updates the manual.
 - 2026-12-16: Battle effects STARTED (owner: "continue adding to the library of battle effects... experiment more with creating voxel versions... maybe other 3D versions"; 10 refs review/refs/effects): Opus: (1) new vfx_kit 2D effects from the photos, (2) voxel experiment, (3) other-3D experiment; experiments are sheets only until the owner picks. Mushroom family committed 1e09fe8.
 - 2026-12-16: Shimmer APPROVED ("Tracksuit guy looks good").
 - 2026-12-16: Shimmer (cast 67, sequin tracksuit) sheet sent; Fizz committed 4a19a7b. Owner: "Next Monster for the monster Creator should be rats" (14 photos, review/refs/rats). Rat queued on the bat agent (Opus) after the bat (same package; avoids clashes).
