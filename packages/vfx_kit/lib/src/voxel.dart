@@ -43,7 +43,7 @@ List<VfxEffect> voxelBatch(int n) => n == 0
     : voxelBattleRest.skip((n - 1) * 12).take(12).toList();
 
 /// How many batches after magic have been checked.
-const voxelBatchesDone = 6;
+const voxelBatchesDone = 7;
 
 /// The effects that have voxel versions (checked on review sheets).
 List<VfxEffect> get voxelEffects => [
@@ -74,7 +74,12 @@ class VoxelHint {
     this.lifts = const {},
     this.cellScale = 1,
     this.bubbles = false,
+    this.skip = const {},
   });
+
+  /// Emitters left out of the voxels (by index): layers that only help
+  /// the flat picture, such as a dark rim under a smoke ring.
+  final Set<int> skip;
 
   /// Ring sprites are bubbles: hollow balls.
   final bool bubbles;
@@ -90,6 +95,10 @@ class VoxelHint {
 const voxelHints = <String, VoxelHint>{
   // The ring and its sparks lie on the ground.
   'poison_bubbles': VoxelHint(bubbles: true),
+  // The smoke rings' dark under-rims (for light rooms) would swallow the
+  // rings in depth.
+  'vape_ring_shot_cast': VoxelHint(skip: {0}),
+  'vape_ring_barrage_cast': VoxelHint(skip: {0, 2, 4, 6, 8}),
   'magic_ring': VoxelHint(lifts: {0: VoxelLift.ground, 1: VoxelLift.ground}),
 };
 
@@ -510,7 +519,9 @@ VoxelFrame voxelFrame(VfxEffect fx, double t) {
   final cell = voxelCell(fx);
   final grid = _Grid(cell, fx.blend == BlendMode.additive);
   final lifts = [for (var i = 0; i < fx.emitters.length; i++) voxelLift(fx, i)];
+  final skip = voxelHints[fx.name]?.skip ?? const <int>{};
   for (final p in particlesAt(fx, t)) {
+    if (skip.contains(p.emitter)) continue;
     _stamp(grid, fx, p, lifts[p.emitter]);
   }
   final ijk = <int>[], cols = <int>[];
