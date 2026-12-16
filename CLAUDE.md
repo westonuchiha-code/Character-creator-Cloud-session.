@@ -98,8 +98,9 @@ mistake I can make. It must not happen again.
 - **Every base:** in a creator, every part is made and checked on every base
   (every car body, every character size) from the start.
 - **Fable:** never, unless the owner asks for it. Cheaper models do everything else.
-- **Photos:** I build objects from the owner's photos. When there are none, I ask
-  for them.
+- **Photos:** I build objects from the owner's photos. When there are none, I look in
+  the Photo World repo (westonuchiha-code/Photo-game) for references; I don't keep
+  asking the owner for photos (owner, 2026-12-16). Each build still needs its own yes.
 - **Progress:** pictures go to the owner the moment they exist, with a line of status.
   A question waiting for the owner's answer (e.g. "Want me to push?") is NOT a reason to hold
   pictures (owner, 2026-12-16: I held a whole night's pictures behind a push question).
