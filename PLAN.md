@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: New hair style started (owner: "put this guy's hair in the character creator... a hair option type"): bald top, wild winged side tufts, sideburns if they fit the existing system. Opus; ref review/refs/npc/wild_tufts_hair.jpg.
 - 2026-12-16: Owner: prints stay the same as the rest of the shirt (smooth in the clean look; no change). Clean-look work closed.
 - 2026-12-16: Crisp faces in the clean look DONE (ec1dda2, Surface.crisp). Asked owner: prints crisp only (needs own print texture, after cast agent) or all clothes crisp?
 - 2026-12-16: Owner: faces and pixel art stay crisp in the clean look ("Yes. The clean look is nice so don't get rid of it"). Same Opus agent doing it.
