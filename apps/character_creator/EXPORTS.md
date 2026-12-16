@@ -510,12 +510,13 @@ alone). The Locker gets the model tagged `car` and its body.
 ## Monsters: `<name>.glb`
 
 The Monster Creator (Start menu) exports the monster (package
-`monster_kit`; the spider first, on its own skeleton) as one skinned
-.glb with every move. Written by monster_kit's `exportMonsterGlb`;
+`monster_kit`: a spider or a bat, each on its own skeleton; the Monster
+row on the first page picks which) as one skinned .glb with every move. Written by monster_kit's `exportMonsterGlb`;
 checked on every ready-made spider and every leg count, PS1 and Clean
 (`packages/monster_kit/test/glb_export_test.dart`: size and bounds
 against the file's own triangles, joints, attach points and clips by
-name, the design read back, engine3d reads it with every clip).
+name, the design read back, engine3d reads it with every clip; bats:
+`packages/monster_kit/test/bat_test.dart`).
 
 | What | Value |
 |------|-------|
@@ -527,7 +528,19 @@ name, the design read back, engine3d reads it with every clip).
 | Attach points | `mouth`, `core`, `head_top` (on `body`), `spinnerets` (on `abdomen`): empty nodes with `extras.attach` |
 | Clips | `idle`, `battleIdle`, `walk`, `run`, `attack`, `castMagic`, `hit`, `guard`, `dodge`, `ko`, `victory`; 30 keys a second, joint rotations + the body's translation; each with `extras`: `label`, `duration`, `fps`, `loop`, `group` (`battle` / `field`), `rootSpeed` (walk and run play on the spot: the game moves it at this speed along +Z, m/s), `rootOffset` (dodge: `[x, z]` metres by the end), `events` (`attack`: `hit` at `mouth`; `castMagic`: `cast` at `spinnerets`) |
 
-File extras: `monster`, `kind` (`monster`), `type` (`spider`), `rig`,
+**A bat** differs from the spider where this says (the rest is the same):
+
+| What | Value |
+|------|-------|
+| Ground | at rest it **flies**, wings spread, its body over X = Z = 0 and `game.flyHeight` up (0.6 x its wingspan); its lowest point is not at Y = 0, the origin is the ground under it |
+| Nodes | joints `body` (the root), `head`, `jaw`, `earL`/`earR`, per side `arm`, `forearm`, `hand`, `finger3`/`finger4`/`finger5` (at the wrist) and `finger3tip`/`finger4tip`/`finger5tip` (at the knuckles), `hips`, `thigh`, `shin`, `foot` (+ `L`/`R`), `tail1`-`tail3` |
+| Skin | the wing, arm-to-leg and tail membranes are one piece whose corners follow **up to 4 joints** (`JOINTS_0`/`WEIGHTS_0`) so they stretch and fold with the fingers; every other vertex on one joint (weight 1) |
+| Materials | sheer wings (`game.sheerWings`) are `monster_clear`, tinted `game.clearTint` |
+| Attach points | `mouth`, `head_top` (on `head`), `core` (on `body`), `feet` (on `hips`, where it hangs from) |
+| Clips | `idle` (hanging upside-down from a perch at `game.hangHeight`: its feet at the top), `hover`, `battleIdle`, `fly`, `glide`, `crawl` (on its wrists and feet, on the ground), `attack` (a bite: `hit` at `mouth`), `castMagic` (a screech, sonar rings: `cast` at `mouth`), `hit`, `guard` (wings wrapped round), `dodge` (a barrel roll; `rootOffset`), `ko` (falls to the ground), `victory` (a flip); `fly`, `glide` and `crawl` play on the spot with a `rootSpeed` |
+| `game` | `rig` (`bat`), `wingspan`, `height`, `bodyLength`, `flyHeight`, `hangHeight`, `tail`, `sizeClass` (`tiny` to `huge` by wingspan), `sheerWings`, `clearTint` |
+
+File extras: `monster`, `kind` (`monster`), `type` (`spider` or `bat`), `rig`,
 `look`, `units`, `up`, `forward`, `triangles`, `vertices`, `size`,
 `bounds` (see Size), `textureSize`, `textureSizes` (`monster`),
 `textureFilter`, `vertexColors`, `joints`, `jointParents`,

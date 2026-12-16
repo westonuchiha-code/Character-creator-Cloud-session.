@@ -17,7 +17,7 @@ import 'package:room_kit/room_kit.dart'
 import 'package:vehicle_kit/vehicle_kit.dart' show VehicleDesign, VehicleKit;
 import 'package:item_kit/item_kit.dart' show GameItemDesign, ItemKit, familyOf;
 import 'package:car_kit/car_kit.dart' show CarDesign, CarKit, CarText, Drive;
-import 'package:monster_kit/monster_kit.dart' show MonsterDesign, spiderMoves;
+import 'package:monster_kit/monster_kit.dart' show MonsterDesign;
 
 import 'backdrops/backdrop.dart';
 import 'catalog.dart';

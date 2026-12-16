@@ -136,7 +136,9 @@ class _Walk {
       final r = row;
       if (r == null) break;
       final key = cursor;
-      if (done.add(key)) await _check(r, key);
+      // (The Monster row turns it into another kind, with other pages:
+      // monster_test.dart checks it.)
+      if (done.add(key) && key != 'kind') await _check(r, key);
       await backOut();
       final was = cursor;
       await press(PadButton.down);
@@ -257,11 +259,37 @@ final _tuned = MonsterKit.repair(
   spiderType.presets.firstWhere((d) => d.name == 'Golden Weaver'),
 );
 
+/// A bat with plenty on.
+final _tunedBat = MonsterKit.repair(
+  batType.presets.firstWhere((d) => d.name == 'Leaf-nosed Bat'),
+);
+
 void main() {
   for (final (screen, size) in [
     ('TV', const Size(1280, 720)),
     ('Retroid', const Size(451, 393)),
   ]) {
+    for (final (ci, c) in batCategories.indexed) {
+      for (final (pi, p) in c.pages.indexed) {
+        testWidgets('$screen: the pad drives bat ${c.label} › ${p.label}', (
+          tester,
+        ) async {
+          final mon = await _pump(tester, cat: ci, page: pi, size: size);
+          mon.setInputMode(InputMode.pad);
+          mon.ctl.load(_tunedBat);
+          await tester.pump();
+          mon.goCategory(ci, pageIndex: pi);
+          await tester.pump();
+          final w = _Walk(tester, mon, '$screen bat ${c.label} › ${p.label}');
+          await w.reach();
+          await w.everyRow();
+          await w.backOut();
+          expect(mon.category.id, c.id, reason: 'the page never left');
+          expect(mon.page.label, p.label, reason: 'the page never left');
+          expect(tester.takeException(), isNull);
+        }, timeout: const Timeout(Duration(minutes: 4)));
+      }
+    }
     for (final (ci, c) in monsterCategories.indexed) {
       for (final (pi, p) in c.pages.indexed) {
         testWidgets('$screen: the pad drives monster ${c.label} › ${p.label}', (

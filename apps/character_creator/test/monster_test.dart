@@ -173,4 +173,72 @@ void main() {
     expect(mon.widget.session.move, isNot(move));
     expect(tester.takeException(), isNull);
   });
+
+  test('every slot, size and colour of the bat is on a page; shots', () {
+    final src = File('lib/src/monsters/monster_tabs.dart').readAsStringSync();
+    for (final s in batType.slots) {
+      expect(src.contains("'${s.id}'"), isTrue, reason: 'slot ${s.id}');
+    }
+    for (final s in batType.sliders) {
+      expect(src.contains("'${s.id}'"), isTrue, reason: 'size ${s.id}');
+    }
+    final areas = {for (final c in batCategories) ...c.areas};
+    for (final a in batType.areas) {
+      expect(areas, contains(a.id), reason: 'area ${a.id}');
+    }
+    final shots = monsterShots(buildMonsterModel(batType.start, FacetLook.ps1));
+    for (final c in batCategories) {
+      for (final p in c.pages) {
+        expect(shots.containsKey(p.view), isTrue, reason: p.label);
+      }
+    }
+    expect(monsterCategoriesOf(batType), same(batCategories));
+    expect(monsterCategoriesOf(spiderType), same(monsterCategories));
+  });
+
+  testWidgets('the Monster row makes a bat: its pages, moves and undo', (
+    tester,
+  ) async {
+    await _pump(tester);
+    final mon = tester.state<MonsterHomeState>(find.byType(MonsterHome));
+    final rows = mon.panelNav.rows();
+    expect(rowKey(rows.first), 'kind');
+    final kind = rows.first as ChoiceRow;
+    kind.choices.firstWhere((c) => c.label == 'Bat').pick();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(mon.ctl.design.type, 'bat');
+    expect(mon.widget.session.move, batType.showMove);
+    for (final (ci, c) in batCategories.indexed) {
+      for (var pi = 0; pi < c.pages.length; pi++) {
+        mon.goCategory(ci, pageIndex: pi);
+        await tester.pump(const Duration(milliseconds: 30));
+        expect(mon.panelNav.rows(), isNotEmpty, reason: c.pages[pi].label);
+        expect(mon.cam.shot, c.pages[pi].view);
+        expect(tester.takeException(), isNull);
+      }
+    }
+    // Every move plays; X on Moves plays another.
+    mon.goCategory(batCategories.indexWhere((c) => c.id == 'moves'));
+    await tester.pump(const Duration(milliseconds: 30));
+    for (final m in batType.moves) {
+      mon.setMove(m.id);
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(tester.takeException(), isNull, reason: m.id);
+    }
+    // Randomising a bat keeps it a bat; undo brings the spider back.
+    mon.goCategory(0);
+    for (var i = 0; i < 5; i++) {
+      mon.shuffleHere();
+      await tester.pump(const Duration(milliseconds: 30));
+      expect(mon.ctl.design.type, 'bat');
+      expect(MonsterKit.validate(mon.ctl.design), isEmpty);
+    }
+    while (mon.ctl.canUndo) {
+      mon.ctl.undo();
+    }
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(mon.ctl.design.type, 'spider');
+    expect(mon.category.id, 'body');
+    expect(tester.takeException(), isNull);
+  });
 }

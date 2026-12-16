@@ -145,15 +145,19 @@ class MonsterType {
     required this.presets,
     required this.moves,
     this.showMove = 'idle',
+    this.picturePose = 'idle',
   });
   final String id, label;
 
   /// Its moves, in the order its .glb has them.
   final List<MonsterMoveInfo> moves;
 
-  /// The move its pictures are posed in (at its start), and the preview
-  /// plays first.
+  /// The move the preview plays first.
   final String showMove;
+
+  /// The move its pictures are posed in, at its start (null: at rest; a
+  /// bat at rest has its wings spread).
+  final String? picturePose;
   final List<MonsterArea> areas;
   final List<MonsterSlot> slots;
   final List<MonsterSlider> sliders;

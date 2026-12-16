@@ -13,6 +13,7 @@ final batType = MonsterType(
   id: 'bat',
   label: 'Bat',
   showMove: 'hover',
+  picturePose: null,
   areas: const [
     MonsterArea('head', 'Head', 'face'),
     MonsterArea('wings', 'Wings', 'top'),

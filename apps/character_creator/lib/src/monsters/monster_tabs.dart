@@ -48,7 +48,12 @@ class MonsterCategory {
   final List<String> areas;
 }
 
-/// The Monster Creator's categories (the spider's).
+/// The categories of [t]'s monster (each kind has its own body, so its
+/// own pages).
+List<MonsterCategory> monsterCategoriesOf(MonsterType t) =>
+    t.id == 'bat' ? batCategories : monsterCategories;
+
+/// The Monster Creator's categories for a spider.
 final List<MonsterCategory> monsterCategories = [
   MonsterCategory(
     'body',
@@ -59,6 +64,7 @@ final List<MonsterCategory> monsterCategories = [
         'Shape',
         'full',
         (c) => [
+          _kind(c),
           ?_slot(c, 'carapace', 'full'),
           ?_slot(c, 'waist', 'side'),
           ?_slot(c, 'abdomen', 'full'),
@@ -149,6 +155,116 @@ final List<MonsterCategory> monsterCategories = [
   ),
   MonsterCategory('moves', 'Moves', Icons.directions_run, [
     MonsterPage('Moves', 'full', _moves),
+  ], const []),
+];
+
+/// The Monster Creator's categories for a bat.
+final List<MonsterCategory> batCategories = [
+  MonsterCategory(
+    'head',
+    'Head',
+    Icons.face_outlined,
+    [
+      MonsterPage(
+        'Head',
+        'face',
+        (c) => [
+          _kind(c),
+          ?_slot(c, 'head', 'face'),
+          ?_slot(c, 'eyes', 'face'),
+          ?_slot(c, 'eyeLook', 'face'),
+        ],
+      ),
+      MonsterPage(
+        'Ears & nose',
+        'face',
+        (c) => [
+          ?_slot(c, 'ears', 'face'),
+          ?_slot(c, 'tragus', 'face'),
+          ?_slot(c, 'nose', 'face'),
+          ?_slot(c, 'teeth', 'face'),
+        ],
+      ),
+      MonsterPage(
+        'Sizes',
+        'face',
+        (c) => [
+          ?_slider(c, 'head'),
+          ?_slider(c, 'ears'),
+          ?_slider(c, 'nose'),
+          ?_slider(c, 'fangs'),
+        ],
+      ),
+    ],
+    const ['head'],
+  ),
+  MonsterCategory(
+    'wings',
+    'Wings',
+    Icons.flight_outlined,
+    [
+      MonsterPage(
+        'Wings',
+        'top',
+        (c) => [
+          ?_slot(c, 'wingShape', 'top'),
+          ?_slot(c, 'wingEdge', 'top'),
+          ?_slot(c, 'thumb', 'top'),
+          ?_slider(c, 'size'),
+          ?_slider(c, 'wingWidth'),
+        ],
+      ),
+      MonsterPage(
+        'Wing look',
+        'top',
+        (c) => [?_slot(c, 'membraneLook', 'top'), ?_slot(c, 'membrane', 'top')],
+      ),
+    ],
+    const ['wings'],
+  ),
+  MonsterCategory(
+    'body',
+    'Body',
+    Icons.pets_outlined,
+    [
+      MonsterPage(
+        'Body',
+        'side',
+        (c) => [
+          ?_slot(c, 'build', 'side'),
+          ?_slot(c, 'fur', 'side'),
+          ?_slot(c, 'furLook', 'top'),
+        ],
+      ),
+      MonsterPage(
+        'Tail & feet',
+        'back',
+        (c) => [?_slot(c, 'tail', 'back'), ?_slot(c, 'feet', 'back')],
+      ),
+      MonsterPage(
+        'Sizes',
+        'side',
+        (c) => [?_slider(c, 'body'), ?_slider(c, 'legs'), ?_slider(c, 'tail')],
+      ),
+    ],
+    const ['body'],
+  ),
+  MonsterCategory(
+    'colours',
+    'Colours',
+    Icons.palette_outlined,
+    [
+      const MonsterPage('Colourway', 'full', _colourway),
+      MonsterPage(
+        'Colours',
+        'full',
+        (c) => [for (final ch in c.type.channels) _channel(c, ch)],
+      ),
+    ],
+    const ['colours'],
+  ),
+  MonsterCategory('moves', 'Moves', Icons.directions_run, [
+    MonsterPage('Moves', 'moves', _moves),
   ], const []),
 ];
 
@@ -267,14 +383,33 @@ List<PageRow> _colourway(MonsterCtx ctx) => [
     id: 'colourway',
   ),
   ?_slot(ctx, 'legFinish', 'side'),
+  ?_slot(ctx, 'membrane', 'top'),
 ];
+
+/// Which kind of monster it is: each starts from its own first monster
+/// (undo brings the last one back).
+ChoiceRow _kind(MonsterCtx ctx) => _row(
+  ctx,
+  'Monster',
+  [
+    for (final t in MonsterKit.types.values)
+      (
+        t.label,
+        t.id == ctx.d.type ? ctx.d : MonsterKit.repair(t.start),
+        t.id == ctx.d.type,
+        null,
+      ),
+  ],
+  view: 'full',
+  id: 'kind',
+);
 
 /// The moves the preview plays (every one goes into the .glb).
 List<PageRow> _moves(MonsterCtx ctx) => [
   ChoiceRow(
     'Move',
     [
-      for (final m in spiderMoves)
+      for (final m in ctx.type.moves)
         Choice(
           m.label,
           selected: m.id == ctx.move,

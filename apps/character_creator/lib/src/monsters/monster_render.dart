@@ -52,6 +52,7 @@ class MonsterShot {
 /// the markings), 'face' (close on the eyes and jaws), 'side' (the legs)
 /// and 'back' (the abdomen).
 Map<String, MonsterShot> monsterShots(MonsterModel m) {
+  if (m.design.type == 'bat') return _batShots(m);
   final (lo, hi) = m.bounds;
   final mid = Vector3((lo.x + hi.x) / 2, hi.y * 0.35, (lo.z + hi.z) / 2);
   final span = math.max(hi.x - lo.x, math.max(hi.z - lo.z, hi.y)) * 1.05;
@@ -75,6 +76,45 @@ Map<String, MonsterShot> monsterShots(MonsterModel m) {
       math.max(abSpan, faceSpan),
       -0.55,
       math.pi - 0.6,
+    ),
+  };
+}
+
+/// A bat's shots: 'full' (wings spread, from in front and above), 'top'
+/// (the wings' shape), 'side', 'face' (head, ears and nose), 'back' (the
+/// tail and its membrane) and 'moves' (from the ground up to where it
+/// flies: a move that lands, hangs or crawls stays in view).
+Map<String, MonsterShot> _batShots(MonsterModel m) {
+  final s = BatSpec(m.design);
+  final body = m.joint('body').bind;
+  final u = s.u;
+  final head = body + s.head.centre;
+  // (Room round the head: the preview plays its hover, which bobs.)
+  final faceSpan =
+      math.max(s.head.length * 1.5, s.ear.height * 0.9 + s.hu * 1.6) * 1.5;
+  final hang = (m.facts['hangHeight'] as num?)?.toDouble() ?? s.flyHeight;
+  final top = math.max(s.flyHeight + 0.2 * u, hang + 0.1 * u);
+  return {
+    'full': MonsterShot(body, u * 0.95, -0.7, 0.4),
+    'top': MonsterShot(body, u * 1.05, -1.4, 0),
+    'side': MonsterShot(body, u * 0.6, -0.2, math.pi / 2 - 0.2),
+    'face': MonsterShot(
+      head + Vector3(0, s.ear.height * 0.3, 0),
+      faceSpan,
+      -0.1,
+      0.3,
+    ),
+    'back': MonsterShot(
+      body + Vector3(0, 0, -0.16 * u),
+      u * 0.75,
+      -1.2,
+      math.pi - 0.4,
+    ),
+    'moves': MonsterShot(
+      Vector3(0, top * 0.5, 0),
+      math.max(u * 1.15, top * 1.3),
+      -0.25,
+      0.6,
     ),
   };
 }
@@ -206,7 +246,8 @@ class MonsterThumbs {
   Future<ui.Image> _draw(_Job j, MonsterModel model) async {
     final m = await instantiateMonster(model);
     try {
-      m.pose('idle', 0);
+      final pose = MonsterKit.of(model.design.type)?.picturePose;
+      if (pose != null) m.pose(pose, 0);
       final scene = Scene(sky: 0x00000000, fogNear: 200, fogFar: 400)
         ..root.add(m.root);
       final shot = monsterShots(model)[j.view] ?? monsterShots(model)['full']!;

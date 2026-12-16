@@ -62,7 +62,7 @@ class MonsterHomeState extends State<MonsterHome>
   late final PanelNav nav = PanelNav(sfx: sfx);
   int _shot = 0;
 
-  List<MonsterCategory> get _cats => monsterCategories;
+  List<MonsterCategory> get _cats => monsterCategoriesOf(ctl.type);
   int get cat => s.category.clamp(0, _cats.length - 1);
   MonsterCategory get category => _cats[cat];
   int get _pageIndex => (s.pages[cat] ?? 0).clamp(0, category.pages.length - 1);
@@ -71,6 +71,7 @@ class MonsterHomeState extends State<MonsterHome>
   @override
   void initState() {
     super.initState();
+    _type = ctl.type.id;
     ctl.addListener(_changed);
     nav.addListener(_redraw);
     cam.go(page.view);
@@ -108,8 +109,19 @@ class MonsterHomeState extends State<MonsterHome>
     super.dispose();
   }
 
+  String? _type;
+
   void _changed() {
     if (!mounted) return;
+    final t = ctl.type;
+    if (_type != null && _type != t.id) {
+      // (Another kind of monster: its own pages, and the move it shows
+      // itself off in.)
+      s.move = t.showMove;
+      _type = t.id;
+      _arrive();
+    }
+    _type = t.id;
     final p = ctl.problem;
     if (p != null) {
       ctl.problem = null;
@@ -182,7 +194,7 @@ class MonsterHomeState extends State<MonsterHome>
     if (!all && category.areas.isEmpty) {
       // (The Moves page: another move.)
       final others = [
-        for (final m in spiderMoves)
+        for (final m in ctl.type.moves)
           if (m.id != s.move) m.id,
       ];
       setMove(others[(++_moveSeed * 7) % others.length]);
@@ -483,10 +495,18 @@ class MonsterHomeState extends State<MonsterHome>
     'back': 'Abdomen',
   };
 
+  static const _batViewNames = <String, String>{
+    'face': 'Face',
+    'back': 'Tail',
+    'moves': 'Flying room',
+  };
+
   String get _shotName {
     if (_shot == 0) return 'This page';
     final v = _shots[_shot % _shots.length];
-    return _viewNames[v] ?? v;
+    return (ctl.type.id == 'bat' ? _batViewNames[v] : null) ??
+        _viewNames[v] ??
+        v;
   }
 
   Future<void> _menu() async {
@@ -569,7 +589,11 @@ class MonsterHomeState extends State<MonsterHome>
   Widget build(BuildContext context) {
     _syncNav();
     final d = ctl.design;
-    final legs = ctl.type.slot('legCount')?.valueIn(d) ?? '';
+    final legs = ctl.type.slot('legCount')?.valueIn(d);
+    final wings = ctl.type.slider('size');
+    final what = legs != null
+        ? '$legs legs'
+        : '${wings?.valueIn(d).toStringAsFixed(2)} m wings';
     return inputScope(
       child: Focus(
         focusNode: _root,
@@ -588,7 +612,7 @@ class MonsterHomeState extends State<MonsterHome>
               onPage: goPage,
               name: d.name,
               caption:
-                  '${ctl.type.label} · $legs legs · '
+                  '${ctl.type.label} · $what · '
                   '${category.label} › ${page.label}',
               shot: _shotName,
               onMenu: _menu,

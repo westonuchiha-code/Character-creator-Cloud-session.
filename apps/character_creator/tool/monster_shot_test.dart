@@ -4,7 +4,8 @@
 // pictures, and a move playing.
 //
 //   flutter test tool/monster_shot_test.dart --dart-define=OUT=../../review/monsters/spider
-//   (--dart-define=ONLY=retroid to take some)
+//   (--dart-define=ONLY=retroid to take some; --dart-define=TYPE=bat for
+//   the bat's pages: OUT=../../review/monsters/bat)
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -25,6 +26,7 @@ import 'package:pad_input/pad_input.dart';
 
 const out = String.fromEnvironment('OUT', defaultValue: 'build/monster_shots');
 const only = String.fromEnvironment('ONLY');
+const type = String.fromEnvironment('TYPE', defaultValue: 'spider');
 const flutterRoot = String.fromEnvironment(
   'FLUTTER_ROOT',
   defaultValue: '/opt/flutter',
@@ -47,7 +49,8 @@ Future<void> _fonts() async {
   }
 }
 
-int _cat(String id) => monsterCategories.indexWhere((c) => c.id == id);
+int _cat(String id) => (type == 'bat' ? batCategories : monsterCategories)
+    .indexWhere((c) => c.id == id);
 
 /// A picture: its name, the category and page, and what is done first
 /// ('grid': A on the [row]th row; 'move': the [row]th move playing).
@@ -55,7 +58,7 @@ typedef _Shot = (String, String, int, String, int);
 
 const _all = <_Shot>[
   ('body_shape', 'body', 0, '', 0),
-  ('body_abdomen_grid', 'body', 0, 'grid', 2),
+  ('body_abdomen_grid', 'body', 0, 'grid', 3),
   ('body_markings_grid', 'body', 2, 'grid', 1),
   ('legs_count_grid', 'legs', 0, 'grid', 0),
   ('legs_type_grid', 'legs', 0, 'grid', 1),
@@ -69,10 +72,32 @@ const _all = <_Shot>[
 
 const _phone = {'body_shape', 'legs_type_grid', 'eyes_grid', 'moves_attack'};
 
+const _bat = <_Shot>[
+  ('head', 'head', 0, '', 0),
+  ('kind_grid', 'head', 0, 'grid', 0),
+  ('head_grid', 'head', 0, 'grid', 1),
+  ('ears_grid', 'head', 1, 'grid', 0),
+  ('nose_grid', 'head', 1, 'grid', 2),
+  ('wings_grid', 'wings', 0, 'grid', 0),
+  ('wing_look_grid', 'wings', 1, 'grid', 0),
+  ('body_grid', 'body', 0, 'grid', 1),
+  ('tail_grid', 'body', 1, 'grid', 0),
+  ('colourway_grid', 'colours', 0, 'grid', 0),
+  ('moves_hover', 'moves', 0, 'move', 1),
+  ('moves_crawl', 'moves', 0, 'move', 5),
+  ('moves_hang', 'moves', 0, 'move', 0),
+];
+
+const _batPhone = {'head', 'nose_grid', 'wings_grid', 'moves_hover'};
+
 /// A ready-made spider, so the pages have something to show.
-final _tuned = MonsterKit.repair(
-  spiderType.presets.firstWhere((d) => d.name == 'Peacock Jumper'),
-);
+final _tuned = type == 'bat'
+    ? MonsterKit.repair(
+        batType.presets.firstWhere((d) => d.name == 'Leaf-nosed Bat'),
+      )
+    : MonsterKit.repair(
+        spiderType.presets.firstWhere((d) => d.name == 'Peacock Jumper'),
+      );
 
 void main() {
   for (final (screen, logical, dpr) in [
@@ -80,8 +105,11 @@ void main() {
     ('retroid', const Size(451, 393), 2.0),
     ('phone', const Size(390, 844), 2.0),
   ]) {
-    for (final (name, catId, page, step, row) in _all) {
-      if (screen == 'phone' && !_phone.contains(name)) continue;
+    for (final (name, catId, page, step, row) in type == 'bat' ? _bat : _all) {
+      if (screen == 'phone' &&
+          !(type == 'bat' ? _batPhone : _phone).contains(name)) {
+        continue;
+      }
       final file = 'app_${screen}_$name';
       if (only.isNotEmpty && !file.contains(only)) continue;
       testWidgets(file, (tester) async {
@@ -123,7 +151,9 @@ void main() {
         car.padKindOverride = PadKind.xbox;
         car.setInputMode(InputMode.pad);
         car.ctl.load(_tuned);
-        if (step == 'move') car.setMove(spiderMoves[row].id);
+        await tester.pump();
+        car.goCategory(_cat(catId), pageIndex: page);
+        if (step == 'move') car.setMove(car.ctl.type.moves[row].id);
         await wait(step == 'move' ? 300 : 250);
         for (var i = 0; i < (step == 'move' ? 0 : row); i++) {
           car.handlePad(PadButton.down);
