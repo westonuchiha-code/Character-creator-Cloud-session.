@@ -502,6 +502,8 @@ void main() {
             await _roomPlace(tester, r, d);
           case 'openings':
             await _roomOpenings(tester, r, d);
+          case 'terrain':
+            await _roomTerrain(tester, r, size);
           case 'logic':
             // (Every row, then links, contents and text by the pad.)
             r.handlePad(PadButton.down);
@@ -1045,6 +1047,54 @@ Future<void> _menuEachWay(
 }
 
 /// The Objects page: A opens the picture grid, the d-pad reaches every
+/// The Terrain page: every row (Make a terrain first, then the brush's
+/// rows, its settings counted as what they change), then sculpting by
+/// the pad: A uses the brush, X changes it, LB and RB its size, the
+/// d-pad moves it, B is done.
+Future<void> _roomTerrain(
+  WidgetTester tester,
+  RoomHomeState r,
+  Size size,
+) async {
+  final c = r.ctl;
+  final d = _Driver(
+    tester,
+    r,
+    () =>
+        '${jsonEncode(c.design.toJson())}|${c.terrainTool}|${c.brushSize}|'
+        '${c.brushStrength}|${c.paintGround}|${r.category.id}',
+    '$size room Terrain',
+  );
+  r.handlePad(PadButton.down);
+  await tester.pump();
+  await d.reach();
+  await d.everyRow();
+  await d.backOut();
+  expect(r.category.id, 'terrain', reason: 'the page never left');
+  // (A terrain again, and the brush driven by the pad.)
+  if (c.design.terrain == null) c.makeTerrain();
+  c
+    ..setTool(tool: TerrainTool.raise, size: 3, strength: 10)
+    ..cursorX = c.design.width ~/ 2
+    ..cursorZ = c.design.depth ~/ 2;
+  await tester.pump();
+  r.startSculpting();
+  await d.press(PadButton.south, 2);
+  expect(hasTerrain(c.design), isTrue, reason: 'A raised the ground');
+  await d.press(PadButton.west);
+  expect(c.terrainTool, TerrainTool.lower, reason: 'X changes the brush');
+  await d.press(PadButton.r1);
+  expect(c.brushSize, 4, reason: 'RB makes it bigger');
+  await d.press(PadButton.l1);
+  expect(c.brushSize, 3, reason: 'LB makes it smaller');
+  final (x, z) = (c.cursorX, c.cursorZ);
+  await d.press(PadButton.up);
+  expect((c.cursorX, c.cursorZ), isNot((x, z)), reason: 'the d-pad moves it');
+  await d.press(PadButton.east, 2);
+  expect(r.sculpting, isFalse, reason: 'B is done');
+  expect(padScopes, isEmpty);
+}
+
 /// object, B closes it leaving the room as it was, and A on an object
 /// puts it in hand and goes to Place.
 Future<void> _roomObjects(

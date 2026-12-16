@@ -197,7 +197,7 @@ class RoomWalk {
         _view = v;
         _built = d;
         old?.dispose();
-        final (near, far) = roomFogRange(d);
+        final (near, far) = roomWalkFogRange(d);
         scene
           ..fogNear = near
           ..fogFar = far

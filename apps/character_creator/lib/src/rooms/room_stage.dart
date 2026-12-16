@@ -236,14 +236,25 @@ class RoomStage extends StatefulWidget {
     this.logic = false,
     this.pointing = false,
     this.shaping = false,
+    this.sculpting = false,
     this.onTapCell,
+    this.onStroke,
+    this.onStrokeEnd,
   });
   final RoomController controller;
   final RoomCam cam;
   final FacetLook look;
   final Backdrop backdrop;
   final bool placing, logic, pointing, shaping;
+
+  /// Sculpting the terrain: the brush shows round the cursor, following
+  /// the ground; a drag with the left button or a finger brushes
+  /// ([onStroke]: room-space x, z, and whether it is a new stroke;
+  /// [onStrokeEnd] when it lets go), the right button turns the camera.
+  final bool sculpting;
   final void Function(int x, int z)? onTapCell;
+  final void Function(double x, double z, bool first)? onStroke;
+  final VoidCallback? onStrokeEnd;
 
   @override
   State<RoomStage> createState() => RoomStageState();
@@ -367,15 +378,22 @@ class RoomStageState extends State<RoomStage>
     final c = widget.controller, d = c.design;
     final h = c.held;
     final spot = c.openingSpot;
-    final key = widget.placing || widget.shaping
+    final key = widget.placing || widget.shaping || widget.sculpting
         ? '${c.cursorX},${c.cursorZ},${h?.type},${h?.turn},$spot,'
               '${identityHashCode(h?.item)},'
-              '${c.level},${widget.shaping},${identityHashCode(d)}'
+              '${c.level},${widget.shaping},${identityHashCode(d)},'
+              '${widget.sculpting},${c.brushSize},${c.terrainTool}'
         : '';
     if (key == _cursorKey) return;
     _cursorKey = key;
     if (_cursor != null) _scene.root.children.remove(_cursor);
     _cursor = null;
+    if (widget.sculpting) {
+      final root = Node(name: 'cursor')..add(_brushRing(c, d));
+      _cursor = root;
+      _scene.root.add(root);
+      return;
+    }
     if (widget.shaping) {
       final root = Node(name: 'cursor')
         ..add(
@@ -562,6 +580,66 @@ class RoomStageState extends State<RoomStage>
     _ => 0xFFFFD84A,
   };
 
+  /// The brush: a ring as wide as it round the cursor's cell, lying on
+  /// the ground, in its tool's colour (raise amber, lower blue, smooth
+  /// green, flatten white, paint the ground's own colour), a dot in the
+  /// middle.
+  static Node _brushRing(RoomController c, RoomDesign d) {
+    final (cx, cz) = d.cellCentre(c.cursorX, c.cursorZ);
+    final r = c.brushSize;
+    final b = MeshBuilder();
+    const e = 0.1, lift = 0.12;
+    void strip(double x0, double z0, double x1, double z1) {
+      final dx = x1 - x0, dz = z1 - z0;
+      final l = math.max(1e-6, math.sqrt(dx * dx + dz * dz));
+      final ox = -dz / l * e / 2, oz = dx / l * e / 2;
+      final y0 = groundHeight(d, x0, z0) + lift;
+      final y1 = groundHeight(d, x1, z1) + lift;
+      final a = b.vertex(x0 - ox, y0, z0 - oz, 0, 1, 0, 0, 0);
+      final bb = b.vertex(x1 - ox, y1, z1 - oz, 0, 1, 0, 0, 0);
+      final cc = b.vertex(x0 + ox, y0, z0 + oz, 0, 1, 0, 0, 0);
+      final dd = b.vertex(x1 + ox, y1, z1 + oz, 0, 1, 0, 0, 0);
+      b
+        ..triangle(a, bb, cc)
+        ..triangle(bb, dd, cc);
+    }
+
+    final n = math.max(48, (r * 16).round());
+    for (var i = 0; i < n; i++) {
+      final a0 = i / n * 2 * math.pi, a1 = (i + 1) / n * 2 * math.pi;
+      strip(
+        cx + math.cos(a0) * r,
+        cz + math.sin(a0) * r,
+        cx + math.cos(a1) * r,
+        cz + math.sin(a1) * r,
+      );
+    }
+    strip(cx - 0.15, cz, cx + 0.15, cz);
+    strip(cx, cz - 0.15, cx, cz + 0.15);
+    final colour = switch (c.terrainTool) {
+      TerrainTool.raise => 0xFFFFB02A,
+      TerrainTool.lower => 0xFF3CA0FF,
+      TerrainTool.smooth => 0xFF7CE05A,
+      TerrainTool.flatten => 0xFFF2F2F2,
+      TerrainTool.paint =>
+        roomFinish(c.paintGround, FinishUse.floor).colour | 0xFF000000,
+    };
+    return Node(
+      name: 'brush',
+      mesh: b.build(),
+      material: Surface(
+        color: colour,
+        lit: false,
+        fogged: false,
+        doubleSided: true,
+      ),
+      layer: 1,
+      // (Drawn over the ground it lies on, where a slope comes up
+      // between its corners.)
+      depthBias: 0.3,
+    );
+  }
+
   /// A frame of strips round cell rectangles ([cells]: x, z, w, d) at
   /// height [y].
   static Node _frame(
@@ -746,19 +824,63 @@ class RoomStageState extends State<RoomStage>
   double _pixelRatio = 1;
   Offset? _down;
 
+  /// The ground under the screen point [at] (room space; null: the sky):
+  /// on a terrain, found by stepping to the ground's height there and
+  /// looking again.
+  Vector3? groundAt(Offset at) {
+    final size = context.size;
+    if (size == null || size.isEmpty) return null;
+    final d = widget.controller.design;
+    final cam = widget.cam.camera;
+    Vector3? hit(double y) =>
+        groundPoint(cam, size.width, size.height, at.dx, at.dy, floorY: y);
+    var p = hit(0);
+    if (d.terrain == null || p == null) return p;
+    var y = groundHeight(d, p.x, p.z);
+    for (var i = 0; i < 12; i++) {
+      final q = hit(y);
+      if (q == null) return p;
+      p = q;
+      final next = groundHeight(d, p.x, p.z);
+      if ((next - y).abs() < 0.01) break;
+      y = (y + next) / 2;
+    }
+    return p;
+  }
+
+  // (A brush stroke under way: where the last dab went, and when.)
+  bool _stroking = false;
+  Vector3? _lastDab;
+  final _dabClock = Stopwatch()..start();
+
+  void _dab(Offset at, {required bool first}) {
+    final on = widget.onStroke;
+    final p = groundAt(at);
+    if (on == null || p == null) return;
+    final d = widget.controller.design;
+    if (p.x.abs() > d.widthM / 2 || p.z.abs() > d.depthM / 2) return;
+    // (Along a drag: a dab every quarter of the brush, or a tenth of a
+    // second where it holds still.)
+    final last = _lastDab;
+    final gap = widget.controller.brushSize / 4;
+    if (!first &&
+        last != null &&
+        (p - last).length < gap &&
+        _dabClock.elapsedMilliseconds < 100) {
+      return;
+    }
+    _lastDab = p;
+    _dabClock.reset();
+    on(p.x, p.z, first);
+  }
+
   /// A click that did not drag: the floor cell under it, to [onTapCell].
   void _tap(Offset at) {
     final on = widget.onTapCell;
     final size = context.size;
     if (on == null || size == null || size.isEmpty) return;
     final d = widget.controller.design;
-    final p = groundPoint(
-      widget.cam.camera,
-      size.width,
-      size.height,
-      at.dx,
-      at.dy,
-    );
+    final p = groundAt(at);
     if (p == null) return;
     final x = ((p.x + d.widthM / 2) / RoomDesign.cell).floor();
     final z = ((p.z + d.depthM / 2) / RoomDesign.cell).floor();
@@ -772,15 +894,37 @@ class RoomStageState extends State<RoomStage>
     _syncLogic();
     return Listener(
       behavior: HitTestBehavior.opaque,
-      onPointerDown: (e) => _down = e.localPosition,
+      onPointerDown: (e) {
+        _down = e.localPosition;
+        if (widget.sculpting &&
+            widget.onStroke != null &&
+            e.buttons & kSecondaryMouseButton == 0) {
+          _stroking = true;
+          _lastDab = null;
+          _dab(e.localPosition, first: true);
+        }
+      },
       onPointerUp: (e) {
         final at = _down;
         _down = null;
+        if (_stroking) {
+          _stroking = false;
+          widget.onStrokeEnd?.call();
+          return;
+        }
         if (at != null && (e.localPosition - at).distance < 6) {
           _tap(e.localPosition);
         }
       },
-      onPointerMove: (e) => widget.cam.drag(e.delta.dx, e.delta.dy),
+      onPointerCancel: (_) {
+        if (_stroking) {
+          _stroking = false;
+          widget.onStrokeEnd?.call();
+        }
+      },
+      onPointerMove: (e) => _stroking
+          ? _dab(e.localPosition, first: false)
+          : widget.cam.drag(e.delta.dx, e.delta.dy),
       onPointerSignal: (e) {
         if (e is PointerScrollEvent) {
           widget.cam.zoom(math.exp(-e.scrollDelta.dy / 500));

@@ -126,6 +126,67 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     if (mounted) setState(() {});
   }
 
+  /// Sculpting the terrain (the Terrain page's Sculpt and paint): the
+  /// d-pad moves the brush, A uses it there, X changes what it does, LB
+  /// and RB make it smaller and bigger, B is done; a drag on the ground
+  /// (the left mouse button, or a finger) brushes along it.
+  bool sculpting = false;
+
+  void startSculpting() {
+    if (sculpting || ctl.design.terrain == null) return;
+    sculpting = true;
+    padScopes.add(_sculptPad);
+    sfx.play(Blip.select);
+    setState(() {});
+  }
+
+  void stopSculpting() {
+    if (!sculpting) return;
+    sculpting = false;
+    ctl.endStroke();
+    padScopes.remove(_sculptPad);
+    if (mounted) setState(() {});
+  }
+
+  void _sculptPad(PadButton b) {
+    final (up, right) = cam.gridAxes;
+    // (A metre a press: big ground is crossed quickly.)
+    const k = 2;
+    switch (b) {
+      case PadButton.up:
+        ctl.moveCursor(up.$1 * k, up.$2 * k);
+      case PadButton.down:
+        ctl.moveCursor(-up.$1 * k, -up.$2 * k);
+      case PadButton.right:
+        ctl.moveCursor(right.$1 * k, right.$2 * k);
+      case PadButton.left:
+        ctl.moveCursor(-right.$1 * k, -right.$2 * k);
+      case PadButton.south:
+        final (x, z) = ctl.design.cellCentre(ctl.cursorX, ctl.cursorZ);
+        sfx.play(ctl.sculptAt(x, z) ? Blip.select : Blip.error);
+        return;
+      case PadButton.west:
+        ctl.stepTool(1);
+        sfx.play(Blip.tab);
+        return;
+      case PadButton.l1:
+        ctl.stepBrush(-1);
+        sfx.play(Blip.tab);
+        return;
+      case PadButton.r1:
+        ctl.stepBrush(1);
+        sfx.play(Blip.tab);
+        return;
+      case PadButton.east || PadButton.start:
+        stopSculpting();
+        sfx.play(Blip.back);
+        return;
+      default:
+        return;
+    }
+    sfx.play(Blip.move);
+  }
+
   // ------------------------------------------------------------ walk mode
 
   /// Walk mode (the menu's Walk around): a character walks the room.
@@ -160,6 +221,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     if (who == null || !mounted) return;
     stopPointing();
     stopShaping();
+    stopSculpting();
     nav.closeLayers();
     final w = RoomWalk(ctl.design, who);
     s.walker = who;
@@ -505,6 +567,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     nav.removeListener(_redraw);
     padScopes.remove(_pointPad);
     padScopes.remove(_shapePad);
+    padScopes.remove(_sculptPad);
     walk?.dispose();
     stopInput();
     nav.dispose();
@@ -535,6 +598,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     onInside: setInside,
     onPoint: startPointing,
     onShape: startShaping,
+    onSculpt: startSculpting,
     ask: _ask,
     items: [
       for (final i in s.items?.items ?? const <GameItemDesign>[])
@@ -774,6 +838,27 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
   @override
   List<LegendItem> get legendItems {
     if (walk != null) return _walkLegend;
+    if (sculpting) {
+      return [
+        (
+          buttons: const [PadButton.up, PadButton.down],
+          keys: '',
+          label: 'Move',
+        ),
+        (
+          buttons: const [PadButton.south],
+          keys: 'Enter',
+          label: ctl.terrainTool.label,
+        ),
+        (buttons: const [PadButton.west], keys: 'C', label: 'Brush'),
+        (
+          buttons: const [PadButton.l1, PadButton.r1],
+          keys: 'Q  E',
+          label: 'Size ${ctl.brushSize.round()}m',
+        ),
+        (buttons: const [PadButton.east], keys: 'Esc', label: 'Done'),
+      ];
+    }
     if (shaping) {
       final floor = ctl.design.isFloor(ctl.cursorX, ctl.cursorZ);
       return [
@@ -873,7 +958,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
       return KeyEventResult.handled;
     }
     switch (k) {
-      case LogicalKeyboardKey.keyC when placing:
+      case LogicalKeyboardKey.keyC when placing || sculpting:
         dispatch(PadButton.west);
       case LogicalKeyboardKey.keyK when placing && _colourable:
         nav.openRow(context, 'colourway');
@@ -1198,7 +1283,24 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
                 logic: logic,
                 pointing: pointing,
                 shaping: shaping,
+                sculpting: sculpting,
                 onTapCell: logic || shaping ? _tapCell : null,
+                onStroke: sculpting
+                    ? (x, z, first) {
+                        ctl.sculptAt(x, z, stroke: !first);
+                        final (cx, cz) = (
+                          ((x + ctl.design.widthM / 2) / RoomDesign.cell)
+                              .floor(),
+                          ((z + ctl.design.depthM / 2) / RoomDesign.cell)
+                              .floor(),
+                        );
+                        ctl
+                          ..cursorX = cx
+                          ..cursorZ = cz
+                          ..clampCursor();
+                      }
+                    : null,
+                onStrokeEnd: ctl.endStroke,
               ),
               panel: (compact) => RowPanel(
                 key: ValueKey('room/${category.id}'),

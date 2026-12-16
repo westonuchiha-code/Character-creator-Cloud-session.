@@ -32,6 +32,7 @@ says what each file is for.
 9. [Car Creator](#9-car-creator)
 10. [Item Creator](#10-item-creator)
 11. [Room Creator](#11-room-creator)
+   - [Terrain (outdoor land)](#terrain-outdoor-land)
 12. [Monster Creator](#12-monster-creator)
 13. [Effects](#13-effects)
 14. [Portraits and the Poster maker](#14-portraits-and-the-poster-maker)
@@ -57,7 +58,7 @@ All creators are inside the one app. Open them from the Start menu.
 | Vehicle Creator | Karts, cars, monster trucks and boats (toy-like, mix and match) | `vehicle` | `.glb` + `.vehicle.json` |
 | Car Creator | Detailed road cars (nine bodies) with tuning parts | `car` | `.glb` |
 | Item Creator | Potions and drinks, keys, coins, gems, books, boxes, spiky balls, orbs, mushrooms | `item` | `.glb` + `.item.json`, inventory icon |
-| Room Creator | Rooms, yards and big spaces with furniture and logic | `room` | `.glb` (+ the room design) |
+| Room Creator | Rooms, yards, big spaces and sculpted outdoor land, with furniture and logic | `room` | `.glb` (+ the room design) |
 | Monster Creator | Monsters on their own skeleton (spider, bat) | `monster` | `.glb` with moves |
 | Effects | Battle and magic effects, smoke, status loops, emote bubbles | (pictures) | `.png` sheet + `.vfx.json` |
 | Poster maker | Posters of characters and cars | (picture) | `.png` in the Asset Locker |
@@ -603,7 +604,7 @@ Builds rooms, yards and big spaces, fills them with objects, and gives the
 objects logic (a lamp that switches, a door that locks, a chest with things
 inside). A character can walk around in it.
 
-Categories: **Room, Openings, Objects, Place, Logic.**
+Categories: **Room, Terrain, Openings, Objects, Place, Logic.**
 
 ### Room
 
@@ -628,6 +629,44 @@ Categories: **Room, Openings, Objects, Place, Logic.**
 - **Decks** (up to 4): a floor one level up (a mezzanine, a stage), 1 m to
   4 m high, with **Add stairs** and **Add a ramp**. Indoors, 2 m must stay
   clear under the ceiling.
+
+### Terrain (outdoor land)
+
+Turns an outdoor space into rolling land you sculpt and paint, instead of
+flat ground with patches and steps. Indoors, **Make terrain** first makes
+the space outdoors.
+
+- **Make terrain**: starts from the ground as it is now (patch heights and
+  grounds carry over). **Drop terrain** goes back to flat ground with
+  patches.
+- **Sculpt and paint** (A): the cursor becomes a brush, shown as a ring on
+  the ground. Drag with the mouse (left button) or a finger to use it; the
+  right mouse button still turns the camera. On a controller the d-pad
+  moves the brush, A uses it, X changes the brush, LB / RB change its
+  size, B (or Start) is done. Keyboard: arrows move, Enter uses it, C
+  changes the brush, Q / E the size, Esc is done. One stroke is one undo
+  step.
+- **Brush**: Raise, Lower, Smooth, Flatten (holds the height where the
+  stroke started) and Paint.
+- **Brush size**: 1 m to 16 m. **Strength**: 1 to 10.
+- **Paint with**: any ground (grass, dirt, sand, gravel, rock and the other
+  photo grounds). Grounds blend into each other with frayed edges, and big
+  areas of one ground vary so they don't visibly repeat. Up to six grounds
+  besides the base ground (Floor / Ground in Room).
+- A note shows the lowest and highest point and how many grounds are used.
+- **Erode**: weathers the land the way rain would (gullies, softer
+  slopes). One undo step.
+- Heights go from 10 m down to 30 m up.
+- Objects sit on the slope: each one stands at the lowest point under it.
+  Trees, rocks and plants take steep ground; furniture and the like need
+  fairly level ground (a note says why when something does not fit).
+- **Paths** still work on a terrain and follow it. Fences and doors do not
+  follow the land's height yet.
+- In **Walk around**, walkers go up and down the land; far land fades into
+  the sky.
+
+Saved and exported like any room: the land is in the room design and in
+its `.glb` (see EXPORTS.md, "Outdoor terrain").
 
 ### Openings
 
@@ -1028,6 +1067,7 @@ buffer.
   such.
 
 Being worked on at the time of writing (not described above until they are
-in the app): the terrain / outdoor ground editor in the Room Creator, the
-rat monster, new cast characters, more battle effects (and voxel
-or 3D versions), and skull prints.
+in the app): the battle set-up for rooms and terrain (party and enemy
+spots, a battle camera, a far backdrop), the rat monster, new cast
+characters, more battle effects (and voxel or 3D versions), and skull
+prints.

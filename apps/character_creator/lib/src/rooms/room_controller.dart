@@ -598,7 +598,158 @@ class RoomController extends ChangeNotifier {
     return true;
   }
 
+  // ---- the terrain (outdoors: the Terrain page)
+
+  /// What a dab does, how big the brush is (radius, metres), how hard it
+  /// works (1..10) and the ground it paints.
+  TerrainTool terrainTool = TerrainTool.raise;
+  double brushSize = 3;
+  int brushStrength = 5;
+  String paintGround = 'phDirt';
+
+  /// Steps [terrainTool] on [dir] (the pad's X).
+  void stepTool(int dir) {
+    const all = TerrainTool.values;
+    terrainTool = all[(terrainTool.index + dir) % all.length];
+    notifyListeners();
+  }
+
+  /// Makes the brush bigger ([dir] 1) or smaller, a metre a step.
+  void stepBrush(int dir) => setTool(size: brushSize + dir);
+
+  void setTool({
+    TerrainTool? tool,
+    double? size,
+    int? strength,
+    String? ground,
+  }) {
+    terrainTool = tool ?? terrainTool;
+    brushSize = (size ?? brushSize).clamp(
+      RoomTerrain.minBrush,
+      RoomTerrain.maxBrush,
+    );
+    brushStrength = (strength ?? brushStrength).clamp(
+      RoomTerrain.minStrength,
+      RoomTerrain.maxStrength,
+    );
+    paintGround = ground ?? paintGround;
+    notifyListeners();
+  }
+
+  /// Gives the area a terrain, keeping its ground as it is (the patches'
+  /// heights and grounds; an indoor room goes outdoors, as the Room
+  /// page's Outdoors does).
+  void makeTerrain() {
+    var d = _design;
+    if (d.terrain != null) return;
+    if (!d.outdoor) {
+      d = d.copyWith(
+        outdoor: true,
+        fence: 1.0,
+        openings: [
+          for (final o in d.openings)
+            if (o.kind == OpeningKind.door) o,
+        ],
+        objects: [
+          for (final o in d.objects)
+            if (roomObjectType(o.type)?.mount != RoomMount.ceiling) o,
+        ],
+      );
+    }
+    final base = d;
+    final t = terrainFrom(
+      base,
+      (x, z) => groundHeight(base, x, z),
+      (x, z) => groundFinishHere(base, x, z),
+    );
+    set(d.copyWith(terrain: () => t, areas: const []));
+  }
+
+  /// Back to flat ground (undo brings the terrain back).
+  void dropTerrain() {
+    if (_design.terrain == null) return;
+    set(_design.copyWith(terrain: () => null));
+  }
+
+  /// Weathers the whole terrain (erosion): false if something standing
+  /// on it would no longer fit.
+  bool erodeTerrain() {
+    final t = _design.terrain;
+    if (t == null) return false;
+    _erosions++;
+    return setKeeping(
+      _design.copyWith(terrain: () => t.eroded(seed: _erosions)),
+      'Something standing there would no longer fit',
+    );
+  }
+
+  int _erosions = 0;
+
+  /// The height Flatten levels to in this stroke.
+  double? _level;
+  bool _stroking = false;
+
+  /// One dab of the brush at room-space ([x], [z]) (metres). [stroke]:
+  /// it carries on the stroke so far (a drag), one step to undo for the
+  /// whole stroke. True if the ground changed.
+  bool sculptAt(double x, double z, {bool stroke = false}) {
+    final d = _design;
+    final t = d.terrain;
+    if (t == null) return false;
+    if (!stroke) endStroke();
+    final (fx, fz) = terrainPoint(d, t, x, z);
+    final r = brushSize / (d.widthM / (t.nx - 1));
+    if (terrainTool == TerrainTool.flatten && _level == null) {
+      _level = groundHeight(d, x, z);
+    }
+    final next = t.brush(
+      terrainTool,
+      fx,
+      fz,
+      r,
+      brushStrength,
+      level: _level,
+      ground: paintGround,
+      base: d.floor,
+    );
+    if (next == null) {
+      if (terrainTool == TerrainTool.paint &&
+          paintGround != d.floor &&
+          !t.grounds.contains(paintGround) &&
+          t.grounds.length >= RoomTerrain.maxGrounds) {
+        refuse(
+          "Six grounds at most: paint one out with the area's own ground "
+          'first',
+        );
+      }
+      return false;
+    }
+    final nd = repairRoom(d.copyWith(terrain: () => next));
+    if (nd.objects.length != d.objects.length ||
+        nd.openings.length != d.openings.length) {
+      refuse('Something standing there would no longer fit');
+      return false;
+    }
+    if (_stroking) {
+      // (The same stroke: the step before it is already kept.)
+      _redo.clear();
+      _design = nd;
+      notifyListeners();
+    } else {
+      set(nd);
+      _stroking = true;
+    }
+    return true;
+  }
+
+  /// Ends a stroke (the next dab is a step of its own).
+  void endStroke() {
+    _stroking = false;
+    _level = null;
+  }
+
   /// A door's next way round ([dir] steps): opening in or out, hinged
+
   /// left or right.
   static RoomOpening _turned(RoomOpening o, int dir) {
     const ways = [(true, true), (true, false), (false, false), (false, true)];

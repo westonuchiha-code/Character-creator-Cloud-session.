@@ -817,7 +817,7 @@ Room Creator's Load screen). `packages/room_kit/samples/` has ten
 
 | Key | Value |
 |-----|-------|
-| `kind`, `version` | `room`, 3 (versions 1 and 2 still load: see below) |
+| `kind`, `version` | `room`, 5 (older versions still load: see below) |
 | `name` | the room's name |
 | `width`, `depth` | the grid's size in cells (6-80: up to 40 m) |
 | `cell` | metres a cell (0.5) |
@@ -1053,6 +1053,34 @@ lamp room lights and its beam glint turns (`rideParts`, as for rides).
 | `top` | the island's rock top over the water (0.30) |
 | `solids` | the island's buildings, `[[x0, z0, x1, z1, height], ...]` (the lighthouse, the cabin) |
 
+### Outdoor terrain (version 5)
+
+An outdoor room can have a sculpted `terrain` instead of ground patches
+(then `areas` is empty; `paths` still lie on it):
+
+| Key | Value |
+|-----|-------|
+| `grid` | `[nx, nz]`: points across and deep, about 1 m apart (`ceil(width m) + 1`); point (0, 0) is the back left corner (-x, -z), the last one the front right. Point (i, j) is at x = i / (nx - 1) × width - width / 2, z the same way |
+| `spacing` | the points' nominal spacing in metres (1.0) |
+| `heights` | base64 of nx × nz little-endian int16: each point's height in centimetres (-1000 to 3000), row by row (j, then i) |
+| `grounds` | up to 6 ground finish ids painted over the base ground (`floor`) |
+| `paint` | base64 of nx × nz × grounds bytes: each point's weight of each ground (0-255), point by point; the base ground gets 255 minus their sum |
+
+Each square of four points is two triangles, split from its back left
+corner to its front right; the height between points follows those
+triangles exactly. Objects stand at the lowest point of the ground under
+their footprint, so they settle into a slope (nature objects, `nt...`,
+take up to 0.7 m of slope under them, others 0.26 m).
+
+In the .glb the terrain is the `floor` node (the base ground) plus
+`ground_<id>` nodes (the chunks of one painted ground) and
+`terrain_<i>_<j>` nodes for 8 m chunks where grounds blend (each with its
+own baked picture, material `terrain:<i>_<j>`); `terrain_edge` is the bank down
+the sides. The file extras' `terrain` gives `grid`, `spacing` ([x, z]
+metres), `origin` (the back left point, [x, z]), `lowest`, `highest`,
+`grounds` (the base first) and the triangle split; the heights themselves
+are in `design.terrain`.
+
 ### Room logic (version 2)
 
 **States.** Each thing has a list of states and is in one of them:
@@ -1107,7 +1135,7 @@ File extras: `room`, `kind` (`room`), `look`, `units`, `up`, `forward`, `width`,
 `plan` (the rows, as in the JSON, always), `outline` (the floor's edge as
 closed loops of [x, z] metres, going round as the walls do: a game's
 walkable area and navmesh border), `wallRuns` (each `name`, `wall`,
-`line`, `from`, `to`), `outdoor` (and `fence`, `sky` outdoors), `levels`
+`line`, `from`, `to`), `outdoor` (and `fence`, `sky` outdoors; `terrain` when it has one: see Outdoor terrain), `levels`
 (`[{level: 0, height: 0}, {level: 1, decks: n}]`), `decks` (as on the
 deck nodes), `triangles`, `vertices`, `textureSize` (the biggest
 picture's side), `textureSizes` (each picture's `[w, h]` by its name),
