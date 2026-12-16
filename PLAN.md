@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Equip plan Q3, owner: "yes making items from outfits is fine". All 3 questions answered.
 - 2026-12-16: Equip plan Q2, owner: "yes separate fitted copies are fine" (one fitted copy per player character).
 - 2026-12-16: Equip plan Q1, owner: bare body = underclothes: bra + underwear for girls, boxer shorts for guys ("mostly won't be seen"); match its skin to the existing midriff skin shading.
 - 2026-12-16: Owner: "yes push". Push rejected (racing session had pushed 11 commits: only its own apps, workflow, icons, PLAN). Stopped and told the owner; owner: "yes merge and push". Merged (PLAN: both sides kept), pushed.
