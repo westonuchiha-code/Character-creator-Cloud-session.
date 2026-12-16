@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Voxel batch 5 committed ce52cc0 (sheet review/effects/voxel_batch_5.png); held until push answer.
 - 2026-12-16: Voxel batch 4 sheet ready (poison bubbles hollow balls, Z letters face camera); held until push answer.
 - 2026-12-16: Window tint docs f505223. Voxel batch 3 sheet ready (coins flat, critical flash solid core 1,500 tris); held until push answer.
 - 2026-12-16: Window tint sheet ready (review/cars/window_tint.png: 9 cars x 4 tints, Hot Hatch x 14, PS1 row; Paint > Colours > Window tint); held until push answer. Agent given MANUAL.md.
