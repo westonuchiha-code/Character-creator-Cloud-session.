@@ -180,6 +180,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Owner: "I want to have a different session that has access to the same repo start building a small racing game using the cars to test them out." New cloud session started (Opus, "Racing game: test the cars"): own new app, no changes to shared packages without the owner's yes, owner talks to it directly; it proposes a first step + cost and waits for a yes.
 - 2026-12-16: Pushed on the owner's yes: 6756d88..ba223fc (50 commits). PC session can now build 3D Lab for the GPU test.
 - 2026-12-16: Car export DONE (c320216, a585a63, 7d63712, 8b36e0f): Export > .glb saves cars (exports folder + Locker, tagged car + body), +Z forward, size box; all 9 bodies plain + kitted read back matching; car_kit 319/319. Sheet review/cars/export_sheet.png sent. Doors/bonnet/hatch are hinged nodes, wheels at hubs (front marked steering). Open: engine bay not in the file (empty if a game opens the bonnet); underglow light not in the file; no game-data sidecar (seats, lights, mass); creator full suite not re-run.
 - 2026-12-15: Owner: "yes start the car export". Opus STARTED: Car Creator .glb export like the other creators (size box, +Z forward, all 9 bodies tested, sheet review/cars/export_sheet.png).
