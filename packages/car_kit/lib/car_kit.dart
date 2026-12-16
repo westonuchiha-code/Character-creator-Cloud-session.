@@ -8,6 +8,7 @@ export 'src/bodies/bodies.dart';
 export 'src/body_mounts.dart';
 export 'src/build.dart';
 export 'src/design.dart';
+export 'src/glb_export.dart';
 export 'src/geometry.dart' show carShade, dashDials, flushGap, shutGap;
 export 'src/greybox.dart' show greyBox;
 export 'src/lights.dart';
