@@ -16,48 +16,50 @@ Character Creator
 1. **Every face in the export**: exported characters carry only the neutral face;
    add every mood face and the lip-sync mouths (character_kit's `facePngs`
    exists but the export never writes it).
-2. **Japanese mannerism moves**: humbler bows, kneeling bow, dogeza, shrine
-   clapping, prayer hands, nodding (owner, 2026-12-11; never built).
-3. **Icons for worn things**: inventory icons for hats, clothes and jewellery
-   (icons exist only for weapons and items).
-4. **Colour variants in the export**: one character or monster, several
-   colour/texture sets in the file (for enemy and NPC variants).
-
-Outdoor Creator
-5. **Make outdoor areas look good**: one sample area (terrain, nature, paths),
-   fixed until the owner approves it. Known: fences/doors ignore terrain height,
-   the brush rebuilds on the main thread, Classic draws terrain unsorted.
-6. **Roads and streets**: roads, kerbs, pavements, crossings from our asphalt
-   textures redrawn in our style.
-7. **Water**: rivers, lakes and shore on the terrain (only a pond object exists).
-8. **Building exteriors**: houses, shops, apartment blocks from outside, with
-   doors that lead into Room Creator rooms.
-9. **Street and outdoor objects**: lamps, signs, bins, bus stop... only after
-   step 5 is approved.
-
-Room Creator
-10. **Town interiors**: shop, inn, mall and arcade objects, from Photo World
-    references, one batch at a time.
-11. **Dungeons**: cave, ruin, sewer or factory rooms: wall/floor finishes and
-    layouts over several rooms and levels.
-12. **Marked spots in the export**: doors/exits, start spots, NPC spots and chest
-    spots saved as named points in rooms and outdoor areas (like the battle spots).
-
-Item and Weapon Creators
-13. **Chests**: treasure chests, crates, barrels (item_kit lists 'chest' as
-    coming; the PC may have it half-done: check first).
-14. **More weapon families and their moves**: creative ones that fit our look,
-    like the vape wand, NOT a set of generic RPG weapons. Careful with anything the
-    low-poly hands can't hold (brass knuckles, bow and arrow would need new hands):
-    each family is chosen with the owner. (owner, 2026-12-16)
-15. **Armour = clothing**: the owner's idea (2026-12-16): armour is clothing with
+2. **Clothing as equippable pieces (armour = clothing)**: the owner's idea (2026-12-16): armour is clothing with
     stats. (a) NPC knights/guards are made in the Character Creator with armour on,
     like any outfit; add a few old-school armour pieces + variants (e.g. glass armour)
     as normal clothing options. (b) For player characters, a game must equip and
     unequip clothing: export a bare base body plus each garment as its own piece the
-    game can put on, so no character creation moves into the game. Approach to be
-    worked out with the owner before building.
+    game can put on, so no character creation moves into the game. ALL clothing and every new
+    clothing/item made from now on works this way. One of the most important steps
+    (owner, 2026-12-16): a game where you can't equip items and see them on the
+    character has a big flaw. NEXT after the faces: a plan first, for the owner's
+    approval, then build.
+3. **Japanese mannerism moves**: humbler bows, kneeling bow, dogeza, shrine
+   clapping, prayer hands, nodding (owner, 2026-12-11; never built).
+4. **Icons for worn things**: inventory icons for hats, clothes and jewellery
+   (icons exist only for weapons and items).
+5. **Colour variants in the export**: one character or monster, several
+   colour/texture sets in the file (for enemy and NPC variants).
 
+Outdoor Creator
+6. **Make outdoor areas look good**: one sample area (terrain, nature, paths),
+   fixed until the owner approves it. Known: fences/doors ignore terrain height,
+   the brush rebuilds on the main thread, Classic draws terrain unsorted.
+7. **Roads and streets**: roads, kerbs, pavements, crossings from our asphalt
+   textures redrawn in our style.
+8. **Water**: rivers, lakes and shore on the terrain (only a pond object exists).
+9. **Building exteriors**: houses, shops, apartment blocks from outside, with
+   doors that lead into Room Creator rooms.
+10. **Street and outdoor objects**: lamps, signs, bins, bus stop... only after
+   step 6 is approved.
+
+Room Creator
+11. **Town interiors**: shop, inn, mall and arcade objects, from Photo World
+    references, one batch at a time.
+12. **Dungeons**: cave, ruin, sewer or factory rooms: wall/floor finishes and
+    layouts over several rooms and levels.
+13. **Marked spots in the export**: doors/exits, start spots, NPC spots and chest
+    spots saved as named points in rooms and outdoor areas (like the battle spots).
+
+Item and Weapon Creators
+14. **Chests**: treasure chests, crates, barrels (item_kit lists 'chest' as
+    coming; the PC may have it half-done: check first).
+15. **More weapon families and their moves**: creative ones that fit our look,
+    like the vape wand, NOT a set of generic RPG weapons. Careful with anything the
+    low-poly hands can't hold (brass knuckles, bow and arrow would need new hands):
+    each family is chosen with the owner. (owner, 2026-12-16)
 Monster Creator
 16. **More monster types**, one at a time, the owner picks each (humanoids,
     robots, bugs, birds, snakes, plants, golems...).
@@ -74,7 +76,7 @@ Effects
 ## Dropped by the owner
 - NPC maker (2026-12-15). Puppet Stage (old hat, 2026-12-16). Zombies/vampires
   for now (2026-12-16). Redoing home/office objects (2026-12-16). Street/outdoor
-  objects until outdoors look good (2026-12-16, see step 9). Low-poly and glow
+  objects until outdoors look good (2026-12-16, see step 10). Low-poly and glow
   effects for now (2026-12-16). Animal head types / cat head (2026-12-09).
   Tattoos (2026-12-16). Carry/hold defaults (2026-12-16). Rival cast
   (2026-12-07). 16 colours per piece (2026-12-06). Elf ears (2026-12-06).
