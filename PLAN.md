@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Bakery DONE (3ef6d57): 25 Room Creator models + basket/tray/rack/blank card; room_kit 122/122; final sheets sent. Spider: 20 colourways + 11 moves on 6 builds (feet kept above ground on every base) sent; monster_kit commit next, then the app screens.
 - 2026-12-16: Owner on the first bakery sheets: "They all look great". Agent finishing its fixes (basket liner, sandos, twist, sesame colour, blank cards). Owner sending more photos of other things next.
 - 2026-12-16: Cookies DONE (66bf010): 5 Room Creator props with chocolate colourways, stackable; room_kit 118/118. Final sheet sent. Bakery started by the same agent.
 - 2026-12-16: Owner on the first spider (20 presets) and cookie sheets: "I'm liking what I've seen so far". Both agents carry on (not final approval).
