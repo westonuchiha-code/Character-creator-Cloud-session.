@@ -179,6 +179,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-16: Owner: faces and pixel art stay crisp in the clean look ("Yes. The clean look is nice so don't get rid of it"). Same Opus agent doing it.
 - 2026-12-16: Dreamcast-2 clean look DONE (edf59a8): per-pixel lighting (64 lights), mipmaps, 4x AA, switches in RenderOptions; PS1 unchanged. Big hall 8.1 ms vs 5.5 ms (software card). Open, asked owner: faces/pixel art go soft with smoothing (keep them crisp?); big hall lamps now light bright white pools.
 - 2026-12-16: Next cast character started (owner: "Try recreating her next"): 1950s pin-up look (victory rolls, yellow headscarf band, hoops, tied-front plaid shirt, high-waisted jeans, soda bottle if quick). Same Opus agent as Float; ref review/refs/npc/pinup.jpg.
 - 2026-12-16: Float (cast 65, tie-guy look) APPROVED by owner as is ("No that's good actually"; keep the wide trousers). New parts: short-sleeve shirt, skinny tie, thick glasses, on every body. Agent committing after tests.
