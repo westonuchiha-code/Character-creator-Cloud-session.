@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-17: Owner yes: fix every creator-only feature so it works in exports (any game, Clip Studio, movie maker). Seated export (car seat nodes + seated character + flattened hair) given to movie agent after v4. Read-only audit agent (Opus) listing all export gaps into docs/export_gaps.md.
 - 2026-12-17: Export gap found: no export seats people in cars. Car .glb has no seat nodes/limits/headroom; seat settings + flattened hair live only in the preview. Fix = car .glb seat nodes + limits, and seated character export (pose clip + flattened hair as morph/second mesh); ~half a day of Opus. Asked owner.
 - 2026-12-17: Owner rule written in CLAUDE.md: EVERYTHING EXPORTS (every character with any move set and all its fixes). Known gap: manners drape/knee bend (393a7d2) is stage-only; closed by step 3a.
 - 2026-12-17: Owner yes: clothing physics added to MASTER_LIST as step 3a (after the climbing moves).
