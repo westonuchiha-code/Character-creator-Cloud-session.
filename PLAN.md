@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-17: Owner: hood goes OVER the jacket collar. Same Opus agent builds it (hood piece over the collar, neck checked for hoodies, equip.json hood value).
 - 2026-12-17: Equip step 5 committed (b3fc612): Export equip set page (Save page) + Game pack Equip sets, equip.json (slots, layers, zones, hem ends, clashes, outfits, hood:'asMade'), EXPORTS/MANUAL. Equip build steps 1-5 done; awaiting owner's look. Next per plan, each with its own yes: armour batch (steel + glass). Main raising menu_pad_test's 30-row limit (pre-existing failure).
 - 2026-12-17: Equip step 4 committed (ea96653): clear jacket piece, hem ends over/inside/bare, underpants zones, hem plates, thigh-following, hat hair, edge let-out. Stricter check -> 207 listed clashes (10 body). Weak: loose shirts under tight jackets, puffer vest/hockey jersey skin, boot top on Mini. Step 5 (export) started; hood question still held.
 - 2026-12-17: Equip step 4 second sheet (equip_fit_tricky.png, check view: necks, thighs, edges, clear jacket) reviewed; held for the final step-4 report (mostly 'nothing comes through' panels, little new to see).
