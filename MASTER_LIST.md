@@ -35,7 +35,11 @@ Character Creator
    off the legs and body, on every move and every base; baked into every exported move (old-school
    games need nothing more) and the cloth bones + swing settings exported for games that run
    their own live physics. Replaces per-move drape patches. Must also bring the stage-only drape/knee bend
-   (393a7d2) and climb cloth fixes into the export. Big job: warn the cost first.
+   (393a7d2) and climb cloth fixes into the export.
+   Must cover (climb agent's findings): linked cloth (points don't split when a knee is high), more
+   rows/columns on coat_long's skirt and long skirts, cloth over raised knees and feet near hip height
+   with foot collision, hide the hem 'shade' underside, no gap beside a lifted thigh, seated cloth on
+   the cabin floor; all baked into the export (morph targets per move or cloth bones). Big job: warn the cost first.
    Start after the climbing/ledge moves are finished.
 4. **Icons for worn things**: inventory icons for hats, clothes and jewellery
    (icons exist only for weapons and items).

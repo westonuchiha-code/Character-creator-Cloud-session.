@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-17: Climbing/ledge moves done (6ffbab5): ledgeGrab, ledgeHang, ledgeShimmyLeft/Right, ledgeDrop, ropeClimb, wallClimb; all in the .glb with grip extras; climb_moves_test 14/14. Long coats/skirts in climbs left to 3a (list added to MASTER_LIST). glb_moves_test Juno clip-list fails only from the car agent's uncommitted carSeat clips.
 - 2026-12-17: Drape floor API (setClothFloor) added by climb agent; car agent to call it in seatCharacter, then Coast Road v5. Climb agent reverted its wall-climb drape edits (made clothes worse); drape back to 393a7d2 + floor API.
 - 2026-12-17: Movie workaround audit: root-fixed = cover plane, layer depth, black block, hair. Open = road only in Clip Studio (step 7), hand-framed pillar shots + cars in recipes (gap 4), drape floor (in progress), PS1 coplanar specks (engine). Driver grip moved into car_kit seating (car agent). Listed in docs/export_gaps.md.
 - 2026-12-17: Owner rule written in CLAUDE.md: fix the root in the creator/engine, never a video-only shortcut.
