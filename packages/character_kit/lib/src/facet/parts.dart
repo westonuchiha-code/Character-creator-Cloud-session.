@@ -166,6 +166,10 @@ abstract final class ColorScope {
   /// (`FacetSpec.hoodPart`; zipped, [top] is the jacket's). Not in [all].
   static const hood = 'hood';
 
+  /// The top's own colours under armour worn over it
+  /// (`FacetSpec.underTop`; then [top] is the armour's). Not in [all].
+  static const underTop = 'underTop';
+
   /// The key of [channel] in [scope].
   static String key(String scope, String channel) => '$scope:$channel';
 
@@ -429,6 +433,7 @@ class TopPart extends FacetPart {
     this.buildClear,
     this.prints,
     this.joinsSeat = false,
+    this.overTop = false,
     super.fits,
     super.channels,
     super.triangles,
@@ -463,6 +468,14 @@ class TopPart extends FacetPart {
   /// step in under it (other tops' hems stand off the seat, a fold).
   final bool joinsSeat;
 
+  /// Armour worn over a top (a breastplate over a shirt): picked as the
+  /// jacket it is always closed, the top under it shows where it leaves
+  /// it open (its sleeves, its picture where the armour paints none:
+  /// `FacetSpec.underTop`), and the arms are the top's. Its own
+  /// [paintArm] (bare arms, or what it has on of its own) is for when it
+  /// is worn as the top itself. It is never worn under a jacket.
+  final bool overTop;
+
   /// A see-through jacket's cut: its shell (hem to collar) and sleeve
   /// (shoulder to cuff). It is worn over the top with the top and the
   /// arms left whole under it (`ClearLayer`), open or closed; worn as
@@ -479,7 +492,7 @@ class TopPart extends FacetPart {
   bool get isClear => clearFit != null && buildClear != null;
 
   /// Whether it can be worn over another top.
-  bool get isOuter => paintShell != null && fit != null;
+  bool get isOuter => (paintShell != null || overTop) && fit != null;
 
   /// Whether there is a shape of it for the body type [body].
   bool hasShape(String body) => shapes.containsKey(body) || fit != null;
@@ -577,9 +590,14 @@ class SockPart extends FacetPart {
     super.triangles = 96,
     super.colorways,
     super.defaultFinish,
+    this.overBottoms = false,
   }) : super(slot: PartSlot.socks);
   final void Function(FacetBuilder b, FacetSpec s, double side)? build;
   final PartPaint? paint;
+
+  /// Worn over the bottoms' legs, not under them (greaves): as a piece it
+  /// is a layer over the bottoms (`EquipPiece.layer` 2).
+  final bool overBottoms;
 }
 
 /// Where a hat sits on the head, for the hair under it: its edge is [y]

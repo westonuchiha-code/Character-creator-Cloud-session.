@@ -1,4 +1,8 @@
 import '../parts.dart';
+import 'armour_bottoms.dart';
+import 'armour_greaves.dart';
+import 'armour_helmets.dart';
+import 'armour_tops.dart';
 import 'boots.dart';
 import 'chain.dart';
 import 'clear_jacket.dart';
@@ -52,6 +56,7 @@ final List<FacetPart> wardrobeParts = [
   hatSnapbackTurned,
   hatSnapbackSkull,
   hatBeanieCuff,
+  armourSallet,
   neckGoldMedallion,
   jacketWindbreakerColourblock,
   jacketClearVinyl,
@@ -59,6 +64,7 @@ final List<FacetPart> wardrobeParts = [
   ...skateShoes,
   socksCrewWhite,
   tightsOpaque,
+  armourGreaves,
   jerseyBasketballTank,
   jerseyHockey,
   sweatCrewneckRaglan,
@@ -83,4 +89,6 @@ final List<FacetPart> wardrobeParts = [
   ...skirts,
   ...leggings,
   ...underclothes,
+  ...armourTops,
+  ...armourBottoms,
 ];

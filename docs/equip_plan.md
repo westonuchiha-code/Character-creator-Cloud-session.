@@ -281,6 +281,20 @@ Risks:
 - Armour (2026-12-17): armour is just another clothing type in the existing slots (a breastplate is a top, worn instead of a hoodie); no armour slots, never armour over other clothes (owner: "It's just another clothing type").
 - Armour slots (2026-12-17): a breastplate can take the layer a hoodie over a shirt takes (shirt under it works); shoulder armour can be an accessory. Many things are simply 'instead of' each other: only combinations a person would really wear must fit; the rest are listed clashes, never extra work.
 - Armour over a look (2026-12-17): if a game puts armour on over a character's own hoodie, it just hides the hoodie while the armour is on and shows it again when it comes off: the game's job, nothing to build here (glass armour over a hoodie is the rare exception, not worth building for).
+  Built (armour batch 1, 2026-12-17): Tops: breastplate, breastplate with
+  pauldrons, leather cuirass (`TopPart.overTop`: worn on the Jacket page over
+  any top, always closed; the top under shows only as its sleeves, and in the
+  equip set it is a sleeves-only top piece) and the half plate (a top of its
+  own, "instead of"). Bottoms: tassets, tassets with mail, leather tassets
+  with mail (hose legs, hip lames, a mail heart). Socks: greaves
+  (`SockPart.overBottoms`: drawn over the trousers, layer 2 in pieces, close
+  round the shin so what is under there is tucked in; left off in the creator
+  under wide trousers). Wrists: vambraces, short vambraces. Hats: the sallet.
+  Colourways: steel, dark worn steel, gold, bronze, blued steel, red enamel,
+  verdigris and leathers. All 11 bases; the fit check lists the rest as
+  clashes (open jackets over pauldrons or the cuirass, clear vinyl with
+  armour, greaves with baggy skater shorts, a few short-sleeve tops under
+  armour on one base). Clashes: 227 pairs.
 - Hood (2026-12-17): a hoodie under a jacket wears its hood OVER the jacket's collar (owner: "Over").
   Built: the four tops with a hood (`TopPart.hood`: both hoodies, the cropped
   hoodie, the windbreaker worn as a top) under any jacket but the clear one,

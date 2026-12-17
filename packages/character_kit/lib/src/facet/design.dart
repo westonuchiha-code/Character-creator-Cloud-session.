@@ -1023,6 +1023,7 @@ class CharacterDesign {
         out.add('${outerPart.label} does not fit the body type "$body"');
       } else if (outerOpen &&
           !outerPart.isClear &&
+          !outerPart.overTop &&
           topPart != null &&
           topPart.fit == null) {
         out.add('${topPart.label} cannot be worn under a jacket');
@@ -1210,7 +1211,7 @@ class CharacterDesign {
           // Open: the top and the jacket's shell; zipped: the jacket.
           most = outerPart.isClear
               ? most
-              : outerOpen
+              : outerOpen && !outerPart.overTop
               ? (most ?? 0) + FacetBudget.shell
               : outerPart.budget;
         }
@@ -1379,7 +1380,10 @@ class CharacterDesign {
     // Zipped up, a jacket is all there is to see of the top (but for a
     // see-through one: the top stays on under it).
     final seeThrough = outerP != null && outerP.isClear;
-    final topP = outerP != null && !outerOpen && !seeThrough
+    // (Armour over a top is always closed: the top shows where it is
+    // open.)
+    final overTop = outerP != null && outerP.overTop;
+    final topP = outerP != null && (!outerOpen || overTop) && !seeThrough
         ? outerP
         : need(FacetParts.top(top), 'top "$top"');
     final topId = topP.id;
@@ -1417,7 +1421,17 @@ class CharacterDesign {
     var shell = const <TorsoRing>[];
     double? topHemY;
     var ownTop = const <TorsoRing>[];
-    if (outerP != null && outerOpen && !seeThrough) {
+    // Armour over a top: the arms are the top's.
+    if (overTop) {
+      final under = need(FacetParts.top(top), 'top "$top"');
+      topFit = (
+        torso: topFit.torso,
+        arm:
+            under.shapes[body]?.arm ??
+            need(under.fit, '$top for "$body"')(form).arm,
+      );
+    }
+    if (outerP != null && outerOpen && !overTop && !seeThrough) {
       final cut = need(outerP.fit, '$outer for "$body"')(form);
       ownTop = topFit.torso;
       topHemY = foldedHemY(topFit.torso);
@@ -1515,6 +1529,7 @@ class CharacterDesign {
           ColorScope.top: _palette(colorsIn(ColorScope.outer)),
         if (outerP != null && !seeThrough && FacetParts.top(top)?.hood != null)
           ColorScope.hood: _palette(colorsIn(ColorScope.top)),
+        if (overTop) ColorScope.underTop: _palette(colorsIn(ColorScope.top)),
       },
       // A part that is one of the built-in styles is worn as that style;
       // any other by its id (its own build and paint).
@@ -1547,6 +1562,7 @@ class CharacterDesign {
           outerP != null && !seeThrough && FacetParts.top(top)?.hood != null
           ? top
           : null,
+      underTop: overTop ? top : null,
       topHemY: shell.isEmpty ? null : topHemY,
       topRings: shell.isEmpty ? const [] : ownTop,
       outer: shell,
@@ -1888,6 +1904,7 @@ FacetSpec _proportioned(FacetSpec s, Proportions p, BodyTweaks t) {
     necklaces: s.necklaces,
     outerPart: s.outerPart,
     hoodPart: s.hoodPart,
+    underTop: s.underTop,
     topHemY: s.topHemY == null ? null : y(s.topHemY!),
     topRings: [for (final r in s.topRings) ring(r)],
     outer: [for (final r in s.outer) ring(r)],

@@ -111,7 +111,8 @@ List<FitPiece> fitGarments(CharacterDesign d) {
   for (final top in FacetParts.fitting(PartSlot.top, d.body)) {
     add('top ${top.id}', equipPiece(d.copyWith(top: top.id), pieceTop));
     if ((top as TopPart).isOuter) {
-      for (final open in [true, false]) {
+      // (Armour over a top is always closed: no open one.)
+      for (final open in top.overTop ? [false] : [true, false]) {
         add(
           'jacket ${top.id}${open ? ' (open)' : ''}',
           equipPiece(d.copyWith(outer: top.id, outerOpen: open), pieceOuter),
@@ -150,7 +151,30 @@ List<FitPiece> fitGarments(CharacterDesign d) {
       }
     }
   }
+  // Under armour worn over a top the top is its sleeves (as the creator
+  // has it: the armour is its body): each top's sleeves under each
+  // armour, checked against that armour only ([sleevesPartner]).
+  for (final j in FacetParts.fitting(PartSlot.top, d.body)) {
+    if (!(j as TopPart).overTop) continue;
+    for (final top in FacetParts.fitting(PartSlot.top, d.body)) {
+      if (top.id == j.id || (top as TopPart).isClear) continue;
+      add(
+        'sleeves ${top.id} under ${j.id}',
+        equipPiece(
+          d.copyWith(top: top.id, outer: j.id, outerOpen: false),
+          pieceTop,
+        ),
+      );
+    }
+  }
   return out;
+}
+
+/// For a top's sleeves under armour (`TopPart.overTop`), the name of that
+/// armour: the one garment they are checked against (null for the rest).
+String? sleevesPartner(String name) {
+  final m = RegExp(r'^sleeves (\S+) under (.+)$').firstMatch(name);
+  return m == null ? null : 'jacket ${m[2]}';
 }
 
 /// How a jacket checked against the hood over its collar is named

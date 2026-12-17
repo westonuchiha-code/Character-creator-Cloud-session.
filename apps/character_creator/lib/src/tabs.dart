@@ -793,7 +793,8 @@ List<PageRow> _top(TabCtx ctx) {
     optRow(ctx, 'Top', opts, framing: Framing.torso),
     if (d.outer != null &&
         !d.outerOpen &&
-        !(FacetParts.top(d.outer)?.isClear ?? false))
+        !(FacetParts.top(d.outer)?.isClear ?? false) &&
+        !(FacetParts.top(d.outer)?.overTop ?? false))
       NoteRow(
         'A jacket is zipped over it: wear the jacket open (Jacket page) '
         'to see the top.',

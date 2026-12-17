@@ -691,7 +691,7 @@ void main() {
 
   group('wrists and rings', () {
     test('are registered, in budget, on every body, with bold colourways', () {
-      expect(wristParts.length, 8);
+      expect(wristParts.length, 10);
       expect(ringParts.length, 7);
       for (final p in [...wristParts, ...ringParts]) {
         expect(FacetParts.find(p.slot, p.id), same(p));
@@ -737,7 +737,11 @@ void main() {
               q[i + 1],
               ring
                   ? inInclusiveRange(wristY - s.handLen, wristY)
-                  : inInclusiveRange(wristY - 0.012, wristY + 0.08),
+                  // (Vambraces: up the forearm to near the elbow.)
+                  : inInclusiveRange(
+                      wristY - 0.012,
+                      wristY + (p.id.startsWith('armour_') ? s.foreArm : 0.08),
+                    ),
               reason: '${p.id} on ${base.name}',
             );
           }

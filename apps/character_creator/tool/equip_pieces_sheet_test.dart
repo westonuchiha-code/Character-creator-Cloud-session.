@@ -13,6 +13,10 @@
 //   --dart-define=SET=hood: the four tops with a hood under jackets,
 //   open and zipped, the hood over the jacket's collar (owner,
 //   2026-12-17), on the 11 bases, as equip_hood_over.png.
+//   --dart-define=SET=armour: the armour tops, over a top and as the top,
+//   on the 11 bases (equip_armour_tops.png); SET=armour2: armour head to
+//   foot, tassets, greaves, vambraces and the sallet
+//   (equip_armour_suits.png).
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -28,6 +32,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _out = String.fromEnvironment('OUT', defaultValue: '.');
 const _set = String.fromEnvironment('SET');
+
+/// Sets drawn on all 11 bases, with the covers of higher layers applied.
+const _all11 = _set == 'hood' || _set == 'armour' || _set == 'armour2';
 
 const _bg = 0xFF3A3F47;
 const _gap = 8, _head = 70, _rowLabel = 150;
@@ -80,7 +87,7 @@ final _bases = <(String, String, Proportions, BodyTweaks)>[
     ])
       (size.isEmpty ? name : '$name, $size', body, p, const BodyTweaks()),
   (
-    _set == 'hood' ? 'Extreme sliders, large' : 'Extreme sliders',
+    _all11 ? 'Extreme sliders, large' : 'Extreme sliders',
     'lean',
     const Proportions(
       height: Proportions.max,
@@ -103,7 +110,7 @@ final _bases = <(String, String, Proportions, BodyTweaks)>[
     ),
   ),
   // (The hood sheet: all 11 bases, as the equip set's tests have them.)
-  if (_set == 'hood')
+  if (_all11)
     (
       'Extreme sliders, mini',
       'kid',
@@ -229,7 +236,7 @@ Future<(FacetCharacter, List<EquipPiece>)> _fromPieces(
                   // (The hood sheet: as a game wears them, what a piece of a
                   // layer over it covers left off.)
                   {
-                    if (_set == 'hood')
+                    if (_all11)
                       for (final q in pieces)
                         if (q.layer > p.layer && !(asTop && q.slot == pieceTop))
                           ...q.covers,
@@ -300,7 +307,101 @@ void main() {
     );
   }
 
-  final outfits = _set == 'hood'
+  // Armour over a top (or worn as the top: [top] null), in its
+  // colourway [way]; the top in its own first one.
+  CharacterDesign armoured(String? top, String armour, int way) {
+    final a = FacetParts.top(armour)!;
+    final t = top == null ? null : FacetParts.top(top)!;
+    final base = hooded('tee_long_pocket', 'jacket_track_stripe', open: true);
+    return (top == null ? base.withoutOuter : base).copyWith(
+      name: t == null ? a.label : '${a.label} over ${t.label}',
+      top: top ?? armour,
+      outer: top == null ? null : armour,
+      outerOpen: false,
+      colors: {
+        // (Shades left to follow the colours, as the creator does.)
+        for (final e in keiDesign.colors.entries)
+          if (!e.key.endsWith('Shade')) e.key: e.value,
+        if (t != null)
+          for (final e in t.colorways.first.colors.entries)
+            ColorScope.key(ColorScope.top, e.key): e.value,
+        for (final e in a.colorways[way % a.colorways.length].colors.entries)
+          ColorScope.key(t == null ? ColorScope.top : ColorScope.outer, e.key):
+              e.value,
+      },
+    );
+  }
+
+  // Armour from head to foot: [armoured] with tassets [bottom], greaves,
+  // vambraces [wrists] and (if [hat]) a sallet, each in colourway [way].
+  CharacterDesign suited(
+    String? top,
+    String armour,
+    String bottom,
+    String wrists,
+    int way, {
+    bool hat = true,
+  }) {
+    final d = armoured(top, armour, way);
+    final b = FacetParts.find(PartSlot.bottom, bottom)!;
+    final g = FacetParts.find(PartSlot.socks, 'armour_greaves')!;
+    final acc = {
+      PartSlot.wrists: wrists,
+      if (hat) PartSlot.head: 'armour_sallet',
+    };
+    Map<String, int> way0(FacetPart p) =>
+        p.colorways[way % p.colorways.length].colors;
+    return d.copyWith(
+      name: '${d.name}, ${b.label}',
+      bottom: bottom,
+      socks: g.id,
+      accessories: acc,
+      colors: {
+        ...d.colors,
+        for (final e in way0(b).entries)
+          ColorScope.key(ColorScope.bottom, e.key): e.value,
+        for (final e in way0(g).entries)
+          ColorScope.key(ColorScope.socks, e.key): e.value,
+        for (final e in acc.entries) ...way0(FacetParts.find(e.key, e.value)!),
+      },
+    );
+  }
+
+  final outfits = _set == 'armour2'
+      ? <CharacterDesign>[
+          suited(
+            'tee_long_pocket',
+            'armour_breastplate',
+            'armour_tassets',
+            'armour_vambraces',
+            0,
+          ),
+          suited(
+            null,
+            'armour_breastplate_pauldrons',
+            'armour_tassets_mail',
+            'armour_vambraces_short',
+            4,
+            hat: false,
+          ),
+          suited(
+            'shirt_chambray_button',
+            'armour_leather_cuirass',
+            'armour_tassets_leather',
+            'armour_vambraces',
+            1,
+          ),
+        ]
+      : _set == 'armour'
+      ? <CharacterDesign>[
+          armoured('tee_long_pocket', 'armour_breastplate', 0),
+          armoured('hoodie_two_tone', 'armour_breastplate_pauldrons', 2),
+          armoured('shirt_chambray_button', 'armour_leather_cuirass', 0),
+          armoured(null, 'armour_half_plate', 4),
+          armoured(null, 'armour_half_plate', 1),
+          armoured(null, 'armour_breastplate_pauldrons', 6),
+        ]
+      : _set == 'hood'
       ? <CharacterDesign>[
           hooded('hoodie_two_tone', 'jacket_track_stripe', open: true),
           hooded('hoodie_two_tone', 'jacket_crop_puffer', open: false),
@@ -334,6 +435,8 @@ void main() {
         ];
   final file = switch (_set) {
     'hood' => 'equip_hood_over.png',
+    'armour' => 'equip_armour_tops.png',
+    'armour2' => 'equip_armour_suits.png',
     '4' => 'equip_pieces_tricky.png',
     _ => 'equip_pieces_vs_creator.png',
   };

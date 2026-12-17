@@ -80,7 +80,12 @@ void main() {
       expect(FacetParts.find(p.slot, p.id), same(p), reason: p.id);
       expect(p.fits, isEmpty, reason: '${p.id} fits every body');
       expect(p.channels, isNotEmpty, reason: p.id);
-      expect(p.colorways.length, inInclusiveRange(2, 4), reason: p.id);
+      // (Armour: the metals and leathers the owner asked for.)
+      expect(
+        p.colorways.length,
+        inInclusiveRange(2, p.id.startsWith('armour_') ? 8 : 4),
+        reason: p.id,
+      );
       for (final c in p.colorways) {
         for (final e in c.colors.entries) {
           expect(p.channels, contains(e.key), reason: '${p.id} ${c.name}');
@@ -237,6 +242,11 @@ void main() {
           'windbreaker_jeans',
         )!.on(junoDesign),
         'shoe_work_boot_timber' => junoDesign.copyWith(shoes: p.id),
+        // (Greaves are left off under trousers: over hose.)
+        'armour_greaves' => junoDesign.copyWith(
+          socks: p.id,
+          bottom: 'armour_tassets',
+        ),
         'neck_tie_skinny' => junoDesign.copyWith(
           accessories: {PartSlot.neck: p.id},
         ),

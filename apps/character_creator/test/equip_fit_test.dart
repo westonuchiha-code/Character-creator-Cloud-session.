@@ -18,6 +18,9 @@
 // hood piece against its jacket (the jacket coming through it is listed
 // as (the top, the jacket)). A zipped jacket is worn as the top (the
 // top comes off: `EquipPiece.replacesTop`), so no top is checked under it.
+// Under armour worn over a top (`TopPart.overTop`) the top is its sleeves
+// (the armour is its body): each top's sleeves are checked under each
+// armour, listed as (the armour, the top).
 //
 //   flutter test test/equip_fit_test.dart [--dart-define=OUT=dir]
 //   (OUT: a report of every garment and pair, deepest first, and the
@@ -118,6 +121,18 @@ void main() {
             continue;
           }
           if (isHoodPartner(g.$1)) continue;
+          // A top's sleeves under armour: that armour over them alone.
+          if (sleevesPartner(g.$1) case final partner?) {
+            final k = garments.indexWhere((u) => u.$1 == partner);
+            final pair = '$partner | ${g.$1}';
+            parts[pair] = (garments[k].$5.part.id, g.$5.part.id);
+            final z = <String?, int>{};
+            note(pair, fit.through(k, i, surfaces[k], points[i], byZone: z), z);
+            continue;
+          }
+          // (Armour over a top: the top under it is its sleeves, above.)
+          final overTop =
+              g.$5.part is TopPart && (g.$5.part as TopPart).overTop;
           // The skin it leaves showing.
           parts['${g.$1} | body'] = (g.$5.part.id, clashBody);
           note(
@@ -128,6 +143,8 @@ void main() {
           // Every piece of a layer under it.
           for (final (k, u) in garments.indexed) {
             if (u.$2 >= g.$2 || isHoodPartner(u.$1)) continue;
+            if (sleevesPartner(u.$1) != null) continue;
+            if (overTop && u.$5.slot == pieceTop) continue;
             // (Zipped, a jacket is the top: the top is off under it.)
             if (g.$5.replacesTop && u.$5.slot == pieceTop) continue;
             final pair = '${g.$1} | ${u.$1}';

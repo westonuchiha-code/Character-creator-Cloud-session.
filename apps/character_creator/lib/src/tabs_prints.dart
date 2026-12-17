@@ -64,11 +64,15 @@ List<PageRow> _underJacket(TabCtx ctx, {required bool back}) {
   final jacket = FacetParts.top(d.outer);
   // (Through a see-through jacket the prints show as they are.)
   if (jacket == null || jacket.isClear) return const [];
+  final closed = !d.outerOpen || jacket.overTop;
   return [
     NoteRow(
-      !d.outerOpen
-          ? 'The ${jacket.label} is zipped up over the top: its prints are '
-                'hidden.'
+      closed
+          ? jacket.overTop
+                ? 'The ${jacket.label} is worn over the top: its prints are '
+                      'hidden.'
+                : 'The ${jacket.label} is zipped up over the top: its prints '
+                      'are hidden.'
           : back
           ? 'The ${jacket.label} covers the back print.'
           : 'Under the open ${jacket.label} a chest print shows small.',
@@ -79,7 +83,7 @@ List<PageRow> _underJacket(TabCtx ctx, {required bool back}) {
       icon: Icons.layers_clear_outlined,
       run: (_) => ctx.set(ctx.d.withoutOuter),
     ),
-    if (!d.outerOpen && topGoesUnderOpen(d))
+    if (!d.outerOpen && !jacket.overTop && topGoesUnderOpen(d))
       ActionRow(
         'Open the jacket',
         icon: Icons.unfold_more,
@@ -470,7 +474,12 @@ List<PageRow> jacketPage(TabCtx ctx) {
       ),
       ...wearColours(ctx, outer, skip: const {ColorChannel.under}),
     ] else if (outer != null) ...[
-      if (under)
+      if (outer.overTop)
+        NoteRow(
+          'Armour over the $topName: its sleeves are the arms, and it shows '
+          'wherever the armour leaves it open.',
+        )
+      else if (under)
         SwitchRow(
           'Worn open',
           id: 'open',

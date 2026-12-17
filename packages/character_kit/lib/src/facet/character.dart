@@ -226,10 +226,15 @@ class FacetModel {
     final hem = FacetBuilder(Tex.page.toDouble());
     for (final side in [1.0, -1.0]) {
       buildArm(body, spec, side);
+      final hemBefore = hem.triangleCount;
       buildLeg(body, spec, side, hem: hem);
       buildHand(body, spec, side, shape: side > 0 ? shapeL : shapeR);
       buildShoe(body, spec, side);
-      FacetParts.sockOf(spec)?.build?.call(body, spec, side);
+      // (Where the leg's lower part lies on the shoe it is drawn as 'hem',
+      // a little ahead: socks and greaves over it go with it, or it would
+      // cover them.)
+      FacetParts.sockOf(spec)?.build
+          ?.call(hem.triangleCount > hemBefore ? hem : body, spec, side);
     }
     final skirt = FacetBuilder(Tex.page.toDouble());
     FacetParts.bottomOf(spec)?.buildExtra?.call(skirt, shade, spec);

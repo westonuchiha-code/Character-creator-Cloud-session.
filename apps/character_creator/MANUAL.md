@@ -370,6 +370,34 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
     all matches.
     Each has a few colourways; they have no Finish row (the finish would
     not show).
+- **Armour** is ordinary clothing in the pages above (no armour page of
+  its own). Every piece fits every body and size, in steel, dark worn
+  steel, gold, bronze, blued steel, red enamel or verdigris (the leather
+  ones in leathers), and can be recoloured like any other piece.
+  - **Jacket** page: **Breastplate**, **Breastplate with pauldrons** and
+    **Leather cuirass** (with pauldrons) go over the top like a jacket.
+    The top's sleeves are the arms and it shows wherever the armour
+    leaves it open (at the neck). Armour is always closed: there is no
+    Worn open switch for it. A hood stays over it.
+  - **Top** page: the same three can be worn as the top itself, over bare
+    skin. **Half plate** (one shoulder, a pauldron on the right, cut
+    diagonally under the left arm) is a top only.
+  - **Bottoms** page: **Tassets** (big curved plates over each hip,
+    three deep, and a pointed plate in front), **Tassets with mail**
+    (a heart of mail between the hip plates) and **Leather tassets with
+    mail**, on a quilted skirt over arming hose. The hose colour is the
+    trim colour.
+  - **Socks** page: **Greaves**: plate from the knee to the ankle with a
+    domed knee cop, strapped at the calf. They go over bare legs, hose
+    and snug trousers; under wide trousers there is no room, so they are
+    left off (as socks are). In an equip set the trouser or hose shin
+    under them is tucked in.
+  - **Wrists** (Jewels): **Vambraces** (wrist to near the elbow) and
+    **Short vambraces** (a wrist cuff), on both arms, over sleeves or
+    skin. Like all wrist pieces they can be made clear.
+  - **Hats**: the **Sallet**: a round steel helmet with a ridge, its
+    tail sweeping down over the nape; open in front so the face shows.
+    Hair is tucked in under it.
 
 ### Outfits
 

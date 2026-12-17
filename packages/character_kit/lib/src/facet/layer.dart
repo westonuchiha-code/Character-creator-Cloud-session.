@@ -45,11 +45,12 @@ void buildTopExtras(
   bool hoodOver = true,
 }) {
   final into = s.outer.isEmpty ? body : outer;
+  final part = FacetParts.outerOf(s) ?? FacetParts.topOf(s);
   if (s.hoodPart != null) {
     if (hoodOver) buildHoodOver(into, s);
-    return;
+    // (Armour over the hoodie keeps its own: its pauldrons.)
+    if (!(part?.overTop ?? false)) return;
   }
-  final part = FacetParts.outerOf(s) ?? FacetParts.topOf(s);
   part?.buildExtra?.call(into, s);
 }
 

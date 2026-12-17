@@ -40,7 +40,8 @@ import 'painter.dart';
 import 'parts.dart';
 import 'spec.dart';
 import 'wardrobe/sweats.dart' show buildHoodOver;
-import 'wardrobe/underclothes.dart' show underChestLine, underLandmarkY;
+import 'wardrobe/underclothes.dart'
+    show underBareChest, underChestLine, underLandmarkY;
 
 /// The slots a piece can be in: the clothes' own ([pieceTop] ...) and
 /// the accessory slots' names (`PartSlot.name`: head, face, ears, neck,
@@ -136,7 +137,8 @@ class EquipPiece {
   /// (follows one joint: see [attachTo]).
   final String mount;
 
-  /// Its layer: 0 socks, 1 bottoms and shoes, 2 tops, 3 jackets, 4
+  /// Its layer: 0 socks, 1 bottoms and shoes, 2 tops (and greaves, over
+  /// the bottoms: `SockPart.overBottoms`), 3 jackets, 4
   /// what is worn over everything (accessories). A higher layer goes on
   /// over a lower one (see [pieceLayerGap]).
   final int layer;
@@ -417,7 +419,8 @@ bool _isClear(String? id) => FacetParts.top(id)?.isClear ?? false;
 bool _wornOpen(CharacterDesign d) =>
     d.outer != null &&
     d.outerOpen &&
-    !(FacetParts.top(d.outer)?.isClear ?? false);
+    !(FacetParts.top(d.outer)?.isClear ?? false) &&
+    !(FacetParts.top(d.outer)?.overTop ?? false);
 
 // --------------------------------------------------------- the pieces
 
@@ -486,10 +489,15 @@ EquipPiece? _topPiece(
   final open = slot == pieceOuter && _wornOpen(d);
   // (Bare skin to tell the cloth from: the same character bare chested,
   // and an arm painted bare.)
+  // (Armour: what it paints, on its own rings: the same spec bare.)
   final bare = paintBody(
-    (open ? worn.withoutOuter : worn)
-        .copyWith(top: 'under_bare_chest')
-        .toSpec(),
+    part.overTop
+        ? s.withLook(
+            wearing: (style: underBareChest.style, part: underBareChest.id),
+          )
+        : (open ? worn.withoutOuter : worn)
+              .copyWith(top: 'under_bare_chest')
+              .toSpec(),
     look.textureScale,
   );
   final skinArm = _skinArm(s, look.textureScale);
@@ -532,30 +540,43 @@ EquipPiece? _topPiece(
       : _pick(shades, (i) => _inRect(shades, i, Tex.outer) == open);
   final hemY = open ? s.outer.first.y : _topHemY(worn, s);
   final hides = <String>[], covers = <String>[];
+  // (Under armour worn over it, a top is its sleeves, as the creator has
+  // it: the armour is the body.)
+  final sleeves =
+      slot == pieceTop && (FacetParts.top(d.outer)?.overTop ?? false);
   final pieces = <FacetMesh>[
-    if (!open)
+    if (!open && !sleeves)
       _pick(
         t,
-        (i) => _inTorso(t, i) ? _middle(t, i).y >= hemY - 1e-4 : cloth(t, i),
+        // (Armour keeps only itself: where it leaves the body open the
+        // top under it shows.)
+        (i) => _inTorso(t, i) && !part.overTop
+            ? _middle(t, i).y >= hemY - 1e-4
+            : cloth(t, i),
       ),
     _cover(a, (i) => cloth(a, i), (y) => bareArmZoneAt(s, y), hides, covers),
-    if (!open && under.triangleCount > 0) under.build(),
-    if (!open && tail.triangleCount > 0) tail.build(),
-    if (outer.triangleCount > 0) outer.build(),
-    if (hoodB.triangleCount > 0) hoodB.build(),
-    if (shade != null && shade.mesh.triangleCount > 0) shade,
+    if (!sleeves) ...[
+      if (!open && under.triangleCount > 0) under.build(),
+      if (!open && tail.triangleCount > 0) tail.build(),
+      if (outer.triangleCount > 0) outer.build(),
+      if (hoodB.triangleCount > 0) hoodB.build(),
+      if (shade != null && shade.mesh.triangleCount > 0) shade,
+    ],
   ];
   final mesh = _followThighs(_join(pieces), s);
   if (mesh.mesh.triangleCount == 0) return null;
 
   // The trunk's zones it covers from its hem up (worn open, the front
   // shows what is under it: none).
-  if (!open) {
+  if (!open && !sleeves) {
     for (final (zone, top) in [
       ('chest', underLandmarkY(s, underChestLine)),
       ('belly', s.hipsY - 0.04 * (s.neckY - s.hipsY)),
       ('hips', s.legTopY),
     ]) {
+      // (Armour's faulds are a skirt: the seat under them is the
+      // bottoms'.)
+      if (zone == 'hips' && part.overTop) continue;
       if (hemY <= top + 1e-3) {
         hides.add(zone);
         covers.add(zone);
@@ -573,9 +594,10 @@ EquipPiece? _topPiece(
     spec: s,
     parts: [(mesh, page, false)],
     scale: look.textureScale,
-    shadeTriangles: shade?.mesh.triangleCount ?? 0,
-    hoodTriangles: hoodB.triangleCount,
-    replacesTop: slot == pieceOuter && !open,
+    shadeTriangles: sleeves ? 0 : shade?.mesh.triangleCount ?? 0,
+    hoodTriangles: sleeves ? 0 : hoodB.triangleCount,
+    // (Armour over a top leaves the top on: its sleeves are the arms.)
+    replacesTop: slot == pieceOuter && !open && !part.overTop,
   );
   return _letOut(piece, d, look);
 }
@@ -634,6 +656,21 @@ const pieceLetOutMax = 0.02;
 const clashBody = 'body';
 
 const equipClashes = <(String, String)>[
+  ('armour_breastplate', 'shirt_short_button'),
+  ('armour_breastplate', 'shirt_short_button_pen'),
+  ('armour_breastplate', 'shortsAndSlouchSocks'),
+  ('armour_breastplate', 'top_crop_tee'),
+  ('armour_breastplate_pauldrons', 'shortsAndSlouchSocks'),
+  ('armour_breastplate_pauldrons', 'top_crop_tee'),
+  ('armour_greaves', 'shorts_skater_baggy'),
+  ('armour_half_plate', 'body'),
+  ('armour_leather_cuirass', 'shortsAndSlouchSocks'),
+  ('armour_leather_cuirass', 'top_crop_tee'),
+  ('armour_tassets', 'tights_opaque'),
+  ('armour_tassets_leather', 'tights_opaque'),
+  ('armour_tassets_mail', 'tights_opaque'),
+  ('coat_long', 'armour_breastplate_pauldrons'),
+  ('coat_long', 'armour_leather_cuirass'),
   ('coat_long', 'body'),
   ('coat_long', 'hoodie_pullover_kangaroo'),
   ('coat_long', 'hoodie_two_tone'),
@@ -652,6 +689,8 @@ const equipClashes = <(String, String)>[
   ('coat_long', 'skirt_pleated_mini'),
   ('coat_long', 'top_crop_sweater'),
   ('cropJacket', 'shorts_short'),
+  ('jacket_bolero', 'armour_breastplate_pauldrons'),
+  ('jacket_bolero', 'armour_leather_cuirass'),
   ('jacket_bolero', 'coat_long'),
   ('jacket_bolero', 'cropJacket'),
   ('jacket_bolero', 'hoodie_pullover_kangaroo'),
@@ -684,10 +723,15 @@ const equipClashes = <(String, String)>[
   ('jacket_bolero', 'top_crop_tee'),
   ('jacket_bolero', 'top_lace_vneck'),
   ('jacket_bolero', 'top_tied_shirt'),
+  ('jacket_clear_vinyl', 'armour_breastplate_pauldrons'),
+  ('jacket_clear_vinyl', 'armour_half_plate'),
+  ('jacket_clear_vinyl', 'armour_leather_cuirass'),
   ('jacket_clear_vinyl', 'jacket_crop_puffer'),
   ('jacket_clear_vinyl', 'jacket_windbreaker_colourblock'),
   ('jacket_clear_vinyl', 'jersey_hockey'),
   ('jacket_clear_vinyl', 'shirt_flannel_tied'),
+  ('jacket_crop_bomber', 'armour_breastplate_pauldrons'),
+  ('jacket_crop_bomber', 'armour_leather_cuirass'),
   ('jacket_crop_bomber', 'coat_long'),
   ('jacket_crop_bomber', 'hoodie_pullover_kangaroo'),
   ('jacket_crop_bomber', 'hoodie_two_tone'),
@@ -695,6 +739,8 @@ const equipClashes = <(String, String)>[
   ('jacket_crop_bomber', 'jacket_crop_puffer'),
   ('jacket_crop_bomber', 'jacket_windbreaker_colourblock'),
   ('jacket_crop_bomber', 'jersey_hockey'),
+  ('jacket_crop_denim', 'armour_breastplate_pauldrons'),
+  ('jacket_crop_denim', 'armour_leather_cuirass'),
   ('jacket_crop_denim', 'coat_long'),
   ('jacket_crop_denim', 'hoodie_pullover_kangaroo'),
   ('jacket_crop_denim', 'hoodie_two_tone'),
@@ -708,6 +754,8 @@ const equipClashes = <(String, String)>[
   ('jacket_crop_denim', 'shirt_shooting_warmup'),
   ('jacket_crop_denim', 'sweat_crewneck_raglan'),
   ('jacket_crop_denim', 'top_crop_sweater'),
+  ('jacket_crop_moto', 'armour_breastplate_pauldrons'),
+  ('jacket_crop_moto', 'armour_leather_cuirass'),
   ('jacket_crop_moto', 'coat_long'),
   ('jacket_crop_moto', 'hoodie_pullover_kangaroo'),
   ('jacket_crop_moto', 'hoodie_two_tone'),
@@ -731,6 +779,8 @@ const equipClashes = <(String, String)>[
   ('jacket_crop_moto', 'top_crop_hoodie'),
   ('jacket_crop_moto', 'top_crop_sweater'),
   ('jacket_crop_moto', 'top_lace_vneck'),
+  ('jacket_crop_puffer', 'armour_breastplate_pauldrons'),
+  ('jacket_crop_puffer', 'armour_leather_cuirass'),
   ('jacket_crop_puffer', 'hoodie_pullover_kangaroo'),
   ('jacket_crop_puffer', 'hoodie_two_tone'),
   ('jacket_crop_puffer', 'jacket_clear_vinyl'),
@@ -740,6 +790,8 @@ const equipClashes = <(String, String)>[
   ('jacket_crop_puffer', 'shirt_flannel_tied'),
   ('jacket_crop_puffer', 'shirt_short_button'),
   ('jacket_crop_puffer', 'shirt_short_button_pen'),
+  ('jacket_crop_track', 'armour_breastplate_pauldrons'),
+  ('jacket_crop_track', 'armour_leather_cuirass'),
   ('jacket_crop_track', 'coat_long'),
   ('jacket_crop_track', 'hoodie_pullover_kangaroo'),
   ('jacket_crop_track', 'hoodie_two_tone'),
@@ -753,6 +805,8 @@ const equipClashes = <(String, String)>[
   ('jacket_crop_track', 'shirt_shooting_warmup'),
   ('jacket_crop_track', 'sweat_crewneck_raglan'),
   ('jacket_crop_track', 'top_crop_sweater'),
+  ('jacket_track_sequin', 'armour_breastplate_pauldrons'),
+  ('jacket_track_sequin', 'armour_leather_cuirass'),
   ('jacket_track_sequin', 'body'),
   ('jacket_track_sequin', 'hoodie_pullover_kangaroo'),
   ('jacket_track_sequin', 'hoodie_two_tone'),
@@ -762,6 +816,8 @@ const equipClashes = <(String, String)>[
   ('jacket_track_sequin', 'jersey_hockey'),
   ('jacket_track_sequin', 'overalls_denim_baggy'),
   ('jacket_track_sequin', 'top_crop_sweater'),
+  ('jacket_track_stripe', 'armour_breastplate_pauldrons'),
+  ('jacket_track_stripe', 'armour_leather_cuirass'),
   ('jacket_track_stripe', 'body'),
   ('jacket_track_stripe', 'hoodie_pullover_kangaroo'),
   ('jacket_track_stripe', 'hoodie_two_tone'),
@@ -771,6 +827,11 @@ const equipClashes = <(String, String)>[
   ('jacket_track_stripe', 'jersey_hockey'),
   ('jacket_track_stripe', 'overalls_denim_baggy'),
   ('jacket_track_stripe', 'top_crop_sweater'),
+  ('jacket_windbreaker_colourblock', 'armour_breastplate_pauldrons'),
+  ('jacket_windbreaker_colourblock', 'armour_leather_cuirass'),
+  ('jacket_windbreaker_colourblock', 'armour_tassets'),
+  ('jacket_windbreaker_colourblock', 'armour_tassets_leather'),
+  ('jacket_windbreaker_colourblock', 'armour_tassets_mail'),
   ('jacket_windbreaker_colourblock', 'body'),
   ('jacket_windbreaker_colourblock', 'jacket_crop_puffer'),
   ('jacket_windbreaker_colourblock', 'jeans_baggy_wide'),
@@ -804,15 +865,12 @@ const equipClashes = <(String, String)>[
   ('layeredTee', 'shorts_short'),
   ('longShorts', 'tights_opaque'),
   ('pants_jogger_cuffed', 'socks_crew_white'),
-  ('pants_jogger_cuffed', 'tights_opaque'),
-  ('pants_parachute_shiny', 'tights_opaque'),
   ('pufferVest', 'body'),
   ('pufferVest', 'jeans_flared'),
   ('pufferVest', 'jeans_skinny'),
   ('pufferVest', 'leggings_plain'),
   ('pufferVest', 'leggings_striped'),
   ('pufferVest', 'pants_capri'),
-  ('pufferVest', 'pants_cargo_baggy'),
   ('pufferVest', 'pants_jogger_cuffed'),
   ('pufferVest', 'pants_leather_slim'),
   ('pufferVest', 'shorts_bike'),
@@ -1486,11 +1544,19 @@ EquipPiece? _sockPiece(CharacterDesign d, FacetLook look) {
     if (tube.triangleCount > 0) tube.build(),
   ]);
   if (mesh.mesh.triangleCount == 0) return null;
+  // (Greaves close all round the shin below the knee: what is under them
+  // there, skin or trouser leg, is tucked in.)
+  if (part.overBottoms) {
+    for (final z in ['shinTopL', 'shinTopR']) {
+      if (!hides.contains(z)) hides.add(z);
+      if (!covers.contains(z)) covers.add(z);
+    }
+  }
   return _finish(
     slot: pieceSocks,
     part: part,
     mount: 'skin',
-    layer: 0,
+    layer: part.overBottoms ? 2 : 0,
     hides: hides,
     covers: covers,
     spec: s,

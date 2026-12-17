@@ -45,8 +45,9 @@ void main() {
   ];
   final jackets = [
     for (final p in FacetParts.inSlot(PartSlot.top))
-      // (A see-through jacket leaves the top as it is: nothing to tuck.)
-      if (p is TopPart && p.isOuter && !p.isClear) p.id,
+      // (A see-through jacket leaves the top as it is: nothing to tuck;
+      // armour over a top is always closed: never an open jacket.)
+      if (p is TopPart && p.isOuter && !p.isClear && !p.overTop) p.id,
   ];
 
   List<(String, FacetSpec)> pairs() => [

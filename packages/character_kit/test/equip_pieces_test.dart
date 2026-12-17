@@ -81,8 +81,9 @@ void main() {
             expect(j, isNotNull, reason: why);
             expect(problems(j!), isEmpty, reason: why);
             expect(j.layer, 3);
-            // (Open, its front shows what is under it.)
-            if (open && !top.isClear) {
+            // (Open, its front shows what is under it; armour over a top
+            // is always closed.)
+            if (open && !top.isClear && !top.overTop) {
               expect(j.hides.where(bareTrunkZones.contains), isEmpty);
             }
           }
@@ -125,7 +126,8 @@ void main() {
         if (p == null && !name.contains('default')) continue;
         expect(p, isNotNull, reason: '${sock.id} on $name');
         expect(problems(p!), isEmpty, reason: '${sock.id} on $name');
-        expect(p.layer, 0);
+        // (Greaves go over the bottoms.)
+        expect(p.layer, (sock as SockPart).overBottoms ? 2 : 0);
       }
     }
   });

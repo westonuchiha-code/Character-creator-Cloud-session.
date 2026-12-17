@@ -35,7 +35,7 @@ const equipHoodNode = 'hood';
 const equipLayerNames = [
   'socks',
   'bottoms and shoes',
-  'tops',
+  'tops, greaves (over the bottoms)',
   'jackets',
   'over everything (chains, belts, bags, jewellery, glasses, hats)',
 ];

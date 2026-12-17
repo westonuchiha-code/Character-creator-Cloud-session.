@@ -603,7 +603,7 @@ A hood-over file has `hoodFor` (the top's id) and `over` (the jacket's).
 | `character`, `look`, `units`, `up`, `forward` | the player's name; the look; `metres`, `+Y`, `+Z` |
 | `body` | `file`, `bytes`, `sidecars` (`clips`), `underclothes`, `zones` (in order), `zonePrefix` (`body_`), `hair` (`mesh_hair`: the hair a hat's hair replaces), `joints`, `swayChains`, `clips` |
 | `slots` | the slots, in the order items are listed: `top`, `outer`, `bottoms`, `socks`, `feet`, then the accessory slots (`head`, `face`, `ears`, `neck`, `wrists`, `hands`, `back`, `waist`, `held`) |
-| `layers` | what each layer number holds: 0 socks, 1 bottoms and shoes, 2 tops, 3 jackets, 4 what goes over everything |
+| `layers` | what each layer number holds: 0 socks, 1 bottoms and shoes, 2 tops and greaves (greaves go over the bottoms: they are on the Socks page but not under trousers), 3 jackets, 4 what goes over everything |
 | `hemEnds` | `over` (laid round a standard trainer), `inside` (tucked into boots), `bare` (over bare feet) |
 | `clashBody` | `body`: in a piece's `clashes`, the bare body still shows through it in some move |
 | `items` | every item (below), outfit by outfit |
@@ -626,7 +626,7 @@ Each item:
 | `attach` | attached items: the attach nodes its pieces go on |
 | `hair` | a hat that presses the hair: `{file, bytes, replaces: mesh_hair}`: show it and hide the body's `mesh_hair` while the hat is on |
 | `hood`, `hoodNode` | garments with a hood: `over` (under a jacket the hood lies over the jacket's collar) and `hood`, the node of its .glb that is the hood: hide it while a jacket is on over the top (a jacket's own: while a top with a hood is under it) |
-| `replacesTop` | a jacket worn zipped (not see-through): it is worn as the top, as the creator shows it, so take the top's piece off while it is on (all but the top's `hoodOver` piece for it) and put it back when it comes off |
+| `replacesTop` | a jacket worn zipped (not see-through): it is worn as the top, as the creator shows it, so take the top's piece off while it is on (all but the top's `hoodOver` piece for it) and put it back when it comes off. Armour worn over a top (the breastplates, the leather cuirass on the Jacket page) never has it: the top stays on under it. In an outfit with such armour the top's item is its sleeves only (the armour is its body), so it is an item of its own beside the whole top from other outfits; the armour's `covers` leave out `hips` (its faulds hang over the bottoms like a skirt) |
 | `hoodOver` | tops with a hood: for each jacket of the set (not see-through), by the jacket's id, `{file, bytes}`: the hood lying over that jacket's collar (`<top id> - hood over <jacket>.glb`, skinned like the top, slot `hood`, layer 4). Wear it, and hide the top's `hood` node, while that jacket is on |
 | `colourway` | its colourway's name, when it is worn in one of its own |
 | `from` | the outfits it came from (the same garment in the same colours from two outfits is one item) |
