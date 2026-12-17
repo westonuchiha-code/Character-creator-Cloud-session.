@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-17: Equip step 4 second sheet (equip_fit_tricky.png, check view: necks, thighs, edges, clear jacket) reviewed; held for the final step-4 report (mostly 'nothing comes through' panels, little new to see).
 - 2026-12-17: Equip step 4 first sheet sent (equip_pieces_tricky.png: clear jacket open/zipped, Clem boxers fixed, hair under hat, inside/bare/over hem ends, hem underside plates). Open edges + neck check in progress.
 - 2026-12-17: Equip step 3 committed (f65dc58: check on 11 bases x 12 poses, let-out up to 2 cm, 103 listed clashes). Step 4 (tricky cases) started, same Opus agent; the hood-over-or-under-jacket-collar question is held for the owner.
 - 2026-12-17: Equip step 3 sheet (review/equip/equip_fit_check.png) sent. Fits on all 11 bases, Cola's tee under the open track jacket fixed. 6 listed clashes remain (bolero/moto/track over bulky tops, windbreaker over hockey jersey, long coat over a short-sleeve shirt, leggings over opaque tights), carried to step 4.
