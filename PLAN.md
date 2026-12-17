@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-17: Owner on posters: no redos (they are background art); keep every ad as a ready-made preset to pull from, and note mistakes in docs/poster_lessons.md to learn from. Sent 18 vape ad reference photos (review/refs/vape_ads/, not saved in git). Asked owner which new vape idea first: packaging, more cartridge/wand styles, or a cartridge stand.
 - 2026-12-17: Owner: rename body types: slim = Small frame, lean = Large frame, kid = Mini frame (names users/games see; internal ids kept so saves load). Given to the garment agent as its own small commit.
 - 2026-12-17: Owner OK on bare body (every underclothes option on every body; "ultimate customization"). Equip build step 2 (garment pieces) approved; same Opus agent continues after committing step 1.
 - 2026-12-17: Owner: the kid body is just a short body type, not a child. Every body (slim, lean, kid) gets bra or braless; no age or gender rules. Sent to the bare-body agent.
