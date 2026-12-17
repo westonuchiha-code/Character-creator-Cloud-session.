@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-17: Owner: keep going through the side projects and the master list on my own, with updates as I go. Still one step at a time: each piece polished and shown to the owner before the next builds on it. Side list now: packaging + cartridge stand, new vape parts/tanks/tips (both running). Master: equip step 2 garment pieces (running).
 - 2026-12-17: Owner sent 10 tank/tip photos (review/refs/vape_tanks/, not in git): clearomisers, regular/sub-ohm/rebuildable tanks, bubble glass, resin drip tips, rainbow metal, caged tank. Added to the vape parts agent.
 - 2026-12-17: Owner: make the next ones. Opus agent: new vape mouthpieces (wood, knurled, ceramic) and bodies (pill and tall square all-in-ones, slim flat throwaway, pod system); sheets review/vape_parts/. Cartridge stand added to the packaging agent.
 - 2026-12-17: Mistake: sent the owner a near-identical final magic ads sheet (small fixes made before the no-redo message landed). Lesson: only send a sheet when there is something new to see.
