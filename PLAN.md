@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-17: Owner chose a shallower dogeza for Mini/extreme short (hands on floor, head low but off it); manners agent doing it. Owner: the long coat/skirt going wrong in climbing is definitely wrong; climb agent fixing the knee through coat/skirt in the drape.
 - 2026-12-17: Hair flattening sheets sent (hair squashes against roof, back glass and side windows; 2134 fit, 539 turned down). Weak: squashed mohawk/tied spikes become long strands; asked agent to check rear-pillar hair in one car. Climb moves: ledge grab/hang/shimmy good; wall climb reach, rope reach and ledge-drop feet into wall being fixed.
 - 2026-12-17: Manners round 2 (393a7d2): long coat/skirt drape fixed in seiza and kneel (small flap left at Kneel 0.4 s). Mini/extreme-short dogeza hands cannot reach the forehead (body proportions); asked owner which way.
 - 2026-12-17: Owner said push: pushed 14 commits (3e9ce3c..ad25a19), fast-forward, checklist clean.
