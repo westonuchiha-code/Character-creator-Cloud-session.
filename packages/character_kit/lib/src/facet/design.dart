@@ -846,6 +846,9 @@ class CharacterDesign {
     'model': model,
     'name': name,
     'body': body,
+    // (The body type's name as users see it, for readers of the file; the
+    // id above is what loads.)
+    'bodyName': ?FacetParts.body(body)?.label,
     'proportions': proportions.toJson(),
     if (!tweaks.isIdentity) 'tweaks': tweaks.toJson(),
     'face': face.toJson(),

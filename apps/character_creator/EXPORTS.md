@@ -539,6 +539,10 @@ The design itself (Asset Locker kind `character`). Load it in the Creator
 to change the character, or in Puppet Stage to use it there. It is the
 source; the .glb is what it builds.
 
+Its `body` is the body type's id (`slim`, `lean`, `kid`: what loads) and
+`bodyName` its name as users see it (`Small frame`, `Large frame`, `Mini
+frame`). The same JSON is in a character `.glb`'s `extras.design`.
+
 ## Character: `<name>.png`
 
 A picture of the character in the chosen pose, on a plain background.
