@@ -9,6 +9,7 @@ import 'dart:ui' as ui;
 
 import 'package:car_kit/car_kit.dart' show Beam, CarLights, CarPose;
 
+import 'poster_ads.dart';
 import 'poster_design.dart';
 import 'poster_paint.dart';
 import 'poster_shoot.dart';
@@ -22,6 +23,7 @@ class PosterArt {
     this.cars = const [],
     this.rider,
     this.picture,
+    this.products = const [],
   }) : theme = posterTheme(design.theme);
 
   final PosterDesign design;
@@ -33,6 +35,9 @@ class PosterArt {
   /// The cars, as [LayoutPlan.cars] asked.
   final List<Cutout> cars;
   final Cutout? rider;
+
+  /// The products (vape wands), as [LayoutPlan.products] asked.
+  final List<Cutout> products;
 
   /// A Locker picture or a backdrop, laid where the layout's own ground
   /// would be.
@@ -59,9 +64,13 @@ class LayoutPlan {
     this.rider,
     this.carLit = false,
     this.carPose,
+    this.products = const [],
   });
 
   final List<CastShot> cast;
+
+  /// The products' angles (one for each product it can show).
+  final List<ShotView> products;
   final List<ShotView> cars;
 
   /// The rider's angle (skate layouts).
@@ -111,6 +120,8 @@ PosterPainter painterFor(PosterLayout l) => switch (l) {
   PosterLayout.walkOut => const WalkOut(),
   PosterLayout.skateMag => const SkateMag(),
   PosterLayout.kraftGig => const KraftGig(),
+  PosterLayout.adSplash => const AdSplash(),
+  PosterLayout.adStudio => const AdStudio(),
 };
 
 const _white = ui.Color(0xFFFFFFFF);

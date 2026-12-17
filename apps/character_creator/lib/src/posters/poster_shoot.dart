@@ -22,6 +22,7 @@ import '../moves/rig.dart';
 import '../moves_picker.dart' show portraitPoseById;
 import '../portraits.dart' show renderPicture;
 import '../render.dart' show buildModelJob;
+import '../weapons/weapon_render.dart' show WeaponDisplay, weaponFaceYaw;
 
 /// A rendered subject cut to what was drawn, and where on it the feet
 /// (the lowest drawn point's middle) are, as a share of its size.
@@ -303,6 +304,7 @@ Future<Cutout> shootCharacter(
 /// the feet up behind, the right hand raised by the face.
 const posterPoses = <String, (String, double, String, double)>{
   'walkVape': ('walk', 0, 'vapeCast', 1.5),
+  'standVape': ('idle', 0, 'vapeCast', 1.5),
   'asleep': ('sleep', 0, 'sleep', 0),
   'proneRead': ('proneRead', 0, '', 0),
 };
@@ -525,6 +527,96 @@ Future<Cutout> shootRider(
     c.dispose();
     ride.dispose();
   }
+}
+
+/// A product shot: the weapon [d] (a vape wand) standing on its own as
+/// the Weapon Creator shows it, seen from [v] ([ShotView.yaw] 0: its
+/// face, as the Creator's flat-side camera), in a bright studio light.
+/// The cut's 'tip' mark is the middle of its top (where a vape wand's
+/// mouthpiece is, for a layout to curl a wisp from).
+Future<Cutout> shootProduct(
+  WeaponDesign d,
+  FacetLook look,
+  ShotView v, {
+  int size = 900,
+  int lines = 520,
+}) async {
+  final model = buildWeaponModel(d);
+  if (model == null) {
+    // (Not a weapon this kit knows: an empty cut.)
+    final rec = ui.PictureRecorder();
+    ui.Canvas(rec);
+    final pic = rec.endRecording();
+    final blank = await pic.toImage(2, 2);
+    pic.dispose();
+    return Cutout(blank, const ui.Offset(0.5, 1), 0.2);
+  }
+  final show = WeaponDisplay(await instantiateWeapon(model));
+  try {
+    final scene = Scene(
+      sky: 0x00000000,
+      ambient: 0xFFC8C6C4,
+      sunDirection: Vector3(0.45, -0.6, -0.65),
+      sunColor: 0xFF6A665E,
+      fogNear: 80,
+      fogFar: 120,
+    )..root.add(show.root);
+    final b = boundsOf(show.root)!;
+    final cam = _frame(b, ShotView(weaponFaceYaw + v.yaw, v.pitch, fov: v.fov));
+    final img = await renderPicture(
+      GpuRenderer(),
+      scene,
+      cam,
+      posterRender(look, lines),
+      size,
+      size,
+    );
+    // (The mouthpiece: the point of the tip's triangles farthest from
+    // the middle; with no tip, the top's middle.)
+    final mouth = _mouthpiece(model);
+    Vector3? at;
+    if (mouth != null) {
+      show.root.visit(Matrix4.identity(), (n, world) {
+        if (identical(n, show.weapon.node)) at = world.transformed3(mouth);
+      });
+    }
+    final top = _project(
+      cam,
+      at ?? Vector3((b[0] + b[3]) / 2, b[4], (b[2] + b[5]) / 2),
+      size,
+    );
+    return await cutOut(
+      img,
+      metres: b[4] - b[1],
+      marks: {
+        if (top != null) 'tip': [top],
+      },
+    );
+  } finally {
+    show.dispose();
+  }
+}
+
+/// Where [m]'s mouthpiece ends (its own space), or null.
+Vector3? _mouthpiece(WeaponModel m) {
+  final pos = m.mesh.positions, idx = m.mesh.indices;
+  final b = m.mesh.bounds;
+  final mid = Vector3((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2);
+  Vector3? best;
+  var far = -1.0;
+  for (var t = 0; t < m.trianglePieces.length && t * 3 < idx.length; t++) {
+    if (m.pieces[m.trianglePieces[t]].slot != WeaponSlot.tip) continue;
+    for (var k = 0; k < 3; k++) {
+      final i = idx[t * 3 + k] * 3;
+      final p = Vector3(pos[i], pos[i + 1], pos[i + 2]);
+      final d = (p - mid).length;
+      if (d > far) {
+        far = d;
+        best = p;
+      }
+    }
+  }
+  return best;
 }
 
 /// [b] painted at [w] x [h] (its plates painted first).

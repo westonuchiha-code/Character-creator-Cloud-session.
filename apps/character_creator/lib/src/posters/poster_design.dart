@@ -6,6 +6,8 @@
 // from the typed title).
 import 'dart:ui' show Color;
 
+import 'package:character_kit/facet.dart' show WeaponDesign;
+
 /// The kinds of poster, each from one of the owner's reference photos.
 enum PosterLayout {
   bikeTitle(
@@ -83,6 +85,22 @@ enum PosterLayout {
     'One ink on brown paper: a hand-lettered name, the performer, a badge '
         'and lines in boxes.',
     cast: 1,
+  ),
+  adSplash(
+    'Ad: splash',
+    'A product ad with a loud late-90s can-and-candy look: the product big '
+        'on a tilt over a burst and a splash, the brand in fat outlined '
+        'letters, flavours on pills, a starburst badge.',
+    products: 1,
+  ),
+  adStudio(
+    'Ad: studio',
+    'A glossy magazine ad: one to four products standing on a shiny floor '
+        'under a spotlight, a flavour under each, the brand spaced wide, '
+        'and someone vaping behind them if you like.',
+    cast: 1,
+    optionalCast: true,
+    products: 4,
   );
 
   const PosterLayout(
@@ -91,12 +109,20 @@ enum PosterLayout {
     this.cast = 0,
     this.car = false,
     this.ride = false,
+    this.products = 0,
+    this.optionalCast = false,
   });
 
   final String label, about;
 
   /// How many characters it shows (at most).
   final int cast;
+
+  /// How many products (weapons: vape wands) it shows (at most).
+  final int products;
+
+  /// Whether its cast may be nobody ([PosterCast.nobody]).
+  final bool optionalCast;
 
   /// Whether it shows a car (car_kit) or a ride (ride_kit).
   final bool car, ride;
@@ -200,6 +226,51 @@ const posterThemes = <PosterTheme>[
     paint: Color(0xFFD8901A),
     deep: Color(0xFF1E140A),
   ),
+  PosterTheme(
+    'lime',
+    'Lime and black',
+    top: Color(0xFFF6FFE0),
+    bottom: Color(0xFFD4F27A),
+    ink: Color(0xFF0E120A),
+    accent: Color(0xFF8CF01E),
+    pop: Color(0xFFFFE81A),
+    paint: Color(0xFF52C81A),
+    deep: Color(0xFF0A0F06),
+  ),
+  PosterTheme(
+    'ice',
+    'Ice and violet',
+    top: Color(0xFFF4FCFF),
+    bottom: Color(0xFFBFE6F6),
+    ink: Color(0xFF0C1E3A),
+    accent: Color(0xFF38C8F0),
+    pop: Color(0xFFB07CFF),
+    paint: Color(0xFF2EA6D8),
+    deep: Color(0xFF060C1E),
+  ),
+  PosterTheme(
+    'noir',
+    'Black and gold',
+    top: Color(0xFF2A2420),
+    bottom: Color(0xFF0C0A08),
+    ink: Color(0xFFF2E6C8),
+    accent: Color(0xFFD8B050),
+    pop: Color(0xFFF6DC8A),
+    paint: Color(0xFF8A1E2A),
+    deep: Color(0xFF060504),
+    paper: Color(0xFF1A1612),
+  ),
+  PosterTheme(
+    'pastel',
+    'Pastel milk',
+    top: Color(0xFFFFF8F2),
+    bottom: Color(0xFFF6D8E6),
+    ink: Color(0xFF4A2A3A),
+    accent: Color(0xFFF08CB4),
+    pop: Color(0xFF8ED8C0),
+    paint: Color(0xFFB88CE0),
+    deep: Color(0xFF2A1622),
+  ),
 ];
 
 PosterTheme posterTheme(String? id) => posterThemes.firstWhere(
@@ -214,6 +285,10 @@ class PosterCast {
   const PosterCast(this.ref, this.pose);
   final String ref, pose;
 
+  /// The ref of nobody (a slot left empty, where a layout allows it).
+  static const nobody = 'none';
+  bool get isNobody => ref == nobody;
+
   Map<String, Object?> toJson() => {'ref': ref, 'pose': pose};
   static PosterCast fromJson(Object? j) {
     final m = j is Map ? j : const {};
@@ -226,6 +301,21 @@ class PosterCast {
 
 /// How many small lines a poster can carry.
 const posterLineCount = 8;
+
+/// The fonts a poster's title can be lettered in (font_kit ids; ''
+/// is the layout's own). Only the ad layouts use it.
+const posterLetterings = <(String, String)>[
+  ('', "The layout's own"),
+  ('arcade', 'Arcade (fat blocks)'),
+  ('comic', 'Comic'),
+  ('blackletter', 'Blackletter'),
+  ('handwriting', 'Handwriting'),
+  ('terminal', 'Terminal (tall, thin)'),
+  ('dialog', 'Dialog'),
+];
+
+/// The product a layout that shows products starts with.
+const posterDefaultProduct = WeaponDesign('steelPen');
 
 class PosterDesign {
   const PosterDesign({
@@ -243,6 +333,8 @@ class PosterDesign {
     this.look = '',
     this.seed = 1,
     this.themeCar = true,
+    this.products = const [],
+    this.lettering = '',
   });
 
   final PosterLayout layout;
@@ -274,6 +366,21 @@ class PosterDesign {
   /// The car painted in the theme's colour (else its own).
   final bool themeCar;
 
+  /// The products an ad shows (weapons: vape wands), in order.
+  final List<WeaponDesign> products;
+
+  /// The title's font (a [posterLetterings] id; '': the layout's own).
+  final String lettering;
+
+  /// The products shown: as chosen (at most the layout's), else one
+  /// [posterDefaultProduct].
+  List<WeaponDesign> get shownProducts {
+    final n = layout.products;
+    if (n == 0) return const [];
+    if (products.isEmpty) return const [posterDefaultProduct];
+    return products.take(n).toList();
+  }
+
   /// The small lines that were typed (empty ones left out).
   List<String> get typedLines => [
     for (final l in lines)
@@ -299,6 +406,8 @@ class PosterDesign {
     String? look,
     int? seed,
     bool? themeCar,
+    List<WeaponDesign>? products,
+    String? lettering,
   }) => PosterDesign(
     layout: layout ?? this.layout,
     theme: theme ?? this.theme,
@@ -314,6 +423,8 @@ class PosterDesign {
     look: look ?? this.look,
     seed: seed ?? this.seed,
     themeCar: themeCar ?? this.themeCar,
+    products: products ?? this.products,
+    lettering: lettering ?? this.lettering,
   );
 
   static const kind = 'poster';
@@ -334,6 +445,8 @@ class PosterDesign {
     'look': look,
     'seed': seed,
     'themeCar': themeCar,
+    if (products.isNotEmpty) 'products': [for (final p in products) p.toJson()],
+    if (lettering.isNotEmpty) 'lettering': lettering,
   };
 
   static PosterDesign fromJson(Object? j) {
@@ -357,6 +470,11 @@ class PosterDesign {
       look: s('look'),
       seed: (m['seed'] as num?)?.toInt() ?? 1,
       themeCar: m['themeCar'] != false,
+      products: [
+        for (final p in (m['products'] as List?) ?? const [])
+          ?WeaponDesign.fromJson(p),
+      ],
+      lettering: s('lettering'),
     );
   }
 }

@@ -80,18 +80,23 @@ Future<ui.Image> renderPoster(
   final k = width / posterW;
   final owned = <ui.Image>[];
   try {
+    final products = d.shownProducts;
     final cast = <Cutout>[];
     for (var i = 0; i < plan.cast.length && i < d.cast.length; i++) {
       final c = d.cast[i];
+      if (c.isNobody) continue;
+      var who = s.character(c.ref);
+      // (In an ad, whoever is on it holds the first product.)
+      if (products.isNotEmpty) {
+        who = who.withWeapon(WeaponCarry.rightHand, products.first);
+      }
       cast.add(
-        await shootCharacter(
-          models,
-          s.character(c.ref),
-          look,
-          c.pose,
-          plan.cast[i].view,
-        ),
+        await shootCharacter(models, who, look, c.pose, plan.cast[i].view),
       );
+    }
+    final shots = <Cutout>[];
+    for (var i = 0; i < plan.products.length && i < products.length; i++) {
+      shots.add(await shootProduct(products[i], look, plan.products[i]));
     }
     final cars = <Cutout>[];
     final designs = posterCars(d, s, plan.cars.length);
@@ -118,7 +123,7 @@ Future<ui.Image> renderPoster(
         plan.rider!.view,
       );
     }
-    for (final c in [...cast, ...cars, ?rider]) {
+    for (final c in [...cast, ...cars, ?rider, ...shots]) {
       owned.add(c.image);
     }
     var picture = s.picture;
@@ -137,6 +142,7 @@ Future<ui.Image> renderPoster(
       cars: cars,
       rider: rider,
       picture: picture,
+      products: shots,
     );
     // The photo, then its look.
     final pw = (photo.width * k).round(), ph = (photo.height * k).round();

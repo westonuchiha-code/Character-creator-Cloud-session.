@@ -4,6 +4,8 @@ import 'dart:ui' as ui;
 import 'package:app_shell/app_shell.dart';
 import 'package:car_kit/car_kit.dart';
 import 'package:character_creator/src/portraits.dart' show pngOf;
+import 'package:character_creator/src/posters/poster_ads.dart'
+    show flavourColor;
 import 'package:character_creator/src/posters/poster_design.dart';
 import 'package:character_creator/src/posters/poster_page.dart';
 import 'package:character_creator/src/posters/poster_render.dart';
@@ -79,6 +81,84 @@ void main() {
     expect(e.toJson(), d.toJson());
     expect(PosterDesign.fromJson(null).layout, PosterLayout.bikeTitle);
   });
+
+  test('an ad keeps its products and lettering through JSON', () {
+    const d = PosterDesign(
+      layout: PosterLayout.adStudio,
+      lettering: 'comic',
+      products: [WeaponDesign('rayGun', 'candy'), WeaponDesign('pebble')],
+      cast: [PosterCast(PosterCast.nobody, 'standVape')],
+    );
+    final e = PosterDesign.fromJson(d.toJson());
+    expect(e.toJson(), d.toJson());
+    expect(e.shownProducts.length, 2);
+    expect(e.cast.single.isNobody, isTrue);
+    // (A layout with no products shows none; an ad with none picked
+    // shows the first wand.)
+    expect(e.copyWith(layout: PosterLayout.bikeTitle).shownProducts, isEmpty);
+    expect(
+      const PosterDesign(layout: PosterLayout.adSplash).shownProducts.single,
+      posterDefaultProduct,
+    );
+  });
+
+  test('an ad starts with nobody on it, and flavours have colours', () {
+    final d = withLayout(const PosterDesign(cast: []), PosterLayout.adStudio);
+    expect(d.cast.single.isNobody, isTrue);
+    expect(flavourColor('Laser Lime'), flavourColor('lime'));
+    expect(flavourColor('Black Cherry Reserve'), flavourColor('cherry'));
+    expect(flavourColor('Grape Rush'), isNot(flavourColor('Laser Lime')));
+    expect(flavourColor('Adults 18+ only'), isNull);
+  });
+
+  // Every vape wand stands as a product in both ad layouts, with or
+  // without someone vaping it.
+  test('every vape wand is drawn in every ad layout', () async {
+    final wands = [
+      for (final t in weaponTypes)
+        if (t.kind == WeaponKind.vape) WeaponDesign(t.id),
+    ];
+    for (final w in wands) {
+      final cut = await shootProduct(
+        w,
+        FacetLook.ps1,
+        const ShotView(0.4, -0.1),
+        size: 160,
+      );
+      expect(cut.image.width, greaterThan(10), reason: w.type);
+      expect(cut.marks['tip'], isNotNull, reason: '${w.type}: its mouthpiece');
+      cut.image.dispose();
+    }
+    for (final l in PosterLayout.values.where((l) => l.products > 0)) {
+      final base = PosterDesign(
+        layout: l,
+        title: 'Zappo',
+        cast: const [PosterCast(PosterCast.nobody, 'standVape')],
+      );
+      final one = await renderPoster(
+        base,
+        _sources,
+        models,
+        width: 120,
+        inline: true,
+      );
+      final all = await renderPoster(
+        base.copyWith(products: wands.reversed.take(l.products).toList()),
+        _sources,
+        models,
+        width: 120,
+        inline: true,
+      );
+      expect(await _colours(all), greaterThan(20), reason: l.name);
+      expect(
+        (await all.toByteData())!.buffer.asUint8List(),
+        isNot(equals((await one.toByteData())!.buffer.asUint8List())),
+        reason: '${l.name}: the products picked are drawn',
+      );
+      one.dispose();
+      all.dispose();
+    }
+  }, timeout: const Timeout(Duration(minutes: 3)));
 
   test('switching layout puts its cast in its own poses', () {
     final d = withLayout(const PosterDesign(), PosterLayout.paintedDuo);

@@ -998,6 +998,7 @@ class CreatorHomeState extends State<CreatorHome>
           current: ctl.design,
           savedCharacters: [...?_library?.items],
           savedCars: [...?cars.library?.items],
+          savedWeapons: [...?weapons.library?.items],
           look: look,
           pad: inputMode == InputMode.pad ? padKind : null,
         );

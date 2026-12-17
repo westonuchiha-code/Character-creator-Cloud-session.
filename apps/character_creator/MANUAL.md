@@ -1049,9 +1049,11 @@ stepped with Back and Next.
 
 - **Layout**: Big title over a vehicle, Film poster, Photo card, City-pop
   print, Car magazine, Band photo, Square photo, Gig flyer, Cut-out burst,
-  Painted duo, Walk-out, Skate magazine, One-colour gig.
+  Painted duo, Walk-out, Skate magazine, One-colour gig, Ad: splash, Ad:
+  studio.
 - **Colours**: a theme (Red and white, Orange and blue, Blue, Green, Pink and
-  purple, Gold and brown...).
+  purple, Gold and brown, Lime and black, Ice and violet, Black and gold,
+  Pastel milk).
 - **Title** (you type it), **Kana** (spelt from the title, or none),
   **Year / issue**, **Tagline** lines.
 - **Who**: the characters on it (this character, Juno, Kei, Bo, or your
@@ -1062,6 +1064,36 @@ stepped with Back and Next.
 - **Save poster**: to the Asset Locker's Pictures.
 
 Every word on a poster is one you typed.
+
+#### Ads (made-up brands)
+
+The two **Ad** layouts sell a product: a vape wand from the Weapon Creator.
+
+- **Ad: splash**: a loud late-'90s ad. The wand big and tilted over rays
+  and a juice splash, the brand in fat outlined letters with a candy
+  fill, the slogan on a ribbon, a starburst badge.
+- **Ad: studio**: a glossy magazine ad. One to four wands standing on a
+  shiny counter under a spotlight, each with its flavour under it, the
+  brand spaced wide. **Who** can be someone vaping behind the counter
+  (they hold the first wand and blow a cloud), or **Nobody**.
+
+What the rows mean on an ad:
+
+- **Title**: the brand. **Tagline**: the slogan. **Year / issue**: the
+  badge ("New", a price).
+- **Lines**: the flavours (splash: lines 1-4 on pills; studio: one line
+  for each wand). The lines after those are small print along the foot.
+  A flavour's dot or chip takes the colour of a flavour word in it
+  (Lime is lime green, Grape is purple, Cherry is red...).
+- **Lettering**: the brand's font (Arcade, Comic, Blackletter,
+  Handwriting, Terminal, Dialog). Blackletter and Handwriting keep the
+  brand's capitals as typed.
+- **Product** (studio: **Product 1-4**): any built-in vape wand in any of
+  its colourways, or one you saved. Product 2-4 can be **None**.
+
+Six example ads (Zappo, Velvet Haze, Polar Circuit, Fruitwave Carts,
+Tapioca Cloud, Boneyard) are made by
+`flutter test tool/vape_ad_sheet_test.dart` (MODE=<brand> for one).
 
 ---
 
