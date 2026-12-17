@@ -180,6 +180,15 @@ with a review sheet to the owner.
    texture, `layer` and `hides`; the existing removable accessories moved
    into the same set. Sheet: each base wearing mixed pieces (GPU
    renderer), next to the same outfit from the creator: they must match.
+   Built: `equipPieces` / `equipPiece` (character_kit
+   `facet/equip_pieces.dart`); test `test/equip_pieces_test.dart`; sheet
+   `apps/character_creator/tool/equip_pieces_sheet_test.dart`. Layers as
+   built: 0 socks, 1 bottoms and shoes, 2 tops, 3 jackets, 4 what is worn
+   over everything (chains, belts, bags, rings, glasses, hats), so a top
+   always lies over the trousers' waist. Left for later steps: a top's
+   sleeves can show through a jacket's (step 3); a see-through jacket is
+   cut zipped, hems are cut over the design's own shoes, a top's tail
+   front follows the hips, a hat's hair is the bare body's (step 4).
 3. **Poke-through check** (large, the unknown): a test like the ankle and
    weapon checks: every garment on every base, through the game moves,
    against the body and the layers under it; garments that fail are fixed,
