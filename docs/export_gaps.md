@@ -1,0 +1,461 @@
+# Export gaps: what the creators show that the exports do not carry
+
+Audit of 2026-12-17, made by reading the code (nothing was changed). It covers
+the Character Creator and the kits it uses (character_kit, car_kit, ride_kit,
+room_kit, item_kit, monster_kit, vehicle_kit, engine3d) and Clip Studio.
+
+"Export" means what a game gets: the `.glb` files, `<name>.clips.json`, the
+equip set, the game pack, the item / vehicle sidecars, the Locker JSON kinds
+and the PNGs (apps/character_creator/EXPORTS.md).
+
+The rule this checks against (owner, 2026-12-17): everything made in the
+creators must work in the exported files, in any game, in Clip Studio and the
+movie maker. Anything that exists only on the creator's stage is a problem.
+
+Sizes: **small** (a day or less, one file or two), **medium** (a few days,
+several files, new tests), **big** (a new system, or a large change to the
+export format).
+
+---
+
+## Part 1. Gaps, most missed first
+
+### 1. Exported clips skip the arm room and most of the hand fitting the stage does
+
+- **What it is.** Every move the stage plays goes through `buildClip`, which
+  gives the arms room from the body (`spaceArms`: a fore arm is never
+  through a wide jacket or belly; a hand on the hip rests on the hip's
+  surface) and fits the hands to this figure (`placeHands`: a mic or bottle
+  at the lips, clapping hands meeting flat, folded arms lying on each
+  other, a two-handed sword grip going round the head, hands on the thighs
+  when kneeling, the hips raised so thick legs and big shoes stay out of
+  the floor). All of these measure the figure's **skin**. The stage plays
+  moves on the real character, which has its skin. The export bakes every
+  clip on a **bare skeleton without skin** (`facetRig(model)`), except the
+  manners and climbing moves (`skinned: true`).
+- **Where.**
+  - `apps/character_creator/lib/src/glb_moves.dart:526` (`rigFor`: skin
+    only for `mannerIds` and `climbIds`); `:199` (`facetRig`).
+  - `apps/character_creator/lib/src/moves/spacing.dart:74` (`_measure`
+    reads skinned meshes), `:356` (no skin: `room.slabs.isEmpty`, the clip
+    is left as keyed).
+  - `apps/character_creator/lib/src/moves/hand_place.dart:203` (`_skinOf`),
+    `:245` (`_lips`: falls back to a guess), `:317` (`_Arm.thick`: a
+    guess), `:791` (`_clap`: guessed hand size), `:1070` (`_grip`: returns
+    without doing anything), `:1695` (`_kneelOnFloor`: "on a figure without
+    skin the moves' own grounding stands").
+  - `apps/character_creator/lib/src/stage.dart:540` (the stage's rig is
+    the real character, `c.root`).
+- **What a game gets now.** For most clips (every battle and field move
+  that is not a bow or a climb): the arms as keyed, not spaced for this
+  body, so on a chunky body or a wide jacket fore arms can pass through
+  the body. These clips differ from the stage in their hand fitting:
+  `kneel` (no hands on the thighs, no lift for thick legs; this is the clip
+  EXPORTS.md says to play before `seizaBow` and `dogeza`, so the hips can
+  jump between them), `squatLow`, `leanWall`, `clap`, `victoryClap`,
+  `swordCut` (no keeping the grip round the head), `drinkPotion`,
+  `victoryMic`, and the vape spells (`vapeCast`, `vapeCastBig`,
+  `vapeHeal`, `vapeSummon`: lips guessed from the hips height). The equip
+  set's bare body clips are made the same way (and fitted to the bare
+  body, not to clothes put on later).
+- **What it should get.** The clips exactly as the stage plays them on
+  this character.
+- **How to carry it.** Bake every clip on the skinned rig
+  (`facetRig(model, skinned: true)`), as the manners already are. No format
+  change: the joints' keys change. Add a test that compares each exported
+  clip, key by key, with the stage's `buildClip` on the instantiated
+  character. (Export time grows; worth measuring.)
+- **Size.** Small to change, medium with the test and the time check.
+- **Note.** No current test compares exported clips with the stage's
+  (`apps/character_creator/test/glb_moves_test.dart` checks names, extras
+  and that engine3d reads them back).
+
+### 2. Knees and hips: the stage bends the skin round the joint, the export does not
+
+- **What it is.** `FacetSkin` (`legs: true`) moves every point of the body
+  and the trouser hems that follows two leg joints round the arc between
+  them, instead of the straight blend plain skinning uses. A knee bent right
+  up (kneeling, sitting, crouching, jumping, climbing) keeps its round
+  shape; with plain skinning it folds flat and the trousers collapse into
+  slabs. This is on every character and every move with a bent knee, not
+  only long clothes.
+- **Where.** `packages/character_kit/lib/src/facet/drape.dart:92`
+  (`_legParent`), `:96` (`FacetSkin`), `_bend`;
+  `packages/character_kit/lib/src/facet/character.dart:864`
+  (`bending = {'body', 'hem'}`).
+- **What a game gets now.** Plain linear skinning (the `.glb`'s skin and
+  weights): knees and hips pinch in deep bends.
+- **What it should get.** The same shape as the stage.
+- **How to carry it.** Any of these: (a) helper joints (a knee and a hip
+  helper each side, half-way turns) added to the skeleton with weights
+  moved onto them, and their rotations keyed in every clip, so any engine's
+  plain skinning matches; (b) corrective blend shapes (morph targets) per
+  knee and hip, with the weight per frame keyed in each clip (glTF `weights`
+  channel); (c) write it in the docs as dual-quaternion skinning for engines
+  that have it (Godot and three.js do not by default). (a) is the most
+  portable.
+- **Size.** Medium.
+
+### 3. Long coats, skirts, tassets and the shade under hems: draped only on the stage
+
+- **What it is.** `FacetSkin` with `drape` hangs each point of a skirt, a
+  coat's tail, glass tassets and the shade under their hems from the hips
+  down its own line, clear of the thighs, shins and floor: kneeling or
+  sitting, the cloth lies on the legs and falls from the knees, and what
+  reaches the floor spreads on it (commit 393a7d2).
+- **Where.** `packages/character_kit/lib/src/facet/drape.dart:207`
+  (`_hang`); `packages/character_kit/lib/src/facet/character.dart:862`
+  (`hanging = {'skirt', 'tail', 'shade', 'clear:bottom'}`). EXPORTS.md
+  ("Animations", after the manners table) already says the `.glb` does not
+  have it.
+- **What a game gets now.** The cloth on plain skinning: in sitting,
+  kneeling, bows and climbing, skirts and coat tails go through the legs
+  and the floor or stretch (the "long skirt over trousers" the owner saw on
+  the climbs). The equip set's skirt and coat pieces are the same. The
+  `coat_back` / `coat_front` swaying chains are there, but unkeyed: a game
+  must run its own spring physics, and a spring does not know about the
+  legs or the floor.
+- **What it should get.** The cloth where the stage puts it, in every clip.
+- **How to carry it.** Solve the drape at bake time and key the result:
+  either (a) key the existing `coat_*` chains (and add `skirt_*` chains
+  round the hips, front, back and sides) in every clip so the cloth follows
+  the solve; or (b) a vertex-animation sidecar or morph targets per clip
+  (exact, but large). (a) keeps files small and still lets a game layer its
+  own springs on top. This is the job MASTER_LIST step 3a describes
+  (clothing that works in every move); the export side should be part of
+  it.
+- **Size.** Big.
+
+### 4. Car game data is built but never written to the car's file
+
+- **What it is.** `CarModel.gameData` has the seats (hip point, cushion,
+  driver, row, half width, recline, how far it can drop and recline, the
+  tallest person it takes), the drivetrain and driven wheels, the engine
+  (cylinders, power class, sound class, bay box), mass and centre of mass,
+  every lamp (kind, side, position, direction, colour), the underglow and
+  dash glow, and the livery (number, plates, wear, dirt). It is tested
+  (`packages/car_kit/test/lights_test.dart`, `interior_test.dart`,
+  `engine_test.dart`, `livery_test.dart`) and the car stage uses the lamps
+  for its night scene.
+- **Where.** `packages/car_kit/lib/src/model.dart:294` (`gameData`);
+  `packages/car_kit/lib/src/glb_export.dart:341` (the file extras: no
+  `gameData`); `apps/character_creator/lib/src/cars/car_stage.dart:399`
+  (the stage reads `lightsData`). Nothing else in the app reads it.
+- **What a game gets now.** Only the mesh, opening parts, wheels (with
+  `steer`, no radius or `drive`) and `design`. No seats, no pedals, no
+  steering wheel, no lamp positions, no mass, no collision. Vehicles
+  (vehicle_kit) do get all of this (seats, pedals, steering wheel, wheel
+  radius, collision boxes, lights, mass), so cars are behind vehicles.
+- **What it should get.** The same game data as vehicles, in the `.glb`
+  extras and a `<name>.car.json` sidecar (and the game pack's sidecars).
+- **How to carry it.** Write `gameData` into the extras (turned to the
+  file's +Z axes) and as a sidecar; add empty nodes `seat_<id>` (hips),
+  `steering`, `pedals`, `headlight_N` / `taillight_N`, as vehicles have;
+  add `radius` and `drive` to the wheels; add collision boxes.
+- **Size.** Small (data exists); medium with collision boxes and the docs.
+
+### 5. Car seating, seat settings and flattened hair: live only
+
+- **What it is.** `seatCharacter` measures a person (`Sitter.of`), sets the
+  seat (slide, drop, recline), poses them (`seatedPose`: hips on the seat,
+  back on the backrest, feet on the pedals, hands on the wheel) and presses
+  tall hair flat against the roof lining, back glass and sides
+  (`flattenHair`).
+- **Where.** `packages/car_kit/lib/src/seating.dart:843`;
+  `packages/character_kit/lib/src/facet/hair_flatten.dart:56`. Used by
+  Clip Studio's chase tool (`apps/clip_studio/lib/src/drive.dart:583`) and
+  car_kit's tests; the Character Creator has no seated view.
+- **What a game gets now.** Nothing: no seat nodes or seat limits in the
+  car file (gap 4), no sitting-in-a-car clip in the character file
+  (`sitChair` is a chair), no flattened hair.
+- **What it should get.** A game puts any exported character in any
+  exported car's seat and they sit right, hair under the roof.
+- **How to carry it.** (a) Car side: the seat data of gap 4 plus the
+  cabin's headroom profile (`headroomAt`, back glass, side limits) as
+  extras, so a game can fit seats itself; (b) character side: a
+  `sitCar` clip family (driver: hands on a wheel at the given height;
+  passenger) baked with `seatedPose` for a seat given as parameters (hip
+  height over the heel point, wheel reach), and a `mesh_hairFlat` (as
+  `mesh_hairFree`) for low roofs; or (c) a "car crew" export that writes
+  the character's seated clip and flattened hair for one chosen car. (c)
+  is exact; (a) + (b) work for any pair.
+- **Size.** Medium to big.
+
+### 6. Cars: no engine bay, no lit lamps, no underglow in the file
+
+- **What it is.** The stage draws the engine bay when the bonnet (or engine
+  cover) opens, switches the lamps to their lit look (`CarModel.litPage`)
+  and draws the underglow on the ground.
+- **Where.** `packages/car_kit/lib/src/glb_export.dart:45`
+  (`carExports`: `!p.bay && !p.ground`); `packages/car_kit/lib/src/lights.dart`
+  (lit page, lamp kinds); EXPORTS.md "Cars" ("Not in the file").
+- **What a game gets now.** A bonnet node that opens on an empty hole (the
+  exact thing the owner asked to avoid), lamps that are always unlit, no
+  underglow.
+- **What it should get.** The bay under the bonnet; lamps a game can light.
+- **How to carry it.** Export the bay pieces under their own node
+  (`bay`, `extras.shownWhenOpen: "bonnet"`), the lit page as a second
+  texture with each lamp piece flagged (`extras.lamp: head/tail/brake/
+  indicator/fog`, its lit texture index) or as separate lit lamp meshes, and
+  the underglow as a flat quad node (`extras.underglow`, hidden by default).
+- **Size.** Medium.
+
+### 7. Gear is put away on the stage for some moves; the clips do not say so
+
+- **What it is.** The stage stows the carried weapons for every move the
+  loadout does not play (`gearSafe` false): dances, waves, emotes,
+  `drinkPotion`, sitting, bows, and every field move tagged `unarmed`
+  (walk, run and idle included, since `weaponClassOf` tags only battle
+  moves). The export bakes the same moves posed for the gear (`gearMove`)
+  and writes no flag.
+- **Where.** `apps/character_creator/lib/src/stage.dart:569` (`_stow`),
+  `:589`; `apps/character_creator/lib/src/moves/gear_moves.dart:214`
+  (`gearSafe`), `:95` (`weaponClassOf`); `glb_moves.dart:262`
+  (`bakeGlbClip` always applies `gearMove`).
+- **What a game gets now.** A sword parented to `grip_R` stays in the hand
+  in every clip, including dances and bows, where the stage hides it.
+  (EXPORTS.md says walk, run and idle carry gear clear of the body, which
+  disagrees with the stage putting it away; one of the two should change.)
+- **What it should get.** Per clip, whether the gear is shown.
+- **How to carry it.** A clip extra `gear: "held" | "stowed"` (and the
+  list in `clipSet`), written from `gearSafe`; optionally a `back` /
+  `hip_R` stowing place, since those attach points exist.
+- **Size.** Small.
+
+### 8. Clip Studio cannot use exported characters (or most other exports) as the creator shows them
+
+- **What it is.** Clip Studio (`apps/clip_studio`) draws everything through
+  Puppet Stage.
+- **Where.** `apps/clip_studio/lib/src/render.dart:447` (`castMember`),
+  `:468` (`ownWalk: false`); `apps/clip_studio/lib/src/scene.dart:785`
+  (moves are looked up in Puppet Stage's list); `apps/puppet_stage/lib/src/figure.dart:500`
+  (`loadModelFigure`), `:404`; `apps/puppet_stage/lib/src/creator.dart:24`
+  (`FacetModel.build`, no gear).
+- **What it gets now.**
+  - A character `.glb`: loaded as a generic model. Moves are Puppet
+    Stage's, retargeted from a blocky stand-in, not the export's clips
+    baked for this character; its own clips cannot be named in a recipe
+    (`own:<clip>` fails the move check). No face swaps (neutral face only:
+    no blink, lip sync or moods), no sway, no gear or props.
+  - A Creator design (Locker preset or file): rebuilt live, so drape,
+    leg bend, moving parts and faces work, but with Puppet Stage's moves
+    only: none of the Creator's manners, climbing and ledge moves, vape
+    magic, `drinkPotion`, door and ladder moves, `sitChair`, `gearStance`,
+    loadout variants or vape events. Carried weapons and shields are not
+    built or attached. (Puppet Stage keeps its own copies of
+    `hand_place.dart` / `spacing.dart`, which can drift.)
+  - Rooms: only `.room.json` (file or Locker), not a room `.glb`; running
+    rides and bulbs stand still (no `animateRides`).
+  - Cars: only in the chase tool (`tool/chase_movie_test.dart`, from the
+    car design), not in recipes or the app.
+  - Rides (skateboards), items, weapons, monsters, vehicles, effects:
+    cannot be loaded.
+- **What it should get.** Any exported character, with all its moves,
+  faces and gear; rooms, cars, rides, items and monsters as the creators
+  show them.
+- **How to carry it.** Have Clip Studio read the export standard: play a
+  character `.glb`'s own clips by name (`clipSet`), swap `faces` by name,
+  attach weapon/prop `.glb`s to `grip_R` / `shield_L` by `gearScale`; read
+  `glbDesign` from room, car and ride `.glb`s to rebuild them; drive room
+  rides with `rideParts` / `RideLights`. Or, simpler, give Clip Studio the
+  Character Creator's move player (the app's `lib/src/moves`) in place of
+  Puppet Stage's.
+- **Size.** Big.
+
+### 9. Faces: moods at one strength, no mood blink, one talking mouth per mood
+
+- **What it is.** The stage shows a mood at any strength (Mood page
+  slider, `setMood(mood, strength)`), blinks inside a mood through
+  in-between lid levels (`blinkLevels` 0.5, 0.125, 0, 0, 0.25, 0.625) and
+  talks in a mood by cycling several mouth shapes (`talkCycle`, 6.5 a
+  second). The idle face blinks every 3.7 s for 0.12 s and talks at 6.5
+  changes a second.
+- **Where.** `apps/character_creator/lib/src/mood_preview.dart:34`
+  (`moodFaceAt`); `packages/character_kit/lib/src/facet/emotion.dart:46`
+  (`blinkLevels`), `:50` (`blinkOpen`);
+  `packages/character_kit/lib/src/facet/character.dart:635` (`faceAt`).
+- **What a game gets now.** Each mood at 100% only, one talking picture per
+  mood, and one blink picture with neutral eyes: blinking in a mood snaps
+  to the neutral face (brows, tears and blush vanish for a frame). Timing
+  is described loosely in EXPORTS.md ("about 0.15 s every few seconds"),
+  not in the file.
+- **What it should get.** Mood blinks, mood talking with the lip-sync
+  mouths, the half-shut blink frames, and the timings as data.
+- **How to carry it.** More face pictures by name: `mood_<name>_blink`
+  (and one half-shut frame), `mood_<name>_<mouth>` for the five lip-sync
+  mouths (or a smaller set), optionally `mood_<name>@50`; `faces.timing`
+  extras (`blinkEvery`, `blinkLevels`, `talkRate`). Each picture is
+  64-256 px, so the cost is file size: a flag to choose which sets.
+- **Size.** Small to medium.
+
+### 10. Moving parts of what is worn are frozen at rest
+
+- **What it is.** Movers (`FacetMover`): a propeller cap spins, things bob,
+  antennae and dangling earrings spring and hang after the head
+  (`MoverKind.spin`, `bob`, `spring`, `hang`), every frame on the stage
+  (`FacetCharacter.animate`).
+- **Where.** `packages/character_kit/lib/src/facet/character.dart:1003`
+  (`_Moving.update`); `packages/character_kit/lib/src/facet/gltf_export.dart:105`
+  and `:222` (movers merged into `mesh_hair` / the gear page at rest).
+  Equipment `.glb`s say `moversAtRest`.
+- **What a game gets now.** Still geometry merged into the hair or gear
+  mesh, skinned to the joint: nothing spins or swings, and nothing says
+  what should.
+- **What it should get.** Each moving part as its own node on its pivot,
+  with what it does.
+- **How to carry it.** One node per mover at its pivot (child of its
+  joint), `extras: {mover: spin|bob|spring|hang, axis, rate, phase,
+  length}`; spin and bob can also be keyed into every clip (they are pure
+  functions of time). Springs and hangs fit the swaying-bones scheme (a
+  one-joint chain with stiffness and damping).
+- **Size.** Small to medium.
+
+### 11. A shirt tail's front flap does not lift with the thighs
+
+- **What it is.** A top whose tail front is a flap hinged at the hips
+  (`TailHinge`) swings up out of the thighs' way as they lift
+  (`_TailSkin`, `tailSwing`).
+- **Where.** `packages/character_kit/lib/src/facet/character.dart:421`;
+  `packages/character_kit/lib/src/facet/gltf_export.dart:405` (the hinge
+  joint is written as the hips).
+- **What a game gets now.** The flap fixed to the hips: in sitting,
+  climbing, high kicks and knee-up runs the thighs pass through it.
+- **What it should get.** The flap lifting as on the stage.
+- **How to carry it.** Write the hinge as a real joint (`tailHinge`, child
+  of `hips`) and key its rotation in every clip from `tailSwing`.
+- **Size.** Small.
+
+### 12. Only the character's own loadout is exported, and the hand is fixed
+
+- **What it is.** The stage plays a character with whatever it carries
+  (change the gear, the moves change). An export bakes one loadout: the
+  plain clips as carried and `@<loadout>` variants for that loadout only;
+  the hand mesh is built as a fist (sword), claw (vape) or open hand
+  (`FacetModel.holding`) for good.
+- **Where.** `apps/character_creator/lib/src/render.dart:26`
+  (`buildModelJob`), `:50` (`_facetGlb`); EXPORTS.md "An export writes the
+  variants of the character's own loadout".
+- **What a game gets now.** A game whose equip screen changes a sword for
+  two swords, a shield or bare hands has no clips for the new loadout, and
+  a hand shape that no longer fits.
+- **What it should get.** Every loadout's variants (opt-in) and a hand
+  that can open and close.
+- **How to carry it.** An "all loadouts" option writing `@<loadout>`
+  variants for every loadout (the naming already allows it); the hand
+  shapes as morph targets on the hand mesh (open, fist, claw) or as
+  separate hand meshes to swap, named in extras.
+- **Size.** Medium.
+
+### 13. Room objects: only the state they were saved in is drawn
+
+- **What it is.** A room object's look follows its state live: a light's
+  glow on or off, a `swap` object's `alt` look, `look` states with parts of
+  their own (`ShapePart.inLooks`: a plate's topping, food looks), an arcade
+  cabinet `broken`.
+- **Where.** `packages/room_kit/lib/src/build.dart:1408` (`_inLook`),
+  `:1432`, `:1503`, `:1521` (glow or dim by state);
+  `packages/room_kit/lib/src/glb_export.dart:107` (a light that is off is
+  written with the plain texture, darkened).
+- **What a game gets now.** The extras list every `state` and `states`,
+  but the meshes and materials are only those of the saved state: turning
+  a light on, flipping `alt` or changing a look has nothing to show.
+  (Doors, lids, drawers and ride parts are fine: their pivots and angles
+  are there.)
+- **What it should get.** Each state's look, switchable.
+- **How to carry it.** Write every look's parts, each under a child node
+  `look_<n>` / `alt` with `extras.shownIn: [states]`, and a light's glow
+  parts flagged (`extras.glow`) with both materials (`glow:<id>` and
+  `tex:<id>`) in the file.
+- **Size.** Medium.
+
+### 14. No riding moves for rides
+
+- **What it is.** Rides export foot points (`frontFoot`, `backFoot`,
+  `tailFoot`) and a seat, but no character clip stands, pushes or sits on
+  a ride. The only rider pose is the posters' (`shootRider`, a crouch).
+- **Where.** `packages/ride_kit/lib/src/glb_export.dart`;
+  `apps/character_creator/lib/src/posters/poster_shoot.dart:482`.
+- **What a game gets now.** Nothing to play on a skateboard or scooter.
+- **What it should get.** Riding clips that put the soles on the foot
+  points (unsure whether the owner wants this now; it is a missing feature
+  more than a stage-only one).
+- **How to carry it.** A `ride` clip group (stand, push, roll, ollie,
+  sit-ride) baked per character, with `rideFeet` extras matching the ride
+  file's foot points.
+- **Size.** Medium to big.
+
+### 15. Small ones
+
+| What | Where | A game gets now | How to carry it | Size |
+|------|-------|-----------------|-----------------|------|
+| Wrist balls (the small ball that fills the bend between fore arm and hand) | `packages/character_kit/lib/src/facet/character.dart:968`, `:1078` ("Not part of the model") | a hard kink at bent wrists | export it as a mesh skinned to `lowerArm`/`hand` (a few dozen triangles) | small |
+| Item floaties' motion | `packages/item_kit/lib/src/model.dart:241` (`floatieAt`: drift speed and phase from a seed, the liquid's volume, shake bounce); `glb_export.dart:206` (only the motion's name) | `extras.motion` and nothing to move them by | add the liquid volume (`lo`, `hi`, radius profile), `seed`, speeds; smoke's spin rate (0.7 rad/s) | small |
+| Item node extras overwrite | `packages/item_kit/lib/src/glb_export.dart:204-209` | a piece with both `motion` and `carrier` keeps only `carrier` (unsure it happens) | merge into one `extras` map | small |
+| Clear plastic and glass look | `packages/character_kit/lib/src/facet/gltf_export.dart:314` | plain alpha blend, untextured; engine3d's `Surface.clear` multiplies the tint and adds cover, edge and glints | write the `Clear` values (tint, cover, edge, shine) in the material's extras; keep the page texture | small |
+| The PS1 look | engine3d `RenderOptions` (low resolution, wobble, fog, draw distance) | only `look` and `textureFilter` | a `render` block in extras / a section in EXPORTS.md with the look's numbers, so a game can match it | small |
+| Car wheels | `packages/car_kit/lib/src/glb_export.dart:321` | `wheel`, `axis`, `steer` only | `radius`, `width`, `drive` (as vehicles) | small |
+| Game pack leaves things out | `apps/character_creator/lib/src/game_pack/game_pack.dart:37`, `:79` | no monsters, no effects, no portraits, no prop `.glb`s for the characters' clips, no `.glb` for the weapons characters carry (unless saved separately) | add the kinds; write props and carried gear beside each character | small |
+| Pose page poses | `apps/character_creator/lib/src/moves_picker.dart:35` | not exported | `clipSet.poses`: `{id, clip, at}` | small |
+| Colourways | weapons, room objects, cars: one colourway per export | one look per file | an option to write every colourway (or recolour masks); unsure it is wanted | medium |
+| Depth bias in the character file | `character.dart` (`depthBias` per part on the stage); equip pieces export `depthBias`, the character `.glb` does not | glasses, flat hat parts and face pieces rely on the geometry's own gap (unsure whether any z-fight in a depth-buffered engine) | add `depthBias` to each mesh node's extras, as equip pieces have | small |
+
+---
+
+## Part 2. Checked and exported properly
+
+- **Hand placement, wrist and ankle limits, level feet, grounding** are
+  inside `buildClip`, so they are baked (but see gap 1: the skin-based
+  parts only on the manners and climbing moves).
+- **Root motion, loops, jumps, turns, seats, ladders, ledges, doors,
+  hand-overs, vape smoke cues, limit-break hits**: clip extras
+  (`glb_moves.dart:370`), matching what the stage moves.
+- **Strapped shield turn** (`Weapon._settle`): keyed on `shield_L` in every
+  clip. `_roll` is always 0 on the stage, so the turn is all of it.
+- **Fist closing**: `handL`/`handR` scale keys.
+- **Held props** (the potion bottle in `drinkPotion` and `useItem`): their
+  own `.glb`s ("Export with props", equipment export) and `props` on each
+  clip, matching `potionMoves` / `potionLeftMoves`.
+- **Faces**: neutral, blink, five lip-sync mouths, 18 named faces, 84
+  moods and 84 mood-talking pictures, by name (but see gap 9).
+- **Swaying bones** for hair and coat tails (unkeyed chains with spring
+  settings): more than the stage has (the stage does not sway hair).
+- **Attach points** with `gearScale`; weapons, shields and props land
+  where the stage draws them (`attach_points_test.dart`).
+- **Equipment** (hats, glasses, earrings, bags, bracelets, rings) with
+  `hairFree`; **equip sets** with hem ends, hat hair, hood-over files,
+  let-out baked against the set's pieces, bare-body zones and clashes.
+- **Ankles and trouser hems over shoes** (`facet/ankle.dart`): in the
+  model, so in the file.
+- **Weapons and shields**: their page, clear parts as blended materials,
+  `grip` / `strap` nodes, `design`.
+- **Rides**: wheels with their axis (the stage only rolls them), foot
+  points, seat, `design`.
+- **Vehicles**: seats, pedals, steering wheel, wheels, suspension travel,
+  mass, collision, lights, prop and waterline.
+- **Rooms**: walls with cut-away data, decks and stairs, doors and lids on
+  their pivots, ride parts with the formulas `RoomView.animateRides` uses,
+  marquee bulbs through `RideLights.on`, logic, links, terrain, battle
+  set-up, items inside rooms.
+- **Monsters**: one skinned mesh and the same clips the stage's animator
+  plays; nothing extra is done per frame on the stage.
+- **Size and bounds**, **design in extras** (every kind can be rebuilt),
+  **clips sidecar** and the Godot notes.
+
+---
+
+## Part 3. Ranked: what a game would miss most
+
+1. Clips baked without the skin: arms through bodies and wrong hand fits in
+   most moves (gap 1). Small fix, every character, every game.
+2. Cloth: drape of skirts and coats (gap 3) and the knee/hip bend (gap 2):
+   the owner's current complaint, on every kneel, sit, crouch, climb.
+3. Cars: game data never written (gap 4), no engine bay or lamps (gap 6),
+   no seating (gap 5). A racing game gets a mesh only.
+4. Clip Studio cannot play exported characters' moves, faces or gear, nor
+   load most other exports (gap 8).
+5. Gear shown or put away per clip (gap 7).
+6. Faces: mood blink and mood talking (gap 9).
+7. Moving worn parts (gap 10), the shirt-tail flap (gap 11).
+8. One loadout per export (gap 12).
+9. Room states' looks (gap 13).
+10. Riding moves (gap 14) and the small items in gap 15.
