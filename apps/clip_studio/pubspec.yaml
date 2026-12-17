@@ -18,6 +18,11 @@ dependencies:
   # Rooms as sets (the Character Creator's Room Creator).
   room_kit:
     path: ../../packages/room_kit
+  # Chase movies: cars (the Car Creator) with Creator people sat in them.
+  car_kit:
+    path: ../../packages/car_kit
+  character_kit:
+    path: ../../packages/character_kit
   app_shell:
     path: ../../packages/app_shell
   pad_input:

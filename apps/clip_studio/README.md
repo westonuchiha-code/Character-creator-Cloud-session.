@@ -2,8 +2,9 @@
 
 Vertical dance clips (1080x1920 MP4, H.264) from Puppet Stage's people and
 dances: made from a short JSON recipe (headless, for scripts), or picked
-with a controller at the TV (the app). Windows only (rendering runs
-ffmpeg).
+with a controller at the TV (the app). The app is Windows only; the
+headless render (below) runs on Windows and Linux. Both need ffmpeg (on
+PATH, or `FFMPEG=<path>`; on Linux `apt install ffmpeg`).
 
 Everything on screen comes from Puppet Stage (`apps/puppet_stage`, through
 `package:puppet_stage/clip_api.dart`): the grooves and hip hop steps, the
@@ -62,6 +63,26 @@ A folder renders every `.json` recipe in it, one after another.
 `--dart-define=FRAMES=<dir>` also writes `<recipe>_shots.png`, a contact
 sheet of the first 12 shots, to check a clip without playing it.
 A 15-second clip takes about 20 seconds on the PC.
+
+On Linux (a cloud container, no screen) the same command works; add
+`--enable-impeller --enable-flutter-gpu` for the GPU renderer (without
+them the Classic renderer draws the frames).
+
+## Car chase (tool/chase_movie_test.dart)
+
+"Coast Road", a 89-second car chase cut to a song map's bars: Car
+Creator cars (car_kit) with Character Creator cast members sat in them
+(faces on cues, heads turning), down a road through Room Creator
+outdoor areas (room_kit), with a slow-motion near miss and a finish
+line. The parts it is made of are in `lib/src/drive.dart` (the road and
+its areas, cars driven on speed and lane keys, riders).
+
+    flutter test tool/chase_movie_test.dart --enable-impeller --enable-flutter-gpu \
+      --dart-define=OUT=<dir> --dart-define=MAP=<song.songmap.json> \
+      --dart-define=SONG=<song.wav> [--dart-define=SHEET=true] [--dart-define=CRF=31]
+
+Without `MAP` it is timed to 158 BPM; without `SONG` the MP4 is silent.
+`SHEET=true` writes only `coast_road_shots.png` (a frame from every shot).
 
 ## Recipe
 

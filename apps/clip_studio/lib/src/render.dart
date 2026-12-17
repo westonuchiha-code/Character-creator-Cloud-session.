@@ -365,7 +365,8 @@ class ClipJob {
 
 /// Pipes [count] frames ([frame] gives each as RGBA, [width] x [height])
 /// through ffmpeg into the H.264 MP4 [out], scaled to [outWidth] x
-/// [outHeight], with the song in [wav] if given (else silent).
+/// [outHeight], with the song in [wav] if given (else silent), at x264's
+/// quality [crf] (18: near lossless; higher: smaller files).
 /// [progress] hears 0..1; [cancelled] stops it early (nothing is written
 /// then, and null comes back).
 Future<File?> encodeVideo({
@@ -379,6 +380,7 @@ Future<File?> encodeVideo({
   required int fps,
   bool clean = false,
   String? wav,
+  int crf = 18,
   void Function(String) log = _quiet,
   void Function(double)? progress,
   bool Function()? cancelled,
@@ -395,7 +397,7 @@ Future<File?> encodeVideo({
       '-vf',
       'scale=$outWidth:$outHeight:flags=${clean ? 'bicubic' : 'neighbor'}',
     ],
-    '-c:v', 'libx264', '-preset', 'medium', '-crf', '18',
+    '-c:v', 'libx264', '-preset', 'medium', '-crf', '$crf',
     '-pix_fmt', 'yuv420p',
     if (withSound) ...['-c:a', 'aac', '-b:a', '192k', '-shortest'] else '-an',
     '-movflags', '+faststart', out,

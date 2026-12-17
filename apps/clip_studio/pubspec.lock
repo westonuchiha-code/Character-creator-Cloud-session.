@@ -54,8 +54,15 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.2"
+  car_kit:
+    dependency: "direct main"
+    description:
+      path: "../../packages/car_kit"
+      relative: true
+    source: path
+    version: "0.1.0"
   character_kit:
-    dependency: transitive
+    dependency: "direct main"
     description:
       path: "../../packages/character_kit"
       relative: true
@@ -241,6 +248,11 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  flutter_gpu:
+    dependency: transitive
+    description: flutter
+    source: sdk
+    version: "0.0.0"
   flutter_lints:
     dependency: "direct dev"
     description:
@@ -342,6 +354,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.20.3"
+  item_kit:
+    dependency: transitive
+    description:
+      path: "../../packages/item_kit"
+      relative: true
+    source: path
+    version: "0.1.0"
   jni:
     dependency: transitive
     description:
