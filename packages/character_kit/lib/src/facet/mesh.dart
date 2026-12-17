@@ -67,8 +67,13 @@ final _bakeLight = Vector3(-0.28, 0.7, 0.66).normalized();
 /// One finished piece: flat-shaded triangles with skin weights. The mesh's
 /// colours hold the baked light ([facetShade]) for drawing it unlit.
 class FacetMesh {
-  FacetMesh(this.mesh, this.joints, this.weights);
+  FacetMesh(this.mesh, this.joints, this.weights, {this.hangs});
   final Mesh mesh;
+
+  /// Per corner, 1 where it is cloth that hangs (a coat's skirt in the
+  /// body: `drape.dart` lets it fall and lie on the legs and the floor);
+  /// null if none does.
+  final Uint8List? hangs;
 
   /// 4 joint numbers and 4 weights per vertex.
   final Uint16List joints;
@@ -112,15 +117,18 @@ class FacetBuilder {
   final _pos = <Vector3>[];
   final _wt = <Wt>[];
   final _shade = <double>[];
+  final _hang = <bool>[];
   final _polys = <_Poly>[];
 
   int get triangleCount => _polys.fold(0, (n, p) => n + p.idx.length - 2);
 
-  /// A corner point following [w], its baked brightness [shade] (1: none).
-  int vert(Vector3 p, Wt w, {double shade = 1}) {
+  /// A corner point following [w], its baked brightness [shade] (1: none);
+  /// [hang]: cloth hanging free ([FacetMesh.hangs]).
+  int vert(Vector3 p, Wt w, {double shade = 1, bool hang = false}) {
     _pos.add(p.clone());
     _wt.add(w);
     _shade.add(shade);
+    _hang.add(hang);
     return _pos.length - 1;
   }
 
@@ -138,6 +146,7 @@ class FacetBuilder {
     _pos.addAll(o._pos);
     _wt.addAll(o._wt);
     _shade.addAll(o._shade);
+    _hang.addAll(o._hang);
     for (final p in o._polys) {
       _polys.add(_Poly([for (final i in p.idx) i + at], p.uv, p.normals));
     }
@@ -166,6 +175,7 @@ class FacetBuilder {
     o._pos.addAll([for (final p in _pos) p.clone()]);
     o._wt.addAll(_wt);
     o._shade.addAll(_shade);
+    o._hang.addAll(_hang);
     for (final p in _polys) {
       if (keep([for (final i in p.idx) _pos[i]])) o._polys.add(p);
     }
@@ -179,6 +189,7 @@ class FacetBuilder {
     o._pos.addAll([for (final p in _pos) p.clone()]);
     o._wt.addAll(_wt);
     o._shade.addAll(_shade);
+    o._hang.addAll(_hang);
     for (final p in _polys) {
       var x = 0.0, y = 0.0;
       final n = p.uv.length ~/ 2;
@@ -332,6 +343,8 @@ class FacetBuilder {
     final colors = Uint32List(corners);
     final joints = Uint16List(corners * 4);
     final weights = Float32List(corners * 4);
+    final anyHang = _hang.contains(true);
+    final hangs = anyHang ? Uint8List(corners) : null;
     final indices = Uint32List(tris * 3);
     final from = sortFrom;
     final sort = from == null ? null : Float32List(tris * 3);
@@ -393,6 +406,7 @@ class FacetBuilder {
         weights
           ..[v * 4] = 1 - w.t
           ..[v * 4 + 1] = w.t;
+        if (hangs != null && _hang[i]) hangs[v] = 1;
         v++;
       }
       for (var k = 1; k + 1 < p.idx.length; k++) {
@@ -414,6 +428,7 @@ class FacetBuilder {
       ),
       joints,
       weights,
+      hangs: hangs,
     );
   }
 }

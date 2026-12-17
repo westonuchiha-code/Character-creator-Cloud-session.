@@ -28,6 +28,7 @@ export 'src/facet/body.dart'
 export 'src/facet/cast.dart';
 export 'src/facet/character.dart';
 export 'src/facet/design.dart';
+export 'src/facet/drape.dart';
 export 'src/facet/emotion.dart';
 export 'src/facet/equip_check.dart';
 export 'src/facet/equip_pieces.dart';
@@ -81,6 +82,7 @@ export 'src/facet/export_size.dart';
 export 'src/facet/glb_design.dart';
 export 'src/facet/hair.dart'
     show HairFit, buildBobHair, buildHatHair, buildSpikesHair;
+export 'src/facet/hair_flatten.dart';
 export 'src/facet/mesh.dart'
     show
         FJ,

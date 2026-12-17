@@ -47,6 +47,15 @@ const floorHands = <String, List<(double, double)>>{
   'dogeza': [(0, 0), (0.5, 0), (2.1, 1), (4.2, 1), (5.4, 0)],
 };
 
+/// When the hands rest on the thighs in seiza (palms down, fingers
+/// towards the knees): (time, 0 to 1) keys; 'kneel' (moves.dart) ends
+/// there, the kneeling bows start and end there.
+const thighHands = <String, List<(double, double)>>{
+  'kneel': [(0, 0), (0.55, 0), (1.2, 1)],
+  'seizaBow': [(0, 1)],
+  'dogeza': [(0, 1)],
+};
+
 /// When the forehead is down on the floor in dogeza: (time, 0 to 1).
 const foreheadDown = <String, List<(double, double)>>{
   'dogeza': [(0, 0), (1.3, 0), (2.1, 1), (4.2, 1), (4.9, 0)],

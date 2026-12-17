@@ -29,6 +29,9 @@ const _cell = int.fromEnvironment('CELL', defaultValue: 220);
 const _gap = 4, _head = 34, _label = 22;
 const _rows = String.fromEnvironment('ROWS');
 const _yaw = String.fromEnvironment('YAW');
+const _times = String.fromEnvironment('TIMES');
+const _zoom = String.fromEnvironment('ZOOM');
+const _hide = String.fromEnvironment('HIDE');
 const _bg = 0xFF3A3F47;
 
 /// The bodies on the sheet (of the eleven: the three frames at their own
@@ -55,6 +58,8 @@ const _frames = <String, (List<double>, double)>{
   'gassho': ([0, 0.4, 0.9, 2.5, 4.0], -0.6),
   'nodSmall': ([0, 0.32, 0.62, 0.9], -0.6),
   'aizuchi': ([0, 0.16, 0.32, 0.48, 0.8], -0.6),
+  // (Kneel, to compare: the seiza the kneeling bows start and end in)
+  'kneel': ([0, 0.4, 0.8, 1.2], -1.25),
 };
 
 Mesh _disc(double r, [int n = 28]) {
@@ -127,6 +132,11 @@ Future<List<ui.Image>> _shoot(
     restPose(rig);
     clip.apply(math.min(t, clip.duration - 1e-4));
     c.animate(0);
+    if (_hide.isNotEmpty) {
+      for (final n in c.root.children) {
+        if (_hide.split(',').any((h) => n.name == 'skin:$h')) n.visible = false;
+      }
+    }
     final scene = Scene(sky: _bg, fogNear: 50, fogFar: 90)
       ..root.add(
         Node(
@@ -141,7 +151,13 @@ Future<List<ui.Image>> _shoot(
     final target = low
         ? Vector3(0, h * 0.3, 0.3 * h)
         : Vector3(0, h * 0.5, 0.12 * h);
-    final span = h * (low ? 1.0 : 1.15);
+    var span = h * (low ? 1.0 : 1.15);
+    if (_zoom.isNotEmpty) {
+      // (a close look: ZOOM=y,z,span as parts of the height)
+      final z = [for (final v in _zoom.split(',')) double.parse(v)];
+      target.setValues(0, h * z[0], h * z[1]);
+      span = h * z[2];
+    }
     const fov = 26.0;
     final cam = Camera(yaw: yaw, pitch: -0.1, fov: fov);
     cam.position =
@@ -165,11 +181,17 @@ Future<List<ui.Image>> _shoot(
 }
 
 Future<void> _sheet(String id) async {
-  final (times, ownYaw) = _frames[id]!;
+  final (ownTimes, ownYaw) = _frames[id]!;
+  final times = _times.isEmpty
+      ? ownTimes
+      : [for (final t in _times.split(',')) double.parse(t)];
   final yaw = _yaw.isEmpty ? ownYaw : double.parse(_yaw);
   final bodies = _rows.isEmpty
       ? _bodies
-      : [for (final r in _rows.split(',')) _bodies[int.parse(r)]];
+      : [
+          for (final r in _rows.split(';'))
+            int.tryParse(r) == null ? r : _bodies[int.parse(r)],
+        ];
   final m = moveById(id)!;
   final cols = times.length;
   final rows = bodies.length;

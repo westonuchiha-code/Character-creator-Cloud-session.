@@ -8,6 +8,7 @@ import 'ankle.dart';
 import 'body.dart';
 import 'clear.dart';
 import 'design.dart';
+import 'drape.dart';
 import 'emotion.dart';
 import 'face.dart';
 import 'hair.dart' show HairFit;
@@ -417,7 +418,7 @@ class FacetModel {
 /// ([FJ.tailHinge], [node], not in the scene), whose place it makes
 /// from the hips and the thighs as they are posed, so a lifted thigh
 /// swings the flap up out of its way.
-class _TailSkin extends Skin {
+class _TailSkin extends FacetSkin {
   _TailSkin({
     required super.joints,
     required super.inverseBind,
@@ -855,6 +856,12 @@ Future<FacetCharacter> instantiateFacet(
 
   // A tail's hinge: a joint of the tail's skin alone, not of the scene.
   final hinge = model.tailHinge;
+  // How the long clothes hang (drape.dart): skirts and tassets (glass
+  // ones too), a coat's tail and the shade under their hems.
+  final drape = FacetDrape.of(model.spec);
+  const hanging = {'skirt', 'tail', 'shade', 'clear:bottom'};
+  // (and the legs bend round their joints: the body and trouser hems)
+  const bending = {'body', 'hem'};
   final hingeNode = Node(name: 'tailHinge');
   for (final entry in model.parts.entries) {
     final fm = entry.value;
@@ -897,6 +904,7 @@ Future<FacetCharacter> instantiateFacet(
                 jointIndices: fm.joints,
                 weights: fm.weights,
                 mesh: mesh,
+                // (a hinged shirt tail keeps its own swing, one piece)
                 hinge: hinge,
                 node: hingeNode,
                 hips: joints['hips']!,
@@ -910,12 +918,17 @@ Future<FacetCharacter> instantiateFacet(
                     ),
                 ],
               )
-            : Skin(
+            : FacetSkin(
                 joints: ordered,
                 inverseBind: inverse,
                 jointIndices: fm.joints,
                 weights: fm.weights,
                 mesh: mesh,
+                legs: bending.contains(entry.key),
+                drape: hanging.contains(entry.key) || fm.hangs != null
+                    ? drape
+                    : null,
+                hangs: hanging.contains(entry.key) ? null : fm.hangs,
               ),
     );
   }

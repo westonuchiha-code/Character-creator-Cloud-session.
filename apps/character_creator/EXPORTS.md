@@ -389,7 +389,11 @@ hand (the right holds the sword): its clip's `props` say `potionLeft` on
 `seizaBow` and `dogeza` start and end kneeling in seiza (play `kneel`
 before them and `standUp` after). The manners clips are baked on the
 character's skinned mesh, so their hands land flat on the floor and the
-forehead touches it on every build and size.
+forehead touches it on every build and size. The creator's stage also
+bends trousers round the knee and drapes long coats and skirts over the
+legs and the floor while kneeling; that is done live on the stage and is
+not in the `.glb`, whose skin bends and hangs the plain way (a game that
+wants it does its own cloth).
 
 Juno's game
 export is about 2 MB (the plain model about 120 KB), the all-moves one

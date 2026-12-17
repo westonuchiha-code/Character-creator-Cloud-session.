@@ -277,7 +277,12 @@ void _skirt(FacetBuilder b, FacetSpec s) {
       final backMid = (ring[0] + ring[7]) / 2.0;
       sides.add([
         for (final q in [backMid, ring[0], ring[1], ring[2], edge])
-          b.vert(Vector3(q.x * side, q.y, q.z), _weight(f, q.x * side / w)),
+          b.vert(
+            Vector3(q.x * side, q.y, q.z),
+            _weight(f, q.x * side / w),
+            // (it hangs: drape.dart)
+            hang: f > 0,
+          ),
       ]);
     }
     pts.add(sides);
