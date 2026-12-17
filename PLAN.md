@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-17: Owner: Coast Road v3 still has a black block in front of Midnight (purple car) and hair through the roof. Movie agent resumed to fix both.
 - 2026-12-17: Engine depth bug fixed (f094403): shader no longer divides by nudged w; layers <0 pushed back by distance; gpu test added. Weak spot: PS1 look, two coplanar ground layers still speckle far off.
 - 2026-12-17: Coast Road v3 (6155c4a) sent to owner: road clipping fixed, pillar off Midnight. Engine depth bug fix and manners moves fix running.
 - 2026-12-17: Owner said push: pushed 83 commits to main (8888441..3e9ce3c), fast-forward, checklist clean (no big/binary files, no secrets, no stamps). Owner: chase video has severe road clipping; movie agent fixing it with the Midnight pillar in v3.
