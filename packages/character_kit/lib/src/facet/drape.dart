@@ -88,6 +88,21 @@ class FacetDrape {
 /// bunches up where it came down.
 const _bunch = 0.15;
 
+/// Where hanging cloth lies down by default, in the character's own
+/// space: the floor under its feet.
+const clothFloor = 0.003;
+
+/// Sets where hanging cloth lies down ([FacetSkin.floorY]) on every part
+/// under [root] (a character's root): [y] up in its own space. Seated in
+/// a car it is the cabin floor, not the road; [clothFloor] puts it back.
+void setClothFloor(Node root, double y) {
+  final skin = root.skin;
+  if (skin is FacetSkin) skin.floorY = y;
+  for (final c in root.children) {
+    setClothFloor(c, y);
+  }
+}
+
 /// The leg joints' parents (by [FJ] number), for [FacetSkin]'s bends.
 const _legParent = {11: 0, 12: 11, 13: 12, 14: 0, 15: 14, 16: 15};
 
@@ -139,6 +154,10 @@ class FacetSkin extends Skin {
 
   /// Which points [drape] hangs (1), if not all ([FacetMesh.hangs]).
   final Uint8List? hangs;
+
+  /// Where hanging cloth lies down, up in the character's own space
+  /// ([setClothFloor]).
+  double floorY = clothFloor;
 
   /// Per point: the child joint of the leg pair it bends between, or -1.
   late final Int32List _pair;
@@ -325,7 +344,7 @@ class FacetSkin extends Skin {
         }
         // On the floor: what is left of this step goes on along it, away
         // from the figure, bunching up (most of it).
-        const floor = 0.003;
+        final floor = floorY;
         if (q.y < floor) {
           var flat = Vector3(q.x - now.x, 0, q.z - now.z);
           if (flat.length2 < 1e-10) {

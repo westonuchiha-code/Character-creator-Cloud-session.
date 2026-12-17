@@ -1843,6 +1843,7 @@ final moves = <Move>[
   ...remixField,
   ...gearMoves,
   ...mannerMoves,
+  ...climbMoves,
 ];
 
 /// Moves for a skeleton kind.
@@ -1985,13 +1986,16 @@ AnimationClip buildClip(Move m, Character c) {
     }
   }
   placeHands(m.id, c.root, c.joints, clip, keys.length, () => restPose(c));
+  fitClimb(m.id, c, clip);
   return clip;
 }
 
 /// Moves whose arms are left exactly as posed (no room made for them):
 /// a robot moves like one, and on the floor the arms carry the body
 /// (the posters' 'proneRead' too: propped on the elbows).
-const _asPosed = {'robot', 'lie', 'pushUp', 'proneRead', ...onFloorMoves};
+const _asPosed = {
+  'robot', 'lie', 'pushUp', 'proneRead', ...onFloorMoves, ...climbIds, //
+};
 
 /// Whether the arms of move [id] are given room from the body (not the
 /// moves left as posed, nor those whose hands are placed to touch).

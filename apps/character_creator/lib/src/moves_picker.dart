@@ -213,7 +213,8 @@ List<(String, List<Move>)> get moveGroups {
               !dances.contains(m.id) &&
               !grooves.contains(m.id) &&
               !jrpg.contains(m.id) &&
-              !mannerIds.contains(m.id))
+              !mannerIds.contains(m.id) &&
+              !climbIds.contains(m.id))
             m,
       ],
     ),
@@ -237,6 +238,9 @@ List<(String, List<Move>)> get moveGroups {
     ('JRPG field: sit and get up', these(ids(remixFieldRest))),
     ('JRPG field: items', these(ids(remixFieldItem))),
     ('JRPG field: ladder and ledge', these(ids(remixFieldClimb))),
+    // Hanging, shimmying, letting go; up a rope, a wall or vines
+    // (moves_climb.dart).
+    ('Climbing and ledges', these(climbIds)),
     ('JRPG field: door and hand over', these(ids(remixFieldWorld))),
     (
       'Grooves',

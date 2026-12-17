@@ -494,9 +494,18 @@ character: they only change how it is shown.*
   and dodge, summon, confused, status, victory), JRPG down, JRPG limit
   breaks, JRPG world, the JRPG field groups (turn; step, strafe and push;
   jump back and fall; sit and get up; items; ladder and ledge; door and hand
-  over), Grooves and Hip hop steps.
+  over), Climbing and ledges, Grooves and Hip hop steps.
   With gear held, moves that don't suit it are marked with a hand icon: the
   gear is put away while they play.
+- **Climbing and ledges**: grab a ledge from a jump, hang from it (loop),
+  shimmy left or right along it (loops: the character really moves
+  sideways), let go and drop, climb a rope (loop) and climb a wall or vines
+  (loop). The hands grip the edge, the rope or the wall's holds on every
+  body and size; the feet push on the wall or wrap the rope. All of them go
+  in the exported .glb with where the ledge, rope or wall is for that
+  character (EXPORTS.md, Climbing). Long coats and skirts do not yet hang
+  well over a knee raised high (rope, wall): that waits for clothing
+  physics.
 - **Japanese manners**: bows from the hips with a straight back and the
   eyes down, a pause at the bottom: eshaku (15°, a greeting), keirei
   (30°, the usual bow) and saikeirei (45°, deepest, held longer), each with

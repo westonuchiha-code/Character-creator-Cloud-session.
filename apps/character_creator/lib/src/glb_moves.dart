@@ -18,7 +18,14 @@ import 'moves/moves_manners.dart' show mannerIds;
 import 'moves/moves_limit.dart' show limitEvents;
 import 'moves/moves_more.dart' show jumpTimings;
 import 'moves/moves_remix.dart'
-    show battleRoot, battleRootTurn, fieldHands, fieldRoot, fieldRootTurn;
+    show
+        battleRoot,
+        battleRootTurn,
+        climbExtras,
+        climbIds,
+        fieldHands,
+        fieldRoot,
+        fieldRootTurn;
 import 'moves/moves_vape.dart'
     show castPointOffset, mouthOffset, vapeEvents, vapeTiming;
 import 'moves/rig.dart';
@@ -151,6 +158,8 @@ final Map<String, ClipUse> gameClips = {
   'doorOpen': _f('world'),
   'doorPull': _f('world'),
   'ledgeClimbUp': _f('world'),
+  for (final id in climbIds)
+    id: _f(id.startsWith('ledge') ? 'world' : 'locomotion'),
   'giveItem': _f('world'),
   'receiveItem': _f('world'),
   'drinkPotion': _f('item'),
@@ -424,6 +433,8 @@ FacetClip bakeGlbClip(
           };
         }(),
       if (rootKind == 'climb') 'rootClimb': _r(climbSpeed(feet, times)),
+      // Climbing and ledges: the grip, and how the root goes.
+      ...?climbExtras(id, clip, rig.hipsY),
       if (rootKind == 'ledge') ...{
         'rootOffset': [_r(hips[(n - 1) * 3]), _r(hips[(n - 1) * 3 + 2])],
         'rootRise': _r(hips[(n - 1) * 3 + 1] - rig.hipsY),
@@ -509,10 +520,11 @@ List<FacetClip> glbClips(
 }) {
   final plain = facetRig(model);
   // (the manners moves fit the hands, the forehead and the knees to the
-  // figure's own shape)
+  // figure's own shape; the climbing moves hold out from its chest)
   final skinned = facetRig(model, skinned: true);
   final l = loadout ?? loadoutOf(sword: sword, shield: shield);
-  Character rigFor(String id) => mannerIds.contains(id) ? skinned : plain;
+  Character rigFor(String id) =>
+      mannerIds.contains(id) || climbIds.contains(id) ? skinned : plain;
   return [
     for (final id in glbMoveIds(all: all, loadout: l)) ...[
       bakeGlbClip(

@@ -266,7 +266,19 @@ at its end moves the root up by `rootRise` and by `rootOffset`
 (hinged on her left): the right hand on the handle (`handleAt`), a pull
 of about 30 degrees as she steps back and to her right, let go (the game
 swings the door the rest of the way, towards her), and through to
-`rootOffset`. Stairs need no clip: `walk` with foot IK. Weapons
+`rootOffset`. **Climbing** (`moves/moves_climb.dart`, group
+`world` for the ledge clips, `locomotion` for the rope and the wall):
+`ledgeGrab` (jumping up, the hands catch the edge at `catchAt` seconds;
+ends in the hang), `ledgeHang` (loop: straight arms, the body under the
+edge), `ledgeShimmyLeft` and `ledgeShimmyRight` (loops: `rootSpeed` and
+`rootDir` as strafing), `ledgeDrop` (lets go and falls; at its end the
+root moves by `rootOffset` and `rootRise`, then `fall` and `land`),
+`ropeClimb` and `wallClimb` (loops, `rootClimb` metres a second up).
+`ledgeHang` starts and ends where `ledgeClimbUp` starts. Each has
+`grip`: `kind` (`ledge`, `rope` or `wall`) and `at` (`[x, y, z]` metres
+from the root, for this character: the middle of the ledge's edge, a
+point on the rope's line, a point on the wall's face), so a game puts its
+ledge, rope or wall there. Stairs need no clip: `walk` with foot IK. Weapons
 while walking: `walk`, `run` and `idle` carry the smallest gear of
 every loadout clear of the body as they are (the envelope checker),
 so they have no `@<loadout>` variants.
@@ -334,13 +346,13 @@ The game set (`glb_moves.dart`, `gameClips`), by scene and group:
 | battle | down | `ko`, `koLying`, `dead`, `revive` |
 | battle | flee | `flee` (turning tail), `fleeRun` (loop: running away) |
 | field | idle | `selectIdle`, `idle`, `idleLong`, `fidget` |
-| field | locomotion | `walk`, `run`, `walkBack`, `runStop` (skid), `push`, `pull` (a block), `strafeLeft`, `strafeRight`, `ladderClimb`, `ladderClimbTop` |
+| field | locomotion | `walk`, `run`, `walkBack`, `runStop` (skid), `push`, `pull` (a block), `strafeLeft`, `strafeRight`, `ladderClimb`, `ladderClimbTop`, `ropeClimb`, `wallClimb` |
 | field | turn | `turnLeft`, `turnRight`, `turnAround` (on the spot) |
 | field | jump | `jump` (the small hop), `jumpBig`, `jumpBigForward`, `joyHop`, `jumpBack` (startled, "!"), `fall` (loop), `land` |
 | field | talk | `talk`, `nod`, `shake`, `shrug`, `think`, `point` |
 | field | gesture | `wave`, `bigWave`, `cheer`, `clap`, `fistPump`, `bowSmall`, `bow`, `bowDeep` |
 | field | emote | `taunt`, `angryFists`, `startled`, `shyTwist`, `sad`, `sadKneel` |
-| field | world | `lookAround`, `inspect`, `openChest`, `pickUp`, `leanWall`, `doorOpen`, `doorPull`, `ledgeClimbUp`, `giveItem`, `receiveItem` |
+| field | world | `lookAround`, `inspect`, `openChest`, `pickUp`, `leanWall`, `doorOpen`, `doorPull`, `ledgeClimbUp`, `ledgeGrab`, `ledgeHang`, `ledgeShimmyLeft`, `ledgeShimmyRight`, `ledgeDrop`, `giveItem`, `receiveItem` |
 | field | item | `drinkPotion` |
 
 **A fight, clip by clip** (one clip for each thing a JRPG battle does; the

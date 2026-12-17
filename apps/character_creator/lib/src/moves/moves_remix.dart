@@ -25,6 +25,9 @@
 // weapon envelope checker (test/gear_envelope_test.dart) keeps the ones
 // that hold gear clear of the body.
 import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:engine3d/engine3d.dart';
 
 import 'moves.dart';
 import 'moves_body.dart';
@@ -33,6 +36,9 @@ import 'moves_gait.dart';
 import 'moves_human.dart';
 import 'moves_jrpg.dart';
 import 'moves_more.dart';
+import 'rig.dart';
+
+part 'moves_climb.dart';
 
 // ----------------------------------------------------------- the toolkit
 
