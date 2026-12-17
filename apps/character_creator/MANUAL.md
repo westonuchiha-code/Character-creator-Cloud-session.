@@ -505,10 +505,18 @@ character: they only change how it is shown.*
   seiza, the hands flat and the forehead to the floor, held); the shrine
   bow (two deep bows, two claps, the hands held together, one more bow);
   prayer hands (gassho, held); a small nod; and listening nods (aizuchi,
-  looping). The kneeling ones start and end in seiza, like Kneel. They fit
-  every build and size: short arms bow a little deeper to reach the floor.
-  A long coat, a long skirt or tassets still hang straight down when
-  kneeling (as in Kneel) and go into the floor.
+  looping). The kneeling ones start and end in seiza, like Kneel: shins
+  and the tops of the feet flat on the floor, sitting on the heels,
+  upright, the hands resting on the thighs. In dogeza the hands lie flat
+  in a little triangle under the forehead, which comes down onto them;
+  on a body whose arms are too short for that (Mini, the shortest
+  sliders) the hands go where the arms reach and the forehead goes to
+  the floor beyond them. They fit every build and size: short arms bow a
+  little deeper to reach the floor, and a big head or hat is kept off it.
+  On the stage, trousers bend round the knee, and a long coat's skirts,
+  a long skirt and tassets drape over the legs and lie on the floor
+  when kneeling (the exported `.glb` still bends and hangs them the plain
+  way: see EXPORTS.md).
 - **Pose**: the pose used for the saved picture and the exported `.png`
   ("As on stage", or a list of portrait poses).
 
@@ -678,7 +686,10 @@ Categories and pages:
   (underglow, dash glow, glow colour).
 - **Interior**: Seats (seats, covers, colours, harness, rear cabin) and
   Cabin (steering wheel, shifter, knob, dash, mats, roll cage). The camera
-  opens the doors.
+  opens the doors. A person sat in a seat has it set for them: down and
+  back as far as it goes until the head clears the roof, and their hair or
+  hat counts too (under the roof's back slope as well); short hair sits as
+  if there were none. Someone too tall even then is turned down, with why.
 - **Engine**: Engine (the engine bay: the camera opens the bonnet) and
   Under (skid plates, spare wheel).
 - **Livery**: Livery (pattern, colours, race number), Stickers (door,

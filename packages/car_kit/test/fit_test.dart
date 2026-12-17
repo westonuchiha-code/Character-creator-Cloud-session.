@@ -334,8 +334,10 @@ void main() {
 
   test('sitting someone sets the seat and puts them in the car', () async {
     final car = await buildCar(CarKit.start);
+    // (Short hair: tall hair counts too, hair_fit_test.dart.)
     final spec = keiDesign
         .copyWith(
+          hair: 'buzzCut',
           proportions: const Proportions(
             height: Proportions.max,
             legs: Proportions.max,
@@ -350,7 +352,7 @@ void main() {
     final cushion = parts[seat.cushion]!, back = parts[seat.back]!;
     final home = cushion.position.clone(), homeBack = back.position.clone();
     final pose = seatCharacter(who, car, seat);
-    expect(pose.fit.fits, isTrue);
+    expect(pose.fit.fits, isTrue, reason: pose.fit.why);
     expect(pose.fit.drop, greaterThan(0));
     expect(car.root.children, contains(who.root));
     expect(cushion.position.y, closeTo(home.y - pose.fit.drop, 1e-9));

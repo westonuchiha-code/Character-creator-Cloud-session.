@@ -16,7 +16,13 @@ library;
 import 'dart:math' as math;
 
 import 'package:character_kit/facet.dart'
-    show FacetCharacter, FacetSpec, facetBindJoints, facetJoints;
+    show
+        FacetCharacter,
+        FacetModel,
+        FacetSpec,
+        FJ,
+        facetBindJoints,
+        facetJoints;
 import 'package:engine3d/engine3d.dart';
 
 import 'model.dart';
@@ -40,10 +46,15 @@ class Sitter {
     required this.hand,
     required this.legX,
     required this.foot,
+    this.headwear = const [],
   });
 
-  /// A Character Creator person's.
-  factory Sitter.of(FacetSpec s) => Sitter(
+  /// A Character Creator person's. [headwear]: the shape of their head
+  /// with its hair or hat ([headwearProfile]); none if not given.
+  factory Sitter.of(
+    FacetSpec s, {
+    List<(double, double)> headwear = const [],
+  }) => Sitter(
     height: s.height,
     hipsY: s.hipsY,
     legTopY: s.legTopY,
@@ -57,6 +68,7 @@ class Sitter {
     hand: s.handLen,
     legX: s.legX,
     foot: s.footLen,
+    headwear: headwear,
   );
 
   /// A person [height] tall with the base body's proportions.
@@ -79,6 +91,14 @@ class Sitter {
   final double height, hipsY, legTopY, kneeY, ankleY, neckY;
   final double shoulderY, shoulderX, upperArm, foreArm, hand, legX, foot;
 
+  /// The head with its hair (or hat), standing, seen from the side: how
+  /// high it reaches over the top of the head (metres; below 0 under
+  /// it) at each distance ahead of the neck (behind: below 0).
+  final List<(double ahead, double up)> headwear;
+
+  /// How far the hair (or hat) stands over the head.
+  double get hairOver => headwear.fold(0.0, (m, e) => math.max(m, e.$2));
+
   double get thigh => legTopY - kneeY;
   double get shin => kneeY - ankleY;
   double get leg => thigh + shin;
@@ -92,6 +112,33 @@ class Sitter {
 
 /// The least a head clears the roof lining.
 const headClearance = 0.02;
+
+/// The least hair (or a hat) clears it: hair may come nearer than the
+/// head, so short hair sits as if there were none.
+const hairClearance = 0.005;
+
+/// How far [p] sitting with the hip joint at [hipX], [hipY] and the back
+/// leaning [lean] is too high for the roof lining of [c] (0 or less:
+/// clear): the top of the head under the roof, every part of the hair
+/// (or hat) under the roof over it, its back slope included.
+double _overRoof(
+  Sitter p,
+  CabinMount c,
+  double hipX,
+  double hipY,
+  double lean,
+) {
+  final top = _headTop(p, hipY, lean);
+  final neckX = hipX - (p.neckY - p.hipsY) * math.sin(lean);
+  var over = top + headClearance - c.headroomY;
+  for (final (ahead, up) in p.headwear) {
+    over = math.max(
+      over,
+      top + up + hairClearance - c.headroomAt(neckX + ahead),
+    );
+  }
+  return over;
+}
 
 /// How far a front seat slides on its rails: forward, back, and back
 /// when a cage's hoop stands behind it.
@@ -107,6 +154,8 @@ class SeatFit {
     required this.slide,
     required this.hip,
     required this.headTop,
+    required this.top,
+    required this.overRoof,
     required this.roof,
     required this.reaches,
     required this.grips,
@@ -121,9 +170,14 @@ class SeatFit {
   /// upright where a driver sits up to reach the wheel.
   final double lean;
 
-  /// The sitter's hip joint, and the top of their head.
+  /// The sitter's hip joint, the top of their head, and the top of
+  /// their hair (or hat) over it.
   final Vector3 hip;
-  final double headTop;
+  final double headTop, top;
+
+  /// How far the head or the hair is too high for the roof lining (0 or
+  /// less: clear).
+  final double overRoof;
 
   /// The roof lining over them.
   final double roof;
@@ -132,8 +186,8 @@ class SeatFit {
   /// for a passenger).
   final bool reaches, grips;
 
-  /// The head clears the roof.
-  bool get headroom => headTop + headClearance <= roof + 1e-9;
+  /// The head, hair and all, clears the roof.
+  bool get headroom => overRoof <= 1e-9;
 
   bool get fits => headroom && reaches && grips;
 
@@ -142,7 +196,7 @@ class SeatFit {
       ? null
       : [
           if (!headroom)
-            'the head is ${((headTop + headClearance - roof) * 1000).round()} '
+            'the head is ${(overRoof * 1000).round()} '
                 'mm too high for the roof',
           if (!reaches) 'the feet do not reach the pedals',
           if (!grips) 'the hands do not reach the wheel',
@@ -236,18 +290,24 @@ SeatFit fitSeat(CabinMount c, InteriorSpec s, CarSeat seat, Sitter p) {
       var l = recline;
       while (armGap(slide, base - drop, l) > most &&
           l > 0 &&
-          _headTop(p, base - drop, math.max(0, l - 0.01)) + headClearance <=
-              c.headroomY + 1e-9) {
+          _overRoof(
+                p,
+                c,
+                seat.hip.x + slide,
+                base - drop,
+                math.max(0, l - 0.01),
+              ) <=
+              1e-9) {
         l = math.max(0, l - 0.01);
       }
       grips = armGap(slide, base - drop, l) <= most;
       return l;
     };
   }
-  // Down, then back, until the head clears the roof.
+  // Down, then back, until the head (and the hair) clears the roof.
   var drop = 0.0, recline = seat.recline;
   bool clear() =>
-      _headTop(p, base - drop, recline) + headClearance <= c.headroomY + 1e-9;
+      _overRoof(p, c, seat.hip.x + slide, base - drop, recline) <= 1e-9;
   while (!clear() && drop + 1e-9 < seat.maxDrop) {
     drop = math.min(seat.maxDrop, drop + 0.005);
   }
@@ -263,6 +323,8 @@ SeatFit fitSeat(CabinMount c, InteriorSpec s, CarSeat seat, Sitter p) {
     slide: slide,
     hip: Vector3(seat.hip.x + slide, base - drop, seat.hip.z),
     headTop: _headTop(p, base - drop, lean),
+    top: _headTop(p, base - drop, lean) + p.hairOver,
+    overRoof: _overRoof(p, c, seat.hip.x + slide, base - drop, lean),
     roof: c.headroomY,
     reaches: reaches,
     grips: grips,
@@ -423,9 +485,10 @@ SeatedPose seatedPose(
   CarModel car,
   CarSeat seat, {
   SeatFit? fit,
+  List<(double, double)> headwear = const [],
 }) {
   final c = car.mounts.cabin, lift = car.lift;
-  final p = Sitter.of(spec);
+  final p = Sitter.of(spec, headwear: headwear);
   // (The model's seats stand at the ride height; the cabin mount does
   // not.)
   final asBuilt = seat.copyWith(
@@ -637,11 +700,45 @@ SeatedPose seatedPose(
   });
 }
 
+/// [m]'s head with its hair (or hat), standing, seen from the side, for
+/// [Sitter.headwear]: in 2 cm steps ahead of the neck (behind: below 0),
+/// how far over the top of the head it reaches there. Measured on the
+/// model's own corners, those that move with the head.
+List<(double, double)> headwearProfile(FacetModel m) {
+  const step = 0.02;
+  final neck = facetBindJoints(m.spec)['neck']!;
+  final height = m.spec.height;
+  final most = <int, double>{};
+  for (final part in m.parts.values) {
+    final pos = part.mesh.positions, j = part.joints, w = part.weights;
+    for (var v = 0; v < part.mesh.vertexCount; v++) {
+      var head = 0.0;
+      for (var k = 0; k < 4; k++) {
+        if (j[v * 4 + k] == FJ.head) head += w[v * 4 + k];
+      }
+      if (head < 0.5) continue;
+      final at = ((pos[v * 3 + 2] - neck.z) / step).round();
+      final up = pos[v * 3 + 1] - height;
+      if (up > (most[at] ?? double.negativeInfinity)) most[at] = up;
+    }
+  }
+  final keys = most.keys.toList()..sort();
+  return [
+    for (final k in keys)
+      if (most[k]! > -0.15) (k * step, most[k]!),
+  ];
+}
+
 /// [who] sat in [seat] of [car]: the seat is set for them
 /// (`Car.setSeat`) and they are put in the car's scene. Returns how
 /// they sit.
 SeatedPose seatCharacter(FacetCharacter who, Car car, CarSeat seat) {
-  final pose = seatedPose(who.model.spec, car.model, seat);
+  final pose = seatedPose(
+    who.model.spec,
+    car.model,
+    seat,
+    headwear: headwearProfile(who.model),
+  );
   car.setSeat(
     seat,
     drop: pose.fit.drop,
