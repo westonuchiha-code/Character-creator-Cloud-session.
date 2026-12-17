@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-17: Drape floor API (setClothFloor) added by climb agent; car agent to call it in seatCharacter, then Coast Road v5. Climb agent reverted its wall-climb drape edits (made clothes worse); drape back to 393a7d2 + floor API.
 - 2026-12-17: Movie workaround audit: root-fixed = cover plane, layer depth, black block, hair. Open = road only in Clip Studio (step 7), hand-framed pillar shots + cars in recipes (gap 4), drape floor (in progress), PS1 coplanar specks (engine). Driver grip moved into car_kit seating (car agent). Listed in docs/export_gaps.md.
 - 2026-12-17: Owner rule written in CLAUDE.md: fix the root in the creator/engine, never a video-only shortcut.
 - 2026-12-17: Coast Road v4 sent (bcf738e): black block gone, no hair through roofs. New: Midnight's skirt drape falls through the car floor to the road (drape fixed floor y=0.003); climb agent adding a settable drape floor. Row-8 rear passengers were seat-rule rejects, not a flattening fault.
