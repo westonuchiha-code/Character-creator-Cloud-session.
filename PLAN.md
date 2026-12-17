@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-17: Sonnet fixed picker_test (glass twins hidden from Top page) and a real crash in row_panel pickCell (monster pick popping an empty grid stack) (f925c16).
 - 2026-12-17: Master list step 3 committed (3b865b6): Japanese manners moves (eshaku/keirei/saikeirei + folded, seizaBow, dogeza, shrineBow, gassho, nodSmall, aizuchi), 11 bases pass. Open: long coats/skirts/tassets through the floor when kneeling (character_kit garment change; old Kneel too). Checking new failures in picker_test (43 vs 40) and touch_test monsters rows.
 - 2026-12-17: Side project: Coast Road chase movie done (db72fb5, clip_studio drive.dart + tool/chase_movie_test.dart; Linux render works with no code change). v2 sent; open: Midnight's pillar covering her face, asked owner whether to fix.
 - 2026-12-17: Armour glass committed (f868bb5): 'Made of' row (glass tints) on breastplates, half plate, steel tassets, sallet; 305 clashes. Open: wear_test 'Finish row only where it shows' now also lists batch-1 steel armour (plus older coat_long/shirts/shoes); 'first colourway' list stale; waist_gap crop piece not re-checked. Master list step 2 (equip + armour batch 1) built; armour batch 2 waits for owner photos.
