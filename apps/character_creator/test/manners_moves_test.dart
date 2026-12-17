@@ -163,6 +163,12 @@ class _Body {
   }
 }
 
+/// The bodies whose arms cannot reach under their forehead in dogeza, so
+/// it bows shallower (a big head on short arms); the rest put the
+/// forehead down.
+bool _shallow(String name) =>
+    name.startsWith('Mini') || name.startsWith('Extreme sliders, short');
+
 /// The parts that are hanging cloth through and through.
 const _hangingParts = {'skirt', 'tail', 'shade', 'clear:bottom'};
 
@@ -280,6 +286,75 @@ void main() {
     expect(actions.where((m) => mannerIds.contains(m.id)), isEmpty);
   });
 
+  // What a game gets: dogeza as baked into the exported .glb, played on
+  // the export's own skin: the forehead down (or, on a big head on short
+  // arms, bowed low and clear of it), nothing through the floor.
+  for (final (name, design) in equipBases) {
+    test('$name: dogeza in the export keeps to the floor', () async {
+      final model = FacetModel.build(design.toSpec(), FacetLook.ps1);
+      final rig = facetRig(model, skinned: true);
+      final s = model.spec.hipsY / FacetCharacter.liftRef;
+      final clip = bakeGlbClip('dogeza', rig, use: gameClips['dogeza']);
+      // (held, the forehead down: from 2.1 to 4.2 s)
+      var headLow = double.infinity, headHigh = -double.infinity;
+      var lowest = double.infinity;
+      for (var k = 0; k < clip.times.length; k++) {
+        final t = clip.times[k];
+        for (final e in clip.rotations.entries) {
+          final r = e.value;
+          rig.joints[e.key]!.rotation = Quaternion(
+            r[k * 4],
+            r[k * 4 + 1],
+            r[k * 4 + 2],
+            r[k * 4 + 3],
+          );
+        }
+        rig.joints['hips']!.position = Vector3(
+          clip.hips[k * 3],
+          clip.hips[k * 3 + 1],
+          clip.hips[k * 3 + 2],
+        );
+        updateSkins(rig.root);
+        for (final n in rig.root.children) {
+          final skin = n.skin, p = n.mesh?.positions;
+          if (skin == null || p == null) continue;
+          final head =
+              n.name == 'skin:head' ||
+              n.name == 'skin:hair' ||
+              n.name == 'skin:hat' ||
+              n.name == 'skin:skull';
+          for (var v = 0; v * 3 < p.length; v++) {
+            final y = p[v * 3 + 1];
+            // (a thick sleeve on the floor squashes a little)
+            var main = 0;
+            for (var j = 1; j < 4; j++) {
+              if (skin.weights[v * 4 + j] > skin.weights[v * 4 + main]) {
+                main = j;
+              }
+            }
+            final joint = skin.joints[skin.jointIndices[v * 4 + main]].name;
+            if (!joint.startsWith('lowerArm')) lowest = math.min(lowest, y);
+            if (head && t > 2.3 && t < 4.0) {
+              headLow = math.min(headLow, y);
+              headHigh = math.max(headHigh, y);
+            }
+          }
+        }
+      }
+      String cm(double v) => (v * 100).toStringAsFixed(1);
+      final why =
+          '$name: lowest ${cm(lowest)}, head ${cm(headLow)} cm up, '
+          'size $s';
+      expect(lowest, greaterThan(-0.012 * s), reason: why);
+      if (_shallow(name)) {
+        expect(headLow, greaterThan(0.04 * s), reason: why);
+      } else {
+        expect(headLow, lessThan(0.09 * s), reason: why);
+        expect(headLow, greaterThan(-0.012 * s), reason: why);
+      }
+    });
+  }
+
   for (final (name, design) in [...equipBases, ..._clothed()]) {
     test('$name: the manners moves keep to the floor', () async {
       final b = await _Body.of(design);
@@ -302,6 +377,7 @@ void main() {
         var forearms = double.infinity;
         var headDown = -double.infinity, shinUp = -double.infinity;
         var footUp = -double.infinity, off = 0.0, handTop = -1.0;
+        var headLow = double.infinity, hipsUp = -double.infinity;
         final n = (m.duration * 30).round();
         for (var k = 0; k <= n; k++) {
           final t = math.min(m.duration - 1e-4, k / 30);
@@ -322,6 +398,8 @@ void main() {
           }
           if (forehead != null && _at(forehead, t) >= 1) {
             headDown = math.max(headDown, b.low(_head));
+            headLow = math.min(headLow, b.low(_head));
+            hipsUp = math.max(hipsUp, b.joint('hips').y);
           }
           if (seiza && (id != 'kneel' || t > 1.1)) {
             shinUp = math.max(shinUp, b.low(_shin));
@@ -353,13 +431,22 @@ void main() {
         if (floor != null) {
           check(handDown >= -0.006 * s && handDown <= 0.012 * s, '$id hands');
         }
-        if (forehead != null) {
+        if (forehead != null && !_shallow(name)) {
           // (on the floor, or resting on the backs of the hands)
           check(
             headDown >= -0.008 * s &&
                 headDown <= math.max(0.025 * s, handTop + 0.015 * s),
             '$id forehead',
           );
+        } else if (forehead != null) {
+          // A big head on short arms: the shallower bow, the head bowed low
+          // (below the hips) and clear of the floor.
+          report.writeln(
+            '  shallower: head ${cm(headLow)}..${cm(headDown)} over the '
+            'floor, hips ${cm(hipsUp)}',
+          );
+          check(headLow > 0.04 * s, '$id head off the floor');
+          check(headDown < hipsUp, '$id head bowed low');
         }
         if (seiza) {
           check(shinUp < 0.03 * s, '$id shins');

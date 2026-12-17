@@ -421,10 +421,21 @@ void placeHands(
     _palms(root, joints, clip, count, toRest, k);
   } else if (floorHands[id] case final k?) {
     _kneelOnFloor(root, joints, clip, count);
-    final head = foreheadDown[id];
+    var head = foreheadDown[id];
     if (head != null) {
+      final before = [
+        for (final c in clip.channels) Float32List.fromList(c.values),
+      ];
       _foreheadDown(root, joints, clip, count, toRest, head);
-      _dogezaReach(root, joints, clip, count, toRest, head);
+      if (!_dogezaReach(root, joints, clip, count, toRest, head)) {
+        // A body whose arms cannot reach under its forehead (a big head
+        // on short arms): a shallower bow, the hands flat on the floor
+        // before the knees and the head bowed low, off the floor.
+        for (final (i, c) in clip.channels.indexed) {
+          c.values.setAll(0, before[i]);
+        }
+        head = null;
+      }
     }
     if (thighHands[id] case final t?) {
       _onThighs(root, joints, clip, count, toRest, t);
@@ -439,7 +450,17 @@ void placeHands(
       byHead: head?.firstWhere((e) => e.$2 >= 1).$1,
     );
     // (where the back went on down for short arms, the head stays up)
-    if (head == null) _headClear(root, joints, clip, count, toRest);
+    if (head == null) {
+      // (a shallower dogeza keeps it clearly up)
+      _headClear(
+        root,
+        joints,
+        clip,
+        count,
+        toRest,
+        above: foreheadDown.containsKey(id) ? 0.06 : 0.01,
+      );
+    }
   } else if (thighHands[id] case final t?) {
     _kneelOnFloor(root, joints, clip, count);
     _onThighs(root, joints, clip, count, toRest, t);
@@ -1894,8 +1915,9 @@ void _onThighs(
 /// rest just over their backs. Where the arms do not reach under it (a
 /// big head comes down far ahead of short arms) the hands go as far as
 /// they reach and the forehead stays on the floor beyond them; [weight]
-/// (time, 0 to 1): how far the forehead is down.
-void _dogezaReach(
+/// (time, 0 to 1): how far the forehead is down. False where, held, the
+/// arms do not reach under it.
+bool _dogezaReach(
   Node root,
   Map<String, Node> joints,
   AnimationClip clip,
@@ -1905,12 +1927,14 @@ void _dogezaReach(
 ) {
   final neck = joints['neck'], head = joints['head'];
   final left = _Arm.of('L', joints, clip), right = _Arm.of('R', joints, clip);
-  if (neck == null || head == null || left == null || right == null) return;
+  if (neck == null || head == null || left == null || right == null) {
+    return true;
+  }
   Channel? cn;
   for (final c in clip.channels) {
     if (c.target == neck && c.path == AnimPath.rotation) cn = c;
   }
-  if (cn == null) return;
+  if (cn == null) return true;
   toRest();
   final rest = _worlds(root);
   left.measure(rest);
@@ -1920,7 +1944,7 @@ void _dogezaReach(
   final headSkin = [
     for (final p in _skinOf(root, head)) back.transformed3(p.clone()),
   ];
-  if (headSkin.length < 8) return;
+  if (headSkin.length < 8) return true;
   final (long, _, hand) = _handShape(root, left, rest, size);
   // How thick a hand lies flat (its x is then up): the forehead rests a
   // little over that.
@@ -1959,12 +1983,16 @@ void _dogezaReach(
     return true;
   }
 
+  var short = false;
   for (var i = 0; i < count && i < cn.times.length; i++) {
     final t = cn.times[i];
     final e = _eased(weight, t);
     if (e <= 0) continue;
     clip.apply(t);
-    if (!reaches()) continue;
+    if (!reaches()) {
+      if (e >= 1) short = true;
+      continue;
+    }
     final qn = neck.rotation.clone();
     double at(double deg) {
       neck.rotation =
@@ -1992,18 +2020,21 @@ void _dogezaReach(
           ..normalize();
     cn.values.setAll(i * 4, [q.x, q.y, q.z, q.w]);
   }
+  return !short;
 }
 
 /// A kneeling bow that is not meant to touch the floor with the head:
 /// where the head (hat, hair and all, as the stage draws them) would go
-/// down to it, the neck lifts it clear (up to 40 degrees).
+/// down to it, the neck lifts it clear (up to 40 degrees), [above] (of
+/// the figure's size) over it.
 void _headClear(
   Node root,
   Map<String, Node> joints,
   AnimationClip clip,
   int count,
-  void Function() toRest,
-) {
+  void Function() toRest, {
+  double above = 0.01,
+}) {
   final neck = joints['neck'], head = joints['head'];
   if (neck == null || head == null) return;
   Channel? cn;
@@ -2052,7 +2083,7 @@ void _headClear(
     return low;
   }
 
-  final clear = 0.01 * size;
+  final clear = above * size;
   for (var i = 0; i < count && i < cn.times.length; i++) {
     clip.apply(cn.times[i]);
     if (lowest() >= clear) continue;

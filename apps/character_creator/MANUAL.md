@@ -509,9 +509,11 @@ character: they only change how it is shown.*
   and the tops of the feet flat on the floor, sitting on the heels,
   upright, the hands resting on the thighs. In dogeza the hands lie flat
   in a little triangle under the forehead, which comes down onto them;
-  on a body whose arms are too short for that (Mini, the shortest
-  sliders) the hands go where the arms reach and the forehead goes to
-  the floor beyond them. They fit every build and size: short arms bow a
+  on a body whose arms cannot reach under its forehead (a big head on
+  short arms: Mini, the shortest sliders; measured on the body itself)
+  dogeza is a shallower bow: the hands flat on the floor before the
+  knees, the head bowed low and clear of the floor. The export carries
+  the same. They fit every build and size: short arms bow a
   little deeper to reach the floor, and a big head or hat is kept off it.
   On the stage, trousers bend round the knee, and a long coat's skirts,
   a long skirt and tassets drape over the legs and lie on the floor
