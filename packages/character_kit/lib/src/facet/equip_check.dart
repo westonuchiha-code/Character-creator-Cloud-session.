@@ -51,12 +51,14 @@ int _placeKey(double x, double y, double z) =>
 /// [indices]) are at an open edge of it (a hem, a cuff, a collar, an
 /// open front): next to an edge on one face only, or where the surface
 /// folds back on itself (a hem turned up inside), and the faces touching
-/// those (a hem's band is a row or two).
+/// those (a hem's band is a row or two), and any with a corner [within]
+/// metres of such an edge.
 Uint8List rimTriangles(
   Float32List positions,
   Float32List normals,
-  Uint32List indices,
-) {
+  Uint32List indices, {
+  double within = 0,
+}) {
   final n = indices.length ~/ 3;
   final rim = Uint8List(n);
   int at(int i) =>
@@ -97,6 +99,60 @@ Uint8List rimTriangles(
   for (final e in first.keys) {
     if (!shared.contains(e)) rim[first[e]!] = 1;
   }
+  // (Those within reach of the edge.)
+  if (within > 0) {
+    int cell(double v) => (v / within).floor();
+    final near = <int, List<int>>{}; // cell -> corners on an edge
+    for (var t = 0; t < n; t++) {
+      if (rim[t] == 0) continue;
+      for (var c = 0; c < 3; c++) {
+        final i = indices[t * 3 + c];
+        (near[_placeKey(
+                  cell(positions[i * 3]) * 0.0005,
+                  cell(positions[i * 3 + 1]) * 0.0005,
+                  cell(positions[i * 3 + 2]) * 0.0005,
+                )] ??=
+                [])
+            .add(i);
+      }
+    }
+    final add = <int>[];
+    for (var t = 0; t < n; t++) {
+      if (rim[t] == 1) continue;
+      var close = false;
+      for (var c = 0; c < 3 && !close; c++) {
+        final i = indices[t * 3 + c];
+        final x = positions[i * 3], y = positions[i * 3 + 1];
+        final z = positions[i * 3 + 2];
+        for (var dx = -1; dx <= 1 && !close; dx++) {
+          for (var dy = -1; dy <= 1 && !close; dy++) {
+            for (var dz = -1; dz <= 1 && !close; dz++) {
+              final list =
+                  near[_placeKey(
+                    (cell(x) + dx) * 0.0005,
+                    (cell(y) + dy) * 0.0005,
+                    (cell(z) + dz) * 0.0005,
+                  )];
+              if (list == null) continue;
+              for (final j in list) {
+                final ex = positions[j * 3] - x, ey = positions[j * 3 + 1] - y;
+                final ez = positions[j * 3 + 2] - z;
+                if (ex * ex + ey * ey + ez * ez <= within * within) {
+                  close = true;
+                  break;
+                }
+              }
+            }
+          }
+        }
+      }
+      if (close) add.add(t);
+    }
+    for (final t in add) {
+      rim[t] = 1;
+    }
+    return rim;
+  }
   // (And the faces touching those: a hem's band is a row or two.)
   final onRim = <int>{
     for (var t = 0; t < n; t++)
@@ -115,14 +171,16 @@ Uint8List rimTriangles(
 /// boxes and body parts.
 class PosedSurface {
   /// [positions] (posed, 3 a corner) of the triangles [indices] of a
-  /// mesh skinned with [joints]/[weights] (4 a corner).
+  /// mesh skinned with [joints]/[weights] (4 a corner). Its open edges
+  /// ([rim]) reach [rimWithin] metres in from them (0: a row or two).
   factory PosedSurface(
     Float32List positions,
     Float32List normals,
     Uint32List indices,
     Uint16List joints,
-    Float32List weights,
-  ) {
+    Float32List weights, {
+    double rimWithin = 0,
+  }) {
     final n = indices.length ~/ 3;
     final p = Float32List(n * 9);
     final joint = Uint8List(n);
@@ -160,7 +218,7 @@ class PosedSurface {
     }
     // (Its open edges: hems, cuffs, collars, an open front, where what
     // is under comes out from beneath it.)
-    final rim = rimTriangles(positions, normals, indices);
+    final rim = rimTriangles(positions, normals, indices, within: rimWithin);
     return PosedSurface._(p, nrm, joint, rim, box, grid);
   }
 
@@ -209,6 +267,7 @@ class PosedSurface {
     double cover = 0.1,
   }) {
     double? front, behind;
+    int? behindAt;
     final seen = <int>{};
     // (The cells the line passes through, from [reach] behind to [cover]
     // in front.)
@@ -234,11 +293,17 @@ class PosedSurface {
             -along <= reach &&
             (behind == null || -along < behind)) {
           behind = -along;
+          behindAt = t;
         }
       }
     }
+    lastHit = front != null ? null : behindAt;
     return front != null ? -front : behind;
   }
+
+  /// The triangle the last [outside] found [q] poking out past (null if
+  /// it was covered, or met nothing).
+  int? lastHit;
 
   /// How far along [dir] from [q] the line meets triangle [t] (a
   /// little past its edges counts, so a point does not slip between two

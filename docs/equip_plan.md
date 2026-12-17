@@ -213,6 +213,26 @@ with a review sheet to the owner.
    tops and coats (tails following the legs), the clear jacket.
 4. **The tricky ones** (medium): open and clear jackets, the two hem ends,
    tails and long coats, hats with hair.
+   Built (equip_pieces.dart): the clear jacket is its own piece (plastic
+   first, `clearTriangles`/`clearColor`, trim solid), worn open or zipped
+   over any top. Bottoms come in three ends (`hem`: `over` laid round a
+   standard trainer, `inside` tucked into a boot, `bare` for barefoot);
+   each shoe's `hem` says which it takes (`shoeHemEnd`: shoes whose top
+   is at or above 1.8 of the shin, on the Large frame, take `inside`: the
+   skate mid, work boot and platform high). Bottoms hide the underpants
+   zones whole (no boxer band above low shorts). Tops and open jackets
+   carry their hem's underside plate (`shadeTriangles`, the last
+   triangles, not cloth). Long tops' and coat tails' cloth below the hips
+   follows the thighs part of the way, as the coat skirt does. A hat that
+   presses the hair carries the hair as it sits under it (`hair`). The
+   let-out now also clears thin edges of what is under it (collars,
+   cuffs, shoulders). The check now counts open edges (2 cm band), the
+   neck and the thighs; the neck under a jacket is skipped for hoodies
+   (hood over or under the collar: owner's question, held), the hand for
+   tops' sleeves. Clashes: 207 pairs under the stricter check (7 of the
+   old 103 fixed); where skin still shows (puffer vest, hockey jersey in
+   kicks) it is a `(piece, 'body')` clash (`clashBody`). Sheets:
+   `equip_pieces_sheet_test.dart` SET=4, `equip_fit_sheet_test.dart`.
 5. **The export** (medium): Equip set in the Save page and Game pack,
    `equip.json`, EXPORTS.md section, contract test, MANUAL.md.
 6. **Game check** (small): load an equip set in Godot (the existing Godot

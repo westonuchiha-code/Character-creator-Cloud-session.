@@ -1,17 +1,19 @@
-// The poke-through check of the garment pieces (equip plan, build step
-// 3; character_kit's equip_check.dart): every garment on every body and
-// size, posed through the game's moves, against the skin it leaves
-// showing and against every piece of the layers under it. What comes
-// through must be a listed clash (`equipClashes`), and every listed
-// clash must still come through somewhere; no garment may let the skin
-// through.
+// The poke-through check of the garment pieces (equip plan, build steps
+// 3 and 4; character_kit's equip_check.dart): every garment (see-through
+// jackets too) on every body and size, posed through the game's moves,
+// against the bare body it leaves showing and against every piece of the
+// layers under it: necks, thighs and open edges (hems, cuffs, collars,
+// open fronts) included. What comes through must be a listed clash
+// (`equipClashes`; the bare body as `clashBody`), and every listed
+// clash must still come through somewhere.
 //
 // Coming through: in the everyday poses (standing, walking, running)
 // more than [everyday] (deepest, share of the points it covers, in one
 // pose); in the fighting and other big moves, more than [bigMoves] (a
-// deep bend may press a little through anything); three points at least. Where either
-// piece has an open edge (hems, cuffs, collars, an open front: where one
-// comes out from under the other) is left to the equip plan's step 4.
+// deep bend may press a little through anything); three points at least.
+// Within `openEdgeBand` of a garment's open edge what is under may come
+// out from beneath it; where a hood meets a jacket's collar is held
+// (`hoodParts`); a hand comes out of a sleeve through its end.
 //
 //   flutter test test/equip_fit_test.dart [--dart-define=OUT=dir]
 //   (OUT: a report of every garment and pair, deepest first, and the
@@ -96,6 +98,7 @@ void main() {
 
         for (final (i, g) in garments.indexed) {
           // The skin it leaves showing.
+          parts['${g.$1} | body'] = (g.$5.part.id, clashBody);
           note(
             '${g.$1} | body',
             fit.bodyThrough(i, surfaces[i], zonePoints),
@@ -107,7 +110,7 @@ void main() {
             final pair = '${g.$1} | ${u.$1}';
             parts[pair] = (g.$5.part.id, u.$5.part.id);
             final z = <String?, int>{};
-            note(pair, fit.through(i, surfaces[i], points[k], byZone: z), z);
+            note(pair, fit.through(i, k, surfaces[i], points[k], byZone: z), z);
           }
         }
       }
@@ -140,19 +143,11 @@ void main() {
     }
 
     // What comes through, by the parts' ids.
-    final bodyFails = [
-      for (final p in failing.keys)
-        if (p.endsWith('| body')) '$p (${failing[p]!.join(', ')})',
-    ];
-    final found = <(String, String)>{
-      for (final p in failing.keys)
-        if (!p.endsWith('| body')) parts[p]!,
-    };
+    final found = <(String, String)>{for (final p in failing.keys) parts[p]!};
     final listed = equipClashes.toSet();
     final unlisted = [
       for (final p in failing.keys)
-        if (!p.endsWith('| body') && !listed.contains(parts[p]))
-          '$p (${failing[p]!.join(', ')})',
+        if (!listed.contains(parts[p])) '$p (${failing[p]!.join(', ')})',
     ];
     final stale = [
       if (_only.isEmpty)
@@ -167,7 +162,6 @@ void main() {
       ..writeln('const equipClashes = <(String, String)>[')
       ..writeAll([for (final c in ids) "  ('${c.$1}', '${c.$2}'),\n"])
       ..writeln('];')
-      ..writeln('Skin through: $bodyFails')
       ..writeln('Not listed: $unlisted')
       ..writeln('Listed but no longer coming through: $stale');
     if (_out.isNotEmpty) {
@@ -176,7 +170,6 @@ void main() {
     }
     // ignore: avoid_print
     print('took ${sw.elapsed}; ${ids.length} clashes');
-    expect(bodyFails, isEmpty, reason: 'skin comes through');
     expect(unlisted, isEmpty, reason: 'pairs that come through, not listed');
     expect(
       stale,

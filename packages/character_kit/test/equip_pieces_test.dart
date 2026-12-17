@@ -175,6 +175,94 @@ void main() {
     expect(crop.hides, isNot(contains('upperArmTopL')));
   });
 
+  test('the tricky ones: see-through jackets, hem ends, hats, plates', () {
+    for (final (name, d) in bases) {
+      // A see-through jacket: its plastic first, then its trim; it
+      // hides nothing, worn as the top or over one, open or zipped.
+      for (final (slot, worn) in [
+        (pieceTop, d.copyWith(top: 'jacket_clear_vinyl')),
+        for (final open in [true, false])
+          (
+            pieceOuter,
+            d.copyWith(outer: 'jacket_clear_vinyl', outerOpen: open),
+          ),
+      ]) {
+        final p = equipPiece(worn, slot)!;
+        final why = 'clear $slot ${worn.outerOpen} on $name';
+        expect(problems(p), isEmpty, reason: why);
+        expect(p.clearTriangles, greaterThan(0), reason: why);
+        expect(
+          p.clearTriangles,
+          lessThan(p.mesh.mesh.triangleCount),
+          reason: why,
+        );
+        expect(p.hides, isEmpty, reason: why);
+      }
+      // Trousers in each end; tucked in, they stop inside the boot.
+      final jeans = d.copyWith(bottom: 'jeans_flared');
+      final lows = <String, double>{};
+      for (final end in pieceHemEnds) {
+        final p = equipPiece(jeans, pieceBottoms, hem: end)!;
+        expect(problems(p), isEmpty, reason: '$end on $name');
+        expect(p.hem, end);
+        var low = double.infinity;
+        for (var i = 1; i < p.mesh.mesh.positions.length; i += 3) {
+          low = low < p.mesh.mesh.positions[i] ? low : p.mesh.mesh.positions[i];
+        }
+        lows[end] = low;
+      }
+      expect(lows[hemInside], greaterThan(lows[hemOver]! + 0.01), reason: name);
+      expect(lows[hemInside], greaterThan(lows[hemBare]! + 0.01), reason: name);
+      // A hat that presses the hair brings the hair as it is under it.
+      final hat = d.copyWith(
+        accessories: {...d.accessories, PartSlot.head: 'hat_fedora_band'},
+      );
+      final h = equipPiece(hat, PartSlot.head.name)!;
+      expect(h.hair, isNotNull, reason: name);
+      expect(problems(h.hair!), isEmpty, reason: name);
+      // Bottoms take the underpants' zones whole: none shows round them.
+      final shorts = equipPiece(
+        d.copyWith(bottom: 'shorts_bike'),
+        pieceBottoms,
+      )!;
+      expect(
+        shorts.hides,
+        containsAll(['belly', 'hips', 'thighL', 'thighR']),
+        reason: name,
+      );
+    }
+    // Each shoe takes one end, on every body.
+    for (final (id, end) in const [
+      ('shoe_work_boot_timber', hemInside),
+      ('shoe_platform_hi_quilted', hemInside),
+      ('shoe_skate_mid', hemInside),
+      ('shoe_sneaker_white_chunky', hemOver),
+      ('shoe_heel_low', hemOver),
+      (barefootId, hemBare),
+    ]) {
+      for (final (name, d) in bases) {
+        expect(
+          shoeHemEnd(d.copyWith(shoes: id).toSpec()),
+          end,
+          reason: '$id on $name',
+        );
+      }
+      final p = equipPiece(keiDesign.copyWith(shoes: id), pieceFeet);
+      if (id != barefootId) expect(p!.hem, end);
+    }
+    // A top's hems have their dark undersides, as the creator's.
+    var plated = 0;
+    for (final top in FacetParts.fitting(PartSlot.top, keiDesign.body)) {
+      final d = keiDesign.copyWith(top: top.id);
+      final p = equipPiece(d, pieceTop);
+      if (p == null || (top as TopPart).isClear) continue;
+      final shade = FacetModel.build(d.toSpec(), FacetLook.ps1).parts['shade'];
+      expect(p.shadeTriangles, shade?.mesh.triangleCount ?? 0, reason: top.id);
+      if (p.shadeTriangles > 0) plated++;
+    }
+    expect(plated, greaterThan(0));
+  });
+
   test('the cast dressed in pieces', () {
     for (final d in castDesigns) {
       final pieces = equipPieces(d);

@@ -129,7 +129,7 @@ void main() {
         final s = fit.surface(i);
         final res = k < 0
             ? fit.bodyThrough(i, s, fit.zonePoints(), collect: hits)
-            : fit.through(i, s, fit.points(k), collect: hits);
+            : fit.through(i, k, s, fit.points(k), collect: hits);
         // The look: skin as it is, under blue, over light; hidden zones
         // and what the one over covers left out.
         final hidden = {for (final g in pick) ...g.$3};

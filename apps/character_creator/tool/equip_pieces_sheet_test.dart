@@ -7,6 +7,9 @@
 //
 //   flutter test --enable-impeller --enable-flutter-gpu \
 //     tool/equip_pieces_sheet_test.dart --dart-define=OUT=../../review/equip
+//   --dart-define=SET=4: the tricky ones (build step 4: see-through
+//   jackets open and zipped, low shorts, a hat over its hair, trousers
+//   into boots and over bare feet), as equip_pieces_tricky.png.
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -21,6 +24,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _out = String.fromEnvironment('OUT', defaultValue: '.');
+const _set = String.fromEnvironment('SET');
 
 const _bg = 0xFF3A3F47;
 const _gap = 8, _head = 70, _rowLabel = 150;
@@ -101,42 +105,54 @@ final _bases = <(String, String, Proportions, BodyTweaks)>[
 Future<List<Node>> _skinned(
   FacetCharacter c,
   FacetModel model,
-  List<(String, FacetMesh, Uint32List, int, int, bool, double)> meshes,
+  List<(String, FacetMesh, Uint32List, int, int, bool, double, int, int)>
+  meshes,
 ) async {
   final at = model.bindJoints;
   final ordered = [for (final n in facetJoints) c.joints[n]!];
   final inverse = [for (final n in facetJoints) Matrix4.translation(-at[n]!)];
   final out = <Node>[];
   final k = model.spec.head.height / 0.265;
-  for (final (name, fm, px, w, h, both, bias) in meshes) {
-    final mesh = Mesh(
-      positions: Float32List.fromList(fm.mesh.positions),
-      normals: Float32List.fromList(fm.mesh.normals),
-      uvs: fm.mesh.uvs,
-      indices: fm.mesh.indices,
-      colors: fm.mesh.colors,
-      sortOffsets: fm.mesh.sortOffsets,
-    );
-    out.add(
-      Node(
-          name: name,
-          mesh: mesh,
-          sortGroup: facetSortGroup,
-          depthBias: bias * k,
-          material: Surface(
-            texture: await imageFromArgb(px, w, h),
-            lit: false,
-            doubleSided: both,
+  for (final (name, fm, px, w, h, both, bias, clear, tint) in meshes) {
+    final texture = await imageFromArgb(px, w, h);
+    // (A see-through piece: its plastic, then its solid trim.)
+    for (final (from, to, seeThrough) in [
+      if (clear > 0) (0, clear, true),
+      (clear, fm.mesh.triangleCount, false),
+    ]) {
+      if (to <= from) continue;
+      final mesh = Mesh(
+        positions: Float32List.fromList(fm.mesh.positions),
+        normals: Float32List.fromList(fm.mesh.normals),
+        uvs: fm.mesh.uvs,
+        indices: Uint32List.sublistView(fm.mesh.indices, from * 3, to * 3),
+        colors: fm.mesh.colors,
+      );
+      out.add(
+        Node(
+            name: name,
+            mesh: mesh,
+            sortGroup: facetSortGroup,
+            depthBias: bias * k,
+            material: seeThrough
+                ? Surface(
+                    texture: texture,
+                    color: tint,
+                    lit: false,
+                    doubleSided: true,
+                    clear: clearLayerLook,
+                  )
+                : Surface(texture: texture, lit: false, doubleSided: both),
+          )
+          ..skin = Skin(
+            joints: ordered,
+            inverseBind: inverse,
+            jointIndices: fm.joints,
+            weights: fm.weights,
+            mesh: mesh,
           ),
-        )
-        ..skin = Skin(
-          joints: ordered,
-          inverseBind: inverse,
-          jointIndices: fm.joints,
-          weights: fm.weights,
-          mesh: mesh,
-        ),
-    );
+      );
+    }
   }
   return out;
 }
@@ -151,16 +167,22 @@ Future<(FacetCharacter, List<EquipPiece>)> _fromPieces(
   final spec = bare.toSpec();
   final model = FacetModel.build(spec, FacetLook.ps1);
   final c = await instantiateFacet(model);
+  // (Under a hat that presses the hair, its hair in place of the bare
+  // body's.)
+  final hatHair = [for (final p in pieces) ?p.hair];
   c.root.children.removeWhere(
-    (n) => n.name == 'skin:body' || n.name == 'skin:hem',
+    (n) =>
+        n.name == 'skin:body' ||
+        n.name == 'skin:hem' ||
+        (hatHair.isNotEmpty && n.name == 'skin:hair'),
   );
   final hidden = {for (final p in pieces) ...p.hides};
   final page = model.bodyPage, size = model.pageSize;
   for (final n in await _skinned(c, model, [
     for (final e in bareBodyZones(spec).entries)
       if (!hidden.contains(e.key))
-        ('zone:${e.key}', e.value, page, size, size, false, 0.0),
-    for (final p in pieces)
+        ('zone:${e.key}', e.value, page, size, size, false, 0.0, 0, 0),
+    for (final p in [...pieces, ...hatHair])
       (
         'piece:${p.slot}',
         p.mesh,
@@ -169,6 +191,8 @@ Future<(FacetCharacter, List<EquipPiece>)> _fromPieces(
         p.textureHeight,
         p.doubleSided,
         p.depthBias,
+        p.clearTriangles,
+        p.clearColor,
       ),
   ])) {
     c.root.add(n);
@@ -194,13 +218,29 @@ void main() {
   // zipped, long and short sleeves, crop tops, jeans, shorts, skirts,
   // socks of their own, shoes and boots, and accessories of every kind.
   CharacterDesign named(String n) => castDesigns.firstWhere((d) => d.name == n);
-  final outfits = <CharacterDesign>[
-    named('Cola'),
-    named('Root'),
-    named('Clem'),
-    named('Cherry'),
-    named('Cream').copyWith(outer: 'jacket_track_stripe', outerOpen: false),
-  ];
+  final outfits = _set == '4'
+      ? <CharacterDesign>[
+          named('Lima'),
+          named('Frost').copyWith(outerOpen: false),
+          named('Clem'),
+          named('Doc'),
+          named('Root').copyWith(
+            bottom: 'jeans_baggy_wide',
+            shoes: 'shoe_work_boot_timber',
+          ),
+          named('Cola').copyWith(bottom: 'jeans_flared', shoes: barefootId),
+        ]
+      : <CharacterDesign>[
+          named('Cola'),
+          named('Root'),
+          named('Clem'),
+          named('Cherry'),
+          named('Cream')
+              .copyWith(outer: 'jacket_track_stripe', outerOpen: false),
+        ];
+  final file = _set == '4'
+      ? 'equip_pieces_tricky.png'
+      : 'equip_pieces_vs_creator.png';
 
   testWidgets('garment pieces next to the creator', (t) async {
     await t.runAsync(() async {
@@ -321,10 +361,9 @@ void main() {
       final img = await pic.toImage(w, hh);
       final png = await img.toByteData(format: ui.ImageByteFormat.png);
       Directory(_out).createSync(recursive: true);
-      File('$_out/equip_pieces_vs_creator.png')
-          .writeAsBytesSync(png!.buffer.asUint8List());
+      File('$_out/$file').writeAsBytesSync(png!.buffer.asUint8List());
       // ignore: avoid_print
-      print('wrote $_out/equip_pieces_vs_creator.png');
+      print('wrote $_out/$file');
       r.dispose();
     });
   });

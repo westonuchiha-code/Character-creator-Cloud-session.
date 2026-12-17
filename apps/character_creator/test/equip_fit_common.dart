@@ -110,7 +110,7 @@ List<FitPiece> fitGarments(CharacterDesign d) {
 
   for (final top in FacetParts.fitting(PartSlot.top, d.body)) {
     add('top ${top.id}', equipPiece(d.copyWith(top: top.id), pieceTop));
-    if ((top as TopPart).isOuter && !top.isClear) {
+    if ((top as TopPart).isOuter) {
       for (final open in [true, false]) {
         add(
           'jacket ${top.id}${open ? ' (open)' : ''}',
@@ -144,21 +144,20 @@ void poseRig(Character rig, String? id, double at) {
     ..update(0);
 }
 
-/// What the check leaves to the equip plan's step 4 (the tricky ones)
-/// under garment [g]: the neck, where collars, necklines and hoods meet;
-/// under a top or a jacket, the thighs, that a long hem or a coat's
-/// tails do not follow yet (a top's tail front follows the hips); under
-/// a see-through jacket (cut zipped for now), everything.
-Set<String>? leftToStep4(FitPiece g) {
-  if (g.$5.part case TopPart(isClear: true)) return null;
-  return {
-    'neck',
-    if (g.$5.slot == pieceTop || g.$5.slot == pieceOuter) ...[
-      'thighL',
-      'thighR',
-    ],
-  };
-}
+/// Garments with a hood: whether a hood goes over or under a jacket's
+/// collar is the owner's to say (held), so where it meets the collar
+/// (the neck) is not checked under a jacket.
+const hoodParts = {
+  'hoodie_two_tone',
+  'hoodie_pullover_kangaroo',
+  'top_crop_hoodie',
+  'jacket_windbreaker_colourblock',
+};
+
+/// How far (metres) in from a garment's open edges (hems, cuffs,
+/// collars, an open front) what is under it may come out from beneath
+/// it.
+const openEdgeBand = 0.02;
 
 /// A base's rig with its bare body's zones and [garments] skinned on it,
 /// to pose and look through.
@@ -172,19 +171,7 @@ class FitScene {
     inverse = [for (final n in facetJoints) Matrix4.translation(-at[n]!)];
     zones = bareBodyZones(model.spec);
     zoneNodes = {for (final e in zones.entries) e.key: skinned(e.value)};
-    zoneRims = {
-      for (final e in zones.entries)
-        e.key: rimTriangles(
-          e.value.mesh.positions,
-          e.value.mesh.normals,
-          e.value.mesh.indices,
-        ),
-    };
     nodes = [for (final g in garments) skinned(g.$4)];
-    rims = [
-      for (final g in garments)
-        rimTriangles(g.$4.mesh.positions, g.$4.mesh.normals, g.$4.mesh.indices),
-    ];
   }
 
   final List<FitPiece> garments;
@@ -195,13 +182,7 @@ class FitScene {
   late final Map<String, FacetMesh> zones;
   late final Map<String, Node> zoneNodes;
 
-  /// Each zone's triangles at its edges (where it meets the zone next to
-  /// it: a wrist, an ankle, a garment's hem over it).
-  late final Map<String, Uint8List> zoneRims;
   late final List<Node> nodes;
-
-  /// Each garment's triangles at its open edges (`rimTriangles`).
-  late final List<Uint8List> rims;
 
   /// [fm] skinned on the rig (a node of its own under its root).
   Node skinned(FacetMesh fm) {
@@ -234,26 +215,31 @@ class FitScene {
   PosedSurface surface(int i) => PosedSurface(
     nodes[i].mesh!.positions,
     nodes[i].mesh!.normals,
-    garments[i].$4.mesh.indices,
+    // (Not the plates across its hems: no cloth.)
+    Uint32List.sublistView(
+      garments[i].$4.mesh.indices,
+      0,
+      (garments[i].$4.mesh.triangleCount - garments[i].$5.shadeTriangles) * 3,
+    ),
     garments[i].$4.joints,
     garments[i].$4.weights,
+    rimWithin: openEdgeBand,
   );
 
-  /// Garment [i]'s points as posed now, but at its open edges (a hem,
-  /// a cuff, a collar coming out from under what is over it: the equip
-  /// plan's step 4).
+  /// Garment [i]'s points as posed now (its cloth: not the plates
+  /// across its hems).
   PosedPoints points(int i) => PosedPoints(
     nodes[i].mesh!.positions,
     garments[i].$4.joints,
     garments[i].$4.weights,
     nodes[i].mesh!.normals,
-    only: (c) => rims[i][c ~/ 3] == 0,
+    only: (c) =>
+        c ~/ 3 <
+        garments[i].$4.mesh.triangleCount - garments[i].$5.shadeTriangles,
     zoneOf: (c) => garments[i].$5.triangleZones[c ~/ 3],
   );
 
-  /// The bare body's zones' points as posed now, but at their edges
-  /// (skin coming out from under a hem or a cuff: the equip plan's step
-  /// 4).
+  /// The bare body's zones' points as posed now.
   Map<String, PosedPoints> zonePoints() => {
     for (final e in zones.entries)
       e.key: PosedPoints(
@@ -261,7 +247,6 @@ class FitScene {
         e.value.joints,
         e.value.weights,
         zoneNodes[e.key]!.mesh!.normals,
-        only: (c) => zoneRims[e.key]![c ~/ 3] == 0,
       ),
   };
 
@@ -274,30 +259,36 @@ class FitScene {
     List<Vector3>? collect,
   }) {
     var r = PokeResult.none;
+    // (Out of a sleeve the hand comes, through the end it closes with.)
+    final sleeved = garments[i].$5.slot != pieceBottoms;
     for (final e in zp.entries) {
-      final step4 = leftToStep4(garments[i]);
-      if (step4 == null) return PokeResult.none;
-      if (garments[i].$3.contains(e.key) || step4.contains(e.key)) continue;
+      if (garments[i].$3.contains(e.key)) continue;
+      if (sleeved && e.key.startsWith('hand')) continue;
       r += pokeThrough(s, e.value, collect: collect);
     }
     return r;
   }
 
-  /// How garment [k] (under) comes through garment [i].
+  /// How garment [k] ([under]: its points) comes through garment [i]
+  /// (not where [i] covers all over: hidden there; nor a hood at a
+  /// jacket's collar: [hoodParts]).
   PokeResult through(
     int i,
+    int k,
     PosedSurface s,
     PosedPoints under, {
     List<Vector3>? collect,
     Map<String?, int>? byZone,
-  }) => switch (leftToStep4(garments[i])) {
-    null => PokeResult.none,
-    final step4 => pokeThrough(
-      s,
-      under,
-      skip: {...garments[i].$5.covers, ...step4},
-      collect: collect,
-      byZone: byZone,
-    ),
-  };
+  }) => pokeThrough(
+    s,
+    under,
+    skip: {
+      ...garments[i].$5.covers,
+      if (garments[i].$5.slot == pieceOuter &&
+          hoodParts.contains(garments[k].$5.part.id))
+        'neck',
+    },
+    collect: collect,
+    byZone: byZone,
+  );
 }
