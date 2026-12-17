@@ -491,7 +491,8 @@ Then one category per part:
     cartridge's glass slid down between two ears on the battery). These
     hold their own oil: the Cartridge's **Glass** and **Fill** set the
     window's or pod's colour and level, and extra **Slots** add nothing to
-    the model (a game still reads them).
+    the model (a game still reads them). They are held by the bottom end,
+    the body and mouthpiece rising out of the fist.
   - Cartridges include a **Clearomiser** (a long tinted bottle with a metal
     band), a **Bubble-glass sub-ohm** (fat glass, a knurled airflow ring
     with slots), a **Rebuildable (coil deck)** (posts, a copper coil and
@@ -503,14 +504,17 @@ Then one category per part:
     wood is wood, knurled metal takes the Metal colour and ceramic is
     bone; the Material row still changes them. **Finish** on any
     mouthpiece: Plain, **Rainbow anodised** or **Resin swirl** (the
-    Second and Jewel colours swirled with dark streaks).
+    Second and Jewel colours in rounded pours, with dark edges and
+    darker smoky streaks). Rainbow anodised flows blue, violet, gold and
+    green round the part.
   - **Fade** (Body, Finish): the Main colour at the bottom fading to the
     Second at the top.
   - Ready-made: **Gold pill**, **Fade tower**, **White stick** and
     **Pastel pod**, each with four bold colourways (Black and gold, Lime to
-    pink, Pastel, White and lemon, Grape soda, Cherry orange).
+    pink, Pastel, White and lemon, Grape soda, Cherry orange). They come at
+    140% size, so they read clearly in a character's hand.
   - A wand has a limit of triangles: a heavy mix is built a little plainer
-    to fit (a fancy mouthpiece finish then shows in bigger patches).
+    to fit (a fancy mouthpiece finish then shows in broader bands).
   - Review sheets: `flutter test tool/vape_parts_sheet_test.dart
     --dart-define=OUT=<dir>` (the new parts, and held by every body type).
 
