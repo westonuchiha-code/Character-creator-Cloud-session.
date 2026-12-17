@@ -11,6 +11,7 @@ import 'package:car_kit/car_kit.dart' show Beam, CarLights, CarPose;
 
 import 'poster_ads.dart';
 import 'poster_design.dart';
+import 'poster_food.dart';
 import 'poster_paint.dart';
 import 'poster_shoot.dart';
 import 'poster_spell.dart';
@@ -26,6 +27,7 @@ class PosterArt {
     this.picture,
     this.products = const [],
     this.spell,
+    this.dishes = const [],
   }) : theme = posterTheme(design.theme);
 
   final PosterDesign design;
@@ -43,6 +45,9 @@ class PosterArt {
 
   /// The spell's pictures (an ad with a spell chosen).
   final SpellShot? spell;
+
+  /// The dishes (Room Creator food), as [LayoutPlan.dishes] asked.
+  final List<Cutout> dishes;
 
   /// A Locker picture or a backdrop, laid where the layout's own ground
   /// would be.
@@ -70,9 +75,13 @@ class LayoutPlan {
     this.carLit = false,
     this.carPose,
     this.products = const [],
+    this.dishes = const [],
   });
 
   final List<CastShot> cast;
+
+  /// The dishes' angles (one for each dish it can show).
+  final List<ShotView> dishes;
 
   /// The products' angles (one for each product it can show).
   final List<ShotView> products;
@@ -129,6 +138,9 @@ PosterPainter painterFor(PosterLayout l) => switch (l) {
   PosterLayout.adStudio => const AdStudio(),
   PosterLayout.adSpell => const AdSpell(),
   PosterLayout.adBreath => const AdBreath(),
+  PosterLayout.foodBurst => const FoodBurst(),
+  PosterLayout.foodTate => const FoodTate(),
+  PosterLayout.foodSet => const FoodSet(),
 };
 
 const _white = ui.Color(0xFFFFFFFF);

@@ -103,6 +103,11 @@ Future<ui.Image> renderPoster(
     for (var i = 0; i < plan.products.length && i < products.length; i++) {
       shots.add(await shootProduct(products[i], look, plan.products[i]));
     }
+    final dishes = <Cutout>[];
+    final served = d.shownDishes;
+    for (var i = 0; i < plan.dishes.length && i < served.length; i++) {
+      dishes.add(await shootDish(served[i], look, plan.dishes[i]));
+    }
     final cars = <Cutout>[];
     final designs = posterCars(d, s, plan.cars.length);
     for (var i = 0; i < plan.cars.length && i < designs.length; i++) {
@@ -128,7 +133,7 @@ Future<ui.Image> renderPoster(
         plan.rider!.view,
       );
     }
-    for (final c in [...cast, ...cars, ?rider, ...shots]) {
+    for (final c in [...cast, ...cars, ?rider, ...shots, ...dishes]) {
       owned.add(c.image);
     }
     final spell = products.isEmpty ? null : await shootSpell(d.spell);
@@ -151,6 +156,7 @@ Future<ui.Image> renderPoster(
       picture: picture,
       products: shots,
       spell: spell,
+      dishes: dishes,
     );
     // The photo, then its look.
     final pw = (photo.width * k).round(), ph = (photo.height * k).round();

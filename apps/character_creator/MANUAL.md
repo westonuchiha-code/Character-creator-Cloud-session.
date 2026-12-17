@@ -1159,13 +1159,15 @@ stepped with Back and Next.
 - **Layout**: Big title over a vehicle, Film poster, Photo card, City-pop
   print, Car magazine, Band photo, Square photo, Gig flyer, Cut-out burst,
   Painted duo, Walk-out, Skate magazine, One-colour gig, Ad: splash, Ad:
-  studio, Ad: spell, Ad: inhale / exhale.
-- **Ready-made** (the first row): the twelve example ads (below). Pick
+  studio, Ad: spell, Ad: inhale / exhale, Ad: dish on a burst, Ad: dish,
+  tall kana, Ad: set meal.
+- **Ready-made** (the first row): the 23 example ads (below). Pick
   one and the whole poster is set to it; change anything and save it like
   any poster.
 - **Colours**: a theme (Red and white, Orange and blue, Blue, Green, Pink and
   purple, Gold and brown, Lime and black, Ice and violet, Black and gold,
-  Pastel milk).
+  Ketchup and mustard, Teal and coral, Indigo and vermilion, Matcha and
+  plum, Pastel milk).
 - **Title** (you type it), **Kana** (spelt from the title, or none),
   **Year / issue**, **Tagline** lines.
 - **Who**: the characters on it (this character, Juno, Kei, Bo, or your
@@ -1232,6 +1234,51 @@ Asset Locker's Pictures). They are kept in
 `lib/src/posters/poster_presets.dart`; `flutter test
 tool/vape_ad_sheet_test.dart` and `tool/magic_ad_sheet_test.dart` make
 them all as PNGs (MODE=<id> for one).
+
+#### Food ads (restaurant posters, no restaurant names)
+
+The three food layouts sell a dish: one of the Room Creator's food
+models (Room Creator, Food), shown big and lit.
+
+- **Ad: dish on a burst**: a burger-shop poster. The dish over a
+  sunburst with halftone corners, the English name loud across the top,
+  the slogan on a ribbon, the price on a starburst, the kana huge along
+  the foot. With a drink picked: the drink in a ring beside the dish and
+  the set line on a dark bar along the foot.
+- **Ad: dish, tall kana**: a family-restaurant poster. A seigaiha wave
+  pattern and a sun disc behind the dish, the kana down the right side in
+  a column, the English name and the slogan (on a tab) top left, the
+  price in a red seal. Hot dishes (hamburg, set trays, miso, donburi,
+  ramen, soba in broth, the pan) have steam rising off them on a dark
+  ground. A drink sits by the seal with the set line over it.
+- **Ad: set meal**: a café or diner menu card. A checked tablecloth, a
+  scalloped awning band with the kana, the English name and the slogan,
+  the dish and the drink side by side with a plus between them, the
+  price on a hanging tag with the set line over it, the other lines in
+  boxes.
+
+What the rows mean on a food ad:
+
+- **Title**: the dish's English name. **Kana**: its Japanese name (type
+  it in katakana; left empty it is spelt from the title as romaji, which
+  suits "Ramen" but not an English name like "Hot Dog"). **Year / issue**: the price ("¥390").
+  **Tagline**: a slogan ("Melty and juicy", "Morning set").
+- **Line 1**: with a drink or side picked, the set ("ドリンクセット ¥590",
+  "ドリンクつき", "Miso soup included"); the other lines are small print.
+  With no drink, every line is small print.
+- **Dish**: any food model in any of its looks ("Burger: Hot dog").
+  **Drink or side**: the same choices, or **None**.
+- **Lettering**: the English name's font; the kana goes in a font that
+  draws it well (Comic, else Dialog, else Terminal). Words with ル or ゲ
+  do not read well in the pixel fonts (ル looks like ハ); type another
+  word for those.
+
+The eleven food ads (**Ready-made** row): Cheese Burger, Hot Dog, Fried
+Chicken and Tendon (burst); Bacon Egg Burger, Ramen, Curry Hamburg and
+Mori Soba (tall kana); Cheese Toast (a morning set), Egg Hamburg and
+Tonkatsu Set (set meal). Seven come with a drink or miso soup. `flutter
+test tool/food_ad_sheet_test.dart --enable-impeller --enable-flutter-gpu`
+makes them all as PNGs in review/food_ads (MODE=<id> for one).
 
 ---
 

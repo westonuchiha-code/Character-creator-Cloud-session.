@@ -1990,3 +1990,49 @@ class AdBreath extends PosterPainter {
     grain(c, posterRect, a.seed, amount: 0.5);
   }
 }
+
+// ------------------------------------------------- shared with food ads
+
+/// The brand lettered loud (see [_loudTitle]), for the food ads.
+double adLoudTitle(
+  ui.Canvas c,
+  PosterArt a,
+  double top,
+  List<ui.Color> fill, {
+  String own = 'comic',
+  double width = 500,
+  double maxDot = 26,
+  double cx = 300,
+  double turn = -0.07,
+  double? maxHeight,
+}) => _loudTitle(
+  c,
+  a,
+  top,
+  fill,
+  own: own,
+  width: width,
+  maxDot: maxDot,
+  cx: cx,
+  turn: turn,
+  maxHeight: maxHeight,
+);
+
+/// [text] on a tilted ribbon (see [_ribbon]), for the food ads.
+void adRibbon(
+  ui.Canvas c,
+  PosterArt a,
+  String text,
+  double cy, {
+  double cx = 300,
+  double width = 400,
+  double turn = -0.07,
+}) => _ribbon(c, a, text, cy, cx: cx, width: width, turn: turn);
+
+/// A starburst (see [_burstPath]), for the food ads.
+ui.Path adBurstPath(
+  ui.Offset o,
+  double r, {
+  int points = 18,
+  double turn = 0,
+}) => _burstPath(o, r, points: points, turn: turn);

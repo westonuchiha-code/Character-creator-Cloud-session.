@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:app_shell/app_shell.dart';
@@ -17,6 +19,7 @@ import 'package:character_creator/src/theme.dart';
 import 'package:character_kit/facet.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:room_kit/room_kit.dart' show foodLookNames, foodObjects;
 
 CharacterDesign _who(String ref) =>
     facetBaseDesigns.firstWhere((d) => d.name == ref, orElse: () => junoDesign);
@@ -208,11 +211,12 @@ void main() {
     }
   }, timeout: const Timeout(Duration(minutes: 3)));
 
-  // The twelve ready-made ads: each keeps through JSON, shows a product
-  // and only names people the poster maker offers.
+  // The ready-made ads (12 wand ads, 11 food ads): each keeps through
+  // JSON, shows a product or a dish and only names people the poster
+  // maker offers.
   test('the ready-made ads are all there', () {
-    expect(posterPresets.length, 12);
-    expect({for (final p in posterPresets) p.$1}.length, 12);
+    expect(posterPresets.length, 23);
+    expect({for (final p in posterPresets) p.$1}.length, 23);
     final who = {
       for (final d in [...facetBaseDesigns, ...castDesigns]) d.name,
     };
@@ -221,10 +225,111 @@ void main() {
       final once = PosterDesign.fromJson(d.toJson());
       expect(PosterDesign.fromJson(once.toJson()).toJson(), once.toJson());
       expect(once.shownProducts.length, d.shownProducts.length);
-      expect(d.layout.products, greaterThan(0), reason: name);
+      expect(once.shownDishes, d.shownDishes, reason: name);
+      expect(d.layout.products + d.layout.dishes, greaterThan(0), reason: name);
       for (final c in d.cast) {
         expect(who.contains(c.ref), isTrue, reason: '$name: ${c.ref}');
       }
+    }
+  });
+
+  test('a food ad keeps its dishes through JSON', () {
+    const d = PosterDesign(
+      layout: PosterLayout.foodSet,
+      dishes: [
+        PosterDish('fdBurger', look: 3),
+        PosterDish('fdDrink', look: 1, colourway: 'pink'),
+      ],
+      cast: [],
+    );
+    final e = PosterDesign.fromJson(d.toJson());
+    expect(e.toJson(), d.toJson());
+    expect(e.shownDishes, d.dishes);
+    expect(e.copyWith(layout: PosterLayout.adSplash).shownDishes, isEmpty);
+    expect(
+      const PosterDesign(layout: PosterLayout.foodBurst).shownDishes.single,
+      posterDefaultDish,
+    );
+    // (Every food model, in every look, is on offer.)
+    final choices = posterDishChoices();
+    for (final t in foodObjects) {
+      expect(
+        choices.where((c) => c.$2.object == t.id).length,
+        math.max(1, foodLookNames[t.id]!.length),
+        reason: t.id,
+      );
+    }
+  });
+
+  // Every food model in every look is shot, and the food layouts draw the
+  // dish and the drink picked.
+  test('every food model is drawn in every food layout', () async {
+    for (final (name, dish) in posterDishChoices()) {
+      final cut = await shootDish(
+        dish,
+        FacetLook.ps1,
+        const ShotView(0.35, -0.6),
+        size: 140,
+      );
+      expect(cut.image.width, greaterThan(10), reason: name);
+      expect(cut.marks['top'], isNotNull, reason: name);
+      cut.image.dispose();
+    }
+    for (final l in PosterLayout.values.where((l) => l.dishes > 0)) {
+      final base = PosterDesign(
+        layout: l,
+        title: 'Hot Dog',
+        kana: 'ホットドッグ',
+        year: '¥250',
+        lines: const ['ドリンクセット ¥400'],
+        cast: const [],
+      );
+      Future<Uint8List> px(PosterDesign d) async {
+        final img = await renderPoster(
+          d,
+          _sources,
+          models,
+          width: 120,
+          inline: true,
+        );
+        final b = (await img.toByteData())!.buffer.asUint8List();
+        expect(await _colours(img), greaterThan(20), reason: l.name);
+        img.dispose();
+        return b;
+      }
+
+      final one = await px(base);
+      final dog = await px(
+        base.copyWith(dishes: const [PosterDish('fdBurger', look: 3)]),
+      );
+      final set = await px(
+        base.copyWith(
+          dishes: const [
+            PosterDish('fdBurger', look: 3),
+            PosterDish('fdDrink', look: 2),
+          ],
+        ),
+      );
+      expect(dog, isNot(equals(one)), reason: '${l.name}: the dish picked');
+      expect(set, isNot(equals(dog)), reason: '${l.name}: the drink drawn');
+    }
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
+  // The food ads' Japanese is all in the fonts (Dialog has every kana and
+  // the yen sign; the layouts fall back to it), and none of their kana
+  // is one the fonts draw so it reads as another (ゲ, ル).
+  test('the food ads letter only kana the fonts draw well', () {
+    final dialog = PosterFonts.dialog;
+    for (final d in foodAds.values) {
+      for (final s in [d.kana, d.year, ...d.lines]) {
+        for (final r in s.runes) {
+          if (r == 0x20) continue;
+          expect(dialog.has(r), isTrue, reason: '${d.title}: "$s"');
+        }
+        expect(s.contains(RegExp('[ゲル]')), isFalse, reason: d.title);
+      }
+      expect(d.kana, isNotEmpty, reason: d.title);
+      expect(d.year.startsWith('¥'), isTrue, reason: '${d.title}: a price');
     }
   });
 

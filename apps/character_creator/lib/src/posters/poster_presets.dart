@@ -257,7 +257,151 @@ final magicAds = <String, PosterDesign>{
   ),
 };
 
+/// The food ads, by id: restaurant posters for the Room Creator's food
+/// (no restaurant names), the dish's name in katakana and in English, a
+/// yen price, and on some a set with a drink (the first line).
+final foodAds = <String, PosterDesign>{
+  // The burger-shop poster: a cheeseburger with a paper-cup drink set.
+  'cheeseBurger': const PosterDesign(
+    layout: PosterLayout.foodBurst,
+    theme: 'ketchup',
+    title: 'Cheese Burger',
+    kana: 'チーズバーガー',
+    tagline: 'Melty and juicy',
+    year: '¥390',
+    lines: ['ドリンクセット ¥590', 'Prices include tax'],
+    dishes: [PosterDish('fdBurger'), PosterDish('fdDrink', look: 2)],
+    cast: [],
+  ),
+  // A hot dog and a drink, teal and coral.
+  'hotDog': const PosterDesign(
+    layout: PosterLayout.foodBurst,
+    theme: 'tealCoral',
+    title: 'Hot Dog',
+    kana: 'ホットドッグ',
+    tagline: 'Snap into it',
+    year: '¥250',
+    lines: ['ドリンクセット ¥400'],
+    dishes: [PosterDish('fdBurger', look: 3), PosterDish('fdDrink', look: 2)],
+    cast: [],
+  ),
+  // Fried chicken and fries with a beer, at night.
+  'friedChicken': const PosterDesign(
+    layout: PosterLayout.foodBurst,
+    theme: 'indigo',
+    title: 'Fried Chicken',
+    kana: 'フライドチキン',
+    tagline: 'Hot and crispy',
+    year: '¥480',
+    lines: ['ドリンクセット ¥780'],
+    dishes: [PosterDish('fdFries', look: 1), PosterDish('fdDrink')],
+    cast: [],
+  ),
+  // A tempura bowl that comes with miso soup.
+  'tendon': const PosterDesign(
+    layout: PosterLayout.foodBurst,
+    theme: 'orangeBlue',
+    title: 'Tendon',
+    kana: 'テンドン',
+    tagline: 'Tempura rice bowl',
+    year: '¥890',
+    lines: ['Miso soup included'],
+    dishes: [PosterDish('fdDonburi', look: 1), PosterDish('fdMiso')],
+    cast: [],
+  ),
+  // The premium burger: its kana brushed down the side.
+  'baconEggBurger': const PosterDesign(
+    layout: PosterLayout.foodTate,
+    theme: 'gold',
+    lettering: 'arcade',
+    title: 'Bacon Egg Burger',
+    kana: 'ベーコンエッグバーガー',
+    tagline: 'Premium',
+    year: '¥480',
+    lines: ['For a limited time'],
+    dishes: [PosterDish('fdBurger', look: 1)],
+    cast: [],
+  ),
+  // Late-night ramen, steam rising off the bowl.
+  'ramen': const PosterDesign(
+    layout: PosterLayout.foodTate,
+    theme: 'indigo',
+    title: 'Ramen',
+    kana: 'ラーメン',
+    tagline: 'Rich pork broth',
+    year: '¥750',
+    lines: ['Extra egg ¥100', 'Open until 2 AM'],
+    dishes: [PosterDish('fdNoodles')],
+    cast: [],
+  ),
+  // Curry hamburg with an iced-coffee set, black and gold.
+  'curryHamburg': const PosterDesign(
+    layout: PosterLayout.foodTate,
+    theme: 'noir',
+    title: 'Curry Hamburg',
+    kana: 'カレーハンバーグ',
+    tagline: 'Slow-cooked curry',
+    year: '¥1,080',
+    lines: ['ドリンクセット +¥200', 'With rice and salad'],
+    dishes: [PosterDish('fdHamburg', look: 4), PosterDish('fdDrink', look: 1)],
+    cast: [],
+  ),
+  // Cold soba on a bamboo tray for summer.
+  'moriSoba': const PosterDesign(
+    layout: PosterLayout.foodTate,
+    theme: 'ice',
+    title: 'Mori Soba',
+    kana: 'モリソバ',
+    tagline: 'Chilled noodles',
+    year: '¥680',
+    lines: ['Summer only'],
+    dishes: [PosterDish('fdNoodles', look: 2)],
+    cast: [],
+  ),
+  // The café morning set: cheese toast and iced coffee.
+  'morningSet': const PosterDesign(
+    layout: PosterLayout.foodSet,
+    theme: 'redWhite',
+    title: 'Cheese Toast',
+    kana: 'チーズトースト',
+    tagline: 'Morning set',
+    year: '¥550',
+    lines: ['ドリンクつき', 'Served 7 to 11 AM', 'Boiled egg included'],
+    dishes: [PosterDish('fdToast'), PosterDish('fdDrink', look: 1)],
+    cast: [],
+  ),
+  // The family-restaurant hamburg with a drink.
+  'eggHamburg': const PosterDesign(
+    layout: PosterLayout.foodSet,
+    theme: 'tealCoral',
+    title: 'Egg Hamburg',
+    kana: 'エッグハンバーグ',
+    tagline: 'Family favorite',
+    year: '¥980',
+    lines: ['ドリンクセット +¥200', 'Rice and salad included'],
+    dishes: [
+      PosterDish('fdHamburg', look: 1),
+      PosterDish('fdDrink', look: 1, colourway: 'pink'),
+    ],
+    cast: [],
+  ),
+  // The tonkatsu set meal and a beer.
+  'tonkatsu': const PosterDesign(
+    layout: PosterLayout.foodSet,
+    theme: 'matcha',
+    lettering: 'comic',
+    title: 'Tonkatsu Set',
+    kana: 'トンカツ',
+    tagline: 'Crispy pork cutlet',
+    year: '¥1,200',
+    lines: ['ドリンクセット +¥380', 'Free cabbage refills'],
+    dishes: [PosterDish('fdSetTray'), PosterDish('fdDrink')],
+    cast: [],
+  ),
+};
+
 /// Every ready-made ad: its name and design.
 List<(String, PosterDesign)> get posterPresets => [
-  for (final d in [...vapeAds.values, ...magicAds.values]) (d.title, d),
+  for (final d in [...vapeAds.values, ...magicAds.values, ...foodAds.values])
+    (d.title, d),
 ];

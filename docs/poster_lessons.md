@@ -2,9 +2,10 @@
 
 The owner, 2026-12-17: the ad posters are background art kept as a file
 of assets to pull from, not things to redo. So instead of polish rounds,
-the mistakes found on the two sets (the six vape ads and the six
-magic-wand ads, all now **Ready-made** in the Poster maker) are written
-down here, each with what to do instead the next time a poster is made.
+the mistakes found on the sets (the six vape ads, the six magic-wand
+ads and the eleven food ads, all now **Ready-made** in the Poster
+maker) are written down here, each with what to do instead the next
+time a poster is made.
 
 ## Mistakes and what to do instead
 
@@ -57,9 +58,45 @@ down here, each with what to do instead the next time a poster is made.
    Instead: brands with an S go in another font (Comic reads well big);
    Arcade only for words without S (Zappo, Volt Puff).
 
+9. **Kana that read as other kana** (the food ads, 2026-12-17: カラアゲ
+   came out as カラアデ, ビール as ビーハ, ザルソバ as ザハンバ).
+   Comic's, Dialog's and Handwriting's ゲ reads as デ; every pixel font's
+   ル reads as ハ; Terminal's ク reads as ウ; Handwriting's モ looks like
+   hiragana も.
+   Instead: look at each kana word big before using it. The food layouts
+   pick a font that draws the word well (poster_food.dart's `_misread`),
+   but a word with ル reads badly in all of them: choose another real
+   word (フライドチキン for カラアゲ, モリソバ for ザルソバ, ドリンクセット
+   for ビールセット). The fonts have no kanji: dishes go in katakana.
+
+10. **Comic's 8 reads as 0** (¥480 read as ¥400, ¥1,080 as ¥1,000).
+    Instead: prices and numbers in Dialog (bold), never Comic or Arcade
+    (Arcade has no ¥ at all).
+
+11. **Letters and their edge in one colour** (Bacon Egg Burger's first
+    title: dark letters with a dark edge on a light ground, EGG read as
+    EOO).
+    Instead: an outline must differ from the letters (white round dark
+    letters on a light ground), and bold fonts need less weight when
+    outlined.
+
+12. **A foot so full it pushed text off the poster** (the burst ad's
+    small print under the set line; the set card's slogan over the
+    English name).
+    Instead: give each line a height it may not pass (cap the dot size
+    by height, not only by width), and check the last small line is
+    inside the edge.
+
+13. **Text over the side dish** (Tendon's kana over the miso soup's
+    ring).
+    Instead: cap the big kana's height so it ends above whatever sits
+    beside the dish.
+
 ## Checks before a poster is called done
 
 - Read every word at sheet size; nothing to guess.
 - No hand, product or face cut by an edge or covered.
 - The effect or cloud stands out from its ground.
 - The poster has one idea besides the product.
+- Every kana word read big, letter by letter; every price read at sheet
+  size (no 8 that looks like 0).

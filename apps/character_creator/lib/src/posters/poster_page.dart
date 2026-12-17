@@ -14,6 +14,7 @@ import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart' show releaseImage;
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart' show PadKind;
+import 'package:room_kit/room_kit.dart' show foodLookNames, foodObjects;
 
 import '../backdrops/backdrop.dart';
 import '../moves_picker.dart' show portraitPoses;
@@ -49,6 +50,17 @@ List<(String, WeaponDesign)> posterProductChoices(List<WeaponDesign> saved) => [
         (WeaponDesign(t.id, c.id).label, WeaponDesign(t.id, c.id)),
   for (final d in saved)
     if (d.weaponTypeOf?.kind == WeaponKind.vape) (d.label, d),
+];
+
+/// The dishes a food ad can show: every Room Creator food model in each
+/// of its looks (its name, the dish).
+List<(String, PosterDish)> posterDishChoices() => [
+  for (final t in foodObjects)
+    if (foodLookNames[t.id]!.isEmpty)
+      (t.label, PosterDish(t.id))
+    else
+      for (final (i, look) in foodLookNames[t.id]!.indexed)
+        ('${t.label}: $look', PosterDish(t.id, look: i)),
 ];
 
 /// The cars on offer: one per body, then the saved ones.
@@ -170,6 +182,43 @@ class PosterPageState extends State<PosterPage> {
   );
   late final _cars = posterCarChoices(widget.savedCars);
   late final _products = posterProductChoices(widget.savedWeapons);
+  final _dishes = posterDishChoices();
+
+  /// [d]'s menu name ('None': no dish).
+  String _dishLabel(PosterDish? d) {
+    if (d == null) return 'None';
+    for (final p in _dishes) {
+      if (p.$2.object == d.object && p.$2.look == d.look) return p.$1;
+    }
+    return d.object;
+  }
+
+  /// Dish [i] stepped by [step] through the choices (the second may be
+  /// 'None': no drink or side).
+  void _stepDish(int i, int step) {
+    final d = design;
+    final list = [...d.shownDishes];
+    final now = i < list.length ? list[i] : null;
+    final options = <PosterDish?>[
+      if (i > 0) null,
+      for (final p in _dishes) p.$2,
+    ];
+    var at = now == null
+        ? 0
+        : options.indexWhere(
+            (o) => o != null && o.object == now.object && o.look == now.look,
+          );
+    if (at < 0) at = i > 0 ? 1 : 0;
+    final next = options[(at + step + options.length) % options.length];
+    if (next == null) {
+      set(d.copyWith(dishes: list.take(i).toList()));
+    } else if (i < list.length) {
+      list[i] = next;
+      set(d.copyWith(dishes: list));
+    } else {
+      set(d.copyWith(dishes: [...list, next]));
+    }
+  }
 
   /// [d]'s menu name ('None': no product).
   String _productLabel(WeaponDesign? d) {
@@ -468,7 +517,7 @@ class PosterPageState extends State<PosterPage> {
               set(d.copyWith(lines: lines));
             }),
           ),
-      if (l.products > 0) ...[
+      if (l.products > 0 || l.dishes > 0)
         _step(
           'Lettering',
           posterLetterings
@@ -487,6 +536,14 @@ class PosterPageState extends State<PosterPage> {
             ),
           ),
         ),
+      for (var i = 0; i < l.dishes; i++)
+        if (i <= d.shownDishes.length)
+          _step(
+            i == 0 ? 'Dish' : 'Drink or side',
+            _dishLabel(i < d.shownDishes.length ? d.shownDishes[i] : null),
+            (s) => _stepDish(i, s),
+          ),
+      if (l.products > 0) ...[
         _step(
           'Spell',
           posterSpell(d.spell)?.label ?? 'None',

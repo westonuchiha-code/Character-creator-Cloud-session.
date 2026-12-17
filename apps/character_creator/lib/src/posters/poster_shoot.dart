@@ -13,7 +13,11 @@ import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
 import 'package:ride_kit/ride_kit.dart';
+import 'package:room_kit/room_kit.dart'
+    show RoomObjectType, foodObjects, objectNode;
 import 'package:video_kit/video_kit.dart';
+
+import 'poster_design.dart' show PosterDish;
 
 import '../backdrops/backdrop.dart';
 import '../cars/car_render.dart' show buildCarJob;
@@ -604,6 +608,80 @@ Future<Cutout> shootProduct(
   } finally {
     show.dispose();
   }
+}
+
+/// The Room Creator food model [id] (null: not one).
+RoomObjectType? posterFoodType(String id) {
+  for (final t in foodObjects) {
+    if (t.id == id) return t;
+  }
+  return null;
+}
+
+/// How much lower than a plate a tall food model is seen (a share of
+/// the shot's pitch).
+const _tallFood = {'fdBurger': 0.42, 'fdDrink': 0.38, 'fdFastTray': 0.85};
+
+/// A food shot: the Room Creator food [d] (its look and colourway) on its
+/// own, seen from [v] ([ShotView.yaw] 0: its front; a dish reads best
+/// from above, [ShotView.pitch] about -0.6), in a warm, bright
+/// restaurant light. The cut's 'top' mark is the middle of its top (for
+/// a layout to curl steam from).
+Future<Cutout> shootDish(
+  PosterDish d,
+  FacetLook look,
+  ShotView v, {
+  int size = 900,
+  int lines = 560,
+}) async {
+  final t = posterFoodType(d.object);
+  if (t == null) {
+    final rec = ui.PictureRecorder();
+    ui.Canvas(rec);
+    final pic = rec.endRecording();
+    final blank = await pic.toImage(2, 2);
+    pic.dispose();
+    return Cutout(blank, const ui.Offset(0.5, 1), 0.2);
+  }
+  final node = objectNode(
+    t,
+    state: {'alt': d.look == 1, 'look': d.look >= 2 ? d.look - 1 : 0},
+    colourway: d.colourway.isEmpty ? null : d.colourway,
+  );
+  final scene = Scene(
+    sky: 0x00000000,
+    ambient: 0xFFC4BCB0,
+    sunDirection: Vector3(0.35, -0.85, -0.4),
+    sunColor: 0xFF7A7060,
+    fogNear: 80,
+    fogFar: 120,
+  )..root.add(node);
+  final b = boundsOf(node)!;
+  // (Tall things, a burger or a glass, are seen from lower down.)
+  final cam = _frame(
+    b,
+    ShotView(v.yaw, v.pitch * (_tallFood[d.object] ?? 1), fov: v.fov),
+  );
+  final img = await renderPicture(
+    GpuRenderer(),
+    scene,
+    cam,
+    posterRender(look, lines),
+    size,
+    size,
+  );
+  final top = _project(
+    cam,
+    Vector3((b[0] + b[3]) / 2, b[4], (b[2] + b[5]) / 2),
+    size,
+  );
+  return cutOut(
+    img,
+    metres: b[4] - b[1],
+    marks: {
+      if (top != null) 'top': [top],
+    },
+  );
 }
 
 /// Where [m]'s mouthpiece ends (its own space), or null.
