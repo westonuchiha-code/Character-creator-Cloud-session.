@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-17: Side project: food models committed (e92fbfd, 14 models, ShapePart.inLooks). Food ads agent (Opus) started, posters/ only.
 - 2026-12-17: Owner: the food ads go to a DIFFERENT agent once the food models are finished (food agent does models only). Ads agent: start after the food models commit; prompt = the owner's ad request word for word + posters/ only + poster_lessons.md.
 - 2026-12-17: Food refs sets 2-3 (20 more photos: tonkatsu tray, karaage basket, cheese toast, bento x2, burgers, gyudon, ramen, tempura/soba sets) passed to the food agent. SIDE PROJECT queued on it: mock Japanese restaurant food ads (katakana + stylised English name, yen price, drink sets, cool backgrounds, no restaurant names) in the poster maker, after the food models.
 - 2026-12-17: SIDE PROJECT (owner: food items for the Room Creator, kitchens/dining rooms; 11 photos in review/refs/food/): Opus agent building plain models: hamburg plate (toppings: plain, egg, pineapple, cheese, curry, cutlet; rice + slaw), cheese fries, miso bowl, mixing bowl, glass-lidded pan, menu picture. Shopfront skipped (exteriors = master list step 9).
