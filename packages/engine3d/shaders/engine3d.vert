@@ -132,11 +132,30 @@ void main() {
   }
 
   // Depth nudge: the depth this corner would have this much nearer.
+  // Moving it [bias] towards the eye scales its place from the eye by
+  // k, so its w becomes k * clip.w and its depth nearer.z / nearer.w;
+  // with the corner's own w kept that is clip.z = nearer.z / k. (Never
+  // divided by nearer.w: behind the camera it is negative, and a
+  // triangle reaching there lost its clipped part near the camera.)
   float bias = object_info.flags.z;
   if (bias != 0.0) {
-    vec3 toward = normalize(frame_info.eye_pos.xyz - world.xyz);
-    vec4 nearer = frame_info.view_proj * vec4(world.xyz + toward * bias, 1.0);
-    clip.z = nearer.z / max(1e-6, nearer.w) * clip.w;
+    vec3 to_eye = frame_info.eye_pos.xyz - world.xyz;
+    float dist = length(to_eye);
+    if (dist > 1e-6) {
+      float k = max(1e-3, (dist - bias) / dist);
+      vec4 nearer =
+          frame_info.view_proj * vec4(world.xyz + to_eye / dist * bias, 1.0);
+      float nudged = nearer.z / k;
+      if (bias < 0.0) {
+        // Ground layers (-1, -2: a bias below 0) go back in proportion
+        // to their distance ([bias] metres a metre away): one step in
+        // clip z for the whole node, which holds at every pixel of a
+        // big triangle (a nudge worked out at the corners fades across
+        // it and loses the layers' order by the camera).
+        nudged = clip.z + (nudged - clip.z) * (dist - bias);
+      }
+      clip.z = nudged;
+    }
   }
 
   // PS1 wobble: corners snapped to the low-resolution pixel grid.

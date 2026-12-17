@@ -2,6 +2,7 @@
 // draw with the Classic renderer; with it (`flutter test
 // --enable-impeller --enable-flutter-gpu test/gpu_renderer_test.dart`)
 // its depth buffer, look and picture are checked.
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -417,6 +418,69 @@ void main() {
     expect(gpu.vertexUploads, sent);
     gpu.dispose();
   });
+
+  test(
+    'ground on layers -1/-2 under a low camera: no gaps, road on top',
+    () async {
+      if (!await GpuRenderer.prepare()) {
+        markTestSkipped('no Flutter GPU here');
+        return;
+      }
+      // Big squares reaching far behind a camera 40 cm up (their depth is
+      // nudged for their layers): grass on -2, a road on -1 in the same
+      // plane.
+      final scene = Scene(sky: 0xFFFF00FF, fogNear: 500, fogFar: 600);
+      scene.root
+        ..add(
+          Node(
+            mesh: planeMesh(200, 200, split: 24),
+            material: Surface(color: 0xFF20A020, lit: false),
+            layer: -2,
+          ),
+        )
+        ..add(
+          Node(
+            mesh: planeMesh(6, 200, split: 24),
+            material: Surface(color: 0xFF505050, lit: false),
+            layer: -1,
+          ),
+        );
+      final cam = Camera(fov: 60, near: 0.05)
+        ..position = Vector3(3.4, 0.4, 0)
+        ..yaw = 0.9
+        ..pitch = -0.3;
+      const w = 160, h = 240;
+      final r = GpuRenderer();
+      for (final o in [RenderOptions.clean, const RenderOptions(lowRes: 120)]) {
+        final img = await r.renderImage(scene, cam, o, width: w, height: h);
+        final px = (await img.toByteData(format: ui.ImageByteFormat.rawRgba))!
+            .buffer
+            .asUint8List();
+        const out = String.fromEnvironment('OUT');
+        if (out.isNotEmpty) {
+          final png = await img.toByteData(format: ui.ImageByteFormat.png);
+          File('$out/low_ground_${o.lowRes}.png')
+              .writeAsBytesSync(png!.buffer.asUint8List());
+        }
+        img.dispose();
+        var sky = 0, road = 0, grass = 0;
+        for (var y = h * 6 ~/ 10; y < h; y++) {
+          for (var x = 0; x < w; x++) {
+            final i = (y * w + x) * 4;
+            final (cr, cg, cb) = (px[i], px[i + 1], px[i + 2]);
+            if (cr > 200 && cg < 60 && cb > 200) sky++;
+            if (cg > cr + 40 && cg > cb + 40) grass++;
+            if ((cr - cg).abs() < 30 && cg < 120 && cb < 140) road++;
+          }
+        }
+        expect(sky, 0, reason: 'no sky through the ground (${o.lowRes})');
+        // The road on -1 over the grass on -2, both in view.
+        expect(road, greaterThan(1500), reason: 'road (${o.lowRes})');
+        expect(grass, greaterThan(1500), reason: 'grass (${o.lowRes})');
+      }
+      r.dispose();
+    },
+  );
 
   test('renderImage: a picture of its own, like the Classic one', () async {
     final ok = await GpuRenderer.prepare();
