@@ -689,7 +689,11 @@ Categories and pages:
   opens the doors. A person sat in a seat has it set for them: down and
   back as far as it goes until the head clears the roof, and their hair or
   hat counts too (under the roof's back slope as well); short hair sits as
-  if there were none. Someone too tall even then is turned down, with why.
+  if there were none. Hair still too tall then is flattened against the
+  roof lining (spikes bend back and down; the head and face stay as they
+  are), and pressed flat against the back glass and side windows rather
+  than poke out. A head or a hat that still does not fit is turned down,
+  with why.
 - **Engine**: Engine (the engine bay: the camera opens the bonnet) and
   Under (skid plates, spare wheel).
 - **Livery**: Livery (pattern, colours, race number), Stickers (door,
