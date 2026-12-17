@@ -44,6 +44,7 @@ import 'moves/gear_moves.dart';
 import 'moves_picker.dart';
 import 'pad_core.dart';
 import 'portraits.dart';
+import 'game_pack/equip_set.dart' show openEquipSet;
 import 'game_pack/game_pack_page.dart';
 import 'posters/poster_page.dart';
 import 'render.dart';
@@ -954,6 +955,8 @@ class CreatorHomeState extends State<CreatorHome>
         await exportGlb(props: true);
       case 'glb:equip':
         await exportEquipment();
+      case 'glb:equipset':
+        await openEquipSet(context, player: ctl.design, look: look);
       case 'glb:weapon':
         await exportGear(ctl.design.rightHand);
       case 'glb:shield':
@@ -1281,6 +1284,14 @@ List<MenuPage> creatorMenuPages(
           'glb:equip',
           Icons.view_in_ar_outlined,
           'Export with separate equipment',
+        ),
+      // (A bare body and every garment of the outfits ticked fitted to
+      // it, each its own .glb, with equip.json: a game's equip screen.)
+      if (subject == SubjectKind.character)
+        const MenuEntry(
+          'glb:equipset',
+          Icons.checkroom_outlined,
+          'Export equip set',
         ),
       // (What the character carries, each as its own .glb.)
       if (heldWeapon != null)

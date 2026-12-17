@@ -10,6 +10,7 @@ import 'package:app_shell/app_shell.dart';
 import 'package:car_kit/car_kit.dart';
 import 'package:character_creator/src/cars/car_controller.dart';
 import 'package:character_creator/src/cars/car_render.dart';
+import 'package:character_creator/src/game_pack/equip_set.dart';
 import 'package:character_creator/src/game_pack/game_pack.dart';
 import 'package:character_creator/src/game_pack/game_pack_page.dart';
 import 'package:character_creator/src/items/item_controller.dart';
@@ -242,6 +243,71 @@ void main() {
     );
     expect(again.folder, 'Test pack 2');
   }, timeout: const Timeout(Duration(minutes: 5)));
+
+  test('an equip set in a pack: listed, every file there', () async {
+    final tmp = await Directory.systemTemp.createTemp('game_pack');
+    addTearDown(() => tmp.delete(recursive: true));
+    final juno = (
+      name: 'Juno',
+      kind: 'character',
+      design: Uint8List.fromList(characterBytes(junoDesign)),
+    );
+    final kei = (
+      name: 'Kei',
+      kind: 'character',
+      design: Uint8List.fromList(characterBytes(keiDesign)),
+    );
+    final r = await writeGamePack(
+      IoLockerFs(tmp),
+      parent: '',
+      name: 'Equip pack',
+      things: [juno, kei],
+      equipSets: [juno],
+      look: FacetLook.ps1,
+      build: (j) async => packThingJob(j),
+      buildEquip: (j) async => equipSetJob(j),
+    );
+    expect(r.failed, isEmpty);
+    expect(r.packed, 3);
+    final root = Directory('${tmp.path}/Equip pack');
+    final list = jsonDecode(
+      File('${root.path}/$packListFile').readAsStringSync(),
+    ) as Map;
+    final things = (list['things'] as List).cast<Map>();
+    final set = things.last;
+    expect(set['kind'], 'equip_set');
+    expect(set['file'], 'equip/Juno equip/$equipSetFile');
+    // Every file in the folder is listed, with its size.
+    final onDisk = {
+      for (final f in root.listSync(recursive: true).whereType<File>())
+        f.path.substring(root.path.length + 1).replaceAll('\\', '/'): f
+            .lengthSync(),
+    };
+    final listed = <String, int>{packListFile: onDisk[packListFile]!};
+    for (final t in things) {
+      listed[t['file'] as String] = t['bytes'] as int;
+      for (final s in ((t['sidecars'] as Map?) ?? const {}).values) {
+        listed[(s as Map)['file'] as String] = s['bytes'] as int;
+      }
+      for (final e in ((t['files'] as Map?) ?? const {}).entries) {
+        listed[e.key as String] = e.value as int;
+      }
+    }
+    expect(onDisk, listed);
+    // Its outfits: Juno's own, then Kei's; the body has the game's moves.
+    final index = jsonDecode(
+      File('${root.path}/${set['file']}').readAsStringSync(),
+    ) as Map;
+    expect(
+      [for (final o in index['outfits'] as List) (o as Map)['name']],
+      ['Juno', 'Kei'],
+    );
+    final body = index['body'] as Map;
+    expect(body['clips'] as List, contains('battleIdle'));
+    expect(set['body'], 'equip/Juno equip/${body['file']}');
+    final glb = File('${root.path}/${set['body']}').readAsBytesSync();
+    await loadGltfModel(Uint8List.fromList(glb), name: 'body');
+  }, timeout: const Timeout(Duration(minutes: 10)));
 
   test('a design that will not build is listed as not made', () async {
     final tmp = await Directory.systemTemp.createTemp('game_pack');

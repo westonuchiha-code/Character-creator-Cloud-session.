@@ -912,6 +912,7 @@ Future<void> _menuPages(
     if (subject == SubjectKind.character) 'Export 3D model, all moves',
     if (subject == SubjectKind.character) 'Export 3D model with props',
     if (subject == SubjectKind.character) 'Export with separate equipment',
+    if (subject == SubjectKind.character) 'Export equip set',
     'Export picture',
     if (subject == SubjectKind.character) 'Make portraits',
     if (subject == SubjectKind.weapons || subject == SubjectKind.items)

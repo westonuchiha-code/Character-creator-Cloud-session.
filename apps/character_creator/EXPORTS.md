@@ -508,8 +508,8 @@ not pass through the body.
 For games that put clothes on and take them off one at a time, the
 character can be exported as its bare body (character_kit:
 `bareBodyDesign(design, Underclothes...)`, then
-`exportFacetGlb(..., bareZones: true)`; the creator's own export menu
-row for it comes with the equipment set export, a later step). The bare
+`exportFacetGlb(..., bareZones: true)`; in the creator: the equip set,
+below). The bare
 body is the character in underclothes and bare feet, with its own body,
 sliders, face, hair and skin; nothing else worn.
 
@@ -532,6 +532,128 @@ sliders, face, hair and skin; nothing else worn.
 
 A plain export (without `bareZones`) is unchanged: `mesh_body`, no
 `bodyZones`.
+
+## Equip set: `<name> equip/equip.json`
+
+For a game's equip screen: the player put together piece by piece. Save
+page, "Export equip set" (and the Game pack's "Equip sets"): the player
+is the character being made; every garment it wears and every garment
+the saved characters ticked wear (their outfits) is fitted to it, in the
+colours worn, each a .glb of its own. character_kit's `exportEquipSet`
+(the pieces: `equipPiece`, `facet/equip_pieces.dart`). Windows and
+Linux: `Documents/Character Creator/<name> equip/`; Android: `Asset
+Locker/Equip sets/<name> equip/` (a number added rather than writing
+into another).
+
+```
+<name> equip/
+  equip.json                      the list: everything below
+  <name>.glb, <name>.clips.json   the bare body (see Bare body) and its clips
+  top/<item>.glb  outer/  feet/  socks/  head/  face/  ears/  neck/ ...
+  bottoms/<item> - over.glb, - inside.glb, - bare.glb   (the hem ends)
+  head/<item> hair.glb            the hair under a hat that presses it
+```
+
+- **The bare body** (`<name>.glb`): as in Bare body: underclothes (the
+  set picked, `body.underclothes`), bare feet, the skin in zones
+  `body_<zone>`, the coat's swaying bones, the face and every face
+  picture, the same clips the player's own export has, `extras.equipSet`
+  = `equip.json`.
+- **A piece that bends** (`mount: skin`: clothes, shoes, socks, chains,
+  belts): one mesh node `piece`, skinned to a copy of the body's own
+  skeleton: the 17 joints and the body's swaying bones (`extras.joints`),
+  the same names, the same bind pose. Bind its mesh to the body's
+  skeleton (Godot: reparent it under the body's `Skeleton3D`; three.js:
+  `mesh.bind(bodySkeleton)`) and it follows every clip. What hangs below
+  the hips (a long top, a coat) is on the `coat_*` swaying bones and a
+  hat's hair on the `hair_*` ones, as on the character's own export.
+- **A piece that is attached** (`mount: attach`: hats, glasses,
+  earrings, bags, bracelets, rings): `piece_<attach>` nodes, each in the
+  frame of the body's attach node of that name (as Equipment above):
+  parent it there with no transform of its own.
+- **Its picture**: its own small texture (`piece`), unlit, the light
+  baked in `COLOR_0` (linear), filtered as the look says; a see-through
+  jacket's plastic as a second primitive with a blended `clear`
+  material. Tops and jackets end in their hems' dark underside
+  (`shadeTriangles`: the last triangles).
+- **Size**: made on this player at scale 1 (`sizedFor`); `size` and
+  `bounds` as every export (bending pieces in the body's space; attached
+  ones in their node's frame).
+
+A piece's file extras: `kind` (`equip_piece`), `id`, `label`, `slot`,
+`part`, `mount`, `layer`, `hides`, `covers`, `clashes`, `hem`, `attach`
+(attached), `joints` (bending), `look`, `units`, `up`, `forward`,
+`frame`, `doubleSided`, `depthBias` (how far ahead the creator draws it:
+glasses, hats; a game with a depth buffer can leave it), `clearTriangles`,
+`shadeTriangles`, `triangles`, `vertices`, `textureSize`,
+`textureSizes`, `textureFilter`, `vertexColors`, `size`, `bounds`,
+`sizedFor`, and `design` (`slot`, `part`, `hem`, `character`: the
+player wearing the outfit it came from, so it can be rebuilt). A hat's
+hair file also has `hairFor` (the hat's id) and `replaces` (`mesh_hair`).
+
+`equip.json`:
+
+| Key | Value |
+|-----|-------|
+| `kind`, `version` | `equip_set`, 1 |
+| `character`, `look`, `units`, `up`, `forward` | the player's name; the look; `metres`, `+Y`, `+Z` |
+| `body` | `file`, `bytes`, `sidecars` (`clips`), `underclothes`, `zones` (in order), `zonePrefix` (`body_`), `hair` (`mesh_hair`: the hair a hat's hair replaces), `joints`, `swayChains`, `clips` |
+| `slots` | the slots, in the order items are listed: `top`, `outer`, `bottoms`, `socks`, `feet`, then the accessory slots (`head`, `face`, `ears`, `neck`, `wrists`, `hands`, `back`, `waist`, `held`) |
+| `layers` | what each layer number holds: 0 socks, 1 bottoms and shoes, 2 tops, 3 jackets, 4 what goes over everything |
+| `hemEnds` | `over` (laid round a standard trainer), `inside` (tucked into boots), `bare` (over bare feet) |
+| `clashBody` | `body`: in a piece's `clashes`, the bare body still shows through it in some move |
+| `items` | every item (below), outfit by outfit |
+| `outfits` | each outfit (`name`: the player's own first, then the characters ticked) and the `items` it wears, by id: put them all on to dress the player as that character |
+| `skipped` | (if any) what an outfit wears that is not made for the player's body type: `from`, `slot`, `part`, `reason` |
+
+Each item:
+
+| Key | Value |
+|-----|-------|
+| `id` | `<slot>/<label>` (a number added for a second of one label): its path without `.glb` |
+| `label`, `part`, `slot`, `mount`, `layer` | as in its file |
+| `file`, `bytes` | its .glb (bottoms: the `over` end) |
+| `hides` | the body's zones to hide while it is on (and show again when it comes off, unless another piece hides them) |
+| `covers` | the zones it covers all over: a piece of a lower layer may hide its triangles in them too (EquipPiece.covers) |
+| `clashes` | the parts it should not be worn with (either over or under it), and `body` (see `clashBody`) |
+| `clashesWith` | the same, as ids of items in this set (and `body`) |
+| `hemEnds` | bottoms: `over`, `inside`, `bare`, each `{file, bytes}` (two ends cut the same share one file: a skirt) |
+| `hem` | shoes: which of the bottoms' ends goes with them |
+| `attach` | attached items: the attach nodes its pieces go on |
+| `hair` | a hat that presses the hair: `{file, bytes, replaces: mesh_hair}`: show it and hide the body's `mesh_hair` while the hat is on |
+| `hood` | garments with a hood: `asMade` (whether a hood goes over or under a jacket's collar is still to be decided: this is where it will say) |
+| `colourway` | its colourway's name, when it is worn in one of its own |
+| `from` | the outfits it came from (the same garment in the same colours from two outfits is one item) |
+| `clear`, `doubleSided`, `depthBias`, `triangles`, `size`, `bounds` | as in its file |
+
+How a game puts an item on (Godot; three.js is the same with
+`mesh.bind(skeleton)` and `node.add(piece)`):
+
+```gdscript
+var set = JSON.parse_string(FileAccess.get_file_as_string(dir + "/equip.json"))
+var body = load(dir + "/" + set.body.file).instantiate()
+var skel = body.find_child("Skeleton3D")
+func equip(item, hem = "over"):
+    var file = item.hemEnds[hem].file if item.has("hemEnds") else item.file
+    var p = load(dir + "/" + file).instantiate()
+    if item.mount == "skin":
+        for m in p.find_children("*", "MeshInstance3D"):
+            m.reparent(skel, false)
+            m.skeleton = NodePath("..")
+    else:
+        for n in item.attach:
+            p.find_child("piece_" + n).reparent(body.find_child(n), false)
+    for zone in item.hides:
+        body.find_child("body_" + zone).visible = false
+```
+
+Shoes' `hem` picks the bottoms' end; a hat's `hair` file goes on like a
+bending piece while the body's `mesh_hair` is hidden. Checked by
+`packages/character_kit/test/equip_set_export_test.dart` (every body and
+size: every file listed and there, bending pieces on the body's own
+skeleton, each piece put on lands exactly where it is built, attached
+ones on the body's attach points, engine3d reads every file back) and
+`apps/character_creator/test/game_pack_test.dart`.
 
 ## Character: `<name>.character.json`
 
@@ -1451,6 +1573,7 @@ is added to the folder's name rather than writing into another).
   items/<name>.glb, <name>.item.json
   vehicles/<name>.glb, <name>.vehicle.json
   cars/<name>.glb
+  equip/<name> equip/equip.json and its files   (equip sets)
 ```
 
 File names are the things' names cleaned as every export does; two of
@@ -1479,6 +1602,12 @@ Each entry of `things`:
 | `sidecars` | (when it has any) by sidecar: `clips`, `item` or `vehicle` → `{file, bytes}` |
 | `clips` | (characters) the animation names in the .glb, in its order |
 | from the file extras, when the file has them | `weaponKind`, `type`, `family`, `body`, `forward`, `size`, `bounds`, `look`, `textureFilter`, `holdNode`, `attachPoints`, `capsuleRadius`, `capsuleHeight`, `clipSet`: the same values as in the .glb (see each kind's section above) |
+
+An equip set (the Game pack's "Equip sets": a character ticked there,
+its outfits every character in the pack; see Equip set) is listed after
+the things: `name`, `kind` (`equip_set`), `file` (its `equip.json`),
+`bytes`, `look`, `body` (its bare body's .glb), `items` (how many) and
+`files` (every file of the set, path: bytes).
 
 A thing that could not be made has `name`, `kind` and `error` instead, and
 no files. Every file in the folder is listed in `pack.json`.

@@ -65,6 +65,11 @@ List<_Export> _exports(FacetLook look) {
     FacetModel.build(hatted.toSpec(), look),
     PartSlot.head,
   )!;
+  // (Her equip set: a piece that bends and one that is attached.)
+  final set = exportEquipSet(hatted, look: look);
+  final items = (set.index['items']! as List).cast<Map>();
+  Uint8List piece(String mount) =>
+      set.files[items.firstWhere((i) => i['mount'] == mount)['file']]!;
   final sword = weaponTypesOf(WeaponKind.sword).first;
   final shield = weaponTypesOf(WeaponKind.shield).first;
   final potion = heldProps.firstWhere((p) => p.id == 'potion');
@@ -77,6 +82,20 @@ List<_Export> _exports(FacetLook look) {
       look: look,
     ),
     (what: 'equipment', glb: hat, kind: 'equipment', forward: '+Z', look: look),
+    (
+      what: 'equip piece',
+      glb: piece('skin'),
+      kind: 'equip_piece',
+      forward: '+Z',
+      look: look,
+    ),
+    (
+      what: 'equip piece (attached)',
+      glb: piece('attach'),
+      kind: 'equip_piece',
+      forward: '+Z',
+      look: look,
+    ),
     (
       what: 'sword',
       glb: exportGearGlb(WeaponDesign(sword.id), look: look)!,

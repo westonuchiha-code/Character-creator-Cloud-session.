@@ -235,6 +235,23 @@ with a review sheet to the owner.
    `equip_pieces_sheet_test.dart` SET=4, `equip_fit_sheet_test.dart`.
 5. **The export** (medium): Equip set in the Save page and Game pack,
    `equip.json`, EXPORTS.md section, contract test, MANUAL.md.
+   Built: character_kit `exportEquipSet` (`facet/equip_set_export.dart`:
+   the bare body with clips, every piece as its own .glb: bending ones
+   skinned to a copy of the body's skeleton with its swaying bones,
+   attached ones on its attach points, each with its own texture;
+   bottoms in their three hem ends; a pressing hat's hair as its own
+   file; the same garment in the same colours from two outfits is one
+   item; garments not made for the player's body are listed as skipped).
+   The creator: Save page "Export equip set" (tick saved characters as
+   outfits, pick the underclothes) and the Game pack's "Equip sets"
+   (`lib/src/game_pack/equip_set.dart`). `equip.json`: items (slot,
+   mount, layer, hides, covers, hem ends, clashes as parts and as items
+   of the set, colourway, where from), outfits, the body. Hoodies carry
+   `hood: asMade`, the place for the owner's hood answer. Tests:
+   `packages/character_kit/test/equip_set_export_test.dart` (all 11
+   bases: every file listed, the body's skeleton, each piece put on lands
+   exactly where it is built), the export standard test, the game pack
+   test and `apps/character_creator/test/equip_set_page_test.dart`.
 6. **Game check** (small): load an equip set in Godot (the existing Godot
    party tool), equip and unequip through a move; sheet of the result.
 

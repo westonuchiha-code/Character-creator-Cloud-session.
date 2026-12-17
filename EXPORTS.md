@@ -7,8 +7,8 @@ extras key, clip list, room logic, items' game data) is in
 `apps/character_creator/EXPORTS.md`; this file is the short, suite-wide
 rule plus what is still open.
 
-One of each kind of export (character, equipment, sword, shield, held
-prop, ride, room, item, vehicle, car), in the PS1 and Clean looks, is
+One of each kind of export (character, equipment, equip set pieces,
+sword, shield, held prop, ride, room, item, vehicle, car), in the PS1 and Clean looks, is
 held to this standard and read back by engine3d in
 `apps/character_creator/test/export_standard_test.dart`.
 
@@ -52,6 +52,7 @@ Forward by creator, as written today:
 |--------|-------|-----------|--------|
 | Character | +Z | `forward: '+Z'` | `gltf_export.dart:506` |
 | Equipment piece | +Z (character's axes) | `forward: '+Z'` | `packages/character_kit/lib/src/facet/equipment_glb_export.dart:436` |
+| Equip set piece | +Z (the body's axes) | `forward: '+Z'` | `packages/character_kit/lib/src/facet/equip_set_export.dart` |
 | Room | front +Z | `forward: '+Z'` | `packages/room_kit/lib/src/glb_export.dart:280` |
 | Item (potion, key, coin, gem) | label / face +Z | `forward: '+Z'` | `packages/item_kit/lib/src/item_json.dart:49,63` |
 | Weapon (sword, vape) | blade +Z (the `grip_R` frame) | `forward: '+Z'` | `packages/character_kit/lib/src/facet/gear_glb_export.dart:184` |
@@ -196,7 +197,9 @@ Every .glb's file extras carry `kind`: the kind of design it came from,
 the same word as the design's own `kind` and its Asset Locker kind
 (`character`, `weapon`, `ride`, `room`, `item`, `vehicle`, `car`,
 `monster`), or,
-for the two that have no design of their own, `equipment` and `prop`. What sort of that kind it is goes in its own key:
+for those that have no design of their own, `equipment`, `prop` and
+`equip_piece` (a garment of an equip set, whose list file `equip.json`
+says `kind: equip_set`). What sort of that kind it is goes in its own key:
 weapons `weaponKind` (`sword`, `shield`, `vape`) and `type`; rides and
 props `type`; items `family`; cars and vehicles `body`; monsters `type`.
 (`extras.design.kind` says the same for files that carry a design.)

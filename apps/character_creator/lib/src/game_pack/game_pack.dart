@@ -26,6 +26,7 @@ import '../rooms/room_controller.dart' show roomFromBytes, roomGlbJob;
 import '../vehicles/vehicle_controller.dart' show vehicleFromBytes;
 import '../vehicles/vehicle_render.dart' show buildVehicleJob;
 import '../weapons/weapon_controller.dart' show weaponFromBytes;
+import 'equip_set.dart';
 
 /// The list file at the top of every pack.
 const packListFile = 'pack.json';
@@ -174,16 +175,25 @@ Future<String> _freeFolder(LockerFs fs, String parent, String name) async {
   return parent.isEmpty ? n : '$parent/$n';
 }
 
+/// The pack's folder for equip sets.
+const packEquipFolder = 'equip';
+
 /// Writes [things] into a new folder named [name] under [parent] of
-/// [fs]: each thing's .glb and sidecars in its kind's folder, then the
-/// list file. [onProgress] hears each thing as it starts (done, of all).
+/// [fs]: each thing's .glb and sidecars in its kind's folder, then each
+/// of [equipSets] (characters: an equip set each, with the clothes of
+/// every character in [things] as its outfits: equip_set.dart) in
+/// `equip/<name> equip/`, then the list file. [onProgress] hears each
+/// thing as it starts (done, of all).
 Future<PackResult> writeGamePack(
   LockerFs fs, {
   required String parent,
   required String name,
   required List<PackSource> things,
   required FacetLook look,
+  List<PackSource> equipSets = const [],
   PackBuilder build = packInBackground,
+  Future<Map<String, Uint8List>> Function(EquipSetJob job) buildEquip =
+      equipSetInBackground,
   void Function(int done, int of)? onProgress,
   DateTime? made,
 }) async {
@@ -200,8 +210,9 @@ Future<PackResult> writeGamePack(
     for (final (kind, _, _) in packKinds)
       ...things.where((t) => t.kind == kind),
   ];
+  final steps = order.length + equipSets.length;
   for (final (i, t) in order.indexed) {
-    onProgress?.call(i, order.length);
+    onProgress?.call(i, steps);
     final dir = packKinds.firstWhere((k) => k.$1 == t.kind).$3;
     final PackFiles files;
     try {
@@ -243,7 +254,62 @@ Future<PackResult> writeGamePack(
       if (sidecars.isNotEmpty) 'sidecars': sidecars,
     });
   }
-  onProgress?.call(order.length, order.length);
+  // Equip sets: each picked character's, its outfits every character
+  // packed (but itself).
+  final outfits = [
+    for (final t in things)
+      if (t.kind == 'character') t,
+  ];
+  for (final (i, e) in equipSets.indexed) {
+    onProgress?.call(order.length + i, steps);
+    final Map<String, Uint8List> files;
+    try {
+      final player = characterFromBytes(e.design);
+      files = await buildEquip((
+        player.toJson(),
+        [
+          for (final o in outfits)
+            if (!_same(o.design, e.design))
+              characterFromBytes(o.design).toJson(),
+        ],
+        null,
+        look.index,
+      ));
+    } catch (err) {
+      failed.add('${e.name} (equip set)');
+      listed.add({'name': e.name, 'kind': 'equip_set', 'error': '$err'});
+      continue;
+    }
+    final base = equipFolderName(e.name);
+    var stem = base;
+    for (
+      var n = 2;
+      used.contains('$packEquipFolder/$stem'.toLowerCase());
+      n++
+    ) {
+      stem = '$base $n';
+    }
+    used.add('$packEquipFolder/$stem'.toLowerCase());
+    final dir = '$packEquipFolder/$stem';
+    for (final f in files.entries) {
+      if (f.key == equipSetFile) continue;
+      await fs.write('$folder/$dir/${f.key}', f.value);
+    }
+    await fs.write('$folder/$dir/$equipSetFile', files[equipSetFile]!);
+    final index = (jsonDecode(utf8.decode(files[equipSetFile]!)) as Map)
+        .cast<String, Object?>();
+    listed.add({
+      'name': e.name,
+      'kind': 'equip_set',
+      'file': '$dir/$equipSetFile',
+      'bytes': files[equipSetFile]!.length,
+      'look': index['look'],
+      'body': '$dir/${(index['body']! as Map)['file']}',
+      'items': (index['items']! as List).length,
+      'files': {for (final f in files.entries) '$dir/${f.key}': f.value.length},
+    });
+  }
+  onProgress?.call(steps, steps);
   final list = {
     'kind': 'game_pack',
     'version': 1,
@@ -258,5 +324,14 @@ Future<PackResult> writeGamePack(
     '$folder/$packListFile',
     utf8.encode(const JsonEncoder.withIndent('  ').convert(list)),
   );
-  return (folder: folder, packed: order.length - failed.length, failed: failed);
+  return (folder: folder, packed: steps - failed.length, failed: failed);
+}
+
+/// Whether two designs' bytes are the same.
+bool _same(Uint8List a, Uint8List b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
 }

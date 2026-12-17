@@ -1197,6 +1197,8 @@ things into one folder a game can load.
 1. Tick what goes in, from what the creators saved to the Asset Locker:
    characters, weapons, rides, rooms, items, vehicles and cars. (All / None
    tick or clear the lot.)
+   Under **Equip sets**, tick characters to get an equip set each (section
+   17, "Equip set"): its outfits are the characters ticked above.
 2. Name the pack.
 3. **Make game pack**.
 
@@ -1267,6 +1269,7 @@ it can be rebuilt. Full details: `EXPORTS.md`.
 | Export 3D model, all moves (.glb) | The same, with every dance too |
 | Export 3D model with props | The `.glb` and, in a folder, each prop its moves hold (a potion bottle...) as its own `.glb` |
 | Export with separate equipment | The character without hats, glasses, bags and so on, and each of those as its own `.glb`, in a folder |
+| Export equip set | The character in its underclothes, and every garment worn by it and by the saved characters you tick, fitted to it, each its own `.glb`, with `equip.json` listing them, in a folder (see "Equip set" below) |
 | Export held sword / shield (.glb) | What it carries, each as its own `.glb` |
 | Export picture (.png) | A 1024-pixel picture in the Pose you picked |
 
@@ -1287,6 +1290,43 @@ of the neutral one; the file's extras list which is which and which mouth
 goes with which sound. They add about 200-250 KB at the PS1 look (about
 670 KB at 720, 1080 and Clean) to a file of about 4 MB. Details: EXPORTS.md, "Faces".
 Character `.glb` and `.png` exports also go to the Asset Locker.
+
+### Equip set
+
+Start menu → Save → **Export equip set** (characters). For a game where
+the player changes clothes one piece at a time (an equip screen).
+
+1. The character you are making is the player.
+2. Tick saved characters: every garment they wear (top, jacket, bottoms,
+   socks, shoes, hats, glasses, jewellery, bags, belts, chains) becomes an
+   item, in the colours they wear it, fitted to the player. The player's
+   own outfit is always in.
+3. **Underclothes**: what the player wears under it all (a bra, braless or
+   a vest, with underwear or boxer shorts; it starts on what the player
+   wears, if that is underclothes).
+4. **Make equip set**.
+
+What you get, in a folder `<name> equip`:
+
+- `<name>.glb`: the player in its underclothes and bare feet, with its
+  face, hair and every game move. Its skin is cut into zones (neck, chest,
+  belly, hips, upper arms, fore arms, hands, thighs, shins, feet) that a
+  game hides under the clothes.
+- A `.glb` per item, in a folder per slot (`top/`, `outer/`, `bottoms/`,
+  `feet/`, `head/`...). Trousers come three ways: over shoes, tucked into
+  boots, and over bare feet; each pair of shoes says which it takes. A hat
+  that presses the hair comes with the hair as it is under it.
+- `equip.json`: every item, its slot, its layer, the skin zones it hides,
+  which garments it can't be worn with, and which items each outfit wears.
+
+The same garment in the same colours from two characters is one item. A
+garment not made for the player's body type is left out (listed in
+`equip.json`). Hoodies are exported as they are now (whether the hood
+sits over or under a jacket's collar is still to be decided).
+
+Where it goes: Windows and Linux: `Documents/Character Creator/<name>
+equip`. Android: `Asset Locker/Equip sets/<name> equip`. Full details:
+EXPORTS.md, "Equip set".
 
 ### The other creators
 

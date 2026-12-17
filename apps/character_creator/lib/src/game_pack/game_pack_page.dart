@@ -90,6 +90,9 @@ class GamePackPageState extends State<GamePackPage> {
 
   bool get busy => _progress != null;
 
+  /// What [picked] holds for an equip set of the saved character [id].
+  static String equipId(String id) => 'equip:$id';
+
   @override
   void initState() {
     super.initState();
@@ -154,13 +157,17 @@ class GamePackPageState extends State<GamePackPage> {
     });
     try {
       final sources = <PackSource>[];
+      final sets = <PackSource>[];
       for (final (kind, _, _) in packKinds) {
         for (final a in all[kind]!) {
-          if (!picked.contains(a.id)) continue;
+          final thing = picked.contains(a.id);
+          final set = kind == 'character' && picked.contains(equipId(a.id));
+          if (!thing && !set) continue;
           final bytes = await widget.locker.read(a);
-          if (bytes != null) {
-            sources.add((name: a.name, kind: kind, design: bytes));
-          }
+          if (bytes == null) continue;
+          final s = (name: a.name, kind: kind, design: bytes);
+          if (thing) sources.add(s);
+          if (set) sets.add(s);
         }
       }
       final place =
@@ -170,6 +177,7 @@ class GamePackPageState extends State<GamePackPage> {
         parent: place.parent,
         name: name,
         things: sources,
+        equipSets: sets,
         look: widget.look,
         onProgress: (d, n) {
           if (mounted) setState(() => _progress = (d, n));
@@ -277,6 +285,7 @@ class GamePackPageState extends State<GamePackPage> {
 
   List<Widget> _list() {
     final all = things!;
+    final characters = all['character']!;
     return [
       for (final (kind, label, _) in packKinds)
         if (all[kind]!.isNotEmpty) ...[
@@ -311,6 +320,35 @@ class GamePackPageState extends State<GamePackPage> {
               title: Text(a.name, maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
         ],
+      // An equip set per player character ticked: its bare body and the
+      // clothes of every character packed (and its own), fitted to it.
+      if (characters.isNotEmpty) ...[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 4, 0),
+          child: Text('Equip sets (${characters.length})', style: Cc.head(15)),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 2, 12, 4),
+          child: Text(
+            'Each: the character in its underclothes, and the clothes of '
+            'every character packed above (and its own) fitted to it.',
+            style: Cc.label(12, color: Cc.dim),
+          ),
+        ),
+        for (final a in characters)
+          CheckboxListTile(
+            key: ValueKey('pack equip ${a.id}'),
+            dense: true,
+            value: picked.contains(equipId(a.id)),
+            onChanged: busy ? null : (_) => _toggle(equipId(a.id)),
+            secondary: _thumb(a),
+            title: Text(
+              '${a.name} equip set',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+      ],
     ];
   }
 

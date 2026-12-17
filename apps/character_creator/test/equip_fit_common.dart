@@ -147,12 +147,8 @@ void poseRig(Character rig, String? id, double at) {
 /// Garments with a hood: whether a hood goes over or under a jacket's
 /// collar is the owner's to say (held), so where it meets the collar
 /// (the neck) is not checked under a jacket.
-const hoodParts = {
-  'hoodie_two_tone',
-  'hoodie_pullover_kangaroo',
-  'top_crop_hoodie',
-  'jacket_windbreaker_colourblock',
-};
+/// (character_kit's list: the equip set marks them too.)
+const hoodParts = equipHoodParts;
 
 /// How far (metres) in from a garment's open edges (hems, cuffs,
 /// collars, an open front) what is under it may come out from beneath
