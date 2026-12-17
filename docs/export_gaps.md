@@ -459,3 +459,11 @@ export format).
 8. One loadout per export (gap 12).
 9. Room states' looks (gap 13).
 10. Riding moves (gap 14) and the small items in gap 15.
+
+## Movie-only workarounds still waiting for a root fix (Coast Road, 2026-12-17)
+
+- Road, lines and bands exist only in Clip Studio (drive.dart RoadSurfaces), and the area's own floor is hidden. Root fix: roads as Room Creator outdoor pieces that cut the area's ground round them (MASTER_LIST step 7).
+- Camera framed by hand to keep the A-pillar off a face. Root fix: Clip Studio's face/cabin shot helper checks the line of sight to the face against the car and moves until it is clear (with gap 4, Clip Studio).
+- Cars can't be used in Clip Studio recipes; only the chase tool builds them (with gap 4).
+- The skirt drape falls through the car floor (drape floor fixed at y=0.003). Root fix: a settable drape floor that car seating sets to the cabin floor (in progress).
+- Engine: two flat ground layers lying on top of each other still speckle far off in the PS1 look (each mesh snaps to its own pixel grid). Open.

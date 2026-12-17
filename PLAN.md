@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-17: Movie workaround audit: root-fixed = cover plane, layer depth, black block, hair. Open = road only in Clip Studio (step 7), hand-framed pillar shots + cars in recipes (gap 4), drape floor (in progress), PS1 coplanar specks (engine). Driver grip moved into car_kit seating (car agent). Listed in docs/export_gaps.md.
 - 2026-12-17: Owner rule written in CLAUDE.md: fix the root in the creator/engine, never a video-only shortcut.
 - 2026-12-17: Coast Road v4 sent (bcf738e): black block gone, no hair through roofs. New: Midnight's skirt drape falls through the car floor to the road (drape fixed floor y=0.003); climb agent adding a settable drape floor. Row-8 rear passengers were seat-rule rejects, not a flattening fault.
 - 2026-12-17: Owner yes: fix export gaps in docs/export_gaps.md order. Gap 1 (clips baked on bare rig) given to an Opus agent (waits for climb commit before shared files). Gap 3 (cars: gameData, engine bay, lamps, wheel radius) folded into the movie agent's seated-export job after Coast Road v4.
