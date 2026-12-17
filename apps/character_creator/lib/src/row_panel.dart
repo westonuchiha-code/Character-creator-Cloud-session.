@@ -318,6 +318,12 @@ class PanelNav extends ChangeNotifier {
     return true;
   }
 
+  /// Closes the top grid, unless picking already closed it (a pick that
+  /// changes the page, like another kind of monster, closes every grid).
+  void _closeTop() {
+    if (layers.isNotEmpty) layers.removeLast();
+  }
+
   /// A on the grid's cell [i] (or a finger on it): chosen, and the grid
   /// closes (a many-choice grid stays open).
   void pickCell(int i) {
@@ -325,7 +331,7 @@ class PanelNav extends ChangeNotifier {
     if (l is! GridLayer) return;
     final r = rowOf(rows(), l);
     if (r == null) {
-      layers.removeLast();
+      _closeTop();
       _changed();
       return;
     }
@@ -344,7 +350,7 @@ class PanelNav extends ChangeNotifier {
         _play(Blip.select);
         if (r.kind != ChoiceKind.many) {
           r.endPreview?.call();
-          layers.removeLast();
+          _closeTop();
         }
       case ColourRow():
         if (r.custom && i == 0) {
@@ -356,10 +362,10 @@ class PanelNav extends ChangeNotifier {
           r.onPick(r.cells[k]);
           _play(Blip.select);
           r.endPreview?.call();
-          layers.removeLast();
+          _closeTop();
         }
       default:
-        layers.removeLast();
+        _closeTop();
     }
     _changed();
   }
