@@ -141,6 +141,48 @@ CharacterDesign bareBodyDesign(CharacterDesign d, Underclothes under) {
   return CharacterDesign.fromJson(j);
 }
 
+/// The trunk zone at height [y] of [spec] ('neck', 'chest', 'belly' or
+/// 'hips').
+String bareTrunkZoneAt(FacetSpec spec, double y) {
+  final u = spec.neckY - spec.hipsY;
+  final neckCut = spec.shoulderY - underShoulderDrop * u;
+  final chestCut = underLandmarkY(spec, underChestLine);
+  final bellyCut = spec.hipsY - 0.04 * u;
+  return y > neckCut
+      ? 'neck'
+      : y > chestCut
+      ? 'chest'
+      : y > bellyCut
+      ? 'belly'
+      : 'hips';
+}
+
+/// The arm zone at height [y] of [spec] (without its side).
+String bareArmZoneAt(FacetSpec spec, double y) {
+  final len = spec.shoulderY - y;
+  final t = len <= spec.upperArm
+      ? len / spec.upperArm
+      : 1 + (len - spec.upperArm) / spec.foreArm;
+  return t < 0.5
+      ? 'upperArmTop'
+      : t < 1
+      ? 'upperArmBottom'
+      : 'foreArm';
+}
+
+/// The leg zone at height [y] of [spec] (without its side; the foot is
+/// the shoe's).
+String bareLegZoneAt(FacetSpec spec, double y) {
+  final t = y >= spec.kneeY
+      ? (spec.legTopY - y) / (spec.legTopY - spec.kneeY)
+      : 1 + (spec.kneeY - y) / (spec.kneeY - spec.ankleY);
+  return t < 1
+      ? 'thigh'
+      : t < 1.5
+      ? 'shinTop'
+      : 'shinBottom';
+}
+
 /// The skin and underclothes of [spec] (the model's 'body' part, as
 /// `FacetModel.build` makes it, with open hands, and its 'hem': the ends
 /// of the legs where they lie on the feet) cut into the zones
@@ -159,39 +201,9 @@ Map<String, FacetMesh> bareBodyZones(FacetSpec spec) {
   void add(String zone, FacetBuilder b) =>
       out.putIfAbsent(zone, fresh).addAll(b);
 
-  final u = spec.neckY - spec.hipsY;
-  final neckCut = spec.shoulderY - underShoulderDrop * u;
-  final chestCut = underLandmarkY(spec, underChestLine);
-  final bellyCut = spec.hipsY - 0.04 * u;
-  String trunk(double y) => y > neckCut
-      ? 'neck'
-      : y > chestCut
-      ? 'chest'
-      : y > bellyCut
-      ? 'belly'
-      : 'hips';
-  String arm(double y) {
-    final len = spec.shoulderY - y;
-    final t = len <= spec.upperArm
-        ? len / spec.upperArm
-        : 1 + (len - spec.upperArm) / spec.foreArm;
-    return t < 0.5
-        ? 'upperArmTop'
-        : t < 1
-        ? 'upperArmBottom'
-        : 'foreArm';
-  }
-
-  String leg(double y) {
-    final t = y >= spec.kneeY
-        ? (spec.legTopY - y) / (spec.legTopY - spec.kneeY)
-        : 1 + (spec.kneeY - y) / (spec.kneeY - spec.ankleY);
-    return t < 1
-        ? 'thigh'
-        : t < 1.5
-        ? 'shinTop'
-        : 'shinBottom';
-  }
+  String trunk(double y) => bareTrunkZoneAt(spec, y);
+  String arm(double y) => bareArmZoneAt(spec, y);
+  String leg(double y) => bareLegZoneAt(spec, y);
 
   double middle(List<Vector3> c) => c.fold(0.0, (y, p) => y + p.y) / c.length;
   void split(FacetBuilder b, String Function(double y) zone, String side) {

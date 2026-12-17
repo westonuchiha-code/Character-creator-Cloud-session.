@@ -29,6 +29,7 @@ export 'src/facet/cast.dart';
 export 'src/facet/character.dart';
 export 'src/facet/design.dart';
 export 'src/facet/emotion.dart';
+export 'src/facet/equip_pieces.dart';
 export 'src/facet/face.dart' show faceStateOf;
 export 'src/facet/face_parts.dart'
     show

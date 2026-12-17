@@ -1,0 +1,331 @@
+// Review sheet of the garment pieces (equip plan, build step 2): outfits
+// of the cast on every body at small, its own and big size and on a
+// character with every slider at its end, each drawn twice on the
+// graphics card: as the creator makes it (one body) and put together
+// from pieces (the bare body's zones that are not hidden, and each
+// piece with its own picture), front and back. The two must match.
+//
+//   flutter test --enable-impeller --enable-flutter-gpu \
+//     tool/equip_pieces_sheet_test.dart --dart-define=OUT=../../review/equip
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:character_creator/src/render.dart' show relaxArms;
+import 'package:character_kit/facet.dart';
+import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
+import 'package:flutter/painting.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const _out = String.fromEnvironment('OUT', defaultValue: '.');
+
+const _bg = 0xFF3A3F47;
+const _gap = 8, _head = 70, _rowLabel = 150;
+const _pw = 150, _ph = 290;
+
+Camera _cam(double y, double span, double yaw) {
+  const fov = 26.0;
+  final dist = span / 2 / math.tan(fov / 2 * math.pi / 180);
+  final cam = Camera(yaw: yaw, pitch: -0.05, fov: fov);
+  cam.position = Vector3(0, y, 0) - cam.forward * dist;
+  return cam;
+}
+
+void _label(
+  ui.Canvas c,
+  String text,
+  double x,
+  double y,
+  double w, {
+  double size = 20,
+  bool centre = true,
+  int colour = 0xFFFFFFFF,
+}) {
+  final tp = TextPainter(
+    text: TextSpan(
+      text: text,
+      style: TextStyle(
+        fontFamily: 'Inter',
+        fontSize: size,
+        fontWeight: FontWeight.bold,
+        color: Color(colour),
+      ),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout(maxWidth: w);
+  tp.paint(c, ui.Offset(centre ? x + (w - tp.width) / 2 : x, y));
+}
+
+/// Every body at three sizes, and one with every slider at its end.
+final _bases = <(String, String, Proportions, BodyTweaks)>[
+  for (final (body, name) in const [
+    ('slim', 'Small frame'),
+    ('lean', 'Large frame'),
+    ('kid', 'Mini frame'),
+  ])
+    for (final (size, p) in const [
+      ('small', Proportions(height: 0.88, build: 0.88)),
+      ('', Proportions()),
+      ('big', Proportions(height: 1.1, build: 1.15)),
+    ])
+      (size.isEmpty ? name : '$name, $size', body, p, const BodyTweaks()),
+  (
+    'Extreme sliders',
+    'lean',
+    const Proportions(
+      height: Proportions.max,
+      head: Proportions.min,
+      legs: Proportions.max,
+      shoulders: Proportions.max,
+      build: Proportions.min,
+    ),
+    const BodyTweaks(
+      torsoWidth: 1,
+      torsoLength: 1,
+      hips: -1,
+      armWidth: -1,
+      armLength: 1,
+      hands: 1,
+      legWidth: -1,
+      feet: 1,
+      neckLength: 1,
+      neckWidth: -1,
+    ),
+  ),
+];
+
+/// Skinned nodes for [meshes] (each with its picture) on [c]'s joints.
+Future<List<Node>> _skinned(
+  FacetCharacter c,
+  FacetModel model,
+  List<(String, FacetMesh, Uint32List, int, int, bool, double)> meshes,
+) async {
+  final at = model.bindJoints;
+  final ordered = [for (final n in facetJoints) c.joints[n]!];
+  final inverse = [for (final n in facetJoints) Matrix4.translation(-at[n]!)];
+  final out = <Node>[];
+  final k = model.spec.head.height / 0.265;
+  for (final (name, fm, px, w, h, both, bias) in meshes) {
+    final mesh = Mesh(
+      positions: Float32List.fromList(fm.mesh.positions),
+      normals: Float32List.fromList(fm.mesh.normals),
+      uvs: fm.mesh.uvs,
+      indices: fm.mesh.indices,
+      colors: fm.mesh.colors,
+      sortOffsets: fm.mesh.sortOffsets,
+    );
+    out.add(
+      Node(
+          name: name,
+          mesh: mesh,
+          sortGroup: facetSortGroup,
+          depthBias: bias * k,
+          material: Surface(
+            texture: await imageFromArgb(px, w, h),
+            lit: false,
+            doubleSided: both,
+          ),
+        )
+        ..skin = Skin(
+          joints: ordered,
+          inverseBind: inverse,
+          jointIndices: fm.joints,
+          weights: fm.weights,
+          mesh: mesh,
+        ),
+    );
+  }
+  return out;
+}
+
+/// [d] put together from pieces: its bare body (the zones its pieces do
+/// not hide), and the pieces.
+Future<(FacetCharacter, List<EquipPiece>)> _fromPieces(
+  CharacterDesign d,
+) async {
+  final pieces = equipPieces(d);
+  final bare = bareBodyDesign(d, Underclothes.boxerShorts);
+  final spec = bare.toSpec();
+  final model = FacetModel.build(spec, FacetLook.ps1);
+  final c = await instantiateFacet(model);
+  c.root.children.removeWhere(
+    (n) => n.name == 'skin:body' || n.name == 'skin:hem',
+  );
+  final hidden = {for (final p in pieces) ...p.hides};
+  final page = model.bodyPage, size = model.pageSize;
+  for (final n in await _skinned(c, model, [
+    for (final e in bareBodyZones(spec).entries)
+      if (!hidden.contains(e.key))
+        ('zone:${e.key}', e.value, page, size, size, false, 0.0),
+    for (final p in pieces)
+      (
+        'piece:${p.slot}',
+        p.mesh,
+        p.texture,
+        p.textureWidth,
+        p.textureHeight,
+        p.doubleSided,
+        p.depthBias,
+      ),
+  ])) {
+    c.root.add(n);
+  }
+  return (c, pieces);
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  Future<void> fonts() async {
+    for (final w in ['Bold', 'Regular']) {
+      final l = FontLoader('Inter');
+      final f = File('/usr/share/fonts/opentype/inter/Inter-$w.otf');
+      if (f.existsSync()) {
+        l.addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
+      }
+      await l.load();
+    }
+  }
+
+  // Outfits that between them wear each kind of piece: jackets open and
+  // zipped, long and short sleeves, crop tops, jeans, shorts, skirts,
+  // socks of their own, shoes and boots, and accessories of every kind.
+  CharacterDesign named(String n) => castDesigns.firstWhere((d) => d.name == n);
+  final outfits = <CharacterDesign>[
+    named('Cola'),
+    named('Root'),
+    named('Clem'),
+    named('Cherry'),
+    named('Cream').copyWith(outer: 'jacket_track_stripe', outerOpen: false),
+  ];
+
+  testWidgets('garment pieces next to the creator', (t) async {
+    await t.runAsync(() async {
+      await fonts();
+      expect(
+        await GpuRenderer.prepare(),
+        isTrue,
+        reason: '${GpuRenderer.unavailableReason}',
+      );
+      final r = GpuRenderer();
+      const views = [('front', 0.0), ('back', math.pi)];
+      // rows[outfit][view] = pictures, creator and pieces for each base.
+      final rows = <(String, List<(String, List<ui.Image>)>)>[];
+      for (final o in outfits) {
+        final pics = <String, List<ui.Image>>{
+          for (final (v, _) in views) v: [],
+        };
+        for (final (name, body, p, tw) in _bases) {
+          final d = o.copyWith(body: body, proportions: p, tweaks: tw);
+          final problems = d.validate();
+          if (problems.isNotEmpty) {
+            // ignore: avoid_print
+            print('${o.name} on $name: ${problems.join('; ')}');
+          }
+          final creator = await instantiateFacet(
+            FacetModel.build(d.toSpec(), FacetLook.ps1),
+          );
+          final (mixed, pieces) = await _fromPieces(d);
+          // ignore: avoid_print
+          print(
+            '${o.name} on $name: '
+            '${[for (final x in pieces) '${x.slot} ${x.part.id} '
+                  '${x.mesh.mesh.triangleCount} hides ${x.hides.length}'].join(', ')}',
+          );
+          final h = d.toSpec().height;
+          for (final c in [creator, mixed]) {
+            c.restPose();
+            relaxArms(c);
+            for (final (v, yaw) in views) {
+              final scene = Scene(sky: _bg, fogNear: 50, fogFar: 90)
+                ..root.add(c.root);
+              pics[v]!.add(
+                await r.renderImage(
+                  scene,
+                  _cam(h * 0.53, h * 1.12, yaw),
+                  FacetLook.ps1.render,
+                  width: _pw,
+                  height: _ph,
+                ),
+              );
+              scene.root.children.remove(c.root);
+            }
+            c.dispose();
+          }
+        }
+        rows.add((o.name, [for (final (v, _) in views) (v, pics[v]!)]));
+      }
+
+      final cols = _bases.length * 2;
+      final w = _rowLabel + cols * (_pw + _gap) + _bases.length * _gap + _gap;
+      final rowH = _ph + _gap;
+      final hh = _head + rows.length * views.length * rowH + _gap;
+      final rec = ui.PictureRecorder();
+      final canvas = ui.Canvas(rec)
+        ..drawRect(
+          ui.Rect.fromLTWH(0, 0, w.toDouble(), hh.toDouble()),
+          ui.Paint()..color = const ui.Color(0xFF1C1F24),
+        );
+      _label(
+        canvas,
+        'Garment pieces: each pair is the creator (left) and the same '
+        'outfit put together from pieces (right)',
+        12,
+        6,
+        w - 24.0,
+        size: 24,
+        centre: false,
+      );
+      for (final (k, (name, _, _, _)) in _bases.indexed) {
+        final x = (_rowLabel + _gap + k * (2 * (_pw + _gap) + _gap)).toDouble();
+        _label(canvas, name, x, 36, 2 * _pw + _gap.toDouble(), size: 16);
+      }
+      var y = (_head).toDouble();
+      for (final (outfit, views) in rows) {
+        for (final (v, imgs) in views) {
+          _label(
+            canvas,
+            '$outfit, $v',
+            8,
+            y + 8,
+            _rowLabel - 12.0,
+            size: 18,
+            centre: false,
+          );
+          for (final (i, img) in imgs.indexed) {
+            final base = i ~/ 2, which = i % 2;
+            final x =
+                _rowLabel +
+                _gap +
+                base * (2 * (_pw + _gap) + _gap) +
+                which * (_pw + _gap);
+            canvas.drawImage(img, ui.Offset(x.toDouble(), y), ui.Paint());
+            _label(
+              canvas,
+              which == 0 ? 'creator' : 'pieces',
+              x.toDouble(),
+              y + _ph - 18,
+              _pw.toDouble(),
+              size: 12,
+              colour: which == 0 ? 0xFFB0B8C0 : 0xFFFFD040,
+            );
+            img.dispose();
+          }
+          y += rowH;
+        }
+      }
+      final pic = rec.endRecording();
+      final img = await pic.toImage(w, hh);
+      final png = await img.toByteData(format: ui.ImageByteFormat.png);
+      Directory(_out).createSync(recursive: true);
+      File('$_out/equip_pieces_vs_creator.png')
+          .writeAsBytesSync(png!.buffer.asUint8List());
+      // ignore: avoid_print
+      print('wrote $_out/equip_pieces_vs_creator.png');
+      r.dispose();
+    });
+  });
+}
