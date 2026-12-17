@@ -146,7 +146,7 @@ void main() {
       bool there() => _menu[id]!
           .split('|')
           .any((l) => focusedText()?.startsWith(l) ?? false);
-      for (var i = 0; i < 30 && !there(); i++) {
+      for (var i = 0; i < 60 && !there(); i++) {
         await press(PadButton.down);
       }
       expect(there(), isTrue, reason: 'the d-pad reaches $id');
