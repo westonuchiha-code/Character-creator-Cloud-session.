@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-17: Bare body first sheets checked. Boxers sheet sent. Held the bra sheet: it put kid bodies in a bra; told the agent: no bra set on kid bodies (kids get a vest/undershirt + shorts), test for it, redo sheets, clean the jaggy bra paint. Skin matches the midriff; zones fine.
 - 2026-12-17: Owner side project (NOT on the master list): fake advertisement posters for the vapes / vape juice cartridges, made-up brands. Opus started (poster maker).
 - 2026-12-17: Owner: faces "Good": master list step 1 DONE. Step 2 (equip) build step 1 (bare body) started, Opus.
 - 2026-12-16: Faces polish DONE (740ce02 shade fix 1, 4020998 talk picture per mood, befcbb0 shade pass 2): 193 faces, moodTalk map; character_kit 440 pass. Sheet sent; waiting for owner OK on the shade. Weak: menace/glower lower shadow edge on Hush; blush stays pink under shame shade; talk mouth is half-open even for wide-open moods.
