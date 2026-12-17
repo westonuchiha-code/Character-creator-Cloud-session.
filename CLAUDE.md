@@ -11,6 +11,11 @@ character must be exportable with any move set and everything we make for it (cl
 drape, faces, poses, fixes). If it only exists in the creator, it's a problem. No job is done
 until its result is in the exported files and a test checks that. Every agent prompt says so.
 
+**FIX THE ROOT, NOT THE VIDEO (owner, 2026-12-17):** when a video (Clip Studio, movies) or any
+other user of the creators shows a problem, find its root and fix it in the creator or engine, so
+every future video and game gets it right. Never a shortcut that only fixes that one video. Every
+agent prompt says so.
+
 **SIDE PROJECTS (owner, 2026-12-17):** the owner may ask for a side project that is NOT added
 to the master list (e.g. fake vape advertisement posters). It's fine: the owner's own ask is
 its yes. The master-list rule only stops ME starting things off the list.
