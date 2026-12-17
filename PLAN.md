@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-17: Armour batch 1: all pieces shown to owner (tops, tassets, greaves, vambraces, sallet, full suits creator vs pieces). Greaves fit fix (closed round shin, open behind knee); sheets near-identical, not re-sent. Full fit check running, then docs + commit.
 - 2026-12-17: Side project: food ads committed (e93fa41, 11 ads, 3 layouts, Ready-made row). Found: font_kit kana glyphs misread (ゲ->デ, ル->ハ); words swapped around it, glyphs not fixed.
 - 2026-12-17: Side project: food models committed (e92fbfd, 14 models, ShapePart.inLooks). Food ads agent (Opus) started, posters/ only.
 - 2026-12-17: Owner: the food ads go to a DIFFERENT agent once the food models are finished (food agent does models only). Ads agent: start after the food models commit; prompt = the owner's ad request word for word + posters/ only + poster_lessons.md.
