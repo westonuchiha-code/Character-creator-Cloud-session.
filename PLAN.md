@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-17: Equip step 3 committed (f65dc58: check on 11 bases x 12 poses, let-out up to 2 cm, 103 listed clashes). Step 4 (tricky cases) started, same Opus agent; the hood-over-or-under-jacket-collar question is held for the owner.
 - 2026-12-17: Equip step 3 sheet (review/equip/equip_fit_check.png) sent. Fits on all 11 bases, Cola's tee under the open track jacket fixed. 6 listed clashes remain (bolero/moto/track over bulky tops, windbreaker over hockey jersey, long coat over a short-sleeve shirt, leggings over opaque tights), carried to step 4.
 - 2026-12-17: Equip step 3 (poke-through check) started on the owner's keep-going word; same Opus agent.
 - 2026-12-17: Equip step 2 garment pieces committed (1325f1f bodyName, 299b437, 1ba7324; no stamps). equipPieces(design): each garment its own skinned piece, own texture, layer 0-4, hides zones (60% rule). Sheet: 5 cast outfits x 10 bases match the creator. Weak: tee sleeves through jacket sleeves (step 3), partial-cloth edges/boxers above low shorts (step 4), clear jacket cut zipped, barefoot hem, hat over hair (step 4). Waiting for owner OK before step 3 poke-through check.
