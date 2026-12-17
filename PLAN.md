@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-17: SIDE PROJECT (owner: food items for the Room Creator, kitchens/dining rooms; 11 photos in review/refs/food/): Opus agent building plain models: hamburg plate (toppings: plain, egg, pineapple, cheese, curry, cutlet; rice + slaw), cheese fries, miso bowl, mixing bowl, glass-lidded pan, menu picture. Shopfront skipped (exteriors = master list step 9).
 - 2026-12-17: Owner: armour can also be accessories (shoulder armour); breastplate over a shirt like a hoodie; don't make every piece fit every garment, many things are 'instead of'; no new set of things for armour. Agent told.
 - 2026-12-17: OWNER CORRECTION: armour IS clothing, not a separate concept. No new armour slots, never armour over a hoodie/jacket: a breastplate is a Top (you wear a hoodie OR a breastplate), tassets/greaves are Bottoms, helmets are Hats, etc. Agent told to build batch 1 that way.
 - 2026-12-17: Armour batch 1 plan from agent: 5 new slots (Chest, Shoulders, Arms, Hips, Legs; helmets in Head, sabatons in Shoes); pieces: full breastplate, one-shoulder half plate, layered pauldrons, vambraces short/long, tassets plain + mail drop, greaves + knee cops, sallet. Batch 2: gauntlets, sabatons, great helm, chainmail, lamellar, mirror tiles. Cost ~15-25% of a week; asked owner before building.
