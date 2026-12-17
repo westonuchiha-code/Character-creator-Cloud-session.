@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-17: Owner sent 10 tank/tip photos (review/refs/vape_tanks/, not in git): clearomisers, regular/sub-ohm/rebuildable tanks, bubble glass, resin drip tips, rainbow metal, caged tank. Added to the vape parts agent.
 - 2026-12-17: Owner: make the next ones. Opus agent: new vape mouthpieces (wood, knurled, ceramic) and bodies (pill and tall square all-in-ones, slim flat throwaway, pod system); sheets review/vape_parts/. Cartridge stand added to the packaging agent.
 - 2026-12-17: Mistake: sent the owner a near-identical final magic ads sheet (small fixes made before the no-redo message landed). Lesson: only send a sheet when there is something new to see.
 - 2026-12-17: Magic wand ads DONE (3d28c2d, checked: no stamps): Dragon Draw, Volt Puff, Hexhale, Frostbite, Mana Mist, Halo Puff; new Ad: spell and Ad: inhale/exhale layouts, Spell row (10 real effects), vape poses on ads, Ready-made row with all 12 ads; docs/poster_lessons.md. poster_test 31 pass. Weak: Frostbite burst pale, Hexhale impact a dark cloud, inhale sparkles aim from the mouth not the wand tip.
