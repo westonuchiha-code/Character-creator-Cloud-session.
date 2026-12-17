@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-17: Armour glass committed (f868bb5): 'Made of' row (glass tints) on breastplates, half plate, steel tassets, sallet; 305 clashes. Open: wear_test 'Finish row only where it shows' now also lists batch-1 steel armour (plus older coat_long/shirts/shoes); 'first colourway' list stale; waist_gap crop piece not re-checked. Master list step 2 (equip + armour batch 1) built; armour batch 2 waits for owner photos.
 - 2026-12-17: SIDE PROJECT (owner): Clip Studio on Linux + a short car-chase movie (two cars, two characters each, rooms/cast/cars) with a Eurobeat soundtrack from our music tools. Two Opus agents: Eurobeat track; Linux port + movie. Renders in scratchpad/chase (not in git).
 - 2026-12-17: Owner: yes to master list step 3, Japanese mannerism moves (bows x3 depths, kneeling bow, dogeza, shrine clapping, gassho, nods). Opus agent started (creator moves/, all 11 bases). Armour glass still finishing on the other agent.
 - 2026-12-17: Armour batch 1 committed (58767f4): breastplate/pauldron breastplate/leather cuirass on the Jacket page (closed, over a top), half plate Top, 3 tassets Bottoms, greaves (Socks page, over trousers), vambraces x2 Wrists, sallet Hat; 227 clashes. Gap: glass not offered on armour tops/sallet (only vambraces). Visored sallet not made.
