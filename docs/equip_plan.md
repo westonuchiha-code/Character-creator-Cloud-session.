@@ -194,6 +194,23 @@ with a review sheet to the owner.
    against the body and the layers under it; garments that fail are fixed,
    pairs that can't be are listed as `clashes`. How many garments need
    fixing is the biggest unknown of the plan.
+   Built: the check (character_kit `facet/equip_check.dart`: from each
+   point of what is under, a line the way its surface faces; covered if
+   it meets the piece over it in front, through if only behind), test
+   `apps/character_creator/test/equip_fit_test.dart` (11 bases x 12
+   poses: standing, walk, run and 9 game moves), sheet
+   `apps/character_creator/tool/equip_fit_sheet_test.dart`. The fix: a
+   piece is let out (up to 2 cm, smoothed) to clear every piece of the
+   layers under it that it goes over (jackets over tops and bottoms,
+   tops over bottoms, bottoms over socks), except one that would need
+   more (that pair is a clash). Skin never comes through. Clashes:
+   `equipClashes` (103 pairs, `EquipPiece.clashes`): jackets over
+   jackets worn as tops, over the hockey jersey, puffer vest and hoods,
+   the bolero over long sleeves, cropped jackets over chunky knits, the
+   long coat and windbreaker over shirts in big moves, some trousers
+   over opaque tights. Left to step 4: open edges (hems, cuffs, collars,
+   open fronts), the neck (collars, necklines, hoods), thighs under long
+   tops and coats (tails following the legs), the clear jacket.
 4. **The tricky ones** (medium): open and clear jackets, the two hem ends,
    tails and long coats, hats with hair.
 5. **The export** (medium): Equip set in the Save page and Game pack,
