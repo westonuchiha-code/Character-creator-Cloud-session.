@@ -13,6 +13,7 @@ import 'audio_objects.dart';
 import 'money_objects.dart';
 import 'cookie_objects.dart';
 import 'cheese_objects.dart';
+import 'food_objects.dart';
 import 'candy_objects.dart';
 import 'vape_pack_objects.dart';
 import 'bakery_objects.dart';
@@ -485,8 +486,14 @@ class ShapePart {
     this.lookTex,
     this.map,
     this.lit = false,
+    this.inLooks,
   });
   final String group;
+
+  /// The looks it is in (0 the original, 1 the swap, 2... the more
+  /// looks: [lookIndex]); null: every one. A topping, a pan's contents:
+  /// what a look adds or takes away, not only its pictures.
+  final Set<int>? inLooks;
 
   /// Lit up while the object glows, on a moving part (a ride's bulbs):
   /// the `glow` group's look on a part that moves.
@@ -506,6 +513,14 @@ class ShapePart {
   /// Its texture in each of the type's more looks ([RoomTags.looks]).
   final List<String>? lookTex;
   final TexMap? map;
+}
+
+/// The look an object's [state] shows: 0 the original, 1 the swap
+/// (`alt`), 2... the more looks (`look` 1...).
+int lookIndex(Map<String, Object?> state) {
+  final look = (state['look'] as num?)?.toInt() ?? 0;
+  if (look > 0) return look + 1;
+  return state['alt'] == true ? 1 : 0;
 }
 
 /// How a texture lies on a part: projected flat along the part's own
@@ -675,6 +690,7 @@ class ShapeKit {
     bool lit = false,
     bool inside = false,
     bool solid = false,
+    Set<int>? inLooks,
   }) => _put(
     ShapePart(
       group,
@@ -690,6 +706,7 @@ class ShapeKit {
       lookTex: looks,
       map: tex == null ? null : map ?? const TexMap(0.5, 0.5),
       lit: lit,
+      inLooks: inLooks,
     ),
     inside,
     solid,
@@ -1083,6 +1100,7 @@ final roomObjects = <RoomObjectType>[
   ...candyObjects,
   ...vapePackObjects,
   ...bakeryObjects,
+  ...foodObjects,
   ...tobaccoObjects,
   ...sodaObjects,
   ...tapeObjects,

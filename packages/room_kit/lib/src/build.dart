@@ -1404,6 +1404,18 @@ RoomPart _openingPart(
   );
 }
 
+/// [k] with only the parts in look [look] ([ShapePart.inLooks]).
+ShapeKit _inLook(ShapeKit k, int look) {
+  bool shown(ShapePart p) => p.inLooks?.contains(look) ?? true;
+  if (k.parts.every(shown) && k.inside.every(shown)) return k;
+  final out = ShapeKit()
+    ..moving.addAll(k.moving)
+    ..parts.addAll(k.parts.where(shown))
+    ..inside.addAll(k.inside.where(shown));
+  out.solidOnly.addAll(k.solidOnly.where(shown));
+  return out;
+}
+
 /// An object: its body, its glow (lit up while its light is on), and its
 /// moving parts on their pivots, opened as its state says. Its extras
 /// carry its logic; a link names its target's node ([doors]: the ids
@@ -1415,7 +1427,9 @@ RoomPart _object(
 }) {
   // (Painted in its colourway: the same blocks, other colours and maybe
   // a photo material.)
-  final k = colouredShape(t, o.colourway);
+  // (Only the parts in the look it shows: a plate's topping, a pan's
+  // contents.)
+  final k = _inLook(colouredShape(t, o.colourway), lookIndex(o.state));
   final on = o.flag('on');
   final groups = <String, List<ShapePart>>{};
   for (final p in k.parts) {

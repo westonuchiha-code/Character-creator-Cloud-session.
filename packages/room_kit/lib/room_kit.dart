@@ -18,6 +18,7 @@ export 'src/audio_objects.dart';
 export 'src/money_objects.dart';
 export 'src/cookie_objects.dart';
 export 'src/cheese_objects.dart';
+export 'src/food_objects.dart';
 export 'src/candy_objects.dart';
 export 'src/vape_pack_objects.dart';
 export 'src/bakery_objects.dart';

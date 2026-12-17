@@ -22,6 +22,7 @@ import 'audio_objects.dart' show audioColourways, audioSlots;
 import 'money_objects.dart' show moneyColourways, moneySlots;
 import 'cookie_objects.dart' show cookieColourways, cookieSlots;
 import 'cheese_objects.dart' show cheeseColourways, cheeseSlots;
+import 'food_objects.dart' show foodColourways, foodSlots;
 import 'candy_objects.dart' show candyColourways, candySlots;
 import 'vape_pack_objects.dart' show vapePackColourways, vapePackSlots;
 import 'bakery_objects.dart' show bakeryColourways, bakerySlots;
@@ -417,6 +418,7 @@ List<ColourSlot> colourSlotsOf(RoomObjectType t) => _slots[t.id] ??= () {
   if (candySlots[t.id] case final own?) return own;
   if (vapePackSlots[t.id] case final own?) return own;
   if (bakerySlots[t.id] case final own?) return own;
+  if (foodSlots[t.id] case final own?) return own;
   if (tobaccoSlots[t.id] case final own?) return own;
   if (sodaSlots[t.id] case final own?) return own;
   if (tapeSlots[t.id] case final own?) return own;
@@ -515,6 +517,9 @@ List<RoomColourway> colourwaysOf(RoomObjectType t) => _ways[t.id] ??= () {
     return [originalColourway, ...own];
   }
   if (bakeryColourways[t.id] case final own?) {
+    return [originalColourway, ...own];
+  }
+  if (foodColourways[t.id] case final own?) {
     return [originalColourway, ...own];
   }
   if (tobaccoColourways[t.id] case final own?) {
@@ -629,6 +634,7 @@ ShapeKit colouredShape(RoomObjectType t, String? id) {
                     : [for (final l in p.lookTex!) paintedTexture(l, to)],
                 map: p.map,
                 lit: p.lit,
+                inLooks: p.inLooks,
               ),
       );
       continue;
@@ -645,6 +651,7 @@ ShapeKit colouredShape(RoomObjectType t, String? id) {
           to == null ? p.colour : recolour(p.colour, s.key, to),
           p.transform,
           half: p.half,
+          inLooks: p.inLooks,
         ),
       );
       continue;
@@ -668,6 +675,7 @@ ShapeKit colouredShape(RoomObjectType t, String? id) {
         lookTex: p.lookTex,
         map: p.tex == null && photo != null ? TexMap(repeat, repeat) : p.map,
         lit: p.lit,
+        inLooks: p.inLooks,
       ),
     );
   }

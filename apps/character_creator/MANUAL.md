@@ -808,6 +808,48 @@ big one up to 32.
   **Kraft**, which turns the whole box into a one-ink print on kraft
   paper), the pouch's foil, the tube's plastic and cap (two clear
   colourways show the cartridge inside), the stand's plastic.
+- **Food** (Small things, for kitchens, dining rooms, restaurants and food
+  courts). Each has its **Look** (what is on it, not only a picture: a
+  topping, a filling, the noodles) and colourways that turn the dish, tray
+  or glass and keep the food:
+  - **Hamburg steak plate**: a wooden plate with rice and a cabbage salad
+    (a cherry tomato on mayo). Looks: Glazed, Fried egg, Pineapple, Cheese
+    sticks, Curry (poured round the patty), Menchi katsu (breaded), White
+    plate, vegetables (a domed glazed patty in its sauce, broccoli and
+    carrots). Colourways: Dark walnut, Pale birch, Red lacquer, Teal glaze.
+  - **Set meal tray**: a black tray with a rice bowl, miso soup and a sauce
+    dish. Looks: Tonkatsu (sliced on a wire rack with shredded cabbage),
+    Tempura (two prawns and vegetables on paper). Colourways: the tray.
+  - **Miso soup**: a lacquer bowl (tofu, wakame, green onion). Colourways:
+    the bowl.
+  - **Donburi bowl**: Gyudon (beef, onion, pickled ginger) or Tendon
+    (tempura on rice). Colourways: the bowl's glaze.
+  - **Noodle bowl**: Ramen (egg halves, chashu, nori, green onion), Soba in
+    broth (fish cake, green onion), Zaru soba (on a red-rimmed bamboo
+    tray). Colourways: the bowl.
+  - **Bento**: a black tray of four compartments. Looks: Makunouchi
+    (sesame rice with a pickled plum, fried chicken, salmon, rolled
+    omelette, pickles, vegetables), Sushi and teriyaki (three rolls,
+    ginger, a salad with tomatoes, teriyaki with mayo on rice). Colourways:
+    the tray.
+  - **Burger**: Cheeseburger, Bacon and egg, Fried filling (breaded, with
+    tartar), Hot dog (mustard and ketchup). No colourways.
+  - **Fast-food tray**: paper, a paper cup with a straw, and Fries in a
+    sleeve or Onion rings. Leave room for a Burger beside them.
+    Colourways: the tray.
+  - **Fries bowl**: a wooden bowl of Cheese fries, or Fried chicken and
+    fries on paper with ketchup and mayo cups. Colourways: the wood.
+  - **Cheese toast plate**: two slices on a lace doily, a boiled egg in a
+    cup. Colourways: the wood.
+  - **Drink**: Beer, Iced coffee (a footed glass), Paper cup (with a
+    straw). The glass is clear; its colourways tint it (Blue, Amber, Pink,
+    Green glass).
+  - **Mixing bowl**: a steel bowl of Hamburg mix (mince, egg, crumbs,
+    onion, milk) or Minced pork. Colourways: Copper and enamels.
+  - **Frying pan**: Patties, lid on (under a clear glass lid), Onions,
+    Sauce. Colourways: the pan and the lid's glass tint together.
+  - **Menu, open**: two pages of food photos (no words or prices). Its
+    Look swaps to two more pages.
 - A note shows how many objects are in the room against the limit: 60 for a
   room up to 12 m square, more for bigger spaces (up to 200).
 

@@ -311,6 +311,7 @@ void main() {
             candyObjects.length -
             vapePackObjects.length -
             bakeryObjects.length -
+            foodObjects.length -
             tobaccoObjects.length -
             sodaObjects.length -
             tapeObjects.length -
