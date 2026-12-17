@@ -19,8 +19,8 @@ Master list step 2. A plan for the owner's yes; nothing is built yet.
   its own file a game pins onto a point on the body. Clothes, shoes, socks,
   neck chains and belts stay stuck in the body, because they bend.
 - Good news for this step: every garment is already cut from a body's
-  measurements, not drawn for one body, so it already fits slim, lean and
-  kid, and the sliders (height, build, arm length...) reshape it with the
+  measurements, not drawn for one body, so it already fits the small,
+  large and mini frames, and the sliders (height, build, arm length...) reshape it with the
   body. And the GPU renderer now has a depth buffer, as every game engine
   (Godot, three.js) does: layers now simply work in a game.
 
@@ -87,13 +87,13 @@ every new garment.
 ## 3. Every body base and size
 
 - A garment piece is made **for one character, at export**: the same recipe
-  the creator uses, run on that character's base (slim, lean, kid) and
+  the creator uses, run on that character's base (small, large or mini frame) and
   sliders. So it fits exactly, on every base, with no extra work per base.
 - A game's party is a handful of characters: each gets its own copy of each
   garment (folder per character). Files are small (see risks), so this is
   fine.
-- Not "one file fits everyone": a file made for slim Juno would not fit
-  chunky Bo or anyone with moved sliders. That is the trade-off (owner's
+- Not "one file fits everyone": a file made for small-frame Juno would
+  not fit mini-frame Bo or anyone with moved sliders. That is the trade-off (owner's
   question 2).
 - Every check and sheet runs on all three bases plus a character with
   extreme sliders, from the start.
@@ -111,7 +111,7 @@ every new garment.
   items just by dressing characters, as now. The character's own outfit is
   always included.
 - **Bare body pieces become normal options**: "Underclothes" top and
-  bottoms and "Barefoot" shoes, usable on any character (beach, bath, kids).
+  bottoms and "Barefoot" shoes, usable on any character (beach, bath).
 - **New clothing from now on**: made exactly as now (a file in the wardrobe
   and a line in its list). Its equip piece comes for free; the checks run
   over every garment on every base, so a new one that pokes through fails
@@ -173,7 +173,7 @@ ones on the list (very roughly 15-25 agent-hours in all). Each step ends
 with a review sheet to the owner.
 
 1. **Bare body** (medium): underclothes, barefoot, skin cut into zones,
-   coat swaying bones always there. Sheet: slim, lean, kid and an extreme
+   coat swaying bones always there. Sheet: small, large and mini frames and an extreme
    slider character, front/side/back, standing and in a deep pose.
 2. **Garment pieces** (large, the core): every top, outer, bottom, sock and
    shoe, chains and belts, as its own skinned piece with its own small
@@ -210,7 +210,7 @@ Risks:
   fine for the PS2/Dreamcast look.
 
 ## Owner's answers
-- Q1 (2026-12-16, updated 2026-12-17): every underclothes option on every body: a bra, braless or a vest on top, with underwear (briefs) or boxer shorts; barefoot. The mini frame ('kid') is just a short body type; no age or gender rules (owner: "It's ultimate customization"). The bare skin must match the skin shading the midriff already has.
+- Q1 (2026-12-16, updated 2026-12-17): every underclothes option on every body: a bra, braless or a vest on top, with underwear (briefs) or boxer shorts; barefoot. The Mini frame (id 'kid') is just a short body type; no age or gender rules (owner: "It's ultimate customization"). The bare skin must match the skin shading the midriff already has.
 - Q2 (2026-12-16): yes, a separate fitted copy of each garment per player character.
 - Q3 (2026-12-16): yes, items are made by ticking saved outfits.
 - APPROVED (2026-12-16) to build after the faces step; build step 6 (game engine check) dropped.

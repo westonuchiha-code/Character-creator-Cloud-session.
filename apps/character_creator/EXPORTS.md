@@ -55,7 +55,7 @@ glTF 2.0 binary. Opens in Blender, three.js, Godot and engine3d.
 | Units | metres |
 | Up / facing | +Y up, the character faces **+Z** |
 | Floor | the soles stand on y = 0 |
-| Height | 1.0-2.2 m (kids at the low end) |
+| Height | 1.0-2.2 m (the Mini frame at the low end) |
 | Size | about 800-1150 triangles; flat faces (each triangle has its own corners) |
 | Skeleton | 17 joints, as glTF nodes under the root node (named after the character): `hips` (top), `spine`, `chest`, `neck`, `head`, `upperArmL`, `lowerArmL`, `handL`, `upperArmR`, `lowerArmR`, `handR`, `upperLegL`, `lowerLegL`, `footL`, `upperLegR`, `lowerLegR`, `footR`. These are Puppet Stage's names: every Puppet Stage move plays on any export. Long hair and a hanging top's tail add swaying joints after these 17 (see Swaying bones below). |
 | Skin | one skin (`<name>_skin`), every mesh node skinned to it |

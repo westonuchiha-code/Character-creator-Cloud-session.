@@ -259,13 +259,14 @@ The **Origins** page is where you begin.
   nine random "Rookies". Then change anything.
 - **Cast**: ready-made characters, each styled after a soda, a sweet or a
   big supermarket chain (Cola, Lima, Root, Ginger, Grape and many more; 74
-  at the time of writing). Most are grown-ups; Comet and Nova are kids.
+  at the time of writing). Comet and Nova are on the Mini frame.
   Pick one, then change anything.
 - **Randomise everything**.
 
 ### Body
 
-- **Type**: the body type (adult and child bodies), plus the skin rows.
+- **Type**: the body type: **Small frame**, **Large frame** or **Mini
+  frame** (a short body type), plus the skin rows.
 - **Shape**: five proportions in percent: **Height, Head, Legs,
   Shoulders, Build**. Under "Part by part" are ten finer sliders, neck down
   to feet (-10 to +10; 0 is the body type's own). "Parts as measured" resets

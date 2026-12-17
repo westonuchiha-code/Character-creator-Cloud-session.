@@ -88,9 +88,9 @@ void _pose(FacetCharacter c, String? move) {
 /// Every body at three sizes, and one with every slider at its end.
 final _columns = <(String, CharacterDesign)>[
   for (final (body, name) in const [
-    ('slim', 'Slim'),
-    ('lean', 'Lean'),
-    ('kid', 'Kid'),
+    ('slim', 'Small frame'),
+    ('lean', 'Large frame'),
+    ('kid', 'Mini frame'),
   ])
     for (final (size, p) in const [
       ('small', Proportions(height: 0.88, build: 0.88)),
