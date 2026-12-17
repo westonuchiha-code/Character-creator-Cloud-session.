@@ -82,7 +82,9 @@ its areas, cars driven on speed and lane keys, riders).
       --dart-define=SONG=<song.wav> [--dart-define=SHEET=true] [--dart-define=CRF=31]
 
 Without `MAP` it is timed to 158 BPM; without `SONG` the MP4 is silent.
-`SHEET=true` writes only `coast_road_shots.png` (a frame from every shot).
+`SHEET=true` writes only the sheets: `coast_road_shots.png` (a frame from
+every shot) and `coast_road_low.png` (the 48 frames with the camera
+nearest the ground, to check the road).
 
 ## Recipe
 

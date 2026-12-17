@@ -6,10 +6,13 @@
 //   flutter test tool/chase_movie_test.dart --enable-impeller \
 //     --enable-flutter-gpu --dart-define=OUT=<dir> \
 //     [--dart-define=SONG=<song.wav>] [--dart-define=MAP=<song.songmap.json>] \
-//     [--dart-define=SHEET=true]  (only the storyboard: a frame a shot)
+//     [--dart-define=SHEET=true]  (only the sheets: a frame a shot, and
+//                                  the lowest cameras)
 //
 // Without a song map it is timed to 158 BPM. Writes coast_road.mp4 (the
-// song in it) and coast_road_shots.png to OUT.
+// song in it), coast_road_shots.png and coast_road_low.png (the 48
+// frames with the camera nearest the ground, lowest first, to check the
+// road) to OUT.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -445,13 +448,13 @@ CamFn face(
   final r = c.rider(who);
   final head = c.head(r) - Vector3(0, 0.1, 0);
   final out = r.seat.hip.z > 0 ? 1.0 : -1.0;
-  // (The coupe's driver: past the wheel and the pillar, from her door's
-  // side.)
+  // (The coupe's driver: straight on through the windscreen, higher and
+  // further off, between the pillars and over the wheel.)
   final overWheel = c == rival && r.seat.driver;
-  final a = c.heading - out * (overWheel ? 35 : angle) * math.pi / 180;
-  final d = dist - (overWheel ? 0.1 : 0) - push * u;
+  final a = c.heading - out * (overWheel ? 0 : angle) * math.pi / 180;
+  final d = (overWheel ? dist + 0.2 : dist) - push * u;
   final eye =
-      head + Vector3(d * math.cos(a), overWheel ? 0.3 : dy, -d * math.sin(a));
+      head + Vector3(d * math.cos(a), overWheel ? 0.6 : dy, -d * math.sin(a));
   aimCamera(cam, eye + shake(t, c, s, 0.5), head - Vector3(0, 0.08, 0), fov);
 };
 
@@ -706,14 +709,38 @@ Future<Uint8List> frame(int i) async {
   return px;
 }
 
-Future<void> sheet(String file) async {
+/// The frame in the middle of each shot.
+List<int> shotFrames() => [
+  for (final (k, s) in shots.indexed)
+    (((b(s.at) + (k + 1 < shots.length ? b(shots[k + 1].at) : length)) / 2) *
+            fps)
+        .floor(),
+];
+
+/// The [count] frames with the camera nearest the ground (every fifth
+/// frame looked at), lowest first.
+List<int> lowFrames(int count) {
+  final h = <(double, int)>[];
+  for (var i = 0; i < length * fps; i += 5) {
+    final t = i / fps;
+    final s = story(t);
+    place(s);
+    final k = shotAt(t);
+    final start = b(shots[k].at);
+    final end = k + 1 < shots.length ? b(shots[k + 1].at) : length;
+    shots[k].fn(_cam, t, s, ((t - start) / (end - start)).clamp(0.0, 1.0));
+    h.add((_cam.position.y, i));
+  }
+  h.sort((x, y) => x.$1.compareTo(y.$1));
+  return [for (final (_, i) in h.take(count)) i];
+}
+
+Future<void> sheet(String file, List<int> frames) async {
   const cw = 135, ch = 240, cols = 12;
   final rec = ui.PictureRecorder();
   final canvas = ui.Canvas(rec);
-  for (final (k, s) in shots.indexed) {
-    final end = k + 1 < shots.length ? b(shots[k + 1].at) : length;
-    final t = (b(s.at) + end) / 2;
-    final px = await frame((t * fps).floor());
+  for (final (k, f) in frames.indexed) {
+    final px = await frame(f);
     final buf = await ui.ImmutableBuffer.fromUint8List(px);
     final desc = ui.ImageDescriptor.raw(
       buf,
@@ -734,7 +761,7 @@ Future<void> sheet(String file) async {
       ui.Paint()..filterQuality = ui.FilterQuality.medium,
     );
   }
-  final rows = (shots.length / cols).ceil();
+  final rows = (frames.length / cols).ceil();
   final out = await rec.endRecording().toImage(cw * cols, ch * rows);
   final png = await out.toByteData(format: ui.ImageByteFormat.png);
   File(file).writeAsBytesSync(png!.buffer.asUint8List());
@@ -777,7 +804,8 @@ void main() {
       ', coupe ${rival.lane.at(m).toStringAsFixed(2)}, truck '
       '${truck.lane.at(m).toStringAsFixed(2)}',
     );
-    await sheet(p.join(_out, 'coast_road_shots.png'));
+    await sheet(p.join(_out, 'coast_road_shots.png'), shotFrames());
+    await sheet(p.join(_out, 'coast_road_low.png'), lowFrames(48));
     stdout.writeln('sheet in ${watch.elapsedMilliseconds} ms');
     if (_sheetOnly) return;
     await encodeVideo(

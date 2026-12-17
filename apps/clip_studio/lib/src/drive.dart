@@ -98,127 +98,205 @@ RoomDesign roadsideArea(int variant, {int seed = 1}) {
   return room;
 }
 
-/// The road's pieces for one area's length (x from -50 to 50): asphalt,
-/// the white edge lines and the dashed middle line.
-List<Node> roadPieces(Surface asphalt, double asphaltMetres, Surface paint) {
-  final road = MeshBuilder(), lines = MeshBuilder();
-  const step = 1.0, half = ChaseRoad.width / 2;
-  void strip(
-    MeshBuilder b,
-    double x0,
-    double x1,
-    double a,
-    double c, {
-    double y = 0.02,
-    bool textured = false,
-  }) {
-    // (Squares of about a metre: the renderer leaves out a triangle that
-    // reaches behind the camera, so none is big.)
-    final across = math.max(1, (c - a).round());
-    double u(double lane) => textured ? (lane + half) / asphaltMetres : 0;
-    double v(double xx) => textured ? (xx + 50) / asphaltMetres : 0;
-    for (var x = x0; x < x1 - 1e-6; x += step) {
-      final xe = math.min(x + step, x1);
-      for (var q = 0; q < across; q++) {
-        final l0 = a + (c - a) * q / across,
-            l1 = a + (c - a) * (q + 1) / across;
-        final p = [
-          ChaseRoad.at(x, l0, y),
-          ChaseRoad.at(x, l1, y),
-          ChaseRoad.at(xe, l0, y),
-          ChaseRoad.at(xe, l1, y),
-        ];
-        final i0 = b.vertex(p[0].x, y, p[0].z, 0, 1, 0, u(l0), v(x));
-        final i1 = b.vertex(p[1].x, y, p[1].z, 0, 1, 0, u(l1), v(x));
-        final i2 = b.vertex(p[2].x, y, p[2].z, 0, 1, 0, u(l0), v(xe));
-        final i3 = b.vertex(p[3].x, y, p[3].z, 0, 1, 0, u(l1), v(xe));
-        // Counter-clockwise seen from above.
-        b.triangle(i0, i1, i2);
-        b.triangle(i1, i3, i2);
+/// One piece of the world's floor: the road and the grass either side
+/// of it, for one area's length (x from -50 to 50, the area's own
+/// place), as one level surface with no piece lying on another. The
+/// lines and any chequered band are pieces of the road itself, the
+/// grass meets the road's edges corner to corner, and every square is
+/// small near the road. (Layers laid a few centimetres over each other
+/// fought in the depth test: grass showed through the road.)
+///
+/// [bands]: the middles of chequered bands across the road in this
+/// piece (its own x).
+class RoadSurfaces {
+  RoadSurfaces({
+    required this.asphalt,
+    required this.asphaltMetres,
+    required this.paint,
+    required this.grass,
+    required this.chequer,
+  });
+  final Surface asphalt, paint, grass, chequer;
+  final double asphaltMetres;
+
+  /// Grass squares this many metres across in the texture.
+  static const grassTile = 4.0;
+
+  /// Across the road (lanes): the edge lines and the middle line are
+  /// pieces of their own.
+  static const _lanes = [
+    -4.0, -3.8, -3.65, -3.0, -2.0, -1.0, -0.07, //
+    0.07, 1.0, 2.0, 3.0, 3.65, 3.8, 4.0,
+  ];
+
+  /// Out from the road's middle (metres, straight across +Z or -Z): the
+  /// grass's rows beyond the edge, small near the road.
+  static const _out = [
+    6.0, 8.0, 10.0, 12.0, 15.0, 18.0, 22.0, 27.0, 33.0, 40.0, //
+    50.0, 65.0, 85.0, 110.0, 140.0, 180.0, 240.0,
+  ];
+
+  Node build(List<double> bands) {
+    const half = ChaseRoad.width / 2;
+    // Stops along: every metre, and each band's two sides.
+    final xs = <double>{for (var x = -50; x <= 50; x++) x.toDouble()};
+    for (final b in bands) {
+      for (final e in [b - 0.6, b + 0.6]) {
+        if (e > -50 && e < 50) xs.add(e);
       }
     }
-  }
+    final along = xs.toList()..sort();
+    final road = MeshBuilder(), lines = MeshBuilder(), band = MeshBuilder();
+    final grass = MeshBuilder();
 
-  strip(road, -50, 50, -half, half, textured: true);
-  for (final s in [-1.0, 1.0]) {
-    final (a, c) = (s * (half - 0.35), s * (half - 0.2));
-    strip(lines, -50, 50, math.min(a, c), math.max(a, c), y: 0.035);
+    // A triangle, wound counter-clockwise seen from above.
+    void tri(MeshBuilder b, int i, int j, int k, List<Vector3> p) {
+      final e1 = p[1] - p[0], e2 = p[2] - p[0];
+      if (e1.z * e2.x - e1.x * e2.z >= 0) {
+        b.triangle(i, j, k);
+      } else {
+        b.triangle(i, k, j);
+      }
+    }
+
+    void quad(
+      MeshBuilder b,
+      Vector3 a,
+      Vector3 c,
+      Vector3 d,
+      Vector3 e,
+      (double, double) Function(Vector3 p, int corner) uv,
+    ) {
+      int v(Vector3 p, int n) {
+        final (u, w) = uv(p, n);
+        return b.vertex(p.x, 0, p.z, 0, 1, 0, u, w);
+      }
+
+      final i0 = v(a, 0), i1 = v(c, 1), i2 = v(d, 2), i3 = v(e, 3);
+      tri(b, i0, i1, i2, [a, c, d]);
+      tri(b, i1, i3, i2, [c, e, d]);
+    }
+
+    double? bandAt(double x) {
+      for (final b in bands) {
+        if (x > b - 0.6 && x < b + 0.6) return b;
+      }
+      return null;
+    }
+
+    for (var s = 0; s + 1 < along.length; s++) {
+      final x0 = along[s], x1 = along[s + 1], xm = (x0 + x1) / 2;
+      final onBand = bandAt(xm);
+      final dash = (xm + 50) % 10 < 4;
+      for (var q = 0; q + 1 < _lanes.length; q++) {
+        final l0 = _lanes[q], l1 = _lanes[q + 1], lm = (l0 + l1) / 2;
+        final MeshBuilder b;
+        (double, double) Function(Vector3, int) uv;
+        if (onBand != null) {
+          b = band;
+          final bb = onBand;
+          uv = (p, n) => (
+            (n.isEven ? l0 : l1) / 2 + 2,
+            ((n < 2 ? x0 : x1) - bb + 0.6) / 2,
+          );
+        } else if (lm.abs() > 3.65 && lm.abs() < 3.8 ||
+            lm.abs() < 0.07 && dash) {
+          b = lines;
+          uv = (p, n) => (0, 0);
+        } else {
+          b = road;
+          uv = (p, n) => (
+            ((n.isEven ? l0 : l1) + half) / asphaltMetres,
+            ((n < 2 ? x0 : x1) + 50) / asphaltMetres,
+          );
+        }
+        quad(
+          b,
+          ChaseRoad.at(x0, l0),
+          ChaseRoad.at(x0, l1),
+          ChaseRoad.at(x1, l0),
+          ChaseRoad.at(x1, l1),
+          uv,
+        );
+      }
+      // The grass either side, from the road's edge out.
+      for (final side in [-1.0, 1.0]) {
+        Vector3 ring(double x, int r) => r == 0
+            ? ChaseRoad.at(x, side * half)
+            : Vector3(x, 0, ChaseRoad.centreZ(x) + side * _out[r - 1]);
+        for (var r = 0; r < _out.length; r++) {
+          quad(
+            grass,
+            ring(x0, r),
+            ring(x0, r + 1),
+            ring(x1, r),
+            ring(x1, r + 1),
+            (p, n) => (p.x / grassTile, p.z / grassTile),
+          );
+        }
+      }
+    }
+    final root = Node(name: 'road and grass');
+    for (final (name, b, m) in [
+      ('grass', grass, this.grass),
+      ('road', road, asphalt),
+      ('road lines', lines, paint),
+      ('line', band, chequer),
+    ]) {
+      final mesh = b.build();
+      if (mesh.indices.isEmpty) continue;
+      // (Layer 0: the depth nudge of layers -1 and -2 loses the parts of
+      // a triangle that reaches behind the camera; nothing lies under
+      // these, so they need none.)
+      root.add(Node(name: name, mesh: mesh, material: m));
+    }
+    return root;
   }
-  // The middle: 4 m dashes every 10 m.
-  for (var x = -50.0; x < 50; x += 10) {
-    strip(lines, x, x + 4, -0.07, 0.07, y: 0.035);
-  }
-  return [
-    Node(name: 'road', mesh: road.build(), material: asphalt, layer: -1),
-    Node(name: 'road lines', mesh: lines.build(), material: paint, layer: -1),
-  ];
 }
 
-/// A chequered band across the road at [x] (a start or a finish line),
-/// and a gantry over it: two posts and a chequered banner, no words.
-Future<Node> chequerGantry(double x, {bool banner = true}) async {
-  const n = 16;
-  final px = Uint32List(n * n);
-  for (var j = 0; j < n; j++) {
-    for (var i = 0; i < n; i++) {
-      px[j * n + i] = ((i ~/ 2) + (j ~/ 2)).isEven ? 0xFFF0EEE6 : 0xFF18181C;
-    }
-  }
-  final chequer = Surface(texture: await imageFromArgb(px, n, n));
-  final root = Node(name: 'gantry');
-  final band = MeshBuilder();
+/// A chequered banner over the road at [x] (a start or a finish line,
+/// the band across the road being part of the road's own surface): two
+/// posts and a chequered banner, no words.
+Node chequerGantry(double x, Surface chequer) {
   const half = ChaseRoad.width / 2;
-  final a = ChaseRoad.at(x - 0.6, -half, 0.04),
-      b = ChaseRoad.at(x - 0.6, half, 0.04),
-      c = ChaseRoad.at(x + 0.6, -half, 0.04),
-      e = ChaseRoad.at(x + 0.6, half, 0.04);
-  final i0 = band.vertex(a.x, a.y, a.z, 0, 1, 0, 0, 0);
-  final i1 = band.vertex(b.x, b.y, b.z, 0, 1, 0, 4, 0);
-  final i2 = band.vertex(c.x, c.y, c.z, 0, 1, 0, 0, 0.6);
-  final i3 = band.vertex(e.x, e.y, e.z, 0, 1, 0, 4, 0.6);
-  band
-    ..triangle(i0, i1, i2)
-    ..triangle(i1, i3, i2);
-  root.add(
-    Node(name: 'line', mesh: band.build(), material: chequer, layer: -1),
-  );
-  if (banner) {
-    final post = Surface(color: 0xFF8A8C90);
-    for (final s in [-1.0, 1.0]) {
-      final at = ChaseRoad.at(x, s * (half + 0.8));
-      root.add(
-        Node(
-          name: 'post',
-          mesh: boxMesh(0.2, 5.2, 0.2),
-          material: post,
-          position: at + Vector3(0, 2.6, 0),
-        ),
-      );
-    }
-    final mid = ChaseRoad.at(x, 0);
+  final root = Node(name: 'gantry');
+  final post = Surface(color: 0xFF8A8C90);
+  for (final s in [-1.0, 1.0]) {
+    final at = ChaseRoad.at(x, s * (half + 0.8));
     root.add(
       Node(
-        name: 'banner',
-        mesh: boxMesh(0.08, 0.9, ChaseRoad.width + 1.8, uvPerUnit: 0.5),
-        material: chequer,
-        position: mid + Vector3(0, 4.7, 0),
-        rotation: Quaternion.axisAngle(Vector3(0, 1, 0), ChaseRoad.heading(x)),
+        name: 'post',
+        mesh: boxMesh(0.2, 5.2, 0.2),
+        material: post,
+        position: at + Vector3(0, 2.6, 0),
       ),
     );
   }
+  final mid = ChaseRoad.at(x, 0);
+  root.add(
+    Node(
+      name: 'banner',
+      mesh: boxMesh(0.08, 0.9, ChaseRoad.width + 1.8, uvPerUnit: 0.5),
+      material: chequer,
+      position: mid + Vector3(0, 4.7, 0),
+      rotation: Quaternion.axisAngle(Vector3(0, 1, 0), ChaseRoad.heading(x)),
+    ),
+  );
   return root;
 }
 
-/// The world: the sky, ground to the fog, the road's areas (laid end to
-/// end; [follow] keeps the four round the camera in place), and the
-/// lines and gantries.
+/// The world: the sky, the road and its grass (pieces made as the
+/// camera reaches them), the Room Creator areas' trees and things (laid
+/// end to end; [follow] keeps the four round the camera in place; their
+/// own ground is left out, the road's grass is the ground), and the
+/// start and finish gantries.
 class ChaseWorld {
-  ChaseWorld._(this.scene, this._areas, this._ground, this._near);
+  ChaseWorld._(this.scene, this._areas, this._floor, this._lines);
   final Scene scene;
   final List<RoomView> _areas;
-  final Node _ground, _near;
-
-  static const groundTile = 4.0;
+  final RoadSurfaces _floor;
+  final List<double> _lines;
+  final _pieces = <int, Node>{};
 
   static Future<ChaseWorld> build({
     int areas = 4,
@@ -236,54 +314,47 @@ class ChaseWorld {
       fogNear: 70,
       fogFar: 135,
     );
-    Future<Surface> finish(String id, {double scale = 1}) async {
+    Future<Surface> finish(String id) async {
       final f = roomFinish(id, FinishUse.floor);
       return Surface(texture: await imageFromArgb(f.pixels(), f.size, f.size));
     }
 
-    final meadow = await finish('phMeadow');
-    final ground = scene.root.add(
-      Node(
-        name: 'far ground',
-        mesh: planeMesh(400, 400, split: 50, tile: groundTile),
-        material: meadow,
-        layer: -2,
-        position: Vector3(0, -0.06, 0),
-      ),
+    const n = 16;
+    final px = Uint32List(n * n);
+    for (var j = 0; j < n; j++) {
+      for (var i = 0; i < n; i++) {
+        px[j * n + i] = ((i ~/ 2) + (j ~/ 2)).isEven ? 0xFFF0EEE6 : 0xFF18181C;
+      }
+    }
+    final chequer = Surface(texture: await imageFromArgb(px, n, n));
+    final floor = RoadSurfaces(
+      asphalt: await finish('asphalt'),
+      asphaltMetres: roomFinish('asphalt', FinishUse.floor).metres * 2,
+      paint: Surface(color: 0xFFE6E4DA),
+      grass: await finish('phMeadow'),
+      chequer: chequer,
     );
-    // Under the areas' ground (its squares are big, and one reaching
-    // behind a low camera is left out): small squares round the camera.
-    final near = scene.root.add(
-      Node(
-        name: 'near ground',
-        mesh: planeMesh(60, 60, split: 120, tile: groundTile),
-        material: meadow,
-        layer: -2,
-        position: Vector3(0, -0.02, 0),
-      ),
-    );
-    final asphaltFinish = roomFinish('asphalt', FinishUse.floor);
-    final asphalt = await finish('asphalt');
-    final paint = Surface(color: 0xFFE6E4DA);
     final views = <RoomView>[];
     for (var i = 0; i < areas; i++) {
       final v = await instantiateRoom(
         buildRoomModel(roadsideArea(i, seed: seed)),
       );
-      for (final n in roadPieces(asphalt, asphaltFinish.metres * 2, paint)) {
-        v.root.add(n);
+      // (The road's grass is the ground.)
+      for (final c in v.root.children) {
+        if (c.name == 'floor') c.visible = false;
       }
       scene.root.add(v.root);
       views.add(v);
     }
     for (final x in lines) {
-      scene.root.add(await chequerGantry(x));
+      scene.root.add(chequerGantry(x, chequer));
     }
-    return ChaseWorld._(scene, views, ground, near);
+    return ChaseWorld._(scene, views, floor, lines);
   }
 
-  /// Puts the areas round [x] (the camera's place along the road): the
-  /// one it is in, one behind and two ahead.
+  /// Puts the world round [eye] (the camera): the areas' things for the
+  /// area it is in, one behind and two ahead; the road and grass two
+  /// areas either way.
   void follow(Vector3 eye) {
     final k = ((eye.x + 50) / ChaseRoad.period).floor();
     for (final v in _areas) {
@@ -295,11 +366,20 @@ class ChaseWorld {
         ..visible = true
         ..position = Vector3(i * ChaseRoad.period, 0, 0);
     }
-    // (In whole tiles, so the grass never slides.)
-    final gx = (eye.x / groundTile).round() * groundTile;
-    final gz = (eye.z / groundTile).round() * groundTile;
-    _ground.position = Vector3(gx, -0.06, gz);
-    _near.position = Vector3(gx, -0.02, gz);
+    for (final p in _pieces.values) {
+      p.visible = false;
+    }
+    for (var i = k - 2; i <= k + 2; i++) {
+      final p = _pieces.putIfAbsent(i, () {
+        final at = i * ChaseRoad.period;
+        final piece = _floor.build([
+          for (final x in _lines)
+            if ((x - at).abs() < 51) x - at,
+        ])..position = Vector3(at, 0, 0);
+        return scene.root.add(piece);
+      });
+      p.visible = true;
+    }
   }
 
   void dispose() {
