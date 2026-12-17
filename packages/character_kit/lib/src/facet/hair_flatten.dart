@@ -80,8 +80,11 @@ bool flattenHair(
   }
   if (scalp.isEmpty) return false;
   final low = scalp.values.reduce(math.min);
+  final first = scalp.keys.reduce(math.min), last = scalp.keys.reduce(math.max);
   double scalpAt(double z) {
-    final k = (z / step).round();
+    // (Hair standing out past the back or the front of the head is
+    // pressed towards the scalp's edge there, not down the neck.)
+    final k = (z / step).round().clamp(first + 1, last - 1);
     return math.max(
       scalp[k - 1] ?? low,
       math.max(scalp[k] ?? low, scalp[k + 1] ?? low),
