@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-17: OWNER CORRECTION: armour IS clothing, not a separate concept. No new armour slots, never armour over a hoodie/jacket: a breastplate is a Top (you wear a hoodie OR a breastplate), tassets/greaves are Bottoms, helmets are Hats, etc. Agent told to build batch 1 that way.
 - 2026-12-17: Armour batch 1 plan from agent: 5 new slots (Chest, Shoulders, Arms, Hips, Legs; helmets in Head, sabatons in Shoes); pieces: full breastplate, one-shoulder half plate, layered pauldrons, vambraces short/long, tassets plain + mail drop, greaves + knee cops, sallet. Batch 2: gauntlets, sabatons, great helm, chainmail, lamellar, mirror tiles. Cost ~15-25% of a week; asked owner before building.
 - 2026-12-17: Hood job committed (63cf45d): zipped jacket replaces the top (replacesTop), hood piece kept over the collar; 191 clashes. Main fixed weapon_zones_test (vape presets with screen 'none'). Armour batch 1 started.
 - 2026-12-17: Owner: go ahead with armour from the 27 refs; more photos after the first set. Armour batch 1 (old-school: breastplates, pauldrons, vambraces/gauntlets, tassets + mail, greaves/sabatons, helmets, chainmail, leather; steel/dark/gold/bronze/leather/glass/mirror) queued on the same Opus agent after the hood commit. Sci-fi refs left for a later batch.
