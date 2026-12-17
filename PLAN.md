@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-17: Vape ads side project DONE (2eb8433): 6 ads (Zappo, Velvet Haze, Polar Circuit, Fruitwave Carts, Tapioca Cloud, Boneyard), poster maker gains Ad: splash / Ad: studio layouts, product rows, lettering row, 4 themes; poster_test 27 pass. Weak: Fruitwave/Polar plain, Velvet Haze hand at edge, Tapioca lettering hard to read. Sheet sent.
 - 2026-12-17: Bare body first sheets checked. Boxers sheet sent. Held the bra sheet: it put kid bodies in a bra; told the agent: no bra set on kid bodies (kids get a vest/undershirt + shorts), test for it, redo sheets, clean the jaggy bra paint. Skin matches the midriff; zones fine.
 - 2026-12-17: Owner side project (NOT on the master list): fake advertisement posters for the vapes / vape juice cartridges, made-up brands. Opus started (poster maker).
 - 2026-12-17: Owner: faces "Good": master list step 1 DONE. Step 2 (equip) build step 1 (bare body) started, Opus.
