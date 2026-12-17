@@ -39,6 +39,7 @@ import 'paint.dart';
 import 'painter.dart';
 import 'parts.dart';
 import 'spec.dart';
+import 'wardrobe/sweats.dart' show buildHoodOver;
 import 'wardrobe/underclothes.dart' show underChestLine, underLandmarkY;
 
 /// The slots a piece can be in: the clothes' own ([pieceTop] ...) and
@@ -49,6 +50,12 @@ const pieceTop = 'top',
     pieceBottoms = 'bottoms',
     pieceSocks = 'socks',
     pieceFeet = 'feet';
+
+/// The hood of a top worn under a jacket, lying over the jacket's collar
+/// (owner, 2026-12-17): a piece of its own for each top with a hood
+/// (`TopPart.hood`) and jacket, worn in place of the top's own hood
+/// ([EquipPiece.hoodTriangles]) while that jacket is on.
+const pieceHood = 'hood';
 
 /// The accessory slots whose pieces bend with the body (a chain round the
 /// neck, a belt): `mount: skin`. The others follow one joint each and go
@@ -115,6 +122,8 @@ class EquipPiece {
     this.clearColor = 0,
     this.hem,
     this.shadeTriangles = 0,
+    this.hoodTriangles = 0,
+    this.replacesTop = false,
     this.hair,
   });
 
@@ -146,12 +155,24 @@ class EquipPiece {
   final List<String> triangleZones;
 
   /// [mesh] without its triangles in [zones] (what a piece over it
-  /// [covers]); [cloth]: and without its plates ([shadeTriangles]).
-  FacetMesh without(Set<String> zones, {bool cloth = false}) {
+  /// [covers]); [cloth]: and without its plates ([shadeTriangles]);
+  /// [hood]: and without its hood ([hoodTriangles]: under a jacket).
+  FacetMesh without(
+    Set<String> zones, {
+    bool cloth = false,
+    bool hood = false,
+  }) {
     final plates = mesh.mesh.triangleCount - (cloth ? shadeTriangles : 0);
-    return zones.isEmpty && plates == mesh.mesh.triangleCount
+    final (h0, h1) = hood ? hoodRange : (0, 0);
+    return zones.isEmpty && plates == mesh.mesh.triangleCount && h1 <= h0
         ? mesh
-        : _pick(mesh, (t) => t < plates && !zones.contains(triangleZones[t]));
+        : _pick(
+            mesh,
+            (t) =>
+                t < plates &&
+                (t < h0 || t >= h1) &&
+                !zones.contains(triangleZones[t]),
+          );
   }
 
   /// Its triangles, skinned to the character's joints (`facetJoints`),
@@ -180,6 +201,25 @@ class EquipPiece {
   /// background would show), as the creator has them; they are no
   /// cloth (facing down only).
   final int shadeTriangles;
+
+  /// Its hood (a top's or a jacket's, `TopPart.hood`): the last
+  /// [hoodTriangles] triangles before its plates ([shadeTriangles]).
+  /// Under a jacket a top's hood lies over the jacket's collar: the
+  /// [pieceHood] piece of the two is worn in its place, and a jacket's
+  /// own hood is left off. 0: none.
+  final int hoodTriangles;
+
+  /// A jacket worn zipped (not see-through): it is worn as the top, as
+  /// the creator has it, so the top under it is taken off while it is on
+  /// (all of it but its hood, which lies over the jacket's collar: the
+  /// [pieceHood] piece). It is not let out over the tops.
+  final bool replacesTop;
+
+  /// The triangles of its hood ([hoodTriangles]): from, to.
+  (int, int) get hoodRange {
+    final to = mesh.mesh.triangleCount - shadeTriangles;
+    return (to - hoodTriangles, to);
+  }
 
   /// A hat that presses the hair down (`AccessoryPart.hatLine`,
   /// `pressHair`): the hair as it is under it, to show in place of the
@@ -238,6 +278,8 @@ List<EquipPiece> equipPieces(
     final p = equipPiece(d, slot, look: look, model: dressed);
     if (p != null) out.add(p);
   }
+  // (A hood under a jacket: over its collar.)
+  if (equipPiece(d, pieceHood, look: look) case final h?) out.add(h);
   return out;
 }
 
@@ -260,6 +302,7 @@ EquipPiece? equipPiece(
     pieceBottoms => _bottomPiece(d, look, hem ?? shoeHemEnd(d.toSpec())),
     pieceSocks => _sockPiece(d, look),
     pieceFeet => _shoePiece(d, look),
+    pieceHood => _hoodPiece(d, look),
     _ => switch (pieceAccessorySlots.where((s) => s.name == slot).firstOrNull) {
       final acc? => _accessoryPiece(
         d,
@@ -337,6 +380,13 @@ CharacterDesign _wearing(CharacterDesign d, String slot) {
       } else {
         scope(ColorScope.top);
       }
+    case pieceHood:
+      // (The top with its hood under the jacket, as the creator has it.)
+      bare['top'] = full['top'];
+      bare['outer'] = full['outer'];
+      bare['outerOpen'] = full['outerOpen'];
+      scope(ColorScope.top);
+      scope(ColorScope.outer);
     case pieceBottoms:
       // (With its own shoes and socks: its hems lie on them.)
       bare['bottom'] = full['bottom'];
@@ -452,7 +502,18 @@ EquipPiece? _topPiece(
   final tail = FacetBuilder(Tex.page.toDouble());
   buildTorso(torso, s, under, tail);
   final outer = FacetBuilder(Tex.page.toDouble());
-  buildTopExtras(torso, outer, s);
+  // (Its hood, if it has one, on its own: last but the plates. A hood
+  // under a jacket is a piece of its own: not the jacket's.)
+  final hoodB = FacetBuilder(Tex.page.toDouble());
+  final hooded =
+      s.hoodPart == null &&
+      (FacetParts.outerOf(s) ?? FacetParts.topOf(s))?.hood != null;
+  buildTopExtras(
+    hooded ? hoodB : torso,
+    hooded ? hoodB : outer,
+    s,
+    hoodOver: false,
+  );
   final arms = FacetBuilder(Tex.page.toDouble());
   for (final side in [1.0, -1.0]) {
     buildArm(arms, s, side);
@@ -481,6 +542,7 @@ EquipPiece? _topPiece(
     if (!open && under.triangleCount > 0) under.build(),
     if (!open && tail.triangleCount > 0) tail.build(),
     if (outer.triangleCount > 0) outer.build(),
+    if (hoodB.triangleCount > 0) hoodB.build(),
     if (shade != null && shade.mesh.triangleCount > 0) shade,
   ];
   final mesh = _followThighs(_join(pieces), s);
@@ -512,8 +574,42 @@ EquipPiece? _topPiece(
     parts: [(mesh, page, false)],
     scale: look.textureScale,
     shadeTriangles: shade?.mesh.triangleCount ?? 0,
+    hoodTriangles: hoodB.triangleCount,
+    replacesTop: slot == pieceOuter && !open,
   );
   return _letOut(piece, d, look);
+}
+
+/// The hood of the top [d] wears under its jacket ([pieceHood]), lying
+/// over the jacket's collar as the creator has it, let out over the
+/// jacket's piece; null if the top has no hood or there is no jacket
+/// over it (a see-through one keeps the hood under its plastic).
+EquipPiece? _hoodPiece(CharacterDesign d, FacetLook look) {
+  final part = FacetParts.top(d.top);
+  if (part?.hood == null || d.outer == null || _isClear(d.outer)) {
+    return null;
+  }
+  final jacket = equipPiece(d, pieceOuter, look: look);
+  if (jacket == null) return null;
+  final worn = _wearing(d, pieceHood);
+  final s = worn.toSpec();
+  if (s.hoodPart == null) return null;
+  final b = FacetBuilder(Tex.page.toDouble());
+  buildHoodOver(b, s, gap: 0);
+  if (b.triangleCount == 0) return null;
+  final piece = _finish(
+    slot: pieceHood,
+    part: part!,
+    mount: 'skin',
+    layer: 4,
+    hides: const [],
+    spec: s,
+    parts: [(b.build(), paintBody(s, look.textureScale), false)],
+    scale: look.textureScale,
+    // (As far out as the jacket's piece is, and clear of it.)
+    gap: pieceLayerGap[3] + pieceClearance[pieceHood]!,
+  );
+  return _letOut(piece, d, look, over: [jacket]);
 }
 
 /// How far a piece stands clear of the pieces of the layers under it
@@ -521,6 +617,7 @@ EquipPiece? _topPiece(
 /// be let out to (beyond that, the pair is a clash: see the poke-through
 /// check, `equipClashes`).
 const pieceClearance = {
+  pieceHood: 0.004,
   pieceOuter: 0.004,
   pieceTop: 0.003,
   pieceBottoms: 0.0015,
@@ -538,29 +635,21 @@ const clashBody = 'body';
 
 const equipClashes = <(String, String)>[
   ('coat_long', 'body'),
+  ('coat_long', 'hoodie_pullover_kangaroo'),
+  ('coat_long', 'hoodie_two_tone'),
   ('coat_long', 'jacket_crop_bomber'),
-  ('coat_long', 'jacket_crop_denim'),
   ('coat_long', 'jacket_crop_puffer'),
-  ('coat_long', 'jacket_crop_track'),
-  ('coat_long', 'jacket_track_sequin'),
-  ('coat_long', 'jacket_track_stripe'),
   ('coat_long', 'jacket_windbreaker_colourblock'),
   ('coat_long', 'jersey_basketball_tank'),
   ('coat_long', 'jersey_hockey'),
-  ('coat_long', 'layeredTee'),
   ('coat_long', 'overalls_denim_baggy'),
   ('coat_long', 'overalls_denim_strap_down'),
-  ('coat_long', 'pufferVest'),
   ('coat_long', 'shirt_chambray_button'),
   ('coat_long', 'shirt_shooting_warmup'),
   ('coat_long', 'shirt_short_button'),
   ('coat_long', 'shirt_short_button_pen'),
-  ('coat_long', 'shorts_skater_baggy'),
   ('coat_long', 'skirt_plaid_mini'),
   ('coat_long', 'skirt_pleated_mini'),
-  ('coat_long', 'tee_boxy_oversized'),
-  ('coat_long', 'tee_long_pocket'),
-  ('coat_long', 'top_crop_hoodie'),
   ('coat_long', 'top_crop_sweater'),
   ('cropJacket', 'shorts_short'),
   ('jacket_bolero', 'coat_long'),
@@ -576,7 +665,6 @@ const equipClashes = <(String, String)>[
   ('jacket_bolero', 'jacket_track_sequin'),
   ('jacket_bolero', 'jacket_track_stripe'),
   ('jacket_bolero', 'jacket_windbreaker_colourblock'),
-  ('jacket_bolero', 'jersey_basketball_tank'),
   ('jacket_bolero', 'jersey_hockey'),
   ('jacket_bolero', 'knit_crewneck_chunky'),
   ('jacket_bolero', 'layeredTee'),
@@ -593,21 +681,20 @@ const equipClashes = <(String, String)>[
   ('jacket_bolero', 'top_crop_hoodie'),
   ('jacket_bolero', 'top_crop_longsleeve'),
   ('jacket_bolero', 'top_crop_sweater'),
-  ('jacket_bolero', 'top_crop_tank'),
   ('jacket_bolero', 'top_crop_tee'),
   ('jacket_bolero', 'top_lace_vneck'),
   ('jacket_bolero', 'top_tied_shirt'),
-  ('jacket_bolero', 'top_tube'),
   ('jacket_clear_vinyl', 'jacket_crop_puffer'),
   ('jacket_clear_vinyl', 'jacket_windbreaker_colourblock'),
   ('jacket_clear_vinyl', 'jersey_hockey'),
   ('jacket_clear_vinyl', 'shirt_flannel_tied'),
   ('jacket_crop_bomber', 'coat_long'),
+  ('jacket_crop_bomber', 'hoodie_pullover_kangaroo'),
+  ('jacket_crop_bomber', 'hoodie_two_tone'),
   ('jacket_crop_bomber', 'jacket_clear_vinyl'),
   ('jacket_crop_bomber', 'jacket_crop_puffer'),
   ('jacket_crop_bomber', 'jacket_windbreaker_colourblock'),
   ('jacket_crop_bomber', 'jersey_hockey'),
-  ('jacket_crop_bomber', 'top_crop_sweater'),
   ('jacket_crop_denim', 'coat_long'),
   ('jacket_crop_denim', 'hoodie_pullover_kangaroo'),
   ('jacket_crop_denim', 'hoodie_two_tone'),
@@ -626,9 +713,7 @@ const equipClashes = <(String, String)>[
   ('jacket_crop_moto', 'hoodie_two_tone'),
   ('jacket_crop_moto', 'jacket_clear_vinyl'),
   ('jacket_crop_moto', 'jacket_crop_bomber'),
-  ('jacket_crop_moto', 'jacket_crop_denim'),
   ('jacket_crop_moto', 'jacket_crop_puffer'),
-  ('jacket_crop_moto', 'jacket_crop_track'),
   ('jacket_crop_moto', 'jacket_track_sequin'),
   ('jacket_crop_moto', 'jacket_track_stripe'),
   ('jacket_crop_moto', 'jacket_windbreaker_colourblock'),
@@ -646,7 +731,10 @@ const equipClashes = <(String, String)>[
   ('jacket_crop_moto', 'top_crop_hoodie'),
   ('jacket_crop_moto', 'top_crop_sweater'),
   ('jacket_crop_moto', 'top_lace_vneck'),
+  ('jacket_crop_puffer', 'hoodie_pullover_kangaroo'),
+  ('jacket_crop_puffer', 'hoodie_two_tone'),
   ('jacket_crop_puffer', 'jacket_clear_vinyl'),
+  ('jacket_crop_puffer', 'jacket_windbreaker_colourblock'),
   ('jacket_crop_puffer', 'overalls_denim_baggy'),
   ('jacket_crop_puffer', 'shirt_chambray_button'),
   ('jacket_crop_puffer', 'shirt_flannel_tied'),
@@ -666,6 +754,8 @@ const equipClashes = <(String, String)>[
   ('jacket_crop_track', 'sweat_crewneck_raglan'),
   ('jacket_crop_track', 'top_crop_sweater'),
   ('jacket_track_sequin', 'body'),
+  ('jacket_track_sequin', 'hoodie_pullover_kangaroo'),
+  ('jacket_track_sequin', 'hoodie_two_tone'),
   ('jacket_track_sequin', 'jacket_clear_vinyl'),
   ('jacket_track_sequin', 'jacket_crop_puffer'),
   ('jacket_track_sequin', 'jacket_windbreaker_colourblock'),
@@ -673,6 +763,8 @@ const equipClashes = <(String, String)>[
   ('jacket_track_sequin', 'overalls_denim_baggy'),
   ('jacket_track_sequin', 'top_crop_sweater'),
   ('jacket_track_stripe', 'body'),
+  ('jacket_track_stripe', 'hoodie_pullover_kangaroo'),
+  ('jacket_track_stripe', 'hoodie_two_tone'),
   ('jacket_track_stripe', 'jacket_clear_vinyl'),
   ('jacket_track_stripe', 'jacket_crop_puffer'),
   ('jacket_track_stripe', 'jacket_windbreaker_colourblock'),
@@ -680,14 +772,11 @@ const equipClashes = <(String, String)>[
   ('jacket_track_stripe', 'overalls_denim_baggy'),
   ('jacket_track_stripe', 'top_crop_sweater'),
   ('jacket_windbreaker_colourblock', 'body'),
-  ('jacket_windbreaker_colourblock', 'jacket_crop_bomber'),
   ('jacket_windbreaker_colourblock', 'jacket_crop_puffer'),
   ('jacket_windbreaker_colourblock', 'jeans_baggy_wide'),
   ('jacket_windbreaker_colourblock', 'jeans_flared'),
   ('jacket_windbreaker_colourblock', 'jeans_skinny'),
-  ('jacket_windbreaker_colourblock', 'jersey_basketball_tank'),
   ('jacket_windbreaker_colourblock', 'jersey_hockey'),
-  ('jacket_windbreaker_colourblock', 'layeredTee'),
   ('jacket_windbreaker_colourblock', 'leggings_plain'),
   ('jacket_windbreaker_colourblock', 'leggings_striped'),
   ('jacket_windbreaker_colourblock', 'longShorts'),
@@ -700,10 +789,6 @@ const equipClashes = <(String, String)>[
   ('jacket_windbreaker_colourblock', 'pants_parachute_shiny'),
   ('jacket_windbreaker_colourblock', 'pants_track_sequin'),
   ('jacket_windbreaker_colourblock', 'pants_track_sidestripe'),
-  ('jacket_windbreaker_colourblock', 'shirt_chambray_button'),
-  ('jacket_windbreaker_colourblock', 'shirt_shooting_warmup'),
-  ('jacket_windbreaker_colourblock', 'shirt_short_button'),
-  ('jacket_windbreaker_colourblock', 'shirt_short_button_pen'),
   ('jacket_windbreaker_colourblock', 'shorts_bike'),
   ('jacket_windbreaker_colourblock', 'shorts_short'),
   ('jacket_windbreaker_colourblock', 'shorts_skater_baggy'),
@@ -712,10 +797,6 @@ const equipClashes = <(String, String)>[
   ('jacket_windbreaker_colourblock', 'skirt_plaid_mini'),
   ('jacket_windbreaker_colourblock', 'skirt_pleated_mini'),
   ('jacket_windbreaker_colourblock', 'skirt_skater_floral'),
-  ('jacket_windbreaker_colourblock', 'tee_boxy_oversized'),
-  ('jacket_windbreaker_colourblock', 'tee_long_pocket'),
-  ('jacket_windbreaker_colourblock', 'top_crop_hoodie'),
-  ('jacket_windbreaker_colourblock', 'top_crop_sweater'),
   ('jersey_basketball_tank', 'body'),
   ('jersey_hockey', 'body'),
   ('jersey_hockey', 'shortsAndSlouchSocks'),
@@ -804,24 +885,32 @@ FacetMesh? _bareShowing(CharacterDesign d, List<String> hidden) {
 final _bareCache = <String, Map<String, FacetMesh>>{};
 
 /// Piece [j] on [d] let out where a piece it goes over
-/// (`_piecesUnder`) would come within its [pieceClearance] of it, by up
-/// to [pieceLetOutMax] (what of that piece it [EquipPiece.covers] is
-/// hidden under it: not that).
-EquipPiece _letOut(EquipPiece j, CharacterDesign d, FacetLook look) {
+/// (`_piecesUnder`, or [over]) would come within its [pieceClearance] of
+/// it, by up to [pieceLetOutMax] (what of that piece it
+/// [EquipPiece.covers] is hidden under it: not that; nor a top's hood
+/// under a jacket: that lies over it, [pieceHood]).
+EquipPiece _letOut(
+  EquipPiece j,
+  CharacterDesign d,
+  FacetLook look, {
+  List<EquipPiece>? over,
+}) {
   final clearance = pieceClearance[j.slot]!;
   final covered = j.covers.toSet();
-  final pieces = _piecesUnder(d, j.slot, look);
+  final pieces = over ?? _piecesUnder(d, j.slot, look);
   final underMeshes = [
     for (final u in pieces)
-      if (u.without(covered, cloth: true) case final m
-          when m.mesh.triangleCount > 0)
-        m,
+      // (Zipped, a jacket is the top: the top is off under it.)
+      if (!(j.replacesTop && u.slot == pieceTop))
+        if (u.without(covered, cloth: true, hood: j.slot == pieceOuter)
+            case final m when m.mesh.triangleCount > 0)
+          m,
   ];
   final pieceCount = underMeshes.length;
   underMeshes.addAll([
     // (And the bare body where it shows round a top or a jacket: the
     // underpants' waistband under a short hem.)
-    if (j.slot != pieceBottoms)
+    if (j.slot != pieceBottoms && j.slot != pieceHood)
       if (_bareShowing(d, j.hides) case final b? when b.mesh.triangleCount > 0)
         b,
   ]);
@@ -996,6 +1085,8 @@ EquipPiece _letOut(EquipPiece j, CharacterDesign d, FacetLook look) {
     clearColor: j.clearColor,
     hem: j.hem,
     shadeTriangles: j.shadeTriangles,
+    hoodTriangles: j.hoodTriangles,
+    replacesTop: j.replacesTop,
   );
 }
 
@@ -1086,6 +1177,8 @@ EquipPiece _withMesh(EquipPiece j, FacetMesh mesh) => EquipPiece(
   clearColor: j.clearColor,
   hem: j.hem,
   shadeTriangles: j.shadeTriangles,
+  hoodTriangles: j.hoodTriangles,
+  replacesTop: j.replacesTop,
 );
 
 EquipPiece? _bottomPiece(CharacterDesign d, FacetLook look, String end) {
@@ -1866,6 +1959,7 @@ const _bodyRects = [
   Tex.palm,
   Tex.neck,
   Tex.extra,
+  Tex.hood,
   Tex.outer,
   Tex.neckwear,
   Tex.sock,
@@ -1901,6 +1995,8 @@ EquipPiece _finish({
   double depthBias = 0,
   String? hem,
   int shadeTriangles = 0,
+  int hoodTriangles = 0,
+  bool replacesTop = false,
 }) {
   // Which part of which page each triangle is pictured in: the page's
   // rectangle its middle is in, grown to all of its corners' texels, or
@@ -2080,5 +2176,7 @@ EquipPiece _finish({
     depthBias: depthBias,
     hem: hem,
     shadeTriangles: shadeTriangles,
+    hoodTriangles: hoodTriangles,
+    replacesTop: replacesTop,
   );
 }

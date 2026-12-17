@@ -128,8 +128,46 @@ List<FitPiece> fitGarments(CharacterDesign d) {
       equipPiece(d.copyWith(socks: s.id, bottom: 'under_boxers'), pieceSocks),
     );
   }
+  // A hood under each jacket (open and zipped), over its collar, and
+  // that jacket as it is over the top with the hood: checked against
+  // each other only ([hoodPartner]).
+  final jackets = [
+    for (final j in FacetParts.fitting(PartSlot.top, d.body))
+      if ((j as TopPart).isOuter && !j.isClear) j.id,
+  ];
+  for (final top in FacetParts.fitting(PartSlot.top, d.body)) {
+    if ((top as TopPart).hood == null) continue;
+    for (final j in jackets) {
+      if (j == top.id) continue;
+      for (final open in [true, false]) {
+        final worn = d.copyWith(top: top.id, outer: j, outerOpen: open);
+        final hood = equipPiece(worn, pieceHood);
+        final jacket = equipPiece(worn, pieceOuter);
+        if (hood == null || jacket == null) continue;
+        final over = '$j${open ? ' (open)' : ''}';
+        add('jacket $over $hoodWith ${top.id}', jacket);
+        add('hood ${top.id} over $over', hood);
+      }
+    }
+  }
   return out;
 }
+
+/// How a jacket checked against the hood over its collar is named
+/// (`jacket <id>[ (open)] with <top>`): see [hoodPartner].
+const hoodWith = 'with hood of';
+
+/// For a hood over a jacket's collar ([pieceHood]), the name of that
+/// jacket, as it is over the top with the hood: the one garment the hood
+/// is checked against (null for the rest).
+String? hoodPartner(String name) {
+  final m = RegExp(r'^hood (\S+) over (.+)$').firstMatch(name);
+  return m == null ? null : 'jacket ${m[2]} $hoodWith ${m[1]}';
+}
+
+/// Whether [name] is a jacket made to check a hood against
+/// ([hoodPartner]): checked against nothing else.
+bool isHoodPartner(String name) => name.contains(' $hoodWith ');
 
 /// Poses [rig] in move [id] at [at] of its length (null: standing as
 /// built).
@@ -144,9 +182,10 @@ void poseRig(Character rig, String? id, double at) {
     ..update(0);
 }
 
-/// Garments with a hood: whether a hood goes over or under a jacket's
-/// collar is the owner's to say (held), so where it meets the collar
-/// (the neck) is not checked under a jacket.
+/// Garments with a hood: under a jacket the hood lies over its collar
+/// (owner, 2026-12-17), a piece of its own ([pieceHood]); the top's own
+/// hood is left off then (`EquipPiece.hoodTriangles`), so it is not
+/// looked for under a jacket.
 /// (character_kit's list: the equip set marks them too.)
 const hoodParts = equipHoodParts;
 
@@ -223,17 +262,21 @@ class FitScene {
   );
 
   /// Garment [i]'s points as posed now (its cloth: not the plates
-  /// across its hems).
-  PosedPoints points(int i) => PosedPoints(
-    nodes[i].mesh!.positions,
-    garments[i].$4.joints,
-    garments[i].$4.weights,
-    nodes[i].mesh!.normals,
-    only: (c) =>
-        c ~/ 3 <
-        garments[i].$4.mesh.triangleCount - garments[i].$5.shadeTriangles,
-    zoneOf: (c) => garments[i].$5.triangleZones[c ~/ 3],
-  );
+  /// across its hems; [hood] false: nor its hood, as under a jacket).
+  PosedPoints points(int i, {bool hood = true}) {
+    final p = garments[i].$5;
+    final (h0, h1) = hood ? (0, 0) : p.hoodRange;
+    return PosedPoints(
+      nodes[i].mesh!.positions,
+      garments[i].$4.joints,
+      garments[i].$4.weights,
+      nodes[i].mesh!.normals,
+      only: (c) =>
+          c ~/ 3 < garments[i].$4.mesh.triangleCount - p.shadeTriangles &&
+          (c ~/ 3 < h0 || c ~/ 3 >= h1),
+      zoneOf: (c) => garments[i].$5.triangleZones[c ~/ 3],
+    );
+  }
 
   /// The bare body's zones' points as posed now.
   Map<String, PosedPoints> zonePoints() => {
@@ -266,8 +309,7 @@ class FitScene {
   }
 
   /// How garment [k] ([under]: its points) comes through garment [i]
-  /// (not where [i] covers all over: hidden there; nor a hood at a
-  /// jacket's collar: [hoodParts]).
+  /// (not where [i] covers all over: hidden there).
   PokeResult through(
     int i,
     int k,
@@ -278,12 +320,7 @@ class FitScene {
   }) => pokeThrough(
     s,
     under,
-    skip: {
-      ...garments[i].$5.covers,
-      if (garments[i].$5.slot == pieceOuter &&
-          hoodParts.contains(garments[k].$5.part.id))
-        'neck',
-    },
+    skip: {...garments[i].$5.covers},
     collect: collect,
     byZone: byZone,
   );

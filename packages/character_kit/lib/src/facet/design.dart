@@ -1513,6 +1513,8 @@ class CharacterDesign {
         // (Zipped up, the jacket is worn as the top: in its own colours.)
         if (identical(topP, outerP) && hasScope(ColorScope.outer))
           ColorScope.top: _palette(colorsIn(ColorScope.outer)),
+        if (outerP != null && !seeThrough && FacetParts.top(top)?.hood != null)
+          ColorScope.hood: _palette(colorsIn(ColorScope.top)),
       },
       // A part that is one of the built-in styles is worn as that style;
       // any other by its id (its own build and paint).
@@ -1540,6 +1542,11 @@ class CharacterDesign {
       clear: clear,
       clearLayer: clearLayer,
       outerPart: shell.isEmpty ? null : outer,
+      // (A hood worn under a jacket lies over its collar.)
+      hoodPart:
+          outerP != null && !seeThrough && FacetParts.top(top)?.hood != null
+          ? top
+          : null,
       topHemY: shell.isEmpty ? null : topHemY,
       topRings: shell.isEmpty ? const [] : ownTop,
       outer: shell,
@@ -1880,6 +1887,7 @@ FacetSpec _proportioned(FacetSpec s, Proportions p, BodyTweaks t) {
     scopes: s.scopes,
     necklaces: s.necklaces,
     outerPart: s.outerPart,
+    hoodPart: s.hoodPart,
     topHemY: s.topHemY == null ? null : y(s.topHemY!),
     topRings: [for (final r in s.topRings) ring(r)],
     outer: [for (final r in s.outer) ring(r)],

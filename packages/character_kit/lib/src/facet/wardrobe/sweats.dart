@@ -334,8 +334,36 @@ const hoodRows = _hoodRows;
 
 /// The hood, down: a soft pouch from the neck over the back of the
 /// shoulders.
-void _hood(FacetBuilder b, FacetSpec s) {
-  final r = s.torso;
+void _hood(FacetBuilder b, FacetSpec s) =>
+    _hoodOn(b, s, s.torso, (u, row) => Tex.arm.at(u, _hoodRows * row));
+
+/// The hood of the top worn under a jacket (`FacetSpec.hoodPart`), lying
+/// down over the jacket's collar and back (owner, 2026-12-17): on the
+/// jacket's rings (open: its shell; zipped: the torso, which is the
+/// jacket's), or on [over], [gap] clear of them, pictured from
+/// [Tex.hood].
+void buildHoodOver(
+  FacetBuilder b,
+  FacetSpec s, {
+  List<TorsoRing>? over,
+  double gap = 0.004,
+}) => _hoodOn(
+  b,
+  s,
+  over ?? (s.outer.isNotEmpty ? s.outer : s.torso),
+  (u, row) => Tex.hood.at(u, row),
+  gap: gap,
+);
+
+/// The hood on rings [r] (bottom to top: the collar last), [gap] clear
+/// of them; [tex] places a corner on its picture (across, down).
+void _hoodOn(
+  FacetBuilder b,
+  FacetSpec s,
+  List<TorsoRing> r,
+  (double, double) Function(double u, double row) tex, {
+  double gap = 0,
+}) {
   if (r.length < 4) return;
   final top = r.last, sh = r[r.length - 2], chest = r[r.length - 3];
   final u = s.neckY - s.hipsY;
@@ -347,36 +375,36 @@ void _hood(FacetBuilder b, FacetSpec s) {
 
   int v(Vector3 p) => b.vert(p, torsoWeight(s, p.y));
   final neck = [
-    for (final a in angles) v(at(a, top.y + 0.01 * u, top.w, top.back)),
+    for (final a in angles)
+      v(at(a, top.y + 0.01 * u, top.w + gap, top.back + gap)),
   ];
   final rim = [
     for (final a in angles)
-      v(at(a, top.y + 0.02 * u, top.w * 1.45, top.back * 1.9)),
+      v(at(a, top.y + 0.02 * u, top.w * 1.45 + gap, top.back * 1.9 + gap)),
   ];
   final midY = (top.y + sh.y) / 2;
   final mid = [
     for (final a in angles)
       v(
-        at(a, midY, top.w * 1.8, sh.back * 0.95) +
+        at(a, midY, top.w * 1.8 + gap, sh.back * 0.95 + gap) +
             Vector3(0, 0, a == 90 || a == 270 ? 0 : -0.075 * u),
       ),
   ];
   // Its bottom lies on the back.
   final lowY = sh.y - 0.14 * u;
   final k = ((sh.y - lowY) / (sh.y - chest.y)).clamp(0.0, 1.0);
-  final back = sh.back + (chest.back - sh.back) * k + 0.014;
+  final back = sh.back + (chest.back - sh.back) * k + 0.014 + gap;
   final low = [
     for (final a in [135.0, 180.0, 225.0])
       v(at(a, lowY, top.w * 1.75, back * 1.3)),
   ];
-  (double, double) tx(int i, double row) =>
-      Tex.arm.at(0.15 + 0.6 * i / 4, _hoodRows * row);
+  (double, double) tx(int i, double row) => tex(0.15 + 0.6 * i / 4, row);
   final inside = Vector3(0, top.y, 0);
   for (var i = 0; i < 4; i++) {
     // The opening, dark inside; then the pouch.
     b.polyFacing(
       [neck[i], neck[i + 1], rim[i + 1], rim[i]],
-      [for (var q = 0; q < 4; q++) Tex.arm.at(0.5, 0.0)],
+      [for (var q = 0; q < 4; q++) tex(0.5, 0.0)],
       Vector3(0, sh.y - 0.3 * u, -sh.back),
     );
     b.polyFacing(
@@ -513,6 +541,7 @@ const hoodieTwoTone = TopPart(
   paintTorso: _twoToneTorso,
   paintArm: _twoToneArm,
   buildExtra: _hood,
+  hood: _hoodRows,
   prints: PrintPlacement(
     frontY: -0.14,
     frontHalf: 0.5,
@@ -552,6 +581,7 @@ const hoodiePulloverKangaroo = TopPart(
   paintTorso: _hoodTorso,
   paintArm: _hoodArm,
   buildExtra: _hood,
+  hood: _hoodRows,
   prints: PrintPlacement(
     frontY: -0.14,
     frontHalf: 0.5,

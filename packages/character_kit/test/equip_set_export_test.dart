@@ -154,6 +154,8 @@ void main() {
     keiDesign.copyWith(
       name: 'Hooded',
       top: 'hoodie_two_tone',
+      outer: 'jacket_track_stripe',
+      outerOpen: true,
       accessories: {PartSlot.head: 'hat_beanie_cuff'},
     ),
   ];
@@ -226,7 +228,22 @@ void main() {
           expect(c == clashBody || ids.contains(c), isTrue, reason: '$id $c');
         }
         if (equipHoodParts.contains(i['part'])) {
-          expect(i['hood'], equipHoodAsMade, reason: id);
+          expect(i['hood'], equipHoodOver, reason: id);
+          expect(i['hoodNode'], equipHoodNode, reason: id);
+          final glb = _json(files[i['file']]!);
+          expect(
+            [for (final n in (glb['nodes']! as List).cast<Map>()) n['name']],
+            contains(equipHoodNode),
+            reason: id,
+          );
+        }
+        // (A top's hood over each jacket of the set.)
+        if (i['hoodOver'] case final Map over) {
+          expect(i['slot'], pieceTop, reason: id);
+          for (final e in over.entries) {
+            expect(ids, contains(e.key), reason: '$id over ${e.key}');
+            file(e.value as Map);
+          }
         }
         if (i['slot'] == pieceFeet) {
           expect(pieceHemEnds, contains(i['hem']), reason: id);
@@ -301,6 +318,22 @@ void main() {
             i['slot'] == PartSlot.head.name,
       );
       expect(beanie['hair'], isNotNull, reason: base);
+      // (And its hoodie's hood over its jacket's collar.)
+      Map? worn(String slot) => items
+          .where(
+            (i) =>
+                (hooded['items']! as List).contains(i['id']) &&
+                i['slot'] == slot,
+          )
+          .firstOrNull;
+      final hoodie = worn(pieceTop), jacket = worn(pieceOuter);
+      if (hoodie?['part'] == 'hoodie_two_tone' && jacket != null) {
+        expect(
+          (hoodie!['hoodOver']! as Map).keys,
+          contains(jacket['id']),
+          reason: base,
+        );
+      }
       final jeans = items.firstWhere(
         (i) => i['part'] == 'jeans_baggy_wide',
         orElse: () => const {},

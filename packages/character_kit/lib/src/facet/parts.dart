@@ -162,6 +162,10 @@ abstract final class ColorScope {
   /// own accent). Not in [all]: it only matters where a jacket is worn.
   static const outer = 'outer';
 
+  /// The top's own colours, for its hood worn over a zipped jacket
+  /// (`FacetSpec.hoodPart`; zipped, [top] is the jacket's). Not in [all].
+  static const hood = 'hood';
+
   /// The key of [channel] in [scope].
   static String key(String scope, String channel) => '$scope:$channel';
 
@@ -420,6 +424,7 @@ class TopPart extends FacetPart {
     this.paintArm,
     this.paintShell,
     this.buildExtra,
+    this.hood,
     this.clearFit,
     this.buildClear,
     this.prints,
@@ -442,6 +447,12 @@ class TopPart extends FacetPart {
   /// Adds what its rings cannot give it (a hood): into the body when it
   /// is the top, into its shell when it is worn open.
   final void Function(FacetBuilder b, FacetSpec s)? buildExtra;
+
+  /// Its hood, lying down (null: it has none): how much of its sleeve
+  /// picture, from the top, the hood is cut from. Under a jacket the hood
+  /// lies over the jacket's collar (owner, 2026-12-17), in its own
+  /// picture ([Tex.hood]).
+  final double? hood;
 
   /// Where it takes big prints (`PrintArt`: a chest print, a back
   /// print), if it does.

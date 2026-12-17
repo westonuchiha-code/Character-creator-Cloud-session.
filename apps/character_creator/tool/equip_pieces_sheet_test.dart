@@ -10,6 +10,9 @@
 //   --dart-define=SET=4: the tricky ones (build step 4: see-through
 //   jackets open and zipped, low shorts, a hat over its hair, trousers
 //   into boots and over bare feet), as equip_pieces_tricky.png.
+//   --dart-define=SET=hood: the four tops with a hood under jackets,
+//   open and zipped, the hood over the jacket's collar (owner,
+//   2026-12-17), on the 11 bases, as equip_hood_over.png.
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -77,7 +80,7 @@ final _bases = <(String, String, Proportions, BodyTweaks)>[
     ])
       (size.isEmpty ? name : '$name, $size', body, p, const BodyTweaks()),
   (
-    'Extreme sliders',
+    _set == 'hood' ? 'Extreme sliders, large' : 'Extreme sliders',
     'lean',
     const Proportions(
       height: Proportions.max,
@@ -99,6 +102,31 @@ final _bases = <(String, String, Proportions, BodyTweaks)>[
       neckWidth: -1,
     ),
   ),
+  // (The hood sheet: all 11 bases, as the equip set's tests have them.)
+  if (_set == 'hood')
+    (
+      'Extreme sliders, mini',
+      'kid',
+      const Proportions(
+        height: Proportions.min,
+        head: Proportions.max,
+        legs: Proportions.min,
+        shoulders: Proportions.min,
+        build: Proportions.max,
+      ),
+      const BodyTweaks(
+        torsoWidth: -1,
+        torsoLength: -1,
+        hips: 1,
+        armWidth: 1,
+        armLength: -1,
+        hands: -1,
+        legWidth: 1,
+        feet: -1,
+        neckLength: -1,
+        neckWidth: 1,
+      ),
+    ),
 ];
 
 /// Skinned nodes for [meshes] (each with its picture) on [c]'s joints.
@@ -176,24 +204,46 @@ Future<(FacetCharacter, List<EquipPiece>)> _fromPieces(
         n.name == 'skin:hem' ||
         (hatHair.isNotEmpty && n.name == 'skin:hair'),
   );
-  final hidden = {for (final p in pieces) ...p.hides};
+  // (Under a jacket a hood is the hood piece's, over its collar: the
+  // top's own and the jacket's are left off.)
+  final hoodOver = pieces.any((p) => p.slot == pieceHood);
+  // (Zipped, a jacket is the top: the top is off under it.)
+  final asTop = pieces.any((p) => p.replacesTop);
+  // (What the pieces worn hide: a top taken off hides nothing.)
+  final hidden = {
+    for (final p in pieces)
+      if (!(asTop && p.slot == pieceTop)) ...p.hides,
+  };
   final page = model.bodyPage, size = model.pageSize;
   for (final n in await _skinned(c, model, [
     for (final e in bareBodyZones(spec).entries)
       if (!hidden.contains(e.key))
         ('zone:${e.key}', e.value, page, size, size, false, 0.0, 0, 0),
     for (final p in [...pieces, ...hatHair])
-      (
-        'piece:${p.slot}',
-        p.mesh,
-        p.texture,
-        p.textureWidth,
-        p.textureHeight,
-        p.doubleSided,
-        p.depthBias,
-        p.clearTriangles,
-        p.clearColor,
-      ),
+      if (!(asTop && p.slot == pieceTop))
+        (
+          'piece:${p.slot}',
+          p.clearTriangles > 0
+              ? p.mesh
+              : p.without(
+                  // (The hood sheet: as a game wears them, what a piece of a
+                  // layer over it covers left off.)
+                  {
+                    if (_set == 'hood')
+                      for (final q in pieces)
+                        if (q.layer > p.layer && !(asTop && q.slot == pieceTop))
+                          ...q.covers,
+                  },
+                  hood: hoodOver,
+                ),
+          p.texture,
+          p.textureWidth,
+          p.textureHeight,
+          p.doubleSided,
+          p.depthBias,
+          p.clearTriangles,
+          p.clearColor,
+        ),
   ])) {
     c.root.add(n);
   }
@@ -218,7 +268,51 @@ void main() {
   // zipped, long and short sleeves, crop tops, jeans, shorts, skirts,
   // socks of their own, shoes and boots, and accessories of every kind.
   CharacterDesign named(String n) => castDesigns.firstWhere((d) => d.name == n);
-  final outfits = _set == '4'
+  // A top with a hood under a jacket, in its own colours and the
+  // jacket in another colourway of its own.
+  CharacterDesign hooded(String top, String outer, {required bool open}) {
+    final t = FacetParts.top(top)!, o = FacetParts.top(outer)!;
+    final oc = o.colorways[o.colorways.length > 1 ? 1 : 0];
+    // (Trousers and shoes made for every body.)
+    String every(PartSlot slot) => FacetParts.fitting(slot, 'slim')
+        .map((p) => p.id)
+        .where((id) => !id.startsWith('under_') && id != barefootId)
+        .firstWhere(
+          (id) => [
+            'lean',
+            'kid',
+          ].every((b) => FacetParts.fitting(slot, b).any((p) => p.id == id)),
+        );
+    return keiDesign.copyWith(
+      name: '${t.label} under ${o.label}${open ? '' : ', zipped'}',
+      bottom: every(PartSlot.bottom),
+      shoes: every(PartSlot.shoes),
+      top: top,
+      outer: outer,
+      outerOpen: open,
+      colors: {
+        ...keiDesign.colors,
+        for (final e in t.colorways.first.colors.entries)
+          ColorScope.key(ColorScope.top, e.key): e.value,
+        for (final e in oc.colors.entries)
+          ColorScope.key(ColorScope.outer, e.key): e.value,
+      },
+    );
+  }
+
+  final outfits = _set == 'hood'
+      ? <CharacterDesign>[
+          hooded('hoodie_two_tone', 'jacket_track_stripe', open: true),
+          hooded('hoodie_two_tone', 'jacket_crop_puffer', open: false),
+          hooded('hoodie_pullover_kangaroo', 'coat_long', open: true),
+          hooded('top_crop_hoodie', 'jacket_crop_denim', open: true),
+          hooded(
+            'jacket_windbreaker_colourblock',
+            'jacket_crop_bomber',
+            open: false,
+          ),
+        ]
+      : _set == '4'
       ? <CharacterDesign>[
           named('Lima'),
           named('Frost').copyWith(outerOpen: false),
@@ -238,9 +332,11 @@ void main() {
           named('Cream')
               .copyWith(outer: 'jacket_track_stripe', outerOpen: false),
         ];
-  final file = _set == '4'
-      ? 'equip_pieces_tricky.png'
-      : 'equip_pieces_vs_creator.png';
+  final file = switch (_set) {
+    'hood' => 'equip_hood_over.png',
+    '4' => 'equip_pieces_tricky.png',
+    _ => 'equip_pieces_vs_creator.png',
+  };
 
   testWidgets('garment pieces next to the creator', (t) async {
     await t.runAsync(() async {

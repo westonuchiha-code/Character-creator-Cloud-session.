@@ -415,6 +415,7 @@ const jacketWindbreakerColourblock = TopPart(
   paintArm: _arm,
   paintShell: _shell,
   buildExtra: _hood,
+  hood: _sleeveYoke,
   triangles: 320,
   channels: [ColorChannel.outer, ColorChannel.trim, ColorChannel.accent],
   colorways: [

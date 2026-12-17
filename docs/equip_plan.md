@@ -247,7 +247,8 @@ with a review sheet to the owner.
    (`lib/src/game_pack/equip_set.dart`). `equip.json`: items (slot,
    mount, layer, hides, covers, hem ends, clashes as parts and as items
    of the set, colourway, where from), outfits, the body. Hoodies carry
-   `hood: asMade`, the place for the owner's hood answer. Tests:
+   `hood: asMade`, the place for the owner's hood answer (now `over`:
+   see the Hood note below). Tests:
    `packages/character_kit/test/equip_set_export_test.dart` (all 11
    bases: every file listed, the body's skeleton, each piece put on lands
    exactly where it is built), the export standard test, the game pack
@@ -278,6 +279,23 @@ Risks:
 - Q3 (2026-12-16): yes, items are made by ticking saved outfits.
 - APPROVED (2026-12-16) to build after the faces step; build step 6 (game engine check) dropped.
 - Hood (2026-12-17): a hoodie under a jacket wears its hood OVER the jacket's collar (owner: "Over").
+  Built: the four tops with a hood (`TopPart.hood`: both hoodies, the cropped
+  hoodie, the windbreaker worn as a top) under any jacket but the clear one,
+  open or zipped: in the creator the hood lies over the jacket's collar in the
+  top's own colours (`FacetSpec.hoodPart`, `buildHoodOver`, its picture in
+  `Tex.hood`); a jacket's own hood (the windbreaker's) is left off then. Equip
+  pieces: a top's or jacket's hood is its last triangles before the plates
+  (`EquipPiece.hoodTriangles`, a `hood` node in its .glb), and each top with a
+  hood under each jacket has a `hood` piece (`pieceHood`, layer 4) over that
+  jacket's collar, let out over its piece. Jackets are no longer let out over a
+  hood under them. The fit check looks at the neck under jackets again (the
+  top without its hood) and checks each hood piece against its jacket.
+  A zipped jacket (not see-through) is worn as the top, as the creator shows it:
+  its piece has `replacesTop` (the top comes off while it is on, but for its
+  hood piece) and is no longer let out over the tops. Clashes: 191 pairs.
+  `equip.json`: `hood: over`, `hoodNode`, `hoodOver` per jacket of the set, and
+  `replacesTop` on zipped jackets.
+  Sheet: `equip_pieces_sheet_test.dart` SET=hood (`equip_hood_over.png`).
 
 ## 7. Questions for the owner
 

@@ -12,8 +12,12 @@
 // pose); in the fighting and other big moves, more than [bigMoves] (a
 // deep bend may press a little through anything); three points at least.
 // Within `openEdgeBand` of a garment's open edge what is under may come
-// out from beneath it; where a hood meets a jacket's collar is held
-// (`hoodParts`); a hand comes out of a sleeve through its end.
+// out from beneath it; a hand comes out of a sleeve through its end.
+// Under a jacket a top's hood is the hood piece over the jacket's collar
+// (owner, 2026-12-17): the top is checked without its own hood, and each
+// hood piece against its jacket (the jacket coming through it is listed
+// as (the top, the jacket)). A zipped jacket is worn as the top (the
+// top comes off: `EquipPiece.replacesTop`), so no top is checked under it.
 //
 //   flutter test test/equip_fit_test.dart [--dart-define=OUT=dir]
 //   (OUT: a report of every garment and pair, deepest first, and the
@@ -75,6 +79,13 @@ void main() {
         final points = [
           for (var i = 0; i < garments.length; i++) fit.points(i),
         ];
+        // (Under a jacket: without its own hood.)
+        final unhooded = [
+          for (var i = 0; i < garments.length; i++)
+            garments[i].$5.hoodTriangles > 0
+                ? fit.points(i, hood: false)
+                : points[i],
+        ];
         final zonePoints = fit.zonePoints();
         void note(String pair, PokeResult r, Map<String?, int> zones) {
           final w = here.putIfAbsent('$pair || $set', _Worst.new);
@@ -97,6 +108,16 @@ void main() {
         }
 
         for (final (i, g) in garments.indexed) {
+          // A hood over a jacket's collar: against that jacket alone.
+          if (hoodPartner(g.$1) case final partner?) {
+            final k = garments.indexWhere((u) => u.$1 == partner);
+            final pair = '${g.$1} | jacket';
+            parts[pair] = (g.$5.part.id, garments[k].$5.part.id);
+            final z = <String?, int>{};
+            note(pair, fit.through(i, k, surfaces[i], points[k], byZone: z), z);
+            continue;
+          }
+          if (isHoodPartner(g.$1)) continue;
           // The skin it leaves showing.
           parts['${g.$1} | body'] = (g.$5.part.id, clashBody);
           note(
@@ -106,11 +127,14 @@ void main() {
           );
           // Every piece of a layer under it.
           for (final (k, u) in garments.indexed) {
-            if (u.$2 >= g.$2) continue;
+            if (u.$2 >= g.$2 || isHoodPartner(u.$1)) continue;
+            // (Zipped, a jacket is the top: the top is off under it.)
+            if (g.$5.replacesTop && u.$5.slot == pieceTop) continue;
             final pair = '${g.$1} | ${u.$1}';
             parts[pair] = (g.$5.part.id, u.$5.part.id);
             final z = <String?, int>{};
-            note(pair, fit.through(i, k, surfaces[i], points[k], byZone: z), z);
+            final under = g.$5.slot == pieceOuter ? unhooded[k] : points[k];
+            note(pair, fit.through(i, k, surfaces[i], under, byZone: z), z);
           }
         }
       }

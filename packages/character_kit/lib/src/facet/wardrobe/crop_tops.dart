@@ -587,6 +587,7 @@ TopPart _part(
   PartPaint arm,
   List<Colorway> colorways, {
   void Function(FacetBuilder b, FacetSpec s)? extra,
+  double? hood,
   List<String> channels = const [ColorChannel.top, ColorChannel.accent],
 }) => TopPart(
   id: id,
@@ -595,6 +596,7 @@ TopPart _part(
   paintTorso: torso,
   paintArm: arm,
   buildExtra: extra,
+  hood: hood,
   channels: channels,
   colorways: colorways,
   defaultFinish: FabricFinish.redraw,
@@ -644,6 +646,7 @@ final List<TopPart> cropTops = [
     (p, s) => _torso(p, s, _hoodie),
     (p, s) => _arm(p, s, _hoodie),
     extra: buildHoodDown,
+    hood: hoodRows,
     const [
       Colorway('Lilac, lemon cords', {
         ColorChannel.top: 0xFFB59AF0,

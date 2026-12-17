@@ -333,6 +333,10 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
 - **Jacket**: a jacket goes over the top, which stays on underneath.
   - **Worn open** shows the top in the gap; zipped up hides it.
   - Some tops are too bulky to show under an open jacket; a note says so.
+  - A top with a hood (the hoodies, the cropped hoodie, the windbreaker)
+    under a jacket, open or zipped, wears its hood over the jacket's
+    collar, in the top's own colours. (A jacket's own hood is left off
+    then; the clear plastic jacket keeps the hood under its plastic.)
   - The **clear plastic jacket** has its own **Plastic** tint and a
     **Ready-made** pairing of tint and trims. The top shows through it.
 - Some pieces to know about (each fits every body, adults and children):
@@ -1321,8 +1325,11 @@ What you get, in a folder `<name> equip`:
 
 The same garment in the same colours from two characters is one item. A
 garment not made for the player's body type is left out (listed in
-`equip.json`). Hoodies are exported as they are now (whether the hood
-sits over or under a jacket's collar is still to be decided).
+`equip.json`). A top with a hood comes with its hood over each jacket
+of the set, as a file of its own: under a jacket the game shows that in
+place of the top's own hood, over the jacket's collar. A jacket worn
+zipped is worn as the top, as in the creator: the game takes the top
+off while it is on.
 
 Where it goes: Windows and Linux: `Documents/Character Creator/<name>
 equip`. Android: `Asset Locker/Equip sets/<name> equip`. Full details:

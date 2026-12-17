@@ -567,6 +567,9 @@ into another).
   `mesh.bind(bodySkeleton)`) and it follows every clip. What hangs below
   the hips (a long top, a coat) is on the `coat_*` swaying bones and a
   hat's hair on the `hair_*` ones, as on the character's own export.
+  A garment with a hood has the hood as a second mesh node, `hood`,
+  skinned the same: under a jacket a top's hood lies over the jacket's
+  collar (its `hoodOver` file for that jacket), so hide this node then.
 - **A piece that is attached** (`mount: attach`: hats, glasses,
   earrings, bags, bracelets, rings): `piece_<attach>` nodes, each in the
   frame of the body's attach node of that name (as Equipment above):
@@ -590,6 +593,7 @@ glasses, hats; a game with a depth buffer can leave it), `clearTriangles`,
 `sizedFor`, and `design` (`slot`, `part`, `hem`, `character`: the
 player wearing the outfit it came from, so it can be rebuilt). A hat's
 hair file also has `hairFor` (the hat's id) and `replaces` (`mesh_hair`).
+A hood-over file has `hoodFor` (the top's id) and `over` (the jacket's).
 
 `equip.json`:
 
@@ -621,7 +625,9 @@ Each item:
 | `hem` | shoes: which of the bottoms' ends goes with them |
 | `attach` | attached items: the attach nodes its pieces go on |
 | `hair` | a hat that presses the hair: `{file, bytes, replaces: mesh_hair}`: show it and hide the body's `mesh_hair` while the hat is on |
-| `hood` | garments with a hood: `asMade` (whether a hood goes over or under a jacket's collar is still to be decided: this is where it will say) |
+| `hood`, `hoodNode` | garments with a hood: `over` (under a jacket the hood lies over the jacket's collar) and `hood`, the node of its .glb that is the hood: hide it while a jacket is on over the top (a jacket's own: while a top with a hood is under it) |
+| `replacesTop` | a jacket worn zipped (not see-through): it is worn as the top, as the creator shows it, so take the top's piece off while it is on (all but the top's `hoodOver` piece for it) and put it back when it comes off |
+| `hoodOver` | tops with a hood: for each jacket of the set (not see-through), by the jacket's id, `{file, bytes}`: the hood lying over that jacket's collar (`<top id> - hood over <jacket>.glb`, skinned like the top, slot `hood`, layer 4). Wear it, and hide the top's `hood` node, while that jacket is on |
 | `colourway` | its colourway's name, when it is worn in one of its own |
 | `from` | the outfits it came from (the same garment in the same colours from two outfits is one item) |
 | `clear`, `doubleSided`, `depthBias`, `triangles`, `size`, `bounds` | as in its file |

@@ -24,6 +24,10 @@ abstract final class Tex {
   static const neck = TexRect(104, 56, 8, 8);
   static const extra = TexRect(64, 64, 64, 40);
 
+  /// A hood worn over a jacket's collar (`TopPart.hood`): the top rows of
+  /// its own sleeve picture, the jacket's sleeves being in [arm].
+  static const hood = TexRect(64, 60, 32, 4);
+
   /// An outer layer's shell (a jacket worn open over a top): one half of
   /// it, the middle of the back at the left edge, the front edge and its
   /// facing at the right; the other half is its mirror image.

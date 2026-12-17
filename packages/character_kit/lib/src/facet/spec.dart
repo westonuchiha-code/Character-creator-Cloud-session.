@@ -528,6 +528,7 @@ class FacetSpec {
     this.backName,
     this.number,
     this.outerPart,
+    this.hoodPart,
     this.outer = const [],
     this.topHemY,
     this.topRings = const [],
@@ -607,6 +608,7 @@ class FacetSpec {
       backName: backName,
       number: number,
       outerPart: outerPart,
+      hoodPart: hoodPart,
       topHemY: topHemY,
       topRings: topRings,
       outer: outer,
@@ -659,6 +661,11 @@ class FacetSpec {
   /// rings, hem to collar (the arms are then the jacket's sleeves).
   final String? outerPart;
   final List<TorsoRing> outer;
+
+  /// The top worn under a jacket (open or zipped; not a see-through one)
+  /// whose hood lies over the jacket's collar (a `TopPart` id with a
+  /// `TopPart.hood`); null: none.
+  final String? hoodPart;
 
   /// Where the top's own hem is when an open jacket is worn over it (the
   /// top's rings under the shell are moved to the shell's heights, so the

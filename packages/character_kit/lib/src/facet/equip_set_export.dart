@@ -11,10 +11,11 @@ part of 'gltf_export.dart';
 /// The list file at the top of every equip set.
 const equipSetFile = 'equip.json';
 
-/// Garments with a hood. Whether a hood goes over or under a jacket's
-/// collar is still open (the owner's question): their pieces are as the
-/// creator makes them ([equipHoodAsMade]) and `equip.json` says so in
-/// their `hood`, the place for that choice when it is made.
+/// Garments with a hood (`TopPart.hood`). Under a jacket a hood lies
+/// over the jacket's collar (owner, 2026-12-17: [equipHoodOver], their
+/// `hood` in `equip.json`): the top's own hood (its piece's `hood` node)
+/// is hidden and its hood piece for that jacket (`hoodOver`) is worn in
+/// its place; a jacket's own hood is hidden too.
 const equipHoodParts = {
   'hoodie_two_tone',
   'hoodie_pullover_kangaroo',
@@ -22,8 +23,13 @@ const equipHoodParts = {
   'jacket_windbreaker_colourblock',
 };
 
-/// A hood's `hood` in `equip.json` for now: as the creator makes it.
-const equipHoodAsMade = 'asMade';
+/// A hood's `hood` in `equip.json`: under a jacket it lies over the
+/// jacket's collar.
+const equipHoodOver = 'over';
+
+/// The node of a piece's .glb that is its hood ([equipHoodParts]): hidden
+/// while it is under a jacket (or, a jacket's, over a top with a hood).
+const equipHoodNode = 'hood';
 
 /// What each layer (`EquipPiece.layer`) holds, by its number.
 const equipLayerNames = [
@@ -199,6 +205,8 @@ EquipSetExport exportEquipSet(
   final usedIds = <String>{};
   final outfitList = <Map<String, Object?>>[];
   final skipped = <_Skipped>[];
+  // (Each item's design as it is made, for the hoods over jackets.)
+  final fittedOf = <String, CharacterDesign>{};
   for (final (n, o) in wearers.indexed) {
     onProgress?.call(n, wearers.length);
     final fitted = n == 0 ? player : equipFitted(player, o);
@@ -350,9 +358,13 @@ EquipSetExport exportEquipSet(
           };
         }
       }
-      if (equipHoodParts.contains(piece.part.id)) {
-        entry['hood'] = equipHoodAsMade;
+      if (piece.hoodTriangles > 0) {
+        entry['hood'] = equipHoodOver;
+        entry['hoodNode'] = equipHoodNode;
       }
+      fittedOf[id] = fitted;
+      // (Zipped, a jacket is worn as the top: the top comes off.)
+      if (piece.replacesTop) entry['replacesTop'] = true;
       if (piece.clearTriangles > 0) entry['clear'] = true;
       entry['doubleSided'] = piece.doubleSided;
       if (piece.depthBias > 0) entry['depthBias'] = _round(piece.depthBias);
@@ -363,6 +375,50 @@ EquipSetExport exportEquipSet(
     outfitList.add({'name': from, 'items': worn});
   }
   onProgress?.call(wearers.length, wearers.length);
+
+  // ---- each top with a hood under each jacket: its hood over the
+  // jacket's collar, a piece of its own to wear in place of its own.
+  for (final top in items) {
+    if (top['slot'] != pieceTop || top['hood'] == null) continue;
+    final topId = top['id']! as String;
+    final over = <String, Object?>{};
+    for (final j in items) {
+      if (j['slot'] != pieceOuter || j['clear'] == true) continue;
+      if (j['part'] == top['part']) continue;
+      final jacket = fittedOf[j['id']]!;
+      final d = fittedOf[topId]!.copyWith(
+        outer: jacket.outer,
+        outerOpen: jacket.outerOpen,
+      );
+      final hood = equipPiece(d, pieceHood, look: look);
+      if (hood == null) continue;
+      final jacketId = j['id']! as String;
+      final file = '$topId - hood over ${jacketId.split('/').last}.glb';
+      final glb = _equipPieceGlb(
+        hood,
+        label: '${top['label']} (hood over ${j['label']})',
+        look: look,
+        spec: model.spec,
+        at: at,
+        chains: chains,
+        extras: {
+          'id': '$topId hood over $jacketId',
+          'label': '${top['label']} (hood over ${j['label']})',
+          'sizedFor': name,
+          'hoodFor': topId,
+          'over': jacketId,
+          'design': {
+            'slot': pieceHood,
+            'part': hood.part.id,
+            'character': d.toJson(),
+          },
+        },
+      );
+      files[file] = glb.bytes;
+      over[jacketId] = {'file': file, 'bytes': glb.bytes.length};
+    }
+    if (over.isNotEmpty) top['hoodOver'] = over;
+  }
 
   // ---- what clashes with what, by item in this set.
   for (final e in items) {
@@ -789,9 +845,13 @@ FacetGlbInfo _equipPieceGlb(
       );
     }
     final clear = [for (var i = 0; i < p.clearTriangles * 3; i++) idx[i]];
+    // (Its hood, a node of its own: hidden under a jacket.)
+    final (h0, h1) = p.hoodRange;
     final solid = [
-      for (var i = p.clearTriangles * 3; i < idx.length; i++) idx[i],
+      for (var i = p.clearTriangles * 3; i < idx.length; i++)
+        if (i < h0 * 3 || i >= h1 * 3) idx[i],
     ];
+    final hood = [for (var i = h0 * 3; i < h1 * 3; i++) idx[i]];
     meshes.add({
       'name': 'piece',
       'primitives': [
@@ -804,6 +864,17 @@ FacetGlbInfo _equipPieceGlb(
     });
     nodes.add({'name': 'piece', 'mesh': 0, 'skin': 0});
     (nodes[0]['children']! as List<int>).add(nodes.length - 1);
+    if (hood.isNotEmpty) {
+      meshes.add({
+        'name': equipHoodNode,
+        'primitives': [
+          primitive(hood, joints: joints, weights: weights, material: 0),
+        ],
+        'extras': {'part': p.part.id, 'slot': p.slot, 'hood': equipHoodOver},
+      });
+      nodes.add({'name': equipHoodNode, 'mesh': meshes.length - 1, 'skin': 0});
+      (nodes[0]['children']! as List<int>).add(nodes.length - 1);
+    }
   } else {
     // ---- on attach points: per side for a pair, else all on the one
     // of the joint it follows most (the spine's share half the chest's,

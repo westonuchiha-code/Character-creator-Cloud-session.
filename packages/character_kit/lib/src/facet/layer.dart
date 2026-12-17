@@ -4,6 +4,7 @@ import 'body.dart';
 import 'mesh.dart';
 import 'parts.dart';
 import 'spec.dart';
+import 'wardrobe/sweats.dart' show buildHoodOver;
 
 /// The layer system: a jacket worn open over a top.
 ///
@@ -32,9 +33,24 @@ const shellEdgeU = 3.5 / 4;
 
 /// Adds what the top or jacket of [s] builds besides its rings (a hood):
 /// into [outer] when it is worn open, into [body] when it is the top.
-void buildTopExtras(FacetBuilder body, FacetBuilder outer, FacetSpec s) {
+///
+/// A hood of the top under a jacket (`FacetSpec.hoodPart`) lies over the
+/// jacket's collar (owner, 2026-12-17), in place of the jacket's own
+/// extra; [hoodOver] false leaves it out (the equip pieces build it on
+/// its own).
+void buildTopExtras(
+  FacetBuilder body,
+  FacetBuilder outer,
+  FacetSpec s, {
+  bool hoodOver = true,
+}) {
+  final into = s.outer.isEmpty ? body : outer;
+  if (s.hoodPart != null) {
+    if (hoodOver) buildHoodOver(into, s);
+    return;
+  }
   final part = FacetParts.outerOf(s) ?? FacetParts.topOf(s);
-  part?.buildExtra?.call(s.outer.isEmpty ? body : outer, s);
+  part?.buildExtra?.call(into, s);
 }
 
 /// Adds the shell of the jacket [s] wears open (nothing if it wears none).
