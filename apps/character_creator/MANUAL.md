@@ -353,6 +353,18 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
     trousers.
   - Jerseys and other print tops: a print of only 1 to 3 digits (for
     example "00") is drawn as a big jersey number.
+- **Underclothes** (normal options on the Top, Bottoms and Shoes pages,
+  for a beach, a bath or a character just out of bed):
+  - Top: **Underclothes: bra**, **Underclothes: vest** (a plain
+    sleeveless undershirt) or **Underclothes: bare chest** (braless).
+  - Bottoms: **Underclothes: underwear** (briefs) or **Underclothes:
+    boxer shorts**.
+  - Shoes: **Barefoot**.
+  - Every one of them is offered on every body and size, in any mix. The
+    bare skin is painted exactly like a crop top's bare midriff, so it
+    all matches.
+    Each has a few colourways; they have no Finish row (the finish would
+    not show).
 
 ### Outfits
 
@@ -470,6 +482,36 @@ Then one category per part:
   Tall shapes hang point down on the arm.
 - **Vape wand:** Body (the battery), Cartridge, Mouthpiece, Buttons, Port,
   Screen, Details.
+  - Bodies include four throwaways from the shop shelves: **Rounded pill
+    all-in-one** (a flattened capsule with a metal cap and an oil window),
+    **Tall square all-in-one** (a battery under a clear oil tank, the
+    mouthpiece rising out of it), **Slim flat throwaway** (a thin stick
+    with a little oil window) and **Pod system** (a pod of the
+    cartridge's glass slid down between two ears on the battery). These
+    hold their own oil: the Cartridge's **Glass** and **Fill** set the
+    window's or pod's colour and level, and extra **Slots** add nothing to
+    the model (a game still reads them).
+  - Cartridges include a **Clearomiser** (a long tinted bottle with a metal
+    band), a **Bubble-glass sub-ohm** (fat glass, a knurled airflow ring
+    with slots), a **Rebuildable (coil deck)** (posts, a copper coil and
+    cotton wick under a plate, the oil above it) and a **Rubber cage**
+    (glass behind a cage with long windows, in the Second colour).
+    **Fittings finish** on any cartridge: Plain or **Rainbow anodised**.
+  - Mouthpieces include **Wood**, **Knurled metal**, **Ceramic round** (a
+    pale ceramic head on a dark stem) and **Slim bottle neck**. As made,
+    wood is wood, knurled metal takes the Metal colour and ceramic is
+    bone; the Material row still changes them. **Finish** on any
+    mouthpiece: Plain, **Rainbow anodised** or **Resin swirl** (the
+    Second and Jewel colours swirled with dark streaks).
+  - **Fade** (Body, Finish): the Main colour at the bottom fading to the
+    Second at the top.
+  - Ready-made: **Gold pill**, **Fade tower**, **White stick** and
+    **Pastel pod**, each with four bold colourways (Black and gold, Lime to
+    pink, Pastel, White and lemon, Grape soda, Cherry orange).
+  - A wand has a limit of triangles: a heavy mix is built a little plainer
+    to fit (a fancy mouthpiece finish then shows in bigger patches).
+  - Review sheets: `flutter test tool/vape_parts_sheet_test.dart
+    --dart-define=OUT=<dir>` (the new parts, and held by every body type).
 
 Each part has up to three pages:
 
@@ -741,6 +783,22 @@ big one up to 32.
   Train and Mint Dream; tins Butter Bombs, Mint Riot, Fizz Pebbles and
   Cherry Chomp; Moo-Town pints in Mint Chip, Berry Swirl, Fudge Brownie,
   Lemon Sherbet and Cosmic Crunch. They have no colourways.
+- **Vape packaging and a cartridge stand** (Small things): a slim box with
+  a die-cut window (a Weapon Creator cartridge stands inside, seen through
+  clear film), a stand-up foil pouch with a zip and a hang hole, a tube
+  with a knurled cap and a wrap-round label, a tall box with a hang tab,
+  and a stepped **Cartridge stand** holding nine of the Weapon Creator's
+  cartridges in twelve holes. Their **Look** swaps the print between our
+  own made-up brands (window box: Nova Ice Mint, Ghoul Sour Apple, Berry
+  Bandit Blackberry, Melon Mob Watermelon; pouch: Zappo Mango Blast, Sunny
+  Orange Soda, Daily Cartridge, Cloud Pal Blue Razz; tube: Sunny, Ghoul,
+  Cloud Pal, Zappo; tall box: Melon Mob, Cloud Pal, Zappo, Berry Bandit),
+  with the brand and flavour running down the boxes' sides; the stand's
+  Look is the word raised on its front edge (Cart Park, The Vault, Home
+  Base, Night Shift). Colourways: the boxes' card and inside colour (and
+  **Kraft**, which turns the whole box into a one-ink print on kraft
+  paper), the pouch's foil, the tube's plastic and cap (two clear
+  colourways show the cartridge inside), the stand's plastic.
 - A note shows how many objects are in the room against the limit: 60 for a
   room up to 12 m square, more for bigger spaces (up to 200).
 

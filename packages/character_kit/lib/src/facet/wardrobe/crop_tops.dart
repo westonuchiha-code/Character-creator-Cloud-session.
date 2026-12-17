@@ -146,7 +146,15 @@ double _hemY(FacetSpec s) => topHemOf(s, s.spineY);
 /// Bare skin from the hem's row [hem] down to the waistband (the
 /// bottom's own, painted by [paintSeatOf]), with the navel and the light
 /// down the middle; and the hem's shadow on it.
-void paintMidriff(Painter p, FacetSpec s, double hem, double band) {
+///
+/// [cast]: false leaves out the hem's shadow (a bare chest has no hem).
+void paintMidriff(
+  Painter p,
+  FacetSpec s,
+  double hem,
+  double band, {
+  bool cast = true,
+}) {
   if (band <= hem) return;
   final c = s.palette;
   final w = p.w;
@@ -168,7 +176,7 @@ void paintMidriff(Painter p, FacetSpec s, double hem, double band) {
       opacity: 0.5,
     );
   });
-  paintCast(p, hem, 2.2, c.skinShade, max: 0.7);
+  if (cast) paintCast(p, hem, 2.2, c.skinShade, max: 0.7);
 }
 
 /// The waistband's row on the torso picture of [s] (the bottoms paint

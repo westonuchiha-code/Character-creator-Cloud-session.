@@ -148,6 +148,30 @@ class FacetBuilder {
   void dropWhere(bool Function(List<Vector3> corners) gone) =>
       _polys.removeWhere((p) => gone([for (final i in p.idx) _pos[i]]));
 
+  /// Calls [f] with the corners of each polygon so far.
+  void eachPoly(void Function(List<Vector3> corners) f) {
+    for (final p in _polys) {
+      f([for (final i in p.idx) _pos[i]]);
+    }
+  }
+
+  /// A copy of this holding only the polygons [keep] says (given their
+  /// corners), as they are (the bare body cut into zones).
+  FacetBuilder where(bool Function(List<Vector3> corners) keep) {
+    final o = FacetBuilder(pageSize)
+      ..sortFrom = sortFrom?.clone()
+      ..sortOut = sortOut
+      ..sortDown = sortDown
+      ..sortRoot = sortRoot;
+    o._pos.addAll([for (final p in _pos) p.clone()]);
+    o._wt.addAll(_wt);
+    o._shade.addAll(_shade);
+    for (final p in _polys) {
+      if (keep([for (final i in p.idx) _pos[i]])) o._polys.add(p);
+    }
+    return o;
+  }
+
   /// Makes every corner point so far follow [w].
   void follow(Wt w) {
     for (var i = 0; i < _wt.length; i++) {

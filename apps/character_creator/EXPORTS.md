@@ -503,6 +503,36 @@ also readable from the .glb JSON chunk.) Add `SpringBoneCollisionSphere3D`
 / capsules on `head`, `chest` and the thighs so hair and coat tails do
 not pass through the body.
 
+## Bare body (skin zones)
+
+For games that put clothes on and take them off one at a time, the
+character can be exported as its bare body (character_kit:
+`bareBodyDesign(design, Underclothes...)`, then
+`exportFacetGlb(..., bareZones: true)`; the creator's own export menu
+row for it comes with the equipment set export, a later step). The bare
+body is the character in underclothes and bare feet, with its own body,
+sliders, face, hair and skin; nothing else worn.
+
+- Underclothes sets (`Underclothes`, every set on every body): a bra,
+  braless or a vest on top, with underwear (briefs) or boxer shorts.
+- The skin is cut into 20 zones, each its own mesh node named
+  `body_<zone>`, in place of `mesh_body`: `neck` (with the tops of the
+  shoulders), `chest`, `belly`, `hips`, and per side (`L` the figure's
+  left, `R` its right) `upperArmTop`, `upperArmBottom`, `foreArm`,
+  `hand`, `thigh`, `shinTop`, `shinBottom`, `foot`. Together they are
+  exactly the body's triangles; the cuts fall on the rings of the
+  underclothes, the middle of the upper arm, the elbow, the knee and
+  half way down the shin. All share the `body` material and the skin;
+  each node's `extras` has `part` and `zone`, and the file's
+  `extras.bodyZones` lists the zones in order. A game hides the zones a
+  garment covers and shows them again when it comes off.
+- The `coat_back` and `coat_front` swaying chains (see Swaying bones)
+  are always in a bare body's skeleton, hanging from `hips` to half way
+  down the shins, so a long coat put on later can use them.
+
+A plain export (without `bareZones`) is unchanged: `mesh_body`, no
+`bodyZones`.
+
 ## Character: `<name>.character.json`
 
 The design itself (Asset Locker kind `character`). Load it in the Creator

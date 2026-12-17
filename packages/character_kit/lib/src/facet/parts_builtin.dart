@@ -14,6 +14,7 @@ import 'wardrobe/face_mask.dart';
 import 'wardrobe/glasses.dart';
 import 'wardrobe/necklaces.dart';
 import 'wardrobe/wardrobe.dart';
+import 'wardrobe/underclothes.dart' show bareParts;
 
 TopFit _top(FacetSpec s) => (torso: s.torso, arm: s.arm);
 
@@ -1349,6 +1350,7 @@ final List<FacetPart> builtinParts = [
   ),
   const SockPart(id: 'plain', label: 'As the bottom wears them'),
   ...wardrobeParts,
+  ...bareParts,
   ...glassesParts,
   ...earringParts,
   ...wristParts,

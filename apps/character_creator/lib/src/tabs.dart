@@ -369,6 +369,9 @@ const paintedOnly = {
   'shoe_skate_mid',
   'shoe_runner_chunky_2k',
   'shoe_platform_hi_quilted',
+  'under_bra',
+  'under_vest',
+  'under_briefs',
 };
 
 PageRow _finish(TabCtx ctx, String slot) {

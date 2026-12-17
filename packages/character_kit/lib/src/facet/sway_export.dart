@@ -112,13 +112,20 @@ class _SwayChain {
 /// The joint a vertex's weight `j` (as the model has it) is written as.
 int _exportJoint(int j) => j < facetJoints.length ? j : FJ.hips;
 
-/// The chains [meshes] (export key -> mesh) get, in a fixed order.
+/// The chains [meshes] (export key -> mesh) get, in a fixed order. With
+/// [coatFor] (a bare body: EXPORTS.md, Bare body) the coat's chains are
+/// there whatever hangs ([_fixedCoat]).
 List<_SwayChain> _swayChains(
   Map<String, FacetMesh> meshes,
-  Map<String, Vector3> at,
-) {
+  Map<String, Vector3> at, {
+  FacetSpec? coatFor,
+}) {
   final out = <_SwayChain>[];
   for (final rule in _swayRules) {
+    if (coatFor != null && rule.part == 'coat') {
+      out.addAll(_fixedCoat(rule, coatFor, at));
+      continue;
+    }
     final parent = facetJoints.indexOf(rule.parent);
     final top = at[rule.parent]!;
     // Per sector, the hanging vertices (below the parent, partly on it).
@@ -182,6 +189,32 @@ List<_SwayChain> _swayChains(
     next += c.at.length;
   }
   return out;
+}
+
+/// The coat's chains on [s] with nothing hanging from its hips yet (a
+/// bare body, for the coats a game puts on it): `coat_back` and
+/// `coat_front`, each from the hips joint's height down to half way down
+/// the shin (a long coat's hem), just off the seat at the middle of the
+/// back and of the front.
+List<_SwayChain> _fixedCoat(
+  _SwayRule rule,
+  FacetSpec s,
+  Map<String, Vector3> at,
+) {
+  final top = at[rule.parent]!;
+  final length = top.y - (s.kneeY + s.ankleY) / 2;
+  final o = torsoOutlineAt(s.torso, top.y);
+  const gap = 0.02;
+  return [
+    for (final (sector, z) in [
+      ('back', -((o?.back ?? 0.1) + gap)),
+      ('front', (o?.front ?? 0.1) + gap),
+    ])
+      _SwayChain(rule, sector, top, length, [
+        for (var k = 0; k < _swayLinks; k++)
+          Vector3(top.x, top.y - k * length / _swayLinks, top.z + z),
+      ]),
+  ];
 }
 
 /// Hands the hanging vertices of the part [key] from their parent joint

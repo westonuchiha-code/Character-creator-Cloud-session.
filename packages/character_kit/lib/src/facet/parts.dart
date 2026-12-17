@@ -423,6 +423,7 @@ class TopPart extends FacetPart {
     this.clearFit,
     this.buildClear,
     this.prints,
+    this.joinsSeat = false,
     super.fits,
     super.channels,
     super.triangles,
@@ -445,6 +446,11 @@ class TopPart extends FacetPart {
   /// Where it takes big prints (`PrintArt`: a chest print, a back
   /// print), if it does.
   final PrintPlacement? prints;
+
+  /// Whether its hem lies on the skin (underclothes, a bare chest): the
+  /// seat of the bottom worn with it comes up to its first ring with no
+  /// step in under it (other tops' hems stand off the seat, a fold).
+  final bool joinsSeat;
 
   /// A see-through jacket's cut: its shell (hem to collar) and sleeve
   /// (shoulder to cuff). It is worn over the top with the top and the

@@ -15,6 +15,7 @@ import 'package:image/image.dart' as img;
 
 import 'accessories.dart' show buildHairAndAccessories;
 import 'attach_points.dart';
+import 'bare_body.dart';
 import 'body.dart' show Tex;
 import 'character.dart';
 import 'clear.dart';
@@ -22,6 +23,7 @@ import 'emotion.dart';
 import 'export_size.dart';
 import 'face.dart' show faceStateOf;
 import 'hair.dart' show HairFit;
+import 'layer.dart' show torsoOutlineAt;
 import 'mesh.dart';
 import 'parts.dart';
 import 'spec.dart';
@@ -122,6 +124,12 @@ const facetMaterialOf = {
 /// its own named texture ([facePictures]: blink, the lip-sync mouths, the
 /// named faces, every mood), listed in the file's `extras.faces` for a
 /// game to swap onto the face material.
+///
+/// With [bareZones] (for a bare body, `bareBodyDesign`: EXPORTS.md, Bare
+/// body) the 'body' part is written cut into its zones
+/// ([bareBodyZones]), each its own mesh node `body_<zone>`, listed in
+/// `extras.bodyZones`; and the coat's swaying bones are always in it
+/// (with [swayBones]), for the coats a game puts on it.
 Uint8List exportFacetGlb(
   FacetModel model, {
   List<FacetClip> clips = const [],
@@ -129,6 +137,7 @@ Uint8List exportFacetGlb(
   Map<String, Object?>? design,
   bool swayBones = true,
   bool faces = true,
+  bool bareZones = false,
 }) => exportFacetGlbInfo(
   model,
   clips: clips,
@@ -136,6 +145,7 @@ Uint8List exportFacetGlb(
   design: design,
   swayBones: swayBones,
   faces: faces,
+  bareZones: bareZones,
 ).bytes;
 
 /// Like [exportFacetGlb], also giving the JSON.
@@ -146,6 +156,7 @@ FacetGlbInfo exportFacetGlbInfo(
   Map<String, Object?>? design,
   bool swayBones = true,
   bool faces = true,
+  bool bareZones = false,
 }) {
   final b = _Buffers();
   final name = model.spec.name;
@@ -195,13 +206,22 @@ FacetGlbInfo exportFacetGlbInfo(
   }
 
   // ---- what is drawn, part by part (the moving parts at rest).
+  // (A bare body's skin in its zones, in the body's place; the ends of
+  // its legs on its feet are in them too.)
+  final zones = bareZones ? bareBodyZones(model.spec) : null;
   final drawn = {
-    ...model.parts,
+    for (final e in model.parts.entries)
+      if (zones != null && e.key == 'body')
+        for (final z in zones.entries) '$bareZonePrefix${z.key}': z.value
+      else if (zones == null || e.key != 'hem')
+        e.key: e.value,
     'movers': ?model.moversAtRest,
     'gearMovers': ?model.gearMoversAtRest,
   };
   // ---- swaying bones: their joints follow the 17 in the skin.
-  final sway = swayBones ? _swayChains(drawn, at) : const <_SwayChain>[];
+  final sway = swayBones
+      ? _swayChains(drawn, at, coatFor: bareZones ? model.spec : null)
+      : const <_SwayChain>[];
   final skinAt = [
     for (final j in facetJoints) at[j]!,
     for (final c in sway) ...c.at,
@@ -448,9 +468,13 @@ FacetGlbInfo exportFacetGlbInfo(
         'VEC4',
       ),
     };
+    final zone = zones == null || !entry.key.startsWith(bareZonePrefix)
+        ? null
+        : entry.key.substring(bareZonePrefix.length);
     meshes.add({
-      'name':
-          'mesh_${entry.key == 'head' ? 'face' : entry.key.replaceFirst(':', '_')}',
+      'name': zone != null
+          ? entry.key
+          : 'mesh_${entry.key == 'head' ? 'face' : entry.key.replaceFirst(':', '_')}',
       'primitives': [
         {
           'attributes': attrs,
@@ -462,11 +486,13 @@ FacetGlbInfo exportFacetGlbInfo(
           ),
           'material':
               materialIndex[entry.key] ??
-              materialIndex[facetMaterialOf[entry.key]!],
+              materialIndex[zone != null
+                  ? 'body'
+                  : facetMaterialOf[entry.key]!],
           'mode': 4,
         },
       ],
-      'extras': {'part': entry.key},
+      'extras': {'part': entry.key, 'zone': ?zone},
     });
   }
   for (final (i, mesh) in meshes.indexed) {
@@ -561,6 +587,7 @@ FacetGlbInfo exportFacetGlbInfo(
       'textureFilter': nearest ? 'nearest' : 'linear',
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
       'joints': facetJoints,
+      if (zones != null) 'bodyZones': [...zones.keys],
       if (sway.isNotEmpty) 'swayChains': [for (final c in sway) c.info],
       'attachPoints': facetAttachNames,
       'animationFps': 30,

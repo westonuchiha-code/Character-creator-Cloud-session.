@@ -210,7 +210,7 @@ Risks:
   fine for the PS2/Dreamcast look.
 
 ## Owner's answers
-- Q1 (2026-12-16): underclothes: bra + underwear for girls, boxer shorts for guys. The bare skin must match the skin shading the midriff already has.
+- Q1 (2026-12-16, updated 2026-12-17): every underclothes option on every body: a bra, braless or a vest on top, with underwear (briefs) or boxer shorts; barefoot. The mini frame ('kid') is just a short body type; no age or gender rules (owner: "It's ultimate customization"). The bare skin must match the skin shading the midriff already has.
 - Q2 (2026-12-16): yes, a separate fitted copy of each garment per player character.
 - Q3 (2026-12-16): yes, items are made by ticking saved outfits.
 - APPROVED (2026-12-16) to build after the faces step; build step 6 (game engine check) dropped.

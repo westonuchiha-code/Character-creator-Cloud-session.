@@ -240,6 +240,8 @@ void main() {
         'neck_tie_skinny' => junoDesign.copyWith(
           accessories: {PartSlot.neck: p.id},
         ),
+        // (Underwear shows under a bra, not under a long top.)
+        'under_briefs' => junoDesign.copyWith(top: 'under_bra', bottom: p.id),
         // (Bottoms are worn: some colourways change only their trim.)
         _ when p is BottomPart => wardrobeOutfit(
           'crew_track_snapback',
@@ -919,7 +921,14 @@ void main() {
           final pages = {
             for (final c in p.colorways)
               FacetModel.build(
-                d.copyWith(bottom: p.id).withColorway(c).toSpec(),
+                // (Underwear shows under a bra, not under a long top.)
+                d
+                    .copyWith(
+                      bottom: p.id,
+                      top: p.id == 'under_briefs' ? 'under_bra' : null,
+                    )
+                    .withColorway(c)
+                    .toSpec(),
               ).bodyPage.join(','),
           };
           expect(pages.length, p.colorways.length, reason: '${p.id} $f');

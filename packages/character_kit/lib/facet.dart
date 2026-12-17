@@ -11,6 +11,7 @@
 library;
 
 export 'src/facet/attach_points.dart';
+export 'src/facet/bare_body.dart';
 export 'src/facet/body.dart'
     show
         HandShape,
@@ -158,3 +159,4 @@ export 'src/facet/wardrobe/outfits.dart';
 export 'src/facet/wardrobe/treatments.dart' show Treatment;
 export 'src/facet/wardrobe/street_jp.dart';
 export 'src/facet/wardrobe/wardrobe.dart';
+export 'src/facet/wardrobe/underclothes.dart' show underclothes, bareParts;

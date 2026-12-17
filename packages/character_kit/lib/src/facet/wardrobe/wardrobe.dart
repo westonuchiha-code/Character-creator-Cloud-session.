@@ -29,6 +29,7 @@ import 'tee.dart';
 import 'tie.dart';
 import 'track_jacket.dart';
 import 'track_pants.dart';
+import 'underclothes.dart';
 import 'windbreaker.dart';
 
 /// The wardrobe: clothes cut from any body's form (see `fit.dart`), built
@@ -81,4 +82,5 @@ final List<FacetPart> wardrobeParts = [
   ...shorts,
   ...skirts,
   ...leggings,
+  ...underclothes,
 ];

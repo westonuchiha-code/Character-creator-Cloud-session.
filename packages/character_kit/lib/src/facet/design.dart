@@ -1392,13 +1392,18 @@ class CharacterDesign {
       final hem = cut.torso.first;
       topFit = (
         torso: [
-          ...seatRings(
-            form,
-            hem.y + 0.005,
-            hem,
-            within: 0.92,
-            ease: bottomP.seatEase,
-          ),
+          if (topP.joinsSeat)
+            // (Up to just under its first ring, which goes on from it.)
+            ...(seatRings(form, hem.y, hem, within: 1, ease: bottomP.seatEase)
+              ..removeLast())
+          else
+            ...seatRings(
+              form,
+              hem.y + 0.005,
+              hem,
+              within: 0.92,
+              ease: bottomP.seatEase,
+            ),
           ...cut.torso,
         ],
         arm: cut.arm,

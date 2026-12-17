@@ -144,8 +144,12 @@ void main() {
                     !(tights && r == 'leg'),
               );
               if (outside.isNotEmpty) leaks.add('$where -> $outside');
+              // (Underwear is all seat: it shows on the torso only.)
               var used = hit.any(
-                (r) => regions[r]!.$2 == own || (tights && r == 'leg'),
+                (r) =>
+                    regions[r]!.$2 == own ||
+                    (tights && r == 'leg') ||
+                    (bib && r == 'torso'),
               );
               if (!used && slot == PartSlot.top && row is ColourRow) {
                 // (A top's second colours may be its print's.)
@@ -159,8 +163,13 @@ void main() {
               // (A bottom's metal is its waist button and rivets: under a
               // full-length top they're hidden, shown with crop tops.)
               final hiddenMetal = what.contains('metal');
+              // (Underwear's band and edges are under a top that comes down
+              // over the hips.)
+              final hiddenBand =
+                  part.id == 'under_briefs' && what.contains('trim');
               // (Tights under long trousers are hidden.)
-              if (!used && !hiddenMetal && !tights) idle.add(where);
+              if (!used && !hiddenMetal && !hiddenBand && !tights)
+                idle.add(where);
               checked++;
             }
           }

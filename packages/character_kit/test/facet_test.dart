@@ -415,7 +415,7 @@ void main() {
       );
       expect(FacetParts.fitting(PartSlot.top, 'kid').map((p) => p.id), [
         'pufferVest',
-        for (final p in wardrobeParts)
+        for (final p in [...wardrobeParts, ...bareParts])
           if (p.slot == PartSlot.top) p.id,
       ]);
       for (final slot in PartSlot.values) {
