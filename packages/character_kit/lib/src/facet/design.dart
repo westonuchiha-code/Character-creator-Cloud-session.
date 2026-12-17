@@ -583,18 +583,26 @@ class CharacterDesign {
   final Map<String, String> clear;
 
   /// The slots that take a see-through material.
-  /// ('outer': the tint of a see-through jacket.)
+  /// ('outer': the tint of a see-through jacket; 'bottom': the glass of
+  /// a bottom's plates.)
   static const clearSlots = [
     'face',
     'ears',
     'neck',
     'wrists',
     'hands',
+    // (A hat of glass: the sallet, `glassHats`.)
+    'head',
     outerClear,
+    bottomClear,
   ];
 
   /// The key of a see-through jacket's tint in [clear].
   static const outerClear = 'outer';
+
+  /// The key of a bottom's glass plates' glass in [clear] (glass
+  /// tassets: `BottomPart.buildGlass`).
+  static const bottomClear = 'bottom';
 
   /// The see-through material at [slot], if it has one.
   ClearTint? clearAt(String slot) => clearTint(clear[slot]);
@@ -1457,7 +1465,7 @@ class CharacterDesign {
         clearP.id,
         clearShell(cut.torso, topFit.torso, 0.03 * form.unit),
         sleeveOver(cut.arm, topFit.arm, 0.022 * form.unit),
-        open: seeThrough && outerOpen,
+        open: seeThrough && outerOpen && !clearP.glass,
       );
     }
     final leg =

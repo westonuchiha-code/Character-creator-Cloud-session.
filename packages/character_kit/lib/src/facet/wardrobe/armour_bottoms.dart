@@ -1,7 +1,12 @@
 import 'dart:math' as math;
 
+import 'package:engine3d/engine3d.dart';
+
 import '../body.dart';
+import '../clear.dart';
+import '../design.dart';
 import '../fit.dart';
+import '../mesh.dart';
 import '../paint.dart';
 import '../painter.dart';
 import '../parts.dart';
@@ -56,6 +61,74 @@ int _mail(int m, double x, double y) {
   return dy < 0 ? mixColor(m, _white, 0.22) : mixColor(m, _black, 0.08);
 }
 
+/// Where the hip lames start down the skirt (0 its top, 1 its hem).
+const _lames = [0.0, 0.36, 0.68];
+
+/// Where the plates of [k] are across the skirt's picture [w] wide (from
+/// the back's middle to the front's): the hip plates, and the front
+/// plate.
+((double, double), (double, double)) _platesAt(_Kind k, double w) => (
+  k == _Kind.plates ? (w * 0.3, w * 0.86) : (w * 0.24, w * 0.8),
+  (w * 0.86, w),
+);
+
+/// Whether [s]'s tassets are in glass (`FacetSpec.clear['bottom']`).
+bool _inGlass(FacetSpec s) =>
+    clearTint(s.clear[CharacterDesign.bottomClear]) != null;
+
+/// Glass tassets' plates (opt-in, as clear things are: owner,
+/// 2026-12-14): each lame of the hip plates, and the front plate, a slab
+/// of glass standing over the skirt where the steel would be painted,
+/// each lame a little further out than the one above, with a gap between
+/// them (their edges catch the light). The mail and the padding stay as
+/// they are under it.
+void _glass(FacetBuilder glass, FacetSpec s, _Kind k) {
+  final skirt = FacetBuilder(glass.pageSize);
+  buildSkirt(skirt, FacetBuilder(glass.pageSize), s, _cut);
+  if (skirt.triangleCount == 0) return;
+  // (Its picture: the leg picture's top rows, as `_plates` paints them.)
+  final w = Tex.leg.w;
+  final (top, hem) = skirtRows(_cut, Tex.leg.h);
+  final (hip, front) = _platesAt(k, w);
+  final mail = k != _Kind.plates;
+  final mid = (hip.$1 + hip.$2) / 2, half = (hip.$2 - hip.$1) / 2;
+  // Its middle, to stand out from.
+  var cx = 0.0, cz = 0.0, n = 0;
+  skirt.eachPoly((c) {
+    for (final p in c) {
+      cx += p.x;
+      cz += p.z;
+      n++;
+    }
+  });
+  cx /= n;
+  cz /= n;
+  final u = s.neckY - s.hipsY;
+  void slab(bool Function(double x, double v) keep, double out) {
+    final b = skirt.whereTexel((x, y) {
+      final v = (y - Tex.leg.y - top) / (hem - top);
+      return keep(x - Tex.leg.x, v);
+    });
+    b.reshape((p) {
+      final dx = p.x - cx, dz = p.z - cz;
+      final l = math.sqrt(dx * dx + dz * dz);
+      if (l < 1e-6) return p;
+      return Vector3(p.x + dx / l * out, p.y, p.z + dz / l * out);
+    });
+    glass.addAll(b);
+  }
+
+  for (var i = 0; i < _lames.length; i++) {
+    final grow = 0.78 + 0.11 * i;
+    final from = _lames[i], to = i + 1 < _lames.length ? _lames[i + 1] : 1.0;
+    slab(
+      (x, v) => (x - mid).abs() <= half * grow && v >= from && v < to,
+      (0.022 + 0.012 * i) * u,
+    );
+  }
+  slab((x, v) => x >= front.$1 && v < (mail ? 0.4 : 0.75), 0.02 * u);
+}
+
 /// The skirt's picture (the top rows of the leg picture): x = 0 is the
 /// middle of the back, x = w the middle of the front.
 void _plates(Painter p, FacetSpec s, _Kind k) {
@@ -69,13 +142,13 @@ void _plates(Painter p, FacetSpec s, _Kind k) {
   // to the front of it),
   // reaching the hem. In front of them, a pointed plate at the belt over
   // the mail's drop (with mail) or a long pointed plate (without).
-  final hip = mail ? (w * 0.24, w * 0.8) : (w * 0.3, w * 0.86);
-  final front = (w * 0.86, w);
-  const lames = [0.0, 0.36, 0.68];
+  final (hip, front) = _platesAt(k, w);
+  // (In glass the plates are their own, over the cloth: `_glass`.)
+  final glass = _inGlass(s);
   p.plotEach(0, top, w, hem + 0.6, (x, y) {
     final v = (y - top) / (hem - top);
     // The front plate.
-    {
+    if (!glass) {
       final (x0, x1) = front;
       if (x >= x0) {
         final a = (x - x0) / (x1 - x0);
@@ -93,17 +166,17 @@ void _plates(Painter p, FacetSpec s, _Kind k) {
     // lower edge curved down at the middle, rolled and lit.
     final (x0, x1) = hip;
     final mid = (x0 + x1) / 2, half = (x1 - x0) / 2;
-    for (var i = lames.length - 1; i >= 0; i--) {
+    for (var i = glass ? -1 : _lames.length - 1; i >= 0; i--) {
       final grow = 0.78 + 0.11 * i;
       final a = (x - mid) / (half * grow);
       if (a.abs() > 1) continue;
-      final from = lames[i];
+      final from = _lames[i];
       // (Each lame's bottom: the next one's top, a curve down at the
       // middle; the last at the hem, rounded at its corners.)
-      final last = i == lames.length - 1;
+      final last = i == _lames.length - 1;
       final edge = last
           ? 1.0 - 0.16 * a * a * a * a
-          : lames[i + 1] + 0.1 * (1 - a * a);
+          : _lames[i + 1] + 0.1 * (1 - a * a);
       if (v < from || v > edge) continue;
       final k = (v - from) / math.max(0.01, edge - from);
       // Curved across: lit down the middle, dark at the sides.
@@ -133,11 +206,13 @@ void _plates(Painter p, FacetSpec s, _Kind k) {
     p.rect(x - 0.5, y + 1, x + 0.5, y + 1.5, mixColor(iron, _black, 0.5));
   }
 
-  rivet(front.$1 + 1.6, top + 2);
-  for (final f in lames) {
-    final y = top + (hem - top) * f + 1.6;
-    rivet((hip.$1 + hip.$2) / 2 - 2.5, y);
-    rivet((hip.$1 + hip.$2) / 2 + 2.5, y);
+  if (!glass) {
+    rivet(front.$1 + 1.6, top + 2);
+    for (final f in _lames) {
+      final y = top + (hem - top) * f + 1.6;
+      rivet((hip.$1 + hip.$2) / 2 - 2.5, y);
+      rivet((hip.$1 + hip.$2) / 2 + 2.5, y);
+    }
   }
   paintCast(p, top, 2, mixColor(cloth, _black, 0.6), max: 0.6);
   p.rect(0, hem, w, hem + 0.6, mixColor(c.bottomShade, c.line, 0.5));
@@ -217,6 +292,8 @@ BottomPart _part(_Kind k, String id, String label, List<Colorway> colorways) =>
       paintLeg: (p, s) => _leg(p, s, k),
       paintSeat: (p, s, from) => _seat(p, s, from, k),
       buildExtra: (b, shade, s) => buildSkirt(b, shade, s, _cut),
+      // (Leather stays leather.)
+      buildGlass: k == _Kind.leatherMail ? null : (b, s) => _glass(b, s, k),
       channels: [
         ColorChannel.bottom,
         ColorChannel.bottomTrim,

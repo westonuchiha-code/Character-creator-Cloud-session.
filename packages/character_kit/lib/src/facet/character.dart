@@ -73,14 +73,33 @@ enum FacetLook {
 /// and its solid trim.
 const clearLayerPart = 'plastic', clearLayerTrimPart = 'plasticTrim';
 
+/// How a hat of glass is drawn (`glassHats`): glass with less of a glint.
+const glassHatLook = Clear(tint: 0.8, cover: 0.04, edge: 0.55, shine: 0.3);
+
+/// The part of a bottom's glass plates (`BottomPart.buildGlass`).
+const _clearBottom = 'clear:bottom';
+
 /// How a see-through jacket's plastic is drawn: soft vinyl, a little
 /// milkier than hard clear plastic so the garment reads over the clothes.
 const clearLayerLook = Clear(tint: 0.5, cover: 0.12, edge: 0.4, shine: 0.5);
 
 /// The tint of the see-through jacket [spec] wears (clear plastic if it
 /// names none).
-ClearTint clearLayerTint(FacetSpec spec) =>
-    clearTint(spec.clear[CharacterDesign.outerClear]) ?? clearTints.first;
+ClearTint clearLayerTint(FacetSpec spec) {
+  final t = clearTint(spec.clear[CharacterDesign.outerClear]);
+  // (Glass armour: one of the glasses, clear glass if none is chosen.)
+  if (FacetParts.clearOf(spec)?.glass ?? false) {
+    return t != null && t.kind == ClearKind.glass ? t : glassArmourTint;
+  }
+  return t ?? clearTints.first;
+}
+
+/// The glass glass armour is made of when no glass is chosen.
+final glassArmourTint = clearTint('glass.clear')!;
+
+/// How see-through layer [spec] wears is drawn: milky plastic, or glass.
+Clear clearLayerLookOf(FacetSpec spec) =>
+    (FacetParts.clearOf(spec)?.glass ?? false) ? Clear.glass : clearLayerLook;
 
 /// A character as plain data: faceted, skinned pieces and texture pixels;
 /// the same every time for the same spec and look.
@@ -262,6 +281,13 @@ class FacetModel {
         clear: clear,
       ),
     );
+    // Glass plates of a bottom (glass tassets: `BottomPart.buildGlass`),
+    // see-through as a slot's own ('clear:bottom').
+    if (clearTint(spec.clear[PartSlot.bottom.name]) != null) {
+      final glass = FacetBuilder(Tex.page.toDouble());
+      FacetParts.bottomOf(spec)?.buildGlass?.call(glass, spec);
+      if (glass.triangleCount > 0) clear[PartSlot.bottom.name] = glass;
+    }
     // (What a cap of hair covers of the head is never seen: left out, it
     // cannot sort over hair lying close on it as the view turns.)
     bool hidden(List<Vector3> c) => fit.hides(spec, c);
@@ -369,7 +395,8 @@ class FacetModel {
       look,
       {
         for (final e in parts.entries)
-          if (!rebuilt.containsKey(e.key) && !e.key.startsWith('clear:'))
+          if (!rebuilt.containsKey(e.key) &&
+              (!e.key.startsWith('clear:') || e.key == _clearBottom))
             e.key: e.value
           else if (rebuilt[e.key] case final b? when b.triangleCount > 0)
             e.key: b.build(),
@@ -744,7 +771,7 @@ Future<FacetCharacter> instantiateFacet(
       color: clearLayerTint(model.spec).color,
       lit: lit,
       doubleSided: true,
-      clear: clearLayerLook,
+      clear: clearLayerLookOf(model.spec),
       name: clearLayerPart,
     ),
     clearLayerTrimPart: Surface(
@@ -793,12 +820,14 @@ Future<FacetCharacter> instantiateFacet(
     'shade': -0.08,
   };
   // What is worn at [slot] is on the gear page (its bias is the gear's).
+  // (A bottom's glass plates are the body's.)
   bool onGear(String slot) =>
-      FacetParts.accessoryOf(
-        model.spec,
-        PartSlot.values.firstWhere((p) => p.name == slot),
-      )?.gear ??
-      true;
+      slot != PartSlot.bottom.name &&
+      (FacetParts.accessoryOf(
+            model.spec,
+            PartSlot.values.firstWhere((p) => p.name == slot),
+          )?.gear ??
+          true);
   // See-through slots: one surface each, in their tint (untextured).
   final clearSurfaces = <String, Surface>{};
   Surface? clearSurface(String? slot) {
@@ -807,7 +836,7 @@ Future<FacetCharacter> instantiateFacet(
     return clearSurfaces[slot] ??= Surface(
       // (Jewellery keeps its painted details, seen through the tint; the
       // lenses of glasses are plain.)
-      texture: slot == PartSlot.face.name
+      texture: slot == PartSlot.face.name || slot == PartSlot.bottom.name
           ? null
           : onGear(slot)
           ? gear
@@ -816,7 +845,10 @@ Future<FacetCharacter> instantiateFacet(
       lit: lit,
       // (Its far side shows through its near one.)
       doubleSided: true,
-      clear: t.kind.look,
+      // (A glass hat: its few broad faces would each flash white.)
+      clear: slot == PartSlot.head.name && t.kind == ClearKind.glass
+          ? glassHatLook
+          : t.kind.look,
       name: 'clear $slot',
     );
   }
@@ -852,6 +884,9 @@ Future<FacetCharacter> instantiateFacet(
                   ? bias[entry.key]!
                   : clearSlot == PartSlot.face.name
                   ? bias['gear']! + 0.002
+                  // (Glass plates lie on the skirt.)
+                  : clearSlot == PartSlot.bottom.name
+                  ? bias['skirt']! + 0.004
                   : bias[onGear(clearSlot) ? 'gear' : 'acc']!) *
               k,
         )

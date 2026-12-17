@@ -111,8 +111,9 @@ List<FitPiece> fitGarments(CharacterDesign d) {
   for (final top in FacetParts.fitting(PartSlot.top, d.body)) {
     add('top ${top.id}', equipPiece(d.copyWith(top: top.id), pieceTop));
     if ((top as TopPart).isOuter) {
-      // (Armour over a top is always closed: no open one.)
-      for (final open in top.overTop ? [false] : [true, false]) {
+      // (Armour over a top, and glass armour, is always closed: no open
+      // one.)
+      for (final open in top.overTop || top.glass ? [false] : [true, false]) {
         add(
           'jacket ${top.id}${open ? ' (open)' : ''}',
           equipPiece(d.copyWith(outer: top.id, outerOpen: open), pieceOuter),
@@ -122,6 +123,18 @@ List<FitPiece> fitGarments(CharacterDesign d) {
   }
   for (final b in FacetParts.fitting(PartSlot.bottom, d.body)) {
     add('bottoms ${b.id}', equipPiece(d.copyWith(bottom: b.id), pieceBottoms));
+    // (Plates that come in glass: in glass too.)
+    if ((b as BottomPart).buildGlass != null) {
+      add(
+        'bottoms ${b.id} (glass)',
+        equipPiece(
+          d
+              .copyWith(bottom: b.id)
+              .withClear(CharacterDesign.bottomClear, clearTint('glass.clear')),
+          pieceBottoms,
+        ),
+      );
+    }
   }
   for (final s in FacetParts.fitting(PartSlot.socks, d.body)) {
     add(

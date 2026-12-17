@@ -172,6 +172,25 @@ class FacetBuilder {
     return o;
   }
 
+  /// A copy of this holding only the polygons [keep] says, given the
+  /// middle of their texels (in texels of the page), as they are.
+  FacetBuilder whereTexel(bool Function(double x, double y) keep) {
+    final o = FacetBuilder(pageSize);
+    o._pos.addAll([for (final p in _pos) p.clone()]);
+    o._wt.addAll(_wt);
+    o._shade.addAll(_shade);
+    for (final p in _polys) {
+      var x = 0.0, y = 0.0;
+      final n = p.uv.length ~/ 2;
+      for (var i = 0; i < n; i++) {
+        x += p.uv[i * 2];
+        y += p.uv[i * 2 + 1];
+      }
+      if (keep(x / n * pageSize, y / n * pageSize)) o._polys.add(p);
+    }
+    return o;
+  }
+
   /// Makes every corner point so far follow [w].
   void follow(Wt w) {
     for (var i = 0; i < _wt.length; i++) {

@@ -384,6 +384,12 @@ hand (the right holds the sword): its clip's `props` say `potionLeft` on
 `grip_L` (Props, below). Two swords do not play `useItem` or
 `castChant` (both hands are full), as with `throwItem` and the magic.
 | field | rest | `sit`, `standUp` (from the floor), `sitChair`, `standFromChair`, `kneel`, `crouch`, `squatLow`, `sleep`, `lie`, `getUp` (from lying) |
+| field | manners | `eshaku`, `keirei`, `saikeirei` (standing bows of 15°, 30° and 45° from the hips, the hands at the sides), `eshakuFolded`, `keireiFolded`, `saikeireiFolded` (the same with the hands folded in front), `seizaBow` (from seiza, the hands down flat on the floor), `dogeza` (from seiza, the hands flat and the forehead down, held), `shrineBow` (two deep bows, two claps, the hands held together, one deep bow), `gassho` (prayer hands, held), `nodSmall` (once), `aizuchi` (listening nods, loop) |
+
+`seizaBow` and `dogeza` start and end kneeling in seiza (play `kneel`
+before them and `standUp` after). The manners clips are baked on the
+character's skinned mesh, so their hands land flat on the floor and the
+forehead touches it on every build and size.
 
 Juno's game
 export is about 2 MB (the plain model about 120 KB), the all-moves one
@@ -576,8 +582,10 @@ into another).
   parent it there with no transform of its own.
 - **Its picture**: its own small texture (`piece`), unlit, the light
   baked in `COLOR_0` (linear), filtered as the look says; a see-through
-  jacket's plastic as a second primitive with a blended `clear`
-  material. Tops and jackets end in their hems' dark underside
+  jacket's plastic, glass armour (a glass breastplate or half plate,
+  glass tassets' plates, a glass sallet) and clear jewellery or lenses
+  as a second primitive with a blended `clear` material (its first
+  `clearTriangles` triangles, tinted `clearColor`). Tops and jackets end in their hems' dark underside
   (`shadeTriangles`: the last triangles).
 - **Size**: made on this player at scale 1 (`sizedFor`); `size` and
   `bounds` as every export (bending pieces in the body's space; attached

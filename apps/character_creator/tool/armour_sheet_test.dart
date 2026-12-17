@@ -9,7 +9,9 @@
 //   SET=bottoms: the tassets under them, chest to knees;
 //   SET=legs: the greaves, hips to feet;
 //   SET=arms: the vambraces;
-//   SET=head: the sallet, front, side and back.
+//   SET=head: the sallet, front, side and back;
+//   SET=glass: the glass armour (top, tassets and sallet) over a top,
+//   and once on the bare chest.
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -136,6 +138,7 @@ CharacterDesign _armoured(
   String? socks,
   int socksWay = 0,
   Map<PartSlot, (String, int)> wear = const {},
+  String? glass,
 }) {
   final worn = {
     for (final e in wear.entries)
@@ -147,9 +150,10 @@ CharacterDesign _armoured(
   final a = FacetParts.find(PartSlot.top, armour)!;
   final t = top == null ? null : FacetParts.top(top)!;
   final ways = a.colorways;
-  return keiDesign.withoutOuter.copyWith(
+  final d = keiDesign.withoutOuter.copyWith(
     name:
         '${a.label}${t == null ? '' : ' over ${t.label}'}, '
+        '${glass == null ? '' : '${clearTint(glass)!.label}, '}'
         '${ways[way % ways.length].name}'
         '${bp == null ? '' : '; ${bp.label}, ${bWays[bottomWay % bWays.length].name}'}'
         '${sp == null ? '' : '; ${sp.label}, ${sp.colorways[socksWay % sp.colorways.length].name}'}'
@@ -184,6 +188,14 @@ CharacterDesign _armoured(
           e.key: e.value,
     },
   );
+  // (In glass: the armour top, the tassets and the sallet, all one glass.)
+  final g = clearTint(glass);
+  return glass == null
+      ? d
+      : d
+            .withClear(CharacterDesign.outerClear, g)
+            .withClear(CharacterDesign.bottomClear, g)
+            .withClear(PartSlot.head.name, g);
 }
 
 void main() {
@@ -288,6 +300,51 @@ void main() {
               socksWay: g,
             ),
         ],
+        'glass' => [
+          for (final (top, a, aw, b, bw, glass) in const [
+            (
+              'tee_long_pocket',
+              'armour_breastplate_glass',
+              0,
+              'armour_tassets',
+              0,
+              'glass.clear',
+            ),
+            (
+              'hoodie_two_tone',
+              'armour_breastplate_pauldrons_glass',
+              1,
+              'armour_tassets_mail',
+              3,
+              'glass.cobalt',
+            ),
+            (
+              'shirt_chambray_button',
+              'armour_half_plate_glass',
+              2,
+              'armour_tassets',
+              3,
+              'glass.emerald',
+            ),
+            (
+              null,
+              'armour_breastplate_pauldrons_glass',
+              3,
+              'armour_tassets',
+              5,
+              'glass.ruby',
+            ),
+          ])
+            _armoured(
+              top,
+              a,
+              aw,
+              bottom: b,
+              bottomWay: bw,
+              wear: {PartSlot.head: ('armour_sallet', 0)},
+              glass: glass,
+            ),
+        ],
         _ => [
           _armoured('tee_long_pocket', 'armour_breastplate', 0),
           _armoured(null, 'armour_breastplate', 4),
@@ -330,6 +387,7 @@ void main() {
                 switch (_set) {
                   'bottoms' => _cam(h * 0.44, h * 0.66, yaw),
                   'legs' => _cam(h * 0.27, h * 0.6, yaw),
+                  'glass' => _cam(h * 0.62, h * 0.82, yaw),
                   'head' => _cam(
                     spec.chinY + spec.head.height * 0.7,
                     spec.head.height * 2.4,

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:engine3d/engine3d.dart';
 
 import '../body.dart';
+import '../clear.dart';
 import '../mesh.dart';
 import '../painter.dart';
 import '../parts.dart';
@@ -104,6 +105,10 @@ void _paintSallet(Painter p, FacetSpec s) {
   final w = p.w, h = p.h;
   final band = hatVBand * h, b0 = hatVBrim0 * h, b1 = hatVBrim1 * h;
   final metal = c.hat;
+  if (clearTint(s.clear[PartSlot.head.name]) != null) {
+    _paintGlass(p, band, b0, b1);
+    return;
+  }
   p.plotEach(0, 0, w, h, (x, y) {
     // 0 at the front's middle, 1 at the back's.
     var d = (x / w - hatFront) % 1;
@@ -137,6 +142,31 @@ void _paintSallet(Painter p, FacetSpec s) {
     p.rect(x - 0.5, y + 0.8, x + 0.5, y + 1.2, mixColor(metal, _black, 0.5));
   }
 }
+
+/// The sallet in glass (`FacetSpec.clear['head']`): clear (white: it
+/// is drawn in its glass), its ridge, rolled edge and lip as lines in
+/// the glass.
+void _paintGlass(Painter p, double band, double b0, double b1) {
+  final w = p.w, h = p.h;
+  const line = 0xFFB4BCC8, soft = 0xFFD6DCE4;
+  p.plotEach(0, 0, w, h, (x, y) {
+    var d = (x / w - hatFront) % 1;
+    if (d > 0.5) d = 1 - d;
+    d *= 2;
+    if (y < band) {
+      if (d < 0.04 || d > 0.96) return soft; // the ridge
+      if (band - y < 1.4) return line; // the rolled edge
+      return _white;
+    }
+    if (y < b0) return line;
+    if (y < b1) return b1 - y < 1.4 ? line : _white;
+    return soft;
+  });
+}
+
+/// Hats that can be made of glass (opt-in, as clear things are: owner,
+/// 2026-12-14; `CharacterDesign.clear['head']`).
+const glassHats = {'armour_sallet'};
 
 /// The sallet, for the Hat page.
 const armourSallet = AccessoryPart(

@@ -7,6 +7,7 @@ import 'package:engine3d/engine3d.dart' show imageFromArgb;
 import 'package:material_ui/material_ui.dart';
 
 import 'catalog.dart';
+import 'catalog_wear.dart' show armourInGlassOf, steelOfGlass, wearsGlassArmour;
 import 'controller.dart';
 import 'library.dart';
 import 'mood_preview.dart';
@@ -785,12 +786,25 @@ List<PageRow> _hairColour(TabCtx ctx) {
 List<PageRow> _top(TabCtx ctx) {
   final d = ctx.d;
   final opts = [
+    // (Glass armour is picked under Made of; its metal one stays picked.)
     for (final t in partsFor(d, PartSlot.top))
-      Opt(t.label, withTop(d, t.id), d.top == t.id),
+      if (!(t is TopPart && t.glass))
+        Opt(
+          t.label,
+          withTop(d, t.id),
+          d.top == t.id || steelOfGlass(d.top) == t.id,
+        ),
   ];
   final part = FacetParts.top(d.top);
   return [
     optRow(ctx, 'Top', opts, framing: Framing.torso),
+    if (armourInGlassOf(d, top: true) != null) ...[
+      armourGlassRow(ctx, top: true),
+      if (d.outer != null && wearsGlassArmour(d, top: true))
+        NoteRow(
+          'A jacket is worn over it: the glass shows only with no jacket.',
+        ),
+    ],
     if (d.outer != null &&
         !d.outerOpen &&
         !(FacetParts.top(d.outer)?.isClear ?? false) &&
@@ -813,6 +827,9 @@ List<PageRow> _bottoms(TabCtx ctx) {
   final part = FacetParts.bottom(d.bottom);
   return [
     optRow(ctx, 'Bottoms', opts, framing: Framing.legs),
+    // (Tassets of plates: those plates in glass. Leather stays leather.)
+    if (part?.buildGlass != null)
+      clearRow(ctx, CharacterDesign.bottomClear, framing: Framing.legs),
     ..._partColours(ctx, part, ColorScope.bottom),
     if (part != null && !part.channels.contains(ColorChannel.bottom))
       channelRow(ctx, ColorChannel.bottom, scope: ColorScope.bottom),

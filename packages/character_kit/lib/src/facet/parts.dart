@@ -434,6 +434,7 @@ class TopPart extends FacetPart {
     this.prints,
     this.joinsSeat = false,
     this.overTop = false,
+    this.glass = false,
     super.fits,
     super.channels,
     super.triangles,
@@ -488,6 +489,11 @@ class TopPart extends FacetPart {
   final void Function(FacetBuilder clear, FacetBuilder trim, FacetSpec s)?
   buildClear;
 
+  /// A see-through piece of glass, not plastic ([isClear]: glass armour):
+  /// its tint is one of the glasses, it is drawn as glass, and it is
+  /// never worn open.
+  final bool glass;
+
   /// Whether it is a see-through jacket ([clearFit]).
   bool get isClear => clearFit != null && buildClear != null;
 
@@ -511,6 +517,7 @@ class BottomPart extends FacetPart {
     this.paintSeat,
     this.paintOver,
     this.buildExtra,
+    this.buildGlass,
     super.fits,
     super.channels,
     super.triangles,
@@ -541,6 +548,11 @@ class BottomPart extends FacetPart {
   /// into [shade] (see `buildHemShade`).
   final void Function(FacetBuilder skirt, FacetBuilder shade, FacetSpec s)?
   buildExtra;
+
+  /// Builds its plates in glass into [glass] (drawn see-through in the
+  /// glass `FacetSpec.clear['bottom']`; its painter leaves them off the
+  /// cloth then): null if it has none to make in glass.
+  final void Function(FacetBuilder glass, FacetSpec s)? buildGlass;
 
   bool hasShape(String body) => shapes.containsKey(body) || fit != null;
 }

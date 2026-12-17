@@ -295,6 +295,17 @@ Risks:
   clashes (open jackets over pauldrons or the cuirass, clear vinyl with
   armour, greaves with baggy skater shorts, a few short-sleeve tops under
   armour on one base). Clashes: 227 pairs.
+  Glass (2026-12-17): the breastplate, breastplate with pauldrons and half
+  plate have glass twins (`armourGlassOf`; `TopPart.glass`: a see-through
+  layer like the clear vinyl jacket, the top kept whole under it, never
+  open, glass tints alone); the steel tassets' plates in glass
+  (`BottomPart.buildGlass`, tint `clear['bottom']`); the sallet in glass
+  (`glassHats`, tint `clear['head']`). Pieces carry the glass as their
+  first `clearTriangles` (bottoms and hats too, and now clear jewellery
+  and lenses, which pieces used to drop). Picked with a "Made of" row.
+  Clashes now 305 pairs (78 more: glass armour over bulky tops, other
+  armour or the vinyl jacket; glass tassets with greaves and the layered
+  tee on the large frames).
 - Hood (2026-12-17): a hoodie under a jacket wears its hood OVER the jacket's collar (owner: "Over").
   Built: the four tops with a hood (`TopPart.hood`: both hoodies, the cropped
   hoodie, the windbreaker worn as a top) under any jacket but the clear one,

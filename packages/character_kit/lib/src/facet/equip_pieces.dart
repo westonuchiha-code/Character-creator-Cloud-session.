@@ -29,6 +29,7 @@ import 'accessories.dart';
 import 'bare_body.dart';
 import 'body.dart';
 import 'character.dart';
+import 'clear.dart' show clearTint;
 import 'design.dart';
 import 'equip_check.dart' show PosedSurface, mainJoint;
 import 'fit.dart';
@@ -394,6 +395,10 @@ CharacterDesign _wearing(CharacterDesign d, String slot) {
       bare['bottom'] = full['bottom'];
       bare['shoes'] = full['shoes'];
       bare['socks'] = full['socks'];
+      // (Its plates' glass, if they are glass.)
+      if (full['clear'] case {CharacterDesign.bottomClear: final g}) {
+        bare['clear'] = {CharacterDesign.bottomClear: g};
+      }
       scope(ColorScope.bottom);
       scope(ColorScope.shoes);
       scope(ColorScope.socks);
@@ -473,6 +478,32 @@ EquipPiece? _clearPiece(
   );
   return slot == pieceOuter ? _letOut(withClear, d, look) : withClear;
 }
+
+/// [p] with its first [n] triangles see-through, in [color] (their
+/// glass or plastic's tint: [EquipPiece.clearTriangles]).
+EquipPiece _seeThrough(EquipPiece p, int n, int color) => EquipPiece(
+  slot: p.slot,
+  part: p.part,
+  mount: p.mount,
+  layer: p.layer,
+  hides: p.hides,
+  covers: p.covers,
+  triangleZones: p.triangleZones,
+  mesh: p.mesh,
+  texture: p.texture,
+  textureWidth: p.textureWidth,
+  textureHeight: p.textureHeight,
+  // (Both sides of glass show.)
+  doubleSided: true,
+  depthBias: p.depthBias,
+  clearTriangles: n,
+  clearColor: color,
+  hem: p.hem,
+  shadeTriangles: p.shadeTriangles,
+  hoodTriangles: p.hoodTriangles,
+  replacesTop: p.replacesTop,
+  hair: p.hair,
+);
 
 EquipPiece? _topPiece(
   CharacterDesign d,
@@ -660,17 +691,73 @@ const equipClashes = <(String, String)>[
   ('armour_breastplate', 'shirt_short_button_pen'),
   ('armour_breastplate', 'shortsAndSlouchSocks'),
   ('armour_breastplate', 'top_crop_tee'),
+  ('armour_breastplate_glass', 'armour_breastplate_pauldrons'),
+  ('armour_breastplate_glass', 'armour_half_plate'),
+  ('armour_breastplate_glass', 'armour_leather_cuirass'),
+  ('armour_breastplate_glass', 'body'),
+  ('armour_breastplate_glass', 'coat_long'),
+  ('armour_breastplate_glass', 'hoodie_pullover_kangaroo'),
+  ('armour_breastplate_glass', 'hoodie_two_tone'),
+  ('armour_breastplate_glass', 'jacket_clear_vinyl'),
+  ('armour_breastplate_glass', 'jacket_crop_bomber'),
+  ('armour_breastplate_glass', 'jacket_crop_puffer'),
+  ('armour_breastplate_glass', 'jacket_track_sequin'),
+  ('armour_breastplate_glass', 'jacket_track_stripe'),
+  ('armour_breastplate_glass', 'jacket_windbreaker_colourblock'),
+  ('armour_breastplate_glass', 'jersey_hockey'),
+  ('armour_breastplate_glass', 'knit_crewneck_chunky'),
+  ('armour_breastplate_glass', 'shirt_shooting_warmup'),
+  ('armour_breastplate_glass', 'sweat_crewneck_raglan'),
+  ('armour_breastplate_glass', 'top_crop_sweater'),
+  ('armour_breastplate_glass', 'top_lace_vneck'),
   ('armour_breastplate_pauldrons', 'shortsAndSlouchSocks'),
   ('armour_breastplate_pauldrons', 'top_crop_tee'),
+  ('armour_breastplate_pauldrons_glass', 'coat_long'),
+  ('armour_breastplate_pauldrons_glass', 'hoodie_pullover_kangaroo'),
+  ('armour_breastplate_pauldrons_glass', 'hoodie_two_tone'),
+  ('armour_breastplate_pauldrons_glass', 'jacket_clear_vinyl'),
+  ('armour_breastplate_pauldrons_glass', 'jacket_crop_bomber'),
+  ('armour_breastplate_pauldrons_glass', 'jacket_crop_puffer'),
+  ('armour_breastplate_pauldrons_glass', 'jacket_track_sequin'),
+  ('armour_breastplate_pauldrons_glass', 'jacket_track_stripe'),
+  ('armour_breastplate_pauldrons_glass', 'jacket_windbreaker_colourblock'),
+  ('armour_breastplate_pauldrons_glass', 'jersey_hockey'),
+  ('armour_breastplate_pauldrons_glass', 'knit_crewneck_chunky'),
+  ('armour_breastplate_pauldrons_glass', 'shirt_shooting_warmup'),
+  ('armour_breastplate_pauldrons_glass', 'sweat_crewneck_raglan'),
+  ('armour_breastplate_pauldrons_glass', 'top_crop_sweater'),
+  ('armour_greaves', 'armour_tassets'),
+  ('armour_greaves', 'armour_tassets_mail'),
   ('armour_greaves', 'shorts_skater_baggy'),
   ('armour_half_plate', 'body'),
+  ('armour_half_plate_glass', 'armour_breastplate_glass'),
+  ('armour_half_plate_glass', 'armour_breastplate_pauldrons_glass'),
+  ('armour_half_plate_glass', 'coat_long'),
+  ('armour_half_plate_glass', 'hoodie_pullover_kangaroo'),
+  ('armour_half_plate_glass', 'hoodie_two_tone'),
+  ('armour_half_plate_glass', 'jacket_clear_vinyl'),
+  ('armour_half_plate_glass', 'jacket_crop_bomber'),
+  ('armour_half_plate_glass', 'jacket_crop_puffer'),
+  ('armour_half_plate_glass', 'jacket_track_sequin'),
+  ('armour_half_plate_glass', 'jacket_track_stripe'),
+  ('armour_half_plate_glass', 'jacket_windbreaker_colourblock'),
+  ('armour_half_plate_glass', 'jersey_hockey'),
+  ('armour_half_plate_glass', 'knit_crewneck_chunky'),
+  ('armour_half_plate_glass', 'shirt_shooting_warmup'),
+  ('armour_half_plate_glass', 'sweat_crewneck_raglan'),
+  ('armour_half_plate_glass', 'top_crop_hoodie'),
+  ('armour_half_plate_glass', 'top_crop_sweater'),
   ('armour_leather_cuirass', 'shortsAndSlouchSocks'),
   ('armour_leather_cuirass', 'top_crop_tee'),
   ('armour_tassets', 'tights_opaque'),
   ('armour_tassets_leather', 'tights_opaque'),
   ('armour_tassets_mail', 'tights_opaque'),
+  ('coat_long', 'armour_breastplate_glass'),
   ('coat_long', 'armour_breastplate_pauldrons'),
+  ('coat_long', 'armour_breastplate_pauldrons_glass'),
+  ('coat_long', 'armour_half_plate_glass'),
   ('coat_long', 'armour_leather_cuirass'),
+  ('coat_long', 'armour_tassets_mail'),
   ('coat_long', 'body'),
   ('coat_long', 'hoodie_pullover_kangaroo'),
   ('coat_long', 'hoodie_two_tone'),
@@ -689,7 +776,10 @@ const equipClashes = <(String, String)>[
   ('coat_long', 'skirt_pleated_mini'),
   ('coat_long', 'top_crop_sweater'),
   ('cropJacket', 'shorts_short'),
+  ('jacket_bolero', 'armour_breastplate_glass'),
   ('jacket_bolero', 'armour_breastplate_pauldrons'),
+  ('jacket_bolero', 'armour_breastplate_pauldrons_glass'),
+  ('jacket_bolero', 'armour_half_plate_glass'),
   ('jacket_bolero', 'armour_leather_cuirass'),
   ('jacket_bolero', 'coat_long'),
   ('jacket_bolero', 'cropJacket'),
@@ -725,12 +815,15 @@ const equipClashes = <(String, String)>[
   ('jacket_bolero', 'top_tied_shirt'),
   ('jacket_clear_vinyl', 'armour_breastplate_pauldrons'),
   ('jacket_clear_vinyl', 'armour_half_plate'),
+  ('jacket_clear_vinyl', 'armour_half_plate_glass'),
   ('jacket_clear_vinyl', 'armour_leather_cuirass'),
   ('jacket_clear_vinyl', 'jacket_crop_puffer'),
   ('jacket_clear_vinyl', 'jacket_windbreaker_colourblock'),
   ('jacket_clear_vinyl', 'jersey_hockey'),
   ('jacket_clear_vinyl', 'shirt_flannel_tied'),
   ('jacket_crop_bomber', 'armour_breastplate_pauldrons'),
+  ('jacket_crop_bomber', 'armour_breastplate_pauldrons_glass'),
+  ('jacket_crop_bomber', 'armour_half_plate_glass'),
   ('jacket_crop_bomber', 'armour_leather_cuirass'),
   ('jacket_crop_bomber', 'coat_long'),
   ('jacket_crop_bomber', 'hoodie_pullover_kangaroo'),
@@ -740,6 +833,8 @@ const equipClashes = <(String, String)>[
   ('jacket_crop_bomber', 'jacket_windbreaker_colourblock'),
   ('jacket_crop_bomber', 'jersey_hockey'),
   ('jacket_crop_denim', 'armour_breastplate_pauldrons'),
+  ('jacket_crop_denim', 'armour_breastplate_pauldrons_glass'),
+  ('jacket_crop_denim', 'armour_half_plate_glass'),
   ('jacket_crop_denim', 'armour_leather_cuirass'),
   ('jacket_crop_denim', 'coat_long'),
   ('jacket_crop_denim', 'hoodie_pullover_kangaroo'),
@@ -755,6 +850,8 @@ const equipClashes = <(String, String)>[
   ('jacket_crop_denim', 'sweat_crewneck_raglan'),
   ('jacket_crop_denim', 'top_crop_sweater'),
   ('jacket_crop_moto', 'armour_breastplate_pauldrons'),
+  ('jacket_crop_moto', 'armour_breastplate_pauldrons_glass'),
+  ('jacket_crop_moto', 'armour_half_plate_glass'),
   ('jacket_crop_moto', 'armour_leather_cuirass'),
   ('jacket_crop_moto', 'coat_long'),
   ('jacket_crop_moto', 'hoodie_pullover_kangaroo'),
@@ -780,6 +877,8 @@ const equipClashes = <(String, String)>[
   ('jacket_crop_moto', 'top_crop_sweater'),
   ('jacket_crop_moto', 'top_lace_vneck'),
   ('jacket_crop_puffer', 'armour_breastplate_pauldrons'),
+  ('jacket_crop_puffer', 'armour_breastplate_pauldrons_glass'),
+  ('jacket_crop_puffer', 'armour_half_plate_glass'),
   ('jacket_crop_puffer', 'armour_leather_cuirass'),
   ('jacket_crop_puffer', 'hoodie_pullover_kangaroo'),
   ('jacket_crop_puffer', 'hoodie_two_tone'),
@@ -791,6 +890,8 @@ const equipClashes = <(String, String)>[
   ('jacket_crop_puffer', 'shirt_short_button'),
   ('jacket_crop_puffer', 'shirt_short_button_pen'),
   ('jacket_crop_track', 'armour_breastplate_pauldrons'),
+  ('jacket_crop_track', 'armour_breastplate_pauldrons_glass'),
+  ('jacket_crop_track', 'armour_half_plate_glass'),
   ('jacket_crop_track', 'armour_leather_cuirass'),
   ('jacket_crop_track', 'coat_long'),
   ('jacket_crop_track', 'hoodie_pullover_kangaroo'),
@@ -806,6 +907,8 @@ const equipClashes = <(String, String)>[
   ('jacket_crop_track', 'sweat_crewneck_raglan'),
   ('jacket_crop_track', 'top_crop_sweater'),
   ('jacket_track_sequin', 'armour_breastplate_pauldrons'),
+  ('jacket_track_sequin', 'armour_breastplate_pauldrons_glass'),
+  ('jacket_track_sequin', 'armour_half_plate_glass'),
   ('jacket_track_sequin', 'armour_leather_cuirass'),
   ('jacket_track_sequin', 'body'),
   ('jacket_track_sequin', 'hoodie_pullover_kangaroo'),
@@ -817,6 +920,8 @@ const equipClashes = <(String, String)>[
   ('jacket_track_sequin', 'overalls_denim_baggy'),
   ('jacket_track_sequin', 'top_crop_sweater'),
   ('jacket_track_stripe', 'armour_breastplate_pauldrons'),
+  ('jacket_track_stripe', 'armour_breastplate_pauldrons_glass'),
+  ('jacket_track_stripe', 'armour_half_plate_glass'),
   ('jacket_track_stripe', 'armour_leather_cuirass'),
   ('jacket_track_stripe', 'body'),
   ('jacket_track_stripe', 'hoodie_pullover_kangaroo'),
@@ -828,6 +933,8 @@ const equipClashes = <(String, String)>[
   ('jacket_track_stripe', 'overalls_denim_baggy'),
   ('jacket_track_stripe', 'top_crop_sweater'),
   ('jacket_windbreaker_colourblock', 'armour_breastplate_pauldrons'),
+  ('jacket_windbreaker_colourblock', 'armour_breastplate_pauldrons_glass'),
+  ('jacket_windbreaker_colourblock', 'armour_half_plate_glass'),
   ('jacket_windbreaker_colourblock', 'armour_leather_cuirass'),
   ('jacket_windbreaker_colourblock', 'armour_tassets'),
   ('jacket_windbreaker_colourblock', 'armour_tassets_leather'),
@@ -861,6 +968,8 @@ const equipClashes = <(String, String)>[
   ('jersey_basketball_tank', 'body'),
   ('jersey_hockey', 'body'),
   ('jersey_hockey', 'shortsAndSlouchSocks'),
+  ('layeredTee', 'armour_tassets'),
+  ('layeredTee', 'armour_tassets_mail'),
   ('layeredTee', 'body'),
   ('layeredTee', 'shorts_short'),
   ('longShorts', 'tights_opaque'),
@@ -1280,11 +1389,16 @@ EquipPiece? _bottomPiece(CharacterDesign d, FacetLook look, String end) {
   // (Its own shade under the hem, if it has one: the top's is the top's.)
   final shade = FacetBuilder(Tex.page.toDouble());
   part.buildExtra?.call(skirt, shade, s);
+  // Its plates in glass (glass tassets), first: see-through.
+  final glassTint = clearTint(s.clear[CharacterDesign.bottomClear]);
+  final glass = FacetBuilder(Tex.page.toDouble());
+  if (glassTint != null) part.buildGlass?.call(glass, s);
   final whole = torso.build();
   final t = _pick(whole, (i) => _inTorso(whole, i));
   final l = _join([legs.build(), if (hem.triangleCount > 0) hem.build()]);
   final hides = <String>[], covers = <String>[];
   var mesh = _join([
+    if (glass.triangleCount > 0) glass.build(),
     _cover(
       t,
       (i) => cloth(t, i),
@@ -1338,6 +1452,9 @@ EquipPiece? _bottomPiece(CharacterDesign d, FacetLook look, String end) {
     d,
     look,
   );
+  if (glass.triangleCount > 0) {
+    return _seeThrough(piece, glass.triangleCount, glassTint!.color);
+  }
   // (Tucked in last: what is let out and set off the body is the
   // cloth over the boot's top; under it, it goes in.)
   return tuck ? _withMesh(piece, _tuckIn(piece.mesh, s, worn)) : piece;
@@ -1610,6 +1727,7 @@ EquipPiece? _accessoryPiece(
   final a = FacetParts.accessoryOf(s, slot)!;
   final own = FacetBuilder((a.gear ? Tex.gearPage : Tex.page).toDouble());
   final hat = FacetBuilder(Tex.page.toDouble());
+  final clear = <String, FacetBuilder>{};
   HairFit.collect(
     () => buildHairAndAccessories(
       FacetBuilder(Tex.page.toDouble()),
@@ -1617,10 +1735,14 @@ EquipPiece? _accessoryPiece(
       own,
       s,
       gear: own,
-      clear: {},
+      clear: clear,
       only: (x) => x.slot == slot,
     ),
   );
+  // What of it is see-through (glass or clear plastic: lenses, jewellery,
+  // a glass hat), first: as the creator draws it.
+  final see = clear[slot.name];
+  final seeTint = clearTint(s.clear[slot.name]);
   // Its moving parts, standing still (as the exports have them).
   for (final (i, (m, _)) in model.movers.indexed) {
     if (model.moverSlots[i] != slot.name || m.gear != a.gear) continue;
@@ -1648,6 +1770,12 @@ EquipPiece? _accessoryPiece(
   // them, stands off as far as a jacket does: it stays over one.)
   final hugs = _huggingSlots.contains(slot);
   final parts = <(FacetMesh, Uint32List, bool)>[
+    if (see != null && see.triangleCount > 0 && seeTint != null)
+      (
+        _setOut(see.build(), hugs ? pieceLayerGap[3] : 0),
+        a.gear ? model.gearPage! : model.bodyPage,
+        a.gear,
+      ),
     if (own.triangleCount > 0)
       (
         _setOut(own.build(), hugs ? pieceLayerGap[3] : 0),
@@ -1678,13 +1806,14 @@ EquipPiece? _accessoryPiece(
     parts: parts,
     scale: look.textureScale,
   );
+  final clearN = see != null && seeTint != null ? see.triangleCount : 0;
   // The hair under a hat that presses it, as it is built with the hat on.
   final hairMesh = model.parts['hair'];
   if (slot != PartSlot.head ||
       (a.hatLine == null && a.pressHair == null) ||
       hairMesh == null ||
       hairMesh.mesh.triangleCount == 0) {
-    return piece;
+    return clearN > 0 ? _seeThrough(piece, clearN, seeTint!.color) : piece;
   }
   final hair = _finish(
     slot: 'hair',
@@ -1711,8 +1840,10 @@ EquipPiece? _accessoryPiece(
     texture: piece.texture,
     textureWidth: piece.textureWidth,
     textureHeight: piece.textureHeight,
-    doubleSided: piece.doubleSided,
+    doubleSided: piece.doubleSided || clearN > 0,
     depthBias: piece.depthBias,
+    clearTriangles: clearN,
+    clearColor: clearN > 0 ? seeTint!.color : 0,
     hair: hair,
   );
 }

@@ -417,14 +417,31 @@ List<PageRow> jacketPage(TabCtx ctx) {
       'Jacket',
       [
         Opt('No jacket', withJacket(d, null), d.outer == null),
+        // (Glass armour is picked under Made of; its metal one stays
+        // picked here. Glass whose metal one is a top only - the half
+        // plate - is listed itself: in glass it goes over a top.)
         for (final o in outerwearFor(d))
-          Opt(o.label, withJacket(d, o.id), d.outer == o.id),
+          if (!o.glass)
+            Opt(
+              o.label,
+              withJacket(d, o.id),
+              d.outer == o.id || steelOfGlass(d.outer) == o.id,
+            )
+          else if (!outerwearFor(d).any((s) => s.id == steelOfGlass(o.id)))
+            Opt(o.label, withJacket(d, o.id), d.outer == o.id),
       ],
       framing: Framing.torso,
       id: 'jacket',
       help: 'A jacket goes over the $topName: the top stays on underneath.',
     ),
-    if (outer != null && outer.isClear) ...[
+    if (outer != null && outer.glass) ...[
+      armourGlassRow(ctx),
+      NoteRow(
+        'Glass over the $topName: it stays whole underneath and shows '
+        'through, in the glass\'s tint.',
+      ),
+      ...wearColours(ctx, outer, skip: const {ColorChannel.under}),
+    ] else if (outer != null && outer.isClear) ...[
       SwitchRow(
         'Worn open',
         id: 'open',
@@ -474,12 +491,13 @@ List<PageRow> jacketPage(TabCtx ctx) {
       ),
       ...wearColours(ctx, outer, skip: const {ColorChannel.under}),
     ] else if (outer != null) ...[
-      if (outer.overTop)
+      if (outer.overTop) ...[
+        if (armourGlassOf.containsKey(outer.id)) armourGlassRow(ctx),
         NoteRow(
           'Armour over the $topName: its sleeves are the arms, and it shows '
           'wherever the armour leaves it open.',
-        )
-      else if (under)
+        ),
+      ] else if (under)
         SwitchRow(
           'Worn open',
           id: 'open',

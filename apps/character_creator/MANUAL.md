@@ -398,6 +398,23 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
   - **Hats**: the **Sallet**: a round steel helmet with a ridge, its
     tail sweeping down over the nape; open in front so the face shows.
     Hair is tucked in under it.
+  - **Glass**: the breastplate, the breastplate with pauldrons, the half
+    plate, the plates of both steel tassets and the sallet can be made of
+    glass, in any glass tint (clear, smoke, cobalt, emerald, ruby,
+    amber), with a **Made of** row: Jacket page (the breastplates over
+    a top), Top page (the breastplates and the half plate worn as the
+    top itself), Bottoms page (the tassets) and Hats (the sallet). What
+    is under the glass stays whole and shows through in the glass's
+    tint: the top and arms under a glass breastplate (or the bare chest
+    under a glass top), the skirt and hose behind glass tassets, the
+    hair under a glass sallet. A glass breastplate or half plate has its
+    own rims and belt (colourways: steel, gold, bronze or silver rims,
+    with a belt), and is never worn open. The **Glass half plate** is
+    also on the Jacket page's list: in glass it goes over any top. Worn
+    as the top, glass shows
+    only with no jacket over it. Leather pieces and the tassets' mail
+    and cloth stay as they are. "Its own" under Made of turns the piece
+    back into metal.
 
 ### Outfits
 
@@ -471,7 +488,8 @@ The **Moves** category has two pages. *Neither is saved with the
 character: they only change how it is shown.*
 
 - **Moves**: a row per group. Left and right play the next move at once; A
-  opens the group as a list. Groups: Standing, Actions, the JRPG battle
+  opens the group as a list. Groups: Standing, Actions, Japanese manners,
+  the JRPG battle
   groups (idle, attack and magic, enter and flee, damage, knocked back, guard
   and dodge, summon, confused, status, victory), JRPG down, JRPG limit
   breaks, JRPG world, the JRPG field groups (turn; step, strafe and push;
@@ -479,6 +497,18 @@ character: they only change how it is shown.*
   over), Grooves and Hip hop steps.
   With gear held, moves that don't suit it are marked with a hand icon: the
   gear is put away while they play.
+- **Japanese manners**: bows from the hips with a straight back and the
+  eyes down, a pause at the bottom: eshaku (15°, a greeting), keirei
+  (30°, the usual bow) and saikeirei (45°, deepest, held longer), each with
+  the hands at the sides or folded in front; the kneeling bow from seiza
+  (the hands go down flat on the floor before the knees); dogeza (from
+  seiza, the hands flat and the forehead to the floor, held); the shrine
+  bow (two deep bows, two claps, the hands held together, one more bow);
+  prayer hands (gassho, held); a small nod; and listening nods (aizuchi,
+  looping). The kneeling ones start and end in seiza, like Kneel. They fit
+  every build and size: short arms bow a little deeper to reach the floor.
+  A long coat, a long skirt or tassets still hang straight down when
+  kneeling (as in Kneel) and go into the floor.
 - **Pose**: the pose used for the saved picture and the exported `.png`
   ("As on stage", or a list of portrait poses).
 

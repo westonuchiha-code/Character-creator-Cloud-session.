@@ -16,7 +16,8 @@
 //   --dart-define=SET=armour: the armour tops, over a top and as the top,
 //   on the 11 bases (equip_armour_tops.png); SET=armour2: armour head to
 //   foot, tassets, greaves, vambraces and the sallet
-//   (equip_armour_suits.png).
+//   (equip_armour_suits.png); SET=glass: the glass armour, tassets and
+//   sallet over a top (equip_armour_glass.png).
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -34,7 +35,8 @@ const _out = String.fromEnvironment('OUT', defaultValue: '.');
 const _set = String.fromEnvironment('SET');
 
 /// Sets drawn on all 11 bases, with the covers of higher layers applied.
-const _all11 = _set == 'hood' || _set == 'armour' || _set == 'armour2';
+const _all11 =
+    _set == 'hood' || _set == 'armour' || _set == 'armour2' || _set == 'glass';
 
 const _bg = 0xFF3A3F47;
 const _gap = 8, _head = 70, _rowLabel = 150;
@@ -136,6 +138,17 @@ final _bases = <(String, String, Proportions, BodyTweaks)>[
     ),
 ];
 
+/// How see-through triangles of the piece [name] in [tint] are drawn,
+/// as the creator draws them: glass (a glass hat with less glint), or
+/// the clear jacket's plastic.
+Clear _lookOf(String name, int tint) {
+  final glass = clearTints.any(
+    (t) => t.color == tint && t.kind == ClearKind.glass,
+  );
+  if (!glass) return clearLayerLook;
+  return name == 'piece:${PartSlot.head.name}' ? glassHatLook : Clear.glass;
+}
+
 /// Skinned nodes for [meshes] (each with its picture) on [c]'s joints.
 Future<List<Node>> _skinned(
   FacetCharacter c,
@@ -171,11 +184,13 @@ Future<List<Node>> _skinned(
             depthBias: bias * k,
             material: seeThrough
                 ? Surface(
-                    texture: texture,
+                    // (Glass plates of a bottom are plain glass, as the
+                    // creator draws them.)
+                    texture: name == 'piece:$pieceBottoms' ? null : texture,
                     color: tint,
                     lit: false,
                     doubleSided: true,
-                    clear: clearLayerLook,
+                    clear: _lookOf(name, tint),
                   )
                 : Surface(texture: texture, lit: false, doubleSided: both),
           )
@@ -367,7 +382,50 @@ void main() {
     );
   }
 
-  final outfits = _set == 'armour2'
+  // [d] with its armour, tassets and sallet all in the glass [id].
+  CharacterDesign inGlass(CharacterDesign d, String id) {
+    final g = clearTint(id);
+    return d
+        .withClear(CharacterDesign.outerClear, g)
+        .withClear(CharacterDesign.bottomClear, g)
+        .withClear(PartSlot.head.name, g)
+        .copyWith(name: '${d.name}, ${g!.label}');
+  }
+
+  final outfits = _set == 'glass'
+      ? <CharacterDesign>[
+          inGlass(
+            suited(
+              'tee_long_pocket',
+              'armour_breastplate_glass',
+              'armour_tassets',
+              'armour_vambraces',
+              0,
+            ),
+            'glass.clear',
+          ),
+          inGlass(
+            suited(
+              'hoodie_two_tone',
+              'armour_breastplate_pauldrons_glass',
+              'armour_tassets_mail',
+              'armour_vambraces_short',
+              3,
+            ),
+            'glass.cobalt',
+          ),
+          inGlass(
+            suited(
+              'shirt_chambray_button',
+              'armour_half_plate_glass',
+              'armour_tassets',
+              'armour_vambraces',
+              2,
+            ),
+            'glass.emerald',
+          ),
+        ]
+      : _set == 'armour2'
       ? <CharacterDesign>[
           suited(
             'tee_long_pocket',
@@ -437,6 +495,7 @@ void main() {
     'hood' => 'equip_hood_over.png',
     'armour' => 'equip_armour_tops.png',
     'armour2' => 'equip_armour_suits.png',
+    'glass' => 'equip_armour_glass.png',
     '4' => 'equip_pieces_tricky.png',
     _ => 'equip_pieces_vs_creator.png',
   };

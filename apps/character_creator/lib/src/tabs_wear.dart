@@ -185,14 +185,19 @@ NoteRow? seeThroughNote(TabCtx ctx, String slot) {
 
 bool _takesClear(TabCtx ctx, AccessoryPart part) {
   if (!CharacterDesign.clearSlots.contains(part.slot.name)) return false;
+  // (A hat only if it is made in glass: the sallet.)
+  if (part.slot == PartSlot.head) return glassHats.contains(part.id);
   // (Glasses only if they have lenses to make see-through.)
   return part.slot != PartSlot.face || takesClear(part, ctx.d.toSpec());
 }
 
 /// Clear plastic or glass for what is worn at [slot]: glasses' lenses,
-/// or the whole of a piece of jewellery.
+/// or the whole of a piece of jewellery. A glass hat and glass tassets
+/// (the head and bottom slots) come in glass alone.
 PageRow clearRow(TabCtx ctx, String slot, {Framing framing = Framing.full}) {
   final now = ctx.d.clearAt(slot);
+  final glassOnly =
+      slot == PartSlot.head.name || slot == CharacterDesign.bottomClear;
   return optRow(
     ctx,
     slot == PartSlot.face.name ? 'Lenses' : 'Made of',
@@ -202,7 +207,7 @@ PageRow clearRow(TabCtx ctx, String slot, {Framing framing = Framing.full}) {
         ctx.d.withClear(slot, null),
         now == null,
       ),
-      for (final t in clearTints)
+      for (final t in glassOnly ? glassTints : clearTints)
         Opt(t.label, ctx.d.withClear(slot, t), now == t, swatch: t.color),
     ],
     framing: framing,
@@ -210,7 +215,45 @@ PageRow clearRow(TabCtx ctx, String slot, {Framing framing = Framing.full}) {
     id: 'clear:$slot',
     help: slot == PartSlot.face.name
         ? 'See-through lenses: clear plastic or glass, in a tint.'
+        : slot == CharacterDesign.bottomClear
+        ? 'Its plates in glass, in a tint: the bottoms show through them '
+              '(cloth and mail stay as they are).'
+        : glassOnly
+        ? 'Glass, in a tint: the hair shows through it.'
         : 'Clear plastic or glass, in a tint: what is behind shows through.',
+  );
+}
+
+/// Metal or glass for the armour [d] wears as its jacket (or, with
+/// [top], as its top: [armourInGlassOf]): glass is a see-through layer,
+/// what is under it whole.
+PageRow armourGlassRow(TabCtx ctx, {bool top = false}) {
+  final d = ctx.d;
+  final now = wearsGlassArmour(d, top: top)
+      ? d.clearAt(CharacterDesign.outerClear) ?? glassTints.first
+      : null;
+  return optRow(
+    ctx,
+    'Made of',
+    [
+      // (The half plate's metal one is a top only: as a jacket it is
+      // glass alone.)
+      if (top || (FacetParts.top(armourInGlassOf(d))?.isOuter ?? false))
+        Opt('Its own', withArmourGlass(d, null, top: top), now == null),
+      for (final t in glassTints)
+        Opt(
+          t.label,
+          withArmourGlass(d, t, top: top),
+          now == t,
+          swatch: t.color,
+        ),
+    ],
+    framing: Framing.torso,
+    pictures: false,
+    id: 'glass:armour',
+    help:
+        'Its own metal, or glass in a tint: what is under it shows '
+        'through, whole.',
   );
 }
 

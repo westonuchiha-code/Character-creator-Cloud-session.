@@ -250,4 +250,30 @@ void main() {
     }
     expect(none, paintedOnly);
   });
+
+  test('armour in glass and back to metal', () {
+    final base = facetBaseDesigns.first.copyWith(top: 'tee_long_pocket');
+    final cobalt = clearTint('glass.cobalt')!;
+    for (final steel in armourGlassOf.keys) {
+      // (Worn as a jacket where it can be, and as the top itself.)
+      for (final top in [false, true]) {
+        if (!top && !FacetParts.top(steel)!.isOuter) continue;
+        final why = '$steel ${top ? 'top' : 'jacket'}';
+        final worn = top ? withTop(base, steel) : withJacket(base, steel);
+        expect(armourInGlassOf(worn, top: top), steel, reason: why);
+        final glass = withArmourGlass(worn, cobalt, top: top);
+        expect(top ? glass.top : glass.outer, armourGlassOf[steel]);
+        expect(wearsGlassArmour(glass, top: top), isTrue, reason: why);
+        expect(glass.clearAt(CharacterDesign.outerClear), cobalt);
+        expect(glass.validate(), isEmpty, reason: why);
+        expect(top ? glass.outer : glass.top, top ? worn.outer : worn.top);
+        final back = withArmourGlass(glass, null, top: top);
+        expect(back.outer, worn.outer, reason: why);
+        expect(back.top, worn.top, reason: why);
+        expect(back.clearAt(CharacterDesign.outerClear), isNull);
+      }
+    }
+    expect(glassTints, isNotEmpty);
+    expect(glassTints.every((t) => t.kind == ClearKind.glass), isTrue);
+  });
 }
