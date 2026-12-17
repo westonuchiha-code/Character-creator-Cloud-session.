@@ -5,6 +5,12 @@ finishing every task. Nothing is started that is not on it until it is all finis
 (the goal: the suite can make everything a full-fledged JRPG needs; other directions after).
 Each job still gets the owner's yes.
 
+**EVERYTHING EXPORTS (owner, 2026-12-17: "everything needs to be able to be exported so that it
+can work in other games and I need that needs to be 100% clear about everything"):** every
+character must be exportable with any move set and everything we make for it (clothes, hair,
+drape, faces, poses, fixes). If it only exists in the creator, it's a problem. No job is done
+until its result is in the exported files and a test checks that. Every agent prompt says so.
+
 **SIDE PROJECTS (owner, 2026-12-17):** the owner may ask for a side project that is NOT added
 to the master list (e.g. fake vape advertisement posters). It's fine: the owner's own ask is
 its yes. The master-list rule only stops ME starting things off the list.

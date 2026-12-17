@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-17: Owner rule written in CLAUDE.md: EVERYTHING EXPORTS (every character with any move set and all its fixes). Known gap: manners drape/knee bend (393a7d2) is stage-only; closed by step 3a.
 - 2026-12-17: Owner yes: clothing physics added to MASTER_LIST as step 3a (after the climbing moves).
 - 2026-12-17: Owner: clothes stretch in climbing moves (skirt smeared cone, coat column, jeans stretched). Sent to climb agent as the main fix.
 - 2026-12-17: Owner chose a shallower dogeza for Mini/extreme short (hands on floor, head low but off it); manners agent doing it. Owner: the long coat/skirt going wrong in climbing is definitely wrong; climb agent fixing the knee through coat/skirt in the drape.
