@@ -28,6 +28,14 @@ Character Creator
     approval, then build.
 3. **Japanese mannerism moves**: humbler bows, kneeling bow, dogeza, shrine
    clapping, prayer hands, nodding (owner, 2026-12-11; never built).
+3a. **Clothing physics for every move** (owner, 2026-12-17: "we need to make sure all the
+   clothing looks good doing this... if someone was trying to make a more modern game with
+   this they would run into way more problems"): long and loose clothes (coats, skirts, baggy
+   trousers, capes...) get hidden cloth bones and a simple physics pass that keeps the cloth
+   off the legs and body, on every move and every base; baked into every exported move (old-school
+   games need nothing more) and the cloth bones + swing settings exported for games that run
+   their own live physics. Replaces per-move drape patches. Big job: warn the cost first.
+   Start after the climbing/ledge moves are finished.
 4. **Icons for worn things**: inventory icons for hats, clothes and jewellery
    (icons exist only for weapons and items).
 5. **Colour variants in the export**: one character or monster, several
