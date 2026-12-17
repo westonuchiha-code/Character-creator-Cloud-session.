@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-17: Owner: faces "Good": master list step 1 DONE. Step 2 (equip) build step 1 (bare body) started, Opus.
 - 2026-12-16: Faces polish DONE (740ce02 shade fix 1, 4020998 talk picture per mood, befcbb0 shade pass 2): 193 faces, moodTalk map; character_kit 440 pass. Sheet sent; waiting for owner OK on the shade. Weak: menace/glower lower shadow edge on Hush; blush stays pink under shame shade; talk mouth is half-open even for wide-open moods.
 - 2026-12-16: Owner APPROVED building the equip plan ("Sure."), starting when the faces step is finished; build step 6 (load in Godot) dropped. Build steps 1-5, each with a review sheet.
 - 2026-12-16: Equip plan Q3, owner: "yes making items from outfits is fine". All 3 questions answered.

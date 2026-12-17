@@ -13,7 +13,7 @@ is built here. References come from the Photo World repo
 
 ## Steps
 Character Creator
-1. **Every face in the export**: exported characters carry only the neutral face;
+1. ✅ DONE (owner OK 2026-12-17; 337cbef..befcbb0) **Every face in the export**: exported characters carry only the neutral face;
    add every mood face and the lip-sync mouths (character_kit's `facePngs`
    exists but the export never writes it).
 2. **Clothing as equippable pieces (armour = clothing)**: the owner's idea (2026-12-16): armour is clothing with
