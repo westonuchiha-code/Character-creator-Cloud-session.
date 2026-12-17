@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-17: Owner: "Make the missing climbing and ledge moves". Agent (Opus) making ledge hang, ledge shimmy, rope climb, wall/vine climb + connecting pieces, on every base.
 - 2026-12-17: Manners fix sheets sent: seiza + adult dogeza fixed; still wrong: long coat flat on floor in seiza/kneel, Mini/short dogeza hands, short-body skirt mound. Agent continuing. Owner asked about traversal moves: ladder, ledge climb-up, jumps/fall/land, push/pull, doors exist; ledge hang, ledge shimmy, rope, wall climb, crawl, swim, balance, vault do not.
 - 2026-12-17: Owner yes: car_kit seats count hair height. Movie agent doing it (all car bodies x frames), then Coast Road v4 after the drape fix is committed.
 - 2026-12-17: Coast Road causes found: black block = long skirt hem shade swinging up when seated (character_kit; manners agent drape work fixes it); hair through roof = car_kit seat fitting ignores hair height (Volt, Cola). Asked owner for yes on car_kit fix.
