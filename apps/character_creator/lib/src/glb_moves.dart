@@ -14,6 +14,7 @@ import 'moves/gear_moves.dart';
 export 'moves/gear_moves.dart' show Loadout, designLoadout, loadoutOf;
 import 'moves/moves.dart';
 import 'moves/moves_jrpg.dart' show jrpgLimit;
+import 'moves/moves_manners.dart' show mannerIds;
 import 'moves/moves_limit.dart' show limitEvents;
 import 'moves/moves_more.dart' show jumpTimings;
 import 'moves/moves_remix.dart'
@@ -135,6 +136,7 @@ final Map<String, ClipUse> gameClips = {
   'bowSmall': _f('gesture'),
   'bow': _f('gesture'),
   'bowDeep': _f('gesture'),
+  for (final id in mannerIds) id: _f('manners'),
   'taunt': _f('emote'),
   'angryFists': _f('emote'),
   'startled': _f('emote'),
@@ -181,8 +183,11 @@ List<String> glbMoveIds({bool all = false, Loadout? loadout}) => [
 ];
 
 /// A skeleton of [model]'s joints (as instantiateFacet builds them,
-/// without the meshes and pages) for the moves to be played on.
-Character facetRig(FacetModel model) {
+/// without the meshes and pages) for the moves to be played on;
+/// [skinned]: with the model's parts skinned on it as the stage has them
+/// (`skin:<part>`, no pictures), for the moves that fit the hands, the
+/// head and the knees to the figure's own shape (the manners moves).
+Character facetRig(FacetModel model, {bool skinned = false}) {
   const parents = {
     'spine': 'hips', 'chest': 'spine', 'neck': 'chest', 'head': 'neck', //
     'upperArmL': 'chest', 'lowerArmL': 'upperArmL', 'handL': 'lowerArmL',
@@ -201,6 +206,33 @@ Character facetRig(FacetModel model) {
     );
     (up == null ? root : joints[up]!).add(n);
     joints[name] = n;
+  }
+  if (skinned) {
+    final ordered = [for (final n in facetJoints) joints[n]!];
+    final inverse = [for (final n in facetJoints) Matrix4.translation(-at[n]!)];
+    // (a joint of the stage's own, as a coat's tail hinge: the hips')
+    final hips = facetJoints.indexOf('hips');
+    for (final e in model.parts.entries) {
+      final fm = e.value;
+      final mesh = Mesh(
+        positions: Float32List.fromList(fm.mesh.positions),
+        normals: Float32List.fromList(fm.mesh.normals),
+        uvs: fm.mesh.uvs,
+        indices: fm.mesh.indices,
+      );
+      root.add(
+        Node(name: 'skin:${e.key}', mesh: mesh)
+          ..skin = Skin(
+            joints: ordered,
+            inverseBind: inverse,
+            jointIndices: Uint16List.fromList([
+              for (final j in fm.joints) j < ordered.length ? j : hips,
+            ]),
+            weights: fm.weights,
+            mesh: mesh,
+          ),
+      );
+    }
   }
   return Character(
     'human',
@@ -475,13 +507,17 @@ List<FacetClip> glbClips(
   double bigRight = 0,
   double bigLeft = 0,
 }) {
-  final rig = facetRig(model);
+  final plain = facetRig(model);
+  // (the manners moves fit the hands, the forehead and the knees to the
+  // figure's own shape)
+  final skinned = facetRig(model, skinned: true);
   final l = loadout ?? loadoutOf(sword: sword, shield: shield);
+  Character rigFor(String id) => mannerIds.contains(id) ? skinned : plain;
   return [
     for (final id in glbMoveIds(all: all, loadout: l)) ...[
       bakeGlbClip(
         id,
-        rig,
+        rigFor(id),
         sword: sword,
         shield: shield,
         loadout: l,
@@ -492,7 +528,7 @@ List<FacetClip> glbClips(
       if (hasLoadoutVariant(id, l))
         bakeGlbClip(
           id,
-          rig,
+          rigFor(id),
           sword: sword,
           shield: shield,
           loadout: l,

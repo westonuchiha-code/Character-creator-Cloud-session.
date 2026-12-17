@@ -16,6 +16,7 @@ import 'moves_dance.dart';
 import 'moves_gait.dart';
 import 'moves_human.dart';
 import 'moves_jrpg.dart';
+import 'moves_manners.dart';
 import 'moves_more.dart';
 import 'moves_remix.dart';
 import 'spacing.dart';
@@ -1841,6 +1842,7 @@ final moves = <Move>[
   ...remixMoves,
   ...remixField,
   ...gearMoves,
+  ...mannerMoves,
 ];
 
 /// Moves for a skeleton kind.
@@ -1998,7 +2000,9 @@ bool armsSpaced(String id) => placedHands(id).isEmpty && !_asPosed.contains(id);
 /// Moves with a hand that belongs at the head, and moves whose hands lie
 /// on the legs (the spacing rule lets them touch there).
 const handAtHead = {'think', 'salute', 'facepalm', 'headbang', 'inspect'};
-const handOnLegs = {'kneel', 'sit', 'crouch', 'bowDeep', 'sadKneel'};
+const handOnLegs = {
+  'kneel', 'sit', 'crouch', 'bowDeep', 'sadKneel', 'saikeirei', //
+};
 
 /// Between keys far apart an arm can swing through the body though it
 /// is clear of it in both: the arms of such a clip get a key every 60th

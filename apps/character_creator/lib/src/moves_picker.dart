@@ -16,6 +16,7 @@ import 'moves/gear_moves.dart';
 import 'moves/moves.dart';
 import 'moves/moves_dance.dart';
 import 'moves/moves_jrpg.dart';
+import 'moves/moves_manners.dart' show mannerIds;
 import 'moves/moves_remix.dart';
 import 'moves/moves_vape.dart' show vapeTiming;
 import 'moves/rig.dart';
@@ -211,10 +212,14 @@ List<(String, List<Move>)> get moveGroups {
           if (!idles.contains(m.id) &&
               !dances.contains(m.id) &&
               !grooves.contains(m.id) &&
-              !jrpg.contains(m.id))
+              !jrpg.contains(m.id) &&
+              !mannerIds.contains(m.id))
             m,
       ],
     ),
+    // Japanese manners (moves_manners.dart): bows, kneeling bows, the
+    // shrine, prayer hands, nods.
+    ('Japanese manners', these(mannerIds)),
     // The JRPG set (moves_jrpg.dart): each label says loop or once and
     // what the hands hold.
     for (final (name, list) in battle) ('JRPG battle: $name', these(list)),

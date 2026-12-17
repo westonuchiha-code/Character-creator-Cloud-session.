@@ -25,6 +25,8 @@ import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
 
+import 'moves_manners.dart'
+    show floorHands, foldedHands, foreheadDown, palmHands;
 import 'moves_vape.dart' show wandAtLips;
 
 /// The moves whose right hand holds a mic to the mouth.
@@ -57,6 +59,9 @@ Set<String> placedHands(String id) =>
     _micMoves.contains(id) || _atLips(id) != null
     ? const {'handR'}
     : _clapMoves.containsKey(id) ||
+          foldedHands.containsKey(id) ||
+          palmHands.containsKey(id) ||
+          floorHands.containsKey(id) ||
           _foldMoves.contains(id) ||
           _kneeMoves.contains(id) ||
           _gripMoves.contains(id)
@@ -409,6 +414,25 @@ void placeHands(
   final at = hips?.position.clone();
   if (clap != null) {
     _clap(root, joints, clip, count, toRest, clap.$1, clap.$2);
+  } else if (foldedHands[id] case final k?) {
+    _folded(root, joints, clip, count, toRest, k);
+  } else if (palmHands[id] case final k?) {
+    _palms(root, joints, clip, count, toRest, k);
+  } else if (floorHands[id] case final k?) {
+    _kneelOnFloor(root, joints, clip, count);
+    final head = foreheadDown[id];
+    if (head != null) {
+      _foreheadDown(root, joints, clip, count, toRest, head);
+    }
+    _onFloor(
+      root,
+      joints,
+      clip,
+      count,
+      toRest,
+      k,
+      byHead: head?.firstWhere((e) => e.$2 >= 1).$1,
+    );
   } else if (_foldMoves.contains(id)) {
     _fold(root, joints, clip, count, toRest, crossed: id == 'stance');
   } else if (_kneeMoves.contains(id)) {
@@ -1060,4 +1084,672 @@ void _grip(
       arm.put(i, w, arm.solve(w, at, Vector3(s * 0.9, -0.35, 0.15), turn));
     }
   }
+}
+
+// ---- Japanese manners (moves_manners.dart)
+
+/// [keys] (time, value) read at [t]: eased from each to the next.
+double _eased(List<(double, double)> keys, double t) {
+  if (t <= keys.first.$1) return keys.first.$2;
+  for (var i = 1; i < keys.length; i++) {
+    if (t <= keys[i].$1) {
+      final (t0, v0) = keys[i - 1];
+      final (t1, v1) = keys[i];
+      final u = t1 > t0 ? (t - t0) / (t1 - t0) : 1.0;
+      return v0 + (v1 - v0) * u * u * (3 - 2 * u);
+    }
+  }
+  return keys.last.$2;
+}
+
+/// The hand of [arm] as it is made: how long (wrist to finger tips), how
+/// far its palm stands in from the wrist's middle, and its skin in the
+/// hand joint's own frame (empty on a figure without one).
+(double, double, List<Vector3>) _handShape(
+  Node root,
+  _Arm arm,
+  Map<String, Matrix4> rest,
+  double size,
+) {
+  var long = 0.17 * size, thick = 0.02 * size;
+  final hw = rest[arm.hand.name]!;
+  final wrist = hw.getTranslation();
+  final skin = _skinOf(root, arm.hand);
+  if (skin.length < 8) return (long, thick, const []);
+  var low = wrist.y;
+  for (final p in skin) {
+    low = math.min(low, p.y);
+  }
+  long = wrist.y - low;
+  var inner = 0.0;
+  for (final p in skin) {
+    final down = (wrist.y - p.y) / long;
+    if (down > 0.3 && down < 0.75) {
+      inner = math.max(inner, (wrist.x - p.x) * arm.sign);
+    }
+  }
+  if (inner > 0) thick = inner;
+  final back = Matrix4.inverted(hw);
+  return (long, thick, [for (final p in skin) back.transformed3(p.clone())]);
+}
+
+/// How far forward the body (clothes and all, not the arms) comes at
+/// [height] about the middle, the figure at rest; [or] if it has no skin.
+double _frontAt(
+  Node root,
+  Set<Node> arms,
+  double height,
+  double halfWidth,
+  double band,
+  double or,
+) {
+  var front = or;
+  var found = false;
+  for (final child in root.children) {
+    child.visit(Matrix4.identity(), (n, _) {
+      final mesh = n.mesh, skin = n.skin;
+      if (mesh == null || skin == null) return;
+      final per = skin.jointIndices.length ~/ mesh.vertexCount;
+      for (var v = 0; v < mesh.vertexCount; v++) {
+        final py = skin.bindPositions[v * 3 + 1];
+        final px = skin.bindPositions[v * 3];
+        if ((py - height).abs() > band || px.abs() > halfWidth) continue;
+        var best = 0;
+        for (var k = 1; k < per; k++) {
+          if (skin.weights[v * per + k] > skin.weights[v * per + best]) {
+            best = k;
+          }
+        }
+        if (arms.contains(skin.joints[skin.jointIndices[v * per + best]])) {
+          continue;
+        }
+        final pz = skin.bindPositions[v * 3 + 2];
+        front = found ? math.max(front, pz) : pz;
+        found = true;
+      }
+    });
+  }
+  return front;
+}
+
+/// Puts [arm]'s wrist at [wrist], the hand turned by [turn] (from how it
+/// hangs at rest), the elbow towards [pole], [by] of the way from where
+/// the keys have them (0: as keyed, 1: placed).
+void _placeBy(
+  _Arm arm,
+  int i,
+  Map<String, Matrix4> w,
+  Vector3 wrist,
+  Quaternion turn,
+  Vector3 pole,
+  double by, {
+  required AnimationClip clip,
+  required Node root,
+}) {
+  if (by <= 0) return;
+  final kw = w[arm.hand.name]!;
+  final shoulder = w[arm.upper.name]!.getTranslation();
+  final elbow = w[arm.lower.name]!.getTranslation();
+  final at = kw.getTranslation();
+  var kq = _turn(kw) * arm.rh.conjugated();
+  if (kq.x * turn.x + kq.y * turn.y + kq.z * turn.z + kq.w * turn.w < 0) {
+    kq = Quaternion(-kq.x, -kq.y, -kq.z, -kq.w);
+  }
+  final keyedPole = elbow - (shoulder + at) * 0.5;
+  final p = by >= 1
+      ? pole
+      : keyedPole.normalized() * (1 - by) + pole.normalized() * by;
+  final want = at + (wrist - at) * by;
+  final hand = by >= 1 ? turn : _nlerpQ(kq, turn, by);
+  // (The bones of a figure do not hang quite straight at rest: the wrist
+  // lands a little off where it is sent; sent again that much further,
+  // it lands where it should.)
+  var aim = want.clone();
+  var now = w;
+  for (var k = 0; k < 6; k++) {
+    arm.put(i, now, arm.solve(now, aim, p, hand));
+    clip.apply(arm.cu.times[i]);
+    now = _worlds(root);
+    final off = want - now[arm.hand.name]!.getTranslation();
+    if (off.length < 0.0005) break;
+    aim += off;
+  }
+}
+
+Quaternion _nlerpQ(Quaternion a, Quaternion b, double t) {
+  final s = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w < 0 ? -1 : 1;
+  return Quaternion(
+    a.x + (b.x * s - a.x) * t,
+    a.y + (b.y * s - a.y) * t,
+    a.z + (b.z * s - a.z) * t,
+    a.w + (b.w * s - a.w) * t,
+  )..normalize();
+}
+
+/// The hands folded in front for a bow, left over right: the right palm
+/// on the lower belly, the left hand over its back, the fingers of both
+/// slanting down and in; they go with the body as it bows.
+void _folded(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  int count,
+  void Function() toRest,
+  List<(double, double)> weight,
+) {
+  final body = joints['spine'] ?? joints['hips'];
+  final left = _Arm.of('L', joints, clip), right = _Arm.of('R', joints, clip);
+  if (body == null || left == null || right == null) return;
+  toRest();
+  final rest = _worlds(root);
+  left.measure(rest);
+  right.measure(rest);
+  final reach = left.l1 + left.l2;
+  final size = left.l2 / 0.235;
+  final (long, thick, _) = _handShape(root, right, rest, size);
+  final sl = rest[left.upper.name]!.getTranslation();
+  final sr = rest[right.upper.name]!.getTranslation();
+  final mid = (sl + sr) * 0.5;
+  final arms = {
+    for (final a in [left, right]) ...[a.upper, a.lower, a.hand],
+  };
+  // The hands' middle: the wrists as low as softly bent arms put them in
+  // front of the belly.
+  var yAt = rest['hips']?.getTranslation().y ?? mid.y - 0.9 * left.l1;
+  var front = mid.z + 0.1 * reach;
+  for (var k = 0; k < 4; k++) {
+    front = _frontAt(
+      root,
+      arms,
+      yAt,
+      sl.x * 0.7,
+      0.05 * reach,
+      mid.z + 0.1 * reach,
+    );
+    final dz = front + 2 * thick - sl.z, dx = sl.x;
+    final r = 0.86 * reach;
+    final drop = math.sqrt(math.max(0.0, r * r - dz * dz - dx * dx));
+    yAt = sl.y - drop - long * 0.35;
+  }
+  final gap = 0.004 * size;
+  final slant = 40 * math.pi / 180;
+  final bodyRest = rest[body.name]!;
+  final back = Matrix4.inverted(bodyRest);
+  final restRot = bodyRest.getRotation()..transpose();
+  // Each hand: its wrist in the body's frame, and its own axes (the
+  // figure at rest).
+  final plan = <(_Arm, Vector3, List<Vector3>)>[];
+  for (final (arm, z) in [
+    (right, front + thick + gap),
+    (left, front + 3 * thick + 2 * gap),
+  ]) {
+    final s = arm.sign;
+    // The palm to the body (to -z), the fingers slanting in from straight
+    // down.
+    final fingers = Vector3(-s * math.sin(slant), -math.cos(slant), 0);
+    final x = Vector3(0, 0, s), y = -fingers;
+    final axes = [x, y, x.cross(y)];
+    final centre = Vector3(s * 0.012 * size, yAt, z);
+    final wrist = centre - fingers * (long * 0.5);
+    plan.add((arm, back.transformed3(wrist), axes));
+  }
+  for (var i = 0; i < count; i++) {
+    final t = left.cu.times[i];
+    final e = _eased(weight, t);
+    if (e <= 0) continue;
+    clip.apply(t);
+    final w = _worlds(root);
+    final m = w[body.name]!;
+    final r = m.getRotation()..multiply(restRot);
+    for (final (arm, p, axes) in plan) {
+      final s = arm.sign;
+      final a = [for (final v in axes) r.transformed(v.clone())];
+      _placeBy(
+        arm,
+        i,
+        w,
+        m.transformed3(p.clone()),
+        _frame(a[0], a[1], a[2]) * arm.rh.conjugated(),
+        r.transformed(Vector3(s * 0.8, -0.15, -0.6)),
+        e,
+        clip: clip,
+        root: root,
+      );
+    }
+  }
+}
+
+/// Palm to palm before the chest, the fingers up (gassho), and the
+/// shrine's claps: [keys] (time, how far placed, how far apart, how far
+/// the right hand is slid down) as moves_manners.dart gives them.
+void _palms(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  int count,
+  void Function() toRest,
+  List<(double, double, double, double)> keys,
+) {
+  final body = joints['chest'] ?? joints['spine'];
+  final left = _Arm.of('L', joints, clip), right = _Arm.of('R', joints, clip);
+  if (body == null || left == null || right == null) return;
+  toRest();
+  final rest = _worlds(root);
+  left.measure(rest);
+  right.measure(rest);
+  final reach = left.l1 + left.l2;
+  final size = left.l2 / 0.235;
+  final (long, thick, _) = _handShape(root, left, rest, size);
+  final sl = rest[left.upper.name]!.getTranslation();
+  final sr = rest[right.upper.name]!.getTranslation();
+  final mid = (sl + sr) * 0.5;
+  // Where the palms meet: before the breastbone, a forearm's length out,
+  // the fingers up and a little forward.
+  final fingers = Vector3(0, 0.94, 0.34).normalized();
+  final meet = mid + Vector3(0, -0.2 * reach, 0.46 * reach);
+  final wide = 0.5 * reach;
+  final bodyRest = rest[body.name]!;
+  final meetIn = Matrix4.inverted(bodyRest).transformed3(meet.clone());
+  final restTurn = _turn(bodyRest);
+  final point = Quaternion.axisAngle(
+    Vector3(1, 0, 0),
+    math.atan2(-fingers.z, -fingers.y),
+  );
+  List<(double, double)> track(
+    double Function((double, double, double, double)) f,
+  ) => [for (final k in keys) (k.$1, f(k))];
+  final placed = track((k) => k.$2);
+  final apart = track((k) => k.$3);
+  final slid = track((k) => k.$4);
+  for (var i = 0; i < count; i++) {
+    final t = left.cu.times[i];
+    final e = _eased(placed, t);
+    if (e <= 0) continue;
+    clip.apply(t);
+    final w = _worlds(root);
+    final open = _eased(apart, t);
+    final by = _turn(w[body.name]!) * restTurn.conjugated();
+    final centre = w[body.name]!.transformed3(meetIn.clone());
+    for (final arm in [left, right]) {
+      final s = arm.sign;
+      final fan = Quaternion.axisAngle(
+        fingers.cross(Vector3(s, 0, 0)).normalized(),
+        open * 0.25,
+      );
+      final turn = by * fan * point;
+      final down = arm == right ? _eased(slid, t) * 0.2 * long : 0.0;
+      final palm =
+          centre +
+          by.rotated(Vector3(s * (open * wide / 2 + thick), 0, 0)) -
+          by.rotated(fingers) * (down + open * 0.04 * reach);
+      final at = palm - turn.rotated(Vector3(0, -long * 0.5, 0));
+      _placeBy(
+        arm,
+        i,
+        w,
+        at,
+        turn,
+        by.rotated(Vector3(s * 0.6, -0.8, -0.1)),
+        e,
+        clip: clip,
+        root: root,
+      );
+    }
+  }
+}
+
+/// The forehead of dogeza brought down to the floor (the back bending
+/// for it at the spine), [weight] (time, 0 to 1) of the way, on a figure
+/// with a skinned head; then the hands flat on the floor ([_onFloor]).
+void _foreheadDown(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  int count,
+  void Function() toRest,
+  List<(double, double)> weight,
+) {
+  final spine = joints['spine'], head = joints['head'];
+  if (spine == null || head == null) return;
+  Channel? ch;
+  for (final c in clip.channels) {
+    if (c.target == spine && c.path == AnimPath.rotation) ch = c;
+  }
+  if (ch == null) return;
+  toRest();
+  final rest = _worlds(root);
+  final back = Matrix4.inverted(rest[head.name]!);
+  final skin = [
+    for (final p in _skinOf(root, head)) back.transformed3(p.clone()),
+  ];
+  if (skin.length < 8) return;
+  double low() {
+    final hw = _worlds(root)[head.name]!;
+    var y = double.infinity;
+    for (final p in skin) {
+      y = math.min(y, hw.transformed3(p.clone()).y);
+    }
+    return y;
+  }
+
+  final arm = rest['handL'], fore = rest['lowerArmL'];
+  final size = arm == null || fore == null
+      ? 1.0
+      : (arm.getTranslation() - fore.getTranslation()).length / 0.235;
+  final goal = 0.004 * size;
+  for (var i = 0; i < ch.times.length && i < count; i++) {
+    final t = ch.times[i];
+    final e = _eased(weight, t);
+    if (e <= 0) continue;
+    clip.apply(t);
+    final q0 = spine.rotation.clone();
+    final now = low();
+    final want = now + (goal - now) * e;
+    double at(double deg) {
+      spine.rotation =
+          q0 * Quaternion.axisAngle(Vector3(1, 0, 0), deg * math.pi / 180);
+      return low();
+    }
+
+    // (which way of turning lowers the head)
+    final down = at(10) < at(-10) ? 1.0 : -1.0;
+    var lo = -75.0 * down, hi = 75.0 * down;
+    for (var k = 0; k < 30; k++) {
+      final m = (lo + hi) / 2;
+      if (at(m) > want) {
+        lo = m;
+      } else {
+        hi = m;
+      }
+    }
+    final q =
+        q0 *
+              Quaternion.axisAngle(
+                Vector3(1, 0, 0),
+                (lo + hi) / 2 * math.pi / 180,
+              )
+          ..normalize();
+    ch.values.setAll(i * 4, [q.x, q.y, q.z, q.w]);
+  }
+}
+
+/// The hands flat on the floor in front of the knees (a kneeling bow),
+/// or beside the forehead ([byHead]: dogeza), the fingers slanting in;
+/// they slide there from the thighs, [weight] (time, 0 to 1) of the way,
+/// and stay put while the body bows over them.
+void _onFloor(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  int count,
+  void Function() toRest,
+  List<(double, double)> weight, {
+  double? byHead,
+}) {
+  final left = _Arm.of('L', joints, clip), right = _Arm.of('R', joints, clip);
+  final head = joints['head'];
+  if (left == null || right == null || head == null) return;
+  toRest();
+  final rest = _worlds(root);
+  left.measure(rest);
+  right.measure(rest);
+  final size = left.l2 / 0.235;
+  final shapes = {
+    for (final a in [left, right]) a: _handShape(root, a, rest, size),
+  };
+  final headBack = Matrix4.inverted(rest[head.name]!);
+  final headSkin = [
+    for (final p in _skinOf(root, head)) headBack.transformed3(p.clone()),
+  ];
+  // The head's half width (hair and all).
+  var half = 0.09 * size;
+  if (headSkin.length >= 8) {
+    final xs = [for (final p in _skinOf(root, head)) p.x];
+    half = (xs.reduce(math.max) - xs.reduce(math.min)) / 2;
+  }
+  // Where the hands go: read off the figure when they are first down
+  // (in front of the knees), or at [byHead] (seconds: under the head as
+  // it is lowest).
+  // (the middle of the time they are down)
+  final down = [
+    for (final k in weight)
+      if (k.$2 >= 1) k.$1,
+  ];
+  clip.apply(byHead ?? (down.first + down.last) / 2);
+  var w = _worlds(root);
+  final slant = (byHead == null ? 22 : 32) * math.pi / 180;
+  final plan = <(_Arm, Vector3, Quaternion)>[];
+  for (final arm in [left, right]) {
+    final s = arm.sign;
+    final (long, thick, skin) = shapes[arm]!;
+    // Palm down, the fingers ahead, turned in a little: the hand's own
+    // axes.
+    final fingers = Vector3(-s * math.sin(slant), 0, math.cos(slant));
+    final x = Vector3(0, s, 0), y = -fingers;
+    final z = x.cross(y);
+    final turn = _frame(x, y, z) * arm.rh.conjugated();
+    final Vector3 centre;
+    if (byHead == null) {
+      var knee = -double.infinity;
+      for (final side in ['L', 'R']) {
+        final k = w['lowerLeg$side'];
+        if (k != null) knee = math.max(knee, k.getTranslation().z);
+      }
+      // (as far out as the arms reach as the body bows, but not on the
+      // knees)
+      final x = s * 0.085 * size;
+      final shoulder = w[arm.upper.name]!.getTranslation();
+      final r = 0.92 * (arm.l1 + arm.l2);
+      final dx = x - shoulder.x, dy = thick - shoulder.y;
+      final ahead = r * r - dx * dx - dy * dy;
+      final most = shoulder.z + math.sqrt(math.max(0.0, ahead)) - long * 0.5;
+      final near = knee + 0.03 * size + long * 0.5;
+      centre = Vector3(
+        x,
+        0,
+        math.max(near, math.min(knee + 0.1 * size + long * 0.5, most)),
+      );
+    } else {
+      final hw = w[head.name]!;
+      var at = hw.getTranslation();
+      if (headSkin.isNotEmpty) {
+        var y = double.infinity;
+        for (final p in headSkin) {
+          final q = hw.transformed3(p.clone());
+          if (q.y < y) {
+            y = q.y;
+            at = q;
+          }
+        }
+      }
+      // (as far forward as the arm reaches from the shoulder there: a
+      // big head comes down further ahead than short arms reach)
+      var x = s * (half + 0.055 * size);
+      final shoulder = w[arm.upper.name]!.getTranslation();
+      final r = 0.92 * (arm.l1 + arm.l2);
+      var dx = x - shoulder.x;
+      final dy = thick - shoulder.y;
+      // (arms too short to reach the floor out there come in under the
+      // shoulders)
+      final room = 0.6 * (r * r - dy * dy);
+      if (dx * dx > room) {
+        dx = dx.sign * math.sqrt(math.max(0.0, room));
+        x = shoulder.x + dx;
+      }
+      final ahead = r * r - dx * dx - dy * dy;
+      final most = shoulder.z + math.sqrt(math.max(0.0, ahead)) - long * 0.5;
+      centre = Vector3(x, 0, math.min(at.z - 0.01 * size, most));
+    }
+    // The wrist as high as puts the lowest of the palm on the floor.
+    final under = skin.isEmpty
+        ? thick
+        : -skin.map((p) => (x * p.x + y * p.y + z * p.z).y).reduce(math.min);
+    final wrist = centre - fingers * (long * 0.5)
+      ..y = under + 0.002 * size;
+    plan.add((arm, wrist, turn));
+  }
+  // Where the hands are down and the arms do not reach the floor (short
+  // arms on a long body), the back bends on down until they do (a little
+  // from the start: as far as the hands are on their way).
+  final spine = joints['spine'];
+  Channel? bend;
+  for (final c in clip.channels) {
+    if (c.target == spine && c.path == AnimPath.rotation) bend = c;
+  }
+  // (Not in dogeza: there the forehead is down and the hands go where
+  // the arms reach.)
+  if (spine != null && bend != null && byHead == null) {
+    for (var i = 0; i < count && i < bend.times.length; i++) {
+      final t = bend.times[i];
+      final e = _eased(weight, t);
+      if (e <= 0) continue;
+      clip.apply(t);
+      final q0 = spine.rotation.clone();
+      double far(double deg) {
+        spine.rotation =
+            q0 * Quaternion.axisAngle(Vector3(1, 0, 0), deg * math.pi / 180);
+        final at = _worlds(root);
+        var most = 0.0;
+        for (final (arm, wrist, _) in plan) {
+          final d =
+              (wrist - at[arm.upper.name]!.getTranslation()).length /
+              (arm.l1 + arm.l2);
+          most = math.max(most, d);
+        }
+        return most;
+      }
+
+      const reach = 0.95;
+      if (far(0) <= reach) continue;
+      final down = far(10) < far(-10) ? 1.0 : -1.0;
+      var lo = 0.0, hi = 45.0 * down;
+      if (far(hi) > reach) {
+        lo = hi;
+      } else {
+        for (var k = 0; k < 24; k++) {
+          final m = (lo + hi) / 2;
+          if (far(m) > reach) {
+            lo = m;
+          } else {
+            hi = m;
+          }
+        }
+        lo = hi;
+      }
+      final q =
+          q0 * Quaternion.axisAngle(Vector3(1, 0, 0), lo * e * math.pi / 180)
+            ..normalize();
+      bend.values.setAll(i * 4, [q.x, q.y, q.z, q.w]);
+    }
+  }
+  for (var i = 0; i < count; i++) {
+    final t = left.cu.times[i];
+    final e = _eased(weight, t);
+    if (e <= 0) continue;
+    clip.apply(t);
+    w = _worlds(root);
+    for (final (arm, wrist, turn) in plan) {
+      final s = arm.sign;
+      // (on the way, the hand rises over the knee)
+      final lift = math.sin(math.pi * e) * 0.07 * size;
+      _placeBy(
+        arm,
+        i,
+        w,
+        wrist + Vector3(0, lift / math.max(e, 1e-3), 0),
+        turn,
+        byHead == null
+            ? Vector3(s * 0.8, 0.15, -0.5)
+            : Vector3(s * 0.95, 0.15, -0.2),
+        e,
+        clip: clip,
+        root: root,
+      );
+    }
+  }
+}
+
+/// Kneeling (seiza): the hips go up, key by key, as far as keeps the
+/// figure's own legs and feet (their skin, as the stage has it: thick
+/// legs, big shoes) out of the floor; on a figure without skin the moves'
+/// own grounding stands.
+void _kneelOnFloor(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  int count,
+) {
+  final hips = joints['hips'];
+  if (hips == null) return;
+  Channel? travel;
+  for (final c in clip.channels) {
+    if (c.target == hips && c.path == AnimPath.translation) travel = c;
+  }
+  if (travel == null) return;
+  const legs = {'lowerLegL', 'lowerLegR', 'footL', 'footR'};
+  // The legs' points: (skin, vertex) of the body and the trouser hems.
+  final points = <(Skin, int)>[];
+  for (final child in root.children) {
+    final skin = child.skin, mesh = child.mesh;
+    if (skin == null || mesh == null) continue;
+    if (child.name != 'skin:body' && child.name != 'skin:hem') continue;
+    final per = skin.jointIndices.length ~/ mesh.vertexCount;
+    for (var v = 0; v < mesh.vertexCount; v++) {
+      var best = 0;
+      for (var k = 1; k < per; k++) {
+        if (skin.weights[v * per + k] > skin.weights[v * per + best]) best = k;
+      }
+      final j = skin.joints[skin.jointIndices[v * per + best]].name;
+      if (!legs.contains(j)) continue;
+      if (j.startsWith('lowerLeg')) {
+        // (the leg itself and what is on it, not a coat's skirts round it)
+        Vector3 bind(String n) => -skin
+            .inverseBind[skin.joints.indexWhere((x) => x.name == n)]
+            .getTranslation();
+        final a = bind(j), b = bind('foot${j.substring(8)}');
+        final p = Vector3(
+          skin.bindPositions[v * 3],
+          skin.bindPositions[v * 3 + 1],
+          skin.bindPositions[v * 3 + 2],
+        );
+        final ab = b - a;
+        final u = ((p - a).dot(ab) / ab.length2).clamp(0.0, 1.0);
+        if ((p - (a + ab * u)).length > 0.4 * ab.length) continue;
+      }
+      points.add((skin, v));
+    }
+  }
+  if (points.isEmpty) return;
+  final was = {for (final e in joints.entries) e.key: e.value.rotation.clone()};
+  final at = hips.position.clone();
+  for (var i = 0; i < count && i < travel.times.length; i++) {
+    clip.apply(travel.times[i]);
+    final w = _worlds(root);
+    final mats = <Skin, List<Matrix4>>{};
+    var low = 0.0;
+    for (final (skin, v) in points) {
+      final m = mats[skin] ??= [
+        for (final (j, n) in skin.joints.indexed)
+          w[n.name]! * skin.inverseBind[j] as Matrix4,
+      ];
+      final per = skin.jointIndices.length * 3 ~/ skin.bindPositions.length;
+      final b = Vector3(
+        skin.bindPositions[v * 3],
+        skin.bindPositions[v * 3 + 1],
+        skin.bindPositions[v * 3 + 2],
+      );
+      var y = 0.0;
+      for (var k = 0; k < per; k++) {
+        final wt = skin.weights[v * per + k];
+        if (wt == 0) continue;
+        y += wt * m[skin.jointIndices[v * per + k]].transformed3(b.clone()).y;
+      }
+      low = math.min(low, y);
+    }
+    travel.values[i * 3 + 1] -= low;
+  }
+  for (final e in was.entries) {
+    joints[e.key]!.rotation = e.value;
+  }
+  hips.position = at;
 }

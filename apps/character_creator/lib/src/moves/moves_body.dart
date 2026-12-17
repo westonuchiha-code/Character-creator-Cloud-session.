@@ -34,16 +34,18 @@ const _ankleY = 0.105, _tip = 0.22, _heel = 0.07, _kneeY = 0.055;
 const _size = 0.865 / 0.95;
 const _rad = math.pi / 180;
 
-typedef _J = (double, double, double, double);
+typedef _Score = BodyScore;
 
-class _Score {
-  const _Score({this.s = const {}, this.j = const {}});
+/// A move's score: the tracks above (moves_manners.dart writes its own
+/// and plays them with [scoredMove]).
+class BodyScore {
+  const BodyScore({this.s = const {}, this.j = const {}});
 
   /// Tracks of one number: time, value, time, value...
   final Map<String, List<double>> s;
 
   /// Joint tracks: (time, x, y, z).
-  final Map<String, List<_J>> j;
+  final Map<String, List<(double, double, double, double)>> j;
 }
 
 Matrix4 _turn(double x, double y, double z) => Matrix4.rotationY(y * _rad)
@@ -138,6 +140,11 @@ _solve(Matrix4 pelvis, Vector3 hips, double side, _Foot f) {
 Move bodyMove(Move m) {
   final score = _scores[m.id];
   if (score == null) return m;
+  return scoredMove(m, score);
+}
+
+/// [m] (its id, label, length and loop) played from [score].
+Move scoredMove(Move m, BodyScore score) {
   final d = m.duration;
   EaseCurve curve(List<double> t, List<double> v) {
     if (m.loop && t.length > 1) {
