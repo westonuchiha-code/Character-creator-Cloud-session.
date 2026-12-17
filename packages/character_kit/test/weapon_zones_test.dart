@@ -24,6 +24,9 @@ void main() {
       final zones = weaponZones(d);
       for (final slot in weaponSlotsOf(t.kind)) {
         if (slot == WeaponSlot.extras || slot == WeaponSlot.boss) continue;
+        // A part a design leaves off ('none', e.g. a vape without a
+        // screen) has nothing to draw.
+        if (d.partAt(slot)?.id == 'none') continue;
         expect(
           zones.any((z) => z.slot == slot),
           isTrue,
