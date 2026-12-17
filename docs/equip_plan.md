@@ -279,6 +279,7 @@ Risks:
 - Q3 (2026-12-16): yes, items are made by ticking saved outfits.
 - APPROVED (2026-12-16) to build after the faces step; build step 6 (game engine check) dropped.
 - Armour (2026-12-17): armour is just another clothing type in the existing slots (a breastplate is a top, worn instead of a hoodie); no armour slots, never armour over other clothes (owner: "It's just another clothing type").
+- Armour slots (2026-12-17): a breastplate can take the layer a hoodie over a shirt takes (shirt under it works); shoulder armour can be an accessory. Many things are simply 'instead of' each other: only combinations a person would really wear must fit; the rest are listed clashes, never extra work.
 - Hood (2026-12-17): a hoodie under a jacket wears its hood OVER the jacket's collar (owner: "Over").
   Built: the four tops with a hood (`TopPart.hood`: both hoodies, the cropped
   hoodie, the windbreaker worn as a top) under any jacket but the clear one,
