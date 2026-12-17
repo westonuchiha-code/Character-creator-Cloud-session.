@@ -5,6 +5,10 @@ finishing every task. Nothing is started that is not on it until it is all finis
 (the goal: the suite can make everything a full-fledged JRPG needs; other directions after).
 Each job still gets the owner's yes.
 
+**SIDE PROJECTS (owner, 2026-12-17):** the owner may ask for a side project that is NOT added
+to the master list (e.g. fake vape advertisement posters). It's fine: the owner's own ask is
+its yes. The master-list rule only stops ME starting things off the list.
+
 **WHAT THIS IS, FOR GOOD (owner, 2026-12-16: "please don't make me explain this to you again"):**
 This repo is a SUITE OF TOOLS for making assets for MANY kinds of games (JRPG, racing,
 skating, action...): like a game creation engine without the game part. It is NOT a
