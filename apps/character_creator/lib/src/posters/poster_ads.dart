@@ -14,9 +14,11 @@ import 'poster_design.dart';
 import 'poster_layouts.dart';
 import 'poster_paint.dart';
 import 'poster_shoot.dart';
+import 'poster_spell.dart';
 import 'poster_type.dart';
 
 const _white = ui.Color(0xFFFFFFFF);
+const _black = ui.Color(0xFF000000);
 
 /// The title's font: the design's lettering, else [own].
 PixelFont _font(PosterArt a, String own) =>
@@ -72,6 +74,30 @@ const flavourColors = <String, int>{
   'lychee': 0xFFF6D6DA,
   'guava': 0xFFFF7A8A,
   'passion': 0xFFC83A8A,
+  // Spells (the magic-wand ads).
+  'fire': 0xFFFF5A1E,
+  'flame': 0xFFFF5A1E,
+  'ember': 0xFFFF7A2A,
+  'frost': 0xFF6ED0FF,
+  'snow': 0xFFE8FAFF,
+  'storm': 0xFFFFE04A,
+  'thunder': 0xFFFFE04A,
+  'bolt': 0xFFFFE04A,
+  'lightning': 0xFFFFE04A,
+  'tide': 0xFF2A7CF0,
+  'water': 0xFF2A7CF0,
+  'stone': 0xFFC89058,
+  'earth': 0xFFC89058,
+  'gale': 0xFF7CF0C0,
+  'wind': 0xFF7CF0C0,
+  'holy': 0xFFFFE89A,
+  'halo': 0xFFFFE89A,
+  'dark': 0xFF9A5AF0,
+  'hex': 0xFF9A5AF0,
+  'shadow': 0xFF6A3AB0,
+  'venom': 0xFF9CE030,
+  'poison': 0xFF9CE030,
+  'heal': 0xFF6CF09A,
 };
 
 /// The colour of the flavour [line] names (null: no flavour word in it).
@@ -279,6 +305,153 @@ void _badgeText(
   c.restore();
 }
 
+/// The brand in fat slanted letters from [top] down (at most two lines,
+/// fitted [width] wide), filled with a gradient through [fill] inside a
+/// white and a dark outline, a hard drop shade under it, the whole tilted
+/// a little. Returns where the next thing goes (y).
+double _loudTitle(
+  ui.Canvas c,
+  PosterArt a,
+  double top,
+  List<ui.Color> fill, {
+  List<double>? stops,
+  String own = 'arcade',
+  double width = 500,
+  double maxDot = 26,
+  double cx = 300,
+  double turn = -0.07,
+  double? maxHeight,
+}) {
+  final t = a.theme;
+  if (a.title.isEmpty) return top;
+  final dark = mix(t.deep, t.accent, 0.15);
+  var y = top;
+  final font = _font(a, own);
+  final style = TypeStyle(font, weight: 0.3, slant: 0.2, tracking: 0.6);
+  final lines = _balance(_titleCase(a), 2);
+  final one = fitWidth(
+    lines.join(' '),
+    style,
+    width,
+    aspect: 1.25,
+    maxDot: maxDot,
+  );
+  final rows = one.style.dotW >= maxDot * 0.46 || lines.length == 1
+      ? [one]
+      : [
+          for (final l in lines)
+            fitWidth(l, style, width, aspect: 1.25, maxDot: maxDot),
+        ];
+  var dot = rows.map((r) => r.style.dotW).reduce(math.min);
+  if (maxHeight != null) {
+    // (No taller than [maxHeight], its gaps counted.)
+    double tall(double d) => rows.fold(
+      0.0,
+      (s, r) =>
+          s + TypeRun(r.text, style.sized(d, d * 1.25)).inkHeight + d * 2.2,
+    );
+    final h = tall(dot);
+    if (h > maxHeight) dot *= maxHeight / h;
+  }
+  c.save();
+  c.translate(cx, 0);
+  c.rotate(turn);
+  c.translate(-cx, 0);
+  for (final r0 in rows) {
+    final r = TypeRun(r0.text, style.sized(dot, dot * 1.25));
+    final x = cx - r.width / 2;
+    final w = math.max(3.0, dot * 0.55);
+    // Hard drop shade, a dark outline, a white one, the fill.
+    for (var k = 0; k < 12; k++) {
+      final q = k / 12 * math.pi * 2;
+      r.paint(
+        c,
+        x + 9 + math.cos(q) * w * 2,
+        y + 11 + math.sin(q) * w * 2,
+        t.deep,
+      );
+    }
+    for (var k = 0; k < 12; k++) {
+      final q = k / 12 * math.pi * 2;
+      r.paint(c, x + math.cos(q) * w * 2, y + math.sin(q) * w * 2, dark);
+    }
+    for (var k = 0; k < 12; k++) {
+      final q = k / 12 * math.pi * 2;
+      r.paint(c, x + math.cos(q) * w, y + math.sin(q) * w, _white);
+    }
+    _gradientRun(
+      c,
+      r,
+      x,
+      y,
+      fill,
+      stops:
+          stops ??
+          [for (var i = 0; i < fill.length; i++) i / (fill.length - 1)],
+    );
+    y += r.inkHeight + dot * 2.2;
+  }
+  c.restore();
+  return y;
+}
+
+/// [text] on a tilted ribbon centred at ([cx], [cy]), its folded ends
+/// notched, in the theme's dark with a bright edge.
+void _ribbon(
+  ui.Canvas c,
+  PosterArt a,
+  String text,
+  double cy, {
+  double cx = 300,
+  double width = 400,
+  double turn = -0.07,
+}) {
+  final t = a.theme;
+  final tag = text.trim();
+  if (tag.isEmpty) return;
+  final run = fitWidth(
+    tag.toUpperCase(),
+    TypeStyle(PosterFonts.comic, weight: 0.06),
+    width,
+    aspect: 1.1,
+    maxDot: 4.4,
+  );
+  c.save();
+  c.translate(cx, cy);
+  c.rotate(turn);
+  final band = ui.Rect.fromCenter(
+    center: ui.Offset.zero,
+    width: run.width + 56,
+    height: run.inkHeight + 22,
+  );
+  // (The ribbon's folded ends, a notch cut in each.)
+  final e = band.width / 2;
+  for (final s in [-1.0, 1.0]) {
+    final p = ui.Path()
+      ..moveTo(s * (e - 12), band.top + 10)
+      ..lineTo(s * (e + 28), band.top + 10)
+      ..lineTo(s * (e + 14), band.center.dy + 5)
+      ..lineTo(s * (e + 28), band.bottom + 10)
+      ..lineTo(s * (e - 12), band.bottom + 10)
+      ..close();
+    c.drawPath(p, ui.Paint()..color = mix(t.deep, t.accent, 0.35));
+  }
+  c.drawRect(
+    band.shift(const ui.Offset(4, 5)),
+    ui.Paint()..color = t.deep.withValues(alpha: 0.4),
+  );
+  c.drawRect(band, ui.Paint()..color = t.deep);
+  c.drawRect(
+    band.deflate(3),
+    ui.Paint()
+      ..style = ui.PaintingStyle.stroke
+      ..strokeWidth = 1.5
+      ..color = t.pop.withValues(alpha: 0.7),
+  );
+  run.paint(c, -run.width / 2, -run.inkHeight / 2, _white);
+  c.restore();
+}
+
 // ---------------------------------------------------------------- splash
 
 /// The splash ad: a loud late-90s can-and-candy ad. Thick rays turn out
@@ -345,9 +518,34 @@ class AdSplash extends PosterPainter {
       _halftone(c, const ui.Offset(0, 900), t.deep, 380, a.seed);
       _halftone(c, const ui.Offset(600, 120), _white, 300, a.seed + 1);
     }
-    _splash(c, a);
-    _bolt(c, const ui.Offset(70, 330), 1, t);
-    _bolt(c, const ui.Offset(536, 410), -1, t);
+    final spell = a.spell;
+    if (spell == null) {
+      _splash(c, a);
+      _bolt(c, const ui.Offset(70, 330), 1, t);
+      _bolt(c, const ui.Offset(536, 410), -1, t);
+    } else {
+      // (With a spell: its impact bursts behind the product in place of
+      // the juice, sparkles flying off.)
+      drawSpellCut(
+        c,
+        spell.impact,
+        _mid.translate(0, 120),
+        360,
+        glow: spell.spell.glow,
+        glowAlpha: 0.8,
+      );
+      final rnd = math.Random(a.seed * 5 + 3);
+      for (var i = 0; i < 16; i++) {
+        final q = rnd.nextDouble() * math.pi * 2;
+        final d = 220 + rnd.nextDouble() * 120;
+        _sparkle(
+          c,
+          _mid + ui.Offset(math.cos(q) * d, math.sin(q) * d * 0.9),
+          6 + rnd.nextDouble() * 10,
+          (i.isEven ? spell.spell.core : _white).withValues(alpha: 0.9),
+        );
+      }
+    }
     if (a.products.isEmpty) return;
     final cut = a.products.first;
     // The product: big, on a tilt, a hard shade behind it and a white
@@ -386,7 +584,12 @@ class AdSplash extends PosterPainter {
             d.dx * math.cos(k) - d.dy * math.sin(k),
             d.dx * math.sin(k) + d.dy * math.cos(k),
           );
-      vapourWisp(c, p.translate(0, -6), 150, a.seed, side: 1);
+      if (spell == null) {
+        vapourWisp(c, p.translate(0, -6), 150, a.seed, side: 1);
+      } else {
+        // (The spell's cast streaming up from the mouthpiece.)
+        drawSpellCut(c, spell.cast, p, 70, turn: -1.25, glow: spell.spell.glow);
+      }
     }
   }
 
@@ -535,70 +738,14 @@ class AdSplash extends PosterPainter {
   void paintPoster(ui.Canvas c, PosterArt a, ui.Image shot) {
     final t = a.theme;
     drawPhoto(c, shot);
-    final dark = mix(t.deep, t.accent, 0.15);
     // The brand.
-    var y = 34.0;
-    if (a.title.isNotEmpty) {
-      final font = _font(a, 'arcade');
-      final style = TypeStyle(font, weight: 0.3, slant: 0.2, tracking: 0.6);
-      final lines = _balance(_titleCase(a), 2);
-      final one = fitWidth(
-        lines.join(' '),
-        style,
-        500,
-        aspect: 1.25,
-        maxDot: 26,
-      );
-      final rows = one.style.dotW >= 12 || lines.length == 1
-          ? [one]
-          : [
-              for (final l in lines)
-                fitWidth(l, style, 500, aspect: 1.25, maxDot: 26),
-            ];
-      final dot = rows.map((r) => r.style.dotW).reduce(math.min);
-      c.save();
-      c.translate(300, 0);
-      c.rotate(-0.07);
-      c.translate(-300, 0);
-      for (final r0 in rows) {
-        final r = TypeRun(r0.text, style.sized(dot, dot * 1.25));
-        final x = 300 - r.width / 2;
-        final w = math.max(3.0, dot * 0.55);
-        // Hard drop shade, a dark outline, a white one, the candy fill.
-        for (var k = 0; k < 12; k++) {
-          final q = k / 12 * math.pi * 2;
-          r.paint(
-            c,
-            x + 9 + math.cos(q) * w * 2,
-            y + 11 + math.sin(q) * w * 2,
-            t.deep,
-          );
-        }
-        for (var k = 0; k < 12; k++) {
-          final q = k / 12 * math.pi * 2;
-          r.paint(c, x + math.cos(q) * w * 2, y + math.sin(q) * w * 2, dark);
-        }
-        for (var k = 0; k < 12; k++) {
-          final q = k / 12 * math.pi * 2;
-          r.paint(c, x + math.cos(q) * w, y + math.sin(q) * w, _white);
-        }
-        _gradientRun(
-          c,
-          r,
-          x,
-          y,
-          [
-            mix(t.pop, _white, 0.55),
-            t.pop,
-            mix(t.accent, t.pop, 0.3),
-            t.accent,
-          ],
-          stops: [0, 0.38, 0.62, 1],
-        );
-        y += r.inkHeight + dot * 2.2;
-      }
-      c.restore();
-    }
+    var y = _loudTitle(
+      c,
+      a,
+      34,
+      [mix(t.pop, _white, 0.55), t.pop, mix(t.accent, t.pop, 0.3), t.accent],
+      stops: const [0, 0.38, 0.62, 1],
+    );
     // Its kana down the right edge.
     final kana = a.kana;
     if (kana.isNotEmpty && a.title.isNotEmpty) {
@@ -613,50 +760,7 @@ class AdSplash extends PosterPainter {
       }
     }
     // The slogan on a tilted ribbon.
-    final tag = a.design.tagline.trim();
-    if (tag.isNotEmpty) {
-      final run = fitWidth(
-        tag.toUpperCase(),
-        TypeStyle(PosterFonts.comic, weight: 0.06),
-        400,
-        aspect: 1.1,
-        maxDot: 4.4,
-      );
-      c.save();
-      c.translate(300, y + 26);
-      c.rotate(-0.07);
-      final band = ui.Rect.fromCenter(
-        center: ui.Offset.zero,
-        width: run.width + 56,
-        height: run.inkHeight + 22,
-      );
-      // (The ribbon's folded ends, a notch cut in each.)
-      final e = band.width / 2;
-      for (final s in [-1.0, 1.0]) {
-        final p = ui.Path()
-          ..moveTo(s * (e - 12), band.top + 10)
-          ..lineTo(s * (e + 28), band.top + 10)
-          ..lineTo(s * (e + 14), band.center.dy + 5)
-          ..lineTo(s * (e + 28), band.bottom + 10)
-          ..lineTo(s * (e - 12), band.bottom + 10)
-          ..close();
-        c.drawPath(p, ui.Paint()..color = mix(t.deep, t.accent, 0.35));
-      }
-      c.drawRect(
-        band.shift(const ui.Offset(4, 5)),
-        ui.Paint()..color = t.deep.withValues(alpha: 0.4),
-      );
-      c.drawRect(band, ui.Paint()..color = t.deep);
-      c.drawRect(
-        band.deflate(3),
-        ui.Paint()
-          ..style = ui.PaintingStyle.stroke
-          ..strokeWidth = 1.5
-          ..color = t.pop.withValues(alpha: 0.7),
-      );
-      run.paint(c, -run.width / 2, -run.inkHeight / 2, _white);
-      c.restore();
-    }
+    _ribbon(c, a, a.design.tagline, y + 26);
     // The badge.
     final badge = a.design.year.trim();
     if (badge.isNotEmpty) {
@@ -845,7 +949,15 @@ class AdStudio extends PosterPainter {
     // big cloud across.
     if (a.cast.isNotEmpty) {
       final fig = a.cast.first;
-      final r = placeAt(fig, const ui.Offset(215, 1210), 830, real: false);
+      // (Behind three or four products, stood higher and further in, so
+      // the face and the cloud clear their tops.)
+      final many = a.products.length >= 3;
+      final r = placeAt(
+        fig,
+        many ? const ui.Offset(255, 1080) : const ui.Offset(215, 1210),
+        830,
+        real: false,
+      );
       drawCut(c, fig, r, paint: tinted(t.accent, 0.08));
       final mouth = fig.marks['mouth'];
       if (mouth != null) {
@@ -853,7 +965,19 @@ class AdStudio extends PosterPainter {
           r.left + mouth.first.dx * r.width,
           r.top + mouth.first.dy * r.height,
         );
-        vapourCloud(c, m, 320, a.seed, side: 1, rise: 0.04);
+        final spell = a.spell;
+        if (spell == null) {
+          vapourCloud(c, m, 320, a.seed, side: 1, rise: 0.04);
+        } else {
+          // (The spell blown across, landing at the right.)
+          _blowSpell(
+            c,
+            spell,
+            m,
+            ui.Offset(math.min(m.dx + 300, 520), m.dy - 20),
+            impact: 1.2,
+          );
+        }
       }
     }
     // The counter: glossy, lit along its front edge.
@@ -936,7 +1060,10 @@ class AdStudio extends PosterPainter {
           h * 0.6,
           a.seed,
           side: -1,
-          shade: dark ? const ui.Color(0xFF8A8490) : const ui.Color(0xFFB8B2C0),
+          shade:
+              a.spell?.spell.glow ??
+              (dark ? const ui.Color(0xFF8A8490) : const ui.Color(0xFFB8B2C0)),
+          light: a.spell?.spell.core ?? _white,
           alpha: 0.8,
         );
       }
@@ -1115,5 +1242,751 @@ class AdStudio extends PosterPainter {
       sy += 13;
     }
     grain(c, posterRect, a.seed, amount: 0.4);
+  }
+}
+
+// ---------------------------------------------------------------- magic
+
+/// The glow a spell ad is lit by: the spell's, else the theme's accent.
+ui.Color _glowOf(PosterArt a) => a.spell?.spell.glow ?? a.theme.accent;
+
+/// The bright core of it (words, sparks).
+ui.Color _coreOf(PosterArt a) =>
+    a.spell?.spell.core ?? mix(a.theme.pop, _white, 0.6);
+
+/// Draws [cut] (a spell's frame) with its pivot at [at], [perMetre]
+/// poster units to the metre, turned [turn] round the pivot, mirrored
+/// when [flip] (a cast blown to the left), over a soft glow in [glow].
+/// Its pixels stay hard, as in the game.
+void drawSpellCut(
+  ui.Canvas c,
+  SpellCut cut,
+  ui.Offset at,
+  double perMetre, {
+  double turn = 0,
+  bool flip = false,
+  ui.Color? glow,
+  double glowAlpha = 0.6,
+}) {
+  final s = perMetre * cut.metres / cut.image.width;
+  final src = ui.Rect.fromLTWH(
+    0,
+    0,
+    cut.image.width.toDouble(),
+    cut.image.height.toDouble(),
+  );
+  c.save();
+  c.translate(at.dx, at.dy);
+  c.rotate(turn);
+  c.scale(flip ? -s : s, s);
+  c.translate(-cut.pivot.dx, -cut.pivot.dy);
+  if (glow != null) {
+    c.drawImageRect(
+      cut.image,
+      src,
+      src.inflate(24 / s),
+      ui.Paint()
+        ..colorFilter = ui.ColorFilter.mode(
+          glow.withValues(alpha: glowAlpha),
+          ui.BlendMode.srcIn,
+        )
+        ..imageFilter = ui.ImageFilter.blur(sigmaX: 14 / s, sigmaY: 14 / s)
+        ..blendMode = ui.BlendMode.plus,
+    );
+  }
+  c.drawImageRect(
+    cut.image,
+    src,
+    src,
+    ui.Paint()..filterQuality = ui.FilterQuality.none,
+  );
+  c.restore();
+}
+
+/// A spell's cast blown from [mouth] to [hit] and its impact blooming
+/// there ([impact] its size against the cast's), each over its glow.
+void _blowSpell(
+  ui.Canvas c,
+  SpellShot s,
+  ui.Offset mouth,
+  ui.Offset hit, {
+  double impact = 1.6,
+}) {
+  final d = hit - mouth;
+  final flip = d.dx < 0;
+  final turn = math.atan2(d.dy, d.dx) - (flip ? math.pi : 0);
+  final per = d.distance / ((s.spell.cast().reachMetres ?? 2.5) * 0.92);
+  drawSpellCut(
+    c,
+    s.cast,
+    mouth,
+    per,
+    turn: turn,
+    flip: flip,
+    glow: s.spell.glow,
+  );
+  drawSpellCut(
+    c,
+    s.impact,
+    hit,
+    per * impact,
+    flip: flip,
+    glow: s.spell.glow,
+    glowAlpha: 0.75,
+  );
+}
+
+/// Where [cut] lands, [h] tall, with its 'mouth' mark at [mouth] (else
+/// its feet at [foot]).
+(ui.Rect, ui.Offset?) _byMouth(
+  Cutout cut,
+  double h,
+  ui.Offset mouth,
+  ui.Offset foot,
+) {
+  final r = placeAt(cut, foot, h, real: false);
+  final m = cut.marks['mouth']?.first;
+  if (m == null) return (r, null);
+  final at = ui.Offset(r.left + m.dx * r.width, r.top + m.dy * r.height);
+  return (r.shift(mouth - at), mouth);
+}
+
+/// Little four-point sparkles at [o], [r] across.
+void _sparkle(ui.Canvas c, ui.Offset o, double r, ui.Color color) {
+  final p = ui.Path()
+    ..moveTo(o.dx, o.dy - r)
+    ..quadraticBezierTo(o.dx, o.dy, o.dx + r, o.dy)
+    ..quadraticBezierTo(o.dx, o.dy, o.dx, o.dy + r)
+    ..quadraticBezierTo(o.dx, o.dy, o.dx - r, o.dy)
+    ..quadraticBezierTo(o.dx, o.dy, o.dx, o.dy - r)
+    ..close();
+  c.drawPath(p, ui.Paint()..color = color);
+}
+
+/// A night sky in [r]: [glow] rising from the foot, stars.
+void _night(ui.Canvas c, ui.Rect r, PosterTheme t, ui.Color glow, int seed) {
+  vertical(
+    c,
+    r,
+    [mix(t.deep, glow, 0.28), mix(t.deep, glow, 0.08), t.deep],
+    [0, 0.55, 1],
+  );
+  final rnd = math.Random(seed * 13 + 7);
+  for (var i = 0; i < r.width * r.height / 2600; i++) {
+    final p = ui.Offset(
+      r.left + rnd.nextDouble() * r.width,
+      r.top + rnd.nextDouble() * r.height,
+    );
+    final k = rnd.nextDouble();
+    if (k > 0.93) {
+      _sparkle(c, p, 4 + k * 3, _white.withValues(alpha: 0.7));
+    } else {
+      c.drawCircle(
+        p,
+        0.8 + k * 1.2,
+        ui.Paint()..color = _white.withValues(alpha: 0.25 + k * 0.4),
+      );
+    }
+  }
+}
+
+/// A glowing cast circle on the ground at [o], [w] across: rings, a
+/// six-point star between them, ticks round the rim.
+void _castCircle(ui.Canvas c, ui.Offset o, double w, ui.Color glow) {
+  c.save();
+  c.translate(o.dx, o.dy);
+  c.scale(1, 0.28);
+  final r = w / 2;
+  c.drawCircle(
+    ui.Offset.zero,
+    r * 1.15,
+    ui.Paint()
+      ..color = glow.withValues(alpha: 0.35)
+      ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, r * 0.25),
+  );
+  final line = ui.Paint()
+    ..style = ui.PaintingStyle.stroke
+    ..color = mix(glow, _white, 0.45).withValues(alpha: 0.9)
+    ..strokeWidth = 3;
+  c.drawCircle(ui.Offset.zero, r, line);
+  c.drawCircle(ui.Offset.zero, r * 0.86, line..strokeWidth = 1.6);
+  c.drawCircle(ui.Offset.zero, r * 0.5, line);
+  for (final start in [0.0, math.pi / 3]) {
+    final p = ui.Path();
+    for (var i = 0; i < 3; i++) {
+      final q = start - math.pi / 2 + i * math.pi * 2 / 3;
+      final v = ui.Offset(math.cos(q) * r * 0.86, math.sin(q) * r * 0.86);
+      i == 0 ? p.moveTo(v.dx, v.dy) : p.lineTo(v.dx, v.dy);
+    }
+    c.drawPath(p..close(), line);
+  }
+  for (var i = 0; i < 36; i++) {
+    final q = i * math.pi * 2 / 36;
+    final u = ui.Offset(math.cos(q), math.sin(q));
+    c.drawLine(u * r * 0.88, u * r * (i.isEven ? 0.98 : 0.94), line);
+  }
+  c.restore();
+}
+
+/// The year / issue in a starburst at [o].
+void _burstBadge(
+  ui.Canvas c,
+  PosterArt a,
+  ui.Offset o, {
+  double r = 58,
+  ui.Color? fill,
+}) {
+  final badge = a.design.year.trim();
+  if (badge.isEmpty) return;
+  final t = a.theme;
+  final p = _burstPath(o, r, turn: a.seed * 0.1);
+  c.drawPath(
+    p.shift(const ui.Offset(5, 6)),
+    ui.Paint()..color = t.deep.withValues(alpha: 0.45),
+  );
+  c.drawPath(
+    p,
+    ui.Paint()
+      ..style = ui.PaintingStyle.stroke
+      ..strokeWidth = 5
+      ..strokeJoin = ui.StrokeJoin.round
+      ..color = t.deep,
+  );
+  c.drawPath(p, ui.Paint()..color = fill ?? mix(t.accent, t.paint, 0.4));
+  c.drawCircle(
+    o,
+    r * 0.7,
+    ui.Paint()
+      ..style = ui.PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..color = _white.withValues(alpha: 0.7),
+  );
+  _badgeText(c, badge, o, r * 1.12, _white, 0.18);
+}
+
+/// [text] in outlined capitals centred on [cx] from [y], fitted [w] wide:
+/// a spell's name or a caption. Returns its bottom.
+double _shout(
+  ui.Canvas c,
+  String text,
+  double cx,
+  double y,
+  double w,
+  ui.Color fill,
+  ui.Color edge, {
+  double maxDot = 5,
+  double turn = 0,
+}) {
+  final run = fitWidth(
+    text.toUpperCase(),
+    TypeStyle(PosterFonts.comic, weight: 0.12, tracking: 0.4),
+    w,
+    aspect: 1.15,
+    maxDot: maxDot,
+  );
+  final e = math.max(2.0, run.style.dotW * 0.7);
+  c.save();
+  c.translate(cx, y + run.inkHeight / 2);
+  c.rotate(turn);
+  outlined(
+    c,
+    run,
+    -run.width / 2,
+    -run.inkHeight / 2,
+    fill,
+    edge,
+    e,
+    shadow: ui.Offset(e * 1.2, e * 1.5),
+    shadowColor: edge.withValues(alpha: 0.6),
+  );
+  c.restore();
+  return y + run.inkHeight;
+}
+
+/// Small lines centred along the foot, their last line's bottom at
+/// [bottom].
+void _footPrint(
+  ui.Canvas c,
+  List<String> small,
+  ui.Color color, {
+  double bottom = 888,
+}) {
+  var sy = bottom - 13.0 * small.length;
+  for (final l in small) {
+    final r = fitWidth(l, _small(1.25), 540, maxDot: 1.25);
+    r.paint(c, 300 - r.width / 2, sy, color);
+    sy += 13;
+  }
+}
+
+/// The spell ad: a JRPG battle poster. A night sky lit by the spell's
+/// colour, stars; on the right someone stands on a glowing cast circle,
+/// the wand just away from the lips, blowing the spell (the real game
+/// effect, vfx_kit's cast) across the page to the left, where its impact
+/// blooms. Over the top the brand in fat letters filled with the spell's
+/// colours, the slogan on a ribbon; the spell's name (line 1) shouted
+/// under the impact; the wand on a card at the bottom left with the
+/// year / issue on a starburst; the kana down the right edge; small
+/// print (the other lines) along the foot.
+class AdSpell extends PosterPainter {
+  const AdSpell();
+
+  @override
+  LayoutPlan get plan => const LayoutPlan(
+    cast: [CastShot('standVape', ShotView(0.9, -0.05, fov: 24))],
+    products: [ShotView(0.45, -0.16, fov: 22)],
+  );
+
+  @override
+  ui.Rect get photo => posterRect;
+
+  static const _hit = ui.Offset(150, 440);
+  static const _mouth = ui.Offset(392, 392);
+
+  @override
+  void paintPhoto(ui.Canvas c, PosterArt a) {
+    final t = a.theme;
+    final glow = _glowOf(a);
+    if (a.picture != null) {
+      drawCover(c, a.picture!, posterRect);
+      c.drawRect(
+        posterRect,
+        ui.Paint()..color = t.deep.withValues(alpha: 0.45),
+      );
+    } else {
+      _night(c, posterRect, t, glow, a.seed);
+    }
+    // The light where the spell lands, and rays from it.
+    c.drawRect(
+      posterRect,
+      ui.Paint()
+        ..shader = ui.Gradient.radial(
+          _hit,
+          360,
+          [
+            glow.withValues(alpha: 0.55),
+            glow.withValues(alpha: 0.12),
+            glow.withValues(alpha: 0),
+          ],
+          [0, 0.5, 1],
+        ),
+    );
+    for (var i = 0; i < 18; i++) {
+      final a0 = i * math.pi * 2 / 18 + a.seed * 0.07;
+      final p = ui.Path()
+        ..moveTo(_hit.dx, _hit.dy)
+        ..lineTo(_hit.dx + math.cos(a0) * 900, _hit.dy + math.sin(a0) * 900)
+        ..lineTo(
+          _hit.dx + math.cos(a0 + 0.07) * 900,
+          _hit.dy + math.sin(a0 + 0.07) * 900,
+        )
+        ..close();
+      c.drawPath(
+        p,
+        ui.Paint()
+          ..shader = ui.Gradient.radial(_hit, 520, [
+            mix(glow, _white, 0.5).withValues(alpha: 0.22),
+            glow.withValues(alpha: 0),
+          ]),
+      );
+    }
+    // The ground.
+    vertical(c, const ui.Rect.fromLTRB(0, 800, 600, 900), [
+      t.deep.withValues(alpha: 0),
+      t.deep,
+    ]);
+    // The caster on a cast circle.
+    ui.Offset? mouth;
+    if (a.cast.isNotEmpty) {
+      final fig = a.cast.first;
+      const foot = ui.Offset(420, 872);
+      _castCircle(c, foot, 300, glow);
+      final (r, m) = _byMouth(fig, 600, _mouth, foot);
+      mouth = m;
+      // (Rim light in the spell's colour, then the figure.)
+      drawCut(
+        c,
+        fig,
+        r.shift(const ui.Offset(-3, 0)),
+        paint: flat(mix(glow, _white, 0.3).withValues(alpha: 0.9))
+          ..imageFilter = ui.ImageFilter.blur(sigmaX: 3, sigmaY: 3),
+      );
+      drawCut(c, fig, r, paint: tinted(glow, 0.12));
+    }
+    final s = a.spell;
+    if (s != null) _blowSpell(c, s, mouth ?? _mouth, _hit);
+  }
+
+  @override
+  void paintPoster(ui.Canvas c, PosterArt a, ui.Image shot) {
+    final t = a.theme;
+    final glow = _glowOf(a), core = _coreOf(a);
+    drawPhoto(c, shot);
+    var y = _loudTitle(
+      c,
+      a,
+      30,
+      [core, mix(glow, core, 0.35), glow, mix(glow, t.deep, 0.3)],
+      maxDot: 24,
+      maxHeight: 190,
+    );
+    _ribbon(c, a, a.design.tagline, y + 22, width: 380);
+    // The spell's name under where it lands.
+    final lines = a.lines;
+    if (lines.isNotEmpty) {
+      _shout(
+        c,
+        lines.first,
+        _hit.dx + 10,
+        _hit.dy + 140,
+        250,
+        core,
+        mix(glow, t.deep, 0.65),
+        maxDot: 4.6,
+        turn: -0.06,
+      );
+    }
+    // The wand on a card.
+    if (a.products.isNotEmpty) {
+      const card = ui.Rect.fromLTRB(36, 652, 216, 868);
+      c.save();
+      c.translate(card.center.dx, card.center.dy);
+      c.rotate(-0.06);
+      c.translate(-card.center.dx, -card.center.dy);
+      final rr = ui.RRect.fromRectAndRadius(card, const ui.Radius.circular(14));
+      c.drawRRect(
+        rr.shift(const ui.Offset(6, 8)),
+        ui.Paint()..color = _black.withValues(alpha: 0.4),
+      );
+      c.drawRRect(
+        rr,
+        ui.Paint()
+          ..shader = ui.Gradient.linear(card.topCenter, card.bottomCenter, [
+            mix(glow, t.deep, 0.55),
+            t.deep,
+          ]),
+      );
+      c.drawRRect(
+        rr.deflate(5),
+        ui.Paint()
+          ..style = ui.PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = mix(glow, _white, 0.4).withValues(alpha: 0.8),
+      );
+      final cut = a.products.first;
+      final r = fitIn(cut, card.deflate(26));
+      drawEdged(c, cut, r, width: 4);
+      c.restore();
+    }
+    _burstBadge(c, a, const ui.Offset(212, 660), r: 50);
+    // The kana down the right edge.
+    final kana = a.kana;
+    if (kana.isNotEmpty && a.title.isNotEmpty) {
+      var ky = y + 70;
+      for (final ch in kana.runes.take(12)) {
+        final r = TypeRun(
+          _upright(ch),
+          TypeStyle(PosterFonts.dialog, dotW: 2.2, weight: 0.2),
+        );
+        outlined(c, r, 570 - r.width / 2, ky, core, t.deep, 2);
+        ky += r.inkHeight + 6;
+      }
+    }
+    _footPrint(c, lines.skip(1).toList(), _white.withValues(alpha: 0.75));
+    grain(c, posterRect, a.seed, amount: 0.5);
+  }
+}
+
+/// The inhale / exhale ad: two panels like a comic. The brand loud across
+/// the top, the slogan on a ribbon. In the first panel a close-up: the
+/// wand at the lips, the magic drawn in, sparkles streaming round into
+/// the wand, line 1 in a caption box. In the second the same person blows
+/// it out as the spell (the game's cast) to where its impact blooms, line
+/// 2 in a caption box. The wand in a round window and the year / issue on
+/// a starburst between the panels; small print (the other lines) along
+/// the foot.
+class AdBreath extends PosterPainter {
+  const AdBreath();
+
+  @override
+  LayoutPlan get plan => const LayoutPlan(
+    cast: [
+      CastShot('drawVape', ShotView(0.9, -0.03, fov: 24)),
+      CastShot('standVape', ShotView(0.9, -0.05, fov: 24)),
+    ],
+    products: [ShotView(0.45, -0.16, fov: 22)],
+  );
+
+  @override
+  ui.Rect get photo => posterRect;
+
+  static const _top = ui.Rect.fromLTRB(24, 232, 576, 540);
+  static const _bottom = ui.Rect.fromLTRB(24, 558, 576, 862);
+
+  @override
+  void paintPhoto(ui.Canvas c, PosterArt a) {
+    final t = a.theme;
+    final glow = _glowOf(a), core = _coreOf(a);
+    if (a.picture != null) {
+      drawCover(c, a.picture!, posterRect);
+    } else {
+      vertical(c, posterRect, [t.top, t.bottom]);
+      _halftoneDots(c, const ui.Offset(560, 40), t.accent, 260);
+    }
+    // The first panel: breathing it in.
+    c.save();
+    c.clipRect(_top);
+    _night(c, _top, t, glow, a.seed);
+    final inhale = a.cast.isNotEmpty ? a.cast.first : null;
+    final lips = ui.Offset(_top.left + _top.width * 0.66, _top.top + 140);
+    var into = lips.translate(-120, 6);
+    if (inhale != null) {
+      final (r, m) = _byMouth(inhale, 1200, lips, _top.bottomCenter);
+      drawCut(c, inhale, r, paint: tinted(glow, 0.1));
+      if (m != null) into = m.translate(-0.1 * r.height, 0.015 * r.height);
+    }
+    _drawIn(c, a, into, glow, core);
+    c.restore();
+    // The second panel: blowing it out.
+    c.save();
+    c.clipRect(_bottom);
+    _night(c, _bottom, t, glow, a.seed + 3);
+    final mouth = ui.Offset(
+      _bottom.left + _bottom.width * 0.7,
+      _bottom.top + 120,
+    );
+    final hit = ui.Offset(_bottom.left + 120, _bottom.top + 150);
+    c.drawCircle(
+      hit,
+      240,
+      ui.Paint()
+        ..shader = ui.Gradient.radial(hit, 240, [
+          glow.withValues(alpha: 0.5),
+          glow.withValues(alpha: 0),
+        ]),
+    );
+    ui.Offset? m;
+    if (a.cast.length > 1) {
+      final fig = a.cast[1];
+      final (r, mm) = _byMouth(fig, 760, mouth, _bottom.bottomCenter);
+      m = mm;
+      drawCut(c, fig, r, paint: tinted(glow, 0.1));
+    }
+    final s = a.spell;
+    if (s != null) _blowSpell(c, s, m ?? mouth, hit, impact: 1.5);
+    c.restore();
+  }
+
+  /// Dots shrinking away from [o].
+  void _halftoneDots(ui.Canvas c, ui.Offset o, ui.Color color, double reach) {
+    const step = 14.0;
+    final paint = ui.Paint()..color = color.withValues(alpha: 0.28);
+    for (var y = -reach; y <= reach; y += step) {
+      for (var x = -reach; x <= reach; x += step) {
+        final p = o.translate(x, y);
+        final d = (p - o).distance / reach;
+        if (d >= 1) continue;
+        c.drawCircle(p, (1 - d) * step * 0.42, paint);
+      }
+    }
+  }
+
+  /// The magic drawn in: streams of sparkles curling round from the
+  /// panel's far side into [into] (the wand), smaller and brighter as
+  /// they near it, and a glow where they meet.
+  void _drawIn(
+    ui.Canvas c,
+    PosterArt a,
+    ui.Offset into,
+    ui.Color glow,
+    ui.Color core,
+  ) {
+    final rnd = math.Random(a.seed * 3 + 1);
+    c.drawCircle(
+      into,
+      90,
+      ui.Paint()
+        ..shader = ui.Gradient.radial(
+          into,
+          90,
+          [
+            core.withValues(alpha: 0.8),
+            glow.withValues(alpha: 0.35),
+            glow.withValues(alpha: 0),
+          ],
+          [0, 0.35, 1],
+        ),
+    );
+    for (var k = 0; k < 7; k++) {
+      // Each stream starts out at the left and spirals in.
+      final a0 = math.pi * (0.55 + k * 0.13) + rnd.nextDouble() * 0.1;
+      final r0 = 300 + rnd.nextDouble() * 120;
+      final swirl = 1.1 + rnd.nextDouble() * 0.5;
+      final pts = <ui.Offset>[];
+      for (var i = 0; i <= 40; i++) {
+        final f = i / 40;
+        final ang = a0 + swirl * f;
+        final rad = r0 * (1 - f) * (1 - f * 0.15);
+        pts.add(
+          into + ui.Offset(math.cos(ang) * rad, math.sin(ang) * rad * 0.55),
+        );
+      }
+      final path = ui.Path()..moveTo(pts.first.dx, pts.first.dy);
+      for (final p in pts.skip(1)) {
+        path.lineTo(p.dx, p.dy);
+      }
+      c.drawPath(
+        path,
+        ui.Paint()
+          ..style = ui.PaintingStyle.stroke
+          ..strokeWidth = 7
+          ..strokeCap = ui.StrokeCap.round
+          ..color = glow.withValues(alpha: 0.28)
+          ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 5),
+      );
+      c.drawPath(
+        path,
+        ui.Paint()
+          ..style = ui.PaintingStyle.stroke
+          ..strokeWidth = 1.6
+          ..color = core.withValues(alpha: 0.55),
+      );
+      for (var i = 2; i < 40; i += 3 + rnd.nextInt(3)) {
+        final f = i / 40;
+        final size = 9 * (1 - f) + 2.5;
+        _sparkle(
+          c,
+          pts[i],
+          size,
+          (i.isEven ? core : mix(glow, _white, 0.4)).withValues(
+            alpha: 0.6 + f * 0.4,
+          ),
+        );
+      }
+    }
+  }
+
+  /// A comic caption box with [text] in it, its corner at [at] ([right]:
+  /// its right edge there).
+  void _caption(
+    ui.Canvas c,
+    PosterArt a,
+    String text,
+    ui.Offset at, {
+    bool right = false,
+  }) {
+    final t = a.theme;
+    final run = fitWidth(
+      text.toUpperCase(),
+      TypeStyle(PosterFonts.comic, weight: 0.1, tracking: 0.4),
+      300,
+      aspect: 1.15,
+      maxDot: 3.2,
+    );
+    final w = run.width + 28, h = run.inkHeight + 22;
+    final box = ui.Rect.fromLTWH(right ? at.dx - w : at.dx, at.dy, w, h);
+    c.drawRect(
+      box.shift(const ui.Offset(4, 5)),
+      ui.Paint()..color = _black.withValues(alpha: 0.45),
+    );
+    c.drawRect(box, ui.Paint()..color = t.paper);
+    c.drawRect(
+      box,
+      ui.Paint()
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..color = t.deep,
+    );
+    run.paint(c, box.left + 14, box.top + 11, t.deep);
+  }
+
+  @override
+  void paintPoster(ui.Canvas c, PosterArt a, ui.Image shot) {
+    final t = a.theme;
+    final glow = _glowOf(a);
+    drawPhoto(c, shot);
+    final y = _loudTitle(
+      c,
+      a,
+      24,
+      [mix(t.pop, _white, 0.5), t.pop, t.accent, mix(t.accent, t.deep, 0.3)],
+      own: 'comic',
+      maxDot: 20,
+      maxHeight: 150,
+    );
+    _ribbon(c, a, a.design.tagline, math.min(y + 18, 200), width: 380);
+    // The panels' frames.
+    for (final p in [_top, _bottom]) {
+      c.drawRect(
+        p.inflate(2),
+        ui.Paint()
+          ..style = ui.PaintingStyle.stroke
+          ..strokeWidth = 6
+          ..color = _white,
+      );
+      c.drawRect(
+        p.inflate(5),
+        ui.Paint()
+          ..style = ui.PaintingStyle.stroke
+          ..strokeWidth = 2.5
+          ..color = t.deep,
+      );
+    }
+    final lines = a.lines;
+    if (lines.isNotEmpty) {
+      _caption(c, a, lines[0], _top.topLeft.translate(14, 14));
+    }
+    if (lines.length > 1) {
+      _caption(
+        c,
+        a,
+        lines[1],
+        _bottom.bottomRight.translate(-14, -54),
+        right: true,
+      );
+    }
+    // The wand in a round window between the panels.
+    if (a.products.isNotEmpty) {
+      final o = ui.Offset(_top.left + 70, (_top.bottom + _bottom.top) / 2);
+      c.drawCircle(
+        o.translate(4, 5),
+        64,
+        ui.Paint()..color = _black.withValues(alpha: 0.4),
+      );
+      c.drawCircle(o, 64, ui.Paint()..color = t.deep);
+      c.drawCircle(
+        o,
+        64,
+        ui.Paint()
+          ..shader = ui.Gradient.radial(o, 64, [
+            mix(glow, _white, 0.2).withValues(alpha: 0.65),
+            glow.withValues(alpha: 0.1),
+          ]),
+      );
+      c.drawCircle(
+        o,
+        64,
+        ui.Paint()
+          ..style = ui.PaintingStyle.stroke
+          ..strokeWidth = 5
+          ..color = _white,
+      );
+      final cut = a.products.first;
+      drawEdged(
+        c,
+        cut,
+        fitIn(cut, ui.Rect.fromCenter(center: o, width: 96, height: 100)),
+        width: 3,
+      );
+    }
+    _burstBadge(
+      c,
+      a,
+      ui.Offset(_top.right - 54, (_top.bottom + _bottom.top) / 2),
+      r: 52,
+      fill: mix(glow, t.deep, 0.25),
+    );
+    _footPrint(c, lines.skip(2).toList(), mix(t.ink, t.top, 0.15));
+    grain(c, posterRect, a.seed, amount: 0.5);
   }
 }

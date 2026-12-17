@@ -13,6 +13,7 @@ import 'poster_ads.dart';
 import 'poster_design.dart';
 import 'poster_paint.dart';
 import 'poster_shoot.dart';
+import 'poster_spell.dart';
 import 'poster_type.dart';
 
 /// What a layout is painted from: the design, its colours and the shots.
@@ -24,6 +25,7 @@ class PosterArt {
     this.rider,
     this.picture,
     this.products = const [],
+    this.spell,
   }) : theme = posterTheme(design.theme);
 
   final PosterDesign design;
@@ -38,6 +40,9 @@ class PosterArt {
 
   /// The products (vape wands), as [LayoutPlan.products] asked.
   final List<Cutout> products;
+
+  /// The spell's pictures (an ad with a spell chosen).
+  final SpellShot? spell;
 
   /// A Locker picture or a backdrop, laid where the layout's own ground
   /// would be.
@@ -122,6 +127,8 @@ PosterPainter painterFor(PosterLayout l) => switch (l) {
   PosterLayout.kraftGig => const KraftGig(),
   PosterLayout.adSplash => const AdSplash(),
   PosterLayout.adStudio => const AdStudio(),
+  PosterLayout.adSpell => const AdSpell(),
+  PosterLayout.adBreath => const AdBreath(),
 };
 
 const _white = ui.Color(0xFFFFFFFF);

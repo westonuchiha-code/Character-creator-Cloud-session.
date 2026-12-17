@@ -101,6 +101,21 @@ enum PosterLayout {
     cast: 1,
     optionalCast: true,
     products: 4,
+  ),
+  adSpell(
+    'Ad: spell',
+    'A magic-wand ad: someone draws on the wand and blows a spell across '
+        'the page into where it lands, the brand loud over a night glow, the '
+        'wand on a card.',
+    cast: 1,
+    products: 1,
+  ),
+  adBreath(
+    'Ad: inhale / exhale',
+    'Two panels: the magic breathed in through the wand, then blown out as '
+        'a spell; the brand across the top, a caption on each panel.',
+    cast: 1,
+    products: 1,
   );
 
   const PosterLayout(
@@ -335,6 +350,7 @@ class PosterDesign {
     this.themeCar = true,
     this.products = const [],
     this.lettering = '',
+    this.spell = '',
   });
 
   final PosterLayout layout;
@@ -372,6 +388,10 @@ class PosterDesign {
   /// The title's font (a [posterLetterings] id; '': the layout's own).
   final String lettering;
 
+  /// The spell an ad shows (a poster_spell.dart id: fire, ice...; '':
+  /// none): the real game effect, blown from the wand.
+  final String spell;
+
   /// The products shown: as chosen (at most the layout's), else one
   /// [posterDefaultProduct].
   List<WeaponDesign> get shownProducts {
@@ -408,6 +428,7 @@ class PosterDesign {
     bool? themeCar,
     List<WeaponDesign>? products,
     String? lettering,
+    String? spell,
   }) => PosterDesign(
     layout: layout ?? this.layout,
     theme: theme ?? this.theme,
@@ -425,6 +446,7 @@ class PosterDesign {
     themeCar: themeCar ?? this.themeCar,
     products: products ?? this.products,
     lettering: lettering ?? this.lettering,
+    spell: spell ?? this.spell,
   );
 
   static const kind = 'poster';
@@ -447,6 +469,7 @@ class PosterDesign {
     'themeCar': themeCar,
     if (products.isNotEmpty) 'products': [for (final p in products) p.toJson()],
     if (lettering.isNotEmpty) 'lettering': lettering,
+    if (spell.isNotEmpty) 'spell': spell,
   };
 
   static PosterDesign fromJson(Object? j) {
@@ -475,6 +498,7 @@ class PosterDesign {
           ?WeaponDesign.fromJson(p),
       ],
       lettering: s('lettering'),
+      spell: s('spell'),
     );
   }
 }

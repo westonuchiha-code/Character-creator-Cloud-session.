@@ -1050,7 +1050,10 @@ stepped with Back and Next.
 - **Layout**: Big title over a vehicle, Film poster, Photo card, City-pop
   print, Car magazine, Band photo, Square photo, Gig flyer, Cut-out burst,
   Painted duo, Walk-out, Skate magazine, One-colour gig, Ad: splash, Ad:
-  studio.
+  studio, Ad: spell, Ad: inhale / exhale.
+- **Ready-made** (the first row): the twelve example ads (below). Pick
+  one and the whole poster is set to it; change anything and save it like
+  any poster.
 - **Colours**: a theme (Red and white, Orange and blue, Blue, Green, Pink and
   purple, Gold and brown, Lime and black, Ice and violet, Black and gold,
   Pastel milk).
@@ -1067,7 +1070,8 @@ Every word on a poster is one you typed.
 
 #### Ads (made-up brands)
 
-The two **Ad** layouts sell a product: a vape wand from the Weapon Creator.
+The four **Ad** layouts sell a product: a vape wand from the Weapon
+Creator, as a vape or as a magic wand.
 
 - **Ad: splash**: a loud late-'90s ad. The wand big and tilted over rays
   and a juice splash, the brand in fat outlined letters with a candy
@@ -1076,24 +1080,49 @@ The two **Ad** layouts sell a product: a vape wand from the Weapon Creator.
   shiny counter under a spotlight, each with its flavour under it, the
   brand spaced wide. **Who** can be someone vaping behind the counter
   (they hold the first wand and blow a cloud), or **Nobody**.
+- **Ad: spell**: a battle poster. Someone on a glowing cast circle blows
+  a spell from the wand across a night sky to where it lands; the brand
+  in fat letters in the spell's colours, the slogan on a ribbon, the
+  spell's name under where it lands, the wand on a card with the badge.
+- **Ad: inhale / exhale**: two panels like a comic. Top: a close-up, the
+  wand at the lips, the magic streaming in. Bottom: the same person
+  blowing it out as the spell. A caption on each panel, the wand in a
+  round window, the badge between the panels.
 
 What the rows mean on an ad:
 
 - **Title**: the brand. **Tagline**: the slogan. **Year / issue**: the
   badge ("New", a price).
-- **Lines**: the flavours (splash: lines 1-4 on pills; studio: one line
-  for each wand). The lines after those are small print along the foot.
-  A flavour's dot or chip takes the colour of a flavour word in it
-  (Lime is lime green, Grape is purple, Cherry is red...).
+- **Lines**: splash: lines 1-4 are flavours (or spells) on pills;
+  studio: one line for each wand; spell: line 1 is the spell's name;
+  inhale / exhale: line 1 is the top caption, line 2 the bottom one. The
+  lines after those are small print along the foot. A flavour's dot or
+  chip takes the colour of a flavour or spell word in it (Lime is lime
+  green, Grape is purple, Fire is orange, Frost is ice blue...).
 - **Lettering**: the brand's font (Arcade, Comic, Blackletter,
   Handwriting, Terminal, Dialog). Blackletter and Handwriting keep the
   brand's capitals as typed.
+- **Spell**: None, Fire, Ice, Lightning, Water, Earth, Wind, Holy, Dark,
+  Poison or Heal: the real vape spell from the Effects library (its cast
+  and where it lands). Spell and inhale / exhale blow it from the mouth;
+  splash bursts it behind the wand with its cast rising from the
+  mouthpiece; studio has the person behind the counter blow it (with
+  nobody there, the wisp takes the spell's colours).
+- **Pose** (ads): Blowing a cloud or Drawing in (the vape poses) come
+  first. Inhale / exhale shows the one person twice: drawing in at the top
+  in the pose picked, blowing below.
 - **Product** (studio: **Product 1-4**): any built-in vape wand in any of
   its colourways, or one you saved. Product 2-4 can be **None**.
 
-Six example ads (Zappo, Velvet Haze, Polar Circuit, Fruitwave Carts,
-Tapioca Cloud, Boneyard) are made by
-`flutter test tool/vape_ad_sheet_test.dart` (MODE=<brand> for one).
+The twelve ready-made ads (**Ready-made** row): the vape ads Zappo,
+Velvet Haze, Polar Circuit, Fruitwave Carts, Tapioca Cloud, Boneyard,
+and the magic-wand ads Dragon Draw (fire), Volt Puff (lightning),
+Hexhale (dark), Frostbite (ice), Mana Mist (water) and Halo Puff (holy).
+To export one again: Poster maker, Ready-made, pick it, Save poster (the
+Asset Locker's Pictures). They are kept in
+`lib/src/posters/poster_presets.dart`; `flutter test
+tool/vape_ad_sheet_test.dart` and `tool/magic_ad_sheet_test.dart` make
+them all as PNGs (MODE=<id> for one).
 
 ---
 

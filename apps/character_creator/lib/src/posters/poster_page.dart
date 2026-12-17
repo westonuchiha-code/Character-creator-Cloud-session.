@@ -3,6 +3,7 @@
 // colour theme, a film or signal look and the words; the poster is
 // previewed as it changes and saved to the Asset Locker's Pictures.
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -21,8 +22,10 @@ import '../text_entry.dart';
 import '../theme.dart';
 import 'poster_design.dart';
 import 'poster_layouts.dart';
+import 'poster_presets.dart';
 import 'poster_render.dart';
 import 'poster_shoot.dart';
+import 'poster_spell.dart';
 
 /// A character a poster can show: its ref, its name, its design.
 typedef PosterWho = (String ref, String label, CharacterDesign design);
@@ -57,7 +60,8 @@ List<(String, String, CarDesign)> posterCarChoices(List<CarDesign> saved) => [
 /// The poses a layout starts its cast in.
 PosterDesign withLayout(PosterDesign d, PosterLayout l) {
   final plan = painterFor(l).plan;
-  final shots = [...plan.cast, ?plan.rider];
+  // (Shots past the layout's own cast repeat its first: not slots.)
+  final shots = [...plan.cast.take(l.cast), ?plan.rider];
   final refs = [for (final c in d.cast) c.ref];
   // (A layout whose cast may be nobody starts with nobody.)
   final fill = l.optionalCast
@@ -155,6 +159,9 @@ class PosterPageState extends State<PosterPage> {
   ui.Image? _shown;
   ui.Image? _picture;
   bool _busy = false, _dirty = false, _saving = false;
+
+  /// The ready-made ad last picked (-1: none).
+  int _preset = -1;
   final _models = PosterModels();
 
   late final List<PosterWho> _who = posterCharacters(
@@ -385,14 +392,28 @@ class PosterPageState extends State<PosterPage> {
     return list[((i < 0 ? 0 : i) + step + n) % n];
   }
 
+  /// The poses a layout's cast can take: with a wand in hand (an ad),
+  /// the vape poses first.
+  List<(String, String)> _poses(PosterLayout l) => [
+    if (l.products > 0) ...posterVapePoses,
+    for (final p in portraitPoses) (p.id, p.label),
+  ];
+
   List<Widget> _controls() {
     final d = design;
     final l = d.layout;
     final plan = painterFor(l).plan;
-    final slots = plan.cast.length + (plan.rider == null ? 0 : 1);
+    final slots =
+        math.min(plan.cast.length, l.cast) + (plan.rider == null ? 0 : 1);
     final looks = ['', for (final e in posterLooks()) e.id];
     final backdrops = ['', for (final b in Backdrop.values) b.name];
+    final presets = posterPresets;
     return [
+      _step('Ready-made', _preset < 0 ? 'Pick one' : presets[_preset].$1, (s) {
+        _preset = (_preset + s + presets.length) % presets.length;
+        if (_preset < 0) _preset = 0;
+        set(presets[_preset].$2);
+      }),
       _step('Layout', l.label, (s) {
         set(withLayout(d, _cycle(PosterLayout.values, l, s)));
       }),
@@ -466,6 +487,19 @@ class PosterPageState extends State<PosterPage> {
             ),
           ),
         ),
+        _step(
+          'Spell',
+          posterSpell(d.spell)?.label ?? 'None',
+          (s) => set(
+            d.copyWith(
+              spell: _cycle(
+                ['', for (final p in posterSpells) p.id],
+                d.spell,
+                s,
+              ),
+            ),
+          ),
+        ),
         for (var i = 0; i < l.products; i++)
           if (i <= d.shownProducts.length)
             _step(
@@ -500,14 +534,14 @@ class PosterPageState extends State<PosterPage> {
         if (!d.cast[i].isNobody)
           _step(
             'Pose',
-            portraitPoses
+            _poses(l)
                 .firstWhere(
-                  (p) => p.id == d.cast[i].pose,
-                  orElse: () => portraitPoses.first,
+                  (p) => p.$1 == d.cast[i].pose,
+                  orElse: () => _poses(l).first,
                 )
-                .label,
+                .$2,
             (s) {
-              final ids = [for (final p in portraitPoses) p.id];
+              final ids = [for (final p in _poses(l)) p.$1];
               final cast = [...d.cast];
               cast[i] = PosterCast(cast[i].ref, _cycle(ids, cast[i].pose, s));
               set(d.copyWith(cast: cast));

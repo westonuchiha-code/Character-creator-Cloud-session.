@@ -8,8 +8,10 @@ import 'package:character_creator/src/posters/poster_ads.dart'
     show flavourColor;
 import 'package:character_creator/src/posters/poster_design.dart';
 import 'package:character_creator/src/posters/poster_page.dart';
+import 'package:character_creator/src/posters/poster_presets.dart';
 import 'package:character_creator/src/posters/poster_render.dart';
 import 'package:character_creator/src/posters/poster_shoot.dart';
+import 'package:character_creator/src/posters/poster_spell.dart';
 import 'package:character_creator/src/posters/poster_type.dart';
 import 'package:character_creator/src/theme.dart';
 import 'package:character_kit/facet.dart';
@@ -86,6 +88,7 @@ void main() {
     const d = PosterDesign(
       layout: PosterLayout.adStudio,
       lettering: 'comic',
+      spell: 'fire',
       products: [WeaponDesign('rayGun', 'candy'), WeaponDesign('pebble')],
       cast: [PosterCast(PosterCast.nobody, 'standVape')],
     );
@@ -159,6 +162,71 @@ void main() {
       all.dispose();
     }
   }, timeout: const Timeout(Duration(minutes: 3)));
+
+  // Every spell is shot (its cast and its impact drawn), and shows in
+  // every ad layout; the inhale / exhale ad shows one person twice.
+  test('every spell is drawn in every ad layout', () async {
+    expect(posterSpell(''), isNull);
+    for (final s in posterSpells) {
+      final shot = (await shootSpell(s.id, size: 128))!;
+      expect(shot.cast.image.width, greaterThan(8), reason: s.id);
+      expect(shot.impact.image.width, greaterThan(8), reason: s.id);
+      shot.dispose();
+    }
+    final breath = withLayout(const PosterDesign(), PosterLayout.adBreath);
+    expect(breath.cast.length, 1, reason: 'one Who: shown twice');
+    for (final l in PosterLayout.values.where((l) => l.products > 0)) {
+      final base = PosterDesign(
+        layout: l,
+        title: 'Hexhale',
+        cast: const [PosterCast('Juno', 'standVape')],
+      );
+      final plain = await renderPoster(
+        base,
+        _sources,
+        models,
+        width: 120,
+        inline: true,
+      );
+      final bytes = (await plain.toByteData())!.buffer.asUint8List();
+      plain.dispose();
+      for (final id in ['fire', 'dark']) {
+        final img = await renderPoster(
+          base.copyWith(spell: id),
+          _sources,
+          models,
+          width: 120,
+          inline: true,
+        );
+        expect(
+          (await img.toByteData())!.buffer.asUint8List(),
+          isNot(equals(bytes)),
+          reason: '${l.name}: the $id spell is drawn',
+        );
+        img.dispose();
+      }
+    }
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
+  // The twelve ready-made ads: each keeps through JSON, shows a product
+  // and only names people the poster maker offers.
+  test('the ready-made ads are all there', () {
+    expect(posterPresets.length, 12);
+    expect({for (final p in posterPresets) p.$1}.length, 12);
+    final who = {
+      for (final d in [...facetBaseDesigns, ...castDesigns]) d.name,
+    };
+    for (final (name, d) in posterPresets) {
+      // (Wand options left at their default are dropped on reading.)
+      final once = PosterDesign.fromJson(d.toJson());
+      expect(PosterDesign.fromJson(once.toJson()).toJson(), once.toJson());
+      expect(once.shownProducts.length, d.shownProducts.length);
+      expect(d.layout.products, greaterThan(0), reason: name);
+      for (final c in d.cast) {
+        expect(who.contains(c.ref), isTrue, reason: '$name: ${c.ref}');
+      }
+    }
+  });
 
   test('switching layout puts its cast in its own poses', () {
     final d = withLayout(const PosterDesign(), PosterLayout.paintedDuo);

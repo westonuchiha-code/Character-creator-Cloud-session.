@@ -299,15 +299,24 @@ Future<Cutout> shootCharacter(
 /// whole body, then a move and time laid over the upper body only.
 /// 'walkVape': a stride, the right hand at the lips mid-draw (the vape
 /// draw's arm, solved to the lips on every body). 'asleep': lying on its
-/// side, dozed off. 'proneRead': lying on the stomach across a bed,
-/// propped on the elbows, the head up to the camera, the knees bent and
-/// the feet up behind, the right hand raised by the face.
+/// side, dozed off. 'drawVape': standing, drawing on the wand (its
+/// mouthpiece at the lips, breathing in). 'proneRead': lying on the
+/// stomach across a bed, propped on the elbows, the head up to the
+/// camera, the knees bent and the feet up behind, the right hand raised
+/// by the face.
 const posterPoses = <String, (String, double, String, double)>{
   'walkVape': ('walk', 0, 'vapeCast', 1.5),
   'standVape': ('idle', 0, 'vapeCast', 1.5),
+  'drawVape': ('idle', 0, 'vapeCast', 1.0),
   'asleep': ('sleep', 0, 'sleep', 0),
   'proneRead': ('proneRead', 0, '', 0),
 };
+
+/// The vape poses an ad's cast can take (id, label).
+const posterVapePoses = [
+  ('standVape', 'Blowing a cloud (vape)'),
+  ('drawVape', 'Drawing in (vape)'),
+];
 
 /// Moves only posters hold (by id), keyed as posed.
 final _posterMoves = <String, Move>{

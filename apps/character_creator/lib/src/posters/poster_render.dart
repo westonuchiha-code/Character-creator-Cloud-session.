@@ -13,6 +13,7 @@ import 'poster_design.dart';
 import 'poster_layouts.dart';
 import 'poster_paint.dart';
 import 'poster_shoot.dart';
+import 'poster_spell.dart';
 
 /// Portrait posters: two units tall for every three... (2:3).
 const posterAspect = posterH / posterW;
@@ -82,9 +83,13 @@ Future<ui.Image> renderPoster(
   try {
     final products = d.shownProducts;
     final cast = <Cutout>[];
-    for (var i = 0; i < plan.cast.length && i < d.cast.length; i++) {
-      final c = d.cast[i];
-      if (c.isNobody) continue;
+    for (var i = 0; i < plan.cast.length && d.cast.isNotEmpty; i++) {
+      // (Shots past the layout's own cast are the first one again, in
+      // the plan's pose: the inhale / exhale panels.)
+      final c = i < d.layout.cast
+          ? (i < d.cast.length ? d.cast[i] : null)
+          : PosterCast(d.cast.first.ref, plan.cast[i].pose);
+      if (c == null || c.isNobody) continue;
       var who = s.character(c.ref);
       // (In an ad, whoever is on it holds the first product.)
       if (products.isNotEmpty) {
@@ -126,6 +131,8 @@ Future<ui.Image> renderPoster(
     for (final c in [...cast, ...cars, ?rider, ...shots]) {
       owned.add(c.image);
     }
+    final spell = products.isEmpty ? null : await shootSpell(d.spell);
+    if (spell != null) owned.addAll([spell.cast.image, spell.impact.image]);
     var picture = s.picture;
     final photo = painter.photo;
     if (picture == null && d.backdrop.isNotEmpty) {
@@ -143,6 +150,7 @@ Future<ui.Image> renderPoster(
       rider: rider,
       picture: picture,
       products: shots,
+      spell: spell,
     );
     // The photo, then its look.
     final pw = (photo.width * k).round(), ph = (photo.height * k).round();
