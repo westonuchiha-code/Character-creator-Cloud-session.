@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-17: Owner said push: pushed 14 commits (3e9ce3c..ad25a19), fast-forward, checklist clean.
 - 2026-12-17: PC session replied: main Character Creator work is in this cloud session for now; the PC catches up from the repo.
 - 2026-12-17: Owner yes: flatten tall hair under the car roof when it does not fit; movie agent doing it, then Coast Road v4. Sent the PC session (Hello) a summary of recent cloud work at the owner's request (owner allowed cross-session messages).
 - 2026-12-17: f6c4336 car_kit seats count hair height (test over every car x seat x frame x 5 hairs). Very tall spikes/mohawks still poke through even with seat fully down/back (Volt, Cola, Doc in movie cars); they are now "turned down". Asked owner: flatten hair under the roof (character_kit) or accept. Coast Road v4 waits on drape commit.
