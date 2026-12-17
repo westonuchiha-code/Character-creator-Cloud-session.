@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-17: Climb clothes: rope climb coat/skirt now drape over the knee; wall climb still tears (drape points unlinked, coat mesh coarse). Drape patching stopped; linked cloth + finer garment meshes + export baking go to 3a. Climb agent finishing export check/tests/commit.
 - 2026-12-17: Export gap audit done: docs/export_gaps.md (11 gaps; top: clips baked on bare rig skip spaceArms/hand fitting; stage-only knee/hip bend + drape; car gameData/engine bay/lamps not in .glb; Clip Studio cannot use exports as shown). Sent to owner with order + costs.
 - 2026-12-17: 62679f0 shallower dogeza for Mini/extreme short (measured per body), checked in the exported .glb on all 11 bases. Export gap noted for 3a: exported long coats/skirts/tassets swing with thighs as panels, jeans knees collapse, shirt tail flap static.
 - 2026-12-17: Owner yes: fix every creator-only feature so it works in exports (any game, Clip Studio, movie maker). Seated export (car seat nodes + seated character + flattened hair) given to movie agent after v4. Read-only audit agent (Opus) listing all export gaps into docs/export_gaps.md.
