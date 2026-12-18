@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-18: owner: summon smoke looks like it comes from her neck; it must come from the mouth, the same point the wand reaches. Opus (summon agent) fixing at the root: smoke origin = the per-character measured lips point, in the stage, the export and Clip Studio; test on every base.
 - 2026-12-18: Agent Opus started on export fix 4 (export_gaps.md section 8): Clip Studio plays exported characters' own clips/faces/gear, loads rooms/cars/rides/items/monsters/vehicles, face shot helper. Runs beside 3a (separate files).
 - 2026-12-18: summon agent finished (hand_place arm-frame fix, vapeSummon, vfx_kit summon effects, Dissolve, fx_stage); summoning.mp4 sent, waiting on owner's view of the arms-spread exhale. Next: export gap #4 (Clip Studio) beside 3a.
 - 2026-12-18: Summoning v2 sent (9d3e738): exhale from the mouth (vapeSummon event at mouth, in moves_vape.dart), free arm lowered, new face close-up. Open: arms spread wide during the exhale (asked owner).
