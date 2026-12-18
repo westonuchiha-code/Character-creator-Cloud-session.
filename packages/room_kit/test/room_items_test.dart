@@ -51,7 +51,17 @@ void main() {
   });
 
   test('every family goes in a room, saves, loads and exports', () {
-    var d = const RoomDesign(name: 'Items', width: 14, depth: 14);
+    // (Four to a row, three cells apart from z = 4: deep enough for
+    // every ready family, however many there are.)
+    final count = families.fold(
+      0,
+      (n, f) => n + ItemKit.presetsOf(f).take(2).length,
+    );
+    var d = RoomDesign(
+      name: 'Items',
+      width: 14,
+      depth: 4 + 3 * ((count + 3) ~/ 4),
+    );
     // (A table: one item stands on it.)
     final (withTable, _) = placeObject(d, 'table', 0, 0, 0);
     d = withTable!;
