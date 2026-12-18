@@ -3,6 +3,7 @@
 // from its own file, and leaves rooms out (they are sets, not cast).
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:car_kit/car_kit.dart';
 import 'package:clip_studio/src/locker.dart';
