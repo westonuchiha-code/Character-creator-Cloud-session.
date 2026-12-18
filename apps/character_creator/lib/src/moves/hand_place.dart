@@ -96,10 +96,22 @@ const _bigAway = 0.25;
 /// middle of its mouthpiece's end (the end furthest from the grip), the
 /// way the mouthpiece points, and how oversized the wand is (0: an
 /// ordinary wand).
-({Vector3 tip, Vector3 axis, double big, List<Vector3> points})? _heldWand(
-  Node hand,
-) {
-  ({Vector3 tip, Vector3 axis, double big, List<Vector3> points})? found;
+({
+  Vector3 tip,
+  Vector3 axis,
+  double big,
+  List<Vector3> points,
+  List<Vector3> ends,
+})?
+_heldWand(Node hand) {
+  ({
+    Vector3 tip,
+    Vector3 axis,
+    double big,
+    List<Vector3> points,
+    List<Vector3> ends,
+  })?
+  found;
   for (final child in hand.children) {
     child.visit(Matrix4.identity(), (n, local) {
       final mesh = n.mesh;
@@ -148,6 +160,11 @@ const _bigAway = 0.25;
             i += 3 * math.max(1, p.length ~/ 120)
           )
             local.transformed3(v(i)),
+        ],
+        // (every point of its end, the last quarter of its reach)
+        ends: [
+          for (var i = 0; i + 2 < p.length; i += 3)
+            if ((v(i) - end).length < reach * 0.25) local.transformed3(v(i)),
         ],
         big: ((reach - _wandNormal) / (_wandLargest - _wandNormal)).clamp(
           0.0,
@@ -354,8 +371,13 @@ class _Arm {
     final elbow = along * x + out * high;
     final u = elbow.normalized();
     final f = (to - elbow).normalized();
-    final yu = -u, zu = -out;
-    final xu = yu.cross(zu).normalized();
+    // (the upper arm's frame square: out is square to the line from the
+    // shoulder to the wrist, not to the bone, so it is squared to the bone
+    // here; left as it was, the turn read from the frame swung the elbow,
+    // and the wrist landed up to ten centimetres from where it was sent)
+    final yu = -u;
+    final xu = yu.cross(-out).normalized();
+    final zu = xu.cross(yu).normalized();
     final yl = -f;
     final zl = xu.cross(yl).normalized();
     final fore = _frame(xu, yl, zl);
@@ -545,12 +567,18 @@ void _mic(
           big: inHand.big,
         );
   final big = held?.big ?? 0.0;
-  final axis = held == null || big <= 0
+  // (a wand in the hand: its own mouthpiece end and the way it points,
+  // whatever its length; none there: a pen's length along the grip)
+  final axis = held == null
       ? mic
+      : big <= 0
+      ? held.axis
       : (mic * (1 - big) + held.axis * big).normalized();
   // (the mouthpiece's end, from the hand joint, before the fist is turned)
-  final tip = held == null || big <= 0
+  final tip = held == null
       ? grip + mic * (_lipsToWand * size)
+      : big <= 0
+      ? held.tip
       : grip + mic * (_lipsToWand * size * (1 - big)) + (held.tip - grip) * big;
   // Where the wrist went in the last solve (the world), and the hand's
   // turn.
@@ -595,7 +623,8 @@ void _mic(
       // The mouthpiece's end at the lips ([away] short of them, back along
       // the way it came; further back when the head leans out of the
       // arm's reach, as it does blowing the cloud).
-      final at = hw.transformed3(lips.clone()) - turned.transformed(tip);
+      final lipsW = hw.transformed3(lips.clone());
+      final at = lipsW - turned.transformed(tip);
       final shoulder = w[arm.upper.name]!.getTranslation();
       final most = (arm.l1 + arm.l2) * 0.95;
       var off = away;
@@ -622,6 +651,22 @@ void _mic(
           r.w * (1 - s) + kq.w * s,
         )..normalize();
         hand = hand * (1 - s) + kw.getTranslation() * s;
+      }
+      if (big > 0) {
+        // (a fat mouthpiece coming in at a slant: its middle at the lips
+        // (or on its way to them), its rim on the far side would be in the
+        // face, so the wand comes out until no part of its end is behind
+        // the lips)
+        final out = (hw.transformed3(Vector3(0, 0, 1)) - hw.getTranslation())
+            .normalized();
+        final m = turn.asRotationMatrix();
+        var deepest = 0.0;
+        for (final p in inHand!.ends) {
+          final q = hand + m.transformed(hang.transformed(p));
+          if ((q - lipsW).length > 0.05 * size) continue;
+          deepest = math.max(deepest, -(q - lipsW).dot(out));
+        }
+        hand += out * deepest;
       }
       square = -a.dot(
         (hw.transformed3(Vector3(0, 0, 1)) - hw.getTranslation()).normalized(),

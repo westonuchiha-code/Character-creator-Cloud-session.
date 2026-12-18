@@ -1768,6 +1768,38 @@ shadows while lit tops stay whiter. Aimed effects carry `aimDegrees` (the
 direction they point as authored, 0 = right): rotate the billboard about
 its pivot by (wanted direction - aimDegrees), or mirror it for left.
 
+**Summon family** (a summoning: blown smoke gathers on a spot, swirls and
+a monster forms out of it; alpha-blended, dithered, authored white, pivot
+on the ground where the monster will stand, like the smoke it is tintable):
+
+| effect | what | pivot |
+|---|---|---|
+| `summon_gather` | one-shot: smoke pours down onto the spot and starts to turn | the feet / the spot |
+| `summon_swirl` | looping column of smoke spinning round the spot | the feet / the spot |
+| `summon_materialise` | one-shot: the swirl tightens, bursts in a ring and clears, glints and haze | the feet / the spot |
+
+Smoke that turns round its emitter uses the emitter key `swirl`:
+`[radius, turnsPerSecond, tilt, radiusAtEnd]` (the radius in metres, the
+circle flattened to `tilt` of its height as seen from the camera, the radius
+grown or shrunk to `radiusAtEnd` times by the end of each particle's life).
+
+`summon_materialise` also carries `reveal` in its sidecar: how the summoned
+monster appears out of the smoke, for a game to dissolve the model in:
+
+    "reveal": {"start": 0.5, "seconds": 1.5, "from": "bottom",
+               "noise": 0.35, "edge": 0.14, "edgeColour": "#FFE6D4FF"}
+
+`start` is seconds after the effect starts, `from` is `bottom`, `top` or
+`centre`. Each triangle of the model gets a key from its middle:
+`key = base * (1 - noise) + random * noise`, where `base` is its height
+from 0 at the feet to 1 at the top (`top`: 1 - that; `centre`: its distance
+from the middle, 0 to 1) and `random` a 0-1 number per triangle. With
+`progress` = smoothstep of `(time - start) / seconds` and
+`front = progress * (1 + edge)`: a triangle with `key < front - edge` is
+shown, `key < front` is drawn in `edgeColour` (unlit, the glowing edge),
+anything else is hidden. engine3d's `Dissolve` does this
+(`Dissolve(node, key: reveal.key).apply(front: ..., band: ..., edge: ...)`).
+
 **Spell and item effects** (vape magic: all magic is cast by blowing smoke,
 so each spell is smoke plus the element's own shapes; alpha-blended and
 dithered unless noted). Elements come as a cast and an impact:

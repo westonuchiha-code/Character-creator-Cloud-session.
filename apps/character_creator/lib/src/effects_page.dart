@@ -67,7 +67,9 @@ class FxItem {
 
 /// Every library effect and emote, grouped.
 List<FxItem> effectItems() {
-  final smoke = {for (final f in smokeEffects) f.name};
+  final smoke = {
+    for (final f in [...smokeEffects, ...summonEffects]) f.name,
+  };
   final spells = {for (final f in spellEffects) f.name};
   final status = {for (final f in statusEffects) f.name};
   final magic = {for (final f in magicEffects) f.name};

@@ -1,0 +1,193 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:vector_math/vector_math_64.dart';
+
+import 'mesh.dart';
+import 'scene.dart';
+
+/// A model appearing (or going) piece by piece: every triangle under a
+/// node gets a key from 0 to 1, and [apply] shows the triangles whose key
+/// is behind a front, draws a band just behind the front in a glowing
+/// colour and leaves the rest out (a summoned monster materialising out of
+/// its cloud: vfx_kit's `Reveal` gives the keys and the front).
+///
+/// Works on plain and skinned meshes (the band follows the skin: it shares
+/// the mesh's corners) and with either renderer. Meshes with several
+/// materials ([Node.parts]) are left whole. Call [apply] every frame while
+/// it runs, and [restore] (or apply a front past every key) when done.
+class Dissolve {
+  /// Keys every triangle under [root] by [key], from where the triangle's
+  /// middle sits in [root]'s own space at the moment: `height` 0 at the
+  /// lowest middle to 1 at the highest, `out` 0 at the middle of the
+  /// model's ground plan to 1 at the farthest, and `random` 0..1, fixed for
+  /// the triangle.
+  Dissolve(
+    this.root, {
+    required double Function(double height, double out, double random) key,
+  }) {
+    final worlds = <Node, Matrix4>{};
+    // Middles first (root space), to find the model's extent.
+    final middles = <Float32List>[];
+    final found = <Node>[];
+    void walk(Node n, Matrix4 parent) {
+      final world = n == root ? Matrix4.identity() : parent * n.local;
+      worlds[n] = world;
+      final mesh = n.mesh;
+      if (mesh != null && n.parts == null && mesh.triangleCount > 0) {
+        final p = n.skin?.bindPositions ?? mesh.positions;
+        final idx = mesh.indices;
+        final m = Float32List(mesh.triangleCount * 3);
+        final v = Vector3.zero();
+        for (var t = 0; t < mesh.triangleCount; t++) {
+          v.setZero();
+          for (var k = 0; k < 3; k++) {
+            final i = idx[t * 3 + k] * 3;
+            v.x += p[i];
+            v.y += p[i + 1];
+            v.z += p[i + 2];
+          }
+          v.scale(1 / 3);
+          // (A skinned mesh's corners are in its node's space too.)
+          world.transform3(v);
+          m[t * 3] = v.x;
+          m[t * 3 + 1] = v.y;
+          m[t * 3 + 2] = v.z;
+        }
+        middles.add(m);
+        found.add(n);
+      }
+      for (final c in List.of(n.children)) {
+        walk(c, world);
+      }
+    }
+
+    walk(root, Matrix4.identity());
+    var lo = double.infinity, hi = -double.infinity;
+    var minX = double.infinity, maxX = -double.infinity;
+    var minZ = double.infinity, maxZ = -double.infinity;
+    for (final m in middles) {
+      for (var i = 0; i < m.length; i += 3) {
+        lo = math.min(lo, m[i + 1]);
+        hi = math.max(hi, m[i + 1]);
+        minX = math.min(minX, m[i]);
+        maxX = math.max(maxX, m[i]);
+        minZ = math.min(minZ, m[i + 2]);
+        maxZ = math.max(maxZ, m[i + 2]);
+      }
+    }
+    final cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
+    var far = 0.0;
+    for (final m in middles) {
+      for (var i = 0; i < m.length; i += 3) {
+        far = math.max(far, _len(m[i] - cx, m[i + 2] - cz));
+      }
+    }
+    final tall = math.max(hi - lo, 1e-6);
+    far = math.max(far, 1e-6);
+    for (final (j, n) in found.indexed) {
+      final m = middles[j];
+      final keys = Float32List(m.length ~/ 3);
+      for (var t = 0; t < keys.length; t++) {
+        keys[t] = key(
+          (m[t * 3 + 1] - lo) / tall,
+          _len(m[t * 3] - cx, m[t * 3 + 2] - cz) / far,
+          _random(j, t),
+        );
+      }
+      _pieces.add(_Piece(n, n.mesh!, keys));
+    }
+  }
+
+  final Node root;
+  final _pieces = <_Piece>[];
+
+  /// How many meshes it works on.
+  int get meshCount => _pieces.length;
+
+  /// Shows the triangles with a key below `front - band`, draws those from
+  /// there up to [front] in [edge] (unlit, its colour) and leaves the rest
+  /// out.
+  void apply({
+    required double front,
+    required double band,
+    required Surface edge,
+  }) {
+    for (final p in _pieces) {
+      final shown = <int>[], glow = <int>[];
+      final so = p.mesh.sortOffsets;
+      final shownSort = <double>[], glowSort = <double>[];
+      for (var t = 0; t < p.keys.length; t++) {
+        final k = p.keys[t];
+        if (k >= front) continue;
+        final into = k >= front - band ? glow : shown;
+        into.addAll(p.mesh.indices.sublist(t * 3, t * 3 + 3));
+        if (so != null) {
+          (into == glow ? glowSort : shownSort).addAll(
+            so.sublist(t * 3, t * 3 + 3),
+          );
+        }
+      }
+      if (glow.isEmpty && shown.length == p.mesh.indices.length) {
+        p.node.mesh = p.mesh;
+      } else {
+        p.node.mesh = _withIndices(
+          p.mesh,
+          shown,
+          so == null ? null : shownSort,
+        );
+      }
+      final g = p.edgeNode;
+      if (glow.isEmpty) {
+        g.visible = false;
+      } else {
+        g
+          ..visible = true
+          ..mesh = _withIndices(p.mesh, glow, so == null ? null : glowSort)
+          ..material = edge
+          ..skin = p.node.skin
+          ..sortGroup = p.node.sortGroup
+          ..depthBias = p.node.depthBias
+          ..layer = p.node.layer;
+        if (!p.node.children.contains(g)) p.node.add(g);
+      }
+    }
+  }
+
+  /// Puts every mesh back whole and takes the band away.
+  void restore() {
+    for (final p in _pieces) {
+      p.node.mesh = p.mesh;
+      p.node.children.remove(p.edgeNode);
+    }
+  }
+
+  static Mesh _withIndices(Mesh m, List<int> idx, List<double>? sort) => Mesh(
+    positions: m.positions,
+    normals: m.normals,
+    uvs: m.uvs,
+    colors: m.colors,
+    indices: Uint32List.fromList(idx),
+    sortOffsets: sort == null ? null : Float32List.fromList(sort),
+  );
+
+  static double _len(double x, double z) => math.sqrt(x * x + z * z);
+
+  /// A fixed random number 0..1 for triangle [t] of mesh [j].
+  static double _random(int j, int t) {
+    var h = (j * 73856093) ^ (t * 19349663) ^ 0x5bd1e995;
+    h = (h ^ (h >> 13)) * 0x5bd1e995 & 0x7fffffff;
+    h ^= h >> 15;
+    return (h & 0xffff) / 0xffff;
+  }
+}
+
+class _Piece {
+  _Piece(this.node, this.mesh, this.keys);
+  final Node node;
+  final Mesh mesh;
+  final Float32List keys;
+
+  /// The glowing band: a child of [node] (its space), sharing its corners.
+  final edgeNode = Node(name: 'dissolveEdge');
+}

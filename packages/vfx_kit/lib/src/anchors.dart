@@ -30,6 +30,9 @@ const vfxAnchors = <String, String>{
   'smoke_burst_hand': 'hand',
   'parry_clang': 'hand',
   // Feet: ground level.
+  'summon_gather': 'feet',
+  'summon_swirl': 'feet',
+  'summon_materialise': 'feet',
   'heal_sparkles': 'feet',
   'magic_ring': 'feet',
   'vape_lightning': 'feet',

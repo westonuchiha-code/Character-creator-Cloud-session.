@@ -26,8 +26,20 @@ class FxImage {
 class _Spawn {
   final Emitter em;
   final double born, life, x, y, vx, vy, spin, angle, scale, phase, lump;
-  _Spawn(this.em, this.born, this.life, this.x, this.y, this.vx, this.vy,
-      this.spin, this.angle, this.scale, this.phase, this.lump);
+  _Spawn(
+    this.em,
+    this.born,
+    this.life,
+    this.x,
+    this.y,
+    this.vx,
+    this.vy,
+    this.spin,
+    this.angle,
+    this.scale,
+    this.phase,
+    this.lump,
+  );
 
   /// Index of the emitter in the effect.
   int ei = 0;
@@ -38,10 +50,10 @@ List<_Spawn> _spawns(VfxEffect fx) {
   for (final (i, em) in fx.emitters.indexed) {
     final rnd = math.Random(fx.seed * 7919 + i * 104729);
     double r(double a, double b) => a + (b - a) * rnd.nextDouble();
-    final times = <double>[
-      for (var k = 0; k < em.burst; k++) em.burstAt,
-    ];
-    final span = em.emitFor > 0 ? math.min(em.emitFor, fx.duration) : fx.duration;
+    final times = <double>[for (var k = 0; k < em.burst; k++) em.burstAt];
+    final span = em.emitFor > 0
+        ? math.min(em.emitFor, fx.duration)
+        : fx.duration;
     final n = (em.rate * span).round();
     for (var k = 0; k < n; k++) {
       times.add((k + 0.6 * rnd.nextDouble()) / n * span);
@@ -52,7 +64,8 @@ List<_Spawn> _spawns(VfxEffect fx) {
         case EmitterShape.point:
           break;
         case EmitterShape.circle:
-          final a = r(0, 2 * math.pi), d = em.radius * math.sqrt(rnd.nextDouble());
+          final a = r(0, 2 * math.pi),
+              d = em.radius * math.sqrt(rnd.nextDouble());
           x = math.cos(a) * d;
           y = math.sin(a) * d;
           if (em.flatten > 0) y *= em.flatten;
@@ -81,23 +94,35 @@ List<_Spawn> _spawns(VfxEffect fx) {
       }
       final sp = r(em.speedMin, em.speedMax);
       final spin = r(em.spinMin, em.spinMax) * (rnd.nextBool() ? 1 : -1);
-      out.add(_Spawn(
-        em,
-        born,
-        r(em.lifeMin, em.lifeMax),
-        x,
-        y,
-        math.cos(dir) * sp,
-        math.sin(dir) * sp,
-        spin,
-        r(0, 360),
-        1 - em.sizeJitter * rnd.nextDouble(),
-        r(0, 2 * math.pi),
-        r(0, 2 * math.pi),
-      )..ei = i);
+      out.add(
+        _Spawn(
+          em,
+          born,
+          r(em.lifeMin, em.lifeMax),
+          x,
+          y,
+          math.cos(dir) * sp,
+          math.sin(dir) * sp,
+          spin,
+          r(0, 360),
+          1 - em.sizeJitter * rnd.nextDouble(),
+          r(0, 2 * math.pi),
+          r(0, 2 * math.pi),
+        )..ei = i,
+      );
     }
   }
   return out;
+}
+
+/// Where [Emitter.swirl] carries particle [s] [at] seconds into its life:
+/// round the upright axis, drawn in (or out) over its life.
+(double, double) _swirlAt(_Spawn s, double at) {
+  final em = s.em;
+  final f = (at / s.life).clamp(0.0, 1.0);
+  final r = em.swirl * (1 + (em.swirlEnd - 1) * f);
+  final w = 2 * math.pi * em.swirlHz * at + s.lump;
+  return (r * math.cos(w), r * math.sin(w) * em.swirlTilt);
 }
 
 /// Draws the effect at time [t] seconds into a [size] x [size] frame.
@@ -107,7 +132,9 @@ FxImage renderFrame(VfxEffect fx, double t, {int size = 64}) =>
 /// Draws every flipbook frame of the effect.
 List<FxImage> renderFrames(VfxEffect fx, {int size = 64}) {
   final sp = _spawns(fx);
-  return [for (var i = 0; i < fx.frames; i++) _render(fx, sp, i / fx.fps, size)];
+  return [
+    for (var i = 0; i < fx.frames; i++) _render(fx, sp, i / fx.fps, size),
+  ];
 }
 
 const _bayer4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -140,7 +167,8 @@ FxImage _render(VfxEffect fx, List<_Spawn> spawns, double t, int size) {
     final c = em.colourAt(life);
     var alpha = ((c >> 24) & 0xFF) / 255 * ta;
     if (em.twinkle > 0) {
-      final w = 0.5 + 0.5 * math.cos(2 * math.pi * em.twinkleHz * age + s.phase);
+      final w =
+          0.5 + 0.5 * math.cos(2 * math.pi * em.twinkleHz * age + s.phase);
       alpha *= 1 - em.twinkle * w;
     }
     if (alpha <= 0.004) continue;
@@ -148,7 +176,8 @@ FxImage _render(VfxEffect fx, List<_Spawn> spawns, double t, int size) {
     final cb = (c & 0xFF) / 255;
     final rad0 = em.sizeAt(life) * s.scale * ppm;
     if (rad0 <= 0) continue;
-    final shaded = em.sprite == SpriteShape.billow || em.sprite == SpriteShape.torus;
+    final shaded =
+        em.sprite == SpriteShape.billow || em.sprite == SpriteShape.torus;
     final turn = s.lump > math.pi ? 1.0 : -1.0;
 
     // Trail copies first (oldest position), the particle itself last.
@@ -165,6 +194,11 @@ FxImage _render(VfxEffect fx, List<_Spawn> spawns, double t, int size) {
         final amp = em.curl * math.min(1.0, at / s.life * 1.6);
         wx += amp * (math.cos(w) - math.cos(s.phase));
         wy += amp * (math.sin(w) - math.sin(s.phase));
+      }
+      if (em.swirl != 0) {
+        final (sx, sy) = _swirlAt(s, at);
+        wx += sx;
+        wy += sy;
       }
       final damp = k > 0 ? math.exp(-k * at) : 1.0;
       final vx = s.vx * damp, vy = s.vy * damp + em.gravity * at;
@@ -192,11 +226,23 @@ FxImage _render(VfxEffect fx, List<_Spawn> spawns, double t, int size) {
         eca = math.cos(va);
         esa = math.sin(va);
       }
-      final lobes = em.sprite == SpriteShape.billow ? _lobes(rad, ang, s.lump) : null;
+      final lobes = em.sprite == SpriteShape.billow
+          ? _lobes(rad, ang, s.lump)
+          : null;
       final facet = _facets.contains(em.sprite);
-      final reach = (shaded ? rad * 1.25 : rad) * el * (em.sprite == SpriteShape.bolt ? 2.3 : facet ? 1.5 : 1) + 2;
-      final x0 = math.max(0, (px - reach).floor()), x1 = math.min(n - 1, (px + reach).ceil());
-      final y0 = math.max(0, (py - reach).floor()), y1 = math.min(n - 1, (py + reach).ceil());
+      final reach =
+          (shaded ? rad * 1.25 : rad) *
+              el *
+              (em.sprite == SpriteShape.bolt
+                  ? 2.3
+                  : facet
+                  ? 1.5
+                  : 1) +
+          2;
+      final x0 = math.max(0, (px - reach).floor()),
+          x1 = math.min(n - 1, (px + reach).ceil());
+      final y0 = math.max(0, (py - reach).floor()),
+          y1 = math.min(n - 1, (py + reach).ceil());
       for (var y = y0; y <= y1; y++) {
         for (var x = x0; x <= x1; x++) {
           var dx = x + 0.5 - px, dy = y + 0.5 - py;
@@ -225,9 +271,7 @@ FxImage _render(VfxEffect fx, List<_Spawn> spawns, double t, int size) {
             final wht = _glow.contains(em.sprite)
                 ? lit * lit * 0.8
                 : ((lit - 0.85) / 0.15).clamp(0.0, 1.0) * 0.5;
-            final sh = _glow.contains(em.sprite)
-                ? 1.0
-                : 0.5 + 0.5 * lit;
+            final sh = _glow.contains(em.sprite) ? 1.0 : 0.5 + 0.5 * lit;
             r = (r + (1 - r) * wht) * sh;
             g = (g + (1 - g) * wht) * sh;
             b = (b + (1 - b) * wht) * sh;
@@ -354,7 +398,12 @@ const _aimed = {
   SpriteShape.crest,
   SpriteShape.zap,
 };
-const _glow = {SpriteShape.flame, SpriteShape.bolt, SpriteShape.crest, SpriteShape.zap};
+const _glow = {
+  SpriteShape.flame,
+  SpriteShape.bolt,
+  SpriteShape.crest,
+  SpriteShape.zap,
+};
 const _facets = {
   SpriteShape.flame,
   SpriteShape.shard,
@@ -371,8 +420,16 @@ const _facets = {
 
 /// Coverage and lighting (0 dark .. 1 lit) of the shaped sprites. (dx, dy)
 /// are screen offsets; (u, v) are along/across the sprite's own axis.
-(double, double) _facet(SpriteShape s, double dx, double dy, double u, double v,
-    double r, double lump, double ang) {
+(double, double) _facet(
+  SpriteShape s,
+  double dx,
+  double dy,
+  double u,
+  double v,
+  double r,
+  double lump,
+  double ang,
+) {
   switch (s) {
     case SpriteShape.flame:
       // Tip at +1.3r, round base at -0.6r, a little wobble.
@@ -385,7 +442,9 @@ const _facets = {
     case SpriteShape.shard:
       // Kite: tip +r, widest at -0.1r, flat base at -0.55r.
       if (u > r || u < -0.55 * r) return (0, 0);
-      final w = u >= -0.1 * r ? 0.34 * r * (r - u) / (1.1 * r) : 0.34 * r * (u + 0.55 * r) / (0.45 * r) + 0.0;
+      final w = u >= -0.1 * r
+          ? 0.34 * r * (r - u) / (1.1 * r)
+          : 0.34 * r * (u + 0.55 * r) / (0.45 * r) + 0.0;
       if (v.abs() >= math.max(w, 0.4)) return (0, 0);
       final ridge = v.abs() < 0.7;
       return (1, ridge ? 1.0 : (v > 0 ? 0.45 : 0.78));
@@ -399,7 +458,8 @@ const _facets = {
         final i = seg.floor();
         final f = seg - i;
         double h(int n) => (_hash(lump * 7.1 + n * 12.9) - 0.5) * 0.9 * r;
-        return (h(i) * (1 - f) + h(i + 1) * f) * math.min(1.0, 1.2 * (1 - k) + 0.2);
+        return (h(i) * (1 - f) + h(i + 1) * f) *
+            math.min(1.0, 1.2 * (1 - k) + 0.2);
       }
       final d = (v - off(k)).abs();
       final w = math.max(0.75, 0.16 * r * (1 - 0.6 * k));
@@ -413,7 +473,11 @@ const _facets = {
       return (0, 0);
     case SpriteShape.rock:
       final a = math.atan2(v, u);
-      final edge = r * (0.78 + 0.22 * (1 - (math.sin(2.5 * a + lump)).abs()) + 0.08 * math.sin(5 * a + lump * 2));
+      final edge =
+          r *
+          (0.78 +
+              0.22 * (1 - (math.sin(2.5 * a + lump)).abs()) +
+              0.08 * math.sin(5 * a + lump * 2));
       final d = math.sqrt(u * u + v * v);
       if (d >= edge) return (0, 0);
       // Fixed light from the upper left, two facets.
@@ -427,7 +491,8 @@ const _facets = {
       if (dv.abs() < 0.55) return (1, 1.0);
       if (u < -0.75 * r) return (0, 0);
       final k = u / r;
-      final w = 0.34 * r * math.sqrt(math.max(0, 1 - k * k)) * (k < 0 ? 1 : 0.9);
+      final w =
+          0.34 * r * math.sqrt(math.max(0, 1 - k * k)) * (k < 0 ? 1 : 0.9);
       if (dv.abs() >= w) return (0, 0);
       return (1, 0.68 + 0.14 * (((u * 0.7 + dv.abs()).floor()) % 2));
     case SpriteShape.arrow:
@@ -462,10 +527,13 @@ const _facets = {
     case SpriteShape.bigArrow:
       // Solid: head 0..1.1r behind the tip, shaft to 2.1r.
       bool inside(double a, double av) =>
-          a >= 0 && ((a <= 1.1 * r && av <= 0.8 * a) || (a > 1.1 * r && a <= 2.1 * r && av <= 0.3 * r));
+          a >= 0 &&
+          ((a <= 1.1 * r && av <= 0.8 * a) ||
+              (a > 1.1 * r && a <= 2.1 * r && av <= 0.3 * r));
       final a = r - u, av = v.abs();
       if (!inside(a, av)) return (0, 0);
-      final rim = !inside(a, av + 1.2) || !inside(a - 1.2, av) || !inside(a + 1.2, av);
+      final rim =
+          !inside(a, av + 1.2) || !inside(a - 1.2, av) || !inside(a + 1.2, av);
       return (1, rim ? 0.45 : 0.95);
     case SpriteShape.zap:
       // u runs -r..r; a jagged line across it, pinned at both ends.
@@ -474,7 +542,8 @@ const _facets = {
       final seg = k * 5;
       final i = seg.floor();
       final f = seg - i;
-      double h(int n) => n <= 0 || n >= 5 ? 0 : (_hash(lump * 5.3 + n * 17.7) - 0.5) * 0.8 * r;
+      double h(int n) =>
+          n <= 0 || n >= 5 ? 0 : (_hash(lump * 5.3 + n * 17.7) - 0.5) * 0.8 * r;
       final d = (v - (h(i) * (1 - f) + h(i + 1) * f)).abs();
       return d < 0.7 ? (1, d < 0.35 ? 1.0 : 0.55) : (0, 0);
     case SpriteShape.hex:
@@ -504,7 +573,10 @@ List<double> _lobes(double r, double ang, double lump) {
     final a = ang + i * math.pi / 3 + (h - 0.5) * 0.7;
     final dist = (0.4 + 0.14 * h) * r;
     final ly = math.sin(a) * dist;
-    final lr = (0.36 + 0.2 * _hash(lump * 3.17 + i * 9.1)) * r * (ly < 0 ? 1.15 : 0.95);
+    final lr =
+        (0.36 + 0.2 * _hash(lump * 3.17 + i * 9.1)) *
+        r *
+        (ly < 0 ? 1.15 : 0.95);
     out.addAll([math.cos(a) * dist, ly, lr, h * 0.3 * r]);
   }
   return out;
@@ -548,7 +620,10 @@ List<double> _lobes(double r, double ang, double lump) {
   final nz = math.sqrt(1 - t * t);
   final ux = d > 0 ? dx / d : 0.0, uy = d > 0 ? dy / d : 0.0;
   final lam = math.max(0.0, ux * t * _lx + uy * t * _ly + nz * _lz);
-  return (((1 - t.abs()) * tube / 1.2).clamp(0.0, 1.0), (0.2 + 0.85 * lam).clamp(0.0, 1.0));
+  return (
+    ((1 - t.abs()) * tube / 1.2).clamp(0.0, 1.0),
+    (0.2 + 0.85 * lam).clamp(0.0, 1.0),
+  );
 }
 
 /// One particle (or one of its trail copies) as it is at a moment, in the
@@ -630,6 +705,11 @@ List<FxParticle> particlesAt(VfxEffect fx, double t) {
           final amp = em.curl * math.min(1.0, at / s.life * 1.6);
           wx += amp * (math.cos(w) - math.cos(s.phase));
           wy += amp * (math.sin(w) - math.sin(s.phase));
+        }
+        if (em.swirl != 0) {
+          final (sx, sy) = _swirlAt(s, at);
+          wx += sx;
+          wy += sy;
         }
         final damp = k > 0 ? math.exp(-k * at) : 1.0;
         final vx = s.vx * damp, vy = s.vy * damp + em.gravity * at;

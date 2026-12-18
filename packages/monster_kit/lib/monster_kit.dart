@@ -22,7 +22,8 @@ export 'src/slime/moves.dart' show SlimeMove, slimeMoves, slimeMove, slimeRoot;
 export 'src/slime/parts.dart';
 export 'src/slime/rig.dart';
 export 'src/slime/spec.dart';
-export 'src/spider/moves.dart' show SpiderMove, spiderMoves, spiderMove;
+export 'src/spider/moves.dart'
+    show SpiderMove, spiderMoves, spiderMove, spiderRoot;
 export 'src/spider/parts.dart';
 export 'src/spider/rig.dart';
 export 'src/spider/spec.dart';

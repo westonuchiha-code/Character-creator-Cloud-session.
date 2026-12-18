@@ -23,6 +23,14 @@ dependencies:
     path: ../../packages/car_kit
   character_kit:
     path: ../../packages/character_kit
+  # Summoning scenes: the Character Creator's moves (vape spells), the
+  # Monster Creator's monsters and vfx_kit's effects.
+  character_creator:
+    path: ../character_creator
+  monster_kit:
+    path: ../../packages/monster_kit
+  vfx_kit:
+    path: ../../packages/vfx_kit
   app_shell:
     path: ../../packages/app_shell
   pad_input:

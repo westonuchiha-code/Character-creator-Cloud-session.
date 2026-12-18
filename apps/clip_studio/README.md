@@ -86,6 +86,24 @@ Without `MAP` it is timed to 158 BPM; without `SONG` the MP4 is silent.
 every shot) and `coast_road_low.png` (the 48 frames with the camera
 nearest the ground, to check the road).
 
+## Summoning (tool/summon_movie_test.dart)
+
+A 21-second vertical scene (1080x1920): Midnight (Character Creator
+cast) raises a vape wand (Weapon Creator) in a stone circle at dusk
+(Room Creator outdoor area), draws on it and blows the cloud up
+('vapeSummon'); the cloud drifts over the circle, gathers and swirls
+(vfx_kit's summon family) and a spider (Monster Creator) forms out of it
+from the ground up with a glowing edge, then rears, walks and bites.
+No music. `lib/src/fx_stage.dart` stands vfx_kit effects in 3D as
+camera-facing cards (`FxBook`, `FxCue`, `FxStage`) and fades a model in
+by an effect's `reveal` (`Materialiser`, engine3d's `Dissolve`).
+
+    flutter test tool/summon_movie_test.dart --enable-impeller --enable-flutter-gpu \
+      --dart-define=OUT=<dir> [--dart-define=SHEET=true] [--dart-define=AT=5.1,12.9]
+
+`SHEET=true` writes only `summoning_shots.png` (24 frames); `AT=` writes
+those moments full size (`at_<t>.png`) and nothing else.
+
 ## Recipe
 
 ```json

@@ -1193,7 +1193,10 @@ Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Magic,
 Emotes.**
 
 - Effects: hits, sparkles, magic rings, puffs and more.
-- Smoke: clouds, jets, rings, wisps, haze, bursts. Smoke can be **tinted**.
+- Smoke: clouds, jets, rings, wisps, haze, bursts, and the summoning set
+  (smoke gathering on a spot, a swirl, and the burst a monster forms out
+  of; its file tells a game how to fade the monster in). Smoke can be
+  **tinted**.
 - Vape spells: the smoke magic a vape wand casts.
 - Status: looping status effects.
 - Magic: plain battle magic with no smoke: a lightning strike, a lightning
