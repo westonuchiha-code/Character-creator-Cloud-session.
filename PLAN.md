@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-18: Coast Road v5 sent (from 760998b): skirt no longer through the car floor. Car agent still on the orange windscreen + row 8 bay.
 - 2026-12-18: Export gap 1 done (e8bd1e0): every clip baked on the stage's own skins (facetPartSkin), right-hand gear in the export rig; export_clips_match_test 17/17. Step 3a started (Opus): cloth bones + linked solver, stage and export share it, covers export gap 2 (knee/hip bend) and the shirt tail; design note to docs/cloth_design.md.
 - 2026-12-18: Side project (owner ask): vape-wand summoning scene (character blows a cloud that materialises the spider monster), Clip Studio vertical MP4; Opus agent, root fixes in creators/vfx_kit only.
 - 2026-12-18: Export gap 1 sheet checked: stage and exported .glb now match (kneel, clap, leanWall, drinkPotion, swordCut on Small/Large/Mini). Agent committing; 3a starts after.
