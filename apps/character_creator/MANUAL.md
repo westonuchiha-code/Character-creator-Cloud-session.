@@ -304,9 +304,10 @@ Pages: **Faces, Eyes, Brows, Nose, Mouth, Beard, Marks, Shape, Mood.**
   surprise, smug, wink, pout, sleepy and many more), with a **Strength**
   slider, **Talk (lip sync)**, **Blink**, and the lip-sync **mouth shapes**
   held still. *Moods only show in the preview; they are not saved with the
-  character.* Every mood (at full strength, and talking), the blink and
-  the lip-sync mouths still go into the exported `.glb`, for a game to
-  swap (section 17). **Body pose** plays the mood's own body pose on the
+  character.* Every mood (in full and at 50%), each mood blinking and
+  talking as the preview shows it, the blink and the lip-sync mouths
+  still go into the exported `.glb`, with their timings, for a game to
+  swap (section 17; **Faces in .glb** on the Save menu chooses how many). **Body pose** plays the mood's own body pose on the
   stage with the face (the same poses as the Moves page's Emotions
   groups); the cursor on a mood in the grid tries its pose too.
 
@@ -1553,7 +1554,7 @@ body and clothes, hands fitted to it (clapping, at the lips, on the
 thighs when kneeling, round the head with a two-handed grip).
 
 Every face is in the `.glb` too: the face shows neutral, and the file holds
-all 193 face pictures of this character, each with its own name
+every face picture of this character, each with its own name
 (`face_blink`, the five lip-sync mouths `face_mouthClosed`, `face_mouthE`,
 `face_mouthO`, `face_talk`, `face_mouthA`, the named faces such as
 `face_angry` and `face_winkLeft`, all 84 moods on the Mood page as
@@ -1562,8 +1563,25 @@ all 193 face pictures of this character, each with its own name
 between the two to make a character talk in that mood). A game changes
 the face by putting one of those pictures on the `face` material in place
 of the neutral one; the file's extras list which is which and which mouth
-goes with which sound. They add about 200-250 KB at the PS1 look (about
-670 KB at 720, 1080 and Clean) to a file of about 4 MB. Details: EXPORTS.md, "Faces".
+goes with which sound.
+
+Moods also blink and talk in the file as the Mood page's Blink and Talk
+show them: each mood's own eyes close through the in-between lid levels
+(its brows, tears and blush stay; `mood_<name>_lids50`, `mood_<name>_blink`
+...) and it talks with every lip-sync mouth in its own face
+(`mood_<name>_mouthA`...). Each mood is in at 50% too (`mood_<name>@50`),
+and the file says when pictures change (how often a blink comes and how
+long it takes, the talking speed: `faces.timing`). **Faces in .glb** on the
+Save menu (also in Settings) chooses which face pictures go in, since
+each costs file size:
+
+| Choice | What goes in | Size (PS1 look) |
+|--------|--------------|-----------------|
+| Small | the plain faces and every mood in full with one talking picture | about 350 KB of faces |
+| Standard (default) | Small, plus every mood blinking and talking with every mouth, and at 50% | about 0.8 MB more |
+| Full | Standard, plus every mood at 25, 50 and 75%, each blinking and talking | about 3.5 MB more |
+
+Details: EXPORTS.md, "Faces".
 Character `.glb` and `.png` exports also go to the Asset Locker.
 
 ### Equip set
@@ -1627,7 +1645,9 @@ shows is what a game gets:
 
 - A character `.glb` plays its own moves from the file (in a recipe,
   `own:<move>`, e.g. `own:drinkPotion`), changes faces by their names
-  (blinking, talking, moods), swings its hair and coat tails, and shows a
+  (blinking, talking, moods; in a mood it blinks and talks in that mood's
+  own face at the file's timings, and a weaker mood uses the file's 50%
+  picture), swings its hair and coat tails, and shows a
   move's props (the potion bottle) while the move holds them.
 - Weapons and shields: their `.glb`s hang on the character's hand and arm
   points at the file's size (`"gear"` in the recipe). A saved character

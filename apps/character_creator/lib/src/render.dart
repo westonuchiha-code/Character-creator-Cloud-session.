@@ -48,7 +48,53 @@ Uint8List facetGlbJob(ModelJob job) => _facetGlb(job, all: false);
 /// Like [facetGlbJob], with every move as a clip (the dances too).
 Uint8List facetGlbAllMovesJob(ModelJob job) => _facetGlb(job, all: true);
 
-Uint8List _facetGlb(ModelJob job, {required bool all}) {
+/// A character's .glb as the Save menu exports it: the design and the
+/// look's index, [all] moves or the game's, and which face pictures go
+/// in ([FaceSets.toJson]), run in the background.
+typedef GlbExportJob = (
+  Map<String, Object?> design,
+  int look,
+  bool all,
+  Map<String, Object?> faces,
+);
+
+/// Which face pictures a character's .glb carries beyond every mood in
+/// full and talking (character_kit's [FaceSets] presets; EXPORTS.md,
+/// Faces): the Save menu's "Faces in .glb".
+const faceSetsSetting = ChoiceSetting(
+  key: 'glbFaceSets',
+  title: 'Faces in character exports',
+  subtitle:
+      'Which face pictures a character .glb carries (each costs file size)',
+  section: 'Exports',
+  defaultValue: 'standard',
+  choices: faceSetsLabels,
+);
+
+/// [FaceSets.named] for people.
+const faceSetsLabels = {
+  'small': 'Small: moods only',
+  'standard': 'Standard: moods blink and talk, and at 50%',
+  'full': 'Full: 25, 50, 75% too, all blink and talk',
+};
+
+/// The face sets the settings ask for, as [FaceSets.toJson] (to send to
+/// a background job).
+Map<String, Object?> chosenFaceSets(SettingsStore settings) =>
+    FaceSets.fromJson(settings.get(faceSetsSetting)).toJson();
+
+/// [facetGlbJob] / [facetGlbAllMovesJob] with the face sets chosen.
+Uint8List facetGlbExportJob(GlbExportJob job) => _facetGlb(
+  (job.$1, job.$2),
+  all: job.$3,
+  faceSets: FaceSets.fromJson(job.$4),
+);
+
+Uint8List _facetGlb(
+  ModelJob job, {
+  required bool all,
+  FaceSets faceSets = FaceSets.standard,
+}) {
   final d = CharacterDesign.fromJson(job.$1);
   final model = buildModelJob(job);
   final sword = d.rightHand != null, shield = d.leftArm != null;
@@ -78,6 +124,7 @@ Uint8List _facetGlb(ModelJob job, {required bool all}) {
       ...seats.extras,
     },
     hairVariants: seats.hairVariants,
+    faceSets: faceSets,
   );
 }
 
@@ -85,9 +132,12 @@ Uint8List _facetGlb(ModelJob job, {required bool all}) {
 /// (hats, glasses, earrings, bags, bracelets, rings), and each of those
 /// as a .glb of its own (EXPORTS.md, Equipment), run in the background:
 /// the character first, then `(file name suffix, bytes)` per item.
-(Uint8List, List<(String, Uint8List)>) facetEquipmentJob(ModelJob job) {
+/// [faces]: which face pictures go in ([FaceSets.toJson]).
+(Uint8List, List<(String, Uint8List)>) facetEquipmentJob(
+  (Map<String, Object?>, int, Map<String, Object?> faces) job,
+) {
   final d = CharacterDesign.fromJson(job.$1);
-  final model = buildModelJob(job);
+  final model = buildModelJob((job.$1, job.$2));
   final sword = d.rightHand != null, shield = d.leftArm != null;
   final loadout = designLoadout(d);
   final big = carriedBigness(d);
@@ -111,6 +161,7 @@ Uint8List _facetGlb(ModelJob job, {required bool all}) {
     ),
     // (Sat in every seat of every car body: EXPORTS.md, Car seats.)
     more: seatedGlbParts,
+    faceSets: FaceSets.fromJson(job.$3),
   );
   return (
     out.character.bytes,

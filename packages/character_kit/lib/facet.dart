@@ -34,6 +34,7 @@ export 'src/facet/emotion.dart';
 export 'src/facet/equip_check.dart';
 export 'src/facet/equip_pieces.dart';
 export 'src/facet/face.dart' show faceStateOf;
+export 'src/facet/face_sets.dart';
 export 'src/facet/face_parts.dart'
     show
         SkinTone,

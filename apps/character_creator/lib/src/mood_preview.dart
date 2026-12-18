@@ -18,35 +18,9 @@ class MoodPreview {
 /// The preview's switches (one stage, one page: shared by both).
 final moodPreview = MoodPreview();
 
-/// The lip-sync shapes a talking preview runs through, 6.5 a second.
-const talkCycle = [
-  FacetFace.mouthA,
-  FacetFace.mouthClosed,
-  FacetFace.mouthE,
-  FacetFace.mouthO,
-  FacetFace.talk,
-  FacetFace.mouthClosed,
-];
+/// The lip-sync shapes a talking preview runs through, 6.5 a second
+/// (character_kit's [moodTalkCycle]; the face itself: [moodFaceAt]).
+const talkCycle = moodTalkCycle;
 
 /// How long a blink lasts, and how often one comes (seconds).
-const blinkLength = blinkTime, blinkEvery = 3.7;
-
-/// The face of [mood] at [strength], [time] seconds into the preview.
-/// A blink shuts eyes that are open (drawn-on eyes and eyes already
-/// squeezed shut are left alone).
-FaceState moodFaceAt(
-  Mood mood,
-  double strength,
-  double time, {
-  bool talking = false,
-  bool blinking = false,
-}) {
-  var f = FaceState.mood(mood, strength);
-  if (talking) {
-    final shape = talkCycle[(time * 6.5).floor() % talkCycle.length];
-    f = f.withMouthOf(faceStateOf(shape));
-  }
-  // (A blink closes and opens through the in-between levels.)
-  if (blinking) f = f.blinking(blinkOpen(time % blinkEvery));
-  return f;
-}
+const blinkLength = blinkTime, blinkEvery = faceBlinkEvery;

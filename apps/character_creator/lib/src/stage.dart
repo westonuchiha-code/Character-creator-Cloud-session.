@@ -724,6 +724,7 @@ class CharacterStageState extends State<CharacterStage>
             _time,
             talking: moodPreview.talking,
             blinking: moodPreview.blinking,
+            phase: faceBlinkPhase(c.model.spec.name),
           ),
         );
       } else if (ctl.mood != null) {

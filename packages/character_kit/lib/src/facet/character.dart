@@ -12,6 +12,8 @@ import 'design.dart';
 import 'drape.dart';
 import 'emotion.dart';
 import 'face.dart';
+import 'face_sets.dart'
+    show faceBlinkEvery, faceBlinkLength, faceBlinkPhase, faceTalkRate;
 import 'hair.dart' show HairFit;
 import 'accessories.dart';
 import 'layer.dart';
@@ -592,9 +594,12 @@ class FacetCharacter {
     bool talking = false,
     FacetFace base = FacetFace.neutral,
   }) {
-    final blink = (time + model.spec.name.length * 0.37) % 3.7;
-    if (blink < 0.12) return FacetFace.blink;
-    if (talking) return (time * 6.5).floor().isEven ? FacetFace.talk : base;
+    // (The timing the export writes as faces.timing: face_sets.dart.)
+    final blink = (time + faceBlinkPhase(model.spec.name)) % faceBlinkEvery;
+    if (blink < faceBlinkLength) return FacetFace.blink;
+    if (talking) {
+      return (time * faceTalkRate).floor().isEven ? FacetFace.talk : base;
+    }
     return base;
   }
 

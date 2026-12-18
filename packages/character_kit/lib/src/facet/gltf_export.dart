@@ -27,6 +27,7 @@ import 'emotion.dart';
 import 'equip_pieces.dart';
 import 'export_size.dart';
 import 'face.dart' show faceStateOf;
+import 'face_sets.dart';
 import 'glb_design.dart' show clipsSidecarSuffix, glbClipsSidecarBytes;
 import 'hair.dart' show HairFit;
 import 'layer.dart' show torsoOutlineAt;
@@ -139,7 +140,10 @@ const facetMaterialOf = {
 /// With [faces] (the default) every other face picture goes in too, each
 /// its own named texture ([facePictures]: blink, the lip-sync mouths, the
 /// named faces, every mood), listed in the file's `extras.faces` for a
-/// game to swap onto the face material.
+/// game to swap onto the face material. [faceSets] chooses which mood
+/// pictures go in beyond every mood in full and talking (each mood
+/// blinking, talking with every lip-sync mouth, at part strengths:
+/// [FaceSets]); `extras.faces.timing` says when they change.
 ///
 /// With [bareZones] (for a bare body, `bareBodyDesign`: EXPORTS.md, Bare
 /// body) the 'body' part is written cut into its zones
@@ -153,6 +157,7 @@ Uint8List exportFacetGlb(
   Map<String, Object?>? design,
   bool swayBones = true,
   bool faces = true,
+  FaceSets faceSets = FaceSets.standard,
   bool bareZones = false,
   Map<String, Float32List> hairVariants = const {},
 }) => exportFacetGlbInfo(
@@ -162,6 +167,7 @@ Uint8List exportFacetGlb(
   design: design,
   swayBones: swayBones,
   faces: faces,
+  faceSets: faceSets,
   bareZones: bareZones,
   hairVariants: hairVariants,
 ).bytes;
@@ -180,6 +186,7 @@ FacetGlbInfo exportFacetGlbInfo(
   Map<String, Object?>? design,
   bool swayBones = true,
   bool faces = true,
+  FaceSets faceSets = FaceSets.standard,
   bool bareZones = false,
   Map<String, Float32List> hairVariants = const {},
 }) {
@@ -334,9 +341,10 @@ FacetGlbInfo exportFacetGlbInfo(
   // (EXPORTS.md, Faces). Pictures that come out the same (a character
   // with no mouth: every mouth shape) share their bytes in the file.
   final faceViews = <String, int>{};
-  if (faces) {
+  final moodSet = faces ? moodFaceSet(faceSets) : null;
+  if (moodSet != null) {
     final viewOf = <String, int>{base64.encode(face): faceImage};
-    for (final (n, argb) in facePictures(model).skip(1)) {
+    for (final (n, argb) in _facePictures(model, moodSet).skip(1)) {
       final png = _png(argb, model.faceSize, model.faceSize);
       faceViews[n] = viewOf.putIfAbsent(base64.encode(png), () => b.view(png));
     }
@@ -667,7 +675,14 @@ FacetGlbInfo exportFacetGlbInfo(
       'triangles': triangles,
       'vertices': vertices,
       'faceMaterial': 'face',
-      if (faces) 'faces': _facesExtras(faceTextures, model.faceSize),
+      if (moodSet != null)
+        'faces': _facesExtras(
+          faceTextures,
+          model.faceSize,
+          moodSet,
+          faceSets,
+          name,
+        ),
       'textureSize': model.pageSize,
       'textureSizes': {
         'body': [model.pageSize, model.pageSize],
@@ -764,14 +779,17 @@ const facetLipSync = [
 /// export writes them: `face_neutral` first, then `face_blink`, the
 /// lip-sync mouths ([facetLipSync]), the other named faces
 /// ([FacetFace.expressions]: `face_<name>`), then every [Mood] in full as
-/// `mood_<name>` (the Creator's Mood page at 100%), then every mood
-/// talking as `mood_<name>_talk` ([moodTalkFace]).
-List<(String, Uint32List)> facePictures(FacetModel model) => [
+/// `mood_<name>` (the Creator's Mood page at 100%), every mood talking as
+/// `mood_<name>_talk` ([moodTalkFace]), then the mood pictures of [sets]
+/// ([moodFaceSet]): each mood blinking and talking, at part strengths.
+List<(String, Uint32List)> facePictures(
+  FacetModel model, [
+  FaceSets sets = FaceSets.standard,
+]) => _facePictures(model, moodFaceSet(sets));
+
+List<(String, Uint32List)> _facePictures(FacetModel model, MoodFaceSet m) => [
   for (final f in _faceOrder) ('face_${f.name}', model.faces[f]!),
-  for (final m in Mood.values)
-    ('mood_${m.name}', model.paintState(FaceState.mood(m, 1))),
-  for (final m in Mood.values)
-    ('mood_${m.name}_talk', model.paintState(moodTalkFace(m))),
+  for (final (n, s) in m.pictures) (n, model.paintState(s)),
 ];
 
 /// [mood] at 100% with the half-open talking mouth ([FacetFace.talk]'s),
@@ -794,7 +812,13 @@ final _faceOrder = [
 
 /// The file's `extras.faces`: which texture is which face ([textures]:
 /// texture index by picture name, in file order).
-Map<String, Object?> _facesExtras(Map<String, int> textures, int size) => {
+Map<String, Object?> _facesExtras(
+  Map<String, int> textures,
+  int size,
+  MoodFaceSet moods,
+  FaceSets sets,
+  String name,
+) => {
   'material': 'face',
   'default': 'face_neutral',
   'size': [size, size],
@@ -816,13 +840,26 @@ Map<String, Object?> _facesExtras(Map<String, int> textures, int size) => {
   'moodTalk': {
     for (final m in Mood.values) 'mood_${m.name}': 'mood_${m.name}_talk',
   },
+  // (Which sets went in: FaceSets.toJson, and its preset's name.)
+  'sets': {...sets.toJson(), 'preset': ?sets.name},
+  // Each mood at the strengths it is in, by percent ('100': in full).
+  'moodStrengths': moods.strengths,
+  // Each mood picture that talks: its own picture for each lip-sync face.
+  if (moods.lipSync.isNotEmpty) 'moodLipSync': moods.lipSync,
+  // Each mood picture that blinks: one picture per timing.blinkLevels
+  // frame.
+  if (moods.blink.isNotEmpty) 'moodBlink': moods.blink,
+  'timing': faceTimingJson(name),
   'textures': textures,
 };
 
 /// The face pictures of [model] as PNGs by file name (no folder):
-/// [facePictures] as `<name>.png`.
-Map<String, Uint8List> facePngs(FacetModel model) => {
-  for (final (n, argb) in facePictures(model))
+/// [facePictures] as `<name>.png` ([sets]: as [facePictures]).
+Map<String, Uint8List> facePngs(
+  FacetModel model, [
+  FaceSets sets = FaceSets.standard,
+]) => {
+  for (final (n, argb) in facePictures(model, sets))
     '$n.png': _png(argb, model.faceSize, model.faceSize),
 };
 

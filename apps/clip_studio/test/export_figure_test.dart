@@ -88,12 +88,44 @@ void main() {
       fig.show(const ActorState(0, 0, 0, 'idle', 0, mood: 'joy'), now: 1);
       expect(fig.shownFace, 'mood_joy');
       expect(identical(face!.texture, fig.faces['mood_joy']), isTrue);
-      // Talking flips to the mood's talking face on the talk cycle.
+      // Talking runs the file's mood talk cycle through the mood's own
+      // lip-sync mouths (outside a blink).
+      final timing = faces['timing'] as Map;
+      final phase = (timing['blinkPhase'] as num).toDouble();
+      final every = (timing['blinkEvery'] as num).toDouble();
+      final quiet = every - phase + 1; // (a second after a blink)
       final talking = {
-        for (var t = 0.0; t < 1; t += 1 / 30)
+        for (var t = quiet; t < quiet + 1; t += 1 / 30)
           exportFaceAt(faces, 'joy', 1, t, talking: true),
       };
-      expect(talking, {'mood_joy', 'mood_joy_talk'});
+      expect(talking, {
+        ...((faces['moodLipSync'] as Map)['mood_joy'] as Map).values,
+      });
+      expect(talking, containsAll(['mood_joy_talk', 'mood_joy_mouthA']));
+      // A blink in a mood closes the mood's own eyes, frame by frame, at
+      // the file's times; the face material shows each frame.
+      final frames = ((faces['moodBlink'] as Map)['mood_joy'] as List)
+          .cast<String>();
+      final length = (timing['moodBlinkLength'] as num).toDouble();
+      final blinkAt = 2 * every - phase;
+      for (final (k, frame) in frames.indexed) {
+        final t = blinkAt + (k + 0.5) * length / frames.length;
+        fig.show(const ActorState(0, 0, 0, 'idle', 0, mood: 'joy'), now: t);
+        expect(fig.shownFace, frame, reason: '$k');
+        expect(identical(face!.texture, fig.faces[frame]), isTrue);
+        // (While talking too: the blink frame wins.)
+        expect(exportFaceAt(faces, 'joy', 1, t, talking: true), frame);
+      }
+      expect(frames, contains('mood_joy_blink'));
+      fig.show(
+        const ActorState(0, 0, 0, 'idle', 0, mood: 'joy'),
+        now: blinkAt + length + 0.01,
+      );
+      expect(fig.shownFace, 'mood_joy');
+      // A mood at half strength: the file's 50% picture.
+      expect(exportFaceAt(faces, 'joy', 0.5, quiet), 'mood_joy@50');
+      expect(exportFaceAt(faces, 'joy', 0.9, quiet), 'mood_joy');
+      expect(exportFaceAt(faces, 'joy', 0.1, quiet), isNull);
       // No mood: lip sync, and blinks.
       final lips = {
         for (var t = 0.0; t < 1; t += 1 / 30)

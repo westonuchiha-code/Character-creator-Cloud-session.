@@ -718,9 +718,12 @@ class CreatorHomeState extends State<CreatorHome>
     final d = ctl.design;
     // (Built, its moves baked, and exported off the UI thread, as a
     // ride's is.)
-    final glb = await runInBackground(all ? facetGlbAllMovesJob : facetGlbJob, (
+    // (With the face pictures the Save menu's "Faces in .glb" asks for.)
+    final glb = await runInBackground(facetGlbExportJob, (
       d.toJson(),
       look.index,
+      all,
+      chosenFaceSets(services.settings),
     ));
     if (!mounted) return;
     // Each clip's loop flag and group beside the .glb, for engines that
@@ -783,6 +786,7 @@ class CreatorHomeState extends State<CreatorHome>
     final (glb, items) = await runInBackground(facetEquipmentJob, (
       d.toJson(),
       look.index,
+      chosenFaceSets(services.settings),
     ));
     if (!mounted) return;
     final name = Exports.fileName(d.name, 'character');
@@ -1293,6 +1297,23 @@ List<MenuPage> creatorMenuPages(
           'glb:equipset',
           Icons.checkroom_outlined,
           'Export equip set',
+        ),
+      // (Which face pictures a character's .glb carries: each costs
+      // file size. EXPORTS.md, Faces.)
+      if (subject == SubjectKind.character)
+        MenuEntry(
+          'faceSets',
+          Icons.face_outlined,
+          'Faces in .glb',
+          value: () => faceSetsLabels[settings.get(faceSetsSetting)] ?? '',
+          onStep: (d) {
+            final keys = faceSetsLabels.keys.toList();
+            final i = keys.indexOf(settings.get(faceSetsSetting));
+            settings.set(
+              faceSetsSetting,
+              keys[(i + d + keys.length) % keys.length],
+            );
+          },
         ),
       // (What the character carries, each as its own .glb.)
       if (heldWeapon != null)

@@ -116,20 +116,39 @@ and the same in `images`, `textures` and `textureSizes`:
 | Name | What |
 |------|------|
 | `face_neutral` | the face at rest (texture 1, on the `face` material) |
-| `face_blink` | eyes shut (for blinking: swap in for about 0.15 s every few seconds) |
+| `face_blink` | eyes shut (for blinking: swap in for `timing.blinkLength`, 0.12 s, every `timing.blinkEvery`, 3.7 s) |
 | `face_mouthClosed`, `face_mouthE`, `face_mouthO`, `face_talk`, `face_mouthA` | the lip-sync mouths, shut to wide open, the eyes at rest (the five the Mood page talks with) |
 | `face_<name>` | the named faces: `smile`, `angry`, `sad`, `crying`, `surprised`, `scared`, `worried`, `determined`, `smirk`, `winkLeft`, `winkRight`, `laughing`, `pout`, `sleepy`, `embarrassed`, `disgusted`, `excited`, `thinking` |
 | `mood_<name>` | every mood on the Creator's Mood page at 100% (84: `mood_joy`, `mood_anger`, `mood_sadness`, `mood_crying`, `mood_smug`, `mood_flirtyWink`, ...), in the Mood page's order |
 | `mood_<name>_talk` | each mood talking: the same face (eyes, brows, tears, blush...) with the half-open talking mouth, as the Mood page's Talk shows it (84) |
+| `mood_<name>_mouthClosed`, `_mouthE`, `_mouthO`, `_mouthA` | each mood with the other lip-sync mouths (set `moodTalk`; listed in `moodLipSync`) |
+| `mood_<name>_lids63`, `_lids50`, `_lids25`, `_lids13`, `mood_<name>_blink` | each mood blinking: its own eyes at the in-between lid levels (percent open) and shut, its brows, tears and blush kept (set `moodBlink`; listed frame by frame in `moodBlink`) |
+| `mood_<name>@50` | each mood at part strength, as the Mood page's Strength slider shows it (set `strengths`; listed in `moodStrengths`) |
+| `mood_<name>@50_talk`, `@50_mouthA`, `@50_blink`, ... | the part strengths blinking and talking (set `strengthsMove`, the Full option) |
+
+A mood picture that would come out the same as one already in the file
+(a mood whose drawn-on or happy eyes a blink leaves alone, a mood whose
+own mouth is already that lip-sync mouth) is not added again: the lists
+name the picture it equals (`moodBlink.mood_contentment` is
+`mood_contentment` six times).
+
+**Which sets go in** (`exportFacetGlb(..., faceSets:)`, the Creator's
+Save menu "Faces in .glb", also in Settings), listed in `faces.sets`:
+
+| Option | Sets | Pictures | Size (PS1 look, 64 px faces) |
+|--------|------|----------|------------------------------|
+| `small` | the plain faces, every mood in full and `_talk` (the export before 2026-12-18) | 193 | about 220 KB |
+| `standard` (default) | small, plus `moodBlink`, `moodTalk`, `strengths: [50]` | about 890 | about 1 MB (a Creator export with clips: about 11.5 MB, was 10.7) |
+| `full` | standard, plus `strengths: [25, 50, 75]` with `strengthsMove` | about 3300 | about 3.8 MB |
+
+At 360 and 480 (128 px faces) and 720, 1080 and Clean (256 px) each
+picture is about 2 and 4 times as big.
 
 A named face and a mood can share a word (`face_thinking` and
 `mood_thinking`, `face_pout` and `mood_pout`, `face_crying` and
 `mood_crying`): they are two different drawings with two names. Pictures
 that come out exactly the same (a character with no mouth: its shut and
-"E" mouths are its neutral face) share one copy of the bytes. The 193 faces
-add about 200-250 KB to a PS1-look file (64 px faces), about 390 KB at
-360 and 480 (128 px) and about 670 KB at 720, 1080 and Clean (256 px); a
-Creator export with its clips is about 4 MB.
+"E" mouths are its neutral face) share one copy of the bytes.
 
 `extras.faces` says which is which:
 
@@ -147,6 +166,24 @@ Creator export with its clips is about 4 MB.
       "expressions": ["face_smile", "face_angry", ...],
       "moods": ["mood_joy", "mood_contentment", ...],
       "moodTalk": {"mood_joy": "mood_joy_talk", ...},
+      "sets": {"moodBlink": true, "moodTalk": true, "strengths": [50],
+               "strengthsMove": false, "preset": "standard"},
+      "moodStrengths": {"mood_joy": {"100": "mood_joy", "50": "mood_joy@50"}, ...},
+      "moodLipSync": {
+        "mood_joy": {"face_mouthClosed": "mood_joy_mouthClosed",
+                     "face_mouthE": "mood_joy_mouthE", "face_mouthO": "mood_joy_mouthO",
+                     "face_talk": "mood_joy_talk", "face_mouthA": "mood_joy_mouthA"}, ...},
+      "moodBlink": {
+        "mood_joy": ["mood_joy_lids50", "mood_joy_lids13", "mood_joy_blink",
+                     "mood_joy_blink", "mood_joy_lids25", "mood_joy_lids63"], ...},
+      "timing": {
+        "blinkEvery": 3.7, "blinkPhase": 1.48, "blinkLength": 0.12,
+        "moodBlinkLength": 0.2, "blinkLevels": [0.5, 0.125, 0, 0, 0.25, 0.625],
+        "talkRate": 6.5, "talkCycle": ["face_talk", "default"],
+        "moodTalkCycle": ["face_mouthA", "face_mouthClosed", "face_mouthE",
+                          "face_mouthO", "face_talk", "face_mouthClosed"],
+        "how": "..."
+      },
       "textures": {"face_neutral": 1, "face_blink": 2, ...}
     }
 
@@ -162,15 +199,38 @@ image; with a `gear` page the face pictures start at 3, not 2). To swap:
 - Blender and other tools that drop pictures no material uses: the
   pictures are still in the file's `images`; read them by name.
 
-Talking: in a mood, flip between `mood_<name>` and its talking picture
-(`moodTalk`) while the character speaks (about 6-8 changes a second, on
-the text's syllables or the voice's loudness), and rest on the mood. The
-lip-sync mouths (`lipSync`) have the eyes at rest: use them for a fuller
-lip sync with no mood on.
+**Timing** (`timing`, the Creator stage's own numbers): a blink starts
+whenever `(seconds + blinkPhase) % blinkEvery` is 0 (`blinkPhase` is this
+character's own offset, so people side by side do not blink together).
+With no mood, `face_blink` shows for `blinkLength`. In a mood, its
+`moodBlink` frames (one per `blinkLevels` entry: how open the eyes are)
+show evenly over `moodBlinkLength`. Talking changes the mouth `talkRate`
+times a second: with no mood through `talkCycle` (`default`: the face
+without talking), in a mood through `moodTalkCycle`, each lip-sync face
+swapped for the mood's own (`moodLipSync[<mood picture>]`). A blink frame
+wins over a talking one (the stage closes the eyes over the talking mouth
+for those 0.2 s; the file's blink frames keep the mood's own mouth).
+
+A mood at part strength: use the nearest strength in `moodStrengths`
+(nearer 0 than any: the neutral face). Its blink and talk are under its
+own name (`moodBlink["mood_joy@50"]`) when the file has them (Full);
+otherwise it stays still.
+
+Real lip sync: in a mood, pick the lip-sync face for the sound
+(`lipSync`) and show the mood's own (`moodLipSync`); with no mood, the
+`lipSync` faces themselves. Older files (no `moodLipSync`): flip between
+`mood_<name>` and `moodTalk`.
 
 character_kit: `exportFacetGlb(..., faces: false)` leaves them out (only
-the neutral face); `facePictures(model)` / `facePngs(model)` give the
-same pictures by the same names. Checked on every body (and its sizes'
+the neutral face); `faceSets: FaceSets.small / standard / full` (or any
+`FaceSets`) picks the sets; `facePictures(model, sets)` / `facePngs(model,
+sets)` give the same pictures by the same names; `moodFaceAt`,
+`faceBlinkEvery`, `faceTalkRate`... (`face_sets.dart`) are the stage's
+timing. The file's blink and talk pictures match the stage's
+(`FacetCharacter.faceAt`, `moodFaceAt`) frame by frame on all 11 bases
+(`packages/character_kit/test/face_sets_test.dart`); review sheets of
+moods blinking and talking, stage beside export:
+`apps/character_creator/tool/mood_blink_sheet_test.dart`. Checked on every body (and its sizes'
 ends), every look and cast characters with glasses, a beard, a mask, no
 mouth and no eyes, picture by picture against the painted faces
 (`packages/character_kit/test/face_export_test.dart`); review sheets

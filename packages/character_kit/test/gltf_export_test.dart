@@ -205,7 +205,19 @@ void main() {
     for (final look in FacetLook.values) {
       final model = FacetModel.build(juno, look);
       final pngs = facePngs(model);
-      expect(pngs.length, FacetFace.values.length + 2 * Mood.values.length);
+      // (The standard face sets: every mood blinking and talking too.)
+      expect(
+        pngs.length,
+        FacetFace.values.length + moodFaceSet().pictures.length,
+      );
+      expect(pngs['mood_joy_blink.png'], isNotNull);
+      expect(pngs['mood_joy_mouthA.png'], isNotNull);
+      expect(pngs['mood_joy@50.png'], isNotNull);
+      // The small sets: every mood in full and talking, no more.
+      expect(
+        facePngs(model, FaceSets.small).length,
+        FacetFace.values.length + 2 * Mood.values.length,
+      );
       expect(pngs['face_neutral.png'], isNotNull);
       expect(pngs['mood_joy.png'], isNotNull);
       for (final e in pngs.entries) {

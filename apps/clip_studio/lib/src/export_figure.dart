@@ -57,33 +57,61 @@ bool isCharacterGlb(Uint8List bytes) {
 }
 
 /// The face a character export shows: from its `extras.faces` (the names
-/// of its pictures) for a mood (null: none) and talking, at [now]
-/// seconds ([offset] staggers blinks between people). Null: the neutral
-/// face.
+/// of its pictures and `timing`: EXPORTS.md, Faces) for a mood (null:
+/// none) at [amount] and talking, at [now] seconds ([offset] staggers
+/// blinks between people; null: the file's `blinkPhase`). Null: the
+/// neutral face.
 ///
-/// - A mood shows `mood_<name>` (the file has each mood at full
-///   strength; a weak one, under [weak], stays neutral). Talking flips
-///   between it and its talking picture (`moodTalk`) on the talk cycle.
-/// - No mood: talking runs the lip-sync mouths; open eyes blink with
-///   `blink` every few seconds.
+/// - A mood shows the picture of the strength nearest [amount] that the
+///   file has (`moodStrengths`: `mood_<name>`, `mood_<name>@50`...;
+///   nearer none, the neutral face). Older files have each mood in full
+///   only: under [weak] it stays neutral.
+/// - In a mood it blinks through its own frames (`moodBlink`, evenly over
+///   `moodBlinkLength`), and talking runs `moodTalkCycle` through the
+///   mood's own mouths (`moodLipSync`); a file without them flips between
+///   the mood and its talking picture (`moodTalk`) and does not blink.
+/// - No mood: open eyes blink with `blink` for `blinkLength`; talking runs
+///   the lip-sync mouths.
+/// - A blink frame wins over a talking one.
 String? exportFaceAt(
   Map faces,
   String? mood,
   double amount,
   double now, {
   bool talking = false,
-  double offset = 0,
+  double? offset,
   double weak = 0.35,
 }) {
-  final moods = (faces['moods'] as List?)?.cast<String>() ?? const [];
-  final m = mood == null || amount < weak ? null : 'mood_$mood';
-  final viseme = talkCycle[(now * talkRate).floor() % talkCycle.length];
-  if (m != null && moods.contains(m)) {
-    if (!talking || viseme == ck.Viseme.m) return m;
+  final timing = faces['timing'] is Map ? faces['timing'] as Map : const {};
+  double time(String key, double or) =>
+      timing[key] is num ? (timing[key] as num).toDouble() : or;
+  final every = time('blinkEvery', blinkEvery);
+  final into = (now + (offset ?? time('blinkPhase', 0))) % every;
+  final rate = time('talkRate', talkRate);
+  final m = _moodPicture(faces, mood, amount, weak);
+  if (m != null) {
+    final frames = (faces['moodBlink'] as Map?)?[m];
+    final length = time('moodBlinkLength', ck.blinkTime);
+    if (frames is List && frames.isNotEmpty && into < length) {
+      final k = (into / length * frames.length).floor();
+      return '${frames[k.clamp(0, frames.length - 1)]}';
+    }
+    if (!talking) return m;
+    final lip = (faces['moodLipSync'] as Map?)?[m];
+    final cycle = timing['moodTalkCycle'];
+    if (lip is Map && cycle is List && cycle.isNotEmpty) {
+      final f = lip[cycle[(now * rate).floor() % cycle.length]];
+      return f is String ? f : m;
+    }
+    final viseme = talkCycle[(now * rate).floor() % talkCycle.length];
+    if (viseme == ck.Viseme.m) return m;
     final talk = (faces['moodTalk'] as Map?)?[m];
     return talk is String ? talk : m;
   }
+  final blink = faces['blink'];
+  if (blink is String && into < time('blinkLength', 0.12)) return blink;
   if (talking) {
+    final viseme = talkCycle[(now * rate).floor() % talkCycle.length];
     final lip = <String>[
       for (final e in (faces['lipSync'] as List?) ?? const [])
         if (e is Map && e['face'] is String) e['face'] as String,
@@ -98,11 +126,30 @@ String? exportFaceAt(
         } ??
         has('face_talk');
   }
-  final blink = faces['blink'];
-  if (blink is String && ck.blinkOpen((now + offset) % blinkEvery) < 0.3) {
-    return blink;
-  }
   return null;
+}
+
+/// The picture of [mood] at the strength nearest [amount] the file has
+/// (null: none, or the neutral face is nearer).
+String? _moodPicture(Map faces, String? mood, double amount, double weak) {
+  if (mood == null) return null;
+  final name = 'mood_$mood';
+  final moods = (faces['moods'] as List?)?.cast<String>() ?? const [];
+  if (!moods.contains(name)) return null;
+  final at = (faces['moodStrengths'] as Map?)?[name];
+  if (at is! Map || at.isEmpty) return amount < weak ? null : name;
+  String? best;
+  var gap = amount.abs();
+  for (final e in at.entries) {
+    final pct = int.tryParse('${e.key}');
+    if (pct == null || e.value is! String) continue;
+    final d = (pct / 100 - amount).abs();
+    if (d < gap) {
+      gap = d;
+      best = e.value as String;
+    }
+  }
+  return best;
 }
 
 /// One swaying chain of the file (`extras.swayChains`), swung by a
@@ -353,9 +400,6 @@ class ExportFigure extends Figure {
     ),
   );
 
-  /// Staggers blinks between people.
-  late final double _blinkOffset = name.length * 0.37;
-
   @override
   void show(ActorState st, {double groundY = 0, double now = 0}) {
     // (The sway joints start each frame at rest: no clip keys them.)
@@ -375,7 +419,6 @@ class ExportFigure extends Figure {
         st.moodBlend < 0.5 ? 0 : st.moodAmount,
         now,
         talking: st.talking,
-        offset: _blinkOffset,
       );
       if (want != shownFace) {
         final img = want == null ? _neutral : faces[want] ?? _neutral;

@@ -181,6 +181,7 @@ Weapons also name theirs in file extras `holdNode`. Sources:
 |--------|----------------|--------|--------|
 | Character body / face | 128 / 64 × the look's scale (PS1 1, 360/480 2, 720/1080/Clean 4) | nearest, linear for 1080 and Clean | `packages/character_kit/lib/src/facet/body.dart:14`, `character.dart:26`, `gltf_export.dart:561` |
 | Character gear page | 64 × scale | as the body | `body.dart:38` |
+| Character face pictures (swapped onto the face: moods, mood blink frames and mouths, part strengths; `extras.faces`, with `faces.timing` = blink and talk timings; which sets: `faces.sets`, the Creator's "Faces in .glb") | as the face | as the body | `packages/character_kit/lib/src/facet/face_sets.dart`, app EXPORTS.md "Faces" |
 | Weapon / shield | 512, always | by look | `weapons.dart:418`, `gear_glb_export.dart` |
 | Ride | 128 × scale | by look | `ride_kit/lib/src/skateboard/paint.dart:18`, `glb_export.dart:205` |
 | Item | 256 × scale | by look | `item_kit/lib/src/paint.dart:36`, `glb_export.dart:247` |

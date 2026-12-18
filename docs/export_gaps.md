@@ -280,13 +280,36 @@ text now agrees with the stage. The original gap, for the record:
   `packages/character_kit/test/glb_baked_light_load_test.dart`.
 
 **Left:** gear per clip (gap 7: recipes put `"gear": []` for drinking and
-seated shots meanwhile); mood strengths and mood blink (gap 9); vape
+seated shots meanwhile); vape
 `events` from an exported clip do not yet start Clip Studio's smoke and
 summon effects (that needs `lib/src/fx_stage.dart`); the chase tool still
 builds its cars live from the design; Puppet Stage's built-in people keep
 Puppet Stage's moves (they are not exports).
 
 ### 9. Faces: moods at one strength, no mood blink, one talking mouth per mood
+
+**Done (2026-12-18).** The character `.glb` now carries each mood
+blinking in its own face through the in-between lid levels
+(`mood_<name>_lids50` ... `mood_<name>_blink`, frame by frame in
+`faces.moodBlink`), talking with every lip-sync mouth
+(`mood_<name>_mouthA` ..., `faces.moodLipSync`), each mood at 50%
+(`mood_<name>@50`, `faces.moodStrengths`), and `faces.timing`
+(`blinkEvery`, `blinkPhase`, `blinkLength`, `moodBlinkLength`,
+`blinkLevels`, `talkRate`, `talkCycle`, `moodTalkCycle`). Which sets go
+in is an option (`FaceSets`: small / standard, the default / full;
+the Creator's Save menu "Faces in .glb"): standard adds about 0.8 MB to a
+~10.7 MB Creator export. The stage and the file share one timing
+(`packages/character_kit/lib/src/facet/face_sets.dart`: `moodFaceAt`
+moved there from the creator). Clip Studio blinks and talks in a mood
+from the file and picks the nearest strength. Emotion clips'
+`face: mood_<name>` / `faceTalk: mood_<name>_talk` are in every set.
+Tests: `packages/character_kit/test/face_sets_test.dart` (the file's
+pictures for each moment = the stage's `faceAt` / `moodFaceAt`, all 11
+bases), `apps/clip_studio/test/export_figure_test.dart`; sheet:
+`apps/character_creator/tool/mood_blink_sheet_test.dart`.
+**Left:** talking while a blink frame shows uses the blink frame (the
+mood's own mouth) for those 0.2 s, where the stage shows both; the
+part strengths blink and talk only with the Full option.
 
 - **What it is.** The stage shows a mood at any strength (Mood page
   slider, `setMood(mood, strength)`), blinks inside a mood through
@@ -491,7 +514,8 @@ export on a ride export (`"ride"` in a cast entry). Tests:
   own `.glb`s ("Export with props", equipment export) and `props` on each
   clip, matching `potionMoves` / `potionLeftMoves`.
 - **Faces**: neutral, blink, five lip-sync mouths, 18 named faces, 84
-  moods and 84 mood-talking pictures, by name (but see gap 9).
+  moods and 84 mood-talking pictures, by name; each mood blinking and
+  talking with every mouth, at 50%, and `faces.timing` (gap 9, done).
 - **Swaying bones** for hair and coat tails (unkeyed chains with spring
   settings): more than the stage has (the stage does not sway hair).
 - **Attach points** with `gearScale`; weapons, shields and props land
@@ -529,7 +553,7 @@ export on a ride export (`"ride"` in a cast entry). Tests:
 4. ~~Clip Studio cannot play exported characters' moves, faces or gear, nor
    load most other exports (gap 8).~~ Done 2026-12-18.
 5. Gear shown or put away per clip (gap 7).
-6. Faces: mood blink and mood talking (gap 9).
+6. ~~Faces: mood blink and mood talking (gap 9).~~ Done 2026-12-18.
 7. Moving worn parts (gap 10), the shirt-tail flap (gap 11).
 8. One loadout per export (gap 12).
 9. ~~Room states' looks (gap 13).~~ Done 2026-12-18.

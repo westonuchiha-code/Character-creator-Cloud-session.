@@ -103,6 +103,7 @@ FacetEquipmentExport exportFacetWithEquipment(
   })
   Function(FacetModel bare)?
   more,
+  FaceSets faceSets = FaceSets.standard,
 }) {
   final items = <EquipmentGlb>[];
   for (final a in FacetParts.accessoriesOf(model.spec)) {
@@ -118,6 +119,7 @@ FacetEquipmentExport exportFacetWithEquipment(
     clips: [...clips, ...?also?.clips],
     design: design,
     hairVariants: also?.hairVariants ?? const {},
+    faceSets: faceSets,
     extras: {
       ...extras,
       ...?also?.extras,
