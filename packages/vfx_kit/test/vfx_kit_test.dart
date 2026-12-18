@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:pixel_kit/pixel_kit.dart';
 import 'package:test/test.dart';
@@ -572,10 +573,15 @@ void main() {
       'summon_gather',
       'summon_swirl',
       'summon_materialise',
+      'summon_fog',
+      'summon_rise',
+      'summon_ring',
+      'summon_portal',
     ]);
     for (final fx in summonEffects) {
       expect(vfxLibrary, contains(fx));
-      expect(fx.anchorName, 'feet');
+      // (the ring is blown from the mouth; the rest stand on the ground)
+      expect(fx.anchorName, fx == summonRing ? 'castPoint' : 'feet');
       expect(fx.blend, BlendMode.alpha);
     }
     expect(summonSwirl.loop, isTrue);
@@ -594,6 +600,56 @@ void main() {
             (p.x - q.x).abs() + (p.y - q.y).abs(),
     ];
     expect(moved.reduce((x, y) => x + y) / moved.length, greaterThan(0.1));
+  });
+
+  test('more summons: the ground fog and the ring portal', () {
+    // The fog lies low and wide over the ground.
+    final fog = particlesAt(summonFog, 2.0);
+    expect(fog.length, greaterThan(30));
+    expect(fog.map((p) => p.y).reduce(math.max), lessThan(0.9));
+    expect(
+      fog.map((p) => p.x).reduce(math.max) -
+          fog.map((p) => p.x).reduce(math.min),
+      greaterThan(2.5),
+    );
+    // The model rises out of it from the ground up, inside the effect.
+    final rise = summonRise.reveal!;
+    expect(rise.from, RevealFrom.bottom);
+    expect(rise.end, lessThanOrEqualTo(summonRise.duration));
+    // The ring is one ring, aimed like smoke_rings.
+    expect(summonRing.aimDegrees, 0);
+    expect(summonRing.emitters.first.sprite, SpriteShape.torus);
+    // The portal stands upright: its ring as tall as it is wide.
+    final ring = particlesAt(
+      summonPortal,
+      2.0,
+    ).where((p) => p.emitter == 1).toList();
+    final w =
+        ring.map((p) => p.x).reduce(math.max) -
+        ring.map((p) => p.x).reduce(math.min);
+    final h =
+        ring.map((p) => p.y).reduce(math.max) -
+        ring.map((p) => p.y).reduce(math.min);
+    expect(w, greaterThan(1.5));
+    expect(h / w, closeTo(1, 0.2));
+    // It is open while the model walks through, and closed by its end.
+    final walk = summonPortal.reveal!;
+    expect(walk.from, RevealFrom.front);
+    expect(walk.end, lessThan(4.0));
+    // (its last frame: the ring drawn in to a few wisps)
+    final last = particlesAt(summonPortal, (summonPortal.frames - 1) / 12);
+    expect(last.length, lessThan(particlesAt(summonPortal, 2.0).length / 3));
+    expect(last.every((p) => p.emitter == 4), isTrue);
+  });
+
+  test('reveal from the front: steady, front first', () {
+    const r = Reveal(from: RevealFrom.front, noise: 0, start: 1, seconds: 2);
+    expect(r.progress(1.5), closeTo(0.25, 1e-9));
+    expect(r.progress(2), closeTo(0.5, 1e-9));
+    expect(r.key(0.5, 0.5, 0.5, 1), 0);
+    expect(r.key(0.5, 0.5, 0.5, 0), 1);
+    expect(r.toJson()['from'], 'front');
+    expect(Reveal.fromJson(r.toJson()).from, RevealFrom.front);
   });
 
   test('reveal: keys, the front, JSON and the exported sidecar', () {

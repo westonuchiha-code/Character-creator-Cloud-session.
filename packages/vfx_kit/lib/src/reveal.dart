@@ -4,8 +4,8 @@
 // reveal on its own model (a dissolve shader, or triangles switched on).
 //
 // Each piece of the model (a triangle; in a shader, a pixel) gets a key
-// from 0 to 1: where it sits in the model's box (from the bottom, the top
-// or out from the middle, see [RevealFrom]) mixed with a random number
+// from 0 to 1: where it sits in the model's box (from the bottom, the top,
+// out from the middle or from the front back, see [RevealFrom]) mixed with a random number
 // ([noise] of the way). As the reveal runs, its front sweeps the keys from
 // 0 to 1: pieces behind the front are shown, the ones in a band [edge]
 // wide just behind it glow in [edgeColour], the rest are not there yet.
@@ -20,6 +20,12 @@ enum RevealFrom {
 
   /// Out from the middle (across, in the model's own ground plane).
   centre,
+
+  /// From the front (the way the model faces) back, at a steady pace: a
+  /// model walking out through a doorway (a portal) as it walks, its front
+  /// through first. The model walks its own length in the reveal's
+  /// seconds, its front at the doorway at the start.
+  front,
 }
 
 /// What a piece of the model is doing at one moment of a reveal.
@@ -55,20 +61,24 @@ class Reveal {
   double get end => start + seconds;
 
   /// How far along it is at [t] seconds into the effect: 0 (nothing
-  /// there) to 1 (all of it), eased in and out.
+  /// there) to 1 (all of it), eased in and out ([RevealFrom.front]:
+  /// steady, as the model walks).
   double progress(double t) {
     final f = ((t - start) / seconds).clamp(0.0, 1.0);
+    if (from == RevealFrom.front) return f;
     return f * f * (3 - 2 * f);
   }
 
   /// A piece's key, from where it sits in the model's box: [height] 0 at
   /// the bottom to 1 at the top, [out] 0 at the middle to 1 at the box's
-  /// edge (across), and [random] 0..1 (its own, fixed for the piece).
-  double key(double height, double out, double random) {
+  /// edge (across), [random] 0..1 (its own, fixed for the piece) and
+  /// [depth] 0 at the back to 1 at the front (the way the model faces).
+  double key(double height, double out, double random, [double depth = 0]) {
     final base = switch (from) {
       RevealFrom.bottom => height,
       RevealFrom.top => 1 - height,
       RevealFrom.centre => out,
+      RevealFrom.front => 1 - depth,
     }.clamp(0.0, 1.0);
     return base * (1 - noise) + random.clamp(0.0, 1.0) * noise;
   }

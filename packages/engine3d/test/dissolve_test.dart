@@ -17,7 +17,7 @@ void main() {
     final root = model();
     final body = root.find('body')!;
     final whole = body.mesh!;
-    final d = Dissolve(root, key: (h, out, r) => h);
+    final d = Dissolve(root, key: (h, out, r, depth) => h);
     expect(d.meshCount, 1);
 
     d.apply(front: 0, band: 0.1, edge: edge);
@@ -66,19 +66,23 @@ void main() {
     expect(body.find('dissolveEdge'), isNull);
   });
 
-  test('keys see height, distance out and a fixed random number', () {
+  test('keys see height, distance out, depth and a fixed random number', () {
     final root = model();
     final hs = <double>[], outs = <double>[], rs = <double>[];
+    final ds = <double>[];
     Dissolve(
       root,
-      key: (h, out, r) {
+      key: (h, out, r, depth) {
         hs.add(h);
         outs.add(out);
         rs.add(r);
+        ds.add(depth);
         return h;
       },
     );
-    for (final l in [hs, outs, rs]) {
+    expect(ds.reduce((a, b) => a < b ? a : b), closeTo(0, 1e-6));
+    expect(ds.reduce((a, b) => a > b ? a : b), closeTo(1, 1e-6));
+    for (final l in [hs, outs, rs, ds]) {
       expect(l.every((v) => v >= 0 && v <= 1), isTrue);
     }
     expect(hs.reduce((a, b) => a < b ? a : b), closeTo(0, 1e-6));
@@ -88,7 +92,7 @@ void main() {
     final again = <double>[];
     Dissolve(
       model(),
-      key: (h, out, r) {
+      key: (h, out, r, depth) {
         again.add(r);
         return h;
       },

@@ -20,11 +20,18 @@ class Dissolve {
   /// Keys every triangle under [root] by [key], from where the triangle's
   /// middle sits in [root]'s own space at the moment: `height` 0 at the
   /// lowest middle to 1 at the highest, `out` 0 at the middle of the
-  /// model's ground plan to 1 at the farthest, and `random` 0..1, fixed for
-  /// the triangle.
+  /// model's ground plan to 1 at the farthest, `random` 0..1, fixed for
+  /// the triangle, and `depth` 0 at the back (the lowest z) to 1 at the
+  /// front (the highest: the way a model faces).
   Dissolve(
     this.root, {
-    required double Function(double height, double out, double random) key,
+    required double Function(
+      double height,
+      double out,
+      double random,
+      double depth,
+    )
+    key,
   }) {
     final worlds = <Node, Matrix4>{};
     // Middles first (root space), to find the model's extent.
@@ -84,6 +91,7 @@ class Dissolve {
       }
     }
     final tall = math.max(hi - lo, 1e-6);
+    final long = math.max(maxZ - minZ, 1e-6);
     far = math.max(far, 1e-6);
     for (final (j, n) in found.indexed) {
       final m = middles[j];
@@ -93,6 +101,7 @@ class Dissolve {
           (m[t * 3 + 1] - lo) / tall,
           _len(m[t * 3] - cx, m[t * 3 + 2] - cz) / far,
           _random(j, t),
+          (m[t * 3 + 2] - minZ) / long,
         );
       }
       _pieces.add(_Piece(n, n.mesh!, keys));

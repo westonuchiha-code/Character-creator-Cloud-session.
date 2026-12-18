@@ -83,6 +83,27 @@ const vapeTiming = <String, VapeTiming>{
     at: 'mouth',
     dir: [0, 0.96, 0.28],
   ),
+  // Blown down at the ground ahead: the cloud rolls out over it as a fog
+  // (its second cue, [vapeMoreEvents]), the summoned thing rising out of
+  // it (vfx_kit's summon_fog, summon_rise).
+  'vapeSummonGround': (
+    mouthFrom: 0.55,
+    mouthTo: 1.3,
+    exhale: 2.0,
+    effect: 'smoke_jet',
+    at: 'mouth',
+    dir: [0, -0.89, 0.45],
+  ),
+  // One fat smoke ring blown ahead at the spot, where it opens into a
+  // portal the summoned thing walks out of (summon_ring, summon_portal).
+  'vapeSummonRing': (
+    mouthFrom: 0.55,
+    mouthTo: 1.3,
+    exhale: 1.72,
+    effect: 'summon_ring',
+    at: 'castPoint',
+    dir: [0, 0.08, 1],
+  ),
   // The puffs ([vapePuffIds]): a draw in a pose of its own, blown the way
   // the face is turned at the exhale.
   'vapePuffLean': (
@@ -152,7 +173,7 @@ const vapeTiming = <String, VapeTiming>{
 };
 
 /// The vape summons: each a way of calling a monster up with the cloud.
-const vapeSummonIds = ['vapeSummon'];
+const vapeSummonIds = ['vapeSummon', 'vapeSummonGround', 'vapeSummonRing'];
 
 /// The puffs: a draw on the wand and the cloud let out, each in a pose and
 /// a body language of its own (leaning back, a B-boy stance, a low squat,
@@ -205,14 +226,23 @@ const mouthOffset = [0.0, 0.023, 0.132];
 const castForward = 0.20;
 const castPointOffset = [0.0, 0.023, 0.132 + castForward];
 
+/// Where a ground summon's breath hits the ground: this far (metres,
+/// Juno's size; scaled by the figure's) ahead of the feet.
+const groundAhead = 0.9;
+
 /// Where an effect cue at [at] starts on [rig] ('mouth': the lips, the
 /// very point a vape wand's mouthpiece is put to, hand_place.dart's
 /// mouthInHead; 'castPoint': [castForward] ahead of them, scaled by its
 /// size): on its `head` joint, in the head's own axes (metres, its own
 /// size), measured on the figure itself. Leaves [rig] at rest. None for
 /// another [at]. Written as a .glb event's `offset` (EXPORTS.md). (A
-/// figure without a skinned head: Juno's [mouthOffset], scaled.)
+/// figure without a skinned head: Juno's [mouthOffset], scaled.) 'ground':
+/// on the floor [groundAhead] ahead of the feet, on the character's root
+/// (its own axes), not the head.
 Vector3? cuePoint(String? at, Character rig) {
+  if (at == 'ground') {
+    return Vector3(0, 0, groundAhead * rig.hipsY / rig.liftRef);
+  }
   if (at != 'mouth' && at != 'castPoint') return null;
   final size = rig.hipsY / rig.liftRef;
   final lips =
@@ -574,6 +604,166 @@ final _vapeSummon = Move(
       }),
     ),
     (3.3, _ready('summon')),
+  ],
+);
+
+/// The summon's draw: the wand to the lips, the free hand open low.
+const _summonFree = <String, (double, double, double)>{
+  'upperArmL': (6, 0, 30),
+  'lowerArmL': (-16, 0, 0),
+  'handL': (0, 0, -30),
+};
+
+/// Bent over the ground ahead, [k] of the way: the hips back and down,
+/// the back bowed, the face down at the spot.
+Pose _overGround(double k) => {
+  'lift': (-0.08 * k, 0, 0),
+  'slide': (0, -0.07 * k, 0),
+  'spine': (26 * k, 0, 0),
+  'chest': (14 * k, 0, 0),
+  'neck': (10 * k, 0, 0),
+  'head': (16 * k, 0, 0),
+};
+
+final _vapeSummonGround = Move(
+  'vapeSummonGround',
+  'Vape summon, ground fog (once; vape wand)',
+  3.9,
+  loop: false,
+  [
+    (0, _ready('summon')),
+    (0.55, mixPose(_legs('summon', 1), _draw, _wandUp, _summonFree)),
+    (
+      1.15,
+      mixPose(
+        mixPose(_legs('summon', 1), _draw, _wandUp, _summonFree),
+        _breathIn(2),
+      ),
+    ),
+    // The breath held, the wand lowered out to the side...
+    (
+      1.55,
+      mixPose(
+        mixPose(_legs('summon', 1), _draw, _wandAside, _summonFree),
+        _breathIn(2.1),
+      ),
+    ),
+    // ...bent right over the spot, the free hand spread over it...
+    (
+      1.92,
+      mixPose(_overGround(1), _wandAside, {
+        'upperArmL': (-46, 0, 24),
+        'lowerArmL': (-14, 0, 0),
+        'handL': (30, 0, 0),
+      }),
+    ),
+    // ...and blown down at it (from 2.0 s, once the face is still).
+    (
+      2.45,
+      mixPose(_overGround(1.05), _wandAside, {
+        'upperArmL': (-52, 0, 34),
+        'lowerArmL': (-10, 0, 0),
+        'handL': (30, 0, 0),
+      }),
+    ),
+    // Up again, the free hand turned up and lifted: rise.
+    (
+      3.0,
+      mixPose(_overGround(0.3), _wandAside, {
+        'upperArmL': (-90, 0, 26),
+        'lowerArmL': (-30, 0, 0),
+        'handL': (-30, 0, 0),
+      }),
+    ),
+    (
+      3.4,
+      mixPose(_overGround(0), _wandAside, {
+        'upperArmL': (-118, 0, 26),
+        'lowerArmL': (-20, 0, 0),
+        'handL': (-30, 0, 0),
+      }),
+    ),
+    (3.9, _ready('summon')),
+  ],
+);
+
+final _vapeSummonRing = Move(
+  'vapeSummonRing',
+  'Vape summon, ring portal (once; vape wand)',
+  3.7,
+  loop: false,
+  [
+    (0, _ready('summon')),
+    (0.55, mixPose(_legs('summon', 1), _draw, _wandUp, _summonFree)),
+    (
+      1.15,
+      mixPose(
+        mixPose(_legs('summon', 1), _draw, _wandUp, _summonFree),
+        _breathIn(1.6),
+      ),
+    ),
+    // The breath held, the wand lowered out to the side, the chin drawn
+    // in...
+    (
+      1.5,
+      mixPose(
+        mixPose(mixPose(_legs('summon', 1), _draw, _wandAside, _summonFree), {
+          'neck': (-4, 0, 0),
+          'head': (4, 0, 0),
+        }),
+        _breathIn(1.7),
+      ),
+    ),
+    // ...then the head pushed forward, the ring popped out (1.72 s)...
+    (
+      1.66,
+      mixPose(_legs('summon', 2), _wandAside, {
+        'spine': (2, 0, 0),
+        'chest': (0, 0, 0),
+        'neck': (14, 0, 0),
+        'head': (-12, 0, 0),
+        'upperArmL': (6, 0, 30),
+        'lowerArmL': (-16, 0, 0),
+        'handL': (0, 0, -30),
+      }),
+    ),
+    // ...the free hand pointing it on at the spot...
+    (
+      2.1,
+      mixPose(_legs('summon', 2), _wandAside, {
+        'spine': (4, 0, 0),
+        'neck': (10, 0, 0),
+        'head': (-10, 0, 0),
+        'upperArmL': (-84, 0, 8),
+        'lowerArmL': (-4, 0, 0),
+        'handL': (-10, 0, 0),
+      }),
+    ),
+    // ...and swept up as it opens (Summon's call).
+    (
+      2.75,
+      mixPose(_legs('summon', 3), _wandAside, {
+        'spine': (-6, 0, 0),
+        'chest': (-6, 0, 0),
+        'neck': (-4, 0, 0),
+        'head': (-10, 0, 0),
+        'upperArmL': (-140, 0, 28),
+        'lowerArmL': (-12, 0, 0),
+        'handL': (-10, 0, 0),
+      }),
+    ),
+    (
+      3.15,
+      mixPose(_legs('summon', 4), _wandAside, {
+        'spine': (-4, 0, 0),
+        'chest': (-4, 0, 0),
+        'head': (-8, 0, 0),
+        'upperArmL': (-128, 0, 30),
+        'lowerArmL': (-14, 0, 0),
+        'handL': (-10, 0, 0),
+      }),
+    ),
+    (3.7, _ready('summon')),
   ],
 );
 
@@ -965,6 +1155,8 @@ final List<Move> vapeMoves = [
     _vapeCastBig,
     _vapeHeal,
     _vapeSummon,
+    _vapeSummonGround,
+    _vapeSummonRing,
     _puffLean,
     _puffStance,
     _puffSquat,
@@ -977,12 +1169,23 @@ final List<Move> vapeMoves = [
     humanMove(m),
 ];
 
-/// The clip extras' effect cue of vape move [id] (none for another): at
-/// the exhale, [VapeTiming.effect] blown from the cast point along its `dir`.
+/// A vape move's cues after its exhale: the ground summon's fog, rolling
+/// out where its breath hits the ground ([at] 'ground': [groundAhead]
+/// ahead of the feet).
+const vapeMoreEvents = <String, List<Map<String, Object?>>>{
+  'vapeSummonGround': [
+    {'t': 2.4, 'effect': 'summon_fog', 'at': 'ground'},
+  ],
+};
+
+/// The clip extras' effect cues of vape move [id] (none for another): at
+/// the exhale, [VapeTiming.effect] blown from where [VapeTiming.at] says
+/// along its `dir`; then [vapeMoreEvents].
 List<Map<String, Object?>>? vapeEvents(String id) {
   final v = vapeTiming[id];
   if (v == null) return null;
   return [
     {'t': v.exhale, 'effect': v.effect, 'at': v.at, 'dir': v.dir},
+    ...?vapeMoreEvents[id],
   ];
 }

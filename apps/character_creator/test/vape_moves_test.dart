@@ -7,7 +7,8 @@
 //  * the free hand and fore arm stay out of the torso and the head;
 // and in the character's export: each is one of the game clips of a vape
 // wand's .glb, its cue at the exhale with the effect, the way it is blown
-// and the offset of where it starts measured on that figure (EXPORTS.md).
+// and the offset of where it starts measured on that figure, and any
+// later cue (the ground summon's fog) with its place (EXPORTS.md).
 //
 //   flutter test test/vape_moves_test.dart [--dart-define=ONLY=vapePuffLean]
 import 'dart:math' as math;
@@ -168,6 +169,19 @@ void main() {
           reason: '$name, $id offset $o, want $want',
         );
         expect(events.length, vapeEvents(id)!.length, reason: id);
+        // Every later cue (the ground summon's fog: on the floor ahead of
+        // the feet) carries its place too.
+        for (final x in events.skip(1)) {
+          final at = cuePoint(x['at'] as String?, rig)!;
+          final o = (x['offset'] as List).cast<num>();
+          expect(
+            (Vector3(o[0].toDouble(), o[1].toDouble(), o[2].toDouble()) - at)
+                .length,
+            lessThan(0.001),
+            reason: '$name, $id: ${x['effect']} offset $o, want $at',
+          );
+          expect((x['t'] as num) > v.exhale, isTrue, reason: id);
+        }
       }
     }, timeout: const Timeout(Duration(minutes: 20)));
   }
