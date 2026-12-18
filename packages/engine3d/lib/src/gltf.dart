@@ -316,6 +316,9 @@ class _Gltf {
     final n = _map(_list(j['nodes'])[i]);
     final node = Node(name: (n['name'] as String?) ?? 'node');
     _nodes[i] = node;
+    // (KHR_node_visibility: a node the file has hidden.)
+    final shown = _map(_map(n['extensions'])['KHR_node_visibility']);
+    if (shown['visible'] == false) node.visible = false;
     final m = _list(n['matrix']);
     if (m.length == 16) {
       final mat = Matrix4.fromList([for (final v in m) (v as num).toDouble()]);

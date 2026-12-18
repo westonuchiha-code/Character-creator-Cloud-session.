@@ -704,7 +704,11 @@ Categories and pages:
   roof lining (spikes bend back and down; the head and face stay as they
   are), and pressed flat against the back glass and side windows rather
   than poke out. A head or a hat that still does not fit is turned down,
-  with why.
+  with why. The driver's hands close round the wheel. All of this is in
+  the exports too: a car's `.glb` has every seat (its spot and how far it
+  moves) and the room over them, and every character's game export can
+  sit them in every seat of every body, hair flattened and hands on the
+  wheel, the same way (EXPORTS.md, Character: Car seats).
 - **Engine**: Engine (the engine bay: the camera opens the bonnet) and
   Under (skid plates, spare wheel).
 - **Livery**: Livery (pattern, colours, race number), Stickers (door,
@@ -718,7 +722,13 @@ Camera shots: Whole car, Side, Front, Back, Wheel, Cabin, Engine bay,
 Underside.
 
 Saving: Asset Locker Presets (kind `car`). Export: `.glb` (everything shut,
-lights off) and `.png`. Cars can also star in posters.
+lights off) and `.png`. The `.glb` also holds, hidden, what the creator
+shows only now and then, so a game or Clip Studio can switch it the same
+way: the engine bay under the bonnet, every lamp's lit look and the
+underglow's light. It carries the car's game data too: seats, drivetrain,
+engine, weight, every lamp's place and colour, the glow, the livery, and
+each wheel's size and whether it is driven (EXPORTS.md, Cars). Cars can
+also star in posters.
 
 ---
 

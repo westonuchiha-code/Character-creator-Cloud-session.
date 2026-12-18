@@ -9,6 +9,7 @@ export 'src/body_mounts.dart';
 export 'src/build.dart';
 export 'src/design.dart';
 export 'src/glb_export.dart';
+export 'src/glb_switches.dart';
 export 'src/geometry.dart' show carShade, dashDials, flushGap, shutGap;
 export 'src/greybox.dart' show greyBox;
 export 'src/lights.dart';
@@ -79,4 +80,5 @@ export 'src/parts/wheels.dart'
         wheelProblems;
 export 'src/pose.dart';
 export 'src/registry.dart';
+export 'src/seated_export.dart';
 export 'src/seating.dart';

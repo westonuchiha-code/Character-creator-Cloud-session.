@@ -76,6 +76,13 @@ own files; gear and props are in their attach node's frame, scaled by its
 `apps/character_creator/EXPORTS.md`, "Size". Cars: the car as the
 creator shows it shut, door mirrors included.
 
+Hidden nodes (the same way in every file): what is in a file but shown
+only now and then (a car's engine bay, lit lamps and underglow; a
+character's flattened car-seat hairs) is hidden with
+`KHR_node_visibility` (`visible: false`) and says `visible: false` in its
+extras, for readers without the extension. It is left out of `size`,
+`bounds`, `triangles` and `vertices`.
+
 ## 3. Skeleton (characters)
 
 17 joints, Puppet Stage's names, so every Puppet Stage move plays on any
@@ -187,7 +194,7 @@ textured export:
 | `look` | the look it was written in (`ps1` ... `clean`) |
 | `textureFilter` | `nearest` or `linear`; keep nearest where it says so (the pixels are the look) |
 | `textureSize` | one number, px: the side of the file's biggest page (characters: the body page; cars: the body page) |
-| `textureSizes` | every picture in the file by its glTF image name, `[w, h]` px (`body`, `face_neutral`, `gear`; `car`, `cabin`, `bay`; a room's `floor`, `walls`, `ceiling`...) |
+| `textureSizes` | every picture in the file by its glTF image name, `[w, h]` px (`body`, `face_neutral`, `gear`; `car`, `cabin`, `bay`, `car lit`, `cabin lit`, `glow`; a room's `floor`, `walls`, `ceiling`...) |
 
 Held props have no texture (a flat colour per part) and write none of these.
 
@@ -233,7 +240,8 @@ props `prop` (`held_props.dart:294`).
 2. **An item's `grip` is not a hand frame.** It is named like a sword's
    grip, but it is a point on the upright item: a game turns the item
    into the hand itself (`item_kit/lib/src/glb_export.dart`).
-3. **Cars have no game-data sidecar** (vehicles and items do).
+3. **Cars have no game-data sidecar** (vehicles and items do): their
+   game data is in the .glb's extras (`gameData`) only.
 
 Fixed on 2026-12-15/16: the forward axis (rides, vehicles, cars now +Z),
 `bounds`/`size` (one `ExportBox` format), items' `front` (now

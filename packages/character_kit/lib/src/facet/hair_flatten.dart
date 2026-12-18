@@ -13,7 +13,7 @@ import 'dart:typed_data';
 import 'package:engine3d/engine3d.dart';
 
 import 'character.dart' show FacetCharacter;
-import 'mesh.dart' show FJ;
+import 'mesh.dart' show FJ, FacetMesh;
 
 /// The hair's corners before it was flattened, per skin.
 final _before = Expando<Float32List>('hair before flattening');
@@ -36,11 +36,16 @@ Iterable<Node> _skins(FacetCharacter who, Set<String> parts) sync* {
   }
 }
 
+/// A part's corners (x, y, z each, standing), joints and weights.
+typedef _Part = ({Float32List p, Uint16List j, Float32List w});
+
+_Part _ofSkin(Skin s) => (p: s.bindPositions, j: s.jointIndices, w: s.weights);
+
 /// How much of corner [v] of [s] moves with the head (0 to 1).
-double _onHead(Skin s, int v) {
+double _onHead(_Part s, int v) {
   var head = 0.0;
   for (var k = 0; k < 4; k++) {
-    if (s.jointIndices[v * 4 + k] == FJ.head) head += s.weights[v * 4 + k];
+    if (s.j[v * 4 + k] == FJ.head) head += s.w[v * 4 + k];
   }
   return head;
 }
@@ -60,6 +65,58 @@ bool flattenHair(
   (double, double)? sides,
 }) {
   unflattenHair(who);
+  final hair = _skins(who, const {'hair'}).map((n) => n.skin!).toList();
+  final before = [for (final s in hair) Float32List.fromList(s.bindPositions)];
+  final done = _flatten(
+    [
+      for (final n in _skins(who, const {'head', 'skull'})) _ofSkin(n.skin!),
+    ],
+    [for (final s in hair) _ofSkin(s)],
+    ceiling,
+    back,
+    sides,
+  );
+  if (done) {
+    for (final (k, s) in hair.indexed) {
+      _before[s] = before[k];
+    }
+  }
+  return done;
+}
+
+/// [parts]' hair (the 'hair' part's corners, standing) flattened as
+/// [flattenHair] flattens a character's: a copy, or null where none of
+/// it needs to be. For exports (`exportFacetGlb`'s hair variants).
+Float32List? flattenedHair(
+  Map<String, FacetMesh> parts,
+  double Function(double z) ceiling, {
+  double Function(double y)? back,
+  (double, double)? sides,
+}) {
+  final h = parts['hair'];
+  if (h == null) return null;
+  final copy = Float32List.fromList(h.mesh.positions);
+  _Part of(FacetMesh m) => (p: m.mesh.positions, j: m.joints, w: m.weights);
+  final done = _flatten(
+    [
+      for (final k in const ['head', 'skull'])
+        if (parts[k] case final m?) of(m),
+    ],
+    [(p: copy, j: h.joints, w: h.weights)],
+    ceiling,
+    back,
+    sides,
+  );
+  return done ? copy : null;
+}
+
+bool _flatten(
+  List<_Part> head,
+  List<_Part> hair,
+  double Function(double z) ceiling,
+  double Function(double y)? back,
+  (double, double)? sides,
+) {
   bool inside(double x, double y, double z) =>
       y <= ceiling(z) + 1e-6 &&
       (back == null || z >= back(y) - 1e-6) &&
@@ -69,8 +126,8 @@ bool flattenHair(
   const step = 0.01;
   final scalp = <int, double>{};
   final skull = <double>[];
-  for (final n in _skins(who, const {'head', 'skull'})) {
-    final s = n.skin!, p = s.bindPositions;
+  for (final s in head) {
+    final p = s.p;
     for (var v = 0; v < p.length ~/ 3; v++) {
       if (_onHead(s, v) < 0.5) continue;
       final k = (p[v * 3 + 2] / step).round();
@@ -91,11 +148,10 @@ bool flattenHair(
     );
   }
 
-  final hair = _skins(who, const {'hair'}).toList();
   // How tall it stands, and whether any of it is over the ceiling.
   var top = double.negativeInfinity, over = false, out = false;
-  for (final n in hair) {
-    final s = n.skin!, p = s.bindPositions;
+  for (final s in hair) {
+    final p = s.p;
     for (var v = 0; v < p.length ~/ 3; v++) {
       if (_onHead(s, v) == 0) continue;
       top = math.max(top, p[v * 3 + 1]);
@@ -104,10 +160,6 @@ bool flattenHair(
     }
   }
   if (!out) return false;
-  for (final n in hair) {
-    final s = n.skin!;
-    _before[s] = Float32List.fromList(s.bindPositions);
-  }
   if (over) _pressDown(hair, ceiling, back, scalpAt, top);
   _pressIn(hair, inside, skull);
   return true;
@@ -116,14 +168,14 @@ bool flattenHair(
 /// The roof: hair over [ceiling] squashed down towards the scalp and
 /// bent back (not past [back]).
 void _pressDown(
-  List<Node> hair,
+  List<_Part> hair,
   double Function(double z) ceiling,
   double Function(double y)? back,
   double Function(double z) scalpAt,
   double top,
 ) {
-  for (final n in hair) {
-    final s = n.skin!, p = s.bindPositions;
+  for (final s in hair) {
+    final p = s.p;
     for (var v = 0; v < p.length ~/ 3; v++) {
       final w = _onHead(s, v);
       final y = p[v * 3 + 1], z = p[v * 3 + 2];
@@ -161,7 +213,7 @@ void _pressDown(
 /// towards the middle of the head, flat against what it met, never
 /// closer to the head than the scalp under it.
 void _pressIn(
-  List<Node> hair,
+  List<_Part> hair,
   bool Function(double x, double y, double z) inside,
   List<double> skull,
 ) {
@@ -186,8 +238,8 @@ void _pressIn(
     return r;
   }
 
-  for (final n in hair) {
-    final s = n.skin!, p = s.bindPositions;
+  for (final s in hair) {
+    final p = s.p;
     for (var v = 0; v < p.length ~/ 3; v++) {
       final w = _onHead(s, v);
       final x = p[v * 3], y = p[v * 3 + 1], z = p[v * 3 + 2];

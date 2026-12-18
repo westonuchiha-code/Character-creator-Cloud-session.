@@ -572,14 +572,8 @@ class ChaseCar {
       if (i >= seats.length) break;
       final seat = seats[i];
       final spec = d.toSpec();
-      final who = await ck.instantiateFacet(
-        ck.FacetModel.holding(
-          spec,
-          ck.FacetLook.ps1,
-          left: seat.driver,
-          right: seat.driver,
-        ),
-      );
+      // (The driver's hands round the wheel: car_kit's choice.)
+      final who = await ck.instantiateFacet(seatedModel(spec, seat));
       seatCharacter(who, car, seat);
       riders.add(
         Rider._(

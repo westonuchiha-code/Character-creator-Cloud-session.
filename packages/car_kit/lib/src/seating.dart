@@ -18,13 +18,15 @@ import 'dart:math' as math;
 import 'package:character_kit/facet.dart'
     show
         FacetCharacter,
+        FacetLook,
         FacetModel,
         FacetSpec,
         FJ,
         facetBindJoints,
         facetJoints,
         flatHair,
-        flattenHair;
+        flattenHair,
+        setClothFloor;
 import 'package:engine3d/engine3d.dart';
 
 import 'model.dart';
@@ -837,9 +839,28 @@ List<(double, double)> headwearProfile(FacetModel m, {bool hair = false}) {
   ];
 }
 
+/// Whether whoever sits in [seat] holds the steering wheel: the driver's
+/// hands close round its rim ([seatedModel]; in a character's file the
+/// seat's clip closes them, `SeatedExport.clip`).
+bool seatGrips(CarSeat seat) => seat.driver;
+
+/// [spec] built to sit in [seat]: for the driver's seat with both hands
+/// closed round the wheel ([seatGrips]), otherwise open. Build the people
+/// put in a car's seats with this, then [seatCharacter] them.
+FacetModel seatedModel(
+  FacetSpec spec,
+  CarSeat seat, [
+  FacetLook look = FacetLook.ps1,
+]) => FacetModel.holding(
+  spec,
+  look,
+  left: seatGrips(seat),
+  right: seatGrips(seat),
+);
+
 /// [who] sat in [seat] of [car]: the seat is set for them
 /// (`Car.setSeat`) and they are put in the car's scene. Returns how
-/// they sit.
+/// they sit. (A driver built with [seatedModel] holds the wheel.)
 SeatedPose seatCharacter(FacetCharacter who, Car car, CarSeat seat) {
   final pose = seatedPose(
     who.model.spec,
@@ -856,21 +877,38 @@ SeatedPose seatCharacter(FacetCharacter who, Car car, CarSeat seat) {
   );
   pose.apply(who);
   if (!car.root.children.contains(who.root)) car.root.add(who.root);
+  // (Long clothes hang to the cabin floor and lie on it, not through it
+  // to the road; `setClothFloor(who.root, clothFloor)` when they get out.)
+  setClothFloor(
+    who.root,
+    car.model.mounts.cabin.floorY + car.model.lift - who.root.position.y,
+  );
   who.animate(0);
-  // Hair still too tall with the seat as far down and back as it goes:
-  // flattened against the lining over it (in the person's own standing
-  // space: the head sits upright, so up is up and ahead is the car's +x,
-  // the person's left the car's -z); hair poking out at the back glass
-  // or the sides pressed in flat against them.
-  final c = car.model.mounts.cabin, lift = car.model.lift;
+  final (ceiling, back, sides) = hairLimits(car.model, pose, who.model.spec);
+  flattenHair(who, ceiling, back: back, sides: sides);
+  return pose;
+}
+
+/// Where the hair of a person sat as [pose] in [car] may reach, in their
+/// own standing space (as `flattenHair` takes it): hair still too tall
+/// with the seat as far down and back as it goes is flattened against the
+/// lining over it (the head sits upright, so up is up and ahead is the
+/// car's +x, the person's left the car's -z); hair poking out at the back
+/// glass or the sides is pressed in flat against them.
+(
+  double Function(double z) ceiling,
+  double Function(double y) back,
+  (double, double) sides,
+)
+hairLimits(CarModel car, SeatedPose pose, FacetSpec spec) {
+  final c = car.mounts.cabin, lift = car.lift;
   final head = pose.joints['head']!;
-  final bind = facetBindJoints(who.model.spec)['head']!;
+  final bind = facetBindJoints(spec)['head']!;
   final side = math.min(
     c.halfWidth,
     math.min(c.doorHalfWidth, c.roofHalfWidth),
   );
-  flattenHair(
-    who,
+  return (
     // (Where the seat was not set for flattening, only what would still
     // go through the lining.)
     (z) =>
@@ -879,15 +917,14 @@ SeatedPose seatCharacter(FacetCharacter who, Car car, CarSeat seat) {
         (pose.fit.flattensHair ? hairClearance : 0) -
         head.y +
         bind.y,
-    back: (y) =>
+    (y) =>
         backAt(c, head.y + (y - bind.y) - lift) +
         hairClearance -
         head.x +
         bind.z,
-    sides: (
+    (
       bind.x + head.z - side + hairClearance,
       bind.x + head.z + side - hairClearance,
     ),
   );
-  return pose;
 }

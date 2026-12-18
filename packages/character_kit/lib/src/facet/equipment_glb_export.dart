@@ -86,13 +86,23 @@ class FacetEquipmentExport {
 /// Writes [model] as [exportFacetGlbInfo] does, but with what it wears
 /// in [slots] (of [equipmentSlots]) taken off and written as .glb files
 /// of their own ([exportEquipmentGlb]). [design] (the character's design
-/// JSON) goes into every file, so each item can be rebuilt.
+/// JSON) goes into every file, so each item can be rebuilt. [more]: what
+/// else the character's file carries, worked out on the character as
+/// written (what it wears taken off): clips, hair variants and extras
+/// (car_kit's car seats).
 FacetEquipmentExport exportFacetWithEquipment(
   FacetModel model, {
   List<FacetClip> clips = const [],
   Map<String, Object?> extras = const {},
   Map<String, Object?>? design,
   Set<PartSlot> slots = equipmentSlots,
+  ({
+    List<FacetClip> clips,
+    Map<String, Float32List> hairVariants,
+    Map<String, Object?> extras,
+  })
+  Function(FacetModel bare)?
+  more,
 }) {
   final items = <EquipmentGlb>[];
   for (final a in FacetParts.accessoriesOf(model.spec)) {
@@ -102,12 +112,15 @@ FacetEquipmentExport exportFacetWithEquipment(
   }
   final taken = {for (final i in items) i.slot};
   final bare = model.without(taken);
+  final also = more?.call(bare);
   final character = exportFacetGlbInfo(
     bare,
-    clips: clips,
+    clips: [...clips, ...?also?.clips],
     design: design,
+    hairVariants: also?.hairVariants ?? const {},
     extras: {
       ...extras,
+      ...?also?.extras,
       'equipment': {
         'removed': [
           for (final i in items)

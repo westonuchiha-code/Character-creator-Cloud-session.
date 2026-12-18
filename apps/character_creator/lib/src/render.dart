@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:app_shell/app_shell.dart';
+import 'package:car_kit/car_kit.dart' show seatedGlbParts;
 import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
@@ -54,24 +55,29 @@ Uint8List _facetGlb(ModelJob job, {required bool all}) {
   final loadout = designLoadout(d);
   // (Oversized gear is held further out, as on the stage.)
   final big = carriedBigness(d);
+  // (Sat in every seat of every car body: EXPORTS.md, Car seats.)
+  final seats = seatedGlbParts(model);
   return exportFacetGlb(
     model,
     design: job.$1,
-    clips: glbClips(
-      model,
-      sword: sword,
-      shield: shield,
-      loadout: loadout,
-      all: all,
-      bigRight: big.right,
-      bigLeft: big.left,
-    ),
-    extras: glbClipSet(
-      all: all,
-      sword: sword,
-      shield: shield,
-      loadout: loadout,
-    ),
+    clips: [
+      ...glbClips(
+        model,
+        sword: sword,
+        shield: shield,
+        loadout: loadout,
+        all: all,
+        bigRight: big.right,
+        bigLeft: big.left,
+        rightHand: rightHandGear(d),
+      ),
+      ...seats.clips,
+    ],
+    extras: {
+      ...glbClipSet(all: all, sword: sword, shield: shield, loadout: loadout),
+      ...seats.extras,
+    },
+    hairVariants: seats.hairVariants,
   );
 }
 
@@ -95,6 +101,7 @@ Uint8List _facetGlb(ModelJob job, {required bool all}) {
       loadout: loadout,
       bigRight: big.right,
       bigLeft: big.left,
+      rightHand: rightHandGear(d),
     ),
     extras: glbClipSet(
       all: false,
@@ -102,6 +109,8 @@ Uint8List _facetGlb(ModelJob job, {required bool all}) {
       shield: shield,
       loadout: loadout,
     ),
+    // (Sat in every seat of every car body: EXPORTS.md, Car seats.)
+    more: seatedGlbParts,
   );
   return (
     out.character.bytes,

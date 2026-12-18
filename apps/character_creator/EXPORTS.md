@@ -34,8 +34,9 @@ file extras (and in its sidecar, for vehicles and items), the same way:
   one can). Equipment: the pieces as written, each in its own attach
   node's frame.
 - Cars: the car as the creator shows it with everything shut, door
-  mirrors and fitted parts included (the engine bay and an underglow's
-  light on the ground are not in the file).
+  mirrors and fitted parts included (the engine bay, the lamps' lit looks
+  and an underglow's light on the ground are in the file but hidden, and
+  not in the size).
 - Rooms: walls (their outer faces), decks and everything in them; `width`,
   `depth` and `height` stay the floor plan and the walls' height.
 - Written by character_kit's `ExportBox`; `readExportBounds` also reads
@@ -407,6 +408,39 @@ legs and the floor while kneeling; that is done live on the stage and is
 not in the `.glb`, whose skin bends and hangs the plain way (a game that
 wants it does its own cloth).
 
+### Car seats
+
+Every character's .glb can sit them in every seat of every Car Creator
+body (car_kit's `seatedGlbParts`, the Character Creator's game export),
+exactly as the creator's `seatCharacter` does. File extras `carSeats`:
+one entry a body and seat, in the car .glb's axes (nose +Z):
+
+| Field | What |
+|-------|------|
+| `body`, `seat`, `node` | the car body (the car file's extras `body`), the seat's id and its node in the car file (`seat_<id>`) |
+| `clip` | `carSeat_<body>_<seat>`: the seated pose, held (two equal keys; group `carSeat`); the driver's clip closes both hands round the wheel (`handL` / `handR` scale), the others' keep them open (keyed, so a fist left by another clip opens) |
+| `root` | where the character's root goes in the car's node (both face +Z, no turn) |
+| `drop`, `recline`, `slide` | the seat set for them (metres down, radians back, metres along) |
+| `cushionMove`, `backTurn` | the same for the car's nodes: move the seat's `cushion` and `back` nodes by `cushionMove`; turn the `back` node about its `reclineAxis` by `backTurn` |
+| `hairMesh` | null, or the hair mesh to show instead of `mesh_hair` in this seat: `mesh_hair_carSeat_<body>_<seat>`, the hair pressed flat under the roof lining, inside the back glass and the sides |
+| `fits`, `why`, `flattensHair`, `grips` | whether the seat takes them (`why`: what does not fit), whether the hair is flattened, whether the hands hold the wheel |
+
+The flattened hairs are hidden mesh nodes (`KHR_node_visibility`
+`visible: false`, and `extras: {hairVariant: true, visible: false}`; a
+reader without the extension hides nodes whose extras say `visible:
+false`). They are left out of `triangles`, `vertices` and the size.
+To sit someone: put the character under the car's root at `root`, play
+`clip`, swap the hair, set the seat. car_kit's `seatGlbCharacter` does
+all of it with engine3d's loader (Clip Studio uses it; checked against
+the creator to 2 mm by `packages/car_kit/test/seated_export_test.dart`
+and `apps/clip_studio/test/seat_glb_test.dart`, hair under the lining on
+every body and seat).
+
+Not in the file yet: a seated skirt or long coat lying on the cabin
+floor. The creator drapes long clothes live (the cloth floor set to the
+car's floor); a .glb's skin hangs them the plain way. Carrying the drape
+into the export is part of master-list step 3a (clothing physics).
+
 Juno's game
 export is about 2 MB (the plain model about 120 KB), the all-moves one
 about 4.7 MB.
@@ -772,16 +806,55 @@ it takes (`packages/car_kit/test/glb_export_test.dart`; review sheet:
 | Ground | the wheels stand on Y = 0; the length is centred on Z = 0 |
 | Nodes | one node per piece under a root named after the car, each named as in car_kit (`body`, `glass`, `wheel.front.right`...) |
 | Parts that open | each its own node at its hinge (`door.right`, `door.left`, `bonnet`, `hatch`..., as the body has them), its pieces under it; `extras: {opens: true, axis, openAngle}` (turn about `axis` through the node by `openAngle` radians), or `slide` (how far a sliding door moves, metres) |
-| Wheels | at their hubs, `extras: {wheel: true, axis: 'X', steer}` (front wheels steer); a steered calliper `extras: {steer: true}` |
+| Wheels | at their hubs, `extras: {wheel: true, axis: 'X', steer, radius, drive}` (front wheels steer; `radius`: the tyre's, metres; `drive`: the engine drives it); a steered calliper `extras: {steer: true}` |
+| Seats | an empty node a seat, `seat_<id>` (`seat_front.right`...), at the hip spot; extras: `attach: 'seat'`, `seat`, `driver`, `row`, `halfWidth`, `cushionY`, `recline`, `maxRecline`, `maxDrop`, `slideForward` / `slideBack` (the driver's seat only), `cushion` / `back` (the seat's piece nodes), `reclineAxis` (the backrest turns about it), `tallestFits`, `shortestDrives` (the driver's) |
+| Lamps | each lamp piece `extras: {lamp, side, litNode}` (`lamp`: `head`, `high`, `indicator`, `tail`, `reverse`, `fog`, `roof`, `dash`, `glow`, `dashGlow`); beside it, hidden, `<piece>.lit`: the same triangles on the lit page (`car lit`, `cabin lit`; the glow lamps in the glow's colour) |
+| Engine bay | hidden under `engineBay` (`extras: {bay: true, shownWhenOpen}`): shown while `shownWhenOpen` (the `bonnet`, or `engineCover` for a body that shows its engine cut away) is open |
+| Underglow | its light on the ground, hidden under `underglow`: the glow's colour fading out (the `glow` picture's alpha, blended), shown while the glow is on |
 | Materials | unlit; `car` (the body's page: paint, livery, stickers, plates, wear, kit parts) and `cabin` (the interior's and the engine's page), the baked light in `COLOR_0`; glass, lenses, films and clear plastic their tint, blended (`alphaMode: BLEND`) |
-| Not in the file | the engine bay (drawn only while it is open) and an underglow's light on the ground (drawn only while it is on); lamps are unlit |
+| Hidden | the engine bay, the lit lamps and the underglow's light: `KHR_node_visibility` `visible: false` and `extras: {visible: false}` (a reader without the extension hides those); not in `triangles`, `vertices` or the size |
 
 File extras: `car`, `kind` (`car`), `body`, `look`, `units`, `up`, `forward`,
 `triangles`, `vertices`, `size`, `bounds` (see Size), `textureSize` (the
 body page's, the biggest), `textureSizes` (each page's `[w, h]` by its
-name: `car`, `cabin`, `bay`), `textureFilter`, `vertexColors`, and `design` (the whole car
+name: `car`, `cabin`, `bay`, `car lit`, `cabin lit`, `glow`), `textureFilter`, `vertexColors`, and `design` (the whole car
 design, Asset Locker kind `car`: the car can be rebuilt from the .glb
-alone). The Locker gets the model tagged `car` and its body.
+alone). The Locker gets the model tagged `car` and its body. Also:
+
+- `gameData`: what a game needs to know, in the file's axes (car_kit's
+  `CarModel.gameData` turned: +Z forward, right side -X): `drive` (left
+  or right hand), `seats` (each seat's `hip`, `node` and limits, the
+  driver's first), `drivetrain` (`layout`, `driven` wheels,
+  `enginePlace`, `engineAcross`, `gearbox`), `engine` (`id`, `kind`,
+  `cylinders`, `displacementCc`, `cams`, `aspiration`, `intercooler`,
+  `intake`, `powerClass`, `powerKw`, `soundClass`, `exhaust`, the bay's
+  box `bay: {min, max}`), `mass` (estimates: `kerbKg`, `centre`,
+  `frontShare`), `lights` (each lamp: `kind`, its `node` and `litNode`,
+  `side`, `position`, `direction`, `color`; a tail lamp is listed as
+  `tail` and `brake`), `glow` (`underglow`, `dash`, `color`) and
+  `livery` (its kind, colours, race number, plates, wear, dirt).
+  Labels and estimates, for a game to start from.
+- `seats` (the seat nodes' names) and `cabin`: the room over the seats,
+  for seating people: `floorY`, `roofY`, `lining` (`[z, y]`: the roof
+  lining's underside along the car), `backGlass` (`[y, z]`: how far back
+  a head may reach at each height), `sideHalfWidth`, `headClearance`,
+  `hairClearance`. A character's `carSeats` (Character: Car seats) use
+  them.
+- `bay` (`node`, `shownWhenOpen`, `triangles`), `underglow` (`node`,
+  `color`, `triangles`) and `lampLevels`: how bright a lit lamp is at each
+  level (`dim` 0.6: tail lamps with the lights on; `low` 0.84: headlamps
+  on low beam; `full` 1), as a multiplier of its lit material's colour.
+
+Switching, as the creator does: which lamps light for which switch is
+car_kit's `CarLights.level` (headlamps on low and high beam, `high` only
+on high beam, indicators while blinking on their side, tail lamps dim
+with the lights on and full on the brakes, reverse, fogs, roof, the
+dials with the lights or the ignition, the glow lamps with the glow). A
+lit lamp hides its piece and shows its `litNode`. car_kit's
+`CarGlbSwitches` does it on a car read with engine3d's loader (`lights`,
+`bayShown`); checked against the creator, triangle for triangle, with
+everything on and the bay open, on every body plain and kitted
+(`packages/car_kit/test/car_glb_data_test.dart`).
 
 ## Monsters: `<name>.glb`
 

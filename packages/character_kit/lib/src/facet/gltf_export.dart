@@ -142,6 +142,7 @@ Uint8List exportFacetGlb(
   bool swayBones = true,
   bool faces = true,
   bool bareZones = false,
+  Map<String, Float32List> hairVariants = const {},
 }) => exportFacetGlbInfo(
   model,
   clips: clips,
@@ -150,8 +151,15 @@ Uint8List exportFacetGlb(
   swayBones: swayBones,
   faces: faces,
   bareZones: bareZones,
+  hairVariants: hairVariants,
 ).bytes;
 
+/// With [hairVariants] (name: the hair part's corners, standing, as
+/// changed: hair flattened under a car's roof, car_kit's seated
+/// exports), each is a hair mesh node of its own, `mesh_hair_<name>`,
+/// hidden (`KHR_node_visibility`, and `extras.hairVariant`) for a game
+/// to show in the hair's place; they are not in the size and counts.
+///
 /// Like [exportFacetGlb], also giving the JSON.
 FacetGlbInfo exportFacetGlbInfo(
   FacetModel model, {
@@ -161,6 +169,7 @@ FacetGlbInfo exportFacetGlbInfo(
   bool swayBones = true,
   bool faces = true,
   bool bareZones = false,
+  Map<String, Float32List> hairVariants = const {},
 }) {
   final b = _Buffers();
   final name = model.spec.name;
@@ -363,13 +372,17 @@ FacetGlbInfo exportFacetGlbInfo(
   var reach = 0.0;
   // (The whole character's box: EXPORTS.md, Size.)
   final box = ExportBox();
-  for (final entry in drawn.entries) {
-    final fm = entry.value;
+  final hairPart = model.parts['hair'];
+  final variantMeshes = <int>{};
+  for (final (key, fm, changed, variant) in [
+    for (final e in drawn.entries) (e.key, e.value, null, null),
+    if (hairPart != null)
+      for (final v in hairVariants.entries) ('hair', hairPart, v.value, v.key),
+  ]) {
+    final entry = MapEntry(key, fm);
     final m = fm.mesh;
     final n = m.vertexCount;
-    vertices += n;
-    triangles += m.triangleCount;
-    final pos = Float32List.fromList(m.positions);
+    final pos = Float32List.fromList(changed ?? m.positions);
     final lo = [double.infinity, double.infinity, double.infinity];
     final hi = [-double.infinity, -double.infinity, -double.infinity];
     for (var i = 0; i < n; i++) {
@@ -379,10 +392,14 @@ FacetGlbInfo exportFacetGlbInfo(
         hi[a] = math.max(hi[a], v);
       }
     }
-    minY = math.min(minY, lo[1]);
-    maxY = math.max(maxY, hi[1]);
-    box.addPositions(pos);
-    if (entry.key != 'tail') {
+    if (variant == null) {
+      vertices += n;
+      triangles += m.triangleCount;
+      minY = math.min(minY, lo[1]);
+      maxY = math.max(maxY, hi[1]);
+      box.addPositions(pos);
+    }
+    if (entry.key != 'tail' && variant == null) {
       for (var i = 0; i < n; i++) {
         final x = pos[i * 3], z = pos[i * 3 + 2];
         reach = math.max(reach, x * x + z * z);
@@ -475,8 +492,11 @@ FacetGlbInfo exportFacetGlbInfo(
     final zone = zones == null || !entry.key.startsWith(bareZonePrefix)
         ? null
         : entry.key.substring(bareZonePrefix.length);
+    if (variant != null) variantMeshes.add(meshes.length);
     meshes.add({
-      'name': zone != null
+      'name': variant != null
+          ? 'mesh_hair_$variant'
+          : zone != null
           ? entry.key
           : 'mesh_${entry.key == 'head' ? 'face' : entry.key.replaceFirst(':', '_')}',
       'primitives': [
@@ -496,11 +516,22 @@ FacetGlbInfo exportFacetGlbInfo(
           'mode': 4,
         },
       ],
-      'extras': {'part': entry.key, 'zone': ?zone},
+      'extras': {'part': entry.key, 'zone': ?zone, 'hairVariant': ?variant},
     });
   }
   for (final (i, mesh) in meshes.indexed) {
-    nodes.add({'name': mesh['name'], 'mesh': i, 'skin': 0});
+    final hidden = variantMeshes.contains(i);
+    nodes.add({
+      'name': mesh['name'],
+      'mesh': i,
+      'skin': 0,
+      if (hidden) ...{
+        'extensions': {
+          'KHR_node_visibility': {'visible': false},
+        },
+        'extras': {'hairVariant': true, 'visible': false},
+      },
+    });
     rootKids.add(nodes.length - 1);
   }
 
@@ -601,7 +632,10 @@ FacetGlbInfo exportFacetGlbInfo(
       ...extras,
       'design': ?design,
     },
-    'extensionsUsed': ['KHR_materials_unlit'],
+    'extensionsUsed': [
+      'KHR_materials_unlit',
+      if (variantMeshes.isNotEmpty) 'KHR_node_visibility',
+    ],
     'scene': 0,
     'scenes': [
       {

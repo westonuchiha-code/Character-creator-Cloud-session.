@@ -1,8 +1,9 @@
 // A car's .glb (EXPORTS.md, "Cars"), on every body as it starts and with
 // as much fitted as it takes: it states its real size (`size`, `bounds`
 // against the file's own triangles), faces +Z (the model's triangles
-// turned a quarter turn, front wheels ahead), holds every triangle the
-// creator draws with everything shut, opens in engine3d's reader with
+// turned a quarter turn, front wheels ahead), shows every triangle the
+// creator draws with everything shut (what it shows only now and then
+// is hidden: test/car_glb_data_test.dart), opens in engine3d's reader with
 // all of them, and can be rebuilt from the file alone.
 import 'dart:math' as math;
 
@@ -21,9 +22,6 @@ int _drawn(Node n) => !n.visible
     : (n.mesh?.triangleCount ?? 0) +
           n.children.fold(0, (s, c) => s + _drawn(c));
 
-int _all(Node n) =>
-    (n.mesh?.triangleCount ?? 0) + n.children.fold(0, (s, c) => s + _all(c));
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final rows = <String>[];
@@ -41,7 +39,9 @@ void main() {
         final extras = json['extras'] as Map;
 
         // Size: the stated box is the file's own triangles'.
-        final real = glbMeshBox(glb);
+        // (What is hidden until switched on: the engine bay, the lamps
+        // lit, the underglow's light; not in the size.)
+        final real = glbMeshBox(glb, skip: (e) => e['visible'] == false);
         final (lo, hi) = readExportBounds(extras['bounds'])!;
         final size = (extras['size'] as List).cast<num>();
         for (var a = 0; a < 3; a++) {
@@ -109,7 +109,7 @@ void main() {
         expect(_drawn(car.root), count, reason: '$why in the creator');
         car.dispose();
         final loaded = await loadGltfModel(glb, name: why);
-        expect(_all(loaded.node), count, reason: '$why read back');
+        expect(_drawn(loaded.node), count, reason: '$why read back');
 
         // The parts that open, at their hinges, with their pieces.
         for (final mv in m.movers) {
