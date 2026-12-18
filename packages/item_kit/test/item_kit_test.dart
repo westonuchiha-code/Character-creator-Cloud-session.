@@ -1156,6 +1156,8 @@ void main() {
       expect(d['seed'], p.seed);
       final rnd = math.Random(p.seed);
       expect(d['speed'], closeTo(0.6 + rnd.nextDouble() * 0.8, 1e-4));
+    rnd.nextDouble();
+    expect(d['hopScale'], closeTo(0.5 + rnd.nextDouble(), 1e-4));
       expect((moving.first['extras'] as Map)['motion'], 'boba');
       // Smoke: its spin rate.
       final smoky = [

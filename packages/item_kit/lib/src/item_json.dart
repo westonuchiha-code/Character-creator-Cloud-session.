@@ -130,11 +130,14 @@ Map<String, Object?> floatRoomJson(FloatRoom r) => {
 Map<String, Object?> floatieMotionJson(ItemPiece p) {
   final r = math.Random(p.seed);
   final speed = 0.6 + r.nextDouble() * 0.8, phase = r.nextDouble() * 6.3;
+  // (Boba's hop draws a third number: floatieAt.)
+  final hop = 0.5 + r.nextDouble();
   return {
     'name': p.motion.name,
     'seed': p.seed,
     'speed': _r(speed),
     'phase': _r(phase),
+    if (p.motion == Motion.boba) 'hopScale': _r(hop),
     if (p.motion == Motion.smoke) 'spinRadPerSec': smokeSpin,
   };
 }
