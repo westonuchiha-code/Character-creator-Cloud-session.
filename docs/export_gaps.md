@@ -72,6 +72,15 @@ export format).
 
 ### 2. Knees and hips: the stage bends the skin round the joint, the export does not
 
+**Done (2026-12-18).** Way (a): three helper joints at each hip and knee
+(`bend_<child>_25|50|75`, 12 a figure), keyed in every clip, the points
+between two leg joints weighted on them (a knee only a quarter on them,
+the rest blended as before: wholly on them, a chunky figure's knee went
+through the floor kneeling; none at the ankles, which pushed the shoe's
+collar through it); the stage uses the same helpers. Extras `legBends`. Equip-set garments get the helpers too (no
+cloth bones). See docs/cloth_design.md, EXPORTS.md (Cloth bones and leg
+bends).
+
 - **What it is.** `FacetSkin` (`legs: true`) moves every point of the body
   and the trouser hems that follows two leg joints round the arc between
   them, instead of the straight blend plain skinning uses. A knee bent right
@@ -97,6 +106,15 @@ export format).
 - **Size.** Medium.
 
 ### 3. Long coats, skirts, tassets and the shade under hems: draped only on the stage
+
+**Done (2026-12-18).** Way (a), with new chains: each hanging panel has
+cloth bones (`cloth_<panel>_<chain>_<k>`, under `hips`) the same solver
+(`facet/cloth.dart`) places on the stage and, keyed every frame, in every
+clip of the export (the car seats' clips on the cabin floor); the old
+`coat_*` sway chains are gone from cloth. Extras `cloth` list the chains
+and the legs' and feet's capsules for a game's own live cloth.
+`cloth_moves_test` checks the file against the stage on every base. Still
+on plain skinning: the equip set's skirt and coat pieces.
 
 - **What it is.** `FacetSkin` with `drape` hangs each point of a skirt, a
   coat's tail, glass tassets and the shade under their hems from the hips
@@ -317,6 +335,16 @@ Puppet Stage's moves (they are not exports).
 - **Size.** Small to medium.
 
 ### 11. A shirt tail's front flap does not lift with the thighs
+
+**Done (2026-12-18).** `tailHinge` is a real joint (child of `hips`),
+keyed in every clip from `tailSwing`; a long tee's tail also hangs on
+cloth bones (panel `tail`).
+
+**Open (2026-12-18): kneeling flare.** In seizaBow and dogeza a long
+coat's front edges and side panels, a long skirt's and tassets' sides
+stand out sideways at knee height, 6-15 cm over the floor with nothing
+under them (manners_moves_test "cloth stands off", limit 5.5 cm; worst
+on the Mini frame), on the stage and in the file alike. Being worked on.
 
 - **What it is.** A top whose tail front is a flap hinged at the hips
   (`TailHinge`) swings up out of the thighs' way as they lift

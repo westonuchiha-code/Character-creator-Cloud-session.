@@ -418,6 +418,25 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
     only with no jacket over it. Leather pieces and the tassets' mail
     and cloth stay as they are. "Its own" under Made of turns the piece
     back into metal.
+- **Long clothes** (a long coat, buttoned or open, a long skirt, tassets,
+  a long tee's tail) hang like cloth in every move, on every body and
+  size: they fall from the hips, lie over a raised knee and hang from it,
+  part at a coat's front split round the knees, slide off the thighs
+  instead of standing out, are sat on when sitting, and spread on the
+  floor (or a car's cabin floor) when kneeling, bowing or lying. They
+  keep clear of the legs and shoes (only where a thigh folds onto its
+  calf, as in seiza, is cloth caught between them) and do not stretch
+  like rubber. Hips and knees bend round instead of pinching, in every
+  outfit. Nothing to set: it is worked out from the pose, the same every
+  time.
+- **In the exported .glb** the same cloth is in every clip: each long
+  garment has hidden cloth bones (`cloth_<panel>_<chain>_<k>`, under the
+  hips) and each hip and knee has bend helpers (`bend_...`), keyed every
+  frame, so any game engine's plain skinning shows exactly what the stage
+  shows. The file also lists the cloth's chains, lengths and the legs'
+  and feet's shapes (extras `cloth`), so a game can run its own live
+  cloth on the same bones if it wants. Details: EXPORTS.md, Cloth bones
+  and leg bends.
 
 ### Outfits
 
@@ -521,9 +540,9 @@ character: they only change how it is shown.*
   (loop). The hands grip the edge, the rope or the wall's holds on every
   body and size; the feet push on the wall or wrap the rope. All of them go
   in the exported .glb with where the ledge, rope or wall is for that
-  character (EXPORTS.md, Climbing). Long coats and skirts do not yet hang
-  well over a knee raised high (rope, wall): that waits for clothing
-  physics.
+  character (EXPORTS.md, Climbing). Long coats and skirts lie over a
+  knee raised high (rope, wall) and hang from it (see Long clothes, under
+  Clothes).
 - **Japanese manners**: bows from the hips with a straight back and the
   eyes down, a pause at the bottom: eshaku (15°, a greeting), keirei
   (30°, the usual bow) and saikeirei (45°, deepest, held longer), each with
@@ -542,10 +561,10 @@ character: they only change how it is shown.*
   knees, the head bowed low and clear of the floor. The export carries
   the same. They fit every build and size: short arms bow a
   little deeper to reach the floor, and a big head or hat is kept off it.
-  On the stage, trousers bend round the knee, and a long coat's skirts,
-  a long skirt and tassets drape over the legs and lie on the floor
-  when kneeling (the exported `.glb` still bends and hangs them the plain
-  way: see EXPORTS.md).
+  Trousers bend round the knee, and a long coat's skirts, a long skirt
+  and tassets drape over the legs and lie on the floor when kneeling, on
+  the stage and in the exported `.glb` alike (see Long clothes, under
+  Clothes).
 - **Emotions** (happy; surprise and wonder; thinking and doubt; tired;
   shy; sad; fear and pain; disgust and anger; will; mischief; deadpan): a
   body pose for every one of the 84 moods, a starting point for a game's

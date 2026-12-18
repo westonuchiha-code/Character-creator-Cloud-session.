@@ -475,11 +475,10 @@ export with its mood; feet, arms and hands on every base).
 before them and `standUp` after). Like every clip, the manners clips
 are baked on the character's own skin, so their hands land flat on the
 floor and the forehead touches it on every build and size, and `kneel`
-ends in the same seiza they start from. The creator's stage also
-bends trousers round the knee and drapes long coats and skirts over the
-legs and the floor while kneeling; that is done live on the stage and is
-not in the `.glb`, whose skin bends and hangs the plain way (a game that
-wants it does its own cloth).
+ends in the same seiza they start from. Trousers bend round the knee
+and long coats and skirts lie over the legs and on the floor while
+kneeling, in the `.glb` as on the stage (the leg bends and the cloth
+bones, keyed in every clip: see "Cloth bones and leg bends").
 
 ### Car seats
 
@@ -509,10 +508,11 @@ the creator to 2 mm by `packages/car_kit/test/seated_export_test.dart`
 and `apps/clip_studio/test/seat_glb_test.dart`, hair under the lining on
 every body and seat).
 
-Not in the file yet: a seated skirt or long coat lying on the cabin
-floor. The creator drapes long clothes live (the cloth floor set to the
-car's floor); a .glb's skin hangs them the plain way. Carrying the drape
-into the export is part of master-list step 3a (clothing physics).
+A seated skirt or long coat lies on the cabin floor in the file as on
+the stage: each `carSeat_` clip's cloth bones are solved with the cloth's
+floor at the cabin floor (the clip's extras `clothFloor`, metres up in
+the character's own space), and are sat on along the seat
+(`packages/car_kit/test/seated_cloth_test.dart`).
 
 ### Riding
 
@@ -673,6 +673,48 @@ imported `Skeleton3D` and give it one setting per chain:
 also readable from the .glb JSON chunk.) Add `SpringBoneCollisionSphere3D`
 / capsules on `head`, `chest` and the thighs so hair and coat tails do
 not pass through the body.
+
+## Cloth bones and leg bends
+
+Long clothes and bending legs are in the file as the stage shows them,
+with plain linear skinning (4 influences): every clip keys the extra
+joints below, solved for each key by the same code the stage runs
+(character_kit `facet/cloth.dart`). Play a clip and the cloth is where
+the creator shows it; nothing to simulate. They come after the 17 in the
+skin, before any swaying bones (`extras.joints` still lists the 17).
+
+| Joints | Parent | What |
+|--------|--------|------|
+| `bend_<child>_<pct>` (`upperLegL/R`, `lowerLegL/R` at 25, 50, 75) | the child's parent (`hips`, `upperLeg`) | the hips and knees bend round (the ankles bend as the foot and shin's weights blend): each is at the child joint, turned `pct` % of the child's turn; the legs' corners between the two joints follow them, so a raised or bent knee stays round and baggy trousers don't stretch from the knee to the hip |
+| `tailHinge` | `hips` | a shirt tail's front flap, swung up by a lifted thigh |
+| `cloth_<panel>_<chain>_<k>` | `k` = 0: `hips`; else `cloth_<panel>_<chain>_<k-1>` | long cloth: panels `skirt` (skirts and tassets, a closed ring of 8 chains), `coat` (a long coat's skirt, 9 chains from the right front edge round the back to the left one) and `tail` (a long top's tail); a bone per ~15 cm of length. Each sits on a point of the cloth and turns only as `hips` does (no chain of turns); the cloth's corners are shared by the up to four points round them |
+
+File extras `cloth` (when there is long cloth): `baked` (a note),
+`panels` (each `name`, `loop`, its `chains`: `joints` top first,
+`parent`, `lengths` of each bone; `across`: rest distances chain to next
+chain, row by row; the panel's `stiffness`, `damping`, `gravity`, `drag`,
+`maxStretch` (0.12)), `colliders` (the thighs, shins and feet the cloth
+keeps out of: `joint`, `to` or `from`/`toPoint`, `radius` as [t, metres]
+along it; a foot's capsule is fitted round its shoe) and `colliderNote`. A game that
+wants live cloth instead (wind, its own floor) can run its spring bones
+on the same chains with these settings; the baked keys are the default.
+File extras `legBends`: `joints` (each bend's `name`, `parent`, the
+joint it `follows` and its `fraction`) and `how`. A clip's extras `clothFloor`: where the cloth lies down, when
+it is not y = 0 (the car seats: the cabin floor).
+
+Sitting (thighs about level, feet down) the cloth under the thighs lies
+on a seat at their underside and is drawn forward (a chair, a bench, a
+car seat); on the floor it lies down and spreads.
+
+Bones (worst case, a long coat over a long skirt, a long tee's tail
+under them and a high ponytail): 88 to 122 joints a skin by figure (17 +
+12 leg bends + the cloth + the hair's sway), under the 128 many engines
+skin with. Checked by `apps/character_creator/test/cloth_moves_test.dart`
+(every move, every base: the file's cloth bones where the stage has
+them, cloth in the legs, under the floor, edges stretched),
+`apps/character_creator/test/hem_shade_view_test.dart` (no dark inside
+of a hem shows standing, walking or turning, from any side) and
+`packages/character_kit/test/cloth_rig_test.dart` (the joint count).
 
 ## Bare body (skin zones)
 

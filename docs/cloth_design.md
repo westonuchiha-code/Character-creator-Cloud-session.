@@ -1,0 +1,156 @@
+# Cloth: hidden cloth bones, one solver for the stage and the export
+
+MASTER_LIST step 3a. Replaces the per-point drape (`facet/drape.dart`,
+`FacetSkin._hang`) and the stage-only knee bend (`FacetSkin._bend`), and
+writes both into the `.glb` (export gaps 2, 3 and 11).
+
+## Garments
+
+What hangs from the hips (everything else follows its joints as before):
+
+| Garment | Where it is built | Panel | Grid |
+|---|---|---|---|
+| Skirts (mini, denim, skater, long flowy) | `legwear.dart buildSkirt` | `skirt`, a closed loop | 16 columns, a chain on every other one (8 chains); 2 mesh rings per bone, a bone per ~15 cm of length (1 to 5) |
+| Tassets (plates, mail, leather), glass tassets | `armour_bottoms.dart` (buildSkirt; glass plates from it) | `skirt` | 8 chains of 3 bones, stiffer |
+| The shade under a skirt's hem | `buildSkirt` | `skirt` | now a dark lining a few mm inside the skirt, no flat plate across the hem |
+| Long coat's skirt, open or buttoned | `coat_long.dart _skirt` | `coat`, open at the front (the split) | 17 columns (right front edge, round the back, left front edge), a chain on every other one (9 chains); 2 rings per bone, a bone per ~15 cm |
+| A top's tail below the hips (long tees, shirts) | `body.dart` tail tube | `tail`, a closed loop | the torso's 8 sides; its rings |
+| A shirt tail's hinged front flap | `body.dart TailHinge` | the `tailHinge` joint | one stiff flap, swung up by a lifted thigh |
+| Trousers (jeans incl. baggy, track pants...) and bare legs | `body`, `hem` parts | knee and hip helper joints | see Legs |
+
+Not in the wardrobe today: capes, robes. Hoods lie down on the shoulders and
+move with the chest (they do not hang). Any garment built later on a panel
+gets cloth bones the same way.
+
+## Bones
+
+* **Cloth bones.** A chain on every other column of a panel, a bone per two
+  mesh rings: `cloth_<panel>_<chain>_<k>` (k = 0 a child of `hips`, k + 1 a
+  child of k). Each bone sits on one point of the chain grid and turns only
+  as the hips do (no chain of turns down the cloth), so a long lever never
+  swings the cloth past its length, while the cloth round each point faces
+  the way the body does (turning round, lying down). Every
+  corner is shared by the up to four grid points around it (by how near it
+  is across and down; the top row of points is the `hips` joint), so plain
+  linear skinning gives what the stage shows and the cloth stays a smooth
+  sheet between the bones. Coarser than a bone per mesh ring to keep the
+  skin game-friendly: the worst outfit (a long coat over a long skirt, a
+  long tee's tail under them, a high ponytail) is 88 to 122 joints by
+  figure, under 128.
+* **Leg helpers.** Each leg joint pair (hips-thigh, thigh-shin, shin-foot,
+  both sides) gets three helper joints at the child joint, children of the
+  parent, turned 1/4, 1/2 and 3/4 of the child's turn:
+  `bend_<child>_25|50|75`. Points between the two joints are weighted on
+  them by how far along the blend they are, so a deep knee stays round
+  (no pinched slab knee) with plain skinning.
+* **`tailHinge`**: a real joint, child of `hips`.
+
+## Solver (`facet/cloth.dart`)
+
+A pose-only solve: the same pose gives the same cloth, every time, at any
+frame rate (no history), so the stage and the export agree. They reach
+the pose by different sums (the file in single precision), a hair apart,
+so every step moves the cloth smoothly with the pose: nothing flips at an
+edge, and a hair's difference in the pose is a hair's difference in the
+cloth (checked: 0.2 mm or less for a pose nudged 2 thousandths of a mm).
+
+1. Each chain point starts where the garment's own skin weights carry it.
+2. Each chain is walked down from the hips: each link keeps its length,
+   leans toward straight down the further the body carries it off it, is
+   pushed out of the collision shapes and keeps to the side of each leg it
+   was on standing (a raised knee lifts the cloth in front of it instead
+   of passing through it); on the floor or a seat it lies down along it,
+   turned away from the figure (forward on a seat) the deeper it would
+   have gone, so a link just touching stays where it was.
+3. Relaxation passes (16): each point sags a little (gravity: a fifth of
+   its link), then neighbouring chains are pulled together (across never
+   more than 12 % past its rest length), links kept within their length
+   and the points and the links between them pushed out of the shapes.
+   What nothing holds up hangs: a hem off a raised knee falls beside the
+   leg instead of standing out level with it. A link with one end held is
+   only nudged near that end, never thrown. Each pass moves the cloth
+   less than the one before (the last a sixteenth), so it settles instead
+   of see-sawing between the legs.
+4. Last passes: pulled together again, then down each chain no link
+   longer than its own length (cloth may bunch, it doesn't stretch), out
+   of the shapes, the floor and a seat.
+5. Each bone goes to its point; a bone any of whose corners would go under
+   the floor is lifted that much. The side pushes fade in smoothly, so a
+   pose a hair different (float rounding in a file) gives cloth a hair
+   different, never a jump.
+
+Collision shapes, from the figure's own rings (trousers and all): both
+thighs and shins (round, tapering), both feet (a capsule fitted round
+the shoe's own corners, heel to toe), and the floor: y = 0, or the
+cabin floor when seated (`setClothFloor`, and the seated clips'
+`clothFloor`). Sitting (thighs about level, feet down) adds a seat at the
+underside of the seat, from behind to just behind the knees: cloth there is
+sat on and drawn forward under the thighs (a chair, a bench, a car seat).
+
+## The stage and the export share it
+
+* `ClothRig.of(model)`: the panels, grid, bones, weights and collision
+  shapes, made once per model.
+* The stage: `instantiateFacet` gives the parts a `FacetSkin` whose extra
+  joints are the helpers, the hinge and the cloth bones; one solve per frame
+  per character, shared by every part.
+* The export: the glTF writer (`gltf_export.dart`) runs the same solve
+  for every key of every clip it writes, so every exporter gets it, and keys every helper, `tailHinge` and cloth bone (rotation and translation; a cloth bone's rotation is the hips')
+  in every clip, the car seats' clips too
+  (their floor: the cabin's). Cloth channels are thinned where a straight
+  line between keys gives the same thing (well under a millimetre).
+* The `.glb` extras get `cloth`: per panel its chains (joint names), rest
+  lengths, stiffness, damping, gravity, drag, and the collision capsules
+  (joint, from, to, radii) and floor, so a game can run live physics on the
+  same bones; `legBends` says how the helpers follow (slerp fraction).
+
+## Checks
+
+* `apps/character_creator/test/cloth_moves_test.dart`, every move on every
+  base in a long coat (buttoned and open), a long skirt, tassets and
+  baggy jeans: the read-back `.glb`'s cloth bones where the stage has
+  them (within 4 mm; today at most about 2.5 mm), none under the floor
+  or cabin floor (beyond where the body itself is sunk into it), and
+  guards on cloth in the legs and stretched edges (see Weak spots).
+* `apps/character_creator/test/hem_shade_view_test.dart`: no dark inside
+  of a hem shows from any side while standing, walking or turning.
+* `packages/character_kit/test/cloth_rig_test.dart`: the panels, the rest
+  pose exactly as built, and under 128 joints a skin.
+* `packages/car_kit/test/seated_cloth_test.dart`: seated in every car,
+  the cloth on the cabin floor.
+
+## Weak spots (2026-12-18)
+
+Measured on every base, every move (in mm at Juno's size):
+
+* **Cloth in a leg.** Bones sit on every other column of a panel (to keep
+  under 128 joints), and the cloth between two chains is straight: a knee
+  or shin narrower than the gap between them can push through it. Up to
+  about 60-120 mm deep on the Small and Large frames in kneeling, seiza,
+  dogeza, climbs and squats; 120-190 on the Mini frame; up to about 250
+  on the shortest sliders (where lie and push-ups also sink the body into
+  the floor). Cloth pressed under a leg lying on the floor, or in a
+  folded knee, is not counted. The cure is a chain on every column for
+  the front of a coat and skirt, if the joint budget allows.
+* **Stretched edges.** Up to about 2-3x in low poses (dogeza, kneeling,
+  sitting up), where each bone is lifted off the floor on its own, and
+  about 4x on a long skirt's lining on the tallest sliders standing up.
+  Baggy jeans at a fully folded knee: up to about 3x.
+* **Kneeling flare (open).** In seizaBow and dogeza a long coat's front
+  edges and side panels, a long skirt's and tassets' sides stand out
+  sideways at knee height, 6-15 cm over the floor with nothing under
+  them (worst on the Mini frame); manners_moves_test's "cloth stands
+  off" (limit 5.5 cm) fails there. Being worked on.
+* **Knee bends a quarter.** A knee's corners are only a quarter on its
+  bend helpers, the rest blended as plain skinning does: wholly on them,
+  a chunky figure's knee keeps all its round folded right down and goes
+  through the floor kneeling. No ankle helpers (they pushed the shoe's
+  collar through the floor in seiza).
+* **Seat.** It fades in over a few degrees as the figure sits (spine
+  upright, feet down, shins hanging, thighs about level) and falls away steeply past its
+  edges, so cloth moves smoothly onto it; the angles are set, not
+  measured from a real chair.
+* **Equip set.** The equip set's garments get the leg bends but no cloth
+  bones.
+* **No cape or robe** exists in the wardrobe yet; one built on a panel
+  gets cloth bones the same way.

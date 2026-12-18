@@ -106,15 +106,18 @@ matrices are pure translations). One skin `<name>_skin`, skeleton root
 Source: names `packages/character_kit/lib/src/facet/mesh.dart:7` =
 `apps/puppet_stage/lib/src/cast.dart:211`; parents `gltf_export.dart:146`;
 skin `gltf_export.dart:221`. `L` = the character's own left (+X at rest).
-Swaying bones (long hair, a top's tail) come after the 17, listed in
-extras `swayChains` (`gltf_export.dart:522`). Extras `joints` lists the 17.
+After the 17: the leg bends (`bend_*`), a shirt tail's `tailHinge` and
+the cloth bones of long clothes (`cloth_*`), keyed in every clip (extras
+`cloth`, `legBends`; app EXPORTS.md "Cloth bones and leg bends"), then
+swaying bones (long hair), listed in extras `swayChains`. Extras `joints`
+lists the 17.
 
 ## 4. Animation clips (characters only)
 
 | Rule | Value | Source |
 |------|-------|--------|
 | Rate | baked at 30 fps (extras `animationFps`), plus a key at the very end; linear | `gltf_export.dart:524` |
-| Tracks | every joint's rotation, `hips` translation, fists as `handL`/`handR` scale, `shield_L` rotation | `gltf_export.dart:766`, app EXPORTS.md "Animations" |
+| Tracks | every joint's rotation, `hips` translation, fists as `handL`/`handR` scale, `shield_L` rotation, the leg bends' and cloth bones' rotation and translation (thinned) | `gltf_export.dart:766`, app EXPORTS.md "Animations" |
 | Name | `<moveId>` or `<moveId>@<loadout>`; a game asks for `move@loadout`, falls back to `move`. Riding clips add the deck's stance class after `_` (`rideStand_s80`; app EXPORTS.md "Riding") | `apps/character_creator/lib/src/glb_moves.dart:168,524` |
 | Gear shown | each clip's extras `gear`: `held` or `stowed` (the stage puts gear away for dances, bows, drinking, sitting, walk/run/idle); also `clipSet.gear` by move id | app EXPORTS.md "Gear held or stowed" |
 | Loadouts | `unarmed`, `sword`, `dualSword`, `swordShield`, `vape` | app EXPORTS.md "Animations" |
