@@ -50,9 +50,9 @@ const _frames = <String, List<double>>{
 };
 
 double get _yaw => switch (_view) {
-  'front' => math.pi,
-  'end' => -math.pi / 2,
-  'angle' => math.pi - 0.6,
+  'front' => 0,
+  'end' => math.pi / 2,
+  'angle' => 0.6,
   _ => double.parse(_view),
 };
 
