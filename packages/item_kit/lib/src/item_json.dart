@@ -4,6 +4,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:character_kit/facet.dart' show ExportBox;
 import 'package:engine3d/engine3d.dart' show Vector3;
@@ -87,6 +88,9 @@ Map<String, Object?> itemGameJson(ItemModel m) {
           'color': _hex(f.color),
         },
     ],
+    if (m.room != null) 'floatRoom': floatRoomJson(m.room!),
+    if (m.pieces.any((p) => p.motion == Motion.smoke))
+      'smokeSpinRadPerSec': smokeSpin,
     'hold': {'point': _v(i.hold), 'radius': _r(i.holdRadius)},
     'spout': _v(i.spout),
     ..._size(lo, hi),
@@ -102,3 +106,35 @@ String itemSidecar(ItemModel m) => const JsonEncoder.withIndent('  ').convert({
   ...itemGameJson(m),
   'design': m.design.toJson(),
 });
+
+/// The liquid a floatie moves in (the item's own frame, built upright):
+/// its lowest and highest heights, the furthest from the axis at each
+/// height (`profile`, linear between), the closest (round a straw) and
+/// the floaties' radius. Everything a game needs to run
+/// [floatieMotionJson]'s motion without this code.
+Map<String, Object?> floatRoomJson(FloatRoom r) => {
+  'lo': _r(r.lo),
+  'hi': _r(r.hi),
+  'profile': [
+    for (var k = 0; k < r.ys.length; k++)
+      {'y': _r(r.ys[k]), 'rMax': _r(r.rMax[k])},
+  ],
+  'rMin': _r(r.rMin),
+  'ball': _r(r.ball),
+};
+
+/// A moving piece's numbers (the node's `extras.motionData`): the
+/// seed and what the seed gives (`speed`, `phase`: the same as
+/// [floatieAt] draws), so a game need not repeat Dart's random numbers.
+/// The rest-place is the node's translation (after the item's placing).
+Map<String, Object?> floatieMotionJson(ItemPiece p) {
+  final r = math.Random(p.seed);
+  final speed = 0.6 + r.nextDouble() * 0.8, phase = r.nextDouble() * 6.3;
+  return {
+    'name': p.motion.name,
+    'seed': p.seed,
+    'speed': _r(speed),
+    'phase': _r(phase),
+    if (p.motion == Motion.smoke) 'spinRadPerSec': smokeSpin,
+  };
+}

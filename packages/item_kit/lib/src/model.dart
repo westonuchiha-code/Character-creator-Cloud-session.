@@ -234,6 +234,9 @@ Clear? liquidClear(String clarity, {bool glow = false}) {
   };
 }
 
+/// How fast smoke turns about its own up axis (radians a second).
+const smokeSpin = 0.7;
+
 const smokeClear = Clear(tint: 0.2, cover: 0.8, edge: 0.7, shine: 0.0);
 
 /// Where floatie [p] is at [time] ([shake]: seconds since a shake, or
@@ -311,7 +314,7 @@ class Item {
       n.position = pl.apply(at);
     }
     for (final n in _smoke) {
-      n.rotation = pl.rotation * Quaternion.axisAngle(Vector3(0, 1, 0), time * 0.7);
+      n.rotation = pl.rotation * Quaternion.axisAngle(Vector3(0, 1, 0), time * smokeSpin);
     }
   }
 

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
@@ -949,4 +950,62 @@ void main() {
     expect(exportItemGlb(of('Jar of Marbles')).length, greaterThan(1000));
     expect(exportItemGlb(of('XP Orb')).length, greaterThan(1000));
   });
+
+  test(
+    'the export carries the floaties\' motion: room, seed, speed, smoke spin',
+    () {
+      final boba = buildItemModel(
+        gameItemPresets.firstWhere((d) => d.name == 'Boba Milk Tea'),
+      );
+      final j = _glbJson(exportItemGlb(boba));
+      final room = (j['extras'] as Map)['floatRoom'] as Map;
+      final r = boba.room!;
+      expect(room['lo'], closeTo(r.lo, 1e-4));
+      expect(room['hi'], closeTo(r.hi, 1e-4));
+      expect(room['profile'], hasLength(r.ys.length));
+      expect(room['ball'], closeTo(r.ball, 1e-4));
+      final moving = [
+        for (final n in j['nodes'] as List)
+          if (((n as Map)['extras'] as Map?)?['motionData'] != null) n,
+      ];
+      expect(moving, isNotEmpty);
+      final p = boba.pieces.firstWhere((p) => p.motion == Motion.boba);
+      final d = floatieMotionJson(p);
+      expect(d['seed'], p.seed);
+      final rnd = math.Random(p.seed);
+      expect(d['speed'], closeTo(0.6 + rnd.nextDouble() * 0.8, 1e-4));
+      expect((moving.first['extras'] as Map)['motion'], 'boba');
+      // Smoke: its spin rate.
+      final smoky = [
+        for (final d in gameItemPresets)
+          if (buildItemModel(d).pieces.any((p) => p.motion == Motion.smoke)) d,
+      ];
+      if (smoky.isNotEmpty) {
+        final sj = _glbJson(exportItemGlb(buildItemModel(smoky.first)));
+        expect((sj['extras'] as Map)['smokeSpinRadPerSec'], 0.7);
+      }
+    },
+  );
+
+  test(
+    'a piece with a motion and a carrier flag keeps both in one extras map',
+    () {
+      final p = ItemPiece(
+        'x',
+        MeshBuilder().build(),
+        Surf.solid,
+        motion: Motion.smoke,
+        seed: 3,
+        carrier: true,
+      );
+      final x = itemNodeExtras(p)!;
+      expect(x['motion'], 'smoke');
+      expect(x['carrier'], true);
+      expect((x['motionData'] as Map)['spinRadPerSec'], 0.7);
+      expect(
+        itemNodeExtras(ItemPiece('y', MeshBuilder().build(), Surf.solid)),
+        isNull,
+      );
+    },
+  );
 }

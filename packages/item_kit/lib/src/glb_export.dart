@@ -201,12 +201,7 @@ Uint8List exportItemGlb(ItemModel m) {
       'translation': _v3(pos),
       if (p.motion == Motion.smoke && m.placing.turn != 0)
         'rotation': [_round(q.x), _round(q.y), _round(q.z), _round(q.w)],
-      if (p.motion != Motion.none)
-        'extras': {
-          'motion': p.motion.name,
-          if (p.motion == Motion.smoke) 'spinAxis': 'Y (local)',
-        },
-      if (p.carrier) 'extras': {'carrier': true},
+      'extras': ?itemNodeExtras(p),
     });
   }
   final i = m.info;
@@ -330,4 +325,17 @@ Uint8List exportItemGlb(ItemModel m) {
   bd.setUint32(o + 4, 0x004E4942, Endian.little);
   out.setRange(o + 8, o + 8 + bin.length, bin);
   return out;
+}
+
+/// A piece node's `extras`: the motion block ([floatieMotionJson]) and
+/// `carrier`, in ONE map (two `extras` keys in one literal keep only the
+/// last).
+Map<String, Object?>? itemNodeExtras(ItemPiece p) {
+  final x = <String, Object?>{
+    if (p.motion != Motion.none) 'motion': p.motion.name,
+    if (p.motion != Motion.none) 'motionData': floatieMotionJson(p),
+    if (p.motion == Motion.smoke) 'spinAxis': 'Y (local)',
+    if (p.carrier) 'carrier': true,
+  };
+  return x.isEmpty ? null : x;
 }
