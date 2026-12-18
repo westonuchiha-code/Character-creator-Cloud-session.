@@ -20,6 +20,7 @@ import 'package:puppet_stage/clip_api.dart';
 import 'audio.dart';
 import 'export_figure.dart';
 import 'exported.dart';
+import 'thing_figure.dart';
 import 'locker.dart';
 import 'plan.dart';
 import 'recipe.dart';
@@ -491,6 +492,12 @@ Future<(Actor, Figure, double)> castMember(
       )..mood = c.mood;
       return (a, fig, fig.rig.hipsY / 0.54);
     }
+    final kind = exportKind(bytes);
+    if (kind != null) {
+      // Another creator's export (a car, ride, item, weapon, vehicle or
+      // monster), as its file has it.
+      return _thing(bytes, c, x, z, p.basenameWithoutExtension(file));
+    }
     final size = c.size ?? glbHeight(bytes) ?? 1.75;
     final fig = await loadModelFigure(
       bytes,
@@ -524,9 +531,20 @@ Future<(Actor, Figure, double)> castMember(
     if (!File(file).existsSync()) {
       throw FileSystemException('No Creator design "${c.label}"', file);
     }
-    final read = readCreatorPreset(File(file).readAsBytesSync());
+    final raw = File(file).readAsBytesSync();
+    final read = readCreatorPreset(raw);
     if (read == null || read.$1 != CreatorKind.character) {
-      throw FormatException('${c.label}: not a Character Creator person');
+      // Another creator's design: made into its export in memory, as
+      // its creator's Export menu makes it.
+      final glb = await thingExport(
+        raw,
+        exportLook(clean: clean),
+        inline: factory.inline,
+      );
+      if (glb == null) {
+        throw FormatException('${c.label}: not a design the creators make');
+      }
+      return _thing(glb, c, x, z, p.basenameWithoutExtension(file));
     }
     final a = creatorActor(read.$1, read.$2, x: x, z: z)..mood = c.mood;
     if (c.name != null) a.name = c.name!;
@@ -560,6 +578,24 @@ Future<(Actor, Figure, double)> castMember(
   final a = Actor(kind: kind, name: c.name ?? kind.label, x: x, z: z);
   final fig = builtFigure(a);
   return (a, fig, (fig.rig?.hipsY ?? 0.95) / 0.54);
+}
+
+Future<(Actor, Figure, double)> _thing(
+  Uint8List glb,
+  CastEntry c,
+  double x,
+  double z,
+  String id,
+) async {
+  final fig = await ThingFigure.load(glb, name: c.label);
+  final a = Actor(
+    kind: Kind.man,
+    name: c.name ?? c.label,
+    model: ModelRef(id, 'glb', c.label),
+    x: x,
+    z: z,
+  );
+  return (a, fig, fig.size.length > 1 ? fig.size[1] : 1.0);
 }
 
 /// One picture of [place] through [cam] as RGBA bytes ([w] x [h]): the

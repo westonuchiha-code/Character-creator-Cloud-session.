@@ -135,3 +135,43 @@ Future<ExportFigure> exportFigure(
     props: clipProps(glb, file: file),
   );
 }
+
+/// The .glb a creator's design (any kind but a character: weapon, ride,
+/// room, item, vehicle, car, monster) exports to, as its Export menu
+/// makes it, or null if [design] is none of them.
+Future<Uint8List?> thingExport(
+  Uint8List design,
+  ck.FacetLook look, {
+  bool inline = false,
+}) async {
+  Object? j;
+  try {
+    j = jsonDecode(utf8.decode(design));
+  } on FormatException {
+    return null;
+  }
+  if (j is! Map) return null;
+  if (j['kind'] == 'monster') {
+    final job = (j.cast<String, Object?>(), look.index);
+    return inline ? monsterGlbJob(job) : runInBackground(monsterGlbJob, job);
+  }
+  for (final kind in const [
+    'weapon',
+    'ride',
+    'item',
+    'vehicle',
+    'car',
+    'room',
+  ]) {
+    try {
+      final job = (kind, design, look.index);
+      final files = inline
+          ? packThingJob(job)
+          : await runInBackground(packThingJob, job);
+      return files.glb;
+    } on Object {
+      continue;
+    }
+  }
+  return null;
+}

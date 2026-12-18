@@ -12,6 +12,7 @@ import 'dart:ui' as ui;
 
 import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
+import 'package:character_kit/facet.dart' show glbDesign;
 import 'package:path/path.dart' as p;
 import 'package:puppet_stage/clip_api.dart';
 import 'package:room_kit/room_kit.dart'
@@ -26,6 +27,7 @@ import 'package:room_kit/room_kit.dart'
         roomSeats;
 
 import 'export_figure.dart';
+import 'thing_figure.dart';
 import 'locker.dart';
 import 'recipe.dart';
 import 'render.dart';
@@ -616,6 +618,20 @@ class SceneJob {
       job.heights[actor] = height;
       job.people.add(actor);
       log('  ${who.name}: ${height.toStringAsFixed(2)} m');
+    }
+    // People sat in a cast car (from their files: car_kit's seating).
+    for (final who in r.people) {
+      final s = who.entry.seat;
+      if (s == null) continue;
+      final car = job.figures[job.actors[s.car]];
+      final fig = job.figures[job.actors[who.name]];
+      if (car is! ThingFigure || car.kind != 'car') {
+        throw FormatException('${who.name}: "${s.car}" is not a car');
+      }
+      if (fig is! ExportFigure) {
+        throw FormatException('${who.name}: only a character export sits');
+      }
+      car.seat(fig, s.seat);
     }
     for (final (i, pr) in r.props.indexed) {
       final at = job._where(pr.at ?? [0, 0], 'props: at');
@@ -1237,15 +1253,93 @@ class SceneJob {
     return k;
   }
 
+  /// The set's solid triangles in the world (not the people, not
+  /// see-through glass, not the ground), as posed at [_trisAt].
+  List<Vector3> _tris = const [];
+  double? _trisAt;
+
+  List<Vector3> _solidTriangles(double t) {
+    if (_trisAt == t) return _tris;
+    final out = <Vector3>[];
+    place.scene.root.visit(Matrix4.identity(), (n, w) {
+      final m = n.mesh;
+      // (Skinned meshes are people: their heads are kept clear apart.)
+      if (m == null || n.skin != null || n.layer < 0) return;
+      final parts = n.parts;
+      final pos = m.positions, idx = m.indices;
+      for (var tri = 0; tri < m.triangleCount; tri++) {
+        var surface = n.material;
+        if (parts != null) {
+          for (final (start, count, mat) in parts) {
+            if (tri >= start && tri < start + count) surface = mat;
+          }
+        }
+        if (surface?.clear != null) continue;
+        for (var k = 0; k < 3; k++) {
+          final v = idx[tri * 3 + k] * 3;
+          out.add(w.transformed3(Vector3(pos[v], pos[v + 1], pos[v + 2])));
+        }
+      }
+    });
+    _trisAt = t;
+    return _tris = out;
+  }
+
+  /// Whether a camera at [eye] sees [target] (a face) at [t] past the
+  /// set's solid triangles (a car's pillars, roof and doors, a room's
+  /// walls): the face/cabin shot helper.
+  bool sightClear(Vector3 eye, Vector3 target, double t) {
+    final tris = _solidTriangles(t);
+    final d = target - eye;
+    for (var i = 0; i + 2 < tris.length; i += 3) {
+      final hit = _rayHit(eye, d, tris[i], tris[i + 1], tris[i + 2]);
+      // (Up to a few cm short of the face: its own hair and hat aside.)
+      if (hit != null && hit > 1e-3 && hit < 0.96) return false;
+    }
+    return true;
+  }
+
+  /// Where along [d] from [o] the ray meets triangle [a] [b] [c] (as a
+  /// part of [d]), or null (Moller-Trumbore).
+  static double? _rayHit(
+    Vector3 o,
+    Vector3 d,
+    Vector3 a,
+    Vector3 b,
+    Vector3 c,
+  ) {
+    final e1 = b - a, e2 = c - a;
+    final p = d.cross(e2);
+    final det = e1.dot(p);
+    if (det.abs() < 1e-12) return null;
+    final inv = 1 / det;
+    final s = o - a;
+    final u = s.dot(p) * inv;
+    if (u < 0 || u > 1) return null;
+    final q = s.cross(e1);
+    final v = d.dot(q) * inv;
+    if (v < 0 || u + v > 1) return null;
+    return e2.dot(q) * inv;
+  }
+
+  /// The middle of [name]'s face at [t] (as a face shot aims at it).
+  Vector3 faceAt(String name, double t) {
+    pose(t);
+    final a = actors[name]!;
+    return _joint(a, 'head')..y += 0.09 * (heights[a] ?? 1.6);
+  }
+
   /// Where [a]'s [joint] is in the world now (as last posed).
   Vector3 _joint(Actor a, String joint) {
     final fig = figures[a]!;
-    final node = fig.root.find(joint);
+    // (Someone sat in a car rides in the car's node.)
+    final seated = fig is ExportFigure && fig.seated != null;
+    final node = seated ? fig.loaded.node.find(joint) : fig.root.find(joint);
     if (node == null) {
       return Vector3(a.x, ground(a.x, a.z) + (heights[a] ?? 1.6) * 0.9, a.z);
     }
     Vector3? at;
-    fig.root.visit(Matrix4.identity(), (n, w) {
+    (seated ? place.scene.root : fig.root).visit(Matrix4.identity(), (n, w) {
       if (identical(n, node)) at = w.getTranslation();
     });
     return at ?? Vector3.zero();
@@ -1299,7 +1393,10 @@ class SceneJob {
     // (and stays out in front of the buildings).
     final others = [
       for (final a in people)
-        if (!who.contains(a) && a.name != s.from) headOf(a),
+        // (A car or a monster has no head to keep clear: the line of
+        // sight to the faces checks its shape.)
+        if (!who.contains(a) && a.name != s.from && figures[a] is! ThingFigure)
+          headOf(a),
     ];
     bool clear(double x, double z, double tx, double tz) {
       if (recipe.set == 'street' && z < -6.6) return false;
@@ -1390,9 +1487,19 @@ class SceneJob {
     cy -= s.low;
     final tanV = math.tan(fov * math.pi / 360);
     final aspect = renderW / renderH;
-    // The nearest angle to the one wanted that nobody stands in the way of.
+    // The nearest angle to the one wanted that nobody stands in the way
+    // of. A shot on faces (face, close, medium) also looks for a clear
+    // line to each face past the set (a car's pillars and roof, a room's
+    // walls and things): round and a little higher until it is clear.
+    final onFaces = const {'face', 'close', 'medium'}.contains(s.framing);
+    final turns = [
+      0, 15, -15, 30, -30, 45, -45, 60, -60, 90, -90, //
+      if (onFaces) ...[75, -75, 105, -105, 120, -120, 135, -135, 160, -160],
+    ];
+    final lifts = onFaces ? const [0.0, 0.12, 0.24, -0.1] : const [0.0];
     List<double>? best;
-    for (final turn in const [0, 15, -15, 30, -30, 45, -45, 60, -60, 90, -90]) {
+    search:
+    for (final turn in turns) {
       final ar = (ang + turn) * math.pi / 180;
       final dx = math.sin(ar), dz = math.cos(ar);
       var dist = fill / 2 / tanV;
@@ -1403,11 +1510,17 @@ class SceneJob {
         dist = math.max(dist, span / 2 / (tanV * aspect));
       }
       final x = tx + dx * dist, z = tz + dz * dist;
-      final c = aim(x, cy, z, tx, ty, tz, fov);
-      best ??= c;
-      if (clear(x, z, tx, tz)) {
-        best = c;
-        break;
+      for (final lift in lifts) {
+        final c = aim(x, cy + lift, z, tx, ty, tz, fov);
+        best ??= c;
+        if (clear(x, z, tx, tz) &&
+            (!onFaces ||
+                heads.every(
+                  (hd) => sightClear(Vector3(x, cy + lift, z), hd, tf),
+                ))) {
+          best = c;
+          break search;
+        }
       }
     }
     var c = best!;
@@ -1527,6 +1640,8 @@ class SceneJob {
     pose(t);
     _cameraAt(t);
     room?.cutawayAt(_cam.position);
+    // (Running rides turn and their bulbs chase, as in the Room Creator.)
+    room?.animateRides(t);
     return paintFrame(
       _renderer,
       place,
@@ -1597,19 +1712,28 @@ class SceneJob {
   }
 }
 
-/// The room a recipe names: a file (beside the recipe, or anywhere) or a
-/// name in the Asset Locker's Presets.
+/// The room a recipe names: a `.room.json` or a room `.glb` the Room
+/// Creator exported (beside the recipe, or anywhere), or a name in the
+/// Asset Locker's Presets or Models. A .glb is rebuilt from the design
+/// its extras carry (`design`, EXPORTS.md Room .glb).
 RoomDesign _loadRoom(SceneRecipe r) {
   final name = r.room!;
   var file = r.resolve(name);
   if (!File(file).existsSync()) {
     final locker = Locker(r.locker == null ? null : r.resolve(r.locker!));
-    file = locker.preset(name.replaceAll(RegExp(r'\.room\.json$'), '')) ?? '';
+    file =
+        locker.preset(name.replaceAll(RegExp(r'\.room\.json$'), '')) ??
+        locker.model(name.replaceAll(RegExp(r'\.glb$'), '')) ??
+        '';
   }
   if (file.isEmpty || !File(file).existsSync()) {
     throw FormatException('set: no room "$name" (a file or a Locker preset)');
   }
-  final d = RoomDesign.fromJson(jsonDecode(File(file).readAsStringSync()));
+  final bytes = File(file).readAsBytesSync();
+  final Object? json = file.toLowerCase().endsWith('.glb')
+      ? glbDesign(bytes)
+      : jsonDecode(utf8.decode(bytes));
+  final d = json == null ? null : RoomDesign.fromJson(json);
   if (d == null) throw FormatException('set: "$name" is not a room');
   return d;
 }

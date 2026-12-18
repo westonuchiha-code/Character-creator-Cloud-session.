@@ -21,7 +21,13 @@ class CastEntry {
     this.dances,
     this.mood,
     this.gear,
+    this.seat,
   });
+
+  /// A character export sat in a car of the scene's cast:
+  /// `{"in": "<the car's name>", "seat": "front.left"}` (the car's
+  /// `seat_<id>` nodes).
+  final ({String car, String seat})? seat;
 
   /// What a character export carries, as gear .glb files: each a file
   /// (its own `carry` says where it goes) or `{"file": ..., "on":
@@ -72,6 +78,12 @@ class CastEntry {
       turn: ((j['turn'] as num?) ?? 0).toDouble(),
       dances: j['dances'],
       mood: s('mood'),
+      seat: j['seat'] is Map
+          ? (
+              car: '${(j['seat'] as Map)['in']}',
+              seat: '${(j['seat'] as Map)['seat']}',
+            )
+          : null,
       gear: j['gear'] == null
           ? null
           : [

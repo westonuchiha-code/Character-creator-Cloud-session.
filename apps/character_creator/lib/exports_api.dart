@@ -7,4 +7,5 @@ library;
 export 'src/game_pack/game_pack.dart' show PackFiles, PackJob, packThingJob;
 export 'src/glb_moves.dart' show glbMoveIds;
 export 'src/held_props.dart' show propFiles;
+export 'src/monsters/monster_render.dart' show monsterGlbJob;
 export 'src/render.dart' show facetGlbAllMovesJob, facetGlbJob, gearGlbJob;

@@ -117,9 +117,33 @@ class _Sway {
 
 /// A character export on the stage.
 class ExportFigure extends Figure {
-  ExportFigure._(this._inner, this.json, this.extras, this.rig, this.name);
+  ExportFigure._(
+    this._inner,
+    this.glb,
+    this.json,
+    this.extras,
+    this.rig,
+    this.name,
+  );
 
   final ModelFigure _inner;
+
+  /// The file it was read from.
+  final Uint8List glb;
+
+  /// The model as engine3d's loader read it, with its clips.
+  GltfModel get loaded => GltfModel(_loadedNode, _inner.own);
+  late final Node _loadedNode = _inner.model.children.first.children.first;
+
+  /// Its seat in a car (the file's `carSeats` entry) once it is sat in
+  /// one: it rides in the car's node from then on, held in the seated
+  /// clip.
+  Map<String, Object?>? get seated => _seated;
+  Map<String, Object?>? _seated;
+  set seated(Map<String, Object?>? e) {
+    _seated = e;
+    if (e != null) _inner.model.children.first.children.remove(_loadedNode);
+  }
 
   /// The file's glTF JSON and its extras.
   final Map<String, Object?> json;
@@ -210,7 +234,8 @@ class ExportFigure extends Figure {
         s.joints[k].rotation = s.binds[k].clone();
       }
     }
-    super.show(st, groundY: groundY, now: now);
+    // (Sat in a car: the car carries it, held in its seated clip.)
+    if (_seated == null) super.show(st, groundY: groundY, now: now);
     final f = extras['faces'];
     if (f is Map && _faceSurfaces.isNotEmpty) {
       final want = exportFaceAt(
@@ -259,7 +284,10 @@ class ExportFigure extends Figure {
     final dt = last == null ? 0.0 : now - last;
     final jump = last == null || dt <= 0 || dt > 0.2;
     final worlds = <Node, Matrix4>{};
-    root.visit(Matrix4.identity(), (n, w) => worlds[n] = w.clone());
+    (_seated == null ? root : _loadedNode).visit(
+      Matrix4.identity(),
+      (n, w) => worlds[n] = w.clone(),
+    );
     for (final s in _sways) {
       final top = worlds[s.joints.first], end = worlds[s.joints.last];
       if (top == null || end == null) continue;
@@ -352,7 +380,7 @@ class ExportFigure extends Figure {
       const {},
       (extras['hipsY'] as num?)?.toDouble() ?? height * 0.54,
     );
-    final fig = ExportFigure._(inner, json, extras, rig, name);
+    final fig = ExportFigure._(inner, glb, json, extras, rig, name);
     // Each clip loops as the file says.
     fig.clipInfo.forEach((n, i) {
       final c = inner.own[n];
