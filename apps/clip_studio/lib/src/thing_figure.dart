@@ -4,7 +4,8 @@
 /// actions (walking and running carry it along) and plays its own clips
 /// by name (a monster's moves); a car seats character exports in its
 /// `seat_<id>` nodes with their `carSeat_*` clips (car_kit's
-/// [seatGlbCharacter], as a game sits them).
+/// [seatGlbCharacter], as a game sits them); a ride carries a character
+/// export standing on it ([carry]).
 library;
 
 import 'dart:math' as math;
@@ -123,6 +124,16 @@ class ThingFigure extends Figure {
       );
     }
     who.seated = e;
+  }
+
+  /// Puts [who] (a character export with riding clips) on this ride: the
+  /// ride goes under their feet from then on, as their riding clips for
+  /// its stance class put it (EXPORTS.md, "Riding").
+  void carry(ExportFigure who) {
+    if (kind != 'ride') throw FormatException('$kind is not a ride');
+    final turn = root.children.first;
+    turn.children.remove(model.node);
+    who.standOn(model.node, extras);
   }
 
   /// Loads creator export [glb] ([name]: what to call it).

@@ -643,6 +643,20 @@ class SceneJob {
       }
       car.seat(fig, s.seat);
     }
+    // People standing on a cast ride (from their files' riding clips).
+    for (final who in r.people) {
+      final on = who.entry.ride;
+      if (on == null) continue;
+      final ride = job.figures[job.actors[on]];
+      final fig = job.figures[job.actors[who.name]];
+      if (ride is! ThingFigure || ride.kind != 'ride') {
+        throw FormatException('${who.name}: "$on" is not a ride');
+      }
+      if (fig is! ExportFigure) {
+        throw FormatException('${who.name}: only a character export rides');
+      }
+      ride.carry(fig);
+    }
     for (final (i, pr) in r.props.indexed) {
       final at = job._where(pr.at ?? [0, 0], 'props: at');
       final a = Actor(

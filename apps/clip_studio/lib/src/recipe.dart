@@ -22,7 +22,13 @@ class CastEntry {
     this.mood,
     this.gear,
     this.seat,
+    this.ride,
   });
+
+  /// A character export standing on a ride of the scene's cast (the
+  /// ride's name): walking cruises it, running pushes it, and its riding
+  /// moves (`rideOllie`...) play on it.
+  final String? ride;
 
   /// A character export sat in a car of the scene's cast:
   /// `{"in": "<the car's name>", "seat": "front.left"}` (the car's
@@ -84,6 +90,7 @@ class CastEntry {
               seat: '${(j['seat'] as Map)['seat']}',
             )
           : null,
+      ride: s('ride'),
       gear: j['gear'] == null
           ? null
           : [

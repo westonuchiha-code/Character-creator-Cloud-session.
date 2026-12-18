@@ -145,6 +145,110 @@ class ExportFigure extends Figure {
     if (e != null) _inner.model.children.first.children.remove(_loadedNode);
   }
 
+  // ---- on a ride (a skateboard export): EXPORTS.md, "Riding"
+
+  /// The ride it stands on (its model, carried under the feet), the
+  /// ride file's extras, and its wheels (to roll as it goes).
+  Node? _rideHolder;
+  Map? _rideExtras;
+  final _rideWheels = <(Node, Quaternion)>[];
+  double _rideRolled = 0;
+  Vector3? _rideLast;
+
+  /// The ride's stance class (its file's `stance`), once on a ride.
+  String? get rideStance => _rideExtras?['stance'] as String?;
+
+  /// Stands on ride [model] (the ride .glb's node, as loaded; [extras]:
+  /// its file extras): from now on the ride goes under the feet, as the
+  /// riding clips (`ride*@<stance>`) say, and walking and running ride
+  /// it (cruising and pushing).
+  void standOn(Node model, Map extras) {
+    final stance = extras['stance'];
+    if (stance is! String) {
+      throw const FormatException('this ride has no stance (not stood on)');
+    }
+    if (clipFor('rideStand') == null) {
+      throw FormatException('$name: no riding clips in their file');
+    }
+    final turn = Node(
+      name: 'rideTurn',
+      // (The file's nose is +Z: turned to the rider's left, +X.)
+      rotation: Quaternion.axisAngle(Vector3(0, 1, 0), math.pi / 2),
+    )..add(model);
+    final holder = Node(name: 'ride')..add(turn);
+    _inner.model.children.first.add(holder);
+    _rideHolder = holder;
+    _rideExtras = extras;
+    model.visit(Matrix4.identity(), (n, _) {
+      if (n.name.contains('Wheel')) _rideWheels.add((n, n.rotation.clone()));
+    });
+  }
+
+  /// The ride's foot points and its back wheels, in the rider's axes.
+  Vector3 _rideAt(String key) {
+    final v = (_rideExtras![key] as List).cast<num>();
+    // (file (x, y, z) turned a quarter about +Y: (z, y, -x))
+    return Vector3(v[2].toDouble(), v[1].toDouble(), -v[0].toDouble());
+  }
+
+  /// Puts the ride under the feet for [st] (the clip's `rideFeet`, and
+  /// in an ollie its `rideBoard` lift and tip about the back wheels).
+  void _placeRide(ActorState st) {
+    final holder = _rideHolder;
+    if (holder == null) return;
+    final clip = clipFor(st.move);
+    final info = clip == null ? null : clipInfo[clip];
+    final feet = (info?['rideFeet'] as Map?) ?? _standFeet;
+    if (feet == null) return;
+    Vector3 v(Object? l) {
+      final a = (l as List).cast<num>();
+      return Vector3(a[0].toDouble(), a[1].toDouble(), a[2].toDouble());
+    }
+
+    var lift = 0.0, pitch = 0.0;
+    final board = info?['rideBoard'];
+    if (board is Map && clip != null) {
+      final (len, loop) = clipLength(clip)!;
+      final t = loop && len > 0
+          ? st.moveTime % len
+          : st.moveTime.clamp(0.0, len);
+      final fps = (info!['fps'] as num?)?.toDouble() ?? 30;
+      final l = (board['lift'] as List).cast<num>();
+      final p = (board['pitch'] as List).cast<num>();
+      final k = (t * fps).round().clamp(0, l.length - 1);
+      lift = l[k].toDouble();
+      pitch = p[k].toDouble();
+    }
+    final front = _rideAt('frontFoot'), back = _rideAt('backFoot');
+    final offset =
+        (v(feet['front']) + v(feet['back'])) * 0.5 - (front + back) * 0.5;
+    final turn = Quaternion.axisAngle(Vector3(0, 0, 1), pitch * math.pi / 180);
+    final pivot = Vector3(back.x, 0, 0) + offset;
+    holder
+      ..rotation = turn
+      ..position =
+          pivot +
+          Vector3(0, lift, 0) +
+          turn.asRotationMatrix().transform(offset - pivot);
+    // The wheels roll as far as the rider goes.
+    final at = root.position.clone()..y = 0;
+    final last = _rideLast;
+    _rideLast = at;
+    if (last != null && (at - last).length < 1) {
+      _rideRolled += (at - last).length;
+    }
+    final r = (_rideExtras!['wheelRadius'] as num?)?.toDouble() ?? 0.03;
+    for (final (w, bind) in _rideWheels) {
+      w.rotation =
+          bind * Quaternion.axisAngle(Vector3(1, 0, 0), _rideRolled / r);
+    }
+  }
+
+  late final Map? _standFeet = () {
+    final c = clipFor('rideStand');
+    return c == null ? null : clipInfo[c]?['rideFeet'] as Map?;
+  }();
+
   /// The file's glTF JSON and its extras.
   final Map<String, Object?> json;
   final Map<String, Object?> extras;
@@ -202,6 +306,19 @@ class ExportFigure extends Figure {
       final n = move.substring(ownPrefix.length);
       return clips.containsKey(n) ? n : null;
     }
+    // (On a ride: walking cruises, running pushes; a riding move plays
+    // its clip for the ride's stance class.)
+    final s = rideStance;
+    if (s != null) {
+      final m = switch (move) {
+        'walk' => 'rideCruise',
+        'run' => 'ridePush',
+        'idle' => 'rideStand',
+        _ => move,
+      };
+      if (clips.containsKey('$m@$s')) return '$m@$s';
+      if (m.startsWith('ride') && clips.containsKey(m)) return m;
+    }
     final c = carried;
     if (c != null && clips.containsKey('$move@$c')) return '$move@$c';
     return clips.containsKey(move) ? move : null;
@@ -249,6 +366,7 @@ class ExportFigure extends Figure {
     }
     // (Sat in a car: the car carries it, held in its seated clip.)
     if (_seated == null) super.show(st, groundY: groundY, now: now);
+    _placeRide(st);
     final f = extras['faces'];
     if (f is Map && _faceSurfaces.isNotEmpty) {
       final want = exportFaceAt(

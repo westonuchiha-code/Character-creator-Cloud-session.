@@ -323,6 +323,13 @@ exported file, as a game would get it:
 - **Seats:** `"seat": {"in": "<car's name>", "seat": "<seat id>"}` puts a
   character export in a car's seat (car_kit's seating, its `carSeat_*`
   clips); it rides along with the car.
+- **Riding:** `"ride": "<ride's name>"` stands a character export on a
+  ride of the cast (a skateboard `.glb`): the board goes under their feet
+  as their riding clips for its stance class put it (`rideFeet`, and an
+  ollie's `rideBoard` lift and tip). `walk` actions cruise on it, `run`
+  pushes, standing still stands on it, and `{"move": "rideOllie"}` (or
+  any riding move) plays on it; the wheels roll as they go
+  (`test/ride_glb_test.dart`).
 - **Rooms:** a room `.glb` (or a Locker room model) works as a set, like a
   `.room.json`: `"set": {"room": "den.glb"}`. Its rides and marquee bulbs
   run.
