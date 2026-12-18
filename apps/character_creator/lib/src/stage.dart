@@ -15,6 +15,7 @@ import 'controller.dart';
 import 'graphics_safety.dart';
 import 'mood_preview.dart';
 import 'moves/gear_moves.dart';
+import 'moves/gear_state.dart';
 import 'moves/moves.dart';
 import 'moves/potion_prop.dart';
 import 'moves/rig.dart';
@@ -566,11 +567,7 @@ class CharacterStageState extends State<CharacterStage>
     // A move that does not fit what is carried (a dance, a move for empty
     // hands) is played with the gear put away; it comes back for the next
     // move that fits it.
-    _stow(
-      _weapons.isNotEmpty &&
-          base.id != gearStanceId &&
-          !gearSafe(base.id, _carried().loadout),
-    );
+    _stow(_weapons.isNotEmpty && gearStowed(base.id, _carried().loadout));
     _holdPotion(
       potionMoves.contains(base.id) || potionLeftMoves.contains(base.id),
       left: potionLeftMoves.contains(base.id),
