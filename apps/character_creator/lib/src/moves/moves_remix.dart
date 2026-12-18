@@ -28,6 +28,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
+import 'package:ride_kit/ride_kit.dart'
+    show RideStance, rideStances, stanceById;
 
 import 'moves.dart';
 import 'moves_body.dart';
@@ -39,6 +41,7 @@ import 'moves_more.dart';
 import 'rig.dart';
 
 part 'moves_climb.dart';
+part 'moves_ride.dart';
 
 // ----------------------------------------------------------- the toolkit
 

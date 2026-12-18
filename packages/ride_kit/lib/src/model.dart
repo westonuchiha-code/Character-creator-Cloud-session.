@@ -43,12 +43,24 @@ class RideAttach {
     required this.frontFoot,
     required this.backFoot,
     required this.tailFoot,
+    Vector3? frontInner,
+    Vector3? backInner,
+    this.stance,
     this.seat,
-  });
+  }) : frontInner = frontInner ?? frontFoot,
+       backInner = backInner ?? backFoot;
 
   /// Where the soles go, on the deck's top: over the front bolts and
   /// the back ones, and (for a foot ready to pop the tail) on the tail.
   final Vector3 frontFoot, backFoot, tailFoot;
+
+  /// How far inward from [frontFoot] and [backFoot] a rider may stand
+  /// (stance.dart): each foot's zone runs from its bolts to these.
+  final Vector3 frontInner, backInner;
+
+  /// The stance class whose riding moves fit it (stance.dart; null: a
+  /// ride that is sat on).
+  final String? stance;
 
   /// Where a seated rider's hips go (scooters and bikes; null on a
   /// board, which is stood on).

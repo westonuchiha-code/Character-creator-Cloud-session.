@@ -11,6 +11,7 @@ import 'package:engine3d/engine3d.dart';
 import '../design.dart';
 import '../facets.dart';
 import '../model.dart';
+import '../stance.dart';
 import '../stickers.dart';
 import 'paint.dart';
 import 'shapes.dart';
@@ -36,6 +37,7 @@ RideModel buildSkateboard(
   final tailS = shape.tailKick.$2 > 0 ? shape.tailKick.$1 * 0.5 : 0.08;
   Vector3 onDeck(double s) => Vector3(b.xAt(s), b.deckTopY + shape.lift(s), 0);
   final wheelZ = b.axleWidth / 2 - b.wheelWidth / 2;
+  final zone = footZoneDepth(deckWheelbase(shape)) / l;
   return RideModel(
     design: d,
     look: look,
@@ -47,6 +49,9 @@ RideModel buildSkateboard(
       frontFoot: onDeck(shape.trucks.$2),
       backFoot: onDeck(shape.trucks.$1),
       tailFoot: onDeck(tailS),
+      frontInner: onDeck(shape.trucks.$2 - zone),
+      backInner: onDeck(shape.trucks.$1 + zone),
+      stance: stanceOfShape(shape.id).id,
     ),
     shots: {
       'full': RideShot(Vector3(0, b.deckTopY * 0.6, 0), l * 0.95, -0.5, 0.7),
@@ -497,8 +502,7 @@ List<RidePiece> _trucks(BoardSpec b) {
             py = t.postTop.$2;
         final den = ay - sl * ax;
         if (den.abs() < 1e-9) continue;
-        final s =
-            (t.plateIn + sl * (px + t.plateX) - py) / den;
+        final s = (t.plateIn + sl * (px + t.plateX) - py) / den;
         if (s > 0 && s < 1) a[k] = a[k] + (c[k] - a[k]) * s;
       }
     }

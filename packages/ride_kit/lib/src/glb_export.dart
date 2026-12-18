@@ -232,6 +232,15 @@ Uint8List exportRideGlb(RideModel m) {
       'frontFoot': v3(at.frontFoot),
       'backFoot': v3(at.backFoot),
       'tailFoot': v3(at.tailFoot),
+      // Each foot's zone, from its bolts inward ([outer, inner]): a
+      // rider stands at their own stance width inside them, centred
+      // between the bolts; `stance` names the class of riding moves
+      // that fit it (a character's clips `<move>@<stance>`).
+      'footZones': {
+        'front': [v3(at.frontFoot), v3(at.frontInner)],
+        'back': [v3(at.backFoot), v3(at.backInner)],
+      },
+      if (at.stance != null) 'stance': at.stance,
       if (seat != null) 'seat': v3(seat),
       'design': m.design.toJson(),
     },

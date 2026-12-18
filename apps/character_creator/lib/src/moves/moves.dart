@@ -1844,6 +1844,7 @@ final moves = <Move>[
   ...gearMoves,
   ...mannerMoves,
   ...climbMoves,
+  ...rideMoves,
 ];
 
 /// Moves for a skeleton kind.
@@ -1987,6 +1988,7 @@ AnimationClip buildClip(Move m, Character c) {
   }
   placeHands(m.id, c.root, c.joints, clip, keys.length, () => restPose(c));
   fitClimb(m.id, c, clip);
+  fitRide(m.id, c, clip);
   return clip;
 }
 
