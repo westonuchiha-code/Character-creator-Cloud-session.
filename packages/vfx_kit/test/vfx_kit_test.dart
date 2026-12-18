@@ -606,7 +606,23 @@ void main() {
     // The fog lies low and wide over the ground.
     final fog = particlesAt(summonFog, 2.0);
     expect(fog.length, greaterThan(30));
-    expect(fog.map((p) => p.y).reduce(math.max), lessThan(0.9));
+    // A layer on the ground, knee high at most (billows' lobes reach out
+    // about 1.25 times their radius), not a bank piled up.
+    for (final t in [1.0, 2.0, 3.0, 4.0]) {
+      final top = particlesAt(
+        summonFog,
+        t,
+      ).map((p) => p.y + p.radius * 1.25).reduce(math.max);
+      expect(top, lessThan(0.55), reason: 'fog top at $t s');
+    }
+    final rising = particlesAt(summonRise, 1.2);
+    expect(
+      rising
+          .where((p) => p.emitter < 3)
+          .map((p) => p.y + p.radius * 1.25)
+          .reduce(math.max),
+      lessThan(1.4),
+    );
     expect(
       fog.map((p) => p.x).reduce(math.max) -
           fog.map((p) => p.x).reduce(math.min),
@@ -635,6 +651,34 @@ void main() {
     // It is open while the model walks through, and closed by its end.
     final walk = summonPortal.reveal!;
     expect(walk.from, RevealFrom.front);
+    // Its doorway is the ring, sunk partway into the ground (an arch out
+    // of it): a bigger model plays it bigger, so nothing pokes out round
+    // the ring.
+    expect(walk.doorway, closeTo(w, 0.4));
+    expect(ring.map((p) => p.y).reduce(math.min), lessThan(0));
+    expect(
+      walk.doorwayHeight,
+      closeTo(
+        (ring.map((p) => p.y).reduce(math.max) +
+                ring.map((p) => p.y).reduce(math.min)) /
+            2,
+        0.25,
+      ),
+    );
+    expect(walk.fitScale(1.0, 1.0), 1);
+    for (final (bw, bh) in [(1.73, 0.76), (3.0, 1.2), (1.0, 2.5)]) {
+      final s = walk.fitScale(bw, bh);
+      expect(s, greaterThanOrEqualTo(1));
+      final r = walk.doorway! / 2 * s, y = walk.doorwayHeight * s;
+      for (final (cx, cy) in [(bw / 2, 0.0), (bw / 2, bh)]) {
+        expect(cx * cx + (cy - y) * (cy - y), lessThanOrEqualTo(r * r));
+      }
+    }
+    expect(Reveal.fromJson(walk.toJson()).doorway, walk.doorway);
+    // (and the exported sidecar carries it, for a game to fit its model)
+    final portalJson = sidecar(summonPortal)['reveal'] as Map;
+    expect(portalJson['doorway'], walk.doorway);
+    expect(portalJson['doorwayHeight'], walk.doorwayHeight);
     expect(walk.end, lessThan(4.0));
     // (its last frame: the ring drawn in to a few wisps)
     final last = particlesAt(summonPortal, (summonPortal.frames - 1) / 12);

@@ -41,6 +41,8 @@ class Reveal {
     this.noise = 0.3,
     this.edge = 0.1,
     this.edgeColour = 0xFFE8DCFF,
+    this.doorway,
+    this.doorwayHeight = 0,
   });
 
   /// When it starts (seconds into the effect) and how long it takes.
@@ -58,7 +60,36 @@ class Reveal {
   /// it, unlit.
   final int edgeColour;
 
+  /// The opening the model comes through: a ring [doorway] metres across
+  /// (null: none), its middle [doorwayHeight] metres above the effect's
+  /// pivot (the ground). Everything of the model past the ring is shown,
+  /// so a model that does not fit inside it pokes out round it: play the
+  /// effect bigger, by [fitScale].
+  final double? doorway;
+  final double doorwayHeight;
+
   double get end => start + seconds;
+
+  /// How much bigger to play the effect so a model [width] x [height]
+  /// metres, standing on the ground, fits inside its [doorway] seen from
+  /// the front, with a little room (1 when it already does, or there is
+  /// none): the ring, scaled, must hold the corners of the model's box.
+  double fitScale(double width, double height) {
+    final d = doorway;
+    if (d == null) return 1;
+    final x = width * 0.55, top = height * 1.05;
+    bool fits(double s) {
+      final r = d / 2 * s, y = doorwayHeight * s;
+      final dy = y > top - y ? y : top - y;
+      return x * x + dy * dy <= r * r;
+    }
+
+    var s = 1.0;
+    while (!fits(s) && s < 20) {
+      s += 0.01;
+    }
+    return s;
+  }
 
   /// How far along it is at [t] seconds into the effect: 0 (nothing
   /// there) to 1 (all of it), eased in and out ([RevealFrom.front]:
@@ -101,6 +132,10 @@ class Reveal {
     'edge': edge,
     'edgeColour':
         '#${edgeColour.toRadixString(16).padLeft(8, '0').toUpperCase()}',
+    if (doorway != null) ...{
+      'doorway': doorway,
+      'doorwayHeight': doorwayHeight,
+    },
   };
 
   factory Reveal.fromJson(Map<String, Object?> j) => Reveal(
@@ -113,5 +148,7 @@ class Reveal {
       (j['edgeColour'] as String? ?? '#FFE8DCFF').replaceFirst('#', ''),
       radix: 16,
     ),
+    doorway: (j['doorway'] as num?)?.toDouble(),
+    doorwayHeight: (j['doorwayHeight'] as num? ?? 0).toDouble(),
   );
 }

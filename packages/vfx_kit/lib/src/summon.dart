@@ -352,7 +352,7 @@ final summonMaterialise = VfxEffect(
 //
 //   summon_fog   a fog rolling out low over the ground all round and lying
 //                there, thinning away (one-shot)
-//   summon_rise  the fog churning up in a column on the spot while the
+//   summon_rise  the fog churning up low on the spot while the
 //                model rises out of it, from the ground up (one-shot; its
 //                `reveal`)
 
@@ -367,7 +367,9 @@ const _low = [
   Key(1, 0x00E0E4EC),
 ];
 
-/// Fog thrown out along the ground towards [dir] (0 right, 180 left).
+/// Fog thrown out along the ground towards [dir] (0 right, 180 left):
+/// small billows drawn out long along their roll, so the fog stays a low
+/// layer (knee high at most) instead of piling up.
 Emitter _roll(
   double dir, {
   int burst = 0,
@@ -377,8 +379,8 @@ Emitter _roll(
 }) => Emitter(
   shape: EmitterShape.box,
   width: 0.3,
-  height: 0.06,
-  offsetY: 0.1,
+  height: 0.04,
+  offsetY: 0.08,
   burst: burst,
   rate: rate,
   emitFor: rate > 0 ? 2.0 : 0,
@@ -387,19 +389,51 @@ Emitter _roll(
   speedMin: speed.$1,
   speedMax: speed.$2,
   direction: dir,
-  spread: 7,
-  drag: burst > 0 ? 1.4 : 0.7,
+  spread: 4,
+  drag: burst > 0 ? 1.1 : 0.6,
+  stretch: 0.9,
   sprite: SpriteShape.billow,
-  size: const [Key(0, 0.24), Key(0.4, 0.55), Key(1, 0.75)],
+  size: const [Key(0, 0.12), Key(0.4, 0.22), Key(1, 0.28)],
   sizeJitter: 0.3,
   colour: _low,
   spinMin: 4,
-  spinMax: 20,
+  spinMax: 16,
+);
+
+/// The blanket the fog leaves lying on the ground: [width] metres across,
+/// [alpha] its thickness (the outer one thinner: thin at the edges),
+/// drifting slowly out along the ground towards [dir].
+Emitter _blanket(double width, int rate, int alpha, double dir) => Emitter(
+  shape: EmitterShape.box,
+  width: width,
+  height: 0.06,
+  offsetY: 0.07,
+  rate: rate.toDouble(),
+  emitFor: 3.2,
+  lifeMin: 1.8,
+  lifeMax: 2.4,
+  speedMin: 0.2,
+  speedMax: 0.45,
+  direction: dir,
+  spread: 14,
+  stretch: 1.4,
+  sprite: SpriteShape.billow,
+  size: const [Key(0, 0.16), Key(1, 0.26)],
+  sizeJitter: 0.3,
+  colour: [
+    const Key(0, 0x00F0F2F6),
+    Key(0.3, alpha << 24 | 0xF0F2F6),
+    Key(0.7, (alpha * 0.8).round() << 24 | 0xECEEF4),
+    const Key(1, 0x00E0E4EC),
+  ],
+  spinMin: 2,
+  spinMax: 8,
 );
 
 /// The fog rolling out over the ground from where the breath hits it and
-/// lying there, thinning away (one-shot, 4.5 s): play it on the spot the
-/// summoner blew down at. A game can play [summonRise] on top of it.
+/// lying there as a low layer, thinning away (one-shot, 4.5 s): play it
+/// on the spot the summoner blew down at. A game can play [summonRise] on
+/// top of it.
 final summonFog = VfxEffect(
   name: 'summon_fog',
   frames: 54,
@@ -413,38 +447,19 @@ final summonFog = VfxEffect(
     // Where the breath hits: billows thrown out flat both ways, and the
     // fog rolling on out over the ground.
     for (final dir in [0.0, 180.0]) ...[
-      _roll(dir, burst: 12, speed: (2.0, 3.2), life: (1.8, 2.4)),
-      _roll(dir, rate: 24, speed: (1.0, 2.8), life: (2.4, 3.0)),
+      _roll(dir, burst: 16, speed: (2.0, 3.2), life: (1.8, 2.4)),
+      _roll(dir, rate: 34, speed: (1.0, 2.8), life: (2.4, 3.0)),
     ],
-    // The blanket it leaves, lying low and still across the ground.
-    const Emitter(
-      shape: EmitterShape.box,
-      width: 5.0,
-      height: 0.2,
-      offsetY: 0.14,
-      rate: 18,
-      emitFor: 3.2,
-      lifeMin: 1.8,
-      lifeMax: 2.4,
-      speedMin: 0.05,
-      speedMax: 0.15,
-      spread: 360,
-      sprite: SpriteShape.billow,
-      size: [Key(0, 0.35), Key(1, 0.55)],
-      sizeJitter: 0.3,
-      colour: [
-        Key(0, 0x00F0F2F6),
-        Key(0.3, 0x88F0F2F6),
-        Key(0.7, 0x70ECEEF4),
-        Key(1, 0x00E0E4EC),
-      ],
-      spinMin: 2,
-      spinMax: 8,
-    ),
+    // The layer it leaves, lying low and still across the ground: thick
+    // in the middle, thin at the edges.
+    for (final dir in [0.0, 180.0]) ...[
+      _blanket(2.8, 17, 0xA0, dir),
+      _blanket(5.4, 11, 0x58, dir),
+    ],
   ],
 );
 
-/// The fog churning up in a column on the spot while a model rises out of
+/// The fog churning up low on the spot while a model rises out of
 /// it, from the ground up (one-shot, 2.5 s). Its [VfxEffect.reveal] is the
 /// model's timing.
 final summonRise = VfxEffect(
@@ -479,13 +494,14 @@ final summonRise = VfxEffect(
       speedMax: 1.0,
       drag: 1.6,
       sprite: SpriteShape.billow,
-      size: [Key(0, 0.3), Key(1, 0.42)],
+      size: [Key(0, 0.16), Key(1, 0.26)],
       sizeJitter: 0.25,
       colour: [Key(0, 0xD0FFFFFF), Key(0.6, 0xB0F0F0F6), Key(1, 0x00E4E6EE)],
       spinMin: 10,
       spinMax: 30,
     ),
-    // The fog drawn into the spot and thrown up in a column.
+    // The fog drawn into the spot and churning up round the model as it
+    // rises (low: the layer stirred up, not a tower of smoke).
     Emitter(
       shape: EmitterShape.ring,
       radius: 0.5,
@@ -495,8 +511,8 @@ final summonRise = VfxEffect(
       emitFor: 1.6,
       lifeMin: 1.0,
       lifeMax: 1.4,
-      speedMin: 1.2,
-      speedMax: 2.0,
+      speedMin: 0.5,
+      speedMax: 0.9,
       direction: 90,
       spread: 18,
       drag: 1.2,
@@ -505,7 +521,7 @@ final summonRise = VfxEffect(
       swirlHz: 0.7,
       swirlTilt: 0.25,
       sprite: SpriteShape.billow,
-      size: [Key(0, 0.2), Key(0.4, 0.38), Key(1, 0.46)],
+      size: [Key(0, 0.14), Key(0.4, 0.24), Key(1, 0.28)],
       sizeJitter: 0.3,
       colour: _mass,
       spinMin: 10,
@@ -526,7 +542,7 @@ final summonRise = VfxEffect(
       swirlHz: 0.5,
       swirlTilt: 0.22,
       sprite: SpriteShape.billow,
-      size: [Key(0, 0.22), Key(1, 0.4)],
+      size: [Key(0, 0.14), Key(1, 0.26)],
       sizeJitter: 0.3,
       colour: _thin,
       spinMin: 6,
@@ -567,7 +583,7 @@ final summonRise = VfxEffect(
 //   summon_ring    one fat smoke ring blown ahead, growing as it goes
 //                  (one-shot; authored drifting right from the mouth,
 //                  aimDegrees 0, like smoke_rings)
-//   summon_portal  a ring of smoke standing on the ground, whirling, its
+//   summon_portal  a ring of smoke rising out of the ground, whirling, its
 //                  middle a swirl drawn in; it holds while the model walks
 //                  out through it, then closes (one-shot; its `reveal`:
 //                  from the front, the model walking its own length
@@ -621,8 +637,10 @@ final summonRing = VfxEffect(
   ],
 );
 
-/// The portal's ring: its middle this high, this wide (metres).
-const _portalY = 1.15, _portalR = 0.95;
+/// The portal's ring: this wide (radius, metres), sunk partway into the
+/// ground (its middle this high), so it rises out of the ground as an arch
+/// and a model's feet, on the ground, come through inside it.
+const _portalR = 0.95, _portalY = _portalR * 0.55;
 
 /// A ring of smoke standing on the ground, opening, whirling while the
 /// model walks out through it, then closing (one-shot, 5 s). Its
@@ -643,6 +661,8 @@ final summonPortal = VfxEffect(
     noise: 0.04,
     edge: 0.05,
     edgeColour: 0xFFE6D4FF,
+    doorway: _portalR * 2,
+    doorwayHeight: _portalY,
   ),
   emitters: const [
     // The ring arriving: a burst thrown out round the circle.
@@ -725,8 +745,8 @@ final summonPortal = VfxEffect(
       offsetY: _portalY,
       burst: 30,
       burstAt: 3.85,
-      lifeMin: 1.0,
-      lifeMax: 1.12,
+      lifeMin: 1.05,
+      lifeMax: 1.2,
       swirl: _portalR,
       swirlEnd: 0.05,
       swirlHz: 0.9,
