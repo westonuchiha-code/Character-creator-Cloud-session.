@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(flutter *)",
+      "Bash(/opt/flutter/bin/flutter *)",
+      "Bash(dart *)",
+      "Bash(/opt/flutter/bin/dart *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git apply *)",
+      "Bash(git fetch *)",
+      "Bash(git stash list *)",
+      "Bash(python3 *)",
+      "Bash(ls *)",
+      "Bash(du *)",
+      "Bash(df *)",
+      "Bash(find *)",
+      "Bash(mkdir *)",
+      "Bash(ffmpeg *)",
+      "Edit(/tmp/claude-0/**)"
+    ],
+    "deny": [
+      "Bash(git push *)",
+      "Bash(git push)"
+    ]
+  }
+}
