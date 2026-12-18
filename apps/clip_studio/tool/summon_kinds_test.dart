@@ -212,12 +212,23 @@ class Summoner {
 // --- The spider ------------------------------------------------------------------
 
 class Summoned {
-  Summoned._(this.m, this.walkSpeed, this.back, this.front);
+  Summoned._(
+    this.m,
+    this.walkSpeed,
+    this.back,
+    this.front,
+    this.width,
+    this.height,
+  );
   final Monster m;
 
   /// Its walk's own speed (the .glb's rootSpeed), and its length: from
   /// its back to its front (+Z), at rest.
   final double walkSpeed, back, front;
+
+  /// How wide and tall it is (metres, at rest): the portal is played big
+  /// enough for it to walk through (its reveal's `doorway`).
+  final double width, height;
 
   /// It faces Midnight.
   final heading = math.atan2(stand.x - spot.x, stand.z - spot.z);
@@ -237,7 +248,14 @@ class Summoned {
     final m = await instantiateMonster(model, lit: true);
     final (speed, _) = spiderRoot(SpiderSpec(d), 'walk');
     final (lo, hi) = model.bounds;
-    return Summoned._(m, speed ?? 0.6, lo[2], hi[2]);
+    return Summoned._(
+      m,
+      speed ?? 0.6,
+      lo[2],
+      hi[2],
+      hi[0] - lo[0],
+      hi[1] - lo[1],
+    );
   }
 
   /// Ring: walking out through the portal at the pace of its reveal (its
@@ -311,14 +329,26 @@ void look(Vector3 from, Vector3 at, {double fov = 45}) {
 late Summoner midnight;
 late Summoned spider;
 
-typedef Shot = (double, void Function(double t, double u));
+/// Where a shot's camera is: from, at, and its field of view.
+typedef View = (Vector3, Vector3, {num fov});
+
+/// A shot: when it starts and its camera at a time.
+typedef Shot = (double, View Function(double t, double u));
+
+/// The shots that frame the summoned one: her body must not cross them
+/// (see [aim]).
+final _onSpider = <Object>{};
+Shot onSpider(Shot s) {
+  _onSpider.add(s.$2);
+  return s;
+}
 
 List<Shot> shots() {
   Vector3 f() => midnight.forward;
   Vector3 left() => midnight.toWorld([1, 0, 0]);
   final wide = (
     0.0,
-    (double t, double u) => look(
+    (double t, double u) => (
       mix(Vector3(-4.6, 2.3, 6.2), Vector3(-4.0, 2.0, 5.3), ease(u)),
       Vector3(-0.9, 0.95, 0.2),
       fov: 44,
@@ -328,34 +358,34 @@ List<Shot> shots() {
     summonAt + 0.4,
     (double t, double u) {
       final lips = midnight.cueAt('mouth');
-      look(
+      return (
         lips + f() * (0.95 - 0.1 * u) + left() * 0.45 + Vector3(0, 0.02, 0),
         lips + Vector3(0, 0.07, 0),
         fov: 36,
       );
     },
   );
-  final spiderClose = (
+  final spiderClose = onSpider((
     wholeAt + 0.4,
     (double t, double u) {
       final body = spider.joint('body');
       final to = (midnight.joint('hips') - body)..y = 0;
       to.normalize();
       final side = Vector3(to.z, 0, -to.x);
-      look(
+      return (
         body + to * 3.0 + side * (2.0 - 0.6 * u) + Vector3(0, 0.15, 0),
         body + Vector3(0, 0.3, 0),
         fov: 44,
       );
     },
-  );
+  ));
   final both = (
     wholeAt + 2.4,
     (double t, double u) {
       final mid = (stand + spot) * 0.5;
       final to = (stand - spot)..normalize();
       final side = Vector3(to.z, 0, -to.x);
-      look(
+      return (
         mid + side * 6.4 + Vector3(0, 1.3, 0),
         mid + Vector3(0, 0.8, 0),
         fov: 52,
@@ -371,7 +401,7 @@ List<Shot> shots() {
         summonAt + 1.45,
         (t, u) {
           final hips = midnight.joint('hips');
-          look(
+          return (
             hips + f() * 0.7 - left() * 2.8 + Vector3(0, 0.25, 0),
             hips + f() * 0.35 + Vector3(0, -0.1, 0),
             fov: 50,
@@ -381,21 +411,21 @@ List<Shot> shots() {
       // Low and wide: the fog rolls out over the ground.
       (
         fogAt + 0.3,
-        (t, u) => look(
+        (t, u) => (
           mix(Vector3(0.6, 0.35, 5.4), Vector3(0.4, 0.45, 4.6), ease(u)),
           Vector3(-0.7, 0.5, 0),
           fov: 52,
         ),
       ),
       // Low: the spider rises out of it.
-      (
+      onSpider((
         riseAt,
-        (t, u) => look(
+        (t, u) => (
           mix(Vector3(0.5, 0.4, 4.6), Vector3(0.4, 0.5, 4.0), ease(u)),
           Vector3(0, 0.6, 0),
           fov: 46,
         ),
-      ),
+      )),
       spiderClose,
       both,
     ];
@@ -409,7 +439,7 @@ List<Shot> shots() {
       (t, u) {
         final head = midnight.joint('head');
         final mid = mix(head, spot + Vector3(0, 1.2, 0), 0.45);
-        look(
+        return (
           mid - left() * 2.7 + Vector3(0, 0.1, 0),
           mid + Vector3(0, -0.05, 0),
           fov: 48,
@@ -421,7 +451,7 @@ List<Shot> shots() {
       portalAt + 0.15,
       (t, u) {
         final head = midnight.joint('head');
-        look(
+        return (
           head - f() * (1.3 - 0.2 * u) - left() * 0.55 + Vector3(0, 0.15, 0),
           spot + Vector3(0, 1.0, 0),
           fov: 46,
@@ -429,19 +459,19 @@ List<Shot> shots() {
       },
     ),
     // Low, before the portal on her side: the spider walks out of it.
-    (
+    onSpider((
       revealAt - 0.3,
       (t, u) {
         final to = (stand - spot)..y = 0;
         to.normalize();
         final side = Vector3(to.z, 0, -to.x);
-        look(
+        return (
           spot + to * (3.0 - 0.3 * u) + side * 3.0 + Vector3(0, 0.7, 0),
           spot + to * 0.5 + Vector3(0, 0.8, 0),
           fov: 50,
         );
       },
-    ),
+    )),
     spiderClose,
     both,
   ];
@@ -456,8 +486,93 @@ void aim(double t) {
   }
   final start = _shots[k].$1;
   final end = k + 1 < _shots.length ? _shots[k + 1].$1 : length;
-  _shots[k].$2(t, ((t - start) / (end - start)).clamp(0.0, 1.0));
+  final shot = _shots[k].$2;
+  final u = ((t - start) / (end - start)).clamp(0.0, 1.0);
+  var (from, at, fov: fov) = shot(t, u);
+  if (_onSpider.contains(shot)) {
+    from = at + _turn(from - at, _clearTurn(k, start, end, t));
+  }
+  look(from, at, fov: fov.toDouble());
 }
+
+/// [v] turned by [degrees] round the upright.
+Vector3 _turn(Vector3 v, double degrees) =>
+    Quaternion.axisAngle(Vector3(0, 1, 0), degrees * math.pi / 180).rotated(v);
+
+/// Whether any of her body (her joints, the middles of her limbs, the
+/// wand) is in the picture, or just outside it, in front of what the
+/// camera at [from] frames at [at]: an arm across the spider. The shot's turn round the subject is chosen so
+/// it never is ([_clearTurn]).
+bool herInTheWay(Vector3 from, Vector3 at, double fov) {
+  final fwd = (at - from)..normalize();
+  final right = fwd.cross(Vector3(0, 1, 0))..normalize();
+  final up = right.cross(fwd);
+  final far = (at - from).length - 0.4;
+  final tanV = math.tan(fov * math.pi / 360) * 1.3;
+  final tanH = tanV * renderW / renderH;
+  final w = midnight.worlds();
+  final js = {
+    for (final e in midnight.c.joints.entries)
+      e.key: w[e.value]!.getTranslation(),
+  };
+  final pts = [
+    ...js.values,
+    for (final s in ['L', 'R']) ...[
+      for (final (a, b) in [
+        ('upperArm', 'lowerArm'),
+        ('lowerArm', 'hand'),
+        ('upperLeg', 'lowerLeg'),
+      ])
+        if (js['$a$s'] != null && js['$b$s'] != null)
+          (js['$a$s']! + js['$b$s']!) * 0.5,
+      // (the wand or the open hand, out past the wrist)
+      if (js['hand$s'] != null && js['lowerArm$s'] != null)
+        js['hand$s']! + (js['hand$s']! - js['lowerArm$s']!) * 0.6,
+    ],
+  ];
+  for (final p in pts) {
+    final v = p - from;
+    final z = v.dot(fwd);
+    if (z < 0.05 || z > far) continue;
+    if ((v.dot(right) / z).abs() < tanH && (v.dot(up) / z).abs() < tanV) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/// The turn (degrees round the subject) that keeps her body out of shot
+/// [k] all the way through it: the smallest that is clear at every tenth
+/// of a second (worked out once per shot, then she is posed back at [t]).
+double _clearTurn(int k, double start, double end, double t) =>
+    _turns[k] ??= () {
+      final shot = _shots[k].$2;
+      final turns = [
+        0.0,
+        for (var d = 10.0; d <= 120; d += 10) ...[d, -d],
+      ];
+      var best = 0.0;
+      for (final turn in turns) {
+        var clear = true;
+        for (var s = start; s < end && clear; s += 0.1) {
+          midnight.pose(s);
+          spider.pose(s);
+          final (from, at, fov: fov) = shot(s, ((s - start) / (end - start)));
+          clear = !herInTheWay(at + _turn(from - at, turn), at, fov.toDouble());
+        }
+        if (clear) {
+          best = turn;
+          break;
+        }
+      }
+      midnight.pose(t);
+      spider.pose(t);
+      stdout.writeln(
+        'shot $k: turned ${best.toStringAsFixed(0)} degrees to keep her out',
+      );
+      return best;
+    }();
+final _turns = <int, double>{};
 
 // --- The frame ------------------------------------------------------------------------
 
@@ -622,11 +737,18 @@ void main() {
       );
     }
     final spotFx = ring ? summonPortal : summonRise;
+    stdout.writeln(
+      'spider ${spider.width.toStringAsFixed(2)} x '
+      '${spider.height.toStringAsFixed(2)} m, the effect played '
+      '${spotFx.reveal!.fitScale(spider.width, spider.height).toStringAsFixed(2)}x',
+    );
     fxStage.add(
       FxCue(
         await FxBook.load(spotFx.withTint(tint), size: 256),
         ring ? portalAt : riseAt,
         (t) => spot,
+        // (big enough for the spider to come through the ring)
+        scale: spotFx.reveal!.fitScale(spider.width, spider.height),
       ),
     );
 
