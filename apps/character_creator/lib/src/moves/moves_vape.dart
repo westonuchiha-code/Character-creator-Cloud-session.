@@ -72,11 +72,13 @@ const vapeTiming = <String, VapeTiming>{
     dir: [0, 0.45, 0.89],
   ),
   // (a summon: the deepest draw, the wand lowered while the breath is
-  // held, then the cloud blown up from the lips themselves)
+  // held, then the cloud blown up from the lips themselves, once the face
+  // is turned up (the 1.78 s key): blown while the head still tips back,
+  // the lips would leave the start of the smoke behind)
   'vapeSummon': (
     mouthFrom: 0.55,
     mouthTo: 1.2,
-    exhale: 1.68,
+    exhale: 1.8,
     effect: 'smoke_jet',
     at: 'mouth',
     dir: [0, 0.96, 0.28],

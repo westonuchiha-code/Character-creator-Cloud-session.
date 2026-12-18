@@ -460,17 +460,17 @@ final List<Shot> shots = [
       );
     },
   ),
-  // 4. Low and in front: the wand lowered, the cloud blown up from her
-  // lips.
+  // 4. Beside her (the wand side), level with her face: the wand lowered, the cloud blown
+  // up from her lips (the camera rising with it).
   (
     summonAt + 1.4,
     (t, u) {
       final f = midnight.forward, left = midnight.toWorld([1, 0, 0]);
       final head = midnight.joint('head');
       look(
-        stand + f * 2.3 + left * 1.0 + Vector3(0, 0.75, 0),
-        head + Vector3(0, 0.45 + 0.35 * ease(u), 0),
-        fov: 50,
+        head + f * 1.0 - left * 1.15 + Vector3(0, 0.1 + 0.15 * ease(u), 0),
+        head + f * 0.05 + Vector3(0, 0.3 + 0.3 * ease(u), 0),
+        fov: 56,
       );
     },
   ),
