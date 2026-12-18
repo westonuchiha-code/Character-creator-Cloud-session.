@@ -18,7 +18,7 @@ import 'moves/moves_dance.dart';
 import 'moves/moves_jrpg.dart';
 import 'moves/moves_manners.dart' show mannerIds;
 import 'moves/moves_remix.dart';
-import 'moves/moves_vape.dart' show vapeTiming;
+import 'moves/moves_vape.dart' show vapePuffIds, vapeSummonIds, vapeTiming;
 import 'moves/rig.dart';
 import 'render.dart';
 import 'rows.dart';
@@ -180,14 +180,15 @@ List<(String, List<Move>)> get moveGroups {
         'attack', 'special', 'castMagic', 'castChant', 'throwItem', //
         'useItem', 'defendMagic', 'heal',
         // (vape magic: offered with a vape wand held)
-        ...vapeTiming.keys,
+        for (final id in vapeTiming.keys)
+          if (!vapePuffIds.contains(id) && !vapeSummonIds.contains(id)) id,
       ],
     ),
     ('enter, step out and flee', ids(remixBattleMove)),
     ('damage', ['hit', 'hitHeavy', ...ids(remixDamage)]),
     ('knocked back', ids(remixKnockedBack)),
     ('guard and dodge', ['guard', ...ids(remixDodge)]),
-    ('summon', ['summon', ...ids(remixSummon)]),
+    ('summon', ['summon', ...vapeSummonIds, ...ids(remixSummon)]),
     ('confused', ids(remixConfused)),
     ('status', ids(remixStatus)),
     ('victory', ['victory', ...ids(remixVictory)]),
@@ -226,6 +227,8 @@ List<(String, List<Move>)> get moveGroups {
     for (final (name, list) in battle) ('JRPG battle: $name', these(list)),
     ('JRPG down', these(jrpgDown.map((m) => m.id))),
     ('JRPG limit breaks', these(jrpgLimit.map((m) => m.id))),
+    // A vape wand's puffs (moves_vape.dart): offered with one held.
+    ('Vape puffs', these(vapePuffIds)),
     (
       'JRPG world',
       these([...jrpgWorld.map((m) => m.id), ...jrpgWorldBorrowed]),

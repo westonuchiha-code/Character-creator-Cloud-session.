@@ -28,7 +28,7 @@ import 'moves.dart';
 import 'moves_human.dart';
 import 'moves_jrpg.dart';
 import 'moves_limit.dart' show limitDraws;
-import 'moves_more.dart' show mixPose;
+import 'moves_more.dart' show mirrorPose, mixPose, onRight;
 import 'rig.dart' show Character;
 
 /// When a vape move's hand is at the lips ([mouthFrom] to [mouthTo],
@@ -83,7 +83,93 @@ const vapeTiming = <String, VapeTiming>{
     at: 'mouth',
     dir: [0, 0.96, 0.28],
   ),
+  // The puffs ([vapePuffIds]): a draw in a pose of its own, blown the way
+  // the face is turned at the exhale.
+  'vapePuffLean': (
+    mouthFrom: 0.55,
+    mouthTo: 1.3,
+    exhale: 1.62,
+    effect: 'smoke_puff',
+    at: 'mouth',
+    dir: [0, 0.74, 0.67],
+  ),
+  'vapePuffStance': (
+    mouthFrom: 0.55,
+    mouthTo: 1.3,
+    exhale: 1.6,
+    effect: 'smoke_wisps',
+    at: 'mouth',
+    dir: [0.45, 0.3, 0.84],
+  ),
+  'vapePuffSquat': (
+    mouthFrom: 0.85,
+    mouthTo: 1.6,
+    exhale: 1.78,
+    effect: 'smoke_puff',
+    at: 'mouth',
+    dir: [0, 0.25, 0.97],
+  ),
+  'vapePuffNod': (
+    mouthFrom: 0.55,
+    mouthTo: 1.25,
+    exhale: 1.5,
+    effect: 'smoke_rings',
+    at: 'castPoint',
+    dir: [0, 0.3, 0.95],
+  ),
+  'vapePuffHip': (
+    mouthFrom: 0.55,
+    mouthTo: 1.3,
+    exhale: 1.58,
+    effect: 'smoke_wisps',
+    at: 'mouth',
+    dir: [-0.3, 0.6, 0.74],
+  ),
+  'vapePuffRock': (
+    mouthFrom: 0.55,
+    mouthTo: 1.3,
+    exhale: 1.5,
+    effect: 'smoke_puff',
+    at: 'mouth',
+    dir: [0, 0.2, 0.98],
+  ),
+  'vapePuffAside': (
+    mouthFrom: 0.55,
+    mouthTo: 1.3,
+    exhale: 1.66,
+    effect: 'smoke_wisps',
+    at: 'mouth',
+    dir: [0.86, 0.15, 0.48],
+  ),
+  'vapePuffSky': (
+    mouthFrom: 0.55,
+    mouthTo: 1.45,
+    exhale: 1.8,
+    effect: 'smoke_haze',
+    at: 'mouth',
+    dir: [0, 0.94, 0.34],
+  ),
 };
+
+/// The vape summons: each a way of calling a monster up with the cloud.
+const vapeSummonIds = ['vapeSummon'];
+
+/// The puffs: a draw on the wand and the cloud let out, each in a pose and
+/// a body language of its own (leaning back, a B-boy stance, a low squat,
+/// nodding to a beat, a hand on the hip, rocking a two-step, blown aside,
+/// blown at the sky), so a character drawing between turns or in a scene
+/// does not draw the same way every time. A game plays any of them with a
+/// vape wand held (battle idles, field life).
+const vapePuffIds = [
+  'vapePuffLean',
+  'vapePuffStance',
+  'vapePuffSquat',
+  'vapePuffNod',
+  'vapePuffHip',
+  'vapePuffRock',
+  'vapePuffAside',
+  'vapePuffSky',
+];
 
 /// When move [id]'s wand is at the lips (seconds), if it draws on it:
 /// the vape spells and the vape limit breaks (moves_limit.dart).
@@ -491,9 +577,361 @@ final _vapeSummon = Move(
   ],
 );
 
+// ------------------------------------------------------------- puffs
+//
+// Each puff: from an easy stand the wand comes up, the draw is taken in a
+// pose of its own (the hand at the lips is solved on each body:
+// [vapeTiming]), the wand comes down and the cloud is let out, then back
+// to the stand. The body language is borrowed from the hip hop moves
+// (moves.dart's Lean back, B-boy stance, Slav squat, Bounce, Two-step):
+// attitude, not anyone's likeness.
+
+/// An easy stand, the wand low in the fist at the side.
+const _easy = <String, (double, double, double)>{
+  'upperArmL': (0, 0, 7),
+  'lowerArmL': (-10, 0, 0),
+  'upperArmR': (-8, 0, -9),
+  'lowerArmR': (-34, 0, 0),
+  'handR': (-6, 0, 0),
+};
+
+/// The wand down by the hip after the draw, out from the body.
+const _wandLow = <String, (double, double, double)>{
+  'upperArmR': (-6, 0, -18),
+  'lowerArmR': (-36, 0, 0),
+  'handR': (-12, 0, 0),
+};
+
+/// The free arm hanging loose.
+const _freeHang = <String, (double, double, double)>{
+  'upperArmL': (2, 0, 9),
+  'lowerArmL': (-14, 0, 0),
+  'handL': (0, 0, 0),
+};
+
+/// The free hand on the hip, the elbow out.
+const _onHip = <String, (double, double, double)>{
+  'upperArmL': (20, 0, 40),
+  'lowerArmL': (-80, 0, -45),
+  'handL': (0, 0, 0),
+};
+
+/// The weight on the left leg ([onRight] mirrored).
+Pose _onLeft(double k) => mirrorPose(onRight(k));
+
+/// The upper body drawing, [deep] of a breath in: the wand arm up (solved
+/// to the lips), [free] the other arm, [body] the rest; the wand's
+/// shoulder turned a little forward to it, the face kept ahead (short arms
+/// reach the lips).
+Pose _drawing(Pose free, Pose body, double deep) =>
+    mixPose(mixPose(_wandUp, free, body, _toWand), _breathIn(deep));
+
+/// The wand arm on its way up, the shoulder turning to it ([_toWand]).
+final _raise = mixPose(_wandFore, _toWand);
+const _toWand = <String, (double, double, double)>{
+  'spine': (0, 4, 0),
+  'chest': (0, 8, 0),
+  'neck': (0, -4, 0),
+  'head': (0, -8, 0),
+};
+
+/// The wand brought up in front of the chest first, so it comes to the
+/// lips from ahead, clear of the chin and the body.
+const _wandFore = <String, (double, double, double)>{
+  'upperArmR': (-58, 0, -22),
+  'lowerArmR': (-62, 0, 0),
+  'handR': (-10, 0, 0),
+};
+
+/// A puff: [keys] between the easy stand at 0 and at [d]; the wand
+/// brought up in front ([_wandFore]) by 0.25 s.
+Move _puff(String id, String label, double d, List<(double, Pose)> keys) {
+  final early = [
+    for (final (t, p) in keys)
+      if (t < 0.4) (t, {...p, ..._wandFore}),
+  ];
+  final first = keys.first.$2;
+  return Move(id, '$label (once; vape wand)', d, loop: false, [
+    (0, _easy),
+    if (early.isEmpty)
+      (
+        0.25,
+        {
+          for (final j in {..._easy.keys, ...first.keys})
+            j: _half(_easy[j], first[j]),
+          ..._wandFore,
+        },
+      ),
+    ...early,
+    ...[
+      for (final k in keys)
+        if (k.$1 >= 0.4) k,
+    ],
+    (d, _easy),
+  ]);
+}
+
+(double, double, double) _half(
+  (double, double, double)? a,
+  (double, double, double)? b,
+) {
+  final x = a ?? (0, 0, 0), y = b ?? (0, 0, 0);
+  return ((x.$1 + y.$1) / 2, (x.$2 + y.$2) / 2, (x.$3 + y.$3) / 2);
+}
+
+/// Leaning back: the hips forward, the chin up, blown up at the sky.
+final _puffLean = _puff('vapePuffLean', 'Puff, lean back', 3.2, [
+  (0.55, mixPose(_easy, _raise)),
+  (0.85, _drawing(_freeHang, {'head': (6, 0, 0), 'lift': (-0.01, 0, 0)}, 0.8)),
+  (1.3, _drawing(_freeHang, {'head': (2, 0, 0), 'lift': (-0.01, 0, 0)}, 1.2)),
+  (
+    1.55,
+    mixPose(_wandLow, {
+      'slide': (0, 0.08, 0),
+      'lift': (-0.045, 0, 0),
+      'spine': (-18, 0, 0),
+      'chest': (-8, 0, 0),
+      'neck': (-6, 0, 0),
+      'head': (-20, 0, 0),
+      'upperArmL': (16, 0, 14),
+      'lowerArmL': (-12, 0, 0),
+    }),
+  ),
+  (
+    2.35,
+    mixPose(_wandLow, {
+      'slide': (0, 0.09, 0),
+      'lift': (-0.05, 0, 0),
+      'spine': (-20, 0, 0),
+      'chest': (-9, 0, 0),
+      'neck': (-6, 0, 0),
+      'head': (-16, 4, 0),
+      'upperArmL': (18, 0, 15),
+      'lowerArmL': (-14, 0, 0),
+    }),
+  ),
+]);
+
+/// The B-boy stance: feet wide, the free arm folded across the belly, a
+/// nod into the draw, then blown out of the side of the mouth.
+const _wide = <String, (double, double, double)>{
+  'upperLegL': (0, 0, 8),
+  'upperLegR': (0, 0, -8),
+};
+const _armAcross = <String, (double, double, double)>{
+  'upperArmL': (-34, 0, 6),
+  'lowerArmL': (-96, 0, -38),
+  'handL': (0, 0, 0),
+};
+final _puffStance = _puff('vapePuffStance', 'Puff, B-boy stance', 3.4, [
+  (0.55, mixPose(_wide, _raise, _armAcross)),
+  (0.9, mixPose(_wide, _drawing(_armAcross, {'head': (12, 0, 0)}, 0.8))),
+  (1.3, mixPose(_wide, _drawing(_armAcross, {'head': (6, 0, 0)}, 1.1))),
+  (
+    1.55,
+    mixPose(_wide, _wandLow, _armAcross, {
+      'chest': (-2, 6, 0),
+      'neck': (-4, 10, 0),
+      'head': (-12, 18, 0),
+    }),
+  ),
+  (
+    2.4,
+    mixPose(_wide, _wandLow, _armAcross, {
+      'chest': (-2, 4, 0),
+      'neck': (-2, 8, 0),
+      'head': (-6, 12, 0),
+    }),
+  ),
+  (2.95, mixPose(_easy, _wide)),
+]);
+
+/// Low on the heels: the hips down and back, the free fore arm over the
+/// knee, the face up, blown out ahead.
+Pose _low(double k) => {
+  'lift': (-0.3 * k, 0, 0),
+  'slide': (0, -0.16 * k, 0),
+  'spine': (18 * k, 0, 0),
+  'chest': (6 * k, 0, 0),
+  'neck': (-8 * k, 0, 0),
+  'head': (-14 * k, 0, 0),
+};
+const _overKnee = <String, (double, double, double)>{
+  'upperArmL': (-40, 0, 14),
+  'lowerArmL': (-34, 0, 0),
+  'handL': (-10, 0, 0),
+};
+final _puffSquat = _puff('vapePuffSquat', 'Puff, low squat', 3.8, [
+  (0.6, mixPose(_low(1), _raise, _overKnee)),
+  (1.2, mixPose(_low(1), _drawing(_overKnee, {}, 0.8))),
+  (1.6, mixPose(_low(1), _drawing(_overKnee, {}, 1.0))),
+  (1.85, mixPose(_low(1), _wandLow, _overKnee, {'head': (-6, 0, 0)})),
+  (2.7, mixPose(_low(1), _wandLow, _overKnee, {'head': (-2, 0, 0)})),
+  (3.25, mixPose(_low(0.25), _easy)),
+]);
+
+/// Nodding to a beat: a bounce in the knees and a nod on every beat (0.4
+/// s), the draw taken on it; then smoke rings blown, chin up.
+Pose _beat(double down) => {
+  'lift': (-0.025 * down, 0, 0),
+  'head': (9 * down, 0, 0),
+  'neck': (3 * down, 0, 0),
+};
+final _puffNod = _puff('vapePuffNod', 'Puff, nod to the beat', 3.2, [
+  (0.2, mixPose(_easy, _beat(1))),
+  (0.45, mixPose(_easy, _wandFore, _beat(0))),
+  (0.6, _drawing(_freeHang, _beat(1), 0.4)),
+  (0.8, _drawing(_freeHang, _beat(0), 0.7)),
+  (1.0, _drawing(_freeHang, _beat(1), 0.9)),
+  (1.2, _drawing(_freeHang, _beat(0), 1.1)),
+  (
+    1.42,
+    mixPose(_wandLow, _freeHang, _beat(0.4), {
+      'neck': (-4, 0, 0),
+      'head': (-14, 0, 0),
+    }),
+  ),
+  (
+    1.8,
+    mixPose(_wandLow, _freeHang, _beat(0), {
+      'neck': (-4, 0, 0),
+      'head': (-12, 0, 0),
+    }),
+  ),
+  (
+    2.2,
+    mixPose(_wandLow, _freeHang, _beat(0.6), {
+      'neck': (-4, 0, 0),
+      'head': (-12, 0, 0),
+    }),
+  ),
+  (2.6, mixPose(_easy, _beat(0))),
+  (2.8, mixPose(_easy, _beat(1))),
+]);
+
+/// The weight on one leg, the free hand on the hip, the head tipped; blown
+/// up and over the wand's shoulder.
+final _puffHip = _puff('vapePuffHip', 'Puff, hand on hip', 3.2, [
+  (0.55, mixPose(onRight(1), _raise, _onHip, {'head': (2, 0, -6)})),
+  (0.9, mixPose(onRight(1), _drawing(_onHip, {'head': (4, 0, -8)}, 0.8))),
+  (1.3, mixPose(onRight(1), _drawing(_onHip, {'head': (2, 0, -8)}, 1.1))),
+  (
+    1.52,
+    mixPose(onRight(1), _wandLow, _onHip, {
+      'chest': (-4, -4, 0),
+      'neck': (-6, -8, 0),
+      'head': (-18, -12, -4),
+    }),
+  ),
+  (
+    2.4,
+    mixPose(onRight(1), _wandLow, _onHip, {
+      'chest': (-3, -3, 0),
+      'neck': (-4, -6, 0),
+      'head': (-10, -8, -6),
+    }),
+  ),
+  (2.85, mixPose(onRight(0.4), _easy)),
+]);
+
+/// Rocking a two-step: the weight from foot to foot every 0.45 s, the
+/// shoulders going with it; blown out ahead mid-rock.
+Pose _rock(double side) => mixPose(side >= 0 ? onRight(side) : _onLeft(-side), {
+  'chest': (0, 0, 3 * side),
+  'head': (0, 0, -2 * side),
+});
+final _puffRock = _puff('vapePuffRock', 'Puff, two-step rock', 3.4, [
+  (0.3, mixPose(_easy, _rock(1))),
+  (0.6, _drawing(_freeHang, _rock(-1), 0.5)),
+  (0.95, _drawing(_freeHang, _rock(1), 0.9)),
+  (1.3, _drawing(_freeHang, _rock(-1), 1.1)),
+  (
+    1.5,
+    mixPose(_wandLow, _freeHang, _rock(0), {
+      'neck': (4, 0, 0),
+      'head': (-6, 0, 0),
+    }),
+  ),
+  (1.85, mixPose(_wandLow, _freeHang, _rock(1), {'head': (-4, 0, 0)})),
+  (2.3, mixPose(_wandLow, _freeHang, _rock(-1))),
+  (2.75, mixPose(_easy, _rock(1))),
+  (3.1, mixPose(_easy, _rock(-0.4))),
+]);
+
+/// Blown aside: the draw, then the head and shoulders turned away to the
+/// free side and the cloud let out that way, cool.
+final _puffAside = _puff('vapePuffAside', 'Puff, blown aside', 3.2, [
+  (0.55, mixPose(_easy, _raise)),
+  (0.9, _drawing(_freeHang, {'head': (4, 0, 0)}, 0.8)),
+  (1.3, _drawing(_freeHang, {'head': (2, 0, 0)}, 1.1)),
+  (
+    1.62,
+    mixPose(_wandLow, _freeHang, {
+      'spine': (0, 8, 0),
+      'chest': (0, 14, 0),
+      'neck': (-2, 18, 0),
+      'head': (-6, 26, 0),
+    }),
+  ),
+  (
+    2.4,
+    mixPose(_wandLow, _freeHang, {
+      'spine': (0, 7, 0),
+      'chest': (0, 12, 0),
+      'neck': (-2, 16, 0),
+      'head': (-4, 22, 0),
+    }),
+  ),
+]);
+
+/// At the sky: the deepest draw, the face turned right up and the cloud
+/// let out lazily above, the free hand opening out.
+final _puffSky = _puff('vapePuffSky', 'Puff, to the sky', 3.6, [
+  (0.55, mixPose(_easy, _raise)),
+  (1.0, _drawing(_freeHang, {'head': (4, 0, 0)}, 1.2)),
+  (1.45, _drawing(_freeHang, {'head': (0, 0, 0)}, 1.6)),
+  (
+    1.75,
+    mixPose(_wandLow, {
+      'spine': (-6, 0, 0),
+      'chest': (-10, 0, 0),
+      'neck': (-14, 0, 0),
+      'head': (-30, 0, 0),
+      'upperArmL': (-16, 0, 34),
+      'lowerArmL': (-30, 0, 0),
+      'handL': (-20, 0, 0),
+    }),
+  ),
+  (
+    2.7,
+    mixPose(_wandLow, {
+      'spine': (-5, 0, 0),
+      'chest': (-8, 0, 0),
+      'neck': (-12, 0, 0),
+      'head': (-26, 0, 0),
+      'upperArmL': (-12, 0, 30),
+      'lowerArmL': (-26, 0, 0),
+      'handL': (-16, 0, 0),
+    }),
+  ),
+]);
+
 /// The vape moves, as played (a body's timing: moves_human.dart).
 final List<Move> vapeMoves = [
-  for (final m in [_vapeCast, _vapeCastBig, _vapeHeal, _vapeSummon])
+  for (final m in [
+    _vapeCast,
+    _vapeCastBig,
+    _vapeHeal,
+    _vapeSummon,
+    _puffLean,
+    _puffStance,
+    _puffSquat,
+    _puffNod,
+    _puffHip,
+    _puffRock,
+    _puffAside,
+    _puffSky,
+  ])
     humanMove(m),
 ];
 

@@ -162,6 +162,14 @@ const weaponClassOf = <String, WeaponClass>{
   'vapeCastBig': WeaponClass.staff,
   'vapeHeal': WeaponClass.staff,
   'vapeSummon': WeaponClass.staff,
+  'vapePuffLean': WeaponClass.staff,
+  'vapePuffStance': WeaponClass.staff,
+  'vapePuffSquat': WeaponClass.staff,
+  'vapePuffNod': WeaponClass.staff,
+  'vapePuffHip': WeaponClass.staff,
+  'vapePuffRock': WeaponClass.staff,
+  'vapePuffAside': WeaponClass.staff,
+  'vapePuffSky': WeaponClass.staff,
 };
 
 /// [id]'s weapon class (a move not tagged holds nothing).
