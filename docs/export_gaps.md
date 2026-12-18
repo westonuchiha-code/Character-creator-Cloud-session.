@@ -395,6 +395,19 @@ itself (see Known bugs).
 
 ### 14. No riding moves for rides
 
+**Done (2026-12-18).** Every character's game .glb has riding clips (group
+`ride`: `rideStand`, `ridePush`, `rideCruise`, `rideOllie`; no sit-ride,
+skateboards have no seat), one set per deck stance class
+(`rideStand_s80`...), with `rideFeet`, `rideDeckY`, `rideTurnDegrees`,
+`rideSpeed`, and the ollie's `rideBoard` lift/pitch and `rideEvents` in
+their extras. Ride files now carry `footZones` and `stance`; the feet are
+the character's own stance inside the zones (ride_kit `stance.dart`). The
+Ride Creator's Rider page plays them; Clip Studio stands a character
+export on a ride export (`"ride"` in a cast entry). Tests:
+`apps/character_creator/test/ride_moves_test.dart`, `ride_export_test.dart`,
+`packages/ride_kit/test/stance_test.dart`,
+`apps/clip_studio/test/ride_glb_test.dart`. EXPORTS.md "Riding".
+
 - **What it is.** Rides export foot points (`frontFoot`, `backFoot`,
   `tailFoot`) and a seat, but no character clip stands, pushes or sits on
   a ride. The only rider pose is the posters' (`shootRider`, a crouch).

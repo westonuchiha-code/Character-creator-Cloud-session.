@@ -514,6 +514,48 @@ floor. The creator drapes long clothes live (the cloth floor set to the
 car's floor); a .glb's skin hangs them the plain way. Carrying the drape
 into the export is part of master-list step 3a (clothing physics).
 
+### Riding
+
+Every character's game .glb has riding clips (group `ride`): `rideStand`
+(loop), `ridePush` (loop: the back foot pushes on the ground beside the
+board), `rideCruise` (loop: lower, arms out) and `rideOllie` (once: the
+deck pops and rises under the feet). The rider stands across the board,
+left foot forward (regular), facing the toe side, the head turned down
+the board to the nose. Skateboards have no seat, so there is no sit-ride.
+
+Decks whose bolts are about as far apart share a **stance class**
+(ride_kit's `rideStances`: `s30` cruiser and plank, `s34` hammerhead,
+`s37` kicktail, popsicle, pig and wingtail, `s40` coffin, fishtail and
+swallowtail, `s60` pintail, `s80` longboard). Each class has its own
+clips: the plain names are `s37`'s, the others are
+`<move>_<class>` (`rideStand_s80`; `_`, because `@` is a loadout's). A
+ride .glb's extras `stance` names its class: play `<move>_<stance>`, or the
+plain move when the stance is `s37`. The feet are the character's own
+stance width (0.62 × leg length) put inside the deck's `footZones`,
+centred, as wide as fits up to the bolts.
+
+Each riding clip's extras:
+
+| Field | What |
+|-------|------|
+| `rideStance`, `rideShapes` | the class and its deck shapes |
+| `rideFeet` | `front` and `back`: where the soles stand in the clip, [x, y, z] metres in the character's space (the ride along X, its nose at +X) |
+| `rideDeckY` | the deck top's height in the clips (0.1 m) |
+| `rideTurnDegrees` | 90: turn the ride file this much about +Y under the character (the file's nose +Z becomes the character's +X) |
+| `rideSpeed` | `ridePush`: metres a second the push moves the ride on |
+| `rideBoard` | `rideOllie`: the deck's `lift` (metres) and `pitch` (degrees, nose up) for each frame at the clip's fps, about the back wheels (`pivot: backWheels`) |
+| `rideEvents` | `rideOllie`: `pop`, `apex`, `land` (seconds) |
+
+To ride: turn the ride file `rideTurnDegrees` about +Y, a ride file point
+(x, y, z) is then (z, y, -x) in the character's space; move the ride so the
+middle of its `frontFoot` and `backFoot` sits on the middle of the clip's
+`rideFeet`; in an ollie lift it by `lift` and tip it by `pitch` about its
+back wheels (ride_kit's `rideUnderFeet` does exactly this). Checked on
+every base by `apps/character_creator/test/ride_export_test.dart` (the
+clips in the .glb, the soles inside every deck's foot zones) and
+`ride_moves_test.dart` (soles within 3 mm, flat on the deck); Clip Studio
+rides from the files alone (`apps/clip_studio/test/ride_glb_test.dart`).
+
 Juno's game
 export is about 2 MB (the plain model about 120 KB), the all-moves one
 about 4.7 MB.
@@ -817,8 +859,11 @@ A picture of the character in the chosen pose, on a plain background.
 
 File extras: `ride`, `kind` (`ride`), `type`, `look`, `units`, `up`, `forward`,
 `triangles`, `vertices`, `size`, `bounds` (see Size), `textureSize`, `textureSizes`, `textureFilter`, `vertexColors`,
-`wheelRadius`, `frontFoot`, `backFoot`, `tailFoot` (where a rider's soles
-go: [x, y, z] in metres), `seat` (a seated ride's; see Attach points), and `design` (the whole ride design: the ride
+`render` (the look's numbers), `wheelRadius`, `frontFoot`, `backFoot`, `tailFoot` (where a rider's soles
+go: [x, y, z] in metres; `frontFoot`/`backFoot` are over the truck bolts), `footZones`
+(`front` and `back`: each [bolt, inner end], the stretch of deck a rider's
+sole may stand on, from the bolt inward), `stance` (the deck's stance class,
+e.g. `s80`: which riding clips fit it, see "Riding"), `seat` (a seated ride's; see Attach points), and `design` (the whole ride design: the ride
 can be rebuilt from the .glb alone).
 
 ## Vehicles: `<name>.glb` + `<name>.vehicle.json`

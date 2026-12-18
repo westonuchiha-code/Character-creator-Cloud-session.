@@ -678,12 +678,20 @@ Categories and pages:
   each one **Across**, **Along**, **Size**, **Turn**, **Mirrored**, or take
   it off. "The ride is full" means no more fit.
 - **Colours**: every colour of the board, and colourways.
+- **Rider**: Moves: your character (the one in the Character Creator)
+  stands on the board and plays a riding move: Off, Stand, Push, Cruise or
+  Ollie. The feet go on the deck at your character's own stance, inside
+  the deck's foot zones (long decks: between the bolts; short ones: on
+  them), and the ollie pops the deck. These moves are in every
+  character's game export (`rideStand`, `ridePush`, `rideCruise`,
+  `rideOllie`, one set per kind of deck length), so a game can put any
+  character on any exported board (EXPORTS.md, "Riding").
 
 Camera shots: Whole ride, Top, Underside.
 
 Saving: Asset Locker Presets (kind `ride`). Export: `.glb` and `.png`.
 
-Not yet: a character standing on the board, bikes and scooters.
+Not yet: bikes and scooters (no seated riding moves yet: skateboards have no seat).
 
 ---
 
