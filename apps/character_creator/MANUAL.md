@@ -1125,7 +1125,9 @@ every save. Export: `.glb` and `.png`.
 so a game can switch them as the creator does: a lamp, TV or cabinet's glow
 parts have both their lit and their dark material (on, off, broken, static),
 and every look (a swap, more looks, food looks with their own toppings and
-fillings) is there, the ones not shown hidden. The object's extras say which
+fillings) is there, the ones not shown hidden. A broken arcade cabinet's
+screen is dark and cracked; that pane is in the file too, shown only while
+`broken`. The object's extras say which
 flags and states show what (`switch`). Lids, doors and ride parts move on
 their pivots as before. Details: EXPORTS.md, Room `.glb`, States.
 

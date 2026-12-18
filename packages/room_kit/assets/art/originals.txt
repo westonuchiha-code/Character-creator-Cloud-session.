@@ -137,3 +137,8 @@ rd_wing_lilac d8a287ec
 rd_wing_mustard 9ddc1275
 rd_wing_pink b0a7e3a3
 rd_wing_teal 3fa1c265
+ac_bike_broken_blank 63e2c41d
+ac_drv_broken_blank b4346022
+ac_pod_broken_blank 68e12d9
+ac_sim_broken_blank 816cdd46
+ac_up_broken_blank 59b8d75

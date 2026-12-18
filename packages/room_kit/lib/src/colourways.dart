@@ -635,6 +635,7 @@ ShapeKit colouredShape(RoomObjectType t, String? id) {
                 map: p.map,
                 lit: p.lit,
                 inLooks: p.inLooks,
+                inStates: p.inStates,
               ),
       );
       continue;
@@ -652,6 +653,7 @@ ShapeKit colouredShape(RoomObjectType t, String? id) {
           p.transform,
           half: p.half,
           inLooks: p.inLooks,
+          inStates: p.inStates,
         ),
       );
       continue;
@@ -676,6 +678,7 @@ ShapeKit colouredShape(RoomObjectType t, String? id) {
         map: p.tex == null && photo != null ? TexMap(repeat, repeat) : p.map,
         lit: p.lit,
         inLooks: p.inLooks,
+        inStates: p.inStates,
       ),
     );
   }

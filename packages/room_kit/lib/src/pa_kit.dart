@@ -296,6 +296,7 @@ void paBox(
   TexMap? map,
   bool lit = false,
   Matrix4? turn,
+  Set<String>? inStates,
 }) {
   final xf = f * Matrix4.translation(Vector3(x, y, z));
   k.parts.add(
@@ -308,6 +309,7 @@ void paBox(
       tex: tex,
       map: tex == null ? null : map ?? const TexMap(0.5, 0.5),
       lit: lit,
+      inStates: inStates,
     ),
   );
 }

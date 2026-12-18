@@ -1157,6 +1157,8 @@ class SceneJob {
       if (sw['openIn'] case final List openIn) {
         r.setOpen(e.key, openIn.contains(v) ? 1 : 0);
       }
+      // (Parts of some states only: a broken cabinet's cracked screen.)
+      if (sw['stateParts'] != null) r.setState(e.key, v);
     }
     for (final e in _lookCues.entries) {
       var l = lookIndex(r.model.design.object(e.key)!.state);

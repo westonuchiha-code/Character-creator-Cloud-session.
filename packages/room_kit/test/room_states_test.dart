@@ -3,6 +3,8 @@
 // (those not shown hidden), the glow parts with both materials, and the
 // object's `switch` extras saying which flags and states show what. What
 // the file shows by default is what the Room Creator draws.
+import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/flush_check.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
 
@@ -255,6 +257,113 @@ void main() {
     walk(m.root);
     expect(names.keys, contains('burger_look_3'));
     expect(names.length, greaterThan(2));
+  });
+
+  test('a broken arcade cabinet: its cracked screen, on every cabinet and '
+      'art set, switched in the file and live', () async {
+    final cabinets = [
+      for (final t in arcadeObjects)
+        if (t.tags.light != null) t,
+    ];
+    expect(cabinets.length, arcadeArtSets.length * 8);
+    for (final t in cabinets) {
+      final set = arcadeArtSets.firstWhere(
+        (s) => t.id.toLowerCase().endsWith(s),
+      );
+      expect(t.tags.states, ['off', 'on', 'broken']);
+      for (final value in t.tags.states) {
+        RoomDesign? d0;
+        for (var turn = 0; turn < 4 && d0 == null; turn++) {
+          d0 = placeObject(
+            const RoomDesign(name: 'x', width: 8, depth: 8),
+            t.id,
+            1,
+            1,
+            turn,
+            id: 'o',
+          ).$1;
+        }
+        final d = d0!.withObject(d0.object('o')!.withValue(value));
+        final why = '${t.id} $value';
+        final f = _Glb(glbJson(exportRoomGlb(d)));
+        final sw = f.extras('obj_o')['switch'] as Map;
+        expect(sw['stateParts'], [
+          {
+            'node': 'o_state_broken',
+            'shownIn': ['broken'],
+          },
+        ], reason: why);
+        final nodes = [
+          for (final n in f.all(f.index('obj_o')))
+            if (n['name'] == 'o_state_broken') n,
+        ];
+        expect(nodes, hasLength(1), reason: why);
+        final n = nodes.single;
+        expect((n['extras'] as Map)['shownIn'], ['broken']);
+        expect(_Glb.hidden(n), value != 'broken', reason: why);
+        // (The cracked glass, in the set's own slot.)
+        final mats = {
+          for (final x in f.all(f.index('o_state_broken'))) ?f.material(x),
+        };
+        expect(mats.single, matches(RegExp('^tex:ac_\\w+_broken_$set\$')));
+        // Live: the same node, shown as the state has it, and switched
+        // in place.
+        final view = await instantiateRoom(buildRoomModel(d));
+        final live = view.root.find('o_state_broken');
+        expect(live!.visible, value == 'broken', reason: why);
+        for (final to in t.tags.states) {
+          expect(view.setState('o', to), isTrue);
+          expect(live.visible, to == 'broken', reason: '$why to $to');
+        }
+        view.dispose();
+      }
+    }
+    expect(roomTextures['ac_up_broken_blank'], isNotNull);
+  });
+
+  test('a broken cabinet is drawn unlike an off one', () async {
+    // (Before: broken drew exactly as off, 0 pixels apart. Seen from all
+    // round, its screen in some views.)
+    for (final type in ['acUprightBlank', 'acSimBlank']) {
+      Future<List<int>> shot(String value, double yaw, double pitch) async {
+        var d = placeObject(
+          const RoomDesign(name: 'x', width: 8, depth: 8),
+          type,
+          1,
+          1,
+          0,
+          id: 'o',
+        ).$1!;
+        d = d.withObject(d.object('o')!.withValue(value));
+        final view = await instantiateRoom(buildRoomModel(d));
+        final obj = view.root.find('obj_o')!;
+        final scene = Scene(sky: 0xFF808080)..root.add(obj);
+        final cam = flushCamera(visibleBounds(obj)!, yaw, pitch);
+        final img = await Renderer().renderImage(
+          scene,
+          cam,
+          const RenderOptions(fog: false, wobble: false),
+          width: 128,
+          height: 128,
+        );
+        final px = (await img.toByteData())!.buffer.asUint8List().toList();
+        img.dispose();
+        view.dispose();
+        return px;
+      }
+
+      var differ = 0;
+      for (final (yaw, pitch) in flushViews(turns: 4, pitches: [-0.1, -0.6])) {
+        final off = await shot('off', yaw, pitch);
+        final broken = await shot('broken', yaw, pitch);
+        for (var i = 0; i < off.length; i += 4) {
+          if (off[i] != broken[i] || off[i + 1] != broken[i + 1]) differ++;
+        }
+      }
+      // (The upright: about 400 pixels; the sim's screen, inside its
+      // hood, about 100.)
+      expect(differ, greaterThan(60), reason: type);
+    }
   });
 }
 

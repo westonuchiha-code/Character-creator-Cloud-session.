@@ -1569,7 +1569,9 @@ upright (`acUprightBlank`, 2 × 2 cells, 1.86 m), the sit-down driver
 (`acSimBlank`, 5 × 5, 2.5 m) and queue posts with a rope
 (`acStanchions`, 3 × 1). Each cabinet is a light (`off`, `on`,
 `broken`): its screen, marquee and lamps glow while `on`, and it plays
-`sound: arcade`.
+`sound: arcade`. While `broken` its screen is dark and cracked: a pane of
+cracked dead glass 2 mm over it (slot `ac_<cabinet>_broken`, below),
+shown only in that state (Room `.glb`, States: `<id>_state_broken`).
 
 **Art slots.** Every cabinet's artwork is a set of Pixel Forge files in
 `room_kit/assets/art`, named `<slot>_<set>.pixelforge.json`. The set
@@ -1597,6 +1599,7 @@ without a file falls back to the blank picture).
 | | `ac_bike_plate` | 16 × 14 | 0.22 × 0.18 | cut-out number plate on the tail, both sides |
 | | `ac_bike_cab` | 20 × 36 | the screen cabinet's side (0.42 × 0.77) | like `ac_up_side` |
 | Motion sim | `ac_sim_screen` | 36 × 27 | 0.44 × 0.33 | lit screen |
+| Every cabinet | `ac_up_broken`, `ac_drv_broken`, `ac_pod_broken`, `ac_bike_broken` (32 × 24), `ac_sim_broken` (36 × 27) | as its screen | as its screen | the cracked dead screen over it while `broken` (not lit); the blank set's: grey-black glass, a crack web from a knock, the dead tube's line |
 | | `ac_sim_side` | 80 × 45 | the tub's side (2.0 × 1.12, y 0.86 to 1.98) | like `ac_up_side`; the blank set carries the silver and red stripe |
 
 The colourways' own pictures (`ac_drv_shell_<colour>`, `ac_pod_shell_<colour>`,
@@ -1812,12 +1815,19 @@ checked by `packages/room_kit/test/room_states_test.dart`):
   creator's dim shade). Their `COLOR_0` is the same for both. A state in
   `glowIn` (`on`, a TV's `static`, a ride `running`) uses `materialOn`;
   any other (`off`, `broken`) `materialOff`.
+- **Parts of some states only.** Parts shown in some states only (an
+  arcade cabinet's cracked dead screen while `broken`) are under a node
+  `<id>_state_<states>` (the states joined by `+`), `extras: {shownIn:
+  [states]}`, hidden in the others as the looks are. To switch: show the
+  object's `<id>_state_*` nodes whose `shownIn` holds the new state, hide
+  the rest.
 - **Object `extras.switch`** (when it has any of these): `looks` (each
   `{look, name, flags, node}`: `name` `original`, then the swap's and the
   more looks' names; `flags` to set in `flags` to show it; `node` its
   look nodes' name), `lookNow`, `glowIn`, `openIn` (states its moving part
   stands open in: `open`, `empty`; open it by its `openAngle`/`slide`),
-  `runningIn` (a ride: `running`).
+  `runningIn` (a ride: `running`), `stateParts` (each `{node, shownIn}`:
+  its parts of some states only).
 
 In Godot (the two glow materials differ only by their colour factor, so
 a game can also just tint the one it has):
@@ -1829,6 +1839,9 @@ a game can also just tint the one it has):
             var m: StandardMaterial3D = n.mesh.surface_get_material(0).duplicate()
             m.albedo_color = Color.WHITE if lit else Color(0.55, 0.55, 0.55)
             n.set_surface_override_material(0, m)
+
+        for n in obj.find_children("*_state_*", "", true, false):
+            n.visible = state in n.get_meta("extras", {}).get("shownIn", [])
 
     func set_look(obj: Node3D, look: int) -> void:
         for n in obj.find_children("*_look_*", "", true, false):

@@ -487,8 +487,15 @@ class ShapePart {
     this.map,
     this.lit = false,
     this.inLooks,
+    this.inStates,
   });
   final String group;
+
+  /// The states it is shown in (an arcade cabinet's cracked screen:
+  /// `broken`); null: every one. Built in a node of its own,
+  /// `<id>_state_<states joined by +>`, hidden in the other states
+  /// ([RoomView.setState]; exported with `shownIn`).
+  final Set<String>? inStates;
 
   /// The looks it is in (0 the original, 1 the swap, 2... the more
   /// looks: [lookIndex]); null: every one. A topping, a pan's contents:

@@ -4,7 +4,9 @@
 // reader. The file is exported once, the object in the state it starts
 // in, and switched to every other state from what the file says alone:
 // its look nodes shown or hidden (`<id>_look_<n>`, `switch.looks`), its
-// glow parts given `materialOn` or `materialOff`.
+// glow parts given `materialOn` or `materialOff`, its parts of some
+// states only (`<id>_state_<states>`, `shownIn`: a broken arcade
+// cabinet's cracked screen) shown in those.
 //
 //   flutter test tool/room_states_sheet_test.dart --dart-define=OUT=/some/dir
 //   (writes room_states_sheet.png)
@@ -58,14 +60,21 @@ final _objects = <(String, List<_State>)>[
       (label: 'broken', value: 'broken', look: 0),
     ],
   ),
-  (
+  for (final type in [
     'acUprightBlank',
-    [
-      (label: 'on', value: 'on', look: 0),
-      (label: 'off', value: 'off', look: 0),
-      (label: 'broken', value: 'broken', look: 0),
-    ],
-  ),
+    'acDriverBurgundyBlank',
+    'acPodBlueBlank',
+    'acBikeYellowBlank',
+    'acSimBlank',
+  ])
+    (
+      type,
+      [
+        (label: 'on', value: 'on', look: 0),
+        (label: 'off', value: 'off', look: 0),
+        (label: 'broken', value: 'broken', look: 0),
+      ],
+    ),
   (
     'ctTv',
     [
@@ -155,7 +164,7 @@ void main() {
       _text(canvas, t.label, 10, y + ch / 2 - 16, size: 11);
       _text(canvas, type, 10, y + ch / 2, size: 10);
       final base = placeObject(
-        const RoomDesign(name: 'x', width: 6, depth: 6),
+        const RoomDesign(name: 'x', width: 10, depth: 10),
         type,
         2,
         2,
@@ -234,6 +243,12 @@ void main() {
             byIndex[i]!.visible = name == 'o_look_${s.look}';
           }
           final x = gNodes[i]['extras'];
+          // (Its parts of some states only: `shownIn`.)
+          if (x is Map && x['shownIn'] is List) {
+            byIndex[i]!.visible = (x['shownIn'] as List).contains(
+              s.value ?? o.value,
+            );
+          }
           if (x is Map && x['glow'] == true) {
             final glowIn = (sw['glowIn'] as List).cast<String>();
             final value = s.value ?? o.value;

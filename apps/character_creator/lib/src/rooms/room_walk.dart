@@ -416,7 +416,9 @@ class RoomWalk {
           t.tags.container == null &&
           (now == 'on' || now == 'off') &&
           v.setLight(id, now == 'on')) {
-        // (Switched in place.)
+        // (Switched in place: its glow, and its parts of other states
+        // hidden, a broken cabinet's cracked screen.)
+        v.setState(id, now);
       } else {
         rebuild = true;
       }

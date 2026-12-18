@@ -1450,12 +1450,19 @@ Map<String, Object?>? _switches(
   ShapeKit k,
   int current,
   List<String> glowIn,
+  String? value,
 ) {
   final looks = lookCount(t);
   final glows = k.parts.any((p) => p.group == 'glow' || p.lit);
   final opens = t.tags.container != null && k.moving.isNotEmpty;
   final runs = t.tags.states.contains('running');
-  if (looks < 2 && !glows && !opens && !runs) return null;
+  final stateKeys = {
+    for (final p in k.parts)
+      if (p.inStates != null) stateKey(p.inStates!),
+  };
+  if (looks < 2 && !glows && !opens && !runs && stateKeys.isEmpty) {
+    return null;
+  }
   return {
     if (looks > 1) ...{
       'looks': [
@@ -1480,8 +1487,19 @@ Map<String, Object?>? _switches(
           if (PlacedObject.opens(v)) v,
       ],
     if (runs) 'runningIn': const ['running'],
+    // (Parts shown in some states only: each node and the states it
+    // shows in; [RoomView.setState].)
+    if (stateKeys.isNotEmpty)
+      'stateParts': [
+        for (final key in stateKeys)
+          {'node': '${id}_state_$key', 'shownIn': key.split('+')},
+      ],
   };
 }
+
+/// The name part of a node shown in [states] (`<id>_state_<key>`): the
+/// states in order, joined by `+`.
+String stateKey(Set<String> states) => ([...states]..sort()).join('+');
 
 /// [k] with only the parts in look [look] ([ShapePart.inLooks]).
 ShapeKit _inLook(ShapeKit k, int look) {
@@ -1565,6 +1583,8 @@ RoomPart _object(
 
   // Whether part [p] is in look [l].
   bool inLook(ShapePart p, int l) => p.inLooks?.contains(l) ?? true;
+  // Whether it comes and goes with the object's state (a broken screen).
+  bool stated(ShapePart p) => p.inStates != null;
   // Whether it is in every look.
   bool always(ShapePart p) =>
       p.inLooks == null ||
@@ -1573,15 +1593,17 @@ RoomPart _object(
   // The blocks as group [g] sees them (in its own, unmoved space): those
   // in look [l], or (null) those in every look (only what is always
   // there cuts into what is always there).
-  List<ShapePart> cullFor(String g, [int? l]) {
+  // (What is there in some states only cuts into nothing: [mine], the
+  // blocks of such a node, are cut by everything.)
+  List<ShapePart> cullFor(String g, [int? l, bool mine = false]) {
     final back = Matrix4.inverted(move(g));
     final gStill = still(g);
-    final keep = !every
-        ? k.parts
-        : [
-            for (final q in k.parts)
-              if (l == null ? always(q) : inLook(q, l)) q,
-          ];
+    final keep = [
+      for (final q in k.parts)
+        if ((mine || !stated(q)) &&
+            (!every || (l == null ? always(q) : inLook(q, l))))
+          q,
+    ];
     return [
       for (final q in keep)
         if (q.group == g || (gStill && still(q.group)))
@@ -1623,7 +1645,7 @@ RoomPart _object(
   // Whether part [p] looks different from one look to another (it comes
   // and goes, or its picture changes).
   bool varies(ShapePart p) {
-    if (!every) return false;
+    if (!every || stated(p)) return false;
     if (!always(p)) return true;
     if (p.map == null) return false;
     final t0 = texIn(p, 0);
@@ -1673,11 +1695,33 @@ RoomPart _object(
   ) {
     final same = [
       for (final p in ps)
-        if (!varies(p)) p,
+        if (!varies(p) && !stated(p)) p,
     ];
     final out = [
       for (final e in byTex(same).entries) make(e.key, e.value, cullFor(g)),
     ];
+    // (Those shown in some states only: a node per set of states,
+    // hidden while the object is in another.)
+    final byStates = <String, List<ShapePart>>{};
+    for (final p in ps) {
+      if (stated(p)) (byStates[stateKey(p.inStates!)] ??= []).add(p);
+    }
+    for (final e in byStates.entries) {
+      final shownIn = e.key.split('+');
+      out.add(
+        RoomPart(
+          '${o.id}_state_${e.key}',
+          children: [
+            for (final b in byTex(e.value).entries)
+              make(b.key, b.value, cullFor(g, null, true)),
+          ],
+          extras: {
+            'shownIn': shownIn,
+            if (!shownIn.contains(o.value)) 'visible': false,
+          },
+        ),
+      );
+    }
     if (!every) return out;
     for (var l = 0; l < looks; l++) {
       final mine = [
@@ -1794,13 +1838,13 @@ RoomPart _object(
     // in their look's node, `<id>_<g>_plain`.)
     final plain = [
       for (final p in ps)
-        if (!p.lit && p.map == null && !varies(p)) p,
+        if (!p.lit && p.map == null && !varies(p) && !stated(p)) p,
     ];
     final kids = <RoomPart>[
       ...byLook(
         [
           for (final p in ps)
-            if (!p.lit && (p.map != null || varies(p))) p,
+            if (!p.lit && (p.map != null || varies(p) || stated(p))) p,
         ],
         g,
         (tex, ps, cull) => RoomPart(
@@ -1875,7 +1919,7 @@ RoomPart _object(
       if (o.value != null) 'state': o.value,
       if (t.tags.states.isNotEmpty) 'states': t.tags.states,
       'flags': o.state,
-      'switch': ?_switches(o.id, t, k, current, glowIn),
+      'switch': ?_switches(o.id, t, k, current, glowIn, o.value),
       if (o.links.isNotEmpty)
         'links': [
           for (final l in o.links)
@@ -2347,6 +2391,23 @@ class RoomView {
           : texturedSurface('${on ? 'glow' : 'dim'}:$tex') ?? n.material;
     }
     return true;
+  }
+
+  /// Shows object [id]'s parts for state [value] ([ShapePart.inStates]:
+  /// an arcade cabinet's cracked screen while `broken`), hiding those of
+  /// other states (no rebuild). False: it has none.
+  bool setState(String id, String? value) {
+    final prefix = '${id}_state_';
+    var any = false;
+    for (final e in _named.entries) {
+      if (!e.key.startsWith(prefix)) continue;
+      any = true;
+      final shown = e.key.substring(prefix.length).split('+').contains(value);
+      for (final n in e.value) {
+        n.visible = shown;
+      }
+    }
+    return any;
   }
 
   /// Shows look [look] of object [id] ([lookIndex]: 0 the original, 1
