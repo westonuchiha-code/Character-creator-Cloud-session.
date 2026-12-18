@@ -61,8 +61,9 @@ const ridePlainIds = rideKinds;
 // ------------------------------------------------------------ the moves
 
 /// A figure on a deck: its stance (metres between the soles' middles),
-/// its size (to the base figure) and the stance class.
-typedef _RideFig = ({double w, double s, RideStance c});
+/// its size (to the base figure), its legs' length (hip to ankle) and
+/// the stance class.
+typedef _RideFig = ({double w, double s, double l, RideStance c});
 
 /// Where a sole goes: [x] along the ride (+ the nose), [y] up from the
 /// deck's top (a foot on the deck: [deck]) or from the ground, [z]
@@ -135,8 +136,8 @@ _RideKey _standAt(double t, _RideFig f) {
     },
     extL: 0.94 + 0.008 * b,
     extR: 0.94 + 0.008 * b,
-    hx: 0.008 * b,
-    hz: -0.01,
+    hx: 0.008 * b * f.s,
+    hz: -0.01 * f.s,
     l: _onDeck(f.w / 2, 15),
     r: _onDeck(-f.w / 2, 5),
     lift: 0,
@@ -163,8 +164,8 @@ _RideKey _cruiseAt(double t, _RideFig f) {
     },
     extL: 0.88 + 0.012 * p,
     extR: 0.88 + 0.012 * p,
-    hx: 0.01 * _sin(t, _cruiseD, 1),
-    hz: -0.01 + 0.012 * a,
+    hx: 0.01 * _sin(t, _cruiseD, 1) * f.s,
+    hz: (-0.01 + 0.012 * a) * f.s,
     l: _onDeck(f.w / 2, 15),
     r: _onDeck(-f.w / 2, 5),
     lift: 0,
@@ -176,11 +177,19 @@ _RideKey _cruiseAt(double t, _RideFig f) {
 // for the first half (going back along it as the ride rolls on), then
 // swinging forward to the front foot again.
 const _pushD = 1.2, _pushDown = 0.5;
-({double xa, double xb, double z}) _pushPath(_RideFig f) => (
-  xa: f.w / 2 - 0.06 * f.s,
-  xb: -f.c.widest / 2 - 0.22 * f.s,
-  z: 0.13 + 0.05 * f.s,
-);
+
+/// Where the hips are pushing (along the ride), and the pushing foot's
+/// way on the ground: put down at [xa], pushed back to [xb] (as far as
+/// the leg reaches), [z] beside the board.
+({double hx, double xa, double xb, double z}) _pushPath(_RideFig f) {
+  final hx = f.w / 2 - 0.12 * f.s;
+  return (
+    hx: hx,
+    xa: f.w / 2 - 0.06 * f.s,
+    xb: hx - 0.62 * f.l,
+    z: 0.13 + 0.05 * f.s,
+  );
+}
 
 _RideKey _pushAt(double t, _RideFig f) {
   final u = (t / _pushD) % 1;
@@ -212,7 +221,7 @@ _RideKey _pushAt(double t, _RideFig f) {
     },
     extL: 0.88 - dip,
     extR: 0.985,
-    hx: f.w / 2 - 0.12 * f.s,
+    hx: p.hx,
     hz: 0.05 * f.s,
     l: _onDeck(f.w / 2, 72),
     r: (x: x, y: y, z: p.z, yaw: 78, deck: false),
@@ -249,7 +258,12 @@ const _ollieHeight = 0.3;
 _RideKey _ollieAt(double t, _RideFig f) {
   final (lift, pitch) = ollieBoard(t, f.s, f.c);
   // The back foot to the tail and back again.
-  final tailX = -f.c.widest / 2 - f.c.tailBack;
+  // (as far as the legs reach: a small rider standing inside the bolts of
+  // a long deck pops from short of its tail, the kick that much lower)
+  final full = (f.c.widest - f.w) / 2 + f.c.tailBack;
+  final shift = math.min(full, 0.17 * f.l);
+  final tailX = -f.w / 2 - shift;
+  final tailRise = full > 0 ? f.c.tailRise * shift / full : 0.0;
   final toTail = _step(t, 0.05, 0.25), back = _step(t, 0.62, 0.80);
   final k = toTail * (1 - back);
   final hop =
@@ -298,9 +312,9 @@ _RideKey _ollieAt(double t, _RideFig f) {
     extL: ext,
     extR: ext,
     hx: -0.025 * f.s * crouch * (1 - out),
-    hz: -0.01 - 0.02 * crouch,
+    hz: (-0.01 - 0.02 * crouch) * f.s,
     l: _onDeck(f.w / 2, frontYaw),
-    r: _onDeck(_to(-f.w / 2, tailX, k), 5 + 10 * k, y: f.c.tailRise * k + hop),
+    r: _onDeck(_to(-f.w / 2, tailX, k), 5 + 10 * k, y: tailRise * k + hop),
     lift: lift,
     pitch: pitch,
   );
@@ -351,7 +365,8 @@ final _rideDefs = <String, _RideMoveDef>{
 
 /// The base figure on the base deck (what the body's keys are read from:
 /// the legs are put on each figure).
-_RideFig _baseFig(RideStance c) => (w: c.stanceFor(0.45), s: 1.0, c: c);
+_RideFig _baseFig(RideStance c) =>
+    (w: c.stanceFor(0.45), s: 1.0, l: 0.72, c: c);
 
 final rideMoves = <Move>[
   for (final id in rideIds)
@@ -391,12 +406,13 @@ class RideFit {
     this.stance,
     this.width,
     this.scale,
+    this.leg,
     this.contact,
     this.soles,
   );
   final String kind;
   final RideStance stance;
-  final double width, scale;
+  final double width, scale, leg;
   final Map<String, Vector3> contact;
   final Map<String, (Vector3, bool)> Function(double t) soles;
 
@@ -470,7 +486,7 @@ void fitRide(String id, Character c, AnimationClip clip) {
   };
   final leg = (legs['footL']! + legs['footR']!) / 2;
   final s = c.hipsY / _hipsUp;
-  final fig = (w: stance.stanceFor(0.62 * leg), s: s, c: stance);
+  final fig = (w: stance.stanceFor(0.62 * leg), s: s, l: leg, c: stance);
   final contact = <String, Vector3>{};
   final restTurn = <String, Quaternion>{};
   for (final foot in ['footL', 'footR']) {
@@ -498,7 +514,7 @@ void fitRide(String id, Character c, AnimationClip clip) {
     };
   }
 
-  _rideFits[clip] = RideFit(kind, stance, fig.w, s, contact, soles);
+  _rideFits[clip] = RideFit(kind, stance, fig.w, s, leg, contact, soles);
 
   final chans = {
     for (final foot in ['footL', 'footR'])
@@ -546,8 +562,7 @@ void fitRide(String id, Character c, AnimationClip clip) {
     clip.apply(t);
     hips.position = Vector3.zero();
     final w0 = _climbWorlds(c.root);
-    final mid = (ankle['footL']! + ankle['footR']!) * 0.5;
-    final hx = mid.x + key.hx * s, hz = key.hz * s;
+    final hx = key.hx, hz = key.hz;
     var hy = double.infinity;
     for (final foot in ['footL', 'footR']) {
       final o = w0[_chains[foot]!.$2]!.getTranslation();
@@ -606,7 +621,7 @@ Map<String, Object>? rideExtras(AnimationClip clip, List<double> times) {
     'rideTurnDegrees': 90,
   };
   if (f.kind == 'ridePush') {
-    final p = _pushPath((w: f.width, s: f.scale, c: f.stance));
+    final p = _pushPath((w: f.width, s: f.scale, l: f.leg, c: f.stance));
     out['rideSpeed'] = r((p.xa - p.xb) / (_pushD * _pushDown));
   }
   if (f.kind == 'rideOllie') {
