@@ -235,7 +235,10 @@ hold: `sword`, `swordShield`, `staff` or `unarmed`), `loadout`
 and `gearStance` (`showcase`), `gear` (`held` or `stowed`: below), and for the big jumps `jump`
 (`takeOff`, `apex`, `land`, `end` in seconds, `height` in metres for this
 character, `distance` the game moves it forward along +Z in the air),
-and for vape magic `events` (below).
+for vape magic `events` (below), and on a clip that carries a mood (the
+Emotions clips, and the older moves a mood uses or acts out: below)
+`mood` (its name), `face` (`mood_<name>`, the face texture to show
+while it plays) and `faceTalk` (`mood_<name>_talk`, while it speaks).
 
 **Gear held or stowed.** Each clip's extras `gear` says whether the
 gear the character carries is shown while it plays: `held` (the gear
@@ -449,6 +452,21 @@ hand (the right holds the sword): its clip's `props` say `potionLeft` on
 `castChant` (both hands are full), as with `throwItem` and the magic.
 | field | rest | `sit`, `standUp` (from the floor), `sitChair`, `standFromChair`, `kneel`, `crouch`, `squatLow`, `sleep`, `lie`, `getUp` (from lying) |
 | field | manners | `eshaku`, `keirei`, `saikeirei` (standing bows of 15°, 30° and 45° from the hips, the hands at the sides), `eshakuFolded`, `keireiFolded`, `saikeireiFolded` (the same with the hands folded in front), `seizaBow` (from seiza, the hands down flat on the floor), `dogeza` (from seiza, the hands flat and the forehead down, held), `shrineBow` (two deep bows, two claps, the hands held together, one deep bow), `gassho` (prayer hands, held), `nodSmall` (once), `aizuchi` (listening nods, loop) |
+| field | emotion | a body pose for every mood on the Mood page (84), held with a gentle idle loop (breath, weight shifts, a shiver where it fits): `emo<Mood>`, e.g. `emoJoy`, `emoContempt`, `emoCuriosity`, `emoGrief`, `emoSulk`, `emoBlankStare`; sadness, anger, thinking and cheer use the older `sad`, `angryFists`, `think` and `cheer` (in their own groups above). Every one loops. |
+
+**Emotions** (`moves/moves_emotion.dart`). Each mood's body pose
+names its face in its extras: `mood`, `face` and `faceTalk` (the
+textures under Faces above), so a game shows the pose and the face
+together. The one-off moves that act a mood out carry their mood the
+same way: `joyHop` (joy), `shrug` (confusion), `shyTwist` (shyness),
+`sadKneel` (grief), `startled` (startled), `taunt` (tease). Like every
+clip they are baked on the character: hands laid on the figure (cheeks,
+mouth, temples, heart, a hip, the knees) land on it on every build and
+size, folded arms lie across the chest, and kneeling and squatting keep
+to the floor. `emoGrief` and `emoLoneliness` kneel in seiza (as
+`kneel` ends: play it before them and `standUp` after); `emoSulk`
+squats. Test: `test/emotion_moves_test.dart` (every mood's pose in the
+export with its mood; feet, arms and hands on every base).
 
 `seizaBow` and `dogeza` start and end kneeling in seiza (play `kneel`
 before them and `standUp` after). Like every clip, the manners clips

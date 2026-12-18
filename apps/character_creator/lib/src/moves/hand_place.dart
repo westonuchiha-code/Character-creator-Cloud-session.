@@ -30,6 +30,7 @@ import 'moves_emotion.dart'
         EmotionTouch,
         Spot,
         emotionFolded,
+        emotionKneel,
         emotionKnees,
         emotionLap,
         emotionLowHands,
@@ -485,6 +486,7 @@ void placeHands(
   if (clap != null) {
     _clap(root, joints, clip, count, toRest, clap.$1, clap.$2);
   } else if (emotionTouch[id] case final t?) {
+    if (emotionKneel.contains(id)) _kneelOnFloor(root, joints, clip, count);
     _touch(root, joints, clip, count, toRest, t);
   } else if (foldedHands[id] ?? emotionLowHands[id] case final k?) {
     _folded(root, joints, clip, count, toRest, k);
@@ -1409,6 +1411,21 @@ void _folded(
     yAt = sl.y - drop - long * 0.35;
   }
   final gap = 0.004 * size;
+  // (the hands' whole height clear of the body's front, measured where
+  // they lie: a vest's hem or a round belly comes out below the middle)
+  front = math.max(
+    front,
+    [
+      for (final y in [
+        yAt + 0.3 * long,
+        yAt,
+        yAt - 0.3 * long,
+        yAt - 0.6 * long,
+      ])
+        for (final x in [-0.15 * long, 0.0, 0.15 * long])
+          _frontRay(root, arms, mid.x + x, y, front),
+    ].reduce(math.max),
+  );
   final slant = 40 * math.pi / 180;
   final bodyRest = rest[body.name]!;
   final back = Matrix4.inverted(bodyRest);
@@ -1426,8 +1443,17 @@ void _folded(
     final fingers = Vector3(-s * math.sin(slant), -math.cos(slant), 0);
     final x = Vector3(0, 0, s), y = -fingers;
     final axes = [x, y, x.cross(y)];
-    final centre = Vector3(s * 0.012 * size, yAt, z);
-    final wrist = centre - fingers * (long * 0.5);
+    // (Short arms round a big body, a puffer vest: the hands part towards
+    // their own sides as far as the arms need to reach its front, never
+    // into it.)
+    final shoulder = rest[arm.upper.name]!.getTranslation();
+    final x0 = s * 0.012 * size, x1 = s * 0.8 * sl.x.abs();
+    var wrist = Vector3(x0, yAt, z) - fingers * (long * 0.5);
+    for (var k = 1; k <= 12 && (wrist - shoulder).length > 0.95 * reach; k++) {
+      final x = x0 + (x1 - x0) * k / 12;
+      final zz = _frontRay(root, arms, x, yAt, front) + (z - front);
+      wrist = Vector3(x, yAt, zz) - fingers * (long * 0.5);
+    }
     plan.add((arm, back.transformed3(wrist), axes));
   }
   for (var i = 0; i < count; i++) {
@@ -1487,6 +1513,16 @@ void _palms(
   // ([up]: raised that part of the reach, and nearer: an emotion pose's
   // hands clasped under the chin, or low before the belly)
   final meet = mid + Vector3(0, (-0.2 + up) * reach, (0.46 - 0.6 * up) * reach);
+  // (and clear of the body's front there, wrists and all: a big round
+  // body, a puffer vest, comes out further than a forearm's length)
+  final arms = {
+    for (final a in [left, right]) ...[a.upper, a.lower, a.hand],
+  };
+  final clear = [
+    for (final y in [meet.y, meet.y - 0.5 * long, meet.y - long])
+      _frontRay(root, arms, mid.x, y, meet.z),
+  ].reduce(math.max);
+  meet.z = math.max(meet.z, clear + 2 * thick);
   final wide = 0.5 * reach;
   final bodyRest = rest[body.name]!;
   final meetIn = Matrix4.inverted(bodyRest).transformed3(meet.clone());
@@ -1796,6 +1832,18 @@ void _onFloor(
     }
   }
 }
+
+/// Keeps the legs of the figure under [root] on the floor in every one of
+/// the [count] keys of [clip], the stage's own skins measured (the shoes
+/// as made, not a sole guessed from the ankle): the hips go up as far as
+/// a dipping toe or knee needs, never down (the emotion poses' tiptoes,
+/// heels up and squats, on every body and shoe).
+void keepOnFloor(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  int count,
+) => _kneelOnFloor(root, joints, clip, count);
 
 /// Kneeling (seiza): the hips go up, key by key, as far as keeps the
 /// figure's own legs and feet (their skin, as the stage has it: thick
@@ -2473,14 +2521,17 @@ void _touch(
   // Flat on the front: the heart or the belly.
   final heart = t.spot == Spot.heart;
   final y = heart ? mid.y - 0.3 * trunk : hipsAt.y + 0.3 * trunk;
-  final x = s * half * ((heart ? 0.3 : 0.25) - t.across);
-  final front = _frontAt(
+  final shoulder = rest[arm.upper.name]!.getTranslation();
+  final (x, front) = _reachable(
     root,
     arms,
+    shoulder,
+    reach,
     y,
-    half * 0.9,
-    0.035 * reach,
+    s * half * ((heart ? 0.3 : 0.25) - t.across),
+    s * half * 0.75,
     mid.z + 0.1 * reach,
+    0.1 * reach,
   );
   return (
     heart ? (joints['chest'] != null ? 'chest' : 'hips') : 'spine',
@@ -2489,6 +2540,78 @@ void _touch(
     heart ? v(-s * 0.4, 0.9, 0) : v(-s, -0.2, 0),
     v(s * 0.6, -0.8, -0.1),
   );
+}
+
+/// How far forward the body (clothes and all, not the arms) comes at the
+/// point ([x], [y]) seen from the front, the figure at rest: the nearest of
+/// its surfaces there; [or] if none is there.
+double _frontRay(Node root, Set<Node> arms, double x, double y, double or) {
+  var front = or;
+  var found = false;
+  for (final child in root.children) {
+    child.visit(Matrix4.identity(), (n, _) {
+      final mesh = n.mesh, skin = n.skin;
+      if (mesh == null || skin == null) return;
+      final per = skin.jointIndices.length ~/ mesh.vertexCount;
+      final p = skin.bindPositions, ix = mesh.indices;
+      bool arm(int v) {
+        var best = 0;
+        for (var k = 1; k < per; k++) {
+          if (skin.weights[v * per + k] > skin.weights[v * per + best]) {
+            best = k;
+          }
+        }
+        return arms.contains(skin.joints[skin.jointIndices[v * per + best]]);
+      }
+
+      for (var t = 0; t + 2 < ix.length; t += 3) {
+        final a = ix[t], b = ix[t + 1], c = ix[t + 2];
+        final ax = p[a * 3], ay = p[a * 3 + 1];
+        final bx = p[b * 3] - ax, by = p[b * 3 + 1] - ay;
+        final cx = p[c * 3] - ax, cy = p[c * 3 + 1] - ay;
+        final d = bx * cy - by * cx;
+        if (d.abs() < 1e-12) continue;
+        final px = x - ax, py = y - ay;
+        final u = (px * cy - py * cx) / d, w = (bx * py - by * px) / d;
+        if (u < 0 || w < 0 || u + w > 1) continue;
+        if (arm(a) || arm(b) || arm(c)) continue;
+        final z =
+            p[a * 3 + 2] +
+            u * (p[b * 3 + 2] - p[a * 3 + 2]) +
+            w * (p[c * 3 + 2] - p[a * 3 + 2]);
+        front = found ? math.max(front, z) : z;
+        found = true;
+      }
+    });
+  }
+  return front;
+}
+
+/// Where on the body's front, at [y], a hand from [shoulder] reaches
+/// ([reach]: the arm's length; [off]: how far out of the surface the wrist
+/// is): at [from] across if the arm gets there, else the nearest point
+/// towards [own] (its own side) it does get to. A round body (a puffer
+/// vest on short arms) keeps the hand on its own side, never inside it.
+(double, double) _reachable(
+  Node root,
+  Set<Node> arms,
+  Vector3 shoulder,
+  double reach,
+  double y,
+  double from,
+  double own,
+  double or,
+  double off,
+) {
+  const steps = 12;
+  var best = (from, or);
+  for (var k = 0; k <= steps; k++) {
+    final x = from + (own - from) * k / steps;
+    final front = _frontRay(root, arms, x, y, or);
+    best = (x, front);
+    if ((Vector3(x, y, front + off) - shoulder).length <= 0.95 * reach) break;
+  }
+  return best;
 }
 
 /// Arms folded flat across the chest (the emotion moves'): each fore arm
@@ -2515,6 +2638,7 @@ void _foldTucked(
   final sr = rest[right.upper.name]!.getTranslation();
   final mid = (sl + sr) * 0.5;
   final half = (sl.x - mid.x).abs();
+  final reach = left.l1 + left.l2;
   final y = mid.y - 0.62 * left.l1;
   final front = _frontAt(
     root,
@@ -2534,12 +2658,28 @@ void _foldTucked(
     final s = arm.sign;
     final (long, thick, _) = _handShape(root, arm, rest, size);
     // The palm on the other arm, just in front of the body's side: the
-    // over hand round the outside of it, the under hand tucked beneath.
-    final palm = Vector3(
-      mid.x - s * (half + (over ? 0.6 : -0.1) * r),
-      y + (over ? 0.02 : -0.1) * size,
-      front + (over ? 0.6 : -0.2) * r,
-    );
+    // over hand round the outside of it, the under hand tucked beneath;
+    // the wrist clear of the chest's front where the fore arm crosses it.
+    // (Short arms round a big body, a puffer vest: the hands come back
+    // towards their own sides as far as the arms need, never into it.)
+    final shoulder = rest[arm.upper.name]!.getTranslation();
+    final py = y + (over ? 0.02 : -0.1) * size;
+    final off = over ? 0.6 * r : -0.2 * r;
+    final clear = front + (over ? 2.2 : 1) * r - 0.45 * long;
+    final arms = {
+      for (final a in [left, right]) ...[a.upper, a.lower, a.hand],
+    };
+    var palm = Vector3.zero();
+    const steps = 12;
+    final from = mid.x - s * (half + (over ? 0.6 : -0.1) * r);
+    final own = mid.x + s * 0.4 * half;
+    for (var k = 0; k <= steps; k++) {
+      final x = from + (own - from) * k / steps;
+      final local = _frontRay(root, arms, x, py, front);
+      palm = Vector3(x, py, math.max(local + off, clear));
+      final wrist = palm + Vector3(0, 0, 0.47 * long);
+      if ((wrist - shoulder).length <= 0.93 * reach) break;
+    }
     // The fingers wrap back round the arm; the back of the hand faces out.
     final fingers = Vector3(-s * 0.25, -0.15, -1)..normalize();
     final out = Vector3(-s, 0, over ? 0.35 : 0.1)..normalize();

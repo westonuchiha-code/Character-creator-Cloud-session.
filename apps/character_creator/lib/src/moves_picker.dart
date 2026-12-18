@@ -16,7 +16,8 @@ import 'graphics_safety.dart';
 import 'moves/gear_moves.dart';
 import 'moves/moves.dart';
 import 'moves/moves_dance.dart';
-import 'moves/moves_emotion.dart' show emotionGroups, emotionPoses, moodOfMove;
+import 'moves/moves_emotion.dart'
+    show emotionGroups, emotionMoveIds, moodOfMove;
 import 'moves/moves_jrpg.dart';
 import 'moves/moves_manners.dart' show mannerIds;
 import 'moves/moves_remix.dart';
@@ -196,7 +197,8 @@ List<(String, List<Move>)> get moveGroups {
     ('victory', ['victory', ...ids(remixVictory)]),
   ];
   final all = movesFor('human');
-  final emotions = {for (final m in emotionPoses) m.id};
+  // (the moods' bodies, older ones too, are under Emotions)
+  final emotions = emotionMoveIds.toSet();
   List<Move> these(Iterable<String> ids) => [
     for (final id in ids)
       if (moveById(id) != null) moveById(id)!,
@@ -238,7 +240,11 @@ List<(String, List<Move>)> get moveGroups {
     ('Vape puffs', these(vapePuffIds)),
     (
       'JRPG world',
-      these([...jrpgWorld.map((m) => m.id), ...jrpgWorldBorrowed]),
+      // (a mood's body, sad, think or cheer, is under Emotions)
+      these([
+        for (final id in [...jrpgWorld.map((m) => m.id), ...jrpgWorldBorrowed])
+          if (!emotions.contains(id)) id,
+      ]),
     ),
     // The field moves cut from the walk, the jumps and the emotes
     // (moves_remix.dart): turning, stepping, the air, sitting and items.

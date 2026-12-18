@@ -22,6 +22,7 @@ import 'package:character_kit/facet.dart' show Mood;
 
 import 'moves.dart';
 import 'moves_body.dart';
+import 'moves_human.dart' show humanMove;
 
 /// A mood's body: the move that holds its pose, and the one-off move
 /// that acts it out, if there is one.
@@ -147,6 +148,16 @@ final emotionLowHands = <String, List<(double, double)>>{
 final emotionLap = <String, List<(double, double)>>{
   for (final e in _all)
     if (e.hands == _Hands.lap) _id(e.mood): [(0, 1)],
+};
+
+/// The held poses made here (not the older moves a mood uses).
+final emotionPoseIds = {for (final e in _all) _id(e.mood)};
+
+/// Moves kneeling (the hips set on the heels as far as keeps the legs
+/// on the floor: hand_place.dart).
+final emotionKneel = {
+  for (final e in _all)
+    if ((e.p['kf'] ?? 0) > 0) _id(e.mood),
 };
 
 /// Moves with the fore arms resting on the knees (a squat).
@@ -1223,7 +1234,7 @@ final _all = <_E>[
       'pz': 0.285,
       'py': -0.5,
       'kf': 1,
-      'pp': 4,
+      'pp': 0,
       'lp': 165,
       'rp': 165,
       'ly': 0.135,
@@ -1234,10 +1245,10 @@ final _all = <_E>[
       'rk': 7,
     },
     j: {
-      'spine': (8, 0, 0),
-      'chest': (8, 0, 0),
-      'neck': (10, 8, 0),
-      'head': (16, 14, 4),
+      'spine': (3, 0, 0),
+      'chest': (2, 0, 0),
+      'neck': (14, 8, 0),
+      'head': (20, 14, 4),
       'upperArmL': (-22, 0, 5),
       'upperArmR': (-22, 0, -5),
       'lowerArmL': (-42, 0, 0),
@@ -1441,7 +1452,7 @@ final _all = <_E>[
       'lowerArmL': (-125, 0, 0),
       'lowerArmR': (-125, 0, 0),
     },
-    jw: {'head': (0, 24, 0), 'chest': (0, -8, 0)},
+    jw: {'head': (0, 16, 0), 'chest': (0, -10, 0)},
     tremble: 0.8,
     touch: [EmotionTouch('L', Spot.temple), EmotionTouch('R', Spot.temple)],
     hands: _Hands.touch,
@@ -1452,9 +1463,9 @@ final _all = <_E>[
     3.6,
     p: {'py': -0.02, 'lyaw': -8, 'ryaw': -8, 'lk': -6, 'rk': -6},
     j: {
-      'spine': (8, 0, 0),
-      'chest': (6, 0, 0),
-      'neck': (4, 0, 0),
+      'spine': (4, 0, 0),
+      'chest': (4, 0, 0),
+      'neck': (8, 0, 0),
       'head': (-2, 0, 0),
     },
     breath: 0.5,
@@ -1967,4 +1978,9 @@ final _all = <_E>[
 
 /// The emotion moves as played (the moods with an older move of their
 /// own are not here).
-final emotionPoses = <Move>[for (final e in _all) _held(e)];
+final emotionPoses = <Move>[
+  for (final e in _all)
+    // (kneeling, timed as the manners moves' seiza is: the hips settle on
+    // the heels as there)
+    (e.p['kf'] ?? 0) > 0 ? humanMove(_held(e)) : _held(e),
+];

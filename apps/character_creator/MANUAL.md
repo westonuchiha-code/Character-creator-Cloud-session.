@@ -306,7 +306,9 @@ Pages: **Faces, Eyes, Brows, Nose, Mouth, Beard, Marks, Shape, Mood.**
   held still. *Moods only show in the preview; they are not saved with the
   character.* Every mood (at full strength, and talking), the blink and
   the lip-sync mouths still go into the exported `.glb`, for a game to
-  swap (section 17).
+  swap (section 17). **Body pose** plays the mood's own body pose on the
+  stage with the face (the same poses as the Moves page's Emotions
+  groups); the cursor on a mood in the grid tries its pose too.
 
 Many face rows explain themselves when a part is off ("No mouth: nothing to
 place").
@@ -507,7 +509,8 @@ character: they only change how it is shown.*
   breaks, Vape puffs (with a vape wand), JRPG world, the JRPG field
   groups (turn; step, strafe and push;
   jump back and fall; sit and get up; items; ladder and ledge; door and hand
-  over), Climbing and ledges, Grooves and Hip hop steps.
+  over), Climbing and ledges, Grooves and Hip hop steps, and the
+  Emotions groups (below).
   With gear held, moves that don't suit it are marked with a hand icon: the
   gear is put away while they play. The exported .glb says the same in
   each clip (`gear: held` or `stowed`), so a game or Clip Studio hides
@@ -543,6 +546,26 @@ character: they only change how it is shown.*
   a long skirt and tassets drape over the legs and lie on the floor
   when kneeling (the exported `.glb` still bends and hangs them the plain
   way: see EXPORTS.md).
+- **Emotions** (happy; surprise and wonder; thinking and doubt; tired;
+  shy; sad; fear and pain; disgust and anger; will; mischief; deadpan): a
+  body pose for every one of the 84 moods, a starting point for a game's
+  animations. Each is held with a gentle idle loop (breathing, the weight
+  shifting, a shiver where it fits) and puts its mood's face on: joy's
+  arms up, contempt's folded arms and chin up, curiosity's lean with a
+  hand at the chin, grief on the knees with the face in the hands,
+  sulking squatted, and so on, each with a shape of its own. Sadness,
+  anger, thinking and cheer are the older Sad, Angry fists, Think and
+  Cheer moves; joy, confusion, shyness, grief, startled and tease also
+  have a one-off move that acts them out (Joy hop, Shrug, Shy twist, Sad
+  kneel, Startled, Taunt), which puts the face on too. Hands laid on
+  the figure (on the cheeks, over the mouth, at the temples, on the
+  heart, on a hip, on the knees) are put there on every body and size;
+  on a round body with short arms (the Mini frame's puffer vest, the
+  shortest sliders) folded and clasped hands and crossed arms stay in
+  front of it, coming apart towards their own sides as far as the arms
+  need. Kneeling and squatting keep to the floor. Every one goes into
+  the exported `.glb` naming its mood and the mood's face textures
+  (EXPORTS.md, Emotions).
 - **Pose**: the pose used for the saved picture and the exported `.png`
   ("As on stage", or a list of portrait poses).
 

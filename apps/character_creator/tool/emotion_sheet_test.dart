@@ -99,11 +99,7 @@ Future<ui.Image> _shoot(CharacterDesign design, EmotionMove e) async {
     ..root.add(c.root);
   // (centred on the hips: a kneeling or sitting pose is framed too)
   final hips = rig.joints['hips']!.position;
-  final target = Vector3(
-    hips.x,
-    math.min(h * 0.5, hips.y + h * 0.15),
-    hips.z,
-  );
+  final target = Vector3(hips.x, math.min(h * 0.5, hips.y + h * 0.15), hips.z);
   final span = h * 1.12;
   const fov = 26.0;
   final yaw = _yawArg.isEmpty ? -0.62 : double.parse(_yawArg);
