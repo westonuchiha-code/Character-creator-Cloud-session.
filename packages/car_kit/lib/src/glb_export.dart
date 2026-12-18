@@ -22,7 +22,7 @@ import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart'
     show ExportBox, FacetLook, argbToPng, turnNoseXToZ, turnNoseXToZList;
-import 'package:engine3d/engine3d.dart' show Clear, Vector3;
+import 'package:engine3d/engine3d.dart' show Clear, Vector3, renderLookJson;
 
 import 'lights.dart';
 import 'model.dart';
@@ -462,6 +462,7 @@ Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
           'axis': 'X',
           'steer': p.kingpin != null,
           'radius': _round((b[4] - b[1]) / 2),
+          'width': _round(b[5] - b[2]),
           'drive': wheelDriven == 'all' || p.name.split('.')[1] == wheelDriven,
         }
       else if (p.kingpin != null)
@@ -555,6 +556,7 @@ Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
       'textureSize': m.pageSize,
       'textureSizes': sizes,
       'textureFilter': nearest ? 'nearest' : 'linear',
+      'render': renderLookJson(nearest: nearest),
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
       'design': m.design.toJson(),
       'seats': [for (final seat in m.seats) 'seat_${seat.id}'],

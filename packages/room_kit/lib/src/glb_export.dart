@@ -476,6 +476,7 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       'textureSize': sizes.values.expand((s) => s).fold(0, math.max),
       'textureSizes': sizes,
       'textureFilter': nearest ? 'nearest' : 'linear',
+      'render': renderLookJson(nearest: nearest),
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
       'design': d.toJson(),
     },

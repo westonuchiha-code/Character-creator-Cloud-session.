@@ -13,7 +13,7 @@ import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart'
     show argbToPng, turnNoseXToZ, turnNoseXToZList;
-import 'package:engine3d/engine3d.dart' show Vector3;
+import 'package:engine3d/engine3d.dart' show Vector3, renderLookJson;
 
 import 'model.dart';
 import 'vehicle_json.dart';
@@ -240,6 +240,7 @@ Uint8List exportVehicleGlb(VehicleModel m) {
         'vehicle': [m.pageSize, m.pageSize],
       },
       'textureFilter': nearest ? 'nearest' : 'linear',
+      'render': renderLookJson(nearest: nearest),
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
       ...vehicleGameJson(m),
       'design': m.design.toJson(),

@@ -13,7 +13,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart' show ExportBox, argbToPng;
-import 'package:engine3d/engine3d.dart' show Vector3;
+import 'package:engine3d/engine3d.dart' show Vector3, renderLookJson;
 
 import 'model.dart';
 
@@ -360,6 +360,7 @@ Uint8List exportMonsterGlb(MonsterModel m) {
         'monster': [m.pageSize, m.pageSize],
       },
       'textureFilter': nearest ? 'nearest' : 'linear',
+      'render': renderLookJson(nearest: nearest),
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
       'joints': [for (final j in m.joints) j.name],
       'jointParents': {for (final j in m.joints) j.name: j.parent},

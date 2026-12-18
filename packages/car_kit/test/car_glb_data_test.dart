@@ -121,12 +121,19 @@ void main() {
           expect((lit['extras'] as Map)['visible'], false, reason: why);
         }
 
-        // Wheels: their radius (the tyre's), which are driven.
+        // Wheels: their radius and width (the tyre's), which are driven.
         final driven = (m.gameData['drivetrain'] as Map)['driven'];
         for (final p in m.pieces.where((p) => p.wheel)) {
           final e = node(p.name)['extras'] as Map;
           final bb = p.mesh.bounds;
           expect(e['radius'], closeTo((bb[4] - bb[1]) / 2, 1e-3));
+          expect(
+            e['width'],
+            closeTo(bb[5] - bb[2], 1e-3),
+            reason: '$why width',
+          );
+          expect(e['width'], greaterThan(0));
+          expect(e['drive'], isA<bool>());
           expect(
             e['radius'],
             closeTo(p.position.y, 0.02),
@@ -138,6 +145,12 @@ void main() {
             reason: '$why ${p.name}',
           );
         }
+
+        // The look's numbers, for a game to match.
+        final render = extras['render'] as Map;
+        expect(render['lowResHeight'], greaterThan(0), reason: why);
+        expect(render['textureFilter'], extras['textureFilter'], reason: why);
+        expect((render['fog'] as Map)['far'], greaterThan(0), reason: why);
 
         // Hidden parts, counted.
         final bayCount = m.bayTriangleCount;

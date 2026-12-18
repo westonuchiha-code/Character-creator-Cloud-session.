@@ -12,7 +12,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart' show argbToPng;
-import 'package:engine3d/engine3d.dart' show Vector3;
+import 'package:engine3d/engine3d.dart' show Vector3, renderLookJson;
 
 import 'item_json.dart';
 import 'model.dart';
@@ -261,6 +261,7 @@ Uint8List exportItemGlb(ItemModel m) {
         'item': [m.pageSize, m.pageSize],
       },
       'textureFilter': nearest ? 'nearest' : 'linear',
+      'render': renderLookJson(nearest: nearest),
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
       ...itemGameJson(m),
       'design': m.design.toJson(),
