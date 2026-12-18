@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-18: Summoning v2 sent (9d3e738): exhale from the mouth (vapeSummon event at mouth, in moves_vape.dart), free arm lowered, new face close-up. Open: arms spread wide during the exhale (asked owner).
 - 2026-12-18: Summon storyboard sent (b65072c). Agent fixed hand_place arm-solve frame (wrists up to 10 cm off; vape wand at the eye) + vape_lips_test; asked it to check every move test and fix: exhale from mouth not device, sideways arm, two bad shots.
 - 2026-12-18: Owner: add the known failing tests/bugs to the fix list; added "Known bugs to fix" to docs/export_gaps.md.
 - 2026-12-18: 6114a00: engine3d glTF loader now draws BLEND (glass/clear) see-through, car export writes extras.clear; Retro Coupe rear bay raised so the engine shows. Pre-existing car_kit failures (since before df19dbf): engine_picture_test (Kei Truck) and engine_test (Hot Hatch bay under shut bonnet), not looked into.
