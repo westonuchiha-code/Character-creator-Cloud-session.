@@ -104,6 +104,14 @@ const fullCoverShare = 0.95;
 /// zone to be hidden under it (see [EquipPiece.hides]).
 const coverShare = 0.6;
 
+/// Fewer cloth triangles than this in a zone a garment does not hide are
+/// left out of it (see `_cover`): flecks of its paint across a seam.
+const loneCloth = 3;
+
+/// The bottoms' colours a top's torso is painted again in, to tell the
+/// seat it paints from the top ([equipPiece]): colours no garment has.
+const _seatProbe = 0xFF13F7A1, _seatProbeShade = 0xFF0B6E48;
+
 /// One worn thing as a piece of its own.
 class EquipPiece {
   EquipPiece({
@@ -535,6 +543,27 @@ EquipPiece? _topPiece(
   bool cloth(FacetMesh m, int t) =>
       _differs(m, t, page, bare, look.textureScale) &&
       _differs(m, t, page, skinArm, look.textureScale);
+  // (What of the torso is painted in the bottoms' colours is the
+  // bottoms': the base set's own tops paint the seat, shorts or trousers,
+  // from their hem down. Told apart by painting it again with the bottoms
+  // in other colours: those triangles are left to the bottoms' piece.)
+  final reseated = paintBody(
+    worn
+        .copyWith(
+          colors: {
+            ...worn.colors,
+            ColorScope.key(ColorScope.bottom, ColorChannel.bottom): _seatProbe,
+            ColorScope.key(ColorScope.bottom, ColorChannel.bottomShade):
+                _seatProbeShade,
+          },
+        )
+        .toSpec(),
+    look.textureScale,
+  );
+  // (Half its points in the seat's colours is the seat's: the shorts'
+  // waistband runs across the middle of a band of the torso.)
+  bool seat(FacetMesh m, int t) =>
+      _differs(m, t, page, reseated, look.textureScale, votes: 2);
 
   final torso = FacetBuilder(Tex.page.toDouble());
   final under = FacetBuilder(Tex.page.toDouble());
@@ -581,14 +610,19 @@ EquipPiece? _topPiece(
         t,
         // (Armour keeps only itself: where it leaves the body open the
         // top under it shows.)
-        (i) => _inTorso(t, i) && !part.overTop
-            ? _middle(t, i).y >= hemY - 1e-4
-            : cloth(t, i),
+        (i) =>
+            !seat(t, i) &&
+            (_inTorso(t, i) && !part.overTop
+                ? _middle(t, i).y >= hemY - 1e-4
+                : cloth(t, i)),
       ),
     _cover(a, (i) => cloth(a, i), (y) => bareArmZoneAt(s, y), hides, covers),
     if (!sleeves) ...[
       if (!open && under.triangleCount > 0) under.build(),
-      if (!open && tail.triangleCount > 0) tail.build(),
+      if (!open && tail.triangleCount > 0)
+        switch (tail.build()) {
+          final m => _pick(m, (i) => !seat(m, i)),
+        },
       if (outer.triangleCount > 0) outer.build(),
       if (hoodB.triangleCount > 0) hoodB.build(),
       if (shade != null && shade.mesh.triangleCount > 0) shade,
@@ -2004,6 +2038,16 @@ FacetMesh _cover(
     for (final z in all.keys)
       if ((covered[z] ?? 0) >= coverShare * all[z]! || always.contains(z)) z,
   };
+  // (A few cloth triangles alone in a zone it does not hide are a fleck
+  // of paint across a seam, the binding of a sleeveless top's armhole:
+  // no part of the garment, left on the body.)
+  for (var t = 0; t < n; t++) {
+    if (isCloth[t] &&
+        !hidden.contains(zone[t]) &&
+        covered[zone[t]]! < loneCloth) {
+      isCloth[t] = false;
+    }
+  }
   hides.addAll(hidden);
   covers.addAll([
     for (final z in all.keys)

@@ -1,0 +1,113 @@
+// What a top's piece must not hold (EXPORTS.md, "Equip set"): the base
+// set's own tops paint the seat (shorts or trousers, in the bottoms'
+// colours) from their hem down, and that seat is the bottoms' piece's,
+// never the top's, or a player keeps those shorts under every pair of
+// trousers it equips. And no garment piece keeps a lone fleck of cloth
+// (a triangle or two of its paint across a seam, apart from the rest). On
+// every body and size.
+import 'package:character_kit/facet.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'bare_body_test.dart' show bareBases;
+
+bool _near(int a, int b) {
+  for (final s in const [16, 8, 0]) {
+    if ((((a >> s) & 255) - ((b >> s) & 255)).abs() > 12) return false;
+  }
+  return true;
+}
+
+/// How many of [p]'s triangles show [seat] (the colour of the bottoms a
+/// piece is cut over) at their middle.
+int _seatTriangles(EquipPiece p, int seat) {
+  final m = p.mesh.mesh, uv = m.uvs, ix = m.indices;
+  final w = p.textureWidth, h = p.textureHeight;
+  var n = 0;
+  for (var t = 0; t < m.triangleCount; t++) {
+    var u = 0.0, v = 0.0;
+    for (var k = 0; k < 3; k++) {
+      u += uv[ix[t * 3 + k] * 2] / 3;
+      v += uv[ix[t * 3 + k] * 2 + 1] / 3;
+    }
+    final x = (u * w).floor().clamp(0, w - 1);
+    final y = (v * h).floor().clamp(0, h - 1);
+    if (_near(p.texture[y * w + x], seat)) n++;
+  }
+  return n;
+}
+
+/// The bits of [p] on the arms and legs apart from the rest (triangles
+/// joined by a shared corner, to the half millimetre) of fewer than
+/// [loneCloth] triangles: how many of its triangles are in them. (Small
+/// bits on the trunk are a garment's own: buttons, a zip's pull.)
+int _lone(EquipPiece p) {
+  final m = p.mesh.mesh, pos = m.positions, ix = m.indices;
+  final n = m.triangleCount;
+  final up = List<int>.generate(n, (i) => i);
+  int find(int i) {
+    while (up[i] != i) {
+      up[i] = up[up[i]];
+      i = up[i];
+    }
+    return i;
+  }
+
+  final at = <String, int>{};
+  for (var t = 0; t < n; t++) {
+    for (var k = 0; k < 3; k++) {
+      final v = ix[t * 3 + k];
+      final key = [for (var a = 0; a < 3; a++) (pos[v * 3 + a] * 2000).round()]
+          .join(',');
+      final o = at[key];
+      if (o == null) {
+        at[key] = t;
+      } else {
+        up[find(o)] = find(t);
+      }
+    }
+  }
+  final size = <int, int>{};
+  for (var t = 0; t < n; t++) {
+    size[find(t)] = (size[find(t)] ?? 0) + 1;
+  }
+  return [
+    for (var t = 0; t < n; t++)
+      if (size[find(t)]! < loneCloth &&
+          !bareTrunkZones.contains(p.triangleZones[t]))
+        t,
+  ].length;
+}
+
+void main() {
+  final bases = bareBases();
+
+  test('a top piece holds none of the bottoms\' seat', () {
+    for (final (name, d) in bases) {
+      // (A top is cut over boxer shorts: their colour is the seat's.)
+      final seat = bareBodyDesign(
+        d,
+        Underclothes.boxerShorts,
+      ).toSpec().inScope(ColorScope.bottom).palette.bottom;
+      for (final top in FacetParts.fitting(PartSlot.top, d.body)) {
+        final p = equipPiece(d.copyWith(top: top.id), pieceTop);
+        if (p == null) continue;
+        expect(_seatTriangles(p, seat), 0, reason: '${top.id} on $name');
+      }
+    }
+  });
+
+  test('no lone flecks of cloth in a top, jacket or bottoms', () {
+    for (final (name, d) in bases) {
+      for (final top in FacetParts.fitting(PartSlot.top, d.body)) {
+        final p = equipPiece(d.copyWith(top: top.id), pieceTop);
+        if (p == null) continue;
+        expect(_lone(p), 0, reason: '${top.id} on $name');
+      }
+      for (final b in FacetParts.fitting(PartSlot.bottom, d.body)) {
+        final p = equipPiece(d.copyWith(bottom: b.id), pieceBottoms);
+        if (p == null) continue;
+        expect(_lone(p), 0, reason: '${b.id} on $name');
+      }
+    }
+  });
+}
