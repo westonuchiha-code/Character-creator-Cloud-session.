@@ -71,9 +71,15 @@ List<num> _read(Map<String, Object?> json, Uint8List glb, int i) {
         _ => 4,
       };
   return switch (acc['componentType']) {
-    5126 => [for (var k = 0; k < n; k++) bd.getFloat32(bin + k * 4, Endian.little)],
-    5123 => [for (var k = 0; k < n; k++) bd.getUint16(bin + k * 2, Endian.little)],
-    5125 => [for (var k = 0; k < n; k++) bd.getUint32(bin + k * 4, Endian.little)],
+    5126 => [
+      for (var k = 0; k < n; k++) bd.getFloat32(bin + k * 4, Endian.little),
+    ],
+    5123 => [
+      for (var k = 0; k < n; k++) bd.getUint16(bin + k * 2, Endian.little),
+    ],
+    5125 => [
+      for (var k = 0; k < n; k++) bd.getUint32(bin + k * 4, Endian.little),
+    ],
     _ => [for (var k = 0; k < n; k++) glb[bin + k]],
   };
 }
@@ -107,14 +113,24 @@ List<List<Vector3>> _drawn(
       for (var k = 0; k < 4; k++) {
         final wt = w![v * 4 + k].toDouble();
         if (wt == 0) continue;
-        final joint = facetJoints[j![v * 4 + k].toInt()];
+        final ji = j![v * 4 + k].toInt();
+        // (the leg bends and cloth bones after the 17: at rest here)
+        if (ji >= facetJoints.length) {
+          sum += local * wt;
+          continue;
+        }
+        final joint = facetJoints[ji];
         sum += worlds[joint]!.transformed3(local - bind[joint]!) * wt;
       }
       return sum;
     }
 
     for (var t = 0; t < idx.length; t += 3) {
-      out.add([at(idx[t].toInt()), at(idx[t + 1].toInt()), at(idx[t + 2].toInt())]);
+      out.add([
+        at(idx[t].toInt()),
+        at(idx[t + 1].toInt()),
+        at(idx[t + 2].toInt()),
+      ]);
     }
   }
   return out;

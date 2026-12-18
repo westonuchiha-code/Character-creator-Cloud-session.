@@ -27,6 +27,7 @@ export 'src/facet/body.dart'
         tailSwing;
 export 'src/facet/cast.dart';
 export 'src/facet/character.dart';
+export 'src/facet/cloth.dart';
 export 'src/facet/design.dart';
 export 'src/facet/drape.dart';
 export 'src/facet/emotion.dart';

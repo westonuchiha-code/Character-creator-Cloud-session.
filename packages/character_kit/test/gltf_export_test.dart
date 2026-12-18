@@ -96,8 +96,9 @@ void main() {
           expect(p.distanceTo(at[j]!), lessThan(1e-5), reason: j);
         }
 
-        // The pieces: skinned, 17 joints each, same triangles, one white
-        // weight per vertex.
+        // The pieces: skinned, the 17 joints then the extra ones (leg
+        // bends, cloth bones: cloth.dart) and any swaying bones, same
+        // triangles, the weights summing to one.
         final skinned = <Node>[];
         void walk(Node n) {
           if (n.skin != null) skinned.add(n);
@@ -109,10 +110,13 @@ void main() {
         var tris = 0;
         for (final n in skinned) {
           final s = n.skin!;
-          expect(s.joints.length, 17);
-          expect([for (final j in s.joints) j.name], facetJoints);
-          for (var k = 0; k < s.inverseBind.length; k++) {
-            final p = at[facetJoints[k]]!;
+          final rig = ClothRig.of(model);
+          expect(
+            [for (final j in s.joints.take(17 + rig.extraCount)) j.name],
+            [...facetJoints, ...rig.extraNames],
+          );
+          for (var k = 0; k < 17 + rig.extraCount; k++) {
+            final p = k < 17 ? at[facetJoints[k]]! : rig.extraBind[k - 17];
             expect(s.inverseBind[k].getTranslation().x, closeTo(-p.x, 1e-6));
             expect(s.inverseBind[k].getTranslation().y, closeTo(-p.y, 1e-6));
           }
@@ -122,7 +126,7 @@ void main() {
             var sum = 0.0;
             for (var k = 0; k < 4; k++) {
               sum += s.weights[v * 4 + k];
-              expect(s.jointIndices[v * 4 + k], lessThan(17));
+              expect(s.jointIndices[v * 4 + k], lessThan(s.joints.length));
             }
             expect(sum, closeTo(1, 1e-5));
           }
@@ -143,10 +147,11 @@ void main() {
             .material!;
         expect(hairMat.doubleSided, isTrue);
 
-        // The animations: both there, every joint animated.
+        // The animations: both there, every joint animated, and every
+        // leg bend and cloth bone (their turns and places).
         expect(model3.animations.keys, ['nod', 'nod2']);
         final nod = model3.animations['nod']!;
-        expect(nod.channels.length, 18);
+        expect(nod.channels.length, 18 + 2 * ClothRig.of(model).extraCount);
         expect(nod.duration, closeTo(0.4, 1e-6));
         final hipsPos = nod.channels.firstWhere(
           (c) => c.target.name == 'hips' && c.path == AnimPath.translation,

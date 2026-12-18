@@ -68,6 +68,9 @@ class SeatedExport {
       rotations: rotations,
       hips: Float32List.fromList([h.x, h.y, h.z, h.x, h.y, h.z]),
       scales: {'handL': fist, 'handR': fist},
+      // Long cloth lies on the cabin floor, not the road under it (in the
+      // character's own space: its root is at the car's ground line).
+      clothFloor: car.mounts.cabin.floorY + car.lift - pose.root.y,
       extras: {
         'label': 'Sitting in the ${car.body.id} (${seat.id})',
         'duration': 1 / 30,

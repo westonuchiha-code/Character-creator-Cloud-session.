@@ -244,9 +244,8 @@ Character facetRig(
     joints[name] = n;
   }
   if (skinned) {
-    // (a top's hinged tail swings on a joint of its own skin alone)
-    final hinge = Node(name: 'tailHinge');
-    final drape = FacetDrape.of(model.spec);
+    // (the leg bends, a tail's hinge and the cloth bones: cloth.dart)
+    final cloth = facetClothState(model, joints);
     for (final e in model.parts.entries) {
       final fm = e.value;
       final mesh = Mesh(
@@ -257,14 +256,7 @@ Character facetRig(
       );
       root.add(
         Node(name: 'skin:${e.key}', mesh: mesh)
-          ..skin = facetPartSkin(
-            model,
-            e.key,
-            mesh,
-            joints,
-            hingeNode: hinge,
-            drape: drape,
-          ),
+          ..skin = facetPartSkin(model, e.key, mesh, cloth),
       );
     }
   }

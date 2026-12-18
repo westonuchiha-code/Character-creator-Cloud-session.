@@ -132,11 +132,19 @@ void main() {
     final model = FacetModel.build(junoDesign.toSpec());
     final json = exportFacetGlbInfo(model).json;
     final nodes = (json['nodes'] as List).cast<Map>();
-    // The root, the joints, the meshes, then the attach points.
+    // The root, the joints, the meshes, the attach points, then the leg
+    // bends and cloth bones (cloth.dart) and any swaying bones.
     final names = [for (final n in nodes) n['name']];
+    final first = names.indexOf(facetAttachNames.first);
     expect(
-      names.sublist(names.length - facetAttachNames.length),
+      names.sublist(first, first + facetAttachNames.length),
       facetAttachNames,
+    );
+    expect(
+      names
+          .sublist(first + facetAttachNames.length)
+          .take(ClothRig.of(model).extraCount),
+      ClothRig.of(model).extraNames,
     );
     for (final n in nodes.sublist(1, 1 + facetJoints.length)) {
       expect(n['rotation'], isNull, reason: '${n['name']}: no turn at rest');

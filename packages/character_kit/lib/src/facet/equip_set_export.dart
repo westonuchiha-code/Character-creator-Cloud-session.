@@ -196,6 +196,8 @@ EquipSetExport exportEquipSet(
     {'hair': ?model.parts['hair'], 'movers': ?model.moversAtRest},
     at,
     coatFor: model.spec,
+    // (after the leg bends: the bare body has no other extra joints)
+    start: facetJoints.length + ClothRig.of(model).extraCount,
   );
 
   // ---- the items, outfit by outfit (the player's own first).
@@ -766,6 +768,21 @@ FacetGlbInfo _equipPieceGlb(
     }
     final skinJoints = [for (final j in facetJoints) nodeOf[j]!];
     final skinAt = [for (final j in facetJoints) at[j]!];
+    // The leg bends (cloth.dart), as the body has them: the same names,
+    // keyed by the body's clips.
+    for (final l in legBends) {
+      final q = at[facetJoints[l.child]]! - at[facetJoints[l.parent]]!;
+      nodes.add({
+        'name': l.name,
+        'translation': _f32([q.x, q.y, q.z]),
+        'extras': {'legBend': true},
+      });
+      final kid = nodes.length - 1;
+      final up = nodes[nodeOf[facetJoints[l.parent]]!];
+      ((up['children'] ??= <int>[]) as List<int>).add(kid);
+      skinJoints.add(kid);
+      skinAt.add(at[facetJoints[l.child]]!);
+    }
     for (final c in chains) {
       var up = nodeOf[c.rule.parent]!;
       var from = at[c.rule.parent]!;
@@ -784,7 +801,11 @@ FacetGlbInfo _equipPieceGlb(
         from = c.at[k];
       }
     }
-    skinNames = [...facetJoints, for (final c in chains) ...c.joints];
+    skinNames = [
+      ...facetJoints,
+      for (final l in legBends) l.name,
+      for (final c in chains) ...c.joints,
+    ];
     final ibm = Float32List(skinAt.length * 16);
     for (final (k, q) in skinAt.indexed) {
       final o = k * 16;
@@ -814,10 +835,22 @@ FacetGlbInfo _equipPieceGlb(
     final n = m.vertexCount;
     final joints = Uint8List(n * 4);
     final weights = Float32List(n * 4);
-    for (var i = 0; i < n * 4; i++) {
-      final j = p.mesh.joints[i];
-      joints[i] = j < facetJoints.length ? j : FJ.hips;
-      weights[i] = p.mesh.weights[i];
+    for (var i = 0; i < n; i++) {
+      // (Points between a leg joint and its parent on the leg bends.)
+      final w = legBendWeights([
+        for (var k = 0; k < 4; k++)
+          if (p.mesh.weights[i * 4 + k] > 0)
+            (
+              p.mesh.joints[i * 4 + k] < facetJoints.length
+                  ? p.mesh.joints[i * 4 + k]
+                  : FJ.hips,
+              p.mesh.weights[i * 4 + k].toDouble(),
+            ),
+      ])..sort((a, b) => b.$2.compareTo(a.$2));
+      for (final (k, (j, v)) in w.take(4).indexed) {
+        joints[i * 4 + k] = j;
+        weights[i * 4 + k] = v;
+      }
     }
     for (var i = 0; i < n; i++) {
       var sum = 0.0;

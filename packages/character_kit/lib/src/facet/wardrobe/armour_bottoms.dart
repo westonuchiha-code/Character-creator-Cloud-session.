@@ -35,6 +35,8 @@ const _cut = SkirtCut(
   mid: [(0.35, 0.5), (0.7, 0.85)],
   rows: 20,
   follow: 0.5,
+  // (Three cloth bones: a lame each, two rings to a lame.)
+  bones: 3,
 );
 
 List<LimbRing> _fit(BodyForm f) => skirtLegs(f, _cut);
@@ -62,7 +64,7 @@ int _mail(int m, double x, double y) {
 }
 
 /// Where the hip lames start down the skirt (0 its top, 1 its hem).
-const _lames = [0.0, 0.36, 0.68];
+const _lames = [0.0, 1 / 3, 2 / 3];
 
 /// Where the plates of [k] are across the skirt's picture [w] wide (from
 /// the back's middle to the front's): the hip plates, and the front
@@ -85,6 +87,8 @@ bool _inGlass(FacetSpec s) =>
 void _glass(FacetBuilder glass, FacetSpec s, _Kind k) {
   final skirt = FacetBuilder(glass.pageSize);
   buildSkirt(skirt, FacetBuilder(glass.pageSize), s, _cut);
+  // (Its plates stand off the skirt's cloth: they go with its bones.)
+  skirt.clothOffGrid();
   if (skirt.triangleCount == 0) return;
   // (Its picture: the leg picture's top rows, as `_plates` paints them.)
   final w = Tex.leg.w;

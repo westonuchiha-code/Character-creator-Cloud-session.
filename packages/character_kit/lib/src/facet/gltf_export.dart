@@ -10,7 +10,8 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:engine3d/engine3d.dart' show Mesh, Vector3, renderLookJson;
+import 'package:engine3d/engine3d.dart'
+    show Mesh, Quaternion, Vector3, renderLookJson;
 import 'package:image/image.dart' as img;
 
 import 'accessories.dart' show buildHairAndAccessories;
@@ -19,6 +20,8 @@ import 'bare_body.dart';
 import 'body.dart' show Tex;
 import 'character.dart';
 import 'clear.dart';
+import 'cloth.dart';
+import 'drape.dart' show clothFloor;
 import 'design.dart';
 import 'emotion.dart';
 import 'equip_pieces.dart';
@@ -48,7 +51,13 @@ class FacetClip {
     this.scales = const {},
     this.attachRotations = const {},
     this.extras = const {},
+    this.clothFloor = clothFloorDefault,
   });
+
+  /// Where its hanging cloth lies down, up in the character's own space
+  /// (the floor; a car's cabin floor for a seated clip). The cloth bones
+  /// and leg bends (`cloth.dart`) are solved for every key as written.
+  final double clothFloor;
 
   /// The clip's name in the file (what a game plays it by).
   final String name;
@@ -74,6 +83,9 @@ class FacetClip {
 
   double get duration => times.last;
 }
+
+/// Where a clip's hanging cloth lies down unless it says ([clothFloor]).
+const clothFloorDefault = clothFloor;
 
 /// What an export contains, besides the bytes (for READMEs and tests).
 class FacetGlbInfo {
@@ -232,13 +244,23 @@ FacetGlbInfo exportFacetGlbInfo(
     'gearMovers': ?model.gearMoversAtRest,
   };
   // ---- swaying bones: their joints follow the 17 in the skin.
+  // ---- the leg bends, a tail's hinge and the cloth bones (cloth.dart):
+  // their joints follow the 17, before the swaying bones.
+  final rig = ClothRig.of(model);
   final sway = swayBones
-      ? _swayChains(drawn, at, coatFor: bareZones ? model.spec : null)
+      ? _swayChains(
+          drawn,
+          at,
+          coatFor: bareZones ? model.spec : null,
+          start: facetJoints.length + rig.extraCount,
+        )
       : const <_SwayChain>[];
   final skinAt = [
     for (final j in facetJoints) at[j]!,
+    ...rig.extraBind,
     for (final c in sway) ...c.at,
   ];
+  assert(skinAt.length < 256, 'JOINTS_0 is one byte');
 
   // ---- inverse bind matrices (translations only: the bind pose has no
   // joint rotations).
@@ -380,6 +402,9 @@ FacetGlbInfo exportFacetGlbInfo(
       for (final v in hairVariants.entries) ('hair', hairPart, v.value, v.key),
   ]) {
     final entry = MapEntry(key, fm);
+    final zone = zones == null || !entry.key.startsWith(bareZonePrefix)
+        ? null
+        : entry.key.substring(bareZonePrefix.length);
     final m = fm.mesh;
     final n = m.vertexCount;
     final pos = Float32List.fromList(changed ?? m.positions);
@@ -415,12 +440,12 @@ FacetGlbInfo exportFacetGlbInfo(
     }
     final joints = Uint8List(n * 4);
     final weights = Float32List(n * 4);
+    // (On the 17 joints, the leg bends, a tail's hinge and the cloth
+    // bones, as the stage skins it.)
+    final (wj, ww) = rig.weightsFor(zone != null ? 'body' : entry.key, fm);
     for (var i = 0; i < n * 4; i++) {
-      // (A tail's hinge is no joint of the skeleton: at rest it is the
-      // hips.)
-      final j = fm.joints[i];
-      joints[i] = j < facetJoints.length ? j : FJ.hips;
-      weights[i] = fm.weights[i];
+      joints[i] = wj[i];
+      weights[i] = ww[i];
     }
     for (var i = 0; i < n; i++) {
       // Weights add up to one (to the last bit a float can hold).
@@ -434,7 +459,17 @@ FacetGlbInfo exportFacetGlbInfo(
         }
       }
     }
-    if (sway.isNotEmpty) _swayWeights(entry.key, pos, joints, weights, sway);
+    if (sway.isNotEmpty) {
+      _swayWeights(
+        entry.key,
+        pos,
+        joints,
+        weights,
+        sway,
+        cloth: fm.cloth,
+        own: fm.joints,
+      );
+    }
     final big = n > 65535;
     final indices = big
         ? m.indices.buffer.asUint8List(
@@ -489,9 +524,6 @@ FacetGlbInfo exportFacetGlbInfo(
         'VEC4',
       ),
     };
-    final zone = zones == null || !entry.key.startsWith(bareZonePrefix)
-        ? null
-        : entry.key.substring(bareZonePrefix.length);
     if (variant != null) variantMeshes.add(meshes.length);
     meshes.add({
       'name': variant != null
@@ -554,6 +586,30 @@ FacetGlbInfo exportFacetGlbInfo(
     ((joint['children'] ??= <int>[]) as List<int>).add(nodes.length - 1);
   }
 
+  // ---- the leg bends, a tail's hinge and the cloth bones: under their
+  // parents, keyed in every clip.
+  final extraNode = <String, int>{};
+  for (final (i, name) in rig.extraNames.indexed) {
+    final parentName = rig.extraParents[i];
+    final up = nodeOf[parentName] ?? extraNode[parentName]!;
+    final from =
+        at[parentName] ?? rig.extraBind[rig.extraNames.indexOf(parentName)];
+    final p = rig.extraBind[i] - from;
+    nodes.add({
+      'name': name,
+      'translation': _f32([p.x, p.y, p.z]),
+      'extras': {
+        if (name.startsWith('cloth_')) 'cloth': true,
+        if (name.startsWith('bend_')) 'legBend': true,
+      },
+    });
+    final kid = nodes.length - 1;
+    extraNode[name] = kid;
+    ((nodes[up]['children'] ??= <int>[]) as List<int>).add(kid);
+    skinJoints.add(kid);
+    animated[name] = kid;
+  }
+
   // ---- swaying bones: chains of joints under their parents, at rest
   // (no clip keys them), after everything else.
   for (final c in sway) {
@@ -584,7 +640,7 @@ FacetGlbInfo exportFacetGlbInfo(
   // ---- animations
   final animations = <Map<String, Object?>>[];
   for (final c in clips) {
-    animations.add(_animation(b, c, animated));
+    animations.add(_animation(b, c, animated, rig, at));
   }
 
   final json = <String, Object?>{
@@ -625,6 +681,7 @@ FacetGlbInfo exportFacetGlbInfo(
       'joints': facetJoints,
       if (zones != null) 'bodyZones': [...zones.keys],
       if (sway.isNotEmpty) 'swayChains': [for (final c in sway) c.info],
+      ...clothExtras(rig),
       'attachPoints': facetAttachNames,
       'animationFps': 30,
       // (three.js drops an animation's own extras; the file's extras come
@@ -872,6 +929,8 @@ Map<String, Object?> _animation(
   _Buffers b,
   FacetClip c,
   Map<String, int> nodeOf,
+  ClothRig rig,
+  Map<String, Vector3> bind,
 ) {
   final n = c.times.length;
   assert(n >= 2, '${c.name}: needs at least two keys');
@@ -930,6 +989,72 @@ Map<String, Object?> _animation(
     });
   }
 
+  // A channel with only the keys a straight line between them does not
+  // give back within [tolerance] (the first and last always kept).
+  void thinned(
+    int node,
+    String path,
+    Float32List v,
+    int w,
+    String type,
+    double tolerance,
+  ) {
+    if (constant(v, w)) {
+      channel(node, path, v, w, type);
+      return;
+    }
+    final keep = <int>[0];
+    var from = 0;
+    for (var k = 2; k < n; k++) {
+      // Could [from] .. [k] be one straight line?
+      var ok = true;
+      final t0 = c.times[from], t1 = c.times[k];
+      for (var m = from + 1; m < k && ok; m++) {
+        final f = (c.times[m] - t0) / (t1 - t0);
+        var err = 0.0;
+        for (var a = 0; a < w; a++) {
+          final want = v[m * w + a];
+          final got = v[from * w + a] + (v[k * w + a] - v[from * w + a]) * f;
+          err = math.max(err, (want - got).abs());
+        }
+        if (err > tolerance) ok = false;
+      }
+      if (!ok) {
+        keep.add(k - 1);
+        from = k - 1;
+      }
+    }
+    keep.add(n - 1);
+    final times = Float32List.fromList([for (final k in keep) c.times[k]]);
+    final values = Float32List(keep.length * w);
+    for (final (i, k) in keep.indexed) {
+      for (var a = 0; a < w; a++) {
+        values[i * w + a] = v[k * w + a];
+      }
+    }
+    samplers.add({
+      'input': b.accessor(
+        b.view(times.buffer.asUint8List()),
+        _float,
+        times.length,
+        'SCALAR',
+        min: [times.first.toDouble()],
+        max: [times.last.toDouble()],
+      ),
+      'output': b.accessor(
+        b.view(values.buffer.asUint8List()),
+        _float,
+        keep.length,
+        type,
+      ),
+      'interpolation': 'LINEAR',
+    });
+    channels.add({
+      'sampler': samplers.length - 1,
+      'target': {'node': node, 'path': path},
+    });
+  }
+
   channel(nodeOf['hips']!, 'translation', c.hips, 3, 'VEC3');
   for (final j in facetJoints) {
     channel(nodeOf[j]!, 'rotation', c.rotations[j]!, 4, 'VEC4');
@@ -940,13 +1065,149 @@ Map<String, Object?> _animation(
   for (final e in c.attachRotations.entries) {
     channel(nodeOf[e.key]!, 'rotation', e.value, 4, 'VEC4');
   }
+  // The leg bends, a tail's hinge and the cloth bones: solved for every
+  // key from the pose it keys (cloth.dart, the same solve the stage runs),
+  // each channel thinned where a straight line between keys gives the
+  // same within [_clothKeyTolerance].
+  if (rig.extraCount > 0) {
+    final names = rig.extraNames;
+    final rot = [for (final _ in names) Float32List(n * 4)];
+    final pos = [for (final _ in names) Float32List(n * 3)];
+    for (var k = 0; k < n; k++) {
+      final joints = facetJointWorlds(bind, {
+        for (final j in facetJoints)
+          j: Quaternion(
+            c.rotations[j]![k * 4],
+            c.rotations[j]![k * 4 + 1],
+            c.rotations[j]![k * 4 + 2],
+            c.rotations[j]![k * 4 + 3],
+          ),
+      }, Vector3(c.hips[k * 3], c.hips[k * 3 + 1], c.hips[k * 3 + 2]));
+      final worlds = rig.solve(joints, floorY: c.clothFloor);
+      final keys = rig.localKeys(joints, worlds);
+      for (var i = 0; i < names.length; i++) {
+        final (t, q) = keys[i];
+        // (no sign flips between neighbours)
+        if (k > 0) {
+          final o = (k - 1) * 4, r = rot[i];
+          if (r[o] * q.x + r[o + 1] * q.y + r[o + 2] * q.z + r[o + 3] * q.w <
+              0) {
+            q
+              ..x = -q.x
+              ..y = -q.y
+              ..z = -q.z
+              ..w = -q.w;
+          }
+        }
+        rot[i].setAll(k * 4, [q.x, q.y, q.z, q.w]);
+        pos[i].setAll(k * 3, [t.x, t.y, t.z]);
+      }
+    }
+    for (var i = 0; i < names.length; i++) {
+      final node = nodeOf[names[i]]!;
+      thinned(node, 'rotation', rot[i], 4, 'VEC4', _clothKeyTolerance);
+      thinned(node, 'translation', pos[i], 3, 'VEC3', _clothMoveTolerance);
+    }
+  }
   return {
     'name': c.name,
     'samplers': samplers,
     'channels': channels,
-    'extras': c.extras,
+    'extras': {
+      ...c.extras,
+      if (c.clothFloor != clothFloorDefault) 'clothFloor': _round(c.clothFloor),
+    },
   };
 }
+
+/// How far (quaternion parts; about 0.1 degrees) a thinned key of a cloth
+/// bone or leg bend may be from the solve, and (metres) a place.
+const _clothKeyTolerance = 0.001, _clothMoveTolerance = 0.0003;
+
+/// The file's extras about the cloth bones and leg bends (EXPORTS.md,
+/// Cloth): each panel's chains with their swing settings, the shapes the
+/// cloth keeps out of, and how the leg bends follow.
+Map<String, Object?> clothExtras(ClothRig rig) => {
+  if (rig.grids.isNotEmpty)
+    'cloth': {
+      'baked':
+          'Every clip keys every cloth bone: play the clips and the cloth '
+          'is where the creator shows it.',
+      'panels': [
+        for (final g in rig.grids)
+          {
+            'name': g.panel.name,
+            'loop': g.cut.loop,
+            'chains': [
+              for (var c = 0; c < g.chains; c++)
+                {
+                  'joints': [for (var k = 0; k < g.rows; k++) g.boneName(c, k)],
+                  'parent': 'hips',
+                  'lengths': [for (final l in g.down[c]) _round(l)],
+                },
+            ],
+            // (Links across: chain i to chain i + 1, row by row, rest
+            // lengths; a loop's last goes back to the first.)
+            'across': [
+              for (final row in g.across) [for (final l in row) _round(l)],
+            ],
+            'stiffness': g.cut.stiffness,
+            'damping': g.cut.damping,
+            'gravity': g.cut.gravity,
+            'drag': g.cut.drag,
+            'maxStretch': 0.12,
+          },
+      ],
+      'colliders': [
+        for (final side in const ['L', 'R']) ...[
+          {
+            'joint': 'upperLeg$side',
+            'to': 'lowerLeg$side',
+            'radius': [
+              for (final (t, r) in rig.thighProfile) [_round(t), _round(r)],
+            ],
+          },
+          {
+            'joint': 'lowerLeg$side',
+            'to': 'foot$side',
+            'radius': [
+              for (final (t, r) in rig.shinProfile) [_round(t), _round(r)],
+            ],
+          },
+          {
+            'joint': 'foot$side',
+            'from': [for (final v in rig.footCapsule.$1) _round(v)],
+            'toPoint': [for (final v in rig.footCapsule.$2) _round(v)],
+            'radius': [
+              [0, _round(rig.footCapsule.$3)],
+              [1, _round(rig.footCapsule.$3)],
+            ],
+          },
+        ],
+      ],
+      'colliderNote':
+          'Capsules along joint to joint (or, for a foot, between two '
+          'points in the foot joint\'s own frame); radius [t, metres] along '
+          'it. The floor is y = 0 (seated clips: their clothFloor). '
+          'Sitting (thighs about level, feet down), what is under the '
+          'thighs lies on a seat at their underside.',
+    },
+  'legBends': {
+    'joints': [
+      for (final l in legBends)
+        {
+          'name': l.name,
+          'parent': facetJoints[l.parent],
+          'follows': facetJoints[l.child],
+          'fraction': l.fraction,
+        },
+    ],
+    'how':
+        'At the followed joint, a child of the parent, turned that '
+        'fraction of the followed joint\'s own turn (slerp from none). '
+        'Keyed in every clip.',
+  },
+};
 
 Uint8List _glb(Map<String, Object?> json, Uint8List bin) {
   var text = utf8.encode(jsonEncode(json));

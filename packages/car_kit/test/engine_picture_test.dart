@@ -5,11 +5,11 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:car_kit/car_kit.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/flush_check.dart';
+import 'package:engine3d/gpu.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 
@@ -111,18 +111,22 @@ void main() {
   // Drawn anyway under a shut cover, the picture changes a pixel or
   // two down the shut lines at most (as the modelled engine).
   test('2D: under a shut cover nothing of the picture shows', () async {
-    final renderer = Renderer();
+    // (Drawn as the app draws: on the graphics card where there is one
+    // (a depth buffer, hard PS1 edges), else the Classic renderer. A
+    // recorded Classic paint() under Impeller has every edge smoothed by
+    // Impeller's own multisampling, so the shut lines' hairline gaps and
+    // the order of overlapping edges tint whole lines of pixels.)
+    await GpuRenderer.prepare();
+    final renderer = GpuRenderer();
     const size = 128;
     Future<Uint8List> shot(Scene scene, Camera cam) async {
-      final rec = ui.PictureRecorder();
-      renderer.paint(
-        ui.Canvas(rec),
-        const ui.Size(size + 0.0, size + 0.0),
+      final img = await renderer.renderImage(
         scene,
         cam,
         const RenderOptions(fog: false, wobble: false),
+        width: size,
+        height: size,
       );
-      final img = await rec.endRecording().toImage(size, size);
       final px = (await img.toByteData())!.buffer.asUint8List();
       img.dispose();
       renderer.clearCache();

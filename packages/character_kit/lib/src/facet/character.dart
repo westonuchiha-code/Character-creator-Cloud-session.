@@ -7,6 +7,7 @@ import 'package:engine3d/engine3d.dart';
 import 'ankle.dart';
 import 'body.dart';
 import 'clear.dart';
+import 'cloth.dart';
 import 'design.dart';
 import 'drape.dart';
 import 'emotion.dart';
@@ -413,52 +414,6 @@ class FacetModel {
   }
 }
 
-/// The skin of a top's tail whose front is a flap hinged at the hips
-/// ([TailHinge]): its joints are the skeleton's and one more, the hinge
-/// ([FJ.tailHinge], [node], not in the scene), whose place it makes
-/// from the hips and the thighs as they are posed, so a lifted thigh
-/// swings the flap up out of its way.
-class _TailSkin extends FacetSkin {
-  _TailSkin({
-    required super.joints,
-    required super.inverseBind,
-    required super.jointIndices,
-    required super.weights,
-    required super.mesh,
-    required this.hinge,
-    required this.node,
-    required this.hips,
-    required this.hipsBind,
-    required this.thighs,
-  });
-
-  final TailHinge hinge;
-  final Node node, hips;
-  final Vector3 hipsBind;
-
-  /// Each thigh: its joint, where its knee is from it in the bind pose,
-  /// and its length.
-  final List<(Node, Vector3, double)> thighs;
-
-  @override
-  void update(Mesh mesh, Matrix4 meshWorld, Map<Node, Matrix4> worlds) {
-    final hw = worlds[hips] ?? Matrix4.identity();
-    final toHips = Matrix4.inverted(hw);
-    final posed = <(Vector3, Vector3, double)>[];
-    for (final (leg, bone, len) in thighs) {
-      // (The thigh in the hips' frame, laid over the bind pose.)
-      final m = toHips * (worlds[leg] ?? Matrix4.identity());
-      final j = m.getTranslation() + hipsBind;
-      final d = m.getRotation() * bone
-        ..normalize();
-      posed.add((j, d, len));
-    }
-    final (lift, ride) = tailSwing(hinge, posed);
-    worlds[node] = hw * tailHingeMatrix(hinge, hipsBind, lift, ride);
-    super.update(mesh, meshWorld, worlds);
-  }
-}
-
 /// A character ready for a scene: [root] stands on the ground facing +Z;
 /// [joints] are named as Puppet Stage's people, so its moves play on it.
 class FacetCharacter {
@@ -708,65 +663,32 @@ const _parents = {
 };
 
 /// The skin [instantiateFacet] gives [model]'s part [part] (its own copy
-/// of the part's mesh, [mesh]) on the skeleton [joints]: the legs of the
-/// body and the trouser hems bend round their joints, the long clothes
-/// hang ([drape]: `FacetDrape.of(model.spec)`, made once for all the
-/// parts), and a top's hinged tail swings on [hingeNode] (a joint of
-/// that skin alone, not in the scene). The export's moves are baked on
-/// the same skins (glb_moves.dart's `facetRig`), so they fit the figure
-/// exactly as on the stage.
+/// of the part's mesh, [mesh]) on the character's [cloth] (its joints and
+/// its extra ones, `cloth.dart`: the legs bend round their joints on
+/// helper joints, a top's hinged tail swings on its own, hanging cloth
+/// follows its cloth bones). Plain linear skinning, as a game skins the
+/// exported file; the export's moves are baked on the same skins
+/// (glb_moves.dart's `facetRig`), so they fit the figure exactly as on the
+/// stage.
 FacetSkin facetPartSkin(
   FacetModel model,
   String part,
   Mesh mesh,
-  Map<String, Node> joints, {
-  required Node hingeNode,
-  FacetDrape? drape,
-}) {
-  final fm = model.parts[part]!;
-  final at = model.bindJoints;
-  final ordered = [for (final n in facetJoints) joints[n]!];
-  final inverse = [for (final n in facetJoints) Matrix4.translation(-at[n]!)];
-  final hinge = model.tailHinge;
-  // How the long clothes hang (drape.dart): skirts and tassets (glass
-  // ones too), a coat's tail and the shade under their hems.
-  const hanging = {'skirt', 'tail', 'shade', 'clear:bottom'};
-  // (and the legs bend round their joints: the body and trouser hems)
-  const bending = {'body', 'hem'};
-  if (hinge != null && part == 'tail') {
-    return _TailSkin(
-      joints: [...ordered, hingeNode],
-      inverseBind: [...inverse, Matrix4.translation(-at['hips']!)],
-      jointIndices: fm.joints,
-      weights: fm.weights,
-      mesh: mesh,
-      // (a hinged shirt tail keeps its own swing, one piece)
-      hinge: hinge,
-      node: hingeNode,
-      hips: joints['hips']!,
-      hipsBind: at['hips']!,
-      thighs: [
-        for (final n in const ['L', 'R'])
-          (
-            joints['upperLeg$n']!,
-            at['lowerLeg$n']! - at['upperLeg$n']!,
-            (at['lowerLeg$n']! - at['upperLeg$n']!).length,
-          ),
-      ],
-    );
-  }
-  final hangs = hanging.contains(part) || fm.hangs != null;
+  ClothState cloth,
+) {
+  final (joints, weights) = cloth.rig.weightsFor(part, model.parts[part]!);
   return FacetSkin(
-    joints: ordered,
-    inverseBind: inverse,
-    jointIndices: fm.joints,
-    weights: fm.weights,
+    cloth: cloth,
+    jointIndices: joints,
+    weights: weights,
     mesh: mesh,
-    legs: bending.contains(part),
-    drape: hangs ? drape ?? FacetDrape.of(model.spec) : null,
-    hangs: hanging.contains(part) ? null : fm.hangs,
+    part: part,
   );
 }
+
+/// A character's [ClothState] on its [joints] (by name).
+ClothState facetClothState(FacetModel model, Map<String, Node> joints) =>
+    ClothState(ClothRig.of(model), [for (final n in facetJoints) joints[n]!]);
 
 /// Builds [model]'s textures and nodes. By default the characters carry
 /// their own light, like many PS1 games: the paint and the light baked
@@ -913,10 +835,8 @@ Future<FacetCharacter> instantiateFacet(
     );
   }
 
-  // How the long clothes hang (drape.dart).
-  final drape = FacetDrape.of(model.spec);
-  // A tail's hinge: a joint of the tail's skin alone, not of the scene.
-  final hingeNode = Node(name: 'tailHinge');
+  // The cloth bones and leg bends (cloth.dart), solved once a frame.
+  final cloth = facetClothState(model, joints);
   for (final entry in model.parts.entries) {
     final fm = entry.value;
     final clearSlot = entry.key.startsWith('clear:')
@@ -934,30 +854,22 @@ Future<FacetCharacter> instantiateFacet(
     );
     root.add(
       Node(
-          name: 'skin:${entry.key}',
-          mesh: mesh,
-          sortGroup: facetSortGroup,
-          material: clearSurface(clearSlot) ?? surfaces[entry.key],
-          // (Lenses lie in their frames, a hair over them.)
-          depthBias:
-              (clearSlot == null
-                  ? bias[entry.key]!
-                  : clearSlot == PartSlot.face.name
-                  ? bias['gear']! + 0.002
-                  // (Glass plates lie on the skirt.)
-                  : clearSlot == PartSlot.bottom.name
-                  ? bias['skirt']! + 0.004
-                  : bias[onGear(clearSlot) ? 'gear' : 'acc']!) *
-              k,
-        )
-        ..skin = facetPartSkin(
-          model,
-          entry.key,
-          mesh,
-          joints,
-          hingeNode: hingeNode,
-          drape: drape,
-        ),
+        name: 'skin:${entry.key}',
+        mesh: mesh,
+        sortGroup: facetSortGroup,
+        material: clearSurface(clearSlot) ?? surfaces[entry.key],
+        // (Lenses lie in their frames, a hair over them.)
+        depthBias:
+            (clearSlot == null
+                ? bias[entry.key]!
+                : clearSlot == PartSlot.face.name
+                ? bias['gear']! + 0.002
+                // (Glass plates lie on the skirt.)
+                : clearSlot == PartSlot.bottom.name
+                ? bias['skirt']! + 0.004
+                : bias[onGear(clearSlot) ? 'gear' : 'acc']!) *
+            k,
+      )..skin = facetPartSkin(model, entry.key, mesh, cloth),
     );
   }
   // Moving parts: rigid pieces on their joints, turning about a pivot.

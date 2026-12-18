@@ -1,7 +1,8 @@
 // Seated in a car, a long skirt or a long coat hangs to the cabin floor and
 // lies on it: none of it falls on through the floor to the road. The
-// drape's floor is set to the cabin floor (character_kit setClothFloor)
-// for every seat of every body, the three base bodies.
+// cloth's floor is set to the cabin floor (character_kit setClothFloor)
+// for every seat of every body, the three base bodies; the seated clips
+// in the export carry the same floor (their clothFloor).
 import 'package:car_kit/car_kit.dart';
 import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
@@ -14,11 +15,11 @@ double _lowestCloth(Node root) {
   var low = double.infinity;
   root.visit(Matrix4.identity(), (n, world) {
     final skin = n.skin;
-    if (skin is! FacetSkin || skin.drape == null) return;
-    final p = n.mesh!.positions, hangs = skin.hangs;
+    if (skin is! FacetSkin) return;
+    final p = n.mesh!.positions;
     for (var i = 0; i < p.length; i += 3) {
-      // (only what hangs: the feet are on the pedals or the floor)
-      if (hangs != null && hangs[i ~/ 3] == 0) continue;
+      // (only the cloth: the feet are on the pedals or the floor)
+      if (!skin.onCloth(i ~/ 3)) continue;
       final w = world.transformed3(Vector3(p[i], p[i + 1], p[i + 2]));
       if (w.y < low) low = w.y;
     }

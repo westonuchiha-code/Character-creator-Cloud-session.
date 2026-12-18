@@ -109,6 +109,18 @@ class _SwayChain {
   };
 }
 
+/// Whether vertex [i] follows a tail's hinge ([FJ.tailHinge]) in the
+/// model's own weights.
+bool _onHinge(Uint16List joints, int i, [Float32List? weights]) {
+  for (var k = 0; k < 4; k++) {
+    if (joints[i * 4 + k] == FJ.tailHinge &&
+        (weights == null || weights[i * 4 + k] > 0)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /// The joint a vertex's weight `j` (as the model has it) is written as.
 int _exportJoint(int j) => j < facetJoints.length ? j : FJ.hips;
 
@@ -119,6 +131,7 @@ List<_SwayChain> _swayChains(
   Map<String, FacetMesh> meshes,
   Map<String, Vector3> at, {
   FacetSpec? coatFor,
+  required int start,
 }) {
   final out = <_SwayChain>[];
   for (final rule in _swayRules) {
@@ -134,9 +147,14 @@ List<_SwayChain> _swayChains(
       if (!rule.meshes.contains(e.key)) continue;
       final fm = e.value;
       final pos = fm.mesh.positions;
+      final cloth = fm.cloth;
       for (var i = 0; i < fm.mesh.vertexCount; i++) {
         final y = pos[i * 3 + 1];
         if (y >= top.y) continue;
+        // (Cloth on cloth bones, and a tail's hinged flap, are not swayed
+        // here: cloth.dart.)
+        if (cloth != null && cloth[i * 4] >= 0) continue;
+        if (_onHinge(fm.joints, i, fm.weights)) continue;
         var on = false;
         for (var k = 0; k < 4; k++) {
           if (fm.weights[i * 4 + k] > 0 &&
@@ -183,7 +201,7 @@ List<_SwayChain> _swayChains(
       out.add(_SwayChain(rule, sector, top, length, joints));
     }
   }
-  var next = facetJoints.length;
+  var next = start;
   for (final c in out) {
     c.first = next;
     next += c.at.length;
@@ -226,12 +244,18 @@ void _swayWeights(
   Float32List pos,
   Uint8List joints,
   Float32List weights,
-  List<_SwayChain> chains,
-) {
+  List<_SwayChain> chains, {
+  Int16List? cloth,
+  Uint16List? own,
+}) {
   for (final c in chains) {
     if (!c.rule.meshes.contains(key)) continue;
     final parent = facetJoints.indexOf(c.rule.parent);
     for (var i = 0; i < pos.length ~/ 3; i++) {
+      // (Cloth on cloth bones, and a tail's hinged flap, move on their
+      // own joints: cloth.dart.)
+      if (cloth != null && cloth[i * 4] >= 0) continue;
+      if (own != null && _onHinge(own, i)) continue;
       final y = pos[i * 3 + 1];
       if (y >= c.anchor) continue;
       final sector = c.rule.sector(
