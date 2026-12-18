@@ -1462,7 +1462,10 @@ it can be rebuilt. Full details: `EXPORTS.md`.
 
 The character `.glb` has a 17-joint skeleton, attach points for weapons and
 gear, and named clips for the moves. Clips are baked for what the character
-carries (unarmed, sword, two swords, sword and shield, or vape wand).
+carries (unarmed, sword, two swords, sword and shield, or vape wand), each
+exactly as the stage plays it on this character: arms kept out of its
+body and clothes, hands fitted to it (clapping, at the lips, on the
+thighs when kneeling, round the head with a two-handed grip).
 
 Every face is in the `.glb` too: the face shows neutral, and the file holds
 all 193 face pictures of this character, each with its own name

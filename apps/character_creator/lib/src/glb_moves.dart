@@ -193,10 +193,19 @@ List<String> glbMoveIds({bool all = false, Loadout? loadout}) => [
 
 /// A skeleton of [model]'s joints (as instantiateFacet builds them,
 /// without the meshes and pages) for the moves to be played on;
-/// [skinned]: with the model's parts skinned on it as the stage has them
-/// (`skin:<part>`, no pictures), for the moves that fit the hands, the
-/// head and the knees to the figure's own shape (the manners moves).
-Character facetRig(FacetModel model, {bool skinned = false}) {
+/// [skinned]: with the model's parts skinned on it exactly as the stage
+/// has them (`skin:<part>`, no pictures: character_kit's
+/// [facetPartSkin], so the legs bend round the knees and the long clothes
+/// hang as there), for the moves that give the arms room from the body
+/// and fit the hands, the head and the knees to the figure's own shape
+/// (every move: spacing.dart, hand_place.dart). [rightHand]: the gear in
+/// the right fist, placed as the stage's `attachWeapon` holds it (a vape
+/// wand brought to the lips is measured by its own mouthpiece).
+Character facetRig(
+  FacetModel model, {
+  bool skinned = false,
+  WeaponModel? rightHand,
+}) {
   const parents = {
     'spine': 'hips', 'chest': 'spine', 'neck': 'chest', 'head': 'neck', //
     'upperArmL': 'chest', 'lowerArmL': 'upperArmL', 'handL': 'lowerArmL',
@@ -217,10 +226,9 @@ Character facetRig(FacetModel model, {bool skinned = false}) {
     joints[name] = n;
   }
   if (skinned) {
-    final ordered = [for (final n in facetJoints) joints[n]!];
-    final inverse = [for (final n in facetJoints) Matrix4.translation(-at[n]!)];
-    // (a joint of the stage's own, as a coat's tail hinge: the hips')
-    final hips = facetJoints.indexOf('hips');
+    // (a top's hinged tail swings on a joint of its own skin alone)
+    final hinge = Node(name: 'tailHinge');
+    final drape = FacetDrape.of(model.spec);
     for (final e in model.parts.entries) {
       final fm = e.value;
       final mesh = Mesh(
@@ -231,17 +239,28 @@ Character facetRig(FacetModel model, {bool skinned = false}) {
       );
       root.add(
         Node(name: 'skin:${e.key}', mesh: mesh)
-          ..skin = Skin(
-            joints: ordered,
-            inverseBind: inverse,
-            jointIndices: Uint16List.fromList([
-              for (final j in fm.joints) j < ordered.length ? j : hips,
-            ]),
-            weights: fm.weights,
-            mesh: mesh,
+          ..skin = facetPartSkin(
+            model,
+            e.key,
+            mesh,
+            joints,
+            hingeNode: hinge,
+            drape: drape,
           ),
       );
     }
+  }
+  if (rightHand != null && rightHand.type.carry == WeaponCarry.rightHand) {
+    // (as attachWeapon puts it in the fist)
+    joints['handR']!.add(
+      Node(
+        name: 'weapon ${rightHand.type.id}',
+        mesh: rightHand.mesh,
+        position: swordGripOffset(model.spec),
+        scale: Vector3.all(weaponScale(model.spec)),
+        rotation: Quaternion.axisAngle(Vector3(1, 0, 0), swordSeat),
+      ),
+    );
   }
   return Character(
     'human',
@@ -517,19 +536,18 @@ List<FacetClip> glbClips(
   bool all = false,
   double bigRight = 0,
   double bigLeft = 0,
+  WeaponModel? rightHand,
 }) {
-  final plain = facetRig(model);
-  // (the manners moves fit the hands, the forehead and the knees to the
-  // figure's own shape; the climbing moves hold out from its chest)
-  final skinned = facetRig(model, skinned: true);
+  // Every clip is baked on the figure as the stage has it: its own skins
+  // (the arms kept out of the body, the hands fitted to it) and the gear
+  // in its right fist ([rightHand]: the stage measures a vape wand there).
+  final rig = facetRig(model, skinned: true, rightHand: rightHand);
   final l = loadout ?? loadoutOf(sword: sword, shield: shield);
-  Character rigFor(String id) =>
-      mannerIds.contains(id) || climbIds.contains(id) ? skinned : plain;
   return [
     for (final id in glbMoveIds(all: all, loadout: l)) ...[
       bakeGlbClip(
         id,
-        rigFor(id),
+        rig,
         sword: sword,
         shield: shield,
         loadout: l,
@@ -540,7 +558,7 @@ List<FacetClip> glbClips(
       if (hasLoadoutVariant(id, l))
         bakeGlbClip(
           id,
-          rigFor(id),
+          rig,
           sword: sword,
           shield: shield,
           loadout: l,
@@ -564,6 +582,14 @@ List<FacetClip> glbClips(
   }
 
   return (right: of(d.rightHand), left: of(d.leftHand ?? d.leftArm));
+}
+
+/// What design [d] holds in its right fist (a sword or a wand), as
+/// [glbClips] bakes the moves with it: the stage measures a vape wand
+/// there to bring its mouthpiece to the lips.
+WeaponModel? rightHandGear(CharacterDesign d) {
+  final w = d.rightHand;
+  return w == null ? null : buildWeaponModel(w);
 }
 
 /// Whether an export for loadout [l] writes `<id>@<l>`: a move tagged

@@ -48,6 +48,7 @@ Map<String, Uint8List> equipSetJob(EquipSetJob job) {
       loadout: loadout,
       bigRight: big.right,
       bigLeft: big.left,
+      rightHand: rightHandGear(player),
     ),
     extras: (_) =>
         glbClipSet(all: false, sword: sword, shield: shield, loadout: loadout),

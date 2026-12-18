@@ -180,6 +180,17 @@ Each clip is a Creator move played on this very character as the stage
 plays it (hand placement, ankle and wrist limits solved for its body;
 with a sword the sword hand's grip, with a shield the shield arm's
 guard), sampled 30 times a second plus a key at the very end. Every clip
+is baked on the character's own skin, exactly as the stage has it (the
+legs bending round the knees, long clothes hanging) and with what it
+holds in its right fist, so the joints' keys are the stage's: the arms
+kept clear of a wide jacket or belly, a hand on the hip resting on it,
+clapping hands meeting, a mic, bottle or vape wand (an oversized wand
+by its own mouthpiece) at the lips, folded arms lying on each other, a
+two-handed grip going round the head, the hands on the thighs and the
+hips raised for thick legs when kneeling. The equip set's bare body
+clips are fitted the same way to the bare body.
+(`apps/character_creator/test/export_clips_match_test.dart` plays every
+exported clip, read back, against the stage on every base.) Every clip
 keys all 17 joints' rotations and the hips' translation (their height
 changes; a joint that holds still is written as two equal keys). A hand
 that closes into a fist also keys `handL` / `handR` scale. Every clip
@@ -400,9 +411,10 @@ hand (the right holds the sword): its clip's `props` say `potionLeft` on
 | field | manners | `eshaku`, `keirei`, `saikeirei` (standing bows of 15°, 30° and 45° from the hips, the hands at the sides), `eshakuFolded`, `keireiFolded`, `saikeireiFolded` (the same with the hands folded in front), `seizaBow` (from seiza, the hands down flat on the floor), `dogeza` (from seiza, the hands flat and the forehead down, held), `shrineBow` (two deep bows, two claps, the hands held together, one deep bow), `gassho` (prayer hands, held), `nodSmall` (once), `aizuchi` (listening nods, loop) |
 
 `seizaBow` and `dogeza` start and end kneeling in seiza (play `kneel`
-before them and `standUp` after). The manners clips are baked on the
-character's skinned mesh, so their hands land flat on the floor and the
-forehead touches it on every build and size. The creator's stage also
+before them and `standUp` after). Like every clip, the manners clips
+are baked on the character's own skin, so their hands land flat on the
+floor and the forehead touches it on every build and size, and `kneel`
+ends in the same seiza they start from. The creator's stage also
 bends trousers round the knee and drapes long coats and skirts over the
 legs and the floor while kneeling; that is done live on the stage and is
 not in the `.glb`, whose skin bends and hangs the plain way (a game that
