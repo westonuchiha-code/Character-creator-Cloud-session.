@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-18: 8 vape puff poses redone with real variety (1fa9f8e), all 11 bases; sheet sent. gameClips lines queued with the 3a agent. Summon variants next.
 - 2026-12-18: Clip Studio: cars (seated, face-shot helper), monsters, rooms from exports (a618254, 5c1be57). Potion look added to the fix list (export matches stage; the prop/move itself).
 - 2026-12-18: owner asked (their yes): "Also you know how we cover like every emotion with the facial expressions? I'd like to do something similar with like body movements just so that they can have basic poses to pull from for basic animations at least to start from." Plan: a body pose (+ short loop) for every Mood in character_kit emotion.dart (~95), paired with its face, all exported with tests. QUEUED to start when the vape summons/puff poses agent finishes (both register moves in moves.dart/gameClips; avoid two agents in one file).
 - 2026-12-18: owner asked (side job, their yes): more vape summons (smoke blown down over the ground, smoke-ring portal the monster steps through, a few variations) + a wide variety of puffing poses borrowing hip hop body language. Opus (summon agent) on it; gameClips lines go through the 3a agent. Clip Studio: first video from exported files (e86f4cb).
