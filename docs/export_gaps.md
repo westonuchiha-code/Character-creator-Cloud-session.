@@ -475,3 +475,4 @@ Puppet Stage's moves (they are not exports).
 - room_kit room_items_test: the mushroom fails "Off the floor".
 - waist_gap: the crop piece was never re-checked.
 - drinkPotion: the potion bottle reads as a big block and the drinking hand covers half the face (seen in Clip Studio 2026-12-18; the export matches the stage, so it is the move/prop itself). Make the bottle bottle-shaped and smaller, the hand tipping it at the lips without hiding the face, on every base.
+- GPU renderer: drawing many skinned figures in a row with `renderImage` (the cloth sheets) splits some figures and draws spike lines; the classic renderer draws the same frames cleanly, so it is the GPU path (skinned meshes rendered back to back), not the models.
