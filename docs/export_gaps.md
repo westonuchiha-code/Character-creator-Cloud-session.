@@ -224,43 +224,41 @@ export format).
 
 ### 8. Clip Studio cannot use exported characters (or most other exports) as the creator shows them
 
-- **What it is.** Clip Studio (`apps/clip_studio`) draws everything through
-  Puppet Stage.
-- **Where.** `apps/clip_studio/lib/src/render.dart:447` (`castMember`),
-  `:468` (`ownWalk: false`); `apps/clip_studio/lib/src/scene.dart:785`
-  (moves are looked up in Puppet Stage's list); `apps/puppet_stage/lib/src/figure.dart:500`
-  (`loadModelFigure`), `:404`; `apps/puppet_stage/lib/src/creator.dart:24`
-  (`FacetModel.build`, no gear).
-- **What it gets now.**
-  - A character `.glb`: loaded as a generic model. Moves are Puppet
-    Stage's, retargeted from a blocky stand-in, not the export's clips
-    baked for this character; its own clips cannot be named in a recipe
-    (`own:<clip>` fails the move check). No face swaps (neutral face only:
-    no blink, lip sync or moods), no sway, no gear or props.
-  - A Creator design (Locker preset or file): rebuilt live, so drape,
-    leg bend, moving parts and faces work, but with Puppet Stage's moves
-    only: none of the Creator's manners, climbing and ledge moves, vape
-    magic, `drinkPotion`, door and ladder moves, `sitChair`, `gearStance`,
-    loadout variants or vape events. Carried weapons and shields are not
-    built or attached. (Puppet Stage keeps its own copies of
-    `hand_place.dart` / `spacing.dart`, which can drift.)
-  - Rooms: only `.room.json` (file or Locker), not a room `.glb`; running
-    rides and bulbs stand still (no `animateRides`).
-  - Cars: only in the chase tool (`tool/chase_movie_test.dart`, from the
-    car design), not in recipes or the app.
-  - Rides (skateboards), items, weapons, monsters, vehicles, effects:
-    cannot be loaded.
-- **What it should get.** Any exported character, with all its moves,
-  faces and gear; rooms, cars, rides, items and monsters as the creators
-  show them.
-- **How to carry it.** Have Clip Studio read the export standard: play a
-  character `.glb`'s own clips by name (`clipSet`), swap `faces` by name,
-  attach weapon/prop `.glb`s to `grip_R` / `shield_L` by `gearScale`; read
-  `glbDesign` from room, car and ride `.glb`s to rebuild them; drive room
-  rides with `rideParts` / `RideLights`. Or, simpler, give Clip Studio the
-  Character Creator's move player (the app's `lib/src/moves`) in place of
-  Puppet Stage's.
-- **Size.** Big.
+**Done (2026-12-18).** Clip Studio now reads the export standard
+(`apps/clip_studio/lib/src/export_figure.dart`, `thing_figure.dart`,
+`exported.dart`):
+
+- A character `.glb` plays its own clips by name (`own:<clip>` passes the
+  move check; a move named plainly picks `<move>@<loadout>` first), swaps
+  its `faces` by name (blink, lip sync, moods, mood talking), swings its
+  `swayChains` (a damped spring per chain from its settings) and hangs its
+  gear (`grip_R`, `grip_L`, `shield_L`, at the file's `gearScale`) and
+  props (shown only in each clip's `props` windows). Gear comes from
+  files named in the recipe (`"gear"`) or, for a design, from its
+  carried loadout.
+- A Creator design (Locker preset or file) goes through the same export
+  in memory (`facetGlbAllMovesJob`), so it gets every Creator move and its
+  carried weapons.
+- The engine's glTF loader now reads baked light (`COLOR_0`) and nearest
+  samplers, so every export looks as the creator shows it.
+- Room `.glb`s (and Locker room models) load as sets from their
+  `glbDesign`; rides and bulbs run (`animateRides`).
+- Cars, rides, items, weapons, monsters and vehicles load from `.glb` or
+  design (exported in memory) and stand, drive and play their clips; cars
+  work in scene recipes, with characters in their seats
+  (`"seat": {"in": ..., "seat": ...}`, car_kit's `seatGlbCharacter`). The
+  app's cast picker lists them by kind.
+- Tests: `apps/clip_studio/test/export_figure_test.dart` (poses, faces,
+  gear and props read from the file, on all 11 bases),
+  `export_cast_test.dart`, `car_scene_test.dart`, `library_kinds_test.dart`;
+  `packages/character_kit/test/glb_baked_light_load_test.dart`.
+
+**Left:** gear per clip (gap 7: recipes put `"gear": []` for drinking and
+seated shots meanwhile); mood strengths and mood blink (gap 9); vape
+`events` from an exported clip do not yet start Clip Studio's smoke and
+summon effects (that needs `lib/src/fx_stage.dart`); the chase tool still
+builds its cars live from the design; Puppet Stage's built-in people keep
+Puppet Stage's moves (they are not exports).
 
 ### 9. Faces: moods at one strength, no mood blink, one talking mouth per mood
 
@@ -451,8 +449,8 @@ export format).
    the owner's current complaint, on every kneel, sit, crouch, climb.
 3. Cars: game data never written (gap 4), no engine bay or lamps (gap 6),
    no seating (gap 5). A racing game gets a mesh only.
-4. Clip Studio cannot play exported characters' moves, faces or gear, nor
-   load most other exports (gap 8).
+4. ~~Clip Studio cannot play exported characters' moves, faces or gear, nor
+   load most other exports (gap 8).~~ Done 2026-12-18.
 5. Gear shown or put away per clip (gap 7).
 6. Faces: mood blink and mood talking (gap 9).
 7. Moving worn parts (gap 10), the shirt-tail flap (gap 11).
@@ -463,8 +461,8 @@ export format).
 ## Movie-only workarounds still waiting for a root fix (Coast Road, 2026-12-17)
 
 - Road, lines and bands exist only in Clip Studio (drive.dart RoadSurfaces), and the area's own floor is hidden. Root fix: roads as Room Creator outdoor pieces that cut the area's ground round them (MASTER_LIST step 7).
-- Camera framed by hand to keep the A-pillar off a face. Root fix: Clip Studio's face/cabin shot helper checks the line of sight to the face against the car and moves until it is clear (with gap 4, Clip Studio).
-- Cars can't be used in Clip Studio recipes; only the chase tool builds them (with gap 4).
+- ~~Camera framed by hand to keep the A-pillar off a face.~~ Done (2026-12-18): Clip Studio's shot search checks the line of sight to every face (and, for wider shots, to the subjects) against everything solid on the set, and turns and lifts the camera until it is clear (`scene.dart` `sightClear`; `car_scene_test.dart`).
+- ~~Cars can't be used in Clip Studio recipes.~~ Done (2026-12-18): a car `.glb` or design is a cast member, with characters seated in it (gap 8). The chase tool still builds its own cars live.
 - The skirt drape falls through the car floor (drape floor fixed at y=0.003). Root fix: a settable drape floor that car seating sets to the cabin floor (in progress).
 - Engine: two flat ground layers lying on top of each other still speckle far off in the PS1 look (each mesh snaps to its own pixel grid). Open.
 

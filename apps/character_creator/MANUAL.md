@@ -40,6 +40,7 @@ says what each file is for.
 15. [Game pack](#15-game-pack)
 16. [Saving, loading and the Asset Locker](#16-saving-loading-and-the-asset-locker)
 17. [Exports: what files you get](#17-exports-what-files-you-get)
+   - [Using exports in Clip Studio](#using-exports-in-clip-studio)
 18. [Settings and looks](#18-settings-and-looks)
 19. [Triangle budgets](#19-triangle-budgets)
 20. [If something goes wrong](#20-if-something-goes-wrong)
@@ -1541,6 +1542,31 @@ EXPORTS.md, "Equip set".
 | Monster | `<name>.glb` with every move, `.png` |
 | Effects | `<name>.png` + `<name>.vfx.json`; Voxel: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json` |
 | Game UI | `<name>.png` + `<name>.ui.json` + `<name>.pixelforge.json` |
+
+### Using exports in Clip Studio
+
+Clip Studio (the clip and skit maker) uses these same files, so what it
+shows is what a game gets:
+
+- A character `.glb` plays its own moves from the file (in a recipe,
+  `own:<move>`, e.g. `own:drinkPotion`), changes faces by their names
+  (blinking, talking, moods), swings its hair and coat tails, and shows a
+  move's props (the potion bottle) while the move holds them.
+- Weapons and shields: their `.glb`s hang on the character's hand and arm
+  points at the file's size (`"gear"` in the recipe). A saved character
+  carries what it carries in the creator.
+- A saved character (Locker preset or design file) is exported in memory
+  first, so it has every move the creator has.
+- Cars, rides, items, weapons, vehicles and monsters (`.glb` or saved
+  design) can be in a clip or skit; characters can sit in a car's seats
+  (`"seat"`). The app's cast picker lists them by kind.
+- A room `.glb` is a set, with its rides and bulbs running.
+- Face shots find a clear view of the face past a car's pillars or the
+  furniture.
+
+Not yet: gear put away for some moves (recipes take it off with
+`"gear": []`), mood strengths and mood blinking, and vape smoke started by
+a clip's own cues. Recipe details: `apps/clip_studio/README.md`.
 
 ---
 

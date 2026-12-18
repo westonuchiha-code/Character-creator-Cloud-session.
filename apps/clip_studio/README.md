@@ -282,6 +282,47 @@ The test skits:
   behind her, and Remy running into it. It renders to
   `door_push_demo.mp4` and `door_push_demo_shots.png` next to it.
 
+## Creator exports in clips and scenes
+
+Clip Studio reads the creators' export standard
+(`apps/character_creator/EXPORTS.md`), so what it plays comes from the
+exported file, as a game would get it:
+
+- **A character `.glb`** (`{"glb": ...}`) plays its own baked clips. In a
+  dance list or an action, `own:<clip>` names one of its clips
+  (`own:drinkPotion`, `own:ledgeHang`); a plain move id picks the file's
+  `<move>@<loadout>` clip first, then `<move>`, then Puppet Stage's move.
+  It swaps its own face pictures by name (blink, lip sync, moods, mood
+  talking), swings its hair and coat tails by its `swayChains`, and shows
+  a clip's props (the potion bottle) only while the clip holds them.
+- **Gear:** `"gear"` on a cast entry hangs weapon or shield `.glb`s on the
+  character: `"gear": ["sword.glb", {"file": "shield.glb", "on": "shield_L"}]`
+  (a Locker model name or a file; `on` defaults to the gear file's own
+  attach point), at the file's `gearScale`. `"gear": []` hangs nothing.
+  Without it, a design carries its own loadout.
+- **A Creator design** (`preset` or `design`) is made into its export in
+  memory first, so it has every Creator move (manners, climbing, ledges,
+  doors, ladders, potions, vape moves, loadout variants) and carries its
+  weapons and shields.
+- **Other creators' things:** a car, ride, item, weapon, vehicle or
+  monster `.glb`, Locker preset or design file is a cast member too. It
+  stands, walks or drives along `walk`/`run` actions, and plays its own
+  clips (a monster's moves). The app's cast picker lists them by kind.
+- **Seats:** `"seat": {"in": "<car's name>", "seat": "<seat id>"}` puts a
+  character export in a car's seat (car_kit's seating, its `carSeat_*`
+  clips); it rides along with the car.
+- **Rooms:** a room `.glb` (or a Locker room model) works as a set, like a
+  `.room.json`: `"set": {"room": "den.glb"}`. Its rides and marquee bulbs
+  run.
+- **Clear shots:** `face` and `close` shots check the line of sight to
+  each face against everything solid on the set (a car's pillars, roof and
+  doors, furniture) and move round or lift until it is clear; wider shots
+  keep a clear view of their subjects.
+
+Tests: `test/export_figure_test.dart` (poses, faces, gear and props from
+the file, on all 11 bases), `test/export_cast_test.dart`,
+`test/car_scene_test.dart`, `test/library_kinds_test.dart`.
+
 ## Tests and pictures
 
     flutter test                                   # recipes parse, the beat, frames
