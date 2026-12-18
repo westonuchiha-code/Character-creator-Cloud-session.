@@ -25,6 +25,7 @@ import 'package:room_kit/room_kit.dart'
         roomObjectType,
         roomSeats;
 
+import 'export_figure.dart';
 import 'locker.dart';
 import 'recipe.dart';
 import 'render.dart';
@@ -492,6 +493,7 @@ class SceneJob {
   void dispose() {
     for (final f in figures.values) {
       if (f is FacetFigure) f.dispose();
+      if (f is ExportFigure) f.dispose();
     }
     room?.dispose();
   }
@@ -782,13 +784,26 @@ class SceneJob {
             'tryDoorFrantic',
           ][level.clamp(1, 3) - 1];
         }
-        final mv = moveById(id);
-        if (mv == null) throw FormatException('$what: no move "$id"');
+        // (A character export's own clips are moves too: by name, or
+        // own:<clip>, at their own length.)
+        final fig = figures[a];
+        final own = fig is ExportFigure ? fig.clipFor(id) : null;
+        final length = own != null
+            ? (fig as ExportFigure).clipLength(own)!.$1
+            : id.startsWith(ownPrefix)
+            ? null
+            : moveById(id)?.duration;
+        if (length == null) {
+          throw FormatException(
+            '$what: no move "$id"'
+            '${fig is ExportFigure ? ' (nor a clip in ${who.name}\'s file)' : ''}',
+          );
+        }
         a.actions.add(
           act(
             ActionType.move,
             move: id,
-            seconds: ((m['seconds'] as num?) ?? mv.duration).toDouble(),
+            seconds: ((m['seconds'] as num?) ?? length).toDouble(),
           ),
         );
       } else if (m['walk'] != null || m['run'] != null) {

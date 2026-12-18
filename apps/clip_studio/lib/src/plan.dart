@@ -7,6 +7,7 @@ import 'dart:math' as math;
 
 import 'package:puppet_stage/clip_api.dart';
 
+import 'export_figure.dart';
 import 'recipe.dart';
 
 /// Puppet Stage's own grooves (made at 86 BPM).
@@ -23,8 +24,9 @@ typedef Dancer = ({Actor actor, double height, Object? dances});
 
 /// How fast [id] plays to fit [beat] seconds a beat (as the music video
 /// director fits them).
-double rateFor(String id, double beat) {
-  final d = moveById(id)?.duration ?? 0;
+/// [duration]: the move's own length (null: Puppet Stage's).
+double rateFor(String id, double beat, {double? duration}) {
+  final d = duration ?? moveById(id)?.duration ?? 0;
   if (d <= 0) return 1;
   final beats = danceBeats[id] ?? math.max(1, (d / beat).round());
   return d / (beats * beat);
@@ -40,6 +42,21 @@ class ClipPlanner {
   final math.Random _r;
 
   double get beat => map.barSeconds / 4;
+
+  /// The people's figures: a character export's own clips are moves too
+  /// (by their names, or `own:<clip>`), at their own lengths.
+  Map<Actor, Figure> figures = const {};
+
+  /// The length of [id] as [a]'s figure plays it (null: not its clip).
+  double? _ownLength(Actor a, String id) {
+    final f = figures[a];
+    if (f is! ExportFigure) return null;
+    final c = f.clipFor(id);
+    return c == null ? null : f.clipLength(c)?.$1;
+  }
+
+  bool _isMove(Actor a, String id) =>
+      _ownLength(a, id) != null || (!id.startsWith(ownPrefix) && isMove(id));
 
   /// The dances that fit this tempo from [pool] (played at 0.7..1.4 times
   /// their own speed), or all of them if none do.
@@ -57,10 +74,10 @@ class ClipPlanner {
   }
 
   /// The move list a "dances" value means.
-  List<String> _named(Object? d) {
+  List<String> _named(Object? d, Actor a) {
     if (d is List) {
       final ids = [for (final x in d) '$x'];
-      final bad = ids.where((id) => !isMove(id)).toList();
+      final bad = ids.where((id) => !_isMove(a, id)).toList();
       if (bad.isNotEmpty) {
         throw FormatException('dances: no move called ${bad.join(', ')}');
       }
@@ -71,7 +88,7 @@ class ClipPlanner {
       'hiphop' => _fitting(hipHopSteps),
       null || 'auto' => const [],
       _ =>
-        isMove('$d')
+        _isMove(a, '$d')
             ? ['$d']
             : throw FormatException('dances: no move or group called "$d"'),
     };
@@ -84,8 +101,8 @@ class ClipPlanner {
     final soft = _fitting(grooves), hard = _fitting(hipHopSteps);
     final shared = <int, String>{};
     for (final (i, d) in cast.indexed) {
-      final mine = _named(d.dances ?? recipe.dances);
       final a = d.actor..actions.clear();
+      final mine = _named(d.dances ?? recipe.dances, a);
       if (map.offset > 0.01) {
         a.actions.add(
           Action(ActionType.move, move: 'bounce', seconds: map.offset),
@@ -114,7 +131,7 @@ class ClipPlanner {
             ActionType.move,
             move: move,
             seconds: len * map.barSeconds,
-            rate: rateFor(move, beat),
+            rate: rateFor(move, beat, duration: _ownLength(a, move)),
           ),
         );
         last = move;

@@ -18,6 +18,8 @@ import 'package:path/path.dart' as p;
 import 'package:puppet_stage/clip_api.dart';
 
 import 'audio.dart';
+import 'export_figure.dart';
+import 'exported.dart';
 import 'locker.dart';
 import 'plan.dart';
 import 'recipe.dart';
@@ -69,6 +71,7 @@ class ClipJob {
   void dispose() {
     for (final f in figures.values) {
       if (f is FacetFigure) f.dispose();
+      if (f is ExportFigure) f.dispose();
     }
   }
 
@@ -232,7 +235,9 @@ class ClipJob {
       dancers.add((actor: actor, height: height, dances: c.dances));
       log('  ${actor.name}: ${height.toStringAsFixed(2)} m');
     }
-    final planner = ClipPlanner(map, r)..choreograph(dancers);
+    final planner = ClipPlanner(map, r)
+      ..figures = figures
+      ..choreograph(dancers);
     final rw = r.width ~/ r.renderScale, rh = r.height ~/ r.renderScale;
     final cap = r.caption;
     final overlay = cap == null
@@ -459,6 +464,33 @@ Future<(Actor, Figure, double)> castMember(
       throw FileSystemException('No .glb model "${c.glb}"', file);
     }
     final bytes = File(file).readAsBytesSync();
+    if (isCharacterGlb(bytes)) {
+      // A Character Creator export: played from the file, as a game would.
+      final name = c.name ?? glbName(bytes) ?? c.label;
+      final fig = await exportFigure(
+        bytes,
+        name: name,
+        file: file,
+        gear: c.gear == null
+            ? null
+            : [
+                for (final g in c.gear!)
+                  (
+                    glb: File(locker.model(g.file) ?? resolve(g.file))
+                        .readAsBytesSync(),
+                    on: g.on,
+                  ),
+              ],
+      );
+      final a = Actor(
+        kind: Kind.man,
+        name: name,
+        model: ModelRef(p.basenameWithoutExtension(file), 'glb', c.label),
+        x: x,
+        z: z,
+      )..mood = c.mood;
+      return (a, fig, fig.rig.hipsY / 0.54);
+    }
     final size = c.size ?? glbHeight(bytes) ?? 1.75;
     final fig = await loadModelFigure(
       bytes,
@@ -498,9 +530,17 @@ Future<(Actor, Figure, double)> castMember(
     }
     final a = creatorActor(read.$1, read.$2, x: x, z: z)..mood = c.mood;
     if (c.name != null) a.name = c.name!;
-    final Figure fig;
+    // Made into its export in memory (the Creator's own "all moves"
+    // .glb) and played from that, as any game would play it: every
+    // Creator move, its faces and its gear.
+    final ExportFigure fig;
     try {
-      fig = (await creatorFigure(a, factory, clean: clean))!;
+      final glb = await exportCharacter(
+        read.$2,
+        exportLook(clean: clean),
+        inline: factory.inline,
+      );
+      fig = await exportFigure(glb, name: a.name);
     } catch (e) {
       // (Shuffled people are all saved as "Juno": say which file it is.)
       final id = p.basenameWithoutExtension(file);
@@ -508,8 +548,7 @@ Future<(Actor, Figure, double)> castMember(
         '${c.label} (preset ${c.preset != null && c.preset != id ? '"${c.preset}", ' : ''}id $id): $e',
       );
     }
-    final hipsY = fig.rig?.hipsY ?? 0.95;
-    return (a, fig, hipsY / 0.54);
+    return (a, fig, fig.rig.hipsY / 0.54);
   }
   final kind = Kind.values.where((k) => k.name == c.kind).firstOrNull;
   if (kind == null) {
