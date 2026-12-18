@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-18: gap 15 small rows DONE (827e10e, 03d281a, d7195e4, 2f7b410, 0dd13ab): floaties motion, extras merge, render block, car wheel width, game pack (monsters, effects, portraits, props, carried gear), pose export; character/equip/ride render line + clipSet.poses line sent to the owning agents. Disk freed (41 GB of old test_cache). Riding: head/knees fixed (4d1bf2b).
 - 2026-12-18: emotion body poses DONE (175d1e2, c48f70d, c990540): 84 moods, Moves/Mood pages, exported with mood/face/faceTalk, test on 11 bases; hand_place fix: folded/clasped hands stay out of the body on short-armed bases. Riding clips in progress (df7b7f6, 6e38af7). 3a: cloth solver made smooth (cloth_smooth_test), full run re-running; told to fix seiza/kneel floor with bend joints and glb_moves_test.
 - 2026-12-18: owner on emotion poses batch 1: "They look good for the basic emotions". Gap 14 (riding clips) started, Opus.
 - 2026-12-18: gap 13 DONE (1452904, 77b7287, 191d7c2, 40c671b, 60e4da3): every room object state in the .glb (looks, glow lit/dark, switch summary), Clip Studio switches them; room .glb now bakes the Creator's own light. Arcade broken look added to Known bugs. Next: gap 14 riding clips (Opus).
