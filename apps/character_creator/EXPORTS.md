@@ -346,6 +346,27 @@ effect cues a game fires (one now, at the exhale):
 - `dir`: the way it is blown, in the character's own axes (+X its left,
   +Y up, +Z ahead; not normalised).
 
+More vape clips, in a vape export by name (`moves/moves_vape.dart`;
+`test/vape_moves_test.dart` checks every base: the mouthpiece at the
+lips through the draw, the feet on the floor, the free arm out of the
+body, and the events below in the .glb):
+
+- Two more summons. `vapeSummonGround`: she bends over and blows the cloud
+  down (`smoke_jet` from the `mouth`, `dir` down and ahead), then a second
+  event a little later, `summon_fog` at `ground`: the spot on the ground
+  in front of her, on the character's root (not the head), `offset`
+  `[0, 0, 0.9 x size]`; play `summon_rise` there as the monster rises out
+  of the fog. `vapeSummonRing`: one big smoke ring blown ahead
+  (`summon_ring` from the `castPoint`); where it lands, play
+  `summon_portal` and walk the monster out through it (see the Summon
+  family under Effects).
+- Eight puffs, each a draw in its own pose then the cloud blown its own
+  way (one event each): `vapePuffLean`, `vapePuffStance`,
+  `vapePuffSquat`, `vapePuffNod`, `vapePuffHip`, `vapePuffRock`,
+  `vapePuffAside`, `vapePuffSky` (`smoke_puff`, `smoke_wisps`,
+  `smoke_rings` or `smoke_haze`). Idle flavour for a game to pick from at
+  random, so a vaping character never looks the same twice.
+
 The limit breaks are weapon flourishes, one version per loadout
 (`limitOverdrive@sword`, `@dualSword`, `@swordShield`, `@vape`,
 `@unarmed`; the plain name is the one for what the character carries).
@@ -370,7 +391,7 @@ The game set (`glb_moves.dart`, `gameClips`), by scene and group:
 | battle | knockback | `knockedBack` |
 | battle | guard | `guard` |
 | battle | dodge | `dodgeStep`, `dodgeSlide` |
-| battle | summon | `summon`, `summonShimmy`; a vape wand's `vapeSummon` |
+| battle | summon | `summon`, `summonShimmy`; a vape wand's `vapeSummon`, `vapeSummonGround`, `vapeSummonRing` |
 | battle | status | `confused`, `poisoned`, `dozing`, `lowHealth` (the weak idle at low HP), `stunned`, `petrified`, `berserk` |
 | battle | victory | `victory`, `victoryClap`, `victoryDance`, `victoryDanceSword`, `victoryRap`, `victoryRapSword`, `victoryMic` |
 | battle | limit | `limitOverdrive`, `limitSteelRush`, `limitStarfall`, `limitWildWings` |
@@ -1796,6 +1817,10 @@ on the ground where the monster will stand, like the smoke it is tintable):
 | `summon_gather` | one-shot: smoke pours down onto the spot and starts to turn | the feet / the spot |
 | `summon_swirl` | looping column of smoke spinning round the spot | the feet / the spot |
 | `summon_materialise` | one-shot: the swirl tightens, bursts in a ring and clears, glints and haze | the feet / the spot |
+| `summon_fog` | one-shot: the cloud blown down rolls out over the ground both ways and lies there as a low fog (knee high at most, thin at the edges), 6 m across | the feet / where it hits the ground |
+| `summon_rise` | one-shot: the fog churning up low on the spot while the monster rises out of it (its `reveal`: from the bottom) | the feet / the spot |
+| `summon_ring` | one-shot: one big smoke ring blown ahead, growing as it goes (`aimDegrees` 0, like `smoke_rings`) | the cast point |
+| `summon_portal` | one-shot: the ring standing up as a portal, rising out of the ground, a swirl in its middle; holds while the monster walks out, then closes (its `reveal`: from the front, with its `doorway`) | the feet / the spot |
 
 Smoke that turns round its emitter uses the emitter key `swirl`:
 `[radius, turnsPerSecond, tilt, radiusAtEnd]` (the radius in metres, the
@@ -1818,6 +1843,24 @@ from the middle, 0 to 1) and `random` a 0-1 number per triangle. With
 shown, `key < front` is drawn in `edgeColour` (unlit, the glowing edge),
 anything else is hidden. engine3d's `Dissolve` does this
 (`Dissolve(node, key: reveal.key).apply(front: ..., band: ..., edge: ...)`).
+
+`from: "front"` (`summon_portal`) is a model walking out through a
+doorway: `base` is `1 - depth`, depth 0 at the back of the model's box to
+1 at its front (the way it faces, +Z), and `progress` is steady
+(`(time - start) / seconds`, no smoothstep). The model walks its own
+length (back to front) in `seconds`, its front at the ring when the
+reveal starts: pace = length / seconds m/s, and its walk clip plays at
+pace / the clip's `rootSpeed`. Such a reveal also has the ring's size:
+
+    "doorway": 1.9, "doorwayHeight": 0.5225
+
+the ring is `doorway` metres across, its middle `doorwayHeight` above the
+pivot (sunk partway into the ground: it rises out of it as an arch).
+What has walked past the ring is shown wherever it is, so the model must
+fit inside the ring seen from the front: for a model `w` x `h` metres,
+play the effect (its billboard) `s` times bigger, the smallest `s` >= 1
+with `(0.55 w)^2 + max(s doorwayHeight, 1.05 h - s doorwayHeight)^2 <=
+(s doorway / 2)^2` (vfx_kit's `Reveal.fitScale(w, h)`).
 
 **Spell and item effects** (vape magic: all magic is cast by blowing smoke,
 so each spell is smoke plus the element's own shapes; alpha-blended and

@@ -484,8 +484,15 @@ the gear. Moves change to suit what is held (one sword, two swords, sword
 and shield, or a vape wand). With a vape wand the spells are drawn on it:
 the wand's own mouthpiece goes to the lips, whatever its size; for the
 summon the wand comes down after the draw and the cloud is blown straight
-up from the lips. The lips are measured on each character's own face, and
-the smoke in exported moves starts at that same point.
+up from the lips. Two more summons: **ground fog** (she bends over and
+blows the cloud down; it rolls out over the ground as a low fog and the
+monster rises out of it) and **ring portal** (she blows one big smoke ring
+that flies out, grows and stands up as a portal; the monster walks out of
+it). The **Vape puffs** are eight ways to take a draw, each its own pose
+(leaning back, a low wide stance, a squat, nodding to a beat, a hand on
+the hip, rocking side to side, turning aside to blow, blowing at the sky).
+The lips are measured on each character's own face, and the smoke in
+exported moves starts at that same point.
 
 ### Moves and poses
 
@@ -497,7 +504,8 @@ character: they only change how it is shown.*
   the JRPG battle
   groups (idle, attack and magic, enter and flee, damage, knocked back, guard
   and dodge, summon, confused, status, victory), JRPG down, JRPG limit
-  breaks, JRPG world, the JRPG field groups (turn; step, strafe and push;
+  breaks, Vape puffs (with a vape wand), JRPG world, the JRPG field
+  groups (turn; step, strafe and push;
   jump back and fall; sit and get up; items; ladder and ledge; door and hand
   over), Climbing and ledges, Grooves and Hip hop steps.
   With gear held, moves that don't suit it are marked with a hand icon: the
@@ -1202,7 +1210,9 @@ Emotes.**
 - Effects: hits, sparkles, magic rings, puffs and more.
 - Smoke: clouds, jets, rings, wisps, haze, bursts, and the summoning set
   (smoke gathering on a spot, a swirl, and the burst a monster forms out
-  of; its file tells a game how to fade the monster in). Smoke can be
+  of; the ground fog and the column a monster rises out of; the smoke
+  ring and the portal it becomes, which a monster walks out of; their
+  files tell a game how to fade the monster in). Smoke can be
   **tinted**.
 - Vape spells: the smoke magic a vape wand casts.
 - Status: looping status effects.
