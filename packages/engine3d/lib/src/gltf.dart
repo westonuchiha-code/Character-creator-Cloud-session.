@@ -230,6 +230,11 @@ class _Gltf {
       if (t['source'] != null) {
         mat.texture = await _image(_int(t['source']));
       }
+      // (A nearest sampler: pixel art, drawn texel for texel.)
+      if (t['sampler'] != null) {
+        final s = _map(_list(j['samplers'])[_int(t['sampler'])]);
+        if (s['magFilter'] == 9728) mat.crisp = true;
+      }
     }
     return _materials[i] = mat;
   }

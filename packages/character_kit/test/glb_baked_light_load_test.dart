@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('baked light read back from a character .glb', () async {
+  test('baked light and pixel filtering read back from a character .glb', () async {
     final model = FacetModel.build(junoDesign.toSpec(), FacetLook.ps1);
     final glb = exportFacetGlb(model, faces: false);
     final loaded = await loadGltfModel(glb, name: 'Juno');
@@ -22,6 +22,12 @@ void main() {
         }
       });
       expect(got, isNotNull, reason: part);
+      // (A PS1-look page is pixel art: its sampler says nearest.)
+      Node? holder;
+      loaded.node.visit(Matrix4.identity(), (n, _) {
+        if (identical(n.mesh, got)) holder = n;
+      });
+      expect(holder!.material!.crisp, isTrue, reason: '$part: nearest');
       final cols = got!.colors;
       expect(cols, isNotNull, reason: '$part: COLOR_0 read');
       expect(cols!.length, want.length, reason: part);
