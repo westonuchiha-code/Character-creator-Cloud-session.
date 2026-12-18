@@ -17,6 +17,7 @@ import '../pad_core.dart' show PadScope;
 import '../text_entry.dart';
 import '../theme.dart';
 import 'game_pack.dart';
+import 'pack_extras.dart';
 
 /// Opens the Game pack page; files are made in [look] (the look set now).
 Future<void> openGamePack(
@@ -83,6 +84,10 @@ class GamePackPageState extends State<GamePackPage> {
   Map<String, List<AssetInfo>>? things;
   Object? _error;
   final picked = <String>{};
+
+  /// Also: every effect and emote of the library; a portrait set for
+  /// each character packed.
+  bool withEffects = false, withPortraits = false;
   String name = 'Game pack';
   (int, int)? _progress;
   String? _done;
@@ -150,7 +155,7 @@ class GamePackPageState extends State<GamePackPage> {
   /// Writes the pack: each picked thing's files, then the list file.
   Future<void> make() async {
     final all = things;
-    if (busy || all == null || picked.isEmpty) return;
+    if (busy || all == null || (picked.isEmpty && !withEffects)) return;
     setState(() {
       _progress = (0, picked.length);
       _done = null;
@@ -178,6 +183,12 @@ class GamePackPageState extends State<GamePackPage> {
         name: name,
         things: sources,
         equipSets: sets,
+        effects: withEffects
+            ? [for (final (n, _) in allPackEffects()) n]
+            : const [],
+        portraits: withPortraits
+            ? (c) => packPortraitsOf(c.design, widget.look)
+            : null,
         look: widget.look,
         onProgress: (d, n) {
           if (mounted) setState(() => _progress = (d, n));
@@ -227,7 +238,7 @@ class GamePackPageState extends State<GamePackPage> {
         Padding(
           padding: const EdgeInsets.all(8),
           child: FilledButton.icon(
-            onPressed: busy || picked.isEmpty ? null : make,
+            onPressed: busy || (picked.isEmpty && !withEffects) ? null : make,
             icon: const Icon(Icons.inventory_2_outlined),
             label: Text(
               p == null ? 'Make game pack' : 'Packing ${p.$1 + 1} of ${p.$2}…',
@@ -287,6 +298,22 @@ class GamePackPageState extends State<GamePackPage> {
     final all = things!;
     final characters = all['character']!;
     return [
+      // Beside the designs: what no Locker design holds, and the pictures.
+      CheckboxListTile(
+        key: const ValueKey('pack effects'),
+        dense: true,
+        value: withEffects,
+        onChanged: busy ? null : (v) => setState(() => withEffects = v!),
+        title: const Text('Every effect and emote (flipbook sheets)'),
+      ),
+      if (characters.isNotEmpty)
+        CheckboxListTile(
+          key: const ValueKey('pack portraits'),
+          dense: true,
+          value: withPortraits,
+          onChanged: busy ? null : (v) => setState(() => withPortraits = v!),
+          title: const Text('Portraits of each character packed'),
+        ),
       for (final (kind, label, _) in packKinds)
         if (all[kind]!.isNotEmpty) ...[
           Padding(

@@ -19,6 +19,8 @@ import '../exports.dart';
 import '../items/item_controller.dart' show itemFromBytes;
 import '../items/item_render.dart' show buildItemJob;
 import '../library.dart' show characterFromBytes;
+import '../monsters/monster_controller.dart' show monsterFromBytes;
+import '../monsters/monster_render.dart' show monsterGlbJob;
 import '../render.dart' show facetGlbJob, gearGlbJob;
 import '../rides/ride_controller.dart' show rideFromBytes;
 import '../rides/ride_render.dart' show rideGlbJob;
@@ -27,6 +29,7 @@ import '../vehicles/vehicle_controller.dart' show vehicleFromBytes;
 import '../vehicles/vehicle_render.dart' show buildVehicleJob;
 import '../weapons/weapon_controller.dart' show weaponFromBytes;
 import 'equip_set.dart';
+import 'pack_extras.dart';
 
 /// The list file at the top of every pack.
 const packListFile = 'pack.json';
@@ -41,6 +44,7 @@ const packKinds = <(String kind, String label, String folder)>[
   ('item', 'Items', 'items'),
   ('vehicle', 'Vehicles', 'vehicles'),
   ('car', 'Cars', 'cars'),
+  ('monster', 'Monsters', 'monsters'),
 ];
 
 /// The pack's kind of [info], a design the creators saved to the Locker
@@ -69,9 +73,15 @@ const _sidecarNames = {
 /// as the Locker keeps it, and the look's index.
 typedef PackJob = (String kind, Uint8List design, int look);
 
-/// One thing's files: its .glb and its sidecars by the suffix that
-/// replaces `.glb` (`.clips.json`, `.item.json`, `.vehicle.json`).
-typedef PackFiles = ({Uint8List glb, Map<String, Uint8List> sidecars});
+/// One thing's files: its .glb, its sidecars by the suffix that
+/// replaces `.glb` (`.clips.json`, `.item.json`, `.vehicle.json`) and
+/// the files written beside it (a character's props and carried
+/// weapons: pack_extras.dart).
+typedef PackFiles = ({
+  Uint8List glb,
+  Map<String, Uint8List> sidecars,
+  List<PackCompanion> companions,
+});
 
 /// Builds one thing's game files as its creator's Export menu does
 /// (render.dart and each creator's `*_render.dart`), run in the
@@ -86,37 +96,51 @@ PackFiles packThingJob(PackJob job) {
       return (
         glb: glb,
         sidecars: {clipsSidecarSuffix: ?glbClipsSidecarBytes(glb)},
+        companions: characterCompanions(bytes, look),
       );
     case 'weapon':
       final glb = gearGlbJob((weaponFromBytes(bytes).toJson(), look));
       if (glb == null) throw const FormatException('Not a weapon it knows');
-      return (glb: glb, sidecars: const {});
+      return (glb: glb, sidecars: const {}, companions: const []);
     case 'ride':
       return (
         glb: rideGlbJob((rideFromBytes(bytes).toJson(), look)),
         sidecars: const {},
+        companions: const [],
       );
     case 'room':
       return (
         glb: roomGlbJob((roomFromBytes(bytes).toJson(), look)),
         sidecars: const {},
+        companions: const [],
       );
     case 'item':
       final m = buildItemJob((itemFromBytes(bytes).toJson(), look));
       return (
         glb: exportItemGlb(m),
         sidecars: {'.item.json': utf8.encode(itemSidecar(m))},
+        companions: const [],
       );
     case 'vehicle':
       final m = buildVehicleJob((vehicleFromBytes(bytes).toJson(), look));
       return (
         glb: exportVehicleGlb(m),
         sidecars: {'.vehicle.json': utf8.encode(vehicleSidecar(m))},
+        companions: const [],
       );
     case 'car':
       return (
         glb: carGlbJob((carFromBytes(bytes).toJson(), look)),
         sidecars: const {},
+        companions: const [],
+      );
+    case 'monster':
+      final d = monsterFromBytes(bytes);
+      if (d == null) throw const FormatException('Not a monster it knows');
+      return (
+        glb: monsterGlbJob((d.toJson(), look)),
+        sidecars: const {},
+        companions: const [],
       );
   }
   throw FormatException('A pack does not take "$kind"');
@@ -175,14 +199,28 @@ Future<String> _freeFolder(LockerFs fs, String parent, String name) async {
   return parent.isEmpty ? n : '$parent/$n';
 }
 
-/// The pack's folder for equip sets.
+/// The pack's folders for equip sets, effects and portraits.
 const packEquipFolder = 'equip';
+const packEffectsFolder = 'effects';
+const packPortraitsFolder = 'portraits';
+
+/// Draws a character's portraits: PNGs by emotion id (null: none made).
+typedef PackPortraits = Future<Map<String, Uint8List>> Function(
+  PackSource character,
+);
+
+/// Builds one effect's files from its name (the background job).
+typedef PackEffectBuilder = Future<PackEffect> Function(String name);
 
 /// Writes [things] into a new folder named [name] under [parent] of
 /// [fs]: each thing's .glb and sidecars in its kind's folder, then each
 /// of [equipSets] (characters: an equip set each, with the clothes of
 /// every character in [things] as its outfits: equip_set.dart) in
-/// `equip/<name> equip/`, then the list file. [onProgress] hears each
+/// `equip/<name> equip/`, then each of [effects] (library effect and
+/// emote names: its flipbook sheet and description in `effects/`), then
+/// the list file. Each character also gets its held props and carried
+/// weapons as .glbs beside it, and, if [portraits] is given, its
+/// portraits in `portraits/<name>/`. [onProgress] hears each
 /// thing as it starts (done, of all).
 Future<PackResult> writeGamePack(
   LockerFs fs, {
@@ -191,6 +229,9 @@ Future<PackResult> writeGamePack(
   required List<PackSource> things,
   required FacetLook look,
   List<PackSource> equipSets = const [],
+  List<String> effects = const [],
+  PackPortraits? portraits,
+  PackEffectBuilder buildEffect = packEffectInBackground,
   PackBuilder build = packInBackground,
   Future<Map<String, Uint8List>> Function(EquipSetJob job) buildEquip =
       equipSetInBackground,
@@ -210,7 +251,7 @@ Future<PackResult> writeGamePack(
     for (final (kind, _, _) in packKinds)
       ...things.where((t) => t.kind == kind),
   ];
-  final steps = order.length + equipSets.length;
+  final steps = order.length + equipSets.length + effects.length;
   for (final (i, t) in order.indexed) {
     onProgress?.call(i, steps);
     final dir = packKinds.firstWhere((k) => k.$1 == t.kind).$3;
@@ -240,6 +281,30 @@ Future<PackResult> writeGamePack(
         'bytes': e.value.length,
       };
     }
+    // Beside it: its props and carried weapons, and its portraits.
+    final props = <Map<String, Object?>>[], carried = <Map<String, Object?>>[];
+    for (final c in files.companions) {
+      final path = '$dir/$stem${c.suffix}';
+      await fs.write('$folder/$path', c.bytes);
+      (c.role == 'prop' ? props : carried).add({
+        if (c.slot != null) 'slot': c.slot,
+        'file': path,
+        'bytes': c.bytes.length,
+      });
+    }
+    final pics = <Map<String, Object?>>[];
+    String? picsError;
+    if (portraits != null && t.kind == 'character') {
+      try {
+        for (final e in (await portraits(t)).entries) {
+          final path = '$packPortraitsFolder/$stem/${e.key}.png';
+          await fs.write('$folder/$path', e.value);
+          pics.add({'emotion': e.key, 'file': path, 'bytes': e.value.length});
+        }
+      } catch (err) {
+        picsError = '$err';
+      }
+    }
     final json = _glbJson(files.glb);
     final extras = (json['extras'] as Map?)?.cast<String, Object?>() ?? {};
     listed.add({
@@ -252,6 +317,10 @@ Future<PackResult> writeGamePack(
       'file': glbPath,
       'bytes': files.glb.length,
       if (sidecars.isNotEmpty) 'sidecars': sidecars,
+      if (props.isNotEmpty) 'props': props,
+      if (carried.isNotEmpty) 'carried': carried,
+      if (pics.isNotEmpty) 'portraits': pics,
+      'portraitsError': ?picsError,
     });
   }
   // Equip sets: each picked character's, its outfits every character
@@ -307,6 +376,31 @@ Future<PackResult> writeGamePack(
       'body': '$dir/${(index['body']! as Map)['file']}',
       'items': (index['items']! as List).length,
       'files': {for (final f in files.entries) '$dir/${f.key}': f.value.length},
+    });
+  }
+  // Effects: the flipbook sheet and its description each.
+  for (final (i, name) in effects.indexed) {
+    onProgress?.call(order.length + equipSets.length + i, steps);
+    final PackEffect fx;
+    try {
+      fx = await buildEffect(name);
+    } catch (err) {
+      failed.add('$name (effect)');
+      listed.add({'name': name, 'kind': 'effect', 'error': '$err'});
+      continue;
+    }
+    final png = '$packEffectsFolder/$name.png';
+    final json = '$packEffectsFolder/$name.vfx.json';
+    await fs.write('$folder/$png', fx.png);
+    await fs.write('$folder/$json', fx.json);
+    listed.add({
+      'name': name,
+      'kind': 'effect',
+      'file': png,
+      'bytes': fx.png.length,
+      'sidecars': {
+        'vfx': {'file': json, 'bytes': fx.json.length},
+      },
     });
   }
   onProgress?.call(steps, steps);

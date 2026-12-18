@@ -13,9 +13,12 @@ import 'package:character_creator/src/cars/car_render.dart';
 import 'package:character_creator/src/game_pack/equip_set.dart';
 import 'package:character_creator/src/game_pack/game_pack.dart';
 import 'package:character_creator/src/game_pack/game_pack_page.dart';
+import 'package:character_creator/src/game_pack/pack_extras.dart';
+import 'package:character_creator/src/monsters/monster_controller.dart';
 import 'package:character_creator/src/items/item_controller.dart';
 import 'package:character_creator/src/items/item_render.dart';
 import 'package:character_creator/src/library.dart';
+import 'package:character_creator/src/monsters/monster_render.dart';
 import 'package:character_creator/src/render.dart';
 import 'package:character_creator/src/rides/ride_controller.dart';
 import 'package:character_creator/src/rides/ride_render.dart';
@@ -30,7 +33,9 @@ import 'package:flutter/foundation.dart' show mergeSort;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:item_kit/item_kit.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:monster_kit/monster_kit.dart';
 import 'package:ride_kit/ride_kit.dart';
+import 'package:vfx_kit/vfx_kit.dart' show emoteGlyphs, vfxLibrary;
 import 'package:room_kit/room_kit.dart' hide glbJson;
 import 'package:vehicle_kit/vehicle_kit.dart';
 
@@ -182,6 +187,11 @@ void main() {
       for (final s in ((t['sidecars'] as Map?) ?? const {}).values) {
         listed[(s as Map)['file'] as String] = s['bytes'] as int;
       }
+      for (final k in ['props', 'carried', 'portraits']) {
+        for (final s in ((t[k] as List?) ?? const []).cast<Map>()) {
+          listed[s['file'] as String] = s['bytes'] as int;
+        }
+      }
     }
     expect(onDisk, listed);
 
@@ -292,6 +302,11 @@ void main() {
       for (final e in ((t['files'] as Map?) ?? const {}).entries) {
         listed[e.key as String] = e.value as int;
       }
+      for (final k in ['props', 'carried', 'portraits']) {
+        for (final s in ((t[k] as List?) ?? const []).cast<Map>()) {
+          listed[s['file'] as String] = s['bytes'] as int;
+        }
+      }
     }
     expect(onDisk, listed);
     // Its outfits: Juno's own, then Kei's; the body has the game's moves.
@@ -308,6 +323,96 @@ void main() {
     final glb = File('${root.path}/${set['body']}').readAsBytesSync();
     await loadGltfModel(Uint8List.fromList(glb), name: 'body');
   }, timeout: const Timeout(Duration(minutes: 10)));
+
+  test('a pack carries monsters, effects, portraits, props and carried '
+      'weapons', () async {
+    final tmp = await Directory.systemTemp.createTemp('game_pack');
+    addTearDown(() => tmp.delete(recursive: true));
+    const look = FacetLook.ps1;
+    final sword = WeaponDesign(weaponTypesOf(WeaponKind.sword).first.id);
+    final shield = WeaponDesign(weaponTypesOf(WeaponKind.shield).first.id);
+    final armed = junoDesign
+        .withWeapon(WeaponCarry.rightHand, sword)
+        .withWeapon(WeaponCarry.leftForearm, shield);
+    final hero = characterBytes(armed);
+    final monster = MonsterKit.types.values.first.presets.first;
+    final effects = ['emote_${emoteGlyphs.keys.first}', vfxLibrary.first.name];
+    final r = await writeGamePack(
+      IoLockerFs(tmp),
+      parent: '',
+      name: 'Extras',
+      things: [
+        (name: 'Hero', kind: 'character', design: Uint8List.fromList(hero)),
+        (
+          name: 'Beast',
+          kind: 'monster',
+          design: Uint8List.fromList(monsterBytes(monster)),
+        ),
+      ],
+      effects: effects,
+      portraits: (c) async => {
+        'happy': Uint8List.fromList([1, 2, 3]),
+      },
+      look: look,
+      build: (j) async => packThingJob(j),
+      buildEffect: (n) async => packEffectJob(n),
+    );
+    expect(r.failed, isEmpty);
+    expect(r.packed, 4);
+    final root = '${tmp.path}/Extras';
+    final list =
+        jsonDecode(File('$root/$packListFile').readAsStringSync()) as Map;
+    final things = (list['things'] as List).cast<Map>();
+    Uint8List read(String f) => File('$root/$f').readAsBytesSync();
+
+    // The monster: the monster creator's own .glb.
+    final beast = things.firstWhere((t) => t['kind'] == 'monster');
+    expect(beast['file'], 'monsters/Beast.glb');
+    expect(
+      read(beast['file'] as String),
+      monsterGlbJob((monster.toJson(), look.index)),
+    );
+
+    // The character: its props and the weapons it carries, beside it.
+    final hero0 = things.firstWhere((t) => t['kind'] == 'character');
+    final props = (hero0['props'] as List).cast<Map>();
+    final want = facetPropsJob((armed.toJson(), false));
+    expect(props, isNotEmpty);
+    expect(props.length, want.length);
+    for (final (i, (suffix, bytes)) in want.indexed) {
+      expect(props[i]['file'], 'characters/Hero$suffix');
+      expect(read(props[i]['file'] as String), bytes);
+    }
+    final carried = (hero0['carried'] as List).cast<Map>();
+    expect([for (final c in carried) c['slot']], ['rightHand', 'leftArm']);
+    expect(
+      read(carried[0]['file'] as String),
+      gearGlbJob((sword.toJson(), look.index)),
+    );
+    expect(
+      read(carried[1]['file'] as String),
+      gearGlbJob((shield.toJson(), look.index)),
+    );
+    for (final c in carried) {
+      final g = await loadGltfModel(read(c['file'] as String), name: '$c');
+      expect(g.node, isNotNull);
+    }
+    // Its portraits.
+    final pics = (hero0['portraits'] as List).cast<Map>();
+    expect(pics.single['file'], 'portraits/Hero/happy.png');
+    expect(read('portraits/Hero/happy.png'), [1, 2, 3]);
+
+    // The effects: sheet and description each.
+    final fx = things.where((t) => t['kind'] == 'effect').toList();
+    expect([for (final f in fx) f['name']], effects);
+    for (final f in fx) {
+      final side = (f['sidecars'] as Map)['vfx'] as Map;
+      final json = jsonDecode(utf8.decode(read(side['file'] as String))) as Map;
+      expect(json['format'], 'vfx-flipbook/1');
+      expect(json['frameCount'], greaterThan(0));
+      expect(read(f['file'] as String).sublist(1, 4), [0x50, 0x4E, 0x47]);
+    }
+  }, timeout: const Timeout(Duration(minutes: 5)));
 
   test('a design that will not build is listed as not made', () async {
     final tmp = await Directory.systemTemp.createTemp('game_pack');
