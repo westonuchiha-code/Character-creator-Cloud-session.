@@ -12,7 +12,7 @@ import 'dart:typed_data';
 import 'package:character_kit/facet.dart'
     show ExportBox, argbToPng, turnNoseXToZ, turnNoseXToZList;
 
-import 'package:engine3d/engine3d.dart' show Vector3;
+import 'package:engine3d/engine3d.dart' show Vector3, renderLookJson;
 
 import 'model.dart';
 
@@ -226,6 +226,7 @@ Uint8List exportRideGlb(RideModel m) {
         'ride': [m.pageSize, m.pageSize],
       },
       'textureFilter': nearest ? 'nearest' : 'linear',
+      'render': renderLookJson(nearest: nearest),
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
       'wheelRadius': _round(m.wheelRadius),
       // Where a rider's soles go (a rider stands across it, facing -X).

@@ -51,6 +51,8 @@ void main() {
           (jsonDecode(utf8.decode(glb.sublist(20, 20 + len))) as Map)['extras']
               as Map;
       expect(extras['stance'], a.stance);
+      // (the look's numbers, so a game can match them)
+      expect((extras['render'] as Map?)?['textureFilter'], isNotNull);
       final zones = extras['footZones'] as Map;
       // [outer (the bolts), inner], turned as every point in the file.
       expect((zones['front'] as List).first, extras['frontFoot']);
