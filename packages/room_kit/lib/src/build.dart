@@ -244,6 +244,20 @@ class RoomModel {
   final Map<String, (RoomFinish, Uint32List)> textures;
   final List<RoomLight> lights;
   final Map<String, ItemModel> items;
+
+  /// Object [id]'s node (`obj_<id>`; its extras are those of its node in
+  /// the .glb), or null.
+  RoomPart? objectPart(String id) {
+    RoomPart? find(RoomPart p) {
+      if (p.name == 'obj_$id') return p;
+      for (final c in p.children) {
+        if (find(c) case final f?) return f;
+      }
+      return null;
+    }
+
+    return find(root);
+  }
 }
 
 /// Whether the wall [w] is between a camera looking along [forward] and
@@ -257,11 +271,15 @@ bool wallFacesCamera(RoomWall w, Vector3 forward) {
 
 /// Builds [d] ([cutaway]: the camera's forward; the walls on its side are
 /// stubs and the ceiling is left off. Null: every wall whole). Its Item
-/// Creator items are built in [look] (their pages' size).
+/// Creator items are built in [look] (their pages' size). [allLooks]:
+/// every object with more than one look carries all of them, each look's
+/// own parts under a node `<id>_look_<n>` (the ones it does not show
+/// hidden: [RoomView.setLook] switches them), as its .glb has them.
 RoomModel buildRoomModel(
   RoomDesign d, {
   Vector3? cutaway,
   FacetLook look = FacetLook.ps1,
+  bool allLooks = false,
 }) {
   final floor = _groundOr(d, d.floor);
   final walls = roomFinish(d.walls, FinishUse.walls);
@@ -355,7 +373,9 @@ RoomModel buildRoomModel(
     if (isItemType(o.type) && item == null) continue;
     if (item != null) items[o.id] = item;
     final part =
-        (item != null ? roomItemPart(o, t, item) : _object(t, o, doors: doors))
+        (item != null
+              ? roomItemPart(o, t, item)
+              : _object(t, o, doors: doors, allLooks: allLooks))
           ..position.setValues(x, y, z)
           ..rotation.setFrom(rot);
     final wall = t.mount == RoomMount.wall
@@ -1404,6 +1424,60 @@ RoomPart _openingPart(
   );
 }
 
+/// How many looks objects of type [t] have: the original, the swap
+/// ([RoomTags.swap]) and its more looks ([RoomTags.looks]).
+int lookCount(RoomObjectType t) =>
+    t.tags.swap == null ? 1 : 2 + (t.tags.looks?.length ?? 0);
+
+/// The flags that show look [l] ([lookIndex] the other way round).
+Map<String, Object?> lookFlags(int l) => {
+  'alt': l == 1,
+  'look': l < 2 ? 0 : l - 1,
+};
+
+/// What an object's state changes in how it looks, for its node's
+/// extras (`switch`): its looks (each with the flags that show it, and
+/// the one shown now), the states it glows in, opens in and runs in.
+/// Null: nothing.
+Map<String, Object?>? _switches(
+  String id,
+  RoomObjectType t,
+  ShapeKit k,
+  int current,
+  List<String> glowIn,
+) {
+  final looks = lookCount(t);
+  final glows = k.parts.any((p) => p.group == 'glow' || p.lit);
+  final opens = t.tags.container != null && k.moving.isNotEmpty;
+  final runs = t.tags.states.contains('running');
+  if (looks < 2 && !glows && !opens && !runs) return null;
+  return {
+    if (looks > 1) ...{
+      'looks': [
+        for (var l = 0; l < looks; l++)
+          {
+            'look': l,
+            'name': l == 0
+                ? 'original'
+                : l == 1
+                ? t.tags.swap
+                : t.tags.looks![l - 2],
+            'flags': lookFlags(l),
+            'node': '${id}_look_$l',
+          },
+      ],
+      'lookNow': current,
+    },
+    if (glows) 'glowIn': glowIn,
+    if (opens)
+      'openIn': [
+        for (final v in t.tags.states)
+          if (PlacedObject.opens(v)) v,
+      ],
+    if (runs) 'runningIn': const ['running'],
+  };
+}
+
 /// [k] with only the parts in look [look] ([ShapePart.inLooks]).
 ShapeKit _inLook(ShapeKit k, int look) {
   bool shown(ShapePart p) => p.inLooks?.contains(look) ?? true;
@@ -1424,12 +1498,19 @@ RoomPart _object(
   RoomObjectType t,
   PlacedObject o, {
   Set<String> doors = const {},
+  bool allLooks = false,
 }) {
   // (Painted in its colourway: the same blocks, other colours and maybe
   // a photo material.)
   // (Only the parts in the look it shows: a plate's topping, a pan's
-  // contents.)
-  final k = _inLook(colouredShape(t, o.colourway), lookIndex(o.state));
+  // contents. [allLooks]: every look's, those that differ by look in
+  // nodes of their own.)
+  final looks = lookCount(t);
+  final current = lookIndex(o.state);
+  final every = allLooks && looks > 1;
+  final k = every
+      ? colouredShape(t, o.colourway)
+      : _inLook(colouredShape(t, o.colourway), current);
   final on = o.flag('on');
   final groups = <String, List<ShapePart>>{};
   for (final p in k.parts) {
@@ -1477,12 +1558,27 @@ RoomPart _object(
   }();
   bool still(String g) => move(g).isIdentity();
 
-  // The blocks as group [g] sees them (in its own, unmoved space).
-  List<ShapePart> cullFor(String g) {
+  // Whether part [p] is in look [l].
+  bool inLook(ShapePart p, int l) => p.inLooks?.contains(l) ?? true;
+  // Whether it is in every look.
+  bool always(ShapePart p) =>
+      p.inLooks == null ||
+      [for (var l = 0; l < looks; l++) l].every((l) => p.inLooks!.contains(l));
+
+  // The blocks as group [g] sees them (in its own, unmoved space): those
+  // in look [l], or (null) those in every look (only what is always
+  // there cuts into what is always there).
+  List<ShapePart> cullFor(String g, [int? l]) {
     final back = Matrix4.inverted(move(g));
     final gStill = still(g);
+    final keep = !every
+        ? k.parts
+        : [
+            for (final q in k.parts)
+              if (l == null ? always(q) : inLook(q, l)) q,
+          ];
     return [
-      for (final q in k.parts)
+      for (final q in keep)
         if (q.group == g || (gStill && still(q.group)))
           q
         else
@@ -1509,17 +1605,98 @@ RoomPart _object(
     return alt && p.altTex != null ? p.altTex : p.tex;
   }
 
-  Map<String?, List<ShapePart>> byTex(List<ShapePart> ps) {
+  // (Its texture in look [l]: the one it shows now as [texOf] has it.)
+  String? texIn(ShapePart p, int l) {
+    if (l == current) return texOf(p);
+    if (l >= 2) {
+      final ls = p.lookTex;
+      return ls != null && l - 1 <= ls.length ? ls[l - 2] : p.tex;
+    }
+    return l == 1 ? p.altTex ?? p.tex : p.tex;
+  }
+
+  // Whether part [p] looks different from one look to another (it comes
+  // and goes, or its picture changes).
+  bool varies(ShapePart p) {
+    if (!every) return false;
+    if (!always(p)) return true;
+    if (p.map == null) return false;
+    final t0 = texIn(p, 0);
+    for (var l = 1; l < looks; l++) {
+      if (texIn(p, l) != t0) return true;
+    }
+    return false;
+  }
+
+  Map<String?, List<ShapePart>> byTex(List<ShapePart> ps, [int? l]) {
     final out = <String?, List<ShapePart>>{};
     for (final p in ps) {
-      (out[p.map == null ? null : texOf(p)] ??= []).add(p);
+      (out[p.map == null ? null : (l == null ? texOf(p) : texIn(p, l))] ??= [])
+          .add(p);
     }
     return out;
   }
 
+  // The states it glows in (a light: `on`; a TV `static` too; a ride
+  // `running`).
+  final glowIn = [
+    for (final v in t.tags.states)
+      if (PlacedObject.glows(v)) v,
+  ];
   String glowMaterial(String? tex, [bool lit = true]) => tex == null
       ? (on && lit ? 'glow' : 'dim')
       : '${on && lit ? 'glow' : 'dim'}:$tex';
+  // (A glow part's switch: the states it glows in, its material lit and
+  // dark. A ride's bulb: also lit by its pattern while running.)
+  Map<String, Object?> glowExtras(String? tex) => {
+    'glow': true,
+    'glowIn': glowIn,
+    'materials': {
+      'on': tex == null ? 'glow' : 'glow:$tex',
+      'off': tex == null ? 'dim' : 'dim:$tex',
+    },
+  };
+
+  // The nodes of [ps] (group [g]): those the same in every look as
+  // [make] makes them; the rest in a node per look, `<id>_look_<n>`
+  // (hidden while it is not the look shown).
+  List<RoomPart> byLook(
+    List<ShapePart> ps,
+    String g,
+    RoomPart Function(String? tex, List<ShapePart> ps, List<ShapePart> cull)
+    make,
+  ) {
+    final same = [
+      for (final p in ps)
+        if (!varies(p)) p,
+    ];
+    final out = [
+      for (final e in byTex(same).entries) make(e.key, e.value, cullFor(g)),
+    ];
+    if (!every) return out;
+    for (var l = 0; l < looks; l++) {
+      final mine = [
+        for (final p in ps)
+          if (varies(p) && inLook(p, l)) p,
+      ];
+      if (mine.isEmpty) continue;
+      out.add(
+        RoomPart(
+          '${o.id}_look_$l',
+          children: [
+            for (final e in byTex(mine, l).entries)
+              make(e.key, e.value, cullFor(g, l)),
+          ],
+          extras: {
+            'look': l,
+            'shownWhen': lookFlags(l),
+            if (l != current) 'visible': false,
+          },
+        ),
+      );
+    }
+    return out;
+  }
 
   final body = groups.remove('body');
   if (body != null) {
@@ -1530,41 +1707,48 @@ RoomPart _object(
     ];
     body.removeWhere((p) => p.lit);
     if (lit.isNotEmpty) (groups['glow'] ??= []).addAll(lit);
-    for (final e in byTex(body).entries) {
-      children.add(
-        RoomPart(
-          e.key == null ? '${o.id}_body' : '${o.id}_body_${e.key}',
-          mesh: _merge(e.value, all: k.parts, cull: cullFor('body')),
-          material: e.key == null ? 'objects' : 'tex:${e.key}',
+    children.addAll(
+      byLook(
+        body,
+        'body',
+        (tex, ps, cull) => RoomPart(
+          tex == null ? '${o.id}_body' : '${o.id}_body_$tex',
+          mesh: _merge(ps, all: k.parts, cull: cull),
+          material: tex == null ? 'objects' : 'tex:$tex',
           layer: t.cover ? -1 : 0,
         ),
-      );
-    }
+      ),
+    );
   }
   final glow = groups.remove('glow');
   if (glow != null) {
-    for (final e in byTex(glow).entries) {
-      children.add(
-        RoomPart(
+    children.addAll(
+      byLook(
+        glow,
+        'glow',
+        (tex, ps, cull) => RoomPart(
           '${o.id}_glow',
-          mesh: _merge(e.value, all: k.parts, cull: cullFor('glow')),
+          mesh: _merge(ps, all: k.parts, cull: cull),
           // ('dim': lit and darker; a switch swaps the material only.)
-          material: e.key == null
-              ? (on ? 'glow' : 'dim')
-              : '${on ? 'glow' : 'dim'}:${e.key}',
+          material: glowMaterial(tex),
+          extras: glowExtras(tex),
         ),
-      );
-    }
+      ),
+    );
   }
   // Clear plastic (a blister pack's bubble): a see-through node of its
   // own.
   final clear = groups.remove('clear');
   if (clear != null) {
-    children.add(
-      RoomPart(
-        '${o.id}_clear',
-        mesh: _merge(clear, all: k.parts, cull: cullFor('clear')),
-        material: 'clear',
+    children.addAll(
+      byLook(
+        clear,
+        'clear',
+        (tex, ps, cull) => RoomPart(
+          '${o.id}_clear',
+          mesh: _merge(ps, all: k.parts, cull: cull),
+          material: 'clear',
+        ),
       ),
     );
   }
@@ -1601,29 +1785,38 @@ RoomPart _object(
                 m.info['bulb']! as int,
                 time,
               );
+    // (Its plain blocks are its own mesh; those that differ by look go
+    // in their look's node, `<id>_<g>_plain`.)
     final plain = [
       for (final p in ps)
-        if (!p.lit && p.map == null) p,
+        if (!p.lit && p.map == null && !varies(p)) p,
     ];
     final kids = <RoomPart>[
-      for (final e in byTex([
-        for (final p in ps)
-          if (!p.lit && p.map != null) p,
-      ]).entries)
-        RoomPart(
-          '${o.id}_${g}_${e.key}',
-          mesh: _merge(e.value, offset: -pivot, all: k.parts, cull: cull),
-          material: 'tex:${e.key}',
+      ...byLook(
+        [
+          for (final p in ps)
+            if (!p.lit && (p.map != null || varies(p))) p,
+        ],
+        g,
+        (tex, ps, cull) => RoomPart(
+          tex == null ? '${o.id}_${g}_plain' : '${o.id}_${g}_$tex',
+          mesh: _merge(ps, offset: -pivot, all: k.parts, cull: cull),
+          material: tex == null ? 'objects' : 'tex:$tex',
         ),
-      for (final e in byTex([
-        for (final p in ps)
-          if (p.lit) p,
-      ]).entries)
-        RoomPart(
+      ),
+      ...byLook(
+        [
+          for (final p in ps)
+            if (p.lit) p,
+        ],
+        g,
+        (tex, ps, cull) => RoomPart(
           '${o.id}_glow',
-          mesh: _merge(e.value, offset: -pivot, all: k.parts, cull: cull),
-          material: glowMaterial(e.key, bulbLit),
+          mesh: _merge(ps, offset: -pivot, all: k.parts, cull: cull),
+          material: glowMaterial(tex, bulbLit),
+          extras: glowExtras(tex),
         ),
+      ),
       for (final c in k.moving.keys)
         if (k.moving[c]!.parent == g) moving(c),
     ];
@@ -1677,6 +1870,7 @@ RoomPart _object(
       if (o.value != null) 'state': o.value,
       if (t.tags.states.isNotEmpty) 'states': t.tags.states,
       'flags': o.state,
+      'switch': ?_switches(o.id, t, k, current, glowIn),
       if (o.links.isNotEmpty)
         'links': [
           for (final l in o.links)
@@ -2133,17 +2327,36 @@ class RoomView {
   }
 
   /// Switches object [id]'s light: its glow, and its point light (no
-  /// rebuild). False: it has no light.
+  /// rebuild). False: it has neither (a switch's lamp glows without a
+  /// point light).
   bool setLight(String id, bool on) {
     final i = model.lights.indexWhere((l) => l.objectId == id);
-    if (i < 0) return false;
-    lights[i].intensity = on ? lightIntensity : 0;
-    for (final n in _named['${id}_glow'] ?? const <Node>[]) {
+    final glows = _named['${id}_glow'];
+    if (i < 0 && glows == null) return false;
+    if (i >= 0) lights[i].intensity = on ? lightIntensity : 0;
+    for (final n in glows ?? const <Node>[]) {
       final name = n.material?.name ?? '';
       final tex = name.contains(':') ? name.split(':').last : null;
       n.material = tex == null
           ? (on ? _glow : _dim)
           : texturedSurface('${on ? 'glow' : 'dim'}:$tex') ?? n.material;
+    }
+    return true;
+  }
+
+  /// Shows look [look] of object [id] ([lookIndex]: 0 the original, 1
+  /// the swap, 2... the more looks), as the flags [lookFlags] gives
+  /// show it: its `<id>_look_<n>` nodes, in a room built with every look
+  /// ([buildRoomModel]'s `allLooks`, as its .glb has them). False: it
+  /// has no such look.
+  bool setLook(String id, int look) {
+    final o = model.design.object(id);
+    final t = o == null ? null : roomObjectType(o.type);
+    if (t == null || look < 0 || look >= lookCount(t)) return false;
+    for (var l = 0; l < lookCount(t); l++) {
+      for (final n in _named['${id}_look_$l'] ?? const <Node>[]) {
+        n.visible = l == look;
+      }
     }
     return true;
   }
@@ -2372,7 +2585,8 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
                 surfaces['objects'],
       position: p.position.clone(),
       rotation: Quaternion.copy(p.rotation),
-      visible: p.visible,
+      // (A look it does not show now: hidden, [RoomView.setLook].)
+      visible: p.visible && p.extras['visible'] != false,
       layer: p.layer,
       sortGroup: roomSortGroupOf(p.layer),
       sortSlack: roomSortSlack,
