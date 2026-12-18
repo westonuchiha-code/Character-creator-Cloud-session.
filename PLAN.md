@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-18: Owner: add the known failing tests/bugs to the fix list; added "Known bugs to fix" to docs/export_gaps.md.
 - 2026-12-18: 6114a00: engine3d glTF loader now draws BLEND (glass/clear) see-through, car export writes extras.clear; Retro Coupe rear bay raised so the engine shows. Pre-existing car_kit failures (since before df19dbf): engine_picture_test (Kei Truck) and engine_test (Hot Hatch bay under shut bonnet), not looked into.
 - 2026-12-18: Coast Road v5 sent (from 760998b): skirt no longer through the car floor. Car agent still on the orange windscreen + row 8 bay.
 - 2026-12-18: Export gap 1 done (e8bd1e0): every clip baked on the stage's own skins (facetPartSkin), right-hand gear in the export rig; export_clips_match_test 17/17. Step 3a started (Opus): cloth bones + linked solver, stage and export share it, covers export gap 2 (knee/hip bend) and the shirt tail; design note to docs/cloth_design.md.

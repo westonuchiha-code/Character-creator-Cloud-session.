@@ -467,3 +467,12 @@ export format).
 - Cars can't be used in Clip Studio recipes; only the chase tool builds them (with gap 4).
 - The skirt drape falls through the car floor (drape floor fixed at y=0.003). Root fix: a settable drape floor that car seating sets to the cabin floor (in progress).
 - Engine: two flat ground layers lying on top of each other still speckle far off in the PS1 look (each mesh snaps to its own pixel grid). Open.
+
+## Known bugs to fix (owner: "make sure you add those things to the fix list", 2026-12-18)
+
+- car_kit engine_test: the Hot Hatch's engine bay shows through its shut bonnet (failing since before df19dbf).
+- car_kit engine_picture_test: the Kei Truck's engine picture shows under its shut engine cover (same).
+- character_creator wear_test: two colourway-list checks fail ("listed as looking like their first colourway", "Finish row only where it shows", which now also lists the steel armour).
+- character_kit neck_ankle_fit_test (stand collar) and character_creator export_standard_test time out under load (pass alone).
+- room_kit room_items_test: the mushroom fails "Off the floor".
+- waist_gap: the crop piece was never re-checked.
