@@ -26,7 +26,9 @@ import 'moves/moves_remix.dart'
         climbIds,
         fieldHands,
         fieldRoot,
-        fieldRootTurn;
+        fieldRootTurn,
+        rideExtras,
+        rideIds;
 import 'moves/moves_vape.dart' show cuePoint, vapeEvents, vapeTiming;
 import 'moves/rig.dart';
 
@@ -183,6 +185,8 @@ final Map<String, ClipUse> gameClips = {
   'sleep': _f('rest'),
   'lie': _f('rest'),
   'getUp': _f('rest'),
+  // ---- riding a board (moves_ride.dart: a clip set per stance class)
+  for (final id in rideIds) id: _f('ride'),
 };
 
 /// The clip name of move [moveId] posed for [loadout] (none: as carried).
@@ -463,6 +467,9 @@ FacetClip bakeGlbClip(
       if (rootKind == 'climb') 'rootClimb': _r(climbSpeed(feet, times)),
       // Climbing and ledges: the grip, and how the root goes.
       ...?climbExtras(id, clip, rig.hipsY),
+      // Riding a board: the stance class, where the soles stand on the
+      // deck (`rideFeet`), a push's speed, an ollie's deck track.
+      ...?rideExtras(clip, times),
       if (rootKind == 'ledge') ...{
         'rootOffset': [_r(hips[(n - 1) * 3]), _r(hips[(n - 1) * 3 + 2])],
         'rootRise': _r(hips[(n - 1) * 3 + 1] - rig.hipsY),
