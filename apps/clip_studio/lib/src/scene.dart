@@ -1254,44 +1254,58 @@ class SceneJob {
   }
 
   /// The set's solid triangles in the world (not the people, not
-  /// see-through glass, not the ground), as posed at [_trisAt].
+  /// see-through glass, not the ground), as posed at [_trisAt], with what
+  /// each belongs to (the top node under the scene's root: a figure's).
   List<Vector3> _tris = const [];
+  List<Node> _owners = const [];
   double? _trisAt;
 
   List<Vector3> _solidTriangles(double t) {
     if (_trisAt == t) return _tris;
     final out = <Vector3>[];
-    place.scene.root.visit(Matrix4.identity(), (n, w) {
-      final m = n.mesh;
-      // (Skinned meshes are people: their heads are kept clear apart.)
-      if (m == null || n.skin != null || n.layer < 0) return;
-      final parts = n.parts;
-      final pos = m.positions, idx = m.indices;
-      for (var tri = 0; tri < m.triangleCount; tri++) {
-        var surface = n.material;
-        if (parts != null) {
-          for (final (start, count, mat) in parts) {
-            if (tri >= start && tri < start + count) surface = mat;
+    final owners = <Node>[];
+    for (final top in place.scene.root.children) {
+      top.visit(Matrix4.identity(), (n, w) {
+        final m = n.mesh;
+        // (Skinned meshes are people: their heads are kept clear apart.)
+        if (m == null || n.skin != null || n.layer < 0) return;
+        final parts = n.parts;
+        final pos = m.positions, idx = m.indices;
+        for (var tri = 0; tri < m.triangleCount; tri++) {
+          var surface = n.material;
+          if (parts != null) {
+            for (final (start, count, mat) in parts) {
+              if (tri >= start && tri < start + count) surface = mat;
+            }
           }
+          if (surface?.clear != null) continue;
+          for (var k = 0; k < 3; k++) {
+            final v = idx[tri * 3 + k] * 3;
+            out.add(w.transformed3(Vector3(pos[v], pos[v + 1], pos[v + 2])));
+          }
+          owners.add(top);
         }
-        if (surface?.clear != null) continue;
-        for (var k = 0; k < 3; k++) {
-          final v = idx[tri * 3 + k] * 3;
-          out.add(w.transformed3(Vector3(pos[v], pos[v + 1], pos[v + 2])));
-        }
-      }
-    });
+      });
+    }
     _trisAt = t;
+    _owners = owners;
     return _tris = out;
   }
 
   /// Whether a camera at [eye] sees [target] (a face) at [t] past the
   /// set's solid triangles (a car's pillars, roof and doors, a room's
-  /// walls): the face/cabin shot helper.
-  bool sightClear(Vector3 eye, Vector3 target, double t) {
+  /// walls), leaving out those of [skip] (figures' roots): the face/cabin
+  /// shot helper.
+  bool sightClear(
+    Vector3 eye,
+    Vector3 target,
+    double t, {
+    Set<Node> skip = const {},
+  }) {
     final tris = _solidTriangles(t);
     final d = target - eye;
     for (var i = 0; i + 2 < tris.length; i += 3) {
+      if (skip.isNotEmpty && skip.contains(_owners[i ~/ 3])) continue;
       final hit = _rayHit(eye, d, tris[i], tris[i + 1], tris[i + 2]);
       // (Up to a few cm short of the face: its own hair and hat aside.)
       if (hit != null && hit > 1e-3 && hit < 0.96) return false;
@@ -1506,18 +1520,32 @@ class SceneJob {
       if (who.length > 1 || s.framing == 'wide' || s.framing == 'full') {
         // Everyone side to side, seen from this side, with room for arms.
         final side = [for (final v in heads) v.x * dz - v.z * dx];
-        final span = side.reduce(math.max) - side.reduce(math.min) + 0.9;
+        // (A car or a ride: its own length, as its file says.)
+        final room = who
+            .map((a) {
+              final f = figures[a];
+              return f is ThingFigure ? math.max(f.size[0], f.size[2]) : 0.9;
+            })
+            .reduce(math.max);
+        final span = side.reduce(math.max) - side.reduce(math.min) + room;
         dist = math.max(dist, span / 2 / (tanV * aspect));
       }
       final x = tx + dx * dist, z = tz + dz * dist;
       for (final lift in lifts) {
         final c = aim(x, cy + lift, z, tx, ty, tz, fov);
         best ??= c;
+        final eye = Vector3(x, cy + lift, z);
         if (clear(x, z, tx, tz) &&
-            (!onFaces ||
-                heads.every(
-                  (hd) => sightClear(Vector3(x, cy + lift, z), hd, tf),
-                ))) {
+            (onFaces
+                ? heads.every((hd) => sightClear(eye, hd, tf))
+                // (Wider shots: nothing but the subjects in front of
+                // what they frame, a car's own body aside.)
+                : sightClear(
+                    eye,
+                    Vector3(tx, ty, tz),
+                    tf,
+                    skip: {for (final a in who) figures[a]!.root},
+                  ))) {
           best = c;
           break search;
         }
