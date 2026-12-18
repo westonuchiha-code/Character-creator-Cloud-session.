@@ -72,6 +72,8 @@ final Map<String, ClipUse> gameClips = {
   'vapeCastBig': _b('magic'),
   'vapeHeal': _b('magic'),
   'vapeSummon': _b('summon'),
+  'vapeSummonGround': _b('summon'),
+  'vapeSummonRing': _b('summon'),
   'vapePuffLean': _b('idle'),
   'vapePuffStance': _b('idle'),
   'vapePuffSquat': _b('idle'),
