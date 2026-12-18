@@ -6,11 +6,11 @@
 // shut, the game data and the triangle budget.
 import 'dart:convert';
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:car_kit/car_kit.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/flush_check.dart';
+import 'package:engine3d/gpu.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // (These are the modelled engine's tests: the bay shows it, 3D. The
@@ -571,18 +571,22 @@ void main() {
     // is the same from every side, above and below (but for a pixel or
     // two in the bonnet's shut lines).
     test('under a shut bonnet nothing of the bay shows', () async {
-      final renderer = Renderer();
+      // (Drawn as the app draws: on the graphics card where there is one
+      // (a depth buffer, hard PS1 edges), else the Classic renderer. A
+      // recorded Classic paint() under Impeller has every edge smoothed by
+      // Impeller's own multisampling, so the shut lines' hairline gaps and
+      // the order of overlapping edges tint whole lines of pixels.)
+      await GpuRenderer.prepare();
+      final renderer = GpuRenderer();
       const size = 128;
       Future<Uint8List> shot(Scene scene, Camera cam) async {
-        final rec = ui.PictureRecorder();
-        renderer.paint(
-          ui.Canvas(rec),
-          const ui.Size(size + 0.0, size + 0.0),
+        final img = await renderer.renderImage(
           scene,
           cam,
           const RenderOptions(fog: false, wobble: false),
+          width: size,
+          height: size,
         );
-        final img = await rec.endRecording().toImage(size, size);
         final px = (await img.toByteData())!.buffer.asUint8List();
         img.dispose();
         renderer.clearCache();
