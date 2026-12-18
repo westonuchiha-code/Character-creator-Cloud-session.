@@ -686,7 +686,8 @@ FacetGlbInfo exportFacetGlbInfo(
       'animationFps': 30,
       // (three.js drops an animation's own extras; the file's extras come
       // back as gltf.userData, so the clips' extras are here as well.)
-      if (clips.isNotEmpty) 'clips': {for (final c in clips) c.name: c.extras},
+      if (clips.isNotEmpty)
+        'clips': {for (final c in clips) c.name: _clipExtras(c)},
       ...extras,
       'design': ?design,
     },
@@ -1113,12 +1114,16 @@ Map<String, Object?> _animation(
     'name': c.name,
     'samplers': samplers,
     'channels': channels,
-    'extras': {
-      ...c.extras,
-      if (c.clothFloor != clothFloorDefault) 'clothFloor': _round(c.clothFloor),
-    },
+    'extras': _clipExtras(c),
   };
 }
+
+/// A clip's extras as the file has them (on the animation and in the
+/// file's `clips`): its own, and where its cloth lies down if not y = 0.
+Map<String, Object?> _clipExtras(FacetClip c) => {
+  ...c.extras,
+  if (c.clothFloor != clothFloorDefault) 'clothFloor': _round(c.clothFloor),
+};
 
 /// How far (quaternion parts; about 0.1 degrees) a thinned key of a cloth
 /// bone or leg bend may be from the solve, and (metres) a place.
