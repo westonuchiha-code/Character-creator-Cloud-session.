@@ -1067,6 +1067,14 @@ Inside. The walls on the camera's side cut away so you can see in.
 Saving: Asset Locker Presets (kind `room`) and its `.glb` in Models, both on
 every save. Export: `.glb` and `.png`.
 
+**States in the `.glb`.** Every object takes all its states into the file,
+so a game can switch them as the creator does: a lamp, TV or cabinet's glow
+parts have both their lit and their dark material (on, off, broken, static),
+and every look (a swap, more looks, food looks with their own toppings and
+fillings) is there, the ones not shown hidden. The object's extras say which
+flags and states show what (`switch`). Lids, doors and ride parts move on
+their pivots as before. Details: EXPORTS.md, Room `.glb`, States.
+
 ---
 
 ## 12. Monster Creator
@@ -1572,7 +1580,11 @@ shows is what a game gets:
 - Cars, rides, items, weapons, vehicles and monsters (`.glb` or saved
   design) can be in a clip or skit; characters can sit in a car's seats
   (`"seat"`). The app's cast picker lists them by kind.
-- A room `.glb` is a set, with its rides and bulbs running.
+- A room `.glb` is a set, with its rides and bulbs running. A person's
+  actions can switch its objects as its file allows: `{"object": "lamp1",
+  "state": "off"}` (any of its states: a cabinet `broken`, a chest `open`),
+  `{"object": "menu1", "alt": true}` or `{"object": "burger1", "look": 2}`
+  (a look's number or its name).
 - Face shots find a clear view of the face past a car's pillars or the
   furniture.
 

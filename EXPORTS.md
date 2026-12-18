@@ -78,7 +78,8 @@ creator shows it shut, door mirrors included.
 
 Hidden nodes (the same way in every file): what is in a file but shown
 only now and then (a car's engine bay, lit lamps and underglow; a
-character's flattened car-seat hairs) is hidden with
+character's flattened car-seat hairs; a room object's looks it does not
+show now) is hidden with
 `KHR_node_visibility` (`visible: false`) and says `visible: false` in its
 extras, for readers without the extension. It is left out of `size`,
 `bounds`, `triangles` and `vertices`.

@@ -354,6 +354,25 @@ Puppet Stage's moves (they are not exports).
 
 ### 13. Room objects: only the state they were saved in is drawn
 
+**Done (2026-12-18).** Every look an object has is in the file: the
+parts each look adds or paints its own way under `<id>_look_<n>`
+(`extras: {look, shownWhen}`), the looks not shown hidden
+(`KHR_node_visibility`); glow parts flagged (`extras: {glow, glowIn,
+materials, materialOn, materialOff}`) with both materials, `glow[:<id>]`
+and `dim[:<id>]`; the object's `extras.switch` lists its looks, `glowIn`,
+`openIn`, `runningIn`. `buildRoomModel(allLooks: true)` builds the same
+nodes and `RoomView.setLook` switches them; Clip Studio's recipes switch
+`{"object": id, "state" | "look" | "alt"}`. Tests:
+`packages/room_kit/test/room_states_test.dart` (every type with looks, in
+every look, has the Creator's triangles and materials),
+`apps/clip_studio/test/room_states_scene_test.dart`; sheet
+`packages/room_kit/tool/room_states_sheet_test.dart`. Also fixed on the
+way: `COLOR_0` now bakes the Room Creator's own light (it was a flatter
+light of its own, so rooms read paler); the brightest tops still clip at
+white in the file (the Creator lights them above full white, `COLOR_0`
+stops at 1). An arcade cabinet's `broken` draws as `off` in the Creator
+itself (see Known bugs).
+
 - **What it is.** A room object's look follows its state live: a light's
   glow on or off, a `swap` object's `alt` look, `look` states with parts of
   their own (`ShapePart.inLooks`: a plate's topping, food looks), an arcade
@@ -463,7 +482,7 @@ Puppet Stage's moves (they are not exports).
 6. Faces: mood blink and mood talking (gap 9).
 7. Moving worn parts (gap 10), the shirt-tail flap (gap 11).
 8. One loadout per export (gap 12).
-9. Room states' looks (gap 13).
+9. ~~Room states' looks (gap 13).~~ Done 2026-12-18.
 10. Riding moves (gap 14) and the small items in gap 15.
 
 ## Movie-only workarounds still waiting for a root fix (Coast Road, 2026-12-17)
@@ -481,6 +500,7 @@ Puppet Stage's moves (they are not exports).
 - character_creator wear_test: two colourway-list checks fail ("listed as looking like their first colourway", "Finish row only where it shows", which now also lists the steel armour).
 - character_kit neck_ankle_fit_test (stand collar) and character_creator export_standard_test time out under load (pass alone).
 - room_kit room_items_test: the mushroom fails "Off the floor".
+- Room Creator: an arcade cabinet's `broken` state draws exactly like `off` (0 pixels differ); give broken a look of its own (cracked/dark screen, flicker), on every arcade art set, exported as a state like the others.
 - waist_gap: the crop piece was never re-checked.
 - drinkPotion: the potion bottle reads as a big block and the drinking hand covers half the face (seen in Clip Studio 2026-12-18; the export matches the stage, so it is the move/prop itself). Make the bottle bottle-shaped and smaller, the hand tipping it at the lips without hiding the face, on every base.
 - GPU renderer: drawing many skinned figures in a row with `renderImage` (the cloth sheets) splits some figures and draws spike lines; the classic renderer draws the same frames cleanly, so it is the GPU path (skinned meshes rendered back to back), not the models.

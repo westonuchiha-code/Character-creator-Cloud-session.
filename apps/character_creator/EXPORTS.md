@@ -1581,7 +1581,8 @@ unchanged: the state is read from the flags (`on` true: `on`, false:
 | Items | an Item Creator item in the room: `obj_<id>` as above, `extras`: `object: 'item'`, `id`, `label` (the item's name), `family`, `cell`, `footprint`, `turn`, `standsOn`, `tags` (`[]`), `item` (its whole design: the Item Creator loads it back); its pieces are child nodes as in the item's own .glb, standing on the object's feet, the middle of their box over the node, facing +Z before its `turn`; materials `item.<how>:<id>` (`how`: `solid`, `body`, `liquid`, `smoke`, `gem`; see-through ones blended as in the item's .glb) on one picture `item:<id>` (256 px × the look's scale, its light already in `COLOR_0`) |
 | Moving parts | child nodes on their pivots (`<id>_lid`, `_doors`, `_drawer`), `extras`: `moves`, and `openAngle` + `axis` or `slide`; a ride's parts nest in the part they ride on (see Rides) |
 | Doors | `door_<id>` on its hinge, `extras`: `opening`, `tags: ['door']`, `state` (`closed`, `open`, `locked`; a shutter `half` too), `states`, `flags` (`{open}`; a shutter `{lift}`), `door: {width, height, swing, hinge, openAngle, axis}` |
-| Materials | unlit, the light baked into `COLOR_0`: `floor`, `walls`, `ceiling` (32 px PNG textures, repeating, filtered as the look says), `shell`, `objects`, `glow`, `glass` (blended) |
+| Materials | unlit, the light baked into `COLOR_0` (the Room Creator's own: ambient `roomAmbient` plus `roomSunColour` as much as a face turns to the sun, `roomSunDirection`; glow parts unbaked): `floor`, `walls`, `ceiling` (32 px PNG textures, repeating, filtered as the look says), `shell`, `objects`, `glow`, `glass` (blended); per object texture `tex:<id>`, and for glow parts `glow:<id>` / `dim:<id>` (and `dim`): the same picture, named `tex:<id>` once in `images` |
+| States | see "Room object states" below: every look's parts, glow parts with both materials, `extras.switch` on the object |
 
 File extras: `room`, `kind` (`room`), `look`, `units`, `up`, `forward`, `width`, `depth`,
 `height`, `size`, `bounds` (see Size), `cellSize`, `grid`, `floor`, `walls`, `ceiling`, `objects`,
@@ -1616,6 +1617,52 @@ a switch's link, worked when the player uses it:
 (For doors and containers, `toggle` swings between `closed` and `open`;
 show a door open by turning `door_<id>` `openAngle` about Y, a lid by
 its part's `openAngle` about its `axis`.)
+
+### Room object states
+
+Everything an object's state changes in how it looks is in the file
+(`packages/room_kit/lib/src/build.dart` `_object`, `glb_export.dart`;
+checked by `packages/room_kit/test/room_states_test.dart`):
+
+- **Looks.** An object with a swap (`flags.alt`) or more looks
+  (`flags.look` 1, 2...) carries every look. Look `n` is 0 the original,
+  1 the swap, 2... the more looks. Parts the same in every look sit where
+  they always did; the parts a look adds or paints its own way (a topping,
+  a hot dog's bun, a TV's snow) are under a node `<id>_look_<n>` (in the
+  body, or in the moving part they belong to; a moving part's plain blocks
+  of a look are `<id>_<part>_plain`), `extras: {look, shownWhen: {alt,
+  look}}`. The looks not shown now are hidden (`KHR_node_visibility`
+  `visible: false`, `extras.visible: false`; not in `triangles`,
+  `vertices` or the size). To switch: show the object's `<id>_look_<n>`
+  nodes of the look wanted, hide the rest.
+- **Glow.** Glow parts (`<id>_glow`, a ride's bulbs too) have `extras:
+  {glow: true, glowIn: [states], materials: {on, off}, materialOn,
+  materialOff}` (the last two: material indices). Lit: `glow[:<id>]`
+  (unlit, full light); dark: `dim[:<id>]` (unlit, colour factor 0.55, the
+  creator's dim shade). Their `COLOR_0` is the same for both. A state in
+  `glowIn` (`on`, a TV's `static`, a ride `running`) uses `materialOn`;
+  any other (`off`, `broken`) `materialOff`.
+- **Object `extras.switch`** (when it has any of these): `looks` (each
+  `{look, name, flags, node}`: `name` `original`, then the swap's and the
+  more looks' names; `flags` to set in `flags` to show it; `node` its
+  look nodes' name), `lookNow`, `glowIn`, `openIn` (states its moving part
+  stands open in: `open`, `empty`; open it by its `openAngle`/`slide`),
+  `runningIn` (a ride: `running`).
+
+In Godot (the two glow materials differ only by their colour factor, so
+a game can also just tint the one it has):
+
+    func set_state(obj: Node3D, state: String) -> void:
+        var sw: Dictionary = obj.get_meta("extras", {}).get("switch", {})
+        var lit: bool = state in sw.get("glowIn", [])
+        for n in obj.find_children("*_glow", "MeshInstance3D", true, false):
+            var m: StandardMaterial3D = n.mesh.surface_get_material(0).duplicate()
+            m.albedo_color = Color.WHITE if lit else Color(0.55, 0.55, 0.55)
+            n.set_surface_override_material(0, m)
+
+    func set_look(obj: Node3D, look: int) -> void:
+        for n in obj.find_children("*_look_*", "", true, false):
+            n.visible = n.get_meta("extras", {}).get("look", -1) == look
 
 ## Attach points
 
