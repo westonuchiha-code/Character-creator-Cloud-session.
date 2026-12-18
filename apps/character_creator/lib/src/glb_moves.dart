@@ -10,6 +10,7 @@ import 'package:engine3d/engine3d.dart';
 
 import 'held_props.dart' show clipProps, glbPropSet;
 import 'moves/gear_moves.dart';
+import 'moves/gear_state.dart';
 
 export 'moves/gear_moves.dart' show Loadout, designLoadout, loadoutOf;
 import 'moves/moves.dart';
@@ -26,8 +27,7 @@ import 'moves/moves_remix.dart'
         fieldHands,
         fieldRoot,
         fieldRootTurn;
-import 'moves/moves_vape.dart'
-    show cuePoint, vapeEvents, vapeTiming;
+import 'moves/moves_vape.dart' show cuePoint, vapeEvents, vapeTiming;
 import 'moves/rig.dart';
 
 /// Keys per second in the baked clips.
@@ -423,6 +423,7 @@ FacetClip bakeGlbClip(
       'group': use?.group ?? 'dance',
       'weaponClass': weaponClass(id).name,
       'loadout': named ? loadout!.name : 'asCarried',
+      'gear': gearState(id, loadout ?? loadoutOf(sword: sword, shield: shield)),
       if (jt != null)
         'jump': {
           'takeOff': jt.takeOff,
@@ -635,6 +636,13 @@ Map<String, Object?> glbClipSet({
       Loadout.swordShield when !sword => 'shield',
       final l => l.name,
     },
+    'gear': gearClipSet(
+      glbMoveIds(
+        all: all,
+        loadout: loadout ?? loadoutOf(sword: sword, shield: shield),
+      ),
+      loadout ?? loadoutOf(sword: sword, shield: shield),
+    ),
     // The held props the clips show, each a .glb of its own.
     ...glbPropSet(
       glbMoveIds(

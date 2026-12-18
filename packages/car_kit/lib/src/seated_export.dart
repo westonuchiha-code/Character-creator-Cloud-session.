@@ -74,6 +74,7 @@ class SeatedExport {
         'fps': 30,
         'loop': true,
         'group': 'carSeat',
+        'gear': 'stowed',
       },
     );
   }
