@@ -27,7 +27,7 @@ import 'moves/moves_remix.dart'
         fieldRoot,
         fieldRootTurn;
 import 'moves/moves_vape.dart'
-    show castPointOffset, mouthOffset, vapeEvents, vapeTiming;
+    show cuePoint, vapeEvents, vapeTiming;
 import 'moves/rig.dart';
 
 /// Keys per second in the baked clips.
@@ -405,10 +405,8 @@ FacetClip bakeGlbClip(
           for (final e in events)
             {
               ...e,
-              if (e['at'] == 'mouth')
-                'offset': [for (final v in mouthOffset) _r(v * size)],
-              if (e['at'] == 'castPoint')
-                'offset': [for (final v in castPointOffset) _r(v * size)],
+              if (cuePoint(e['at'] as String?, rig) case final o?)
+                'offset': [_r(o.x), _r(o.y), _r(o.z)],
             },
         ],
       'duration': _r(d),
