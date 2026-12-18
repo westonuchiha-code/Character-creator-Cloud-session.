@@ -372,12 +372,21 @@ on the Mini frame), on the stage and in the file alike. Being worked on.
 - **What a game gets now.** A game whose equip screen changes a sword for
   two swords, a shield or bare hands has no clips for the new loadout, and
   a hand shape that no longer fits.
-- **What it should get.** Every loadout's variants (opt-in) and a hand
-  that can open and close.
+- **What it should get.** Every loadout's variants (opt-in) and hands a
+  game can switch between.
 - **How to carry it.** An "all loadouts" option writing `@<loadout>`
-  variants for every loadout (the naming already allows it); the hand
-  shapes as morph targets on the hand mesh (open, fist, claw) or as
-  separate hand meshes to swap, named in extras.
+  variants for every loadout (the naming already allows it). Hands: owner
+  (2026-12-18): "we don't really need hands that open and close we already
+  have a hand that's open and a hand that's a fist which we can just switch
+  in between, they don't need like extra frames showing them opening and
+  closing ... if you wanted to make extra hands like that [a finger gun,
+  pointing] that's fine but we don't need to like make animations for the
+  hand ... keeping it simple is best since we're going for that sort of old
+  school look." So: the existing hand shapes (open, fist, claw) as separate
+  hand meshes in the file, shown/hidden by switching, named in extras, and
+  a clip names which hand it uses. No hand animation, no in-between frames,
+  no morph targets. Extra hand shapes (pointing, finger gun) only where a
+  pose needs one.
 - **Size.** Medium.
 
 ### 13. Room objects: only the state they were saved in is drawn
