@@ -44,7 +44,7 @@ const roomGlbMaterials = [
 
 /// How dark a light's glow parts are while it is off (the `dim`
 /// materials' colour factor: the Creator's dim shade, in its light).
-const roomGlbDim = 0.45;
+const roomGlbDim = 0.55;
 
 /// [d] as a .glb (pure: run it off the UI thread); [look] sets its
 /// textures' filter. Every object carries all its looks (those it does
