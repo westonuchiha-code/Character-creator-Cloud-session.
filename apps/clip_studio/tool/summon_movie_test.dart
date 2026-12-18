@@ -25,7 +25,7 @@ import 'dart:ui' as ui;
 import 'package:character_creator/src/moves/gear_moves.dart';
 import 'package:character_creator/src/moves/moves.dart';
 import 'package:character_creator/src/moves/moves_vape.dart'
-    show castPointOffset, mouthOffset, vapeTiming;
+    show cuePoint, vapeTiming;
 import 'package:character_creator/src/moves/rig.dart';
 import 'package:character_kit/facet.dart' as ck;
 import 'package:clip_studio/src/drive.dart' show imageBytes;
@@ -143,11 +143,15 @@ class Track {
 typedef FaceCue = (double, ck.FaceState);
 
 class Summoner {
-  Summoner._(this.c, this.rig, this.wand, this.moves);
+  Summoner._(this.c, this.rig, this.wand, this.moves, this.cues);
   final ck.FacetCharacter c;
   final Character rig;
   final ck.Weapon wand;
   final Map<String, (Move, AnimationClip)> moves;
+
+  /// The cue points on her head joint, measured on her (moves_vape.dart's
+  /// cuePoint, as her .glb's events give them): 'mouth', 'castPoint'.
+  final Map<String, Vector3> cues;
   final facing = math.atan2(spot.x - stand.x, spot.z - stand.z);
   late final track = Track([
     (0, 'battleIdle'),
@@ -184,7 +188,10 @@ class Summoner {
       final m = gearMove(moveById(id)!, loadout: Loadout.vape);
       moves[id] = (m, buildClip(m, rig));
     }
-    return Summoner._(c, rig, wand, moves);
+    final cues = {
+      for (final at in ['mouth', 'castPoint']) at: cuePoint(at, rig)!,
+    };
+    return Summoner._(c, rig, wand, moves, cues);
   }
 
   void _apply(String id, double t) {
@@ -250,21 +257,13 @@ class Summoner {
 
   /// Where move [id]'s blown smoke starts (EXPORTS.md, a clip's events):
   /// the cast point, or the lips themselves (the summon).
-  Vector3 exhalePoint(String id) {
-    final m = worlds()[c.joints['head']!]!;
-    final size = c.hipsY / ck.FacetCharacter.liftRef;
-    final o = vapeTiming[id]!.at == 'mouth' ? mouthOffset : castPointOffset;
-    return m.transform3(Vector3(o[0], o[1], o[2]) * size);
-  }
+  Vector3 exhalePoint(String id) => worlds()[c.joints['head']!]!.transform3(
+    cues[vapeTiming[id]!.at]!.clone(),
+  );
 
   /// The lips, in the world.
-  Vector3 mouth() {
-    final m = worlds()[c.joints['head']!]!;
-    final size = c.hipsY / ck.FacetCharacter.liftRef;
-    return m.transform3(
-      Vector3(mouthOffset[0], mouthOffset[1], mouthOffset[2]) * size,
-    );
-  }
+  Vector3 mouth() =>
+      worlds()[c.joints['head']!]!.transform3(cues['mouth']!.clone());
 
   /// A direction in her own axes, in the world.
   Vector3 toWorld(List<double> d) => Matrix4.compose(

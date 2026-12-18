@@ -19,10 +19,9 @@ import 'dart:ui' as ui;
 
 import 'package:character_creator/src/moves/gear_moves.dart';
 import 'package:character_creator/src/moves/moves.dart';
-import 'package:character_creator/src/moves/moves_limit.dart'
-    show limitEvents;
+import 'package:character_creator/src/moves/moves_limit.dart' show limitEvents;
 import 'package:character_creator/src/moves/moves_vape.dart'
-    show castPointOffset, mouthOffset, vapeEvents;
+    show cuePoint, vapeEvents;
 import 'package:character_creator/src/moves/rig.dart';
 import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
@@ -97,11 +96,7 @@ class _Actor {
   dynamic _clip;
   String? _clipOf;
 
-  static Future<_Actor> make(
-    String who, {
-    String? right,
-    String? left,
-  }) async {
+  static Future<_Actor> make(String who, {String? right, String? left}) async {
     final design = facetBaseDesigns.firstWhere((d) => d.name == who);
     final c = await instantiateFacet(
       FacetModel.holding(design.toSpec(), FacetLook.ps1, right: right != null),
@@ -149,30 +144,34 @@ class _Actor {
 
   Vector3 joint(String name) => worlds()[c.joints[name]!]!.getTranslation();
 
-  /// The lips: the head joint plus [mouthOffset] in the head's axes,
-  /// scaled by size (as the clip cues say).
-  Vector3 mouth() {
-    final m = worlds()[c.joints['head']!]!;
-    final size = c.hipsY / FacetCharacter.liftRef;
-    return m.transform3(
-      Vector3(mouthOffset[0], mouthOffset[1], mouthOffset[2]) * size,
-    );
-  }
+  /// The cue points on the head joint, measured on the figure (as the clip
+  /// cues say: moves_vape.dart's cuePoint), read once at rest.
+  late final Map<String, Vector3> _cues = () {
+    final keep = {
+      for (final e in c.joints.entries) e.key: e.value.rotation.clone(),
+    };
+    final out = {
+      for (final at in ['mouth', 'castPoint']) at: cuePoint(at, rig)!,
+    };
+    for (final e in keep.entries) {
+      c.joints[e.key]!.rotation = e.value;
+    }
+    return out;
+  }();
 
-  /// The cast point: head joint plus [castPointOffset] (scaled by size).
-  Vector3 castPoint() {
-    final m = worlds()[c.joints['head']!]!;
-    final size = c.hipsY / FacetCharacter.liftRef;
-    return m.transform3(
-      Vector3(castPointOffset[0], castPointOffset[1], castPointOffset[2]) * size,
-    );
-  }
+  /// The lips: where the wand's mouthpiece meets them.
+  Vector3 mouth() =>
+      worlds()[c.joints['head']!]!.transform3(_cues['mouth']!.clone());
+
+  /// The cast point: ahead of the lips.
+  Vector3 castPoint() =>
+      worlds()[c.joints['head']!]!.transform3(_cues['castPoint']!.clone());
 
   /// A direction in the character's own axes, in the world.
-  Vector3 toWorld(List<double> d) =>
-      Quaternion.axisAngle(Vector3(0, 1, 0), facing).rotated(
-        Vector3(d[0], d[1], d[2]),
-      );
+  Vector3 toWorld(List<double> d) => Quaternion.axisAngle(
+    Vector3(0, 1, 0),
+    facing,
+  ).rotated(Vector3(d[0], d[1], d[2]));
 
   double get height => c.model.spec.height;
 
@@ -392,9 +391,8 @@ Future<void> _gif(
     pic.dispose();
     final png = await img.toByteData(format: ui.ImageByteFormat.png);
     img.dispose();
-    File(
-      '${dir.path}/f${f.toString().padLeft(4, '0')}.png',
-    ).writeAsBytesSync(png!.buffer.asUint8List());
+    File('${dir.path}/f${f.toString().padLeft(4, '0')}.png')
+        .writeAsBytesSync(png!.buffer.asUint8List());
     for (final a in actors) {
       scene.root.children.remove(a.c.root);
     }
@@ -420,18 +418,22 @@ Future<void> _gif(
   print('GIF $gif ${(File(gif).lengthSync() / 1024).round()} KB, $n frames');
 }
 
-Move _gear(String id, {bool sword = false, bool shield = false, bool vape = false}) =>
-    gearMove(
-      moveById(id)!,
-      sword: sword,
-      shield: shield,
-      loadout: loadoutOf(
-        sword: sword,
-        shield: shield,
-        leftSword: false,
-        vape: vape,
-      ),
-    );
+Move _gear(
+  String id, {
+  bool sword = false,
+  bool shield = false,
+  bool vape = false,
+}) => gearMove(
+  moveById(id)!,
+  sword: sword,
+  shield: shield,
+  loadout: loadoutOf(
+    sword: sword,
+    shield: shield,
+    leftSword: false,
+    vape: vape,
+  ),
+);
 
 /// Caster and target facing each other along X.
 void _face(_Actor a, _Actor b, double gap) {
@@ -499,11 +501,7 @@ Future<void> _vape(
                   (castAtExhale ?? bo.castPoint())
             : bo.toWorld(dir),
       ),
-      _Fx(
-        ifx,
-        ti,
-        () => kei.anchor(ifx.anchorName) + Vector3(-0.1, 0, 0),
-      ),
+      _Fx(ifx, ti, () => kei.anchor(ifx.anchorName) + Vector3(-0.1, 0, 0)),
     ],
   );
   bo.dispose();
@@ -517,12 +515,7 @@ void main() {
     Directory(_out).createSync(recursive: true);
 
     // 1-3: vape spells.
-    await _vape(
-      'vape_fire',
-      'vapeCast',
-      'vape_fire_cast',
-      'vape_fire',
-    );
+    await _vape('vape_fire', 'vapeCast', 'vape_fire_cast', 'vape_fire');
     await _vape(
       'vape_lightning',
       'vapeCastBig',
@@ -611,7 +604,11 @@ void main() {
       final c = await _Actor.make('Bo');
       a.at = Vector3(-1.2, 0, 0);
       c.at = Vector3(1.2, 0, 0);
-      final ms = [moveById('poisoned')!, moveById('dozing')!, moveById('stunned')!];
+      final ms = [
+        moveById('poisoned')!,
+        moveById('dozing')!,
+        moveById('stunned')!,
+      ];
       final sec = ms.map((m) => m.duration).reduce(math.max).clamp(2.5, 4.0);
       await _gif(
         'status',

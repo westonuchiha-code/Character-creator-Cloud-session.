@@ -483,7 +483,8 @@ the gear. Moves change to suit what is held (one sword, two swords, sword
 and shield, or a vape wand). With a vape wand the spells are drawn on it:
 the wand's own mouthpiece goes to the lips, whatever its size; for the
 summon the wand comes down after the draw and the cloud is blown straight
-up from the lips.
+up from the lips. The lips are measured on each character's own face, and
+the smoke in exported moves starts at that same point.
 
 ### Moves and poses
 

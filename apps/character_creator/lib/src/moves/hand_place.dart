@@ -176,6 +176,36 @@ _heldWand(Node hand) {
   return found;
 }
 
+/// The mouth of the figure under [root]: the point on its lips a vape
+/// wand's mouthpiece is put to (the right arm's draws, [placeHands]), in
+/// its `head` joint's own frame (metres, the figure's own size), read off
+/// the figure standing at rest ([toRest]: it is left so). Smoke blown
+/// from the mouth starts here (moves_vape.dart's cuePoint, EXPORTS.md).
+/// None without a head or a right fore arm, or with [measured] when the
+/// head has no skin to read the lips off (a guess from its size is given
+/// otherwise).
+Vector3? mouthInHead(
+  Node root,
+  Map<String, Node> joints,
+  void Function() toRest, {
+  bool measured = false,
+}) {
+  final head = joints['head'];
+  final lower = joints['lowerArmR'], hand = joints['handR'];
+  if (head == null || lower == null || hand == null) return null;
+  toRest();
+  if (measured && _skinOf(root, head, only: 'head').length < 4) return null;
+  final rest = _worlds(root);
+  // (the figure's size as the draws read it: its fore arm, Juno's 0.235)
+  final size =
+      (rest[hand.name]!.getTranslation() - rest[lower.name]!.getTranslation())
+          .length /
+      0.235;
+  final hr = rest[head.name]!;
+  return Matrix4.inverted(hr)
+      .transformed3(_lips(root, head, hr.getTranslation(), size));
+}
+
 /// The lips of the figure under [root] in [head]'s own frame, the figure
 /// standing at rest ([toRest]); [size]: the figure's size (Juno 1).
 Vector3 lipsInHead(Node root, Node head, double size, void Function() toRest) {
@@ -538,9 +568,8 @@ void _mic(
   final rest = _worlds(root);
   arm.measure(rest);
   final size = arm.l2 / 0.235;
-  final headRest = rest[head.name]!;
-  final lips = Matrix4.inverted(headRest)
-      .transformed3(_lips(root, head, headRest.getTranslation(), size));
+  // (the mouth: where the smoke starts too, mouthInHead)
+  final lips = mouthInHead(root, joints, toRest)!;
   // In the fist (the figure at rest, arms down): the mic runs forward and
   // a little up through the grip, which is below the wrist.
   // (A wand runs along +z of its grip, leaning towards the finger tips

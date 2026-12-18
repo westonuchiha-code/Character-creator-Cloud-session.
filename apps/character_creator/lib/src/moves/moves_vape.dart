@@ -21,11 +21,15 @@
 //
 // Each has an effect cue at the exhale ([vapeTiming]), written in a .glb
 // clip's extras as `events` (glb_moves.dart; EXPORTS.md).
+import 'package:engine3d/engine3d.dart' show Vector3;
+
+import 'hand_place.dart' show mouthInHead;
 import 'moves.dart';
 import 'moves_human.dart';
 import 'moves_jrpg.dart';
 import 'moves_limit.dart' show limitDraws;
 import 'moves_more.dart' show mixPose;
+import 'rig.dart' show Character;
 
 /// When a vape move's hand is at the lips ([mouthFrom] to [mouthTo],
 /// seconds), when the cloud leaves them ([exhale]) and what it is: a
@@ -100,17 +104,34 @@ const vapeFor = {
   'summon': 'vapeSummon',
 };
 
-/// Where the mouth is, for the effect cues: on the `head` joint, this far
-/// from it in the head's own axes (metres, Juno's size; another figure
-/// scaled by its size, hipsY / Juno's). EXPORTS.md.
+/// Where the mouth is on Juno, for a figure that cannot be measured (no
+/// head or right fore arm): on the `head` joint, this far from it in the
+/// head's own axes (metres, Juno's size; another figure scaled by its
+/// size, hipsY / Juno's). Every figure is measured instead: [cuePoint].
 const mouthOffset = [0.0, 0.023, 0.132];
 
 /// The cast point: where casts and blown smoke start, uniform for every
-/// character (like a JRPG): the mouth's height, [castForward] m ahead of the
-/// lips, clear of the face. On the `head` joint, in the head's axes (Juno's
-/// size, scaled like [mouthOffset]).
+/// character (like a JRPG): the mouth, [castForward] m ahead of the lips
+/// (scaled by the figure's size), clear of the face. Juno's, for a figure
+/// that cannot be measured: [cuePoint].
 const castForward = 0.20;
 const castPointOffset = [0.0, 0.023, 0.132 + castForward];
+
+/// Where an effect cue at [at] starts on [rig] ('mouth': the lips, the
+/// very point a vape wand's mouthpiece is put to, hand_place.dart's
+/// mouthInHead; 'castPoint': [castForward] ahead of them, scaled by its
+/// size): on its `head` joint, in the head's own axes (metres, its own
+/// size), measured on the figure itself. Leaves [rig] at rest. None for
+/// another [at]. Written as a .glb event's `offset` (EXPORTS.md). (A
+/// figure without a skinned head: Juno's [mouthOffset], scaled.)
+Vector3? cuePoint(String? at, Character rig) {
+  if (at != 'mouth' && at != 'castPoint') return null;
+  final size = rig.hipsY / rig.liftRef;
+  final lips =
+      mouthInHead(rig.root, rig.joints, () => restPose(rig), measured: true) ??
+      Vector3(mouthOffset[0], mouthOffset[1], mouthOffset[2]) * size;
+  return at == 'mouth' ? lips : lips + Vector3(0, 0, castForward * size);
+}
 
 /// The upper body's joints (the rest of a key is the legs).
 const _upper = {

@@ -314,18 +314,20 @@ effect cues a game fires (one now, at the exhale):
 - `t`: seconds into the clip; `effect`: a `packages/vfx_kit` effect
   (`smoke_jet` the magic attack and summons, `smoke_cloud_big` the big
   spell, `smoke_puff` healing);
-- `at`: where it starts. The summon (`vapeSummon`, `summon@vape`) is blown
-  straight up from the lips: `mouth` (below), the wand lowered first. The
-  others: `castPoint`, the cast point: like a JRPG, casts and blown smoke start
-  a little in front of the face, not on the lips, the same for every
-  character: the `head` joint plus `offset` (head's axes, metres),
-  `[0, 0.023, 0.332]` on Juno = mouth height, 0.20 m ahead of the lips,
-  scaled by size. `mouth` is still defined (an effect that belongs on the
-  lips, e.g. an inhale wisp); it is the `head` joint plus `offset`, in the head's
-  own axes (metres): `[0, 0.023, 0.132]` on Juno (up and ahead of the head
-  joint, at her lips as measured off the face), scaled for another character by its size (its
-  hips height over Juno's), the scaled value written in `offset`. (No
-  attach node: the game puts the effect there itself.)
+- `at`: where it starts, on the `head` joint plus `offset` (the head's
+  own axes, metres, at the character's own size, written for each
+  character). `mouth`: the lips, measured on that character's own face:
+  the very point its vape wand's mouthpiece is put to while drawing, so
+  smoke from the mouth leaves the lips on every build and size (about
+  `[0, 0.023, 0.132]` on Juno; a kid's head is bigger, its lips further
+  out). `castPoint`: like a JRPG, casts and blown smoke start a little in
+  front of the face, the same way for every character: the `mouth` point
+  plus 0.20 m straight ahead along the head's +Z (scaled by size; about
+  `[0, 0.023, 0.332]` on Juno). The summon (`vapeSummon`, `summon@vape`)
+  is blown straight up from the `mouth`, the wand lowered first; the
+  other spells from the `castPoint`. (No attach node: the game puts the
+  effect there itself. `test/mouth_point_test.dart` checks the point on
+  every base.)
 - `dir`: the way it is blown, in the character's own axes (+X its left,
   +Y up, +Z ahead; not normalised).
 
