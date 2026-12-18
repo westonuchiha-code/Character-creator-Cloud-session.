@@ -104,6 +104,15 @@ by an effect's `reveal` (`Materialiser`, engine3d's `Dissolve`).
 `SHEET=true` writes only `summoning_shots.png` (24 frames); `AT=` writes
 those moments full size (`at_<t>.png`) and nothing else.
 
+`tool/summon_kinds_test.dart` films the other two vape summons the same
+way (`KIND=ground`: 'vapeSummonGround', the fog blown down over the
+ground and the spider rising out of it; `KIND=ring`: 'vapeSummonRing',
+a smoke ring that becomes a portal the spider walks out of, the portal
+played big enough for it by its reveal's `doorway`). Every cue comes from
+the move's own events. Shots on the spider turn round it until her arm
+and wand are out of the picture. Writes `summon_<kind>.mp4`, or
+`summon_<kind>_shots.png` with `SHEET=true`.
+
 ## Recipe
 
 ```json
