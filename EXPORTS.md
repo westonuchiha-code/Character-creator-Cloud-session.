@@ -200,6 +200,29 @@ textured export:
 
 Held props have no texture (a flat colour per part) and write none of these.
 
+### The look's numbers: extras `render`
+
+So a game can draw the pictures the creators show, items, cars, vehicles,
+monsters and rooms write the engine's render numbers in the file extras
+(`engine3d`'s `renderLookJson`, `lib/src/render_look.dart`; the other
+exporters call it with their `textureFilter`):
+
+| Key | Value |
+|-----|-------|
+| `preset` | `ps1` (low resolution + wobble) or `clean` |
+| `lowResHeight` | the internal picture's height in pixels (PS1: 240), drawn up to the screen unfiltered; 0: the screen's own |
+| `wobble`, `wobbleStepPixels` | vertices snap to whole pixels (step 1) of that internal picture |
+| `fog` | `{enabled, color: '#RRGGBB', near, far}`: metres, linear between; the creators' starting values (a scene sets its own) |
+| `drawDistance` | metres; nothing further is drawn |
+| `textureFilter` | as above, per file |
+| `mipmaps`, `antiAlias`, `perspectiveCorrectTextures` | off in the PS1 look (affine textures); on in Clean |
+| `lighting` | `vertex` (per corner, as the PS1; the baked `COLOR_0` is it) or `pixel` |
+
+Every number is the engine's `RenderOptions` default for that look;
+checked by `packages/engine3d/test/render_look_test.dart` and the cars'
+`car_glb_data_test.dart`. (Character, ride, equipment and gear files
+write `look` and `textureFilter` only so far.)
+
 ## 7. `kind` and Asset Locker kinds
 
 Every .glb's file extras carry `kind`: the kind of design it came from,

@@ -96,7 +96,10 @@ File extras (three.js: `gltf.userData`): `character`, `kind` (`character`), `loo
   play by role (`battle`: `battleIdle`, the plain looping battle idle;
   `battleVariant`: `battleIdle@<loadout>`; `field`: `idle`; `showcase`:
   `gearStance`, the Gear page's long loop with attacks and blocks, not
-  an idle).
+  an idle) and `poses`: the Pose page's poses (`pose_export.dart`), each
+  `{id, label, clip, at, inFile}` (+ `clipVariant`): freeze `clip` `at`
+  seconds in for that pose; `inFile` says whether the file's set holds the
+  clip (the game's set holds the common moves, "all" every one).
 - `clips`: each clip's extras by clip name (three.js drops an
   animation's own extras; they are on each animation as well).
 
@@ -876,7 +879,7 @@ it takes (`packages/car_kit/test/glb_export_test.dart`; review sheet:
 | Ground | the wheels stand on Y = 0; the length is centred on Z = 0 |
 | Nodes | one node per piece under a root named after the car, each named as in car_kit (`body`, `glass`, `wheel.front.right`...) |
 | Parts that open | each its own node at its hinge (`door.right`, `door.left`, `bonnet`, `hatch`..., as the body has them), its pieces under it; `extras: {opens: true, axis, openAngle}` (turn about `axis` through the node by `openAngle` radians), or `slide` (how far a sliding door moves, metres) |
-| Wheels | at their hubs, `extras: {wheel: true, axis: 'X', steer, radius, drive}` (front wheels steer; `radius`: the tyre's, metres; `drive`: the engine drives it); a steered calliper `extras: {steer: true}` |
+| Wheels | at their hubs, `extras: {wheel: true, axis: 'X', steer, radius, width, drive}` (front wheels steer; `radius`: the tyre's, `width`: its width along the axle, metres; `drive`: the engine drives it); a steered calliper `extras: {steer: true}` |
 | Seats | an empty node a seat, `seat_<id>` (`seat_front.right`...), at the hip spot; extras: `attach: 'seat'`, `seat`, `driver`, `row`, `halfWidth`, `cushionY`, `recline`, `maxRecline`, `maxDrop`, `slideForward` / `slideBack` (the driver's seat only), `cushion` / `back` (the seat's piece nodes), `reclineAxis` (the backrest turns about it), `tallestFits`, `shortestDrives` (the driver's) |
 | Lamps | each lamp piece `extras: {lamp, side, litNode}` (`lamp`: `head`, `high`, `indicator`, `tail`, `reverse`, `fog`, `roof`, `dash`, `glow`, `dashGlow`); beside it, hidden, `<piece>.lit`: the same triangles on the lit page (`car lit`, `cabin lit`; the glow lamps in the glow's colour) |
 | Engine bay | hidden under `engineBay` (`extras: {bay: true, shownWhenOpen}`): shown while `shownWhenOpen` (the `bonnet`, or `engineCover` for a body that shows its engine cut away) is open |
@@ -1010,7 +1013,7 @@ a 12 oz can is 12 cm tall.
 |------|-------|
 | Units / up / forward | metres, +Y up, the label's front faces **+Z** (`forward: '+Z'`) |
 | Ground | the item stands on Y = 0 (a fish bottle lies on its side, mouth +X; a blood bag hangs upside down, its spout tip at Y = 0) |
-| Nodes | one node per piece: `body` (the container; glass or clear plastic is a hollow shell with a real neck), `liquid`, `cap`, `cap2`, `wax`, `stopper`, `straw`, `spout`, `label`, `neckLabel`, `tag`, `emboss`, `drops`, `handle`, `fin`; `smoke` (spins about its own Y, `extras.motion: "smoke"`); each floatie its own node `floatie_N` / `bubble_N` / `marble`, at rest, `extras.motion` = `orbitz`, `boba`, `bubble` or `marble`; a carton's or opener's nodes have `extras.carrier` |
+| Nodes | one node per piece: `body` (the container; glass or clear plastic is a hollow shell with a real neck), `liquid`, `cap`, `cap2`, `wax`, `stopper`, `straw`, `spout`, `label`, `neckLabel`, `tag`, `emboss`, `drops`, `handle`, `fin`; `smoke` (spins about its own Y, `extras.motion: "smoke"`); each floatie its own node `floatie_N` / `bubble_N` / `marble`, at rest, `extras.motion` = `orbitz`, `boba`, `bubble` or `marble`, and `extras.motionData` = `{name, seed, speed, phase}` (+ `hopScale` on boba, `spinRadPerSec` on smoke): `speed` (0.6..1.4) and `phase` (0..6.3) are what the seed gives, so a game need not repeat Dart's random numbers; a carton's or opener's nodes have `extras.carrier` (a node with both keeps both in one `extras`) |
 | Empty nodes | `grip` (where a hand grips: on the axis, `extras: {attach: 'hand', radius}`, `radius` = how thick it is there; a point on the upright item, not turned to a `grip_R` frame) and `spout` (where a mouth goes: the straw tip, the opening, a can's drink hole) |
 | Materials | one unlit texture page, the baked light in `COLOR_0`; see-through pieces are `alphaMode: BLEND` with their alpha in `baseColorFactor` (glass 0.35, frosted 0.7, liquid by clarity: clear 0.45, see-through 0.62, cloudy 0.88, opaque 1; smoke 0.4 double-sided); printed-on-glass labels are cut out (`MASK`) |
 
@@ -1026,7 +1029,9 @@ Game data (file extras and the sidecar; `[x, y, z]` in metres):
 | `label` | `none`, `wrap`, `sleeve`, `printed`, `sticker` |
 | `volumeMl`, `volumeHint` | what it holds, and a word for it: `sip` (< 100 ml), `small`, `regular`, `big`, `huge` (2.5 l and up) |
 | `liquid` | `color` (`#rrggbb`), `clarity` (`clear`, `translucent`, `cloudy`, `opaque`), `glow`, `fizz`, `fillMl` and `fill` (0..1 of `volumeMl`), `smoke` (`{color}` when it holds swirling vape smoke, else null) |
-| `floaties` | a list, each `kind`, `count`, `behaviour`, `color`: **`orbitz`** `suspended-drift` (light balls hanging all through the liquid, drifting, never settling), **`boba`** `sink-bounce` (dark pearls resting on the bottom, bouncing when shaken), `marble` `trapped-rattle` (a ramune's marble in its neck). Data only: a game decides what they mean (say Orbitz = an effect that lingers, boba = bonus chunks) |
+| `floaties` | a list, each `kind`, `count`, `behaviour`, `color`: **`orbitz`** `suspended-drift` (light balls hanging all through the liquid, drifting, never settling), **`boba`** `sink-bounce` (dark pearls resting on the bottom, bouncing when shaken), `marble` `trapped-rattle` (a ramune's marble in its neck). Data only: a game decides what they mean (say Orbitz = an effect that lingers, boba = bonus chunks). Their motion, as the creator's preview moves them (`floatieAt`): each node's `motionData` (`speed`, `phase`) and `floatRoom` below. `orbitz`: height = rest y + 0.18 of the room's height x sin(t x 0.35 x speed + phase) (less its value at t = 0), kept inside `lo`..`hi`; turns about the axis at 0.22 x speed rad/s, distance from the axis kept between `rMin` and `profile` at that height. `boba`: rests at the bottom, hops when shaken (height `ball` x 4 x `hopScale` x e^(-2.2 x seconds since the shake) x \|sin(11 x speed x seconds)\|). `bubble`: rises 0.012 x speed m/s from the rest height, wraps at `hi` back to `lo`, sways +-0.6 x `ball`. `marble`: still, rattles +-0.3 x `ball` on a shake |
+| `floatRoom` | (items with floaties) the liquid they move in, in the item's built-upright frame, metres: `lo`, `hi` (lowest and highest height), `profile` (`[{y, rMax}]`, the furthest from the axis at each height, linear between), `rMin` (the closest, round a straw), `ball` (a floatie's radius) |
+| `smokeSpinRadPerSec` | (items with smoke) 0.7: how fast the `smoke` node turns about its own Y |
 | `hold` | `point` and `radius`: where a hand grips and how thick it is there |
 | `spout` | where a mouth goes to drink |
 | `size`, `bounds` | the item alone (not its carton or opener; see Size) |
@@ -1773,8 +1778,8 @@ clips, design, portrait}`, paths relative to OUT.
 ## Game pack: `<pack>/pack.json`
 
 Start menu, "Game pack" (`lib/src/game_pack/`): tick characters, weapons,
-rides, rooms, items, vehicles and cars the creators saved to the Asset
-Locker (Presets, by `extra.kind`; old character saves with no kind count
+rides, rooms, items, vehicles, cars and monsters the creators saved to the
+Asset Locker (Presets, by `extra.kind`; old character saves with no kind count
 as characters), name the pack, and one button writes them into one
 folder a game can load. Each thing is written exactly as its creator's
 Export menu writes it (the same jobs, built off the UI thread), in the
@@ -1793,6 +1798,11 @@ is added to the folder's name rather than writing into another).
   items/<name>.glb, <name>.item.json
   vehicles/<name>.glb, <name>.vehicle.json
   cars/<name>.glb
+  monsters/<name>.glb
+  characters/<name> - prop - <prop>.glb         (the held props its clips show)
+  characters/<name> - carried <slot>.glb        (the weapons and shield it carries)
+  portraits/<name>/<emotion>.png                (when "Portraits" is ticked)
+  effects/<effect>.png, <effect>.vfx.json       (when "Every effect" is ticked)
   equip/<name> equip/equip.json and its files   (equip sets)
 ```
 
@@ -1821,6 +1831,9 @@ Each entry of `things`:
 | `bytes` | the .glb's size in bytes |
 | `sidecars` | (when it has any) by sidecar: `clips`, `item` or `vehicle` → `{file, bytes}` |
 | `clips` | (characters) the animation names in the .glb, in its order |
+| `props` | (characters, when its clips hold a prop) `[{file, bytes}]`: each held prop's own .glb beside the character, the files "Export 3D model with props" writes (the potion bottle...) |
+| `carried` | (characters carrying gear) `[{slot, file, bytes}]`, `slot` = `rightHand`, `leftArm` (shield) or `leftHand`: each weapon's own .glb, the weapon creator's file, so a game that does not read the character's `design` has the gear to attach at the character's attach points |
+| `portraits` | (characters, when ticked) `[{emotion, file, bytes}]`: the face pictures, one PNG (256 px, transparent) for each basic emotion |
 | from the file extras, when the file has them | `weaponKind`, `type`, `family`, `body`, `forward`, `size`, `bounds`, `look`, `textureFilter`, `holdNode`, `attachPoints`, `capsuleRadius`, `capsuleHeight`, `clipSet`: the same values as in the .glb (see each kind's section above) |
 
 An equip set (the Game pack's "Equip sets": a character ticked there,
@@ -1829,11 +1842,17 @@ the things: `name`, `kind` (`equip_set`), `file` (its `equip.json`),
 `bytes`, `look`, `body` (its bare body's .glb), `items` (how many) and
 `files` (every file of the set, path: bytes).
 
+Effects (every library effect and emote, when ticked) are listed as things
+of `kind` `effect`: `name`, `file` (the flipbook sheet PNG), `bytes`,
+`sidecars.vfx` (the `.vfx.json` beside it: the Effects section below),
+as the Effects page writes them, as authored (untinted, not voxel).
+
 A thing that could not be made has `name`, `kind` and `error` instead, and
 no files. Every file in the folder is listed in `pack.json`.
 Checked by `apps/character_creator/test/game_pack_test.dart` (one of each
 kind: the list matches the files, every file is the creator's own export,
-engine3d reads every .glb back).
+engine3d reads every .glb back; a monster, effects, portraits, a
+character's props and its carried weapons: the same test file).
 
 ## Effects: `<name>.png` + `<name>.vfx.json`
 

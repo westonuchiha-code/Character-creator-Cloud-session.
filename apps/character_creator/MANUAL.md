@@ -568,6 +568,9 @@ character: they only change how it is shown.*
   (EXPORTS.md, Emotions).
 - **Pose**: the pose used for the saved picture and the exported `.png`
   ("As on stage", or a list of portrait poses).
+  The list of poses is also written in the exported `.glb`
+  (`clipSet.poses`: each pose's move and the second it is stopped at), so
+  a game can strike the same poses.
 
 All the game moves go into the exported `.glb` (section 17).
 
@@ -1433,16 +1436,20 @@ Start menu → **Game pack** (from the Character Creator). Puts many saved
 things into one folder a game can load.
 
 1. Tick what goes in, from what the creators saved to the Asset Locker:
-   characters, weapons, rides, rooms, items, vehicles and cars. (All / None
+   characters, weapons, rides, rooms, items, vehicles, cars and monsters. (All / None
    tick or clear the lot.)
    Under **Equip sets**, tick characters to get an equip set each (section
    17, "Equip set"): its outfits are the characters ticked above.
+   Above the lists: **Every effect and emote** (the flipbook sheets and
+   their descriptions) and **Portraits of each character packed** (a face
+   picture for every basic emotion).
 2. Name the pack.
 3. **Make game pack**.
 
 Each thing is written exactly as its own Export would write it, in the look
-set now. A `pack.json` lists everything. Monsters are not in game packs
-yet.
+set now. A `pack.json` lists everything. Each character also gets, beside its file,
+the props its moves hold (the potion bottle...) and the weapons and shield
+it carries, each as its own `.glb`.
 
 Where it goes: Windows and Linux: `Documents/Character Creator/<pack>`.
 Android: `Asset Locker/Game packs/<pack>`.
