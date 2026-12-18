@@ -823,7 +823,7 @@ it takes (`packages/car_kit/test/glb_export_test.dart`; review sheet:
 | Lamps | each lamp piece `extras: {lamp, side, litNode}` (`lamp`: `head`, `high`, `indicator`, `tail`, `reverse`, `fog`, `roof`, `dash`, `glow`, `dashGlow`); beside it, hidden, `<piece>.lit`: the same triangles on the lit page (`car lit`, `cabin lit`; the glow lamps in the glow's colour) |
 | Engine bay | hidden under `engineBay` (`extras: {bay: true, shownWhenOpen}`): shown while `shownWhenOpen` (the `bonnet`, or `engineCover` for a body that shows its engine cut away) is open |
 | Underglow | its light on the ground, hidden under `underglow`: the glow's colour fading out (the `glow` picture's alpha, blended), shown while the glow is on |
-| Materials | unlit; `car` (the body's page: paint, livery, stickers, plates, wear, kit parts) and `cabin` (the interior's and the engine's page), the baked light in `COLOR_0`; glass, lenses, films and clear plastic their tint, blended (`alphaMode: BLEND`) |
+| Materials | unlit; `car` (the body's page: paint, livery, stickers, plates, wear, kit parts) and `cabin` (the interior's and the engine's page), the baked light in `COLOR_0`; glass, lenses, films and clear plastic their tint, blended (`alphaMode: BLEND`), with `extras.clear` (`tint`, `cover`, `edge`, `shine`: how the creator draws them see-through; engine3d's loader reads it, and draws any BLEND material as clear glass or plastic without it) |
 | Hidden | the engine bay, the lit lamps and the underglow's light: `KHR_node_visibility` `visible: false` and `extras: {visible: false}` (a reader without the extension hides those); not in `triangles`, `vertices` or the size |
 
 File extras: `car`, `kind` (`car`), `body`, `look`, `units`, `up`, `forward`,

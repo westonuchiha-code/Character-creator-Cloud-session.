@@ -22,7 +22,7 @@ import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart'
     show ExportBox, FacetLook, argbToPng, turnNoseXToZ, turnNoseXToZList;
-import 'package:engine3d/engine3d.dart' show Vector3;
+import 'package:engine3d/engine3d.dart' show Clear, Vector3;
 
 import 'lights.dart';
 import 'model.dart';
@@ -44,6 +44,14 @@ final _linear = Uint8List.fromList([
 ]);
 
 double _round(double v) => (v * 10000).round() / 10000;
+
+/// [c] for a material's extras: how engine3d draws it see-through.
+Map<String, double> _clear(Clear c) => {
+  'tint': c.tint,
+  'cover': c.cover,
+  'edge': c.edge,
+  'shine': c.shine,
+};
 List<double> _v3(Vector3 v) => [
   for (final c in turnNoseXToZ(v.x, v.y, v.z)) _round(c),
 ];
@@ -178,6 +186,15 @@ Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
       'doubleSided': true,
       'alphaMode': 'BLEND',
       'extensions': unlit,
+      // (How the creator draws it see-through: engine3d's Clear.)
+      'extras': {
+        'clear': _clear(switch (kind) {
+          'plastic' => Clear.plastic,
+          'lens' => carLens,
+          'film' => carFilm,
+          _ => carGlass,
+        }),
+      },
     });
     return materials.length - 1;
   }();
@@ -291,6 +308,7 @@ Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
       'doubleSided': true,
       'alphaMode': 'BLEND',
       'extensions': unlit,
+      'extras': {'clear': _clear(carGlowLight)},
     });
     return materials.length - 1;
   }();

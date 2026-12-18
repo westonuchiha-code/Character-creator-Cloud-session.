@@ -187,11 +187,34 @@ class _Gltf {
     int c(int k) => ((f.length > k ? (f[k] as num).toDouble() : 1.0) * 255)
         .round()
         .clamp(0, 255);
+    // See-through (alphaMode BLEND): drawn as engine3d's clear surfaces,
+    // their colour filtering what is behind. A file can say how
+    // (`extras.clear`: tint, cover, edge, shine, as [Clear]); otherwise
+    // glass when it is glossy, clear plastic when not.
+    Clear? clear;
+    if (m['alphaMode'] == 'BLEND') {
+      final say = _map(_map(m['extras'])['clear']);
+      double v(String k, double or) => (say[k] as num?)?.toDouble() ?? or;
+      final glossy = ((pbr['roughnessFactor'] as num?)?.toDouble() ?? 1) <= 0.1;
+      final base = glossy ? Clear.glass : Clear.plastic;
+      clear = Clear(
+        tint: v('tint', base.tint),
+        cover: v('cover', base.cover),
+        edge: v('edge', base.edge),
+        shine: v('shine', base.shine),
+      );
+    }
     final mat = Surface(
       name: (m['name'] as String?) ?? '',
-      color: (c(3) << 24) | (c(0) << 16) | (c(1) << 8) | c(2),
+      // (A clear surface's colour is its tint: opaque.)
+      color:
+          (clear != null ? 0xFF000000 : c(3) << 24) |
+          (c(0) << 16) |
+          (c(1) << 8) |
+          c(2),
       doubleSided: m['doubleSided'] == true,
       lit: !_map(m['extensions']).containsKey('KHR_materials_unlit'),
+      clear: clear,
     );
     final tex = _map(pbr['baseColorTexture']);
     if (tex['index'] != null) {
