@@ -245,12 +245,14 @@ void main() {
         }
         for (final (k, node) in [mine.$1, fileObj.$1].indexed) {
           final x = left + (col * 2 + k) * cw;
+          // (The Room Creator's own light: room_stage.dart's roomScene.)
           final scene = Scene(
             sky: _bg,
             fogNear: 150,
             fogFar: 200,
-            ambient: 0xFF9098A0,
-            sunDirection: Vector3(-0.4, -1, -0.3),
+            ambient: roomAmbient,
+            sunDirection: roomSunDirection.clone(),
+            sunColor: roomSunColour,
           )..root.add(node);
           // (Framed on what it really is: its meshes' box.)
           final lo = Vector3.all(1e9), hi = Vector3.all(-1e9);

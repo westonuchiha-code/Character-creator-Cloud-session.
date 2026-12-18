@@ -106,7 +106,10 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
     t.buffer.asUint8List(t.offsetInBytes, t.lengthInBytes),
   );
 
-  final sun = Vector3(0.4, 1, 0.3)..normalize();
+  // (The light baked in: the Room Creator's own, as its renderer lights
+  // a part: ambient plus the sun's colour as much as it faces the sun.)
+  final sun = -roomSunDirection.normalized();
+  double chan(int c, int s) => (c >> s & 0xFF) / 255;
   final nodes = <Map<String, Object?>>[];
   final cameras = <Map<String, Object?>>[];
   final meshes = <Map<String, Object?>>[];
@@ -148,7 +151,7 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
     final colours = Uint8List(n * 4);
     for (var i = 0; i < n; i++) {
       final c = cols == null ? 0xFFFFFFFF : cols[i];
-      var k = 1.0;
+      var kr = 1.0, kg = 1.0, kb = 1.0;
       if (baked) {
         final nn = world.rotated(
           Vector3(
@@ -157,12 +160,15 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
             mesh.normals[i * 3 + 2],
           ),
         );
-        k = 0.62 + 0.38 * math.max(0, nn.dot(sun));
+        final d = math.max(0.0, nn.dot(sun));
+        kr = chan(roomAmbient, 16) + chan(roomSunColour, 16) * d;
+        kg = chan(roomAmbient, 8) + chan(roomSunColour, 8) * d;
+        kb = chan(roomAmbient, 0) + chan(roomSunColour, 0) * d;
       }
-      int ch(int v) => _linear[(v * k).round().clamp(0, 255)];
-      colours[i * 4] = ch(c >> 16 & 0xFF);
-      colours[i * 4 + 1] = ch(c >> 8 & 0xFF);
-      colours[i * 4 + 2] = ch(c & 0xFF);
+      int ch(int v, double k) => _linear[(v * k).round().clamp(0, 255)];
+      colours[i * 4] = ch(c >> 16 & 0xFF, kr);
+      colours[i * 4 + 1] = ch(c >> 8 & 0xFF, kg);
+      colours[i * 4 + 2] = ch(c & 0xFF, kb);
       colours[i * 4 + 3] = 0xFF;
     }
     final b = mesh.bounds;

@@ -55,6 +55,11 @@ int roomSortGroupOf(int layer) => layer >= 0
 /// A light's shade while it is off: its colours this much darker.
 const dimColour = 0xFF8C8C8C;
 
+/// The Room Creator's light (its scene's ambient, sun colour and the way
+/// the sun shines), also baked into a room .glb's `COLOR_0`.
+const roomAmbient = 0xFF6A6C74, roomSunColour = 0xFFE8E2D6;
+final roomSunDirection = Vector3(-0.3, -1, -0.5);
+
 /// How far a door swings open (radians).
 const doorOpenAngle = 1.4;
 

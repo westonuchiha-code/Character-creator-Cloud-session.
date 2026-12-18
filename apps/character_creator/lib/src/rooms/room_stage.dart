@@ -257,9 +257,9 @@ class RoomCam extends OrbitCam {
 /// The scene's light for a room: a soft daylight and fair ambient.
 Scene roomScene() => Scene(
   sky: 0x00000000,
-  ambient: 0xFF6A6C74,
-  sunDirection: Vector3(-0.3, -1, -0.5),
-  sunColor: 0xFFE8E2D6,
+  ambient: roomAmbient,
+  sunDirection: roomSunDirection.clone(),
+  sunColor: roomSunColour,
   fogNear: 60,
   fogFar: 90,
 );
