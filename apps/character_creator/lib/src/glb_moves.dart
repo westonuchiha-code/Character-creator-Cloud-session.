@@ -32,6 +32,7 @@ import 'moves/moves_remix.dart'
         rideIds;
 import 'moves/moves_vape.dart' show cuePoint, vapeEvents, vapeTiming;
 import 'moves/rig.dart';
+import 'pose_export.dart';
 
 /// Keys per second in the baked clips.
 const glbClipFps = 30;
@@ -635,6 +636,10 @@ Map<String, Object?> glbClipSet({
 }) => {
   'clipSet': {
     'set': all ? 'all' : 'game',
+    'poses': glbPoses(
+      all: all,
+      loadout: loadout ?? loadoutOf(sword: sword, shield: shield),
+    ),
     'fps': glbClipFps,
     'naming': 'moveId[@loadout]',
     'loadouts': [for (final l in Loadout.values) l.name],

@@ -200,6 +200,7 @@ GearGlbInfo? exportGearGlbInfo(
         'gear': [WeaponModel.pageW, WeaponModel.pageH],
       },
       'textureFilter': nearest ? 'nearest' : 'linear',
+      'render': renderLookJson(nearest: nearest),
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
       ...(ExportBox()..addBox([...lo, ...hi])).toJson(),
       'design': design.toJson(),

@@ -10,7 +10,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:engine3d/engine3d.dart' show Mesh, Vector3;
+import 'package:engine3d/engine3d.dart' show Mesh, Vector3, renderLookJson;
 import 'package:image/image.dart' as img;
 
 import 'accessories.dart' show buildHairAndAccessories;
@@ -620,6 +620,7 @@ FacetGlbInfo exportFacetGlbInfo(
         for (final n in faceViews.keys) n: [model.faceSize, model.faceSize],
       },
       'textureFilter': nearest ? 'nearest' : 'linear',
+      'render': renderLookJson(nearest: nearest),
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
       'joints': facetJoints,
       if (zones != null) 'bodyZones': [...zones.keys],

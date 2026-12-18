@@ -977,6 +977,7 @@ FacetGlbInfo _equipPieceGlb(
         'piece': [p.textureWidth, p.textureHeight],
       },
       'textureFilter': nearest ? 'nearest' : 'linear',
+      'render': renderLookJson(nearest: nearest),
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
       ...box.toJson(),
       ...extras,
