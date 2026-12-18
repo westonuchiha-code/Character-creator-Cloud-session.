@@ -11,10 +11,12 @@ import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'controller.dart';
 import 'graphics_safety.dart';
 import 'moves/gear_moves.dart';
 import 'moves/moves.dart';
 import 'moves/moves_dance.dart';
+import 'moves/moves_emotion.dart' show emotionGroups, emotionPoses, moodOfMove;
 import 'moves/moves_jrpg.dart';
 import 'moves/moves_manners.dart' show mannerIds;
 import 'moves/moves_remix.dart';
@@ -194,6 +196,7 @@ List<(String, List<Move>)> get moveGroups {
     ('victory', ['victory', ...ids(remixVictory)]),
   ];
   final all = movesFor('human');
+  final emotions = {for (final m in emotionPoses) m.id};
   List<Move> these(Iterable<String> ids) => [
     for (final id in ids)
       if (moveById(id) != null) moveById(id)!,
@@ -215,10 +218,14 @@ List<(String, List<Move>)> get moveGroups {
               !grooves.contains(m.id) &&
               !jrpg.contains(m.id) &&
               !mannerIds.contains(m.id) &&
+              !emotions.contains(m.id) &&
               !climbIds.contains(m.id))
             m,
       ],
     ),
+    // A body pose for every mood (moves_emotion.dart): picked, the stage
+    // shows the mood's face with it.
+    for (final (name, ids) in emotionGroups) (name, these(ids)),
     // Japanese manners (moves_manners.dart): bows, kneeling bows, the
     // shrine, prayer hands, nods.
     ('Japanese manners', these(mannerIds)),
@@ -289,7 +296,12 @@ void poseCharacter(FacetCharacter c, PortraitPose pose) {
 /// ([loadout]), every move still: those that play well with it
 /// (gear_moves.dart) with the gear, the rest (dances, moves for empty
 /// hands) with the gear put away for the move, marked ([gearAwayBadge]).
-List<PageRow> movesRows({Loadout loadout = Loadout.unarmed}) => [
+/// A move that carries a mood (moves_emotion.dart's [moodOfMove]) puts
+/// the mood's face on with it ([controller]).
+List<PageRow> movesRows({
+  Loadout loadout = Loadout.unarmed,
+  CreatorController? controller,
+}) => [
   for (final (name, all) in moveGroups)
     if ([
           for (final m in all)
@@ -306,8 +318,20 @@ List<PageRow> movesRows({Loadout loadout = Loadout.unarmed}) => [
                   ? gearMove(m, loadout: loadout).label
                   : m.label,
               selected: m.id == stagePlay.move,
-              pick: () => stagePlay.move = m.id,
-              preview: () => stagePlay.tryMove(m.id),
+              pick: () {
+                stagePlay.move = m.id;
+                final mood = moodOfMove(m.id);
+                if (mood != null) controller?.showMood(mood);
+              },
+              preview: () {
+                stagePlay.tryMove(m.id);
+                final mood = moodOfMove(m.id);
+                if (mood != null) {
+                  controller?.tryMood(mood);
+                } else {
+                  controller?.endMoodTry();
+                }
+              },
               badge: gearAway(m.id, loadout) ? gearAwayBadge : null,
               tip: gearAway(m.id, loadout)
                   ? 'The gear is put away for this move'
@@ -317,7 +341,10 @@ List<PageRow> movesRows({Loadout loadout = Loadout.unarmed}) => [
         id: 'moves-$name',
         grid: true,
         gridTitle: '$name (${list.length})',
-        endPreview: stagePlay.endTry,
+        endPreview: () {
+          stagePlay.endTry();
+          controller?.endMoodTry();
+        },
         help: loadout != Loadout.unarmed
             ? 'Gear is held: a marked move puts it away while it plays. '
                   'Moves only play in the preview; they are not saved.'

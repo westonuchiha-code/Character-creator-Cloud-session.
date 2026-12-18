@@ -10,6 +10,9 @@ class MoodPreview {
 
   /// The eyes blink every few seconds (they always do with no mood on).
   bool blinking = false;
+
+  /// The stage plays the mood's body pose (moves_emotion.dart) with it.
+  bool body = false;
 }
 
 /// The preview's switches (one stage, one page: shared by both).

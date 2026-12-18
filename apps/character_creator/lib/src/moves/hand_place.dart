@@ -25,6 +25,17 @@ import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
 
+import 'moves_emotion.dart'
+    show
+        EmotionTouch,
+        Spot,
+        emotionFolded,
+        emotionKnees,
+        emotionLap,
+        emotionLowHands,
+        emotionPalms,
+        emotionPalmsUp,
+        emotionTouch;
 import 'moves_manners.dart'
     show floorHands, foldedHands, foreheadDown, palmHands, thighHands;
 import 'moves_vape.dart' show wandAtLips;
@@ -59,12 +70,18 @@ Set<String> placedHands(String id) =>
     _micMoves.contains(id) || _atLips(id) != null
     ? const {'handR'}
     : _clapMoves.containsKey(id) ||
+          emotionTouch.containsKey(id) ||
           foldedHands.containsKey(id) ||
+          emotionLowHands.containsKey(id) ||
+          emotionPalms.containsKey(id) ||
+          emotionFolded.contains(id) ||
           palmHands.containsKey(id) ||
           floorHands.containsKey(id) ||
           thighHands.containsKey(id) ||
+          emotionLap.containsKey(id) ||
           _foldMoves.contains(id) ||
           _kneeMoves.contains(id) ||
+          emotionKnees.contains(id) ||
           _gripMoves.contains(id)
     ? const {'handL', 'handR'}
     : const {};
@@ -467,10 +484,12 @@ void placeHands(
   final at = hips?.position.clone();
   if (clap != null) {
     _clap(root, joints, clip, count, toRest, clap.$1, clap.$2);
-  } else if (foldedHands[id] case final k?) {
+  } else if (emotionTouch[id] case final t?) {
+    _touch(root, joints, clip, count, toRest, t);
+  } else if (foldedHands[id] ?? emotionLowHands[id] case final k?) {
     _folded(root, joints, clip, count, toRest, k);
-  } else if (palmHands[id] case final k?) {
-    _palms(root, joints, clip, count, toRest, k);
+  } else if (palmHands[id] ?? emotionPalms[id] case final k?) {
+    _palms(root, joints, clip, count, toRest, k, up: emotionPalmsUp[id] ?? 0);
   } else if (floorHands[id] case final k?) {
     _kneelOnFloor(root, joints, clip, count);
     var head = foreheadDown[id];
@@ -513,12 +532,20 @@ void placeHands(
         above: foreheadDown.containsKey(id) ? 0.06 : 0.01,
       );
     }
-  } else if (thighHands[id] case final t?) {
+  } else if (thighHands[id] ?? emotionLap[id] case final t?) {
     _kneelOnFloor(root, joints, clip, count);
     _onThighs(root, joints, clip, count, toRest, t);
-  } else if (_foldMoves.contains(id)) {
-    _fold(root, joints, clip, count, toRest, crossed: id == 'stance');
-  } else if (_kneeMoves.contains(id)) {
+  } else if (_foldMoves.contains(id) || emotionFolded.contains(id)) {
+    _fold(
+      root,
+      joints,
+      clip,
+      count,
+      toRest,
+      crossed: id == 'stance',
+      tucked: emotionFolded.contains(id),
+    );
+  } else if (_kneeMoves.contains(id) || emotionKnees.contains(id)) {
     _onKnees(root, joints, clip, count, toRest);
   } else if (_gripMoves.contains(id)) {
     _grip(root, joints, clip, count, toRest);
@@ -996,7 +1023,12 @@ void _fold(
   int count,
   void Function() toRest, {
   bool crossed = false,
+  bool tucked = false,
 }) {
+  if (tucked) {
+    _foldTucked(root, joints, clip, count, toRest);
+    return;
+  }
   final body = joints['chest'] ?? joints['spine'];
   final left = _Arm.of('L', joints, clip), right = _Arm.of('R', joints, clip);
   if (body == null || left == null || right == null) return;
@@ -1433,8 +1465,9 @@ void _palms(
   AnimationClip clip,
   int count,
   void Function() toRest,
-  List<(double, double, double, double)> keys,
-) {
+  List<(double, double, double, double)> keys, {
+  double up = 0,
+}) {
   final body = joints['chest'] ?? joints['spine'];
   final left = _Arm.of('L', joints, clip), right = _Arm.of('R', joints, clip);
   if (body == null || left == null || right == null) return;
@@ -1451,7 +1484,9 @@ void _palms(
   // Where the palms meet: before the breastbone, a forearm's length out,
   // the fingers up and a little forward.
   final fingers = Vector3(0, 0.94, 0.34).normalized();
-  final meet = mid + Vector3(0, -0.2 * reach, 0.46 * reach);
+  // ([up]: raised that part of the reach, and nearer: an emotion pose's
+  // hands clasped under the chin, or low before the belly)
+  final meet = mid + Vector3(0, (-0.2 + up) * reach, (0.46 - 0.6 * up) * reach);
   final wide = 0.5 * reach;
   final bodyRest = rest[body.name]!;
   final meetIn = Matrix4.inverted(bodyRest).transformed3(meet.clone());
@@ -2192,3 +2227,355 @@ void _headClear(
 
 /// How far dogeza's hands turn in (radians): their fingertips nearly meet.
 const _triangle = 40 * math.pi / 180;
+
+/// Hands laid on the figure for a whole move (moves_emotion.dart's
+/// [EmotionTouch]): each palm flat on its spot of the head or the body,
+/// the fingers the way the spot wants them, riding with the head, the
+/// chest, the hips or the thigh it lies on as the move goes, and rubbing
+/// along the fingers where the move asks.
+void _touch(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  int count,
+  void Function() toRest,
+  List<EmotionTouch> touches,
+) {
+  final left = _Arm.of('L', joints, clip), right = _Arm.of('R', joints, clip);
+  if (left == null || right == null) return;
+  toRest();
+  final rest = _worlds(root);
+  left.measure(rest);
+  right.measure(rest);
+  final size = left.l2 / 0.235;
+  final plan =
+      <
+        ({
+          _Arm arm,
+          String joint,
+          Vector3 centre,
+          Vector3 fingers,
+          Vector3 back,
+          Vector3 pole,
+          double long,
+          double rub,
+          int rubs,
+        })
+      >[];
+  for (final t in touches) {
+    final arm = t.side == 'L' ? left : right;
+    final (long, thick, _) = _handShape(root, arm, rest, size);
+    final spot = _spot(root, joints, rest, left, right, arm, t);
+    if (spot == null) continue;
+    final (joint, at, back, f, pole) = spot;
+    // (the fingers square to the back of the hand)
+    final fingers = (f - back * f.dot(back))..normalize();
+    final jr = rest[joint]!;
+    final inv = Matrix4.inverted(jr);
+    final turnBack = jr.getRotation()..transpose();
+    final centre =
+        at +
+        Vector3(0, t.lift * size, 0) +
+        back * (thick + 0.004 * size + t.out * size);
+    plan.add((
+      arm: arm,
+      joint: joint,
+      centre: inv.transformed3(centre),
+      fingers: turnBack.transformed(fingers),
+      back: turnBack.transformed(back),
+      pole: turnBack.transformed(pole),
+      long: long,
+      rub: t.rub * size,
+      rubs: t.rubs,
+    ));
+  }
+  final d = clip.duration;
+  for (var i = 0; i < count; i++) {
+    final time = left.cu.times[i];
+    clip.apply(time);
+    final w = _worlds(root);
+    for (final p in plan) {
+      final m = w[p.joint]!;
+      final r = m.getRotation();
+      final k = r.getColumn(0).length;
+      if (k > 0) r.scale(1 / k);
+      final f = r.transformed(p.fingers.clone());
+      final b = r.transformed(p.back.clone());
+      final x = b * p.arm.sign, y = -f;
+      final rub = p.rub * math.sin(2 * math.pi * p.rubs * time / d);
+      final centre = m.transformed3(p.centre.clone()) + f * rub;
+      _placeBy(
+        p.arm,
+        i,
+        w,
+        centre - f * (p.long * 0.5),
+        _frame(x, y, x.cross(y)) * p.arm.rh.conjugated(),
+        r.transformed(p.pole.clone()),
+        1,
+        clip: clip,
+        root: root,
+      );
+    }
+  }
+}
+
+/// Where touch [t] lays [arm]'s hand on the figure standing at rest: the
+/// joint it rides with, the point on the surface, the way out of it (the
+/// back of the hand), the way the fingers point and the way the elbow
+/// goes (all in the world).
+(String, Vector3, Vector3, Vector3, Vector3)? _spot(
+  Node root,
+  Map<String, Node> joints,
+  Map<String, Matrix4> rest,
+  _Arm left,
+  _Arm right,
+  _Arm arm,
+  EmotionTouch t,
+) {
+  final s = arm.sign;
+  final size = left.l2 / 0.235;
+  final reach = left.l1 + left.l2;
+  final sl = rest[left.upper.name]!.getTranslation();
+  final sr = rest[right.upper.name]!.getTranslation();
+  final mid = (sl + sr) * 0.5;
+  final half = (sl.x - sr.x).abs() / 2;
+  final hipsAt =
+      rest['hips']?.getTranslation() ?? mid - Vector3(0, 0.45 * size, 0);
+  final trunk = mid.y - hipsAt.y;
+  final arms = {
+    for (final a in [left, right]) ...[a.upper, a.lower, a.hand],
+  };
+  Vector3 v(double x, double y, double z) => Vector3(x, y, z)..normalize();
+  if (t.spot.index <= Spot.nape.index) {
+    final head = joints['head'];
+    if (head == null) return null;
+    final face = _skinOf(root, head, only: 'head');
+    final hair = _skinOf(root, head);
+    if (face.length < 8) return null;
+    final c = Vector3.zero();
+    for (final p in face) {
+      c.add(p);
+    }
+    c.scale(1 / face.length);
+    final (dir, fingers, pole) = switch (t.spot) {
+      Spot.eyes => (
+        v(s * 0.33, 0.12, 1),
+        v(-s * 0.3, 1, 0),
+        v(s * 0.5, -0.8, 0.3),
+      ),
+      Spot.cheek => (
+        v(s * 0.75, -0.3, 0.6),
+        v(-s * 0.15, 1, 0.15),
+        v(s * 0.4, -0.9, 0.2),
+      ),
+      Spot.mouth => (
+        v(s * 0.05, -0.45, 1),
+        v(-s, 0.25, 0),
+        v(s * 0.5, -0.85, 0.1),
+      ),
+      Spot.chin => (
+        v(0, -0.8, 0.6),
+        v(-s * 0.7, 0.2, 0.7),
+        v(s * 0.3, -0.9, 0.3),
+      ),
+      Spot.forehead => (
+        v(s * 0.1, 0.55, 0.85),
+        v(-s, 0.15, 0),
+        v(s * 0.8, -0.3, 0.4),
+      ),
+      Spot.temple => (v(s, 0.3, 0.2), v(0, 1, 0.2), v(s, -0.2, 0.3)),
+      Spot.backHead => (
+        v(s * 0.25, 0.5, -0.85),
+        v(-s * 0.6, 0.5, 0.3),
+        v(s, 0.3, 0.3),
+      ),
+      _ => (v(s * 0.15, -0.55, -0.85), v(-s, 0, 0), v(s, -0.2, 0.2)),
+    };
+    // The farthest point of the head (over the hair at the back) that
+    // way, within a narrow cone of it.
+    final pts = t.spot == Spot.backHead || t.spot == Spot.temple ? hair : face;
+    Vector3? best;
+    var far = -double.infinity;
+    for (final cone in [0.94, 0.8, -1.0]) {
+      for (final p in pts) {
+        final o = p - c;
+        final along = o.dot(dir);
+        if (along <= 0 || o.normalized().dot(dir) < cone) continue;
+        if (along > far) {
+          far = along;
+          best = p;
+        }
+      }
+      if (best != null) break;
+    }
+    if (best == null) return null;
+    final back = ((best - c).normalized() + dir)..normalize();
+    return ('head', best.clone(), back, fingers, pole);
+  }
+  if (t.spot == Spot.knee) {
+    final hip = rest['upperLeg${arm.side}']?.getTranslation();
+    final knee = rest['lowerLeg${arm.side}']?.getTranslation();
+    final thigh = joints['upperLeg${arm.side}'];
+    if (hip == null || knee == null || thigh == null) return null;
+    final at = knee + (hip - knee) * 0.22;
+    var front = at.z + 0.06 * size;
+    var found = false;
+    for (final p in _skinOf(root, thigh)) {
+      if ((p.y - at.y).abs() > 0.03 * size) continue;
+      front = found ? math.max(front, p.z) : p.z;
+      found = true;
+    }
+    return (
+      'upperLeg${arm.side}',
+      Vector3(at.x, at.y, front),
+      Vector3(0, 0, 1),
+      v(-s * 0.25, -1, 0.1),
+      v(s * 0.8, 0.3, -0.3),
+    );
+  }
+  if (t.spot == Spot.hip) {
+    final y = hipsAt.y + 0.1 * trunk;
+    // The side of the waist at that height (clothes and all, not the
+    // arms).
+    final xs = <double>[];
+    for (final child in root.children) {
+      child.visit(Matrix4.identity(), (n, _) {
+        final mesh = n.mesh, skin = n.skin;
+        if (mesh == null || skin == null) return;
+        final per = skin.jointIndices.length ~/ mesh.vertexCount;
+        for (var k = 0; k < mesh.vertexCount; k++) {
+          final py = skin.bindPositions[k * 3 + 1];
+          if ((py - y).abs() > 0.03 * size) continue;
+          var best = 0;
+          for (var q = 1; q < per; q++) {
+            if (skin.weights[k * per + q] > skin.weights[k * per + best]) {
+              best = q;
+            }
+          }
+          if (arms.contains(skin.joints[skin.jointIndices[k * per + best]])) {
+            continue;
+          }
+          final px = skin.bindPositions[k * 3] * s;
+          if (px > 0) xs.add(px);
+        }
+      });
+    }
+    xs.sort();
+    final side = xs.isEmpty ? half * 0.7 : xs[((xs.length - 1) * 0.95).round()];
+    return (
+      'hips',
+      Vector3(s * side, y, hipsAt.z + 0.01 * size),
+      Vector3(s, 0.1, 0)..normalize(),
+      v(0, -0.45, 0.9),
+      v(s * 0.9, 0.1, -0.5),
+    );
+  }
+  // Flat on the front: the heart or the belly.
+  final heart = t.spot == Spot.heart;
+  final y = heart ? mid.y - 0.3 * trunk : hipsAt.y + 0.3 * trunk;
+  final x = s * half * ((heart ? 0.3 : 0.25) - t.across);
+  final front = _frontAt(
+    root,
+    arms,
+    y,
+    half * 0.9,
+    0.035 * reach,
+    mid.z + 0.1 * reach,
+  );
+  return (
+    heart ? (joints['chest'] != null ? 'chest' : 'hips') : 'spine',
+    Vector3(x, y, front),
+    Vector3(0, 0, 1),
+    heart ? v(-s * 0.4, 0.9, 0) : v(-s, -0.2, 0),
+    v(s * 0.6, -0.8, -0.1),
+  );
+}
+
+/// Arms folded flat across the chest (the emotion moves'): each fore arm
+/// lies across the body just in front of it, the right one over the left,
+/// and each hand is tucked at the other upper arm: the right one round
+/// the outside of the left arm, the left one under the right arm.
+void _foldTucked(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  int count,
+  void Function() toRest,
+) {
+  final body = joints['chest'] ?? joints['spine'];
+  final left = _Arm.of('L', joints, clip), right = _Arm.of('R', joints, clip);
+  if (body == null || left == null || right == null) return;
+  toRest();
+  final rest = _worlds(root);
+  left.measure(rest);
+  right.measure(rest);
+  final size = left.l2 / 0.235;
+  final r = left.thick(root, rest);
+  final sl = rest[left.upper.name]!.getTranslation();
+  final sr = rest[right.upper.name]!.getTranslation();
+  final mid = (sl + sr) * 0.5;
+  final half = (sl.x - mid.x).abs();
+  final y = mid.y - 0.62 * left.l1;
+  final front = _frontAt(
+    root,
+    {
+      for (final a in [left, right]) ...[a.upper, a.lower, a.hand],
+    },
+    y,
+    half * 0.75,
+    0.05 * size,
+    mid.z + 0.1 * size,
+  );
+  final jr = rest[body.name]!;
+  final inv = Matrix4.inverted(jr);
+  final turnBack = jr.getRotation()..transpose();
+  final plan = <(_Arm, Vector3, Vector3, Vector3, Vector3, double)>[];
+  for (final (arm, over) in [(left, false), (right, true)]) {
+    final s = arm.sign;
+    final (long, thick, _) = _handShape(root, arm, rest, size);
+    // The palm on the other arm, just in front of the body's side: the
+    // over hand round the outside of it, the under hand tucked beneath.
+    final palm = Vector3(
+      mid.x - s * (half + (over ? 0.6 : -0.1) * r),
+      y + (over ? 0.02 : -0.1) * size,
+      front + (over ? 0.6 : -0.2) * r,
+    );
+    // The fingers wrap back round the arm; the back of the hand faces out.
+    final fingers = Vector3(-s * 0.25, -0.15, -1)..normalize();
+    final out = Vector3(-s, 0, over ? 0.35 : 0.1)..normalize();
+    final back = (out - fingers * out.dot(fingers))..normalize();
+    final centre = palm + back * (thick + 0.004 * size);
+    plan.add((
+      arm,
+      inv.transformed3(centre),
+      turnBack.transformed(fingers),
+      turnBack.transformed(back),
+      turnBack.transformed(Vector3(s * 0.9, -0.45, 0.1)),
+      long,
+    ));
+  }
+  for (var i = 0; i < count; i++) {
+    clip.apply(left.cu.times[i]);
+    final w = _worlds(root);
+    final m = w[body.name]!;
+    final rot = m.getRotation();
+    final k = rot.getColumn(0).length;
+    if (k > 0) rot.scale(1 / k);
+    for (final (arm, centre, fingers, back, pole, long) in plan) {
+      final f = rot.transformed(fingers.clone());
+      final b = rot.transformed(back.clone());
+      final x = b * arm.sign, yy = -f;
+      _placeBy(
+        arm,
+        i,
+        w,
+        m.transformed3(centre.clone()) - f * (long * 0.5),
+        _frame(x, yy, x.cross(yy)) * arm.rh.conjugated(),
+        rot.transformed(pole.clone()),
+        1,
+        clip: clip,
+        root: root,
+      );
+    }
+  }
+}

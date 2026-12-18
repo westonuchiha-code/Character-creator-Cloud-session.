@@ -13,6 +13,7 @@ import 'rig.dart';
 import 'hand_place.dart';
 import 'moves_body.dart';
 import 'moves_dance.dart';
+import 'moves_emotion.dart';
 import 'moves_gait.dart';
 import 'moves_human.dart';
 import 'moves_jrpg.dart';
@@ -1844,6 +1845,7 @@ final moves = <Move>[
   ...gearMoves,
   ...mannerMoves,
   ...climbMoves,
+  ...emotionPoses,
   ...rideMoves,
 ];
 
@@ -1968,7 +1970,9 @@ AnimationClip buildClip(Move m, Character c) {
   );
   _floorFeet(c, clip, own, keys);
   if (m.grounded) _ground(c, clip, keys.length, m.floorSlack);
-  if (c.rig == 'human' && armsSpaced(m.id)) {
+  // (an emotion pose with one hand laid on the figure: the other arm is
+  // given room, then the hand is laid)
+  if (c.rig == 'human' && (armsSpaced(m.id) || emotionSpaced.contains(m.id))) {
     // (a clip whose arms are clear everywhere keeps its own keys)
     final own = List.of(clip.channels);
     final moved = spaceArms(
@@ -1977,7 +1981,7 @@ AnimationClip buildClip(Move m, Character c) {
       clip,
       _dense(c, clip, keys.length),
       () => restPose(c),
-      head: !handAtHead.contains(m.id),
+      head: !handAtHead.contains(m.id) && !emotionAtHead.contains(m.id),
       legs: !handOnLegs.contains(m.id),
     );
     if (!moved) {

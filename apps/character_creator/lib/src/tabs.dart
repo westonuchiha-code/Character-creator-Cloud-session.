@@ -13,6 +13,7 @@ import 'library.dart';
 import 'mood_preview.dart';
 import 'mood_thumbs.dart';
 import 'moves/gear_moves.dart' show designLoadout;
+import 'moves/moves_emotion.dart' show emotionMoveOf;
 import 'moves_picker.dart';
 import 'render.dart';
 import 'weapons/weapon_controller.dart';
@@ -136,7 +137,8 @@ final List<Category> categories = [
     SubTab(
       'Moves',
       Framing.full,
-      (ctx) => movesRows(loadout: designLoadout(ctx.d)),
+      (ctx) =>
+          movesRows(loadout: designLoadout(ctx.d), controller: ctx.controller),
     ),
     SubTab('Pose', Framing.full, (ctx) => poseRows(ctx.d, ctx.look)),
   ], Shuffle.all),
