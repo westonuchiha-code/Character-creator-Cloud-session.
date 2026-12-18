@@ -141,6 +141,14 @@ const _wandAway = <String, (double, double, double)>{
   'handR': (-10, 0, 0),
 };
 
+// The wand arm out and down to the side, the wand clear of the body (a
+// summon's breath held, and blown up).
+const _wandAside = <String, (double, double, double)>{
+  'upperArmR': (-20, 0, -60),
+  'lowerArmR': (-30, 0, 0),
+  'handR': (-10, 0, 0),
+};
+
 /// The free hand low and loose before the belly while drawing.
 const _freeLow = <String, (double, double, double)>{
   'upperArmL': (-24, 0, 14),
@@ -396,11 +404,12 @@ final _vapeSummon = Move(
         _breathIn(2),
       ),
     ),
-    // The breath held, the wand lowered from the lips.
+    // The breath held, the wand lowered from the lips and out to the
+    // side (as it is held while blowing), clear of the face and chest.
     (
       1.6,
       mixPose(
-        mixPose(_legs('summon', 1), _draw, _wandAway, {
+        mixPose(_legs('summon', 1), _draw, _wandAside, {
           'upperArmL': (6, 0, 30),
           'lowerArmL': (-16, 0, 0),
           'handL': (0, 0, -30),

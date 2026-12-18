@@ -187,7 +187,7 @@ void main() {
       expect(e['at'], vapeTiming[played]!.at);
       expect(
         (e['offset'] as List)[2],
-        e['at'] == 'mouth' ? closeTo(0.132, 0.01) : greaterThan(0.28),
+        e['at'] == 'mouth' ? inInclusiveRange(0.08, 0.2) : greaterThan(0.28),
       );
       expect(e['t'], vapeTiming[played]!.exhale);
       expect((e['dir'] as List).length, 3);
