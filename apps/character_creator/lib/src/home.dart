@@ -1035,6 +1035,7 @@ class CreatorHomeState extends State<CreatorHome>
         onSubject: setSubject,
         characters: _library,
         weapons: weapons.library,
+        rider: ctl.design,
         onLoadCharacter: loadCharacter,
         onLoadWeapon: (d) {
           weapons.ctl.load(d);

@@ -2,9 +2,10 @@ import 'dart:math' as math;
 
 import 'dart:ui' as ui;
 
-import 'package:character_kit/facet.dart' show FacetLook;
+import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,7 +13,12 @@ import 'package:ride_kit/ride_kit.dart';
 
 import '../frame_cap.dart';
 import '../graphics_safety.dart';
+import '../moves/moves.dart';
+import '../moves/moves_remix.dart'
+    show RideFit, rideBaseStance, rideFitOf, rideMoveId;
+import '../moves/rig.dart';
 import '../pad_core.dart';
+import '../render.dart' show Studio;
 import '../settle.dart';
 import '../backdrops/backdrop.dart';
 import '../stage.dart' show CharacterStageState, StageBackdrop;
@@ -42,7 +48,11 @@ class RideCam extends OrbitCam {
   static const spanScale = 1.25;
   static double get _k => math.tan(fov / 2 * math.pi / 180);
 
-  RideShot? _shotOf(String name) => _shots?[name] ?? _shots?['full'];
+  /// Shots of the stage's own (the rider: 'rider').
+  final extraShots = <String, RideShot>{};
+
+  RideShot? _shotOf(String name) =>
+      extraShots[name] ?? _shots?[name] ?? _shots?['full'];
 
   /// The ride's shots, so the camera frames it. A ride whose shot has
   /// moved (a longer deck) is glided to; the turn and tilt the user
@@ -155,12 +165,21 @@ class RideStage extends StatefulWidget {
     required this.cam,
     this.look = FacetLook.ps1,
     this.backdrop = Backdrop.dark,
+    this.rider,
+    this.riderMove,
   });
   final RideController controller;
   final RideFactory factory;
   final RideCam cam;
   final FacetLook look;
   final Backdrop backdrop;
+
+  /// The character who rides it (the one in the Character Creator), and
+  /// the riding move it plays (a kind: 'rideStand', 'ridePush'...; null:
+  /// the ride alone). The move is the one made for the ride's stance
+  /// class, as a game plays it from the exported files.
+  final CharacterDesign? rider;
+  final ValueListenable<String?>? riderMove;
 
   @override
   State<RideStage> createState() => RideStageState();
@@ -199,8 +218,147 @@ class RideStageState extends State<RideStage>
     _floor = _makeFloor();
     _scene.root.add(_floor);
     widget.controller.addListener(_changed);
+    widget.riderMove?.addListener(_riderChanged);
     _ticker = createTicker(_tick)..start();
     _rebuild();
+  }
+
+  // ---- the rider
+
+  FacetCharacter? _rider;
+  Character? _riderRig;
+  AnimationClip? _riderClip;
+  RideFit? _riderFit;
+  String? _riderKey;
+  bool _riderBuilding = false;
+
+  /// The rider on show and its riding clip's fit (tests).
+  FacetCharacter? get rider => _rider;
+  RideFit? get riderFit => _riderFit;
+
+  /// What the rider on show is: the design, the look and the clip.
+  String? _riderWanted() {
+    final kind = widget.riderMove?.value, d = widget.rider, r = _ride;
+    if (kind == null || d == null || r == null) return null;
+    final id = rideMoveId(kind, r.attach.stance ?? rideBaseStance);
+    return '${identityHashCode(d)}|${widget.look.name}|$id';
+  }
+
+  void _riderChanged() {
+    final want = _riderWanted();
+    if (want == null) {
+      _dropRider();
+    } else {
+      widget.cam.extraShots['rider'] = _riderShot();
+      if (want != _riderKey) _buildRider();
+    }
+    if (mounted) setState(() {});
+  }
+
+  RideShot _riderShot() {
+    final h = widget.rider?.toSpec().height ?? 1.6;
+    return RideShot(Vector3(0, h * 0.5 + 0.1, 0), h * 1.45, -0.2, 0.5);
+  }
+
+  void _dropRider() {
+    final c = _rider;
+    if (c != null) {
+      _scene.root.children.remove(c.root);
+      c.dispose();
+      _renderer.clearCache();
+    }
+    _rider = null;
+    _riderRig = null;
+    _riderClip = null;
+    _riderFit = null;
+    _riderKey = null;
+    final r = _ride;
+    if (r != null) {
+      r.root
+        ..position = Vector3.zero()
+        ..rotation = Quaternion.identity();
+    }
+  }
+
+  Future<void> _buildRider() async {
+    if (_riderBuilding) return;
+    _riderBuilding = true;
+    try {
+      while (mounted) {
+        final want = _riderWanted();
+        if (want == null || want == _riderKey) break;
+        final d = widget.rider!, look = widget.look;
+        final kind = widget.riderMove!.value!;
+        final stance = _ride!.attach.stance ?? rideBaseStance;
+        final keep =
+            _rider != null &&
+            _riderKey!.startsWith('${identityHashCode(d)}|${look.name}|');
+        FacetCharacter c;
+        if (keep) {
+          c = _rider!;
+        } else {
+          final model = await Studio.of(context).factory.build(d, look);
+          if (!mounted) return;
+          c = await GraphicsSafety.gpuWork(() => instantiateFacet(model));
+          if (!mounted) {
+            c.dispose();
+            return;
+          }
+        }
+        final rig = Character(
+          'human',
+          c.root,
+          c.joints,
+          c.rest,
+          c.hipsY,
+          liftRef: FacetCharacter.liftRef,
+        );
+        final move = moveById(rideMoveId(kind, stance));
+        if (move == null) break;
+        final clip = buildClip(move, rig);
+        if (!keep) {
+          _dropRider();
+          _scene.root.add(c.root);
+          _rider = c;
+        }
+        _riderRig = rig;
+        _riderClip = clip;
+        _riderFit = rideFitOf(clip);
+        _riderKey = want;
+        _renderer.clearCache();
+      }
+    } catch (e, st) {
+      FlutterError.reportError(FlutterErrorDetails(exception: e, stack: st));
+    } finally {
+      _riderBuilding = false;
+    }
+  }
+
+  /// The rider's clip at [time] (an ollie plays, then stands still a
+  /// moment), the ride put under its feet.
+  void _poseRider(double time) {
+    final rig = _riderRig, clip = _riderClip, fit = _riderFit;
+    final c = _rider, r = _ride;
+    if (rig == null || clip == null || fit == null || c == null || r == null) {
+      return;
+    }
+    final t = clip.loop
+        ? time % clip.duration
+        : math.min(time % (clip.duration + 0.8), clip.duration - 1e-4);
+    restPose(rig);
+    clip.apply(t);
+    c.animate(time);
+    final (lift, pitch) = fit.board(t);
+    final (pos, turn) = rideUnderFeet(
+      r.attach,
+      fit.front,
+      fit.back,
+      lift: lift,
+      pitch: pitch,
+    );
+    r.root
+      ..position = pos
+      ..rotation = turn;
   }
 
   Node _makeFloor() {
@@ -257,13 +415,22 @@ class RideStageState extends State<RideStage>
       old.controller.removeListener(_changed);
       widget.controller.addListener(_changed);
     }
+    if (old.riderMove != widget.riderMove) {
+      old.riderMove?.removeListener(_riderChanged);
+      widget.riderMove?.addListener(_riderChanged);
+    }
     if (old.look != widget.look) _renderer.clearCache();
     _changed();
+    if (!identical(old.rider, widget.rider) || old.look != widget.look) {
+      _riderChanged();
+    }
   }
 
   @override
   void dispose() {
     widget.controller.removeListener(_changed);
+    widget.riderMove?.removeListener(_riderChanged);
+    _dropRider();
     _ticker.dispose();
     _repaint.dispose();
     triangles.dispose();
@@ -347,6 +514,9 @@ class RideStageState extends State<RideStage>
     r.animate(_time);
     widget.cam.fit(r.model);
     _renderer.clearCache();
+    // (Another deck may be another stance class: the rider's clip again.)
+    _riderKey = _riderKey == null ? null : '${_riderKey!}~';
+    _riderChanged();
     if (first && mounted) setState(() {});
   }
 
@@ -361,6 +531,7 @@ class RideStageState extends State<RideStage>
     if (!_building && _settle.due()) _rebuild();
     widget.cam.update(dt);
     _ride?.animate(_time);
+    _poseRider(_time);
     for (final (i, r) in _rings.indexed) {
       final k = 1 + 0.06 * math.sin(_time * 1.6 - i * 0.9);
       r.scale = Vector3(k, 1, k);

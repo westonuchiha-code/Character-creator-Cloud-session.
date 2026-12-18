@@ -25,6 +25,10 @@ class RideSession {
   RideLibrary? library;
   RideFactory? factory;
   RideThumbs? thumbs;
+
+  /// The riding move the character plays on the ride (Rider page; null:
+  /// the ride alone).
+  final rider = ValueNotifier<String?>(null);
 }
 
 /// The creator in ride mode: the same screen as the character's (title
@@ -39,6 +43,7 @@ class RideHome extends StatefulWidget {
     this.onLoadWeapon,
     this.characters,
     this.weapons,
+    this.rider,
   });
   final RideSession session;
   final Sfx sfx;
@@ -56,6 +61,10 @@ class RideHome extends StatefulWidget {
   /// screen).
   final CharacterLibrary? characters;
   final WeaponLibrary? weapons;
+
+  /// The character in the Character Creator: it rides the ride on the
+  /// Rider page.
+  final CharacterDesign? rider;
 
   @override
   State<RideHome> createState() => RideHomeState();
@@ -87,6 +96,7 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
     super.initState();
     ctl.addListener(_changed);
     nav.addListener(_redraw);
+    s.rider.addListener(_redraw);
     cam.go(page.shot);
     startInput();
   }
@@ -117,6 +127,7 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
   void dispose() {
     ctl.removeListener(_changed);
     nav.removeListener(_redraw);
+    s.rider.removeListener(_redraw);
     stopInput();
     ctl.endPreview();
     nav.dispose();
@@ -148,6 +159,8 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
           s.look,
           s.thumbs!,
           onShot: (shot) => setState(() => cam.go(shot)),
+          rider: s.rider,
+          hasRider: widget.rider != null,
         );
 
   /// Points the cursor's memory at the page on show.
@@ -652,6 +665,8 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
                 cam: cam,
                 look: s.look,
                 backdrop: _backdrop,
+                rider: widget.rider,
+                riderMove: s.rider,
               ),
               panel: (compact) => RowPanel(
                 key: ValueKey('ride/${category.id}/${page.label}'),

@@ -14,10 +14,22 @@ import 'ride_render.dart';
 /// What a ride page needs: the ride, how to change it, the look its
 /// pictures are drawn in and what draws them.
 class RideCtx {
-  RideCtx(this.controller, this.look, this.thumbs, {this.onShot});
+  RideCtx(
+    this.controller,
+    this.look,
+    this.thumbs, {
+    this.onShot,
+    this.rider,
+    this.hasRider = false,
+  });
   final RideController controller;
   final FacetLook look;
   final RideThumbs thumbs;
+
+  /// The riding move the character plays on the ride (null: none), and
+  /// whether there is a character to ride it.
+  final ValueNotifier<String?>? rider;
+  final bool hasRider;
 
   /// Asks the preview for another shot (a sticker moved to the top).
   final ValueChanged<String>? onShot;
@@ -167,6 +179,9 @@ final List<RideCategory> _skateboard = [
   ]),
   const RideCategory('colours', 'Colours', Icons.palette_outlined, [
     RidePage('All', 'full', _allColours),
+  ]),
+  RideCategory('rider', 'Rider', Icons.directions_run, [
+    RidePage('Moves', 'rider', _riderRows),
   ]),
 ];
 
@@ -598,3 +613,47 @@ List<PageRow> _stickers(RideCtx ctx) {
 }
 
 String _percent(double v) => '${(v * 100).round()}%';
+
+/// The labels of the riding moves on the Rider page.
+const riderMoveLabels = {
+  'rideStand': 'Stand',
+  'ridePush': 'Push',
+  'rideCruise': 'Cruise',
+  'rideOllie': 'Ollie',
+};
+
+/// The Rider page: the character in the Character Creator on the ride,
+/// playing a riding move (the one exported for this deck's stance).
+List<PageRow> _riderRows(RideCtx c) {
+  final rider = c.rider;
+  if (rider == null || !c.hasRider) {
+    return [NoteRow('Make a character first: it rides the board here.')];
+  }
+  void pick(String? id) {
+    rider.value = id;
+    c.onShot?.call(id == null ? 'full' : 'rider');
+  }
+
+  return [
+    ChoiceRow(
+      'Riding move',
+      [
+        Choice('Off', selected: rider.value == null, pick: () => pick(null)),
+        for (final e in riderMoveLabels.entries)
+          Choice(
+            e.value,
+            selected: rider.value == e.key,
+            pick: () => pick(e.key),
+          ),
+      ],
+      id: 'riderMove',
+      grid: false,
+    ),
+    NoteRow(
+      'Your character from the Character Creator, standing where this '
+      'deck\'s foot zones put a rider of their size. The moves go out in '
+      'the character\'s .glb (made for every deck), so a game plays the '
+      'same.',
+    ),
+  ];
+}
