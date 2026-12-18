@@ -19,8 +19,9 @@
 // ride_kit: the figure's stance inside the deck's foot zones, centred
 // between its bolts), the hips as high as the legs reach. Every stance
 // class (decks with their bolts about as far apart) has its own clips:
-// `rideStand` for the usual deck (s37), `rideStand@s80` for a longboard
-// and so on; a ride's .glb names its class. The numbers a game needs to
+// `rideStand` for the usual deck (s37), `rideStand_s80` for a longboard
+// and so on ('_' before the class: '@' is a loadout's); a ride's .glb
+// names its class. The numbers a game needs to
 // put the ride under the figure (`rideFeet`) and to move the deck in an
 // ollie (`rideBoard`) are in the clip's extras (glb_moves.dart:
 // rideExtras).
@@ -40,9 +41,13 @@ const rideBaseStance = 's37';
 /// The riding moves' kinds, in the order the Moves page lists them.
 const rideKinds = ['rideStand', 'ridePush', 'rideCruise', 'rideOllie'];
 
+/// What goes between a riding move and its stance class in its id
+/// (`rideStand_s80`; '@' is kept for loadouts).
+const rideStanceSep = '_';
+
 /// The ride move id of [kind] for stance class [stance].
 String rideMoveId(String kind, String stance) =>
-    stance == rideBaseStance ? kind : '$kind@$stance';
+    stance == rideBaseStance ? kind : '$kind$rideStanceSep$stance';
 
 /// Every riding move's id: the plain ones (the usual deck), then each
 /// other stance class's.
@@ -356,7 +361,7 @@ final _rideDefs = <String, _RideMoveDef>{
 
 /// The kind and stance class of riding move [id] (null: not one).
 (String, RideStance)? rideMoveOf(String id) {
-  final at = id.indexOf('@');
+  final at = id.lastIndexOf(rideStanceSep);
   final kind = at < 0 ? id : id.substring(0, at);
   if (!_rideDefs.containsKey(kind)) return null;
   final c = stanceById(at < 0 ? rideBaseStance : id.substring(at + 1));

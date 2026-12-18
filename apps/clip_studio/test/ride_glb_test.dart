@@ -77,10 +77,10 @@ void main() {
 
     // Walking cruises, running pushes, standing stands: the longboard's
     // class of each.
-    expect(juno.clipFor('walk'), 'rideCruise@s80');
-    expect(juno.clipFor('run'), 'ridePush@s80');
-    expect(juno.clipFor('idle'), 'rideStand@s80');
-    expect(juno.clipFor('rideOllie'), 'rideOllie@s80');
+    expect(juno.clipFor('walk'), 'rideCruise_s80');
+    expect(juno.clipFor('run'), 'ridePush_s80');
+    expect(juno.clipFor('idle'), 'rideStand_s80');
+    expect(juno.clipFor('rideOllie'), 'rideOllie_s80');
 
     // The ride file's foot points in the rider's space, as placed now.
     Node? holder, under;

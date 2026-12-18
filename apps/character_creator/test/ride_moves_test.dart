@@ -241,9 +241,9 @@ void main() {
     expect(stand.extras['rideStance'], 's37');
     expect(stand.extras['rideTurnDegrees'], 90);
     final push = bakeGlbClip(
-      'ridePush@s80',
+      'ridePush_s80',
       rig,
-      use: gameClips['ridePush@s80'],
+      use: gameClips['ridePush_s80'],
     );
     expect(push.extras['rideStance'], 's80');
     expect(push.extras['rideSpeed'] as double, greaterThan(0.5));

@@ -5,7 +5,7 @@
 // angle (VIEW=angle) or along the board (VIEW=end).
 //
 //   cd apps/character_creator && flutter test tool/ride_moves_sheet_test.dart
-//     --dart-define=OUT=/some/dir [--dart-define=MOVES=rideStand,rideOllie@s80]
+//     --dart-define=OUT=/some/dir [--dart-define=MOVES=rideStand,rideOllie_s80]
 //     [--dart-define=VIEW=angle] [--dart-define=BODIES=all]
 //     [--enable-impeller --enable-flutter-gpu --dart-define=GPU=1]
 import 'dart:io';
@@ -165,7 +165,7 @@ Future<List<ui.Image>> _shoot(
 }
 
 Future<void> _sheet(String id) async {
-  final kind = id.split('@').first;
+  final kind = rideMoveOf(id)!.$1;
   final times = _frames[kind]!;
   final m = moveById(id)!;
   final bodies = _allBodies ? [for (final b in equipBases) b.$1] : _someBodies;
@@ -203,8 +203,7 @@ Future<void> _sheet(String id) async {
   }
   final sheet = await rec.endRecording().toImage(width, height);
   final bytes = await sheet.toByteData(format: ui.ImageByteFormat.png);
-  File('$_out/${id.replaceAll('@', '_')}_$_view.png')
-      .writeAsBytesSync(bytes!.buffer.asUint8List());
+  File('$_out/${id}_$_view.png').writeAsBytesSync(bytes!.buffer.asUint8List());
   sheet.dispose();
   for (final i in keep) {
     i.dispose();

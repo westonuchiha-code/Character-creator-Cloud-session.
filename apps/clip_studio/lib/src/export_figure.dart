@@ -160,7 +160,7 @@ class ExportFigure extends Figure {
 
   /// Stands on ride [model] (the ride .glb's node, as loaded; [extras]:
   /// its file extras): from now on the ride goes under the feet, as the
-  /// riding clips (`ride*@<stance>`) say, and walking and running ride
+  /// riding clips (`ride*_<stance>`) say, and walking and running ride
   /// it (cruising and pushing).
   void standOn(Node model, Map extras) {
     final stance = extras['stance'];
@@ -316,7 +316,7 @@ class ExportFigure extends Figure {
         'idle' => 'rideStand',
         _ => move,
       };
-      if (clips.containsKey('$m@$s')) return '$m@$s';
+      if (clips.containsKey('${m}_$s')) return '${m}_$s';
       if (m.startsWith('ride') && clips.containsKey(m)) return m;
     }
     final c = carried;
