@@ -231,6 +231,10 @@ const ownLooksLikeFirstColourway = {
   'chain_wallet_dagger',
   'strap_leg_heart',
   'strap_thigh_holster',
+  'face_thick_rectangle',
+  'neck_tie_skinny',
+  'armour_vambraces',
+  'armour_vambraces_short',
 };
 
 /// Whether the face part [p] is a mask (the rest are glasses).

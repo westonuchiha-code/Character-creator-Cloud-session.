@@ -375,6 +375,26 @@ const paintedOnly = {
   'under_bra',
   'under_vest',
   'under_briefs',
+  // (Sequins cover the whole cloth; button shirts draw their own weave;
+  // heels are painted; the long coat, like the jackets above, takes the
+  // outerwear's finish; armour is metal and leather.)
+  'jacket_track_sequin',
+  'pants_track_sequin',
+  'shirt_short_button',
+  'shirt_short_button_pen',
+  'shirt_flannel_tied',
+  'shoe_heel_low',
+  'coat_long',
+  'armour_breastplate',
+  'armour_breastplate_pauldrons',
+  'armour_leather_cuirass',
+  'armour_half_plate',
+  'armour_breastplate_glass',
+  'armour_breastplate_pauldrons_glass',
+  'armour_half_plate_glass',
+  'armour_tassets',
+  'armour_tassets_mail',
+  'armour_tassets_leather',
 };
 
 PageRow _finish(TabCtx ctx, String slot) {
