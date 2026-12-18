@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-18: Gap 9 faces done (e9a45f5): mood blink/talk, 50% strengths, faces.timing, "Faces in .glb" option (small/standard/full; standard +0.8 MB). Open: blink-while-talking frame, part strengths blink only on Full. Started Opus agent on gaps 10 (movers) then 12 (all loadouts + switchable open/fist/claw hand meshes, no hand animation).
 - 2026-12-18: .claude/settings.json added (c9d6a60): routine flutter/dart/git commit/python commands run without prompts; git push is denied (still needs the owner's yes, done by hand).
 - 2026-12-18: owner asked to run more agents at once in separate code. Started main list step 4 (worn-item icons, Opus) and step 6 (sample outdoor area + its 3 known fixes, Opus) beside 3a flare, known bugs and faces. Cap ~5 at once (one machine; long tests time out). Next free slot: step 18 field effects; gaps 10/12 after the faces agent (same export file).
 - 2026-12-18: owner on hands (gap 12): no opening/closing animation; switch between the existing open/fist(/claw) hand meshes; extra shapes (pointing, finger gun) only if a pose needs them; keep it simple, old-school look. Written into docs/export_gaps.md gap 12.
