@@ -22,6 +22,7 @@ import 'package:room_kit/room_kit.dart'
         RoomView,
         buildRoomModel,
         instantiateRoom,
+        lookIndex,
         objectPlacement,
         roomObjectType,
         roomSeats;
@@ -468,6 +469,11 @@ class SceneJob {
   final _roomDoorCues =
       <String, List<({double t, String what, double seconds})>>{};
   final _lightCues = <String, List<(double, bool)>>{};
+
+  /// Room objects' states and looks switched ([_objectCue]): when, and
+  /// the state (opening its part, lighting its glow) or the look.
+  final _stateCues = <String, List<(double, String)>>{};
+  final _lookCues = <String, List<(double, int)>>{};
   final _steps = <Actor, List<Step>>{};
 
   /// Doors that start open.
@@ -575,7 +581,11 @@ class SceneJob {
     RoomView? room;
     final BuiltPlace place;
     if (r.room != null) {
-      room = await instantiateRoom(buildRoomModel(_loadRoom(r)));
+      // (Every object with all its looks, as its .glb has them: an
+      // object's look can be switched in a recipe.)
+      room = await instantiateRoom(
+        buildRoomModel(_loadRoom(r), allLooks: true),
+      );
       place = BuiltPlace(_roomScene()..root.add(room.root));
       room.light(place.scene);
     } else {
@@ -861,15 +871,60 @@ class SceneJob {
           throw FormatException('$what: "$id" is not a light in the room');
         }
         (_lightCues[id] ??= []).add((end(), m['on'] != false));
+      } else if (m['object'] != null) {
+        _objectCue(m, what, end());
       } else if (m['wait'] is num) {
         a.actions.add(
           act(ActionType.wait, seconds: (m['wait'] as num).toDouble()),
         );
       } else if (at == null) {
         throw FormatException(
-          '$what: move, walk, run, turn, wait, door, sit or light ($m)',
+          '$what: move, walk, run, turn, wait, door, sit, light or '
+          'object ($m)',
         );
       }
+    }
+  }
+
+  /// A room object switched at [t]: `{"object": id, "state": v}` (one
+  /// of its states: a lamp `on`, a cabinet `broken`, a chest `open`),
+  /// `{"object": id, "look": n}` (its number or its name) or
+  /// `{"object": id, "alt": true}`. What it can do is read from its
+  /// `switch` extras, as its .glb has them.
+  void _objectCue(Map m, String what, double t) {
+    final id = '${m['object']}';
+    final part = room?.model.objectPart(id);
+    if (part == null) {
+      throw FormatException('$what: "$id" is not an object in the room');
+    }
+    final x = part.extras;
+    final sw = (x['switch'] as Map?) ?? const {};
+    if (m['state'] case final Object v) {
+      final states = [for (final s in (x['states'] as List?) ?? const []) '$s'];
+      if (!states.contains('$v')) {
+        throw FormatException(
+          '$what: "$id" has no state "$v" '
+          '(${states.isEmpty ? 'it has none' : states.join(', ')})',
+        );
+      }
+      final glowIn = (sw['glowIn'] as List?)?.cast<String>();
+      // (A light's state: as a light cue, so the two keep their order.)
+      if (glowIn != null && room!.model.lights.any((l) => l.objectId == id)) {
+        (_lightCues[id] ??= []).add((t, glowIn.contains('$v')));
+      }
+      (_stateCues[id] ??= []).add((t, '$v'));
+    }
+    final look = m['alt'] is bool ? (m['alt'] == true ? 1 : 0) : m['look'];
+    if (look != null) {
+      final looks = ((sw['looks'] as List?) ?? const []).cast<Map>();
+      final i = looks.indexWhere((l) => l['look'] == look || l['name'] == look);
+      if (i < 0) {
+        throw FormatException(
+          '$what: "$id" has no look "$look" '
+          '(${looks.isEmpty ? 'it has one look' : looks.map((l) => '${l['look']} ${l['name']}').join(', ')})',
+        );
+      }
+      (_lookCues[id] ??= []).add((t, i));
     }
   }
 
@@ -1072,6 +1127,29 @@ class SceneJob {
         if (at <= t) on = v;
       }
       r.setLight(l.objectId, on);
+    }
+    // Objects' states and looks, as the recipe switched them.
+    for (final e in _stateCues.entries) {
+      final o = r.model.design.object(e.key)!;
+      var v = o.value;
+      for (final (at, s) in e.value) {
+        if (at <= t) v = s;
+      }
+      final sw = (r.model.objectPart(e.key)!.extras['switch'] as Map?) ?? {};
+      if (sw['glowIn'] case final List glowIn
+          when !r.model.lights.any((l) => l.objectId == e.key)) {
+        r.setLight(e.key, glowIn.contains(v));
+      }
+      if (sw['openIn'] case final List openIn) {
+        r.setOpen(e.key, openIn.contains(v) ? 1 : 0);
+      }
+    }
+    for (final e in _lookCues.entries) {
+      var l = lookIndex(r.model.design.object(e.key)!.state);
+      for (final (at, i) in e.value) {
+        if (at <= t) l = i;
+      }
+      r.setLook(e.key, l);
     }
   }
 
