@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-18: Side project (owner ask): vape-wand summoning scene (character blows a cloud that materialises the spider monster), Clip Studio vertical MP4; Opus agent, root fixes in creators/vfx_kit only.
 - 2026-12-18: Export gap 1 sheet checked: stage and exported .glb now match (kneel, clap, leanWall, drinkPotion, swordCut on Small/Large/Mini). Agent committing; 3a starts after.
 - 2026-12-18: Export gap 3 (cars) + seated export done (760998b): gameData, seat nodes + limits, cabin lining, wheel radius/driven, hidden engineBay/lit lamps/underglow + CarGlbSwitches, driver grip in car_kit, cloth floor when seated, loader honours hidden nodes. Asked agent about a solid orange windscreen in the night column and an empty bay in row 8. Coast Road v5 rendering.
 - 2026-12-18: Owner yes to step 3a (clothing physics), "continue at all until it's done": start 3a as soon as export gap 1 commits; keep going through 3a and the export gap list.
