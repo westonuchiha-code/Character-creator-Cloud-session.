@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-18: owner on emotion poses batch 1: "They look good for the basic emotions". Gap 14 (riding clips) started, Opus.
 - 2026-12-18: gap 13 DONE (1452904, 77b7287, 191d7c2, 40c671b, 60e4da3): every room object state in the .glb (looks, glow lit/dark, switch summary), Clip Studio switches them; room .glb now bakes the Creator's own light. Arcade broken look added to Known bugs. Next: gap 14 riding clips (Opus).
 - 2026-12-18: vape summons DONE (ground fog low layer, ring portal arch with exported doorway + fitScale; 8b051d4, 0352e74, 305349d, 16fc2cb, cce6df3); videos sent. Emotion body poses started (Opus): a pose + idle loop per Mood, paired with its face, exported with tests; first sheet after ~20 moods.
 - 2026-12-18: gap 7 DONE (21b0ac8, 9906d09, 5077764): clips carry gear held/stowed from the stage's own rule; Clip Studio follows it. Gaps 9-12 touch the files the 3a agent has open (gltf_export, character, wardrobe, glb_moves), so they wait for 3a; gap 13 (room object states) started now with Opus.
