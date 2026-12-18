@@ -29,13 +29,16 @@ import 'moves_more.dart' show mixPose;
 
 /// When a vape move's hand is at the lips ([mouthFrom] to [mouthTo],
 /// seconds), when the cloud leaves them ([exhale]) and what it is: a
-/// `packages/vfx_kit` effect name and the way it is blown (the
-/// character's own axes: +x its left, +y up, +z ahead).
+/// `packages/vfx_kit` effect name, where it starts ([at]: 'castPoint', a
+/// little in front of the face, or 'mouth', the lips; EXPORTS.md) and the
+/// way it is blown (the character's own axes: +x its left, +y up, +z
+/// ahead).
 typedef VapeTiming = ({
   double mouthFrom,
   double mouthTo,
   double exhale,
   String effect,
+  String at,
   List<double> dir,
 });
 
@@ -45,6 +48,7 @@ const vapeTiming = <String, VapeTiming>{
     mouthTo: 1.3,
     exhale: 1.38,
     effect: 'smoke_jet',
+    at: 'castPoint',
     dir: [0, -0.05, 1],
   ),
   'vapeCastBig': (
@@ -52,6 +56,7 @@ const vapeTiming = <String, VapeTiming>{
     mouthTo: 1.6,
     exhale: 1.68,
     effect: 'smoke_cloud_big',
+    at: 'castPoint',
     dir: [0, 0.75, 0.66],
   ),
   'vapeHeal': (
@@ -59,13 +64,17 @@ const vapeTiming = <String, VapeTiming>{
     mouthTo: 1.25,
     exhale: 1.32,
     effect: 'smoke_puff',
+    at: 'castPoint',
     dir: [0, 0.45, 0.89],
   ),
+  // (a summon: the deepest draw, the wand lowered while the breath is
+  // held, then the cloud blown up from the lips themselves)
   'vapeSummon': (
     mouthFrom: 0.55,
-    mouthTo: 1.6,
+    mouthTo: 1.2,
     exhale: 1.68,
     effect: 'smoke_jet',
+    at: 'mouth',
     dir: [0, 0.96, 0.28],
   ),
 };
@@ -365,11 +374,12 @@ final _vapeSummon = Move(
   loop: false,
   [
     (0, _ready('summon')),
-    // The wand to the lips, the free hand open low (Summon's).
+    // The wand to the lips, the free hand open low (Summon's; low: the
+    // draw's breath lifts it further).
     (
       0.55,
       mixPose(_legs('summon', 1), _draw, _wandUp, {
-        'upperArmL': (14, 0, 54),
+        'upperArmL': (14, 0, 30),
         'lowerArmL': (-16, 0, 0),
         'handL': (0, 0, -30),
       }),
@@ -379,18 +389,19 @@ final _vapeSummon = Move(
       1.15,
       mixPose(
         mixPose(_legs('summon', 1), _draw, _wandUp, {
-          'upperArmL': (6, 0, 56),
+          'upperArmL': (6, 0, 30),
           'lowerArmL': (-16, 0, 0),
           'handL': (0, 0, -30),
         }),
         _breathIn(2),
       ),
     ),
+    // The breath held, the wand lowered from the lips.
     (
       1.6,
       mixPose(
-        mixPose(_legs('summon', 1), _draw, _wandUp, {
-          'upperArmL': (6, 0, 56),
+        mixPose(_legs('summon', 1), _draw, _wandAway, {
+          'upperArmL': (6, 0, 30),
           'lowerArmL': (-16, 0, 0),
           'handL': (0, 0, -30),
         }),
@@ -460,6 +471,6 @@ List<Map<String, Object?>>? vapeEvents(String id) {
   final v = vapeTiming[id];
   if (v == null) return null;
   return [
-    {'t': v.exhale, 'effect': v.effect, 'at': 'castPoint', 'dir': v.dir},
+    {'t': v.exhale, 'effect': v.effect, 'at': v.at, 'dir': v.dir},
   ];
 }

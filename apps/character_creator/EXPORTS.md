@@ -314,7 +314,9 @@ effect cues a game fires (one now, at the exhale):
 - `t`: seconds into the clip; `effect`: a `packages/vfx_kit` effect
   (`smoke_jet` the magic attack and summons, `smoke_cloud_big` the big
   spell, `smoke_puff` healing);
-- `at`: `castPoint`, the cast point: like a JRPG, casts and blown smoke start
+- `at`: where it starts. The summon (`vapeSummon`, `summon@vape`) is blown
+  straight up from the lips: `mouth` (below), the wand lowered first. The
+  others: `castPoint`, the cast point: like a JRPG, casts and blown smoke start
   a little in front of the face, not on the lips, the same for every
   character: the `head` joint plus `offset` (head's axes, metres),
   `[0, 0.023, 0.332]` on Juno = mouth height, 0.20 m ahead of the lips,

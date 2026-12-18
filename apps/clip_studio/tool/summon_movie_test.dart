@@ -25,7 +25,7 @@ import 'dart:ui' as ui;
 import 'package:character_creator/src/moves/gear_moves.dart';
 import 'package:character_creator/src/moves/moves.dart';
 import 'package:character_creator/src/moves/moves_vape.dart'
-    show castPointOffset, vapeTiming;
+    show castPointOffset, mouthOffset, vapeTiming;
 import 'package:character_creator/src/moves/rig.dart';
 import 'package:character_kit/facet.dart' as ck;
 import 'package:clip_studio/src/drive.dart' show imageBytes;
@@ -248,13 +248,21 @@ class Summoner {
 
   Vector3 joint(String name) => worlds()[c.joints[name]!]!.getTranslation();
 
-  /// The cast point: where blown smoke starts (EXPORTS.md).
-  Vector3 castPoint() {
+  /// Where move [id]'s blown smoke starts (EXPORTS.md, a clip's events):
+  /// the cast point, or the lips themselves (the summon).
+  Vector3 exhalePoint(String id) {
+    final m = worlds()[c.joints['head']!]!;
+    final size = c.hipsY / ck.FacetCharacter.liftRef;
+    final o = vapeTiming[id]!.at == 'mouth' ? mouthOffset : castPointOffset;
+    return m.transform3(Vector3(o[0], o[1], o[2]) * size);
+  }
+
+  /// The lips, in the world.
+  Vector3 mouth() {
     final m = worlds()[c.joints['head']!]!;
     final size = c.hipsY / ck.FacetCharacter.liftRef;
     return m.transform3(
-      Vector3(castPointOffset[0], castPointOffset[1], castPointOffset[2]) *
-          size,
+      Vector3(mouthOffset[0], mouthOffset[1], mouthOffset[2]) * size,
     );
   }
 
@@ -440,20 +448,34 @@ final List<Shot> shots = [
       );
     },
   ),
-  // 3. Close: the draw and the exhale.
+  // 3. Close on her face: the mouthpiece at her lips, the draw.
   (
-    exhaleAt - 0.55,
+    summonAt + 0.45,
+    (t, u) {
+      final f = midnight.forward, left = midnight.toWorld([1, 0, 0]);
+      final lips = midnight.mouth();
+      look(
+        lips + f * (0.95 - 0.1 * u) + left * 0.45 + Vector3(0, 0.02, 0),
+        lips + Vector3(0, 0.07, 0),
+        fov: 36,
+      );
+    },
+  ),
+  // 4. Low and in front: the wand lowered, the cloud blown up from her
+  // lips.
+  (
+    summonAt + 1.4,
     (t, u) {
       final f = midnight.forward, left = midnight.toWorld([1, 0, 0]);
       final head = midnight.joint('head');
       look(
-        head + f * 0.95 + left * 0.75 + Vector3(0, 0.02, 0),
-        head + Vector3(0, 0.2 + 0.2 * u, 0),
-        fov: 40,
+        stand + f * 2.3 + left * 1.0 + Vector3(0, 0.75, 0),
+        head + Vector3(0, 0.45 + 0.35 * ease(u), 0),
+        fov: 50,
       );
     },
   ),
-  // 4. Wide and low: the cloud pours down onto the spot and gathers.
+  // 5. Wide and low: the cloud pours down onto the spot and gathers.
   (
     gatherAt + 0.2,
     (t, u) => look(
@@ -462,7 +484,7 @@ final List<Shot> shots = [
       fov: 50,
     ),
   ),
-  // 5. Round the whirling cloud, Midnight beyond it.
+  // 6. Round the whirling cloud, Midnight beyond it.
   (
     swirlAt + 0.4,
     (t, u) {
@@ -474,7 +496,7 @@ final List<Shot> shots = [
       );
     },
   ),
-  // 6. Low: the spider materialises out of it.
+  // 7. Low: the spider materialises out of it.
   (
     materialiseAt,
     (t, u) => look(
@@ -483,7 +505,7 @@ final List<Shot> shots = [
       fov: 46,
     ),
   ),
-  // 7. Close and low on the spider rearing up.
+  // 8. Close and low on the spider rearing up.
   (
     Summoned.victoryAt + 0.2,
     (t, u) {
@@ -495,7 +517,7 @@ final List<Shot> shots = [
       );
     },
   ),
-  // 8. Both: it walks forward and bites at us; Midnight looks on.
+  // 9. Both: it walks forward and bites at us; Midnight looks on.
   (
     Summoned.walkAt + 0.3,
     (t, u) => look(Vector3(2.7, 1.0, 4.6), Vector3(-0.8, 0.8, 0.7), fov: 50),
@@ -663,7 +685,7 @@ void main() {
     Vector3 castAtExhale(double t) {
       if (exhaled == null) {
         midnight.pose(exhaleAt);
-        exhaled = midnight.castPoint();
+        exhaled = midnight.exhalePoint('vapeSummon');
       }
       return exhaled!;
     }

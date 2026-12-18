@@ -182,8 +182,13 @@ void main() {
       expect(events, hasLength(1), reason: id);
       final e = events.single as Map;
       expect(e['effect'], effect);
-      expect(e['at'], 'castPoint');
-      expect((e['offset'] as List)[2], greaterThan(0.28));
+      // (the spells from the cast point, in front of the face; the
+      // summon blown up from the lips)
+      expect(e['at'], vapeTiming[played]!.at);
+      expect(
+        (e['offset'] as List)[2],
+        e['at'] == 'mouth' ? closeTo(0.132, 0.01) : greaterThan(0.28),
+      );
       expect(e['t'], vapeTiming[played]!.exhale);
       expect((e['dir'] as List).length, 3);
       expect((e['offset'] as List).length, 3);

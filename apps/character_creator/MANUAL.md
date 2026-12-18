@@ -480,7 +480,10 @@ One page: **Weapons**. What the character carries in the preview:
 
 The gear is saved with the character. The preview plays a battle stance with
 the gear. Moves change to suit what is held (one sword, two swords, sword
-and shield, or a vape wand).
+and shield, or a vape wand). With a vape wand the spells are drawn on it:
+the wand's own mouthpiece goes to the lips, whatever its size; for the
+summon the wand comes down after the draw and the cloud is blown straight
+up from the lips.
 
 ### Moves and poses
 
