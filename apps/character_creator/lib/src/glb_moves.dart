@@ -15,6 +15,7 @@ import 'moves/gear_state.dart';
 export 'moves/gear_moves.dart' show Loadout, designLoadout, loadoutOf;
 import 'moves/moves.dart';
 import 'moves/moves_jrpg.dart' show jrpgLimit;
+import 'moves/moves_emotion.dart' show emotionPoses, moodOfMove;
 import 'moves/moves_manners.dart' show mannerIds;
 import 'moves/moves_limit.dart' show limitEvents;
 import 'moves/moves_more.dart' show jumpTimings;
@@ -156,6 +157,8 @@ final Map<String, ClipUse> gameClips = {
   'bow': _f('gesture'),
   'bowDeep': _f('gesture'),
   for (final id in mannerIds) id: _f('manners'),
+  // ---- a body pose for every mood (moves_emotion.dart)
+  for (final m in emotionPoses) m.id: _f('emotion'),
   'taunt': _f('emote'),
   'angryFists': _f('emote'),
   'startled': _f('emote'),
@@ -409,6 +412,13 @@ FacetClip bakeGlbClip(
       'loop': m.loop,
       if (id == 'battleIdle') 'role': 'battleIdle',
       if (id == gearStanceId) 'role': 'showcase',
+      // The mood the move carries (moves_emotion.dart): its face
+      // textures (EXPORTS.md "Faces").
+      if (moodOfMove(id) case final mood?) ...{
+        'mood': mood.name,
+        'face': 'mood_${mood.name}',
+        'faceTalk': 'mood_${mood.name}_talk',
+      },
       // Held props (held_props.dart, EXPORTS.md "Props"): which, on which
       // attach node, and when it is in the hand.
       'props': ?clipProps(id),
