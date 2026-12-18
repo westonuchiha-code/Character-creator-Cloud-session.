@@ -59,6 +59,14 @@ Future<GltfModel> loadGltfModel(
 }
 
 List _list(Object? v) => v is List ? v : const [];
+
+/// A linear 0..1 channel as an sRGB byte.
+int _srgb(double x) {
+  final c = x.clamp(0.0, 1.0);
+  final s = c <= 0.0031308 ? c * 12.92 : 1.055 * math.pow(c, 1 / 2.4) - 0.055;
+  return (s * 255).round().clamp(0, 255);
+}
+
 Map _map(Object? v) => v is Map ? v : const {};
 int _int(Object? v, [int def = 0]) => v is num ? v.toInt() : def;
 
@@ -232,7 +240,8 @@ class _Gltf {
     final idx = <int>[];
     final parts = <(int, int, Surface)>[];
     final joints = <int>[], weights = <double>[];
-    var skinned = false;
+    final colors = <int>[];
+    var skinned = false, coloured = false;
     for (final prim in _list(mesh['primitives'])) {
       final p = _map(prim);
       if (_int(p['mode'], 4) != 4) continue; // triangles only
@@ -256,6 +265,28 @@ class _Gltf {
       } else {
         joints.addAll(List.filled(n * 4, 0));
         weights.addAll(List.filled(n * 4, 0.0));
+      }
+      // COLOR_0 (linear, as glTF has it): multiplied with the material,
+      // as engine3d's own vertex colours (ARGB, sRGB) are.
+      final cs = attrs['COLOR_0'] != null
+          ? _read(_int(attrs['COLOR_0']))
+          : null;
+      final cc = cs == null || n == 0 ? 0 : cs.length ~/ n;
+      if (cs != null && (cc == 3 || cc == 4)) {
+        coloured = true;
+        for (var v = 0; v < n; v++) {
+          final a = cc == 4
+              ? (cs[v * 4 + 3].clamp(0.0, 1.0) * 255).round()
+              : 255;
+          colors.add(
+            a << 24 |
+                _srgb(cs[v * cc]) << 16 |
+                _srgb(cs[v * cc + 1]) << 8 |
+                _srgb(cs[v * cc + 2]),
+          );
+        }
+      } else {
+        colors.addAll(List.filled(n, 0xFFFFFFFF));
       }
       final ns = attrs['NORMAL'] != null ? _read(_int(attrs['NORMAL'])) : null;
       final ts = attrs['TEXCOORD_0'] != null
@@ -323,6 +354,7 @@ class _Gltf {
         normals: Float32List.fromList(nor),
         uvs: Float32List.fromList(uv),
         indices: Uint32List.fromList(idx),
+        colors: coloured ? Uint32List.fromList(colors) : null,
       ),
       material: parts.first.$3,
     );
