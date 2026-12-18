@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-18: summon agent finished (hand_place arm-frame fix, vapeSummon, vfx_kit summon effects, Dissolve, fx_stage); summoning.mp4 sent, waiting on owner's view of the arms-spread exhale. Next: export gap #4 (Clip Studio) beside 3a.
 - 2026-12-18: Summoning v2 sent (9d3e738): exhale from the mouth (vapeSummon event at mouth, in moves_vape.dart), free arm lowered, new face close-up. Open: arms spread wide during the exhale (asked owner).
 - 2026-12-18: Summon storyboard sent (b65072c). Agent fixed hand_place arm-solve frame (wrists up to 10 cm off; vape wand at the eye) + vape_lips_test; asked it to check every move test and fix: exhale from mouth not device, sideways arm, two bad shots.
 - 2026-12-18: Owner: add the known failing tests/bugs to the fix list; added "Known bugs to fix" to docs/export_gaps.md.
