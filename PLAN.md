@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-18: vape summons DONE (ground fog low layer, ring portal arch with exported doorway + fitScale; 8b051d4, 0352e74, 305349d, 16fc2cb, cce6df3); videos sent. Emotion body poses started (Opus): a pose + idle loop per Mood, paired with its face, exported with tests; first sheet after ~20 moods.
 - 2026-12-18: gap 7 DONE (21b0ac8, 9906d09, 5077764): clips carry gear held/stowed from the stage's own rule; Clip Studio follows it. Gaps 9-12 touch the files the 3a agent has open (gltf_export, character, wardrobe, glb_moves), so they wait for 3a; gap 13 (room object states) started now with Opus.
 - 2026-12-18: pushed on the owner's yes: 66 commits ad25a19..89bcf2d (checked: fast-forward, no files over 5 MB, no secrets, no stamps).
 - 2026-12-18: export fix 4 (Clip Studio, gap section 8) DONE: 10 commits 33192d7..e20e56f; exports play own clips/faces/gear/sway, designs via in-memory export, rooms/cars(seats)/rides/items/monsters/vehicles, clear face shots, engine3d loader keeps baked light. Left: exported vape cues -> fx_stage (after the summon agent), chase tool cars, dance picker own clips. Next: gap 7 (gear held/stowed per clip), Sonnet.
