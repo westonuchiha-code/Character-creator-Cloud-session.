@@ -115,6 +115,7 @@ extras `swayChains` (`gltf_export.dart:522`). Extras `joints` lists the 17.
 | Rate | baked at 30 fps (extras `animationFps`), plus a key at the very end; linear | `gltf_export.dart:524` |
 | Tracks | every joint's rotation, `hips` translation, fists as `handL`/`handR` scale, `shield_L` rotation | `gltf_export.dart:766`, app EXPORTS.md "Animations" |
 | Name | `<moveId>` or `<moveId>@<loadout>`; a game asks for `move@loadout`, falls back to `move` | `apps/character_creator/lib/src/glb_moves.dart:168,524` |
+| Gear shown | each clip's extras `gear`: `held` or `stowed` (the stage puts gear away for dances, bows, drinking, sitting, walk/run/idle); also `clipSet.gear` by move id | app EXPORTS.md "Gear held or stowed" |
 | Loadouts | `unarmed`, `sword`, `dualSword`, `swordShield`, `vape` | app EXPORTS.md "Animations" |
 | On the spot | clips stay in place; the game moves the root (`rootSpeed`, `rootOffset`, `rootTurnDegrees` in clip extras) | app EXPORTS.md "Root motion" |
 | Clip data | each animation's extras, and again in file extras `clips` and the `.clips.json` sidecar (three.js drops animation extras) | `gltf_export.dart:527`, `glb_design.dart:38` |

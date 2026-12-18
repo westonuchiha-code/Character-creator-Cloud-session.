@@ -181,6 +181,19 @@ class ExportFigure extends Figure {
   /// `clips` (`{clip, show: [tIn, tOut]}`).
   final _props = <(Node, List<Map>)>[];
 
+  /// The carried gear's holders: shown while the clip's extras `gear` is
+  /// `held`, hidden for `stowed` (the stage puts the gear away for the
+  /// moves the loadout does not play) and while sat in a car.
+  final _gear = <Node>[];
+
+  /// Whether the gear is put away while [move] plays: the clip's own
+  /// word (`gear: "stowed"`), or sitting in a car.
+  bool gearStowedFor(String move) {
+    if (_seated != null) return true;
+    final c = clipFor(move);
+    return c != null && clipInfo[c]?['gear'] == 'stowed';
+  }
+
   /// The clip move [move] plays in this file (null: the file has none):
   /// `own:<clip>` names one; otherwise the variant for the loadout it
   /// carries (`<move>@<loadout>`), then the move's own name.
@@ -255,6 +268,10 @@ class ExportFigure extends Figure {
       }
     }
     _showProps(st);
+    final away = gearStowedFor(st.move);
+    for (final g in _gear) {
+      g.visible = !away;
+    }
     _swing(now);
   }
 
@@ -494,6 +511,7 @@ class ExportFigure extends Figure {
       n.depthBias = math.max(n.depthBias, 0.02);
     });
     node.add(holder);
+    if (!prop) _gear.add(holder);
     if (prop) {
       _props.add((
         holder,

@@ -300,6 +300,9 @@ exported file, as a game would get it:
   (a Locker model name or a file; `on` defaults to the gear file's own
   attach point), at the file's `gearScale`. `"gear": []` hangs nothing.
   Without it, a design carries its own loadout.
+  The gear is shown or put away per clip as the file says (`gear: held` or
+  `stowed`: dances, drinking, walking, sitting in a car), so no recipe needs
+  `"gear": []` for those moves.
 - **A Creator design** (`preset` or `design`) is made into its export in
   memory first, so it has every Creator move (manners, climbing, ledges,
   doors, ladders, potions, vape moves, loadout variants) and carries its

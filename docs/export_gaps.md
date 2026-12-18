@@ -202,6 +202,14 @@ export format).
 
 ### 7. Gear is put away on the stage for some moves; the clips do not say so
 
+**Done (2026-12-18).** Every clip's extras say `gear: "held" | "stowed"`
+(and `clipSet.gear` lists the move ids), written from the stage's own rule
+(`moves/gear_state.dart` `gearStowed`, which the stage now calls); `carSeat_`
+clips are `stowed`; Clip Studio hides the gear per clip. Tests:
+`apps/character_creator/test/gear_flag_test.dart`,
+`apps/clip_studio/test/export_figure_test.dart`. EXPORTS.md walk/run/idle
+text now agrees with the stage. The original gap, for the record:
+
 - **What it is.** The stage stows the carried weapons for every move the
   loadout does not play (`gearSafe` false): dances, waves, emotes,
   `drinkPotion`, sitting, bows, and every field move tagged `unarmed`

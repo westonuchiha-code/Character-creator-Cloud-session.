@@ -232,10 +232,25 @@ Each animation's `extras`: `moveId`, `label`, `loop` (bool), `duration`
 set), `group` (below), `weaponClass` (what the move's hands are posed to
 hold: `sword`, `swordShield`, `staff` or `unarmed`), `loadout`
 (`asCarried`, or the variant's), `role` on `battleIdle` (`battleIdle`)
-and `gearStance` (`showcase`), and for the big jumps `jump`
+and `gearStance` (`showcase`), `gear` (`held` or `stowed`: below), and for the big jumps `jump`
 (`takeOff`, `apex`, `land`, `end` in seconds, `height` in metres for this
 character, `distance` the game moves it forward along +Z in the air),
 and for vape magic `events` (below).
+
+**Gear held or stowed.** Each clip's extras `gear` says whether the
+gear the character carries is shown while it plays: `held` (the gear
+stays on `grip_R`, `grip_L`, `shield_L`) or `stowed` (a game hides it, as
+the Creator's stage does). The rule is the stage's, in one place
+(`moves/gear_state.dart`, `gearStowed`): gear is put away for every move
+the loadout does not play (`gearSafe` false: the dances, waves, emotes,
+bows, `drinkPotion`, sitting, and every move tagged `unarmed`, `walk`,
+`run` and `idle` among them); the Gear page's showcase `gearStance` and
+the battle moves the loadout plays hold it. The `carSeat_` clips are
+`stowed` (a seated character carries nothing). A character carrying
+nothing has nothing to hide. The file extras `clipSet.gear` lists the
+same by move id (`held`, `stowed`), and a variant `<move>@<loadout>`
+has the flag of its loadout. (A file from before this has no `gear`:
+treat as `held`.) Test: `test/gear_flag_test.dart`.
 
 **Root motion** (field moves, `moves/moves_remix.dart`). A looping
 locomotion clip stays on the spot and has `rootSpeed`: metres a second
@@ -291,9 +306,9 @@ root moves by `rootOffset` and `rootRise`, then `fall` and `land`),
 from the root, for this character: the middle of the ledge's edge, a
 point on the rope's line, a point on the wall's face), so a game puts its
 ledge, rope or wall there. Stairs need no clip: `walk` with foot IK. Weapons
-while walking: `walk`, `run` and `idle` carry the smallest gear of
-every loadout clear of the body as they are (the envelope checker),
-so they have no `@<loadout>` variants.
+while walking: `walk`, `run` and `idle` have no `@<loadout>` variants
+and are `gear: stowed`: the stage puts the gear away for them, so a game
+does too (see "Gear held or stowed").
 
 **Vape magic** (`moves/moves_vape.dart`). With a vape wand (loadout
 `vape`) the magic attack, healing and summons are vape spells: the wand
@@ -434,7 +449,7 @@ one entry a body and seat, in the car .glb's axes (nose +Z):
 | Field | What |
 |-------|------|
 | `body`, `seat`, `node` | the car body (the car file's extras `body`), the seat's id and its node in the car file (`seat_<id>`) |
-| `clip` | `carSeat_<body>_<seat>`: the seated pose, held (two equal keys; group `carSeat`); the driver's clip closes both hands round the wheel (`handL` / `handR` scale), the others' keep them open (keyed, so a fist left by another clip opens) |
+| `clip` | `carSeat_<body>_<seat>`: the seated pose, held (two equal keys; group `carSeat`; `gear: stowed`); the driver's clip closes both hands round the wheel (`handL` / `handR` scale), the others' keep them open (keyed, so a fist left by another clip opens) |
 | `root` | where the character's root goes in the car's node (both face +Z, no turn) |
 | `drop`, `recline`, `slide` | the seat set for them (metres down, radians back, metres along) |
 | `cushionMove`, `backTurn` | the same for the car's nodes: move the seat's `cushion` and `back` nodes by `cushionMove`; turn the `back` node about its `reclineAxis` by `backTurn` |

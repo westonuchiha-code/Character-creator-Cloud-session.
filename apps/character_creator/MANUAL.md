@@ -501,7 +501,9 @@ character: they only change how it is shown.*
   jump back and fall; sit and get up; items; ladder and ledge; door and hand
   over), Climbing and ledges, Grooves and Hip hop steps.
   With gear held, moves that don't suit it are marked with a hand icon: the
-  gear is put away while they play.
+  gear is put away while they play. The exported .glb says the same in
+  each clip (`gear: held` or `stowed`), so a game or Clip Studio hides
+  the gear for exactly those moves.
 - **Climbing and ledges**: grab a ledge from a jump, hang from it (loop),
   shimmy left or right along it (loops: the character really moves
   sideways), let go and drop, climb a rope (loop) and climb a wall or vines
@@ -1564,8 +1566,11 @@ shows is what a game gets:
 - Face shots find a clear view of the face past a car's pillars or the
   furniture.
 
-Not yet: gear put away for some moves (recipes take it off with
-`"gear": []`), mood strengths and mood blinking, and vape smoke started by
+Gear is shown or put away per clip as the character's file says (`gear:
+held` or `stowed`: dances, drinking, walking and sitting in a car put it
+away), so a recipe no longer needs `"gear": []` for those.
+
+Not yet: mood strengths and mood blinking, and vape smoke started by
 a clip's own cues. Recipe details: `apps/clip_studio/README.md`.
 
 ---

@@ -148,6 +148,33 @@ void main() {
     timeout: Timeout.none,
   );
 
+  test('gear is shown or put away per clip, as its file says', () async {
+    final sword = weaponTypesOf(WeaponKind.sword).first;
+    final shield = weaponTypesOf(WeaponKind.shield).first;
+    final design = junoDesign
+        .withWeapon(WeaponCarry.rightHand, WeaponDesign(sword.id))
+        .withWeapon(WeaponCarry.leftForearm, WeaponDesign(shield.id));
+    final bytes = facetGlbJob((design.toJson(), FacetLook.ps1.index));
+    final fig = await exportFigure(bytes, name: 'Juno');
+    addTearDown(fig.dispose);
+    final grip = fig.root.find('gear:grip_R')!;
+    final shieldNode = fig.root.find('gear:shield_L')!;
+    var shown = 0, away = 0;
+    for (final move in ['guard', 'attack', 'walk', 'idle', 'eshaku']) {
+      final clip = fig.clipFor(move)!;
+      final flag = fig.clipInfo[clip]!['gear'];
+      expect(flag, isIn(['held', 'stowed']), reason: move);
+      fig.show(ActorState(0, 0, 0, move, 0.3), now: 1);
+      expect(grip.visible, flag == 'held', reason: move);
+      expect(shieldNode.visible, flag == 'held', reason: move);
+      flag == 'held' ? shown++ : away++;
+    }
+    expect(shown, greaterThan(0));
+    expect(away, greaterThan(0));
+    // A clip that says nothing keeps the gear on (older files).
+    expect(fig.gearStowedFor('noSuchMove'), isFalse);
+  }, timeout: Timeout.none);
+
   test('every base: clips, faces and gear from its file', () async {
     final sword = weaponTypesOf(WeaponKind.sword).first;
     for (final (name, d) in _bases()) {
