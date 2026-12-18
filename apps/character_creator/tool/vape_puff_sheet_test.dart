@@ -1,5 +1,6 @@
 // Vape puff sheets: each vape move (the puffs, the summons) on several
-// bases, at the draw (the wand at the lips) and at the exhale, with the
+// bases, at the draw (the wand at the lips; whole, then the face close)
+// and at the exhale, with the
 // exported cue drawn as a stick: from where its smoke starts (the lips,
 // or the cast point), the way it is blown.
 //
@@ -25,13 +26,13 @@ import '../test/equip_fit_common.dart' show equipBases;
 
 const _out = String.fromEnvironment('OUT', defaultValue: 'build/puffs');
 const _ids = String.fromEnvironment('IDS');
-const _bases = String.fromEnvironment('BASES', defaultValue: '1,5,6,9');
+const _bases = String.fromEnvironment('BASES', defaultValue: '1,6,9');
 const _name = String.fromEnvironment('NAME', defaultValue: 'puffs');
 const _after = String.fromEnvironment('AT', defaultValue: '0.05');
-const _cell = 220, _gap = 4, _head = 34, _label = 34;
+const _cell = 300, _gap = 4, _head = 34, _label = 34;
 const _bg = 0xFF3A3F47;
 final _yaw = double.parse(
-  const String.fromEnvironment('YAW', defaultValue: '-0.65'),
+  const String.fromEnvironment('YAW', defaultValue: '0.6'),
 );
 
 Mesh _disc(double r, [int n = 28]) {
@@ -87,9 +88,16 @@ TextPainter _text(String s, double size) => TextPainter(
 
 final _r = Renderer();
 
-Future<ui.Image> _shoot(CharacterDesign design, String id, double t) async {
+Future<ui.Image> _shoot(
+  CharacterDesign design,
+  String id,
+  double t, {
+  bool close = false,
+}) async {
   const look = FacetLook.ps1;
-  const pen = WeaponDesign('steelPen');
+  const pen = WeaponDesign(
+    String.fromEnvironment('WAND', defaultValue: 'skullBox'),
+  );
   final c = await instantiateFacet(
     FacetModel.holding(design.toSpec(), look, right: true),
   );
@@ -141,8 +149,17 @@ Future<ui.Image> _shoot(CharacterDesign design, String id, double t) async {
     );
   }
   final h = c.model.spec.height;
-  final target = Vector3(0, h * 0.58, 0);
-  final span = h * 1.3;
+  var target = Vector3(0, h * 0.58, 0);
+  var span = h * 1.12;
+  if (close) {
+    // The face and the hand at it.
+    c.root.visit(Matrix4.identity(), (n, w) {
+      if (identical(n, c.joints['head'])) {
+        target = w.transformed3(Vector3(0, c.model.spec.head.height * 0.3, 0));
+      }
+    });
+    span = c.model.spec.head.height * 2.6;
+  }
   const fov = 26.0;
   final cam = Camera(yaw: _yaw, pitch: -0.08, fov: fov);
   cam.position =
@@ -184,7 +201,7 @@ void main() {
     final ids = _ids.isEmpty ? vapePuffIds : _ids.split(',');
     final bases = [for (final i in _bases.split(',')) equipBases[int.parse(i)]];
     final after = [for (final a in _after.split(',')) double.parse(a)];
-    final cols = bases.length * (1 + after.length);
+    final cols = bases.length * (2 + after.length);
     final rows = ids.length;
     final width = _gap + cols * (_cell + _gap);
     final height = _head + rows * (_cell + _label + _gap) + _gap;
@@ -203,11 +220,13 @@ void main() {
       final v = vapeTiming[id]!;
       var col = 0;
       for (final (name, design) in bases) {
-        for (final t in [
-          (v.mouthFrom + v.mouthTo) / 2,
-          for (final a in after) v.exhale + a,
+        final draw = (v.mouthFrom + v.mouthTo) / 2;
+        for (final (t, close) in [
+          (draw, false),
+          (draw, true),
+          for (final a in after) (v.exhale + a, false),
         ]) {
-          final img = await _shoot(design, id, t);
+          final img = await _shoot(design, id, t, close: close);
           keep.add(img);
           final x = _gap + col * (_cell + _gap) + 0.0;
           final y = _head + row * (_cell + _label + _gap) + 0.0;

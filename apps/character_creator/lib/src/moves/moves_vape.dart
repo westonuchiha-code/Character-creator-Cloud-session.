@@ -99,7 +99,7 @@ const vapeTiming = <String, VapeTiming>{
     exhale: 1.6,
     effect: 'smoke_wisps',
     at: 'mouth',
-    dir: [0.45, 0.3, 0.84],
+    dir: [0.68, 0.3, 0.67],
   ),
   'vapePuffSquat': (
     mouthFrom: 0.85,
@@ -111,7 +111,7 @@ const vapeTiming = <String, VapeTiming>{
   ),
   'vapePuffNod': (
     mouthFrom: 0.55,
-    mouthTo: 1.25,
+    mouthTo: 1.3,
     exhale: 1.5,
     effect: 'smoke_rings',
     at: 'castPoint',
@@ -127,7 +127,7 @@ const vapeTiming = <String, VapeTiming>{
   ),
   'vapePuffRock': (
     mouthFrom: 0.55,
-    mouthTo: 1.3,
+    mouthTo: 1.25,
     exhale: 1.5,
     effect: 'smoke_puff',
     at: 'mouth',
@@ -139,7 +139,7 @@ const vapeTiming = <String, VapeTiming>{
     exhale: 1.66,
     effect: 'smoke_wisps',
     at: 'mouth',
-    dir: [0.86, 0.15, 0.48],
+    dir: [0.95, 0.18, 0.25],
   ),
   'vapePuffSky': (
     mouthFrom: 0.55,
@@ -609,13 +609,6 @@ const _freeHang = <String, (double, double, double)>{
   'handL': (0, 0, 0),
 };
 
-/// The free hand on the hip, the elbow out.
-const _onHip = <String, (double, double, double)>{
-  'upperArmL': (20, 0, 40),
-  'lowerArmL': (-80, 0, -45),
-  'handL': (0, 0, 0),
-};
-
 /// The weight on the left leg ([onRight] mirrored).
 Pose _onLeft(double k) => mirrorPose(onRight(k));
 
@@ -712,38 +705,45 @@ final _puffLean = _puff('vapePuffLean', 'Puff, lean back', 3.2, [
   ),
 ]);
 
-/// The B-boy stance: feet wide, the free arm folded across the belly, a
-/// nod into the draw, then blown out of the side of the mouth.
-const _wide = <String, (double, double, double)>{
-  'upperLegL': (0, 0, 8),
-  'upperLegR': (0, 0, -8),
+/// The B-boy stance: sat down low into a wide stance, the knees soft, the
+/// shoulders turned side on (the wand's forward), the face kept ahead, the
+/// free arm folded across the chest; a nod into the draw, then blown out
+/// of the side of the mouth over the free shoulder.
+Pose _bboy(double k) => {
+  'lift': (-0.1 * k, 0, 0),
+  'upperLegL': (-24 * k, 0, 15 * k),
+  'upperLegR': (-24 * k, 0, -15 * k),
+  'lowerLegL': (42 * k, 0, 0),
+  'lowerLegR': (42 * k, 0, 0),
+  'spine': (8 * k, 10 * k, 0),
+  'chest': (4 * k, 14 * k, 0),
+  'neck': (0, -10 * k, 0),
+  'head': (0, -12 * k, 0),
 };
 const _armAcross = <String, (double, double, double)>{
-  'upperArmL': (-34, 0, 6),
-  'lowerArmL': (-96, 0, -38),
+  'upperArmL': (-52, 0, -4),
+  'lowerArmL': (-112, 0, -40),
   'handL': (0, 0, 0),
 };
 final _puffStance = _puff('vapePuffStance', 'Puff, B-boy stance', 3.4, [
-  (0.55, mixPose(_wide, _raise, _armAcross)),
-  (0.9, mixPose(_wide, _drawing(_armAcross, {'head': (12, 0, 0)}, 0.8))),
-  (1.3, mixPose(_wide, _drawing(_armAcross, {'head': (6, 0, 0)}, 1.1))),
+  (0.55, mixPose(_bboy(1), _raise, _armAcross)),
+  (0.9, mixPose(_bboy(1), _drawing(_armAcross, {'head': (12, 0, 0)}, 0.8))),
+  (1.3, mixPose(_bboy(1), _drawing(_armAcross, {'head': (6, 0, 0)}, 1.1))),
   (
     1.55,
-    mixPose(_wide, _wandLow, _armAcross, {
-      'chest': (-2, 6, 0),
-      'neck': (-4, 10, 0),
-      'head': (-12, 18, 0),
+    mixPose(_bboy(1), _wandLow, _armAcross, {
+      'neck': (-4, 20, 0),
+      'head': (-12, 28, 0),
     }),
   ),
   (
     2.4,
-    mixPose(_wide, _wandLow, _armAcross, {
-      'chest': (-2, 4, 0),
-      'neck': (-2, 8, 0),
-      'head': (-6, 12, 0),
+    mixPose(_bboy(1), _wandLow, _armAcross, {
+      'neck': (-2, 16, 0),
+      'head': (-6, 22, 0),
     }),
   ),
-  (2.95, mixPose(_easy, _wide)),
+  (2.95, mixPose(_easy, _bboy(0.3))),
 ]);
 
 /// Low on the heels: the hips down and back, the free fore arm over the
@@ -770,116 +770,158 @@ final _puffSquat = _puff('vapePuffSquat', 'Puff, low squat', 3.8, [
   (3.25, mixPose(_low(0.25), _easy)),
 ]);
 
-/// Nodding to a beat: a bounce in the knees and a nod on every beat (0.4
-/// s), the draw taken on it; then smoke rings blown, chin up.
+/// Nodding to a beat: a bounce in the knees and a nod of the head and
+/// the chest on every beat (0.3 s), the free hand out low keeping it; the
+/// draw taken on it, then smoke rings blown, chin up.
 Pose _beat(double down) => {
-  'lift': (-0.025 * down, 0, 0),
-  'head': (9 * down, 0, 0),
-  'neck': (3 * down, 0, 0),
+  'lift': (-0.04 * down, 0, 0),
+  'spine': (4 * down, 0, 0),
+  'chest': (6 * down, 0, 0),
+  'neck': (6 * down, 0, 0),
+  'head': (14 * down, 0, 0),
+  'upperArmL': (-46 + 10 * down, 0, 16),
+  'lowerArmL': (-52 - 16 * down, 0, 0),
+  'handL': (-24 * down, 0, 0),
 };
-final _puffNod = _puff('vapePuffNod', 'Puff, nod to the beat', 3.2, [
-  (0.2, mixPose(_easy, _beat(1))),
+final _puffNod = _puff('vapePuffNod', 'Puff, nod to the beat', 3.3, [
+  (0.15, mixPose(_easy, _beat(1))),
   (0.45, mixPose(_easy, _wandFore, _beat(0))),
-  (0.6, _drawing(_freeHang, _beat(1), 0.4)),
-  (0.8, _drawing(_freeHang, _beat(0), 0.7)),
-  (1.0, _drawing(_freeHang, _beat(1), 0.9)),
-  (1.2, _drawing(_freeHang, _beat(0), 1.1)),
-  (
-    1.42,
-    mixPose(_wandLow, _freeHang, _beat(0.4), {
-      'neck': (-4, 0, 0),
-      'head': (-14, 0, 0),
-    }),
-  ),
+  (0.6, _drawing({}, _beat(1), 0.4)),
+  (0.75, _drawing({}, _beat(0), 0.6)),
+  (0.9, _drawing({}, _beat(1), 0.8)),
+  (1.05, _drawing({}, _beat(0), 0.9)),
+  (1.2, _drawing({}, _beat(1), 1.0)),
+  (1.35, _drawing({}, _beat(0), 1.1)),
+  (1.5, mixPose(_wandLow, _beat(0), {'neck': (-4, 0, 0), 'head': (-14, 0, 0)})),
   (
     1.8,
-    mixPose(_wandLow, _freeHang, _beat(0), {
-      'neck': (-4, 0, 0),
-      'head': (-12, 0, 0),
-    }),
+    mixPose(_wandLow, _beat(0.7), {'neck': (-4, 0, 0), 'head': (-14, 0, 0)}),
   ),
-  (
-    2.2,
-    mixPose(_wandLow, _freeHang, _beat(0.6), {
-      'neck': (-4, 0, 0),
-      'head': (-12, 0, 0),
-    }),
-  ),
-  (2.6, mixPose(_easy, _beat(0))),
-  (2.8, mixPose(_easy, _beat(1))),
+  (2.1, mixPose(_wandLow, _beat(0), {'neck': (-4, 0, 0), 'head': (-12, 0, 0)})),
+  (2.4, mixPose(_wandLow, _beat(1))),
+  (2.7, mixPose(_easy, _beat(0))),
+  (3.0, mixPose(_easy, _beat(0.6))),
 ]);
 
-/// The weight on one leg, the free hand on the hip, the head tipped; blown
-/// up and over the wand's shoulder.
+/// The free hand on the hip, the elbow well out.
+const _onHip = <String, (double, double, double)>{
+  'upperArmL': (14, 0, 52),
+  'lowerArmL': (-92, 0, -46),
+  'handL': (0, 0, 0),
+};
+
+/// The hip popped out on the wand's side, the free hand on the other hip,
+/// the head tipped against it; blown up and over the wand's
+/// shoulder, chin up.
+Pose _hipPop(double k) => mixPose(onRight(1.6 * k), {
+  // (the shoulders kept level: tipped over to the wand, the chest would
+  // come under it as it leaves the lips)
+  'spine': (0, 0, -2 * k),
+  'chest': (0, 0, -4 * k),
+  'neck': (0, 0, -4 * k),
+  'head': (0, 0, -8 * k),
+});
 final _puffHip = _puff('vapePuffHip', 'Puff, hand on hip', 3.2, [
-  (0.55, mixPose(onRight(1), _raise, _onHip, {'head': (2, 0, -6)})),
-  (0.9, mixPose(onRight(1), _drawing(_onHip, {'head': (4, 0, -8)}, 0.8))),
-  (1.3, mixPose(onRight(1), _drawing(_onHip, {'head': (2, 0, -8)}, 1.1))),
+  (0.55, mixPose(_hipPop(1), _raise, _onHip)),
+  (0.9, mixPose(_hipPop(1), _drawing(_onHip, {'head': (4, 0, 0)}, 0.8))),
+  (1.3, mixPose(_hipPop(1), _drawing(_onHip, {'head': (2, 0, 0)}, 1.1))),
   (
     1.52,
-    mixPose(onRight(1), _wandLow, _onHip, {
+    mixPose(_hipPop(1), _wandLow, _onHip, {
+      'upperArmR': (0, 0, -10),
       'chest': (-4, -4, 0),
       'neck': (-6, -8, 0),
-      'head': (-18, -12, -4),
+      'head': (-18, -12, 0),
     }),
   ),
   (
     2.4,
-    mixPose(onRight(1), _wandLow, _onHip, {
+    mixPose(_hipPop(1), _wandLow, _onHip, {
       'chest': (-3, -3, 0),
       'neck': (-4, -6, 0),
-      'head': (-10, -8, -6),
+      'head': (-10, -8, 0),
     }),
   ),
-  (2.85, mixPose(onRight(0.4), _easy)),
+  (2.85, mixPose(_hipPop(0.3), _easy)),
 ]);
 
-/// Rocking a two-step: the weight from foot to foot every 0.45 s, the
-/// shoulders going with it; blown out ahead mid-rock.
-Pose _rock(double side) => mixPose(side >= 0 ? onRight(side) : _onLeft(-side), {
-  'chest': (0, 0, 3 * side),
-  'head': (0, 0, -2 * side),
-});
+/// Rocking a two-step: the weight right over one foot then the other
+/// every 0.4 s, the hips dropping through the middle, the shoulders
+/// rolling and the head tipping with it, the free arm swinging.
+Pose _rock(double side) =>
+    mixPose(side >= 0 ? onRight(1.8 * side) : _onLeft(-1.8 * side), {
+      'lift': (-0.035 * (1 - side.abs()), 0, 0),
+      'chest': (0, 8 * side, 6 * side),
+      'neck': (0, -4 * side, 0),
+      'head': (0, -4 * side, -5 * side),
+      'upperArmL': (-22 * side, 0, 10),
+      'lowerArmL': (-30 - 10 * side, 0, 0),
+    });
 final _puffRock = _puff('vapePuffRock', 'Puff, two-step rock', 3.4, [
-  (0.3, mixPose(_easy, _rock(1))),
-  (0.6, _drawing(_freeHang, _rock(-1), 0.5)),
-  (0.95, _drawing(_freeHang, _rock(1), 0.9)),
-  (1.3, _drawing(_freeHang, _rock(-1), 1.1)),
-  (
-    1.5,
-    mixPose(_wandLow, _freeHang, _rock(0), {
-      'neck': (4, 0, 0),
-      'head': (-6, 0, 0),
-    }),
-  ),
-  (1.85, mixPose(_wandLow, _freeHang, _rock(1), {'head': (-4, 0, 0)})),
-  (2.3, mixPose(_wandLow, _freeHang, _rock(-1))),
-  (2.75, mixPose(_easy, _rock(1))),
-  (3.1, mixPose(_easy, _rock(-0.4))),
+  (0.2, mixPose(_easy, _rock(1))),
+  (0.4, mixPose(_easy, _rock(0))),
+  (0.6, _drawing({}, _rock(-1), 0.4)),
+  (0.8, _drawing({}, _rock(0), 0.6)),
+  (1.0, _drawing({}, _rock(1), 0.8)),
+  (1.2, _drawing({}, _rock(0), 1.0)),
+  (1.4, mixPose(_wandLow, _rock(-1), {'head': (-6, 0, 0)})),
+  (1.6, mixPose(_wandLow, _rock(0), {'head': (-6, 0, 0)})),
+  (1.8, mixPose(_wandLow, _rock(1), {'head': (-4, 0, 0)})),
+  (2.0, mixPose(_wandLow, _rock(0))),
+  (2.2, mixPose(_wandLow, _rock(-1))),
+  (2.4, mixPose(_wandLow, _rock(0))),
+  (2.7, mixPose(_easy, _rock(1))),
+  (3.05, mixPose(_easy, _rock(-0.4))),
 ]);
 
-/// Blown aside: the draw, then the head and shoulders turned away to the
-/// free side and the cloud let out that way, cool.
+/// The free hand low behind the hip (in a back pocket).
+const _pocket = <String, (double, double, double)>{
+  'upperArmL': (16, 0, 12),
+  'lowerArmL': (-34, 0, 0),
+  'handL': (0, 0, 0),
+};
+
+/// Blown aside: the draw with the free hand in a back pocket, then the
+/// head and shoulders turned right away to the free side and the cloud let
+/// out that way, the free hand coming up to waft it off.
 final _puffAside = _puff('vapePuffAside', 'Puff, blown aside', 3.2, [
-  (0.55, mixPose(_easy, _raise)),
-  (0.9, _drawing(_freeHang, {'head': (4, 0, 0)}, 0.8)),
-  (1.3, _drawing(_freeHang, {'head': (2, 0, 0)}, 1.1)),
+  (0.55, mixPose(_easy, _raise, _pocket)),
+  (0.9, _drawing(_pocket, {'head': (4, 0, 0)}, 0.8)),
+  (1.3, _drawing(_pocket, {'head': (2, 0, 0)}, 1.1)),
   (
     1.62,
-    mixPose(_wandLow, _freeHang, {
+    mixPose(_wandLow, {
+      'spine': (0, 10, 0),
+      'chest': (0, 18, 0),
+      'neck': (-4, 24, 0),
+      'head': (-8, 30, 0),
+      'upperArmL': (-50, 0, 30),
+      'lowerArmL': (-56, 0, 0),
+      'handL': (-10, 0, 0),
+    }),
+  ),
+  (
+    2.0,
+    mixPose(_wandLow, {
+      'spine': (0, 10, 0),
+      'chest': (0, 18, 0),
+      'neck': (-4, 24, 0),
+      'head': (-6, 28, 0),
+      'upperArmL': (-58, 0, 48),
+      'lowerArmL': (-40, 0, 0),
+      'handL': (-30, 0, 0),
+    }),
+  ),
+  (
+    2.4,
+    mixPose(_wandLow, {
       'spine': (0, 8, 0),
       'chest': (0, 14, 0),
       'neck': (-2, 18, 0),
-      'head': (-6, 26, 0),
-    }),
-  ),
-  (
-    2.4,
-    mixPose(_wandLow, _freeHang, {
-      'spine': (0, 7, 0),
-      'chest': (0, 12, 0),
-      'neck': (-2, 16, 0),
       'head': (-4, 22, 0),
+      'upperArmL': (-44, 0, 34),
+      'lowerArmL': (-60, 0, 0),
+      'handL': (-10, 0, 0),
     }),
   ),
 ]);
