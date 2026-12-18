@@ -147,4 +147,113 @@ void main() {
     },
     timeout: Timeout.none,
   );
+
+  test('every base: clips, faces and gear from its file', () async {
+    final sword = weaponTypesOf(WeaponKind.sword).first;
+    for (final (name, d) in _bases()) {
+      final design = d.withWeapon(
+        WeaponCarry.rightHand,
+        WeaponDesign(sword.id),
+      );
+      final bytes = facetGlbJob((design.toJson(), FacetLook.ps1.index));
+      final fig = await exportFigure(bytes, name: name);
+      final ref = await loadGltfModel(bytes, name: 'ref');
+      const names = ['hips', 'head', 'handR', 'handL', 'footL', 'footR'];
+      for (final (move, t) in [
+        ('guard', 0.4),
+        ('eshaku', 0.9),
+        ('kneel', 1.0),
+      ]) {
+        fig.show(ActorState(0, 0, 0, move, t), now: t);
+        ref.animations[fig.clipFor(move)]!.apply(t);
+        final got = _joints(fig.root, names), want = _joints(ref.node, names);
+        for (final n in names.skip(1)) {
+          final a = got[n]! - got['hips']!, b = want[n]! - want['hips']!;
+          expect((a - b).length, lessThan(0.002), reason: '$name $move $n');
+        }
+      }
+      final json = glbChunks(bytes).$1;
+      final faces = (json['extras'] as Map)['faces'] as Map;
+      expect(
+        fig.faces.keys.toSet(),
+        (faces['textures'] as Map).keys.toSet(),
+        reason: name,
+      );
+      final k = [
+        for (final n in json['nodes'] as List)
+          if (n['name'] == 'grip_R') (n['extras'] as Map)['gearScale'] as num,
+      ].single;
+      expect(fig.root.find('gear:grip_R')!.scale.x, closeTo(k, 1e-9));
+      fig.dispose();
+    }
+  }, timeout: Timeout.none);
 }
+
+/// Every body at small, its own and big size, and one with every slider
+/// at either end (the bases the Creator's fit checks use).
+List<(String, CharacterDesign)> _bases() => [
+  for (final (body, name) in const [
+    ('slim', 'Small frame'),
+    ('lean', 'Large frame'),
+    ('kid', 'Mini frame'),
+  ])
+    for (final (size, p) in const [
+      ('small', Proportions(height: 0.88, build: 0.88)),
+      ('', Proportions()),
+      ('big', Proportions(height: 1.1, build: 1.15)),
+    ])
+      (
+        size.isEmpty ? name : '$name, $size',
+        facetBaseDesigns
+            .firstWhere((d) => d.body == body)
+            .copyWith(proportions: p),
+      ),
+  (
+    'Extreme sliders, tall',
+    keiDesign.copyWith(
+      proportions: const Proportions(
+        height: Proportions.max,
+        head: Proportions.min,
+        legs: Proportions.max,
+        shoulders: Proportions.max,
+        build: Proportions.min,
+      ),
+      tweaks: const BodyTweaks(
+        torsoWidth: 1,
+        torsoLength: 1,
+        hips: -1,
+        armWidth: -1,
+        armLength: 1,
+        hands: 1,
+        legWidth: -1,
+        feet: 1,
+        neckLength: 1,
+        neckWidth: -1,
+      ),
+    ),
+  ),
+  (
+    'Extreme sliders, short',
+    boDesign.copyWith(
+      proportions: const Proportions(
+        height: Proportions.min,
+        head: Proportions.max,
+        legs: Proportions.min,
+        shoulders: Proportions.min,
+        build: Proportions.max,
+      ),
+      tweaks: const BodyTweaks(
+        torsoWidth: -1,
+        torsoLength: -1,
+        hips: 1,
+        armWidth: 1,
+        armLength: -1,
+        hands: -1,
+        legWidth: 1,
+        feet: -1,
+        neckLength: -1,
+        neckWidth: 1,
+      ),
+    ),
+  ),
+];
