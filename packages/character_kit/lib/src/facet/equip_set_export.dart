@@ -654,7 +654,7 @@ FacetGlbInfo _equipPieceGlb(
     final pos = Float32List(n * 3);
     final nor = Float32List(n * 3);
     final uv = Float32List(n * 2);
-    final col = Uint8List(n * 4);
+    final col = Uint16List(n * 4);
     final jo = joints == null ? null : Uint8List(n * 4);
     final we = weights == null ? null : Float32List(n * 4);
     final lo = [double.infinity, double.infinity, double.infinity];
@@ -680,7 +680,7 @@ FacetGlbInfo _equipPieceGlb(
       col[k * 4] = _linear[(c >> 16) & 0xFF];
       col[k * 4 + 1] = _linear[(c >> 8) & 0xFF];
       col[k * 4 + 2] = _linear[c & 0xFF];
-      col[k * 4 + 3] = 0xFF;
+      col[k * 4 + 3] = 0xFFFF;
       if (jo != null) {
         for (var q = 0; q < 4; q++) {
           jo[k * 4 + q] = joints![v * 4 + q];
@@ -728,8 +728,8 @@ FacetGlbInfo _equipPieceGlb(
           'VEC2',
         ),
         'COLOR_0': b.accessor(
-          b.view(col, target: _arrayBuffer),
-          _ubyte,
+          b.view(col.buffer.asUint8List(), target: _arrayBuffer),
+          _ushort,
           n,
           'VEC4',
           normalized: true,

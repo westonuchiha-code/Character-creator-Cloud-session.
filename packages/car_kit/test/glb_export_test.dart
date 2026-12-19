@@ -38,6 +38,18 @@ void main() {
         final json = glbJson(glb)!;
         final extras = json['extras'] as Map;
 
+        // Baked light (COLOR_0) in 16 bits: linear light in 8 rounds the
+        // dark shades to a few sRGB steps.
+        final accessors = (json['accessors'] as List).cast<Map>();
+        for (final mesh in (json['meshes'] as List).cast<Map>()) {
+          for (final p in (mesh['primitives'] as List).cast<Map>()) {
+            final i = (p['attributes'] as Map)['COLOR_0'] as int?;
+            if (i == null) continue;
+            expect(accessors[i]['componentType'], 5123, reason: why);
+            expect(accessors[i]['normalized'], isTrue, reason: why);
+          }
+        }
+
         // Size: the stated box is the file's own triangles'.
         // (What is hidden until switched on: the engine bay, the lamps
         // lit, the underglow's light; not in the size.)

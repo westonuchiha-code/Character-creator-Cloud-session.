@@ -68,14 +68,14 @@ GearGlbInfo? exportGearGlbInfo(
       hi[a] = math.max(hi[a], v);
     }
   }
-  final colours = Uint8List(n * 4);
+  final colours = Uint16List(n * 4);
   final cols = m.colors;
   for (var i = 0; i < n; i++) {
     final c = cols == null ? 0xFFFFFFFF : cols[i];
     colours[i * 4] = _linear[(c >> 16) & 0xFF];
     colours[i * 4 + 1] = _linear[(c >> 8) & 0xFF];
     colours[i * 4 + 2] = _linear[c & 0xFF];
-    colours[i * 4 + 3] = 0xFF;
+    colours[i * 4 + 3] = 0xFFFF;
   }
   final attrs = <String, Object?>{
     'POSITION': b.accessor(
@@ -105,8 +105,8 @@ GearGlbInfo? exportGearGlbInfo(
       'VEC2',
     ),
     'COLOR_0': b.accessor(
-      b.view(colours, target: _arrayBuffer),
-      _ubyte,
+      b.view(colours.buffer.asUint8List(), target: _arrayBuffer),
+      _ushort,
       n,
       'VEC4',
       normalized: true,

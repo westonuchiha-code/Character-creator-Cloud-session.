@@ -379,13 +379,13 @@ FacetGlbInfo? exportEquipmentGlbInfo(
         lo[a] = math.min(lo[a], plo[a]);
         hi[a] = math.max(hi[a], phi[a]);
       }
-      final colours = Uint8List(n * 4);
+      final colours = Uint16List(n * 4);
       for (var i = 0; i < n; i++) {
         final col = c.colour[i];
         colours[i * 4] = _linear[(col >> 16) & 0xFF];
         colours[i * 4 + 1] = _linear[(col >> 8) & 0xFF];
         colours[i * 4 + 2] = _linear[col & 0xFF];
-        colours[i * 4 + 3] = 0xFF;
+        colours[i * 4 + 3] = 0xFFFF;
       }
       final uv = Float32List(n * 2);
       for (var i = 0; i < n; i++) {
@@ -425,8 +425,8 @@ FacetGlbInfo? exportEquipmentGlbInfo(
               'VEC2',
             ),
           'COLOR_0': b.accessor(
-            b.view(colours, target: _arrayBuffer),
-            _ubyte,
+            b.view(colours.buffer.asUint8List(), target: _arrayBuffer),
+            _ushort,
             n,
             'VEC4',
             normalized: true,
@@ -476,13 +476,13 @@ FacetGlbInfo? exportEquipmentGlbInfo(
         hi[a] = math.max(hi[a], v - origin[a]);
       }
     }
-    final colours = Uint8List(n * 4);
+    final colours = Uint16List(n * 4);
     for (var i = 0; i < n; i++) {
       final col = m.colors![i];
       colours[i * 4] = _linear[(col >> 16) & 0xFF];
       colours[i * 4 + 1] = _linear[(col >> 8) & 0xFF];
       colours[i * 4 + 2] = _linear[col & 0xFF];
-      colours[i * 4 + 3] = 0xFF;
+      colours[i * 4 + 3] = 0xFFFF;
     }
     final see = tint != null;
     final uv = Float32List(n * 2);
@@ -524,8 +524,8 @@ FacetGlbInfo? exportEquipmentGlbInfo(
                 'VEC2',
               ),
             'COLOR_0': b.accessor(
-              b.view(colours, target: _arrayBuffer),
-              _ubyte,
+              b.view(colours.buffer.asUint8List(), target: _arrayBuffer),
+              _ushort,
               n,
               'VEC4',
               normalized: true,
