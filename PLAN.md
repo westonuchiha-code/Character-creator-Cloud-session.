@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-19: Every creator's .glb now writes 16-bit linear COLOR_0 (characters, cars, equip, weapons 214784d; rides, vehicles, items, monsters 5cbc6fe; voxel effects 74c6cee, which used to read back washed out). Each kit's export test checks it.
 - 2026-12-19: Owner approved the building variety ("Good, go on"): 28 buildings, wings, terraces, compounds, 24 types, 4 styles, a ground slab under each building (buildings_range_test). Next: commit, MANUAL/EXPORTS, Room Creator controls.
 - 2026-12-19: Glow and dusk bake committed (0678b15). Every exporter now writes colours in glTF's linear form and our reader converts back (glb_colour_test); clear lenses and jewellery in equip sets were opaque, now fixed. Next for the fix list: 16-bit vertex colours for characters and cars, then the test timeouts. Buildings variety: every building gets a floor covering its land cut (the holes showed in the sheet).
 - 2026-12-19: Painted patches of ground that may not bend now level themselves (checked; f0f39a5 holds the building kit, the grading, MANUAL and EXPORTS). The buildings agent is on the building variety next.
