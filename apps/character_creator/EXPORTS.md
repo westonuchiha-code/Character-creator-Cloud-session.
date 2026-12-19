@@ -17,9 +17,10 @@ colour). engine3d's reader turns them back to the creator's colours
 creator's sRGB values. Files exported before 2026-12-19 wrote some
 tints as sRGB numbers: export them again. Every creator's .glb
 (characters, equip sets, equipment, weapons and shields, cars, rides,
-vehicles, items, monsters, rooms) keeps `COLOR_0` in 16 bits a channel
-(`UNSIGNED_SHORT`, normalized), so dark shades keep every step; only the
-voxel effects' `.voxel.glb` is 8-bit (see Voxel effects).
+vehicles, items, monsters, rooms, voxel effects) keeps `COLOR_0` in 16
+bits a channel (`UNSIGNED_SHORT`, normalized), so dark shades keep every
+step. Voxel effects exported before 2026-12-19 wrote sRGB in `COLOR_0`
+(drawn washed out): export them again.
 
 ## Size: `size` and `bounds` (every export)
 
@@ -2760,7 +2761,8 @@ the flipbook's. The .glb also goes to the Asset Locker as a model (tags
   mesh). The animation `play` shows one frame at a time: each frame node's
   `scale` is keyed `STEP` to 1 during its 1/fps seconds and 0 otherwise
   (loop it if `loop`). One material, `voxel_glow`, `KHR_materials_unlit`:
-  colours are in `COLOR_0` with the side shading baked in (top brightest), so
+  colours are in `COLOR_0` (linear, 16 bits; alpha as it is) with the side
+  shading baked in (top brightest), so
   draw it unlit (self-lit). For glows use additive blending if the engine
   can; opaque also looks right. Metres, +y up, the pivot at the origin;
   aimed effects point along +x. Root `extras`: `fps`, `loop`, `seamless`

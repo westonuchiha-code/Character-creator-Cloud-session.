@@ -59,6 +59,16 @@ Map<String, Object?> _tile(VfxEffect fx) {
 
 // ---- glb ----------------------------------------------------------------------------
 
+/// An sRGB byte as a linear 16-bit channel.
+final _linear = Uint16List.fromList([
+  for (var v = 0; v < 256; v++)
+    (65535 *
+            (v / 255 <= 0.04045
+                ? v / 255 / 12.92
+                : math.pow((v / 255 + 0.055) / 1.055, 2.4)))
+        .round(),
+]);
+
 class _Bin {
   final bytes = BytesBuilder();
   final views = <Map<String, Object?>>[];
@@ -112,19 +122,22 @@ class _Bin {
     return accessors.length - 1;
   }
 
+  /// glTF vertex colours are linear: the voxels' sRGB colours written
+  /// decoded, 16 bits a channel (`UNSIGNED_SHORT`, normalized) so dark
+  /// colours keep every step; alpha as it is.
   int colours(Uint32List argb) {
-    final b = Uint8List(argb.length * 4);
+    final b = Uint16List(argb.length * 4);
     for (var i = 0; i < argb.length; i++) {
       final c = argb[i];
-      b[i * 4] = (c >> 16) & 0xFF;
-      b[i * 4 + 1] = (c >> 8) & 0xFF;
-      b[i * 4 + 2] = c & 0xFF;
-      b[i * 4 + 3] = (c >> 24) & 0xFF;
+      b[i * 4] = _linear[(c >> 16) & 0xFF];
+      b[i * 4 + 1] = _linear[(c >> 8) & 0xFF];
+      b[i * 4 + 2] = _linear[c & 0xFF];
+      b[i * 4 + 3] = ((c >> 24) & 0xFF) * 257;
     }
-    final view = _view(b, target: 34962);
+    final view = _view(b.buffer.asUint8List(), target: 34962);
     accessors.add({
       'bufferView': view,
-      'componentType': 5121,
+      'componentType': 5123,
       'normalized': true,
       'count': argb.length,
       'type': 'VEC4',
