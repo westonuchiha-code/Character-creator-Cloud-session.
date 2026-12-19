@@ -8,6 +8,8 @@
 //   cd apps/character_creator && flutter test tool/arm_wrist_sheet_test.dart
 //     --enable-impeller --enable-flutter-gpu
 //     --dart-define=OUT=/some/dir   (writes arm_wrist_sheet.png)
+//     --dart-define=WANDS=skullBox,goldPill,...  (a column a wand, one
+//       move: MOVE=vapePuffRock by default; writes arm_wrist_wands.png)
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -36,6 +38,13 @@ const _moves = [
   ('vapePuffRock', WeaponDesign('steelPen')),
   ('vapeSummon', WeaponDesign('skullBox')),
 ];
+
+/// WANDS: one move with each of these wands instead.
+const _wands = String.fromEnvironment('WANDS');
+const _wandMove = String.fromEnvironment('MOVE', defaultValue: 'vapePuffRock');
+final _columns = _wands.isEmpty
+    ? _moves
+    : [for (final t in _wands.split(',')) (_wandMove, WeaponDesign(t))];
 
 Future<ui.Image> _shoot(
   CharacterDesign d,
@@ -77,7 +86,7 @@ Future<ui.Image> _shoot(
       (w[c.joints['head']!]!.transformed3(lips) +
           w[c.joints['lowerArmR']!]!.getTranslation()) /
       2;
-  const span = 0.75;
+  final span = _wands.isEmpty ? 0.75 : 0.95;
   const fov = 26.0;
   final cam = Camera(yaw: 0.65, pitch: -0.05, fov: fov);
   cam.position =
@@ -107,13 +116,13 @@ void main() {
     }
     final rec = ui.PictureRecorder();
     final canvas = ui.Canvas(rec);
-    final w = _cell * _moves.length, h = _cell * equipBases.length;
+    final w = _cell * _columns.length, h = _cell * equipBases.length;
     canvas.drawRect(
       ui.Rect.fromLTWH(0, 0, w + 0.0, h + 0.0),
       ui.Paint()..color = const ui.Color(0xFF1C1F24),
     );
     for (final (i, (_, d)) in equipBases.indexed) {
-      for (final (j, (id, wand)) in _moves.indexed) {
+      for (final (j, (id, wand)) in _columns.indexed) {
         final img = await _shoot(d, id, wand);
         canvas.drawImage(
           img,
@@ -125,7 +134,7 @@ void main() {
     final sheet = await rec.endRecording().toImage(w, h);
     final png = await sheet.toByteData(format: ui.ImageByteFormat.png);
     Directory(_out).createSync(recursive: true);
-    File('$_out/arm_wrist_sheet.png')
+    File('$_out/${_wands.isEmpty ? 'arm_wrist_sheet' : 'arm_wrist_wands'}.png')
         .writeAsBytesSync(png!.buffer.asUint8List());
   });
 }

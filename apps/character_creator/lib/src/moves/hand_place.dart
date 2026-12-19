@@ -752,17 +752,22 @@ void _mic(
   clip.apply(arm.cu.times[at]);
   final first = _worlds(root);
   var roll = 0.0, least = double.infinity;
-  // An oversized wand also picks the way it comes to the lips: one the arm
+  // A wand (any size: how it sits in the fist decides how the wrist
+  // must bend) also picks the way it comes to the lips: one the arm
   // reaches (the mouthpiece at them, not pulled short or pushed past),
-  // nearly straight in, and its body out of the chest.
+  // the wrist bent as little as can be, nearly straight in, near the
+  // usual way, and its body out of the chest and below the mouth.
   // (reached in every key at the lips, a few of them sampled: the head
   // moves as the character draws and blows)
   final most = (arm.l1 + arm.l2) * 0.95;
-  final ways = big <= 0
+  final searching = held != null;
+  final usual = approach.normalized();
+  final ways = !searching
       ? [approach]
       : [
-          for (var x = 0; x <= 6; x++)
-            for (var y = -2; y <= 4; y++) Vector3(x * 0.4, y * 0.3, -1),
+          approach,
+          for (var x = 0; x <= 4; x++)
+            for (var y = -1; y <= 3; y++) Vector3(x * 0.8, y * 0.6 - 0.3, -1),
         ];
   final samples = <Map<String, Matrix4>>[];
   final spine = joints['spine'], neck = joints['neck'];
@@ -781,50 +786,80 @@ void _mic(
       samples.add(_worlds(root));
     }
   }
-  final turns = big <= 0 ? 72 : 36;
-  var best = approach;
-  for (final way in ways) {
+  // (one way and turn: the bend, plus what keeps it off)
+  double score(Vector3 way, double t) {
     approach = way;
-    for (var k = 0; k < turns; k++) {
-      final t = k * 2 * math.pi / turns;
-      final got = solve(first, t);
-      // (the wrist bent as little as can be, and the hand not twisted
-      // round the fore arm past an easy turn, at its worst through the
-      // move)
-      var worst = got.$4 + _overTwist(got.$2, got.$3);
-      var bend = 0.0;
-      if (big > 0) bend += big * 4 * (1 - square);
-      for (final s in samples) {
-        final at = solve(s, t);
-        worst = math.max(worst, at.$4 + _overTwist(at.$2, at.$3));
-        if (big > 0 && (spine != null || body != null)) {
-          final over =
-              (wrist - s[arm.upper.name]!.getTranslation()).length - most;
-          if (over > 0) bend += 200 * over / size;
-          // (and the wand's body out of the chest, and below the mouth,
-          // not up across the face)
-          final m = turnNow.asRotationMatrix();
-          final a = s[(spine ?? body!).name]!.getTranslation();
-          final ab = s[(neck ?? head).name]!.getTranslation() - a;
-          final lipsAt = s[head.name]!.transformed3(lips.clone());
-          final up = (ab.clone()..normalize());
-          for (final p in inHand!.points) {
-            final q = wrist + m.transformed(hang.transformed(p));
-            final u = ((q - a).dot(ab) / ab.length2).clamp(0.0, 1.0);
-            final into = 0.14 * size - (q - (a + ab * u)).length;
-            if (into > 0) bend += 50 * into / size;
-            final above = (q - lipsAt).dot(up) + 0.01 * size;
-            if (above > 0 && (q - lipsAt).length > 0.04 * size) {
-              bend += 20 * above / size;
-            }
+    final got = solve(first, t);
+    // (the wrist bent as little as can be, and the hand not twisted
+    // round the fore arm past an easy turn, at its worst through the
+    // move)
+    var worst = got.$4 + _overTwist(got.$2, got.$3);
+    var bend = 0.0;
+    if (searching) {
+      // (near the usual way: a little for each radian off it)
+      bend += 0.5 * math.acos(way.normalized().dot(usual).clamp(-1.0, 1.0));
+    }
+    if (big > 0) bend += big * 4 * (1 - square);
+    for (final s in samples) {
+      final at = solve(s, t);
+      worst = math.max(worst, at.$4 + _overTwist(at.$2, at.$3));
+      if (searching && (spine != null || body != null)) {
+        final over =
+            (wrist - s[arm.upper.name]!.getTranslation()).length - most;
+        if (over > 0) bend += 200 * over / size;
+        // (and the wand's body out of the chest, and below the mouth,
+        // not up across the face: how deep, on the average over its
+        // points; its mouthpiece end at the lips is let be)
+        final m = turnNow.asRotationMatrix();
+        final a = s[(spine ?? body!).name]!.getTranslation();
+        final ab = s[(neck ?? head).name]!.getTranslation() - a;
+        final lipsAt = s[head.name]!.transformed3(lips.clone());
+        final up = (ab.clone()..normalize());
+        var into = 0.0, above = 0.0;
+        for (final p in inHand!.points) {
+          final q = wrist + m.transformed(hang.transformed(p));
+          if ((q - lipsAt).length < 0.05 * size) continue;
+          final u = ((q - a).dot(ab) / ab.length2).clamp(0.0, 1.0);
+          into += math.max(0.0, 0.14 * size - (q - (a + ab * u)).length);
+          above += math.max(0.0, (q - lipsAt).dot(up) + 0.01 * size);
+        }
+        final n = inHand.points.length * samples.length * size;
+        bend += (400 * into + 60 * above) / n;
+      }
+    }
+    return bend + worst;
+  }
+
+  var best = approach;
+  void tryOne(Vector3 way, double t) {
+    final got = score(way, t);
+    if (got < least) {
+      least = got;
+      roll = t;
+      best = way;
+    }
+  }
+
+  if (!searching) {
+    for (var k = 0; k < 72; k++) {
+      tryOne(approach, k * 2 * math.pi / 72);
+    }
+  } else {
+    // (a coarse look first, then a fine one round the best of it)
+    for (final way in ways) {
+      for (var k = 0; k < 18; k++) {
+        tryOne(way, k * 2 * math.pi / 18);
+      }
+    }
+    for (final step in [1.0, 0.5, 0.25]) {
+      final near = best, at = roll;
+      for (var x = -1; x <= 1; x++) {
+        for (var y = -1; y <= 1; y++) {
+          final way = near + Vector3(x * 0.4, y * 0.3, 0) * step;
+          for (var k = -3; k <= 3; k++) {
+            tryOne(way, at + k * step * math.pi / 18);
           }
         }
-      }
-      bend += worst;
-      if (bend < least) {
-        least = bend;
-        roll = t;
-        best = way;
       }
     }
   }
