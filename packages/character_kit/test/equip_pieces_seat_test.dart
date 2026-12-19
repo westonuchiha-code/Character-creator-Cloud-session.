@@ -3,8 +3,10 @@
 // colours) from their hem down, and that seat is the bottoms' piece's,
 // never the top's, or a player keeps those shorts under every pair of
 // trousers it equips. And no garment piece keeps a lone fleck of cloth
-// (a triangle or two of its paint across a seam, apart from the rest). On
-// every body and size.
+// (a triangle or two of its paint across a seam, apart from the rest).
+// And what is painted on the body (a belt, a chain, a bracelet, straps)
+// holds only its own texels, never the top's or the bottoms' paint
+// round it. On every body and size.
 import 'package:character_kit/facet.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -78,6 +80,35 @@ int _lone(EquipPiece p) {
   ].length;
 }
 
+/// Colours no garment has, for the top and the bottoms.
+const _topProbe = 0xFF12E8F0, _bottomProbe = 0xFFF01CC8;
+
+/// How many of [p]'s triangles show, at their middle or half way to a
+/// corner, an opaque texel of [colour].
+int _showing(EquipPiece p, int colour) {
+  final m = p.mesh.mesh, uv = m.uvs, ix = m.indices;
+  final w = p.textureWidth, h = p.textureHeight;
+  var n = 0;
+  for (var t = 0; t < m.triangleCount; t++) {
+    final c = [for (var k = 0; k < 3; k++) ix[t * 3 + k]];
+    final mu = c.map((i) => uv[i * 2]).reduce((a, b) => a + b) / 3;
+    final mv = c.map((i) => uv[i * 2 + 1]).reduce((a, b) => a + b) / 3;
+    for (final (u, v) in [
+      (mu, mv),
+      for (final i in c) ((mu + uv[i * 2]) / 2, (mv + uv[i * 2 + 1]) / 2),
+    ]) {
+      final x = (u * w).floor().clamp(0, w - 1);
+      final y = (v * h).floor().clamp(0, h - 1);
+      final texel = p.texture[y * w + x];
+      if (texel >>> 24 != 0 && _near(texel, colour)) {
+        n++;
+        break;
+      }
+    }
+  }
+  return n;
+}
+
 void main() {
   final bases = bareBases();
 
@@ -107,6 +138,36 @@ void main() {
         final p = equipPiece(d.copyWith(bottom: b.id), pieceBottoms);
         if (p == null) continue;
         expect(_lone(p), 0, reason: '${b.id} on $name');
+      }
+    }
+  });
+
+  test('what is painted on the body holds only its own texels', () {
+    for (final (name, d0) in bases) {
+      final d = d0.copyWith(
+        colors: {
+          ...d0.colors,
+          ColorScope.key(ColorScope.top, ColorChannel.top): _topProbe,
+          ColorScope.key(ColorScope.top, ColorChannel.topShade): _topProbe,
+          ColorScope.key(ColorScope.bottom, ColorChannel.bottom): _bottomProbe,
+          ColorScope.key(ColorScope.bottom, ColorChannel.bottomShade):
+              _bottomProbe,
+        },
+      );
+      for (final slot in const [
+        PartSlot.waist,
+        PartSlot.neck,
+        PartSlot.wrists,
+      ]) {
+        for (final a in FacetParts.fitting(slot, d.body)) {
+          final worn = d.copyWith(accessories: {...d.accessories, slot: a.id});
+          if (worn.validate().isNotEmpty || a.id == necklacesPartId) continue;
+          final p = equipPiece(worn, slot.name);
+          if (p == null) continue;
+          final why = '${a.id} on $name';
+          expect(_showing(p, _topProbe), 0, reason: '$why: the top');
+          expect(_showing(p, _bottomProbe), 0, reason: '$why: the bottoms');
+        }
       }
     }
   });

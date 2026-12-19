@@ -1799,6 +1799,35 @@ EquipPiece? _accessoryPiece(
     // (Any of it: a belt is a thin band.)
     (t) => _differs(body, t, model.bodyPage, bare, look.textureScale, votes: 1),
   );
+  // (Its picture there is only its own texels: the rest of those
+  // triangles, the clothes it lies on, is left see-through, so a belt
+  // never brings a band of the outfit's trousers onto other bottoms. Its
+  // own: where the picture differs without it, and does not change with
+  // the top's and the bottoms' colours (where wearing it changed the
+  // clothes' own paint, a trouser's waistband under a belt).)
+  final page = model.bodyPage;
+  final reclothed = paintBody(
+    d
+        .copyWith(
+          colors: {
+            ...d.colors,
+            ColorScope.key(ColorScope.top, ColorChannel.top): _seatProbe,
+            ColorScope.key(ColorScope.top, ColorChannel.topShade):
+                _seatProbeShade,
+            ColorScope.key(ColorScope.bottom, ColorChannel.bottom): _seatProbe,
+            ColorScope.key(ColorScope.bottom, ColorChannel.bottomShade):
+                _seatProbeShade,
+          },
+        )
+        .toSpec(),
+    look.textureScale,
+  );
+  final paintedPage = Uint32List(page.length);
+  for (var i = 0; i < page.length; i++) {
+    if (page[i] != bare[i] && page[i] == reclothed[i]) {
+      paintedPage[i] = page[i];
+    }
+  }
   final bend = bendingSlots.contains(slot);
   // (What lies on the body, built over the clothes as the creator has
   // them, stands off as far as a jacket does: it stays over one.)
@@ -1818,7 +1847,7 @@ EquipPiece? _accessoryPiece(
       ),
     if (hat.triangleCount > 0) (hat.build(), model.bodyPage, false),
     if (painted.mesh.triangleCount > 0)
-      (_setOut(painted, pieceLayerGap[4]), model.bodyPage, false),
+      (_setOut(painted, pieceLayerGap[4]), paintedPage, false),
   ];
   if (parts.isEmpty) return null;
   final piece = _finish(
