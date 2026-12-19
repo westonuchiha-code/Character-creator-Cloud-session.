@@ -97,7 +97,18 @@ Set<String> liveMaterials(RoomModel m, String id) {
   final out = <String>{};
   void walk(RoomPart p) {
     if (p.mesh != null && p.mesh!.indices.isNotEmpty) {
-      out.add(p.material == 'clear' ? 'glass' : p.material);
+      // (A dark glow part is its dark copy in the file, its dim shade
+      // baked in: the plain material, or its texture's.)
+      final m = p.material;
+      out.add(
+        m == 'clear'
+            ? 'glass'
+            : m == 'dim'
+            ? 'objects'
+            : m.startsWith('dim:')
+            ? 'tex:${m.substring(4)}'
+            : m,
+      );
     }
     p.children.forEach(walk);
   }
@@ -240,8 +251,14 @@ void main() {
         expect(on, startsWith('glow'), reason: id);
         expect(off, startsWith('dim'), reason: id);
         expect(x['glowIn'], glowIn);
-        // (Drawn as its state has it: on lit, off and broken dark.)
-        expect(g.material(n), glowIn.contains(o.value) ? on : off);
+        // (Lit, shown in the states it glows in; its dark copy, the
+        // room's light baked in, in the others.)
+        expect(g.material(n), on);
+        final lit = glowIn.contains(o.value);
+        expect(_Glb.hidden(n), !lit, reason: id);
+        final copy = g.node('${n['name']}_off');
+        expect((copy['extras'] as Map)['glowOff'], isTrue);
+        expect(_Glb.hidden(copy), lit, reason: id);
       }
     }
     expect(d.object('arcade')!.value, 'broken');
