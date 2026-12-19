@@ -11,7 +11,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart'
-    show Mesh, Quaternion, Vector3, renderLookJson;
+    show Clear, Mesh, Quaternion, Vector3, renderLookJson;
 import 'package:image/image.dart' as img;
 
 import 'accessories.dart' show buildHairAndAccessories;
@@ -368,20 +368,29 @@ FacetGlbInfo exportFacetGlbInfo(
     }
   }
   final materialIndex = {'body': 0, 'face': 1, 'hair': 2, 'gear': 3};
-  // See-through parts ('clear:<slot>'): their tint, blended.
+  // See-through parts ('clear:<slot>'): their tint over the page the
+  // stage shows through it (or plain), blended; extras.clear holds the
+  // stage's look (EXPORTS.md, See-through parts).
   for (final key in {
     ...model.parts.keys,
     for (final o in movers)
       if (o.slot != null) 'clear:${o.slot}',
   }) {
     if (!key.startsWith('clear:')) continue;
-    final t = clearTint(model.spec.clear[key.substring(6)]);
+    final slot = key.substring(6);
+    final t = clearTint(model.spec.clear[slot]);
     if (t == null) continue;
+    final page = switch (facetClearPage(model.spec, slot)) {
+      'gear' when gearImage != null => 'gear',
+      'body' => 'body',
+      _ => null,
+    };
     double ch(int s) => ((t.color >> s) & 255) / 255;
     materialIndex[key] = materials.length;
     materials.add({
       'name': key.replaceFirst(':', '_'),
       'pbrMetallicRoughness': {
+        if (page != null) 'baseColorTexture': {'index': page == 'gear' ? 2 : 0},
         'baseColorFactor': [
           ch(16),
           ch(8),
@@ -394,9 +403,11 @@ FacetGlbInfo exportFacetGlbInfo(
       'doubleSided': true,
       'alphaMode': 'BLEND',
       'extensions': {'KHR_materials_unlit': <String, Object?>{}},
+      'extras': {'clear': _clearJson(facetClearLook(slot, t), t, page)},
     });
   }
-  // A see-through jacket's plastic: its tint, blended (untextured).
+  // A see-through jacket's plastic: its tint over its picture on the
+  // body page, blended.
   if (model.parts.containsKey(clearLayerPart)) {
     final t = clearLayerTint(model.spec);
     double ch(int s) => ((t.color >> s) & 255) / 255;
@@ -404,6 +415,7 @@ FacetGlbInfo exportFacetGlbInfo(
     materials.add({
       'name': clearLayerPart,
       'pbrMetallicRoughness': {
+        'baseColorTexture': {'index': 0},
         'baseColorFactor': [ch(16), ch(8), ch(0), 0.4],
         'metallicFactor': 0,
         'roughnessFactor': 0.2,
@@ -411,6 +423,7 @@ FacetGlbInfo exportFacetGlbInfo(
       'doubleSided': true,
       'alphaMode': 'BLEND',
       'extensions': {'KHR_materials_unlit': <String, Object?>{}},
+      'extras': {'clear': _clearJson(clearLayerLookOf(model.spec), t, 'body')},
     });
   }
 
@@ -902,6 +915,22 @@ FacetGlbInfo exportFacetGlbInfo(
   };
   return FacetGlbInfo(_glb(json, b.bytes()), json);
 }
+
+/// A see-through material's extras.clear: how the stage draws it
+/// (engine3d's `Surface.clear`), for a game to match (EXPORTS.md,
+/// See-through parts).
+Map<String, Object?> _clearJson(Clear look, ClearTint t, String? page) => {
+  'kind': t.kind.name,
+  'tintId': t.id,
+  'color': [
+    for (final s in const [16, 8, 0]) _round(((t.color >> s) & 255) / 255),
+  ],
+  'tint': look.tint,
+  'cover': look.cover,
+  'edge': look.edge,
+  'shine': look.shine,
+  'page': page,
+};
 
 /// [w] in the bind pose, every corner on its fore arm alone (the stage
 /// hangs it on the fore arm's joint at the wrist).

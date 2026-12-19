@@ -452,6 +452,11 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
 - **Hats**, **Glasses**, **Masks**. Glasses and masks share the face, so
   only one at a time.
 - Glasses lenses can be **see-through**: clear plastic or glass, in a tint.
+  Everything see-through (lenses, jewellery, a glass hat, glass tassets,
+  the clear plastic jacket) exports in its tint, over the picture the
+  Creator shows through it, with the numbers of how it is drawn (how much
+  it tints, its milky cover, rims and glints) in the `.glb`, so a game
+  can draw it the same way (EXPORTS.md, "See-through parts").
 - Among the pieces: **thick rectangle glasses** (Glasses) and a
   **headscarf band tied in a bow** (Hats).
 - More hats: a **traffic cone hat** on a square felt base, a **burger

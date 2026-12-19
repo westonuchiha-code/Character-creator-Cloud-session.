@@ -62,7 +62,7 @@ glTF 2.0 binary. Opens in Blender, three.js, Godot and engine3d.
 | Skin | `<name>_skin`, every mesh node skinned to it but the moving parts (their own nodes); a second, `<name>_hiddenHands`, holds the hand shapes not shown (see Hands below) |
 | Attach points | empty nodes on the joints: `grip_R`, `grip_L`, `back`, `hip_R`, `hip_L`, `head_top`, `shield_L`, and for equipment `face`, `ear_L`, `ear_R`, `shoulder_L`, `shoulder_R`, `forearm_L`, `forearm_R`, `hand_L`, `hand_R`, `waist` (see Attach points below) |
 | Meshes | one node per part: `mesh_body`, `mesh_face`, `mesh_hair`, ... (`extras.part` names the part); each hand shape `mesh_hand_<L\|R>_<open\|fist\|claw>` (see Hands below); the ball at each wrist `mesh_wrist_<L\|R>` (see Wrist balls below); each moving part of what is worn its own node `mover_<name>` (see Moving parts below) |
-| Materials | unlit (`KHR_materials_unlit`); the light is baked into `COLOR_0` (linear). `body`, `face` (holds the neutral face: swap its texture for every other face in the file, see Faces below), `hair`, and `gear` when something worn needs its own page |
+| Materials | unlit (`KHR_materials_unlit`); the light is baked into `COLOR_0` (linear). `body`, `face` (holds the neutral face: swap its texture for every other face in the file, see Faces below), `hair`, and `gear` when something worn needs its own page; see-through parts `clear_<slot>` and a see-through jacket's `plastic`, blended (see See-through parts below) |
 | Faces | every face picture of the character, each a named texture: blink, the lip-sync mouths, the named faces, every mood and every mood talking (see Faces below) |
 | Textures | PNG. PS1, 360, 480 and 720 looks: nearest filtering (keep it: the pixels are the look). 1080 and Clean looks: linear. `extras.textureFilter` says which |
 | Animations | the moves a game needs, one named clip each, baked for this character at 30 fps (see Animations below). The "all moves" export adds every dance. (character_kit's own `exportFacetGlb` writes none unless given clips; Puppet Stage's exports add its own.) |
@@ -220,6 +220,33 @@ parts' budget). `packages/character_kit/test/wrist_export_test.dart`:
 every base, bare-armed and in sleeves: the ball in the file corner for
 corner where the stage hangs it, on the fore arm alone, in the part's
 material, and where the stage draws it with the wrists bent hard.
+
+### See-through parts
+
+What is worn in clear plastic or glass (`FacetSpec.clear`: glasses'
+lenses, jewellery, hanging earrings, a glass hat, glass tassets, the
+see-through jacket) has a blended material of its own (`alphaMode:
+BLEND`, unlit, double-sided): `clear_<slot>` (`clear_face`,
+`clear_ears`, `clear_head`, `clear_bottom`...) and the jacket's
+`plastic`. `baseColorFactor` is its tint (alpha 0.45 plastic, 0.3 glass,
+0.4 the jacket); `baseColorTexture` is the page the Creator shows
+through the tint, as it draws it: the gear page (earrings, bracelets
+and other gear-page jewellery), the body page (a glass hat, the
+jacket's picture), none where it is plain (lenses, glass plates).
+
+The Creator draws them with engine3d's clear surfaces: what shows
+through is multiplied by the colour `tint` of the way, a cover of its
+own colour lies over it `cover` of the way (more at glancing angles:
+`edge`), and the sun glints on it (`shine`). The material's
+`extras.clear` holds those numbers: `kind` (`plastic`, `glass`),
+`tintId` (the Creator's tint, e.g. `glass.cobalt`), `color` (`[r, g,
+b]`, 0-1 sRGB), `tint`, `cover`, `edge`, `shine`, and `page` (`body`,
+`gear` or null). engine3d's own .glb reader draws them from it as the
+Creator does; a game without such a shader can use the blended
+material as it is (three.js: `material.userData.clear`).
+`packages/character_kit/test/clear_export_test.dart`: every base, every
+see-through slot and the jacket: the tint, the page and the look's
+numbers in the file as on the stage, and read back so.
 
 ### Faces
 

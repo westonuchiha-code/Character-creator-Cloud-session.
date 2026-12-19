@@ -106,6 +106,35 @@ final glassArmourTint = clearTint('glass.clear')!;
 Clear clearLayerLookOf(FacetSpec spec) =>
     (FacetParts.clearOf(spec)?.glass ?? false) ? Clear.glass : clearLayerLook;
 
+/// Whether what is worn at see-through slot [slot] is on the gear page
+/// (glasses, earrings; a bottom's glass plates are the body's).
+bool facetClearOnGear(FacetSpec spec, String slot) =>
+    slot != PartSlot.bottom.name &&
+    (FacetParts.accessoryOf(
+          spec,
+          PartSlot.values.firstWhere((p) => p.name == slot),
+        )?.gear ??
+        true);
+
+/// The page what is see-through at [slot] shows through its tint, on the
+/// stage and in the .glb: 'gear' or 'body' (jewellery keeps its painted
+/// details), or null where it is plain (the lenses of glasses, a
+/// bottom's glass plates).
+String? facetClearPage(FacetSpec spec, String slot) =>
+    slot == PartSlot.face.name || slot == PartSlot.bottom.name
+    ? null
+    : facetClearOnGear(spec, slot)
+    ? 'gear'
+    : 'body';
+
+/// How what is see-through at [slot] in [tint] is drawn: its kind's look
+/// (a glass hat: [glassHatLook], or its few broad faces would each flash
+/// white).
+Clear facetClearLook(String slot, ClearTint tint) =>
+    slot == PartSlot.head.name && tint.kind == ClearKind.glass
+    ? glassHatLook
+    : tint.kind.look;
+
 /// A character as plain data: faceted, skinned pieces and texture pixels;
 /// the same every time for the same spec and look.
 /// How much further off the head hair sorts than it stands, in head
@@ -868,35 +897,24 @@ Future<FacetCharacter> instantiateFacet(
     'shade': -0.08,
   };
   // What is worn at [slot] is on the gear page (its bias is the gear's).
-  // (A bottom's glass plates are the body's.)
-  bool onGear(String slot) =>
-      slot != PartSlot.bottom.name &&
-      (FacetParts.accessoryOf(
-            model.spec,
-            PartSlot.values.firstWhere((p) => p.name == slot),
-          )?.gear ??
-          true);
-  // See-through slots: one surface each, in their tint (untextured).
+  bool onGear(String slot) => facetClearOnGear(model.spec, slot);
+  // See-through slots: one surface each, in their tint, over their page
+  // or plain (facetClearPage); the .glb writes the same.
   final clearSurfaces = <String, Surface>{};
   Surface? clearSurface(String? slot) {
     final t = clearTint(model.spec.clear[slot]);
     if (slot == null || t == null) return null;
     return clearSurfaces[slot] ??= Surface(
-      // (Jewellery keeps its painted details, seen through the tint; the
-      // lenses of glasses are plain.)
-      texture: slot == PartSlot.face.name || slot == PartSlot.bottom.name
-          ? null
-          : onGear(slot)
-          ? gear
-          : page,
+      texture: switch (facetClearPage(model.spec, slot)) {
+        'gear' => gear,
+        'body' => page,
+        _ => null,
+      },
       color: t.color,
       lit: lit,
       // (Its far side shows through its near one.)
       doubleSided: true,
-      // (A glass hat: its few broad faces would each flash white.)
-      clear: slot == PartSlot.head.name && t.kind == ClearKind.glass
-          ? glassHatLook
-          : t.kind.look,
+      clear: facetClearLook(slot, t),
       name: 'clear $slot',
     );
   }
