@@ -30,7 +30,6 @@ wear_test lists, mushroom, arcade broken screen, GPU split figures.
 - Potion drinking: wrist angle, stretched arm, bottle not at the mouth, bottle through the hand (owner rejected; redone with a fist grip, waiting for review: see the drinkPotion entry under Known bugs).
 
 **Still open:**
-- Depth bias for glasses and flat hat parts not in the character file.
 - Every colourway in one export (unsure it is wanted).
 - Equip set: skirt and coat pieces still on plain skinning; worn moving parts at rest.
 - Outerwear has no Finish row.
@@ -567,7 +566,7 @@ export on a ride export (`"ride"` in a cast entry). Tests:
 | **Done (2026-12-18).** Game pack leaves things out | `apps/character_creator/lib/src/game_pack/game_pack.dart:37`, `:79` | no monsters, no effects, no portraits, no prop `.glb`s for the characters' clips, no `.glb` for the weapons characters carry (unless saved separately) | add the kinds; write props and carried gear beside each character **Done:** monsters, every effect and emote, portraits, each character's prop .glbs and carried weapon .glbs; `game_pack_test.dart`. | small |
 | **Done (2026-12-18).** Pose page poses | `apps/character_creator/lib/src/moves_picker.dart:35` | not exported | `clipSet.poses`: `{id, clip, at}` **Done:** `glbPoses` in `pose_export.dart` (tested); still to wire: one line in `glb_moves.dart`'s `glbClipSet` (see EXPORTS.md `clipSet.poses`). | small |
 | Colourways | weapons, room objects, cars: one colourway per export | one look per file | an option to write every colourway (or recolour masks); unsure it is wanted | medium |
-| Depth bias in the character file | `character.dart` (`depthBias` per part on the stage); equip pieces export `depthBias`, the character `.glb` does not | glasses, flat hat parts and face pieces rely on the geometry's own gap (unsure whether any z-fight in a depth-buffered engine) | add `depthBias` to each mesh node's extras, as equip pieces have | small |
+| **Done (2026-12-19, d81ecaf).** Depth bias in the character file | `character.dart` (`depthBias` per part on the stage); equip pieces export `depthBias`, the character `.glb` does not | glasses, flat hat parts and face pieces rely on the geometry's own gap (unsure whether any z-fight in a depth-buffered engine) | add `depthBias` to each mesh node's extras, as equip pieces have **Done:** **Root:** the biases were a table local to `instantiateFacet`, out of the exporter's reach. Now shared (`facetPartDepthBias`, `facetMoverDepthBias`, `facetBiasScale` in character.dart; the stage reads them) and every mesh node, moving parts and wrist balls included, has `extras.depthBias` (metres, this character's own). EXPORTS.md "Depth bias". Test: `depth_bias_export_test.dart` (every base, layered and see-through, file vs stage node for node). | small |
 
 ---
 
