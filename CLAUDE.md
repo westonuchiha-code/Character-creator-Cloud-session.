@@ -132,7 +132,7 @@ mistake I can make. It must not happen again.
   rules written so broadly they blocked the work the owner wants.
 
 ### How I work now
-- **Questions (owner, 2026-12-19):** questions get lost among pictures and agent updates. Every question to the owner goes through the AskUserQuestion tool (it shows as a clear prompt), one at a time, never buried at the end of a status message.
+- **Questions (owner, 2026-12-19):** questions get lost among pictures and agent updates. Every question to the owner goes through the AskUserQuestion tool (it shows as a clear prompt), one at a time, never buried at the end of a status message. The picture it is about is sent right before it (again, even if sent earlier). Send the owner less: only finished pieces that need their eyes, not every agent step; routine progress stays in PLAN.md unless asked.
 - **New jobs:** I start a new job only when the owner has asked for it. When I
   think something extra would help, I mention it in one line; I don't build it.
 - **Every base:** in a creator, every part is made and checked on every base
