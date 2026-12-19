@@ -23,13 +23,13 @@ import 'dart:convert' show jsonEncode;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:engine3d/engine3d.dart' show Mesh, Vector3;
+import 'package:engine3d/engine3d.dart' show Clear, Mesh, Vector3;
 
 import 'accessories.dart';
 import 'bare_body.dart';
 import 'body.dart';
 import 'character.dart';
-import 'clear.dart' show clearTint;
+import 'clear.dart' show ClearTint, clearTint;
 import 'design.dart';
 import 'equip_check.dart' show PosedSurface, mainJoint;
 import 'fit.dart';
@@ -112,6 +112,17 @@ const loneCloth = 3;
 /// seat it paints from the top ([equipPiece]): colours no garment has.
 const _seatProbe = 0xFF13F7A1, _seatProbeShade = 0xFF0B6E48;
 
+/// A moving part of an [EquipPiece]: [count] of its triangles from
+/// [first], turning as [mover] says about its pivot.
+class EquipMover {
+  const EquipMover(this.mover, this.first, this.count, {this.clear = false});
+  final FacetMover mover;
+  final int first, count;
+
+  /// Whether it is see-through (its slot's tint: [EquipPiece.clearLook]).
+  final bool clear;
+}
+
 /// One worn thing as a piece of its own.
 class EquipPiece {
   EquipPiece({
@@ -135,6 +146,10 @@ class EquipPiece {
     this.hoodTriangles = 0,
     this.replacesTop = false,
     this.hair,
+    this.clearLook,
+    this.clearTextured = true,
+    this.clearTint,
+    this.movers = const [],
   });
 
   /// [pieceTop], [pieceOuter], [pieceBottoms], [pieceSocks], [pieceFeet]
@@ -206,6 +221,23 @@ class EquipPiece {
   /// solid trim. 0: none.
   final int clearTriangles;
   final int clearColor;
+
+  /// How its see-through triangles are drawn, as the creator draws them
+  /// (`Surface.clear`): null where it has none.
+  final Clear? clearLook;
+
+  /// Whether its see-through triangles show their picture through the
+  /// tint (jewellery, a glass hat, a see-through jacket), or are plain
+  /// (lenses, glass plates), as the creator draws them.
+  final bool clearTextured;
+
+  /// The creator's tint of its see-through triangles ([clearColor]'s).
+  final ClearTint? clearTint;
+
+  /// Its moving parts (a propeller, dangling earrings), each a run of
+  /// its triangles: written as nodes of their own at their pivots
+  /// (EXPORTS.md, Moving parts), not with the rest.
+  final List<EquipMover> movers;
 
   /// Its last [shadeTriangles] triangles are the dark plates across its
   /// hems (a top's, a skirt's: seen from below, shade where the
@@ -483,13 +515,21 @@ EquipPiece? _clearPiece(
     doubleSided: true,
     clearTriangles: plastic.mesh.triangleCount,
     clearColor: clearLayerTint(model.spec).color,
+    clearTint: clearLayerTint(model.spec),
+    clearLook: clearLayerLookOf(model.spec),
   );
   return slot == pieceOuter ? _letOut(withClear, d, look) : withClear;
 }
 
 /// [p] with its first [n] triangles see-through, in [color] (their
 /// glass or plastic's tint: [EquipPiece.clearTriangles]).
-EquipPiece _seeThrough(EquipPiece p, int n, int color) => EquipPiece(
+EquipPiece _seeThrough(
+  EquipPiece p,
+  int n,
+  ClearTint tint,
+  Clear look, {
+  required bool textured,
+}) => EquipPiece(
   slot: p.slot,
   part: p.part,
   mount: p.mount,
@@ -505,12 +545,16 @@ EquipPiece _seeThrough(EquipPiece p, int n, int color) => EquipPiece(
   doubleSided: true,
   depthBias: p.depthBias,
   clearTriangles: n,
-  clearColor: color,
+  clearColor: tint.color,
+  clearTint: tint,
+  clearLook: look,
+  clearTextured: textured,
   hem: p.hem,
   shadeTriangles: p.shadeTriangles,
   hoodTriangles: p.hoodTriangles,
   replacesTop: p.replacesTop,
   hair: p.hair,
+  movers: p.movers,
 );
 
 EquipPiece? _topPiece(
@@ -1284,6 +1328,10 @@ EquipPiece _letOut(
     depthBias: j.depthBias,
     clearTriangles: j.clearTriangles,
     clearColor: j.clearColor,
+    clearTint: j.clearTint,
+    clearLook: j.clearLook,
+    clearTextured: j.clearTextured,
+    movers: j.movers,
     hem: j.hem,
     shadeTriangles: j.shadeTriangles,
     hoodTriangles: j.hoodTriangles,
@@ -1376,6 +1424,10 @@ EquipPiece _withMesh(EquipPiece j, FacetMesh mesh) => EquipPiece(
   depthBias: j.depthBias,
   clearTriangles: j.clearTriangles,
   clearColor: j.clearColor,
+  clearTint: j.clearTint,
+  clearLook: j.clearLook,
+  clearTextured: j.clearTextured,
+  movers: j.movers,
   hem: j.hem,
   shadeTriangles: j.shadeTriangles,
   hoodTriangles: j.hoodTriangles,
@@ -1487,7 +1539,13 @@ EquipPiece? _bottomPiece(CharacterDesign d, FacetLook look, String end) {
     look,
   );
   if (glass.triangleCount > 0) {
-    return _seeThrough(piece, glass.triangleCount, glassTint!.color);
+    return _seeThrough(
+      piece,
+      glass.triangleCount,
+      glassTint!,
+      facetClearLook(PartSlot.bottom.name, glassTint),
+      textured: facetClearPage(s, PartSlot.bottom.name) != null,
+    );
   }
   // (Tucked in last: what is let out and set off the body is the
   // cloth over the boot's top; under it, it goes in.)
@@ -1779,12 +1837,17 @@ EquipPiece? _accessoryPiece(
   // a glass hat), first: as the creator draws it.
   final see = clear[slot.name];
   final seeTint = clearTint(s.clear[slot.name]);
-  // Its moving parts, standing still (as the exports have them).
+  // Its moving parts, after the rest of it, each a run of its own
+  // triangles (in own's count: [EquipPiece.movers]).
+  final runs = <EquipMover>[];
   for (final (i, (m, _)) in model.movers.indexed) {
     if (model.moverSlots[i] != slot.name || m.gear != a.gear) continue;
     final b = FacetBuilder(own.pageSize);
     m.build(b);
     b.follow(Wt(m.joint));
+    runs.add(
+      EquipMover(m, own.triangleCount, b.triangleCount, clear: seeTint != null),
+    );
     own.addAll(b);
   }
   // What of it is painted on the body's picture (a belt round the
@@ -1856,7 +1919,15 @@ EquipPiece? _accessoryPiece(
       (_setOut(painted, pieceLayerGap[4]), paintedPage, false),
   ];
   if (parts.isEmpty) return null;
+  // (The see-through part comes first: the runs are after it.)
+  final runFrom = see != null && see.triangleCount > 0 && seeTint != null
+      ? see.triangleCount
+      : 0;
   final piece = _finish(
+    movers: [
+      for (final r in runs)
+        EquipMover(r.mover, runFrom + r.first, r.count, clear: r.clear),
+    ],
     slot: slot.name,
     part: a,
     mount: bend || painted.mesh.triangleCount > 0 ? 'skin' : 'attach',
@@ -1882,7 +1953,16 @@ EquipPiece? _accessoryPiece(
       (a.hatLine == null && a.pressHair == null) ||
       hairMesh == null ||
       hairMesh.mesh.triangleCount == 0) {
-    return clearN > 0 ? _seeThrough(piece, clearN, seeTint!.color) : piece;
+    // (Its see-through tint also when only its moving parts take it.)
+    return seeTint != null
+        ? _seeThrough(
+            piece,
+            clearN,
+            seeTint,
+            facetClearLook(slot.name, seeTint),
+            textured: facetClearPage(s, slot.name) != null,
+          )
+        : piece;
   }
   final hair = _finish(
     slot: 'hair',
@@ -1913,7 +1993,11 @@ EquipPiece? _accessoryPiece(
     depthBias: piece.depthBias,
     clearTriangles: clearN,
     clearColor: clearN > 0 ? seeTint!.color : 0,
+    clearTint: seeTint,
+    clearLook: seeTint == null ? null : facetClearLook(slot.name, seeTint),
+    clearTextured: facetClearPage(s, slot.name) != null,
     hair: hair,
+    movers: piece.movers,
   );
 }
 
@@ -2294,6 +2378,7 @@ EquipPiece _finish({
   int shadeTriangles = 0,
   int hoodTriangles = 0,
   bool replacesTop = false,
+  List<EquipMover> movers = const [],
 }) {
   // Which part of which page each triangle is pictured in: the page's
   // rectangle its middle is in, grown to all of its corners' texels, or
@@ -2475,5 +2560,6 @@ EquipPiece _finish({
     shadeTriangles: shadeTriangles,
     hoodTriangles: hoodTriangles,
     replacesTop: replacesTop,
+    movers: movers,
   );
 }

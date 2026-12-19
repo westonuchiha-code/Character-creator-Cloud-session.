@@ -272,10 +272,16 @@ FacetGlbInfo? exportEquipmentGlbInfo(
   var u0 = double.infinity, v0 = double.infinity;
   var u1 = -double.infinity, v1 = -double.infinity;
   final tint = clearTint(s.clear[slot.name]);
+  // (What is see-through shows its picture through the tint where the
+  // stage shows it: jewellery, a glass hat; lenses are plain.)
+  final clearPage = tint != null && facetClearPage(s, slot.name) != null;
   for (final uv in [
-    for (final [solid, _] in pieces.values) solid.uv,
-    // (A see-through slot's moving parts are see-through: untextured.)
-    if (tint == null)
+    for (final [solid, see] in pieces.values) ...[
+      solid.uv,
+      if (clearPage) see.uv,
+    ],
+    // (A see-through slot's moving parts are see-through.)
+    if (tint == null || clearPage)
       for (final (o, _) in movers) o.mesh.mesh.uvs,
   ]) {
     for (var i = 0; i < uv.length; i += 2) {
@@ -318,6 +324,7 @@ FacetGlbInfo? exportEquipmentGlbInfo(
     materials.add({
       'name': 'clear_${slot.name}',
       'pbrMetallicRoughness': {
+        if (clearPage) 'baseColorTexture': {'index': 0},
         'baseColorFactor': [
           c(16),
           c(8),
@@ -330,6 +337,13 @@ FacetGlbInfo? exportEquipmentGlbInfo(
       'doubleSided': true,
       'alphaMode': 'BLEND',
       'extensions': {'KHR_materials_unlit': <String, Object?>{}},
+      'extras': {
+        'clear': _clearJson(
+          facetClearLook(slot.name, tint),
+          tint,
+          clearPage ? 'equipment' : null,
+        ),
+      },
     });
   }
 
@@ -403,7 +417,7 @@ FacetGlbInfo? exportEquipmentGlbInfo(
             n,
             'VEC3',
           ),
-          if (!see)
+          if (!see || clearPage)
             'TEXCOORD_0': b.accessor(
               b.view(uv.buffer.asUint8List(), target: _arrayBuffer),
               _float,
@@ -502,7 +516,7 @@ FacetGlbInfo? exportEquipmentGlbInfo(
               n,
               'VEC3',
             ),
-            if (!see)
+            if (!see || clearPage)
               'TEXCOORD_0': b.accessor(
                 b.view(uv.buffer.asUint8List(), target: _arrayBuffer),
                 _float,

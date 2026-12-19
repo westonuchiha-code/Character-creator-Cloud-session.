@@ -1049,8 +1049,22 @@ into another).
   jacket's plastic, glass armour (a glass breastplate or half plate,
   glass tassets' plates, a glass sallet) and clear jewellery or lenses
   as a second primitive with a blended `clear` material (its first
-  `clearTriangles` triangles, tinted `clearColor`). Tops and jackets end in their hems' dark underside
+  `clearTriangles` triangles, tinted `clearColor`): its picture through
+  the tint where the Creator shows it (jewellery, a glass hat, the
+  jacket's plastic; lenses and glass plates plain), and the Creator's
+  look in `extras.clear` (as See-through parts above, `page: piece`).
+  Tops and jackets end in their hems' dark underside
   (`shadeTriangles`: the last triangles).
+- **Its moving parts** (a propeller cap's propeller, dangling earrings):
+  nodes of their own, `mover_<name>`, at their pivots, under the joint
+  they ride on (bending pieces) or under the `piece_<attach>` node they
+  go with (attached ones), each holding its mesh in its own frame (not
+  skinned; in its slot's `clear` material if the slot is see-through),
+  with the same extras as the character's own (see Moving parts): a
+  looping animation `mover_<name>` per part that spins or bobs (one turn
+  or bob, to play while it is worn), springs and hangs as one-joint
+  `swayChains`; the file's `extras.movers` lists them. Their triangles
+  are not in the piece's own mesh.
 - **Size**: made on this player at scale 1 (`sizedFor`); `size` and
   `bounds` as every export (bending pieces in the body's space; attached
   ones in their node's frame).
@@ -1512,7 +1526,7 @@ Each item's .glb:
 | Nodes | a root named after the item (its label), holding one mesh node per piece, `piece_<attach>`, with `extras: {attach: <node>}` (two for a pair: earrings, a bracelet on each wrist) |
 | Frame | each piece's mesh is in the frame of its attach node in the bind pose: parent `piece_<attach>` to the character's node of that name with no transform of its own and it sits where the Creator draws it, following every move. An item of one piece can be put on whole (its root at the node) |
 | Size | made on this character, scale 1 (`sizedFor`); for another character rebuild it from `design` |
-| Materials | unlit (`KHR_materials_unlit`), `equipment`: the part of the character's page the item uses (whole texels), the baked light in `COLOR_0` (linear); a see-through slot's tinted parts as a blended `clear_<slot>` material |
+| Materials | unlit (`KHR_materials_unlit`), `equipment`: the part of the character's page the item uses (whole texels), the baked light in `COLOR_0` (linear); a see-through slot's tinted parts as a blended `clear_<slot>` material, over the page where the Creator shows its picture through the tint (not lenses), with the Creator's look in `extras.clear` (see See-through parts) |
 
 File extras: `equipment` (its label), `kind` (`equipment`), `look`, `slot`, `part` (its part id),
 `attach` (its nodes), `units`, `up`, `forward`, `frame`, `sizedFor`,

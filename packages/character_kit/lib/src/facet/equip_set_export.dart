@@ -595,12 +595,15 @@ FacetGlbInfo _equipPieceGlb(
       'extensions': {'KHR_materials_unlit': <String, Object?>{}},
     },
   ];
-  if (p.clearTriangles > 0) {
+  if (p.clearTriangles > 0 || p.movers.any((o) => o.clear)) {
     final t = p.clearColor;
     double ch(int s) => ((t >> s) & 255) / 255;
+    final tint = p.clearTint;
     materials.add({
       'name': 'clear',
       'pbrMetallicRoughness': {
+        // (Its picture through the tint where the creator shows it.)
+        if (p.clearTextured) 'baseColorTexture': {'index': 0},
         'baseColorFactor': [ch(16), ch(8), ch(0), 0.4],
         'metallicFactor': 0,
         'roughnessFactor': 0.2,
@@ -608,8 +611,22 @@ FacetGlbInfo _equipPieceGlb(
       'doubleSided': true,
       'alphaMode': 'BLEND',
       'extensions': {'KHR_materials_unlit': <String, Object?>{}},
+      if (tint != null)
+        'extras': {
+          'clear': _clearJson(
+            p.clearLook ?? tint.kind.look,
+            tint,
+            p.clearTextured ? 'piece' : null,
+          ),
+        },
     });
   }
+  // Its moving parts' triangles: on nodes of their own (below).
+  final moving = <int>{
+    for (final o in p.movers)
+      for (var t = o.first; t < o.first + o.count; t++) t,
+  };
+  final jointNode = <String, int>{};
 
   final nodes = <Map<String, Object?>>[
     {'name': label, 'children': <int>[]},
@@ -629,6 +646,7 @@ FacetGlbInfo _equipPieceGlb(
     Uint8List? joints,
     Float32List? weights,
     required int material,
+    Vector3? boxFrom,
   }) {
     final n = corners.length;
     vertices += n;
@@ -670,7 +688,17 @@ FacetGlbInfo _equipPieceGlb(
         }
       }
     }
-    box.addPositions(pos);
+    // (The bounds in the piece's own frame: [boxFrom] is where a moving
+    // part's frame is in it.)
+    if (boxFrom == null) {
+      box.addPositions(pos);
+    } else {
+      final shifted = Float32List.fromList(pos);
+      for (var i = 0; i < shifted.length; i++) {
+        shifted[i] += boxFrom[i % 3];
+      }
+      box.addPositions(shifted);
+    }
     final big = n > 65535;
     final ind = big
         ? Uint32List.fromList([for (var i = 0; i < n; i++) i]).buffer
@@ -763,6 +791,7 @@ FacetGlbInfo _equipPieceGlb(
         'translation': _f32([q.x, q.y, q.z]),
       });
       nodeOf[j] = nodes.length - 1;
+      jointNode[j] = nodes.length - 1;
       final parent = up == null ? nodes[0] : nodes[nodeOf[up]!];
       ((parent['children'] ??= <int>[]) as List<int>).add(nodes.length - 1);
     }
@@ -877,12 +906,15 @@ FacetGlbInfo _equipPieceGlb(
         chains,
       );
     }
-    final clear = [for (var i = 0; i < p.clearTriangles * 3; i++) idx[i]];
+    final clear = [
+      for (var i = 0; i < p.clearTriangles * 3; i++)
+        if (!moving.contains(i ~/ 3)) idx[i],
+    ];
     // (Its hood, a node of its own: hidden under a jacket.)
     final (h0, h1) = p.hoodRange;
     final solid = [
       for (var i = p.clearTriangles * 3; i < idx.length; i++)
-        if (i < h0 * 3 || i >= h1 * 3) idx[i],
+        if ((i < h0 * 3 || i >= h1 * 3) && !moving.contains(i ~/ 3)) idx[i],
     ];
     final hood = [for (var i = h0 * 3; i < h1 * 3; i++) idx[i]];
     meshes.add({
@@ -933,6 +965,7 @@ FacetGlbInfo _equipPieceGlb(
     final points = {for (final a in facetAttachPoints(spec)) a.name: a};
     final corners = <String, List<int>>{};
     for (var t = 0; t < m.triangleCount; t++) {
+      if (moving.contains(t)) continue;
       final c = [idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]];
       var joint = whole;
       if (joint == null) {
@@ -976,6 +1009,127 @@ FacetGlbInfo _equipPieceGlb(
     }
   }
 
+  // ---- its moving parts (a propeller, dangling earrings): each a node
+  // of its own at its pivot, under its joint (bending pieces) or its
+  // attach node's piece (attached ones), its triangles in its own frame;
+  // a looping animation for each that spins or bobs, as equipment .glbs
+  // have them (mover_export.dart).
+  final outs = <_MoverOut>[];
+  final moverNode = <String, int>{};
+  final restOf = <String, Vector3>{};
+  final usedNames = <String>{};
+  final points = {for (final a in facetAttachPoints(spec)) a.name: a};
+  for (final o in p.movers) {
+    final mv = o.mover;
+    final out = _MoverOut(
+      mv,
+      p.mesh,
+      _uniqueName('mover_${mv.name}', usedNames),
+      p.slot,
+    );
+    outs.add(out);
+    int parent;
+    Vector3 origin;
+    if (skinned) {
+      final j = facetJoints[mv.joint];
+      parent = jointNode[j]!;
+      origin = at[j]!;
+    } else {
+      final node = equipmentNode(
+        PartSlot.values.byName(p.slot),
+        mv.joint,
+        mv.pivot.x,
+      )!;
+      final a = points[node]!;
+      origin = at[a.joint]! + a.offset;
+      var i = nodes.indexWhere((x) => x['name'] == 'piece_$node');
+      if (i < 0) {
+        // (All it has there moves: its attach node, empty.)
+        nodes.add({
+          'name': 'piece_$node',
+          'extras': {'attach': node},
+        });
+        i = nodes.length - 1;
+        (nodes[0]['children']! as List<int>).add(i);
+        attachNodes.add(node);
+      }
+      parent = i;
+    }
+    final c = [
+      for (var t = o.first; t < o.first + o.count; t++)
+        for (var k = 0; k < 3; k++) idx[t * 3 + k],
+    ];
+    meshes.add({
+      'name': 'mesh_${out.node}',
+      'primitives': [
+        primitive(
+          c,
+          origin: mv.pivot,
+          material: o.clear ? 1 : 0,
+          boxFrom: skinned ? mv.pivot : mv.pivot - origin,
+        ),
+      ],
+      'extras': {'part': 'mover', ..._moverExtras(out)},
+    });
+    final rest = mv.pivot - origin;
+    restOf[out.node] = rest;
+    nodes.add({
+      'name': out.node,
+      'mesh': meshes.length - 1,
+      'translation': _f32([rest.x, rest.y, rest.z]),
+      'extras': {
+        ..._moverExtras(out),
+        if (p.depthBias > 0) 'depthBias': _round(p.depthBias),
+      },
+    });
+    moverNode[out.node] = nodes.length - 1;
+    ((nodes[parent]['children'] ??= <int>[]) as List<int>).add(
+      nodes.length - 1,
+    );
+  }
+  final animations = <Map<String, Object?>>[];
+  for (final o in outs) {
+    if (!o.keyed) continue;
+    final samplers = <Map<String, Object?>>[];
+    final channels = <Map<String, Object?>>[];
+    _keyMovers([o], moverNode, (_) => restOf[o.node]!, 1 / o.mover.rate, true, (
+      nd,
+      path,
+      times,
+      v,
+      w,
+      type,
+    ) {
+      samplers.add({
+        'input': b.accessor(
+          b.view(times.buffer.asUint8List()),
+          _float,
+          times.length,
+          'SCALAR',
+          min: [times.first.toDouble()],
+          max: [times.last.toDouble()],
+        ),
+        'output': b.accessor(
+          b.view(v.buffer.asUint8List()),
+          _float,
+          v.length ~/ w,
+          type,
+        ),
+        'interpolation': 'LINEAR',
+      });
+      channels.add({
+        'sampler': samplers.length - 1,
+        'target': {'node': nd, 'path': path},
+      });
+    });
+    animations.add({
+      'name': o.node,
+      'samplers': samplers,
+      'channels': channels,
+      'extras': {'loop': true, 'mover': o.node},
+    });
+  }
+
   final json = <String, Object?>{
     'asset': {
       'version': '2.0',
@@ -1012,6 +1166,18 @@ FacetGlbInfo _equipPieceGlb(
       'textureFilter': nearest ? 'nearest' : 'linear',
       'render': renderLookJson(nearest: nearest),
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
+      if (outs.isNotEmpty) ...{
+        'movers': _moversFileExtras(outs, equipment: true),
+        if (outs.any((o) => !o.keyed))
+          'swayChains': [
+            for (final o in outs)
+              if (!o.keyed) _moverChain(o),
+          ],
+        if (animations.isNotEmpty)
+          'clips': {
+            for (final a in animations) a['name']! as String: a['extras'],
+          },
+      },
       ...box.toJson(),
       ...extras,
     },
@@ -1041,6 +1207,7 @@ FacetGlbInfo _equipPieceGlb(
         'wrapT': 33071,
       },
     ],
+    if (animations.isNotEmpty) 'animations': animations,
     'accessors': b.accessors,
     'bufferViews': b.views,
     'buffers': [
