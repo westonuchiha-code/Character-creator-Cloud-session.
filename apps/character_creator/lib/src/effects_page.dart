@@ -1,5 +1,6 @@
 // The Effects screen: browse, watch and export the effects library of
-// packages/vfx_kit (effects, smoke, vape spells, status loops, emotes).
+// packages/vfx_kit (effects, smoke, vape spells, status loops, magic,
+// field effects, emotes).
 // Opens from the Start menu. A controller: LB/RB flip the groups, the
 // d-pad picks (up/down) and tints (left/right), Select flips 2D / Voxel
 // (effects with a voxel version), A exports this one, X the group, Y all,
@@ -46,6 +47,7 @@ const effectGroups = [
   'Vape spells',
   'Status',
   'Magic',
+  'Field',
   'Emotes',
 ];
 
@@ -58,7 +60,10 @@ class FxItem {
   /// Null for an emote.
   final VfxEffect? fx;
 
-  bool get tintable => group == 'Smoke' || magicTintable.contains(name);
+  bool get tintable =>
+      group == 'Smoke' ||
+      magicTintable.contains(name) ||
+      fieldTintable.contains(name);
 
   /// The tints it can be given (null: as authored or as made).
   Map<String, int?> get tints =>
@@ -73,11 +78,14 @@ List<FxItem> effectItems() {
   final spells = {for (final f in spellEffects) f.name};
   final status = {for (final f in statusEffects) f.name};
   final magic = {for (final f in magicEffects) f.name};
+  final field = {for (final f in fieldVoxelEffects) f.name};
   return [
     for (final f in vfxLibrary)
       FxItem(
         f.name,
-        smoke.contains(f.name)
+        field.contains(f.name)
+            ? 'Field'
+            : smoke.contains(f.name)
             ? 'Smoke'
             : magic.contains(f.name)
             ? 'Magic'

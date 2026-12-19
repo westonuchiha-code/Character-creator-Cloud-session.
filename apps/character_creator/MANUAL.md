@@ -915,13 +915,33 @@ the space outdoors.
 - Objects sit on the slope: each one stands at the lowest point under it.
   Trees, rocks and plants take steep ground; furniture and the like need
   fairly level ground (a note says why when something does not fit).
-- **Paths** still work on a terrain and follow it. Fences and doors do not
-  follow the land's height yet.
+- **Paths** still work on a terrain and follow it. **Fences** follow the
+  land too: a fence's foot runs along the ground the whole way (over hills,
+  down hollows), and its height is measured from the ground. Gateways stay
+  gaps in it.
+- **Wall things on a fence** (posters, lights, shelves...) hang on the
+  fence where the ground is under them. One taller than the fence is hung
+  lower, so its top is no higher than the fence's top; if that would put
+  its bottom into the ground, it does not fit there ("Too tall for the
+  fence there"). This works on any fence height, flat ground or terrain.
+- Sculpting is built in the background: the screen keeps running smoothly
+  while you drag the brush, and the land catches up a moment later.
+- In the **Gentle** graphics setting (no depth buffer), hills in front hide
+  what stands behind them, as they do in the normal setting.
 - In **Walk around**, walkers go up and down the land; far land fades into
   the sky.
 
 Saved and exported like any room: the land is in the room design and in
 its `.glb` (see EXPORTS.md, "Outdoor terrain").
+
+**Ready-made outdoor area: Meadow hollow.** Load > Ready-made has a 50 m ×
+50 m outdoor area made with these tools: a pine ridge with a rocky outcrop
+closing the back, rolling hills to the left, a rise to the right, a knoll
+with one big tree, a sandy dip with reeds, a worn dirt trail winding in
+from the open front (with a branch), meadow in drifts, groves, bushes,
+rocks, flowers and grass, and a battle set-up on the trampled clearing.
+Load it to walk round in, to start your own area from, or to export
+straight away.
 
 ### Openings
 
@@ -1269,7 +1289,7 @@ Start menu → **Effects**. Browse, watch and export the effects library. All
 effects are made in code (no bought art).
 
 Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Magic,
-Emotes.**
+Field, Emotes.**
 
 - Effects: hits, sparkles, magic rings, puffs and more.
 - Smoke: clouds, jets, rings, wisps, haze, bursts, and the summoning set
@@ -1286,10 +1306,27 @@ Emotes.**
   burst and a spiral beam. The cast circle, energy slash, energy pillar and
   spiral beam can be **tinted** (as made, gold, red, teal, violet, blue,
   white).
+- Field: effects for walking around a world, all looping without a
+  seam. **Rain** and **snow** cover an area: each is one 2 m tile (from
+  the ground up) that you lay side by side and stack, and its voxel
+  version is a 2 m cube you lay side by side, stacked and one behind
+  another; the edges meet without seams. Tilt rain for slanting rain.
+  **Rain splashes** is a 2 m strip of splash ticks you lay once along
+  the ground under the rain (side by side; in voxels also one behind
+  another); it has the rain's loop length, so the two stay in step. The
+  **save point** glow (a bright ring on the ground, a slowly pulsing disc
+  and rising motes), a **treasure sparkle** (a looping glint over a chest
+  or an item on the ground; the chest-opening burst is in Effects), and
+  three **exit markers**: arrows gliding toward an exit (they lie flat on
+  the ground in voxels and point the way the game turns them), a shaft of
+  light over an exit spot, and a low curtain of rising motes along the
+  edge of an area (2 m; set copies side by side). The exit markers can be
+  **tinted** like the magic.
 - Emotes: small emote bubbles (5 frames, holding the last).
 
-**2D / Voxel**: effects with a voxel version (every battle effect: all but
-the field and world effects and the plain smoke) can be
+**2D / Voxel**: effects with a voxel version (every battle effect and
+everything in Field; not the other field and world effects such as dust
+and teleports, nor the plain smoke) can be
 shown as small self-lit 3D cubes instead of the flat picture: tap **Voxel**
 under the effect's name, or press Select. The cubes come from the same
 particles as the flat effect, given depth (bursts become balls, rings lie
@@ -1308,7 +1345,9 @@ view: `<name>.voxel.glb` (a 3D model for game engines, one piece per frame
 played by its animation), `<name>.vox` (for MagicaVoxel, every frame side by
 side) and `<name>.voxel.json` (timing, cube size and pivot); the .glb also
 goes to the Asset Locker's Models. Effects without a voxel version still
-export flat.
+export flat. Looping effects say in their files that they loop
+without a seam (`seamless`); rain, snow and the splashes also say how big
+a tile is and which ways it tiles (`tile`).
 
 The battle effects library is growing.
 
@@ -1584,6 +1623,30 @@ each costs file size:
 | Full | Standard, plus every mood at 25, 50 and 75%, each blinking and talking | about 3.5 MB more |
 
 Details: EXPORTS.md, "Faces".
+
+**Hands.** The `.glb` carries every hand shape the Creator makes on each
+side: open, a fist (round a sword) and the cupped claw (round a vape
+wand), each its own small mesh. The character's own hands show; the
+others are hidden, and a game switches a hand by showing another shape
+(no animation: the hand simply changes, old-school style). Each clip says
+which hands it is posed for: a fist while it holds a potion bottle, the
+claw in a vape wand's clips.
+
+**All loadouts in .glb** on the Save menu (also in Settings, off by
+default) adds, besides the clips for what the character carries, every
+other loadout's clips: bare hands, a sword, two swords, a sword and
+shield, a vape wand (its spells too). For a game whose equip screen
+changes what a character carries. It roughly doubles the clips. Each
+clip says which hands and which gear (on which hand or arm) it expects;
+the gear itself comes from its own `.glb`.
+
+**Moving parts.** What moves on its own on the stage moves in the `.glb`
+too: a propeller cap's propeller spins and a halo bobs in every clip;
+antennae, dangling earrings and loose locs are swinging bones a game's
+physics can move. With separate equipment, each item's moving parts move
+in its own file (a spinning propeller has its own looping animation).
+Details: EXPORTS.md, "Moving parts", "Hands", "Loadouts".
+
 Character `.glb` and `.png` exports also go to the Asset Locker.
 
 ### Equip set

@@ -93,16 +93,26 @@ List<_Spawn> _spawns(VfxEffect fx) {
         dir = (em.direction + r(-em.spread / 2, em.spread / 2)) * math.pi / 180;
       }
       final sp = r(em.speedMin, em.speedMax);
-      final spin = r(em.spinMin, em.spinMax) * (rnd.nextBool() ? 1 : -1);
+      var spin = r(em.spinMin, em.spinMax) * (rnd.nextBool() ? 1 : -1);
+      var life = r(em.lifeMin, em.lifeMax);
+      var vx = math.cos(dir) * sp, vy = math.sin(dir) * sp;
+      if (fx.tileVolume) {
+        // One loop long, coming back to where it started (whole tiles).
+        final d = fx.duration, step = fx.billboardMetres / d;
+        life = d;
+        vx = (vx / step).round() * step;
+        vy = (vy / step).round() * step;
+        spin = (spin * d / 360).round() * 360 / d;
+      }
       out.add(
         _Spawn(
           em,
           born,
-          r(em.lifeMin, em.lifeMax),
+          life,
           x,
           y,
-          math.cos(dir) * sp,
-          math.sin(dir) * sp,
+          vx,
+          vy,
           spin,
           r(0, 360),
           1 - em.sizeJitter * rnd.nextDouble(),
@@ -113,6 +123,49 @@ List<_Spawn> _spawns(VfxEffect fx) {
     }
   }
   return out;
+}
+
+/// [hz] as used by [fx]: a tile effect's repeats are rounded to whole
+/// times a loop, so each particle comes back as it started.
+double _hz(VfxEffect fx, double hz) => fx.tileVolume && hz != 0
+    ? math.max(1, (hz * fx.duration).round()) / fx.duration
+    : hz;
+
+/// Where particle [s] is [at] seconds into its life, and its velocity
+/// (metres, the effect's space; a tile effect's wrapped into its frame).
+(double, double, double, double) _motion(
+  VfxEffect fx,
+  _Spawn s,
+  double at,
+  double turn,
+) {
+  final em = s.em;
+  final k = fx.tileVolume ? 0.0 : em.drag, g = fx.tileVolume ? 0.0 : em.gravity;
+  final f = k > 0 ? (1 - math.exp(-k * at)) / k : at;
+  var wx = s.x + s.vx * f;
+  var wy = s.y + s.vy * f + 0.5 * g * at * at;
+  if (em.curl != 0) {
+    final w = 2 * math.pi * _hz(fx, em.curlHz) * at * turn + s.phase;
+    final amp = fx.tileVolume
+        ? em.curl
+        : em.curl * math.min(1.0, at / s.life * 1.6);
+    wx += amp * (math.cos(w) - math.cos(s.phase));
+    wy += amp * (math.sin(w) - math.sin(s.phase));
+  }
+  if (em.swirl != 0) {
+    final (sx, sy) = _swirlAt(s, at);
+    wx += sx;
+    wy += sy;
+  }
+  final damp = k > 0 ? math.exp(-k * at) : 1.0;
+  final vx = s.vx * damp, vy = s.vy * damp + g * at;
+  if (fx.tile) {
+    final b = fx.billboardMetres;
+    final x0 = -fx.pivotX * b, y0 = -(1 - fx.pivotY) * b;
+    wx = x0 + (wx - x0) % b;
+    if (!fx.strip) wy = y0 + (wy - y0) % b;
+  }
+  return (wx, wy, vx, vy);
 }
 
 /// Where [Emitter.swirl] carries particle [s] [at] seconds into its life:
@@ -168,7 +221,8 @@ FxImage _render(VfxEffect fx, List<_Spawn> spawns, double t, int size) {
     var alpha = ((c >> 24) & 0xFF) / 255 * ta;
     if (em.twinkle > 0) {
       final w =
-          0.5 + 0.5 * math.cos(2 * math.pi * em.twinkleHz * age + s.phase);
+          0.5 +
+          0.5 * math.cos(2 * math.pi * _hz(fx, em.twinkleHz) * age + s.phase);
       alpha *= 1 - em.twinkle * w;
     }
     if (alpha <= 0.004) continue;
@@ -185,29 +239,13 @@ FxImage _render(VfxEffect fx, List<_Spawn> spawns, double t, int size) {
       final at = age - j * em.trailGap;
       if (at < 0) continue;
       final fade = em.trail == 0 ? 1.0 : 1 - j / (em.trail + 1);
-      final k = em.drag;
-      final f = k > 0 ? (1 - math.exp(-k * at)) / k : at;
-      var wx = s.x + s.vx * f;
-      var wy = s.y + s.vy * f + 0.5 * em.gravity * at * at;
-      if (em.curl != 0) {
-        final w = 2 * math.pi * em.curlHz * at * turn + s.phase;
-        final amp = em.curl * math.min(1.0, at / s.life * 1.6);
-        wx += amp * (math.cos(w) - math.cos(s.phase));
-        wy += amp * (math.sin(w) - math.sin(s.phase));
-      }
-      if (em.swirl != 0) {
-        final (sx, sy) = _swirlAt(s, at);
-        wx += sx;
-        wy += sy;
-      }
-      final damp = k > 0 ? math.exp(-k * at) : 1.0;
-      final vx = s.vx * damp, vy = s.vy * damp + em.gravity * at;
+      final (wx, wy, vx, vy) = _motion(fx, s, at, turn);
       final rad = rad0 * (0.55 + 0.45 * fade);
       final fa = alpha * fade;
 
       // Snap to the pixel grid: chunky, no sub-pixel shimmer.
-      final px = (ox + wx * ppm).floorToDouble() + 0.5;
-      final py = (oy - wy * ppm).floorToDouble() + 0.5;
+      final px0 = (ox + wx * ppm).floorToDouble() + 0.5;
+      final py0 = (oy - wy * ppm).floorToDouble() + 0.5;
       double ang;
       if (_aimed.contains(em.sprite)) {
         ang = math.atan2(-vy, vx);
@@ -239,60 +277,69 @@ FxImage _render(VfxEffect fx, List<_Spawn> spawns, double t, int size) {
                   ? 1.5
                   : 1) +
           2;
-      final x0 = math.max(0, (px - reach).floor()),
-          x1 = math.min(n - 1, (px + reach).ceil());
-      final y0 = math.max(0, (py - reach).floor()),
-          y1 = math.min(n - 1, (py + reach).ceil());
-      for (var y = y0; y <= y1; y++) {
-        for (var x = x0; x <= x1; x++) {
-          var dx = x + 0.5 - px, dy = y + 0.5 - py;
-          if (el != 1) {
-            final pu = (dx * eca + dy * esa) / el, pv = -dx * esa + dy * eca;
-            dx = pu * eca - pv * esa;
-            dy = pu * esa + pv * eca;
-          }
-          double cov, lit = 1;
-          if (facet) {
-            final u = dx * ca + dy * sa, v = -dx * sa + dy * ca;
-            (cov, lit) = _facet(em.sprite, dx, dy, u, v, rad, s.lump, ang);
-          } else if (lobes != null) {
-            (cov, lit) = _billow(lobes, dx, dy, rad);
-          } else if (em.sprite == SpriteShape.torus) {
-            (cov, lit) = _torus(dx, dy, rad, s.lump + ang);
-          } else {
-            // Local axes: u along the sprite's angle, v across it.
-            final u = dx * ca + dy * sa, v = -dx * sa + dy * ca;
-            cov = _coverage(em.sprite, u, v, rad, s.lump);
-          }
-          if (cov <= 0) continue;
-          var r = cr * tr, g = cg * tg, b = cb * tb;
-          if (facet) {
-            // Core/lit parts go whiter; shaded facets darker.
-            final wht = _glow.contains(em.sprite)
-                ? lit * lit * 0.8
-                : ((lit - 0.85) / 0.15).clamp(0.0, 1.0) * 0.5;
-            final sh = _glow.contains(em.sprite) ? 1.0 : 0.5 + 0.5 * lit;
-            r = (r + (1 - r) * wht) * sh;
-            g = (g + (1 - g) * wht) * sh;
-            b = (b + (1 - b) * wht) * sh;
-          } else if (shaded) {
-            // Lit tops keep a whiter core; shadows go cool grey.
-            final wht = ((lit - 0.78) / 0.22).clamp(0.0, 1.0) * 0.6;
-            r = (r + (cr - r) * wht) * (0.44 + 0.56 * lit);
-            g = (g + (cg - g) * wht) * (0.47 + 0.53 * lit);
-            b = (b + (cb - b) * wht) * (0.56 + 0.44 * lit);
-          }
-          final a = fa * cov;
-          final i = y * n + x;
-          if (additive) {
-            pr[i] += r * a;
-            pg[i] += g * a;
-            pb[i] += b * a;
-          } else {
-            pr[i] = r * a + pr[i] * (1 - a);
-            pg[i] = g * a + pg[i] * (1 - a);
-            pb[i] = b * a + pb[i] * (1 - a);
-            pa[i] = a + pa[i] * (1 - a);
+      // A tile effect also draws across the edges it wraps over.
+      for (final (sx, sy)
+          in fx.tileVolume
+              ? _wraps
+              : fx.tile
+              ? _sideWraps
+              : const [(0, 0)]) {
+        final px = px0 + sx * n, py = py0 + sy * n;
+        final x0 = math.max(0, (px - reach).floor()),
+            x1 = math.min(n - 1, (px + reach).ceil());
+        final y0 = math.max(0, (py - reach).floor()),
+            y1 = math.min(n - 1, (py + reach).ceil());
+        for (var y = y0; y <= y1; y++) {
+          for (var x = x0; x <= x1; x++) {
+            var dx = x + 0.5 - px, dy = y + 0.5 - py;
+            if (el != 1) {
+              final pu = (dx * eca + dy * esa) / el, pv = -dx * esa + dy * eca;
+              dx = pu * eca - pv * esa;
+              dy = pu * esa + pv * eca;
+            }
+            double cov, lit = 1;
+            if (facet) {
+              final u = dx * ca + dy * sa, v = -dx * sa + dy * ca;
+              (cov, lit) = _facet(em.sprite, dx, dy, u, v, rad, s.lump, ang);
+            } else if (lobes != null) {
+              (cov, lit) = _billow(lobes, dx, dy, rad);
+            } else if (em.sprite == SpriteShape.torus) {
+              (cov, lit) = _torus(dx, dy, rad, s.lump + ang);
+            } else {
+              // Local axes: u along the sprite's angle, v across it.
+              final u = dx * ca + dy * sa, v = -dx * sa + dy * ca;
+              cov = _coverage(em.sprite, u, v, rad, s.lump);
+            }
+            if (cov <= 0) continue;
+            var r = cr * tr, g = cg * tg, b = cb * tb;
+            if (facet) {
+              // Core/lit parts go whiter; shaded facets darker.
+              final wht = _glow.contains(em.sprite)
+                  ? lit * lit * 0.8
+                  : ((lit - 0.85) / 0.15).clamp(0.0, 1.0) * 0.5;
+              final sh = _glow.contains(em.sprite) ? 1.0 : 0.5 + 0.5 * lit;
+              r = (r + (1 - r) * wht) * sh;
+              g = (g + (1 - g) * wht) * sh;
+              b = (b + (1 - b) * wht) * sh;
+            } else if (shaded) {
+              // Lit tops keep a whiter core; shadows go cool grey.
+              final wht = ((lit - 0.78) / 0.22).clamp(0.0, 1.0) * 0.6;
+              r = (r + (cr - r) * wht) * (0.44 + 0.56 * lit);
+              g = (g + (cg - g) * wht) * (0.47 + 0.53 * lit);
+              b = (b + (cb - b) * wht) * (0.56 + 0.44 * lit);
+            }
+            final a = fa * cov;
+            final i = y * n + x;
+            if (additive) {
+              pr[i] += r * a;
+              pg[i] += g * a;
+              pb[i] += b * a;
+            } else {
+              pr[i] = r * a + pr[i] * (1 - a);
+              pg[i] = g * a + pg[i] * (1 - a);
+              pb[i] = b * a + pb[i] * (1 - a);
+              pa[i] = a + pa[i] * (1 - a);
+            }
           }
         }
       }
@@ -388,6 +435,22 @@ double _coverage(SpriteShape s, double u, double v, double r, double lump) {
       return 0; // drawn by _billow / _torus / _facet
   }
 }
+
+/// The frame and its eight neighbours, in frames.
+const _wraps = [
+  (-1, -1),
+  (0, -1),
+  (1, -1),
+  (-1, 0),
+  (0, 0),
+  (1, 0),
+  (-1, 1),
+  (0, 1),
+  (1, 1),
+];
+
+/// The frame and its neighbours either side.
+const _sideWraps = [(-1, 0), (0, 0), (1, 0)];
 
 const _aimed = {
   SpriteShape.streak,
@@ -685,7 +748,8 @@ List<FxParticle> particlesAt(VfxEffect fx, double t) {
       var alpha = ((col >> 24) & 0xFF) / 255 * ta;
       if (em.twinkle > 0) {
         final w =
-            0.5 + 0.5 * math.cos(2 * math.pi * em.twinkleHz * age + s.phase);
+            0.5 +
+            0.5 * math.cos(2 * math.pi * _hz(fx, em.twinkleHz) * age + s.phase);
         alpha *= 1 - em.twinkle * w;
       }
       if (alpha <= 0.004) continue;
@@ -696,23 +760,7 @@ List<FxParticle> particlesAt(VfxEffect fx, double t) {
         final at = age - j * em.trailGap;
         if (at < 0) continue;
         final fade = em.trail == 0 ? 1.0 : 1 - j / (em.trail + 1);
-        final k = em.drag;
-        final f = k > 0 ? (1 - math.exp(-k * at)) / k : at;
-        var wx = s.x + s.vx * f;
-        var wy = s.y + s.vy * f + 0.5 * em.gravity * at * at;
-        if (em.curl != 0) {
-          final w = 2 * math.pi * em.curlHz * at * turn + s.phase;
-          final amp = em.curl * math.min(1.0, at / s.life * 1.6);
-          wx += amp * (math.cos(w) - math.cos(s.phase));
-          wy += amp * (math.sin(w) - math.sin(s.phase));
-        }
-        if (em.swirl != 0) {
-          final (sx, sy) = _swirlAt(s, at);
-          wx += sx;
-          wy += sy;
-        }
-        final damp = k > 0 ? math.exp(-k * at) : 1.0;
-        final vx = s.vx * damp, vy = s.vy * damp + em.gravity * at;
+        final (wx, wy, vx, vy) = _motion(fx, s, at, turn);
         double ang;
         if (_aimed.contains(em.sprite)) {
           ang = math.atan2(-vy, vx);

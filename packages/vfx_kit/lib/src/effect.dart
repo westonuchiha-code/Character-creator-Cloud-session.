@@ -386,6 +386,23 @@ class VfxEffect {
   /// every other effect.
   final Reveal? reveal;
 
+  /// Weather that covers an area (rain, snow): the frame is one tile of
+  /// it. Particles wrap round the frame's edges (and, in voxels, round a
+  /// cube of [billboardMetres] a side), every particle lives exactly one
+  /// loop, and its travel over the loop is rounded to whole tiles, so
+  /// frames laid side by side and stacked meet without seams and the loop
+  /// has no seam either. Drag and gravity are not used.
+  final bool tile;
+
+  /// With [tile]: a strip lying on the ground (splashes under rain), not
+  /// a volume. Only the sideways wraps hold (x; x and z in voxels): it is
+  /// laid once at ground level, not stacked. Its particles move and live
+  /// as in any loop (each lives at most two loops).
+  final bool strip;
+
+  /// Weather that covers a volume: [tile] and not [strip].
+  bool get tileVolume => tile && !strip;
+
   const VfxEffect({
     required this.name,
     required this.emitters,
@@ -406,6 +423,8 @@ class VfxEffect {
     this.reachMetres,
     this.travelSeconds,
     this.reveal,
+    this.tile = false,
+    this.strip = false,
   });
 
   /// [anchor], or the one listed for this effect's name.
@@ -432,9 +451,17 @@ class VfxEffect {
     reachMetres: reachMetres,
     travelSeconds: travelSeconds,
     reveal: reveal,
+    tile: tile,
+    strip: strip,
   );
 
   double get duration => frames / fps;
+
+  /// A loop that plays on without a seam: the last frame runs into the
+  /// first as any frame into the next (every particle lives at most two
+  /// loops, so the frames hold exactly what the endless loop shows).
+  bool get seamless =>
+      loop && emitters.every((e) => tile || e.lifeMax <= 2 * duration + 1e-9);
 
   Map<String, Object?> toJson() => {
     'name': name,
@@ -454,6 +481,8 @@ class VfxEffect {
     if (tint != 0xFFFFFFFF) 'tint': argbHex(tint),
     if (aimDegrees != null) 'aimDegrees': aimDegrees,
     if (reveal != null) 'reveal': reveal!.toJson(),
+    if (tile) 'tile': true,
+    if (strip) 'strip': true,
     'emitters': [for (final e in emitters) e.toJson()],
   };
 
@@ -480,6 +509,8 @@ class VfxEffect {
       reveal: j['reveal'] == null
           ? null
           : Reveal.fromJson((j['reveal'] as Map).cast<String, Object?>()),
+      tile: j['tile'] as bool? ?? false,
+      strip: j['strip'] as bool? ?? false,
       emitters: [
         for (final e in (j['emitters'] as List).cast<Map<String, Object?>>())
           Emitter.fromJson(e),

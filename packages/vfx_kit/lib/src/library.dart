@@ -6,6 +6,7 @@ import 'spells.dart';
 import 'batch3.dart';
 import 'batch4.dart';
 import 'batch5.dart';
+import 'field.dart';
 import 'magic.dart';
 import 'status.dart';
 
@@ -194,4 +195,5 @@ final vfxLibrary = [
   ...batch4Effects,
   ...batch5Effects,
   ...magicEffects,
+  ...fieldEffects,
 ];

@@ -355,7 +355,8 @@ void main() {
         'vape_fire': 132812244,
         'vape_fire_cast': 925707672,
         'vape_wind_big': 1558299924,
-        'save_point_glow': 2141341696,
+        // Redrawn for the field effects (MASTER_LIST step 18).
+        'save_point_glow': 1258969876,
         'level_up': 721401680,
         'counter_flash': 401262252,
         'smoke_puff': 191455936,

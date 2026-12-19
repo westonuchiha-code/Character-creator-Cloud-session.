@@ -59,9 +59,9 @@ glTF 2.0 binary. Opens in Blender, three.js, Godot and engine3d.
 | Height | 1.0-2.2 m (the Mini frame at the low end) |
 | Size | about 800-1150 triangles; flat faces (each triangle has its own corners) |
 | Skeleton | 17 joints, as glTF nodes under the root node (named after the character): `hips` (top), `spine`, `chest`, `neck`, `head`, `upperArmL`, `lowerArmL`, `handL`, `upperArmR`, `lowerArmR`, `handR`, `upperLegL`, `lowerLegL`, `footL`, `upperLegR`, `lowerLegR`, `footR`. These are Puppet Stage's names: every Puppet Stage move plays on any export. Long hair and a hanging top's tail add swaying joints after these 17 (see Swaying bones below). |
-| Skin | one skin (`<name>_skin`), every mesh node skinned to it |
+| Skin | `<name>_skin`, every mesh node skinned to it but the moving parts (their own nodes); a second, `<name>_hiddenHands`, holds the hand shapes not shown (see Hands below) |
 | Attach points | empty nodes on the joints: `grip_R`, `grip_L`, `back`, `hip_R`, `hip_L`, `head_top`, `shield_L`, and for equipment `face`, `ear_L`, `ear_R`, `shoulder_L`, `shoulder_R`, `forearm_L`, `forearm_R`, `hand_L`, `hand_R`, `waist` (see Attach points below) |
-| Meshes | one node per part: `mesh_body`, `mesh_face`, `mesh_hair`, ... (`extras.part` names the part) |
+| Meshes | one node per part: `mesh_body`, `mesh_face`, `mesh_hair`, ... (`extras.part` names the part); each hand shape `mesh_hand_<L\|R>_<open\|fist\|claw>` (see Hands below); each moving part of what is worn its own node `mover_<name>` (see Moving parts below) |
 | Materials | unlit (`KHR_materials_unlit`); the light is baked into `COLOR_0` (linear). `body`, `face` (holds the neutral face: swap its texture for every other face in the file, see Faces below), `hair`, and `gear` when something worn needs its own page |
 | Faces | every face picture of the character, each a named texture: blink, the lip-sync mouths, the named faces, every mood and every mood talking (see Faces below) |
 | Textures | PNG. PS1, 360, 480 and 720 looks: nearest filtering (keep it: the pixels are the look). 1080 and Clean looks: linear. `extras.textureFilter` says which |
@@ -76,7 +76,12 @@ File extras (three.js: `gltf.userData`): `character`, `kind` (`character`), `loo
 - `faces`: which texture is which face (see Faces below).
 
 - `swayChains` (only when something sways): the swaying bones, see
-  Swaying bones below.
+  Swaying bones below; springing and hanging moving parts are one-joint
+  chains in it (Moving parts below).
+
+- `movers` (only when something worn moves): see Moving parts below.
+
+- `hands`: the hand shapes and how to switch them, see Hands below.
 
 - `capsuleRadius`, `capsuleHeight` (metres): collision for a game's
   character controller. A capsule standing on y = 0 round the vertical
@@ -102,6 +107,98 @@ File extras (three.js: `gltf.userData`): `character`, `kind` (`character`), `loo
   clip (the game's set holds the common moves, "all" every one).
 - `clips`: each clip's extras by clip name (three.js drops an
   animation's own extras; they are on each animation as well).
+
+### Moving parts
+
+What is worn that moves on its own (a propeller cap's propeller, a halo,
+antennae, a wizard hat's tip, dangling earrings, loose locs, a bag's
+dangling charm) is a node of its own, `mover_<name>` (`mover_propeller`,
+`mover_antennaL`, `mover_earringR`, `mover_loc3`), a child of the joint
+it rides on, placed at its pivot, holding its mesh (`mesh_mover_<name>`)
+in its own frame: turn or move the node and the part turns about its
+pivot, as on the Creator's stage. It is not skinned and adds no skin
+joints. Its `extras`:
+
+| Key | Meaning |
+|-----|---------|
+| `mover` | `spin` (turns about `axis`), `bob` (floats up and down along `axis`), `spring` (stands along `axis` on a spring: lags behind the joint and wobbles back) or `hang` (hangs along `axis` from the pivot, mostly as the body stands, and swings) |
+| `joint` | the joint it rides on |
+| `pivot` | where it turns, bind pose, metres |
+| `axis` | its spin axis, or the way it stands or hangs at rest (unit, bind pose) |
+| `rate` | turns a second (spin), bobs a second (bob), its spring's swings a second (spring, hang) |
+| `phase` | 0..1: where it is at time 0 (two of a kind are out of step) |
+| `length` | how far a bob travels; a spring's or hang's reach to its heavy end (metres) |
+| `slot` | the accessory slot it comes from (`hair`: the hair's) |
+| `keyed` | true for spin and bob: the clips key it |
+
+**Spin and bob are keyed in every clip** (a rotation or translation
+channel on the node, from the clip's start: at time t a spin is turned
+`2π (rate·t + phase)` about `axis`, a bob is `length · sin(2π (rate·t +
+phase))` along it from rest). In a looping clip the rate is rounded to a
+whole number of turns or bobs over the clip (at least one), so the loop
+has no jump. **Springs and hangs are left at rest** by the clips: each is a
+one-joint chain in `swayChains` (`part: mover`, `joints: [<node>]`,
+`parent`, `length`, `stiffness`, `damping`, `gravity` as the other chains)
+for a game's spring physics, and `spring` gives the stage's own spring
+exactly: the heavy end, `length` out along the node's turned `axis`, is
+pulled home at `frequency` swings a second with `dampingRatio` (0.16);
+home sways sideways `idleSway.reach` metres at `idleSway.rate` a second;
+for a hang, `bodyUpright` (0.8) of home's direction is the root's
+upright axis (what hangs hangs as the body stands), the rest the joint's.
+File extras `movers`: `joints` (every moving part's node), `keyed`,
+`swaying`, `how`.
+
+`packages/character_kit/test/mover_export_test.dart` checks a propeller,
+a halo, antennae, dangling earrings and loose locs on every base: each a
+node on its pivot under its joint, with its extras; played back from
+the file with engine3d, the spin and bob put every corner within 1 mm
+of where the stage draws it at that moment; looping clips meet their
+start; springs and hangs rest where the stage builds them, unkeyed.
+Sheets: `apps/character_creator/tool/movers_sheet_test.dart`.
+
+### Hands
+
+The hands are not part of `mesh_body`. Each hand shape the Creator
+builds is a mesh of its own on each side: `mesh_hand_L_open`,
+`mesh_hand_L_fist`, `mesh_hand_L_claw` and the same with `R` (open: the
+flat mitt; fist: closed round a grip, a sword's; claw: the cupped C-grip
+that shows off a vape wand). They are never animated, have no in-between
+shapes and no morph targets: a game shows one shape per side and hides
+the others. Each is skinned as the body's hand was (the hand joint, and
+the fore arm for the ring at the wrist), with no joints of its own.
+
+As written, the character's own hands show (what it carried when
+exported: a fist round a sword, the claw round a vape wand, else open):
+their nodes are on skin 0 (`<name>_skin`). The other shapes are hidden
+twice over, so they never show even in a viewer that ignores
+`KHR_node_visibility`: their nodes are hidden (`KHR_node_visibility`) and
+on skin 1, `<name>_hiddenHands`: the same joints, with each hand's and
+fore arm's swapped for a node at scale 0 at the wrist (`handL_hidden`,
+`lowerArmL_hidden`, `handR_hidden`, `lowerArmR_hidden`), on which the
+mesh shrinks to the wrist point. **To switch** a side to a shape: make
+its node visible and give it skin 0 (three.js: `mesh.bind(skeleton of
+skin 0)`; Godot: the MeshInstance3D's `skin` and `skeleton` of the
+others); hide the shape that was shown (hidden, skin 1). Both skins have
+the same joints in the same order, so the vertices' joint numbers stay
+right.
+
+File extras `hands`: `shapes` (`open`, `fist`, `claw`), `default`
+(`{L, R}`: the shapes shown as written), `L` and `R` (each shape's mesh
+node name), `skin` (0), `hiddenSkin` (1), `how`. Each clip's extras say
+which hands it is posed for: `hands` (`{L, R}`): the character's own in
+its own clips, a fist on the side holding a prop (`drinkPotion`'s
+bottle: `R: fist`), the loadout's in another loadout's variants (see
+Loadouts below). A mesh node's extras: `part: hand`, `hand` (`L`, `R`),
+`handShape`, `visible`.
+
+character_kit's stage does the same with no rebuild:
+`FacetCharacter.setHandShape(side, shape)` (`side` `L` or `R`, one of
+`facetHandShapes`) shows that shape's node and hides the others.
+`packages/character_kit/test/hand_export_test.dart` checks every base
+with open, fist and claw hands: every shape in the file, the own ones on
+skin 0 and drawn, the others hidden and on the hidden hands' skin, the
+body without its own hands (the triangles drawn are exactly the
+model's), both skins under 128 joints, and the stage's switch.
 
 ### Faces
 
@@ -289,6 +386,37 @@ clip. Characters never hold gear they do not carry:
 A loadout's variants a game should not use for it are still written as
 the plain clips (every move is in the file), but only moves it plays get
 an `@<loadout>` name.
+
+**Loadouts.** The Save menu's **All loadouts in .glb** (setting
+`glbAllLoadouts`, off by default: it roughly doubles the clips) adds,
+after the character's own clips, every other loadout's
+`<moveId>@<loadout>` variants, and for `vape` its spells too
+(`vapeCast@vape` ..., with their cues): a game whose equip screen
+changes what is carried has a clip for every loadout. They are posed on
+the character's own figure for that loadout's gear at its usual size,
+as a character really carrying it is posed (no gear is in the file: the
+game attaches the gear's own .glb, as for its own loadout). The file's
+`clipSet.allLoadouts` lists, per other loadout, its `clips` (the move
+ids; each is `<id>@<loadout>` in the file), its `hands` and its `carry`.
+It is written for the character .glb and the equipment export; the equip
+set's bare body has its own loadout's clips.
+
+Every clip's extras also say `carry`: what the clip expects on which
+attach node (`grip_R: sword`, `grip_L: sword`, `shield_L: shield`,
+`grip_R: vapeWand`; none for bare hands), and `hands` (see Hands above):
+
+| Loadout | `hands` (`L`, `R`) | `carry` |
+|---------|--------------------|---------|
+| `unarmed` | open, open | none |
+| `sword` | open, fist | `grip_R: sword` |
+| `dualSword` | fist, fist | `grip_R: sword`, `grip_L: sword` |
+| `swordShield` | open, fist | `grip_R: sword`, `shield_L: shield` |
+| `vape` | open, claw | `grip_R: vapeWand` |
+
+`apps/character_creator/test/glb_hands_loadouts_test.dart` checks the
+hands and gear every clip names, a potion clip's fist, and the all
+loadouts set (every loadout's variants, the vape spells with their cues,
+a sword variant posed as a character really carrying a sword has it).
 
 Each animation's `extras`: `moveId`, `label`, `loop` (bool), `duration`
 (seconds), `fps`, `scene` (`battle`, `field`; `dance` in the all-moves
@@ -1314,8 +1442,14 @@ File extras: `equipment` (its label), `kind` (`equipment`), `look`, `slot`, `par
   `pressedUnder` (a band: hair that would come through tucked under it)
   or `asIs`.
 - `rigidFrom`: the joints it leaned on when it is put on fewer (a bag).
-- `moversAtRest`: its moving parts (a propeller, dangling earrings),
-  written standing still.
+- `movers`: its moving parts (a propeller, dangling earrings): each a
+  node of its own, `mover_<name>`, under the `piece_<attach>` it goes
+  with, at its pivot, holding its mesh in its own frame, with the same
+  extras as a character's (Moving parts above). A spinning or bobbing
+  part has a looping animation named after its node, one turn or bob at
+  its own `rate`, to play while it is worn; a springing or hanging one is
+  a one-joint chain in the file's `swayChains`. (`clips` gives the loops'
+  extras by name.)
 - `clear`: its see-through tint, if any.
 - `design`: `slot`, `part`, `clear` and `character` (the whole character
   design): the item is that character wearing `part` in `slot`, so it
@@ -1679,6 +1813,24 @@ the sides. The file extras' `terrain` gives `grid`, `spacing` ([x, z]
 metres), `origin` (the back left point, [x, z]), `lowest`, `highest`,
 `grounds` (the base first) and the triangle split; the heights themselves
 are in `design.terrain`.
+
+On uneven ground (a terrain, or patches with height) a fence follows the
+land: every corner of its mesh is lifted by the ground under it (its
+foot 4 cm into the ground), so `height` is over the ground, and its wall
+node's extras carry `followsGround: true`. A wall thing on an outdoor
+fence hangs from the ground under its middle; one taller than the fence
+is lowered so its top is no higher than the fence's top anywhere along
+it (its node's translation is where it hangs).
+
+The terrain's meshes carry per-triangle sort offsets (1 m into the
+ground) for renderers without a depth buffer; a glTF reader ignores them.
+
+The ready-made outdoor area **Meadow hollow** (room_kit's
+`meadowHollowSample`, `samples/meadow_hollow.room.json`) is a full
+example: terrain, four painted grounds, about 190 nature things and a
+battle set-up; its .glb is checked to load back with every thing, the
+ground and the battle nodes where the design has them
+(`packages/room_kit/test/outdoor_sample_test.dart`).
 
 ### Battle set-up (version 5)
 
@@ -2218,6 +2370,32 @@ motion). New optional emitter key `flatten` (0..1): for `circle` and
 ring lies on the ground as a game camera sees it (0.32 here); absent = 0,
 round.
 
+**Field** (the Effects screen's Field group, `field.dart` in vfx_kit; all
+loop without a seam and have voxel versions; anchor `feet`, pivot on the
+ground). Weather tiles (`tile: true`, see the sidecar's `tile`): `rain`
+(alpha, 16 frames at 24 fps, drawn at full resolution so drops are 1 px)
+and `snow` (alpha, 48 frames at 12 fps, flakes drifting side to side) are
+each one 2 m tile from the ground up: frames laid side by side and stacked
+meet without seams, and every particle comes back where it started, so the
+loop has no seam either. Tilt rain for slanting rain. `rain_splashes`
+(`tile` and `strip: true`) is one 2 m strip of splash ticks along the
+ground line (the pivot): lay it once at ground level under the rain, side
+by side; same 16 frames at 24 fps as `rain`, so they stay in step.
+`save_point_glow` (redrawn: a bright ring on the ground, a disc that pulses
+over the 2 s loop, rising motes; additive). `treasure_sparkle` (additive
+gold glints winking over an item and a few rising motes; looping, unlike
+the one-shot `chest_open_sparkle`). Exit markers, additive, made white and
+carrying the tint `#FF30E0FF` (cyan) like the tintable magic (the Effects
+screen offers the magic tints, exported as `<name>_<tint>`): `exit_arrows`
+(three arrows gliding toward the exit, `aimDegrees` 0; in voxels they lie
+flat on the ground along +x), `exit_column` (a shaft of light about 1.5 m
+tall with motes rising inside), `exit_edge` (a low curtain of rising motes
+2 m wide in the picture's plane, for the edge of an area; set copies side
+by side). Optional effect keys (absent = false): `tile` (the frame is one
+tile: particles wrap round its edges; on a volume every particle lives
+exactly one loop and its travel over the loop is rounded to whole tiles,
+and `drag`/`gravity` are not used), `strip` (with `tile`: only x wraps).
+
 **Sheet:** one row of square frames, transparent, straight (not
 premultiplied) alpha, PS1-era look: drawn at half resolution with hard
 pixels, 15-bit colour; smoke has Bayer-dithered transparency. Sample with
@@ -2230,6 +2408,8 @@ nearest filtering.
 | `image` | the sheet's file name |
 | `frameWidth`, `frameHeight`, `frameCount`, `columns`, `rows` | layout (rows is 1) |
 | `fps`, `loop` | playback; one-shots start empty and should be removed after the last frame |
+| `seamless` | on loops: true when the last frame runs into the first like any other frame (play it round and round) |
+| `tile` | only on weather tiles: `metres` `[w, h]` of one tile and `wraps` (which ways frames meet without seams: `x and y` for rain and snow, `x` for the `rain_splashes` ground strip) |
 | `blend` | `additive` (glows: use additive blending; alpha holds brightness, so plain alpha over dark scenes also works) or `alpha` |
 | `premultipliedAlpha` | always false |
 | `billboardMetres` | suggested camera-facing quad size in metres (the frame covers this much world) |
@@ -2263,15 +2443,18 @@ metres, +y up, origin at the pivot.
 
 The Effects screen's **Voxel** view (Select) exports an effect's voxel
 version instead of its flipbook, for the effects that have one: every
-battle effect (102: not the field and world effects such as dust, save
-points and markers, nor the smoke family; `voxelEffects` in vfx_kit's
-`voxel.dart`, checked in batches on review sheets made by
-`tool/vfx_voxel_sheet_test.dart`). Made by
+battle effect (102) and the Field group (8: not the other field and world
+effects such as dust, teleports and markers, nor the smoke family;
+`voxelEffects` in vfx_kit's `voxel.dart`, checked in batches on review
+sheets made by `tool/vfx_voxel_sheet_test.dart`). Made by
 vfx_kit's `voxel.dart` from the same particles as the flipbook
 (`particlesAt`): each emitter is given depth (`revolve`: turned round the
 upright axis, so bursts become balls; `aim`: turned a little round the aim
 axis, so jets become cones; `planar`: paths stay in the picture's plane;
-`ground`: flattened rings lie on the ground), and each sprite is stamped as
+`ground`: flattened rings lie on the ground; `flat`: the whole picture
+laid on the ground, its up turned away from the camera, as the exit arrows;
+`scatter`: weather, each particle at its own depth through the tile's
+cube), and each sprite is stamped as
 cubes. One cube is one pixel of the flipbook (`billboardMetres` / 32), so
 about 4-9 cm. Colours are 15-bit; see-through is an ordered 3D dither, as
 the flipbook's. The .glb also goes to the Asset Locker as a model (tags
@@ -2286,7 +2469,8 @@ the flipbook's. The .glb also goes to the Asset Locker as a model (tags
   colours are in `COLOR_0` with the side shading baked in (top brightest), so
   draw it unlit (self-lit). For glows use additive blending if the engine
   can; opaque also looks right. Metres, +y up, the pivot at the origin;
-  aimed effects point along +x. Root `extras`: `fps`, `loop`, `anchor`.
+  aimed effects point along +x. Root `extras`: `fps`, `loop`, `seamless`
+  (loops), `tile` (weather, as the sidecar's), `anchor`.
 - **`.vox`** (MagicaVoxel 150): one model per frame on a shared grid, placed
   side by side along x in the scene; up to 255 colours (the most used kept,
   the rest to the nearest). MagicaVoxel's z is up.
@@ -2294,6 +2478,12 @@ the flipbook's. The .glb also goes to the Asset Locker as a model (tags
   `frameCount`, `fps`, `loop`, `cellMetres` (cube size), `anchor` (as the
   flipbook's), `reachMetres` / `travelSeconds` / `aim: "+x"` on casts,
   `axes`, `material`, and `frames` (`voxels`, `triangles` per frame).
+  Loops add `seamless` (as the flipbook's). Weather adds `tile`: `cells`
+  (cubes a side: 64 for rain and its splashes, 32 for snow), `metres`
+  (2), `min` (the tile's lowest corner, x y z in metres) and `wraps`: rain
+  and snow wrap round all six sides of their cube (lay copies side by
+  side, stacked and one behind another); `rain_splashes` wraps in x and
+  z only (lay it once, on the ground).
 
 A frame is up to about 3,000 cubes and 7,500 triangles (the big vape spells);
 most are under 1,500 triangles.

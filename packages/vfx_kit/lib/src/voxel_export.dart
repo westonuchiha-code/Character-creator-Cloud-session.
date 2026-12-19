@@ -24,6 +24,8 @@ Map<String, Object?> voxelSidecar(
   'frameCount': frames.length,
   'fps': fx.fps,
   'loop': fx.loop,
+  if (fx.loop) 'seamless': fx.seamless,
+  if (fx.tile) 'tile': _tile(fx),
   'cellMetres': frames.isEmpty ? voxelCell(fx) : frames.first.cell,
   'anchor': fx.anchorName,
   if (fx.reachMetres != null) 'reachMetres': fx.reachMetres,
@@ -36,6 +38,24 @@ Map<String, Object?> voxelSidecar(
       {'voxels': f.length, 'triangles': meshes[i].triangleCount},
   ],
 };
+
+/// A tile effect's cube: where it is and how big, for laying copies side
+/// by side, stacked and one behind another.
+Map<String, Object?> _tile(VfxEffect fx) {
+  final (lo, n) = voxelTileCells(fx);
+  final cell = voxelCell(fx);
+  return {
+    'cells': n,
+    'metres': n * cell,
+    'min': [for (final v in lo) (v - 0.5) * cell],
+    'wraps': fx.strip
+        ? 'x and z: a ground strip; copies laid side by side and one behind '
+              'another meet without seams (y does not wrap: lay it once, on '
+              'the ground)'
+        : 'x, y and z: cubes laid side by side, stacked and one behind '
+              'another meet without seams',
+  };
+}
 
 // ---- glb ----------------------------------------------------------------------------
 
@@ -136,7 +156,13 @@ Uint8List encodeVoxelGlb(VfxEffect fx, List<VoxelMesh> meshes) {
     {
       'name': fx.name,
       'children': [for (var i = 0; i < meshes.length; i++) i + 1],
-      'extras': {'fps': fx.fps, 'loop': fx.loop, 'anchor': fx.anchorName},
+      'extras': {
+        'fps': fx.fps,
+        'loop': fx.loop,
+        if (fx.loop) 'seamless': fx.seamless,
+        if (fx.tile) 'tile': _tile(fx),
+        'anchor': fx.anchorName,
+      },
     },
   ];
   for (final (i, m) in meshes.indexed) {

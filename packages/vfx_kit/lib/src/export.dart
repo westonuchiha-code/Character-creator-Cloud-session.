@@ -35,6 +35,15 @@ Map<String, Object?> sidecar(VfxEffect fx, {int frameSize = 64}) => {
   'rows': 1,
   'fps': fx.fps,
   'loop': fx.loop,
+  if (fx.loop) 'seamless': fx.seamless,
+  if (fx.tile)
+    'tile': {
+      'metres': [fx.billboardMetres, fx.billboardMetres],
+      'wraps': fx.strip
+          ? 'x: a ground strip; frames laid side by side meet without seams '
+                '(lay it once, along the ground line at the pivot)'
+          : 'x and y: frames laid side by side and stacked meet without seams',
+    },
   'blend': fx.blend.name,
   'premultipliedAlpha': false,
   'billboardMetres': fx.billboardMetres,
