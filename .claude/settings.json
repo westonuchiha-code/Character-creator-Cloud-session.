@@ -35,7 +35,7 @@
       "Edit(//home/user/Character-creator-Cloud-session./tool/**)",
       "Edit(//home/user/Character-creator-Cloud-session./*.md)"
     ],
-    "deny": [
+    "ask": [
       "Bash(git push *)",
       "Bash(git push)"
     ]
