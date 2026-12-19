@@ -136,6 +136,7 @@ class Scene {
     this.skyHorizon,
     this.skyGlow,
     this.skyGlowDirection,
+    this.skyFadeAngle,
     this.ambient = 0xFF505868,
     Vector3? sunDirection,
     this.sunColor = 0xFFE8E0D0,
@@ -159,6 +160,12 @@ class Scene {
 
   /// Where the glow is (toward it; null: where the sun shines from).
   Vector3? skyGlowDirection;
+
+  /// If set (degrees), the fade to [skyHorizon] goes by how high the view
+  /// looks: the horizon colour at the horizon, [sky] from this high up,
+  /// whatever the camera's tilt (sky.dart); null: it fades down the
+  /// screen.
+  double? skyFadeAngle;
 
   /// Direction the sunlight travels.
   Vector3 sunDirection;

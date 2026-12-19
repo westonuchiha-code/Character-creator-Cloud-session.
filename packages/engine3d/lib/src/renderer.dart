@@ -393,7 +393,8 @@ class Renderer {
     RenderOptions o,
   ) {
     final horizonColor = scene.skyHorizon;
-    if (scene.skyGlow != null) {
+    if (scene.skyGlow != null ||
+        (scene.skyFadeAngle != null && horizonColor != null)) {
       // (A glowing sky: the grid both renderers draw.)
       final g = skyGrid(scene, camera, w.round(), h.round());
       final sx = w / w.round(), sy = h / h.round();

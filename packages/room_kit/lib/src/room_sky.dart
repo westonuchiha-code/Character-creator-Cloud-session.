@@ -15,6 +15,11 @@ import 'design.dart';
 /// How far over the horizon a sky's glow sits (degrees).
 const skyGlowHeight = 8.0;
 
+/// How high the fade to the horizon colour reaches (degrees): from there
+/// up the sky is its top colour (the fade quickest near the horizon), so
+/// even a game camera tilted down sees the top colour over the land.
+const skyFadeHeight = 18.0;
+
 /// A sky's fade: the colour at the [horizon] (the far ground's fog takes
 /// it too), and a [glow] (its alpha how strong; null: none) [glowTurn]
 /// degrees round from the back of the area (-z), clockwise from above.
@@ -41,6 +46,7 @@ class SkyFade {
       'glowTurn': glowTurn,
       'glowHeight': skyGlowHeight,
     },
+    'fadeHeight': skyFadeHeight,
   };
 
   static SkyFade? fromJson(Object? j) {
@@ -81,5 +87,6 @@ void roomSkyOn(Scene scene, RoomDesign d) {
     ..skyHorizon = f?.horizon
     ..skyGlow = f?.glow
     ..skyGlowDirection = f?.glow == null ? null : f!.glowDirection
+    ..skyFadeAngle = f == null ? null : skyFadeHeight
     ..fogColor = f?.horizon ?? d.sky;
 }

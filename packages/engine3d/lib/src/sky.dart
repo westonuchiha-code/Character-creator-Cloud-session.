@@ -44,18 +44,28 @@ const skyGridColumns = 16;
   final n = ys.length * (cols + 1);
   final xy = Float32List(n * 2);
   final colours = Int32List(n);
+  final fadeAngle = scene.skyFadeAngle;
   for (final (i, y) in ys.indexed) {
-    final k = hy == ty ? 1.0 : ((y - ty) / (hy - ty)).clamp(0.0, 1.0);
+    final ks = hy == ty ? 1.0 : ((y - ty) / (hy - ty)).clamp(0.0, 1.0);
     for (var j = 0; j <= cols; j++) {
       final x = w * j / cols;
       final at = i * (cols + 1) + j;
       xy[at * 2] = x;
       xy[at * 2 + 1] = y;
+      final dir = toWorld.rotated3(
+        Vector3((x / w * 2 - 1) * aspect / f, (1 - y / h * 2) / f, -1),
+      )..normalize();
+      // (By the view's height over the horizon: the top colour from
+      // [Scene.skyFadeAngle] up, the fade quickest near the horizon; else
+      // by the screen, as the plain fade.)
+      var k = ks;
+      if (fadeAngle != null && fadeAngle > 0) {
+        final e = math.asin(dir.y.clamp(-1.0, 1.0)) * 180 / math.pi;
+        final u = (1 - e / fadeAngle).clamp(0.0, 1.0);
+        k = u * u;
+      }
       var c = _mix(top, horizon, k);
       if (glow != null) {
-        final dir = toWorld.rotated3(
-          Vector3((x / w * 2 - 1) * aspect / f, (1 - y / h * 2) / f, -1),
-        )..normalize();
         final t = math.max(0.0, dir.dot(toward));
         // (A wide soft halo and a brighter heart.)
         final g = math.min(

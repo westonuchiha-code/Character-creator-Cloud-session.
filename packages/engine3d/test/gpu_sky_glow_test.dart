@@ -77,6 +77,27 @@ void main() {
     expect(brighter, greaterThan(10));
   });
 
+  test('a fade by angle: the top colour over the land, camera tilted', () {
+    final s = _scene(glow: false)..skyFadeAngle = 18;
+    final cam = Camera(fov: 55)
+      ..position = Vector3(0, 3, 0)
+      ..pitch = -0.28;
+    final g = skyGrid(s, cam, _w, _h);
+    // (The frame's top row looks about 11 degrees up: nearly the top
+    // colour; by the screen it would be half way to the horizon's.)
+    final c = g.colours[skyGridColumns ~/ 2];
+    int dist(int a, int b) =>
+        ((a >> 16 & 255) - (b >> 16 & 255)).abs() +
+        ((a >> 8 & 255) - (b >> 8 & 255)).abs() +
+        ((a & 255) - (b & 255)).abs();
+    expect(dist(c, s.sky), lessThan(dist(c, s.skyHorizon!) ~/ 4));
+    final screen = skyGrid(_scene(glow: false), cam, _w, _h);
+    expect(
+      dist(screen.colours[skyGridColumns ~/ 2], s.sky),
+      greaterThan(dist(c, s.sky)),
+    );
+  });
+
   testWidgets('both renderers draw the glowing sky', (tester) async {
     await tester.runAsync(() async {
       _checkSky(await _classic(_scene()), 'Classic');

@@ -37,6 +37,7 @@ void main() {
     expect(s.skyHorizon, _fade.horizon);
     expect(s.skyGlow, _fade.glow);
     expect(s.fogColor, _fade.horizon);
+    expect(s.skyFadeAngle, skyFadeHeight);
     // (Turned 90°: to the right (+x), a little over the horizon.)
     final g = s.skyGlowDirection!;
     expect(g.x, closeTo(1, 0.02));
@@ -55,6 +56,7 @@ void main() {
       'glow': '#CCFFD890',
       'glowTurn': 90.0,
       'glowHeight': skyGlowHeight,
+      'fadeHeight': skyFadeHeight,
     });
     expect(RoomDesign.fromJson(x['design'])!.skyFade, _fade);
   });
