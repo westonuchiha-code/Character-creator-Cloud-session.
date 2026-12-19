@@ -19,6 +19,7 @@ import '../pad_core.dart';
 import '../stage.dart' show StageBackdrop;
 import '../theme.dart';
 import '../triangles.dart';
+import 'room_builder.dart';
 import 'room_controller.dart';
 
 /// The room's camera: it orbits the room's middle (the right stick turns
@@ -385,9 +386,11 @@ class RoomStageState extends State<RoomStage>
     try {
       while (mounted && widget.controller.shownDesign != _built) {
         final d = widget.controller.shownDesign;
-        final v = await GraphicsSafety.gpuWork(
-          () => instantiateRoom(buildRoomModel(d)),
-        );
+        // (Built in the worker, off the UI thread; only the pictures
+        // are made here.)
+        final model = await RoomBuilder.instance.build(d);
+        if (!mounted) return;
+        final v = await GraphicsSafety.gpuWork(() => instantiateRoom(model));
         if (!mounted) {
           v.dispose();
           return;

@@ -1031,7 +1031,9 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
   final f = _wallFrame(d, run);
   final wall = run.side;
   final h = d.wallHeight;
-  final g = meshGrain(d);
+  // (A fence on uneven ground follows it: cut a metre at most along.)
+  final drape = d.outdoor && hasGround(d);
+  final g = drape ? math.min(meshGrain(d), 1.0) : meshGrain(d);
   const t = wallThickness;
   final convex = run.convexStart(d);
   final openings = [
@@ -1235,7 +1237,10 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
     ],
     'height': h,
     if (d.outdoor) 'fence': true,
+    // (Its foot on the ground all along: 'height' is over the ground.)
+    if (drape) 'followsGround': true,
   };
+  Mesh onGround(Mesh m) => drape ? _fenceOnGround(m, d, f.at, f.turn) : m;
   final name = run.name, stubName = run.name.replaceFirst('wall_', 'stub_');
   final full = RoomPart(
     name,
@@ -1245,10 +1250,14 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
     run: run,
     extras: extras,
     children: [
-      RoomPart('${name}_inside', mesh: inner.build(), material: 'walls'),
+      RoomPart(
+        '${name}_inside',
+        mesh: onGround(inner.build()),
+        material: 'walls',
+      ),
       RoomPart(
         '${name}_edge',
-        mesh: _coloured(shell.build(), edge),
+        mesh: _coloured(onGround(shell.build()), edge),
         material: 'shell',
       ),
       ...doors,
@@ -1263,10 +1272,14 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
     stub: true,
     extras: {...extras, 'stub': true},
     children: [
-      RoomPart('${stubName}_inside', mesh: stubB.build(), material: 'walls'),
+      RoomPart(
+        '${stubName}_inside',
+        mesh: onGround(stubB.build()),
+        material: 'walls',
+      ),
       RoomPart(
         '${stubName}_edge',
-        mesh: _coloured(stubShell.build(), edge),
+        mesh: _coloured(onGround(stubShell.build()), edge),
         material: 'shell',
       ),
       // (The doors stay: a cut-away wall still shows them and their swing.)
@@ -2640,7 +2653,14 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
   final fulls = <WallRun, Node>{}, stubs = <WallRun, Node>{};
   final named = <String, List<Node>>{};
   Node? ceiling;
+  // (On a terrain with height the ground is not all under the rest: it
+  // sorts with the objects (the Classic renderer), so a hill in front
+  // draws over what stands behind it; the exact sort orders it with
+  // what stands on it. Its old layer's nudge back stays, as a bias.)
+  final hilly = m.design.terrain != null && hasTerrain(m.design);
   Node make(RoomPart p) {
+    final under = hilly && p.layer < 0 && p.layer > -3;
+    final layer = under ? 0 : p.layer;
     final n = Node(
       name: p.name,
       mesh: p.mesh,
@@ -2653,8 +2673,11 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
       rotation: Quaternion.copy(p.rotation),
       // (A look it does not show now: hidden, [RoomView.setLook].)
       visible: p.visible && p.extras['visible'] != false,
-      layer: p.layer,
-      sortGroup: roomSortGroupOf(p.layer),
+      layer: layer,
+      depthBias: under ? p.layer * 0.01 : 0,
+      // (The ground sorts by its triangles' middles, set back into it
+      // (terrainSortBack); the exact sort's pairs would cost too much.)
+      sortGroup: under ? 0 : roomSortGroupOf(layer),
       sortSlack: roomSortSlack,
       children: [for (final c in p.children) make(c)],
     );

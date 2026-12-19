@@ -95,7 +95,14 @@ Set<(int, int)> crownCells(RoomObjectType t, int x, int z, int turn) {
       case 3:
         cx += h;
     }
-    cy = 0;
+    // (On a fence: the fence's foot there (it follows the ground), and
+    // lowered to the fence's top if it is taller: fenceFit.)
+    if (d.outdoor) {
+      final (ground, drop) = fenceFit(d, t, cx, cz, turn) ?? (0.0, 0.0);
+      cy = ground - drop;
+    } else {
+      cy = 0;
+    }
   } else if (t.mount == RoomMount.ceiling) {
     cy = d.height;
   }
@@ -521,13 +528,17 @@ PlaceCheck _checkWall(
   int turn,
 ) {
   String? problem;
-  if (d.outdoor && d.fence < 1.5) {
-    return const PlaceCheck.no('Outdoors, wall things need a fence 1.5 m high');
-  }
   for (final at in [turn % 4, (turn + 1) % 4, (turn + 3) % 4, (turn + 2) % 4]) {
     final cells = footprintCells(t, x, z, at);
     if (!cells.every((c) => d.isFloor(c.$1, c.$2))) continue;
     if (!_onItsWall(d, t, x, z, at)) continue;
+    if (d.outdoor) {
+      final (cx, _, cz, _) = objectPose(d, t, x, z, at, 0);
+      if (fenceFit(d, t, cx, cz, at) == null) {
+        problem ??= 'Too tall for the fence there';
+        continue;
+      }
+    }
     if (cells.any((c) => d.deckAt(c.$1, c.$2) != null)) {
       problem ??= 'The deck is in the way';
       continue;
@@ -1056,4 +1067,57 @@ RoomOpening? openingAt(RoomDesign d, int x, int z) {
     return (null, 'Something is in the way');
   }
   return (r, null);
+}
+
+/// A wall thing's lowest and highest point (metres over its foot), from
+/// its built shape; worked out once a type.
+(double, double) wallThingSpan(RoomObjectType t) => _wallSpans[t.id] ??= () {
+  final k = t.shape();
+  var lo = double.infinity, hi = double.negativeInfinity;
+  for (final p in [...k.parts, ...k.inside]) {
+    final m = p.transform.storage, pos = p.mesh.positions;
+    for (var v = 0; v < pos.length; v += 3) {
+      final y = m[1] * pos[v] + m[5] * pos[v + 1] + m[9] * pos[v + 2] + m[13];
+      lo = math.min(lo, y);
+      hi = math.max(hi, y);
+    }
+  }
+  return lo.isFinite ? (lo, hi) : (0.0, t.height);
+}();
+final _wallSpans = <String, (double, double)>{};
+
+/// How a wall thing of [t] hangs on an outdoor fence with its back's
+/// middle at room-space ([cx], [cz]), turned [turn]: the ground there
+/// (the fence's foot) and how far it hangs lower than on a room's wall,
+/// so its top is no higher than the fence's top anywhere along it.
+/// Null: lowered that far its bottom would reach into the ground (or
+/// there is no fence): it does not fit there.
+(double, double)? fenceFit(
+  RoomDesign d,
+  RoomObjectType t,
+  double cx,
+  double cz,
+  int turn,
+) {
+  if (d.fence <= 0) return null;
+  final (lo, hi) = wallThingSpan(t);
+  final (w, dd) = t.footprint(turn);
+  final half = (turn.isEven ? w : dd) * RoomDesign.cell / 2;
+  final mid = groundHeight(d, cx, cz);
+  var gLo = mid, gHi = mid;
+  if (hasGround(d)) {
+    // (The ground along the fence under it, every quarter metre.)
+    final n = math.max(2, (half * 8).ceil());
+    for (var i = 0; i <= n; i++) {
+      final a = -half + 2 * half * i / n;
+      final g = turn.isEven
+          ? groundHeight(d, cx + a, cz)
+          : groundHeight(d, cx, cz + a);
+      gLo = math.min(gLo, g);
+      gHi = math.max(gHi, g);
+    }
+  }
+  final drop = math.max(0.0, mid + hi - (gLo + d.fence));
+  if (mid + lo - drop < gHi - 0.005) return null;
+  return (mid, drop);
 }

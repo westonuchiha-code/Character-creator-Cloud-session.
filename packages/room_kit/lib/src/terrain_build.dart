@@ -19,6 +19,14 @@ part of 'build.dart';
 /// down to below its lowest point; and the fog (roomWalkFogRange).
 const terrainChunk = 8, terrainTexels = 32;
 
+/// How far (metres) a terrain's triangle sorts behind itself, into the
+/// ground, in the Classic renderer (no depth buffer): the ground sorts
+/// with what stands on it (RoomView), and this keeps a ground triangle
+/// round a thing's foot behind the foot, while a hill in front still
+/// draws over what is behind it. (The GPU renderer's depth buffer needs
+/// none and ignores it.)
+const terrainSortBack = 1.0;
+
 /// The parts of [d]'s terrain: the grounds' parts ('floor' for the base
 /// ground, `ground_ID` for the rest), the blended chunks
 /// (`terrain_I_J`, material `terrain:I_J`) and the banks round
@@ -176,7 +184,7 @@ List<RoomPart> _terrainParts(
       parts.add(
         RoomPart(
           'terrain_${ci}_$cj',
-          mesh: m.build(),
+          mesh: m.build(sortBack: terrainSortBack),
           material: name,
           layer: -2,
           extras: {
@@ -194,7 +202,7 @@ List<RoomPart> _terrainParts(
       0,
       RoomPart(
         mat == 'floor' ? 'floor' : 'ground_$id',
-        mesh: e.value.build(),
+        mesh: e.value.build(sortBack: terrainSortBack),
         material: mat,
         layer: -2,
         extras: {'ground': id},
@@ -459,11 +467,54 @@ class _TerrainMesh {
     }
   }
 
-  Mesh build() => Mesh(
-    positions: Float32List.fromList(_p),
-    normals: Float32List.fromList(_nm),
-    uvs: Float32List.fromList(_uv),
-    indices: Uint32List.fromList(_i),
-    colors: Uint32List.fromList(_c),
+  /// The mesh; [sortBack] > 0: each triangle sorts that far behind
+  /// itself, into the ground ([terrainSortBack]).
+  Mesh build({double sortBack = 0}) {
+    Float32List? offsets;
+    if (sortBack > 0) {
+      offsets = Float32List(_i.length);
+      for (var t = 0; t < _i.length; t += 3) {
+        for (var k = 0; k < 3; k++) {
+          var s = 0.0;
+          for (var c = 0; c < 3; c++) {
+            s += _nm[_i[t + c] * 3 + k];
+          }
+          offsets[t + k] = -s / 3 * sortBack;
+        }
+      }
+    }
+    return Mesh(
+      positions: Float32List.fromList(_p),
+      normals: Float32List.fromList(_nm),
+      uvs: Float32List.fromList(_uv),
+      indices: Uint32List.fromList(_i),
+      colors: Uint32List.fromList(_c),
+      sortOffsets: offsets,
+    );
+  }
+}
+
+/// A fence's mesh [m] (its wall space: along +x from [at], turned [turn]
+/// about +y) set on the ground: each corner lifted by the ground under
+/// it, the foot a little into the ground so no gap shows where the
+/// ground bends between the corners. ('height' stays over the ground.)
+Mesh _fenceOnGround(Mesh m, RoomDesign d, Vector3 at, double turn) {
+  final c = math.cos(turn), s = math.sin(turn);
+  final p = Float32List.fromList(m.positions);
+  for (var v = 0; v < p.length; v += 3) {
+    final u = p[v], y = p[v + 1], w = p[v + 2];
+    final x = at.x + u * c + w * s, z = at.z - u * s + w * c;
+    p[v + 1] = y + groundHeight(d, x, z) - (y < 1e-4 ? fenceSink : 0);
+  }
+  return Mesh(
+    positions: p,
+    normals: m.normals,
+    uvs: m.uvs,
+    indices: m.indices,
+    colors: m.colors,
+    sortOffsets: m.sortOffsets,
   );
 }
+
+/// How far a fence on uneven ground reaches into it (metres).
+const fenceSink = 0.04;
