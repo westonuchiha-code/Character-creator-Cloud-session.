@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
@@ -1841,7 +1842,228 @@ List<PageRow> _terrainRows(RoomCtx ctx) {
       icon: Icons.layers_clear_outlined,
       run: (_) => c.dropTerrain(),
     ),
+    ..._landformRows(ctx),
   ];
+}
+
+/// Colours for a wall's coping: stone, then painted ones.
+const _copings = [
+  (RoomLandform.defaultCoping, 'Stone'),
+  (0xFFF0ECE2, 'White'),
+  (0xFFF2C434, 'Yellow'),
+  (0xFFD8483A, 'Red'),
+  (0xFF2FA8A0, 'Teal'),
+  (0xFF4A68C8, 'Blue'),
+  (0xFF3A3640, 'Charcoal'),
+];
+
+/// The terrain's levels and ramps: add one; each one's kind, place,
+/// size, heights, edge and grounds, removing.
+List<PageRow> _landformRows(RoomCtx ctx) {
+  final d = ctx.d, c = ctx.controller;
+  void change(RoomDesign next) =>
+      c.setKeeping(next, 'Something standing there would no longer fit');
+  void setForm(RoomLandform n) => change(
+    d.copyWith(
+      landforms: [
+        for (final x in d.landforms) x.id == n.id ? n.fittedTo(d) : x,
+      ],
+    ),
+  );
+  RoomLandform fresh(LandformKind kind) {
+    final w = math.min(kind == LandformKind.ramp ? 8 : 16, d.width);
+    final dp = math.min(16, d.depth);
+    return RoomLandform(
+      id: d.freeId(kind == LandformKind.ramp ? 'ramp' : 'level'),
+      kind: kind,
+      x: (d.width - w) ~/ 2,
+      z: (d.depth - dp) ~/ 2,
+      width: w,
+      depth: dp,
+    ).fittedTo(d);
+  }
+
+  String heightText(double v) => '${(v * 100).round() / 100}m';
+  final rows = <PageRow>[
+    HeadingRow('Levels and ramps'),
+    if (d.landforms.length < maxLandforms) ...[
+      ActionRow(
+        'Add a level',
+        id: 'addLevel',
+        icon: Icons.crop_square,
+        run: (_) => change(
+          d.copyWith(landforms: [...d.landforms, fresh(LandformKind.level)]),
+        ),
+      ),
+      ActionRow(
+        'Add a ramp',
+        id: 'addRamp',
+        icon: Icons.trending_up,
+        run: (_) => change(
+          d.copyWith(landforms: [...d.landforms, fresh(LandformKind.ramp)]),
+        ),
+      ),
+    ],
+    NoteRow(
+      d.landforms.isEmpty
+          ? 'Hard-edged ground beside the smooth hills: a level is a flat '
+                'top at a set height (a plaza, a platform); a ramp is a '
+                'straight slope between two heights. Each is edged by a '
+                'wall or a straight bank.'
+          : 'Heights are over the area\'s zero, not the land: a level '
+                'stays flat over a slope. Put a ramp against a level, its '
+                'high end at the level\'s height, to walk up to it.',
+    ),
+  ];
+  for (final (i, f) in d.landforms.indexed) {
+    final ramp = f.kind == LandformKind.ramp;
+    rows.addAll([
+      HeadingRow(
+        '${f.kind.label} ${i + 1} · ${heightText(f.height)}'
+        '${ramp ? ' · ${f.slopeDegrees.round()}° slope' : ''}',
+      ),
+      ChoiceRow('Kind', [
+        for (final k in LandformKind.values)
+          Choice(
+            k.label,
+            selected: f.kind == k,
+            pick: () => setForm(f.copyWith(kind: k)),
+          ),
+      ], id: 'formKind:${f.id}'),
+      NumberRow(
+        'Across',
+        id: 'formX:${f.id}',
+        value: f.x.toDouble(),
+        min: 0,
+        max: (d.width - f.width).toDouble(),
+        steps: math.max(1, d.width - f.width),
+        format: (v) => _metres(v * RoomDesign.cell),
+        onChanged: (v) => setForm(f.copyWith(x: v.round())),
+      ),
+      NumberRow(
+        'Back to front',
+        id: 'formZ:${f.id}',
+        value: f.z.toDouble(),
+        min: 0,
+        max: (d.depth - f.depth).toDouble(),
+        steps: math.max(1, d.depth - f.depth),
+        format: (v) => _metres(v * RoomDesign.cell),
+        onChanged: (v) => setForm(f.copyWith(z: v.round())),
+      ),
+      NumberRow(
+        'Width',
+        id: 'formW:${f.id}',
+        value: f.width.toDouble(),
+        min: RoomLandform.minSize.toDouble(),
+        max: d.width.toDouble(),
+        steps: math.max(1, d.width - RoomLandform.minSize),
+        format: (v) => _metres(v * RoomDesign.cell),
+        onChanged: (v) => setForm(f.copyWith(width: v.round())),
+      ),
+      NumberRow(
+        'Depth',
+        id: 'formD:${f.id}',
+        value: f.depth.toDouble(),
+        min: RoomLandform.minSize.toDouble(),
+        max: d.depth.toDouble(),
+        steps: math.max(1, d.depth - RoomLandform.minSize),
+        format: (v) => _metres(v * RoomDesign.cell),
+        onChanged: (v) => setForm(f.copyWith(depth: v.round())),
+      ),
+      NumberRow(
+        ramp ? 'High end' : 'Height',
+        id: 'formH:${f.id}',
+        value: f.height,
+        min: 0,
+        max: RoomLandform.maxHeight,
+        steps: (RoomLandform.maxHeight * 10).round(),
+        format: heightText,
+        onChanged: (v) => setForm(f.copyWith(height: v)),
+      ),
+      if (ramp) ...[
+        NumberRow(
+          'Low end',
+          id: 'formLow:${f.id}',
+          value: f.low,
+          min: 0,
+          max: RoomLandform.maxHeight,
+          steps: (RoomLandform.maxHeight * 10).round(),
+          format: heightText,
+          onChanged: (v) => setForm(f.copyWith(low: v)),
+        ),
+        ChoiceRow('Rises', [
+          for (final r in RampRise.values)
+            Choice(
+              r.label,
+              selected: f.rise == r,
+              pick: () => setForm(f.copyWith(rise: r)),
+            ),
+        ], id: 'formRise:${f.id}'),
+      ],
+      ChoiceRow('Edge', [
+        for (final e in LandEdge.values)
+          Choice(
+            e.label,
+            selected: f.edge == e,
+            pick: () => setForm(f.copyWith(edge: e)),
+          ),
+      ], id: 'formEdge:${f.id}'),
+      if (f.edge == LandEdge.wall)
+        SwitchRow(
+          'Coping and panels',
+          id: 'formTrim:${f.id}',
+          value: f.trim,
+          onChanged: (v) => setForm(f.copyWith(trim: v)),
+        ),
+      if (f.edge == LandEdge.wall && f.trim)
+        ChoiceRow('Coping colour', [
+          for (final (v, name) in _copings)
+            Choice(
+              name,
+              selected: f.cap == v,
+              swatch: v,
+              pick: () => setForm(f.copyWith(cap: v)),
+            ),
+        ], id: 'formCap:${f.id}'),
+      if (f.edge == LandEdge.bank)
+        NumberRow(
+          'Bank slope',
+          id: 'formAngle:${f.id}',
+          value: f.angle,
+          min: RoomLandform.minAngle,
+          max: RoomLandform.maxAngle,
+          steps: ((RoomLandform.maxAngle - RoomLandform.minAngle) / 5).round(),
+          format: (v) => '${v.round()}°',
+          onChanged: (v) => setForm(f.copyWith(angle: v)),
+        ),
+      _groundChoice(
+        'Top',
+        f.top,
+        'formTop:${f.id}',
+        (g) => setForm(f.copyWith(top: g)),
+      ),
+      _groundChoice(
+        f.edge == LandEdge.wall ? 'Wall' : 'Bank',
+        f.side,
+        'formSide:${f.id}',
+        (g) => setForm(f.copyWith(side: g)),
+      ),
+      ActionRow(
+        'Remove ${f.kind.label.toLowerCase()}',
+        id: 'removeForm:${f.id}',
+        icon: Icons.delete_outline,
+        run: (_) => change(
+          d.copyWith(
+            landforms: [
+              for (final x in d.landforms)
+                if (x.id != f.id) x,
+            ],
+          ),
+        ),
+      ),
+    ]);
+  }
+  return rows;
 }
 
 List<PageRow> _battleRows(RoomCtx ctx) {

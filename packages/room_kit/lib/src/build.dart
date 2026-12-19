@@ -22,7 +22,7 @@ import 'colourways.dart';
 import 'design.dart';
 import 'finishes.dart';
 import 'ground_variety.dart';
-import 'nature_photos.dart' show streetPaint;
+import 'nature_photos.dart' show copingFinish, panelledFinish, streetPaint;
 import 'room_items.dart';
 import 'rules.dart';
 import 'skater_art.dart';
@@ -30,6 +30,7 @@ import 'skater_objects.dart' show cutoutMesh;
 
 part 'battle_build.dart';
 part 'ground_build.dart';
+part 'landform_build.dart';
 part 'openings.dart';
 part 'street_build.dart';
 part 'terrain_build.dart';
@@ -2659,7 +2660,9 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
   // sorts with the objects (the Classic renderer), so a hill in front
   // draws over what stands behind it; the exact sort orders it with
   // what stands on it. Its old layer's nudge back stays, as a bias.)
-  final hilly = m.design.terrain != null && hasTerrain(m.design);
+  final hilly =
+      m.design.terrain != null &&
+      (hasTerrain(m.design) || m.design.landforms.isNotEmpty);
   Node make(RoomPart p) {
     final under = hilly && p.layer < 0 && p.layer > -3;
     final layer = under ? 0 : p.layer;

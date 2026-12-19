@@ -1623,6 +1623,7 @@ Room Creator's Load screen). `packages/room_kit/samples/` has ten
 | `openings` | doors and windows: `id`, `kind` (`door`/`window`), `wall` (`back`, `left`, `right`, `front`: the way the wall's inside faces is the opposite: a `back` wall has the room in front of it), `line` (the grid line of the wall: z for back and front, x for the sides; left out for the grid's outer wall on that side: 0 for back and left, `depth` or `width` for front and right), `at` (cells along the wall: +x for back and front, +z for the sides, counted from the grid's edge), `width` (cells), `style`; doors also `open`, `swing` (`in`/`out`), `hinge` (`left`/`right`, seen from inside), `locked: true` when locked; a roll-up shutter `lift` (0 down, 0.5, 1 up) |
 | `objects` | `id`, `type` (room_kit's `roomObjects`), `x`, `z` (the footprint's first cell, after turning), `turn` (quarter turns anticlockwise from above; 0 faces +z), `on` (the id of what it stands on, or null for the floor), `tags`, `state` (its state's value, one of its type's states; left out when it has none), `flags` (the true/false flags it is drawn by: `on`, `open`, `alt`), `links`, `contents`, `text` (each left out when empty), `level: 1` when it stands on a deck, `colourway` (the id of one of its type's colourways, room_kit's `colourwaysOf`; left out for the type's own look, so older files read as they were), `item` (an Item Creator item: its whole item design JSON, kind `item`, any family; then `type` is `item-<w>x<d>-<cm>`, its footprint in cells and its height in centimetres, worked out from the built item; left out for the catalogue's objects) |
 | `streets` | only outdoors, when there are some (at most 12): see Streets |
+| `landforms` | only outdoors with a terrain, when there are some (at most 16): see Levels and ramps |
 | `decks` | only when there are some (at most 4): `id`, `x`, `z`, `width`, `depth` (cells), `height` (its top, metres: 1.0-4.0 in steps of 0.2; indoors 2 m stays clear under the ceiling), `stairs`: each `id`, `kind` (`stairs`/`ramp`), `side` (the deck's edge it leaves from), `at` (cells along that edge, counted like an opening's), `width` (1-8 cells). Stairs and ramps run out from the edge, away from the deck, down to the floor |
 
 Grid: the room's middle is x = z = 0, the floor y = 0, the back wall at
@@ -1906,6 +1907,40 @@ instead of `tex:nt_*`. As with every object with looks, both are in the
 grounds (`phGrass`, `phEarth`, `phLitter`, `phStones`, `phSlabs`) are
 painted into the terrain's own pictures like every ground and named in
 `terrain.grounds` (`packages/room_kit/test/nature_photo_test.dart`).
+
+### Levels and ramps (version 5)
+
+An outdoor room with a terrain can have `landforms`: hard-edged ground
+on the land. Each one:
+
+| Key | Value |
+|-----|-------|
+| `id` | its name |
+| `kind` | `level` (a flat top) or `ramp` (a straight planar slope) |
+| `x`, `z`, `width`, `depth` | its rectangle in cells (its back left cell and its size) |
+| `height` | a level's top, a ramp's high end (metres over the area's zero, not the land: 0-12) |
+| `low`, `rise` | a ramp only: its low end's height, and the side it rises toward (`back` -z, `front` +z, `left` -x, `right` +x) |
+| `edge` | `wall` (straight down to whatever is lower next to it) or `bank` |
+| `angle` | a bank only: its slope in degrees (15-75); it runs out from the top's edge until it meets the land, its corners hipped (the larger of the two distances out) |
+| `trim`, `cap` | a wall only: `true` for a coping along its top (0.3 m wide, 6 cm proud, 4 cm over the face) in colour `cap` (`#RRGGBB`) and panel joints on its face; `false` for a plain wall |
+| `top`, `side` | ground finish ids of the top and of the wall or bank |
+
+The ground there is the highest of the land and the landforms, so a
+game's ground height, the streets and paths and what stands on them all
+follow it. The land is cut away under them (and under streets), so
+nothing is hidden under them in the mesh.
+
+In the .glb they are `landform_<role>_<material>` nodes (layer -1, with
+per-triangle sort offsets): `landform_top_ground_<id>` (tops),
+`landform_side_ground_<id>` (banks and plain walls),
+`landform_side_landform_panel_<id>` (trimmed walls, material
+`landform:panel_<id>`) and `landform_coping_landform_cap_RRGGBB`
+(copings, material `landform:cap_RRGGBB`). Their extras have
+`landform`: `top`, `side` or `coping`; the first one also has
+`landforms`: each one's JSON as above plus `rect` (`[x0, z0, x1, z1]`
+metres, room space), `corners` (the top's height at its back left, back
+right, front right and front left corners) and `slope` (degrees; 0 for a
+level). Checked by `packages/room_kit/test/landforms_test.dart`.
 
 ### Streets (version 5)
 

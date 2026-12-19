@@ -56,9 +56,9 @@ const _variety = <String, int>{
 };
 
 /// Grounds whose tone drift scatters few single texels: on a wide road
-/// the scatter's grit reads as TV static in the PS1 look, so only a
-/// little is kept.
-const _quiet = {'phAsphalt', 'phAsphaltGrey'};
+/// or a concrete wall the scatter's grit reads as TV static in the PS1
+/// look, so only a little is kept.
+const _quiet = {'phAsphalt', 'phAsphaltGrey', 'phConcrete'};
 
 final _sheets = <String, RoomFinish>{};
 

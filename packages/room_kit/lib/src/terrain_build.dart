@@ -109,6 +109,7 @@ List<RoomPart> _terrainParts(
     }
   }
 
+  final hide = _landHidden(d);
   final tops = <int, _TerrainMesh>{};
   final parts = <RoomPart>[];
   final cx = ((nx - 1) / terrainChunk).ceil(),
@@ -135,7 +136,7 @@ List<RoomPart> _terrainParts(
         m.squares(pos, nor, shade, nx, i0, i1, j0, j1, (p) {
           final x = pos[p * 3], z = pos[p * 3 + 2];
           return (x / f.metres, z / f.metres);
-        });
+        }, hide);
         continue;
       }
       // (Where grounds meet: a picture of its own.)
@@ -149,7 +150,7 @@ List<RoomPart> _terrainParts(
             (0.5 + (x - x0) / mx * (n - 1)) / n,
             (0.5 + (z - z0) / mz * (n - 1)) / n,
           );
-        });
+        }, hide);
       final key = StringBuffer('${ids.join(',')}|$x0,$z0,$mx,$mz|');
       final used = <int>{};
       for (var j = j0; j <= math.min(nz - 1, j0 + terrainChunk); j++) {
@@ -400,6 +401,37 @@ double _terrainNoise(double x, double z, int seed) {
   return top + (bottom - top) * tz;
 }
 
+/// Where [d]'s land is covered (over 0) by its streets (a little inside
+/// their outer edge) or by its levels and ramps (where they stand over
+/// the land): it is not drawn there, so nothing lies hidden under them
+/// (without a depth buffer it would show through). Null: none.
+double Function(double x, double z)? _landHidden(RoomDesign d) {
+  final net = d.streets.isEmpty ? null : streetNetOf(d);
+  final forms = landformsOf(d);
+  if ((net == null || net.isEmpty) && forms.isEmpty) return null;
+  const c = RoomDesign.cell;
+  final hw = d.widthM / 2, hd = d.depthM / 2;
+  double soil(double x, double z) => soilAtGrid(d, (x + hw) / c, (z + hd) / c);
+  return (x, z) {
+    var v = double.negativeInfinity;
+    if (net != null && !net.isEmpty) v = -net.outer(x, z) - 0.1;
+    for (final s in forms.shapes) {
+      final below = soil(x, z);
+      if (s.slope.isInfinite) {
+        // (A wall's edge is sharp: by the distance in from it.)
+        final inside = math.min(
+          math.min(x - s.x0, s.x1 - x),
+          math.min(z - s.z0, s.z1 - z),
+        );
+        v = math.max(v, math.min(inside - 0.1, s.topAt(x, z) - below - 0.05));
+      } else {
+        v = math.max(v, s.heightAt(x, z) - below - 0.05);
+      }
+    }
+    return v;
+  };
+}
+
 /// A terrain mesh being built: corners with their colours (the shade).
 class _TerrainMesh {
   final _p = <double>[], _nm = <double>[], _uv = <double>[];
@@ -428,6 +460,8 @@ class _TerrainMesh {
   /// The squares from point ([i0], [j0]) to ([i1], [j1]), each as two
   /// triangles split from its back left corner to its front right (as
   /// RoomTerrain.heightAtPoint), facing up; [uv] gives each point's.
+  /// Where [hide] is over 0 (covered by a street or a level) the land is
+  /// cut away.
   void squares(
     Float32List pos,
     Float32List nor,
@@ -437,8 +471,9 @@ class _TerrainMesh {
     int i1,
     int j0,
     int j1,
-    (double, double) Function(int p) uv,
-  ) {
+    (double, double) Function(int p) uv, [
+    double Function(double x, double z)? hide,
+  ]) {
     final base = _n, w = i1 - i0 + 1;
     for (var j = j0; j <= j1; j++) {
       for (var i = i0; i <= i1; i++) {
@@ -461,9 +496,63 @@ class _TerrainMesh {
       for (var i = 0; i < i1 - i0; i++) {
         final a = base + j * w + i, b = a + 1, c = a + w, e = c + 1;
         // (a back left, b back right, c front left, e front right.)
-        _tri(c, e, a);
-        _tri(e, b, a);
+        if (hide == null) {
+          _tri(c, e, a);
+          _tri(e, b, a);
+        } else {
+          _cut(c, e, a, hide);
+          _cut(e, b, a, hide);
+        }
       }
+    }
+  }
+
+  /// Triangle ([a], [b], [c]) where [hide] is not over 0: whole, none,
+  /// or the part of it kept (its corners' heights, normals, pictures and
+  /// shades in between theirs).
+  void _cut(int a, int b, int c, double Function(double x, double z) hide) {
+    double x(int v) => _p[v * 3];
+    double z(int v) => _p[v * 3 + 2];
+    final ha = hide(x(a), z(a)), hb = hide(x(b), z(b)), hc = hide(x(c), z(c));
+    if (ha <= 0 && hb <= 0 && hc <= 0) {
+      _tri(a, b, c);
+      return;
+    }
+    final kept = _clipTo([(x(a), z(a)), (x(b), z(b)), (x(c), z(c))], hide);
+    if (kept.isEmpty) return;
+    // (Each new corner from its place in the triangle.)
+    final x0 = x(a), z0 = z(a);
+    final e1x = x(b) - x0, e1z = z(b) - z0, e2x = x(c) - x0, e2z = z(c) - z0;
+    final det = e1x * e2z - e2x * e1z;
+    if (det.abs() < 1e-12) return;
+    final ix = <int>[];
+    for (final (px, pz) in kept) {
+      final u = ((px - x0) * e2z - e2x * (pz - z0)) / det;
+      final v = (e1x * (pz - z0) - (px - x0) * e1z) / det;
+      final wa = 1 - u - v;
+      double mix(List<double> l, int k, int n) =>
+          l[a * n + k] * wa + l[b * n + k] * u + l[c * n + k] * v;
+      int shade(int s) =>
+          ((_c[a] >> s & 255) * wa +
+                  (_c[b] >> s & 255) * u +
+                  (_c[c] >> s & 255) * v)
+              .round()
+              .clamp(0, 255);
+      _vert(
+        px,
+        mix(_p, 1, 3),
+        pz,
+        mix(_nm, 0, 3),
+        mix(_nm, 1, 3),
+        mix(_nm, 2, 3),
+        mix(_uv, 0, 2),
+        mix(_uv, 1, 2),
+        0xFF000000 | shade(16) << 16 | shade(8) << 8 | shade(0),
+      );
+      ix.add(_n - 1);
+    }
+    for (var k = 1; k + 1 < ix.length; k++) {
+      _tri(ix[0], ix[k], ix[k + 1]);
     }
   }
 

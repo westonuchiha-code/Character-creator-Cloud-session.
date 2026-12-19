@@ -100,6 +100,38 @@ class _StreetMesh {
     }
   }
 
+  /// [poly] lying in a plane at [y] over each corner (a slope), facing
+  /// up its slope; its picture laid along the way it faces most.
+  void plane(List<_Pt> poly, double Function(double x, double z) y, double m) {
+    final pts = [for (final (x, z) in poly) Vector3(x, y(x, z), z)];
+    // (Newell's normal: right for any outline.)
+    final n = Vector3.zero();
+    for (var k = 0; k < pts.length; k++) {
+      final a = pts[k], b = pts[(k + 1) % pts.length];
+      n.x += (a.y - b.y) * (a.z + b.z);
+      n.y += (a.z - b.z) * (a.x + b.x);
+      n.z += (a.x - b.x) * (a.y + b.y);
+    }
+    if (n.length2 < 1e-12) return;
+    n.normalize();
+    if (n.y < 0) n.negate();
+    final flat = n.y > 0.7, alongX = n.x.abs() < n.z.abs();
+    final ix = [
+      for (final p in pts)
+        _vert(
+          p.x,
+          p.y,
+          p.z,
+          n,
+          flat || alongX ? p.x / m : p.z / m,
+          flat ? p.z / m : -p.y / m,
+        ),
+    ];
+    for (var k = 1; k + 1 < ix.length; k++) {
+      _tri(ix[0], ix[k], ix[k + 1], n);
+    }
+  }
+
   /// A standing face from [a] to [b] between heights [lo] and [hi] at
   /// each end, facing [n].
   void wall(
@@ -335,7 +367,7 @@ void _streetParts(
     parts.add(
       RoomPart(
         'street_${e.key.replaceAll(':', '_')}',
-        mesh: e.value.build(terrainSortBack),
+        mesh: e.value.build(onLandSortBack),
         material: e.key,
         layer: -1,
         extras: {

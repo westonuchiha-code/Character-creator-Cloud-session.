@@ -943,6 +943,27 @@ the space outdoors.
 - Objects sit on the slope: each one stands at the lowest point under it.
   Trees, rocks and plants take steep ground; furniture and the like need
   fairly level ground (a note says why when something does not fit).
+- **Levels and ramps** (up to 16): hard-edged ground beside the smooth
+  hills, for town plazas, platforms, embankments and skate spots.
+  - **Add a level**: a flat top at a set **Height** (a raised plaza, a
+    platform). **Add a ramp**: a straight slope from its **Low end** to
+    its **High end**, rising to the back, front, left or right; the page
+    shows its slope in degrees.
+  - **Across**, **Back to front**, **Width** and **Depth** place it.
+    Heights count from the area's zero, not from the land, so a level
+    stays flat over a slope (where the land is higher, the land shows).
+  - **Edge**: a **Wall** straight down to whatever is lower beside it, or
+    a **Bank** sloping down at **Bank slope** (15° to 75°) until it meets
+    the land in a sharp crease; a bank's corners are hipped.
+  - A wall can have **Coping and panels** (on by default): a strip along
+    its top standing a little proud and over the face, in a **Coping
+    colour** (stone, or painted white, yellow, red, teal, blue,
+    charcoal), and faint panel joints down its face. Off: a plain wall.
+  - **Top** and **Wall** / **Bank**: the grounds they are made of
+    (pavement slabs and concrete at first).
+  - Put a ramp against a level, its high end at the level's height, to
+    walk up to it. Streets, paths and objects lie on levels and ramps, so
+    a street can run up a ramp. **Back to flat ground** drops them.
 - **Paths** still work on a terrain and follow it. **Fences** follow the
   land too: a fence's foot runs along the ground the whole way (over hills,
   down hollows), and its height is measured from the ground. Gateways stay

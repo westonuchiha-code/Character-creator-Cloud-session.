@@ -242,8 +242,24 @@ double groundAtGrid(RoomDesign d, double gx, double gz) {
 }
 
 /// The land's height at grid point ([gx], [gz]) of [d] (as
-/// [groundAtGrid], streets' pavements left out: what they are laid on).
+/// [groundAtGrid], streets' pavements left out: what they are laid on):
+/// the highest of the terrain and its levels and ramps (landforms.dart).
 double landAtGrid(RoomDesign d, double gx, double gz) {
+  final soil = soilAtGrid(d, gx, gz);
+  if (d.landforms.isEmpty) return soil;
+  return math.max(
+    soil,
+    landformHeight(
+      d,
+      gx * RoomDesign.cell - d.widthM / 2,
+      gz * RoomDesign.cell - d.depthM / 2,
+    ),
+  );
+}
+
+/// The terrain's (or patches') own height at grid point ([gx], [gz]) of
+/// [d], levels and ramps left out: what they stand on.
+double soilAtGrid(RoomDesign d, double gx, double gz) {
   final t = d.terrain;
   if (t != null) {
     return t.heightAtPoint(
@@ -327,6 +343,7 @@ bool hasTerrain(RoomDesign d) =>
 /// or a terrain.
 bool hasGround(RoomDesign d) =>
     d.terrain != null ||
+    d.landforms.isNotEmpty ||
     d.areas.isNotEmpty ||
     d.streets.any((s) => s.walk > 0 && s.kerb > 0);
 

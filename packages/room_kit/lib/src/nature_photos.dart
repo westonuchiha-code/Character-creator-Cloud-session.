@@ -162,11 +162,57 @@ final natureGroundFinishes = <RoomFinish>[
     'Concrete pavement',
     'concrete',
     0xFFB6B4AE,
-    swing: 0.3,
+    swing: 0.16,
+    soft: true,
     joints: 32,
   ),
   _ground('phKerb', 'Kerbstone', 'kerb', 0xFFC8C2B6, swing: 0.3),
 ];
+
+/// A wall's coping in [colour]: precast stone or painted concrete, its
+/// grain quiet (it is a thin strip that would flicker in the PS1 look).
+RoomFinish copingFinish(int colour) {
+  final rgb = (colour & 0xFFFFFF).toRadixString(16).padLeft(6, '0');
+  return _ground(
+    'cap_$rgb',
+    'Coping',
+    'kerb',
+    0xFF000000 | colour,
+    swing: 0.12,
+    soft: true,
+  );
+}
+
+/// [f] with faint panel joints: a darker line every 2 m across and every
+/// metre up, a lighter one beside it (a wall cast in panels).
+RoomFinish panelledFinish(RoomFinish f) {
+  final n = f.size;
+  final across = (n * 2 / f.metres).round(), up = (n / f.metres).round();
+  return RoomFinish(
+    'panel_${f.id}',
+    '${f.label} panels',
+    f.uses,
+    f.colour,
+    (_) {},
+    metres: f.metres,
+    size: n,
+    source: () {
+      final px = Uint32List.fromList(f.pixels());
+      if (across < 4 || up < 4) return px;
+      for (var y = 0; y < n; y++) {
+        for (var x = 0; x < n; x++) {
+          final u = x % across, v = y % up;
+          if (u == 0 || v == 0) {
+            px[y * n + x] = to15(mixColor(px[y * n + x], 0xFF1E1A2A, 0.22));
+          } else if (u == 1 || v == 1) {
+            px[y * n + x] = to15(mixColor(px[y * n + x], 0xFFF4EEDC, 0.06));
+          }
+        }
+      }
+      return px;
+    },
+  );
+}
 
 /// Road paint in [colour] (a street's lines): the paint flat, worn
 /// through to the asphalt's grain here and there. Not a ground of its

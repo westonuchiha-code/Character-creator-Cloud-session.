@@ -127,7 +127,29 @@ void main() {
       'paintGround',
       'erode',
       'dropTerrain',
+      'addLevel',
+      'addRamp',
     ]);
+    // (A ramp added: its rows, with the ramp's own.)
+    c.set(
+      c.design.copyWith(
+        landforms: const [
+          RoomLandform(id: 'ramp1', x: 2, z: 2, kind: LandformKind.ramp),
+        ],
+      ),
+    );
+    expect(
+      ids(),
+      containsAll([
+        'formKind:ramp1',
+        'formLow:ramp1',
+        'formRise:ramp1',
+        'formEdge:ramp1',
+        'formTrim:ramp1',
+        'formCap:ramp1',
+        'removeForm:ramp1',
+      ]),
+    );
     // (The Room page hides the patches: the terrain has the ground.)
     final room = roomCategories.firstWhere((x) => x.id == 'room');
     final labels = [

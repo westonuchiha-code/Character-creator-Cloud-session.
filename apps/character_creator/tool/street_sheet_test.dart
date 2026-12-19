@@ -180,6 +180,17 @@ void main() {
           await shot(v, d, juno, eye(), ps1, face: face),
         ),
         (
+          'Eye height, Classic renderer (no depth buffer)',
+          await () async {
+            GpuRenderer.enabled = false;
+            try {
+              return await shot(v, d, juno, eye(), ps1, face: face);
+            } finally {
+              GpuRenderer.enabled = true;
+            }
+          }(),
+        ),
+        (
           'The plain lane turning its corner (eye height)',
           await shot(v, d, juno, lane(), clean, face: face),
         ),

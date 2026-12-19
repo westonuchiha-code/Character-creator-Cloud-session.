@@ -63,6 +63,7 @@ List<RoomPart> _ground(
   if (t != null) {
     final parts = _terrainParts(d, t, textures);
     final finishes = <String, RoomFinish>{};
+    _landformParts(d, finishes, parts);
     _pathParts(d, finishes, parts);
     _streetParts(d, finishes, parts);
     for (final e in finishes.entries) {
