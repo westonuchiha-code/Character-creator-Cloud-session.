@@ -1,4 +1,5 @@
-"""Outdoor photo tiles: the owner's own photo textures -> room_kit grain.
+"""Outdoor photo tiles: the owner's own photo textures -> room_kit grain
+(plants, rock, ground, and the streets' asphalt, concrete and kerbs).
 
   python tool/nature_photos.py /path/to/photo-game/assets/textures
 
@@ -43,6 +44,10 @@ TILES = {
     'gravel': ('g131_gravel.png', 0, 0, 0, 64, 24),
     # Pavement slabs (32 texels: a metre-square slab, laid 2 x 2).
     'slab': ('sidewalk.png', 0, 0, 0, 32, 12),
+    # Streets: fine asphalt, pavement concrete, a kerbstone's face.
+    'asphalt': ('g131_asphalt.png', 0, 0, 0, 64, 16),
+    'concrete': ('wt_sidewalk.png', 0, 0, 0, 64, 10),
+    'kerb': ('g131_concrete.png', 0, 0, 0, 32, 14),
 }
 
 

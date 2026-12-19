@@ -22,6 +22,7 @@ import 'colourways.dart';
 import 'design.dart';
 import 'finishes.dart';
 import 'ground_variety.dart';
+import 'nature_photos.dart' show streetPaint;
 import 'room_items.dart';
 import 'rules.dart';
 import 'skater_art.dart';
@@ -30,6 +31,7 @@ import 'skater_objects.dart' show cutoutMesh;
 part 'battle_build.dart';
 part 'ground_build.dart';
 part 'openings.dart';
+part 'street_build.dart';
 part 'terrain_build.dart';
 
 /// The engine's sort groups a room draws in ([Node.sortGroup]): where

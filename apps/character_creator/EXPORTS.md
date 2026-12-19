@@ -1576,6 +1576,7 @@ Room Creator's Load screen). `packages/room_kit/samples/` has ten
 | `skyFade` | only outdoors, optional: the sky fading from `sky` overhead to `horizon` (`#RRGGBB`) at the horizon, and maybe a `glow` (`#AARRGGBB`, alpha = strength) `glowTurn` degrees round from the area's back (-z, clockwise seen from above) and `glowHeight` degrees over the horizon; `fadeHeight` (degrees): the fade goes by how high one looks, the horizon colour at the horizon to `sky` from that high up (quickest near the horizon: `(1 - angle / fadeHeight)²` of the way to the horizon colour). Without it the sky is one colour |
 | `openings` | doors and windows: `id`, `kind` (`door`/`window`), `wall` (`back`, `left`, `right`, `front`: the way the wall's inside faces is the opposite: a `back` wall has the room in front of it), `line` (the grid line of the wall: z for back and front, x for the sides; left out for the grid's outer wall on that side: 0 for back and left, `depth` or `width` for front and right), `at` (cells along the wall: +x for back and front, +z for the sides, counted from the grid's edge), `width` (cells), `style`; doors also `open`, `swing` (`in`/`out`), `hinge` (`left`/`right`, seen from inside), `locked: true` when locked; a roll-up shutter `lift` (0 down, 0.5, 1 up) |
 | `objects` | `id`, `type` (room_kit's `roomObjects`), `x`, `z` (the footprint's first cell, after turning), `turn` (quarter turns anticlockwise from above; 0 faces +z), `on` (the id of what it stands on, or null for the floor), `tags`, `state` (its state's value, one of its type's states; left out when it has none), `flags` (the true/false flags it is drawn by: `on`, `open`, `alt`), `links`, `contents`, `text` (each left out when empty), `level: 1` when it stands on a deck, `colourway` (the id of one of its type's colourways, room_kit's `colourwaysOf`; left out for the type's own look, so older files read as they were), `item` (an Item Creator item: its whole item design JSON, kind `item`, any family; then `type` is `item-<w>x<d>-<cm>`, its footprint in cells and its height in centimetres, worked out from the built item; left out for the catalogue's objects) |
+| `streets` | only outdoors, when there are some (at most 12): see Streets |
 | `decks` | only when there are some (at most 4): `id`, `x`, `z`, `width`, `depth` (cells), `height` (its top, metres: 1.0-4.0 in steps of 0.2; indoors 2 m stays clear under the ceiling), `stairs`: each `id`, `kind` (`stairs`/`ramp`), `side` (the deck's edge it leaves from), `at` (cells along that edge, counted like an opening's), `width` (1-8 cells). Stairs and ramps run out from the edge, away from the deck, down to the floor |
 
 Grid: the room's middle is x = z = 0, the floor y = 0, the back wall at
@@ -1859,6 +1860,44 @@ instead of `tex:nt_*`. As with every object with looks, both are in the
 grounds (`phGrass`, `phEarth`, `phLitter`, `phStones`, `phSlabs`) are
 painted into the terrain's own pictures like every ground and named in
 `terrain.grounds` (`packages/room_kit/test/nature_photo_test.dart`).
+
+### Streets (version 5)
+
+An outdoor room can have `streets`: roads with kerbs and raised
+pavements, lying on the ground (a terrain or flat ground with patches).
+Each one:
+
+| Key | Value |
+|-----|-------|
+| `id` | its name |
+| `points` | `[[x, z], ...]` cells (2-12) its middle line runs through; a cell's middle is where the line goes |
+| `width` | the road's width in metres (3-14; default 6, two 3 m lanes) |
+| `walk` | each pavement's width in metres (0-5; default 2.5) |
+| `kerb` | the kerb's height in metres (0-0.25; default 0.12): the pavement's top over the land |
+| `style` | `town` (blue-black asphalt `phAsphalt`, warm slabs `phPavement`, a yellow centre line) or `plain` (grey asphalt `phAsphaltGrey`, concrete `phConcrete`, white lines); kerbstones are `phKerb` |
+| `centre` | the centre line: `none`, `dashed`, `solid`, `double` |
+| `edges` | `true`: white lines along the road's sides |
+| `crossings` | `true` (default): zebra crossings where it meets another street |
+
+Streets that meet join with rounded kerbs (a 2.5 m radius): the road is
+the smooth union of each street's band. The road lies 2 cm over the land;
+the pavement lies `kerb` over it, so the ground's height there (and what
+stands on it) is the land's plus `kerb`. Lines are plain painted bands,
+with no text; they stop near junctions, bends and the ends.
+
+In the .glb the streets are `street_<material>` nodes (layer -1, with
+per-triangle sort offsets like the terrain's), one per material:
+`street_ground_phAsphalt` (the road), `street_ground_phPavement` /
+`street_ground_phConcrete` (the pavements' tops), `street_ground_phKerb`
+(the kerbstones' tops and faces, and the pavements' outer edges down to
+the land) and `street_street_paint_RRGGBB` (the painted lines, material
+`street:paint_RRGGBB`, the paint's colour). Their extras have `street`:
+`surface` or `paint`; the first one also has `streets`: each street's JSON
+as above plus `line` (its middle line in metres, `[[x, z], ...]`, room
+space) and `crossings` (the zebras as `[from, to]` metres along that
+line), for a game's road graph or traffic. Checked by
+`packages/room_kit/test/streets_test.dart` (the .glb holds every street
+mesh and loads back).
 
 ### Battle set-up (version 5)
 

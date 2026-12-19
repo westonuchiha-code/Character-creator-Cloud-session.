@@ -64,6 +64,7 @@ List<RoomPart> _ground(
     final parts = _terrainParts(d, t, textures);
     final finishes = <String, RoomFinish>{};
     _pathParts(d, finishes, parts);
+    _streetParts(d, finishes, parts);
     for (final e in finishes.entries) {
       if (e.key == 'floor') continue;
       textures[e.key] ??= (e.value, e.value.pixels());
@@ -238,6 +239,7 @@ List<RoomPart> _ground(
   finishes.addAll(stepFinish);
 
   _pathParts(d, finishes, parts);
+  _streetParts(d, finishes, parts);
 
   for (final e in finishes.entries) {
     if (e.key == 'floor') continue;

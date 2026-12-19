@@ -77,13 +77,17 @@ int _tone(int c, double k) =>
 
 /// A ground finish from photo tile [name] (64 texels, 2 m; a smaller
 /// tile laid across it), in [colour], its grain swinging [swing] either
-/// way.
+/// way. [soft] grain is blurred with its neighbours first: fine grit
+/// that would flicker like TV static at the PS1 look's low resolution
+/// (asphalt) stays, but quietly.
 RoomFinish _ground(
   String id,
   String label,
   String name,
   int colour, {
   double swing = 0.26,
+  int joints = 0,
+  bool soft = false,
 }) => RoomFinish(
   id,
   label,
@@ -97,11 +101,29 @@ RoomFinish _ground(
     final px = Uint32List(64 * 64);
     for (var y = 0; y < 64; y++) {
       for (var x = 0; x < 64; x++) {
-        final v = g[(y % n) * n + x % n];
+        double at(int u, int v) => g[(v % n) * n + u % n];
+        var k =
+            (soft
+                ? at(x, y) * 0.4 +
+                      (at(x + 1, y) +
+                              at(x + n - 1, y) +
+                              at(x, y + 1) +
+                              at(x, y + n - 1)) *
+                          0.15
+                : at(x, y)) *
+            swing;
         // (Shade bites deeper than light lifts.)
-        px[y * 64 + x] = to15(
-          _tone(colour, v < 0 ? v * swing * 1.4 : v * swing),
-        );
+        if (k < 0) k *= 1.4;
+        // (Cut joints between slabs [joints] texels square.)
+        if (joints > 0) {
+          final u = x % joints, w = y % joints;
+          if (u == 0 || w == 0) {
+            k = -0.34;
+          } else if (u == 1 || w == 1) {
+            k += 0.06;
+          }
+        }
+        px[y * 64 + x] = to15(_tone(colour, k.clamp(-1.0, 1.0)));
       }
     }
     return px;
@@ -116,4 +138,59 @@ final natureGroundFinishes = <RoomFinish>[
   _ground('phLitter', 'Leaf litter', 'litter', 0xFF9A6A3E),
   _ground('phStones', 'Stony gravel', 'gravel', 0xFF9A948A, swing: 0.32),
   _ground('phSlabs', 'Pavement slabs', 'slab', 0xFFB4AEA2, swing: 0.3),
+  // The streets' (streets.dart): the town's blue-black asphalt and warm
+  // slabs, plain grey asphalt and concrete, kerbstone.
+  _ground(
+    'phAsphalt',
+    'Town asphalt',
+    'asphalt',
+    0xFF4C4A5E,
+    swing: 0.14,
+    soft: true,
+  ),
+  _ground(
+    'phAsphaltGrey',
+    'Asphalt',
+    'asphalt',
+    0xFF66625E,
+    swing: 0.14,
+    soft: true,
+  ),
+  _ground('phPavement', 'Town pavement', 'slab', 0xFFD4C2A4, swing: 0.3),
+  _ground(
+    'phConcrete',
+    'Concrete pavement',
+    'concrete',
+    0xFFB6B4AE,
+    swing: 0.3,
+    joints: 32,
+  ),
+  _ground('phKerb', 'Kerbstone', 'kerb', 0xFFC8C2B6, swing: 0.3),
 ];
+
+/// Road paint in [colour] (a street's lines): the paint flat, worn
+/// through to the asphalt's grain here and there. Not a ground of its
+/// own (street_build.dart's material `street:paint_<RRGGBB>`).
+RoomFinish streetPaint(int colour) => RoomFinish(
+  'stPaint',
+  'Road paint',
+  const {FinishUse.floor},
+  colour,
+  (_) {},
+  metres: 2,
+  size: 64,
+  source: () {
+    final (g, n) = _grain('asphalt');
+    final px = Uint32List(64 * 64);
+    for (var y = 0; y < 64; y++) {
+      for (var x = 0; x < 64; x++) {
+        final v = g[(y % n) * n + x % n];
+        // (Worn: the asphalt's darkest grain shows through.)
+        px[y * 64 + x] = to15(
+          v <= -1 ? mixColor(colour, 0xFF4C4A5E, 0.7) : _tone(colour, v * 0.08),
+        );
+      }
+    }
+    return px;
+  },
+);

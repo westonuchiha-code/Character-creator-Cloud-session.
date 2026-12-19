@@ -204,6 +204,7 @@ List<PageRow> _roomRows(RoomCtx ctx) {
             fence: 0,
             areas: const [],
             paths: const [],
+            streets: const [],
           ),
           'Something would no longer fit',
         ),
@@ -376,6 +377,7 @@ List<PageRow> _roomRows(RoomCtx ctx) {
                 '${d.wallRuns.length} runs of wall.',
     ),
     if (d.outdoor) ..._groundRows(ctx),
+    if (d.outdoor) ..._streetRows(ctx),
     ..._deckRows(ctx),
     if (ctx.onInside case final on?)
       SwitchRow(
@@ -749,6 +751,203 @@ List<PageRow> _groundRows(RoomCtx ctx) {
             paths: [
               for (final x in d.paths)
                 if (x.id != p.id) x,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+  return rows;
+}
+
+/// The streets (outdoors): add one; each one's style, lines, sizes and
+/// points, removing.
+List<PageRow> _streetRows(RoomCtx ctx) {
+  final d = ctx.d;
+  final c = ctx.controller;
+  void change(RoomDesign next) =>
+      c.setKeeping(next, 'Something standing there would no longer fit');
+  void setStreet(RoomStreet n) => change(
+    d.copyWith(
+      streets: [for (final x in d.streets) x.id == n.id ? n.fitted : x],
+    ),
+  );
+  final rows = <PageRow>[
+    HeadingRow('Streets'),
+    if (d.streets.length < maxStreets)
+      ActionRow(
+        'Add a street',
+        id: 'addStreet',
+        icon: Icons.add_road,
+        run: (_) {
+          final z = d.depth ~/ 2;
+          change(
+            d.copyWith(
+              streets: [
+                ...d.streets,
+                RoomStreet(
+                  id: d.freeId('street'),
+                  points: [(0, z), (d.width - 1, z)],
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    NoteRow(
+      d.streets.isEmpty
+          ? 'A street is a road with kerbs and raised pavements either '
+                'side, lying on the land. Streets that meet join with '
+                'rounded corners and zebra crossings.'
+          : 'Move each point; add points to turn corners. Run a street '
+                'into another one for a T-junction or a crossroads.',
+    ),
+  ];
+  for (final (i, s) in d.streets.indexed) {
+    rows.addAll([
+      HeadingRow(
+        'Street ${i + 1} · ${s.style == StreetStyle.town ? 'Town' : 'Plain'}'
+        ' · ${_metres(s.width)} road',
+      ),
+      ChoiceRow('Style', [
+        for (final (v, name) in const [
+          (StreetStyle.town, 'Town (blue-black asphalt, warm slabs)'),
+          (StreetStyle.plain, 'Plain (grey asphalt, concrete)'),
+        ])
+          Choice(
+            name,
+            selected: s.style == v,
+            pick: () => setStreet(s.copyWith(style: v)),
+          ),
+      ], id: 'streetStyle:${s.id}'),
+      ChoiceRow('Centre line', [
+        for (final v in StreetLine.values)
+          Choice(
+            v.label,
+            selected: s.centre == v,
+            pick: () => setStreet(s.copyWith(centre: v)),
+          ),
+      ], id: 'streetCentre:${s.id}'),
+      SwitchRow(
+        'Edge lines',
+        id: 'streetEdges:${s.id}',
+        value: s.edges,
+        onChanged: (v) => setStreet(s.copyWith(edges: v)),
+      ),
+      SwitchRow(
+        'Zebra crossings at junctions',
+        id: 'streetCross:${s.id}',
+        value: s.crossings,
+        onChanged: (v) => setStreet(s.copyWith(crossings: v)),
+      ),
+      NumberRow(
+        'Road width',
+        id: 'streetW:${s.id}',
+        value: s.width,
+        min: RoomStreet.minWidth,
+        max: RoomStreet.maxWidth,
+        steps: ((RoomStreet.maxWidth - RoomStreet.minWidth) * 2).round(),
+        format: _metres,
+        onChanged: (v) => setStreet(s.copyWith(width: v)),
+      ),
+      NumberRow(
+        'Pavement width',
+        id: 'streetWalk:${s.id}',
+        value: s.walk,
+        min: 0,
+        max: RoomStreet.maxWalk,
+        steps: (RoomStreet.maxWalk * 4).round(),
+        format: (v) => v == 0 ? 'none' : _metres(v),
+        onChanged: (v) => setStreet(s.copyWith(walk: v)),
+      ),
+      NumberRow(
+        'Kerb height',
+        id: 'streetKerb:${s.id}',
+        value: s.kerb,
+        min: 0,
+        max: RoomStreet.maxKerb,
+        steps: (RoomStreet.maxKerb * 100).round(),
+        format: (v) => v == 0 ? 'flush' : '${(v * 100).round()} cm',
+        onChanged: (v) => setStreet(s.copyWith(kerb: v)),
+      ),
+    ]);
+    for (final (k, (px, pz)) in s.points.indexed) {
+      List<(int, int)> moved((int, int) p) => [
+        for (final (j, q) in s.points.indexed) j == k ? p : q,
+      ];
+      rows.addAll([
+        NumberRow(
+          'Point ${k + 1} across',
+          id: 'streetX:${s.id}:$k',
+          value: px.toDouble(),
+          min: 0,
+          max: (d.width - 1).toDouble(),
+          steps: d.width - 1,
+          format: (v) => _metres(v * RoomDesign.cell),
+          onChanged: (v) =>
+              setStreet(s.copyWith(points: moved((v.round(), pz)))),
+        ),
+        NumberRow(
+          'Point ${k + 1} back to front',
+          id: 'streetZ:${s.id}:$k',
+          value: pz.toDouble(),
+          min: 0,
+          max: (d.depth - 1).toDouble(),
+          steps: d.depth - 1,
+          format: (v) => _metres(v * RoomDesign.cell),
+          onChanged: (v) =>
+              setStreet(s.copyWith(points: moved((px, v.round())))),
+        ),
+      ]);
+    }
+    if (s.points.length < RoomStreet.maxPoints) {
+      rows.add(
+        ActionRow(
+          'Add a point',
+          id: 'addStreetPoint:${s.id}',
+          icon: Icons.add_location_alt_outlined,
+          run: (_) {
+            // (On past the last point, the way the street was going.)
+            final (lx, lz) = s.points.last;
+            final (bx, bz) = s.points[s.points.length - 2];
+            final dx = (lx - bx).sign * 16, dz = (lz - bz).sign * 16;
+            setStreet(
+              s.copyWith(
+                points: [
+                  ...s.points,
+                  (
+                    (lx + dx).clamp(0, d.width - 1),
+                    (lz + dz).clamp(0, d.depth - 1),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      );
+    }
+    if (s.points.length > 2) {
+      rows.add(
+        ActionRow(
+          'Remove the last point',
+          id: 'removeStreetPoint:${s.id}',
+          icon: Icons.remove_circle_outline,
+          run: (_) => setStreet(
+            s.copyWith(points: s.points.sublist(0, s.points.length - 1)),
+          ),
+        ),
+      );
+    }
+    rows.add(
+      ActionRow(
+        'Remove street',
+        id: 'removeStreet:${s.id}',
+        icon: Icons.delete_outline,
+        run: (_) => change(
+          d.copyWith(
+            streets: [
+              for (final x in d.streets)
+                if (x.id != s.id) x,
             ],
           ),
         ),

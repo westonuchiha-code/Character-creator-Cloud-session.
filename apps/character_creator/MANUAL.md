@@ -890,6 +890,20 @@ Categories: **Room, Terrain, Openings, Objects, Place, Logic, Battle.**
   0.25 m can be walked up; higher is a ledge.
 - **Paths** (outdoors, up to 12): a strip of ground through points; add
   points to turn corners.
+- **Streets** (outdoors, up to 12): a road with a kerb and a raised
+  pavement on each side, laid on the land (up and down hills too). Add
+  points to turn corners; run one street into another for a T-junction or
+  a crossroads: they join with rounded kerbs, and zebra crossings are
+  painted where one meets another. Each street has:
+  - **Style**: Town (blue-black asphalt, warm slab pavements, a yellow
+    centre line) or Plain (grey asphalt, concrete pavements, white lines).
+  - **Centre line**: none, dashed, solid or double. **Edge lines** on or
+    off. **Zebra crossings at junctions** on or off. Lines stop at
+    junctions, corners and the street's ends.
+  - **Road width** (3 m to 14 m; real lanes are 3-3.5 m each, so a
+    two-lane street is 6-7 m), **Pavement width** (none to 5 m; real
+    ones are 2-3 m) and **Kerb height** (flush to 25 cm). Things put on a
+    pavement stand on it, at the kerb's height.
 - **Decks** (up to 4): a floor one level up (a mezzanine, a stage), 1 m to
   4 m high, with **Add stairs** and **Add a ramp**. Indoors, 2 m must stay
   clear under the ceiling.

@@ -230,6 +230,20 @@ String groundFinishAt(RoomDesign d, int x, int z) =>
 /// inside a cell) of [d]: on its terrain (terrain.dart), else its cell's
 /// patch's plane, or 0.
 double groundAtGrid(RoomDesign d, double gx, double gz) {
+  final land = landAtGrid(d, gx, gz);
+  if (d.streets.isEmpty) return land;
+  // (On a pavement: its kerb higher.)
+  return land +
+      streetRaise(
+        d,
+        gx * RoomDesign.cell - d.widthM / 2,
+        gz * RoomDesign.cell - d.depthM / 2,
+      );
+}
+
+/// The land's height at grid point ([gx], [gz]) of [d] (as
+/// [groundAtGrid], streets' pavements left out: what they are laid on).
+double landAtGrid(RoomDesign d, double gx, double gz) {
   final t = d.terrain;
   if (t != null) {
     return t.heightAtPoint(
@@ -295,7 +309,7 @@ double groundAtCell(RoomDesign d, int x, int z) =>
 /// the rise rather than standing off the fall.
 double groundUnder(RoomDesign d, Iterable<(int, int)> cells) {
   if (d.terrain != null) return groundSpan(d, cells).$1;
-  if (d.areas.isEmpty) return 0;
+  if (d.areas.isEmpty && d.streets.isEmpty) return 0;
   var sum = 0.0, n = 0;
   for (final (x, z) in cells) {
     sum += groundAtCell(d, x, z);
@@ -311,7 +325,10 @@ bool hasTerrain(RoomDesign d) =>
 
 /// Whether [d]'s ground has any height to it to stand things on: patches
 /// or a terrain.
-bool hasGround(RoomDesign d) => d.terrain != null || d.areas.isNotEmpty;
+bool hasGround(RoomDesign d) =>
+    d.terrain != null ||
+    d.areas.isNotEmpty ||
+    d.streets.any((s) => s.walk > 0 && s.kerb > 0);
 
 /// The finish of [d]'s ground at room-space ([x], [z]) the most of:
 /// the terrain's heaviest painted ground there, else the patch's.
@@ -361,6 +378,10 @@ const groundFirst = [
   'phLitter',
   'phStones',
   'phSlabs',
+  'phAsphalt',
+  'phAsphaltGrey',
+  'phPavement',
+  'phConcrete',
   'asphalt',
   'paving',
   'concrete',

@@ -45,10 +45,20 @@ const _variety = <String, int>{
   'phLitter': 0,
   'phStones': 0,
   'phSlabs': 32,
+  'phAsphalt': 0,
+  'phAsphaltGrey': 0,
+  'phPavement': 32,
+  'phConcrete': 32,
+  'phKerb': 0,
   'asphalt': 0,
   'concrete': 0,
   'paving': 16,
 };
+
+/// Grounds whose tone drift scatters few single texels: on a wide road
+/// the scatter's grit reads as TV static in the PS1 look, so only a
+/// little is kept.
+const _quiet = {'phAsphalt', 'phAsphaltGrey'};
 
 final _sheets = <String, RoomFinish>{};
 
@@ -76,7 +86,14 @@ RoomFinish _sheet(RoomFinish f, int slab) {
     size: big,
     // (Made once: a terrain's rebuilds read it again and again.)
     source: () => Uint32List.fromList(
-      _texels[f.id] ??= _vary(base, n, k, slab, f.id.hashCode & 0xFFFF),
+      _texels[f.id] ??= _vary(
+        base,
+        n,
+        k,
+        slab,
+        f.id.hashCode & 0xFFFF,
+        quiet: _quiet.contains(f.id),
+      ),
     ),
   );
 }
@@ -124,7 +141,14 @@ int _step(int c, bool up) {
   return to15(0xFF000000 | ch(16) << 16 | ch(8) << 8 | ch(0));
 }
 
-Uint32List _vary(Uint32List base, int n, int k, int slab, int seed) {
+Uint32List _vary(
+  Uint32List base,
+  int n,
+  int k,
+  int slab,
+  int seed, {
+  bool quiet = false,
+}) {
   final big = n * k;
   final out = Uint32List(big * big);
   // (Which version: three wandering fields, each split at its middle,
@@ -144,7 +168,7 @@ Uint32List _vary(Uint32List base, int n, int k, int slab, int seed) {
   for (final c in base) {
     lum += 0.3 * (c >> 16 & 255) + 0.59 * (c >> 8 & 255) + 0.11 * (c & 255);
   }
-  final reach = lum / base.length < 100 ? 0.45 : 0.7;
+  final reach = quiet ? 0.12 : (lum / base.length < 100 ? 0.45 : 0.7);
   int sample(int v, int x, int y) {
     if (slab > 0) {
       // (Laid ground: whole slabs moved, the joints kept in line.)
