@@ -175,10 +175,16 @@ void main() {
       final n = lookCount(t);
       if (n < 2) continue;
       RoomDesign? d0;
-      for (final (x, z) in [(2, 2), (2, 0), (0, 2)]) {
+      // (A big tree's crown needs a bigger room.)
+      for (final (x, z, size) in [
+        (2, 2, 6),
+        (2, 0, 6),
+        (0, 2, 6),
+        (5, 5, 12),
+      ]) {
         for (var turn = 0; turn < 4 && d0 == null; turn++) {
           d0 = placeObject(
-            const RoomDesign(name: 'x', width: 6, depth: 6),
+            RoomDesign(name: 'x', width: size, depth: size),
             t.id,
             x,
             z,

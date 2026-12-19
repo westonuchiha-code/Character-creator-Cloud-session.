@@ -943,6 +943,15 @@ rocks, flowers and grass, and a battle set-up on the trampled clearing.
 Load it to walk round in, to start your own area from, or to export
 straight away.
 
+**Photo look and photo ground.** Every tree, bush, rock, grass and flower
+has a second look, **Photo**: its leaves, needles, bark and stone use
+grain from the owner's own photos instead of the painted pattern (pick
+it with the look switch, like any object with two looks). The painted
+look stays the default. The ground list also has five photo grounds:
+**Park grass**, **Bare earth**, **Leaf litter**, **Stony gravel** and
+**Pavement slabs**, laid without a visible repeat like the others. Both
+are in the export.
+
 ### Openings
 
 A picture grid of door and window styles. Pick one and it is in your hand in

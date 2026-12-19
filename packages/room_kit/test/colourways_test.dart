@@ -33,8 +33,10 @@ void main() {
           jsonEncode(json),
           reason: '${f.path} reads back as it was written',
         );
-        // (The showcase rooms were made with colourways.)
+        // (The showcase rooms and the meadow hollow were made with
+        // colourways.)
         if (showcaseRooms.any((r) => r.name == d.name)) continue;
+        if (d.name == meadowHollowSample.name) continue;
         for (final o in d.objects) {
           expect(o.colourway, isNull, reason: f.path);
           expect(o.toJson().containsKey('colourway'), isFalse);

@@ -1832,6 +1832,15 @@ battle set-up; its .glb is checked to load back with every thing, the
 ground and the battle nodes where the design has them
 (`packages/room_kit/test/outdoor_sample_test.dart`).
 
+Nature pieces have two looks: their own (painted) and **Photo**
+(`swap: 'Photo'`, the object's state `alt: true`), whose leaves, needles,
+bark and stone use the `tex:np_*` pictures (grain from the owner's photos)
+instead of `tex:nt_*`. As with every object with looks, both are in the
+.glb (`<id>_look_0`, `<id>_look_1`, the one not shown hidden). The photo
+grounds (`phGrass`, `phEarth`, `phLitter`, `phStones`, `phSlabs`) are
+painted into the terrain's own pictures like every ground and named in
+`terrain.grounds` (`packages/room_kit/test/nature_photo_test.dart`).
+
 ### Battle set-up (version 5)
 
 A room or outdoor place can carry a `battle`: where a turn-based

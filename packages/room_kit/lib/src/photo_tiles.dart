@@ -17,6 +17,7 @@ import 'dart:typed_data';
 import 'package:character_kit/facet.dart';
 
 import 'finishes.dart';
+import 'nature_photos.dart' show natureGroundFinishes;
 import 'pack_art.dart' show to15;
 import 'skater_art.dart' show RoomTexture;
 
@@ -301,6 +302,8 @@ final photoFinishes = <RoomFinish>[
     _Layout.ground,
     swing: 0.34,
   ),
+  // The ground from the owner's outdoor photos (nature_photos.dart).
+  ...natureGroundFinishes,
 ];
 
 RoomFinish _photoFinish(

@@ -5,10 +5,12 @@
 library;
 
 import 'design.dart';
+import 'outdoor_sample.dart';
 import 'pond_sample.dart';
 import 'rules.dart';
 import 'showcase_rooms.dart';
 
+export 'outdoor_sample.dart' show meadowHollowSample;
 export 'pond_sample.dart' show boatPondSample;
 export 'showcase_rooms.dart';
 
@@ -753,6 +755,7 @@ List<RoomDesign> get roomSamples => [
   mezzanineSample,
   funParkSample,
   boatPondSample,
+  meadowHollowSample,
   ...showcaseRooms,
 ];
 

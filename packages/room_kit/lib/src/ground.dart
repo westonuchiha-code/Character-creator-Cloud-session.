@@ -343,6 +343,7 @@ String groundFinishHere(RoomDesign d, double x, double z) {
 /// rest).
 String groundBank(String id) => switch (id) {
   'grass' || 'phMeadow' || 'phDirt' || 'phGravel' => 'phDirt',
+  'phGrass' || 'phEarth' || 'phLitter' || 'phStones' => 'phEarth',
   'phSand' => 'phSand',
   _ => 'concrete',
 };
@@ -355,6 +356,11 @@ const groundFirst = [
   'phDirt',
   'phSand',
   'phGravel',
+  'phGrass',
+  'phEarth',
+  'phLitter',
+  'phStones',
+  'phSlabs',
   'asphalt',
   'paving',
   'concrete',
