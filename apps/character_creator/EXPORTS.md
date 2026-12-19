@@ -15,11 +15,11 @@ colour). engine3d's reader turns them back to the creator's colours
 (`apps/character_creator/test/glb_colour_test.dart`). Our own
 `extras` (`extras.clear.color`, colour names in game data) keep the
 creator's sRGB values. Files exported before 2026-12-19 wrote some
-tints as sRGB numbers: export them again. Characters, equip sets,
-equipment, weapons and shields, cars and rooms keep `COLOR_0` in 16
-bits a channel (`UNSIGNED_SHORT`, normalized), so dark shades keep
-every step; rides, vehicles, items and monsters in 8 (`UNSIGNED_BYTE`,
-normalized). A glTF reader takes either.
+tints as sRGB numbers: export them again. Every creator's .glb
+(characters, equip sets, equipment, weapons and shields, cars, rides,
+vehicles, items, monsters, rooms) keeps `COLOR_0` in 16 bits a channel
+(`UNSIGNED_SHORT`, normalized), so dark shades keep every step; only the
+voxel effects' `.voxel.glb` is 8-bit (see Voxel effects).
 
 ## Size: `size` and `bounds` (every export)
 

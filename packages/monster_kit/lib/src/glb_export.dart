@@ -17,12 +17,15 @@ import 'package:engine3d/engine3d.dart' show Vector3, renderLookJson;
 
 import 'model.dart';
 
-const _float = 5126, _ubyte = 5121, _ushort = 5123, _uint = 5125;
+const _float = 5126, _ushort = 5123, _uint = 5125;
 const _arrayBuffer = 34962, _elementBuffer = 34963;
 
-final _linear = Uint8List.fromList([
+/// The sRGB shade written decoded (glTF vertex colours are linear), 16
+/// bits a channel (`UNSIGNED_SHORT`, normalized): 8 bits of linear lose
+/// dark colours in steps.
+final _linear = Uint16List.fromList([
   for (var v = 0; v < 256; v++)
-    (255 *
+    (65535 *
             (v / 255 <= 0.04045
                 ? v / 255 / 12.92
                 : math.pow((v / 255 + 0.055) / 1.055, 2.4)))
@@ -165,12 +168,12 @@ Uint8List exportMonsterGlb(MonsterModel m) {
       hi[a] = math.max(hi[a], pos32[i + a]);
     }
   }
-  final colours = Uint8List(n * 4);
+  final colours = Uint16List(n * 4);
   for (var i = 0; i < n; i++) {
     colours[i * 4] = _linear[(cols[i] >> 16) & 0xFF];
     colours[i * 4 + 1] = _linear[(cols[i] >> 8) & 0xFF];
     colours[i * 4 + 2] = _linear[cols[i] & 0xFF];
-    colours[i * 4 + 3] = 0xFF;
+    colours[i * 4 + 3] = 0xFFFF;
   }
   final jointData = Uint16List.fromList(joints);
   final weights = Float32List.fromList(weighed);
@@ -196,8 +199,8 @@ Uint8List exportMonsterGlb(MonsterModel m) {
       'VEC2',
     ),
     'COLOR_0': accessor(
-      view(colours, target: _arrayBuffer),
-      _ubyte,
+      view(colours.buffer.asUint8List(), target: _arrayBuffer),
+      _ushort,
       n,
       'VEC4',
       normalized: true,

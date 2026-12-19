@@ -1,6 +1,8 @@
 // A monster's .glb (EXPORTS.md): kind 'monster', facing +Z, its real
 // size and bounds, every joint, attach point and named clip, and its
 // design inside; engine3d's reader opens it with every animation.
+import 'dart:typed_data';
+
 import 'package:character_kit/facet.dart'
     show FacetLook, glbJson, glbMeshBox, readExportBounds;
 import 'package:flutter_test/flutter_test.dart';
@@ -25,6 +27,7 @@ void main() {
       test(why, () async {
         final m = buildMonsterModel(d, look);
         final glb = exportMonsterGlb(m);
+        _colour16(glb, why);
         final json = glbJson(glb)!;
         final extras = json['extras'] as Map;
         expect(extras['kind'], 'monster');
@@ -86,4 +89,22 @@ void main() {
       });
     }
   }
+}
+
+/// Baked light (`COLOR_0`) in 16 bits, as every export: linear light in
+/// 8 rounds the dark shades to a few sRGB steps.
+void _colour16(Uint8List glb, String why) {
+  final json = glbJson(glb)!;
+  final accessors = (json['accessors'] as List).cast<Map>();
+  var seen = 0;
+  for (final mesh in (json['meshes'] as List).cast<Map>()) {
+    for (final p in (mesh['primitives'] as List).cast<Map>()) {
+      final i = (p['attributes'] as Map)['COLOR_0'] as int?;
+      if (i == null) continue;
+      seen++;
+      expect(accessors[i]['componentType'], 5123, reason: why);
+      expect(accessors[i]['normalized'], isTrue, reason: why);
+    }
+  }
+  expect(seen, greaterThan(0), reason: why);
 }

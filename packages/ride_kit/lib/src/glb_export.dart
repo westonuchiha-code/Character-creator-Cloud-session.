@@ -16,14 +16,16 @@ import 'package:engine3d/engine3d.dart' show Vector3, renderLookJson;
 
 import 'model.dart';
 
-const _float = 5126, _ubyte = 5121, _ushort = 5123, _uint = 5125;
+const _float = 5126, _ushort = 5123, _uint = 5125;
 const _arrayBuffer = 34962, _elementBuffer = 34963;
 
 /// (As the characters' export: the sRGB shade is written decoded, so a
+/// 16 bits a channel (`UNSIGNED_SHORT`, normalized): 8 bits of linear
+/// lose dark colours in steps.
 /// linear-light renderer ends up with the engine's picture.)
-final _linear = Uint8List.fromList([
+final _linear = Uint16List.fromList([
   for (var v = 0; v < 256; v++)
-    (255 *
+    (65535 *
             (v / 255 <= 0.04045
                 ? v / 255 / 12.92
                 : math.pow((v / 255 + 0.055) / 1.055, 2.4)))
@@ -108,14 +110,14 @@ Uint8List exportRideGlb(RideModel m) {
       }
     }
     box.addPositions(positions, Vector3(at[0], at[1], at[2]));
-    final colours = Uint8List(n * 4);
+    final colours = Uint16List(n * 4);
     final cols = mesh.colors;
     for (var i = 0; i < n; i++) {
       final c = cols == null ? 0xFFFFFFFF : cols[i];
       colours[i * 4] = _linear[(c >> 16) & 0xFF];
       colours[i * 4 + 1] = _linear[(c >> 8) & 0xFF];
       colours[i * 4 + 2] = _linear[c & 0xFF];
-      colours[i * 4 + 3] = 0xFF;
+      colours[i * 4 + 3] = 0xFFFF;
     }
     final big = n > 65535;
     final indices = big
@@ -148,8 +150,8 @@ Uint8List exportRideGlb(RideModel m) {
               'VEC2',
             ),
             'COLOR_0': accessor(
-              view(colours, target: _arrayBuffer),
-              _ubyte,
+              view(bytesOf(colours), target: _arrayBuffer),
+              _ushort,
               n,
               'VEC4',
               normalized: true,
