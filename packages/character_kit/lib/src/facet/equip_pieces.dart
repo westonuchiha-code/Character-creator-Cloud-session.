@@ -423,6 +423,9 @@ CharacterDesign _wearing(CharacterDesign d, String slot) {
       } else {
         scope(ColorScope.top);
       }
+      // (Its finish is the jacket's own, never the top's.)
+      finishes.remove('top');
+      if (fullFinishes['outer'] case final f?) finishes['top'] = f;
     case pieceHood:
       // (The top with its hood under the jacket, as the creator has it.)
       bare['top'] = full['top'];

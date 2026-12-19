@@ -334,7 +334,10 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
 - Colours set here change only that piece: the shorts' colour no longer
   changes the shoes.
 - **Finish**: how the cloth is drawn: Painted (flat), Photo (a photo
-  texture), or Redraw.
+  texture), or Redraw. A jacket has its own Finish row on the Jacket
+  page (the top's stays on the Top page); worn as the top itself, it
+  takes the Top page's. The finish is in the exported files, the equip
+  set's zipped jacket included.
 - **Reset colours** and **Use these on the whole outfit** copy or clear
   colours.
 - **Jacket**: a jacket goes over the top, which stays on underneath.

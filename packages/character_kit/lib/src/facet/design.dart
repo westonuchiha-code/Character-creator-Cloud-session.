@@ -717,6 +717,14 @@ class CharacterDesign {
   FabricFinish finishIn(String slot) =>
       finishes[slot] ?? _partIn(slot)?.defaultFinish ?? FabricFinish.painted;
 
+  /// The finish the painters of [slot] get: as [finishIn], but a jacket
+  /// worn as the top ([topP], no [outerP]) is painted in the top's finish
+  /// (its painter reads the 'outer' one).
+  FabricFinish _wornFinish(String slot, TopPart? outerP, TopPart topP) =>
+      slot == 'outer' && outerP == null && topP.isOuter
+      ? finishIn('top')
+      : finishIn(slot);
+
   /// This design without its outerwear.
   CharacterDesign get withoutOuter => CharacterDesign(
     name: name,
@@ -1558,9 +1566,13 @@ class CharacterDesign {
       number: number,
       art: art,
       sockPart: sockP is SockPart && sockP.build != null ? socks : null,
+      // (Jackets paint with the 'outer' finish; worn as the top itself, a
+      // jacket is finished as the top.)
       finishes: {
         for (final slot in FabricFinish.slots)
-          if (finishIn(slot) != FabricFinish.painted) slot: finishIn(slot).name,
+          if (_wornFinish(slot, outerP, topP) case final f
+              when f != FabricFinish.painted)
+            slot: f.name,
       },
       clear: clear,
       clearLayer: clearLayer,

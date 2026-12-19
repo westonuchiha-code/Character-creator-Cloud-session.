@@ -341,7 +341,7 @@ List<PageRow> _partColours(TabCtx ctx, FacetPart? part, String scope) {
 
 /// Whether [p] has the photo finishes (the wardrobe's clothes do, but
 /// for [paintedOnly]).
-bool _hasFinish(FacetPart? p) =>
+bool hasFinish(FacetPart? p) =>
     p != null &&
     !paintedOnly.contains(p.id) &&
     (wardrobeParts.contains(p) || p.defaultFinish != FabricFinish.painted);
@@ -351,19 +351,12 @@ bool _hasFinish(FacetPart? p) =>
 /// (test/wear_test.dart checks the list against the painted pages.)
 const paintedOnly = {
   'jacket_clear_vinyl',
-  'jacket_track_stripe',
-  'jacket_windbreaker_colourblock',
   'knit_crewneck_chunky',
   'shirt_chambray_button',
   'top_tube',
   'top_crop_tank',
   'top_tied_shirt',
-  'jacket_crop_denim',
-  'jacket_crop_bomber',
-  'jacket_bolero',
   'jacket_crop_moto',
-  'jacket_crop_track',
-  'jacket_crop_puffer',
   'skirt_plaid_mini',
   'shoe_skate_puffy',
   'shoe_grind_plate',
@@ -376,8 +369,8 @@ const paintedOnly = {
   'under_vest',
   'under_briefs',
   // (Sequins cover the whole cloth; button shirts draw their own weave;
-  // heels are painted; the long coat, like the jackets above, takes the
-  // outerwear's finish; armour is metal and leather.)
+  // heels are painted; the long coat and the moto jacket draw no cloth
+  // texture; armour is metal and leather.)
   'jacket_track_sequin',
   'pants_track_sequin',
   'shirt_short_button',
@@ -397,7 +390,9 @@ const paintedOnly = {
   'armour_tassets_leather',
 };
 
-PageRow _finish(TabCtx ctx, String slot) {
+/// The Finish row of the clothes in finish slot [slot] ('top', 'outer',
+/// 'bottom', 'shoes').
+PageRow finishRow(TabCtx ctx, String slot) {
   // (The part's own finish is left unset, so it still follows the part
   // when another is put on.)
   final rest = {...ctx.d.finishes}..remove(slot);
@@ -836,7 +831,7 @@ List<PageRow> _top(TabCtx ctx) {
         'to see the top.',
       ),
     ..._partColours(ctx, part, ColorScope.top),
-    if (_hasFinish(part)) _finish(ctx, 'top'),
+    if (hasFinish(part)) finishRow(ctx, 'top'),
   ];
 }
 
@@ -855,7 +850,7 @@ List<PageRow> _bottoms(TabCtx ctx) {
     ..._partColours(ctx, part, ColorScope.bottom),
     if (part != null && !part.channels.contains(ColorChannel.bottom))
       channelRow(ctx, ColorChannel.bottom, scope: ColorScope.bottom),
-    if (_hasFinish(part)) _finish(ctx, 'bottom'),
+    if (hasFinish(part)) finishRow(ctx, 'bottom'),
   ];
 }
 
@@ -873,7 +868,7 @@ List<PageRow> _shoes(TabCtx ctx) {
       channelRow(ctx, ColorChannel.shoe, scope: ColorScope.shoes),
       channelRow(ctx, ColorChannel.sole, scope: ColorScope.shoes),
     ],
-    if (_hasFinish(part)) _finish(ctx, 'shoes'),
+    if (hasFinish(part)) finishRow(ctx, 'shoes'),
   ];
 }
 

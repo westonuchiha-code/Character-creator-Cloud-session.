@@ -525,6 +525,8 @@ List<PageRow> jacketPage(TabCtx ctx) {
         skip: const {ColorChannel.under},
         scope: ColorScope.outer,
       ),
+      // (The jacket's own finish: the top's is on the Top page.)
+      if (!outer.overTop && hasFinish(outer)) finishRow(ctx, 'outer'),
     ],
   ];
 }

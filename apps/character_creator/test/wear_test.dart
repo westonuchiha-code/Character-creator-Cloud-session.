@@ -251,6 +251,24 @@ void main() {
     expect(none, paintedOnly);
   });
 
+  test('the Jacket page offers a Finish row where the jacket\'s shows', () {
+    for (final j in FacetParts.inSlot(PartSlot.top)) {
+      if (j is! TopPart || !j.isOuter || j.isClear || j.overTop) continue;
+      final base = [
+        junoDesign,
+        keiDesign,
+        boDesign,
+      ].firstWhere((b) => outerwearFor(b).contains(j));
+      final d = withJacket(base.copyWith(top: 'tee_long_pocket'), j.id);
+      final looks = {
+        for (final f in FabricFinish.values)
+          FacetModel.build(d.copyWith(finishes: {'outer': f}).toSpec()).bodyPage
+              .join(','),
+      };
+      expect(hasFinish(j), looks.length > 1, reason: j.id);
+    }
+  });
+
   test('armour in glass and back to metal', () {
     final base = facetBaseDesigns.first.copyWith(top: 'tee_long_pocket');
     final cobalt = clearTint('glass.cobalt')!;
