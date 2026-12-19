@@ -367,7 +367,11 @@ cloth bones (panel `tail`).
 coat's front edges and side panels, a long skirt's and tassets' sides
 stand out sideways at knee height, 6-15 cm over the floor with nothing
 under them (manners_moves_test "cloth stands off", limit 5.5 cm; worst
-on the Mini frame), on the stage and in the file alike. Being worked on.
+on the Mini frame), on the stage and in the file alike. Partly fixed
+(each bone's floor lift no longer counts its corners' places along the
+chain: long skirt 11.6 to 7.8 cm); what is left is cloth bridging the
+gap between two thighs or two heels, and a bowed skirt's front walking
+down between the thighs (docs/cloth_design.md, weak spots).
 
 - **What it is.** A top whose tail front is a flap hinged at the hips
   (`TailHinge`) swings up out of the thighs' way as they lift

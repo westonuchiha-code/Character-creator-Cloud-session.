@@ -136,11 +136,27 @@ Measured on every base, every move (in mm at Juno's size):
   sitting up), where each bone is lifted off the floor on its own, and
   about 4x on a long skirt's lining on the tallest sliders standing up.
   Baggy jeans at a fully folded knee: up to about 3x.
-* **Kneeling flare (open).** In seizaBow and dogeza a long coat's front
-  edges and side panels, a long skirt's and tassets' sides stand out
-  sideways at knee height, 6-15 cm over the floor with nothing under
-  them (worst on the Mini frame); manners_moves_test's "cloth stands
-  off" (limit 5.5 cm) fails there. Being worked on.
+* **Kneeling flare (open, partly fixed).** In seizaBow and dogeza a long
+  coat's, a long skirt's and tassets' cloth still stands 6-14 cm over
+  the floor in places with nothing straight under it
+  (manners_moves_test's "cloth stands off", limit 5.5 cm; 14 cm on the
+  Mini frame). Fixed: each bone's floor lift was taken from its corners'
+  places along the chain too (half a row up a chain lying on the floor
+  read as "under the floor", so the whole bone was lifted 5-7 cm); it
+  now only counts how far its corners stand off the net of points they
+  are skinned between (long skirt 11.6 to 7.8 cm). What is left:
+  - cloth bridging a gap: a closed coat's front lies on both thighs and
+    crosses the gap between them; a skirt's back crosses between the
+    heels. The links across are straight and taut, so the middle chain
+    is held up at the height of what it rests on (about 5 cm over the
+    thighs' tops, measured to the floor in the gap);
+  - in a deep bow the front of a skirt starts below the thigh roots and
+    its chain walks down between the thighs and back under the figure,
+    coming out behind; the across links then pull it back up. A front
+    that followed the thighs onto the lap would need the walk to start
+    along them.
+  More chains would let the cloth sag between supports, but cost bones
+  (a skirt's 8 chains x 5 rows is 40; Kei is at 122 of 128).
 * **Knee bends a quarter.** A knee's corners are only a quarter on its
   bend helpers, the rest blended as plain skinning does: wholly on them,
   a chunky figure's knee keeps all its round folded right down and goes

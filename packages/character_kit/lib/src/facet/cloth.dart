@@ -469,12 +469,20 @@ class ClothRig {
           g.lift[k] = math.max(g.lift[k], off);
         }
       }
-      // Each bone's corners, from its point (bind pose).
+      // Each bone's corners, from the net of points they are skinned
+      // between (bind pose): only how far they stand off the net, since
+      // their place along it comes from the points themselves (a corner
+      // half a row up a chain lying on the floor is not over it).
       g.corners = [for (var i = 0; i < chains * rows; i++) <Vector3>[]];
       for (final (col, row, v) in every[panel]!) {
         if (row == 0) continue;
-        for (final (c, k, _) in g.share(col, row)) {
-          if (k > 0) g.corners[c * rows + k - 1].add(v - bind[c][k]);
+        final share = g.share(col, row);
+        final net = Vector3.zero();
+        for (final (c, k, w) in share) {
+          net.add(bind[c][k] * w);
+        }
+        for (final (c, k, w) in share) {
+          if (k > 0 && w >= 0.25) g.corners[c * rows + k - 1].add(v - net);
         }
       }
       grids.add(g);
@@ -1309,7 +1317,7 @@ class _Shapes {
             final r = c.radius(tc) + room;
             // (and beside it, out of its width, less and less: cloth
             // between two legs falls between them)
-            final w = _fade((across - r) / r) * held;
+            final w = _fade((across - 0.8 * r) / (0.4 * r)) * held;
             if (w > 0 && along < r) {
               final push = s * ((r - along) * w);
               q.add(push);
