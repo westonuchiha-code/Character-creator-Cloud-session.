@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-19: Glow-off fix checked (each glow part gets an <id>_glow_off copy with the light baked in; Creator vs file difference fell from 65 to 2.7 or less across 23 objects); OK to commit. Next for the fix-list agent: outdoor rooms bake with outdoorLight (dusk) in glb_export.dart.
 - 2026-12-19: Owner sent 12 more city refs (late-90s/2000s console cities, night skylines, shopfronts, hilly streets, small-town main street); saved to review/refs/world_city3/ (not in git) and passed to the buildings agent for the variety job.
 - 2026-12-19: Owner direction: keep finishing the creators as we are, and make the games in Godot ("So we should just continue doing what we're doing and then use like godot"). The exports stay engine-neutral; a Godot importer would be a later job, only with its own yes.
 - 2026-12-19: Paving fix checked (per-piece 'may bend' property, streets graded in flat/straight pieces, grade_test); sent to the owner, OK to commit; next: painted man-made patches level themselves. The box-mod wrist fix is committed (3990fd5). rayGun: not flipped, tilted 30°, with the big-wand reach retuned until gear_envelope_test is clean. Owner asked about turning the suite into a full game engine; my answer: no for now, a small importer for one free engine later.
