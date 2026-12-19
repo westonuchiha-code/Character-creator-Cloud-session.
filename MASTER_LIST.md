@@ -16,7 +16,7 @@ Character Creator
 1. ✅ DONE (owner OK 2026-12-17; 337cbef..befcbb0) **Every face in the export**: exported characters carry only the neutral face;
    add every mood face and the lip-sync mouths (character_kit's `facePngs`
    exists but the export never writes it).
-2. **Clothing as equippable pieces (armour = clothing)**: the owner's idea (2026-12-16): armour is clothing with
+2. ✅ DONE (equip sets + armour, 2026-12-17) **Clothing as equippable pieces (armour = clothing)**: the owner's idea (2026-12-16): armour is clothing with
     stats. (a) NPC knights/guards are made in the Character Creator with armour on,
     like any outfit; add a few old-school armour pieces + variants (e.g. glass armour)
     as normal clothing options. (b) For player characters, a game must equip and
@@ -26,9 +26,9 @@ Character Creator
     (owner, 2026-12-16): a game where you can't equip items and see them on the
     character has a big flaw. NEXT after the faces: a plan first, for the owner's
     approval, then build.
-3. **Japanese mannerism moves**: humbler bows, kneeling bow, dogeza, shrine
+3. ✅ DONE (2026-12-17) **Japanese mannerism moves**: humbler bows, kneeling bow, dogeza, shrine
    clapping, prayer hands, nodding (owner, 2026-12-11; never built).
-3a. **Clothing physics for every move** (owner, 2026-12-17: "we need to make sure all the
+3a. 🔧 IN PROGRESS (cloth bones in every export; now fixing legs through skirts in kicks/jumps/sits, kneeling flare, export size) **Clothing physics for every move** (owner, 2026-12-17: "we need to make sure all the
    clothing looks good doing this... if someone was trying to make a more modern game with
    this they would run into way more problems"): long and loose clothes (coats, skirts, baggy
    trousers, capes...) get hidden cloth bones and a simple physics pass that keeps the cloth
@@ -41,16 +41,16 @@ Character Creator
    with foot collision, hide the hem 'shade' underside, no gap beside a lifted thigh, seated cloth on
    the cabin floor; all baked into the export (morph targets per move or cloth bones). Big job: warn the cost first.
    Start after the climbing/ledge moves are finished.
-4. **Icons for worn things**: inventory icons for hats, clothes and jewellery
+4. ✅ DONE (2026-12-19) **Icons for worn things**: inventory icons for hats, clothes and jewellery
    (icons exist only for weapons and items).
 5. **Colour variants in the export**: one character or monster, several
    colour/texture sets in the file (for enemy and NPC variants).
 
 Outdoor Creator
-6. **Make outdoor areas look good**: one sample area (terrain, nature, paths),
+6. 🔧 IN PROGRESS (fences on hills, brush and terrain fixes done; photo-texture look in; gradient sky next; owner: needs roads, sidewalks, buildings first) **Make outdoor areas look good**: one sample area (terrain, nature, paths),
    fixed until the owner approves it. Known: fences/doors ignore terrain height,
    the brush rebuilds on the main thread, Classic draws terrain unsorted.
-7. **Roads and streets**: roads, kerbs, pavements, crossings from our asphalt
+7. ⏭ NEXT (after the sky) **Roads and streets**: roads, kerbs, pavements, crossings from our asphalt
    textures redrawn in our style.
 8. **Water**: rivers, lakes and shore on the terrain (only a pond object exists).
 9. **Building exteriors**: houses, shops, apartment blocks from outside, with
@@ -79,7 +79,7 @@ Monster Creator
 17. **Boss monsters**: big enemies sized for a battle setting.
 
 Effects
-18. **Field effects**: rain, snow, save-point glow, treasure sparkle, exit
+18. ✅ DONE (2026-12-19) **Field effects**: rain, snow, save-point glow, treasure sparkle, exit
     markers (2D + voxel, like the battle effects).
 
 ## Questions for the owner (not steps until the owner says)

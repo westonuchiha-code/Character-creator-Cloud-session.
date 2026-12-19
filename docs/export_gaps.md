@@ -16,6 +16,35 @@ Sizes: **small** (a day or less, one file or two), **medium** (a few days,
 several files, new tests), **big** (a new system, or a large change to the
 export format).
 
+## Where it stands (2026-12-19)
+
+**Done:** gaps 1 to 14 (clips, knee bends, cloth bones, cars, seating, gear,
+Clip Studio, faces, moving worn parts, shirt flap, all loadouts and hands, room
+states, riding moves) and most of gap 15. Known bugs fixed: car engine bays,
+wear_test lists, mushroom, arcade broken screen, GPU split figures.
+
+**Being fixed now:**
+- Legs clipping through skirts and long coats in kicks, jumps, sits and crouches (cloth agent, top priority).
+- Kneeling flare: coat and skirt sides standing off the floor in seiza/dogeza (cloth agent).
+- Cloth exports are slow and big (long coat 51 s, 23 MB); cutting that down (cloth agent).
+- Potion drinking: wrist angle, stretched arm, bottle not at the mouth, bottle through the hand (owner rejected; redo with a fist grip).
+
+**Still open:**
+- Wrist balls not in the export (hard kink at bent wrists).
+- Clear plastic/glass look not fully in the character file.
+- Depth bias for glasses and flat hat parts not in the character file.
+- Every colourway in one export (unsure it is wanted).
+- Equip set: skirt and coat pieces still on plain skinning; worn moving parts at rest.
+- Outerwear has no Finish row.
+- Our own .glb reader draws dark materials slightly lit.
+- Two tests time out under load (pass alone).
+- waist_gap crop piece not re-checked.
+- PS1 look: two flat ground layers speckle far off.
+- Worn icons: two rings side-on, claw clip and headband thin, skater shorts knee bits.
+
+**Parked for the owner:** the Gentle (Classic) renderer gets smoothed edges
+under Impeller; both fixes cost more than the problem.
+
 ---
 
 ## Part 1. Gaps, most missed first
@@ -343,6 +372,22 @@ part strengths blink and talk only with the Full option.
 
 ### 10. Moving parts of what is worn are frozen at rest
 
+**Done (2026-12-19).** Each moving part is an unskinned node
+`mover_<name>` on its pivot under its joint, holding its mesh, with
+extras `{mover, joint, pivot, axis, rate, phase, length, slot}`; spin and
+bob keyed in every clip (looping clips: rounded to whole turns); springs
+and hangs are one-joint chains in `swayChains` with the stage's spring as
+numbers (`spring: {frequency, dampingRatio, idleSway, bodyUpright}`; the
+constants shared with the stage in character.dart). Equipment .glbs: the
+same nodes under their pieces, a one-turn loop animation per spin or bob
+(`moversAtRest` is gone). Loose locs are no longer swayed by the hair
+chains (their own chains now). Tests:
+`packages/character_kit/test/mover_export_test.dart` (every base, file
+vs stage under 1 mm); sheet `apps/character_creator/tool/movers_sheet_test.dart`.
+**Left:** the equip set's items keep their moving parts at rest
+(equip_pieces.dart builds them); springs and hangs are not baked into
+clips (a game's physics swings them, as the swaying bones).
+
 - **What it is.** Movers (`FacetMover`): a propeller cap spins, things bob,
   antennae and dangling earrings spring and hang after the head
   (`MoverKind.spin`, `bob`, `spring`, `hang`), every frame on the stage
@@ -393,6 +438,25 @@ down between the thighs (docs/cloth_design.md, weak spots).
 - **Size.** Small.
 
 ### 12. Only the character's own loadout is exported, and the hand is fixed
+
+**Done (2026-12-19).** Hands: `mesh_body` has none; each shape (open,
+fist, claw) is `mesh_hand_<L|R>_<shape>`, skinned to the hand and fore
+arm; the own ones on skin 0, the rest hidden (`KHR_node_visibility`) and
+on a second skin `<name>_hiddenHands` whose hand and fore arm joints are
+scale-0 nodes at the wrist, so plain viewers show only the own hands;
+extras `hands` says how to switch (visibility + skin). No new skin
+joints. Each clip's extras `hands` ({L, R}; a fist where it holds a prop:
+drinkPotion R fist) and `carry` (gear by attach node). The stage switches
+the same shapes with no rebuild: `FacetCharacter.setHandShape(side,
+shape)`. Loadouts: the Save menu's "All loadouts in .glb"
+(`glbAllLoadouts`) writes every other loadout's `<id>@<loadout>` clips,
+the vape spells as `<id>@vape`, posed on the bare figure, listed in
+`clipSet.allLoadouts`. Tests: `packages/character_kit/test/hand_export_test.dart`,
+`apps/character_creator/test/glb_hands_loadouts_test.dart`.
+**Left:** the wave hand (`HandShape.wave`) is not in the file (no move
+uses it on the stage); the equip set's bare body keeps its open hands in
+its `hand` zones and its own loadout's clips; a game that hides the gear
+for a stowed clip keeps the clip's named hands (the stage keeps the fist).
 
 - **What it is.** The stage plays a character with whatever it carries
   (change the gear, the moves change). An export bakes one loadout: the
