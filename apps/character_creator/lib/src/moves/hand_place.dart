@@ -40,14 +40,14 @@ import 'moves_emotion.dart'
 import 'moves_manners.dart'
     show floorHands, foldedHands, foreheadDown, palmHands, thighHands;
 import 'moves_vape.dart' show wandAtLips;
-import 'potion_prop.dart' show potionMouth;
+import 'potion_prop.dart' show potionAxis, potionBody, potionHand, potionMouth;
 
 /// The moves whose right hand holds a mic to the mouth.
 const _micMoves = {'rapMic', 'victoryMic'};
 
 /// The moves whose right hand holds a bottle to the lips, and when
 /// (seconds; blended in and out as a vape draw is): its mouth at the
-/// lips, brought in from the side ([_drinkApproach]).
+/// lips, held in the fist and tipped up ([_drink]).
 const _drinkMoves = {'drinkPotion': (from: 0.55, to: 1.6)};
 
 ({double from, double to})? _atLips(String id) =>
@@ -88,14 +88,6 @@ Set<String> placedHands(String id) =>
           _gripMoves.contains(id)
     ? const {'handL', 'handR'}
     : const {};
-
-/// The way a bottle comes to the lips (by the hips; +x the figure's left,
-/// +y up, +z ahead): in from the side and a little ahead, about level
-/// while the move tips the head back to drink. A fist is about as tall as
-/// the space from the mouth to the eyes, so a bottle raised above the
-/// mouth puts it over the eye: this keeps the fist out by the cheek, below
-/// the eye, and the face clear (tool/potion_sheet_test.dart, every base).
-final _drinkApproach = Vector3(1, 0.2, -0.5);
 
 /// From the lips to the middle of the fist that holds the mic (metres).
 const _lipsToGrip = 0.085;
@@ -569,16 +561,11 @@ void placeHands(
       return 1;
     }
 
-    _mic(
-      root,
-      joints,
-      clip,
-      count,
-      toRest,
-      wand: !_drinkMoves.containsKey(id),
-      drink: _drinkMoves.containsKey(id),
-      weight: weight,
-    );
+    if (_drinkMoves.containsKey(id)) {
+      _drink(root, joints, clip, count, toRest, weight);
+    } else {
+      _mic(root, joints, clip, count, toRest, wand: true, weight: weight);
+    }
   } else {
     _mic(root, joints, clip, count, toRest);
   }
@@ -589,9 +576,8 @@ void placeHands(
 }
 
 /// The right fist to the lips: a mic (its head at them), or with [wand]
-/// a vape wand's mouthpiece end, or with [drink] a potion bottle's mouth
-/// (potion_prop.dart), in the keys [weight] gives (0: as keyed, 1: placed;
-/// by the key's time; none: every key placed).
+/// a vape wand's mouthpiece end, in the keys [weight] gives (0: as keyed,
+/// 1: placed; by the key's time; none: every key placed).
 void _mic(
   Node root,
   Map<String, Node> joints,
@@ -599,7 +585,6 @@ void _mic(
   int count,
   void Function() toRest, {
   bool wand = false,
-  bool drink = false,
   double Function(double t)? weight,
 }) {
   final head = joints['head'];
@@ -630,8 +615,6 @@ void _mic(
   // (read in the hand's frame, turned as the hand hangs at rest)
   final inHand = _heldWand(arm.hand);
   final hang = arm.rh.asRotationMatrix();
-  // (A bottle: its own mouth on its neck's line, potion_prop.dart; the
-  // bottle need not be in the hand yet.)
   final held = !wand || inHand == null
       ? null
       : (
@@ -648,9 +631,7 @@ void _mic(
       ? held.axis
       : (mic * (1 - big) + held.axis * big).normalized();
   // (the mouthpiece's end, from the hand joint, before the fist is turned)
-  final tip = drink
-      ? grip + mic * (potionMouth * size)
-      : held == null
+  final tip = held == null
       ? grip + mic * (_lipsToWand * size)
       : big <= 0
       ? held.tip
@@ -664,11 +645,7 @@ void _mic(
   // The way the mouthpiece (or the mic) comes to the lips, by the hips
   // (+x the figure's left, +y up, +z ahead): a wand from lower down and
   // further out to the side.
-  var approach = drink
-      ? _drinkApproach.clone()
-      : wand
-      ? Vector3(0.6, 0.5, -1)
-      : Vector3(0.3, 0.2, -1);
+  var approach = wand ? Vector3(0.6, 0.5, -1) : Vector3(0.3, 0.2, -1);
 
   (Quaternion, Quaternion, Quaternion, double) solve(
     Map<String, Matrix4> w,
@@ -691,15 +668,15 @@ void _mic(
     // (a wand comes up the same way whatever the head and the chest do:
     // by the hips)
     final hips = joints['hips'];
-    final by = (wand || drink) && hips != null ? _turn(w[hips.name]!) : hr;
+    final by = wand && hips != null ? _turn(w[hips.name]!) : hr;
     Vector3 dir(double x, double y, double z) =>
         by.asRotationMatrix().transformed(Vector3(x, y, z)).normalized();
     // (a wand comes up from lower down and further out to the side)
     final a = dir(approach.x, approach.y, approach.z);
     final r = Quaternion.axisAngle(a, roll) * _arc(axis, a);
     final turned = r.asRotationMatrix();
-    if (wand || drink) {
-      // The mouthpiece's end (a bottle's mouth) at the lips ([away] short of them, back along
+    if (wand) {
+      // The mouthpiece's end at the lips ([away] short of them, back along
       // the way it came; further back when the head leans out of the
       // arm's reach, as it does blowing the cloud).
       final lipsW = hw.transformed3(lips.clone());
@@ -2740,3 +2717,384 @@ void _foldTucked(
     }
   }
 }
+
+/// Where the fist closes round its grip on the hand [hand] of the figure
+/// under [root] (`fistGrip`: the middle of what a fist holds), from the
+/// hand joint, in the world's axes as the figure stands at rest ([rest]).
+/// Read off the hand's own skin (its width, its length, and whether it is
+/// built open or closed), as fistGrip works it out from the hand's sizes.
+/// With it, the hand's width (`FacetSpec.handW`). Null when the hand has
+/// too little skin to read.
+({Vector3 grip, double handW})? fistGripOf(
+  Node root,
+  Node hand,
+  Map<String, Matrix4> rest,
+) {
+  final wrist = rest[hand.name]!.getTranslation();
+  final skin = _skinOf(root, hand);
+  if (skin.length < 8) return null;
+  var lowY = wrist.y, minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
+  for (final p in skin) {
+    lowY = math.min(lowY, p.y);
+    minX = math.min(minX, p.x);
+    maxX = math.max(maxX, p.x);
+    minZ = math.min(minZ, p.z);
+    maxZ = math.max(maxZ, p.z);
+  }
+  // (body.dart's buildHand: the widest level is 1.08 of the hand's width
+  // across, front to back, open or closed; a fist is twice as thick, and
+  // 0.86 of the hand's length long)
+  final handW = (maxZ - minZ) / 1.08;
+  final fist = (maxX - minX) / handW > 0.75;
+  final handLen = (wrist.y - lowY) / (fist ? 0.86 : 1.0);
+  final th = handW * 0.24;
+  // (in from the wrist's middle towards the body by th, as fistGrip is)
+  final inward = wrist.x > 0 ? -th : th;
+  return (grip: Vector3(inward, -handLen * 0.56, 0.003), handW: handW);
+}
+
+/// How many of the sip's keys the drinking arm is chosen by.
+const _drinkSamples = 12;
+
+/// The right fist brings a bottle (potion_prop.dart) to the lips: its lip
+/// on them, held in the fist round its body (the bottle along the fist's
+/// grip, `fistGrip`, as a sword's grip is seated), tipped up to drink as
+/// the move tips the head back. The way it comes to the mouth, the turn
+/// of the fist round it and where the elbow goes are chosen once for the
+/// figure, from the sip's keys: the wrist bent as little as can be, the
+/// elbow bent (not reaching out straight, not folded shut), raised and
+/// out to the side as a person drinking from a bottle holds it, the fist
+/// and the bottle clear of the face. [weight] as for [_mic].
+void _drink(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  int count,
+  void Function() toRest,
+  double Function(double t) weight,
+) {
+  final head = joints['head'], hips = joints['hips'];
+  final arm = _Arm.of('R', joints, clip);
+  if (head == null || hips == null || arm == null) return;
+  toRest();
+  final rest = _worlds(root);
+  arm.measure(rest);
+  final size = arm.l2 / 0.235;
+  final lips = mouthInHead(root, joints, toRest)!;
+  final fist = fistGripOf(root, arm.hand, rest);
+  final grip = fist?.grip ?? Vector3(0.026 * size, -0.098 * size, 0.003);
+  // (the bottle is sized by the hand that holds it; its mouth from the
+  // hand joint, the hand hanging at rest)
+  final handW = fist?.handW ?? potionHand * size;
+  final bottle = handW / potionHand;
+  final tip = grip + potionAxis * (potionMouth * bottle);
+  // The head's skin in its own frame (to keep the fist off the face).
+  final hr = rest[head.name]!;
+  final toHead = Matrix4.inverted(hr);
+  final face = [
+    for (final p in _skinOf(root, head, only: 'head')) toHead.transformed3(p),
+  ];
+  final reach = arm.l1 + arm.l2;
+  // (half the head's width: where the eyes are, across it)
+  var faceHalf = 0.08 * size;
+  if (face.isNotEmpty) {
+    faceHalf = face.map((p) => p.x.abs()).reduce(math.max);
+  }
+  // (the right eye, about: half the head's half width up from the lips,
+  // two fifths of it out to the right)
+  final eye = lips + Vector3(-0.4 * faceHalf, 0.5 * faceHalf, 0);
+
+  // The sip tips the head back: how far, at a pose (0 as it starts, 1
+  // tipped back the most), to go from the way it is held as the bottle
+  // comes to the lips to the way it is held tipped up.
+  double lookUp(Map<String, Matrix4> w) => math.asin(
+    _rot(_turn(w[head.name]!), Vector3(0, 0, 1)).y.clamp(-1.0, 1.0),
+  );
+  final full = [
+    for (var i = 0; i < count; i++)
+      if (weight(arm.cu.times[i]) >= 1) i,
+  ];
+  if (full.isEmpty) return;
+  var lo = double.infinity, hi = -double.infinity;
+  for (final i in full) {
+    clip.apply(arm.cu.times[i]);
+    final a = lookUp(_worlds(root));
+    lo = math.min(lo, a);
+    hi = math.max(hi, a);
+  }
+  double tipOf(Map<String, Matrix4> w) =>
+      hi - lo < 0.05 ? 1.0 : ((lookUp(w) - lo) / (hi - lo)).clamp(0.0, 1.0);
+  // A few of the sip's keys to choose by.
+  final picks = <int>{
+    for (var n = 0; n < _drinkSamples; n++)
+      full[(n * (full.length - 1) / (_drinkSamples - 1)).round()],
+  };
+  final samples = <(Map<String, Matrix4>, double)>[];
+  for (final i in picks) {
+    clip.apply(arm.cu.times[i]);
+    final w = _worlds(root);
+    samples.add((w, tipOf(w)));
+  }
+
+  // One way of holding it: [out] the way from the lips out along the
+  // bottle (the head's frame: +x its left, +y up, +z ahead), [roll] the
+  // fist's turn round the bottle, [pole] where the elbow goes (the hips'
+  // frame). Solved in pose [w]: the arm's turns, the hand's place, the
+  // elbow's.
+  ({
+    (Quaternion, Quaternion, Quaternion, double) got,
+    Vector3 hand,
+    Vector3 elbow,
+    Vector3 shoulder,
+    Vector3 along,
+    double wrist,
+  })
+  place(Map<String, Matrix4> w, Vector3 out, double roll, Vector3 pole) {
+    final hw = w[head.name]!;
+    final hq = _turn(hw), pq = _turn(w[hips.name]!);
+    // (the bottle runs from its bottom to its mouth: back along [out])
+    final along = -_rot(hq, out.normalized());
+    final r = Quaternion.axisAngle(along, roll) * _arc(potionAxis, along);
+    final lipsW = hw.transformed3(lips.clone());
+    final hand = lipsW - _rot(r, tip.clone());
+    final poleW = _rot(pq, pole.clone());
+    final got = arm.solve(w, hand, poleW, r);
+    // (where the solve puts the elbow, as _Arm.solve works it out)
+    final shoulder = w[arm.upper.name]!.getTranslation();
+    var to = hand - shoulder;
+    final d = math.min(to.length, reach * 0.985);
+    to = to.normalized() * d;
+    final x = (d * d + arm.l1 * arm.l1 - arm.l2 * arm.l2) / (2 * d);
+    final high = math.sqrt(math.max(0, arm.l1 * arm.l1 - x * x));
+    final ax = to / d;
+    var o = poleW - ax * poleW.dot(ax);
+    if (o.length2 < 1e-8) o = Vector3(0, -1, 0);
+    o.normalize();
+    final elbow = shoulder + ax * x + o * high;
+    // (how far the wrist bends: the hand's length off the fore arm's line;
+    // read through the turn's matrix, as the arm is posed)
+    final wrist = math.acos(
+      (hand - elbow)
+          .normalized()
+          .dot(_rot(r, Vector3(0, -1, 0)))
+          .clamp(-1.0, 1.0),
+    );
+    return (
+      got: got,
+      hand: hand,
+      elbow: elbow,
+      shoulder: shoulder,
+      along: along,
+      wrist: wrist,
+    );
+  }
+
+  const deg = 180 / math.pi;
+  // How badly a way of holding it reads in pose [w] (0: as wanted).
+  double cost(
+    Map<String, Matrix4> w,
+    double tip,
+    Vector3 out,
+    double roll,
+    Vector3 pole,
+  ) {
+    final p = place(w, out, roll, pole);
+    final pq = _turn(w[hips.name]!);
+    final down = _rot(pq, Vector3(0, -1, 0));
+    final right = _rot(pq, Vector3(-1, 0, 0));
+    final up = -down;
+    var c = 0.0;
+    // (What must hold costs a lot, what looks better a little.)
+    // Reached without stretching: the elbow bent 62 to 125 degrees (180:
+    // straight), best near 85.
+    final s = p.shoulder, e = p.elbow, h = p.hand;
+    final far = (h - s).length / reach;
+    if (far > 0.92) c += 300 * (far - 0.92);
+    final elbow =
+        math.acos(
+          (s - e).normalized().dot((h - e).normalized()).clamp(-1.0, 1.0),
+        ) *
+        deg;
+    c += 0.03 * (elbow - 85).abs();
+    if (elbow > 125) c += 3 * (elbow - 125);
+    if (elbow < 62) c += 3 * (62 - elbow);
+    // The upper arm raised and out to the side.
+    final ua = (e - s).normalized();
+    final raised = math.acos(ua.dot(down).clamp(-1.0, 1.0)) * deg;
+    if (raised < 50) c += 3 * (50 - raised);
+    if (raised > 90) c += raised - 90;
+    // (out: seen from above, the elbow's way from the shoulder turned
+    // from straight ahead to the side; a raised arm counts as out)
+    final flat = ua - down * ua.dot(down);
+    final side = flat.length < 1e-6 ? 0.0 : flat.normalized().dot(right);
+    if (side < 0.25) c += 400 * (0.25 - side);
+    // The wrist bent as little as can be (none above 32 degrees).
+    final wrist = p.wrist * deg;
+    c += 0.1 * wrist;
+    if (wrist > 32) c += 3 * (wrist - 32);
+    // Tipped up to drink, its bottom above its mouth: a little as it comes
+    // to the lips, well up with the head tipped back.
+    final tilt = math.asin((-p.along.dot(up)).clamp(-1.0, 1.0)) * deg;
+    final least = 5 + 20 * tip;
+    if (tilt < least) c += 3 * (least - tilt);
+    if (tilt < least + 15) c += 0.1 * (least + 15 - tilt);
+    // Into the mouth from in front, not lying along the cheek: within 45
+    // degrees of straight in.
+    final back = _rot(_turn(w[head.name]!), Vector3(0, 0, -1));
+    final into = math.acos(p.along.dot(back).clamp(-1.0, 1.0)) * deg;
+    if (into > 45) c += 8 * (into - 45);
+    // The fist and the bottle's bottom off the face.
+    final inHead = Matrix4.inverted(w[head.name]!);
+    final turn =
+        Quaternion.axisAngle(p.along, roll) * _arc(potionAxis, p.along);
+    final fist = inHead.transformed3(h + _rot(turn, grip.clone()));
+    final bottom = inHead.transformed3(
+      h + _rot(turn, grip + potionAxis * (potionBody.$1 * bottle)),
+    );
+    // (and off the eye, the face seen from ahead: the fist, about as wide
+    // as the hand, clear of the right eye with a little room)
+    final fwd = _rot(pq, Vector3(0, 0, 1));
+    final eyeW = w[head.name]!.transformed3(eye.clone());
+    final fistW = h + _rot(turn, grip.clone());
+    var across = fistW - eyeW;
+    across -= fwd * across.dot(fwd);
+    final cover = 0.5 * handW + 0.02 * size - across.length;
+    if (cover > 0) c += 300 * cover / size;
+    for (final q in face) {
+      final f = 0.065 * size - (q - fist).length;
+      if (f > 0) c += 300 * f / size;
+      final b = 0.03 * size - (q - bottom).length;
+      if (b > 0) c += 300 * b / size;
+    }
+    return c;
+  }
+
+  // The ways tried: out from the lips ahead, some to the figure's right
+  // and up or down; the elbow out to the right, at heights and ahead or
+  // back; every turn of the fist round the bottle. One way for the bottle
+  // coming to the lips, one for it tipped up, and between them as the head
+  // tips back.
+  final outs = [
+    for (var sx = 0; sx <= 8; sx++)
+      for (var sy = -4; sy <= 3; sy++) Vector3(-sx * 0.25, sy * 0.2, 1),
+  ];
+  final poles = [
+    for (final py in [-0.8, -0.4, 0.0, 0.4, 0.8])
+      for (final pz in [-0.4, 0.0, 0.4, 0.8, 1.2]) Vector3(-1, py, pz),
+  ];
+  const rolls = 24;
+  _Hold search(List<(Map<String, Matrix4>, double)> keys, {_Hold? from}) {
+    // (the middle key first: the best turn there for each way, then each
+    // way scored on all the keys; going on [from] another way, on every
+    // sample key, on the way between them)
+    final mid = keys[keys.length ~/ 2].$1;
+    var best = double.infinity;
+    var hold = (out: outs.first, roll: 0.0, pole: poles.first);
+    for (final o in outs) {
+      for (final pl in poles) {
+        var r0 = 0.0, w0 = double.infinity;
+        for (var k = 0; k < rolls; k++) {
+          final r = k * 2 * math.pi / rolls;
+          final wb = place(mid, o, r, pl).wrist;
+          if (wb < w0) {
+            w0 = wb;
+            r0 = r;
+          }
+        }
+        var c = 0.0;
+        final way = (out: o, roll: r0, pole: pl);
+        for (final (w, t) in from == null ? keys : samples) {
+          final h = from == null ? way : _between(from, way, t);
+          c += cost(w, t, h.out, h.roll, h.pole);
+        }
+        if (c < best) {
+          best = c;
+          hold = way;
+        }
+      }
+    }
+    return hold;
+  }
+
+  final low = [
+    for (final s in samples)
+      if (s.$2 < 0.35) s,
+  ];
+  final high = [
+    for (final s in samples)
+      if (s.$2 > 0.65) s,
+  ];
+  var start = search(low.isEmpty ? high : low);
+  var end = search(high.isEmpty ? low : high, from: start);
+  double total(_Hold a, _Hold b) {
+    var c = 0.0;
+    for (final (w, t) in samples) {
+      final h = _between(a, b, t);
+      c += cost(w, t, h.out, h.roll, h.pole);
+    }
+    return c;
+  }
+
+  // (and the turns fine-tuned together, on every sample key)
+  var best = total(start, end);
+  final (s0, e0) = (start, end);
+  for (var j = -6; j <= 6; j++) {
+    for (var k = -6; k <= 6; k++) {
+      final a = (out: s0.out, roll: s0.roll + j * math.pi / 72, pole: s0.pole);
+      final b = (out: e0.out, roll: e0.roll + k * math.pi / 72, pole: e0.pole);
+      final c = total(a, b);
+      if (c < best) {
+        best = c;
+        start = a;
+        end = b;
+      }
+    }
+  }
+
+  // Every key: placed (blended in and out as [weight] says).
+  final keyed = [
+    for (final c in [arm.cu, arm.cl, arm.ch]) Float32List.fromList(c.values),
+  ];
+  for (var i = 0; i < count; i++) {
+    final u = weight(arm.cu.times[i]);
+    if (u <= 0) continue;
+    clip.apply(arm.cu.times[i]);
+    final w = _worlds(root);
+    final h = _between(start, end, tipOf(w));
+    arm.put(i, w, place(w, h.out, h.roll, h.pole).got);
+    if (u >= 1) continue;
+    for (final (n, c) in [arm.cu, arm.cl, arm.ch].indexed) {
+      final k = keyed[n], v = c.values, o = i * 4;
+      var dot = 0.0;
+      for (var e = 0; e < 4; e++) {
+        dot += k[o + e] * v[o + e];
+      }
+      final s = dot < 0 ? -u : u;
+      final q = Quaternion(
+        k[o] * (1 - u) + v[o] * s,
+        k[o + 1] * (1 - u) + v[o + 1] * s,
+        k[o + 2] * (1 - u) + v[o + 2] * s,
+        k[o + 3] * (1 - u) + v[o + 3] * s,
+      )..normalize();
+      v.setAll(o, [q.x, q.y, q.z, q.w]);
+    }
+  }
+}
+
+/// A way of holding the potion ([_drink]).
+typedef _Hold = ({Vector3 out, double roll, Vector3 pole});
+
+/// [t] of the way from [a] to [b] (the turn round the shorter way).
+_Hold _between(_Hold a, _Hold b, double t) {
+  var d = (b.roll - a.roll) % (2 * math.pi);
+  if (d > math.pi) d -= 2 * math.pi;
+  Vector3 mix(Vector3 x, Vector3 y) => x * (1 - t) + y * t;
+  return (
+    out: mix(a.out, b.out),
+    roll: a.roll + d * t,
+    pole: mix(a.pole, b.pole),
+  );
+}
+
+/// [v] turned by [q] (as the arm's solves turn: its matrix).
+Vector3 _rot(Quaternion q, Vector3 v) => q.asRotationMatrix().transformed(v);

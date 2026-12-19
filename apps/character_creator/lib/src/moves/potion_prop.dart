@@ -1,16 +1,26 @@
 // The potion bottle of the field move `drinkPotion`: a small low-poly
-// bottle (a round-shouldered body full of coloured liquid, a glass neck
-// with a lip, opened to drink), held in the right hand for that move
-// only. It sits in the fist as hand_place.dart holds it to the lips: its
-// grip in the middle of the fist, its neck along the fist's line out past
-// the thumb, the mouth ([potionMouth] from the grip) at the lips while the
-// move drinks, brought in from the side so the fist stays out by the
-// cheek, not over the face. The stage shows it; the exported figure does
-// not carry it: it is written as a prop .glb of its own (held_props.dart,
-// EXPORTS.md "Props"), placed by [potionInHand] as the stage places it.
+// bottle (a round-shouldered body full of coloured liquid, a long glass
+// neck with a lip, opened to drink), held in the right hand for that move
+// only. The hand closes to a fist while it is held ([holdPotion] sets the
+// hand's shape, [dropPotion] puts it back) and the bottle sits in it as a
+// sword's grip does (`fistGrip`, `swordSeat`): the fist round its base,
+// the coloured body, shoulders and neck out past the thumb, the mouth
+// ([potionMouth] from the grip) on the lips while hand_place.dart tips it
+// up to drink. The stage shows it; the exported figure does not carry it:
+// it is written as a prop .glb of its own (held_props.dart, EXPORTS.md
+// "Props"), placed at the hand's `grip_R` / `grip_L` by [potionInHand]
+// as the stage places it.
 import 'dart:math' as math;
 
-import 'package:character_kit/facet.dart' show FacetCharacter, FacetSpec;
+import 'package:character_kit/facet.dart'
+    show
+        FacetCharacter,
+        FacetSpec,
+        HandShape,
+        facetSortGroup,
+        swordGripOffset,
+        swordSeat,
+        weaponSortSlack;
 import 'package:engine3d/engine3d.dart';
 
 /// The moves that hold the potion bottle in the right hand.
@@ -24,9 +34,23 @@ const potionLeftMoves = {'useItem'};
 /// the glass of the neck.
 const potionLiquid = 0xFFD43C6A, potionGlass = 0xFFCFE4EC;
 
-/// From the grip (the middle of the fist) along the neck to the bottle's
-/// mouth, metres at Juno's size: what hand_place.dart puts at the lips.
-const potionMouth = 0.103;
+/// From the grip (the middle of the fist, `fistGrip`) along the bottle
+/// to its mouth, metres for a hand [potionHand] wide: what hand_place.dart
+/// puts on the lips.
+const potionMouth = 0.188;
+
+/// The part of the bottle the fist may close round (from the grip along
+/// the bottle, metres as [potionMouth]): its body, not its neck.
+const potionBody = (-0.056, 0.1);
+
+/// The hand width the bottle is made for (Juno's, `FacetSpec.handW`): it
+/// is sized by the hand that holds it, so the fist closes round its base
+/// and its coloured body shows past the thumb on every figure.
+const potionHand = 0.11;
+
+/// How big the bottle is in [s]'s hand (its hand's width against
+/// [potionHand]).
+double potionScale(FacetSpec s) => s.handW / potionHand;
 
 /// A round lathed shape along +y: [profile] is (height, radius) from the
 /// bottom up, [sides] round; capped at both ends.
@@ -74,59 +98,72 @@ Mesh _lathe(List<(double, double)> profile, {int sides = 8}) {
   return b.build();
 }
 
-/// The bottle (metres, for Juno's hand; the neck up +y from the grip): a
-/// round-shouldered body of liquid about 7 cm tall and 4.5 cm across,
-/// mostly inside the fist, and a long glass neck with a lip out past the
-/// thumb (the long neck keeps the fist off the face), the mouth at
-/// [potionMouth].
+/// The bottle (metres, for a hand [potionHand] wide; the neck up +y from
+/// the grip): held by its base, the fist closed round its bottom (just in
+/// past the little finger), its body of coloured liquid 15 cm long and
+/// 5.4 cm across running out past the thumb, its shoulders and a glass
+/// neck with a lip to the mouth at [potionMouth].
 Node potionBottle() {
   Node part(String name, Mesh mesh, int color) => Node(
     name: name,
     mesh: mesh,
     material: Surface(color: color, name: name),
-    // (Held in the fist: it must not sink into the hand in the sort.)
-    depthBias: 0.02,
+    // (Sorted truly with the figure that holds it, as a sword is, with no
+    // depth bias: the fist hides what is inside it; a bias drew the
+    // bottle through the fingers.)
+    sortGroup: facetSortGroup,
+    sortSlack: weaponSortSlack,
   );
   return Node(name: 'potion')
     ..children.addAll([
       part(
         'potion liquid',
         _lathe(const [
-          (-0.02, 0.0),
-          (-0.019, 0.016),
-          (-0.014, 0.022),
-          (0.036, 0.022),
-          (0.045, 0.018),
-          (0.052, 0.01),
+          (-0.056, 0.0),
+          (-0.055, 0.022),
+          (-0.05, 0.027),
+          (0.1, 0.027),
+          (0.118, 0.021),
+          (0.13, 0.01),
         ], sides: 10),
         potionLiquid,
       ),
       part(
         'potion glass',
         _lathe(const [
-          (0.05, 0.0085),
-          (0.094, 0.0075),
-          (0.097, 0.0105),
-          (potionMouth, 0.0105),
-          (potionMouth, 0.007),
+          (0.127, 0.0095),
+          (0.178, 0.0085),
+          (0.181, 0.0125),
+          (potionMouth, 0.0125),
+          (potionMouth, 0.008),
         ], sides: 8),
         potionGlass,
       ),
     ]);
 }
 
-/// How big [s]'s hand is against Juno's (by the fore arm, as
-/// hand_place.dart sizes the hand at the lips).
-double _size(FacetSpec s) => s.foreArm / 0.235;
+/// The way the bottle runs in the fist (from its bottom to its mouth; the
+/// hand hanging at rest): along the grip the fist closes round, as a
+/// sword's grip is seated ([swordSeat]), the neck out past the thumb.
+final potionAxis = Vector3(0, -math.sin(swordSeat), math.cos(swordSeat));
 
-/// Puts [bottle] in [c]'s right hand (or the [left]): its middle on the
-/// grip the hand takes a bottle by (hand_place.dart's mic grip), its neck
-/// along the mic's line (forward and a little up through the fist, the
-/// figure at rest), so the mouth comes to the lips while the move drinks.
-/// (The grip is in the fist's middle, so either hand holds it alike.)
+/// The hand each character showed before a bottle closed it into a fist
+/// (its side and shape), to give it back when the bottle goes.
+final _handBefore = Expando<(String, HandShape)>();
+
+/// Puts [bottle] in [c]'s right hand (or the [left]), the hand closed into
+/// a fist round it (`FacetCharacter.setHandShape`; given back by
+/// [dropPotion]): its base on the grip the fist closes round
+/// (`fistGrip`, as a sword's), along that grip, so the mouth comes to the
+/// lips while the move drinks.
 void holdPotion(FacetCharacter c, Node bottle, {bool left = false}) {
   dropPotion(c, bottle);
-  final h = potionInHand(c.model.spec);
+  final side = left ? 'L' : 'R';
+  final was = c.handShape(side);
+  if (was != HandShape.fist && c.setHandShape(side, HandShape.fist)) {
+    _handBefore[c] = (side, was);
+  }
+  final h = potionInHand(c.model.spec, left: left);
   bottle
     ..position = h.position
     ..rotation = h.rotation
@@ -134,24 +171,27 @@ void holdPotion(FacetCharacter c, Node bottle, {bool left = false}) {
   c.joints[left ? 'handL' : 'handR']!.children.add(bottle);
 }
 
-/// Where the bottle sits on [s]'s `handR` joint (bind pose, metres): its
-/// origin, its turn and its size (as [holdPotion] puts it there).
+/// Where the bottle sits on [s]'s `handR` joint (or `handL`; bind pose,
+/// metres): its origin (the fist's grip), its turn and its size (as
+/// [holdPotion] puts it there).
 ({Vector3 position, Quaternion rotation, double scale}) potionInHand(
-  FacetSpec s,
-) {
-  final k = _size(s);
-  final axis = Vector3(0, 0.15, 1).normalized();
-  return (
-    position: Vector3(0, -0.085 * k, 0.02 * k),
-    rotation: _arc(Vector3(0, 1, 0), axis),
-    scale: k,
-  );
-}
+  FacetSpec s, {
+  bool left = false,
+}) => (
+  position: swordGripOffset(s, left: left),
+  rotation: _arc(Vector3(0, 1, 0), potionAxis),
+  scale: potionScale(s),
+);
 
-/// Takes [bottle] out of [c]'s hands (if it is there).
+/// Takes [bottle] out of [c]'s hands (if it is there), giving back the
+/// hand it closed.
 void dropPotion(FacetCharacter c, Node bottle) {
   c.joints['handR']?.children.remove(bottle);
   c.joints['handL']?.children.remove(bottle);
+  if (_handBefore[c] case (final side, final shape)) {
+    c.setHandShape(side, shape);
+    _handBefore[c] = null;
+  }
 }
 
 Quaternion _arc(Vector3 from, Vector3 to) {

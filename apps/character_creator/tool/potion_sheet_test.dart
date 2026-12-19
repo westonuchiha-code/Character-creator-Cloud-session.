@@ -15,6 +15,7 @@ import 'package:character_creator/src/moves/potion_prop.dart';
 import 'package:character_creator/src/moves/rig.dart';
 import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../test/equip_fit_common.dart' show equipBases;
@@ -45,12 +46,12 @@ Future<ui.Image> _shoot(CharacterDesign d, double t, double yaw) async {
   // Framed on the lips, the same size on every base (a child's head is
   // as big as an adult's, so a span by height cut it off).
   final target = head!.transformed3(lips);
-  const span = 0.42;
+  const span = 0.62;
   const fov = 26.0;
   final cam = Camera(yaw: yaw, pitch: -0.05, fov: fov);
   cam.position =
       target - cam.forward * (span / 2 / math.tan(fov / 2 * math.pi / 180));
-  final img = await Renderer().renderImage(
+  final img = await (_g ?? Renderer()).renderImage(
     scene,
     cam,
     FacetLook.ps1.render.copyWith(fog: false),
@@ -61,10 +62,19 @@ Future<ui.Image> _shoot(CharacterDesign d, double t, double yaw) async {
   return img;
 }
 
+// (the app's own renderer, with its depth buffer; CLASSIC=true: the
+// sorted one, the creator's Gentle setting)
+const _classic = bool.fromEnvironment('CLASSIC');
+GpuRenderer? _g;
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test('potion sheet', () async {
-    final views = [(1.0, 0.0), (1.0, -0.65), (0.7, 0.0)];
+    if (!_classic) {
+      expect(await GpuRenderer.prepare(), isTrue);
+      _g = GpuRenderer();
+    }
+    final views = [(1.0, 0.0), (1.0, 0.65)];
     final rec = ui.PictureRecorder();
     final canvas = ui.Canvas(rec);
     final w = _cell * views.length * 2,

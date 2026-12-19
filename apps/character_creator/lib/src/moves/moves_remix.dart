@@ -1305,9 +1305,9 @@ final _drink = () {
       final up = _rise(t, 0.1, 0.55) * (1 - _rise(t, 1.6, 2.1));
       final tip = _rise(t, 0.5, 0.8) * (1 - _rise(t, 1.35, 1.65));
       return _plus(_take(_idleAt(t), atLips, _armsR, up), {
-        'neck': (-10 * tip, 0, 0),
-        'head': (-22 * tip, 0, 0),
-        'chest': (-4 * tip, 0, 0),
+        'neck': (-12 * tip, 0, 0),
+        'head': (-26 * tip, -16 * tip, 0),
+        'chest': (-5 * tip, 0, 0),
         'upperArmR': (12 * tip, 0, 28 * up),
       });
     },
