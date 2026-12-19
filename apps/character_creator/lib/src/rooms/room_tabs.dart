@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:room_kit/room_kit.dart';
 
 import '../rows.dart';
+import 'room_buildings.dart';
 import 'room_controller.dart';
 import 'room_stage.dart';
 
@@ -16,7 +17,7 @@ import 'room_stage.dart';
 /// Logic: how to start pointing the cursor at link targets ([onPoint])
 /// and to ask for a text ([ask]: a title, the text so far, the longest it
 /// may be). The Item Creator's saved items ([items]) go in hand by
-/// [onHoldItem].
+/// [onHoldItem]; a building's doors lead to [rooms].
 class RoomCtx {
   RoomCtx(
     this.controller, {
@@ -32,12 +33,17 @@ class RoomCtx {
     this.onBattleCameraHere,
     this.ask,
     this.items = const [],
+    this.rooms = const [],
     ValueChanged<Map<String, Object?>>? onHoldItem,
   }) : onHoldOpening = onHoldOpening ?? ((_) {}),
        onHoldItem = onHoldItem ?? ((_) {});
   final RoomController controller;
   final ValueChanged<String> onHold;
   final List<SavedRoomItem> items;
+
+  /// The rooms a building's door can lead to (saved and ready-made
+  /// rooms' names).
+  final List<String> rooms;
   final ValueChanged<Map<String, Object?>> onHoldItem;
   final ValueChanged<String> onHoldOpening;
   final bool inside;
@@ -116,6 +122,13 @@ final roomCategories = <RoomCategory>[
     Icons.chair_outlined,
     'corner',
     _objectRows,
+  ),
+  RoomCategory(
+    'buildings',
+    'Buildings',
+    Icons.location_city,
+    'corner',
+    buildingRows,
   ),
   RoomCategory('place', 'Place', Icons.open_with, 'corner', _placeRows),
   RoomCategory('logic', 'Logic', Icons.lightbulb_outline, 'corner', _logicRows),

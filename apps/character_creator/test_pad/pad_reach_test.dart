@@ -486,6 +486,31 @@ void main() {
         final r = tester.state<RoomHomeState>(find.byType(RoomHome));
         // (A room with lights, lids and doors to switch.)
         if (c.id == 'logic') r.ctl.load(bedroomSample);
+        // (An outdoor area with a building and a wing, its door linked.)
+        if (c.id == 'buildings') {
+          r.ctl.load(
+            const RoomDesign(
+              name: 'Street',
+              width: 60,
+              depth: 40,
+              floor: 'phGrass',
+              outdoor: true,
+            ).copyWith(
+              buildings: [
+                BuildingType.house
+                    .make('h', 10, 10)
+                    .copyWith(
+                      rooms: {'door': 'Hall'},
+                      wings: const [
+                        BuildingWing(
+                          part: AreaBuilding(id: '', x: 0, z: 0, width: 8),
+                        ),
+                      ],
+                    ),
+              ],
+            ),
+          );
+        }
         await tester.pump();
         final d = _Driver(
           tester,

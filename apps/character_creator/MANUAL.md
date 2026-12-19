@@ -873,7 +873,7 @@ Builds rooms, yards and big spaces, fills them with objects, and gives the
 objects logic (a lamp that switches, a door that locks, a chest with things
 inside). A character can walk around in it.
 
-Categories: **Room, Terrain, Openings, Objects, Place, Logic, Battle.**
+Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.**
 
 ### Room
 
@@ -1118,6 +1118,76 @@ big one up to 32.
     Look swaps to two more pages.
 - A note shows how many objects are in the room against the limit: 60 for a
   room up to 12 m square, more for bigger spaces (up to 200).
+
+### Buildings (outdoor areas)
+
+Buildings seen from outside, for towns and outdoor places: houses, shops,
+market stalls, garages, flats, office towers, inns, adobe houses, walled
+forts, dome houses and more, all made from one kit, so any of them can be
+changed into any other. Indoors the page only says to make the space
+outdoors first.
+
+- **Add a building**: a starting type (House, Corner shop, Brick main
+  street shop, Market stall, Garage, Workshop, Corrugated shack, Terraced
+  row, Walk-up flats, City block, Narrow night block, Block with a big
+  screen, Office tower, Round glass tower, Inn, Adobe house, Stacked desert
+  house, Walled fort, Capsule block, House with a dome, Dome complex, Tower and
+  wing, Arch hut, Stacked containers). It stands in the middle of the area
+  and is the one being changed. Up to 48 buildings.
+- **Building**: which one the page changes (with more than one).
+- **Style**: restyles it and its wings at once: **Round futurist** (white
+  render, rounded roofs, band windows), **Desert adobe** (cob, flat roofs,
+  beam ends), **Dense city** (brick or concrete, AC units, fire escapes),
+  **Storybook town** (timber framing, pitched shingle roofs). Change
+  anything afterwards.
+- **Colours**: a colourway for walls, trim, doors and roof (and its
+  wings).
+- **Across** and **Back to front**: where it stands. **Width**, **Depth**
+  (3 m to 40 m), **Floors** (1 to 30) and **Floor height** (2.6 m to
+  4.5 m): from a hut to a long block or a high tower.
+- **Faces**: the side its front faces (put it facing the street).
+- **Form**: Boxy, Rounded ends, Stacked containers, Dome, Half-dome, Cone
+  dome, Arch hut, Round tower, or Walled compound (a wall round the
+  footprint with a gate, corner towers and an open yard: other buildings
+  can stand inside it).
+- **Ground floor**: Shopfront, House front, Lobby, Garage (roll-up door),
+  Market stall (a counter) or Plain (no door). **Upper floors**: Windows,
+  Outside walkways, Balconies, Band windows, Round windows, Glass curtain
+  wall or Plain. **Roof**: flat with a parapet, pitched, shed, rounded
+  edge or rounded overhang; **Roof finish**; **Walls** (brick, render,
+  siding, concrete, tiles, corrugated metal, timber boards, cob, all the
+  owner's photo textures) and the **Wall colour**, **Trim**, **Doors and
+  frames** and **Roof colour**.
+- **Shutter** (a compound's **Gate**): none, open or closed.
+- Extras, each on or off: **Corner towers** (a compound), **Sign board**
+  (a blank picture slot for a game's sign), **Rooftop clutter** (a water
+  tank, AC units; a turret and antenna on round forms), **Awning**,
+  **Arched doors**, **Deck along the front**, **Beam ends**, **Timber
+  framing**, **Air-conditioning units**, **Fire escape** (three floors or
+  more), **Big screen** (a blank picture slot over its front that glows
+  at night), **Side stairs to the walkways**, **Stairs up to the roof**,
+  **Lit band round the roof**.
+- **Terraced houses**: splits its front into 2 to 8 houses side by side,
+  each in its own shade, each standing level on the ground in front of
+  it, so a row steps down a hill.
+- **Windows lit (night)**: most windows glow; about one in four stays
+  dark, the same ones each time, so it looks lived in. The .glb has both
+  looks.
+- **Doors**: each door (a wing's and a terraced house's too) **leads to**
+  one of your saved rooms or a ready-made one. A game loads that room
+  when someone goes in; the .glb marks every door with its room.
+- **Wings** (up to 4): **Add a wing**, then where it **Joins** (left
+  side, right side, back, or on the roof), how far along, and its own
+  size, form, floors, finishes and extras: a dome on a box, a tower beside
+  a wing, joined wings. **Remove wing** takes it off.
+- **Remove building**.
+
+Buildings stand on whatever ground is under them (land, streets, levels
+and ramps), their ground floor at the pavement in front, a plinth down to
+the lowest ground. The land under a building is cut away, and each
+building carries its own ground floor over exactly that cut, so if a game
+hides or swaps a building, the ground is still there. Everything is in
+the exported room .glb (see EXPORTS.md, Buildings).
 
 ### Place
 

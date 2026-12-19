@@ -2118,7 +2118,9 @@ by `packages/room_kit/test/buildings_test.dart` and
 `buildings_range_test.dart` (every type saved, built and in the .glb;
 wings at each side and on the roof for every facing; terraced rows
 stepping down a slope; compounds; screens; the dark scatter; styles;
-every building's cut land covered by its own ground).
+every building's cut land covered by its own ground), and
+`apps/character_creator/test/room_buildings_test.dart` (a door linked to a
+room on the Buildings page carries `room` in the .glb).
 
 ### Battle set-up (version 5)
 

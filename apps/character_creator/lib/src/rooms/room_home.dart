@@ -693,6 +693,10 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
         ),
     ],
     onHoldItem: holdItem,
+    rooms: {
+      for (final r in s.library?.items ?? const <RoomDesign>[]) r.name,
+      for (final r in roomSamples) r.name,
+    }.toList(),
   );
 
   final _itemThumbs = Expando<Future<Uint8List?>>('item picture');

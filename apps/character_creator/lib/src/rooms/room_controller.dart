@@ -26,6 +26,16 @@ class RoomController extends ChangeNotifier {
   bool get canUndo => _undo.isNotEmpty;
   bool get canRedo => _redo.isNotEmpty;
 
+  /// The building being changed on the Buildings page (its id; null or
+  /// gone: the first one).
+  String? building;
+
+  /// Makes [id] the building being changed.
+  void pickBuilding(String id) {
+    building = id;
+    notifyListeners();
+  }
+
   /// What a change could not do, in words (shown once, then cleared).
   String? problem;
 
