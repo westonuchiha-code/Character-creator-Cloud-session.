@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-19: Owner approved the skirt legs fix (28cc651, all 11 bases, "Looks good"); the cloth agent goes on to coats/tassets. The step 9 buildings first sheet (9 buildings) went back to the agent with 6 fixes: marbled plaster, dusk not dimming the scene, too little colour, a smeared band on the brick, a plain dome house, a floating sign outline.
 - 2026-12-19: Owner sent 32 more city/building refs ("More City and building inspiration"): round dome/capsule city, desert adobe towns, dense lit night city. Saved to review/refs/world_city2/ (not in git), passed to the buildings agent (step 9).
 - 2026-12-19: Pushed on the owner's yes: 103 commits 89bcf2d..9a6f3fd (fast-forward, no files over 5 MB, no secrets, no stamps). Settings: git push now asks instead of being denied.
 - 2026-12-19: Owner sent 15 real-world building refs (review/refs/world_buildings, not in git): "These are more real world building references that you could incorporate into the stylization of the things I said before" (ship-shaped wooden house, bus conversion, cob houses, Quonset/arch huts, cone dome, thatched cottage, rounded modular pod, houseboat, stacked shipping containers with portholes, container home). Passed to the buildings agent.
