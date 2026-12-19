@@ -106,6 +106,69 @@ final glassArmourTint = clearTint('glass.clear')!;
 Clear clearLayerLookOf(FacetSpec spec) =>
     (FacetParts.clearOf(spec)?.glass ?? false) ? Clear.glass : clearLayerLook;
 
+/// How much nearer than it is each part counts when drawn (its
+/// `Node.depthBias`), in metres for a head 0.265 m high ([facetBiasScale]
+/// scales it to a character's head): the stage's and the .glb's
+/// (`extras.depthBias` of each mesh node).
+const _partBias = {
+  'body': 0.0,
+  'head': 0.012,
+  'skull': 0.012,
+  'hair': 0.03,
+  'hat': 0.045,
+  // (Chains and the like lie on the clothes.)
+  'acc': 0.02,
+  // (Glasses and masks: over the face, under the hair and hats.)
+  'gear': 0.025,
+  // (What an open jacket covers of the top always loses to the jacket
+  // and its sleeves; the jacket itself sorts with the body.)
+  'under': -0.03,
+  // (A skirt sorts with the legs inside it, a little ahead of the seat
+  // it covers: that lies within a few centimetres of it.)
+  'skirt': 0.025,
+  // (A top's tail hangs over the seat and the thighs: it sorts as a
+  // skirt does, so a lifted thigh shows the cloth over it.)
+  'tail': 0.025,
+  // (Trousers lie over the shoes they come down on: where the two
+  // still meet, cloth shows and not shards of shoe.)
+  'hem': hemBias,
+  'outer': 0.0,
+  // (A see-through jacket is drawn after the top and the arms it is
+  // worn over, a little way inside it; its trim lies on it.)
+  clearLayerPart: 0.02,
+  clearLayerTrimPart: 0.026,
+  // (The shade under a hem fills only what would be background: it
+  // loses to the body, the top under a jacket and the jacket.)
+  'shade': -0.08,
+};
+
+/// The scale of the biases ([_partBias], [wristDepthBias]) for [spec]'s
+/// head.
+double facetBiasScale(FacetSpec spec) => spec.head.height / 0.265;
+
+/// How much nearer than it is [part] of [spec] (a key of
+/// [FacetModel.parts]) counts when drawn, in metres: the stage's
+/// `Node.depthBias`, and the .glb's `extras.depthBias`.
+double facetPartDepthBias(FacetSpec spec, String part) {
+  final slot = part.startsWith('clear:') ? part.substring(6) : null;
+  final b = slot == null
+      ? _partBias[part] ?? 0.0
+      // (Lenses lie in their frames, a hair over them.)
+      : slot == PartSlot.face.name
+      ? _partBias['gear']! + 0.002
+      // (Glass plates lie on the skirt.)
+      : slot == PartSlot.bottom.name
+      ? _partBias['skirt']! + 0.004
+      // (What is worn on the gear page has the gear's bias.)
+      : _partBias[facetClearOnGear(spec, slot) ? 'gear' : 'acc']!;
+  return b * facetBiasScale(spec);
+}
+
+/// The same for moving part [m]: earrings hang under the hair; a hat's
+/// parts stand over it.
+double facetMoverDepthBias(FacetSpec spec, FacetMover m) =>
+    (m.gear ? 0.025 : 0.05) * facetBiasScale(spec);
+
 /// Whether what is worn at see-through slot [slot] is on the gear page
 /// (glasses, earrings; a bottom's glass plates are the body's).
 bool facetClearOnGear(FacetSpec spec, String slot) =>
@@ -819,7 +882,6 @@ Future<FacetCharacter> instantiateFacet(
     (up == null ? root : joints[up]!).add(n);
     joints[name] = n;
   }
-  final k = model.spec.head.height / 0.265;
   // (The painted face is pixel art: crisp in every look.)
   final headSurface = Surface(
     texture: faces[FacetFace.neutral],
@@ -865,39 +927,6 @@ Future<FacetCharacter> instantiateFacet(
       name: 'shade',
     ),
   };
-  const bias = {
-    'body': 0.0,
-    'head': 0.012,
-    'skull': 0.012,
-    'hair': 0.03,
-    'hat': 0.045,
-    // (Chains and the like lie on the clothes.)
-    'acc': 0.02,
-    // (Glasses and masks: over the face, under the hair and hats.)
-    'gear': 0.025,
-    // (What an open jacket covers of the top always loses to the jacket
-    // and its sleeves; the jacket itself sorts with the body.)
-    'under': -0.03,
-    // (A skirt sorts with the legs inside it, a little ahead of the seat
-    // it covers: that lies within a few centimetres of it.)
-    'skirt': 0.025,
-    // (A top's tail hangs over the seat and the thighs: it sorts as a
-    // skirt does, so a lifted thigh shows the cloth over it.)
-    'tail': 0.025,
-    // (Trousers lie over the shoes they come down on: where the two
-    // still meet, cloth shows and not shards of shoe.)
-    'hem': hemBias,
-    'outer': 0.0,
-    // (A see-through jacket is drawn after the top and the arms it is
-    // worn over, a little way inside it; its trim lies on it.)
-    clearLayerPart: 0.02,
-    clearLayerTrimPart: 0.026,
-    // (The shade under a hem fills only what would be background: it
-    // loses to the body, the top under a jacket and the jacket.)
-    'shade': -0.08,
-  };
-  // What is worn at [slot] is on the gear page (its bias is the gear's).
-  bool onGear(String slot) => facetClearOnGear(model.spec, slot);
   // See-through slots: one surface each, in their tint, over their page
   // or plain (facetClearPage); the .glb writes the same.
   final clearSurfaces = <String, Surface>{};
@@ -953,17 +982,7 @@ Future<FacetCharacter> instantiateFacet(
       mesh: mesh,
       sortGroup: facetSortGroup,
       material: clearSurface(clearSlot) ?? surfaces[entry.key],
-      // (Lenses lie in their frames, a hair over them.)
-      depthBias:
-          (clearSlot == null
-              ? bias[entry.key]!
-              : clearSlot == PartSlot.face.name
-              ? bias['gear']! + 0.002
-              // (Glass plates lie on the skirt.)
-              : clearSlot == PartSlot.bottom.name
-              ? bias['skirt']! + 0.004
-              : bias[onGear(clearSlot) ? 'gear' : 'acc']!) *
-          k,
+      depthBias: facetPartDepthBias(model.spec, entry.key),
     )..skin = facetPartSkin(model, entry.key, mesh, cloth, fm);
     if (hand == null || hand.shown) root.add(node);
     if (hand != null) (handNodes[hand.side] ??= {})[hand.shape] = node;
@@ -993,8 +1012,7 @@ Future<FacetCharacter> instantiateFacet(
             mi < model.moverSlots.length ? model.moverSlots[mi] : null,
           ) ??
           surfaces[m.gear ? 'gear' : 'acc'],
-      // (Earrings hang under the hair; a hat's parts stand over it.)
-      depthBias: (m.gear ? 0.025 : 0.05) * k,
+      depthBias: facetMoverDepthBias(model.spec, m),
       position: m.pivot - at[facetJoints[m.joint]]!,
     );
     parent.add(node);
@@ -1015,7 +1033,7 @@ Future<FacetCharacter> instantiateFacet(
         ),
         material: surfaces[w.part] ?? surfaces['body'],
         // (Under the cuff and the sleeve: they sit over it.)
-        depthBias: wristDepthBias * k,
+        depthBias: wristDepthBias * facetBiasScale(model.spec),
         position: at['hand$side']! - at['lowerArm$side']!,
       ),
     );

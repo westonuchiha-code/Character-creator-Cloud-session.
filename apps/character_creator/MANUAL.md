@@ -1707,6 +1707,11 @@ physics can move. With separate equipment, each item's moving parts move
 in its own file (a spinning propeller has its own looping animation).
 Details: EXPORTS.md, "Moving parts", "Hands", "Loadouts".
 
+**Drawing order.** Each part in the `.glb` says how far ahead the Creator
+draws it (glasses over the face, a hat over the hair, a hem over the
+shoe), so a game can keep the same order where two parts lie close
+(EXPORTS.md, "Depth bias").
+
 Character `.glb` and `.png` exports also go to the Asset Locker.
 
 ### Equip set

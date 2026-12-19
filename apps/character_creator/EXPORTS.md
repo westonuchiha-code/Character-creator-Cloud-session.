@@ -221,6 +221,26 @@ every base, bare-armed and in sleeves: the ball in the file corner for
 corner where the stage hangs it, on the fore arm alone, in the part's
 material, and where the stage draws it with the wrists bent hard.
 
+### Depth bias
+
+The Creator's renderer sorts each part of a character a little nearer
+(or farther) than it stands, so glasses draw over the face, a hat over
+the hair, the hair over the head, a trouser hem over the shoe, a skirt
+over the thighs inside it, and the top under an open jacket and the
+shade under a hem behind what covers them (engine3d `Node.depthBias`).
+Every mesh node of the file says how much in its `extras.depthBias`:
+metres, this character's own (scaled to its head), positive = drawn as
+if nearer the camera, negative = farther; 0 for the body and the hands.
+Moving parts' nodes (`mover_<name>`) and the wrist balls have theirs too.
+A depth-buffered game rarely needs it (the parts stand clear of one
+another); where two parts z-fight, offset the farther one's depth by it
+(Godot: `render_priority` or a small depth offset in the shader; three.js:
+`polygonOffset`). character_kit: `facetPartDepthBias`,
+`facetMoverDepthBias` (the stage reads the same).
+`packages/character_kit/test/depth_bias_export_test.dart`: every base,
+layered (a hat with a propeller, glasses, earrings, an open jacket) and
+see-through: every mesh node's bias as the stage's node for it.
+
 ### See-through parts
 
 What is worn in clear plastic or glass (`FacetSpec.clear`: glasses'

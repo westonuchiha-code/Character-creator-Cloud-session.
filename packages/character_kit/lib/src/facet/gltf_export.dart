@@ -442,6 +442,8 @@ FacetGlbInfo exportFacetGlbInfo(
   final hiddenHands = <int>{};
   // (A moving part's mesh goes on its own node, below.)
   final moverMesh = <String, int>{};
+  // (Each mesh's depth bias, metres: its node's extras.depthBias.)
+  final biasOf = <int, double>{};
   for (final (key, fm, changed, variant, mover, hand, wrist) in [
     for (final e in drawn.entries)
       (e.key, e.value, null, null, null, null, null),
@@ -598,6 +600,12 @@ FacetGlbInfo exportFacetGlbInfo(
         ),
       },
     };
+    // (How much nearer it counts when drawn, as on the stage.)
+    biasOf[meshes.length] = mover != null
+        ? facetMoverDepthBias(model.spec, mover.mover)
+        : wrist != null
+        ? wristDepthBias * facetBiasScale(model.spec)
+        : facetPartDepthBias(model.spec, zone != null ? 'body' : entry.key);
     if (variant != null) variantMeshes.add(meshes.length);
     if (hidden) hiddenHands.add(meshes.length);
     if (mover != null) moverMesh[mover.node] = meshes.length;
@@ -656,13 +664,16 @@ FacetGlbInfo exportFacetGlbInfo(
       'mesh': i,
       // (A hidden hand shape on the hidden hands' skin: hand_export.dart.)
       'skin': hiddenHands.contains(i) ? 1 : 0,
-      if (hidden) ...{
+      if (hidden)
         'extensions': {
           'KHR_node_visibility': {'visible': false},
         },
-        'extras': variantMeshes.contains(i)
-            ? {'hairVariant': true, 'visible': false}
-            : {...(mesh['extras']! as Map<String, Object?>)},
+      'extras': {
+        if (hidden)
+          ...variantMeshes.contains(i)
+              ? {'hairVariant': true, 'visible': false}
+              : {...(mesh['extras']! as Map<String, Object?>)},
+        'depthBias': _round(biasOf[i]!),
       },
     });
     rootKids.add(nodes.length - 1);
@@ -740,7 +751,10 @@ FacetGlbInfo exportFacetGlbInfo(
       'name': o.node,
       'mesh': ?moverMesh[o.node],
       'translation': _f32([p.x, p.y, p.z]),
-      'extras': _moverExtras(o),
+      'extras': {
+        ..._moverExtras(o),
+        'depthBias': _round(facetMoverDepthBias(model.spec, o.mover)),
+      },
     });
     final kid = nodes.length - 1;
     ((nodes[nodeOf[j]!]['children'] ??= <int>[]) as List<int>).add(kid);
