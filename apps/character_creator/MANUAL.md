@@ -1134,14 +1134,17 @@ outdoors first.
   house, Walled fort, Capsule block, House with a dome, Dome complex, Tower and
   wing, Arch hut, Stacked containers). It stands in the middle of the area
   and is the one being changed. Up to 48 buildings.
-- **Building**: which one the page changes (with more than one).
+- **Building**: which one the page changes (with more than one). On this
+  page the camera frames that building, boxed in amber; on a wing's rows,
+  that wing.
 - **Style**: restyles it and its wings at once: **Round futurist** (white
   render, rounded roofs, band windows), **Desert adobe** (cob, flat roofs,
   beam ends), **Dense city** (brick or concrete, AC units, fire escapes),
   **Storybook town** (timber framing, pitched shingle roofs). Change
-  anything afterwards.
+  anything afterwards. The row shows the style it is in, **Mixed** when
+  its wings are in other styles, or **Custom** once changed by hand.
 - **Colours**: a colourway for walls, trim, doors and roof (and its
-  wings).
+  wings), or **Custom** when the colours were chosen by hand.
 - **Across** and **Back to front**: where it stands. **Width**, **Depth**
   (3 m to 40 m), **Floors** (1 to 30) and **Floor height** (2.6 m to
   4.5 m): from a hut to a long block or a high tower.

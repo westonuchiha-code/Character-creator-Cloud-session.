@@ -64,9 +64,11 @@ class RoomCam extends OrbitCam {
   double _clampPitch(double p) => p.clamp(_pitchRange.$1, _pitchRange.$2);
 
   /// How far back from the middle it stands.
-  double get _distFor => inside
-      ? _span * 0.45 / _zoom
-      : (_span * 1.1 / 2 / _k + _span * 0.25) / _zoom;
+  double get _distFor {
+    if (inside) return _span * 0.45 / _zoom;
+    final span = focus == null ? _span : math.max(focus!.$3, focus!.$4);
+    return (span * 1.1 / 2 / _k + span * 0.25) / _zoom;
+  }
 
   /// Frames a room [span] metres across, [height] tall ([width] ×
   /// [depth] inside: where the inside view may stand).
@@ -170,6 +172,20 @@ class RoomCam extends OrbitCam {
 
   double _fx = 0, _fz = 0;
 
+  /// What it frames instead of the whole room (the Buildings page: the
+  /// building or wing being changed): its middle (x, z), how far across
+  /// and how tall (m). Null: the room.
+  (double, double, double, double)? focus;
+
+  /// Frames [x], [z], [span] across and [height] tall (null: the room
+  /// again), keeping the turn.
+  void focusOn((double, double, double, double)? f) {
+    if (f == focus) return;
+    focus = f;
+    _zoom = 1;
+    _gDist = _distFor;
+  }
+
   /// What a zoomed-in camera in a big space looks at (room space x, z).
   void lookAt(double x, double z) {
     _fx = x;
@@ -179,6 +195,7 @@ class RoomCam extends OrbitCam {
   /// Where it looks now: the room's middle, moving toward [lookAt]'s
   /// point as it zooms in on a big space.
   (double, double) get _target {
+    if (focus case (final x, final z, _, _)) return (x, z);
     if (_span <= bigSpan) return (0, 0);
     final k = ((_zoom - 1) / 1.5).clamp(0.0, 1.0);
     return (_fx * k, _fz * k);
@@ -208,6 +225,8 @@ class RoomCam extends OrbitCam {
     final (tx, tz) = _target;
     at.x += (tx - at.x) * a;
     at.z += (tz - at.z) * a;
+    final ty = focus == null ? _height * 0.3 : focus!.$4 * 0.4;
+    at.y += (ty - at.y) * a;
   }
 
   /// Width over height of the view.
@@ -288,6 +307,7 @@ class RoomStage extends StatefulWidget {
     this.sculpting = false,
     this.battle = false,
     this.spotting = false,
+    this.building,
     this.onTapCell,
     this.onStroke,
     this.onStrokeEnd,
@@ -309,6 +329,11 @@ class RoomStage extends StatefulWidget {
   /// spots are moved ([spotting]) the cursor shows and the spot in hand
   /// (amber) rides it.
   final bool battle, spotting;
+
+  /// The Buildings page: the building being changed (its id) and the
+  /// wing whose rows the cursor is on (null: the whole building): the
+  /// camera frames it, an amber box shows it.
+  final (String, int?)? building;
   final void Function(int x, int z)? onTapCell;
   final void Function(double x, double z, bool first)? onStroke;
   final VoidCallback? onStrokeEnd;
@@ -378,6 +403,84 @@ class RoomStageState extends State<RoomStage>
     _syncCursor();
     _syncLogic();
     _syncBattle();
+    _syncBuilding();
+  }
+
+  Node? _buildingBox;
+  String _buildingKey = '';
+
+  /// The building being changed: framed by the camera, boxed in amber.
+  void _syncBuilding() {
+    final d = widget.controller.design;
+    final f = widget.building;
+    final b = f == null
+        ? null
+        : d.buildings.where((x) => x.id == f.$1).firstOrNull;
+    final key = b == null ? '' : '${identityHashCode(d)},${f!.$1},${f.$2}';
+    if (key == _buildingKey) return;
+    _buildingKey = key;
+    if (_buildingBox != null) _scene.root.children.remove(_buildingBox);
+    _buildingBox = null;
+    if (b == null) {
+      widget.cam.focusOn(null);
+      return;
+    }
+    final pieces = buildingPieces(b);
+    final main = pieces.first.body;
+    final mainBase = buildingBase(d, main).$1;
+    final wallTop = BuildingPlan(main).wallTop;
+    final wing = f!.$2;
+    final shown = wing != null && wing < b.wings.length
+        ? [pieces[pieces.length - b.wings.length + wing]]
+        : pieces;
+    var x0 = double.infinity, z0 = double.infinity;
+    var x1 = -double.infinity, z1 = -double.infinity;
+    var y0 = double.infinity, y1 = -double.infinity;
+    for (final pc in shown) {
+      final (ax, az, bx, bz) = buildingRect(d, pc.body);
+      final base = pc.onTop
+          ? mainBase + wallTop
+          : pc.joined
+          ? mainBase
+          : buildingBase(d, pc.body).$1;
+      x0 = math.min(x0, ax);
+      z0 = math.min(z0, az);
+      x1 = math.max(x1, bx);
+      z1 = math.max(z1, bz);
+      y0 = math.min(y0, base);
+      y1 = math.max(y1, base + BuildingPlan(pc.body).wallTop + 2);
+    }
+    widget.cam.focusOn((
+      (x0 + x1) / 2,
+      (z0 + z1) / 2,
+      (math.max(x1 - x0, z1 - z0) + 4) * 1.2,
+      y1,
+    ));
+    // (A wire box round it: thin strips, seen from either side.)
+    final m = MeshBuilder();
+    const e = 0.14;
+    void strip(List<double> o, List<double> u, List<double> v) {
+      m.grid(o, u, v, 1, 1);
+      m.grid(o, v, u, 1, 1);
+    }
+
+    for (final y in [y0 + 0.05, y1]) {
+      strip([x0, y, z0], [x1 - x0, 0, 0], [0, 0, e]);
+      strip([x0, y, z1 - e], [x1 - x0, 0, 0], [0, 0, e]);
+      strip([x0, y, z0], [0, 0, z1 - z0], [e, 0, 0]);
+      strip([x1 - e, y, z0], [0, 0, z1 - z0], [e, 0, 0]);
+    }
+    for (final (x, z) in [(x0, z0), (x1, z0), (x0, z1), (x1, z1)]) {
+      strip([x - e / 2, y0, z], [e, 0, 0], [0, y1 - y0, 0]);
+      strip([x, y0, z - e / 2], [0, 0, e], [0, y1 - y0, 0]);
+    }
+    _buildingBox = Node(
+      name: 'buildingBox',
+      mesh: m.build(),
+      material: Surface(color: 0xFFFFB02A, lit: false, fogged: false),
+      layer: 1,
+    );
+    _scene.root.add(_buildingBox!);
   }
 
   Future<void> _rebuild() async {
@@ -435,6 +538,8 @@ class RoomStageState extends State<RoomStage>
         _syncLogic();
         _battleKey = '';
         _syncBattle();
+        _buildingKey = '';
+        _syncBuilding();
         if (mounted) setState(() {});
       }
     } catch (e, st) {

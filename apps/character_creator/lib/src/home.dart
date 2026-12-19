@@ -52,6 +52,7 @@ import 'rides/ride_controller.dart';
 import 'rides/ride_render.dart';
 import 'rides/ride_stage.dart';
 import 'rides/ride_tabs.dart';
+import 'rooms/room_buildings.dart';
 import 'rooms/room_controller.dart';
 import 'rooms/room_stage.dart';
 import 'rooms/room_tabs.dart';

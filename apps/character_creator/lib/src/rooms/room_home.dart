@@ -671,6 +671,16 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     setState(() {});
   }
 
+  /// On the Buildings page: the building being changed and the wing
+  /// whose rows the cursor is on.
+  (String, int?)? get _buildingFocus {
+    if (category.id != 'buildings') return null;
+    final b = pickedBuilding(roomCtx);
+    if (b == null) return null;
+    final m = RegExp(r'^wing(\d+):').firstMatch(nav.current?.id ?? '');
+    return (b.id, m == null ? null : int.parse(m[1]!));
+  }
+
   RoomCtx get roomCtx => RoomCtx(
     ctl,
     onHold: hold,
@@ -1396,6 +1406,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
                 sculpting: sculpting,
                 battle: battle,
                 spotting: spotting,
+                building: _buildingFocus,
                 onTapCell: logic || shaping || spotting ? _tapCell : null,
                 onStroke: sculpting
                     ? (x, z, first) {

@@ -117,36 +117,8 @@ List<PageRow> buildingRows(RoomCtx ctx) {
       '${b.form.label} · ${b.floors} ${b.floors == 1 ? 'floor' : 'floors'}'
       ' · ${_m(b.width * RoomDesign.cell)} × ${_m(b.depth * RoomDesign.cell)}',
     ),
-    ChoiceRow(
-      'Style',
-      [
-        for (final s in BuildingStyle.values)
-          Choice(s.label, selected: false, pick: () => setB(s.on(b))),
-      ],
-      id: 'buildingStyle',
-      kind: ChoiceKind.add,
-    ),
-    ChoiceRow('Colours', [
-      for (final w in buildingColourways)
-        Choice(
-          w.label,
-          selected:
-              b.colour == w.wall &&
-              b.trim == w.trim &&
-              b.accent == w.accent &&
-              b.roofColour == w.roof,
-          swatch: w.wall,
-          pick: () => setB(
-            w
-                .on(b)
-                .copyWith(
-                  wings: [
-                    for (final g in b.wings) g.copyWith(part: w.on(g.part)),
-                  ],
-                ),
-          ),
-        ),
-    ], id: 'buildingColours'),
+    _styleRow(b, setB),
+    _colourRow(b, setB),
     NumberRow(
       'Across',
       id: 'buildingX',
@@ -346,6 +318,67 @@ List<PageRow> buildingRows(RoomCtx ctx) {
     ),
   );
   return rows;
+}
+
+/// The Style row: the style [b] and its wings are in, "Mixed" when its
+/// pieces are in different styles, "Custom" when any is changed by hand.
+ChoiceRow _styleRow(AreaBuilding b, void Function(AreaBuilding) set) {
+  BuildingStyle? of(AreaBuilding part) {
+    final p = part.copyWith(wings: const []);
+    for (final s in BuildingStyle.values) {
+      if (s.on(p) == p) return s;
+    }
+    return null;
+  }
+
+  final styles = [of(b), for (final w in b.wings) of(w.part)];
+  final now = styles.every((s) => s != null && s == styles.first)
+      ? styles.first
+      : null;
+  final other = now != null
+      ? null
+      : styles.every((s) => s != null)
+      ? 'Mixed'
+      : 'Custom';
+  return ChoiceRow(
+    'Style',
+    [
+      if (other != null) Choice(other, selected: true, pick: () {}),
+      for (final s in BuildingStyle.values)
+        Choice(s.label, selected: s == now, pick: () => set(s.on(b))),
+    ],
+    id: 'buildingStyle',
+    grid: false,
+  );
+}
+
+/// The Colours row: the colourway [b] (and its wings) is in, or
+/// "Custom" when its colours were chosen by hand.
+ChoiceRow _colourRow(AreaBuilding b, void Function(AreaBuilding) set) {
+  bool isIn(BuildingColourway w, AreaBuilding p) =>
+      p.colour == w.wall &&
+      p.trim == w.trim &&
+      p.accent == w.accent &&
+      p.roofColour == w.roof;
+  AreaBuilding on(BuildingColourway w) => w
+      .on(b)
+      .copyWith(
+        wings: [for (final g in b.wings) g.copyWith(part: w.on(g.part))],
+      );
+  final now = buildingColourways
+      .where((w) => isIn(w, b) && b.wings.every((g) => isIn(w, g.part)))
+      .firstOrNull;
+  return ChoiceRow('Colours', [
+    if (now == null)
+      Choice('Custom', selected: true, swatch: b.colour, pick: () {}),
+    for (final w in buildingColourways)
+      Choice(
+        w.label,
+        selected: w == now,
+        swatch: w.wall,
+        pick: () => set(on(w)),
+      ),
+  ], id: 'buildingColours');
 }
 
 /// A door's key in words: 'door' → 'Door', 'w1_door' → 'Wing 1 door',
