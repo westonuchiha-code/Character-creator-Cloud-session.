@@ -28,7 +28,12 @@
       "Edit(/tool/**)",
       "Edit(/PLAN.md)",
       "Edit(/EXPORTS.md)",
-      "Edit(/MASTER_LIST.md)"
+      "Edit(/MASTER_LIST.md)",
+      "Edit(//home/user/Character-creator-Cloud-session./apps/**)",
+      "Edit(//home/user/Character-creator-Cloud-session./packages/**)",
+      "Edit(//home/user/Character-creator-Cloud-session./docs/**)",
+      "Edit(//home/user/Character-creator-Cloud-session./tool/**)",
+      "Edit(//home/user/Character-creator-Cloud-session./*.md)"
     ],
     "deny": [
       "Bash(git push *)",
