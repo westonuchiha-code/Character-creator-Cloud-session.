@@ -405,11 +405,21 @@ class RoomStageState extends State<RoomStage>
         _built = d;
         old?.dispose();
         final (near, far) = roomFogRange(d);
+        // (Indoors: no sky, the stage's own fog; read before an outdoor
+        // sky changes it.)
+        final fog = _fog;
         _scene
           ..fogNear = near
-          ..fogFar = far
-          ..sky = d.outdoor ? d.sky : 0x00000000
-          ..fogColor = d.outdoor ? d.sky : _fog;
+          ..fogFar = far;
+        if (d.outdoor) {
+          roomSkyOn(_scene, d);
+        } else {
+          _scene
+            ..sky = 0x00000000
+            ..skyHorizon = null
+            ..skyGlow = null
+            ..fogColor = fog;
+        }
         _renderer.clearCache();
         widget.cam.fit(
           math.max(d.widthM, d.depthM),

@@ -68,7 +68,8 @@ List<RoomPart> _battleParts(RoomDesign d, RoomBattle b) {
 /// more the farther; darker under a dark sky). Unlit, not fogged: the
 /// haze is in its colours.
 RoomPart _backdrop(RoomDesign d, BattleBackdrop kind) {
-  final sky = d.sky;
+  // (The haze the colour the sky has at the horizon.)
+  final sky = d.skyFade?.horizon ?? d.sky;
   final (rTrees, rHills) = backdropRadii(d);
   final lo = math.min(0.0, d.terrain?.span.$1 ?? 0);
   final base = lo - 1.5;

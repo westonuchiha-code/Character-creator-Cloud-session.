@@ -694,6 +694,8 @@ RoomDesign repairRoom(RoomDesign d) {
     cut: cut.length == d.cut.length ? d.cut : cut,
     fence: d.outdoor ? fenceHeight(d.fence) : 0,
     sky: 0xFF000000 | d.sky,
+    // (A sky's fade is outdoors only.)
+    skyFade: () => d.outdoor ? d.skyFade : null,
     objects: const [],
     openings: const [],
     decks: const [],

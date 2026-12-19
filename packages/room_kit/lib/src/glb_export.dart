@@ -435,6 +435,8 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       'wallRuns': [for (final r in d.wallRuns) r.toJson()],
       'outdoor': d.outdoor,
       if (d.outdoor) ...{'fence': d.fence, 'sky': colourHex(d.sky)},
+      // (The sky's fade to the horizon and its glow: room_sky.dart.)
+      if (d.outdoor && d.skyFade != null) 'skyFade': d.skyFade!.toJson(),
       'levels': [
         {'level': 0, 'height': 0},
         if (d.decks.isNotEmpty) {'level': 1, 'decks': d.decks.length},

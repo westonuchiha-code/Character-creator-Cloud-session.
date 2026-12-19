@@ -15,6 +15,7 @@ import '../mesh.dart';
 import '../release.dart';
 import '../renderer.dart';
 import '../scene.dart';
+import '../sky.dart';
 import 'shader_bundle.g.dart';
 
 /// Draws scenes on the graphics card (Flutter GPU) with a real depth
@@ -1150,7 +1151,7 @@ class _FrameState {
         fa = core.objectAt['flags']!;
 
     final horizon = scene.skyHorizon;
-    if (horizon != null) {
+    if (horizon != null || scene.skyGlow != null) {
       _drawSky(
         core,
         host,
@@ -1160,8 +1161,7 @@ class _FrameState {
         ma,
         ca,
         fa,
-        scene.sky,
-        horizon,
+        scene,
         camera,
         w,
         h,
@@ -1422,8 +1422,7 @@ class _FrameState {
     int ma,
     int ca,
     int fa,
-    int top,
-    int horizon,
+    Scene scene,
     Camera camera,
     int w,
     int h,
@@ -1431,41 +1430,25 @@ class _FrameState {
     double f,
     Matrix4 view,
   ) {
-    final hy = h / 2 + math.tan(camera.pitch) * f * h / 2;
-    final ty = hy - h * 0.9;
-    final ys = <double>{
-      0,
-      h.toDouble(),
-      ty.clamp(0.0, h.toDouble()),
-      hy.clamp(0.0, h.toDouble()),
-    }.toList()..sort();
+    // (The same grid as the Classic renderer's: the fade from the top
+    // colour to the horizon's, and a glow if there is one.)
+    final g = skyGrid(scene, camera, w, h);
     final toWorld = Matrix4.inverted(view);
     final d = far * 0.5, aspect = w / h;
-    final data = Float32List(ys.length * 2 * 12);
-    for (final (i, y) in ys.indexed) {
-      final k = hy == ty ? 1.0 : ((y - ty) / (hy - ty)).clamp(0.0, 1.0);
-      double ch(int s) =>
-          (((top >> s) & 255) +
-              (((horizon >> s) & 255) - ((top >> s) & 255)) * k) /
-          255;
-      for (final (j, x) in [0.0, w.toDouble()].indexed) {
-        final p = toWorld.transform3(
-          Vector3(
-            (x / w * 2 - 1) * d * aspect / f,
-            (1 - y / h * 2) * d / f,
-            -d,
-          ),
-        );
-        data.setAll((i * 2 + j) * 12, [
-          p.x, p.y, p.z, 0, 0, 1, 0, 0, ch(16), ch(8), ch(0), 1, //
-        ]);
-      }
+    final n = g.colours.length;
+    final data = Float32List(n * 12);
+    for (var i = 0; i < n; i++) {
+      final x = g.xy[i * 2], y = g.xy[i * 2 + 1], c = g.colours[i];
+      final p = toWorld.transform3(
+        Vector3((x / w * 2 - 1) * d * aspect / f, (1 - y / h * 2) * d / f, -d),
+      );
+      data.setAll(i * 12, [
+        p.x, p.y, p.z, 0, 0, 1, 0, 0, //
+        ((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255, 1,
+      ]);
     }
-    final ix = Uint16List(((ys.length - 1) * 6 + 1) & ~1);
-    for (var i = 0; i + 1 < ys.length; i++) {
-      final a = i * 2;
-      ix.setAll(i * 6, [a, a + 2, a + 1, a + 1, a + 2, a + 3]);
-    }
+    final count = g.indices.length;
+    final ix = Uint16List((count + 1) & ~1)..setAll(0, g.indices);
     of
       ..setAll(ma, Matrix4.identity().storage)
       ..setAll(ca, [1, 1, 1, 1])
@@ -1481,14 +1464,14 @@ class _FrameState {
         gpu.BufferView(
           index.buffer,
           offsetInBytes: index.offsetInBytes,
-          lengthInBytes: (ys.length - 1) * 6 * 2,
+          lengthInBytes: count * 2,
         ),
         gpu.IndexType.int16,
       )
       ..bindUniform(core.objectSlot, host.emplace(ByteData.sublistView(of)))
       ..bindUniform(core.fragSlot, fragView)
       ..bindTexture(core.texSlot, core.white)
-      ..drawIndexed((ys.length - 1) * 6)
+      ..drawIndexed(count)
       ..setDepthWriteEnable(true)
       ..setDepthCompareOperation(gpu.CompareFunction.lessEqual);
   }

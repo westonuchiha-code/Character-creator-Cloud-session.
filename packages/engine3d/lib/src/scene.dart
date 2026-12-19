@@ -134,6 +134,8 @@ class Scene {
     Node? root,
     this.sky = 0xFF2A3550,
     this.skyHorizon,
+    this.skyGlow,
+    this.skyGlowDirection,
     this.ambient = 0xFF505868,
     Vector3? sunDirection,
     this.sunColor = 0xFFE8E0D0,
@@ -150,6 +152,13 @@ class Scene {
 
   /// If set, the sky fades from [sky] overhead to this at the horizon.
   int? skyHorizon;
+
+  /// If set, the sky glows this colour toward [skyGlowDirection] (a sun
+  /// low in a late sky); its alpha is how strong (sky.dart).
+  int? skyGlow;
+
+  /// Where the glow is (toward it; null: where the sun shines from).
+  Vector3? skyGlowDirection;
 
   /// Direction the sunlight travels.
   Vector3 sunDirection;

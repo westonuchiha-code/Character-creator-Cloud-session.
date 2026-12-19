@@ -202,9 +202,15 @@ class RoomWalk {
         final (near, far) = roomWalkFogRange(d);
         scene
           ..fogNear = near
-          ..fogFar = far
-          ..sky = d.outdoor ? d.sky : 0x00000000
-          ..fogColor = d.outdoor ? d.sky : scene.fogColor;
+          ..fogFar = far;
+        if (d.outdoor) {
+          roomSkyOn(scene, d);
+        } else {
+          scene
+            ..sky = 0x00000000
+            ..skyHorizon = null
+            ..skyGlow = null;
+        }
         renderer.clearCache();
         _swings.clear();
       }

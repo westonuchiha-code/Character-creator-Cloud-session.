@@ -270,6 +270,65 @@ List<PageRow> _roomRows(RoomCtx ctx) {
             pick: () => ctx.set(d.copyWith(sky: v)),
           ),
       ], id: 'sky'),
+      // The sky fading to another colour at the horizon (the far fog
+      // takes it), and a glow low in it.
+      ChoiceRow('Horizon', [
+        Choice(
+          'Same',
+          selected: d.skyFade == null,
+          pick: () => ctx.set(d.copyWith(skyFade: () => null)),
+        ),
+        for (final (v, name) in roomHorizons)
+          Choice(
+            name,
+            selected: d.skyFade?.horizon == v,
+            swatch: v,
+            pick: () => ctx.set(
+              d.copyWith(
+                skyFade: () => SkyFade(
+                  v,
+                  glow: d.skyFade?.glow,
+                  glowTurn: d.skyFade?.glowTurn ?? 0,
+                ),
+              ),
+            ),
+          ),
+      ], id: 'horizon'),
+      if (d.skyFade case final f?) ...[
+        ChoiceRow('Sun glow', [
+          for (final (v, name) in roomGlows)
+            Choice(
+              name,
+              selected: f.glow == v,
+              swatch: v,
+              pick: () => ctx.set(
+                d.copyWith(
+                  skyFade: () =>
+                      SkyFade(f.horizon, glow: v, glowTurn: f.glowTurn),
+                ),
+              ),
+            ),
+        ], id: 'glow'),
+        if (f.glow != null)
+          ChoiceRow('Glow side', [
+            for (final (v, name) in const [
+              (0.0, 'Back'),
+              (90.0, 'Right'),
+              (180.0, 'Front'),
+              (270.0, 'Left'),
+            ])
+              Choice(
+                name,
+                selected: f.glowTurn == v,
+                pick: () => ctx.set(
+                  d.copyWith(
+                    skyFade: () =>
+                        SkyFade(f.horizon, glow: f.glow, glowTurn: v),
+                  ),
+                ),
+              ),
+          ], id: 'glowSide'),
+      ],
     ],
     _finishRow(
       ctx,
@@ -340,6 +399,24 @@ const roomSkies = <(int, String)>[
   (0xFFF0A868, 'Sunset'),
   (0xFF8C5CA8, 'Dusk'),
   (0xFF1E2448, 'Night'),
+];
+
+/// The colours an outdoor sky can fade to at the horizon.
+const roomHorizons = <(int, String)>[
+  (0xFFE4E0D8, 'Haze'),
+  (0xFFF2C47C, 'Gold'),
+  (0xFFF0A890, 'Peach'),
+  (0xFFC8A8D8, 'Lilac'),
+  (0xFF7CC8C0, 'Teal'),
+  (0xFF2A2440, 'Ink'),
+];
+
+/// A sky's glow: none, or a warm one soft or strong (its alpha).
+const roomGlows = <(int?, String)>[
+  (null, 'None'),
+  (0x99FFD890, 'Soft'),
+  (0xFFFFD890, 'Strong'),
+  (0xCCFF8CB4, 'Pink'),
 ];
 
 /// A run of wall's name: its side, and a number when the side has more

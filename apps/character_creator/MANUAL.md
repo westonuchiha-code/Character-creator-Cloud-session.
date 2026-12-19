@@ -873,6 +873,12 @@ Categories: **Room, Terrain, Openings, Objects, Place, Logic, Battle.**
   - Outdoors has no ceiling or windows. It has a **Fence** (None, 0.6 m,
     1 m, 1.5 m, 2 m; doors in a fence are gateways), a **Sky** (Clear day,
     Overcast, Sunset, Dusk, Night) and **Ground**.
+  - **Horizon** fades the sky to another colour low down (Same: one colour;
+    Haze, Gold, Peach, Lilac, Teal, Ink); far land fades into that colour
+    too. With a horizon, **Sun glow** (None, Soft, Strong, Pink) puts a
+    glow low in the sky, and **Glow side** (Back, Right, Front, Left) says
+    where. Both renderers (normal and Gentle) draw it, and it is saved and
+    exported with the area.
 - **Floor / Ground, Walls / Fence look, Ceiling**: finishes, including photo
   textures.
 - **Inside view (the ceiling shows)**.

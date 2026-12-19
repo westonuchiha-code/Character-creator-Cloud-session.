@@ -9,6 +9,7 @@ import 'camera.dart';
 import 'mesh.dart';
 import 'release.dart';
 import 'scene.dart';
+import 'sky.dart';
 
 /// How the picture is made. The default is the PS1 look: low internal
 /// resolution, vertices snapped to whole pixels (the wobble), unfiltered
@@ -392,7 +393,26 @@ class Renderer {
     RenderOptions o,
   ) {
     final horizonColor = scene.skyHorizon;
-    if (horizonColor == null) {
+    if (scene.skyGlow != null) {
+      // (A glowing sky: the grid both renderers draw.)
+      final g = skyGrid(scene, camera, w.round(), h.round());
+      final sx = w / w.round(), sy = h / h.round();
+      canvas.drawVertices(
+        ui.Vertices.raw(
+          ui.VertexMode.triangles,
+          Float32List.fromList([
+            for (var i = 0; i < g.xy.length; i += 2) ...[
+              g.xy[i] * sx,
+              g.xy[i + 1] * sy,
+            ],
+          ]),
+          colors: g.colours,
+          indices: g.indices,
+        ),
+        ui.BlendMode.dst,
+        ui.Paint(),
+      );
+    } else if (horizonColor == null) {
       canvas.drawRect(
         ui.Rect.fromLTWH(0, 0, w, h),
         ui.Paint()..color = ui.Color(scene.sky),

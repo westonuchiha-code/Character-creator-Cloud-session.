@@ -35,7 +35,13 @@ RoomDesign patched(RoomDesign d0) {
     grounds: [for (final g in t0.grounds) swap[g] ?? g],
     paint: t0.paint,
   );
-  var d = d0.copyWith(floor: 'phGrass', sky: 0xFFEEC48C);
+  var d = d0.copyWith(
+    floor: 'phGrass',
+    // (A late sky: deep blue overhead to gold at the horizon, the sun
+    // low behind the knoll.)
+    sky: 0xFF5C78C8,
+    skyFade: () => const SkyFade(0xFFF2C47C, glow: 0xFFFFD890, glowTurn: 340),
+  );
   double px(double x) => x + d.widthM / 2;
   double pz(double z) => z + d.depthM / 2;
   void dab(double x, double z, double r, int k, String ground) {
@@ -137,9 +143,8 @@ Future<ui.Image> shot(
   final (near, far) = roomWalkFogRange(d);
   final scene = roomScene()
     ..fogNear = near
-    ..fogFar = far
-    ..sky = d.sky
-    ..fogColor = d.sky;
+    ..fogFar = far;
+  roomSkyOn(scene, d);
   final (x, z) = _at;
   juno.root
     ..position = Vector3(x, groundHeight(d, x, z), z)
@@ -190,6 +195,13 @@ void main() {
         )..position = Vector3(ex, groundHeight(d, ex, ez) + 1.6, ez);
       }
 
+      // Eye height behind her, toward the glow.
+      Camera sun(RoomDesign d) {
+        const ex = 3.0, ez = 25.5;
+        return Camera(yaw: 0.35, pitch: 0.02, fov: 60, near: 0.05)
+          ..position = Vector3(ex, groundHeight(d, ex, ez) + 1.6, ez);
+      }
+
       const clean = RenderOptions.clean;
       final pics = <(String, ui.Image)>[
         ('Now: game camera', await shot(vb, before, juno, game(before), clean)),
@@ -203,6 +215,14 @@ void main() {
         (
           'New: eye height, PS1 look',
           await shot(va, after, juno, eye(after), const RenderOptions()),
+        ),
+        (
+          'New: eye height, toward the low sun',
+          await shot(va, after, juno, sun(after), clean),
+        ),
+        (
+          'New: toward the low sun, PS1 look',
+          await shot(va, after, juno, sun(after), const RenderOptions()),
         ),
       ];
       await sheet('outdoor_patch.png', pics, cols: 2);

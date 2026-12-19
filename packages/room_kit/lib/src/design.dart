@@ -12,10 +12,12 @@ import 'dart:math' as math;
 
 import 'ground.dart';
 import 'battle.dart';
+import 'room_sky.dart';
 import 'terrain.dart';
 
 export 'ground.dart';
 export 'battle.dart';
+export 'room_sky.dart';
 export 'terrain.dart';
 
 /// The four walls. [inward] is the way the wall's inside faces.
@@ -692,6 +694,7 @@ class RoomDesign {
     this.outdoor = false,
     this.fence = 0,
     this.sky = defaultSky,
+    this.skyFade,
     this.decks = const [],
     this.areas = const [],
     this.paths = const [],
@@ -760,8 +763,12 @@ class RoomDesign {
   final bool outdoor;
   final double fence;
 
-  /// The sky's colour (outdoors).
+  /// The sky's colour (outdoors; overhead, when it has a [skyFade]).
   final int sky;
+
+  /// The sky fading to another colour at the horizon, maybe with a glow
+  /// (outdoors; null: one colour).
+  final SkyFade? skyFade;
 
   /// Raised decks (one level up), each with its stairs and ramps.
   final List<RoomDeck> decks;
@@ -920,6 +927,7 @@ class RoomDesign {
     bool? outdoor,
     double? fence,
     int? sky,
+    SkyFade? Function()? skyFade,
     List<RoomDeck>? decks,
     List<GroundArea>? areas,
     List<RoomPath>? paths,
@@ -939,6 +947,7 @@ class RoomDesign {
     outdoor: outdoor ?? this.outdoor,
     fence: fence ?? this.fence,
     sky: sky ?? this.sky,
+    skyFade: skyFade == null ? this.skyFade : skyFade(),
     decks: decks ?? this.decks,
     areas: areas ?? this.areas,
     paths: paths ?? this.paths,
@@ -984,6 +993,7 @@ class RoomDesign {
     'ceiling': ceiling,
     if (cut.isNotEmpty) 'plan': planRows,
     if (outdoor) ...{'outdoor': true, 'fence': fence, 'sky': colourHex(sky)},
+    if (outdoor && skyFade != null) 'skyFade': skyFade!.toJson(),
     'openings': [for (final o in openings) o.toJson()],
     'objects': [for (final o in objects) o.toJson()],
     if (decks.isNotEmpty) 'decks': [for (final k in decks) k.toJson()],
@@ -1037,6 +1047,7 @@ class RoomDesign {
           ? ((j['fence'] as num?)?.toDouble() ?? 0).clamp(0.0, maxFence)
           : 0,
       sky: colourFromHex(j['sky']) ?? defaultSky,
+      skyFade: outdoor ? SkyFade.fromJson(j['skyFade']) : null,
       decks: [
         if (j['decks'] is List)
           for (final k in j['decks'] as List) ?RoomDeck.fromJson(k),
@@ -1071,6 +1082,7 @@ class RoomDesign {
       other.outdoor == outdoor &&
       other.fence == fence &&
       other.sky == sky &&
+      other.skyFade == skyFade &&
       _listEq(other.decks, decks) &&
       _listEq(other.areas, areas) &&
       _listEq(other.paths, paths) &&
@@ -1092,6 +1104,7 @@ class RoomDesign {
     outdoor,
     fence,
     sky,
+    skyFade,
     Object.hashAll(decks),
     Object.hashAll(areas),
     Object.hashAll(paths),
