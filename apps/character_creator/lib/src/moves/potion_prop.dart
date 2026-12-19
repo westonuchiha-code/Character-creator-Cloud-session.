@@ -1,10 +1,12 @@
 // The potion bottle of the field move `drinkPotion`: a small low-poly
-// round flask (coloured liquid), a glass neck and a cork, held in the
-// right hand for that move only. It sits on the hand as hand_place.dart
-// holds a bottle to the lips (as a mic: its grip in the middle of the
-// fist, its neck along the mic's line, the mouth at the lips while the
-// move drinks). The stage shows it; the exported figure does not carry
-// it: it is written as a prop .glb of its own (held_props.dart,
+// bottle (a round-shouldered body full of coloured liquid, a glass neck
+// with a lip, opened to drink), held in the right hand for that move
+// only. It sits in the fist as hand_place.dart holds it to the lips: its
+// grip in the middle of the fist, its neck along the fist's line out past
+// the thumb, the mouth ([potionMouth] from the grip) at the lips while the
+// move drinks, brought in from the side so the fist stays out by the
+// cheek, not over the face. The stage shows it; the exported figure does
+// not carry it: it is written as a prop .glb of its own (held_props.dart,
 // EXPORTS.md "Props"), placed by [potionInHand] as the stage places it.
 import 'dart:math' as math;
 
@@ -18,10 +20,13 @@ const potionMoves = {'drinkPotion'};
 /// the battle's `useItem`.
 const potionLeftMoves = {'useItem'};
 
-/// The flask's colours: the liquid, the glass of the neck, the cork.
-const potionLiquid = 0xFFD43C6A,
-    potionGlass = 0xFFCFE4EC,
-    potionCork = 0xFFA4743E;
+/// The bottle's colours: the liquid (seen through the body's glass) and
+/// the glass of the neck.
+const potionLiquid = 0xFFD43C6A, potionGlass = 0xFFCFE4EC;
+
+/// From the grip (the middle of the fist) along the neck to the bottle's
+/// mouth, metres at Juno's size: what hand_place.dart puts at the lips.
+const potionMouth = 0.103;
 
 /// A round lathed shape along +y: [profile] is (height, radius) from the
 /// bottom up, [sides] round; capped at both ends.
@@ -69,9 +74,11 @@ Mesh _lathe(List<(double, double)> profile, {int sides = 8}) {
   return b.build();
 }
 
-/// The bottle (metres, for Juno's hand; the neck up +y from the grip):
-/// a round flask of liquid, bigger than the fist round it so its bottom
-/// shows past the hand, a glass neck with a lip, a cork at the lips.
+/// The bottle (metres, for Juno's hand; the neck up +y from the grip): a
+/// round-shouldered body of liquid about 7 cm tall and 4.5 cm across,
+/// mostly inside the fist, and a long glass neck with a lip out past the
+/// thumb (the long neck keeps the fist off the face), the mouth at
+/// [potionMouth].
 Node potionBottle() {
   Node part(String name, Mesh mesh, int color) => Node(
     name: name,
@@ -85,31 +92,25 @@ Node potionBottle() {
       part(
         'potion liquid',
         _lathe(const [
-          (-0.075, 0.0),
-          (-0.074, 0.017),
-          (-0.066, 0.034),
-          (-0.05, 0.044),
-          (-0.032, 0.046),
-          (-0.014, 0.042),
-          (0.0, 0.03),
-          (0.01, 0.014),
-        ]),
+          (-0.02, 0.0),
+          (-0.019, 0.016),
+          (-0.014, 0.022),
+          (0.036, 0.022),
+          (0.045, 0.018),
+          (0.052, 0.01),
+        ], sides: 10),
         potionLiquid,
       ),
       part(
         'potion glass',
         _lathe(const [
-          (0.006, 0.014),
-          (0.05, 0.012),
-          (0.053, 0.016),
-          (0.06, 0.016),
-        ], sides: 6),
+          (0.05, 0.0085),
+          (0.094, 0.0075),
+          (0.097, 0.0105),
+          (potionMouth, 0.0105),
+          (potionMouth, 0.007),
+        ], sides: 8),
         potionGlass,
-      ),
-      part(
-        'potion cork',
-        _lathe(const [(0.058, 0.011), (0.078, 0.013)], sides: 6),
-        potionCork,
       ),
     ]);
 }

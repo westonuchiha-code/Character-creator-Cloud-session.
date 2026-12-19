@@ -1383,7 +1383,7 @@ lips but the stage draws no mic, so there is no mic prop yet.
 |------|-------|
 | Units / up | metres, +Y up |
 | Frame | the frame of the attach node it goes on, baked for this character |
-| Nodes | a root named after it (`Potion bottle`), one mesh node per part (`potion liquid`, `potion glass`, `potion cork`) and one empty node at the origin: `grip` (the middle of the fist that holds it) |
+| Nodes | a root named after it (`Potion bottle`), one mesh node per part (`potion liquid`, `potion glass`) and one empty node at the origin: `grip` (the middle of the fist that holds it) |
 | Placing | parent the root to the attach node (`grip_R` or `grip_L`) and scale it by that node's `gearScale`, as a sword: it then sits where the Creator's stage draws it (within a millimetre) and follows every move |
 | Materials | unlit (`KHR_materials_unlit`), a flat `baseColorFactor` (linear) per part, no texture |
 

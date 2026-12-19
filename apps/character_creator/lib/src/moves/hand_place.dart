@@ -40,12 +40,14 @@ import 'moves_emotion.dart'
 import 'moves_manners.dart'
     show floorHands, foldedHands, foreheadDown, palmHands, thighHands;
 import 'moves_vape.dart' show wandAtLips;
+import 'potion_prop.dart' show potionMouth;
 
 /// The moves whose right hand holds a mic to the mouth.
 const _micMoves = {'rapMic', 'victoryMic'};
 
 /// The moves whose right hand holds a bottle to the lips, and when
-/// (seconds; held as a mic is, blended in and out as a vape draw is).
+/// (seconds; blended in and out as a vape draw is): its mouth at the
+/// lips, brought in from the side ([_drinkApproach]).
 const _drinkMoves = {'drinkPotion': (from: 0.55, to: 1.6)};
 
 ({double from, double to})? _atLips(String id) =>
@@ -86,6 +88,14 @@ Set<String> placedHands(String id) =>
           _gripMoves.contains(id)
     ? const {'handL', 'handR'}
     : const {};
+
+/// The way a bottle comes to the lips (by the hips; +x the figure's left,
+/// +y up, +z ahead): in from the side and a little ahead, about level
+/// while the move tips the head back to drink. A fist is about as tall as
+/// the space from the mouth to the eyes, so a bottle raised above the
+/// mouth puts it over the eye: this keeps the fist out by the cheek, below
+/// the eye, and the face clear (tool/potion_sheet_test.dart, every base).
+final _drinkApproach = Vector3(1, 0.2, -0.5);
 
 /// From the lips to the middle of the fist that holds the mic (metres).
 const _lipsToGrip = 0.085;
@@ -566,6 +576,7 @@ void placeHands(
       count,
       toRest,
       wand: !_drinkMoves.containsKey(id),
+      drink: _drinkMoves.containsKey(id),
       weight: weight,
     );
   } else {
@@ -578,8 +589,9 @@ void placeHands(
 }
 
 /// The right fist to the lips: a mic (its head at them), or with [wand]
-/// a vape wand's mouthpiece end, in the keys [weight] gives (0: as keyed,
-/// 1: placed; by the key's time; none: every key placed).
+/// a vape wand's mouthpiece end, or with [drink] a potion bottle's mouth
+/// (potion_prop.dart), in the keys [weight] gives (0: as keyed, 1: placed;
+/// by the key's time; none: every key placed).
 void _mic(
   Node root,
   Map<String, Node> joints,
@@ -587,6 +599,7 @@ void _mic(
   int count,
   void Function() toRest, {
   bool wand = false,
+  bool drink = false,
   double Function(double t)? weight,
 }) {
   final head = joints['head'];
@@ -617,6 +630,8 @@ void _mic(
   // (read in the hand's frame, turned as the hand hangs at rest)
   final inHand = _heldWand(arm.hand);
   final hang = arm.rh.asRotationMatrix();
+  // (A bottle: its own mouth on its neck's line, potion_prop.dart; the
+  // bottle need not be in the hand yet.)
   final held = !wand || inHand == null
       ? null
       : (
@@ -633,7 +648,9 @@ void _mic(
       ? held.axis
       : (mic * (1 - big) + held.axis * big).normalized();
   // (the mouthpiece's end, from the hand joint, before the fist is turned)
-  final tip = held == null
+  final tip = drink
+      ? grip + mic * (potionMouth * size)
+      : held == null
       ? grip + mic * (_lipsToWand * size)
       : big <= 0
       ? held.tip
@@ -647,7 +664,11 @@ void _mic(
   // The way the mouthpiece (or the mic) comes to the lips, by the hips
   // (+x the figure's left, +y up, +z ahead): a wand from lower down and
   // further out to the side.
-  var approach = wand ? Vector3(0.6, 0.5, -1) : Vector3(0.3, 0.2, -1);
+  var approach = drink
+      ? _drinkApproach.clone()
+      : wand
+      ? Vector3(0.6, 0.5, -1)
+      : Vector3(0.3, 0.2, -1);
 
   (Quaternion, Quaternion, Quaternion, double) solve(
     Map<String, Matrix4> w,
@@ -670,15 +691,15 @@ void _mic(
     // (a wand comes up the same way whatever the head and the chest do:
     // by the hips)
     final hips = joints['hips'];
-    final by = wand && hips != null ? _turn(w[hips.name]!) : hr;
+    final by = (wand || drink) && hips != null ? _turn(w[hips.name]!) : hr;
     Vector3 dir(double x, double y, double z) =>
         by.asRotationMatrix().transformed(Vector3(x, y, z)).normalized();
     // (a wand comes up from lower down and further out to the side)
     final a = dir(approach.x, approach.y, approach.z);
     final r = Quaternion.axisAngle(a, roll) * _arc(axis, a);
     final turned = r.asRotationMatrix();
-    if (wand) {
-      // The mouthpiece's end at the lips ([away] short of them, back along
+    if (wand || drink) {
+      // The mouthpiece's end (a bottle's mouth) at the lips ([away] short of them, back along
       // the way it came; further back when the head leans out of the
       // arm's reach, as it does blowing the cloud).
       final lipsW = hw.transformed3(lips.clone());
