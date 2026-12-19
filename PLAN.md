@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-19: Glow and dusk bake committed (0678b15). Every exporter now writes colours in glTF's linear form and our reader converts back (glb_colour_test); clear lenses and jewellery in equip sets were opaque, now fixed. Next for the fix list: 16-bit vertex colours for characters and cars, then the test timeouts. Buildings variety: every building gets a floor covering its land cut (the holes showed in the sheet).
 - 2026-12-19: Painted patches of ground that may not bend now level themselves (checked; f0f39a5 holds the building kit, the grading, MANUAL and EXPORTS). The buildings agent is on the building variety next.
 - 2026-12-19: Glow-off fix checked (each glow part gets an <id>_glow_off copy with the light baked in; Creator vs file difference fell from 65 to 2.7 or less across 23 objects); OK to commit. Next for the fix-list agent: outdoor rooms bake with outdoorLight (dusk) in glb_export.dart.
 - 2026-12-19: Owner sent 12 more city refs (late-90s/2000s console cities, night skylines, shopfronts, hilly streets, small-town main street); saved to review/refs/world_city3/ (not in git) and passed to the buildings agent for the variety job.
