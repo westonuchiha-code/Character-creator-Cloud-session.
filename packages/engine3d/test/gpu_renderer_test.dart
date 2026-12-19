@@ -120,9 +120,9 @@ Mesh _tube(double r, double h, {int rings = 8, int segments = 10}) {
 
 /// A skinned tube on two joints (the upper half follows the second) and
 /// a clip that bends it to and fro.
-(Node, AnimationClip) _bendingTube() {
+(Node, AnimationClip) _bendingTube({int rings = 8, int segments = 10}) {
   const h = 1.6;
-  final mesh = _tube(0.18, h);
+  final mesh = _tube(0.18, h, rings: rings, segments: segments);
   final root = Node(name: 'arm');
   final lower = root.add(Node(name: 'lower'));
   final upper = lower.add(Node(name: 'upper', position: Vector3(0, h / 2, 0)));
@@ -481,6 +481,81 @@ void main() {
       r.dispose();
     },
   );
+
+  test('renderImage many times in a row: each picture is its own scene '
+      '(nothing overwritten while the card still draws it)', () async {
+    if (!await GpuRenderer.prepare()) {
+      markTestSkipped('no Flutter GPU here');
+      return;
+    }
+    // Scenes of skinned figures and many small parts (each its own
+    // uniforms), drawn back to back faster than the card draws them, as a
+    // sheet does: the pictures are only read afterwards. Each must match
+    // the same scene drawn on its own. (Uniforms used to be overwritten
+    // while queued: other figures' colours and matrices, split figures.)
+    Scene make(int i) {
+      final scene = Scene(sky: 0xFF202020, fogNear: 50, fogFar: 60);
+      for (var j = 0; j < 12; j++) {
+        final (arm, clip) = _bendingTube(
+          rings: 6 + (i + j) % 7,
+          segments: 8 + j % 5,
+        );
+        arm.position = Vector3(
+          -1.5 + (j % 6) * 0.6,
+          (j ~/ 6) * -1.0,
+          -2.0 * (j % 3),
+        );
+        clip.apply(0.1 + 0.03 * (i + j));
+        scene.root.add(arm);
+        for (var q = 0; q < 20; q++) {
+          final c = (i * 77 + j * 13 + q * 5) * 2654435761 & 0xFFFFFF;
+          scene.root.add(
+            Node(
+              mesh: boxMesh(0.1, 0.1, 0.1),
+              material: Surface(color: 0xFF000000 | c),
+              position: Vector3(-2 + q * 0.2, 1.2 + j * 0.05, -1),
+            ),
+          );
+        }
+      }
+      return scene;
+    }
+
+    Future<Uint8List> bytes(ui.Image img) async =>
+        (await img.toByteData(format: ui.ImageByteFormat.rawRgba))!.buffer
+            .asUint8List();
+    final r = GpuRenderer();
+    final cam = Camera(fov: 50)..position = Vector3(0, 0.9, 4);
+    const o = RenderOptions(lowRes: 120);
+    const n = 80;
+    final kept = [
+      for (var i = 0; i < n; i++)
+        await r.renderImage(make(i), cam, o, width: 160, height: 120),
+    ];
+    for (var i = 0; i < n; i++) {
+      final alone = await r.renderImage(
+        make(i),
+        cam,
+        o,
+        width: 160,
+        height: 120,
+      );
+      final a = await bytes(kept[i]), b = await bytes(alone);
+      var off = 0;
+      for (var k = 0; k < a.length; k += 4) {
+        if ((a[k] - b[k]).abs() +
+                (a[k + 1] - b[k + 1]).abs() +
+                (a[k + 2] - b[k + 2]).abs() >
+            30) {
+          off++;
+        }
+      }
+      expect(off, 0, reason: 'picture $i of $n: $off pixels differ');
+      kept[i].dispose();
+      alone.dispose();
+    }
+    r.dispose();
+  });
 
   test('renderImage: a picture of its own, like the Classic one', () async {
     final ok = await GpuRenderer.prepare();

@@ -183,11 +183,9 @@ class GpuRenderer extends Renderer {
     final (iw, ih) = _pictureSize(size, o, s);
     final aa = o.antiAlias && core.msaa;
     final (color, image, depth, multi) = _frame.nextTarget(core, iw, ih, aa);
-    final host = _frame.host ??= core.ctx.createHostBuffer();
-    host.reset();
     _frame.render(
       core,
-      host,
+      _frame.host ??= _HostRing(core.ctx),
       color,
       depth,
       iw,
@@ -304,11 +302,9 @@ class GpuRenderer extends Renderer {
     );
     final aa = o.antiAlias && core.msaa;
     final (depth, multi) = _frame.offscreenDepth(core, iw, ih, aa);
-    final host = _frame.offscreenHost ??= core.ctx.createHostBuffer();
-    host.reset();
     _frame.render(
       core,
-      host,
+      _frame.offscreenHost ??= _HostRing(core.ctx),
       color,
       depth,
       iw,
@@ -770,6 +766,50 @@ class _GpuMesh {
   }
 }
 
+/// A [gpu.HostBuffer] (a frame's uniforms and moving corners) and which
+/// of its frames the card may still be reading. A host buffer keeps four
+/// frames' data and reuses each frame's memory as it comes round again,
+/// whether the card has finished with it or not: pictures drawn faster
+/// than the card draws them (renderImage in a row, a sheet of figures)
+/// had their uniforms overwritten while still queued, so figures were
+/// drawn with another's matrices and colours (split figures, spikes,
+/// stray shapes). A frame still being read is never written again: a new
+/// buffer is taken instead (the old one is let go once the card is done).
+class _HostRing {
+  _HostRing(this.ctx);
+  final gpu.GpuContext ctx;
+  gpu.HostBuffer? _buffer;
+  List<int> _busy = const [];
+  int _at = 0;
+
+  /// New buffers taken because the next frame was still being read.
+  int replaced = 0;
+
+  /// The buffer to fill for the next frame (its memory free).
+  gpu.HostBuffer next() {
+    var b = _buffer;
+    if (b != null) {
+      b.reset();
+      _at = (_at + 1) % b.frameCount;
+    }
+    if (b == null || _busy[_at] > 0) {
+      if (b != null) replaced++;
+      b = _buffer = ctx.createHostBuffer();
+      _busy = List.filled(b.frameCount, 0);
+      _at = 0;
+    }
+    return b;
+  }
+
+  /// Sends [cb] (filled from [next]'s buffer); its frame is busy until the
+  /// card has done it.
+  void submit(gpu.CommandBuffer cb) {
+    final busy = _busy, at = _at;
+    busy[at]++;
+    cb.submit(completionCallback: (_) => busy[at]--);
+  }
+}
+
 /// A part of a node waiting to be drawn.
 class _Draw {
   _Draw(this.node, this.world, this.start, this.count, this.surface);
@@ -781,7 +821,7 @@ class _Draw {
 
 /// One renderer's frames: its picture targets and per-frame buffers.
 class _FrameState {
-  gpu.HostBuffer? host, offscreenHost;
+  _HostRing? host, offscreenHost;
   final _colors = <gpu.Texture>[];
   final _images = <ui.Image>[];
   gpu.Texture? _depth, _offDepth;
@@ -887,7 +927,7 @@ class _FrameState {
   /// from the frames on screen (what it reads must outlast them).
   void render(
     _Core core,
-    gpu.HostBuffer host,
+    _HostRing ring,
     gpu.Texture color,
     gpu.Texture depth,
     int w,
@@ -900,6 +940,7 @@ class _FrameState {
     gpu.Texture? multi,
   }) {
     final frameNo = ++core.frame;
+    final host = ring.next();
     final perPixel = o.pixelLighting;
     if (_hasSkins(scene.root)) updateSkins(scene.root);
 
@@ -1226,7 +1267,7 @@ class _FrameState {
       final see = skyA < 1 || horizon != null && ((horizon >> 24) & 255) < 255;
       _drawClear(clear, see, view, host, pass, bindMesh, bindLook, stats);
     }
-    cb.submit();
+    ring.submit(cb);
     stats.textures = used.length;
   }
 
