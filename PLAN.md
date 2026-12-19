@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-19: Owner: "I want more building variation though more types styles sizes and configurations would be good". Given to the buildings agent after the paving fix: more kinds, sizes on sliders, mix-and-match parts, four styles from the same parts; a varied sheet comes to me first.
 - 2026-12-19: Owner: buildings first sheet is the "Right direction" (9 buildings, 8 colourways, dusk lighting exported). The box-mod wrist fix was checked (worst bends 127-157 down to 23-74 across 2,046 cases) and is OK to commit. Next: the rayGun grip, then _clap/_palms.
 - 2026-12-19: Owner correction to the paving rule: no fixed material list. Each piece is judged on whether bending it makes sense: man-made ground surfaces don't bend, natural ground may. Built as a per-piece property; the buildings agent was told.
 - 2026-12-19: Owner rule (outdoor): paving (pavement, road, plaza, kerbs) is never bent over curved hills. It is flat or one straight slope so the slabs stay square; natural ground (grass, sand, boulders) may curve, and the terrain gives way to the paving with a bank or wall. Given to the buildings agent (it owns build.dart/terrain_build.dart), with a coplanar test and a before/after.
