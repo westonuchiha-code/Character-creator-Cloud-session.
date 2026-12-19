@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-19: Owner sent 18 world-style references (review/refs/world_style, not in git) and a design philosophy (saved verbatim in CLAUDE.md): cities in the spirit of those drawings (rounded/dome buildings, mixed old and future tech, wilderness and desert with city hubs), low poly, our colours, hip hop Y2K kept. Passed to the buildings agent.
 - 2026-12-19: Step 7 done: streets 34ddb42, levels/ramps/banks with coping 872a97d (owner OK on direction). Wrist balls 183fd5b, clear look in character file 85fe0dc. Starting step 9 buildings (same Opus outdoor agent), owner's ask: "do we even have a road do we have buildings do we have like a sidewalk".
 - 2026-12-19: Owner on landforms/streets sheet: "Okay that's looking like it's a lot better I think we could work with that and actually building a map". Streets committed (34ddb42). Landforms finishing (concrete grain, wall cap, controls, docs, commit); buildings (step 9) next.
 - 2026-12-19: Owner: potion redo "Looks good" (47e7338): fist round the base, bottle shows, neck at mouth, 5 tests on 11 bases. Next for the same agent: _Arm.solve wrist-angle bug (mic/wand hand roll).
