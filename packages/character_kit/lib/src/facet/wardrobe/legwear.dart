@@ -4,7 +4,7 @@ import 'package:engine3d/engine3d.dart' show Vector3;
 
 import '../body.dart';
 import '../fit.dart';
-import '../layer.dart' show hemShadeLight, torsoOutlineAt;
+import '../layer.dart' show torsoOutlineAt;
 import '../mesh.dart';
 import '../paint.dart';
 import '../painter.dart';
@@ -560,6 +560,11 @@ Wt _skirtWeight(double f, double xn, double follow) {
   return Wt(FJ.hips, xn > 0 ? FJ.upperLegL : right, k * xn.abs());
 }
 
+/// How dark a skirt's lining is: its cloth's own colour times this. A
+/// skirt lifted over a raised knee shows its inside, which must read as
+/// the cloth's underside, not a hole.
+const skirtLiningLight = 0.6;
+
 /// Builds the skirt [k] of [s] into [b], and its dark lining into
 /// [shade]: a few millimetres inside it, facing in, so seen from below
 /// there is shade up inside it, never the background, and seen from
@@ -587,7 +592,7 @@ void buildSkirt(FacetBuilder b, FacetBuilder shade, FacetSpec s, SkirtCut k) {
         shade.vert(
           q,
           wt,
-          shade: hemShadeLight,
+          shade: skirtLiningLight,
           cloth: ClothAt(ClothPanel.skirt, i, r, own: false),
         ),
       );

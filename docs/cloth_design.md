@@ -62,10 +62,30 @@ cloth (checked: 0.2 mm or less for a pose nudged 2 thousandths of a mm).
    of passing through it); on the floor or a seat it lies down along it,
    turned away from the figure (forward on a seat) the deeper it would
    have gone, so a link just touching stays where it was.
+   **Legs under the cloth (2026-12-19).** The side a point keeps to is
+   carried as the hips turn, then swung as the leg swings from there
+   (`_Shapes.turned`): a thigh's twist about its own length does not wind
+   the cloth round it. Cloth whose side of a leg now faces up (a knee
+   raised, thighs spread in a squat) and that comes from on or near that
+   leg runs along it, out over the knee, and falls from there
+   (`_Shapes.lead`; the waist up to half a thigh above the hip joint
+   counts), and so does cloth lying on top of a leg (`_Shapes.ride`).
+   Such a point is held by the leg: in the next step the cloth either
+   side is drawn to it rather than it to them, and it does not sag off
+   it, except that it slips along a thigh whose knee is straight or a
+   shin (a hem on a leg kicked high slides back down it); over a bent
+   knee it hooks. A side that only tilts a little standing (under 0.15
+   up) leads nothing, so the rest pose is exactly as built. Under a leg
+   that lies too near the floor for cloth to be under it, cloth is not
+   held there.
 3. Relaxation passes (16): each point sags a little (gravity: a fifth of
    its link), then neighbouring chains are pulled together (across never
    more than 12 % past its rest length), links kept within their length
-   and the points and the links between them pushed out of the shapes.
+   and the points, the links between them and the middle of each cell of
+   four points pushed out of the shapes (a link inside a leg goes out to
+   the side it keeps to, never round the other side; a cell's middle
+   keeps as much room as it had standing). Thighs, shins and the waist
+   keep sides, feet only push straight out.
    What nothing holds up hangs: a hem off a raised knee falls beside the
    leg instead of standing out level with it. A link with one end held is
    only nudged near that end, never thrown. Each pass moves the cloth
@@ -86,6 +106,10 @@ cabin floor when seated (`setClothFloor`, and the seated clips'
 `clothFloor`). Sitting (thighs about level, feet down) adds a seat at the
 underside of the seat, from behind to just behind the knees: cloth there is
 sat on and drawn forward under the thighs (a chair, a bench, a car seat).
+Squatting (the hips below the knees) has no seat: there is nothing under
+it. A long skirt's lining is a mid shade of its own colour
+(`skirtLiningLight`, 0.6), so its underside under a raised hem reads as
+cloth, not a black wedge, on the stage and in the file alike.
 
 ## The stage and the export share it
 
@@ -118,8 +142,20 @@ sat on and drawn forward under the thighs (a chair, a bench, a car seat).
   pose exactly as built, and under 128 joints a skin.
 * `packages/car_kit/test/seated_cloth_test.dart`: seated in every car,
   the cloth on the cabin floor.
+* `apps/character_creator/test/skirt_legs_test.dart`: on every base, a long
+  skirt, a long coat and tassets in the moves that lift or bend a leg most
+  (kicks, jumps, runs, sit, crouch, squat, climbs, ledge): no leg point
+  outside a piece of cloth that lies between it and its own bone, and the
+  knees and mid-thighs within reach of the cloth inside it (by most level
+  ways out) or come out under the hem (the hem's opening, filled in, lies
+  between the hip and that point). See Weak spots for what it allows.
+* `apps/character_creator/test/manners_moves_test.dart`'s "cloth stands
+  off": measured to the nearest thing under the cloth that could hold it,
+  including cloth spanning a gap between two supports (two thighs, two
+  heels: the higher of the two lowest solid surfaces a few cm either way,
+  four ways round); cloth with nothing on either side still fails.
 
-## Weak spots (2026-12-18)
+## Weak spots (2026-12-18, legs 2026-12-19)
 
 Measured on every base, every move (in mm at Juno's size):
 
@@ -132,6 +168,23 @@ Measured on every base, every move (in mm at Juno's size):
   the floor). Cloth pressed under a leg lying on the floor, or in a
   folded knee, is not counted. The cure is a chain on every column for
   the front of a coat and skirt, if the joint budget allows.
+* **Legs under the cloth (2026-12-19).** `skirt_legs_test`, worst base,
+  cm (before this fix -> now; median over the 11 bases in brackets):
+  long skirt kick 49 -> 24 (29 -> 1), run 40 -> 5 (22 -> 2), sit 50 -> 6
+  (26 -> 4), squat 45 -> 13 (24 -> 8), wall climb 52 -> 27 (32 -> 7);
+  long coat kick 46 -> 31 (28 -> 12), sit 53 -> 14 (32 -> 7), squat
+  45 -> 16 (29 -> 12), wall climb 51 -> 16 (32 -> 12); tassets at most
+  10 now (24 before). Jumps, runs, crouches and ledges are mostly under
+  2 cm. What is left: the tallest extreme sliders' high kick (the ring
+  of cloth round the standing leg is pulled up past its knee: 24-31 cm),
+  wall climbs and squats with a knee far out (6-27 cm: the cloth between
+  the knees is pulled up off one), a long coat on the Mini frame (10-14
+  cm in most leg-lifting moves, as before), a sitting thigh's side
+  through the cloth (3-14 cm), and tassets on the Mini frame now 4-5 cm
+  out in a kick (0 before). The test holds each move to what it reaches
+  now (a little over), so nothing gets worse; the goal is under a
+  centimetre everywhere. More chains (sag between supports, cloth that
+  shears) would take bones.
 * **Stretched edges.** Up to about 2-3x in low poses (dogeza, kneeling,
   sitting up), where each bone is lifted off the floor on its own, and
   about 4x on a long skirt's lining on the tallest sliders standing up.

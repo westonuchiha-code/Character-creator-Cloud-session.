@@ -223,11 +223,47 @@ List<(String, CharacterDesign)> _clothed() {
   return out;
 }
 
+/// The highest a cloth point at [q] could rest on a span between two
+/// things under it, either side of it (a few cm each way, by size): for
+/// each way round, the lower of its two sides; 0 (the floor) when no way
+/// has something on both sides.
+double _spanned(_Body b, Vector3 q) {
+  final top = q.y - 0.005 * b.size;
+  double side(double dx, double dz) {
+    var most = 0.0;
+    for (final r in const [0.03, 0.06, 0.09]) {
+      final y = b.surfaceAt(
+        q.x + dx * r * b.size,
+        q.z + dz * r * b.size,
+        top,
+        (_) => true,
+        solid: true,
+      );
+      if (y != null) most = math.max(most, y);
+    }
+    return most;
+  }
+
+  var best = 0.0;
+  for (var k = 0; k < 4; k++) {
+    final a = k * math.pi / 4, dx = math.cos(a), dz = math.sin(a);
+    best = math.max(best, math.min(side(dx, dz), side(-dx, -dz)));
+  }
+  return best;
+}
+
 /// Hanging cloth that stands out in the air: the lower half of a coat's
 /// skirts or a long skirt (by how far under the hips it hangs at rest)
 /// either hangs down under the hips or lies on something (the legs, the
 /// floor); a fin keeps up near the hips with nothing under it. How far
 /// (most) such a point is above where it would hang, or lie.
+///
+/// What it lies on is the highest thing under it that could hold it up:
+/// the body or the floor straight under it, or two things on either side
+/// of it (cloth spans the gap between two thighs or two heels the way a
+/// sheet spans two chairs: it rests at the lower of the two). Cloth
+/// standing out past the legs has nothing on its far side and is still
+/// measured to the floor.
 double _standsOff(_Body b) {
   final hips = b.joint('hips').y;
   var worst = 0.0;
@@ -264,7 +300,11 @@ double _standsOff(_Body b) {
         solid: true,
       );
       if (cover != null && cover - q.y < 0.04 * b.size) continue;
-      worst = math.max(worst, math.min(over, q.y - math.max(under, 0)));
+      var o = math.min(over, q.y - math.max(under, 0));
+      if (o > worst && o > 0.02 * b.size) {
+        o = math.min(o, q.y - _spanned(b, q));
+      }
+      worst = math.max(worst, o);
     }
   }
   return worst;

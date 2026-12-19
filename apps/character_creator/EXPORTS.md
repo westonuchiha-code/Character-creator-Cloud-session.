@@ -960,7 +960,12 @@ it is not y = 0 (the car seats: the cabin floor).
 
 Sitting (thighs about level, feet down) the cloth under the thighs lies
 on a seat at their underside and is drawn forward (a chair, a bench, a
-car seat); on the floor it lies down and spreads.
+car seat); on the floor it lies down and spreads. A raised or spread
+knee lifts the cloth in front of it: it lies along the thigh, over the
+knee and falls from there (a squat's skirt drapes over both knees), and
+slips back down a leg kicked straight out; the legs do not pass through
+it (checked by `apps/character_creator/test/skirt_legs_test.dart`). All
+of it is in the baked keys, so the file shows it as the stage does.
 
 Bones (worst case, a long coat over a long skirt, a long tee's tail
 under them and a high ponytail): 88 to 122 joints a skin by figure (17 +

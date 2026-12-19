@@ -258,8 +258,23 @@ class ClothGrid {
   List<List<List<(int, Vector3)>>> sides = const [];
 
   /// The same for the links: down each chain ([chain][row]: row to row +
+  /// 1), across to the next chain ([chain][row]): the legs both ends (or
+  /// either) keep to one side of, the way between theirs.
+  List<List<List<(int, Vector3)>>> sidesDown = const [], sidesAcross = const [];
+
+  /// Per point, the thighs it would follow once their side of it turns
+  /// up ([sides], reaching higher: up to the waist above the hip joint, so
+  /// the cloth there leads off along a thigh raised out sideways). Not the
+  /// shins: a calf swung back walking would carry a skirt's back out.
+  List<List<List<(int, Vector3)>>> leads = const [];
+
+  /// The same for the links: down each chain ([chain][row]: row to row +
   /// 1), across to the next chain ([chain][row]).
   List<List<double>> roomDown = const [], roomAcross = const [];
+
+  /// The same for the middle of each cell ([chain][row]: between chains
+  /// c, c + 1 and rows row - 1, row).
+  List<List<double>> roomCell = const [];
 
   /// How much higher than the floor each row's points stay ([row]): how
   /// far the garment's own corners stand off them.
@@ -332,9 +347,50 @@ class ClothRig {
             for (var k = 0; k <= g.rows; k++)
               [
                 for (final (i, cap) in rest.capsules.indexed)
-                  if (cap.from == 11 || cap.from == 14)
+                  if (cap.from != cap.to)
                     if (cap.sideOf(g.bind[c][k]) case final side?) (i, side),
               ],
+          ],
+      ];
+      g.leads = [
+        for (var c = 0; c < g.chains; c++)
+          [
+            for (var k = 0; k <= g.rows; k++)
+              [
+                for (final (i, cap) in rest.capsules.indexed)
+                  if (_isThigh(cap.from))
+                    if (cap.sideOf(g.bind[c][k], from: -_leadAbove)
+                        case final side?)
+                      (i, side),
+              ],
+          ],
+      ];
+      List<(int, Vector3)> both(
+        List<(int, Vector3)> x,
+        List<(int, Vector3)> y,
+      ) {
+        final sum = <int, Vector3>{};
+        for (final (i, v) in [...x, ...y]) {
+          (sum[i] ??= Vector3.zero()).add(v);
+        }
+        return [
+          for (final e in sum.entries)
+            if (e.value.length2 > 1e-9) (e.key, e.value.normalized()),
+        ];
+      }
+
+      g.sidesDown = [
+        for (var c = 0; c < g.chains; c++)
+          [
+            for (var k = 0; k < g.rows; k++)
+              both(g.sides[c][k], g.sides[c][k + 1]),
+          ],
+      ];
+      g.sidesAcross = [
+        for (var c = 0; c < g.chains; c++)
+          [
+            for (var k = 0; k <= g.rows; k++)
+              both(g.sides[c][k], g.sides[(c + 1) % g.chains][k]),
           ],
       ];
       g.roomDown = [
@@ -345,6 +401,25 @@ class ClothRig {
                 _linkRoom,
                 rest.linkClearance(g.bind[c][k], g.bind[c][k + 1]) - 0.0005,
               ),
+          ],
+      ];
+      g.roomCell = [
+        for (var c = 0; c < g.across.length; c++)
+          [
+            for (var k = 0; k <= g.rows; k++)
+              k == 0
+                  ? 0.0
+                  : math.min(
+                      _linkRoom,
+                      rest.clearance(
+                            (g.bind[c][k - 1] +
+                                    g.bind[(c + 1) % g.chains][k - 1] +
+                                    g.bind[c][k] +
+                                    g.bind[(c + 1) % g.chains][k]) *
+                                0.25,
+                          ) -
+                          0.0005,
+                    ),
           ],
       ];
       g.roomAcross = [
@@ -820,15 +895,18 @@ class ClothRig {
       final a = j[hip].getTranslation(),
           b = j[knee].getTranslation(),
           c = j[foot].getTranslation();
-      legs.add(_Capsule(a, b, _drape.thigh, hip, knee));
-      legs.add(_Capsule(b, c, _drape.shin, knee, foot));
+      Vector3 stood(int x, int y) =>
+          (bindJoints[facetJoints[y]]! - bindJoints[facetJoints[x]]!)
+            ..normalize();
+      legs.add(_Capsule(a, b, _drape.thigh, hip, knee, stood(hip, knee)));
+      legs.add(_Capsule(b, c, _drape.shin, knee, foot, stood(knee, foot)));
       // The foot (the shoe), heel to toe.
       final (h, t, r) = footCapsule;
       final heel = j[foot].transformed3(Vector3(h[0], h[1], h[2]));
       final toe = j[foot].transformed3(Vector3(t[0], t[1], t[2]));
       legs.add(_Capsule(heel, toe, [(0, r), (1, r)], foot, foot));
     }
-    return _Shapes(legs, j[FJ.hips], j, _seatOf(j, floorY));
+    return _Shapes(legs, j[FJ.hips], j, _seatOf(j, floorY), floorY);
   }
 
   /// What the figure sits on, when it sits (its thighs about level, its
@@ -849,6 +927,12 @@ class ClothRig {
     for (final foot in const [13, 16]) {
       final up = j[foot].getTranslation().y - (floorY + spec.ankleY + 0.07);
       sure = math.min(sure, _fade(up / 0.05));
+    }
+    // (hips down below the knees, it squats: there is nothing under it)
+    final hipsY = j[FJ.hips].getTranslation().y;
+    for (final knee in const [12, 15]) {
+      final low = j[knee].getTranslation().y - hipsY;
+      sure = math.min(sure, _fade((low - 0.03) / 0.06));
     }
     final hips = j[FJ.hips], toHips = Matrix4.inverted(hips);
     var y = 0.0, side = 0.0, front = 0.0;
@@ -923,6 +1007,17 @@ class ClothRig {
     final p = [
       for (var c = 0; c < g.chains; c++) [target[c][0].clone()],
     ];
+    // (how much each point lies on top of a leg it was in front of: the
+    // leg holds it there, so the cloth either side is drawn to it rather
+    // than it to them, and it does not sag off it)
+    final on = [
+      for (var c = 0; c < g.chains; c++) List.filled(g.rows + 1, 0.0),
+    ];
+    // (and the way along that leg: pulled that way, it slides along it)
+    final runs = [
+      for (var c = 0; c < g.chains; c++)
+        List<Vector3?>.filled(g.rows + 1, null),
+    ];
     // 1. Each chain walked down from the hips.
     for (var c = 0; c < g.chains; c++) {
       var lying = 0.0;
@@ -939,6 +1034,23 @@ class ClothRig {
         var grav = 4 * u * u * (3 - 2 * u);
         grav += (math.min(grav, 0.6) - grav) * lying;
         if (grav > 0) dir = (dir + down * grav)..normalize();
+        // (cloth that was in front of a leg now raised, on its top side:
+        // it runs along the leg, out over the knee, and falls from there,
+        // the way a skirt tents over a raised knee or lies on a lap; it
+        // never falls through the leg or under it)
+        var (lead, along, slip) = shapes.lead(g.leads[c][k], p[c][k - 1]);
+        final (rides, way) = shapes.ride(p[c][k - 1], g.room[c][k - 1]);
+        if (way != null && rides > 0) {
+          // (both: between the two ways, by how much each leads)
+          final both = (along ?? Vector3.zero()) * lead + way * rides;
+          if (both.length2 > 1e-12) along = both.normalized();
+          lead = math.max(lead, rides);
+        }
+        if (along != null && lead > 0) {
+          dir = (dir * (1 - lead) + along * lead)..normalize();
+        }
+        on[c][k] = lead;
+        if (lead > 0 && along != null) runs[c][k] = along * slip;
         final prev = p[c][k - 1];
         var q = prev + dir * len;
         lying = 0.0;
@@ -980,10 +1092,12 @@ class ClothRig {
           if (l < 1e-9) continue;
           final from = math.acos((-d.y / l).clamp(-1.0, 1.0));
           final out = 1 - _fade((from - g.slant[c][k - 1]) / 0.4);
-          if (out > 0) p[c][k].y -= _sag * out * g.down[c][k - 1];
+          if (out > 0) {
+            p[c][k].y -= _sag * out * (1 - on[c][k]) * g.down[c][k - 1];
+          }
         }
       }
-      _pullAcross(g, p, n, shapes);
+      _pullAcross(g, p, n, on, runs);
       for (var c = 0; c < n; c++) {
         final c1 = (c + 1) % g.chains;
         for (var k = 1; k <= g.rows; k++) {
@@ -993,11 +1107,41 @@ class ClothRig {
           final l = d.length;
           final most = rest * _stretch;
           if (l > most && l > 1e-9) {
-            final fix = d * ((l - most) / l * 0.5);
-            a.add(fix);
-            b.sub(fix);
+            _pull(
+              a,
+              b,
+              d * ((l - most) / l),
+              on[c][k],
+              on[c1][k],
+              runs[c][k],
+              runs[c1][k],
+            );
           }
-          shapes.pushSegment(a, b, g.roomAcross[c][k]);
+          shapes.pushSegment(
+            a,
+            b,
+            g.roomAcross[c][k],
+            sides: g.sidesAcross[c][k],
+          );
+        }
+      }
+      // (each cell of cloth between two chains and two rows out of the
+      // legs as well as its edges: a leg is never left poking through the
+      // middle of one)
+      for (var c = 0; c < n; c++) {
+        final c1 = (c + 1) % g.chains;
+        for (var k = 1; k <= g.rows; k++) {
+          final mid = (p[c][k - 1] + p[c1][k - 1] + p[c][k] + p[c1][k]) * 0.25;
+          final was = mid.clone();
+          shapes.pushPoint(mid, g.roomCell[c][k], g.sidesAcross[c][k]);
+          final push = mid - was;
+          if (push.length2 < 1e-12) continue;
+          if (k > 1) {
+            p[c][k - 1].add(push);
+            p[c1][k - 1].add(push);
+          }
+          p[c][k].add(push);
+          p[c1][k].add(push);
         }
       }
       for (var c = 0; c < g.chains; c++) {
@@ -1007,7 +1151,13 @@ class ClothRig {
           final d = b - a;
           final l = d.length;
           if (l > len && l > 1e-9) b.sub(d * ((l - len) / l));
-          shapes.pushSegment(a, b, g.roomDown[c][k - 1], a: k > 1);
+          shapes.pushSegment(
+            a,
+            b,
+            g.roomDown[c][k - 1],
+            a: k > 1,
+            sides: g.sidesDown[c][k - 1],
+          );
           shapes.pushPoint(b, g.room[c][k], g.sides[c][k]);
           final low = floorY + _floorRoom + g.lift[k];
           if (b.y < low) b.y = low;
@@ -1029,7 +1179,7 @@ class ClothRig {
     // top: no link longer than its own length (cloth may bunch up, it
     // does not stretch), out of the shapes, the floor and a seat.
     for (var pass = 0; pass < 3; pass++) {
-      _pullAcross(g, p, n, shapes);
+      _pullAcross(g, p, n, on, runs);
       for (var c = 0; c < g.chains; c++) {
         for (var k = 1; k <= g.rows; k++) {
           final prev = p[c][k - 1];
@@ -1057,7 +1207,8 @@ class ClothRig {
     ClothGrid g,
     List<List<Vector3>> p,
     int n,
-    _Shapes shapes,
+    List<List<double>> on,
+    List<List<Vector3?>> runs,
   ) {
     for (var c = 0; c < n; c++) {
       final c1 = (c + 1) % g.chains;
@@ -1067,12 +1218,58 @@ class ClothRig {
         final l = d.length;
         final most = g.across[c][k] * _stretch;
         if (l > most && l > 1e-9) {
-          final fix = d * ((l - most) / l * 0.5);
-          a.add(fix);
-          b.sub(fix);
+          _pull(
+            a,
+            b,
+            d * ((l - most) / l),
+            on[c][k],
+            on[c1][k],
+            runs[c][k],
+            runs[c1][k],
+          );
         }
       }
     }
+  }
+
+  /// [a] and [b] drawn together by [fix] (all of it moves [a] to [b]),
+  /// shared as [_shares] says, except that an end lying along a leg
+  /// ([ua], [ub]: the way it runs) slides along it freely: a leg holds
+  /// cloth up, it does not hold it from sliding off its end (a hem on a
+  /// leg kicked high slides back down it rather than lifting the whole
+  /// skirt).
+  static void _pull(
+    Vector3 a,
+    Vector3 b,
+    Vector3 fix,
+    double ha,
+    double hb,
+    Vector3? ua,
+    Vector3? ub,
+  ) {
+    final (wa, wb) = _shares(ha, hb);
+    void move(Vector3 q, Vector3 f, double w, Vector3? u) {
+      if (u == null || u.length2 < 1e-6) {
+        q.add(f * w);
+        return;
+      }
+      // (u: the way, as long as it slips: 0-1)
+      final slip = u.length;
+      final along = u * (f.dot(u) / (slip * slip));
+      q.add((f - along) * w + along * (slip * 0.5 + (1 - slip) * w));
+    }
+
+    move(a, fix, wa, ua);
+    move(b, -fix, wb, ub);
+  }
+
+  /// How a link's two ends share a pull ([ha], [hb]: how much a leg holds
+  /// each): half each, or all on the end no leg holds.
+  static (double, double) _shares(double ha, double hb) {
+    final fa = 1 - ha, fb = 1 - hb;
+    final sum = fa + fb;
+    if (sum < 1e-9) return (0.5, 0.5);
+    return (fa / sum, fb / sum);
   }
 
   /// [q], a link from [prev], kept on or over the floor: what would go
@@ -1187,7 +1384,7 @@ Quaternion _slerp(Quaternion a, Quaternion b, double t) {
 /// A round shape along a bone: from [a] (0) to [b] (1), as round as
 /// [profile] says along it ((t, radius)), between joints [from] and [to].
 class _Capsule {
-  _Capsule(this.a, this.b, this.profile, this.from, this.to)
+  _Capsule(this.a, this.b, this.profile, this.from, this.to, [this.bindAxis])
     : ab = b - a,
       most = profile.fold(0.0, (m, e) => math.max(m, e.$2)) {
     len2 = ab.length2;
@@ -1198,15 +1395,21 @@ class _Capsule {
   final double most;
   late final double len2;
 
+  /// Which way it ran standing (unit), if it is a bone.
+  final Vector3? bindAxis;
+
   double radius(double t) => FacetDrape.round(profile, t);
 
   /// The way [q] is from this leg's axis, across it (unit), if [q] is
   /// beside it and near ([_sideReach] of its surface); null if not.
-  Vector3? sideOf(Vector3 q) {
+  ///
+  /// [from]: how far before its start (a share of its length) still
+  /// counts.
+  Vector3? sideOf(Vector3 q, {double from = -0.1}) {
     if (len2 < 1e-12) return null;
     final t = (q - a).dot(ab) / len2;
-    if (t < 0.02 || t > 0.98) return null;
-    final on = a + ab * t;
+    if (t < from || t > 1.1) return null;
+    final on = a + ab * t.clamp(0.0, 1.0);
     final off = q - on;
     final l = off.length;
     if (l < 1e-6 || l - radius(t) > _sideReach) return null;
@@ -1216,6 +1419,27 @@ class _Capsule {
 
 /// How near a leg cloth must be, standing, to keep to its side of it.
 const _sideReach = 0.2;
+
+/// How much room under a leg cloth needs to be held there (m).
+const _underRoom = 0.06;
+
+/// How far up a leg's side must have turned (its height, 0-1) before the
+/// cloth on it follows the leg rather than hanging.
+const _leadFrom = 0.15;
+
+/// Whether [joint] starts a thigh.
+bool _isThigh(int joint) => joint == FJ.upperLegL || joint == 14;
+
+/// How far above a leg's start (a share of its length) cloth still
+/// follows it up: the waist, over the hip joint.
+const _leadAbove = 0.5;
+
+/// How much further up it must turn for the cloth to follow it all the
+/// way: a side half up is the leg's top as far as cloth lying on it goes.
+const _leadOver = 0.35;
+
+/// How near a leg (beyond its surface) cloth must be to be led by it.
+const _leadNear = 0.05;
 
 /// What cloth stays out of: the legs and feet, and the seat and waist (an
 /// upright oval round the hips).
@@ -1248,11 +1472,39 @@ class _Seat {
 }
 
 class _Shapes {
-  _Shapes(this.capsules, this.hips, this.joints, [this.seat]);
+  _Shapes(this.capsules, this.hips, this.joints, [this.seat, this.floorY]);
   final List<_Capsule> capsules;
+
+  /// The floor, if there is one.
+  final double? floorY;
   final Matrix4 hips;
   final List<Matrix4> joints;
   final _Seat? seat;
+
+  late final _hipsTurn = hips.getRotation();
+
+  /// [side], a way from [c]'s axis standing, where it is now: carried as
+  /// the hips are, then swung as the leg is from where the hips carry it
+  /// to where it points. A leg's twist about its own length does not take
+  /// the cloth round with it (cloth beside a thigh turned out stays
+  /// beside it, it is not wound round to the back).
+  Vector3 turned(_Capsule c, Vector3 side) {
+    final bind = c.bindAxis;
+    if (bind == null || c.len2 < 1e-12) {
+      return joints[c.from].getRotation() * side;
+    }
+    final carried = (_hipsTurn * bind)..normalize();
+    final v = _hipsTurn * side;
+    final axis = c.ab / math.sqrt(c.len2);
+    final k = carried.cross(axis);
+    final sin = k.length, cos = carried.dot(axis);
+    if (sin < 1e-9) {
+      return cos > 0 ? v : joints[c.from].getRotation() * side;
+    }
+    k.scale(1 / sin);
+    // (turned about k from where the hips carry the leg to where it is)
+    return v * cos + k.cross(v) * sin + k * (k.dot(v) * (1 - cos));
+  }
 
   /// How far [q] is outside every shape (below 0: inside one).
   double clearance(Vector3 q) {
@@ -1306,18 +1558,26 @@ class _Shapes {
         if (held > 0) {
           final tc = t.clamp(0.0, 1.0);
           final axis = c.ab / math.sqrt(c.len2);
-          var s = joints[c.from].getRotation() * side;
+          var s = turned(c, side);
           s = s - axis * s.dot(axis);
           if (s.length2 > 1e-9) {
             s.normalize();
             final on = c.a + c.ab * tc;
+            // (held under a leg that lies too near the floor for cloth to
+            // be under it: not held there, pushed straight out instead)
+            final floor = floorY;
+            if (floor != null && s.y < 0) {
+              final gap = on.y - c.radius(tc) - floor;
+              final fits = _fade((_underRoom - gap) / _underRoom);
+              held *= 1 - math.min(1.0, -s.y) * (1 - fits);
+            }
             final off = q - on;
             final along = off.dot(s);
             final across = (off - s * along).length;
             final r = c.radius(tc) + room;
             // (and beside it, out of its width, less and less: cloth
             // between two legs falls between them)
-            final w = _fade((across - 0.8 * r) / (0.4 * r)) * held;
+            final w = _fade((across - r) / r) * held;
             if (w > 0 && along < r) {
               final push = s * ((r - along) * w);
               q.add(push);
@@ -1342,17 +1602,98 @@ class _Shapes {
     }
   }
 
+  /// How much [q] lies on top of a leg now (0-1: above its axis, on or
+  /// near its surface, short of its far end), and which way that leg
+  /// runs: cloth lying on a thigh raised out sideways runs along it to
+  /// the knee. A leg standing has no top: nothing lies on it.
+  (double, Vector3?) ride(Vector3 q, double room) {
+    var most = 0.0;
+    final way = Vector3.zero();
+    for (final c in capsules) {
+      if (c.from == c.to || c.len2 < 1e-12) continue;
+      final t = (q - c.a).dot(c.ab) / c.len2;
+      if (t < 0 || t > 1) continue;
+      final axis = c.ab / math.sqrt(c.len2);
+      final rel = q - c.a;
+      final off = rel - axis * rel.dot(axis);
+      final l = off.length;
+      if (l < 1e-6) continue;
+      final up = _fade((0.7 - off.y / l) / 0.4);
+      final near = _fade((l - c.radius(t.clamp(0.0, 1.0)) - room) / 0.05);
+      final end = _fade((t - 0.85) / 0.15);
+      final w = up * near * end;
+      if (w <= 0) continue;
+      // (on two legs at once: between their ways)
+      most = math.max(most, w);
+      way.add(axis * w);
+    }
+    if (most <= 0 || way.length2 < 1e-12) return (0.0, null);
+    return (most, way.normalized());
+  }
+
+  /// How much the legs [sides] names have turned the side a point keeps
+  /// to upwards (0-1: it lies on top of that leg now), which way that leg
+  /// runs (hip to knee, knee to foot) and how freely cloth slips along it
+  /// (0-1).
+  ///
+  /// [from]: where the cloth comes from (the point above it): only a leg
+  /// it is on or near leads it (cloth between two legs, on neither, is
+  /// not held up between them).
+  (double, Vector3?, double) lead(List<(int, Vector3)> sides, Vector3 from) {
+    var most = 0.0, slip = 0.0, weigh = 0.0;
+    final way = Vector3.zero();
+    for (final (i, side) in sides) {
+      final c = capsules[i];
+      if (c.len2 < 1e-12) continue;
+      final tf = ((from - c.a).dot(c.ab) / c.len2).clamp(0.0, 1.0);
+      final gap = (from - (c.a + c.ab * tf)).length - c.radius(tf);
+      final near = _fade((gap - _leadNear) / _leadNear);
+      if (near <= 0) continue;
+      final axis = c.ab / math.sqrt(c.len2);
+      var s = turned(c, side);
+      s = s - axis * s.dot(axis);
+      if (s.length2 < 1e-9) continue;
+      s.normalize();
+      // (a leg standing, its sides level or only a little tilted by its
+      // slant, leads nothing: the cloth at rest hangs as it was built)
+      final up = 1 - _fade((s.y - _leadFrom) / _leadOver);
+      if (up <= 0) continue;
+      // (between two legs on top of both: between their ways)
+      most = math.max(most, up * near);
+      way.add(axis * (up * near));
+      // (it slips along a thigh whose knee is straight; over a bent knee
+      // the cloth hooks on it)
+      var free = 1.0;
+      if (_isThigh(c.from) && i + 1 < capsules.length) {
+        final shin = capsules[i + 1];
+        if (shin.len2 > 1e-12) {
+          final bend = axis.dot(shin.ab / math.sqrt(shin.len2));
+          free = 1 - _fade((bend - 0.5) / 0.4);
+        }
+      }
+      slip += free * up * near;
+      weigh += up * near;
+    }
+    if (most <= 0 || way.length2 < 1e-12) return (0.0, null, 0.0);
+    return (most, way.normalized(), slip / weigh);
+  }
+
   /// Pushes the link [p0]-[p1] (in place) out of every shape: the ends
   /// that may move ([a], [b]) go, shared by how near each is.
+  ///
+  /// [sides]: the legs the link keeps to one side of (as [pushPoint]'s):
+  /// in such a leg, it goes out that way, never round the other side (a
+  /// skirt over a raised thigh stays over it).
   void pushSegment(
     Vector3 p0,
     Vector3 p1,
     double room, {
     bool a = true,
     bool b = true,
+    List<(int, Vector3)> sides = const [],
   }) {
     if (!a && !b) return;
-    for (final c in capsules) {
+    for (final (i, c) in capsules.indexed) {
       final (s, t) = _closest(p0, p1, c.a, c.b);
       final on = c.a + c.ab * t;
       final at = p0 + (p1 - p0) * s;
@@ -1360,8 +1701,25 @@ class _Shapes {
       final l = off.length;
       final r = c.radius(t) + room;
       if (l >= r) continue;
-      final out = l < 1e-6 ? Vector3(0, 1, 0) : off / l;
-      final need = r - l;
+      var out = l < 1e-6 ? Vector3(0, 1, 0) : off / l;
+      var need = r - l;
+      for (final (k, side) in sides) {
+        if (k != i || c.len2 < 1e-12) continue;
+        final axis = c.ab / math.sqrt(c.len2);
+        var w = turned(c, side);
+        w = w - axis * w.dot(axis);
+        if (w.length2 < 1e-9) break;
+        w.normalize();
+        // (sinking in, it turns from straight out to that way: at the
+        // surface it is pushed nowhere, as the plain push is)
+        final m = math.min(1.0, (r - l) / (0.3 * r));
+        final along = off.dot(w);
+        out = (out * (1 - m) + w * m);
+        if (out.length2 < 1e-9) out = w;
+        out.normalize();
+        need = (r - l) * (1 - m) + (r - along) * m;
+        break;
+      }
       final wa = a ? 1 - s : 0.0, wb = b ? s : 0.0;
       // (one end held: near that end the free one would have to move
       // far to clear it, so it only goes part of the way, never thrown)

@@ -425,7 +425,10 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
 - **Long clothes** (a long coat, buttoned or open, a long skirt, tassets,
   a long tee's tail) hang like cloth in every move, on every body and
   size: they fall from the hips, lie over a raised knee and hang from it,
-  part at a coat's front split round the knees, slide off the thighs
+  drape over both knees in a wide squat, slip back down a leg kicked
+  straight out (the inside of a lifted skirt shows as its own colour,
+  darker, never a black hole), part at a coat's front split round the
+  knees, slide off the thighs
   instead of standing out, are sat on when sitting, and spread on the
   floor (or a car's cabin floor) when kneeling, bowing or lying. They
   keep clear of the legs and shoes (only where a thigh folds onto its
