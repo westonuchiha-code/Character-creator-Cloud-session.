@@ -61,7 +61,7 @@ glTF 2.0 binary. Opens in Blender, three.js, Godot and engine3d.
 | Skeleton | 17 joints, as glTF nodes under the root node (named after the character): `hips` (top), `spine`, `chest`, `neck`, `head`, `upperArmL`, `lowerArmL`, `handL`, `upperArmR`, `lowerArmR`, `handR`, `upperLegL`, `lowerLegL`, `footL`, `upperLegR`, `lowerLegR`, `footR`. These are Puppet Stage's names: every Puppet Stage move plays on any export. Long hair and a hanging top's tail add swaying joints after these 17 (see Swaying bones below). |
 | Skin | `<name>_skin`, every mesh node skinned to it but the moving parts (their own nodes); a second, `<name>_hiddenHands`, holds the hand shapes not shown (see Hands below) |
 | Attach points | empty nodes on the joints: `grip_R`, `grip_L`, `back`, `hip_R`, `hip_L`, `head_top`, `shield_L`, and for equipment `face`, `ear_L`, `ear_R`, `shoulder_L`, `shoulder_R`, `forearm_L`, `forearm_R`, `hand_L`, `hand_R`, `waist` (see Attach points below) |
-| Meshes | one node per part: `mesh_body`, `mesh_face`, `mesh_hair`, ... (`extras.part` names the part); each hand shape `mesh_hand_<L\|R>_<open\|fist\|claw>` (see Hands below); each moving part of what is worn its own node `mover_<name>` (see Moving parts below) |
+| Meshes | one node per part: `mesh_body`, `mesh_face`, `mesh_hair`, ... (`extras.part` names the part); each hand shape `mesh_hand_<L\|R>_<open\|fist\|claw>` (see Hands below); the ball at each wrist `mesh_wrist_<L\|R>` (see Wrist balls below); each moving part of what is worn its own node `mover_<name>` (see Moving parts below) |
 | Materials | unlit (`KHR_materials_unlit`); the light is baked into `COLOR_0` (linear). `body`, `face` (holds the neutral face: swap its texture for every other face in the file, see Faces below), `hair`, and `gear` when something worn needs its own page |
 | Faces | every face picture of the character, each a named texture: blink, the lip-sync mouths, the named faces, every mood and every mood talking (see Faces below) |
 | Textures | PNG. PS1, 360, 480 and 720 looks: nearest filtering (keep it: the pixels are the look). 1080 and Clean looks: linear. `extras.textureFilter` says which |
@@ -201,6 +201,25 @@ with open, fist and claw hands: every shape in the file, the own ones on
 skin 0 and drawn, the others hidden and on the hidden hands' skin, the
 body without its own hands (the triangles drawn are exactly the
 model's), both skins under 128 joints, and the stage's switch.
+
+### Wrist balls
+
+A small round ball fills the bend between each fore arm and hand (24
+facets, a touch flattened front to back, a little thinner than the end
+of the fore arm), so a bent wrist shows no hard kink: `mesh_wrist_L`
+and `mesh_wrist_R`, on skin 0, every corner on the fore arm alone
+(`lowerArmL` / `lowerArmR`, weight 1) with its middle on the hand joint,
+so the hand bends about it. It wears what the end of the fore arm wears
+(skin, or the sleeve that reaches the wrist): that part's material and
+texel, its own baked light in `COLOR_0`. Always shown, whatever hand
+shape is. Mesh extras: `part: wrist`, `wrist` (`L`, `R`), `wears` (the
+part: `body`, `outer` or `under`). An arm with no ring at the
+wrist has none. They are in the file's `triangles` (character_kit:
+`FacetModel.wristBalls`, `wristTriangles`; not in `triangleCount`, the
+parts' budget). `packages/character_kit/test/wrist_export_test.dart`:
+every base, bare-armed and in sleeves: the ball in the file corner for
+corner where the stage hangs it, on the fore arm alone, in the part's
+material, and where the stage draws it with the wrists bent hard.
 
 ### Faces
 

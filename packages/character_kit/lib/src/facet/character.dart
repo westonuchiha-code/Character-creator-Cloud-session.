@@ -213,6 +213,19 @@ class FacetModel {
       parts.values.fold(0, (n, p) => n + p.mesh.triangleCount) +
       movers.fold(0, (n, m) => n + m.$2.mesh.triangleCount);
 
+  /// The small balls that fill the bend at each wrist ([FacetWristBall]),
+  /// left first; none on an arm with no ring at the wrist. The stage
+  /// draws them and the .glb writes them (`mesh_wrist_<L|R>`); they are
+  /// not in [triangleCount] (the parts' and movers' budget), but in
+  /// [wristTriangles].
+  late final List<FacetWristBall> wristBalls = [
+    for (final side in const ['L', 'R']) ?_wristBall(this, side),
+  ];
+
+  /// The triangles of [wristBalls].
+  int get wristTriangles =>
+      wristBalls.fold(0, (n, w) => n + w.mesh.triangleCount);
+
   Map<String, Vector3> get bindJoints => facetBindJoints(spec);
 
   /// Paints the face picture for [state] ([faceSize] square, ARGB), with
@@ -969,18 +982,22 @@ Future<FacetCharacter> instantiateFacet(
     parent.add(node);
     moving.add(_Moving(m, node, parent));
   }
-  for (final side in const ['L', 'R']) {
-    final ball = _wristBall(model, side, at, lit: lit);
-    if (ball == null) continue;
-    final (mesh, part) = ball;
+  for (final w in model.wristBalls) {
+    final side = w.side;
     joints['lowerArm$side']!.add(
       Node(
         name: 'wrist$side',
         sortGroup: facetSortGroup,
-        mesh: mesh,
-        material: surfaces[part] ?? surfaces['body'],
+        mesh: Mesh(
+          positions: Float32List.fromList(w.mesh.positions),
+          normals: Float32List.fromList(w.mesh.normals),
+          uvs: w.mesh.uvs,
+          indices: w.mesh.indices,
+          colors: lit ? null : w.mesh.colors,
+        ),
+        material: surfaces[w.part] ?? surfaces['body'],
         // (Under the cuff and the sleeve: they sit over it.)
-        depthBias: -0.01 * k,
+        depthBias: wristDepthBias * k,
         position: at['hand$side']! - at['lowerArm$side']!,
       ),
     );
@@ -1093,19 +1110,36 @@ class _Moving {
   }
 }
 
+/// How far a wrist ball sorts behind where it stands, in head heights
+/// (times `head.height / 0.265`, as every part's `depthBias`): under the
+/// cuff and the sleeve, which sit over it.
+const wristDepthBias = -0.01;
+
 /// A small round ball at the wrist, PS1 style: it fills the bend between
 /// the fore arm and the hand, so no move shows a hard kink there. It wears
 /// what the end of the fore arm wears (skin, or the sleeve that reaches
 /// the wrist): its colour is that of the arm's last ring, and it is a
 /// little thinner than that ring, so a cuff or a sleeve sits over it.
-/// Null when the arm has no ring at the wrist. Not part of the model
-/// (exports and the approved pictures are as they were).
-(Mesh, String)? _wristBall(
-  FacetModel model,
-  String side,
-  Map<String, Vector3> at, {
-  required bool lit,
-}) {
+/// It turns with the fore arm (the hand bends about its middle).
+class FacetWristBall {
+  const FacetWristBall(this.side, this.mesh, this.part);
+
+  /// 'L' or 'R'.
+  final String side;
+
+  /// Its facets about its middle, the hand joint's bind place (the
+  /// baked light in its colours; one texel of [part]'s on the body page
+  /// for every corner).
+  final Mesh mesh;
+
+  /// The part whose look it wears: 'body' (skin), 'outer' or 'under'.
+  final String part;
+}
+
+/// [FacetModel.wristBalls]' ball at [side]; null when the arm has no
+/// ring at the wrist.
+FacetWristBall? _wristBall(FacetModel model, String side) {
+  final at = model.bindJoints;
   final arm = facetJoints.indexOf('lowerArm$side');
   final wrist = at['hand$side']!;
   // The fore arm's ring nearest the wrist, part by part: the outermost
@@ -1183,13 +1217,14 @@ class _Moving {
     }
   }
   final built = b.build();
-  return (
+  return FacetWristBall(
+    side,
     Mesh(
       positions: built.positions,
       normals: built.normals,
       uvs: built.uvs,
       indices: built.indices,
-      colors: lit ? null : Uint32List.fromList(colours),
+      colors: Uint32List.fromList(colours),
     ),
     part,
   );

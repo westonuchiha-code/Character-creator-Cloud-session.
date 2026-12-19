@@ -108,11 +108,12 @@ void main() {
         walk(model3.node);
         // Each hand is a mesh of its own (hand_export.dart): the two it
         // is built with show; the other shapes ride the second skin,
-        // whose hand joints are scaled to nothing.
+        // whose hand joints are scaled to nothing. The balls at the
+        // wrists are meshes of their own too.
         bool hidden(Node n) =>
             n.skin!.joints.any((j) => j.name.endsWith('_hidden'));
         final shown = skinned.where((n) => !hidden(n)).toList();
-        expect(shown.length, model.parts.length + 2);
+        expect(shown.length, model.parts.length + 2 + model.wristBalls.length);
         expect(skinned.length - shown.length, 2 * (facetHandShapes.length - 1));
         var tris = 0;
         for (final n in shown) {
@@ -138,7 +139,7 @@ void main() {
             expect(sum, closeTo(1, 1e-5));
           }
         }
-        expect(tris, model.triangleCount);
+        expect(tris, model.triangleCount + model.wristTriangles);
 
         // The face has a material of its own, with the neutral face.
         final face = skinned.firstWhere((n) => n.material!.name == 'face');

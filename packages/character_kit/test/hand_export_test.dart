@@ -107,7 +107,7 @@ void main() {
           final tris = (accessors[prim['indices'] as int]['count'] as int) ~/ 3;
           if (shown) drawn += tris;
         }
-        expect(drawn, model.triangleCount, reason: why);
+        expect(drawn, model.triangleCount + model.wristTriangles, reason: why);
         for (final side in const ['L', 'R']) {
           final mine = side == 'L' ? l : r;
           for (final shape in facetHandShapes) {

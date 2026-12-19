@@ -148,7 +148,7 @@ void main() {
       loaded.node.visit(Matrix4.identity(), (n, _) {
         tris += n.mesh?.triangleCount ?? 0;
       });
-      expect(tris, model.triangleCount);
+      expect(tris, model.triangleCount + model.wristTriangles);
       // Without glasses the file is as it was: no gear page.
       final plain = exportFacetGlbInfo(FacetModel.build(keiDesign.toSpec()));
       expect(names(plain).take(3), ['body', 'face_neutral', 'face_blink']);
@@ -385,7 +385,7 @@ void main() {
       loaded.node.visit(Matrix4.identity(), (n, _) {
         tris += n.mesh?.triangleCount ?? 0;
       });
-      expect(tris, m.triangleCount);
+      expect(tris, m.triangleCount + m.wristTriangles);
       // With glasses too: both are on the gear page, apart.
       final both = d.copyWith(
         accessories: {PartSlot.face: glassesParts.first.id},
@@ -580,7 +580,7 @@ void main() {
       loaded.node.visit(Matrix4.identity(), (n, _) {
         tris += n.mesh?.triangleCount ?? 0;
       });
-      expect(tris, model.triangleCount);
+      expect(tris, model.triangleCount + model.wristTriangles);
       // A hat's moving parts stay on the body page.
       final hat = FacetModel.build(
         junoDesign

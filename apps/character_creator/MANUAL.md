@@ -1662,7 +1662,9 @@ wand), each its own small mesh. The character's own hands show; the
 others are hidden, and a game switches a hand by showing another shape
 (no animation: the hand simply changes, old-school style). Each clip says
 which hands it is posed for: a fist while it holds a potion bottle, the
-claw in a vape wand's clips.
+claw in a vape wand's clips. The small ball the stage puts at each wrist
+(so a bent wrist has no hard kink) is in the `.glb` too, on the fore arm,
+in the skin or sleeve colour, exactly where the stage draws it.
 
 **All loadouts in .glb** on the Save menu (also in Settings, off by
 default) adds, besides the clips for what the character carries, every

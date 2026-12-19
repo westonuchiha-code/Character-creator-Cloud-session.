@@ -183,7 +183,7 @@ Future<void> _check(String why, FacetModel model) async {
   loaded.node.visit(Matrix4.identity(), (n, _) {
     tris += n.mesh?.triangleCount ?? 0;
   });
-  expect(tris, model.triangleCount, reason: why);
+  expect(tris, model.triangleCount + model.wristTriangles, reason: why);
 
   // ignore: avoid_print
   print(

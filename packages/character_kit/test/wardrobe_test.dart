@@ -276,7 +276,7 @@ void main() {
     loaded.node.visit(Matrix4.identity(), (n, _) {
       tris += n.mesh?.triangleCount ?? 0;
     });
-    expect(tris, model.triangleCount);
+    expect(tris, model.triangleCount + model.wristTriangles);
   });
 
   group('layers: a jacket over a top', () {
@@ -447,7 +447,7 @@ void main() {
       loaded.node.visit(Matrix4.identity(), (n, _) {
         tris += n.mesh?.triangleCount ?? 0;
       });
-      expect(tris, model.triangleCount);
+      expect(tris, model.triangleCount + model.wristTriangles);
     });
   });
 
@@ -628,7 +628,7 @@ void main() {
       loaded.node.visit(Matrix4.identity(), (n, _) {
         tris += n.mesh?.triangleCount ?? 0;
       });
-      expect(tris, model.triangleCount);
+      expect(tris, model.triangleCount + model.wristTriangles);
       expect(model.triangleCount, lessThanOrEqualTo(FacetBudget.full));
       // Nothing worn: no pieces for it.
       expect(FacetModel.build(juno).parts.containsKey('acc'), isFalse);
@@ -1142,7 +1142,7 @@ void main() {
       loaded.node.visit(Matrix4.identity(), (n, _) {
         tris += n.mesh?.triangleCount ?? 0;
       });
-      expect(tris, model.triangleCount);
+      expect(tris, model.triangleCount + model.wristTriangles);
     });
   });
 

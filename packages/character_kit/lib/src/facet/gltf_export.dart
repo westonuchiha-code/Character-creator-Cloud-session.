@@ -429,13 +429,17 @@ FacetGlbInfo exportFacetGlbInfo(
   final hiddenHands = <int>{};
   // (A moving part's mesh goes on its own node, below.)
   final moverMesh = <String, int>{};
-  for (final (key, fm, changed, variant, mover, hand) in [
-    for (final e in drawn.entries) (e.key, e.value, null, null, null, null),
+  for (final (key, fm, changed, variant, mover, hand, wrist) in [
+    for (final e in drawn.entries)
+      (e.key, e.value, null, null, null, null, null),
     if (hairPart != null)
       for (final v in hairVariants.entries)
-        ('hair', hairPart, v.value, v.key, null, null),
-    for (final o in movers) ('mover', o.mesh, null, null, o, null),
-    for (final h in handOuts) ('body', h.mesh, null, null, null, h),
+        ('hair', hairPart, v.value, v.key, null, null, null),
+    for (final o in movers) ('mover', o.mesh, null, null, o, null, null),
+    for (final h in handOuts) ('body', h.mesh, null, null, null, h, null),
+    // (The balls at the wrists, on the fore arms: [FacetWristBall].)
+    for (final w in model.wristBalls)
+      ('wrist', _wristMesh(w, at), null, null, null, null, w),
   ]) {
     final entry = MapEntry(key, fm);
     final zone = zones == null || !entry.key.startsWith(bareZonePrefix)
@@ -591,6 +595,8 @@ FacetGlbInfo exportFacetGlbInfo(
           ? 'mesh_${mover.node}'
           : hand != null
           ? hand.meshName
+          : wrist != null
+          ? 'mesh_wrist_${wrist.side}'
           : zone != null
           ? entry.key
           : 'mesh_${entry.key == 'head' ? 'face' : entry.key.replaceFirst(':', '_')}',
@@ -608,10 +614,10 @@ FacetGlbInfo exportFacetGlbInfo(
                   ? null
                   : materialIndex['clear:${mover.slot}'] ??
                         materialIndex[mover.mover.gear ? 'gear' : 'hair']) ??
-              materialIndex[entry.key] ??
+              materialIndex[wrist == null ? entry.key : wrist.part] ??
               materialIndex[zone != null
                   ? 'body'
-                  : facetMaterialOf[entry.key]!],
+                  : facetMaterialOf[wrist?.part ?? entry.key]!],
           'mode': 4,
         },
       ],
@@ -624,6 +630,8 @@ FacetGlbInfo exportFacetGlbInfo(
               'handShape': hand.shape.name,
               'visible': hand.shown,
             }
+          : wrist != null
+          ? {'part': 'wrist', 'wrist': wrist.side, 'wears': wrist.part}
           : {'part': entry.key, 'zone': ?zone, 'hairVariant': ?variant},
     });
   }
@@ -893,6 +901,36 @@ FacetGlbInfo exportFacetGlbInfo(
     ],
   };
   return FacetGlbInfo(_glb(json, b.bytes()), json);
+}
+
+/// [w] in the bind pose, every corner on its fore arm alone (the stage
+/// hangs it on the fore arm's joint at the wrist).
+FacetMesh _wristMesh(FacetWristBall w, Map<String, Vector3> at) {
+  final c = at['hand${w.side}']!;
+  final p = Float32List.fromList(w.mesh.positions);
+  for (var i = 0; i < p.length; i += 3) {
+    p[i] += c.x;
+    p[i + 1] += c.y;
+    p[i + 2] += c.z;
+  }
+  final n = w.mesh.vertexCount;
+  final joints = Uint16List(n * 4), weights = Float32List(n * 4);
+  final arm = facetJoints.indexOf('lowerArm${w.side}');
+  for (var i = 0; i < n; i++) {
+    joints[i * 4] = arm;
+    weights[i * 4] = 1;
+  }
+  return FacetMesh(
+    Mesh(
+      positions: p,
+      normals: w.mesh.normals,
+      uvs: w.mesh.uvs,
+      indices: w.mesh.indices,
+      colors: w.mesh.colors,
+    ),
+    joints,
+    weights,
+  );
 }
 
 /// PNG of [argb] pixels (square or not), without an alpha channel if it
