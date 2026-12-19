@@ -112,6 +112,22 @@ the cloth bones of long clothes (`cloth_*`), keyed in every clip (extras
 swaying bones (long hair), listed in extras `swayChains`. Extras `joints`
 lists the 17.
 
+Moving parts of what is worn (a propeller, a halo, antennae, dangling
+earrings, loose locs) are not skin joints: each is an unskinned node
+`mover_<name>` under its joint at its pivot, holding its mesh, with
+extras `mover` (`spin`, `bob`, `spring`, `hang`), `axis`, `rate`, `phase`,
+`length`; springs and hangs are one-joint chains in `swayChains` (app
+EXPORTS.md "Moving parts"). Equipment .glbs carry the same nodes under
+their pieces.
+
+Hands: `mesh_body` has none; each hand shape (`open`, `fist`, `claw`) is a
+mesh of its own per side, `mesh_hand_<L|R>_<shape>`, skinned to the hand
+and fore arm. The character's own show on skin 0; the rest are hidden
+and on a second skin `<name>_hiddenHands` (the same joints, the hands'
+and fore arms' swapped for scale-0 nodes at the wrist), so they never
+show; a game switches a side by visibility and skin (extras `hands`;
+app EXPORTS.md "Hands").
+
 ## 4. Animation clips (characters only)
 
 | Rule | Value | Source |
@@ -120,7 +136,9 @@ lists the 17.
 | Tracks | every joint's rotation, `hips` translation, fists as `handL`/`handR` scale, `shield_L` rotation, the leg bends' and cloth bones' rotation and translation (thinned) | `gltf_export.dart:766`, app EXPORTS.md "Animations" |
 | Name | `<moveId>` or `<moveId>@<loadout>`; a game asks for `move@loadout`, falls back to `move`. Riding clips add the deck's stance class after `_` (`rideStand_s80`; app EXPORTS.md "Riding") | `apps/character_creator/lib/src/glb_moves.dart:168,524` |
 | Gear shown | each clip's extras `gear`: `held` or `stowed` (the stage puts gear away for dances, bows, drinking, sitting, walk/run/idle); also `clipSet.gear` by move id | app EXPORTS.md "Gear held or stowed" |
-| Loadouts | `unarmed`, `sword`, `dualSword`, `swordShield`, `vape` | app EXPORTS.md "Animations" |
+| Loadouts | `unarmed`, `sword`, `dualSword`, `swordShield`, `vape`; the character's own variants always, every loadout's with the opt-in "All loadouts" (`clipSet.allLoadouts`) | app EXPORTS.md "Animations", "Loadouts" |
+| Hands, gear | each clip's extras `hands` (`{L, R}`: the hand shape it is posed for) and `carry` (what gear on which attach node) | app EXPORTS.md "Hands", "Loadouts" |
+| Moving parts | spin and bob keyed in every clip on their `mover_<name>` nodes (looping clips: a whole number of turns); springs and hangs unkeyed | app EXPORTS.md "Moving parts" |
 | On the spot | clips stay in place; the game moves the root (`rootSpeed`, `rootOffset`, `rootTurnDegrees` in clip extras) | app EXPORTS.md "Root motion" |
 | Clip data | each animation's extras, and again in file extras `clips` and the `.clips.json` sidecar (three.js drops animation extras) | `gltf_export.dart:527`, `glb_design.dart:38` |
 

@@ -360,7 +360,8 @@ void main() {
       final json = exportFacetGlbInfo(FacetModel.build(d.toSpec())).json;
       for (final n in json['nodes'] as List) {
         final name = (n as Map)['name'] as String;
-        if (n['mesh'] != null) expect(name, startsWith('mesh_'));
+        // (Moving parts are nodes named after them: mover_export.dart.)
+        if (n['mesh'] != null) expect(name, matches(r'^(mesh|mover)_'));
       }
       expect((json['extras'] as Map).containsKey('bodyZones'), isFalse);
     }

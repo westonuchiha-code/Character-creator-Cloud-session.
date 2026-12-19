@@ -725,6 +725,7 @@ class CreatorHomeState extends State<CreatorHome>
       look.index,
       all,
       chosenFaceSets(services.settings),
+      services.settings.get(allLoadoutsSetting),
     ));
     if (!mounted) return;
     // Each clip's loop flag and group beside the .glb, for engines that
@@ -788,6 +789,7 @@ class CreatorHomeState extends State<CreatorHome>
       d.toJson(),
       look.index,
       chosenFaceSets(services.settings),
+      allLoadouts: services.settings.get(allLoadoutsSetting),
     ));
     if (!mounted) return;
     final name = Exports.fileName(d.name, 'character');
@@ -1344,6 +1346,19 @@ List<MenuPage> creatorMenuPages(
               keys[(i + d + keys.length) % keys.length],
             );
           },
+        ),
+      // (Every loadout's clips, not only what it carries: a game's equip
+      // screen can change it. EXPORTS.md, Loadouts.)
+      if (subject == SubjectKind.character)
+        MenuEntry(
+          'allLoadouts',
+          Icons.swap_horiz,
+          'All loadouts in .glb',
+          value: () => settings.get(allLoadoutsSetting) ? 'On' : 'Off',
+          onStep: (_) => settings.set(
+            allLoadoutsSetting,
+            !settings.get(allLoadoutsSetting),
+          ),
         ),
       // (What the character carries, each as its own .glb.)
       if (heldWeapon != null)

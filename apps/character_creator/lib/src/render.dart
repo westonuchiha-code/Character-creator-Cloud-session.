@@ -56,6 +56,19 @@ typedef GlbExportJob = (
   int look,
   bool all,
   Map<String, Object?> faces,
+  bool allLoadouts,
+);
+
+/// Whether a character's .glb carries every loadout's clip variants, not
+/// only those of what it carries (EXPORTS.md, Loadouts): the Save menu's
+/// "All loadouts in .glb".
+const allLoadoutsSetting = BoolSetting(
+  key: 'glbAllLoadouts',
+  title: 'All loadouts in character exports',
+  subtitle:
+      'Every loadout\'s clips (bare hands, sword, two swords, sword and '
+      'shield, vape wand), for a game that changes what is carried',
+  section: 'Exports',
 );
 
 /// Which face pictures a character's .glb carries beyond every mood in
@@ -88,12 +101,14 @@ Uint8List facetGlbExportJob(GlbExportJob job) => _facetGlb(
   (job.$1, job.$2),
   all: job.$3,
   faceSets: FaceSets.fromJson(job.$4),
+  allLoadouts: job.$5,
 );
 
 Uint8List _facetGlb(
   ModelJob job, {
   required bool all,
   FaceSets faceSets = FaceSets.standard,
+  bool allLoadouts = false,
 }) {
   final d = CharacterDesign.fromJson(job.$1);
   final model = buildModelJob(job);
@@ -116,11 +131,18 @@ Uint8List _facetGlb(
         bigRight: big.right,
         bigLeft: big.left,
         rightHand: rightHandGear(d),
+        allLoadouts: allLoadouts,
       ),
       ...seats.clips,
     ],
     extras: {
-      ...glbClipSet(all: all, sword: sword, shield: shield, loadout: loadout),
+      ...glbClipSet(
+        all: all,
+        sword: sword,
+        shield: shield,
+        loadout: loadout,
+        allLoadouts: allLoadouts,
+      ),
       ...seats.extras,
     },
     hairVariants: seats.hairVariants,
@@ -133,8 +155,10 @@ Uint8List _facetGlb(
 /// as a .glb of its own (EXPORTS.md, Equipment), run in the background:
 /// the character first, then `(file name suffix, bytes)` per item.
 /// [faces]: which face pictures go in ([FaceSets.toJson]).
+/// [allLoadouts]: every loadout's clips ([allLoadoutsSetting]).
 (Uint8List, List<(String, Uint8List)>) facetEquipmentJob(
-  (Map<String, Object?>, int, Map<String, Object?> faces) job,
+  (Map<String, Object?>, int, Map<String, Object?> faces, {bool allLoadouts})
+  job,
 ) {
   final d = CharacterDesign.fromJson(job.$1);
   final model = buildModelJob((job.$1, job.$2));
@@ -152,12 +176,14 @@ Uint8List _facetGlb(
       bigRight: big.right,
       bigLeft: big.left,
       rightHand: rightHandGear(d),
+      allLoadouts: job.allLoadouts,
     ),
     extras: glbClipSet(
       all: false,
       sword: sword,
       shield: shield,
       loadout: loadout,
+      allLoadouts: job.allLoadouts,
     ),
     // (Sat in every seat of every car body: EXPORTS.md, Car seats.)
     more: seatedGlbParts,

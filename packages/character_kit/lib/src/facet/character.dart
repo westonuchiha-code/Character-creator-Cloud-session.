@@ -15,6 +15,7 @@ import 'face.dart';
 import 'face_sets.dart'
     show faceBlinkEvery, faceBlinkLength, faceBlinkPhase, faceTalkRate;
 import 'hair.dart' show HairFit;
+import 'hand_shapes.dart';
 import 'accessories.dart';
 import 'layer.dart';
 import 'mesh.dart';
@@ -135,6 +136,10 @@ class FacetModel {
 
   final FacetSpec spec;
   final FacetLook look;
+
+  /// How each hand is built into 'body' (its left, its right): open, a
+  /// fist round a grip, or the claw that shows off a vape wand.
+  HandShape handL = HandShape.open, handR = HandShape.open;
 
   /// What the hair says about itself: where its caps cover the head, and
   /// the points accessories can be fixed onto ([HairFit.attach]).
@@ -299,47 +304,50 @@ class FacetModel {
     skull.dropWhere(hidden);
     final moving = FacetParts.moverSlotsOf(spec);
     return FacetModel._(
-      spec,
-      look,
-      {
-        'body': body.build(),
-        'head': head.build(),
-        if (skull.triangleCount > 0) 'skull': skull.build(),
-        'hair': hair.build(),
-        if (hat.triangleCount > 0) 'hat': hat.build(),
-        if (acc.triangleCount > 0) 'acc': acc.build(),
-        if (gear.triangleCount > 0) 'gear': gear.build(),
-        if (under.triangleCount > 0) 'under': under.build(),
-        if (tail.triangleCount > 0) 'tail': tail.build(),
-        if (skirt.triangleCount > 0) 'skirt': skirt.build(),
-        if (hem.triangleCount > 0) 'hem': hem.build(),
-        if (outer.triangleCount > 0) 'outer': outer.build(),
-        if (shade.triangleCount > 0) 'shade': shade.build(),
-        if (plastic.triangleCount > 0) clearLayerPart: plastic.build(),
-        if (plasticTrim.triangleCount > 0)
-          clearLayerTrimPart: plasticTrim.build(),
-        for (final e in clear.entries)
-          if (e.value.triangleCount > 0) 'clear:${e.key}': e.value.build(),
-      },
-      paintBody(spec, look.textureScale),
-      {
-        for (final f in FacetFace.values)
-          f: paintFace(spec, f, look.textureScale),
-      },
-      [
-        for (final (m, _) in moving)
-          () {
-            final b = FacetBuilder(
-              (m.gear ? Tex.gearPage : Tex.page).toDouble(),
-            );
-            m.build(b);
-            return (m, b.build());
-          }(),
-      ],
-      paintGear(spec, look.textureScale),
-      [for (final (_, slot) in moving) slot],
-      tail.triangleCount > 0 ? hinge : null,
-    )..hairFit = fit;
+        spec,
+        look,
+        {
+          'body': body.build(),
+          'head': head.build(),
+          if (skull.triangleCount > 0) 'skull': skull.build(),
+          'hair': hair.build(),
+          if (hat.triangleCount > 0) 'hat': hat.build(),
+          if (acc.triangleCount > 0) 'acc': acc.build(),
+          if (gear.triangleCount > 0) 'gear': gear.build(),
+          if (under.triangleCount > 0) 'under': under.build(),
+          if (tail.triangleCount > 0) 'tail': tail.build(),
+          if (skirt.triangleCount > 0) 'skirt': skirt.build(),
+          if (hem.triangleCount > 0) 'hem': hem.build(),
+          if (outer.triangleCount > 0) 'outer': outer.build(),
+          if (shade.triangleCount > 0) 'shade': shade.build(),
+          if (plastic.triangleCount > 0) clearLayerPart: plastic.build(),
+          if (plasticTrim.triangleCount > 0)
+            clearLayerTrimPart: plasticTrim.build(),
+          for (final e in clear.entries)
+            if (e.value.triangleCount > 0) 'clear:${e.key}': e.value.build(),
+        },
+        paintBody(spec, look.textureScale),
+        {
+          for (final f in FacetFace.values)
+            f: paintFace(spec, f, look.textureScale),
+        },
+        [
+          for (final (m, _) in moving)
+            () {
+              final b = FacetBuilder(
+                (m.gear ? Tex.gearPage : Tex.page).toDouble(),
+              );
+              m.build(b);
+              return (m, b.build());
+            }(),
+        ],
+        paintGear(spec, look.textureScale),
+        [for (final (_, slot) in moving) slot],
+        tail.triangleCount > 0 ? hinge : null,
+      )
+      ..hairFit = fit
+      ..handL = shapeL
+      ..handR = shapeR;
   }
 
   /// This model without what it wears in [slots] (an export that writes
@@ -395,24 +403,27 @@ class FacetModel {
       keptSlots.add(slot);
     }
     return FacetModel._(
-      spec,
-      look,
-      {
-        for (final e in parts.entries)
-          if (!rebuilt.containsKey(e.key) &&
-              (!e.key.startsWith('clear:') || e.key == _clearBottom))
-            e.key: e.value
-          else if (rebuilt[e.key] case final b? when b.triangleCount > 0)
-            e.key: b.build(),
-        'hairFree': ?free?.build(),
-      },
-      bodyPage,
-      faces,
-      kept,
-      gearPage,
-      keptSlots,
-      tailHinge,
-    )..hairFit = hairFit;
+        spec,
+        look,
+        {
+          for (final e in parts.entries)
+            if (!rebuilt.containsKey(e.key) &&
+                (!e.key.startsWith('clear:') || e.key == _clearBottom))
+              e.key: e.value
+            else if (rebuilt[e.key] case final b? when b.triangleCount > 0)
+              e.key: b.build(),
+          'hairFree': ?free?.build(),
+        },
+        bodyPage,
+        faces,
+        kept,
+        gearPage,
+        keptSlots,
+        tailHinge,
+      )
+      ..hairFit = hairFit
+      ..handL = handL
+      ..handR = handR;
   }
 }
 
@@ -438,6 +449,39 @@ class FacetCharacter {
   final Map<FacetFace, ui.Image> _faces;
   final Surface _headSurface;
   final List<_Moving> _movers;
+
+  /// Each side's hand nodes by shape ('L', 'R'); empty if the model's
+  /// hands could not be taken out of its body (then they stay in it).
+  /// Only the shown one is in [root]: the others wait off the scene, so
+  /// whatever walks the figure (drawing, measuring the hands for a move)
+  /// meets one hand a side, as before they were split.
+  final _hands = <String, Map<HandShape, Node>>{};
+  final _handShown = <String, HandShape>{};
+
+  /// The hand shape shown on [side] ('L' or 'R').
+  HandShape handShape(String side) =>
+      _handShown[side] ?? (side == 'L' ? model.handL : model.handR);
+
+  /// Shows [shape] on [side] ('L' or 'R') in place of the hand there
+  /// (one of [facetHandShapes]; the others are already built: nothing is
+  /// rebuilt, so it is cheap to call per move). Returns whether it could.
+  bool setHandShape(String side, HandShape shape) {
+    final nodes = _hands[side];
+    final from = _handShown[side];
+    if (nodes == null || from == null || !nodes.containsKey(shape)) {
+      return false;
+    }
+    if (from == shape) return true;
+    final old = nodes[from]!, now = nodes[shape]!;
+    final at = root.children.indexOf(old);
+    if (at < 0) return false;
+    root.children[at] = now;
+    _handShown[side] = shape;
+    // (Posed as the figure stands now, before it is next drawn.)
+    updateSkins(now);
+    return true;
+  }
+
   FacetFace _face = FacetFace.neutral;
   FaceState _state = FaceState.neutral;
 
@@ -679,9 +723,13 @@ FacetSkin facetPartSkin(
   FacetModel model,
   String part,
   Mesh mesh,
-  ClothState cloth,
-) {
-  final (joints, weights) = cloth.rig.weightsFor(part, model.parts[part]!);
+  ClothState cloth, [
+  FacetMesh? from,
+]) {
+  final (joints, weights) = cloth.rig.weightsFor(
+    part,
+    from ?? model.parts[part]!,
+  );
   return FacetSkin(
     cloth: cloth,
     jointIndices: joints,
@@ -842,7 +890,17 @@ Future<FacetCharacter> instantiateFacet(
 
   // The cloth bones and leg bends (cloth.dart), solved once a frame.
   final cloth = facetClothState(model, joints);
-  for (final entry in model.parts.entries) {
+  // The hands: each shape a node of its own, the model's shown
+  // ([FacetCharacter.setHandShape]; hand_shapes.dart).
+  final body = model.parts['body'];
+  final split = body == null ? null : splitFacetHands(model, body);
+  final handNodes = <String, Map<HandShape, Node>>{};
+  for (final (entry, hand) in [
+    for (final e in model.parts.entries)
+      (split != null && e.key == 'body' ? MapEntry(e.key, split.$2) : e, null),
+    for (final h in split?.$1 ?? const <FacetHandMesh>[])
+      (MapEntry('body', h.mesh), h),
+  ]) {
     final fm = entry.value;
     final clearSlot = entry.key.startsWith('clear:')
         ? entry.key.substring(6)
@@ -857,25 +915,27 @@ Future<FacetCharacter> instantiateFacet(
       colors: lit ? null : fm.mesh.colors,
       sortOffsets: fm.mesh.sortOffsets,
     );
-    root.add(
-      Node(
-        name: 'skin:${entry.key}',
-        mesh: mesh,
-        sortGroup: facetSortGroup,
-        material: clearSurface(clearSlot) ?? surfaces[entry.key],
-        // (Lenses lie in their frames, a hair over them.)
-        depthBias:
-            (clearSlot == null
-                ? bias[entry.key]!
-                : clearSlot == PartSlot.face.name
-                ? bias['gear']! + 0.002
-                // (Glass plates lie on the skirt.)
-                : clearSlot == PartSlot.bottom.name
-                ? bias['skirt']! + 0.004
-                : bias[onGear(clearSlot) ? 'gear' : 'acc']!) *
-            k,
-      )..skin = facetPartSkin(model, entry.key, mesh, cloth),
-    );
+    final node = Node(
+      name: hand == null
+          ? 'skin:${entry.key}'
+          : 'skin:hand${hand.side}_${hand.shape.name}',
+      mesh: mesh,
+      sortGroup: facetSortGroup,
+      material: clearSurface(clearSlot) ?? surfaces[entry.key],
+      // (Lenses lie in their frames, a hair over them.)
+      depthBias:
+          (clearSlot == null
+              ? bias[entry.key]!
+              : clearSlot == PartSlot.face.name
+              ? bias['gear']! + 0.002
+              // (Glass plates lie on the skirt.)
+              : clearSlot == PartSlot.bottom.name
+              ? bias['skirt']! + 0.004
+              : bias[onGear(clearSlot) ? 'gear' : 'acc']!) *
+          k,
+    )..skin = facetPartSkin(model, entry.key, mesh, cloth, fm);
+    if (hand == null || hand.shown) root.add(node);
+    if (hand != null) (handNodes[hand.side] ??= {})[hand.shape] = node;
   }
   // Moving parts: rigid pieces on their joints, turning about a pivot.
   final moving = <_Moving>[];
@@ -926,15 +986,20 @@ Future<FacetCharacter> instantiateFacet(
     );
   }
   return FacetCharacter._(
-    model,
-    root,
-    joints,
-    page,
-    faces,
-    headSurface,
-    moving,
-    gear,
-  );
+      model,
+      root,
+      joints,
+      page,
+      faces,
+      headSurface,
+      moving,
+      gear,
+    )
+    .._hands.addAll(handNodes)
+    .._handShown.addAll({
+      for (final side in handNodes.keys)
+        side: side == 'L' ? model.handL : model.handR,
+    });
 }
 
 /// Builds [spec] in one step.
@@ -943,6 +1008,18 @@ Future<FacetCharacter> buildFacet(
   FacetLook look = FacetLook.ps1,
   bool lit = false,
 }) => instantiateFacet(FacetModel.build(spec, look), lit: lit);
+
+/// How damped a spring or hang mover's swing is (of critical damping):
+/// the stage's and the .glb's (EXPORTS.md, Moving parts).
+const moverDampingRatio = 0.16;
+
+/// A spring or hang mover's idle sway: how often a second, and how far
+/// (of its length) its heavy end sways sideways when all is still.
+const moverIdleSwayRate = 0.7, moverIdleSway = 0.07;
+
+/// How much of a hang mover's rest direction keeps to the body's upright
+/// (the rest to the joint's).
+const hangBodyShare = 0.8;
 
 /// A moving part in a scene, and where its spring is.
 class _Moving {
@@ -972,12 +1049,14 @@ class _Moving {
         // Where its heavy end would be at rest, with a slow idle sway.
         final side = turn.transformed(_across(m.axis));
         final sway =
-            math.sin(2 * math.pi * (0.7 * time + m.phase)) * m.length * 0.07;
+            math.sin(2 * math.pi * (moverIdleSwayRate * time + m.phase)) *
+            m.length *
+            moverIdleSway;
         // (What hangs keeps mostly to the body's upright, not the
         // joint's.)
         final along = m.kind == MoverKind.hang
-            ? (base.getRotation().transformed(m.axis) * 0.8 +
-                      turn.transformed(m.axis) * 0.2)
+            ? (base.getRotation().transformed(m.axis) * hangBodyShare +
+                      turn.transformed(m.axis) * (1 - hangBodyShare))
                   .normalized()
             : turn.transformed(m.axis);
         final home = pivot + along * m.length + side * sway;
@@ -991,7 +1070,8 @@ class _Moving {
           final w = 2 * math.pi * m.rate, steps = (dt / 0.008).ceil();
           final h = dt / steps;
           for (var i = 0; i < steps; i++) {
-            final a = (home - _tip) * (w * w) - _vel * (2 * 0.16 * w);
+            final a =
+                (home - _tip) * (w * w) - _vel * (2 * moverDampingRatio * w);
             _vel += a * h;
             _tip += _vel * h;
           }

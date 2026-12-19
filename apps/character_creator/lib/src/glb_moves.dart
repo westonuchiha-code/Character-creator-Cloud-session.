@@ -298,6 +298,7 @@ FacetClip bakeGlbClip(
   bool named = false,
   double bigRight = 0,
   double bigLeft = 0,
+  Map<String, String>? handShapes,
 }) {
   final m = gearMove(
     moveById(id)!,
@@ -432,6 +433,20 @@ FacetClip bakeGlbClip(
       'group': use?.group ?? 'dance',
       'weaponClass': weaponClass(id).name,
       'loadout': named ? loadout!.name : 'asCarried',
+      // The hand shapes it is posed for (the file's extras.hands): a hand
+      // that holds a prop is a fist while it does.
+      'hands': clipHands(
+        id,
+        handShapes ??
+            loadoutHands(loadout ?? loadoutOf(sword: sword, shield: shield)),
+      ),
+      // What it expects on which attach node (a game attaches the gear's
+      // own .glb there; none: bare hands).
+      'carry': loadoutCarry(
+        loadout ?? loadoutOf(sword: sword, shield: shield),
+        sword: sword,
+        shield: shield,
+      ),
       'gear': gearState(id, loadout ?? loadoutOf(sword: sword, shield: shield)),
       if (jt != null)
         'jump': {
@@ -542,11 +557,60 @@ const shieldArmChain = ['hips', 'spine', 'chest', 'upperArmL', 'lowerArmL'];
 
 double _r(double v) => (v * 10000).round() / 10000;
 
+/// The hand shapes (`L`, `R`: [HandShape] names) loadout [l] holds its
+/// gear with: a sword in a fist, a vape wand in the claw, the rest open.
+Map<String, String> loadoutHands(Loadout l) => {
+  'L': (l == Loadout.dualSword ? HandShape.fist : HandShape.open).name,
+  'R': switch (l) {
+    Loadout.unarmed => HandShape.open,
+    Loadout.vape => HandShape.claw,
+    _ => HandShape.fist,
+  }.name,
+};
+
+/// [hands] for move [id]: a hand that holds one of its props a fist.
+Map<String, String> clipHands(String id, Map<String, String> hands) => {
+  ...hands,
+  for (final p in clipProps(id) ?? const <Map<String, Object?>>[])
+    (p['hand'] == 'left' ? 'L' : 'R'):
+        (p['handShape'] as String?) ?? HandShape.fist.name,
+};
+
+/// What loadout [l] carries on which attach node (with a [sword] and a
+/// [shield] for the character's own: a shield alone has no sword).
+Map<String, String> loadoutCarry(
+  Loadout l, {
+  bool sword = true,
+  bool shield = true,
+}) => switch (l) {
+  Loadout.unarmed => const {},
+  Loadout.sword => const {'grip_R': 'sword'},
+  Loadout.dualSword => const {'grip_R': 'sword', 'grip_L': 'sword'},
+  Loadout.swordShield => {
+    if (sword) 'grip_R': 'sword',
+    if (shield) 'shield_L': 'shield',
+  },
+  Loadout.vape => const {'grip_R': 'vapeWand'},
+};
+
+/// The clips loadout [l] gets beyond the character's own with
+/// [glbClips]' allLoadouts: its `<moveId>@<l>` variants, and for a vape
+/// wand its spells (`vapeCast@vape` ...).
+List<String> otherLoadoutIds(Loadout l, {bool all = false}) => [
+  for (final id in glbMoveIds(all: all, loadout: l))
+    if (hasLoadoutVariant(id, l) ||
+        (l == Loadout.vape && vapeTiming.containsKey(id)))
+      id,
+];
+
 /// Every clip of an export for [model], carrying a [sword] and a [shield]
 /// as designed, for [loadout] ([all]: every move): each move as carried,
 /// under its plain id, and with gear, right after it, the loadout's own
 /// variant of each battle move it plays as `<moveId>@<loadout>` (the same
 /// keys: a game asks for the variant and falls back to the plain name).
+/// With [allLoadouts], after them, every other loadout's variants
+/// ([otherLoadoutIds]), posed for that loadout's gear at its usual size:
+/// a game's equip screen can change what is carried.
 List<FacetClip> glbClips(
   FacetModel model, {
   bool sword = false,
@@ -556,12 +620,19 @@ List<FacetClip> glbClips(
   double bigRight = 0,
   double bigLeft = 0,
   WeaponModel? rightHand,
+  bool allLoadouts = false,
 }) {
   // Every clip is baked on the figure as the stage has it: its own skins
   // (the arms kept out of the body, the hands fitted to it) and the gear
   // in its right fist ([rightHand]: the stage measures a vape wand there).
   final rig = facetRig(model, skinned: true, rightHand: rightHand);
   final l = loadout ?? loadoutOf(sword: sword, shield: shield);
+  // (The character's own clips use the hands it is built with.)
+  final own = {'L': model.handL.name, 'R': model.handR.name};
+  // (Other loadouts are posed on the figure with nothing in its hands:
+  // the stage measures only a vape wand there, and the game's own wand
+  // is not this file's.)
+  final bare = allLoadouts ? facetRig(model, skinned: true) : null;
   return [
     for (final id in glbMoveIds(all: all, loadout: l)) ...[
       bakeGlbClip(
@@ -573,6 +644,7 @@ List<FacetClip> glbClips(
         use: gameClips[id],
         bigRight: bigRight,
         bigLeft: bigLeft,
+        handShapes: own,
       ),
       if (hasLoadoutVariant(id, l))
         bakeGlbClip(
@@ -585,8 +657,22 @@ List<FacetClip> glbClips(
           named: true,
           bigRight: bigRight,
           bigLeft: bigLeft,
+          handShapes: own,
         ),
     ],
+    if (bare != null)
+      for (final o in Loadout.values)
+        if (o != l)
+          for (final id in otherLoadoutIds(o, all: all))
+            bakeGlbClip(
+              id,
+              bare,
+              sword: o != Loadout.unarmed && o != Loadout.vape,
+              shield: o == Loadout.swordShield,
+              loadout: o,
+              use: gameClips[id],
+              named: true,
+            ),
   ];
 }
 
@@ -625,9 +711,23 @@ Map<String, Object?> glbClipSet({
   required bool sword,
   required bool shield,
   Loadout? loadout,
+  bool allLoadouts = false,
 }) => {
   'clipSet': {
     'set': all ? 'all' : 'game',
+    // With every loadout's variants ([glbClips]' allLoadouts): each other
+    // loadout's clip ids (its clips are `<id>@<loadout>`), the hands and
+    // the gear it is posed for.
+    if (allLoadouts)
+      'allLoadouts': {
+        for (final o in Loadout.values)
+          if (o != (loadout ?? loadoutOf(sword: sword, shield: shield)))
+            o.name: {
+              'clips': otherLoadoutIds(o, all: all),
+              'hands': loadoutHands(o),
+              'carry': loadoutCarry(o),
+            },
+      },
     'poses': glbPoses(
       all: all,
       loadout: loadout ?? loadoutOf(sword: sword, shield: shield),

@@ -67,6 +67,7 @@ const appConfig = AppShellConfig(
     backdropSetting,
     textSizeSetting,
     faceSetsSetting,
+    allLoadoutsSetting,
   ],
   appBuilder: creatorAppBuilder,
 );

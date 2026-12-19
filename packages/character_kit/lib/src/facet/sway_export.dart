@@ -50,7 +50,7 @@ const _swayLinks = 3;
 final _swayRules = [
   _SwayRule(
     part: 'hair',
-    meshes: const {'hair', 'hairFree', 'movers'},
+    meshes: const {'hair', 'hairFree'},
     parent: 'head',
     minHang: 0.08,
     sector: (dx, dz) => dz < -0.6 * dx.abs()

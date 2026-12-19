@@ -193,7 +193,9 @@ Loadouts below). A mesh node's extras: `part: hand`, `hand` (`L`, `R`),
 
 character_kit's stage does the same with no rebuild:
 `FacetCharacter.setHandShape(side, shape)` (`side` `L` or `R`, one of
-`facetHandShapes`) shows that shape's node and hides the others.
+`facetHandShapes`) puts that shape's node on the figure in place of the
+one there (the others wait off it, so anything that walks the figure
+meets one hand a side).
 `packages/character_kit/test/hand_export_test.dart` checks every base
 with open, fist and claw hands: every shape in the file, the own ones on
 skin 0 and drawn, the others hidden and on the hidden hands' skin, the

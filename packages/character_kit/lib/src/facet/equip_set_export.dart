@@ -193,7 +193,7 @@ EquipSetExport exportEquipSet(
   if (sidecar != null) files[sidecarFile] = sidecar;
   final at = model.bindJoints;
   final chains = _swayChains(
-    {'hair': ?model.parts['hair'], 'movers': ?model.moversAtRest},
+    {'hair': ?model.parts['hair']},
     at,
     coatFor: model.spec,
     // (after the leg bends: the bare body has no other extra joints)

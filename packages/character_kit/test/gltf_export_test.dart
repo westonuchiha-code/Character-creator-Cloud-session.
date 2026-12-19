@@ -106,9 +106,16 @@ void main() {
         }
 
         walk(model3.node);
-        expect(skinned.length, model.parts.length);
+        // Each hand is a mesh of its own (hand_export.dart): the two it
+        // is built with show; the other shapes ride the second skin,
+        // whose hand joints are scaled to nothing.
+        bool hidden(Node n) =>
+            n.skin!.joints.any((j) => j.name.endsWith('_hidden'));
+        final shown = skinned.where((n) => !hidden(n)).toList();
+        expect(shown.length, model.parts.length + 2);
+        expect(skinned.length - shown.length, 2 * (facetHandShapes.length - 1));
         var tris = 0;
-        for (final n in skinned) {
+        for (final n in shown) {
           final s = n.skin!;
           final rig = ClothRig.of(model);
           expect(

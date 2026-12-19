@@ -70,11 +70,21 @@ void main() {
         for (final i in top.skip(1)) {
           expect(nodes[i]['mesh'], isNotNull, reason: why);
         }
+        // Skin 0 is the character's; skin 1 only carries the hand
+        // shapes it is not built with (hand_export.dart). Moving parts
+        // are plain nodes on their joints (mover_export.dart).
         final skins = json['skins'] as List;
-        expect(skins, hasLength(1));
+        expect(skins, hasLength(2));
         for (final n in nodes.where((n) => n['mesh'] != null)) {
-          expect(n['skin'], 0, reason: '$why: ${n['name']} skinned');
-          expect(n['name'] as String, startsWith('mesh_'));
+          final name = n['name'] as String;
+          final ex = (n['extras'] as Map?) ?? const {};
+          if (name.startsWith('mover_')) {
+            expect(n['skin'], isNull, reason: '$why: $name unskinned');
+            continue;
+          }
+          final hiddenHand = ex['part'] == 'hand' && ex['visible'] == false;
+          expect(n['skin'], hiddenHand ? 1 : 0, reason: '$why: $name skinned');
+          expect(name, startsWith('mesh_'));
         }
         final materials = [
           for (final m in json['materials'] as List) (m as Map)['name'],
