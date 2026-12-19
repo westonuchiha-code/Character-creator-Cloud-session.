@@ -30,7 +30,6 @@ wear_test lists, mushroom, arcade broken screen, GPU split figures.
 - Potion drinking: wrist angle, stretched arm, bottle not at the mouth, bottle through the hand (owner rejected; redone with a fist grip, waiting for review: see the drinkPotion entry under Known bugs).
 
 **Still open:**
-- Wrist balls not in the export (hard kink at bent wrists).
 - Clear plastic/glass look not fully in the character file.
 - Depth bias for glasses and flat hat parts not in the character file.
 - Every colourway in one export (unsure it is wanted).
@@ -560,7 +559,7 @@ export on a ride export (`"ride"` in a cast entry). Tests:
 
 | What | Where | A game gets now | How to carry it | Size |
 |------|-------|-----------------|-----------------|------|
-| Wrist balls (the small ball that fills the bend between fore arm and hand) | `packages/character_kit/lib/src/facet/character.dart:968`, `:1078` ("Not part of the model") | a hard kink at bent wrists | export it as a mesh skinned to `lowerArm`/`hand` (a few dozen triangles) | small |
+| **Done (2026-12-19, 183fd5b).** Wrist balls (the small ball that fills the bend between fore arm and hand) | `packages/character_kit/lib/src/facet/character.dart:968`, `:1078` ("Not part of the model") | a hard kink at bent wrists | export it as a mesh skinned to `lowerArm`/`hand` (a few dozen triangles) **Done:** **Root:** the ball was built only while the stage was set up (`instantiateFacet`), outside the model, so no export could see it. Now it is part of `FacetModel` (`wristBalls`, `wristTriangles`; not in `triangleCount`, the parts' budget), the stage hangs it from there, and the .glb writes `mesh_wrist_<L\|R>` on skin 0, on the fore arm alone (as the stage's node; its middle is the hand joint, so the hand bends about it), in the material of the part it wears (`extras.wears`). Test: `wrist_export_test.dart` (every base, bare arms and sleeves: the file corner for corner as the stage, and posed with the wrists bent hard, read back by engine3d); sheet: `apps/character_creator/tool/wrist_sheet_test.dart`. | small |
 | **Done (2026-12-18).** Item floaties' motion | `packages/item_kit/lib/src/model.dart:241` (`floatieAt`: drift speed and phase from a seed, the liquid's volume, shake bounce); `glb_export.dart:206` (only the motion's name) | `extras.motion` and nothing to move them by | add the liquid volume (`lo`, `hi`, radius profile), `seed`, speeds; smoke's spin rate (0.7 rad/s) **Done:** `extras.floatRoom` (lo, hi, profile, rMin, ball), `smokeSpinRadPerSec`, and each node's `extras.motionData` (seed, speed, phase, hopScale); test `item_kit_test.dart`. | small |
 | **Done (2026-12-18).** Item node extras overwrite | `packages/item_kit/lib/src/glb_export.dart:204-209` | a piece with both `motion` and `carrier` keeps only `carrier` (unsure it happens) | merge into one `extras` map **Done:** it could happen (two `extras` keys in one literal); now one merged map (`itemNodeExtras`); tested. | small |
 | Clear plastic and glass look | `packages/character_kit/lib/src/facet/gltf_export.dart:314` | plain alpha blend, untextured; engine3d's `Surface.clear` multiplies the tint and adds cover, edge and glints | write the `Clear` values (tint, cover, edge, shine) in the material's extras; keep the page texture | small |
