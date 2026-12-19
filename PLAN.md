@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-19: Owner: potion redo "Looks good" (47e7338): fist round the base, bottle shows, neck at mouth, 5 tests on 11 bases. Next for the same agent: _Arm.solve wrist-angle bug (mic/wand hand roll).
 - 2026-12-19: Owner on streets sheet: "much closer... the smoothness is good but I think ramps and slopes and stuff are also pretty important for the aesthetic of games from this era" (wants edges, ramps, slopes; smooth hills stay; skateboarding games later). Roads agent: finish streets + commit, then hard-edged levels/ramps/banks as terrain tools. Started Opus on remaining fix-list items (wrist balls, clear look, depth bias, equip movers, outerwear Finish, glb dim, waist_gap, timeouts).
 - 2026-12-19: Gaps 10/12 done (f41e4ab): movers, switchable hands, all loadouts; sheet checked. Gradient sky done (8faaed9, 4fd8137), photo outdoor kit (a7d29b0); roads (step 7) running. Skirt-legs fix: after sheet good, finishing squat/wall climb, kick black wedge, coats. Potion redo 2 sent back: hold by the base so the bottle shows and the fist leaves the eye. Starting Opus on the remaining fix-list items.
 - 2026-12-19: Step 4 worn icons done (822b8ee, 21e53e0, deb2070); sheets sent to owner. Left: two rings seen side-on, claw clip/printed headband thin, skater shorts knee bits.
