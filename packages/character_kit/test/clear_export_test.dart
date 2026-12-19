@@ -133,9 +133,13 @@ void main() {
             ];
             final pbr = m['pbrMetallicRoughness'] as Map;
             for (var k = 0; k < 3; k++) {
+              // (Linear, as glTF has it.)
               expect(
                 (pbr['baseColorFactor'] as List)[k],
-                closeTo(rgb[k], 1e-9),
+                closeTo(
+                  linearChannel((s.color >> const [16, 8, 0][k]) & 255),
+                  1e-9,
+                ),
                 reason: '$why $name',
               );
               expect(

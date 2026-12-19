@@ -9,6 +9,14 @@ changes, this file and those tests change together.
 Files go to `Documents/Character Creator` (Export menu) and the Asset
 Locker.
 
+**Colours are linear**, as glTF has them, in every .glb: `COLOR_0` and
+`baseColorFactor` (a see-through tint, a glow colour, a flat part's
+colour). engine3d's reader turns them back to the creator's colours
+(`apps/character_creator/test/glb_colour_test.dart`). Our own
+`extras` (`extras.clear.color`, colour names in game data) keep the
+creator's sRGB values. Files exported before 2026-12-19 wrote some
+tints as sRGB numbers: export them again.
+
 ## Size: `size` and `bounds` (every export)
 
 Every .glb below (characters, equipment, weapons and shields, props,

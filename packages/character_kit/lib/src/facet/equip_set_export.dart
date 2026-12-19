@@ -597,7 +597,7 @@ FacetGlbInfo _equipPieceGlb(
   ];
   if (p.clearTriangles > 0 || p.movers.any((o) => o.clear)) {
     final t = p.clearColor;
-    double ch(int s) => ((t >> s) & 255) / 255;
+    double ch(int s) => linearChannel((t >> s) & 255);
     final tint = p.clearTint;
     materials.add({
       'name': 'clear',
@@ -963,7 +963,9 @@ FacetGlbInfo _equipPieceGlb(
       whole = best;
     }
     final points = {for (final a in facetAttachPoints(spec)) a.name: a};
-    final corners = <String, List<int>>{};
+    // (The see-through triangles, the first [clearTriangles], in the
+    // clear material, as on the bending pieces.)
+    final corners = <String, List<int>>{}, clearCorners = <String, List<int>>{};
     for (var t = 0; t < m.triangleCount; t++) {
       if (moving.contains(t)) continue;
       final c = [idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]];
@@ -987,16 +989,19 @@ FacetGlbInfo _equipPieceGlb(
       }
       final node = equipmentNode(slot, joint!, x);
       if (node == null) continue;
-      (corners[node] ??= []).addAll(c);
+      ((t < p.clearTriangles ? clearCorners : corners)[node] ??= []).addAll(c);
     }
     for (final node in facetAttachNames) {
-      final c = corners[node];
-      if (c == null) continue;
+      final c = corners[node], see = clearCorners[node];
+      if (c == null && see == null) continue;
       final a = points[node]!;
       meshes.add({
         'name': 'mesh_$node',
         'primitives': [
-          primitive(c, origin: at[a.joint]! + a.offset, material: 0),
+          if (c != null)
+            primitive(c, origin: at[a.joint]! + a.offset, material: 0),
+          if (see != null)
+            primitive(see, origin: at[a.joint]! + a.offset, material: 1),
         ],
       });
       nodes.add({

@@ -320,7 +320,7 @@ FacetGlbInfo? exportEquipmentGlbInfo(
     },
   ];
   if (tint != null) {
-    double c(int sh) => ((tint.color >> sh) & 255) / 255;
+    double c(int sh) => linearChannel((tint.color >> sh) & 255);
     materials.add({
       'name': 'clear_${slot.name}',
       'pbrMetallicRoughness': {

@@ -22,7 +22,8 @@ import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart'
     show ExportBox, FacetLook, argbToPng, turnNoseXToZ, turnNoseXToZList;
-import 'package:engine3d/engine3d.dart' show Clear, Vector3, renderLookJson;
+import 'package:engine3d/engine3d.dart'
+    show Clear, Vector3, linearChannel, renderLookJson;
 
 import 'lights.dart';
 import 'model.dart';
@@ -170,7 +171,7 @@ Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
   // (Glass, lenses and clear plastic: their tint, blended, untextured.)
   final clear = <String, int>{};
   int see(String kind, int tint) => clear['$kind:$tint'] ??= () {
-    double ch(int s) => ((tint >> s) & 255) / 255;
+    double ch(int s) => linearChannel((tint >> s) & 255);
     materials.add({
       'name': kind,
       'pbrMetallicRoughness': {
@@ -257,7 +258,7 @@ Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
         : textured(name, page, cabin ? m.cabinPageSize : m.pageSize);
     if (!glow) return plain;
     return litMats[(cabin, true)] ??= () {
-      double ch(int s) => ((m.glowColor >> s) & 255) / 255;
+      double ch(int s) => linearChannel((m.glowColor >> s) & 255);
       final base = materials[plain];
       materials.add({
         ...base,
@@ -291,7 +292,7 @@ Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
       textures.add({'sampler': 0, 'source': images.length - 1, 'name': 'glow'});
       tex = textures.length - 1;
     }
-    double ch(int s) => ((m.glowColor >> s) & 255) / 255;
+    double ch(int s) => linearChannel((m.glowColor >> s) & 255);
     materials.add({
       'name': 'glow',
       'pbrMetallicRoughness': {

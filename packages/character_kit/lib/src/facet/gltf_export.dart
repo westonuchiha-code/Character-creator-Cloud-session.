@@ -11,7 +11,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart'
-    show Clear, Mesh, Quaternion, Vector3, renderLookJson;
+    show Clear, Mesh, Quaternion, Vector3, linearChannel, renderLookJson;
 import 'package:image/image.dart' as img;
 
 import 'accessories.dart' show buildHairAndAccessories;
@@ -385,7 +385,7 @@ FacetGlbInfo exportFacetGlbInfo(
       'body' => 'body',
       _ => null,
     };
-    double ch(int s) => ((t.color >> s) & 255) / 255;
+    double ch(int s) => linearChannel((t.color >> s) & 255);
     materialIndex[key] = materials.length;
     materials.add({
       'name': key.replaceFirst(':', '_'),
@@ -410,7 +410,7 @@ FacetGlbInfo exportFacetGlbInfo(
   // body page, blended.
   if (model.parts.containsKey(clearLayerPart)) {
     final t = clearLayerTint(model.spec);
-    double ch(int s) => ((t.color >> s) & 255) / 255;
+    double ch(int s) => linearChannel((t.color >> s) & 255);
     materialIndex[clearLayerPart] = materials.length;
     materials.add({
       'name': clearLayerPart,

@@ -207,7 +207,15 @@ void main() {
                 ?.cast<num>() ??
             const [1, 1, 1, 1];
         final lit = surfaces[name.replaceFirst('dim', 'glow')];
-        int c(num v) => (v * 255).round();
+        // (Linear, as glTF has it.)
+        int c(num v) => v <= 0
+            ? 0
+            : (255 *
+                      (v <= 0.0031308
+                          ? v * 12.92
+                          : 1.055 * math.pow(v, 1 / 2.4) - 0.055))
+                  .round()
+                  .clamp(0, 255);
         return surfaces[name] = Surface(
           name: name,
           lit: false,

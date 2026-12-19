@@ -181,18 +181,28 @@ void main() {
         final why = '$base $slot';
         final t = clearTint(tint)!;
         final look = facetClearLook(slot, t);
-        for (final (what, mat) in [
-          ('equip set', clearOf(item(slot))),
+        for (final (what, json) in [
+          ('equip set', item(slot)),
           (
             'equipment',
-            clearOf(
-              exportFacetWithEquipment(model).items
-                  .firstWhere((i) => i.slot.name == slot)
-                  .info
-                  .json,
-            ),
+            exportFacetWithEquipment(model).items
+                .firstWhere((i) => i.slot.name == slot)
+                .info
+                .json,
           ),
         ]) {
+          final mat = clearOf(json);
+          // (Drawn with it: some triangles are in it.)
+          final index = (json['materials']! as List).indexOf(mat);
+          expect(
+            [
+              for (final m in (json['meshes']! as List).cast<Map>())
+                for (final p in (m['primitives']! as List).cast<Map>())
+                  p['material'],
+            ],
+            contains(index),
+            reason: '$why $what: its see-through triangles use it',
+          );
           final c = (mat['extras'] as Map?)?['clear'] as Map?;
           expect(c, isNotNull, reason: '$why $what');
           expect(c!['tintId'], tint, reason: '$why $what');

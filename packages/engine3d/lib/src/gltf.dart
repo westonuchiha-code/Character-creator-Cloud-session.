@@ -60,6 +60,14 @@ Future<GltfModel> loadGltfModel(
 
 List _list(Object? v) => v is List ? v : const [];
 
+/// An sRGB byte (0..255) as a linear 0..1 channel: glTF's colour factors
+/// (`baseColorFactor`) and `COLOR_0` are linear. Every exporter writes
+/// them so, and this reader turns them back ([_srgb]).
+double linearChannel(int byte) {
+  final x = byte.clamp(0, 255) / 255;
+  return x <= 0.04045 ? x / 12.92 : math.pow((x + 0.055) / 1.055, 2.4) * 1.0;
+}
+
 /// A linear 0..1 channel as an sRGB byte.
 int _srgb(double x) {
   final c = x.clamp(0.0, 1.0);
@@ -192,9 +200,12 @@ class _Gltf {
     final m = _map(_list(j['materials'])[i]);
     final pbr = _map(m['pbrMetallicRoughness']);
     final f = _list(pbr['baseColorFactor']);
-    int c(int k) => ((f.length > k ? (f[k] as num).toDouble() : 1.0) * 255)
-        .round()
-        .clamp(0, 255);
+    // (The colour linear, as glTF has it; alpha as it is.)
+    int c(int k) {
+      final v = f.length > k ? (f[k] as num).toDouble() : 1.0;
+      return k == 3 ? (v * 255).round().clamp(0, 255) : _srgb(v);
+    }
+
     // See-through (alphaMode BLEND): drawn as engine3d's clear surfaces,
     // their colour filtering what is behind. A file can say how
     // (`extras.clear`: tint, cover, edge, shine, as [Clear]); otherwise

@@ -4,10 +4,12 @@
 // lamp lenses keep their own tints.
 import 'package:car_kit/car_kit.dart';
 import 'package:character_kit/facet.dart' show clearTints, glbJson;
+import 'package:engine3d/engine3d.dart' show linearChannel;
 import 'package:flutter_test/flutter_test.dart';
 
+/// [c]'s channels linear, as glTF's colour factors are.
 List<double> _rgb(int c) => [
-  for (final s in [16, 8, 0]) ((c >> s) & 255) / 255,
+  for (final s in [16, 8, 0]) linearChannel((c >> s) & 255),
 ];
 
 void main() {
