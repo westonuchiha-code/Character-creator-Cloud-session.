@@ -434,7 +434,7 @@ double Function(double x, double z)? _landHidden(RoomDesign d) {
     if (net != null && !net.isEmpty) v = -net.outer(x, z) - 0.1;
     // (Under a building: a little in from its walls.)
     for (final b in blocks) {
-      v = math.max(v, buildingInside(d, b, x, z) - 0.1);
+      v = math.max(v, buildingInsideAny(d, b, x, z) - 0.1);
     }
     for (final s in forms.shapes) {
       final below = soil(x, z);

@@ -2050,6 +2050,71 @@ line), for a game's road graph or traffic. Checked by
 `packages/room_kit/test/streets_test.dart` (the .glb holds every street
 mesh and loads back).
 
+### Buildings (version 5)
+
+An outdoor room can have `buildings` (up to 48): buildings seen from
+outside, made from one kit, standing on the ground (land, streets,
+levels and ramps) with their fronts to the pavement. Each one:
+
+| Key | Value |
+|-----|-------|
+| `id` | its name (unique in the area) |
+| `x`, `z` | its footprint's back left cell |
+| `width`, `depth` | cells along its front and front to back (6-80; a cell is 0.5 m) |
+| `facing` | the side its front faces: `front` (+z), `back`, `left` (-x), `right` |
+| `form` | `box`, `rounded` (rounded ends), `containers` (stacked shipping containers), `dome`, `halfDome` (against its back), `cone` (cone dome), `arch` (arch hut), `tower` (round tower), `walled` (a wall round the footprint with a gate in its front, its yard open: other buildings can stand in it) |
+| `floors`, `storey` | floors (1-30, the ground floor one of them) and each one's height in metres (2.6-4.5); a compound's wall is `floors` x `storey` high |
+| `ground` | the ground floor: `shop` (shopfront, big window), `house`, `lobby`, `garage` (roll-up door), `stall` (market stall with a counter), `plain` |
+| `upper` | the floors above: `windows`, `walkways` (outside walkways, a door to each flat), `balconies`, `bands` (band windows), `portholes`, `glass` (glass curtain wall), `plain` |
+| `roof` | `flat` (with a parapet), `pitched`, `shed`, `round` (rounded edge), `overhang` (big rounded overhang) |
+| `roofFinish` | `standard` (the roof's own), `concrete`, `shingle`, `metal`, `thatch`, `sod` |
+| `wall` | `brick`, `stucco` (render), `siding`, `cast` (concrete), `tiles`, `metal` (corrugated), `boards`, `cob` |
+| `wallColour`, `trim`, `accent`, `roofColour` | `#RRGGBB`: the wall (left out: the finish's own colour), window frames/parapet/railings, doors and frames, the roof |
+| `shutter` | `none`, `open`, `closed`: a shopfront's, stall's or garage's rolling shutter, a compound's gate |
+| `sign`, `stairs`, `clutter`, `arches`, `deck`, `beams` | a blank sign board (a picture slot); side stairs up to outside walkways; rooftop clutter (a water tank, AC units; a turret and antenna on round forms); arched doors and french windows; a timber deck along its front with steps; beam ends under the roof line |
+| `awning`, `acUnits`, `fireEscape`, `screen`, `timbered`, `roofStairs`, `crown`, `corners` | a striped awning over the ground floor; AC units under some upper windows; a fire escape down its right side (3 floors or more); a big blank screen over its upper front (a picture slot, glowing at night); timber framing; outside stairs up its right side to a flat roof; a band round its parapet, lit at night; a compound's round corner towers |
+| `lit` | its windows lit (night): most of them, about one in four left dark, the same ones each time |
+| `units` | a terraced row: its front split into this many houses (1-8), each standing level on the ground in front of it, so a row steps down a slope, each in its own shade |
+| `wings` | up to 4 wings joined to it: `side` (`left`, `right`, `back`, `top`: on its roof), `along` and `back` (cells moved along that side; on the roof, back from the middle) and the wing's own `width`, `depth`, `form`, `floors` ... `crown` as above. A wing takes the building's place, facing and lighting. Side and back wings stand on its ground floor; a top wing on its roof |
+| `rooms` | `{door key: room name}`: the room each door leads to |
+
+A building stands at the ground's height just in front of its middle
+(the pavement); a plinth runs down to the lowest ground under it. The
+land under it is cut away (without a depth buffer it would show through);
+see `<id>_ground` below for what covers the cut.
+
+Door keys: `door` (a house, lobby, shop or stall door), `garage`, `gate`
+(a compound) and `flat_<floor><nn>` (each walkway flat: `flat_201` is the first on the second floor). A wing's
+or a terraced house's doors carry its prefix: `w1_door`, `u3_door`.
+
+In the .glb each building is a node `building_<id>`. A building in one
+piece holds its parts directly; a building with wings or terraced houses
+holds one node per piece, `building_<id>_w<k>` / `building_<id>_u<k>`,
+each holding that piece's parts (named with the piece's id, `<id>_w1_...`).
+Parts of a piece (`<pid>` its id):
+
+| Node | What it is |
+|------|------------|
+| `<pid>_building_<tile>_<RRGGBB>` | one mesh per finish (material `building:<tile>_<RRGGBB>`: the owner's photo tile recoloured) |
+| `<pid>_windows` / `<pid>_windows_lit` | the glass by day and its lit twin (material `glow`: unlit, vertex colours); `extras`: `state: lit`, `litWhen` false / true; the one not shown has `visible: false` (KHR_node_visibility) |
+| `<pid>_windows_dark` | panes that stay dark at night (always shown) |
+| `<pid>_sign` | the sign board: a picture slot, `extras`: `picture: sign`, `size` [w, h] m |
+| `<pid>_screen` / `<pid>_screen_lit` | the big screen by day (material `building:screen`) and glowing (material `glow`): `picture: screen`, `size`, `state: lit`, `litWhen` |
+| `<pid>_door_<key>` | an empty node at each door, on the threshold; `extras`: `door` (the key, with its prefix), `floor`, `width`, `room` (if linked) |
+| `<pid>_ground` | the ground under it: a floor 2 cm under its ground floor over exactly the footprint where the land is cut away, and a skirt from its edge to the land; `extras`: `ground: true`. **A game that hides, swaps or culls a building (LOD, a toggle) keeps this node shown**, or the cut land shows the sky |
+
+`building_<id>`'s `extras`: `building` (the building's JSON as above),
+`rect` ([x0, z0, x1, z1] metres, room space: all its pieces),
+`base` (its ground floor's height), `height` (to its top), `doors`
+(each `{door, floor, width, room?, position: [x, y, z], facing}`
+degrees), `sign` / `screen` (the first piece's slot, if any), `states`
+(`{lit}`) and, with more than one piece, `pieces` (their ids). Checked
+by `packages/room_kit/test/buildings_test.dart` and
+`buildings_range_test.dart` (every type saved, built and in the .glb;
+wings at each side and on the roof for every facing; terraced rows
+stepping down a slope; compounds; screens; the dark scatter; styles;
+every building's cut land covered by its own ground).
+
 ### Battle set-up (version 5)
 
 A room or outdoor place can carry a `battle`: where a turn-based

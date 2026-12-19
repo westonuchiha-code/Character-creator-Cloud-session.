@@ -65,7 +65,12 @@ enum BuildingForm {
   halfDome('Half-dome'),
   cone('Cone dome'),
   arch('Arch hut'),
-  tower('Round tower');
+  tower('Round tower'),
+
+  /// A wall round its footprint with a gate in its front, its yard open
+  /// (other buildings can stand in it), round towers at its corners
+  /// ([AreaBuilding.corners]).
+  walled('Walled compound');
 
   const BuildingForm(this.label);
   final String label;
@@ -86,6 +91,8 @@ enum GroundFloor {
   shop('Shopfront'),
   house('House front'),
   lobby('Lobby'),
+  garage('Garage (roll-up door)'),
+  stall('Market stall'),
   plain('Plain');
 
   const GroundFloor(this.label);
@@ -99,6 +106,7 @@ enum UpperFloors {
   balconies('Balconies'),
   bands('Band windows'),
   portholes('Round windows'),
+  glass('Glass curtain wall'),
   plain('Plain');
 
   const UpperFloors(this.label);
@@ -165,7 +173,8 @@ enum RoofFinish {
         };
 }
 
-/// A shopfront's rolling shutter.
+/// A shopfront's, a stall's or a garage's rolling shutter (a garage's
+/// door: none or closed, shut; open, up), a compound's gate.
 enum ShutterState {
   none('None'),
   open('Open'),
@@ -175,8 +184,9 @@ enum ShutterState {
   final String label;
 }
 
-/// At most this many buildings in an area.
-const maxBuildings = 24;
+/// At most this many buildings in an area, wings on one, and houses
+/// in a terraced row.
+const maxBuildings = 48, maxWings = 4, maxUnits = 8;
 
 /// A building: see the library comment.
 class AreaBuilding {
@@ -207,6 +217,16 @@ class AreaBuilding {
     this.deck = false,
     this.beams = false,
     this.lit = false,
+    this.awning = false,
+    this.acUnits = false,
+    this.fireEscape = false,
+    this.screen = false,
+    this.timbered = false,
+    this.roofStairs = false,
+    this.corners = true,
+    this.crown = false,
+    this.units = 1,
+    this.wings = const [],
     this.rooms = const {},
   });
 
@@ -219,6 +239,7 @@ class AreaBuilding {
   final BuildingForm form;
 
   /// Floors (the ground floor one of them) and each one's height (m).
+  /// A walled compound's wall is [floors] × [storey] high.
   final int floors;
   final double storey;
   final GroundFloor ground;
@@ -233,11 +254,11 @@ class AreaBuilding {
   final int trim, accent, roofColour;
   final RoofFinish roofFinish;
 
-  /// A shopfront's shutter, whether it has a sign board (a blank
-  /// picture slot), side stairs up to outside walkways, and rooftop
-  /// clutter (a water tank, air-conditioning units) on a flat roof.
-  /// On a dome, a half-dome or a tower, [clutter] is a little round
-  /// turret and an antenna.
+  /// A shopfront's, a stall's or a garage's shutter (a compound's gate),
+  /// whether it has a sign board (a blank picture slot), side stairs up
+  /// to outside walkways, and rooftop clutter (a water tank,
+  /// air-conditioning units) on a flat roof. On a dome, a half-dome or a
+  /// tower, [clutter] is a little round turret and an antenna.
   final ShutterState shutter;
   final bool sign, stairs, clutter;
 
@@ -253,13 +274,34 @@ class AreaBuilding {
   /// and back under its roof line (adobe).
   final bool beams;
 
-  /// Its windows lit (night).
+  /// Its windows lit (night): most of them, a scatter left dark.
   final bool lit;
 
-  /// The room each door leads to (a door's key: a room's name).
+  /// A striped awning over its ground floor's front (over a house's
+  /// door), air-conditioning units hung under some upper windows, a
+  /// metal fire escape down its right side (three floors or more), a big
+  /// blank screen over its upper front (a picture slot, glowing at
+  /// night), timber framing on its upper walls, outside stairs up its
+  /// right side to a flat roof, and a lit band round its parapet at night
+  /// ([crown]).
+  final bool awning, acUnits, fireEscape, screen, timbered, roofStairs, crown;
+
+  /// A walled compound's round corner towers.
+  final bool corners;
+
+  /// A terraced row: its front split into this many houses side by side,
+  /// each standing level on the ground in front of it (stepping down a
+  /// slope), each in its own shade.
+  final int units;
+
+  /// Wings joined to it (see [BuildingWing]).
+  final List<BuildingWing> wings;
+
+  /// The room each door leads to (a door's key: a room's name; a wing's
+  /// or a terraced house's doors keyed with its prefix, 'w1_door').
   final Map<String, String> rooms;
 
-  static const maxFloors = 8, minSize = 8, maxSize = 80;
+  static const maxFloors = 30, minSize = 6, maxSize = 80;
   static const minStorey = 2.6, maxStorey = 4.5;
 
   /// How deep an outside walkway is (m).
@@ -306,6 +348,16 @@ class AreaBuilding {
     bool? deck,
     bool? beams,
     bool? lit,
+    bool? awning,
+    bool? acUnits,
+    bool? fireEscape,
+    bool? screen,
+    bool? timbered,
+    bool? roofStairs,
+    bool? corners,
+    bool? crown,
+    int? units,
+    List<BuildingWing>? wings,
     Map<String, String>? rooms,
   }) => AreaBuilding(
     id: id ?? this.id,
@@ -334,26 +386,58 @@ class AreaBuilding {
     deck: deck ?? this.deck,
     beams: beams ?? this.beams,
     lit: lit ?? this.lit,
+    awning: awning ?? this.awning,
+    acUnits: acUnits ?? this.acUnits,
+    fireEscape: fireEscape ?? this.fireEscape,
+    screen: screen ?? this.screen,
+    timbered: timbered ?? this.timbered,
+    roofStairs: roofStairs ?? this.roofStairs,
+    corners: corners ?? this.corners,
+    crown: crown ?? this.crown,
+    units: units ?? this.units,
+    wings: wings ?? this.wings,
     rooms: rooms ?? this.rooms,
+  );
+
+  /// Its own parts kept within their limits (no place, no wings: what a
+  /// wing's part is).
+  AreaBuilding _fitted() => copyWith(
+    width: width.clamp(minSize, maxSize).toInt(),
+    depth: depth.clamp(minSize, maxSize).toInt(),
+    floors: floors.clamp(1, maxFloors).toInt(),
+    storey: (storey.clamp(minStorey, maxStorey) * 10).round() / 10,
+    trim: 0xFF000000 | trim,
+    accent: 0xFF000000 | accent,
+    roofColour: 0xFF000000 | roofColour,
+    wallColour: () => wallColour == null ? null : 0xFF000000 | wallColour!,
+    // (Each terraced house at least a minimum width.)
+    units: units
+        .clamp(1, math.max(1, math.min(maxUnits, width ~/ minSize)))
+        .toInt(),
   );
 
   /// Kept within its limits and inside [d]'s grid; links only for its
   /// own doors.
   AreaBuilding fittedTo(RoomDesign d) {
-    final w = width.clamp(minSize, maxSize).toInt();
-    final dp = depth.clamp(minSize, maxSize).toInt();
-    final b = copyWith(
-      width: w,
-      depth: dp,
-      floors: floors.clamp(1, maxFloors).toInt(),
-      storey: (storey.clamp(minStorey, maxStorey) * 10).round() / 10,
-      trim: 0xFF000000 | trim,
-      accent: 0xFF000000 | accent,
-      roofColour: 0xFF000000 | roofColour,
-      wallColour: () => wallColour == null ? null : 0xFF000000 | wallColour!,
+    final b = _fitted().copyWith(
+      wings: [
+        for (final w in wings.take(maxWings))
+          w.copyWith(
+            part: w.part._fitted().copyWith(
+              id: '',
+              x: 0,
+              z: 0,
+              facing: BuildingFacing.front,
+              units: 1,
+              wings: const [],
+              rooms: const {},
+              lit: lit,
+            ),
+          ),
+      ],
     );
     final (cx, cz) = b.cells;
-    final keys = {for (final o in buildingDoors(b)) o.key};
+    final keys = {for (final o in buildingDoorKeys(b)) o};
     return b.copyWith(
       x: x.clamp(0, math.max(0, d.width - cx)).toInt(),
       z: z.clamp(0, math.max(0, d.depth - cz)).toInt(),
@@ -364,13 +448,10 @@ class AreaBuilding {
     );
   }
 
-  Map<String, Object?> toJson() => {
-    'id': id,
-    'x': x,
-    'z': z,
+  /// Its parts' JSON (what a wing's part saves).
+  Map<String, Object?> _partJson() => {
     'width': width,
     'depth': depth,
-    'facing': facing.name,
     'form': form.name,
     'floors': floors,
     'storey': storey,
@@ -390,7 +471,25 @@ class AreaBuilding {
     'arches': arches,
     'deck': deck,
     'beams': beams,
+    'awning': awning,
+    'acUnits': acUnits,
+    'fireEscape': fireEscape,
+    'screen': screen,
+    'timbered': timbered,
+    'roofStairs': roofStairs,
+    'corners': corners,
+    'crown': crown,
+  };
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'x': x,
+    'z': z,
+    'facing': facing.name,
+    ..._partJson(),
     'lit': lit,
+    'units': units,
+    if (wings.isNotEmpty) 'wings': [for (final w in wings) w.toJson()],
     if (rooms.isNotEmpty) 'rooms': rooms,
   };
 
@@ -398,6 +497,10 @@ class AreaBuilding {
     if (j is! Map) return null;
     final id = j['id'];
     if (id is! String || id.isEmpty) return null;
+    return _fromJson(j, id);
+  }
+
+  static AreaBuilding _fromJson(Map j, String id) {
     T named<T extends Enum>(List<T> all, Object? v, T fallback) =>
         all.where((e) => e.name == v).firstOrNull ?? fallback;
     int whole(String k, int fallback) => (j[k] as num?)?.toInt() ?? fallback;
@@ -429,6 +532,19 @@ class AreaBuilding {
       deck: j['deck'] == true,
       beams: j['beams'] == true,
       lit: j['lit'] == true,
+      awning: j['awning'] == true,
+      acUnits: j['acUnits'] == true,
+      fireEscape: j['fireEscape'] == true,
+      screen: j['screen'] == true,
+      timbered: j['timbered'] == true,
+      roofStairs: j['roofStairs'] == true,
+      corners: j['corners'] != false,
+      crown: j['crown'] == true,
+      units: whole('units', 1),
+      wings: [
+        if (j['wings'] is List)
+          for (final w in j['wings'] as List) ?BuildingWing.fromJson(w),
+      ],
       rooms: {
         if (j['rooms'] is Map)
           for (final e in (j['rooms'] as Map).entries)
@@ -467,6 +583,16 @@ class AreaBuilding {
       other.beams == beams &&
       other.roofFinish == roofFinish &&
       other.lit == lit &&
+      other.awning == awning &&
+      other.acUnits == acUnits &&
+      other.fireEscape == fireEscape &&
+      other.screen == screen &&
+      other.timbered == timbered &&
+      other.roofStairs == roofStairs &&
+      other.corners == corners &&
+      other.crown == crown &&
+      other.units == units &&
+      _listEq(other.wings, wings) &&
       _mapEq(other.rooms, rooms);
 
   @override
@@ -474,10 +600,209 @@ class AreaBuilding {
     Object.hash(id, x, z, width, depth, facing, floors, storey),
     Object.hash(ground, upper, roof, wall, wallColour, trim, accent),
     Object.hash(roofColour, shutter, sign, stairs, clutter, arches, lit),
-    Object.hash(form, deck, beams, roofFinish),
+    Object.hash(form, deck, beams, roofFinish, units),
+    Object.hash(awning, acUnits, fireEscape, screen, timbered, roofStairs),
+    Object.hash(corners, crown, Object.hashAll(wings)),
     Object.hashAllUnordered(rooms.entries.map((e) => '${e.key}=${e.value}')),
   );
 }
+
+bool _listEq<T>(List<T> a, List<T> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
+/// Where a wing joins its building: against its left or right side
+/// (fronts level, set back by [BuildingWing.along]), against its back
+/// (centred, moved along by [BuildingWing.along]) or standing on its
+/// roof (centred, moved along and back).
+enum WingSide {
+  left('Left side'),
+  right('Right side'),
+  back('Back'),
+  top('On the roof');
+
+  const WingSide(this.label);
+  final String label;
+}
+
+/// A wing joined to a building: a piece of its own, any form with its
+/// own floors, roof, finishes and extras ([part]: its width along the
+/// front and depth in cells, its parts as an [AreaBuilding]'s; its
+/// place, facing and lighting are the building's). A dome on a box is a
+/// dome wing on its roof; a tower beside a wing, a tower wing at its
+/// side. Side and back wings stand on the building's ground floor;
+/// terraced rows aside, its doors are keyed 'w1_door' and so on.
+class BuildingWing {
+  const BuildingWing({
+    this.side = WingSide.right,
+    this.along = 0,
+    this.back = 0,
+    required this.part,
+  });
+
+  final WingSide side;
+
+  /// Cells it is moved along the side it joins (left, right: back from
+  /// the front; back: to the right; top: to the right), and on a roof
+  /// back from the middle.
+  final int along, back;
+  final AreaBuilding part;
+
+  BuildingWing copyWith({
+    WingSide? side,
+    int? along,
+    int? back,
+    AreaBuilding? part,
+  }) => BuildingWing(
+    side: side ?? this.side,
+    along: along ?? this.along,
+    back: back ?? this.back,
+    part: part ?? this.part,
+  );
+
+  Map<String, Object?> toJson() => {
+    'side': side.name,
+    'along': along,
+    'back': back,
+    ...part._partJson(),
+  };
+
+  static BuildingWing? fromJson(Object? j) {
+    if (j is! Map) return null;
+    return BuildingWing(
+      side:
+          WingSide.values.where((e) => e.name == j['side']).firstOrNull ??
+          WingSide.right,
+      along: (j['along'] as num?)?.toInt() ?? 0,
+      back: (j['back'] as num?)?.toInt() ?? 0,
+      part: AreaBuilding._fromJson({...j, 'x': 0, 'z': 0}, ''),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is BuildingWing &&
+      other.side == side &&
+      other.along == along &&
+      other.back == back &&
+      other.part == part;
+
+  @override
+  int get hashCode => Object.hash(side, along, back, part);
+}
+
+/// One piece of a building as built: its body (an [AreaBuilding] in the
+/// area's cells, facing the building's way), the prefix of its doors'
+/// keys, and whether it stands on the building's roof ([onTop]) or on
+/// the main body's ground floor ([joined]: a side or back wing).
+class BuildingPiece {
+  const BuildingPiece(
+    this.body,
+    this.prefix, {
+    this.onTop = false,
+    this.joined = false,
+  });
+  final AreaBuilding body;
+  final String prefix;
+  final bool onTop, joined;
+}
+
+/// [b]'s pieces: itself (or, a terraced row, each house), then each wing.
+List<BuildingPiece> buildingPieces(AreaBuilding b) {
+  if (b.wings.isEmpty && b.units <= 1) return [BuildingPiece(b, '')];
+  final out = <BuildingPiece>[];
+  // (A footprint offset (cells from its back left, in its own space)
+  // placed in the area's cells.)
+  AreaBuilding placed(AreaBuilding part, String id, int dx, int dz) {
+    final W = b.width, D = b.depth, w = part.width, dp = part.depth;
+    final (px, pz) = switch (b.facing) {
+      BuildingFacing.front => (dx, dz),
+      BuildingFacing.back => (W - dx - w, D - dz - dp),
+      BuildingFacing.right => (dz, W - dx - w),
+      BuildingFacing.left => (D - dz - dp, dx),
+    };
+    return part.copyWith(
+      id: id,
+      x: b.x + px,
+      z: b.z + pz,
+      facing: b.facing,
+      lit: b.lit,
+      units: 1,
+      wings: const [],
+      rooms: const {},
+    );
+  }
+
+  if (b.units <= 1) {
+    out.add(BuildingPiece(b.copyWith(wings: const [], rooms: const {}), ''));
+  } else {
+    final n = b.units, step = b.width ~/ n;
+    for (var k = 0; k < n; k++) {
+      final w = k == n - 1 ? b.width - step * (n - 1) : step;
+      final shade = _unitShade(b.colour, b.trim, k);
+      out.add(
+        BuildingPiece(
+          placed(
+            b.copyWith(width: w, wallColour: () => shade),
+            '${b.id}_u${k + 1}',
+            step * k,
+            0,
+          ),
+          'u${k + 1}_',
+        ),
+      );
+    }
+  }
+  for (final (k, wing) in b.wings.indexed) {
+    final part = wing.part;
+    final w = part.width, dp = part.depth;
+    final (dx, dz) = switch (wing.side) {
+      WingSide.left => (-w, b.depth - dp - wing.along),
+      WingSide.right => (b.width, b.depth - dp - wing.along),
+      WingSide.back => ((b.width - w) ~/ 2 + wing.along, -dp),
+      WingSide.top => (
+        (b.width - w) ~/ 2 + wing.along,
+        (b.depth - dp) ~/ 2 - wing.back,
+      ),
+    };
+    out.add(
+      BuildingPiece(
+        placed(part, '${b.id}_w${k + 1}', dx, dz),
+        'w${k + 1}_',
+        onTop: wing.side == WingSide.top,
+        joined: wing.side != WingSide.top,
+      ),
+    );
+  }
+  return out;
+}
+
+/// Terraced house [k]'s wall colour: the row's, toward its trim, a
+/// shade darker, or toward blue, in turn.
+int _unitShade(int c, int trim, int k) {
+  int mix(int a, int b, double t) {
+    int ch(int s) =>
+        (((a >> s) & 255) + (((b >> s) & 255) - ((a >> s) & 255)) * t).round();
+    return 0xFF000000 | ch(16) << 16 | ch(8) << 8 | ch(0);
+  }
+
+  return switch (k % 4) {
+    0 => c,
+    1 => mix(c, trim, 0.5),
+    2 => mix(c, 0xFF000000, 0.22),
+    _ => mix(mix(c, 0xFF3E6A8C, 0.35), trim, 0.2),
+  };
+}
+
+/// Every door key of [b], its pieces' prefixes on.
+List<String> buildingDoorKeys(AreaBuilding b) => [
+  for (final p in buildingPieces(b))
+    for (final o in buildingDoors(p.body)) '${p.prefix}${o.key}',
+];
 
 bool _mapEq(Map<String, String> a, Map<String, String> b) =>
     a.length == b.length && a.entries.every((e) => b[e.key] == e.value);
@@ -571,6 +896,27 @@ class BuildingPlan {
     return (w / 2 - 0.6, dz / 2 - 0.6, 0, h);
   }
 
+  /// A garage door's width, and whether a door for people fits beside it.
+  (double, bool) get garage {
+    final (x0, x1, _, _) = body(0);
+    final len = x1 - x0;
+    final gw = math.min(3.0, len - 1.0);
+    return (gw, len >= gw + 2.4);
+  }
+
+  /// A walled compound's gate width, its wall's thickness and height,
+  /// and its corner towers' radius.
+  double get gate => math.min(3.2, w - 2.0);
+  static const wallThick = 0.45;
+  double get towerR => (math.min(w, dz) * 0.12).clamp(1.0, 2.2);
+
+  /// A walled compound's corner towers' middles (each a little out past
+  /// its corner, the corner inside it).
+  List<(double, double)> get towers {
+    final ix = w / 2 - towerR * 0.7, iz = dz / 2 - towerR * 0.7;
+    return [(-ix, -iz), (ix, -iz), (ix, iz), (-ix, iz)];
+  }
+
   /// A round tower's radius.
   double get towerRadius => math.min(w, dz) / 2 - 0.6;
 
@@ -595,6 +941,10 @@ List<BuildingDoor> buildingDoors(AreaBuilding b) {
     }
     return doors;
   }
+  if (b.form == BuildingForm.walled) {
+    doors.add(BuildingDoor('gate', 0, 0, 0, p.dz / 2, p.gate));
+    return doors;
+  }
   if (!b.form.fronted) {
     final width = switch (b.ground) {
       GroundFloor.plain => 0.0,
@@ -615,6 +965,14 @@ List<BuildingDoor> buildingDoors(AreaBuilding b) {
       doors.add(BuildingDoor('door', 0, (gx0 + gx1) / 2, 0, gFront, 1.0));
     case GroundFloor.lobby:
       doors.add(BuildingDoor('door', 0, (gx0 + gx1) / 2, 0, gFront, 1.8));
+    case GroundFloor.garage:
+      final (gw, side) = p.garage;
+      doors.add(BuildingDoor('garage', 0, gx0 + 0.5 + gw / 2, 0, gFront, gw));
+      if (side) doors.add(BuildingDoor('door', 0, gx1 - 0.9, 0, gFront, 0.9));
+    case GroundFloor.stall:
+      doors.add(
+        BuildingDoor('door', 0, (gx0 + gx1) / 2, 0, gFront, gx1 - gx0 - 1.0),
+      );
     case GroundFloor.plain:
       break;
   }
@@ -665,7 +1023,9 @@ double buildingInside(RoomDesign d, AreaBuilding b, double x, double z) {
       math.min(math.min(lx - x0, x1 - lx), math.min(lz - z0, z1 - lz));
   switch (b.form) {
     case BuildingForm.box:
-      return math.max(deck, box(-p.w / 2, p.w / 2, -p.dz / 2, p.front));
+      // (Side stairs stand on the land.)
+      final x1 = p.stairs ? p.w / 2 - AreaBuilding.stairsWidth : p.w / 2;
+      return math.max(deck, box(-p.w / 2, x1, -p.dz / 2, p.front));
     case BuildingForm.containers:
       final (x0, x1, z0, z1) = p.body(0);
       return math.max(deck, box(x0, x1, z0, z1));
@@ -690,6 +1050,24 @@ double buildingInside(RoomDesign d, AreaBuilding b, double x, double z) {
       return (1 - k) * math.min(rx, rz);
     case BuildingForm.tower:
       return p.towerRadius - math.sqrt(lx * lx + lz * lz);
+    case BuildingForm.walled:
+      // (Its wall's band round the footprint, and its corner towers.)
+      const t = BuildingPlan.wallThick;
+      final hw = p.w / 2, hd = p.dz / 2;
+      final ring = math.min(
+        box(-hw, hw, -hd, hd),
+        -box(-hw + t, hw - t, -hd + t, hd - t),
+      );
+      var towers = double.negativeInfinity;
+      if (b.corners) {
+        for (final (cx, czz) in p.towers) {
+          towers = math.max(
+            towers,
+            p.towerR - math.sqrt(math.pow(lx - cx, 2) + math.pow(lz - czz, 2)),
+          );
+        }
+      }
+      return math.max(ring, towers);
   }
 }
 
@@ -799,3 +1177,457 @@ const buildingColourways = [
     0xFF5A5660,
   ),
 ];
+
+/// Starting points for a new building: each a kind of building put
+/// together from the kit's parts at a typical size. Every size, part and
+/// colour can be changed after (they are not fixed presets).
+enum BuildingType {
+  house('House'),
+  shop('Corner shop'),
+  mainStreet('Brick main street shop'),
+  stall('Market stall'),
+  garage('Garage'),
+  workshop('Workshop'),
+  shack('Corrugated shack'),
+  terrace('Terraced row'),
+  flats('Walk-up flats'),
+  cityBlock('City block'),
+  nightBlock('Narrow night block'),
+  screenBlock('Block with a big screen'),
+  office('Office tower'),
+  glassTower('Round glass tower'),
+  inn('Inn'),
+  adobe('Adobe house'),
+  desertStack('Stacked desert house'),
+  fort('Walled fort'),
+  capsule('Capsule block'),
+  domeHouse('House with a dome'),
+  domeComplex('Dome complex'),
+  towerWing('Tower and wing'),
+  hut('Arch hut'),
+  containers('Stacked containers');
+
+  const BuildingType(this.label);
+  final String label;
+
+  /// This kind of building with its back left cell at ([x], [z]).
+  AreaBuilding make(String id, int x, int z) {
+    final b = AreaBuilding(id: id, x: x, z: z);
+    return switch (this) {
+      house => b.copyWith(
+        width: 18,
+        depth: 16,
+        roof: BuildingRoof.pitched,
+        wall: WallFinish.siding,
+      ),
+      shop => b.copyWith(
+        width: 16,
+        depth: 18,
+        ground: GroundFloor.shop,
+        shutter: ShutterState.open,
+        awning: true,
+        clutter: false,
+      ),
+      mainStreet => b.copyWith(
+        width: 20,
+        depth: 20,
+        wall: WallFinish.brick,
+        ground: GroundFloor.shop,
+        awning: true,
+        clutter: false,
+        trim: 0xFFF2E8D0,
+        accent: 0xFF2E6A4A,
+      ),
+      stall => b.copyWith(
+        width: 10,
+        depth: 7,
+        floors: 1,
+        ground: GroundFloor.stall,
+        roof: BuildingRoof.shed,
+        wall: WallFinish.boards,
+        awning: true,
+        sign: false,
+        accent: 0xFFD8483C,
+      ),
+      garage => b.copyWith(
+        width: 14,
+        depth: 14,
+        floors: 1,
+        storey: 3.4,
+        ground: GroundFloor.garage,
+        roof: BuildingRoof.shed,
+        wall: WallFinish.cast,
+        roofFinish: RoofFinish.metal,
+      ),
+      workshop => b.copyWith(
+        width: 20,
+        depth: 18,
+        floors: 2,
+        storey: 3.6,
+        ground: GroundFloor.garage,
+        shutter: ShutterState.open,
+        upper: UpperFloors.bands,
+        roof: BuildingRoof.pitched,
+        roofFinish: RoofFinish.metal,
+        wall: WallFinish.metal,
+        wallColour: () => 0xFF7C98A8,
+        clutter: false,
+      ),
+      shack => b.copyWith(
+        width: 8,
+        depth: 8,
+        floors: 1,
+        storey: 2.6,
+        roof: BuildingRoof.shed,
+        wall: WallFinish.metal,
+        wallColour: () => 0xFFA87A5A,
+        roofColour: 0xFF8C8C84,
+        roofFinish: RoofFinish.metal,
+      ),
+      terrace => b.copyWith(
+        width: 48,
+        depth: 16,
+        units: 5,
+        roof: BuildingRoof.pitched,
+        wall: WallFinish.brick,
+      ),
+      flats => b.copyWith(
+        width: 24,
+        depth: 18,
+        floors: 4,
+        upper: UpperFloors.walkways,
+        stairs: true,
+        wall: WallFinish.cast,
+        wallColour: () => 0xFFE6E0D2,
+      ),
+      cityBlock => b.copyWith(
+        width: 28,
+        depth: 24,
+        floors: 6,
+        ground: GroundFloor.shop,
+        awning: true,
+        wall: WallFinish.cast,
+        wallColour: () => 0xFFD8C8A8,
+        acUnits: true,
+      ),
+      nightBlock => b.copyWith(
+        width: 12,
+        depth: 18,
+        floors: 7,
+        ground: GroundFloor.shop,
+        shutter: ShutterState.closed,
+        upper: UpperFloors.balconies,
+        wall: WallFinish.tiles,
+        wallColour: () => 0xFF4A4060,
+        trim: 0xFFE84AA0,
+        accent: 0xFF4AE0C8,
+        acUnits: true,
+        fireEscape: true,
+        crown: true,
+      ),
+      screenBlock => b.copyWith(
+        width: 24,
+        depth: 20,
+        floors: 8,
+        ground: GroundFloor.lobby,
+        wall: WallFinish.cast,
+        wallColour: () => 0xFF8C9AA8,
+        screen: true,
+        crown: true,
+        acUnits: true,
+      ),
+      office => b.copyWith(
+        width: 24,
+        depth: 24,
+        floors: 16,
+        storey: 3.6,
+        ground: GroundFloor.lobby,
+        upper: UpperFloors.glass,
+        wall: WallFinish.cast,
+        wallColour: () => 0xFFC8CCD0,
+        trim: 0xFF6C7884,
+        crown: true,
+      ),
+      glassTower => b.copyWith(
+        width: 22,
+        depth: 22,
+        floors: 14,
+        form: BuildingForm.tower,
+        ground: GroundFloor.lobby,
+        wall: WallFinish.tiles,
+        wallColour: () => 0xFF2E8AA8,
+        roof: BuildingRoof.flat,
+      ),
+      inn => b.copyWith(
+        width: 20,
+        depth: 16,
+        roof: BuildingRoof.pitched,
+        timbered: true,
+        wall: WallFinish.stucco,
+        wallColour: () => 0xFFEFE4C8,
+        accent: 0xFF7A3E2A,
+        roofColour: 0xFF6E5A4A,
+      ),
+      adobe => b.copyWith(
+        width: 16,
+        depth: 14,
+        floors: 1,
+        wall: WallFinish.cob,
+        beams: true,
+        arches: true,
+        clutter: false,
+      ),
+      desertStack => b.copyWith(
+        width: 18,
+        depth: 16,
+        floors: 1,
+        wall: WallFinish.cob,
+        beams: true,
+        arches: true,
+        clutter: false,
+        roofStairs: true,
+        wings: const [
+          BuildingWing(
+            side: WingSide.top,
+            along: -2,
+            back: 2,
+            part: AreaBuilding(
+              id: '',
+              x: 0,
+              z: 0,
+              width: 10,
+              depth: 8,
+              floors: 1,
+              wall: WallFinish.cob,
+              beams: true,
+              arches: true,
+              clutter: false,
+            ),
+          ),
+        ],
+      ),
+      fort => b.copyWith(
+        width: 40,
+        depth: 36,
+        floors: 1,
+        storey: 3.6,
+        form: BuildingForm.walled,
+        wall: WallFinish.cob,
+        shutter: ShutterState.closed,
+        roof: BuildingRoof.overhang,
+        roofColour: 0xFFD06A3A,
+      ),
+      capsule => b.copyWith(
+        width: 22,
+        depth: 14,
+        floors: 3,
+        form: BuildingForm.rounded,
+        upper: UpperFloors.bands,
+        roof: BuildingRoof.round,
+        wallColour: () => 0xFFF2F0EA,
+        accent: 0xFF2F7FD0,
+      ),
+      domeHouse => b.copyWith(
+        width: 16,
+        depth: 14,
+        roof: BuildingRoof.pitched,
+        wallColour: () => 0xFFF2F0EA,
+        roofColour: 0xFFE0483C,
+        wings: const [
+          BuildingWing(
+            side: WingSide.right,
+            part: AreaBuilding(
+              id: '',
+              x: 0,
+              z: 0,
+              width: 14,
+              depth: 14,
+              floors: 1,
+              form: BuildingForm.dome,
+              ground: GroundFloor.plain,
+              wallColour: 0xFFF2F0EA,
+              roofColour: 0xFFE0483C,
+            ),
+          ),
+        ],
+      ),
+      domeComplex => b.copyWith(
+        width: 22,
+        depth: 22,
+        floors: 2,
+        form: BuildingForm.dome,
+        ground: GroundFloor.lobby,
+        wallColour: () => 0xFFF2F0EA,
+        roofColour: 0xFF2F7FD0,
+        wings: const [
+          BuildingWing(
+            side: WingSide.left,
+            along: 4,
+            part: AreaBuilding(
+              id: '',
+              x: 0,
+              z: 0,
+              width: 14,
+              depth: 10,
+              floors: 1,
+              form: BuildingForm.rounded,
+              ground: GroundFloor.plain,
+              upper: UpperFloors.bands,
+              roof: BuildingRoof.round,
+              wallColour: 0xFFF2F0EA,
+              accent: 0xFF2F7FD0,
+            ),
+          ),
+          BuildingWing(
+            side: WingSide.right,
+            along: 4,
+            part: AreaBuilding(
+              id: '',
+              x: 0,
+              z: 0,
+              width: 12,
+              depth: 12,
+              floors: 1,
+              form: BuildingForm.halfDome,
+              ground: GroundFloor.plain,
+              wallColour: 0xFFF2F0EA,
+              roofColour: 0xFF2F7FD0,
+            ),
+          ),
+        ],
+      ),
+      towerWing => b.copyWith(
+        width: 18,
+        depth: 14,
+        floors: 2,
+        roof: BuildingRoof.flat,
+        wall: WallFinish.stucco,
+        wallColour: () => 0xFFF2D24A,
+        accent: 0xFF6A4AB0,
+        wings: const [
+          BuildingWing(
+            side: WingSide.left,
+            part: AreaBuilding(
+              id: '',
+              x: 0,
+              z: 0,
+              width: 10,
+              depth: 10,
+              floors: 5,
+              form: BuildingForm.tower,
+              ground: GroundFloor.plain,
+              wallColour: 0xFFF2D24A,
+              roofColour: 0xFF6A4AB0,
+            ),
+          ),
+        ],
+      ),
+      hut => b.copyWith(
+        width: 12,
+        depth: 18,
+        floors: 1,
+        form: BuildingForm.arch,
+        wall: WallFinish.metal,
+        wallColour: () => 0xFFB4B8B0,
+      ),
+      containers => b.copyWith(
+        width: 14,
+        depth: 7,
+        floors: 3,
+        form: BuildingForm.containers,
+        wall: WallFinish.metal,
+        upper: UpperFloors.portholes,
+      ),
+    };
+  }
+}
+
+/// Looks any building can be given, from the same parts: its finishes,
+/// roof, colours and extras (its form, size and floors kept; its wings
+/// too).
+enum BuildingStyle {
+  futurist('Round futurist'),
+  adobe('Desert adobe'),
+  city('Dense city'),
+  rpg('Storybook town');
+
+  const BuildingStyle(this.label);
+  final String label;
+
+  /// [b] in this style (its wings too).
+  AreaBuilding on(AreaBuilding b) {
+    final s = _part(b);
+    return s.copyWith(
+      wings: [for (final w in b.wings) w.copyWith(part: _part(w.part))],
+    );
+  }
+
+  AreaBuilding _part(AreaBuilding b) {
+    final fronted = b.form.fronted;
+    return switch (this) {
+      futurist => b.copyWith(
+        wall: WallFinish.stucco,
+        wallColour: () => 0xFFF2F0EA,
+        trim: 0xFF2E4A6A,
+        accent: 0xFF2F7FD0,
+        roofColour: 0xFFE0483C,
+        roof: fronted ? BuildingRoof.round : b.roof,
+        roofFinish: RoofFinish.standard,
+        upper: b.upper == UpperFloors.windows ? UpperFloors.bands : b.upper,
+        arches: true,
+        beams: false,
+        timbered: false,
+        acUnits: false,
+      ),
+      adobe => b.copyWith(
+        wall: WallFinish.cob,
+        wallColour: () => null,
+        trim: 0xFFF2E6CC,
+        accent: 0xFF2E6A8C,
+        roofColour: 0xFFB0603A,
+        roof: fronted ? BuildingRoof.flat : b.roof,
+        roofFinish: RoofFinish.standard,
+        upper: b.upper == UpperFloors.glass ? UpperFloors.windows : b.upper,
+        arches: true,
+        beams: true,
+        timbered: false,
+        acUnits: false,
+        screen: false,
+        crown: false,
+      ),
+      city => b.copyWith(
+        wall: b.floors >= 4 ? WallFinish.cast : WallFinish.brick,
+        wallColour: () => b.floors >= 4 ? 0xFFD8C8A8 : null,
+        trim: 0xFFF0ECE2,
+        accent: 0xFFE84AA0,
+        roofColour: 0xFF4A4A52,
+        roof: fronted ? BuildingRoof.flat : b.roof,
+        roofFinish: RoofFinish.standard,
+        arches: false,
+        beams: false,
+        timbered: false,
+        acUnits: b.floors >= 2,
+        fireEscape: b.floors >= 3,
+        clutter: true,
+        awning: b.ground != GroundFloor.plain,
+      ),
+      rpg => b.copyWith(
+        wall: WallFinish.stucco,
+        wallColour: () => 0xFFEFE4C8,
+        trim: 0xFFF6F0E0,
+        accent: 0xFF7A3E2A,
+        roofColour: 0xFF6E5A4A,
+        roof: fronted ? BuildingRoof.pitched : b.roof,
+        roofFinish: b.floors <= 1 ? RoofFinish.thatch : RoofFinish.shingle,
+        upper: b.upper == UpperFloors.glass ? UpperFloors.windows : b.upper,
+        arches: false,
+        beams: false,
+        timbered: true,
+        acUnits: false,
+        fireEscape: false,
+        screen: false,
+        crown: false,
+      ),
+    };
+  }
+}
