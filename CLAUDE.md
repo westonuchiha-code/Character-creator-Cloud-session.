@@ -32,6 +32,8 @@ game agents' work easy, so when a game needs art, an item, a room, an outdoor ar
 an enemy, it comes here, makes something quickly that looks good, and puts it in the
 game; the game sessions focus only on mechanics and code.
 
+**WORLD AESTHETIC (owner, 2026-12-19, verbatim):** "we're going for that Dreamcast 2 Vibe so of course we have like Skies of Arcadia that has a more traditional Vibe but it still has like a unique atmosphere, but our characters are more like hip hop adjacent so something more like jet grind radio is a better reference for how to build a world, as for the jrpg fuel you can still get a jrpg fuel with a more modern setting like Earthbound or similar games, so like imagine jet grind radio being the aesthetic but the game feel being more like EarthBound, but then it's more 3D so it feels a lot more along the lines of like smt 3 Nocturne." These are style references only: never copy their assets, characters, logos or levels. A generic look must stay possible too ("of course this engine should be able to make something more close to a generic RPG").
+
 **THIS SESSION BUILDS THE CREATORS, NOT THE GAME (owner, 2026-12-16, said many times):**
 the JRPG (code, rules, story, soundtrack) is made in another session from this repo.
 Here I only finish the asset creators until they can make everything a JRPG needs.
