@@ -2,7 +2,8 @@
 // player character's bare body and every garment of the characters picked
 // (its own outfit always first) fitted to it, each its own .glb, with
 // `equip.json` listing them (character_kit's exportEquipSet; EXPORTS.md,
-// "Equip set"). Windows and Linux: Documents/Character Creator/<name>
+// "Equip set"), each item with its inventory icon (worn_icons.dart).
+// Windows and Linux: Documents/Character Creator/<name>
 // equip; Android: the Asset Locker's folder, Equip sets/<name> equip.
 import 'dart:io';
 import 'dart:typed_data';
@@ -12,10 +13,12 @@ import 'package:character_kit/facet.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../exports.dart';
+import '../graphics_safety.dart';
 import '../glb_moves.dart';
 import '../library.dart' show characterFromBytes;
 import '../pad_core.dart' show PadScope;
 import '../theme.dart';
+import '../worn_icons.dart';
 import 'game_pack.dart' show packKindOf;
 
 /// One equip set to make, sent to the background: the player's design,
@@ -55,9 +58,18 @@ Map<String, Uint8List> equipSetJob(EquipSetJob job) {
   ).files;
 }
 
-/// Makes an equip set off the UI thread.
-Future<Map<String, Uint8List>> equipSetInBackground(EquipSetJob job) =>
-    runInBackground(equipSetJob, job);
+/// Makes an equip set off the UI thread, then the inventory icon of each
+/// of its items on this one (the GPU's: worn_icons.dart).
+Future<Map<String, Uint8List>> equipSetInBackground(EquipSetJob job) async =>
+    withWornIcons(job, await runInBackground(equipSetJob, job));
+
+/// [files] (the equip set [job] made) with the inventory icon of each of
+/// its items beside it, listed in its `equip.json` (worn_icons.dart), in
+/// the set's look.
+Future<Map<String, Uint8List>> withWornIcons(
+  EquipSetJob job,
+  Map<String, Uint8List> files,
+) => addWornIcons(files, GraphicsSafety.stage(FacetLook.values[job.$4]));
 
 /// A folder name under [parent] of [fs] not used yet: [name], else
 /// `[name] 2`...

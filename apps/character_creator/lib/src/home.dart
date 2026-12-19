@@ -77,6 +77,7 @@ import 'weapons/weapon_controller.dart';
 import 'weapons/weapon_render.dart';
 import 'weapons/weapon_stage.dart';
 import 'weapons/weapon_tabs.dart';
+import 'worn_icon_saver.dart';
 
 export 'chrome.dart' show Fit, fitOf;
 
@@ -893,6 +894,33 @@ class CreatorHomeState extends State<CreatorHome>
     }
   }
 
+  bool _wornIconsBusy = false;
+
+  /// The inventory icon of each thing the character wears (as its equip
+  /// set has them: worn_icons.dart), saved to the Locker's Pictures.
+  Future<void> makeWornIcons() async {
+    if (_wornIconsBusy) return;
+    final locker = Shell.of(context).locker;
+    if (!locker.ready && !await locker.connect()) {
+      _snack('Icons need the Asset Locker');
+      return;
+    }
+    if (!mounted) return;
+    _wornIconsBusy = true;
+    final d = ctl.design;
+    _snack('Making the icons of what "${d.name}" wears…');
+    try {
+      final n = await saveWornIcons(locker, d, look);
+      if (!mounted) return;
+      sfx.play(Blip.save);
+      _snack(
+        'Saved $n icons of what "${d.name}" wears (Asset Locker: Pictures)',
+      );
+    } finally {
+      _wornIconsBusy = false;
+    }
+  }
+
   /// Asks for the character's name (a controller: on the on-screen keyboard).
   Future<void> rename() async {
     final name = await askText(
@@ -969,6 +997,8 @@ class CreatorHomeState extends State<CreatorHome>
         await exportPng();
       case 'portraits':
         await makePortraits();
+      case 'icons:worn':
+        await makeWornIcons();
       case 'random':
         _randomise(Shuffle.all);
       case 'subject:rides':
@@ -1343,6 +1373,14 @@ List<MenuPage> creatorMenuPages(
           'icon',
           Icons.inventory_2_outlined,
           'Make inventory icon',
+        ),
+      // (The same of each thing the character wears: hats, clothes,
+      // jewellery.)
+      if (subject == SubjectKind.character)
+        const MenuEntry(
+          'icons:worn',
+          Icons.inventory_2_outlined,
+          'Make inventory icons (worn things)',
         ),
     ]),
     MenuPage('View', [

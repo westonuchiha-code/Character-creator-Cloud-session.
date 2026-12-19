@@ -226,6 +226,9 @@ right change a setting on the spot; B or Start closes.
 - **Export** rows (which ones depends on the creator; see section 17).
 - **Make portraits (every emotion)** (characters).
 - **Make inventory icon** (weapons and items).
+- **Make inventory icons (worn things)** (characters): an icon of each
+  thing the character wears (hats, clothes, shoes, jewellery, bags,
+  belts), to the Locker's Pictures.
 
 **Page 3: View**
 
@@ -1568,7 +1571,7 @@ The shared library of every app in the suite. On the PC it is
 |---|---|
 | Presets | Every saved design: characters, weapons, rides, rooms, vehicles, items, cars, monsters |
 | Models | Exported `.glb` files (and every saved room's `.glb`) |
-| Pictures | Exported `.png` pictures, portraits, posters, inventory icons |
+| Pictures | Exported `.png` pictures, portraits, posters, inventory icons (weapons, items, worn things) |
 | Sprites | Painted prints and deck graphics; exported effects |
 
 ---
@@ -1683,8 +1686,13 @@ What you get, in a folder `<name> equip`:
   `feet/`, `head/`...). Trousers come three ways: over shoes, tucked into
   boots, and over bare feet; each pair of shoes says which it takes. A hat
   that presses the hair comes with the hair as it is under it.
+- An inventory icon per item, beside its `.glb` (`<item> icon.png`): a
+  128-pixel picture of the garment alone, in the colours worn, in the
+  same style as the weapons' and items' icons (a pair of earrings or
+  shoes side by side), for a game's item list.
 - `equip.json`: every item, its slot, its layer, the skin zones it hides,
-  which garments it can't be worn with, and which items each outfit wears.
+  which garments it can't be worn with, and its icon, and which items each
+  outfit wears.
 
 The same garment in the same colours from two characters is one item. A
 garment not made for the player's body type is left out (listed in

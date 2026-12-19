@@ -953,6 +953,7 @@ into another).
   top/<item>.glb  outer/  feet/  socks/  head/  face/  ears/  neck/ ...
   bottoms/<item> - over.glb, - inside.glb, - bare.glb   (the hem ends)
   head/<item> hair.glb            the hair under a hat that presses it
+  top/<item> icon.png  ...        each item's inventory icon, beside it
 ```
 
 - **The bare body** (`<name>.glb`): as in Bare body: underclothes (the
@@ -985,6 +986,19 @@ into another).
 - **Size**: made on this player at scale 1 (`sizedFor`); `size` and
   `bounds` as every export (bending pieces in the body's space; attached
   ones in their node's frame).
+- **Its inventory icon** (`<id> icon.png`: the item's id with ` icon.png`,
+  e.g. `head/Bucket hat icon.png`): a 128-pixel square PNG on a
+  see-through background, the same style and size as the weapons' and
+  items' icons (the thing filling 90% of it on its long side, in the
+  set's look and in the colours worn), made from the item's own .glb in
+  its bind pose: the garment alone (the bare skin of the zones it takes
+  in left out), seen from its slot's angle (clothes, shoes, glasses from
+  the front; hats, bags, jewellery a three-quarter view; thin things such
+  as a tiara, a belt or a ring from the angle that shows them most), a
+  pair (earrings, shoes, bracelets) side by side. The app's
+  `worn_icons.dart`. Things painted on the body (belts, chains, straps)
+  hold only their own pixels; a belt hidden under a long top's hem (as the
+  creator draws it) is not an item of that outfit.
 
 A piece's file extras: `kind` (`equip_piece`), `id`, `label`, `slot`,
 `part`, `mount`, `layer`, `hides`, `covers`, `clashes`, `hem`, `attach`
@@ -1012,6 +1026,7 @@ A hood-over file has `hoodFor` (the top's id) and `over` (the jacket's).
 | `items` | every item (below), outfit by outfit |
 | `outfits` | each outfit (`name`: the player's own first, then the characters ticked) and the `items` it wears, by id: put them all on to dress the player as that character |
 | `skipped` | (if any) what an outfit wears that is not made for the player's body type: `from`, `slot`, `part`, `reason` |
+| `iconSize` | the items' inventory icons' size in pixels (128) |
 
 Each item:
 
@@ -1033,6 +1048,7 @@ Each item:
 | `hoodOver` | tops with a hood: for each jacket of the set (not see-through), by the jacket's id, `{file, bytes}`: the hood lying over that jacket's collar (`<top id> - hood over <jacket>.glb`, skinned like the top, slot `hood`, layer 4). Wear it, and hide the top's `hood` node, while that jacket is on |
 | `colourway` | its colourway's name, when it is worn in one of its own |
 | `from` | the outfits it came from (the same garment in the same colours from two outfits is one item) |
+| `icon` | its inventory icon: `file` (`<id> icon.png`), `size` (pixels square), `bytes` |
 | `clear`, `doubleSided`, `depthBias`, `triangles`, `size`, `bounds` | as in its file |
 
 How a game puts an item on (Godot; three.js is the same with
