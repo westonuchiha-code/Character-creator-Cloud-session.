@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-19: Painted patches of ground that may not bend now level themselves (checked; f0f39a5 holds the building kit, the grading, MANUAL and EXPORTS). The buildings agent is on the building variety next.
 - 2026-12-19: Glow-off fix checked (each glow part gets an <id>_glow_off copy with the light baked in; Creator vs file difference fell from 65 to 2.7 or less across 23 objects); OK to commit. Next for the fix-list agent: outdoor rooms bake with outdoorLight (dusk) in glb_export.dart.
 - 2026-12-19: Owner sent 12 more city refs (late-90s/2000s console cities, night skylines, shopfronts, hilly streets, small-town main street); saved to review/refs/world_city3/ (not in git) and passed to the buildings agent for the variety job.
 - 2026-12-19: Owner direction: keep finishing the creators as we are, and make the games in Godot ("So we should just continue doing what we're doing and then use like godot"). The exports stay engine-neutral; a Godot importer would be a later job, only with its own yes.
