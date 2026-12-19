@@ -1765,7 +1765,9 @@ EquipPiece? _accessoryPiece(
   HairFit.collect(
     () => buildHairAndAccessories(
       FacetBuilder(Tex.page.toDouble()),
-      hat,
+      // (Only a hat's own piece takes what is built as a hat: with no
+      // hat worn, a hair's own cap is built there too, and is the hair's.)
+      slot == PartSlot.head ? hat : FacetBuilder(Tex.page.toDouble()),
       own,
       s,
       gear: own,

@@ -171,4 +171,26 @@ void main() {
       }
     }
   });
+
+  test('a piece worn below the neck holds nothing of the head', () {
+    // (A hair with a cap of its own built it into every accessory piece.)
+    for (final (name, d) in bases) {
+      for (final slot in const [
+        PartSlot.waist,
+        PartSlot.wrists,
+        PartSlot.hands,
+      ]) {
+        final a = FacetParts.fitting(slot, d.body).first;
+        final p = equipPiece(
+          d.copyWith(accessories: {...d.accessories, slot: a.id}),
+          slot.name,
+        );
+        if (p == null) continue;
+        final head = p.triangleZones.where(
+          (z) => z.startsWith('head') || z.startsWith('neck'),
+        );
+        expect(head, isEmpty, reason: '${a.id} on $name');
+      }
+    }
+  });
 }
