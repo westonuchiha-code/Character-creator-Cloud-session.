@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-19: Step 7 done: streets 34ddb42, levels/ramps/banks with coping 872a97d (owner OK on direction). Wrist balls 183fd5b, clear look in character file 85fe0dc. Starting step 9 buildings (same Opus outdoor agent), owner's ask: "do we even have a road do we have buildings do we have like a sidewalk".
 - 2026-12-19: Owner on landforms/streets sheet: "Okay that's looking like it's a lot better I think we could work with that and actually building a map". Streets committed (34ddb42). Landforms finishing (concrete grain, wall cap, controls, docs, commit); buildings (step 9) next.
 - 2026-12-19: Owner: potion redo "Looks good" (47e7338): fist round the base, bottle shows, neck at mouth, 5 tests on 11 bases. Next for the same agent: _Arm.solve wrist-angle bug (mic/wand hand roll).
 - 2026-12-19: Owner on streets sheet: "much closer... the smoothness is good but I think ramps and slopes and stuff are also pretty important for the aesthetic of games from this era" (wants edges, ramps, slopes; smooth hills stay; skateboarding games later). Roads agent: finish streets + commit, then hard-edged levels/ramps/banks as terrain tools. Started Opus on remaining fix-list items (wrist balls, clear look, depth bias, equip movers, outerwear Finish, glb dim, waist_gap, timeouts).

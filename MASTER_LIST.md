@@ -50,10 +50,10 @@ Outdoor Creator
 6. 🔧 IN PROGRESS (fences on hills, brush and terrain fixes done; photo-texture look in; gradient sky next; owner: needs roads, sidewalks, buildings first) **Make outdoor areas look good**: one sample area (terrain, nature, paths),
    fixed until the owner approves it. Known: fences/doors ignore terrain height,
    the brush rebuilds on the main thread, Classic draws terrain unsorted.
-7. ⏭ NEXT (after the sky) **Roads and streets**: roads, kerbs, pavements, crossings from our asphalt
+7. ✅ DONE (2026-12-19: streets 34ddb42; levels, ramps, banks 872a97d) **Roads and streets**: roads, kerbs, pavements, crossings from our asphalt
    textures redrawn in our style.
 8. **Water**: rivers, lakes and shore on the terrain (only a pond object exists).
-9. **Building exteriors**: houses, shops, apartment blocks from outside, with
+9. 🔧 IN PROGRESS **Building exteriors**: houses, shops, apartment blocks from outside, with
    doors that lead into Room Creator rooms.
 10. **Street and outdoor objects**: lamps, signs, bins, bus stop... only after
    step 6 is approved.
