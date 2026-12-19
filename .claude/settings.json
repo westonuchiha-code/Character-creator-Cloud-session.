@@ -21,7 +21,14 @@
       "Bash(find *)",
       "Bash(mkdir *)",
       "Bash(ffmpeg *)",
-      "Edit(/tmp/claude-0/**)"
+      "Edit(//tmp/claude-0/**)",
+      "Edit(/apps/**)",
+      "Edit(/packages/**)",
+      "Edit(/docs/**)",
+      "Edit(/tool/**)",
+      "Edit(/PLAN.md)",
+      "Edit(/EXPORTS.md)",
+      "Edit(/MASTER_LIST.md)"
     ],
     "deny": [
       "Bash(git push *)",
