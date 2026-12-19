@@ -10,6 +10,7 @@ import 'dart:math' as math;
 
 import 'package:engine3d/engine3d.dart';
 
+import 'build.dart' show roomAmbient, roomSunColour;
 import 'design.dart';
 
 /// How far over the horizon a sky's glow sits (degrees).
@@ -78,11 +79,52 @@ class SkyFade {
 /// `#AARRGGBB`.
 String _hex8(int c) => '#${c.toRadixString(16).padLeft(8, '0').toUpperCase()}';
 
+/// The light outdoors under [d]'s sky, (ambient, sun): a day sky keeps
+/// the rooms' own light; a darker one (dusk, night) dims both and turns
+/// them cooler, the sun most, so lit windows and lamps glow against it.
+/// Indoors: the rooms' own light.
+(int, int) outdoorLight(RoomDesign d) {
+  if (!d.outdoor) return (roomAmbient, roomSunColour);
+  int luma(int c) =>
+      ((c >> 16 & 255) * 3 + (c >> 8 & 255) * 6 + (c & 255)) ~/ 10;
+  // (The sky's top counts most, its horizon a little: a dusk glow low
+  // in the sky does not light the town.)
+  final h = d.skyFade?.horizon ?? d.sky;
+  final lit = (luma(d.sky) * 0.7 + luma(h) * 0.3) / luma(RoomDesign.defaultSky);
+  // (A deep blue day sky is still day: only well below it does the light
+  // fall, to none under a night sky.)
+  final day = ((lit - 0.3) / 0.45).clamp(0.0, 1.0);
+  if (day >= 0.98) return (roomAmbient, roomSunColour);
+  int shade(int c, double k, int cool, double toward) {
+    int ch(int sh) {
+      final v = (c >> sh & 255) * k;
+      return (v + ((cool >> sh & 255) * k - v) * toward).round().clamp(0, 255);
+    }
+
+    return 0xFF000000 | ch(16) << 16 | ch(8) << 8 | ch(0);
+  }
+
+  final night = 1 - day;
+  return (
+    shade(roomAmbient, 0.34 + 0.66 * day, 0xFF7484C8, night * 0.55),
+    shade(
+      roomSunColour,
+      0.1 + 0.9 * math.pow(day, 1.6),
+      0xFF8C98D8,
+      night * 0.6,
+    ),
+  );
+}
+
 /// [scene]'s sky and fog colour as [d] has them outdoors: its top colour,
-/// the fade and glow if it has them (the fog the horizon's colour).
+/// the fade and glow if it has them (the fog the horizon's colour), and
+/// its light ([outdoorLight]: dimmer and cooler under a dark sky).
 void roomSkyOn(Scene scene, RoomDesign d) {
   final f = d.skyFade;
+  final (ambient, sun) = outdoorLight(d);
   scene
+    ..ambient = ambient
+    ..sunColor = sun
     ..sky = d.sky
     ..skyHorizon = f?.horizon
     ..skyGlow = f?.glow

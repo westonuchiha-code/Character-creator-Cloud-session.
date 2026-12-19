@@ -88,12 +88,14 @@ RoomFinish _ground(
   double swing = 0.26,
   int joints = 0,
   bool soft = false,
+  bool bends = false,
 }) => RoomFinish(
   id,
   label,
   const {FinishUse.floor},
   colour,
   (_) {},
+  bends: bends,
   metres: 2,
   size: 64,
   source: () {
@@ -133,10 +135,17 @@ RoomFinish _ground(
 /// The photo ground finishes (ground.dart offers them with the others;
 /// ground_variety.dart lays them out without a visible repeat).
 final natureGroundFinishes = <RoomFinish>[
-  _ground('phGrass', 'Park grass', 'grass', 0xFF6A9C44),
-  _ground('phEarth', 'Bare earth', 'earth', 0xFF8A6446),
-  _ground('phLitter', 'Leaf litter', 'litter', 0xFF9A6A3E),
-  _ground('phStones', 'Stony gravel', 'gravel', 0xFF9A948A, swing: 0.32),
+  _ground('phGrass', 'Park grass', 'grass', 0xFF6A9C44, bends: true),
+  _ground('phEarth', 'Bare earth', 'earth', 0xFF8A6446, bends: true),
+  _ground('phLitter', 'Leaf litter', 'litter', 0xFF9A6A3E, bends: true),
+  _ground(
+    'phStones',
+    'Stony gravel',
+    'gravel',
+    0xFF9A948A,
+    swing: 0.32,
+    bends: true,
+  ),
   _ground('phSlabs', 'Pavement slabs', 'slab', 0xFFB4AEA2, swing: 0.3),
   // The streets' (streets.dart): the town's blue-black asphalt and warm
   // slabs, plain grey asphalt and concrete, kerbstone.
@@ -207,6 +216,61 @@ RoomFinish panelledFinish(RoomFinish f) {
           } else if (u == 1 || v == 1) {
             px[y * n + x] = to15(mixColor(px[y * n + x], 0xFFF4EEDC, 0.06));
           }
+        }
+      }
+      return px;
+    },
+  );
+}
+
+/// Buildings' photo tiles (buildings.dart): how many metres each covers
+/// and how far its grain swings.
+const _buildingTiles = <String, (double, double)>{
+  'brick': (2.85, 0.3),
+  'stucco': (2.0, 0.16),
+  'siding': (1.0, 0.26),
+  'cast': (2.4, 0.18),
+  'tiles': (1.2, 0.24),
+  'shutter': (0.6, 0.3),
+  'sheet': (1.5, 0.26),
+  'shingle': (2.7, 0.3),
+  'glass': (2.0, 0.22),
+  'boards': (1.6, 0.26),
+  'thatch': (1.8, 0.34),
+  'sod': (1.4, 0.32),
+};
+
+/// A building's finish: photo tile [name] (`brick`, `stucco`, `siding`,
+/// `cast`, `tiles`, `shutter`, `sheet`, `shingle`, `glass`, `boards`,
+/// `thatch`, `sod`) in [colour],
+/// its grain softened so it holds still in the PS1 look.
+RoomFinish buildingFinish(String name, int colour) {
+  final (metres, swing) = _buildingTiles[name]!;
+  final rgb = (colour & 0xFFFFFF).toRadixString(16).padLeft(6, '0');
+  return RoomFinish(
+    'bd_${name}_$rgb',
+    name,
+    const {FinishUse.walls},
+    0xFF000000 | colour,
+    (_) {},
+    metres: metres,
+    size: _tiles[name]!.$1,
+    source: () {
+      final (g, n) = _grain(name);
+      double at(int u, int v) => g[(v % n) * n + u % n];
+      final px = Uint32List(n * n);
+      for (var y = 0; y < n; y++) {
+        for (var x = 0; x < n; x++) {
+          var k =
+              (at(x, y) * 0.6 +
+                  (at(x + 1, y) +
+                          at(x + n - 1, y) +
+                          at(x, y + 1) +
+                          at(x, y + n - 1)) *
+                      0.1) *
+              swing;
+          if (k < 0) k *= 1.4;
+          px[y * n + x] = to15(_tone(0xFF000000 | colour, k.clamp(-1.0, 1.0)));
         }
       }
       return px;

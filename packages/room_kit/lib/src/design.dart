@@ -13,13 +13,16 @@ import 'dart:math' as math;
 import 'ground.dart';
 import 'battle.dart';
 import 'room_sky.dart';
+import 'buildings.dart';
 import 'landforms.dart';
 import 'streets.dart';
 import 'terrain.dart';
 
 export 'ground.dart';
+export 'grade.dart';
 export 'battle.dart';
 export 'room_sky.dart';
+export 'buildings.dart';
 export 'landforms.dart';
 export 'streets.dart';
 export 'terrain.dart';
@@ -704,6 +707,7 @@ class RoomDesign {
     this.paths = const [],
     this.streets = const [],
     this.landforms = const [],
+    this.buildings = const [],
     this.terrain,
     this.battle,
   });
@@ -790,6 +794,10 @@ class RoomDesign {
   /// Levels and ramps (outdoors, on a terrain): hard-edged ground
   /// (landforms.dart).
   final List<RoomLandform> landforms;
+
+  /// Buildings seen from outside (outdoors): houses, shops, apartment
+  /// blocks (buildings.dart).
+  final List<AreaBuilding> buildings;
 
   /// The sculpted, painted ground (outdoors; null: flat ground with
   /// [areas]). With a terrain the area has no patches.
@@ -922,6 +930,7 @@ class RoomDesign {
       for (final p in paths) p.id,
       for (final s in streets) s.id,
       for (final f in landforms) f.id,
+      for (final b in buildings) b.id,
     };
     for (var n = 1; ; n++) {
       if (!used.contains('$prefix$n')) return '$prefix$n';
@@ -948,6 +957,7 @@ class RoomDesign {
     List<RoomPath>? paths,
     List<RoomStreet>? streets,
     List<RoomLandform>? landforms,
+    List<AreaBuilding>? buildings,
     RoomTerrain? Function()? terrain,
     RoomBattle? Function()? battle,
   }) => RoomDesign(
@@ -970,6 +980,7 @@ class RoomDesign {
     paths: paths ?? this.paths,
     streets: streets ?? this.streets,
     landforms: landforms ?? this.landforms,
+    buildings: buildings ?? this.buildings,
     terrain: terrain == null ? this.terrain : terrain(),
     battle: battle == null ? this.battle : battle(),
   );
@@ -1023,6 +1034,8 @@ class RoomDesign {
     if (terrain != null) 'terrain': terrain!.toJson(),
     if (outdoor && terrain != null && landforms.isNotEmpty)
       'landforms': [for (final f in landforms) f.toJson()],
+    if (outdoor && buildings.isNotEmpty)
+      'buildings': [for (final b in buildings) b.toJson()],
     if (battle != null) 'battle': battle!.toJson(),
   };
 
@@ -1092,6 +1105,10 @@ class RoomDesign {
         if (outdoor && j['landforms'] is List)
           for (final f in j['landforms'] as List) ?RoomLandform.fromJson(f),
       ],
+      buildings: [
+        if (outdoor && j['buildings'] is List)
+          for (final b in j['buildings'] as List) ?AreaBuilding.fromJson(b),
+      ],
       battle: RoomBattle.fromJson(j['battle']),
     );
   }
@@ -1119,6 +1136,7 @@ class RoomDesign {
       _listEq(other.paths, paths) &&
       _listEq(other.streets, streets) &&
       _listEq(other.landforms, landforms) &&
+      _listEq(other.buildings, buildings) &&
       other.terrain == terrain &&
       other.battle == battle;
 
@@ -1141,7 +1159,11 @@ class RoomDesign {
     Object.hashAll(decks),
     Object.hashAll(areas),
     Object.hashAll(paths),
-    Object.hash(Object.hashAll(streets), Object.hashAll(landforms)),
+    Object.hash(
+      Object.hashAll(streets),
+      Object.hashAll(landforms),
+      Object.hashAll(buildings),
+    ),
     terrain,
     battle,
   );

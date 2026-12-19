@@ -84,6 +84,7 @@ RoomFinish _sheet(RoomFinish f, int slab) {
     (_) {},
     metres: f.metres * k,
     size: big,
+    bends: f.bends,
     // (Made once: a terrain's rebuilds read it again and again.)
     source: () => Uint32List.fromList(
       _texels[f.id] ??= _vary(

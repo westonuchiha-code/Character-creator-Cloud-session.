@@ -1981,6 +1981,29 @@ metres, room space), `corners` (the top's height at its back left, back
 right, front right and front left corners) and `slope` (degrees; 0 for a
 level). Checked by `packages/room_kit/test/landforms_test.dart`.
 
+### Man-made ground is graded (no bent paving)
+
+Every ground finish says whether it may bend over curved land
+(`RoomFinish.bends`: grass, earth, meadow, sand, loose gravel may;
+asphalt, pavement, concrete, kerbs, slabs may not). Ground that may not
+bend is never curved in the exported meshes:
+
+- Streets, and paths in such a ground, lie in pieces that are each flat
+  or one straight slope, level across the line: a straight grade between
+  its points, flat landings round turns and where lines meet, a few
+  straight pieces over a long hill, broken where they cross a level's or
+  a ramp's edge. Their meshes are cut along the creases between pieces.
+- Terrain painted in such a ground (the points where those grounds weigh
+  at least half, joined side to side, are one patch) lies on one plane
+  fitted to the land under it.
+- The terrain mesh is cut and filled to them, easing back to its own
+  shape over a bank as wide as the step (1-10 m).
+
+All of it is worked out from the saved design (room_kit `grade.dart`:
+`gradeNetOf`, `levelledPatches`, `soilAtGrid`), so the `.glb` meshes, a
+game's ground height and a design reloaded from the file agree. Checked
+by `packages/room_kit/test/grade_test.dart`.
+
 ### Streets (version 5)
 
 An outdoor room can have `streets`: roads with kerbs and raised

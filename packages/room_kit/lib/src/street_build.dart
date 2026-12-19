@@ -7,7 +7,9 @@ part of 'build.dart';
 // lines and zebra crossings; the kerb's face standing between road and
 // pavement and the pavement's outer edge stepping down to the land. Every
 // corner sits on the land under it (the road a little over it, the
-// pavement its kerb higher), so a street follows the ground.
+// pavement its kerb higher); the land under a street is graded to it
+// (grade.dart: flat landings, straight slopes) and each square is cut
+// along the creases between those pieces, so no piece of paving bends.
 
 typedef _Pt = (double, double);
 
@@ -210,6 +212,7 @@ void _streetParts(
   if (!d.outdoor || d.streets.isEmpty) return;
   final net = streetNetOf(d);
   if (net.isEmpty) return;
+  final grades = gradeNetOf(d);
   const c = RoomDesign.cell;
   final hw = d.widthM / 2, hd = d.depthM / 2;
   double land(double x, double z) => landAtGrid(d, (x + hw) / c, (z + hd) / c);
@@ -270,6 +273,29 @@ void _streetParts(
       ];
       final k = net.nearest(cx, cz);
       final st = net.streets[k];
+      // (Cut along the creases where the graded pieces meet, so each
+      // piece of road or pavement lies in one plane.)
+      final creases = grades.creasesNear(cx, cz, c);
+      void lay(
+        _StreetMesh mesh,
+        List<_Pt> poly,
+        double Function(double, double) y,
+        double m,
+      ) {
+        var pieces = [poly];
+        for (final f in creases) {
+          pieces = [
+            for (final q in pieces) ...[
+              _clipTo(q, f),
+              _clipTo(q, (x, z) => -f(x, z)),
+            ],
+          ].where((q) => q.length >= 3).toList();
+        }
+        for (final q in pieces) {
+          mesh.flat(q, y, m);
+        }
+      }
+
       final (roadId, walkId, kerbId, centreColour, lineColour) = streetFinishes(
         st.style,
       );
@@ -295,11 +321,11 @@ void _streetParts(
           lineColour,
           (poly) {
             final m = groundMat(roadId);
-            meshFor(m, finishes[m]!).flat(poly, roadY, repeat[m]!);
+            lay(meshFor(m, finishes[m]!), poly, roadY, repeat[m]!);
           },
           (poly, colour) {
             final m = streetPaintMaterial(colour);
-            meshFor(m, streetPaint(colour)).flat(poly, roadY, 2);
+            lay(meshFor(m, streetPaint(colour)), poly, roadY, 2);
           },
         );
       }
@@ -308,10 +334,10 @@ void _streetParts(
         final kerbBand = _clipTo(pave, (x, z) => road(x, z) - kerbWidth);
         final rest = _clipTo(pave, (x, z) => kerbWidth - road(x, z));
         if (kerbBand.isNotEmpty) {
-          meshFor(km, finishes[km]!).flat(kerbBand, walkY, repeat[km]!);
+          lay(meshFor(km, finishes[km]!), kerbBand, walkY, repeat[km]!);
         }
         if (rest.isNotEmpty) {
-          meshFor(wm, finishes[wm]!).flat(rest, walkY, repeat[wm]!);
+          lay(meshFor(wm, finishes[wm]!), rest, walkY, repeat[wm]!);
         }
       }
       // The kerb's face: from the road up to the pavement, facing the

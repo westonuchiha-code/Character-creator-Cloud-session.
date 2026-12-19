@@ -274,6 +274,7 @@ final photoFinishes = <RoomFinish>[
     {FinishUse.floor},
     _Layout.ground,
     swing: 0.24,
+    bends: true,
   ),
   _photoFinish(
     'phDirt',
@@ -283,6 +284,7 @@ final photoFinishes = <RoomFinish>[
     {FinishUse.floor},
     _Layout.ground,
     swing: 0.26,
+    bends: true,
   ),
   _photoFinish(
     'phSand',
@@ -292,6 +294,7 @@ final photoFinishes = <RoomFinish>[
     {FinishUse.floor},
     _Layout.ground,
     swing: 0.14,
+    bends: true,
   ),
   _photoFinish(
     'phGravel',
@@ -301,6 +304,7 @@ final photoFinishes = <RoomFinish>[
     {FinishUse.floor},
     _Layout.ground,
     swing: 0.34,
+    bends: true,
   ),
   // The ground from the owner's outdoor photos (nature_photos.dart).
   ...natureGroundFinishes,
@@ -315,12 +319,14 @@ RoomFinish _photoFinish(
   _Layout layout, {
   int tile = 16,
   double? swing,
+  bool bends = false,
 }) => RoomFinish(
   id,
   label,
   uses,
   colour,
   (_) {},
+  bends: bends,
   metres: 2,
   size: 64,
   source: () =>

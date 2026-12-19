@@ -208,6 +208,8 @@ class RoomWalk {
         } else {
           scene
             ..sky = 0x00000000
+            ..ambient = roomAmbient
+            ..sunColor = roomSunColour
             ..skyHorizon = null
             ..skyGlow = null;
         }

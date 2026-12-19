@@ -416,6 +416,8 @@ class RoomStageState extends State<RoomStage>
         } else {
           _scene
             ..sky = 0x00000000
+            ..ambient = roomAmbient
+            ..sunColor = roomSunColour
             ..skyHorizon = null
             ..skyGlow = null
             ..fogColor = fog;

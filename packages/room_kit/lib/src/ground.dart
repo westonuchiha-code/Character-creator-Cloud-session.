@@ -258,8 +258,9 @@ double landAtGrid(RoomDesign d, double gx, double gz) {
 }
 
 /// The terrain's (or patches') own height at grid point ([gx], [gz]) of
-/// [d], levels and ramps left out: what they stand on.
-double soilAtGrid(RoomDesign d, double gx, double gz) {
+/// [d] as sculpted, levels and ramps left out, before streets and paved
+/// paths grade it ([soilAtGrid], grade.dart).
+double naturalSoilAtGrid(RoomDesign d, double gx, double gz) {
   final t = d.terrain;
   if (t != null) {
     return t.heightAtPoint(

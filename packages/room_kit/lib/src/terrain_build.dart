@@ -65,7 +65,19 @@ List<RoomPart> _terrainParts(
   final sheets = [for (final f in finishes) f.pixels()];
 
   // Each point: where it is, its normal, its shade.
-  double h(int i, int j) => t.at(i, j);
+  // (The land as graded: cut and filled under streets and paved paths.)
+  // (And levelled where painted in a ground that may not bend.)
+  final graded =
+      d.streets.isNotEmpty ||
+      d.paths.isNotEmpty ||
+      levelledPatches(d).isNotEmpty;
+  double h(int i, int j) => graded
+      ? soilAtGrid(
+          d,
+          i.clamp(0, nx - 1) / (nx - 1) * d.width,
+          j.clamp(0, nz - 1) / (nz - 1) * d.depth,
+        )
+      : t.at(i, j);
   final pos = Float32List(np * 3), nor = Float32List(np * 3);
   final shade = Uint32List(np);
   for (var j = 0; j < nz; j++) {
@@ -179,6 +191,8 @@ List<RoomPart> _terrainParts(
           metres: mx,
           size: n,
           source: () => px,
+          // (The terrain's own blend: it follows the land.)
+          bends: true,
         ),
         px,
       );
@@ -402,19 +416,26 @@ double _terrainNoise(double x, double z, int seed) {
 }
 
 /// Where [d]'s land is covered (over 0) by its streets (a little inside
-/// their outer edge) or by its levels and ramps (where they stand over
-/// the land): it is not drawn there, so nothing lies hidden under them
+/// their outer edge), its buildings, or its levels and ramps (where they
+/// stand over the land): it is not drawn there, so nothing lies hidden under them
 /// (without a depth buffer it would show through). Null: none.
 double Function(double x, double z)? _landHidden(RoomDesign d) {
   final net = d.streets.isEmpty ? null : streetNetOf(d);
   final forms = landformsOf(d);
-  if ((net == null || net.isEmpty) && forms.isEmpty) return null;
+  final blocks = d.buildings;
+  if ((net == null || net.isEmpty) && forms.isEmpty && blocks.isEmpty) {
+    return null;
+  }
   const c = RoomDesign.cell;
   final hw = d.widthM / 2, hd = d.depthM / 2;
   double soil(double x, double z) => soilAtGrid(d, (x + hw) / c, (z + hd) / c);
   return (x, z) {
     var v = double.negativeInfinity;
     if (net != null && !net.isEmpty) v = -net.outer(x, z) - 0.1;
+    // (Under a building: a little in from its walls.)
+    for (final b in blocks) {
+      v = math.max(v, buildingInside(d, b, x, z) - 0.1);
+    }
     for (final s in forms.shapes) {
       final below = soil(x, z);
       if (s.slope.isInfinite) {

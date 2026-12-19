@@ -902,7 +902,8 @@ Categories: **Room, Terrain, Openings, Objects, Place, Logic, Battle.**
 - **Paths** (outdoors, up to 12): a strip of ground through points; add
   points to turn corners.
 - **Streets** (outdoors, up to 12): a road with a kerb and a raised
-  pavement on each side, laid on the land (up and down hills too). Add
+  pavement on each side, laid on the land (up and down hills too, see
+  "Man-made ground stays straight" below). Add
   points to turn corners; run one street into another for a T-junction or
   a crossroads: they join with rounded kerbs, and zebra crossings are
   painted where one meets another. Each street has:
@@ -970,7 +971,25 @@ the space outdoors.
   - Put a ramp against a level, its high end at the level's height, to
     walk up to it. Streets, paths and objects lie on levels and ramps, so
     a street can run up a ramp. **Back to flat ground** drops them.
-- **Paths** still work on a terrain and follow it. **Fences** follow the
+- **Man-made ground stays straight.** Every ground knows whether it may
+  bend over curved land. Natural ground (grass, earth, meadow, sand, loose
+  gravel) may: it follows every hill and hollow. Made ground (asphalt,
+  pavement slabs, concrete, kerbs) may not: a street, or a path in such a
+  ground, is laid in pieces that are each flat or one straight slope,
+  level from side to side, so its slabs stay square. It runs at a
+  straight grade from point to point, flat round each corner and where it
+  meets another street or path (so they meet level), and over a long hill
+  it climbs in a few straight pieces instead of cutting deep through it.
+  The land gives way: under it the land is cut or filled to its height,
+  and beside it the land eases back to its own shape over a bank. On a
+  level or a ramp it lies on their flat top or straight slope. Painting
+  the terrain works the same way: a patch painted in made ground levels
+  itself as you paint it, to one plane fitted to the land there (flat, or
+  one straight slope), with the hill cut and filled round it; grass,
+  earth or sand painted on a hill keeps its curves. This is
+  all worked out from the design, so the exported `.glb` and the outdoor
+  design carry it exactly as you see it.
+- **Paths** in natural ground still follow the land. **Fences** follow the
   land too: a fence's foot runs along the ground the whole way (over hills,
   down hollows), and its height is measured from the ground. Gateways stay
   gaps in it.

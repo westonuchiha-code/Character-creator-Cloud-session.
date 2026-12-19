@@ -1,0 +1,2088 @@
+part of 'build.dart';
+
+// Buildings (buildings.dart) as meshes, each in its own space (x along
+// its front, y up from its ground floor, z toward its front) under one
+// part turned and placed on the ground.
+//
+// Boxy, rounded and container buildings are floors of walls: flat walls
+// are cut round their openings (windows, doors, shop windows, band and
+// round windows) into plain pieces, each opening with its reveals, its
+// glass (and a lit twin) or door set back in it and a sill; a rounded
+// building's round corners are surfaces with band windows. Then floor
+// bands, walkways and their railings, side stairs, balconies, a deck,
+// the shop's sign board and shutter, and the roof (with its parapet and
+// clutter). Domes, half-domes, cone domes and towers are surfaces turned
+// round an upright axis, with band windows and an arched porch door; an
+// arch hut is a half barrel with a flat front. Each finish is one mesh.
+
+/// The lit windows' colours (a few rooms warmer, a few cooler).
+const _litColours = [0xFFFFD890, 0xFFFFE6B0, 0xFFF6C878, 0xFFE8F0FF];
+
+/// One finish's triangles in a building's space; [tint] gives every
+/// corner a colour (the lit windows).
+class _BMesh {
+  _BMesh(this.metres, {this.tint = false});
+  final double metres;
+  final bool tint;
+  final _p = <double>[], _n = <double>[], _uv = <double>[];
+  final _c = <int>[], _i = <int>[];
+  int colour = 0xFFFFFFFF;
+
+  bool get isEmpty => _i.isEmpty;
+
+  int _v(Vector3 p, Vector3 n, double u, double v) {
+    _p.addAll([p.x, p.y, p.z]);
+    _n.addAll([n.x, n.y, n.z]);
+    _uv.addAll([u, v]);
+    if (tint) _c.add(colour);
+    return _p.length ~/ 3 - 1;
+  }
+
+  /// A flat face through [pts] (in order round it) facing [n], its
+  /// picture laid along the way it faces most; [uv] given: those.
+  void face(List<Vector3> pts, Vector3 n, {List<(double, double)>? uv}) {
+    if (pts.length < 3) return;
+    final m = metres;
+    final ix = <int>[];
+    for (var k = 0; k < pts.length; k++) {
+      final p = pts[k];
+      final (u, v) =
+          uv?[k] ??
+          (n.y.abs() > 0.7
+              ? (p.x / m, p.z / m)
+              : n.x.abs() > n.z.abs()
+              ? (p.z / m, -p.y / m)
+              : (p.x / m, -p.y / m));
+      ix.add(_v(p, n, u, v));
+    }
+    for (var k = 1; k + 1 < ix.length; k++) {
+      final a = ix[0], b = ix[k], c = ix[k + 1];
+      final e1 = pts[k] - pts[0], e2 = pts[k + 1] - pts[0];
+      if (e1.cross(e2).dot(n) >= 0) {
+        _i.addAll([a, b, c]);
+      } else {
+        _i.addAll([a, c, b]);
+      }
+    }
+  }
+
+  /// A face through [pts] with a normal at each corner ([ns]) and its
+  /// picture place in metres ([uvm]); corners that repeat are dropped.
+  void faceN(List<Vector3> pts, List<Vector3> ns, List<(double, double)> uvm) {
+    final keep = <int>[];
+    for (var k = 0; k < pts.length; k++) {
+      if (keep.isNotEmpty && (pts[k] - pts[keep.last]).length2 < 1e-10) {
+        continue;
+      }
+      keep.add(k);
+    }
+    while (keep.length > 1 &&
+        (pts[keep.first] - pts[keep.last]).length2 < 1e-10) {
+      keep.removeLast();
+    }
+    if (keep.length < 3) return;
+    final avg = Vector3.zero();
+    for (final k in keep) {
+      avg.add(ns[k]);
+    }
+    final ix = [
+      for (final k in keep)
+        _v(pts[k], ns[k], uvm[k].$1 / metres, uvm[k].$2 / metres),
+    ];
+    for (var k = 1; k + 1 < ix.length; k++) {
+      final p0 = pts[keep[0]], p1 = pts[keep[k]], p2 = pts[keep[k + 1]];
+      if ((p1 - p0).cross(p2 - p0).dot(avg) >= 0) {
+        _i.addAll([ix[0], ix[k], ix[k + 1]]);
+      } else {
+        _i.addAll([ix[0], ix[k + 1], ix[k]]);
+      }
+    }
+  }
+
+  /// A box from ([x0], [y0], [z0]) to ([x1], [y1], [z1]), its top and
+  /// sides ([under]: its underside too).
+  void box(
+    double x0,
+    double y0,
+    double z0,
+    double x1,
+    double y1,
+    double z1, {
+    bool under = false,
+  }) {
+    V(double x, double y, double z) => Vector3(x, y, z);
+    face([
+      V(x0, y1, z0),
+      V(x1, y1, z0),
+      V(x1, y1, z1),
+      V(x0, y1, z1),
+    ], V(0, 1, 0));
+    if (under) {
+      face([
+        V(x0, y0, z0),
+        V(x1, y0, z0),
+        V(x1, y0, z1),
+        V(x0, y0, z1),
+      ], V(0, -1, 0));
+    }
+    face([
+      V(x0, y0, z1),
+      V(x1, y0, z1),
+      V(x1, y1, z1),
+      V(x0, y1, z1),
+    ], V(0, 0, 1));
+    face([
+      V(x0, y0, z0),
+      V(x1, y0, z0),
+      V(x1, y1, z0),
+      V(x0, y1, z0),
+    ], V(0, 0, -1));
+    face([
+      V(x1, y0, z0),
+      V(x1, y0, z1),
+      V(x1, y1, z1),
+      V(x1, y1, z0),
+    ], V(1, 0, 0));
+    face([
+      V(x0, y0, z0),
+      V(x0, y0, z1),
+      V(x0, y1, z1),
+      V(x0, y1, z0),
+    ], V(-1, 0, 0));
+  }
+
+  Mesh build() => Mesh(
+    positions: Float32List.fromList(_p),
+    normals: Float32List.fromList(_n),
+    uvs: Float32List.fromList(_uv),
+    indices: Uint32List.fromList(_i),
+    colors: tint ? Uint32List.fromList(_c) : null,
+  );
+}
+
+/// A quad of a surface left open.
+final _gap = _BMesh(1);
+
+/// An opening in a wall: along it from [u0] to [u1], up from [v0] to
+/// [v1] (metres from the wall's start and its foot), what fills it, and
+/// whether its top is a round arch.
+class _Opening {
+  const _Opening(this.u0, this.u1, this.v0, this.v1, this.kind, [this.arch]);
+  final double u0, u1, v0, v1;
+
+  /// 'window', 'shop' (a big window), 'door', 'glassdoor', 'french',
+  /// 'band' (a long window), 'round' (a round window).
+  final String kind;
+  final bool? arch;
+}
+
+/// A rounded rectangle [hw] by [hd] (half sizes) round (0, [cz]), its
+/// corners of radius [r] (0: square), in order from its front left
+/// (+z the front), each corner in [segs] steps; points that meet are
+/// one.
+List<(double, double)> _outline(
+  double hw,
+  double hd,
+  double r, {
+  double cz = 0,
+  int segs = 6,
+}) {
+  if (r <= 0) {
+    return [(-hw, cz + hd), (hw, cz + hd), (hw, cz - hd), (-hw, cz - hd)];
+  }
+  final pts = <(double, double)>[];
+  void add(double x, double z) {
+    if (pts.isNotEmpty) {
+      final (px, pz) = pts.last;
+      if ((px - x).abs() < 1e-6 && (pz - z).abs() < 1e-6) return;
+    }
+    pts.add((x, z));
+  }
+
+  void arc(double cx, double czz, double from) {
+    for (var k = 0; k <= segs; k++) {
+      final a = from - k / segs * math.pi / 2;
+      add(cx + math.cos(a) * r, czz + math.sin(a) * r);
+    }
+  }
+
+  arc(hw - r, cz + hd - r, math.pi / 2);
+  arc(hw - r, cz - hd + r, 0);
+  arc(-hw + r, cz - hd + r, -math.pi / 2);
+  arc(-hw + r, cz + hd - r, -math.pi);
+  final (fx, fz) = pts.first;
+  final (lx, lz) = pts.last;
+  if ((fx - lx).abs() < 1e-6 && (fz - lz).abs() < 1e-6) pts.removeLast();
+  return pts;
+}
+
+/// A squarish oval [a] by [b] (half sizes) round (0, [cz]) in [n]
+/// points (a superellipse of power [power]).
+List<(double, double)> _oval(
+  double a,
+  double b,
+  int n, {
+  double cz = 0,
+  double power = 5,
+}) => [
+  for (var k = 0; k < n; k++)
+    () {
+      final t = k / n * math.pi * 2 + math.pi / 2;
+      final c = math.cos(t), s = math.sin(t);
+      return (
+        a * c.sign * math.pow(c.abs(), 2 / power),
+        cz + b * s.sign * math.pow(s.abs(), 2 / power),
+      );
+    }(),
+];
+
+/// [pts] (on a plane of constant z) clipped to the convex shape [shape]
+/// (x, y points round it).
+List<Vector3> _clipConvex(List<Vector3> pts, List<(double, double)> shape) {
+  var out = pts;
+  // (Which way round the shape goes.)
+  var area = 0.0;
+  for (var k = 0; k < shape.length; k++) {
+    final (ax, ay) = shape[k];
+    final (bx, by) = shape[(k + 1) % shape.length];
+    area += ax * by - bx * ay;
+  }
+  final sgn = area >= 0 ? 1.0 : -1.0;
+  for (var k = 0; k < shape.length && out.isNotEmpty; k++) {
+    final (ax, ay) = shape[k];
+    final (bx, by) = shape[(k + 1) % shape.length];
+    double side(Vector3 p) =>
+        sgn * ((bx - ax) * (p.y - ay) - (by - ay) * (p.x - ax));
+    final next = <Vector3>[];
+    for (var i = 0; i < out.length; i++) {
+      final p = out[i], q = out[(i + 1) % out.length];
+      final sp = side(p), sq = side(q);
+      if (sp >= 0) next.add(p);
+      if ((sp >= 0) != (sq >= 0)) {
+        final t = sp / (sp - sq);
+        next.add(p + (q - p) * t);
+      }
+    }
+    out = next;
+  }
+  return out;
+}
+
+/// A building's own material for finish [name] in [colour].
+String buildingMaterial(String name, int colour) =>
+    'building:${name}_${(colour & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
+
+/// [d]'s buildings as parts in [parts] (their finishes added to
+/// [finishes], by material).
+void _buildingParts(
+  RoomDesign d,
+  Map<String, RoomFinish> finishes,
+  List<RoomPart> parts,
+) {
+  if (!d.outdoor) return;
+  for (final b in d.buildings) {
+    parts.add(_building(d, b, finishes));
+  }
+}
+
+/// Where [b] stands: its ground floor's height (the ground just in
+/// front of its middle: the pavement, and a deck's height over it) and
+/// the lowest ground under it.
+(double, double) buildingBase(RoomDesign d, AreaBuilding b) {
+  final p = BuildingPlan(b);
+  final (fx, _, fz) = buildingToRoom(d, b, 0, 0, 0, p.dz / 2 + 0.4);
+  final base = groundHeight(d, fx, fz);
+  final (x0, z0, x1, z1) = buildingRect(d, b);
+  var low = base;
+  for (var x = x0; x <= x1 + 1e-6; x += 0.5) {
+    for (var z = z0; z <= z1 + 1e-6; z += 0.5) {
+      low = math.min(low, groundHeight(d, x, z));
+    }
+  }
+  return (base + p.lift, low);
+}
+
+RoomPart _building(
+  RoomDesign d,
+  AreaBuilding b,
+  Map<String, RoomFinish> finishes,
+) {
+  final p = BuildingPlan(b);
+  final (base, low) = buildingBase(d, b);
+  final s = b.storey, w = p.w, dz = p.dz;
+  final top = p.wallTop;
+  final foot = math.min(0.0, low - base) - 0.15;
+
+  final meshes = <String, _BMesh>{};
+  _BMesh mesh(String material, RoomFinish Function() finish) {
+    final f = finishes[material] ??= finish();
+    return meshes[material] ??= _BMesh(f.metres);
+  }
+
+  _BMesh fin(String name, int colour) =>
+      mesh(buildingMaterial(name, colour), () => buildingFinish(name, colour));
+  var wall = fin(b.wall.tile, b.colour);
+  final trim = fin('stucco', b.trim);
+  final accent = fin('cast', b.accent);
+  final concrete = fin('cast', 0xFF9C9890);
+  final glass = fin('glass', 0xFF46566C);
+  _BMesh roof() => fin(b.roofFinish.tileOn(b.roof), b.roofColour);
+  final lit = meshes['glow'] = _BMesh(1, tint: true);
+  var litCount = 0;
+  V(double x, double y, double z) => Vector3(x, y, z);
+
+  // A pane of glass and its lit twin.
+  void pane(List<Vector3> pts, Vector3 n) {
+    glass.face(pts, n);
+    lit.colour = _litColours[litCount++ % _litColours.length];
+    lit.face(pts, n);
+  }
+
+  // A surface through rows of points (each row the same count, the same
+  // way round; [closed]: each row's end joins its start), its corners'
+  // normals smooth from their neighbours ([flat]: each quad's own),
+  // turned away from [centre] ([inward]: toward it). [pick] gives each
+  // quad's finish (null: a window, glass and its lit twin; _gap: none);
+  // [uv] each corner's picture place in metres (j up to the row's
+  // count on a closed surface, so pictures don't wrap back).
+  void grid(
+    List<List<Vector3>> rows, {
+    required bool closed,
+    required Vector3 centre,
+    required _BMesh? Function(int i, int j) pick,
+    required (double, double) Function(int i, int j) uv,
+    bool inward = false,
+    bool flat = false,
+  }) {
+    final n = rows.length, m = rows.first.length;
+    Vector3 turned(Vector3 nn, Vector3 at) {
+      if (nn.length2 < 1e-14) nn = at - centre;
+      if (nn.length2 < 1e-14) nn = V(0, 1, 0);
+      nn.normalize();
+      if (nn.dot(at - centre) < 0) nn.negate();
+      if (inward) nn.negate();
+      return nn;
+    }
+
+    Vector3 normal(int i, int j) {
+      final r = rows[i];
+      final jn = closed ? (j + 1) % m : math.min(j + 1, m - 1);
+      final jp = closed ? (j - 1 + m) % m : math.max(j - 1, 0);
+      final tj = r[jn] - r[jp];
+      final ti = rows[math.min(i + 1, n - 1)][j] - rows[math.max(i - 1, 0)][j];
+      return turned(tj.cross(ti), r[j]);
+    }
+
+    for (var i = 0; i + 1 < n; i++) {
+      for (var j = 0; j < (closed ? m : m - 1); j++) {
+        final mm = pick(i, j);
+        if (identical(mm, _gap)) continue;
+        final j2 = (j + 1) % m;
+        final pts = [rows[i][j], rows[i][j2], rows[i + 1][j2], rows[i + 1][j]];
+        final List<Vector3> ns;
+        if (flat) {
+          final mid = (pts[0] + pts[1] + pts[2] + pts[3]) * 0.25;
+          var q = (pts[2] - pts[0]).cross(pts[3] - pts[1]);
+          if (q.length2 < 1e-14) q = (pts[1] - pts[0]).cross(pts[3] - pts[0]);
+          final nn = turned(q, mid);
+          ns = [nn, nn, nn, nn];
+        } else {
+          ns = [
+            normal(i, j),
+            normal(i, j2),
+            normal(i + 1, j2),
+            normal(i + 1, j),
+          ];
+        }
+        final uvs = [uv(i, j), uv(i, j + 1), uv(i + 1, j + 1), uv(i + 1, j)];
+        if (mm == null) {
+          glass.faceN(pts, ns, uvs);
+          lit.colour = _litColours[litCount++ % _litColours.length];
+          lit.faceN(pts, ns, uvs);
+        } else {
+          mm.faceN(pts, ns, uvs);
+        }
+      }
+    }
+  }
+
+  // Rows round an upright axis at ([cx], [cz]): each row a height and a
+  // scale of the ellipse [rx] by [rz], [segs] steps round ([half]: the
+  // front half only, from +x round to -x).
+  void lathe(
+    double cx,
+    double cz,
+    double rx,
+    double rz,
+    List<(double, double)> rows,
+    int segs, {
+    required Vector3 centre,
+    required _BMesh? Function(int i, int j) pick,
+    bool half = false,
+    bool inward = false,
+    bool flat = false,
+  }) {
+    final turn = half ? math.pi : math.pi * 2;
+    final cols = half ? segs + 1 : segs;
+    grid(
+      [
+        for (final (y, k) in rows)
+          [
+            for (var j = 0; j < cols; j++)
+              V(
+                cx + math.cos(j / segs * turn) * rx * k,
+                y,
+                cz + math.sin(j / segs * turn) * rz * k,
+              ),
+          ],
+      ],
+      closed: !half,
+      centre: centre,
+      pick: pick,
+      inward: inward,
+      flat: flat,
+      uv: (i, j) => (j / segs * turn * (rx + rz) / 2, -rows[i].$1),
+    );
+  }
+
+  // Rows of outline [pts] at heights [ys].
+  List<List<Vector3>> ringRows(List<(double, double)> pts, List<double> ys) => [
+    for (final y in ys) [for (final (x, z) in pts) V(x, y, z)],
+  ];
+
+  // How far round outline [pts] each point is (and the whole way round).
+  List<double> ringLengths(List<(double, double)> pts) {
+    final out = [0.0];
+    for (var k = 0; k < pts.length; k++) {
+      final (ax, az) = pts[k];
+      final (bx, bz) = pts[(k + 1) % pts.length];
+      out.add(
+        out.last + math.sqrt(math.pow(bx - ax, 2) + math.pow(bz - az, 2)),
+      );
+    }
+    return out;
+  }
+
+  // A wall round outline [pts] from [ys]' first to its last height.
+  void ringWall(
+    List<(double, double)> pts,
+    List<double> ys,
+    _BMesh? Function(int i, int j) pick, {
+    double cz = 0,
+    bool inward = false,
+  }) {
+    final along = ringLengths(pts);
+    grid(
+      ringRows(pts, ys),
+      closed: true,
+      centre: V(0, (ys.first + ys.last) / 2, cz),
+      pick: pick,
+      inward: inward,
+      uv: (i, j) => (along[j], -ys[i]),
+    );
+  }
+
+  // A flat ring between outlines [a] and [b] (the same count) at [y],
+  // facing up ([up]) or down.
+  void ringFlat(
+    List<(double, double)> a,
+    List<(double, double)> b,
+    double y,
+    _BMesh m, {
+    bool up = true,
+    double cz = 0,
+  }) {
+    final rows = [
+      ringRows(a, [y]).first,
+      ringRows(b, [y]).first,
+    ];
+    grid(
+      rows,
+      closed: true,
+      centre: V(0, y + (up ? -50 : 50), cz),
+      flat: true,
+      pick: (_, _) => m,
+      uv: (i, j) {
+        final q = rows[i][j % a.length];
+        return (q.x, q.z);
+      },
+    );
+  }
+
+  // One flat wall: from [o] along [u] (unit, level) facing [n], [len]
+  // long, from [v0] up to [v1], cut round [openings]; [clip] trims its
+  // pieces (an arch hut's front to its arch).
+  void facade(
+    Vector3 o,
+    Vector3 u,
+    Vector3 n,
+    double len,
+    double v0,
+    double v1,
+    List<_Opening> openings, {
+    List<Vector3> Function(List<Vector3>)? clip,
+  }) {
+    Vector3 at(double a, double v, [double depth = 0]) =>
+        o + u * a + V(0, v, 0) - n * depth;
+    void piece(List<Vector3> pts) {
+      final q = clip == null ? pts : clip(pts);
+      if (q.length >= 3) wall.face(q, n);
+    }
+
+    final us = {
+      0.0,
+      len,
+      for (final q in openings) ...[q.u0, q.u1],
+    }.toList()..sort();
+    final vs = {
+      v0,
+      v1,
+      for (final q in openings) ...[q.v0, q.v1],
+    }.toList()..sort();
+    bool open(double a, double v) =>
+        openings.any((q) => a > q.u0 && a < q.u1 && v > q.v0 && v < q.v1);
+    for (var j = 0; j + 1 < vs.length; j++) {
+      final va = vs[j], vb = vs[j + 1];
+      if (vb - va < 1e-6) continue;
+      // (Runs of wall along this band, merged.)
+      double? start;
+      for (var k = 0; k + 1 < us.length; k++) {
+        final ua = us[k], ub = us[k + 1];
+        final solid = ub - ua > 1e-6 && !open((ua + ub) / 2, (va + vb) / 2);
+        if (solid) start ??= ua;
+        final last = k + 2 == us.length;
+        if (start != null && (!solid || last)) {
+          final end = solid ? ub : ua;
+          piece([at(start, va), at(end, va), at(end, vb), at(start, vb)]);
+          start = null;
+        }
+      }
+    }
+    for (final q in openings) {
+      final shop = q.kind == 'shop';
+      final round = q.kind == 'round';
+      final arched = q.arch == true && !round;
+      final dd = shop ? 0.18 : 0.14;
+      // (Reveals: top, sill, sides.)
+      final side = shop ? accent : wall;
+      side.face([
+        at(q.u0, q.v1),
+        at(q.u1, q.v1),
+        at(q.u1, q.v1, dd),
+        at(q.u0, q.v1, dd),
+      ], V(0, -1, 0));
+      side.face([
+        at(q.u0, q.v0),
+        at(q.u1, q.v0),
+        at(q.u1, q.v0, dd),
+        at(q.u0, q.v0, dd),
+      ], V(0, 1, 0));
+      side.face([
+        at(q.u0, q.v0),
+        at(q.u0, q.v1),
+        at(q.u0, q.v1, dd),
+        at(q.u0, q.v0, dd),
+      ], u);
+      side.face([
+        at(q.u1, q.v0),
+        at(q.u1, q.v1),
+        at(q.u1, q.v1, dd),
+        at(q.u1, q.v0, dd),
+      ], -u);
+      // Its shape: square, a round window, or an arch over a square.
+      final rad = (q.u1 - q.u0) / 2, uc = (q.u0 + q.u1) / 2;
+      final vc = round ? (q.v0 + q.v1) / 2 : q.v1 - rad;
+      final List<(double, double)> shape;
+      if (round) {
+        shape = [
+          for (var k = 0; k < 14; k++)
+            (
+              uc + math.cos(k / 14 * math.pi * 2) * rad,
+              vc + math.sin(k / 14 * math.pi * 2) * rad,
+            ),
+        ];
+      } else if (arched) {
+        shape = [
+          (q.u0, q.v0),
+          (q.u1, q.v0),
+          for (var k = 0; k <= 8; k++)
+            (
+              uc + math.cos(k / 8 * math.pi) * rad,
+              vc + math.sin(k / 8 * math.pi) * rad,
+            ),
+        ];
+      } else {
+        shape = [(q.u0, q.v0), (q.u1, q.v0), (q.u1, q.v1), (q.u0, q.v1)];
+      }
+      // (The wall filling the corners round a round top, and its frame.)
+      if (round || arched) {
+        final corners = [
+          (q.u1, q.v1, 0.0),
+          (q.u0, q.v1, math.pi / 2),
+          if (round) ...[(q.u0, q.v0, math.pi), (q.u1, q.v0, math.pi * 1.5)],
+        ];
+        for (final (cu, cv, a0) in corners) {
+          piece([
+            at(cu, cv),
+            for (var k = 0; k <= 4; k++)
+              at(
+                uc + math.cos(a0 + k / 4 * math.pi / 2) * rad,
+                vc + math.sin(a0 + k / 4 * math.pi / 2) * rad,
+              ),
+          ]);
+        }
+        final steps = round ? 14 : 8, turn = round ? math.pi * 2 : math.pi;
+        for (var k = 0; k < steps; k++) {
+          final a = k / steps * turn, c = (k + 1) / steps * turn;
+          Vector3 rim(double t, double r) =>
+              at(uc + math.cos(t) * r, vc + math.sin(t) * r, -0.025);
+          trim.face([
+            rim(a, rad),
+            rim(c, rad),
+            rim(c, rad + 0.1),
+            rim(a, rad + 0.1),
+          ], n);
+        }
+      }
+      final fill = [for (final (a, v) in shape) at(a, v, dd)];
+      switch (q.kind) {
+        case 'door':
+          accent.face(fill, n);
+          // (A handle.)
+          final hx = q.u1 - 0.12;
+          final h0 = at(hx - 0.03, 1.0, dd - 0.05),
+              h1 = at(hx + 0.03, 1.12, dd - 0.05);
+          trim.face([h0, V(h1.x, h0.y, h1.z), h1, V(h0.x, h1.y, h0.z)], n);
+        default:
+          pane(fill, n);
+          // (Mullions: frame bars down wide panes, every 1.5 m along a
+          // band window, and across tall square windows.)
+          if (!round) {
+            final bar = shop || q.kind == 'glassdoor' ? accent : trim;
+            final count = q.kind == 'band'
+                ? ((q.u1 - q.u0) / 1.5).round()
+                : (q.u1 - q.u0 > 1.1 ? 2 : 1);
+            for (var k = 1; k < count; k++) {
+              final mu = q.u0 + (q.u1 - q.u0) * k / count;
+              bar.face([
+                at(mu - 0.03, q.v0, dd - 0.02),
+                at(mu + 0.03, q.v0, dd - 0.02),
+                at(mu + 0.03, q.v1, dd - 0.02),
+                at(mu - 0.03, q.v1, dd - 0.02),
+              ], n);
+            }
+          }
+          if (q.kind == 'window' && !arched && q.v1 - q.v0 > 1.0) {
+            final mv = q.v0 + (q.v1 - q.v0) * 0.62;
+            trim.face([
+              at(q.u0, mv - 0.03, dd - 0.02),
+              at(q.u1, mv - 0.03, dd - 0.02),
+              at(q.u1, mv + 0.03, dd - 0.02),
+              at(q.u0, mv + 0.03, dd - 0.02),
+            ], n);
+          }
+      }
+      // (A sill under windows.)
+      if (q.kind == 'window' || q.kind == 'band') {
+        final a0 = q.u0 - 0.06, a1 = q.u1 + 0.06;
+        final v0 = q.v0 - 0.06, v1 = q.v0;
+        const out = -0.07, back = 0.02;
+        trim.face([
+          at(a0, v1, back),
+          at(a1, v1, back),
+          at(a1, v1, out),
+          at(a0, v1, out),
+        ], V(0, 1, 0));
+        trim.face([
+          at(a0, v0, back),
+          at(a1, v0, back),
+          at(a1, v0, out),
+          at(a0, v0, out),
+        ], V(0, -1, 0));
+        trim.face([
+          at(a0, v0, out),
+          at(a1, v0, out),
+          at(a1, v1, out),
+          at(a0, v1, out),
+        ], n);
+        trim.face([
+          at(a0, v0, back),
+          at(a0, v1, back),
+          at(a0, v1, out),
+          at(a0, v0, out),
+        ], -u);
+        trim.face([
+          at(a1, v0, back),
+          at(a1, v1, back),
+          at(a1, v1, out),
+          at(a1, v0, out),
+        ], u);
+      }
+    }
+  }
+
+  // Windows spaced along a wall [len] long, on a floor from [v0].
+  List<_Opening> windows(double len, double v0, {double every = 3.2}) {
+    final n = (len / every).floor();
+    if (n < 1) return const [];
+    final step = len / n;
+    return [
+      for (var k = 0; k < n; k++)
+        _Opening(
+          step * (k + 0.5) - 0.6,
+          step * (k + 0.5) + 0.6,
+          v0 + 0.9,
+          v0 + 2.2,
+          'window',
+          b.arches,
+        ),
+    ];
+  }
+
+  // An arched porch round a door at x 0 whose front is at [zf], running
+  // back to [zb] (into the building), the door [doorW] wide ([glassy]:
+  // a glass door).
+  void porch(double zf, double zb, double doorW, bool glassy) {
+    final a = doorW / 2 + 0.35, di = doorW / 2;
+    const doorH = 2.3;
+    final hs = doorH - di;
+    List<(double, double)> arch(double r, double y0) => [
+      (r, y0),
+      for (var k = 0; k <= 8; k++)
+        (math.cos(k / 8 * math.pi) * r, hs + math.sin(k / 8 * math.pi) * r),
+      (-r, y0),
+    ];
+    final outer = arch(a, foot), inner = arch(di, 0);
+    for (var k = 0; k + 1 < outer.length; k++) {
+      final (ox0, oy0) = outer[k];
+      final (ox1, oy1) = outer[k + 1];
+      final (ix0, iy0) = inner[k];
+      final (ix1, iy1) = inner[k + 1];
+      // (Its front, round the door.)
+      trim.face([
+        V(ox0, oy0, zf),
+        V(ox1, oy1, zf),
+        V(ix1, iy1, zf),
+        V(ix0, iy0, zf),
+      ], V(0, 0, 1));
+      // (Its outside, back into the building.)
+      final out = V(oy1 - oy0, -(ox1 - ox0), 0);
+      if (out.dot(V((ox0 + ox1) / 2, (oy0 + oy1) / 2 - hs, 0)) < 0) {
+        out.negate();
+      }
+      out.normalize();
+      trim.face([
+        V(ox0, oy0, zf),
+        V(ox1, oy1, zf),
+        V(ox1, oy1, zb),
+        V(ox0, oy0, zb),
+      ], out);
+      // (The reveal in to the door.)
+      trim.face([
+        V(ix0, iy0, zf),
+        V(ix1, iy1, zf),
+        V(ix1, iy1, zf - 0.25),
+        V(ix0, iy0, zf - 0.25),
+      ], -out);
+    }
+    final door = [for (final (x, y) in inner) V(x, y, zf - 0.25)];
+    if (glassy) {
+      pane(door, V(0, 0, 1));
+      accent.face([
+        V(-0.03, 0, zf - 0.23),
+        V(0.03, 0, zf - 0.23),
+        V(0.03, doorH, zf - 0.23),
+        V(-0.03, doorH, zf - 0.23),
+      ], V(0, 0, 1));
+    } else {
+      accent.face(door, V(0, 0, 1));
+      trim.face([
+        V(di - 0.18, 1.0, zf - 0.2),
+        V(di - 0.12, 1.0, zf - 0.2),
+        V(di - 0.12, 1.12, zf - 0.2),
+        V(di - 0.18, 1.12, zf - 0.2),
+      ], V(0, 0, 1));
+    }
+    // (A step at the door.)
+    concrete.box(-a, foot, zf - 0.1, a, 0.0, zf + 0.35);
+  }
+
+  // An antenna standing at ([x], [y], [z]): a mast, a cross bar and a
+  // ball at its tip.
+  double antenna(double x, double y, double z) {
+    concrete.box(x - 0.04, y - 0.3, z - 0.04, x + 0.04, y + 1.8, z + 0.04);
+    concrete.box(x - 0.35, y + 1.3, z - 0.03, x + 0.35, y + 1.36, z + 0.03);
+    accent.box(x - 0.09, y + 1.8, z - 0.09, x + 0.09, y + 1.98, z + 0.09);
+    return y + 1.98;
+  }
+
+  // A small dome cap of radius [r] standing on height [y] at ([x], [z]).
+  double cap(double x, double z, double r, double y, _BMesh m) {
+    final h = r * 0.85;
+    lathe(
+      x,
+      z,
+      r,
+      r,
+      [
+        for (var k = 0; k <= 4; k++)
+          (
+            y + h * math.sin(k / 4 * math.pi / 2),
+            math.cos(k / 4 * math.pi / 2),
+          ),
+      ],
+      12,
+      centre: V(x, y, z),
+      pick: (_, _) => m,
+    );
+    return y + h;
+  }
+
+  final doors = buildingDoors(b);
+  var height = top;
+  Map<String, Object?>? signInfo;
+  RoomPart? signPart;
+
+  if (b.form.fronted) {
+    final rounded = b.form == BuildingForm.rounded;
+    final containers = b.form == BuildingForm.containers;
+    final r = p.corner, mz = p.middle;
+    final hdR = (p.front + dz / 2) / 2;
+    final ring = rounded
+        ? _outline(w / 2, hdR, r, cz: mz)
+        : const <(double, double)>[];
+    bool flatEdge(int j) {
+      final (ax, az) = ring[j];
+      final (bx, bz) = ring[(j + 1) % ring.length];
+      return (az - bz).abs() < 1e-6 && (ax - bx).abs() > 1e-6;
+    }
+
+    // A band round a rounded building, [g] proud of its wall, from [ya]
+    // to [yb].
+    void ledge(double g, double ya, double yb, _BMesh m) {
+      final outer = _outline(w / 2 + g, hdR + g, r + g, cz: mz);
+      ringWall(outer, [ya, yb], (_, _) => m, cz: mz);
+      ringFlat(outer, ring, yb, m, cz: mz);
+      if (ya > foot + 0.01) ringFlat(ring, outer, ya, m, up: false, cz: mz);
+    }
+
+    final colours = [b.colour, b.accent, b.roofColour];
+    final houseDoorTop = b.arches ? 2.45 : 2.1;
+    for (var f = 0; f < b.floors; f++) {
+      final (x0, x1, zb, zf) = p.body(f);
+      final y0 = f == 0 ? foot : f * s, y1 = (f + 1) * s;
+      final yf = f * s;
+      final len = x1 - x0;
+      if (containers) wall = fin(b.wall.tile, colours[f % colours.length]);
+      // The front.
+      final front = <_Opening>[];
+      if (f == 0) {
+        final door = doors.where((o) => o.floor == 0).firstOrNull;
+        switch (b.ground) {
+          case GroundFloor.shop:
+            final dx = door!.x - x0;
+            front.add(
+              _Opening(0.5, dx - door.width / 2 - 0.4, 0.55, 2.6, 'shop'),
+            );
+            front.add(
+              _Opening(
+                dx - door.width / 2,
+                dx + door.width / 2,
+                0,
+                b.arches ? 2.5 : 2.3,
+                'glassdoor',
+                b.arches,
+              ),
+            );
+          case GroundFloor.house:
+            final dx = door!.x - x0;
+            front.add(
+              _Opening(dx - 0.5, dx + 0.5, 0, houseDoorTop, 'door', b.arches),
+            );
+            for (final o in windows(len, 0)) {
+              if (o.u1 < dx - 0.8 || o.u0 > dx + 0.8) front.add(o);
+            }
+          case GroundFloor.lobby:
+            final dx = door!.x - x0;
+            front.add(
+              _Opening(
+                dx - 0.9,
+                dx + 0.9,
+                0,
+                b.arches ? 2.8 : 2.4,
+                'glassdoor',
+                b.arches,
+              ),
+            );
+            for (final o in windows(len, 0)) {
+              if (o.u1 < dx - 1.3 || o.u0 > dx + 1.3) front.add(o);
+            }
+          case GroundFloor.plain:
+            front.addAll(windows(len, 0));
+        }
+      } else {
+        switch (b.upper) {
+          case UpperFloors.walkways when p.walkways:
+            for (final o in doors.where((o) => o.floor == f)) {
+              final dx = o.x - x0;
+              front.add(
+                _Opening(
+                  dx - 0.45,
+                  dx + 0.45,
+                  0,
+                  b.arches ? 2.25 : 2.0,
+                  'door',
+                  b.arches,
+                ),
+              );
+              front.add(_Opening(dx + 0.9, dx + 1.9, 1.0, 2.0, 'window'));
+            }
+          case UpperFloors.balconies:
+            for (final o in windows(len, 0, every: 3.6)) {
+              front.add(
+                _Opening(
+                  o.u0 - 0.1,
+                  o.u1 + 0.1,
+                  0,
+                  b.arches ? math.min(2.6, s - 0.3) : 2.2,
+                  'french',
+                  b.arches,
+                ),
+              );
+            }
+          case UpperFloors.bands:
+            if (len > 2) {
+              front.add(_Opening(0.6, len - 0.6, 0.95, 2.05, 'band'));
+            }
+          case UpperFloors.portholes:
+            final n = (len / 2.6).floor();
+            for (var k = 0; k < n; k++) {
+              final c = len / n * (k + 0.5);
+              front.add(_Opening(c - 0.45, c + 0.45, 1.15, 2.05, 'round'));
+            }
+          case UpperFloors.plain:
+            break;
+          default:
+            front.addAll(windows(len, 0));
+        }
+      }
+      facade(V(x0, yf, zf), V(1, 0, 0), V(0, 0, 1), len, y0 - yf, y1 - yf, [
+        for (final o in front) o,
+      ]);
+      // The back and the sides.
+      facade(
+        V(x1, yf, zb),
+        V(-1, 0, 0),
+        V(0, 0, -1),
+        len,
+        y0 - yf,
+        y1 - yf,
+        b.upper == UpperFloors.portholes && f > 0
+            ? [
+                for (var k = 0; k < (len / 2.6).floor(); k++)
+                  () {
+                    final c = len / (len / 2.6).floor() * (k + 0.5);
+                    return _Opening(c - 0.45, c + 0.45, 1.15, 2.05, 'round');
+                  }(),
+              ]
+            : windows(len, 0),
+      );
+      final side = zf - zb;
+      if (rounded) {
+        // (Its round ends, with band windows.)
+        final lit0 = f == 0
+            ? b.ground != GroundFloor.plain
+            : b.upper != UpperFloors.plain;
+        final shopEnds = f == 0 && b.ground == GroundFloor.shop;
+        final ys = !lit0
+            ? [y0, y1]
+            : shopEnds
+            ? [y0, 0.55, 2.6, y1]
+            : [y0, yf + 0.9, yf + 2.0, y1];
+        final every = shopEnds || (f > 0 && b.upper == UpperFloors.bands)
+            ? 6
+            : 3;
+        ringWall(
+          ring,
+          ys,
+          (i, j) => flatEdge(j)
+              ? _gap
+              : lit0 && i == 1 && j % every != every - 1
+              ? null
+              : wall,
+          cz: mz,
+        );
+      } else {
+        facade(
+          V(x0, yf, zb),
+          V(0, 0, 1),
+          V(-1, 0, 0),
+          side,
+          y0 - yf,
+          y1 - yf,
+          side > 5 ? windows(side, 0, every: 4) : const [],
+        );
+        facade(
+          V(x1, yf, zf),
+          V(0, 0, -1),
+          V(1, 0, 0),
+          side,
+          y0 - yf,
+          y1 - yf,
+          side > 5 && !p.stairs ? windows(side, 0, every: 4) : const [],
+        );
+      }
+      // (A plinth band round the foot.)
+      if (f == 0) {
+        if (rounded) {
+          ledge(0.04, foot, 0.25, concrete);
+        } else {
+          concrete.box(x0 - 0.04, foot, zb - 0.04, x1 + 0.04, 0.25, zf + 0.04);
+        }
+      }
+      if (containers) {
+        // (A container's frame: corner posts, rails top and bottom.)
+        final ya = f == 0 ? 0.0 : yf;
+        for (final x in [x0 - 0.06, x1 - 0.12]) {
+          for (final z in [zb - 0.06, zf - 0.12]) {
+            trim.box(x, ya, z, x + 0.18, y1, z + 0.18);
+          }
+        }
+        for (final (za, zc) in [
+          (zf - 0.02, zf + 0.06),
+          (zb - 0.06, zb + 0.02),
+        ]) {
+          trim.box(x0, y1 - 0.16, za, x1, y1, zc);
+          trim.box(x0, ya, za, x1, ya + 0.14, zc);
+        }
+      } else if (f > 0) {
+        // (A band at the floor line.)
+        if (rounded) {
+          ledge(0.04, yf - 0.12, yf + 0.02, trim);
+        } else {
+          trim.box(
+            x0 - 0.04,
+            yf - 0.12,
+            zb - 0.04,
+            x1 + 0.04,
+            yf + 0.02,
+            zf + 0.04,
+          );
+        }
+      }
+      // Balconies.
+      if (f > 0 && b.upper == UpperFloors.balconies) {
+        for (final o in windows(len, 0, every: 3.6)) {
+          final bx0 = x0 + o.u0 - 0.4, bx1 = x0 + o.u1 + 0.4;
+          concrete.box(
+            bx0,
+            yf - 0.15,
+            zf,
+            bx1,
+            yf + 0.05,
+            zf + 1.0,
+            under: true,
+          );
+          trim.box(bx0, yf + 0.05, zf + 0.92, bx1, yf + 1.0, zf + 1.0);
+          trim.box(bx0, yf + 0.05, zf, bx0 + 0.08, yf + 1.0, zf + 1.0);
+          trim.box(bx1 - 0.08, yf + 0.05, zf, bx1, yf + 1.0, zf + 1.0);
+        }
+      }
+    }
+    wall = fin(b.wall.tile, b.colour);
+
+    // A deck along the front: boards on a skirt, steps down at its left
+    // end, railings round it.
+    if (p.deck) {
+      final timber = fin('boards', 0xFFB08050);
+      final z0 = p.front, z1 = dz / 2;
+      final xe = -w / 2 + 1.4;
+      timber.box(xe, foot, z0, w / 2, 0, z1);
+      final n = (p.lift / 0.19).ceil(), rise = p.lift / n, run = 1.4 / n;
+      for (var k = 0; k < n - 1; k++) {
+        timber.box(
+          xe - (k + 1) * run,
+          foot,
+          z1 - 1.3,
+          xe - k * run,
+          -(k + 1) * rise,
+          z1,
+        );
+      }
+      // (Railings: posts, a top rail and a middle rail.)
+      void rail(double xa, double za, double xb, double zb) {
+        final len = math.sqrt(math.pow(xb - xa, 2) + math.pow(zb - za, 2));
+        final posts = math.max(1, (len / 1.4).ceil());
+        for (var k = 0; k <= posts; k++) {
+          final t = k / posts;
+          final x = xa + (xb - xa) * t, z = za + (zb - za) * t;
+          trim.box(x - 0.05, 0, z - 0.05, x + 0.05, 1.0, z + 0.05);
+        }
+        for (final y in [0.92, 0.5]) {
+          trim.box(
+            math.min(xa, xb) - 0.03,
+            y,
+            math.min(za, zb) - 0.03,
+            math.max(xa, xb) + 0.03,
+            y + 0.08,
+            math.max(za, zb) + 0.03,
+          );
+        }
+      }
+
+      rail(xe, z1 - 0.06, w / 2 - 0.06, z1 - 0.06);
+      rail(w / 2 - 0.06, z0, w / 2 - 0.06, z1 - 0.06);
+      rail(xe, z0, xe, z1 - 1.35);
+    }
+
+    // The shop: its stall riser, sign board, shutter.
+    if (b.ground == GroundFloor.shop) {
+      final (x0, x1, _, zf) = p.body(0);
+      final door = doors.first;
+      final wx1 = door.x - door.width / 2 - 0.4;
+      accent.box(x0 + 0.5, 0, zf - 0.18, wx1, 0.55, zf + 0.02);
+      final sy0 = 2.9, sy1 = math.min(top + 0.4, sy0 + 0.8);
+      if (b.sign && sy1 - sy0 > 0.3) {
+        // (A board standing out from the wall in the accent colour, a
+        // frame round its face; its face a picture slot.)
+        final sx0 = x0 + 0.4, sx1 = x1 - 0.4;
+        const fr = 0.1;
+        accent.box(
+          sx0 - fr,
+          sy0 - fr,
+          zf,
+          sx1 + fr,
+          sy1 + fr,
+          zf + 0.22,
+          under: true,
+        );
+        for (final (a0, c0, a1, c1) in [
+          (sx0 - fr, sy0 - fr, sx1 + fr, sy0),
+          (sx0 - fr, sy1, sx1 + fr, sy1 + fr),
+          (sx0 - fr, sy0, sx0, sy1),
+          (sx1, sy0, sx1 + fr, sy1),
+        ]) {
+          trim.box(a0, c0, zf + 0.22, a1, c1, zf + 0.28, under: true);
+        }
+        final face = _BMesh(1);
+        face.face(
+          [
+            V(sx0, sy0, zf + 0.23),
+            V(sx1, sy0, zf + 0.23),
+            V(sx1, sy1, zf + 0.23),
+            V(sx0, sy1, zf + 0.23),
+          ],
+          V(0, 0, 1),
+          uv: const [(0, 1), (1, 1), (1, 0), (0, 0)],
+        );
+        finishes['building:sign'] ??= buildingFinish('stucco', 0xFFD8D2C4);
+        signInfo = {
+          'picture': 'sign',
+          'size': [round4(sx1 - sx0), round4(sy1 - sy0)],
+        };
+        signPart = RoomPart(
+          '${b.id}_sign',
+          mesh: face.build(),
+          material: 'building:sign',
+          extras: signInfo,
+        );
+      }
+      if (b.shutter != ShutterState.none) {
+        final sh = fin('shutter', 0xFFB8BCC0);
+        final hx1 = x1 - 0.2;
+        sh.box(x0 + 0.4, 2.62, zf, hx1, 2.62 + 0.26, zf + 0.26, under: true);
+        if (b.shutter == ShutterState.closed) {
+          sh.face([
+            V(x0 + 0.45, 0, zf + 0.04),
+            V(hx1 - 0.05, 0, zf + 0.04),
+            V(hx1 - 0.05, 2.62, zf + 0.04),
+            V(x0 + 0.45, 2.62, zf + 0.04),
+          ], V(0, 0, 1));
+        }
+      }
+    } else if (b.ground == GroundFloor.house && !p.deck) {
+      // (A canopy over the door.)
+      final door = doors.first;
+      trim.box(
+        door.x - 0.8,
+        houseDoorTop + 0.15,
+        door.z,
+        door.x + 0.8,
+        houseDoorTop + 0.27,
+        door.z + 0.7,
+        under: true,
+      );
+    }
+
+    // Outside walkways, their railings, and the posts at their ends.
+    if (p.walkways) {
+      final (_, _, _, zw) = p.body(1);
+      final (_, _, _, z0f) = p.body(0);
+      final zEdge = p.front;
+      concrete.box(-w / 2, 0, math.min(zw, z0f), w / 2, 0.12, zEdge);
+      for (var f = 1; f < b.floors; f++) {
+        final y = f * s;
+        concrete.box(-w / 2, y - 0.22, zw, w / 2, y, zEdge, under: true);
+        trim.box(-w / 2, y, zEdge - 0.1, w / 2, y + 1.05, zEdge);
+        trim.box(-w / 2, y, zw, -w / 2 + 0.1, y + 1.05, zEdge);
+      }
+      for (final x in [-w / 2, w / 2 - 0.3]) {
+        wall.box(x, 0, zEdge - 0.35, x + 0.3, top, zEdge - 0.05);
+      }
+    }
+
+    // Side stairs: two flights a floor, up from the walkway to a landing
+    // at the back and on up to the walkway above.
+    if (p.stairs) {
+      final (_, xb, _, zw) = p.body(1);
+      final steps = ((s / 2) / 0.19).ceil();
+      final rise = s / 2 / steps, run = 0.28;
+      final rr = steps * run;
+      final ax0 = xb + 0.05, ax1 = xb + 1.1, bx0 = xb + 1.2, bx1 = w / 2 - 0.05;
+      for (var f = 0; f + 1 < b.floors; f++) {
+        final y = f * s;
+        for (var k = 0; k < steps; k++) {
+          // (Flight A: back, away from the walkway.)
+          final za = zw - (k + 1) * run, ya = y + (k + 1) * rise;
+          concrete.box(ax0, ya - 0.2, za, ax1, ya, za + run, under: true);
+          // (Flight B: forward again, to the floor above.)
+          final zb2 = zw - rr + k * run, yb = y + s / 2 + (k + 1) * rise;
+          concrete.box(bx0, yb - 0.2, zb2, bx1, yb, zb2 + run, under: true);
+        }
+        final yl = y + s / 2;
+        concrete.box(
+          ax0,
+          yl - 0.22,
+          zw - rr - 1.1,
+          bx1,
+          yl,
+          zw - rr,
+          under: true,
+        );
+        // (Railings: round the landing, outside flight B.)
+        trim.box(ax0, yl, zw - rr - 1.1, bx1, yl + 1.0, zw - rr - 1.02);
+        trim.box(bx1 - 0.06, yl, zw - rr - 1.1, bx1, yl + 1.0, zw - rr);
+        trim.face([
+          V(bx1, y + s / 2, zw - rr),
+          V(bx1, y + s, zw),
+          V(bx1, y + s + 1.0, zw),
+          V(bx1, y + s / 2 + 1.0, zw - rr),
+        ], V(1, 0, 0));
+      }
+    }
+
+    // Beam ends under the roof line, front and back.
+    if (b.beams && !containers) {
+      final timber = fin('boards', 0xFF6E4A2E);
+      final (x0, x1, zb, zf) = p.body(b.floors - 1);
+      final y = top - 0.45;
+      final n = math.max(1, ((x1 - x0) / 1.3).floor());
+      for (var k = 0; k < n; k++) {
+        final x = x0 + (x1 - x0) * (k + 0.5) / n;
+        timber.box(x - 0.1, y, zf - 0.1, x + 0.1, y + 0.2, zf + 0.5);
+        timber.box(x - 0.1, y, zb - 0.5, x + 0.1, y + 0.2, zb + 0.1);
+      }
+    }
+
+    // The roof.
+    final zB = -dz / 2, zF = p.front, hz = (zF - zB) / 2, cz = (zF + zB) / 2;
+    final kind = containers
+        ? null
+        : rounded &&
+              (b.roof == BuildingRoof.pitched || b.roof == BuildingRoof.shed)
+        ? BuildingRoof.flat
+        : b.roof;
+    // (Rooftop clutter on a flat roof: a water tank on legs at the back,
+    // two air-conditioning units.)
+    void clutter() {
+      if (!b.clutter) return;
+      final (x0, x1, zb, zf) = p.body(b.floors - 1);
+      final tx = x0 + 2.0, tz = zb + 1.8;
+      for (final (lx, lz) in [
+        (-0.6, -0.6),
+        (0.6, -0.6),
+        (0.6, 0.6),
+        (-0.6, 0.6),
+      ]) {
+        concrete.box(
+          tx + lx - 0.06,
+          top,
+          tz + lz - 0.06,
+          tx + lx + 0.06,
+          top + 0.9,
+          tz + lz + 0.06,
+        );
+      }
+      final tank = fin('sheet', 0xFFCCD0C8);
+      const th = 1.5;
+      lathe(
+        tx,
+        tz,
+        0.85,
+        0.85,
+        [(top + 0.9, 1), (top + 0.9 + th, 1)],
+        10,
+        centre: V(tx, top + 1.6, tz),
+        pick: (_, _) => tank,
+        flat: true,
+      );
+      lathe(
+        tx,
+        tz,
+        0.85,
+        0.85,
+        [(top + 0.9 + th, 1), (top + 0.9 + th + 0.15, 0)],
+        10,
+        centre: V(tx, top, tz),
+        pick: (_, _) => tank,
+        flat: true,
+      );
+      height = math.max(height, top + 0.9 + th + 0.15);
+      final unit = fin('cast', 0xFFD8D6D0);
+      for (var k = 0; k < 2; k++) {
+        final ux = x1 - 1.6 - k * 1.3, uz = zf - 1.6;
+        unit.box(ux - 0.5, top, uz - 0.35, ux + 0.5, top + 0.7, uz + 0.35);
+        // (Its fan's grille.)
+        concrete.face([
+          V(ux - 0.3, top + 0.12, uz + 0.36),
+          V(ux + 0.3, top + 0.12, uz + 0.36),
+          V(ux + 0.3, top + 0.58, uz + 0.36),
+          V(ux - 0.3, top + 0.58, uz + 0.36),
+        ], V(0, 0, 1));
+      }
+    }
+
+    if (containers) {
+      // (Each container's top where none stands on it, and its underside
+      // where it reaches past the one below.)
+      List<(double, double)> minus(double a, double c, (double, double)? o) {
+        if (o == null) return [(a, c)];
+        final (oa, oc) = o;
+        return [
+          if (math.min(c, oa) - a > 0.01) (a, math.min(c, oa)),
+          if (c - math.max(a, oc) > 0.01) (math.max(a, oc), c),
+        ];
+      }
+
+      for (var f = 0; f < b.floors; f++) {
+        final (x0, x1, zb, zf) = p.body(f);
+        final y1 = (f + 1) * s;
+        final over = f + 1 < b.floors ? p.body(f + 1) : null;
+        for (final (a, c) in minus(
+          x0,
+          x1,
+          over == null ? null : (over.$1, over.$2),
+        )) {
+          roof().face([
+            V(a, y1, zb),
+            V(c, y1, zb),
+            V(c, y1, zf),
+            V(a, y1, zf),
+          ], V(0, 1, 0));
+        }
+        if (f > 0) {
+          final under = p.body(f - 1);
+          wall = fin(b.wall.tile, colours[f % colours.length]);
+          for (final (a, c) in minus(x0, x1, (under.$1, under.$2))) {
+            wall.face([
+              V(a, f * s, zb),
+              V(c, f * s, zb),
+              V(c, f * s, zf),
+              V(a, f * s, zf),
+            ], V(0, -1, 0));
+          }
+          wall = fin(b.wall.tile, b.colour);
+        }
+      }
+    } else {
+      switch (kind!) {
+        case BuildingRoof.flat:
+          const t = 0.22, ph = 0.8;
+          if (rounded) {
+            roof().face([
+              for (final (x, z) in ring) V(x, top + 0.02, z),
+            ], V(0, 1, 0));
+            final inner = _outline(w / 2 - t, hdR - t, r - t, cz: mz);
+            final out = _outline(w / 2 + 0.03, hdR + 0.03, r + 0.03, cz: mz);
+            ringWall(ring, [top, top + ph], (_, _) => wall, cz: mz);
+            ringWall(
+              inner,
+              [top, top + ph],
+              (_, _) => wall,
+              cz: mz,
+              inward: true,
+            );
+            ringWall(out, [top + ph, top + ph + 0.06], (_, _) => trim, cz: mz);
+            final capIn = _outline(
+              w / 2 - t - 0.03,
+              hdR - t - 0.03,
+              r - t - 0.03,
+              cz: mz,
+            );
+            ringFlat(out, capIn, top + ph + 0.06, trim, cz: mz);
+          } else {
+            // (Inside the walls: its sides would lie on theirs.)
+            roof().box(
+              -w / 2 + 0.06,
+              top - 0.2,
+              zB + 0.06,
+              w / 2 - 0.06,
+              top + 0.02,
+              zF - 0.06,
+            );
+            // (The parapet and its cap.)
+            for (final (a0, c0, a1, c1) in [
+              (-w / 2, zB, w / 2, zB + t),
+              (-w / 2, zF - t, w / 2, zF),
+              (-w / 2, zB + t, -w / 2 + t, zF - t),
+              (w / 2 - t, zB + t, w / 2, zF - t),
+            ]) {
+              wall.box(a0, top, c0, a1, top + ph, c1);
+              trim.box(
+                a0 - 0.03,
+                top + ph,
+                c0 - 0.03,
+                a1 + 0.03,
+                top + ph + 0.06,
+                c1 + 0.03,
+              );
+            }
+          }
+          height = top + ph + 0.06;
+          clutter();
+        case BuildingRoof.pitched:
+          const o = 0.4;
+          final tn = math.tan(28 * math.pi / 180);
+          final ridge = top + hz * tn;
+          final eave = top - o * tn;
+          for (final sgn in [1.0, -1.0]) {
+            final e = V(0, eave, cz + sgn * (hz + o));
+            final n = V(
+              0,
+              math.cos(28 * math.pi / 180),
+              sgn * math.sin(28 * math.pi / 180),
+            );
+            final pts = [
+              V(-w / 2 - o, ridge, cz),
+              V(w / 2 + o, ridge, cz),
+              V(w / 2 + o, e.y, e.z),
+              V(-w / 2 - o, e.y, e.z),
+            ];
+            roof().face(pts, n);
+            trim.face([for (final q in pts) q - V(0, 0.08, 0)], -n);
+            // (The fascia board along the eave.)
+            trim.box(
+              -w / 2 - o,
+              e.y - 0.2,
+              e.z - (sgn > 0 ? 0.05 : 0),
+              w / 2 + o,
+              e.y,
+              e.z + (sgn > 0 ? 0 : 0.05),
+            );
+          }
+          // (The gable ends.)
+          for (final sx in [-w / 2, w / 2]) {
+            wall.face([
+              V(sx, top, zB),
+              V(sx, top, zF),
+              V(sx, ridge - 0.08, cz),
+            ], V(sx.sign, 0, 0));
+          }
+          height = ridge;
+        case BuildingRoof.shed:
+          const o = 0.35;
+          final slope = math.tan(10 * math.pi / 180);
+          final yFront = top, yBack = top + (zF - zB + o) * slope;
+          final n = V(0, 1, 0)..z = slope;
+          n.normalize();
+          final pts = [
+            V(-w / 2 - o, yBack, zB - o * 0.3),
+            V(w / 2 + o, yBack, zB - o * 0.3),
+            V(w / 2 + o, yFront - o * slope, zF + o),
+            V(-w / 2 - o, yFront - o * slope, zF + o),
+          ];
+          roof().face(pts, n);
+          trim.face([for (final q in pts) q - V(0, 0.08, 0)], -n);
+          final yb = top + (zF - zB) * slope;
+          wall.face([
+            V(-w / 2, top, zB),
+            V(w / 2, top, zB),
+            V(w / 2, yb, zB),
+            V(-w / 2, yb, zB),
+          ], V(0, 0, -1));
+          for (final sx in [-w / 2, w / 2]) {
+            wall.face([
+              V(sx, top, zB),
+              V(sx, top, zF),
+              V(sx, yb, zB),
+            ], V(sx.sign, 0, 0));
+          }
+          height = yBack;
+        case BuildingRoof.round:
+          // A rounded edge (a quarter round all round), the top flat.
+          final rr = rounded
+              ? math.min(1.4, r - 0.05)
+              : math.min(1.4, math.min(w / 2, hz) * 0.5);
+          final rows = <List<(double, double)>>[];
+          final ys = <double>[];
+          for (var k = 0; k <= 4; k++) {
+            final t = k / 4 * math.pi / 2;
+            final inset = rr * (1 - math.cos(t));
+            rows.add(
+              _outline(
+                w / 2 - inset,
+                (rounded ? hdR : hz) - inset,
+                rounded ? r - inset : 0,
+                cz: rounded ? mz : cz,
+              ),
+            );
+            ys.add(top + rr * math.sin(t));
+          }
+          final along = ringLengths(rows.first);
+          grid(
+            [
+              for (var k = 0; k < rows.length; k++)
+                [for (final (x, z) in rows[k]) V(x, ys[k], z)],
+            ],
+            closed: true,
+            centre: V(0, top, rounded ? mz : cz),
+            flat: !rounded,
+            pick: (_, _) => wall,
+            uv: (i, j) => (along[j], -ys[i] - i * rr * 0.4),
+          );
+          roof().face([
+            for (final (x, z) in rows.last) V(x, top + rr, z),
+          ], V(0, 1, 0));
+          height = top + rr;
+        case BuildingRoof.overhang:
+          // A big rounded roof over the walls (thatch, sod, shingles):
+          // squarish ovals rising and closing in, a lip at the eave, a
+          // soffit under it.
+          const o = 0.85, n = 32;
+          final hw = w / 2, hd = rounded ? hdR : hz, zc = rounded ? mz : cz;
+          final eave = top - 0.35;
+          final rise = (math.min(hw, hd) * 0.75).clamp(1.3, 3.2);
+          final small = math.min(hw, hd) + o;
+          final rings = <List<(double, double)>>[];
+          final ys = <double>[];
+          rings.add(_oval(hw + o - 0.1, hd + o - 0.1, n, cz: zc, power: 6));
+          ys.add(eave - 0.3);
+          for (var k = 0; k <= 6; k++) {
+            final t = k / 6 * math.pi / 2;
+            final inset = small * (1 - math.cos(t)) * 0.94;
+            rings.add(
+              _oval(
+                hw + o - inset,
+                hd + o - inset,
+                n,
+                cz: zc,
+                power: 6 - k * 0.5,
+              ),
+            );
+            ys.add(eave + rise * math.sin(t));
+          }
+          final rm = roof();
+          grid(
+            [
+              for (var k = 0; k < rings.length; k++)
+                [for (final (x, z) in rings[k]) V(x, ys[k], z)],
+            ],
+            closed: true,
+            centre: V(0, eave - rise * 0.6, zc),
+            pick: (_, _) => rm,
+            uv: (i, j) => (j / n * (hw + hd) * 3.2, -i * rise * 0.45),
+          );
+          rm.face([
+            for (final (x, z) in rings.last) V(x, ys.last, z),
+          ], V(0, 1, 0));
+          // (The soffit, from inside the walls out to the lip.)
+          ringFlat(
+            _oval(hw * 0.6, hd * 0.6, n, cz: zc, power: 6),
+            rings.first,
+            eave - 0.3,
+            trim,
+            up: false,
+            cz: zc,
+          );
+          height = eave + rise;
+      }
+    }
+  } else if (b.form == BuildingForm.tower) {
+    // A round tower: floors of band windows, a disc on top with windows
+    // round its rim, a little dome on it.
+    final rad = p.towerRadius;
+    const segs = 16;
+    final door = doors.firstOrNull;
+    final doorZone = door == null ? 0.0 : (door.width / 2 + 0.6) / rad;
+    bool doorSeg(int j) {
+      final a = (j + 0.5) / segs * math.pi * 2;
+      return (a - math.pi / 2).abs() < doorZone;
+    }
+
+    lathe(
+      0,
+      0,
+      rad + 0.05,
+      rad + 0.05,
+      [(foot, 1), (0.25, 1)],
+      segs,
+      centre: V(0, 0, 0),
+      pick: (_, _) => concrete,
+    );
+    for (var f = 0; f < b.floors; f++) {
+      final yf = f * s;
+      final ys = [f == 0 ? 0.25 : yf, yf + 0.9, yf + 2.0, (f + 1) * s];
+      lathe(
+        0,
+        0,
+        rad,
+        rad,
+        [for (final y in ys) (y, 1.0)],
+        segs,
+        centre: V(0, (ys.first + ys.last) / 2, 0),
+        pick: (i, j) =>
+            i == 1 && j % 4 != 3 && !(f == 0 && doorSeg(j)) ? null : wall,
+      );
+      if (f > 0) {
+        lathe(
+          0,
+          0,
+          rad + 0.08,
+          rad + 0.08,
+          [(yf - 0.14, 1), (yf + 0.02, 1)],
+          segs,
+          centre: V(0, yf, 0),
+          pick: (_, _) => trim,
+          flat: true,
+        );
+        lathe(
+          0,
+          0,
+          rad + 0.08,
+          rad + 0.08,
+          [(yf + 0.02, 1), (yf + 0.02, rad / (rad + 0.08))],
+          segs,
+          centre: V(0, yf - 50, 0),
+          pick: (_, _) => trim,
+          flat: true,
+        );
+      }
+    }
+    if (door != null) {
+      porch(p.porchFront, rad - 0.8, door.width, b.ground != GroundFloor.house);
+    }
+    if (b.roof != BuildingRoof.flat) {
+      // (A dome cap the tower's width, in the roof colour.)
+      lathe(
+        0,
+        0,
+        rad + 0.12,
+        rad + 0.12,
+        [(top - 0.1, 1), (top + 0.05, 1)],
+        segs,
+        centre: V(0, top, 0),
+        pick: (_, _) => trim,
+        flat: true,
+      );
+      height = cap(0, 0, rad + 0.12, top + 0.05, fin('cast', b.roofColour));
+      if (b.clutter) height = antenna(0, height, 0);
+    } else {
+      // (The disc: its underside, its rim of windows, its top.)
+      final rs = rad + 1.1, rd = rad * 0.62;
+      lathe(
+        0,
+        0,
+        rad,
+        rad,
+        [(top - 0.05, 1), (top + 0.35, rs / rad)],
+        segs,
+        centre: V(0, top + 50, 0),
+        pick: (_, _) => trim,
+        flat: true,
+      );
+      lathe(
+        0,
+        0,
+        rs,
+        rs,
+        [(top + 0.35, 1), (top + 0.75, 1)],
+        segs * 2,
+        centre: V(0, top + 0.55, 0),
+        pick: (_, j) => j.isEven ? null : trim,
+        flat: true,
+      );
+      lathe(
+        0,
+        0,
+        rs,
+        rs,
+        [(top + 0.75, 1), (top + 0.75, rd / rs)],
+        segs,
+        centre: V(0, top - 50, 0),
+        pick: (_, _) => trim,
+        flat: true,
+      );
+      height = cap(0, 0, rd, top + 0.75, fin('cast', b.roofColour));
+      if (b.clutter) height = antenna(0, height, 0);
+    }
+  } else if (b.form == BuildingForm.arch) {
+    // An arch hut: a half barrel front to back, its front flat with the
+    // door and windows (or all glass), its back plain.
+    final (rx, ry) = p.arch;
+    const segs = 14;
+    final section = [
+      (rx, foot),
+      for (var k = 0; k <= segs; k++)
+        (math.cos(k / segs * math.pi) * rx, math.sin(k / segs * math.pi) * ry),
+      (-rx, foot),
+    ];
+    final along = [0.0];
+    for (var k = 1; k < section.length; k++) {
+      final (ax, ay) = section[k - 1];
+      final (bx, by) = section[k];
+      along.add(
+        along.last + math.sqrt(math.pow(bx - ax, 2) + math.pow(by - ay, 2)),
+      );
+    }
+    final zs = [for (var k = 0; k <= 4; k++) -dz / 2 + dz * k / 4];
+    grid(
+      [
+        for (final z in zs) [for (final (x, y) in section) V(x, y, z)],
+      ],
+      closed: false,
+      centre: V(0, 0, 0),
+      pick: (_, _) => wall,
+      // (Its ribs run round the arch.)
+      uv: (i, j) => (zs[i], -along[j]),
+    );
+    concrete.box(
+      -rx - 0.06,
+      foot,
+      -dz / 2 - 0.06,
+      rx + 0.06,
+      0.15,
+      dz / 2 + 0.06,
+    );
+    // (The rim round each end.)
+    for (final ze in [dz / 2, -dz / 2]) {
+      final n = V(0, 0, ze.sign);
+      for (var k = 1; k + 2 < section.length; k++) {
+        final (ax, ay) = section[k];
+        final (bx, by) = section[k + 1];
+        final ka = 1 + 0.16 / rx, kb = 1 + 0.16 / ry;
+        trim.face([
+          V(ax, ay, ze + ze.sign * 0.02),
+          V(bx, by, ze + ze.sign * 0.02),
+          V(bx * ka, by * kb, ze + ze.sign * 0.02),
+          V(ax * ka, ay * kb, ze + ze.sign * 0.02),
+        ], n);
+      }
+    }
+    List<Vector3> inArch(List<Vector3> pts) => _clipConvex(pts, section);
+    // (The back: plain.)
+    wall.face([
+      for (final (x, y) in section.reversed) V(x, y, -dz / 2),
+    ], V(0, 0, -1));
+    final door = doors.firstOrNull;
+    final glassy =
+        b.ground == GroundFloor.shop || b.ground == GroundFloor.lobby;
+    if (glassy) {
+      // An all-glass front in a frame of bars, the door in its middle.
+      const inset = 0.3;
+      final inner = [
+        for (final (x, y) in section.skip(1).take(segs + 1))
+          (x * (1 - inset / rx), math.max(0.0, y * (1 - inset / ry))),
+      ];
+      final ring = [for (final (x, y) in section) V(x, y, dz / 2)];
+      for (var k = 1; k + 2 < section.length; k++) {
+        final (ix0, iy0) = inner[k - 1];
+        final (ix1, iy1) = inner[k];
+        wall.face([
+          ring[k],
+          ring[k + 1],
+          V(ix1, iy1, dz / 2),
+          V(ix0, iy0, dz / 2),
+        ], V(0, 0, 1));
+      }
+      wall.face([
+        V(rx, foot, dz / 2),
+        V(-rx, foot, dz / 2),
+        V(-rx, 0, dz / 2),
+        V(rx, 0, dz / 2),
+      ], V(0, 0, 1));
+      pane([for (final (x, y) in inner) V(x, y, dz / 2 - 0.12)], V(0, 0, 1));
+      final bars = <List<Vector3>>[];
+      for (var x = -rx + 1.2; x < rx - 0.6; x += 1.2) {
+        bars.add([
+          V(x - 0.04, 0, 0),
+          V(x + 0.04, 0, 0),
+          V(x + 0.04, ry, 0),
+          V(x - 0.04, ry, 0),
+        ]);
+      }
+      bars.add([
+        V(-rx, 2.4, 0),
+        V(rx, 2.4, 0),
+        V(rx, 2.48, 0),
+        V(-rx, 2.48, 0),
+      ]);
+      final innerShape = [(rx, 0.0), ...inner, (-rx, 0.0)];
+      for (final bar in bars) {
+        final q = _clipConvex(bar, innerShape);
+        if (q.length >= 3) {
+          accent.face([
+            for (final v in q) V(v.x, v.y, dz / 2 - 0.1),
+          ], V(0, 0, 1));
+        }
+      }
+    } else {
+      final openings = <_Opening>[];
+      if (door != null) {
+        openings.add(
+          _Opening(
+            rx - 0.5,
+            rx + 0.5,
+            0,
+            b.arches ? 2.45 : 2.1,
+            'door',
+            b.arches,
+          ),
+        );
+      }
+      for (var f = 0; f < b.floors; f++) {
+        for (final x in [rx * 0.5, -rx * 0.5, if (f > 0) 0.0]) {
+          final y1 = f * s + 2.2;
+          final room =
+              ry *
+              math.sqrt(math.max(0, 1 - math.pow((x.abs() + 0.7) / rx, 2)));
+          if (room < y1 + 0.2 || (x.abs() < 1.4 && f == 0)) continue;
+          openings.add(
+            _Opening(
+              rx + x - 0.6,
+              rx + x + 0.6,
+              f * s + 0.9,
+              y1,
+              'window',
+              b.arches,
+            ),
+          );
+        }
+      }
+      facade(
+        V(-rx, 0, dz / 2),
+        V(1, 0, 0),
+        V(0, 0, 1),
+        rx * 2,
+        foot,
+        ry,
+        openings,
+        clip: inArch,
+      );
+    }
+    height = ry;
+  } else {
+    // A dome, a half-dome against a flat back wall, or a cone dome:
+    // rings rising and closing in, band windows round them, an arched
+    // porch door, a little turret and an antenna.
+    final (rx, rz, mz, h) = p.dome;
+    final half = b.form == BuildingForm.halfDome;
+    final cone = b.form == BuildingForm.cone;
+    double k(double y) {
+      if (y <= 0) return 1;
+      final t = math.min(1.0, y / h);
+      return cone
+          ? math.pow(1 - math.pow(t, 1.3), 0.8).toDouble()
+          : math.sqrt(math.max(0, 1 - t * t));
+    }
+
+    final ys = <double>[foot, 0.25, 0.75];
+    final bands = <(double, double)>[];
+    final capMesh = fin('cast', b.roofColour);
+    for (var f = 0; f < b.floors; f++) {
+      final sill = f * s + 0.9, head = f * s + 2.0;
+      if (head < h && k(head) >= 0.45) {
+        ys.addAll([sill, head]);
+        bands.add((sill, head));
+      }
+    }
+    for (var a = 10; a <= 90; a += 10) {
+      final y = cone ? h * a / 90 : h * math.sin(a * math.pi / 180);
+      final inBand = bands.any((q) => y > q.$1 - 0.1 && y < q.$2 + 0.1);
+      if ((ys.every((q) => (q - y).abs() > 0.25) && !inBand) || a == 90) {
+        ys.add(y);
+      }
+    }
+    final lastHead = bands.isEmpty ? 0.75 : bands.last.$2;
+    final capFrom = math.max(h * 0.8, lastHead + 0.3);
+    ys.removeWhere((y) => y > capFrom - 0.2 && y < capFrom + 0.2);
+    ys
+      ..add(capFrom)
+      ..sort();
+    final segs = half ? 12 : 24;
+    final door = doors.firstOrNull;
+    final doorZone = door == null ? 0.0 : (door.width / 2 + 0.6) / rx;
+    lathe(
+      0,
+      mz,
+      rx,
+      rz,
+      [for (final y in ys) (y, k(y))],
+      segs,
+      half: half,
+      centre: V(0, 0, mz),
+      pick: (i, j) {
+        final y0 = ys[i], y1 = ys[i + 1];
+        if (y1 <= 0.26) return concrete;
+        // (A band in the accent colour over the plinth; the top a cap in
+        // the roof colour.)
+        if (y0 >= capFrom - 1e-6) return capMesh;
+        if (y1 <= 0.75 && y0 >= 0.25 - 1e-6) return accent;
+        final band = bands.indexWhere(
+          (q) => (q.$1 - y0).abs() < 1e-6 && (q.$2 - y1).abs() < 1e-6,
+        );
+        if (band < 0) return wall;
+        final a = (j + 0.5) / segs * (half ? math.pi : math.pi * 2);
+        if (band == 0 && (a - math.pi / 2).abs() < doorZone) return wall;
+        return cone ? (j % 3 == 1 ? null : wall) : (j % 4 != 3 ? null : wall);
+      },
+    );
+    // (A ring of ground round its foot.)
+    final ring = (rx + 0.4) / rx;
+    lathe(
+      0,
+      mz,
+      rx,
+      rz,
+      [(foot, ring), (0.15, ring)],
+      segs,
+      half: half,
+      centre: V(0, 0, mz),
+      pick: (_, _) => concrete,
+      flat: true,
+    );
+    lathe(
+      0,
+      mz,
+      rx,
+      rz,
+      [(0.15, ring), (0.15, 1)],
+      segs,
+      half: half,
+      centre: V(0, -50, mz),
+      pick: (_, _) => concrete,
+      flat: true,
+    );
+    if (half) {
+      wall.face([
+        for (final y in ys) V(rx * k(y), y, mz),
+        for (final y in ys.reversed) V(-rx * k(y), y, mz),
+      ], V(0, 0, -1));
+    }
+    if (door != null) {
+      porch(
+        p.porchFront,
+        mz + rz - 1.2,
+        door.width,
+        b.ground != GroundFloor.house,
+      );
+    }
+    height = h;
+    if (b.clutter) {
+      // (A turret rising out of the dome, its cap in the roof colour,
+      // windows round its front; an antenna on top.)
+      final tx = -rx * 0.42, tz = mz + (half ? rz * 0.35 : -rz * 0.1);
+      final ts = math.sqrt(
+        math.max(0, 1 - math.pow(tx / rx, 2) - math.pow((tz - mz) / rz, 2)),
+      );
+      final ys0 = cone ? h * (1 - math.pow(1 - ts, 1 / 0.8)) : h * ts;
+      final ty = cone ? math.min(ys0, h * 0.7) : ys0;
+      final tr = (rx * 0.16).clamp(0.7, 1.4);
+      lathe(
+        tx,
+        tz,
+        tr,
+        tr,
+        [(ty - 0.6, 1), (ty + 0.5, 1), (ty + 1.0, 1), (ty + 1.4, 1)],
+        12,
+        centre: V(tx, ty, tz),
+        pick: (i, j) => i == 1 && j >= 1 && j <= 5 && j != 3 ? null : wall,
+      );
+      final capTop = cap(
+        tx,
+        tz,
+        tr + 0.08,
+        ty + 1.4,
+        fin('cast', b.roofColour),
+      );
+      height = math.max(height, antenna(0, h, mz + (half ? rz * 0.2 : 0)));
+      height = math.max(height, capTop);
+    }
+  }
+
+  // The parts: each finish one mesh, the glass and its lit twin (one
+  // shown), the sign's picture slot, each door a point.
+  final kids = <RoomPart>[];
+  for (final e in meshes.entries) {
+    if (e.value.isEmpty) continue;
+    final glow = e.key == 'glow';
+    final isGlass = e.key == buildingMaterial('glass', 0xFF46566C);
+    kids.add(
+      RoomPart(
+        glow
+            ? '${b.id}_windows_lit'
+            : isGlass
+            ? '${b.id}_windows'
+            : '${b.id}_${e.key.replaceAll(':', '_')}',
+        mesh: e.value.build(),
+        material: e.key,
+        extras: {
+          if (glow || isGlass) 'state': 'lit',
+          if (glow) 'litWhen': true,
+          if (isGlass) 'litWhen': false,
+          if ((glow && !b.lit) || (isGlass && b.lit)) 'visible': false,
+        },
+      ),
+    );
+  }
+  if (signPart != null) kids.add(signPart);
+  final (bx0, bz0, bx1, bz1) = buildingRect(d, b);
+  final doorInfo = <Map<String, Object?>>[];
+  for (final o in doors) {
+    final room = b.rooms[o.key];
+    final (rx, ry, rz) = buildingToRoom(d, b, base, o.x, o.y, o.z);
+    final info = {
+      'door': o.key,
+      'floor': o.floor,
+      'width': o.width,
+      'room': ?room,
+    };
+    doorInfo.add({
+      ...info,
+      'position': [round4(rx), round4(ry), round4(rz)],
+      'facing': round4(b.facing.yaw * 180 / math.pi),
+    });
+    kids.add(
+      RoomPart(
+        '${b.id}_door_${o.key}',
+        position: Vector3(o.x, o.y, o.z),
+        extras: info,
+      ),
+    );
+  }
+  final (cx, _, cz) = buildingToRoom(d, b, base, 0, 0, 0);
+  return RoomPart(
+    'building_${b.id}',
+    position: Vector3(cx, base, cz),
+    rotation: Quaternion.axisAngle(Vector3(0, 1, 0), b.facing.yaw),
+    children: kids,
+    extras: {
+      'building': b.toJson(),
+      'rect': [round4(bx0), round4(bz0), round4(bx1), round4(bz1)],
+      'base': round4(base),
+      'height': round4(height),
+      'doors': doorInfo,
+      'sign': ?signInfo,
+      'states': {'lit': b.lit},
+    },
+  );
+}

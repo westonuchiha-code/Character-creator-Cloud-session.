@@ -22,13 +22,15 @@ import 'colourways.dart';
 import 'design.dart';
 import 'finishes.dart';
 import 'ground_variety.dart';
-import 'nature_photos.dart' show copingFinish, panelledFinish, streetPaint;
+import 'nature_photos.dart'
+    show buildingFinish, copingFinish, panelledFinish, streetPaint;
 import 'room_items.dart';
 import 'rules.dart';
 import 'skater_art.dart';
 import 'skater_objects.dart' show cutoutMesh;
 
 part 'battle_build.dart';
+part 'building_build.dart';
 part 'ground_build.dart';
 part 'landform_build.dart';
 part 'openings.dart';
@@ -294,12 +296,35 @@ RoomModel buildRoomModel(
   final ceiling = roomFinish(d.ceiling, FinishUse.ceiling);
   final h = d.height;
   final g = meshGrain(d);
-  final root = RoomPart(d.name, extras: {'room': d.name});
+  final (ambient, sun) = outdoorLight(d);
+  final root = RoomPart(
+    d.name,
+    extras: {
+      'room': d.name,
+      // (Outdoors: the light under its sky, dimmer and cooler at dusk.)
+      if (d.outdoor)
+        'light': {
+          'ambient': colourHex(ambient),
+          'sun': colourHex(sun),
+          'sunDirection': [
+            for (final v in [
+              roomSunDirection.x,
+              roomSunDirection.y,
+              roomSunDirection.z,
+            ])
+              round4(v),
+          ],
+        },
+    },
+  );
 
   // The floor and the ceiling, over the floor's cells (in rectangles).
   final rects = floorRects(d);
   final groundTextures = <String, (RoomFinish, Uint32List)>{};
-  if (d.areas.isEmpty && d.paths.isEmpty && d.terrain == null) {
+  // (Outdoors, streets and buildings stand on the ground too.)
+  final onGround =
+      d.outdoor && (d.streets.isNotEmpty || d.buildings.isNotEmpty);
+  if (d.areas.isEmpty && d.paths.isEmpty && d.terrain == null && !onGround) {
     final fb = MeshBuilder();
     for (final (x0, z0, x1, z1) in rects) {
       _face(

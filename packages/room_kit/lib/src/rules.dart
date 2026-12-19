@@ -699,6 +699,9 @@ RoomDesign repairRoom(RoomDesign d) {
     streets: d.outdoor
         ? [for (final s in d.streets.take(maxStreets)) s.fitted]
         : const [],
+    buildings: d.outdoor
+        ? [for (final b in d.buildings.take(maxBuildings)) b.fittedTo(d)]
+        : const [],
     // (Levels and ramps stand on a terrain.)
     landforms: d.outdoor && d.terrain != null
         ? [for (final f in d.landforms.take(maxLandforms)) f.fittedTo(d)]
