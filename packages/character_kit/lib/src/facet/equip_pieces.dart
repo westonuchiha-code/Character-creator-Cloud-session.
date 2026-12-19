@@ -1798,8 +1798,12 @@ EquipPiece? _accessoryPiece(
   final body = _join([model.parts['body']!, ?model.parts['hem']]);
   final painted = _pick(
     body,
-    // (Any of it: a belt is a thin band.)
-    (t) => _differs(body, t, model.bodyPage, bare, look.textureScale, votes: 1),
+    // (Any of it: a belt is a thin band. Never the underside of a hem
+    // over it: a long top's flare takes the rows under its hem, where the
+    // belt is painted, and hides it there.)
+    (t) =>
+        !_facesDown(body, t) &&
+        _differs(body, t, model.bodyPage, bare, look.textureScale, votes: 1),
   );
   // (Its picture there is only its own texels: the rest of those
   // triangles, the clothes it lies on, is left see-through, so a belt
@@ -2105,6 +2109,27 @@ String pieceZoneOf(FacetSpec spec, FacetMesh m, int t) {
 }
 
 /// The triangles [keep] of [m] (their corners copied).
+/// A triangle facing down more than this (its normal's height, of 1) is
+/// an underside: a hem's flare seen from below, never what lies on the
+/// body.
+const _downward = 0.6;
+
+/// Whether triangle [t] of [m] faces down ([_downward]).
+bool _facesDown(FacetMesh m, int t) {
+  final src = m.mesh;
+  var y = 0.0, len = 0.0;
+  final n = [0.0, 0.0, 0.0];
+  for (var k = 0; k < 3; k++) {
+    final i = src.indices[t * 3 + k];
+    for (var a = 0; a < 3; a++) {
+      n[a] += src.normals[i * 3 + a];
+    }
+  }
+  y = n[1];
+  len = math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+  return len > 0 && y / len < -_downward;
+}
+
 FacetMesh _pick(FacetMesh m, bool Function(int t) keep) {
   final src = m.mesh;
   final pos = <double>[], nrm = <double>[], uv = <double>[];

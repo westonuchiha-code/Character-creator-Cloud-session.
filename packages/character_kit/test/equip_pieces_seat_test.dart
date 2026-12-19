@@ -7,6 +7,8 @@
 // And what is painted on the body (a belt, a chain, a bracelet, straps)
 // holds only its own texels, never the top's or the bottoms' paint
 // round it. On every body and size.
+import 'dart:math' as math;
+
 import 'package:character_kit/facet.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -190,6 +192,47 @@ void main() {
           (z) => z.startsWith('head') || z.startsWith('neck'),
         );
         expect(head, isEmpty, reason: '${a.id} on $name');
+      }
+    }
+  });
+
+  test('a belt never takes the flare of a hem over it', () {
+    // (A long, boxy tee hides the belt under its hem: the hem's underside
+    // takes the rows the belt is painted on. Worn with it, a belt holds no
+    // more that faces down than with the base's own top: a buckle's own
+    // underside, no flare.)
+    int down(EquipPiece p) {
+      final m = p.mesh.mesh;
+      var n = 0;
+      for (var t = 0; t < m.triangleCount; t++) {
+        final v = [0.0, 0.0, 0.0];
+        for (var k = 0; k < 3; k++) {
+          final i = m.indices[t * 3 + k];
+          for (var q = 0; q < 3; q++) {
+            v[q] += m.normals[i * 3 + q];
+          }
+        }
+        final len = math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+        if (len > 0 && v[1] / len < -0.6) n++;
+      }
+      return n;
+    }
+
+    for (final (name, d0) in bases) {
+      for (final a in FacetParts.fitting(PartSlot.waist, d0.body)) {
+        final own = d0.copyWith(
+          accessories: {...d0.accessories, PartSlot.waist: a.id},
+        );
+        final boxy = own.copyWith(top: 'tee_boxy_oversized');
+        if (own.validate().isNotEmpty || boxy.validate().isNotEmpty) continue;
+        final p = equipPiece(boxy, PartSlot.waist.name);
+        if (p == null) continue;
+        final q = equipPiece(own, PartSlot.waist.name);
+        expect(
+          down(p),
+          lessThanOrEqualTo(q == null ? 0 : down(q)),
+          reason: '${a.id} on $name',
+        );
       }
     }
   });
