@@ -24,6 +24,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import 'moves_emotion.dart'
     show
@@ -437,7 +438,7 @@ class _Arm {
       _frame(xu, yu, zu),
       fore,
       hand,
-      math.acos(f.dot(hand.rotated(Vector3(0, -1, 0))).clamp(-1.0, 1.0)),
+      math.acos(f.dot(_rot(hand, Vector3(0, -1, 0))).clamp(-1.0, 1.0)),
     );
   }
 
@@ -765,7 +766,7 @@ void _mic(
         ];
   final samples = <Map<String, Matrix4>>[];
   final spine = joints['spine'], neck = joints['neck'];
-  if (big > 0 && (spine != null || body != null)) {
+  {
     final placed = [
       for (var i = 0; i < count; i++)
         if ((weight?.call(arm.cu.times[i]) ?? 1) >= 1) i,
@@ -786,11 +787,17 @@ void _mic(
     approach = way;
     for (var k = 0; k < turns; k++) {
       final t = k * 2 * math.pi / turns;
-      var bend = solve(first, t).$4;
-      if (big > 0) {
-        bend += big * 4 * (1 - square);
-        for (final s in samples) {
-          solve(s, t);
+      final got = solve(first, t);
+      // (the wrist bent as little as can be, and the hand not twisted
+      // round the fore arm past an easy turn, at its worst through the
+      // move)
+      var worst = got.$4 + _overTwist(got.$2, got.$3);
+      var bend = 0.0;
+      if (big > 0) bend += big * 4 * (1 - square);
+      for (final s in samples) {
+        final at = solve(s, t);
+        worst = math.max(worst, at.$4 + _overTwist(at.$2, at.$3));
+        if (big > 0 && (spine != null || body != null)) {
           final over =
               (wrist - s[arm.upper.name]!.getTranslation()).length - most;
           if (over > 0) bend += 200 * over / size;
@@ -813,6 +820,7 @@ void _mic(
           }
         }
       }
+      bend += worst;
       if (bend < least) {
         least = bend;
         roll = t;
@@ -3094,6 +3102,58 @@ _Hold _between(_Hold a, _Hold b, double t) {
     roll: a.roll + d * t,
     pole: mix(a.pole, b.pole),
   );
+}
+
+/// For tests: [_Arm.solve] on the [side] ('L' or 'R') arm of the figure
+/// under [root] (standing at rest by [toRest]), in [clip] (which keys the
+/// arm) at its first key: the wrist sent to [wrist], the elbow towards
+/// [pole], the hand turned by [turn]. Returns how far the solve says the
+/// wrist is bent, and how far it is bent in the arm the solve posed (the
+/// fore arm's line against the hand's, read off the joints' matrices),
+/// radians.
+@visibleForTesting
+(double said, double posed) solvedWristBend(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  void Function() toRest,
+  String side,
+  Vector3 wrist,
+  Vector3 pole,
+  Quaternion turn,
+) {
+  final arm = _Arm.of(side, joints, clip)!;
+  toRest();
+  arm.measure(_worlds(root));
+  final t = arm.cu.times.first;
+  clip.apply(t);
+  final got = arm.solve(_worlds(root), wrist, pole, turn);
+  arm.put(0, _worlds(root), got);
+  clip.apply(t);
+  final w = _worlds(root);
+  final hand = w[arm.hand.name]!;
+  final fore = hand.getTranslation() - w[arm.lower.name]!.getTranslation();
+  final down = hand.transformed3(Vector3(0, -1, 0)) - hand.getTranslation();
+  return (
+    got.$4,
+    math.acos(fore.normalized().dot(down.normalized()).clamp(-1.0, 1.0)),
+  );
+}
+
+/// How far [hand] is twisted round the fore arm from [fore] (radians;
+/// both the world turns an [_Arm.solve] gives: the fore arm runs along
+/// its frame's y).
+double _twist(Quaternion fore, Quaternion hand) {
+  final rel = fore.conjugated() * hand;
+  return 2 * math.atan2(rel.y.abs(), rel.w.abs());
+}
+
+/// How badly [hand] is twisted round the fore arm: past what a fore arm
+/// turns easily (45 degrees either way) in full, within it a little
+/// (radians).
+double _overTwist(Quaternion fore, Quaternion hand) {
+  final t = _twist(fore, hand);
+  return math.max(0, t - math.pi / 4) + 0.1 * t;
 }
 
 /// [v] turned by [q] (as the arm's solves turn: its matrix).
