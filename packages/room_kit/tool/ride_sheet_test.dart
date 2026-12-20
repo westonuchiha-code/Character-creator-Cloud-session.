@@ -106,10 +106,24 @@ void main() {
         final n = objectNode(t, state: s);
         final scene = flushScene()..root.add(n);
         final b = visibleBounds(n)!;
-        shoot(canvas, scene, flushCamera(b, 0.7, -0.45), k * 2.0 * cell,
-            i * cell.toDouble(), cell, cell);
-        shoot(canvas, scene, flushCamera(b, math.pi / 2, -0.12),
-            (k * 2 + 1) * cell.toDouble(), i * cell.toDouble(), cell, cell);
+        shoot(
+          canvas,
+          scene,
+          flushCamera(b, 0.7, -0.45),
+          k * 2.0 * cell,
+          i * cell.toDouble(),
+          cell,
+          cell,
+        );
+        shoot(
+          canvas,
+          scene,
+          flushCamera(b, math.pi / 2, -0.12),
+          (k * 2 + 1) * cell.toDouble(),
+          i * cell.toDouble(),
+          cell,
+          cell,
+        );
       }
     }
     await save(rec, 4 * cell, types.length * cell, '$name.png');

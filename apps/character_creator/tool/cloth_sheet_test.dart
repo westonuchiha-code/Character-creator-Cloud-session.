@@ -39,6 +39,11 @@ const _viewsArg = String.fromEnvironment('VIEWS');
 const _stage = String.fromEnvironment('STAGE') == '1';
 const _gpu = String.fromEnvironment('GPU') == '1';
 const _cell = int.fromEnvironment('CELL', defaultValue: 190);
+// ZOOM=1.6: closer in on the hips and legs, so the cloth is big enough to
+// judge.
+final _zoom = double.parse(
+  const String.fromEnvironment('ZOOM', defaultValue: '1'),
+);
 const _gap = 3, _head = 30, _label = 16;
 const _bg = 0xFF3A3F47;
 
@@ -95,8 +100,8 @@ Future<ui.Image> _shot(Node root, double h, Vector3 hips, double yaw) async {
   scene.root.add(
     Node(mesh: floor.build(), material: Surface(color: 0xFF51565E), layer: -1),
   );
-  final target = hips;
-  final span = math.max(h * 1.25, _tall * 1.2);
+  final span = math.max(h * 1.25, _tall * 1.2) / _zoom;
+  final target = hips - Vector3(0, _tall * 0.25 * (1 - 1 / _zoom), 0);
   const fov = 26.0;
   final cam = Camera(yaw: yaw, pitch: -0.12, fov: fov);
   cam.position =

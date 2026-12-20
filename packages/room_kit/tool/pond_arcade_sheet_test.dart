@@ -36,15 +36,29 @@ void main() {
   const check = bool.fromEnvironment('CHECK', defaultValue: true);
   final r = Renderer();
 
-  void shoot(ui.Canvas canvas, Scene scene, Camera cam, double x, double y,
-      int w, int h) {
+  void shoot(
+    ui.Canvas canvas,
+    Scene scene,
+    Camera cam,
+    double x,
+    double y,
+    int w,
+    int h,
+  ) {
     canvas.save();
     canvas.translate(x, y);
     canvas.clipRect(ui.Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()));
-    canvas.drawRect(ui.Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()),
-        ui.Paint()..color = const ui.Color(0xFF8C8C96));
-    r.paint(canvas, ui.Size(w.toDouble(), h.toDouble()), scene, cam,
-        const RenderOptions(fog: false, wobble: false));
+    canvas.drawRect(
+      ui.Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()),
+      ui.Paint()..color = const ui.Color(0xFF8C8C96),
+    );
+    r.paint(
+      canvas,
+      ui.Size(w.toDouble(), h.toDouble()),
+      scene,
+      cam,
+      const RenderOptions(fog: false, wobble: false),
+    );
     canvas.restore();
   }
 
@@ -73,7 +87,8 @@ void main() {
       if (check) {
         void run(String name, Node n) {
           final res = checkSubject(
-              FlushSubject(name, flushScene()..root.add(n), n));
+            FlushSubject(name, flushScene()..root.add(n), n),
+          );
           report.writeln('$res');
           // ignore: avoid_print
           print('$res');
@@ -89,8 +104,7 @@ void main() {
           if (m.angle == 0 || m.rpm != 0 || m.bob != 0 || m.rock != 0) continue;
           for (final a in [m.angle, -m.angle]) {
             final n = objectNode(t, state: {'on': true});
-            _find(n, 'x_${e.key}')!.rotation =
-                Quaternion.axisAngle(m.axis!, a);
+            _find(n, 'x_${e.key}')!.rotation = Quaternion.axisAngle(m.axis!, a);
             run('obj:${t.id} ${e.key} $a', n);
           }
         }
@@ -103,10 +117,24 @@ void main() {
         final yaw = t.id.startsWith('ac') && !t.id.startsWith('acUpright')
             ? 2.4
             : 0.7;
-        shoot(canvas, scene, flushCamera(b, yaw, -0.40), j * 2.0 * cell,
-            i * cell.toDouble(), cell, cell);
-        shoot(canvas, scene, flushCamera(b, math.pi / 2, -0.12),
-            (j * 2 + 1) * cell.toDouble(), i * cell.toDouble(), cell, cell);
+        shoot(
+          canvas,
+          scene,
+          flushCamera(b, yaw, -0.40),
+          j * 2.0 * cell,
+          i * cell.toDouble(),
+          cell,
+          cell,
+        );
+        shoot(
+          canvas,
+          scene,
+          flushCamera(b, math.pi / 2, -0.12),
+          (j * 2 + 1) * cell.toDouble(),
+          i * cell.toDouble(),
+          cell,
+          cell,
+        );
       }
     }
     final top = types.length * cell.toDouble();

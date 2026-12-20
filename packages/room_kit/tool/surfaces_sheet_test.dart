@@ -175,7 +175,10 @@ void main() {
       for (var y = 0; y < n; y++) {
         for (var x = 0; x < n; x++) {
           paint.color = ui.Color(px[y * n + x]);
-          canvas.drawRect(ui.Rect.fromLTWH(ox + x * k, oy + y * k, k + 0.3, k + 0.3), paint);
+          canvas.drawRect(
+            ui.Rect.fromLTWH(ox + x * k, oy + y * k, k + 0.3, k + 0.3),
+            paint,
+          );
         }
       }
       if (i < packFinishes.length) {
@@ -267,7 +270,14 @@ void main() {
       ];
       for (final (i, cam) in views.indexed) {
         v.cutaway(cam.forward);
-        shoot(canvas, scene, cam, (i % 2) * cell + 0.0, y + (i ~/ 2) * cell, cell);
+        shoot(
+          canvas,
+          scene,
+          cam,
+          (i % 2) * cell + 0.0,
+          y + (i ~/ 2) * cell,
+          cell,
+        );
       }
       // Inside, looking up at the ceiling and the far corner.
       final inside = Camera(yaw: 0.75, pitch: 0.3, fov: 62, near: 0.05);
