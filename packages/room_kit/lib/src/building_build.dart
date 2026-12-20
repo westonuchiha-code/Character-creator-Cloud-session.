@@ -373,13 +373,23 @@ _BMesh _groundSlab(RoomDesign d, AreaBuilding b, double base) {
 
   const y = -0.02;
   final up = Vector3(0, 1, 0);
-  // A skirt between the floor and the land along one edge.
-  void skirt(double ax, double az, double bx, double bz) {
-    final ha = land(ax, az) - base, hb = land(bx, bz) - base;
-    if ((ha - y).abs() < 0.05 && (hb - y).abs() < 0.05) return;
+  // A skirt between the floor and the land along one edge of a shape
+  // round ([cx], [cz]): down (or up) to the land just outside it, past
+  // where the land is cut away (a terraced neighbour's floor there: the
+  // step between them).
+  void skirt(double ax, double az, double bx, double bz, double cx, double cz) {
     final ex = bx - ax, ez = bz - az;
     final len = math.sqrt(ex * ex + ez * ez);
     if (len < 1e-4) return;
+    var nx = ez / len, nz = -ex / len;
+    if (nx * ((ax + bx) / 2 - cx) + nz * ((az + bz) / 2 - cz) < 0) {
+      nx = -nx;
+      nz = -nz;
+    }
+    const past = 0.15;
+    final ha = land(ax + nx * past, az + nz * past) - base;
+    final hb = land(bx + nx * past, bz + nz * past) - base;
+    if ((ha - y).abs() < 0.05 && (hb - y).abs() < 0.05) return;
     final pts = [
       Vector3(ax, y, az),
       Vector3(bx, y, bz),
@@ -395,10 +405,15 @@ _BMesh _groundSlab(RoomDesign d, AreaBuilding b, double base) {
   // A flat shape (convex, its corners in order), with its skirt.
   void shape(List<(double, double)> pts) {
     out.face([for (final (x, z) in pts) Vector3(x, y, z)], up);
+    var cx = 0.0, cz = 0.0;
+    for (final (x, z) in pts) {
+      cx += x / pts.length;
+      cz += z / pts.length;
+    }
     for (var k = 0; k < pts.length; k++) {
       final (ax, az) = pts[k];
       final (bx, bz) = pts[(k + 1) % pts.length];
-      skirt(ax, az, bx, bz);
+      skirt(ax, az, bx, bz, cx, cz);
     }
   }
 
@@ -507,9 +522,8 @@ int _seedOf(String s) {
 /// front of its middle: the pavement, and a deck's height over it) and
 /// the lowest ground under it.
 (double, double) buildingBase(RoomDesign d, AreaBuilding b) {
-  final p = BuildingPlan(b);
-  final (fx, _, fz) = buildingToRoom(d, b, 0, 0, 0, p.dz / 2 + 0.4);
-  final base = groundHeight(d, fx, fz);
+  final floor = buildingFloorBefore(d, b);
+  final base = floor - BuildingPlan(b).lift;
   final (x0, z0, x1, z1) = buildingRect(d, b);
   var low = base;
   for (var x = x0; x <= x1 + 1e-6; x += 0.5) {
@@ -517,7 +531,7 @@ int _seedOf(String s) {
       low = math.min(low, groundHeight(d, x, z));
     }
   }
-  return (base + p.lift, low);
+  return (floor, low);
 }
 
 /// One piece [b] of a building as a part (`building_<id>`), and its
@@ -1108,6 +1122,15 @@ int _seedOf(String s) {
       centre: V(x, y, z),
       pick: (_, _) => m,
     );
+    // (Its underside, where it overhangs: seen from below, on a slope.)
+    m.face([
+      for (var k = 0; k < 12; k++)
+        V(
+          x + math.cos(k / 12 * math.pi * 2) * r,
+          y,
+          z + math.sin(k / 12 * math.pi * 2) * r,
+        ),
+    ], V(0, -1, 0));
     return y + h;
   }
 
@@ -2408,6 +2431,7 @@ int _seedOf(String s) {
       g + 0.3,
       gateTop,
       hd + 0.05,
+      under: true,
     );
     // (The gate's posts.)
     for (final x in [-g - 0.25, g + 0.25]) {

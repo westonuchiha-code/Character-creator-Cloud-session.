@@ -6,7 +6,8 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:engine3d/engine3d.dart' show Node, Vector3, loadGltf;
+import 'package:engine3d/engine3d.dart'
+    show Node, Quaternion, Vector3, loadGltf;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
 
@@ -324,13 +325,200 @@ void main() {
     }
   });
 
+  test('on a steep slope every type stands level: its pad, doors, land', () {
+    // (1 in 3 down to the front, 1 in 10 across.)
+    final (nx, nz) = RoomTerrain.pointsFor(_area.width, _area.depth);
+    final h = Float32List(nx * nz);
+    for (var j = 0; j < nz; j++) {
+      for (var i = 0; i < nx; i++) {
+        h[j * nx + i] = 40 - j * 0.33 + i * 0.1;
+      }
+    }
+    final area = d.copyWith(
+      terrain: () => RoomTerrain(nx: nx, nz: nz, heights: h),
+    );
+    final m = buildRoomModel(area);
+    final pads = buildingPadsOf(area);
+    // Every triangle drawn, in the area's space.
+    final tris = <List<double>>[];
+    void walk(RoomPart p, Vector3 at, Quaternion turn) {
+      final pos = at + turn.rotated(p.position.clone());
+      final rot = turn * p.rotation;
+      final mesh = p.mesh;
+      if (mesh != null) {
+        final v = mesh.positions, ix = mesh.indices;
+        for (var k = 0; k < ix.length; k += 3) {
+          final t = <double>[];
+          for (var c = 0; c < 3; c++) {
+            final w =
+                rot.rotated(
+                  Vector3(
+                    v[ix[k + c] * 3],
+                    v[ix[k + c] * 3 + 1],
+                    v[ix[k + c] * 3 + 2],
+                  ),
+                ) +
+                pos;
+            t.addAll([w.x, w.y, w.z]);
+          }
+          tris.add(t);
+        }
+      }
+      for (final c in p.children) {
+        walk(c, pos, rot);
+      }
+    }
+
+    walk(m.root, Vector3.zero(), Quaternion.identity());
+    final land = [
+      for (final p in m.root.all)
+        if ((p.name == 'floor' || p.name.startsWith('terrain')) &&
+            p.mesh != null)
+          p,
+    ];
+    expect(land, isNotEmpty);
+    for (final b in area.buildings) {
+      final (rx0, rz0, rx1, rz1) = buildingRect(area, b);
+      for (final pc in buildingPieces(b)) {
+        if (pc.onTop) continue;
+        final p = BuildingPlan(pc.body);
+        final base = (_node(m, 'building_${pc.body.id}').extras['base']! as num)
+            .toDouble();
+        // Its doors meet the ground (a deck's: at the foot of the deck).
+        for (final o in buildingDoors(pc.body)) {
+          if (o.floor != 0) continue;
+          final out = p.deck ? p.dz / 2 + 0.5 : o.z + 0.5;
+          final (x, _, z) = buildingToRoom(area, pc.body, base, o.x, 0, out);
+          expect(
+            groundHeight(area, x, z),
+            closeTo(base - p.lift, 0.06),
+            reason: '${pc.body.id} ${o.key}',
+          );
+        }
+      }
+      // The land round it: level on its pad, the pad's own height.
+      for (final pad in pads.where(
+        (p) => buildingPieces(b).any((pc) => pc.body.id == p.body.id),
+      )) {
+        final (x0, z0, x1, z1) = buildingRect(area, pad.body);
+        for (var x = x0 - 1; x <= x1 + 1; x += 0.25) {
+          for (var z = z0 - 1; z <= z1 + 1; z += 0.25) {
+            final o = -buildingInside(area, pad.body, x, z);
+            if (o < 0.3 || o > 0.8) continue;
+            // (Not where another pad is near too: the land blends between
+            // them there, a terraced row's steps.)
+            if (pads.any(
+              (q) =>
+                  q != pad &&
+                  (q.floor - pad.floor).abs() > 0.01 &&
+                  -buildingInside(area, q.body, x, z) < 2.5,
+            )) {
+              continue;
+            }
+            final g = groundHeight(area, x, z);
+            if (pad.cutOnly) {
+              expect(g, lessThanOrEqualTo(pad.floor + 0.06), reason: b.id);
+            } else {
+              expect(g, closeTo(pad.floor, 0.06), reason: '${b.id} ($x, $z)');
+            }
+          }
+        }
+      }
+      // The land drawn there is the land graded (no step or gap at its
+      // edge), and nothing round it is open to the sky.
+      for (final part in land) {
+        final v = part.mesh!.positions;
+        for (var i = 0; i < v.length; i += 3) {
+          final x = v[i], z = v[i + 2];
+          if (x < rx0 - 2 || x > rx1 + 2 || z < rz0 - 2 || z > rz1 + 2) {
+            continue;
+          }
+          // (Not the land's own edge, its sides.)
+          if (x.abs() > area.widthM / 2 - 0.01 ||
+              z.abs() > area.depthM / 2 - 0.01) {
+            continue;
+          }
+          // (At the terrain's own points: in between, where a building's
+          // ground begins, it is cut from the triangle there.)
+          double off(double c) =>
+              (c -
+                      (c / RoomTerrain.spacing).roundToDouble() *
+                          RoomTerrain.spacing)
+                  .abs();
+          final onGrid =
+              off(x + area.widthM / 2) < 1e-3 &&
+              off(z + area.depthM / 2) < 1e-3;
+          if (!onGrid) continue;
+          expect(
+            v[i + 1],
+            closeTo(groundHeight(area, x, z), 0.02),
+            reason: '${b.id} land at ($x, $z)',
+          );
+        }
+      }
+      final near = [
+        for (final t in tris)
+          if ([t[0], t[3], t[6]].reduce(math.max) > rx0 - 2 &&
+              [t[0], t[3], t[6]].reduce(math.min) < rx1 + 2 &&
+              [t[2], t[5], t[8]].reduce(math.max) > rz0 - 2 &&
+              [t[2], t[5], t[8]].reduce(math.min) < rz1 + 2)
+            t,
+      ];
+      bool covered(double x, double z) {
+        for (final t in near) {
+          double side(int a, int c) =>
+              (t[c * 3] - t[a * 3]) * (z - t[a * 3 + 2]) -
+              (t[c * 3 + 2] - t[a * 3 + 2]) * (x - t[a * 3]);
+          final s0 = side(0, 1), s1 = side(1, 2), s2 = side(2, 0);
+          if ((s0 >= -1e-9 && s1 >= -1e-9 && s2 >= -1e-9) ||
+              (s0 <= 1e-9 && s1 <= 1e-9 && s2 <= 1e-9)) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      final hw = area.widthM / 2 - 0.05, hd = area.depthM / 2 - 0.05;
+      for (var x = math.max(-hw, rx0 - 1.5); x <= rx1 + 1.5; x += 0.15) {
+        for (var z = math.max(-hd, rz0 - 1.5); z <= rz1 + 1.5; z += 0.15) {
+          if (x > hw || z > hd) continue;
+          expect(covered(x, z), isTrue, reason: '${b.id} hole at ($x, $z)');
+        }
+      }
+    }
+    // A terraced row: each house's ground reaches down to the next one's
+    // floor (the step between them closed, with the houses hidden).
+    for (final b in area.buildings.where((b) => b.units > 1)) {
+      final floors = [
+        for (final pc in buildingPieces(b))
+          _node(m, 'building_${pc.body.id}').position.y,
+      ];
+      final pieces = buildingPieces(b);
+      for (var k = 0; k < pieces.length; k++) {
+        final id = pieces[k].body.id;
+        final g = _node(m, '${id}_ground');
+        final low = [
+          for (var i = 1; i < g.mesh!.positions.length; i += 3)
+            g.mesh!.positions[i],
+        ].reduce(math.min);
+        final next = [
+          if (k > 0) floors[k - 1],
+          if (k + 1 < floors.length) floors[k + 1],
+        ].reduce(math.min);
+        if (next < floors[k]) {
+          expect(floors[k] + low, lessThan(next + 0.05), reason: id);
+        }
+      }
+    }
+  });
+
   test('in the .glb: every type, its pieces, doors and slots', () async {
     final glb = exportRoomGlb(d);
     final j = glbJson(glb);
     expect(RoomDesign.fromJson((j['extras']! as Map)['design']), d);
     final nodes = {for (final n in j['nodes']! as List) (n as Map)['name']: n};
     for (final b in d.buildings) {
-      final root = nodes['building_${b.id}']! as Map;
+      final root = nodes['building_${b.id}']!;
       final extras = root['extras'] as Map;
       expect(AreaBuilding.fromJson(extras['building']), b);
       expect([

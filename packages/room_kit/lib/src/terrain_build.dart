@@ -66,11 +66,13 @@ List<RoomPart> _terrainParts(
 
   // Each point: where it is, its normal, its shade.
   // (The land as graded: cut and filled under streets and paved paths.)
-  // (And levelled where painted in a ground that may not bend.)
+  // (And levelled where painted in a ground that may not bend, and
+  // under buildings: their pads.)
   final graded =
       d.streets.isNotEmpty ||
       d.paths.isNotEmpty ||
-      levelledPatches(d).isNotEmpty;
+      levelledPatches(d).isNotEmpty ||
+      buildingPadsOf(d).isNotEmpty;
   double h(int i, int j) => graded
       ? soilAtGrid(
           d,
@@ -530,7 +532,10 @@ class _TerrainMesh {
 
   /// Triangle ([a], [b], [c]) where [hide] is not over 0: whole, none,
   /// or the part of it kept (its corners' heights, normals, pictures and
-  /// shades in between theirs).
+  /// shades in between theirs). Where [hide] changes inside it, it is
+  /// cut in quarters (twice: to a quarter of a square) before clipping,
+  /// so a wall thinner than a square, or the notch where a wall meets
+  /// its tower, is followed rather than cut straight across.
   void _cut(int a, int b, int c, double Function(double x, double z) hide) {
     double x(int v) => _p[v * 3];
     double z(int v) => _p[v * 3 + 2];
@@ -539,41 +544,74 @@ class _TerrainMesh {
       _tri(a, b, c);
       return;
     }
-    final kept = _clipTo([(x(a), z(a)), (x(b), z(b)), (x(c), z(c))], hide);
+    final kept = <List<(double, double)>>[];
+    void split(
+      (double, double) p0,
+      (double, double) p1,
+      (double, double) p2,
+      int depth,
+    ) {
+      (double, double) mid((double, double) p, (double, double) q) =>
+          ((p.$1 + q.$1) / 2, (p.$2 + q.$2) / 2);
+      final m01 = mid(p0, p1), m12 = mid(p1, p2), m20 = mid(p2, p0);
+      final pts = [p0, p1, p2, m01, m12, m20];
+      var shown = 0;
+      for (final (px, pz) in pts) {
+        if (hide(px, pz) <= 0) shown++;
+      }
+      if (shown == 0) return;
+      if (shown == pts.length) {
+        kept.add([p0, p1, p2]);
+        return;
+      }
+      if (depth == 0) {
+        final k = _clipTo([p0, p1, p2], hide);
+        if (k.isNotEmpty) kept.add(k);
+        return;
+      }
+      split(p0, m01, m20, depth - 1);
+      split(m01, p1, m12, depth - 1);
+      split(m20, m12, p2, depth - 1);
+      split(m01, m12, m20, depth - 1);
+    }
+
+    split((x(a), z(a)), (x(b), z(b)), (x(c), z(c)), 2);
     if (kept.isEmpty) return;
     // (Each new corner from its place in the triangle.)
     final x0 = x(a), z0 = z(a);
     final e1x = x(b) - x0, e1z = z(b) - z0, e2x = x(c) - x0, e2z = z(c) - z0;
     final det = e1x * e2z - e2x * e1z;
     if (det.abs() < 1e-12) return;
-    final ix = <int>[];
-    for (final (px, pz) in kept) {
-      final u = ((px - x0) * e2z - e2x * (pz - z0)) / det;
-      final v = (e1x * (pz - z0) - (px - x0) * e1z) / det;
-      final wa = 1 - u - v;
-      double mix(List<double> l, int k, int n) =>
-          l[a * n + k] * wa + l[b * n + k] * u + l[c * n + k] * v;
-      int shade(int s) =>
-          ((_c[a] >> s & 255) * wa +
-                  (_c[b] >> s & 255) * u +
-                  (_c[c] >> s & 255) * v)
-              .round()
-              .clamp(0, 255);
-      _vert(
-        px,
-        mix(_p, 1, 3),
-        pz,
-        mix(_nm, 0, 3),
-        mix(_nm, 1, 3),
-        mix(_nm, 2, 3),
-        mix(_uv, 0, 2),
-        mix(_uv, 1, 2),
-        0xFF000000 | shade(16) << 16 | shade(8) << 8 | shade(0),
-      );
-      ix.add(_n - 1);
-    }
-    for (var k = 1; k + 1 < ix.length; k++) {
-      _tri(ix[0], ix[k], ix[k + 1]);
+    for (final poly in kept) {
+      final ix = <int>[];
+      for (final (px, pz) in poly) {
+        final u = ((px - x0) * e2z - e2x * (pz - z0)) / det;
+        final v = (e1x * (pz - z0) - (px - x0) * e1z) / det;
+        final wa = 1 - u - v;
+        double mix(List<double> l, int k, int n) =>
+            l[a * n + k] * wa + l[b * n + k] * u + l[c * n + k] * v;
+        int shade(int s) =>
+            ((_c[a] >> s & 255) * wa +
+                    (_c[b] >> s & 255) * u +
+                    (_c[c] >> s & 255) * v)
+                .round()
+                .clamp(0, 255);
+        _vert(
+          px,
+          mix(_p, 1, 3),
+          pz,
+          mix(_nm, 0, 3),
+          mix(_nm, 1, 3),
+          mix(_nm, 2, 3),
+          mix(_uv, 0, 2),
+          mix(_uv, 1, 2),
+          0xFF000000 | shade(16) << 16 | shade(8) << 8 | shade(0),
+        );
+        ix.add(_n - 1);
+      }
+      for (var k = 1; k + 1 < ix.length; k++) {
+        _tri(ix[0], ix[k], ix[k + 1]);
+      }
     }
   }
 

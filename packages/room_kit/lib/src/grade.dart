@@ -428,11 +428,12 @@ final _grades = Expando<GradeNet>();
 /// [d]'s straight-graded lines (made once per design).
 GradeNet gradeNetOf(RoomDesign d) => _grades[d] ??= GradeNet.of(d);
 
-/// The land at grid point ([gx], [gz]) as graded: under a street or a
-/// path that may not bend, the line's own height; beside it, easing back
-/// to [naturalSoilAtGrid] over a bank as wide as it is high (at least a
-/// metre); the land's own elsewhere.
-double soilAtGrid(RoomDesign d, double gx, double gz) {
+/// The land at grid point ([gx], [gz]) graded for streets and paths
+/// (buildings left out): under a street or a path that may not bend, the
+/// line's own height; beside it, easing back to [naturalSoilAtGrid] over
+/// a bank as wide as it is high (at least a metre); the land's own
+/// elsewhere.
+double streetSoilAtGrid(RoomDesign d, double gx, double gz) {
   final soil = levelledSoilAtGrid(d, gx, gz);
   if (!d.outdoor || (d.streets.isEmpty && d.paths.isEmpty)) return soil;
   final g = gradeNetOf(d);
@@ -448,6 +449,126 @@ double soilAtGrid(RoomDesign d, double gx, double gz) {
   final t = o / bank;
   final w = 1 - t * t * (3 - 2 * t);
   return soil + (h - soil) * w;
+}
+
+/// The land at grid point ([gx], [gz]) as graded: for streets and paths
+/// ([streetSoilAtGrid]), then for buildings: each building on the land
+/// stands on a level pad at its ground floor's height, reaching
+/// [buildingApron] past its walls (so every door meets level ground),
+/// the land cut down to it uphill and filled up to it downhill, easing
+/// back to the land's own shape over a bank as wide as the cut or fill
+/// is high (at least a metre), as streets do; where pads meet (a
+/// terraced row's houses) the land blends from one to the next. Streets
+/// and paths keep their own grade.
+double soilAtGrid(RoomDesign d, double gx, double gz) {
+  final soil = streetSoilAtGrid(d, gx, gz);
+  if (!d.outdoor || d.buildings.isEmpty) return soil;
+  final pads = buildingPadsOf(d);
+  if (pads.isEmpty) return soil;
+  final x = gx * RoomDesign.cell - d.widthM / 2;
+  final z = gz * RoomDesign.cell - d.depthM / 2;
+  // (Each pad near: its height (a walled compound's only where it cuts),
+  // how strongly it holds the land here (all of it on its apron, easing
+  // off over its bank), and how near it is: the land takes the nearest
+  // pads' height, blended where two meet (a terraced row's steps), so it
+  // never jumps.)
+  var hold = 0.0, sum = 0.0, weight = 0.0;
+  for (final p in pads) {
+    if (x < p.x0 || x > p.x1 || z < p.z0 || z > p.z1) continue;
+    final e = -buildingInside(d, p.body, x, z);
+    final h = p.cutOnly ? math.min(p.floor, soil) : p.floor;
+    final o = e - buildingApron;
+    final bank = ((h - soil).abs() * 1.6 + 0.6).clamp(1.0, 10.0);
+    if (o >= bank) continue;
+    final t = (o / bank).clamp(0.0, 1.0);
+    final w = 1 - t * t * (3 - 2 * t);
+    final near = 1 / math.pow(math.max(e, 0) + 0.05, 6);
+    hold = math.max(hold, w);
+    sum += w * near * h;
+    weight += w * near;
+  }
+  if (weight <= 0) return soil;
+  // (On a street or a graded path: theirs.)
+  if (d.streets.isNotEmpty || d.paths.isNotEmpty) {
+    final g = gradeNetOf(d);
+    if (!g.isEmpty && g.outside(x, z) - gradeShoulder <= 0) return soil;
+  }
+  return soil + (sum / weight - soil) * hold;
+}
+
+/// How far past a building's walls its level pad reaches (metres).
+const buildingApron = 1.0;
+
+/// A building piece's level pad: the piece, its ground floor's height
+/// ([floor]: the land is levelled to it) and the box it reaches over
+/// with its bank (room space metres).
+class BuildingPad {
+  BuildingPad(
+    this.body,
+    this.floor,
+    this.x0,
+    this.z0,
+    this.x1,
+    this.z1, {
+    this.cutOnly = false,
+  });
+  final AreaBuilding body;
+  final double floor, x0, z0, x1, z1;
+
+  /// Only cut down to [floor] where the land is higher, never filled up
+  /// (a walled compound's wall ring: it stands on a footing below).
+  final bool cutOnly;
+}
+
+final _pads = Expando<List<BuildingPad>>();
+
+/// [d]'s buildings' pads: one for each piece standing on the land (a
+/// terraced house its own, a side or back wing at the main body's
+/// floor; a roof wing none). A walled compound's is its wall ring, cut
+/// only: where the land is higher it is dug down to the gate's level,
+/// where lower the wall stands on its footing, and its yard keeps the
+/// land's shape.
+List<BuildingPad> buildingPadsOf(RoomDesign d) => _pads[d] ??= [
+  for (final b in d.buildings)
+    for (final pc in buildingPieces(b))
+      if (!pc.onTop)
+        () {
+          // (At its ground: under a deck, not up on it.)
+          final owner = pc.joined ? buildingPieces(b).first.body : pc.body;
+          final floor =
+              buildingFloorBefore(d, owner) - BuildingPlan(owner).lift;
+          final (x0, z0, x1, z1) = buildingRect(d, pc.body);
+          const reach = buildingApron + 10.5;
+          return BuildingPad(
+            pc.body,
+            floor,
+            x0 - reach,
+            z0 - reach,
+            x1 + reach,
+            z1 + reach,
+            cutOnly: pc.body.form == BuildingForm.walled,
+          );
+        }(),
+];
+
+/// The ground's height at room-space ([x], [z]) before buildings level
+/// it: the land graded for streets and paths, levels and ramps, and a
+/// pavement's kerb.
+double groundBeforeBuildings(RoomDesign d, double x, double z) {
+  final gx = (x + d.widthM / 2) / RoomDesign.cell;
+  final gz = (z + d.depthM / 2) / RoomDesign.cell;
+  var h = streetSoilAtGrid(d, gx, gz);
+  if (d.landforms.isNotEmpty) h = math.max(h, landformHeight(d, x, z));
+  return h + streetRaise(d, x, z);
+}
+
+/// The height of [b]'s ground floor: the ground (before buildings level
+/// it) just in front of its middle, where its door is (the pavement),
+/// and a deck's height over it.
+double buildingFloorBefore(RoomDesign d, AreaBuilding b) {
+  final p = BuildingPlan(b);
+  final (fx, _, fz) = buildingToRoom(d, b, 0, 0, 0, p.dz / 2 + 0.4);
+  return groundBeforeBuildings(d, fx, fz) + p.lift;
 }
 
 /// One patch of terrain painted in grounds that may not bend: its

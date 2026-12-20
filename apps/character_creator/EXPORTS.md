@@ -2084,9 +2084,18 @@ levels and ramps) with their fronts to the pavement. Each one:
 | `rooms` | `{door key: room name}`: the room each door leads to |
 
 A building stands at the ground's height just in front of its middle
-(the pavement); a plinth runs down to the lowest ground under it. The
-land under it is cut away (without a depth buffer it would show through);
-see `<id>_ground` below for what covers the cut.
+(the pavement); a plinth runs down to the lowest ground under it. On
+sloping land the terrain in the .glb is already graded for it: each
+piece on the land (a terraced house its own, a side or back wing at the
+main body's floor) stands on a level pad at its ground floor's height
+(under a deck, the deck's foot), reaching 1 m past its walls, the land
+cut down to it and filled up to it, easing back to the land's own shape
+over a bank as wide as the cut or fill is high (1-10 m); where pads meet
+the land blends between them. A walled compound's wall ring is only cut,
+never filled, and its yard keeps the land's shape. The room's ground
+height (walking, placing) follows the same grading, so doors meet the
+ground. The land under it is cut away (without a depth buffer it would
+show through); see `<id>_ground` below for what covers the cut.
 
 Door keys: `door` (a house, lobby, shop or stall door), `garage`, `gate`
 (a compound) and `flat_<floor><nn>` (each walkway flat: `flat_201` is the first on the second floor). A wing's
@@ -2106,7 +2115,7 @@ Parts of a piece (`<pid>` its id):
 | `<pid>_sign` | the sign board: a picture slot, `extras`: `picture: sign`, `size` [w, h] m |
 | `<pid>_screen` / `<pid>_screen_lit` | the big screen by day (material `building:screen`) and glowing (material `glow`): `picture: screen`, `size`, `state: lit`, `litWhen` |
 | `<pid>_door_<key>` | an empty node at each door, on the threshold; `extras`: `door` (the key, with its prefix), `floor`, `width`, `room` (if linked) |
-| `<pid>_ground` | the ground under it: a floor 2 cm under its ground floor over exactly the footprint where the land is cut away, and a skirt from its edge to the land; `extras`: `ground: true`. **A game that hides, swaps or culls a building (LOD, a toggle) keeps this node shown**, or the cut land shows the sky |
+| `<pid>_ground` | the ground under it: a floor 2 cm under its ground floor over exactly the footprint where the land is cut away, and a skirt from its edge to the land just outside it (a terraced house's: down to the next house's floor, the step); `extras`: `ground: true`. **A game that hides, swaps or culls a building (LOD, a toggle) keeps this node shown**, or the cut land shows the sky |
 
 `building_<id>`'s `extras`: `building` (the building's JSON as above),
 `rect` ([x0, z0, x1, z1] metres, room space: all its pieces),
@@ -2118,7 +2127,9 @@ by `packages/room_kit/test/buildings_test.dart` and
 `buildings_range_test.dart` (every type saved, built and in the .glb;
 wings at each side and on the roof for every facing; terraced rows
 stepping down a slope; compounds; screens; the dark scatter; styles;
-every building's cut land covered by its own ground), and
+every building's cut land covered by its own ground; every type on a
+steep slope: level pad, doors meeting the ground, the terrain graded to
+match, nothing open to the sky, a terraced row's steps closed), and
 `apps/character_creator/test/room_buildings_test.dart` (a door linked to a
 room on the Buildings page carries `room` in the .glb).
 

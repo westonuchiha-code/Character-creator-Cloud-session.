@@ -1186,11 +1186,22 @@ outdoors first.
 - **Remove building**.
 
 Buildings stand on whatever ground is under them (land, streets, levels
-and ramps), their ground floor at the pavement in front, a plinth down to
-the lowest ground. The land under a building is cut away, and each
-building carries its own ground floor over exactly that cut, so if a game
-hides or swaps a building, the ground is still there. Everything is in
-the exported room .glb (see EXPORTS.md, Buildings).
+and ramps), their ground floor at the ground just in front of the door.
+On a hill a building stays level and the land is graded for it, the way
+paving is: it stands on a level pad that reaches a metre past its walls
+(so every door meets level ground), the hillside dug down to it uphill
+and built up to it downhill, then easing back into the hill over a bank
+as wide as the cut or fill is high. Each house of a terraced row gets
+its own pad, so the row steps down the slope, the land blending from one
+step to the next. A walled compound is only dug in where the hill is
+higher than its gate (its wall stands on a stone footing where the land
+falls away), and its yard keeps the hill's shape. Streets and paths keep
+their own grade. The land under a building is cut away, and each
+building carries its own ground floor over exactly that cut, with a
+skirt down to the land beside it (between a terraced row's houses: the
+step), so if a game hides or swaps a building, the ground is still
+there. Everything is in the exported room .glb (see EXPORTS.md,
+Buildings).
 
 ### Place
 

@@ -700,7 +700,11 @@ RoomDesign repairRoom(RoomDesign d) {
         ? [for (final s in d.streets.take(maxStreets)) s.fitted]
         : const [],
     buildings: d.outdoor
-        ? [for (final b in d.buildings.take(maxBuildings)) b.fittedTo(d)]
+        ? [
+            // (Kept on the land as it is after the size is repaired.)
+            for (final b in d.buildings.take(maxBuildings))
+              b.fittedTo(d.copyWith(width: w, depth: dp)),
+          ]
         : const [],
     // (Levels and ramps stand on a terrain.)
     landforms: d.outdoor && d.terrain != null

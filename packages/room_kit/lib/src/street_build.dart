@@ -30,8 +30,25 @@ List<_Pt> _clipTo(
     final a = poly[i], b = poly[j];
     if (v[i] <= 0) out.add(a);
     if ((v[i] <= 0) != (v[j] <= 0)) {
-      final t = v[i] / (v[i] - v[j]);
-      final q = (a.$1 + (b.$1 - a.$1) * t, a.$2 + (b.$2 - a.$2) * t);
+      // (Where it crosses: straight between the two for a straight edge,
+      // narrowed down to the true crossing for a curved one.)
+      _Pt at(double t) => (a.$1 + (b.$1 - a.$1) * t, a.$2 + (b.$2 - a.$2) * t);
+      var t = v[i] / (v[i] - v[j]);
+      var fq = f(at(t).$1, at(t).$2);
+      if (fq.abs() > 1e-4) {
+        var lo = 0.0, hi = 1.0;
+        final inLo = v[i] <= 0;
+        for (var k = 0; k < 14 && fq.abs() > 1e-4; k++) {
+          if ((fq <= 0) == inLo) {
+            lo = t;
+          } else {
+            hi = t;
+          }
+          t = (lo + hi) / 2;
+          fq = f(at(t).$1, at(t).$2);
+        }
+      }
+      final q = at(t);
       out.add(q);
       crossed.add((q, v[i] <= 0));
     }
