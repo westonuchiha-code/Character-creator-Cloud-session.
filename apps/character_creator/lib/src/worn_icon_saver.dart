@@ -25,7 +25,7 @@ Future<List<(String, String, Uint8List)>> wornIconsOf(
   Future<Map<String, Uint8List>> Function(EquipSetJob job) make =
       equipSetInBackground,
 }) async {
-  final files = await make((d.toJson(), const [], null, look.index));
+  final files = await make((d.toJson(), const [], null, look.index, null));
   final index = jsonDecode(utf8.decode(files[equipSetFile]!)) as Map;
   return [
     for (final item in (index['items']! as List).cast<Map>())

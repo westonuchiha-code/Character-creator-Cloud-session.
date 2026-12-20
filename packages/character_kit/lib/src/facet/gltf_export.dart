@@ -7,6 +7,8 @@
 //
 // Nothing here changes how a character looks or moves; it only writes it.
 import 'dart:convert';
+import 'dart:io' show Platform;
+import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -26,7 +28,7 @@ import 'design.dart';
 import 'emotion.dart';
 import 'equip_pieces.dart';
 import 'export_size.dart';
-import 'face.dart' show faceStateOf;
+import 'face.dart' show faceStateOf, paintFaceState;
 import 'face_sets.dart';
 import 'glb_design.dart' show clipsSidecarSuffix, glbClipsSidecarBytes;
 import 'hair.dart' show HairFit;
@@ -158,6 +160,7 @@ Uint8List exportFacetGlb(
   bool swayBones = true,
   bool faces = true,
   FaceSets faceSets = FaceSets.standard,
+  FacePngs? facePngs,
   bool bareZones = false,
   Map<String, Float32List> hairVariants = const {},
   bool hands = true,
@@ -169,6 +172,7 @@ Uint8List exportFacetGlb(
   swayBones: swayBones,
   faces: faces,
   faceSets: faceSets,
+  facePngs: facePngs,
   bareZones: bareZones,
   hairVariants: hairVariants,
   hands: hands,
@@ -189,6 +193,10 @@ Uint8List exportFacetGlb(
 /// its own on each side, the model's own shown, the others hidden
 /// (`hand_export.dart`), listed in `extras.hands`.
 ///
+/// [facePngs]: the face pictures' PNGs made ahead ([paintFacePngs], on
+/// several isolates); used when they were made for this model's spec,
+/// look and [faceSets], the same bytes as painting them here.
+///
 /// Like [exportFacetGlb], also giving the JSON.
 FacetGlbInfo exportFacetGlbInfo(
   FacetModel model, {
@@ -198,6 +206,7 @@ FacetGlbInfo exportFacetGlbInfo(
   bool swayBones = true,
   bool faces = true,
   FaceSets faceSets = FaceSets.standard,
+  FacePngs? facePngs,
   bool bareZones = false,
   Map<String, Float32List> hairVariants = const {},
   bool hands = true,
@@ -319,11 +328,13 @@ FacetGlbInfo exportFacetGlbInfo(
 
   // ---- textures, materials
   final body = _png(model.bodyPage, model.pageSize, model.pageSize);
-  final face = _png(
-    model.faces[FacetFace.neutral]!,
-    model.faceSize,
-    model.faceSize,
-  );
+  // (Made ahead on several isolates, or painted here: the same bytes.)
+  final ready = facePngs != null && facePngs.fits(model, faceSets)
+      ? facePngs.pngs
+      : null;
+  final face =
+      ready?.first.$2 ??
+      _png(model.faces[FacetFace.neutral]!, model.faceSize, model.faceSize);
   final cutout = _hasTransparency(model.bodyPage);
   final bodyImage = b.view(body);
   final faceImage = b.view(face);
@@ -362,8 +373,13 @@ FacetGlbInfo exportFacetGlbInfo(
   final moodSet = faces ? moodFaceSet(faceSets) : null;
   if (moodSet != null) {
     final viewOf = <String, int>{base64.encode(face): faceImage};
-    for (final (n, argb) in _facePictures(model, moodSet).skip(1)) {
-      final png = _png(argb, model.faceSize, model.faceSize);
+    final pngs =
+        ready?.skip(1) ??
+        [
+          for (final (n, argb) in _facePictures(model, moodSet).skip(1))
+            (n, _png(argb, model.faceSize, model.faceSize)),
+        ];
+    for (final (n, png) in pngs) {
       faceViews[n] = viewOf.putIfAbsent(base64.encode(png), () => b.view(png));
     }
   }
@@ -1068,6 +1084,89 @@ Map<String, Object?> _facesExtras(
   if (moods.blink.isNotEmpty) 'moodBlink': moods.blink,
   'timing': faceTimingJson(name),
   'textures': textures,
+};
+
+/// Every face picture an export of a model writes, as PNGs in file
+/// order (neutral first), made ahead by [paintFacePngs] for
+/// [exportFacetGlbInfo]'s `facePngs`.
+class FacePngs {
+  FacePngs._(this.spec, this.scale, this.sets, this.pngs);
+
+  /// The spec, texture scale and face sets they were made for.
+  final FacetSpec spec;
+  final int scale;
+  final FaceSets sets;
+
+  /// (picture name, PNG bytes), as the export writes them.
+  final List<(String, Uint8List)> pngs;
+
+  /// Whether these are [model]'s pictures for [sets].
+  bool fits(FacetModel model, FaceSets sets) =>
+      identical(spec, model.spec) &&
+      scale == model.look.textureScale &&
+      jsonEncode(sets.toJson()) == jsonEncode(this.sets.toJson());
+}
+
+/// The face pictures of [model] with [sets] (as an export writes them),
+/// painted and made PNGs on [workers] isolates at once (the machine's
+/// cores, up to 8, by default): the same bytes as one at a time, several
+/// times sooner. (A Clean character with the Standard sets has nearly
+/// 900 face pictures.)
+Future<FacePngs> paintFacePngs(
+  FacetModel model,
+  FaceSets sets, {
+  int? workers,
+}) async {
+  final spec = model.spec;
+  final scale = model.look.textureScale, size = model.faceSize;
+  // The named faces are painted with the model; the moods are painted by
+  // the workers.
+  final named = [
+    for (final f in _faceOrder) ('face_${f.name}', model.faces[f]!),
+  ];
+  final moods = moodFaceSet(sets).pictures;
+  final all = named.length + moods.length;
+  final n = math.max(
+    1,
+    math.min(workers ?? math.min(Platform.numberOfProcessors, 8), all),
+  );
+  final chunks = await Future.wait([
+    for (var w = 0; w < n; w++)
+      _faceChunk((
+        spec: spec,
+        scale: scale,
+        size: size,
+        named: [for (var i = w; i < named.length; i += n) named[i]],
+        moods: [for (var i = w; i < moods.length; i += n) moods[i]],
+      )),
+  ]);
+  final byName = {for (final c in chunks) ...c};
+  return FacePngs._(spec, scale, sets, [
+    for (final (name, _) in named) (name, byName[name]!),
+    for (final (name, _) in moods) (name, byName[name]!),
+  ]);
+}
+
+typedef _FaceJob = ({
+  FacetSpec spec,
+  int scale,
+  int size,
+  List<(String, Uint32List)> named,
+  List<(String, FaceState)> moods,
+});
+
+/// One worker's share of [paintFacePngs], on an isolate of its own.
+Future<Map<String, Uint8List>> _faceChunk(_FaceJob job) =>
+    Isolate.run(() => _paintFaces(job));
+
+Map<String, Uint8List> _paintFaces(_FaceJob job) => {
+  for (final (name, argb) in job.named) name: _png(argb, job.size, job.size),
+  for (final (name, state) in job.moods)
+    name: _png(
+      paintFaceState(job.spec, state.quantised, job.scale),
+      job.size,
+      job.size,
+    ),
 };
 
 /// The face pictures of [model] as PNGs by file name (no folder):

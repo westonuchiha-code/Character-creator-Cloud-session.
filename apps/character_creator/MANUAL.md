@@ -1857,7 +1857,9 @@ show them: each mood's own eyes close through the in-between lid levels
 and the file says when pictures change (how often a blink comes and how
 long it takes, the talking speed: `faces.timing`). **Faces in .glb** on the
 Save menu (also in Settings) chooses which face pictures go in, since
-each costs file size:
+each costs file size (an equip set's bare body gets the same ones; the
+face pictures are painted on several cores at once, so the export takes
+less time):
 
 | Choice | What goes in | Size (PS1 look) |
 |--------|--------------|-----------------|

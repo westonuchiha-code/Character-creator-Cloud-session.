@@ -343,6 +343,8 @@ Future<PackResult> writeGamePack(
         ],
         null,
         look.index,
+        // (the standard face pictures, as the pack's characters carry)
+        null,
       ));
     } catch (err) {
       failed.add('${e.name} (equip set)');

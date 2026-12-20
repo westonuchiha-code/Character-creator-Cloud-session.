@@ -311,7 +311,14 @@ name the picture it equals (`moodBlink.mood_contentment` is
 `mood_contentment` six times).
 
 **Which sets go in** (`exportFacetGlb(..., faceSets:)`, the Creator's
-Save menu "Faces in .glb", also in Settings), listed in `faces.sets`:
+Save menu "Faces in .glb", also in Settings; an equip set's bare body,
+`exportEquipSet(..., faceSets:)`, gets the same choice from the Save
+menu, the standard sets in a game pack, as the pack's characters), listed
+in `faces.sets`. The Creator paints the pictures on several isolates
+first (`paintFacePngs`, handed to the export as `facePngs:`): the file is
+the same, byte for byte (`packages/character_kit/test/face_pngs_parallel_test.dart`,
+`apps/character_creator/test/glb_export_job_test.dart`;
+`test/equip_set_face_sets_test.dart` checks the equip set's):
 
 | Option | Sets | Pictures | Size (PS1 look, 64 px faces) |
 |--------|------|----------|------------------------------|

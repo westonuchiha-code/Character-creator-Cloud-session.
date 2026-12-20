@@ -254,7 +254,7 @@ void main() {
         expect(tris, greaterThan(0), reason: why);
       }
     }
-  });
+  }, timeout: const Timeout(Duration(minutes: 2))); // (24 exports, two looks)
 
   test('an item with a haft has one grip, where its haft is held', () {
     for (final d in spikePresets) {

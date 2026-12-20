@@ -22,6 +22,9 @@ export format).
 Clip Studio, faces, moving worn parts, shirt flap, all loadouts and hands, room
 states, riding moves) and most of gap 15. Known bugs fixed: car engine bays,
 wear_test lists, mushroom, arcade broken screen, GPU split figures.
+Also done (2026-12-20): an equip set's bare body carries the face pictures
+the Save menu asks for (was always the standard ones); the Save menu's
+.glb export paints its face pictures on several cores (the same bytes).
 
 **Being fixed now:**
 - Legs clipping through skirts and long coats in kicks, jumps, sits and crouches (cloth agent, top priority).

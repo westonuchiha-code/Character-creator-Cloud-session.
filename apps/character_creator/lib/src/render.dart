@@ -100,22 +100,32 @@ const faceSetsLabels = {
 Map<String, Object?> chosenFaceSets(SettingsStore settings) =>
     FaceSets.fromJson(settings.get(faceSetsSetting)).toJson();
 
-/// [facetGlbJob] / [facetGlbAllMovesJob] with the face sets chosen.
-Uint8List facetGlbExportJob(GlbExportJob job) => _facetGlb(
-  (job.$1, job.$2),
-  all: job.$3,
-  faceSets: FaceSets.fromJson(job.$4),
-  allLoadouts: job.$5,
-);
+/// [facetGlbJob] / [facetGlbAllMovesJob] with the face sets chosen, the
+/// face pictures painted on several isolates first (the same bytes as one
+/// at a time: character_kit's paintFacePngs).
+Future<Uint8List> facetGlbExportJob(GlbExportJob job) async {
+  final faceSets = FaceSets.fromJson(job.$4);
+  final model = buildModelJob((job.$1, job.$2));
+  return _facetGlb(
+    (job.$1, job.$2),
+    all: job.$3,
+    faceSets: faceSets,
+    allLoadouts: job.$5,
+    built: model,
+    facePngs: await paintFacePngs(model, faceSets),
+  );
+}
 
 Uint8List _facetGlb(
   ModelJob job, {
   required bool all,
   FaceSets faceSets = FaceSets.standard,
   bool allLoadouts = false,
+  FacetModel? built,
+  FacePngs? facePngs,
 }) {
   final d = CharacterDesign.fromJson(job.$1);
-  final model = buildModelJob(job);
+  final model = built ?? buildModelJob(job);
   final sword = d.rightHand != null, shield = d.leftArm != null;
   final loadout = designLoadout(d);
   // (Oversized gear is held further out, as on the stage.)
@@ -151,6 +161,7 @@ Uint8List _facetGlb(
     },
     hairVariants: seats.hairVariants,
     faceSets: faceSets,
+    facePngs: facePngs,
   );
 }
 

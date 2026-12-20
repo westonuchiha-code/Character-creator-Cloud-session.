@@ -158,8 +158,10 @@ typedef _Skipped = ({String from, String slot, String part, String reason});
 /// fitted to [player] and made in [look]. Items that come out the same
 /// (the same garment in the same colours) are one item. [clips] gives
 /// the bare body's animations, [extras] more of its file extras (the
-/// clip set), both from the bare body's model. [onProgress] hears each
-/// outfit as it starts (done, of all).
+/// clip set), both from the bare body's model. [faceSets]: which face
+/// pictures the bare body carries, as a character's export
+/// ([exportFacetGlb]). [onProgress] hears each outfit as it starts (done,
+/// of all).
 EquipSetExport exportEquipSet(
   CharacterDesign player, {
   List<CharacterDesign> outfits = const [],
@@ -167,6 +169,7 @@ EquipSetExport exportEquipSet(
   FacetLook look = FacetLook.ps1,
   List<FacetClip> Function(FacetModel body)? clips,
   Map<String, Object?> Function(FacetModel body)? extras,
+  FaceSets faceSets = FaceSets.standard,
   void Function(int done, int of)? onProgress,
 }) {
   final wear = under ?? Underclothes.worn(player) ?? Underclothes.boxerShorts;
@@ -183,6 +186,7 @@ EquipSetExport exportEquipSet(
     clips: bodyClips,
     design: bare.toJson(),
     bareZones: true,
+    faceSets: faceSets,
     extras: {...?extras?.call(model), 'equipSet': equipSetFile},
   );
   final bodyFile = '$stem.glb';

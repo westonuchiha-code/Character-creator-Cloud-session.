@@ -991,7 +991,12 @@ class CreatorHomeState extends State<CreatorHome>
       case 'glb:equip':
         await exportEquipment();
       case 'glb:equipset':
-        await openEquipSet(context, player: ctl.design, look: look);
+        await openEquipSet(
+          context,
+          player: ctl.design,
+          look: look,
+          faceSets: chosenFaceSets(Shell.of(context).settings),
+        );
       case 'glb:weapon':
         await exportGear(ctl.design.rightHand);
       case 'glb:shield':

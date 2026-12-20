@@ -23,12 +23,15 @@ import 'game_pack.dart' show packKindOf;
 
 /// One equip set to make, sent to the background: the player's design,
 /// the outfits' designs, the underclothes' index (null: the set it
-/// wears, or boxer shorts) and the look's index.
+/// wears, or boxer shorts), the look's index and which face pictures the
+/// bare body carries ([FaceSets.toJson]; null: the standard ones), as the
+/// player's own export.
 typedef EquipSetJob = (
   Map<String, Object?> player,
   List<Map<String, Object?>> outfits,
   int? under,
   int look,
+  Map<String, Object?>? faces,
 );
 
 /// Builds an equip set's files (by path in its folder), run in the
@@ -44,6 +47,7 @@ Map<String, Uint8List> equipSetJob(EquipSetJob job) {
     outfits: [for (final o in job.$2) CharacterDesign.fromJson(o)],
     under: job.$3 == null ? null : Underclothes.values[job.$3!],
     look: FacetLook.values[job.$4],
+    faceSets: FaceSets.fromJson(job.$5),
     clips: (body) => glbClips(
       body,
       sword: sword,
@@ -123,11 +127,14 @@ Future<({LockerFs fs, String parent, String shown})> defaultEquipPlace(
   );
 }
 
-/// Opens the equip set page for [player]; files are made in [look].
+/// Opens the equip set page for [player]; files are made in [look], the
+/// bare body with the face pictures [faceSets] ([FaceSets.toJson]) asks
+/// for.
 Future<void> openEquipSet(
   BuildContext context, {
   required CharacterDesign player,
   required FacetLook look,
+  Map<String, Object?>? faceSets,
 }) {
   final locker = Shell.of(context).locker;
   return Navigator.of(context).push(
@@ -135,7 +142,12 @@ Future<void> openEquipSet(
       builder: (context) => Theme(
         data: Cc.theme(),
         child: PadScope(
-          child: EquipSetPage(locker: locker, player: player, look: look),
+          child: EquipSetPage(
+            locker: locker,
+            player: player,
+            look: look,
+            faceSets: faceSets,
+          ),
         ),
       ),
     ),
@@ -150,6 +162,7 @@ class EquipSetPage extends StatefulWidget {
     required this.locker,
     required this.player,
     required this.look,
+    this.faceSets,
     this.place,
     this.make = equipSetInBackground,
   });
@@ -157,6 +170,9 @@ class EquipSetPage extends StatefulWidget {
   final AssetLocker locker;
   final CharacterDesign player;
   final FacetLook look;
+
+  /// The bare body's face pictures ([FaceSets.toJson]; null: standard).
+  final Map<String, Object?>? faceSets;
 
   /// Where sets go (null: [defaultEquipPlace]).
   final Future<({LockerFs fs, String parent, String shown})> Function()? place;
@@ -235,6 +251,7 @@ class EquipSetPageState extends State<EquipSetPage> {
         outfits,
         under.index,
         widget.look.index,
+        widget.faceSets,
       ));
       final place =
           await (widget.place ?? () => defaultEquipPlace(widget.locker))();
