@@ -52,22 +52,22 @@ Outdoor Creator
    the brush rebuilds on the main thread, Classic draws terrain unsorted.
 7. ✅ DONE (2026-12-19: streets 34ddb42; levels, ramps, banks 872a97d) **Roads and streets**: roads, kerbs, pavements, crossings from our asphalt
    textures redrawn in our style.
-8. 🟡 BUILT, waiting on the owner's look (2026-12-20) **Water**: rivers, lakes and shore on the terrain (only a pond object exists).
-9. 🟡 BUILT, waiting on the owner's look (2026-12-20; seams fixed 14bc04a) **Building exteriors**: houses, shops, apartment blocks from outside, with
+8. ✅ DONE (owner approved 2026-12-20) **Water**: rivers, lakes and shore on the terrain (only a pond object exists).
+9. ✅ DONE (owner approved 2026-12-20; seams fixed 14bc04a) **Building exteriors**: houses, shops, apartment blocks from outside, with
    doors that lead into Room Creator rooms.
 10. **Street and outdoor objects**: lamps, signs, bins, bus stop... only after
    step 6 is approved.
 
 Room Creator
-11. 🟡 BUILT, waiting on the owner's look (2026-12-20, 13b53ad: shop, mall, arcade; no inn yet: no reference) **Town interiors**: shop, inn, mall and arcade objects, from Photo World
+11. ✅ DONE (owner approved 2026-12-20, 13b53ad: shop, mall, arcade; no inn yet: no reference) **Town interiors**: shop, inn, mall and arcade objects, from Photo World
     references, one batch at a time.
-12. 🟡 BUILT, waiting on the owner's look (2026-12-20: Echo Cave, Moss Ruin, Old Drain, Rust Works) **Dungeons**: cave, ruin, sewer or factory rooms: wall/floor finishes and
+12. ✅ DONE (owner approved 2026-12-20: Echo Cave, Moss Ruin, Old Drain, Rust Works) **Dungeons**: cave, ruin, sewer or factory rooms: wall/floor finishes and
     layouts over several rooms and levels.
-13. 🟡 BUILT, waiting on the owner's look (2026-12-20) **Marked spots in the export**: doors/exits, start spots, NPC spots and chest
+13. ✅ DONE (owner approved 2026-12-20) **Marked spots in the export**: doors/exits, start spots, NPC spots and chest
     spots saved as named points in rooms and outdoor areas (like the battle spots).
 
 Item and Weapon Creators
-14. 🟡 BUILT, waiting on the owner's look (2026-12-20) **Chests**: treasure chests, crates, barrels (item_kit lists 'chest' as
+14. ✅ DONE (owner approved 2026-12-20) **Chests**: treasure chests, crates, barrels (item_kit lists 'chest' as
     coming; the PC may have it half-done: check first).
 15. **More weapon families and their moves**: creative ones that fit our look,
     like the vape wand, NOT a set of generic RPG weapons. Careful with anything the
