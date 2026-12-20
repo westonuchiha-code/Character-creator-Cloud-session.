@@ -23,7 +23,7 @@ import 'design.dart';
 import 'finishes.dart';
 import 'ground_variety.dart';
 import 'nature_photos.dart'
-    show buildingFinish, copingFinish, panelledFinish, streetPaint;
+    show buildingFinish, copingFinish, panelledFinish, streetPaint, waterFinish;
 import 'room_items.dart';
 import 'rules.dart';
 import 'skater_art.dart';

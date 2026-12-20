@@ -568,6 +568,16 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
                   if (d.marks[i].kind == k) 'mark_$n',
               ],
         },
+      // (Lakes and rivers: node names, kinds and surface heights.)
+      if (waterShapesOf(d).isNotEmpty)
+        'waters': [
+          for (final w in waterShapesOf(d))
+            {
+              'node': 'water_${w.water.id}',
+              'kind': w.water.kind.name,
+              'surface': [for (final l in w.levels) (l * 1000).round() / 1000],
+            },
+        ],
       'triangles': triangles,
       'vertices': vertices,
       'textureSize': sizes.values.expand((s) => s).fold(0, math.max),

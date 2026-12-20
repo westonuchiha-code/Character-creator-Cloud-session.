@@ -13,6 +13,7 @@ import 'dart:math' as math;
 import 'ground.dart';
 import 'battle.dart';
 import 'marks.dart';
+import 'water.dart';
 import 'room_sky.dart';
 import 'buildings.dart';
 import 'landforms.dart';
@@ -23,6 +24,7 @@ export 'ground.dart';
 export 'grade.dart';
 export 'battle.dart';
 export 'marks.dart';
+export 'water.dart';
 export 'room_sky.dart';
 export 'buildings.dart';
 export 'landforms.dart';
@@ -713,6 +715,7 @@ class RoomDesign {
     this.terrain,
     this.battle,
     this.marks = const [],
+    this.waters = const [],
   });
 
   /// The Asset Locker kind, and the file format's version (5:
@@ -813,6 +816,9 @@ class RoomDesign {
   /// Marked spots (marks.dart): where the player starts, the exits,
   /// where people stand, where chests go.
   final List<RoomMark> marks;
+
+  /// Lakes and rivers on an outdoor terrain (water.dart).
+  final List<RoomWater> waters;
 
   /// Metres across and deep.
   double get widthM => width * cell;
@@ -938,6 +944,7 @@ class RoomDesign {
       for (final s in streets) s.id,
       for (final f in landforms) f.id,
       for (final b in buildings) b.id,
+      for (final w in waters) w.id,
     };
     for (var n = 1; ; n++) {
       if (!used.contains('$prefix$n')) return '$prefix$n';
@@ -968,6 +975,7 @@ class RoomDesign {
     RoomTerrain? Function()? terrain,
     RoomBattle? Function()? battle,
     List<RoomMark>? marks,
+    List<RoomWater>? waters,
   }) => RoomDesign(
     name: name ?? this.name,
     width: width ?? this.width,
@@ -992,6 +1000,7 @@ class RoomDesign {
     terrain: terrain == null ? this.terrain : terrain(),
     battle: battle == null ? this.battle : battle(),
     marks: marks ?? this.marks,
+    waters: waters ?? this.waters,
   );
 
   /// [o] in place of the object with its id.
@@ -1047,6 +1056,8 @@ class RoomDesign {
       'buildings': [for (final b in buildings) b.toJson()],
     if (battle != null) 'battle': battle!.toJson(),
     if (marks.isNotEmpty) 'marks': [for (final m in marks) m.toJson()],
+    if (outdoor && waters.isNotEmpty)
+      'waters': [for (final w in waters) w.toJson()],
   };
 
   /// Reads a room back (null: not a room).
@@ -1124,6 +1135,10 @@ class RoomDesign {
         if (j['marks'] is List)
           for (final m in j['marks'] as List) ?RoomMark.fromJson(m),
       ],
+      waters: [
+        if (outdoor && j['waters'] is List)
+          for (final w in j['waters'] as List) ?RoomWater.fromJson(w),
+      ],
     );
   }
 
@@ -1153,7 +1168,8 @@ class RoomDesign {
       _listEq(other.buildings, buildings) &&
       other.terrain == terrain &&
       other.battle == battle &&
-      _listEq(other.marks, marks);
+      _listEq(other.marks, marks) &&
+      _listEq(other.waters, waters);
 
   @override
   int get hashCode => Object.hash(
@@ -1180,7 +1196,7 @@ class RoomDesign {
       Object.hashAll(buildings),
     ),
     terrain,
-    Object.hash(battle, Object.hashAll(marks)),
+    Object.hash(battle, Object.hashAll(marks), Object.hashAll(waters)),
   );
 }
 

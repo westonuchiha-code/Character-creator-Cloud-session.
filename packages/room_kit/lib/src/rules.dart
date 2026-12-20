@@ -13,6 +13,7 @@ import 'dart:math' as math;
 
 import 'catalogue.dart';
 import 'design.dart';
+import 'finishes.dart' show FinishUse, roomFinish;
 import 'logic.dart' show statesOf;
 import 'room_items.dart' show isItemType, roomItemDesign;
 
@@ -724,6 +725,9 @@ RoomDesign repairRoom(RoomDesign d) {
   // (The marked spots too.)
   final marks = fitMarks(out, d.marks);
   if (!identical(marks, out.marks)) out = out.copyWith(marks: marks);
+  // (Lakes and rivers: on an outdoor terrain only, inside the area.)
+  final waters = _waters(out, d.waters);
+  if (!_sameWaters(waters, out.waters)) out = out.copyWith(waters: waters);
   final openings = <RoomOpening>[];
   final ids = <String>{};
   // (Outdoor ground first: what stands on it goes by its height.)
@@ -1139,4 +1143,43 @@ final _wallSpans = <String, (double, double)>{};
   final drop = math.max(0.0, mid + hi - (gLo + d.fence));
   if (mid + lo - drop < gHi - 0.005) return null;
   return (mid, drop);
+}
+
+/// The most lakes and rivers in one area.
+const maxWaters = 8;
+
+/// [waters] made whole for [d]: none without an outdoor terrain; each
+/// fitted ([RoomWater.fitted]), its points inside the area, its id its
+/// own; at most [maxWaters].
+List<RoomWater> _waters(RoomDesign d, List<RoomWater> waters) {
+  if (!d.outdoor || d.terrain == null) return const [];
+  final ids = <String>{};
+  final out = <RoomWater>[];
+  for (final w in waters) {
+    if (out.length >= maxWaters || !ids.add(w.id)) continue;
+    final f = w
+        .copyWith(
+          points: [
+            for (final (x, z) in w.points)
+              (x.clamp(0, d.width - 1), z.clamp(0, d.depth - 1)),
+          ],
+          // (A shore in a ground there is: pebbles otherwise.)
+          shore:
+              w.shore.isEmpty ||
+                  roomFinish(w.shore, FinishUse.floor).id == w.shore
+              ? w.shore
+              : 'phPebbles',
+        )
+        .fitted;
+    if (f != null) out.add(f);
+  }
+  return out;
+}
+
+bool _sameWaters(List<RoomWater> a, List<RoomWater> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
 }

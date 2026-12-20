@@ -147,6 +147,15 @@ final natureGroundFinishes = <RoomFinish>[
     bends: true,
   ),
   _ground('phSlabs', 'Pavement slabs', 'slab', 0xFFB4AEA2, swing: 0.3),
+  // A shore's rounded stones (water.dart).
+  _ground(
+    'phPebbles',
+    'Shore pebbles',
+    'pebbles',
+    0xFFA49C8E,
+    swing: 0.34,
+    bends: true,
+  ),
   // The streets' (streets.dart): the town's blue-black asphalt and warm
   // slabs, plain grey asphalt and concrete, kerbstone.
   _ground(
@@ -177,6 +186,21 @@ final natureGroundFinishes = <RoomFinish>[
   ),
   _ground('phKerb', 'Kerbstone', 'kerb', 0xFFC8C2B6, swing: 0.3),
 ];
+
+/// A lake's or a river's surface in [colour] (water.dart): wind ripples
+/// from the owner's photo, quiet (water that flickers reads as static).
+RoomFinish waterFinish(int colour) {
+  final rgb = (colour & 0xFFFFFF).toRadixString(16).padLeft(6, '0');
+  return _ground(
+    'water_$rgb',
+    'Water',
+    'water',
+    0xFF000000 | colour,
+    swing: 0.2,
+    soft: true,
+    bends: true,
+  );
+}
 
 /// A wall's coping in [colour]: precast stone or painted concrete, its
 /// grain quiet (it is a thin strip that would flicker in the PS1 look).

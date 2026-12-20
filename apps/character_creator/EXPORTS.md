@@ -2028,6 +2028,43 @@ metres, room space), `corners` (the top's height at its back left, back
 right, front right and front left corners) and `slope` (degrees; 0 for a
 level). Checked by `packages/room_kit/test/landforms_test.dart`.
 
+### Water: lakes and rivers (version 5)
+
+An outdoor room with a terrain can have `waters` (up to 8). Each one:
+
+| Key | Value |
+|-----|-------|
+| `id` | its name |
+| `kind` | `lake` (a rounded pool) or `river` (a channel along its points, flowing from the first to the last) |
+| `points` | a lake: `[[x, z]]`, its middle cell; a river: `[[x, z], ...]` cells (2-12) its middle line runs through |
+| `width` | a lake's size across (x), a river's width (metres, 2-60) |
+| `length` | a lake only: its size back to front (z, metres, 2-60) |
+| `depth` | how deep its bed goes in the middle (metres, 0.3-4) |
+| `colour` | the water's colour, `#RRGGBB` |
+| `shore` | the ground finish of its shore (`''`: the land's own; `phPebbles` by default) |
+| `beach` | how far the shore reaches from the water (metres, 0-5) |
+
+A lake's surface is level, `0.3` m under the lowest of the land round
+its edge; a river's is level across and steps down along its course
+(never up), at each place `0.3` m under the lowest of its banks. The
+land is dug for them before streets, levels and building pads are graded
+onto it: under the water a bed (a 0.15 m shelf at the edge, down to
+`depth` in the middle), beside it a bank rising from 8 cm over the
+waterline over 2.5 m. A game's ground height (`groundHeight`) is that
+dug land (the bed under the water); `waterSurfaceAt` is the water's
+height over a point. The shore is painted into the terrain's grounds out
+to `beach` metres.
+
+In the .glb each is a node `water_<id>` (layer -2, sorted with the
+terrain), its surface cut along the shore, in material `water:rrggbb`
+(the ripple photo tinted, darker where deeper). Its extras: `water` (its
+JSON as above), `surface` (a lake's level, or a river's at each of its
+points, metres) and, for a lake, `outline` (48 `[x, z]` points round its
+edge, room space metres). The file's root extras list them: `waters`:
+`[{node, kind, surface}]`. The land is not drawn where it lies more than
+12 cm under the water. Checked by `packages/room_kit/test/water_test.dart`
+and `test/room_water_test.dart`.
+
 ### Man-made ground is graded (no bent paving)
 
 Every ground finish says whether it may bend over curved land

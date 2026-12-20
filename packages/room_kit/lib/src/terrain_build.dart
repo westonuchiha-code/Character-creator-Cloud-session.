@@ -61,6 +61,38 @@ List<RoomPart> _terrainParts(
     }
     w[0][p] = math.min(255, w[0][p] + math.max(0, rest));
   }
+  // (Each water's shore painted out from its edge, over the paint, in
+  // its shore's ground: water.dart.)
+  for (final ws in waterShapesOf(d)) {
+    final shore = ws.water.shore, beach = ws.water.beach;
+    if (shore.isEmpty || beach <= 0) continue;
+    var k = ids.indexOf(shore);
+    if (k < 0) {
+      ids.add(shore);
+      w.add(Uint8List(np));
+      k = ids.length - 1;
+    }
+    final i0 = math.max(0, ((ws.x0 + hw) / sx).floor());
+    final i1 = math.min(nx - 1, ((ws.x1 + hw) / sx).ceil());
+    final j0 = math.max(0, ((ws.z0 + hd) / sz).floor());
+    final j1 = math.min(nz - 1, ((ws.z1 + hd) / sz).ceil());
+    for (var j = j0; j <= j1; j++) {
+      for (var i = i0; i <= i1; i++) {
+        final p = j * nx + i;
+        final o = ws.at(i * sx - hw, j * sz - hd).$1;
+        final v = ((beach + 0.5 - o) / 1.0).clamp(0.0, 1.0);
+        final target = (v * 255).round();
+        if (target <= w[k][p]) continue;
+        // (The other grounds share what is left as they did.)
+        final others = 255 - w[k][p], rest = 255 - target;
+        for (var l = 0; l < w.length; l++) {
+          if (l == k) continue;
+          w[l][p] = others <= 0 ? 0 : (w[l][p] * rest / others).round();
+        }
+        w[k][p] = target;
+      }
+    }
+  }
   final finishes = [for (final id in ids) _groundOr(d, id)];
   final sheets = [for (final f in finishes) f.pixels()];
 
@@ -69,6 +101,7 @@ List<RoomPart> _terrainParts(
   // (And levelled where painted in a ground that may not bend, and
   // under buildings: their pads.)
   final graded =
+      d.waters.isNotEmpty ||
       d.streets.isNotEmpty ||
       d.paths.isNotEmpty ||
       levelledPatches(d).isNotEmpty ||
@@ -347,6 +380,92 @@ List<RoomPart> _terrainParts(
       extras: const {'ground': 'edge'},
     ),
   );
+  parts.addAll(_waterParts(d, t, textures));
+  return parts;
+}
+
+/// [d]'s lakes and rivers (water.dart): each a part `water_<id>`, its
+/// surface over the terrain's squares where the land drawn lies under
+/// it (cut along the shore), tinted darker where deeper, in material
+/// `water:rrggbb` (the owner's ripple photo in its colour).
+List<RoomPart> _waterParts(
+  RoomDesign d,
+  RoomTerrain t,
+  Map<String, (RoomFinish, Uint32List)> textures,
+) {
+  final shapes = waterShapesOf(d);
+  if (shapes.isEmpty) return const [];
+  final nx = t.nx, nz = t.nz;
+  final sx = d.widthM / (nx - 1), sz = d.depthM / (nz - 1);
+  final hw = d.widthM / 2, hd = d.depthM / 2;
+  final fine = fineLandOf(d);
+  final parts = <RoomPart>[];
+  for (final ws in shapes) {
+    final w = ws.water;
+    final f = waterFinish(w.colour);
+    final name = 'water:${f.id.substring(6)}';
+    textures[name] = (f, f.pixels());
+    final i0 = math.max(0, ((ws.x0 + hw) / sx).floor());
+    final i1 = math.min(nx - 1, ((ws.x1 + hw) / sx).ceil());
+    final j0 = math.max(0, ((ws.z0 + hd) / sz).floor());
+    final j1 = math.min(nz - 1, ((ws.z1 + hd) / sz).ceil());
+    if (i1 <= i0 || j1 <= j0) continue;
+    final m = _TerrainMesh();
+    final cols = i1 - i0 + 1;
+    for (var j = j0; j <= j1; j++) {
+      for (var i = i0; i <= i1; i++) {
+        final x = i * sx - hw, z = j * sz - hd;
+        final level = ws.levelAt(x, z);
+        // (Darker where deeper: the bed showing through.)
+        final deep = (level - fine.heightAt(x, z)).clamp(0.0, 3.0);
+        final v = (255 * (1.0 - deep * 0.12)).round();
+        m._vert(
+          x,
+          level,
+          z,
+          0,
+          1,
+          0,
+          x / f.metres,
+          z / f.metres,
+          0xFF000000 | v << 16 | v << 8 | v,
+        );
+      }
+    }
+    // (Not where the land drawn stands over it, nor past its banks.)
+    double dry(double x, double z) => math.max(
+      fine.heightAt(x, z) - ws.levelAt(x, z),
+      ws.at(x, z).$1 - waterBank,
+    );
+    for (var j = 0; j < j1 - j0; j++) {
+      for (var i = 0; i < i1 - i0; i++) {
+        final a = j * cols + i, b = a + 1, c = a + cols, e = c + 1;
+        // (Each triangle clipped whole, not split: its sides stay shared
+        // with its neighbours', so no hairline gap opens on the water.)
+        m
+          .._cut(c, e, a, dry, depth: 0)
+          .._cut(e, b, a, dry, depth: 0);
+      }
+    }
+    final ws0 = ws.levels;
+    parts.add(
+      RoomPart(
+        'water_${w.id}',
+        mesh: m.build(sortBack: terrainSortBack),
+        material: name,
+        layer: -2,
+        extras: {
+          'water': w.toJson(),
+          'surface': [for (final l in ws0) (l * 1000).round() / 1000],
+          if (w.kind == WaterKind.lake)
+            'outline': [
+              for (final (x, z) in ws.outline())
+                [(x * 1000).round() / 1000, (z * 1000).round() / 1000],
+            ],
+        },
+      ),
+    );
+  }
   return parts;
 }
 
@@ -453,7 +572,11 @@ double Function(double x, double z)? _landHidden(RoomDesign d) {
   final net = d.streets.isEmpty ? null : streetNetOf(d);
   final forms = landformsOf(d);
   final blocks = d.buildings;
-  if ((net == null || net.isEmpty) && forms.isEmpty && blocks.isEmpty) {
+  final waters = waterShapesOf(d);
+  if ((net == null || net.isEmpty) &&
+      forms.isEmpty &&
+      blocks.isEmpty &&
+      waters.isEmpty) {
     return null;
   }
   const c = RoomDesign.cell;
@@ -479,7 +602,16 @@ double Function(double x, double z)? _landHidden(RoomDesign d) {
         v = math.max(v, s.heightAt(x, z) - below - 0.05);
       }
     }
-    return v;
+    // (Under water, deeper than a hand's width: the water covers it.)
+    if (waters.isNotEmpty) {
+      final (o, ws) = waterEdge(d, x, z);
+      if (ws != null && o < 0.5) {
+        final land = fineLandOf(d).heightAt(x, z);
+        v = math.max(v, ws.levelAt(x, z) - land - 0.12);
+      }
+    }
+    // (Nothing over it at all: shown.)
+    return v.isFinite ? v : -1.0;
   };
 }
 
@@ -636,7 +768,13 @@ class _TerrainMesh {
   /// cut in quarters (twice: to a quarter of a square) before clipping,
   /// so a wall thinner than a square, or the notch where a wall meets
   /// its tower, is followed rather than cut straight across.
-  void _cut(int a, int b, int c, double Function(double x, double z) hide) {
+  void _cut(
+    int a,
+    int b,
+    int c,
+    double Function(double x, double z) hide, {
+    int? depth,
+  }) {
     double x(int v) => _p[v * 3];
     double z(int v) => _p[v * 3 + 2];
     final ha = hide(x(a), z(a)), hb = hide(x(b), z(b)), hc = hide(x(c), z(c));
@@ -684,7 +822,7 @@ class _TerrainMesh {
     split((x(a), z(a)), (x(b), z(b)), (
       x(c),
       z(c),
-    ), side > 0.6 ? 2 : (side > 0.3 ? 1 : 0));
+    ), depth ?? (side > 0.6 ? 2 : (side > 0.3 ? 1 : 0)));
     if (kept.isEmpty) return;
     // (Each new corner from its place in the triangle.)
     final x0 = x(a), z0 = z(a);

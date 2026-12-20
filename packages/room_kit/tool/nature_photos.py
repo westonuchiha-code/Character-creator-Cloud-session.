@@ -43,6 +43,10 @@ TILES = {
     'earth': ('tr_leaf.png', 0, 0, 0, 64, 20),
     'litter': ('leaf_litter.png', 0, 0, 0, 64, 22),
     'gravel': ('g131_gravel.png', 0, 0, 0, 64, 24),
+    # Shore: rounded river stones (water.dart's shore).
+    'pebbles': ('river_rock.png', 0, 0, 0, 64, 26),
+    # Water: wind ripples on a lake (terrain_build.dart's water surface).
+    'water': ('cn_water.png', 0, 0, 0, 64, 14),
     # Pavement slabs (32 texels: a metre-square slab, laid 2 x 2).
     'slab': ('sidewalk.png', 0, 0, 0, 32, 12),
     # Streets: fine asphalt, pavement concrete, a kerbstone's face.

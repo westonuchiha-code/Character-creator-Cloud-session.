@@ -1857,7 +1857,264 @@ List<PageRow> _terrainRows(RoomCtx ctx) {
       run: (_) => c.dropTerrain(),
     ),
     ..._landformRows(ctx),
+    ..._waterRows(ctx),
   ];
+}
+
+/// Lakes and rivers on the terrain (room_kit's water.dart): add one;
+/// each one's place (a lake's middle, a river's points), size, depth,
+/// colour and shore, removing.
+List<PageRow> _waterRows(RoomCtx ctx) {
+  final d = ctx.d, c = ctx.controller;
+  void change(RoomDesign next) =>
+      c.setKeeping(next, 'Something standing there would no longer fit');
+  void setWater(RoomWater n) {
+    final f = n.fitted;
+    if (f == null) return;
+    change(
+      d.copyWith(waters: [for (final x in d.waters) x.id == f.id ? f : x]),
+    );
+  }
+
+  final mx = d.width ~/ 2, mz = d.depth ~/ 2;
+  final rows = <PageRow>[
+    HeadingRow('Water'),
+    if (d.waters.length < maxWaters) ...[
+      ActionRow(
+        'Add a lake',
+        id: 'addLake',
+        icon: Icons.water,
+        run: (_) => change(
+          d.copyWith(
+            waters: [
+              ...d.waters,
+              RoomWater(
+                id: d.freeId('lake'),
+                points: [(mx, mz)],
+                width: math.min(12, d.widthM * 0.4),
+                length: math.min(9, d.depthM * 0.4),
+              ),
+            ],
+          ),
+        ),
+      ),
+      ActionRow(
+        'Add a river',
+        id: 'addRiver',
+        icon: Icons.waves,
+        run: (_) => change(
+          d.copyWith(
+            waters: [
+              ...d.waters,
+              RoomWater(
+                id: d.freeId('river'),
+                kind: WaterKind.river,
+                points: [(0, mz), (d.width - 1, mz)],
+                width: 3,
+                depth: 0.9,
+              ),
+            ],
+          ),
+        ),
+      ),
+    ],
+    NoteRow(
+      d.waters.isEmpty
+          ? 'A lake is a rounded pool; a river runs along its points, '
+                'flowing from the first to the last. Each digs its bed '
+                'into the land and lies level under its banks, with a shore '
+                'of pebbles or sand.'
+          : 'The water lies under the lowest of the land round it: dig '
+                'or raise the land with the brush to set its height. A '
+                'river steps down along its course, never up.',
+    ),
+  ];
+  String cells(double v) => _metres(v * RoomDesign.cell);
+  for (final (i, w) in d.waters.indexed) {
+    final lake = w.kind == WaterKind.lake;
+    final shores = [
+      ('', 'The land\'s own'),
+      ('phPebbles', 'Pebbles'),
+      ('phSand', 'Sand'),
+      ('phGravel', 'Gravel'),
+      ('phStones', 'Stony gravel'),
+      ('phDirt', 'Earth'),
+    ];
+    rows.addAll([
+      HeadingRow(
+        '${w.kind.label} ${i + 1} · '
+        '${lake ? '${_metres(w.width)} × ${_metres(w.length)}' : '${_metres(w.width)} wide'}',
+      ),
+      if (lake) ...[
+        NumberRow(
+          'Middle across',
+          id: 'waterX:${w.id}',
+          value: w.points.first.$1.toDouble(),
+          min: 0,
+          max: (d.width - 1).toDouble(),
+          steps: d.width - 1,
+          format: cells,
+          onChanged: (v) =>
+              setWater(w.copyWith(points: [(v.round(), w.points.first.$2)])),
+        ),
+        NumberRow(
+          'Middle back to front',
+          id: 'waterZ:${w.id}',
+          value: w.points.first.$2.toDouble(),
+          min: 0,
+          max: (d.depth - 1).toDouble(),
+          steps: d.depth - 1,
+          format: cells,
+          onChanged: (v) =>
+              setWater(w.copyWith(points: [(w.points.first.$1, v.round())])),
+        ),
+      ],
+      NumberRow(
+        lake ? 'Size across' : 'Width',
+        id: 'waterW:${w.id}',
+        value: w.width,
+        min: RoomWater.minWidth,
+        max: RoomWater.maxWidth,
+        steps: ((RoomWater.maxWidth - RoomWater.minWidth) * 2).round(),
+        format: _metres,
+        onChanged: (v) => setWater(w.copyWith(width: v)),
+      ),
+      if (lake)
+        NumberRow(
+          'Size back to front',
+          id: 'waterL:${w.id}',
+          value: w.length,
+          min: RoomWater.minWidth,
+          max: RoomWater.maxWidth,
+          steps: ((RoomWater.maxWidth - RoomWater.minWidth) * 2).round(),
+          format: _metres,
+          onChanged: (v) => setWater(w.copyWith(length: v)),
+        ),
+      NumberRow(
+        'Depth',
+        id: 'waterDepth:${w.id}',
+        value: w.depth,
+        min: RoomWater.minDepth,
+        max: RoomWater.maxDepth,
+        steps: ((RoomWater.maxDepth - RoomWater.minDepth) * 10).round(),
+        format: _metres,
+        onChanged: (v) => setWater(w.copyWith(depth: v)),
+      ),
+      ChoiceRow('Colour', [
+        for (final (name, v) in RoomWater.colours)
+          Choice(
+            name,
+            selected: w.colour == v,
+            swatch: v,
+            pick: () => setWater(w.copyWith(colour: v)),
+          ),
+      ], id: 'waterColour:${w.id}'),
+      ChoiceRow('Shore', [
+        for (final (id, name) in shores)
+          Choice(
+            name,
+            selected: w.shore == id,
+            pick: () => setWater(w.copyWith(shore: id)),
+          ),
+      ], id: 'waterShore:${w.id}'),
+      if (w.shore.isNotEmpty)
+        NumberRow(
+          'Shore width',
+          id: 'waterBeach:${w.id}',
+          value: w.beach,
+          min: 0,
+          max: RoomWater.maxBeach,
+          steps: (RoomWater.maxBeach * 4).round(),
+          format: _metres,
+          onChanged: (v) => setWater(w.copyWith(beach: v)),
+        ),
+    ]);
+    if (!lake) {
+      for (final (k, (px, pz)) in w.points.indexed) {
+        List<(int, int)> moved((int, int) p) => [
+          for (final (j, q) in w.points.indexed) j == k ? p : q,
+        ];
+        rows.addAll([
+          NumberRow(
+            'Point ${k + 1} across',
+            id: 'waterPX:${w.id}:$k',
+            value: px.toDouble(),
+            min: 0,
+            max: (d.width - 1).toDouble(),
+            steps: d.width - 1,
+            format: cells,
+            onChanged: (v) =>
+                setWater(w.copyWith(points: moved((v.round(), pz)))),
+          ),
+          NumberRow(
+            'Point ${k + 1} back to front',
+            id: 'waterPZ:${w.id}:$k',
+            value: pz.toDouble(),
+            min: 0,
+            max: (d.depth - 1).toDouble(),
+            steps: d.depth - 1,
+            format: cells,
+            onChanged: (v) =>
+                setWater(w.copyWith(points: moved((px, v.round())))),
+          ),
+        ]);
+      }
+      if (w.points.length < RoomWater.maxPoints) {
+        rows.add(
+          ActionRow(
+            'Add a point',
+            id: 'addWaterPoint:${w.id}',
+            icon: Icons.add_location_alt_outlined,
+            run: (_) {
+              // (On past the last point, the way it was flowing.)
+              final (lx, lz) = w.points.last;
+              final (bx, bz) = w.points[w.points.length - 2];
+              final dx = (lx - bx).sign * 16, dz = (lz - bz).sign * 16;
+              setWater(
+                w.copyWith(
+                  points: [
+                    ...w.points,
+                    (
+                      (lx + dx).clamp(0, d.width - 1),
+                      (lz + dz).clamp(0, d.depth - 1),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        );
+      }
+      if (w.points.length > 2) {
+        rows.add(
+          ActionRow(
+            'Remove the last point',
+            id: 'removeWaterPoint:${w.id}',
+            icon: Icons.remove_circle_outline,
+            run: (_) => setWater(
+              w.copyWith(points: w.points.sublist(0, w.points.length - 1)),
+            ),
+          ),
+        );
+      }
+    }
+    rows.add(
+      ActionRow(
+        'Remove ${w.kind.label.toLowerCase()}',
+        id: 'removeWater:${w.id}',
+        icon: Icons.delete_outline,
+        run: (_) => change(
+          d.copyWith(
+            waters: [
+              for (final x in d.waters)
+                if (x.id != w.id) x,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+  return rows;
 }
 
 /// Colours for a wall's coping: stone, then painted ones.

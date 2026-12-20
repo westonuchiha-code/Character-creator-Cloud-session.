@@ -1007,6 +1007,27 @@ the space outdoors.
   - Put a ramp against a level, its high end at the level's height, to
     walk up to it. Streets, paths and objects lie on levels and ramps, so
     a street can run up a ramp. **Back to flat ground** drops them.
+- **Water** (up to 8, on the Terrain page): lakes and rivers.
+  - **Add a lake**: a rounded pool (its edge a little uneven) in the
+    middle of the area; **Middle across** and **Middle back to front**
+    move it, **Size across** and **Size back to front** set its size.
+  - **Add a river**: a river running through its points, flowing from
+    the first to the last (2 to 12 points, moved like a street's; **Add
+    a point** carries it on the way it was flowing). **Width** sets how
+    wide it is.
+  - **Depth**: how deep its bed goes in the middle (0.3 m to 4 m).
+  - **Colour**: teal, blue, green, murky, tropical or night. The surface
+    uses the owner's ripple photo in that colour, darker where deeper.
+  - **Shore**: pebbles, sand, gravel, stony gravel, earth, or the land's
+    own ground; **Shore width** (up to 5 m) says how far it reaches.
+  - Water lies level, a little under the lowest land round it, so it
+    never stands over its banks: dig or raise the land with the brush to
+    set its height. A river steps down along its course and never runs
+    uphill. Its bed is dug into the land (a shallow shelf at the edge,
+    deepest in the middle) and the land beside it is cut back to a bank
+    a little over the waterline; streets crossing it keep their own grade.
+  - Each lake and river is its own part in the exported `.glb`, with its
+    surface heights, so a game knows where the water is.
 - **Man-made ground stays straight.** Every ground knows whether it may
   bend over curved land. Natural ground (grass, earth, meadow, sand, loose
   gravel) may: it follows every hill and hollow. Made ground (asphalt,

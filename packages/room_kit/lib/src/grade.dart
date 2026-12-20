@@ -773,6 +773,21 @@ _Levelled _level(RoomDesign d) {
 /// the library comment); streets and paths not yet graded in
 /// ([soilAtGrid] adds them).
 double levelledSoilAtGrid(RoomDesign d, double gx, double gz) {
+  final soil = plainSoilAtGrid(d, gx, gz);
+  if (d.waters.isEmpty || !d.outdoor) return soil;
+  // (Dug for the lakes and rivers: water.dart.)
+  return digWater(
+    d,
+    gx * RoomDesign.cell - d.widthM / 2,
+    gz * RoomDesign.cell - d.depthM / 2,
+    soil,
+  );
+}
+
+/// The land at grid point ([gx], [gz]) of [d] as sculpted, with each
+/// patch of terrain painted in a ground that may not bend levelled;
+/// before water digs it ([levelledSoilAtGrid] adds that).
+double plainSoilAtGrid(RoomDesign d, double gx, double gz) {
   final t = d.terrain;
   if (t == null || !d.outdoor) return naturalSoilAtGrid(d, gx, gz);
   final h = _levelOf(d).heights;
@@ -804,7 +819,8 @@ bool terrainGraded(RoomDesign d) =>
     (d.streets.isNotEmpty ||
         d.paths.isNotEmpty ||
         levelledPatches(d).isNotEmpty ||
-        buildingPadsOf(d).isNotEmpty);
+        buildingPadsOf(d).isNotEmpty ||
+        d.waters.isNotEmpty);
 
 /// The land a thing walks or stands on at grid point ([gx], [gz]) of [d]:
 /// on a graded terrain, the land exactly as drawn ([FineLand.heightAt]:

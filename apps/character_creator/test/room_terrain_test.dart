@@ -129,6 +129,8 @@ void main() {
       'dropTerrain',
       'addLevel',
       'addRamp',
+      'addLake',
+      'addRiver',
     ]);
     // (A ramp added: its rows, with the ramp's own.)
     c.set(
