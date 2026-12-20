@@ -2238,6 +2238,14 @@ on level ground, its side walls not banked up), and
 `apps/character_creator/test/room_buildings_test.dart` (a door linked to a
 room on the Buildings page carries `room` in the .glb).
 
+Every piece's meshes are closed at the seams: no corner of one face lies
+along the side of another (no T-junction), within a piece across all its
+finishes (walls, trim, windows), so a game's renderer draws no hairline
+cracks along window heads, sills or floor lines, even at a PS1-style low
+resolution. Checked for every type, ground floor and upper floor kind,
+built and in the .glb, by `packages/room_kit/test/building_seams_test.dart`
+(sheet: `apps/character_creator/tool/building_seams_sheet_test.dart`).
+
 ### Battle set-up (version 5)
 
 A room or outdoor place can carry a `battle`: where a turn-based

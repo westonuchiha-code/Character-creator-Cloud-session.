@@ -151,6 +151,125 @@ class _BMesh {
     ], V(-1, 0, 0));
   }
 
+  /// Splits each triangle's sides at the corners in [cells] (filed by
+  /// the [cell] cube they lie in) that lie along them, within [eps]:
+  /// such a triangle becomes a fan from the corner across from the one
+  /// side split, or round its middle when more are, through its corners
+  /// and the new ones, each new corner's normal, picture place and
+  /// colour from along its side ([_closeSeams]).
+  void _splitAt(
+    Map<(int, int, int), List<Vector3>> cells,
+    double cell,
+    double eps,
+  ) {
+    if (_i.isEmpty) return;
+    final old = List.of(_i);
+    _i.clear();
+    Vector3 pos(int v) => Vector3(_p[v * 3], _p[v * 3 + 1], _p[v * 3 + 2]);
+    // (The corners along a side from [a] to [b], in order from [a]:
+    // their share of the way.)
+    List<double> along(Vector3 a, Vector3 b) {
+      final e = b - a;
+      final l2 = e.length2;
+      if (l2 < 1e-8) return const [];
+      final l = math.sqrt(l2);
+      final out = <double>[];
+      int lo(double u, double v) => ((math.min(u, v) - eps) / cell).floor();
+      int hi(double u, double v) => ((math.max(u, v) + eps) / cell).floor();
+      for (var cx = lo(a.x, b.x); cx <= hi(a.x, b.x); cx++) {
+        for (var cy = lo(a.y, b.y); cy <= hi(a.y, b.y); cy++) {
+          for (var cz = lo(a.z, b.z); cz <= hi(a.z, b.z); cz++) {
+            final list = cells[(cx, cy, cz)];
+            if (list == null) continue;
+            for (final q in list) {
+              final t = (q - a).dot(e) / l2;
+              if (t * l <= eps || (1 - t) * l <= eps) continue;
+              if ((a + e * t - q).length > eps) continue;
+              out.add(t);
+            }
+          }
+        }
+      }
+      out.sort();
+      return out;
+    }
+
+    // (A new corner between [a] and [b], [t] of the way.)
+    int between(int a, int b, double t) {
+      final pa = pos(a), pb = pos(b);
+      final na = Vector3(_n[a * 3], _n[a * 3 + 1], _n[a * 3 + 2]);
+      final nb = Vector3(_n[b * 3], _n[b * 3 + 1], _n[b * 3 + 2]);
+      final nn = na * (1 - t) + nb * t;
+      if (nn.length2 > 1e-12) nn.normalize();
+      final saved = colour;
+      if (tint) colour = _mix(_c[a], _c[b], t);
+      final v = _v(
+        pa + (pb - pa) * t,
+        nn,
+        _uv[a * 2] + (_uv[b * 2] - _uv[a * 2]) * t,
+        _uv[a * 2 + 1] + (_uv[b * 2 + 1] - _uv[a * 2 + 1]) * t,
+      );
+      colour = saved;
+      return v;
+    }
+
+    for (var k = 0; k < old.length; k += 3) {
+      final a = old[k], b = old[k + 1], c = old[k + 2];
+      final pa = pos(a), pb = pos(b), pc = pos(c);
+      if ((pb - pa).cross(pc - pa).length2 < 1e-14) {
+        _i.addAll([a, b, c]);
+        continue;
+      }
+      final ab = along(pa, pb), bc = along(pb, pc), ca = along(pc, pa);
+      if (ab.isEmpty && bc.isEmpty && ca.isEmpty) {
+        _i.addAll([a, b, c]);
+        continue;
+      }
+      // (Points along one side only: a fan from the corner across from
+      // it, no new middle.)
+      final one = [ab, bc, ca].where((s) => s.isNotEmpty).length == 1;
+      if (one) {
+        final (x, y, z, ts) = ab.isNotEmpty
+            ? (a, b, c, ab)
+            : bc.isNotEmpty
+            ? (b, c, a, bc)
+            : (c, a, b, ca);
+        final row = [x, for (final t in ts) between(x, y, t), y];
+        for (var r = 0; r + 1 < row.length; r++) {
+          _i.addAll([z, row[r], row[r + 1]]);
+        }
+        continue;
+      }
+      final ring = [
+        a,
+        for (final t in ab) between(a, b, t),
+        b,
+        for (final t in bc) between(b, c, t),
+        c,
+        for (final t in ca) between(c, a, t),
+      ];
+      // (Its middle: the three corners' average.)
+      final saved = colour;
+      if (tint) colour = _mix(_mix(_c[a], _c[b], 0.5), _c[c], 1 / 3);
+      final nm = Vector3(
+        _n[a * 3] + _n[b * 3] + _n[c * 3],
+        _n[a * 3 + 1] + _n[b * 3 + 1] + _n[c * 3 + 1],
+        _n[a * 3 + 2] + _n[b * 3 + 2] + _n[c * 3 + 2],
+      );
+      if (nm.length2 > 1e-12) nm.normalize();
+      final g = _v(
+        (pa + pb + pc) / 3,
+        nm,
+        (_uv[a * 2] + _uv[b * 2] + _uv[c * 2]) / 3,
+        (_uv[a * 2 + 1] + _uv[b * 2 + 1] + _uv[c * 2 + 1]) / 3,
+      );
+      colour = saved;
+      for (var r = 0; r < ring.length; r++) {
+        _i.addAll([g, ring[r], ring[(r + 1) % ring.length]]);
+      }
+    }
+  }
+
   Mesh build() => Mesh(
     positions: Float32List.fromList(_p),
     normals: Float32List.fromList(_n),
@@ -160,8 +279,58 @@ class _BMesh {
   );
 }
 
+/// Closes the seams between a building's faces: wherever a corner of one
+/// face lies along the side of another (a T-junction: a window piece's
+/// corner on the long top side of the wall band under it, one floor's
+/// wall pieces on the next floor's, a sill on its wall), that side is
+/// split there, so neighbouring faces meet corner to corner. Otherwise
+/// the two are drawn along slightly different lines and a hairline crack
+/// of whatever is behind shows between them (worst in the PS1 look,
+/// whose corners snap to its low resolution). Across all of [ms] (every
+/// finish of one building): a wall meets its trim the same way.
+void _closeSeams(List<_BMesh> ms) {
+  const cell = 1.0, eps = 2e-4;
+  // Every corner once, filed by the 1 m cube it lies in.
+  final cells = <(int, int, int), List<Vector3>>{};
+  final seen = <(int, int, int)>{};
+  for (final m in ms) {
+    final p = m._p;
+    for (var i = 0; i < p.length; i += 3) {
+      final x = p[i], y = p[i + 1], z = p[i + 2];
+      if (!seen.add((
+        (x / eps).round(),
+        (y / eps).round(),
+        (z / eps).round(),
+      ))) {
+        continue;
+      }
+      cells
+          .putIfAbsent((
+            (x / cell).floor(),
+            (y / cell).floor(),
+            (z / cell).floor(),
+          ), () => [])
+          .add(Vector3(x, y, z));
+    }
+  }
+  if (cells.isEmpty) return;
+  for (final m in ms) {
+    m._splitAt(cells, cell, eps);
+  }
+}
+
 /// A quad of a surface left open.
 final _gap = _BMesh(1);
+
+/// [a] to [b], [t] of the way (ARGB, each channel).
+int _mix(int a, int b, double t) {
+  var out = 0;
+  for (var s = 0; s < 32; s += 8) {
+    final x = a >> s & 255, y = b >> s & 255;
+    out |= ((x + (y - x) * t).round().clamp(0, 255)) << s;
+  }
+  return out;
+}
 
 /// An opening in a wall: along it from [u0] to [u1], up from [v0] to
 /// [v1] (metres from the wall's start and its foot), what fills it, and
@@ -803,18 +972,14 @@ int _seedOf(String s) {
     for (var j = 0; j + 1 < vs.length; j++) {
       final va = vs[j], vb = vs[j + 1];
       if (vb - va < 1e-6) continue;
-      // (Runs of wall along this band, merged.)
-      double? start;
+      // (The wall along this band, cut at every opening's sides, not
+      // merged into runs: each piece meets those above and below it
+      // corner to corner, so no seam opens between them, and small
+      // pieces keep the PS1 look's texture warp small.)
       for (var k = 0; k + 1 < us.length; k++) {
         final ua = us[k], ub = us[k + 1];
-        final solid = ub - ua > 1e-6 && !open((ua + ub) / 2, (va + vb) / 2);
-        if (solid) start ??= ua;
-        final last = k + 2 == us.length;
-        if (start != null && (!solid || last)) {
-          final end = solid ? ub : ua;
-          piece([at(start, va), at(end, va), at(end, vb), at(start, vb)]);
-          start = null;
-        }
+        if (ub - ua < 1e-6 || open((ua + ub) / 2, (va + vb) / 2)) continue;
+        piece([at(ua, va), at(ub, va), at(ub, vb), at(ua, vb)]);
       }
     }
     for (final q in openings) {
@@ -828,42 +993,66 @@ int _seedOf(String s) {
           : shop
           ? 0.18
           : 0.14;
-      // (Reveals: top, sill, sides.)
+      // (Reveals: top, sill, sides; round the curve of a round or an
+      // arched one, so nothing is left open between the hole and what is
+      // set back in it.)
       final side = shop ? accent : wall;
-      side.face([
-        at(q.u0, q.v1),
-        at(q.u1, q.v1),
-        at(q.u1, q.v1, dd),
-        at(q.u0, q.v1, dd),
-      ], V(0, -1, 0));
-      side.face([
-        at(q.u0, q.v0),
-        at(q.u1, q.v0),
-        at(q.u1, q.v0, dd),
-        at(q.u0, q.v0, dd),
-      ], V(0, 1, 0));
-      side.face([
-        at(q.u0, q.v0),
-        at(q.u0, q.v1),
-        at(q.u0, q.v1, dd),
-        at(q.u0, q.v0, dd),
-      ], u);
-      side.face([
-        at(q.u1, q.v0),
-        at(q.u1, q.v1),
-        at(q.u1, q.v1, dd),
-        at(q.u1, q.v0, dd),
-      ], -u);
+      final rad0 = (q.u1 - q.u0) / 2, uc0 = (q.u0 + q.u1) / 2;
+      final vc0 = round ? (q.v0 + q.v1) / 2 : q.v1 - rad0;
+      if (round || arched) {
+        final steps = round ? 16 : 8, turn = round ? math.pi * 2 : math.pi;
+        for (var k = 0; k < steps; k++) {
+          final a = k / steps * turn, c = (k + 1) / steps * turn;
+          Vector3 p(double t, double depth) =>
+              at(uc0 + math.cos(t) * rad0, vc0 + math.sin(t) * rad0, depth);
+          final mid = (a + c) / 2;
+          side.face([
+            p(a, 0),
+            p(c, 0),
+            p(c, dd),
+            p(a, dd),
+          ], u * -math.cos(mid) + V(0, -math.sin(mid), 0));
+        }
+      }
+      if (!round) {
+        if (!arched) {
+          side.face([
+            at(q.u0, q.v1),
+            at(q.u1, q.v1),
+            at(q.u1, q.v1, dd),
+            at(q.u0, q.v1, dd),
+          ], V(0, -1, 0));
+        }
+        side.face([
+          at(q.u0, q.v0),
+          at(q.u1, q.v0),
+          at(q.u1, q.v0, dd),
+          at(q.u0, q.v0, dd),
+        ], V(0, 1, 0));
+        final top = arched ? vc0 : q.v1;
+        side.face([
+          at(q.u0, q.v0),
+          at(q.u0, top),
+          at(q.u0, top, dd),
+          at(q.u0, q.v0, dd),
+        ], u);
+        side.face([
+          at(q.u1, q.v0),
+          at(q.u1, top),
+          at(q.u1, top, dd),
+          at(q.u1, q.v0, dd),
+        ], -u);
+      }
       // Its shape: square, a round window, or an arch over a square.
       final rad = (q.u1 - q.u0) / 2, uc = (q.u0 + q.u1) / 2;
       final vc = round ? (q.v0 + q.v1) / 2 : q.v1 - rad;
       final List<(double, double)> shape;
       if (round) {
         shape = [
-          for (var k = 0; k < 14; k++)
+          for (var k = 0; k < 16; k++)
             (
-              uc + math.cos(k / 14 * math.pi * 2) * rad,
-              vc + math.sin(k / 14 * math.pi * 2) * rad,
+              uc + math.cos(k / 16 * math.pi * 2) * rad,
+              vc + math.sin(k / 16 * math.pi * 2) * rad,
             ),
         ];
       } else if (arched) {
@@ -896,7 +1085,7 @@ int _seedOf(String s) {
               ),
           ]);
         }
-        final steps = round ? 14 : 8, turn = round ? math.pi * 2 : math.pi;
+        final steps = round ? 16 : 8, turn = round ? math.pi * 2 : math.pi;
         for (var k = 0; k < steps; k++) {
           final a = k / steps * turn, c = (k + 1) / steps * turn;
           Vector3 rim(double t, double r) =>
@@ -2916,6 +3105,8 @@ int _seedOf(String s) {
     }
   }
 
+  // (Faces meeting corner to corner, no hairline cracks between them.)
+  _closeSeams([...meshes.values, darkGlass]);
   // The parts: each finish one mesh, the glass and its lit twin (one
   // shown), the sign's picture slot, each door a point.
   final kids = <RoomPart>[];

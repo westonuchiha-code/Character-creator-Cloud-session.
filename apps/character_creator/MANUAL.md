@@ -1280,6 +1280,9 @@ outdoors first.
 - **Windows lit (night)**: most windows glow; about one in four stays
   dark, the same ones each time, so it looks lived in. The .glb has both
   looks.
+- **No cracks**: every building's walls, trim, windows and floors meet
+  edge to edge, so no thin line of sky shows along window heads, sills or
+  floor lines, in the PS1 look or the clean one, here and in the .glb.
 - **Doors**: each door (a wing's and a terraced house's too) **leads to**
   one of your saved rooms or a ready-made one. A game loads that room
   when someone goes in; the .glb marks every door with its room.
