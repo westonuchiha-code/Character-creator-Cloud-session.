@@ -36,3 +36,6 @@ apps/puppet_stage/tool/mocap/**/*.npz
 
 # Review pictures for the owner (not for git)
 review/
+
+# agent worktrees (local only)
+.claude/worktrees/
