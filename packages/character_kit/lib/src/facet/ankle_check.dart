@@ -77,8 +77,9 @@ double waistCrossing(FacetCharacter c) {
       u >= r.x && u <= r.x + r.w && v >= r.y && v <= r.y + r.h;
   for (final node in c.root.children) {
     final part = node.name.startsWith('skin:') ? node.name.substring(5) : '';
-    if (!const {'body', 'under', 'outer', 'skirt', 'tail'}.contains(part))
+    if (!const {'body', 'under', 'outer', 'skirt', 'tail'}.contains(part)) {
       continue;
+    }
     final mesh = node.mesh!;
     final p = mesh.positions, uv = mesh.uvs, idx = mesh.indices;
     final bind = c.model.parts[part]!.mesh.positions;

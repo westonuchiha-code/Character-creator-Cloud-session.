@@ -3,20 +3,12 @@
 // piece in the frame of the attach point it goes on. Put back on those
 // nodes it lands where the character's own .glb draws it, at rest and in
 // a pose; the character without it has exactly those triangles fewer.
-import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-Map<String, Object?> _json(Uint8List glb) {
-  final bd = ByteData.sublistView(glb);
-  final len = bd.getUint32(12, Endian.little);
-  return jsonDecode(utf8.decode(glb.sublist(20, 20 + len)))
-      as Map<String, Object?>;
-}
 
 /// The world matrices of a glTF's nodes, by name; [pose] turns the named
 /// nodes (as a move turns joints).
