@@ -43,7 +43,7 @@ Character Creator
    Start after the climbing/ledge moves are finished.
 4. ✅ DONE (2026-12-19) **Icons for worn things**: inventory icons for hats, clothes and jewellery
    (icons exist only for weapons and items).
-5. **Colour variants in the export**: one character or monster, several
+5. ✅ DONE (owner approved 2026-12-20, 4d84b1a + b55b7f7) **Colour variants in the export**: one character or monster, several
    colour/texture sets in the file (for enemy and NPC variants).
 
 Outdoor Creator
