@@ -33,14 +33,44 @@ void main() {
           jsonEncode(json),
           reason: '${f.path} reads back as it was written',
         );
-        // (The showcase rooms and the meadow hollow were made with
-        // colourways.)
-        if (showcaseRooms.any((r) => r.name == d.name)) continue;
-        if (d.name == meadowHollowSample.name) continue;
-        for (final o in d.objects) {
-          expect(o.colourway, isNull, reason: f.path);
-          expect(o.toJson().containsKey('colourway'), isFalse);
+        // (Each thing saved without a colourway reads back without one,
+        // and each saved with one keeps it.)
+        final saved = [for (final o in json['objects'] ?? const []) o as Map];
+        expect(d.objects.length, saved.length, reason: f.path);
+        for (var i = 0; i < saved.length; i++) {
+          final o = d.objects[i];
+          expect(o.colourway, saved[i]['colourway'], reason: f.path);
+          // (A saved colourway is one its kind of thing has.)
+          final way = o.colourway;
+          if (way != null) {
+            final ways = colourwaysOf(roomObjectType(o.type)!);
+            expect(
+              ways.map((w) => w.id),
+              contains(way),
+              reason: '${f.path}: ${o.type} $way',
+            );
+          }
+          expect(
+            o.toJson().containsKey('colourway'),
+            saved[i].containsKey('colourway'),
+            reason: f.path,
+          );
         }
+        // The same room as a file from before colourways (none saved):
+        // nothing gets one, and it reads back as it was written.
+        final old = jsonDecode(jsonEncode(json)) as Map<String, dynamic>;
+        for (final o in old['objects'] ?? const []) {
+          (o as Map).remove('colourway');
+        }
+        final od = RoomDesign.fromJson(old)!;
+        for (final o in od.objects) {
+          expect(o.colourway, isNull, reason: '${f.path} (old file)');
+        }
+        expect(
+          jsonEncode(od.toJson()),
+          jsonEncode(old),
+          reason: '${f.path} (old file) reads back as it was written',
+        );
       }
     });
 
