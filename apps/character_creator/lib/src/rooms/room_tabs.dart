@@ -139,6 +139,7 @@ final roomCategories = <RoomCategory>[
     'battle',
     _battleRows,
   ),
+  RoomCategory('spots', 'Spots', Icons.place_outlined, 'corner', _markRows),
 ];
 
 /// Metres, short: '3m', '2.5m' (a narrow bar has no room for more).
@@ -2077,6 +2078,91 @@ List<PageRow> _landformRows(RoomCtx ctx) {
     ]);
   }
   return rows;
+}
+
+/// The Spots page: marked spots (room_kit marks.dart) a game puts
+/// things at: where the player starts, the exits (and the room each
+/// leads to), where people stand, where chests go.
+List<PageRow> _markRows(RoomCtx ctx) {
+  final d = ctx.d, c = ctx.controller;
+  final names = markNames(d.marks);
+  final m = c.chosen;
+  final i = c.chosenMark;
+  return [
+    NoteRow(
+      'Marked spots for a game: where the player starts, the exits, '
+      'where people stand and where chests go. Each is a named point in '
+      'the room\'s .glb (start_0, exit_0...), facing its way. New spots go '
+      'on the cursor\'s square.',
+    ),
+    for (final k in MarkKind.values)
+      ActionRow(
+        'Add a ${k.label.toLowerCase()} spot',
+        id: 'addMark_${k.name}',
+        icon: switch (k) {
+          MarkKind.start => Icons.flag_outlined,
+          MarkKind.exit => Icons.logout,
+          MarkKind.npc => Icons.person_outline,
+          MarkKind.chest => Icons.inventory_2_outlined,
+        },
+        run: (_) => c.addMark(k),
+      ),
+    if (d.marks.isNotEmpty && ctx.onSpots != null)
+      ActionRow(
+        'Move the spots',
+        id: 'moveMarks',
+        icon: Icons.open_with,
+        run: (_) => ctx.onSpots!(),
+      ),
+    if (d.marks.isNotEmpty)
+      ChoiceRow(
+        'Spot',
+        [
+          for (final (k, n) in names.indexed)
+            Choice(n, selected: i == k, pick: () => c.chooseMark(k)),
+        ],
+        id: 'chosenMark',
+        grid: false,
+      ),
+    if (m != null) ...[
+      NumberRow(
+        'Facing',
+        id: 'markFacing',
+        value: m.facing.toDouble(),
+        min: 0,
+        max: 315,
+        steps: 7,
+        format: (v) => '${v.round()}°',
+        onChanged: (v) => c.setMarkFacing(v.round()),
+      ),
+      if (m.kind == MarkKind.exit)
+        ChoiceRow(
+          'Leads to',
+          [
+            Choice(
+              'Not set',
+              selected: m.to.isEmpty,
+              pick: () => c.setMarkTo(''),
+            ),
+            for (final r in {...ctx.rooms, if (m.to.isNotEmpty) m.to})
+              if (r != d.name)
+                Choice(r, selected: m.to == r, pick: () => c.setMarkTo(r)),
+          ],
+          id: 'markTo',
+          grid: false,
+        ),
+      ActionRow(
+        'Take this spot away',
+        id: 'removeMark',
+        icon: Icons.delete_outline,
+        run: (_) => c.removeMark(),
+      ),
+    ],
+    NoteRow(
+      'Green: start. Amber: exits. Blue: people. Gold: chests. The tick '
+      'shows the way each faces.',
+    ),
+  ];
 }
 
 List<PageRow> _battleRows(RoomCtx ctx) {

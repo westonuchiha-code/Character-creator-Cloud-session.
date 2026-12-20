@@ -721,6 +721,9 @@ RoomDesign repairRoom(RoomDesign d) {
   // (The battle's spots kept inside the area.)
   final battle = d.battle?.fittedTo(out);
   if (battle != d.battle) out = out.copyWith(battle: () => battle);
+  // (The marked spots too.)
+  final marks = fitMarks(out, d.marks);
+  if (!identical(marks, out.marks)) out = out.copyWith(marks: marks);
   final openings = <RoomOpening>[];
   final ids = <String>{};
   // (Outdoor ground first: what stands on it goes by its height.)

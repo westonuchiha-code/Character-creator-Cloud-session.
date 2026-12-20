@@ -445,6 +445,7 @@ RoomModel buildRoomModel(
 
   // (The battle set-up: its spots, camera and backdrop.)
   if (d.battle case final b?) root.children.addAll(_battleParts(d, b));
+  if (d.marks.isNotEmpty) root.children.addAll(_markParts(d));
 
   return RoomModel(
     d,

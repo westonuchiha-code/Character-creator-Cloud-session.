@@ -558,6 +558,16 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
             'backdropNode': 'battle_backdrop',
           },
         },
+      // (Marked spots: each kind's node names, in order.)
+      if (d.marks.isNotEmpty)
+        'marks': {
+          for (final k in MarkKind.values)
+            if (d.marks.any((m) => m.kind == k))
+              k.name: [
+                for (final (i, n) in markNames(d.marks).indexed)
+                  if (d.marks[i].kind == k) 'mark_$n',
+              ],
+        },
       'triangles': triangles,
       'vertices': vertices,
       'textureSize': sizes.values.expand((s) => s).fold(0, math.max),

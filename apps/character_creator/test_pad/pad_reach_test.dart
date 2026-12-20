@@ -531,6 +531,8 @@ void main() {
             await _roomTerrain(tester, r, size);
           case 'battle':
             await _roomBattle(tester, r, size);
+          case 'spots':
+            await _roomSpots(tester, r, size);
           case 'logic':
             // (Every row, then links, contents and text by the pad.)
             r.handlePad(PadButton.down);
@@ -1121,6 +1123,48 @@ Future<void> _roomTerrain(
   expect((c.cursorX, c.cursorZ), isNot((x, z)), reason: 'the d-pad moves it');
   await d.press(PadButton.east, 2);
   expect(r.sculpting, isFalse, reason: 'B is done');
+  expect(padScopes, isEmpty);
+}
+
+/// The Spots page: every row reached and pressed (adding spots), then
+/// moving one with the pad: A picks up the spot under the cursor, the
+/// d-pad moves it, A puts it down, X turns it, B is done.
+Future<void> _roomSpots(WidgetTester tester, RoomHomeState r, Size size) async {
+  final c = r.ctl;
+  final d = _Driver(
+    tester,
+    r,
+    () =>
+        '${jsonEncode(c.design.toJson())}|${c.heldMark}|${c.chosenMark}|'
+        '${r.category.id}',
+    '$size room Spots',
+  );
+  r.handlePad(PadButton.down);
+  await tester.pump();
+  await d.reach();
+  await d.everyRow();
+  await d.backOut();
+  expect(r.category.id, 'spots', reason: 'the page never left');
+  // (A spot in the middle of the room, clear of its edges.)
+  c
+    ..cursorX = c.design.width ~/ 2
+    ..cursorZ = c.design.depth ~/ 2;
+  if (c.markHere == null) c.addMark(MarkKind.npc);
+  final i = c.markHere!;
+  final m = c.design.marks[i];
+  await tester.pump();
+  r.startSpotting();
+  await d.press(PadButton.south);
+  expect(c.heldMark, i, reason: 'A picks up the spot');
+  await d.press(PadButton.up);
+  await d.press(PadButton.up);
+  await d.press(PadButton.south);
+  expect(c.heldMark, isNull, reason: 'A puts it down');
+  expect(c.design.marks[i], isNot(m), reason: 'it moved');
+  await d.press(PadButton.west);
+  expect(c.design.marks[i].facing, (m.facing + 45) % 360);
+  await d.press(PadButton.east);
+  expect(r.spotting, isFalse, reason: 'B is done');
   expect(padScopes, isEmpty);
 }
 

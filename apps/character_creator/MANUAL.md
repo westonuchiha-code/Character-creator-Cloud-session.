@@ -1317,6 +1317,26 @@ Saved with the room. In its `.glb` the spots are empty nodes
 camera (`battle_camera`), and the backdrop is `battle_backdrop` (see
 EXPORTS.md, "Battle set-up"). The rings are only in the editor.
 
+### Spots (marked spots)
+
+Named points a game puts things at, in a room or an outdoor area:
+
+- **Add a start / exit / person / chest spot** puts one on the cursor's
+  square (not on top of another; up to 16 of each).
+- **Move the spots**: the d-pad moves the cursor, A picks up the spot
+  under it and puts it down, X (R on a keyboard) turns it an eighth, B is
+  done. A click or tap does what A does.
+- **Spot** chooses one to change: **Facing** (in eighths of a turn),
+  for an exit **Leads to** (a saved or ready-made room's name, like a
+  building's door), and **Take this spot away** (undo brings it back).
+- On the ground: green rings are starts, amber exits, blue people, gold
+  chests; a tick shows the way each faces, a white ring the chosen one.
+  A spot on a deck stands on the deck.
+
+Saved with the room. In its `.glb` each is an empty node named
+`mark_start_0`, `mark_exit_0`, `mark_npc_0`, `mark_chest_0`... (see
+EXPORTS.md, "Marked spots"). The rings are only in the editor.
+
 ### Walk around
 
 Start menu → **Walk around**. Pick who walks: Juno, Kei, Bo, or one of your

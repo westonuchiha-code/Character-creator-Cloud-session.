@@ -293,3 +293,36 @@ int _bdMix(int a, int b, double t) {
 
   return 0xFF000000 | ch(16) << 16 | ch(8) << 8 | ch(0);
 }
+
+/// The marked spots' parts (marks.dart): an empty node for each,
+/// `mark_<kind>_<n>` (its name, [markNames]), standing on the ground (or
+/// a deck), turned the way it faces; extras `mark` (its kind), `index`,
+/// `facing` ([sin, cos] of its turn: the way it faces in x, z) and an
+/// exit's `to`. No mesh: a game puts its people, chests and doorways
+/// there.
+List<RoomPart> _markParts(RoomDesign d) {
+  final names = markNames(d.marks);
+  return [
+    for (final (i, m) in d.marks.indexed)
+      () {
+        final (x, y, z) = markAt(d, m);
+        final turn = m.facing * math.pi / 180;
+        final n = names[i];
+        return RoomPart(
+          'mark_$n',
+          position: Vector3(x, y, z),
+          rotation: Quaternion.axisAngle(Vector3(0, 1, 0), turn),
+          extras: {
+            'mark': m.kind.name,
+            'name': n,
+            'index': int.parse(n.substring(n.lastIndexOf('_') + 1)),
+            'facing': [
+              (math.sin(turn) * 1000).round() / 1000,
+              (math.cos(turn) * 1000).round() / 1000,
+            ],
+            if (m.kind == MarkKind.exit && m.to.isNotEmpty) 'to': m.to,
+          },
+        );
+      }(),
+  ];
+}

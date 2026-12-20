@@ -12,6 +12,7 @@ import 'dart:math' as math;
 
 import 'ground.dart';
 import 'battle.dart';
+import 'marks.dart';
 import 'room_sky.dart';
 import 'buildings.dart';
 import 'landforms.dart';
@@ -21,6 +22,7 @@ import 'terrain.dart';
 export 'ground.dart';
 export 'grade.dart';
 export 'battle.dart';
+export 'marks.dart';
 export 'room_sky.dart';
 export 'buildings.dart';
 export 'landforms.dart';
@@ -710,6 +712,7 @@ class RoomDesign {
     this.buildings = const [],
     this.terrain,
     this.battle,
+    this.marks = const [],
   });
 
   /// The Asset Locker kind, and the file format's version (5:
@@ -806,6 +809,10 @@ class RoomDesign {
   /// The battle set-up (null: none): where the party and the enemies
   /// stand, the battle camera, outdoors a far backdrop.
   final RoomBattle? battle;
+
+  /// Marked spots (marks.dart): where the player starts, the exits,
+  /// where people stand, where chests go.
+  final List<RoomMark> marks;
 
   /// Metres across and deep.
   double get widthM => width * cell;
@@ -960,6 +967,7 @@ class RoomDesign {
     List<AreaBuilding>? buildings,
     RoomTerrain? Function()? terrain,
     RoomBattle? Function()? battle,
+    List<RoomMark>? marks,
   }) => RoomDesign(
     name: name ?? this.name,
     width: width ?? this.width,
@@ -983,6 +991,7 @@ class RoomDesign {
     buildings: buildings ?? this.buildings,
     terrain: terrain == null ? this.terrain : terrain(),
     battle: battle == null ? this.battle : battle(),
+    marks: marks ?? this.marks,
   );
 
   /// [o] in place of the object with its id.
@@ -1037,6 +1046,7 @@ class RoomDesign {
     if (outdoor && buildings.isNotEmpty)
       'buildings': [for (final b in buildings) b.toJson()],
     if (battle != null) 'battle': battle!.toJson(),
+    if (marks.isNotEmpty) 'marks': [for (final m in marks) m.toJson()],
   };
 
   /// Reads a room back (null: not a room).
@@ -1110,6 +1120,10 @@ class RoomDesign {
           for (final b in j['buildings'] as List) ?AreaBuilding.fromJson(b),
       ],
       battle: RoomBattle.fromJson(j['battle']),
+      marks: [
+        if (j['marks'] is List)
+          for (final m in j['marks'] as List) ?RoomMark.fromJson(m),
+      ],
     );
   }
 
@@ -1138,7 +1152,8 @@ class RoomDesign {
       _listEq(other.landforms, landforms) &&
       _listEq(other.buildings, buildings) &&
       other.terrain == terrain &&
-      other.battle == battle;
+      other.battle == battle &&
+      _listEq(other.marks, marks);
 
   @override
   int get hashCode => Object.hash(
@@ -1165,7 +1180,7 @@ class RoomDesign {
       Object.hashAll(buildings),
     ),
     terrain,
-    battle,
+    Object.hash(battle, Object.hashAll(marks)),
   );
 }
 

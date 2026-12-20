@@ -2169,6 +2169,31 @@ In the .glb:
 The file extras' `battle` lists the node names: `party`, `enemies`,
 `camera`, and outdoors `backdrop` and `backdropNode`.
 
+### Marked spots
+
+A room or outdoor place can carry `marks`: named points a game puts
+things at. Only the places and which way they face; what happens there
+is the game's. Each one:
+
+| Key | Value |
+|-----|-------|
+| `kind` | `start` (where the player starts or arrives), `exit` (a way out: a door, a gap, stairs, the area's edge), `npc` (where a person stands) or `chest` (where a chest or other pick-up goes) |
+| `x`, `z` | room-space metres (the room's middle is 0, 0), kept a quarter metre inside the room |
+| `facing` | degrees about +Y, 0 faces +Z, in steps of 45 (0-315) |
+| `to` | an exit only, when set: the name of the room or area it leads to (as a building door's `room`) |
+
+At most 16 of each kind. Each is named `<kind>_<n>`, numbered within
+its kind in the order they are listed (`start_0`, `exit_0`, `exit_1`,
+`npc_0`...).
+
+In the .glb each is an empty node `mark_<name>` (`mark_exit_1`) standing
+on the ground under it (a terrain's height, as the room's ground) or on
+the top of a deck that covers it, turned so its +Z faces its way;
+`extras`: `mark` (its kind), `name`, `index`, `facing` ([x, z] of the
+way it faces) and an exit's `to`. The file extras' `marks` lists the
+node names by kind (`{"start": ["mark_start_0"], "exit": [...], ...}`),
+only the kinds it has. Checked by `packages/room_kit/test/marks_test.dart`.
+
 ### Room logic (version 2)
 
 **States.** Each thing has a list of states and is in one of them:
@@ -2224,7 +2249,7 @@ File extras: `room`, `kind` (`room`), `look`, `units`, `up`, `forward`, `width`,
 `plan` (the rows, as in the JSON, always), `outline` (the floor's edge as
 closed loops of [x, z] metres, going round as the walls do: a game's
 walkable area and navmesh border), `wallRuns` (each `name`, `wall`,
-`line`, `from`, `to`), `outdoor` (and `fence`, `sky` outdoors, `skyFade` when it has one, as in the design; `terrain` when it has one: see Outdoor terrain; `battle` when it has one: see Battle set-up), `levels`
+`line`, `from`, `to`), `outdoor` (and `fence`, `sky` outdoors, `skyFade` when it has one, as in the design; `terrain` when it has one: see Outdoor terrain; `battle` when it has one: see Battle set-up; `marks` when it has any: see Marked spots), `levels`
 (`[{level: 0, height: 0}, {level: 1, decks: n}]`), `decks` (as on the
 deck nodes), `triangles`, `vertices`, `textureSize` (the biggest
 picture's side), `textureSizes` (each picture's `[w, h]` by its name),

@@ -306,6 +306,7 @@ class RoomStage extends StatefulWidget {
     this.shaping = false,
     this.sculpting = false,
     this.battle = false,
+    this.marking = false,
     this.spotting = false,
     this.building,
     this.onTapCell,
@@ -329,6 +330,11 @@ class RoomStage extends StatefulWidget {
   /// spots are moved ([spotting]) the cursor shows and the spot in hand
   /// (amber) rides it.
   final bool battle, spotting;
+
+  /// The Spots page: the marked spots show on the ground, coloured by
+  /// kind, each with a tick the way it faces; while they are moved
+  /// ([spotting]) the one in hand rides the cursor.
+  final bool marking;
 
   /// The Buildings page: the building being changed (its id) and the
   /// wing whose rows the cursor is on (null: the whole building): the
@@ -360,6 +366,8 @@ class RoomStageState extends State<RoomStage>
   String _logicKey = '';
   Node? _battle;
   String _battleKey = '';
+  Node? _marks;
+  String _marksKey = '';
   double _time = 0;
   Duration _last = Duration.zero;
 
@@ -403,6 +411,7 @@ class RoomStageState extends State<RoomStage>
     _syncCursor();
     _syncLogic();
     _syncBattle();
+    _syncMarks();
     _syncBuilding();
   }
 
@@ -538,6 +547,8 @@ class RoomStageState extends State<RoomStage>
         _syncLogic();
         _battleKey = '';
         _syncBattle();
+        _marksKey = '';
+        _syncMarks();
         _buildingKey = '';
         _syncBuilding();
         if (mounted) setState(() {});
@@ -808,11 +819,76 @@ class RoomStageState extends State<RoomStage>
     _scene.root.add(root);
   }
 
+  /// The marked spots on the ground (the Spots page), and the cursor
+  /// with the spot in hand while they are moved.
+  void _syncMarks() {
+    final c = widget.controller, d = c.design;
+    final key = widget.marking
+        ? '${identityHashCode(d)},${widget.spotting},${c.heldMark},'
+              '${c.chosenMark},${c.cursorX},${c.cursorZ}'
+        : '';
+    if (key == _marksKey) return;
+    _marksKey = key;
+    if (_marks != null) _scene.root.children.remove(_marks);
+    _marks = null;
+    if (key.isEmpty) return;
+    final root = Node(name: 'marks');
+    final held = widget.spotting ? c.heldMark : null;
+    for (final (i, m) in d.marks.indexed) {
+      var spot = BattleSpot(m.x, m.z);
+      if (held == i) {
+        final (x, z) = d.cellCentre(c.cursorX, c.cursorZ);
+        spot = BattleSpot(x, z);
+      }
+      final colour = held == i
+          ? 0xFFFFFFFF
+          : switch (m.kind) {
+              MarkKind.start => 0xFF40E070,
+              MarkKind.exit => 0xFFFFA030,
+              MarkKind.npc => 0xFF3CA0FF,
+              MarkKind.chest => 0xFFFFD84A,
+            };
+      // (On a deck: its top, not the ground under it.)
+      final (_, y, _) = markAt(d, m.copyWith(x: spot.x, z: spot.z));
+      final lift = y - groundHeight(d, spot.x, spot.z);
+      final n = _spotMark(d, spot, m.facing * math.pi / 180, colour);
+      if (lift.abs() > 1e-3) n.position.y += lift;
+      root.add(n);
+      if (c.chosenMark == i && held == null) {
+        root.add(
+          _spotMark(d, spot, m.facing * math.pi / 180, 0xFFFFFFFF, radius: 0.58)
+            ..position.y += lift,
+        );
+      }
+    }
+    if (widget.spotting && held == null) {
+      final (x, z) = d.cellCentre(c.cursorX, c.cursorZ);
+      root.add(
+        _frame(
+          [(c.cursorX, c.cursorZ, 1, 1)],
+          d,
+          groundHeight(d, x, z) + 0.05,
+          0xFF3CE0FF,
+          0.07,
+        ),
+      );
+    }
+    _marks = root;
+    _scene.root.add(root);
+  }
+
   /// A spot's mark: a ring lying on the ground and a tick out of it the
   /// way it faces ([turn] about y: 0 faces +z).
-  static Node _spotMark(RoomDesign d, BattleSpot s, double turn, int colour) {
+  static Node _spotMark(
+    RoomDesign d,
+    BattleSpot s,
+    double turn,
+    int colour, {
+    double radius = 0.42,
+  }) {
     final b = MeshBuilder();
-    const e = 0.13, lift = 0.08, r = 0.42;
+    const e = 0.13, lift = 0.08;
+    final r = radius;
     void strip(double x0, double z0, double x1, double z1) {
       final dx = x1 - x0, dz = z1 - z0;
       final l = math.max(1e-6, math.sqrt(dx * dx + dz * dz));
@@ -1177,6 +1253,7 @@ class RoomStageState extends State<RoomStage>
     _syncCursor();
     _syncLogic();
     _syncBattle();
+    _syncMarks();
     return Listener(
       behavior: HitTestBehavior.opaque,
       onPointerDown: (e) {
