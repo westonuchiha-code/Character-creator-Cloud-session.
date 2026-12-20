@@ -638,7 +638,7 @@ List<FacetClip> glbClips(
   // (Other loadouts are posed on the figure with nothing in its hands:
   // the stage measures only a vape wand there, and the game's own wand
   // is not this file's.)
-  final bare = allLoadouts && parts > 0 ? facetRig(model, skinned: true) : null;
+  final bare = allLoadouts ? facetRig(model, skinned: true) : null;
   final bakes = <FacetClip Function()>[
     for (final id in glbMoveIds(all: all, loadout: l)) ...[
       () => bakeGlbClip(

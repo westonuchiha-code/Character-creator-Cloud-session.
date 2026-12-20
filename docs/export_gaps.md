@@ -26,9 +26,12 @@ Also done (2026-12-20): an equip set's bare body carries the face pictures
 the Save menu asks for (was always the standard ones); the Save menu's
 .glb export paints its face pictures on several cores (the same bytes).
 Cloth exports: a long coat's file 23 MB to 14.8 MB (each clip's keys in
-one view, repeated key lists written once), and the Save menu bakes the
-clips and solves the cloth on several cores (87 s to 45 s on 4 busy
-cores; the same bytes).
+one view, repeated key lists written once), and the Save menu solves
+the cloth and bakes a cloth figure's clips on several cores (long coat
+91 s to 41 s on 4 busy cores; Juno, no hanging cloth, 6.8 s before
+tonight to 4.7 s; the same bytes). The Start menu test's waits were 16
+s, too short for Juno's export with every move already before tonight:
+up to 3 minutes now.
 PS1 look: two flat ground layers no longer speckle far off (a ground
 layer's snapped corner takes its own plane's depth where it lands;
 engine3d `gpu_renderer_test`: a road over grass, 4 views, 2 sizes, no

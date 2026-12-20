@@ -108,16 +108,21 @@ Map<String, Object?> chosenFaceSets(SettingsStore settings) =>
 Future<Uint8List> facetGlbExportJob(GlbExportJob job) async {
   final faceSets = FaceSets.fromJson(job.$4);
   final model = buildModelJob((job.$1, job.$2));
-  // (the clips baked on several isolates, each building the figure)
-  final n = math.max(1, math.min(Platform.numberOfProcessors, 8));
-  final shares = await Future.wait([
-    for (var w = 0; w < n; w++)
-      runInBackground(_clipsShare, (job.$1, job.$2, job.$3, job.$5, w, n)),
-  ]);
-  final baked = <FacetClip>[
-    for (var i = 0; i < shares.fold(0, (a, s) => a + s.length); i++)
-      shares[i % n][i ~/ n],
-  ];
+  // (With hanging cloth (a long coat, a skirt) baking the clips takes
+  // long: they are baked on several isolates, each building the figure.
+  // Without, building it again costs more than sharing the baking saves.)
+  List<FacetClip>? baked;
+  if (ClothRig.of(model).grids.isNotEmpty) {
+    final n = math.max(1, math.min(Platform.numberOfProcessors, 8));
+    final shares = await Future.wait([
+      for (var w = 0; w < n; w++)
+        runInBackground(_clipsShare, (job.$1, job.$2, job.$3, job.$5, w, n)),
+    ]);
+    baked = [
+      for (var i = 0; i < shares.fold(0, (a, s) => a + s.length); i++)
+        shares[i % n][i ~/ n],
+    ];
+  }
   final parts = _glbParts(
     job.$1,
     model,

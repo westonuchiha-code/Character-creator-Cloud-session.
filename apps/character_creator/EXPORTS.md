@@ -1005,9 +1005,11 @@ default, `LINEAR`). The cloth bones' and leg bends' keys are thinned
 where a straight line between keys gives the same within 0.001
 (quaternion parts, about 0.1 degrees) and 0.3 mm. A long coat's file
 with the game moves: about 14.8 MB (was 23 MB). The Creator's Save menu
-solves the cloth and bakes the clips on several cores at once (on 4
-cores a long coat takes about half the time); the file is the same,
-byte for byte (`apps/character_creator/test/glb_export_job_test.dart`).
+solves the cloth and, for a figure with hanging cloth, bakes the clips
+on several cores at once (on 4 cores a long coat takes about half the
+time; without hanging cloth the clips are baked in one go, which is
+quicker there); the file is the same, byte for byte
+(`apps/character_creator/test/glb_export_job_test.dart`).
 
 ## Bare body (skin zones)
 

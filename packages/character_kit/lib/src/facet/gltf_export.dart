@@ -1581,14 +1581,16 @@ class ClothKeys {
 
 /// [clips]' cloth keys for [model], solved on [workers] isolates at once
 /// (the machine's cores, up to 8, by default). A long coat's clips take
-/// most of its export's time solving its cloth.
+/// most of its export's time solving its cloth. Without hanging cloth
+/// (only the leg bends: quick) nothing is solved ahead: each isolate
+/// would build the figure again for less than it saves.
 Future<ClothKeys> solveClothKeys(
   FacetModel model,
   List<FacetClip> clips, {
   int? workers,
 }) async {
   final rig = ClothRig.of(model);
-  if (rig.extraCount == 0 || clips.isEmpty) {
+  if (rig.grids.isEmpty || clips.isEmpty) {
     return ClothKeys._(model.spec, const {});
   }
   final n = math.max(
