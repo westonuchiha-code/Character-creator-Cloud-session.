@@ -101,7 +101,7 @@ save 100, or even to save 600: work already done is done.
   ready-made characters on every poster). If something is unclear, I ask the owner
   before the agent starts.
 
-**FIRST: read MASTER_LIST.md and PLAN.md before doing anything, every time; log every event in PLAN.md's status log. Work only from MASTER_LIST.md (owner, 2026-12-16).**
+**FIRST: read MASTER_LIST.md and PLAN.md before doing anything, every time; log events in LOG.md, not PLAN.md (owner, 2026-12-20). Work only from MASTER_LIST.md (owner, 2026-12-16).**
 
 ## PLAYBOOK: HOW TO WORK FOR THE OWNER (read before every reply and every job)
 
