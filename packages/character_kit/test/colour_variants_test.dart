@@ -150,6 +150,29 @@ void main() {
     }
   }
 
+  test('a variant keeps the person and none of the old clothes\' colours', () {
+    for (final d in facetBaseDesigns) {
+      for (final seed in [1, 2, 3, 77]) {
+        final v = colourVariantOf(d, seed);
+        final other = CharacterDesign.random(seed);
+        for (final k in colourVariantKeeps) {
+          expect(v.colors[k], d.colors[k], reason: '${d.name} $k');
+        }
+        // (Every other colour is the random design's, and a shade it
+        // leaves out is worked out from the new colour, not kept from
+        // the old: a green top never keeps an orange top's shade.)
+        for (final k in v.colors.keys) {
+          if (colourVariantKeeps.contains(k)) continue;
+          expect(v.colors[k], other.colors[k], reason: '${d.name} $k');
+        }
+        for (final k in d.colors.keys) {
+          if (colourVariantKeeps.contains(k)) continue;
+          expect(v.colors[k], other.colors[k], reason: '${d.name} $k');
+        }
+      }
+    }
+  });
+
   test('a variant of another shape is refused', () {
     final a = FacetModel.build(junoDesign.toSpec());
     final b = FacetModel.build(keiDesign.toSpec());

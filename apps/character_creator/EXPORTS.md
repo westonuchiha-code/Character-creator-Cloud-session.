@@ -2561,7 +2561,10 @@ colourway of its kind; Settings "Colourways in monster exports"). Off,
 the file is exactly as before. character_kit's `exportFacetGlb(...,
 colourVariants:)` (`FacetColourVariant`; `colourVariantOf` makes a
 recolour: every colour but `skin`, `skinShade`, `eye`, `blush`, `line`
-from a random design, the same seed the same colours) and monster_kit's
+from a random design, the same seed the same colours; none of the
+character's other colours stay, so a shade it set never lands on a new
+colour, and a shade the random design leaves out is worked out from its
+new colour) and monster_kit's
 `exportMonsterGlb(..., colourVariants:)` (`monsterColourwayVariants`: the
 kind's colourways, colours only).
 
