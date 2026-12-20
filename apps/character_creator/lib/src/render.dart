@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Platform;
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -101,18 +102,65 @@ Map<String, Object?> chosenFaceSets(SettingsStore settings) =>
     FaceSets.fromJson(settings.get(faceSetsSetting)).toJson();
 
 /// [facetGlbJob] / [facetGlbAllMovesJob] with the face sets chosen, the
-/// face pictures painted on several isolates first (the same bytes as one
-/// at a time: character_kit's paintFacePngs).
+/// face pictures painted and the cloth solved on several isolates first
+/// (the same bytes as one at a time: character_kit's paintFacePngs and
+/// solveClothKeys).
 Future<Uint8List> facetGlbExportJob(GlbExportJob job) async {
   final faceSets = FaceSets.fromJson(job.$4);
   final model = buildModelJob((job.$1, job.$2));
-  return _facetGlb(
-    (job.$1, job.$2),
+  // (the clips baked on several isolates, each building the figure)
+  final n = math.max(1, math.min(Platform.numberOfProcessors, 8));
+  final shares = await Future.wait([
+    for (var w = 0; w < n; w++)
+      runInBackground(_clipsShare, (job.$1, job.$2, job.$3, job.$5, w, n)),
+  ]);
+  final baked = <FacetClip>[
+    for (var i = 0; i < shares.fold(0, (a, s) => a + s.length); i++)
+      shares[i % n][i ~/ n],
+  ];
+  final parts = _glbParts(
+    job.$1,
+    model,
     all: job.$3,
-    faceSets: faceSets,
     allLoadouts: job.$5,
-    built: model,
-    facePngs: await paintFacePngs(model, faceSets),
+    baked: baked,
+  );
+  final (faces, cloth) = await (
+    paintFacePngs(model, faceSets),
+    solveClothKeys(model, parts.clips),
+  ).wait;
+  return exportFacetGlb(
+    model,
+    design: job.$1,
+    clips: parts.clips,
+    extras: parts.extras,
+    hairVariants: parts.hairVariants,
+    faceSets: faceSets,
+    facePngs: faces,
+    clothKeys: cloth,
+  );
+}
+
+/// One isolate's share of a character's clips ([glbClips] with `part`,
+/// `parts`): (design, look, all moves, all loadouts, part, parts).
+List<FacetClip> _clipsShare(
+  (Map<String, Object?>, int, bool, bool, int, int) job,
+) {
+  final d = CharacterDesign.fromJson(job.$1);
+  final model = buildModelJob((job.$1, job.$2));
+  final big = carriedBigness(d);
+  return glbClips(
+    model,
+    sword: d.rightHand != null,
+    shield: d.leftArm != null,
+    loadout: designLoadout(d),
+    all: job.$3,
+    bigRight: big.right,
+    bigLeft: big.left,
+    rightHand: rightHandGear(d),
+    allLoadouts: job.$4,
+    part: job.$5,
+    parts: job.$6,
   );
 }
 
@@ -121,32 +169,55 @@ Uint8List _facetGlb(
   required bool all,
   FaceSets faceSets = FaceSets.standard,
   bool allLoadouts = false,
-  FacetModel? built,
-  FacePngs? facePngs,
 }) {
-  final d = CharacterDesign.fromJson(job.$1);
-  final model = built ?? buildModelJob(job);
+  final model = buildModelJob(job);
+  final parts = _glbParts(job.$1, model, all: all, allLoadouts: allLoadouts);
+  return exportFacetGlb(
+    model,
+    design: job.$1,
+    clips: parts.clips,
+    extras: parts.extras,
+    hairVariants: parts.hairVariants,
+    faceSets: faceSets,
+  );
+}
+
+/// A character's clips, file extras and hair variants as its .glb
+/// carries them ([all]: every move; [allLoadouts]: every loadout's).
+({
+  List<FacetClip> clips,
+  Map<String, Object?> extras,
+  Map<String, Float32List> hairVariants,
+})
+_glbParts(
+  Map<String, Object?> design,
+  FacetModel model, {
+  required bool all,
+  bool allLoadouts = false,
+  List<FacetClip>? baked,
+}) {
+  final d = CharacterDesign.fromJson(design);
   final sword = d.rightHand != null, shield = d.leftArm != null;
   final loadout = designLoadout(d);
   // (Oversized gear is held further out, as on the stage.)
   final big = carriedBigness(d);
   // (Sat in every seat of every car body: EXPORTS.md, Car seats.)
   final seats = seatedGlbParts(model);
-  return exportFacetGlb(
-    model,
-    design: job.$1,
+  return (
     clips: [
-      ...glbClips(
-        model,
-        sword: sword,
-        shield: shield,
-        loadout: loadout,
-        all: all,
-        bigRight: big.right,
-        bigLeft: big.left,
-        rightHand: rightHandGear(d),
-        allLoadouts: allLoadouts,
-      ),
+      ...?baked,
+      if (baked == null)
+        ...glbClips(
+          model,
+          sword: sword,
+          shield: shield,
+          loadout: loadout,
+          all: all,
+          bigRight: big.right,
+          bigLeft: big.left,
+          rightHand: rightHandGear(d),
+          allLoadouts: allLoadouts,
+        ),
       ...seats.clips,
     ],
     extras: {
@@ -160,8 +231,6 @@ Uint8List _facetGlb(
       ...seats.extras,
     },
     hairVariants: seats.hairVariants,
-    faceSets: faceSets,
-    facePngs: facePngs,
   );
 }
 

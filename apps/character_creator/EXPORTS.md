@@ -997,6 +997,18 @@ them, cloth in the legs, under the floor, edges stretched),
 of a hem shows standing, walking or turning, from any side) and
 `packages/character_kit/test/cloth_rig_test.dart` (the joint count).
 
+Keys (every character file): each clip's keys are in one buffer view of
+their own, each channel's an accessor in it (`byteOffset`), and a list
+of keys the file already holds (a clip's times, a joint held still) is
+written once and shared; samplers leave out `interpolation` (glTF's
+default, `LINEAR`). The cloth bones' and leg bends' keys are thinned
+where a straight line between keys gives the same within 0.001
+(quaternion parts, about 0.1 degrees) and 0.3 mm. A long coat's file
+with the game moves: about 14.8 MB (was 23 MB). The Creator's Save menu
+solves the cloth and bakes the clips on several cores at once (on 4
+cores a long coat takes about half the time); the file is the same,
+byte for byte (`apps/character_creator/test/glb_export_job_test.dart`).
+
 ## Bare body (skin zones)
 
 For games that put clothes on and take them off one at a time, the

@@ -161,6 +161,7 @@ Uint8List exportFacetGlb(
   bool faces = true,
   FaceSets faceSets = FaceSets.standard,
   FacePngs? facePngs,
+  ClothKeys? clothKeys,
   bool bareZones = false,
   Map<String, Float32List> hairVariants = const {},
   bool hands = true,
@@ -173,6 +174,7 @@ Uint8List exportFacetGlb(
   faces: faces,
   faceSets: faceSets,
   facePngs: facePngs,
+  clothKeys: clothKeys,
   bareZones: bareZones,
   hairVariants: hairVariants,
   hands: hands,
@@ -197,6 +199,10 @@ Uint8List exportFacetGlb(
 /// several isolates); used when they were made for this model's spec,
 /// look and [faceSets], the same bytes as painting them here.
 ///
+/// [clothKeys]: the clips' cloth keys solved ahead ([solveClothKeys], on
+/// several isolates); used when they were solved for this model's spec,
+/// the same numbers as solving them here.
+///
 /// Like [exportFacetGlb], also giving the JSON.
 FacetGlbInfo exportFacetGlbInfo(
   FacetModel model, {
@@ -207,6 +213,7 @@ FacetGlbInfo exportFacetGlbInfo(
   bool faces = true,
   FaceSets faceSets = FaceSets.standard,
   FacePngs? facePngs,
+  ClothKeys? clothKeys,
   bool bareZones = false,
   Map<String, Float32List> hairVariants = const {},
   bool hands = true,
@@ -827,7 +834,19 @@ FacetGlbInfo exportFacetGlbInfo(
   // ---- animations
   final animations = <Map<String, Object?>>[];
   for (final c in clips) {
-    animations.add(_animation(b, c, animated, rig, at, movers));
+    animations.add(
+      _animation(
+        b,
+        c,
+        animated,
+        rig,
+        at,
+        movers,
+        clothKeys != null && identical(clothKeys.spec, model.spec)
+            ? clothKeys
+            : null,
+      ),
+    );
   }
 
   final json = <String, Object?>{
@@ -1259,6 +1278,50 @@ class _Buffers {
     return views.length - 1;
   }
 
+  // Animation data: each clip's keys in one view of their own, an
+  // accessor apiece (its byteOffset in it), the same keys written once
+  // for the whole file (a channel's times, a joint held still).
+  final _anim = BytesBuilder(copy: false);
+  final _animAccessors = <Map<String, Object?>>[];
+  final _animSeen = <String, int>{};
+
+  /// An accessor of float [bytes] ([count] of [type]) among the
+  /// animation's keys; the same bytes (and [min], [max]) as one written
+  /// before give that one.
+  int anim(
+    Uint8List bytes,
+    int count,
+    String type, {
+    List<double>? min,
+    List<double>? max,
+  }) {
+    final key = '$type $count $min $max ${base64.encode(bytes)}';
+    final seen = _animSeen[key];
+    if (seen != null) return seen;
+    final a = <String, Object?>{
+      'byteOffset': _anim.length,
+      'componentType': _float,
+      'count': count,
+      'type': type,
+      'min': ?min,
+      'max': ?max,
+    };
+    _anim.add(Uint8List.fromList(bytes));
+    _animAccessors.add(a);
+    accessors.add(a);
+    return _animSeen[key] = accessors.length - 1;
+  }
+
+  /// Writes the keys [anim] gathered since the last call as one view.
+  void endAnim() {
+    if (_animAccessors.isEmpty) return;
+    final v = view(_anim.takeBytes());
+    for (final a in _animAccessors) {
+      a['bufferView'] = v;
+    }
+    _animAccessors.clear();
+  }
+
   int accessor(
     int view,
     int componentType,
@@ -1288,6 +1351,7 @@ Map<String, Object?> _animation(
   ClothRig rig,
   Map<String, Vector3> bind, [
   List<_MoverOut> movers = const [],
+  ClothKeys? clothKeys,
 ]) {
   final n = c.times.length;
   assert(n >= 2, '${c.name}: needs at least two keys');
@@ -1295,18 +1359,16 @@ Map<String, Object?> _animation(
   int? timeAcc, endsAcc;
   int input(bool constant) {
     if (constant) {
-      return endsAcc ??= b.accessor(
-        b.view(ends.buffer.asUint8List()),
-        _float,
+      return endsAcc ??= b.anim(
+        ends.buffer.asUint8List(),
         2,
         'SCALAR',
         min: [0],
         max: [ends[1].toDouble()],
       );
     }
-    return timeAcc ??= b.accessor(
-      b.view(c.times.buffer.asUint8List(c.times.offsetInBytes, n * 4)),
-      _float,
+    return timeAcc ??= b.anim(
+      c.times.buffer.asUint8List(c.times.offsetInBytes, n * 4),
       n,
       'SCALAR',
       min: [c.times.first.toDouble()],
@@ -1330,15 +1392,11 @@ Map<String, Object?> _animation(
         : v;
     samplers.add({
       'input': input(flat),
-      'output': b.accessor(
-        b.view(
-          values.buffer.asUint8List(values.offsetInBytes, values.lengthInBytes),
-        ),
-        _float,
+      'output': b.anim(
+        values.buffer.asUint8List(values.offsetInBytes, values.lengthInBytes),
         values.length ~/ w,
         type,
       ),
-      'interpolation': 'LINEAR',
     });
     channels.add({
       'sampler': samplers.length - 1,
@@ -1390,21 +1448,14 @@ Map<String, Object?> _animation(
       }
     }
     samplers.add({
-      'input': b.accessor(
-        b.view(times.buffer.asUint8List()),
-        _float,
+      'input': b.anim(
+        times.buffer.asUint8List(),
         times.length,
         'SCALAR',
         min: [times.first.toDouble()],
         max: [times.last.toDouble()],
       ),
-      'output': b.accessor(
-        b.view(values.buffer.asUint8List()),
-        _float,
-        keep.length,
-        type,
-      ),
-      'interpolation': 'LINEAR',
+      'output': b.anim(values.buffer.asUint8List(), keep.length, type),
     });
     channels.add({
       'sampler': samplers.length - 1,
@@ -1428,38 +1479,7 @@ Map<String, Object?> _animation(
   // same within [_clothKeyTolerance].
   if (rig.extraCount > 0) {
     final names = rig.extraNames;
-    final rot = [for (final _ in names) Float32List(n * 4)];
-    final pos = [for (final _ in names) Float32List(n * 3)];
-    for (var k = 0; k < n; k++) {
-      final joints = facetJointWorlds(bind, {
-        for (final j in facetJoints)
-          j: Quaternion(
-            c.rotations[j]![k * 4],
-            c.rotations[j]![k * 4 + 1],
-            c.rotations[j]![k * 4 + 2],
-            c.rotations[j]![k * 4 + 3],
-          ),
-      }, Vector3(c.hips[k * 3], c.hips[k * 3 + 1], c.hips[k * 3 + 2]));
-      final worlds = rig.solve(joints, floorY: c.clothFloor);
-      final keys = rig.localKeys(joints, worlds);
-      for (var i = 0; i < names.length; i++) {
-        final (t, q) = keys[i];
-        // (no sign flips between neighbours)
-        if (k > 0) {
-          final o = (k - 1) * 4, r = rot[i];
-          if (r[o] * q.x + r[o + 1] * q.y + r[o + 2] * q.z + r[o + 3] * q.w <
-              0) {
-            q
-              ..x = -q.x
-              ..y = -q.y
-              ..z = -q.z
-              ..w = -q.w;
-          }
-        }
-        rot[i].setAll(k * 4, [q.x, q.y, q.z, q.w]);
-        pos[i].setAll(k * 3, [t.x, t.y, t.z]);
-      }
-    }
+    final (rot, pos) = clothKeys?.forClip(c) ?? _clothKeysOf(rig, bind, c);
     for (var i = 0; i < names.length; i++) {
       final node = nodeOf[names[i]]!;
       thinned(node, 'rotation', rot[i], 4, 'VEC4', _clothKeyTolerance);
@@ -1476,21 +1496,14 @@ Map<String, Object?> _animation(
     c.extras['loop'] == true,
     (node, path, times, v, w, type) {
       samplers.add({
-        'input': b.accessor(
-          b.view(times.buffer.asUint8List()),
-          _float,
+        'input': b.anim(
+          times.buffer.asUint8List(),
           times.length,
           'SCALAR',
           min: [times.first.toDouble()],
           max: [times.last.toDouble()],
         ),
-        'output': b.accessor(
-          b.view(v.buffer.asUint8List()),
-          _float,
-          v.length ~/ w,
-          type,
-        ),
-        'interpolation': 'LINEAR',
+        'output': b.anim(v.buffer.asUint8List(), v.length ~/ w, type),
       });
       channels.add({
         'sampler': samplers.length - 1,
@@ -1498,12 +1511,119 @@ Map<String, Object?> _animation(
       });
     },
   );
+  b.endAnim();
   return {
     'name': c.name,
     'samplers': samplers,
     'channels': channels,
     'extras': _clipExtras(c),
   };
+}
+
+/// The leg bends', a tail's hinge's and the cloth bones' keys of clip [c]
+/// (rotations, places; one list per [ClothRig.extraNames]): solved for
+/// every key from the pose it keys (cloth.dart, the same solve the stage
+/// runs).
+(List<Float32List>, List<Float32List>) _clothKeysOf(
+  ClothRig rig,
+  Map<String, Vector3> bind,
+  FacetClip c,
+) {
+  final n = c.times.length;
+  final names = rig.extraNames;
+  final rot = [for (final _ in names) Float32List(n * 4)];
+  final pos = [for (final _ in names) Float32List(n * 3)];
+  for (var k = 0; k < n; k++) {
+    final joints = facetJointWorlds(bind, {
+      for (final j in facetJoints)
+        j: Quaternion(
+          c.rotations[j]![k * 4],
+          c.rotations[j]![k * 4 + 1],
+          c.rotations[j]![k * 4 + 2],
+          c.rotations[j]![k * 4 + 3],
+        ),
+    }, Vector3(c.hips[k * 3], c.hips[k * 3 + 1], c.hips[k * 3 + 2]));
+    final worlds = rig.solve(joints, floorY: c.clothFloor);
+    final keys = rig.localKeys(joints, worlds);
+    for (var i = 0; i < names.length; i++) {
+      final (t, q) = keys[i];
+      // (no sign flips between neighbours)
+      if (k > 0) {
+        final o = (k - 1) * 4, r = rot[i];
+        if (r[o] * q.x + r[o + 1] * q.y + r[o + 2] * q.z + r[o + 3] * q.w < 0) {
+          q
+            ..x = -q.x
+            ..y = -q.y
+            ..z = -q.z
+            ..w = -q.w;
+        }
+      }
+      rot[i].setAll(k * 4, [q.x, q.y, q.z, q.w]);
+      pos[i].setAll(k * 3, [t.x, t.y, t.z]);
+    }
+  }
+  return (rot, pos);
+}
+
+/// Every clip's cloth keys ([_clothKeysOf]) solved ahead, on several
+/// isolates ([solveClothKeys]), for [exportFacetGlbInfo]'s `clothKeys`:
+/// the same numbers as solving them while writing.
+class ClothKeys {
+  ClothKeys._(this.spec, this._byClip);
+
+  /// The spec they were solved for.
+  final FacetSpec spec;
+  final Map<FacetClip, (List<Float32List>, List<Float32List>)> _byClip;
+
+  /// [c]'s keys, if they were solved here.
+  (List<Float32List>, List<Float32List>)? forClip(FacetClip c) => _byClip[c];
+}
+
+/// [clips]' cloth keys for [model], solved on [workers] isolates at once
+/// (the machine's cores, up to 8, by default). A long coat's clips take
+/// most of its export's time solving its cloth.
+Future<ClothKeys> solveClothKeys(
+  FacetModel model,
+  List<FacetClip> clips, {
+  int? workers,
+}) async {
+  final rig = ClothRig.of(model);
+  if (rig.extraCount == 0 || clips.isEmpty) {
+    return ClothKeys._(model.spec, const {});
+  }
+  final n = math.max(
+    1,
+    math.min(workers ?? math.min(Platform.numberOfProcessors, 8), clips.length),
+  );
+  // (each worker gets every n-th clip, so long and short clips are shared
+  // out evenly)
+  final spec = model.spec, look = model.look;
+  final parts = await Future.wait([
+    for (var w = 0; w < n; w++)
+      () {
+        final mine = [for (var i = w; i < clips.length; i += n) clips[i]];
+        return Isolate.run(() => _solveChunk(spec, look, mine));
+      }(),
+  ]);
+  final out = <FacetClip, (List<Float32List>, List<Float32List>)>{};
+  for (var w = 0; w < n; w++) {
+    var i = w;
+    for (final keys in parts[w]) {
+      out[clips[i]] = keys;
+      i += n;
+    }
+  }
+  return ClothKeys._(model.spec, out);
+}
+
+List<(List<Float32List>, List<Float32List>)> _solveChunk(
+  FacetSpec spec,
+  FacetLook look,
+  List<FacetClip> clips,
+) {
+  final model = FacetModel.build(spec, look);
+  final rig = ClothRig.of(model);
+  return [for (final c in clips) _clothKeysOf(rig, model.bindJoints, c)];
 }
 
 /// A clip's extras as the file has them (on the animation and in the

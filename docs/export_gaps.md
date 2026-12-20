@@ -25,11 +25,14 @@ wear_test lists, mushroom, arcade broken screen, GPU split figures.
 Also done (2026-12-20): an equip set's bare body carries the face pictures
 the Save menu asks for (was always the standard ones); the Save menu's
 .glb export paints its face pictures on several cores (the same bytes).
+Cloth exports: a long coat's file 23 MB to 14.8 MB (each clip's keys in
+one view, repeated key lists written once), and the Save menu bakes the
+clips and solves the cloth on several cores (87 s to 45 s on 4 busy
+cores; the same bytes).
 
 **Being fixed now:**
 - Legs clipping through skirts and long coats in kicks, jumps, sits and crouches (cloth agent, top priority).
 - Kneeling flare: coat and skirt sides standing off the floor in seiza/dogeza (cloth agent).
-- Cloth exports are slow and big (long coat 51 s, 23 MB); cutting that down (cloth agent).
 - Potion drinking: wrist angle, stretched arm, bottle not at the mouth, bottle through the hand (owner rejected; redone with a fist grip, waiting for review: see the drinkPotion entry under Known bugs).
 
 **Still open:**

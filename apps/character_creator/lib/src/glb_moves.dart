@@ -611,6 +611,10 @@ List<String> otherLoadoutIds(Loadout l, {bool all = false}) => [
 /// With [allLoadouts], after them, every other loadout's variants
 /// ([otherLoadoutIds]), posed for that loadout's gear at its usual size:
 /// a game's equip screen can change what is carried.
+///
+/// [part] of [parts]: only every [parts]-th clip of that list, from the
+/// [part]-th (for baking them on several isolates at once; each is baked
+/// alone, so the clips are the same however they are shared out).
 List<FacetClip> glbClips(
   FacetModel model, {
   bool sword = false,
@@ -621,6 +625,8 @@ List<FacetClip> glbClips(
   double bigLeft = 0,
   WeaponModel? rightHand,
   bool allLoadouts = false,
+  int part = 0,
+  int parts = 1,
 }) {
   // Every clip is baked on the figure as the stage has it: its own skins
   // (the arms kept out of the body, the hands fitted to it) and the gear
@@ -632,10 +638,10 @@ List<FacetClip> glbClips(
   // (Other loadouts are posed on the figure with nothing in its hands:
   // the stage measures only a vape wand there, and the game's own wand
   // is not this file's.)
-  final bare = allLoadouts ? facetRig(model, skinned: true) : null;
-  return [
+  final bare = allLoadouts && parts > 0 ? facetRig(model, skinned: true) : null;
+  final bakes = <FacetClip Function()>[
     for (final id in glbMoveIds(all: all, loadout: l)) ...[
-      bakeGlbClip(
+      () => bakeGlbClip(
         id,
         rig,
         sword: sword,
@@ -647,7 +653,7 @@ List<FacetClip> glbClips(
         handShapes: own,
       ),
       if (hasLoadoutVariant(id, l))
-        bakeGlbClip(
+        () => bakeGlbClip(
           id,
           rig,
           sword: sword,
@@ -664,7 +670,7 @@ List<FacetClip> glbClips(
       for (final o in Loadout.values)
         if (o != l)
           for (final id in otherLoadoutIds(o, all: all))
-            bakeGlbClip(
+            () => bakeGlbClip(
               id,
               bare,
               sword: o != Loadout.unarmed && o != Loadout.vape,
@@ -674,6 +680,7 @@ List<FacetClip> glbClips(
               named: true,
             ),
   ];
+  return [for (var i = part; i < bakes.length; i += parts) bakes[i]()];
 }
 
 /// How oversized design [d]'s carried gear is ([gearBigness]), as the
