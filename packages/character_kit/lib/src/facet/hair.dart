@@ -767,10 +767,7 @@ class _Hair {
     // drawn in order on its own and the long rest clear of it.)
     final mid = split <= 0
         ? null
-        : [
-            for (final i in ring)
-              b.vert(b.pos(i) + (t - b.pos(i)) * split, _w),
-          ];
+        : [for (final i in ring) b.vert(b.pos(i) + (t - b.pos(i)) * split, _w)];
     final vm = 0.3 + 0.65 * split;
     for (var k = 0; k < sides; k++) {
       final k1 = (k + 1) % sides;

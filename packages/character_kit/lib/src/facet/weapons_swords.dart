@@ -318,12 +318,7 @@ void _hookPommel(_Builder b, double back, {double drop = 0.035}) {
   final p4 = _yz(-drop * 1.2, -back - 0.02);
   final stop = p4 - (p4 - p3).normalized() * 0.0155;
   b.bar(
-    [
-      _yz(0, -back + 0.01),
-      _yz(-drop * 0.25, -back - 0.025),
-      p3,
-      stop,
-    ],
+    [_yz(0, -back + 0.01), _yz(-drop * 0.25, -back - 0.025), p3, stop],
     0.016,
     _metal,
     sides: 6,
@@ -1068,54 +1063,51 @@ void _crossKnobGuard(_Builder b, double back, _Opts o) {
 /// fingers to the pommel.
 void _knuckleBowGuard(_Builder b, double back, _Opts o) {
   _wide(b, o['width'], () {
-      // (The plate reaches past a broad blade's edge on the hook's side,
-      // the blade standing on it, not past its end; the hook moved out
-      // with it.)
-      final k = o['width'], edge = b.bladeEdge;
-      final root = edge?.call(_guardZ + 0.012, 1);
-      final end = math.max(0.03, root == null ? 0.0 : root / k + 0.004);
-      b.prism(
-        [
-          (-0.08, _guardZ - 0.008),
-          (end, _guardZ - 0.008),
-          (end, _guardZ + 0.012),
-          (-0.08, _guardZ + 0.012),
-        ],
-        -0.014,
-        0.014,
-        (y, z, x) => Vector3(x, y, z),
-        _metal,
-        tone: 0.35,
-      );
-      // The hook beside the blade: moved out past a wide blade's edge,
-      // clear of it (it pressed into a very wide one).
-      const hookR = 0.009;
-      final hook = [
-        _yz(end - 0.002, _guardZ + 0.002),
-        _yz(0.05, _guardZ + 0.015),
-        _yz(0.058, _guardZ + 0.045),
-        _yz(0.045, _guardZ + 0.06),
-      ];
-      var shift = end - 0.03;
-      for (var i = 1; i < hook.length; i++) {
-        for (final t in const [0.0, 0.5]) {
-          final p = hook[i] + (hook[i - 1] - hook[i]) * t;
-          final e = edge?.call(p.z, 1);
-          if (e == null) continue;
-          shift = math.max(shift, (e + 0.003) / k + hookR - p.y);
-        }
+    // (The plate reaches past a broad blade's edge on the hook's side,
+    // the blade standing on it, not past its end; the hook moved out
+    // with it.)
+    final k = o['width'], edge = b.bladeEdge;
+    final root = edge?.call(_guardZ + 0.012, 1);
+    final end = math.max(0.03, root == null ? 0.0 : root / k + 0.004);
+    b.prism(
+      [
+        (-0.08, _guardZ - 0.008),
+        (end, _guardZ - 0.008),
+        (end, _guardZ + 0.012),
+        (-0.08, _guardZ + 0.012),
+      ],
+      -0.014,
+      0.014,
+      (y, z, x) => Vector3(x, y, z),
+      _metal,
+      tone: 0.35,
+    );
+    // The hook beside the blade: moved out past a wide blade's edge,
+    // clear of it (it pressed into a very wide one).
+    const hookR = 0.009;
+    final hook = [
+      _yz(end - 0.002, _guardZ + 0.002),
+      _yz(0.05, _guardZ + 0.015),
+      _yz(0.058, _guardZ + 0.045),
+      _yz(0.045, _guardZ + 0.06),
+    ];
+    var shift = end - 0.03;
+    for (var i = 1; i < hook.length; i++) {
+      for (final t in const [0.0, 0.5]) {
+        final p = hook[i] + (hook[i - 1] - hook[i]) * t;
+        final e = edge?.call(p.z, 1);
+        if (e == null) continue;
+        shift = math.max(shift, (e + 0.003) / k + hookR - p.y);
       }
-      b.bar(
-        [
-          hook[0],
-          for (final p in hook.skip(1)) p + Vector3(0, shift, 0),
-        ],
-        hookR,
-        _metal,
-        // (It ends on the plate's end, not inside the plate.)
-        seatFirst: (Vector3(0, end, 0), Vector3(0, 1, 0)),
-      );
-    });
+    }
+    b.bar(
+      [hook[0], for (final p in hook.skip(1)) p + Vector3(0, shift, 0)],
+      hookR,
+      _metal,
+      // (It ends on the plate's end, not inside the plate.)
+      seatFirst: (Vector3(0, end, 0), Vector3(0, 1, 0)),
+    );
+  });
   // The bow round the fingers is sized to the fist, not to the guard's
   // width (a wide guard drew it out into a loop round the wrist); from
   // the plate's end on the knuckles' side, in to the fist's depth.
@@ -1429,29 +1421,45 @@ double _twinFangMid(double along) =>
 _Paint? _twinFangBlade(_Builder b, double z0, _Opts o) {
   const len = 0.66;
   // The blade rises along a curve; spine on top, edge below.
-  _bladeLine(b, [
-    for (final (t, up, down) in const [
-      (0.0, 0.019, 0.025),
-      (0.25, 0.02, 0.028),
-      (0.5, 0.02, 0.03),
-      (0.75, 0.019, 0.03),
-      (0.86, 0.018, 0.028),
-    ])
-      (_twinFangCy(t), z0 + len * t, up, down),
-  ], square: true, spine: true);
+  _bladeLine(
+    b,
+    [
+      for (final (t, up, down) in const [
+        (0.0, 0.019, 0.025),
+        (0.25, 0.02, 0.028),
+        (0.5, 0.02, 0.03),
+        (0.75, 0.019, 0.03),
+        (0.86, 0.018, 0.028),
+      ])
+        (_twinFangCy(t), z0 + len * t, up, down),
+    ],
+    square: true,
+    spine: true,
+  );
   // The split: two fangs from the end.
   final (ey, ez) = (_twinFangCy(0.86), z0 + len * 0.86);
-  _bladeLine(b, [
-    // (Each stands on the end of the blade, square, not sunk into it.)
-    (ey + 0.013, ez, 0.014, 0.012),
-    (ey + 0.043, ez + 0.07, 0.012, 0.01),
-    (ey + 0.078, ez + 0.13, 0.0, 0.0),
-  ], spine: true, square: true, ends: (false, true));
-  _bladeLine(b, [
-    (ey - 0.015, ez, 0.012, 0.014),
-    (ey - 0.015, ez + 0.06, 0.011, 0.012),
-    (ey - 0.003, ez + 0.11, 0.0, 0.0),
-  ], square: true, ends: (false, true));
+  _bladeLine(
+    b,
+    [
+      // (Each stands on the end of the blade, square, not sunk into it.)
+      (ey + 0.013, ez, 0.014, 0.012),
+      (ey + 0.043, ez + 0.07, 0.012, 0.01),
+      (ey + 0.078, ez + 0.13, 0.0, 0.0),
+    ],
+    spine: true,
+    square: true,
+    ends: (false, true),
+  );
+  _bladeLine(
+    b,
+    [
+      (ey - 0.015, ez, 0.012, 0.014),
+      (ey - 0.015, ez + 0.06, 0.011, 0.012),
+      (ey - 0.003, ez + 0.11, 0.0, 0.0),
+    ],
+    square: true,
+    ends: (false, true),
+  );
   return null;
 }
 
@@ -1616,16 +1624,24 @@ _Paint? _hookBlade(_Builder b, double z0, _Opts o) {
   for (var i = 0; i < n; i++) {
     final z = 0.1 + i * 0.2 / math.max(2, n);
     // (Each stands on the blade's back edge, square, not sunk into it.)
-    final y = _interp(const [
-      (0.0, -0.02),
-      (0.121, -0.03),
-      (0.245, -0.0277),
-      (0.353, -0.0013),
-    ], z) - 0.003;
-    _bladeLine(b, [
-      (y, z0 + z, 0.01 * k, 0.01 * k),
-      (y - 0.026 * k, z0 + z + 0.025 * k, 0.0, 0.0),
-    ], th: 0.006, square: true, ends: (false, true));
+    final y =
+        _interp(const [
+          (0.0, -0.02),
+          (0.121, -0.03),
+          (0.245, -0.0277),
+          (0.353, -0.0013),
+        ], z) -
+        0.003;
+    _bladeLine(
+      b,
+      [
+        (y, z0 + z, 0.01 * k, 0.01 * k),
+        (y - 0.026 * k, z0 + z + 0.025 * k, 0.0, 0.0),
+      ],
+      th: 0.006,
+      square: true,
+      ends: (false, true),
+    );
   }
   return null;
 }
@@ -1781,10 +1797,7 @@ _Paint? _paddleBody(
       final w0 = hw - 0.004 + (z - z0) * 0.016;
       final pts = [
         for (final (a, d) in poly)
-          (
-            s * (a == 0 ? edge(z + d * along) : w0 + a * size),
-            z + d * along,
-          ),
+          (s * (a == 0 ? edge(z + d * along) : w0 + a * size), z + d * along),
       ];
       // (A foot across a corner of the edge follows it round: the tooth
       // in two, each convex, split from the corner out to its nearest
@@ -1802,12 +1815,13 @@ _Paint? _paddleBody(
           }
         }
       }
-      for (final part in bend.length == 1
-          ? [
-              [bend.first, ...pts.sublist(0, j + 1)],
-              [bend.first, ...pts.sublist(j)],
-            ]
-          : [pts]) {
+      for (final part
+          in bend.length == 1
+              ? [
+                  [bend.first, ...pts.sublist(0, j + 1)],
+                  [bend.first, ...pts.sublist(j)],
+                ]
+              : [pts]) {
         b.prism(
           part,
           -th,
@@ -2078,7 +2092,10 @@ _Paint? _spoonBlade(_Builder b, double z0, _Opts o) {
   const step = 2 * math.pi / sides;
   final angles = [
     for (var k = 0; k < sides; k++)
-      if (k == sides ~/ 2) ...[math.pi - step / 2, math.pi + step / 2] else
+      if (k == sides ~/ 2) ...[
+        math.pi - step / 2,
+        math.pi + step / 2,
+      ] else
         k * step,
   ];
   // (The shank ends at the bowl's heel edge, as wide as it: past it, it
