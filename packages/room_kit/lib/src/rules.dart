@@ -470,7 +470,46 @@ PlaceCheck _onFloorOrSurface(
   if (level == 0 && !t.cover && doorCells(d).intersection(cells).isNotEmpty) {
     return const PlaceCheck.no('A door needs that space');
   }
+  // (Outdoors: the way into a building kept clear.)
+  if (level == 0 && !t.cover && d.buildings.isNotEmpty) {
+    for (final (cx, cz) in cells) {
+      final (x, z) = d.cellCentre(cx, cz);
+      if (inDoorway(d, x, z, margin: RoomDesign.cell / 2 - 0.01)) {
+        return const PlaceCheck.no('The way into a building is there');
+      }
+    }
+  }
   return PlaceCheck.ok(y: y);
+}
+
+/// How far out (metres) in front of a building's ground-floor door, and
+/// past either side of it, nothing may stand: the way in kept clear.
+const doorwayClearDepth = 1.5, doorwayClearSide = 0.3;
+
+/// Whether room-space ([x], [z]) of [d] lies in front of one of its
+/// buildings' ground-floor doors (a gate, a garage door), where nothing
+/// may stand; [margin] (metres) widens it.
+bool inDoorway(RoomDesign d, double x, double z, {double margin = 0}) {
+  for (final b in d.buildings) {
+    for (final pc in buildingPieces(b)) {
+      if (pc.onTop) continue;
+      final body = pc.body;
+      final (x0, z0, x1, z1) = buildingRect(d, body);
+      final s = math.sin(body.facing.yaw), c = math.cos(body.facing.yaw);
+      final dx = x - (x0 + x1) / 2, dz = z - (z0 + z1) / 2;
+      // (Into its own space: its front toward +z.)
+      final lx = dx * c - dz * s, lz = dx * s + dz * c;
+      for (final o in buildingDoors(body)) {
+        if (o.floor != 0) continue;
+        if ((lx - o.x).abs() <= o.width / 2 + doorwayClearSide + margin &&
+            lz >= o.z - margin &&
+            lz <= o.z + doorwayClearDepth + margin) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
 }
 
 /// A thing on a deck: floor things only, its footprint on one deck, off

@@ -7,11 +7,13 @@ library;
 import 'design.dart';
 import 'outdoor_sample.dart';
 import 'pond_sample.dart';
+import 'town_edge_sample.dart';
 import 'rules.dart';
 import 'showcase_rooms.dart';
 
 export 'outdoor_sample.dart' show meadowHollowSample;
 export 'pond_sample.dart' show boatPondSample;
+export 'town_edge_sample.dart' show townEdgeSample;
 export 'showcase_rooms.dart';
 
 /// Places each of [items] (type, x, z, turn, state) in turn: a sample
@@ -756,6 +758,7 @@ List<RoomDesign> get roomSamples => [
   funParkSample,
   boatPondSample,
   meadowHollowSample,
+  townEdgeSample,
   ...showcaseRooms,
 ];
 

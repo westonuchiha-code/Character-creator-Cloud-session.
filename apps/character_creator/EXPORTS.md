@@ -1985,6 +1985,17 @@ battle set-up; its .glb is checked to load back with every thing, the
 ground and the battle nodes where the design has them
 (`packages/room_kit/test/outdoor_sample_test.dart`).
 
+The ready-made **Lakeside edge of town** (`townEdgeSample`,
+`samples/lakeside_edge_of_town.room.json`) puts the outdoor pieces together:
+a sculpted, painted terrain, a town street, five buildings of different
+types on their pads, a lake with a sand shore and the nature set. Its .glb
+holds every building, the street, the water and every thing, and its
+design reads back the same (`packages/room_kit/test/town_edge_sample_test.dart`).
+In every outdoor design, nothing stands in front of a building's
+ground-floor door: 1.5 m out and 0.3 m past each side of it
+(room_kit `inDoorway`, used by `checkPlace` and `repairRoom`;
+`test/doorway_test.dart`). So a game finds every doorway in a file clear.
+
 Nature pieces have two looks: their own (painted) and **Photo**
 (`swap: 'Photo'`, the object's state `alt: true`), whose leaves, needles,
 bark and stone use the `tex:np_*` pictures (grain from the owner's photos)

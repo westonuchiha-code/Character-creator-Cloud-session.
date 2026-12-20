@@ -48,6 +48,11 @@ AreaBuilding? pickedBuilding(RoomCtx ctx) {
 /// The page's rows.
 List<PageRow> buildingRows(RoomCtx ctx) {
   final d = ctx.d;
+  // (Nothing standing is lost on the way: a tree in front of a door.)
+  bool keep(RoomDesign next) => ctx.controller.setKeeping(
+    next,
+    'Something stands where the building or its doorway would be',
+  );
   if (!d.outdoor) {
     return [
       HeadingRow('Buildings'),
@@ -76,8 +81,9 @@ List<PageRow> buildingRows(RoomCtx ctx) {
                   x: ((d.width - cx) ~/ 2).clamp(0, d.width),
                   z: ((d.depth - cz) ~/ 2).clamp(0, d.depth),
                 );
-                ctx.set(d.copyWith(buildings: [...d.buildings, b]));
-                c.pickBuilding(id);
+                if (keep(d.copyWith(buildings: [...d.buildings, b]))) {
+                  c.pickBuilding(id);
+                }
               },
             ),
         ],
@@ -98,7 +104,7 @@ List<PageRow> buildingRows(RoomCtx ctx) {
     );
     return rows;
   }
-  void setB(AreaBuilding n) => ctx.set(
+  void setB(AreaBuilding n) => keep(
     d.copyWith(buildings: [for (final x in d.buildings) x.id == b.id ? n : x]),
   );
   final (cx, cz) = b.cells;

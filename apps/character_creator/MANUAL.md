@@ -1077,6 +1077,16 @@ rocks, flowers and grass, and a battle set-up on the trampled clearing.
 Load it to walk round in, to start your own area from, or to export
 straight away.
 
+**Ready-made outdoor area: Lakeside edge of town.** Also in Load >
+Ready-made: 50 m × 50 m where a small town meets the wild. A town street
+with pavements runs across the middle. Along its back stand five different
+buildings (a house with a dome, a corner shop, walk-up flats, a garage, an
+adobe house), with pine-wooded hills behind them. In front, a lake with a
+sand shore lies in the low ground, with a worn dirt path down to it from
+the pavement, a rise to its right, meadow drifts, trees, bushes, rocks,
+flowers, grass and reeds. Nothing stands in a doorway, in the water or on
+the road.
+
 **Photo look and photo ground.** Every tree, bush, rock, grass and flower
 has a second look, **Photo**: its leaves, needles, bark and stone use
 grain from the owner's own photos instead of the painted pattern (pick
@@ -1212,6 +1222,12 @@ outdoors first.
   house, Walled fort, Capsule block, House with a dome, Dome complex, Tower and
   wing, Arch hut, Stacked containers). It stands in the middle of the area
   and is the one being changed. Up to 48 buildings.
+- **Doorways stay clear.** Nothing stands in front of a building's
+  ground-floor doors (a door, a gate, a garage door): 1.5 m out from it
+  and 0.3 m past each side. Trees, rocks and other things can't be put
+  there. A building can't be added, moved or turned so that its doorway
+  would land on something already standing there; a note says so, and you
+  move that thing first.
 - **Building**: which one the page changes (with more than one). On this
   page the camera frames that building, boxed in amber; on a wing's rows,
   that wing.
