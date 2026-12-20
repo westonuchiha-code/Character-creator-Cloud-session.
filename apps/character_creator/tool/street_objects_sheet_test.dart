@@ -74,6 +74,20 @@ bool _isGround(RoomDesign d, Set<(int, int)> cells, String ground) {
     }
   }
   if (ground == 'pavement') return true;
+  // Open ground round it (no building within 5 m), so the
+  // in-town camera is not up against a wall.
+  const clear = 10;
+  for (final (cx, cz) in cells) {
+    for (final b in d.buildings) {
+      final s = math.max(b.width, b.depth);
+      if (cx > b.x - clear - s &&
+          cx < b.x + s + clear &&
+          cz > b.z - clear - s &&
+          cz < b.z + s + clear) {
+        return false;
+      }
+    }
+  }
   final (lo, hi) = groundSpan(d, cells);
   return ground == 'flat' ? hi - lo < 0.03 : hi - lo > 0.06;
 }
@@ -213,7 +227,7 @@ void main() {
             span + off + 1.5,
             math.max(tall, 1.7),
             yaw,
-            0.12,
+            -0.25,
             fov: 50,
           );
           final img = await r.renderImage(
