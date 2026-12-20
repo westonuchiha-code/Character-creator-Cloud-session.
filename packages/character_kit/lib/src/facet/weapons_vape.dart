@@ -1313,6 +1313,28 @@ WeaponDesign _leaner(WeaponDesign d) => _lean < 4
   }
 }
 
+/// How a body sits in the fist (the fist closes round z at the origin,
+/// about 5.5 cm either way along it; +z is out of its top, the thumb's
+/// side; +y is toward the wrist): where each of its points goes from
+/// where the body is made. A short, wide body made about the origin
+/// (a box mod, a pebble, a cup, a dome, a guitar, a flip-top) would be
+/// all but out of sight in the fist, only its cartridge showing: it is
+/// held by its lower end instead, as an all-in-one is ([_vapeAio]), the
+/// rest of it and the mouthpiece up out of the top of the fist. A
+/// sideways box mod is made lying along the hand, its mouthpiece
+/// pointing along the fore arm (no arm can bring that to the lips with
+/// a straight wrist): it is stood on its end in the fist, so its
+/// mouthpiece comes out of the top of the fist too.
+Vector3 Function(Vector3) _vapeSeat(String body) => switch (body) {
+  'boxRound' || 'boxSharp' || 'twinBox' || 'dome' => (p) => p..z += 0.045,
+  'pebble' || 'cup' => (p) => p..z += 0.042,
+  'guitar' => (p) => p..z += 0.07,
+  'flip' => (p) => p..z += 0.03,
+  // (what was toward the finger tips, -y, is up: +z)
+  'boxSide' => (p) => p..setValues(p.x, p.z, 0.035 - p.y),
+  _ => (p) => p,
+};
+
 (_Paint?, bool, WeaponColors) _buildVapeAt(
   _Builder b,
   WeaponDesign d,
@@ -1361,6 +1383,7 @@ WeaponDesign _leaner(WeaponDesign d) => _lean < 4
       ? -1
       : _Opts(d, WeaponSlot.screen, screen).i('show');
 
+  final seat = _vapeSeat(body.id);
   late _VBody frame;
   b.with_(
     () {
@@ -1529,7 +1552,7 @@ WeaponDesign _leaner(WeaponDesign d) => _lean < 4
         );
       }
     },
-    warp: (p) => p
+    warp: (p) => seat(p)
       ..scale(size)
       ..y -= offWrist,
   );

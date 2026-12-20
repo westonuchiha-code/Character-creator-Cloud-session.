@@ -518,7 +518,12 @@ One page: **Weapons**. What the character carries in the preview:
 The gear is saved with the character. The preview plays a battle stance with
 the gear. Moves change to suit what is held (one sword, two swords, sword
 and shield, or a vape wand). With a vape wand the spells are drawn on it:
-the wand's own mouthpiece goes to the lips, whatever its size; for the
+the wand's own mouthpiece goes to the lips, whatever its size. The arm
+takes it there the way a person does: the elbow low in front of the chest
+and a little out, the fore arm rising to the chin, the wrist nearly
+straight, the fist below the mouth, the arm and the wand kept out of the
+body and the face on every body size; the hand comes up to the lips and
+away again along the wand's own length. For the
 summon the wand comes down after the draw and the cloud is blown straight
 up from the lips. Two more summons: **ground fog** (she bends over and
 blows the cloud down; it rolls out over the ground as a low fog and the
@@ -649,6 +654,12 @@ Then one category per part:
     window's or pod's colour and level, and extra **Slots** add nothing to
     the model (a game still reads them). They are held by the bottom end,
     the body and mouthpiece rising out of the fist.
+  - Short, wide bodies (the box mods, the twin-slot box, the dome, the
+    pebble, the cup, the guitar, the flip-top) are held by the lower end
+    too, so the body shows above the fist and is not hidden in it. The
+    sideways box stands on its end in the fist, so its mouthpiece comes
+    out of the top of the fist and reaches the lips with a straight
+    wrist. Their saved `.glb` files and icons show them this way.
   - Cartridges include a **Clearomiser** (a long tinted bottle with a metal
     band), a **Bubble-glass sub-ohm** (fat glass, a knurled airflow ring
     with slots), a **Rebuildable (coil deck)** (posts, a copper coil and
