@@ -8,7 +8,6 @@
 //   (KIND=objects: the dungeon dressing, dungeon_objects.png)
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:engine3d/engine3d.dart';
