@@ -31,6 +31,7 @@ import 'vintage_objects.dart';
 import 'home_objects.dart';
 import 'office_objects.dart';
 import 'town_objects.dart';
+import 'street_objects.dart';
 import 'decal_objects.dart';
 import 'design.dart' show PlacedObject;
 import 'garage_objects.dart';
@@ -1137,6 +1138,8 @@ final roomObjects = <RoomObjectType>[
   // The outdoors' trees, bushes, rocks, grass and flowers.
   ...natureObjects,
   ...dungeonObjects,
+  // Along the streets: lamps, signs, bins, the bus stop and the rest.
+  ...streetObjects,
 ];
 
 /// The object type with [id] (null: none); an Item Creator item's

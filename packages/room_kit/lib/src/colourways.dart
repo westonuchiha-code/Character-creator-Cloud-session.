@@ -39,6 +39,7 @@ import 'home_objects.dart' show homeColourways, homeSlots;
 import 'office_objects.dart' show officeColourways, officeSlots;
 import 'town_objects.dart' show townColourways, townSlots;
 import 'nature_objects.dart' show natureColourways, natureSlots;
+import 'street_objects.dart' show streetColourways, streetSlots;
 import 'catalogue.dart';
 import 'photo_tiles.dart';
 import 'pack_art.dart' show to15;
@@ -433,6 +434,7 @@ List<ColourSlot> colourSlotsOf(RoomObjectType t) => _slots[t.id] ??= () {
   if (officeSlots[t.id] case final own?) return own;
   if (townSlots[t.id] case final own?) return own;
   if (natureSlots[t.id] case final own?) return own;
+  if (streetSlots[t.id] case final own?) return own;
   final area = <int, double>{};
   for (final p in t.shape().parts) {
     if (!_paintable(p)) continue;
@@ -561,6 +563,9 @@ List<RoomColourway> colourwaysOf(RoomObjectType t) => _ways[t.id] ??= () {
     return [originalColourway, ...own];
   }
   if (natureColourways[t.id] case final own?) {
+    return [originalColourway, ...own];
+  }
+  if (streetColourways[t.id] case final own?) {
     return [originalColourway, ...own];
   }
   if (colourSlotsOf(t).isEmpty) return const [originalColourway];

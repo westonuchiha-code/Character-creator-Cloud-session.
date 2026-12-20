@@ -392,6 +392,17 @@ void main() {
   });
 }
 
+/// Whether node [n] is the copy of a glow part the object's light state
+/// does not show: the lit one while it is dark, the dark one (`_off`)
+/// while it is lit. The Creator draws a glow part once, as the copy
+/// shown; the file has both (a lit picture that changes with the look:
+/// the bus stop's poster).
+bool _otherGlowCopy(Map n) {
+  final x = n['extras'] as Map?;
+  return (x?['glow'] == true || x?['glowOff'] == true) &&
+      x?['visible'] == false;
+}
+
 /// The materials of object [id]'s nodes in look [l]: those every look
 /// shares and look [l]'s own.
 Set<String> _lookMaterials(_Glb g, int obj, String id, int l) {
@@ -400,6 +411,7 @@ Set<String> _lookMaterials(_Glb g, int obj, String id, int l) {
     final n = g.nodes[i];
     final name = '${n['name']}';
     if (name.startsWith('${id}_look_') && name != '${id}_look_$l') return;
+    if (_otherGlowCopy(n)) return;
     if (g.material(n) case final m?) out.add(m);
     for (final c in (n['children'] as List? ?? const []).cast<int>()) {
       walk(c);
@@ -418,6 +430,7 @@ int _lookTriangles(_Glb g, int obj, String id, int l) {
     final n = g.nodes[i];
     final name = '${n['name']}';
     if (name.startsWith('${id}_look_') && name != '${id}_look_$l') return;
+    if (_otherGlowCopy(n)) return;
     if (n['mesh'] case final int m) {
       final p = (g.meshes[m]['primitives'] as List).single as Map;
       out += (accessors[p['indices'] as int]['count'] as int) ~/ 3;

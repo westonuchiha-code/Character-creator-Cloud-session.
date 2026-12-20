@@ -1276,6 +1276,55 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
     with a glass window full of two-tone capsules, a blank label card, the
     knob and the chute. Colourways: the top machine, the bottom machine,
     the knobs.
+- **Street objects** (group **Street**), for outdoor areas and towns: they
+  stand on the pavement, flat ground or a slope (on uneven ground they
+  sit on the lowest point under them, like every object outdoors). Plain
+  models whose options are the colourway (four each, one calm) and, for
+  some, a look. Arms that reach out over the road (lamps, the traffic
+  light) are high enough to walk and drive under.
+  - **Street lamp**: a 6.3 m pole on a concrete footing with an arm
+    bending out over the road and a head with a lit lens. It has a
+    light: switch it on or off (Logic). Colourways: the pole, the band.
+  - **Lantern post**: a 3.8 m post with a brass band and a four-sided
+    glass lantern, lit; it switches. Colourways: the post, the band.
+  - **Park lamp**: a 3.4 m pole with a hook and a bell shade over a lit
+    bulb; it switches. Colourways: the pole, the bell.
+  - **Street-name post**: a post with two blades at right angles, each
+    with a white arrow and edge lines on both faces (no words, so any
+    game can add its own names). Colourways: the blades, the post.
+  - **Road sign**: a post with a round red sign and a white bar; its
+    Look swaps to **Square, arrow** (blue, a white arrow up) and
+    **Triangle** (red edge, white inside). Colourways: the sign colours,
+    the post.
+  - **Slatted bin**: a round bin of upright wooden slats round a dark
+    liner, on a foot. Colourways: the slats, the rim and foot.
+  - **Square bin**: a ribbed box bin with a dark opening on each side
+    under a roof. Colourways: the body, the ribs.
+  - **Bin bags**: three tied bags in a heap. Colourways: the bags.
+  - **Bus stop**: a 3.5 m shelter with a roof, three clear glass panes, a
+    bench (three sit spots) and a lit poster panel at the end showing a
+    poster on each side; its Look swaps to **Other poster**. A round stop
+    plate on the front post. The panel's light switches. Colourways: the
+    frame, the roof, the bench.
+  - **Street bench**: a 2 m bench of wooden slats on side frames; two sit
+    spots. Colourways: the slats, the frame.
+  - **Fire hydrant** (from the owner's photos): a domed bonnet with a top
+    nut, a flange ring, a barrel with the big front cap and two side
+    caps on chains, a ribbed lower barrel and a bolted base flange.
+    Colourways: red with a silver bonnet, yellow, orange, lime, and a
+    faded one.
+  - **Bollard**: a 1 m steel post with a coloured band. Colourways: the
+    post, the band.
+  - **Stone bollard**: a low four-sided stone post. Colourways: the stone.
+  - **Traffic cone**: orange with white bands on a black foot.
+    Colourways: the cone, the bands, the foot.
+  - **Parking meter**: a post with a head, a window and a coin slot under
+    a dome. Colourways: the head, the post.
+  - **Traffic light**: a 5.6 m pole with an arm over the road; one signal
+    hangs from the arm and one sits on the pole. Their red, amber and
+    green lamps are nodes of their own in the .glb (`red`, `amber`,
+    `green`, extras `signal`), so a game can light one at a time.
+    Colourways: the pole, the signal heads, the backplates.
 - A note shows how many objects are in the room against the limit: 60 for a
   room up to 12 m square, more for bigger spaces (up to 200).
 
