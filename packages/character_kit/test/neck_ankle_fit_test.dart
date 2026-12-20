@@ -50,6 +50,11 @@ const Map<String, double> _knownBent = {
   'Bo · overalls_denim_strap_down · shoe_skate_suede_low': 6.0,
 };
 
+/// The look the characters are built in: every look has the same model
+/// (only the texture pages differ) and these checks read the meshes, so
+/// the PS1's small pages, painted about ten times faster than Clean's.
+const _look = FacetLook.ps1;
+
 /// Trousers that come down to the shoes.
 const _long = [
   'baggyPants', 'jeans_baggy_wide', 'pants_track_sidestripe', //
@@ -183,8 +188,8 @@ void main() {
         // The jacket: the same mesh but for the front of its collar, and
         // zipped it is as it always was (nothing at the neck, nothing
         // opened).
-        final a = await buildFacet(s0, look: FacetLook.clean);
-        final b = await buildFacet(s1, look: FacetLook.clean);
+        final a = await buildFacet(s0, look: _look);
+        final b = await buildFacet(s1, look: _look);
         final pa = a.root.children
             .firstWhere((n) => n.name == 'skin:body')
             .mesh!
@@ -237,8 +242,8 @@ void main() {
         .copyWith(necklaces: const [Necklace(length: NecklaceLength.choker)])
         .toSpec();
     expect(collarOpens(s1), isFalse);
-    final a = await buildFacet(s0, look: FacetLook.clean);
-    final b = await buildFacet(s1, look: FacetLook.clean);
+    final a = await buildFacet(s0, look: _look);
+    final b = await buildFacet(s1, look: _look);
     List<double> body(FacetCharacter c) => c.root.children
         .firstWhere((n) => n.name == 'skin:body')
         .mesh!
@@ -269,7 +274,7 @@ void main() {
           final d = base.copyWith(bottom: bt, shoes: sh);
           if (d.validate().isNotEmpty) continue;
           any = true;
-          final c = await buildFacet(d.toSpec(), look: FacetLook.clean);
+          final c = await buildFacet(d.toSpec(), look: _look);
           final g = <double>[];
           for (var pose = 0; pose < 4; pose++) {
             _bend(c, pose);
