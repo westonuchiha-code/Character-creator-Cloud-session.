@@ -254,6 +254,7 @@ RoomBuilding _cave(int seed) {
   final mouth = _Dig(
     RoomDesign(
       name: '$name: Mouth',
+      rough: true,
       width: 16,
       depth: 14,
       height: 3.6,
@@ -268,8 +269,8 @@ RoomBuilding _cave(int seed) {
         frontRight: [(3, 2), (1, 3)],
       ),
       openings: [
-        _way('outside', RoomWall.front, 6),
-        _way('gallery', RoomWall.right, 5),
+        _way('outside', RoomWall.front, 6, style: 'archway'),
+        _way('gallery', RoomWall.right, 5, style: 'archway'),
       ],
     ),
   );
@@ -283,6 +284,7 @@ RoomBuilding _cave(int seed) {
   final gallery = _Dig(
     RoomDesign(
       name: '$name: Glow Gallery',
+      rough: true,
       width: 24,
       depth: 18,
       height: 4.0,
@@ -297,24 +299,25 @@ RoomBuilding _cave(int seed) {
         frontRight: [(4, 4), (2, 6)],
       ),
       openings: [
-        _way('mouth', RoomWall.left, 8),
-        _way('nook', RoomWall.back, 12),
-        _way('down', RoomWall.front, 5),
+        _way('mouth', RoomWall.left, 8, style: 'archway'),
+        _way('nook', RoomWall.back, 12, style: 'archway'),
+        _way('down', RoomWall.front, 5, style: 'archway'),
       ],
     ),
   );
-  gallery.put('ntRockTall', 6, 4, 0);
-  gallery.put('ntRockTall', 18, 6, 1);
-  gallery.put('ntRockTall', 15, 13, 2);
-  gallery.put('ntRockPile', 4, 14, 0);
+  // (The glow gallery: its crystals.)
+  gallery.put('dgCrystals', 6, 4, 0);
+  gallery.put('dgCrystals', 18, 6, 1);
+  gallery.put('dgCrystals', 15, 13, 2);
+  gallery.put('dgCrystals', 3, 13, 3);
   gallery.put('ntRockSmall', 11, 8, 0);
-  gallery.put('ntRockFlat', 19, 10, 0);
   gallery.mark(MarkKind.npc, 10, 11, facing: 270);
   gallery.mark(MarkKind.npc, 16, 9, facing: 225);
 
   final nook = _Dig(
     RoomDesign(
       name: '$name: Side Nook',
+      rough: true,
       width: 12,
       depth: 10,
       height: 3.0,
@@ -322,17 +325,18 @@ RoomBuilding _cave(int seed) {
       walls: 'dgCaveRock',
       ceiling: 'dgCaveRock',
       cut: _notches(12, 10, backLeft: [(3, 3)], backRight: [(2, 4), (4, 2)]),
-      openings: [_way('gallery', RoomWall.front, 4)],
+      openings: [_way('gallery', RoomWall.front, 4, style: 'archway')],
     ),
   );
   nook.item('Old Crate', 1, 6, 1);
-  nook.put('ntRockPile', 9, 5, 3);
+  nook.put('dgStalagmites', 9, 5, 3);
   nook.mark(MarkKind.chest, 6, 3, facing: 0);
 
   // Level 2: the drop's ledge is level 1's floor (3 m up).
   final drop = _Dig(
     RoomDesign(
       name: '$name: The Drop',
+      rough: true,
       width: 14,
       depth: 18,
       height: 5.6,
@@ -340,7 +344,7 @@ RoomBuilding _cave(int seed) {
       walls: 'dgCaveRock',
       ceiling: 'dgCaveRock',
       cut: _notches(14, 18, frontRight: [(4, 3), (2, 5)]),
-      openings: [_way('deep', RoomWall.left, 12)],
+      openings: [_way('deep', RoomWall.left, 12, style: 'archway')],
       decks: const [
         RoomDeck(
           id: 'ledge',
@@ -358,12 +362,14 @@ RoomBuilding _cave(int seed) {
     ),
   );
   drop.put('ntRockBoulder', 2, 14, 0);
-  drop.put('ntRockSmall', 11, 7, 0);
+  drop.put('dgStalagmites', 11, 8, 1);
+  drop.put('ntRockPile', 1, 9, 0);
   drop.mark(MarkKind.npc, 5, 14, facing: 90);
 
   final deep = _Dig(
     RoomDesign(
       name: '$name: Deep Chamber',
+      rough: true,
       width: 22,
       depth: 18,
       height: 4.4,
@@ -378,13 +384,14 @@ RoomBuilding _cave(int seed) {
         frontRight: [(5, 2)],
       ),
       openings: [
-        _way('drop', RoomWall.right, 7),
-        _way('hoard', RoomWall.back, 10),
+        _way('drop', RoomWall.right, 7, style: 'archway'),
+        _way('hoard', RoomWall.back, 10, style: 'archway'),
       ],
     ),
   );
   deep.put('ntRockMossy', 6, 9, 0);
-  deep.put('ntRockTall', 15, 4, 0);
+  deep.put('dgStalagmites', 15, 4, 0);
+  deep.put('dgStalagmites', 18, 10, 2);
   deep.put('ntRockFlat', 9, 13, 1);
   deep.put('ntRockPile', 16, 13, 0);
   deep.mark(MarkKind.npc, 12, 8, facing: 90);
@@ -394,6 +401,7 @@ RoomBuilding _cave(int seed) {
   final hoard = _Dig(
     RoomDesign(
       name: '$name: Hoard',
+      rough: true,
       width: 14,
       depth: 12,
       height: 3.4,
@@ -401,12 +409,13 @@ RoomBuilding _cave(int seed) {
       walls: 'dgCaveCrystal',
       ceiling: 'dgCaveCrystal',
       cut: _notches(14, 12, backLeft: [(3, 2), (2, 3)], backRight: [(3, 3)]),
-      openings: [_way('deep', RoomWall.front, 5)],
+      openings: [_way('deep', RoomWall.front, 5, style: 'archway')],
     ),
   );
   hoard.item('Open Treasure', 6, 3, 0);
   hoard.item('Oak Barrel', 2, 6, 0);
-  hoard.put('ntRockTall', 11, 5, 0);
+  hoard.put('dgCrystals', 11, 5, 0);
+  hoard.put('dgCrystals', 9, 8, 1);
   hoard.mark(MarkKind.npc, 6, 7, facing: 180);
 
   // The plan: level 1 from the mouth; level 2 from the drop, its ledge
@@ -503,6 +512,7 @@ RoomBuilding _ruin(int seed) {
   final gate = _Dig(
     RoomDesign(
       name: '$name: Gatehouse',
+      crumbled: true,
       width: 14,
       depth: 12,
       height: 3.6,
@@ -516,15 +526,18 @@ RoomBuilding _ruin(int seed) {
       ],
     ),
   );
-  gate.put('ntRockPile', 10, 1, 0);
+  // (The gatehouse: a fallen-in inner wall, its rubble, weeds.)
+  gate.put('dgRuinWall', 9, 2, 0);
+  gate.put('dgRubble', 9, 4, 0);
   gate.put('ntFern', 1, 8, 0);
   gate.put('ntGrassTuft', 11, 9, 0);
-  gate.put('ntRockTall', 2, 3, 0);
+  gate.put('dgPillarBroken', 1, 3, 0);
   gate.mark(MarkKind.npc, 9, 6, facing: 270);
 
   final court = _Dig(
     RoomDesign(
       name: '$name: Pillared Court',
+      crumbled: true,
       width: 26,
       depth: 20,
       height: 4.4,
@@ -539,11 +552,15 @@ RoomBuilding _ruin(int seed) {
       ],
     ),
   );
-  for (final (x, z) in const [(6, 6), (6, 13), (18, 6), (18, 13)]) {
-    court.put('ntRockTall', x, z, 0);
+  // (Its pillars: three standing, one broken, its drums fallen.)
+  for (final (x, z) in const [(6, 6), (6, 13), (18, 6)]) {
+    court.put('dgPillar', x, z, 0);
   }
-  court.put('ntRockPile', 20, 8, 1);
-  court.put('ntRockMossy', 9, 16, 0);
+  court.put('dgPillarBroken', 18, 13, 0);
+  court.put('dgFallenBlocks', 21, 10, 1);
+  court.put('dgRuinWall', 1, 1, 0);
+  court.put('dgRubble', 9, 16, 0);
+  court.put('ntRockMossy', 22, 16, 0);
   court.put('ntFern', 2, 16, 0);
   court.put('ntGrassTuft', 15, 2, 0);
   court.mark(MarkKind.npc, 12, 10, facing: 180);
@@ -576,8 +593,9 @@ RoomBuilding _ruin(int seed) {
     ),
   );
   shrine.item('Teal Coffer', 2, 6, 1, level: 1);
-  shrine.put('ntRockTall', 9, 1, 0);
-  shrine.put('ntRockTall', 9, 11, 0);
+  shrine.put('dgPillar', 9, 1, 0);
+  shrine.put('dgPillar', 9, 11, 0);
+  shrine.put('dgRubble', 10, 5, 1);
   shrine.mark(MarkKind.chest, 10, 7, facing: 270);
   shrine.mark(MarkKind.npc, 2, 9, facing: 90);
 
@@ -609,8 +627,8 @@ RoomBuilding _ruin(int seed) {
       ],
     ),
   );
-  stair.put('ntRockPile', 10, 1, 0);
-  stair.put('ntRockSmall', 2, 8, 0);
+  stair.put('dgFallenBlocks', 10, 1, 0);
+  stair.put('dgRubble', 1, 8, 1);
   stair.mark(MarkKind.npc, 4, 5, facing: 90);
 
   final crypt = _Dig(
@@ -635,11 +653,12 @@ RoomBuilding _ruin(int seed) {
       ],
     ),
   );
-  for (final (x, z) in const [(5, 4), (5, 11), (16, 4), (16, 11)]) {
-    crypt.put('ntRockTall', x, z, 0);
+  for (final (x, z) in const [(5, 4), (5, 11), (16, 11)]) {
+    crypt.put('dgPillar', x, z, 0);
   }
-  crypt.put('ntRockPile', 1, 12, 0);
-  crypt.put('ntRockMossy', 10, 12, 0);
+  crypt.put('dgPillarBroken', 16, 4, 0);
+  crypt.put('dgRubble', 1, 12, 0);
+  crypt.put('dgFallenBlocks', 10, 12, 0);
   final lever = crypt.put('lgLever', 14, 1, 0);
   crypt.unlocks(lever, 'vault');
   crypt.mark(MarkKind.npc, 8, 8, facing: 90);
@@ -669,7 +688,7 @@ RoomBuilding _ruin(int seed) {
   );
   vault.item('Pirate Chest', 5, 2, 0);
   vault.item('Driftwood Chest', 1, 4, 1);
-  vault.put('ntRockMossy', 8, 5, 0);
+  vault.put('dgRubble', 8, 6, 0);
   vault.mark(MarkKind.npc, 5, 5, facing: 180);
 
   final rGate = _at('gate', 1, 'entrance', gate.d, (0, 0));

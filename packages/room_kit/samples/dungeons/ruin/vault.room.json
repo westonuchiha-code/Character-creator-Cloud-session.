@@ -90,18 +90,14 @@
       }
     },
     {
-      "id": "ntRockMossy1",
-      "type": "ntRockMossy",
+      "id": "dgRubble1",
+      "type": "dgRubble",
       "x": 8,
-      "z": 5,
+      "z": 6,
       "turn": 0,
       "on": null,
-      "tags": [
-        "swap"
-      ],
-      "flags": {
-        "alt": false
-      }
+      "tags": [],
+      "flags": {}
     }
   ],
   "marks": [

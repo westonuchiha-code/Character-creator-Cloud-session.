@@ -34,6 +34,7 @@ part 'building_build.dart';
 part 'ground_build.dart';
 part 'landform_build.dart';
 part 'openings.dart';
+part 'rough_build.dart';
 part 'street_build.dart';
 part 'terrain_build.dart';
 
@@ -346,7 +347,8 @@ RoomModel buildRoomModel(
     // (Outdoor ground: patches, steps and paths, ground_build.dart.)
     root.children.addAll(_ground(d, g, groundTextures));
   }
-  if (!d.outdoor) {
+  // (A crumbled ruin is open to the sky: no ceiling.)
+  if (!d.outdoor && !d.crumbled) {
     final cb = MeshBuilder();
     for (final (x0, z0, x1, z1) in rects) {
       _face(
@@ -364,7 +366,8 @@ RoomModel buildRoomModel(
     root.children.add(
       RoomPart(
         'ceiling',
-        mesh: cb.build(),
+        // (Rough rock: hanging down in lumps, rough_build.dart.)
+        mesh: d.rough ? _roughCeiling(d, h, ceiling.metres) : cb.build(),
         material: 'ceiling',
         visible: cutaway == null,
       ),
@@ -535,7 +538,8 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
   final sideB = k.solid ? rock : shell;
   final sideY = k.solid ? 0.0 : y0, sideH = k.solid ? h : RoomDeck.slab;
   final sideM = k.solid ? wallMetres : 1.0;
-  final sideN = k.solid ? math.max(1, (h / g).ceil()) : 1;
+  final rough = k.solid && d.rough && !d.outdoor;
+  final sideN = k.solid ? math.max(1, (h / (rough ? 0.5 : g)).ceil()) : 1;
   // (Spans of [a0, a1) cells along each edge with [keep] true.)
   List<(int, int)> spans(RoomWall side, bool Function(int a) keep) {
     final (a0, a1) = k.edgeSpan(side);
@@ -560,7 +564,7 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
     )) {
       final ua = a * c - (side.alongX ? hw : hd);
       final ub = b * c - (side.alongX ? hw : hd);
-      final n = ((ub - ua) / g).ceil();
+      final n = ((ub - ua) / (rough ? 0.5 : g)).ceil();
       switch (side) {
         case RoomWall.back:
           _face(
@@ -627,6 +631,11 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
     )) {
       final ua = a * c - (side.alongX ? hw : hd);
       final ub = b * c - (side.alongX ? hw : hd);
+      // (Rough rock: the lip in uneven stones, rough_build.dart.)
+      if (rough) {
+        _roughParapet(kit, side, ua, ub, l, hw, hd, h, rail);
+        continue;
+      }
       final mid = (ua + ub) / 2, len = ub - ua;
       // (Its outer face on the deck's edge.)
       switch (side) {
@@ -662,7 +671,14 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
         material: 'shell',
       )
     else
-      RoomPart('deck_${k.id}_rock', mesh: rock.build(), material: 'walls'),
+      RoomPart(
+        'deck_${k.id}_rock',
+        // (Rough rock: its face in lumps, rough_build.dart.)
+        mesh: d.rough && !d.outdoor
+            ? _roughLedgeSides(rock.build(), d, k)
+            : rock.build(),
+        material: 'walls',
+      ),
     if (kit.parts.isNotEmpty)
       RoomPart(
         'deck_${k.id}_build',
@@ -814,6 +830,33 @@ Map<String, Object?> _stairs(
     final rise = s.rise(h), run = s.run(h);
     for (var j = 0; j < n; j++) {
       final top = h - j * rise;
+      if (k.solid) {
+        // (Cut from a ledge: worn, each step in three stones dipped a
+        // little where feet went, a shade apart.)
+        for (var q = 0; q < 3; q++) {
+          final hash = ((j * 7 + q * 13 + s.at * 5) * 2654435761) & 0xFFFF;
+          final wear = (q == 1 ? 0.03 : 0.012) * (0.4 + 0.6 * hash / 0xFFFF);
+          final shift = (q - 1) * w / 3;
+          final p = at((j + 0.5) * run, (top - wear) / 2);
+          final colour = shade(
+            j.isEven ? tread : riser,
+            0.94 + 0.1 * ((hash >> 3) & 0xFF) / 0xFF,
+          );
+          // (Each a centimetre into the next: no seam to see through.)
+          final along = w / 3 + (q == 1 ? 0.02 : 0.01);
+          final off = q == 0 ? 0.005 : (q == 2 ? -0.005 : 0.0);
+          kit.box(
+            s.side.alongX ? along : run,
+            top - wear,
+            s.side.alongX ? run : along,
+            colour,
+            p.x + (s.side.alongX ? shift + off : 0),
+            p.y,
+            p.z + (s.side.alongX ? 0 : shift + off),
+          );
+        }
+        continue;
+      }
       final p = at((j + 0.5) * run, top / 2);
       kit.box(
         s.side.alongX ? w : run,
@@ -883,7 +926,11 @@ void _face(
   double metres, {
   double u0 = 0,
   double v0 = 0,
+  List<double>? cuts,
 }) {
+  // ([cuts]: where its columns fall along [du], 0 to 1, instead of
+  // evenly.)
+  if (cuts != null) nu = cuts.length - 1;
   nu = math.max(1, nu);
   nv = math.max(1, nv);
   final lu = math.sqrt(du[0] * du[0] + du[1] * du[1] + du[2] * du[2]);
@@ -895,7 +942,7 @@ void _face(
   int? base;
   for (var j = 0; j <= nv; j++) {
     for (var i = 0; i <= nu; i++) {
-      final a = i / nu, c = j / nv;
+      final a = cuts?[i] ?? i / nu, c = j / nv;
       final v = b.vertex(
         origin[0] + du[0] * a + dv[0] * c,
         origin[1] + du[1] * a + dv[1] * c,
@@ -1078,6 +1125,27 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
 
   final inner = MeshBuilder(), shell = MeshBuilder();
   final edge = shade(finish.colour, 0.82);
+  // (A crumbled ruin: every face of the run with a column at each half
+  // metre along it, so their broken tops are one line, rough_build.dart.)
+  List<double>? knots(double from, double to) {
+    if (!d.crumbled || d.outdoor) return null;
+    final out = <double>[0];
+    final span = to - from;
+    if (span.abs() < 1e-9) return null;
+    final lo = math.min(from, to), hi = math.max(from, to);
+    // (Just either side of each half metre: the step between stones.)
+    final ks = <double>[
+      for (var k = (lo / 0.5).floor(); k * 0.5 < hi + 0.03; k++)
+        for (final e in const [-0.03, 0.03])
+          if (k * 0.5 + e > lo + 1e-6 && k * 0.5 + e < hi - 1e-6) k * 0.5 + e,
+    ];
+    for (final k in span > 0 ? ks : ks.reversed) {
+      out.add((k - from) / span);
+    }
+    out.add(1);
+    return out;
+  }
+
   void rect(
     double u0,
     double u1,
@@ -1099,11 +1167,13 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
       [iu0, y0, 0],
       [il, 0, 0],
       [0, hh, 0],
-      (il / (0.5 * g)).ceil(),
-      (hh / (0.5 * g)).ceil(),
+      // (Rough rock: half-metre facets whatever the room's size.)
+      (il / ((d.rough || d.crumbled) && !d.outdoor ? 0.5 : 0.5 * g)).ceil(),
+      (hh / ((d.rough || d.crumbled) && !d.outdoor ? 0.5 : 0.5 * g)).ceil(),
       finish.metres,
       u0: iu0,
       v0: y0,
+      cuts: knots(iu0, u1),
     );
     _face(
       shell,
@@ -1113,9 +1183,19 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
       (l / g).ceil(),
       (hh / g).ceil(),
       1,
+      cuts: knots(u1, u0),
     );
     if (top) {
-      _face(shell, [u0, y1, 0], [l, 0, 0], [0, 0, -t], (l / 1).ceil(), 1, 1);
+      _face(
+        shell,
+        [u0, y1, 0],
+        [l, 0, 0],
+        [0, 0, -t],
+        (l / 1).ceil(),
+        1,
+        1,
+        cuts: knots(u0, u1),
+      );
     }
     if (bottom) {
       _face(shell, [u0, y0, -t], [l, 0, 0], [0, 0, t], (l / 1).ceil(), 1, 1);
@@ -1257,7 +1337,29 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
     // (Its foot on the ground all along: 'height' is over the ground.)
     if (drape) 'followsGround': true,
   };
-  Mesh onGround(Mesh m) => drape ? _fenceOnGround(m, d, f.at, f.turn) : m;
+  // (Rough rock: the inside bulges, rough_build.dart; the holes' edges
+  // stay true.)
+  final holes = [
+    for (final (o, a, b) in openings)
+      () {
+        final (y0, y1) = o.style == null
+            ? (o.bottom, o.top)
+            : openingSpan(o, b - a, h);
+        return (a, b, y0, y1);
+      }(),
+  ];
+  Mesh onGround(Mesh m) => drape
+      ? _fenceOnGround(m, d, f.at, f.turn)
+      : d.outdoor
+      ? m
+      : d.crumbled
+      // (Broken down first, along the run as it was; then roughened.)
+      ? (d.rough
+            ? _roughWall(_crumbledWall(m, d, f, holes), d, f, holes)
+            : _crumbledWall(m, d, f, holes))
+      : d.rough
+      ? _roughWall(m, d, f, holes)
+      : m;
   final name = run.name, stubName = run.name.replaceFirst('wall_', 'stub_');
   final full = RoomPart(
     name,

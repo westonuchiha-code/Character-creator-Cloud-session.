@@ -30,7 +30,7 @@
       "wall": "front",
       "at": 5,
       "width": 3,
-      "style": "passage"
+      "style": "archway"
     }
   ],
   "objects": [
@@ -99,18 +99,24 @@
       }
     },
     {
-      "id": "ntRockTall1",
-      "type": "ntRockTall",
+      "id": "dgCrystals1",
+      "type": "dgCrystals",
       "x": 11,
       "z": 5,
       "turn": 0,
       "on": null,
-      "tags": [
-        "swap"
-      ],
-      "flags": {
-        "alt": false
-      }
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgCrystals2",
+      "type": "dgCrystals",
+      "x": 9,
+      "z": 8,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
     }
   ],
   "marks": [
@@ -127,5 +133,6 @@
       "facing": 0,
       "to": "Echo Cave: Deep Chamber"
     }
-  ]
+  ],
+  "rough": true
 }

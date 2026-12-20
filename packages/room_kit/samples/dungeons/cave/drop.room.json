@@ -36,7 +36,7 @@
       "wall": "left",
       "at": 12,
       "width": 3,
-      "style": "passage"
+      "style": "archway"
     }
   ],
   "objects": [
@@ -55,10 +55,20 @@
       }
     },
     {
-      "id": "ntRockSmall1",
-      "type": "ntRockSmall",
+      "id": "dgStalagmites1",
+      "type": "dgStalagmites",
       "x": 11,
-      "z": 7,
+      "z": 8,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "ntRockPile1",
+      "type": "ntRockPile",
+      "x": 1,
+      "z": 9,
       "turn": 0,
       "on": null,
       "tags": [
@@ -110,5 +120,6 @@
       "facing": 270,
       "to": "Echo Cave: Deep Chamber"
     }
-  ]
+  ],
+  "rough": true
 }

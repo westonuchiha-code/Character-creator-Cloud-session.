@@ -54,32 +54,34 @@
       }
     },
     {
-      "id": "ntRockTall1",
-      "type": "ntRockTall",
+      "id": "dgPillar1",
+      "type": "dgPillar",
       "x": 9,
       "z": 1,
       "turn": 0,
       "on": null,
-      "tags": [
-        "swap"
-      ],
-      "flags": {
-        "alt": false
-      }
+      "tags": [],
+      "flags": {}
     },
     {
-      "id": "ntRockTall2",
-      "type": "ntRockTall",
+      "id": "dgPillar2",
+      "type": "dgPillar",
       "x": 9,
       "z": 11,
       "turn": 0,
       "on": null,
-      "tags": [
-        "swap"
-      ],
-      "flags": {
-        "alt": false
-      }
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgRubble1",
+      "type": "dgRubble",
+      "x": 10,
+      "z": 5,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
     }
   ],
   "decks": [
@@ -117,7 +119,7 @@
     },
     {
       "kind": "exit",
-      "x": 2.5,
+      "x": 2.7,
       "z": -0.25,
       "facing": 90,
       "to": "Moss Ruin: Pillared Court"

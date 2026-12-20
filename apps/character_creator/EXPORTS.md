@@ -1723,6 +1723,8 @@ Room Creator's Load screen). `packages/room_kit/samples/` has ten
 | `streets` | only outdoors, when there are some (at most 12): see Streets |
 | `landforms` | only outdoors with a terrain, when there are some (at most 16): see Levels and ramps |
 | `decks` | only when there are some (at most 4): `id`, `x`, `z`, `width`, `depth` (cells), `height` (its top, metres: 1.0-4.0 in steps of 0.2; indoors 2 m stays clear under the ceiling), `stairs`: each `id`, `kind` (`stairs`/`ramp`), `side` (the deck's edge it leaves from), `at` (cells along that edge, counted like an opening's), `width` (1-8 cells). Stairs and ramps run out from the edge, away from the deck, down to the floor; `solid: true` (left out otherwise): a solid ledge, filled down to the floor (its sides in the walls' finish, its parapet a darker lip of it, its steps in the floor's colour), no columns, nothing under it |
+| `rough` | `true` only for rough rock walls (indoors: a cave): the walls' insides bulge into the room in flat-lit facets (up to 0.7 m, leaning in towards the top), the ceiling hangs down in lumps (2 m and the decks' headroom kept), a solid deck's sides bulge out (up to 0.3 m) and its parapet is uneven stones; doors, windows and placed things keep a true edge round them. The `.glb` carries the shapes; a game walking the room keeps people clear of the rock (room_kit's `roomClearanceOk`) |
+| `crumbled` | `true` only for a ruin open to the sky (indoors): no ceiling (none in the `.glb`), the walls' tops broken down in 0.25 m courses a half metre at a time (up to 1.4 m, 2.2 m always left), whole at the corners, round every door and window and behind placed things |
 
 Grid: the room's middle is x = z = 0, the floor y = 0, the back wall at
 -z, the front at +z; cell (0, 0) is the back left corner.
@@ -2348,8 +2350,13 @@ one arrives, facing in (see Marked spots). `npc` marks are where people
 or enemies stand, `chest` marks where a game puts pick-ups; the hoards
 also hold ready Item Creator chests and barrels (Items, in the room's
 `.glb`). Open passages are the `passage` and `archway` door styles, the
-ledges `solid` decks. Checked by `packages/room_kit/test/dungeons_test.dart`
-(files, links both ways, walking, marks, the `.glb`).
+ledges `solid` decks (their stairs worn: each step three stones a few
+cm apart in height), caves `rough` rooms and open ruins `crumbled` ones.
+The dressing (room_kit's `dungeonObjects`, group `Dungeon`) are ordinary
+objects. Checked by `packages/room_kit/test/dungeons_test.dart` (files,
+links both ways, walking, marks, the `.glb`) and
+`packages/room_kit/test/dungeon_objects_test.dart` (the dressing; rough and
+crumbled rooms: saved, closed, clear to walk, in the export).
 
 ## Room: `<name>.glb`
 

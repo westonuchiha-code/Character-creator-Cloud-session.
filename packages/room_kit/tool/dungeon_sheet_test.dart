@@ -5,12 +5,14 @@
 //
 //   flutter test tool/dungeon_sheet_test.dart --dart-define=OUT=/some/dir
 //   flutter test tool/dungeon_sheet_test.dart --dart-define=KIND=cave
+//   (KIND=objects: the dungeon dressing, dungeon_objects.png)
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/flush_check.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
@@ -65,6 +67,14 @@ Camera _camera(RoomDesign d, double yaw, double pitch, double aspect) {
   return c;
 }
 
+/// Standing in [d] by its front wall, looking across at the back wall
+/// and up a little: walls and ceiling all there.
+Camera _insideCamera(RoomDesign d) {
+  final c = Camera(yaw: 0, pitch: 0.15, fov: 70, near: 0.05);
+  c.position = Vector3(0.3, 1.5, d.depthM / 2 - 1.2);
+  return c;
+}
+
 Scene _scene() => Scene(
   sky: _bg,
   ambient: 0xFF6A6C74,
@@ -86,10 +96,11 @@ Future<void> _room(
   double h, {
   double yaw = 0.75,
   double pitch = -0.62,
+  bool inside = false,
 }) async {
-  final cam = _camera(d, yaw, pitch, w / h);
+  final cam = inside ? _insideCamera(d) : _camera(d, yaw, pitch, w / h);
   final view = await instantiateRoom(buildRoomModel(d));
-  view.cutaway(cam.forward);
+  if (!inside) view.cutaway(cam.forward);
   final scene = _scene()..root.add(view.root);
   view.light(scene);
   c.save();
@@ -225,10 +236,76 @@ Future<void> _swatch(
   _text(c, uses, x, y + size + 24, size: 13);
 }
 
+int _triangles(Node n) {
+  var t = n.mesh?.triangleCount ?? 0;
+  for (final c in n.children) {
+    t += _triangles(c);
+  }
+  return t;
+}
+
+/// The dungeon dressing, each from the front and from behind.
+Future<void> _objects(String out) async {
+  const cell = 400.0, cols = 6, head = 30.0;
+  final types = dungeonObjects;
+  final rows = (types.length * 2 / cols).ceil();
+  final w = cell * cols, h = (cell + head) * rows;
+  final rec = ui.PictureRecorder();
+  final c = ui.Canvas(rec);
+  c.drawRect(
+    ui.Rect.fromLTWH(0, 0, w, h),
+    ui.Paint()..color = const ui.Color(_bg),
+  );
+  for (final (i, t) in types.indexed) {
+    for (final (j, yaw) in [0.55, 3.7].indexed) {
+      final k = i * 2 + j;
+      final x = (k % cols) * cell, y = (k ~/ cols) * (cell + head);
+      final n = objectNode(t);
+      final b = visibleBounds(n)!;
+      final scene = _scene()..root.add(n);
+      final cam = flushCamera(b, yaw, -0.32);
+      c.save();
+      c.translate(x, y + head);
+      c.clipRect(const ui.Rect.fromLTWH(0, 0, cell - 4, cell - 4));
+      _renderer.paint(
+        c,
+        const ui.Size(cell - 4, cell - 4),
+        scene,
+        cam,
+        RenderOptions.clean,
+      );
+      c.restore();
+      _renderer.clearCache();
+      if (j == 0) {
+        _text(
+          c,
+          '${t.label} (${t.id}) ${_triangles(n)} tris, '
+          '${(b[4] - b[1]).toStringAsFixed(1)} m',
+          x + 6,
+          y + 4,
+          size: 16,
+          bold: true,
+        );
+      }
+    }
+  }
+  final img = await rec.endRecording().toImage(w.round(), h.round());
+  final png = await img.toByteData(format: ui.ImageByteFormat.png);
+  File('$out/dungeon_objects.png')
+    ..createSync(recursive: true)
+    ..writeAsBytesSync(png!.buffer.asUint8List());
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const out = String.fromEnvironment('OUT', defaultValue: 'sheets');
   const only = String.fromEnvironment('KIND');
+  if (only.isEmpty || only == 'objects') {
+    test('dungeon sheet: objects', () async {
+      await _fonts();
+      await _objects(out);
+    });
+  }
   for (final kind in dungeonKinds) {
     if (only.isNotEmpty && only != kind) continue;
     test('dungeon sheet: $kind', () async {
@@ -242,7 +319,7 @@ void main() {
       final levels = b.floors;
       final rows = (b.rooms.length / 3).ceil();
       const planH = 480.0;
-      final h = 90 + sw + 70 + 40 + planH + rows * rh + 20;
+      final h = 90 + sw + 70 + 40 + planH + (rows + 1) * rh + 20;
       final rec = ui.PictureRecorder();
       final c = ui.Canvas(rec);
       c.drawRect(
@@ -298,6 +375,22 @@ void main() {
           rh,
           yaw: r.design.decks.isEmpty ? 0.75 : 0.95,
           pitch: r.design.decks.isEmpty ? -0.62 : -0.5,
+        );
+      }
+      // (A row from inside: walls and ceiling as someone there sees them.)
+      final iy = y + rows * rh;
+      final picks = {1, b.rooms.length - 2, b.rooms.length - 1}.toList();
+      for (final (i, ri) in picks.indexed) {
+        final r = b.rooms[ri];
+        await _room(
+          c,
+          r.design,
+          'Inside: ${r.design.name.split(': ').last}',
+          i * rw,
+          iy,
+          rw,
+          rh,
+          inside: true,
         );
       }
       final img = await rec.endRecording().toImage(w.round(), h.round());

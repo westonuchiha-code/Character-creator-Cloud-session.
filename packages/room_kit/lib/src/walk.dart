@@ -11,7 +11,7 @@ import 'dart:math' as math;
 
 import 'package:engine3d/engine3d.dart';
 
-import 'build.dart' show roomSortGroup;
+import 'build.dart' show roomClearanceOk, roomSortGroup;
 import 'catalogue.dart';
 import 'design.dart';
 import 'logic.dart';
@@ -126,6 +126,8 @@ class WalkMap {
         return false;
       }
     }
+    // (Rough rock bulges into the room: kept clear of it too.)
+    if (!roomClearanceOk(design, x, z, radius, y: y)) return false;
     return standAt(x, z, y) != null;
   }
 

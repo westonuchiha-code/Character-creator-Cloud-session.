@@ -21,32 +21,24 @@
   ],
   "objects": [
     {
-      "id": "ntRockPile1",
-      "type": "ntRockPile",
+      "id": "dgFallenBlocks1",
+      "type": "dgFallenBlocks",
       "x": 10,
       "z": 1,
       "turn": 0,
       "on": null,
-      "tags": [
-        "swap"
-      ],
-      "flags": {
-        "alt": false
-      }
+      "tags": [],
+      "flags": {}
     },
     {
-      "id": "ntRockSmall1",
-      "type": "ntRockSmall",
-      "x": 2,
+      "id": "dgRubble1",
+      "type": "dgRubble",
+      "x": 1,
       "z": 8,
-      "turn": 0,
+      "turn": 1,
       "on": null,
-      "tags": [
-        "swap"
-      ],
-      "flags": {
-        "alt": false
-      }
+      "tags": [],
+      "flags": {}
     }
   ],
   "decks": [

@@ -18,6 +18,7 @@ import 'candy_objects.dart';
 import 'vape_pack_objects.dart';
 import 'bakery_objects.dart';
 import 'nature_objects.dart';
+import 'dungeon_objects.dart';
 import 'tobacco_objects.dart';
 import 'soda_objects.dart';
 import 'tape_objects.dart';
@@ -1135,6 +1136,7 @@ final roomObjects = <RoomObjectType>[
   ...apartmentObjects,
   // The outdoors' trees, bushes, rocks, grass and flowers.
   ...natureObjects,
+  ...dungeonObjects,
 ];
 
 /// The object type with [id] (null: none); an Item Creator item's

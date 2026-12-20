@@ -330,6 +330,7 @@ void main() {
             arcadeObjects.length -
             pondObjects.length -
             natureObjects.length -
+            dungeonObjects.length -
             apartmentObjects.length,
         inInclusiveRange(15, 20),
       );

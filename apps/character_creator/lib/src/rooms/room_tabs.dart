@@ -361,7 +361,7 @@ List<PageRow> _roomRows(RoomCtx ctx) {
         d.walls,
         (id) => d.copyWith(walls: id),
       ),
-    if (!d.outdoor)
+    if (!d.outdoor && !d.crumbled)
       _finishRow(
         ctx,
         'Ceiling',
@@ -369,6 +369,21 @@ List<PageRow> _roomRows(RoomCtx ctx) {
         d.ceiling,
         (id) => d.copyWith(ceiling: id),
       ),
+    // (Wall styles for any room: a cave's rock, a ruin's broken tops.)
+    if (!d.outdoor) ...[
+      SwitchRow(
+        'Rough rock walls (a cave)',
+        id: 'rough',
+        value: d.rough,
+        onChanged: (v) => ctx.set(d.copyWith(rough: v)),
+      ),
+      SwitchRow(
+        'Crumbled, open to the sky (a ruin)',
+        id: 'crumbled',
+        value: d.crumbled,
+        onChanged: (v) => ctx.set(d.copyWith(crumbled: v)),
+      ),
+    ],
     HeadingRow('Floor plan'),
     if (ctx.onShape case final shape?)
       ActionRow(

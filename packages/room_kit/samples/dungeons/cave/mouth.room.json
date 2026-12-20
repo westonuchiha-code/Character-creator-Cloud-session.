@@ -32,7 +32,7 @@
       "wall": "front",
       "at": 6,
       "width": 3,
-      "style": "passage"
+      "style": "archway"
     },
     {
       "id": "gallery",
@@ -40,7 +40,7 @@
       "wall": "right",
       "at": 5,
       "width": 3,
-      "style": "passage"
+      "style": "archway"
     }
   ],
   "objects": [
@@ -141,5 +141,6 @@
       "facing": 90,
       "to": "Echo Cave: Glow Gallery"
     }
-  ]
+  ],
+  "rough": true
 }

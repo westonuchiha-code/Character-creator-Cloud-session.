@@ -956,8 +956,18 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.
   4 m high, with **Add stairs** and **Add a ramp**. Indoors, 2 m must stay
   clear under the ceiling. **Solid ledge** fills a deck down to the floor
   (a cave's rock shelf, a dais): its sides in the walls' finish, its lip a
-  darker shade, its steps in the floor's colour, no columns and nothing
-  under it.
+  darker shade, its steps in the floor's colour (worn: each step in three
+  stones dipped where feet went), no columns and nothing under it.
+- **Rough rock walls (a cave)** (Surfaces, any indoor room): the walls
+  bulge into the room in low-poly rock facets, leaning in towards the top,
+  the corners wandering, the ceiling hanging down in lumps (2 m and the
+  ledges' headroom always kept); a solid ledge's face goes lumpy too and
+  its lip turns into uneven stones. Doors, windows and anything set
+  against a wall keep a true edge round them, and people walking keep
+  clear of the rock.
+- **Crumbled, open to the sky (a ruin)** (Surfaces, any indoor room): no
+  ceiling, and the walls' tops broken down in courses (up to 1.4 m, never
+  below 2.2 m), the corners and round every door and window left whole.
 
 ### Terrain (outdoor land)
 
@@ -1423,16 +1433,28 @@ a **Dungeons** tab (below), and **My rooms**.
 **Dungeons.** Ready-made dungeons of several rooms on two levels, each in
 its own photo finishes (walls, floors and ceilings from the owner's photo
 textures: pick them in Surfaces for any room):
-- **Echo Cave** (cave rock, ochre rock, crystal rock, cave dirt, scree):
-  the Mouth (in from outside), the Glow Gallery and a Side Nook on level 1;
-  from the gallery a passage comes out on a rock ledge high over The Drop,
-  stairs down to level 2, the Deep Chamber and the Hoard (an open treasure
-  chest and a barrel from the Item Creator).
+- **Echo Cave** (cave rock, ochre rock, crystal rock, cave dirt, scree;
+  rough rock walls, rough archways): the Mouth (in from outside: ferns,
+  boulders), the Glow Gallery (crystal clusters) and a Side Nook
+  (stalagmites) on level 1; from the gallery a passage comes out on a rock
+  ledge high over The Drop, stairs down to level 2, the Deep Chamber
+  (stalagmites, mossy rock) and the Hoard (crystals, an open treasure chest
+  and a barrel from the Item Creator).
 - **Moss Ruin** (ruin blocks, rose stone, coursed stone, flagstones, mossy
-  stone): the Gatehouse (in from outside), the Pillared Court and a Shrine
-  with a raised dais on level 1; from the court an archway comes out on a
-  stone ledge over the Crypt Stair, down to level 2: the Crypt (its lever
-  unlocks the vault's plank door) and the Vault (two chests).
+  stone): the Gatehouse (in from outside, crumbled and open to the sky: a
+  broken inner wall, rubble, a broken pillar), the Pillared Court (crumbled,
+  open to the sky: three standing pillars, a broken one with its fallen
+  drums, a crumbled wall) and a Shrine with a raised dais between two
+  pillars on level 1; from the court an archway comes out on a stone ledge
+  over the Crypt Stair (worn steps, fallen blocks), down to level 2: the
+  Crypt (pillars, one broken; its lever unlocks the vault's plank door) and
+  the Vault (two chests, rubble).
+
+Dungeon dressing (Objects, **Dungeon** group, plain models for any room):
+stalagmites, a crystal cluster, a stone pillar, a broken pillar, fallen
+blocks, rubble, a crumbled wall, wall pipes, a wheel valve, a floor grate,
+a press machine, a loaded pallet, a steel girder, a control panel and a
+conveyor.
 
 Rooms join by open passages; a ledge's stairs lead to the next level. In
 walk mode **Go in to ...**, **Go down to level 2** and **Go up to level 1**

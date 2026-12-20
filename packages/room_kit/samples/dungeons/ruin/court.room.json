@@ -59,79 +59,79 @@
   ],
   "objects": [
     {
-      "id": "ntRockTall1",
-      "type": "ntRockTall",
+      "id": "dgPillar1",
+      "type": "dgPillar",
       "x": 6,
       "z": 6,
       "turn": 0,
       "on": null,
-      "tags": [
-        "swap"
-      ],
-      "flags": {
-        "alt": false
-      }
+      "tags": [],
+      "flags": {}
     },
     {
-      "id": "ntRockTall2",
-      "type": "ntRockTall",
+      "id": "dgPillar2",
+      "type": "dgPillar",
       "x": 6,
       "z": 13,
       "turn": 0,
       "on": null,
-      "tags": [
-        "swap"
-      ],
-      "flags": {
-        "alt": false
-      }
+      "tags": [],
+      "flags": {}
     },
     {
-      "id": "ntRockTall3",
-      "type": "ntRockTall",
+      "id": "dgPillar3",
+      "type": "dgPillar",
       "x": 18,
       "z": 6,
       "turn": 0,
       "on": null,
-      "tags": [
-        "swap"
-      ],
-      "flags": {
-        "alt": false
-      }
+      "tags": [],
+      "flags": {}
     },
     {
-      "id": "ntRockTall4",
-      "type": "ntRockTall",
+      "id": "dgPillarBroken1",
+      "type": "dgPillarBroken",
       "x": 18,
       "z": 13,
       "turn": 0,
       "on": null,
-      "tags": [
-        "swap"
-      ],
-      "flags": {
-        "alt": false
-      }
+      "tags": [],
+      "flags": {}
     },
     {
-      "id": "ntRockPile1",
-      "type": "ntRockPile",
-      "x": 20,
-      "z": 8,
+      "id": "dgFallenBlocks1",
+      "type": "dgFallenBlocks",
+      "x": 21,
+      "z": 10,
       "turn": 1,
       "on": null,
-      "tags": [
-        "swap"
-      ],
-      "flags": {
-        "alt": false
-      }
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgRuinWall1",
+      "type": "dgRuinWall",
+      "x": 1,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgRubble1",
+      "type": "dgRubble",
+      "x": 9,
+      "z": 16,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
     },
     {
       "id": "ntRockMossy1",
       "type": "ntRockMossy",
-      "x": 9,
+      "x": 22,
       "z": 16,
       "turn": 0,
       "on": null,
@@ -205,5 +205,6 @@
       "facing": 180,
       "to": "Moss Ruin: Crypt Stair"
     }
-  ]
+  ],
+  "crumbled": true
 }

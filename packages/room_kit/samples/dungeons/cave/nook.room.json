@@ -28,7 +28,7 @@
       "wall": "front",
       "at": 4,
       "width": 3,
-      "style": "passage"
+      "style": "archway"
     }
   ],
   "objects": [
@@ -66,18 +66,14 @@
       }
     },
     {
-      "id": "ntRockPile1",
-      "type": "ntRockPile",
+      "id": "dgStalagmites1",
+      "type": "dgStalagmites",
       "x": 9,
       "z": 5,
       "turn": 3,
       "on": null,
-      "tags": [
-        "swap"
-      ],
-      "flags": {
-        "alt": false
-      }
+      "tags": [],
+      "flags": {}
     }
   ],
   "marks": [
@@ -94,5 +90,6 @@
       "facing": 0,
       "to": "Echo Cave: Glow Gallery"
     }
-  ]
+  ],
+  "rough": true
 }

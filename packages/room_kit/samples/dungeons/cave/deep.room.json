@@ -36,7 +36,7 @@
       "wall": "right",
       "at": 7,
       "width": 3,
-      "style": "passage"
+      "style": "archway"
     },
     {
       "id": "hoard",
@@ -44,7 +44,7 @@
       "wall": "back",
       "at": 10,
       "width": 3,
-      "style": "passage"
+      "style": "archway"
     }
   ],
   "objects": [
@@ -63,18 +63,24 @@
       }
     },
     {
-      "id": "ntRockTall1",
-      "type": "ntRockTall",
+      "id": "dgStalagmites1",
+      "type": "dgStalagmites",
       "x": 15,
       "z": 4,
       "turn": 0,
       "on": null,
-      "tags": [
-        "swap"
-      ],
-      "flags": {
-        "alt": false
-      }
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgStalagmites2",
+      "type": "dgStalagmites",
+      "x": 18,
+      "z": 10,
+      "turn": 2,
+      "on": null,
+      "tags": [],
+      "flags": {}
     },
     {
       "id": "ntRockFlat1",
@@ -138,5 +144,6 @@
       "facing": 180,
       "to": "Echo Cave: Hoard"
     }
-  ]
+  ],
+  "rough": true
 }

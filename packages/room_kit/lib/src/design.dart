@@ -744,6 +744,8 @@ class RoomDesign {
     this.battle,
     this.marks = const [],
     this.waters = const [],
+    this.rough = false,
+    this.crumbled = false,
   });
 
   /// The Asset Locker kind, and the file format's version (5:
@@ -847,6 +849,18 @@ class RoomDesign {
 
   /// Lakes and rivers on an outdoor terrain (water.dart).
   final List<RoomWater> waters;
+
+  /// Rough rock (indoors: a cave): the walls bulge unevenly into the
+  /// room in low-poly facets (their foot wanders over the floor's edge)
+  /// and the ceiling hangs down in lumps, the doorways' edges kept
+  /// straight (build.dart, rough_build.dart).
+  final bool rough;
+
+  /// A ruin open to the sky: no ceiling, and the walls' tops broken down
+  /// in courses (lower in places, whole round every door and window and
+  /// by whatever is set against them). Indoor rooms only (build.dart,
+  /// rough_build.dart).
+  final bool crumbled;
 
   /// Metres across and deep.
   double get widthM => width * cell;
@@ -1004,6 +1018,8 @@ class RoomDesign {
     RoomBattle? Function()? battle,
     List<RoomMark>? marks,
     List<RoomWater>? waters,
+    bool? rough,
+    bool? crumbled,
   }) => RoomDesign(
     name: name ?? this.name,
     width: width ?? this.width,
@@ -1029,6 +1045,8 @@ class RoomDesign {
     battle: battle == null ? this.battle : battle(),
     marks: marks ?? this.marks,
     waters: waters ?? this.waters,
+    rough: rough ?? this.rough,
+    crumbled: crumbled ?? this.crumbled,
   );
 
   /// [o] in place of the object with its id.
@@ -1086,6 +1104,8 @@ class RoomDesign {
     if (marks.isNotEmpty) 'marks': [for (final m in marks) m.toJson()],
     if (outdoor && waters.isNotEmpty)
       'waters': [for (final w in waters) w.toJson()],
+    if (rough && !outdoor) 'rough': true,
+    if (crumbled && !outdoor) 'crumbled': true,
   };
 
   /// Reads a room back (null: not a room).
@@ -1167,6 +1187,8 @@ class RoomDesign {
         if (outdoor && j['waters'] is List)
           for (final w in j['waters'] as List) ?RoomWater.fromJson(w),
       ],
+      rough: !outdoor && j['rough'] == true,
+      crumbled: !outdoor && j['crumbled'] == true,
     );
   }
 
@@ -1197,7 +1219,9 @@ class RoomDesign {
       other.terrain == terrain &&
       other.battle == battle &&
       _listEq(other.marks, marks) &&
-      _listEq(other.waters, waters);
+      _listEq(other.waters, waters) &&
+      other.rough == rough &&
+      other.crumbled == crumbled;
 
   @override
   int get hashCode => Object.hash(
@@ -1224,7 +1248,13 @@ class RoomDesign {
       Object.hashAll(buildings),
     ),
     terrain,
-    Object.hash(battle, Object.hashAll(marks), Object.hashAll(waters)),
+    Object.hash(
+      battle,
+      Object.hashAll(marks),
+      Object.hashAll(waters),
+      rough,
+      crumbled,
+    ),
   );
 }
 

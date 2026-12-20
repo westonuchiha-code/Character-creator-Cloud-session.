@@ -769,6 +769,9 @@ RoomDesign repairRoom(RoomDesign d) {
   // (The marked spots too.)
   final marks = fitMarks(out, d.marks);
   if (!identical(marks, out.marks)) out = out.copyWith(marks: marks);
+  // (Rough rock is for indoor rooms: outdoors has no walls to roughen.)
+  if (out.outdoor && out.rough) out = out.copyWith(rough: false);
+  if (out.outdoor && out.crumbled) out = out.copyWith(crumbled: false);
   // (Lakes and rivers: on an outdoor terrain only, inside the area.)
   final waters = _waters(out, d.waters);
   if (!_sameWaters(waters, out.waters)) out = out.copyWith(waters: waters);

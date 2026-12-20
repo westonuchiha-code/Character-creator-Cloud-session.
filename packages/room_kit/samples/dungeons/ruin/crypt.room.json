@@ -33,88 +33,64 @@
   ],
   "objects": [
     {
-      "id": "ntRockTall1",
-      "type": "ntRockTall",
+      "id": "dgPillar1",
+      "type": "dgPillar",
       "x": 5,
       "z": 4,
       "turn": 0,
       "on": null,
-      "tags": [
-        "swap"
-      ],
-      "flags": {
-        "alt": false
-      }
+      "tags": [],
+      "flags": {}
     },
     {
-      "id": "ntRockTall2",
-      "type": "ntRockTall",
+      "id": "dgPillar2",
+      "type": "dgPillar",
       "x": 5,
       "z": 11,
       "turn": 0,
       "on": null,
-      "tags": [
-        "swap"
-      ],
-      "flags": {
-        "alt": false
-      }
+      "tags": [],
+      "flags": {}
     },
     {
-      "id": "ntRockTall3",
-      "type": "ntRockTall",
-      "x": 16,
-      "z": 4,
-      "turn": 0,
-      "on": null,
-      "tags": [
-        "swap"
-      ],
-      "flags": {
-        "alt": false
-      }
-    },
-    {
-      "id": "ntRockTall4",
-      "type": "ntRockTall",
+      "id": "dgPillar3",
+      "type": "dgPillar",
       "x": 16,
       "z": 11,
       "turn": 0,
       "on": null,
-      "tags": [
-        "swap"
-      ],
-      "flags": {
-        "alt": false
-      }
+      "tags": [],
+      "flags": {}
     },
     {
-      "id": "ntRockPile1",
-      "type": "ntRockPile",
+      "id": "dgPillarBroken1",
+      "type": "dgPillarBroken",
+      "x": 16,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgRubble1",
+      "type": "dgRubble",
       "x": 1,
       "z": 12,
       "turn": 0,
       "on": null,
-      "tags": [
-        "swap"
-      ],
-      "flags": {
-        "alt": false
-      }
+      "tags": [],
+      "flags": {}
     },
     {
-      "id": "ntRockMossy1",
-      "type": "ntRockMossy",
+      "id": "dgFallenBlocks1",
+      "type": "dgFallenBlocks",
       "x": 10,
       "z": 12,
       "turn": 0,
       "on": null,
-      "tags": [
-        "swap"
-      ],
-      "flags": {
-        "alt": false
-      }
+      "tags": [],
+      "flags": {}
     },
     {
       "id": "lgLever1",
