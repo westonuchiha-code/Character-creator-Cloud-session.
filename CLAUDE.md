@@ -54,6 +54,8 @@ paid for twice. So the hard part goes first to the model that will do it right
 (Fable only when the owner asks for it), and the small fixes, fitting and checks
 after it go to the cheaper models.
 
+**FABLE SCOPE (owner, 2026-12-20, verbatim):** "for the future if I approve Fable usage it is only specifically for the task I approve it for and it should not run over to do anything else outside of specifically what I approved it for unless passing it to Opus would somehow be more expensive". The moment the approved task is done (e.g. the wrist looks right), Fable hands off to Opus: tests, cleanup, side issues, related moves and the owner's examples are NOT part of it.
+
 **No Fable unless the owner asks for it (owner, 2026-12-14).** I never start a
 Fable job on my own. The owner says when to use Fable.
 Why: the owner set up a clear system where Fable, Opus and Sonnet each covered what
