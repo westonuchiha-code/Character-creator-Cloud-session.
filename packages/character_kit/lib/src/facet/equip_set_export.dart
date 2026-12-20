@@ -67,6 +67,48 @@ const _bodyChannels = {
   ColorChannel.line,
 };
 
+/// [exportEquipSet] with each outfit's hanging cloth solved ahead on
+/// several isolates ([solveClothKeys]): the same files, sooner (a long
+/// coat's or a skirt's pieces spend most of the set's time solving their
+/// cloth through every clip).
+Future<EquipSetExport> exportEquipSetSolved(
+  CharacterDesign player, {
+  List<CharacterDesign> outfits = const [],
+  Underclothes? under,
+  FacetLook look = FacetLook.ps1,
+  List<FacetClip> Function(FacetModel body)? clips,
+  Map<String, Object?> Function(FacetModel body)? extras,
+  FaceSets faceSets = FaceSets.standard,
+  void Function(int done, int of)? onProgress,
+  int? workers,
+}) async {
+  final wear = under ?? Underclothes.worn(player) ?? Underclothes.boxerShorts;
+  final model = FacetModel.build(bareBodyDesign(player, wear).toSpec(), look);
+  final bodyClips = clips?.call(model) ?? const <FacetClip>[];
+  final keys = <ClothKeys?>[];
+  for (final (n, o) in [player, ...outfits].indexed) {
+    final fitted = n == 0 ? player : equipFitted(player, o);
+    final dressed = FacetModel.build(fitted.toSpec(), look);
+    keys.add(
+      ClothRig.of(dressed).grids.isEmpty || bodyClips.isEmpty
+          ? null
+          : await solveClothKeys(dressed, bodyClips, workers: workers),
+    );
+  }
+  return exportEquipSet(
+    player,
+    outfits: outfits,
+    under: under,
+    look: look,
+    // (the clips the keys were solved for: the same, made once)
+    clips: (_) => bodyClips,
+    extras: extras,
+    faceSets: faceSets,
+    onProgress: onProgress,
+    clothKeys: keys,
+  );
+}
+
 /// [outfit]'s clothes on [player]: the outfit's design with the player's
 /// name, body, sliders, face, hair (and what is worn in it) and body
 /// colours; nothing carried. Its pieces are the outfit's garments fitted
@@ -161,7 +203,9 @@ typedef _Skipped = ({String from, String slot, String part, String reason});
 /// clip set), both from the bare body's model. [faceSets]: which face
 /// pictures the bare body carries, as a character's export
 /// ([exportFacetGlb]). [onProgress] hears each outfit as it starts (done,
-/// of all).
+/// of all). [clothKeys]: each outfit's hanging cloth's keys solved ahead
+/// for [clips] (the player's first; [exportEquipSetSolved]), else solved
+/// here.
 EquipSetExport exportEquipSet(
   CharacterDesign player, {
   List<CharacterDesign> outfits = const [],
@@ -171,6 +215,7 @@ EquipSetExport exportEquipSet(
   Map<String, Object?> Function(FacetModel body)? extras,
   FaceSets faceSets = FaceSets.standard,
   void Function(int done, int of)? onProgress,
+  List<ClothKeys?>? clothKeys,
 }) {
   final wear = under ?? Underclothes.worn(player) ?? Underclothes.boxerShorts;
   final files = <String, Uint8List>{};
@@ -220,6 +265,24 @@ EquipSetExport exportEquipSet(
     final spec = fitted.toSpec();
     FacetModel? dressed;
     FacetModel dressedModel() => dressed ??= FacetModel.build(spec, look);
+    // (Its hanging cloth as the creator has it on this outfit: one rig,
+    // each clip solved once for all its pieces.)
+    _PieceCloth? cloth;
+    _PieceCloth? clothOf(EquipPiece p) {
+      if (p.mount != 'skin' || p.mesh.cloth == null || bodyClips.isEmpty) {
+        return null;
+      }
+      if (!const {pieceTop, pieceOuter, pieceBottoms}.contains(p.slot)) {
+        return null;
+      }
+      final c = cloth ??= _PieceCloth(
+        ClothRig.of(dressedModel()),
+        bodyClips,
+        clothKeys == null || n >= clothKeys.length ? null : clothKeys[n],
+      );
+      return c.rig.grids.isEmpty ? null : c;
+    }
+
     final worn = <String>[];
     for (final slot in equipSetSlots) {
       final partId = _wornIn(fitted, slot);
@@ -309,11 +372,13 @@ EquipSetExport exportEquipSet(
               at: at,
               chains: chains,
               extras: pieceExtras(e.value, hem: e.key),
+              cloth: clothOf(e.value),
             );
             files[file] = glb.bytes;
             written[key] = file;
             if (e.key == hemOver || !entry.containsKey('size')) {
               _sizeInto(entry, glb);
+              _clothBonesInto(entry, glb);
             }
           }
           hemFiles[e.key] = {'file': file, 'bytes': files[file]!.length};
@@ -332,6 +397,7 @@ EquipSetExport exportEquipSet(
           at: at,
           chains: chains,
           extras: pieceExtras(piece),
+          cloth: clothOf(piece),
         );
         files[file] = glb.bytes;
         entry['file'] = file;
@@ -341,6 +407,7 @@ EquipSetExport exportEquipSet(
         }
         if (piece.hem != null) entry['hem'] = piece.hem;
         _sizeInto(entry, glb);
+        _clothBonesInto(entry, glb);
         if (piece.hair case final hair?) {
           final hairFile = '$id hair.glb';
           final h = _equipPieceGlb(
@@ -564,6 +631,17 @@ void _sizeInto(Map<String, Object?> entry, FacetGlbInfo glb) {
   entry['bounds'] = x['bounds'];
 }
 
+/// [glb]'s cloth bones (its `extras.clothBones`) into [entry], if it has
+/// any (none: none written).
+void _clothBonesInto(Map<String, Object?> entry, FacetGlbInfo glb) {
+  final bones = (glb.json['extras']! as Map)['clothBones'];
+  if (bones is List && bones.isNotEmpty) {
+    entry['clothBones'] = bones;
+  } else {
+    entry.remove('clothBones');
+  }
+}
+
 /// Piece [p] as a .glb of its own, made for the body whose bind joints
 /// are [at] ([spec]: its attach points) and whose swaying bones are
 /// [chains]. Bending pieces (`mount: skin`) are skinned to the same
@@ -578,6 +656,7 @@ FacetGlbInfo _equipPieceGlb(
   required Map<String, Vector3> at,
   required List<_SwayChain> chains,
   required Map<String, Object?> extras,
+  _PieceCloth? cloth,
 }) {
   final b = _Buffers();
   final m = p.mesh.mesh;
@@ -834,10 +913,42 @@ FacetGlbInfo _equipPieceGlb(
         from = c.at[k];
       }
     }
+    // Its hanging cloth's bones (cloth.dart), as the creator has them on
+    // the outfit it came from: under the hips, after the rest, named for
+    // its slot so no two pieces' bones share a name ([equipClothBone]).
+    final clothFirst = skinJoints.length;
+    final clothNames = <String>[];
+    final grids = cloth?.gridsOf(p) ?? const <ClothGrid>[];
+    for (final g in grids) {
+      for (var c = 0; c < g.chains; c++) {
+        for (var k = 0; k < g.rows; k++) {
+          final name = equipClothBone(p.slot, g.boneName(c, k));
+          final up = k == 0
+              ? nodeOf['hips']!
+              : jointNode[equipClothBone(p.slot, g.boneName(c, k - 1))]!;
+          final q = g.bind[c][k + 1] - (k == 0 ? at['hips']! : g.bind[c][k]);
+          nodes.add({
+            'name': name,
+            'translation': _f32([q.x, q.y, q.z]),
+            'extras': {'cloth': true},
+          });
+          final kid = nodes.length - 1;
+          jointNode[name] = kid;
+          ((nodes[up]['children'] ??= <int>[]) as List<int>).add(kid);
+          skinJoints.add(kid);
+          skinAt.add(g.bind[c][k + 1]);
+          clothNames.add(name);
+        }
+      }
+    }
+    if (skinJoints.length > 255) {
+      throw StateError('$label: ${skinJoints.length} joints (most 255)');
+    }
     skinNames = [
       ...facetJoints,
       for (final l in legBends) l.name,
       for (final c in chains) ...c.joints,
+      ...clothNames,
     ];
     final ibm = Float32List(skinAt.length * 16);
     for (final (k, q) in skinAt.indexed) {
@@ -896,9 +1007,34 @@ FacetGlbInfo _equipPieceGlb(
         }
       }
     }
+    // (Its cloth on its cloth bones, as the character's own export has
+    // it: each corner on a grid point's chains, by where it is on the
+    // grid.)
+    if (grids.isNotEmpty) {
+      final rig = cloth!.rig;
+      final (wj, ww) = rig.weightsFor(p.slot, p.mesh);
+      final cl = p.mesh.cloth!;
+      final boneAt = <int, int>{};
+      var next = clothFirst;
+      for (final g in grids) {
+        for (var i = 0; i < g.chains * g.rows; i++) {
+          boneAt[facetJoints.length + g.first + i] = next++;
+        }
+      }
+      for (var i = 0; i < n; i++) {
+        if (cl[i * 4] < 0 || cl[i * 4 + 2] <= 0) continue;
+        if (!grids.any((g) => g.panel.index == cl[i * 4])) continue;
+        for (var k = 0; k < 4; k++) {
+          final j = wj[i * 4 + k];
+          joints[i * 4 + k] = j < facetJoints.length ? j : boneAt[j]!;
+          weights[i * 4 + k] = ww[i * 4 + k];
+        }
+      }
+    }
+    // (What hangs on cloth bones is not on the swaying ones.)
     final swayKey = switch (p.slot) {
       'hair' => 'hair',
-      pieceTop || pieceOuter when _hangs(p, at) => 'outer',
+      pieceTop || pieceOuter when grids.isEmpty && _hangs(p, at) => 'outer',
       _ => null,
     };
     if (swayKey != null && chains.isNotEmpty) {
@@ -1097,6 +1233,49 @@ FacetGlbInfo _equipPieceGlb(
     );
   }
   final animations = <Map<String, Object?>>[];
+  // Its cloth's own clips: one per clip of the body, of the same name,
+  // keying only its cloth bones (solved from that clip's pose as the
+  // creator solves them). Played with the body's clip of that name.
+  final clothBones = <Map<String, Object?>>[];
+  if (cloth != null && skinned) {
+    final grids = cloth.gridsOf(p);
+    final names = {
+      for (final g in grids)
+        for (var c = 0; c < g.chains; c++)
+          for (var k = 0; k < g.rows; k++) g.boneName(c, k),
+    };
+    for (final g in grids) {
+      for (var c = 0; c < g.chains; c++) {
+        for (var k = 0; k < g.rows; k++) {
+          final q = g.bind[c][k + 1] - (k == 0 ? at['hips']! : g.bind[c][k]);
+          clothBones.add({
+            'name': equipClothBone(p.slot, g.boneName(c, k)),
+            'parent': k == 0
+                ? 'hips'
+                : equipClothBone(p.slot, g.boneName(c, k - 1)),
+            'translation': _f32([q.x, q.y, q.z]),
+          });
+        }
+      }
+    }
+    if (names.isNotEmpty) {
+      for (final c in cloth.clips) {
+        final a = _animation(
+          b,
+          c,
+          jointNode,
+          cloth.rig,
+          cloth.rig.bindJoints,
+          const [],
+          null,
+          true,
+          (n) => names.contains(n) ? equipClothBone(p.slot, n) : '',
+          cloth.keysOf(c),
+        );
+        if ((a['channels']! as List).isNotEmpty) animations.add(a);
+      }
+    }
+  }
   for (final o in outs) {
     if (!o.keyed) continue;
     final samplers = <Map<String, Object?>>[];
@@ -1148,6 +1327,9 @@ FacetGlbInfo _equipPieceGlb(
       'kind': 'equip_piece',
       'look': look.name,
       'slot': p.slot,
+      // (Its cloth bones, for a game to add to the body's skeleton: each
+      // under its parent, at its place there in the bind pose.)
+      if (clothBones.isNotEmpty) 'clothBones': clothBones,
       'part': p.part.id,
       'mount': p.mount,
       'layer': p.layer,
@@ -1244,4 +1426,42 @@ bool _hangs(EquipPiece p, Map<String, Vector3> at) {
     if (on) low = math.min(low, pos[i * 3 + 1]);
   }
   return hips - low >= rule.minHang;
+}
+
+/// The name in an equip piece's file of cloth bone [bone]
+/// (`cloth_<panel>_<chain>_<row>`, cloth.dart) of the piece in [slot]:
+/// `cloth_<slot>_<panel>_<chain>_<row>`, so the bones of two pieces worn
+/// at once never share a name on the body's skeleton.
+String equipClothBone(String slot, String bone) =>
+    'cloth_${slot}_${bone.substring('cloth_'.length)}';
+
+/// The hanging cloth of an outfit's pieces, as the creator has it on the
+/// outfit (its own figure's rig), and the body's clips it is solved for:
+/// each clip once, for every piece of the outfit.
+class _PieceCloth {
+  _PieceCloth(this.rig, this.clips, this.solved);
+  final ClothRig rig;
+  final List<FacetClip> clips;
+
+  /// The keys solved ahead ([exportEquipSetSolved]), if they were.
+  final ClothKeys? solved;
+  final _keys = <FacetClip, (List<Float32List>, List<Float32List>)>{};
+
+  /// Clip [c]'s keys of every extra joint of [rig] (`_clothKeysOf`).
+  (List<Float32List>, List<Float32List>) keysOf(FacetClip c) =>
+      _keys[c] ??= solved?.forClip(c) ?? _clothKeysOf(rig, rig.bindJoints, c);
+
+  /// The grids of [rig] that piece [p] has cloth on (below its top row).
+  List<ClothGrid> gridsOf(EquipPiece p) {
+    final cl = p.mesh.cloth;
+    if (cl == null) return const [];
+    final panels = <int>{};
+    for (var i = 0; i < cl.length; i += 4) {
+      if (cl[i] >= 0 && cl[i + 2] > 0) panels.add(cl[i]);
+    }
+    return [
+      for (final g in rig.grids)
+        if (panels.contains(g.panel.index)) g,
+    ];
+  }
 }

@@ -2112,7 +2112,12 @@ What you get, in a folder `<name> equip`:
   that presses the hair comes with the hair as it is under it. What moves
   on its own (a propeller cap's propeller, dangling earrings) is its own
   part in the item's `.glb`, spinning or swinging as in the Creator, and
-  see-through things keep their tint, picture and clear look.
+  see-through things keep their tint, picture and clear look. Long
+  hanging cloth (a long coat's skirt, buttoned or open, a long skirt,
+  tassets, a top's tail) moves as in the Creator: the item's `.glb` has
+  its own cloth bones and, for every move of the body, a cloth move of
+  the same name that the game plays with it (it lies on the legs when
+  kneeling, falls from the knees, spreads on the floor).
 - An inventory icon per item, beside its `.glb` (`<item> icon.png`): a
   128-pixel picture of the garment alone, in the colours worn, in the
   same style as the weapons' and items' icons (a pair of earrings or

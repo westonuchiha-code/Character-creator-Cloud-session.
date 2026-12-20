@@ -656,12 +656,14 @@ EquipPiece? _topPiece(
       _pick(
         t,
         // (Armour keeps only itself: where it leaves the body open the
-        // top under it shows.)
+        // top under it shows. What hangs on a cloth grid below the hem
+        // is the garment's own: a buttoned long coat's skirt.)
         (i) =>
+            _onClothGrid(t, i) ||
             !seat(t, i) &&
-            (_inTorso(t, i) && !part.overTop
-                ? _middle(t, i).y >= hemY - 1e-4
-                : cloth(t, i)),
+                (_inTorso(t, i) && !part.overTop
+                    ? _middle(t, i).y >= hemY - 1e-4
+                    : cloth(t, i)),
       ),
     _cover(a, (i) => cloth(a, i), (y) => bareArmZoneAt(s, y), hides, covers),
     if (!sleeves) ...[
@@ -1323,6 +1325,7 @@ EquipPiece _letOut(
       ),
       m.joints,
       m.weights,
+      cloth: m.cloth,
     ),
     texture: j.texture,
     textureWidth: j.textureWidth,
@@ -1401,7 +1404,7 @@ FacetMesh _followThighs(FacetMesh m, FacetSpec s) {
     weights[i * 4 + slot] += k;
     changed = true;
   }
-  return changed ? FacetMesh(m.mesh, joints, weights) : m;
+  return changed ? FacetMesh(m.mesh, joints, weights, cloth: m.cloth) : m;
 }
 
 /// Where corner [i] of [p] is, to half a millimetre, as one number.
@@ -1720,6 +1723,7 @@ FacetMesh _tuckIn(FacetMesh l, FacetSpec s, CharacterDesign worn) {
     ),
     l.joints,
     l.weights,
+    cloth: l.cloth,
   );
 }
 
@@ -2072,6 +2076,17 @@ bool _differs(
 
 bool _inTorso(FacetMesh m, int t) => _inRect(m, t, Tex.torso);
 
+/// Whether triangle [t] of [m] is on a piece of hanging cloth's grid
+/// (`FacetMesh.cloth`).
+bool _onClothGrid(FacetMesh m, int t) {
+  final cl = m.cloth;
+  if (cl == null) return false;
+  for (var k = 0; k < 3; k++) {
+    if (cl[m.mesh.indices[t * 3 + k] * 4] >= 0) return true;
+  }
+  return false;
+}
+
 /// The texels triangle [t] of [m] is pictured on (a page [unit] texels
 /// square), a texel round them: x0, y0, x1, y1.
 List<int> _texelBox(FacetMesh m, int t, int unit) {
@@ -2224,6 +2239,8 @@ FacetMesh _pick(FacetMesh m, bool Function(int t) keep) {
   final sorts = <double>[];
   final colors = <int>[];
   final idx = <int>[];
+  final cl = m.cloth;
+  final cloth = <int>[];
   for (var t = 0; t < src.triangleCount; t++) {
     if (!keep(t)) continue;
     for (var k = 0; k < 3; k++) {
@@ -2244,6 +2261,7 @@ FacetMesh _pick(FacetMesh m, bool Function(int t) keep) {
       for (var q = 0; q < 4; q++) {
         joints.add(m.joints[i * 4 + q]);
         weights.add(m.weights[i * 4 + q]);
+        if (cl != null) cloth.add(cl[i * 4 + q]);
       }
     }
     if (src.sortOffsets case final so?) {
@@ -2261,6 +2279,7 @@ FacetMesh _pick(FacetMesh m, bool Function(int t) keep) {
     ),
     Uint16List.fromList(joints),
     Float32List.fromList(weights),
+    cloth: cl == null ? null : Int16List.fromList(cloth),
   );
 }
 
@@ -2269,6 +2288,10 @@ FacetMesh _join(List<FacetMesh> parts) {
   final pos = <double>[], nrm = <double>[], uv = <double>[];
   final joints = <int>[], weights = <double>[], idx = <int>[];
   final colors = <int>[];
+  // (Where each corner is on a piece of hanging cloth: none on a part
+  // without.)
+  final tagged = parts.any((m) => m.cloth != null);
+  final cloth = <int>[];
   for (final m in parts) {
     final at = pos.length ~/ 3;
     // (Baked light; full where a part has none.)
@@ -2281,6 +2304,14 @@ FacetMesh _join(List<FacetMesh> parts) {
     joints.addAll(m.joints);
     weights.addAll(m.weights);
     idx.addAll([for (final i in m.mesh.indices) i + at]);
+    if (tagged) {
+      cloth.addAll(
+        m.cloth ??
+            [
+              for (var i = 0; i < m.mesh.vertexCount; i++) ...[-1, 0, 0, 0],
+            ],
+      );
+    }
   }
   return FacetMesh(
     Mesh(
@@ -2292,6 +2323,7 @@ FacetMesh _join(List<FacetMesh> parts) {
     ),
     Uint16List.fromList(joints),
     Float32List.fromList(weights),
+    cloth: tagged ? Int16List.fromList(cloth) : null,
   );
 }
 
@@ -2329,6 +2361,7 @@ FacetMesh _setOut(FacetMesh m, double gap) {
     ),
     m.joints,
     m.weights,
+    cloth: m.cloth,
   );
 }
 
@@ -2523,6 +2556,7 @@ EquipPiece _finish({
         ),
         mesh.joints,
         mesh.weights,
+        cloth: mesh.cloth,
       ),
     );
   }
@@ -2535,6 +2569,7 @@ EquipPiece _finish({
       for (final j in joined.joints) j < facetJoints.length ? j : FJ.hips,
     ]),
     joined.weights,
+    cloth: joined.cloth,
   );
   return EquipPiece(
     slot: slot,

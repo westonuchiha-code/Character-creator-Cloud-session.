@@ -38,12 +38,50 @@ typedef EquipSetJob = (
 /// background: the bare body carries the moves the player's own export
 /// has (glb_moves.dart).
 Map<String, Uint8List> equipSetJob(EquipSetJob job) {
+  final a = _equipSetArgs(job);
+  return exportEquipSet(
+    a.player,
+    outfits: a.outfits,
+    under: a.under,
+    look: a.look,
+    faceSets: a.faceSets,
+    clips: a.clips,
+    extras: a.extras,
+  ).files;
+}
+
+/// [equipSetJob] with the outfits' hanging cloth (a long coat's skirt, a
+/// skirt) solved on several isolates first: the same files, sooner.
+Future<Map<String, Uint8List>> equipSetSolvedJob(EquipSetJob job) async {
+  final a = _equipSetArgs(job);
+  return (await exportEquipSetSolved(
+    a.player,
+    outfits: a.outfits,
+    under: a.under,
+    look: a.look,
+    faceSets: a.faceSets,
+    clips: a.clips,
+    extras: a.extras,
+  )).files;
+}
+
+/// What [job] asks of character_kit's equip set export.
+({
+  CharacterDesign player,
+  List<CharacterDesign> outfits,
+  Underclothes? under,
+  FacetLook look,
+  FaceSets faceSets,
+  List<FacetClip> Function(FacetModel) clips,
+  Map<String, Object?> Function(FacetModel) extras,
+})
+_equipSetArgs(EquipSetJob job) {
   final player = CharacterDesign.fromJson(job.$1);
   final sword = player.rightHand != null, shield = player.leftArm != null;
   final loadout = designLoadout(player);
   final big = carriedBigness(player);
-  return exportEquipSet(
-    player,
+  return (
+    player: player,
     outfits: [for (final o in job.$2) CharacterDesign.fromJson(o)],
     under: job.$3 == null ? null : Underclothes.values[job.$3!],
     look: FacetLook.values[job.$4],
@@ -59,13 +97,13 @@ Map<String, Uint8List> equipSetJob(EquipSetJob job) {
     ),
     extras: (_) =>
         glbClipSet(all: false, sword: sword, shield: shield, loadout: loadout),
-  ).files;
+  );
 }
 
 /// Makes an equip set off the UI thread, then the inventory icon of each
 /// of its items on this one (the GPU's: worn_icons.dart).
 Future<Map<String, Uint8List>> equipSetInBackground(EquipSetJob job) async =>
-    withWornIcons(job, await runInBackground(equipSetJob, job));
+    withWornIcons(job, await runInBackground(equipSetSolvedJob, job));
 
 /// [files] (the equip set [job] made) with the inventory icon of each of
 /// its items beside it, listed in its `equip.json` (worn_icons.dart), in

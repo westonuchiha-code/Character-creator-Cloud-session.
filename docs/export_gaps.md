@@ -42,13 +42,23 @@ or 8 recoloured sets of it, a monster's every colourway of its kind
 (KHR_materials_variants, extras.colourVariants; EXPORTS.md, Colour
 variants; tested on every base and kind).
 
+Equip set cloth: a long coat's (buttoned and open), a skirt's, tassets'
+and a top's tail pieces carry their own cloth bones
+(`cloth_<slot>_<panel>_<chain>_<row>`, listed in equip.json's
+`clothBones`) and, per clip of the body, a cloth-only clip of the same
+name, solved as the creator solves them on the outfit; EXPORTS.md, Equip
+set, says how a game adds the bones and plays the clips together. Found
+on the way: a buttoned long coat's piece had no skirt at all (worn as a
+top, its skirt was cut off at the hem); fixed in equip_pieces.dart. Test:
+`equip_cloth_test.dart` (every base, four garments, files read back and
+put together as a game does: within 1.6 mm of the stage).
+
 **Being fixed now:**
 - Legs clipping through skirts and long coats in kicks, jumps, sits and crouches (cloth agent, top priority).
 - Kneeling flare: coat and skirt sides standing off the floor in seiza/dogeza (cloth agent).
 - Potion drinking: wrist angle, stretched arm, bottle not at the mouth, bottle through the hand (owner rejected; redone with a fist grip, waiting for review: see the drinkPotion entry under Known bugs).
 
 **Still open:**
-- Equip set: skirt and coat pieces still on plain skinning.
 - Worn icons: chunky plastic rings side-on, claw clip and headband thin, skater shorts knee bits (the swirl ring is fixed: rings pick the view whose outline they fill most, each place counted once; tried for every accessory, it made the tie, tiara and some clips worse, so only rings).
 
 **Parked for the owner:** the Gentle (Classic) renderer gets smoothed edges
@@ -151,8 +161,8 @@ cloth bones (`cloth_<panel>_<chain>_<k>`, under `hips`) the same solver
 clip of the export (the car seats' clips on the cabin floor); the old
 `coat_*` sway chains are gone from cloth. Extras `cloth` list the chains
 and the legs' and feet's capsules for a game's own live cloth.
-`cloth_moves_test` checks the file against the stage on every base. Still
-on plain skinning: the equip set's skirt and coat pieces.
+`cloth_moves_test` checks the file against the stage on every base. The
+equip set's pieces have it too (their own cloth bones and clips).
 
 - **What it is.** `FacetSkin` with `drape` hangs each point of a skirt, a
   coat's tail, glass tassets and the shade under their hems from the hips

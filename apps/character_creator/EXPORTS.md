@@ -1073,9 +1073,24 @@ into another).
   skeleton: the 17 joints and the body's swaying bones (`extras.joints`),
   the same names, the same bind pose. Bind its mesh to the body's
   skeleton (Godot: reparent it under the body's `Skeleton3D`; three.js:
-  `mesh.bind(bodySkeleton)`) and it follows every clip. What hangs below
-  the hips (a long top, a coat) is on the `coat_*` swaying bones and a
-  hat's hair on the `hair_*` ones, as on the character's own export.
+  `mesh.bind(bodySkeleton)`) and it follows every clip. A hat's hair is
+  on the `hair_*` swaying bones, as on the character's own export.
+- **Hanging cloth on a piece** (a long coat's skirt, buttoned or open, a
+  skirt, tassets, a top's tail: what hangs on cloth bones on the
+  character's own export, see Cloth): the piece carries its own cloth
+  bones and their keys, solved as the creator solves them on the outfit
+  it came from. Its bones are `cloth_<slot>_<panel>_<chain>_<row>` (the
+  slot in the name, so two pieces' bones never clash), listed with their
+  parent and place in the bind pose in the item's `clothBones` (and the
+  piece's `extras.clothBones`): `{name, parent, translation}`, the
+  translation in the parent's frame (the first row's parent is `hips`).
+  For every clip of the body the piece has an animation of the same
+  name (`extras.clothOnly`) that keys only its cloth bones. To wear it:
+  add its cloth bones to the body's skeleton, bind its mesh as any
+  bending piece, and whenever the body plays a clip, play the piece's
+  clip of that name with it, from the same time at the same speed (both
+  are the clip's length). Other long tops (no cloth bones) are on the
+  body's `coat_*` swaying bones.
   A garment with a hood has the hood as a second mesh node, `hood`,
   skinned the same: under a jacket a top's hood lies over the jacket's
   collar (its `hoodOver` file for that jacket), so hide this node then.
@@ -1162,6 +1177,7 @@ Each item:
 | `clashesWith` | the same, as ids of items in this set (and `body`) |
 | `hemEnds` | bottoms: `over`, `inside`, `bare`, each `{file, bytes}` (two ends cut the same share one file: a skirt) |
 | `hem` | shoes: which of the bottoms' ends goes with them |
+| `clothBones` | pieces with hanging cloth: its cloth bones, each `{name, parent, translation}` in order (a parent before its children), to add to the body's skeleton; the piece's clips of the body's clip names key them |
 | `attach` | attached items: the attach nodes its pieces go on |
 | `hair` | a hat that presses the hair: `{file, bytes, replaces: mesh_hair}`: show it and hide the body's `mesh_hair` while the hat is on |
 | `hood`, `hoodNode` | garments with a hood: `over` (under a jacket the hood lies over the jacket's collar) and `hood`, the node of its .glb that is the hood: hide it while a jacket is on over the top (a jacket's own: while a top with a hood is under it) |
@@ -1179,26 +1195,63 @@ How a game puts an item on (Godot; three.js is the same with
 var set = JSON.parse_string(FileAccess.get_file_as_string(dir + "/equip.json"))
 var body = load(dir + "/" + set.body.file).instantiate()
 var skel = body.find_child("Skeleton3D")
+var cloth_players = {}
 func equip(item, hem = "over"):
     var file = item.hemEnds[hem].file if item.has("hemEnds") else item.file
     var p = load(dir + "/" + file).instantiate()
     if item.mount == "skin":
+        # Its cloth bones (a coat's skirt, a skirt) onto the body's skeleton.
+        for b in item.get("clothBones", []):
+            var i = skel.add_bone(b.name)
+            skel.set_bone_parent(i, skel.find_bone(b.parent))
+            var t = b.translation
+            skel.set_bone_rest(i, Transform3D(Basis(), Vector3(t[0], t[1], t[2])))
+            skel.reset_bone_pose(i)
         for m in p.find_children("*", "MeshInstance3D"):
             m.reparent(skel, false)
             m.skeleton = NodePath("..")
+        # Its cloth clips: its own player, moved onto the body, so its
+        # tracks (Skeleton3D:cloth_...) reach the body's skeleton.
+        if item.has("clothBones"):
+            var ap = p.find_child("AnimationPlayer")
+            ap.reparent(body, false)
+            ap.root_node = NodePath("..")
+            cloth_players[item.id] = ap
     else:
         for n in item.attach:
             p.find_child("piece_" + n).reparent(body.find_child(n), false)
     for zone in item.hides:
         body.find_child("body_" + zone).visible = false
+
+# Every clip of the body with every worn piece's cloth clip of that name.
+func play(clip):
+    body.find_child("AnimationPlayer").play(clip)
+    for ap in cloth_players.values():
+        ap.play(clip)
 ```
+
+(Taking a piece off frees its player and removes its cloth bones. The
+piece's tracks name its skeleton's path the same as the body's: both
+files' joints are under their root node; an engine that puts the
+skeleton elsewhere retargets the tracks by bone name, which are the same
+on both. three.js: add each cloth bone as a
+`THREE.Bone` under the body's bone of its parent's name at its
+translation, rebuild the skeleton with them, and play the piece's clip of
+the same name on the body's `AnimationMixer` beside the body's action:
+its tracks name the bones.)
 
 Shoes' `hem` picks the bottoms' end; a hat's `hair` file goes on like a
 bending piece while the body's `mesh_hair` is hidden. Checked by
 `packages/character_kit/test/equip_set_export_test.dart` (every body and
 size: every file listed and there, bending pieces on the body's own
 skeleton, each piece put on lands exactly where it is built, attached
-ones on the body's attach points, engine3d reads every file back) and
+ones on the body's attach points, engine3d reads every file back),
+`apps/character_creator/test/equip_cloth_test.dart` (every base, the long
+coat buttoned and open, the long skirt and the tassets: the body and the
+piece read back from their files and put together as above, a body clip
+played with the piece's cloth clip; every cloth bone and every cloth
+corner of the piece is where the creator's stage has it on the character
+wearing it, through kicks, kneels, bows and runs) and
 `apps/character_creator/test/game_pack_test.dart`.
 
 ## Character: `<name>.character.json`

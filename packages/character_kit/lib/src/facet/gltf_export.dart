@@ -1559,6 +1559,11 @@ Map<String, Object?> _animation(
   Map<String, Vector3> bind, [
   List<_MoverOut> movers = const [],
   ClothKeys? clothKeys,
+  // (An equip piece's own clip: only its cloth bones, [nodeOf] by
+  // [clothName] of each of [rig]'s cloth bones it has.)
+  bool clothOnly = false,
+  String Function(String)? clothName,
+  (List<Float32List>, List<Float32List>)? keys,
 ]) {
   final n = c.times.length;
   assert(n >= 2, '${c.name}: needs at least two keys');
@@ -1670,6 +1675,24 @@ Map<String, Object?> _animation(
     });
   }
 
+  if (clothOnly) {
+    final names = rig.extraNames;
+    final (rot, pos) = keys ?? _clothKeysOf(rig, bind, c);
+    for (var i = 0; i < names.length; i++) {
+      if (!names[i].startsWith('cloth_')) continue;
+      final node = nodeOf[clothName!(names[i])];
+      if (node == null) continue;
+      thinned(node, 'rotation', rot[i], 4, 'VEC4', _clothKeyTolerance);
+      thinned(node, 'translation', pos[i], 3, 'VEC3', _clothMoveTolerance);
+    }
+    b.endAnim();
+    return {
+      'name': c.name,
+      'samplers': samplers,
+      'channels': channels,
+      'extras': {..._clipExtras(c), 'clothOnly': true},
+    };
+  }
   channel(nodeOf['hips']!, 'translation', c.hips, 3, 'VEC3');
   for (final j in facetJoints) {
     channel(nodeOf[j]!, 'rotation', c.rotations[j]!, 4, 'VEC4');
