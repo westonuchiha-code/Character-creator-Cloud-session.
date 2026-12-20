@@ -1,0 +1,129 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Moss Ruin: Gatehouse",
+  "width": 14,
+  "depth": 12,
+  "cell": 0.5,
+  "height": 3.6,
+  "floor": "dgRuinFlags",
+  "walls": "dgRuinBlocks",
+  "ceiling": "dgRuinCourses",
+  "plan": [
+    "..############",
+    "..############",
+    "##############",
+    "##############",
+    "##############",
+    "##############",
+    "##############",
+    "##############",
+    "##############",
+    "##############",
+    "##############",
+    "##############"
+  ],
+  "openings": [
+    {
+      "id": "outside",
+      "kind": "door",
+      "wall": "front",
+      "at": 5,
+      "width": 3,
+      "style": "archway"
+    },
+    {
+      "id": "court",
+      "kind": "door",
+      "wall": "back",
+      "at": 5,
+      "width": 3,
+      "style": "archway"
+    }
+  ],
+  "objects": [
+    {
+      "id": "ntRockPile1",
+      "type": "ntRockPile",
+      "x": 10,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntFern1",
+      "type": "ntFern",
+      "x": 1,
+      "z": 8,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntGrassTuft1",
+      "type": "ntGrassTuft",
+      "x": 11,
+      "z": 9,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntRockTall1",
+      "type": "ntRockTall",
+      "x": 2,
+      "z": 3,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    }
+  ],
+  "marks": [
+    {
+      "kind": "start",
+      "x": -0.25,
+      "z": 2.0,
+      "facing": 180
+    },
+    {
+      "kind": "npc",
+      "x": 1.25,
+      "z": 0.25,
+      "facing": 270
+    },
+    {
+      "kind": "exit",
+      "x": -0.25,
+      "z": 2.0,
+      "facing": 0
+    },
+    {
+      "kind": "exit",
+      "x": -0.25,
+      "z": -2.0,
+      "facing": 180,
+      "to": "Moss Ruin: Pillared Court"
+    }
+  ]
+}

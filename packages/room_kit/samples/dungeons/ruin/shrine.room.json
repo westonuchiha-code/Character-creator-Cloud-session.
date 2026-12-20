@@ -1,0 +1,126 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Moss Ruin: Shrine",
+  "width": 14,
+  "depth": 14,
+  "cell": 0.5,
+  "height": 3.6,
+  "floor": "dgRuinFlags",
+  "walls": "dgRuinCourses",
+  "ceiling": "dgRuinCourses",
+  "openings": [
+    {
+      "id": "court",
+      "kind": "door",
+      "wall": "right",
+      "at": 5,
+      "width": 3,
+      "style": "archway"
+    }
+  ],
+  "objects": [
+    {
+      "id": "item1",
+      "type": "item-1x1-28",
+      "x": 2,
+      "z": 6,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "level": 1,
+      "item": {
+        "kind": "item",
+        "version": 1,
+        "name": "Teal Coffer",
+        "family": "chest",
+        "parts": {
+          "chestType": "coffer",
+          "chestLid": "dome",
+          "chestBody": "painted",
+          "chestTrim": "corners",
+          "chestMetal": "polished",
+          "chestLock": "plate",
+          "chestState": "ajar",
+          "chestLoot": "gems"
+        },
+        "colors": {
+          "chestWood": 4280984474,
+          "chestMetalColour": 4294107755,
+          "chestLining": 4294282164
+        },
+        "sliders": {}
+      }
+    },
+    {
+      "id": "ntRockTall1",
+      "type": "ntRockTall",
+      "x": 9,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntRockTall2",
+      "type": "ntRockTall",
+      "x": 9,
+      "z": 11,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    }
+  ],
+  "decks": [
+    {
+      "id": "dais",
+      "x": 0,
+      "z": 3,
+      "width": 5,
+      "depth": 8,
+      "height": 1.0,
+      "stairs": [
+        {
+          "id": "steps",
+          "kind": "stairs",
+          "side": "right",
+          "at": 6,
+          "width": 2
+        }
+      ],
+      "solid": true
+    }
+  ],
+  "marks": [
+    {
+      "kind": "chest",
+      "x": 1.75,
+      "z": 0.25,
+      "facing": 270
+    },
+    {
+      "kind": "npc",
+      "x": -2.25,
+      "z": 1.25,
+      "facing": 90
+    },
+    {
+      "kind": "exit",
+      "x": 2.5,
+      "z": -0.25,
+      "facing": 90,
+      "to": "Moss Ruin: Pillared Court"
+    }
+  ]
+}

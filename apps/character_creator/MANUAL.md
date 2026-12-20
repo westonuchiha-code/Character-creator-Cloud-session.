@@ -1412,6 +1412,11 @@ textures: pick them in Surfaces for any room):
   from the gallery a passage comes out on a rock ledge high over The Drop,
   stairs down to level 2, the Deep Chamber and the Hoard (an open treasure
   chest and a barrel from the Item Creator).
+- **Moss Ruin** (ruin blocks, rose stone, coursed stone, flagstones, mossy
+  stone): the Gatehouse (in from outside), the Pillared Court and a Shrine
+  with a raised dais on level 1; from the court an archway comes out on a
+  stone ledge over the Crypt Stair, down to level 2: the Crypt (its lever
+  unlocks the vault's plank door) and the Vault (two chests).
 
 Rooms join by open passages; a ledge's stairs lead to the next level. In
 walk mode **Go in to ...**, **Go down to level 2** and **Go up to level 1**

@@ -1,0 +1,176 @@
+{
+  "kind": "building",
+  "version": 1,
+  "name": "Moss Ruin",
+  "seed": 1998,
+  "cell": 0.5,
+  "dungeon": "ruin",
+  "levelsCount": "down",
+  "floors": [
+    {
+      "floor": 1,
+      "rooms": [
+        "gate",
+        "court",
+        "shrine"
+      ]
+    },
+    {
+      "floor": 2,
+      "rooms": [
+        "stair",
+        "crypt",
+        "vault"
+      ]
+    }
+  ],
+  "rooms": [
+    {
+      "key": "gate",
+      "file": "gate.room.json",
+      "name": "Moss Ruin: Gatehouse",
+      "floor": 1,
+      "role": "entrance",
+      "plan": {
+        "x": 0,
+        "z": 0,
+        "turn": 0,
+        "width": 14,
+        "depth": 12
+      }
+    },
+    {
+      "key": "court",
+      "file": "court.room.json",
+      "name": "Moss Ruin: Pillared Court",
+      "floor": 1,
+      "role": "chamber",
+      "plan": {
+        "x": -6,
+        "z": -20,
+        "turn": 0,
+        "width": 26,
+        "depth": 20
+      }
+    },
+    {
+      "key": "shrine",
+      "file": "shrine.room.json",
+      "name": "Moss Ruin: Shrine",
+      "floor": 1,
+      "role": "side",
+      "plan": {
+        "x": -20,
+        "z": -17,
+        "turn": 0,
+        "width": 14,
+        "depth": 14
+      }
+    },
+    {
+      "key": "stair",
+      "file": "stair.room.json",
+      "name": "Moss Ruin: Crypt Stair",
+      "floor": 2,
+      "role": "descent",
+      "plan": {
+        "x": -6,
+        "z": -38,
+        "turn": 0,
+        "width": 14,
+        "depth": 18
+      }
+    },
+    {
+      "key": "crypt",
+      "file": "crypt.room.json",
+      "name": "Moss Ruin: Crypt",
+      "floor": 2,
+      "role": "chamber",
+      "plan": {
+        "x": -28,
+        "z": -42,
+        "turn": 0,
+        "width": 22,
+        "depth": 16
+      }
+    },
+    {
+      "key": "vault",
+      "file": "vault.room.json",
+      "name": "Moss Ruin: Vault",
+      "floor": 2,
+      "role": "hoard",
+      "plan": {
+        "x": -23,
+        "z": -52,
+        "turn": 0,
+        "width": 12,
+        "depth": 10
+      }
+    }
+  ],
+  "links": [
+    {
+      "kind": "door",
+      "a": {
+        "room": "gate",
+        "thing": "court"
+      },
+      "b": {
+        "room": "court",
+        "thing": "gate"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "court",
+        "thing": "shrine"
+      },
+      "b": {
+        "room": "shrine",
+        "thing": "court"
+      }
+    },
+    {
+      "kind": "stairs",
+      "a": {
+        "room": "stair",
+        "thing": "ledge"
+      },
+      "b": {
+        "room": "court",
+        "thing": "down"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "stair",
+        "thing": "crypt"
+      },
+      "b": {
+        "room": "crypt",
+        "thing": "stair"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "crypt",
+        "thing": "vault"
+      },
+      "b": {
+        "room": "vault",
+        "thing": "crypt"
+      }
+    }
+  ],
+  "outside": [
+    {
+      "room": "gate",
+      "thing": "outside"
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Moss Ruin: Crypt Stair",
+  "width": 14,
+  "depth": 18,
+  "cell": 0.5,
+  "height": 5.6,
+  "floor": "dgRuinFlags",
+  "walls": "dgRuinBlocks",
+  "ceiling": "dgRuinBlocks",
+  "openings": [
+    {
+      "id": "crypt",
+      "kind": "door",
+      "wall": "left",
+      "at": 2,
+      "width": 3,
+      "style": "archway"
+    }
+  ],
+  "objects": [
+    {
+      "id": "ntRockPile1",
+      "type": "ntRockPile",
+      "x": 10,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntRockSmall1",
+      "type": "ntRockSmall",
+      "x": 2,
+      "z": 8,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    }
+  ],
+  "decks": [
+    {
+      "id": "ledge",
+      "x": 0,
+      "z": 14,
+      "width": 14,
+      "depth": 4,
+      "height": 3.0,
+      "stairs": [
+        {
+          "id": "flight",
+          "kind": "stairs",
+          "side": "back",
+          "at": 6,
+          "width": 3
+        }
+      ],
+      "solid": true
+    }
+  ],
+  "marks": [
+    {
+      "kind": "npc",
+      "x": -1.25,
+      "z": -1.75,
+      "facing": 90
+    },
+    {
+      "kind": "exit",
+      "x": 0.25,
+      "z": 3.25,
+      "facing": 0,
+      "to": "Moss Ruin: Pillared Court"
+    },
+    {
+      "kind": "exit",
+      "x": -2.5,
+      "z": -2.75,
+      "facing": 270,
+      "to": "Moss Ruin: Crypt"
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Moss Ruin: Vault",
+  "width": 12,
+  "depth": 10,
+  "cell": 0.5,
+  "height": 3.2,
+  "floor": "dgRuinMoss",
+  "walls": "dgRuinRose",
+  "ceiling": "dgRuinRose",
+  "openings": [
+    {
+      "id": "crypt",
+      "kind": "door",
+      "wall": "front",
+      "at": 5,
+      "width": 2,
+      "style": "plank",
+      "open": false,
+      "swing": "out",
+      "hinge": "left"
+    }
+  ],
+  "objects": [
+    {
+      "id": "item1",
+      "type": "item-2x1-47",
+      "x": 5,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "item": {
+        "kind": "item",
+        "version": 1,
+        "name": "Pirate Chest",
+        "family": "chest",
+        "parts": {
+          "chestType": "treasure",
+          "chestLid": "dome",
+          "chestBody": "wood",
+          "chestTrim": "both",
+          "chestMetal": "polished",
+          "chestLock": "plate",
+          "chestState": "closed",
+          "chestLoot": "gold"
+        },
+        "colors": {
+          "chestWood": 4286205485,
+          "chestMetalColour": 4292125215,
+          "chestLining": 4286193459
+        },
+        "sliders": {}
+      }
+    },
+    {
+      "id": "item2",
+      "type": "item-2x2-72",
+      "x": 1,
+      "z": 4,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "item": {
+        "kind": "item",
+        "version": 1,
+        "name": "Driftwood Chest",
+        "family": "chest",
+        "parts": {
+          "chestType": "treasure",
+          "chestLid": "flat",
+          "chestBody": "oldWood",
+          "chestTrim": "both",
+          "chestMetal": "rusty",
+          "chestLock": "plate",
+          "chestState": "open",
+          "chestLoot": "empty"
+        },
+        "colors": {
+          "chestWood": 4290359974,
+          "chestMetalColour": 4283059543,
+          "chestLining": 4280984474
+        },
+        "sliders": {
+          "chestWear": 0.8
+        }
+      }
+    },
+    {
+      "id": "ntRockMossy1",
+      "type": "ntRockMossy",
+      "x": 8,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    }
+  ],
+  "marks": [
+    {
+      "kind": "npc",
+      "x": -0.25,
+      "z": 0.25,
+      "facing": 180
+    },
+    {
+      "kind": "exit",
+      "x": 0.0,
+      "z": 1.5,
+      "facing": 0,
+      "to": "Moss Ruin: Crypt"
+    }
+  ]
+}

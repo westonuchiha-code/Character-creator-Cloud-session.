@@ -22,12 +22,13 @@ import 'package:item_kit/item_kit.dart' show GameItemDesign, chestPresets;
 
 import 'apartments.dart';
 import 'design.dart';
+import 'logic.dart';
 import 'room_items.dart' show itemTypeFor;
 import 'rules.dart';
 import 'walk.dart';
 
 /// The dungeon kinds, in the order they were made.
-const dungeonKinds = ['cave'];
+const dungeonKinds = ['cave', 'ruin'];
 
 /// Every dungeon kind's sample, made from its seed.
 final List<RoomBuilding> dungeonBuildings = [
@@ -41,6 +42,7 @@ RoomBuilding dungeonOf(String kind) =>
 /// Makes the dungeon of [kind] from [seed] (null: the kind's own).
 RoomBuilding generateDungeon(String kind, {int? seed}) => switch (kind) {
   'cave' => _cave(seed ?? 1987),
+  'ruin' => _ruin(seed ?? 1998),
   _ => throw ArgumentError.value(kind, 'kind', 'not a dungeon kind'),
 };
 
@@ -64,7 +66,7 @@ class _Dig {
   /// Puts the Item Creator's ready-made [preset] (a chest, a crate, a
   /// barrel) at ([x], [z]) turned [turn]: its whole design goes with
   /// the room.
-  String item(String preset, int x, int z, int turn) {
+  String item(String preset, int x, int z, int turn, {int level = 0}) {
     final GameItemDesign p = chestPresets.firstWhere((p) => p.name == preset);
     final json = p.toJson();
     final type = itemTypeFor(json)!;
@@ -74,11 +76,19 @@ class _Dig {
       x,
       z,
       turn,
+      level: level,
       from: PlacedObject(id: '', type: type, x: x, z: z, item: json),
     );
     if (next == null) throw StateError('${d.name}: $preset: $problem');
     d = next;
     return d.objects.last.id;
+  }
+
+  /// A lever (or switch) [from] that unlocks door [door] when pulled.
+  void unlocks(String from, String door) {
+    final (next, problem) = toggleLink(d, from, door);
+    if (next == null) throw StateError('${d.name}: $from -> $door: $problem');
+    d = setLinkAction(next, from, door, 'unlock');
   }
 
   /// A marked spot in cell ([cx], [cz]) (its middle), facing [facing]
@@ -476,5 +486,274 @@ RoomBuilding _cave(int seed) {
       BuildingLink(BuildingEnd('deep', 'hoard'), BuildingEnd('hoard', 'deep')),
     ],
     outside: const [BuildingEnd('mouth', 'outside')],
+  );
+}
+
+// ----------------------------------------------------------------- ruin
+
+/// Moss Ruin: a gatehouse (in from outside) onto a pillared court, open
+/// to a shrine with a dais; from the court's far end steps come out on a
+/// stone ledge over the crypt stair, down to level 2: the crypt (a lever
+/// unlocks the vault's plank door) and the vault. Levels count downward.
+RoomBuilding _ruin(int seed) {
+  const name = 'Moss Ruin';
+  RoomOpening arch(String id, RoomWall w, int at) =>
+      _way(id, w, at, style: 'archway');
+  // Level 1.
+  final gate = _Dig(
+    RoomDesign(
+      name: '$name: Gatehouse',
+      width: 14,
+      depth: 12,
+      height: 3.6,
+      floor: 'dgRuinFlags',
+      walls: 'dgRuinBlocks',
+      ceiling: 'dgRuinCourses',
+      cut: _notches(14, 12, backLeft: [(2, 2)]),
+      openings: [
+        arch('outside', RoomWall.front, 5),
+        arch('court', RoomWall.back, 5),
+      ],
+    ),
+  );
+  gate.put('ntRockPile', 10, 1, 0);
+  gate.put('ntFern', 1, 8, 0);
+  gate.put('ntGrassTuft', 11, 9, 0);
+  gate.put('ntRockTall', 2, 3, 0);
+  gate.mark(MarkKind.npc, 9, 6, facing: 270);
+
+  final court = _Dig(
+    RoomDesign(
+      name: '$name: Pillared Court',
+      width: 26,
+      depth: 20,
+      height: 4.4,
+      floor: 'dgRuinMoss',
+      walls: 'dgRuinRose',
+      ceiling: 'dgRuinCourses',
+      cut: _notches(26, 20, backRight: [(4, 3), (2, 5)]),
+      openings: [
+        arch('gate', RoomWall.front, 11),
+        arch('shrine', RoomWall.left, 8),
+        arch('down', RoomWall.back, 6),
+      ],
+    ),
+  );
+  for (final (x, z) in const [(6, 6), (6, 13), (18, 6), (18, 13)]) {
+    court.put('ntRockTall', x, z, 0);
+  }
+  court.put('ntRockPile', 20, 8, 1);
+  court.put('ntRockMossy', 9, 16, 0);
+  court.put('ntFern', 2, 16, 0);
+  court.put('ntGrassTuft', 15, 2, 0);
+  court.mark(MarkKind.npc, 12, 10, facing: 180);
+  court.mark(MarkKind.npc, 15, 4, facing: 225);
+
+  final shrine = _Dig(
+    RoomDesign(
+      name: '$name: Shrine',
+      width: 14,
+      depth: 14,
+      height: 3.6,
+      floor: 'dgRuinFlags',
+      walls: 'dgRuinCourses',
+      ceiling: 'dgRuinCourses',
+      openings: [arch('court', RoomWall.right, 5)],
+      decks: const [
+        RoomDeck(
+          id: 'dais',
+          x: 0,
+          z: 3,
+          width: 5,
+          depth: 8,
+          height: 1.0,
+          solid: true,
+          stairs: [
+            RoomStair(id: 'steps', side: RoomWall.right, at: 6, width: 2),
+          ],
+        ),
+      ],
+    ),
+  );
+  shrine.item('Teal Coffer', 2, 6, 1, level: 1);
+  shrine.put('ntRockTall', 9, 1, 0);
+  shrine.put('ntRockTall', 9, 11, 0);
+  shrine.mark(MarkKind.chest, 10, 7, facing: 270);
+  shrine.mark(MarkKind.npc, 2, 9, facing: 90);
+
+  // Level 2: the crypt stair's ledge is level 1's floor (3 m up), along
+  // its front, under the court's far wall.
+  final stair = _Dig(
+    RoomDesign(
+      name: '$name: Crypt Stair',
+      width: 14,
+      depth: 18,
+      height: 5.6,
+      floor: 'dgRuinFlags',
+      walls: 'dgRuinBlocks',
+      ceiling: 'dgRuinBlocks',
+      openings: [arch('crypt', RoomWall.left, 2)],
+      decks: const [
+        RoomDeck(
+          id: 'ledge',
+          x: 0,
+          z: 14,
+          width: 14,
+          depth: 4,
+          height: 3.0,
+          solid: true,
+          stairs: [
+            RoomStair(id: 'flight', side: RoomWall.back, at: 6, width: 3),
+          ],
+        ),
+      ],
+    ),
+  );
+  stair.put('ntRockPile', 10, 1, 0);
+  stair.put('ntRockSmall', 2, 8, 0);
+  stair.mark(MarkKind.npc, 4, 5, facing: 90);
+
+  final crypt = _Dig(
+    RoomDesign(
+      name: '$name: Crypt',
+      width: 22,
+      depth: 16,
+      height: 3.6,
+      floor: 'dgRuinFlags',
+      walls: 'dgRuinCourses',
+      ceiling: 'dgRuinCourses',
+      openings: [
+        arch('stair', RoomWall.right, 6),
+        const RoomOpening(
+          id: 'vault',
+          kind: OpeningKind.door,
+          wall: RoomWall.back,
+          at: 10,
+          style: 'plank',
+          locked: true,
+        ),
+      ],
+    ),
+  );
+  for (final (x, z) in const [(5, 4), (5, 11), (16, 4), (16, 11)]) {
+    crypt.put('ntRockTall', x, z, 0);
+  }
+  crypt.put('ntRockPile', 1, 12, 0);
+  crypt.put('ntRockMossy', 10, 12, 0);
+  final lever = crypt.put('lgLever', 14, 1, 0);
+  crypt.unlocks(lever, 'vault');
+  crypt.mark(MarkKind.npc, 8, 8, facing: 90);
+  crypt.mark(MarkKind.npc, 13, 8, facing: 270);
+  crypt.mark(MarkKind.chest, 2, 2, facing: 90);
+
+  final vault = _Dig(
+    RoomDesign(
+      name: '$name: Vault',
+      width: 12,
+      depth: 10,
+      height: 3.2,
+      floor: 'dgRuinMoss',
+      walls: 'dgRuinRose',
+      ceiling: 'dgRuinRose',
+      openings: [
+        const RoomOpening(
+          id: 'crypt',
+          kind: OpeningKind.door,
+          wall: RoomWall.front,
+          at: 5,
+          style: 'plank',
+          swingIn: false,
+        ),
+      ],
+    ),
+  );
+  vault.item('Pirate Chest', 5, 2, 0);
+  vault.item('Driftwood Chest', 1, 4, 1);
+  vault.put('ntRockMossy', 8, 5, 0);
+  vault.mark(MarkKind.npc, 5, 5, facing: 180);
+
+  final rGate = _at('gate', 1, 'entrance', gate.d, (0, 0));
+  final rCourt = _at(
+    'court',
+    1,
+    'chamber',
+    court.d,
+    _beside(rGate, gate.d.opening('court')!, court.d, court.d.opening('gate')!),
+  );
+  final rShrine = _at(
+    'shrine',
+    1,
+    'side',
+    shrine.d,
+    _beside(
+      rCourt,
+      court.d.opening('shrine')!,
+      shrine.d,
+      shrine.d.opening('court')!,
+    ),
+  );
+  final down = court.d.opening('down')!;
+  final rStair = _at('stair', 2, 'descent', stair.d, (
+    rCourt.x + down.at - 6,
+    rCourt.z - stair.d.depth,
+  ));
+  final rCrypt = _at(
+    'crypt',
+    2,
+    'chamber',
+    crypt.d,
+    _beside(
+      rStair,
+      stair.d.opening('crypt')!,
+      crypt.d,
+      crypt.d.opening('stair')!,
+    ),
+  );
+  final rVault = _at(
+    'vault',
+    2,
+    'hoard',
+    vault.d,
+    _beside(
+      rCrypt,
+      crypt.d.opening('vault')!,
+      vault.d,
+      vault.d.opening('crypt')!,
+    ),
+  );
+  return _finish(
+    name: name,
+    kind: 'ruin',
+    seed: seed,
+    down: true,
+    rooms: [
+      (rGate, gate),
+      (rCourt, court),
+      (rShrine, shrine),
+      (rStair, stair),
+      (rCrypt, crypt),
+      (rVault, vault),
+    ],
+    links: const [
+      BuildingLink(BuildingEnd('gate', 'court'), BuildingEnd('court', 'gate')),
+      BuildingLink(
+        BuildingEnd('court', 'shrine'),
+        BuildingEnd('shrine', 'court'),
+      ),
+      BuildingLink(
+        BuildingEnd('stair', 'ledge'),
+        BuildingEnd('court', 'down'),
+        kind: 'stairs',
+      ),
+      BuildingLink(
+        BuildingEnd('stair', 'crypt'),
+        BuildingEnd('crypt', 'stair'),
+      ),
+      BuildingLink(
+        BuildingEnd('crypt', 'vault'),
+        BuildingEnd('vault', 'crypt'),
+      ),
+    ],
+    outside: const [BuildingEnd('gate', 'outside')],
   );
 }
