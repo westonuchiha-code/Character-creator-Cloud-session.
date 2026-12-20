@@ -1,43 +1,25 @@
 {
   "permissions": {
     "allow": [
-      "Bash(flutter *)",
-      "Bash(/opt/flutter/bin/flutter *)",
-      "Bash(dart *)",
-      "Bash(/opt/flutter/bin/dart *)",
-      "Bash(git status *)",
-      "Bash(git diff *)",
-      "Bash(git log *)",
-      "Bash(git show *)",
-      "Bash(git add *)",
-      "Bash(git commit *)",
-      "Bash(git apply *)",
-      "Bash(git fetch *)",
-      "Bash(git stash list *)",
-      "Bash(python3 *)",
-      "Bash(ls *)",
-      "Bash(du *)",
-      "Bash(df *)",
-      "Bash(find *)",
-      "Bash(mkdir *)",
-      "Bash(ffmpeg *)",
+      "Bash",
+      "Edit",
+      "Read",
+      "Glob",
+      "Grep",
       "Edit(//tmp/claude-0/**)",
-      "Edit(/apps/**)",
-      "Edit(/packages/**)",
-      "Edit(/docs/**)",
-      "Edit(/tool/**)",
-      "Edit(/PLAN.md)",
-      "Edit(/EXPORTS.md)",
-      "Edit(/MASTER_LIST.md)",
-      "Edit(//home/user/Character-creator-Cloud-session./apps/**)",
-      "Edit(//home/user/Character-creator-Cloud-session./packages/**)",
-      "Edit(//home/user/Character-creator-Cloud-session./docs/**)",
-      "Edit(//home/user/Character-creator-Cloud-session./tool/**)",
-      "Edit(//home/user/Character-creator-Cloud-session./*.md)"
+      "Edit(//home/user/Character-creator-Cloud-session./**)"
     ],
     "ask": [
       "Bash(git push *)",
-      "Bash(git push)"
+      "Bash(git push)",
+      "Bash(git reset --hard *)",
+      "Bash(git clean *)",
+      "Bash(git checkout -- *)",
+      "Bash(rm -rf *)"
+    ],
+    "deny": [
+      "Bash(git push --force *)",
+      "Bash(git push -f *)"
     ]
   }
 }
