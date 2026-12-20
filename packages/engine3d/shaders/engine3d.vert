@@ -138,6 +138,7 @@ void main() {
   // divided by nearer.w: behind the camera it is negative, and a
   // triangle reaching there lost its clipped part near the camera.)
   float bias = object_info.flags.z;
+  float plain_z = clip.z;
   if (bias != 0.0) {
     vec3 to_eye = frame_info.eye_pos.xyz - world.xyz;
     float dist = length(to_eye);
@@ -163,7 +164,42 @@ void main() {
   if (step > 0.0 && clip.w > 0.0) {
     vec2 px = (clip.xy / clip.w * 0.5 + 0.5) * frame_info.snap.xy;
     px = floor(px / step + 0.5) * step;
-    clip.xy = (px / frame_info.snap.xy * 2.0 - 1.0) * clip.w;
+    vec2 ndc = px / frame_info.snap.xy * 2.0 - 1.0;
+    if (bias < 0.0) {
+      // Ground layers: the corner's depth is its own plane's where it
+      // was snapped to, not where it was. A plane's depth runs straight
+      // across the screen, so every pixel of a snapped triangle then has
+      // the depth of the ground it shows, and two layers in one plane,
+      // cut differently (each snapping its own way), keep their order
+      // far off by their nudge alone instead of speckling through.
+      vec3 n = mat3(object_info.model) * normal;
+      float nl = length(n);
+      if (nl > 1e-9) {
+        n /= nl;
+        vec3 t1 = normalize(
+            cross(n, abs(n.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+        vec3 t2 = cross(n, t1);
+        vec4 a = frame_info.view_proj * vec4(t1, 0.0);
+        vec4 b = frame_info.view_proj * vec4(t2, 0.0);
+        vec4 c = frame_info.view_proj * world;
+        // (the point of the plane, c + a u + b v, that lands on ndc)
+        float a11 = a.x - ndc.x * a.w, a12 = b.x - ndc.x * b.w;
+        float a21 = a.y - ndc.y * a.w, a22 = b.y - ndc.y * b.w;
+        float r1 = ndc.x * c.w - c.x, r2 = ndc.y * c.w - c.y;
+        float det = a11 * a22 - a12 * a21;
+        float size = abs(a11 * a22) + abs(a12 * a21);
+        if (abs(det) > 1e-4 * size && size > 1e-12) {
+          float u = (r1 * a22 - a12 * r2) / det;
+          float v = (a11 * r2 - r1 * a21) / det;
+          vec4 q = c + a * u + b * v;
+          // (edge on, the plane's point runs off: kept as it was)
+          if (q.w > 1e-6 && u * u + v * v < c.w * c.w + 1.0) {
+            clip.z = q.z / q.w * clip.w + (clip.z - plain_z);
+          }
+        }
+      }
+    }
+    clip.xy = ndc * clip.w;
   }
 
   // Affine textures: interpolated straight across the screen.

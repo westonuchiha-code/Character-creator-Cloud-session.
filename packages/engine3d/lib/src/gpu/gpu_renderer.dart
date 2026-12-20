@@ -43,8 +43,9 @@ import 'shader_bundle.g.dart';
 /// so things lying flat on others still win (a layer below 0 goes back 1 cm
 /// a metre away per layer, in proportion to distance, so its order holds
 /// across big ground squares; triangles reaching behind the camera are
-/// clipped as any other, PS1 corner snapping can still let coplanar
-/// layers fight far off); the sort-only settings (sort
+/// clipped as any other; in the PS1 look a ground layer's snapped corner
+/// takes its own plane's depth where it lands, so coplanar layers cut
+/// differently keep their order far off too); the sort-only settings (sort
 /// groups, slack, [Mesh.sortOffsets] of solid parts) are not needed and
 /// ignored. Skinned meshes are bent on the CPU as before; their corners
 /// go to the card again only when they moved. Up to [maxLights] point

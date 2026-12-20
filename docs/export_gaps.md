@@ -29,6 +29,10 @@ Cloth exports: a long coat's file 23 MB to 14.8 MB (each clip's keys in
 one view, repeated key lists written once), and the Save menu bakes the
 clips and solves the cloth on several cores (87 s to 45 s on 4 busy
 cores; the same bytes).
+PS1 look: two flat ground layers no longer speckle far off (a ground
+layer's snapped corner takes its own plane's depth where it lands;
+engine3d `gpu_renderer_test`: a road over grass, 4 views, 2 sizes, no
+grass through it, was up to 22,000 pixels).
 
 **Being fixed now:**
 - Legs clipping through skirts and long coats in kicks, jumps, sits and crouches (cloth agent, top priority).
@@ -39,7 +43,6 @@ cores; the same bytes).
 - Every colourway in one export (unsure it is wanted).
 - Equip set: skirt and coat pieces still on plain skinning.
 - Two tests time out under load (pass alone).
-- PS1 look: two flat ground layers speckle far off.
 - Worn icons: two rings side-on, claw clip and headband thin, skater shorts knee bits.
 
 **Parked for the owner:** the Gentle (Classic) renderer gets smoothed edges
@@ -646,7 +649,7 @@ export on a ride export (`"ride"` in a cast entry). Tests:
 - ~~Camera framed by hand to keep the A-pillar off a face.~~ Done (2026-12-18): Clip Studio's shot search checks the line of sight to every face (and, for wider shots, to the subjects) against everything solid on the set, and turns and lifts the camera until it is clear (`scene.dart` `sightClear`; `car_scene_test.dart`).
 - ~~Cars can't be used in Clip Studio recipes.~~ Done (2026-12-18): a car `.glb` or design is a cast member, with characters seated in it (gap 8). The chase tool still builds its own cars live.
 - The skirt drape falls through the car floor (drape floor fixed at y=0.003). Root fix: a settable drape floor that car seating sets to the cabin floor (in progress).
-- Engine: two flat ground layers lying on top of each other still speckle far off in the PS1 look (each mesh snaps to its own pixel grid). Open.
+- Engine: two flat ground layers lying on top of each other speckled far off in the PS1 look (each mesh snaps to its own pixel grid). Fixed 2026-12-20: a ground layer's snapped corner takes its plane's depth where it lands.
 
 ## Known bugs to fix (owner: "make sure you add those things to the fix list", 2026-12-18)
 

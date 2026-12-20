@@ -482,6 +482,106 @@ void main() {
     },
   );
 
+  test('PS1 look: a road on layer -1 over grass on -2 holds far off '
+      '(no grass speckling through it)', () async {
+    if (!await GpuRenderer.prepare()) {
+      markTestSkipped('no Flutter GPU here');
+      return;
+    }
+    // Two ground layers in one plane, cut differently (their corners
+    // snap to the low-res pixels each its own way), seen from eye
+    // height down a long straight road.
+    Scene scene({required bool grass}) {
+      final s = Scene(sky: 0xFFFF00FF, fogNear: 500, fogFar: 600);
+      if (grass) {
+        s.root.add(
+          Node(
+            mesh: planeMesh(300, 300, split: 7),
+            material: Surface(color: 0xFF20C020, lit: false),
+            layer: -2,
+          ),
+        );
+      }
+      s.root.add(
+        Node(
+          mesh: planeMesh(8, 280, split: 23),
+          material: Surface(color: 0xFF505050, lit: false),
+          layer: -1,
+        ),
+      );
+      return s;
+    }
+
+    final r = GpuRenderer();
+    const w = 240, h = 180;
+    var worst = 0;
+    for (final (x, yaw, pitch) in [
+      (0.0, 0.0, -0.05),
+      (1.5, 0.08, -0.12),
+      (-2.0, -0.1, 0.0),
+      (0.7, 0.03, -0.25),
+    ]) {
+      final cam = Camera(fov: 60, near: 0.05)
+        ..position = Vector3(x, 1.6, 120)
+        ..yaw = yaw
+        ..pitch = pitch;
+      for (final low in [120, 240]) {
+        final o = RenderOptions(lowRes: low);
+        Future<Uint8List> shot(bool grass) async {
+          final img = await r.renderImage(
+            scene(grass: grass),
+            cam,
+            o,
+            width: w,
+            height: h,
+          );
+          final px = (await img.toByteData(format: ui.ImageByteFormat.rawRgba))!
+              .buffer
+              .asUint8List();
+          const out = String.fromEnvironment('OUT');
+          if (out.isNotEmpty) {
+            final png = await img.toByteData(format: ui.ImageByteFormat.png);
+            File('$out/far_road_${x}_${low}_$grass.png')
+                .writeAsBytesSync(png!.buffer.asUint8List());
+          }
+          img.dispose();
+          return px;
+        }
+
+        // The road alone: where it is drawn (inside it: its outline's
+        // pixels are shared with what lies beyond it); then with the
+        // grass, any grass in those pixels came through it.
+        final road = await shot(false), both = await shot(true);
+        bool isRoad(int x, int y) {
+          final i = (y * w + x) * 4;
+          return !(road[i] > 200 && road[i + 1] < 60);
+        }
+
+        var through = 0, roadPx = 0;
+        for (var y = 1; y < h - 1; y++) {
+          for (var x = 1; x < w - 1; x++) {
+            if (!isRoad(x, y) ||
+                !isRoad(x - 1, y) ||
+                !isRoad(x + 1, y) ||
+                !isRoad(x, y - 1) ||
+                !isRoad(x, y + 1)) {
+              continue;
+            }
+            roadPx++;
+            final i = (y * w + x) * 4;
+            if (both[i + 1] > both[i] + 40 && both[i + 1] > both[i + 2] + 40) {
+              through++;
+            }
+          }
+        }
+        expect(roadPx, greaterThan(200), reason: 'the road in view');
+        worst = math.max(worst, through);
+      }
+    }
+    expect(worst, 0, reason: 'grass pixels through the road');
+    r.dispose();
+  });
+
   test('renderImage many times in a row: each picture is its own scene '
       '(nothing overwritten while the card still draws it)', () async {
     if (!await GpuRenderer.prepare()) {
