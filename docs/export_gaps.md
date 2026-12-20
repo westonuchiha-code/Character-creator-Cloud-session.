@@ -53,6 +53,19 @@ top, its skirt was cut off at the hem); fixed in equip_pieces.dart. Test:
 `equip_cloth_test.dart` (every base, four garments, files read back and
 put together as a game does: within 1.6 mm of the stage).
 
+Kneeling flare (part): when kneeling (hips near the heels, a knee by the
+floor, no seat), cloth below the hips that nothing holds up comes down
+onto the legs or the floor, only as far as no link, cell or edge of the
+garment goes further into a leg or stretches more than before (cloth.dart,
+step 4 of the solve; the exports carry it, being the same solve). Long
+skirts in seiza, dogeza and kneel stand off up to 3.5 cm less, nothing
+worse in the skirt-legs, manners or cloth-probe measures (every base,
+long coat, long skirt, tassets, 9 moves; standing, running and kicking
+untouched: the pass only runs kneeling). Tried first and dropped, each
+worse somewhere: a plain floor drop, a drop held to the legs' clearance,
+never raising a point, per-link clearance, a kneel-only drop with the
+links' room kept.
+
 Worn icons: the claw clip, printed headband and chunky plastic rings say
 which way their icon sees them (`AccessoryPart.iconView`, listed on the
 item in equip.json as `iconView`); the headband's icon draws both its
@@ -64,7 +77,7 @@ four points, so the knee's shading counts as skin).
 
 **Being fixed now:**
 - Legs clipping through skirts and long coats in kicks, jumps, sits and crouches (cloth agent, top priority).
-- Kneeling flare: coat and skirt sides standing off the floor in seiza/dogeza (cloth agent).
+- Kneeling flare, the rest: a long coat's sides in seiza still stand off (its cloth grid is coarse: any drop so far took cloth into the calves), and a long coat in a low squat (the floor pass made squats worse, so it runs only kneeling) (cloth agent).
 - Potion drinking: wrist angle, stretched arm, bottle not at the mouth, bottle through the hand (owner rejected; redone with a fist grip, waiting for review: see the drinkPotion entry under Known bugs).
 
 **Still open:** nothing besides the above.

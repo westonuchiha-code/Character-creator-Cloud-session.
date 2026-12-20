@@ -284,6 +284,19 @@ class ClothGrid {
   /// bind pose: none may go under the floor.
   List<List<Vector3>> corners = const [];
 
+  /// Every corner of the garment on this grid (each place once): the
+  /// grid points it follows ([share]) and how far it stands off their
+  /// net in the bind pose.
+  List<(List<(int, int, double)>, Vector3)> mesh = const [];
+
+  /// Per point ([chain][row]), the [mesh] corners it moves.
+  List<List<List<int>>> meshOf = const [];
+
+  /// Per [mesh] corner, the corners next to it on the garment's mesh
+  /// grid (a column or a ring away) and how far from it they are in the
+  /// bind pose.
+  List<List<(int, double)>> meshNext = const [];
+
   /// Where this grid's first bone is among [ClothRig.extras].
   int first = 0;
 
@@ -548,6 +561,53 @@ class ClothRig {
       // between (bind pose): only how far they stand off the net, since
       // their place along it comes from the points themselves (a corner
       // half a row up a chain lying on the floor is not over it).
+      final seen = <String>{};
+      final places = <(int, int, Vector3)>[
+        for (final (col, row, v) in every[panel]!)
+          if (seen.add(
+            '$col $row ${(v.x * 2000).round()} ${(v.y * 2000).round()} '
+            '${(v.z * 2000).round()}',
+          ))
+            (col, row, v),
+      ];
+      g.mesh = [
+        for (final (col, row, v) in places)
+          () {
+            final share = g.share(col, row);
+            final net = Vector3.zero();
+            for (final (c, k, w) in share) {
+              net.add(bind[c][k] * w);
+            }
+            return (share, v - net);
+          }(),
+      ];
+      final byPlace = <(int, int), List<int>>{};
+      for (final (i, (col, row, _)) in places.indexed) {
+        (byPlace[(col, row)] ??= []).add(i);
+      }
+      final ring = maxCol + 1;
+      g.meshNext = [
+        for (final (col, row, v) in places)
+          [
+            for (final (dc, dr) in const [(1, 0), (-1, 0), (0, 1), (0, -1)])
+              for (final j
+                  in byPlace[(
+                        cut.loop ? (col + dc + ring) % ring : col + dc,
+                        row + dr,
+                      )] ??
+                      const <int>[])
+                (j, (places[j].$3 - v).length),
+          ],
+      ];
+      g.meshOf = [
+        for (var c = 0; c < chains; c++)
+          [for (var k = 0; k <= rows; k++) <int>[]],
+      ];
+      for (final (i, (share, _)) in g.mesh.indexed) {
+        for (final (c, k, w) in share) {
+          if (w > 0) g.meshOf[c][k].add(i);
+        }
+      }
       g.corners = [for (var i = 0; i < chains * rows; i++) <Vector3>[]];
       for (final (col, row, v) in every[panel]!) {
         if (row == 0) continue;
@@ -1201,6 +1261,150 @@ class ClothRig {
         }
       }
     }
+    // 4. Kneeling (the hips down near the heels, a knee by the floor, no
+    // seat), cloth below the hips that nothing holds up comes down: onto
+    // what is under it, the legs or the floor, as far as its link above
+    // lets it (it swings down from there), and only as far as no link,
+    // cell or edge of the garment goes further into a leg or stretches
+    // more than it did. Standing, walking, running, kicking, squatting:
+    // the hips or knees are too high for any of it.
+    final low = _lowness(j, floorY);
+    if (low > 0 && shapes.seat == null) {
+      final hipsTurn = Quaternion.fromRotation(j[FJ.hips].getRotation())
+        ..normalize();
+      final nn = g.cut.loop ? g.chains : g.chains - 1;
+      for (var c = 0; c < g.chains; c++) {
+        for (var k = 1; k <= g.rows; k++) {
+          if (on[c][k] > 0) continue;
+          final prev = p[c][k - 1], q = p[c][k];
+          final len = g.down[c][k - 1];
+          final rest = math.max(
+            shapes.topUnder(q) + g.room[c][k],
+            floorY + _floorRoom + g.lift[k],
+          );
+          if (q.y <= rest) continue;
+          // (the links and cells it is in: none may go further into a leg
+          // than it was)
+          final links = <Vector3>[
+            prev,
+            if (k < g.rows) p[c][k + 1],
+            if (g.cut.loop || c > 0) p[(c + g.chains - 1) % g.chains][k],
+            if (g.cut.loop || c < nn) p[(c + 1) % g.chains][k],
+          ];
+          final cells = <List<Vector3>>[
+            for (final c1 in [
+              if (g.cut.loop || c > 0) (c + g.chains - 1) % g.chains,
+              if (g.cut.loop || c < nn) (c + 1) % g.chains,
+            ])
+              for (final k1 in [k - 1, if (k < g.rows) k + 1])
+                [p[c][k1], p[c1][k], p[c1][k1]],
+          ];
+          // (the garment's corners it moves, where its bones put them:
+          // their points' net, and their own way off it turned as the
+          // hips are)
+          Vector3 corner(int i, Vector3 x) {
+            final (share, off) = g.mesh[i];
+            final at = hipsTurn.rotated(off.clone());
+            for (final (cc, kk, w) in share) {
+              at.add((cc == c && kk == k ? x : p[cc][kk]) * w);
+            }
+            return at;
+          }
+
+          final mine = g.meshOf[c][k];
+          // (no edge of the garment's mesh by them longer than it was or
+          // than its own length)
+          final edges = <(int, int, double)>[
+            for (final i in mine)
+              for (final (j, l) in g.meshNext[i])
+                (i, j, math.max(l, (corner(i, q) - corner(j, q)).length)),
+          ];
+          List<double> clear(Vector3 x) => [
+            shapes.clearance(x),
+            for (final i in mine) shapes.clearance(corner(i, x)),
+            for (final o in links) shapes.linkClearance(x, o),
+            for (final cell in cells)
+              shapes.clearance((x + cell[0] + cell[1] + cell[2]) * 0.25),
+          ];
+          // (what was clear of the legs keeps a link's room from them: the
+          // garment's corners between its points stand off their links)
+          final was = [for (final v in clear(q)) math.min(v, 0.0)];
+          // (nor any link across further than it was or than cloth
+          // stretches)
+          final across = <(Vector3, double)>[
+            if (g.cut.loop || c > 0)
+              (
+                p[(c + g.chains - 1) % g.chains][k],
+                math.max(
+                  g.across[(c + g.chains - 1) % g.chains][k] * _stretch,
+                  (p[(c + g.chains - 1) % g.chains][k] - q).length,
+                ),
+              ),
+            if (g.cut.loop || c < nn)
+              (
+                p[(c + 1) % g.chains][k],
+                math.max(
+                  g.across[c][k] * _stretch,
+                  (p[(c + 1) % g.chains][k] - q).length,
+                ),
+              ),
+          ];
+          // (and the link down from it no longer than it was or its own
+          // length)
+          final below = k < g.rows ? p[c][k + 1] : null;
+          final downMost = below == null
+              ? 0.0
+              : math.max(g.down[c][k], (below - q).length);
+          bool ok(Vector3 x) {
+            if (x.y > q.y) return false;
+            for (final (i, j, most) in edges) {
+              if ((corner(i, x) - corner(j, x)).length > most + 1e-6) {
+                return false;
+              }
+            }
+            if (below != null && (below - x).length > downMost + 1e-6) {
+              return false;
+            }
+            if (!across.every((e) => (e.$1 - x).length <= e.$2 + 1e-6)) {
+              return false;
+            }
+            final now = clear(x);
+            for (var i = 0; i < now.length; i++) {
+              if (now[i] < was[i]) return false;
+            }
+            return true;
+          }
+
+          Vector3 at(double a) {
+            final want = Vector3(q.x, q.y - (q.y - rest) * low * a, q.z);
+            final d = want - prev;
+            var x = d.length > len ? prev + d.normalized() * len : want;
+            x = _onFloor(prev, x, len, floorY + g.lift[k], shapes.hips);
+            shapes.pushPoint(x, g.room[c][k], g.sides[c][k]);
+            return x;
+          }
+
+          var best = q;
+          var lo = 0.0, hi = 1.0;
+          final full = at(1);
+          if (ok(full)) {
+            best = full;
+          } else {
+            for (var it = 0; it < 5; it++) {
+              final mid = (lo + hi) / 2;
+              final x = at(mid);
+              if (ok(x)) {
+                lo = mid;
+                best = x;
+              } else {
+                hi = mid;
+              }
+            }
+          }
+          p[c][k] = best;
+        }
+      }
+    }
     return p;
   }
 
@@ -1277,6 +1481,23 @@ class ClothRig {
 
   /// [q], a link from [prev], kept on or over the floor: what would go
   /// under it lies along it, away from the figure.
+  /// How low the hips are, 0 (as high as a crouch, or higher) to 1 (on
+  /// the heels): smooth between.
+  double _lowness(List<Matrix4> j, double floorY) {
+    final stand = bindJoints['hips']!.y;
+    final h = (j[FJ.hips].getTranslation().y - floorY) / stand;
+    // (and kneeling: a knee down by the floor; squatting, the knees are
+    // up and the cloth hangs from them)
+    final knee =
+        math.min(
+          j[FJ.lowerLegL].getTranslation().y,
+          j[FJ.mirror(FJ.lowerLegL)].getTranslation().y,
+        ) -
+        floorY;
+    return (1 - _smooth((h - _lowFrom) / (_lowTo - _lowFrom))) *
+        (1 - _smooth((knee / stand - _kneeFrom) / (_kneeTo - _kneeFrom)));
+  }
+
   static Vector3 _onFloor(
     Vector3 prev,
     Vector3 q,
@@ -1449,6 +1670,24 @@ const _leadNear = 0.05;
 /// back to it and no edge is torn across a raised knee.
 const _lastHold = 0.8;
 
+/// The hips' height (of their height standing) below which cloth that
+/// nothing holds up comes down ([ClothRig._lowness]): all of it by
+/// [_lowFrom], none from [_lowTo] up.
+const _lowFrom = 0.45, _lowTo = 0.65;
+
+/// The same for the lower knee's height: all of it by [_kneeFrom], none
+/// from [_kneeTo] up.
+const _kneeFrom = 0.12, _kneeTo = 0.25;
+
+/// How far out from a leg's middle (of its width) its top holds cloth
+/// lying on it ([_Shapes.topUnder]): about 45 degrees.
+const _holdsOn = 0.7;
+
+double _smooth(double x) {
+  final t = x.clamp(0.0, 1.0);
+  return t * t * (3 - 2 * t);
+}
+
 /// What cloth stays out of: the legs and feet, and the seat and waist (an
 /// upright oval round the hips).
 /// A seat under a sitting figure (see [ClothRig._seatOf]).
@@ -1525,6 +1764,26 @@ class _Shapes {
       most = math.min(most, l - c.radius(t));
     }
     return most;
+  }
+
+  /// The top of the highest shape straight under [q] (a leg or foot it
+  /// would come down on), or -infinity if none is.
+  double topUnder(Vector3 q) {
+    var top = double.negativeInfinity;
+    for (final c in capsules) {
+      final (_, t) = _closest(q, Vector3(q.x, q.y - 4, q.z), c.a, c.b);
+      final on = c.a + c.ab * t;
+      final dx = q.x - on.x, dz = q.z - on.z;
+      final r = c.radius(t);
+      // (only over its top, where it is level enough to hold cloth: off
+      // the steep side cloth slides down past it)
+      final g = r * _holdsOn;
+      if (dx * dx + dz * dz >= g * g) continue;
+      final h2 = r * r - dx * dx - dz * dz;
+      final y = on.y + math.sqrt(h2);
+      if (y < q.y && y > top) top = y;
+    }
+    return top;
   }
 
   /// How far the link [p0]-[p1] is outside every shape at its nearest.
