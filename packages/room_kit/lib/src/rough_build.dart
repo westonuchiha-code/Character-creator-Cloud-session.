@@ -279,7 +279,7 @@ Mesh _roughLedgeSides(Mesh m, RoomDesign d, RoomDeck k) {
 
 /// A solid ledge's parapet along [side] from [ua] to [ub] (its edge line
 /// [l]) in a rough room: stones of uneven height and length, their outer
-/// faces on the edge like the plain lip's.
+/// faces on the edge like the plain lip's, about [ph] high.
 void _roughParapet(
   ShapeKit kit,
   RoomWall side,
@@ -290,8 +290,9 @@ void _roughParapet(
   double hd,
   double h,
   int rail,
+  double ph,
 ) {
-  const pt = RoomDeck.parapetThickness, ph = RoomDeck.parapet;
+  const pt = RoomDeck.parapetThickness;
   final n = math.max(1, ((ub - ua) / 0.45).round());
   final step = (ub - ua) / n;
   for (var i = 0; i < n; i++) {
@@ -455,4 +456,72 @@ Mesh _faceted(Float32List p, Mesh m) {
     }
   }
   return Mesh(positions: pos, normals: nor, uvs: uv, indices: out, colors: col);
+}
+
+/// A vaulted room's ceiling: over every floor cell, the arch's curve
+/// (half an ellipse across the span, upright where it springs off the
+/// long walls), in strips across the span, faceted.
+Mesh _vaultedCeiling(RoomDesign d, double h, double metres, double rise) {
+  const c = RoomDesign.cell;
+  final (alongX, _) = vaultRise(d);
+  final hw = d.widthM / 2, hd = d.depthM / 2;
+  final half = (alongX ? d.depthM : d.widthM) / 2;
+  // (Across: z when it runs along x. Its height and the arc's length
+  // from the middle, for the texture.)
+  double y(double a) {
+    final s = (a / half).clamp(-1.0, 1.0);
+    return h - rise + rise * math.sqrt(1 - s * s);
+  }
+
+  double arc(double a) {
+    const n = 12;
+    var len = 0.0, py = y(0);
+    for (var i = 1; i <= n; i++) {
+      final aa = a * i / n, yy = y(aa);
+      len += math.sqrt((a / n) * (a / n) + (yy - py) * (yy - py));
+      py = yy;
+    }
+    return a < 0 ? -len.abs() : len.abs();
+  }
+
+  // (Each cell cut in 2 across the span near the walls, where it bends.)
+  final b = MeshBuilder();
+  for (var cz = 0; cz < d.depth; cz++) {
+    for (var cx = 0; cx < d.width; cx++) {
+      if (!d.isFloor(cx, cz)) continue;
+      final x0 = cx * c - hw, z0 = cz * c - hd;
+      const steps = 2;
+      for (var i = 0; i < steps; i++) {
+        int v(double t, double u) {
+          final x = alongX ? x0 + t * c : x0 + (i + u) * c / steps;
+          final z = alongX ? z0 + (i + u) * c / steps : z0 + t * c;
+          final a = alongX ? z : x;
+          final along = alongX ? x : z;
+          return b.vertex(
+            x,
+            y(a),
+            z,
+            0,
+            -1,
+            0,
+            along / metres,
+            arc(a) / metres,
+          );
+        }
+
+        // (t along the vault, u across it.)
+        final p00 = v(0, 0), p10 = v(1, 0), p11 = v(1, 1), p01 = v(0, 1);
+        // (Facing down.)
+        if (alongX) {
+          b.triangle(p00, p10, p11);
+          b.triangle(p00, p11, p01);
+        } else {
+          b.triangle(p00, p01, p11);
+          b.triangle(p00, p11, p10);
+        }
+      }
+    }
+  }
+  final m = b.build();
+  return _faceted(Float32List.fromList(m.positions), m);
 }

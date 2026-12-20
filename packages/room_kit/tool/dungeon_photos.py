@@ -45,6 +45,13 @@ TILES = {
     'sewerBrick': ('pk_BrickSooty_BaseColor.png', 0, 0, 0, 20),
     'sewerTile': ('subway_tile.png', 0, 0, 0, 14),
     'sewerGrime': ('g137_concrete_stained.png', 0, 0, 0, 16),
+    # Old glazed tile under soot and run-off: the tile's joints with the
+    # stained concrete's streaks laid over them.
+    'sewerTileGrimy': ('subway_tile.png', 0, 0, 0, 18, False,
+                       'g137_concrete_stained.png'),
+    # Still, murky water (a sewer's channel and pools): the lake photo's
+    # ripples, kept low.
+    'sewerWater': ('cn_water.png', 0, 0, 0, 10),
     # Factory: rusted wall sheet, dock concrete, cracked slab, tread plate.
     'factoryRust': ('g147_rust_wall.png', 0, 0, 0, 18),
     'factoryConcrete': ('g145_concrete_dock.png', 0, 0, 0, 12),
@@ -97,15 +104,30 @@ def seamless(grey, n):
     return out
 
 
-def tile(path, left, top, size, n, contrast, flatten=False):
+def grey_of(path, left, top, size, n):
     im = Image.open(path).convert('RGB')
     if size == 0:
         size = min(im.size)
     im = im.crop((left, top, left + size, top + size))
     im = im.resize((n, n), Image.Resampling.BOX)
     raw = im.tobytes()
-    grey = [raw[i] * 0.3 + raw[i + 1] * 0.59 + raw[i + 2] * 0.11
+    return [raw[i] * 0.3 + raw[i + 1] * 0.59 + raw[i + 2] * 0.11
             for i in range(0, len(raw), 3)]
+
+
+# [over]: a second photo whose grain is laid over the first, as strong
+# (both levelled first): grime over a tile.
+def tile(path, left, top, size, n, contrast, flatten=False, over=None):
+    grey = grey_of(path, left, top, size, n)
+    if over:
+        def level(g):
+            m = sum(g) / len(g)
+            sd = math.sqrt(sum((v - m) ** 2 for v in g) / len(g)) or 1
+            return [(v - m) / sd for v in g]
+        a = level(grey)
+        b = level(grey_of(os.path.join(os.path.dirname(path), over),
+                          0, 0, 0, n))
+        grey = [x * 0.55 + y * 0.8 for x, y in zip(a, b)]
     if flatten:
         grey = seamless(flattened(grey, n, 10), n)
         # (And laid over itself turned a quarter: a grain that runs one

@@ -47,7 +47,7 @@
       "role": "chamber",
       "plan": {
         "x": 12,
-        "z": -2,
+        "z": 0,
         "turn": 0,
         "width": 36,
         "depth": 12
@@ -61,7 +61,7 @@
       "role": "side",
       "plan": {
         "x": 48,
-        "z": 0,
+        "z": 1,
         "turn": 0,
         "width": 14,
         "depth": 12
@@ -74,8 +74,8 @@
       "floor": 2,
       "role": "descent",
       "plan": {
-        "x": 34,
-        "z": 10,
+        "x": 37,
+        "z": 12,
         "turn": 0,
         "width": 14,
         "depth": 18
@@ -88,8 +88,8 @@
       "floor": 2,
       "role": "chamber",
       "plan": {
-        "x": 10,
-        "z": 14,
+        "x": 13,
+        "z": 16,
         "turn": 0,
         "width": 24,
         "depth": 20
@@ -102,8 +102,8 @@
       "floor": 2,
       "role": "hoard",
       "plan": {
-        "x": 10,
-        "z": 2,
+        "x": 13,
+        "z": 4,
         "turn": 0,
         "width": 14,
         "depth": 12

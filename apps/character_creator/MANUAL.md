@@ -957,7 +957,11 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.
   clear under the ceiling. **Solid ledge** fills a deck down to the floor
   (a cave's rock shelf, a dais): its sides in the walls' finish, its lip a
   darker shade, its steps in the floor's colour (worn: each step in three
-  stones dipped where feet went), no columns and nothing under it.
+  stones dipped where feet went), no columns and nothing under it. A
+  solid ledge also has **Ledge sides** (its face in a finish of its own,
+  or **Like the walls**: a sewer walkway's stone face along brick walls)
+  and **Lip** (how high its edge stands: the full 1 m parapet, a low kerb,
+  or none).
 - **Rough rock walls (a cave)** (Surfaces, any indoor room): the walls
   bulge into the room in low-poly rock facets, leaning in towards the top,
   the corners wandering, the ceiling hanging down in lumps (2 m and the
@@ -968,6 +972,12 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.
 - **Crumbled, open to the sky (a ruin)** (Surfaces, any indoor room): no
   ceiling, and the walls' tops broken down in courses (up to 1.4 m, never
   below 2.2 m), the corners and round every door and window left whole.
+- **Arched ceiling (a tunnel, a vault)** (Surfaces, any indoor room that
+  is not rough or crumbled): the ceiling is a barrel arch along the
+  room's length, rising from the long walls to the full height in the
+  middle. It springs as low as it can while 2.3 m, the decks' headroom
+  and the long walls' doors and windows stay clear; a thing on a long
+  wall must fit under where it springs.
 
 ### Terrain (outdoor land)
 
@@ -1498,29 +1508,37 @@ textures: pick them in Surfaces for any room):
   over the Crypt Stair (worn steps, fallen blocks), down to level 2: the
   Crypt (pillars, one broken; its lever unlocks the vault's plank door) and
   the Vault (two chests, rubble).
-- **Old Drain** (sooty brick, sewer tile, grape tile, grime): the Entry
-  (in from outside: lockers, pipes, a wheel valve, a grate), the Main
-  Tunnel (a walkway on each side of the channel, sewage water, valves,
-  crates) and the Pump Room (control panel, valves, workbench) on level 1;
-  from the tunnel an archway comes out on a ledge over the Overflow, stairs
-  down to level 2: the Overflow, the Cistern (an island, sewage pools; its
-  lever unlocks the lair) and the Lair (chests, pipes, a grate).
+- **Old Drain** (sooty brick, grimy tile, stained concrete; arched
+  ceilings): the Entry (in from outside: pipes, wheel valves, a grate,
+  rubble, a pool of sewage), the Main Tunnel (an arched brick tunnel: a
+  channel of sewage down the middle between two stone walkways behind
+  low kerbs, a dry landing at each end where the ways in and out are,
+  grates and rubble on the walkways) and the Pump Room (control panel,
+  pipes, valves, a press, drums) on level 1; from the tunnel an archway
+  comes out on a ledge over the Overflow, stairs down to level 2: the
+  Overflow, the Cistern (a stone island with a low kerb in standing
+  sewage; its lever unlocks the lair) and the Lair (chests, a drum,
+  pipes, rubble, fallen blocks).
 - **Rust Works** (rusted sheet, teal sheet, dock concrete, cracked slab,
   tread plate; a factory, level 1 the ground): the Loading Dock (in from
-  outside through a roll-up shutter: pallets, a control panel), the
+  outside through a roll-up shutter: a conveyor running in, loaded
+  pallets, drums, crates, a control panel, a steel column), the
   Production Hall (presses, conveyors, steel girders, factory windows, a
   steel mezzanine along the back with its stairs; a switch unlocks the
-  storeroom) and the Storeroom (footlocker, drum, pallet) on level 1; from
-  the mezzanine a door up to level 2: the Control Room (three control
-  panels, pipes, lockers) and the Foreman's Office (workbench, crate).
+  storeroom) and the Storeroom (stock in rows: pallets, drums, a barrel,
+  crates) on level 1; from the mezzanine a door up to level 2: the
+  Control Room (three control panels, pipes, a filing cabinet, a desk)
+  and the Foreman's Office (workbench, desk, filing cabinet, crate).
 
 Dungeon dressing (Objects, **Dungeon** group, plain models for any room):
 stalagmites, a crystal cluster, a stone pillar, a broken pillar, fallen
 blocks, rubble, a crumbled wall, wall pipes, a wheel valve, a floor grate,
 a press machine, a loaded pallet, a steel I-beam girder, a wall control
 panel (vents, door seam, gauges) and a conveyor, plus sewage water (a
-puddle-shaped pool for any floor or walkway). The metal, wood and
-cardboard on them are the owner's photo textures, not flat colours.
+pool for any floor or walkway) and a sewer channel (sewage between stone
+lips, a sill at each end: laid end to end down a tunnel). The metal,
+wood, cardboard and water on them are the owner's photo textures, not
+flat colours.
 
 Rooms join by open passages; a ledge's stairs lead to the next level. In
 walk mode **Go in to ...**, **Go down to level 2** and **Go up to level 1**

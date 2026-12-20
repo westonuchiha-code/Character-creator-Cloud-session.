@@ -5,7 +5,7 @@
   "width": 24,
   "depth": 20,
   "cell": 0.5,
-  "height": 4.4,
+  "height": 4.6,
   "floor": "dgSewerGrime",
   "walls": "dgSewerBrick",
   "ceiling": "dgSewerBrick",
@@ -54,52 +54,6 @@
       ]
     },
     {
-      "id": "skPendant1",
-      "type": "skPendant",
-      "x": 4,
-      "z": 12,
-      "turn": 0,
-      "on": null,
-      "tags": [
-        "light"
-      ],
-      "state": "on",
-      "flags": {
-        "on": true
-      }
-    },
-    {
-      "id": "skPendant2",
-      "type": "skPendant",
-      "x": 19,
-      "z": 12,
-      "turn": 0,
-      "on": null,
-      "tags": [
-        "light"
-      ],
-      "state": "on",
-      "flags": {
-        "on": true
-      }
-    },
-    {
-      "id": "crate1",
-      "type": "crate",
-      "x": 22,
-      "z": 18,
-      "turn": 0,
-      "on": null,
-      "tags": [
-        "surface",
-        "container"
-      ],
-      "state": "closed",
-      "flags": {
-        "open": false
-      }
-    },
-    {
       "id": "dgSewage1",
       "type": "dgSewage",
       "x": 1,
@@ -140,6 +94,27 @@
       "flags": {}
     },
     {
+      "id": "dgRubble1",
+      "type": "dgRubble",
+      "x": 20,
+      "z": 17,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgRubble2",
+      "type": "dgRubble",
+      "x": 9,
+      "z": 8,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "level": 1
+    },
+    {
       "id": "dgPipes1",
       "type": "dgPipes",
       "x": 8,
@@ -155,6 +130,16 @@
       "x": 14,
       "z": 0,
       "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPipes2",
+      "type": "dgPipes",
+      "x": 23,
+      "z": 13,
+      "turn": 3,
       "on": null,
       "tags": [],
       "flags": {}
@@ -177,13 +162,15 @@
           "width": 2
         }
       ],
-      "solid": true
+      "solid": true,
+      "finish": "dgRuinCourses",
+      "lip": 0.25
     }
   ],
   "marks": [
     {
       "kind": "chest",
-      "x": 0.25,
+      "x": 0.75,
       "z": -0.25,
       "facing": 0
     },
@@ -213,5 +200,6 @@
       "facing": 180,
       "to": "Old Drain: Lair"
     }
-  ]
+  ],
+  "vaulted": true
 }

@@ -117,6 +117,8 @@ final dungeonFinishes = <RoomFinish>[
   _photo('dgSewerBrick', 'Sooty brick', _wc, 'sewerBrick', 0xFF7A5A4A),
   _photo('dgSewerTile', 'Sewer tile', _w, 'sewerTile', 0xFFB8C8B0),
   _photo('dgSewerGrape', 'Grape tile', _w, 'sewerTile', 0xFF8A78B0),
+  // (Old tile under soot and run-off: a sewer's own walls.)
+  _photo('dgSewerTileGrimy', 'Grimy tile', _w, 'sewerTileGrimy', 0xFF8A8A7A),
   _photo(
     'dgSewerGrime',
     'Stained concrete',
@@ -163,7 +165,13 @@ const dungeonKindFinishes = <String, List<String>>{
     'dgRuinFlags',
     'dgRuinMoss',
   ],
-  'sewer': ['dgSewerBrick', 'dgSewerTile', 'dgSewerGrape', 'dgSewerGrime'],
+  'sewer': [
+    'dgSewerBrick',
+    'dgSewerTileGrimy',
+    'dgSewerTile',
+    'dgSewerGrape',
+    'dgSewerGrime',
+  ],
   'factory': [
     'dgFactoryRust',
     'dgFactoryTeal',
@@ -176,7 +184,7 @@ const dungeonKindFinishes = <String, List<String>>{
 /// The dungeon dressing's photo materials as object textures (grey
 /// grain, tinted by the part's colour like the other photo tiles):
 /// `dg_rust` (rusted sheet), `dg_tread` (tread plate), `dg_concrete`,
-/// `dg_grime` (stained concrete),
+/// `dg_grime` (stained concrete), `dg_water` (still water's ripples),
 /// `dg_cardboard`, `dg_wood` (plywood), `dg_chip` (chipped paint on
 /// metal), `dg_paint` (painted steel, rust runs), `dg_steel` (scratched).
 final Map<String, RoomTexture> dungeonTextures = {
@@ -185,6 +193,7 @@ final Map<String, RoomTexture> dungeonTextures = {
     ('dg_tread', 'treadPlate'),
     ('dg_concrete', 'factoryConcrete'),
     ('dg_grime', 'sewerGrime'),
+    ('dg_water', 'sewerWater'),
     ('dg_cardboard', 'propCardboard'),
     ('dg_wood', 'propWood'),
     ('dg_chip', 'propChipPaint'),

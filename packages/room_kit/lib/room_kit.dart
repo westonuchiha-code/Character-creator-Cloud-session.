@@ -42,6 +42,7 @@ export 'src/design.dart';
 export 'src/dungeon_finishes.dart' show dungeonFinishes, dungeonKindFinishes;
 export 'src/dungeons.dart';
 export 'src/dungeon_objects.dart' show dungeonObjects;
+export 'src/vault.dart' show vaultRise;
 export 'src/finishes.dart';
 export 'src/garage_objects.dart';
 export 'src/glb_export.dart';

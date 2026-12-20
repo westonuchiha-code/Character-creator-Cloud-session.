@@ -5,9 +5,9 @@
   "width": 14,
   "depth": 12,
   "cell": 0.5,
-  "height": 3.2,
+  "height": 3.4,
   "floor": "dgSewerGrime",
-  "walls": "dgSewerGrape",
+  "walls": "dgSewerBrick",
   "ceiling": "dgSewerGrime",
   "openings": [
     {
@@ -25,7 +25,7 @@
   "objects": [
     {
       "id": "item1",
-      "type": "item-2x1-51",
+      "type": "item-2x1-47",
       "x": 5,
       "z": 2,
       "turn": 0,
@@ -35,22 +35,22 @@
       "item": {
         "kind": "item",
         "version": 1,
-        "name": "Hot Pink Footlocker",
+        "name": "Pirate Chest",
         "family": "chest",
         "parts": {
-          "chestType": "trunk",
-          "chestLid": "flat",
-          "chestBody": "steel",
-          "chestTrim": "corners",
-          "chestMetal": "iron",
-          "chestLock": "padlock",
+          "chestType": "treasure",
+          "chestLid": "dome",
+          "chestBody": "wood",
+          "chestTrim": "both",
+          "chestMetal": "polished",
+          "chestLock": "plate",
           "chestState": "closed",
-          "chestLoot": "empty"
+          "chestLoot": "gold"
         },
         "colors": {
-          "chestWood": 4294917797,
-          "chestMetalColour": 4280690219,
-          "chestLining": 4279882736
+          "chestWood": 4286205485,
+          "chestMetalColour": 4292125215,
+          "chestLining": 4286193459
         },
         "sliders": {}
       }
@@ -137,19 +137,24 @@
       "flags": {}
     },
     {
-      "id": "skPendant1",
-      "type": "skPendant",
-      "x": 7,
-      "z": 6,
+      "id": "dgRubble1",
+      "type": "dgRubble",
+      "x": 10,
+      "z": 9,
       "turn": 0,
       "on": null,
-      "tags": [
-        "light"
-      ],
-      "state": "on",
-      "flags": {
-        "on": true
-      }
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgFallenBlocks1",
+      "type": "dgFallenBlocks",
+      "x": 1,
+      "z": 8,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
     }
   ],
   "marks": [
@@ -166,5 +171,6 @@
       "facing": 0,
       "to": "Old Drain: Cistern"
     }
-  ]
+  ],
+  "vaulted": true
 }

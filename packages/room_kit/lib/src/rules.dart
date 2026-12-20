@@ -16,6 +16,7 @@ import 'design.dart';
 import 'finishes.dart' show FinishUse, roomFinish;
 import 'logic.dart' show statesOf;
 import 'room_items.dart' show isItemType, roomItemDesign;
+import 'vault.dart';
 
 /// The cells [o] covers.
 Set<(int, int)> objectCells(PlacedObject o) {
@@ -588,6 +589,15 @@ PlaceCheck _checkWall(
       problem ??= 'The deck is in the way';
       continue;
     }
+    // (Under an arched ceiling, on a wall it springs from: below where
+    // it springs.)
+    final (alongX, rise) = vaultRise(d);
+    if (rise > 0 &&
+        wallOfTurn(at).alongX == alongX &&
+        t.height > d.height - rise + 1e-6) {
+      problem ??= 'The arched ceiling is in the way';
+      continue;
+    }
     final why = _wallClash(d, t, others, x, z, at);
     if (why == null) return PlaceCheck.ok(turn: at);
     problem ??= why;
@@ -772,6 +782,7 @@ RoomDesign repairRoom(RoomDesign d) {
   // (Rough rock is for indoor rooms: outdoors has no walls to roughen.)
   if (out.outdoor && out.rough) out = out.copyWith(rough: false);
   if (out.outdoor && out.crumbled) out = out.copyWith(crumbled: false);
+  if (out.outdoor && out.vaulted) out = out.copyWith(vaulted: false);
   // (Lakes and rivers: on an outdoor terrain only, inside the area.)
   final waters = _waters(out, d.waters);
   if (!_sameWaters(waters, out.waters)) out = out.copyWith(waters: waters);
@@ -957,6 +968,20 @@ List<RoomDeck> _decks(RoomDesign d, List<RoomDeck> decks, Set<String> ids) {
       depth: dd,
       height: h,
       stairs: const [],
+      // (Its own sides' finish: a solid ledge's only, one walls take.)
+      finish: () =>
+          k.solid &&
+              k.finish != null &&
+              roomFinish(k.finish!, FinishUse.walls).id == k.finish &&
+              roomFinish(
+                k.finish!,
+                FinishUse.walls,
+              ).uses.contains(FinishUse.walls)
+          ? k.finish
+          : null,
+      lip: () => k.solid && k.lip != null
+          ? ((k.lip!.clamp(0.0, RoomDeck.parapet)) * 20).round() / 20
+          : null,
     );
     final cells = {
       for (var i = r.x; i < r.x + w; i++)

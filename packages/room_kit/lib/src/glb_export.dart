@@ -18,6 +18,7 @@ import 'build.dart';
 import 'design.dart';
 import 'room_items.dart';
 import 'skater_art.dart';
+import 'vault.dart';
 
 const _float = 5126, _ushort = 5123, _uint = 5125;
 const _arrayBuffer = 34962, _elementBuffer = 34963;
@@ -512,6 +513,14 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       'floor': d.floor,
       'walls': d.walls,
       'ceiling': d.ceiling,
+      // (An arched ceiling: the way it runs, how far it rises and the
+      // height it springs from on its long walls: vault.dart.)
+      if (vaultRise(d) case (final alongX, final rise) when rise > 0)
+        'vault': {
+          'along': alongX ? 'x' : 'z',
+          'rise': rise,
+          'springs': d.height - rise,
+        },
       'objects': d.objects.length,
       // (Bigger spaces, version 3: the plan by rows, the floor's outline,
       // the runs of wall, outdoors, and the levels with their stairs.)

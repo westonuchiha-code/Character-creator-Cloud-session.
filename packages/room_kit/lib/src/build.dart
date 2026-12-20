@@ -28,6 +28,7 @@ import 'room_items.dart';
 import 'rules.dart';
 import 'skater_art.dart';
 import 'skater_objects.dart' show cutoutMesh;
+import 'vault.dart';
 
 part 'battle_build.dart';
 part 'building_build.dart';
@@ -367,7 +368,12 @@ RoomModel buildRoomModel(
       RoomPart(
         'ceiling',
         // (Rough rock: hanging down in lumps, rough_build.dart.)
-        mesh: d.rough ? _roughCeiling(d, h, ceiling.metres) : cb.build(),
+        // (Vaulted: an arch along the room, rough_build.dart.)
+        mesh: d.rough
+            ? _roughCeiling(d, h, ceiling.metres)
+            : vaultRise(d).$2 > 0
+            ? _vaultedCeiling(d, h, ceiling.metres, vaultRise(d).$2)
+            : cb.build(),
         material: 'ceiling',
         visible: cutaway == null,
       ),
@@ -458,11 +464,50 @@ RoomModel buildRoomModel(
       'walls': (walls, walls.pixels()),
       'ceiling': (ceiling, ceiling.pixels()),
       ...groundTextures,
+      // (Ledges' own sides: [RoomDeck.finish].)
+      for (final k in d.decks)
+        if (k.finish case final f? when k.solid)
+          ledgeMaterial(f): (
+            roomFinish(f, FinishUse.walls),
+            roomFinish(f, FinishUse.walls).pixels(),
+          ),
     },
     lights,
     items: items,
   );
 }
+
+/// A ledge's lip: a box [x0]..[x1], [y0]..[y1], [z0]..[z1] in [m]'s
+/// finish (its four sides and top; it stands on the ledge).
+void _lipBox(
+  MeshBuilder m,
+  double x0,
+  double x1,
+  double y0,
+  double y1,
+  double z0,
+  double z1,
+  double metres,
+) {
+  int n(double a) => (a.abs() / 0.5).ceil();
+  final hh = y1 - y0;
+  _face(m, [x1, y0, z0], [x0 - x1, 0, 0], [0, hh, 0], n(x1 - x0), 1, metres);
+  _face(m, [x0, y0, z1], [x1 - x0, 0, 0], [0, hh, 0], n(x1 - x0), 1, metres);
+  _face(m, [x0, y0, z0], [0, 0, z1 - z0], [0, hh, 0], n(z1 - z0), 1, metres);
+  _face(m, [x1, y0, z1], [0, 0, z0 - z1], [0, hh, 0], n(z1 - z0), 1, metres);
+  _face(
+    m,
+    [x0, y1, z1],
+    [x1 - x0, 0, 0],
+    [0, 0, -(z1 - z0)],
+    n(x1 - x0),
+    n(z1 - z0),
+    metres,
+  );
+}
+
+/// The material (and picture) of a ledge's sides in finish [id].
+String ledgeMaterial(String id) => 'ledge:$id';
 
 /// Colours of a deck's slab, columns and parapet (its floor's colour
 /// darker, a concrete grey), its stairs' treads and risers.
@@ -523,7 +568,9 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
   // ledge: no underside; its sides go down to the floor in the walls'
   // finish.)
   final shell = MeshBuilder(), rock = MeshBuilder();
-  final wallMetres = roomFinish(d.walls, FinishUse.walls).metres;
+  // (A ledge with sides of its own finish: [RoomDeck.finish].)
+  final sides = roomFinish(k.finish ?? d.walls, FinishUse.walls);
+  final wallMetres = sides.metres;
   if (!k.solid) {
     _face(
       shell,
@@ -618,11 +665,10 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
     final (mx, mz) = d.cellCentre(cx, cz);
     kit.box(pc, y0, pc, deckShellColour, mx, y0 / 2, mz);
   }
-  const pt = RoomDeck.parapetThickness, ph = RoomDeck.parapet;
+  const pt = RoomDeck.parapetThickness;
+  final ph = k.parapetHeight;
   // (A solid ledge's parapet: a lip of its rock, a shade darker.)
-  final rail = k.solid
-      ? shade(roomFinish(d.walls, FinishUse.walls).colour, 0.82)
-      : deckRailColour;
+  final rail = k.solid ? shade(sides.colour, 0.82) : deckRailColour;
   for (final side in RoomWall.values) {
     final l = k.edgeLine(side) * c;
     for (final (a, b) in spans(
@@ -632,8 +678,45 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
       final ua = a * c - (side.alongX ? hw : hd);
       final ub = b * c - (side.alongX ? hw : hd);
       // (Rough rock: the lip in uneven stones, rough_build.dart.)
+      if (ph <= 0) continue;
       if (rough) {
-        _roughParapet(kit, side, ua, ub, l, hw, hd, h, rail);
+        _roughParapet(kit, side, ua, ub, l, hw, hd, h, rail, ph);
+        continue;
+      }
+      // (A solid ledge's lip: in its sides' own finish, with them,
+      // its ends stopping short of the lip across a corner.)
+      if (k.solid) {
+        final (a0, a1) = k.edgeSpan(side);
+        bool lipAt(RoomWall across, int cell) =>
+            k.edgeSpan(across).$1 <= cell &&
+            cell < k.edgeSpan(across).$2 &&
+            beyond(across, cell) &&
+            !stairSpan[across]!.contains(cell);
+        final lo = side.alongX
+            ? false
+            : a == a0 &&
+                  lipAt(
+                    RoomWall.back,
+                    side == RoomWall.left ? k.x : k.x + k.width - 1,
+                  );
+        final hi = side.alongX
+            ? false
+            : b == a1 &&
+                  lipAt(
+                    RoomWall.front,
+                    side == RoomWall.left ? k.x : k.x + k.width - 1,
+                  );
+        final pa = ua + (lo ? pt : 0), pb = ub - (hi ? pt : 0);
+        final e = l - (side.alongX ? hd : hw);
+        final (o0, o1) = switch (side) {
+          RoomWall.back || RoomWall.left => (e, e + pt),
+          RoomWall.front || RoomWall.right => (e - pt, e),
+        };
+        if (side.alongX) {
+          _lipBox(rock, pa, pb, h, h + ph, o0, o1, sideM);
+        } else {
+          _lipBox(rock, o0, o1, h, h + ph, pa, pb, sideM);
+        }
         continue;
       }
       final mid = (ua + ub) / 2, len = ub - ua;
@@ -677,7 +760,7 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
         mesh: d.rough && !d.outdoor
             ? _roughLedgeSides(rock.build(), d, k)
             : rock.build(),
-        material: 'walls',
+        material: k.finish == null ? 'walls' : ledgeMaterial(k.finish!),
       ),
     if (kit.parts.isNotEmpty)
       RoomPart(
@@ -708,7 +791,7 @@ Map<String, Object?> deckInfo(RoomDesign d, RoomDeck k) {
     ],
     'slab': RoomDeck.slab,
     if (k.solid) 'solid': true,
-    'parapet': RoomDeck.parapet,
+    'parapet': k.parapetHeight,
     'columns': [
       for (final (x, z) in deckColumnCells(d, k)) [x, z],
     ],
@@ -2788,9 +2871,12 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
       m.design.terrain != null &&
       (hasTerrain(m.design) || m.design.landforms.isNotEmpty);
   Node make(RoomPart p) {
-    final under =
-        (hilly || p.extras['liesOnTop'] == true) && p.layer < 0 && p.layer > -3;
-    final layer = under ? 0 : p.layer;
+    // (A covering laid on a deck or on a thing: drawn with what it lies
+    // on, in their exact sort, a hair nearer: [RoomPart.extras]
+    // `liesOnTop`.)
+    final onTop = p.extras['liesOnTop'] == true && p.layer < 0 && p.layer > -3;
+    final under = hilly && !onTop && p.layer < 0 && p.layer > -3;
+    final layer = under || onTop ? 0 : p.layer;
     final n = Node(
       name: p.name,
       mesh: p.mesh,
@@ -2804,7 +2890,7 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
       // (A look it does not show now: hidden, [RoomView.setLook].)
       visible: p.visible && p.extras['visible'] != false,
       layer: layer,
-      depthBias: under ? p.layer * 0.01 : 0,
+      depthBias: under ? p.layer * 0.01 : (onTop ? 0.01 : 0),
       // (The ground sorts by its triangles' middles, set back into it
       // (terrainSortBack); the exact sort's pairs would cost too much.)
       sortGroup: under ? 0 : roomSortGroupOf(layer),

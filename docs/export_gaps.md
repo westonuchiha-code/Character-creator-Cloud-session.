@@ -45,8 +45,7 @@ grass through it, was up to 22,000 pixels).
 **Still open:**
 - Every colourway in one export (unsure it is wanted).
 - Equip set: skirt and coat pieces still on plain skinning.
-- Two tests time out under load (pass alone).
-- Worn icons: two rings side-on, claw clip and headband thin, skater shorts knee bits.
+- Worn icons: chunky plastic rings side-on, claw clip and headband thin, skater shorts knee bits (the swirl ring is fixed: rings pick the view whose outline they fill most, each place counted once; tried for every accessory, it made the tie, tiara and some clips worse, so only rings).
 
 **Parked for the owner:** the Gentle (Classic) renderer gets smoothed edges
 under Impeller; both fixes cost more than the problem.

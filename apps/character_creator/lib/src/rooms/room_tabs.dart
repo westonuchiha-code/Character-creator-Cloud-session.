@@ -383,6 +383,14 @@ List<PageRow> _roomRows(RoomCtx ctx) {
         value: d.crumbled,
         onChanged: (v) => ctx.set(d.copyWith(crumbled: v)),
       ),
+      // (An arch along the room: a sewer's tunnel, a cellar, a crypt.)
+      if (!d.rough && !d.crumbled)
+        SwitchRow(
+          'Arched ceiling (a tunnel, a vault)',
+          id: 'vaulted',
+          value: d.vaulted,
+          onChanged: (v) => ctx.set(d.copyWith(vaulted: v)),
+        ),
     ],
     HeadingRow('Floor plan'),
     if (ctx.onShape case final shape?)
@@ -1083,6 +1091,39 @@ List<PageRow> _deckRows(RoomCtx ctx) {
         value: k.solid,
         onChanged: (v) => change(k.copyWith(solid: v)),
       ),
+      // (A solid ledge's own face and how high its lip stands: a sewer
+      // walkway's concrete edge and low kerb.)
+      if (k.solid) ...[
+        ChoiceRow('Ledge sides', [
+          Choice(
+            'Like the walls',
+            selected: k.finish == null,
+            swatch: roomFinish(d.walls, FinishUse.walls).colour,
+            pick: () => change(k.copyWith(finish: () => null)),
+          ),
+          for (final f in finishesFor(FinishUse.walls))
+            Choice(
+              f.label,
+              selected: f.id == k.finish,
+              swatch: f.colour,
+              pick: () => change(k.copyWith(finish: () => f.id)),
+              picture: () => FinishPicture(f),
+            ),
+        ], id: 'deckFinish:${k.id}'),
+        NumberRow(
+          'Lip',
+          id: 'deckLip:${k.id}',
+          value: k.parapetHeight,
+          min: 0,
+          max: RoomDeck.parapet,
+          steps: (RoomDeck.parapet * 20).round(),
+          format: _metres,
+          onChanged: (v) {
+            final lip = (v * 20).round() / 20;
+            change(k.copyWith(lip: () => lip >= RoomDeck.parapet ? null : lip));
+          },
+        ),
+      ],
       if (k.stairs.length < RoomDeck.maxStairs) ...[
         ActionRow(
           'Add stairs',

@@ -32,7 +32,8 @@ const _red = 0xFFD0343C, _yellow = 0xFFE8B830, _teal = 0xFF2E8C86;
 const _steel = 0xFF8C929C, _dark = 0xFF2A2C34, _rubber = 0xFF24242A;
 const _carton = 0xFFC49A62, _cartonDark = 0xFF9C7448, _wood = 0xFFB08050;
 const _lamp = 0xFF5CF07A, _lampRed = 0xFFFF5A5A;
-const _sewage = 0xFF2E3A26, _ripple = 0xFF45573A, _scum = 0xFF5C6844;
+// (Sewage: dark murky water, its wet edge darker; the channel's stone.)
+const _sewage = 0xFF383C30, _wetEdge = 0xFF22261E, _kerb = 0xFF7E7C72;
 
 void _nt(ShapeKit k, void Function(NtKit n) make) {
   final n = NtKit(k);
@@ -205,6 +206,7 @@ const _map = TexMap(1, 1);
 const _rust = 'dg_rust', _tread = 'dg_tread', _card = 'dg_cardboard';
 const _plywood = 'dg_wood', _chip = 'dg_chip', _paint = 'dg_paint';
 const _steelTex = 'dg_steel', _grime = 'dg_grime', _brass = 'ph_brass';
+const _water = 'dg_water';
 const _rubberTex = 'ph_rubber';
 
 final dungeonObjects = <RoomObjectType>[
@@ -535,40 +537,52 @@ final dungeonObjects = <RoomObjectType>[
   // Sewage: a spread of murky water lying on the floor, its edge
   // wandering, a few flecks of scum on it (a floor covering: set along a
   // channel, round a cistern's island).
-  RoomObjectType('dgSewage', 'Sewage water', 'Dungeon', 8, 4, 0.025, (k) {
+  RoomObjectType('dgSewage', 'Sewage water', 'Dungeon', 8, 4, 0.02, (k) {
     _nt(k, (n) {
-      const sides = 22, y = 0.014;
-      final rnd = math.Random(7);
-      final edge = <Vector3>[];
-      for (var i = 0; i < sides; i++) {
-        final t = i / sides * 2 * math.pi;
-        final f = 0.78 + 0.22 * rnd.nextDouble();
-        edge.add(Vector3(math.cos(t) * 1.95 * f, y, math.sin(t) * 0.95 * f));
-      }
+      // (A calm outline: a long oval swelling and narrowing gently.)
+      const sides = 20, y = 0.012;
+      final edge = <Vector3>[
+        for (var i = 0; i < sides; i++)
+          () {
+            final t = i / sides * 2 * math.pi;
+            final f =
+                0.9 + 0.06 * math.sin(2 * t + 0.7) + 0.04 * math.sin(3 * t);
+            return Vector3(math.cos(t) * 1.9 * f, y, math.sin(t) * 0.9 * f);
+          }(),
+      ];
       (double, double) uv(Vector3 p) => (p.x / 2, p.z / 2);
       final mid = Vector3(0, y, 0);
       for (var i = 0; i < sides; i++) {
         final a = edge[i], b = edge[(i + 1) % sides];
-        // (Its top, then a skirt down to the floor round its edge.)
+        // (Its still top, then a dark wet edge down to the floor.)
         n.tri(
           mid,
           b,
           a,
           _sewage,
-          tex: _grime,
+          tex: _water,
           ua: uv(mid),
           ub: uv(b),
           uc: uv(a),
         );
         final a0 = Vector3(a.x, 0, a.z), b0 = Vector3(b.x, 0, b.z);
-        n.tri(a0, a, b, _ripple);
-        n.tri(a0, b, b0, _ripple);
+        n.tri(a0, a, b, _wetEdge);
+        n.tri(a0, b, b0, _wetEdge);
       }
     });
-    for (final (x, z) in const [(-0.9, -0.1), (1.0, 0.2), (0.3, 0.45)]) {
-      k.box(0.16, 0.006, 0.12, _scum, x, 0.018, z, tex: _grime, map: _map);
-    }
   }, cover: true),
+  // A length of sewer channel: still sewage a hand deep between stone
+  // lips, a sill across each end (lengths laid end to end down a
+  // tunnel between its walkways; the sills are its little weirs).
+  RoomObjectType('dgChannel', 'Sewer channel', 'Dungeon', 8, 4, 0.2, (k) {
+    k.box(3.98, 0.1, 1.98, _sewage, 0, 0.05, 0, tex: _water, map: _map);
+    for (final z in const [-0.9, 0.9]) {
+      k.box(3.98, 0.2, 0.16, _kerb, 0, 0.1, z, tex: _grime, map: _map);
+    }
+    for (final x in const [-1.9, 1.9]) {
+      k.box(0.16, 0.2, 1.66, _kerb, x, 0.1, 0, tex: _grime, map: _map);
+    }
+  }),
   // ----------------------------------------------------------- factory
   // A press: a tread-plate base, a chipped teal body, the press head
   // over a hazard-yellow bed, a ram of bare steel, a box of lit buttons.

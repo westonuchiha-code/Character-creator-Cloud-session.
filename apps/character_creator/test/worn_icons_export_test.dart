@@ -7,6 +7,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:app_shell/app_shell.dart';
 import 'package:character_creator/src/game_pack/equip_set.dart';
@@ -152,6 +153,32 @@ void main() {
       expect(slots, containsAll([pieceTop, pieceBottoms, pieceFeet, 'head']));
       await _checkIcons(files, name);
     }, timeout: const Timeout(Duration(minutes: 10)));
+  }
+
+  // (A ring with a face, its swirl plate: seen face on, not edge on from
+  // the side of its finger, where it is a thin bar.)
+  for (final base in facetBaseDesigns) {
+    test('a ring\'s icon shows its face: ${base.body}', () async {
+      final d = base.copyWith(
+        accessories: {...base.accessories, PartSlot.hands: 'ring_swirl'},
+      );
+      final files = await addWornIcons(exportEquipSet(d).files, render);
+      final index = jsonDecode(utf8.decode(files[equipSetFile]!)) as Map;
+      final ring = (index['items']! as List).cast<Map>().firstWhere(
+        (i) => i['part'] == 'ring_swirl',
+      );
+      final png = files[(ring['icon']! as Map)['file']]!;
+      final codec = await ui.instantiateImageCodec(png);
+      final img = (await codec.getNextFrame()).image;
+      final px = (await img.toByteData())!;
+      final n = img.width * img.height;
+      img.dispose();
+      var shown = 0;
+      for (var i = 0; i < n; i++) {
+        if (px.getUint8(i * 4 + 3) > 0) shown++;
+      }
+      expect(shown / n, greaterThan(0.45), reason: '${base.body}: face on');
+    }, timeout: const Timeout(Duration(minutes: 5)));
   }
 
   test('a game pack\'s equip set carries the icons', () async {

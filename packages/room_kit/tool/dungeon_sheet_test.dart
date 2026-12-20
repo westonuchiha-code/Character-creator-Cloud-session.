@@ -67,11 +67,32 @@ Camera _camera(RoomDesign d, double yaw, double pitch, double aspect) {
   return c;
 }
 
-/// Standing in [d] by its front wall, looking across at the back wall
-/// and up a little: walls and ceiling all there.
+/// Where a person coming in stands: on the room's start mark or else
+/// its first exit (just inside a way through), at eye height on what is
+/// under it (the floor or a ledge), looking into the room, a little
+/// up. (No marks: by the front wall, looking at the back.)
 Camera _insideCamera(RoomDesign d) {
-  final c = Camera(yaw: 0, pitch: 0.15, fov: 70, near: 0.05);
-  c.position = Vector3(0.3, 1.5, d.depthM / 2 - 1.2);
+  final m =
+      d.marks.where((m) => m.kind == MarkKind.start).firstOrNull ??
+      d.marks.where((m) => m.kind == MarkKind.exit).firstOrNull;
+  if (m == null) {
+    final c = Camera(yaw: 0, pitch: 0.15, fov: 70, near: 0.05);
+    c.position = Vector3(0.3, 1.5, d.depthM / 2 - 1.2);
+    return c;
+  }
+  // (An exit faces out: in is the other way; a start faces in.)
+  final inward = m.kind == MarkKind.start ? m.facing : m.facing + 180;
+  final a = inward * math.pi / 180;
+  final cx = ((m.x + d.widthM / 2) / RoomDesign.cell).floor();
+  final cz = ((m.z + d.depthM / 2) / RoomDesign.cell).floor();
+  final floor = d.deckAt(cx, cz)?.height ?? 0;
+  final c = Camera(yaw: a + math.pi, pitch: 0.12, fov: 70, near: 0.05);
+  // (Stepped back toward the way in, its eye at 1.6 m.)
+  c.position = Vector3(
+    m.x - math.sin(a) * 0.4,
+    floor + 1.6,
+    m.z - math.cos(a) * 0.4,
+  );
   return c;
 }
 

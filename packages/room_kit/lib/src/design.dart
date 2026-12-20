@@ -746,6 +746,7 @@ class RoomDesign {
     this.waters = const [],
     this.rough = false,
     this.crumbled = false,
+    this.vaulted = false,
   });
 
   /// The Asset Locker kind, and the file format's version (5:
@@ -861,6 +862,13 @@ class RoomDesign {
   /// by whatever is set against them). Indoor rooms only (build.dart,
   /// rough_build.dart).
   final bool crumbled;
+
+  /// An arched (barrel-vaulted) ceiling along the room's length, rising
+  /// from its long walls to the full height in the middle (a sewer's
+  /// tunnel, a cellar, a crypt); as low at the sides as its decks and
+  /// doorways allow ([vaultRise], rough_build.dart). Indoor rooms only;
+  /// a rough or crumbled room keeps its own.
+  final bool vaulted;
 
   /// Metres across and deep.
   double get widthM => width * cell;
@@ -1020,6 +1028,7 @@ class RoomDesign {
     List<RoomWater>? waters,
     bool? rough,
     bool? crumbled,
+    bool? vaulted,
   }) => RoomDesign(
     name: name ?? this.name,
     width: width ?? this.width,
@@ -1047,6 +1056,7 @@ class RoomDesign {
     waters: waters ?? this.waters,
     rough: rough ?? this.rough,
     crumbled: crumbled ?? this.crumbled,
+    vaulted: vaulted ?? this.vaulted,
   );
 
   /// [o] in place of the object with its id.
@@ -1106,6 +1116,7 @@ class RoomDesign {
       'waters': [for (final w in waters) w.toJson()],
     if (rough && !outdoor) 'rough': true,
     if (crumbled && !outdoor) 'crumbled': true,
+    if (vaulted && !outdoor) 'vaulted': true,
   };
 
   /// Reads a room back (null: not a room).
@@ -1189,6 +1200,7 @@ class RoomDesign {
       ],
       rough: !outdoor && j['rough'] == true,
       crumbled: !outdoor && j['crumbled'] == true,
+      vaulted: !outdoor && j['vaulted'] == true,
     );
   }
 
@@ -1221,7 +1233,8 @@ class RoomDesign {
       _listEq(other.marks, marks) &&
       _listEq(other.waters, waters) &&
       other.rough == rough &&
-      other.crumbled == crumbled;
+      other.crumbled == crumbled &&
+      other.vaulted == vaulted;
 
   @override
   int get hashCode => Object.hash(
@@ -1254,6 +1267,7 @@ class RoomDesign {
       Object.hashAll(waters),
       rough,
       crumbled,
+      vaulted,
     ),
   );
 }
@@ -1425,11 +1439,25 @@ class RoomDeck {
     this.height = 2.4,
     this.stairs = const [],
     this.solid = false,
+    this.finish,
+    this.lip,
   });
   final String id;
   final int x, z, width, depth;
   final double height;
   final List<RoomStair> stairs;
+
+  /// A solid ledge's sides in a finish of their own (a sewer walkway's
+  /// concrete face along brick walls); null: the walls' finish.
+  final String? finish;
+
+  /// A solid ledge's lip, its height (metres, 0 to [parapet] in steps
+  /// of 0.05; 0: none): a sewer walkway's low kerb. Null: the full
+  /// [parapet].
+  final double? lip;
+
+  /// How high its parapet (or lip) stands over its top.
+  double get parapetHeight => solid && lip != null ? lip! : parapet;
 
   /// A solid ledge (a cave's rock shelf, a ruin's raised dais): filled
   /// down to the floor, its sides in the walls' finish, no columns and
@@ -1468,6 +1496,8 @@ class RoomDeck {
     double? height,
     List<RoomStair>? stairs,
     bool? solid,
+    String? Function()? finish,
+    double? Function()? lip,
   }) => RoomDeck(
     id: id ?? this.id,
     x: x ?? this.x,
@@ -1477,6 +1507,8 @@ class RoomDeck {
     height: height ?? this.height,
     stairs: stairs ?? this.stairs,
     solid: solid ?? this.solid,
+    finish: finish == null ? this.finish : finish(),
+    lip: lip == null ? this.lip : lip(),
   );
 
   RoomDeck withStair(RoomStair s) =>
@@ -1491,6 +1523,8 @@ class RoomDeck {
     'height': height,
     'stairs': [for (final s in stairs) s.toJson()],
     if (solid) 'solid': true,
+    if (solid && finish != null) 'finish': finish,
+    if (solid && lip != null) 'lip': lip,
   };
 
   static RoomDeck? fromJson(Object? j) {
@@ -1509,6 +1543,12 @@ class RoomDeck {
           for (final s in j['stairs'] as List) ?RoomStair.fromJson(s),
       ],
       solid: j['solid'] == true,
+      finish: j['solid'] == true && j['finish'] is String
+          ? j['finish'] as String
+          : null,
+      lip: j['solid'] == true && j['lip'] is num
+          ? (j['lip'] as num).toDouble()
+          : null,
     );
   }
 
@@ -1522,6 +1562,8 @@ class RoomDeck {
       other.depth == depth &&
       other.height == height &&
       other.solid == solid &&
+      other.finish == finish &&
+      other.lip == lip &&
       _listEq(other.stairs, stairs);
 
   @override
@@ -1534,6 +1576,8 @@ class RoomDeck {
     height,
     Object.hashAll(stairs),
     solid,
+    finish,
+    lip,
   );
 }
 

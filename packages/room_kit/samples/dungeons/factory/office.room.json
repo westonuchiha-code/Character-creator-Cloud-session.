@@ -36,6 +36,38 @@
       "flags": {}
     },
     {
+      "id": "apFiler1",
+      "type": "apFiler",
+      "x": 0,
+      "z": 7,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "desk1",
+      "type": "desk",
+      "x": 6,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
       "id": "item1",
       "type": "item-2x2-49",
       "x": 7,

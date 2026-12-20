@@ -306,16 +306,102 @@ const wornIconThin = 0.25;
   if (front.contains(slot)) return own;
   final mine = shownArea(root, iconTurn(yaw: own.yaw, pitch: own.pitch));
   if (slot != 'hands' && mine >= wornIconThin) return own;
+  // (Rings: which view shows it most by how much of the square round its
+  // outline it covers, each place counted once: a band seen from the
+  // side, front and back over each other, is no bigger than it looks;
+  // its face, seen face on, is. Other things as their area adds up.)
+  final measure = slot == 'hands' ? _coverShare : shownArea;
   var best = own;
-  var most = mine * wornIconBetterView;
+  var most =
+      measure(root, iconTurn(yaw: own.yaw, pitch: own.pitch)) *
+      wornIconBetterView;
   for (final o in wornIconOtherViews(slot)) {
-    final a = shownArea(root, iconTurn(yaw: o.yaw, pitch: o.pitch));
+    final a = measure(root, iconTurn(yaw: o.yaw, pitch: o.pitch));
     if (a > most) {
       most = a;
       best = o;
     }
   }
   return best;
+}
+
+/// How much of the square round its outline the triangles under [root],
+/// turned by [turn] and seen straight down -Z, cover (0-1; each place
+/// counted once, unlike [shownArea]).
+double _coverShare(Node root, Quaternion turn) {
+  final (area, side) = _cover(root, turn);
+  return side > 0 ? area / (side * side) : 0;
+}
+
+/// The area the triangles under [root] (turned by [turn], seen straight
+/// down -Z) cover, each place once, on a grid of [cells] a side over
+/// their outline; and that outline's longer side.
+(double, double) _cover(Node root, Quaternion turn, {int cells = 64}) {
+  final tris = <List<double>>[];
+  var x0 = double.infinity, x1 = -double.infinity;
+  var y0 = double.infinity, y1 = -double.infinity;
+  final spin = Matrix4.compose(Vector3.zero(), turn, Vector3.all(1));
+  root.visit(spin, (n, world) {
+    final m = n.mesh;
+    if (m == null) return;
+    final p = m.positions, idx = m.indices;
+    final xs = Float64List(p.length ~/ 3), ys = Float64List(p.length ~/ 3);
+    final v = Vector3.zero();
+    for (var i = 0; i < xs.length; i++) {
+      v.setValues(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]);
+      world.transform3(v);
+      xs[i] = v.x;
+      ys[i] = v.y;
+      x0 = math.min(x0, v.x);
+      x1 = math.max(x1, v.x);
+      y0 = math.min(y0, v.y);
+      y1 = math.max(y1, v.y);
+    }
+    for (var t = 0; t + 2 < idx.length; t += 3) {
+      final a = idx[t], b = idx[t + 1], c = idx[t + 2];
+      tris.add([xs[a], ys[a], xs[b], ys[b], xs[c], ys[c]]);
+    }
+  });
+  final side = math.max(x1 - x0, y1 - y0);
+  if (!(side > 0)) return (0.0, 0.0);
+  final cell = side / cells;
+  final grid = Uint8List(cells * cells);
+  for (final t in tris) {
+    final (ax, ay, bx, by, cx, cy) = (t[0], t[1], t[2], t[3], t[4], t[5]);
+    final d = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
+    if (d.abs() < 1e-18) continue;
+    final i0 = math.max(
+      0,
+      ((math.min(ax, math.min(bx, cx)) - x0) / cell).floor(),
+    );
+    final i1 = math.min(
+      cells - 1,
+      ((math.max(ax, math.max(bx, cx)) - x0) / cell).floor(),
+    );
+    final j0 = math.max(
+      0,
+      ((math.min(ay, math.min(by, cy)) - y0) / cell).floor(),
+    );
+    final j1 = math.min(
+      cells - 1,
+      ((math.max(ay, math.max(by, cy)) - y0) / cell).floor(),
+    );
+    for (var j = j0; j <= j1; j++) {
+      final y = y0 + (j + 0.5) * cell;
+      for (var i = i0; i <= i1; i++) {
+        final x = x0 + (i + 0.5) * cell;
+        // (the cell's middle inside the triangle, either way round)
+        final u = ((bx - x) * (cy - y) - (cx - x) * (by - y)) / d;
+        final v = ((cx - x) * (ay - y) - (ax - x) * (cy - y)) / d;
+        if (u >= 0 && v >= 0 && u + v <= 1) grid[j * cells + i] = 1;
+      }
+    }
+  }
+  var n = 0;
+  for (final g in grid) {
+    n += g;
+  }
+  return (n * cell * cell, side);
 }
 
 /// The area the triangles under [root], turned by [turn], cover seen

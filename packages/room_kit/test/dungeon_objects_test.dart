@@ -228,4 +228,95 @@ void main() {
     final s = latin1.decode(glb, allowInvalid: true);
     expect(s.contains('"rough":true'), isTrue);
   });
+
+  final sewer = dungeonOf('sewer');
+  RoomDesign room(RoomBuilding b, String key) =>
+      b.rooms.firstWhere((r) => r.key == key).design;
+
+  test('vaulted: saved, read back, arched, kept off outdoor places', () {
+    final d = room(sewer, 'tunnel');
+    expect(d.vaulted, isTrue);
+    expect(d.toJson()['vaulted'], isTrue);
+    expect(RoomDesign.fromJson(jsonDecode(jsonEncode(d.toJson()))), d);
+    expect(repairRoom(d), d);
+    expect(repairRoom(d.copyWith(outdoor: true)).vaulted, isFalse);
+    final (alongX, rise) = vaultRise(d);
+    expect(alongX, isTrue);
+    expect(rise, greaterThan(1.0));
+    // (The ceiling: from where it springs to the crown, and over every
+    // walkway the headroom kept.)
+    final ceiling = _all(buildRoomModel(d).root)
+        .firstWhere((p) => p.name == 'ceiling')
+        .mesh!;
+    var lo = double.infinity, hi = -double.infinity;
+    for (var i = 1; i < ceiling.positions.length; i += 3) {
+      lo = math.min(lo, ceiling.positions[i]);
+      hi = math.max(hi, ceiling.positions[i]);
+    }
+    expect(lo, closeTo(d.height - rise, 1e-3));
+    expect(hi, closeTo(d.height, 0.05));
+    for (final k in d.decks) {
+      expect(lo - k.height, greaterThanOrEqualTo(RoomDeck.headroom));
+    }
+    // (A wall thing on a long wall stays under the spring; on an end
+    // wall, the arch is not in its way.)
+    final low = RoomDesign(
+      name: 'v',
+      width: 16,
+      depth: 8,
+      height: 3.0,
+      vaulted: true,
+    );
+    final spring = low.height - vaultRise(low).$2;
+    expect(spring, closeTo(2.3, 1e-9));
+    for (final t in roomObjects) {
+      if (t.mount != RoomMount.wall) continue;
+      final flat = checkPlace(low.copyWith(vaulted: false), t.id, 6, 0, 0);
+      if (!flat.fits) continue;
+      expect(
+        checkPlace(low, t.id, 6, 0, 0).fits,
+        t.height <= spring + 1e-6,
+        reason: t.id,
+      );
+    }
+    // (The export: the arch's run, rise and spring.)
+    final s = latin1.decode(exportRoomGlb(d), allowInvalid: true);
+    expect(s.contains('"vaulted":true'), isTrue);
+    expect(s.contains('"vault":{"along":"x"'), isTrue);
+  });
+
+  test("a ledge's own finish and low lip: saved, exported, repaired", () {
+    final d = room(sewer, 'tunnel');
+    final k = d.decks.first;
+    expect(k.solid, isTrue);
+    expect(k.finish, 'dgRuinCourses');
+    expect(k.lip, 0.25);
+    expect(k.parapetHeight, 0.25);
+    expect(RoomDeck.fromJson(jsonDecode(jsonEncode(k.toJson()))), k);
+    // (Not solid, or a finish walls do not take: dropped.)
+    final built = repairRoom(
+      d.copyWith(
+        decks: [
+          k.copyWith(solid: false),
+          d.decks[1].copyWith(finish: () => 'nope'),
+        ],
+      ),
+    );
+    expect(built.decks[0].finish, isNull);
+    expect(built.decks[0].lip, isNull);
+    expect(built.decks[1].finish, isNull);
+    final m = buildRoomModel(d);
+    expect(m.textures.containsKey(ledgeMaterial('dgRuinCourses')), isTrue);
+    final rock = _all(m.root).firstWhere((p) => p.name == 'deck_walkway_rock');
+    expect(rock.material, ledgeMaterial('dgRuinCourses'));
+    // (Its lip: in the rock's mesh, 0.25 m over the top.)
+    var top = 0.0;
+    for (var i = 1; i < rock.mesh!.positions.length; i += 3) {
+      top = math.max(top, rock.mesh!.positions[i]);
+    }
+    expect(top, closeTo(k.height + 0.25, 1e-3));
+    final s = latin1.decode(exportRoomGlb(d), allowInvalid: true);
+    expect(s.contains('"ledge:dgRuinCourses"'), isTrue);
+    expect(s.contains('"lip":0.25'), isTrue);
+  });
 }

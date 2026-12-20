@@ -24,39 +24,47 @@
   ],
   "objects": [
     {
-      "id": "item1",
-      "type": "item-2x1-51",
-      "x": 6,
+      "id": "dgPallet1",
+      "type": "dgPallet",
+      "x": 4,
       "z": 1,
       "turn": 0,
       "on": null,
       "tags": [],
-      "flags": {},
-      "item": {
-        "kind": "item",
-        "version": 1,
-        "name": "Hot Pink Footlocker",
-        "family": "chest",
-        "parts": {
-          "chestType": "trunk",
-          "chestLid": "flat",
-          "chestBody": "steel",
-          "chestTrim": "corners",
-          "chestMetal": "iron",
-          "chestLock": "padlock",
-          "chestState": "closed",
-          "chestLoot": "empty"
-        },
-        "colors": {
-          "chestWood": 4294917797,
-          "chestMetalColour": 4280690219,
-          "chestLining": 4279882736
-        },
-        "sliders": {}
-      }
+      "flags": {}
     },
     {
-      "id": "item2",
+      "id": "dgPallet2",
+      "type": "dgPallet",
+      "x": 4,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPallet3",
+      "type": "dgPallet",
+      "x": 7,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPallet4",
+      "type": "dgPallet",
+      "x": 7,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "item1",
       "type": "item-1x2-119",
       "x": 10,
       "z": 1,
@@ -86,20 +94,132 @@
       }
     },
     {
-      "id": "dgPallet1",
-      "type": "dgPallet",
-      "x": 9,
+      "id": "item2",
+      "type": "item-1x2-119",
+      "x": 10,
+      "z": 3,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "item": {
+        "kind": "item",
+        "version": 1,
+        "name": "Putty Drum",
+        "family": "chest",
+        "parts": {
+          "chestType": "barrel",
+          "chestBody": "steel",
+          "chestTrim": "bands",
+          "chestMetal": "polished",
+          "chestState": "open",
+          "chestLoot": "gems"
+        },
+        "colors": {
+          "chestWood": 4293519069,
+          "chestMetalColour": 4282219481,
+          "chestLining": 4294937119
+        },
+        "sliders": {}
+      }
+    },
+    {
+      "id": "item3",
+      "type": "item-1x1-74",
+      "x": 10,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "item": {
+        "kind": "item",
+        "version": 1,
+        "name": "Oak Barrel",
+        "family": "chest",
+        "parts": {
+          "chestType": "barrel",
+          "chestBody": "wood",
+          "chestTrim": "bands",
+          "chestMetal": "iron",
+          "chestState": "closed",
+          "chestLoot": "gold"
+        },
+        "colors": {
+          "chestWood": 4286205485,
+          "chestMetalColour": 4292125215,
+          "chestLining": 4286193459
+        },
+        "sliders": {}
+      }
+    },
+    {
+      "id": "item4",
+      "type": "item-2x2-49",
+      "x": 10,
       "z": 7,
       "turn": 0,
       "on": null,
       "tags": [],
-      "flags": {}
+      "flags": {},
+      "item": {
+        "kind": "item",
+        "version": 1,
+        "name": "Supply Crate",
+        "family": "chest",
+        "parts": {
+          "chestType": "crate",
+          "chestBody": "painted",
+          "chestTrim": "corners",
+          "chestMetal": "rusty",
+          "chestLock": "padlock",
+          "chestState": "closed",
+          "chestLoot": "gold"
+        },
+        "colors": {
+          "chestWood": 4292125215,
+          "chestMetalColour": 4290269994,
+          "chestLining": 4281219694
+        },
+        "sliders": {}
+      }
+    },
+    {
+      "id": "item5",
+      "type": "item-2x2-49",
+      "x": 1,
+      "z": 8,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "item": {
+        "kind": "item",
+        "version": 1,
+        "name": "Supply Crate",
+        "family": "chest",
+        "parts": {
+          "chestType": "crate",
+          "chestBody": "painted",
+          "chestTrim": "corners",
+          "chestMetal": "rusty",
+          "chestLock": "padlock",
+          "chestState": "closed",
+          "chestLoot": "gold"
+        },
+        "colors": {
+          "chestWood": 4292125215,
+          "chestMetalColour": 4290269994,
+          "chestLining": 4281219694
+        },
+        "sliders": {}
+      }
     },
     {
       "id": "crate1",
       "type": "crate",
-      "x": 6,
-      "z": 8,
+      "x": 4,
+      "z": 4,
       "turn": 0,
       "on": null,
       "tags": [

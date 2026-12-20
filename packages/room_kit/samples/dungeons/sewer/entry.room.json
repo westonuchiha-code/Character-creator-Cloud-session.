@@ -5,9 +5,9 @@
   "width": 12,
   "depth": 12,
   "cell": 0.5,
-  "height": 3.2,
+  "height": 3.4,
   "floor": "dgSewerGrime",
-  "walls": "dgSewerTile",
+  "walls": "dgSewerTileGrimy",
   "ceiling": "dgSewerGrime",
   "openings": [
     {
@@ -32,22 +32,9 @@
   ],
   "objects": [
     {
-      "id": "grLockers1",
-      "type": "grLockers",
-      "x": 1,
-      "z": 0,
-      "turn": 0,
-      "on": null,
-      "tags": [
-        "storage"
-      ],
-      "state": "closed",
-      "flags": {}
-    },
-    {
       "id": "dgPipes1",
       "type": "dgPipes",
-      "x": 5,
+      "x": 1,
       "z": 0,
       "turn": 0,
       "on": null,
@@ -57,7 +44,7 @@
     {
       "id": "dgValve1",
       "type": "dgValve",
-      "x": 10,
+      "x": 6,
       "z": 0,
       "turn": 0,
       "on": null,
@@ -65,45 +52,44 @@
       "flags": {}
     },
     {
-      "id": "crate1",
-      "type": "crate",
-      "x": 9,
-      "z": 10,
-      "turn": 0,
+      "id": "dgValve2",
+      "type": "dgValve",
+      "x": 0,
+      "z": 8,
+      "turn": 1,
       "on": null,
-      "tags": [
-        "surface",
-        "container"
-      ],
-      "state": "closed",
-      "flags": {
-        "open": false
-      }
+      "tags": [],
+      "flags": {}
     },
     {
       "id": "dgGrate1",
       "type": "dgGrate",
       "x": 5,
-      "z": 6,
+      "z": 5,
       "turn": 0,
       "on": null,
       "tags": [],
       "flags": {}
     },
     {
-      "id": "skPendant1",
-      "type": "skPendant",
-      "x": 6,
-      "z": 6,
+      "id": "dgRubble1",
+      "type": "dgRubble",
+      "x": 1,
+      "z": 9,
       "turn": 0,
       "on": null,
-      "tags": [
-        "light"
-      ],
-      "state": "on",
-      "flags": {
-        "on": true
-      }
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgSewage1",
+      "type": "dgSewage",
+      "x": 4,
+      "z": 8,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
     }
   ],
   "marks": [
@@ -115,8 +101,8 @@
     },
     {
       "kind": "npc",
-      "x": -1.25,
-      "z": 0.25,
+      "x": 1.25,
+      "z": -1.25,
       "facing": 90
     },
     {
@@ -132,5 +118,6 @@
       "facing": 90,
       "to": "Old Drain: Main Tunnel"
     }
-  ]
+  ],
+  "vaulted": true
 }
