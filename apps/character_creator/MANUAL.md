@@ -1137,6 +1137,22 @@ big one up to 32.
     Sauce. Colourways: the pan and the lid's glass tint together.
   - **Menu, open**: two pages of food photos (no words or prices). Its
     Look swaps to two more pages.
+- **Town interiors** (group **Shop**), for shops, markets and corner
+  stores. Plain models whose only option is the colourway (four each, one
+  calm); the stock, glass and screens keep their colours.
+  - **Shop shelving (gondola)**: double-sided, 1.4 m long and 1.7 m tall,
+    four levels a side stocked with boxes and packets, price strips with
+    yellow tags. Colourways: the shelving, the strips and the tags.
+  - **Drinks cooler**: a 1 m glass-door cooler with a lit back, gallon
+    jugs and cartons on five shelves. It has a light: switch it on or off
+    (Logic). Colourways: the cabinet, the door frame, the price strips.
+  - **Checkout counter**: a 1.9 m counter with a belt, the register's
+    screen on a post (lit; it switches), a keypad and a cash drawer on the
+    cashier's side (the back). Things can stand on its top. Colourways:
+    the body, the top, the rails, the register.
+  - **Magazine rack**: a white wire rack of six leaning tiers, four
+    magazines each (covers in colour blocks, no lettering). Colourways:
+    the wire.
 - A note shows how many objects are in the room against the limit: 60 for a
   room up to 12 m square, more for bigger spaces (up to 200).
 

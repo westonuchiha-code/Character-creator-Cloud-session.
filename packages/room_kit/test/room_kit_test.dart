@@ -323,6 +323,7 @@ void main() {
             vintageObjects.length -
             homeObjects.length -
             officeObjects.length -
+            townObjects.length -
             decalObjects.length -
             logicObjects.length -
             rideObjects.length -

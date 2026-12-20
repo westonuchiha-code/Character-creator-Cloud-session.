@@ -29,6 +29,7 @@ import 'cleartech_objects.dart';
 import 'vintage_objects.dart';
 import 'home_objects.dart';
 import 'office_objects.dart';
+import 'town_objects.dart';
 import 'decal_objects.dart';
 import 'design.dart' show PlacedObject;
 import 'garage_objects.dart';
@@ -1119,6 +1120,8 @@ final roomObjects = <RoomObjectType>[
   ...vintageObjects,
   ...homeObjects,
   ...officeObjects,
+  // Town interiors: the shop's, the mall's and the arcade's.
+  ...townObjects,
   // Triggers and things to read (the room logic's).
   ...logicObjects,
   // Decals (the kitchen / garage pack's, drawn by us).

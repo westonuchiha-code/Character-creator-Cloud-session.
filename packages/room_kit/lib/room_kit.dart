@@ -33,6 +33,7 @@ export 'src/cleartech_objects.dart';
 export 'src/vintage_objects.dart';
 export 'src/home_objects.dart';
 export 'src/office_objects.dart';
+export 'src/town_objects.dart';
 export 'src/build.dart';
 export 'src/catalogue.dart';
 export 'src/colourways.dart';

@@ -37,6 +37,7 @@ import 'cleartech_objects.dart' show cleartechColourways, cleartechSlots;
 import 'vintage_objects.dart' show vintageColourways, vintageSlots;
 import 'home_objects.dart' show homeColourways, homeSlots;
 import 'office_objects.dart' show officeColourways, officeSlots;
+import 'town_objects.dart' show townColourways, townSlots;
 import 'nature_objects.dart' show natureColourways, natureSlots;
 import 'catalogue.dart';
 import 'photo_tiles.dart';
@@ -430,6 +431,7 @@ List<ColourSlot> colourSlotsOf(RoomObjectType t) => _slots[t.id] ??= () {
   if (vintageSlots[t.id] case final own?) return own;
   if (homeSlots[t.id] case final own?) return own;
   if (officeSlots[t.id] case final own?) return own;
+  if (townSlots[t.id] case final own?) return own;
   if (natureSlots[t.id] case final own?) return own;
   final area = <int, double>{};
   for (final p in t.shape().parts) {
@@ -553,6 +555,9 @@ List<RoomColourway> colourwaysOf(RoomObjectType t) => _ways[t.id] ??= () {
     return [originalColourway, ...own];
   }
   if (officeColourways[t.id] case final own?) {
+    return [originalColourway, ...own];
+  }
+  if (townColourways[t.id] case final own?) {
     return [originalColourway, ...own];
   }
   if (natureColourways[t.id] case final own?) {
