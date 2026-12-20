@@ -140,6 +140,7 @@ mistake I can make. It must not happen again.
   rules written so broadly they blocked the work the owner wants.
 
 ### How I work now
+- **Look before saying "impossible" (owner, 2026-12-20: "don't f****** tell me something's impossible before you look"):** before telling the owner something can't be done, I check the real docs (read_documentation, the claude-code-guide agent) and only report what they say. Never turn on `denyInsteadOfPrompting` again: it blocked the push and its own undo. For unattended nights the owner picks Auto mode (phone: + → Permission, or More → Permission).
 - **Questions (owner, 2026-12-19):** questions get lost among pictures and agent updates. Every question to the owner goes through the AskUserQuestion tool (it shows as a clear prompt), one at a time, never buried at the end of a status message. The picture it is about is sent right before it (again, even if sent earlier). Send the owner less: only finished pieces that need their eyes, not every agent step; routine progress stays in PLAN.md unless asked.
 - **Status updates (owner, 2026-12-19):** "keep me updated with all the progress you don't have to update me with the things that are already done when I ask for updates either you can just tell me where we're at and what we still need to do." So: keep the owner posted as things progress; when asked for an update, say only where we are now and what is still to do, never a recap of finished work.
 - **New jobs:** I start a new job only when the owner has asked for it. When I
