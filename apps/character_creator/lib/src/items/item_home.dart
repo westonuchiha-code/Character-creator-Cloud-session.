@@ -360,6 +360,7 @@ class ItemHomeState extends State<ItemHome> with CreatorInput<ItemHome> {
       'spikeball' => Icons.brightness_7,
       'orb' => Icons.blur_circular,
       'mushroom' => Icons.forest,
+      'desk' => Icons.desk,
       _ => Icons.local_drink,
     };
     Widget art(GameItemDesign r) =>

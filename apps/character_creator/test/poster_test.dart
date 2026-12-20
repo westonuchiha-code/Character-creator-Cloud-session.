@@ -92,7 +92,7 @@ void main() {
       layout: PosterLayout.adStudio,
       lettering: 'comic',
       spell: 'fire',
-      products: [WeaponDesign('rayGun', 'candy'), WeaponDesign('pebble')],
+      products: [WeaponDesign('twinSlot', 'candy'), WeaponDesign('pebble')],
       cast: [PosterCast(PosterCast.nobody, 'standVape')],
     );
     final e = PosterDesign.fromJson(d.toJson());

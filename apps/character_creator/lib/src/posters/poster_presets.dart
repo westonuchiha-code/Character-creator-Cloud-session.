@@ -17,7 +17,7 @@ WeaponDesign adWand(String type, String colourway, {int? glass, int? decal}) =>
 
 /// The vape ads, by id.
 final vapeAds = <String, PosterDesign>{
-  // A loud ray-gun wand on a candy splash: the Y2K soda-can ad.
+  // A loud twin-slot wand on a candy splash: the Y2K soda-can ad.
   'zappo': PosterDesign(
     layout: PosterLayout.adSplash,
     theme: 'pink',
@@ -32,7 +32,7 @@ final vapeAds = <String, PosterDesign>{
       'Rocket Pop',
       'Cartridges sold separately. Adults 18+ only.',
     ],
-    products: [adWand('rayGun', 'candy')],
+    products: [adWand('twinSlot', 'candy')],
     cast: const [],
   ),
   // Late-night luxury: a gold pen, black and gold, someone blowing a
@@ -172,7 +172,7 @@ final magicAds = <String, PosterDesign>{
       'Exhale the bolt',
       'Thunder cartridge included. Keep away from metal roofs.',
     ],
-    products: [adWand('rayGun', 'candy', glass: 5)],
+    products: [adWand('clearBox', 'candy', glass: 5)],
     cast: const [PosterCast('Volt', 'drawVape')],
   ),
   // Dark magic, gothic letters.

@@ -1,5 +1,5 @@
 // The vape draws up close: how each wand is held to the mouth (hand_place.dart's
-// _mic) on every base, at the draw, front and side, framed from the
+// _vape) on every base, at the draw, front and side, framed from the
 // shoulders to the top of the head (the whole arm, the hand, the wrist and
 // the face), a row a base and a pair of columns a wand.
 //
@@ -31,7 +31,7 @@ const _wandList = String.fromEnvironment(
   'WANDS',
   defaultValue:
       'steelPen,carbonStick,whiteStick,pebble,clearBox,goldPill,pastelPod,'
-      'skullBox,twinSlot,fadeTower,bobaCup,axeWand,rayGun',
+      'skullBox,twinSlot,fadeTower,bobaCup,axeWand',
 );
 const _move = String.fromEnvironment('MOVE', defaultValue: 'vapePuffRock');
 const _bases = String.fromEnvironment('BASES');

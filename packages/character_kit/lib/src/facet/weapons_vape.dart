@@ -2,14 +2,19 @@ part of 'weapons.dart';
 
 // Vape wands: the magic weapon of a Y2K console RPG. A wand is a body (the
 // battery: a slim pen, a square stick, a box mod, a pebble, a twin-slot box,
-// a ray gun with a pistol grip, a cup with a straw, a banana, an electric
+// a cup with a straw, a banana, an electric
 // guitar, a box mod on its side, a flip-top box...), one to three glass
 // cartridges (their
 // count is the wand's slots, which a game can use like materia slots), a
 // mouthpiece on each cartridge on top, buttons, a charging port, a screen
 // and small details (screws, a light strip). Held in the right fist like a
 // sword: the body runs along +z through the fist (its middle at the
-// origin), a ray gun's grip does and its barrel points along +y.
+// origin).
+//
+// The ray gun (a pistol grip, its barrel along +y) is not a wand (the
+// owner, 2026-12-20: not a usable item): no design, part or saved file
+// makes one. It is built only as a desk toy for the Item Creator
+// ([buildDeskRayGun]).
 //
 // The painted face is shared: its top half is the body's pattern (carbon
 // fibre, marble...), its lower left quarter the picture on the glass, its
@@ -147,12 +152,6 @@ const _vapeDesigns = <WeaponType>[
     _vapePearl,
     _vapeCandy,
   ], vape: true),
-  WeaponType('rayGun', 'Ray gun', WeaponCarry.rightHand, [
-    _vapePearl,
-    _vapeCandy,
-    _vapeGunmetal,
-    _vapeSteel,
-  ], vape: true),
   WeaponType('pebble', 'Pebble', WeaponCarry.rightHand, [
     _vapeCandy,
     _vapeOcean,
@@ -289,13 +288,6 @@ const _vapeBodies = <WeaponPart>[
     'Twin-slot box',
     WeaponSlot.body,
     'twinBox',
-    options: _vBodyOpts,
-  ),
-  WeaponPart(
-    'rayGun',
-    'Ray gun',
-    WeaponSlot.body,
-    'rayGun',
     options: _vBodyOpts,
   ),
   WeaponPart(
@@ -814,6 +806,66 @@ int _vapeOwn(WeaponPart p) => switch (p.slot) {
   _ => _wrap,
 };
 
+// ---- the ray gun: a desk toy, not a wand
+
+const _rayGunType = WeaponType('rayGun', 'Ray gun', WeaponCarry.rightHand, [
+  _vapePearl,
+  _vapeCandy,
+  _vapeGunmetal,
+  _vapeSteel,
+], vape: true);
+
+const _rayGunBody = WeaponPart(
+  'rayGun',
+  'Ray gun',
+  WeaponSlot.body,
+  'rayGun',
+  options: _vBodyOpts,
+);
+
+const _rayGunParts = {
+  'body': 'rayGun',
+  'cart': 'tube',
+  'tip': 'round',
+  'buttons': 'circle',
+  'port': 'micro',
+  'screen': 'small',
+  'trim': 'screws',
+};
+
+const _rayGunOptions = {
+  'body.finish': 4.0,
+  'cart.length': 1.3,
+  'buttons.count': 3.0,
+  'cart.glass': 8.0,
+};
+
+/// The ray gun desk toy's colourways (the Item Creator's; the first is
+/// the default).
+const deskRayGunColourways = <WeaponColors>[
+  _vapePearl,
+  _vapeCandy,
+  _vapeGunmetal,
+  _vapeSteel,
+];
+
+/// The ray gun as it was made, in [colourway] (an id of
+/// [deskRayGunColourways]; unknown: the first), as the wands are built
+/// (the fist's frame: the grip along z, the barrel along +y): a desk toy
+/// for the Item Creator. It is no weapon: [weaponType] and
+/// [WeaponDesign.fromJson] know no ray gun, and no wand takes its body.
+WeaponModel buildDeskRayGun([String colourway = '']) => _buildModel(
+  _rayGunType,
+  WeaponDesign('rayGun', colourway, '', _rayGunParts, _rayGunOptions),
+);
+
+/// The ray gun's own body, for the desk toy only ([buildDeskRayGun]):
+/// no other design finds it.
+WeaponPart? _deskPart(String type, WeaponSlot slot, String? id) =>
+    type == _rayGunType.id && slot == WeaponSlot.body && id == _rayGunBody.id
+    ? _rayGunBody
+    : null;
+
 const _vapePresets = <String, _Preset>{
   'steelPen': _Preset({
     'body': 'pen',
@@ -854,18 +906,6 @@ const _vapePresets = <String, _Preset>{
       'buttons.count': 2,
       'cart.glass': 4,
     },
-  ),
-  'rayGun': _Preset(
-    {
-      'body': 'rayGun',
-      'cart': 'tube',
-      'tip': 'round',
-      'buttons': 'circle',
-      'port': 'micro',
-      'screen': 'small',
-      'trim': 'screws',
-    },
-    {'body.finish': 4, 'cart.length': 1.3, 'buttons.count': 3, 'cart.glass': 8},
   ),
   'pebble': _Preset(
     {
@@ -3355,7 +3395,16 @@ _VBody _vapeRayGun(_Builder b, _Opts o, int count, bool pattern, bool clear) {
       (h1 - h0) / 2 * 0.75,
     ),
     side: sideP,
-    bottom: _Panel(Vector3(0, rake(g0), g0), -ez, ey, ex, gy * 0.5, gx * 0.5),
+    // (Half a millimetre below the grip's end: the port's plate stands
+    // clear of it, no face flush on the grip's (docs/MODEL_RULES.md).)
+    bottom: _Panel(
+      Vector3(0, rake(g0), g0 - 0.0005),
+      -ez,
+      ey,
+      ex,
+      gy * 0.5,
+      gx * 0.5,
+    ),
     round: false,
   );
 }

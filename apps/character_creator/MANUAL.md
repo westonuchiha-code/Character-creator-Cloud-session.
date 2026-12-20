@@ -60,7 +60,7 @@ All creators are inside the one app. Open them from the Start menu.
 | Ride Creator | Skateboards | `ride` | `.glb` |
 | Vehicle Creator | Karts, cars, monster trucks and boats (toy-like, mix and match) | `vehicle` | `.glb` + `.vehicle.json` |
 | Car Creator | Detailed road cars (nine bodies) with tuning parts | `car` | `.glb` |
-| Item Creator | Potions and drinks, keys, coins, gems, books, boxes, spiky balls, orbs, mushrooms | `item` | `.glb` + `.item.json`, inventory icon |
+| Item Creator | Potions and drinks, keys, coins, gems, books, boxes, spiky balls, orbs, mushrooms, desk toys | `item` | `.glb` + `.item.json`, inventory icon |
 | Room Creator | Rooms, yards, big spaces and sculpted outdoor land, with furniture, logic and battle settings | `room` | `.glb` (+ the room design) |
 | Monster Creator | Monsters on their own skeleton (spider, bat, rat) | `monster` | `.glb` with moves |
 | Effects | Battle and magic effects, smoke, status loops, emote bubbles | (pictures; voxels: models) | `.png` sheet + `.vfx.json`; voxels `.voxel.glb` + `.vox` |
@@ -644,6 +644,11 @@ Then one category per part:
   Tall shapes hang point down on the arm.
 - **Vape wand:** Body (the battery), Cartridge, Mouthpiece, Buttons, Port,
   Screen, Details.
+  - There is no ray gun wand any more: it is a desk toy in the Item
+    Creator (section 10), for show only. A character or wand saved with
+    one still loads: a character saved holding the ray gun comes back
+    with an empty hand, and a wand saved with the ray gun body comes back
+    with its own design's body.
   - Bodies include four throwaways from the shop shelves: **Rounded pill
     all-in-one** (a flattened capsule with a metal cap and an oil window),
     **Tall square all-in-one** (a battery under a clear oil tank, the
@@ -831,7 +836,7 @@ also star in posters.
 Makes small game items that a game needs many versions of.
 
 Pick the **Family** on the first page. Ready now: **Potions & drinks, Keys,
-Coins, Gems, Books, Boxes, Spiky balls, Orbs, Mushrooms.** Coming later
+Coins, Gems, Books, Boxes, Spiky balls, Orbs, Mushrooms, Desk toys.** Coming later
 (shown as a note): Chests, Accessories, Food, Bags.
 
 Each family has its own categories:
@@ -864,6 +869,11 @@ Each family has its own categories:
   spines, jelly, earthstar, fingers), Shape, Cap (pattern, drips and eyes),
   Underside (gills, pores, ridges, teeth or smooth; a net veil), Stem (stem and ring), Colour
   (colourway, glow), How many (a group).
+- **Desk toys:** Type (the kind: the **Ray gun vape**, lying on its side,
+  for a desk or a shelf), Colour (its colourway: Y2K pearl, Candy,
+  Gunmetal, Steel). A desk toy is for show, not for use: it is not a
+  weapon or a vape wand, and its game data says so (`use` decor,
+  `usable` false, `colourway`, `restsOn` side, `lengthMm`).
 
 **Read and write (books):** opens the book on two facing pages. The d-pad
 moves between pages; LB/RB turn a whole spread; A writes on the page; Y adds

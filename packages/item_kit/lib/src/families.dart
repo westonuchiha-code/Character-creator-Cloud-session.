@@ -347,6 +347,7 @@ const followMain = <String, List<String>>{
   'spikeball': spikeFollowMain,
   'orb': orbFollowMain,
   'mushroom': mushFollowMain,
+  'desk': deskFollowMain,
   'potion': ['cap', 'material'],
 };
 

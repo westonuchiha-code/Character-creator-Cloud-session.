@@ -319,7 +319,7 @@ void main() {
       'large vape wand',
       (CharacterDesign d) => d.withWeapon(
         WeaponCarry.rightHand,
-        const WeaponDesign('rayGun', '', '', {}, {
+        const WeaponDesign('axeWand', '', '', {}, {
           'body.size': 2.2,
           'body.length': 1.4,
         }),

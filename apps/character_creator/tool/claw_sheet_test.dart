@@ -9,7 +9,7 @@
 //   OUT=path.png          where the sheet goes (default claw.png)
 //   CAST=Juno,Kei,Bo      base characters (the default)
 //   HANDS=R,L             which hands (the default: both)
-//   VAPES=steelPen,rayGun,twinSlot   the wands in the claw (the default)
+//   VAPES=steelPen,axeWand,twinSlot   the wands in the claw (the default)
 //   LOOK=ps1              FacetLook name
 //   CELL=300              a picture's size on the sheet (drawn at twice it)
 import 'dart:io';
@@ -28,7 +28,7 @@ const _cast = String.fromEnvironment('CAST', defaultValue: 'Juno,Kei,Bo');
 const _hands = String.fromEnvironment('HANDS', defaultValue: 'R,L');
 const _vapes = String.fromEnvironment(
   'VAPES',
-  defaultValue: 'steelPen,rayGun,twinSlot',
+  defaultValue: 'steelPen,axeWand,twinSlot',
 );
 const _look = String.fromEnvironment('LOOK', defaultValue: 'ps1');
 const _cell = int.fromEnvironment('CELL', defaultValue: 300);

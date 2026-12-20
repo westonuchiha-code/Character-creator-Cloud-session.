@@ -213,17 +213,6 @@ _heldWand(Node hand, {bool fromGrip = false}) {
   return found;
 }
 
-/// Whether the wand in [hand] lies along the hand, its mouthpiece
-/// pointing back toward the wrist (a ray gun, as it is made): such a wand
-/// is brought to the lips as it always was ([_mic]'s way), not by
-/// [_vape], which holds a wand whose mouthpiece comes out of the top of
-/// the fist.
-bool _lyingWand(Node? hand) {
-  if (hand == null) return false;
-  final held = _heldWand(hand, fromGrip: true);
-  return held != null && held.axis.y > 0.7;
-}
-
 /// The mouth of the figure under [root]: the point on its lips a vape
 /// wand's mouthpiece is put to (the right arm's draws, [placeHands]), in
 /// its `head` joint's own frame (metres, the figure's own size), read off
@@ -636,8 +625,6 @@ void placeHands(
 
     if (_drinkMoves.containsKey(id)) {
       _drink(root, joints, clip, count, toRest, weight);
-    } else if (_lyingWand(joints['handR'])) {
-      _mic(root, joints, clip, count, toRest, wand: true, weight: weight);
     } else {
       _vape(root, joints, clip, count, toRest, weight);
     }

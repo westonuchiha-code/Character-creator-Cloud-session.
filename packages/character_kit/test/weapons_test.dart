@@ -166,6 +166,44 @@ void main() {
     );
   });
 
+  test('the ray gun is no weapon: old saves load, a desk toy remains', () {
+    // (The owner, 2026-12-20: not a usable item.)
+    expect(weaponType('rayGun'), isNull);
+    expect(weaponTypes.map((t) => t.id), isNot(contains('rayGun')));
+    expect(weaponPart(WeaponSlot.body, 'rayGun'), isNull);
+    expect(WeaponDesign.fromJson({'kind': 'weapon', 'type': 'rayGun'}), isNull);
+    // A character saved holding one loads with an empty hand.
+    final plain = facetBaseDesigns.first;
+    final j = plain.toJson()
+      ..['weapons'] = {
+        'right': {'kind': 'weapon', 'type': 'rayGun', 'colourway': 'candy'},
+        'left': const WeaponDesign('roundShield', 'plum').toJson(),
+      };
+    final back = CharacterDesign.fromJson(jsonDecode(jsonEncode(j)));
+    expect(back.rightHand, isNull);
+    expect(back.leftArm, const WeaponDesign('roundShield', 'plum'));
+    // A wand saved with its body builds with its own body.
+    final pen = WeaponDesign.fromJson({
+      'kind': 'weapon',
+      'type': 'steelPen',
+      'parts': {'body': 'rayGun'},
+    })!;
+    expect(pen.partAt(WeaponSlot.body)!.id, 'pen');
+    expect(pen.normalized.parts, isEmpty);
+    expect(
+      buildWeaponModel(pen)!.triangleCount,
+      buildWeaponModel(const WeaponDesign('steelPen'))!.triangleCount,
+    );
+    // The desk toy (item_kit) is the ray gun as it was made.
+    for (final c in deskRayGunColourways) {
+      final m = buildDeskRayGun(c.id);
+      expect(m.colors.id, c.id);
+      expect(m.triangleCount, greaterThan(200));
+      expect(m.clear, isNotEmpty, reason: 'its glass barrel');
+    }
+    expect(buildDeskRayGun('nope').colors.id, deskRayGunColourways.first.id);
+  });
+
   test('the newer vape glass, bodies and presets build and export', () {
     WeaponDesign v(Map<String, String> parts, Map<String, double> o) =>
         WeaponDesign('steelPen', '', '', parts, o).normalized;

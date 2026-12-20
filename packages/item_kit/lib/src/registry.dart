@@ -9,6 +9,7 @@ import 'dart:math' as math;
 import 'books.dart';
 import 'boxes.dart';
 import 'containers.dart';
+import 'desk_toys.dart';
 import 'design.dart';
 import 'families.dart';
 import 'mushrooms.dart';
@@ -17,6 +18,7 @@ import 'spikeballs.dart';
 
 export 'books.dart';
 export 'boxes.dart';
+export 'desk_toys.dart';
 export 'families.dart';
 export 'mushrooms.dart';
 export 'orbs.dart';
@@ -63,6 +65,13 @@ const itemFamilies = <ItemFamily>[
     ready: true,
     main: 'mushForm',
     noun: 'Mushroom',
+  ),
+  ItemFamily(
+    'desk',
+    'Desk toys',
+    ready: true,
+    main: 'deskToy',
+    noun: 'Desk toy',
   ),
   ItemFamily('chest', 'Chests'),
   ItemFamily('accessory', 'Accessories'),
@@ -263,6 +272,7 @@ final List<ItemSlot> itemSlots = [
   ...spikeSlots,
   ...orbSlots,
   ...mushSlots,
+  ...deskSlots,
 ];
 
 final List<ItemSlot> _potionSlots = [
@@ -546,6 +556,7 @@ final List<GameItemDesign> gameItemPresets = [
   ...spikePresets,
   ...orbPresets,
   ...mushPresets,
+  ...deskPresets,
 ];
 
 final List<GameItemDesign> _potionPresets = [

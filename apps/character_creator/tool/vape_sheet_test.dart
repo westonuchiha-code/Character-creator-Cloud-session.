@@ -40,7 +40,6 @@ List<(String, WeaponDesign)> _variants() {
     ('Pebble, smoke clear', v('pebble', {}, {'body.material': 15, 'cart.inside': 2})),
     ('Light saber', v('steelPen', {'body': 'saber', 'tip': 'round'}, {'cart.inside': 1})),
     ('Glass dome, 3 carts', v('steelPen', {'body': 'dome', 'tip': 'drip'}, {'cart.count': 3})),
-    ('Ray gun, 3 slots', v('rayGun', {'cart': 'tank'}, {'cart.count': 3})),
     ('Twin, 3 slots stained', v('twinSlot', {}, {'cart.count': 3, 'cart.surface': 3})),
     for (final c in const ['capsule', 'jar', 'mushroom', 'vase', 'bottle', 'flask', 'globe', 'aBulb'])
       (

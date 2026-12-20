@@ -866,3 +866,24 @@ final List<ItemCategory> mushroomCategories = [
     ),
   ], area: 'group'),
 ];
+
+/// A desk toy: the kind (the ray gun vape, for show only) and its
+/// colourway.
+final List<ItemCategory> deskCategories = [
+  ItemCategory('type', 'Type', Icons.category_outlined, [
+    ItemPage('Type', 'item', _typeRows),
+  ], area: 'type'),
+  ItemCategory('colour', 'Colour', Icons.palette_outlined, [
+    ItemPage(
+      'Colourway',
+      'item',
+      (c) => [
+        ?_slot(c, 'deskColourway', 'item'),
+        NoteRow(
+          'A desk toy is for show: it sits on a desk or a shelf and is '
+          'not used.',
+        ),
+      ],
+    ),
+  ], area: 'colour'),
+];
