@@ -2,39 +2,69 @@ part of 'town_objects.dart';
 
 // The shop (batch 1), after Photo World's grocery and corner store
 // (src/models/grocery.js, batch77.js, random64.js) and the indoor mall
-// passage's magazine rack (batch75.js):
+// passage's wire rack (batch75.js). What stands on them is the
+// catalogue's own goods (soda, sweets, handhelds, tapes, vape packs...),
+// the same models in their colourways and looks ([TownStock]):
 //   twGondola   double-sided shelving, four levels a side, stocked
-//   twCooler    a glass-door drinks cooler: lit back, five shelves of jugs
-//               and cartons, a steel-framed glass door
+//   twCooler    a glass-door drinks cooler: lit back, five shelves of soda,
+//               a steel-framed glass door
 //   twCheckout  the checkout: a counter with a belt and the register's
-//               screen on a post
-//   twMagRack   a white wire magazine rack, six leaning tiers
+//               screen on a post, sweets and lighters by the till
+//   twMagRack   a white wire display rack, six leaning tiers of 7 inch
+//               singles in their sleeves
 
 const _twInk = 0xFF1C1C20;
 
-/// The stock's own colours (the grocery's), never a slot's.
-const _stock = [
-  0xFFC94A3A,
-  0xFF3F7FB5,
-  0xFFE8B84A,
-  0xFF5AA36A,
-  0xFF9B5FB0,
-  0xFFF0EDE4,
-  0xFFE9862B,
-  0xFF2D3B8C,
-];
-
-/// Each stock colour's label band (a lighter or darker partner).
-int _band(int c) => const {
-  0xFFC94A3A: 0xFFF4E8C8,
-  0xFF3F7FB5: 0xFFF0EDE4,
-  0xFFE8B84A: 0xFF8A3A2A,
-  0xFF5AA36A: 0xFFF4E8C8,
-  0xFF9B5FB0: 0xFFE8D8F0,
-  0xFFF0EDE4: 0xFFC94A3A,
-  0xFFE9862B: 0xFF2D2A30,
-  0xFF2D3B8C: 0xFFE8B84A,
-}[c]!;
+/// A row of goods along x from [x0] to [x1], standing at height [y],
+/// their middles at depth [z], facing +z (or -z: [back]): [types] taken
+/// in turn, each in its next colourway and look; none taller than
+/// [maxH], each in a pile [stack] high. [seed] starts the turn somewhere
+/// else.
+void _goodsRow(
+  ShapeKit k,
+  List<String> types,
+  double x0,
+  double x1,
+  double y,
+  double z, {
+  bool back = false,
+  double maxH = 1,
+  double gap = 0.015,
+  int seed = 0,
+  int stack = 1,
+  Set<int> avoid = const {},
+}) {
+  final turn = back ? Matrix4.rotationY(math.pi) : null;
+  var x = x0, i = seed, tries = 0;
+  while (tries < types.length) {
+    final type = types[i % types.length];
+    final ways = _waysOf(type);
+    final way = ways[(i ~/ types.length + i) % ways.length];
+    final looks = _looksOf(type);
+    final look = looks < 2 ? 0 : (i * 3) % looks;
+    final (w, h, _) = _stockSize(type, way: way, look: look, turn: turn);
+    i++;
+    if (h * stack > maxH || x + w > x1) {
+      tries++;
+      continue;
+    }
+    tries = 0;
+    for (var j = 0; j < stack; j++) {
+      _stock(
+        k,
+        type,
+        x + w / 2,
+        y + j * (h + 0.001),
+        z,
+        way: way,
+        look: look,
+        turn: turn,
+        avoid: avoid,
+      );
+    }
+    x += w + gap;
+  }
+}
 
 // ------------------------------------------------------------- gondola
 
@@ -76,7 +106,29 @@ void _gondola(ShapeKit k) {
       cut: true,
     );
   }
-  final r = _TwRand(77);
+  const avoid = {_gShelf, _gStrip, _gTag};
+  // (Each side its own goods, by level, each a pile [stacks] high:
+  // drink cases low, then boxed sweets, tapes, cartons.)
+  const front = [
+    ['sdCase'],
+    ['cnBoxBar'],
+    ['tpVhsSleeve'],
+    ['tbCarton'],
+  ];
+  const rear = [
+    ['sdCase'],
+    ['sgFloppyBox'],
+    ['vpTallBox', 'vpWindowBox'],
+    ['vrSingle'],
+  ];
+  const stacks = [
+    [2, 6, 3, 4],
+    [2, 3, 1, 2],
+  ];
+  const gaps = [
+    [0.02, 0.015, 0.02, 0.02],
+    [0.02, 0.02, 0.04, 0.02],
+  ];
   for (final s in [-1.0, 1.0]) {
     for (var level = 0; level < 4; level++) {
       final y = 0.15 + level * 0.42;
@@ -106,29 +158,20 @@ void _gondola(ShapeKit k) {
         ey,
         s * (half + 0.014),
       );
-      // (Stock: boxes side by side, a band printed across each.)
-      var x = -len / 2 + 0.05;
-      while (true) {
-        final w = 0.1 + r.next() * 0.12,
-            ph = 0.12 + r.next() * (level == 3 ? 0.12 : 0.2);
-        if (x + w > len / 2 - 0.04) break;
-        final c = _stock[(r.next() * _stock.length).floor()];
-        final dz = s * 0.25;
-        final cx = x + w / 2;
-        _tb(k, w, ph, 0.3, c, cx, y + ph / 2, dz, ph: 'board');
-        k.box(
-          w * 0.86,
-          ph * 0.3,
-          0.006,
-          _band(c),
-          cx,
-          y + ph * 0.62,
-          dz + s * 0.152,
-          tex: _twPh('paper'),
-          map: _twMap('paper'),
-        );
-        x += w + 0.02;
-      }
+      _goodsRow(
+        k,
+        (s > 0 ? front : rear)[level],
+        -len / 2 + 0.03,
+        len / 2 - 0.03,
+        y,
+        s * 0.3,
+        back: s < 0,
+        maxH: level == 3 ? 0.26 : 0.37,
+        seed: level * 2 + (s > 0 ? 0 : 1),
+        stack: stacks[s > 0 ? 0 : 1][level],
+        gap: gaps[s > 0 ? 0 : 1][level],
+        avoid: avoid,
+      );
     }
   }
 }
@@ -160,11 +203,12 @@ void _cooler(ShapeKit k) {
   _tb(k, 1.0, 0.08, 0.74, _cBody, 0, 2.06, -0.01, ph: 'enamel', cut: true);
   _tb(k, 1.0, 0.1, 0.74, _cBody, 0, 0.05, -0.01, ph: 'enamel', cut: true);
   _tb(k, 0.92, 1.92, 0.03, _cBody, 0, 1.06, back - 0.015, cut: true);
-  // (The lit back panel.)
+  // (The lit back panel, cut in the same pieces as the back behind it:
+  // each piece sorts against its own, from every side and in any file.)
   _tb(
     k,
-    0.9,
-    1.86,
+    0.92,
+    1.92,
     0.01,
     _cBack,
     0,
@@ -173,9 +217,14 @@ void _cooler(ShapeKit k) {
     cut: true,
     group: 'glow',
   );
-  final caps = [0xFF2D6AD8, 0xFFD83A3A, 0xFF3AA858];
-  const cartons = [0xFFE8E3D6, 0xFFCFE0F2, 0xFFF2D8D0];
-  final r = _TwRand(5);
+  // (Drinks: cases of soda low, cans up top.)
+  const rows = [
+    ['sdCase'],
+    ['sdCase'],
+    ['sdCanTall'],
+    ['sdCan'],
+    ['sdCan'],
+  ];
   for (var shelf = 0; shelf < 5; shelf++) {
     final y = 0.18 + shelf * 0.38;
     k.box(
@@ -190,39 +239,19 @@ void _cooler(ShapeKit k) {
       map: _twMap('silver_chrome'),
     );
     k.box(0.92, 0.04, 0.012, _gStrip, 0, y - 0.03, 0.246);
-    if (shelf >= 3) {
-      for (var i = 0; i < 5; i++) {
-        final c = cartons[(r.next() * 3).floor()];
-        _tb(
-          k,
-          0.09,
-          0.2,
-          0.09,
-          c,
-          -0.36 + i * 0.18,
-          y + 0.1,
-          -0.02,
-          ph: 'paper',
-        );
-        k.box(
-          0.06,
-          0.06,
-          0.006,
-          caps[i % 3],
-          -0.36 + i * 0.18,
-          y + 0.12,
-          0.027,
-        );
-      }
-      continue;
-    }
-    final cap = caps[shelf];
-    for (var i = 0; i < 6; i++) {
-      final x = -0.38 + i * 0.152, z = -0.02 - r.next() * 0.04;
-      _tb(k, 0.13, 0.25, 0.13, 0xFFEEEBE0, x, y + 0.125, z, ph: 'plastic');
-      k.box(0.09, 0.07, 0.006, cap, x, y + 0.15, z + 0.068);
-      k.cyl(0.024, 0.025, cap, x, y + 0.25, z, segments: 6);
-    }
+    _goodsRow(
+      k,
+      rows[shelf],
+      -0.44,
+      0.44,
+      y,
+      0.0,
+      maxH: 0.35,
+      gap: shelf < 2 ? 0.03 : 0.02,
+      stack: shelf < 2 ? 2 : 1,
+      seed: shelf,
+      avoid: const {_cBody, _cSteel, _gStrip},
+    );
   }
   // (The door: a steel frame, the glass, the handle.)
   for (final y in [0.06, 2.04]) {
@@ -325,14 +354,31 @@ void _checkout(ShapeKit k) {
       );
     }
   }
+  // (By the till, for the customer: a box of candy bars, lighters, the
+  // cartridge stand.)
+  const avoid = {_kBody, _kTop, _cSteel, _twInk};
+  _stock(k, 'cnDisplay', 0.38, 0.92, 0.15, avoid: avoid);
+  final lighters = _waysOf('ltDisposable');
+  for (var i = 0; i < 4; i++) {
+    _stock(
+      k,
+      'ltDisposable',
+      0.58 + i * 0.035,
+      0.92,
+      0.3,
+      way: lighters[(i + 1) % lighters.length],
+      avoid: avoid,
+    );
+  }
+  _stock(k, 'vpStand', 0.85, 0.92, 0.26, avoid: avoid);
   // (The cash drawer, on the cashier's side.)
   _tb(k, 0.44, 0.12, 0.03, _twInk, 0.6, 0.8, -0.395, ph: 'plastic');
   k.box(0.12, 0.02, 0.02, _cSteel, 0.6, 0.8, -0.415);
 }
 
-// ------------------------------------------------------------- magazine rack
+// ------------------------------------------------------------- wire rack
 
-const _mWire = 0xFFF0F0EC, _mPaper = 0xFFF4F2EA;
+const _mWire = 0xFFF0F0EC;
 
 /// A rod from [a] to [b] (x, y, z) as a thin square bar.
 void _rod(
@@ -373,14 +419,13 @@ void _rod(
   );
 }
 
-/// The indoor mall's white wire magazine rack (0.9 m wide, 1.9 m tall):
-/// two leaning side ladders, six tiers stepping back as they rise, each
-/// a wire tray and a front lip with four magazines leaning in it (a
-/// paper cover, a picture block and a masthead band of colour; no
-/// lettering), feet.
+/// The indoor mall's white wire rack (0.9 m wide, 1.9 m tall; the
+/// photo's held magazines, which the catalogue has none of yet): two
+/// leaning side ladders, six tiers stepping back as they rise, each a
+/// wire tray and a front lip with four of the catalogue's 7 inch singles
+/// leaning in it, feet.
 void _magRack(ShapeKit k) {
   const w = 0.9, lean = -0.25;
-  final ca = math.cos(lean), sa = math.sin(lean);
   // (Side ladders: a front and a back rail each, leaning back.)
   for (final s in [-1.0, 1.0]) {
     final x = s * (w / 2 + 0.01);
@@ -398,7 +443,6 @@ void _magRack(ShapeKit k) {
       map: _twMap('rubber'),
     );
   }
-  final r = _TwRand(75);
   for (var tier = 0; tier < 6; tier++) {
     final y = 0.3 + tier * 0.25, z = 0.13 - tier * 0.04;
     // (The tray under the magazines' feet and the lip in front of them.)
@@ -416,41 +460,23 @@ void _magRack(ShapeKit k) {
       0.008,
       _mWire,
     );
+    // (Four singles leaning in it, the catalogue's own.)
+    const type = 'vrSingle';
+    final ways = _waysOf(type);
+    final looks = _looksOf(type);
     for (var i = 0; i < 4; i++) {
-      final cx = -w / 2 + 0.115 + i * 0.225;
-      // (A point (lx, ly) on the magazine, lz out of its face, in the
-      // rack: the magazine leans back about its foot.)
-      (double, double) at(double ly, double lz) =>
-          (y + ly * ca - lz * sa, z + ly * sa + lz * ca);
-      void layer(double lw, double lh, double ly, double lz, int c, String ph) {
-        final (py, pz) = at(ly, lz);
-        k.box(
-          lw,
-          lh,
-          0.004,
-          c,
-          cx,
-          py,
-          pz,
-          turnX: lean,
-          tex: _twPh(ph),
-          map: _twMap(ph),
-        );
-      }
-
-      final cover = _stock[(r.next() * _stock.length).floor()];
-      final head = _stock[(r.next() * _stock.length).floor()];
-      layer(0.205, 0.28, 0.14, 0, _mPaper, 'paper');
-      layer(0.185, 0.19, 0.115, 0.006, cover, 'paper');
-      layer(
-        0.185,
-        0.045,
-        0.245,
-        0.006,
-        head == cover ? _band(cover) : head,
-        'paper',
+      final n = tier * 4 + i;
+      _stock(
+        k,
+        type,
+        -w / 2 + 0.115 + i * 0.225,
+        y,
+        z - 0.02,
+        way: ways[n % ways.length],
+        look: looks < 2 ? 0 : n % looks,
+        turn: Matrix4.rotationX(math.pi / 2 + lean),
+        avoid: const {_mWire},
       );
-      layer(0.07, 0.07, 0.12, 0.01, _band(cover), 'paper');
     }
   }
 }
@@ -492,7 +518,7 @@ final townShopObjects = <RoomObjectType>[
       light: LightTag(0.62, 1.29, -0.3, colour: 0xFF9AF0C0, range: 1.5),
     ),
   ),
-  RoomObjectType('twMagRack', 'Magazine rack', 'Shop', 2, 1, 1.9, _magRack),
+  RoomObjectType('twMagRack', 'Wire display rack', 'Shop', 2, 1, 1.9, _magRack),
 ];
 
 const _shopCols = <String, _TwCols>{
@@ -504,7 +530,7 @@ const _shopCols = <String, _TwCols>{
     metal: _cSteel,
     accent: _twInk,
   ),
-  'twMagRack': _TwCols(body: _mWire, trim: _mPaper),
+  'twMagRack': _TwCols(body: _mWire),
 };
 
 final _shopWays = <String, List<RoomColourway>>{
@@ -606,15 +632,9 @@ final _shopWays = <String, List<RoomColourway>>{
     ),
   ],
   'twMagRack': [
-    _twWay('chrome', 'Chrome wire', body: 0xFFC8D0DA, trim: 0xFFF4F2EA),
-    _twWay('pink', 'Pink wire', body: 0xFFFF7AB8, trim: 0xFFF4F2EA),
-    _twWay('black', 'Black wire', body: 0xFF2A2A30, trim: 0xFFF4F2EA),
-    _twWay(
-      'gold',
-      'Gold wire',
-      body: 0xFFD8B060,
-      trim: 0xFFE8E0C8,
-      muted: true,
-    ),
+    _twWay('chrome', 'Chrome wire', body: 0xFFC8D0DA),
+    _twWay('pink', 'Pink wire', body: 0xFFFF7AB8),
+    _twWay('black', 'Black wire', body: 0xFF2A2A30),
+    _twWay('gold', 'Gold wire', body: 0xFFD8B060, muted: true),
   ],
 };

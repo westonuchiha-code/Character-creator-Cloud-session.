@@ -88,8 +88,10 @@ void main() {
       return;
     }
     final types = switch (batch) {
+      'mall' => townMallObjects,
+      'arcade' => townArcadeObjects,
       _ => townShopObjects,
     };
     await _sheet(types, 'town_$batch');
-  }, timeout: const Timeout(Duration(minutes: 5)));
+  }, timeout: const Timeout(Duration(minutes: 20)));
 }

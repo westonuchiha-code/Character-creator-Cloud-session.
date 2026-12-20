@@ -53,25 +53,39 @@ void main() {
       for (final p in t.shape().parts) {
         tris += p.mesh.triangleCount;
       }
-      expect(tris, lessThan(6000), reason: '${t.id}: $tris');
+      expect(tris, lessThan(14000), reason: '${t.id}: $tris');
     }
   });
 
   test('a room of them exports: colourway, lights and glass', () {
-    var d = const RoomDesign(name: 'Town', width: 16, depth: 16);
-    var x = 1, z = 1, row = 0;
+    // (Sizes in cells.)
+    var d = const RoomDesign(name: 'Town', width: 40, depth: 40);
+    // (Wall things along the back wall, the rest in rows in front.)
+    var x = 1, z = 2, row = 0, wallX = 1;
     for (final t in townObjects) {
-      if (x + t.w > 31) {
+      final onWall = t.mount == RoomMount.wall;
+      if (!onWall && x + t.w > 39) {
         x = 1;
         z += row + 1;
         row = 0;
       }
-      final (next, why) = placeObject(d, t.id, x, z, 0, id: t.id);
+      final (next, why) = placeObject(
+        d,
+        t.id,
+        onWall ? wallX : x,
+        onWall ? 0 : z,
+        0,
+        id: t.id,
+      );
       expect(next, isNotNull, reason: '${t.id}: $why');
       final way = colourwaysOf(t)[1].id;
       d = next!.withObject(next.object(t.id)!.copyWith(colourway: () => way));
-      x += t.w + 1;
-      row = row > t.d ? row : t.d;
+      if (onWall) {
+        wallX += t.w + 1;
+      } else {
+        x += t.w + 1;
+        row = row > t.d ? row : t.d;
+      }
     }
     final json = glbJson(exportRoomGlb(d));
     final nodes = (json['nodes']! as List).cast<Map<String, Object?>>();
@@ -95,6 +109,55 @@ void main() {
       }
       if (k.parts.any((p) => p.group == 'clear')) {
         expect(node('${t.id}_clear'), isNotNull, reason: '${t.id} glass');
+      }
+      // Its stock: each catalogue object a node of its own at its spot.
+      for (final (i, s) in townStockOf(t.id).indexed) {
+        final sn = node('${t.id}_stock${i}_${s.type}');
+        expect(sn, isNotNull, reason: '${t.id} stock $i ${s.type}');
+        final pivot = ((sn!['extras']! as Map)['pivot']! as List).cast<num>();
+        expect(pivot[1], closeTo(s.at.y, 1e-3), reason: '${t.id} stock $i');
+        final se = sn['extras']! as Map;
+        expect(se['stock'], s.type, reason: '${t.id} stock $i');
+        expect(se['colourway'], s.colourway, reason: '${t.id} stock $i');
+      }
+    }
+    // The arcade's moving parts: nodes of their own, named for a game.
+    for (final name in [
+      'twClaw_claw',
+      'twAirHockey_mallet1',
+      'twAirHockey_mallet2',
+      'twAirHockey_puck',
+    ]) {
+      final n = node(name);
+      expect(n, isNotNull, reason: name);
+      expect((n!['extras']! as Map)['part'], isNotNull, reason: name);
+    }
+  });
+
+  test('shelves hold real catalogue goods, inside the shelf', () {
+    const stocked = [
+      'twGondola',
+      'twCooler',
+      'twCheckout',
+      'twMagRack',
+      'twClaw',
+    ];
+    for (final id in stocked) {
+      final stock = townStockOf(id);
+      expect(stock, isNotEmpty, reason: id);
+      final t = roomObjectType(id)!;
+      for (final s in stock) {
+        final g = roomObjectType(s.type);
+        expect(g, isNotNull, reason: '$id ${s.type}');
+        expect(g!.small, isTrue, reason: '$id ${s.type} is a small thing');
+        expect(
+          colourwaysOf(g)
+              .any((w) => (w.isOriginal ? null : w.id) == s.colourway),
+          isTrue,
+          reason: '$id ${s.type} ${s.colourway}',
+        );
+        expect(s.at.x.abs(), lessThan(t.w * 0.25), reason: '$id ${s.type}');
+        expect(s.at.y, inInclusiveRange(0, t.height), reason: id);
       }
     }
   });

@@ -1198,22 +1198,68 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
     Sauce. Colourways: the pan and the lid's glass tint together.
   - **Menu, open**: two pages of food photos (no words or prices). Its
     Look swaps to two more pages.
-- **Town interiors** (group **Shop**), for shops, markets and corner
-  stores. Plain models whose only option is the colourway (four each, one
-  calm); the stock, glass and screens keep their colours.
+- **Town interiors** (groups **Shop**, **Mall** and **Arcade**). Plain models whose
+  only option is the colourway (four each, one calm). Shelves come
+  stocked with the catalogue's own small things (the same models, in
+  their own colourways and looks: soda, candy, tapes, vape packs,
+  singles...); the shelf's colourway never changes its goods. In the
+  .glb each stocked thing is a node of its own named
+  `<object>_stock<n>_<thing's id>`, placed where it stands, its extras
+  naming the thing (`stock`) and its colourway, so a game knows what
+  sits where.
   - **Shop shelving (gondola)**: double-sided, 1.4 m long and 1.7 m tall,
-    four levels a side stocked with boxes and packets, price strips with
-    yellow tags. Colourways: the shelving, the strips and the tags.
-  - **Drinks cooler**: a 1 m glass-door cooler with a lit back, gallon
-    jugs and cartons on five shelves. It has a light: switch it on or off
-    (Logic). Colourways: the cabinet, the door frame, the price strips.
+    four levels a side: 12-packs of soda, piles of boxed candy bars, VHS
+    tapes in their cases and cigarette cartons on one side; 12-packs,
+    floppy-disk boxes, vape boxes and 7 inch singles on the other. Price
+    strips with yellow tags. Colourways: the shelving, the strips, the
+    tags.
+  - **Drinks cooler**: a 1 m glass-door cooler with a lit back: 12-packs
+    of soda on the two low shelves, tall cans and cans above. It has a
+    light: switch it on or off (Logic). Colourways: the cabinet, the door
+    frame, the price strips.
   - **Checkout counter**: a 1.9 m counter with a belt, the register's
     screen on a post (lit; it switches), a keypad and a cash drawer on the
-    cashier's side (the back). Things can stand on its top. Colourways:
-    the body, the top, the rails, the register.
-  - **Magazine rack**: a white wire rack of six leaning tiers, four
-    magazines each (covers in colour blocks, no lettering). Colourways:
-    the wire.
+    cashier's side (the back); by the till, a counter box of candy bars,
+    four lighters and the cartridge stand. Things can stand on its top.
+    Colourways: the body, the top, the rails, the register.
+  - **Wire display rack**: a white wire rack of six leaning tiers, four 7
+    inch singles in each. Colourways: the wire.
+  - **Shop shutter** (Mall, on a wall): a 4 m roll-up shutter with its
+    guide rails, bottom bar and lock, the housing and a ledge; its other
+    look is **Half open** (the curtain a metre up over the shop's dim
+    inside). Colourways: the slats, the seams, the bottom bar, the housing.
+  - **Chrome pillar** (Mall): 1 m across, mirror chrome with a steel kick
+    ring, a dark ring and a cap flaring out to a 2.6 m ceiling.
+    Colourways: the chrome, the ring, the kick.
+  - **Mall bench**: a 1.6 m granite slab on a dark plinth set well in,
+    five wood slats on top; two sit spots. Colourways: the stone, the
+    slats.
+  - **Mall bin**: a round steel bin with a dark kick ring, a coloured band
+    round its middle, a rolled rim and a low dome lid, the slot under the
+    rim. Colourways: the drum, the lid, the band, the kick ring.
+  - **Mall planter**: a 2.9 m by 1.9 m plaza planter, walls 0.55 m high
+    with a cap round the top and soil, planted with the catalogue's own
+    plants: a cone bush and a berry bush at the back, tulips and daisies
+    in front (each a node of its own, like a shelf's goods). Colourways:
+    the walls, the cap.
+  - **Claw machine** (group **Arcade**): a 0.9 m glass box on its
+    cabinet, 2.2 m tall, its top box lit on all four sides (it switches), the
+    gantry and the claw (a node of its own, `claw`, for a game to move),
+    the chute, the joystick deck, the coin slot and the prize door. The
+    prizes are the catalogue's own carded handhelds lying face up, with
+    boxed candy bars and handhelds on top. Colourways: the cabinet, the
+    trim and posts, the steel.
+  - **Air hockey table**: 2 m by 1 m, a field with its centre and red
+    lines, aluminium rails with a goal in each end, a lit score box on the
+    side, two mallets and a puck (nodes of their own: `mallet1`,
+    `mallet2`, `puck`). Colourways: the body, the rails, the field.
+  - **Coin changer**: a 1.85 m cabinet with a band at the top, a lit
+    readout (it switches), a bill slot and a brass coin cup. Colourways:
+    the cabinet, the band and panel, the cup.
+  - **Capsule machines (two high)**: two machines one on the other, each
+    with a glass window full of two-tone capsules, a blank label card, the
+    knob and the chute. Colourways: the top machine, the bottom machine,
+    the knobs.
 - A note shows how many objects are in the room against the limit: 60 for a
   room up to 12 m square, more for bigger spaces (up to 200).
 

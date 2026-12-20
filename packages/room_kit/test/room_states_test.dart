@@ -192,6 +192,8 @@ void main() {
         (2, 0, 6),
         (0, 2, 6),
         (5, 5, 12),
+        // (A long thing on a wall: a shopfront's shutter.)
+        (2, 0, 12),
       ]) {
         for (var turn = 0; turn < 4 && d0 == null; turn++) {
           d0 = placeObject(

@@ -2023,6 +2023,9 @@ RoomPart _object(
           if (m?.axis != null) 'openAngle': round4(m!.angle),
           if (m?.axis != null) 'axis': [m!.axis!.x, m.axis!.y, m.axis!.z],
           if (m?.slide != null) 'slide': [m!.slide!.x, m.slide!.y, m.slide!.z],
+          // (What a game may want to know about the part: a stocked
+          // thing's object id and colourway, a claw, a puck.)
+          ...?m?.info,
         },
       },
     );
