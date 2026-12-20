@@ -47,27 +47,27 @@ Character Creator
    colour/texture sets in the file (for enemy and NPC variants).
 
 Outdoor Creator
-6. 🔧 IN PROGRESS (fences on hills, brush and terrain fixes done; photo-texture look in; gradient sky next; owner: needs roads, sidewalks, buildings first) **Make outdoor areas look good**: one sample area (terrain, nature, paths),
+6. ✅ DONE (2026-12-20: owner approved the town-edge sample) **Make outdoor areas look good**: one sample area (terrain, nature, paths),
    fixed until the owner approves it. Known: fences/doors ignore terrain height,
    the brush rebuilds on the main thread, Classic draws terrain unsorted.
 7. ✅ DONE (2026-12-19: streets 34ddb42; levels, ramps, banks 872a97d) **Roads and streets**: roads, kerbs, pavements, crossings from our asphalt
    textures redrawn in our style.
-8. **Water**: rivers, lakes and shore on the terrain (only a pond object exists).
-9. 🔧 IN PROGRESS **Building exteriors**: houses, shops, apartment blocks from outside, with
+8. 🟡 BUILT, waiting on the owner's look (2026-12-20) **Water**: rivers, lakes and shore on the terrain (only a pond object exists).
+9. 🟡 BUILT, waiting on the owner's look (2026-12-20; seams fixed 14bc04a) **Building exteriors**: houses, shops, apartment blocks from outside, with
    doors that lead into Room Creator rooms.
 10. **Street and outdoor objects**: lamps, signs, bins, bus stop... only after
    step 6 is approved.
 
 Room Creator
-11. **Town interiors**: shop, inn, mall and arcade objects, from Photo World
+11. 🟡 BUILT, waiting on the owner's look (2026-12-20, 13b53ad: shop, mall, arcade; no inn yet: no reference) **Town interiors**: shop, inn, mall and arcade objects, from Photo World
     references, one batch at a time.
-12. **Dungeons**: cave, ruin, sewer or factory rooms: wall/floor finishes and
+12. 🟡 BUILT, waiting on the owner's look (2026-12-20: Echo Cave, Moss Ruin, Old Drain, Rust Works) **Dungeons**: cave, ruin, sewer or factory rooms: wall/floor finishes and
     layouts over several rooms and levels.
-13. **Marked spots in the export**: doors/exits, start spots, NPC spots and chest
+13. 🟡 BUILT, waiting on the owner's look (2026-12-20) **Marked spots in the export**: doors/exits, start spots, NPC spots and chest
     spots saved as named points in rooms and outdoor areas (like the battle spots).
 
 Item and Weapon Creators
-14. **Chests**: treasure chests, crates, barrels (item_kit lists 'chest' as
+14. 🟡 BUILT, waiting on the owner's look (2026-12-20) **Chests**: treasure chests, crates, barrels (item_kit lists 'chest' as
     coming; the PC may have it half-done: check first).
 15. **More weapon families and their moves**: creative ones that fit our look,
     like the vape wand, NOT a set of generic RPG weapons. Careful with anything the
