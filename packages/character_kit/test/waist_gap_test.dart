@@ -2,8 +2,10 @@
 // without touching the outline: the waist under a crop piece is the
 // body's own (slim) waist, the hem hangs out over it, and a dark shade
 // under the hem ('shade', `buildHemShade`) fills what would be seen up
-// into it. Drawn with the real renderer (it sorts triangles and has no
-// depth buffer, so the order things are drawn in is checked too).
+// into it. Drawn with the real renderers: the GPU one under Impeller
+// (depth buffer, smoothed edges), the Classic one otherwise (it sorts
+// triangles and has no depth buffer, so the order things are drawn in
+// is checked too).
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -14,6 +16,7 @@ import 'package:character_kit/src/facet/body.dart' show hemFolds;
 import 'package:character_kit/src/facet/layer.dart' show torsoOutlineAt;
 import 'package:character_kit/src/facet/mesh.dart' show ringPoints;
 import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _size = 180;
@@ -49,16 +52,21 @@ Camera _orbit(Vector3 t, double deg, double lift) {
   );
 }
 
+/// The pictures are drawn as kept pictures are (the GPU renderer where
+/// there is one, the Classic one otherwise): a recorded Classic paint()
+/// under Impeller has every edge smoothed by Impeller's multisampling, so
+/// the order of overlapping edges tints lines of pixels the scene never
+/// shows.
+final _renderer = GpuRenderer();
+
 Future<Uint32List> _draw(Scene scene, Camera cam) async {
-  final rec = ui.PictureRecorder();
-  Renderer().paint(
-    ui.Canvas(rec),
-    const ui.Size(_size + 0.0, _size + 0.0),
+  final img = await _renderer.renderImage(
     scene,
     cam,
     RenderOptions.clean,
+    width: _size,
+    height: _size,
   );
-  final img = await rec.endRecording().toImage(_size, _size);
   final bytes = (await img.toByteData())!; // RGBA
   final out = Uint32List(_size * _size);
   for (var i = 0; i < out.length; i++) {
@@ -69,6 +77,9 @@ Future<Uint32List> _draw(Scene scene, Camera cam) async {
         bytes.getUint8(i * 4 + 2);
   }
   img.dispose();
+  // (No frames are drawn in a test, so what the renderer lets go of
+  // waits for frames that never come: nothing is drawing now.)
+  ImageReleaser.instance.flushAll();
   return out;
 }
 
@@ -161,7 +172,9 @@ Future<String?> _check(
   final s = d.toSpec();
   final holes = _openings(s);
   if (holes.isEmpty) return null;
-  final c = await buildFacet(s, look: FacetLook.clean);
+  // (Every look has the same model, only its texture pages differ: the
+  // PS1's small pages paint ten times faster. Drawn clean all the same.)
+  final c = await buildFacet(s, look: FacetLook.ps1);
   c.restPose();
   updateSkins(c.root);
   Node? shade;
@@ -183,7 +196,9 @@ Future<String?> _check(
           await _draw(Scene(sky: 0xFF000000)..root.add(_plate(o)), cam),
       ];
       // Whether the hem's opening covers all ([all]) or any of the pixels
-      // within [r] of (x, y).
+      // within [r] of (x, y). (All: at least half of each pixel; any: a
+      // pixel the opening touches at all. Edges are smoothed: a pixel on
+      // the hem's rim seen level is partly the opening.)
       bool hem(Uint32List mask, int x, int y, int r, {required bool all}) {
         for (var dy = -r; dy <= r; dy++) {
           for (var dx = -r; dx <= r; dx++) {
@@ -193,7 +208,7 @@ Future<String?> _check(
                 qy >= 0 &&
                 qx < _size &&
                 qy < _size &&
-                mask[qy * _size + qx] & 0xFF >= 128;
+                mask[qy * _size + qx] & 0xFF >= (all ? 128 : 1);
             if (all && !on) return false;
             if (!all && on) return true;
           }
@@ -257,6 +272,9 @@ Future<String?> _check(
     }
   } finally {
     c.dispose();
+    // (The character's textures stay on the card while it is drawn round.)
+    _renderer.clearCache();
+    ImageReleaser.instance.flushAll();
   }
   return null;
 }
@@ -275,6 +293,7 @@ List<TopPart> _crops(String body) => [
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(GpuRenderer.prepare);
 
   test("Juno's torso is her own, slim waist and all", () {
     expect(juno.torso.length, _junoTorso.length);
