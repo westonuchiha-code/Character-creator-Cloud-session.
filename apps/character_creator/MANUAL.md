@@ -954,7 +954,10 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.
     pavement stand on it, at the kerb's height.
 - **Decks** (up to 4): a floor one level up (a mezzanine, a stage), 1 m to
   4 m high, with **Add stairs** and **Add a ramp**. Indoors, 2 m must stay
-  clear under the ceiling.
+  clear under the ceiling. **Solid ledge** fills a deck down to the floor
+  (a cave's rock shelf, a dais): its sides in the walls' finish, its lip a
+  darker shade, its steps in the floor's colour, no columns and nothing
+  under it.
 
 ### Terrain (outdoor land)
 
@@ -1088,8 +1091,10 @@ are in the export.
 A picture grid of door and window styles. Pick one and it is in your hand in
 Place: it rides along the nearest wall. Each door has settings: which way it
 **Opens** (into the room or outward), **Hinges** (left or right), and roll-up
-**Shutters** (down, half up, up). A small room takes 8 doors and windows; a
-big one up to 32.
+**Shutters** (down, half up, up). **Open passage** and **Open archway** are
+doorways with nothing in them (3 cells wide): a bare hole through the wall
+in the wall's own finish, for caves, ruins and sewers; nothing opens or
+locks. A small room takes 8 doors and windows; a big one up to 32.
 
 ### Objects
 
@@ -1397,7 +1402,24 @@ bedroom, kitchen, living room, office lobby, garage hangout, back yard,
 L-shaped loft, big hall, mezzanine, RiverFlair fun park and more), an
 **Apartments** tab with the 30 rooms of the Sunny Court apartment building
 (units, halls and stairwells; in walk mode doors lead from room to room),
-and **My rooms**.
+a **Dungeons** tab (below), and **My rooms**.
+
+**Dungeons.** Ready-made dungeons of several rooms on two levels, each in
+its own photo finishes (walls, floors and ceilings from the owner's photo
+textures: pick them in Surfaces for any room):
+- **Echo Cave** (cave rock, ochre rock, crystal rock, cave dirt, scree):
+  the Mouth (in from outside), the Glow Gallery and a Side Nook on level 1;
+  from the gallery a passage comes out on a rock ledge high over The Drop,
+  stairs down to level 2, the Deep Chamber and the Hoard (an open treasure
+  chest and a barrel from the Item Creator).
+
+Rooms join by open passages; a ledge's stairs lead to the next level. In
+walk mode **Go in to ...**, **Go down to level 2** and **Go up to level 1**
+take you through. Every room carries its marked spots: a start where you
+come in from outside, an exit just inside every way through (named for
+the room it leads to), people and chests. Exports: each room is its own
+`.room.json` and `.glb`, and a `.building.json` joins them (EXPORTS.md,
+Dungeons).
 
 Camera shots: From the corner, From the front, From above, Low down,
 Inside. The walls on the camera's side cut away so you can see in.

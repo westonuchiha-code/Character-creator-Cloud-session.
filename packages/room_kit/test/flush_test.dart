@@ -10,7 +10,8 @@
 // triangles of an object or a shell may lie flat on each other
 // (docs/MODEL_RULES.md). tool/flush_measure_test.dart prints them all.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:room_kit/room_kit.dart' show apartmentBuilding;
+import 'package:room_kit/room_kit.dart'
+    show apartmentBuilding, dungeonBuildings;
 
 import 'flush_subjects.dart';
 
@@ -29,6 +30,10 @@ const _limits = <String, int>{
   // (The same four doors on the photo enamel tiles, whose grout shows
   // the doors' edges as brick does: 12.6, 2026-12-13.)
   'shell:doorsAround:phEnamelTiles': 13,
+  // (The same four plain doors on the paper ceiling's pattern, a pairing
+  // the shell list reached once the dungeon finishes made it longer:
+  // 12.6 again, 2026-12-20.)
+  'shell:doorsAround:phPaperCeiling': 13,
   // (The plain door shell open again, on the star wallpaper: the plain
   // door's own numbers, 9 on cream above.)
   'shell:doorOpenIn:pkPaperStars': 9,
@@ -71,6 +76,23 @@ void main() {
       final res = checkSubject(s);
       if (res.per10k > _newLimit(s.name)) bad.add('$res');
       s.dispose?.call();
+    }
+    expect(bad, isEmpty);
+  }, timeout: const Timeout(Duration(minutes: 10)));
+
+  // The dungeons' rooms (caves, ruins, sewers, factories): every room a
+  // full room, its ledge, passages and chests too.
+  test("the dungeons' rooms draw in order", () async {
+    final bad = <String>[];
+    for (final b in dungeonBuildings) {
+      for (final r in b.rooms) {
+        final s = await roomSubject('room:${r.design.name}', r.design);
+        final res = checkSubject(s);
+        if (res.per10k > _newLimit(s.name) || res.coplanar * 1e4 > 0.5) {
+          bad.add('$res');
+        }
+        s.dispose?.call();
+      }
     }
     expect(bad, isEmpty);
   }, timeout: const Timeout(Duration(minutes: 10)));

@@ -1060,6 +1060,14 @@ List<PageRow> _deckRows(RoomCtx ctx) {
         format: _metres,
         onChanged: (v) => change(k.copyWith(height: (v * 5).round() / 5)),
       ),
+      // (A solid ledge: filled to the floor in the walls' finish, no
+      // columns, nothing under it: a cave's shelf, a dais.)
+      SwitchRow(
+        'Solid ledge',
+        id: 'deckSolid:${k.id}',
+        value: k.solid,
+        onChanged: (v) => change(k.copyWith(solid: v)),
+      ),
       if (k.stairs.length < RoomDeck.maxStairs) ...[
         ActionRow(
           'Add stairs',

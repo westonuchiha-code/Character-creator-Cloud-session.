@@ -1249,6 +1249,19 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
               selected: r.design == d,
             ),
         ], empty: 'No rooms.'),
+        // (The dungeons: caves, ruins, sewers, factories, every room of
+        // each on its levels; walk mode goes through their passages and
+        // down (or up) their ledges' stairs.)
+        LoadTab('Dungeons', [
+          for (final b in dungeonBuildings)
+            for (final r in b.rooms)
+              LoadTile(
+                '${r.design.name} (level ${r.floor})',
+                (r.design, false),
+                icon: Icons.terrain_outlined,
+                selected: r.design == d,
+              ),
+        ], empty: 'No rooms.'),
         LoadTab('My rooms ${mine.length}', [
           for (final r in mine)
             LoadTile(

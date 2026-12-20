@@ -1,0 +1,480 @@
+/// Dungeons: caves, ruins, sewers and factories, each several rooms on
+/// two levels, joined by open passages, doors and a flight of stairs
+/// down (or up) a ledge. Every room is a normal [RoomDesign] (any game
+/// or the Room Creator opens one by itself) in its kind's photo finishes
+/// (dungeon_finishes.dart); the [RoomBuilding] says which room sits
+/// where on which level and how they join ([BuildingLink]), and which
+/// passages lead out to the world ([RoomBuilding.outside]). Each room
+/// carries its marked spots (marks.dart): where the player starts, an
+/// exit at every way through (its `to` the room it leads to), where
+/// people stand and where chests go. The hoards hold Item Creator chests
+/// and barrels (whole designs: they export with the room).
+///
+/// Made by [generateDungeon] from a seed, the same every time
+/// (`samples/dungeons/<kind>/` is each, written out by
+/// test/dungeons_test.dart). Walk mode follows the links ([buildingTrip],
+/// [arrivalSpot]).
+library;
+
+import 'dart:math' as math;
+
+import 'package:item_kit/item_kit.dart' show GameItemDesign, chestPresets;
+
+import 'apartments.dart';
+import 'design.dart';
+import 'room_items.dart' show itemTypeFor;
+import 'rules.dart';
+import 'walk.dart';
+
+/// The dungeon kinds, in the order they were made.
+const dungeonKinds = ['cave'];
+
+/// Every dungeon kind's sample, made from its seed.
+final List<RoomBuilding> dungeonBuildings = [
+  for (final k in dungeonKinds) generateDungeon(k),
+];
+
+/// The sample dungeon of [kind] (one of [dungeonKinds]).
+RoomBuilding dungeonOf(String kind) =>
+    dungeonBuildings.firstWhere((b) => b.dungeon == kind);
+
+/// Makes the dungeon of [kind] from [seed] (null: the kind's own).
+RoomBuilding generateDungeon(String kind, {int? seed}) => switch (kind) {
+  'cave' => _cave(seed ?? 1987),
+  _ => throw ArgumentError.value(kind, 'kind', 'not a dungeon kind'),
+};
+
+// ------------------------------------------------------------- helpers
+
+/// Places things in a dungeon room as it is made.
+class _Dig {
+  _Dig(this.d);
+  RoomDesign d;
+  final marks = <RoomMark>[];
+
+  /// Puts [type] at cells ([x], [z]) turned [turn]; its id. Something
+  /// that does not fit is a mistake here: it throws.
+  String put(String type, int x, int z, int turn, {int level = 0}) {
+    final (next, problem) = placeObject(d, type, x, z, turn, level: level);
+    if (next == null) throw StateError('${d.name}: $type at $x, $z: $problem');
+    d = next;
+    return d.objects.last.id;
+  }
+
+  /// Puts the Item Creator's ready-made [preset] (a chest, a crate, a
+  /// barrel) at ([x], [z]) turned [turn]: its whole design goes with
+  /// the room.
+  String item(String preset, int x, int z, int turn) {
+    final GameItemDesign p = chestPresets.firstWhere((p) => p.name == preset);
+    final json = p.toJson();
+    final type = itemTypeFor(json)!;
+    final (next, problem) = placeObject(
+      d,
+      type,
+      x,
+      z,
+      turn,
+      from: PlacedObject(id: '', type: type, x: x, z: z, item: json),
+    );
+    if (next == null) throw StateError('${d.name}: $preset: $problem');
+    d = next;
+    return d.objects.last.id;
+  }
+
+  /// A marked spot in cell ([cx], [cz]) (its middle), facing [facing]
+  /// degrees (0: +z, toward the front wall).
+  void mark(MarkKind kind, int cx, int cz, {int facing = 0}) {
+    final (x, z) = d.cellCentre(cx, cz);
+    marks.add(RoomMark(kind, _cm(x), _cm(z), facing: facing));
+  }
+}
+
+double _cm(double v) => (v * 100).round() / 100;
+
+/// Cells cut from the rectangle [w] × [d]: at each corner (back left,
+/// back right, front left, front right) a stepped notch, its steps
+/// (cells across, cells deep) from the corner outward, each one smaller
+/// than the last (so the floor never meets at a corner only).
+Set<(int, int)> _notches(
+  int w,
+  int d, {
+  List<(int, int)> backLeft = const [],
+  List<(int, int)> backRight = const [],
+  List<(int, int)> frontLeft = const [],
+  List<(int, int)> frontRight = const [],
+}) {
+  final out = <(int, int)>{};
+  void corner(List<(int, int)> steps, bool right, bool front) {
+    // (Step k: [a] cells along x, [b] along z, from the corner.)
+    for (final (a, b) in steps) {
+      for (var i = 0; i < a; i++) {
+        for (var j = 0; j < b; j++) {
+          out.add((right ? w - 1 - i : i, front ? d - 1 - j : j));
+        }
+      }
+    }
+  }
+
+  corner(backLeft, false, false);
+  corner(backRight, true, false);
+  corner(frontLeft, false, true);
+  corner(frontRight, true, true);
+  return out;
+}
+
+/// A passage (an opening with no leaf) [id] of [style] on [wall] at
+/// [at].
+RoomOpening _way(
+  String id,
+  RoomWall wall,
+  int at, {
+  String style = 'passage',
+}) => RoomOpening.of(id, openingStyle(style), wall, at);
+
+/// Where room [b] goes on its level's plan so its opening [ob] meets
+/// [a]'s opening [oa] (rooms unturned).
+(int, int) _beside(
+  BuildingRoom a,
+  RoomOpening oa,
+  RoomDesign b,
+  RoomOpening ob,
+) {
+  final ad = a.design;
+  return switch (oa.wall) {
+    RoomWall.right => (a.x + ad.width, a.z + oa.at - ob.at),
+    RoomWall.left => (a.x - b.width, a.z + oa.at - ob.at),
+    RoomWall.front => (a.x + oa.at - ob.at, a.z + ad.depth),
+    RoomWall.back => (a.x + oa.at - ob.at, a.z - b.depth),
+  };
+}
+
+/// [deg] radians as degrees in steps of 45.
+int _deg(double rad) {
+  final d = (rad * 180 / math.pi / 45).round() * 45;
+  return ((d % 360) + 360) % 360;
+}
+
+/// The finished dungeon: every way through gets an exit mark just
+/// inside it, facing out, its `to` the room it leads to (a way out to
+/// the world: no `to`), and the room entered from outside a start mark
+/// where one arrives, facing in.
+RoomBuilding _finish({
+  required String name,
+  required String kind,
+  required int seed,
+  required bool down,
+  required List<(BuildingRoom, _Dig)> rooms,
+  required List<BuildingLink> links,
+  required List<BuildingEnd> outside,
+}) {
+  final byKey = {for (final (r, _) in rooms) r.key: r};
+  final digs = {for (final (r, g) in rooms) r.key: g};
+  void exit(BuildingEnd e, String to, {bool start = false}) {
+    final g = digs[e.room]!;
+    final (x, z, _, face) = arrivalSpot(WalkMap(g.d), e.thing);
+    if (start) {
+      g.marks.insert(
+        0,
+        RoomMark(MarkKind.start, _cm(x), _cm(z), facing: _deg(face)),
+      );
+    }
+    g.marks.add(
+      RoomMark(
+        MarkKind.exit,
+        _cm(x),
+        _cm(z),
+        facing: _deg(face + math.pi),
+        to: to,
+      ),
+    );
+  }
+
+  for (final e in outside) {
+    exit(e, '', start: true);
+  }
+  for (final l in links) {
+    exit(l.a, byKey[l.b.room]!.design.name);
+    exit(l.b, byKey[l.a.room]!.design.name);
+  }
+  return RoomBuilding(
+    name: name,
+    seed: seed,
+    dungeon: kind,
+    down: down,
+    outside: outside,
+    links: links,
+    rooms: [
+      for (final (r, g) in rooms)
+        BuildingRoom(
+          key: r.key,
+          floor: r.floor,
+          role: r.role,
+          design: g.d.copyWith(marks: fitMarks(g.d, g.marks)),
+          x: r.x,
+          z: r.z,
+        ),
+    ],
+  );
+}
+
+BuildingRoom _at(
+  String key,
+  int floor,
+  String role,
+  RoomDesign d,
+  (int, int) xz,
+) => BuildingRoom(
+  key: key,
+  floor: floor,
+  role: role,
+  design: d,
+  x: xz.$1,
+  z: xz.$2,
+);
+
+// ----------------------------------------------------------------- cave
+
+/// Echo Cave: a cave mouth (in from outside) opening into a glowing
+/// gallery with a side nook; from the gallery's far end a passage comes
+/// out on a ledge high over the drop, a flight down to level 2, the
+/// deep chamber and the hoard. Levels count downward.
+RoomBuilding _cave(int seed) {
+  const name = 'Echo Cave';
+  // Level 1.
+  final mouth = _Dig(
+    RoomDesign(
+      name: '$name: Mouth',
+      width: 16,
+      depth: 14,
+      height: 3.6,
+      floor: 'dgCaveDirt',
+      walls: 'dgCaveOchre',
+      ceiling: 'dgCaveOchre',
+      cut: _notches(
+        16,
+        14,
+        backLeft: [(4, 2), (2, 4)],
+        frontLeft: [(2, 2)],
+        frontRight: [(3, 2), (1, 3)],
+      ),
+      openings: [
+        _way('outside', RoomWall.front, 6),
+        _way('gallery', RoomWall.right, 5),
+      ],
+    ),
+  );
+  mouth.put('ntFern', 3, 9, 0);
+  mouth.put('ntFern', 10, 8, 1);
+  mouth.put('ntGrassTuft', 2, 10, 0);
+  mouth.put('ntRockBoulder', 5, 3, 0);
+  mouth.put('ntRockPile', 10, 1, 2);
+  mouth.mark(MarkKind.npc, 8, 6, facing: 0);
+
+  final gallery = _Dig(
+    RoomDesign(
+      name: '$name: Glow Gallery',
+      width: 24,
+      depth: 18,
+      height: 4.0,
+      floor: 'dgCaveScree',
+      walls: 'dgCaveCrystal',
+      ceiling: 'dgCaveCrystal',
+      cut: _notches(
+        24,
+        18,
+        backLeft: [(3, 3), (1, 5)],
+        backRight: [(5, 2)],
+        frontRight: [(4, 4), (2, 6)],
+      ),
+      openings: [
+        _way('mouth', RoomWall.left, 8),
+        _way('nook', RoomWall.back, 12),
+        _way('down', RoomWall.front, 5),
+      ],
+    ),
+  );
+  gallery.put('ntRockTall', 6, 4, 0);
+  gallery.put('ntRockTall', 18, 6, 1);
+  gallery.put('ntRockTall', 15, 13, 2);
+  gallery.put('ntRockPile', 4, 14, 0);
+  gallery.put('ntRockSmall', 11, 8, 0);
+  gallery.put('ntRockFlat', 19, 10, 0);
+  gallery.mark(MarkKind.npc, 10, 11, facing: 270);
+  gallery.mark(MarkKind.npc, 16, 9, facing: 225);
+
+  final nook = _Dig(
+    RoomDesign(
+      name: '$name: Side Nook',
+      width: 12,
+      depth: 10,
+      height: 3.0,
+      floor: 'dgCaveDirt',
+      walls: 'dgCaveRock',
+      ceiling: 'dgCaveRock',
+      cut: _notches(12, 10, backLeft: [(3, 3)], backRight: [(2, 4), (4, 2)]),
+      openings: [_way('gallery', RoomWall.front, 4)],
+    ),
+  );
+  nook.item('Old Crate', 1, 6, 1);
+  nook.put('ntRockPile', 9, 5, 3);
+  nook.mark(MarkKind.chest, 6, 3, facing: 0);
+
+  // Level 2: the drop's ledge is level 1's floor (3 m up).
+  final drop = _Dig(
+    RoomDesign(
+      name: '$name: The Drop',
+      width: 14,
+      depth: 18,
+      height: 5.6,
+      floor: 'dgCaveScree',
+      walls: 'dgCaveRock',
+      ceiling: 'dgCaveRock',
+      cut: _notches(14, 18, frontRight: [(4, 3), (2, 5)]),
+      openings: [_way('deep', RoomWall.left, 12)],
+      decks: const [
+        RoomDeck(
+          id: 'ledge',
+          x: 0,
+          z: 0,
+          width: 14,
+          depth: 4,
+          height: 3.0,
+          solid: true,
+          stairs: [
+            RoomStair(id: 'flight', side: RoomWall.front, at: 6, width: 3),
+          ],
+        ),
+      ],
+    ),
+  );
+  drop.put('ntRockBoulder', 2, 14, 0);
+  drop.put('ntRockSmall', 11, 7, 0);
+  drop.mark(MarkKind.npc, 5, 14, facing: 90);
+
+  final deep = _Dig(
+    RoomDesign(
+      name: '$name: Deep Chamber',
+      width: 22,
+      depth: 18,
+      height: 4.4,
+      floor: 'dgCaveDirt',
+      walls: 'dgCaveRock',
+      ceiling: 'dgCaveRock',
+      cut: _notches(
+        22,
+        18,
+        backLeft: [(4, 4), (2, 6)],
+        frontLeft: [(3, 3)],
+        frontRight: [(5, 2)],
+      ),
+      openings: [
+        _way('drop', RoomWall.right, 7),
+        _way('hoard', RoomWall.back, 10),
+      ],
+    ),
+  );
+  deep.put('ntRockMossy', 6, 9, 0);
+  deep.put('ntRockTall', 15, 4, 0);
+  deep.put('ntRockFlat', 9, 13, 1);
+  deep.put('ntRockPile', 16, 13, 0);
+  deep.mark(MarkKind.npc, 12, 8, facing: 90);
+  deep.mark(MarkKind.npc, 8, 5, facing: 135);
+  deep.mark(MarkKind.chest, 4, 12, facing: 90);
+
+  final hoard = _Dig(
+    RoomDesign(
+      name: '$name: Hoard',
+      width: 14,
+      depth: 12,
+      height: 3.4,
+      floor: 'dgCaveScree',
+      walls: 'dgCaveCrystal',
+      ceiling: 'dgCaveCrystal',
+      cut: _notches(14, 12, backLeft: [(3, 2), (2, 3)], backRight: [(3, 3)]),
+      openings: [_way('deep', RoomWall.front, 5)],
+    ),
+  );
+  hoard.item('Open Treasure', 6, 3, 0);
+  hoard.item('Oak Barrel', 2, 6, 0);
+  hoard.put('ntRockTall', 11, 5, 0);
+  hoard.mark(MarkKind.npc, 6, 7, facing: 180);
+
+  // The plan: level 1 from the mouth; level 2 from the drop, its ledge
+  // just past the gallery's far wall.
+  final rMouth = _at('mouth', 1, 'entrance', mouth.d, (0, 0));
+  final rGallery = _at(
+    'gallery',
+    1,
+    'chamber',
+    gallery.d,
+    _beside(
+      rMouth,
+      mouth.d.opening('gallery')!,
+      gallery.d,
+      gallery.d.opening('mouth')!,
+    ),
+  );
+  final rNook = _at(
+    'nook',
+    1,
+    'side',
+    nook.d,
+    _beside(
+      rGallery,
+      gallery.d.opening('nook')!,
+      nook.d,
+      nook.d.opening('gallery')!,
+    ),
+  );
+  final down = gallery.d.opening('down')!;
+  final rDrop = _at('drop', 2, 'descent', drop.d, (
+    rGallery.x + down.at - 6,
+    rGallery.z + gallery.d.depth,
+  ));
+  final rDeep = _at(
+    'deep',
+    2,
+    'chamber',
+    deep.d,
+    _beside(rDrop, drop.d.opening('deep')!, deep.d, deep.d.opening('drop')!),
+  );
+  final rHoard = _at(
+    'hoard',
+    2,
+    'hoard',
+    hoard.d,
+    _beside(rDeep, deep.d.opening('hoard')!, hoard.d, hoard.d.opening('deep')!),
+  );
+  return _finish(
+    name: name,
+    kind: 'cave',
+    seed: seed,
+    down: true,
+    rooms: [
+      (rMouth, mouth),
+      (rGallery, gallery),
+      (rNook, nook),
+      (rDrop, drop),
+      (rDeep, deep),
+      (rHoard, hoard),
+    ],
+    links: const [
+      BuildingLink(
+        BuildingEnd('mouth', 'gallery'),
+        BuildingEnd('gallery', 'mouth'),
+      ),
+      BuildingLink(
+        BuildingEnd('gallery', 'nook'),
+        BuildingEnd('nook', 'gallery'),
+      ),
+      BuildingLink(
+        BuildingEnd('drop', 'ledge'),
+        BuildingEnd('gallery', 'down'),
+        kind: 'stairs',
+      ),
+      BuildingLink(BuildingEnd('drop', 'deep'), BuildingEnd('deep', 'drop')),
+      BuildingLink(BuildingEnd('deep', 'hoard'), BuildingEnd('hoard', 'deep')),
+    ],
+    outside: const [BuildingEnd('mouth', 'outside')],
+  );
+}

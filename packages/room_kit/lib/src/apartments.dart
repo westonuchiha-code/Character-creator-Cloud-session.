@@ -14,6 +14,7 @@ import 'dart:math' as math;
 
 import 'catalogue.dart';
 import 'design.dart';
+import 'dungeons.dart' show dungeonBuildings;
 import 'logic.dart';
 import 'rules.dart';
 import 'walk.dart';
@@ -106,6 +107,9 @@ class RoomBuilding {
     required this.seed,
     required this.rooms,
     required this.links,
+    this.dungeon,
+    this.down = false,
+    this.outside = const [],
   });
 
   static const kind = 'building', version = 1;
@@ -114,6 +118,21 @@ class RoomBuilding {
   final int seed;
   final List<BuildingRoom> rooms;
   final List<BuildingLink> links;
+
+  /// A dungeon's kind (`cave`, `ruin`, `sewer`, `factory`; null: a
+  /// building). Its floors are levels.
+  final String? dungeon;
+
+  /// Whether its levels count downward (1 the top, where it is entered:
+  /// a cave's or a sewer's deeper levels); false: floor 1 is the bottom.
+  final bool down;
+
+  /// The ways out to the world (doors linked to no room here: a game
+  /// joins them to its own map).
+  final List<BuildingEnd> outside;
+
+  /// What its floors are called (`floor`, a dungeon's `level`).
+  String get levelWord => dungeon == null ? 'floor' : 'level';
 
   int get floors => rooms.fold(0, (a, r) => math.max(a, r.floor));
 
@@ -149,27 +168,39 @@ class RoomBuilding {
     'name': name,
     'seed': seed,
     'cell': RoomDesign.cell,
+    'dungeon': ?dungeon,
+    if (dungeon != null) 'levelsCount': down ? 'down' : 'up',
     'floors': [
       for (var f = 1; f <= floors; f++)
         {
           'floor': f,
-          'hall': 'hall$f',
-          'stairs': 'stairs$f',
-          'units': [
-            for (final r in rooms)
-              if (r.floor == f && r.unit != null) r.key,
-          ],
+          if (room('hall$f') != null) 'hall': 'hall$f',
+          if (room('stairs$f') != null) 'stairs': 'stairs$f',
+          if (dungeon == null)
+            'units': [
+              for (final r in rooms)
+                if (r.floor == f && r.unit != null) r.key,
+            ]
+          else
+            'rooms': [
+              for (final r in rooms)
+                if (r.floor == f) r.key,
+            ],
         },
     ],
     'rooms': [for (final r in rooms) r.toJson()],
     'links': [for (final l in links) l.toJson()],
+    if (outside.isNotEmpty) 'outside': [for (final e in outside) e.toJson()],
   };
 }
 
 // ------------------------------------------------------------ walking it
 
 /// The buildings walk mode knows.
-List<RoomBuilding> get roomBuildings => [apartmentBuilding];
+List<RoomBuilding> get roomBuildings => [
+  apartmentBuilding,
+  ...dungeonBuildings,
+];
 
 /// The building room [d] is (by its name), if any.
 (RoomBuilding, BuildingRoom)? buildingRoomOf(RoomDesign d) {
@@ -200,10 +231,11 @@ BuildingTrip? buildingTrip(RoomDesign d, String thing) {
   final (link, end) = hit;
   final to = b.room(end.room);
   if (to == null) return null;
+  final word = b.levelWord;
   final label = link.kind == 'stairs'
-      ? to.floor > from.floor
-            ? 'Go up to floor ${to.floor}'
-            : 'Go down to floor ${to.floor}'
+      ? (to.floor > from.floor) != b.down
+            ? 'Go up to $word ${to.floor}'
+            : 'Go down to $word ${to.floor}'
       : to.role == 'hall'
       ? 'Go out to the hall'
       : to.role == 'stairs'

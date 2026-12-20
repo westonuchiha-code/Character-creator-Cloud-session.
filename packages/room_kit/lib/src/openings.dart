@@ -45,7 +45,7 @@ const _leafD = 0.045, _leafBack = 0.015;
     case 'round':
       final c = (a + l / 2, (y0 + y1) / 2);
       return (_arc(c, l / 2, 15, 360, 12), c);
-    case 'arch':
+    case 'arch' || 'archway':
       final r = l / 2, c = (a + r, y1 - r);
       return (
         [..._arc(c, r, 0, 180, 8, closed: false), (a, y0), (a + l, y0)],
@@ -420,7 +420,15 @@ RoomPart _styledOpening(
   final children = <RoomPart>[];
   final extras = <String, Object?>{'opening': o.id, 'style': s.id};
 
-  if (s.hinged) {
+  if (!s.leaf) {
+    // An open passage: the bare hole, lined by the wall's own reveal
+    // (nothing stands in it: no trim, no leaf).
+    extras['passage'] = {
+      'width': round4(l),
+      'height': round4(y1),
+      'shape': s.id == 'archway' ? 'arch' : 'square',
+    };
+  } else if (s.hinged) {
     final c = _doorColour[s.id]!;
     _casing(frame, l, 0, y1, shade(c, 0.86));
     final leaf = ShapeKit();
@@ -548,7 +556,7 @@ RoomPart _styledOpening(
   return RoomPart(
     '${s.kind == OpeningKind.door ? 'doorway' : 'window'}_${o.id}',
     position: Vector3(u0, 0, 0),
-    extras: s.kind == OpeningKind.door ? {'style': s.id} : extras,
+    extras: s.kind == OpeningKind.door && s.leaf ? {'style': s.id} : extras,
     children: [..._kitParts('opening_${o.id}_frame', frame.parts), ...children],
   );
 }

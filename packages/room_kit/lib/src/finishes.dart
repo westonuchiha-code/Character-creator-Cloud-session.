@@ -5,6 +5,7 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'dungeon_finishes.dart' show dungeonFinishes;
 import 'pack_art.dart';
 import 'photo_tiles.dart' show photoFinishes;
 import 'skater_art.dart';
@@ -270,6 +271,8 @@ final roomFinishes = <RoomFinish>[
   ...groundFinishes,
   // The owner's photo tiles (photo_tiles.dart).
   ...photoFinishes,
+  // Dungeons: caves, ruins, sewers, factories (dungeon_finishes.dart).
+  ...dungeonFinishes,
 ];
 
 /// Ground for outdoor areas (and a mall's paving), painted at 32 texels

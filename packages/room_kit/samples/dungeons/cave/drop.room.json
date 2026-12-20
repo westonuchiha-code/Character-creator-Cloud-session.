@@ -1,0 +1,114 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Echo Cave: The Drop",
+  "width": 14,
+  "depth": 18,
+  "cell": 0.5,
+  "height": 5.6,
+  "floor": "dgCaveScree",
+  "walls": "dgCaveRock",
+  "ceiling": "dgCaveRock",
+  "plan": [
+    "##############",
+    "##############",
+    "##############",
+    "##############",
+    "##############",
+    "##############",
+    "##############",
+    "##############",
+    "##############",
+    "##############",
+    "##############",
+    "##############",
+    "##############",
+    "############..",
+    "############..",
+    "##########....",
+    "##########....",
+    "##########...."
+  ],
+  "openings": [
+    {
+      "id": "deep",
+      "kind": "door",
+      "wall": "left",
+      "at": 12,
+      "width": 3,
+      "style": "passage"
+    }
+  ],
+  "objects": [
+    {
+      "id": "ntRockBoulder1",
+      "type": "ntRockBoulder",
+      "x": 2,
+      "z": 14,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntRockSmall1",
+      "type": "ntRockSmall",
+      "x": 11,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    }
+  ],
+  "decks": [
+    {
+      "id": "ledge",
+      "x": 0,
+      "z": 0,
+      "width": 14,
+      "depth": 4,
+      "height": 3.0,
+      "stairs": [
+        {
+          "id": "flight",
+          "kind": "stairs",
+          "side": "front",
+          "at": 6,
+          "width": 3
+        }
+      ],
+      "solid": true
+    }
+  ],
+  "marks": [
+    {
+      "kind": "npc",
+      "x": -0.75,
+      "z": 2.75,
+      "facing": 90
+    },
+    {
+      "kind": "exit",
+      "x": 0.25,
+      "z": -3.25,
+      "facing": 180,
+      "to": "Echo Cave: Glow Gallery"
+    },
+    {
+      "kind": "exit",
+      "x": -2.5,
+      "z": 2.25,
+      "facing": 270,
+      "to": "Echo Cave: Deep Chamber"
+    }
+  ]
+}

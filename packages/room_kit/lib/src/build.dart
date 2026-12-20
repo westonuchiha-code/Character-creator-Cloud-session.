@@ -516,17 +516,26 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
     };
   }
 
-  // The slab's underside and its sides where they show.
-  final shell = MeshBuilder();
-  _face(
-    shell,
-    [x0, y0, z0],
-    [x1 - x0, 0, 0],
-    [0, 0, z1 - z0],
-    ((x1 - x0) / g).ceil(),
-    ((z1 - z0) / g).ceil(),
-    1,
-  );
+  // The slab's underside and its sides where they show. (A solid
+  // ledge: no underside; its sides go down to the floor in the walls'
+  // finish.)
+  final shell = MeshBuilder(), rock = MeshBuilder();
+  final wallMetres = roomFinish(d.walls, FinishUse.walls).metres;
+  if (!k.solid) {
+    _face(
+      shell,
+      [x0, y0, z0],
+      [x1 - x0, 0, 0],
+      [0, 0, z1 - z0],
+      ((x1 - x0) / g).ceil(),
+      ((z1 - z0) / g).ceil(),
+      1,
+    );
+  }
+  final sideB = k.solid ? rock : shell;
+  final sideY = k.solid ? 0.0 : y0, sideH = k.solid ? h : RoomDeck.slab;
+  final sideM = k.solid ? wallMetres : 1.0;
+  final sideN = k.solid ? math.max(1, (h / g).ceil()) : 1;
   // (Spans of [a0, a1) cells along each edge with [keep] true.)
   List<(int, int)> spans(RoomWall side, bool Function(int a) keep) {
     final (a0, a1) = k.edgeSpan(side);
@@ -555,43 +564,43 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
       switch (side) {
         case RoomWall.back:
           _face(
-            shell,
-            [ub, y0, l - hd],
+            sideB,
+            [ub, sideY, l - hd],
             [ua - ub, 0, 0],
-            [0, RoomDeck.slab, 0],
+            [0, sideH, 0],
             n,
-            1,
-            1,
+            sideN,
+            sideM,
           );
         case RoomWall.front:
           _face(
-            shell,
-            [ua, y0, l - hd],
+            sideB,
+            [ua, sideY, l - hd],
             [ub - ua, 0, 0],
-            [0, RoomDeck.slab, 0],
+            [0, sideH, 0],
             n,
-            1,
-            1,
+            sideN,
+            sideM,
           );
         case RoomWall.left:
           _face(
-            shell,
-            [l - hw, y0, ua],
+            sideB,
+            [l - hw, sideY, ua],
             [0, 0, ub - ua],
-            [0, RoomDeck.slab, 0],
+            [0, sideH, 0],
             n,
-            1,
-            1,
+            sideN,
+            sideM,
           );
         case RoomWall.right:
           _face(
-            shell,
-            [l - hw, y0, ub],
+            sideB,
+            [l - hw, sideY, ub],
             [0, 0, ua - ub],
-            [0, RoomDeck.slab, 0],
+            [0, sideH, 0],
             n,
-            1,
-            1,
+            sideN,
+            sideM,
           );
       }
     }
@@ -606,6 +615,10 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
     kit.box(pc, y0, pc, deckShellColour, mx, y0 / 2, mz);
   }
   const pt = RoomDeck.parapetThickness, ph = RoomDeck.parapet;
+  // (A solid ledge's parapet: a lip of its rock, a shade darker.)
+  final rail = k.solid
+      ? shade(roomFinish(d.walls, FinishUse.walls).colour, 0.82)
+      : deckRailColour;
   for (final side in RoomWall.values) {
     final l = k.edgeLine(side) * c;
     for (final (a, b) in spans(
@@ -618,67 +631,38 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
       // (Its outer face on the deck's edge.)
       switch (side) {
         case RoomWall.back:
-          kit.box(
-            len,
-            ph,
-            pt,
-            deckRailColour,
-            mid,
-            h + ph / 2,
-            l - hd + pt / 2,
-          );
+          kit.box(len, ph, pt, rail, mid, h + ph / 2, l - hd + pt / 2);
         case RoomWall.front:
-          kit.box(
-            len,
-            ph,
-            pt,
-            deckRailColour,
-            mid,
-            h + ph / 2,
-            l - hd - pt / 2,
-          );
+          kit.box(len, ph, pt, rail, mid, h + ph / 2, l - hd - pt / 2);
         case RoomWall.left:
-          kit.box(
-            pt,
-            ph,
-            len,
-            deckRailColour,
-            l - hw + pt / 2,
-            h + ph / 2,
-            mid,
-          );
+          kit.box(pt, ph, len, rail, l - hw + pt / 2, h + ph / 2, mid);
         case RoomWall.right:
-          kit.box(
-            pt,
-            ph,
-            len,
-            deckRailColour,
-            l - hw - pt / 2,
-            h + ph / 2,
-            mid,
-          );
+          kit.box(pt, ph, len, rail, l - hw - pt / 2, h + ph / 2, mid);
       }
     }
   }
   for (final s in k.stairs) {
     _stairs(d, k, s, kit);
   }
+  // (A solid ledge hides what goes into it all the way down.)
+  final bodyH = k.solid ? h : RoomDeck.slab;
   final slabBox = ShapePart(
     'body',
-    boxMesh(x1 - x0, RoomDeck.slab, z1 - z0),
+    boxMesh(x1 - x0, bodyH, z1 - z0),
     deckShellColour,
-    Matrix4.translation(
-      Vector3((x0 + x1) / 2, h - RoomDeck.slab / 2, (z0 + z1) / 2),
-    ),
-    half: Vector3((x1 - x0) / 2, RoomDeck.slab / 2, (z1 - z0) / 2),
+    Matrix4.translation(Vector3((x0 + x1) / 2, h - bodyH / 2, (z0 + z1) / 2)),
+    half: Vector3((x1 - x0) / 2, bodyH / 2, (z1 - z0) / 2),
   );
   final children = [
     RoomPart('deck_${k.id}_top', mesh: top.build(), material: 'floor'),
-    RoomPart(
-      'deck_${k.id}_slab',
-      mesh: _coloured(shell.build(), deckShellColour),
-      material: 'shell',
-    ),
+    if (!k.solid)
+      RoomPart(
+        'deck_${k.id}_slab',
+        mesh: _coloured(shell.build(), deckShellColour),
+        material: 'shell',
+      )
+    else
+      RoomPart('deck_${k.id}_rock', mesh: rock.build(), material: 'walls'),
     if (kit.parts.isNotEmpty)
       RoomPart(
         'deck_${k.id}_build',
@@ -707,6 +691,7 @@ Map<String, Object?> deckInfo(RoomDesign d, RoomDeck k) {
       [round4(x1), round4(h), round4(z1)],
     ],
     'slab': RoomDeck.slab,
+    if (k.solid) 'solid': true,
     'parapet': RoomDeck.parapet,
     'columns': [
       for (final (x, z) in deckColumnCells(d, k)) [x, z],
@@ -775,8 +760,11 @@ Map<String, Object?> _stairs(
   Vector3 at(double out, double y) => s.side.alongX
       ? Vector3(mid, y, l + oz * out)
       : Vector3(l + ox * out, y, mid);
-  final tread = shade(deckShellColour, 1.12),
-      riser = shade(deckShellColour, 0.9);
+  // (A solid ledge's steps are cut from it: the floor's colour.)
+  final stone = k.solid
+      ? roomFinish(d.floor, FinishUse.floor).colour
+      : deckShellColour;
+  final tread = shade(stone, 1.12), riser = shade(stone, 0.9);
   if (kit == null) {
     // (Its numbers only.)
   } else if (s.ramp) {

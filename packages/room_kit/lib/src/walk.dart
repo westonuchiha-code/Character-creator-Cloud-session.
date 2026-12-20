@@ -31,6 +31,14 @@ class WalkMap {
     }
     for (final k in d.decks) {
       _blocked0.addAll(deckColumnCells(d, k));
+      // (Nothing under a solid ledge.)
+      if (k.solid) {
+        for (var x = k.x; x < k.x + k.width; x++) {
+          for (var z = k.z; z < k.z + k.depth; z++) {
+            _blocked0.add((x, z));
+          }
+        }
+      }
       for (final s in k.stairs) {
         for (final c in s.cells(k)) {
           _stairs[c] = (k, s);
@@ -209,7 +217,8 @@ String _name(String label) =>
 List<WalkAction> walkActions(RoomDesign d, String id) {
   final w = d.opening(id);
   if (w != null) {
-    if (w.kind != OpeningKind.door) return const [];
+    // (An open passage: nothing to open; a linked one leads on.)
+    if (w.kind != OpeningKind.door || w.passage) return const [];
     final v = w.value;
     final what = w.roll ? 'shutter' : 'door';
     return [

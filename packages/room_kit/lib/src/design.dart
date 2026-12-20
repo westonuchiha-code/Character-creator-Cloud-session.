@@ -80,6 +80,7 @@ class OpeningStyle {
     this.bottom,
     this.top, {
     this.roll = false,
+    this.leaf = true,
   });
   final String id, label;
   final OpeningKind kind;
@@ -90,8 +91,13 @@ class OpeningStyle {
   /// on hinges.
   final bool roll;
 
+  /// Whether the doorway has anything in it (false: an open passage, a
+  /// bare hole through the wall in the wall's own finish: a cave's gap,
+  /// a ruin's archway; nothing opens or locks).
+  final bool leaf;
+
   /// Whether it has a leaf on hinges.
-  bool get hinged => kind == OpeningKind.door && !roll;
+  bool get hinged => kind == OpeningKind.door && !roll && leaf;
 }
 
 /// The door and window styles (after the plain door and window, which
@@ -117,6 +123,25 @@ const openingStyles = <OpeningStyle>[
   OpeningStyle('glassBlock', 'Glass blocks', OpeningKind.window, 2, 1.0, 2.0),
   OpeningStyle('arch', 'Arched window', OpeningKind.window, 2, 0.75, 2.1),
   OpeningStyle('factory', 'Factory window', OpeningKind.window, 4, 0.8, 2.1),
+  // Open doorways (no leaf): dungeons' and halls' ways through.
+  OpeningStyle(
+    'passage',
+    'Open passage',
+    OpeningKind.door,
+    3,
+    0,
+    2.4,
+    leaf: false,
+  ),
+  OpeningStyle(
+    'archway',
+    'Open archway',
+    OpeningKind.door,
+    3,
+    0,
+    2.6,
+    leaf: false,
+  ),
 ];
 
 /// The style with [id] (null: none, or the plain door or window).
@@ -193,14 +218,17 @@ class RoomOpening {
       styleInfo?.top ?? (kind == OpeningKind.door ? doorHeight : windowTop);
 
   /// Whether it is a door with a leaf on hinges (the plain door too).
-  bool get hinged => kind == OpeningKind.door && !(styleInfo?.roll ?? false);
+  bool get hinged => kind == OpeningKind.door && (styleInfo?.hinged ?? true);
+
+  /// Whether it is an open passage (a doorway with nothing in it).
+  bool get passage => kind == OpeningKind.door && styleInfo?.leaf == false;
 
   /// Whether it is a roll-up shutter.
   bool get roll => styleInfo?.roll ?? false;
 
   /// The states a door can be in (a window: none). A shutter's `half`
   /// is half up.
-  List<String> get states => kind != OpeningKind.door
+  List<String> get states => kind != OpeningKind.door || passage
       ? const []
       : roll
       ? const ['closed', 'half', 'open', 'locked']
@@ -208,7 +236,7 @@ class RoomOpening {
 
   /// Its state now (a window: null).
   String? get value {
-    if (kind != OpeningKind.door) return null;
+    if (kind != OpeningKind.door || passage) return null;
     if (locked) return 'locked';
     if (roll) return lift >= 1 ? 'open' : (lift > 0 ? 'half' : 'closed');
     return open ? 'open' : 'closed';
@@ -1366,11 +1394,17 @@ class RoomDeck {
     this.depth = 4,
     this.height = 2.4,
     this.stairs = const [],
+    this.solid = false,
   });
   final String id;
   final int x, z, width, depth;
   final double height;
   final List<RoomStair> stairs;
+
+  /// A solid ledge (a cave's rock shelf, a ruin's raised dais): filled
+  /// down to the floor, its sides in the walls' finish, no columns and
+  /// nothing under it; false: a built deck on columns.
+  final bool solid;
 
   /// Its heights (metres, in steps of [heightStep]), its smallest size
   /// (cells), the most stairs and ramps on one, the slab's thickness,
@@ -1403,6 +1437,7 @@ class RoomDeck {
     int? depth,
     double? height,
     List<RoomStair>? stairs,
+    bool? solid,
   }) => RoomDeck(
     id: id ?? this.id,
     x: x ?? this.x,
@@ -1411,6 +1446,7 @@ class RoomDeck {
     depth: depth ?? this.depth,
     height: height ?? this.height,
     stairs: stairs ?? this.stairs,
+    solid: solid ?? this.solid,
   );
 
   RoomDeck withStair(RoomStair s) =>
@@ -1424,6 +1460,7 @@ class RoomDeck {
     'depth': depth,
     'height': height,
     'stairs': [for (final s in stairs) s.toJson()],
+    if (solid) 'solid': true,
   };
 
   static RoomDeck? fromJson(Object? j) {
@@ -1441,6 +1478,7 @@ class RoomDeck {
         if (j['stairs'] is List)
           for (final s in j['stairs'] as List) ?RoomStair.fromJson(s),
       ],
+      solid: j['solid'] == true,
     );
   }
 
@@ -1453,11 +1491,20 @@ class RoomDeck {
       other.width == width &&
       other.depth == depth &&
       other.height == height &&
+      other.solid == solid &&
       _listEq(other.stairs, stairs);
 
   @override
-  int get hashCode =>
-      Object.hash(id, x, z, width, depth, height, Object.hashAll(stairs));
+  int get hashCode => Object.hash(
+    id,
+    x,
+    z,
+    width,
+    depth,
+    height,
+    Object.hashAll(stairs),
+    solid,
+  );
 }
 
 /// Stairs or a ramp ([ramp]) down from a deck's edge on [side] to the

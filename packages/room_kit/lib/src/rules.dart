@@ -205,6 +205,8 @@ double levelHeight(RoomDesign d, int level, int x, int z) =>
 /// every [columnEvery] cells along an open edge (floor beyond it), each
 /// on such an edge, none on a stairs' landing.
 List<(int, int)> deckColumnCells(RoomDesign d, RoomDeck k) {
+  // (A solid ledge stands on its own: none.)
+  if (k.solid) return const [];
   final x1 = k.x + k.width - 1, z1 = k.z + k.depth - 1;
   bool open(int x, int z) =>
       (z == k.z && d.isFloor(x, z - 1)) ||
@@ -248,7 +250,7 @@ Set<(int, int)> doorCells(RoomDesign d) {
   for (final o in d.openings) {
     if (o.kind != OpeningKind.door) continue;
     // (A roll-up shutter needs a cell in front; a leaf its swing.)
-    final deep = o.swingIn && !o.roll && !d.outdoor ? o.width : 1;
+    final deep = o.swingIn && o.hinged && !d.outdoor ? o.width : 1;
     final l = d.lineOf(o);
     for (var a = o.at; a < o.at + o.width; a++) {
       for (var k = 0; k < deep; k++) {
@@ -334,6 +336,9 @@ PlaceCheck checkPlace(
   for (final k in d.decks) {
     if (deckColumnCells(d, k).any(cells.contains)) {
       return const PlaceCheck.no('A column is there');
+    }
+    if (k.solid && level == 0 && cells.any((c) => k.covers(c.$1, c.$2))) {
+      return const PlaceCheck.no('The ledge is solid there');
     }
   }
   for (final (cx, cz) in cells) {

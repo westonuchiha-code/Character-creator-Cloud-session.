@@ -11,6 +11,7 @@ import 'package:room_kit/room_kit.dart'
         OpeningKind,
         RoomDesign,
         apartmentBuilding,
+        dungeonBuildings,
         colourwaysOf,
         roomObjectType,
         roomSamples;
