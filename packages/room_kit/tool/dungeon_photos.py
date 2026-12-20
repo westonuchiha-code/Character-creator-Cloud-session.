@@ -50,6 +50,14 @@ TILES = {
     'factoryConcrete': ('g145_concrete_dock.png', 0, 0, 0, 12),
     'factoryCracked': ('concrete_cracked.png', 0, 0, 576, 14),
     'treadPlate': ('b82_tread_maroon.png', 0, 0, 0, 22),
+    # The dungeon dressing's own materials (object textures): plain
+    # cardboard (a corner with no printing), plywood, chipped paint on
+    # metal, painted steel with rust runs, scratched steel.
+    'propCardboard': ('cardboard.png', 300, 118, 56, 14),
+    'propWood': ('ab_wood.png', 0, 0, 0, 18),
+    'propChipPaint': ('ab_chip_metal.png', 0, 0, 0, 16),
+    'propPaint': ('g132_rustpaint.png', 0, 0, 0, 14),
+    'propSteel': ('g132_metal_scratched.png', 0, 0, 0, 18),
 }
 
 

@@ -194,7 +194,11 @@ Vector3 _roughOffset(RoomDesign d, double x, double y, double z) {
   // (Only the part along the wall: the bulge alone says how far in.)
   final tx = -nz / l, tz = nx / l;
   final along = sx * tx + sz * tz;
-  return Vector3(nx / l * a + tx * along, 0, nz / l * a + tz * along);
+  // (Back to the wall's line at its very top: the top edge, its cap and
+  // the ceiling's edge meet there, so nothing sticks out as a flat
+  // shelf over the room.)
+  final top = ((d.height - y) / 0.5).clamp(0.0, 1.0);
+  return Vector3(nx / l * a + tx * along, 0, nz / l * a + tz * along) * top;
 }
 
 /// [m] (a run of wall's inside, or its edges: wall space of frame [f])

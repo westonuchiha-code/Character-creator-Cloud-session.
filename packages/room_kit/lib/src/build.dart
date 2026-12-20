@@ -1897,6 +1897,11 @@ RoomPart _object(
           mesh: _merge(ps, all: k.parts, cull: cull),
           material: tex == null ? 'objects' : 'tex:$tex',
           layer: t.cover ? -1 : 0,
+          // (A covering on a deck or on a thing is not under everything:
+          // it sorts with what it lies on, nudged forward, below.)
+          extras: t.cover && (o.level > 0 || o.on != null)
+              ? const {'liesOnTop': true}
+              : null,
         ),
       ),
     );
@@ -2780,7 +2785,8 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
       m.design.terrain != null &&
       (hasTerrain(m.design) || m.design.landforms.isNotEmpty);
   Node make(RoomPart p) {
-    final under = hilly && p.layer < 0 && p.layer > -3;
+    final under =
+        (hilly || p.extras['liesOnTop'] == true) && p.layer < 0 && p.layer > -3;
     final layer = under ? 0 : p.layer;
     final n = Node(
       name: p.name,

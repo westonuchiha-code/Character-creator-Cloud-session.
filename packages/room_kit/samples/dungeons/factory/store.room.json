@@ -1,0 +1,130 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Rust Works: Storeroom",
+  "width": 12,
+  "depth": 10,
+  "cell": 0.5,
+  "height": 3.6,
+  "floor": "dgTreadPlate",
+  "walls": "dgFactoryRust",
+  "ceiling": "dgFactoryConcrete",
+  "openings": [
+    {
+      "id": "hall",
+      "kind": "door",
+      "wall": "left",
+      "at": 4,
+      "width": 2,
+      "style": "steel",
+      "open": false,
+      "swing": "out",
+      "hinge": "left"
+    }
+  ],
+  "objects": [
+    {
+      "id": "item1",
+      "type": "item-2x1-51",
+      "x": 6,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "item": {
+        "kind": "item",
+        "version": 1,
+        "name": "Hot Pink Footlocker",
+        "family": "chest",
+        "parts": {
+          "chestType": "trunk",
+          "chestLid": "flat",
+          "chestBody": "steel",
+          "chestTrim": "corners",
+          "chestMetal": "iron",
+          "chestLock": "padlock",
+          "chestState": "closed",
+          "chestLoot": "empty"
+        },
+        "colors": {
+          "chestWood": 4294917797,
+          "chestMetalColour": 4280690219,
+          "chestLining": 4279882736
+        },
+        "sliders": {}
+      }
+    },
+    {
+      "id": "item2",
+      "type": "item-1x2-119",
+      "x": 10,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "item": {
+        "kind": "item",
+        "version": 1,
+        "name": "Putty Drum",
+        "family": "chest",
+        "parts": {
+          "chestType": "barrel",
+          "chestBody": "steel",
+          "chestTrim": "bands",
+          "chestMetal": "polished",
+          "chestState": "open",
+          "chestLoot": "gems"
+        },
+        "colors": {
+          "chestWood": 4293519069,
+          "chestMetalColour": 4282219481,
+          "chestLining": 4294937119
+        },
+        "sliders": {}
+      }
+    },
+    {
+      "id": "dgPallet1",
+      "type": "dgPallet",
+      "x": 9,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "crate1",
+      "type": "crate",
+      "x": 6,
+      "z": 8,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    }
+  ],
+  "marks": [
+    {
+      "kind": "chest",
+      "x": -1.25,
+      "z": -1.75,
+      "facing": 0
+    },
+    {
+      "kind": "exit",
+      "x": -2.0,
+      "z": 0.0,
+      "facing": 270,
+      "to": "Rust Works: Production Hall"
+    }
+  ]
+}

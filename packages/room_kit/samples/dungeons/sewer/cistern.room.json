@@ -1,0 +1,217 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Old Drain: Cistern",
+  "width": 24,
+  "depth": 20,
+  "cell": 0.5,
+  "height": 4.4,
+  "floor": "dgSewerGrime",
+  "walls": "dgSewerBrick",
+  "ceiling": "dgSewerBrick",
+  "openings": [
+    {
+      "id": "overflow",
+      "kind": "door",
+      "wall": "right",
+      "at": 8,
+      "width": 3,
+      "style": "archway"
+    },
+    {
+      "id": "lair",
+      "kind": "door",
+      "wall": "back",
+      "at": 4,
+      "width": 2,
+      "style": "steel",
+      "open": false,
+      "swing": "in",
+      "hinge": "left",
+      "locked": true
+    }
+  ],
+  "objects": [
+    {
+      "id": "lgLever1",
+      "type": "lgLever",
+      "x": 1,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "trigger"
+      ],
+      "state": "off",
+      "flags": {
+        "on": false
+      },
+      "links": [
+        {
+          "target": "lair",
+          "action": "unlock"
+        }
+      ]
+    },
+    {
+      "id": "skPendant1",
+      "type": "skPendant",
+      "x": 4,
+      "z": 12,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "skPendant2",
+      "type": "skPendant",
+      "x": 19,
+      "z": 12,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "crate1",
+      "type": "crate",
+      "x": 22,
+      "z": 18,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "dgSewage1",
+      "type": "dgSewage",
+      "x": 1,
+      "z": 14,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgSewage2",
+      "type": "dgSewage",
+      "x": 15,
+      "z": 15,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgSewage3",
+      "type": "dgSewage",
+      "x": 3,
+      "z": 5,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgSewage4",
+      "type": "dgSewage",
+      "x": 18,
+      "z": 4,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPipes1",
+      "type": "dgPipes",
+      "x": 8,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgValve1",
+      "type": "dgValve",
+      "x": 14,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    }
+  ],
+  "decks": [
+    {
+      "id": "island",
+      "x": 8,
+      "z": 6,
+      "width": 8,
+      "depth": 8,
+      "height": 1.0,
+      "stairs": [
+        {
+          "id": "steps",
+          "kind": "stairs",
+          "side": "front",
+          "at": 11,
+          "width": 2
+        }
+      ],
+      "solid": true
+    }
+  ],
+  "marks": [
+    {
+      "kind": "chest",
+      "x": 0.25,
+      "z": -0.25,
+      "facing": 0
+    },
+    {
+      "kind": "npc",
+      "x": -3.25,
+      "z": 3.25,
+      "facing": 45
+    },
+    {
+      "kind": "npc",
+      "x": 3.75,
+      "z": -2.75,
+      "facing": 225
+    },
+    {
+      "kind": "exit",
+      "x": 5.0,
+      "z": -0.25,
+      "facing": 90,
+      "to": "Old Drain: Overflow"
+    },
+    {
+      "kind": "exit",
+      "x": -3.5,
+      "z": -4.0,
+      "facing": 180,
+      "to": "Old Drain: Lair"
+    }
+  ]
+}

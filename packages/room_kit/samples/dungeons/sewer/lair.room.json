@@ -1,0 +1,170 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Old Drain: Lair",
+  "width": 14,
+  "depth": 12,
+  "cell": 0.5,
+  "height": 3.2,
+  "floor": "dgSewerGrime",
+  "walls": "dgSewerGrape",
+  "ceiling": "dgSewerGrime",
+  "openings": [
+    {
+      "id": "cistern",
+      "kind": "door",
+      "wall": "front",
+      "at": 4,
+      "width": 2,
+      "style": "steel",
+      "open": false,
+      "swing": "out",
+      "hinge": "left"
+    }
+  ],
+  "objects": [
+    {
+      "id": "item1",
+      "type": "item-2x1-51",
+      "x": 5,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "item": {
+        "kind": "item",
+        "version": 1,
+        "name": "Hot Pink Footlocker",
+        "family": "chest",
+        "parts": {
+          "chestType": "trunk",
+          "chestLid": "flat",
+          "chestBody": "steel",
+          "chestTrim": "corners",
+          "chestMetal": "iron",
+          "chestLock": "padlock",
+          "chestState": "closed",
+          "chestLoot": "empty"
+        },
+        "colors": {
+          "chestWood": 4294917797,
+          "chestMetalColour": 4280690219,
+          "chestLining": 4279882736
+        },
+        "sliders": {}
+      }
+    },
+    {
+      "id": "item2",
+      "type": "item-1x2-119",
+      "x": 10,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "item": {
+        "kind": "item",
+        "version": 1,
+        "name": "Putty Drum",
+        "family": "chest",
+        "parts": {
+          "chestType": "barrel",
+          "chestBody": "steel",
+          "chestTrim": "bands",
+          "chestMetal": "polished",
+          "chestState": "open",
+          "chestLoot": "gems"
+        },
+        "colors": {
+          "chestWood": 4293519069,
+          "chestMetalColour": 4282219481,
+          "chestLining": 4294937119
+        },
+        "sliders": {}
+      }
+    },
+    {
+      "id": "item3",
+      "type": "item-2x2-49",
+      "x": 1,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "item": {
+        "kind": "item",
+        "version": 1,
+        "name": "Supply Crate",
+        "family": "chest",
+        "parts": {
+          "chestType": "crate",
+          "chestBody": "painted",
+          "chestTrim": "corners",
+          "chestMetal": "rusty",
+          "chestLock": "padlock",
+          "chestState": "closed",
+          "chestLoot": "gold"
+        },
+        "colors": {
+          "chestWood": 4292125215,
+          "chestMetalColour": 4290269994,
+          "chestLining": 4281219694
+        },
+        "sliders": {}
+      }
+    },
+    {
+      "id": "dgPipes1",
+      "type": "dgPipes",
+      "x": 3,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgGrate1",
+      "type": "dgGrate",
+      "x": 8,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skPendant1",
+      "type": "skPendant",
+      "x": 7,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    }
+  ],
+  "marks": [
+    {
+      "kind": "npc",
+      "x": 0.25,
+      "z": 0.75,
+      "facing": 180
+    },
+    {
+      "kind": "exit",
+      "x": -1.0,
+      "z": 2.0,
+      "facing": 0,
+      "to": "Old Drain: Cistern"
+    }
+  ]
+}

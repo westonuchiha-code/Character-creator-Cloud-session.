@@ -28,7 +28,7 @@ import 'rules.dart';
 import 'walk.dart';
 
 /// The dungeon kinds, in the order they were made.
-const dungeonKinds = ['cave', 'ruin'];
+const dungeonKinds = ['cave', 'ruin', 'sewer', 'factory'];
 
 /// Every dungeon kind's sample, made from its seed.
 final List<RoomBuilding> dungeonBuildings = [
@@ -43,6 +43,8 @@ RoomBuilding dungeonOf(String kind) =>
 RoomBuilding generateDungeon(String kind, {int? seed}) => switch (kind) {
   'cave' => _cave(seed ?? 1987),
   'ruin' => _ruin(seed ?? 1998),
+  'sewer' => _sewer(seed ?? 2001),
+  'factory' => _factory(seed ?? 2003),
   _ => throw ArgumentError.value(kind, 'kind', 'not a dungeon kind'),
 };
 
@@ -774,5 +776,559 @@ RoomBuilding _ruin(int seed) {
       ),
     ],
     outside: const [BuildingEnd('gate', 'outside')],
+  );
+}
+
+// ---------------------------------------------------------------- sewer
+
+/// RoomOpening for a steel door [id] on [wall] at [at].
+RoomOpening _steel(
+  String id,
+  RoomWall wall,
+  int at, {
+  bool locked = false,
+  bool swingIn = true,
+}) => RoomOpening(
+  id: id,
+  kind: OpeningKind.door,
+  wall: wall,
+  at: at,
+  style: 'steel',
+  locked: locked,
+  swingIn: swingIn,
+);
+
+/// Old Drain: a tiled entry (a steel door in from the street) onto the
+/// main tunnel, a raised walkway on each side of the channel, and
+/// the pump room; from the tunnel an archway comes out on a ledge over
+/// the overflow, down to level 2: the cistern (a raised island in the
+/// middle; a lever unlocks the lair's steel door) and the lair. Levels
+/// count downward.
+RoomBuilding _sewer(int seed) {
+  const name = 'Old Drain';
+  // Level 1.
+  final entry = _Dig(
+    RoomDesign(
+      name: '$name: Entry',
+      width: 12,
+      depth: 12,
+      height: 3.2,
+      floor: 'dgSewerGrime',
+      walls: 'dgSewerTile',
+      ceiling: 'dgSewerGrime',
+      openings: [
+        _steel('outside', RoomWall.front, 5),
+        _way('tunnel', RoomWall.right, 4),
+      ],
+    ),
+  );
+  entry.put('grLockers', 1, 0, 0);
+  entry.put('dgPipes', 5, 0, 0);
+  entry.put('dgValve', 10, 0, 0);
+  entry.put('crate', 9, 10, 0);
+  entry.put('dgGrate', 5, 6, 0);
+  entry.put('skPendant', 6, 6, 0);
+  entry.mark(MarkKind.npc, 3, 6, facing: 90);
+
+  final tunnel = _Dig(
+    RoomDesign(
+      name: '$name: Main Tunnel',
+      width: 36,
+      depth: 12,
+      height: 3.6,
+      floor: 'dgSewerGrime',
+      walls: 'dgSewerBrick',
+      ceiling: 'dgSewerBrick',
+      openings: [
+        _way('entry', RoomWall.left, 6),
+        _steel('pump', RoomWall.right, 6),
+        _way('down', RoomWall.front, 28, style: 'archway'),
+      ],
+      decks: const [
+        RoomDeck(
+          id: 'walkway',
+          x: 0,
+          z: 0,
+          width: 36,
+          depth: 3,
+          height: 1.0,
+          solid: true,
+          stairs: [
+            RoomStair(id: 'steps', side: RoomWall.front, at: 16, width: 2),
+          ],
+        ),
+        // (Walkways both sides, the channel a metre down between.)
+        RoomDeck(
+          id: 'south',
+          x: 0,
+          z: 9,
+          width: 26,
+          depth: 3,
+          height: 1.0,
+          solid: true,
+          stairs: [
+            RoomStair(id: 'steps2', side: RoomWall.back, at: 18, width: 2),
+          ],
+        ),
+      ],
+    ),
+  );
+  for (final x in const [8, 20, 30]) {
+    tunnel.put('skPendant', x, 7, 0);
+  }
+  tunnel.put('crate', 4, 1, 0, level: 1);
+  tunnel.put('crate', 30, 1, 0, level: 1);
+  tunnel.put('dgGrate', 10, 1, 0, level: 1);
+  // (The channel: sewage between the walkways.)
+  for (final x in const [6, 20]) {
+    tunnel.put('dgSewage', x, 4, 0);
+  }
+  tunnel.put('dgValve', 35, 3, 3);
+  tunnel.put('dgValve', 0, 4, 1);
+  tunnel.put('crate', 22, 10, 0, level: 1);
+  tunnel.mark(MarkKind.npc, 12, 8, facing: 90);
+  tunnel.mark(MarkKind.npc, 24, 1, facing: 270);
+
+  final pump = _Dig(
+    RoomDesign(
+      name: '$name: Pump Room',
+      width: 14,
+      depth: 12,
+      height: 3.2,
+      floor: 'dgSewerGrime',
+      walls: 'dgSewerTile',
+      ceiling: 'dgSewerGrime',
+      openings: [_steel('tunnel', RoomWall.left, 4, swingIn: false)],
+    ),
+  );
+  pump.put('grWorkbench', 4, 0, 0);
+  pump.put('grLockers', 10, 0, 0);
+  pump.item('Supply Crate', 1, 9, 0);
+  pump.put('crate', 12, 10, 0);
+  pump.put('dgPanel', 7, 0, 0);
+  pump.put('dgValve', 13, 4, 3);
+  pump.put('dgValve', 13, 7, 3);
+  pump.put('dgGrate', 5, 6, 0);
+  pump.put('skPendant', 7, 6, 0);
+  pump.mark(MarkKind.chest, 7, 9, facing: 0);
+  pump.mark(MarkKind.npc, 8, 4, facing: 0);
+
+  // Level 2: the overflow's ledge is level 1's floor (3 m up).
+  final overflow = _Dig(
+    RoomDesign(
+      name: '$name: Overflow',
+      width: 14,
+      depth: 18,
+      height: 5.6,
+      floor: 'dgSewerGrime',
+      walls: 'dgSewerBrick',
+      ceiling: 'dgSewerBrick',
+      openings: [_way('cistern', RoomWall.left, 12, style: 'archway')],
+      decks: const [
+        RoomDeck(
+          id: 'ledge',
+          x: 0,
+          z: 0,
+          width: 14,
+          depth: 4,
+          height: 3.0,
+          solid: true,
+          stairs: [
+            RoomStair(id: 'flight', side: RoomWall.front, at: 6, width: 3),
+          ],
+        ),
+      ],
+    ),
+  );
+  overflow.put('crate', 12, 16, 0);
+  overflow.put('dgSewage', 3, 13, 0);
+  overflow.put('dgPipes', 13, 8, 3);
+  overflow.put('skPendant', 3, 10, 0);
+  overflow.mark(MarkKind.npc, 4, 14, facing: 90);
+
+  final cistern = _Dig(
+    RoomDesign(
+      name: '$name: Cistern',
+      width: 24,
+      depth: 20,
+      height: 4.4,
+      floor: 'dgSewerGrime',
+      walls: 'dgSewerBrick',
+      ceiling: 'dgSewerBrick',
+      openings: [
+        _way('overflow', RoomWall.right, 8, style: 'archway'),
+        _steel('lair', RoomWall.back, 4, locked: true),
+      ],
+      decks: const [
+        RoomDeck(
+          id: 'island',
+          x: 8,
+          z: 6,
+          width: 8,
+          depth: 8,
+          height: 1.0,
+          solid: true,
+          stairs: [
+            RoomStair(id: 'steps', side: RoomWall.front, at: 11, width: 2),
+          ],
+        ),
+      ],
+    ),
+  );
+  final lever = cistern.put('lgLever', 1, 1, 0);
+  cistern.unlocks(lever, 'lair');
+  cistern.put('skPendant', 4, 12, 0);
+  cistern.put('skPendant', 19, 12, 0);
+  cistern.put('crate', 22, 18, 0);
+  // (Round the island: standing water.)
+  cistern.put('dgSewage', 1, 14, 0);
+  cistern.put('dgSewage', 15, 15, 0);
+  cistern.put('dgSewage', 3, 5, 1);
+  cistern.put('dgSewage', 18, 4, 1);
+  cistern.put('dgPipes', 8, 0, 0);
+  cistern.put('dgValve', 14, 0, 0);
+  cistern.mark(MarkKind.chest, 12, 9, facing: 0);
+  cistern.mark(MarkKind.npc, 5, 16, facing: 45);
+  cistern.mark(MarkKind.npc, 19, 4, facing: 225);
+
+  final lair = _Dig(
+    RoomDesign(
+      name: '$name: Lair',
+      width: 14,
+      depth: 12,
+      height: 3.2,
+      floor: 'dgSewerGrime',
+      walls: 'dgSewerGrape',
+      ceiling: 'dgSewerGrime',
+      openings: [_steel('cistern', RoomWall.front, 4, swingIn: false)],
+    ),
+  );
+  lair.item('Hot Pink Footlocker', 5, 2, 0);
+  lair.item('Putty Drum', 10, 1, 0);
+  lair.item('Supply Crate', 1, 2, 0);
+  lair.put('dgPipes', 3, 0, 0);
+  lair.put('dgGrate', 8, 7, 0);
+  lair.put('skPendant', 7, 6, 0);
+  lair.mark(MarkKind.npc, 7, 7, facing: 180);
+
+  final rEntry = _at('entry', 1, 'entrance', entry.d, (0, 0));
+  final rTunnel = _at(
+    'tunnel',
+    1,
+    'chamber',
+    tunnel.d,
+    _beside(
+      rEntry,
+      entry.d.opening('tunnel')!,
+      tunnel.d,
+      tunnel.d.opening('entry')!,
+    ),
+  );
+  final rPump = _at(
+    'pump',
+    1,
+    'side',
+    pump.d,
+    _beside(
+      rTunnel,
+      tunnel.d.opening('pump')!,
+      pump.d,
+      pump.d.opening('tunnel')!,
+    ),
+  );
+  final down = tunnel.d.opening('down')!;
+  final rOverflow = _at('overflow', 2, 'descent', overflow.d, (
+    rTunnel.x + down.at - 6,
+    rTunnel.z + tunnel.d.depth,
+  ));
+  final rCistern = _at(
+    'cistern',
+    2,
+    'chamber',
+    cistern.d,
+    _beside(
+      rOverflow,
+      overflow.d.opening('cistern')!,
+      cistern.d,
+      cistern.d.opening('overflow')!,
+    ),
+  );
+  final rLair = _at(
+    'lair',
+    2,
+    'hoard',
+    lair.d,
+    _beside(
+      rCistern,
+      cistern.d.opening('lair')!,
+      lair.d,
+      lair.d.opening('cistern')!,
+    ),
+  );
+  return _finish(
+    name: name,
+    kind: 'sewer',
+    seed: seed,
+    down: true,
+    rooms: [
+      (rEntry, entry),
+      (rTunnel, tunnel),
+      (rPump, pump),
+      (rOverflow, overflow),
+      (rCistern, cistern),
+      (rLair, lair),
+    ],
+    links: const [
+      BuildingLink(
+        BuildingEnd('entry', 'tunnel'),
+        BuildingEnd('tunnel', 'entry'),
+      ),
+      BuildingLink(
+        BuildingEnd('tunnel', 'pump'),
+        BuildingEnd('pump', 'tunnel'),
+      ),
+      BuildingLink(
+        BuildingEnd('overflow', 'ledge'),
+        BuildingEnd('tunnel', 'down'),
+        kind: 'stairs',
+      ),
+      BuildingLink(
+        BuildingEnd('overflow', 'cistern'),
+        BuildingEnd('cistern', 'overflow'),
+      ),
+      BuildingLink(
+        BuildingEnd('cistern', 'lair'),
+        BuildingEnd('lair', 'cistern'),
+      ),
+    ],
+    outside: const [BuildingEnd('entry', 'outside')],
+  );
+}
+
+// -------------------------------------------------------------- factory
+
+/// Rust Works: a loading dock (in from outside through a roll-up
+/// shutter) onto the production hall, its presses, conveyors and steel
+/// columns under a mezzanine along the back; a storeroom off the hall,
+/// locked, opened by a switch on the hall's wall. From the mezzanine a
+/// door up to level 2: the control room and the foreman's office over
+/// the hall. Levels count upward (level 1 the ground).
+RoomBuilding _factory(int seed) {
+  const name = 'Rust Works';
+  // Level 1.
+  final dock = _Dig(
+    RoomDesign(
+      name: '$name: Loading Dock',
+      width: 16,
+      depth: 12,
+      height: 4.4,
+      floor: 'dgFactoryConcrete',
+      walls: 'dgFactoryRust',
+      ceiling: 'dgFactoryConcrete',
+      openings: [
+        const RoomOpening(
+          id: 'outside',
+          kind: OpeningKind.door,
+          wall: RoomWall.front,
+          at: 5,
+          width: 6,
+          style: 'shutter',
+        ),
+        _way('hall', RoomWall.right, 4),
+      ],
+    ),
+  );
+  dock.put('dgPallet', 1, 1, 0);
+  dock.put('dgPallet', 4, 1, 0);
+  dock.put('dgPallet', 1, 4, 1);
+  dock.item('Supply Crate', 12, 1, 0);
+  dock.put('dgPanel', 8, 0, 0);
+  dock.mark(MarkKind.npc, 9, 6, facing: 90);
+
+  final hall = _Dig(
+    RoomDesign(
+      name: '$name: Production Hall',
+      width: 28,
+      depth: 18,
+      height: 5.6,
+      floor: 'dgFactoryCracked',
+      walls: 'dgFactoryTeal',
+      ceiling: 'dgFactoryConcrete',
+      openings: [
+        _way('dock', RoomWall.left, 8),
+        _steel('store', RoomWall.right, 9, locked: true),
+        const RoomOpening(
+          id: 'win1',
+          kind: OpeningKind.window,
+          wall: RoomWall.front,
+          at: 4,
+          width: 4,
+          style: 'factory',
+        ),
+        const RoomOpening(
+          id: 'win2',
+          kind: OpeningKind.window,
+          wall: RoomWall.front,
+          at: 18,
+          width: 4,
+          style: 'factory',
+        ),
+      ],
+      decks: const [
+        // (The mezzanine: steel on columns, up 3 m, along the back.)
+        RoomDeck(
+          id: 'mezz',
+          x: 0,
+          z: 0,
+          width: 28,
+          depth: 4,
+          height: 3.0,
+          stairs: [
+            RoomStair(id: 'flight', side: RoomWall.front, at: 22, width: 3),
+          ],
+        ),
+      ],
+    ),
+  );
+  hall.put('dgConveyor', 4, 9, 0);
+  hall.put('dgConveyor', 12, 9, 0);
+  hall.put('dgPress', 2, 13, 0);
+  hall.put('dgPress', 8, 13, 0);
+  for (final x in const [20, 26]) {
+    hall.put('dgGirder', x, 12, 0);
+  }
+  hall.put('dgPallet', 22, 14, 0);
+  final lever = hall.put('lgLever', 27, 6, 3);
+  hall.unlocks(lever, 'store');
+  hall.mark(MarkKind.npc, 10, 7, facing: 180);
+  hall.mark(MarkKind.npc, 18, 15, facing: 270);
+  hall.mark(MarkKind.npc, 8, 2, facing: 0);
+
+  final store = _Dig(
+    RoomDesign(
+      name: '$name: Storeroom',
+      width: 12,
+      depth: 10,
+      height: 3.6,
+      floor: 'dgTreadPlate',
+      walls: 'dgFactoryRust',
+      ceiling: 'dgFactoryConcrete',
+      openings: [_steel('hall', RoomWall.left, 4, swingIn: false)],
+    ),
+  );
+  store.item('Hot Pink Footlocker', 6, 1, 0);
+  store.item('Putty Drum', 10, 1, 0);
+  store.put('dgPallet', 9, 7, 0);
+  store.put('crate', 6, 8, 0);
+  store.mark(MarkKind.chest, 3, 1, facing: 0);
+
+  // Level 2: over the hall's back, its door onto the mezzanine.
+  final control = _Dig(
+    RoomDesign(
+      name: '$name: Control Room',
+      width: 14,
+      depth: 10,
+      height: 3.2,
+      floor: 'dgTreadPlate',
+      walls: 'dgFactoryTeal',
+      ceiling: 'dgFactoryConcrete',
+      openings: [
+        _steel('down', RoomWall.front, 6),
+        _steel('office', RoomWall.right, 4),
+        const RoomOpening(
+          id: 'view',
+          kind: OpeningKind.window,
+          wall: RoomWall.front,
+          at: 1,
+          width: 4,
+          style: 'factory',
+        ),
+      ],
+    ),
+  );
+  control.put('dgPanel', 1, 0, 0);
+  control.put('dgPanel', 4, 0, 0);
+  control.put('dgPanel', 7, 0, 0);
+  control.put('dgPipes', 9, 0, 0);
+  control.put('grLockers', 0, 6, 1);
+  control.mark(MarkKind.npc, 6, 4, facing: 180);
+
+  final office = _Dig(
+    RoomDesign(
+      name: "$name: Foreman's Office",
+      width: 10,
+      depth: 10,
+      height: 3.2,
+      floor: 'dgFactoryConcrete',
+      walls: 'dgFactoryRust',
+      ceiling: 'dgFactoryConcrete',
+      openings: [_steel('control', RoomWall.left, 4, swingIn: false)],
+    ),
+  );
+  office.put('grWorkbench', 4, 0, 0);
+  office.item('Supply Crate', 7, 7, 0);
+  office.put('dgValve', 9, 7, 3);
+  office.mark(MarkKind.chest, 5, 6, facing: 0);
+  office.mark(MarkKind.npc, 3, 5, facing: 90);
+
+  final rDock = _at('dock', 1, 'entrance', dock.d, (0, 0));
+  final rHall = _at(
+    'hall',
+    1,
+    'chamber',
+    hall.d,
+    _beside(rDock, dock.d.opening('hall')!, hall.d, hall.d.opening('dock')!),
+  );
+  final rStore = _at(
+    'store',
+    1,
+    'hoard',
+    store.d,
+    _beside(rHall, hall.d.opening('store')!, store.d, store.d.opening('hall')!),
+  );
+  // (Level 2's control room stands over the hall's back, its door on
+  // the mezzanine.)
+  final rControl = _at('control', 2, 'ascent', control.d, (
+    rHall.x + 8,
+    rHall.z - control.d.depth,
+  ));
+  final rOffice = _at(
+    'office',
+    2,
+    'side',
+    office.d,
+    _beside(
+      rControl,
+      control.d.opening('office')!,
+      office.d,
+      office.d.opening('control')!,
+    ),
+  );
+  return _finish(
+    name: name,
+    kind: 'factory',
+    seed: seed,
+    down: false,
+    rooms: [
+      (rDock, dock),
+      (rHall, hall),
+      (rStore, store),
+      (rControl, control),
+      (rOffice, office),
+    ],
+    links: const [
+      BuildingLink(BuildingEnd('dock', 'hall'), BuildingEnd('hall', 'dock')),
+      BuildingLink(BuildingEnd('hall', 'store'), BuildingEnd('store', 'hall')),
+      BuildingLink(
+        BuildingEnd('hall', 'mezz'),
+        BuildingEnd('control', 'down'),
+        kind: 'stairs',
+      ),
+      BuildingLink(
+        BuildingEnd('control', 'office'),
+        BuildingEnd('office', 'control'),
+      ),
+    ],
+    outside: const [BuildingEnd('dock', 'outside')],
   );
 }

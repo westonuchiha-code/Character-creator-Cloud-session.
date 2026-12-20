@@ -43,6 +43,7 @@ import 'home_art.dart' show homeTextures;
 import 'office_art.dart' show officeTextures;
 import 'ob_boombox_object.dart' show obTextures;
 import 'photo_tiles.dart' show photoTextures;
+import 'dungeon_finishes.dart' show dungeonTextures;
 import 'pond_objects.dart' show pondTextures;
 import 'skater_graphics.dart';
 import 'surface_art.dart';
@@ -408,6 +409,8 @@ final Map<String, RoomTexture> roomTextures = {
   ..._rideTextures,
   // The owner's photo tiles, grey, tinted by the part (photo_tiles.dart).
   ...photoTextures,
+  // The dungeon dressing's photo materials (dungeon_finishes.dart).
+  ...dungeonTextures,
 };
 
 /// The posters' and stickers' pictures: (kind, texels across, down).

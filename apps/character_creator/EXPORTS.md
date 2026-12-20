@@ -2361,7 +2361,12 @@ also hold ready Item Creator chests and barrels (Items, in the room's
 ledges `solid` decks (their stairs worn: each step three stones a few
 cm apart in height), caves `rough` rooms and open ruins `crumbled` ones.
 The dressing (room_kit's `dungeonObjects`, group `Dungeon`) are ordinary
-objects. Checked by `packages/room_kit/test/dungeons_test.dart` (files,
+objects, their surfaces the owner's photo textures (room_kit's
+`dungeonTextures`, `dg_*`: rusted and painted metal, scratched steel,
+tread plate, plywood, cardboard, grime; in the `.glb` like every room
+texture). A covering (a grate, sewage water) laid on a deck or on another
+thing carries `liesOnTop: true` in its node's extras: it is drawn with
+what it lies on, not under it. Checked by `packages/room_kit/test/dungeons_test.dart` (files,
 links both ways, walking, marks, the `.glb`) and
 `packages/room_kit/test/dungeon_objects_test.dart` (the dressing; rough and
 crumbled rooms: saved, closed, clear to walk, in the export).

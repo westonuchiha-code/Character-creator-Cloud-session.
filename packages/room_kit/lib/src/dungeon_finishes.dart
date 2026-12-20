@@ -18,6 +18,7 @@ import 'package:character_kit/facet.dart' show mixColor;
 
 import 'finishes.dart';
 import 'pack_art.dart' show to15;
+import 'skater_art.dart' show RoomTexture;
 
 part 'dungeon_photos.g.dart';
 
@@ -170,4 +171,38 @@ const dungeonKindFinishes = <String, List<String>>{
     'dgFactoryCracked',
     'dgTreadPlate',
   ],
+};
+
+/// The dungeon dressing's photo materials as object textures (grey
+/// grain, tinted by the part's colour like the other photo tiles):
+/// `dg_rust` (rusted sheet), `dg_tread` (tread plate), `dg_concrete`,
+/// `dg_grime` (stained concrete),
+/// `dg_cardboard`, `dg_wood` (plywood), `dg_chip` (chipped paint on
+/// metal), `dg_paint` (painted steel, rust runs), `dg_steel` (scratched).
+final Map<String, RoomTexture> dungeonTextures = {
+  for (final (id, name) in const [
+    ('dg_rust', 'factoryRust'),
+    ('dg_tread', 'treadPlate'),
+    ('dg_concrete', 'factoryConcrete'),
+    ('dg_grime', 'sewerGrime'),
+    ('dg_cardboard', 'propCardboard'),
+    ('dg_wood', 'propWood'),
+    ('dg_chip', 'propChipPaint'),
+    ('dg_paint', 'propPaint'),
+    ('dg_steel', 'propSteel'),
+  ])
+    id: RoomTexture.made(id, 64, 64, () {
+      final (g, n) = _grain(name);
+      final px = Uint32List(64 * 64);
+      for (var y = 0; y < 64; y++) {
+        for (var x = 0; x < 64; x++) {
+          final v = (0xD8 + g[(y % n) * n + x % n] * 0x28).round().clamp(
+            0,
+            255,
+          );
+          px[y * 64 + x] = to15(0xFF000000 | v << 16 | v << 8 | v);
+        }
+      }
+      return px;
+    }),
 };

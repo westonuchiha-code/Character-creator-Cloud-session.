@@ -1452,12 +1452,29 @@ textures: pick them in Surfaces for any room):
   over the Crypt Stair (worn steps, fallen blocks), down to level 2: the
   Crypt (pillars, one broken; its lever unlocks the vault's plank door) and
   the Vault (two chests, rubble).
+- **Old Drain** (sooty brick, sewer tile, grape tile, grime): the Entry
+  (in from outside: lockers, pipes, a wheel valve, a grate), the Main
+  Tunnel (a walkway on each side of the channel, sewage water, valves,
+  crates) and the Pump Room (control panel, valves, workbench) on level 1;
+  from the tunnel an archway comes out on a ledge over the Overflow, stairs
+  down to level 2: the Overflow, the Cistern (an island, sewage pools; its
+  lever unlocks the lair) and the Lair (chests, pipes, a grate).
+- **Rust Works** (rusted sheet, teal sheet, dock concrete, cracked slab,
+  tread plate; a factory, level 1 the ground): the Loading Dock (in from
+  outside through a roll-up shutter: pallets, a control panel), the
+  Production Hall (presses, conveyors, steel girders, factory windows, a
+  steel mezzanine along the back with its stairs; a switch unlocks the
+  storeroom) and the Storeroom (footlocker, drum, pallet) on level 1; from
+  the mezzanine a door up to level 2: the Control Room (three control
+  panels, pipes, lockers) and the Foreman's Office (workbench, crate).
 
 Dungeon dressing (Objects, **Dungeon** group, plain models for any room):
 stalagmites, a crystal cluster, a stone pillar, a broken pillar, fallen
 blocks, rubble, a crumbled wall, wall pipes, a wheel valve, a floor grate,
-a press machine, a loaded pallet, a steel girder, a control panel and a
-conveyor.
+a press machine, a loaded pallet, a steel I-beam girder, a wall control
+panel (vents, door seam, gauges) and a conveyor, plus sewage water (a
+puddle-shaped pool for any floor or walkway). The metal, wood and
+cardboard on them are the owner's photo textures, not flat colours.
 
 Rooms join by open passages; a ledge's stairs lead to the next level. In
 walk mode **Go in to ...**, **Go down to level 2** and **Go up to level 1**

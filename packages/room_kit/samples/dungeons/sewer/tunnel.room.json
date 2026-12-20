@@ -1,0 +1,263 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Old Drain: Main Tunnel",
+  "width": 36,
+  "depth": 12,
+  "cell": 0.5,
+  "height": 3.6,
+  "floor": "dgSewerGrime",
+  "walls": "dgSewerBrick",
+  "ceiling": "dgSewerBrick",
+  "openings": [
+    {
+      "id": "entry",
+      "kind": "door",
+      "wall": "left",
+      "at": 6,
+      "width": 3,
+      "style": "passage"
+    },
+    {
+      "id": "pump",
+      "kind": "door",
+      "wall": "right",
+      "at": 6,
+      "width": 2,
+      "style": "steel",
+      "open": false,
+      "swing": "in",
+      "hinge": "left"
+    },
+    {
+      "id": "down",
+      "kind": "door",
+      "wall": "front",
+      "at": 28,
+      "width": 3,
+      "style": "archway"
+    }
+  ],
+  "objects": [
+    {
+      "id": "skPendant1",
+      "type": "skPendant",
+      "x": 8,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "skPendant2",
+      "type": "skPendant",
+      "x": 20,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "skPendant3",
+      "type": "skPendant",
+      "x": 30,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "crate1",
+      "type": "crate",
+      "x": 4,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      },
+      "level": 1
+    },
+    {
+      "id": "crate2",
+      "type": "crate",
+      "x": 30,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      },
+      "level": 1
+    },
+    {
+      "id": "dgGrate1",
+      "type": "dgGrate",
+      "x": 10,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "level": 1
+    },
+    {
+      "id": "dgSewage1",
+      "type": "dgSewage",
+      "x": 6,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgSewage2",
+      "type": "dgSewage",
+      "x": 20,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgValve1",
+      "type": "dgValve",
+      "x": 35,
+      "z": 3,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgValve2",
+      "type": "dgValve",
+      "x": 0,
+      "z": 4,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "crate3",
+      "type": "crate",
+      "x": 22,
+      "z": 10,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      },
+      "level": 1
+    }
+  ],
+  "decks": [
+    {
+      "id": "walkway",
+      "x": 0,
+      "z": 0,
+      "width": 36,
+      "depth": 3,
+      "height": 1.0,
+      "stairs": [
+        {
+          "id": "steps",
+          "kind": "stairs",
+          "side": "front",
+          "at": 16,
+          "width": 2
+        }
+      ],
+      "solid": true
+    },
+    {
+      "id": "south",
+      "x": 0,
+      "z": 9,
+      "width": 26,
+      "depth": 3,
+      "height": 1.0,
+      "stairs": [
+        {
+          "id": "steps2",
+          "kind": "stairs",
+          "side": "back",
+          "at": 18,
+          "width": 2
+        }
+      ],
+      "solid": true
+    }
+  ],
+  "marks": [
+    {
+      "kind": "npc",
+      "x": -2.75,
+      "z": 1.25,
+      "facing": 90
+    },
+    {
+      "kind": "npc",
+      "x": 3.25,
+      "z": -2.25,
+      "facing": 270
+    },
+    {
+      "kind": "exit",
+      "x": -8.0,
+      "z": 0.75,
+      "facing": 270,
+      "to": "Old Drain: Entry"
+    },
+    {
+      "kind": "exit",
+      "x": 8.0,
+      "z": 0.5,
+      "facing": 90,
+      "to": "Old Drain: Pump Room"
+    },
+    {
+      "kind": "exit",
+      "x": 5.75,
+      "z": 2.0,
+      "facing": 0,
+      "to": "Old Drain: Overflow"
+    }
+  ]
+}

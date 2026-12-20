@@ -1,0 +1,121 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Rust Works: Control Room",
+  "width": 14,
+  "depth": 10,
+  "cell": 0.5,
+  "height": 3.2,
+  "floor": "dgTreadPlate",
+  "walls": "dgFactoryTeal",
+  "ceiling": "dgFactoryConcrete",
+  "openings": [
+    {
+      "id": "down",
+      "kind": "door",
+      "wall": "front",
+      "at": 6,
+      "width": 2,
+      "style": "steel",
+      "open": false,
+      "swing": "in",
+      "hinge": "left"
+    },
+    {
+      "id": "office",
+      "kind": "door",
+      "wall": "right",
+      "at": 4,
+      "width": 2,
+      "style": "steel",
+      "open": false,
+      "swing": "in",
+      "hinge": "left"
+    },
+    {
+      "id": "view",
+      "kind": "window",
+      "wall": "front",
+      "at": 1,
+      "width": 4,
+      "style": "factory"
+    }
+  ],
+  "objects": [
+    {
+      "id": "dgPanel1",
+      "type": "dgPanel",
+      "x": 1,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPanel2",
+      "type": "dgPanel",
+      "x": 4,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPanel3",
+      "type": "dgPanel",
+      "x": 7,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPipes1",
+      "type": "dgPipes",
+      "x": 9,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "grLockers1",
+      "type": "grLockers",
+      "x": 0,
+      "z": 6,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "storage"
+      ],
+      "state": "closed",
+      "flags": {}
+    }
+  ],
+  "marks": [
+    {
+      "kind": "npc",
+      "x": -0.25,
+      "z": -0.25,
+      "facing": 180
+    },
+    {
+      "kind": "exit",
+      "x": 0.0,
+      "z": 1.5,
+      "facing": 0,
+      "to": "Rust Works: Production Hall"
+    },
+    {
+      "kind": "exit",
+      "x": 2.5,
+      "z": 0.0,
+      "facing": 90,
+      "to": "Rust Works: Foreman's Office"
+    }
+  ]
+}
