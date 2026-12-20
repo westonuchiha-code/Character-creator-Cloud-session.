@@ -78,17 +78,21 @@ const faceSetsSetting = ChoiceSetting(
   key: 'glbFaceSets',
   title: 'Faces in character exports',
   subtitle:
-      'Which face pictures a character .glb carries (each costs file size)',
+      'Which face pictures a character .glb carries (each costs file '
+      'size). Small: the moods only. Standard: the moods blink and talk, '
+      'and each at 50% too. Full: at 25, 50 and 75% too, all blinking and '
+      'talking',
   section: 'Exports',
   defaultValue: 'standard',
   choices: faceSetsLabels,
 );
 
-/// [FaceSets.named] for people.
+/// [FaceSets.named] for people: short names (a menu row's value); what
+/// each carries is in [faceSetsSetting]'s subtitle.
 const faceSetsLabels = {
-  'small': 'Small: moods only',
-  'standard': 'Standard: moods blink and talk, and at 50%',
-  'full': 'Full: 25, 50, 75% too, all blink and talk',
+  'small': 'Small',
+  'standard': 'Standard',
+  'full': 'Full',
 };
 
 /// The face sets the settings ask for, as [FaceSets.toJson] (to send to
