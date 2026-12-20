@@ -48,7 +48,8 @@ void main() {
       ),
       isNotEmpty,
     );
-    expect(ItemKit.validate(const GameItemDesign(family: 'chest')), isNotEmpty);
+    // (A family still coming cannot be built.)
+    expect(ItemKit.validate(const GameItemDesign(family: 'food')), isNotEmpty);
   });
 
   test('designs survive JSON', () {

@@ -332,7 +332,8 @@ String? familyDefault(String slot, GameItemDesign d) {
       bookDefault(slot, d) ??
       spikeDefault(slot, d) ??
       orbDefault(slot, d) ??
-      mushDefault(slot, d),
+      mushDefault(slot, d) ??
+      chestDefault(slot, d),
   };
 }
 
@@ -348,6 +349,7 @@ const followMain = <String, List<String>>{
   'orb': orbFollowMain,
   'mushroom': mushFollowMain,
   'desk': deskFollowMain,
+  'chest': chestFollowMain,
   'potion': ['cap', 'material'],
 };
 

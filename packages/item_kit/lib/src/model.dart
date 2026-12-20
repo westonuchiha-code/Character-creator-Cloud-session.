@@ -44,6 +44,7 @@ class ItemPiece {
     this.motion = Motion.none,
     this.seed = 0,
     this.carrier = false,
+    this.rotation,
   }) : position = position ?? Vector3.zero();
   final String name;
   final Mesh mesh;
@@ -58,6 +59,11 @@ class ItemPiece {
 
   /// Part of the carton or opener, not the item.
   final bool carrier;
+
+  /// How it is turned about [position] (null: not turned): a chest's lid
+  /// is built shut round its hinge and turned open here, so a game turns
+  /// the same node.
+  final Quaternion? rotation;
 }
 
 /// Where floaties may be: for heights of the liquid (built upright), the
@@ -362,7 +368,9 @@ Future<Item> instantiateItem(ItemModel model, {bool lit = false}) async {
         position: p.motion == Motion.none || p.motion == Motion.smoke
             ? p.position.clone()
             : model.placing.apply(p.position),
-        rotation: p.motion == Motion.smoke ? model.placing.rotation : null,
+        rotation: p.motion == Motion.smoke
+            ? model.placing.rotation
+            : p.rotation?.clone(),
         sortGroup: facetSortGroup,
         sortSlack: itemSortSlack,
       ),

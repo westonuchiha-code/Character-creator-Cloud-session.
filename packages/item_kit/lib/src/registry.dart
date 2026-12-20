@@ -8,6 +8,7 @@ import 'dart:math' as math;
 
 import 'books.dart';
 import 'boxes.dart';
+import 'chests.dart';
 import 'containers.dart';
 import 'desk_toys.dart';
 import 'design.dart';
@@ -18,6 +19,7 @@ import 'spikeballs.dart';
 
 export 'books.dart';
 export 'boxes.dart';
+export 'chests.dart';
 export 'desk_toys.dart';
 export 'families.dart';
 export 'mushrooms.dart';
@@ -73,7 +75,13 @@ const itemFamilies = <ItemFamily>[
     main: 'deskToy',
     noun: 'Desk toy',
   ),
-  ItemFamily('chest', 'Chests'),
+  ItemFamily(
+    'chest',
+    'Chests',
+    ready: true,
+    main: 'chestType',
+    noun: 'Chest',
+  ),
   ItemFamily('accessory', 'Accessories'),
   ItemFamily('food', 'Food'),
   ItemFamily('bag', 'Bags'),
@@ -273,6 +281,7 @@ final List<ItemSlot> itemSlots = [
   ...orbSlots,
   ...mushSlots,
   ...deskSlots,
+  ...chestSlots,
 ];
 
 final List<ItemSlot> _potionSlots = [
@@ -433,6 +442,7 @@ final List<ItemChannel> itemChannels = [
   ...spikeChannels,
   ...orbChannels,
   ...mushChannels,
+  ...chestChannels,
 ];
 
 final List<ItemChannel> _potionChannels = [
@@ -476,6 +486,7 @@ final List<ItemSlider> itemSliders = [
   ...spikeSliders,
   ...orbSliders,
   ...mushSliders,
+  ...chestSliders,
 ];
 
 final List<ItemSlider> _potionSliders = [
@@ -557,6 +568,7 @@ final List<GameItemDesign> gameItemPresets = [
   ...orbPresets,
   ...mushPresets,
   ...deskPresets,
+  ...chestPresets,
 ];
 
 final List<GameItemDesign> _potionPresets = [

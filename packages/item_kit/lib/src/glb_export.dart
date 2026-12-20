@@ -203,7 +203,9 @@ Uint8List exportItemGlb(ItemModel m) {
       'mesh': mi,
       'translation': _v3(pos),
       if (p.motion == Motion.smoke && m.placing.turn != 0)
-        'rotation': [_round(q.x), _round(q.y), _round(q.z), _round(q.w)],
+        'rotation': [_round(q.x), _round(q.y), _round(q.z), _round(q.w)]
+      else if (p.rotation case final r?)
+        'rotation': [_round(r.x), _round(r.y), _round(r.z), _round(r.w)],
       'extras': ?itemNodeExtras(p),
     });
   }
