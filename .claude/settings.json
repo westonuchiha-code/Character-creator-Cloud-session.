@@ -46,6 +46,7 @@
       "mcp__claude-code-remote__update_environment",
       "mcp__claude-code-remote__switch_environment",
       "mcp__claude-code-remote__request_credential"
-    ]
+    ],
+    "defaultMode": "bypassPermissions"
   }
 }
