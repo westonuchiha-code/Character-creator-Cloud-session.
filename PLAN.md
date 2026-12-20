@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-20: Owner rejected the vape wrists ("bent at the most unnatural angle I've ever seen"; they circled the fadeTower column). My mistake: I approved from numbers and a sheet too small to judge. New rule for this fix: the wrist bend is a hard limit (about 35°), the elbow, shoulder and head do the work, big devices are held differently instead of bending the wrist, and I judge zoomed hand-wrist-face sheets by eye.
 - 2026-12-20: Pushed on the owner's yes: 42 commits 9a6f3fd..b947d6c (fast-forward, no big files, no secrets, 0 stamps). The buildings page was approved, but the owner asked how buildings sit on sloped ground; a slope sheet is being made. Gear_envelope fix checked, OK to commit. Cloth: tassets good, coat squat knees being fixed. Fix list: waist_gap, menu overflow and value names done; other failing app tests queued.
 - 2026-12-20: All 4 agents stopped at the weekly usage limit (it reset 11pm UTC), and all 4 resumed from where they stopped: the building control fixes, the gear_envelope fix, the fix list (waist_gap, touch_test, timeouts), and cloth (coats/tassets).
 - 2026-12-19: Every creator's .glb now writes 16-bit linear COLOR_0 (characters, cars, equip, weapons 214784d; rides, vehicles, items, monsters 5cbc6fe; voxel effects 74c6cee, which used to read back washed out). Each kit's export test checks it.
