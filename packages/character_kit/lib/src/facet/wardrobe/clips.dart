@@ -826,7 +826,11 @@ AccessoryPart _part(
   // (Whether its painter uses the third colour: those that don't have
   // no trim colour to offer.)
   bool trim = false,
+  ({double yaw, double pitch})? iconView,
+  bool iconBothSides = false,
 }) => AccessoryPart(
+  iconView: iconView,
+  iconBothSides: iconBothSides,
   id: id,
   slot: PartSlot.head,
   label: label,
@@ -871,14 +875,22 @@ final List<AccessoryPart> hairClipParts = [
     ('Lemon, red dots', _lemon, _red, _bone),
     ('Ink, sky dots', _ink, _sky, _bone),
   ]),
-  _part('clip_claw', 'Claw clip', _buildClaw, _paintClaw, const [
-    ('Tortoiseshell', 0xFF4A2A14, 0xFFD89A3A, _gold),
-    ('Bubblegum shell', _hotPink, _lemon, _silver),
-    ('Sea glass shell', _teal, _mint, _silver),
-    ('Grape soda shell', _uv, _sky, _silver),
-    ('Lava shell', _ink, _orange, _gold),
-    ('Lime shell', 0xFF3A7A1A, _acid, _silver),
-  ]),
+  _part(
+    'clip_claw',
+    'Claw clip',
+    _buildClaw,
+    _paintClaw,
+    const [
+      ('Tortoiseshell', 0xFF4A2A14, 0xFFD89A3A, _gold),
+      ('Bubblegum shell', _hotPink, _lemon, _silver),
+      ('Sea glass shell', _teal, _mint, _silver),
+      ('Grape soda shell', _uv, _sky, _silver),
+      ('Lava shell', _ink, _orange, _gold),
+      ('Lime shell', 0xFF3A7A1A, _acid, _silver),
+      // (From behind and to the side: its jaws and teeth.)
+    ],
+    iconView: (yaw: 2.5, pitch: -0.15),
+  ),
   _part(
     'band_printed',
     'Printed 80s headband',
@@ -894,6 +906,10 @@ final List<AccessoryPart> hairClipParts = [
     ],
     press: _pressPrinted,
     trim: true,
+    // (Both sides drawn, from above: its whole loop, open. From behind,
+    // where it is lower: from the front the loop looks flat.)
+    iconView: (yaw: 3.14, pitch: -0.6),
+    iconBothSides: true,
   ),
   _part('band_padded', 'Padded headband', _buildPadded, _paintPadded, const [
     ('Red satin, plain', _red, _red, _bone),

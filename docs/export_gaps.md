@@ -53,13 +53,21 @@ top, its skirt was cut off at the hem); fixed in equip_pieces.dart. Test:
 `equip_cloth_test.dart` (every base, four garments, files read back and
 put together as a game does: within 1.6 mm of the stage).
 
+Worn icons: the claw clip, printed headband and chunky plastic rings say
+which way their icon sees them (`AccessoryPart.iconView`, listed on the
+item in equip.json as `iconView`); the headband's icon draws both its
+sides, its whole loop (`iconBothSides`); the chunky rings stay boxes
+from every angle (no hole in their model; the owner keeps the model as
+it is); skater shorts lost their knee bits
+(the bare body's skin colours are read across every triangle, not at
+four points, so the knee's shading counts as skin).
+
 **Being fixed now:**
 - Legs clipping through skirts and long coats in kicks, jumps, sits and crouches (cloth agent, top priority).
 - Kneeling flare: coat and skirt sides standing off the floor in seiza/dogeza (cloth agent).
 - Potion drinking: wrist angle, stretched arm, bottle not at the mouth, bottle through the hand (owner rejected; redone with a fist grip, waiting for review: see the drinkPotion entry under Known bugs).
 
-**Still open:**
-- Worn icons: chunky plastic rings side-on, claw clip and headband thin, skater shorts knee bits (the swirl ring is fixed: rings pick the view whose outline they fill most, each place counted once; tried for every accessory, it made the tie, tiara and some clips worse, so only rings).
+**Still open:** nothing besides the above.
 
 **Parked for the owner:** the Gentle (Classic) renderer gets smoothed edges
 under Impeller; both fixes cost more than the problem.

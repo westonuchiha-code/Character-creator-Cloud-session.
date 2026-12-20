@@ -1186,6 +1186,8 @@ Each item:
 | `colourway` | its colourway's name, when it is worn in one of its own |
 | `from` | the outfits it came from (the same garment in the same colours from two outfits is one item) |
 | `icon` | its inventory icon: `file` (`<id> icon.png`), `size` (pixels square), `bytes` |
+| `iconView` | things whose face their slot's usual angle misses (a claw clip at the back of the head, plain plastic rings): `{yaw, pitch}` in radians, the angle its icon sees it from (the character faces +Z; yaw 0 is its front, turned round up; pitch below 0 looks down from above). A game drawing its own icon of the piece can use the same |
+| `iconBothSides` | `true` on things whose icon draws both sides of them (the printed 80s headband: drawn one side only, as hats are, only the near half of its loop would show) |
 | `clear`, `doubleSided`, `depthBias`, `triangles`, `size`, `bounds` | as in its file |
 
 How a game puts an item on (Godot; three.js is the same with

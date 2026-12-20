@@ -1040,7 +1040,9 @@ AccessoryPart _rings(
   List<double> sides = _both,
   // (Whether it has metal to colour: plastic rings have none.)
   bool metal = true,
+  ({double yaw, double pitch})? iconView,
 }) => AccessoryPart(
+  iconView: iconView,
   id: id,
   slot: PartSlot.hands,
   label: label,
@@ -1168,6 +1170,9 @@ final List<AccessoryPart> ringParts = [
       }
     },
     metal: false,
+    // (Plain bands, no top: seen a little along the finger, so each
+    // shows its hole.)
+    iconView: (yaw: 0.8, pitch: -0.25),
   ),
   _rings(
     'ring_smiley_eyeball',

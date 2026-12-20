@@ -228,7 +228,11 @@ right change a setting on the spot; B or Start closes.
 - **Make inventory icon** (weapons and items).
 - **Make inventory icons (worn things)** (characters): an icon of each
   thing the character wears (hats, clothes, shoes, jewellery, bags,
-  belts), to the Locker's Pictures.
+  belts), to the Locker's Pictures. Each is seen from the angle that
+  shows it best: clothes from the front, shoes from the side, and a few
+  things from their own angle (a claw clip from behind, plain plastic
+  rings turned to show their bands, the printed headband from above with
+  its whole loop drawn).
 
 **Page 3: View**
 

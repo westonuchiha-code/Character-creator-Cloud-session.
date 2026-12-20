@@ -354,6 +354,15 @@ EquipSetExport exportEquipSet(
         'covers': piece.covers,
         'clashes': piece.clashes,
         'colourway': ?_colourway(fitted, slot, piece.part),
+        'iconView': ?switch (piece.part) {
+          AccessoryPart(:final iconView?) => {
+            'yaw': iconView.yaw,
+            'pitch': iconView.pitch,
+          },
+          _ => null,
+        },
+        if (piece.part case AccessoryPart(iconBothSides: true))
+          'iconBothSides': true,
         'from': <String>[from],
       };
       if (slot == pieceBottoms) {

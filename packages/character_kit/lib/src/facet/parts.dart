@@ -701,6 +701,8 @@ class AccessoryPart extends FacetPart {
     this.pressHair,
     this.movers,
     this.gear = false,
+    this.iconView,
+    this.iconBothSides = false,
     super.fits,
     super.channels,
     super.triangles,
@@ -729,6 +731,18 @@ class AccessoryPart extends FacetPart {
 
   /// Its moving parts (a propeller, bobbles on springs), if it has any.
   final List<FacetMover> Function(FacetSpec s)? movers;
+
+  /// The angle its inventory icon sees it from, if its slot's own angle
+  /// does not show its face (a claw clip at the back of the head, rings
+  /// with no top seen along the finger): turned [yaw] radians round
+  /// (the character faces +Z; 0 is its front), then [pitch] (below 0:
+  /// from above). An equip set lists it on the item (`iconView`).
+  final ({double yaw, double pitch})? iconView;
+
+  /// Whether its icon draws both sides of it: a band drawn one side only
+  /// (as hats are) shows just the near half of its loop, a thin strip.
+  /// An equip set lists it on the item (`iconBothSides`).
+  final bool iconBothSides;
 }
 
 /// Every part a character can be made from. The built-in ones are in

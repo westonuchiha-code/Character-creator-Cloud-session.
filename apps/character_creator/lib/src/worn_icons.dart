@@ -43,20 +43,33 @@ String wornIconFile(String id) => '$id$wornIconSuffix';
 /// The icon of an equip set piece ([glb]: its file, [slot]: its slot) in
 /// [render], [size] pixels square, as a PNG: the garment alone, without
 /// the bare skin of the zones it takes in ([skin]: [bareSkinColours]).
+/// Seen from [view] if given (the item's own, `iconView` in
+/// `equip.json`: [AccessoryPart.iconView]), else [wornIconBestView].
+/// [bothSides]: both sides of it drawn (the item's `iconBothSides`:
+/// [AccessoryPart.iconBothSides]).
 Future<Uint8List> wornIconPng(
   Uint8List glb,
   String slot,
   RenderOptions render, {
   Set<int> skin = const {},
   int size = inventoryIconSize,
+  ({double yaw, double pitch})? view,
+  bool bothSides = false,
 }) => GraphicsSafety.gpuWork(() async {
   final model = await loadGltfModel(glb, name: 'piece');
   // (Seen in its bind pose, as it is built: no skeleton needed.)
-  model.node.visit(Matrix4.identity(), (n, _) => n.skin = null);
+  model.node.visit(Matrix4.identity(), (n, _) {
+    n.skin = null;
+    if (!bothSides) return;
+    n.material?.doubleSided = true;
+    for (final (_, _, s) in n.parts ?? const <(int, int, Surface)>[]) {
+      s.doubleSided = true;
+    }
+  });
   if (skin.isNotEmpty) await dropSkin(model.node, skin);
   closePairs(model.node);
   // (The view chosen first: things side by side are laid out across it.)
-  final v = wornIconBestView(model.node, slot);
+  final v = view ?? wornIconBestView(model.node, slot);
   final turn = iconTurn(yaw: v.yaw, pitch: v.pitch);
   sideBySide(model.node, turn);
   final first = await iconPng(model.node, turn, render, size: size);
@@ -187,12 +200,20 @@ Future<Map<String, Uint8List>> addWornIcons(
   for (final item in (index['items']! as List).cast<Map<String, Object?>>()) {
     final glb = files[item['file']];
     if (glb == null) continue;
+    final view = item['iconView'] as Map?;
     final png = await wornIconPng(
       glb,
       item['slot']! as String,
       render,
       skin: skin,
       size: size,
+      view: view == null
+          ? null
+          : (
+              yaw: (view['yaw']! as num).toDouble(),
+              pitch: (view['pitch']! as num).toDouble(),
+            ),
+      bothSides: item['iconBothSides'] == true,
     );
     final file = wornIconFile(item['id']! as String);
     out[file] = png;
@@ -454,26 +475,30 @@ Future<void> dropSkin(Node root, Set<int> skin) async {
   root.visit(Matrix4.identity(), (n, _) {
     if (n.mesh != null) nodes.add(n);
   });
-  final pixels = <ui.Image, (ByteData, int, int)>{};
+  final pixels = <ui.Image, (Uint8List, int, int)>{};
   final masked = <ui.Image, ui.Image>{};
-  Future<(ByteData, int, int)?> read(Surface s) async {
+  // (Per picture, which of its texels are skin.)
+  Future<(Uint8List, int, int)?> read(Surface s) async {
     final img = s.texture;
     if (img == null) return null;
     if (pixels[img] case final p?) return p;
     final b = await img.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
     if (b == null) return null;
     final w = img.width, h = img.height;
+    final isSkin = Uint8List(w * h);
+    for (var i = 0; i < isSkin.length; i++) {
+      if (skin.contains(_texelAt(b, i))) isSkin[i] = 1;
+    }
     // (The skin's texels left out too: a triangle half skin, half cloth
     // at a waistband or a hem keeps only its cloth.)
     final argb = Uint32List(w * h);
     for (var i = 0; i < argb.length; i++) {
-      final c = _texelAt(b, i);
-      argb[i] = skin.contains(c)
+      argb[i] = isSkin[i] == 1
           ? 0
-          : (b.getUint8(i * 4 + 3) << 24) | c & 0xFFFFFF;
+          : (b.getUint8(i * 4 + 3) << 24) | _texelAt(b, i) & 0xFFFFFF;
     }
     masked[img] = await imageFromArgb(argb, w, h);
-    return pixels[img] = (b, w, h);
+    return pixels[img] = (isSkin, w, h);
   }
 
   for (final n in nodes) {
@@ -498,7 +523,9 @@ Future<void> dropSkin(Node root, Set<int> skin) async {
               m.uvs[c[0] * 2 + 1] * (1 - a - b) +
               m.uvs[c[1] * 2 + 1] * a +
               m.uvs[c[2] * 2 + 1] * b;
-          if (!skin.contains(_texel(px, w, h, u, v))) got++;
+          final x = (u * w).floor().clamp(0, w - 1);
+          final y = (v * h).floor().clamp(0, h - 1);
+          if (px[y * w + x] == 0) got++;
         }
         cloth[t] = got;
       }
@@ -642,11 +669,15 @@ final _skinZone = RegExp(
 /// underclothes are far from it.
 const skinNear = 28;
 
+/// [bareSkinColours] looks at each triangle of the bare body at the
+/// points of a grid this many a side (inside it, off its edges).
+const _skinGrid = 8;
+
 /// Every colour of bare skin on an equip set's bare body ([bodyGlb]: its
-/// file): the texels of its arms, shins, feet and neck (at the middle of
-/// each triangle and half way to each corner), and those of the rest of
-/// it within [skinNear] of them. A piece fitted to that body paints its
-/// skin in exactly these.
+/// file): the texels of its arms, shins, feet and neck (across each
+/// triangle, [_skinGrid]: all its shading, a knee's too), and those of
+/// the rest of it within [skinNear] of them. A piece fitted to that body
+/// paints its skin in exactly these.
 Future<Set<int>> bareSkinColours(Uint8List bodyGlb) async {
   final model = await loadGltfModel(bodyGlb, name: 'body');
   final sure = <int>{}, maybe = <int>{};
@@ -663,14 +694,21 @@ Future<Set<int>> bareSkinColours(Uint8List bodyGlb) async {
     final w = img.width, h = img.height, m = n.mesh!;
     for (var t = 0; t < m.triangleCount; t++) {
       final c = [for (var k = 0; k < 3; k++) m.indices[t * 3 + k]];
-      final mu = c.map((i) => m.uvs[i * 2]).reduce((a, b) => a + b) / 3;
-      final mv = c.map((i) => m.uvs[i * 2 + 1]).reduce((a, b) => a + b) / 3;
-      for (final (u, v) in [
-        (mu, mv),
-        for (final i in c)
-          ((mu + m.uvs[i * 2]) / 2, (mv + m.uvs[i * 2 + 1]) / 2),
-      ]) {
-        into.add(_texel(px, w, h, u, v));
+      // (Across all of it, its edges left out: what is over them on the
+      // page is another zone's.)
+      for (var a = 1; a < _skinGrid; a++) {
+        for (var b = 1; a + b < _skinGrid; b++) {
+          final wa = a / _skinGrid, wb = b / _skinGrid;
+          final u =
+              m.uvs[c[0] * 2] * (1 - wa - wb) +
+              m.uvs[c[1] * 2] * wa +
+              m.uvs[c[2] * 2] * wb;
+          final v =
+              m.uvs[c[0] * 2 + 1] * (1 - wa - wb) +
+              m.uvs[c[1] * 2 + 1] * wa +
+              m.uvs[c[2] * 2 + 1] * wb;
+          into.add(_texel(px, w, h, u, v));
+        }
       }
     }
   }
