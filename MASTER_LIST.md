@@ -55,7 +55,7 @@ Outdoor Creator
 8. ✅ DONE (owner approved 2026-12-20) **Water**: rivers, lakes and shore on the terrain (only a pond object exists).
 9. ✅ DONE (owner approved 2026-12-20; seams fixed 14bc04a) **Building exteriors**: houses, shops, apartment blocks from outside, with
    doors that lead into Room Creator rooms.
-10. **Street and outdoor objects**: lamps, signs, bins, bus stop... only after
+10. ✅ DONE (owner approved 2026-12-20, 463bb53: 16 street objects; no newspaper box, phone booth, vending machine or post box: no reference) **Street and outdoor objects**: lamps, signs, bins, bus stop... only after
    step 6 is approved.
 
 Room Creator
