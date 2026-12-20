@@ -37,13 +37,17 @@ layer's snapped corner takes its own plane's depth where it lands;
 engine3d `gpu_renderer_test`: a road over grass, 4 views, 2 sizes, no
 grass through it, was up to 22,000 pixels).
 
+Colour variants (master list step 5): a character's .glb carries 2, 4
+or 8 recoloured sets of it, a monster's every colourway of its kind
+(KHR_materials_variants, extras.colourVariants; EXPORTS.md, Colour
+variants; tested on every base and kind).
+
 **Being fixed now:**
 - Legs clipping through skirts and long coats in kicks, jumps, sits and crouches (cloth agent, top priority).
 - Kneeling flare: coat and skirt sides standing off the floor in seiza/dogeza (cloth agent).
 - Potion drinking: wrist angle, stretched arm, bottle not at the mouth, bottle through the hand (owner rejected; redone with a fist grip, waiting for review: see the drinkPotion entry under Known bugs).
 
 **Still open:**
-- Every colourway in one export (unsure it is wanted).
 - Equip set: skirt and coat pieces still on plain skinning.
 - Worn icons: chunky plastic rings side-on, claw clip and headband thin, skater shorts knee bits (the swirl ring is fixed: rings pick the view whose outline they fill most, each place counted once; tried for every accessory, it made the tie, tiara and some clips worse, so only rings).
 

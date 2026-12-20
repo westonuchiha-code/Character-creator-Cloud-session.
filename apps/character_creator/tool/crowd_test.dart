@@ -42,8 +42,6 @@ const _pool = [
   'Sabe', 'Tobin', 'Una', 'Vail', 'Wade', 'Yoren', 'Zola',
 ];
 const _banned = {'juno', 'kei', 'bo', 'yaba', 'bic'};
-// Kept in a recolour: who the person is.
-const _keep = {'skin', 'skinShade', 'eye', 'blush', 'line'};
 
 Set<String> _lockerNames() {
   final home = Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'];
@@ -166,13 +164,9 @@ void main() {
       final d = best!.copyWith(name: name);
       await emit(d, name, bestSeed, 0);
       for (var v = 1; v <= _variants; v++) {
-        final other = CharacterDesign.random(bestSeed * 7919 + v * 104729);
-        final colors = {...d.colors};
-        for (final e in other.colors.entries) {
-          if (!_keep.contains(e.key)) colors[e.key] = e.value;
-        }
         final vn = '${name}_v$v';
-        await emit(d.copyWith(name: vn, colors: colors), vn, bestSeed, v);
+        final vd = colourVariantOf(d, bestSeed * 7919 + v * 104729, name: vn);
+        await emit(vd, vn, bestSeed, v);
       }
     }
     File('${out.path}/index.json').writeAsStringSync(

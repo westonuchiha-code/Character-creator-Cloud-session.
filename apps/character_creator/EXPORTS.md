@@ -2551,6 +2551,82 @@ Per character it writes `<OUT>/<name>/<look>/face_256_<mood>.png`,
 `{character, camera, looks: {<look>: {face_256: {<mood>: <file>}, bust_256: ...}}}`,
 file paths relative to the character's folder.
 
+## Colour variants (characters and monsters)
+
+One character or monster, several colour sets in the one `.glb`, for a
+game's NPC and enemy variants. The Save menu's **Colour variants in
+.glb** (characters: None, 2, 4, 8; Settings "Colour variants in
+character exports") and **Colourways in .glb** (monsters: every
+colourway of its kind; Settings "Colourways in monster exports"). Off,
+the file is exactly as before. character_kit's `exportFacetGlb(...,
+colourVariants:)` (`FacetColourVariant`; `colourVariantOf` makes a
+recolour: every colour but `skin`, `skinShade`, `eye`, `blush`, `line`
+from a random design, the same seed the same colours) and monster_kit's
+`exportMonsterGlb(..., colourVariants:)` (`monsterColourwayVariants`: the
+kind's colourways, colours only).
+
+Every variant is the same mesh, skeleton and clips; only the pictures
+differ (a variant of another shape is refused: `facetSameShape`,
+`monsterSameShape`). In the file:
+
+- `KHR_materials_variants` (glTF's own extension for this): the root's
+  `extensions.KHR_materials_variants.variants` names them, the first the
+  file's own colours; every primitive's
+  `extensions.KHR_materials_variants.mappings` gives its material in each
+  variant. The materials are copies of the file's own (`v<n>_body`,
+  `v<n>_face`, `v<n>_hair`, `v<n>_gear`, a see-through part's
+  `v<n>_clear_<slot>` with its tint in the variant's colours;
+  monsters: `v<n>_monster`, `v<n>_monster_clear`), on the variant's own
+  textures (`v<n>_body`, `v<n>_face_neutral`, `v<n>_gear`, a face
+  picture `v<n>_<name>` where it differs from the file's own; monsters
+  `v<n>_monster`). The same picture is in the file once.
+- `extras.colourVariants`: a list, the file's own first: `name`, and
+  characters: `textures` (texture index by picture name: `body`, `gear`,
+  `face_neutral` and every face picture `faces.textures` has, so a
+  game swapping face pictures takes the variant's), `design` (the
+  variant's design); monsters: `texture` (its picture's texture index)
+  and `colors` (by colour channel).
+
+How a game picks a variant:
+
+- three.js: `GLTFLoader` reads `KHR_materials_variants` with the
+  extension's plugin (three.js example "webgl_loader_gltf_variants":
+  `parser.getDependency('material', mapping.material)` for the
+  variant's mapping of each mesh), or by hand: for each mesh, the
+  material its primitive's mapping gives for variant `n`.
+- Godot (no built-in support): load the file with `GLTFDocument` and
+  keep its `GLTFState`; `state.get_textures()` / `state.get_images()`
+  hold every texture, so for variant `n` set each material's albedo
+  texture from `extras.colourVariants[n].textures` (characters: the
+  `body` texture on the body and hair materials, `gear` on gear,
+  `face_neutral` on the face; monsters: `texture` on both materials):
+
+```gdscript
+var doc = GLTFDocument.new()
+var state = GLTFState.new()
+doc.append_from_file(path, state)
+var scene = doc.generate_scene(state)
+var images = state.get_images()           # Texture2D per glTF image
+var tex = state.get_textures()            # GLTFTexture: .src_image
+func picture(i): return images[tex[i].src_image]
+var v = state.json.extras.colourVariants[n]
+body_material.albedo_texture = picture(v.textures.body)
+face_material.albedo_texture = picture(v.textures.face_neutral)
+```
+
+- Any engine: the materials `v<n>_*` are complete materials; putting
+  them on the meshes in place of the file's own (body for body, ...) is
+  the same as picking variant `n`.
+
+Checked by `packages/character_kit/test/colour_variants_test.dart`
+(every base, PS1 and Clean, a see-through jacket: each variant's
+pictures the same bytes its own export has, every primitive mapped,
+engine3d reads it), `packages/monster_kit/test/colour_variants_test.dart`
+(every kind), `apps/character_creator/test/glb_export_job_test.dart`
+(the Save menu's export: the same variants every time, skin and eyes
+kept, the file's own colours and clips as without) and
+`apps/character_creator/test/monster_colourways_test.dart`.
+
 ## Crowds
 
 NPC townsfolk and enemy colour variants, made headless by `tool/crowd_test.dart`:
@@ -2565,7 +2641,8 @@ crowd; default 1000); `OUT=` folder; `MAXTRIS=` triangle budget (default 1000: a
 too-heavy character first loses its outer layer, then accessories and
 necklaces, then is rerolled); `VARIANTS=` recoloured copies per character
 (`<name>_v1`...: same design, other cloth/hair/jewel colours, same skin and
-eyes); `PORTRAITS=1` also writes a 256x256 neutral face. Names are generated
+eyes: `colourVariantOf`; for them all in one file, the Save menu's Colour
+variants in .glb, above); `PORTRAITS=1` also writes a 256x256 neutral face. Names are generated
 and never an origin's or one in the Asset Locker (which is only read).
 
 Each `.glb` is made by the app's own export (`facetGlbJob`), so it carries

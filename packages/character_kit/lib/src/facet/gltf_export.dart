@@ -165,6 +165,7 @@ Uint8List exportFacetGlb(
   bool bareZones = false,
   Map<String, Float32List> hairVariants = const {},
   bool hands = true,
+  List<FacetColourVariant> colourVariants = const [],
 }) => exportFacetGlbInfo(
   model,
   clips: clips,
@@ -178,6 +179,7 @@ Uint8List exportFacetGlb(
   bareZones: bareZones,
   hairVariants: hairVariants,
   hands: hands,
+  colourVariants: colourVariants,
 ).bytes;
 
 /// With [hairVariants] (name: the hair part's corners, standing, as
@@ -217,6 +219,7 @@ FacetGlbInfo exportFacetGlbInfo(
   bool bareZones = false,
   Map<String, Float32List> hairVariants = const {},
   bool hands = true,
+  List<FacetColourVariant> colourVariants = const [],
 }) {
   final b = _Buffers();
   final name = model.spec.name;
@@ -962,7 +965,211 @@ FacetGlbInfo exportFacetGlbInfo(
       {'byteLength': b.length},
     ],
   };
+  if (colourVariants.isNotEmpty) {
+    _addColourVariants(json, b, model, colourVariants, moodSet, faceTextures);
+    (json['buffers']! as List)[0] = {'byteLength': b.length};
+  }
   return FacetGlbInfo(_glb(json, b.bytes()), json);
+}
+
+/// One more set of colours for a character's file
+/// ([exportFacetGlbInfo]'s `colourVariants`): [model] is the same
+/// character in other colours (the same shape, corner for corner: only
+/// its pictures differ), [name] what a game calls it, [design] its
+/// design (kept in the file's extras).
+class FacetColourVariant {
+  const FacetColourVariant(this.name, this.model, {this.design});
+  final String name;
+  final FacetModel model;
+  final Map<String, Object?>? design;
+}
+
+/// Whether [a] and [b] have the same shape, corner for corner (their
+/// parts' corners, texture places, baked light and triangles): a colour
+/// variant must, as only its pictures go in the file.
+bool facetSameShape(FacetModel a, FacetModel b) {
+  if (a.pageSize != b.pageSize ||
+      a.faceSize != b.faceSize ||
+      (a.gearPage == null) != (b.gearPage == null) ||
+      a.gearSize != b.gearSize) {
+    return false;
+  }
+  if (a.parts.length != b.parts.length) return false;
+  bool same<T>(List<T>? x, List<T>? y) {
+    if (x == null || y == null) return x == y;
+    if (x.length != y.length) return false;
+    for (var i = 0; i < x.length; i++) {
+      if (x[i] != y[i]) return false;
+    }
+    return true;
+  }
+
+  for (final e in a.parts.entries) {
+    final o = b.parts[e.key];
+    if (o == null) return false;
+    final m = e.value.mesh, n = o.mesh;
+    if (!same(m.positions, n.positions) ||
+        !same(m.uvs, n.uvs) ||
+        !same(m.indices, n.indices) ||
+        !same(m.colors, n.colors)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/// The colour variants into [json] (KHR_materials_variants): for each,
+/// its body page, face and gear pictures (shared where the same bytes),
+/// a copy of every material on them (see-through tints in its colours),
+/// and every primitive's mapping to its copy; the first variant is the
+/// file's own colours. The variants' face pictures (each mood...) go in
+/// only where they differ from the file's own. extras.colourVariants
+/// says which textures are each one's.
+void _addColourVariants(
+  Map<String, Object?> json,
+  _Buffers b,
+  FacetModel model,
+  List<FacetColourVariant> variants,
+  MoodFaceSet? moodSet,
+  Map<String, int> faceTextures,
+) {
+  final images = json['images']! as List;
+  final textures = json['textures']! as List;
+  final materials = json['materials']! as List;
+  final baseCount = materials.length;
+  // (Pictures by their bytes: one image and texture for the same bytes.)
+  final texOf = <String, int>{};
+  int texture(String name, Uint8List png) =>
+      texOf.putIfAbsent(base64.encode(png), () {
+        images.add({
+          'name': name,
+          'mimeType': 'image/png',
+          'bufferView': b.view(png),
+        });
+        textures.add({'sampler': 0, 'source': images.length - 1, 'name': name});
+        return textures.length - 1;
+      });
+  // (The file's own pictures, so a variant that shares one uses it.)
+  final views = json['bufferViews']! as List;
+  final all = b.bytes();
+  for (final (i, t) in textures.indexed) {
+    final img = images[(t as Map)['source']! as int] as Map;
+    final v = views[img['bufferView']! as int] as Map;
+    final at = v['byteOffset'] as int? ?? 0;
+    final bytes = Uint8List.sublistView(
+      all,
+      at,
+      at + (v['byteLength']! as int),
+    );
+    texOf.putIfAbsent(base64.encode(bytes), () => i);
+  }
+  final list = <Map<String, Object?>>[
+    {'name': model.spec.name, 'textures': _ownTextures(json, faceTextures)},
+  ];
+  final firstOf = <int>[0];
+  for (final (vi, v) in variants.indexed) {
+    final vm = v.model;
+    if (!facetSameShape(model, vm)) {
+      throw ArgumentError('colour variant ${v.name}: not the same shape');
+    }
+    final tag = 'v${vi + 1}';
+    final body = texture(
+      '${tag}_body',
+      _png(vm.bodyPage, vm.pageSize, vm.pageSize),
+    );
+    final face = texture(
+      '${tag}_face_neutral',
+      _png(vm.faces[FacetFace.neutral]!, vm.faceSize, vm.faceSize),
+    );
+    final gearPage = vm.gearPage;
+    final gear = gearPage == null
+        ? null
+        : texture('${tag}_gear', _png(gearPage, vm.gearSize, vm.gearSize));
+    final remap = {0: body, 1: face, 2: ?gear};
+    final first = materials.length;
+    firstOf.add(first);
+    for (final m in materials.sublist(0, baseCount)) {
+      final copy = jsonDecode(jsonEncode(m)) as Map<String, Object?>;
+      copy['name'] = '${tag}_${copy['name']}';
+      final pbr = copy['pbrMetallicRoughness']! as Map<String, Object?>;
+      if (pbr['baseColorTexture'] case final Map<String, Object?> t) {
+        t['index'] = remap[t['index']] ?? t['index'];
+      }
+      // (A see-through part's tint in the variant's colours.)
+      if ((copy['extras'] as Map?)?['clear']
+          case final Map<String, Object?> c) {
+        final key = (m as Map)['name'] as String;
+        final tint = key == clearLayerPart
+            ? clearLayerTint(vm.spec)
+            : clearTint(vm.spec.clear[key.substring('clear_'.length)]);
+        if (tint != null) {
+          double ch(int s) => linearChannel((tint.color >> s) & 255);
+          final f = pbr['baseColorFactor']! as List;
+          pbr['baseColorFactor'] = [ch(16), ch(8), ch(0), f[3]];
+          c['tintId'] = tint.id;
+          c['color'] = [
+            for (final s in const [16, 8, 0])
+              _round(((tint.color >> s) & 255) / 255),
+          ];
+        }
+      }
+      materials.add(copy);
+    }
+    // Its face pictures, where they differ from the file's own.
+    final faces = <String, int>{'face_neutral': face};
+    if (moodSet != null) {
+      for (final (n, argb) in _facePictures(vm, moodSet).skip(1)) {
+        faces[n] = texture('${tag}_$n', _png(argb, vm.faceSize, vm.faceSize));
+      }
+    }
+    list.add({
+      'name': v.name,
+      'textures': {'body': body, 'gear': ?gear, ...faces},
+      'design': ?v.design,
+    });
+  }
+  // Every primitive: its material in each variant.
+  for (final mesh in json['meshes']! as List) {
+    for (final prim in (mesh as Map)['primitives']! as List) {
+      final m = (prim as Map)['material'];
+      if (m is! int) continue;
+      prim['extensions'] = {
+        ...?(prim['extensions'] as Map<String, Object?>?),
+        'KHR_materials_variants': {
+          'mappings': [
+            for (final (vi, first) in firstOf.indexed)
+              {
+                'material': first + m,
+                'variants': [vi],
+              },
+          ],
+        },
+      };
+    }
+  }
+  json['extensions'] = {
+    ...?(json['extensions'] as Map<String, Object?>?),
+    'KHR_materials_variants': {
+      'variants': [
+        for (final v in list) {'name': v['name']},
+      ],
+    },
+  };
+  (json['extensionsUsed']! as List).add('KHR_materials_variants');
+  (json['extras']! as Map<String, Object?>)['colourVariants'] = list;
+}
+
+/// The file's own textures by name, for extras.colourVariants' first.
+Map<String, int> _ownTextures(
+  Map<String, Object?> json,
+  Map<String, int> faceTextures,
+) {
+  final out = <String, int>{};
+  for (final (i, t) in (json['textures']! as List).indexed) {
+    final n = (t as Map)['name'] as String?;
+    if (n == 'body' || n == 'gear') out[n!] = i;
+  }
+  return {...out, ...faceTextures};
 }
 
 /// A see-through material's extras.clear: how the stage draws it

@@ -1692,7 +1692,11 @@ shows how tall it is.
 ### Saving and export (all kinds)
 
 Saving: Asset Locker Presets (kind `monster`). Export: one `.glb` with every
-move.
+move. **Colourways in .glb** on the Save menu (also in Settings, off by
+default) puts every colourway of the monster's kind in its `.glb` as
+another colour set of it: one file, and a game switches between them for
+its enemy variants (a red spider, a pale one...). A colourway that also
+changes parts (clear legs) goes in with its colours only.
 
 ---
 
@@ -2058,6 +2062,14 @@ shield, a vape wand (its spells too). For a game whose equip screen
 changes what a character carries. It roughly doubles the clips. Each
 clip says which hands and which gear (on which hand or arm) it expects;
 the gear itself comes from its own `.glb`.
+
+**Colour variants in .glb** on the Save menu (also in Settings: None, 2,
+4 or 8) puts that many other colour sets of the character in its `.glb`:
+its clothes, hair and jewellery recoloured, its skin, eyes, blush and
+lines kept, for a game's NPC and enemy variants from one file. The same
+character always gets the same variants. Each variant has its own body,
+gear and face pictures; a game switches between them (EXPORTS.md, Colour
+variants). Each adds about one picture set to the file.
 
 **Moving parts.** What moves on its own on the stage moves in the `.glb`
 too: a propeller cap's propeller spins and a halo bobs in every clip;

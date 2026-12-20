@@ -79,6 +79,7 @@ export 'src/facet/face_parts.dart'
         underEyeStyle,
         underEyeStyles;
 export 'src/facet/fit.dart';
+export 'src/facet/colour_variants.dart';
 export 'src/facet/gltf_export.dart';
 export 'src/facet/export_size.dart';
 export 'src/facet/glb_design.dart';

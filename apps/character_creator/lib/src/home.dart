@@ -728,6 +728,7 @@ class CreatorHomeState extends State<CreatorHome>
       all,
       chosenFaceSets(services.settings),
       services.settings.get(allLoadoutsSetting),
+      int.parse(services.settings.get(colourVariantsSetting)),
     ));
     if (!mounted) return;
     // Each clip's loop flag and group beside the .glb, for engines that
@@ -1366,6 +1367,37 @@ List<MenuPage> creatorMenuPages(
             allLoadoutsSetting,
             !settings.get(allLoadoutsSetting),
           ),
+        ),
+      // (Its kind's colourways in a monster's .glb, for a game's enemy
+      // variants. EXPORTS.md, Colour variants.)
+      if (subject == SubjectKind.monsters)
+        MenuEntry(
+          'monsterColourways',
+          Icons.palette_outlined,
+          'Colourways in .glb',
+          value: () => settings.get(monsterColourwaysSetting) ? 'On' : 'Off',
+          onStep: (_) => settings.set(
+            monsterColourwaysSetting,
+            !settings.get(monsterColourwaysSetting),
+          ),
+        ),
+      // (Other colour sets of it in its .glb, for a game's enemy and NPC
+      // variants. EXPORTS.md, Colour variants.)
+      if (subject == SubjectKind.character)
+        MenuEntry(
+          'colourVariants',
+          Icons.palette_outlined,
+          'Colour variants in .glb',
+          value: () =>
+              colourVariantsLabels[settings.get(colourVariantsSetting)] ?? '',
+          onStep: (d) {
+            final keys = colourVariantsLabels.keys.toList();
+            final i = keys.indexOf(settings.get(colourVariantsSetting));
+            settings.set(
+              colourVariantsSetting,
+              keys[(i + d + keys.length) % keys.length],
+            );
+          },
         ),
       // (What the character carries, each as its own .glb.)
       if (heldWeapon != null)

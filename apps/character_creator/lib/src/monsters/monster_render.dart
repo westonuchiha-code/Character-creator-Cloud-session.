@@ -30,6 +30,35 @@ MonsterModel buildMonsterJob((Map<String, Object?>, int) job) =>
 Uint8List monsterGlbJob((Map<String, Object?>, int) job) =>
     exportMonsterGlb(buildMonsterJob(job));
 
+/// Whether a monster's .glb carries its kind's colourways as other
+/// colour sets of it (master list step 5; EXPORTS.md, Colour variants):
+/// the Save menu's "Colourways in .glb".
+const monsterColourwaysSetting = BoolSetting(
+  key: 'monsterGlbColourways',
+  title: 'Colourways in monster exports',
+  subtitle:
+      'Every colourway of the monster\'s kind in its .glb as another '
+      'colour set of it, for a game\'s enemy variants: switch them in the '
+      'game',
+  section: 'Exports',
+  defaultValue: false,
+);
+
+/// [monsterGlbJob] with its kind's colourways in the file as colour
+/// variants ([monsterColourwayVariants]) when the third value is true.
+Uint8List monsterGlbVariantsJob((Map<String, Object?>, int, bool) job) {
+  final m = buildMonsterJob((job.$1, job.$2));
+  if (!job.$3) return exportMonsterGlb(m);
+  final look = FacetLook.values[job.$2];
+  return exportMonsterGlb(
+    m,
+    colourVariants: [
+      for (final (name, d) in monsterColourwayVariants(m.design))
+        (name, buildMonsterModel(d, look)),
+    ],
+  );
+}
+
 /// A camera shot of a monster: what it looks at, how much it shows
 /// across, and from where.
 class MonsterShot {

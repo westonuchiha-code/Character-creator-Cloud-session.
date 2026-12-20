@@ -423,9 +423,10 @@ class MonsterHomeState extends State<MonsterHome>
   Future<void> exportGlb() async {
     final services = Shell.of(context);
     final d = ctl.design;
-    final glb = await runInBackground(monsterGlbJob, (
+    final glb = await runInBackground(monsterGlbVariantsJob, (
       d.toJson(),
       s.look.index,
+      services.settings.get(monsterColourwaysSetting),
     ));
     if (!mounted) return;
     final msg = await Exports.save(

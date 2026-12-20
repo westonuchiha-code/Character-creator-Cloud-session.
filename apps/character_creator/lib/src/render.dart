@@ -58,6 +58,7 @@ typedef GlbExportJob = (
   bool all,
   Map<String, Object?> faces,
   bool allLoadouts,
+  int colourVariants,
 );
 
 /// Whether a character's .glb carries every loadout's clip variants, not
@@ -88,6 +89,38 @@ const faceSetsSetting = ChoiceSetting(
   choices: faceSetsLabels,
 );
 
+/// How many colour variants a character's .glb carries besides its own
+/// colours (master list step 5; EXPORTS.md, Colour variants): the Save
+/// menu's "Colour variants in .glb".
+const colourVariantsSetting = ChoiceSetting(
+  key: 'glbColourVariants',
+  title: 'Colour variants in character exports',
+  subtitle:
+      'Other colour sets of the character in its .glb (its clothes, hair '
+      'and jewellery recoloured, its skin and eyes kept), for a game\'s '
+      'enemy and NPC variants: switch them in the game',
+  section: 'Exports',
+  defaultValue: '0',
+  choices: colourVariantsLabels,
+);
+
+/// [colourVariantsSetting]'s choices.
+const colourVariantsLabels = {'0': 'None', '2': '2', '4': '4', '8': '8'};
+
+/// The colour variants [d]'s .glb carries ([n] of them): [d] recoloured
+/// ([colourVariantOf]), each seed from its design, so the same character
+/// gets the same variants every time.
+List<CharacterDesign> glbColourVariants(CharacterDesign d, int n) {
+  var h = 0x811C9DC5;
+  for (final c in jsonEncode(d.toJson()).codeUnits) {
+    h = ((h ^ c) * 0x01000193) & 0x7FFFFFFF;
+  }
+  return [
+    for (var k = 1; k <= n; k++)
+      colourVariantOf(d, h + k * 104729, name: '${d.name} ${k + 1}'),
+  ];
+}
+
 /// [FaceSets.named] for people: short names (a menu row's value); what
 /// each carries is in [faceSetsSetting]'s subtitle.
 const faceSetsLabels = {
@@ -101,7 +134,8 @@ const faceSetsLabels = {
 Map<String, Object?> chosenFaceSets(SettingsStore settings) =>
     FaceSets.fromJson(settings.get(faceSetsSetting)).toJson();
 
-/// [facetGlbJob] / [facetGlbAllMovesJob] with the face sets chosen, the
+/// [facetGlbJob] / [facetGlbAllMovesJob] with the face sets and colour
+/// variants chosen, the
 /// face pictures painted and the cloth solved on several isolates first
 /// (the same bytes as one at a time: character_kit's paintFacePngs and
 /// solveClothKeys).
@@ -143,6 +177,17 @@ Future<Uint8List> facetGlbExportJob(GlbExportJob job) async {
     faceSets: faceSets,
     facePngs: faces,
     clothKeys: cloth,
+    colourVariants: [
+      for (final v in glbColourVariants(
+        CharacterDesign.fromJson(job.$1),
+        job.$6,
+      ))
+        FacetColourVariant(
+          v.name,
+          buildModelJob((v.toJson(), job.$2)),
+          design: v.toJson(),
+        ),
+    ],
   );
 }
 
