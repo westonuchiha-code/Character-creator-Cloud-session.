@@ -1504,6 +1504,33 @@ shaft, each coin shape with each rim, each cut with each setting) passes
 with no coplanar area and under 15 wrong pixels per 10000 (measured: keys
 at most 1.0, coins 0.4, gems 0).
 
+## Items: chests: `<name>.glb` + `<name>.item.json`
+
+Treasure chests, trunks, coffers, crates and barrels (package `item_kit`:
+`chests.dart`, `chest_build.dart`) export like the other items (one unlit
+texture page, baked light in `COLOR_0`, the game data in the file extras
+and the sidecar). A chest stands on Y = 0, its front toward +Z, its lid's
+hinge at the back. Nodes: `body` (with its trim and lock plate), `lid`,
+`padlock` (if it has one: a game can take it off), `loot` (gold or gems,
+if any), and the empty nodes `grip`, `lootSpot`, `front`, `keyhole`.
+
+The `lid` node is built shut round its hinge: its translation is the
+hinge (`lid.pivot`), its rotation the state's angle about its local X axis.
+A game opens it by turning that node from `0` (shut) to `openAngleDeg`.
+
+| Key | What |
+|-----|------|
+| `kind` | `treasure`, `trunk`, `coffer`, `crate`, `barrel` |
+| `use` | `container` |
+| `lidShape`, `body`, `trim`, `metal`, `wear` | `dome`/`flat`; `wood`, `oldWood`, `painted`, `steel`; `none`, `bands`, `corners`, `both`; `iron`, `polished`, `rusty`; 0..1 |
+| `state` | `closed`, `ajar`, `open` (as exported) |
+| `lid` | `node` (`lid`), `pivot` `[x, y, z]`, `axis` (`[1, 0, 0]`), `angleDeg` (now), `closedAngleDeg` (0), `openAngleDeg` (-100), `angles` (`closed`, `ajar`, `open` in degrees; negative opens) |
+| `lock` | `kind` (`none`, `plate`, `padlock`), `node` (`padlock` or null), `keyhole` `[x, y, z]` or null |
+| `contents` | `empty`, `gold`, `gems` |
+| `loot` | `node` (`loot` or null), `point` (where loot sits: the heap's top, or the floor), `floorY`, `room` (`min`, `max`: the hollow inside; `shape` `box`, or `round` for a barrel: the circle in that box) |
+| `lootSpot`, `front`, `keyhole` | points (also empty nodes) |
+| `restsOn` | `floor` |
+
 ## Equipment: `<name>.glb` + `<name> - <slot> - <item>.glb`
 
 "Export with separate equipment" (Save page) writes the character without

@@ -54,6 +54,7 @@ List<ItemCategory> itemCategoriesFor(String family) => switch (family) {
   'orb' => orbCategories,
   'mushroom' => mushroomCategories,
   'desk' => deskCategories,
+  'chest' => chestCategories,
   _ => itemCategories,
 };
 
