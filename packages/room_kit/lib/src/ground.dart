@@ -245,7 +245,7 @@ double groundAtGrid(RoomDesign d, double gx, double gz) {
 /// [groundAtGrid], streets' pavements left out: what they are laid on):
 /// the highest of the terrain and its levels and ramps (landforms.dart).
 double landAtGrid(RoomDesign d, double gx, double gz) {
-  final soil = soilAtGrid(d, gx, gz);
+  final soil = walkSoilAtGrid(d, gx, gz);
   if (d.landforms.isEmpty) return soil;
   return math.max(
     soil,

@@ -124,6 +124,10 @@ List<RoomPart> _terrainParts(
   }
 
   final hide = _landHidden(d);
+  // (Graded land bends faster than the 1 m points follow (a pad's bank,
+  // two pads close together): those squares are cut finer, so the land
+  // drawn is the ground's height everywhere, not only at the points.)
+  final fine = terrainGraded(d) ? fineLandOf(d) : null;
   final tops = <int, _TerrainMesh>{};
   final parts = <RoomPart>[];
   final cx = ((nx - 1) / terrainChunk).ceil(),
@@ -147,10 +151,22 @@ List<RoomPart> _terrainParts(
       if (pure != null) {
         final f = finishes[pure];
         final m = tops[pure] ??= _TerrainMesh();
-        m.squares(pos, nor, shade, nx, i0, i1, j0, j1, (p) {
-          final x = pos[p * 3], z = pos[p * 3 + 2];
-          return (x / f.metres, z / f.metres);
-        }, hide);
+        m.squares(
+          pos,
+          nor,
+          shade,
+          nx,
+          i0,
+          i1,
+          j0,
+          j1,
+          (p) {
+            final x = pos[p * 3], z = pos[p * 3 + 2];
+            return (x / f.metres, z / f.metres);
+          },
+          hide,
+          fine,
+        );
         continue;
       }
       // (Where grounds meet: a picture of its own.)
@@ -158,13 +174,25 @@ List<RoomPart> _terrainParts(
       final x0 = i0 * sx - hw, z0 = j0 * sz - hd;
       final mx = terrainChunk * sx, mz = terrainChunk * sz;
       final m = _TerrainMesh()
-        ..squares(pos, nor, shade, nx, i0, i1, j0, j1, (p) {
-          final x = pos[p * 3], z = pos[p * 3 + 2];
-          return (
-            (0.5 + (x - x0) / mx * (n - 1)) / n,
-            (0.5 + (z - z0) / mz * (n - 1)) / n,
-          );
-        }, hide);
+        ..squares(
+          pos,
+          nor,
+          shade,
+          nx,
+          i0,
+          i1,
+          j0,
+          j1,
+          (p) {
+            final x = pos[p * 3], z = pos[p * 3 + 2];
+            return (
+              (0.5 + (x - x0) / mx * (n - 1)) / n,
+              (0.5 + (z - z0) / mz * (n - 1)) / n,
+            );
+          },
+          hide,
+          fine,
+        );
       final key = StringBuffer('${ids.join(',')}|$x0,$z0,$mx,$mz|');
       final used = <int>{};
       for (var j = j0; j <= math.min(nz - 1, j0 + terrainChunk); j++) {
@@ -496,6 +524,7 @@ class _TerrainMesh {
     int j1,
     (double, double) Function(int p) uv, [
     double Function(double x, double z)? hide,
+    FineLand? fine,
   ]) {
     final base = _n, w = i1 - i0 + 1;
     for (var j = j0; j <= j1; j++) {
@@ -515,17 +544,88 @@ class _TerrainMesh {
         );
       }
     }
+    void tri(int a, int b, int c) =>
+        hide == null ? _tri(a, b, c) : _cut(a, b, c, hide);
     for (var j = 0; j < j1 - j0; j++) {
       for (var i = 0; i < i1 - i0; i++) {
         final a = base + j * w + i, b = a + 1, c = a + w, e = c + 1;
         // (a back left, b back right, c front left, e front right.)
-        if (hide == null) {
-          _tri(c, e, a);
-          _tri(e, b, a);
-        } else {
-          _cut(c, e, a, hide);
-          _cut(e, b, a, hide);
+        if (fine == null || !fine.cut(i0 + i, j0 + j)) {
+          tri(c, e, a);
+          tri(e, b, a);
+          continue;
         }
+        _fineSquare(fine, i0 + i, j0 + j, [a, b, c, e], uv, tri);
+      }
+    }
+  }
+
+  /// Square ([i], [j]) cut finer ([FineLand]): each of its pieces drawn
+  /// as two triangles, or, where a finer piece next to it (in this
+  /// square or the next) puts corners along its sides, as a fan from its
+  /// middle through every one of them, so no crack opens between them.
+  /// [corner] are the square's four points (back left, back right, front
+  /// left, front right).
+  void _fineSquare(
+    FineLand fine,
+    int i,
+    int j,
+    List<int> corner,
+    (double, double) Function(int p) uv,
+    void Function(int a, int b, int c) tri,
+  ) {
+    final made = <int, int>{};
+    final (u00, v00) = uv(i + j * fine.nx);
+    final (u10, v10) = uv(i + 1 + j * fine.nx);
+    final (u01, v01) = uv(i + (j + 1) * fine.nx);
+    final (u11, v11) = uv(i + 1 + (j + 1) * fine.nx);
+    int point(int qx, int qz) {
+      if (qx == 0 && qz == 0) return corner[0];
+      if (qx == FineLand.n && qz == 0) return corner[1];
+      if (qx == 0 && qz == FineLand.n) return corner[2];
+      if (qx == FineLand.n && qz == FineLand.n) return corner[3];
+      return made[qx * 64 + qz] ??= () {
+        final fx = qx / FineLand.n, fz = qz / FineLand.n;
+        double mix(double a, double b, double c, double e) =>
+            (a * (1 - fx) + b * fx) * (1 - fz) + (c * (1 - fx) + e * fx) * fz;
+        int shade(int s) => mix(
+          (_c[corner[0]] >> s & 255).toDouble(),
+          (_c[corner[1]] >> s & 255).toDouble(),
+          (_c[corner[2]] >> s & 255).toDouble(),
+          (_c[corner[3]] >> s & 255).toDouble(),
+        ).round().clamp(0, 255);
+        final (x, y, z) = fine.at(i, j, qx, qz);
+        final (nx, ny, nz) = fine.normal(x, z);
+        _vert(
+          x,
+          y,
+          z,
+          nx,
+          ny,
+          nz,
+          mix(u00, u10, u01, u11),
+          mix(v00, v10, v01, v11),
+          0xFF000000 | shade(16) << 16 | shade(8) << 8 | shade(0),
+        );
+        return _n - 1;
+      }();
+    }
+
+    for (final (x0, z0, s) in fine.pieces(i, j)) {
+      final ring = fine.ring(i, j, x0, z0, s);
+      if (ring.length == 4) {
+        final a = point(x0, z0), b = point(x0 + s, z0);
+        final c = point(x0, z0 + s), e = point(x0 + s, z0 + s);
+        tri(c, e, a);
+        tri(e, b, a);
+        continue;
+      }
+      // (Its middle, then round it the way the two triangles face.)
+      final m = point(x0 + s ~/ 2, z0 + s ~/ 2);
+      for (var k = 0; k < ring.length; k++) {
+        final (px, pz) = ring[k];
+        final (qx, qz) = ring[(k + 1) % ring.length];
+        tri(m, point(qx, qz), point(px, pz));
       }
     }
   }
@@ -575,7 +675,16 @@ class _TerrainMesh {
       split(m01, m12, m20, depth - 1);
     }
 
-    split((x(a), z(a)), (x(b), z(b)), (x(c), z(c)), 2);
+    // (Down to a quarter of a square's side: a finer piece's triangle
+    // (FineLand) is cut less.)
+    final side = math.max(
+      math.max((x(b) - x(a)).abs(), (z(b) - z(a)).abs()),
+      math.max((x(c) - x(a)).abs(), (z(c) - z(a)).abs()),
+    );
+    split((x(a), z(a)), (x(b), z(b)), (
+      x(c),
+      z(c),
+    ), side > 0.6 ? 2 : (side > 0.3 ? 1 : 0));
     if (kept.isEmpty) return;
     // (Each new corner from its place in the triangle.)
     final x0 = x(a), z0 = z(a);
@@ -642,6 +751,13 @@ class _TerrainMesh {
   }
 }
 
+/// Graded land ([surface], room space) over a terrain's 1 m squares
+/// (their points [pos], [nx] by [nz], [sx] by [sz] metres apart, the
+/// first at (-[hw], -[hd])): each square where the land bends faster
+/// than its two triangles follow (by more than [tolerance] anywhere) is
+/// cut in four, and each piece again, down to an eighth of a square
+/// ([n] steps a side). Pieces are in steps of an eighth from the
+/// square's back left point.
 /// A fence's mesh [m] (its wall space: along +x from [at], turned [turn]
 /// about +y) set on the ground: each corner lifted by the ground under
 /// it, the foot a little into the ground so no gap shows where the

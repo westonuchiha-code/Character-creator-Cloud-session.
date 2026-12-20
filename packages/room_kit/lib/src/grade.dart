@@ -789,3 +789,248 @@ double levelledSoilAtGrid(RoomDesign d, double gx, double gz) {
       ? h00 + (h10 - h00) * tx + (h11 - h10) * tz
       : h00 + (h01 - h00) * tz + (h11 - h01) * tx;
 }
+
+final _fine = Expando<FineLand>();
+
+/// [d]'s terrain as drawn where it is graded ([FineLand]), made once per
+/// design.
+FineLand fineLandOf(RoomDesign d) => _fine[d] ??= FineLand(d);
+
+/// Whether [d]'s terrain is graded (cut and filled for streets, paths,
+/// levelled patches or building pads), so it is drawn as [FineLand].
+bool terrainGraded(RoomDesign d) =>
+    d.outdoor &&
+    d.terrain != null &&
+    (d.streets.isNotEmpty ||
+        d.paths.isNotEmpty ||
+        levelledPatches(d).isNotEmpty ||
+        buildingPadsOf(d).isNotEmpty);
+
+/// The land a thing walks or stands on at grid point ([gx], [gz]) of [d]:
+/// on a graded terrain, the land exactly as drawn ([FineLand.heightAt]:
+/// between the 1 m points too), except on a street or graded path,
+/// which lies on its own grade ([soilAtGrid]); elsewhere [soilAtGrid]
+/// (the terrain's own triangles, or the patches).
+double walkSoilAtGrid(RoomDesign d, double gx, double gz) {
+  if (!terrainGraded(d)) return soilAtGrid(d, gx, gz);
+  final x = gx * RoomDesign.cell - d.widthM / 2;
+  final z = gz * RoomDesign.cell - d.depthM / 2;
+  if (d.streets.isNotEmpty || d.paths.isNotEmpty) {
+    final g = gradeNetOf(d);
+    if (!g.isEmpty && g.outside(x, z) - gradeShoulder <= 0) {
+      return soilAtGrid(d, gx, gz);
+    }
+  }
+  return fineLandOf(d).heightAt(x, z);
+}
+
+/// A graded terrain as drawn. The land graded ([surface]: [soilAtGrid])
+/// bends faster than the terrain's 1 m squares follow (a pad's bank, two
+/// pads close together), so each square where its two triangles miss it
+/// by more than [tolerance] is cut in four, and each piece again, down to
+/// [n] steps a side. A piece is two triangles (split back left to front
+/// right, as the squares), or, where a finer piece next to it (in its
+/// square or the next) puts corners on its sides, a fan from its middle
+/// through every one of them, so no crack opens. The mesh is built from
+/// it (terrain_build.dart) and [heightAt] reads the same triangles, so a
+/// game's walking height (the mesh) and the room's ground height agree
+/// everywhere.
+class FineLand {
+  FineLand(this.design)
+    : nx = design.terrain!.nx,
+      nz = design.terrain!.nz,
+      sx = design.widthM / (design.terrain!.nx - 1),
+      sz = design.depthM / (design.terrain!.nz - 1),
+      hw = design.widthM / 2,
+      hd = design.depthM / 2;
+
+  final RoomDesign design;
+  final int nx, nz;
+  final double sx, sz, hw, hd;
+
+  /// Steps a side of a square at the finest cut (a quarter metre).
+  static const n = 4;
+
+  /// How far (metres) the land drawn may miss the land graded on a
+  /// building's pad and just past it, where its doors meet the ground.
+  /// (Its banks and the land's own shape keep the 1 m squares: walked
+  /// as drawn, a piece of bank only a little flatter or fuller.)
+  static const tolerance = 0.05;
+
+  /// Whether ([x], [z]) is on a building's pad or within a quarter metre
+  /// past it.
+  bool _onPad(double x, double z) {
+    for (final p in buildingPadsOf(design)) {
+      if (x < p.x0 || x > p.x1 || z < p.z0 || z > p.z1) continue;
+      if (p.outside(design, x, z) < buildingApron + 0.25) return true;
+    }
+    return false;
+  }
+
+  /// The land graded at room-space ([x], [z]).
+  double surface(double x, double z) => soilAtGrid(
+    design,
+    (x + hw) / RoomDesign.cell,
+    (z + hd) / RoomDesign.cell,
+  );
+
+  final _pieces = <int, List<(int, int, int)>>{};
+  final _corners = <int, Set<int>>{};
+  final _heights = <int, double>{};
+
+  /// Point ([qx], [qz]) (steps) of square ([i], [j]): where it is, its
+  /// height.
+  (double, double, double) at(int i, int j, int qx, int qz) {
+    final gi = i * n + qx, gj = j * n + qz;
+    final x = gi / n * sx - hw, z = gj / n * sz - hd;
+    final y = _heights[gj * (nx * n + 1) + gi] ??= surface(x, z);
+    return (x, y, z);
+  }
+
+  /// The land's normal at ([x], [z]).
+  (double, double, double) normal(double x, double z) {
+    const e = 0.125;
+    final dx = (surface(x + e, z) - surface(x - e, z)) / (2 * e);
+    final dz = (surface(x, z + e) - surface(x, z - e)) / (2 * e);
+    final l = math.sqrt(dx * dx + 1 + dz * dz);
+    return (-dx / l, 1 / l, -dz / l);
+  }
+
+  /// Whether square ([i], [j]) is drawn other than as its two triangles.
+  bool cut(int i, int j) =>
+      pieces(i, j).length > 1 || ring(i, j, 0, 0, n).length > 4;
+
+  /// Square ([i], [j])'s pieces: (back left x, z, size), in steps.
+  List<(int, int, int)> pieces(int i, int j) => _pieces[j * nx + i] ??= () {
+    final out = <(int, int, int)>[];
+    void piece(int x0, int z0, int s) {
+      if (s > 1 && !_fits(i, j, x0, z0, s)) {
+        final h = s ~/ 2;
+        piece(x0, z0, h);
+        piece(x0 + h, z0, h);
+        piece(x0, z0 + h, h);
+        piece(x0 + h, z0 + h, h);
+      } else {
+        out.add((x0, z0, s));
+      }
+    }
+
+    piece(0, 0, n);
+    return out;
+  }();
+
+  /// Whether the piece at ([x0], [z0]) of size [s] (steps) follows the
+  /// land as its two triangles.
+  bool _fits(int i, int j, int x0, int z0, int s) {
+    final (_, a, _) = at(i, j, x0, z0);
+    final (_, b, _) = at(i, j, x0 + s, z0);
+    final (_, c, _) = at(i, j, x0, z0 + s);
+    final (_, e, _) = at(i, j, x0 + s, z0 + s);
+    final m = s / n;
+    const k = 4;
+    for (var v = 0; v <= k; v++) {
+      for (var u = 0; u <= k; u++) {
+        if ((u == 0 || u == k) && (v == 0 || v == k)) continue;
+        final tx = u / k, tz = v / k;
+        final flat = tx >= tz
+            ? a + (b - a) * tx + (e - b) * tz
+            : a + (c - a) * tz + (e - c) * tx;
+        final x = (i + x0 / n + tx * m) * sx - hw;
+        final z = (j + z0 / n + tz * m) * sz - hd;
+        final miss = (surface(x, z) - flat).abs();
+        if (miss > tolerance && _onPad(x, z)) return false;
+      }
+    }
+    return true;
+  }
+
+  /// Every piece corner of square ([i], [j]) (qx * 64 + qz); none
+  /// outside the terrain.
+  Set<int> _cornersOf(int i, int j) {
+    if (i < 0 || j < 0 || i >= nx - 1 || j >= nz - 1) return const {};
+    return _corners[j * nx + i] ??= {
+      for (final (x0, z0, s) in pieces(i, j)) ...[
+        x0 * 64 + z0,
+        (x0 + s) * 64 + z0,
+        x0 * 64 + z0 + s,
+        (x0 + s) * 64 + z0 + s,
+      ],
+    };
+  }
+
+  /// Whether ([qx], [qz]) of square ([i], [j]) is a piece corner there
+  /// or, on its sides, in the square next to it.
+  bool _isCorner(int i, int j, int qx, int qz) {
+    if (_cornersOf(i, j).contains(qx * 64 + qz)) return true;
+    if (qx == 0 && _cornersOf(i - 1, j).contains(n * 64 + qz)) return true;
+    if (qx == n && _cornersOf(i + 1, j).contains(qz)) return true;
+    if (qz == 0 && _cornersOf(i, j - 1).contains(qx * 64 + n)) return true;
+    if (qz == n && _cornersOf(i, j + 1).contains(qx * 64)) return true;
+    return false;
+  }
+
+  /// The corners round the piece at ([x0], [z0]) of size [s]: back left,
+  /// along its back, down its right, back along its front and up its
+  /// left, with every finer corner on its sides.
+  List<(int, int)> ring(int i, int j, int x0, int z0, int s) {
+    final out = <(int, int)>[];
+    for (var k = 0; k < s; k++) {
+      if (k == 0 || _isCorner(i, j, x0 + k, z0)) out.add((x0 + k, z0));
+    }
+    for (var k = 0; k < s; k++) {
+      if (k == 0 || _isCorner(i, j, x0 + s, z0 + k)) {
+        out.add((x0 + s, z0 + k));
+      }
+    }
+    for (var k = 0; k < s; k++) {
+      if (k == 0 || _isCorner(i, j, x0 + s - k, z0 + s)) {
+        out.add((x0 + s - k, z0 + s));
+      }
+    }
+    for (var k = 0; k < s; k++) {
+      if (k == 0 || _isCorner(i, j, x0, z0 + s - k)) {
+        out.add((x0, z0 + s - k));
+      }
+    }
+    return out;
+  }
+
+  /// The land's height at room-space ([x], [z]) on the triangles drawn.
+  double heightAt(double x, double z) {
+    final fx = ((x + hw) / sx).clamp(0.0, nx - 1.0);
+    final fz = ((z + hd) / sz).clamp(0.0, nz - 1.0);
+    final i = math.min(fx.floor(), nx - 2), j = math.min(fz.floor(), nz - 2);
+    // (In steps from the square's back left point.)
+    final qx = (fx - i) * n, qz = (fz - j) * n;
+    for (final (x0, z0, s) in pieces(i, j)) {
+      if (qx < x0 - 1e-9 || qx > x0 + s + 1e-9) continue;
+      if (qz < z0 - 1e-9 || qz > z0 + s + 1e-9) continue;
+      double y(int px, int pz) => at(i, j, px, pz).$2;
+      final ring = this.ring(i, j, x0, z0, s);
+      if (ring.length == 4) {
+        final tx = (qx - x0) / s, tz = (qz - z0) / s;
+        final a = y(x0, z0), b = y(x0 + s, z0);
+        final c = y(x0, z0 + s), e = y(x0 + s, z0 + s);
+        return tx >= tz
+            ? a + (b - a) * tx + (e - b) * tz
+            : a + (c - a) * tz + (e - c) * tx;
+      }
+      // (The fan: the triangle of the middle and two ring corners
+      // holding the point.)
+      final mx = x0 + s / 2, mz = z0 + s / 2;
+      final my = y(x0 + s ~/ 2, z0 + s ~/ 2);
+      for (var k = 0; k < ring.length; k++) {
+        final (ax, az) = ring[k];
+        final (bx, bz) = ring[(k + 1) % ring.length];
+        final e1x = ax - mx, e1z = az - mz, e2x = bx - mx, e2z = bz - mz;
+        final det = e1x * e2z - e2x * e1z;
+        if (det.abs() < 1e-12) continue;
+        final u = ((qx - mx) * e2z - e2x * (qz - mz)) / det;
+        final v = (e1x * (qz - mz) - (qx - mx) * e1z) / det;
+        if (u < -1e-9 || v < -1e-9 || u + v > 1 + 1e-9) continue;
+        return my + (y(ax, az) - my) * u + (y(bx, bz) - my) * v;
+      }
+    }
+    return surface(x, z);
+  }
+}

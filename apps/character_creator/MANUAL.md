@@ -1234,7 +1234,10 @@ step to the next. A walled compound is only dug in where the hill is
 higher than its gate (its wall stands on a stone footing where the land
 falls away), and its yard keeps the hill's shape; its gate, like any
 door, gets level ground in front of it, dug or built up. Streets and paths keep
-their own grade. The land under a building is cut away, and each
+their own grade. Where the land bends faster than its 1 m squares (round
+a pad's edge, between two houses at very different heights) it is drawn
+in finer pieces, down to a quarter metre, and anything placed or walking
+on the land stands exactly on the land drawn, between the squares too. The land under a building is cut away, and each
 building carries its own ground floor over exactly that cut, with a
 skirt down to the land beside it (between a terraced row's houses: the
 step), so if a game hides or swaps a building, the ground is still

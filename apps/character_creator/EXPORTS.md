@@ -2096,7 +2096,12 @@ never filled, and its yard keeps the land's shape; its gate has its own
 pad, cut and filled like any door's (the gateway, through the wall and
 0.5 m out, plus the 1 m apron). The room's ground
 height (walking, placing) follows the same grading, so doors meet the
-ground. The land under it is cut away (without a depth buffer it would
+ground. On a pad and just past it, where the land bends faster than the
+terrain's 1 m squares, those squares are drawn in finer pieces (down to
+0.25 m), and the room's ground height is the terrain mesh itself between
+its points too (room_kit `FineLand`, `walkSoilAtGrid`): a game that walks
+on the exported terrain meshes stands where the Room Creator puts things
+(checked by `packages/room_kit/test/walk_height_test.dart`). The land under it is cut away (without a depth buffer it would
 show through); see `<id>_ground` below for what covers the cut.
 
 Door keys: `door` (a house, lobby, shop or stall door), `garage`, `gate`
