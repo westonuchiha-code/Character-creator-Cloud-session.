@@ -521,12 +521,18 @@ class _MenuRow extends StatelessWidget {
               ),
               if (value != null) ...[
                 arrow(-1),
-                ConstrainedBox(
-                  constraints: BoxConstraints(minWidth: big ? 84 : 60),
-                  child: Text(
-                    value,
-                    textAlign: TextAlign.center,
-                    style: Cc.head(big ? 21 : 16, color: Cc.amber),
+                // (A long value shares the row with the label, wrapping
+                // onto a second line, never pushing past the row's end.)
+                Flexible(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minWidth: big ? 84 : 60),
+                    child: Text(
+                      value,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Cc.head(big ? 21 : 16, color: Cc.amber),
+                    ),
                   ),
                 ),
                 arrow(1),
