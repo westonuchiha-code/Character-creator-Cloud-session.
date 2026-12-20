@@ -16,6 +16,8 @@ other user of the creators shows a problem, find its root and fix it in the crea
 every future video and game gets it right. Never a shortcut that only fixes that one video. Every
 agent prompt says so.
 
+**NEVER TRADE ANYTHING AWAY TO PASS A CHECK (owner, 2026-12-20, verbatim):** "You should never trade away anything to pass a check, if you're undoing stuff or making things worse in the background it doesn't matter what check you f****** pass because then we're going to have to go back and re-fix the thing that you changed in order to pass the check which will then cause you to have to go back again and fix it the proper way a second time anyways". A fix must leave everything else as good or better. If passing a check would make something else worse, find the fix that does neither, or report it; never accept the trade. Every agent prompt says so.
+
 **SIDE PROJECTS (owner, 2026-12-17):** the owner may ask for a side project that is NOT added
 to the master list (e.g. fake vape advertisement posters). It's fine: the owner's own ask is
 its yes. The master-list rule only stops ME starting things off the list.
