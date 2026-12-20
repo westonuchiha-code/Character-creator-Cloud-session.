@@ -387,13 +387,23 @@ void main() {
         // Its doors meet the ground (a deck's: at the foot of the deck).
         for (final o in buildingDoors(pc.body)) {
           if (o.floor != 0) continue;
+          // (Across its whole width: a fort's gate too.)
           final out = p.deck ? p.dz / 2 + 0.5 : o.z + 0.5;
-          final (x, _, z) = buildingToRoom(area, pc.body, base, o.x, 0, out);
-          expect(
-            groundHeight(area, x, z),
-            closeTo(base - p.lift, 0.06),
-            reason: '${pc.body.id} ${o.key}',
-          );
+          for (final dx in [-o.width / 2 + 0.1, 0.0, o.width / 2 - 0.1]) {
+            final (x, _, z) = buildingToRoom(
+              area,
+              pc.body,
+              base,
+              o.x + dx,
+              0,
+              out,
+            );
+            expect(
+              groundHeight(area, x, z),
+              closeTo(base - p.lift, 0.06),
+              reason: '${pc.body.id} ${o.key} $dx',
+            );
+          }
         }
       }
       // The land round it: level on its pad, the pad's own height.
@@ -403,15 +413,21 @@ void main() {
         final (x0, z0, x1, z1) = buildingRect(area, pad.body);
         for (var x = x0 - 1; x <= x1 + 1; x += 0.25) {
           for (var z = z0 - 1; z <= z1 + 1; z += 0.25) {
-            final o = -buildingInside(area, pad.body, x, z);
+            final o = pad.outside(area, x, z);
             if (o < 0.3 || o > 0.8) continue;
+            // (Not under a building: a gate's pad runs through its wall.)
+            if (area.buildings.any(
+              (c) => buildingInsideAny(area, c, x, z) > -0.3,
+            )) {
+              continue;
+            }
             // (Not where another pad is near too: the land blends between
             // them there, a terraced row's steps.)
             if (pads.any(
               (q) =>
                   q != pad &&
                   (q.floor - pad.floor).abs() > 0.01 &&
-                  -buildingInside(area, q.body, x, z) < 2.5,
+                  q.outside(area, x, z) < 2.5,
             )) {
               continue;
             }
@@ -508,6 +524,51 @@ void main() {
         if (next < floors[k]) {
           expect(floors[k] + low, lessThan(next + 0.05), reason: id);
         }
+      }
+    }
+  });
+
+  test('a walled compound across a ridge: its gate meets level ground', () {
+    // (A ridge down the area, the gate on its crest, looking along it.)
+    final (nx, nz) = RoomTerrain.pointsFor(_area.width, _area.depth);
+    final h = Float32List(nx * nz);
+    for (var j = 0; j < nz; j++) {
+      for (var i = 0; i < nx; i++) {
+        final x = i / (nx - 1) * _area.widthM - _area.widthM / 2;
+        h[j * nx + i] = 20 - x.abs() * 0.5 - j * 0.15;
+      }
+    }
+    for (final facing in BuildingFacing.values) {
+      final fort = BuildingType.fort
+          .make('fort', 80, 80)
+          .copyWith(facing: facing);
+      final area = _area.copyWith(
+        terrain: () => RoomTerrain(nx: nx, nz: nz, heights: h),
+        buildings: [fort],
+      );
+      final m = buildRoomModel(area);
+      final base = (_node(m, 'building_fort').extras['base']! as num)
+          .toDouble();
+      final o = buildingDoors(fort).single;
+      for (final out in [0.3, 0.8, 1.2]) {
+        for (final dx in [-o.width / 2, 0.0, o.width / 2]) {
+          final (x, _, z) = buildingToRoom(area, fort, base, dx, 0, o.z + out);
+          expect(
+            groundHeight(area, x, z),
+            closeTo(base, 0.06),
+            reason: '${facing.name} ($dx, $out)',
+          );
+        }
+      }
+      // The rest of its wall is never banked up: the land falls away
+      // under it, to its footing (its side walls, down the ridge).
+      if (facing == BuildingFacing.front || facing == BuildingFacing.back) {
+        final (x0, z0, _, z1) = buildingRect(area, fort);
+        expect(
+          groundHeight(area, x0 - 0.5, (z0 + z1) / 2),
+          lessThan(base - 1),
+          reason: facing.name,
+        );
       }
     }
   });

@@ -2092,7 +2092,9 @@ main body's floor) stands on a level pad at its ground floor's height
 cut down to it and filled up to it, easing back to the land's own shape
 over a bank as wide as the cut or fill is high (1-10 m); where pads meet
 the land blends between them. A walled compound's wall ring is only cut,
-never filled, and its yard keeps the land's shape. The room's ground
+never filled, and its yard keeps the land's shape; its gate has its own
+pad, cut and filled like any door's (the gateway, through the wall and
+0.5 m out, plus the 1 m apron). The room's ground
 height (walking, placing) follows the same grading, so doors meet the
 ground. The land under it is cut away (without a depth buffer it would
 show through); see `<id>_ground` below for what covers the cut.
@@ -2128,8 +2130,10 @@ by `packages/room_kit/test/buildings_test.dart` and
 wings at each side and on the roof for every facing; terraced rows
 stepping down a slope; compounds; screens; the dark scatter; styles;
 every building's cut land covered by its own ground; every type on a
-steep slope: level pad, doors meeting the ground, the terrain graded to
-match, nothing open to the sky, a terraced row's steps closed), and
+steep slope: level pad, doors meeting the ground across their width,
+the terrain graded to match, nothing open to the sky, a terraced row's
+steps closed; a compound across a ridge, every way it faces: its gate
+on level ground, its side walls not banked up), and
 `apps/character_creator/test/room_buildings_test.dart` (a door linked to a
 room on the Buildings page carries `room` in the .glb).
 

@@ -475,7 +475,7 @@ double soilAtGrid(RoomDesign d, double gx, double gz) {
   var hold = 0.0, sum = 0.0, weight = 0.0;
   for (final p in pads) {
     if (x < p.x0 || x > p.x1 || z < p.z0 || z > p.z1) continue;
-    final e = -buildingInside(d, p.body, x, z);
+    final e = p.outside(d, x, z);
     final h = p.cutOnly ? math.min(p.floor, soil) : p.floor;
     final o = e - buildingApron;
     final bank = ((h - soil).abs() * 1.6 + 0.6).clamp(1.0, 10.0);
@@ -511,6 +511,7 @@ class BuildingPad {
     this.x1,
     this.z1, {
     this.cutOnly = false,
+    this.gate = false,
   });
   final AreaBuilding body;
   final double floor, x0, z0, x1, z1;
@@ -518,6 +519,29 @@ class BuildingPad {
   /// Only cut down to [floor] where the land is higher, never filled up
   /// (a walled compound's wall ring: it stands on a footing below).
   final bool cutOnly;
+
+  /// A walled compound's gate: its pad is the gateway (through the wall,
+  /// half a metre out past it), cut and filled like a door's.
+  final bool gate;
+
+  /// How far ([x], [z]) in [d]'s room space is outside it (m; below 0:
+  /// inside), before its apron.
+  double outside(RoomDesign d, double x, double z) {
+    if (!gate) return -buildingInside(d, body, x, z);
+    final (rx0, rz0, rx1, rz1) = buildingRect(d, body);
+    final s = math.sin(body.facing.yaw), c = math.cos(body.facing.yaw);
+    final dx = x - (rx0 + rx1) / 2, dz = z - (rz0 + rz1) / 2;
+    final lx = dx * c - dz * s, lz = dx * s + dz * c;
+    final p = BuildingPlan(body);
+    final hx = p.gate / 2 + 0.3;
+    final z0 = p.dz / 2 - BuildingPlan.wallThick, z1 = p.dz / 2 + 0.5;
+    final ox = lx.abs() - hx;
+    final oz = math.max(z0 - lz, lz - z1);
+    if (ox <= 0 && oz <= 0) return math.max(ox, oz);
+    return math.sqrt(
+      math.pow(math.max(ox, 0.0), 2) + math.pow(math.max(oz, 0.0), 2),
+    );
+  }
 }
 
 final _pads = Expando<List<BuildingPad>>();
@@ -527,7 +551,8 @@ final _pads = Expando<List<BuildingPad>>();
 /// floor; a roof wing none). A walled compound's is its wall ring, cut
 /// only: where the land is higher it is dug down to the gate's level,
 /// where lower the wall stands on its footing, and its yard keeps the
-/// land's shape.
+/// land's shape; its gate has a pad of its own, cut and filled like a
+/// door's, so the gateway meets level ground.
 List<BuildingPad> buildingPadsOf(RoomDesign d) => _pads[d] ??= [
   for (final b in d.buildings)
     for (final pc in buildingPieces(b))
@@ -547,6 +572,22 @@ List<BuildingPad> buildingPadsOf(RoomDesign d) => _pads[d] ??= [
             x1 + reach,
             z1 + reach,
             cutOnly: pc.body.form == BuildingForm.walled,
+          );
+        }(),
+  for (final b in d.buildings)
+    for (final pc in buildingPieces(b))
+      if (!pc.onTop && pc.body.form == BuildingForm.walled)
+        () {
+          final (x0, z0, x1, z1) = buildingRect(d, pc.body);
+          const reach = buildingApron + 10.5;
+          return BuildingPad(
+            pc.body,
+            buildingFloorBefore(d, pc.body),
+            x0 - reach,
+            z0 - reach,
+            x1 + reach,
+            z1 + reach,
+            gate: true,
           );
         }(),
 ];

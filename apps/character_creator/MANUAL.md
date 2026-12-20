@@ -1195,7 +1195,8 @@ as wide as the cut or fill is high. Each house of a terraced row gets
 its own pad, so the row steps down the slope, the land blending from one
 step to the next. A walled compound is only dug in where the hill is
 higher than its gate (its wall stands on a stone footing where the land
-falls away), and its yard keeps the hill's shape. Streets and paths keep
+falls away), and its yard keeps the hill's shape; its gate, like any
+door, gets level ground in front of it, dug or built up. Streets and paths keep
 their own grade. The land under a building is cut away, and each
 building carries its own ground floor over exactly that cut, with a
 skirt down to the land beside it (between a terraced row's houses: the
