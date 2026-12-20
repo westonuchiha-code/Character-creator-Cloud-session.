@@ -1178,8 +1178,11 @@ class ClothRig {
     // 3. Pulled together sideways once more, then each chain from the
     // top: no link longer than its own length (cloth may bunch up, it
     // does not stretch), out of the shapes, the floor and a seat.
+    final last = [
+      for (final ch in on) [for (final h in ch) h * _lastHold],
+    ];
     for (var pass = 0; pass < 3; pass++) {
-      _pullAcross(g, p, n, on, runs);
+      _pullAcross(g, p, n, last, runs);
       for (var c = 0; c < g.chains; c++) {
         for (var k = 1; k <= g.rows; k++) {
           final prev = p[c][k - 1];
@@ -1440,6 +1443,11 @@ const _leadOver = 0.35;
 
 /// How near a leg (beyond its surface) cloth must be to be led by it.
 const _leadNear = 0.05;
+
+/// How firmly a leg holds the cloth on it in the last passes (0-1): a
+/// little less than in the relaxation, so the cloth either side is drawn
+/// back to it and no edge is torn across a raised knee.
+const _lastHold = 0.8;
 
 /// What cloth stays out of: the legs and feet, and the seat and waist (an
 /// upright oval round the hips).

@@ -91,7 +91,9 @@ cloth (checked: 0.2 mm or less for a pose nudged 2 thousandths of a mm).
    only nudged near that end, never thrown. Each pass moves the cloth
    less than the one before (the last a sixteenth), so it settles instead
    of see-sawing between the legs.
-4. Last passes: pulled together again, then down each chain no link
+4. Last passes: pulled together again (a leg holding cloth holds it a
+   little less here, so the cloth either side is drawn back to it and no
+   edge is torn across a raised knee), then down each chain no link
    longer than its own length (cloth may bunch, it doesn't stretch), out
    of the shapes, the floor and a seat.
 5. Each bone goes to its point; a bone any of whose corners would go under
