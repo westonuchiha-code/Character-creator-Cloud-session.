@@ -129,6 +129,15 @@ time, in this order; ask the owner for reference photos before each that needs t
    Refs: 14 racing game screenshots (review/refs/track_kit; style only, never copy brands,
    banners or cars). Road surfaces come from the Photo World textures and the look we
    already have; no road photos needed.
+10j2. **Open-world road system** (owner said "Add, after Track kit", 2026-12-21; owner: "Are
+   you also create a modular Road system that would be able to be used to create a intricate
+   Road system in an open world game like Grand Theft Auto or some of the open world Need for
+   Speed games? Something that could work with a variety of different buildings maybe a
+   series or sets of sidewalks and guardrails and street signs and stuff"): build on the
+   existing streets (streets.dart and street_*.dart): highways and multi-lane roads, slip roads,
+   bridges and overpasses, roundabouts, guardrails, sets of pavements and signs that fit any
+   building lot, roads across a whole open world, lane and traffic data in the export.
+   Starts after 10j.
 10k. **Combat and pickups**: car-mounted weapons (guns, rocket pods, flamethrower, mines,
    rams) and their projectiles; item boxes; health, ammo and boost pickups. Needs photos.
 10l. **Wreck and racing effects**: damage smoke and fire, parts breaking off and flying,
