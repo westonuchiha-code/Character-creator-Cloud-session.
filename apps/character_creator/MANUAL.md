@@ -819,12 +819,26 @@ Categories and pages:
 - **Livery**: Livery (pattern, colours, race number), Stickers (door,
   quarter, bonnet, window, rear), Plates (rear and front plate, banner; you
   type the words), Wear (wear and dirt).
+- **Damage** (battle damage, for a game's car health): four stages for
+  each part on its own: Good, Beat up (scuffs, scratched paint, small
+  dents, chipped glass), Damaged (real dents, cracked glass and lamps, a
+  bumper hanging loose, the bonnet bent up) and Wrecked (crumpled metal,
+  bare metal and rust, glass gone but for teeth in the frame, lamps dark,
+  a bumper half off, the bonnet buckled). Panels: **Whole car** (every
+  part at one stage), then the front and rear bumper, the bonnet (on the
+  Kei Truck and Kei Van, which have none, the nose panel), the boot,
+  hatch or tailgate, each door and each wing. Glass & lights: the
+  windscreen, the rear window, each side window, each headlight and
+  tail light. Kit parts take the damage of the part they sit on (a bull
+  bar with the front bumper, a spoiler with the boot), and the livery
+  is scraped with the paint. Random (X) gives each part a
+  stage of its own.
 
 **Night preview** (an on/off row): the scene goes dark and the lamps and
 glow light up.
 
-Camera shots: Whole car, Side, Front, Back, Wheel, Cabin, Engine bay,
-Underside.
+Camera shots: Whole car, Side, Left side (the left-hand parts' damage),
+Front, Back, Wheel, Cabin, Engine bay, Underside.
 
 Saving: Asset Locker Presets (kind `car`). Export: `.glb` (everything shut,
 lights off) and `.png`. The `.glb` also holds, hidden, what the creator
@@ -832,8 +846,11 @@ shows only now and then, so a game or Clip Studio can switch it the same
 way: the engine bay under the bonnet, every lamp's lit look and the
 underglow's light. It carries the car's game data too: seats, drivetrain,
 engine, weight, every lamp's place and colour, the glow, the livery, and
-each wheel's size and whether it is driven (EXPORTS.md, Cars). Cars can
-also star in posters.
+each wheel's size and whether it is driven (EXPORTS.md, Cars). Every
+`.glb` also holds every damage stage of every part (the car's own
+stages shown, the rest hidden), so a game can damage each part on its
+own as the car takes hits (EXPORTS.md, Cars: Damage). Cars can also star
+in posters.
 
 ---
 

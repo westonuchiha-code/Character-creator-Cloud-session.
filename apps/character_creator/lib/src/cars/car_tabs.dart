@@ -332,7 +332,71 @@ final List<CarCategory> carCategories = [
     ],
     const ['livery'],
   ),
+  CarCategory(
+    'damage',
+    'Damage',
+    Icons.car_crash_outlined,
+    [
+      CarPage(
+        'Panels',
+        'full',
+        (c) => [
+          _wholeDamage(c),
+          for (final p in damagePartsOf(c.d.body))
+            if (!_glassOrLamp(p)) _damage(c, p),
+        ],
+      ),
+      CarPage(
+        'Glass & lights',
+        'front',
+        (c) => [
+          for (final p in damagePartsOf(c.d.body))
+            if (_glassOrLamp(p)) _damage(c, p),
+        ],
+      ),
+    ],
+    const [carDamageArea],
+  ),
 ];
+
+// ------------------------------------------------------------ damage
+
+bool _glassOrLamp(DamagePart p) =>
+    p.kind == DamageKind.glass ||
+    p.kind == DamageKind.headlight ||
+    p.kind == DamageKind.taillight;
+
+/// Every part at one stage at once.
+ChoiceRow _wholeDamage(CarCtx ctx) {
+  final parts = damagePartsOf(ctx.d.body);
+  return _row(
+    ctx,
+    'Whole car',
+    [
+      for (final s in DamageStage.values)
+        (
+          s.label,
+          damageAll(ctx.d, s),
+          parts.every((p) => damageOf(ctx.d, p.id) == s),
+          null,
+        ),
+    ],
+    view: 'full',
+    id: 'damage:all',
+  );
+}
+
+/// One part's stage, seen from where it shows.
+ChoiceRow _damage(CarCtx ctx, DamagePart p) => _row(
+  ctx,
+  p.label,
+  [
+    for (final s in DamageStage.values)
+      (s.label, damagePart(ctx.d, p.id, s), damageOf(ctx.d, p.id) == s, null),
+  ],
+  view: p.view,
+  id: 'damage:${p.id}',
+);
 
 // ------------------------------------------------------------ helpers
 

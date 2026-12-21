@@ -9,6 +9,7 @@ import 'package:character_kit/facet.dart' show clearTint, clearTints;
 
 import 'bodies/bodies.dart';
 import 'body_mounts.dart';
+import 'damage/damage.dart' show damageProblems, repairDamage;
 import 'design.dart';
 import 'lights.dart';
 import 'model.dart' show carStockGlass;
@@ -1416,6 +1417,7 @@ abstract final class CarKit {
         out.add('The ${t.label.toLowerCase()} cannot read "${e.value}"');
       }
     }
+    out.addAll(damageProblems(d, body.id));
     return out;
   }
 
@@ -1460,6 +1462,7 @@ abstract final class CarKit {
         parts: parts,
         colors: {for (final c in channels) c.id: c.valueIn(d)},
         texts: {for (final t in texts) t.id: t.valueIn(d)},
+        damage: repairDamage(d, body.id),
       ),
     );
   }

@@ -1396,6 +1396,70 @@ lit lamp hides its piece and shows its `litNode`. car_kit's
 everything on and the bay open, on every body plain and kitted
 (`packages/car_kit/test/car_glb_data_test.dart`).
 
+### Cars: Damage
+
+Every car's .glb carries battle damage in four stages, **good**,
+**beatUp** (beat up: scuffs, scratched paint, small dents, chipped
+glass), **damaged** (real dents, cracked glass, cracked lamps, a bumper
+hanging loose, the bonnet bent up) and **wrecked** (crumpled metal,
+bare metal and rust, glass gone but for teeth in its frame, lamps dark,
+a bumper half off, the bonnet buckled), for each of these parts on its
+own, as the body has them:
+
+| Part id | What |
+|---------|------|
+| `bumper.front`, `bumper.rear` | the bumpers, with what is fitted on them (bull bar, splitter, lip, fogs, winch, plates, diffuser, hitch) |
+| `bonnet` | the bonnet; on a cab-over (Kei Truck, Kei Van), the nose panel and its grille |
+| `boot` | the boot lid, hatch, tailgate or engine cover at the back, with its spoiler |
+| `door.right`, `door.left` (`door.front.right`, `door.rear.left`... on four doors) | each door, with its mirror |
+| `wing.front.right`, `wing.front.left`, `wing.rear.right`, `wing.rear.left` | the wings and rear quarters (a truck's bed sides), with their flares |
+| `windscreen`, `window.rear`, `window.door.<door>`, `window.quarter.right` / `.left` | the glass (and the stickers on it) |
+| `headlight.right` / `.left`, `taillight.right` / `.left` | the lamps (lenses, covers, brows) |
+
+A design keeps each part's stage in `damage` (`{"bonnet": "wrecked"}`; a
+part in good condition is left out, so an undamaged car's design is as
+it was). The file always holds **every stage of every part**, whatever
+the design's stages:
+
+- Each damaged look of a piece is its own node beside the good one,
+  named `<piece>.<stage>` (`bonnet.wrecked`, `glass.windscreen.damaged`);
+  a stage can also add pieces (`glass.windscreen.cracks.damaged`, the
+  crack lines; `glass.windscreen.shards.wrecked`, the teeth left in the
+  frame). A piece on a part that opens stays under that part's hinge
+  node at every stage.
+- Every node of a part carries `extras: {damagePart, damageStage}`. The
+  stages the design does not show are hidden (`KHR_node_visibility`
+  `visible: false` and `extras.visible: false`), like the lit lamps.
+- The file's extras list them: `damage: {stages, labels, parts, pages,
+  triangles}`. `parts` holds each part by its id: `label`, `kind`,
+  `stage` (the design's), and `nodes`: the node names of each stage
+  (`{good: [...], beatUp: [...], damaged: [...], wrecked: [...]}`).
+  `pages` names the paint page of each stage (`car beatUp`, `car
+  damaged`, `car wrecked`: the body page with that stage's scrapes,
+  bare metal and rust; also in `textureSizes`). `triangles`: the hidden
+  stages' triangles (not in the file's `triangles`).
+- A lamp is a lamp at every stage but wrecked: each stage's lamp node
+  carries its own `lamp` and `litNode`; a wrecked lamp is dark (no
+  `lamp`, no lit node). In `gameData.lights` each lamp gives its
+  `damagePart`, so a game can put out the lamps of a wrecked part.
+
+To set a part's stage in a game: show the node names under its stage in
+`damage.parts.<id>.nodes` and hide the other stages' names (a lit lamp:
+show its stage's `litNode` instead, as with the lights). car_kit's
+`CarGlbSwitches` does it on a car read with engine3d's loader:
+`damageParts`, `damage = {'bonnet': DamageStage.wrecked, ...}` (every
+part not named goes back to good), `setDamage(part, stage)`; the lights
+switch with it. Checked on every body plain and kitted
+(`packages/car_kit/test/damage_test.dart`): every part listed at every
+stage, the whole car at each stage switched in the file draws the same
+meshes in the same places as that design's own file and the creator's
+model, each part alone at each stage draws what the creator draws, and
+back to good the car is as it was; damage stays on the car (nothing
+through the ground or flung off) and a wrecked lamp is dark. Review
+sheets: `packages/car_kit/tool/damage_sheet_test.dart` (MODE=whole,
+parts, mixed; KIT=true). The damage makes the file bigger: about
+1.2-1.5 MB plain and 2.0-2.2 MB kitted (was about 0.35 and 0.6 MB).
+
 ## Monsters: `<name>.glb`
 
 The Monster Creator (Start menu) exports the monster (package

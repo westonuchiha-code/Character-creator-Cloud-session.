@@ -220,6 +220,52 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the Damage page sets each part, or the whole car', (
+    tester,
+  ) async {
+    await _pump(tester, cat: _cat('damage'));
+    final car = tester.state<CarHomeState>(find.byType(CarHome));
+    car.setInputMode(InputMode.pad);
+    final rows = car.panelNav.rows();
+    expect(rowKey(rows.first), 'damage:all');
+    // (Every panel part of the body has its row, the glass and lamps
+    // theirs on the next page.)
+    final keys = rows.map(rowKey).toList();
+    for (final p in damagePartsOf(car.ctl.design.body)) {
+      if (p.kind == DamageKind.glass ||
+          p.kind == DamageKind.headlight ||
+          p.kind == DamageKind.taillight) {
+        continue;
+      }
+      expect(keys, contains('damage:${p.id}'));
+    }
+    final bonnet =
+        rows.firstWhere((r) => rowKey(r) == 'damage:bonnet') as ChoiceRow;
+    bonnet.choices.last.pick();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(damageOf(car.ctl.design, 'bonnet'), DamageStage.wrecked);
+    expect(damageOf(car.ctl.design, 'boot'), DamageStage.good);
+    final all = car.panelNav.rows().first as ChoiceRow;
+    all.choices[2].pick();
+    await tester.pump(const Duration(milliseconds: 50));
+    for (final p in damagePartsOf(car.ctl.design.body)) {
+      expect(damageOf(car.ctl.design, p.id), DamageStage.damaged);
+    }
+    // X shuffles the damage alone.
+    final body = car.ctl.design.body;
+    final paint = car.ctl.design.colors['paint'];
+    final seen = <Map<String, String>>{};
+    for (var i = 0; i < 5; i++) {
+      car.handlePad(PadButton.west);
+      await tester.pump(const Duration(milliseconds: 30));
+      seen.add(car.ctl.design.damage);
+    }
+    expect(seen.length, greaterThan(1));
+    expect(car.ctl.design.body, body);
+    expect(car.ctl.design.colors['paint'], paint);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a blocked option is greyed with its reason in the grid', (
     tester,
   ) async {

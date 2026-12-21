@@ -10,6 +10,7 @@ import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
 
+import 'damage/damage.dart' show DamageStage;
 import 'lights.dart';
 import 'model.dart' show carGlowLight;
 
@@ -23,11 +24,40 @@ class CarGlbSwitches {
     ) as Map<String, Object?>;
     final extras = (json['extras'] as Map?) ?? const {};
     _walk(root, (n) => _named.putIfAbsent(n.name, () => n));
+    // (A part that opens shares its id with its panel: the panel's node is
+    // the one that holds only itself, its mesh, under its name.)
+    final meshNamed = <String, Node>{};
+    _walk(root, (n) {
+      final own =
+          n.mesh != null ||
+          (n.parts?.isNotEmpty ?? false) ||
+          (n.children.isNotEmpty && n.children.every((c) => c.name == n.name));
+      if (own) meshNamed.putIfAbsent(n.name, () => n);
+    });
+    if (extras['damage'] case {'parts': final Map parts}) {
+      for (final e in parts.entries) {
+        final part = e.key as String;
+        final nodes = (e.value as Map)['nodes'] as Map;
+        final stages = <DamageStage, List<Node>>{};
+        for (final s in DamageStage.values) {
+          final list = stages[s] = <Node>[];
+          for (final name in (nodes[s.name] as List?) ?? const []) {
+            final n = meshNamed[name] ?? _named[name];
+            if (n == null) continue;
+            list.add(n);
+            _stageOf[n] = (part, s);
+          }
+        }
+        _parts[part] = stages;
+        _damage[part] = DamageStage.of((e.value as Map)['stage'] as String?);
+      }
+    }
     for (final n in (json['nodes'] as List).cast<Map<String, Object?>>()) {
       final e = n['extras'];
       if (e is! Map || e['lamp'] == null || e['litOf'] != null) continue;
       final kind = LampKind.values.byName(e['lamp'] as String);
-      final unlit = _named[n['name']], lit = _named[e['litNode']];
+      final unlit = meshNamed[n['name']] ?? _named[n['name']];
+      final lit = meshNamed[e['litNode']] ?? _named[e['litNode']];
       if (unlit == null || lit == null) continue;
       _lamps.add((CarLamp(kind, (e['side'] as num).toInt()), unlit, lit));
     }
@@ -88,9 +118,14 @@ class CarGlbSwitches {
   set lights(CarLights l) {
     _lights = l;
     for (final (lamp, unlit, lit) in _lamps) {
-      final level = l.level(lamp);
-      unlit.visible = level == LampLevel.off;
-      lit.visible = level != LampLevel.off;
+      // (A lamp of a damage stage not shown is neither.)
+      final shown = switch (_stageOf[unlit]) {
+        (final part, final stage) => _damage[part] == stage,
+        null => true,
+      };
+      final level = shown ? l.level(lamp) : LampLevel.off;
+      unlit.visible = shown && level == LampLevel.off;
+      lit.visible = shown && level != LampLevel.off;
       if (level == LampLevel.off) continue;
       final glows =
           lamp.kind == LampKind.glow || lamp.kind == LampKind.dashGlow;
@@ -113,6 +148,39 @@ class CarGlbSwitches {
   /// Whether the engine bay is shown (with its cover open).
   bool get bayShown => _bay?.visible ?? false;
   set bayShown(bool on) => _bay?.visible = on;
+
+  /// Each damage part's nodes at each stage (EXPORTS.md, Cars: Damage).
+  final _parts = <String, Map<DamageStage, List<Node>>>{};
+  final _stageOf = <Node, (String, DamageStage)>{};
+  final _damage = <String, DamageStage>{};
+
+  /// The parts that take damage (their ids, in the file's order).
+  List<String> get damageParts => [..._parts.keys];
+
+  /// Each part's damage stage now.
+  Map<String, DamageStage> get damage => Map.unmodifiable(_damage);
+
+  /// Sets each part named to its stage, every other part to good: the
+  /// part's nodes of that stage shown, its others hidden (lamps lit as
+  /// [lights] says; a wrecked lamp stays dark).
+  set damage(Map<String, DamageStage> stages) {
+    for (final part in _parts.keys) {
+      setDamage(part, stages[part] ?? DamageStage.good);
+    }
+  }
+
+  /// Sets [part]'s stage alone.
+  void setDamage(String part, DamageStage stage) {
+    final nodes = _parts[part];
+    if (nodes == null) return;
+    _damage[part] = stage;
+    for (final e in nodes.entries) {
+      for (final n in e.value) {
+        n.visible = e.key == stage;
+      }
+    }
+    lights = _lights;
+  }
 }
 
 void _walk(Node n, void Function(Node) f) {

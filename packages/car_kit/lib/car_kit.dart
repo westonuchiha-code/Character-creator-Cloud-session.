@@ -7,6 +7,17 @@ library;
 export 'src/bodies/bodies.dart';
 export 'src/body_mounts.dart';
 export 'src/build.dart';
+export 'src/damage/damage.dart'
+    show
+        DamageKind,
+        DamagePart,
+        DamageStage,
+        damageAll,
+        damageGroups,
+        damageOf,
+        damagePart,
+        damagePartOf,
+        damagePartsOf;
 export 'src/design.dart';
 export 'src/glb_export.dart';
 export 'src/glb_switches.dart';

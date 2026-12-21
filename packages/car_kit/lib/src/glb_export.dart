@@ -25,6 +25,8 @@ import 'package:character_kit/facet.dart'
 import 'package:engine3d/engine3d.dart'
     show Clear, Vector3, linearChannel, renderLookJson;
 
+import 'damage/damage.dart';
+import 'damage/damage_paint.dart';
 import 'lights.dart';
 import 'model.dart';
 import 'parts/interior.dart' show CarSeat, RollCage;
@@ -204,12 +206,31 @@ Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
 
   // (Everything with triangles: what is drawn shut, then the engine bay
   // and the glow's light on the ground, hidden.)
+  // (Then every damage stage of every part the design does not show,
+  // hidden: EXPORTS.md, Cars: Damage.)
+  final damage = _DamageExport(m);
   final shown = [
-    for (final p in m.pieces)
+    for (final p in [...m.pieces, ...damage.hidden])
       if (p.mesh.vertexCount > 0 && p.mesh.indices.isNotEmpty) p,
   ];
+  // (Each damage stage's page, by stage.)
+  final stageMats = <int, int>{};
   int? bodyMat, cabinMat, pictureMat;
   int materialOf(CarPiece p) {
+    if (p.stage > 0 &&
+        !p.glass &&
+        !p.plastic &&
+        !p.cabin &&
+        !p.engine &&
+        !p.picture &&
+        m.page != null) {
+      final s = p.stage;
+      return stageMats[s] ??= textured(
+        'car ${DamageStage.values[s].name}',
+        damage.page(s),
+        m.pageSize,
+      );
+    }
     if (p.plastic) return see('plastic', p.tint ?? carLensTint);
     if (p.glass) {
       return p.tint == null
@@ -367,13 +388,18 @@ Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
   final meshes = <Map<String, Object?>>[];
   final box = ExportBox();
   var triangles = 0, vertices = 0, bayTriangles = 0, glowTriangles = 0;
+  var damageTriangles = 0;
   for (final p in shown) {
     final mesh = p.mesh;
     final n = mesh.vertexCount;
-    final shut = carExports(p);
+    // (A damage stage the design does not show: hidden.)
+    final stageHidden = damage.isHidden(p);
+    final shut = carExports(p) && !stageHidden;
     if (shut) {
       triangles += mesh.triangleCount;
       vertices += n;
+    } else if (stageHidden) {
+      damageTriangles += mesh.triangleCount;
     } else if (p.bay) {
       bayTriangles += mesh.triangleCount;
     } else {
@@ -449,7 +475,7 @@ Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
       ],
     });
     final parent = moverNode[p.mover];
-    final lamp = shut ? p.lamp : null;
+    final lamp = carExports(p) ? p.lamp : null;
     final b = mesh.bounds;
     nodes.add({
       'name': p.name,
@@ -498,6 +524,17 @@ Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
     }
 
     under(self);
+    // (A piece of a part that takes damage: its part and stage; a stage
+    // not shown, hidden.)
+    if (damage.of(p) case (final part, final stage)) {
+      nodes[self]['extras'] = {
+        ...?(nodes[self]['extras'] as Map<String, Object?>?),
+        'damagePart': part,
+        'damageStage': DamageStage.values[stage].name,
+        if (stageHidden) 'visible': false,
+      };
+      if (stageHidden) nodes[self].addAll(hidden);
+    }
     // (A bay piece on a part that opens: hidden itself.)
     if (parent != null && (p.bay || p.ground)) {
       nodes[self].addAll({
@@ -580,6 +617,9 @@ Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
           'triangles': glowTriangles,
         },
       'lampLevels': {for (final l in LampLevel.values) l.name: l.shade},
+      // Every stage of every part, each switched on its own (EXPORTS.md,
+      // Cars: Damage).
+      if (damage.parts.isNotEmpty) 'damage': damage.toJson(damageTriangles),
     },
     'extensionsUsed': [
       'KHR_materials_unlit',
@@ -724,6 +764,11 @@ Map<String, Object?> carGameDataFile(CarModel m) {
   }
   final mass = {...(g['mass'] as Map).cast<String, Object?>()};
   mass['centre'] = at(mass['centre']);
+  final partOf = m.page == null
+      ? const <String, String>{}
+      : <String, String>{
+          for (final p in m.undamaged) p.name: ?damagePartOf(p, m.body.id),
+        };
   return {
     ...g,
     'axes': 'file: +Z forward, +Y up, right side -x, metres',
@@ -740,7 +785,73 @@ Map<String, Object?> carGameDataFile(CarModel m) {
           'position': at(l['position']),
           'direction': at(l['direction']),
           'litNode': '${l['node']}.lit',
+          // (The part whose damage breaks it: at a stage, its node is
+          // `<node>.<stage>`; wrecked, it is dark.)
+          'damagePart': ?partOf[l['node']],
         },
     ],
+  };
+}
+
+/// What the .glb carries of [m]'s damage (EXPORTS.md, Cars: Damage):
+/// every stage of every part, the stages the design does not show hidden;
+/// each stage's page.
+class _DamageExport {
+  _DamageExport(this.m) {
+    // (A grey box takes no damage.)
+    if (m.page == null) return;
+    for (final e in source.groups.entries) {
+      final part = e.key;
+      final now = damageOf(m.design, part).index;
+      final names = <String, List<String>>{};
+      for (var s = 0; s < DamageStage.values.length; s++) {
+        final pieces = source.stagePieces(part, s);
+        final list = names[DamageStage.values[s].name] = <String>[];
+        for (final p in pieces) {
+          if (p.mesh.vertexCount == 0 || p.mesh.indices.isEmpty) continue;
+          list.add(p.name);
+          _of[p.name] = (part, s);
+          if (s != now) {
+            hidden.add(p);
+            _hidden.add(p);
+          }
+        }
+      }
+      parts[part] = {
+        'label': DamagePart.of(part)!.label,
+        'kind': DamagePart.of(part)!.kind.name,
+        'stage': DamageStage.values[now].name,
+        'nodes': names,
+      };
+    }
+  }
+
+  final CarModel m;
+  late final source = DamageSource(m.undamaged, m.body.id);
+
+  /// The pieces of the stages not shown.
+  final hidden = <CarPiece>[];
+  final _hidden = Set<CarPiece>.identity();
+  final _of = <String, (String, int)>{};
+  final parts = <String, Object?>{};
+  final _pages = <int, Uint32List>{};
+
+  bool isHidden(CarPiece p) => _hidden.contains(p);
+
+  /// [p]'s part and stage, if it is a piece of a part that takes damage.
+  (String, int)? of(CarPiece p) => _of[p.name];
+
+  /// Stage [s]'s page.
+  Uint32List page(int s) =>
+      m.damagePages[s] ?? (_pages[s] ??= damagePage(m.page!, source, s));
+
+  Map<String, Object?> toJson(int triangles) => {
+    'stages': [for (final s in DamageStage.values) s.name],
+    'labels': {for (final s in DamageStage.values) s.name: s.label},
+    'parts': parts,
+    'pages': {
+      for (final s in DamageStage.values.skip(1)) s.name: 'car ${s.name}',
+    },
+    'triangles': triangles,
   };
 }
