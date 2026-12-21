@@ -332,7 +332,8 @@ void main() {
             natureObjects.length -
             dungeonObjects.length -
             apartmentObjects.length -
-            streetObjects.length,
+            streetObjects.length -
+            beachObjects.length,
         inInclusiveRange(15, 20),
       );
       expect(roomObjects.toSet().containsAll(skaterObjects), isTrue);

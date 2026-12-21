@@ -1,7 +1,9 @@
 /// Street and outdoor objects (master list step 10): lamps, signs, bins,
 /// a bus stop and the other things that stand along a town's streets,
 /// as plain Room Creator models with colourways ([streetSlots],
-/// [streetColourways]: colourways.dart reads them), group `Street`.
+/// [streetColourways]: colourways.dart reads them), group `Street`. The
+/// beach town set (step 10b, beach_props.dart and beach_shore.dart:
+/// [beachObjects], group `Beach`) is built the same way.
 ///
 /// What each one is (its parts, its size) comes from pictures: the Photo
 /// World repo's street scenes and its model library pictures
@@ -31,11 +33,18 @@ import 'photo_tiles.dart' show photoTexId;
 part 'street_signs.dart';
 part 'street_bins.dart';
 part 'street_kerbside.dart';
+part 'beach_props.dart';
+part 'beach_shore.dart';
 
 // ------------------------------------------------------------- helpers
 
-/// The photo tile or concrete texture of [id].
-String _tex(String id) => id == 'concrete' ? 'np_concrete' : photoTexId(id);
+/// The photo tile or concrete texture of [id] (a nature photo texture,
+/// `np_...`, as it is).
+String _tex(String id) => id == 'concrete'
+    ? 'np_concrete'
+    : id.startsWith('np_')
+    ? id
+    : photoTexId(id);
 
 /// A lathe round the y axis ([profile]: (height, radius) from the bottom
 /// up), tinted [tile].

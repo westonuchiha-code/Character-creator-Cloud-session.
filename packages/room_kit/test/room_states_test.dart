@@ -192,6 +192,8 @@ void main() {
         (2, 0, 6),
         (0, 2, 6),
         (5, 5, 12),
+        // (A leaning palm's crown, 4 m out to one side.)
+        (10, 10, 20),
         // (A long thing on a wall: a shopfront's shutter.)
         (2, 0, 12),
       ]) {

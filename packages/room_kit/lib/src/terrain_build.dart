@@ -439,7 +439,7 @@ List<RoomPart> _waterParts(
     // (Not where the land drawn stands over it, nor past its banks.)
     double dry(double x, double z) => math.max(
       fine.heightAt(x, z) - ws.levelAt(x, z),
-      ws.at(x, z).$1 - waterBank,
+      ws.at(x, z).$1 - ws.bank,
     );
     for (var j = 0; j < j1 - j0; j++) {
       for (var i = 0; i < i1 - i0; i++) {

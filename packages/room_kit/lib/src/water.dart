@@ -12,7 +12,8 @@
 /// The land is dug to a bed under the water (a shallow shelf at the
 /// edge, deepest in the middle, [RoomWater.depth] down), and beside it
 /// cut down to a bank that rises from the waterline ([waterBank] metres
-/// wide); the terrain's grading (grade.dart) takes it in before streets
+/// wide; behind a [RoomWater.flat] beach, nearly level out to its width);
+/// the terrain's grading (grade.dart) takes it in before streets
 /// and buildings, so a street crossing it keeps its own grade. The
 /// shore is painted in [RoomWater.shore] (pebbles, sand...) out to
 /// [RoomWater.beach] metres from the water, and a beach's waterline in
@@ -55,6 +56,7 @@ class RoomWater {
     this.beach = 1.5,
     this.wet = 0,
     this.foam = false,
+    this.flat = false,
   });
   final String id;
   final WaterKind kind;
@@ -86,6 +88,15 @@ class RoomWater {
   /// Whether surf foam lies on the water along its edge ([foamWidth]
   /// out from it: thick at the shore, breaking into lace).
   final bool foam;
+
+  /// Whether the shore lies nearly flat from the waterline out to
+  /// [beach] metres (a sand beach to set things on: [flatRise] a metre)
+  /// before its bank rises behind it; otherwise the bank rises from the
+  /// waterline.
+  final bool flat;
+
+  /// How much a [flat] beach rises a metre from the water.
+  static const flatRise = 0.05;
 
   /// The wet band's ground.
   static const wetGround = 'phSandWet';
@@ -121,6 +132,7 @@ class RoomWater {
     double? beach,
     double? wet,
     bool? foam,
+    bool? flat,
   }) => RoomWater(
     id: id ?? this.id,
     kind: kind ?? this.kind,
@@ -133,6 +145,7 @@ class RoomWater {
     beach: beach ?? this.beach,
     wet: wet ?? this.wet,
     foam: foam ?? this.foam,
+    flat: flat ?? this.flat,
   );
 
   /// Its sizes within their limits; a lake one point, a river 2 to
@@ -167,6 +180,7 @@ class RoomWater {
     'beach': beach,
     if (wet > 0) 'wet': wet,
     if (foam) 'foam': true,
+    if (flat) 'flat': true,
   };
 
   static RoomWater? fromJson(Object? j) {
@@ -199,6 +213,7 @@ class RoomWater {
       beach: n('beach', 1.5),
       wet: n('wet', 0),
       foam: j['foam'] == true,
+      flat: j['flat'] == true,
     ).fitted;
   }
 
@@ -215,7 +230,8 @@ class RoomWater {
       other.shore == shore &&
       other.beach == beach &&
       other.wet == wet &&
-      other.foam == foam;
+      other.foam == foam &&
+      other.flat == flat;
 
   @override
   int get hashCode => Object.hash(
@@ -230,6 +246,7 @@ class RoomWater {
     beach,
     wet,
     foam,
+    flat,
   );
 }
 
@@ -277,7 +294,7 @@ class WaterShape {
 
   factory WaterShape.of(RoomDesign d, RoomWater w) {
     final s = WaterShape._(w, d);
-    final reach = waterBank + w.beach + 1;
+    final reach = waterBank + w.beach * (w.flat ? 2 : 1) + 1;
     if (w.kind == WaterKind.lake) {
       final (cx, cz) = _metres(d, w.points.first);
       s
@@ -516,11 +533,17 @@ class WaterShape {
   double dig(double x, double z, double soil) {
     if (x < x0 || x > x1 || z < z0 || z > z1) return soil;
     final (o, level) = at(x, z);
-    if (o >= waterBank) return soil;
+    if (o >= bank) return soil;
     if (o >= 0) {
+      // (A flat beach: nearly level out to its width, then the bank.)
+      final shelf = water.flat ? water.beach : 0.0;
+      if (o < shelf) {
+        return math.min(soil, level + 0.08 + o * RoomWater.flatRise);
+      }
       // (The bank: from a little over the waterline up to the land.)
-      final t = o / waterBank;
-      final cap = level + 0.08 + t * t * (waterBank * 1.2);
+      final t = (o - shelf) / waterBank;
+      final cap =
+          level + 0.08 + shelf * RoomWater.flatRise + t * t * (waterBank * 1.2);
       return math.min(soil, cap);
     }
     // (The bed: how far in from the edge, as a share of the way to its
@@ -533,6 +556,10 @@ class WaterShape {
     final bed = level - 0.15 - (water.depth - 0.15) * s;
     return math.min(soil, bed);
   }
+
+  /// How far from the water the land is dug for it: its bank, behind a
+  /// [RoomWater.flat] beach.
+  double get bank => waterBank + (water.flat ? water.beach : 0);
 
   /// The surface over ([x], [z]) where it is in the water (null: not).
   double? surfaceAt(double x, double z) {

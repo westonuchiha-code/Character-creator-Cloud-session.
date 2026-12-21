@@ -1,5 +1,6 @@
-/// The outdoors' plants and rocks ([natureObjects]): six trees (round,
-/// spreading, tall, pine, cypress, palm), five bushes (round, wide, a
+/// The outdoors' plants and rocks ([natureObjects]): nine trees (round,
+/// spreading, tall, pine, cypress, and four palms: the palm, a tall palm,
+/// a leaning palm and a twin palm), five bushes (round, wide, a
 /// clipped hedge run, a berry bush, a cone shrub), six rocks (a stone, a
 /// boulder, a slab, a standing stone, a pile, a mossy boulder), five
 /// grasses (a tuft, tall grass, a low patch, reeds, a fern) and five
@@ -238,6 +239,204 @@ void _treePalm(ShapeKit k) => _build(k, (n) {
   for (final a in const [0.9, 3.0, 5.1]) {
     n.bud(
       Vector3(top + math.sin(a) * 0.24, 3.97, math.cos(a) * 0.24),
+      Vector3(0, 1, 0),
+      0.09,
+      0.1,
+      0.1,
+      4,
+      _coconut,
+      turn: a,
+    );
+  }
+});
+
+// The beach town's palms (the owner's beach photos, 2026-12-21: the tall
+// thin palms lining a resort's sand, one leaning out over the water, a
+// pair from one root): the palm's own way of building, other shapes.
+
+const _tallLight = 0xFF74D08A, _tallMid = 0xFF2E9A72;
+const _skirt = 0xFFB88C54;
+
+/// One frond from [root], out along angle [a] (radians about +y from
+/// +z), [len] times the palm's own frond (2.3 m), rising then falling
+/// [droop] times as far, a little more [rise] along it; [short]: three
+/// points, not four (a smaller palm's).
+void _frond(
+  NtKit n,
+  Vector3 root,
+  double a,
+  double len,
+  double droop,
+  int c, {
+  double rise = 0,
+  bool short = false,
+}) {
+  final dir = Vector3(math.sin(a), 0, math.cos(a));
+  final side = Vector3(dir.z, 0, -dir.x);
+  Vector3 at(double r, double y) =>
+      root + dir * (r * len) + Vector3(0, y * droop + rise * r, 0);
+  n.strip(
+    short
+        ? [at(0.12, 0), at(1.1, 0.42), at(2.2, -0.6)]
+        : [at(0.12, 0), at(0.85, 0.5), at(1.7, 0.2), at(2.3, -0.7)],
+    short ? const [0.04, 0.34, 0] : const [0.04, 0.34, 0.3, 0],
+    side,
+    c,
+    tex: _frondTex,
+    m: 0.5,
+  );
+}
+
+/// A tall, thin palm, 7.6 m: a slim trunk with a slight bend, a small
+/// crown of eight drooping fronds and a skirt of dry fronds hanging
+/// under it.
+void _palmTall(ShapeKit k) => _build(k, (n) {
+  const top = 0.2, crown = 7.0;
+  n.skin(
+    const [
+      NtRing(0, 0.22, _palmBarkDark, tex: _barkTex),
+      NtRing(2.4, 0.15, _palmBark, cx: 0.18, tex: _barkTex),
+      NtRing(4.8, 0.13, _palmBarkDark, cx: 0.3, tex: _barkTex),
+      NtRing(6.7, 0.12, _palmBark, cx: top, tex: _barkTex),
+      NtRing(6.85, 0.11, _tallMid, cx: top),
+      NtRing(7.0, 0.17, _tallMid, cx: top),
+    ],
+    5,
+    seed: 17,
+    apex: 7.2,
+  );
+  final root = Vector3(top, crown, 0);
+  for (var i = 0; i < 8; i++) {
+    _frond(
+      n,
+      root,
+      i * 2 * math.pi / 8 + 0.3,
+      i.isEven ? 0.88 : 0.76,
+      1.25,
+      i.isEven ? _tallMid : _tallLight,
+      rise: i.isEven ? 0 : 0.18,
+    );
+  }
+  // (The skirt: dry fronds hanging down round the trunk's top.)
+  for (var i = 0; i < 3; i++) {
+    final a = i * 2 * math.pi / 3 + 0.9;
+    final dir = Vector3(math.sin(a), 0, math.cos(a));
+    final side = Vector3(dir.z, 0, -dir.x);
+    final o = Vector3(top, 0, 0);
+    n.strip(
+      [
+        o + dir * 0.16 + Vector3(0, crown - 0.12, 0),
+        o + dir * 0.34 + Vector3(0, crown - 0.75, 0),
+        o + dir * 0.3 + Vector3(0, crown - 1.45, 0),
+      ],
+      const [0.16, 0.2, 0],
+      side,
+      _skirt,
+      tex: _frondTex,
+      m: 0.5,
+    );
+  }
+});
+
+/// A palm leaning out (over the water), 5.6 m: its trunk curving 2.5 m
+/// to +x and turning up at the top, seven fronds and a bunch of five
+/// coconuts.
+void _palmLean(ShapeKit k) => _build(k, (n) {
+  const top = 2.5, crown = 5.15;
+  n.skin(
+    const [
+      NtRing(0, 0.27, _palmBarkDark, tex: _barkTex),
+      NtRing(1.1, 0.2, _palmBark, cx: 0.3, tex: _barkTex),
+      NtRing(2.3, 0.18, _palmBarkDark, cx: 0.95, tex: _barkTex),
+      NtRing(3.5, 0.16, _palmBark, cx: 1.75, tex: _barkTex),
+      NtRing(4.5, 0.15, _palmBarkDark, cx: 2.3, tex: _barkTex),
+      NtRing(4.95, 0.13, _palmMid, cx: top),
+      NtRing(5.1, 0.2, _palmMid, cx: top),
+    ],
+    5,
+    seed: 19,
+    apex: 5.3,
+  );
+  final root = Vector3(top, crown, 0);
+  for (var i = 0; i < 7; i++) {
+    _frond(
+      n,
+      root,
+      i * 2 * math.pi / 7 + 0.5,
+      i.isEven ? 0.95 : 0.8,
+      1.0,
+      i.isEven ? _palmMid : _palmLight,
+      rise: i.isEven ? 0 : 0.22,
+    );
+  }
+  for (var i = 0; i < 5; i++) {
+    final a = i * 2 * math.pi / 5 + 0.4;
+    final y = i.isEven ? 4.84 : 4.98;
+    n.bud(
+      Vector3(top + math.sin(a) * 0.25, y, math.cos(a) * 0.25),
+      Vector3(0, 1, 0),
+      0.1,
+      0.11,
+      0.11,
+      4,
+      _coconut,
+      turn: a,
+    );
+  }
+});
+
+/// Two palms from one root, 5.0 m: one leaning left to 3.9 m, the other
+/// up and right to 5 m, a few coconuts under the taller one's fronds.
+void _palmTwin(ShapeKit k) => _build(k, (n) {
+  n.skin(
+    const [
+      NtRing(0, 0.16, _palmBarkDark, cx: -0.14, tex: _barkTex),
+      NtRing(1.6, 0.13, _palmBark, cx: -0.45, tex: _barkTex),
+      NtRing(3.0, 0.12, _palmBarkDark, cx: -0.85, tex: _barkTex),
+      NtRing(3.55, 0.11, _palmMid, cx: -0.95),
+      NtRing(3.7, 0.17, _palmMid, cx: -0.95),
+    ],
+    5,
+    seed: 23,
+    apex: 3.85,
+  );
+  n.skin(
+    const [
+      NtRing(0, 0.17, _palmBarkDark, cx: 0.15, tex: _barkTex),
+      NtRing(2.0, 0.14, _palmBark, cx: 0.45, cz: 0.15, tex: _barkTex),
+      NtRing(3.8, 0.12, _palmBarkDark, cx: 0.8, cz: 0.3, tex: _barkTex),
+      NtRing(4.7, 0.11, _palmMid, cx: 0.9, cz: 0.35),
+      NtRing(4.85, 0.17, _palmMid, cx: 0.9, cz: 0.35),
+    ],
+    5,
+    seed: 29,
+    apex: 5.0,
+  );
+  for (var i = 0; i < 5; i++) {
+    _frond(
+      n,
+      Vector3(-0.95, 3.7, 0),
+      i * 2 * math.pi / 5 + 0.1,
+      0.72,
+      0.9,
+      i.isEven ? _palmLight : _palmMid,
+      short: true,
+    );
+  }
+  for (var i = 0; i < 6; i++) {
+    _frond(
+      n,
+      Vector3(0.9, 4.85, 0.35),
+      i * 2 * math.pi / 6 + 0.6,
+      0.82,
+      1.0,
+      i.isEven ? _palmMid : _palmLight,
+      short: true,
+    );
+  }
+  for (final a in const [1.2, 3.6]) {
+    n.bud(
+      Vector3(0.9 + math.sin(a) * 0.2, 4.6, 0.35 + math.cos(a) * 0.2),
       Vector3(0, 1, 0),
       0.09,
       0.1,
@@ -1006,6 +1205,39 @@ final natureObjects = <RoomObjectType>[
     crown: RoomCrown(-1.4, -1.9, 2.69, 2.28, 3.6),
   ),
   RoomObjectType(
+    'ntPalmTall',
+    'Tall palm',
+    'Trees',
+    2,
+    2,
+    7.8,
+    _palmTall,
+    tags: _photoLook,
+    crown: RoomCrown(-1.76, -1.96, 2.16, 1.96, 5.5),
+  ),
+  RoomObjectType(
+    'ntPalmLean',
+    'Leaning palm',
+    'Trees',
+    2,
+    2,
+    5.85,
+    _palmLean,
+    tags: _photoLook,
+    crown: RoomCrown(0.69, -1.87, 4.34, 2.04, 4.4),
+  ),
+  RoomObjectType(
+    'ntPalmTwin',
+    'Twin palm',
+    'Trees',
+    2,
+    2,
+    5.3,
+    _palmTwin,
+    tags: _photoLook,
+    crown: RoomCrown(-2.43, -1.4, 2.73, 2.01, 3.1),
+  ),
+  RoomObjectType(
     'ntBushRound',
     'Round bush',
     'Bushes',
@@ -1242,6 +1474,17 @@ final natureSlots = <String, List<ColourSlot>>{
     ColourSlot('trim', [_palmBark, _palmBarkDark]),
     ColourSlot('accent', [_coconut]),
   ],
+  'ntPalmTall': const [
+    ColourSlot('body', [_tallMid, _tallLight]),
+    ColourSlot('trim', [_palmBark, _palmBarkDark]),
+    ColourSlot('accent', [_skirt]),
+  ],
+  for (final id in const ['ntPalmLean', 'ntPalmTwin'])
+    id: const [
+      ColourSlot('body', [_palmMid, _palmLight]),
+      ColourSlot('trim', [_palmBark, _palmBarkDark]),
+      ColourSlot('accent', [_coconut]),
+    ],
   'ntBushRound': [ColourSlot('body', _all(_shrub))],
   'ntBushWide': [ColourSlot('body', _all(_shrub))],
   'ntHedge': [ColourSlot('body', _all(_shrub))],
@@ -1360,6 +1603,54 @@ final natureColourways = <String, List<RoomColourway>>{
     _way('sunset', 'Sunset', 0xFFF28C3C, trim: 0xFF8C4C6C, accent: 0xFFFFD84A),
     _way('lagoon', 'Lagoon', 0xFF3CCCC4, trim: 0xFFE8D8C8, accent: 0xFFF08CB4),
     _way('neon', 'Neon', 0xFFEA6CAA, trim: 0xFF3C3448, accent: 0xFF9CFF4A),
+    _way('dry', 'Dry season', 0xFFCCB454, trim: 0xFFB48C6C, accent: 0xFF6C4A30),
+  ],
+  'ntPalmTall': [
+    _way(
+      'miami',
+      'Miami mint',
+      0xFF5CE0C0,
+      trim: 0xFFE8C8B0,
+      accent: 0xFFF0A0C8,
+    ),
+    _way(
+      'strip',
+      'Sunset strip',
+      0xFFF2783C,
+      trim: 0xFF5C3A5C,
+      accent: 0xFFFFD45C,
+    ),
+    _way(
+      'midnight',
+      'Midnight',
+      0xFF3C5CC8,
+      trim: 0xFF2C2838,
+      accent: 0xFF9C7CEA,
+    ),
+    _way('dry', 'Dry season', 0xFFC8B05C, trim: 0xFFA88A6A, accent: 0xFF8C6A44),
+  ],
+  'ntPalmLean': [
+    _way('lagoon', 'Lagoon', 0xFF3CCCC4, trim: 0xFFE8D8C8, accent: 0xFFF08CB4),
+    _way('sunset', 'Sunset', 0xFFF28C3C, trim: 0xFF8C4C6C, accent: 0xFFFFD84A),
+    _way(
+      'bubblegum',
+      'Bubblegum',
+      0xFFFF8CC8,
+      trim: 0xFFF2E6D8,
+      accent: 0xFF5CD8F0,
+    ),
+    _way('dry', 'Dry season', 0xFFCCB454, trim: 0xFFB48C6C, accent: 0xFF6C4A30),
+  ],
+  'ntPalmTwin': [
+    _way('lime', 'Lime', 0xFFA8F04C, trim: 0xFF6C4C3C, accent: 0xFFFF6C3C),
+    _way(
+      'grape',
+      'Grape soda',
+      0xFF9C6CE8,
+      trim: 0xFFE8D8C8,
+      accent: 0xFF3CE0B0,
+    ),
+    _way('sunset', 'Sunset', 0xFFF28C3C, trim: 0xFF8C4C6C, accent: 0xFFFFD84A),
     _way('dry', 'Dry season', 0xFFCCB454, trim: 0xFFB48C6C, accent: 0xFF6C4A30),
   ],
   'ntBushRound': _bushWays,

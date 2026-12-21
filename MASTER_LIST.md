@@ -61,6 +61,10 @@ Outdoor Creator
    loungers, towels, surfboards, life ring, volleyball net, sandcastle, starfish,
    shells), lifeguard tower, pier/jetty with rope and nets, rowboat, beach ground and
    water-edge looks; from review/refs/beach (18 photos), in our Y2K/Dreamcast style.
+10d. **Car damage states** (owner added 2026-12-21, started now): 4 stages (good, beat
+   up, damaged, wrecked) for bumpers, bonnet, boot, doors, wings, windows and lights,
+   on all 9 car bodies, each part's stage swappable on its own in the export (games
+   damage each part separately: a car "health" you can see).
 10c. **Snowy mountain town** (owner added 2026-12-21; start the moment 10b is done,
    owner's choice): snow settling on everything already made (roofs, ledges, objects,
    trees, ground) plus snow/slush/ice ground, icicles, drifts, snowmen, warm lit
