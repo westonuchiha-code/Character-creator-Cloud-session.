@@ -63,6 +63,7 @@ export 'src/ride_objects.dart';
 export 'src/samples.dart';
 export 'src/skater_art.dart';
 export 'src/skater_objects.dart';
+export 'src/skid_grounds.dart';
 export 'src/snow_ground.dart'
     show snowGroundIds, snowFinishes, snowyGround, slushRoadFinish, iceFinish;
 export 'src/walk.dart';

@@ -18,6 +18,7 @@ import 'build.dart';
 import 'design.dart';
 import 'room_items.dart';
 import 'skater_art.dart';
+import 'skid_grounds.dart';
 import 'vault.dart';
 
 const _float = 5126, _ushort = 5123, _uint = 5125;
@@ -594,6 +595,9 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       'textureFilter': nearest ? 'nearest' : 'linear',
       'render': renderLookJson(nearest: nearest),
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
+      // (Skid marks: the set on each ground, the pictures beside the
+      // file: skid_grounds.dart.)
+      'skidMarks': roomSkidMarks(d, names),
       'design': d.toJson(),
     },
     'extensionsUsed': [

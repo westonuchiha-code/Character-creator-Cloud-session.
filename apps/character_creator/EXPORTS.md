@@ -2598,9 +2598,85 @@ walkable area and navmesh border), `wallRuns` (each `name`, `wall`,
 deck nodes), `triangles`, `vertices`, `textureSize` (the biggest
 picture's side), `textureSizes` (each picture's `[w, h]` by its name),
 `textureFilter`,
-`vertexColors`, and `design` (the whole room JSON: it can be rebuilt
-from the .glb). `packages/room_kit/test/room_kit_test.dart`,
-`logic_test.dart` and `bigspace_test.dart` check it.
+`vertexColors`, `skidMarks` (which skid marks go on each ground, and
+their pictures beside the file: see Skid marks), and `design` (the whole
+room JSON: it can be rebuilt from the .glb).
+`packages/room_kit/test/room_kit_test.dart`, `logic_test.dart` and
+`bigspace_test.dart` check it.
+
+Beside it: `<name>.skid_<set>.png` for each set of skid marks its grounds
+take (see Skid marks).
+
+### Skid marks
+
+The marks a tyre leaves on the ground (master list step 10f): a picture
+of marks for each kind of ground, made to match every tyre tread. The
+room says which set goes on each of its grounds; the car or vehicle says
+each tyre's tread; the game lays the marks behind its wheels. Made by
+`packages/skid_kit` (treads.dart, marks.dart) and room_kit's
+`skid_grounds.dart`; checked by `packages/skid_kit/test/marks_test.dart`,
+`packages/room_kit/test/skid_marks_test.dart` (every floor finish, the
+room's file read back, its pictures' sizes) and the game pack test.
+
+**Treads.** Every tyre has a tread id (car glb wheel `extras.tread` and
+`gameData.tyres[].tread`; vehicle glb wheel `extras.tread` and the
+sidecar's `wheels[].tread`). The 12 treads: `street`, `slick`, `chunky`,
+`twinGroove`, `barBlock`, `paddle`, `keiVan`, `touring`, `asymmetric`,
+`directional`, `allTerrain`, `mudLug`. Each is a map 16 steps across by
+8 along (`skidMarks.treads[]`: `id`, `label`, `note`, `lines`: `#`
+rubber, `.` groove, `:` sipe; `carTyres`, `vehicleTreads`: the creators'
+options that have it).
+
+**Sets** (by ground): `rubber` (black rubber on hard ground: asphalt,
+concrete, paving, kerbs, tiles, wood, stone), `turf` (grass pressed flat,
+torn to the dirt when it skids), `mud` (dirt and earth), `sand`,
+`wetSand`, `gravel`, `snow`, `slush`. Carpets, foam mats and ice take
+none (`null`). Under snow (`snow` > 0 outdoors) roads take `slush` and
+other ground `snow`, as the snow lies on them.
+
+**Mark types** (`skidMarks.types`, each set's `marks`): `print` (rolling
+print), `brake` (locked wheel sliding straight), `yaw` (sliding sideways
+round a curve), `scuff` (a slip), `burnout` (spinning on the spot then
+pulling away), `abs` (anti-lock dashes). Hard ground has all six; soft
+ground `print`, `brake`, `yaw`, `burnout` (a scuff or ABS dash leaves no
+difference you can see in it).
+
+**The room's `extras.skidMarks`:**
+
+| key | value |
+|-----|-------|
+| `version` | 1 |
+| `piece`, `tyre`, `lengthPerTyreWidth` | a piece is 64 px along; the tyre 32 px across; so a piece covers 2 tyre widths of track |
+| `along` | `+X`: in the picture the wheel travels left to right (start, middle, end) |
+| `blend`, `filter` | straight alpha laid over the ground; nearest |
+| `types`, `treads` | as above |
+| `grounds` | each ground finish in the room → its set (or `null`) |
+| `materials` | each ground material in the file → its set: `floor`, `ground:<finish>`, `street:*` (road paint: `rubber`, under snow `slush`) |
+| `terrain` | (an outdoor terrain) `grounds` (base first, then the painted ones), `sets` (each one's set), `grid` (one string a row of points, back to front, one digit a point left to right: the index in `grounds` of the ground painted heaviest there; points as the file's `extras.terrain`: `spacing`, `origin`) |
+| `sets` | each set used: `label`, `note`, `suffix` (`.skid_<set>.png`: the picture beside the file), `size` [w, h], `strip` (px across a mark: the tyre plus what it pushes aside), `tyre` [from, to] (where the tyre itself runs in the strip), `widthPerTyreWidth` (strip / tyre), `marks`, `rects` (tread → type → `start`, `middle`, `end`: [x, y, w, h] in the picture) |
+
+**Laying a mark** (what the game does): find the ground under the wheel
+(the triangle's material, or on a terrain the `grid` point nearest),
+look up its set; take the rects for the wheel's `tread` and the type the
+wheel is doing (locked: `brake`; sliding sideways: `yaw`; spinning:
+`burnout`; ABS: `abs`; just rolling on soft ground: `print`). Lay a quad
+strip along the wheel's path, `widthPerTyreWidth` × the tyre's width
+wide (car `width`, vehicle `width`), each piece `lengthPerTyreWidth` ×
+the tyre's width long: a `start` piece where the mark begins, `middle`
+pieces (they tile) while it goes on, an `end` piece where it stops. A
+few millimetres over the ground, drawn after it, nearest filtering,
+alpha blended. A sideways slide turns the strip with the path.
+
+In Godot:
+
+    var skid: Dictionary = room.get_meta("extras", {})["skidMarks"]
+    var set_id = skid["materials"].get(ground_material_name)
+    if set_id != null:
+        var s: Dictionary = skid["sets"][set_id]
+        var tex := load(room_file.get_basename() + s["suffix"])
+        var r: Array = s["rects"][wheel_tread]["brake"]["middle"]
+        # draw a quad textured with Rect2(r[0], r[1], r[2], r[3]) of tex,
+        # tyre_width * s["widthPerTyreWidth"] wide, tyre_width * 2 long
 
 **In Godot** (4.4 and later keep each node's glTF extras as its `extras`
 meta):
@@ -2872,7 +2948,7 @@ is added to the folder's name rather than writing into another).
   characters/<name>.glb, <name>.clips.json
   weapons/<name>.glb
   rides/<name>.glb
-  rooms/<name>.glb
+  rooms/<name>.glb, <name>.skid_<set>.png      (its grounds' skid marks)
   items/<name>.glb, <name>.item.json
   vehicles/<name>.glb, <name>.vehicle.json
   cars/<name>.glb
@@ -2911,6 +2987,7 @@ Each entry of `things`:
 | `clips` | (characters) the animation names in the .glb, in its order |
 | `props` | (characters, when its clips hold a prop) `[{file, bytes}]`: each held prop's own .glb beside the character, the files "Export 3D model with props" writes (the potion bottle...) |
 | `carried` | (characters carrying gear) `[{slot, file, bytes}]`, `slot` = `rightHand`, `leftArm` (shield) or `leftHand`: each weapon's own .glb, the weapon creator's file, so a game that does not read the character's `design` has the gear to attach at the character's attach points |
+| `skidMarks` | (rooms) `[{slot, file, bytes}]`, `slot` = the set (`rubber`, `turf`...): each skid marks picture its grounds take (see Skid marks) |
 | `portraits` | (characters, when ticked) `[{emotion, file, bytes}]`: the face pictures, one PNG (256 px, transparent) for each basic emotion |
 | from the file extras, when the file has them | `weaponKind`, `type`, `family`, `body`, `forward`, `size`, `bounds`, `look`, `textureFilter`, `holdNode`, `attachPoints`, `capsuleRadius`, `capsuleHeight`, `clipSet`: the same values as in the .glb (see each kind's section above) |
 

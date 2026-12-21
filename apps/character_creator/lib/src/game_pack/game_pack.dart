@@ -10,6 +10,7 @@ import 'dart:typed_data';
 import 'package:app_shell/app_shell.dart';
 import 'package:character_kit/facet.dart';
 import 'package:item_kit/item_kit.dart' show exportItemGlb, itemSidecar;
+import 'package:room_kit/room_kit.dart' show roomSkidCompanions;
 import 'package:vehicle_kit/vehicle_kit.dart'
     show exportVehicleGlb, vehicleSidecar;
 
@@ -109,10 +110,20 @@ PackFiles packThingJob(PackJob job) {
         companions: const [],
       );
     case 'room':
+      final glb = roomGlbJob((roomFromBytes(bytes).toJson(), look));
       return (
-        glb: roomGlbJob((roomFromBytes(bytes).toJson(), look)),
+        glb: glb,
         sidecars: const {},
-        companions: const [],
+        // (Its grounds' skid marks: skid_grounds.dart.)
+        companions: [
+          for (final e in roomSkidCompanions(glb).entries)
+            (
+              suffix: e.key,
+              role: 'skid',
+              slot: e.key.substring(6, e.key.length - 4),
+              bytes: e.value,
+            ),
+        ],
       );
     case 'item':
       final m = buildItemJob((itemFromBytes(bytes).toJson(), look));
@@ -281,12 +292,18 @@ Future<PackResult> writeGamePack(
         'bytes': e.value.length,
       };
     }
-    // Beside it: its props and carried weapons, and its portraits.
+    // Beside it: its props and carried weapons (a room: its skid marks),
+    // and its portraits.
     final props = <Map<String, Object?>>[], carried = <Map<String, Object?>>[];
+    final skids = <Map<String, Object?>>[];
     for (final c in files.companions) {
       final path = '$dir/$stem${c.suffix}';
       await fs.write('$folder/$path', c.bytes);
-      (c.role == 'prop' ? props : carried).add({
+      (switch (c.role) {
+        'prop' => props,
+        'skid' => skids,
+        _ => carried,
+      }).add({
         if (c.slot != null) 'slot': c.slot,
         'file': path,
         'bytes': c.bytes.length,
@@ -319,6 +336,7 @@ Future<PackResult> writeGamePack(
       if (sidecars.isNotEmpty) 'sidecars': sidecars,
       if (props.isNotEmpty) 'props': props,
       if (carried.isNotEmpty) 'carried': carried,
+      if (skids.isNotEmpty) 'skidMarks': skids,
       if (pics.isNotEmpty) 'portraits': pics,
       'portraitsError': ?picsError,
     });

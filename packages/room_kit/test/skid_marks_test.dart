@@ -1,0 +1,160 @@
+// Skid marks on a room's grounds (skid_grounds.dart, master list step
+// 10f): every floor finish has its set (or none), and a room's .glb says
+// which set goes on each ground and material, its terrain's set at every
+// point and each set's layout; the pictures beside it read back.
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:room_kit/room_kit.dart';
+import 'package:skid_kit/skid_kit.dart';
+
+Map<String, Object?> _extras(Uint8List glb) {
+  final len = ByteData.sublistView(glb).getUint32(12, Endian.little);
+  final json = jsonDecode(utf8.decode(glb.sublist(20, 20 + len))) as Map;
+  return (json['extras'] as Map).cast<String, Object?>();
+}
+
+List<String> _materials(Uint8List glb) {
+  final len = ByteData.sublistView(glb).getUint32(12, Endian.little);
+  final json = jsonDecode(utf8.decode(glb.sublist(20, 20 + len))) as Map;
+  return [for (final m in json['materials'] as List) (m as Map)['name']];
+}
+
+/// A PNG's width and height (its header).
+(int, int) _pngSize(Uint8List png) {
+  expect(png.sublist(1, 4), utf8.encode('PNG'));
+  final b = ByteData.sublistView(png);
+  return (b.getUint32(16), b.getUint32(20));
+}
+
+/// An outdoor area: grass, a road, a sandy patch and a gravel path,
+/// painted dirt on its terrain; [snow] deep.
+RoomDesign _area({double snow = 0}) {
+  var d = RoomDesign(
+    name: 'Skids',
+    width: 40,
+    depth: 40,
+    floor: 'grass',
+    outdoor: true,
+    snow: snow,
+  );
+  var t = RoomTerrain.flat(d);
+  for (var k = 0; k < 2; k++) {
+    t = t.brush(
+      TerrainTool.paint,
+      6,
+      6,
+      4,
+      10,
+      ground: 'phDirt',
+      base: 'grass',
+    )!;
+  }
+  d = d.copyWith(
+    terrain: () => t,
+    streets: const [
+      RoomStreet(id: 'main', points: [(0, 20), (39, 20)], width: 6.5),
+    ],
+  );
+  return d;
+}
+
+void main() {
+  test('every floor finish has its set of marks (or none)', () {
+    for (final f in finishesFor(FinishUse.floor)) {
+      expect(
+        groundSkidSets.containsKey(f.id),
+        isTrue,
+        reason: '${f.id} has no skid marks entry',
+      );
+    }
+    for (final e in groundSkidSets.entries) {
+      if (e.value case final s?) {
+        expect(skidSetById(s), isNotNull, reason: '${e.key}: $s');
+      }
+    }
+    // (The owner's examples: rubber on asphalt and sidewalks, dirt on
+    // grass.)
+    expect(groundSkidSets['asphalt'], 'rubber');
+    expect(groundSkidSets['phPavement'], 'rubber');
+    expect(groundSkidSets['grass'], 'turf');
+  });
+
+  test('a room says its floor\'s marks and carries their pictures', () {
+    for (final d in roomSamples) {
+      final glb = exportRoomGlb(d);
+      final skid = (_extras(glb)['skidMarks']! as Map).cast<String, Object?>();
+      final mats = skid['materials']! as Map;
+      expect(mats['floor'], groundSkidSets[d.floor], reason: d.name);
+      expect(skid['treads'], hasLength(treadPatterns.length));
+      final sets = (skid['sets']! as Map).cast<String, Map>();
+      for (final v in mats.values) {
+        if (v != null) expect(sets, contains(v), reason: d.name);
+      }
+      final files = roomSkidCompanions(glb);
+      expect(files.keys.toSet(), {for (final s in sets.keys) skidSuffix(s)});
+      for (final e in sets.entries) {
+        final set = skidSetById(e.key)!;
+        expect(e.value['suffix'], skidSuffix(e.key));
+        expect(_pngSize(files[skidSuffix(e.key)]!), (set.width, set.height));
+        final size = (e.value['size']! as List).cast<int>();
+        final rects = (e.value['rects']! as Map).cast<String, Map>();
+        expect(rects.keys.toSet(), {for (final t in treadPatterns) t.id});
+        for (final byMark in rects.values) {
+          for (final pieces in byMark.values.cast<Map>()) {
+            for (final r in pieces.values.cast<List>()) {
+              expect(r[0] + r[2] <= size[0], isTrue);
+              expect(r[1] + r[3] <= size[1], isTrue);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  test('an outdoor area: every ground, its road and its terrain', () {
+    final d = _area();
+    final glb = exportRoomGlb(d);
+    final skid = (_extras(glb)['skidMarks']! as Map).cast<String, Object?>();
+    final grounds = (skid['grounds']! as Map).cast<String, Object?>();
+    expect(grounds['grass'], 'turf');
+    expect(grounds['phDirt'], 'mud');
+    final mats = (skid['materials']! as Map).cast<String, Object?>();
+    // (Every ground material in the file has its entry.)
+    for (final n in _materials(glb)) {
+      if (n == 'floor' ||
+          (n.startsWith('ground:') && !n.endsWith('~side')) ||
+          n.startsWith('street:')) {
+        expect(mats.containsKey(n), isTrue, reason: n);
+      }
+    }
+    expect(mats.values, contains('rubber'), reason: 'the road');
+    final terrain = (skid['terrain']! as Map).cast<String, Object?>();
+    final t = d.terrain!;
+    expect(terrain['grounds'], [d.floor, ...t.grounds]);
+    final rows = (terrain['grid']! as List).cast<String>();
+    expect(rows, hasLength(t.nz));
+    expect(rows.every((r) => r.length == t.nx), isTrue);
+    // (Where the dirt was painted the mud's set; far from it the grass's.)
+    final sets = (terrain['sets']! as List).cast<String?>();
+    final dirt = sets[int.parse(rows[6][6])];
+    final far = sets[int.parse(rows[18][18])];
+    expect((dirt, far), ('mud', 'turf'));
+    expect((skid['sets']! as Map).keys, containsAll(['mud', 'turf', 'rubber']));
+  });
+
+  test('under snow the road takes slush and the rest snow', () {
+    final d = _area(snow: 0.6);
+    final skid = (_extras(exportRoomGlb(d))['skidMarks']! as Map)
+        .cast<String, Object?>();
+    final grounds = (skid['grounds']! as Map).cast<String, Object?>();
+    expect(grounds['grass'], 'snow');
+    expect(roomGroundSkidSet(d, 'phAsphalt'), 'slush');
+    expect(roomGroundSkidSet(d, 'snowIce'), isNull);
+    final mats = (skid['materials']! as Map).cast<String, Object?>();
+    for (final e in mats.entries) {
+      if (e.key.startsWith('street:')) expect(e.value, 'slush');
+    }
+  });
+}

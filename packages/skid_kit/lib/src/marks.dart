@@ -282,8 +282,7 @@ class _Field {
         final e = _ramp(piece, x, 8, 48);
         if (e <= 0) return _none;
         if (inTrack) {
-          var p = print(x, s) * (0.88 + 0.12 * _vnoise(x, y, 8, 4, 1));
-          if (n < 0.07) p *= 0.4;
+          final p = print(x, s) * (0.88 + 0.12 * _vnoise(x, y, 8, 4, 1));
           return _cut(p, e, x, y);
         }
         return _heap(out, 0.3 * e, x, y, 0.02);
@@ -346,8 +345,9 @@ class _Field {
         if (piece == 0) {
           if (x < 4) return _none;
           final dx = (x - 22) / 18, dy = (band - 15.5) / 17;
+          // (Its edge ragged, where the spinning tyre wandered.)
           final blot = dx * dx + dy * dy;
-          if (x < 22 && blot > 1) {
+          if (x < 22 && blot > 0.8 + 0.5 * _vnoise(x, y, 8, 4, 7)) {
             return inTrack || out > 4
                 ? _none
                 : (press: 0.0, pile: 0.0, bit: n < 0.18, track: false);
@@ -381,9 +381,15 @@ class _Field {
     }
   }
 
-  /// [p] in the track, faded by [e] (dithered: whole pixels drop out).
+  /// [p] in the track, faded by [e]: streaks drop out along their
+  /// length, each pair of rows at its own place (as a skid's ribs start
+  /// and stop one by one), never a dither.
   _Mark _cut(double p, double e, int x, int y) {
-    if (e < 1 && _bayer(x, y) > e) return _none;
+    if (e < 1) {
+      final t =
+          0.12 + 0.7 * _hash(0, y ~/ 2, 41) + 0.18 * _vnoise(x, y, 8, 2, 43);
+      if (e < t) return _none;
+    }
     return (press: p.clamp(0.0, 1.0), pile: 0.0, bit: false, track: true);
   }
 
@@ -405,9 +411,10 @@ class _Field {
 int _argb(int rgb, double a) =>
     ((a * 255).round().clamp(0, 255) << 24) | (rgb & 0xFFFFFF);
 
-/// Picks a tone from [levels] (low to high) for [v] (0-1), dithered.
+/// Picks a tone from [levels] (low to high) for [v] (0-1): flat steps,
+/// their edges wandering in streaks along the track (never a dither).
 int _pick(double v, int levels, int x, int y) {
-  final q = v * (levels - 1) + (_bayer(x, y) - 0.5) * 0.9;
+  final q = v * (levels - 1) + (_vnoise(x, y, 8, 2, 47) - 0.5) * 0.7;
   return q.round().clamp(0, levels - 1);
 }
 
@@ -552,7 +559,8 @@ int _soft(
       2 => mid,
       _ => deep,
     };
-    if (k == 3 && sheen != null && _vnoise(x, y, 16, 8, 17) > 0.74) {
+    // (Water lying in the deepest ruts: thin glints along them.)
+    if (k == 3 && sheen != null && _vnoise(x, y, 8, 2, 17) > 0.8) {
       return _argb(sheen.$1, sheen.$2);
     }
     return c.$2 <= 0 ? 0 : _argb(c.$1, c.$2);
@@ -602,8 +610,3 @@ double _vnoise(int x, int y, int cx, int cy, int seed) {
   final b = at(x0, y0 + 1) + (at(x0 + 1, y0 + 1) - at(x0, y0 + 1)) * sx;
   return a + (b - a) * sy;
 }
-
-const _bayer4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-
-/// The ordered-dither threshold at a pixel (0-1).
-double _bayer(int x, int y) => (_bayer4[(y % 4) * 4 + x % 4] + 0.5) / 16;

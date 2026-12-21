@@ -14,7 +14,8 @@ import 'package:room_kit/room_kit.dart'
         dungeonBuildings,
         colourwaysOf,
         roomObjectType,
-        roomSamples;
+        roomSamples,
+        roomSkidCompanions;
 import 'package:vehicle_kit/vehicle_kit.dart' show VehicleDesign, VehicleKit;
 import 'package:item_kit/item_kit.dart' show GameItemDesign, ItemKit, familyOf;
 import 'package:car_kit/car_kit.dart' show CarDesign, CarKit, CarText, Drive;

@@ -1782,7 +1782,8 @@ Camera shots: From the corner, From the front, From above, Low down,
 Inside. The walls on the camera's side cut away so you can see in.
 
 Saving: Asset Locker Presets (kind `room`) and its `.glb` in Models, both on
-every save. Export: `.glb` and `.png`.
+every save. Export: `.glb` (with its skid marks pictures beside it: see
+Skid marks below) and `.png`.
 
 **States in the `.glb`.** Every object takes all its states into the file,
 so a game can switch them as the creator does: a lamp, TV or cabinet's glow
@@ -1793,6 +1794,34 @@ screen is dark and cracked; that pane is in the file too, shown only while
 `broken`. The object's extras say which
 flags and states show what (`switch`). Lids, doors and ride parts move on
 their pivots as before. Details: EXPORTS.md, Room `.glb`, States.
+
+### Skid marks
+
+Every ground has the skid marks a car or vehicle would leave on it, made
+to match every tyre tread (the Car Creator's tyres and the Vehicle
+Creator's treads):
+
+- **Rubber** (black rubber) on hard ground: asphalt, concrete, paving,
+  pavements, kerbs, tiles, wooden floors, dungeon stone.
+- **Torn turf** on grass: pressed flat as it rolls, torn down to the dirt
+  when it skids.
+- **Mud** on dirt and earth, **Sand** on sand, **Wet sand** on wet sand,
+  **Gravel** on gravel, stones and pebbles.
+- **Snow** on snow; **Slush** on slush, icy paving and frosted cobbles.
+  When an area has snow, its roads take slush and the rest snow.
+- None on carpet, foam mats or ice.
+
+The kinds of mark: rolling print, braking skid, sideways slide (yaw),
+scuff, burnout and ABS dashes on hard ground; print, braking, slide and
+burnout on soft ground. Each comes as a start, a middle that repeats,
+and an end.
+
+You don't place them in the creator: a game lays them behind its wheels.
+The room's export carries what it needs: its `.glb` says which marks go
+on each of its grounds (and at every point of a terrain), and a picture
+of each set used goes beside it (`<name>.skid_rubber.png`,
+`<name>.skid_turf.png`...; in a game pack too). The car or vehicle's
+export says each tyre's tread. Details: EXPORTS.md, Skid marks.
 
 ---
 

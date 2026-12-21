@@ -187,13 +187,32 @@ void main() {
       for (final s in ((t['sidecars'] as Map?) ?? const {}).values) {
         listed[(s as Map)['file'] as String] = s['bytes'] as int;
       }
-      for (final k in ['props', 'carried', 'portraits']) {
+      for (final k in ['props', 'carried', 'portraits', 'skidMarks']) {
         for (final s in ((t[k] as List?) ?? const []).cast<Map>()) {
           listed[s['file'] as String] = s['bytes'] as int;
         }
       }
     }
     expect(onDisk, listed);
+
+    // A room's skid marks: a picture beside it for each set its file
+    // names, the same as the Room Creator's export writes.
+    final room = things.firstWhere((t) => t['kind'] == 'room');
+    final roomGlb = File('${root.path}/${room['file']}').readAsBytesSync();
+    final skidFiles = roomSkidCompanions(roomGlb);
+    expect(skidFiles, isNotEmpty);
+    final skids = (room['skidMarks'] as List).cast<Map>();
+    expect(
+      {for (final s in skids) s['file']},
+      {
+        for (final k in skidFiles.keys)
+          (room['file'] as String).replaceAll('.glb', k),
+      },
+    );
+    for (final s in skids) {
+      final bytes = File('${root.path}/${s['file']}').readAsBytesSync();
+      expect(bytes, skidFiles[skidSuffix(s['slot'] as String)]);
+    }
 
     for (final (i, t) in things.indexed) {
       final kind = t['kind'] as String;

@@ -1285,6 +1285,8 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     final services = Shell.of(context);
     final d = ctl.design;
     final glb = await runInBackground(roomGlbJob, (d.toJson(), s.look.index));
+    // (Beside it: its grounds' skid marks, skid_grounds.dart.)
+    final skids = await runInBackground(roomSkidCompanions, glb);
     if (!mounted) return;
     final msg = await Exports.save(
       services.exporter,
@@ -1292,6 +1294,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
       glb,
       pad: inputMode == InputMode.pad,
       mimeType: 'model/gltf-binary',
+      companions: skids,
     );
     if (msg != null) _snack(msg);
   }

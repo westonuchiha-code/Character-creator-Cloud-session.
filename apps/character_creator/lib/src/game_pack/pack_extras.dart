@@ -14,9 +14,10 @@ import '../portraits.dart';
 import '../render.dart' show buildModelJob, facetPropsJob, gearGlbJob;
 import '../graphics_safety.dart';
 
-/// One file written beside a character's .glb: [suffix] replaces `.glb`
-/// in its name; [role] says what it is: `prop` (a held prop its clips
-/// show) or `weapon` (a weapon or shield it carries, in [slot]).
+/// One file written beside a character's (or room's) .glb: [suffix]
+/// replaces `.glb` in its name; [role] says what it is: `prop` (a held
+/// prop its clips show), `weapon` (a weapon or shield it carries, in
+/// [slot]) or `skid` (a room's skid marks of set [slot]).
 typedef PackCompanion = ({
   String suffix,
   String role,
