@@ -173,6 +173,17 @@ time, in this order; ask the owner for reference photos before each that needs t
    study only, never copy their models, text, place names or brands. Signs plus other street
    furniture in them: lamp posts, traffic lights, utility poles, hydrants, post boxes, bus
    shelters, bollards, cones, barricades.
+10j3. **Garage set and garage building** (owner, 2026-12-21: "We need to do some car related
+   objects. For room creators are obviously garages are going to be some of the rooms will be
+   creating so these will definitely need to be there somewhere"; "we'll probably need to make
+   a garage style building too"; on the list below: "that's pretty much what I was asking
+   for"; order: "use your judgment" - after the road system). Refs: review/refs/garage_tools
+   (25 pictures; shapes only, never brand names or logos). Plain Room Creator models with a
+   few colourways each: rolling tool chests and top boxes, pegboard wall with tools,
+   workbench with vise, socket-set case and small hand tools, floor jack, jack stands,
+   creeper, wheel chocks, two-post car lift, air compressor, oil drain, engine hoist, tire
+   changer. A garage building: a small auto shop with roll-up bay doors and a sign band.
+
 10k. **Combat and pickups**: car-mounted weapons (guns, rocket pods, flamethrower, mines,
    rams) and their projectiles; item boxes; health, ammo and boost pickups. Needs photos.
 10l. **Wreck and racing effects**: damage smoke and fire, parts breaking off and flying,
