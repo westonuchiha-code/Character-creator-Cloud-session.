@@ -76,6 +76,8 @@ Item and Weapon Creators
 Monster Creator
 16. **More monster types**, one at a time, the owner picks each (humanoids,
     robots, bugs, birds, snakes, plants, golems...).
+    Owner (2026-12-20): kinds built from segments / swappable parts like the spider.
+    - ✅ Scorpion / crab (owner approved 2026-12-21; 650e111, 68d3176, 0d38db0)
 17. **Boss monsters**: big enemies sized for a battle setting.
 
 Effects
