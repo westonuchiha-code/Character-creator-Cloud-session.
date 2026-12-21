@@ -110,6 +110,10 @@ Outdoor Creator
    cars and make sure that there's nothing we need to fix"): render all 9 cars from their
    exports (every angle, day/night, doors and bonnet, damage, drivers, kits, wheels) and
    list anything wrong. No fixes until the owner picks from the list.
+   Report done (90fc080 tool; sheets in scratchpad/carcheck). Owner picked: "Seating fit"
+   (the seat check refuses drivers whose hands do reach the wheel in the small cars, tall
+   knees go through the rim; fix the check and the seat on every body). Not picked: hat
+   check, lamp touches, tread look-alikes.
 10i. **Full car demo in the racing session** (owner, 2026-12-21: "if you wanted to that other
    session we created before that created this sort of mini racing game concept demo we
    could prompt it to make a more full-fledged demo that shows off all the features of
