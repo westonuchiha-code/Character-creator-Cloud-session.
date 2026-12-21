@@ -160,6 +160,22 @@ time, in this order; ask the owner for reference photos before each that needs t
    already have; no road photos needed.
    DONE (2ab0d37, 3d2f6e8, e8ab1a5). Grandstands were started, then dropped by the owner
    ("Just f****** forget it ... throw it away I don't even want it"); never committed.
+10i2. **Car interiors** (owner, 2026-12-21: "I don't think we have much interior customization
+   options so I would like interior customization options a bunch of options for the seats like
+   materials and colors and patterns. And for the case of the things that don't have seats
+   behind the front seats I'd like to be able to customize that interior to, at least like the
+   color and maybe you can make it the back half like a camper van or you could put like a bunch
+   of tools in the back or maybe it's like a bicycle and some skateboards or something ... you
+   could even build one out with like a couch and some carpet lining the inside so and then some
+   like little fairy lights ... and the trucks too their beds are always empty and I think that
+   you could throw some cosmetic customizations in there too ... And then of course material
+   condition as well for the Upholstery and the seats and just the general cosmetic condition of
+   the inside so that if you play a game where you're renovating a car you will be able to see a
+   difference between a non-renovated interior and a renovated in. it's similarly how we have the
+   conditions for damage of the exterior of the car"; confirmed: "yeah that's right"). Three
+   parts: seat material/colour/pattern options; what fills the empty back and truck beds
+   (colour, camper, tools, bikes and skateboards, couch with carpet and fairy lights); interior
+   condition, worn to renovated. Every car. Before the road system (cars are fresh). Needs photos.
 10j2. **Open-world road system** (owner said "Add, after Track kit", 2026-12-21; owner: "Are
    you also create a modular Road system that would be able to be used to create a intricate
    Road system in an open world game like Grand Theft Auto or some of the open world Need for
