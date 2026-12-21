@@ -824,6 +824,17 @@ modelled: Kei Truck, Kei Van, Tall Wagon, Micro Van, Kei 4x4, Gullwing
 Coupe, Roadster, Retro Coupe, Hot Hatch. Every part is made to fit every
 body.
 
+Every body is full kei size, 3.40 m long and 1.48 m wide, so grown-ups
+drive them; each keeps its own height: Hot Hatch 1.39 m, Kei Truck 1.85,
+Kei Van 1.88, Tall Wagon 1.78, Roadster 1.18, Gullwing Coupe 1.15, Micro
+Van 1.85, Retro Coupe 1.36, Kei 4x4 1.73. The tallest grown-up who looks
+right driving each (head and flattened hair under the roof, hands on the
+wheel, nothing out through the doors or over the passenger seat): about
+2.0 m in the Hot Hatch, Kei Truck, Kei Van, Tall Wagon, Micro Van and
+Kei 4x4, 1.87 m in the Gullwing and Retro Coupe, and 1.85 m in the
+Roadster with the biggest hair (in the low ones tall drivers sit lower
+and lean back). Taller people still get in, as they are.
+
 Categories and pages:
 
 - **Body**: the body, and which side the driver sits (LHD or RHD).
@@ -858,8 +869,9 @@ Categories and pages:
   if there were none. Hair still too tall then is flattened against the
   roof lining (spikes bend back and down; the head and face stay as they
   are), and pressed flat against the back glass and side windows rather
-  than poke out. A head or a hat that still does not fit is turned down,
-  with why. The driver's seat slides so the feet reach the pedals and
+  than poke out. A driver's hat too tall for the roof comes off and lies
+  on the empty front seat beside them (in the exports too). A head that
+  still does not fit is turned down, with why. The driver's seat slides so the feet reach the pedals and
   the hands reach the wheel (at ten to two, or lower down the rim for
   short arms) with the knees clear of the wheel and the dash; tall hair
   never pushes the seat back off the wheel (it is flattened instead).

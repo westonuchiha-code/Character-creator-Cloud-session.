@@ -33,6 +33,7 @@ import 'model.dart';
 import 'mounts.dart';
 import 'parts/interior.dart';
 import 'parts/interior_build.dart' show steeringRim;
+import 'seated_export.dart' show hatOffNode, hatSpot, seatedHatOff;
 
 /// A person's measures, standing (metres).
 class Sitter {
@@ -1277,14 +1278,19 @@ List<(double, double)> legProfile(FacetModel m) {
 /// [Sitter.hair] (the hair; [hair] true): in 2 cm steps ahead of the
 /// neck (behind: below 0), how far over the top of the head it reaches
 /// there. Measured on the model's own corners, those that move with the
-/// head.
-List<(double, double)> headwearProfile(FacetModel m, {bool hair = false}) {
+/// head. [hat] false: as if the hat were taken off (the head alone).
+List<(double, double)> headwearProfile(
+  FacetModel m, {
+  bool hair = false,
+  bool hat = true,
+}) {
   const step = 0.02;
   final neck = facetBindJoints(m.spec)['neck']!;
   final height = m.spec.height;
   final most = <int, double>{};
   for (final e in m.parts.entries) {
     if ((e.key == 'hair') != hair) continue;
+    if (!hat && e.key == 'hat') continue;
     final part = e.value;
     final pos = part.mesh.positions, j = part.joints, w = part.weights;
     for (var v = 0; v < part.mesh.vertexCount; v++) {
@@ -1331,14 +1337,34 @@ FacetModel seatedModel(
 /// (`Car.setSeat`) and they are put in the car's scene. Returns how
 /// they sit. (A driver built with [seatedModel] holds the wheel.)
 SeatedPose seatCharacter(FacetCharacter who, Car car, CarSeat seat) {
-  final pose = seatedPose(
+  SeatedPose sat({bool hat = true}) => seatedPose(
     who.model.spec,
     car.model,
     seat,
-    headwear: headwearProfile(who.model),
+    headwear: headwearProfile(who.model, hat: hat),
     hair: headwearProfile(who.model, hair: true),
     legs: legProfile(who.model),
   );
+  var pose = sat();
+  // A hat too tall for the roof comes off and lies on the empty seat.
+  final hatSeat = seatedHatOff(who.model, car.model, seat, pose);
+  if (hatSeat != null) pose = sat(hat: false);
+  final hatName = 'hatOff:${who.model.spec.name}';
+  car.root.children.removeWhere((n) => n.name == hatName);
+  for (final n in who.root.children) {
+    if (n.name != 'skin:hat' || n.mesh == null) continue;
+    n.visible = hatSeat == null;
+    if (hatSeat == null) continue;
+    car.root.add(
+      hatOffNode(
+        n,
+        hatSpot(hatSeat),
+        // (The character's ahead, +z, is the car's +x.)
+        turn: Quaternion.axisAngle(Vector3(0, 1, 0), math.pi / 2),
+        name: hatName,
+      ),
+    );
+  }
   car.setSeat(
     seat,
     drop: pose.fit.drop,
