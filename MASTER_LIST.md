@@ -106,6 +106,10 @@ Outdoor Creator
    Creator's .glb has one material, set to alpha blend whenever there is glass, so a game
    draws the whole vehicle see-through. Give the glass its own blend material and keep
    the body opaque, with a test reading the export back.
+10h. **Car check-up** (owner said "Start the check-up", 2026-12-21; owner: "Let's go over the
+   cars and make sure that there's nothing we need to fix"): render all 9 cars from their
+   exports (every angle, day/night, doors and bonnet, damage, drivers, kits, wheels) and
+   list anything wrong. No fixes until the owner picks from the list.
 
 Room Creator
 11. ✅ DONE (owner approved 2026-12-20, 13b53ad: shop, mall, arcade; no inn yet: no reference) **Town interiors**: shop, inn, mall and arcade objects, from Photo World
