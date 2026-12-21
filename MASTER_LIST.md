@@ -91,7 +91,9 @@ Outdoor Creator
    texture maybe we do dirt skid marks but if it's an asphalt texture or a sidewalk texture
    or something we'll do like the generic black rubber coming off skid marks". Plan agreed:
    a skid-mark texture for every ground type, and room/area exports say which mark goes on
-   which ground (the game draws the marks as cars drive). Owner may send skid-mark photos
+   which ground (the game draws the marks as cars drive). Owner, verbatim: "And also
+   different types too so like burnout skid marks and breaking Skidmarks Etc". Owner is
+   sending skid-mark photos
    (review/refs/skid_marks).
 
 Room Creator
