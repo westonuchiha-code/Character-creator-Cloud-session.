@@ -396,6 +396,212 @@ Future<void> _objectsSheet(GpuRenderer r, FacetCharacter juno) async {
   await sheet('beach_$_mode.png', pics, cols: 9, cw: _w ~/ 1.5, ch: _h ~/ 1.5);
 }
 
+/// [d] drawn from [cam] ([w] × [h]), Juno (if given) at ([jx], [jz]) on
+/// its ground, turned [jt].
+Future<ui.Image> _shot(
+  GpuRenderer r,
+  RoomDesign d,
+  Camera cam,
+  FacetCharacter? juno, {
+  double jx = 0,
+  double jz = 0,
+  double jt = math.pi,
+  int w = 720,
+  int h = 480,
+}) async {
+  final v = await instantiateRoom(buildRoomModel(d));
+  final scene = roomScene()
+    ..fogNear = 4000
+    ..fogFar = 5000;
+  roomSkyOn(scene, d);
+  scene.root.add(v.root);
+  v.light(scene);
+  if (juno != null) {
+    juno.root.position = Vector3(jx, groundHeight(d, jx, jz), jz);
+    juno.root.rotation = Quaternion.axisAngle(Vector3(0, 1, 0), jt);
+    scene.root.add(juno.root);
+  }
+  final img = await r.renderImage(
+    scene,
+    cam,
+    RenderOptions.clean,
+    width: w,
+    height: h,
+  );
+  if (juno != null) scene.root.children.remove(juno.root);
+  v.dispose();
+  return img;
+}
+
+/// The cove with its ground [floor] (null: as it is) and [change] made
+/// to its water.
+RoomDesign _coveWith(RoomWater Function(RoomWater) change, {String? floor}) {
+  final d = beachCove();
+  return d.copyWith(
+    floor: floor,
+    waters: [for (final w in d.waters) change(w)],
+  );
+}
+
+/// The ground sheet: each sand as the cove's ground and shore (Juno at the
+/// waterline, then from above), the shore's options in the cove (no wet
+/// band or foam, wet 1 m with foam, wet 2 m, the bank as it was before a
+/// flat beach), and the town's lake before and after it is made a beach.
+Future<void> _groundSheet(GpuRenderer r, FacetCharacter juno) async {
+  final pics = <(String, ui.Image)>[];
+  // (The cove's water starts some 2.3 m in front of the middle: Juno
+  // 1.4 m from it, the camera inland looking out.)
+  final close = _frame(0, 0, 1.6, 4, 1.7, math.pi, -0.35, fov: 50);
+  final above = _frame(0, 0, 2.4, 5, 0.2, math.pi, -1.1, fov: 50);
+  for (final g in const [
+    'phSand',
+    'phSandWhite',
+    'phSandCoral',
+    'phSandRipple',
+    'phSandWet',
+  ]) {
+    final d = _coveWith((w) => w.copyWith(shore: g), floor: g);
+    final label = groundFinish(g).label;
+    pics.add((label, await _shot(r, d, close, juno, jx: -0.6, jz: 0.85)));
+    pics.add(('$label: from above', await _shot(r, d, above, null)));
+  }
+  final wide = _frame(0, 0, 1.5, 9, 1.7, math.pi + 0.5, -0.45, fov: 50);
+  for (final (label, change) in <(String, RoomWater Function(RoomWater))>[
+    ('no wet band, no foam', (w) => w.copyWith(wet: 0, foam: false)),
+    ('wet band 1 m, surf foam', (w) => w),
+    ('wet band 2 m, surf foam', (w) => w.copyWith(wet: 2)),
+    ('not flat (the bank as before)', (w) => w.copyWith(flat: false)),
+  ]) {
+    pics.add((
+      'Cove: $label',
+      await _shot(r, _coveWith(change), wide, juno, jx: 0.6, jz: 0.3),
+    ));
+  }
+  // (The town's lake: as the sample has it, then made a beach.)
+  final town = beachTown();
+  final (lx, lz) = town.cellCentre(
+    town.waters.first.points.first.$1,
+    town.waters.first.points.first.$2,
+  );
+  final townCam = _frame(
+    lx,
+    groundHeight(town, lx, lz - 6),
+    lz - 2,
+    16,
+    2,
+    math.pi + 0.4,
+    -0.5,
+    fov: 50,
+  );
+  pics.add((
+    'Town lake: as the sample has it',
+    await _shot(r, townEdgeSample, townCam, null),
+  ));
+  pics.add(('Town lake: made a beach', await _shot(r, town, townCam, null)));
+  await sheet('beach_ground.png', pics, cols: 2, cw: 720, ch: 480);
+}
+
+/// [d] with a [type] put as near cell ([x], [z]) as it fits (turned
+/// [turn], in its colourway number [way]), or [d] as it was.
+RoomDesign _put(
+  RoomDesign d,
+  String type,
+  int x,
+  int z, {
+  int turn = 0,
+  int way = 0,
+}) {
+  final t = roomObjectType(type)!;
+  for (var r = 0; r < 10; r++) {
+    for (var dz = -r; dz <= r; dz++) {
+      for (var dx = -r; dx <= r; dx++) {
+        if (math.max(dx.abs(), dz.abs()) != r) continue;
+        final id = 'sc${d.objects.length}';
+        final (next, _) = placeObject(d, type, x + dx, z + dz, turn, id: id);
+        if (next == null) continue;
+        return next.withObject(
+          next.object(id)!.copyWith(colourway: () => colourwaysOf(t)[way].id),
+        );
+      }
+    }
+  }
+  // ignore: avoid_print
+  print('scene: no room for $type');
+  return d;
+}
+
+/// A small beach put together in the cove: palms, umbrellas over towels
+/// and loungers, a volleyball net, the lifeguard tower, a jetty out over
+/// the water, a rowboat on it and the little things on the sand.
+RoomDesign beachScene() {
+  var d = beachCove();
+  for (final (type, x, z, turn, way) in const [
+    ('bcLifeguard', 44, 12, 0, 0),
+    ('bcJetty', 20, 32, 0, 1),
+    ('bcJettyEnd', 20, 40, 0, 1),
+    ('bcRowboat', 32, 44, 1, 1),
+    ('ntPalmTall', 4, 16, 0, 0),
+    ('ntPalmLean', 16, 22, 0, 1),
+    ('ntTreePalm', 54, 20, 0, 0),
+    ('ntPalmTwin', 30, 6, 0, 2),
+    ('bcVolleyNet', 28, 14, 0, 2),
+    ('bcUmbrella', 10, 27, 0, 1),
+    ('bcTowel', 10, 30, 0, 1),
+    ('bcUmbrellaStraw', 33, 26, 0, 0),
+    ('bcSunbed', 31, 28, 0, 3),
+    ('bcSunbed', 35, 28, 0, 3),
+    ('bcDeckChair', 40, 28, 0, 2),
+    ('bcBlanket', 47, 28, 0, 1),
+    ('bcCoconuts', 14, 20, 0, 0),
+    ('bcSandcastle', 27, 32, 0, 1),
+    ('bcStarfish', 24, 34, 0, 2),
+    ('bcShells', 30, 34, 0, 0),
+    ('bcSurfLong', 50, 22, 0, 1),
+    ('bcSurfShort', 52, 22, 0, 2),
+    ('bcLifeRingPost', 39, 20, 2, 0),
+    ('bcLifeRing', 44, 31, 0, 2),
+  ]) {
+    d = _put(d, type, x, z, turn: turn, way: way);
+  }
+  return d;
+}
+
+/// The beach scene: from above, along the sand and at eye
+/// height on it.
+Future<void> _sceneSheet(GpuRenderer r, FacetCharacter juno) async {
+  final d = beachScene();
+  final pics = <(String, ui.Image)>[];
+  for (final (label, cam, jx, jz, jt) in [
+    (
+      'Beach scene: from above the beach',
+      _frame(0, 0, -2, 26, 4, 0.15, -0.42, fov: 55),
+      -3.0,
+      0.0,
+      0.3,
+    ),
+    (
+      'Beach scene: along the sand',
+      _frame(-2, 0, -1, 16, 4, -1.9, -0.3, fov: 55),
+      -3.0,
+      0.0,
+      -1.2,
+    ),
+    (
+      'Beach scene: at eye height',
+      _look(Vector3(-11, 1.6, -9), Vector3(0, 0.9, 3), fov: 60),
+      -8.0,
+      -5.0,
+      0.6,
+    ),
+  ]) {
+    pics.add((
+      label,
+      await _shot(r, d, cam, juno, jx: jx, jz: jz, jt: jt, w: 1080, h: 640),
+    ));
+  }
+  await sheet('beach_scene.png', pics, cols: 1, cw: 1080, ch: 640);
+}
+
 void main() {
   testWidgets('beach sheet', (tester) async {
     await tester.runAsync(() async {
@@ -405,7 +611,14 @@ void main() {
       final juno = await instantiateFacet(
         FacetModel.build(junoDesign.toSpec()),
       );
-      await _objectsSheet(r, juno);
+      switch (_mode) {
+        case 'ground':
+          await _groundSheet(r, juno);
+        case 'scene':
+          await _sceneSheet(r, juno);
+        default:
+          await _objectsSheet(r, juno);
+      }
     });
   }, timeout: const Timeout(Duration(minutes: 40)));
 }

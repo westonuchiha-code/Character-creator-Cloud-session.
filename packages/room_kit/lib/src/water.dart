@@ -530,20 +530,28 @@ class WaterShape {
   /// The land at ([x], [z]) dug for it: under the water its bed (a
   /// shelf at the edge, deepest in the middle), beside it cut down to a
   /// bank rising from the waterline; [soil] where it reaches no further.
+  ///
+  /// The land runs through the waterline without a step, straight down
+  /// across it: [shoreLip] over the surface [shoreRamp] metres out, its
+  /// shelf [shoreLip] + 0.07 under it as far in. (It stepped from over
+  /// the surface to under it right at the edge, so the land drawn, a
+  /// point a metre, crossed the surface wherever its squares fell: the
+  /// shoreline in jogs.)
   double dig(double x, double z, double soil) {
     if (x < x0 || x > x1 || z < z0 || z > z1) return soil;
     final (o, level) = at(x, z);
     if (o >= bank) return soil;
     if (o >= 0) {
+      final lip = shoreLip * (o / shoreRamp).clamp(0.0, 1.0);
       // (A flat beach: nearly level out to its width, then the bank.)
       final shelf = water.flat ? water.beach : 0.0;
       if (o < shelf) {
-        return math.min(soil, level + 0.08 + o * RoomWater.flatRise);
+        return math.min(soil, level + lip + o * RoomWater.flatRise);
       }
       // (The bank: from a little over the waterline up to the land.)
       final t = (o - shelf) / waterBank;
       final cap =
-          level + 0.08 + shelf * RoomWater.flatRise + t * t * (waterBank * 1.2);
+          level + lip + shelf * RoomWater.flatRise + t * t * (waterBank * 1.2);
       return math.min(soil, cap);
     }
     // (The bed: how far in from the edge, as a share of the way to its
@@ -553,9 +561,16 @@ class WaterShape {
         : water.width / 2;
     final u = (-o / math.max(0.5, half * 0.8)).clamp(0.0, 1.0);
     final s = u * u * (3 - 2 * u);
-    final bed = level - 0.15 - (water.depth - 0.15) * s;
+    final shelf = (shoreLip + 0.07) * (-o / shoreRamp).clamp(0.0, 1.0);
+    final bed = level - shelf - (water.depth - 0.15) * s;
     return math.min(soil, bed);
   }
+
+  /// How far the land stands over the surface just past the edge, and
+  /// over how much ground (metres) it rises to it: wider than the
+  /// terrain's squares, so the land drawn crosses the surface where the
+  /// edge really is.
+  static const shoreLip = 0.08, shoreRamp = RoomTerrain.spacing * 1.2;
 
   /// How far from the water the land is dug for it: its bank, behind a
   /// [RoomWater.flat] beach.

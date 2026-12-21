@@ -514,7 +514,8 @@ RoomPart _foamPart(
               0.16 * math.sin(s * 1.7 + seed * 6.3) +
               0.12 * math.sin(s * 4.1 + seed * 2.1));
       final y = e.level + 0.02;
-      // (The shore side, then the open water's.)
+      // (The shore side, then the open water's; v kept off the tile's
+      // edges, so its far rows never bleed in round the wrap.)
       m
         .._vert(
           e.x + e.nx * 0.3,
@@ -524,7 +525,7 @@ RoomPart _foamPart(
           1,
           0,
           s / f.metres,
-          0,
+          0.03,
           0xFFFFFFFF,
         )
         .._vert(
@@ -535,7 +536,7 @@ RoomPart _foamPart(
           1,
           0,
           s / f.metres,
-          1,
+          0.97,
           0xFFFFFFFF,
         );
     }
