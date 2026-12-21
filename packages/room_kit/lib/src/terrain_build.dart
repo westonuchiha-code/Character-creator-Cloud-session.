@@ -230,7 +230,10 @@ List<RoomPart> _terrainParts(
           hide,
           fine,
         );
-      final key = StringBuffer('${ids.join(',')}|$x0,$z0,$mx,$mz|');
+      // (By the finishes' own ids: a ground under snow is another.)
+      final key = StringBuffer(
+        '${[for (final f in finishes) f.id].join(',')}|$x0,$z0,$mx,$mz|',
+      );
       final used = <int>{};
       for (var j = j0; j <= math.min(nz - 1, j0 + terrainChunk); j++) {
         for (var i = i0; i <= math.min(nx - 1, i0 + terrainChunk); i++) {
@@ -308,7 +311,7 @@ List<RoomPart> _terrainParts(
   final (lo, _) = t.span;
   final bottom = math.min(0.0, lo) - 1;
   final bank = groundBank(d.floor);
-  final bf = _groundOr(d, bank);
+  final bf = _groundOr(d, bank, side: true);
   final edge = _TerrainMesh();
   void side(List<int> points, double nxv, double nzv) {
     // (Points along the edge, in an order whose faces look out.)
@@ -374,7 +377,7 @@ List<RoomPart> _terrainParts(
   side([for (var i = 0; i < nx; i++) (nz - 1) * nx + i], 0, 1); // front
   side([for (var j = 0; j < nz; j++) j * nx], -1, 0); // left
   side([for (var j = nz - 1; j >= 0; j--) j * nx + nx - 1], 1, 0); // right
-  final bm = groundMaterial(d, bank);
+  final bm = groundSideMaterial(d, bank);
   if (bm != 'floor') textures[bm] = (bf, bf.pixels());
   parts.add(
     RoomPart(
@@ -406,8 +409,9 @@ List<RoomPart> _waterParts(
   final parts = <RoomPart>[];
   for (final ws in shapes) {
     final w = ws.water;
-    final f = waterFinish(w.colour);
-    final name = 'water:${f.id.substring(6)}';
+    // (Frozen over: ice in its colour, material `water:ice_rrggbb`.)
+    final f = w.frozen ? iceFinish(w.colour) : waterFinish(w.colour);
+    final name = w.frozen ? 'water:${f.id}' : 'water:${f.id.substring(6)}';
     textures[name] = (f, f.pixels());
     final i0 = math.max(0, ((ws.x0 + hw) / sx).floor());
     final i1 = math.min(nx - 1, ((ws.x1 + hw) / sx).ceil());
@@ -469,7 +473,8 @@ List<RoomPart> _waterParts(
         },
       ),
     );
-    if (w.foam) parts.add(_foamPart(ws, textures));
+    // (No surf on ice.)
+    if (w.foam && !w.frozen) parts.add(_foamPart(ws, textures));
   }
   return parts;
 }

@@ -105,11 +105,20 @@ String _hex8(int c) => '#${c.toRadixString(16).padLeft(8, '0').toUpperCase()}';
   }
 
   final night = 1 - day;
+  // (Snow on the ground throws the moon's light back up: a snowy night
+  // stays light, a cool blue-white, the lit windows warm against it. No
+  // snow: as it always was.)
+  final glow = night * (d.snowy ? d.snow.clamp(0.0, 1.0) : 0.0);
   return (
-    shade(roomAmbient, 0.34 + 0.66 * day, 0xFF7484C8, night * 0.55),
+    shade(
+      roomAmbient,
+      0.34 + 0.66 * day + 0.35 * glow,
+      0xFF7484C8,
+      night * 0.55 - 0.15 * glow,
+    ),
     shade(
       roomSunColour,
-      0.1 + 0.9 * math.pow(day, 1.6),
+      0.1 + 0.9 * math.pow(day, 1.6) + 0.25 * glow,
       0xFF8C98D8,
       night * 0.6,
     ),

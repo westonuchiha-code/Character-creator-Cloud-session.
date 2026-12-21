@@ -34,6 +34,8 @@ import 'room_items.dart';
 import 'rules.dart';
 import 'skater_art.dart';
 import 'skater_objects.dart' show cutoutMesh;
+import 'snow_ground.dart'
+    show frostedWall, iceFinish, slushRoadFinish, slushedPaint, snowyGround;
 import 'vault.dart';
 
 part 'battle_build.dart';
@@ -42,6 +44,7 @@ part 'ground_build.dart';
 part 'landform_build.dart';
 part 'openings.dart';
 part 'rough_build.dart';
+part 'snow_build.dart';
 part 'street_build.dart';
 part 'terrain_build.dart';
 
@@ -468,6 +471,14 @@ RoomModel buildRoomModel(
   if (d.battle case final b?) root.children.addAll(_battleParts(d, b));
   if (d.marks.isNotEmpty) root.children.addAll(_markParts(d));
 
+  // (Snow: settled on everything that faces up, icicles under the eaves,
+  // the walls frosted and the road paint under slush: snow_build.dart.)
+  if (d.snowy) {
+    root.extras['snow'] = round4(d.snow);
+    _snowCover(d, root);
+    _snowTextures(d, groundTextures);
+  }
+
   return RoomModel(
     d,
     root,
@@ -526,9 +537,13 @@ String ledgeMaterial(String id) => 'ledge:$id';
 const deckShellColour = 0xFF8C8A86, deckRailColour = 0xFFC8D0DA;
 
 /// Floor finish [id] of [d]: outdoors as ground that hides its repeat
-/// (ground_variety.dart), indoors as it is.
-RoomFinish _groundOr(RoomDesign d, String id) =>
-    d.outdoor ? groundFinish(id) : roomFinish(id, FinishUse.floor);
+/// (ground_variety.dart), under its snow if it has any ([side]: a bank's
+/// or a step's face, only dusted: snow_ground.dart), indoors as it is.
+RoomFinish _groundOr(RoomDesign d, String id, {bool side = false}) => !d.outdoor
+    ? roomFinish(id, FinishUse.floor)
+    : d.snowy
+    ? snowyGround(id, d.snow, side: side)
+    : groundFinish(id);
 
 /// A deck: its top in the floor's finish, its slab's sides and
 /// underside, columns under its free corners and along its open edges,

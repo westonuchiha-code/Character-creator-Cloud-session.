@@ -384,6 +384,9 @@ String groundBank(String id) => switch (id) {
   'phSandCoral' ||
   'phSandWet' ||
   'phSandRipple' => id,
+  // (Snow under snow; slush over dirt.)
+  'snowFresh' || 'snowPacked' => 'snowFresh',
+  'snowSlush' => 'phDirt',
   _ => 'concrete',
 };
 
@@ -411,4 +414,10 @@ const groundFirst = [
   'asphalt',
   'paving',
   'concrete',
+  'snowFresh',
+  'snowPacked',
+  'snowSlush',
+  'snowIce',
+  'snowIcyBrick',
+  'snowCobbles',
 ];

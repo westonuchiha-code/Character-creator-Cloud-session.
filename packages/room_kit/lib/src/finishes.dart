@@ -9,6 +9,7 @@ import 'dungeon_finishes.dart' show dungeonFinishes;
 import 'pack_art.dart';
 import 'photo_tiles.dart' show photoFinishes;
 import 'skater_art.dart';
+import 'snow_ground.dart' show snowFinishes;
 
 /// Where a finish can go.
 enum FinishUse { floor, walls, ceiling }
@@ -273,6 +274,8 @@ final roomFinishes = <RoomFinish>[
   ...photoFinishes,
   // Dungeons: caves, ruins, sewers, factories (dungeon_finishes.dart).
   ...dungeonFinishes,
+  // Winter ground: snow, slush, ice, icy paving (snow_ground.dart).
+  ...snowFinishes,
 ];
 
 /// Ground for outdoor areas (and a mall's paving), painted at 32 texels

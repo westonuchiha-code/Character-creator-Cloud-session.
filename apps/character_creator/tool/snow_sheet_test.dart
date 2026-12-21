@@ -1,0 +1,268 @@
+// Review sheets: the snowy mountain town (master list step 10c, the
+// owner's 19 snow photos). MODE picks the sheet:
+//   town      the lakeside edge of town with no snow and with snow, by
+//             day and by night (lit windows, lamps on)
+//   buildings snow on every building type (its roof kind and finish)
+//   things    snow on the street, beach and nature objects and the trees
+//   ground    every ground under snow, the snow grounds of their own,
+//             a frozen lake
+//   winter    the winter objects (with Juno for scale, each colourway)
+//   scene     a small snowy town at eye height
+//
+//   flutter test --enable-impeller --enable-flutter-gpu \
+//     tool/snow_sheet_test.dart --dart-define=MODE=town \
+//     --dart-define=OUT=/some/dir   (ONLY=id,id: just those)
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:character_creator/src/rooms/room_stage.dart' show roomScene;
+import 'package:character_kit/facet.dart';
+import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/flush_check.dart' show visibleBounds;
+import 'package:engine3d/gpu.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:room_kit/room_kit.dart';
+
+import 'outdoor_fix_sheet_test.dart' show labelFont;
+import 'terrain_sheet_test.dart' show sheet;
+
+const _mode = String.fromEnvironment('MODE', defaultValue: 'town');
+const _only = String.fromEnvironment('ONLY');
+
+/// The night sky (the Room Creator's "Night").
+const nightSky = 0xFF1E2448;
+
+Camera look(Vector3 from, Vector3 at, {double fov = 50}) {
+  final f = at - from;
+  final flat = math.sqrt(f.x * f.x + f.z * f.z);
+  return Camera(
+    yaw: math.atan2(-f.x, -f.z),
+    pitch: math.atan2(f.y, flat),
+    fov: fov,
+    near: 0.05,
+  )..position = from;
+}
+
+/// [d] at night: a night sky, every building's windows lit and every
+/// light switched on.
+RoomDesign atNight(RoomDesign d) => d.copyWith(
+  sky: nightSky,
+  buildings: [for (final b in d.buildings) b.copyWith(lit: true)],
+  objects: [
+    for (final o in d.objects)
+      roomObjectType(o.type)?.tags.light != null ? o.withState('on', true) : o,
+  ],
+);
+
+/// [d] drawn from [cam] ([w] × [h]), Juno (if given) at ([jx], [jz]) on
+/// its ground, turned [jt].
+Future<ui.Image> shot(
+  GpuRenderer r,
+  RoomDesign d,
+  Camera cam,
+  FacetCharacter? juno, {
+  double jx = 0,
+  double jz = 0,
+  double jt = math.pi,
+  int w = 720,
+  int h = 480,
+}) async {
+  final v = await instantiateRoom(buildRoomModel(d));
+  final scene = roomScene()
+    ..fogNear = 4000
+    ..fogFar = 5000;
+  roomSkyOn(scene, d);
+  scene.root.add(v.root);
+  v.light(scene);
+  if (juno != null) {
+    juno.root.position = Vector3(jx, groundHeight(d, jx, jz), jz);
+    juno.root.rotation = Quaternion.axisAngle(Vector3(0, 1, 0), jt);
+    scene.root.add(juno.root);
+  }
+  final img = await r.renderImage(
+    scene,
+    cam,
+    RenderOptions.clean,
+    width: w,
+    height: h,
+  );
+  if (juno != null) scene.root.children.remove(juno.root);
+  v.dispose();
+  return img;
+}
+
+/// The town sheet: the lakeside edge of town from over the lake and
+/// along its street, with no snow and with each depth, by day and night.
+Future<void> _townSheet(GpuRenderer r, FacetCharacter juno) async {
+  final pics = <(String, ui.Image)>[];
+  final town = townEdgeSample;
+  final views = [
+    ('over the lake', look(Vector3(-4, 9, 24), Vector3(0, 2, -2))),
+    ('along the street', look(Vector3(-20, 3.2, 10), Vector3(2, 3, 2))),
+    ('from the hill', look(Vector3(16, 14, 26), Vector3(-4, 3, -10))),
+  ];
+  for (final (vl, cam) in views) {
+    for (final night in [false, true]) {
+      for (final (label, level) in const [
+        ('no snow', 0.0),
+        ('Dusting', 0.35),
+        ('Deep', 1.0),
+      ]) {
+        var d = town.copyWith(snow: level);
+        if (night) d = atNight(d);
+        pics.add((
+          'Town $vl, ${night ? 'night' : 'day'}: $label',
+          await shot(r, d, cam, juno, jx: -14, jz: 9, jt: 2.2),
+        ));
+      }
+    }
+  }
+  await sheet('snow_town.png', pics, cols: 3, cw: 720, ch: 480);
+}
+
+/// An open snowy plot [cells] square (grass), flat.
+RoomDesign plot({int cells = 60, double snow = 1}) {
+  var d = RoomDesign(
+    name: 'Snowy plot',
+    width: cells,
+    depth: cells,
+    floor: 'phGrass',
+    outdoor: true,
+    sky: 0xFF8CC0EC,
+    snow: snow,
+  );
+  return d.copyWith(terrain: () => RoomTerrain.flat(d));
+}
+
+/// A camera at [yaw] round ([x], [z]) and [pitch] down, far enough to see
+/// a box [span] across and [tall] high standing at [y].
+Camera frame(
+  double x,
+  double y,
+  double z,
+  double span,
+  double tall,
+  double yaw,
+  double pitch, {
+  double fov = 40,
+}) {
+  final size = math.max(tall, span) * 0.62;
+  final dist = size / math.tan(fov / 2 * math.pi / 180) + span * 0.3;
+  final mid = Vector3(x, y + tall / 2, z);
+  final dir = Vector3(
+    math.sin(yaw) * math.cos(pitch),
+    math.sin(-pitch),
+    math.cos(yaw) * math.cos(pitch),
+  );
+  return look(mid + dir * dist, mid, fov: fov);
+}
+
+/// Every building type, no snow then deep, from the front-left above.
+Future<void> _buildingsSheet(GpuRenderer r) async {
+  final pics = <(String, ui.Image)>[];
+  for (final type in BuildingType.values) {
+    if (_only.isNotEmpty && !_only.split(',').contains(type.name)) continue;
+    final base = plot(cells: 80);
+    final b0 = type.make('b1', 0, 0);
+    final (cx, cz) = b0.cells;
+    final b = b0.copyWith(x: 40 - cx ~/ 2, z: 40 - cz ~/ 2);
+    final d = repairRoom(base.copyWith(buildings: [b]));
+    final m = buildRoomModel(d);
+    final part = m.root.all.firstWhere((p) => p.name == 'building_b1');
+    final rect = (part.extras['rect'] as List).cast<double>();
+    final h = (part.extras['height'] as num).toDouble();
+    final span = math.max(rect[2] - rect[0], rect[3] - rect[1]);
+    final cam = frame(
+      (rect[0] + rect[2]) / 2,
+      (part.extras['base'] as num).toDouble(),
+      (rect[1] + rect[3]) / 2,
+      span,
+      h,
+      0.6,
+      -0.38,
+    );
+    for (final level in const [0.0, 1.0]) {
+      pics.add((
+        '${type.label}: ${level == 0 ? 'no snow' : 'deep snow'}',
+        await shot(r, d.copyWith(snow: level), cam, null, w: 480, h: 400),
+      ));
+    }
+  }
+  await sheet('snow_buildings.png', pics, cols: 4, cw: 480, ch: 400);
+}
+
+/// The objects snow is tried on: the street's, the beach's, the nature
+/// set's.
+List<RoomObjectType> thingTypes() {
+  if (_only.isNotEmpty) {
+    return [for (final id in _only.split(',')) roomObjectType(id)!];
+  }
+  return [
+    ...streetObjects,
+    ...beachObjects,
+    for (final t in roomObjects)
+      if (t.id.startsWith('nt')) t,
+  ];
+}
+
+/// Each object alone on a deep snowy plot, from the front-left above.
+Future<void> _thingsSheet(GpuRenderer r) async {
+  final pics = <(String, ui.Image)>[];
+  for (final t in thingTypes()) {
+    final b = visibleBounds(objectNode(t))!;
+    final span = math.max(b[3] - b[0], b[5] - b[2]);
+    final tall = b[4] - math.min(0, b[1]);
+    var d = plot(cells: 40);
+    final (next, _) = placeObject(d, t.id, 20 - t.w ~/ 2, 20 - t.d ~/ 2, 0);
+    if (next == null) {
+      pics.add((
+        '${t.label}: no room',
+        await shot(
+          r,
+          d,
+          look(Vector3(0, 2, 5), Vector3.zero()),
+          null,
+          w: 300,
+          h: 300,
+        ),
+      ));
+      continue;
+    }
+    d = next;
+    final o = d.objects.first;
+    final (x, y, z, _) = objectPlacement(d, o);
+    final flat = tall < span * 0.5;
+    final cam = frame(
+      x,
+      y + math.min(0, b[1]),
+      z,
+      span,
+      tall,
+      0.55,
+      flat ? -0.7 : -0.35,
+    );
+    pics.add((t.label, await shot(r, d, cam, null, w: 300, h: 300)));
+  }
+  await sheet('snow_things.png', pics, cols: 8, cw: 300, ch: 300);
+}
+
+void main() {
+  testWidgets('snow sheet', (tester) async {
+    await tester.runAsync(() async {
+      await labelFont();
+      await GpuRenderer.prepare();
+      final r = GpuRenderer();
+      final juno = await instantiateFacet(
+        FacetModel.build(junoDesign.toSpec()),
+      );
+      switch (_mode) {
+        case 'buildings':
+          await _buildingsSheet(r);
+        case 'things':
+          await _thingsSheet(r);
+        default:
+          await _townSheet(r, juno);
+      }
+    });
+  }, timeout: const Timeout(Duration(minutes: 40)));
+}

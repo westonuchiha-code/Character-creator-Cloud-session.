@@ -57,6 +57,12 @@ const _variety = <String, int>{
   'asphalt': 0,
   'concrete': 0,
   'paving': 16,
+  'snowFresh': 0,
+  'snowPacked': 0,
+  'snowSlush': 0,
+  'snowIce': 0,
+  'snowIcyBrick': 16,
+  'snowCobbles': 8,
 };
 
 /// Grounds whose tone drift scatters few single texels: on a wide road

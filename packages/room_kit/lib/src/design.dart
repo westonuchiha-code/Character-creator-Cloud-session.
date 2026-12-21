@@ -747,6 +747,7 @@ class RoomDesign {
     this.rough = false,
     this.crumbled = false,
     this.vaulted = false,
+    this.snow = 0,
   });
 
   /// The Asset Locker kind, and the file format's version (5:
@@ -869,6 +870,25 @@ class RoomDesign {
   /// doorways allow ([vaultRise], rough_build.dart). Indoor rooms only;
   /// a rough or crumbled room keeps its own.
   final bool vaulted;
+
+  /// Snow lying over the whole area (outdoors; 0: none, up to 1: deep):
+  /// it settles on whatever faces up (roofs, ledges, sills, fences,
+  /// benches, lamps, branches: snow_build.dart), icicles hang from the
+  /// buildings' eaves, every ground turns wintry (snow, slush, icy
+  /// paving: snow_ground.dart) and the buildings' walls frost. Nothing
+  /// else changes: with none, the area is built as it always was.
+  final double snow;
+
+  /// The snow's steps offered: (name, depth).
+  static const snowLevels = [
+    ('None', 0.0),
+    ('Dusting', 0.35),
+    ('Snowy', 0.7),
+    ('Deep', 1.0),
+  ];
+
+  /// Whether snow lies on it ([snow], outdoors only).
+  bool get snowy => outdoor && snow > 0;
 
   /// Metres across and deep.
   double get widthM => width * cell;
@@ -1029,6 +1049,7 @@ class RoomDesign {
     bool? rough,
     bool? crumbled,
     bool? vaulted,
+    double? snow,
   }) => RoomDesign(
     name: name ?? this.name,
     width: width ?? this.width,
@@ -1057,6 +1078,7 @@ class RoomDesign {
     rough: rough ?? this.rough,
     crumbled: crumbled ?? this.crumbled,
     vaulted: vaulted ?? this.vaulted,
+    snow: snow ?? this.snow,
   );
 
   /// [o] in place of the object with its id.
@@ -1117,6 +1139,7 @@ class RoomDesign {
     if (rough && !outdoor) 'rough': true,
     if (crumbled && !outdoor) 'crumbled': true,
     if (vaulted && !outdoor) 'vaulted': true,
+    if (snowy) 'snow': snow,
   };
 
   /// Reads a room back (null: not a room).
@@ -1201,6 +1224,9 @@ class RoomDesign {
       rough: !outdoor && j['rough'] == true,
       crumbled: !outdoor && j['crumbled'] == true,
       vaulted: !outdoor && j['vaulted'] == true,
+      snow: outdoor
+          ? ((j['snow'] as num?)?.toDouble() ?? 0).clamp(0.0, 1.0)
+          : 0,
     );
   }
 
@@ -1234,7 +1260,8 @@ class RoomDesign {
       _listEq(other.waters, waters) &&
       other.rough == rough &&
       other.crumbled == crumbled &&
-      other.vaulted == vaulted;
+      other.vaulted == vaulted &&
+      other.snow == snow;
 
   @override
   int get hashCode => Object.hash(
@@ -1268,6 +1295,7 @@ class RoomDesign {
       rough,
       crumbled,
       vaulted,
+      snow,
     ),
   );
 }

@@ -57,6 +57,7 @@ class RoomWater {
     this.wet = 0,
     this.foam = false,
     this.flat = false,
+    this.frozen = false,
   });
   final String id;
   final WaterKind kind;
@@ -94,6 +95,11 @@ class RoomWater {
   /// before its bank rises behind it; otherwise the bank rises from the
   /// waterline.
   final bool flat;
+
+  /// Whether it is frozen over: its surface glassy ice in its colour,
+  /// cracked and scratched, snow blown across it in drifts
+  /// (snow_ground.dart's [iceFinish]); a game can walk or skate on it.
+  final bool frozen;
 
   /// How much a [flat] beach rises a metre from the water.
   static const flatRise = 0.05;
@@ -133,6 +139,7 @@ class RoomWater {
     double? wet,
     bool? foam,
     bool? flat,
+    bool? frozen,
   }) => RoomWater(
     id: id ?? this.id,
     kind: kind ?? this.kind,
@@ -146,6 +153,7 @@ class RoomWater {
     wet: wet ?? this.wet,
     foam: foam ?? this.foam,
     flat: flat ?? this.flat,
+    frozen: frozen ?? this.frozen,
   );
 
   /// Its sizes within their limits; a lake one point, a river 2 to
@@ -181,6 +189,7 @@ class RoomWater {
     if (wet > 0) 'wet': wet,
     if (foam) 'foam': true,
     if (flat) 'flat': true,
+    if (frozen) 'frozen': true,
   };
 
   static RoomWater? fromJson(Object? j) {
@@ -214,6 +223,7 @@ class RoomWater {
       wet: n('wet', 0),
       foam: j['foam'] == true,
       flat: j['flat'] == true,
+      frozen: j['frozen'] == true,
     ).fitted;
   }
 
@@ -231,7 +241,8 @@ class RoomWater {
       other.beach == beach &&
       other.wet == wet &&
       other.foam == foam &&
-      other.flat == flat;
+      other.flat == flat &&
+      other.frozen == frozen;
 
   @override
   int get hashCode => Object.hash(
@@ -247,6 +258,7 @@ class RoomWater {
     wet,
     foam,
     flat,
+    frozen,
   );
 }
 

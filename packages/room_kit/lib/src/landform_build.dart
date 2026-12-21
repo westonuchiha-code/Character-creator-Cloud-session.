@@ -54,8 +54,13 @@ void _landformParts(
     return meshes[key] ??= _StreetMesh();
   }
 
-  _StreetMesh meshFor(String role, String id) =>
-      meshOf(role, groundMaterial(d, id), () => _groundOr(d, id));
+  _StreetMesh meshFor(String role, String id) => role == 'side'
+      ? meshOf(
+          role,
+          groundSideMaterial(d, id),
+          () => _groundOr(d, id, side: true),
+        )
+      : meshOf(role, groundMaterial(d, id), () => _groundOr(d, id));
 
   for (var i = 0; i < set.shapes.length; i++) {
     final s = set.shapes[i];
@@ -105,7 +110,7 @@ void _landformParts(
       final m =
           repeat[isTop
               ? 'top|${groundMaterial(d, f.top)}'
-              : 'side|${groundMaterial(d, f.side)}']!;
+              : 'side|${groundSideMaterial(d, f.side)}']!;
       // (The piece's squares, inside the area.)
       var bx0 = double.infinity, bz0 = double.infinity;
       var bx1 = -double.infinity, bz1 = -double.infinity;
@@ -140,11 +145,15 @@ void _landformParts(
       // panels with a coping along the top.
       final panel = landformPanelMaterial(f.side);
       final wallMesh = f.trim
-          ? meshOf('side', panel, () => panelledFinish(_groundOr(d, f.side)))
+          ? meshOf(
+              'side',
+              panel,
+              () => panelledFinish(_groundOr(d, f.side, side: true)),
+            )
           : sideMesh;
       final wallRepeat = f.trim
           ? repeat['side|$panel']!
-          : repeat['side|${groundMaterial(d, f.side)}']!;
+          : repeat['side|${groundSideMaterial(d, f.side)}']!;
       final capMat = landformCopingMaterial(f.cap);
       final capMesh = f.trim
           ? meshOf('coping', capMat, () => copingFinish(f.cap))

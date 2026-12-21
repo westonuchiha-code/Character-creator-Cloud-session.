@@ -13,6 +13,40 @@ part of 'build.dart';
 
 typedef _Pt = (double, double);
 
+/// The material of a road under snow (slushRoadFinish, laid along it).
+const slushRoadMaterial = 'street:slush';
+
+/// The road grounds that go to slush under snow (the rest are snowed as
+/// ground: snow_ground.dart).
+const _slushes = {'asphalt', 'phAsphalt', 'phAsphaltGrey'};
+
+/// Where ([x], [z]) is from the street's middle [line]: (how far to its
+/// right, how far along it).
+(double, double) _alongLine(List<_Pt> line, double x, double z) {
+  var best = double.infinity;
+  var out = (0.0, 0.0);
+  var run = 0.0;
+  for (var i = 0; i + 1 < line.length; i++) {
+    final (ax, az) = line[i];
+    final (bx, bz) = line[i + 1];
+    final dx = bx - ax, dz = bz - az;
+    final len2 = dx * dx + dz * dz;
+    final len = math.sqrt(len2);
+    if (len < 1e-9) continue;
+    final t = (((x - ax) * dx + (z - az) * dz) / len2).clamp(0.0, 1.0);
+    final px = ax + dx * t, pz = az + dz * t;
+    final d2 = (x - px) * (x - px) + (z - pz) * (z - pz);
+    if (d2 < best) {
+      best = d2;
+      // (To the right of the way it runs: positive.)
+      final side = (dx * (z - az) - dz * (x - ax)) >= 0 ? 1.0 : -1.0;
+      out = (side * math.sqrt(d2), run + len * t);
+    }
+    run += len;
+  }
+  return out;
+}
+
 /// [poly] where [f] <= 0 (empty: none of it); the edges it was cut
 /// along (each from where the outline leaves the kept part to where it
 /// comes back) are added to [cut].
@@ -109,10 +143,20 @@ class _StreetMesh {
 
   /// [poly] lying at [y] over each corner, facing up, its picture
   /// [metres] a repeat over the area.
-  void flat(List<_Pt> poly, double Function(double x, double z) y, double m) {
+  /// [uv] given: each corner's picture place from it instead.
+  void flat(
+    List<_Pt> poly,
+    double Function(double x, double z) y,
+    double m, {
+    (double, double) Function(double x, double z)? uv,
+  }) {
     final up = Vector3(0, 1, 0);
     final ix = [
-      for (final (x, z) in poly) _vert(x, y(x, z), z, up, x / m, z / m),
+      for (final (x, z) in poly)
+        () {
+          final (u, v) = uv?.call(x, z) ?? (x / m, z / m);
+          return _vert(x, y(x, z), z, up, u, v);
+        }(),
     ];
     for (var k = 1; k + 1 < ix.length; k++) {
       _tri(ix[0], ix[k], ix[k + 1], up);
@@ -297,8 +341,9 @@ void _streetParts(
         _StreetMesh mesh,
         List<_Pt> poly,
         double Function(double, double) y,
-        double m,
-      ) {
+        double m, {
+        (double, double) Function(double x, double z)? uv,
+      }) {
         var pieces = [poly];
         for (final f in creases) {
           pieces = [
@@ -309,7 +354,7 @@ void _streetParts(
           ].where((q) => q.length >= 3).toList();
         }
         for (final q in pieces) {
-          mesh.flat(q, y, m);
+          mesh.flat(q, y, m, uv: uv);
         }
       }
 
@@ -337,6 +382,26 @@ void _streetParts(
           centreColour,
           lineColour,
           (poly) {
+            // (Under snow an asphalt road is slush laid along it: banks
+            // at its kerbs, tyre tracks down its lanes, snow_ground.dart.)
+            if (d.snowy && _slushes.contains(roadId)) {
+              final f = slushRoadFinish(d.snow);
+              final line = net.line(k);
+              lay(
+                meshFor(slushRoadMaterial, f),
+                poly,
+                roadY,
+                f.metres,
+                uv: (x, z) {
+                  final (across, along) = _alongLine(line, x, z);
+                  return (
+                    (0.5 + across / st.width).clamp(0.01, 0.99),
+                    along / f.metres,
+                  );
+                },
+              );
+              return;
+            }
             final m = groundMat(roadId);
             lay(meshFor(m, finishes[m]!), poly, roadY, repeat[m]!);
           },

@@ -45,6 +45,7 @@ import 'ob_boombox_object.dart' show obTextures;
 import 'photo_tiles.dart' show photoTextures;
 import 'dungeon_finishes.dart' show dungeonTextures;
 import 'pond_objects.dart' show pondTextures;
+import 'snow_ground.dart' show icePixels, snowCapPixels;
 import 'skater_graphics.dart';
 import 'surface_art.dart';
 
@@ -411,6 +412,9 @@ final Map<String, RoomTexture> roomTextures = {
   ...photoTextures,
   // The dungeon dressing's photo materials (dungeon_finishes.dart).
   ...dungeonTextures,
+  // Snow lying on things and icicles (snow_ground.dart, snow_build.dart).
+  'snow': RoomTexture.made('snow', 64, 64, snowCapPixels),
+  'ice': RoomTexture.made('ice', 16, 16, icePixels),
 };
 
 /// The posters' and stickers' pictures: (kind, texels across, down).

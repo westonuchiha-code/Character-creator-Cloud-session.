@@ -46,6 +46,12 @@ List<(int, int, int, int)> cellRects(
 String groundMaterial(RoomDesign d, String id) =>
     id == d.floor ? 'floor' : 'ground:$id';
 
+/// The material a bank's or a step's face in ground [id] is drawn with:
+/// [groundMaterial]'s; under snow one of its own (`ground:<id>~side`), as
+/// a face only takes a dusting (snow_ground.dart).
+String groundSideMaterial(RoomDesign d, String id) =>
+    d.snowy ? 'ground:$id~side' : groundMaterial(d, id);
+
 /// The outdoor ground of [d] (ground.dart): the base ground and each
 /// patch as faces over the cells they top (one part a finish, on the
 /// floor's layer), the faces of the steps where cells meet at different
@@ -155,8 +161,8 @@ List<RoomPart> _ground(
     final aHigh = ha0 + ha1 > hb0 + hb1;
     final high = aHigh ? a : b;
     final bank = groundBank(finishOf(high < -1 ? -1 : high));
-    final m = groundMaterial(d, bank);
-    stepFinish[m] ??= _groundOr(d, bank);
+    final m = groundSideMaterial(d, bank);
+    stepFinish[m] ??= _groundOr(d, bank, side: true);
     final mb = steps[m] ??= MeshBuilder();
     final metres = stepFinish[m]!.metres;
     // (It faces the lower side: +z or +x when the cell before is higher.
