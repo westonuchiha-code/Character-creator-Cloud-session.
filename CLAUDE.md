@@ -157,7 +157,7 @@ mistake I can make. It must not happen again.
 - **Progress:** pictures go to the owner the moment they exist, with a line of status.
   A question waiting for the owner's answer (e.g. "Want me to push?") is NOT a reason to hold
   pictures (owner, 2026-12-16: I held a whole night's pictures behind a push question).
-  If the owner and I are in the middle of another subject, I hold it until that subject is finished, then send it straight away.
+  Never hold a finished picture, not even during another subject (owner, 2026-12-21: "When something's ready you just f****** send it to me don't hold it back ... and make me ask for it").
 - **Agent line (owner, 2026-12-14):** whenever an agent starts, I send the owner one
   short message with only this, first and on its own: "Agent: <model> — <job> (<rule
   that allows it>)." Keep all replies short so it's easy to spot.
