@@ -3,7 +3,9 @@
 /// as plain Room Creator models with colourways ([streetSlots],
 /// [streetColourways]: colourways.dart reads them), group `Street`. The
 /// beach town set (step 10b, beach_props.dart and beach_shore.dart:
-/// [beachObjects], group `Beach`) is built the same way.
+/// [beachObjects], group `Beach`) and the snowy town's (step 10c,
+/// winter_props.dart: [winterObjects], group `Winter`) are built the same
+/// way.
 ///
 /// What each one is (its parts, its size) comes from pictures: the Photo
 /// World repo's street scenes and its model library pictures
@@ -35,6 +37,7 @@ part 'street_bins.dart';
 part 'street_kerbside.dart';
 part 'beach_props.dart';
 part 'beach_shore.dart';
+part 'winter_props.dart';
 
 // ------------------------------------------------------------- helpers
 

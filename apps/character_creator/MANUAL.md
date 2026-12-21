@@ -953,6 +953,29 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.
     glow low in the sky, and **Glow side** (Back, Right, Front, Left) says
     where. Both renderers (normal and Gentle) draw it, and it is saved and
     exported with the area.
+  - **Snow** (None, Dusting, Snowy, Deep) turns the whole area wintry, for
+    a snowy mountain town. Snow settles on everything that faces up and is
+    open to the sky: roofs, ledges, awnings, sills, bins, benches, rocks,
+    bushes and trees, as a white cap that follows the thing's top and
+    rounds over its edges (deeper on a roof, a thin line on a rail).
+    Anything under cover stays bare: the bench in a bus shelter, the
+    pavement under an awning, lower boughs under upper ones. Thin pieces
+    (palm fronds, leaves, petals, a starfish) get a lump along the middle
+    and keep their colour at the edges and tips; pines keep full white
+    caps on their boughs. Flat covers on the ground (towels, blankets)
+    stay as they are. Icicles hang along buildings' eaves where there is
+    open air below. The ground turns snowy (a dusting lets the ground
+    show through in patches; deep covers it, a bank's side shows more),
+    roads turn to grey slush along their lanes with dark tyre tracks and
+    white banks pushed to the kerbs, brick, siding and log walls frost in
+    their joints, and road paint goes under the slush. A snowy night stays
+    light: the snow throws back a cool blue-white light while lit windows
+    glow warm against it. With **None** everything is exactly as before.
+    It all works for anything added later too, and it is all in the
+    exported `.glb`: each cap is a child part `<part>_snow` (material
+    `tex:snow`, extras `snow: true`), icicles `<part>_icicles` (material
+    `tex:ice`), the slushy road `street:slush`, and the level is in the
+    saved design (`snow`). Indoors there is never snow.
 - **Floor / Ground, Walls / Fence look, Ceiling**: finishes, including photo
   textures.
 - **Inside view (the ceiling shows)**.
@@ -1080,6 +1103,9 @@ the space outdoors.
   - **Surf foam**: white foam lies on the water along its edge, thick at
     the shore and breaking into lace further out. It is its own part in
     the `.glb` (`foam_<water id>`).
+  - **Frozen**: the lake or river freezes over: glassy ice in the
+    water's own colour, with cracks and frost, and no foam. Saved
+    (`frozen`) and exported (its material `water:ice_<colour>`).
   - The waterline is smooth: the land runs down through the edge in an
     even slope, so the outline follows the lake's or river's own curve
     rather than stepping along the land's 1 m squares.
@@ -1403,6 +1429,28 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   - Ground: **White sand**, **Coral sand**, **Rippled sand** and **Wet
     sand** are among the grounds for the floor, patches and paths
     (near the top of the list), and the first three for a shore.
+- **Winter objects** (group **Winter**), for a snowy mountain town (from
+  the owner's snow photos), each with bright colourways and one plain:
+  - **Snowman** (three balls, bobble hat, knitted scarf, coal eyes and
+    buttons, carrot nose, stick arms), **Big snowman** (two balls, top
+    hat, arms up, a coal smile) and **Little snowman** (a sand bucket for
+    a hat; it can stand on a surface).
+  - **Snowdrift** and **Snow bank** (a long one, as pushed to the side of
+    a road): wind-shaped mounds, white on top and shaded blue at the foot
+    and on the steep side behind the crest, so they read on snowy ground.
+    No colourways (snow is snow).
+  - **Firewood stack** (split logs between posts under a lean-to roof)
+    and **Log pile** (long logs, cut ends out; no colourways).
+  - **Ski rack** (three pairs of skis and poles), **Sled**.
+  - **String lights**: coloured bulbs sagging between two posts; a light,
+    so they glow when on (night).
+  - **Stove pipe**: a chimney pipe to stand against a wall, smoke curling
+    from its cap.
+  - Under snow they get their own snow caps like everything else.
+- **Snow grounds**: **Fresh snow**, **Packed snow**, **Slush**, **Ice**,
+  **Icy brick paving** and **Frosted cobbles** are in the ground list
+  (near the top), for a snowy area's floor, patches and paths, with or
+  without the area's **Snow** level.
 - A note shows how many objects are in the room against the limit: 60 for a
   room up to 12 m square, more for bigger spaces (up to 200).
 
@@ -1419,7 +1467,7 @@ outdoors first.
   row, Walk-up flats, City block, Narrow night block, Block with a big
   screen, Office tower, Round glass tower, Inn, Adobe house, Stacked desert
   house, Walled fort, Capsule block, House with a dome, Dome complex, Tower and
-  wing, Arch hut, Stacked containers). It stands in the middle of the area
+  wing, Arch hut, Stacked containers, Log cabin). It stands in the middle of the area
   and is the one being changed. Up to 48 buildings.
 - **Doorways stay clear.** Nothing stands in front of a building's
   ground-floor doors (a door, a gate, a garage door): 1.5 m out from it
@@ -1452,7 +1500,7 @@ outdoors first.
   wall or Plain. **Roof**: flat with a parapet, pitched, shed, rounded
   edge or rounded overhang; **Roof finish**; **Walls** (brick, render,
   siding, concrete, tiles, corrugated metal, timber boards, cob, all the
-  owner's photo textures) and the **Wall colour**, **Trim**, **Doors and
+  owner's photo textures, and round logs for a mountain cabin) and the **Wall colour**, **Trim**, **Doors and
   frames** and **Roof colour**.
 - **Shutter** (a compound's **Gate**): none, open or closed.
 - Extras, each on or off: **Corner towers** (a compound), **Sign board**

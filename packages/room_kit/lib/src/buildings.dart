@@ -134,7 +134,11 @@ enum WallFinish {
   tiles('Tiles', 0xFF5E9CA4),
   metal('Corrugated metal', 0xFFE8C43C, 'sheet'),
   boards('Timber boards', 0xFFC4965E),
-  cob('Cob', 0xFFD0884C, 'stucco');
+  cob('Cob', 0xFFD0884C, 'stucco'),
+
+  /// Round logs laid one on another, a mountain cabin's (the snowy
+  /// town, step 10c): its picture painted, not a photo tile.
+  logs('Logs', 0xFF9A6238);
 
   const WallFinish(this.label, this.colour, [this._tile]);
   final String label;
@@ -1205,7 +1209,8 @@ enum BuildingType {
   domeComplex('Dome complex'),
   towerWing('Tower and wing'),
   hut('Arch hut'),
-  containers('Stacked containers');
+  containers('Stacked containers'),
+  cabin('Log cabin');
 
   const BuildingType(this.label);
   final String label;
@@ -1537,6 +1542,21 @@ enum BuildingType {
         form: BuildingForm.containers,
         wall: WallFinish.metal,
         upper: UpperFloors.portholes,
+      ),
+      // (A mountain cabin: one floor of logs under a steep shingle roof,
+      // a deck along its front, warm windows.)
+      cabin => b.copyWith(
+        width: 14,
+        depth: 12,
+        floors: 1,
+        roof: BuildingRoof.pitched,
+        wall: WallFinish.logs,
+        trim: 0xFFE8DCC0,
+        accent: 0xFFC8402E,
+        roofColour: 0xFF4A4650,
+        deck: true,
+        clutter: false,
+        sign: false,
       ),
     };
   }

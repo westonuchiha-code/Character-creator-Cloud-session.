@@ -345,6 +345,16 @@ List<PageRow> _roomRows(RoomCtx ctx) {
               ),
           ], id: 'glowSide'),
       ],
+      // Snow over everything outdoors: roofs, ledges, things, trees and
+      // the ground (room_kit's snow_build.dart).
+      ChoiceRow('Snow', [
+        for (final (name, v) in RoomDesign.snowLevels)
+          Choice(
+            name,
+            selected: (d.snow - v).abs() < 0.01,
+            pick: () => ctx.set(d.copyWith(snow: v)),
+          ),
+      ], id: 'snow'),
     ],
     _finishRow(
       ctx,
@@ -2120,6 +2130,12 @@ List<PageRow> _waterRows(RoomCtx ctx) {
         id: 'waterFoam:${w.id}',
         value: w.foam,
         onChanged: (v) => setWater(w.copyWith(foam: v)),
+      ),
+      SwitchRow(
+        'Frozen',
+        id: 'waterFrozen:${w.id}',
+        value: w.frozen,
+        onChanged: (v) => setWater(w.copyWith(frozen: v)),
       ),
     ]);
     if (!lake) {

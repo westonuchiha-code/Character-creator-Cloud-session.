@@ -335,8 +335,10 @@ const _buildingTiles = <String, (double, double)>{
 /// A building's finish: photo tile [name] (`brick`, `stucco`, `siding`,
 /// `cast`, `tiles`, `shutter`, `sheet`, `shingle`, `glass`, `boards`,
 /// `thatch`, `sod`) in [colour],
-/// its grain softened so it holds still in the PS1 look.
+/// its grain softened so it holds still in the PS1 look; `logs`: round
+/// logs, painted ([_logWall]).
 RoomFinish buildingFinish(String name, int colour) {
+  if (name == 'logs') return _logWall(colour);
   final (metres, swing) = _buildingTiles[name]!;
   final rgb = (colour & 0xFFFFFF).toRadixString(16).padLeft(6, '0');
   return RoomFinish(
@@ -363,6 +365,50 @@ RoomFinish buildingFinish(String name, int colour) {
               swing;
           if (k < 0) k *= 1.4;
           px[y * n + x] = to15(_tone(0xFF000000 | colour, k.clamp(-1.0, 1.0)));
+        }
+      }
+      return px;
+    },
+  );
+}
+
+/// A log wall in [colour]: five round logs a repeat (1.25 m), each lit
+/// on its upper curve and shaded under, a dark chinked seam between,
+/// the grain running along with a few knots.
+RoomFinish _logWall(int colour) {
+  final rgb = (colour & 0xFFFFFF).toRadixString(16).padLeft(6, '0');
+  const n = 40, logs = 5, h = n ~/ logs;
+  return RoomFinish(
+    'bd_logs_$rgb',
+    'logs',
+    const {FinishUse.walls},
+    0xFF000000 | colour,
+    (_) {},
+    metres: 1.25,
+    size: n,
+    source: () {
+      final c = 0xFF000000 | colour;
+      final px = Uint32List(n * n);
+      for (var y = 0; y < n; y++) {
+        final row = y ~/ h, v = (y % h + 0.5) / h;
+        for (var x = 0; x < n; x++) {
+          int p;
+          if (y % h == h - 1) {
+            // (The chinking between two logs.)
+            p = mixColor(c, 0xFF1E1A2A, 0.62);
+          } else {
+            // (Round: light over the top, shade under.)
+            final curve = 0.28 - 0.62 * v;
+            final grain =
+                ((x * 7 + row * 13) % 11 < 2 ? -0.1 : 0.0) +
+                (((x + row * 5) ~/ 3 + y) % 7 == 0 ? -0.06 : 0.0);
+            final knot =
+                (x - (row * 17 + 9) % n).abs() < 2 && (v - 0.45).abs() < 0.2
+                ? -0.25
+                : 0.0;
+            p = _tone(c, (curve + grain + knot).clamp(-1.0, 1.0));
+          }
+          px[y * n + x] = to15(p);
         }
       }
       return px;

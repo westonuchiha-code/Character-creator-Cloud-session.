@@ -1152,6 +1152,8 @@ final roomObjects = <RoomObjectType>[
   // Along the streets: lamps, signs, bins, the bus stop and the rest.
   ...streetObjects,
   ...beachObjects,
+  // The snowy mountain town's snowmen, drifts, wood, skis and lights.
+  ...winterObjects,
 ];
 
 /// The object type with [id] (null: none); an Item Creator item's

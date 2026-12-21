@@ -989,7 +989,10 @@ void _snowTextures(
     } else if (key.startsWith('building:') && key.lastIndexOf('_') > 9) {
       final name = key.substring(9, key.lastIndexOf('_'));
       if (_frostWalls.contains(name)) {
-        textures[key] = (f, frostedWall(px, f.size, d.snow));
+        textures[key] = (
+          f,
+          frostedWall(px, f.size, d.snow, ledges: name != 'brick'),
+        );
       }
     }
   }

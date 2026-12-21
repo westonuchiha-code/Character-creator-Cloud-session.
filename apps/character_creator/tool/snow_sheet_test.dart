@@ -13,6 +13,7 @@
 //     tool/snow_sheet_test.dart --dart-define=MODE=town \
 //     --dart-define=OUT=/some/dir   (ONLY=id,id: just those)
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:character_creator/src/rooms/room_stage.dart' show roomScene;
@@ -246,6 +247,244 @@ Future<void> _thingsSheet(GpuRenderer r) async {
   await sheet('snow_things.png', pics, cols: 8, cw: 300, ch: 300);
 }
 
+/// Each winter object in each of its colourways on a snowy plot, Juno
+/// beside it for scale; the lights by night too.
+Future<void> _winterSheet(GpuRenderer r, FacetCharacter juno) async {
+  final pics = <(String, ui.Image)>[];
+  for (final t in winterObjects) {
+    if (_only.isNotEmpty && !_only.split(',').contains(t.id)) continue;
+    final b = visibleBounds(objectNode(t))!;
+    final span = math.max(b[3] - b[0], b[5] - b[2]) + 1.4;
+    final tall = math.max(b[4], 1.75);
+    final (placed, problem) = placeObject(
+      plot(
+        cells: 30,
+        snow: double.parse(
+          const String.fromEnvironment('SNOW', defaultValue: '0.7'),
+        ),
+      ),
+      t.id,
+      15 - t.w ~/ 2,
+      15 - t.d ~/ 2,
+      0,
+    );
+    expect(placed, isNotNull, reason: '${t.id}: $problem');
+    final base = placed!;
+    final o = base.objects.last;
+    final (x, y, z, _) = objectPlacement(base, o);
+    final jx = x + (b[3] - b[0]) / 2 + 0.55;
+    final cam = frame(x + 0.35, y, z, span, tall, 0.45, -0.22);
+    final ways = colourwaysOf(t);
+    for (final w in ways.take(4)) {
+      final d = base.withObject(o.copyWith(colourway: () => w.id));
+      pics.add((
+        '${t.label}: ${w.label}',
+        await shot(r, d, cam, juno, jx: jx, jz: z, jt: 0.4, w: 360, h: 300),
+      ));
+    }
+    if (t.tags.light != null) {
+      pics.add((
+        '${t.label}: night',
+        await shot(
+          r,
+          atNight(base),
+          cam,
+          juno,
+          jx: jx,
+          jz: z,
+          jt: 0.4,
+          w: 360,
+          h: 300,
+        ),
+      ));
+    }
+  }
+  await sheet('snow_winter.png', pics, cols: 4, cw: 360, ch: 300);
+}
+
+/// [f]'s picture tiled two by two.
+Future<ui.Image> _tiled(RoomFinish f) {
+  final px = f.pixels(), n = f.size;
+  final out = Uint32List(n * n * 4);
+  for (var y = 0; y < n * 2; y++) {
+    for (var x = 0; x < n * 2; x++) {
+      out[y * n * 2 + x] = px[(y % n) * n + x % n];
+    }
+  }
+  return imageFromArgb(out, n * 2, n * 2);
+}
+
+/// The grounds: each outdoor ground plain, under a dusting, under deep
+/// snow, and as a bank's side; the snow grounds of their own; the slushy
+/// road at each depth; ice.
+Future<void> _groundSheet() async {
+  final pics = <(String, ui.Image)>[];
+  for (final id in groundFirst) {
+    if (snowGroundIds.contains(id)) continue;
+    final f = groundFinish(id);
+    pics.add((f.label, await _tiled(f)));
+    pics.add(('${f.label}: Dusting', await _tiled(snowyGround(id, 0.35))));
+    pics.add(('${f.label}: Deep', await _tiled(snowyGround(id, 1))));
+    pics.add((
+      '${f.label}: bank, deep',
+      await _tiled(snowyGround(id, 1, side: true)),
+    ));
+  }
+  for (final f in snowFinishes) {
+    pics.add((f.label, await _tiled(f)));
+  }
+  for (final (name, v) in RoomDesign.snowLevels.skip(1)) {
+    pics.add(('Slushy road: $name', await _tiled(slushRoadFinish(v))));
+  }
+  pics.add(('Frozen lake', await _tiled(iceFinish(0xFF3A7AA8))));
+  await sheet('snow_ground.png', pics, cols: 8, cw: 220, ch: 220);
+}
+
+/// A small snowy mountain town, made with the outdoor editor's own tools
+/// (35 × 35 m): a slushy street across the middle, a log cabin, a house,
+/// an inn and a corner shop along its back, pine hills behind, a frozen
+/// pond in front with a snowman, and the winter things about.
+RoomDesign snowTown() {
+  var d = const RoomDesign(
+    name: 'Snowy mountain town',
+    width: 70,
+    depth: 70,
+    floor: 'phGrass',
+    outdoor: true,
+    sky: 0xFFA8C4E0,
+    snow: 0.7,
+  );
+  var t = RoomTerrain.flat(d);
+  double px(double x) => x + d.widthM / 2;
+  double pz(double z) => z + d.depthM / 2;
+  for (var i = 0; i < 5; i++) {
+    for (final (x, r) in const [(-12.0, 7.0), (0.0, 6.0), (12.0, 7.0)]) {
+      t = t.brush(TerrainTool.raise, px(x), pz(-16), r, 7, base: d.floor) ?? t;
+    }
+  }
+  t = t.eroded(seed: 3);
+  d = d.copyWith(terrain: () => t);
+  d = repairRoom(
+    d.copyWith(
+      streets: const [
+        RoomStreet(id: 'street1', points: [(0, 40), (69, 40)]),
+      ],
+      waters: const [
+        RoomWater(
+          id: 'pond1',
+          points: [(22, 60)],
+          width: 9,
+          length: 5,
+          depth: 0.8,
+          frozen: true,
+        ),
+      ],
+    ),
+  );
+  final row = <AreaBuilding>[];
+  var x = 1;
+  for (final type in const [
+    BuildingType.cabin,
+    BuildingType.house,
+    BuildingType.inn,
+    BuildingType.shop,
+  ]) {
+    final b = type.make('building${row.length + 1}', 0, 0);
+    final (cx, cz) = b.cells;
+    if (x + cx > d.width - 1) break;
+    row.add(b.copyWith(x: x, z: 31 - cz));
+    x += cx + 2;
+  }
+  d = repairRoom(d.copyWith(buildings: row));
+  final rnd = math.Random(7);
+  void put(String type, double x, double z, [int turn = 0]) {
+    for (var i = 0; i < 8; i++) {
+      final ox = i == 0 ? 0.0 : (rnd.nextDouble() - 0.5) * 1.6 * i;
+      final oz = i == 0 ? 0.0 : (rnd.nextDouble() - 0.5) * 1.6 * i;
+      final cx = (px(x + ox) / RoomDesign.cell).floor();
+      final cz = (pz(z + oz) / RoomDesign.cell).floor();
+      final (next, _) = placeObject(d, type, cx, cz, turn);
+      if (next != null) {
+        d = next;
+        return;
+      }
+    }
+  }
+
+  for (var i = 0; i < 14; i++) {
+    put(
+      'ntTreePine',
+      -16 + rnd.nextDouble() * 32,
+      -16.5 + (rnd.nextDouble() - 0.5) * 3,
+    );
+  }
+  for (final (x, z) in const [(-15.0, 13.0), (15.0, 14.0), (-4.0, 16.0)]) {
+    put('ntTreePine', x, z);
+  }
+  for (final (x, z) in const [(-12.0, 6.6), (0.0, 6.6), (12.0, 6.6)]) {
+    put('sfLampPost', x, z);
+  }
+  put('wnSnowman', -14, 11.5);
+  put('wnSnowKid', -12.8, 13);
+  put('wnSled', -0.5, 10.5, 1);
+  put('wnFirewood', -11.5, -3.6);
+  put('wnStovePipe', -14.5, -2.5);
+  put('wnSkiRack', 6.5, 6.4);
+  put('wnStringLights', -3, 7.2);
+  put('wnDriftBank', 12, 10.5);
+  put('wnDrift', 5, 14);
+  put('wnLogPile', 14.5, 16);
+  put('wnSnowmanBig', 9, 12.5, 3);
+  return d;
+}
+
+/// The snowy town at eye height: down the street, by the pond, across
+/// the street, at the cabin, by day and by night.
+Future<void> _sceneSheet(GpuRenderer r, FacetCharacter juno) async {
+  final pics = <(String, ui.Image)>[];
+  final town = snowTown();
+  final views = [
+    (
+      'down the street',
+      look(Vector3(-15, 1.6, 7), Vector3(4, 1.8, 2)),
+      -10.0,
+      6.0,
+      1.9,
+    ),
+    (
+      'by the pond',
+      look(Vector3(2, 1.6, 15.5), Vector3(-6, 2.2, 2)),
+      -1.0,
+      12.5,
+      2.4,
+    ),
+    (
+      'across the street',
+      look(Vector3(13, 1.6, 15), Vector3(-6, 3.5, -12)),
+      9.5,
+      11.0,
+      0.6,
+    ),
+    (
+      'at the cabin',
+      look(Vector3(-7.5, 1.6, 4.5), Vector3(-14, 1.8, -5)),
+      -11.0,
+      1.5,
+      2.6,
+    ),
+  ];
+  for (final (vl, cam, jx, jz, jt) in views) {
+    for (final night in [false, true]) {
+      final d = night ? atNight(town) : town;
+      pics.add((
+        'Snowy town $vl, ${night ? 'night' : 'day'}',
+        await shot(r, d, cam, juno, jx: jx, jz: jz, jt: jt),
+      ));
+    }
+  }
+  await sheet('snow_scene.png', pics, cols: 2, cw: 720, ch: 480);
+}
+
 void main() {
   testWidgets('snow sheet', (tester) async {
     await tester.runAsync(() async {
@@ -260,6 +499,12 @@ void main() {
           await _buildingsSheet(r);
         case 'things':
           await _thingsSheet(r);
+        case 'ground':
+          await _groundSheet();
+        case 'winter':
+          await _winterSheet(r, juno);
+        case 'scene':
+          await _sceneSheet(r, juno);
         default:
           await _townSheet(r, juno);
       }

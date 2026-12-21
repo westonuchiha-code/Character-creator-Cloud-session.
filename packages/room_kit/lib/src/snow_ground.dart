@@ -245,8 +245,16 @@ Uint32List _snowed(RoomFinish f, _Kind kind, double lv) {
 /// [px] (an [n]-texel square picture of a wall) frosted [level] deep
 /// (0..1): white along the top of its ledges and in the joints under
 /// them (a brick's mortar, siding's laps), where snow and frost lodge on
-/// a wall; the faces themselves only a touch cooler.
-Uint32List frostedWall(Uint32List px, int n, double level) {
+/// a wall; the faces themselves only a touch cooler. With [ledges] (a
+/// wall of laps or logs, each a ledge the whole way along) the snow runs
+/// in long unbroken lines with a gap now and then, never in the short
+/// dashes of a brick's mortar, which would make it read as brick.
+Uint32List frostedWall(
+  Uint32List px,
+  int n,
+  double level, {
+  bool ledges = false,
+}) {
   final out = Uint32List(n * n);
   if (px.length < n * n) return Uint32List.fromList(px);
   final lum = [for (final c in px) _lum(c)];
@@ -255,7 +263,29 @@ Uint32List frostedWall(Uint32List px, int n, double level) {
     sum += l;
   }
   final mean = sum / lum.length;
+  // (Laps and logs: a joint is a whole row darker than its neighbours,
+  // the shadow line under each ledge, found by the row's own mean so a
+  // knot or a grain streak never counts as one.)
+  final rows = [
+    for (var y = 0; y < n; y++)
+      () {
+        var s = 0.0;
+        for (var x = 0; x < n; x++) {
+          s += lum[y * n + x];
+        }
+        return s / n;
+      }(),
+  ];
+  bool jointRow(int y) {
+    final here = rows[y % n];
+    final up = rows[(y + n - 1) % n], down = rows[(y + 1) % n];
+    return here < mean - 6 && here <= up && here <= down;
+  }
+
   for (var y = 0; y < n; y++) {
+    // (The joint and the row beside it: a line that still reads from
+    // across a street.)
+    final ledge = ledges && (jointRow(y) || jointRow(y + 1));
     for (var x = 0; x < n; x++) {
       final i = y * n + x;
       final here = lum[i];
@@ -263,8 +293,13 @@ Uint32List frostedWall(Uint32List px, int n, double level) {
       final below = lum[((y + 1) % n) * n + x];
       // (A horizontal joint: darker than the wall and than what is just
       // above or below it.)
-      final joint = here < mean - 14 && (here < above - 6 || here < below - 6);
-      final keep = (_hash(x ~/ 3, y, 77) & 0xFF) / 255 < 0.35 + level * 0.6;
+      final joint = ledges
+          ? ledge
+          : here < mean - 14 && (here < above - 6 || here < below - 6);
+      final keep = ledges
+          ? (_hash(x ~/ math.max(4, n ~/ 5), y ~/ 2, 77) & 0xFF) / 255 <
+                0.6 + level * 0.45
+          : (_hash(x ~/ 3, y, 77) & 0xFF) / 255 < 0.35 + level * 0.6;
       out[i] = to15(
         joint && keep
             ? (level > 0.6 ? snowWhite : snowShade)
@@ -483,7 +518,12 @@ Uint32List _icyBrick() {
         c = _mix(c, 0xFFFFFFFF, 0.5);
       }
       final s = drift.at(x, y);
-      if (s > 0.45) c = s > 0.6 ? snowWhite : snowShade;
+      if (s > 0.35) {
+        c = s > 0.5 ? snowWhite : snowShade;
+      } else if (s > -0.05 && u != 0 && v != 0) {
+        // (A glaze of ice over the bricks round the drifts.)
+        c = _mix(c, 0xFFC8DCF0, 0.45);
+      }
       px[y * n + x] = to15(c);
     }
   }
