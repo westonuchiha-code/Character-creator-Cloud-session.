@@ -94,7 +94,8 @@ Outdoor Creator
    which ground (the game draws the marks as cars drive). Owner, verbatim: "And also
    different types too so like burnout skid marks and breaking Skidmarks Etc". Owner is
    sending skid-mark photos
-   (review/refs/skid_marks).
+   (review/refs/skid_marks, 18: braking, yaw, scuff, burnout/oil, ABS dashes,
+   tread patterns).
 
 Room Creator
 11. ✅ DONE (owner approved 2026-12-20, 13b53ad: shop, mall, arcade; no inn yet: no reference) **Town interiors**: shop, inn, mall and arcade objects, from Photo World
