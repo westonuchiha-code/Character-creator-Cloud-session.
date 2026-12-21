@@ -150,6 +150,7 @@ mistake I can make. It must not happen again.
 - **Every base:** in a creator, every part is made and checked on every base
   (every car body, every character size) from the start.
 - **Fable:** never, unless the owner asks for it. Cheaper models do everything else.
+- **Asking for photos (owner, 2026-12-21):** "you have to tell me what it is you need photos of ... I want you to ask me for photos when it's something that I can send you some unique thing I'm not going to really be able to send you unique Road photos." So: name exactly which items I need photos of, and only unique things; plain surfaces (roads, asphalt) come from the Photo World textures and the look we already have.
 - **Photos:** I build objects from the owner's photos. When there are none, I look in
   the Photo World repo (westonuchiha-code/Photo-game) for references; I don't keep
   asking the owner for photos (owner, 2026-12-16). Each build still needs its own yes.

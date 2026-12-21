@@ -126,6 +126,9 @@ time, in this order; ask the owner for reference photos before each that needs t
 10j. **Track kit**: track pieces (curves, banked turns, ramps and jumps, boost pads,
    barriers, tyre walls, start/finish gantry); checkpoints, racing line, laps and respawn
    points in the export; arena pieces (explosive barrels, breakable props). Needs photos.
+   Refs: 14 racing game screenshots (review/refs/track_kit; style only, never copy brands,
+   banners or cars). Road surfaces come from the Photo World textures and the look we
+   already have; no road photos needed.
 10k. **Combat and pickups**: car-mounted weapons (guns, rocket pods, flamethrower, mines,
    rams) and their projectiles; item boxes; health, ammo and boost pickups. Needs photos.
 10l. **Wreck and racing effects**: damage smoke and fire, parts breaking off and flying,
