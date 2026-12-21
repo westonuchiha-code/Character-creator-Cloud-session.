@@ -811,7 +811,8 @@ Camera shots: Whole vehicle, Side, Front, Back, Top, Cockpit, Wheel.
 
 Saving: Asset Locker Presets (kind `vehicle`). Export: `.glb` plus
 `<name>.vehicle.json` (seats, wheels, lights, collision and other game
-data). Each wheel says its `tread` (its id in the tread list the skid
+data). In the `.glb` the body is solid and only the glass is see-through
+(its own blended material), so a game draws it as the creator does. Each wheel says its `tread` (its id in the tread list the skid
 marks use), so a game knows which marks this vehicle leaves.
 
 ---

@@ -1,6 +1,7 @@
 /// A vehicle as a binary glTF 2.0 file (.glb): one node a piece (wheels
 /// turn about their own X), empty nodes for seats, lamps and the prop,
-/// one texture page, the baked light in COLOR_0, unlit; the game data in
+/// one texture page (a solid material, and a blended one for the glass
+/// only), the baked light in COLOR_0, unlit; the game data in
 /// the file's extras and as a sidecar (`<name>.vehicle.json`). Opens in
 /// Blender, three.js and Godot; engine3d's loader reads it back.
 /// (apps/character_creator/EXPORTS.md, "Vehicles".) The vehicle is built
@@ -13,7 +14,8 @@ import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart'
     show argbToPng, turnNoseXToZ, turnNoseXToZList;
-import 'package:engine3d/engine3d.dart' show Vector3, renderLookJson;
+import 'package:engine3d/engine3d.dart'
+    show Clear, Mesh, Vector3, renderLookJson;
 
 import 'model.dart';
 import 'vehicle_json.dart';
@@ -91,6 +93,7 @@ Uint8List exportVehicleGlb(VehicleModel m) {
   final nodes = <Map<String, Object?>>[];
   final meshes = <Map<String, Object?>>[];
   var triangles = 0, vertices = 0;
+  var anyGlass = false;
   final info = m.info;
   for (final p in m.pieces) {
     final mesh = p.mesh;
@@ -119,50 +122,63 @@ Uint8List exportVehicleGlb(VehicleModel m) {
       colours[i * 4 + 3] = 0xFFFF;
     }
     final big = n > 65535;
-    final indices = big
-        ? bytesOf(mesh.indices)
-        : bytesOf(Uint16List.fromList(mesh.indices));
+    // One set of vertices; the solid triangles and the see-through ones
+    // (glass) as two primitives over it, each with its own material.
+    final attributes = {
+      'POSITION': accessor(
+        view(bytesOf(positions), target: _arrayBuffer),
+        _float,
+        n,
+        'VEC3',
+        min: lo,
+        max: hi,
+      ),
+      'NORMAL': accessor(
+        view(bytesOf(normals), target: _arrayBuffer),
+        _float,
+        n,
+        'VEC3',
+      ),
+      'TEXCOORD_0': accessor(
+        view(bytesOf(mesh.uvs), target: _arrayBuffer),
+        _float,
+        n,
+        'VEC2',
+      ),
+      'COLOR_0': accessor(
+        view(bytesOf(colours), target: _arrayBuffer),
+        _ushort,
+        n,
+        'VEC4',
+        normalized: true,
+      ),
+    };
+    final solid = <int>[], clear = <int>[];
+    for (var t = 0; t < mesh.triangleCount; t++) {
+      final tri = mesh.indices.sublist(t * 3, t * 3 + 3);
+      (vehicleSeeThroughTriangle(m, mesh, t) ? clear : solid).addAll(tri);
+    }
+    if (clear.isNotEmpty) anyGlass = true;
     meshes.add({
       'name': p.name,
       'primitives': [
-        {
-          'attributes': {
-            'POSITION': accessor(
-              view(bytesOf(positions), target: _arrayBuffer),
-              _float,
-              n,
-              'VEC3',
-              min: lo,
-              max: hi,
-            ),
-            'NORMAL': accessor(
-              view(bytesOf(normals), target: _arrayBuffer),
-              _float,
-              n,
-              'VEC3',
-            ),
-            'TEXCOORD_0': accessor(
-              view(bytesOf(mesh.uvs), target: _arrayBuffer),
-              _float,
-              n,
-              'VEC2',
-            ),
-            'COLOR_0': accessor(
-              view(bytesOf(colours), target: _arrayBuffer),
-              _ushort,
-              n,
-              'VEC4',
-              normalized: true,
-            ),
-          },
-          'indices': accessor(
-            view(indices, target: _elementBuffer),
-            big ? _uint : _ushort,
-            mesh.indices.length,
-            'SCALAR',
-          ),
-          'material': 0,
-        },
+        for (final (ids, material) in [(solid, 0), (clear, 1)])
+          if (ids.isNotEmpty)
+            {
+              'attributes': attributes,
+              'indices': accessor(
+                view(
+                  big
+                      ? bytesOf(Uint32List.fromList(ids))
+                      : bytesOf(Uint16List.fromList(ids)),
+                  target: _elementBuffer,
+                ),
+                big ? _uint : _ushort,
+                ids.length,
+                'SCALAR',
+              ),
+              'material': material,
+            },
       ],
     });
     final wheel = [
@@ -265,6 +281,8 @@ Uint8List exportVehicleGlb(VehicleModel m) {
       },
     ],
     'meshes': meshes,
+    // The body solid (OPAQUE); the glass, on the same page, blended: only
+    // its triangles are see-through (EXPORTS.md, Vehicles).
     'materials': [
       {
         'name': 'vehicle',
@@ -274,9 +292,30 @@ Uint8List exportVehicleGlb(VehicleModel m) {
           'roughnessFactor': 1,
         },
         'extensions': {'KHR_materials_unlit': <String, Object?>{}},
-        if (m.seeThrough) 'alphaMode': 'BLEND',
         'doubleSided': true,
       },
+      if (anyGlass)
+        {
+          'name': 'glass',
+          'pbrMetallicRoughness': {
+            'baseColorTexture': {'index': 0},
+            'metallicFactor': 0,
+            'roughnessFactor': 0.05,
+          },
+          'extensions': {'KHR_materials_unlit': <String, Object?>{}},
+          'alphaMode': 'BLEND',
+          'doubleSided': true,
+          // (How a renderer that filters through glass draws it: engine3d's
+          // Clear.)
+          'extras': {
+            'clear': {
+              'tint': Clear.glass.tint,
+              'cover': Clear.glass.cover,
+              'edge': Clear.glass.edge,
+              'shine': Clear.glass.shine,
+            },
+          },
+        },
     ],
     'textures': [
       {'sampler': 0, 'source': 0, 'name': 'vehicle'},
@@ -321,4 +360,21 @@ Uint8List exportVehicleGlb(VehicleModel m) {
   bd.setUint32(o + 4, 0x004E4942, Endian.little); // 'BIN\0'
   out.setRange(o + 8, o + 8 + bin.length, bin);
   return out;
+}
+
+/// Whether triangle [t] of [mesh] (a piece of [m]) is see-through: the
+/// page's texel at its middle is not fully covered (the glass). The
+/// .glb puts these in the blended 'glass' material, the rest in the
+/// solid one.
+bool vehicleSeeThroughTriangle(VehicleModel m, Mesh mesh, int t) {
+  var u = 0.0, v = 0.0;
+  for (var k = 0; k < 3; k++) {
+    final i = mesh.indices[t * 3 + k];
+    u += mesh.uvs[i * 2];
+    v += mesh.uvs[i * 2 + 1];
+  }
+  final s = m.pageSize;
+  final x = (u / 3 * s).floor().clamp(0, s - 1);
+  final y = (v / 3 * s).floor().clamp(0, s - 1);
+  return m.page[y * s + x] >>> 24 < 255;
 }

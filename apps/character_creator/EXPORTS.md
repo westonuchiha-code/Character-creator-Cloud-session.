@@ -1346,7 +1346,7 @@ Machines style game, build the world oversized; never shrink the vehicles.
 | Ground | wheels stand on Y = 0; a boat floats with its waterline at Y = 0 |
 | Nodes | one node per piece under a root (`body`, `cabin`, `glass`, `frame` or `hull`, `seats`, `steering`, `parts`, `lamps`, `motor`, `springs`); wheels `wheelFL`/`wheelFR`/`wheelRL`/`wheelRR` at their hubs with `extras: {wheel, axis: 'X', radius, steer, drive, tread}`, turning about their own X (`tread`: the tyre's tread id, see Skid marks) |
 | Empty nodes | `seat_0`, `seat_1` (hips, `extras.driver`), `headlight_N` / `taillight_N` (`extras.direction`), `prop` (a boat's or an outboard's) |
-| Materials | one unlit texture page (glass is see-through: `alphaMode: BLEND`), the baked light in `COLOR_0`; lamps are baked at full light |
+| Materials | unlit, one texture page, the baked light in `COLOR_0`; lamps are baked at full light. `vehicle` is solid (`OPAQUE`): the body, frame, seats, parts and everything else. `glass` (only when the vehicle has glass: windscreens, windows, domes) is the same page blended (`alphaMode: BLEND`, glossy), with `extras.clear` (`tint`, `cover`, `edge`, `shine`) as the Car Creator's glass. A piece with glass (`glass`) has its triangles in a second primitive over the same vertices; only those are see-through (checked in `packages/vehicle_kit/test/glass_export_test.dart`) |
 
 Game data (file extras and the sidecar; `[x, y, z]` in metres):
 

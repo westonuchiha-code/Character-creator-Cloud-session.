@@ -283,18 +283,8 @@ Future<void> _vehicleTyre(
   double w,
   double h,
 ) async {
+  // (The body solid, only the glass see-through: as the file has it.)
   final root = (await loadGltfModel(glb, name: 'vehicle')).node;
-  // (A vehicle's one material is BLEND (its page has the glass), and
-  // engine3d's reader draws a BLEND material as clear glass: the whole
-  // vehicle would be see-through. Drawn solid, as the creator draws it.)
-  void solid(Node n) {
-    for (final s in [n.material, ...?n.parts?.map((p) => p.$3)]) {
-      s?.clear = null;
-    }
-    n.children.forEach(solid);
-  }
-
-  solid(root);
   final hub = _nodeAt(glb, (n) => n == 'wheelFR');
   final r = (_wheelExtras(glb)['radius'] as num).toDouble();
   final at = Vector3(hub.x, r * 0.5, hub.z + r * 0.9);
