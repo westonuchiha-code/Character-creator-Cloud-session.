@@ -364,8 +364,17 @@ RoomObjectType _bollardStoneType() => RoomObjectType(
   0.46,
   _bollardStone,
 );
-RoomObjectType _coneType() =>
-    RoomObjectType('sfCone', 'Traffic cone', 'Street', 1, 1, 0.72, _cone);
+RoomObjectType _coneType() => RoomObjectType(
+  'sfCone',
+  'Traffic cone',
+  'Street',
+  1,
+  1,
+  0.72,
+  _cone,
+  // (Knocked flying by a car: the Track kit's props carry it too.)
+  tags: const RoomTags(breaks: BreakTag('knocks', speed: 1)),
+);
 RoomObjectType _meterType() =>
     RoomObjectType('sfMeter', 'Parking meter', 'Street', 1, 1, 1.44, _meter);
 RoomObjectType _trafficLightType() => RoomObjectType(

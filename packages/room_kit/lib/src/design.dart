@@ -18,6 +18,7 @@ import 'room_sky.dart';
 import 'buildings.dart';
 import 'landforms.dart';
 import 'streets.dart';
+import 'tracks.dart';
 import 'terrain.dart';
 
 export 'ground.dart';
@@ -29,6 +30,7 @@ export 'room_sky.dart';
 export 'buildings.dart';
 export 'landforms.dart';
 export 'streets.dart';
+export 'tracks.dart';
 export 'terrain.dart';
 
 /// The four walls. [inward] is the way the wall's inside faces.
@@ -738,6 +740,7 @@ class RoomDesign {
     this.areas = const [],
     this.paths = const [],
     this.streets = const [],
+    this.tracks = const [],
     this.landforms = const [],
     this.buildings = const [],
     this.terrain,
@@ -828,6 +831,10 @@ class RoomDesign {
 
   /// Streets (outdoors): roads with kerbs and pavements (streets.dart).
   final List<RoomStreet> streets;
+
+  /// Race tracks (outdoors): pieces snapped end to end, with their
+  /// barriers, kerbs, gantry and what a racing game needs (tracks.dart).
+  final List<RoomTrack> tracks;
 
   /// Levels and ramps (outdoors, on a terrain): hard-edged ground
   /// (landforms.dart).
@@ -1012,6 +1019,7 @@ class RoomDesign {
       for (final a in areas) a.id,
       for (final p in paths) p.id,
       for (final s in streets) s.id,
+      for (final t in tracks) t.id,
       for (final f in landforms) f.id,
       for (final b in buildings) b.id,
       for (final w in waters) w.id,
@@ -1040,6 +1048,7 @@ class RoomDesign {
     List<GroundArea>? areas,
     List<RoomPath>? paths,
     List<RoomStreet>? streets,
+    List<RoomTrack>? tracks,
     List<RoomLandform>? landforms,
     List<AreaBuilding>? buildings,
     RoomTerrain? Function()? terrain,
@@ -1069,6 +1078,7 @@ class RoomDesign {
     areas: areas ?? this.areas,
     paths: paths ?? this.paths,
     streets: streets ?? this.streets,
+    tracks: tracks ?? this.tracks,
     landforms: landforms ?? this.landforms,
     buildings: buildings ?? this.buildings,
     terrain: terrain == null ? this.terrain : terrain(),
@@ -1127,6 +1137,8 @@ class RoomDesign {
     if (paths.isNotEmpty) 'paths': [for (final p in paths) p.toJson()],
     if (outdoor && streets.isNotEmpty)
       'streets': [for (final s in streets) s.toJson()],
+    if (outdoor && tracks.isNotEmpty)
+      'tracks': [for (final t in tracks) t.toJson()],
     if (terrain != null) 'terrain': terrain!.toJson(),
     if (outdoor && terrain != null && landforms.isNotEmpty)
       'landforms': [for (final f in landforms) f.toJson()],
@@ -1203,6 +1215,10 @@ class RoomDesign {
         if (outdoor && j['streets'] is List)
           for (final s in j['streets'] as List) ?RoomStreet.fromJson(s),
       ],
+      tracks: [
+        if (outdoor && j['tracks'] is List)
+          for (final t in j['tracks'] as List) ?RoomTrack.fromJson(t),
+      ],
       terrain: outdoor ? RoomTerrain.fromJson(j['terrain']) : null,
       landforms: [
         if (outdoor && j['landforms'] is List)
@@ -1252,6 +1268,7 @@ class RoomDesign {
       _listEq(other.areas, areas) &&
       _listEq(other.paths, paths) &&
       _listEq(other.streets, streets) &&
+      _listEq(other.tracks, tracks) &&
       _listEq(other.landforms, landforms) &&
       _listEq(other.buildings, buildings) &&
       other.terrain == terrain &&
@@ -1286,6 +1303,7 @@ class RoomDesign {
       Object.hashAll(streets),
       Object.hashAll(landforms),
       Object.hashAll(buildings),
+      Object.hashAll(tracks),
     ),
     terrain,
     Object.hash(

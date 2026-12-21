@@ -72,6 +72,7 @@ List<RoomPart> _ground(
     _landformParts(d, finishes, parts);
     _pathParts(d, finishes, parts);
     _streetParts(d, finishes, parts);
+    _trackParts(d, finishes, parts);
     _buildingParts(d, finishes, parts);
     for (final e in finishes.entries) {
       if (e.key == 'floor') continue;
@@ -248,6 +249,7 @@ List<RoomPart> _ground(
 
   _pathParts(d, finishes, parts);
   _streetParts(d, finishes, parts);
+  _trackParts(d, finishes, parts);
   _buildingParts(d, finishes, parts);
 
   for (final e in finishes.entries) {

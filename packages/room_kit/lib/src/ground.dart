@@ -231,14 +231,13 @@ String groundFinishAt(RoomDesign d, int x, int z) =>
 /// patch's plane, or 0.
 double groundAtGrid(RoomDesign d, double gx, double gz) {
   final land = landAtGrid(d, gx, gz);
-  if (d.streets.isEmpty) return land;
+  if (d.streets.isEmpty && d.tracks.isEmpty) return land;
+  final x = gx * RoomDesign.cell - d.widthM / 2;
+  final z = gz * RoomDesign.cell - d.depthM / 2;
   // (On a pavement: its kerb higher.)
-  return land +
-      streetRaise(
-        d,
-        gx * RoomDesign.cell - d.widthM / 2,
-        gz * RoomDesign.cell - d.depthM / 2,
-      );
+  final h = d.streets.isEmpty ? land : land + streetRaise(d, x, z);
+  // (On a race track: its surface, up its ramps and banks.)
+  return d.tracks.isEmpty ? h : h + trackRaise(d, x, z, h);
 }
 
 /// The land's height at grid point ([gx], [gz]) of [d] (as

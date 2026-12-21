@@ -2361,6 +2361,48 @@ levels and ramps) with their fronts to the pavement. Each one:
 
 | Key | Value |
 |-----|-------|
+### Race tracks (version 5)
+
+An outdoor room can have `tracks` (at most 4; master list step 10j, the
+Track kit): race tracks laid as pieces end to end from a start line. Each:
+
+| Key | Value |
+|-----|-------|
+| `id` | its name |
+| `x`, `z` | the cell its start line's middle is on |
+| `heading` | the way it sets off, degrees about +Y (0 along +Z, 90 along +X), steps of 15 |
+| `width` | its width at the start, metres (4-20; default 9); pieces may change it |
+| `surface` | its ground finish, any the area can have; default `phAsphalt` (the town streets' road), `phAsphaltGrey` is the plain streets' road |
+| `kerbs` | kerbs on its curves: `redWhite` (default), `blueWhite`, `none` |
+| `lines` | white edge lines (on straights; curves have kerbs) |
+| `left`, `right` | the barrier along each side: `guardrail` (default), `concrete`, `tyres`, `fence`, `posts` (marker posts every 10 m, not solid), `none` |
+| `chevrons` | chevron boards on the outside of its curves |
+| `gantry` | a start/finish gantry over the start line (5 m clear under its beam) |
+| `banner` | the gantry banner's art (our own patterns, no words): `stripes`, `chequer`, `sunburst`, `zigzag` |
+| `closed` | `true`: a loop raced in laps; `false`: a stage from a start to a finish |
+| `laps` | laps of a loop (1-99) |
+| `grid` | start grid slots (0-16) |
+| `pieces` | up to 48, each below |
+
+A piece:
+
+| Key | Value |
+|-----|-------|
+| `kind` | `straight`, `curve` or `jump` |
+| `length` | metres along it (a straight 4-60; a jump 12-30) |
+| `radius`, `angle` | a curve's radius (6-60 m) and turn (degrees, + right, − left, up to 180) |
+| `bank` | a curve's banking (0-30°, its outside up); eased in and out over its ends (level where it meets a straight or a jump; half way where it meets another curve), and eased down where the curve is too short for that much at its width (the Creator says so; the .glb has `bankLaid`) |
+| `rise` | metres it climbs (− down) over its length, steepest at its middle (at most 12°) |
+| `height` | a jump's kicker height (0.4-2 m; a short jump's is lower: its kicker never bends up more sharply than a car clears). A jump is a kicker (the first 35 %), a gap (to 60 %) and a landing |
+| `width` | its width at its end (tapering along it; absent: as before) |
+| `boost` | a boost pad at its middle |
+| `left`, `right` | a barrier of its own on that side (absent: the track's) |
+
+The track lies 3 cm over the land; the land under it (and up to its
+banks) is graded level at its base (smoothed along it), so it never
+pokes through. Ramps, banks and kickers lift it; a raised part stands on
+skirts down to the land. Things placed on it stand on its surface.
+
 | `id` | its name (unique in the area) |
 | `x`, `z` | its footprint's back left cell |
 | `width`, `depth` | cells along its front and front to back (6-80; a cell is 0.5 m) |
@@ -2581,7 +2623,7 @@ crumbled rooms: saved, closed, clear to walk, in the export).
 | Floor | y = 0, the room centred on x = z = 0 |
 | Walls | whole, one node a run (`wall_back` ... when a side has one run, as in a rectangle; `wall_<side>_<line>_<from>` when it has more), `extras`: `wall` (its side), `inward` (a game cuts away the walls whose `inward` faces away from its camera), `line`, `cells` (from, to along it), `from`, `to` (its inside face's ends, [x, z] metres), `height`, `fence: true` outdoors; each with its cut-away stub (`stub_...`, `stub: true`) |
 | Decks | `deck_<id>` (its `_top` in the floor material, `_slab` (a solid ledge: `_rock`, its sides down to the floor and its lip in the `walls` material, or `ledge:<finish>` when it has a `finish` of its own: that picture is in the file under the same name), `_build`: columns, parapet, stairs and ramps), `extras`: `deck`, `level` (1), `cells` (x, z, width, depth), `height`, `top` (two corners [x, y, z]), `slab`, `solid` (a solid ledge only), `parapet` (its height: a solid ledge's `lip`), `columns` (cells), `stairs` (each `id`, `kind`, `side`, `cells` (floor cells it covers), `width`, `length`, `height`, `steps`, `stepRise`, `stepRun` (stairs) or `slope` (ramp), `down` (the way down, [x, y, z]), `bottom` and `top` (where its middle meets the floor and the deck: walk between them)) |
-| Objects | one node each (`obj_<id>`) placed and turned, `extras`: `object` (type), `id`, `label`, `cell`, `footprint`, `turn`, `standsOn`, `tags`, `logic` (each tag in full, object space: a light's `glow` point, `colour`, `range`; a seat's `spots` with `at` and `facing`; a surface's `top`; a container's moving `part`; a trigger's `kind` and `when: use`; a readable's `kind`), `state` (its value), `states` (the values it can take), `flags`, `links` (each `{target, action, node}`: `node` is the target's node name, `obj_<id>` or `door_<id>`), `contents` (on everything that holds things, `[]` when empty), `text` |
+| Objects | one node each (`obj_<id>`) placed and turned, `extras`: `object` (type), `id`, `label`, `cell`, `footprint`, `turn`, `standsOn`, `tags`, `logic` (each tag in full, object space: a light's `glow` point, `colour`, `range`; a seat's `spots` with `at` and `facing`; a surface's `top`; a container's moving `part`; a trigger's `kind` and `when: use`; a readable's `kind`; what breaks: `breaks` `{kind, speed, blast}`, see Track kit), `state` (its value), `states` (the values it can take), `flags`, `links` (each `{target, action, node}`: `node` is the target's node name, `obj_<id>` or `door_<id>`), `contents` (on everything that holds things, `[]` when empty), `text` |
 | Items | an Item Creator item in the room: `obj_<id>` as above, `extras`: `object: 'item'`, `id`, `label` (the item's name), `family`, `cell`, `footprint`, `turn`, `standsOn`, `tags` (`[]`), `item` (its whole design: the Item Creator loads it back), `game` (what a game needs of it, as in the item's own `.item.json`: a chest's `lid` node, pivot, axis and angles, its `lock`, `loot` spot and room, `points`...; points in the item's own space) and `itemOrigin` ([x, y, z]: where the item's own origin sits in this node, so `game` points + `itemOrigin` = node space); its pieces (a chest's lid turned as its state shows) are child nodes named as in the item's own .glb, standing on the object's feet, the middle of their box over the node, facing +Z before its `turn`; materials `item.<how>:<id>` (`how`: `solid`, `body`, `liquid`, `smoke`, `gem`; see-through ones blended as in the item's .glb) on one picture `item:<id>` (256 px × the look's scale, its light already in `COLOR_0`) |
 | Moving parts | child nodes on their pivots (`<id>_lid`, `_doors`, `_drawer`), `extras`: `moves`, and `openAngle` + `axis` or `slide`; a ride's parts nest in the part they ride on (see Rides) |
 | Doors | `door_<id>` on its hinge, `extras`: `opening`, `tags: ['door']`, `state` (`closed`, `open`, `locked`; a shutter `half` too), `states`, `flags` (`{open}`; a shutter `{lift}`), `door: {width, height, swing, hinge, openAngle, axis}` |
@@ -2593,13 +2635,16 @@ File extras: `room`, `kind` (`room`), `look`, `units`, `up`, `forward`, `width`,
 `plan` (the rows, as in the JSON, always), `outline` (the floor's edge as
 closed loops of [x, z] metres, going round as the walls do: a game's
 walkable area and navmesh border), `wallRuns` (each `name`, `wall`,
+| Tracks | `track_<id>` (a group) holding `track_<id>_surface_<material>` (flat, layer -1) and `track_<id>_surface_raised_<material>` (ramps, banks, jumps: layer 0), `track_<id>_paint...` (kerbs, edge lines), `track_<id>_lines` (start/finish line and grid boxes, layer -1), `track_<id>_boost_<piece>` (the pads, unlit `glow`), `track_<id>_barriers_<material>` and `track_<id>_gantry`; each `extras`: `track`, `trackPart`. The game data is in the file extras `tracks` (see Track kit) |
+| Layers | a node drawn under the rest has `extras.layer` (-2 the terrain, -1 what lies flat on it: floor, streets, flat track): a reader that draws without a depth buffer (or with ground nudged back, as engine3d's loader does from it) keeps the ground's order as the Creator does |
 `line`, `from`, `to`), `outdoor` (and `fence`, `sky` outdoors, `skyFade` when it has one, as in the design; `terrain` when it has one: see Outdoor terrain; `battle` when it has one: see Battle set-up; `marks` when it has any: see Marked spots), `levels`
 (`[{level: 0, height: 0}, {level: 1, decks: n}]`), `decks` (as on the
 deck nodes), `triangles`, `vertices`, `textureSize` (the biggest
 picture's side), `textureSizes` (each picture's `[w, h]` by its name),
 `textureFilter`,
 `vertexColors`, `skidMarks` (which skid marks go on each ground, and
-their pictures beside the file: see Skid marks), and `design` (the whole
+their pictures beside the file: see Skid marks), `tracks` and
+`breakables` (see Track kit), and `design` (the whole
 room JSON: it can be rebuilt from the .glb).
 `packages/room_kit/test/room_kit_test.dart`, `logic_test.dart` and
 `bigspace_test.dart` check it.
@@ -2706,6 +2751,59 @@ checked by `packages/room_kit/test/room_states_test.dart`):
 
 - **Looks.** An object with a swap (`flags.alt`) or more looks
   (`flags.look` 1, 2...) carries every look. Look `n` is 0 the original,
+### Track kit
+
+What a racing or demolition game needs of a room's race tracks (see Race
+tracks for the design), in the .glb's file extras (`packages/room_kit/lib/src/tracks.dart`
+`trackGameData`, `glb_export.dart`; checked by
+`packages/room_kit/test/tracks_test.dart`, which exports the sample
+circuit and reads every item back, and
+`apps/character_creator/test/room_track_test.dart`, which rolls every
+Car Creator body over every piece). Points are `[x, y, z]` metres in room
+space (+Y up, the room's front +Z), on the track's surface; `s` is metres
+along its middle line from the start line; `forward` is a level unit
+`[x, 0, z]`; `yaw` is degrees about +Y (0 = +Z, 90 = +X, as a car's
+.glb faces +Z).
+
+**`extras.tracks`**: one entry a track:
+
+| Key | Value |
+|-----|-------|
+| `id`, `node` | the track's id and its group node (`track_<id>`) |
+| `closed`, `joined` | a loop; whether its ends really meet (within 1 m and 3°) |
+| `laps` | laps of a race (1 on a stage) |
+| `length` | metres round (a loop) or start to end |
+| `ends` | `{gap, turn}`: how far apart its ends are (metres, degrees) |
+| `surface`, `skidSet` | its ground and the skid marks set that ground takes (see Skid marks; slush under snow) |
+| `width` | its width at the start |
+| `start` | the start line: `s`, `centre`, `left`, `right` (its ends at the track's edges), `forward`, `width`, and `gantry` (when it has one: `node`, `clearance` (5 m under the beam), `legs` (each leg's foot middle), `legSize` `[x, y, z]` (a box: the legs' collision), `banner`) |
+| `finish` | the finish line, as `start` (on a loop the same line) |
+| `grid` | the start grid: `[{slot, s, position, forward, yaw}]`, two abreast in rows 6 m apart, staggered, behind the start line (slot 0 at the front) |
+| `checkpoints` | in race order: `[{index, s, centre, left, right, forward, width}]`, a line across the track (`left` to `right`) at each piece's start, no more than 40 m apart and never over a jump's gap; index 0 is the start line. A car has passed one when it crosses it going `forward`; a lap is every checkpoint in order then the finish |
+| `centreLine` | `{spacing: 2, points}`: the middle line every 2 m |
+| `racingLine` | `{spacing, points, offsets}`: a driving line every `spacing` m (the line that bends least, wide into a corner, clipping its inside and wide out, staying 1.2 m inside the edges); `offsets` is metres right of the middle line at each point. For AI drivers |
+| `respawns` | `[{index, s, position, forward, yaw}]`: every 12 m on the middle line, never on a jump: where a car that left the track or fell goes back (the last one it passed) |
+| `boostZones` | `[{piece, node, from, to, left, right, forward}]`: each pad's stretch (`from`-`to` in `s`) and its two edges as points along it (`left`, `right`): a car between them is boosted `forward`. `node` is the pad's mesh |
+| `rampZones` | each ramp (`kind: ramp`: `rise`, `steepest` degrees) and jump (`kind: jump`: `height`, `lip` (the kicker's top), `launchAngle` (degrees), `gap` `[from, to]` in `s` (no surface between), `landing` (where the landing starts)), with `piece`, `from`, `to`, `left`, `right` (its edges), `forward` |
+| `barriers` | the collision lines: `[{side, style, solid, height, thickness, from, to, points}]`, one a run of one style on one side; `points` along its foot, the barrier's middle (`solid: false`: marker posts, drive-through) |
+| `pieces` | each piece as in the design with `index`, `from`, `to` (`s`) and `bankLaid` (its banking as laid, degrees, + the left edge up) |
+
+**`extras.breakables`**: `[{node, object, kind, speed, blast?}]` for each
+object in the room that breaks: `kind` is `knocks` (knocked over or sent
+flying whole: a cone, a tyre wall, a marker post), `smashes` (breaks into
+pieces: a crate, a chevron board) or `explodes` (an explosive barrel:
+`blast` is the radius in metres); `speed` is the impact speed (m/s) that
+does it. The same is on the object's node as `extras.logic.breaks`. How it
+breaks (pieces, fire) is the game's.
+
+**Track props** (Room Creator objects, group Track; each with 4
+colourways): `tkTyreWall` (a stack of tyres, knocks), `tkJersey` (a
+concrete wall section, does not break), `tkChevronR` / `tkChevronL`
+(chevron boards, smash), `tkMarkerPost` (knocks), `tkBarrel` (an explosive
+barrel, explodes), `tkCrate` (smashes); the street cone `sfCone` knocks.
+The sample "Track kit circuit" (`trackSample`) is a 258 m loop with every
+piece kind and an arena corner of barrels, crates and tyre walls.
+
   1 the swap, 2... the more looks. Parts the same in every look sit where
   they always did; the parts a look adds or paints its own way (a topping,
   a hot dog's bun, a TV's snow) are under a node `<id>_look_<n>` (in the

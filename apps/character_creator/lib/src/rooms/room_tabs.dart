@@ -426,6 +426,7 @@ List<PageRow> _roomRows(RoomCtx ctx) {
     ),
     if (d.outdoor) ..._groundRows(ctx),
     if (d.outdoor) ..._streetRows(ctx),
+    if (d.outdoor) ..._trackRows(ctx),
     ..._deckRows(ctx),
     if (ctx.onInside case final on?)
       SwitchRow(
@@ -810,6 +811,403 @@ List<PageRow> _groundRows(RoomCtx ctx) {
 
 /// The streets (outdoors): add one; each one's style, lines, sizes and
 /// points, removing.
+/// Race tracks (room_kit tracks.dart): a start, its look, and its pieces
+/// end to end (straights, curves, banks, ramps, jumps, width changes,
+/// boost pads, barriers), added, changed and removed.
+List<PageRow> _trackRows(RoomCtx ctx) {
+  final d = ctx.d;
+  final c = ctx.controller;
+  void change(RoomDesign next) =>
+      c.setKeeping(next, 'Something standing there would no longer fit');
+  void setTrack(RoomTrack n) => change(
+    d.copyWith(
+      tracks: [for (final x in d.tracks) x.id == n.id ? n.fittedTo(d) : x],
+    ),
+  );
+  String deg(double v) => '${v.round()}°';
+  final rows = <PageRow>[
+    HeadingRow('Race tracks'),
+    if (d.tracks.length < maxTracks)
+      ActionRow(
+        'Add a track',
+        id: 'addTrack',
+        icon: Icons.flag_outlined,
+        run: (_) {
+          // (A small oval in the middle of the area, as big as fits.)
+          final r = math.min(16.0, math.max(6.0, d.widthM / 2 - 12));
+          final side = math.max(4.0, math.min(40.0, d.depthM - 2 * r - 16));
+          change(
+            d.copyWith(
+              tracks: [
+                ...d.tracks,
+                RoomTrack(
+                  id: d.freeId('track'),
+                  x: (d.width ~/ 2 - (r / RoomDesign.cell).round()).clamp(
+                    0,
+                    d.width - 1,
+                  ),
+                  z: (d.depth ~/ 2 - (side / 2 / RoomDesign.cell).round())
+                      .clamp(0, d.depth - 1),
+                  pieces: [
+                    TrackPiece(length: side),
+                    TrackPiece(
+                      kind: TrackPieceKind.curve,
+                      radius: r,
+                      angle: -180,
+                    ),
+                    TrackPiece(length: side),
+                    TrackPiece(
+                      kind: TrackPieceKind.curve,
+                      radius: r,
+                      angle: -180,
+                    ),
+                  ],
+                ).fittedTo(d),
+              ],
+            ),
+          );
+        },
+      ),
+    NoteRow(
+      d.tracks.isEmpty
+          ? 'A race track is made of pieces laid end to end from its start '
+                'line: straights, curves, banked curves, ramps, jumps and '
+                'boost pads, with barriers along its sides. A game gets its '
+                'checkpoints, racing line, grid, respawn points and barriers '
+                'in the export.'
+          : 'Each piece starts where the last one ends. A loop closes when '
+                'its last piece comes back to the start line.',
+    ),
+  ];
+  for (final (i, t) in d.tracks.indexed) {
+    void setPiece(int k, TrackPiece p) => setTrack(
+      t.copyWith(
+        pieces: [for (final (j, q) in t.pieces.indexed) j == k ? p.fitted : q],
+      ),
+    );
+    final problem = trackProblem(d, t);
+    rows.addAll([
+      HeadingRow(
+        'Track ${i + 1} · ${t.pieces.length} pieces'
+        '${t.closed ? ' · ${t.laps} laps' : ' · a stage'}',
+      ),
+      if (problem != null) NoteRow(problem),
+      _groundChoice('Surface', t.surface, 'trackSurface:${t.id}', (g) {
+        setTrack(t.copyWith(surface: g));
+      }),
+      ChoiceRow('Road look', [
+        for (final style in StreetStyle.values)
+          Choice(
+            '${style.label} streets\' road',
+            selected: t.surface == streetFinishes(style).$1,
+            pick: () => setTrack(t.copyWith(surface: streetFinishes(style).$1)),
+          ),
+      ], id: 'trackRoad:${t.id}'),
+      NumberRow(
+        'Width',
+        id: 'trackW:${t.id}',
+        value: t.width,
+        min: RoomTrack.minWidth,
+        max: RoomTrack.maxWidth,
+        steps: ((RoomTrack.maxWidth - RoomTrack.minWidth) * 2).round(),
+        format: _metres,
+        onChanged: (v) => setTrack(t.copyWith(width: v)),
+      ),
+      ChoiceRow('Kerbs on the curves', [
+        for (final v in TrackKerbs.values)
+          Choice(
+            v.label,
+            selected: t.kerbs == v,
+            swatch: v == TrackKerbs.none ? null : v.colour,
+            pick: () => setTrack(t.copyWith(kerbs: v)),
+          ),
+      ], id: 'trackKerbs:${t.id}'),
+      for (final right in const [false, true])
+        ChoiceRow(right ? 'Right side' : 'Left side', [
+          for (final v in TrackSide.values)
+            Choice(
+              v.label,
+              selected: (right ? t.right : t.left) == v,
+              pick: () =>
+                  setTrack(right ? t.copyWith(right: v) : t.copyWith(left: v)),
+            ),
+        ], id: 'trackSide:${t.id}:${right ? 'r' : 'l'}'),
+      SwitchRow(
+        'Edge lines',
+        id: 'trackLines:${t.id}',
+        value: t.lines,
+        onChanged: (v) => setTrack(t.copyWith(lines: v)),
+      ),
+      SwitchRow(
+        'Chevron boards on the curves',
+        id: 'trackChevrons:${t.id}',
+        value: t.chevrons,
+        onChanged: (v) => setTrack(t.copyWith(chevrons: v)),
+      ),
+      SwitchRow(
+        'Start/finish gantry',
+        id: 'trackGantry:${t.id}',
+        value: t.gantry,
+        onChanged: (v) => setTrack(t.copyWith(gantry: v)),
+      ),
+      if (t.gantry)
+        ChoiceRow('Banner', [
+          for (final v in TrackBanner.values)
+            Choice(
+              v.label,
+              selected: t.banner == v,
+              pick: () => setTrack(t.copyWith(banner: v)),
+            ),
+        ], id: 'trackBanner:${t.id}'),
+      SwitchRow(
+        'A loop (laps)',
+        id: 'trackClosed:${t.id}',
+        value: t.closed,
+        onChanged: (v) => setTrack(t.copyWith(closed: v)),
+      ),
+      if (t.closed)
+        NumberRow(
+          'Laps',
+          id: 'trackLaps:${t.id}',
+          value: t.laps.toDouble(),
+          min: 1,
+          max: 20,
+          steps: 19,
+          format: (v) => '${v.round()}',
+          onChanged: (v) => setTrack(t.copyWith(laps: v.round())),
+        ),
+      NumberRow(
+        'Start grid',
+        id: 'trackGrid:${t.id}',
+        value: t.grid.toDouble(),
+        min: 0,
+        max: RoomTrack.maxGrid.toDouble(),
+        steps: RoomTrack.maxGrid,
+        format: (v) => v == 0 ? 'none' : '${v.round()} cars',
+        onChanged: (v) => setTrack(t.copyWith(grid: v.round())),
+      ),
+      NumberRow(
+        'Start across',
+        id: 'trackX:${t.id}',
+        value: t.x.toDouble(),
+        min: 0,
+        max: (d.width - 1).toDouble(),
+        steps: d.width - 1,
+        format: (v) => _metres(v * RoomDesign.cell),
+        onChanged: (v) => setTrack(t.copyWith(x: v.round())),
+      ),
+      NumberRow(
+        'Start back to front',
+        id: 'trackZ:${t.id}',
+        value: t.z.toDouble(),
+        min: 0,
+        max: (d.depth - 1).toDouble(),
+        steps: d.depth - 1,
+        format: (v) => _metres(v * RoomDesign.cell),
+        onChanged: (v) => setTrack(t.copyWith(z: v.round())),
+      ),
+      NumberRow(
+        'Start heading',
+        id: 'trackHeading:${t.id}',
+        value: t.heading.toDouble(),
+        min: 0,
+        max: 345,
+        steps: 23,
+        format: deg,
+        onChanged: (v) => setTrack(t.copyWith(heading: v.round())),
+      ),
+    ]);
+    for (final (k, p) in t.pieces.indexed) {
+      final curve = p.kind == TrackPieceKind.curve;
+      final jump = p.kind == TrackPieceKind.jump;
+      rows.addAll([
+        HeadingRow(
+          'Piece ${k + 1} · ${p.kind.label}'
+          '${curve ? ' ${p.angle > 0 ? 'right' : 'left'} ${deg(p.angle.abs())}' : ''}'
+          ' · ${_metres(p.lengthM)}',
+        ),
+        ChoiceRow('Kind', [
+          for (final v in TrackPieceKind.values)
+            Choice(
+              v.label,
+              selected: p.kind == v,
+              pick: () => setPiece(
+                k,
+                p.copyWith(
+                  kind: v,
+                  angle: v == TrackPieceKind.curve && p.angle == 0 ? 90 : null,
+                  length: v == TrackPieceKind.jump ? 18 : null,
+                ),
+              ),
+            ),
+        ], id: 'trackKind:${t.id}:$k'),
+        if (curve) ...[
+          NumberRow(
+            'Turn (left − / right +)',
+            id: 'trackAngle:${t.id}:$k',
+            value: p.angle,
+            min: -TrackPiece.maxAngle,
+            max: TrackPiece.maxAngle,
+            steps: 24,
+            format: deg,
+            onChanged: (v) => setPiece(k, p.copyWith(angle: v)),
+          ),
+          NumberRow(
+            'Radius',
+            id: 'trackRadius:${t.id}:$k',
+            value: p.radius,
+            min: TrackPiece.minRadius,
+            max: TrackPiece.maxRadius,
+            steps: 27,
+            format: _metres,
+            onChanged: (v) => setPiece(k, p.copyWith(radius: v)),
+          ),
+          NumberRow(
+            'Banking',
+            id: 'trackBank:${t.id}:$k',
+            value: p.bank,
+            min: 0,
+            max: TrackPiece.maxBank,
+            steps: 15,
+            format: (v) => v == 0 ? 'flat' : deg(v),
+            onChanged: (v) => setPiece(k, p.copyWith(bank: v)),
+          ),
+        ] else
+          NumberRow(
+            'Length',
+            id: 'trackLen:${t.id}:$k',
+            value: p.length,
+            min: jump ? TrackPiece.minJump : TrackPiece.minLength,
+            max: jump ? TrackPiece.maxJump : TrackPiece.maxLength,
+            steps: jump ? 18 : 56,
+            format: _metres,
+            onChanged: (v) => setPiece(k, p.copyWith(length: v)),
+          ),
+        if (jump)
+          NumberRow(
+            'Kicker height',
+            id: 'trackJumpH:${t.id}:$k',
+            value: p.height,
+            min: TrackPiece.minHeight,
+            max: TrackPiece.maxHeight,
+            steps: 16,
+            format: _metres,
+            onChanged: (v) => setPiece(k, p.copyWith(height: v)),
+          )
+        else
+          NumberRow(
+            'Rise (down − / up +)',
+            id: 'trackRise:${t.id}:$k',
+            value: p.rise,
+            min: -TrackPiece.maxRiseFor(p.lengthM),
+            max: TrackPiece.maxRiseFor(p.lengthM),
+            steps: 20,
+            format: (v) => v.abs() < 0.01
+                ? 'level'
+                : '${v > 0 ? '+' : '−'}${_metres(v.abs())}',
+            onChanged: (v) => setPiece(k, p.copyWith(rise: v)),
+          ),
+        NumberRow(
+          'Width at its end',
+          id: 'trackPieceW:${t.id}:$k',
+          value: p.width ?? 0,
+          min: 0,
+          max: RoomTrack.maxWidth,
+          steps: (RoomTrack.maxWidth * 2).round(),
+          format: (v) => v < RoomTrack.minWidth ? 'as before' : _metres(v),
+          onChanged: (v) => setPiece(
+            k,
+            p.copyWith(width: () => v < RoomTrack.minWidth ? null : v),
+          ),
+        ),
+        if (!jump)
+          SwitchRow(
+            'Boost pad',
+            id: 'trackBoost:${t.id}:$k',
+            value: p.boost,
+            onChanged: (v) => setPiece(k, p.copyWith(boost: v)),
+          ),
+        for (final right in const [false, true])
+          ChoiceRow(right ? 'Its right side' : 'Its left side', [
+            Choice(
+              'As the track',
+              selected: (right ? p.right : p.left) == null,
+              pick: () => setPiece(
+                k,
+                right
+                    ? p.copyWith(right: () => null)
+                    : p.copyWith(left: () => null),
+              ),
+            ),
+            for (final v in TrackSide.values)
+              Choice(
+                v.label,
+                selected: (right ? p.right : p.left) == v,
+                pick: () => setPiece(
+                  k,
+                  right
+                      ? p.copyWith(right: () => v)
+                      : p.copyWith(left: () => v),
+                ),
+              ),
+          ], id: 'trackPieceSide:${t.id}:$k:${right ? 'r' : 'l'}'),
+        ActionRow(
+          'Remove this piece',
+          id: 'removeTrackPiece:${t.id}:$k',
+          icon: Icons.remove_circle_outline,
+          run: (_) => setTrack(
+            t.copyWith(
+              pieces: [
+                for (final (j, q) in t.pieces.indexed)
+                  if (j != k) q,
+              ],
+            ),
+          ),
+        ),
+      ]);
+    }
+    if (t.pieces.length < RoomTrack.maxPieces) {
+      for (final (label, piece) in const [
+        ('Add a straight', TrackPiece()),
+        (
+          'Add a curve right',
+          TrackPiece(kind: TrackPieceKind.curve, angle: 90),
+        ),
+        (
+          'Add a curve left',
+          TrackPiece(kind: TrackPieceKind.curve, angle: -90),
+        ),
+        ('Add a jump', TrackPiece(kind: TrackPieceKind.jump)),
+      ]) {
+        rows.add(
+          ActionRow(
+            label,
+            id: 'addTrackPiece:${t.id}:${piece.kind.name}${piece.angle}',
+            icon: Icons.add,
+            run: (_) => setTrack(t.copyWith(pieces: [...t.pieces, piece])),
+          ),
+        );
+      }
+    }
+    rows.add(
+      ActionRow(
+        'Remove track',
+        id: 'removeTrack:${t.id}',
+        icon: Icons.delete_outline,
+        run: (_) => change(
+          d.copyWith(
+            tracks: [
+              for (final x in d.tracks)
+                if (x.id != t.id) x,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+  return rows;
+}
+
 List<PageRow> _streetRows(RoomCtx ctx) {
   final d = ctx.d;
   final c = ctx.controller;

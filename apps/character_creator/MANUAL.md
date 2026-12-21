@@ -1061,6 +1061,46 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.
   solid ledge also has **Ledge sides** (its face in a finish of its own,
   or **Like the walls**: a sewer walkway's stone face along brick walls)
   and **Lip** (how high its edge stands: the full 1 m parapet, a low kerb,
+- **Race tracks** (outdoors, up to 4; the Track kit): **Add a track** lays
+  a small oval in the middle of the area. A track is pieces laid end to
+  end from its start line; each piece starts where the last one ends.
+  - **Surface**: any ground (the town streets' road by default; **Road
+    look** picks the town or plain streets' road in one go), so a track
+    can be asphalt, dirt, sand, grass, gravel or snow. Under snow an
+    asphalt track goes to slush.
+  - **Width** (4 m to 20 m), **Kerbs on the curves** (red and white,
+    blue and white or none), **Left side** / **Right side** barriers
+    (guardrail, concrete wall, tyre wall, wooden fence, marker posts or
+    none), **Edge lines**, **Chevron boards on the curves**.
+  - **Start/finish gantry** over the start line (5 m clear, taller than
+    every car) with a **Banner**: Racing stripes, Chequered, Sunburst or
+    Zigzag (our own patterns, no words).
+  - **A loop (laps)** with **Laps**, or a stage from a start to a finish;
+    **Start grid** (none to 16 cars, two abreast); **Start across**,
+    **Start back to front** and **Start heading** move and turn it.
+  - Each piece: **Kind** (straight, curve or jump), a curve's **Turn**
+    (left − or right +, up to 180°), **Radius** (6-60 m) and **Banking**
+    (up to 30°, its outside up; a curve too short for that much at its
+    width banks less, and a note says so), a straight's **Length**, a
+    **Rise** (up or down, at most 12° at its steepest), a jump's **Kicker
+    height** (a short jump's kicker is lower, so no car scrapes its
+    nose), **Width at its end** (it tapers along the piece), **Boost
+    pad**, and its own barrier on either side. **Add a straight / curve
+    right / curve left / jump** puts a piece on the end; **Remove this
+    piece** takes one out.
+  - A note says when a loop's ends do not meet (how far apart and how
+    much turned) or the track runs past the area's edge.
+  - The land under a track is levelled for it; ramps, banks and jumps
+    stand on banks of their own. Things placed on a track stand on it.
+  - In the export a game gets the checkpoints in order, the racing line,
+    the start/finish line and grid, respawn points, boost and ramp zones,
+    the barriers' collision lines and the gantry (EXPORTS.md "Track kit").
+  - **Track** objects (Objects page): tyre wall, concrete wall, chevron
+    boards (left and right), marker post, explosive barrel and crate.
+    The export says what breaks: knocked over (cones, tyre walls, posts),
+    smashed (crates, chevron boards) or exploding (barrels), at what
+    speed. The sample **Track kit circuit** has every piece kind and an
+    arena corner of barrels, crates and tyre walls.
   or none).
 - **Rough rock walls (a cave)** (Surfaces, any indoor room): the walls
   bulge into the room in low-poly rock facets, leaning in towards the top,

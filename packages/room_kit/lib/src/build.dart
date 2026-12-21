@@ -46,6 +46,7 @@ part 'openings.dart';
 part 'rough_build.dart';
 part 'snow_build.dart';
 part 'street_build.dart';
+part 'track_build.dart';
 part 'terrain_build.dart';
 
 /// The engine's sort groups a room draws in ([Node.sortGroup]): where
@@ -334,7 +335,8 @@ RoomModel buildRoomModel(
   final groundTextures = <String, (RoomFinish, Uint32List)>{};
   // (Outdoors, streets and buildings stand on the ground too.)
   final onGround =
-      d.outdoor && (d.streets.isNotEmpty || d.buildings.isNotEmpty);
+      d.outdoor &&
+      (d.streets.isNotEmpty || d.buildings.isNotEmpty || d.tracks.isNotEmpty);
   if (d.areas.isEmpty && d.paths.isEmpty && d.terrain == null && !onGround) {
     final fb = MeshBuilder();
     for (final (x0, z0, x1, z1) in rects) {

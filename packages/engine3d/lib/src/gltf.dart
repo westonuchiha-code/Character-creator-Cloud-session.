@@ -390,6 +390,9 @@ class _Gltf {
     // (KHR_node_visibility: a node the file has hidden.)
     final shown = _map(_map(n['extensions'])['KHR_node_visibility']);
     if (shown['visible'] == false) node.visible = false;
+    // (`extras.layer`: a ground layer under the rest, as a room's floor,
+    // terrain, streets and race tracks are drawn: Node.layer.)
+    if (_map(n['extras'])['layer'] case final int layer) node.layer = layer;
     final m = _list(n['matrix']);
     if (m.length == 16) {
       final mat = Matrix4.fromList([for (final v in m) (v as num).toDouble()]);
@@ -412,6 +415,8 @@ class _Gltf {
     if (n['mesh'] != null) {
       final mesh = await _mesh(_int(n['mesh']));
       if (mesh != null) {
+        // (Drawn as its node's mesh: on its layer.)
+        mesh.layer = node.layer;
         node.add(mesh);
         if (n['skin'] != null && _skinData.containsKey(mesh)) {
           _pendingSkins.add((mesh, _int(n['skin'])));

@@ -787,6 +787,13 @@ RoomDesign repairRoom(RoomDesign d) {
     streets: d.outdoor
         ? [for (final s in d.streets.take(maxStreets)) s.fitted]
         : const [],
+    // (Race tracks: outdoors only, each starting inside the area.)
+    tracks: d.outdoor
+        ? [
+            for (final t in d.tracks.take(maxTracks))
+              t.fittedTo(d.copyWith(width: w, depth: dp)),
+          ]
+        : const [],
     buildings: d.outdoor
         ? [
             // (Kept on the land as it is after the size is repaired.)

@@ -461,6 +461,19 @@ double streetSoilAtGrid(RoomDesign d, double gx, double gz) {
 /// terraced row's houses) the land blends from one to the next. Streets
 /// and paths keep their own grade.
 double soilAtGrid(RoomDesign d, double gx, double gz) {
+  final soil = _padSoilAtGrid(d, gx, gz);
+  if (!d.outdoor || d.tracks.isEmpty) return soil;
+  // (Race tracks last: level under each one, tracks.dart.)
+  return trackGrade(
+    d,
+    gx * RoomDesign.cell - d.widthM / 2,
+    gz * RoomDesign.cell - d.depthM / 2,
+    soil,
+  );
+}
+
+/// [soilAtGrid] before race tracks grade it.
+double _padSoilAtGrid(RoomDesign d, double gx, double gz) {
   final soil = streetSoilAtGrid(d, gx, gz);
   if (!d.outdoor || d.buildings.isEmpty) return soil;
   final pads = buildingPadsOf(d);
@@ -820,7 +833,8 @@ bool terrainGraded(RoomDesign d) =>
         d.paths.isNotEmpty ||
         levelledPatches(d).isNotEmpty ||
         buildingPadsOf(d).isNotEmpty ||
-        d.waters.isNotEmpty);
+        d.waters.isNotEmpty ||
+        d.tracks.isNotEmpty);
 
 /// The land a thing walks or stands on at grid point ([gx], [gz]) of [d]:
 /// on a graded terrain, the land exactly as drawn ([FineLand.heightAt]:
@@ -836,6 +850,10 @@ double walkSoilAtGrid(RoomDesign d, double gx, double gz) {
     if (!g.isEmpty && g.outside(x, z) - gradeShoulder <= 0) {
       return soilAtGrid(d, gx, gz);
     }
+  }
+  // (Under a race track: level at its base.)
+  if (d.tracks.isNotEmpty && trackSurfaceAt(d, x, z) != null) {
+    return soilAtGrid(d, gx, gz);
   }
   return fineLandOf(d).heightAt(x, z);
 }

@@ -38,6 +38,7 @@ part 'street_kerbside.dart';
 part 'beach_props.dart';
 part 'beach_shore.dart';
 part 'winter_props.dart';
+part 'track_props.dart';
 
 // ------------------------------------------------------------- helpers
 
@@ -483,6 +484,7 @@ const _cols = <String, _Cols>{
   ..._signCols,
   ..._binCols,
   ..._kerbCols,
+  ..._trackCols,
 };
 
 /// Each model's colour slots: every part painted in a slot's colour
@@ -550,4 +552,5 @@ final streetColourways = <String, List<RoomColourway>>{
   ..._signWays,
   ..._binWays,
   ..._kerbWays,
+  ..._trackWays,
 };

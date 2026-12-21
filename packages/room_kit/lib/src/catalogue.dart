@@ -347,7 +347,13 @@ class RoomTags {
     this.ride,
     this.water,
     this.afloat,
+    this.breaks,
   });
+
+  /// What happens when something runs into it hard (a car, a blast):
+  /// it is knocked over, smashes or explodes ([BreakTag]; null: it
+  /// stands). The game does the knocking and the blast.
+  final BreakTag? breaks;
 
   /// Water data (a pond's surface, an island's outline: [WaterTag]).
   final WaterTag? water;
@@ -452,6 +458,7 @@ class RoomTags {
     if (ride != null) 'ride',
     if (water != null) 'water',
     if (afloat != null) 'afloat',
+    if (breaks != null) 'breaks',
   ];
 
   /// The flags it is drawn by and what a new one starts with: `on`
@@ -482,6 +489,27 @@ class RoomTags {
     if (ride != null) 'ride': ride!.toJson(),
     if (water != null) 'water': water!.toJson(),
     if (afloat != null) 'afloat': {'draft': afloat},
+    if (breaks != null) 'breaks': breaks!.toJson(),
+  };
+}
+
+/// How a thing gives way when run into: [kind] (`knocks`: knocked over
+/// or sent flying whole, a cone; `smashes`: breaks into pieces, a crate;
+/// `explodes`: blows up, a barrel), how hard a hit it takes (a car's
+/// speed in metres a second, [speed]) and, if it explodes, how far the
+/// blast reaches ([blast], metres).
+class BreakTag {
+  const BreakTag(this.kind, {this.speed = 3, this.blast});
+  final String kind;
+  final double speed;
+  final double? blast;
+
+  static const kinds = ['knocks', 'smashes', 'explodes'];
+
+  Map<String, Object?> toJson() => {
+    'kind': kind,
+    'speed': speed,
+    'blast': ?blast,
   };
 }
 
@@ -1151,6 +1179,7 @@ final roomObjects = <RoomObjectType>[
   ...dungeonObjects,
   // Along the streets: lamps, signs, bins, the bus stop and the rest.
   ...streetObjects,
+  ...trackObjects,
   ...beachObjects,
   // The snowy mountain town's snowmen, drifts, wood, skis and lights.
   ...winterObjects,

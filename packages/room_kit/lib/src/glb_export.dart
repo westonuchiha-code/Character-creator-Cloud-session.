@@ -15,6 +15,7 @@ import 'package:engine3d/engine3d.dart';
 import 'package:item_kit/item_kit.dart' show Surf;
 
 import 'build.dart';
+import 'catalogue.dart';
 import 'design.dart';
 import 'room_items.dart';
 import 'skater_art.dart';
@@ -296,6 +297,9 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
     }
     // (A glow part: its materials lit and dark, by index.)
     var extras = p.extras;
+    // (A ground layer under the rest: the floor, a terrain, streets,
+    // tracks. engine3d's loader draws it as the Creator does.)
+    if (p.layer != 0) extras = {...extras, 'layer': p.layer};
     if (extras['materials']
         case {'on': final String on, 'off': final String off}
         when extras['glow'] == true) {
@@ -595,6 +599,16 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       'textureFilter': nearest ? 'nearest' : 'linear',
       'render': renderLookJson(nearest: nearest),
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
+      // (Race tracks: what a racing game needs of each, tracks.dart.)
+      if (trackLinesOf(d).isNotEmpty)
+        'tracks': [
+          for (final l in trackLinesOf(d))
+            if (l.track.pieces.isNotEmpty)
+              trackGameData(l, skidSet: roomGroundSkidSet(d, l.track.surface)),
+        ],
+      // (What gives way when run into: each such object's node, how
+      // it goes and how hard a hit it takes, catalogue.dart's BreakTag.)
+      if (breakables(d).isNotEmpty) 'breakables': breakables(d),
       // (Skid marks: the set on each ground, the pictures beside the
       // file: skid_grounds.dart.)
       'skidMarks': roomSkidMarks(d, names),
@@ -670,3 +684,12 @@ Map<String, Object?> glbJson(Uint8List glb) {
 /// or dark (`dim`, `dim:<id>`).
 bool _glowish(String m) =>
     m == 'glow' || m == 'dim' || m.startsWith('glow:') || m.startsWith('dim:');
+
+/// The objects of [d] that give way when run into ([BreakTag]): each
+/// one's node (`obj_<id>`), type, kind (`knocks`, `smashes`,
+/// `explodes`), the speed of hit it takes and an explosion's reach.
+List<Map<String, Object?>> breakables(RoomDesign d) => [
+  for (final o in d.objects)
+    if (roomObjectType(o.type)?.tags.breaks case final b?)
+      {'node': 'obj_${o.id}', 'object': o.type, ...b.toJson()},
+];
