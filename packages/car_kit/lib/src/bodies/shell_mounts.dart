@@ -513,7 +513,7 @@ List<CarMount> shellMounts(Shape S) {
       ),
     );
   final hip = C.hipZ;
-  final zd = C.single ? 0.0 : hip;
+  final zd = hip;
   out.add(
     CabinMount(
       driverSide: CarSide.right,
@@ -521,11 +521,11 @@ List<CarMount> shellMounts(Shape S) {
       headroomY: C.headlinerY,
       seats: [
         for (final (i, s) in C.hips.indexed)
-          for (final z in C.single ? [0.0] : [-hip, hip])
+          for (final z in [-hip, hip])
             SeatSpot(
               hip: S.at(s, C.hipY, z),
               cushionY: C.cushionY,
-              driver: i == 0 && (C.single || z > 0),
+              driver: i == 0 && z > 0,
               floorY: switch (C.seatBox) {
                 (final bs, final by) when s >= bs => by,
                 _ => null,

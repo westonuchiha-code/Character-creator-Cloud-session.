@@ -1,4 +1,4 @@
-/// The Micro Van's shape: a tiny one-seat delivery van of the '90s, our
+/// The Micro Van's shape: a tiny two-seat delivery van of the '90s, our
 /// own (the photos' size and stance: 6e0eceeb, 831c5d9b). An egg on
 /// four small wheels: a stub of a nose with a round-shouldered lid over
 /// the front wheels, a windscreen that carries its slope on up into a
@@ -76,11 +76,11 @@ final microVanShape = Shape(
   cabin: const ShellCabin(
     floorY: 0.38,
     headlinerY: 1.46,
-    trimZ: 0.43,
+    trimZ: 0.53,
     bulkheadS: 0.41,
     endS: 2.71,
     hips: [1.06],
-    hipZ: 0,
+    hipZ: 0.27,
     hipY: 0.71,
     cushionY: 0.63,
     dashS: 0.555,
@@ -91,7 +91,6 @@ final microVanShape = Shape(
     doorCard: 0.075,
     brow: 0.03,
     seatBox: (0.72, 0.53),
-    single: true,
   ),
   plateFY: 0.36,
   plateRY: 0.68,

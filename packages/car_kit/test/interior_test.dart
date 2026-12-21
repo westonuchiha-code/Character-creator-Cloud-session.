@@ -177,9 +177,10 @@ void main() {
     test('what a cabin has no room for says why', () {
       String? why(String body, String slot, String id) =>
           CarKit.fitProblem(_option(slot, id), carBody(body)!);
-      // One seat in the middle: no bench across.
-      expect(why('microVan', 'seats', 'bench'), contains('two front seats'));
-      expect(why('microVan', 'seats', 'splitBench'), isNotNull);
+      // Two front seats in every body, the Micro Van's too: a bench
+      // runs across it.
+      expect(why('microVan', 'seats', 'bench'), isNull);
+      expect(why('microVan', 'seats', 'splitBench'), isNull);
       // Captain chairs are wide.
       expect(why('keiTruck', 'seats', 'captain'), contains('mm'));
       expect(why('keiVan', 'seats', 'captain'), isNull);

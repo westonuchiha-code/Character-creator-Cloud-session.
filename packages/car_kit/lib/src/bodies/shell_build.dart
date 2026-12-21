@@ -2777,7 +2777,7 @@ class _Build {
       toward: _down,
     );
     // The hood over the dials.
-    final zd = C.single ? 0.0 : d * C.hipZ;
+    final zd = d * C.hipZ;
     final hw = math.min(0.14, half - zd.abs() - 0.01);
     dash.box(
       S.at(brow, topY + 0.0008, zd - hw),
@@ -2792,7 +2792,7 @@ class _Build {
   // parts': parts/interior_build.dart, from the cabin mount.)
 
   void controls() {
-    final zd = C.single ? 0.0 : d * C.hipZ;
+    final zd = d * C.hipZ;
     final fy = C.floorY, s = C.bulkheadS;
     final pedals = f('pedals');
     for (final (z, w, top) in [
