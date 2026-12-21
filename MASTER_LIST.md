@@ -81,6 +81,10 @@ Outdoor Creator
    don't make sense don't end up in the Creator since we're mixing these two but it's
    okay as long as it works and video game logic world". Owner (2026-12-21): "you don't
    have to do the Rope handles, I just want to make sure all the styles are accounted for".
+   Owner (2026-12-21): "don't forget that one that's like two skis put together I think
+   that was like a prototype for the first snowboard, it would be cool to have a reference
+   to that and have some color ways so we can make it look really cool" (the twin-ski
+   board photo in review/refs/snowboards).
 
 Room Creator
 11. ✅ DONE (owner approved 2026-12-20, 13b53ad: shop, mall, arcade; no inn yet: no reference) **Town interiors**: shop, inn, mall and arcade objects, from Photo World
