@@ -2353,14 +2353,6 @@ line), for a game's road graph or traffic. Checked by
 `packages/room_kit/test/streets_test.dart` (the .glb holds every street
 mesh and loads back).
 
-### Buildings (version 5)
-
-An outdoor room can have `buildings` (up to 48): buildings seen from
-outside, made from one kit, standing on the ground (land, streets,
-levels and ramps) with their fronts to the pavement. Each one:
-
-| Key | Value |
-|-----|-------|
 ### Race tracks (version 5)
 
 An outdoor room can have `tracks` (at most 4; master list step 10j, the
@@ -2403,6 +2395,14 @@ banks) is graded level at its base (smoothed along it), so it never
 pokes through. Ramps, banks and kickers lift it; a raised part stands on
 skirts down to the land. Things placed on it stand on its surface.
 
+### Buildings (version 5)
+
+An outdoor room can have `buildings` (up to 48): buildings seen from
+outside, made from one kit, standing on the ground (land, streets,
+levels and ramps) with their fronts to the pavement. Each one:
+
+| Key | Value |
+|-----|-------|
 | `id` | its name (unique in the area) |
 | `x`, `z` | its footprint's back left cell |
 | `width`, `depth` | cells along its front and front to back (6-80; a cell is 0.5 m) |
@@ -2627,6 +2627,8 @@ crumbled rooms: saved, closed, clear to walk, in the export).
 | Items | an Item Creator item in the room: `obj_<id>` as above, `extras`: `object: 'item'`, `id`, `label` (the item's name), `family`, `cell`, `footprint`, `turn`, `standsOn`, `tags` (`[]`), `item` (its whole design: the Item Creator loads it back), `game` (what a game needs of it, as in the item's own `.item.json`: a chest's `lid` node, pivot, axis and angles, its `lock`, `loot` spot and room, `points`...; points in the item's own space) and `itemOrigin` ([x, y, z]: where the item's own origin sits in this node, so `game` points + `itemOrigin` = node space); its pieces (a chest's lid turned as its state shows) are child nodes named as in the item's own .glb, standing on the object's feet, the middle of their box over the node, facing +Z before its `turn`; materials `item.<how>:<id>` (`how`: `solid`, `body`, `liquid`, `smoke`, `gem`; see-through ones blended as in the item's .glb) on one picture `item:<id>` (256 px × the look's scale, its light already in `COLOR_0`) |
 | Moving parts | child nodes on their pivots (`<id>_lid`, `_doors`, `_drawer`), `extras`: `moves`, and `openAngle` + `axis` or `slide`; a ride's parts nest in the part they ride on (see Rides) |
 | Doors | `door_<id>` on its hinge, `extras`: `opening`, `tags: ['door']`, `state` (`closed`, `open`, `locked`; a shutter `half` too), `states`, `flags` (`{open}`; a shutter `{lift}`), `door: {width, height, swing, hinge, openAngle, axis}` |
+| Tracks | `track_<id>` (a group) holding `track_<id>_surface_<material>` (flat, layer -1) and `track_<id>_surface_raised_<material>` (ramps, banks, jumps: layer 0), `track_<id>_paint...` (kerbs, edge lines), `track_<id>_lines` (start/finish line and grid boxes, layer -1), `track_<id>_boost_<piece>` (the pads, unlit `glow`), `track_<id>_barriers_<material>` and `track_<id>_gantry`; each `extras`: `track`, `trackPart`. The game data is in the file extras `tracks` (see Track kit) |
+| Layers | a node drawn under the rest has `extras.layer` (-2 the terrain, -1 what lies flat on it: floor, streets, flat track): a reader that draws without a depth buffer (or with ground nudged back, as engine3d's loader does from it) keeps the ground's order as the Creator does |
 | Materials | unlit, the light baked into `COLOR_0` (linear, 16 bits a channel: `UNSIGNED_SHORT`, normalized, so dark colours keep their steps; the Room Creator's own light: ambient plus the sun's colour as much as a face turns to the sun, `roomSunDirection`; indoors `roomAmbient` and `roomSunColour`, outdoors the light under its sky, as the root's `extras.light` says: dimmer and cooler at dusk and night; glow parts lit up unbaked, their dark copies baked, see Glow): `floor`, `walls`, `ceiling` (32 px PNG textures, repeating, filtered as the look says), `shell`, `objects`, `glow`, `glass` (blended); per object texture `tex:<id>`, and for glow parts `glow:<id>` / `dim:<id>` (and `dim`): the same picture, named `tex:<id>` once in `images` |
 | States | see "Room object states" below: every look's parts, glow parts with both materials, `extras.switch` on the object |
 
@@ -2635,8 +2637,6 @@ File extras: `room`, `kind` (`room`), `look`, `units`, `up`, `forward`, `width`,
 `plan` (the rows, as in the JSON, always), `outline` (the floor's edge as
 closed loops of [x, z] metres, going round as the walls do: a game's
 walkable area and navmesh border), `wallRuns` (each `name`, `wall`,
-| Tracks | `track_<id>` (a group) holding `track_<id>_surface_<material>` (flat, layer -1) and `track_<id>_surface_raised_<material>` (ramps, banks, jumps: layer 0), `track_<id>_paint...` (kerbs, edge lines), `track_<id>_lines` (start/finish line and grid boxes, layer -1), `track_<id>_boost_<piece>` (the pads, unlit `glow`), `track_<id>_barriers_<material>` and `track_<id>_gantry`; each `extras`: `track`, `trackPart`. The game data is in the file extras `tracks` (see Track kit) |
-| Layers | a node drawn under the rest has `extras.layer` (-2 the terrain, -1 what lies flat on it: floor, streets, flat track): a reader that draws without a depth buffer (or with ground nudged back, as engine3d's loader does from it) keeps the ground's order as the Creator does |
 `line`, `from`, `to`), `outdoor` (and `fence`, `sky` outdoors, `skyFade` when it has one, as in the design; `terrain` when it has one: see Outdoor terrain; `battle` when it has one: see Battle set-up; `marks` when it has any: see Marked spots), `levels`
 (`[{level: 0, height: 0}, {level: 1, decks: n}]`), `decks` (as on the
 deck nodes), `triangles`, `vertices`, `textureSize` (the biggest
@@ -2743,14 +2743,6 @@ a switch's link, worked when the player uses it:
 show a door open by turning `door_<id>` `openAngle` about Y, a lid by
 its part's `openAngle` about its `axis`.)
 
-### Room object states
-
-Everything an object's state changes in how it looks is in the file
-(`packages/room_kit/lib/src/build.dart` `_object`, `glb_export.dart`;
-checked by `packages/room_kit/test/room_states_test.dart`):
-
-- **Looks.** An object with a swap (`flags.alt`) or more looks
-  (`flags.look` 1, 2...) carries every look. Look `n` is 0 the original,
 ### Track kit
 
 What a racing or demolition game needs of a room's race tracks (see Race
@@ -2804,6 +2796,14 @@ barrel, explodes), `tkCrate` (smashes); the street cone `sfCone` knocks.
 The sample "Track kit circuit" (`trackSample`) is a 258 m loop with every
 piece kind and an arena corner of barrels, crates and tyre walls.
 
+### Room object states
+
+Everything an object's state changes in how it looks is in the file
+(`packages/room_kit/lib/src/build.dart` `_object`, `glb_export.dart`;
+checked by `packages/room_kit/test/room_states_test.dart`):
+
+- **Looks.** An object with a swap (`flags.alt`) or more looks
+  (`flags.look` 1, 2...) carries every look. Look `n` is 0 the original,
   1 the swap, 2... the more looks. Parts the same in every look sit where
   they always did; the parts a look adds or paints its own way (a topping,
   a hot dog's bun, a TV's snow) are under a node `<id>_look_<n>` (in the

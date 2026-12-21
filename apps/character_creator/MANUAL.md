@@ -1052,15 +1052,6 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.
     two-lane street is 6-7 m), **Pavement width** (none to 5 m; real
     ones are 2-3 m) and **Kerb height** (flush to 25 cm). Things put on a
     pavement stand on it, at the kerb's height.
-- **Decks** (up to 4): a floor one level up (a mezzanine, a stage), 1 m to
-  4 m high, with **Add stairs** and **Add a ramp**. Indoors, 2 m must stay
-  clear under the ceiling. **Solid ledge** fills a deck down to the floor
-  (a cave's rock shelf, a dais): its sides in the walls' finish, its lip a
-  darker shade, its steps in the floor's colour (worn: each step in three
-  stones dipped where feet went), no columns and nothing under it. A
-  solid ledge also has **Ledge sides** (its face in a finish of its own,
-  or **Like the walls**: a sewer walkway's stone face along brick walls)
-  and **Lip** (how high its edge stands: the full 1 m parapet, a low kerb,
 - **Race tracks** (outdoors, up to 4; the Track kit): **Add a track** lays
   a small oval in the middle of the area. A track is pieces laid end to
   end from its start line; each piece starts where the last one ends.
@@ -1102,6 +1093,15 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.
     smashed (crates, chevron boards) or exploding (barrels), at what
     speed. The sample **Track kit circuit** has every piece kind and an
     arena corner of barrels, crates and tyre walls.
+- **Decks** (up to 4): a floor one level up (a mezzanine, a stage), 1 m to
+  4 m high, with **Add stairs** and **Add a ramp**. Indoors, 2 m must stay
+  clear under the ceiling. **Solid ledge** fills a deck down to the floor
+  (a cave's rock shelf, a dais): its sides in the walls' finish, its lip a
+  darker shade, its steps in the floor's colour (worn: each step in three
+  stones dipped where feet went), no columns and nothing under it. A
+  solid ledge also has **Ledge sides** (its face in a finish of its own,
+  or **Like the walls**: a sewer walkway's stone face along brick walls)
+  and **Lip** (how high its edge stands: the full 1 m parapet, a low kerb,
   or none).
 - **Rough rock walls (a cave)** (Surfaces, any indoor room): the walls
   bulge into the room in low-poly rock facets, leaning in towards the top,
