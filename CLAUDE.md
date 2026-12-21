@@ -20,6 +20,8 @@ agent prompt says so.
 
 **CARS FIRST, NOT THE VEHICLE CREATOR (owner, 2026-12-21, verbatim):** "let's just forget about the vehicle creator for now and let's just focus on the cars, I mean we can do vehicle Creator stuff if it's a decent and it's going to save time later like it's a it's a fix that both of them probably need or something but let's not be trying to do extra work like aesthetic stuff over there because the two games I'm going to make first or a jrpg and a car racing game so I just need the cars and believe me I'm going to be telling you exactly this stuff that I need". So: the racing work is the Car Creator (car_kit). The Vehicle Creator gets only fixes both creators share; no looks work there unless the owner asks.
 
+**THE CAR GAME IS OPEN WORLD (owner, 2026-12-21, verbatim):** "the car game I'm planning on building is an open world thing we only even built the track because you are the one that recommended it". The grandstands were my suggestion too, never asked for. Build for an open-world car game; don't suggest race-track extras.
+
 **SIDE PROJECTS (owner, 2026-12-17):** the owner may ask for a side project that is NOT added
 to the master list (e.g. fake vape advertisement posters). It's fine: the owner's own ask is
 its yes. The master-list rule only stops ME starting things off the list.
