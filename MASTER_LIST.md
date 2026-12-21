@@ -141,7 +141,11 @@ time, in this order; ask the owner for reference photos before each that needs t
    existing streets (streets.dart and street_*.dart): highways and multi-lane roads, slip roads,
    bridges and overpasses, roundabouts, guardrails, sets of pavements and signs that fit any
    building lot, roads across a whole open world, lane and traffic data in the export.
-   Starts after 10j.
+   Starts after 10j. Refs: 15 pictures of signs and street scenes (review/refs/road_system;
+   owner: "This should only be used as references because they are other people's work"):
+   study only, never copy their models, text, place names or brands. Signs plus other street
+   furniture in them: lamp posts, traffic lights, utility poles, hydrants, post boxes, bus
+   shelters, bollards, cones, barricades.
 10k. **Combat and pickups**: car-mounted weapons (guns, rocket pods, flamethrower, mines,
    rams) and their projectiles; item boxes; health, ammo and boost pickups. Needs photos.
 10l. **Wreck and racing effects**: damage smoke and fire, parts breaking off and flying,
