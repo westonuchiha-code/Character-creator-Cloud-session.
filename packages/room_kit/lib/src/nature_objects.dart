@@ -260,7 +260,7 @@ const _skirt = 0xFFB88C54;
 /// One frond from [root], out along angle [a] (radians about +y from
 /// +z), [len] times the palm's own frond (2.3 m), rising then falling
 /// [droop] times as far, a little more [rise] along it; [short]: three
-/// points, not four (a smaller palm's).
+/// points, not four (a smaller palm's), starting clear of its crown.
 void _frond(
   NtKit n,
   Vector3 root,
@@ -277,7 +277,7 @@ void _frond(
       root + dir * (r * len) + Vector3(0, y * droop + rise * r, 0);
   n.strip(
     short
-        ? [at(0.12, 0), at(1.1, 0.42), at(2.2, -0.6)]
+        ? [at(0.25, 0.03), at(1.1, 0.42), at(2.2, -0.6)]
         : [at(0.12, 0), at(0.85, 0.5), at(1.7, 0.2), at(2.3, -0.7)],
     short ? const [0.04, 0.34, 0] : const [0.04, 0.34, 0.3, 0],
     side,

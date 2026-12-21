@@ -34,6 +34,10 @@ const _limits = <String, int>{
   // the shell list reached once the dungeon finishes made it longer:
   // 12.6 again, 2026-12-20.)
   'shell:doorsAround:phPaperCeiling': 13,
+  // (The same four plain doors on the stripes wallpaper, a pairing the
+  // shell list reached once the beach sands made the finishes longer:
+  // 12.6 again, 2026-12-21.)
+  'shell:doorsAround:stripes': 13,
   // (The plain door shell open again, on the star wallpaper: the plain
   // door's own numbers, 9 on cream above.)
   'shell:doorOpenIn:pkPaperStars': 9,
