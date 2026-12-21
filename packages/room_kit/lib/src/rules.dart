@@ -174,8 +174,38 @@ double standHeight(RoomDesign d, PlacedObject o) =>
 double _groundOf(RoomDesign d, PlacedObject o) {
   if (o.level != 0 || !hasGround(d)) return 0;
   final b = o.on == null ? o : (d.object(o.on!) ?? o);
-  if (roomObjectType(b.type)?.mount != RoomMount.floor) return 0;
-  return groundUnder(d, objectCells(b));
+  final t = roomObjectType(b.type);
+  if (t?.mount != RoomMount.floor) return 0;
+  return footingUnder(d, t!, objectCells(b));
+}
+
+/// Where a floor thing of [t] on [cells] of [d] stands: the ground under
+/// it ([groundUnder]), or, for a thing that floats ([RoomTags.afloat])
+/// with water under any of its cells, the water's surface less its
+/// draft (never under the ground there).
+double footingUnder(
+  RoomDesign d,
+  RoomObjectType t,
+  Iterable<(int, int)> cells,
+) {
+  final g = groundUnder(d, cells);
+  final draft = t.tags.afloat;
+  if (draft == null) return g;
+  final s = waterUnder(d, cells);
+  return s == null ? g : math.max(g, s - draft);
+}
+
+/// The highest water surface over the middle of any of [cells] of [d]
+/// (null: none of them is in a lake or a river).
+double? waterUnder(RoomDesign d, Iterable<(int, int)> cells) {
+  if (d.waters.isEmpty) return null;
+  double? best;
+  for (final (x, z) in cells) {
+    final (cx, cz) = d.cellCentre(x, z);
+    final s = waterSurfaceAt(d, cx, cz);
+    if (s != null && (best == null || s > best)) best = s;
+  }
+  return best;
 }
 
 /// How far the ground may rise across a floor thing's footprint before
@@ -349,7 +379,10 @@ PlaceCheck checkPlace(
     }
   }
   final (lo, hi) = groundSpan(d, cells);
-  if (hi - lo > groundTiltFor(d, t)) {
+  // (A thing afloat on water does not stand on the bed: however it
+  // falls away under the water, it is not too steep.)
+  final floats = t.tags.afloat != null && waterUnder(d, cells) != null;
+  if (!floats && hi - lo > groundTiltFor(d, t)) {
     return const PlaceCheck.no('The ground is too steep there');
   }
   return _crowned(
@@ -360,7 +393,7 @@ PlaceCheck checkPlace(
     z,
     turn,
     0,
-    _onFloorOrSurface(d, t, others, cells, 0, groundUnder(d, cells)),
+    _onFloorOrSurface(d, t, others, cells, 0, footingUnder(d, t, cells)),
   );
 }
 

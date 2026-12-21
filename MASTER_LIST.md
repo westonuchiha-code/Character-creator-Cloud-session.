@@ -61,7 +61,10 @@ Outdoor Creator
    loungers, towels, surfboards, life ring, volleyball net, sandcastle, starfish,
    shells), lifeguard tower, pier/jetty with rope and nets, rowboat, beach ground and
    water-edge looks; from review/refs/beach (18 photos), in our Y2K/Dreamcast style.
-   Snowy mountain town (snow settling on everything) is the owner's next idea: needs photos.
+10c. **Snowy mountain town** (owner added 2026-12-21; start the moment 10b is done,
+   owner's choice): snow settling on everything already made (roofs, ledges, objects,
+   trees, ground) plus snow/slush/ice ground, icicles, drifts, snowmen, warm lit
+   windows; from review/refs/snow (19 photos), in our Y2K/Dreamcast style.
 
 Room Creator
 11. ✅ DONE (owner approved 2026-12-20, 13b53ad: shop, mall, arcade; no inn yet: no reference) **Town interiors**: shop, inn, mall and arcade objects, from Photo World

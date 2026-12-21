@@ -323,8 +323,11 @@ class LightTag {
 /// `sound` (plays its sound [sound] when used: an arcade's blips),
 /// `trigger` (a switch, button, lever or key: used, it acts on what it
 /// links to), `readable` (it has text: a sign, a book, a poster, a note),
-/// `storage` (holds contents, nothing opens on it: a fridge). Doors are
-/// the openings' (`door`).
+/// `storage` (holds contents, nothing opens on it: a fridge), `afloat`
+/// (over a lake or a river it stands on the water, its y = 0 [afloat]
+/// metres under the surface: a boat, a jetty whose piles reach down into
+/// the water; on land it stands on the ground as anything does). Doors
+/// are the openings' (`door`).
 ///
 /// Its [states] are the values its state can take (a lamp off, on or
 /// broken; a chest closed, open, locked or empty).
@@ -343,10 +346,16 @@ class RoomTags {
     this.storage = false,
     this.ride,
     this.water,
+    this.afloat,
   });
 
   /// Water data (a pond's surface, an island's outline: [WaterTag]).
   final WaterTag? water;
+
+  /// How far under a lake's or a river's surface its y = 0 sits when it
+  /// is put on the water (a boat's draft; null: it stands on the bed
+  /// like anything else). See [RoomTags].
+  final double? afloat;
   final LightTag? light;
 
   /// A ride's data (a ride's states are `off` and `running`; a piece of
@@ -442,6 +451,7 @@ class RoomTags {
     if (storage) 'storage',
     if (ride != null) 'ride',
     if (water != null) 'water',
+    if (afloat != null) 'afloat',
   ];
 
   /// The flags it is drawn by and what a new one starts with: `on`
@@ -471,6 +481,7 @@ class RoomTags {
     if (storage) 'storage': <String, Object?>{},
     if (ride != null) 'ride': ride!.toJson(),
     if (water != null) 'water': water!.toJson(),
+    if (afloat != null) 'afloat': {'draft': afloat},
   };
 }
 
