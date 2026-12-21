@@ -193,7 +193,7 @@ void loftSection(
 
 /// A tube along [path] (world) with [radii] at its points, [k] sides,
 /// its first side toward [up] (flattened by [flatUp] that way and
-/// [flatSide] across); closed to a point at its end if [pointed], else
+/// [flatSide] across; [flatUps], if given, each ring more); closed to a point at its end if [pointed], else
 /// with a flat end. Texels along [r] (u along it, v round).
 void tubeAlong(
   Mesher m,
@@ -205,6 +205,7 @@ void tubeAlong(
   bool pointed = true,
   double flatUp = 1,
   double flatSide = 1,
+  List<double>? flatUps,
 }) {
   final n = path.length;
   final lens = <double>[0];
@@ -227,7 +228,11 @@ void tubeAlong(
     return [
       for (var j = 0; j < k; j++)
         path[i] +
-            a * (math.cos(2 * math.pi * (j + 0.5) / k) * radii[i] * flatUp) +
+            a *
+                (math.cos(2 * math.pi * (j + 0.5) / k) *
+                    radii[i] *
+                    flatUp *
+                    (flatUps?[i] ?? 1)) +
             b * (math.sin(2 * math.pi * (j + 0.5) / k) * radii[i] * flatSide),
     ];
   }
