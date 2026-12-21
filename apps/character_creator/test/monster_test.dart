@@ -377,4 +377,92 @@ void main() {
     expect(mon.category.id, 'body');
     expect(tester.takeException(), isNull);
   });
+
+  test('the scorpion / crab: every area and page has its shot', () {
+    final areas = {for (final c in scorpionCrabCategories) ...c.areas};
+    for (final a in scorpionCrabType.areas) {
+      expect(areas, contains(a.id), reason: 'area ${a.id}');
+    }
+    expect(monsterCategoriesOf(scorpionCrabType), same(scorpionCrabCategories));
+    // On a scorpion, a crab and a hermit crab (no tail, no claws...).
+    for (final d in [
+      scorpionCrabType.start,
+      for (final p in scorpionCrabType.presets)
+        if (const [
+          'Red Rock Crab',
+          'Hermit Crab',
+          'Tailless Whip',
+        ].contains(p.name))
+          p,
+    ]) {
+      final shots = monsterShots(
+        buildMonsterModel(MonsterKit.repair(d), FacetLook.ps1),
+      );
+      for (final a in scorpionCrabType.areas) {
+        expect(shots.containsKey(a.shot), isTrue, reason: 'area ${a.id}');
+      }
+      for (final c in scorpionCrabCategories) {
+        for (final p in c.pages) {
+          expect(shots.containsKey(p.view), isTrue, reason: p.label);
+        }
+      }
+      for (final s in shots.values) {
+        expect(s.span.isFinite && s.span > 0, isTrue, reason: d.name);
+        expect(s.target.x.isFinite && s.target.y.isFinite, isTrue);
+      }
+    }
+  });
+
+  testWidgets('the Monster row makes a scorpion / crab: every slot and size '
+      'on a page, its moves and undo', (tester) async {
+    await _pump(tester);
+    final mon = tester.state<MonsterHomeState>(find.byType(MonsterHome));
+    final kind = mon.panelNav.rows().first as ChoiceRow;
+    kind.choices.firstWhere((c) => c.label == scorpionCrabType.label).pick();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(mon.ctl.design.type, 'scorpionCrab');
+    final keys = <String>{};
+    for (final (ci, c) in scorpionCrabCategories.indexed) {
+      for (var pi = 0; pi < c.pages.length; pi++) {
+        mon.goCategory(ci, pageIndex: pi);
+        await tester.pump(const Duration(milliseconds: 30));
+        final rows = mon.panelNav.rows();
+        expect(rows, isNotEmpty, reason: c.pages[pi].label);
+        keys.addAll([for (final r in rows) rowKey(r)]);
+        expect(mon.cam.shot, c.pages[pi].view);
+        expect(tester.takeException(), isNull);
+      }
+    }
+    for (final s in scorpionCrabType.slots) {
+      expect(keys, contains('part:${s.id}'), reason: 'slot ${s.id}');
+    }
+    for (final s in scorpionCrabType.sliders) {
+      expect(keys, contains('size:${s.id}'), reason: 'size ${s.id}');
+    }
+    for (final ch in scorpionCrabType.channels) {
+      expect(keys, contains('colour:${ch.id}'), reason: 'colour ${ch.id}');
+    }
+    // Every move plays.
+    mon.goCategory(scorpionCrabCategories.indexWhere((c) => c.id == 'moves'));
+    await tester.pump(const Duration(milliseconds: 30));
+    for (final m in scorpionCrabType.moves) {
+      mon.setMove(m.id);
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(tester.takeException(), isNull, reason: m.id);
+    }
+    // Randomising keeps it a scorpion / crab; undo brings the spider back.
+    mon.goCategory(0);
+    for (var i = 0; i < 5; i++) {
+      mon.shuffleHere();
+      await tester.pump(const Duration(milliseconds: 30));
+      expect(mon.ctl.design.type, 'scorpionCrab');
+      expect(MonsterKit.validate(mon.ctl.design), isEmpty);
+    }
+    while (mon.ctl.canUndo) {
+      mon.ctl.undo();
+    }
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(mon.ctl.design.type, 'spider');
+    expect(tester.takeException(), isNull);
+  });
 }

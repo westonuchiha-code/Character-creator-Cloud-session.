@@ -5,12 +5,14 @@
 //   MODE=presets  the ready-made scorpions, crabs and mixes
 //   MODE=random   random mixes (MonsterKit.shuffle)
 //   MODE=moves    a few builds posed in every move, from the .glb's clips
+//   MODE=spiral   spiral shells from four sides
+//   MODE=shots    the creator's camera shots of a few builds
+//   MODE=close    a few builds big (TILE=440)
 //
 //   flutter test tool/scorpion_crab_sheet_test.dart --enable-impeller \
 //     --enable-flutter-gpu --dart-define=OUT=/some/dir --dart-define=MODE=parts
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:character_creator/src/graphics_safety.dart';
@@ -79,6 +81,18 @@ void _text(
 /// A row of a sheet: its label and its pictures (label, design, and a
 /// move and time to pose it in).
 typedef _Row = (String, List<(String, MonsterDesign, String?, double)>);
+
+const _shotNames = [
+  'full',
+  'body',
+  'claws',
+  'tail',
+  'legs',
+  'face',
+  'top',
+  'back',
+  'moves',
+];
 
 MonsterDesign _with(MonsterDesign d, String slot, String o) =>
     MonsterKit.repair(d.copyWith(parts: {...d.parts, slot: o}));
@@ -157,6 +171,28 @@ List<_Row> _rows() {
       return [
         for (final d in list)
           (d.name, [for (var k = 0; k < 4; k++) ('', d, null, 0.0)]),
+      ];
+    case 'shots':
+      // The creator's camera shots (monsterShots), one per tile.
+      return [
+        for (final n in const [
+          'Emperor Scorpion',
+          'Red Rock Crab',
+          'Hermit Crab',
+          'Tailless Whip',
+        ])
+          (
+            n,
+            [
+              for (final v in _shotNames)
+                (
+                  v,
+                  MonsterKit.repair(t.presets.firstWhere((p) => p.name == n)),
+                  null,
+                  0.0,
+                ),
+            ],
+          ),
       ];
     case 'moves':
       final names = [
@@ -260,14 +296,20 @@ void main() {
         final mid = (lo + hi) * 0.5;
         if (move == 'dodge') mid.x += e.x * 0.15;
         const fov = 24.0;
-        final cam = Camera(
-          yaw: _mode == 'spiral' ? const [0.55, 1.5708, 3.1416, -0.9][k] : 0.55,
-          pitch: _mode == 'spiral' && k == 1 ? -0.05 : -0.42,
-          fov: fov,
-        );
-        cam.position =
-            mid -
-            cam.forward * (size * 0.62 / math.tan(fov / 2 * math.pi / 180));
+        final cam = _mode == 'shots'
+            ? monsterShots(buildMonsterModel(d, look))[name]!.camera()
+            : Camera(
+                yaw: _mode == 'spiral'
+                    ? const [0.55, 1.5708, 3.1416, -0.9][k]
+                    : 0.55,
+                pitch: _mode == 'spiral' && k == 1 ? -0.05 : -0.42,
+                fov: fov,
+              );
+        if (_mode != 'shots') {
+          cam.position =
+              mid -
+              cam.forward * (size * 0.62 / math.tan(fov / 2 * math.pi / 180));
+        }
         final img = await r.renderImage(
           scene,
           cam,

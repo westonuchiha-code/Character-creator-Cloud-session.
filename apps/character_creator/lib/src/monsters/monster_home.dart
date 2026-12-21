@@ -517,6 +517,18 @@ class MonsterHomeState extends State<MonsterHome>
     'moves': 'Moving room',
   };
 
+  static const _scorpionCrabViewNames = <String, String>{
+    'side': 'Side, legs',
+    'legs': 'Legs',
+    'top': 'Shell from above',
+    'face': 'Eyes and feelers',
+    'back': 'From behind',
+    'body': 'Shell and back',
+    'claws': 'Claws',
+    'tail': 'Tail',
+    'moves': 'Moving room',
+  };
+
   String get _shotName {
     if (_shot == 0) return 'This page';
     final v = _shots[_shot % _shots.length];
@@ -524,6 +536,7 @@ class MonsterHomeState extends State<MonsterHome>
           'bat' => _batViewNames[v],
           'rat' => _ratViewNames[v],
           'slime' => _slimeViewNames[v],
+          'scorpionCrab' => _scorpionCrabViewNames[v],
           _ => null,
         } ??
         _viewNames[v] ??
