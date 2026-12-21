@@ -849,8 +849,12 @@ engine, weight, every lamp's place and colour, the glow, the livery, and
 each wheel's size and whether it is driven (EXPORTS.md, Cars). Every
 `.glb` also holds every damage stage of every part (the car's own
 stages shown, the rest hidden), so a game can damage each part on its
-own as the car takes hits (EXPORTS.md, Cars: Damage). Cars can also star
-in posters.
+own as the car takes hits (EXPORTS.md, Cars: Damage). For a game that
+does not need that, turn **Damage stages in .glb** off in the menu's
+Save page (also in Settings, Exports): the file then holds only the
+stages the car is set to, and a car in good condition is about a quarter
+of the size (about 0.35 MB instead of 1.3). It is on by default. Cars
+can also star in posters.
 
 ---
 

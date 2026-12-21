@@ -4,6 +4,8 @@
 // draws exactly what the creator draws for that design. A car in good
 // condition is the car as it was; the damage stays on the car (nothing
 // through the ground, nothing flung off), and a wrecked lamp is dark.
+import 'dart:math' as math;
+
 import 'package:car_kit/car_kit.dart';
 import 'package:character_kit/facet.dart' show glbJson;
 import 'package:engine3d/engine3d.dart';
@@ -195,6 +197,121 @@ void main() {
         sw.damage = {};
         _same(_shown(loaded.node), good, '$why back to good');
         rows.add('$why: ${ids.length} parts, ${glb.length} bytes');
+      });
+
+      // Exported without the damage stages: only what the design shows.
+      test('$why without damage', () async {
+        final parts = damagePartsOf(b.id);
+        final r = math.Random(b.id.hashCode ^ kind.hashCode);
+        for (final (look, design) in [
+          ('good', d),
+          (
+            'mixed',
+            parts.fold(
+              d,
+              (x, p) => damagePart(x, p.id, DamageStage.values[r.nextInt(4)]),
+            ),
+          ),
+          // (Every lamp dark.)
+          ('wrecked', damageAll(d, DamageStage.wrecked)),
+        ]) {
+          final w = '$why $look';
+          final m = buildCarModel(design);
+          final full = exportCarGlb(m);
+          final bare = exportCarGlb(m, damage: false);
+          final json = glbJson(bare)!;
+          final extras = json['extras'] as Map;
+          // Nothing of the stages it does not show.
+          expect(extras.containsKey('damage'), isFalse, reason: w);
+          final nodes = (json['nodes'] as List).cast<Map>();
+          for (final n in nodes) {
+            final e = n['extras'] as Map?;
+            expect(e?['damagePart'], isNull, reason: '$w ${n['name']}');
+            expect(e?['damageStage'], isNull, reason: '$w ${n['name']}');
+          }
+          // (A stage's page only where a painted piece is at that stage.)
+          final stages = {
+            for (final p in m.pieces)
+              if (carExports(p) &&
+                  !p.glass &&
+                  !p.plastic &&
+                  !p.cabin &&
+                  !p.engine &&
+                  !p.picture)
+                p.stage,
+          };
+          final images = [
+            for (final i in json['images'] as List) (i as Map)['name'],
+          ];
+          for (final s in DamageStage.values.skip(1)) {
+            expect(
+              images.contains('car ${s.name}'),
+              stages.contains(s.index),
+              reason: '$w page ${s.name}',
+            );
+          }
+          // In good condition, the size it was before damage.
+          if (look == 'good') {
+            expect(
+              bare.length,
+              lessThan(kind == 'plain' ? 420000 : 700000),
+              reason: '$w size',
+            );
+          }
+          expect(bare.length, lessThan(full.length), reason: w);
+
+          // It draws what the file with every stage draws at the
+          // design's stages, lights off and every light on.
+          final a = await loadGltfModel(full, name: '$w full');
+          final sa = CarGlbSwitches(a.node, full);
+          final c = await loadGltfModel(bare, name: '$w bare');
+          final sc = CarGlbSwitches(c.node, bare);
+          expect(sc.damageParts, isEmpty, reason: w);
+          sc.damage = {for (final p in parts) p.id: DamageStage.wrecked};
+          sc.setDamage('bonnet', DamageStage.damaged);
+          expect(sc.damage, isEmpty, reason: w);
+          _same(_shown(c.node), _shown(a.node), '$w off');
+          expect(_tris(_shown(c.node)), _pieces(m), reason: '$w creator');
+          const on = CarLights(
+            beam: Beam.high,
+            brake: true,
+            reverse: true,
+            indicate: Indicate.hazard,
+            blink: true,
+            fogs: true,
+            roof: true,
+            dials: true,
+            glow: true,
+          );
+          sa.lights = on;
+          sc.lights = on;
+          _same(_shown(c.node), _shown(a.node), '$w lit');
+
+          // Each lamp of the game data names a node the file has (at its
+          // part's stage), and a lit node unless it is dark.
+          final names = {for (final n in nodes) n['name']};
+          final lights = ((extras['gameData'] as Map)['lights'] as List)
+              .cast<Map>();
+          for (final l in lights) {
+            expect(names, contains(l['node']), reason: '$w ${l['node']}');
+            if (l['litNode'] case final String lit) {
+              expect(names, contains(lit), reason: '$w $lit');
+            }
+            expect(l.containsKey('damagePart'), isFalse, reason: w);
+          }
+          if (look == 'wrecked') {
+            final heads = lights.where(
+              (l) => (l['node'] as String).contains('head'),
+            );
+            expect(heads, isNotEmpty, reason: w);
+            for (final l in heads) {
+              expect(l['litNode'], isNull, reason: '$w ${l['node']} dark');
+            }
+          }
+          rows.add(
+            '$w: ${bare.length} bytes without damage, ${full.length} with',
+          );
+        }
       });
     }
   }

@@ -91,8 +91,15 @@ Uint8List _png(Uint32List page, int size) {
 }
 
 /// [m] as a .glb, its pages filtered as [look] draws them (pure: run it
-/// with `runInBackground`).
-Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
+/// with `runInBackground`). [damage]: every damage stage of every part
+/// in the file, the design's shown and the rest hidden, to be switched
+/// (EXPORTS.md, Cars: Damage); without it, only the design's stages, as
+/// the creator draws them, and nothing to switch.
+Uint8List exportCarGlb(
+  CarModel m, {
+  FacetLook look = FacetLook.ps1,
+  bool damage = true,
+}) {
   final data = BytesBuilder(copy: false);
   final views = <Map<String, Object?>>[];
   final accessors = <Map<String, Object?>>[];
@@ -208,9 +215,9 @@ Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
   // and the glow's light on the ground, hidden.)
   // (Then every damage stage of every part the design does not show,
   // hidden: EXPORTS.md, Cars: Damage.)
-  final damage = _DamageExport(m);
+  final stages = _DamageExport(m, every: damage);
   final shown = [
-    for (final p in [...m.pieces, ...damage.hidden])
+    for (final p in [...m.pieces, ...stages.hidden])
       if (p.mesh.vertexCount > 0 && p.mesh.indices.isNotEmpty) p,
   ];
   // (Each damage stage's page, by stage.)
@@ -227,7 +234,7 @@ Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
       final s = p.stage;
       return stageMats[s] ??= textured(
         'car ${DamageStage.values[s].name}',
-        damage.page(s),
+        stages.page(s),
         m.pageSize,
       );
     }
@@ -393,7 +400,7 @@ Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
     final mesh = p.mesh;
     final n = mesh.vertexCount;
     // (A damage stage the design does not show: hidden.)
-    final stageHidden = damage.isHidden(p);
+    final stageHidden = stages.isHidden(p);
     final shut = carExports(p) && !stageHidden;
     if (shut) {
       triangles += mesh.triangleCount;
@@ -526,7 +533,7 @@ Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
     under(self);
     // (A piece of a part that takes damage: its part and stage; a stage
     // not shown, hidden.)
-    if (damage.of(p) case (final part, final stage)) {
+    if (stages.of(p) case (final part, final stage)) {
       nodes[self]['extras'] = {
         ...?(nodes[self]['extras'] as Map<String, Object?>?),
         'damagePart': part,
@@ -602,7 +609,7 @@ Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
       'seats': [for (final seat in m.seats) 'seat_${seat.id}'],
       'cabin': cabinJson(m),
       // What a game needs to know (EXPORTS.md, Cars: Game data).
-      'gameData': carGameDataFile(m),
+      'gameData': carGameDataFile(m, damage: damage),
       // Shown only now and then (EXPORTS.md, Cars: Switching).
       if (bayNode != null)
         'bay': {
@@ -619,7 +626,7 @@ Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
       'lampLevels': {for (final l in LampLevel.values) l.name: l.shade},
       // Every stage of every part, each switched on its own (EXPORTS.md,
       // Cars: Damage).
-      if (damage.parts.isNotEmpty) 'damage': damage.toJson(damageTriangles),
+      if (stages.parts.isNotEmpty) 'damage': stages.toJson(damageTriangles),
     },
     'extensionsUsed': [
       'KHR_materials_unlit',
@@ -747,7 +754,10 @@ Map<String, Object?> cabinJson(CarModel m) {
 /// right side -x; EXPORTS.md, Cars: Game data): the seats' hip spots,
 /// the engine bay's box, the centre of mass, each lamp's place and way.
 /// Each lamp names its node and its lit node; each seat its node.
-Map<String, Object?> carGameDataFile(CarModel m) {
+/// [damage]: the file holds every damage stage (each lamp names its part,
+/// its node the good one); without it, each lamp names the node of its
+/// part's stage in the design, and a wrecked lamp, dark, no lit node.
+Map<String, Object?> carGameDataFile(CarModel m, {bool damage = true}) {
   List<double> at(Object? v) {
     final l = (v as List).cast<num>();
     return _v3(Vector3(l[0].toDouble(), l[1].toDouble(), l[2].toDouble()));
@@ -780,16 +790,41 @@ Map<String, Object?> carGameDataFile(CarModel m) {
     'mass': mass,
     'lights': [
       for (final l in m.lightsData)
-        {
-          ...l,
-          'position': at(l['position']),
-          'direction': at(l['direction']),
-          'litNode': '${l['node']}.lit',
-          // (The part whose damage breaks it: at a stage, its node is
-          // `<node>.<stage>`; wrecked, it is dark.)
-          'damagePart': ?partOf[l['node']],
-        },
+        if (damage)
+          {
+            ...l,
+            'position': at(l['position']),
+            'direction': at(l['direction']),
+            'litNode': '${l['node']}.lit',
+            // (The part whose damage breaks it: at a stage, its node is
+            // `<node>.<stage>`; wrecked, it is dark.)
+            'damagePart': ?partOf[l['node']],
+          }
+        else
+          {
+            ...l,
+            'position': at(l['position']),
+            'direction': at(l['direction']),
+            ..._lampAtStage(m, l['node'] as String, partOf),
+          },
     ],
+  };
+}
+
+/// The node and lit node of the lamp piece [node] as [m]'s design shows
+/// it: at its part's stage (`<node>.<stage>`; wrecked: dark, no lit node).
+Map<String, Object?> _lampAtStage(
+  CarModel m,
+  String node,
+  Map<String, String> partOf,
+) {
+  final part = partOf[node];
+  final stage = part == null ? DamageStage.good : damageOf(m.design, part);
+  if (stage == DamageStage.good) return {'node': node, 'litNode': '$node.lit'};
+  final shown = '$node.${stage.name}';
+  return {
+    'node': shown,
+    if (stage != DamageStage.wrecked) 'litNode': '$shown.lit',
   };
 }
 
@@ -797,9 +832,10 @@ Map<String, Object?> carGameDataFile(CarModel m) {
 /// every stage of every part, the stages the design does not show hidden;
 /// each stage's page.
 class _DamageExport {
-  _DamageExport(this.m) {
-    // (A grey box takes no damage.)
-    if (m.page == null) return;
+  _DamageExport(this.m, {required bool every}) {
+    // (A grey box takes no damage; without [every], the design's stages
+    // are drawn as they are and nothing else goes in.)
+    if (m.page == null || !every) return;
     for (final e in source.groups.entries) {
       final part = e.key;
       final now = damageOf(m.design, part).index;

@@ -14,6 +14,7 @@ import 'package:character_creator/src/row_panel.dart';
 import 'package:character_creator/src/rows.dart';
 import 'package:character_creator/src/sfx.dart';
 import 'package:character_creator/src/subject.dart';
+import 'package:character_kit/facet.dart' show glbJson;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show Size;
 import 'package:pad_input/pad_input.dart';
@@ -264,6 +265,17 @@ void main() {
     expect(car.ctl.design.body, body);
     expect(car.ctl.design.colors['paint'], paint);
     expect(tester.takeException(), isNull);
+  });
+
+  test('a car exports with every damage stage, or without', () {
+    expect(carDamageSetting.defaultValue, isTrue);
+    final d = damagePart(CarKit.start, 'bonnet', DamageStage.wrecked).toJson();
+    final full = carGlbJob((d, 0));
+    final bare = carGlbDamageJob((d, 0, false));
+    expect((glbJson(full)!['extras'] as Map).containsKey('damage'), isTrue);
+    expect((glbJson(bare)!['extras'] as Map).containsKey('damage'), isFalse);
+    expect(bare.length, lessThan(full.length));
+    expect(carGlbDamageJob((d, 0, true)), full);
   });
 
   testWidgets('a blocked option is greyed with its reason in the grid', (

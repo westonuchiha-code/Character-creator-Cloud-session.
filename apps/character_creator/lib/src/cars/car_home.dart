@@ -416,11 +416,16 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
   }
 
   /// The car as a .glb (car_kit's `exportCarGlb`: nose +Z, everything
-  /// shut; EXPORTS.md, "Cars"), to the exports folder and the Locker.
+  /// shut; EXPORTS.md, "Cars"; every damage stage in it as
+  /// [carDamageSetting] says), to the exports folder and the Locker.
   Future<void> exportGlb() async {
     final services = Shell.of(context);
     final d = ctl.design;
-    final glb = await runInBackground(carGlbJob, (d.toJson(), s.look.index));
+    final glb = await runInBackground(carGlbDamageJob, (
+      d.toJson(),
+      s.look.index,
+      services.settings.get(carDamageSetting),
+    ));
     if (!mounted) return;
     final msg = await Exports.save(
       services.exporter,

@@ -1381,6 +1381,18 @@ List<MenuPage> creatorMenuPages(
             !settings.get(monsterColourwaysSetting),
           ),
         ),
+      // (Every part's damage stages in a car's .glb, for a game that
+      // damages it part by part; off: a smaller file. EXPORTS.md, Cars:
+      // Damage.)
+      if (subject == SubjectKind.cars)
+        MenuEntry(
+          'carDamage',
+          Icons.car_crash_outlined,
+          'Damage stages in .glb',
+          value: () => settings.get(carDamageSetting) ? 'On' : 'Off',
+          onStep: (_) =>
+              settings.set(carDamageSetting, !settings.get(carDamageSetting)),
+        ),
       // (Other colour sets of it in its .glb, for a game's enemy and NPC
       // variants. EXPORTS.md, Colour variants.)
       if (subject == SubjectKind.character)

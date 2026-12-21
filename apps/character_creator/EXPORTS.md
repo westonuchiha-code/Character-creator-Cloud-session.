@@ -1457,8 +1457,28 @@ model, each part alone at each stage draws what the creator draws, and
 back to good the car is as it was; damage stays on the car (nothing
 through the ground or flung off) and a wrecked lamp is dark. Review
 sheets: `packages/car_kit/tool/damage_sheet_test.dart` (MODE=whole,
-parts, mixed; KIT=true). The damage makes the file bigger: about
-1.2-1.5 MB plain and 2.0-2.2 MB kitted (was about 0.35 and 0.6 MB).
+parts, mixed; KIT=true). The stages make the file bigger: about
+1.2-1.8 MB plain and 1.9-2.5 MB kitted.
+
+**Without damage** (the Save menu's "Damage stages in .glb" off, setting
+`carGlbDamage`; car_kit's `exportCarGlb(model, damage: false)`; on by
+default): the file holds only the stages the design is set to, drawn as
+the creator draws them, and nothing to switch: no hidden stage nodes, no
+`damagePart` / `damageStage` node extras, no `extras.damage`, and a
+stage's page (`car damaged`...) only where a painted piece is at that
+stage. A car in good condition is then byte for byte the file it was
+before damage existed (about 0.35 MB plain, 0.6 MB kitted). A damaged
+part's pieces keep their stage names (`bonnet.wrecked`), and in
+`gameData.lights` each lamp names the node shown
+(`light.head.right.damaged`, its lit node
+`light.head.right.damaged.lit`; a wrecked lamp has no `litNode`: it is
+dark) and no `damagePart`. `CarGlbSwitches`
+reads such a file as having no damage parts (`damageParts` empty;
+`damage` and `setDamage` change nothing). Checked on every body plain
+and kitted, good, mixed and wrecked (`damage_test.dart`, "without
+damage"): it draws exactly what the file with every stage draws at the
+design's stages, lights off and every light on, and every lamp's node
+is in it. The Game pack writes cars with every stage.
 
 ## Monsters: `<name>.glb`
 
