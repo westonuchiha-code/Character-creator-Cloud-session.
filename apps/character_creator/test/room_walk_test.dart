@@ -29,7 +29,12 @@ RoomDesign _room() {
     width: 10,
     depth: 8,
     openings: [
-      RoomOpening(id: 'door1', kind: OpeningKind.door, wall: RoomWall.left, at: 3),
+      RoomOpening(
+        id: 'door1',
+        kind: OpeningKind.door,
+        wall: RoomWall.left,
+        at: 3,
+      ),
     ],
   );
   for (final (type, x, z) in const [('chair', 6, 2), ('floorLamp', 8, 6)]) {
@@ -54,7 +59,8 @@ void main() {
     await tester.runAsync(
       () => characters.save(keiDesign.copyWith(name: 'Owner made')),
     );
-    String savedNow() => jsonEncode([for (final c in characters.items) c.toJson()]);
+    String savedNow() =>
+        jsonEncode([for (final c in characters.items) c.toJson()]);
     final before = savedNow();
     await tester.pumpWidget(
       ShellApp(

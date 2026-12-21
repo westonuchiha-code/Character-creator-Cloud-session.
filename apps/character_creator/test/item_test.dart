@@ -57,7 +57,8 @@ Future<CreatorHomeState> _pump(
 
 void main() {
   test('every slot, colour and slider of the kit is on a page', () {
-    final src = File('lib/src/items/item_tabs.dart').readAsStringSync() +
+    final src =
+        File('lib/src/items/item_tabs.dart').readAsStringSync() +
         File('lib/src/items/family_tabs.dart').readAsStringSync();
     for (final s in ItemKit.slots) {
       // (Each family's main slot is the Type page's row.)
@@ -83,8 +84,10 @@ void main() {
     c.redo();
     expect(c.design.slider('height'), closeTo(0.4, 1e-9));
     // A cap the container cannot take is repaired to one it can.
-    expect(c.set(c.design.withPart('container', 'can12').withPart('cap', 'cork')),
-        isTrue);
+    expect(
+      c.set(c.design.withPart('container', 'can12').withPart('cap', 'cork')),
+      isTrue,
+    );
     expect(c.design.part('cap'), 'tab');
     for (var i = 0; i < 20; i++) {
       c.randomise(i.isEven ? null : 'liquid');
@@ -152,7 +155,11 @@ void main() {
         for (var pi = 0; pi < c.pages.length; pi++) {
           v.goCategory(ci, pageIndex: pi);
           await tester.pump(const Duration(milliseconds: 30));
-          expect(v.panelNav.rows(), isNotEmpty, reason: '$fam ${c.pages[pi].label}');
+          expect(
+            v.panelNav.rows(),
+            isNotEmpty,
+            reason: '$fam ${c.pages[pi].label}',
+          );
           expect(tester.takeException(), isNull);
         }
         v.handlePad(PadButton.west);

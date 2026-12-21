@@ -165,6 +165,9 @@ void main() {
     v.ctl.load(lib.items.single);
     expect(v.ctl.design.body, vehiclePresets[2].body);
     expect(isVehicleBytes(vehicleBytes(v.ctl.design)), isTrue);
-    expect(vehicleFromBytes(vehicleBytes(v.ctl.design)).name, v.ctl.design.name);
+    expect(
+      vehicleFromBytes(vehicleBytes(v.ctl.design)).name,
+      v.ctl.design.name,
+    );
   });
 }
