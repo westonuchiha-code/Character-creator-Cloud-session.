@@ -84,7 +84,11 @@ void main() {
           // The seat: slid no further than its rails, down and back no
           // further than it goes; down first, back only then.
           expect(f.slide, inInclusiveRange(-slideBack, slideForward));
-          if (!seat.driver) expect(f.slide, 0, reason: who);
+          // (Beside the driver, back only, as far as the legs need to
+          // clear the dash.)
+          if (!seat.driver) {
+            expect(f.slide, lessThanOrEqualTo(0), reason: who);
+          }
           expect(f.drop, inInclusiveRange(0, seat.maxDrop + 1e-9));
           expect(
             f.recline,
@@ -289,12 +293,24 @@ void main() {
     }
     // ignore: avoid_print
     print('drive: $drives; cannot: $not');
-    // The tallest of the sample (2.15 m) does; the two smallest
-    // children's feet do not reach the pedals.
-    expect(drives, contains('Kei x1.15'));
-    expect(drives.length, greaterThanOrEqualTo(7));
+    // Up to the middle sizes and the tallest child do; the two tallest
+    // grown-ups' knees meet the wheel wherever their hands still reach
+    // it, and the two smallest children's feet do not reach the pedals.
+    expect(drives, containsAll(['Juno x1.0', 'Kei x1.0', 'Bo x1.15']));
+    expect(drives.length, greaterThanOrEqualTo(5));
     expect(not, contains('Bo x0.85'));
-    expect(m.driverSeat.tallest, greaterThan(2.15));
+    for (final name in ['Juno x1.15', 'Kei x1.15']) {
+      final spec = _sample().firstWhere((e) => e.$1 == name).$2;
+      final f = fitSeat(
+        c,
+        m.interior,
+        _stock(m, m.driverSeat),
+        Sitter.of(spec),
+      );
+      expect(f.knees, isFalse, reason: name);
+      expect(f.why, contains('knees'), reason: name);
+    }
+    expect(m.driverSeat.tallest, greaterThan(2.1));
   });
 
   test('a middling person drives every body', () {
@@ -309,6 +325,12 @@ void main() {
         _stock(m, m.driverSeat),
         fixed ? Sitter.ofHeight(1.68) : Sitter.of(keiDesign.toSpec()),
       );
+      // (Except the Retro Coupe: its wheel sits low over the seat, and a
+      // middling grown-up's knees meet it however far back the seat goes.)
+      if (m.body.id == 'retroCoupe' && !fixed) {
+        expect(f.knees, isFalse, reason: m.interior.seats.name);
+        continue;
+      }
       expect(
         f.fits,
         isTrue,
@@ -334,14 +356,12 @@ void main() {
 
   test('sitting someone sets the seat and puts them in the car', () async {
     final car = await buildCar(CarKit.start);
-    // (Short hair: tall hair counts too, hair_fit_test.dart.)
+    // (Middle height in a top hat: the seat goes down for it. The
+    // tallest grown-ups' knees meet this wheel.)
     final spec = keiDesign
         .copyWith(
           hair: 'buzzCut',
-          proportions: const Proportions(
-            height: Proportions.max,
-            legs: Proportions.max,
-          ),
+          accessories: {...keiDesign.accessories, PartSlot.head: 'hat_top'},
         )
         .toSpec();
     final who = await instantiateFacet(

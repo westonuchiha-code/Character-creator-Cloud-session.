@@ -60,7 +60,7 @@ class SeatedExport {
     // (The driver holds the wheel: both hands closed into fists, keyed as
     // every clip keys a fist, by the hand's scale; the others' open, keyed
     // too, so a fist left by another clip opens.)
-    final (fx, fy, fz) = seatGrips(seat) ? seatFist : (1.0, 1.0, 1.0);
+    final (fx, fy, fz) = seatGrips(seat, pose.fit) ? seatFist : (1.0, 1.0, 1.0);
     final fist = Float32List.fromList([fx, fy, fz, fx, fy, fz]);
     return FacetClip(
       name: name,
@@ -108,8 +108,10 @@ class SeatedExport {
       'fits': f.fits,
       'why': ?f.why,
       'flattensHair': hair != null,
-      // (The clip closes both hands round the wheel.)
-      'grips': seatGrips(seat),
+      // (The clip closes both hands round the wheel; a driver whose hands
+      // do not reach it rests them open on the knees.)
+      'grips': seatGrips(seat, f),
+      if (seat.driver) 'hold': round(f.hold),
     };
   }
 }
@@ -126,6 +128,7 @@ final List<CarModel> plainCars = [
 List<SeatedExport> seatedExports(FacetModel model, {List<CarModel>? cars}) {
   final headwear = headwearProfile(model);
   final hairProfile = headwearProfile(model, hair: true);
+  final legs = legProfile(model);
   return [
     for (final car in cars ?? plainCars)
       for (final seat in car.seats)
@@ -136,6 +139,7 @@ List<SeatedExport> seatedExports(FacetModel model, {List<CarModel>? cars}) {
             seat,
             headwear: headwear,
             hair: hairProfile,
+            legs: legs,
           );
           final (ceiling, back, sides) = hairLimits(car, pose, model.spec);
           return SeatedExport(

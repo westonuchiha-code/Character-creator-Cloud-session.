@@ -77,12 +77,19 @@ void main() {
               car.model,
               seat,
               headwear: headwearProfile(who.model),
+              legs: legProfile(who.model),
             );
             // (At most a hair's breadth back, where the back of the head
             // was right under the roof's slope.)
             expect(pose.fit.drop, closeTo(bare.fit.drop, 1e-9), reason: why);
             expect(pose.fit.recline, closeTo(bare.fit.recline, 0.011));
-            expect(pose.fit.slide, closeTo(bare.fit.slide, 1e-9));
+            // (Beside the driver, the seat slides back for the legs as set
+            // for that recline: a step of its rails with it.)
+            expect(
+              pose.fit.slide,
+              closeTo(bare.fit.slide, seat.driver ? 1e-9 : 0.0051),
+              reason: why,
+            );
           }
           if (pose.fit.flattensHair) flattened++;
           if (!pose.fit.fits) {

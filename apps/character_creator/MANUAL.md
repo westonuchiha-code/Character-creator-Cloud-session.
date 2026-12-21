@@ -859,7 +859,16 @@ Categories and pages:
   roof lining (spikes bend back and down; the head and face stay as they
   are), and pressed flat against the back glass and side windows rather
   than poke out. A head or a hat that still does not fit is turned down,
-  with why. The driver's hands close round the wheel. All of this is in
+  with why. The driver's seat slides so the feet reach the pedals and
+  the hands reach the wheel (at ten to two, or lower down the rim for
+  short arms) with the knees clear of the wheel and the dash; tall hair
+  never pushes the seat back off the wheel (it is flattened instead).
+  The seat beside the driver slides back as far as the legs need to clear
+  the dash. Someone whose knees would go through the wheel or the dash
+  wherever the hands still reach is turned down, with why, as is a
+  driver whose feet or hands do not reach. The driver's hands close
+  round the wheel when they reach it; a driver who cannot reach it rests
+  them on the knees. All of this is in
   the exports too: a car's `.glb` has every seat (its spot and how far it
   moves) and the room over them, and every character's game export can
   sit them in every seat of every body, hair flattened and hands on the

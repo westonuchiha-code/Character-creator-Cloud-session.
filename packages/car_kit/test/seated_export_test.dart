@@ -163,13 +163,13 @@ void main() {
       );
       for (final seat in m.seats) {
         final why = '$body ${seat.id}, ${d.name}';
-        seatGlbCharacter(
+        final e = seatGlbCharacter(
           carGlb: carGlb,
           car: car.node,
           characterGlb: glb,
           character: character,
           seat: seat.id,
-        );
+        )!;
         final fromFile = _hair(car.node);
         seatCharacter(who, live, seat);
         turn.children.clear();
@@ -186,10 +186,13 @@ void main() {
           lessThan(0.002),
           reason: '$why: ${(most * 1000).round()} mm apart',
         );
-        // The driver holds the wheel (the clip's fists), the others not.
+        // The driver holds the wheel (the clip's fists) where the hands
+        // reach it, the others not.
+        if (!seat.driver) expect(e['grips'], isFalse, reason: why);
+        if (e['fits'] == true) expect(e['grips'], seat.driver, reason: why);
         for (final h in ['handL', 'handR']) {
           final hand = _find(character.node, h)!;
-          final (fx, fy, fz) = seatGrips(seat) ? seatFist : (1.0, 1.0, 1.0);
+          final (fx, fy, fz) = e['grips'] == true ? seatFist : (1.0, 1.0, 1.0);
           expect(
             [hand.scale.x, hand.scale.y, hand.scale.z],
             [closeTo(fx, 1e-4), closeTo(fy, 1e-4), closeTo(fz, 1e-4)],

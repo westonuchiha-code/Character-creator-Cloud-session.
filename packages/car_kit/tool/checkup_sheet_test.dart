@@ -39,19 +39,32 @@ const _out = String.fromEnvironment('OUT', defaultValue: '.');
 const _onlyBody = String.fromEnvironment('BODY');
 const _only = String.fromEnvironment('ONLY');
 const _bg = 0xFF8C8C90, _floor = 0xFF76767C;
-const _cw = 360.0, _ch = 250.0, _label = 22.0, _cols = 5;
+const _cw = 360.0, _ch = 270.0, _label = 42.0, _cols = 5;
 const _look = RenderOptions(lowRes: 0, wobble: false, fog: false);
 
 bool _wants(String sheet) => _only.isEmpty || _only.split(',').contains(sheet);
 
-void _text(ui.Canvas c, String s, double x, double y, {double size = 12}) {
+void _text(
+  ui.Canvas c,
+  String s,
+  double x,
+  double y, {
+  double size = 12,
+  double width = 1800,
+  int? lines,
+}) {
   final pb =
       ui.ParagraphBuilder(
-          ui.ParagraphStyle(fontFamily: 'Inter', fontSize: size),
+          ui.ParagraphStyle(
+            fontFamily: 'Inter',
+            fontSize: size,
+            maxLines: lines,
+            ellipsis: lines == null ? null : '…',
+          ),
         )
         ..pushStyle(ui.TextStyle(color: const ui.Color(0xFFF2F2F4)))
         ..addText(s);
-  final p = pb.build()..layout(const ui.ParagraphConstraints(width: 1800));
+  final p = pb.build()..layout(ui.ParagraphConstraints(width: width));
   c.drawParagraph(p, ui.Offset(x, y));
 }
 
@@ -330,7 +343,8 @@ class _Sheet {
   (double, double) cell(String label) {
     final x = (_n % _cols) * _cw, y = 64 + (_n ~/ _cols) * _ch;
     _n++;
-    _text(canvas, label, x + 6, y + 4, size: 12);
+    // (Wrapped in its own cell, so labels never run into each other.)
+    _text(canvas, label, x + 6, y + 3, size: 11, width: _cw - 12, lines: 3);
     return (x, y);
   }
 

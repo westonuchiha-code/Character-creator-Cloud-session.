@@ -766,12 +766,20 @@ one entry a body and seat, in the car .glb's axes (nose +Z):
 | Field | What |
 |-------|------|
 | `body`, `seat`, `node` | the car body (the car file's extras `body`), the seat's id and its node in the car file (`seat_<id>`) |
-| `clip` | `carSeat_<body>_<seat>`: the seated pose, held (two equal keys; group `carSeat`; `gear: stowed`); the driver's clip closes both hands round the wheel (`handL` / `handR` scale), the others' keep them open (keyed, so a fist left by another clip opens) |
+| `clip` | `carSeat_<body>_<seat>`: the seated pose, held (two equal keys; group `carSeat`; `gear: stowed`); the driver's clip closes both hands round the wheel (`handL` / `handR` scale) when `grips`, the others' (and a driver who cannot reach the wheel: hands resting on the knees) keep them open (keyed, so a fist left by another clip opens) |
 | `root` | where the character's root goes in the car's node (both face +Z, no turn) |
-| `drop`, `recline`, `slide` | the seat set for them (metres down, radians back, metres along) |
+| `drop`, `recline`, `slide` | the seat set for them (metres down, radians back, metres along: the driver's slides to reach the pedals and the wheel with the knees clear of the wheel, its column and the dash; the seat beside the driver slides back, never forward, as far as the legs need to clear the dash) |
 | `cushionMove`, `backTurn` | the same for the car's nodes: move the seat's `cushion` and `back` nodes by `cushionMove`; turn the `back` node about its `reclineAxis` by `backTurn` |
 | `hairMesh` | null, or the hair mesh to show instead of `mesh_hair` in this seat: `mesh_hair_carSeat_<body>_<seat>`, the hair pressed flat under the roof lining, inside the back glass and the sides |
-| `fits`, `why`, `flattensHair`, `grips` | whether the seat takes them (`why`: what does not fit), whether the hair is flattened, whether the hands hold the wheel |
+| `fits`, `why`, `flattensHair`, `grips` | whether the seat takes them (`why`: what does not fit: the head too high for the roof, the feet not reaching the pedals, the hands not reaching the wheel (with the knees clear of it), the knees hitting the wheel or the dash), whether the hair is flattened, whether the hands hold the wheel (the driver only; a refused driver whose hands still reach keeps them on it) |
+| `hold` | the driver's only: where on the rim the hands hold, 0.35 = ten to two, down to 0 = quarter to three (lower when the arms are short for the top of the rim) |
+
+When `fits` is true, no part of the legs (the skinned mesh, read back
+from the file) is into the wheel, its column or the dash, and a
+gripping driver's fists are on the rim
+(`packages/car_kit/test/seated_fit_export_test.dart`: every body, every
+seat, small, middle and tall grown-ups and children, tall hair, short
+hair and a top hat). A seat's `tallestFits` counts the knees too.
 
 The flattened hairs are hidden mesh nodes (`KHR_node_visibility`
 `visible: false`, and `extras: {hairVariant: true, visible: false}`; a

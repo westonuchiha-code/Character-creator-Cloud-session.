@@ -53,15 +53,19 @@ class Sitter {
     this.headwear = const [],
     this.hair = const [],
     double? headY,
+    this.legRings,
   }) : headY = headY ?? neckY + 0.0372 * height;
 
   /// A Character Creator person's. [headwear]: the shape of their head
   /// with what is on it that keeps its shape (a hat), and [hair]: their
-  /// hair's ([headwearProfile]); none if not given.
+  /// hair's ([headwearProfile]); none if not given. [legs]: how thick
+  /// the legs are with all they wear ([legProfile]; not given: the
+  /// legs' own rings).
   factory Sitter.of(
     FacetSpec s, {
     List<(double, double)> headwear = const [],
     List<(double, double)> hair = const [],
+    List<(double, double)>? legs,
   }) => Sitter(
     height: s.height,
     hipsY: s.hipsY,
@@ -79,6 +83,7 @@ class Sitter {
     headwear: headwear,
     hair: hair,
     headY: facetBindJoints(s)['head']!.y,
+    legRings: [for (final r in s.leg) (r.t, math.max(r.rx, r.rz) + r.z.abs())],
   );
 
   /// A person [height] tall with the base body's proportions.
@@ -112,6 +117,36 @@ class Sitter {
 
   /// The hair, the same way: it can be flattened against a roof.
   final List<(double ahead, double up)> hair;
+
+  /// How thick the leg is, clothes and all: its half thickness at each
+  /// place along it (0 the hip, 1 the knee, 2 the ankle), in order (not
+  /// given: the base body's, for its height).
+  final List<(double t, double r)>? legRings;
+
+  /// The leg's half thickness at [t] along it ([legRings]); with the knee
+  /// bent [bend] (radians, 0: straight), on the outside of the bend: the
+  /// knee's own ring is drawn in there (each of its corners goes half
+  /// with the thigh, half with the shin) to cos(bend / 2) of its size,
+  /// and the leg runs straight from it to the rings either side.
+  double legR(double t, {double bend = 0}) => _ringAt(legRingsBent(bend), t);
+
+  /// The leg's rings ([legRings]) with the knee bent [bend] (radians).
+  List<(double, double)> legRingsBent(double bend) {
+    var rings =
+        legRings ??
+        [(0.0, 0.05 * height), (1.0, 0.032 * height), (2.0, 0.03 * height)];
+    if (bend > 0) {
+      final knee = (1 + math.cos(bend / 2)) / 2;
+      final hasKnee = rings.any((r) => (r.$1 - 1).abs() < 0.05);
+      final straight = _ringAt(rings, 1);
+      rings = [
+        for (final r in rings)
+          if ((r.$1 - 1).abs() < 0.05) (r.$1, r.$2 * knee) else r,
+        if (!hasKnee) (1.0, straight * knee),
+      ]..sort((a, b) => a.$1.compareTo(b.$1));
+    }
+    return rings;
+  }
 
   /// How far the hair (or hat) stands over the head.
   double get hairOver =>
@@ -219,6 +254,9 @@ class SeatFit {
     required this.roof,
     required this.reaches,
     required this.grips,
+    this.hold = holdHigh,
+    this.knees = true,
+    this.kneesFirst = false,
   });
   final CarSeat seat;
 
@@ -251,13 +289,30 @@ class SeatFit {
   final double roof;
 
   /// The driver: the feet reach the pedals, the hands the wheel (true
-  /// for a passenger).
+  /// for a passenger). Where the hands do not reach it, the seated pose
+  /// rests them on the knees ([seatedPose]).
   final bool reaches, grips;
+
+  /// Where the driver's hands hold the rim: this far up from straight
+  /// across (radians): [holdHigh] (ten to two) where the arms reach it,
+  /// lower, down to [holdLow] (a quarter to three), where they only
+  /// reach that far.
+  final double hold;
+
+  /// The driver's legs clear the steering wheel (rim, spokes, hub and
+  /// column) and the dash: the seat goes back as far as it takes, the
+  /// knees out beside the wheel. False: they do not even with the seat
+  /// right back.
+  final bool knees;
+
+  /// The driver's hands would reach the wheel from further forward, but
+  /// there the knees would hit it: the seat stays back, the hands short.
+  final bool kneesFirst;
 
   /// The head, hair and all, clears the roof.
   bool get headroom => overRoof <= 1e-9;
 
-  bool get fits => headroom && reaches && grips;
+  bool get fits => headroom && reaches && grips && knees;
 
   /// Why not, in words (null: they fit).
   String? get why => fits
@@ -267,13 +322,22 @@ class SeatFit {
             'the head is ${(overRoof * 1000).round()} '
                 'mm too high for the roof',
           if (!reaches) 'the feet do not reach the pedals',
-          if (!grips) 'the hands do not reach the wheel',
+          if (!grips)
+            kneesFirst
+                ? 'the hands do not reach the wheel with the knees clear '
+                      'of it'
+                : 'the hands do not reach the wheel',
+          if (!knees)
+            seat.driver
+                ? 'the knees hit the steering wheel or the dash'
+                : 'the knees hit the dash',
         ].join('; ');
 }
 
-/// Where the hands hold the rim: this far up from across (radians): ten
-/// to two.
-const _hold = 0.35;
+/// Where the hands hold the rim, up from straight across (radians): ten
+/// to two where the arms reach it, down to a quarter to three where
+/// they only reach that far.
+const holdHigh = 0.35, holdLow = 0.0;
 
 /// Where the driver's ankle rests for a pedal at [z] across.
 Vector3 _pedalAnkle(CabinMount c, Sitter p, double z) => Vector3(
@@ -288,23 +352,271 @@ Vector3 _pedalAnkle(CabinMount c, Sitter p, double z) => Vector3(
 double _headTop(Sitter p, double hipY, double recline) =>
     hipY + (p.neckY - p.hipsY) * math.cos(recline) + (p.height - p.neckY);
 
+/// The palm's place on the rim [rim] (`steeringRim`) held [hold] up
+/// from across, the left hand ([k] 1: the car's -z side) or the right
+/// (-1).
+Vector3 _rimHold((Vector3, Vector3, double) rim, double hold, double k) {
+  final (centre, axis, radius) = rim;
+  final across = Vector3(0, 0, 1);
+  final upw = axis.cross(across).normalized();
+  return centre +
+      across * (-k * radius * math.cos(hold)) +
+      upw * (radius * math.sin(hold)) +
+      axis * 0.02;
+}
+
+/// Two bones from [from] to [to] ([a] and [b] long), bent towards
+/// [pole]: the middle joint and the end (short of [to] where it is out
+/// of reach).
+(Vector3 mid, Vector3 end) _reach2(
+  Vector3 from,
+  Vector3 to,
+  double a,
+  double b,
+  Vector3 pole,
+) {
+  var d = to - from;
+  final most = (a + b) * 0.985;
+  if (d.length > most) d = d.normalized() * most;
+  final len = math.max(d.length, (a - b).abs() + 1e-4);
+  final dir = d.normalized();
+  final x = (a * a - b * b + len * len) / (2 * len);
+  final h = math.sqrt(math.max(0, a * a - x * x));
+  var n = pole - dir * pole.dot(dir);
+  n = n.length < 1e-6 ? Vector3(0, 1, 0) : n.normalized();
+  return (from + dir * x + n * h, from + dir * len);
+}
+
+/// The driver's leg, in the cabin [c] as built: from the hip joint [hip]
+/// to the ankle at the pedal [ankle], [thigh] and [shin] long, as thick
+/// as [p]'s, the left ([k] 1) or the right (-1), the seat's middle
+/// [seatZ] across. A knee that would come up under the wheel [w] goes
+/// out beside it, as far as the door (and the car's middle) leaves room;
+/// a leg that would still be into the wheel or the dash is bent the way,
+/// in or out, that keeps it clearest. The knee and the ankle.
+(Vector3 knee, Vector3 foot) _driverLeg(
+  CabinMount c,
+  SteeringWheel w,
+  Sitter p,
+  Vector3 hip,
+  Vector3 ankle,
+  double thigh,
+  double shin,
+  double k,
+  double seatZ,
+) {
+  // (Bent up and a little out: the person's left is the car's -z.)
+  (Vector3, Vector3) bent(double splay) =>
+      _reach2(hip, ankle, thigh, shin, Vector3(0, 1, -k * splay));
+  var (knee, foot) = bent(0.3);
+  final (centre, _, radius) = steeringRim(w, c);
+  final rimLow = centre.y - radius - 0.09;
+  final wall = c.doorHalfWidth - 0.1 * p.height / 1.75;
+  // (And not over the middle into the next seat.)
+  bool inside(Vector3 v) =>
+      v.z.abs() <= wall && (seatZ.abs() < 0.05 || v.z * seatZ > 0);
+  if (knee.y > rimLow) {
+    for (var splay = 1.1; splay > 0.3; splay -= 0.1) {
+      (knee, foot) = bent(splay);
+      if (inside(knee)) break;
+    }
+  }
+  var into = _legInto(c, w, p, hip, knee, foot);
+  if (into > -_legClearance) {
+    for (var splay = 1.1; splay > -0.65; splay -= 0.1) {
+      final (kn, ft) = bent(splay);
+      if (!inside(kn)) continue;
+      final i = _legInto(c, w, p, hip, kn, ft);
+      if (i < into - 1e-4) (knee, foot, into) = (kn, ft, i);
+    }
+  }
+  return (knee, foot);
+}
+
+/// A passenger's leg in the front row, in the cabin [c] as built (the
+/// wheel [w]): from the hip joint [hip], the hips [hipX] along, [thigh]
+/// and [shin] long, the left ([k] 1) or the right (-1): the foot flat on
+/// the floor as far ahead as there is room before the footwell's end,
+/// or, where the leg would be into the dash there, as much nearer as
+/// keeps it clear. The knee and the ankle.
+(Vector3 knee, Vector3 foot) _passengerLeg(
+  CabinMount c,
+  SteeringWheel w,
+  Sitter p,
+  Vector3 hip,
+  double hipX,
+  double k,
+  double thigh,
+  double shin,
+) {
+  final room = c.pedalMax.x - 0.12 - hipX;
+  final most = math.min(0.78 * (thigh + shin), math.max(0.25, room));
+  (Vector3, Vector3) leg(double ahead) => _reach2(
+    hip,
+    Vector3(hip.x + ahead, c.floorY + p.ankleY + 0.008, hip.z - k * 0.02),
+    thigh,
+    shin,
+    Vector3(0, 1, -k * 0.3),
+  );
+  for (var ahead = most; ahead > 0.25 - 1e-9; ahead -= 0.02) {
+    final (knee, foot) = leg(ahead);
+    if (_legInto(c, w, p, hip, knee, foot, flatFoot: true) <=
+        -_passengerClearance) {
+      return (knee, foot);
+    }
+  }
+  return leg(most);
+}
+
+/// How far a leg ([hip] to [knee] to [ankle], as thick as [p]'s) is into
+/// the steering wheel of [w] (rim, spokes and hub: a disc the rim's size
+/// and the wheel's depth), its column or the dash of [c] (0 or less:
+/// clear). [flatFoot]: the foot stands flat on the floor, the skin over
+/// the ankle going with it, upright, not with the leaning shin.
+double _legInto(
+  CabinMount c,
+  SteeringWheel w,
+  Sitter p,
+  Vector3 hip,
+  Vector3 knee,
+  Vector3 ankle, {
+  bool flatFoot = false,
+}) {
+  final (centre, axis, radius) = steeringRim(w, c);
+  final outer = w.radius;
+  final front = w.rim * 0.4, behind = -w.dish - 0.03;
+  // The column: from the hub back to the dash's face.
+  final hub = c.columnTo;
+  final run = hub.x - c.columnFrom.x;
+  final t0 = run.abs() < 1e-6
+      ? 0.0
+      : ((c.dashX - 0.014 - c.columnFrom.x) / run).clamp(0.0, 0.85);
+  final colFrom = c.columnFrom + (hub - c.columnFrom) * t0;
+  var into = -1.0;
+  // (Plain numbers: this runs for every step of every seat's search.)
+  final cx = centre.x, cy = centre.y, cz = centre.z;
+  final ax = axis.x, ay = axis.y, az = axis.z;
+  final fx = colFrom.x, fy = colFrom.y, fz = colFrom.z;
+  final dx = hub.x - fx, dy = hub.y - fy, dz = hub.z - fz;
+  final cl2 = dx * dx + dy * dy + dz * dz;
+  final dashX = c.dashX, lowY = c.dashLowY, topY = c.dashTopY;
+  void at(double qx, double qy, double qz, double r) {
+    // (How far a ball [r] round q is into a box: [a] out from it
+    // across, [b] along, each 0 or less inside it, [inside] how deep
+    // when both are.)
+    double ball(double a, double b, double inside) {
+      if (a <= 0 && b <= 0) return r + inside;
+      final a0 = math.max(a, 0.0), b0 = math.max(b, 0.0);
+      return r - math.sqrt(a0 * a0 + b0 * b0);
+    }
+
+    // The wheel: a disc the rim's size, as deep as the wheel.
+    final px = qx - cx, py = qy - cy, pz = qz - cz;
+    final off = px * ax + py * ay + pz * az;
+    final rx = px - ax * off, ry = py - ay * off, rz = pz - az * off;
+    final ring = math.sqrt(rx * rx + ry * ry + rz * rz);
+    into = math.max(
+      into,
+      ball(
+        ring - outer,
+        math.max(off - front, behind - off),
+        math.min(outer - ring, math.min(front - off, off - behind)),
+      ),
+    );
+    // The column (a bar 4.5 cm across).
+    final ct = cl2 < 1e-12
+        ? 0.0
+        : (((qx - fx) * dx + (qy - fy) * dy + (qz - fz) * dz) / cl2).clamp(
+            0.0,
+            1.0,
+          );
+    final ex = fx + dx * ct - qx, ey = fy + dy * ct - qy;
+    final ez = fz + dz * ct - qz;
+    into = math.max(into, 0.025 + r - math.sqrt(ex * ex + ey * ey + ez * ez));
+    // The dash: a block from its face forward, between its edges.
+    into = math.max(
+      into,
+      ball(
+        dashX - qx,
+        math.max(lowY - qy, qy - topY),
+        math.min(qx - dashX, math.min(qy - lowY, topY - qy)),
+      ),
+    );
+  }
+
+  // (How far the knee is bent.)
+  final thighDir = (knee - hip).normalized(), shinDir = (ankle - knee);
+  final bend = shinDir.length < 1e-9
+      ? 0.0
+      : math.acos(thighDir.dot(shinDir.normalized()).clamp(-1.0, 1.0));
+  final rings = p.legRingsBent(bend);
+  final shinLength = shinDir.length;
+  const steps = 16;
+  for (var i = 0; i <= steps; i++) {
+    final t = i / steps;
+    at(
+      hip.x + (knee.x - hip.x) * t,
+      hip.y + (knee.y - hip.y) * t,
+      hip.z + (knee.z - hip.z) * t,
+      _legSides * _ringAt(rings, t),
+    );
+    final shin = _legSides * _ringAt(rings, 1 + t);
+    at(
+      knee.x + (ankle.x - knee.x) * t,
+      knee.y + (ankle.y - knee.y) * t,
+      knee.z + (ankle.z - knee.z) * t,
+      shin,
+    );
+    if (flatFoot && t >= 0.5) {
+      at(ankle.x, ankle.y + shinLength * (1 - t), ankle.z, shin);
+    }
+  }
+  return into;
+}
+
+/// [rings]' size at [t] (in a straight line between them).
+double _ringAt(List<(double, double)> rings, double t) {
+  if (t <= rings.first.$1) return rings.first.$2;
+  for (var i = 1; i < rings.length; i++) {
+    final (t0, r0) = rings[i - 1];
+    final (t1, r1) = rings[i];
+    if (t > t1) continue;
+    return t1 - t0 < 1e-9 ? r1 : r0 + (r1 - r0) * (t - t0) / (t1 - t0);
+  }
+  return rings.last.$2;
+}
+
+/// A leg is six-sided: its faces lie between cos(30 degrees) of a ring's
+/// size (their middles) and all of it (the corners).
+const _legSides = 0.93;
+
+/// The least the legs keep off the wheel and the dash.
+const _legClearance = 0.01;
+
+/// (A passenger's legs, straighter, keep a little further off.)
+const _passengerClearance = 0.015;
+
 /// [seat] (as the body has it: not raised by the ride height) set for
 /// [p] in the cabin [c] with the interior [s].
 SeatFit fitSeat(CabinMount c, InteriorSpec s, CarSeat seat, Sitter p) {
   final base = seat.cushionY + p.rise;
   // Along the rails (the driver's seat): so that the legs are bent as
   // on a chair, then forward as far as it takes to reach the pedals and
-  // the wheel.
+  // the wheel, never so far that the knees jam or hit the wheel.
   var slide = 0.0;
-  var reaches = true, grips = true;
-  double Function(double drop, double recline)? check;
+  ({
+    double slide,
+    double lean,
+    double? hold,
+    bool reaches,
+    bool knees,
+    bool kneesFirst,
+  })
+  Function(double drop, double recline)?
+  settle;
   if (seat.driver) {
     final back = s.cage == RollCage.none ? slideBack : slideBackCage;
-    final (centre, axis, radius) = steeringRim(s.wheel, c);
-    // (A hand's place on the rim, as [seatedPose] puts it.)
-    final upw = axis.cross(Vector3(0, 0, 1)).normalized();
-    final grip = centre + upw * (radius * math.sin(_hold)) + axis * 0.02;
-    final across = radius * math.cos(_hold);
+    final rim = steeringRim(s.wheel, c);
     double legGap(double sl, double hipY) {
       final root = Vector3(
         seat.hip.x + sl,
@@ -314,15 +626,67 @@ SeatFit fitSeat(CabinMount c, InteriorSpec s, CarSeat seat, Sitter p) {
       return (_pedalAnkle(c, p, seat.hip.z) - root).length;
     }
 
-    double armGap(double sl, double hipY, double lean) {
+    // (Both hands: the shoulder over each, the hand on the rim at
+    // [hold].)
+    double armGap(double sl, double hipY, double lean, [double h = holdHigh]) {
       final sh = p.shoulderY - p.hipsY;
-      final shoulder = Vector3(
-        seat.hip.x + sl - sh * math.sin(lean),
-        hipY + sh * math.cos(lean),
-        seat.hip.z + p.shoulderX,
-      );
-      final rim = Vector3(grip.x, grip.y, seat.hip.z + across);
-      return (rim - shoulder).length;
+      var gap = 0.0;
+      for (final k in [1.0, -1.0]) {
+        final shoulder = Vector3(
+          seat.hip.x + sl - sh * math.sin(lean),
+          hipY + sh * math.cos(lean),
+          seat.hip.z - k * p.shoulderX,
+        );
+        gap = math.max(gap, (_rimHold(rim, h, k) - shoulder).length);
+      }
+      return gap;
+    }
+
+    // As far as the arm goes (the pose's own reach to the palm).
+    final most = 0.985 * (p.upperArm + p.foreArm) + 0.55 * p.hand;
+    // The highest hold the hands reach (null: none).
+    double? holdAt(double sl, double hipY, double lean) {
+      for (var i = 0; i <= 7; i++) {
+        final h = holdHigh + (holdLow - holdHigh) * i / 7;
+        if (armGap(sl, hipY, lean, h) <= most) return h;
+      }
+      return null;
+    }
+
+    // How far the legs are into the wheel or the dash.
+    double legsInto(double sl, double hipY, double lean) {
+      final d = p.hipsY - p.legTopY;
+      var into = -1.0;
+      for (final k in [1.0, -1.0]) {
+        final hip = Vector3(
+          seat.hip.x + sl + d * math.sin(lean),
+          hipY - d * math.cos(lean),
+          seat.hip.z - k * p.legX,
+        );
+        final ankle = _pedalAnkle(c, p, seat.hip.z - k * 0.1);
+        final (knee, foot) = _driverLeg(
+          c,
+          s.wheel,
+          p,
+          hip,
+          ankle,
+          p.thigh,
+          p.shin,
+          k,
+          seat.hip.z,
+        );
+        into = math.max(into, _legInto(c, s.wheel, p, hip, knee, foot));
+      }
+      return into;
+    }
+
+    // The furthest forward the seat goes, [from] [from] back, with the
+    // legs clear (null: nowhere on its rails).
+    double? kneeRoom(double hipY, double lean, double from) {
+      for (var sl = from; sl > -back - 1e-9; sl -= 0.005) {
+        if (legsInto(sl, hipY, lean) <= -_legClearance) return sl;
+      }
+      return null;
     }
 
     // (Worked out at the seat as built; a seat set down or back for the
@@ -342,34 +706,96 @@ SeatFit fitSeat(CabinMount c, InteriorSpec s, CarSeat seat, Sitter p) {
     final arms = solve((sl) => armGap(sl, base, seat.recline), 0.94 * p.reach);
     // (Never so far forward that the knees jam.)
     final jam = solve((sl) => legGap(sl, base), 0.5 * p.leg);
-    slide = math.min(math.max(comfy, arms), math.max(jam, comfy));
-    check = (drop, recline) {
+    final first = math.min(math.max(comfy, arms), math.max(jam, comfy));
+    slide = math.max(-back, kneeRoom(base, seat.recline, first) ?? -back);
+    settle = (drop, recline) {
+      final hipY = base - drop;
       // (The seat set down or back for the head: forward again as far
-      // as the arms need.)
-      final arms = solve(
-        (sl) => armGap(sl, base - drop, recline),
-        0.94 * p.reach,
-      );
-      slide = math.min(math.max(slide, arms), math.max(jam, slide));
-      reaches = legGap(slide, base - drop) <= 0.99 * p.leg;
+      // as the arms need, not so far that the knees jam or hit the
+      // wheel.)
+      final arms = solve((sl) => armGap(sl, hipY, recline), 0.94 * p.reach);
+      var sl = math.min(math.max(first, arms), math.max(jam, first));
+      final want = sl;
+      final room = kneeRoom(hipY, recline, sl);
+      sl = math.max(-back, room ?? -back);
       // Arms too short for the wheel from the backrest: the driver sits
-      // up off it, as far as the roof lets the head.
-      final most = 0.985 * (p.upperArm + p.foreArm) + 0.55 * p.hand;
+      // up off it, as far as the roof lets the head (the hair is
+      // flattened against it, [seatCharacter]).
       var l = recline;
-      while (armGap(slide, base - drop, l) > most &&
+      while (holdAt(sl, hipY, l) == null &&
           l > 0 &&
           _overRoof(
                 p,
                 c,
-                seat.hip.x + slide,
-                base - drop,
+                seat.hip.x + sl,
+                hipY,
                 math.max(0, l - 0.01),
+                hair: false,
               ) <=
               1e-9) {
         l = math.max(0, l - 0.01);
       }
-      grips = armGap(slide, base - drop, l) <= most;
-      return l;
+      final hold = holdAt(sl, hipY, l);
+      return (
+        slide: sl,
+        lean: l,
+        hold: hold,
+        reaches: legGap(sl, hipY) <= 0.99 * p.leg,
+        knees: legsInto(sl, hipY, l) <= 0,
+        kneesFirst:
+            hold == null &&
+            room != null &&
+            sl < want - 1e-9 &&
+            holdAt(want, hipY, l) != null,
+      );
+    };
+  }
+  // Beside the driver: the seat goes back along its rails as far as the
+  // legs need to clear the dash (the feet on the floor as far ahead as
+  // there is room, [seatedPose]).
+  bool Function(double drop, double recline)? legsClear;
+  if (!seat.driver && seat.row == 0 && seat.cushion != null) {
+    final back = s.cage == RollCage.none ? slideBack : slideBackCage;
+    double into(double sl, double hipY, [double? lean]) {
+      final d = p.hipsY - p.legTopY;
+      final r = lean ?? seat.recline;
+      var into = -1.0;
+      for (final k in [1.0, -1.0]) {
+        final hip = Vector3(
+          seat.hip.x + sl + d * math.sin(r),
+          hipY - d * math.cos(r),
+          seat.hip.z - k * p.legX,
+        );
+        final (knee, foot) = _passengerLeg(
+          c,
+          s.wheel,
+          p,
+          hip,
+          seat.hip.x + sl,
+          k,
+          p.thigh,
+          p.shin,
+        );
+        into = math.max(
+          into,
+          _legInto(c, s.wheel, p, hip, knee, foot, flatFoot: true),
+        );
+      }
+      return into;
+    }
+
+    double slideFor(double hipY, [double? lean]) {
+      for (var sl = 0.0; sl > -back - 1e-9; sl -= 0.005) {
+        if (into(sl, hipY, lean) <= -_passengerClearance) return sl;
+      }
+      return -back;
+    }
+
+    slide = slideFor(base);
+    // (Set again for the seat as it is let down for the head.)
+    legsClear = (drop, recline) {
+      slide = slideFor(base - drop, recline);
+      return into(slide, base - drop, recline) <= 0;
     };
   }
   // Down, then back, until the head (and the hair) clears the roof.
@@ -380,7 +806,9 @@ SeatFit fitSeat(CabinMount c, InteriorSpec s, CarSeat seat, Sitter p) {
     drop = math.min(seat.maxDrop, drop + 0.005);
   }
   // (Back no further than the head itself, hair flattened, stays clear
-  // of the roof's back slope and the back glass.)
+  // of the roof's back slope and the back glass; for the driver, no
+  // further for the hair alone than the hands keep the wheel: the hair
+  // is flattened instead.)
   double headOver(double r) =>
       _overRoof(p, c, seat.hip.x + slide, base - drop, r, hair: false);
   double headBack(double r) =>
@@ -389,9 +817,17 @@ SeatFit fitSeat(CabinMount c, InteriorSpec s, CarSeat seat, Sitter p) {
     final next = math.min(seat.maxRecline, recline + 0.01);
     if (headOver(recline) <= 1e-9 && headOver(next) > 1e-9) break;
     if (headBack(next) > 1e-9 && headBack(next) > headBack(recline)) break;
+    if (settle != null &&
+        headOver(recline) <= 1e-9 &&
+        settle(drop, next).hold == null) {
+      break;
+    }
     recline = next;
   }
-  final lean = check?.call(drop, recline) ?? recline;
+  final set = settle?.call(drop, recline);
+  if (set != null) slide = set.slide;
+  final passengerKnees = legsClear?.call(drop, recline);
+  final lean = set?.lean ?? recline;
   return SeatFit(
     seat: seat,
     drop: drop,
@@ -418,14 +854,18 @@ SeatFit fitSeat(CabinMount c, InteriorSpec s, CarSeat seat, Sitter p) {
       head: false,
     ),
     roof: c.headroomY,
-    reaches: reaches,
-    grips: grips,
+    reaches: set?.reaches ?? true,
+    grips: set == null || set.hold != null,
+    hold: set?.hold ?? holdHigh,
+    knees: set?.knees ?? passengerKnees ?? true,
+    kneesFirst: set?.kneesFirst ?? false,
   );
 }
 
 /// The tallest person (of the base proportions, to the centimetre) who
 /// fits [seat], set down and back as far as it goes: the head clears the
-/// roof (and a driver still holds the wheel).
+/// roof, the knees clear the wheel and the dash (and a driver still
+/// holds the wheel).
 double tallestFor(CabinMount c, InteriorSpec s, CarSeat seat) {
   var best = 0.0;
   for (var cm = 90; cm <= 240; cm++) {
@@ -592,9 +1032,10 @@ SeatedPose seatedPose(
   SeatFit? fit,
   List<(double, double)> headwear = const [],
   List<(double, double)> hair = const [],
+  List<(double, double)>? legs,
 }) {
   final c = car.mounts.cabin, lift = car.lift;
-  final p = Sitter.of(spec, headwear: headwear, hair: hair);
+  final p = Sitter.of(spec, headwear: headwear, hair: hair, legs: legs);
   // (The model's seats stand at the ride height; the cabin mount does
   // not.)
   final asBuilt = seat.copyWith(
@@ -632,28 +1073,7 @@ SeatedPose seatedPose(
   place('neck', Quaternion.axisAngle(side, -f.lean * 0.5));
   place('head', Quaternion.identity());
 
-  // Two bones from [from] to [to] ([a] and [b] long), bent towards
-  // [pole]: the middle joint.
-  (Vector3 mid, Vector3 end) reach2(
-    Vector3 from,
-    Vector3 to,
-    double a,
-    double b,
-    Vector3 pole,
-  ) {
-    var d = to - from;
-    final most = (a + b) * 0.985;
-    if (d.length > most) d = d.normalized() * most;
-    final len = math.max(d.length, (a - b).abs() + 1e-4);
-    final dir = d.normalized();
-    final x = (a * a - b * b + len * len) / (2 * len);
-    final h = math.sqrt(math.max(0, a * a - x * x));
-    var n = pole - dir * pole.dot(dir);
-    n = n.length < 1e-6 ? Vector3(0, 1, 0) : n.normalized();
-    return (from + dir * x + n * h, from + dir * len);
-  }
-
-  final (rimC, rimAxis, rimR) = steeringRim(car.interior.wheel, c);
+  final rim = steeringRim(car.interior.wheel, c);
   final frontSeat = car.seats.where((s) => s.row == 0).firstOrNull;
   for (final (n, k) in [('L', 1.0), ('R', -1.0)]) {
     // The leg.
@@ -663,7 +1083,7 @@ SeatedPose seatedPose(
     final shin = (bind['foot$n']! - bind['lowerLeg$n']!).length;
     final Vector3 ankle;
     var pitch = 0.0;
-    var splay = 0.3;
+    const splay = 0.3;
     if (seat.driver) {
       // (The pedals do not change sides with the wheel: the right foot
       // is over the accelerator.)
@@ -683,36 +1103,46 @@ SeatedPose seatedPose(
         hipAt.z + ahead,
       );
     }
-    var (knee, foot) = reach2(
-      hipAt,
-      ankle,
-      thigh,
-      shin,
-      Vector3(k * splay, 1, 0),
-    );
+    Vector3 knee, foot;
+    // (In the car as built.)
+    Vector3 asBuiltCar(Vector3 v) => toCar(v) - Vector3(0, lift, 0);
+    Vector3 back(Vector3 v) => toLocal(v + Vector3(0, lift, 0));
     if (seat.driver) {
-      // A knee that would come up under the wheel goes out beside it,
-      // as far as the door leaves room.
-      final rimLow = rimC.y - rimR - 0.09;
-      final wall = c.doorHalfWidth - 0.1 * p.height / 1.75;
-      // (And not over the middle into the next seat.)
-      bool inside(Vector3 v) {
-        final z = root.z - v.x;
-        return z.abs() <= wall && (root.z.abs() < 0.05 || z * root.z > 0);
-      }
-
-      if (knee.y > rimLow) {
-        for (splay = 1.1; splay > 0.3; splay -= 0.1) {
-          (knee, foot) = reach2(
-            hipAt,
-            ankle,
-            thigh,
-            shin,
-            Vector3(k * splay, 1, 0),
-          );
-          if (inside(knee)) break;
-        }
-      }
+      // (The knees out beside the wheel as the seat was set for them:
+      // [fitSeat].)
+      final (kn, ft) = _driverLeg(
+        c,
+        car.interior.wheel,
+        p,
+        asBuiltCar(hipAt),
+        asBuiltCar(ankle),
+        thigh,
+        shin,
+        k,
+        asBuilt.hip.z,
+      );
+      (knee, foot) = (back(kn), back(ft));
+    } else if (seat.row == 0) {
+      // (Clear of the dash, as the seat was set for them: [fitSeat].)
+      final (kn, ft) = _passengerLeg(
+        c,
+        car.interior.wheel,
+        p,
+        asBuiltCar(hipAt),
+        f.hip.x,
+        k,
+        thigh,
+        shin,
+      );
+      (knee, foot) = (back(kn), back(ft));
+    } else {
+      (knee, foot) = _reach2(
+        hipAt,
+        ankle,
+        thigh,
+        shin,
+        Vector3(k * splay, 1, 0),
+      );
     }
     final bend = knee - (hipAt + foot) / 2.0;
     final front = bend.length < 1e-5 ? Vector3(0, 1, 0) : bend;
@@ -738,18 +1168,13 @@ SeatedPose seatedPose(
     place('upperArm$n', Quaternion.identity());
     final shoulder = at['upperArm$n']!;
     final Vector3 palm;
-    if (seat.driver) {
-      // Ten to two on the rim.
-      final across = Vector3(0, 0, 1);
-      final upw = rimAxis.cross(across).normalized();
-      palm = toLocal(
-        rimC +
-            across * (-k * rimR * math.cos(_hold)) +
-            upw * (rimR * math.sin(_hold)) +
-            rimAxis * 0.02 +
-            Vector3(0, lift, 0),
-      );
+    if (seat.driver && f.grips) {
+      // On the rim: ten to two, or lower where the arms only reach that
+      // far ([SeatFit.hold]).
+      palm = toLocal(_rimHold(rim, f.hold, k) + Vector3(0, lift, 0));
     } else {
+      // (A driver whose hands do not reach the wheel rests them on the
+      // knees, as a passenger does: the pose says what the fit says.)
       palm =
           hipAt + (knee - hipAt) * 0.8 + Vector3(0, 0.07 * p.height / 1.75, 0);
     }
@@ -757,7 +1182,7 @@ SeatedPose seatedPose(
     final wrist = palm - toPalm.normalized() * (p.hand * 0.55);
     // (The elbows out, as far as the door leaves room.)
     final room = c.doorHalfWidth - 0.07 * p.height / 1.75;
-    var (elbow, hand) = reach2(
+    var (elbow, hand) = _reach2(
       shoulder,
       wrist,
       p.upperArm,
@@ -765,7 +1190,7 @@ SeatedPose seatedPose(
       Vector3(k * 0.7, -1, -0.25),
     );
     for (var o = 0.5; (root.z - elbow.x).abs() > room && o > -0.75; o -= 0.2) {
-      (elbow, hand) = reach2(
+      (elbow, hand) = _reach2(
         shoulder,
         wrist,
         p.upperArm,
@@ -806,6 +1231,47 @@ SeatedPose seatedPose(
   });
 }
 
+/// How thick [m]'s legs are with everything worn on them, standing, for
+/// [Sitter.legRings]: at each tenth of the way along the leg (0 the hip,
+/// 1 the knee, 2 the ankle), the furthest any corner that moves with the
+/// thigh or the shin stands from the bone. Measured on the model's own
+/// corners, both legs.
+List<(double, double)> legProfile(FacetModel m) {
+  final bind = facetBindJoints(m.spec);
+  final most = <int, double>{};
+  for (final (upper, lower, hip, knee, ankle) in [
+    (FJ.upperLegL, FJ.lowerLegL, 'upperLegL', 'lowerLegL', 'footL'),
+    (FJ.upperLegL + 3, FJ.lowerLegL + 3, 'upperLegR', 'lowerLegR', 'footR'),
+  ]) {
+    final h = bind[hip]!, k = bind[knee]!, a = bind[ankle]!;
+    for (final part in m.parts.values) {
+      final pos = part.mesh.positions, j = part.joints, w = part.weights;
+      for (var v = 0; v < part.mesh.vertexCount; v++) {
+        var on = 0.0;
+        for (var i = 0; i < 4; i++) {
+          final joint = j[v * 4 + i];
+          if (joint == upper || joint == lower) on += w[v * 4 + i];
+        }
+        if (on < 0.5) continue;
+        final q = Vector3(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]);
+        (double, double) along(Vector3 from, Vector3 to) {
+          final d = to - from;
+          final t = ((q - from).dot(d) / d.length2).clamp(0.0, 1.0);
+          return (t, (from + d * t - q).length);
+        }
+
+        final (t1, d1) = along(h, k);
+        final (t2, d2) = along(k, a);
+        final (t, r) = d1 <= d2 ? (t1, d1) : (1 + t2, d2);
+        final at = (t * 10).round();
+        if (r > (most[at] ?? 0)) most[at] = r;
+      }
+    }
+  }
+  final keys = most.keys.toList()..sort();
+  return [for (final k in keys) (k / 10, most[k]!)];
+}
+
 /// [m]'s head seen from the side, standing, for [Sitter.headwear] (the
 /// head and what keeps its shape on it, a hat; [hair] false) or
 /// [Sitter.hair] (the hair; [hair] true): in 2 cm steps ahead of the
@@ -841,8 +1307,11 @@ List<(double, double)> headwearProfile(FacetModel m, {bool hair = false}) {
 
 /// Whether whoever sits in [seat] holds the steering wheel: the driver's
 /// hands close round its rim ([seatedModel]; in a character's file the
-/// seat's clip closes them, `SeatedExport.clip`).
-bool seatGrips(CarSeat seat) => seat.driver;
+/// seat's clip closes them, `SeatedExport.clip`). With [fit]: only where
+/// the hands reach it ([SeatFit.grips]; otherwise they rest open on the
+/// knees).
+bool seatGrips(CarSeat seat, [SeatFit? fit]) =>
+    seat.driver && (fit?.grips ?? true);
 
 /// [spec] built to sit in [seat]: for the driver's seat with both hands
 /// closed round the wheel ([seatGrips]), otherwise open. Build the people
@@ -868,6 +1337,7 @@ SeatedPose seatCharacter(FacetCharacter who, Car car, CarSeat seat) {
     seat,
     headwear: headwearProfile(who.model),
     hair: headwearProfile(who.model, hair: true),
+    legs: legProfile(who.model),
   );
   car.setSeat(
     seat,
