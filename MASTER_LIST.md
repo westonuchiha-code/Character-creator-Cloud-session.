@@ -132,11 +132,13 @@ Outdoor Creator
    anything"; "we want to simplify the work we're doing by not trying so much to get things
    that we will never use to work, and we need to be able to communicate through the software
    that to the AI that are using the software"). Never blocks anything; marks it, in the
-   export. First use: characters that do and don't fit the cars (owner: "perfect that range
-   and anything in that range will be labeled as specifically being the models you would
-   want to use with cars"). Then a few more things we've already made (owner: "come up with
-   a few things that we can easily go through and sort of label that way"), picked with the
-   owner.
+   export. It's a profile per kind of game, not item-by-item tags (owner: "it's just a way of
+   telling people what things work best with other things, like technically you can put a
+   7-ft person in a car but their heads going to stick out the top, and the Creator is able
+   to do that as a feature but it also needs to be able to warn the AI or human using it that
+   those two things aren't technically compatible. And when we make something reliant on
+   compatibility with something else we can keep that in mind."). First: the racing/driving
+   profile (which character sizes look right in which cars; hats come off onto the seat).
 10i. **Full car demo in the racing session** (owner, 2026-12-21: "if you wanted to that other
    session we created before that created this sort of mini racing game concept demo we
    could prompt it to make a more full-fledged demo that shows off all the features of
