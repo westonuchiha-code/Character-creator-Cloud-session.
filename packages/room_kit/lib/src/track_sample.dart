@@ -28,7 +28,8 @@ const sampleCircuit = RoomTrack(
     // last piece): concrete walls along it.
     TrackPiece(length: 23, left: TrackSide.concrete, right: TrackSide.concrete),
     TrackPiece(kind: TrackPieceKind.curve, radius: 14, angle: 90),
-    TrackPiece(length: 34),
+    // The back straight, a boost pad on it.
+    TrackPiece(length: 34, boost: true),
     TrackPiece(
       kind: TrackPieceKind.curve,
       radius: 16,
@@ -65,10 +66,9 @@ const sampleCircuit = RoomTrack(
       bank: 8,
       left: TrackSide.tyres,
     ),
-    // The straight up to the line, a boost pad on it; the grid.
+    // The straight up to the line: the grid.
     TrackPiece(
       length: 27.823,
-      boost: true,
       left: TrackSide.concrete,
       right: TrackSide.concrete,
     ),

@@ -2395,7 +2395,7 @@ A piece:
 | `rise` | metres it climbs (− down) over its length, steepest at its middle (at most 12°) |
 | `height` | a jump's kicker height (0.4-2 m; a short jump's is lower: its kicker never bends up more sharply than a car clears). A jump is a kicker (the first 35 %), a gap (to 60 %) and a landing |
 | `width` | its width at its end (tapering along it; absent: as before) |
-| `boost` | a boost pad at its middle |
+| `boost` | a boost pad at its middle (left out where it would lie on the start grid) |
 | `left`, `right` | a barrier of its own on that side (absent: the track's) |
 
 The track lies 3 cm over the land; the land under it (and up to its

@@ -1085,7 +1085,8 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.
     **Rise** (up or down, at most 12° at its steepest), a jump's **Kicker
     height** (a short jump's kicker is lower, so no car scrapes its
     nose), **Width at its end** (it tapers along the piece), **Boost
-    pad**, and its own barrier on either side. **Add a straight / curve
+    pad** (never on the start grid: a pad there is left out and a note
+    says so), and its own barrier on either side. **Add a straight / curve
     right / curve left / jump** puts a piece on the end; **Remove this
     piece** takes one out.
   - A note says when a loop's ends do not meet (how far apart and how

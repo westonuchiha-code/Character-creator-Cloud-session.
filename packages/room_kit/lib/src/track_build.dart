@@ -224,6 +224,18 @@ RoomPart _track(RoomDesign d, TrackLine l, Map<String, RoomFinish> finishes) {
   }
 
   // ------------------------------------------------------- the surface
+  // (Every row across is cut at the same places all round the track: the
+  // shoulder's edge, the edge, the edge line's two sides, the kerb's inner
+  // edge, and the middle in the same number of strips (2 m at most where
+  // it is widest). So two neighbouring cells always share their corners:
+  // a corner part way along another cell's side (a curve's kerbs meeting
+  // a straight's lines) opens a hairline crack when the PS1 look snaps
+  // the corners, and the ground shows through.)
+  final cuts = <double>[0, trackLineIn, trackLineIn + trackLineWidth];
+  cuts.add(trackKerbWidth);
+  final inner = cuts.last;
+  final widest = samples.fold(0.0, (w, q) => math.max(w, q.width));
+  final strips = math.max(1, ((widest - 2 * inner) / 2).ceil());
   for (var i = 0; i + 1 < n + (loop ? 1 : 0); i++) {
     final a = samples[i], b = samples[(i + 1) % n];
     if (a.gap || b.gap) continue;
@@ -231,84 +243,73 @@ RoomPart _track(RoomDesign d, TrackLine l, Map<String, RoomFinish> finishes) {
     final curve = piece?.kind == TrackPieceKind.curve;
     final kerbs = curve && t.kerbs != TrackKerbs.none;
     final lines = t.lines && !kerbs;
-    // (Across: each band's edges as (side, inset from that edge), the
-    // shoulder's inset below 0.)
-    final bands = <(double, double, double, double, String?)>[];
-    void edge(double sgn, bool right) {
-      final shoulder = l.sideAt(a.piece, right: right).solid
-          ? trackShoulder
-          : 0.0;
-      if (shoulder > 0) bands.add((sgn, -shoulder, sgn, 0, null));
-      if (kerbs) {
-        bands.add((sgn, 0, sgn, trackKerbWidth, 'kerb'));
-      } else if (lines) {
-        bands.add((sgn, 0, sgn, trackLineIn, null));
-        bands.add((
-          sgn,
-          trackLineIn,
-          sgn,
-          trackLineIn + trackLineWidth,
-          'line',
-        ));
-      }
-    }
-
-    edge(-1, false);
-    edge(1, true);
-    final inner = kerbs
-        ? trackKerbWidth
-        : lines
-        ? trackLineIn + trackLineWidth
-        : 0.0;
-    bands.add((-1, inner, 1, inner, null));
-    double oOf(TrackSample q, double sgn, double inset) =>
-        sgn * (q.width / 2 - inset);
     final kerbColour = ((a.s + b.s) / 2).floor().isEven
         ? t.kerbs.colour
         : t.kerbs.second;
-    for (final (s0, i0, s1, i1, what) in bands) {
-      // (The middle band in strips of 2 m at most.)
-      final strips = what == null && s0 != s1
-          ? math.max(1, ((a.width - 2 * inner) / 2).ceil())
-          : 1;
-      for (var k = 0; k < strips; k++) {
-        double o(TrackSample q, double f) {
-          final lo = oOf(q, s0, i0), hi = oOf(q, s1, i1);
-          return lo + (hi - lo) * f;
-        }
-
-        final f0 = k / strips, f1 = (k + 1) / strips;
-        final pa0 = at(a, o(a, f0)), pa1 = at(a, o(a, f1));
-        final pb0 = at(b, o(b, f0)), pb1 = at(b, o(b, f1));
-        final high = [
-          pa0.y - a.base,
-          pa1.y - a.base,
-          pb0.y - b.base,
-          pb1.y - b.base,
-        ].any((h) => h > 0.15);
-        final String m;
-        final RoomFinish f;
-        if (what == 'kerb') {
-          m = paint(kerbColour);
-          f = finishes[m]!;
-        } else if (what == 'line') {
-          m = paint(_tkWhite);
-          f = finishes[m]!;
-        } else {
-          m = surface;
-          f = surfaceFinish;
-        }
-        final rep = f.metres;
-        meshFor(m, f, high: high).quad(
-          pa0,
-          pa1,
-          pb1,
-          pb0,
-          0xFFFFFFFF,
-          facing: up,
-          uvOf: (p) => (p.x / rep, p.z / rep),
-        );
+    // (Across: each band as (side, inset, side, inset, what it is); a
+    // shoulder's inset below 0.)
+    final bands = <(double, double, double, double, String?)>[];
+    for (final sgn in const [-1.0, 1.0]) {
+      final shoulder = l.sideAt(a.piece, right: sgn > 0).solid
+          ? trackShoulder
+          : 0.0;
+      if (shoulder > 0) bands.add((sgn, -shoulder, sgn, 0, null));
+      for (var k = 0; k + 1 < cuts.length; k++) {
+        final String? what = kerbs
+            ? 'kerb'
+            : lines && cuts[k] == trackLineIn
+            ? 'line'
+            : null;
+        bands.add((sgn, cuts[k], sgn, cuts[k + 1], what));
       }
+    }
+    for (var k = 0; k < strips; k++) {
+      // (The middle: strip k of [strips] between the kerbs' inner edges.)
+      bands.add((-2.0 - k, inner, -2.0 - k, inner, null));
+    }
+    double oOf(TrackSample q, double sgn, double inset) =>
+        sgn * (q.width / 2 - inset);
+    for (final (s0, i0, s1, i1, what) in bands) {
+      // (Where the band's two sides are across row [q]: [far] the second.)
+      double side(TrackSample q, bool far) {
+        if (s0 <= -2) {
+          final k = -2 - s0 + (far ? 1 : 0);
+          final a0 = oOf(q, -1, inner), a1 = oOf(q, 1, inner);
+          return a0 + (a1 - a0) * k / strips;
+        }
+        return far ? oOf(q, s1, i1) : oOf(q, s0, i0);
+      }
+
+      final pa0 = at(a, side(a, false)), pa1 = at(a, side(a, true));
+      final pb0 = at(b, side(b, false)), pb1 = at(b, side(b, true));
+      final high = [
+        pa0.y - a.base,
+        pa1.y - a.base,
+        pb0.y - b.base,
+        pb1.y - b.base,
+      ].any((h) => h > 0.15);
+      final String m;
+      final RoomFinish f;
+      if (what == 'kerb') {
+        m = paint(kerbColour);
+        f = finishes[m]!;
+      } else if (what == 'line') {
+        m = paint(_tkWhite);
+        f = finishes[m]!;
+      } else {
+        m = surface;
+        f = surfaceFinish;
+      }
+      final rep = f.metres;
+      meshFor(m, f, high: high).quad(
+        pa0,
+        pa1,
+        pb1,
+        pb0,
+        0xFFFFFFFF,
+        facing: up,
+        uvOf: (p) => (p.x / rep, p.z / rep),
+      );
     }
     // The sides: from each outer edge down to the land.
     for (final right in [false, true]) {
@@ -416,7 +417,7 @@ RoomPart _track(RoomDesign d, TrackLine l, Map<String, RoomFinish> finishes) {
   // The boost pads: arrows pointing on, in cells of a quarter metre.
   final pads = <int, _TrackMesh>{};
   for (final (i, (a, e)) in l.pieceSpans.indexed) {
-    if (!t.pieces[i].boost) continue;
+    if (!l.padLaid(i)) continue;
     final pad = pads[i] = _TrackMesh();
     final mid = (a + e) / 2, len = TrackLine.boostLength(e - a);
     final pw = boostWidth(l.sampleAt(mid).width);

@@ -223,7 +223,8 @@
         },
         {
           "kind": "straight",
-          "length": 34.0
+          "length": 34.0,
+          "boost": true
         },
         {
           "kind": "curve",
@@ -289,7 +290,6 @@
         {
           "kind": "straight",
           "length": 27.823,
-          "boost": true,
           "left": "concrete",
           "right": "concrete"
         }

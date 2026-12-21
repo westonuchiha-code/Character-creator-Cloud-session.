@@ -112,6 +112,35 @@ void main() {
     expect(trackProblem(a, a.tracks.single), contains('too short'));
   });
 
+  test('a boost pad on the start grid is not laid, and said so', () {
+    final grid = d.tracks.single.pieces;
+    final onGrid = d.copyWith(
+      tracks: [
+        t.copyWith(
+          pieces: [
+            for (final (i, p) in grid.indexed)
+              i == grid.length - 1 ? p.copyWith(boost: true) : p,
+          ],
+        ),
+      ],
+    );
+    final l = trackLinesOf(onGrid).single;
+    expect(l.padLaid(grid.length - 1), isFalse);
+    expect(
+      l.samples.where((q) => q.piece == grid.length - 1 && q.boost),
+      isEmpty,
+    );
+    expect(trackProblem(onGrid, onGrid.tracks.single), contains('start grid'));
+    final data = trackGameData(l);
+    expect([
+      for (final b in data['boostZones']! as List) (b as Map)['piece'],
+    ], isNot(contains(grid.length - 1)));
+    // (The sample's own pads are all clear of its grid.)
+    for (final (i, p) in grid.indexed) {
+      if (p.boost) expect(line.padLaid(i), isTrue);
+    }
+  });
+
   test('the sample circuit closes and stays in its area', () {
     expect(line.joined, isTrue, reason: 'gap ${line.endGap}');
     expect(trackProblem(d, t), isNull);
@@ -274,6 +303,75 @@ void main() {
     }
     expect(exportRoomGlb(a), isNotEmpty);
   });
+
+  test(
+    'the surface has no corner part way along a neighbour\'s side',
+    () async {
+      // (Such a corner opens a hairline crack when the PS1 look snaps the
+      // corners, and the ground shows through the road.)
+      final a = _area(
+        const RoomTrack(
+          id: 'tj',
+          x: 60,
+          z: 30,
+          closed: false,
+          left: TrackSide.concrete,
+          pieces: [
+            TrackPiece(length: 6),
+            TrackPiece(kind: TrackPieceKind.curve, radius: 10, angle: 40),
+            TrackPiece(length: 6, width: 12, right: TrackSide.tyres),
+            TrackPiece(kind: TrackPieceKind.curve, radius: 12, angle: -30),
+          ],
+        ),
+      );
+      final root = (await loadGltfModel(exportRoomGlb(a), name: 'tj')).node;
+      final tris = <List<Vector3>>[];
+      void walk(Node n, String under) {
+        final name = n.name.startsWith('track_') ? n.name : under;
+        if (n.mesh case final m?
+            when name.startsWith('track_tj_surface') ||
+                name.startsWith('track_tj_paint')) {
+          final p = m.positions, ix = m.indices;
+          Vector3 v(int i) => Vector3(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]);
+          for (var k = 0; k + 2 < ix.length; k += 3) {
+            final t = [v(ix[k]), v(ix[k + 1]), v(ix[k + 2])];
+            final n = (t[1] - t[0]).cross(t[2] - t[0])..normalize();
+            // (The top: not the sides down to the land or the ends.)
+            if (n.y.abs() > 0.5) tris.add(t);
+          }
+        }
+        for (final c in n.children) {
+          walk(c, name);
+        }
+      }
+
+      walk(root, '');
+      expect(tris.length, greaterThan(100));
+      // (Only the flat top: the corners every cell shares.)
+      final corners = <String, Vector3>{};
+      for (final t in tris) {
+        for (final v in t) {
+          corners['${(v.x * 200).round()},${(v.z * 200).round()}'] = v;
+        }
+      }
+      var bad = 0;
+      for (final t in tris) {
+        for (var e = 0; e < 3; e++) {
+          final p0 = t[e], p1 = t[(e + 1) % 3];
+          final d = p1 - p0;
+          final len2 = d.x * d.x + d.z * d.z;
+          if (len2 < 1e-6) continue;
+          for (final c in corners.values) {
+            final u = ((c.x - p0.x) * d.x + (c.z - p0.z) * d.z) / len2;
+            if (u < 0.02 || u > 0.98) continue;
+            final px = p0.x + d.x * u - c.x, pz = p0.z + d.z * u - c.z;
+            if (px * px + pz * pz < 1e-6) bad++;
+          }
+        }
+      }
+      expect(bad, 0);
+    },
+  );
 
   test('every ground the area can have makes a track surface', () {
     for (final id in groundSkidSets.keys) {

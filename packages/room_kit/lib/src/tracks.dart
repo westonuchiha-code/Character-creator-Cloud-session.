@@ -826,7 +826,7 @@ class TrackLine {
       q.bank = v;
       final p = pieces[q.piece];
       q.boost =
-          p.boost &&
+          padLaid(q.piece) &&
           (q.s - (a + e) / 2).abs() <= boostLength(p.lengthM) / 2 &&
           !q.gap;
     }
@@ -845,6 +845,37 @@ class TrackLine {
       math.max(math.min(6.0, length / 3), math.max(steep, bend)),
       length / 2,
     );
+  }
+
+  /// The start grid's stretch (metres along: from the last slot's tail
+  /// to the start line; on a loop [from] may be below 0, round from the
+  /// end); null: no grid.
+  (double, double)? get gridSpan {
+    if (track.grid == 0 || samples.length < 2) return null;
+    final (start, _) = trackStartFinish(this);
+    var tail = start;
+    for (var k = 0; k < track.grid; k++) {
+      tail = math.min(tail, trackGridSlot(this, k).$1);
+    }
+    return (tail - 2.5, start);
+  }
+
+  /// Whether piece [i]'s boost pad is laid: it has one and it is clear
+  /// of the start grid (a pad under a car waiting to start would fire it
+  /// off the line: such a pad is not laid, and [trackProblem] says so).
+  bool padLaid(int i) {
+    if (i < 0 || i >= track.pieces.length || !track.pieces[i].boost) {
+      return false;
+    }
+    final grid = gridSpan;
+    if (grid == null) return true;
+    final (a, e) = pieceSpans[i];
+    final half = boostLength(e - a) / 2;
+    final p0 = (a + e) / 2 - half, p1 = (a + e) / 2 + half;
+    final (g0, g1) = grid;
+    bool overlaps(double x0, double x1) => p0 < x1 && p1 > x0;
+    return !(overlaps(g0, g1) ||
+        (track.closed && g0 < 0 && overlaps(length + g0, length)));
   }
 
   /// The length of a boost pad on a piece [length] long.
@@ -1058,6 +1089,10 @@ String? trackProblem(RoomDesign d, RoomTrack t) {
         '${l.endTurn.round()}°: add or change pieces to close the loop.';
   }
   for (final (i, p) in t.pieces.indexed) {
+    if (p.boost && !l.padLaid(i)) {
+      return 'Piece ${i + 1}\'s boost pad is on the start grid, so it is '
+          'left out: put the pad on another piece, or move the start.';
+    }
     final laid = l.pieceBanks[i].abs();
     if (p.kind == TrackPieceKind.curve && laid < p.bank - 0.5) {
       return 'Piece ${i + 1} is too short for ${p.bank.round()}° of banking '
@@ -1203,7 +1238,7 @@ Map<String, Object?> trackGameData(TrackLine l, {String? skidSet}) {
           return _p3(x, y, z);
         }(),
     ];
-    if (p.boost) {
+    if (l.padLaid(i)) {
       final mid = (a + e) / 2, half = TrackLine.boostLength(e - a) / 2;
       final q = l.sampleAt(mid);
       final pw = boostWidth(q.width) / 2;
