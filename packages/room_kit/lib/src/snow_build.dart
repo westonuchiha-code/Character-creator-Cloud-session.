@@ -230,6 +230,8 @@ void _snowCover(RoomDesign d, RoomPart root) {
       icicles: building ? (x, z) => groundHeight(d, x, z) : null,
       seed: p.name.hashCode,
       holds: snowHoldsOn(p.material),
+      // (A pine's boughs keep their full caps, as the photos have them.)
+      thin: !building && snowHoldsOn(p.material) == snowHoldsUp,
     );
     if (cap != null) {
       p.children.add(
@@ -291,6 +293,7 @@ int _edgeKey(int a, int b) => a < b ? a * 0x100000 + b : b * 0x100000 + a;
   double Function(double x, double z)? icicles,
   int seed = 0,
   double holds = snowHoldsUp,
+  bool thin = false,
 }) {
   // (No deeper than the thing is big.)
   final bounds = mesh.bounds;
@@ -436,6 +439,11 @@ int _edgeKey(int a, int b) => a < b ? a * 0x100000 + b : b * 0x100000 + a;
     for (final t in tris)
       if ((t.open < 0 ? t.open = openOf(t) : t.open) >= 0.5) t,
   ];
+  if (tris.isEmpty) return (null, null);
+
+  // Thin pieces (a frond, a leaf, a petal, a starfish): the snow lies in
+  // a lump along the middle, the edges and the tips left their colour.
+  if (thin) tris = _thinCover(tris, verts, mesh, up);
   if (tris.isEmpty) return (null, null);
 
   // Each patch of snow (faces joined at their sides) and its edge.
@@ -680,6 +688,281 @@ int _edgeKey(int a, int b) => a < b ? a * 0x100000 + b : b * 0x100000 + a;
       sortOffsets: Float32List.fromList(iso),
     ),
   );
+}
+
+/// A thin piece, for the snow: no more than this between its top and
+/// its underside (metres), or no underside at all (a frond, a petal).
+const snowThinUnder = 0.06;
+
+/// A sheet: this thin or less, or its edge open, is thin up to
+/// [snowThinSheetWide] wide (a frond; a sunshade's or a shelter's roof,
+/// wider, takes a full cap).
+const snowThinSheet = 0.015, snowThinSheetWide = 0.6;
+
+/// ... and a patch of top narrower than this (twice its area over its
+/// edge's length, metres): a leaf, an arm of a starfish, not a shelter's
+/// roof.
+const snowThinWide = 0.25;
+
+/// How far in from its edge, against the widest a patch gets, the snow
+/// on a thin piece starts: a lump along the middle, the edges and the
+/// tips left their colour, as on the photos' leaves and boughs.
+const snowThinInset = 0.42;
+
+/// [tris] (faces of [mesh] over [verts], in patches joined at their
+/// sides) with each thin piece's patches cut back to their middles
+/// ([snowThinInset]); other patches as they were.
+List<_SnowTri> _thinCover(
+  List<_SnowTri> tris,
+  List<Vector3> verts,
+  Mesh mesh,
+  Vector3 up,
+) {
+  final edges = <int, List<int>>{};
+  for (var i = 0; i < tris.length; i++) {
+    final t = tris[i];
+    for (final (p, q) in [(t.a, t.b), (t.b, t.c), (t.c, t.a)]) {
+      (edges[_edgeKey(p, q)] ??= []).add(i);
+    }
+  }
+  final parent = List<int>.generate(tris.length, (i) => i);
+  int find(int i) {
+    while (parent[i] != i) {
+      parent[i] = parent[parent[i]];
+      i = parent[i];
+    }
+    return i;
+  }
+
+  for (final list in edges.values) {
+    for (var k = 1; k < list.length; k++) {
+      final a = find(list[0]), b = find(list[k]);
+      if (a != b) parent[a] = b;
+    }
+  }
+  final groups = <int, List<int>>{};
+  for (var i = 0; i < tris.length; i++) {
+    (groups[find(i)] ??= []).add(i);
+  }
+
+  final pos = mesh.positions, nor = mesh.normals, ix = mesh.indices;
+  // (The thing's foot: its lowest point, along up.)
+  var foot = double.infinity;
+  for (var i = 0; i + 2 < pos.length; i += 3) {
+    foot = math.min(
+      foot,
+      pos[i] * up.x + pos[i + 1] * up.y + pos[i + 2] * up.z,
+    );
+  }
+  // (The nearest of the mesh's faces under [p], straight down: how far,
+  // and whether it looks up (another top, so this piece has no
+  // underside of its own) or down (its underside).)
+  (double, bool)? under(Vector3 p) {
+    const lift = 0.001;
+    final o = p + up * lift;
+    (double, bool)? best;
+    for (var t = 0; t + 2 < ix.length; t += 3) {
+      final i0 = ix[t], i1 = ix[t + 1], i2 = ix[t + 2];
+      final a = Vector3(pos[i0 * 3], pos[i0 * 3 + 1], pos[i0 * 3 + 2]);
+      final e1 = Vector3(pos[i1 * 3], pos[i1 * 3 + 1], pos[i1 * 3 + 2]) - a;
+      final e2 = Vector3(pos[i2 * 3], pos[i2 * 3 + 1], pos[i2 * 3 + 2]) - a;
+      final dir = -up;
+      final h = dir.cross(e2);
+      final det = e1.dot(h);
+      if (det.abs() < 1e-12) continue;
+      final s = o - a;
+      final u = s.dot(h) / det;
+      if (u < 0 || u > 1) continue;
+      final qv = s.cross(e1);
+      final v = dir.dot(qv) / det;
+      if (v < 0 || u + v > 1) continue;
+      final dist = e2.dot(qv) / det - lift;
+      final facesUp =
+          (nor[i0 * 3] + nor[i1 * 3] + nor[i2 * 3]) * up.x +
+              (nor[i0 * 3 + 1] + nor[i1 * 3 + 1] + nor[i2 * 3 + 1]) * up.y +
+              (nor[i0 * 3 + 2] + nor[i1 * 3 + 2] + nor[i2 * 3 + 2]) * up.z >
+          0;
+      // (Its own top, met on the way down: not what is under it.)
+      if (dist < -lift * 0.5 || (facesUp && dist < 0.0005)) continue;
+      if (best == null || dist < best.$1) best = (dist, facesUp);
+    }
+    return best;
+  }
+
+  // (The mesh's faces: corners and the way each faces.)
+  final faces = <(Vector3, Vector3, Vector3, Vector3)>[];
+  for (var t = 0; t + 2 < ix.length; t += 3) {
+    final i0 = ix[t], i1 = ix[t + 1], i2 = ix[t + 2];
+    final a = Vector3(pos[i0 * 3], pos[i0 * 3 + 1], pos[i0 * 3 + 2]);
+    final b = Vector3(pos[i1 * 3], pos[i1 * 3 + 1], pos[i1 * 3 + 2]);
+    final c = Vector3(pos[i2 * 3], pos[i2 * 3 + 1], pos[i2 * 3 + 2]);
+    final fn = (b - a).cross(c - a);
+    if (fn.length2 < 1e-12) continue;
+    fn.normalize();
+    final avg = Vector3(
+      nor[i0 * 3] + nor[i1 * 3] + nor[i2 * 3],
+      nor[i0 * 3 + 1] + nor[i1 * 3 + 1] + nor[i2 * 3 + 1],
+      nor[i0 * 3 + 2] + nor[i1 * 3 + 2] + nor[i2 * 3 + 2],
+    );
+    if (avg.length2 > 1e-9 && fn.dot(avg) < 0) fn.negate();
+    faces.add((a, b, c, fn));
+  }
+  bool onSide(Vector3 m, Vector3 a, Vector3 b) =>
+      (m - a).length + (m - b).length - (b - a).length < 2e-4;
+  // (Whether the side [a]-[b] of a top facing [n] carries on into more
+  // of the thing: a face beside it, other than the top's own, that does
+  // not fold straight back under it.)
+  bool solidEdge(Vector3 a, Vector3 b, Vector3 n) {
+    final m = (a + b)..scale(0.5);
+    var own = false;
+    for (final (p, q, r, fn) in faces) {
+      if (!(onSide(m, p, q) || onSide(m, q, r) || onSide(m, r, p))) continue;
+      final dot = fn.dot(n);
+      if (dot > 0.999 && !own) {
+        own = true;
+        continue;
+      }
+      if (dot > -0.5) return true;
+    }
+    // (Not on any face's side: a cut across a face where cover begins,
+    // the face carrying on past it.)
+    return !own;
+  }
+
+  double segDist(Vector3 p, Vector3 a, Vector3 b) {
+    final e = b - a;
+    final l2 = e.length2;
+    final t = l2 < 1e-12 ? 0.0 : ((p - a).dot(e) / l2).clamp(0.0, 1.0);
+    return (p - (a + e * t)).length;
+  }
+
+  final out = <_SnowTri>[];
+  for (final group in groups.values) {
+    var area = 0.0, rim = 0.0, big = -1.0, longest = 0.0;
+    _SnowTri? largest;
+    final border = <(int, int)>[];
+    for (final i in group) {
+      final t = tris[i];
+      final a = (verts[t.b] - verts[t.a]).cross(verts[t.c] - verts[t.a]).length;
+      area += a / 2;
+      if (a > big) (big, largest) = (a, t);
+      for (final (p, q) in [(t.a, t.b), (t.b, t.c), (t.c, t.a)]) {
+        final l = (verts[q] - verts[p]).length;
+        longest = math.max(longest, l);
+        if (edges[_edgeKey(p, q)]!.length == 1) {
+          border.add((p, q));
+          rim += l;
+        }
+      }
+    }
+    final wide = rim <= 0 ? 1.0 : 2 * area / rim;
+    // (A sheet, a frond or a leaf: its edge open, or folded straight
+    // back under it; thin however wide. A thin solid, a petal or a
+    // starfish: its underside close under its top, and narrow. A rock
+    // or a bush, open underneath where it sits on the ground, has sides
+    // running down from its top's edge: neither.)
+    var thin = false;
+    if (largest != null) {
+      var open = 0.0;
+      for (final (p, q) in border) {
+        if (!solidEdge(verts[p], verts[q], largest.n)) {
+          open += (verts[q] - verts[p]).length;
+        }
+      }
+      final c = (verts[largest.a] + verts[largest.b] + verts[largest.c])
+        ..scale(1 / 3);
+      final u = under(c);
+      // (Nothing under it: open underneath, a thin thing lying flat if
+      // its top is that close over the thing's foot.)
+      final solid = u != null ? !u.$2 : c.dot(up) - foot < snowThinUnder;
+      final depthUnder = u?.$1 ?? c.dot(up) - foot;
+      thin =
+          (wide < snowThinSheetWide &&
+              (open > rim * 0.5 || (solid && depthUnder < snowThinSheet))) ||
+          (solid && wide < snowThinWide && depthUnder < snowThinUnder);
+    }
+    if (!thin) {
+      for (final i in group) {
+        out.add(tris[i]);
+      }
+      continue;
+    }
+
+    // Each face cut into a fine lattice (one fineness for the patch, so
+    // the faces' sides still meet), its corners' distance in from the
+    // patch's edge, and what lies past [snowThinInset] of the widest
+    // kept, cut along that line.
+    final k = (longest / (wide * 0.3)).ceil().clamp(1, 10);
+    final at = <(int, int, int), int>{};
+    final dist = <int, double>{};
+    int point(Vector3 p) {
+      final key = (
+        (p.x * 4000).round(),
+        (p.y * 4000).round(),
+        (p.z * 4000).round(),
+      );
+      return at[key] ??= () {
+        verts.add(p);
+        final i = verts.length - 1;
+        var d = double.infinity;
+        for (final (a, b) in border) {
+          d = math.min(d, segDist(p, verts[a], verts[b]));
+        }
+        dist[i] = d;
+        return i;
+      }();
+    }
+
+    final subs = <(int, int, int, Vector3)>[];
+    for (final i in group) {
+      final t = tris[i];
+      final a = verts[t.a], ab = verts[t.b] - a, ac = verts[t.c] - a;
+      int lat(int u, int v) => point(a + ab * (u / k) + ac * (v / k));
+      for (var u = 0; u < k; u++) {
+        for (var v = 0; v < k - u; v++) {
+          subs.add((lat(u, v), lat(u + 1, v), lat(u, v + 1), t.n));
+          if (u + v < k - 1) {
+            subs.add((lat(u + 1, v), lat(u + 1, v + 1), lat(u, v + 1), t.n));
+          }
+        }
+      }
+    }
+    var most = 0.0;
+    for (final d in dist.values) {
+      most = math.max(most, d);
+    }
+    final line = most * snowThinInset;
+    final cuts = <int, int>{};
+    int cross(int p, int q) => cuts[_edgeKey(p, q)] ??= () {
+      final (lo, hi) = p < q ? (p, q) : (q, p);
+      final dl = dist[lo]!, dh = dist[hi]!;
+      final f = ((line - dl) / (dh - dl)).clamp(0.0, 1.0);
+      verts.add(verts[lo] + (verts[hi] - verts[lo]) * f);
+      return verts.length - 1;
+    }();
+    for (final (a0, b0, c0, n) in subs) {
+      var (a, b, c) = (a0, b0, c0);
+      bool inside(int i) => dist[i]! >= line;
+      final count =
+          (inside(a) ? 1 : 0) + (inside(b) ? 1 : 0) + (inside(c) ? 1 : 0);
+      _SnowTri tri(int p, int q, int r) => _SnowTri(p, q, r, n)..open = 1;
+      if (count == 3) {
+        out.add(tri(a, b, c));
+      } else if (count == 1) {
+        while (!inside(a)) {
+          (a, b, c) = (b, c, a);
+        }
+        out.add(tri(a, cross(a, b), cross(c, a)));
+      } else if (count == 2) {
+        while (inside(c)) {
+          (a, b, c) = (b, c, a);
+        }
+        final bc = cross(b, c), ca = cross(c, a);
+        out.addAll([tri(a, b, bc), tri(a, bc, ca)]);
+      }
+    }
+  }
+  return out;
 }
 
 int _snowHash(int a, int b, int c) {

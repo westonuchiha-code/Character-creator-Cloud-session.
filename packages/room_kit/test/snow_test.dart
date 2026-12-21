@@ -3,7 +3,7 @@
 // trees, the ground), the snowy grounds, the slushy road, frozen water and
 // the snowy night's light; with no snow everything is as it always was;
 // and all of it in the .glb.
-import 'package:engine3d/engine3d.dart' show Node, loadGltf;
+import 'package:engine3d/engine3d.dart' show Mesh, Node, Vector3, loadGltf;
 import 'package:engine3d/flush_check.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
@@ -175,6 +175,45 @@ void main() {
       );
       final caps = _snowParts(buildRoomModel(pine!));
       expect(caps.any((p) => p.name.contains('needle')), isTrue);
+    });
+
+    test('thin pieces get a lump along the middle, solid ones a full cap', () {
+      // (The up-facing area of a mesh: its faces 45 degrees or less off
+      // level.)
+      double upArea(Mesh m) {
+        final p = m.positions, ix = m.indices;
+        var a = 0.0;
+        for (var t = 0; t + 2 < ix.length; t += 3) {
+          Vector3 v(int i) => Vector3(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]);
+          final n = (v(ix[t + 1]) - v(ix[t])).cross(v(ix[t + 2]) - v(ix[t]));
+          final l = n.length;
+          if (l > 0 && n.y / l > 0.7) a += l / 2;
+        }
+        return a;
+      }
+
+      double cover(String id) {
+        final (d, _) = placeObject(_plot(cells: 40, snow: 1), id, 18, 18, 0);
+        final m = buildRoomModel(d!);
+        var caps = 0.0, tops = 0.0;
+        for (final p in m.root.all) {
+          for (final c in p.children) {
+            if (c.extras['snow'] != true) continue;
+            caps += upArea(c.mesh!);
+            tops += upArea(p.mesh!);
+          }
+        }
+        return caps / tops;
+      }
+
+      // (A palm's fronds, a fern, a starfish: their colour at the edges
+      // and the tips.)
+      expect(cover('ntTreePalm'), lessThan(0.6));
+      expect(cover('ntFern'), lessThan(0.6));
+      expect(cover('bcStarfish'), lessThan(0.6));
+      // (A rock, a sunshade: capped whole.)
+      expect(cover('ntRockFlat'), greaterThan(0.6));
+      expect(cover('bcUmbrella'), greaterThan(0.6));
     });
 
     test('a roof shelters what is under it', () {
