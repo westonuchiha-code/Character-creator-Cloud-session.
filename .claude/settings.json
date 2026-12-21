@@ -37,7 +37,6 @@
       "Bash(git push -f *)",
       "Bash(git reset --hard *)",
       "Bash(git clean *)",
-      "Bash(git checkout -- *)",
       "Bash(rm -rf *)",
       "mcp__claude-code-remote__add_repo",
       "mcp__claude-code-remote__confirm_repository_trust",
