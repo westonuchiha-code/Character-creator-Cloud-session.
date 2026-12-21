@@ -23,7 +23,13 @@ import 'design.dart';
 import 'finishes.dart';
 import 'ground_variety.dart';
 import 'nature_photos.dart'
-    show buildingFinish, copingFinish, panelledFinish, streetPaint, waterFinish;
+    show
+        buildingFinish,
+        copingFinish,
+        foamFinish,
+        panelledFinish,
+        streetPaint,
+        waterFinish;
 import 'room_items.dart';
 import 'rules.dart';
 import 'skater_art.dart';
@@ -436,6 +442,12 @@ RoomModel buildRoomModel(
       part.position.setFrom(local.getTranslation());
       part.rotation.setFrom(Quaternion.fromRotation(local.getRotation()));
       wall.children.add(part);
+    } else if (t.cover &&
+        t.mount == RoomMount.floor &&
+        o.level == 0 &&
+        o.on == null &&
+        hasGround(d)) {
+      root.children.add(_drape(d, part, y));
     } else {
       root.children.add(part);
     }
@@ -1726,6 +1738,58 @@ ShapeKit _inLook(ShapeKit k, int look) {
     ..inside.addAll(k.inside.where(shown));
   out.solidOnly.addAll(k.solidOnly.where(shown));
   return out;
+}
+
+/// A covering ([RoomObjectType.cover]: a towel, a blanket, a splat) laid
+/// on [d]'s ground: [part] (placed, its feet at [y], the lowest ground
+/// under it) with every corner of its meshes raised by the ground under
+/// that corner, so it lies along a slope or over a bump instead of
+/// cutting into it (its own shape kept over the ground). On level ground
+/// it is [part] as it was.
+RoomPart _drape(RoomDesign d, RoomPart part, double y) {
+  RoomPart lay(RoomPart p, Matrix4 parent) {
+    final m = parent * Matrix4.compose(p.position, p.rotation, Vector3.all(1));
+    final inv = Matrix4.inverted(m);
+    Mesh? mesh = p.mesh;
+    if (mesh != null) {
+      final pos = Float32List.fromList(mesh.positions);
+      for (var i = 0; i < pos.length; i += 3) {
+        final w = m.transform3(Vector3(pos[i], pos[i + 1], pos[i + 2]));
+        final lift = groundHeight(d, w.x, w.z) - y;
+        if (lift.abs() < 1e-5) continue;
+        // (Straight up in the room, in the part's own space.)
+        final up = inv.rotated3(Vector3(0, lift, 0));
+        pos
+          ..[i] += up.x
+          ..[i + 1] += up.y
+          ..[i + 2] += up.z;
+      }
+      mesh = Mesh(
+        positions: pos,
+        normals: mesh.normals,
+        uvs: mesh.uvs,
+        indices: mesh.indices,
+        colors: mesh.colors,
+        sortOffsets: mesh.sortOffsets,
+      );
+    }
+    return RoomPart(
+      p.name,
+      mesh: mesh,
+      material: p.material,
+      position: p.position.clone(),
+      rotation: p.rotation.clone(),
+      children: [for (final c in p.children) lay(c, m)],
+      extras: p.extras,
+      layer: p.layer,
+      visible: p.visible,
+      wall: p.wall,
+      run: p.run,
+      stub: p.stub,
+    );
+  }
+
+  return lay(part, Matrix4.identity());
 }
 
 /// An object: its body, its glow (lit up while its light is on), and its

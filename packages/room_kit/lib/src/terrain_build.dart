@@ -62,9 +62,13 @@ List<RoomPart> _terrainParts(
     w[0][p] = math.min(255, w[0][p] + math.max(0, rest));
   }
   // (Each water's shore painted out from its edge, over the paint, in
-  // its shore's ground: water.dart.)
-  for (final ws in waterShapesOf(d)) {
-    final shore = ws.water.shore, beach = ws.water.beach;
+  // its shore's ground, then its wet band over that: water.dart.)
+  for (final (ws, shore, beach) in [
+    for (final ws in waterShapesOf(d)) ...[
+      (ws, ws.water.shore, ws.water.beach),
+      (ws, RoomWater.wetGround, ws.water.wet),
+    ],
+  ]) {
     if (shore.isEmpty || beach <= 0) continue;
     var k = ids.indexOf(shore);
     if (k < 0) {
@@ -465,8 +469,89 @@ List<RoomPart> _waterParts(
         },
       ),
     );
+    if (w.foam) parts.add(_foamPart(ws, textures));
   }
   return parts;
+}
+
+/// A water's surf foam ([RoomWater.foam]): a band lying 2 cm over its
+/// surface along every run of its edge, from a little under the shore
+/// (the land rising from the water hides that side, so the foam meets
+/// the shore exactly where the water does) out over the water, its outer
+/// side scalloped so it never runs as a drawn line. Part `foam_<id>`,
+/// material `foam:rrggbb` (foamFinish: thick at the shore, lace outward).
+RoomPart _foamPart(
+  WaterShape ws,
+  Map<String, (RoomFinish, Uint32List)> textures,
+) {
+  final w = ws.water;
+  final f = foamFinish(w.colour);
+  final name = 'foam:${f.id.substring(5)}';
+  textures[name] = (f, f.pixels());
+  final m = _TerrainMesh();
+  // (Its own wobble, the same each time for the water's id.)
+  final seed = w.id.codeUnits.fold(3, (h, c) => (h * 31 + c) & 0xFFF) / 0xFFF;
+  void tri(int a, int b, int c) {
+    // (Facing up.)
+    double p(int i, int k) => m._p[i * 3 + k];
+    final ux = p(b, 0) - p(a, 0), uz = p(b, 2) - p(a, 2);
+    final vx = p(c, 0) - p(a, 0), vz = p(c, 2) - p(a, 2);
+    if (uz * vx - ux * vz >= 0) {
+      m._tri(a, b, c);
+    } else {
+      m._tri(a, c, b);
+    }
+  }
+
+  for (final run in ws.edgeRuns(0.5)) {
+    if (run.length < 2) continue;
+    final first = m._n;
+    for (final e in run) {
+      final s = e.along;
+      final out =
+          RoomWater.foamWidth *
+          (0.72 +
+              0.16 * math.sin(s * 1.7 + seed * 6.3) +
+              0.12 * math.sin(s * 4.1 + seed * 2.1));
+      final y = e.level + 0.02;
+      // (The shore side, then the open water's.)
+      m
+        .._vert(
+          e.x + e.nx * 0.3,
+          y,
+          e.z + e.nz * 0.3,
+          0,
+          1,
+          0,
+          s / f.metres,
+          0,
+          0xFFFFFFFF,
+        )
+        .._vert(
+          e.x - e.nx * out,
+          y,
+          e.z - e.nz * out,
+          0,
+          1,
+          0,
+          s / f.metres,
+          1,
+          0xFFFFFFFF,
+        );
+    }
+    for (var k = 0; k + 1 < run.length; k++) {
+      final a = first + k * 2;
+      tri(a, a + 1, a + 2);
+      tri(a + 2, a + 1, a + 3);
+    }
+  }
+  return RoomPart(
+    'foam_${w.id}',
+    mesh: m.build(sortBack: terrainSortBack * 0.5),
+    material: name,
+    layer: -2,
+    extras: {'foam': w.id, 'width': RoomWater.foamWidth},
+  );
 }
 
 /// Baked chunks kept (by their grounds, place and weights): a brush only

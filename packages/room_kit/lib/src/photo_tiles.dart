@@ -296,6 +296,29 @@ final photoFinishes = <RoomFinish>[
     swing: 0.14,
     bends: true,
   ),
+  // A beach's (the owner's beach photos, 2026-12-21): pale white sand and
+  // a coral-pink sand, the same fine speckle (wet sand and rippled sand
+  // are nature_photos.dart's).
+  _photoFinish(
+    'phSandWhite',
+    'White sand',
+    'plastic',
+    0xFFF2E8CE,
+    {FinishUse.floor},
+    _Layout.ground,
+    swing: 0.12,
+    bends: true,
+  ),
+  _photoFinish(
+    'phSandCoral',
+    'Coral sand',
+    'plastic',
+    0xFFF2B8A2,
+    {FinishUse.floor},
+    _Layout.ground,
+    swing: 0.12,
+    bends: true,
+  ),
   _photoFinish(
     'phGravel',
     'Gravel',

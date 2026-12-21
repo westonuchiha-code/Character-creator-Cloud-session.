@@ -15,7 +15,9 @@
 /// wide); the terrain's grading (grade.dart) takes it in before streets
 /// and buildings, so a street crossing it keeps its own grade. The
 /// shore is painted in [RoomWater.shore] (pebbles, sand...) out to
-/// [RoomWater.beach] metres from the water. terrain_build.dart draws the
+/// [RoomWater.beach] metres from the water, and a beach's waterline in
+/// wet sand out to [RoomWater.wet] metres; [RoomWater.foam] lays a band
+/// of surf foam on the water along its edge. terrain_build.dart draws the
 /// surface; [waterSurfaceAt] is the height of the water over a point.
 library;
 
@@ -51,6 +53,8 @@ class RoomWater {
     this.colour = defaultColour,
     this.shore = 'phPebbles',
     this.beach = 1.5,
+    this.wet = 0,
+    this.foam = false,
   });
   final String id;
   final WaterKind kind;
@@ -75,10 +79,25 @@ class RoomWater {
   final String shore;
   final double beach;
 
+  /// How far from the water the shore is wet ([wetGround], metres; 0:
+  /// none): the dark band a beach has at its waterline.
+  final double wet;
+
+  /// Whether surf foam lies on the water along its edge ([foamWidth]
+  /// out from it: thick at the shore, breaking into lace).
+  final bool foam;
+
+  /// The wet band's ground.
+  static const wetGround = 'phSandWet';
+
+  /// How far out over the water the foam reaches (metres).
+  static const foamWidth = 1.1;
+
   static const defaultColour = 0xFF3E7C8C;
   static const maxPoints = 12;
   static const minWidth = 2.0, maxWidth = 60.0;
   static const minDepth = 0.3, maxDepth = 4.0, maxBeach = 5.0;
+  static const maxWet = 2.0;
 
   /// Water colours to choose from: (name, colour).
   static const colours = [
@@ -100,6 +119,8 @@ class RoomWater {
     int? colour,
     String? shore,
     double? beach,
+    double? wet,
+    bool? foam,
   }) => RoomWater(
     id: id ?? this.id,
     kind: kind ?? this.kind,
@@ -110,6 +131,8 @@ class RoomWater {
     colour: colour ?? this.colour,
     shore: shore ?? this.shore,
     beach: beach ?? this.beach,
+    wet: wet ?? this.wet,
+    foam: foam ?? this.foam,
   );
 
   /// Its sizes within their limits; a lake one point, a river 2 to
@@ -125,6 +148,7 @@ class RoomWater {
       length: length.clamp(minWidth, maxWidth),
       depth: depth.clamp(minDepth, maxDepth),
       beach: beach.clamp(0.0, maxBeach),
+      wet: wet.clamp(0.0, maxWet),
       colour: colour | 0xFF000000,
     );
   }
@@ -141,6 +165,8 @@ class RoomWater {
     'colour': colourHex(colour),
     'shore': shore,
     'beach': beach,
+    if (wet > 0) 'wet': wet,
+    if (foam) 'foam': true,
   };
 
   static RoomWater? fromJson(Object? j) {
@@ -171,6 +197,8 @@ class RoomWater {
           : defaultColour,
       shore: j['shore'] is String ? j['shore'] as String : 'phPebbles',
       beach: n('beach', 1.5),
+      wet: n('wet', 0),
+      foam: j['foam'] == true,
     ).fitted;
   }
 
@@ -185,7 +213,9 @@ class RoomWater {
       other.depth == depth &&
       other.colour == colour &&
       other.shore == shore &&
-      other.beach == beach;
+      other.beach == beach &&
+      other.wet == wet &&
+      other.foam == foam;
 
   @override
   int get hashCode => Object.hash(
@@ -198,6 +228,8 @@ class RoomWater {
     colour,
     shore,
     beach,
+    wet,
+    foam,
   );
 }
 
@@ -208,6 +240,16 @@ bool _eq<T>(List<T> a, List<T> b) {
   }
   return true;
 }
+
+/// A point on a water's edge ([WaterShape.edgeRuns]).
+typedef WaterEdgePoint = ({
+  double x,
+  double z,
+  double nx,
+  double nz,
+  double along,
+  double level,
+});
 
 /// One water body as laid on [d]: its outline and surface worked out.
 class WaterShape {
@@ -393,6 +435,79 @@ class WaterShape {
       }
     }
     return (best - water.width / 2, level);
+  }
+
+  /// Its edge in runs (a lake's one loop, its first point again at its
+  /// end; a river's two banks, from where it comes in to where it goes),
+  /// a point every [step] metres or so: each its place on the edge
+  /// ([x], [z]), the way out of the water there ([nx], [nz], a unit), how
+  /// far along its run it is ([along], metres) and the surface there.
+  List<List<WaterEdgePoint>> edgeRuns([double step = 0.5]) {
+    final runs = <List<WaterEdgePoint>>[];
+    if (water.kind == WaterKind.lake) {
+      (double, double) point(double a, double o) {
+        final size = math.sqrt(
+          math.pow(math.cos(a) * _rx, 2) + math.pow(math.sin(a) * _rz, 2),
+        );
+        final e = _wobble(a) + o / size;
+        return (_cx + math.cos(a) * _rx * e, _cz + math.sin(a) * _rz * e);
+      }
+
+      final n = math.max(
+        24,
+        (math.pi * (water.width + water.length) / 2 / step).ceil(),
+      );
+      final run = <WaterEdgePoint>[];
+      var along = 0.0;
+      double? px, pz;
+      for (var k = 0; k <= n; k++) {
+        final a = (k % n) / n * 2 * math.pi;
+        final (x, z) = point(a, 0);
+        final (ox, oz) = point(a, 0.1);
+        final l = math.max(
+          1e-9,
+          math.sqrt((ox - x) * (ox - x) + (oz - z) * (oz - z)),
+        );
+        if (px != null) {
+          along += math.sqrt((x - px) * (x - px) + (z - pz!) * (z - pz));
+        }
+        px = x;
+        pz = z;
+        run.add((
+          x: x,
+          z: z,
+          nx: (ox - x) / l,
+          nz: (oz - z) / l,
+          along: along,
+          level: _level,
+        ));
+      }
+      runs.add(run);
+      return runs;
+    }
+    final hw = water.width / 2;
+    for (final side in const [1.0, -1.0]) {
+      final run = <WaterEdgePoint>[];
+      var along = 0.0;
+      for (var i = 0; i < _line.length; i++) {
+        final (lx, lz) = _line[i];
+        final (nx, nz) = _normal(i);
+        if (i > 0) {
+          final (qx, qz) = _line[i - 1];
+          along += math.sqrt((lx - qx) * (lx - qx) + (lz - qz) * (lz - qz));
+        }
+        run.add((
+          x: lx + nx * side * hw,
+          z: lz + nz * side * hw,
+          nx: nx * side,
+          nz: nz * side,
+          along: along,
+          level: _levels[i],
+        ));
+      }
+      runs.add(run);
+    }
+    return runs;
   }
 
   /// The land at ([x], [z]) dug for it: under the water its bed (a

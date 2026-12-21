@@ -60,6 +60,10 @@ final naturePhotoTextures = <String, RoomTexture>{
   'np_rock': _plant('np_rock', 'rock'),
   // (Cast concrete for the street objects' footings and stone bollards.)
   'np_concrete': _plant('np_concrete', 'concrete'),
+  // (The beach set's: a straw umbrella's thatch, a jetty's weathered
+  // boards.)
+  'np_thatch': _plant('np_thatch', 'thatch'),
+  'np_boards': _plant('np_boards', 'boards'),
 };
 
 /// The Photo look's texture for painted nature texture [tex] (the same
@@ -187,7 +191,69 @@ final natureGroundFinishes = <RoomFinish>[
     joints: 32,
   ),
   _ground('phKerb', 'Kerbstone', 'kerb', 0xFFC8C2B6, swing: 0.3),
+  // A beach's (the owner's beach photos, 2026-12-21): dark, smooth wet
+  // sand at the waterline (a water's wet band, water.dart) and dry sand
+  // the wind has laid in ripples, both from the water photo's ripples.
+  _ground(
+    'phSandWet',
+    'Wet sand',
+    'water',
+    0xFFB09468,
+    swing: 0.16,
+    soft: true,
+    bends: true,
+  ),
+  _ground(
+    'phSandRipple',
+    'Rippled sand',
+    'water',
+    0xFFE6D2A2,
+    swing: 0.2,
+    bends: true,
+  ),
 ];
+
+/// The surf's foam along a lake's or a river's edge in water of [colour]
+/// ([RoomWater.foam]): the water's own ripples with white foam over them
+/// in the pebble photo's rounded bubbles, solid at the shore (its first
+/// rows) and breaking into lace toward the open water (its last, plain
+/// water), with a thin second line where the last wave reached. Laid
+/// once across the foam's width, repeating along the edge every 2 m.
+RoomFinish foamFinish(int colour) {
+  final rgb = (colour & 0xFFFFFF).toRadixString(16).padLeft(6, '0');
+  final water = waterFinish(colour);
+  return RoomFinish(
+    'foam_$rgb',
+    'Surf foam',
+    const {FinishUse.floor},
+    0xFFF4FAF6,
+    (_) {},
+    bends: true,
+    metres: 2,
+    size: 64,
+    source: () {
+      final (g, n) = _grain('pebbles');
+      final px = Uint32List.fromList(water.pixels());
+      final white = to15(0xFFF4FAF6), shade = to15(0xFFCCE8EC);
+      for (var y = 0; y < 64; y++) {
+        final v = y / 63;
+        // (How much of the row is foam: solid, thinning out, the
+        // wave's line, then none.)
+        final line = (v - 0.62) / 0.07;
+        final dens =
+            (1.15 - v * 1.7).clamp(0.0, 1.0) +
+            0.75 * (1 - line * line).clamp(0.0, 1.0);
+        for (var x = 0; x < 64; x++) {
+          final k = g[(y % n) * n + x % n] * 0.5 + 0.5;
+          if (k < dens - 0.05) {
+            px[y * 64 + x] = k < dens - 0.3 ? white : shade;
+          }
+        }
+      }
+      return px;
+    },
+  );
+}
 
 /// A lake's or a river's surface in [colour] (water.dart): wind ripples
 /// from the owner's photo, quiet (water that flickers reads as static).
