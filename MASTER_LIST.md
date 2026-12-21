@@ -110,6 +110,14 @@ Outdoor Creator
    cars and make sure that there's nothing we need to fix"): render all 9 cars from their
    exports (every angle, day/night, doors and bonnet, damage, drivers, kits, wheels) and
    list anything wrong. No fixes until the owner picks from the list.
+10i. **Full car demo in the racing session** (owner, 2026-12-21: "if you wanted to that other
+   session we created before that created this sort of mini racing game concept demo we
+   could prompt it to make a more full-fledged demo that shows off all the features of
+   these cars that way you could use it to more fully test the cars against a real game
+   scenario"). Owner's choice: start AFTER the 10h check-up fixes are done and pushed.
+   Session "Racing game: test the cars" (session_01TQrqJn7fVjWMJakJZwZkyF; apps/test_track).
+   It only uses the exports, never edits creators, reports problems to the main session
+   (fixed at the root here). Rough cost: about $30+ of Opus (its last job).
 
 Room Creator
 11. ✅ DONE (owner approved 2026-12-20, 13b53ad: shop, mall, arcade; no inn yet: no reference) **Town interiors**: shop, inn, mall and arcade objects, from Photo World
