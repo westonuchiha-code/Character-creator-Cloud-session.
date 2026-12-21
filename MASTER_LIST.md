@@ -79,7 +79,8 @@ Outdoor Creator
    and perhaps thinner. I don't think that the two are different enough to necessitate to
    different creators, we just have to use our judgment when building so things that
    don't make sense don't end up in the Creator since we're mixing these two but it's
-   okay as long as it works and video game logic world"
+   okay as long as it works and video game logic world". Owner (2026-12-21): "you don't
+   have to do the Rope handles, I just want to make sure all the styles are accounted for".
 
 Room Creator
 11. ✅ DONE (owner approved 2026-12-20, 13b53ad: shop, mall, arcade; no inn yet: no reference) **Town interiors**: shop, inn, mall and arcade objects, from Photo World
