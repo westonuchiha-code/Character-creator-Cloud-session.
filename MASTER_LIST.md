@@ -102,6 +102,10 @@ Outdoor Creator
    before we make the skid marks so that our skid marks match our Tire treads"
    (review/refs/tyre_treads, 11). So: add a few tread patterns to the tyres (keep every
    existing one), then make skid marks that match each tread.
+10g. **Vehicle glass export fix** (owner said "Fix it now", 2026-12-21): the Vehicle
+   Creator's .glb has one material, set to alpha blend whenever there is glass, so a game
+   draws the whole vehicle see-through. Give the glass its own blend material and keep
+   the body opaque, with a test reading the export back.
 
 Room Creator
 11. ✅ DONE (owner approved 2026-12-20, 13b53ad: shop, mall, arcade; no inn yet: no reference) **Town interiors**: shop, inn, mall and arcade objects, from Photo World
