@@ -2443,6 +2443,12 @@ class _Build {
           _dark,
           toward: _aft,
         );
+        // (Behind a seat box's front a hump rises from the box's top,
+        // not from the floor inside it.)
+        double base(double s) => switch (C.seatBox) {
+          (final bs, final by) when s >= bs - 1e-9 => by,
+          _ => fy,
+        };
         for (final (h0, h1) in humps) {
           c.quad(
             p(h0, humpY, wz),
@@ -2452,18 +2458,29 @@ class _Build {
             _plastic,
             toward: _up,
           );
-          c.quad(
-            p(h0, fy, wz),
-            p(h1, fy, wz),
-            p(h1, humpY, wz),
-            p(h0, humpY, wz),
-            _plastic,
-            toward: Vector3(0, 0, -k),
-          );
-          for (final (s, way) in [(h0, _fwd), (h1, _aft)]) {
+          final bs = C.seatBox?.$1;
+          for (final (a, b) in [
+            if (bs != null && bs > h0 + 1e-9 && bs < h1 - 1e-9) ...[
+              (h0, bs),
+              (bs, h1),
+            ] else
+              (h0, h1),
+          ]) {
+            final y0 = base(a);
+            c.quad(
+              p(a, y0, wz),
+              p(b, y0, wz),
+              p(b, humpY, wz),
+              p(a, humpY, wz),
+              _plastic,
+              toward: Vector3(0, 0, -k),
+            );
+          }
+          for (final (s, way, end) in [(h0, _fwd, false), (h1, _aft, true)]) {
             if (s <= b0 + 1e-9 || s >= b1 - 1e-9) continue;
+            final y0 = base(end ? s - 1e-6 : s);
             c.face(
-              [p(s, fy, wz), p(s, fy, tz), p(s, humpY, tz), p(s, humpY, wz)],
+              [p(s, y0, wz), p(s, y0, tz), p(s, humpY, tz), p(s, humpY, wz)],
               _plastic,
               toward: way,
             );
@@ -2472,6 +2489,9 @@ class _Build {
       }
     }
     var hz = C.trimZ + 0.06 < S.roofEdgeZ ? S.roofEdgeZ - 0.032 : C.trimZ;
+    // (Never out through the sides at the roof's edge: a cabin trimmed
+    // wider than its glass lines leans in to there.)
+    hz = math.min(hz, S.roofEdgeZ - 0.032);
     // (Between gullwing doors: only under what stays of the roof.)
     for (final d in S.doors) {
       if (d.kind == DoorKind.gullwing) {
@@ -2500,15 +2520,20 @@ class _Build {
         _plastic,
         toward: _fwd,
       );
-      c.quad(
-        S.at(bs, by, -tz),
-        S.at(bs, by, tz),
-        S.at(b1, by, tz),
-        S.at(b1, by, -tz),
-        _carpet,
-        toward: _up,
-        slab: 0.22,
-      );
+      // (Over a hump that rises through it, only out to the well: the
+      // hump's top stands over the rest.)
+      for (final (a, b, over) in pieces(bs, b1)) {
+        final z = over ? wz : tz;
+        c.quad(
+          S.at(a, by, -z),
+          S.at(a, by, z),
+          S.at(b, by, z),
+          S.at(b, by, -z),
+          _carpet,
+          toward: _up,
+          slab: 0.22,
+        );
+      }
     }
     final hatch = S.rear is HatchRear ? S.rear as HatchRear : null;
     // The boot's end: under the hatch's opening and beside it.
