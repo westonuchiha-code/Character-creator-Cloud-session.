@@ -119,6 +119,24 @@ Outdoor Creator
    f****** seats its a kei van, the Vans I'm sent the van's I was sending you are literally
    the same f****** thing as the truck they just are shaped like a f****** van". Fix: two
    front seats, driver on the Kei Truck's side, sized like a kei van.
+   Micro Van two seats done (7f7f445). Then the owner: "Fix it" - the seven small bodies go
+   to real kei size (3.40 x 1.48 m) like the Tall Wagon and Roadster; driver only, checked
+   only on what a player sees (head under the roof, body inside, hands on the wheel; no feet,
+   no pedals, no kids); a hat too tall comes off onto the passenger seat. No height cap: the
+   Character Creator keeps every height. Running. Left after it: four Micro Van parts that
+   broke with the two-seat change (window sticker, roll-cage feet, skid plates, underglow).
+10h2. **Fit markers: the software says what works with what** (owner, 2026-12-21: "the
+   software would tell it what size characters are the best for the cars and what range you
+   can and can't create characters Within, then that way when that game is coming up with its
+   own art style and ideas it can make those judgments but it isn't actually locked out of
+   anything"; "we want to simplify the work we're doing by not trying so much to get things
+   that we will never use to work, and we need to be able to communicate through the software
+   that to the AI that are using the software"). Never blocks anything; marks it, in the
+   export. First use: characters that do and don't fit the cars (owner: "perfect that range
+   and anything in that range will be labeled as specifically being the models you would
+   want to use with cars"). Then a few more things we've already made (owner: "come up with
+   a few things that we can easily go through and sort of label that way"), picked with the
+   owner.
 10i. **Full car demo in the racing session** (owner, 2026-12-21: "if you wanted to that other
    session we created before that created this sort of mini racing game concept demo we
    could prompt it to make a more full-fledged demo that shows off all the features of
