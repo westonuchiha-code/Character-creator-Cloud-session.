@@ -72,7 +72,7 @@ Outdoor Creator
 10e. **Snowboards in the skateboard creator** (owner added 2026-12-21; start after 10c is
    approved, owner's choice): snowboard options in the ride creator (board shapes,
    bindings, graphics, colourways), exported like skateboards; from the owner's
-   snowboard photos (review/refs/snowboards, 11). One creator, mixed (owner, verbatim):
+   snowboard photos (review/refs/snowboards, 23). One creator, mixed (owner, verbatim):
    "you could be able to use those same shapes and boards and stuff is skateboards as
    well just putting trucks on them, and regular skateboard deck should be able to be
    used like snowboards we just have to add the bendability as well as make them longer
