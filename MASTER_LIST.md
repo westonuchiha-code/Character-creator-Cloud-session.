@@ -118,6 +118,21 @@ Outdoor Creator
    Session "Racing game: test the cars" (session_01TQrqJn7fVjWMJakJZwZkyF; apps/test_track).
    It only uses the exports, never edits creators, reports problems to the main session
    (fixed at the root here). Rough cost: about $30+ of Opus (its last job).
+   Now also AFTER 10j-10m (owner added them "before the car demo starts").
+Racing / demolition set (owner, 2026-12-21, verbatim: "Yeah let's do all of these but let's
+do them one at a time and anything that you will need reference photos for ask me about
+that way I can direct the style a little bit with the references I send you"). One at a
+time, in this order; ask the owner for reference photos before each that needs them.
+10j. **Track kit**: track pieces (curves, banked turns, ramps and jumps, boost pads,
+   barriers, tyre walls, start/finish gantry); checkpoints, racing line, laps and respawn
+   points in the export; arena pieces (explosive barrels, breakable props). Needs photos.
+10k. **Combat and pickups**: car-mounted weapons (guns, rocket pods, flamethrower, mines,
+   rams) and their projectiles; item boxes; health, ammo and boost pickups. Needs photos.
+10l. **Wreck and racing effects**: damage smoke and fire, parts breaking off and flying,
+   wreck explosion, drift sparks, boost flames, dirt spray, muzzle flashes. Ask for photos.
+10m. **HUD, drivers, kart damage**: racing HUD pieces (speed, lap, position, mini-map, item
+   slot, health/ammo, countdown); driver moves (lean, look back, throw, spin out,
+   celebrate); battle damage for Vehicle Creator karts. Ask for photos (HUD style, karts).
 
 Room Creator
 11. ✅ DONE (owner approved 2026-12-20, 13b53ad: shop, mall, arcade; no inn yet: no reference) **Town interiors**: shop, inn, mall and arcade objects, from Photo World
