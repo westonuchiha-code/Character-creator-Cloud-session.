@@ -31,6 +31,20 @@ const _limits = <String, int>{
   'skateboard:Zorbo Loud': 3,
   'skateboard:Hypno Wing': 2,
   'skateboard:Nebula Coffin': 1,
+  // (Measured 2026-12-21, the snowboards and the street mix.)
+  'skateboard:Oak Twins': 2,
+  'skateboard:Candy Twins': 2,
+  'skateboard:Glacier Twins': 1,
+  'skateboard:Fin Rider': 1,
+  'skateboard:Powder Swallow': 1,
+  'skateboard:Pin Drop': 2,
+  'skateboard:Zebra Pipe': 1,
+  'skateboard:Volt Grid': 1,
+  'skateboard:Park Rat': 1,
+  'skateboard:Timberline': 1,
+  'skateboard:Snow Pup': 1,
+  'skateboard:Pop on Snow': 1,
+  'skateboard:Street Swallow': 4,
 };
 
 /// A preset not in [_limits].

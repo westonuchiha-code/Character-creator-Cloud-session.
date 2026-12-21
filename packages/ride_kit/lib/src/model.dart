@@ -47,6 +47,8 @@ class RideAttach {
     Vector3? backInner,
     this.stance,
     this.seat,
+    this.pivotBack = 0,
+    this.snow,
   }) : frontInner = frontInner ?? frontFoot,
        backInner = backInner ?? backFoot;
 
@@ -66,8 +68,34 @@ class RideAttach {
   /// board, which is stood on).
   final Vector3? seat;
 
+  /// How far behind [backFoot] the deck tips about in an ollie (metres
+  /// along it): 0 the back wheels; a snowboard tips about its tail.
+  final double pivotBack;
+
+  /// A snowboard's bindings (null on wheels).
+  final SnowAttach? snow;
+
   /// How high the rider stands.
   double get standY => (frontFoot.y + backFoot.y) / 2;
+}
+
+/// A snowboard's numbers for a game: what its rider is strapped into
+/// (the binding style; how each foot is turned towards the nose, degrees,
+/// front and back), its length and widest width, its bend ([profile]),
+/// the bindings' stance width and how far they are set back (metres).
+class SnowAttach {
+  const SnowAttach({
+    required this.bindings,
+    required this.frontYaw,
+    required this.backYaw,
+    required this.length,
+    required this.width,
+    required this.profile,
+    required this.stanceWidth,
+    required this.setback,
+  });
+  final String bindings, profile;
+  final double frontYaw, backYaw, length, width, stanceWidth, setback;
 }
 
 /// A camera shot of a ride: looking at [target] across [span] metres,
@@ -153,8 +181,11 @@ class Ride {
     }
   }
 
-  /// Rolls the wheels as if it had gone [metres] forward.
-  void travel(double metres) => roll(-metres / model.wheelRadius);
+  /// Rolls the wheels as if it had gone [metres] forward (a snowboard
+  /// has none).
+  void travel(double metres) {
+    if (model.wheelRadius > 0) roll(-metres / model.wheelRadius);
+  }
 
   /// Idle motion for a preview: the wheels turning slowly.
   void animate(double time) => roll(-time * 1.2);

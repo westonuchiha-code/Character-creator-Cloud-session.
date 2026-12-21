@@ -6,6 +6,7 @@ import '../registry.dart';
 import '../stickers.dart';
 import 'graphics.dart';
 import 'shapes.dart';
+import 'snow.dart';
 
 /// Bold colours offered first on any channel.
 const _bold = <int>[
@@ -39,6 +40,13 @@ const _wheelColors = <int>[
   0xFF9EE6D8, // pastel teal
 ];
 
+/// Ridden on snow (a shape that only goes on snow always is).
+bool _snow(ItemDesign d) =>
+    d.parts['rideOn'] == 'snow' || deckShape(d.parts['shape'] ?? '').snowOnly;
+bool _wheels(ItemDesign d) => !_snow(d);
+bool _twinSki(ItemDesign d) =>
+    _snow(d) && deckShape(d.parts['shape'] ?? '').gap > 0;
+
 bool _woodDeck(ItemDesign d) => const {
   'maple',
   'bamboo',
@@ -53,25 +61,32 @@ bool _hasGraphic(ItemDesign d) => (d.parts['graphic'] ?? 'none') != 'none';
 bool _typeGraphic(ItemDesign d) => d.parts['graphic'] == 'type';
 bool _has(ItemDesign d, String slot, String addOn) =>
     d.addOns[slot]?.contains(addOn) ?? false;
-bool _hasRails(ItemDesign d) => _has(d, 'deck', 'rails');
+bool _hasRails(ItemDesign d) => _wheels(d) && _has(d, 'deck', 'rails');
 bool _hasGuards(ItemDesign d) =>
-    _has(d, 'deck', 'skid') || _has(d, 'deck', 'noseGuard');
-bool _hasCopers(ItemDesign d) => _has(d, 'trucks', 'copers');
+    _wheels(d) && (_has(d, 'deck', 'skid') || _has(d, 'deck', 'noseGuard'));
+bool _hasCopers(ItemDesign d) => _wheels(d) && _has(d, 'trucks', 'copers');
+bool _hasStomp(ItemDesign d) => _snow(d) && _has(d, 'snow', 'stomp');
+bool _hasFins(ItemDesign d) => _snow(d) && _has(d, 'snow', 'fins');
 bool _laminate(ItemDesign d) => _material(d, 'deck') == 'laminate';
 bool _dyed(ItemDesign d) =>
     _woodDeck(d) && (d.styles['edge'] ?? 'natural') != 'natural';
-bool _hasGrip(ItemDesign d) => (d.parts['grip'] ?? 'full') != 'none';
-bool _twoGrips(ItemDesign d) => const {
-  'split',
-  'splitLong',
-  'checker',
-  'zigzag',
-  'wave',
-}.contains(d.parts['grip']);
+bool _hasGrip(ItemDesign d) =>
+    _wheels(d) && (d.parts['grip'] ?? 'full') != 'none';
+bool _twoGrips(ItemDesign d) =>
+    _wheels(d) &&
+    const {
+      'split',
+      'splitLong',
+      'checker',
+      'zigzag',
+      'wave',
+    }.contains(d.parts['grip']);
 bool _tintedTruck(ItemDesign d) =>
+    _wheels(d) &&
     const {'anodized', 'painted'}.contains(_material(d, 'trucks'));
-bool _hasRisers(ItemDesign d) => (d.parts['risers'] ?? 'none') != 'none';
-bool _marked(ItemDesign d) => d.styles['bolts'] == 'marked';
+bool _hasRisers(ItemDesign d) =>
+    _wheels(d) && (d.parts['risers'] ?? 'none') != 'none';
+bool _marked(ItemDesign d) => _wheels(d) && d.styles['bolts'] == 'marked';
 String _material(ItemDesign d, String slot) =>
     d.materials[slot] ??
     skateboardType.slot(RideSlotKind.material, slot)!.start;
@@ -86,8 +101,19 @@ final skateboardType = RideType(
     RideArea('grip', 'Grip', 'deck top'),
     RideArea('trucks', 'Trucks', 'trucks'),
     RideArea('wheels', 'Wheels', 'wheels'),
+    RideArea('snow', 'Snow', 'bindings'),
   ],
-  shots: const ['full', 'deck top', 'underside', 'side', 'trucks', 'wheels'],
+  shots: const [
+    'full',
+    'deck top',
+    'underside',
+    'side',
+    'trucks',
+    'wheels',
+    'bindings',
+  ],
+  rules: _snowRules,
+  fix: _snowFix,
   surfaces: const [
     RideSurface('deckTop', 'Deck top', 'deck top'),
     RideSurface('deckBottom', 'Deck underside', 'underside'),
@@ -162,10 +188,165 @@ final skateboardType = RideType(
     const RideSlot(RideSlotKind.addOn, 'trucks', 'Truck extras', [
       RideOption('copers', 'Copers', era: '80s', note: 'Sleeves to grind on.'),
     ], area: 'trucks'),
-    RideSlot(RideSlotKind.part, 'shape', 'Deck shape', [
-      for (final s in deckShapes)
-        RideOption(s.id, s.label, era: s.era, note: s.note),
-    ], area: 'deck'),
+    RideSlot(
+      RideSlotKind.part,
+      'shape',
+      'Deck shape',
+      [
+        for (final s in allDeckShapes)
+          RideOption(s.id, s.label, era: s.era, note: s.note),
+      ],
+      area: 'deck',
+      // (On wheels, shuffle keeps to shapes that take trucks.)
+      fits: (d, o) => d.parts['rideOn'] == 'snow' || !deckShape(o).snowOnly,
+    ),
+    const RideSlot(
+      RideSlotKind.part,
+      'rideOn',
+      'Ridden on',
+      [
+        RideOption('wheels', 'Trucks and wheels'),
+        RideOption(
+          'snow',
+          'Snow',
+          note:
+              'A snowboard: longer and thinner, bent, with bindings. The '
+              'trucks and wheels are kept for when it goes back on them.',
+        ),
+      ],
+      area: 'deck',
+      optional: true,
+      shuffles: false,
+    ),
+    RideSlot(
+      RideSlotKind.part,
+      'length',
+      'Board length',
+      [
+        // (Medium first: what a deck put on snow starts as.)
+        for (final l in [
+          for (final id in ['mid', 'short', 'long', 'kid']) snowLength(id),
+        ])
+          RideOption(
+            l.id,
+            l.label,
+            note: '${l.length.toStringAsFixed(2)} m. ${l.note}',
+          ),
+      ],
+      area: 'snow',
+      when: _snow,
+      optional: true,
+    ),
+    const RideSlot(
+      RideSlotKind.style,
+      'boardWidth',
+      'Board width',
+      [
+        RideOption('regular', 'Regular'),
+        RideOption('narrow', 'Narrow'),
+        RideOption('wide', 'Wide', note: 'For big feet and deep snow.'),
+      ],
+      area: 'snow',
+      when: _snow,
+      optional: true,
+    ),
+    const RideSlot(
+      RideSlotKind.part,
+      'profile',
+      'Bend',
+      [
+        RideOption(
+          'camber',
+          'Camber',
+          note: 'Arched up between the feet: pop and grip.',
+        ),
+        RideOption(
+          'rocker',
+          'Rocker',
+          era: '90s+',
+          note: 'A banana: the middle on the snow, the tips up early.',
+        ),
+        RideOption('flat', 'Flat', note: 'Flat on the snow, tips up.'),
+        RideOption(
+          'hybrid',
+          'Camber/rocker',
+          era: '90s+',
+          note: 'Rocker between the feet, camber under them.',
+        ),
+        RideOption(
+          'flatRocker',
+          'Flat/rocker',
+          era: '90s+',
+          note: 'Flat between the feet, rockered past them.',
+        ),
+      ],
+      area: 'snow',
+      when: _snow,
+      optional: true,
+    ),
+    const RideSlot(
+      RideSlotKind.style,
+      'setback',
+      'Stance',
+      [
+        RideOption('centred', 'Centred', note: 'Twin: rides either way.'),
+        RideOption('back', 'Set back', note: 'A little towards the tail.'),
+        RideOption('farBack', 'Set far back', note: 'Powder: the nose floats.'),
+      ],
+      area: 'snow',
+      when: _snow,
+      optional: true,
+    ),
+    const RideSlot(
+      RideSlotKind.part,
+      'bindings',
+      'Bindings',
+      [
+        RideOption(
+          'strap',
+          'Two-strap',
+          era: '90s+',
+          note: 'A baseplate, a highback, ankle and toe straps.',
+        ),
+        RideOption(
+          'shell',
+          'Shell',
+          era: '80s',
+          note: 'A hard wraparound shell with one wide strap.',
+        ),
+        RideOption(
+          'plate',
+          'Plate and rubber straps',
+          era: '70s',
+          note: 'The first boards\' kind: a flat plate, rubber straps.',
+        ),
+      ],
+      area: 'snow',
+      when: _snow,
+      optional: true,
+    ),
+    const RideSlot(
+      RideSlotKind.addOn,
+      'snow',
+      'Snow extras',
+      [
+        RideOption(
+          'fins',
+          'Fins',
+          era: '70s',
+          note: 'Two fins under the tail, the first boards\' way to steer.',
+        ),
+        RideOption(
+          'stomp',
+          'Stomp mat',
+          era: '70s',
+          note: 'A ribbed rubber mat between the feet.',
+        ),
+      ],
+      area: 'snow',
+      when: _snow,
+      optional: true,
+    ),
     const RideSlot(RideSlotKind.material, 'deck', 'Deck material', [
       RideOption('maple', 'Maple', note: 'Bare wood, its plies on the edge.'),
       RideOption('bamboo', 'Bamboo'),
@@ -380,7 +561,14 @@ final skateboardType = RideType(
       area: 'trucks',
       when: _tintedTruck,
     ),
-    RideChannel('bushing', 'Bushings', 0xFFFF7A1A, _bold, area: 'trucks'),
+    RideChannel(
+      'bushing',
+      'Bushings',
+      0xFFFF7A1A,
+      _bold,
+      area: 'trucks',
+      when: _wheels,
+    ),
     RideChannel(
       'riser',
       'Riser pads',
@@ -389,17 +577,91 @@ final skateboardType = RideType(
       area: 'trucks',
       when: _hasRisers,
     ),
-    RideChannel('wheel', 'Wheels', 0xFFFF9A1F, _wheelColors, area: 'wheels'),
-    RideChannel('core', 'Wheel cores', 0xFFF4EFE2, _bold, area: 'wheels'),
-    RideChannel('bearing', 'Bearing shields', 0xFF2E2E34, [
+    RideChannel(
+      'wheel',
+      'Wheels',
+      0xFFFF9A1F,
+      _wheelColors,
+      area: 'wheels',
+      when: _wheels,
+    ),
+    RideChannel(
+      'core',
+      'Wheel cores',
+      0xFFF4EFE2,
+      _bold,
+      area: 'wheels',
+      when: _wheels,
+    ),
+    RideChannel(
+      'bearing',
+      'Bearing shields',
       0xFF2E2E34,
+      [0xFF2E2E34, 0xFFC0C4CC, ..._bold],
+      area: 'wheels',
+      when: _wheels,
+    ),
+    RideChannel(
+      'binding',
+      'Bindings',
+      0xFF17171B,
+      [0xFF17171B, 0xFFC0C4CC, ..._bold],
+      area: 'snow',
+      when: _snow,
+      optional: true,
+    ),
+    RideChannel(
+      'strap',
+      'Straps',
+      0xFFFF3B6B,
+      [0xFF17171B, ..._bold],
+      area: 'snow',
+      when: _snow,
+      optional: true,
+    ),
+    RideChannel(
+      'stomp',
+      'Stomp mat',
+      0xFF17171B,
+      [0xFF17171B, ..._bold],
+      area: 'snow',
+      when: _hasStomp,
+      optional: true,
+    ),
+    RideChannel(
+      'fin',
+      'Fins',
       0xFFC0C4CC,
-      ..._bold,
-    ], area: 'wheels'),
+      [0xFFC0C4CC, 0xFF17171B, ..._bold],
+      area: 'snow',
+      when: _hasFins,
+      optional: true,
+    ),
+    RideChannel(
+      'plate',
+      'Cross plates',
+      0xFF8A5A32,
+      [0xFF8A5A32, 0xFFC0C4CC, 0xFFD8A83A, ..._bold],
+      area: 'snow',
+      when: _twinSki,
+      optional: true,
+    ),
   ],
   start: skateboardPresets.first,
   presets: skateboardPresets,
 );
+
+/// A shape that only goes on snow must be ridden on snow.
+List<String> _snowRules(ItemDesign d) {
+  final s = deckShape(d.parts['shape'] ?? '');
+  return s.snowOnly && d.parts['rideOn'] != 'snow'
+      ? ['The ${s.label.toLowerCase()} only rides on snow']
+      : const [];
+}
+
+ItemDesign _snowFix(ItemDesign d) => _snowRules(d).isEmpty
+    ? d
+    : d.copyWith(parts: {...d.parts, 'rideOn': 'snow'});
 
 ItemDesign _board(
   String name, {
@@ -452,8 +714,54 @@ ItemDesign _board(
   colors: colors,
 );
 
+/// A ready-made snowboard (or a snowboard shape on trucks: [snow]
+/// false): a board as [_board] makes it, with the snowboard's choices.
+ItemDesign _snowboard(
+  String name, {
+  required String shape,
+  bool snow = true,
+  String length = 'mid',
+  String width = 'regular',
+  String profile = 'camber',
+  String setback = 'centred',
+  String bindings = 'strap',
+  List<String> extras = const [],
+  String deck = 'painted',
+  String edge = 'natural',
+  String graphic = 'none',
+  String graphicTop = 'on',
+  String wear = 'new',
+  String wheels = 'street',
+  Map<String, int> colors = const {},
+}) {
+  final b = _board(
+    name,
+    shape: shape,
+    deck: deck,
+    edge: edge,
+    graphic: graphic,
+    graphicTop: graphicTop,
+    wear: wear,
+    wheels: wheels,
+    colors: colors,
+  );
+  return b.copyWith(
+    parts: {
+      ...b.parts,
+      'rideOn': snow ? 'snow' : 'wheels',
+      if (snow) ...{'length': length, 'profile': profile, 'bindings': bindings},
+    },
+    styles: {
+      ...b.styles,
+      if (snow) ...{'boardWidth': width, 'setback': setback},
+    },
+    addOns: {...b.addOns, if (snow && extras.isNotEmpty) 'snow': extras},
+  );
+}
+
 /// Ready-made boards, one for most shapes, each in its own bold
-/// colourway.
+/// colourway; then snowboards, one for every snowboard style, and the
+/// mixes.
 final skateboardPresets = <ItemDesign>[
   _board(
     'Bubblegum Pop',
@@ -779,6 +1087,220 @@ final skateboardPresets = <ItemDesign>[
       'wheel': 0xFFFF3BB0,
       'core': 0xFFF4EFE2,
       'bearing': 0xFF19B5C8,
+    },
+  ),
+  // Snowboards: every style, oldest first.
+  _snowboard(
+    'Oak Twins',
+    shape: 'twinSki',
+    deck: 'maple',
+    bindings: 'plate',
+    graphic: 'skiStripes',
+    wear: 'scuffed',
+    extras: ['stomp'],
+    colors: {
+      'deck': 0xFFD9A066,
+      'art1': 0xFF17171B,
+      'art2': 0xFFB8442A,
+      'art3': 0xFFF4E3B8,
+      'binding': 0xFFC0C4CC,
+      'strap': 0xFF17171B,
+      'stomp': 0xFF17171B,
+      'plate': 0xFF8A5A32,
+    },
+  ),
+  _snowboard(
+    'Candy Twins',
+    shape: 'twinSki',
+    bindings: 'plate',
+    graphic: 'skiStripes',
+    colors: {
+      'deck': 0xFFFF7ACB,
+      'art1': 0xFFF4EFE2,
+      'art2': 0xFFE2261C,
+      'art3': 0xFFFFD21F,
+      'binding': 0xFFF4EFE2,
+      'strap': 0xFFE2261C,
+      'plate': 0xFFFFD21F,
+    },
+  ),
+  _snowboard(
+    'Glacier Twins',
+    shape: 'twinSki',
+    length: 'long',
+    bindings: 'strap',
+    graphic: 'skiStripes',
+    colors: {
+      'deck': 0xFF9EE6D8,
+      'art1': 0xFF2447D6,
+      'art2': 0xFF7A3FE0,
+      'art3': 0xFFF4EFE2,
+      'binding': 0xFF2447D6,
+      'strap': 0xFFFF7ACB,
+      'plate': 0xFFC0C4CC,
+    },
+  ),
+  _snowboard(
+    'Fin Rider',
+    shape: 'finBoard',
+    deck: 'stained',
+    profile: 'flat',
+    setback: 'back',
+    bindings: 'plate',
+    extras: ['fins', 'stomp'],
+    graphic: 'racing',
+    graphicTop: 'off',
+    wear: 'scuffed',
+    colors: {
+      'deck': 0xFFFF7A1A,
+      'art1': 0xFF19B5C8,
+      'art2': 0xFFFF3B6B,
+      'art3': 0xFFFFD21F,
+      'binding': 0xFFC0C4CC,
+      'strap': 0xFFE2261C,
+      'stomp': 0xFF17171B,
+      'fin': 0xFFFFD21F,
+    },
+  ),
+  _snowboard(
+    'Powder Swallow',
+    shape: 'swallowPowder',
+    length: 'long',
+    width: 'wide',
+    profile: 'rocker',
+    setback: 'farBack',
+    graphic: 'peaks',
+    colors: {
+      'deck': 0xFFF4EFE2,
+      'art1': 0xFF2447D6,
+      'art2': 0xFFFF3B6B,
+      'art3': 0xFFFFD21F,
+      'binding': 0xFF2447D6,
+      'strap': 0xFFFFD21F,
+    },
+  ),
+  _snowboard(
+    'Pin Drop',
+    shape: 'pinPowder',
+    profile: 'hybrid',
+    setback: 'farBack',
+    bindings: 'shell',
+    graphic: 'fade',
+    colors: {
+      'deck': 0xFF17171B,
+      'art1': 0xFF19B5C8,
+      'art2': 0xFFFF7ACB,
+      'art3': 0xFF7A3FE0,
+      'binding': 0xFFF4EFE2,
+      'strap': 0xFF7A3FE0,
+    },
+  ),
+  _snowboard(
+    'Zebra Pipe',
+    shape: 'freestyle80',
+    bindings: 'shell',
+    graphic: 'zebraWave',
+    edge: 'dyed',
+    colors: {
+      'deck': 0xFFF4EFE2,
+      'art1': 0xFF17171B,
+      'art2': 0xFFFF3B6B,
+      'art3': 0xFF17171B,
+      'ply': 0xFFFF3B6B,
+      'binding': 0xFFFF3B6B,
+      'strap': 0xFFFFD21F,
+    },
+  ),
+  _snowboard(
+    'Volt Grid',
+    shape: 'directional',
+    length: 'short',
+    bindings: 'shell',
+    graphic: 'boltGrid',
+    colors: {
+      'deck': 0xFF17171B,
+      'art1': 0xFF7A3FE0,
+      'art2': 0xFFB6F032,
+      'art3': 0xFFFF7ACB,
+      'binding': 0xFFB6F032,
+      'strap': 0xFF17171B,
+    },
+  ),
+  _snowboard(
+    'Park Rat',
+    shape: 'twinTip',
+    length: 'short',
+    profile: 'rocker',
+    graphic: 'arrows',
+    colors: {
+      'deck': 0xFFF4EFE2,
+      'art1': 0xFF2447D6,
+      'art2': 0xFFFF7A1A,
+      'art3': 0xFFFF7ACB,
+      'binding': 0xFFFF7A1A,
+      'strap': 0xFF2447D6,
+    },
+  ),
+  _snowboard(
+    'Timberline',
+    shape: 'freeride',
+    length: 'long',
+    setback: 'back',
+    deck: 'walnut',
+    graphic: 'veneer',
+    colors: {
+      'art1': 0xFFD9A066,
+      'art2': 0xFF9A6234,
+      'art3': 0xFF1F2A3A,
+      'binding': 0xFF1F2A3A,
+      'strap': 0xFFFF7A1A,
+    },
+  ),
+  _snowboard(
+    'Snow Pup',
+    shape: 'twinTip',
+    length: 'kid',
+    profile: 'flatRocker',
+    graphic: 'kawaii',
+    colors: {
+      'deck': 0xFF19B5C8,
+      'art1': 0xFFF4EFE2,
+      'art2': 0xFFFF7ACB,
+      'art3': 0xFFFFD21F,
+      'binding': 0xFFFF7ACB,
+      'strap': 0xFFF4EFE2,
+    },
+  ),
+  // The mixes: a street deck on snow, a powder shape on trucks.
+  _snowboard(
+    'Pop on Snow',
+    shape: 'popsicle',
+    graphic: 'flames',
+    edge: 'dyed',
+    colors: {
+      'deck': 0xFF17171B,
+      'art1': 0xFFE2261C,
+      'art2': 0xFFFF7A1A,
+      'art3': 0xFFFFD21F,
+      'ply': 0xFFFF7A1A,
+      'binding': 0xFFE2261C,
+      'strap': 0xFFFFD21F,
+    },
+  ),
+  _snowboard(
+    'Street Swallow',
+    shape: 'swallowPowder',
+    snow: false,
+    graphic: 'splatter',
+    wheels: 'cruiser',
+    colors: {
+      'deck': 0xFF3A1458,
+      'art1': 0xFF7A3FE0,
+      'art2': 0xFF19B5C8,
+      'art3': 0xFFF4EFE2,
+      'wheel': 0xFF19B5C8,
+      'core': 0xFFF4EFE2,
+      'bushing': 0xFF7A3FE0,
     },
   ),
 ];

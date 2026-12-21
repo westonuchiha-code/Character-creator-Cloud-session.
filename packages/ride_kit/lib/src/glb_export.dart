@@ -230,7 +230,8 @@ Uint8List exportRideGlb(RideModel m) {
       'textureFilter': nearest ? 'nearest' : 'linear',
       'render': renderLookJson(nearest: nearest),
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
-      'wheelRadius': _round(m.wheelRadius),
+      // (A snowboard has no wheels.)
+      if (m.wheelRadius > 0) 'wheelRadius': _round(m.wheelRadius),
       // Where a rider's soles go (a rider stands across it, facing -X).
       'frontFoot': v3(at.frontFoot),
       'backFoot': v3(at.backFoot),
@@ -244,6 +245,21 @@ Uint8List exportRideGlb(RideModel m) {
         'back': [v3(at.backFoot), v3(at.backInner)],
       },
       if (at.stance != null) 'stance': at.stance,
+      // A snowboard: the feet strapped into its bindings (`frontFoot`,
+      // `backFoot`; the zones are the bindings themselves), the deck
+      // tipping about its tail in an ollie, `pivotBack` behind the back
+      // foot (EXPORTS.md, "Snowboards").
+      if (at.snow case final sn?)
+        'snowboard': {
+          'bindings': sn.bindings,
+          'bindingYaw': {'front': sn.frontYaw, 'back': sn.backYaw},
+          'length': _round(sn.length),
+          'width': _round(sn.width),
+          'profile': sn.profile,
+          'stanceWidth': _round(sn.stanceWidth),
+          'setback': _round(sn.setback),
+          'pivotBack': _round(at.pivotBack),
+        },
       if (seat != null) 'seat': v3(seat),
       'design': m.design.toJson(),
     },

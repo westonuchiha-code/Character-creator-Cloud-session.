@@ -18,7 +18,10 @@ void main() {
 
   test('every deck is in one stance class that fits it', () {
     for (final s in deckShapes) {
-      final inClasses = rideStances.where((c) => c.shapes.contains(s.id));
+      // (On wheels; on snow every shape is in each bound class.)
+      final inClasses = rideStances.where(
+        (c) => !c.bound && c.shapes.contains(s.id),
+      );
       expect(inClasses, hasLength(1), reason: s.id);
       final c = inClasses.single;
       final base = deckWheelbase(s);

@@ -44,7 +44,13 @@ void main() {
             back = p('backFoot'),
             tail = p('tailFoot');
         expect(front[2], greaterThan(back[2] + 0.1), reason: why);
-        expect(tail[2], lessThan(back[2]), reason: why);
+        // (A snowboard's tail foot is its back foot: no tail to step on.)
+        final snow = extras['snowboard'] != null;
+        if (snow) {
+          expect(tail, back, reason: why);
+        } else {
+          expect(tail[2], lessThan(back[2]), reason: why);
+        }
         for (final f in [front, back, tail]) {
           expect(f[0].abs(), lessThan(0.02), reason: why);
         }
@@ -70,7 +76,7 @@ void main() {
           for (final n in nodes)
             if (n['extras'] case {'wheel': true}) n,
         ];
-        expect(wheels, isNotEmpty, reason: why);
+        expect(wheels, snow ? isEmpty : isNotEmpty, reason: why);
         for (final w in wheels) {
           expect((w['extras'] as Map)['axis'], 'X', reason: why);
         }

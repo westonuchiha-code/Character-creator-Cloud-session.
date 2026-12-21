@@ -17,6 +17,7 @@ import 'package:engine3d/engine3d.dart';
 
 import 'model.dart';
 import 'skateboard/shapes.dart';
+import 'skateboard/snow.dart';
 
 /// How far inward from its bolts a rider may stand on a deck whose
 /// front and back bolts are [wheelbase] metres apart: a few centimetres
@@ -42,6 +43,10 @@ class RideStance {
     required this.tailBack,
     required this.tailRise,
     required this.popDegrees,
+    this.bound = false,
+    this.deckY = 0.1,
+    this.pivotBack = 0,
+    this.boardLength,
   });
 
   /// 's37': the widest stance in centimetres.
@@ -64,6 +69,21 @@ class RideStance {
   /// the shallowest of its decks' (the tail's tip on the ground).
   final double popDegrees;
 
+  /// The feet are strapped into bindings (a snowboard's class): they
+  /// stay where the bindings are, the front one turned as its binding.
+  final bool bound;
+
+  /// How high the soles stand above the ground in its clips (metres): a
+  /// street deck's top, or a snowboard's binding plates.
+  final double deckY;
+
+  /// How far behind the back sole the deck tips about in an ollie
+  /// (metres): 0 the back wheels; a snowboard's tail.
+  final double pivotBack;
+
+  /// A snowboard class's board length (metres; null on wheels).
+  final double? boardLength;
+
   /// The stance a rider whose own stance is [natural] takes on it.
   double stanceFor(double natural) => natural.clamp(narrowest, widest);
 
@@ -72,6 +92,12 @@ class RideStance {
     'shapes': shapes,
     'widest': _r(widest),
     'narrowest': _r(narrowest),
+    if (bound) ...{
+      'bound': true,
+      'deckY': _r(deckY),
+      'pivotBack': _r(pivotBack),
+      'boardLength': _r(boardLength ?? 0),
+    },
   };
 }
 
@@ -120,7 +146,13 @@ final List<RideStance> rideStances = () {
         }
         return RideStance(
           id: 's${(widest * 100).round()}',
-          shapes: [for (final s in g) s.id],
+          shapes: [
+            for (final s in g) s.id,
+            // (A snowboard's shape on trucks is cut to the popsicle.)
+            if (g.any((s) => s.id == 'popsicle'))
+              for (final s in snowShapes)
+                if (!s.snowOnly) s.id,
+          ],
           widest: widest,
           narrowest: math.min(narrowest, widest),
           tailBack: back,
@@ -128,14 +160,44 @@ final List<RideStance> rideStances = () {
           popDegrees: pop,
         );
       }(),
+    ...snowStances,
   ];
 }();
 
+/// The snowboard classes, one a length: every shape on snow at that
+/// length, the feet in its bindings (the stance set by the length), the
+/// deck tipping about its tail in an ollie.
+final List<RideStance> snowStances = [
+  for (final l in snowLengths)
+    RideStance(
+      id: 'b${(l.stance * 100).round()}',
+      shapes: [for (final s in allDeckShapes) s.id],
+      widest: l.stance,
+      narrowest: l.stance,
+      tailBack: 0,
+      tailRise: 0,
+      popDegrees: 14,
+      bound: true,
+      deckY: snowFootY,
+      pivotBack: (l.length - l.stance) / 2,
+      boardLength: l.length,
+    ),
+];
+
+/// How high a snowboard rider's soles stand in the clips: the board, its
+/// bend and the binding plates (each board's own height is within a
+/// centimetre or so; a game lines the board up by its feet).
+const snowFootY = 0.03;
+
+/// The snowboard class of length [lengthId] (snow.dart's lengths).
+RideStance snowStanceOf(String lengthId) =>
+    snowStances[snowLengths.indexOf(snowLength(lengthId))];
+
 double _tailS(DeckShape s) => s.tailKick.$2 > 0 ? s.tailKick.$1 * 0.5 : 0.08;
 
-/// The stance class of deck shape [shapeId].
+/// The stance class of deck shape [shapeId] on trucks.
 RideStance stanceOfShape(String shapeId) =>
-    rideStances.firstWhere((c) => c.shapes.contains(shapeId));
+    rideStances.firstWhere((c) => !c.bound && c.shapes.contains(shapeId));
 
 /// The stance class by its id (null: none).
 RideStance? stanceById(String id) {
@@ -149,7 +211,9 @@ RideStance? stanceById(String id) {
 /// [back] (the rider's own axes, unturned: the ride along X, its nose at
 /// +X, as a riding clip's `rideFeet`): moved so the middle of its bolts
 /// is under the middle of the soles, lifted [lift] metres and tipped
-/// [pitch] degrees nose up about its back wheels (an ollie's deck).
+/// [pitch] degrees nose up about its back wheels (an ollie's deck; a
+/// snowboard's about its tail, `RideAttach.pivotBack` behind the back
+/// foot).
 /// Returns the ride root's place and turn.
 (Vector3, Quaternion) rideUnderFeet(
   RideAttach a,
@@ -160,7 +224,7 @@ RideStance? stanceById(String id) {
 }) {
   final offset = (front + back) * 0.5 - (a.frontFoot + a.backFoot) * 0.5;
   final turn = Quaternion.axisAngle(Vector3(0, 0, 1), pitch * math.pi / 180);
-  final pivot = Vector3(a.backFoot.x, 0, 0) + offset;
+  final pivot = Vector3(a.backFoot.x - a.pivotBack, 0, 0) + offset;
   final at =
       pivot +
       Vector3(0, lift, 0) +

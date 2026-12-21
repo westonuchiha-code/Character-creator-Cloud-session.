@@ -1,11 +1,11 @@
 /// The skateboard's model: a deck built from its shape's stations, two
 /// trucks and four eight-sided wheels (about 300 triangles; under 400
-/// with every add-on).
+/// with every add-on); on snow, a snowboard (snow_build.dart).
 library;
 
 import 'dart:math' as math;
 
-import 'package:character_kit/facet.dart' show FacetLook;
+import 'package:character_kit/facet.dart' show FacetLook, TexRect;
 import 'package:engine3d/engine3d.dart';
 
 import '../design.dart';
@@ -15,7 +15,10 @@ import '../stance.dart';
 import '../stickers.dart';
 import 'paint.dart';
 import 'shapes.dart';
+import 'snow.dart';
 import 'spec.dart';
+
+part 'snow_build.dart';
 
 /// What is under the deck counts as this much further away than the
 /// deck's top (which always covers it), and its underside as further
@@ -30,6 +33,7 @@ RideModel buildSkateboard(
   Map<String, RidePicture> pictures = const {},
 ]) {
   final b = BoardSpec(d);
+  if (b.snow) return _buildSnowboard(b, d, look, pictures);
   final page = paintBoard(b, look.textureScale, pictures);
   premultiply(page);
   final shape = b.shape;
@@ -74,6 +78,13 @@ RideModel buildSkateboard(
         0.5,
         math.pi / 2 + 0.6,
       ),
+      // (A snowboard's bindings; on trucks, the trucks.)
+      'bindings': RideShot(
+        Vector3(b.frontX, r + 0.012, 0),
+        shape.width * 1.7,
+        0.5,
+        math.pi / 2 + 0.6,
+      ),
       'wheels': RideShot(
         Vector3(b.frontX, r + 0.01, wheelZ),
         r * 7,
@@ -90,10 +101,12 @@ List<List<(Vector3, double, double)>> _rails(BoardSpec b) {
   final shape = b.shape;
   final st = shape.stations;
   return [
-    for (final (i, (s, hw)) in st.indexed)
+    for (final (s, hw) in st)
       () {
-        // The centre of the tail's end is pulled in to make its V.
-        final cs = i == 0 ? shape.tailNotch : s;
+        // The centre of the tail's end is pulled in to make its V (every
+        // station inside the V shares that centre point, so a long
+        // board's extra stations near the tail fan round it).
+        final cs = s < shape.tailNotch ? shape.tailNotch : s;
         final y = b.deckTopY + shape.lift(s);
         final z = hw * shape.width / 2;
         return [
@@ -106,7 +119,6 @@ List<List<(Vector3, double, double)>> _rails(BoardSpec b) {
 }
 
 List<RidePiece> _deck(BoardSpec b) {
-  final shape = b.shape;
   final th = b.thickness;
   final page = BoardTex.page.toDouble();
   final top = Facets(page), bottom = Facets(page), edge = Facets(page);
@@ -121,10 +133,15 @@ List<RidePiece> _deck(BoardSpec b) {
   for (var i = 0; i + 1 < pts.length; i++) {
     // Rail to rail in one piece (the pictures are mapped flat, so they
     // do not bend); the notched tail goes round its centre point.
-    final quads = i == 0 && shape.tailNotch > 0
+    final inV = pts[i][1].$3 > pts[i][0].$3;
+    // (Not where the next station ends the V: a street deck's notched
+    // tail keeps the faces it always had.)
+    final shared = inV && pts[i + 1][1].$3 > pts[i + 1][0].$3;
+    final quads = inV
         ? [
-            for (var k = 0; k < 2; k++)
-              [pts[i][k], pts[i][k + 1], pts[i + 1][k + 1], pts[i + 1][k]],
+            // (Where both stations share the centre: a triangle.)
+            [pts[i][0], pts[i][1], if (!shared) pts[i + 1][1], pts[i + 1][0]],
+            [pts[i][1], pts[i][2], pts[i + 1][2], if (!shared) pts[i + 1][1]],
           ]
         : [
             [pts[i][0], pts[i][2], pts[i + 1][2], pts[i + 1][0]],

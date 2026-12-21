@@ -637,15 +637,15 @@ void main() {
     }
 
     final graphic = skateboardType.slot(RideSlotKind.part, 'graphic')!;
-    final newGraphics = [
-      for (final g in popGraphics) graphic.option(g.id)!,
-    ];
+    final newGraphics = [for (final g in popGraphics) graphic.option(g.id)!];
     final spiral = graphic.option('spiral')!;
     await grid('graphics_new.png', 'New graphics, first colourway', [
       for (final o in newGraphics)
         (
           '${o.label}: ${o.colorways.first.label}',
-          o.colorways.first.applyTo(_with(plain, RideSlotKind.part, 'graphic', o.id)),
+          o.colorways.first.applyTo(
+            _with(plain, RideSlotKind.part, 'graphic', o.id),
+          ),
         ),
       (
         'Op-art spiral: ${spiral.colorways.last.label}',
@@ -655,14 +655,18 @@ void main() {
       ),
       (
         'Big type: ${graphicWords.last}',
-        graphic.option('type')!.colorways.first.applyTo(
-          _with(
-            _with(plain, RideSlotKind.part, 'graphic', 'type'),
-            RideSlotKind.style,
-            'word',
-            graphicWords.last,
-          ),
-        ),
+        graphic
+            .option('type')!
+            .colorways
+            .first
+            .applyTo(
+              _with(
+                _with(plain, RideSlotKind.part, 'graphic', 'type'),
+                RideSlotKind.style,
+                'word',
+                graphicWords.last,
+              ),
+            ),
       ),
     ], 1);
     await grid('graphics_new_ways.png', 'New graphics, other colourways', [

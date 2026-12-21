@@ -25,8 +25,11 @@ void main() {
           expect(hi[a], closeTo(real.max[a], 1e-3), reason: '$why max $a');
           expect(size[a], closeTo(hi[a] - lo[a], 2e-4), reason: why);
         }
-        // On the ground (its wheels on y = 0).
-        expect(lo[1], closeTo(0, 0.01), reason: why);
+        // On the ground (its wheels, or a snowboard's base, on y = 0; a
+        // snowboard's fins reach down into the snow below it).
+        final finned =
+            type == skateboardType && BoardSpec(d).extras.contains('fins');
+        expect(lo[1], closeTo(finned ? -0.035 : 0, 0.01), reason: why);
         rows.add('$why: ${exportSizeText(real)}');
       }
     }
