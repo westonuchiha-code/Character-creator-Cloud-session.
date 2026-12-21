@@ -1624,7 +1624,8 @@ their pivots as before. Details: EXPORTS.md, Room `.glb`, States.
 ## 12. Monster Creator
 
 Makes monsters on their own skeleton, with their own moves. Today the
-creator offers the **spider**, the **bat**, the **rat** and the **slime**. The **Monster** row at the top
+creator offers the **spider**, the **bat**, the **rat**, the **slime** and the
+**scorpion / crab**. The **Monster** row at the top
 of each kind's first page switches between them (each starts from its own
 first monster; Undo brings the last one back). Each kind has its own
 categories, pages and moves.
@@ -1743,6 +1744,54 @@ Puddle, Feeler Blob, Thorn Jelly, Ghost Ooze, Blue Blob.
 Camera shots: Whole monster, Side, From above, Face, Back, Inside (through
 the jelly), Moving room (the Moves page: room to hop and dodge). The caption
 shows how tall it is.
+
+### Scorpion / crab
+
+One kind for scorpions, crabs and anything between: every part fits every
+other, so a crab's shell can carry a scorpion's tail, a scorpion can wear
+a hermit's spiral shell, and so on.
+
+- **Shell & back**: Shell (Monster row; shell: scorpion plate, round crab,
+  wide with side spines, pear (spider crab), dome (horseshoe), square (land
+  crab); back: scorpion segments, tucked under (crab), spiral shell
+  (hermit), spined plate (horseshoe); shell plates: smooth, ridges, spines,
+  knobs, spiked crest, rim spikes), Markings (plain, spots, mottled,
+  stripes, bands, pale rim, fire patches), Sizes (size 0.1 to 3 m, shell
+  size, back size). A spiral shell's mouth always fits round the body's
+  back end, whatever the shell and its size; the back size sets how big
+  its coil is.
+- **Claws**: Claws (pincers, crushers, slender, spiny, one huge (fiddler),
+  round mitts, spiked grabbers, none; held forward, folded in front or
+  raised high), Sizes (claw size, arm length). Claws too big for their arms
+  swing out and up on their own, so they never cross each other or touch
+  the ground. A fiddler's huge claw is sized by its body (smaller on a
+  narrow scorpion body).
+- **Tail**: curled over (scorpion), held out behind, thread whip, spike
+  (horseshoe), none (crab); tail tip (stinger, venom bulb, spiked club,
+  blade, pincers: on the curled and held-out tails); tail length and
+  thickness. A curled tail curls less when it would run into the back.
+- **Legs**: Legs (six, eight or ten; pointed, long and spindly, spiky, back
+  paddles, stout, bristly; stance: spread, sideways, tall, low and wide) and
+  Leg look (marks, solid or clear finish, length, thickness).
+- **Eyes & feelers**: eyes (scorpion eyes on top, short stalks, tall
+  stalks, big side eyes, row of beads), eye look (glossy, jewel ring,
+  glowing, milky), feelers (none, antennae, long whips).
+- **Colours**: Colourway (20, four with clear legs) and Colours (shell,
+  underside, pattern, claws, claw tips, legs, leg markings, tail, tail tip,
+  eyes, spines and knobs, spiral shell).
+- **Moves**: idle, battle idle, walk, run, pinch, tail strike (a crab with
+  no tail smashes with a claw), cast magic, hit, guard (claws up), dodge (a
+  side skitter), KO (flips over onto its back), victory.
+
+25 ready-made ones (Load). Scorpions: Emperor, Desert, Fat-tail, Bark,
+Forest, Hairy, Whip Scorpion, Tailless Whip. Crabs: Red Rock, Blue Swimmer,
+Land, Fiddler, Ghost, King, Spider, Hermit, Coconut, Shore, Horseshoe.
+Mixes: Crabpion, Hermit Stinger, Siege Crab, Scythe Runner, Pincer Tail,
+Dome Lancer.
+
+Camera shots: Whole monster, Side, From above, Shell and back, Claws, Tail,
+Legs, Eyes and feelers, From behind, Moving room (the Moves page). The
+caption shows its number of legs.
 
 ### Saving and export (all kinds)
 

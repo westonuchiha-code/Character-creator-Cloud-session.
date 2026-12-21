@@ -1399,7 +1399,7 @@ everything on and the bay open, on every body plain and kitted
 ## Monsters: `<name>.glb`
 
 The Monster Creator (Start menu) exports the monster (package
-`monster_kit`: a spider, a bat, a rat or a slime, each on its own skeleton; the Monster
+`monster_kit`: a spider, a bat, a rat, a slime or a scorpion / crab, each on its own skeleton; the Monster
 row on the first page picks which) as one skinned .glb with every move. Written by monster_kit's `exportMonsterGlb`;
 checked on every ready-made spider and every leg count, PS1 and Clean
 (`packages/monster_kit/test/glb_export_test.dart`: size and bounds
@@ -1454,7 +1454,24 @@ name, the design read back, engine3d reads it with every clip; bats:
 | Clips | `idle` (jiggling), `battleIdle` (bouncing), `walk` (a squishing slide), `run` (bounding hops), `creep` (oozing low), `rest` (melted low), `happy`, `scared` (shivering), `threat` (reared up), `attack` (a lunge: `hit` at `mouth`), `castMagic` (a spit: `cast` at `mouth`), `hit`, `guard` (pulled in flat), `dodge` (a hop to its left; `rootOffset`), `ko` (melts), `victory` (springing); `walk`, `run` and `creep` play on the spot with a `rootSpeed`. The joints **move as well as turn** (squash and stretch): each clip has a translation track for every joint that moves, not only the root. Every key has the slime on the ground (or off it only while it hops) |
 | `game` | `rig` (`slime`), `shape`, `finish`, `surface`, `inside`, `tendrils`, `height` (with toppings), `bodyHeight`, `width`, `sizeClass` (`tiny` to `large` by body height) |
 
-File extras: `monster`, `kind` (`monster`), `type` (`spider`, `bat`, `rat` or `slime`), `rig`,
+**A scorpion / crab** (one kind: scorpions, crabs and mixes, every part
+fitting every other) differs from the spider where this says (the rest is
+the same; checked by `packages/monster_kit/test/scorpion_crab_test.dart`:
+every shell x back x tail x claws, every pair of options, every option at
+the sliders' ends, every option of every slot in the .glb, every preset
+read back by engine3d with every clip):
+
+| What | Value |
+|------|-------|
+| Ground | standing on Y = 0 at rest, its shell's middle (`body`) over X = Z = 0, facing +Z |
+| Nodes | joints `body` (the root), `back` (scorpion segments, a spiral shell or a horseshoe plate; none when tucked under), the tail's `tail1`… (5 and `tailTip` on a curled or held-out tail, 3 on a thread whip, 1 on a spike; none on a crab), `eyeL`/`eyeR` (eye stalks only), `antennaL`/`antennaR` or `whipL`/`whipR` + `whipTipL`/`whipTipR` (feelers), per claw `arm`, `fore`, `hand`, `finger` (the moving finger) + `L`/`R`, per leg `thigh`, `shin`, `foot` + side and pair (front pair 1) |
+| Skin | each vertex on one joint (weight 1) |
+| Materials | `monster`, and with clear legs `monster_clear` (legs and feelers) |
+| Attach points | `mouth`, `core`, `head_top` (on `body`), `back` (on `back`, on top of the segments or the spiral shell; on `body` when tucked), `tail_tip` (the tail's last joint; behind the shell on `body` with no tail), `claw_L`/`claw_R` (in each claw's grip, on `hand`; on `body` at the front corners with no claws) |
+| Clips | `idle`, `battleIdle`, `walk`, `run` (on the spot with a `rootSpeed`), `attack` (a pinch: `hit` at `claw_L`, or `mouth` with no claws), `sting` (a tail strike: `hit` at `tail_tip`; with no tail a claw smash: `hit` at `claw_L` or `mouth`), `castMagic` (`cast` at `core`), `hit`, `guard` (claws up), `dodge` (a side skitter; `rootOffset`), `ko` (flips onto its back), `victory`. Every key has it on or above the ground |
+| `game` | `rig` (`scorpionCrab`), `shell`, `back`, `tail`, `claws`, `legs`, `height`, `legSpan`, `bodyLength`, `sizeClass` (`tiny` to `huge` by leg span), `clearLegs` |
+
+File extras: `monster`, `kind` (`monster`), `type` (`spider`, `bat`, `rat`, `slime` or `scorpionCrab`), `rig`,
 `look`, `units`, `up`, `forward`, `triangles`, `vertices`, `size`,
 `bounds` (see Size), `textureSize`, `textureSizes` (`monster`),
 `textureFilter`, `vertexColors`, `joints`, `jointParents`,
