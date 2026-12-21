@@ -138,8 +138,8 @@ time, in this order; ask the owner for reference photos before each that needs t
    Refs: 14 racing game screenshots (review/refs/track_kit; style only, never copy brands,
    banners or cars). Road surfaces come from the Photo World textures and the look we
    already have; no road photos needed.
-   Built (2ab0d37, 3d2f6e8, e8ab1a5). Owner: "Add grandstands, then done": grandstands with
-   seated spectators, in the world's style, then 10j is done.
+   DONE (2ab0d37, 3d2f6e8, e8ab1a5). Grandstands were started, then dropped by the owner
+   ("Just f****** forget it ... throw it away I don't even want it"); never committed.
 10j2. **Open-world road system** (owner said "Add, after Track kit", 2026-12-21; owner: "Are
    you also create a modular Road system that would be able to be used to create a intricate
    Road system in an open world game like Grand Theft Auto or some of the open world Need for
