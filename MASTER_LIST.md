@@ -85,6 +85,14 @@ Outdoor Creator
    that was like a prototype for the first snowboard, it would be cool to have a reference
    to that and have some color ways so we can make it look really cool" (the twin-ski
    board photo in review/refs/snowboards).
+10f. **Skid marks** (owner added 2026-12-21; start after 10e is approved, owner's choice).
+   Owner, verbatim: "I'm wondering if we can do tire track skid marks for the cars, some
+   way to add skid marks across each different texture, like for instance if it's a grass
+   texture maybe we do dirt skid marks but if it's an asphalt texture or a sidewalk texture
+   or something we'll do like the generic black rubber coming off skid marks". Plan agreed:
+   a skid-mark texture for every ground type, and room/area exports say which mark goes on
+   which ground (the game draws the marks as cars drive). Owner may send skid-mark photos
+   (review/refs/skid_marks).
 
 Room Creator
 11. ✅ DONE (owner approved 2026-12-20, 13b53ad: shop, mall, arcade; no inn yet: no reference) **Town interiors**: shop, inn, mall and arcade objects, from Photo World
