@@ -43,24 +43,28 @@ Iterable<VehicleDesign> everyCombo() sync* {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  test('every chassis and body, and the ready-made ones, draw in order', () async {
-    final out = StringBuffer();
-    final bad = <String>[];
-    for (final d in [...everyCombo(), ...vehiclePresets]) {
-      final v = await buildVehicleNode(d);
-      final scene = Scene(sky: 0xFF000000)..root.add(v.root);
-      final r = flushCheck(d.name, scene, subject: v.root);
-      r.coplanar = coplanarLayers(v.root).values.fold(0.0, (a, b) => a + b);
-      out.writeln(
-        '${d.name}\t${r.per10k.toStringAsFixed(1)}\t'
-        '${r.worst.toStringAsFixed(0)}\t'
-        '${(r.coplanar * 1e4).toStringAsFixed(1)}',
-      );
-      if (r.per10k > _limit || r.coplanar * 1e4 > 0.5) bad.add('$r');
-      v.dispose();
-    }
-    final path = Platform.environment['FLUSH_OUT'];
-    if (path != null) File(path).writeAsStringSync(out.toString());
-    expect(bad, isEmpty);
-  }, timeout: const Timeout(Duration(minutes: 15)));
+  test(
+    'every chassis and body, and the ready-made ones, draw in order',
+    () async {
+      final out = StringBuffer();
+      final bad = <String>[];
+      for (final d in [...everyCombo(), ...vehiclePresets]) {
+        final v = await buildVehicleNode(d);
+        final scene = Scene(sky: 0xFF000000)..root.add(v.root);
+        final r = flushCheck(d.name, scene, subject: v.root);
+        r.coplanar = coplanarLayers(v.root).values.fold(0.0, (a, b) => a + b);
+        out.writeln(
+          '${d.name}\t${r.per10k.toStringAsFixed(1)}\t'
+          '${r.worst.toStringAsFixed(0)}\t'
+          '${(r.coplanar * 1e4).toStringAsFixed(1)}',
+        );
+        if (r.per10k > _limit || r.coplanar * 1e4 > 0.5) bad.add('$r');
+        v.dispose();
+      }
+      final path = Platform.environment['FLUSH_OUT'];
+      if (path != null) File(path).writeAsStringSync(out.toString());
+      expect(bad, isEmpty);
+    },
+    timeout: const Timeout(Duration(minutes: 15)),
+  );
 }

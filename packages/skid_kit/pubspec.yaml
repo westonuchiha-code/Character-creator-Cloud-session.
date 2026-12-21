@@ -1,0 +1,17 @@
+name: skid_kit
+description: "Tyre treads and the marks they leave: every tread pattern of the Car and Vehicle Creators as a small map, and skid-mark strips (braking, yaw, scuff, burnout, ABS, rolling print) drawn from each tread for every kind of ground."
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.14.0
+  flutter: '>=3.3.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

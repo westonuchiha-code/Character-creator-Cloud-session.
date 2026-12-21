@@ -791,7 +791,11 @@ Makes toy-like vehicles from mix-and-match parts. Any body goes on any
 chassis.
 
 - **Chassis**: Chassis (Kart frame, Car, Monster truck, Boat hull), Wheels
-  (rims, tread, rim and tyre colours; a boat has none), Motor.
+  (rims, tread, rim and tyre colours; a boat has none), Motor. Treads:
+  Street, Slick, Off-road blocks, Paddles, and the newer Kei van rib,
+  Touring, Asymmetric, Directional, All-terrain and Mud lug (the same
+  patterns as the Car Creator's tyres). Each leaves its own skid marks
+  (see Room Creator, Skid marks).
 - **Body**: Kart shell, Sports car, Pickup, Van, Bug, Speedboat, Cabin boat,
   Monster shell, Hover-kart, Arcade pod.
 - **Cockpit**: Seats and Steering (and a screen, unless the body has its own
@@ -807,7 +811,8 @@ Camera shots: Whole vehicle, Side, Front, Back, Top, Cockpit, Wheel.
 
 Saving: Asset Locker Presets (kind `vehicle`). Export: `.glb` plus
 `<name>.vehicle.json` (seats, wheels, lights, collision and other game
-data).
+data). Each wheel says its `tread` (its id in the tread list the skid
+marks use), so a game knows which marks this vehicle leaves.
 
 ---
 
@@ -823,6 +828,16 @@ Categories and pages:
 - **Body**: the body, and which side the driver sits (LHD or RHD).
 - **Wheels**: Rims (rim, finish, colour, brakes and calliper colour) and
   Fitment (tyre, wheel size, tyre width, offset, camber, ride height).
+  Tyres: Street, Slick, Chunky off-road, White wall, Stretched, and the
+  newer treads from the owner's kei van and truck tyre pictures: Kei van
+  rib (four ribs, three straight grooves), Touring (symmetrical: shoulder
+  blocks, slanted sipes), Asymmetric (solid outer half, small blocks
+  inside), Directional (V grooves sweeping back), All-terrain (stepped
+  blocks, zigzag middle groove) and Mud lug (long slanted lugs, wide
+  gaps). All-terrain and Mud lug stand taller like the chunky tyre (the
+  car's fit check picks a wheel size that clears the arches). Every tyre
+  fits every body. Each tread leaves its own skid marks (Room Creator,
+  Skid marks); the car's `.glb` says each wheel's `tyre` and `tread`.
 - **Paint**: Colourway, Finish (paint finish, two-tone, trim style),
   Colours (paint, second paint, accent, trim, interior, and **Window
   tint**: Stock, or any of the suite's clear colours (the same list as

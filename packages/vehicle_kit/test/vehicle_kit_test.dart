@@ -43,7 +43,10 @@ void main() {
       final back = VehicleDesign.fromJson(jsonDecode(jsonEncode(d.toJson())));
       expect(jsonEncode(back.toJson()), jsonEncode(d.toJson()));
     }
-    expect(() => VehicleDesign.fromJson({'kind': 'ride'}), throwsFormatException);
+    expect(
+      () => VehicleDesign.fromJson({'kind': 'ride'}),
+      throwsFormatException,
+    );
   });
 
   test('shuffle is steady for a seed, keeps other areas, stays valid', () {
@@ -84,8 +87,11 @@ void main() {
           expect(i.wheels.where((w) => w.steer), hasLength(2));
           for (final w in i.wheels) {
             expect(w.hub.y, closeTo(w.radius, 1e-9), reason: 'on the ground');
-            expect(w.hub.z.abs() - w.width / 2, greaterThan(m.shape.mount.halfW),
-                reason: '$where: wheels outside the body');
+            expect(
+              w.hub.z.abs() - w.width / 2,
+              greaterThan(m.shape.mount.halfW),
+              reason: '$where: wheels outside the body',
+            );
           }
           expect(i.waterline, isNull);
         }
@@ -99,8 +105,14 @@ void main() {
   });
 
   test('a monster truck can wear a boat body; a boat a car body', () {
-    for (final (c, b) in [('monster', 'speedboat'), ('boat', 'sports'), ('boat', 'van')]) {
-      final d = VehicleKit.repair(VehicleDesign(parts: {'chassis': c, 'body': b}));
+    for (final (c, b) in [
+      ('monster', 'speedboat'),
+      ('boat', 'sports'),
+      ('boat', 'van'),
+    ]) {
+      final d = VehicleKit.repair(
+        VehicleDesign(parts: {'chassis': c, 'body': b}),
+      );
       expect(VehicleKit.validate(d), isEmpty);
       final m = buildVehicleModel(d);
       expect(m.info.chassis, c);

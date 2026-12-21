@@ -1344,7 +1344,7 @@ Machines style game, build the world oversized; never shrink the vehicles.
 |------|-------|
 | Units / up / facing | metres, +Y up, the vehicle points along **+Z** like every export (its right side is -X); built nose +X in vehicle_kit and turned on the way out, with all the game data below |
 | Ground | wheels stand on Y = 0; a boat floats with its waterline at Y = 0 |
-| Nodes | one node per piece under a root (`body`, `cabin`, `glass`, `frame` or `hull`, `seats`, `steering`, `parts`, `lamps`, `motor`, `springs`); wheels `wheelFL`/`wheelFR`/`wheelRL`/`wheelRR` at their hubs with `extras: {wheel, axis: 'X', radius, steer, drive}`, turning about their own X |
+| Nodes | one node per piece under a root (`body`, `cabin`, `glass`, `frame` or `hull`, `seats`, `steering`, `parts`, `lamps`, `motor`, `springs`); wheels `wheelFL`/`wheelFR`/`wheelRL`/`wheelRR` at their hubs with `extras: {wheel, axis: 'X', radius, steer, drive, tread}`, turning about their own X (`tread`: the tyre's tread id, see Skid marks) |
 | Empty nodes | `seat_0`, `seat_1` (hips, `extras.driver`), `headlight_N` / `taillight_N` (`extras.direction`), `prop` (a boat's or an outboard's) |
 | Materials | one unlit texture page (glass is see-through: `alphaMode: BLEND`), the baked light in `COLOR_0`; lamps are baked at full light |
 
@@ -1357,7 +1357,7 @@ Game data (file extras and the sidecar; `[x, y, z]` in metres):
 | `pedals` | the driver's pedal area (`min`, `max` box): feet go here |
 | `steeringWheel` | the driver's steering wheel hub |
 | `steerAxis` | front wheels steer about Y through their hubs; a boat steers by its prop (rudder) |
-| `wheels` | `node`, `hub`, `radius`, `width`, `steer`, `drive` (front wheels steer, rear wheels drive) |
+| `wheels` | `node`, `hub`, `radius`, `width`, `steer`, `drive` (front wheels steer, rear wheels drive), `tread` (the tyre's tread id: which skid marks it leaves, see Skid marks) |
 | `suspensionTravel` | each way, metres (kart 0.02, car 0.12, monster truck 0.35, boat 0) |
 | `massKg` | a hint (chassis plus body) |
 | `size`, `bounds` | the whole vehicle's box, wheels included (see Size) |
@@ -1388,7 +1388,7 @@ it takes (`packages/car_kit/test/glb_export_test.dart`; review sheet:
 | Ground | the wheels stand on Y = 0; the length is centred on Z = 0 |
 | Nodes | one node per piece under a root named after the car, each named as in car_kit (`body`, `glass`, `wheel.front.right`...) |
 | Parts that open | each its own node at its hinge (`door.right`, `door.left`, `bonnet`, `hatch`..., as the body has them), its pieces under it; `extras: {opens: true, axis, openAngle}` (turn about `axis` through the node by `openAngle` radians), or `slide` (how far a sliding door moves, metres) |
-| Wheels | at their hubs, `extras: {wheel: true, axis: 'X', steer, radius, width, drive}` (front wheels steer; `radius`: the tyre's, `width`: its width along the axle, metres; `drive`: the engine drives it); a steered calliper `extras: {steer: true}` |
+| Wheels | at their hubs, `extras: {wheel: true, axis: 'X', steer, radius, width, drive, tyre, tread}` (front wheels steer; `radius`: the tyre's, `width`: its width along the axle, metres; `drive`: the engine drives it; `tyre`: the Car Creator's tyre, `tread`: its tread id, which skid marks it leaves, see Skid marks); a steered calliper `extras: {steer: true}` |
 | Seats | an empty node a seat, `seat_<id>` (`seat_front.right`...), at the hip spot; extras: `attach: 'seat'`, `seat`, `driver`, `row`, `halfWidth`, `cushionY`, `recline`, `maxRecline`, `maxDrop`, `slideForward` / `slideBack` (the driver's seat only), `cushion` / `back` (the seat's piece nodes), `reclineAxis` (the backrest turns about it), `tallestFits`, `shortestDrives` (the driver's) |
 | Lamps | each lamp piece `extras: {lamp, side, litNode}` (`lamp`: `head`, `high`, `indicator`, `tail`, `reverse`, `fog`, `roof`, `dash`, `glow`, `dashGlow`); beside it, hidden, `<piece>.lit`: the same triangles on the lit page (`car lit`, `cabin lit`; the glow lamps in the glow's colour) |
 | Engine bay | hidden under `engineBay` (`extras: {bay: true, shownWhenOpen}`): shown while `shownWhenOpen` (the `bonnet`, or `engineCover` for a body that shows its engine cut away) is open |
@@ -1413,8 +1413,9 @@ alone). The Locker gets the model tagged `car` and its body. Also:
   box `bay: {min, max}`), `mass` (estimates: `kerbKg`, `centre`,
   `frontShare`), `lights` (each lamp: `kind`, its `node` and `litNode`,
   `side`, `position`, `direction`, `color`; a tail lamp is listed as
-  `tail` and `brake`), `glow` (`underglow`, `dash`, `color`) and
-  `livery` (its kind, colours, race number, plates, wear, dirt).
+  `tail` and `brake`), `glow` (`underglow`, `dash`, `color`),
+  `livery` (its kind, colours, race number, plates, wear, dirt) and
+  `tyres` (`kind`, `tread`: its tread id (see Skid marks), `widthMm`).
   Labels and estimates, for a game to start from.
 - `seats` (the seat nodes' names) and `cabin`: the room over the seats,
   for seating people: `floorY`, `roofY`, `lining` (`[z, y]`: the roof

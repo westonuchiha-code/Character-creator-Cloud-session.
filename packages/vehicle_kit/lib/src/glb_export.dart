@@ -181,6 +181,8 @@ Uint8List exportVehicleGlb(VehicleModel m) {
           'radius': _round(wheel.radius),
           'steer': wheel.steer,
           'drive': wheel.drive,
+          // (Its tread: skid_kit's id, matched to the skid marks.)
+          'tread': vehicleTread(m.design),
         },
     });
   }

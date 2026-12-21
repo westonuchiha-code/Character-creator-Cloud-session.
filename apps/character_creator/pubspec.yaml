@@ -48,6 +48,9 @@ dependencies:
     path: ../../packages/room_kit
   vehicle_kit:
     path: ../../packages/vehicle_kit
+  # Tyre treads and skid marks (the rooms' exports write the marks).
+  skid_kit:
+    path: ../../packages/skid_kit
   car_kit:
     path: ../../packages/car_kit
   monster_kit:

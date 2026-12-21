@@ -30,7 +30,7 @@ Iterable<Vector3> _points(CarPiece p) sync* {
 
 void main() {
   group('options', () {
-    test('ten rims, five finishes, five tyres, sizes and stances', () {
+    test('ten rims, five finishes, eleven tyres, sizes and stances', () {
       final wheels = CarKit.areas.firstWhere((a) => a.id == 'wheels');
       expect(wheels.shot, 'wheel');
       final ids = [
@@ -62,6 +62,13 @@ void main() {
         'offroad',
         'whitewall',
         'stretched',
+        // (The newer treads, 2026-12-21.)
+        'keiVan',
+        'touring',
+        'asymmetric',
+        'directional',
+        'allTerrain',
+        'mudLug',
       ]);
       expect(CarKit.slot('wheelSize')!.options.map((o) => o.id), [
         'stock',

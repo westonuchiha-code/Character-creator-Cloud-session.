@@ -12,6 +12,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
+import 'package:skid_kit/skid_kit.dart' show TreadPattern, treadOfCarTyre;
 
 import '../bodies/body.dart';
 import '../design.dart';
@@ -120,16 +121,36 @@ enum RimFinish {
   final String label;
 }
 
-/// The tyres.
+/// The tyres. Each has a tread (skid_kit's `treadPatterns`: the map
+/// its tread is painted from and its skid marks are drawn from): the
+/// first five their own painters' (matched by the maps, tested), the
+/// rest painted from their maps.
 enum TyreKind {
   street('Street'),
   slick('Slick'),
   offroad('Chunky off-road'),
   whitewall('White wall'),
-  stretched('Stretched');
+  stretched('Stretched'),
+  // (The owner's kei van and truck tyre references, 2026-12-21.)
+  keiVan('Kei van rib'),
+  touring('Touring'),
+  asymmetric('Asymmetric'),
+  directional('Directional'),
+  allTerrain('All-terrain'),
+  mudLug('Mud lug');
 
   const TyreKind(this.label);
   final String label;
+
+  /// The tyre called [id] (the street tyre if there is none).
+  static TyreKind of(String? id) => _enum(values, id);
+
+  /// Its tread (skid_kit's tread pattern).
+  TreadPattern get tread => treadOfCarTyre(name);
+
+  /// Whether it is a chunky tyre: taller, its tread in blocks standing
+  /// proud of the grooves round it, blocks down its shoulders.
+  bool get chunky => this == offroad || this == allTerrain || this == mudLug;
 }
 
 /// The brakes.
@@ -239,10 +260,10 @@ class WheelSpec {
     // little more each inch); chunky tyres stand taller; stretched ones
     // are low and pulled over a wide rim.
     var target = b.wheelRadius + 0.002 * (inch - b.rimInch);
-    if (tyre == TyreKind.offroad) target += 0.028;
+    if (tyre.chunky) target += 0.028;
     final double wall = switch (tyre) {
       TyreKind.stretched => 0.36 * width,
-      TyreKind.offroad => (target - bead).clamp(0.4 * width, 1.0 * width),
+      _ when tyre.chunky => (target - bead).clamp(0.4 * width, 1.0 * width),
       _ =>
         stockLike
             ? b.wheelRadius - bead
@@ -293,7 +314,7 @@ class WheelSpec {
   /// down to the sidewall, and how far down it has come at the edge.
   double get shoulder => switch (tyre) {
     TyreKind.slick => 0.018,
-    TyreKind.offroad => 0.006,
+    _ when tyre.chunky => 0.006,
     _ => 0.012,
   };
   static const shoulderDrop = 0.016;
@@ -616,7 +637,7 @@ class _Wheel {
     // The tread: each side of the wheel shows half the tread tile, so its
     // pattern runs on round the tyre. Chunky tyres: every other segment a
     // block standing proud of the groove between.
-    final lug = w.tyre == TyreKind.offroad;
+    final lug = w.tyre.chunky;
     double tread(int i) => lug && i.isOdd ? r - groove : r;
     Cover treadCover(int i) {
       final a0 = 2 * math.pi * i / n, step = 2 * math.pi / n;

@@ -15,6 +15,7 @@ import 'mounts.dart';
 import 'paint/livery.dart';
 import 'parts/engine.dart';
 import 'parts/interior.dart';
+import 'parts/wheels.dart' show WheelSpec;
 import 'pose.dart';
 
 /// One piece of a car: a mesh with the light baked into its colours,
@@ -329,6 +330,9 @@ class CarModel {
   ///
   /// And its livery ('livery': the livery's kind and colours, the race
   /// number, the plates' style and text, how worn and how dirty it is).
+  ///
+  /// And its tyres ('tyres': the tyre, its tread (skid_kit's id: the
+  /// skid marks it leaves), its width in millimetres).
   Map<String, Object?> get gameData => {
     'drive': design.drive.name,
     'seats': [for (final s in seats) s.toJson()],
@@ -340,6 +344,13 @@ class CarModel {
       'color': glowColor,
     },
     'livery': livery.gameData,
+    'tyres': _tyres(WheelSpec.of(design, body)),
+  };
+
+  static Map<String, Object?> _tyres(WheelSpec w) => {
+    'kind': w.tyre.name,
+    'tread': w.tyre.tread.id,
+    'widthMm': (w.width * 1000).round(),
   };
 
   /// The body's size: length (x), height (y), width (z).

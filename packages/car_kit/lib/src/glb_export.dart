@@ -30,6 +30,7 @@ import 'damage/damage_paint.dart';
 import 'lights.dart';
 import 'model.dart';
 import 'parts/interior.dart' show CarSeat, RollCage;
+import 'parts/wheels.dart' show TyreKind, WheelSlots;
 import 'seating.dart';
 
 const _float = 5126, _ubyte = 5121, _ushort = 5123, _uint = 5125;
@@ -392,6 +393,7 @@ Uint8List exportCarGlb(
     {'driven': final String d} => d,
     _ => 'front',
   };
+  final tyre = TyreKind.of(m.design.parts[WheelSlots.tyre]);
   final meshes = <Map<String, Object?>>[];
   final box = ExportBox();
   var triangles = 0, vertices = 0, bayTriangles = 0, glowTriangles = 0;
@@ -492,7 +494,8 @@ Uint8List exportCarGlb(
       ),
       if (p.wheel)
         // (It rolls about its axle: the model's Z, the file's X; its
-        // radius, the tyre's; whether the engine drives it.)
+        // radius, the tyre's; whether the engine drives it; its tyre and
+        // tread, skid_kit's id, matched to the skid marks.)
         'extras': {
           'wheel': true,
           'axis': 'X',
@@ -500,6 +503,8 @@ Uint8List exportCarGlb(
           'radius': _round((b[4] - b[1]) / 2),
           'width': _round(b[5] - b[2]),
           'drive': wheelDriven == 'all' || p.name.split('.')[1] == wheelDriven,
+          'tyre': tyre.name,
+          'tread': tyre.tread.id,
         }
       else if (p.kingpin != null)
         'extras': {'steer': true}

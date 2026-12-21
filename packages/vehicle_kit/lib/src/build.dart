@@ -141,7 +141,9 @@ class _Builder {
         }
         final name = 'wheel${ax > 0 ? 'F' : 'R'}${s > 0 ? 'R' : 'L'}';
         final hub = Vector3(ax, r, s * wz);
-        pieces.add(VehiclePiece(name, _wheel(r, w, s), position: hub, wheel: true));
+        pieces.add(
+          VehiclePiece(name, _wheel(r, w, s), position: hub, wheel: true),
+        );
         wheels.add(WheelSpot(name, hub, r, w, steer: ax > 0, drive: ax < 0));
       }
     }
@@ -158,7 +160,12 @@ class _Builder {
     }
 
     for (var i = 0; i < n; i++) {
-      final q = [at(i, -w / 2), at(i + 1, -w / 2), at(i + 1, w / 2), at(i, w / 2)];
+      final q = [
+        at(i, -w / 2),
+        at(i + 1, -w / 2),
+        at(i + 1, w / 2),
+        at(i, w / 2),
+      ];
       final uv = [
         Atlas.tread.at(i / n, 0),
         Atlas.tread.at((i + 1) / n, 0),
@@ -167,7 +174,8 @@ class _Builder {
       ];
       g.face(q, (p) => uv[q.indexOf(p)], inside: Vector3.zero());
     }
-    UvMap rim(double s) => (p) => Atlas.rim.at(0.5 + s * p.x / (2 * r), 0.5 - p.y / (2 * r));
+    UvMap rim(double s) =>
+        (p) => Atlas.rim.at(0.5 + s * p.x / (2 * r), 0.5 - p.y / (2 * r));
     for (final z in [-w / 2, w / 2]) {
       g.face(
         [for (var i = 0; i < n; i++) at(i, z)],
@@ -212,10 +220,8 @@ class _Builder {
           ];
         }(),
     ];
-    (double, double) hullUv(Vector3 p) => Atlas.hull.at(
-      (p.x - m.x0) / m.length,
-      (top - p.y) / (top - c.keelY),
-    );
+    (double, double) hullUv(Vector3 p) =>
+        Atlas.hull.at((p.x - m.x0) / m.length, (top - p.y) / (top - c.keelY));
     h.loft(rings, hullUv);
     // No motor: a rudder and a little jet under the transom.
     if (p('motor') == 'none') {
@@ -407,7 +413,14 @@ class _Builder {
         hw = body.widthAt(xa) * 0.5;
       }
       l.box(Vector3(xa, y, -hw), Vector3(xb, y + 0.05, hw), lamp, lamp: true);
-      lights.add(LightSpot('head', Vector3(xb, y + 0.025, 0), Vector3(1, 0, 0), 0xFFFFF6C8));
+      lights.add(
+        LightSpot(
+          'head',
+          Vector3(xb, y + 0.025, 0),
+          Vector3(1, 0, 0),
+          0xFFFFF6C8,
+        ),
+      );
       return;
     }
     final xa = m.x1 - 0.18, xb = m.x1 - 0.12;
@@ -418,9 +431,21 @@ class _Builder {
       if (kind == 'round') {
         l.cylinderX(y + r, s * z, r, xa, xb, lamp, lamp: true);
       } else {
-        l.box(Vector3(xa, y, s * z - r), Vector3(xb, y + 2 * r, s * z + r), lamp, lamp: true);
+        l.box(
+          Vector3(xa, y, s * z - r),
+          Vector3(xb, y + 2 * r, s * z + r),
+          lamp,
+          lamp: true,
+        );
       }
-      lights.add(LightSpot('head', Vector3(xb, y + r, s * z), Vector3(1, 0, 0), 0xFFFFF6C8));
+      lights.add(
+        LightSpot(
+          'head',
+          Vector3(xb, y + r, s * z),
+          Vector3(1, 0, 0),
+          0xFFFFF6C8,
+        ),
+      );
     }
   }
 
@@ -464,7 +489,15 @@ class _Builder {
       final lx = m.x0;
       for (final s in [1.0, -1.0]) {
         if (kind == 'round') {
-          l.cylinderX(ly, s * lampZ, 0.025, lx - 0.02, lx - _g, lamp, lamp: true);
+          l.cylinderX(
+            ly,
+            s * lampZ,
+            0.025,
+            lx - 0.02,
+            lx - _g,
+            lamp,
+            lamp: true,
+          );
         } else {
           l.box(
             Vector3(lx - 0.02, ly - 0.015, s * lampZ - 0.03),
@@ -473,7 +506,14 @@ class _Builder {
             lamp: true,
           );
         }
-        lights.add(LightSpot('tail', Vector3(lx - 0.02, ly, s * lampZ), Vector3(-1, 0, 0), 0xFFFF3A2E));
+        lights.add(
+          LightSpot(
+            'tail',
+            Vector3(lx - 0.02, ly, s * lampZ),
+            Vector3(-1, 0, 0),
+            0xFFFF3A2E,
+          ),
+        );
       }
       if (!body.spec.ring) depth = math.max(depth, 0.023);
     }
@@ -488,14 +528,28 @@ class _Builder {
     for (final z in pipes) {
       if (z > room) continue;
       for (final s in [1.0, -1.0]) {
-        pt.cylinderX(baseY + 0.1, s * z, 0.028, x - 0.1, x - _g, flat(Atlas.chrome));
+        pt.cylinderX(
+          baseY + 0.1,
+          s * z,
+          0.028,
+          x - 0.1,
+          x - _g,
+          flat(Atlas.chrome),
+        );
       }
       depth = math.max(depth, 0.105);
     }
     if (ex == 'stacks') {
       final top = body.topAt(m.x0) + 0.22;
       for (final s in [1.0, -1.0]) {
-        pt.cylinderY(x - 0.05, s * 0.12, 0.03, baseY + 0.072, top, flat(Atlas.chrome));
+        pt.cylinderY(
+          x - 0.05,
+          s * 0.12,
+          0.03,
+          baseY + 0.072,
+          top,
+          flat(Atlas.chrome),
+        );
       }
       depth = math.max(depth, 0.085);
     }
@@ -504,9 +558,8 @@ class _Builder {
 
   /// The rear deck: where the spoiler, a rocket and the antenna stand
   /// (the roof's back end on a van).
-  double get _deckStart => body.hasRoof && body.spec.roofToTail
-      ? body.roofX0! + 0.02
-      : m.x0 + 0.03;
+  double get _deckStart =>
+      body.hasRoof && body.spec.roofToTail ? body.roofX0! + 0.02 : m.x0 + 0.03;
 
   void _top() {
     final pt = f('parts');
@@ -555,7 +608,11 @@ class _Builder {
       final z = onRoof ? body.roofHalfW! - 0.015 : body.widthAt(x) - 0.05;
       final y0 = body.topOver(x - 0.006, x + 0.006) + _g;
       final y1 = y0 + 0.65;
-      pt.box(Vector3(x - 0.006, y0, z - 0.006), Vector3(x + 0.006, y1, z + 0.006), flat(Atlas.black));
+      pt.box(
+        Vector3(x - 0.006, y0, z - 0.006),
+        Vector3(x + 0.006, y1, z + 0.006),
+        flat(Atlas.black),
+      );
       final fx = x - 0.006 - _g;
       switch (ant) {
         case 'flag':
@@ -602,18 +659,30 @@ class _Builder {
       final rz = body.roofHalfW! - 0.062;
       final y = body.roofTop! + _g;
       for (final s in [1.0, -1.0]) {
-        pt.box(Vector3(a, y, s * rz - 0.015), Vector3(b, y + 0.03, s * rz + 0.015), flat(Atlas.black));
+        pt.box(
+          Vector3(a, y, s * rz - 0.015),
+          Vector3(b, y + 0.03, s * rz + 0.015),
+          flat(Atlas.black),
+        );
       }
       final cz = body.roofHalfW! - 0.04;
       final y2 = y + 0.03 + _g;
       final cross = [a + 0.06, (a + b) / 2, b - 0.06];
       for (final cx in cross) {
-        pt.box(Vector3(cx - 0.015, y2, -cz), Vector3(cx + 0.015, y2 + 0.025, cz), flat(Atlas.chrome));
+        pt.box(
+          Vector3(cx - 0.015, y2, -cz),
+          Vector3(cx + 0.015, y2 + 0.025, cz),
+          flat(Atlas.chrome),
+        );
       }
       if (rack == 'basket') {
         final y3 = y2 + 0.025 + _g;
         for (final s in [1.0, -1.0]) {
-          pt.box(Vector3(a + 0.04, y3, s * (cz - 0.02) - 0.012), Vector3(b - 0.04, y3 + 0.06, s * (cz - 0.02) + 0.012), flat(Atlas.black));
+          pt.box(
+            Vector3(a + 0.04, y3, s * (cz - 0.02) - 0.012),
+            Vector3(b - 0.04, y3 + 0.06, s * (cz - 0.02) + 0.012),
+            flat(Atlas.black),
+          );
         }
       }
     }
@@ -630,9 +699,24 @@ class _Builder {
         final legBottom = boat ? -0.16 : math.max(0.08, cy0 - 0.3);
         final zs = kind == 'twin' ? [-0.13, 0.13] : [0.0];
         for (final z in zs) {
-          pt.box(Vector3(xo - 0.22, cy0, z - 0.09), Vector3(xo, cy1, z + 0.09), flat(Atlas.motor));
-          pt.box(Vector3(xo - 0.16, legBottom, z - 0.025), Vector3(xo - 0.1, cy0 - _g, z + 0.025), flat(Atlas.black));
-          pt.cylinderX(legBottom + 0.03, z, 0.03, xo - 0.2, xo - 0.16 - 0.005, flat(Atlas.chrome));
+          pt.box(
+            Vector3(xo - 0.22, cy0, z - 0.09),
+            Vector3(xo, cy1, z + 0.09),
+            flat(Atlas.motor),
+          );
+          pt.box(
+            Vector3(xo - 0.16, legBottom, z - 0.025),
+            Vector3(xo - 0.1, cy0 - _g, z + 0.025),
+            flat(Atlas.black),
+          );
+          pt.cylinderX(
+            legBottom + 0.03,
+            z,
+            0.03,
+            xo - 0.2,
+            xo - 0.16 - 0.005,
+            flat(Atlas.chrome),
+          );
           pt.box(
             Vector3(xo - 0.215, legBottom - 0.04, z - 0.012),
             Vector3(xo - 0.205, legBottom + 0.1, z + 0.012),
@@ -643,8 +727,16 @@ class _Builder {
       case 'blower':
         final xa = m.ck1 + 0.08, xb = m.ck1 + 0.3;
         final y = body.topOver(xa, xb) + _g;
-        pt.box(Vector3(xa, y, -0.11), Vector3(xb, y + 0.12, 0.11), flat(Atlas.chrome));
-        pt.box(Vector3(xa + 0.02, y + 0.12 + _g, -0.08), Vector3(xb - 0.06, y + 0.19, 0.08), flat(Atlas.motor));
+        pt.box(
+          Vector3(xa, y, -0.11),
+          Vector3(xb, y + 0.12, 0.11),
+          flat(Atlas.chrome),
+        );
+        pt.box(
+          Vector3(xa + 0.02, y + 0.12 + _g, -0.08),
+          Vector3(xb - 0.06, y + 0.19, 0.08),
+          flat(Atlas.motor),
+        );
       case 'rocket':
         final xa = _deckStart;
         final xb = xa + 0.42;
@@ -652,7 +744,15 @@ class _Builder {
         const r = 0.075;
         final y = body.topOver(xa, xb) + _g + duck + r;
         pt.cylinderX(y, 0, r, xa, xb, flat(Atlas.motor), sides: 10);
-        pt.cylinderX(y, 0, r * 0.75, xb + _g, xb + 0.08, flat(Atlas.chrome), sides: 10);
+        pt.cylinderX(
+          y,
+          0,
+          r * 0.75,
+          xb + _g,
+          xb + 0.08,
+          flat(Atlas.chrome),
+          sides: 10,
+        );
     }
   }
 
@@ -661,15 +761,25 @@ class _Builder {
   VehicleInfo _info() {
     var lo = Vector3.all(1e9), hi = Vector3.all(-1e9);
     void grow(Vector3 q) {
-      lo = Vector3(math.min(lo.x, q.x), math.min(lo.y, q.y), math.min(lo.z, q.z));
-      hi = Vector3(math.max(hi.x, q.x), math.max(hi.y, q.y), math.max(hi.z, q.z));
+      lo = Vector3(
+        math.min(lo.x, q.x),
+        math.min(lo.y, q.y),
+        math.min(lo.z, q.z),
+      );
+      hi = Vector3(
+        math.max(hi.x, q.x),
+        math.max(hi.y, q.y),
+        math.max(hi.z, q.z),
+      );
     }
 
     for (final fs in _f.values) {
       fs.points.forEach(grow);
     }
     for (final w in wheels) {
-      grow(w.hub + Vector3(w.radius, w.radius, w.width / 2 + 0.035 * w.hub.z.sign));
+      grow(
+        w.hub + Vector3(w.radius, w.radius, w.width / 2 + 0.035 * w.hub.z.sign),
+      );
       grow(w.hub - Vector3(w.radius, w.radius, w.width / 2));
     }
     final dz = m.seatZ.first;
@@ -708,7 +818,11 @@ class _Builder {
         if (body.hasRoof)
           Box3(
             Vector3(body.roofX0!, m.roofY, -body.roofHalfW!),
-            Vector3(body.roofX1!, body.roofTopAt((body.roofX0! + body.roofX1!) / 2), body.roofHalfW!),
+            Vector3(
+              body.roofX1!,
+              body.roofTopAt((body.roofX0! + body.roofX1!) / 2),
+              body.roofHalfW!,
+            ),
           ),
       ],
       lights: lights,
@@ -727,7 +841,10 @@ class _Builder {
 
   Map<String, VehicleShot> _shots() {
     final l = m.length + 2 * body.endPad;
-    final h = math.max(body.hasRoof ? body.roofTopAt(m.ck0 + 0.3) : m.cushionY + 0.6, c.wheelR * 2);
+    final h = math.max(
+      body.hasRoof ? body.roofTopAt(m.ck0 + 0.3) : m.cushionY + 0.6,
+      c.wheelR * 2,
+    );
     final mid = Vector3((m.x0 + m.x1) / 2, h * 0.45, 0);
     final big = math.max(l, h * 1.4);
     final wheel = wheels.isEmpty
@@ -739,12 +856,7 @@ class _Builder {
       'front': VehicleShot(mid, big * 0.95, -0.25, math.pi / 2 - 0.45),
       'back': VehicleShot(mid, big * 0.95, -0.3, -math.pi / 2 - 0.45),
       'top': VehicleShot(mid, big * 1.1, -1.5, 0),
-      'wheels': VehicleShot(
-        wheel,
-        math.max(c.wheelR, 0.2) * 5,
-        -0.15,
-        0.45,
-      ),
+      'wheels': VehicleShot(wheel, math.max(c.wheelR, 0.2) * 5, -0.15, 0.45),
       'cockpit': VehicleShot(
         Vector3(m.hipX + 0.2, m.cushionY + 0.15, 0),
         1.5,
