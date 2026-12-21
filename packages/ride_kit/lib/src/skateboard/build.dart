@@ -31,9 +31,10 @@ RideModel buildSkateboard(
   ItemDesign d,
   FacetLook look, [
   Map<String, RidePicture> pictures = const {},
+  RideFoot? foot,
 ]) {
   final b = BoardSpec(d);
-  if (b.snow) return _buildSnowboard(b, d, look, pictures);
+  if (b.snow) return _buildSnowboard(b, d, look, pictures, foot);
   final page = paintBoard(b, look.textureScale, pictures);
   premultiply(page);
   final shape = b.shape;

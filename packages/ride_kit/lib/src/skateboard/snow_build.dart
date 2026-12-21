@@ -20,6 +20,7 @@ RideModel _buildSnowboard(
   ItemDesign d,
   FacetLook look,
   Map<String, RidePicture> pictures,
+  RideFoot? rider,
 ) {
   final page = paintBoard(b, look.textureScale, pictures);
   premultiply(page);
@@ -43,7 +44,7 @@ RideModel _buildSnowboard(
   double deckTop(double x) =>
       b.thickness + shape.lift(x / l + 0.5) + (twin ? _crossHeight : 0);
   for (final (s, yaw) in [(back, yawB), (front, yawF)]) {
-    _binding(bind, b, foot(s), yaw, k, deckTop);
+    _binding(bind, b, foot(s), yaw, k, deckTop, rider);
   }
   if (twin) _crossPlates(b, plates);
   if (b.extras.contains('fins')) _fins(b, fins);
@@ -85,6 +86,7 @@ RideModel _buildSnowboard(
         profile: b.profile,
         stanceWidth: (front - back) * l,
         setback: (0.5 - (back + front) / 2) * l,
+        fitTo: rider,
       ),
     ),
     shots: {
@@ -248,23 +250,51 @@ void _fins(BoardSpec b, Facets f) {
 
 /// One binding with its foot's sole middle at [p] (on its plate's top),
 /// the foot turned [yaw] degrees towards the nose (the rider faces +Z),
-/// sized [k]; [deckTop]: the deck's top at an x.
+/// sized [k]; [deckTop]: the deck's top at an x. With a [rider], it is
+/// fitted to the rider's shoe instead: its highback just behind the heel,
+/// its heel cup and straps just outside the shoe's sides and its straps
+/// just over its top, so the foot is strapped in, never inside it.
 void _binding(
   Facets f,
   BoardSpec b,
   Vector3 p,
   double yaw,
   double k,
-  double Function(double x) deckTop,
-) {
+  double Function(double x) deckTop, [
+  RideFoot? rider,
+]) {
   final t = yaw * math.pi / 180;
   // Along the foot (heel to toe) and across it.
   final fw = Vector3(math.sin(t), 0, math.cos(t)),
       side = Vector3(math.cos(t), 0, -math.sin(t));
-  Vector3 at(double a, double c, double y) =>
-      p + fw * (a * k) + side * (c * k) + Vector3(0, y * k, 0);
-  final plateH = _plateHeight(b);
   final style = b.bindings;
+  // Its sizes along the foot, across it and up, and of its parts'
+  // thickness: all [k] for a board on its own. (The shapes below are for
+  // a shoe reaching 0.16 m behind the sole's middle, 0.05 m to each side.)
+  final ka = rider == null ? k : (rider.heelBack + 0.0125) / 0.172;
+  final kc = rider == null ? k : (rider.halfWidth + 0.006) / 0.056;
+  final kt = rider == null ? k : ka;
+  // A strap's height scale: [high] (its top) 1.2 cm over the shoe's
+  // top under it.
+  double fitHigh(double a, double wide, double high) => rider == null
+      ? k
+      : math.max(
+          0.6,
+          (rider.topOver((a - wide / 2) * ka, (a + wide / 2) * ka) + 0.012) /
+              high,
+        );
+  final ky = rider == null ? k : ka;
+  // Where a strap [wide] goes along the foot: [a] on a board on its own;
+  // fitted, the instep strap just in front of the shoe's opening (where
+  // the leg goes in), a toe strap [toe] of the way to the shoe's toe.
+  double instep(double a, double wide) =>
+      rider == null ? a : (rider.openFront + wide * ka / 2 + 0.006) / ka;
+  double toeward(double a, double toe) =>
+      rider == null ? a : rider.toeFront * toe / ka;
+  Vector3 atY(double a, double c, double y, double sy) =>
+      p + fw * (a * ka) + side * (c * kc) + Vector3(0, y * sy, 0);
+  Vector3 at(double a, double c, double y) => atY(a, c, y, ky);
+  final plateH = _plateHeight(b);
   // The plate: its top at the sole, its sides down to the deck.
   {
     const a0 = -0.17, a1 = 0.11, c0 = 0.06;
@@ -316,13 +346,17 @@ void _binding(
 
   /// A strap over the foot at [a] (along it), [wide] across the foot's
   /// length, through the points (across, height) of [arch].
-  void strap(double a, double wide, List<(double, double)> arch) {
+  /// [sy]: its height scale (the binding's own unless given).
+  void strap(double a, double wide, List<(double, double)> arch, [double? sy]) {
+    final ys = sy ?? ky;
+    // (Its squares are worked out in its true sizes when fitted.)
+    final sc = rider == null ? 1.0 : kc, sh = rider == null ? 1.0 : ys;
     // Its thickness is on the inside of the arch, square to it: at each
     // point, between the squares of the pieces either side (so the
     // pieces meet edge to edge).
     (double, double) square(int i) {
-      final (c0, y0) = arch[i];
-      final (c1, y1) = arch[i + 1];
+      final (c0, y0) = (arch[i].$1 * sc, arch[i].$2 * sh);
+      final (c1, y1) = (arch[i + 1].$1 * sc, arch[i + 1].$2 * sh);
       var nc = -(y1 - y0), ny = c1 - c0;
       if (nc * -(c0 + c1) + ny * -(y0 + y1) < 0) (nc, ny) = (-nc, -ny);
       final len = math.sqrt(nc * nc + ny * ny);
@@ -336,17 +370,17 @@ void _binding(
           final (bc, by) = square(math.min(arch.length - 2, i));
           final c = ac + bc, y = ay + by;
           final len = math.sqrt(c * c + y * y);
-          return (side * (c / len) + Vector3(0, y / len, 0)) * (0.005 * k);
+          return (side * (c / len) + Vector3(0, y / len, 0)) * (0.005 * kt);
         }(),
     ];
     for (var i = 0; i + 1 < arch.length; i++) {
       final (c0, y0) = arch[i];
       final (c1, y1) = arch[i + 1];
       final q = [
-        at(a - wide / 2, c0, y0),
-        at(a + wide / 2, c0, y0),
-        at(a + wide / 2, c1, y1),
-        at(a - wide / 2, c1, y1),
+        atY(a - wide / 2, c0, y0, ys),
+        atY(a + wide / 2, c0, y0, ys),
+        atY(a + wide / 2, c1, y1, ys),
+        atY(a - wide / 2, c1, y1, ys),
       ];
       slab(
         q,
@@ -363,17 +397,19 @@ void _binding(
     }
   }
 
+  // (Fitted, its top is level most of the way across: over a wide toe.)
   List<(double, double)> arch(double c, double low, double high) => [
     (-c, low),
-    (-c * 0.72, high * 0.82),
+    rider == null ? (-c * 0.72, high * 0.82) : (-c * 0.8, high),
     (0, high),
-    (c * 0.72, high * 0.82),
+    rider == null ? (c * 0.72, high * 0.82) : (c * 0.8, high),
     (c, low),
   ];
 
   if (style == 'plate') {
     // Rubber: a toe strap and a band round the heel.
-    strap(0.07, 0.06, arch(0.062, 0.006, 0.078));
+    final aT = toeward(0.07, 0.51);
+    strap(aT, 0.06, arch(0.062, 0.006, 0.078), fitHigh(aT, 0.06, 0.078));
     final ring = [
       for (var i = 0; i <= 5; i++)
         () {
@@ -385,7 +421,7 @@ void _binding(
     // pieces meet edge to edge.)
     final centre = at(-0.1, 0, 0.03);
     Vector3 inward(double a, double c) =>
-        (centre - at(a, c, 0.03)).normalized() * (0.004 * k);
+        (centre - at(a, c, 0.03)).normalized() * (0.004 * kt);
     for (var i = 0; i + 1 < ring.length; i++) {
       final (a0, c0) = ring[i];
       final (a1, c1) = ring[i + 1];
@@ -409,15 +445,19 @@ void _binding(
   final shell = style == 'shell';
   final wallBack = shell ? 0.095 : 0.06, wallFront = shell ? 0.055 : 0.03;
   // The heel cup's sides.
+  final aS = shell ? instep(-0.02, 0.075) : instep(-0.055, 0.045);
+  final wideS = shell ? 0.075 : 0.045;
+  // (Fitted, they reach on to the instep strap.)
+  final a1 = rider == null ? 0.0 : math.max(0.0, aS + wideS / 2);
   for (final c in [-0.062, 0.062]) {
     slab(
       [
         at(-0.165, c, 0),
-        at(0.0, c, 0),
-        at(0.0, c, wallFront),
+        at(a1, c, 0),
+        at(a1, c, wallFront),
         at(-0.165, c, wallBack),
       ],
-      side * (-c.sign * 0.006 * k),
+      side * (-c.sign * 0.006 * kt),
       BoardTex.bindBase,
     );
   }
@@ -435,7 +475,7 @@ void _binding(
       at(back(c0) - 0.045, c0, high),
     ];
     final u0 = i / 3, u1 = (i + 1) / 3;
-    final thick = fw * (-0.008 * k);
+    final thick = fw * (-0.008 * kt);
     final mid = (face[0] + face[2]) / 2 + thick * 0.5;
     f.face(face, [
       BoardTex.highback.at(u0, 1),
@@ -458,9 +498,18 @@ void _binding(
       wallFront + (wallBack - wallFront) * (-a / 0.165).clamp(0.0, 1.0);
   // A strap fixed on the outside of the heel cup's sides: straight up
   // beside them, then over the foot (never through the sides).
-  List<(double, double)> overCup(double a, double wide, double high) {
+  List<(double, double)> overCup(
+    double a,
+    double wide,
+    double high,
+    double ys,
+  ) {
     const c = 0.075;
-    final top = math.max(wallAt(a - wide / 2), wallAt(a + wide / 2)) + 0.012;
+    final top = rider == null
+        ? math.max(wallAt(a - wide / 2), wallAt(a + wide / 2)) + 0.012
+        : (math.max(wallAt(a - wide / 2), wallAt(a + wide / 2)) + 0.012) *
+              ky /
+              ys;
     return [
       (-c, 0.012),
       (-c, top),
@@ -474,15 +523,20 @@ void _binding(
 
   if (shell) {
     // One wide strap over the instep, a buckle on its side.
-    strap(-0.02, 0.075, overCup(-0.02, 0.075, 0.125));
-    final bk = at(-0.02, 0.09, 0.045);
+    final ys = fitHigh(aS, 0.075, 0.125);
+    strap(aS, 0.075, overCup(aS, 0.075, 0.125, ys), ys);
+    // (Fitted, on the side away from the other binding: big shoes on a
+    // short board stand close.)
+    final bk = at(aS, rider == null || p.x >= 0 ? 0.09 : -0.09, 0.045);
     f.box(
-      bk - Vector3(0.006, 0.012, 0.012) * k,
-      bk + Vector3(0.006, 0.012, 0.012) * k,
+      bk - Vector3(0.006, 0.012, 0.012) * kt,
+      bk + Vector3(0.006, 0.012, 0.012) * kt,
       BoardTex.steel,
     );
   } else {
-    strap(-0.055, 0.045, overCup(-0.055, 0.045, 0.112));
-    strap(0.085, 0.04, arch(0.06, 0.018, 0.076));
+    final ys = fitHigh(aS, 0.045, 0.112);
+    strap(aS, 0.045, overCup(aS, 0.045, 0.112, ys), ys);
+    final aT = toeward(0.085, 0.62);
+    strap(aT, 0.04, arch(0.06, 0.018, 0.076), fitHigh(aT, 0.04, 0.076));
   }
 }

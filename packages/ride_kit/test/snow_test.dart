@@ -2,6 +2,7 @@
 // what makes it a snowboard is in its .glb (read back with the engine's
 // own loader and checked).
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart' show FacetLook;
@@ -204,6 +205,50 @@ void main() {
     // The street classes are not bound and say nothing of it.
     for (final c in rideStances.where((c) => !c.bound)) {
       expect(c.toJson().containsKey('bound'), isFalse);
+    }
+  });
+
+  test('bindings fitted to a rider\'s shoe: in the .glb, and only then', () {
+    // A shoe a fifth longer and wider than the bindings' own, its top
+    // 0.2 m up.
+    const foot = RideFoot(
+      heelBack: 0.2,
+      toeFront: 0.16,
+      halfWidth: 0.07,
+      openFront: 0.02,
+      tops: [(-0.2, 0.2), (0.0, 0.2), (0.16, 0.1)],
+    );
+    for (final style in ['strap', 'shell', 'plate']) {
+      final d = RideKit.repair(
+        skateboardType.start.copyWith(
+          parts: {
+            ...skateboardType.start.parts,
+            'rideOn': 'snow',
+            'bindings': style,
+          },
+        ),
+      );
+      final alone = buildRideModel(d);
+      final fitted = buildRideModel(d, FacetLook.ps1, const {}, foot);
+      Map snow(RideModel m) =>
+          (_json(exportRideGlb(m))['extras'] as Map)['snowboard'] as Map;
+      expect(snow(alone).containsKey('fitTo'), isFalse);
+      expect(snow(fitted)['fitTo'], foot.toJson());
+      expect(RideFoot.fromJson(foot.toJson()).toJson(), foot.toJson());
+      // The bindings grew round the bigger shoe; the deck is the same.
+      double reach(RideModel m) {
+        final p = m.pieces.firstWhere((p) => p.name == 'bindings').mesh;
+        var most = 0.0;
+        for (var i = 1; i < p.positions.length; i += 3) {
+          most = math.max(most, p.positions[i]);
+        }
+        return most;
+      }
+
+      expect(reach(fitted), greaterThan(reach(alone)), reason: style);
+      final deck = alone.pieces.firstWhere((p) => p.name == 'deckTop').mesh;
+      final deck2 = fitted.pieces.firstWhere((p) => p.name == 'deckTop').mesh;
+      expect(deck2.positions, deck.positions);
     }
   });
 }

@@ -11,6 +11,7 @@ export 'src/model.dart'
     show
         Ride,
         RideAttach,
+        RideFoot,
         RideModel,
         RidePiece,
         RideShot,
@@ -19,6 +20,7 @@ export 'src/model.dart'
         buildRideModel,
         instantiateRide;
 export 'src/registry.dart';
+export 'src/rider_foot.dart';
 export 'src/stance.dart';
 export 'src/skateboard/graphics.dart'
     show DeckGraphic, GraphicInk, deckGraphic, deckGraphics, graphicWords;

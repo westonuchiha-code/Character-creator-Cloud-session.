@@ -93,9 +93,14 @@ class SnowAttach {
     required this.profile,
     required this.stanceWidth,
     required this.setback,
+    this.fitTo,
   });
   final String bindings, profile;
   final double frontYaw, backYaw, length, width, stanceWidth, setback;
+
+  /// The rider's shoe the bindings were fitted to (null: sized by the
+  /// board's length).
+  final RideFoot? fitTo;
 }
 
 /// A camera shot of a ride: looking at [target] across [span] metres,
@@ -154,9 +159,79 @@ RideModel buildRideModel(
   ItemDesign d, [
   FacetLook look = FacetLook.ps1,
   Map<String, RidePicture> pictures = const {},
+  RideFoot? foot,
 ]) => switch (d.type) {
-  _ => buildSkateboard(d, look, pictures),
+  _ => buildSkateboard(d, look, pictures, foot),
 };
+
+/// The shoe of the rider a snowboard's bindings are fitted to, in metres
+/// in the foot's own axes from the middle of its sole (where the binding
+/// puts it): how far its heel reaches back and its toe forward, half its
+/// width, and how high its top is along it ([tops]: (along, height),
+/// heel to toe). Null for a board on its own: bindings sized by its
+/// length.
+class RideFoot {
+  const RideFoot({
+    required this.heelBack,
+    required this.toeFront,
+    required this.halfWidth,
+    required this.openFront,
+    required this.tops,
+  });
+  final double heelBack, toeFront, halfWidth;
+
+  /// Where the shoe's opening (the leg going in) ends at the front: the
+  /// instep strap goes just in front of it, never through the leg.
+  final double openFront;
+  final List<(double, double)> tops;
+
+  /// The shoe's highest top between [a0] and [a1] along it.
+  double topOver(double a0, double a1) {
+    var best = math.max(topAt(a0), topAt(a1));
+    for (final (a, y) in tops) {
+      if (a >= a0 - 0.005 && a <= a1 + 0.005 && y > best) best = y;
+    }
+    return best;
+  }
+
+  /// The shoe's top at [a] along it (between [tops]' points; 0 past its
+  /// ends).
+  double topAt(double a) {
+    for (var i = 0; i + 1 < tops.length; i++) {
+      final (a0, y0) = tops[i];
+      final (a1, y1) = tops[i + 1];
+      if (a >= a0 && a <= a1) {
+        return a1 == a0
+            ? math.max(y0, y1)
+            : y0 + (y1 - y0) * (a - a0) / (a1 - a0);
+      }
+    }
+    return 0;
+  }
+
+  Map<String, Object> toJson() => {
+    'heelBack': _r(heelBack),
+    'toeFront': _r(toeFront),
+    'halfWidth': _r(halfWidth),
+    'openFront': _r(openFront),
+    'tops': [
+      for (final (a, y) in tops) [_r(a), _r(y)],
+    ],
+  };
+
+  factory RideFoot.fromJson(Map j) => RideFoot(
+    heelBack: (j['heelBack'] as num).toDouble(),
+    toeFront: (j['toeFront'] as num).toDouble(),
+    halfWidth: (j['halfWidth'] as num).toDouble(),
+    openFront: (j['openFront'] as num).toDouble(),
+    tops: [
+      for (final t in j['tops'] as List)
+        (((t as List)[0] as num).toDouble(), (t[1] as num).toDouble()),
+    ],
+  );
+
+  static double _r(double v) => (v * 10000).round() / 10000;
+}
 
 /// A ride in a scene.
 class Ride {

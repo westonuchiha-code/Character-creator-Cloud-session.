@@ -11,6 +11,7 @@
 library;
 
 export 'src/facet/attach_points.dart';
+export 'src/facet/ankle.dart' show ShoeForm;
 export 'src/facet/bare_body.dart';
 export 'src/facet/body.dart'
     show

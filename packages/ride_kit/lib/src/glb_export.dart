@@ -258,6 +258,7 @@ Uint8List exportRideGlb(RideModel m) {
           'profile': sn.profile,
           'stanceWidth': _round(sn.stanceWidth),
           'setback': _round(sn.setback),
+          if (sn.fitTo != null) 'fitTo': sn.fitTo!.toJson(),
           'pivotBack': _round(at.pivotBack),
         },
       if (seat != null) 'seat': v3(seat),
