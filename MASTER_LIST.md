@@ -65,7 +65,7 @@ Outdoor Creator
    up, damaged, wrecked) for bumpers, bonnet, boot, doors, wings, windows and lights,
    on all 9 car bodies, each part's stage swappable on its own in the export (games
    damage each part separately: a car "health" you can see).
-10c. **Snowy mountain town** (owner added 2026-12-21; start the moment 10b is done,
+10c. ✅ DONE (owner approved 2026-12-21; 57245cf, 466b351, 61253dd) **Snowy mountain town** (owner added 2026-12-21; start the moment 10b is done,
    owner's choice): snow settling on everything already made (roofs, ledges, objects,
    trees, ground) plus snow/slush/ice ground, icicles, drifts, snowmen, warm lit
    windows; from review/refs/snow (19 photos), in our Y2K/Dreamcast style.
