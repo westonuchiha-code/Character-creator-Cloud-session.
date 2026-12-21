@@ -57,6 +57,11 @@ Outdoor Creator
    doors that lead into Room Creator rooms.
 10. ✅ DONE (owner approved 2026-12-20, 463bb53: 16 street objects; no newspaper box, phone booth, vending machine or post box: no reference) **Street and outdoor objects**: lamps, signs, bins, bus stop... only after
    step 6 is approved.
+10b. **Beach town set** (owner added 2026-12-21): more palms, beach props (umbrellas,
+   loungers, towels, surfboards, life ring, volleyball net, sandcastle, starfish,
+   shells), lifeguard tower, pier/jetty with rope and nets, rowboat, beach ground and
+   water-edge looks; from review/refs/beach (18 photos), in our Y2K/Dreamcast style.
+   Snowy mountain town (snow settling on everything) is the owner's next idea: needs photos.
 
 Room Creator
 11. ✅ DONE (owner approved 2026-12-20, 13b53ad: shop, mall, arcade; no inn yet: no reference) **Town interiors**: shop, inn, mall and arcade objects, from Photo World
