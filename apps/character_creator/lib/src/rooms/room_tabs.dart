@@ -2000,6 +2000,9 @@ List<PageRow> _waterRows(RoomCtx ctx) {
       ('', 'The land\'s own'),
       ('phPebbles', 'Pebbles'),
       ('phSand', 'Sand'),
+      ('phSandWhite', 'White sand'),
+      ('phSandCoral', 'Coral sand'),
+      ('phSandRipple', 'Rippled sand'),
       ('phGravel', 'Gravel'),
       ('phStones', 'Stony gravel'),
       ('phDirt', 'Earth'),
@@ -2092,6 +2095,32 @@ List<PageRow> _waterRows(RoomCtx ctx) {
           format: _metres,
           onChanged: (v) => setWater(w.copyWith(beach: v)),
         ),
+      if (w.shore.isNotEmpty)
+        SwitchRow(
+          'Flat beach',
+          id: 'waterFlat:${w.id}',
+          help:
+              'The shore lies nearly flat from the water out to its '
+              'width (a beach to set things on), then the bank rises.',
+          value: w.flat,
+          onChanged: (v) => setWater(w.copyWith(flat: v)),
+        ),
+      NumberRow(
+        'Wet sand',
+        id: 'waterWet:${w.id}',
+        value: w.wet,
+        min: 0,
+        max: RoomWater.maxWet,
+        steps: (RoomWater.maxWet * 4).round(),
+        format: _metres,
+        onChanged: (v) => setWater(w.copyWith(wet: v)),
+      ),
+      SwitchRow(
+        'Surf foam',
+        id: 'waterFoam:${w.id}',
+        value: w.foam,
+        onChanged: (v) => setWater(w.copyWith(foam: v)),
+      ),
     ]);
     if (!lake) {
       for (final (k, (px, pz)) in w.points.indexed) {

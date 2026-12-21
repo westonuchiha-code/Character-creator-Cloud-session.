@@ -49,6 +49,15 @@ void main() {
     expect(lake.colour, 0xFF2EA6B4);
     expect(lake.shore, 'phSand');
     expect(lake.beach, 3);
+    // (A beach: white sand, flat, a wet band and surf foam.)
+    void flip(String id, bool v) => (row(id) as SwitchRow).onChanged(v);
+    choose('waterShore:lake1', 'White sand');
+    flip('waterFlat:lake1', true);
+    number('waterWet:lake1', 1);
+    flip('waterFoam:lake1', true);
+    final beach = c.design.waters.first;
+    expect(beach.shore, 'phSandWhite');
+    expect((beach.flat, beach.wet, beach.foam), (true, 1.0, true));
 
     act('addWaterPoint:river1');
     expect(c.design.waters.last.points, hasLength(3));
@@ -59,6 +68,7 @@ void main() {
     // (The land's own ground: no shore width.)
     choose('waterShore:river1', 'The land\'s own');
     expect(rows().any((r) => r.id == 'waterBeach:river1'), isFalse);
+    expect(rows().any((r) => r.id == 'waterFlat:river1'), isFalse);
 
     act('removeWater:lake1');
     expect(c.design.waters.map((w) => w.id), ['river1']);
@@ -67,7 +77,7 @@ void main() {
     // (Built: a water part each.)
     final m = buildRoomModel(c.design);
     final names = {for (final p in m.root.all) p.name};
-    expect(names, containsAll(['water_lake1', 'water_river1']));
+    expect(names, containsAll(['water_lake1', 'water_river1', 'foam_lake1']));
   });
 }
 

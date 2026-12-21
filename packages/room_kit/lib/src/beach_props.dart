@@ -765,10 +765,10 @@ void _lifeRingPost(ShapeKit k) {
   }
 }
 
-/// A life ring lying on the sand.
+/// A life ring lying on the sand (its tube's flat underside on it).
 void _lifeRingFlat(ShapeKit k) => _lifeRing(
   k,
-  Vector3(0, 0.075, 0),
+  Vector3(0, 0.075 * 0.8660254, 0),
   Vector3(1, 0, 0),
   Vector3(0, 0, -1),
   _lrA,
@@ -1288,7 +1288,7 @@ final _propTypes = <RoomObjectType>[
   _bt('bcSurfLong', 'Longboard', 2, 2, 2.44, _surfLong),
   _bt('bcSurfShort', 'Shortboard', 2, 2, 1.57, _surfShort),
   _bt('bcLifeRingPost', 'Life ring post', 2, 1, 1.59, _lifeRingPost),
-  _bt('bcLifeRing', 'Life ring', 2, 2, 0.15, _lifeRingFlat, small: true),
+  _bt('bcLifeRing', 'Life ring', 2, 2, 0.13, _lifeRingFlat, small: true),
   _bt('bcVolleyNet', 'Volleyball net', 15, 2, 2.5, _volleyNet),
   _bt('bcSandcastle', 'Sandcastle', 2, 2, 0.47, _sandcastle, small: true),
   _bt('bcSandFort', 'Sand fort', 3, 3, 0.75, _sandFort),

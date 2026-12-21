@@ -1047,8 +1047,21 @@ the space outdoors.
   - **Depth**: how deep its bed goes in the middle (0.3 m to 4 m).
   - **Colour**: teal, blue, green, murky, tropical or night. The surface
     uses the owner's ripple photo in that colour, darker where deeper.
-  - **Shore**: pebbles, sand, gravel, stony gravel, earth, or the land's
-    own ground; **Shore width** (up to 5 m) says how far it reaches.
+  - **Shore**: pebbles, sand, white sand, coral sand, rippled sand,
+    gravel, stony gravel, earth, or the land's own ground; **Shore width**
+    (up to 5 m) says how far it reaches.
+  - **Flat beach** (with a shore): the shore lies nearly flat from the
+    water out to its width (5 cm up a metre), so loungers, towels and
+    umbrellas can stand right down to the waterline; the bank rises
+    behind it. Off: the bank rises from the waterline, as before.
+  - **Wet sand** (up to 2 m): a darker band of wet sand along the
+    waterline.
+  - **Surf foam**: white foam lies on the water along its edge, thick at
+    the shore and breaking into lace further out. It is its own part in
+    the `.glb` (`foam_<water id>`).
+  - The waterline is smooth: the land runs down through the edge in an
+    even slope, so the outline follows the lake's or river's own curve
+    rather than stepping along the land's 1 m squares.
   - Water lies level, a little under the lowest land round it, so it
     never stands over its banks: dig or raise the land with the brush to
     set its height. A river steps down along its course and never runs
@@ -1325,6 +1338,50 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
     green lamps are nodes of their own in the .glb (`red`, `amber`,
     `green`, extras `signal`), so a game can light one at a time.
     Colourways: the pole, the signal heads, the backplates.
+- **Beach objects** (group **Beach**), for beach towns and shores (from
+  the owner's beach photos): plain models whose options are the
+  colourway (four bold ones and one faithful, calm one each). They stand
+  on sand, on a slope and down at the water's edge (a **Flat beach**
+  shore gives them level sand to the waterline).
+  - **Beach umbrella**: eight striped panels in two colours, a pointed
+    valance, a tilt collar and a knob. **Straw umbrella**: a thatched
+    cone with a ragged fringe on a rope-bound pole.
+  - **Deck chair**: a folding wooden frame with a striped cloth sling;
+    one sit spot. **Sun lounger**: slats on a frame with a raised back
+    and a piped cushion; one sit spot.
+  - **Beach towel** (striped, its head rolled into a pillow) and **Beach
+    blanket** (checked, with a border): coverings that lie along the
+    ground under them, slope and all, in the game file too.
+  - **Longboard** and **Shortboard**: surfboards stuck upright in the
+    sand (the shortboard nose down, its fins up top).
+  - **Life ring post** (a ring hung on a capped post with its line
+    coiled) and **Life ring** (lying on the sand).
+  - **Volleyball net**: two posts 7 m apart with pads, the net, and guy
+    lines to pegs.
+  - **Sandcastle** (a mound, three bucket towers, a flag, the bucket and
+    spade) and **Sand fort** (crenellated walls, four corner towers, a
+    keep with a flag, shells pressed into the walls).
+  - **Starfish**, **Shells** (a scallop, a conch, a clam) and
+    **Coconuts** (two whole, one split open).
+  - **Lifeguard tower**: a hut on stilts with its big window to the
+    water, a railed deck, a roof, and a ramp down behind.
+  - **Jetty** (4 m of plank deck on four piles, rope rails) and **Jetty
+    end** (its end closed by a rope with a net hanging over the water, a
+    bollard, a coil of rope and a crab pot). Join sections end to end to
+    run a pier out. Their piles reach 2.6 m down into the water.
+  - **Rowboat**: a hull with a painted band, two seats and two oars; one
+    sit spot.
+  - **Afloat**: the jetties and the rowboat sit on the water. Placed over
+    water they rest at its surface less their draft (or on the ground
+    where that is higher), and the `.glb` marks them (logic `afloat`,
+    with the draft) so a game knows they float.
+  - Palms for a beach town are in **Trees**: **Tall palm** (7.8 m, a
+    skirt of dry fronds), **Leaning palm** (curving out 2.5 m, over the
+    water if you like, with coconuts) and **Twin palm** (two trunks from
+    one root).
+  - Ground: **White sand**, **Coral sand**, **Rippled sand** and **Wet
+    sand** are among the grounds for the floor, patches and paths
+    (near the top of the list), and the first three for a shore.
 - A note shows how many objects are in the room against the limit: 60 for a
   room up to 12 m square, more for bigger spaces (up to 200).
 
