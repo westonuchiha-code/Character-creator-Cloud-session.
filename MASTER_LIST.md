@@ -69,7 +69,7 @@ Outdoor Creator
    owner's choice): snow settling on everything already made (roofs, ledges, objects,
    trees, ground) plus snow/slush/ice ground, icicles, drifts, snowmen, warm lit
    windows; from review/refs/snow (19 photos), in our Y2K/Dreamcast style.
-10e. **Snowboards in the skateboard creator** (owner added 2026-12-21; start after 10c is
+10e. ✅ DONE (owner approved 2026-12-21; 01516e5, 1252782, 42d22d1) **Snowboards in the skateboard creator** (owner added 2026-12-21; start after 10c is
    approved, owner's choice): snowboard options in the ride creator (board shapes,
    bindings, graphics, colourways), exported like skateboards; from the owner's
    snowboard photos (review/refs/snowboards, 23). One creator, mixed (owner, verbatim):
