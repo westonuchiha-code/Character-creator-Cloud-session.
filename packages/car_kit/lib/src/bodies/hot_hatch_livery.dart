@@ -30,11 +30,12 @@ const hatchLiveryFrame = LiveryFrame(
 /// the makers' labels along the side's foot (two on the door, one
 /// before the rear arch), a sticker on the rear quarter between the
 /// door and the arch, one on the bonnet.
+/// (Metres back on the car as built.)
 const hatchDecalSpots = DecalSpots(
-  number: (1.42, 0.612),
-  doorRow: [(1.17, 0.335), (1.72, 0.335), (2.3, 0.335)],
-  quarter: (2.3, 0.675),
-  bonnet: (0.37, 0),
+  number: (1.463, 0.612),
+  doorRow: [(1.206, 0.335), (1.772, 0.335), (2.37, 0.335)],
+  quarter: (2.37, 0.675),
+  bonnet: (0.381, 0),
 );
 
 /// How far a sticker stands off its glass.

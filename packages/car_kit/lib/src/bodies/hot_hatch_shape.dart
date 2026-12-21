@@ -15,8 +15,14 @@ import 'dart:math' as math;
 import 'package:engine3d/engine3d.dart' show Vector3;
 
 abstract final class HatchShape {
+  /// The numbers here are the car as it was drawn, 3.295 long and 1.395
+  /// wide; it is built at full kei size, [builtLength] by [builtWidth]:
+  /// [at] stretches the drawing along the car by [ks] and across it by
+  /// [kz] (every panel, the glass, the cabin and the mounts with it).
   static const length = 3.295, width = 1.395, height = 1.385;
   static const w2 = width / 2;
+  static const builtLength = 3.395, builtWidth = 1.475;
+  static const ks = builtLength / length, kz = builtWidth / width;
 
   /// The body's bottom (sills, bumper chins, floor pan).
   static const base = 0.15;
@@ -27,9 +33,10 @@ abstract final class HatchShape {
   /// Where the second colour ends (the lower body).
   static const split = 0.36;
 
-  /// A point of the car: [s] back from the nose.
+  /// A point of the car: [s] back from the nose (as drawn; built
+  /// stretched, [ks], [kz]).
   static Vector3 at(double s, double y, double z) =>
-      Vector3(length / 2 - s, y, z);
+      Vector3((length / 2 - s) * ks, y, z * kz);
 
   // --- The nose -------------------------------------------------------
 

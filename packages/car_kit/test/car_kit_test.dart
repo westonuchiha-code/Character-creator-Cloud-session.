@@ -175,12 +175,13 @@ void main() {
     test('blueprint sizes', () {
       final truck = carBody('keiTruck')!, roadster = carBody('roadster')!;
       final four = carBody('kei4x4')!;
+      // (The blueprints drawn to full kei size: 3.395 by 1.475.)
       expect(
         [truck.length, truck.width, truck.height, truck.wheelbase],
-        [2.995, 1.295, 1.61, 1.73],
+        [3.395, 1.475, 1.85, 2.0176],
       );
-      expect(truck.length - truck.rearAxleS, closeTo(0.56, 1e-9));
-      expect(truck.cargo!.toS - truck.cargo!.fromS, closeTo(1.85, 0.03));
+      expect(truck.length - truck.rearAxleS, closeTo(0.5956, 1e-9));
+      expect(truck.cargo!.toS - truck.cargo!.fromS, closeTo(1.97, 0.03));
       expect(
         [roadster.length, roadster.width, roadster.height],
         [3.395, 1.475, 1.18],
@@ -190,7 +191,7 @@ void main() {
         [2.285, 1.3, 1.275],
       );
       expect(roadster.clearance, 0.125);
-      expect([four.length, four.wheelbase], [2.99, 1.85]);
+      expect([four.length, four.wheelbase], [3.395, 2.1802]);
     });
 
     test('wheels on the ground, inside the body, clear of the arches', () {

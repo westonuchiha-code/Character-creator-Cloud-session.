@@ -181,12 +181,13 @@ void main() {
       // runs across it.
       expect(why('microVan', 'seats', 'bench'), isNull);
       expect(why('microVan', 'seats', 'splitBench'), isNull);
-      // Captain chairs are wide.
-      expect(why('keiTruck', 'seats', 'captain'), contains('mm'));
+      // Captain chairs are wide. (At full kei size only the Gullwing is
+      // too narrow for them.)
+      expect(why('gullwingCoupe', 'seats', 'captain'), contains('mm'));
       expect(why('keiVan', 'seats', 'captain'), isNull);
       // A cage's hoop stands behind the front seats.
-      expect(why('keiTruck', 'rollCage', 'half'), contains('behind'));
-      expect(why('keiTruck', 'rollCage', 'full'), isNotNull);
+      expect(why('gullwingCoupe', 'rollCage', 'half'), contains('behind'));
+      expect(why('gullwingCoupe', 'rollCage', 'full'), isNotNull);
       expect(why('roadster', 'rollCage', 'half'), isNull);
       // Nothing to fold without a second row.
       expect(why('roadster', 'rearCabin', 'foldFlat'), contains('rear seat'));
@@ -223,10 +224,13 @@ void main() {
     });
 
     test('validate names a part that cannot fit; repair swaps it', () {
-      final d = _car('keiTruck', {'rollCage': 'full', 'rearCabin': 'foldFlat'});
+      final d = _car('gullwingCoupe', {
+        'rollCage': 'full',
+        'rearCabin': 'foldFlat',
+      });
       final v = CarKit.validate(d);
       expect(v.length, 2);
-      expect(v.first, contains('Kei Truck'));
+      expect(v.first, contains('Gullwing Coupe'));
       final r = CarKit.repair(d);
       expect(r.parts['rollCage'], 'none');
       expect(r.parts['rearCabin'], 'seat');
