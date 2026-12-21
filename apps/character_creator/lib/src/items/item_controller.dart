@@ -107,8 +107,7 @@ class ItemController extends ChangeNotifier {
   int _seed = DateTime.now().microsecondsSinceEpoch & 0xFFFFF;
 
   /// Randomises [area] (a slot area, or null: everything).
-  void randomise(String? area) =>
-      set(ItemKit.shuffle(_design, area, ++_seed));
+  void randomise(String? area) => set(ItemKit.shuffle(_design, area, ++_seed));
 }
 
 bool sameItem(GameItemDesign a, GameItemDesign b) =>

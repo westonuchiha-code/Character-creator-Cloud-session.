@@ -65,62 +65,106 @@ final List<ItemCategory> itemCategories = [
     ItemPage('Type', 'item', _typeRows),
   ], area: 'container'),
   ItemCategory('shape', 'Shape', Icons.height, [
-    ItemPage('Size', 'item', (c) => _sliders(c, const ['height', 'width', 'size'],
-        'This container keeps its size.')),
-    ItemPage('Neck', 'item', (c) => _sliders(c, const ['neckLen', 'neckWidth', 'shoulder'],
-        'This container has no neck or shoulder to shape.')),
-    ItemPage('Material', 'item', (c) => [
-      ?_slot(c, 'material', 'item'),
-      ?_slot(c, 'emboss', 'label'),
-      ..._colours(c, const ['body']),
-    ]),
+    ItemPage(
+      'Size',
+      'item',
+      (c) => _sliders(c, const [
+        'height',
+        'width',
+        'size',
+      ], 'This container keeps its size.'),
+    ),
+    ItemPage(
+      'Neck',
+      'item',
+      (c) => _sliders(c, const [
+        'neckLen',
+        'neckWidth',
+        'shoulder',
+      ], 'This container has no neck or shoulder to shape.'),
+    ),
+    ItemPage(
+      'Material',
+      'item',
+      (c) => [
+        ?_slot(c, 'material', 'item'),
+        ?_slot(c, 'emboss', 'label'),
+        ..._colours(c, const ['body']),
+      ],
+    ),
   ], area: 'shape'),
   ItemCategory('cap', 'Cap', Icons.vertical_align_top, [
-    ItemPage('Cap', 'cap', (c) => [
-      ?_slot(c, 'cap', 'cap'),
-      ..._colours(c, const ['cap', 'cap2']),
-    ]),
+    ItemPage(
+      'Cap',
+      'cap',
+      (c) => [
+        ?_slot(c, 'cap', 'cap'),
+        ..._colours(c, const ['cap', 'cap2']),
+      ],
+    ),
   ], area: 'cap'),
   ItemCategory('liquid', 'Liquid', Icons.water_drop_outlined, [
-    ItemPage('Liquid', 'item', (c) => [
-      ?_slot(c, 'clarity', 'item'),
-      ..._colours(c, const ['liquid']),
-      ?_slider(c, 'fill'),
-      ?_slot(c, 'glow', 'item'),
-    ]),
-    ItemPage('Magic', 'item', (c) => [
-      ..._optional(c, 'smoke', 'item', 'Smoke swirls in standing bottles.'),
-      ..._colours(c, const ['smoke']),
-      ..._optional(c, 'fizz', 'item', null),
-    ]),
+    ItemPage(
+      'Liquid',
+      'item',
+      (c) => [
+        ?_slot(c, 'clarity', 'item'),
+        ..._colours(c, const ['liquid']),
+        ?_slider(c, 'fill'),
+        ?_slot(c, 'glow', 'item'),
+      ],
+    ),
+    ItemPage(
+      'Magic',
+      'item',
+      (c) => [
+        ..._optional(c, 'smoke', 'item', 'Smoke swirls in standing bottles.'),
+        ..._colours(c, const ['smoke']),
+        ..._optional(c, 'fizz', 'item', null),
+      ],
+    ),
   ], area: 'liquid'),
   ItemCategory('floaties', 'Floaties', Icons.bubble_chart_outlined, [
-    ItemPage('Floaties', 'item', (c) => [
-      ..._optional(c, 'floaties', 'item', 'Floaties need a standing bottle.'),
-      ?_slider(c, 'count'),
-      ..._colours(c, const ['floaty']),
-      NoteRow('Orbitz hang and drift, never settle. Boba sink and bounce '
-          'when shaken.'),
-      if (c.shake != null)
-        ActionRow('Shake it', icon: Icons.vibration, run: (_) => c.shake!()),
-    ]),
+    ItemPage(
+      'Floaties',
+      'item',
+      (c) => [
+        ..._optional(c, 'floaties', 'item', 'Floaties need a standing bottle.'),
+        ?_slider(c, 'count'),
+        ..._colours(c, const ['floaty']),
+        NoteRow(
+          'Orbitz hang and drift, never settle. Boba sink and bounce '
+          'when shaken.',
+        ),
+        if (c.shake != null)
+          ActionRow('Shake it', icon: Icons.vibration, run: (_) => c.shake!()),
+      ],
+    ),
   ], area: 'floaties'),
   ItemCategory('label', 'Label', Icons.label_outline, [
-    ItemPage('Label', 'label', (c) => [
-      ?_slot(c, 'label', 'label'),
-      ..._optional(c, 'neckLabel', 'item', null),
-      ?_slot(c, 'brand', 'label'),
-      ?_slot(c, 'pattern', 'label'),
-    ]),
+    ItemPage(
+      'Label',
+      'label',
+      (c) => [
+        ?_slot(c, 'label', 'label'),
+        ..._optional(c, 'neckLabel', 'item', null),
+        ?_slot(c, 'brand', 'label'),
+        ?_slot(c, 'pattern', 'label'),
+      ],
+    ),
     const ItemPage('Colours', 'label', _colourway),
     ItemPage('Chill', 'item', (c) => [?_slot(c, 'chill', 'item')]),
   ], area: 'label'),
   ItemCategory('extra', 'Extra', Icons.inventory_2_outlined, [
-    ItemPage('Extra', 'full', (c) => [
-      ?_slot(c, 'carrier', 'full'),
-      if (!carrierFits(c.d))
-        NoteRow('A 12-pack carton holds small round bottles and cans.'),
-    ]),
+    ItemPage(
+      'Extra',
+      'full',
+      (c) => [
+        ?_slot(c, 'carrier', 'full'),
+        if (!carrierFits(c.d))
+          NoteRow('A 12-pack carton holds small round bottles and cans.'),
+      ],
+    ),
   ], area: 'extra'),
 ];
 
@@ -128,7 +172,10 @@ final List<ItemCategory> itemCategories = [
 
 List<PageRow> _typeRows(ItemCtx c) {
   final fam = familyOf(c.d.family);
-  final later = [for (final f in itemFamilies) if (!f.ready) f.label];
+  final later = [
+    for (final f in itemFamilies)
+      if (!f.ready) f.label,
+  ];
   final main = ItemKit.slot(fam.main)!;
   final follow = followMain[fam.id] ?? const <String>[];
   final on = main.valueIn(c.d);
@@ -156,11 +203,15 @@ List<PageRow> _typeRows(ItemCtx c) {
         for (final o in main.options)
           (
             o.label,
-            ItemKit.repair(c.d.copyWith(parts: {
-              for (final e in c.d.parts.entries)
-                if (!follow.contains(e.key)) e.key: e.value,
-              main.id: o.id,
-            })),
+            ItemKit.repair(
+              c.d.copyWith(
+                parts: {
+                  for (final e in c.d.parts.entries)
+                    if (!follow.contains(e.key)) e.key: e.value,
+                  main.id: o.id,
+                },
+              ),
+            ),
             o.id == on,
           ),
       ],
@@ -215,7 +266,8 @@ ChoiceRow? _slot(ItemCtx ctx, String id, String shot) {
     slot.label,
     [for (final o in options) (o.label, slot.setIn(ctx.d, o.id), o.id == on)],
     tips: [
-      for (final o in options) o.note.isEmpty ? o.label : '${o.label} – ${o.note}',
+      for (final o in options)
+        o.note.isEmpty ? o.label : '${o.label} – ${o.note}',
     ],
     shot: shot,
     id: 'part:$id',
@@ -293,6 +345,5 @@ List<PageRow> _colourway(ItemCtx ctx) => [
 /// The ready-made items, repaired, and whether [d] is each.
 List<(String, GameItemDesign, bool)> readyItems(GameItemDesign d) => [
   for (final r in gameItemPresets)
-    if (ItemKit.repair(r) case final ready)
-      (r.name, ready, sameItem(d, ready)),
+    if (ItemKit.repair(r) case final ready) (r.name, ready, sameItem(d, ready)),
 ];
