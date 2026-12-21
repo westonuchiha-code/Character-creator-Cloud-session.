@@ -95,7 +95,13 @@ Outdoor Creator
    different types too so like burnout skid marks and breaking Skidmarks Etc". Owner is
    sending skid-mark photos
    (review/refs/skid_marks, 18: braking, yaw, scuff, burnout/oil, ABS dashes,
-   tread patterns).
+   tread patterns). Treads first, owner verbatim: "I'm also including some references for
+   tread types A lot of these come specifically from Kei cars so they would fit our cars,
+   I'm not saying to get rid of any of the current Treads we already have but I think it
+   would be interesting to add a few more and then we can analyze all the Treads we have
+   before we make the skid marks so that our skid marks match our Tire treads"
+   (review/refs/tyre_treads, 11). So: add a few tread patterns to the tyres (keep every
+   existing one), then make skid marks that match each tread.
 
 Room Creator
 11. ✅ DONE (owner approved 2026-12-20, 13b53ad: shop, mall, arcade; no inn yet: no reference) **Town interiors**: shop, inn, mall and arcade objects, from Photo World
