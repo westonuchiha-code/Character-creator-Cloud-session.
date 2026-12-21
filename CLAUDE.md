@@ -256,6 +256,14 @@ did and what I do instead.
     running. Before stopping anything, ask: what has it already cost, and what
     would stopping it throw away? Then ask the owner.
 
+12. **I built the Micro Van as a one-seat van with the steering wheel in the middle.**
+    Nobody asked for that and no photo showed it (owner, 2026-12-21: "I don't think I ever
+    sent you a picture of a car with the steering wheel in the middle of the f****** car
+    they have two f****** seats in the front"). The owner's vans are kei vans: the same
+    thing as the Kei Truck, only van-shaped. Instead: every car has two front seats and a
+    driver on the same side as the others unless the owner's photos show otherwise; I
+    never invent an odd layout from general knowledge.
+
 # Flutter Apps Monorepo — Guidelines
 
 ## GITHUB RULES (read every session; the owner's free account was suspended once, ~2026-12-06)

@@ -114,6 +114,11 @@ Outdoor Creator
    (the seat check refuses drivers whose hands do reach the wheel in the small cars, tall
    knees go through the rim; fix the check and the seat on every body). Not picked: hat
    check, lamp touches, tread look-alikes.
+   Seating fix done (13ad452). Then the owner saw the Micro Van has one middle seat and
+   the wheel in the middle (my mistake from car step 1). Owner: "Yeah the cars have two
+   f****** seats its a kei van, the Vans I'm sent the van's I was sending you are literally
+   the same f****** thing as the truck they just are shaped like a f****** van". Fix: two
+   front seats, driver on the Kei Truck's side, sized like a kei van.
 10i. **Full car demo in the racing session** (owner, 2026-12-21: "if you wanted to that other
    session we created before that created this sort of mini racing game concept demo we
    could prompt it to make a more full-fledged demo that shows off all the features of
