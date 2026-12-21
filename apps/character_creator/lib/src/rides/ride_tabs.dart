@@ -74,7 +74,15 @@ final List<RideCategory> _skateboard = [
     RidePage(
       'Shape',
       'deck top',
-      (c) => [?_slot(c, _part, 'shape', shot: 'deck top', label: 'Deck shape')],
+      (c) => [
+        ?_slot(c, _part, 'shape', shot: 'deck top', label: 'Deck shape'),
+        ?_slot(c, _part, 'rideOn', shot: 'full', label: 'Ridden on'),
+        NoteRow(
+          'Every shape rides both ways: on wheels at a street deck\'s size, '
+          'or on snow as a snowboard (longer, bent, in bindings; the Snow '
+          'tab). The twin-ski prototype only rides on snow.',
+        ),
+      ],
     ),
     RidePage(
       'Material',
@@ -100,80 +108,158 @@ final List<RideCategory> _skateboard = [
     RidePage(
       'Tape',
       'deck top',
-      (c) => [
-        ?_slot(c, _part, 'grip', shot: 'deck top', label: 'Grip tape'),
-        ..._colours(c, const ['griptape', 'griptape2']),
-      ],
+      (c) => _onWheels(
+        c,
+        'grip tape',
+        () => [
+          ?_slot(c, _part, 'grip', shot: 'deck top', label: 'Grip tape'),
+          ..._colours(c, const ['griptape', 'griptape2']),
+        ],
+      ),
     ),
     RidePage(
       'Bolts',
       'deck top',
-      (c) => [
-        ?_slot(c, _style, 'bolts', shot: 'deck top', label: 'Bolts'),
-        ..._colours(c, const ['bolt', 'boltMark']),
-      ],
+      (c) => _onWheels(
+        c,
+        'truck bolts',
+        () => [
+          ?_slot(c, _style, 'bolts', shot: 'deck top', label: 'Bolts'),
+          ..._colours(c, const ['bolt', 'boltMark']),
+        ],
+      ),
     ),
   ], area: 'grip'),
   RideCategory('trucks', 'Trucks', Icons.build_outlined, [
     RidePage(
       'Kind',
       'trucks',
-      (c) => [
-        ?_slot(c, _part, 'trucks', shot: 'trucks', label: 'Trucks'),
-        ?_slot(c, _style, 'trucks', shot: 'underside', label: 'Width'),
-      ],
+      (c) => _onWheels(
+        c,
+        'trucks',
+        () => [
+          ?_slot(c, _part, 'trucks', shot: 'trucks', label: 'Trucks'),
+          ?_slot(c, _style, 'trucks', shot: 'underside', label: 'Width'),
+        ],
+      ),
     ),
     RidePage(
       'Finish',
       'trucks',
-      (c) => [
-        ?_slot(c, _material, 'trucks', shot: 'trucks', label: 'Finish'),
-        ..._colours(c, const ['truck', 'bushing']),
-      ],
+      (c) => _onWheels(
+        c,
+        'trucks',
+        () => [
+          ?_slot(c, _material, 'trucks', shot: 'trucks', label: 'Finish'),
+          ..._colours(c, const ['truck', 'bushing']),
+        ],
+      ),
     ),
     RidePage(
       'Risers',
       'side',
-      (c) => [
-        ?_slot(c, _part, 'risers', shot: 'wheels', label: 'Riser pads'),
-        ..._colours(c, const ['riser']),
-      ],
+      (c) => _onWheels(
+        c,
+        'riser pads',
+        () => [
+          ?_slot(c, _part, 'risers', shot: 'wheels', label: 'Riser pads'),
+          ..._colours(c, const ['riser']),
+        ],
+      ),
     ),
   ], area: 'trucks'),
   RideCategory('wheels', 'Wheels', Icons.trip_origin, [
     RidePage(
       'Kind',
       'wheels',
-      (c) => [
-        ?_slot(c, _part, 'wheels', shot: 'wheels', label: 'Wheels'),
-        ?_slot(c, _style, 'wheels', shot: 'wheels', label: 'Size'),
-      ],
+      (c) => _onWheels(
+        c,
+        'wheels',
+        () => [
+          ?_slot(c, _part, 'wheels', shot: 'wheels', label: 'Wheels'),
+          ?_slot(c, _style, 'wheels', shot: 'wheels', label: 'Size'),
+        ],
+      ),
     ),
     RidePage(
       'Compound',
       'wheels',
-      (c) => [
-        ?_slot(c, _material, 'wheels', shot: 'wheels', label: 'Compound'),
-      ],
+      (c) => _onWheels(
+        c,
+        'wheels',
+        () => [
+          ?_slot(c, _material, 'wheels', shot: 'wheels', label: 'Compound'),
+        ],
+      ),
     ),
     RidePage(
       'Colours',
       'wheels',
-      (c) => [
-        ..._colours(c, const ['wheel', 'core', 'bearing']),
-      ],
+      (c) => _onWheels(
+        c,
+        'wheels',
+        () => [
+          ..._colours(c, const ['wheel', 'core', 'bearing']),
+        ],
+      ),
     ),
   ], area: 'wheels'),
+  RideCategory('snow', 'Snow', Icons.ac_unit, [
+    RidePage(
+      'Board',
+      'side',
+      (c) => _onSnow(
+        c,
+        () => [
+          ?_slot(c, _part, 'length', shot: 'deck top', label: 'Length'),
+          ?_slot(c, _style, 'boardWidth', shot: 'deck top', label: 'Width'),
+          ?_slot(c, _part, 'profile', shot: 'side', label: 'Bend'),
+          ?_slot(c, _style, 'setback', shot: 'deck top', label: 'Stance'),
+          NoteRow(
+            'The bend is drawn a little stronger than a real board\'s, so it '
+            'reads in the low-poly look. A rider stands at the bindings, so a '
+            'small rider on a long board stands wide: the kid size fits them.',
+          ),
+        ],
+      ),
+    ),
+    RidePage(
+      'Bindings',
+      'bindings',
+      (c) => _onSnow(
+        c,
+        () => [
+          ?_slot(c, _part, 'bindings', shot: 'bindings', label: 'Bindings'),
+          ..._colours(c, const ['binding', 'strap', 'plate']),
+        ],
+      ),
+    ),
+    RidePage(
+      'Extras',
+      'underside',
+      (c) => _onSnow(
+        c,
+        () => [
+          ?_slot(c, _addOn, 'snow', shot: 'underside', label: 'On the board'),
+          ..._colours(c, const ['stomp', 'fin']),
+        ],
+      ),
+    ),
+  ], area: 'snow'),
   RideCategory('extras', 'Extras', Icons.extension_outlined, [
     RidePage(
       'Add-ons',
       'underside',
-      (c) => [
-        ?_slot(c, _addOn, 'deck', shot: 'underside', label: 'On the deck'),
-        ..._colours(c, const ['rail', 'guard']),
-        ?_slot(c, _addOn, 'trucks', shot: 'trucks', label: 'On the trucks'),
-        ..._colours(c, const ['coper']),
-      ],
+      (c) => _onWheels(
+        c,
+        'these add-ons',
+        () => [
+          ?_slot(c, _addOn, 'deck', shot: 'underside', label: 'On the deck'),
+          ..._colours(c, const ['rail', 'guard']),
+          ?_slot(c, _addOn, 'trucks', shot: 'trucks', label: 'On the trucks'),
+          ..._colours(c, const ['coper']),
+        ],
+      ),
     ),
     const RidePage('Stickers', 'underside', _stickers),
   ]),
@@ -210,6 +296,51 @@ List<RideCategory> _generic(RideType t) => [
 ];
 
 // ------------------------------------------------------------ helpers
+
+/// Whether [c]'s board is a snowboard (ridden on snow).
+bool _isSnow(RideCtx c) => BoardSpec.onSnow(c.d);
+
+/// A page that only matters on wheels: its rows, or (on snow) a note
+/// and a way back onto wheels.
+List<PageRow> _onWheels(RideCtx c, String what, List<PageRow> Function() rows) {
+  if (!_isSnow(c)) return rows();
+  final only = deckShape(c.d.parts['shape'] ?? '').snowOnly;
+  return [
+    NoteRow(
+      only
+          ? 'A snowboard has no $what, and this shape only rides on snow.'
+          : 'A snowboard has no $what: put it on wheels to fit them.',
+    ),
+    if (!only)
+      ActionRow(
+        'Ride it on wheels',
+        icon: Icons.trip_origin,
+        id: 'onWheels',
+        run: (_) => c.set(_rideOn(c.d, 'wheels')),
+      ),
+  ];
+}
+
+/// A page that only matters on snow: its rows, or (on wheels) a note and
+/// a way onto snow.
+List<PageRow> _onSnow(RideCtx c, List<PageRow> Function() rows) {
+  if (_isSnow(c)) return rows();
+  return [
+    NoteRow(
+      'These are a snowboard\'s. Any deck rides on snow: longer, bent, '
+      'in bindings.',
+    ),
+    ActionRow(
+      'Ride it on snow',
+      icon: Icons.ac_unit,
+      id: 'onSnow',
+      run: (_) => c.set(_rideOn(c.d, 'snow')),
+    ),
+  ];
+}
+
+ItemDesign _rideOn(ItemDesign d, String how) =>
+    skateboardType.slot(RideSlotKind.part, 'rideOn')!.setIn(d, how);
 
 String _tip(RideOption o) => [
   o.label,
@@ -651,9 +782,10 @@ List<PageRow> _riderRows(RideCtx c) {
     ),
     NoteRow(
       'Your character from the Character Creator, standing where this '
-      'deck\'s foot zones put a rider of their size. The moves go out in '
-      'the character\'s .glb (made for every deck), so a game plays the '
-      'same.',
+      'deck\'s foot zones put a rider of their size (on a snowboard: '
+      'strapped into its bindings). The moves go out in the character\'s '
+      '.glb (made for every deck and every snowboard length), so a game '
+      'plays the same.',
     ),
   ];
 }

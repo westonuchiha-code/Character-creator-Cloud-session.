@@ -30,6 +30,13 @@ const _only = String.fromEnvironment('MOVES');
 const _view = String.fromEnvironment('VIEW', defaultValue: 'angle');
 const _allBodies = String.fromEnvironment('BODIES') == 'all';
 const _cell = int.fromEnvironment('CELL', defaultValue: 200);
+
+/// CLOSE=1: close on the feet and the board (bindings, soles).
+const _close = String.fromEnvironment('CLOSE') == '1';
+
+/// BINDINGS=strap|shell|plate: a snowboard's bindings (default: the
+/// board's own).
+const _bindings = String.fromEnvironment('BINDINGS');
 const _gap = 4, _head = 34, _label = 22;
 const _bg = 0xFF3A3F47;
 
@@ -59,7 +66,30 @@ double get _yaw => switch (_view) {
 /// A board of [stance]'s class: the preset of one of its shapes if there
 /// is one, else the start design with the shape.
 ItemDesign boardFor(RideStance stance) {
+  if (stance.bound && _bindings.isNotEmpty) {
+    final d = _snowBoardFor(stance);
+    return d.copyWith(parts: {...d.parts, 'bindings': _bindings});
+  }
+  return _snowBoardFor(stance);
+}
+
+ItemDesign _snowBoardFor(RideStance stance) {
+  if (stance.bound) {
+    // A snowboard of its length: a ready-made one, else Park Rat at it.
+    // (One board, not the twin-ski, to see the bindings.)
+    for (final p in skateboardPresets) {
+      if (BoardSpec(p).snow &&
+          BoardSpec(p).shape.gap == 0 &&
+          snowStanceOf(p.parts['length'] ?? '').id == stance.id) {
+        return p;
+      }
+    }
+    final l = snowLengths.firstWhere((l) => snowStanceOf(l.id).id == stance.id);
+    final park = skateboardPresets.firstWhere((p) => p.name == 'Park Rat');
+    return park.copyWith(parts: {...park.parts, 'length': l.id});
+  }
   for (final p in skateboardPresets) {
+    if (BoardSpec(p).snow) continue;
     if (stance.shapes.contains(p.parts['shape'])) return p;
   }
   final d = skateboardType.start;
@@ -101,15 +131,34 @@ Future<List<ui.Image>> _shoot(
   );
   final clip = buildClip(moveById(id)!, rig);
   final fit = rideFitOf(clip)!;
+  // (A snowboard's bindings fitted to this figure's shoes, as the
+  // creator's stage and its export make them.)
   final ride = await instantiateRide(
-    buildRideModel(boardFor(fit.stance), look),
+    buildRideModel(
+      boardFor(fit.stance),
+      look,
+      const {},
+      fit.stance.bound ? rideFootOf(c.model.spec) : null,
+    ),
   );
   final holder = Node(name: 'board')..add(ride.root);
   final h = c.model.spec.height;
-  final span = math.max(h * 1.2, 0.95);
-  final target = Vector3(0, h * 0.5 + 0.12, 0);
-  final out = <ui.Image>[];
-  for (final t in times) {
+  // The board's box (its own axes).
+  final lo = Vector3.all(1e9), hi = Vector3.all(-1e9);
+  for (final p in ride.model.pieces) {
+    final q = p.mesh.positions;
+    for (var i = 0; i + 2 < q.length; i += 3) {
+      final v = Vector3(q[i], q[i + 1], q[i + 2]);
+      Vector3.min(lo, v, lo);
+      Vector3.max(hi, v, hi);
+    }
+  }
+  const fov = 26.0;
+  final cam = Camera(yaw: _yaw, pitch: -0.18, fov: fov);
+  final fw = cam.forward;
+  final right = fw.cross(Vector3(0, 1, 0))..normalize();
+  final up = right.cross(fw)..normalize();
+  void pose(double t) {
     restPose(rig);
     clip.apply(math.min(t, clip.duration - 1e-4));
     c.animate(0);
@@ -124,14 +173,52 @@ Future<List<ui.Image>> _shoot(
     holder
       ..position = pos
       ..rotation = turn;
+  }
+
+  // Framed so all of the board shows in every frame, with the whole
+  // figure (CLOSE: its legs up to the knees).
+  final seen = <Vector3>[];
+  for (final t in times) {
+    pose(t);
+    final m = Matrix4.compose(holder.position, holder.rotation, Vector3.all(1));
+    for (var k = 0; k < 8; k++) {
+      seen.add(
+        m.transformed3(
+          Vector3(
+            k & 1 == 0 ? lo.x : hi.x,
+            k & 2 == 0 ? lo.y : hi.y,
+            k & 4 == 0 ? lo.z : hi.z,
+          ),
+        ),
+      );
+    }
+    c.root.visit(Matrix4.identity(), (n, w) {
+      if (!c.joints.containsValue(n)) return;
+      final p = w.getTranslation();
+      if (_close &&
+          !n.name.startsWith('foot') &&
+          !n.name.startsWith('lowerLeg')) {
+        return;
+      }
+      seen.add(p);
+      if (n.name == 'head') seen.add(p + Vector3(0, 0.24 * h / 1.6, 0));
+    });
+  }
+  final xs = [for (final p in seen) p.dot(right)];
+  final ys = [for (final p in seen) p.dot(up)];
+  final zs = [for (final p in seen) p.dot(fw)];
+  double mid(List<double> v) => (v.reduce(math.min) + v.reduce(math.max)) / 2;
+  double size(List<double> v) => v.reduce(math.max) - v.reduce(math.min);
+  final span = math.max(size(xs), size(ys)) * 1.15 + 0.08;
+  final target = right * mid(xs) + up * mid(ys) + fw * mid(zs);
+  cam.position = target - fw * (span / 2 / math.tan(fov / 2 * math.pi / 180));
+  final out = <ui.Image>[];
+  for (final t in times) {
+    pose(t);
     final scene = Scene(sky: _bg, fogNear: 50, fogFar: 90);
     scene.root
       ..add(holder)
       ..add(c.root);
-    const fov = 26.0;
-    final cam = Camera(yaw: _yaw, pitch: -0.18, fov: fov);
-    cam.position =
-        target - cam.forward * (span / 2 / math.tan(fov / 2 * math.pi / 180));
     final g = _g;
     if (g != null) {
       out.add(
@@ -178,7 +265,11 @@ Future<void> _sheet(String id) async {
       ui.Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
       ui.Paint()..color = const ui.Color(0xFF1C1F24),
     );
-  _text('${m.label} ($id, ${m.duration} s, $_view)', 18)
+  _text(
+      '${m.label} ($id, ${m.duration} s, $_view'
+      '${_bindings.isEmpty ? '' : ', $_bindings bindings'})',
+      18,
+    )
     ..layout(maxWidth: width - 10.0)
     ..paint(canvas, const ui.Offset(8, 7));
   final keep = <ui.Image>[];
@@ -203,7 +294,10 @@ Future<void> _sheet(String id) async {
   }
   final sheet = await rec.endRecording().toImage(width, height);
   final bytes = await sheet.toByteData(format: ui.ImageByteFormat.png);
-  File('$_out/${id}_$_view.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+  File(
+    '$_out/${id}_$_view${_close ? '_close' : ''}'
+    '${_bindings.isEmpty ? '' : '_$_bindings'}.png',
+  ).writeAsBytesSync(bytes!.buffer.asUint8List());
   sheet.dispose();
   for (final i in keep) {
     i.dispose();

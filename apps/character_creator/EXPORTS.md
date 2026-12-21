@@ -802,7 +802,13 @@ the board to the nose. Skateboards have no seat, so there is no sit-ride.
 Decks whose bolts are about as far apart share a **stance class**
 (ride_kit's `rideStances`: `s30` cruiser and plank, `s34` hammerhead,
 `s37` kicktail, popsicle, pig and wingtail, `s40` coffin, fishtail and
-swallowtail, `s60` pintail, `s80` longboard). Each class has its own
+swallowtail, `s60` pintail, `s80` longboard; the street-sized snowboard
+shapes ride with the popsicle in `s37`, so its `rideShapes` lists them
+too). Snowboards have a **bound** class per board length (`b36` kid size
+1.10 m, `b42` short 1.35 m, `b47` medium 1.50 m, `b51` long 1.62 m; the
+number is the bindings' spacing in cm): the feet are strapped in at the
+bindings, at the board's stance whatever the rider's size, every shape
+of that length. Each class has its own
 clips: the plain names are `s37`'s, the others are
 `<move>_<class>` (`rideStand_s80`; `_`, because `@` is a loadout's). A
 ride .glb's extras `stance` names its class: play `<move>_<stance>`, or the
@@ -816,17 +822,20 @@ Each riding clip's extras:
 |-------|------|
 | `rideStance`, `rideShapes` | the class and its deck shapes |
 | `rideFeet` | `front` and `back`: where the soles stand in the clip, [x, y, z] metres in the character's space (the ride along X, its nose at +X) |
-| `rideDeckY` | the deck top's height in the clips (0.1 m) |
+| `rideDeckY` | the deck top's height in the clips (0.1 m; a snowboard's: its bindings' plates, 0.03 m) |
+| `rideBound` | `true` on a snowboard's clips: the feet are in its bindings (left out otherwise) |
+| `rideFoot` | a snowboard's clips: the character's shoe, as its bindings fit it (the same numbers as a fitted board's `snowboard.fitTo`, below); ride_kit's `RideFoot.fromJson` + `buildRideModel(design, look, {}, foot)` makes the board with its bindings fitted to this character |
 | `rideTurnDegrees` | 90: turn the ride file this much about +Y under the character (the file's nose +Z becomes the character's +X) |
 | `rideSpeed` | `ridePush`: metres a second the push moves the ride on |
-| `rideBoard` | `rideOllie`: the deck's `lift` (metres) and `pitch` (degrees, nose up) for each frame at the clip's fps, about the back wheels (`pivot: backWheels`) |
+| `rideBoard` | `rideOllie`: the deck's `lift` (metres) and `pitch` (degrees, nose up) for each frame at the clip's fps, about the back wheels (`pivot: backWheels`); a snowboard's about its tail's end (`pivot: tail`, `pivotBack`: metres behind the back foot) |
 | `rideEvents` | `rideOllie`: `pop`, `apex`, `land` (seconds) |
 
 To ride: turn the ride file `rideTurnDegrees` about +Y, a ride file point
 (x, y, z) is then (z, y, -x) in the character's space; move the ride so the
 middle of its `frontFoot` and `backFoot` sits on the middle of the clip's
 `rideFeet`; in an ollie lift it by `lift` and tip it by `pitch` about its
-back wheels (ride_kit's `rideUnderFeet` does exactly this). Checked on
+back wheels, or a snowboard about its tail (`pivotBack` behind its
+`backFoot`; ride_kit's `rideUnderFeet` does exactly this). Checked on
 every base by `apps/character_creator/test/ride_export_test.dart` (the
 clips in the .glb, the soles inside every deck's foot zones) and
 `ride_moves_test.dart` (soles within 3 mm, flat on the deck); Clip Studio
@@ -1281,12 +1290,45 @@ A picture of the character in the chosen pose, on a plain background.
 
 File extras: `ride`, `kind` (`ride`), `type`, `look`, `units`, `up`, `forward`,
 `triangles`, `vertices`, `size`, `bounds` (see Size), `textureSize`, `textureSizes`, `textureFilter`, `vertexColors`,
-`render` (the look's numbers), `wheelRadius`, `frontFoot`, `backFoot`, `tailFoot` (where a rider's soles
-go: [x, y, z] in metres; `frontFoot`/`backFoot` are over the truck bolts), `footZones`
+`render` (the look's numbers), `wheelRadius` (left out on a snowboard: no wheels), `frontFoot`, `backFoot`, `tailFoot` (where a rider's soles
+go: [x, y, z] in metres; `frontFoot`/`backFoot` are over the truck bolts, a snowboard's on its bindings' plates, `tailFoot` its back foot), `footZones`
 (`front` and `back`: each [bolt, inner end], the stretch of deck a rider's
 sole may stand on, from the bolt inward), `stance` (the deck's stance class,
 e.g. `s80`: which riding clips fit it, see "Riding"), `seat` (a seated ride's; see Attach points), and `design` (the whole ride design: the ride
 can be rebuilt from the .glb alone).
+
+### Snowboards
+
+A board ridden on snow (design part `rideOn: snow`; the twin-ski
+prototype always) is a snowboard: no trucks, wheels or grip; nodes
+`deckTop`, `deckBottom`, `deckEdge`, `bindings`, and as it has them
+`crossPlates` (the twin-ski's) and `fins` (under the tail, reaching 3.5 cm
+below the base into the snow: its `bounds` start there; the base is on
+y = 0). Its feet are its bindings (the foot zones are the bindings
+themselves). File extras `snowboard`:
+
+| Field | What |
+|-------|------|
+| `bindings` | `strap` (two-strap), `shell` or `plate` (plate and rubber straps) |
+| `bindingYaw` | `front` 15, `back` 5: degrees each foot's toes turn towards the nose |
+| `length`, `width` | metres (its length: 1.10 / 1.35 / 1.50 / 1.62) |
+| `profile` | its bend: `camber`, `rocker`, `flat`, `hybrid` (camber/rocker), `flatRocker`; modelled about twice a real board's, to read in the low-poly look |
+| `stanceWidth`, `setback` | metres between the bindings, and how far their middle is behind the board's |
+| `pivotBack` | metres behind the back foot to the tail's end (an ollie tips it there) |
+| `fitTo` | only on a board exported with a rider on: the rider's shoe its bindings are fitted to, metres from the middle of the sole (where the feet stand): `heelBack`, `toeFront`, `halfWidth`, `openFront` (the front of the shoe's opening: the instep strap goes just in front of it), `tops` ([along, height] of the shoe's top, heel to toe). Left out: the board's own bindings, sized by its length |
+
+Bindings fitted to a rider (the Ride Creator with a rider on, or a game
+using a character's `rideFoot`) have the highback just behind the heel,
+the heel cup and straps just outside the shoe and the straps just over
+its top: none of them inside the shoe, on every base, every kind of shoe
+and every binding style
+(`apps/character_creator/test/ride_bindings_fit_test.dart`; the
+character's .glb `rideFoot` made into a fitted board and checked the same
+way in `test/ride_export_test.dart`).
+
+Its `stance` is a bound class (`b36`...`b51`, see "Riding"). Checked by
+`packages/ride_kit/test/snow_test.dart` (every option builds; the .glb
+read back with engine3d's loader) and the riding tests above.
 
 ## Vehicles: `<name>.glb` + `<name>.vehicle.json`
 

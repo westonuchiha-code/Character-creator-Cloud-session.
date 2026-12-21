@@ -718,18 +718,40 @@ The character carries weapons from its **Gear** page.
 
 ## 7. Ride Creator
 
-Makes skateboards (the only ride type so far).
+Makes skateboards and snowboards (one creator: any deck rides either way).
 
 Categories and pages:
 
-- **Deck**: Shape (deck shape), Material (and plies), Wear.
+- **Deck**: Shape (deck shape, and **Ridden on**: Wheels or Snow),
+  Material (and plies), Wear. Every shape rides both ways: a snowboard
+  shape on wheels is cut to a street deck's size; a street deck on snow
+  becomes a snowboard (longer, thinner, bent, in bindings), keeping its
+  outline. The snowboard shapes: the **twin-ski prototype** (two skis held
+  by cross plates; snow only), the early fin board, swallowtail and
+  pintail powder boards, the 80s freestyle, twin tip, all-mountain
+  directional and the freeride.
 - **Graphic**: Art (the deck graphic, or **Paint your deck**; "On the top
   too" shows it where there is no grip) and Word (words go with the "Big
   type" graphic).
 - **Grip**: Tape (grip tape) and Bolts.
 - **Trucks**: Kind, Width, Finish, Risers (riser pads).
 - **Wheels**: Kind (size), Compound, Colours.
-- **Extras**: Add-ons (on the deck, on the trucks; any number at once) and
+  (A snowboard has no grip tape, bolts, trucks or wheels: these pages say
+  so and offer **Ride it on wheels**.)
+- **Snow** (a snowboard's; on wheels the pages offer **Ride it on snow**):
+  - Board: **Length** (Medium 1.50 m, Short 1.35 m, Long 1.62 m, Kid size
+    1.10 m), **Width** (Regular, Narrow, Wide), **Bend** (Camber, Rocker,
+    Flat, Camber/rocker, Flat/rocker; drawn a little stronger than a real
+    board's so it reads), **Stance** (Centred, Set back, Set far back).
+    The bindings are the length's stance apart: a small rider on a long
+    board stands wide, so give them the kid size.
+  - Bindings: **Two-strap** (90s+), **Shell** (80s hard shell with a
+    buckle), **Plate and rubber straps** (70s), and their colours (base,
+    straps; the twin-ski's cross plates).
+  - Extras: **Fins** (under the tail, like the early boards) and a
+    **Stomp pad**, with their colours.
+- **Extras**: Add-ons (on the deck, on the trucks; any number at once;
+  street decks only) and
   **Stickers**: add stickers, a word of your own as a sticker, then move
   each one **Across**, **Along**, **Size**, **Turn**, **Mirrored**, or take
   it off. "The ride is full" means no more fit.
@@ -738,12 +760,24 @@ Categories and pages:
   stands on the board and plays a riding move: Off, Stand, Push, Cruise or
   Ollie. The feet go on the deck at your character's own stance, inside
   the deck's foot zones (long decks: between the bolts; short ones: on
-  them), and the ollie pops the deck. These moves are in every
-  character's game export (`rideStand`, `ridePush`, `rideCruise`,
-  `rideOllie`, one set per kind of deck length), so a game can put any
-  character on any exported board (EXPORTS.md, "Riding").
+  them), and the ollie pops the deck. On a snowboard the feet are
+  strapped into the bindings at their angles: Push keeps the front foot
+  in its binding and skates with the back foot, and the ollie pops off the
+  tail with both feet in. While your character rides it, the bindings are
+  fitted to its shoes (any size, any shoe, every binding style): the
+  highback up behind the heel, the heel cup and straps round the shoe and
+  over its top, so it is strapped in. **Export .glb** with a rider on
+  saves the board with the bindings fitted to them; with the rider off,
+  the board's own bindings. These moves are in every character's game
+  export (`rideStand`, `ridePush`, `rideCruise`, `rideOllie`, one set per
+  kind of deck length and one per snowboard length), so a game can put
+  any character on any exported board (EXPORTS.md, "Riding").
 
-Camera shots: Whole ride, Top, Underside.
+Ready-made boards (Load): 13 skateboards, 12 snowboards (three twin-ski
+colourways: Oak, Candy, Glacier) and a street swallowtail.
+
+Camera shots: Whole ride, Top, Underside (the Snow › Bindings page looks
+at the bindings).
 
 Saving: Asset Locker Presets (kind `ride`). Export: `.glb` and `.png`.
 

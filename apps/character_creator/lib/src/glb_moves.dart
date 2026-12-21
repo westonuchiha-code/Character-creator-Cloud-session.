@@ -29,7 +29,8 @@ import 'moves/moves_remix.dart'
         fieldRoot,
         fieldRootTurn,
         rideExtras,
-        rideIds;
+        rideIds,
+        rigSpecs;
 import 'moves/moves_vape.dart' show cuePoint, vapeEvents, vapeTiming;
 import 'moves/rig.dart';
 import 'pose_export.dart';
@@ -272,7 +273,7 @@ Character facetRig(
       ),
     );
   }
-  return Character(
+  final rig = Character(
     'human',
     root,
     joints,
@@ -280,6 +281,8 @@ Character facetRig(
     model.spec.hipsY,
     liftRef: FacetCharacter.liftRef,
   );
+  rigSpecs[rig] = model.spec;
+  return rig;
 }
 
 /// Move [id] baked for [rig] as the stage plays it with a [sword] in the

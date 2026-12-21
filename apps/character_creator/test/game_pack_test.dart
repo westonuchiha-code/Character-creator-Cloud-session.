@@ -84,7 +84,7 @@ Map<String, Uint8List> _exported(String kind, Uint8List design, int look) {
     case 'weapon':
       return {'.glb': gearGlbJob((weaponFromBytes(design).toJson(), look))!};
     case 'ride':
-      return {'.glb': rideGlbJob((rideFromBytes(design).toJson(), look))};
+      return {'.glb': rideGlbJob((rideFromBytes(design).toJson(), look, null))};
     case 'room':
       return {'.glb': roomGlbJob((roomFromBytes(design).toJson(), look))};
     case 'item':

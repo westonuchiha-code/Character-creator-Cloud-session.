@@ -42,7 +42,7 @@ monsters (size, joints, clips, read back):
 | Units | metres, real size, scale 1 (a can is 12 cm, a kart about 2 m) | `gltf_export.dart:504` |
 | Up | +Y, always | `gltf_export.dart:505` |
 | Handedness | glTF's: right-handed. Facing +Z, its left is +X and its right -X | `packages/character_kit/lib/src/facet/attach_points.dart:1` doc |
-| Ground | the thing stands on y = 0 (soles, wheels, an item's base, a room's floor) | `packages/ride_kit/lib/src/skateboard/spec.dart:12`, `car_kit/lib/src/model.dart:160` |
+| Ground | the thing stands on y = 0 (soles, wheels, a snowboard's base (its fins reach below, into the snow), an item's base, a room's floor) | `packages/ride_kit/lib/src/skateboard/spec.dart:12`, `car_kit/lib/src/model.dart:160` |
 | Origin x/z | characters: the vertical through x = z = 0 (the capsule's axis); rooms: centred on x = z = 0; cars: length centred on x = 0 | `gltf_export.dart:507`, `packages/room_kit/lib/src/build.dart:62`, `car_kit/lib/src/mounts.dart:8` |
 | Forward | **+Z for every creator**, written in file extras `forward` (see the table below). Rides, vehicles and cars are built nose +X in their kits and turned a quarter turn about +Y on the way out (`turnNoseXToZ`: +X becomes +Z, +Z becomes -X); points, boxes, wheel axles and directions in the file turn with them. The in-app models are not turned | `packages/character_kit/lib/src/facet/export_size.dart:81` |
 
@@ -57,7 +57,7 @@ Forward by creator, as written today:
 | Item (potion, key, coin, gem) | label / face +Z | `forward: '+Z'` | `packages/item_kit/lib/src/item_json.dart:49,63` |
 | Weapon (sword, vape) | blade +Z (the `grip_R` frame) | `forward: '+Z'` | `packages/character_kit/lib/src/facet/gear_glb_export.dart:184` |
 | Shield | face +X (the `shield_L` frame) | `forward: '+X'` | `gear_glb_export.dart:184` |
-| Ride (skateboard...) | nose +Z, a rider stands across it facing -X; wheel axles along X | `forward: '+Z'` | `ride_kit/lib/src/glb_export.dart:219` |
+| Ride (skateboard, snowboard...) | nose +Z, a rider stands across it facing -X; wheel axles along X (a snowboard has none; its `snowboard` extras: app EXPORTS.md "Snowboards") | `forward: '+Z'` | `ride_kit/lib/src/glb_export.dart:219` |
 | Vehicle | nose +Z, right side -X; wheel axles along X | `forward: '+Z'` | `packages/vehicle_kit/lib/src/vehicle_json.dart:52` |
 | Car (car_kit) | nose +Z, right side -X; wheel axles along X (built +X, right +Z: turned on the way out like vehicles) | `forward: '+Z'` | `packages/car_kit/lib/src/glb_export.dart` |
 | Held prop (potion bottle) | +Z (the `grip_R` / `grip_L` frame, as a sword) | `forward: '+Z'` | `apps/character_creator/lib/src/held_props.dart` |

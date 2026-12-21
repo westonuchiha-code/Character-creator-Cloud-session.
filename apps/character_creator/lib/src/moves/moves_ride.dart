@@ -12,6 +12,12 @@
 //    tips up about its back wheels), the jump with the knees tucked as
 //    the deck comes up level under the feet, the landing and the soak.
 //
+// On a snowboard (a bound stance class: one per board length) the feet
+// are strapped into its bindings at their angles: pushing, the front
+// foot stays in its binding and the body turns less, the free back foot
+// skating on the snow beside the wider board; an ollie pops off the tail
+// (the board tips up about its tail's end) with both feet bound in.
+//
 // The moves are written as where the soles go (on the deck or on the
 // ground beside it), how far the legs reach and how the body is held;
 // the legs are put on each figure (fitRide, from buildClip): the soles
@@ -27,8 +33,9 @@
 // rideExtras).
 //
 // In the clips the ride lies along X, its nose at +X (the figure's
-// left: a regular stance), its deck top at [rideDeckY] and the middle
-// of its bolts under the root.
+// left: a regular stance), its deck top at [rideDeckY] (a snowboard's
+// bindings' plates at its class's `deckY`) and the middle of its bolts
+// (bindings) under the root.
 part of 'moves_remix.dart';
 
 /// How high the deck's top is in the clips (metres): a game moves the
@@ -192,7 +199,8 @@ const _pushD = 1.2, _pushDown = 0.5;
     hx: hx,
     xa: f.w / 2 - 0.06 * f.s,
     xb: hx - 0.62 * f.l,
-    z: 0.13 + 0.05 * f.s,
+    // (Beside a snowboard: it is wider.)
+    z: (f.c.bound ? 0.2 : 0.13) + 0.05 * f.s,
   );
 }
 
@@ -211,12 +219,15 @@ _RideKey _pushAt(double t, _RideFig f) {
   final swing = math.sin(2 * math.pi * u);
   // (the front knee gives most as the foot goes back)
   final dip = 0.05 * math.sin(math.pi * math.min(1, u / _pushDown));
+  // (Bound in, the front foot stays at its binding's angle: the hips
+  // turn less towards the nose.)
+  final bound = f.c.bound;
   return (
     body: {
       ..._legKeys,
-      'hips': (0, 62, 0),
+      'hips': (0, bound ? 34 : 62, 0),
       'spine': (14, 0, 0),
-      'chest': (4, -8, 0),
+      'chest': (4, bound ? 6 : -8, 0),
       'neck': (0, 0, 0),
       'head': (-4, 12, 0),
       'upperArmL': (-14 + 22 * swing, 0, 12),
@@ -228,8 +239,8 @@ _RideKey _pushAt(double t, _RideFig f) {
     extR: 0.985,
     hx: p.hx,
     hz: 0.05 * f.s,
-    l: _onDeck(f.w / 2, 72),
-    r: (x: x, y: y, z: p.z, yaw: 78, deck: false),
+    l: _onDeck(f.w / 2, bound ? 15 : 72),
+    r: (x: x, y: y, z: p.z, yaw: bound ? 60 : 78, deck: false),
     lift: 0,
     pitch: 0,
   );
@@ -265,15 +276,17 @@ _RideKey _ollieAt(double t, _RideFig f) {
   // The back foot to the tail and back again.
   // (as far as the legs reach: a small rider standing inside the bolts of
   // a long deck pops from short of its tail, the kick that much lower)
-  final full = (f.c.widest - f.w) / 2 + f.c.tailBack;
+  // (Bound in, it stays in its binding.)
+  final full = f.c.bound ? 0.0 : (f.c.widest - f.w) / 2 + f.c.tailBack;
   final shift = math.min(full, 0.17 * f.l);
   final tailX = -f.w / 2 - shift;
   final tailRise = full > 0 ? f.c.tailRise * shift / full : 0.0;
   final toTail = _step(t, 0.05, 0.25), back = _step(t, 0.62, 0.80);
   final k = toTail * (1 - back);
-  final hop =
-      0.025 * f.s * (math.sin(math.pi * _step(t, 0.05, 0.25)) * (1 - back)) +
-      0.02 * f.s * math.sin(math.pi * back);
+  final hop = f.c.bound
+      ? 0.0
+      : 0.025 * f.s * (math.sin(math.pi * _step(t, 0.05, 0.25)) * (1 - back)) +
+            0.02 * f.s * math.sin(math.pi * back);
   final ext = switch (t) {
     < _olliePop => _to(0.89, 0.70, _step(t, 0, _olliePop)),
     < _ollieTipped + 0.02 => _to(0.70, 0.975, _step(t, _olliePop, 0.38)),
@@ -292,7 +305,9 @@ _RideKey _ollieAt(double t, _RideFig f) {
   };
   final up = _step(t, _olliePop, 0.4) * (1 - _step(t, 0.9, _ollieD));
   final out = _step(t, 0.36, _ollieApex) * (1 - _step(t, 0.95, _ollieD));
-  final frontYaw = 15 + 20 * _step(t, _olliePop, 0.4) * (1 - back);
+  final frontYaw = f.c.bound
+      ? 15.0
+      : 15 + 20 * _step(t, _olliePop, 0.4) * (1 - back);
   return (
     body: {
       ..._legKeys,
@@ -319,7 +334,11 @@ _RideKey _ollieAt(double t, _RideFig f) {
     hx: -0.025 * f.s * crouch * (1 - out),
     hz: (-0.01 - 0.02 * crouch) * f.s,
     l: _onDeck(f.w / 2, frontYaw),
-    r: _onDeck(_to(-f.w / 2, tailX, k), 5 + 10 * k, y: tailRise * k + hop),
+    r: _onDeck(
+      _to(-f.w / 2, tailX, k),
+      f.c.bound ? 5 : 5 + 10 * k,
+      y: tailRise * k + hop,
+    ),
     lift: lift,
     pitch: pitch,
   );
@@ -380,6 +399,8 @@ final rideMoves = <Move>[
       final def = _rideDefs[kind]!;
       final label = c.id == rideBaseStance
           ? def.label
+          : c.bound
+          ? '${def.label}, snowboard ${c.boardLength!.toStringAsFixed(2)} m'
           : '${def.label}, ${c.shapes.join('/')} decks';
       return _bake(
         id,
@@ -413,19 +434,24 @@ class RideFit {
     this.scale,
     this.leg,
     this.contact,
-    this.soles,
-  );
+    this.soles, [
+    this.foot,
+  ]);
   final String kind;
   final RideStance stance;
   final double width, scale, leg;
   final Map<String, Vector3> contact;
   final Map<String, (Vector3, bool)> Function(double t) soles;
 
+  /// On a snowboard: the figure's shoe, as its bindings are fitted to it
+  /// (ride_kit's `rideFootOf`; null when the rig's character is unknown).
+  final RideFoot? foot;
+
   /// Where the soles' middles are standing on the deck (the start of
   /// every riding clip): a game lines the ride's foot points up with
   /// them.
-  Vector3 get front => Vector3(width / 2, rideDeckY, 0);
-  Vector3 get back => Vector3(-width / 2, rideDeckY, 0);
+  Vector3 get front => Vector3(width / 2, stance.deckY, 0);
+  Vector3 get back => Vector3(-width / 2, stance.deckY, 0);
 
   /// The deck's lift and tip at [t] (ollie; others: none).
   (double, double) board(double t) =>
@@ -434,15 +460,21 @@ class RideFit {
 
 final _rideFits = Expando<RideFit>();
 
+/// The character a rig is of (set by whoever makes the rig from a
+/// character: the stage, a .glb export), so a riding move on a snowboard
+/// can give the shoe its bindings are fitted to ([RideFit.foot]).
+final rigSpecs = Expando<FacetSpec>();
+
 /// The ride [fitRide] put [clip] on, if it is a riding move's.
 RideFit? rideFitOf(AnimationClip clip) => _rideFits[clip];
 
 /// A point on the deck (the clip's axes) moved with the deck lifted
-/// [lift] and tipped [pitch] degrees nose up about its back wheels.
+/// [lift] and tipped [pitch] degrees nose up about its back wheels (a
+/// snowboard: about its tail's end, `pivotBack` behind the back foot).
 Vector3 rideDeckPoint(Vector3 p, double lift, double pitch, RideStance c) {
   if (pitch == 0) return p + Vector3(0, lift, 0);
   final a = pitch * math.pi / 180;
-  final px = -c.widest / 2, py = 0.0;
+  final px = -c.widest / 2 - c.pivotBack, py = 0.0;
   final dx = p.x - px, dy = p.y - py;
   return Vector3(
     px + dx * math.cos(a) - dy * math.sin(a),
@@ -507,7 +539,7 @@ void fitRide(String id, Character c, AnimationClip clip) {
     final key = def.at(t, fig);
     Vector3 place(_RideSole o) => o.deck
         ? rideDeckPoint(
-            Vector3(o.x, rideDeckY + o.y, o.z),
+            Vector3(o.x, stance.deckY + o.y, o.z),
             key.lift,
             key.pitch,
             stance,
@@ -519,7 +551,17 @@ void fitRide(String id, Character c, AnimationClip clip) {
     };
   }
 
-  _rideFits[clip] = RideFit(kind, stance, fig.w, s, leg, contact, soles);
+  final spec = rigSpecs[c];
+  _rideFits[clip] = RideFit(
+    kind,
+    stance,
+    fig.w,
+    s,
+    leg,
+    contact,
+    soles,
+    stance.bound && spec != null ? rideFootOf(spec) : null,
+  );
 
   final chans = {
     for (final foot in ['footL', 'footR'])
@@ -622,8 +664,12 @@ Map<String, Object>? rideExtras(AnimationClip clip, List<double> times) {
     'rideStance': f.stance.id,
     'rideShapes': f.stance.shapes,
     'rideFeet': {'front': v3(f.front), 'back': v3(f.back)},
-    'rideDeckY': rideDeckY,
+    'rideDeckY': f.stance.deckY,
     'rideTurnDegrees': 90,
+    // (A snowboard's: the feet strapped in at its bindings.)
+    if (f.stance.bound) 'rideBound': true,
+    // (The shoe its bindings are fitted to: ride_kit's RideFoot.)
+    if (f.foot case final foot?) 'rideFoot': foot.toJson(),
   };
   if (f.kind == 'ridePush') {
     final p = _pushPath((w: f.width, s: f.scale, l: f.leg, c: f.stance));
@@ -631,7 +677,8 @@ Map<String, Object>? rideExtras(AnimationClip clip, List<double> times) {
   }
   if (f.kind == 'rideOllie') {
     out['rideBoard'] = {
-      'pivot': 'backWheels',
+      'pivot': f.stance.bound ? 'tail' : 'backWheels',
+      if (f.stance.bound) 'pivotBack': r(f.stance.pivotBack),
       'lift': [for (final t in times) r(f.board(t).$1)],
       'pitch': [for (final t in times) r(f.board(t).$2)],
     };

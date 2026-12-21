@@ -417,6 +417,15 @@ void main() {
             ride.ctl.selectDecal(0);
             await tester.pump();
           }
+          // (The snowboard's pages start on a snowboard, to have its rows.)
+          if (c.id == 'snow') {
+            ride.ctl.set(
+              skateboardType
+                  .slot(RideSlotKind.part, 'rideOn')!
+                  .setIn(ride.ctl.design, 'snow'),
+            );
+            await tester.pump();
+          }
           final d = _Driver(
             tester,
             ride,

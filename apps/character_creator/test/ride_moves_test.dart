@@ -18,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ride_kit/ride_kit.dart';
 
 import 'equip_fit_common.dart' show equipBases;
+import 'ride_common.dart';
 
 Map<String, Matrix4> _worlds(Node root) {
   final out = <String, Matrix4>{};
@@ -44,7 +45,7 @@ Quaternion _turn(Matrix4 m) {
 Vector3 _onDeck(Vector3 p, double lift, double pitch, RideStance c) {
   final a = -pitch * math.pi / 180;
   final q = p - Vector3(0, lift, 0);
-  final px = -c.widest / 2;
+  final px = -c.widest / 2 - c.pivotBack;
   final dx = q.x - px, dy = q.y;
   return Vector3(
     px + dx * math.cos(a) - dy * math.sin(a),
@@ -199,10 +200,7 @@ void main() {
         final clip = buildClip(moveById(rideMoveId('rideStand', c.id))!, rig);
         final fit = rideFitOf(clip)!;
         for (final shape in c.shapes) {
-          final d = skateboardType.start;
-          final a = buildRideModel(
-            d.copyWith(parts: {...d.parts, 'shape': shape}),
-          ).attach;
+          final a = buildRideModel(rideDeckFor(c, shape)).attach;
           final (pos, _) = rideUnderFeet(a, fit.front, fit.back);
           // The soles on the ride's own axes.
           final front = fit.front - pos, back = fit.back - pos;
@@ -247,6 +245,19 @@ void main() {
     );
     expect(push.extras['rideStance'], 's80');
     expect(push.extras['rideSpeed'] as double, greaterThan(0.5));
+    // A snowboard's: bound in, its ollie tipping about the tail.
+    final c = snowStanceOf('mid');
+    final bound = bakeGlbClip(
+      rideMoveId('rideOllie', c.id),
+      rig,
+      use: gameClips[rideMoveId('rideOllie', c.id)],
+    );
+    expect(bound.extras['rideBound'], isTrue);
+    expect(bound.extras['rideDeckY'], c.deckY);
+    final bb = bound.extras['rideBoard'] as Map;
+    expect(bb['pivot'], 'tail');
+    expect(bb['pivotBack'], closeTo(c.pivotBack, 1e-4));
+    expect(stand.extras.containsKey('rideBound'), isFalse);
     final ollie = bakeGlbClip('rideOllie', rig, use: gameClips['rideOllie']);
     final board = ollie.extras['rideBoard'] as Map;
     expect((board['lift'] as List).length, ollie.times.length);

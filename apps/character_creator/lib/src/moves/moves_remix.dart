@@ -28,8 +28,9 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
+import 'package:character_kit/facet.dart' show FacetSpec;
 import 'package:ride_kit/ride_kit.dart'
-    show RideStance, rideStances, stanceById;
+    show RideFoot, RideStance, rideFootOf, rideStances, stanceById;
 
 import 'moves.dart';
 import 'moves_body.dart';

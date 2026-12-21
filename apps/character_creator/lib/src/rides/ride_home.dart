@@ -476,7 +476,14 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
   Future<void> exportGlb() async {
     final services = Shell.of(context);
     final d = ctl.design;
-    final glb = await runInBackground(rideGlbJob, (d.toJson(), s.look.index));
+    // (A rider riding a snowboard: its bindings fitted to the rider's
+    // shoes, as on the stage.)
+    final foot = s.rider.value == null ? null : riderFootFor(d, widget.rider);
+    final glb = await runInBackground(rideGlbJob, (
+      d.toJson(),
+      s.look.index,
+      foot?.toJson(),
+    ));
     if (!mounted) return;
     final msg = await Exports.save(
       services.exporter,

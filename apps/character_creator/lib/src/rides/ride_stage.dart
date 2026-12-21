@@ -15,7 +15,7 @@ import '../frame_cap.dart';
 import '../graphics_safety.dart';
 import '../moves/moves.dart';
 import '../moves/moves_remix.dart'
-    show RideFit, rideBaseStance, rideFitOf, rideMoveId;
+    show RideFit, rideBaseStance, rideFitOf, rideMoveId, rigSpecs;
 import '../moves/rig.dart';
 import '../pad_core.dart';
 import '../render.dart' show Studio;
@@ -199,6 +199,13 @@ class RideStageState extends State<RideStage>
   Ride? _ride;
   ItemDesign? _built;
   FacetLook? _builtLook;
+  RideFoot? _builtFoot;
+
+  /// The rider's shoe a snowboard's bindings are fitted to while a
+  /// character rides it (null: no rider, or a skateboard).
+  RideFoot? get _foot => widget.riderMove?.value == null
+      ? null
+      : riderFootFor(widget.controller.shown, widget.rider);
   bool _building = false;
   double _time = 0;
   Duration _last = Duration.zero;
@@ -245,6 +252,8 @@ class RideStageState extends State<RideStage>
   }
 
   void _riderChanged() {
+    // (A snowboard's bindings fit the rider's shoes: on and off.)
+    if (!identical(_foot, _builtFoot)) _changed();
     final want = _riderWanted();
     if (want == null) {
       _dropRider();
@@ -313,6 +322,7 @@ class RideStageState extends State<RideStage>
           c.hipsY,
           liftRef: FacetCharacter.liftRef,
         );
+        rigSpecs[rig] = c.model.spec;
         final move = moveById(rideMoveId(kind, stance));
         if (move == null) break;
         final clip = buildClip(move, rig);
@@ -439,7 +449,9 @@ class RideStageState extends State<RideStage>
   }
 
   bool get _stale =>
-      !identical(widget.controller.shown, _built) || widget.look != _builtLook;
+      !identical(widget.controller.shown, _built) ||
+      widget.look != _builtLook ||
+      !identical(_foot, _builtFoot);
 
   final _settle = Settle();
 
@@ -465,13 +477,14 @@ class RideStageState extends State<RideStage>
     GraphicsSafety.stageBusy(true);
     try {
       while (mounted && _stale && !_settle.pending) {
-        final d = widget.controller.shown, look = widget.look;
-        final model = await widget.factory.build(d, look);
+        final d = widget.controller.shown, look = widget.look, foot = _foot;
+        final model = await widget.factory.build(d, look, foot: foot);
         if (!mounted) return;
         // (Something newer was asked for while this was built: skip it.)
         if (!identical(widget.controller.shown, d) && _ride != null) {
           _built = d;
           _builtLook = look;
+          _builtFoot = foot;
           continue;
         }
         final r = await GraphicsSafety.gpuWork(() => instantiateRide(model));
@@ -479,9 +492,10 @@ class RideStageState extends State<RideStage>
           r.dispose();
           return;
         }
-        _swap(r);
         _built = d;
         _builtLook = look;
+        _builtFoot = foot;
+        _swap(r);
         // (One new ride a frame at most; Gentle: a few a second.)
         if (mounted && _stale) {
           await SchedulerBinding.instance.endOfFrame;

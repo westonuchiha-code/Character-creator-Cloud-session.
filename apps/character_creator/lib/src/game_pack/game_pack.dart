@@ -104,7 +104,7 @@ PackFiles packThingJob(PackJob job) {
       return (glb: glb, sidecars: const {}, companions: const []);
     case 'ride':
       return (
-        glb: rideGlbJob((rideFromBytes(bytes).toJson(), look)),
+        glb: rideGlbJob((rideFromBytes(bytes).toJson(), look, null)),
         sidecars: const {},
         companions: const [],
       );

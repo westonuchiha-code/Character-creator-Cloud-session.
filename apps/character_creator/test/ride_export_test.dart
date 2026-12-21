@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ride_kit/ride_kit.dart';
 
 import 'equip_fit_common.dart' show equipBases;
+import 'ride_common.dart';
 
 Map<String, Object?> _glbJson(Uint8List glb) {
   final len = ByteData.sublistView(glb).getUint32(12, Endian.little);
@@ -54,19 +55,14 @@ Quaternion _turn(Matrix4 m) {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  // Each class's decks, exported.
+  // Each class's decks, exported (a snowboard class's: every shape on
+  // snow at its length).
   final decks = {
     for (final c in rideStances)
       c.id: [
         for (final shape in c.shapes)
           _glbJson(
-                exportRideGlb(
-                  buildRideModel(
-                    skateboardType.start.copyWith(
-                      parts: {...skateboardType.start.parts, 'shape': shape},
-                    ),
-                  ),
-                ),
+                exportRideGlb(buildRideModel(rideDeckFor(c, shape))),
               )['extras']
               as Map,
       ],
@@ -129,6 +125,44 @@ void main() {
             expect(back.x, lessThanOrEqualTo(z('back', 1).x + 1e-3));
             expect(front.z.abs(), lessThan(1e-3), reason: why);
           }
+        }
+        // On a snowboard the clips carry the shoe its bindings fit
+        // (`rideFoot`): a ride .glb made with it has every binding style
+        // strapped round this figure's shoes, none of it inside them.
+        for (final id in rideIds) {
+          final e = clips[id] as Map;
+          final (_, stance) = rideMoveOf(id)!;
+          if (!stance.bound) {
+            expect(e.containsKey('rideFoot'), isFalse, reason: id);
+            continue;
+          }
+          expect(
+            e['rideFoot'],
+            rideFootOf(design.toSpec()).toJson(),
+            reason: '$name $id',
+          );
+        }
+        final c = snowStanceOf('mid');
+        final foot = RideFoot.fromJson(
+          (clips[rideMoveId('rideStand', c.id)] as Map)['rideFoot'] as Map,
+        );
+        for (final style in ['strap', 'shell', 'plate']) {
+          final d = rideDeckFor(c, 'twinTip');
+          final glb = exportRideGlb(
+            buildRideModel(
+              d.copyWith(parts: {...d.parts, 'bindings': style}),
+              FacetLook.ps1,
+              const {},
+              foot,
+            ),
+          );
+          final snow = (_glbJson(glb)['extras'] as Map)['snowboard'] as Map;
+          expect(snow['fitTo'], foot.toJson());
+          expect(
+            await bindingsOffShoe(glb, design.toSpec()),
+            isEmpty,
+            reason: '$name $style',
+          );
         }
       },
     );

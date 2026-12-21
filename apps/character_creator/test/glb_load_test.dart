@@ -27,7 +27,7 @@ void main() {
       );
       Directory(p.join(folder.path, 'Juno equipment')).createSync();
       File(p.join(folder.path, 'Juno equipment', 'My board.glb'))
-          .writeAsBytesSync(rideGlbJob((board.toJson(), 0)));
+          .writeAsBytesSync(rideGlbJob((board.toJson(), 0, null)));
       // (No design in it: left out.)
       File(p.join(folder.path, 'junk.glb')).writeAsBytesSync(Uint8List(40));
       final found = await scanGlbFiles(folder);
