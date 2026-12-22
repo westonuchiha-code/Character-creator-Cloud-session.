@@ -185,7 +185,7 @@ time, in this order; ask the owner for reference photos before each that needs t
    stuff that's been like heavily used or been in part of an accident or maybe a few stains or
    something, maybe stuff like the stereo missing knobs ... maybe part of this seat is broken I don't
    know you could have to just be sensible and creative").
-10j2. **Open-world road system** (owner said "Add, after Track kit", 2026-12-21; owner: "Are
+10j2. **Open-world road system** (owner, 2026-12-22: the racing game session starts building the game once this is done) (owner said "Add, after Track kit", 2026-12-21; owner: "Are
    you also create a modular Road system that would be able to be used to create a intricate
    Road system in an open world game like Grand Theft Auto or some of the open world Need for
    Speed games? Something that could work with a variety of different buildings maybe a
