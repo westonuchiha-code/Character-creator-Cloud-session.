@@ -5,7 +5,8 @@
 // of it in the .glb's road data. Step 2: a piece's climb and a bridge
 // under it; a street made a slip road (off- or on-ramp) of another.
 // Step 3: a roundabout, guardrails, lining a street with lamps, a
-// building's paved lot.
+// building's paved lot. Step 10j4: wet after rain (the streets' wet
+// look and the puddles).
 import 'package:character_creator/src/rooms/room_controller.dart';
 import 'package:character_creator/src/rooms/room_tabs.dart';
 import 'package:character_creator/src/rows.dart';
@@ -168,6 +169,22 @@ void main() {
     final b = (glbJson(exportRoomGlb(c.design))['extras']! as Map);
     final saved = ((b['design'] as Map)['buildings'] as List).single as Map;
     expect((saved['paving'], saved['pavingFront']), (3, true));
+  });
+
+  test('after rain: wet streets and puddles, in the .glb', () {
+    final c = RoomController(_area);
+    choice(c, 'wet', 'Wet, puddles').pick();
+    expect(c.design.wet, 1);
+    expect(c.design.rainy, isTrue);
+    final j = glbJson(exportRoomGlb(c.design));
+    final weather = (j['extras'] as Map)['weather'] as Map;
+    expect(weather['wet'], 1);
+    expect((weather['wetMaterials'] as Map), isNotEmpty);
+    choice(c, 'wet', 'Dry').pick();
+    expect(c.design.wet, 0);
+    // Under snow it is not offered.
+    choice(c, 'snow', 'Snowy').pick();
+    expect(rows(c).any((r) => r.id == 'wet'), isFalse);
   });
 }
 

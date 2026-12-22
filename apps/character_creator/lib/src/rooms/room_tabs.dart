@@ -355,6 +355,17 @@ List<PageRow> _roomRows(RoomCtx ctx) {
             pick: () => ctx.set(d.copyWith(snow: v)),
           ),
       ], id: 'snow'),
+      // Wet after rain: the streets darker and shining, puddles tinted
+      // by the lights near them (room_kit's wet_ground.dart, puddles.dart).
+      if (d.streets.isNotEmpty && !d.snowy)
+        ChoiceRow('After rain', [
+          for (final (name, v) in RoomDesign.wetLevels)
+            Choice(
+              name,
+              selected: (d.wet - v).abs() < 0.01,
+              pick: () => ctx.set(d.copyWith(wet: v)),
+            ),
+        ], id: 'wet'),
     ],
     _finishRow(
       ctx,

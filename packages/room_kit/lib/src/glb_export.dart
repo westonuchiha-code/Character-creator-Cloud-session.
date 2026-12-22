@@ -139,7 +139,11 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
     // (Clear plastic exports as the windows' glass.)
     final name = m == 'clear' ? 'glass' : m;
     var i = names.indexOf(name);
-    if (i < 0 && (name.contains(':') || name == 'backdrop' || name == 'dim')) {
+    if (i < 0 &&
+        (name.contains(':') ||
+            name == 'backdrop' ||
+            name == 'dim' ||
+            name == 'puddle')) {
       names.add(name);
       i = names.length - 1;
     }
@@ -174,6 +178,7 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
     final baked =
         bake ||
         (p.material != 'backdrop' &&
+            p.material != 'puddle' &&
             p.extras['glow'] != true &&
             !_glowish(p.material) &&
             itemMaterialOf(p.material) == null);
@@ -328,6 +333,10 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
     final materials = switched
         ? (p.extras['materials']! as Map).cast<String, Object?>()
         : null;
+    // (A street's two looks, dry and wet: both materials in the file.)
+    for (final k in const ['dry', 'wet']) {
+      if (p.extras[k] case final String m) materialIndex(m);
+    }
     final mesh = meshOf(
       p,
       world,
@@ -658,6 +667,10 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
           'night': round4(night),
           'lights': [for (final l in pools) 'obj_${l.objectId}'],
         },
+      // (After rain, step 10j4: how wet it is, its puddles' count, and
+      // each street material's wet twin, all in the file: a game shows
+      // the puddles and swaps the materials when it rains.)
+      if (m.root.extras['weather'] case final Map w) 'weather': w,
       // (Race tracks: what a racing game needs of each, tracks.dart.)
       if (trackLinesOf(d).isNotEmpty)
         'tracks': [

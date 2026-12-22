@@ -17,6 +17,10 @@
 //     a roundabout, guardrails, paved lots, lamps and street furniture,
 //     the lamps lit from the lights the export carries; and the
 //     Interchange's bridge close up (its concrete).
+//   MODE=wet: step 10j4, wet after rain: "Town streets" wet, by day and
+//     at night (road_wet.png): the wet roads, pavements and kerbs, and the
+//     puddles, tinted by the lights near them (a shop lit up with an
+//     arcade cabinet glowing pink at its door), all from the export.
 //   MODE=all: every sheet.
 //
 //   flutter test --enable-impeller --enable-flutter-gpu \
@@ -805,6 +809,10 @@ void main() {
     await _save(rec, w, total, 'road_interchange.png');
   });
 
+  test('wet sheet', skip: !on('wet'), () async {
+    await _wetSheet();
+  }, timeout: const Timeout(Duration(minutes: 15)));
+
   test('town sheets', skip: !on('town'), () async {
     for (final night in [false, true]) {
       await _townSheet(night);
@@ -961,4 +969,101 @@ Future<void> _townSheet(bool night) async {
     _text(c, label, x + 6, y, width: w / 2 - 12);
   }
   await _save(rec, w, total, night ? 'road_town_night.png' : 'road_town.png');
+}
+
+/// "Town streets" wet after rain: its shop b1 lit up, an arcade cabinet
+/// at its door; [wet] 0 dry, 1 soaked, [night].
+RoomDesign _wetTown({required double wet, required bool night}) {
+  var d = townStreetsSample;
+  d = d.copyWith(
+    buildings: [
+      for (final b in d.buildings) b.id == 'b1' ? b.copyWith(lit: true) : b,
+    ],
+  );
+  final (next, _) = placeObject(
+    d,
+    'grArcade',
+    146,
+    84,
+    0,
+    state: roomObjectType('grArcade')!.tags.startState,
+  );
+  d = next ?? d;
+  return d.copyWith(wet: wet, sky: night ? 0xFF141A30 : d.sky);
+}
+
+Future<void> _wetSheet() async {
+  const w = 1400.0, vh = 430.0;
+  final rows = <(String, RoomDesign, Camera)>[];
+  final shop = _look(Vector3(19, 1.5, -0.5), Vector3(25.5, 0.2, -8.6), 58);
+  final street = _look(Vector3(42, 1.6, -0.8), Vector3(20, 0.2, -1.6), 60);
+  final ring = _look(Vector3(-2.2, 1.7, -40), Vector3(0, 0.2, -20), 60);
+  for (final night in [false, true]) {
+    final t = night ? 'At night' : 'By day';
+    rows.addAll([
+      (
+        '$t, dry: the shop on the town street',
+        _wetTown(wet: 0, night: night),
+        shop,
+      ),
+      (
+        '$t, wet after rain: the same, puddles on its lot',
+        _wetTown(wet: 1, night: night),
+        shop,
+      ),
+      (
+        '$t, wet: down the town street (kerbside puddles)',
+        _wetTown(wet: 1, night: night),
+        street,
+      ),
+      (
+        '$t, wet: up the town street to the roundabout',
+        _wetTown(wet: 1, night: night),
+        ring,
+      ),
+    ]);
+  }
+  final total = 4 * (vh + 40) + 110;
+  final rec = ui.PictureRecorder();
+  final c = _start(rec, w, total);
+  _text(
+    c,
+    'Wet after rain (step 10j4, part 1), the sample "Town streets" read back '
+    'from its export: the roads, pavements, kerbs and lines darker and '
+    'glinting, and the puddles (along the kerbs, on wide pavements and on '
+    'the shops\' lots) tinted by the lights near them: the lamps, the lit '
+    'shop front and the arcade cabinet\'s pink glow at its door. Left: dry '
+    'for comparison. The dry and wet looks and every puddle are in the '
+    'same file.',
+    12,
+    10,
+    width: w - 24,
+    size: 15,
+  );
+  final models = <RoomDesign, (Node, Map<String, Object?>)>{};
+  for (final (i, (label, d, cam)) in rows.indexed) {
+    final (node, j) = models[d] ??= await () async {
+      final glb = exportRoomGlb(d);
+      return ((await loadGltfModel(glb, name: 'wet')).node, _json(glb));
+    }();
+    final night = outdoorNight(d) > 0.5;
+    final s = night
+        ? (Scene(
+            sky: d.sky,
+            ambient: 0xFF2A3048,
+            sunDirection: Vector3(-0.4, -1, -0.3),
+            fogColor: d.sky,
+            fogNear: 60,
+            fogFar: 200,
+          )..lights.addAll(_lightsOf(j)))
+        : _scene(d);
+    s.root.add(node);
+    final x = (i % 2) * w / 2;
+    final y = 110 + (i ~/ 2) * (vh + 40);
+    final im = await _shot(s, cam, w / 2 - 8, vh);
+    c.drawImage(im, ui.Offset(x + 4, y + 20), ui.Paint());
+    _text(c, label, x + 6, y, width: w / 2 - 12);
+    s.root.children.remove(node);
+  }
+  await _save(rec, w, total, 'road_wet.png');
 }

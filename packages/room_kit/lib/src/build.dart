@@ -23,6 +23,7 @@ import 'catalogue.dart';
 import 'colourways.dart';
 import 'design.dart';
 import 'finishes.dart';
+import 'wet_ground.dart';
 import 'ground_variety.dart';
 import 'nature_photos.dart'
     show
@@ -32,6 +33,7 @@ import 'nature_photos.dart'
         panelledFinish,
         streetPaint,
         waterFinish;
+import 'puddles.dart';
 import 'room_items.dart';
 import 'rules.dart';
 import 'skater_art.dart';
@@ -45,6 +47,7 @@ part 'building_build.dart';
 part 'ground_build.dart';
 part 'landform_build.dart';
 part 'openings.dart';
+part 'puddle_build.dart';
 part 'rough_build.dart';
 part 'snow_build.dart';
 part 'street_build.dart';
@@ -474,6 +477,27 @@ RoomModel buildRoomModel(
   // (The battle set-up: its spots, camera and backdrop.)
   if (d.battle case final b?) root.children.addAll(_battleParts(d, b));
   if (d.marks.isNotEmpty) root.children.addAll(_markParts(d));
+
+  // (Puddles after rain: on the streets, tinted by the lights near them;
+  // shown when wet, puddle_build.dart.)
+  if (d.outdoor && d.streets.isNotEmpty) {
+    final puddles = _puddleParts(d, root, lights);
+    root.children.addAll(puddles);
+    final wet = <String, String>{};
+    void looks(RoomPart p) {
+      if (p.extras case {'dry': final String a, 'wet': final String b}) {
+        wet[a] = b;
+      }
+      p.children.forEach(looks);
+    }
+
+    root.children.forEach(looks);
+    root.extras['weather'] = {
+      'wet': d.rainy ? round4(d.wet) : 0,
+      'puddles': [for (final p in puddles) p.name],
+      'wetMaterials': wet,
+    };
+  }
 
   // (Snow: settled on everything that faces up, icicles under the eaves,
   // the walls frosted and the road paint under slush: snow_build.dart.)
@@ -2919,6 +2943,8 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
     name: 'backdrop',
   );
   surfaces['dim'] = Surface(color: dimColour, name: 'dim');
+  // (Puddles: their light in their colours.)
+  surfaces['puddle'] = Surface(lit: false, name: 'puddle');
   surfaces['glass'] = Surface(
     clear: Clear.glass,
     doubleSided: true,

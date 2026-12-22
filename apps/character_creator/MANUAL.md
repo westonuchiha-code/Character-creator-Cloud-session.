@@ -1233,6 +1233,20 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.
   - The sample **Town streets** has a roundabout with four roads joining
     it, guardrails, shops on paved lots, lamps, poles, signs, a post box,
     a bus shelter and roadworks.
+  - **After rain** (Room page, an outdoor area with streets, not under
+    snow): Dry, Damp or Wet, puddles. Wet, every street's road, pavement,
+    kerb and painted lines turn darker, a touch deeper in colour, with a
+    few small glints, and puddles show: along the kerbs (the gutters),
+    in the low points of a road's dips, in potholes on plain roads, on
+    wide pavements and on the paved lots in front of buildings. They are
+    worked out from the streets and buildings, the same each time. Each
+    puddle shows the sky, darker at its rim, and takes the colour of the
+    lights near it: lamps that are on, lit shop fronts and windows,
+    glowing signs and screens, any object that glows (an arcade cabinet's
+    pink glow makes a pink puddle in front of it), strongest at night.
+    It is baked into the puddle's colours: no real reflections, the PS1
+    look. The export always holds both looks and every puddle, so a game
+    can make it rain without a second file (see EXPORTS.md).
 - **Race tracks** (outdoors, up to 4; the Track kit): **Add a track** lays
   a small oval in the middle of the area. A track is pieces laid end to
   end from its start line; each piece starts where the last one ends.

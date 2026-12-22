@@ -491,11 +491,12 @@ void _streetParts(
       RoomPart(
         'street_${e.key.replaceAll(':', '_')}',
         mesh: e.value.build(onLandSortBack),
-        material: e.key,
+        material: _wetOrDry(d, finishes, e.key),
         layer: -1,
         extras: {
           'street': paint ? 'paint' : 'surface',
           if (first) 'streets': info,
+          ..._wetLooks(d, finishes, e.key),
         },
       ),
     );
@@ -1006,8 +1007,12 @@ void _bridgeParts(
           RoomPart(
             'street_bridge_${st.id}_${bi}_${e.key.replaceAll(':', '_')}',
             mesh: e.value.build(0),
-            material: e.key,
-            extras: {'street': 'bridge', 'bridge': '${st.id}_$bi'},
+            material: _wetOrDry(d, finishes, e.key),
+            extras: {
+              'street': 'bridge',
+              'bridge': '${st.id}_$bi',
+              ..._wetLooks(d, finishes, e.key),
+            },
           ),
         );
       }
@@ -1110,3 +1115,40 @@ void _railParts(RoomDesign d, StreetNet net, List<RoomPart> parts) {
 
 /// A guardrail's beam and posts, each tinting the worn steel tile.
 const _railSteel = 0xFFB4BAC2, _railPost = 0xFF8E949C;
+
+/// The material a street mesh in [material] is drawn with: its wet twin
+/// ([wetMaterial]) when [d] is wet after rain ([RoomDesign.rainy]).
+String _wetOrDry(
+  RoomDesign d,
+  Map<String, RoomFinish> finishes,
+  String material,
+) => d.rainy && _wetTwin(d, finishes, material) != null
+    ? _wetTwin(d, finishes, material)!
+    : material;
+
+/// Its wet twin's material, its finish added to [finishes] (null: none,
+/// as under snow, or a material with no finish of its own).
+String? _wetTwin(
+  RoomDesign d,
+  Map<String, RoomFinish> finishes,
+  String material,
+) {
+  if (!d.outdoor || d.snowy) return null;
+  final f = material == 'floor' ? _groundOr(d, d.floor) : finishes[material];
+  if (f == null) return null;
+  final w = wetMaterial(material == 'floor' ? 'ground:${d.floor}' : material);
+  finishes[w] ??= wetFinish(f, d.rainy ? d.wet : 1);
+  return w;
+}
+
+/// A street mesh's two looks for its extras: `dry` and `wet`, the
+/// materials a game swaps between after rain (both in the file).
+Map<String, Object?> _wetLooks(
+  RoomDesign d,
+  Map<String, RoomFinish> finishes,
+  String material,
+) {
+  final w = _wetTwin(d, finishes, material);
+  if (w == null) return const {};
+  return {'dry': material, 'wet': w};
+}

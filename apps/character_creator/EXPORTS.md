@@ -2781,7 +2781,29 @@ objects' nodes whose pools are baked into `COLOR_0`; a game lighting
 those lamps itself skips them, or uses a day export, so they are not lit
 twice; switching one off in a game leaves its baked pool, so a game
 that switches lamps lights them itself; checked by
-`packages/room_kit/test/road_town_test.dart`), `skidMarks` (which skid marks go on each ground, and
+`packages/room_kit/test/road_town_test.dart`), `weather` (an outdoor
+area with streets, step 10j4: `{wet, puddles, wetMaterials}`: how wet
+it was exported, 0 dry to 1 soaked; the puddle nodes' names; and each
+street material's wet twin, `{"ground:phAsphalt":
+"ground:phAsphalt~wet", "street:paint_F0ECE2": "street:paint_F0ECE2~wet",
+...}`, both in `materials` and `images` whatever the export's wetness:
+a game swaps each street mesh's material to show rain, and back. Each
+street mesh's node extras also carry its own `dry` and `wet` material
+names. The puddles are nodes `puddle_<n>` (material `puddle`: unlit, no
+picture, its look in `COLOR_0`: the sky darker at the rim and the
+colour of the lights near it baked in), on the street, pavement or lot
+they lie on, hidden (`KHR_node_visibility`, `extras.visible: false`)
+when exported dry: a game shows them after rain. Their extras: `kind`
+(`kerbside`, `dip`, `pothole`, `pavement`, `lot`), `onStreet` or
+`onBuilding` (the street's or building's id), `centre` [x, y, z], `size` [long, across] in metres, `yaw`
+(degrees, its long way, 0 along +z), `tint` (its middle's colour as
+baked), `lights` (what tints it, strongest first: `{of, colour, pull}`,
+the node of the light or glowing object, its colour, its pull 0..1 on
+the middle; a game turning that light off can fade its share) and, near
+a traffic light, `signals` (`{of, signal: red|amber|green, colour,
+pull}`: the lenses' nodes, not baked, as the game lights them; it tints
+the puddle with the lit lens's colour times its pull); checked by
+`packages/room_kit/test/weather_wet_test.dart`), `skidMarks` (which skid marks go on each ground, and
 their pictures beside the file: see Skid marks), `tracks` and
 `breakables` (see Track kit), and `design` (the whole
 room JSON: it can be rebuilt from the .glb).

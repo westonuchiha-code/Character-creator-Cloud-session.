@@ -752,6 +752,7 @@ class RoomDesign {
     this.crumbled = false,
     this.vaulted = false,
     this.snow = 0,
+    this.wet = 0,
   });
 
   /// The Asset Locker kind, and the file format's version (5:
@@ -897,6 +898,18 @@ class RoomDesign {
 
   /// Whether snow lies on it ([snow], outdoors only).
   bool get snowy => outdoor && snow > 0;
+
+  /// How wet it is after rain (outdoors; 0: dry, up to 1: soaked): its
+  /// streets' roads, pavements and kerbs darken and shine (wet_ground.dart)
+  /// and its puddles show (puddles.dart), each tinted by the lights near
+  /// it. Under snow it stays as the snow has it.
+  final double wet;
+
+  /// The wet steps offered: (name, how wet).
+  static const wetLevels = [('Dry', 0.0), ('Damp', 0.5), ('Wet, puddles', 1.0)];
+
+  /// Whether it is wet after rain ([wet], outdoors, no snow).
+  bool get rainy => outdoor && wet > 0 && !snowy;
 
   /// Metres across and deep.
   double get widthM => width * cell;
@@ -1060,6 +1073,7 @@ class RoomDesign {
     bool? crumbled,
     bool? vaulted,
     double? snow,
+    double? wet,
   }) => RoomDesign(
     name: name ?? this.name,
     width: width ?? this.width,
@@ -1090,6 +1104,7 @@ class RoomDesign {
     crumbled: crumbled ?? this.crumbled,
     vaulted: vaulted ?? this.vaulted,
     snow: snow ?? this.snow,
+    wet: wet ?? this.wet,
   );
 
   /// [o] in place of the object with its id.
@@ -1153,6 +1168,7 @@ class RoomDesign {
     if (crumbled && !outdoor) 'crumbled': true,
     if (vaulted && !outdoor) 'vaulted': true,
     if (snowy) 'snow': snow,
+    if (outdoor && wet > 0) 'wet': wet,
   };
 
   /// Reads a room back (null: not a room).
@@ -1244,6 +1260,7 @@ class RoomDesign {
       snow: outdoor
           ? ((j['snow'] as num?)?.toDouble() ?? 0).clamp(0.0, 1.0)
           : 0,
+      wet: outdoor ? ((j['wet'] as num?)?.toDouble() ?? 0).clamp(0.0, 1.0) : 0,
     );
   }
 
@@ -1279,7 +1296,8 @@ class RoomDesign {
       other.rough == rough &&
       other.crumbled == crumbled &&
       other.vaulted == vaulted &&
-      other.snow == snow;
+      other.snow == snow &&
+      other.wet == wet;
 
   @override
   int get hashCode => Object.hash(
@@ -1315,6 +1333,7 @@ class RoomDesign {
       crumbled,
       vaulted,
       snow,
+      wet,
     ),
   );
 }
