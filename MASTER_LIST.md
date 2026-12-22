@@ -209,6 +209,16 @@ time, in this order; ask the owner for reference photos before each that needs t
    game will do that"). Assets only: wet roads and pavements, puddles tinted by nearby lights,
    rain/sky looks, dawn/day/dusk/night looks, lamps and signs on at dusk, and the data a game
    needs to place and blend them. The weather and the clock themselves run in the game.
+10j5. **Fun roads and things to smash** (owner, 2026-12-22, verbatim: "Next we need to make these roads
+   more fun like ramps and closed off sections that you can break through and you know interesting
+   short cuts maybe we can make some like breakable walls for buildings so you could like smash
+   their buildings if you wanted to, destructible fences like metal gated fences as well as like
+   wooden like Farm fences and like house you know picket fences, and obviously all this stuff
+   would have to be done in multiple states of Destruction"). In steps, each checked by the owner:
+   destructible fences (metal gates, farm wood, picket) in several damage states; breakable
+   building walls; ramps, closed-off sections to break through, and shortcuts on the roads.
+   Reuse the Track kit's ramps and breakable props. Assets and break data only; the game does
+   the physics.
 10j3. **Garage set and garage building** (owner, 2026-12-21: "We need to do some car related
    objects. For room creators are obviously garages are going to be some of the rooms will be
    creating so these will definitely need to be there somewhere"; "we'll probably need to make
