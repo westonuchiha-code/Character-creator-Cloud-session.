@@ -760,46 +760,34 @@ class _Back {
     helmet(Vector3(r.rear + 1.25, base, zb + 0.27));
   }
 
-  /// Skateboards piled in two stacks across the back, each a little
-  /// askew on the one under it; in a cabin one more leant on the side;
-  /// a helmet.
+  /// Skateboards as they really sit: on their edges, leant against a
+  /// side and against each other (each one's wheels on the grip of the
+  /// one before), a row along each side; in a tall enough cabin one
+  /// stood on its tail against the side instead; a helmet.
   void skatePile() {
     if (r.bed) {
       base = floor;
     } else {
       lining(const Fitted(BackAtlas.carpet, density: 40));
     }
-    final hw = r.half;
-    final x = r.rear + 0.47;
-    final zs = math.min(hw - 0.15, 0.2);
-    // (Each board's wheels on the deck under it: 0.099 deck top, a hair
-    // over.)
-    const step = 0.102;
-    // One stack grip up, one upside down (their graphics up): an upside
-    // down board rests on its kicktails' tips, the next one's grip on
-    // its wheels.
-    var n = 0;
-    for (final (k, count, flip) in [(-1.0, 5, false), (1.0, 4, true)]) {
-      for (var l = 0; l < count; l++) {
-        final a = (((l * 7 + n * 3) % 5) - 2) * 0.05;
-        final dx = (((l * 3 + n) % 3) - 1) * 0.02;
-        final y = base + 0.002 + l * step + (flip ? 0.154 : 0);
-        skateboard(
-          Vector3(x + dx, y, k * zs),
-          Vector3(math.cos(a), 0, math.sin(a)),
-          flip ? -_up : _up,
-          'back.pile',
-        );
-        n++;
+    final tall =
+        !r.bed &&
+        r.length > 1.25 &&
+        _least(r.rear + 0.9, r.rear + 1.2) - base > 0.86;
+    for (final (k, count) in [(-1.0, 3), (1.0, tall ? 0 : 2)]) {
+      for (var i = 0; i < count; i++) {
+        // (Each the other way round, a little along from the last.)
+        final x = r.rear + 0.47 + (i.isOdd ? 0.05 : 0) + (k > 0 ? 0.06 : 0);
+        leanBoard(k, i, x, i.isOdd ? -1.0 : 1.0);
       }
     }
-    if (!r.bed && r.length > 1.25) {
+    if (tall) {
       const lean = 0.2;
       final a = Vector3(0, math.cos(lean), math.sin(lean));
       final u = Vector3(0, -math.sin(lean), math.cos(lean));
       skateboard(
         Vector3(
-          r.rear + 1.05,
+          r.rear + 0.6,
           base + 0.39 * math.cos(lean) + 0.14 * math.sin(lean) + 0.006,
           r.half - 0.005 - 0.39 * math.sin(lean) - 0.155 * math.cos(lean),
         ),
@@ -808,7 +796,37 @@ class _Back {
         'back.pile',
       );
     }
-    if (r.length > 1.15) helmet(Vector3(r.rear + 0.98, base, -zs));
+    if (r.length > 1.25) helmet(Vector3(r.rear + 1.1, base, 0));
+  }
+
+  /// A skateboard on its edge against side [k]'s wall, [i] boards out
+  /// from it (each leant on the one before), its middle at [x], its nose
+  /// toward [way] (+1 forward).
+  void leanBoard(double k, int i, double x, double way) {
+    // (Its deck all but upright, the top leant in to the wall; its grip
+    // out from the wall, its wheels to it.)
+    const tilt = 0.26;
+    final a = Vector3(way, 0, 0);
+    final u = Vector3(0, math.sin(tilt), -k * math.cos(tilt));
+    final s = a.cross(u).normalized();
+    // Its box's corners (along, up from the wheels' feet, across).
+    var lo = double.infinity, out = -double.infinity;
+    for (final ax in [-0.39, 0.39]) {
+      for (final h in [0.0, 0.154]) {
+        for (final w in [-0.112, 0.112]) {
+          final q = a * ax + u * h + s * w;
+          lo = math.min(lo, q.y);
+          out = math.max(out, q.z * k);
+        }
+      }
+    }
+    // (Grip to wheels it is 0.154 through, plus a hair.)
+    final at = Vector3(
+      x,
+      base + 0.003 - lo,
+      k * (r.half - 0.005 - i * 0.166 - out),
+    );
+    skateboard(at, a, u, 'back.pile');
   }
 
   /// A BMX standing along the car, its back wheel's axle at [xa], on

@@ -870,9 +870,10 @@ Categories and pages:
   it, a mattress, a gingham blanket, pillows, a teddy), Tools (a rubber
   floor, a pegboard of tools behind the seats, a tool chest, a toolbox, a
   fuel can; in a bed: a checker-plate box across it), Bikes and boards (a
-  BMX, two skateboards, a helmet), Skate pile (skateboards piled in two
-  stacks, one grip up and one upside down showing the graphics, one leant
-  on the side in a long enough back, a helmet), Lounge (shag carpet up the sides, a
+  BMX, two skateboards, a helmet), Skate pile (skateboards as they really
+  sit: on their edges, leant against the sides and against each other,
+  one stood on its tail against the side where the roof is high enough,
+  a helmet), Lounge (shag carpet up the sides, a
   couch with patterned pillows, fairy lights under the roof that light
   with the dials), and, in a bed only: Car parts (brake discs, arms, an
   axle), Four-wheeler, Lumber (planks from the tailgate onto the guard

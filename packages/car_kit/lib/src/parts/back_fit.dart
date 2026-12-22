@@ -61,7 +61,7 @@ enum BackFit {
   ),
   skatePile(
     'Skate pile',
-    'Skateboards piled up in two stacks, one leant on the side, a helmet',
+    'Skateboards on their edges leant against the sides and each other, a helmet',
     {BackPlace.cabin, BackPlace.bed},
     25,
     length: 0.9,
