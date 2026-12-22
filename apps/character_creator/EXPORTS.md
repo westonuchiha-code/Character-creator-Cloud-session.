@@ -2367,8 +2367,13 @@ Each one:
 | Key | Value |
 |-----|-------|
 | `id` | its name |
-| `points` | `[[x, z], ...]` cells (2-12) its middle line runs through; a cell's middle is where the line goes |
-| `width` | the road's width in metres (3-14; default 6, two 3 m lanes) |
+| `points` | `[[x, z], ...]` cells (2-12) its middle line runs through; a cell's middle is where the line goes. Laid in pieces: one, its start |
+| `width` | the road's width in metres at its start, all its lanes and the median (3-36; default 6, two 3 m lanes) |
+| `forward`, `backward` | lanes (0-4) running the way it is laid and the other way (default 1 each; written only when not 1; 0 one way: a one-way road, its lanes centred on its line). Each lane is `(width - median) / (forward + backward)` wide, the same all along |
+| `median` | the median's width at its start in metres (0-8; default 0, written only when not 0): a raised strip between the two ways, kerbed and paved like the pavements, `kerb` high |
+| `drive` | `right` (default, not written) or `left`: the side traffic keeps to; on the right the `forward` lanes are right of the way it is laid |
+| `speed` | `residential`, `town`, `main`, `highway` (missing: from its lanes, see Roads and traffic) |
+| `heading`, `pieces` | (only when laid in pieces) the way it sets off from its start (degrees about +Y, 0 = +Z, 90 = +X, steps of 15) and its pieces end to end: `{kind: straight, length}` (2-100 m) or `{kind: curve, radius, angle}` (radius 6-250 m to its middle line, grown to keep its inside edge 3 m from the curve's middle; angle up to ±180°, + turns right), each with optional `forward`, `backward`, `median`: the lanes and median by its end (missing: as before), changing smoothly (eased) along it |
 | `walk` | each pavement's width in metres (0-5; default 2.5) |
 | `kerb` | the kerb's height in metres (0-0.25; default 0.12): the pavement's top over the land |
 | `style` | `town` (blue-black asphalt `phAsphalt`, warm slabs `phPavement`, a yellow centre line) or `plain` (grey asphalt `phAsphaltGrey`, concrete `phConcrete`, white lines); kerbstones are `phKerb` |
@@ -2380,7 +2385,11 @@ Streets that meet join with rounded kerbs (a 2.5 m radius): the road is
 the smooth union of each street's band. The road lies 2 cm over the land;
 the pavement lies `kerb` over it, so the ground's height there (and what
 stands on it) is the land's plus `kerb`. Lines are plain painted bands,
-with no text; they stop near junctions, bends and the ends.
+with no text; they stop near junctions, bends and the ends. Lane lines
+(white, dashed 3 m with 5 m gaps, 9 m on a highway) run between lanes
+going the same way where the lane outside is full width; with `edges`, a
+median has a line along each side in the centre line's colour; a road
+laid in pieces has no bends, its lines follow its curves and tapers.
 
 In the .glb the streets are `street_<material>` nodes (layer -1, with
 per-triangle sort offsets like the terrain's), one per material:
@@ -2392,9 +2401,50 @@ the land) and `street_street_paint_RRGGBB` (the painted lines, material
 `surface` or `paint`; the first one also has `streets`: each street's JSON
 as above plus `line` (its middle line in metres, `[[x, z], ...]`, room
 space) and `crossings` (the zebras as `[from, to]` metres along that
-line), for a game's road graph or traffic. Checked by
+line), for a game's road graph (lanes and traffic: see Roads and traffic). Checked by
 `packages/room_kit/test/streets_test.dart` (the .glb holds every street
 mesh and loads back).
+
+### Roads and traffic
+
+What a game needs to drive traffic on a room's streets and to join roads
+on, in the .glb's file extras `roads` (`packages/room_kit/lib/src/road_data.dart`
+`streetGameData`, `glb_export.dart`; checked by
+`packages/room_kit/test/roads_test.dart`, which exports a highway and a
+town street and reads every item back, and
+`apps/character_creator/test/room_roads_test.dart`). Points are `[x, y, z]`
+metres in room space (+Y up), on the road's surface (the land plus 2 cm);
+`s` is metres along the street's middle line from its first point;
+`yaw` is degrees about +Y (0 = +Z, 90 = +X, as a car's .glb faces +Z).
+
+**`extras.roads`**: one entry a street (every street, laid through points
+or in pieces):
+
+| Key | Value |
+|-----|-------|
+| `id`, `laid` | the street's id; `points` or `pieces` |
+| `drive` | `right` or `left`: the side traffic keeps to |
+| `speedClass`, `speedKmh` | `residential` 30, `town` 50, `main` 70, `highway` 100 (km/h): its own, else from its lanes (a median and 2+ lanes a way anywhere: `highway`; 2+ lanes a way: `main`; else `town`) |
+| `laneWidth`, `width`, `walk`, `kerb` | metres: each lane, the road at its start, each pavement, the kerb (and median) height |
+| `length` | metres along its middle line |
+| `centreLine` | `{spacing: 2, s, points}`: its middle line every 2 m and its end |
+| `pieces` | (laid in pieces) each piece as in the design with `index`, `from`, `to` (`s`), `lanesStart` and `lanesEnd` (`{forward, backward, median}`), and on a curve `curveKmh`: the comfortable speed round it (a quarter of g sideways, never over `speedKmh`): what traffic slows to |
+| `lanes` | each lane (each run of it, if it comes and goes): `id` (`<street>_f<n>` forward, `<street>_b<n>` backward, `_2`... for a later run), `street`, `direction` (`forward`: the way the street is laid; `backward`), `index` (0 next to the middle or the median: the fast lane; higher outwards), `from`, `to` (`s`), `speedKmh`, `width` (its full width), `begins` / `ends` (`roadEnd`, or `taper`: it opens from the road's edge, `opensFrom` the lane inside it, or narrows away, `mergesInto` the lane inside it), `s`, `points` and `widths` (every 2 m **in the order its traffic drives**: a backward lane's run from high `s` to low), `full` (`[from, to]` in `s`: where it is its full width; traffic drives in it and cars are put in it only there, a taper is narrower than a car) |
+| `ends` | its two ends: `end` (`start` or `end`), `s`, `position` (the middle line's end), `outward` (a level unit, out of the road) and its `yaw`, `lanes` (`{forward, backward, median, laneWidth, drive}`: the profile another road must have to join on), `left`, `right` (metres from `position` to the road's edges, looking out), `across` (the lanes there, left to right looking out: `{lane, offset, leaving}`, `offset` metres right of `position`, `leaving` true for traffic driving out of this end), `joins` (`{street, s}` when the end lies on another street's road: traffic turns into that street there; else null) and `open` (no street there: where a road in another area can join on; end a road on the area's edge to join areas) |
+| `crossings` | the zebra crossings as `[from, to]` in `s` |
+| `marks` | what does not work well, for a game's AI to read: `{kind: pastAreaEdge, from, to, note}` where its road runs past the area's edge and is cut off there |
+
+To join two areas' roads: put them side by side so an `open` end of one
+meets an `open` end of the other at the same `position`, `outward`
+opposite, with the same `lanes`; then lane `across[k]` of one meets
+`across[n - 1 - k]` of the other. Lanes are continuous along a street
+(through its pieces and tapers): a car follows its lane's `points`; where
+a lane `ends` with `mergesInto` it changes into that lane before the end.
+
+The sample "Road network" (`roadSample`): a divided highway (2 + 2 lanes
+3.5 m, a 3 m median) gaining a lane each way, curving and dropping it
+again, open ends on two edges; a four-lane road curving and narrowing to
+two lanes into a T with a town street.
 
 ### Race tracks (version 5)
 

@@ -308,7 +308,7 @@ void _streetParts(
   var x1 = -double.infinity, z1 = -double.infinity;
   for (var i = 0; i < net.streets.length; i++) {
     final s = net.streets[i];
-    final r = s.width / 2 + s.walk + streetCornerRadius;
+    final r = net.maxHalf(i) + s.walk + streetCornerRadius;
     for (final (x, z) in net.line(i)) {
       x0 = math.min(x0, x - r);
       x1 = math.max(x1, x + r);
@@ -394,8 +394,13 @@ void _streetParts(
                 f.metres,
                 uv: (x, z) {
                   final (across, along) = _alongLine(line, x, z);
+                  final sc = net.sectionAt(k, along);
+                  final w = math.max(1.0, sc.left + sc.right);
                   return (
-                    (0.5 + across / st.width).clamp(0.01, 0.99),
+                    (0.5 + (across - (sc.right - sc.left) / 2) / w).clamp(
+                      0.01,
+                      0.99,
+                    ),
                     along / f.metres,
                   );
                 },
@@ -499,8 +504,10 @@ Vector3 _down(double Function(double, double) f, double x, double z) {
 
 /// Road [poly] (in the square round ([cx], [cz]), street [k] the
 /// nearest) as plain road ([plain]) and painted lines ([paint]): the
-/// centre line, the edge lines and the zebra crossings, the lines left
-/// out where another road joins and across a crossing.
+/// centre line (or the lines along a median), the lane lines between
+/// lanes going the same way, the edge lines and the zebra crossings, the
+/// lines left out where another road joins and across a crossing. Lines
+/// follow the road round its curves and out where it widens.
 void _paintRoad(
   StreetNet net,
   int k,
@@ -515,63 +522,187 @@ void _paintRoad(
 ) {
   final st = net.streets[k];
   final sp = net.spot(k, cx, cz);
-  double o(double x, double z) => (x - sp.ax) * -sp.uz + (z - sp.az) * sp.ux;
-  double s(double x, double z) =>
-      sp.s0 + (x - sp.ax) * sp.ux + (z - sp.az) * sp.uz;
-  final half = st.width / 2;
+  // (Where a corner is along the street and to its right, from the
+  // stretch the square is nearest, run on past its ends.)
+  final (
+    double Function(double, double) s,
+    double Function(double, double) o,
+  ) = sp.seg < 0
+      ? ((x, z) => 0.0, (x, z) => 0.0)
+      : (
+          (x, z) => net.local(k, sp.seg, x, z).$1,
+          (x, z) => net.local(k, sp.seg, x, z).$2,
+        );
+  final lw = st.laneWidth;
+  final here = net.lanesAt(k, sp.s);
+  final hs = net.sectionAt(k, sp.s);
+  final half = math.max(hs.left, hs.right);
+  // (Does the cross-section change along this stretch? Then the lines
+  // follow it: worked out where each corner is along the road.)
+  final changing = st.byPieces && st.pieces.any((p) => p.changes);
+  RoadSection sec(double sv) => changing ? net.sectionAt(k, sv) : hs;
+  RoadLanes lanes(double sv) => changing ? net.lanesAt(k, sv) : here;
   final marks = <(_Shape, int)>[];
-  // A band across: o from [lo] to [hi], s from [a] to [b] (null: all).
-  void band(double lo, double hi, int colour, [double? a, double? b]) {
+  // A band along: o from [lo] to [hi] (each at s), s from [a] to [b]
+  // (null: all), where [when] (at s) is at most 0.
+  void band(
+    double Function(double s) lo,
+    double Function(double s) hi,
+    int colour, [
+    double? a,
+    double? b,
+    double Function(double s)? when,
+  ]) {
     marks.add((
       [
-        (x, z) => lo - o(x, z),
-        (x, z) => o(x, z) - hi,
+        (x, z) => lo(s(x, z)) - o(x, z),
+        (x, z) => o(x, z) - hi(s(x, z)),
         if (a != null) (x, z) => a - s(x, z),
         if (b != null) (x, z) => s(x, z) - b,
+        if (when != null) (x, z) => when(s(x, z)),
       ],
       colour,
     ));
   }
 
-  // (Lines stop at a bend: each side's own stretch would cross there.)
+  // Dashes [dash] long [gap] apart, [lo] to [hi] across.
+  void dashes(
+    double Function(double s) lo,
+    double Function(double s) hi,
+    int colour,
+    double dash,
+    double gap, [
+    double Function(double s)? when,
+  ]) {
+    final n0 = ((sp.s - 1) / (dash + gap)).floor() - 1;
+    final n1 = ((sp.s + 1) / (dash + gap)).ceil() + 1;
+    for (var n = n0; n <= n1; n++) {
+      final a = n * (dash + gap);
+      band(lo, hi, colour, a, a + dash, when);
+    }
+  }
+
+  // (Lines stop at a bend of a street laid through points: each side's
+  // own stretch would cross there. A road laid in pieces has none.)
   final line = net.line(k);
   var bend = false;
-  for (var b = 1; b + 1 < line.length; b++) {
-    final dx = cx - line[b].$1, dz = cz - line[b].$2;
-    if (dx * dx + dz * dz < (half + 0.6) * (half + 0.6)) bend = true;
+  if (!st.byPieces) {
+    for (var b = 1; b + 1 < line.length; b++) {
+      final dx = cx - line[b].$1, dz = cz - line[b].$2;
+      if (dx * dx + dz * dz < (half + 0.6) * (half + 0.6)) bend = true;
+    }
   }
   final crossing = crossings.any((r) => sp.s > r.$1 - 0.6 && sp.s < r.$2 + 0.6);
   final joined = net.others(k, cx, cz) < 1.0;
   // (Lines stop a little short of the road's ends.)
   final ends = sp.s < 1.0 || sp.s > net.length(k) - 1.0;
   if (!crossing && !joined && !ends && !bend) {
-    switch (st.centre) {
-      case StreetLine.none:
-        break;
-      case StreetLine.solid:
-        band(-0.06, 0.06, centreColour);
-      case StreetLine.double:
-        band(-0.19, -0.07, centreColour);
-        band(0.07, 0.19, centreColour);
-      case StreetLine.dashed:
-        const dash = 3.0, gap = 3.0;
-        final n0 = ((sp.s - 1) / (dash + gap)).floor() - 1;
-        final n1 = ((sp.s + 1) / (dash + gap)).ceil() + 1;
-        for (var n = n0; n <= n1; n++) {
-          final a = n * (dash + gap);
-          band(-0.06, 0.06, centreColour, a, a + dash);
+    // The centre line, where the two ways meet with no median between.
+    final twoWay = here.forward >= 0.5 && here.backward >= 0.5;
+    double c(double sv) => sec(sv).divide;
+    double mid(double sv) => lanes(sv).median / 2;
+    if (twoWay && here.median < 0.3) {
+      // (Where a median starts or ends, the line stops at its nose.)
+      double open(double sv) => lanes(sv).median - 0.3;
+      switch (st.centre) {
+        case StreetLine.none:
+          break;
+        case StreetLine.solid:
+          band(
+            (v) => c(v) - 0.06,
+            (v) => c(v) + 0.06,
+            centreColour,
+            null,
+            null,
+            open,
+          );
+        case StreetLine.double:
+          band(
+            (v) => c(v) - 0.19,
+            (v) => c(v) - 0.07,
+            centreColour,
+            null,
+            null,
+            open,
+          );
+          band(
+            (v) => c(v) + 0.07,
+            (v) => c(v) + 0.19,
+            centreColour,
+            null,
+            null,
+            open,
+          );
+        case StreetLine.dashed:
+          dashes(
+            (v) => c(v) - 0.06,
+            (v) => c(v) + 0.06,
+            centreColour,
+            3,
+            3,
+            open,
+          );
+      }
+    }
+    // Lines along a median, either side of it (the centre line's
+    // colour), where it is wide enough to have a kerb.
+    if (st.edges && here.median >= 0.3) {
+      double wide(double sv) => 0.6 - lanes(sv).median;
+      band(
+        (v) => c(v) + mid(v) + 0.25,
+        (v) => c(v) + mid(v) + 0.4,
+        centreColour,
+        null,
+        null,
+        wide,
+      );
+      band(
+        (v) => c(v) - mid(v) - 0.4,
+        (v) => c(v) - mid(v) - 0.25,
+        centreColour,
+        null,
+        null,
+        wide,
+      );
+    }
+    // Lane lines between lanes going the same way: dashed, longer gaps
+    // on a fast road; each only where the lane outside it is (nearly)
+    // its full width.
+    final (dash, gap) = st.speedClass == RoadSpeed.highway
+        ? (3.0, 9.0)
+        : (3.0, 5.0);
+    for (final right in const [true, false]) {
+      final (nr, nl) = st.sides(here);
+      final n = right ? nr : nl;
+      final sign = right ? 1.0 : -1.0;
+      for (var j = 1; j < n.ceil(); j++) {
+        double at(double sv) => c(sv) + sign * (mid(sv) + j * lw);
+        double full(double sv) {
+          final (r, l) = st.sides(lanes(sv));
+          return j + 0.9 - (right ? r : l);
         }
+
+        dashes(
+          (v) => at(v) - 0.06,
+          (v) => at(v) + 0.06,
+          lineColour,
+          dash,
+          gap,
+          full,
+        );
+      }
     }
     if (st.edges && half > 1.2) {
-      band(half - 0.4, half - 0.25, lineColour);
-      band(-half + 0.25, -half + 0.4, lineColour);
+      band((v) => sec(v).right - 0.4, (v) => sec(v).right - 0.25, lineColour);
+      band((v) => -sec(v).left + 0.25, (v) => -sec(v).left + 0.4, lineColour);
     }
   }
   // Zebra crossings: bars along the road, across its width.
   for (final (a, b) in crossings) {
     if (sp.s < a - 0.6 || sp.s > b + 0.6) continue;
-    for (var lo = -half + 0.4; lo + 0.5 <= half - 0.3; lo += 1.0) {
-      band(lo, lo + 0.5, lineColour, a, b);
+    final x = net.sectionAt(k, (a + b) / 2);
+    for (var lo = -x.left + 0.4; lo + 0.5 <= x.right - 0.3; lo += 1.0) {
+      band((_) => lo, (_) => lo + 0.5, lineColour, a, b);
     }
   }
 

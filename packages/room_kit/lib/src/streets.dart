@@ -1,18 +1,30 @@
 /// Streets on outdoor ground: roads with kerbs and raised pavements,
 /// laid on the land like paths (they follow it), that join where they
 /// meet (a corner, a T, a crossroads: their kerbs run round in a curve),
-/// with plain painted lines (a centre line, edge lines) and zebra
+/// with painted lines (a centre line, lane lines, edge lines) and zebra
 /// crossings at the junctions.
 ///
-/// A street is a line of points (cells, as a path's) and its sizes: the
-/// road's [RoomStreet.width], the pavement each side ([RoomStreet.walk];
-/// 0: none) raised a kerb ([RoomStreet.kerb]) over the road, and a
-/// [StreetStyle]: the town's (blue-black asphalt, warm slabs) or a plain
-/// one (grey asphalt, concrete). The streets together make one shape
-/// ([StreetNet]): the road where the nearest road is within its half
-/// width (the joins rounded off, [streetCornerRadius]), the pavement
-/// round it; street_build.dart builds it, and [streetRaise] lifts
-/// whatever stands on a pavement.
+/// A street is laid one of two ways: through a line of points (cells,
+/// as a path's), or as road pieces end to end from a start (the open-world
+/// road system, master list step 10j2): straights and curves of any radius
+/// ([RoadPiece]), each starting exactly where the last one ends, so they
+/// always snap together. Its road has lanes: [RoomStreet.forward] lanes
+/// running the way it is laid and [RoomStreet.backward] lanes the other
+/// way (0: a one-way road, its lanes centred on its line), with a raised
+/// median between the two ways ([RoomStreet.median]; 0: none) for a
+/// divided highway; any piece can change the lane counts or the median by
+/// its end (the road widens or narrows smoothly along it). Its sizes: the
+/// road's [RoomStreet.width] (all its lanes and the median), the pavement
+/// each side ([RoomStreet.walk]; 0: none) raised a kerb
+/// ([RoomStreet.kerb]) over the road, and a [StreetStyle]: the town's
+/// (blue-black asphalt, warm slabs) or a plain one (grey asphalt,
+/// concrete). The streets together make one shape ([StreetNet]): the road
+/// where the nearest road is within its edges (the joins rounded off,
+/// [streetCornerRadius]), the pavement round it and the median a kerb
+/// high; street_build.dart builds it, [streetRaise] lifts whatever stands
+/// on a pavement, and road_data.dart's [streetGameData] is what a game
+/// reads of it (lanes, their directions, speed classes, the ends where
+/// roads join on).
 library;
 
 import 'dart:math' as math;
@@ -41,6 +53,36 @@ enum StreetLine {
   final String label;
 }
 
+/// Which side of the road traffic keeps to.
+enum DriveSide {
+  right('Right'),
+  left('Left');
+
+  const DriveSide(this.label);
+  final String label;
+}
+
+/// A road's speed class and the usual limit on it (km/h).
+enum RoadSpeed {
+  residential('Residential', 30),
+  town('Town', 50),
+  main('Main road', 70),
+  highway('Highway', 100);
+
+  const RoadSpeed(this.label, this.kmh);
+  final String label;
+  final int kmh;
+}
+
+/// What a piece of road is.
+enum RoadPieceKind {
+  straight('Straight'),
+  curve('Curve');
+
+  const RoadPieceKind(this.label);
+  final String label;
+}
+
 /// How round the kerbs run where streets join (metres).
 const streetCornerRadius = 2.5;
 
@@ -49,6 +91,139 @@ const streetLift = 0.02;
 
 /// The kerbstone's width along the pavement's edge (metres).
 const kerbWidth = 0.18;
+
+/// One piece of a road laid in pieces: a straight or a curve, and the
+/// lanes and median at its end (null: as before; they change smoothly
+/// along it). Sizes in metres, angles in degrees.
+class RoadPiece {
+  const RoadPiece({
+    this.kind = RoadPieceKind.straight,
+    this.length = 20,
+    this.radius = 30,
+    this.angle = 45,
+    this.forward,
+    this.backward,
+    this.median,
+  });
+
+  final RoadPieceKind kind;
+
+  /// A straight's length.
+  final double length;
+
+  /// A curve's radius (to the road's middle line) and how far it turns:
+  /// more than 0 turns right (as the driver sees it), less than 0 left.
+  final double radius, angle;
+
+  /// The lanes each way and the median's width at its end (null: as
+  /// before).
+  final int? forward, backward;
+  final double? median;
+
+  static const minLength = 2.0, maxLength = 100.0;
+  static const minRadius = 6.0, maxRadius = 250.0, maxAngle = 180.0;
+
+  /// How far a curve's road's inside edge stays from its middle at the
+  /// least (metres): the radius grows to keep it (RoomStreet.fitted).
+  static const minInside = 3.0;
+
+  /// How long it is along its middle line.
+  double get lengthM => kind == RoadPieceKind.curve
+      ? radius * angle.abs() * math.pi / 180
+      : length;
+
+  /// +1 for a right turn, -1 for a left one, 0 straight on.
+  int get turn => kind == RoadPieceKind.curve ? angle.sign.toInt() : 0;
+
+  /// Whether it changes the lanes or the median.
+  bool get changes => forward != null || backward != null || median != null;
+
+  RoadPiece copyWith({
+    RoadPieceKind? kind,
+    double? length,
+    double? radius,
+    double? angle,
+    int? Function()? forward,
+    int? Function()? backward,
+    double? Function()? median,
+  }) => RoadPiece(
+    kind: kind ?? this.kind,
+    length: length ?? this.length,
+    radius: radius ?? this.radius,
+    angle: angle ?? this.angle,
+    forward: forward == null ? this.forward : forward(),
+    backward: backward == null ? this.backward : backward(),
+    median: median == null ? this.median : median(),
+  );
+
+  /// Its sizes kept within their limits.
+  RoadPiece get fitted {
+    var a = angle.clamp(-maxAngle, maxAngle);
+    if (a.abs() < 1) a = a < 0 ? -1 : 1;
+    return copyWith(
+      length: length.clamp(minLength, maxLength),
+      radius: radius.clamp(minRadius, maxRadius),
+      angle: a,
+      forward: () => forward?.clamp(0, RoomStreet.maxLanes),
+      backward: () => backward?.clamp(0, RoomStreet.maxLanes),
+      median: () => median?.clamp(0.0, RoomStreet.maxMedian),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'kind': kind.name,
+    if (kind == RoadPieceKind.straight) 'length': length,
+    if (kind == RoadPieceKind.curve) ...{'radius': radius, 'angle': angle},
+    'forward': ?forward,
+    'backward': ?backward,
+    'median': ?median,
+  };
+
+  static RoadPiece? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final kind = RoadPieceKind.values
+        .where((k) => k.name == j['kind'])
+        .firstOrNull;
+    if (kind == null) return null;
+    double n(String k, double fallback) =>
+        (j[k] as num?)?.toDouble() ?? fallback;
+    return RoadPiece(
+      kind: kind,
+      length: n('length', 20),
+      radius: n('radius', 30),
+      angle: n('angle', 45),
+      forward: (j['forward'] as num?)?.toInt(),
+      backward: (j['backward'] as num?)?.toInt(),
+      median: (j['median'] as num?)?.toDouble(),
+    ).fitted;
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is RoadPiece &&
+      other.kind == kind &&
+      other.length == length &&
+      other.radius == radius &&
+      other.angle == angle &&
+      other.forward == forward &&
+      other.backward == backward &&
+      other.median == median;
+
+  @override
+  int get hashCode =>
+      Object.hash(kind, length, radius, angle, forward, backward, median);
+}
+
+/// A road's lanes at a place along it: lanes running the way it is laid
+/// ([forward]) and the other way ([backward]), and the median's width
+/// (metres). Along a piece that changes them they are in between (a lane
+/// at 0.5 there is half its width).
+typedef RoadLanes = ({double forward, double backward, double median});
+
+/// A road's cross-section: where its two ways meet ([divide], metres to
+/// the right of its middle line: 0, or a one-way road's lanes centred on
+/// the line) and how far its edges are left and right of the line.
+typedef RoadSection = ({double divide, double left, double right});
 
 /// A street: see the library comment.
 class RoomStreet {
@@ -62,27 +237,127 @@ class RoomStreet {
     this.centre = StreetLine.dashed,
     this.edges = false,
     this.crossings = true,
+    this.forward = 1,
+    this.backward = 1,
+    this.median = 0,
+    this.drive = DriveSide.right,
+    this.speed,
+    this.heading = 0,
+    this.pieces = const [],
   });
   final String id;
+
+  /// The cells its middle line runs through; laid in [pieces], only the
+  /// first: its start.
   final List<(int, int)> points;
 
-  /// The road's width, the pavement's each side and the kerb's height
-  /// (metres). Real ones: a lane 3-3.5 m (a two-lane town street 6-7 m,
-  /// a one-way lane 3.5-4.5 m), a pavement 2-3 m, a kerb 10-15 cm; the
-  /// defaults are a two-lane street's.
+  /// The road's width at its start (all its lanes and the median), the
+  /// pavement's each side and the kerb's height (metres). Real ones: a
+  /// lane 3-3.5 m (a two-lane town street 6-7 m, a one-way lane
+  /// 3.5-4.5 m, a highway's lanes 3.5 m), a pavement 2-3 m, a kerb
+  /// 10-15 cm; the defaults are a two-lane street's.
   final double width, walk, kerb;
   final StreetStyle style;
   final StreetLine centre;
 
-  /// Edge lines along the road's sides.
+  /// Edge lines along the road's sides (and along a median).
   final bool edges;
 
   /// Zebra crossings where it meets another street.
   final bool crossings;
 
-  static const maxPoints = 12;
-  static const minWidth = 3.0, maxWidth = 14.0;
+  /// Lanes at its start running the way it is laid, and the other way
+  /// (0: one-way).
+  final int forward, backward;
+
+  /// The median's width at its start (metres; 0: none): a raised strip
+  /// between the two ways, kerbed and paved like the pavements.
+  final double median;
+
+  /// Which side traffic keeps to: on the right, [forward] lanes are on
+  /// the right of the way it is laid.
+  final DriveSide drive;
+
+  /// Its speed class (null: from its lanes, [speedClass]).
+  final RoadSpeed? speed;
+
+  /// Laid in [pieces]: the way it sets off from its first point
+  /// (degrees about +Y, 0 along +Z, 90 along +X; steps of 15).
+  final int heading;
+
+  /// Its pieces end to end (empty: laid through its [points]).
+  final List<RoadPiece> pieces;
+
+  static const maxPoints = 12, maxPieces = 24;
+  static const minWidth = 3.0, maxWidth = 36.0;
   static const maxWalk = 5.0, maxKerb = 0.25;
+  static const maxLanes = 4, maxMedian = 8.0;
+
+  /// The lane widths the lane width setting offers (metres): a kei car
+  /// (1.475 m wide) has over half a metre either side of it from 2.5 m.
+  static const minLane = 2.5, maxLane = 3.75;
+
+  /// Whether it is laid in pieces.
+  bool get byPieces => pieces.isNotEmpty;
+
+  /// Each lane's width (metres): the road's width less the median, shared
+  /// by its lanes at the start; the same all along it.
+  double get laneWidth => (width - median) / math.max(1, forward + backward);
+
+  /// Its speed class: its own, else from its lanes (a median and two or
+  /// more lanes a way somewhere along it: a highway; two or more lanes a
+  /// way: a main road; else a town street).
+  RoadSpeed get speedClass {
+    if (speed != null) return speed!;
+    var most = 0.0;
+    var divided = false;
+    for (final l in pieceLanes) {
+      most = math.max(most, math.max(l.forward, l.backward));
+      divided = divided || l.median > 0;
+    }
+    if (divided && most >= 2) return RoadSpeed.highway;
+    if (most >= 2) return RoadSpeed.main;
+    return RoadSpeed.town;
+  }
+
+  /// Its lanes at its start and at the end of each piece.
+  List<RoadLanes> get pieceLanes {
+    final out = <RoadLanes>[
+      (
+        forward: forward.toDouble(),
+        backward: backward.toDouble(),
+        median: median,
+      ),
+    ];
+    for (final p in pieces) {
+      final a = out.last;
+      out.add((
+        forward: p.forward?.toDouble() ?? a.forward,
+        backward: p.backward?.toDouble() ?? a.backward,
+        median: p.median ?? a.median,
+      ));
+    }
+    return out;
+  }
+
+  /// Its lanes on its right and on its left (as laid) for [l].
+  (double, double) sides(RoadLanes l) => drive == DriveSide.right
+      ? (l.forward, l.backward)
+      : (l.backward, l.forward);
+
+  /// Its cross-section for [l]: the two ways meet on its middle line; a
+  /// one-way road's lanes are centred on it (easing over as the second
+  /// way's last lane comes or goes).
+  RoadSection section(RoadLanes l) {
+    final lw = laneWidth;
+    final (r, lt) = sides(l);
+    final c = (r - lt) * lw / 2 * (1 - math.min(lt, r)).clamp(0.0, 1.0);
+    return (
+      divide: -c,
+      left: l.median / 2 + lt * lw + c,
+      right: l.median / 2 + r * lw - c,
+    );
+  }
 
   RoomStreet copyWith({
     String? id,
@@ -94,6 +369,13 @@ class RoomStreet {
     StreetLine? centre,
     bool? edges,
     bool? crossings,
+    int? forward,
+    int? backward,
+    double? median,
+    DriveSide? drive,
+    RoadSpeed? Function()? speed,
+    int? heading,
+    List<RoadPiece>? pieces,
   }) => RoomStreet(
     id: id ?? this.id,
     points: points ?? this.points,
@@ -104,15 +386,84 @@ class RoomStreet {
     centre: centre ?? this.centre,
     edges: edges ?? this.edges,
     crossings: crossings ?? this.crossings,
+    forward: forward ?? this.forward,
+    backward: backward ?? this.backward,
+    median: median ?? this.median,
+    drive: drive ?? this.drive,
+    speed: speed == null ? this.speed : speed(),
+    heading: heading ?? this.heading,
+    pieces: pieces ?? this.pieces,
   );
 
-  /// Its sizes kept within their limits, at most [maxPoints] points.
-  RoomStreet get fitted => copyWith(
-    points: points.length > maxPoints ? points.sublist(0, maxPoints) : null,
-    width: width.clamp(minWidth, maxWidth),
-    walk: walk.clamp(0.0, maxWalk),
-    kerb: kerb.clamp(0.0, maxKerb),
-  );
+  /// A copy with [forward] + [backward] lanes [lane] metres wide and a
+  /// [median] (the road's width worked out from them), fitted.
+  RoomStreet withLanes({
+    int? forward,
+    int? backward,
+    double? lane,
+    double? median,
+  }) {
+    final f = forward ?? this.forward, b = backward ?? this.backward;
+    final m = median ?? this.median;
+    final lw = lane ?? laneWidth;
+    return copyWith(
+      forward: f,
+      backward: b,
+      median: m,
+      width: math.max(1, f + b) * lw + m,
+    ).fitted;
+  }
+
+  /// Its sizes kept within their limits, at most [maxPoints] points and
+  /// [maxPieces] pieces; a curve's radius grown where its road is too
+  /// wide for it ([RoadPiece.minInside]).
+  RoomStreet get fitted {
+    var f = forward.clamp(0, maxLanes), b = backward.clamp(0, maxLanes);
+    if (f + b == 0) f = 1;
+    final w = width.clamp(minWidth, maxWidth);
+    final m = median
+        .clamp(0.0, math.max(0.0, math.min(maxMedian, w - (f + b) * 1.0)))
+        .toDouble();
+    final base = copyWith(
+      points: points.length > maxPoints ? points.sublist(0, maxPoints) : null,
+      width: w,
+      walk: walk.clamp(0.0, maxWalk),
+      kerb: kerb.clamp(0.0, maxKerb),
+      forward: f,
+      backward: b,
+      median: m,
+      heading: ((heading / 15).round() * 15) % 360,
+      pieces: [for (final p in pieces.take(maxPieces)) p.fitted],
+    );
+    if (!base.byPieces) return base;
+    // (Each curve wide enough round for the road on it, and never all a
+    // piece's lanes gone.)
+    final out = <RoadPiece>[];
+    var at = base.pieceLanes.first;
+    for (final p0 in base.pieces) {
+      var p = p0;
+      final nf = p.forward ?? at.forward.round();
+      final nb = p.backward ?? at.backward.round();
+      if (nf + nb == 0) p = p.copyWith(forward: () => 1);
+      final end = (
+        forward: (p.forward ?? at.forward.round()).toDouble(),
+        backward: (p.backward ?? at.backward.round()).toDouble(),
+        median: p.median ?? at.median,
+      );
+      if (p.kind == RoadPieceKind.curve) {
+        var half = 0.0;
+        for (final l in [at, end]) {
+          final sc = base.section(l);
+          half = math.max(half, math.max(sc.left, sc.right));
+        }
+        final least = math.min(RoadPiece.maxRadius, half + RoadPiece.minInside);
+        if (p.radius < least) p = p.copyWith(radius: least);
+      }
+      out.add(p);
+      at = end;
+    }
+    return base.copyWith(pieces: out);
+  }
 
   Map<String, Object?> toJson() => {
     'id': id,
@@ -123,9 +474,18 @@ class RoomStreet {
     'centre': centre.name,
     'edges': edges,
     'crossings': crossings,
+    if (forward != 1) 'forward': forward,
+    if (backward != 1) 'backward': backward,
+    if (median != 0) 'median': median,
+    if (drive != DriveSide.right) 'drive': drive.name,
+    if (speed != null) 'speed': speed!.name,
     'points': [
       for (final (x, z) in points) [x, z],
     ],
+    if (byPieces) ...{
+      'heading': heading,
+      'pieces': [for (final p in pieces) p.toJson()],
+    },
   };
 
   static RoomStreet? fromJson(Object? j) {
@@ -145,6 +505,16 @@ class RoomStreet {
       centre: named(StreetLine.values, j['centre'], StreetLine.dashed),
       edges: j['edges'] == true,
       crossings: j['crossings'] != false,
+      forward: (j['forward'] as num?)?.toInt() ?? 1,
+      backward: (j['backward'] as num?)?.toInt() ?? 1,
+      median: num_('median', 0),
+      drive: named(DriveSide.values, j['drive'], DriveSide.right),
+      speed: RoadSpeed.values.where((v) => v.name == j['speed']).firstOrNull,
+      heading: (j['heading'] as num?)?.toInt() ?? 0,
+      pieces: [
+        if (j['pieces'] is List)
+          for (final p in j['pieces'] as List) ?RoadPiece.fromJson(p),
+      ],
       points: [
         if (j['points'] is List)
           for (final p in j['points'] as List)
@@ -165,11 +535,21 @@ class RoomStreet {
         other.centre != centre ||
         other.edges != edges ||
         other.crossings != crossings ||
-        other.points.length != points.length) {
+        other.forward != forward ||
+        other.backward != backward ||
+        other.median != median ||
+        other.drive != drive ||
+        other.speed != speed ||
+        other.heading != heading ||
+        other.points.length != points.length ||
+        other.pieces.length != pieces.length) {
       return false;
     }
     for (var i = 0; i < points.length; i++) {
       if (other.points[i] != points[i]) return false;
+    }
+    for (var i = 0; i < pieces.length; i++) {
+      if (other.pieces[i] != pieces[i]) return false;
     }
     return true;
   }
@@ -184,7 +564,14 @@ class RoomStreet {
     centre,
     edges,
     crossings,
+    forward,
+    backward,
+    median,
+    drive,
+    speed,
+    heading,
     Object.hashAll(points),
+    Object.hashAll(pieces),
   );
 }
 
@@ -201,7 +588,9 @@ double smoothMin(double a, double b, double k) {
 
 /// Where a point is next to a street's middle line: how far from it,
 /// how far along it ([s], metres from its first point), how far to its
-/// right ([o]), and the stretch it is nearest (its start, its direction).
+/// right ([o]), and the stretch it is nearest ([seg]): a straight's start
+/// ([ax], [az], [s0] metres along) and its direction ([ux], [uz]); round
+/// a curve, its nearest point and the way it runs there.
 typedef StreetSpot = ({
   double dist,
   double s,
@@ -211,100 +600,360 @@ typedef StreetSpot = ({
   double ux,
   double uz,
   double s0,
+  int seg,
 });
+
+/// [v] eased: 0 at 0, 1 at 1, level at both.
+double _ease(double v) {
+  final t = v.clamp(0.0, 1.0);
+  return t * t * (3 - 2 * t);
+}
+
+/// One stretch of a street's middle line: straight from ([ax], [az])
+/// [len] metres along ([ux], [uz]), or an arc round ([cx], [cz]) of
+/// radius [r] from angle [a0] (of its start from the middle,
+/// atan2(z, x)) through [sweep] radians ([turn]: +1 a right turn, -1 a
+/// left one). It starts [s0] metres along the street.
+class _Seg {
+  _Seg.line(this.ax, this.az, this.ux, this.uz, this.len, this.s0)
+    : cx = 0,
+      cz = 0,
+      r = 0,
+      a0 = 0,
+      sweep = 0,
+      turn = 0;
+  _Seg.arc(this.cx, this.cz, this.r, this.a0, this.sweep, this.s0)
+    : turn = sweep.sign.toInt(),
+      len = r * sweep.abs(),
+      ax = cx + r * math.cos(a0),
+      az = cz + r * math.sin(a0),
+      ux = 0,
+      uz = 0;
+
+  final double ax, az, ux, uz, len, s0;
+  final double cx, cz, r, a0, sweep;
+  final int turn;
+
+  bool get arc => turn != 0;
+
+  /// The point [t] metres along it and the way it runs there.
+  (double, double, double, double) at(double t) {
+    if (!arc) return (ax + ux * t, az + uz * t, ux, uz);
+    final a = a0 + sweep * (t / len);
+    final sg = sweep.sign;
+    return (
+      cx + r * math.cos(a),
+      cz + r * math.sin(a),
+      -math.sin(a) * sg,
+      math.cos(a) * sg,
+    );
+  }
+
+  /// Where ([x], [z]) is from it as if it ran on past its ends: metres
+  /// along the street and to its right.
+  (double, double) local(double x, double z) {
+    if (!arc) {
+      return (
+        s0 + (x - ax) * ux + (z - az) * uz,
+        (x - ax) * -uz + (z - az) * ux,
+      );
+    }
+    final dx = x - cx, dz = z - cz;
+    final d = math.sqrt(dx * dx + dz * dz);
+    // (The angle from its middle, so it never wraps across the arc.)
+    final mid = a0 + sweep / 2;
+    var a = math.atan2(dz, dx) - mid;
+    a = (a + math.pi) % (2 * math.pi) - math.pi;
+    return (s0 + r * (a * sweep.sign + sweep.abs() / 2), turn * (r - d));
+  }
+
+  /// Its nearest point to ([x], [z]): (how far, metres along it).
+  (double, double) nearest(double x, double z) {
+    if (!arc) {
+      final t = ((x - ax) * ux + (z - az) * uz).clamp(0.0, len);
+      final px = ax + ux * t, pz = az + uz * t;
+      return (math.sqrt((x - px) * (x - px) + (z - pz) * (z - pz)), t);
+    }
+    final (s, o) = local(x, z);
+    final t = s - s0;
+    if (t >= 0 && t <= len) return (o.abs(), t);
+    double from(double tt) {
+      final (px, pz, _, _) = at(tt);
+      return math.sqrt((x - px) * (x - px) + (z - pz) * (z - pz));
+    }
+
+    final a = from(0), b = from(len);
+    return a <= b ? (a, 0.0) : (b, len);
+  }
+}
 
 /// The streets of a design as one shape: distance queries in metres
 /// (room space).
 class StreetNet {
-  StreetNet._(this.streets, this._pts, this._along);
+  StreetNet._(
+    this.streets,
+    this._segs,
+    this._pts,
+    this._stops,
+    this._spans,
+    this._lanes,
+  );
 
-  /// [d]'s streets (those with two points or more).
+  /// [d]'s streets (those with two points or more, or a start and pieces).
   factory StreetNet.of(RoomDesign d) {
     final streets = [
       for (final s in d.streets)
-        if (s.points.length >= 2) s,
+        if (s.byPieces ? s.points.isNotEmpty : s.points.length >= 2) s,
     ];
+    final segs = <List<_Seg>>[];
     final pts = <List<(double, double)>>[];
-    final along = <List<double>>[];
-    for (final s in streets) {
-      final p = [for (final (x, z) in s.points) d.cellCentre(x, z)];
-      final a = <double>[0];
-      for (var i = 1; i < p.length; i++) {
-        a.add(
-          a.last +
-              math.sqrt(
-                math.pow(p[i].$1 - p[i - 1].$1, 2) +
-                    math.pow(p[i].$2 - p[i - 1].$2, 2),
-              ),
-        );
+    final stops = <Set<int>>[];
+    final spans = <List<(double, double)>>[];
+    for (final st in streets) {
+      final sg = <_Seg>[];
+      final p = <(double, double)>[];
+      final stop = <int>{};
+      final span = <(double, double)>[];
+      if (!st.byPieces) {
+        final c = [for (final (x, z) in st.points) d.cellCentre(x, z)];
+        var s = 0.0;
+        for (var i = 1; i < c.length; i++) {
+          final dx = c[i].$1 - c[i - 1].$1, dz = c[i].$2 - c[i - 1].$2;
+          final len = math.sqrt(dx * dx + dz * dz);
+          final l = math.max(1e-9, len);
+          sg.add(_Seg.line(c[i - 1].$1, c[i - 1].$2, dx / l, dz / l, len, s));
+          s += len;
+        }
+        p.addAll(c);
+        stop.addAll([for (var i = 0; i < c.length; i++) i]);
+      } else {
+        var (x, z) = d.cellCentre(st.points.first.$1, st.points.first.$2);
+        var h = st.heading * math.pi / 180;
+        var s = 0.0;
+        p.add((x, z));
+        stop.add(0);
+        for (final pc in st.pieces) {
+          final fx = math.sin(h), fz = math.cos(h);
+          final len = pc.lengthM;
+          if (pc.turn == 0) {
+            sg.add(_Seg.line(x, z, fx, fz, len, s));
+            x += fx * len;
+            z += fz * len;
+          } else {
+            // (The turning circle's middle: on the right for a right
+            // turn; the right of the way (fx, fz) is (-fz, fx).)
+            final t = pc.turn.toDouble();
+            final cx = x - fz * pc.radius * t, cz = z + fx * pc.radius * t;
+            final a0 = math.atan2(z - cz, x - cx);
+            final sweep = pc.angle * math.pi / 180;
+            final arc = _Seg.arc(cx, cz, pc.radius, a0, sweep, s);
+            sg.add(arc);
+            // (Points along it every 5° or 3 m, whichever comes first.)
+            final n = math.max(
+              1,
+              math.max((sweep.abs() / 0.087).ceil(), (len / 3).ceil()),
+            );
+            for (var k = 1; k < n; k++) {
+              final (px, pz, _, _) = arc.at(len * k / n);
+              p.add((px, pz));
+            }
+            final (ex, ez, _, _) = arc.at(len);
+            x = ex;
+            z = ez;
+            h -= sweep;
+          }
+          span.add((s, s + len));
+          s += len;
+          p.add((x, z));
+          stop.add(p.length - 1);
+        }
       }
+      segs.add(sg);
       pts.add(p);
-      along.add(a);
+      stops.add(stop);
+      spans.add(span);
     }
-    return StreetNet._(streets, pts, along);
+    return StreetNet._(streets, segs, pts, stops, spans, [
+      for (final s in streets) s.pieceLanes,
+    ]);
   }
 
   final List<RoomStreet> streets;
+  final List<List<_Seg>> _segs;
   final List<List<(double, double)>> _pts;
-  final List<List<double>> _along;
+  final List<Set<int>> _stops;
+  final List<List<(double, double)>> _spans;
+  final List<List<RoadLanes>> _lanes;
 
   bool get isEmpty => streets.isEmpty;
 
-  /// Street [i]'s middle line's points (metres).
+  /// Street [i]'s middle line's points (metres): through its points, or
+  /// along its pieces (their joints, and every few metres round a
+  /// curve).
   List<(double, double)> line(int i) => _pts[i];
 
+  /// Which of [line]'s points are its points or its pieces' joints (where
+  /// its grade may change: grade.dart).
+  Set<int> stops(int i) => _stops[i];
+
+  /// Street [i]'s pieces' start and end along it (laid in pieces).
+  List<(double, double)> pieceSpans(int i) => _spans[i];
+
   /// Street [i]'s length (metres).
-  double length(int i) => _along[i].last;
+  double length(int i) {
+    final sg = _segs[i];
+    return sg.isEmpty ? 0 : sg.last.s0 + sg.last.len;
+  }
 
   /// The point [s] metres along street [i]'s middle line.
   (double, double) at(int i, double s) {
-    final p = _pts[i], a = _along[i];
-    for (var k = 1; k < p.length; k++) {
-      if (s <= a[k] || k == p.length - 1) {
-        final len = math.max(1e-9, a[k] - a[k - 1]);
-        final t = ((s - a[k - 1]) / len).clamp(0.0, 1.0);
+    final (x, z, _, _) = frameAt(i, s);
+    return (x, z);
+  }
+
+  /// The point [s] metres along street [i]'s middle line and the way it
+  /// runs there (a level unit).
+  (double, double, double, double) frameAt(int i, double s) {
+    final sg = _segs[i];
+    if (sg.isEmpty) {
+      final (x, z) = _pts[i].first;
+      return (x, z, 0, 1);
+    }
+    for (final g in sg) {
+      if (s <= g.s0 + g.len || identical(g, sg.last)) {
+        return g.at((s - g.s0).clamp(0.0, g.len));
+      }
+    }
+    return sg.last.at(sg.last.len);
+  }
+
+  /// Street [i]'s lanes [s] metres along it.
+  RoadLanes lanesAt(int i, double s) {
+    final l = _lanes[i];
+    final spans = _spans[i];
+    if (spans.isEmpty || s <= 0) return l.first;
+    for (var k = 0; k < spans.length; k++) {
+      final (a, b) = spans[k];
+      if (s <= b || k == spans.length - 1) {
+        final p = l[k], q = l[k + 1];
+        final t = _ease((s - a) / math.max(1e-9, b - a));
         return (
-          p[k - 1].$1 + (p[k].$1 - p[k - 1].$1) * t,
-          p[k - 1].$2 + (p[k].$2 - p[k - 1].$2) * t,
+          forward: p.forward + (q.forward - p.forward) * t,
+          backward: p.backward + (q.backward - p.backward) * t,
+          median: p.median + (q.median - p.median) * t,
         );
       }
     }
-    return p.last;
+    return l.last;
+  }
+
+  /// Street [i]'s cross-section [s] metres along it.
+  RoadSection sectionAt(int i, double s) => streets[i].section(lanesAt(i, s));
+
+  /// The most street [i]'s road reaches either side of its middle line.
+  double maxHalf(int i) {
+    var h = 0.0;
+    for (final l in _lanes[i]) {
+      final sc = streets[i].section(l);
+      h = math.max(h, math.max(sc.left, sc.right));
+    }
+    return h;
   }
 
   /// Where ([x], [z]) is next to street [i]'s middle line.
   StreetSpot spot(int i, double x, double z) {
-    final p = _pts[i], a = _along[i];
+    final sg = _segs[i];
     StreetSpot? best;
-    for (var k = 1; k < p.length; k++) {
-      final (ax, az) = p[k - 1];
-      final (bx, bz) = p[k];
-      final dx = bx - ax, dz = bz - az;
-      final len = math.max(1e-9, math.sqrt(dx * dx + dz * dz));
-      final ux = dx / len, uz = dz / len;
-      final t = ((x - ax) * ux + (z - az) * uz).clamp(0.0, len);
-      final px = ax + ux * t, pz = az + uz * t;
-      final dist = math.sqrt((x - px) * (x - px) + (z - pz) * (z - pz));
-      if (best == null || dist < best.dist) {
+    for (var k = 0; k < sg.length; k++) {
+      final g = sg[k];
+      final (dist, t) = g.nearest(x, z);
+      if (best != null && dist >= best.dist) continue;
+      if (!g.arc) {
         best = (
           dist: dist,
-          s: a[k - 1] + t,
-          o: (x - ax) * -uz + (z - az) * ux,
-          ax: ax,
-          az: az,
+          s: g.s0 + t,
+          o: (x - g.ax) * -g.uz + (z - g.az) * g.ux,
+          ax: g.ax,
+          az: g.az,
+          ux: g.ux,
+          uz: g.uz,
+          s0: g.s0,
+          seg: k,
+        );
+      } else {
+        final (px, pz, ux, uz) = g.at(t);
+        best = (
+          dist: dist,
+          s: g.s0 + t,
+          o: t > 0 && t < g.len
+              ? g.local(x, z).$2
+              : (x - px) * -uz + (z - pz) * ux,
+          ax: px,
+          az: pz,
           ux: ux,
           uz: uz,
-          s0: a[k - 1],
+          s0: g.s0 + t,
+          seg: k,
         );
       }
     }
-    return best!;
+    if (best == null) {
+      final (px, pz) = _pts[i].first;
+      final d = math.sqrt((x - px) * (x - px) + (z - pz) * (z - pz));
+      return (
+        dist: d,
+        s: 0,
+        o: 0,
+        ax: px,
+        az: pz,
+        ux: 0,
+        uz: 1,
+        s0: 0,
+        seg: -1,
+      );
+    }
+    return best;
+  }
+
+  /// Where ([x], [z]) is from street [i]'s stretch [seg] as if it ran on
+  /// past its ends: (metres along the street, metres to its right).
+  (double, double) local(int i, int seg, double x, double z) {
+    if (seg < 0) return (0, 0);
+    return _segs[i][seg].local(x, z);
+  }
+
+  /// Whether street [i] is a plain two-way band: its road [width] wide,
+  /// centred on its line, the same all along (as streets always were).
+  bool _plain(int i) {
+    final st = streets[i];
+    return !st.byPieces && st.median == 0 && st.forward == st.backward;
+  }
+
+  /// How far the point at [sp] is outside street [i]'s road's edge on
+  /// its side, its median left in (less than 0: between its edges).
+  double _edgeOf(int i, StreetSpot sp) {
+    final st = streets[i];
+    if (_plain(i)) return sp.dist - st.width / 2;
+    final sc = sectionAt(i, sp.s);
+    return sp.dist - (sp.o >= 0 ? sc.right : sc.left);
   }
 
   /// How far ([x], [z]) is outside street [i]'s road (less than 0:
-  /// inside it).
-  double roadOf(int i, double x, double z) =>
-      spot(i, x, z).dist - streets[i].width / 2;
+  /// inside it; its median is outside it).
+  double roadOf(int i, double x, double z) {
+    final sp = spot(i, x, z);
+    final v = _edgeOf(i, sp);
+    if (_plain(i)) return v;
+    final l = lanesAt(i, sp.s);
+    if (l.median <= 1e-3) return v;
+    final divide = streets[i].section(l).divide;
+    return math.max(v, l.median / 2 - (sp.o - divide).abs());
+  }
+
+  /// How far ([x], [z]) is outside street [i]'s road with its pavements
+  /// (less than 0: on its road, its median or a pavement).
+  double outerOf(int i, double x, double z) =>
+      _edgeOf(i, spot(i, x, z)) - streets[i].walk;
 
   /// How far ([x], [z]) is outside the roads (less than 0: on one), the
   /// joins rounded off.
@@ -318,11 +967,11 @@ class StreetNet {
   }
 
   /// How far ([x], [z]) is outside the streets with their pavements
-  /// (less than 0: on a road or a pavement).
+  /// (less than 0: on a road, a median or a pavement).
   double outer(double x, double z) {
     var f = double.infinity;
     for (var i = 0; i < streets.length; i++) {
-      final v = roadOf(i, x, z) - streets[i].walk;
+      final v = outerOf(i, x, z);
       f = f.isInfinite ? v : smoothMin(f, v, streetCornerRadius * 0.5);
     }
     return f;
@@ -364,7 +1013,7 @@ class StreetNet {
     bool inside(double s) {
       final (x, z) = at(i, s);
       for (var j = 0; j < streets.length; j++) {
-        if (j != i && roadOf(j, x, z) - streets[j].walk < 0) return true;
+        if (j != i && outerOf(j, x, z) < 0) return true;
       }
       return false;
     }
@@ -391,7 +1040,7 @@ final _nets = Expando<StreetNet>();
 StreetNet streetNetOf(RoomDesign d) => _nets[d] ??= StreetNet.of(d);
 
 /// How far a pavement lifts what stands at ([x], [z]) over the land
-/// (metres): its kerb's height on a pavement, else 0.
+/// (metres): its kerb's height on a pavement (or a median), else 0.
 double streetRaise(RoomDesign d, double x, double z) {
   if (d.streets.isEmpty) return 0;
   final n = streetNetOf(d);

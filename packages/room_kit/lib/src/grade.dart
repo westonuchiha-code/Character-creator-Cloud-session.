@@ -30,8 +30,19 @@ import 'finishes.dart' show groundBends;
 
 /// One straight-graded line of man-made ground: a street or a path.
 class GradeLine {
-  GradeLine._(this.pts, this.half, this.outer, this.isStreet, this.source)
-    : along = _lengths(pts);
+  GradeLine._(
+    this.pts,
+    this.half,
+    this.outer,
+    this.isStreet,
+    this.source, [
+    this.stops,
+  ]) : along = _lengths(pts);
+
+  /// Which of its points are stations (null: every one, with a landing
+  /// round each turn; a road laid in pieces: its pieces' joints, no
+  /// landings, its curves smooth).
+  final Set<int>? stops;
 
   /// What it was made from: its street or its path.
   final Object source;
@@ -169,15 +180,17 @@ class GradeNet {
     if (!d.outdoor) return GradeNet._(const [], null);
     final lines = <GradeLine>[];
     final net = d.streets.isEmpty ? null : streetNetOf(d);
-    for (final s in d.streets) {
-      if (s.points.length < 2) continue;
+    for (var i = 0; i < (net?.streets.length ?? 0); i++) {
+      final s = net!.streets[i];
+      final half = s.byPieces ? net.maxHalf(i) : s.width / 2;
       lines.add(
         GradeLine._(
-          [for (final (x, z) in s.points) d.cellCentre(x, z)],
-          s.width / 2,
-          s.width / 2 + s.walk,
+          net.line(i),
+          half,
+          half + s.walk,
           true,
           s,
+          s.byPieces ? net.stops(i) : null,
         ),
       );
     }
@@ -215,8 +228,9 @@ class GradeNet {
       final found = <(double, double, double, int)>[];
       // Its own points: a landing round each turn.
       for (var k = 0; k < l.pts.length; k++) {
+        if (l.stops != null && !l.stops!.contains(k)) continue;
         final (x, z) = l.pts[k];
-        final turn = k > 0 && k < l.pts.length - 1;
+        final turn = l.stops == null && k > 0 && k < l.pts.length - 1;
         found.add((
           l.along[k],
           _heightFor(d, i, x, z),

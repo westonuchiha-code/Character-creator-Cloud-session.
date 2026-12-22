@@ -1136,10 +1136,48 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.
   - **Centre line**: none, dashed, solid or double. **Edge lines** on or
     off. **Zebra crossings at junctions** on or off. Lines stop at
     junctions, corners and the street's ends.
-  - **Road width** (3 m to 14 m; real lanes are 3-3.5 m each, so a
-    two-lane street is 6-7 m), **Pavement width** (none to 5 m; real
-    ones are 2-3 m) and **Kerb height** (flush to 25 cm). Things put on a
-    pavement stand on it, at the kerb's height.
+  - **Road width** (3 m to 36 m: all its lanes and the median; real
+    lanes are 3-3.5 m each, so a two-lane street is 6-7 m), **Pavement
+    width** (none to 5 m; real ones are 2-3 m) and **Kerb height** (flush
+    to 25 cm). Things put on a pavement (or a median) stand on it, at the
+    kerb's height.
+  - **Lanes** (the open-world road system): **Road type** sets them in
+    one go (Two-lane street, One-way street, Four-lane road, Six-lane
+    road, Divided highway with 4, 6 or 8 lanes). Or set **Lanes the way
+    it runs** and **Lanes the other way** (0 to 4 each; none the other
+    way is a one-way road, its lanes centred on its line), **Lane width**
+    (2.5 m to 3.75 m; the kei cars, 1.475 m wide, look right in 3-3.5 m
+    lanes), and a **Median** (none to 8 m: a raised, kerbed strip between
+    the two ways, paved like the pavements). The road's width follows.
+    Lane lines are painted between lanes going the same way (dashed,
+    longer gaps on a highway); with **Edge lines** on, a median gets a
+    line along each side in the centre line's colour.
+  - **Traffic keeps to the** right or left, and **Speed class**
+    (Residential 30, Town 50, Main road 70, Highway 100 km/h; by default
+    from its lanes: a median with two or more lanes a way is a highway,
+    two or more lanes a way a main road, else a town street). Both are
+    for a game's traffic (see EXPORTS.md "Roads and traffic").
+  - **Laid**: **Through points** (as below) or **In pieces (straights
+    and curves)**: a start (**Start across**, **Start back to front**,
+    **Start heading** in 15° steps) and pieces laid end to end, each
+    starting exactly where the last one ends, so they always snap
+    together. Each piece is a **Straight** (**Length** 2-100 m) or a
+    **Curve** (**Turn**, left − or right +, up to 180°, and **Radius** to
+    the road's middle; a curve too tight for a wide road is widened so
+    its inside edge stays 3 m from the curve's middle). A piece can
+    change the road by its end: **Lanes the way it runs, by its end**,
+    **Lanes the other way, by its end** and **Median by its end** ("as
+    before" leaves them): the road widens or narrows smoothly along the
+    piece, a new lane opening from the edge or an outer lane merging away
+    (lane lines start and stop where a lane is full width). **Add a
+    straight**, **Add a curve right**, **Add a curve left**, **Remove
+    this piece**. Switching to pieces turns the first stretch into one
+    straight; switching back keeps the start and the end. A note shows
+    when a road runs past the area's edge (its road is cut off there).
+    End a road on the area's edge to join it to the next area's road.
+    The sample **Road network** has a divided highway that gains a lane
+    each way, curves and drops it again, a four-lane road that curves
+    and narrows into a T with a town street.
 - **Race tracks** (outdoors, up to 4; the Track kit): **Add a track** lays
   a small oval in the middle of the area. A track is pieces laid end to
   end from its start line; each piece starts where the last one ends.

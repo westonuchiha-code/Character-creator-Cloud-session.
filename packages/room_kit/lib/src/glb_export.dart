@@ -606,6 +606,10 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
             if (l.track.pieces.isNotEmpty)
               trackGameData(l, skidSet: roomGroundSkidSet(d, l.track.surface)),
         ],
+      // (Roads: lanes, directions, speed classes and ends, for traffic
+      // and for joining roads on, road_data.dart.)
+      if (d.outdoor && streetNetOf(d).streets.isNotEmpty)
+        'roads': streetGameData(d),
       // (What gives way when run into: each such object's node, how
       // it goes and how hard a hit it takes, catalogue.dart's BreakTag.)
       if (breakables(d).isNotEmpty) 'breakables': breakables(d),

@@ -29,6 +29,7 @@ export 'water.dart';
 export 'room_sky.dart';
 export 'buildings.dart';
 export 'landforms.dart';
+export 'road_data.dart';
 export 'streets.dart';
 export 'tracks.dart';
 export 'terrain.dart';
