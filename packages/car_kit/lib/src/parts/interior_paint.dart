@@ -71,44 +71,149 @@ int _sett(int i) {
   return 0;
 }
 
-/// Long fluffy fur in [base] (the owner's shag-fur van photos): soft
-/// locks lying over each other on a staggered grid, each lit on its
-/// crown and shading softly to its tip, fine strands down it, never a
-/// hard edge; the darkest only in the partings between locks.
-int _fur(int base, int tx, int ty, int x, int y) {
-  final px = tx & 31, py = ty & 31;
-  // Locks 8 across and 8 down, every other row set over by 4: four by
-  // four of them in the tile, so it repeats. A lock lower down lies
-  // over the one above it.
-  double? fx, fy, fd, top;
-  for (var r = -2; r <= 1; r++) {
-    final row = py ~/ 8 + r;
-    final shift = row.isOdd ? 4 : 0;
-    for (var c = -1; c <= 1; c++) {
-      final col = ((px - shift) / 8).floor() + c;
-      final hr = row & 3, hc = col & 3;
-      // Each lock sits a little off its place and leans its own way.
-      final cx = col * 8 + shift + 4 + (_hash(hc, hr + 11) - 0.5) * 3;
-      final cy = row * 8 + 4 + (_hash(hc + 7, hr) - 0.5) * 2;
-      final lean = (_hash(hc + 3, hr + 5) - 0.5) * 0.8;
-      final dy = (py - cy) / 7, dx = (px - cx - lean * (py - cy)) / 4.6;
-      final d = dx * dx + dy * dy;
-      // The tip wisps: strands of their own length below the middle.
-      final reach = dy > 0 ? 0.8 + _hash(px, hr * 4 + hc) * 0.5 : 1.0;
-      if (d < reach && (top == null || cy > top)) {
-        (fx, fy, fd, top) = (dx, dy, d, cy);
+/// The fur's light and dark over its tile, -1..1 (32 x 32, repeating).
+/// Tufts lie over each other like thatch, each a fan of strands of
+/// their own lengths: deep in the pile at its root, standing proud and
+/// catching the light at its ragged tip, which lies over the roots of
+/// the tufts below. Fine strands are combed down every tuft.
+final Float32List _furLight = () {
+  const n = 32, cols = 6, rows = 9, reach = 3;
+  // The tufts: where each is rooted, which way it lies (off straight
+  // down: a slow swirl over the tile and its own lean), how long and
+  // wide it is, how it curls and how proud it stands.
+  final tufts = <List<double>>[
+    for (var r = 0; r < rows; r++)
+      for (var c = 0; c < cols; c++)
+        () {
+          final rx =
+              (c + 0.5 + (_hash(c, r + 11) - 0.5) * 0.9 + (r.isOdd ? 0.5 : 0)) *
+              n /
+              cols;
+          final ry = (r + 0.5 + (_hash(c + 7, r) - 0.5) * 0.9) * n / rows;
+          const tau = 2 * math.pi;
+          final swirl =
+              0.5 *
+              (math.sin(tau * rx / n + 1.3 * math.sin(tau * ry / n)) +
+                  0.6 * math.sin(tau * (ry / n * 2 + rx / n) + 2.1));
+          return [
+            rx,
+            ry,
+            swirl + (_hash(c + 3, r + 5) - 0.5) * 1.1,
+            6 + _hash(c + 13, r + 2) * 3.5,
+            3.3 + (_hash(c + 5, r + 17) - 0.5) * 1.6,
+            (_hash(c + 9, r + 21) - 0.5) * 0.6,
+            _hash(c + 19, r + 23),
+          ];
+        }(),
+  ];
+  // The tuft on top at each texel: how high it stands there, how far
+  // along it (0 its root, 1 its strand's tip) and which way it runs.
+  final height = Float32List(n * n)..fillRange(0, n * n, -0.3);
+  final along = Float32List(n * n)..fillRange(0, n * n, -1);
+  final lie = Float32List(n * n);
+  for (var y = 0; y < n; y++) {
+    for (var x = 0; x < n; x++) {
+      final i = y * n + x;
+      for (final (t, [rx, ry, th, len, wide, curl, proud]) in tufts.indexed) {
+        final dx = (x + 0.5 - rx + n / 2) % n - n / 2;
+        final dy = (y + 0.5 - ry + n / 2) % n - n / 2;
+        final ux = math.sin(th), uy = math.cos(th);
+        final s = (dx * ux + dy * uy) / len;
+        if (s < -0.15 || s > 1) continue;
+        final sc = math.max(s, 0.0);
+        final w = dx * uy - dy * ux - curl * len * sc * sc;
+        // Each strand across the tuft has its own length: a ragged tip.
+        final j = (w + 8).floor();
+        final end = 0.62 + 0.38 * _hash(t * 5 + j, t + j * 3);
+        if (sc > end) continue;
+        final q = sc / end;
+        final half =
+            wide *
+                math.sqrt(1 - math.pow(q, 2.2)) *
+                (s >= 0 ? 1 : 1 + s / 0.15) +
+            0.2;
+        if (w.abs() > half) continue;
+        final z =
+            proud * 0.25 + q + 0.25 * math.sqrt(1 - (w / half) * (w / half));
+        if (z > height[i]) {
+          height[i] = z;
+          along[i] = q;
+          lie[i] = th + 2 * curl * sc;
+        }
       }
     }
   }
+  // Strands: the texels' own numbers, run together up and down the lie
+  // of the fur.
+  final strands = Float32List(n * n);
+  var mean = 0.0;
+  for (var y = 0; y < n; y++) {
+    for (var x = 0; x < n; x++) {
+      var sum = 0.0, weight = 0.0;
+      for (final way in const [-1, 1]) {
+        var px = x + 0.5, py = y + 0.5;
+        for (var k = 0; k <= reach; k++) {
+          if (way == -1 || k > 0) {
+            final w = 1 - k / (reach + 1);
+            sum += _hash(px.floor(), py.floor()) * w;
+            weight += w;
+          }
+          final a = lie[(py.floor() & 31) * n + (px.floor() & 31)];
+          px += way * math.sin(a);
+          py += way * math.cos(a);
+        }
+      }
+      mean += strands[y * n + x] = sum / weight;
+    }
+  }
+  mean /= n * n;
+  var spread = 0.0;
+  for (final v in strands) {
+    spread += (v - mean) * (v - mean);
+  }
+  spread = math.sqrt(spread / (n * n));
+  const bell = [1, 4, 6, 4, 1];
+  final light = Float32List(n * n);
+  for (var y = 0; y < n; y++) {
+    for (var x = 0; x < n; x++) {
+      final i = y * n + x;
+      // Soft shade in the hollows: lower than what is round it.
+      var round = 0.0;
+      for (var b = -2; b <= 2; b++) {
+        for (var a = -2; a <= 2; a++) {
+          round +=
+              bell[a + 2] *
+              bell[b + 2] *
+              height[((y + b) & 31) * n + ((x + a) & 31)];
+        }
+      }
+      final hollow = (height[i] - round / 256).clamp(-1.6, 1.2);
+      // Dark at the root, bright at the tip.
+      final q = along[i];
+      final rise = q < 0 ? -0.5 : q * q * (3 - 2 * q) - 0.5;
+      final strand = ((strands[i] - mean) / spread / 2.2).clamp(-1, 1);
+      light[i] = (0.18 * hollow + rise + 0.25 * strand).clamp(-1, 1).toDouble();
+    }
+  }
+  return light;
+}();
+
+/// Long fluffy fur in [base] (the owner's shag-fur van photos): ragged
+/// tufts lying thick over each other, bright at their tips and soft and
+/// deep at their roots, fine strands down them.
+int _fur(int base, int tx, int ty, int x, int y) {
   final v = grain('foam_teal').tint(base, x, y, 0.05);
-  if (fd == null) return shade(v, 0.74);
-  // Lit on the crown (up and to the left), soft towards the tip and the
-  // edges.
-  final t = 0.25 - fy! * 0.55 - fx! * 0.14 - fd * 0.5;
-  var c = t > 0 ? mix(v, _white, t * 0.5) : shade(v, 1 + t * 0.45);
-  // Fine strands down the lock.
-  if ((px + py ~/ 3) % 3 == 0) c = shade(c, 0.94);
-  return c;
+  final t = _furLight[(ty & 31) * 32 + (tx & 31)];
+  // (Dark fur shows its tufts by their shine, pale fur by its shade,
+  // and the palest keeps its shade light: clean, not grey.)
+  final lum =
+      (((base >> 16) & 255) * 0.3 +
+          ((base >> 8) & 255) * 0.59 +
+          (base & 255) * 0.11) /
+      255;
+  if (t > 0) return mix(v, _white, t * (lum < 0.3 ? 0.55 : 0.8));
+  final deep = 0.5 - 0.2 * ((lum - 0.7) / 0.2).clamp(0, 1);
+  return shade(v, 1 + t * deep);
 }
 
 /// A seat panel's texel in the cover [c]: ([tx], [ty]) in the tile
