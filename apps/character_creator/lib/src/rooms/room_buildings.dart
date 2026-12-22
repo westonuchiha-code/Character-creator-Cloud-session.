@@ -166,6 +166,25 @@ List<PageRow> buildingRows(RoomCtx ctx) {
         format: (v) => v.round() == 1 ? 'off' : '${v.round()}',
         onChanged: (v) => setB(b.copyWith(units: v.round())),
       ),
+    NumberRow(
+      'Pavement round its lot',
+      id: 'buildingPaving',
+      value: b.paving,
+      min: 0,
+      max: AreaBuilding.maxPaving,
+      steps: (AreaBuilding.maxPaving * 2).round(),
+      format: (v) => v == 0 ? 'none' : _m(v),
+      onChanged: (v) => setB(b.copyWith(paving: v)),
+    ),
+    if (b.paving > 0)
+      SwitchRow(
+        'Only across its front',
+        id: 'buildingPavingFront',
+        value: b.pavingFront,
+        onChanged: (v) => setB(b.copyWith(pavingFront: v)),
+      ),
+    if (b.paving > 0 && d.streets.isEmpty)
+      NoteRow('Its pavement is laid with the streets: add a street.'),
     SwitchRow(
       'Windows lit (night)',
       id: 'buildingLit',

@@ -83,6 +83,19 @@ String _hex8(int c) => '#${c.toRadixString(16).padLeft(8, '0').toUpperCase()}';
 /// the rooms' own light; a darker one (dusk, night) dims both and turns
 /// them cooler, the sun most, so lit windows and lamps glow against it.
 /// Indoors: the rooms' own light.
+/// How much night it is outdoors under [d]'s sky (0 day, to 1 under a
+/// night sky; 0 indoors), as [outdoorLight] dims the sun by it: how
+/// strongly the export bakes its lights' pools in (glb_export.dart).
+double outdoorNight(RoomDesign d) {
+  if (!d.outdoor) return 0;
+  int luma(int c) =>
+      ((c >> 16 & 255) * 3 + (c >> 8 & 255) * 6 + (c & 255)) ~/ 10;
+  final h = d.skyFade?.horizon ?? d.sky;
+  final lit = (luma(d.sky) * 0.7 + luma(h) * 0.3) / luma(RoomDesign.defaultSky);
+  final day = ((lit - 0.3) / 0.45).clamp(0.0, 1.0);
+  return day >= 0.98 ? 0 : 1 - day;
+}
+
 (int, int) outdoorLight(RoomDesign d) {
   if (!d.outdoor) return (roomAmbient, roomSunColour);
   int luma(int c) =>

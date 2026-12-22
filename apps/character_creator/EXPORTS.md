@@ -2374,6 +2374,7 @@ Each one:
 | `drive` | `right` (default, not written) or `left`: the side traffic keeps to; on the right the `forward` lanes are right of the way it is laid |
 | `speed` | `residential`, `town`, `main`, `highway` (missing: from its lanes, see Roads and traffic) |
 | `heading`, `pieces` | (only when laid in pieces) the way it sets off from its start (degrees about +Y, 0 = +Z, 90 = +X, steps of 15) and its pieces end to end: `{kind: straight, length}` (2-100 m) or `{kind: curve, radius, angle}` (radius 6-250 m to its middle line, grown to keep its inside edge 3 m from the curve's middle; angle up to ±180°, + turns right), each with optional `forward`, `backward`, `median`: the lanes and median by its end (missing: as before), changing smoothly (eased) along it; optional `rise` (metres it climbs, below 0 falls; at most its length × tan 12° / 1.5, the Track kit's limit; missing: 0) and `bridge` (`true`: a deck on piers, see Roads and traffic) |
+| `rails` | guardrails along its sides: `both`, `left`, `right` (of the way it is laid; missing: none). A steel W-beam on posts out past its pavement (or its edge), built as `street_rails_<street>` (extras `street: rails`, `of`); up its ramps and across its bridges (where the bridge is widened to hold it); broken where another street meets it, inside a slip road's taper and at the area's edge |
 | `slip` | (only when laid in pieces) a slip road of another street: `{street, at, side, kind}`: that street's `id`, metres along it, `right` or `left` of the way it is laid, `off` (an off-ramp: starts there beside its outermost lane, laid the way that side's traffic goes, all its lanes `forward`) or `on` (an on-ramp: laid back from where it joins, all its lanes `backward`, driving towards that street); its start and heading come from that street (its own `points` and `heading` are kept but not used) |
 | `walk` | each pavement's width in metres (0-5; default 2.5) |
 | `kerb` | the kerb's height in metres (0-0.25; default 0.12): the pavement's top over the land |
@@ -2433,6 +2434,9 @@ or in pieces):
 | `lanes` | each lane (each run of it, if it comes and goes): `id` (`<street>_f<n>` forward, `<street>_b<n>` backward, `_2`... for a later run), `street`, `direction` (`forward`: the way the street is laid; `backward`), `index` (0 next to the middle or the median: the fast lane; higher outwards), `from`, `to` (`s`), `speedKmh`, `width` (its full width), `begins` / `ends` (`roadEnd`, or `taper`: it opens from the road's edge, `opensFrom` the lane inside it, or narrows away, `mergesInto` the lane inside it), `s`, `points` and `widths` (every 2 m **in the order its traffic drives**: a backward lane's run from high `s` to low), `full` (`[from, to]` in `s`: where it is its full width; traffic drives in it and cars are put in it only there, a taper is narrower than a car). Its points are at their real heights: on a ramp on the embankment or in the cutting, on a bridge on its deck, so traffic over and under a bridge never meets. A slip road's lane `begins` `slip` with `divergesFrom` (the lane of the street it leaves, its outermost on that side) and `divergesAt` (`s` on that street), or `ends` `slip` with `mergesInto` and `mergesAt`; `taper` (metres, 12, or 60% of a short slip road): over its first (or last) metres it widens from nothing at that lane's edge, quickly at first (width × (1 − (1 − t)²), t its share of the taper), its `full` span starting where the taper ends. That street's lane lists it in `exits` (`{lane, s}`: where traffic may leave for it) or `entries` (where traffic joins from it) |
 | `ends` | its two ends: `end` (`start` or `end`), `s`, `position` (the middle line's end), `outward` (a level unit, out of the road) and its `yaw`, `lanes` (`{forward, backward, median, laneWidth, drive}`: the profile another road must have to join on), `left`, `right` (metres from `position` to the road's edges, looking out), `across` (the lanes there, left to right looking out: `{lane, offset, leaving}`, `offset` metres right of `position`, `leaving` true for traffic driving out of this end), `joins` (`{street, s}` when the end lies on another street's road: traffic turns into that street there; a slip road's start also has `slip`: `off` or `on`; else null) and `open` (no street there: where a road in another area can join on; end a road on the area's edge to join areas) |
 | `slip` | (a slip road) `{street, at, side, kind}` as in the design |
+| `loop` | `true` on a ring (a roundabout): it ends where it starts, so it has no `ends`; its lanes have `loop: true` (their last point is their first) |
+| `joined` | the streets ending on its road, in order along it: `{street, end, s}` (that street's `end`, `start` or `end`, joins this one `s` metres along it). On a roundabout: where each road comes in, so traffic knows where to leave the ring. A street ending on a roundabout stops at the ring's outer edge (its lanes still run to the ring's middle line) |
+| `rails` | its guardrails, each run along one side: `side` (`left`, `right` of the way it is laid), `from`, `to` (`s`), `height` (0.78 m, the rail's top over its foot), `postGap` (2 m), `s` and `points` (about every metre: `[x, y, z]` the rail's foot at the road's height, 0.45 m out past the pavement or the road's edge), `ground` (each point's lowest reach for a post: the ground, or the deck's own height on a bridge). A barrier a car hits |
 | `bridges` | its bridges (bridge pieces in a row): `id` (`<street>_<n>`), `from`, `to`, `length` (`s`, metres), `deck` (`{lowest, highest}`: its road's height; `depth` 0.6 m under it, `parapet` 0.9 m high along each side), `piers` (`{position: [x, y, z] at its foot, height, size: 0.8}`, square, under its middle on a deck under 10 m wide, else two; none on a road or pavement), `over` (each street under it: `{street, s, clearance}`, the least room in metres between that road and the deck's underside), `longestSpan` (metres between its ends and piers), `marks` |
 | `crossings` | the zebra crossings as `[from, to]` in `s` |
 | `marks` | what does not work well, for a game's AI to read: `{kind, from, to, note}`: `pastAreaEdge` (its road runs past the area's edge and is cut off there); `heightGap` (with `gap`: an end meets the road it joins this many metres above it, below 0 below: traffic cannot drive across); `lowClearance` (with `street`, `clearance`: under 4 m over a road under its bridge: tall bodies and roof loads may not pass); `longSpan` (with `span`: over 30 m without a pier) |
@@ -2450,8 +2454,11 @@ cutting); a run of climbing pieces is one smooth climb, level where the
 climb ends. A `bridge` piece's road is a deck on its own, built as
 `street_bridge_<street>_<n>_<material>` nodes (extras `street: bridge`,
 `bridge: <street>_<n>`): its road (lane lines painted), walkways and
-median a kerb higher, low concrete parapets (`phConcrete`), the deck's
-faces and underside, square piers down to the land. Nothing of it is in
+median a kerb higher, and its concrete (`..._concrete`, the concrete
+photo tile `tex:np_concrete`, each face shaded: light parapet tops and
+coping, the faces, a darker edge beam and underside, piers with a wider
+cap): low parapets, the deck's faces and underside, square piers down to
+the land. Nothing of it is in
 the street shape on the land: a road under it is built whole, the land
 under it is left as it is (easing up to its ends), and roads crossing
 under it do not meet it (no landing, no zebra, no join).
@@ -2465,6 +2472,18 @@ in a 2.6 m cutting, a two-lane road crossing over it on embankments and a
 30 m bridge (4.5 m clear under it), four one-lane slip roads (off-ramps
 climbing to the crossing road before the bridge, on-ramps coming down
 after it); checked by `packages/room_kit/test/road_bridges_test.dart`.
+The sample "Town streets" (`townStreetsSample`): a one-lane roundabout
+(`RoomStreet.roundabout`: two half-circle pieces, one-way, the island on
+the drivers' left for right-hand traffic, on their right for left-hand)
+with four roads joining it: two town streets with pavements and lamps,
+one lined with shops on paved lots; a country road with guardrails both
+sides and utility poles; a plain road with a guardrail on its right and
+roadworks (a barricade, cones). Lamps and poles set along a street in one
+go (`lineStreet` in `road_furniture.dart`) are ordinary objects (`obj_*`
+nodes with their light data); checked by
+`packages/room_kit/test/road_town_test.dart` (roundabouts, joins,
+guardrails, paved lots, furniture, the bridges' concrete, all read back
+from the .glb).
 
 ### Race tracks (version 5)
 
@@ -2532,6 +2551,7 @@ levels and ramps) with their fronts to the pavement. Each one:
 | `sign`, `stairs`, `clutter`, `arches`, `deck`, `beams` | a blank sign board (a picture slot); side stairs up to outside walkways; rooftop clutter (a water tank, AC units; a turret and antenna on round forms); arched doors and french windows; a timber deck along its front with steps; beam ends under the roof line |
 | `awning`, `acUnits`, `fireEscape`, `screen`, `timbered`, `roofStairs`, `crown`, `corners` | a striped awning over the ground floor; AC units under some upper windows; a fire escape down its right side (3 floors or more); a big blank screen over its upper front (a picture slot, glowing at night); timber framing; outside stairs up its right side to a flat roof; a band round its parapet, lit at night; a compound's round corner towers |
 | `lit` | its windows lit (night): most of them, about one in four left dark, the same ones each time |
+| `paving`, `pavingFront` | a pavement on its lot (missing: none): `paving` metres (0.5-6) out from its walls, all round it, or only across its front with `pavingFront: true`; the streets' own slabs and kerb, joined to the streets' pavements where they meet, built with the streets (`street_ground_*` nodes; an area with at least one street). Things put on it stand on it at the kerb's height |
 | `units` | a terraced row: its front split into this many houses (1-8), each standing level on the ground in front of it, so a row steps down a slope, each in its own shade |
 | `wings` | up to 4 wings joined to it: `side` (`left`, `right`, `back`, `top`: on its roof), `along` and `back` (cells moved along that side; on the roof, back from the middle) and the wing's own `width`, `depth`, `form`, `floors` ... `crown` as above. A wing takes the building's place, facing and lighting. Side and back wings stand on its ground floor; a top wing on its roof |
 | `rooms` | `{door key: room name}`: the room each door leads to |
@@ -2742,7 +2762,7 @@ crumbled rooms: saved, closed, clear to walk, in the export).
 | Doors | `door_<id>` on its hinge, `extras`: `opening`, `tags: ['door']`, `state` (`closed`, `open`, `locked`; a shutter `half` too), `states`, `flags` (`{open}`; a shutter `{lift}`), `door: {width, height, swing, hinge, openAngle, axis}` |
 | Tracks | `track_<id>` (a group) holding `track_<id>_surface_<material>` (flat, layer -1) and `track_<id>_surface_raised_<material>` (ramps, banks, jumps: layer 0), `track_<id>_paint...` (kerbs, edge lines), `track_<id>_lines` (start/finish line and grid boxes, layer -1), `track_<id>_boost_<piece>` (the pads, unlit `glow`), `track_<id>_barriers_<material>` and `track_<id>_gantry`; each `extras`: `track`, `trackPart`. The game data is in the file extras `tracks` (see Track kit) |
 | Layers | a node drawn under the rest has `extras.layer` (-2 the terrain, -1 what lies flat on it: floor, streets, flat track): a reader that draws without a depth buffer (or with ground nudged back, as engine3d's loader does from it) keeps the ground's order as the Creator does |
-| Materials | unlit, the light baked into `COLOR_0` (linear, 16 bits a channel: `UNSIGNED_SHORT`, normalized, so dark colours keep their steps; the Room Creator's own light: ambient plus the sun's colour as much as a face turns to the sun, `roomSunDirection`; indoors `roomAmbient` and `roomSunColour`, outdoors the light under its sky, as the root's `extras.light` says: dimmer and cooler at dusk and night; glow parts lit up unbaked, their dark copies baked, see Glow): `floor`, `walls`, `ceiling` (32 px PNG textures, repeating, filtered as the look says), `shell`, `objects`, `glow`, `glass` (blended); per object texture `tex:<id>`, and for glow parts `glow:<id>` / `dim:<id>` (and `dim`): the same picture, named `tex:<id>` once in `images` |
+| Materials | unlit, the light baked into `COLOR_0` (linear, 16 bits a channel: `UNSIGNED_SHORT`, normalized, so dark colours keep their steps; the Room Creator's own light: ambient plus the sun's colour as much as a face turns to the sun, `roomSunDirection`; indoors `roomAmbient` and `roomSunColour`, outdoors the light under its sky, as the root's `extras.light` says: dimmer and cooler at dusk and night; outdoors at dusk and night also the pools of the lights that are on (street lamps, lantern posts, any object with a light: its `glow` point, `colour`, `range`, as the Creator's renderer lights round it, weighted by how much night it is, none in the day, and not on the light's own object, which switches with it; listed in the file extras `lightPools`); glow parts lit up unbaked, their dark copies baked, see Glow): `floor`, `walls`, `ceiling` (32 px PNG textures, repeating, filtered as the look says), `shell`, `objects`, `glow`, `glass` (blended); per object texture `tex:<id>`, and for glow parts `glow:<id>` / `dim:<id>` (and `dim`): the same picture, named `tex:<id>` once in `images` |
 | States | see "Room object states" below: every look's parts, glow parts with both materials, `extras.switch` on the object |
 
 File extras: `room`, `kind` (`room`), `look`, `units`, `up`, `forward`, `width`, `depth`,
@@ -2755,7 +2775,13 @@ walkable area and navmesh border), `wallRuns` (each `name`, `wall`,
 deck nodes), `triangles`, `vertices`, `textureSize` (the biggest
 picture's side), `textureSizes` (each picture's `[w, h]` by its name),
 `textureFilter`,
-`vertexColors`, `skidMarks` (which skid marks go on each ground, and
+`vertexColors`, `lightPools` (outdoors at dusk and night, when lights
+are on: `{night, lights}`: how much night it is, 0 to 1, and the light
+objects' nodes whose pools are baked into `COLOR_0`; a game lighting
+those lamps itself skips them, or uses a day export, so they are not lit
+twice; switching one off in a game leaves its baked pool, so a game
+that switches lamps lights them itself; checked by
+`packages/room_kit/test/road_town_test.dart`), `skidMarks` (which skid marks go on each ground, and
 their pictures beside the file: see Skid marks), `tracks` and
 `breakables` (see Track kit), and `design` (the whole
 room JSON: it can be rebuilt from the .glb).

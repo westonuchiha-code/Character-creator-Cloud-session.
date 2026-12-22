@@ -891,6 +891,10 @@ RoomDesign repairRoom(RoomDesign d) {
     for (final k in state.keys.toList()) {
       if (o.state[k] is bool) state[k] = o.state[k];
     }
+    // (Its more looks past the swap: which one, kept while the type has it.)
+    final more = t.tags.swap == null ? 0 : t.tags.looks?.length ?? 0;
+    final look = (o.state['look'] as num?)?.toInt() ?? 0;
+    if (look > 0 && look <= more) state['look'] = look;
     // (Its state one of its type's, or what a version 1 file's flags
     // meant; the flags follow it.)
     final states = t.tags.states;

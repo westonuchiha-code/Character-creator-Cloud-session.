@@ -4,6 +4,8 @@
 // curves, lanes changing by a piece's end) and back through points; all
 // of it in the .glb's road data. Step 2: a piece's climb and a bridge
 // under it; a street made a slip road (off- or on-ramp) of another.
+// Step 3: a roundabout, guardrails, lining a street with lamps, a
+// building's paved lot.
 import 'package:character_creator/src/rooms/room_controller.dart';
 import 'package:character_creator/src/rooms/room_tabs.dart';
 import 'package:character_creator/src/rows.dart';
@@ -131,6 +133,41 @@ void main() {
     expect(lane['mergesInto'], 'hw_b1');
     choice(c, 'streetSlip:ramp', 'From its own start').pick();
     expect(ramp().slip, isNull);
+  });
+
+  test('roundabout, guardrails, lamps along it, a paved lot', () {
+    final c = RoomController(_area);
+    row<ActionRow>(c, 'addRoundabout').run(_NoContext());
+    final ring = c.design.streets.last;
+    expect(ring.byPieces, isTrue);
+    expect((ring.forward, ring.backward), (1, 0));
+    expect(streetNetOf(c.design).loop(1), isTrue);
+    choice(c, 'streetRails:street1', 'Both sides').pick();
+    expect(c.design.streets.first.rails, StreetRails.both);
+    row<ActionRow>(c, 'streetLine:street1:sfLampTall').run(_NoContext());
+    final lamps = c.design.objects.where((o) => o.type == 'sfLampTall');
+    expect(lamps, isNotEmpty);
+    expect(lamps.every((o) => o.flag('on')), isTrue);
+    final j = glbJson(exportRoomGlb(c.design));
+    final roads = ((j['extras']! as Map)['roads'] as List).cast<Map>();
+    final s1 = roads.firstWhere((x) => x['id'] == 'street1');
+    expect(s1['rails'] as List, hasLength(2));
+    expect(roads.firstWhere((x) => x['id'] == ring.id)['loop'], isTrue);
+    // A building's lot paved, on the Buildings page.
+    final bp = roomCategories.firstWhere((x) => x.id == 'buildings');
+    List<PageRow> brows() =>
+        bp.rows(RoomCtx(c, onHold: (_) {}, rooms: const []));
+    final add = brows().firstWhere((r) => r.id == 'addBuilding') as ChoiceRow;
+    add.choices.first.pick();
+    (brows().firstWhere((r) => r.id == 'buildingPaving') as NumberRow)
+        .onChanged(3);
+    expect(c.design.buildings.single.paving, 3);
+    (brows().firstWhere((r) => r.id == 'buildingPavingFront') as SwitchRow)
+        .onChanged(true);
+    expect(c.design.buildings.single.pavingFront, isTrue);
+    final b = (glbJson(exportRoomGlb(c.design))['extras']! as Map);
+    final saved = ((b['design'] as Map)['buildings'] as List).single as Map;
+    expect((saved['paving'], saved['pavingFront']), (3, true));
   });
 }
 

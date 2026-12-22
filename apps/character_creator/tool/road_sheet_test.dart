@@ -1,4 +1,4 @@
-// Review sheets of the open-world road system, steps 1 and 2 (room_kit's
+// Review sheets of the open-world road system, steps 1 to 3 (room_kit's
 // streets.dart, street_build.dart, road_data.dart; master list step
 // 10j2): multi-lane roads and highways laid as pieces. Everything is read
 // back from the exported files: each area's .glb (its meshes and its
@@ -12,6 +12,11 @@
 //     dip and over a road, slip roads), kei cars on their lanes.
 //   MODE=interchange: the sample "Interchange" from above with its lanes
 //     drawn, and views from the road.
+//   MODE=town: step 3, the sample "Town streets" from above and from the
+//     road, in the day (road_town.png) and at night (road_town_night.png):
+//     a roundabout, guardrails, paved lots, lamps and street furniture,
+//     the lamps lit from the lights the export carries; and the
+//     Interchange's bridge close up (its concrete).
 //   MODE=all: every sheet.
 //
 //   flutter test --enable-impeller --enable-flutter-gpu \
@@ -799,4 +804,161 @@ void main() {
     }
     await _save(rec, w, total, 'road_interchange.png');
   });
+
+  test('town sheets', skip: !on('town'), () async {
+    for (final night in [false, true]) {
+      await _townSheet(night);
+    }
+  }, timeout: const Timeout(Duration(minutes: 15)));
+}
+
+/// The exported lights of an area's .glb ([j]: its JSON): each object
+/// node's `extras.logic.light` (its glow's place in the object, colour,
+/// reach), where the node stands; only those that are on.
+List<PointLight> _lightsOf(Map<String, Object?> j) {
+  final out = <PointLight>[];
+  for (final n in (j['nodes']! as List).cast<Map>()) {
+    final e = n['extras'];
+    if (e is! Map || e['logic'] is! Map) continue;
+    final l = (e['logic'] as Map)['light'];
+    if (l is! Map) continue;
+    if ((e['flags'] as Map?)?['on'] == false) continue;
+    final t = ((n['translation'] as List?) ?? const [0, 0, 0]).cast<num>();
+    final r = ((n['rotation'] as List?) ?? const [0, 0, 0, 1]).cast<num>();
+    final q = Quaternion(
+      r[0].toDouble(),
+      r[1].toDouble(),
+      r[2].toDouble(),
+      r[3].toDouble(),
+    );
+    final g = _v(l['glow'] as List);
+    final hex = (l['colour'] as String).substring(1);
+    out.add(
+      PointLight(
+        position: _v(t) + q.rotated(g),
+        color: 0xFF000000 | int.parse(hex, radix: 16),
+        range: (l['range'] as num).toDouble(),
+        intensity: 1.4,
+      ),
+    );
+  }
+  return out;
+}
+
+Future<void> _townSheet(bool night) async {
+  final base = townStreetsSample;
+  final d = night ? base.copyWith(sky: 0xFF141A30) : base;
+  final glb = exportRoomGlb(d);
+  final j = _json(glb);
+  final roads = (((j['extras']! as Map)['roads'] as List?) ?? const [])
+      .cast<Map>();
+  final node = (await loadGltfModel(glb, name: 'town')).node;
+  final s = night
+      ? (Scene(
+          sky: d.sky,
+          ambient: 0xFF2A3048,
+          sunDirection: Vector3(-0.4, -1, -0.3),
+          fogColor: d.sky,
+          fogNear: 60,
+          fogFar: 200,
+        )..lights.addAll(_lightsOf(j)))
+      : _scene(d);
+  s.root.add(node);
+  const bodies = ['keiVan', 'keiTruck', 'hotHatch', 'tallWagon', 'roadster'];
+  var k = 0;
+  for (final r in roads) {
+    for (final l in (r['lanes'] as List).cast<Map>()) {
+      final fs = r['loop'] == true ? const [0.1, 0.6] : const [0.45];
+      for (final f in fs) {
+        s.root.add(await _onLane(l, f, bodies[k % bodies.length], k));
+        k++;
+      }
+    }
+  }
+  // The Interchange's bridge, for its concrete (day only).
+  Scene? bridge;
+  if (!night) {
+    final (bn, _) = await _area(interchangeSample, 'interchange');
+    bridge = _scene(interchangeSample)..root.add(bn);
+  }
+  const w = 1400.0, h = 1400.0, vh = 420.0;
+  final cam = Camera(yaw: 0, pitch: -math.pi / 2 + 1e-4, fov: 44, near: 1)
+    ..position = Vector3(0, 125, 0.0);
+  final rec = ui.PictureRecorder();
+  final total = h + 3 * (vh + 40) + 110;
+  final c = _start(rec, w, total);
+  c.drawImage(await _shot(s, cam, w, h), ui.Offset.zero, ui.Paint());
+  if (!night) _overlay(c, cam, roads, w, h);
+  _text(
+    c,
+    'The sample "Town streets" ${night ? 'at night' : 'in the day'} from '
+    'above (100 m square), read back from its export: a roundabout (one '
+    'lane, one-way round its island) with four roads joining it; two town '
+    'streets with pavements and lamps, the right one lined with buildings '
+    'on paved lots; a country road with guardrails and utility poles '
+    '(left); a plain road with a guardrail on its right and roadworks '
+    '(front). ${night ? 'Each lamp\'s pool of light is baked into the export\'s colours (its colour and reach); its light data is in the export too.' : 'Lines are the exported lanes (cyan forward, orange backward, arrows the way traffic drives); green circles are ends joining a road, white open ones.'}',
+    12,
+    h + 8,
+    width: w - 24,
+    size: 15,
+  );
+  Map lane(String id) => roads
+      .expand((r) => (r['lanes'] as List).cast<Map>())
+      .firstWhere((l) => l['id'] == id);
+  Camera behind(Map lane, double f, {double back = 9, double up = 2.4}) {
+    final pts = (lane['points'] as List).cast<List>();
+    final k = ((pts.length - 2) * f).round();
+    final a = _v(pts[k]), b = _v(pts[k + 1]);
+    final dir = (b - a)..y = 0;
+    dir.normalize();
+    final from = a - dir * back + Vector3(0, up, 0);
+    return _look(from, a + dir * 12 + Vector3(0, 0.8, 0), 60);
+  }
+
+  final views = <(String, Scene, Camera)>[
+    (
+      'Coming up the town street to the roundabout',
+      s,
+      behind(lane('north_f0'), 0.3),
+    ),
+    ('Going round the roundabout', s, behind(lane('ring_f0'), 0.3)),
+    (
+      'On the country road: guardrails both sides, utility poles',
+      s,
+      behind(lane('west_f0'), 0.25),
+    ),
+    (
+      'The shops\' paved lots on the street to the right, lamps, post box, '
+          'bus shelter',
+      s,
+      _look(Vector3(15, 1.6, -5.2), Vector3(40, 1.2, -9), 60),
+    ),
+    (
+      'The plain road: a guardrail on its right, roadworks on its verge',
+      s,
+      _look(Vector3(-6, 1.7, 26), Vector3(-2, 0.8, 40), 60),
+    ),
+    if (bridge != null)
+      (
+        'The Interchange\'s bridge, its sunny side: concrete deck, '
+            'parapets and piers',
+        bridge,
+        _look(Vector3(6, -0.6, 20), Vector3(0, 1.6, 0), 62),
+      )
+    else
+      (
+        'Across the roundabout at night',
+        s,
+        _look(Vector3(-22, 2.2, -22), Vector3(0, 0.5, 0), 60),
+      ),
+  ];
+  for (final (i, (label, sc, cam)) in views.indexed) {
+    final x = (i % 2) * w / 2;
+    final y = h + 110 + (i ~/ 2) * (vh + 40);
+    final im = await _shot(sc, cam, w / 2 - 8, vh);
+    c.drawImage(im, ui.Offset(x + 4, y + 20), ui.Paint());
+    _text(c, label, x + 6, y, width: w / 2 - 12);
+  }
+  await _save(rec, w, total, night ? 'road_town_night.png' : 'road_town.png');
 }

@@ -1203,6 +1203,36 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.
     The sample **Interchange** has a divided highway in a cutting, a
     two-lane road crossing over it on a bridge and four slip roads
     joining them.
+  - **Add a roundabout**: a one-lane ring (28 m across its middle line,
+    a 4 m lane, wider than a street's so long cars get round, pavements
+    both sides) in the middle of the area, laid
+    as two half-circle pieces, so its size and lanes change like any
+    road in pieces. Traffic goes one way round it (the island on the
+    drivers' left for right-hand traffic). End a road on its road and it
+    joins it: the road stops at the ring's outer edge, its corners
+    rounded, and the island keeps its own shape.
+  - **Guardrails**: **None**, **Both sides**, **Left side** or **Right
+    side** (of the way it is laid): a steel W-beam on posts out past the
+    pavement (or the road's edge on a road without one), up its ramps and
+    over its bridges (the bridge widens to hold it), stopping where
+    another road meets it.
+  - **Line it with street lamps / lantern posts / utility poles /
+    bollards / hydrants**: sets them along both sides of the street in
+    one go, at a sensible spacing, near the kerb on a pavement (or out
+    past the guardrail), each facing the road; none where another road
+    meets it, on a bridge or where something already stands. They are
+    ordinary objects: move, recolour or remove any of them after. Lamps
+    are switched on, so they light at night: in the Creator, and in the
+    exported .glb of a dusk or night area, where each lamp's pool of
+    light is baked onto the road, pavement and everything near it, in
+    its colour and reach (any light that is on, in any outdoor area; a
+    day area's export has none).
+  - Bridges are cast concrete: the concrete photo tile on the deck's
+    faces, parapets and piers, lighter on the tops, darker on the edge
+    beam and underside.
+  - The sample **Town streets** has a roundabout with four roads joining
+    it, guardrails, shops on paved lots, lamps, poles, signs, a post box,
+    a bus shelter and roadworks.
 - **Race tracks** (outdoors, up to 4; the Track kit): **Add a track** lays
   a small oval in the middle of the area. A track is pieces laid end to
   end from its start line; each piece starts where the last one ends.
@@ -1633,6 +1663,21 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
     green lamps are nodes of their own in the .glb (`red`, `amber`,
     `green`, extras `signal`), so a game can light one at a time.
     Colourways: the pole, the signal heads, the backplates.
+  - **Utility pole**: an 8.6 m wooden pole with a crossarm, three
+    insulators and a transformer drum. Colourways: the wood, the arm,
+    the metal (grey weathered, dark tar, painted blue, sun-bleached).
+  - **Post box**: a round pillar box on a plinth with a domed cap, a
+    posting slot and a collection plate; its Look swaps to **Box on a
+    post**. Colourways: red, blue, bottle green, yellow, a faded one.
+  - **Barricade**: a 1.6 m road barricade on folding legs, two striped
+    boards and an amber lamp on top (its own `glow` part, for a game to
+    flash); a car knocks it flying. Colourways: orange, red, yellow and
+    black, police blue, a worn one.
+  - **Road sign (stop, warning, direction)**: an eight-sided stop shape
+    (white rim, a white bar, no words); its Looks swap to **Diamond
+    warning** (a bend arrow) and **Direction board** (two arrows, no
+    place names, so any game adds its own). Colourways: the sign colours,
+    the post.
 - **Beach objects** (group **Beach**), for beach towns and shores (from
   the owner's beach photos): plain models whose options are the
   colourway (four bold ones and one faithful, calm one each). They stand
@@ -1762,6 +1807,11 @@ outdoors first.
 - **Terraced houses**: splits its front into 2 to 8 houses side by side,
   each in its own shade, each standing level on the ground in front of
   it, so a row steps down a hill.
+- **Pavement round its lot** (none to 6 m) and **Only across its
+  front**: the streets' own pavement and kerb out from its walls, joining
+  the street's pavement where they meet, so it sits on its lot like the
+  buildings along a street (laid with the streets: the area needs at
+  least one).
 - **Windows lit (night)**: most windows glow; about one in four stays
   dark, the same ones each time, so it looks lived in. The .glb has both
   looks.

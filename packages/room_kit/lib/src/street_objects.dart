@@ -35,6 +35,7 @@ import 'photo_tiles.dart' show photoTexId;
 part 'street_signs.dart';
 part 'street_bins.dart';
 part 'street_kerbside.dart';
+part 'street_utility.dart';
 part 'beach_props.dart';
 part 'beach_shore.dart';
 part 'winter_props.dart';
@@ -475,6 +476,10 @@ final streetObjects = <RoomObjectType>[
   _coneType(),
   _meterType(),
   _trafficLightType(),
+  _utilityPoleType(),
+  _postBoxType(),
+  _barricadeType(),
+  _signRoadType(),
 ];
 
 const _cols = <String, _Cols>{
@@ -484,6 +489,7 @@ const _cols = <String, _Cols>{
   ..._signCols,
   ..._binCols,
   ..._kerbCols,
+  ..._utilityCols,
   ..._trackCols,
 };
 
@@ -552,5 +558,6 @@ final streetColourways = <String, List<RoomColourway>>{
   ..._signWays,
   ..._binWays,
   ..._kerbWays,
+  ..._utilityWays,
   ..._trackWays,
 };

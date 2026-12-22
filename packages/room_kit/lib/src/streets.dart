@@ -342,6 +342,22 @@ class RoadSlip {
   int get hashCode => Object.hash(street, at, right, kind);
 }
 
+/// Where a street has guardrails: along neither side, both, or one
+/// (left or right of the way it is laid).
+enum StreetRails {
+  none('None'),
+  both('Both sides'),
+  left('Left side'),
+  right('Right side');
+
+  const StreetRails(this.label);
+  final String label;
+
+  /// Whether the side to the right ([right]) or left has one.
+  bool on({required bool right}) =>
+      this == both || this == (right ? StreetRails.right : StreetRails.left);
+}
+
 /// A street: see the library comment.
 class RoomStreet {
   const RoomStreet({
@@ -362,6 +378,7 @@ class RoomStreet {
     this.heading = 0,
     this.pieces = const [],
     this.slip,
+    this.rails = StreetRails.none,
   });
   final String id;
 
@@ -411,6 +428,11 @@ class RoomStreet {
   /// all run one way (an off-ramp's the way it is laid, an on-ramp's back
   /// towards that street).
   final RoadSlip? slip;
+
+  /// Its guardrails: steel W-beam rails on posts just outside its
+  /// pavements (or its road's edge), following its curves and climbs,
+  /// along its bridges too, open where another street meets it.
+  final StreetRails rails;
 
   static const maxPoints = 12, maxPieces = 24;
   static const minWidth = 3.0, maxWidth = 36.0;
@@ -501,6 +523,7 @@ class RoomStreet {
     int? heading,
     List<RoadPiece>? pieces,
     RoadSlip? Function()? slip,
+    StreetRails? rails,
   }) => RoomStreet(
     id: id ?? this.id,
     points: points ?? this.points,
@@ -519,7 +542,48 @@ class RoomStreet {
     heading: heading ?? this.heading,
     pieces: pieces ?? this.pieces,
     slip: slip == null ? this.slip : slip(),
+    rails: rails ?? this.rails,
   );
+
+  /// A roundabout: a one-way ring of [lanes] lanes [lane] metres wide
+  /// round the middle of cell ([x], [z]), [radius] metres to its middle
+  /// line, laid as two half-circle pieces; its traffic goes round with
+  /// the island on the drivers' left for right-hand traffic (on their
+  /// right for left-hand). Its island is the land inside its inner
+  /// pavement; streets ending on its road join it.
+  static RoomStreet roundabout({
+    required String id,
+    required int x,
+    required int z,
+    double radius = 14,
+    int lanes = 1,
+    double lane = 4,
+    double walk = 2.5,
+    DriveSide drive = DriveSide.right,
+    StreetStyle style = StreetStyle.town,
+  }) {
+    // (Right-hand traffic turns left round it: its middle on the left
+    // of the way it sets off, +z, which is +x.)
+    final cells = (radius / RoomDesign.cell).round();
+    final left = drive == DriveSide.right;
+    return RoomStreet(
+      id: id,
+      points: [(left ? x - cells : x + cells, z)],
+      walk: walk,
+      style: style,
+      centre: StreetLine.none,
+      drive: drive,
+      crossings: false,
+      pieces: [
+        for (var k = 0; k < 2; k++)
+          RoadPiece(
+            kind: RoadPieceKind.curve,
+            radius: cells * RoomDesign.cell,
+            angle: left ? -180 : 180,
+          ),
+      ],
+    ).withLanes(forward: lanes, backward: 0, lane: lane);
+  }
 
   /// A copy with [forward] + [backward] lanes [lane] metres wide and a
   /// [median] (the road's width worked out from them), fitted.
@@ -613,6 +677,7 @@ class RoomStreet {
     if (median != 0) 'median': median,
     if (drive != DriveSide.right) 'drive': drive.name,
     if (speed != null) 'speed': speed!.name,
+    if (rails != StreetRails.none) 'rails': rails.name,
     'points': [
       for (final (x, z) in points) [x, z],
     ],
@@ -647,6 +712,7 @@ class RoomStreet {
       speed: RoadSpeed.values.where((v) => v.name == j['speed']).firstOrNull,
       heading: (j['heading'] as num?)?.toInt() ?? 0,
       slip: RoadSlip.fromJson(j['slip']),
+      rails: named(StreetRails.values, j['rails'], StreetRails.none),
       pieces: [
         if (j['pieces'] is List)
           for (final p in j['pieces'] as List) ?RoadPiece.fromJson(p),
@@ -678,6 +744,7 @@ class RoomStreet {
         other.speed != speed ||
         other.heading != heading ||
         other.slip != slip ||
+        other.rails != rails ||
         other.points.length != points.length ||
         other.pieces.length != pieces.length) {
       return false;
@@ -708,6 +775,7 @@ class RoomStreet {
     speed,
     heading,
     slip,
+    rails,
     Object.hashAll(points),
     Object.hashAll(pieces),
   );
@@ -825,6 +893,44 @@ class _Seg {
   }
 }
 
+/// A building's paved lot: its walls' box (room space metres), the
+/// pavement's width out from them, whether only across its front (the
+/// way [fx], [fz]).
+class _Lot {
+  _Lot(
+    this.x0,
+    this.z0,
+    this.x1,
+    this.z1,
+    this.paving,
+    this.front,
+    this.fx,
+    this.fz,
+  );
+  final double x0, z0, x1, z1, paving, fx, fz;
+  final bool front;
+
+  /// How far ([x], [z]) is outside its pavement (below 0: on it): out to
+  /// [paving] from its walls, not under them (a little under, so it meets
+  /// them whole), only in front of its front wall if [front].
+  double outside(double x, double z) {
+    final cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    final hx = (x1 - x0) / 2, hz = (z1 - z0) / 2;
+    final dx = (x - cx).abs() - hx, dz = (z - cz).abs() - hz;
+    final e = dx > 0 || dz > 0
+        ? math.sqrt(
+            math.pow(math.max(dx, 0.0), 2) + math.pow(math.max(dz, 0.0), 2),
+          )
+        : math.max(dx, dz);
+    var v = math.max(e - paving, -0.2 - e);
+    if (front) {
+      final reach = fx.abs() * hx + fz.abs() * hz;
+      v = math.max(v, reach - 0.2 - ((x - cx) * fx + (z - cz) * fz));
+    }
+    return v;
+  }
+}
+
 /// The streets of a design as one shape: distance queries in metres
 /// (room space).
 class StreetNet {
@@ -846,7 +952,17 @@ class StreetNet {
     net._bridges.addAll(List.filled(n, const []));
     net._base.addAll(List.filled(n, 0));
     net._slipOf.addAll(List.filled(n, -1));
+    net._loop.addAll(List.filled(n, false));
     net._slipSide.addAll(List.filled(n, 1));
+    for (final b in d.buildings) {
+      if (b.paving <= 0) continue;
+      final fx = math.sin(b.facing.yaw), fz = math.cos(b.facing.yaw);
+      for (final pc in buildingPieces(b)) {
+        if (pc.onTop) continue;
+        final (x0, z0, x1, z1) = buildingRect(d, pc.body);
+        net._lots.add(_Lot(x0, z0, x1, z1, b.paving, b.pavingFront, fx, fz));
+      }
+    }
     // (Streets first; then slip roads, which start from their street.)
     for (final pass in [false, true]) {
       for (var i = 0; i < n; i++) {
@@ -861,8 +977,32 @@ class StreetNet {
         net._lay(d, i, target);
       }
     }
+    // (A street ending on a roundabout's road stops at its outer edge, so
+    // the ring and its island keep their own shape: [_cut].)
+    net._rings.addAll(List.filled(n, const []));
+    for (var l = 0; l < n; l++) {
+      if (!net._loop[l]) continue;
+      final pts = net.line(l);
+      var cx = 0.0, cz = 0.0;
+      for (final (x, z) in pts) {
+        cx += x / pts.length;
+        cz += z / pts.length;
+      }
+      final island = net.spot(l, cx, cz).o < 0 ? -1.0 : 1.0;
+      for (var i = 0; i < n; i++) {
+        if (i == l || net._loop[i] || net.length(i) <= 0) continue;
+        final ends = [net.line(i).first, net.line(i).last];
+        if (ends.any((e) => net.roadOf(l, e.$1, e.$2) < 0)) {
+          net._rings[i] = [...net._rings[i], (l, island)];
+        }
+      }
+    }
     return net;
   }
+
+  /// Each street's roundabouts it ends on: the ring's index, and which
+  /// side of its line its island is (1: right, -1: left).
+  final _rings = <List<(int, double)>>[];
 
   final List<RoomStreet> streets;
   final int _n;
@@ -887,6 +1027,14 @@ class StreetNet {
 
   /// Each slip road's street (its index; -1: none).
   final _slipOf = <int>[];
+
+  /// Whether each street is a ring (a roundabout): its pieces come back
+  /// round to its start.
+  final _loop = <bool>[];
+
+  /// Whether street [i] is a ring (a roundabout): it has no ends, its
+  /// lanes run on round past its start.
+  bool loop(int i) => _loop[i];
 
   /// Which side of each slip road its street is on (1: its right, -1:
   /// its left).
@@ -1020,6 +1168,16 @@ class StreetNet {
       }
     }
     _bridges[i] = br;
+    // (A ring: its pieces come back round to its start, the same way.)
+    if (st.byPieces && sg.isNotEmpty) {
+      final (x0, z0) = p.first;
+      final (x1, z1) = p.last;
+      final turned = st.pieces.fold(0.0, (a, q) => a + q.turn * q.angle.abs());
+      _loop[i] =
+          (x1 - x0).abs() < 0.05 &&
+          (z1 - z0).abs() < 0.05 &&
+          (turned.abs() - 360).abs() < 0.5;
+    }
   }
 
   /// Street [i]'s height over its land [s] metres along it (its pieces'
@@ -1250,6 +1408,15 @@ class StreetNet {
         v = math.max(v, math.min(sl - a, b - sl));
       }
     }
+    if (_rings.length > i) {
+      for (final (l, island) in _rings[i]) {
+        // (Inside the ring's outer road edge: left to the ring.)
+        final rp = spot(l, x, z);
+        final sc = sectionAt(l, rp.s);
+        final out = island > 0 ? sc.left : sc.right;
+        v = math.max(v, out + island * rp.o);
+      }
+    }
     if (_slipOf[i] >= 0 && sp.s < slipTaper && sp.seg >= 0) {
       // (Square against its street at its start; over its taper only as
       // wide as it has grown, out from its street's edge.)
@@ -1309,6 +1476,30 @@ class StreetNet {
     }
     return f;
   }
+
+  /// [outer] with the buildings' paved lots (AreaBuilding.paving): how
+  /// far ([x], [z]) is outside every pavement, the streets' and the
+  /// lots' (theirs joined to the streets'). The land is graded for the
+  /// streets alone ([outer]); a lot's pavement lies on its building's
+  /// levelled pad.
+  double paved(double x, double z) {
+    var f = outer(x, z);
+    if (streets.isEmpty) return f;
+    for (final l in _lots) {
+      f = smoothMin(f, l.outside(x, z), streetCornerRadius * 0.5);
+    }
+    return f;
+  }
+
+  /// The buildings' paved lots (AreaBuilding.paving).
+  final _lots = <_Lot>[];
+
+  /// The paved lots' boxes (x0, z0, x1, z1, room space metres): where
+  /// their pavement reaches.
+  List<(double, double, double, double)> get lotBoxes => [
+    for (final l in _lots)
+      (l.x0 - l.paving, l.z0 - l.paving, l.x1 + l.paving, l.z1 + l.paving),
+  ];
 
   /// The street whose road ([x], [z]) is nearest (its index).
   int nearest(double x, double z) {
@@ -1380,7 +1571,7 @@ double streetRaise(RoomDesign d, double x, double z) {
   if (d.streets.isEmpty) return 0;
   final n = streetNetOf(d);
   if (n.isEmpty) return 0;
-  final o = n.outer(x, z);
+  final o = n.paved(x, z);
   if (o >= 0) return 0;
   if (n.road(x, z) < 0) return 0;
   return n.kerbAt(x, z);

@@ -1240,6 +1240,27 @@ List<PageRow> _streetRows(RoomCtx ctx) {
           );
         },
       ),
+    if (d.streets.length < maxStreets)
+      ActionRow(
+        'Add a roundabout',
+        id: 'addRoundabout',
+        icon: Icons.roundabout_left,
+        run: (_) => change(
+          d.copyWith(
+            streets: [
+              ...d.streets,
+              RoomStreet.roundabout(
+                id: d.freeId('street'),
+                x: d.width ~/ 2,
+                z: d.depth ~/ 2,
+                drive: d.streets.isEmpty
+                    ? DriveSide.right
+                    : d.streets.first.drive,
+              ),
+            ],
+          ),
+        ),
+      ),
     NoteRow(
       d.streets.isEmpty
           ? 'A street is a road with kerbs and raised pavements either '
@@ -1318,6 +1339,15 @@ List<PageRow> _streetRows(RoomCtx ctx) {
         format: (v) => v == 0 ? 'flush' : '${(v * 100).round()} cm',
         onChanged: (v) => setStreet(s.copyWith(kerb: v)),
       ),
+      ChoiceRow('Guardrails', [
+        for (final v in StreetRails.values)
+          Choice(
+            v.label,
+            selected: s.rails == v,
+            pick: () => setStreet(s.copyWith(rails: v)),
+          ),
+      ], id: 'streetRails:${s.id}'),
+      ..._lineRows(ctx, s),
       ..._laneRows(s, setStreet),
       ChoiceRow('Laid', [
         Choice(
@@ -1476,6 +1506,33 @@ List<PageRow> _streetRows(RoomCtx ctx) {
 }
 
 /// How the street pages call street [s] of [d]: "street 2".
+/// The things a street can be lined with in one go, and how far apart.
+const _lineWith = [
+  ('sfLampTall', 'street lamps', 24.0),
+  ('sfLampPost', 'lantern posts', 16.0),
+  ('sfUtilityPole', 'utility poles', 30.0),
+  ('sfBollard', 'bollards', 4.0),
+  ('sfHydrant', 'hydrants', 60.0),
+];
+
+/// A street's "Line it with…" actions: lamps, poles, bollards set along
+/// its sides as ordinary objects (lamps lit at night).
+List<PageRow> _lineRows(RoomCtx ctx, RoomStreet s) {
+  final c = ctx.controller;
+  return [
+    for (final (type, name, gap) in _lineWith)
+      ActionRow(
+        'Line it with $name',
+        id: 'streetLine:${s.id}:$type',
+        icon: Icons.more_horiz,
+        run: (_) {
+          final (next, n) = lineStreet(ctx.d, s.id, type, gap: gap);
+          if (n > 0) c.set(next);
+        },
+      ),
+  ];
+}
+
 String _streetName(RoomDesign d, RoomStreet s) =>
     'street ${d.streets.indexWhere((o) => o.id == s.id) + 1}';
 

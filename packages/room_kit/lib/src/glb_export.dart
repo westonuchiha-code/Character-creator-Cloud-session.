@@ -116,6 +116,15 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
   // (Outdoors, the light under its sky: dimmer and cooler at dusk, as the
   // Creator lights it, roomSkyOn.)
   final (ambient, sunColour) = outdoorLight(m.design);
+  // (Outdoors at night, the pools of the lights that are on baked in too,
+  // as the Creator's renderer lights round each one (engine3d's point
+  // lights), as strongly as it is night: none in the day.)
+  final night = outdoorNight(m.design);
+  final pools = [
+    if (night > 0)
+      for (final l in m.lights)
+        if (l.on) l,
+  ];
   double chan(int c, int s) => (c >> s & 0xFF) / 255;
   final nodes = <Map<String, Object?>>[];
   final cameras = <Map<String, Object?>>[];
@@ -147,6 +156,8 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
     bool bake = false,
     String? material,
     int shade = 0xFFFFFFFF,
+    Matrix4? at,
+    String? owner,
   }) {
     final mesh = p.mesh;
     if (mesh == null || mesh.indices.isEmpty) return null;
@@ -182,6 +193,34 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
         kr = chan(ambient, 16) + chan(sunColour, 16) * d;
         kg = chan(ambient, 8) + chan(sunColour, 8) * d;
         kb = chan(ambient, 0) + chan(sunColour, 0) * d;
+        if (pools.isNotEmpty && at != null) {
+          final w = at.transform3(
+            Vector3(
+              mesh.positions[i * 3],
+              mesh.positions[i * 3 + 1],
+              mesh.positions[i * 3 + 2],
+            ),
+          );
+          for (final l in pools) {
+            // (Not on its own object: it switches with it.)
+            if (l.objectId == owner) continue;
+            final r = l.tag.range;
+            final dx = l.position.x - w.x,
+                dy = l.position.y - w.y,
+                dz = l.position.z - w.z;
+            final d2 = dx * dx + dy * dy + dz * dz;
+            if (d2 > 16 * r * r) continue;
+            final dist = math.sqrt(d2) + 1e-6;
+            final k =
+                math.max(0.0, (nn.x * dx + nn.y * dy + nn.z * dz) / dist) *
+                RoomView.lightIntensity *
+                night /
+                (1 + d2 / (r * r) * 4);
+            kr += chan(l.tag.colour, 16) * k;
+            kg += chan(l.tag.colour, 8) * k;
+            kb += chan(l.tag.colour, 0) * k;
+          }
+        }
       }
       // (A colour [shade] multiplies in before the light is clamped, as
       // the Creator's renderer has it: a dark glow part's dim shade.)
@@ -249,8 +288,16 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
   var anyHidden = false;
   // (Each glow node's dark copy, by the glow node's index: its sibling.)
   final darkOf = <int, int>{};
-  int add(RoomPart p, Quaternion parent, Matrix4 parentAt, bool hiddenIn) {
+  int add(
+    RoomPart p,
+    Quaternion parent,
+    Matrix4 parentAt,
+    bool hiddenIn, [
+    String? within,
+  ]) {
     final world = parent * p.rotation;
+    // (The object it is part of, if any: its `obj_<id>` node.)
+    final owner = p.name.startsWith('obj_') ? p.name.substring(4) : within;
     final at = parentAt.multiplied(
       Matrix4.compose(p.position, p.rotation, Vector3.all(1)),
     );
@@ -286,12 +333,14 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       world,
       hidden: hidden,
       material: materials?['on'] as String?,
+      at: at,
+      owner: owner,
     );
     if (mesh != null && !hidden) bound();
     final kids = <int>[];
     for (final c in p.children) {
       if (!c.visible || c.stub) continue;
-      final i = add(c, world, at, hidden);
+      final i = add(c, world, at, hidden, owner);
       kids.add(i);
       if (darkOf[i] case final d?) kids.add(d);
     }
@@ -360,6 +409,8 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
         bake: true,
         material: off.contains(':') ? 'tex:${off.split(':').last}' : 'objects',
         shade: dimColour,
+        at: at,
+        owner: owner,
       );
       if (!offHidden) bound();
       nodes.add({
@@ -599,6 +650,14 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       'textureFilter': nearest ? 'nearest' : 'linear',
       'render': renderLookJson(nearest: nearest),
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
+      // (At night: the pools of the lights on, baked into COLOR_0 as
+      // strongly as it is night; a game lighting them itself does not
+      // light them twice.)
+      if (pools.isNotEmpty)
+        'lightPools': {
+          'night': round4(night),
+          'lights': [for (final l in pools) 'obj_${l.objectId}'],
+        },
       // (Race tracks: what a racing game needs of each, tracks.dart.)
       if (trackLinesOf(d).isNotEmpty)
         'tracks': [
