@@ -30,10 +30,13 @@ const interiors = <String, Map<String, String>>{
     'dash': 'gaugePod',
     'mats': 'chequer',
     'rearCabin': 'cargoFloor',
+    'seatCover': 'sportCloth',
+    'seatSides': 'cloth',
   },
   'retro': {
     'seats': 'splitBench',
     'seatCover': 'corduroy',
+    'seatSides': 'suede',
     'steering': 'thinRetro',
     'shifter': 'column',
     'shiftKnob': 'tall',
@@ -45,6 +48,7 @@ const interiors = <String, Map<String, String>>{
     'shiftKnob': 'clear',
     'dash': 'screen',
     'mats': 'chequer',
+    'seatSides': 'leather',
   },
   'cargo': {
     'seatCover': 'check',
@@ -55,6 +59,9 @@ const interiors = <String, Map<String, String>>{
   },
 };
 
+/// The slots that only paint the cabin page (seat covers and sides).
+const _paintOnly = {'seatCover', 'seatSides'};
+
 /// What comes off for the cut-away.
 const _top = ['roof', 'headliner', 'glass', 'visor', 'louvre'];
 
@@ -63,12 +70,36 @@ void main() {
 
   test('the interiors between them use every option', () {
     for (final s in CarKit.interiorSlots) {
+      // (The covers only paint: the next test shows they leave every
+      // triangle where it was.)
+      if (_paintOnly.contains(s.id)) continue;
       for (final o in s.options) {
         expect(
           interiors.values.any((k) => (k[s.id] ?? s.options.first.id) == o.id),
           isTrue,
           reason: '${s.id}.${o.id}',
         );
+      }
+    }
+  });
+
+  test('seat covers and sides leave every triangle as it was', () {
+    List<double> shape(CarModel m) => [
+      for (final p in m.pieces) ...[...p.mesh.positions, ...p.position.storage],
+    ];
+    for (final b in carBodies) {
+      for (final e in interiors.entries) {
+        final d = CarKit.repair(CarDesign(parts: {'body': b.id, ...e.value}));
+        final base = shape(buildCarModel(d));
+        for (final id in _paintOnly) {
+          for (final o in CarKit.slot(id)!.options) {
+            expect(
+              shape(buildCarModel(d.withPart(id, o.id))),
+              base,
+              reason: '${b.id} ${e.key} $id.${o.id}',
+            );
+          }
+        }
       }
     }
   });

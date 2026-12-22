@@ -57,6 +57,7 @@ void main() {
         'interior',
         'seat',
         'seat2',
+        'seat3',
         'camCover',
         'plugLeads',
         'glow',

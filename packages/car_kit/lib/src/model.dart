@@ -206,6 +206,7 @@ class CarModel {
     this.cabinPageSize = 0,
     this.seats = const [],
     this.interior = const InteriorSpec(),
+    this.upholstery = const {},
     this.engine = const EngineSpec(),
     this.engineData = const {},
     this.litPage,
@@ -291,6 +292,10 @@ class CarModel {
   /// The interior it is built with.
   final InteriorSpec interior;
 
+  /// What the seats are covered in, as a game needs it
+  /// (`upholsteryGameData`).
+  final Map<String, Object?> upholstery;
+
   /// The engine bay and underside it is built with, and what a game
   /// needs to know about them (`engineGameData`).
   final EngineSpec engine;
@@ -333,6 +338,10 @@ class CarModel {
   ///
   /// And its tyres ('tyres': the tyre, its tread (skid_kit's id: the
   /// skid marks it leaves), its width in millimetres).
+  ///
+  /// And its seats' covers ('upholstery': the seats, the panels' cover
+  /// and what it is made of, the sides' material, the three seat
+  /// colours).
   Map<String, Object?> get gameData => {
     'drive': design.drive.name,
     'seats': [for (final s in seats) s.toJson()],
@@ -345,6 +354,7 @@ class CarModel {
     },
     'livery': livery.gameData,
     'tyres': _tyres(WheelSpec.of(design, body)),
+    'upholstery': upholstery,
   };
 
   static Map<String, Object?> _tyres(WheelSpec w) => {

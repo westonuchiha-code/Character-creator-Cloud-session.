@@ -861,9 +861,24 @@ Categories and pages:
   wing, louvres, finish), Roof (roof rack, snorkel).
 - **Lights**: Lamps (headlights, covers, fog lamps, taillights) and Glow
   (underglow, dash glow, glow colour).
-- **Interior**: Seats (seats, covers, colours, harness, rear cabin) and
+- **Interior**: Seats (seats, covers, sides, colours, harness, rear cabin) and
   Cabin (steering wheel, shifter, knob, dash, mats, roll cage). The camera
-  opens the doors. A person sat in a seat has it set for them: down and
+  opens the doors. **Seat cover** is the panels' material and pattern:
+  Plain vinyl, Velour, Corduroy, Quilted diamond, Check inserts, Leather,
+  Pleated leather, Button tufted, Suede, Bouclé, Shag fur, Sport cloth,
+  Herringbone tweed, Tartan, Zebra stripe, Harlequin, Striped vinyl and
+  Quilted motifs (a little star or heart in each diamond). Shag fur, tweed,
+  tartan and zebra run right round the seat. **Seat sides** is the
+  bolsters' material: As the cover (vinyl round a check, leather round
+  quilting, suede round bouclé, the pattern itself round a whole-seat
+  cloth), or Vinyl, Leather, Suede, Cloth, Velour or Corduroy round any
+  cover (bouclé centres in suede, a tartan in leather). Three colours:
+  **Seats** (the sides), **Seat panels** and **Seat pattern** (a tartan's
+  lines, zebra stripes, harlequin diamonds, the stripe down striped vinyl,
+  motifs, flecks in sport cloth and bouclé, tweed's dark thread). Every
+  cover and side fits every seat of every body, the rear bench and the
+  door cards too, and comes out in the car's `.glb` (its texture, the
+  design, and `gameData.upholstery`). A person sat in a seat has it set for them: down and
   back as far as it goes until the head clears the roof, and their hair or
   hat counts too (under the roof's back slope as well); short hair sits as
   if there were none. Hair still too tall then is flattened against the

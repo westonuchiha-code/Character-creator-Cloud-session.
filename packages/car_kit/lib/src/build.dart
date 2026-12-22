@@ -125,6 +125,7 @@ CarModel _build(CarDesign d, bool fit) {
     interior: col('interior'),
     seat: col('seat'),
     seat2: col('seat2'),
+    seat3: col('seat3'),
     accent: col('accent'),
     body: modelled == null ? greyBody : _coat(r).base,
   );
@@ -217,6 +218,7 @@ CarModel _build(CarDesign d, bool fit) {
     glowColor: glowColor,
     lightsData: lightsGameData(pieces, kit: kit, glow: glowColor),
     interior: interior,
+    upholstery: upholsteryGameData(interior, cabinColors),
     engine: engine,
     engineData: engineGameData(
       engine,

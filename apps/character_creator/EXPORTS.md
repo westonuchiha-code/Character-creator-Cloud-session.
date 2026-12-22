@@ -1422,8 +1422,17 @@ alone). The Locker gets the model tagged `car` and its body. Also:
   `frontShare`), `lights` (each lamp: `kind`, its `node` and `litNode`,
   `side`, `position`, `direction`, `color`; a tail lamp is listed as
   `tail` and `brake`), `glow` (`underglow`, `dash`, `color`),
-  `livery` (its kind, colours, race number, plates, wear, dirt) and
-  `tyres` (`kind`, `tread`: its tread id (see Skid marks), `widthMm`).
+  `livery` (its kind, colours, race number, plates, wear, dirt),
+  `tyres` (`kind`, `tread`: its tread id (see Skid marks), `widthMm`) and
+  `upholstery` (what the seats are covered in: `seats`, the seats'
+  kind; `cover`, the panels' cover (`plain`, `velour`, `corduroy`,
+  `quilted`, `check`, `leather`, `pleated`, `tufted`, `suede`, `boucle`,
+  `shag`, `sportCloth`, `tweed`, `tartan`, `zebra`, `harlequin`,
+  `stripes`, `motifs`); `material`, what that is made of (`vinyl`,
+  `velour`, `corduroy`, `leather`, `cloth`, `suede`, `boucle`, `fur`);
+  `sides`, the bolsters' material; `wholeSeat`, the pattern runs round
+  the sides too; `colors`: `sides`, `panels`, `pattern`, ARGB; checked
+  on every body by `packages/car_kit/test/interior_test.dart`).
   Labels and estimates, for a game to start from.
 - `seats` (the seat nodes' names) and `cabin`: the room over the seats,
   for seating people: `floorY`, `roofY`, `lining` (`[z, y]`: the roof

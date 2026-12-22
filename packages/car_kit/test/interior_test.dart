@@ -4,10 +4,12 @@
 // seat spots in the model and the game data, right- and left-hand drive
 // and the triangle budget.
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:car_kit/car_kit.dart';
 import 'package:car_kit/src/paint/cabin_page.dart';
 import 'package:car_kit/src/paint/page.dart' show Atlas;
+import 'package:character_kit/facet.dart' show glbJson;
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -36,7 +38,35 @@ Iterable<Vector3> _points(CarPiece p) sync* {
 /// What each interior slot offers, in order.
 const _slots = <String, List<String>>{
   'seats': ['buckets', 'bench', 'splitBench', 'racing', 'captain'],
-  'seatCover': ['plain', 'velour', 'corduroy', 'quilted', 'check'],
+  'seatCover': [
+    'plain',
+    'velour',
+    'corduroy',
+    'quilted',
+    'check',
+    'leather',
+    'pleated',
+    'tufted',
+    'suede',
+    'boucle',
+    'shag',
+    'sportCloth',
+    'tweed',
+    'tartan',
+    'zebra',
+    'harlequin',
+    'stripes',
+    'motifs',
+  ],
+  'seatSides': [
+    'match',
+    'vinyl',
+    'leather',
+    'suede',
+    'cloth',
+    'velour',
+    'corduroy',
+  ],
   'steering': ['twoSpoke', 'threeSpoke', 'deepDish', 'smallRace', 'thinRetro'],
   'shifter': ['floor', 'column', 'short'],
   'shiftKnob': ['ball', 'tall', 'clear'],
@@ -111,7 +141,7 @@ const _builds = <String, Map<String, String>>{
 
 void main() {
   group('options', () {
-    test('ten slots in the interior area', () {
+    test('eleven slots in the interior area', () {
       expect([for (final s in CarKit.interiorSlots) s.id], _slots.keys);
       for (final e in _slots.entries) {
         final s = CarKit.slot(e.key)!;
@@ -140,14 +170,18 @@ void main() {
       expect(s.rear, RearCabin.seat);
     });
 
-    test('the seats have their own two colours', () {
-      for (final id in ['seat', 'seat2']) {
+    test('the seats have their own three colours', () {
+      for (final id in ['seat', 'seat2', 'seat3']) {
         final c = CarKit.channel(id)!;
         expect(c.area, 'interior');
         expect(c.swatches.length, greaterThan(8));
       }
       for (final w in [...CarKit.colorways, ...CarKit.hatchColorways]) {
-        expect(w.colors.keys, containsAll(['seat', 'seat2']), reason: w.label);
+        expect(
+          w.colors.keys,
+          containsAll(['seat', 'seat2', 'seat3']),
+          reason: w.label,
+        );
       }
     });
   });
@@ -355,7 +389,13 @@ void main() {
       final seen = {sig(stock)};
       for (final s in CarKit.interiorSlots) {
         for (final o in s.options.skip(1)) {
-          final parts = {s.id: o.id, if (s.id == 'harness') 'seats': 'racing'};
+          // (Plain vinyl's own sides are vinyl: the side materials are
+          // tried round a whole-seat tartan.)
+          final parts = {
+            s.id: o.id,
+            if (s.id == 'harness') 'seats': 'racing',
+            if (s.id == 'seatSides') 'seatCover': 'tartan',
+          };
           final m = _build('hotHatch', parts);
           expect(seen.add(sig(m)), isTrue, reason: '${s.id}.${o.id}');
         }
@@ -504,6 +544,72 @@ void main() {
       }
     });
 
+    test('each side material paints the bolsters its own way', () {
+      Uint32List page(SeatSides s) =>
+          _build('hotHatch', {'seatSides': s.name}).cabinPage!;
+      final t = CabinAtlas.seat;
+      final pages = {for (final s in SeatSides.values) s: page(s)};
+      for (final a in SeatSides.values) {
+        for (final b in SeatSides.values) {
+          if (a.index >= b.index) continue;
+          // (As the cover, plain vinyl's sides are vinyl.)
+          if ({a, b}.containsAll({SeatSides.match, SeatSides.vinyl})) continue;
+          var differ = 0;
+          for (var y = t.y.round(); y < t.y + t.h; y++) {
+            for (var x = t.x.round(); x < t.x + t.w; x++) {
+              final i = y * cabinTexels + x;
+              if (pages[a]![i] != pages[b]![i]) differ++;
+            }
+          }
+          expect(differ, greaterThan(t.w * t.h / 4), reason: '$a $b');
+        }
+      }
+    });
+
+    test('a whole-seat cloth runs its pattern round the sides', () {
+      for (final c in SeatCover.values.where((c) => c.whole)) {
+        final own = _build('hotHatch', {'seatCover': c.name}).cabinPage!;
+        final cloth = _build('hotHatch', {
+          'seatCover': c.name,
+          'seatSides': 'cloth',
+        }).cabinPage!;
+        final t = CabinAtlas.seat, i = CabinAtlas.insert;
+        var differ = 0, panels = 0;
+        for (var y = 0; y < t.h; y++) {
+          for (var x = 0; x < t.w; x++) {
+            final a = (t.y.round() + y) * cabinTexels + t.x.round() + x;
+            final b = (i.y.round() + y) * cabinTexels + i.x.round() + x;
+            if (own[a] != cloth[a]) differ++;
+            if (own[b] != cloth[b]) panels++;
+          }
+        }
+        expect(differ, greaterThan(t.w * t.h / 4), reason: c.name);
+        expect(panels, 0, reason: c.name);
+      }
+    });
+
+    test('the pattern colour reaches the patterned covers', () {
+      for (final c in [
+        SeatCover.tartan,
+        SeatCover.zebra,
+        SeatCover.harlequin,
+        SeatCover.stripes,
+        SeatCover.motifs,
+        SeatCover.tweed,
+        SeatCover.sportCloth,
+        SeatCover.boucle,
+      ]) {
+        CarDesign d(int k) =>
+            CarKit.repair(_car('hotHatch', {'seatCover': c.name}))
+                .copyWith(colors: {'seat3': k});
+        expect(
+          buildCarModel(d(0xFF2040C0)).cabinPage,
+          isNot(buildCarModel(d(0xFFC04020)).cabinPage),
+          reason: c.name,
+        );
+      }
+    });
+
     test('the door cards are panelled to match', () {
       final t = Atlas.doorCard;
       final plain = _build('hotHatch').page!;
@@ -577,6 +683,49 @@ void main() {
       expect(m.seats.length, 2);
       expect(m.seats.every((s) => s.row == 0), isTrue);
       expect(_build('hotHatch', {'rearCabin': 'foldFlat'}).seats.length, 2);
+    });
+
+    test('the upholstery is in the .glb on every body, read back', () {
+      for (final (i, b) in carBodies.indexed) {
+        final cover = SeatCover.values[(i * 5 + 3) % SeatCover.values.length];
+        final sides = SeatSides.values[i % SeatSides.values.length];
+        final d =
+            CarKit.repair(
+              _car(b.id, {'seatCover': cover.name, 'seatSides': sides.name}),
+            ).copyWith(
+              colors: {
+                'seat': 0xFF123456,
+                'seat2': 0xFF654321,
+                'seat3': 0xFFABCDEF,
+              },
+            );
+        final m = buildCarModel(d);
+        final e = glbJson(exportCarGlb(m, damage: false))!['extras'] as Map;
+        final u = (e['gameData'] as Map)['upholstery'] as Map;
+        final built = SeatSides.resolve(sides, cover);
+        expect(u['seats'], Seats.of(d).name, reason: b.id);
+        expect(u['cover'], cover.name, reason: b.id);
+        expect(u['material'], cover.material, reason: b.id);
+        expect(
+          u['sides'],
+          built == SeatSides.match ? cover.material : built.name,
+          reason: b.id,
+        );
+        expect(u['wholeSeat'], built == SeatSides.match, reason: b.id);
+        expect(u['colors'], {
+          'sides': 0xFF123456,
+          'panels': 0xFF654321,
+          'pattern': 0xFFABCDEF,
+        });
+        // The design too: the car can be rebuilt from the file alone.
+        final back = CarDesign.fromJson(
+          (e['design'] as Map).cast<String, Object?>(),
+        );
+        expect(back.parts['seatCover'], cover.name);
+        expect(back.parts['seatSides'], sides.name);
+        expect(back.colors['seat3'], 0xFFABCDEF);
+        expect(InteriorSpec.of(back).sides, sides);
+      }
     });
 
     test('the game data lists them', () {

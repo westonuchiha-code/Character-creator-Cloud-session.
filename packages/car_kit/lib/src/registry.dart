@@ -625,6 +625,9 @@ abstract final class CarKit {
     CarSlot(SeatCover.slot, 'Seat cover', [
       for (final v in SeatCover.values) _kit(v, v.label, v.note),
     ], area: 'interior'),
+    CarSlot(SeatSides.slot, 'Seat sides', [
+      for (final v in SeatSides.values) _kit(v, v.label, v.note),
+    ], area: 'interior'),
     CarSlot(SteeringWheel.slot, 'Steering wheel', [
       for (final v in SteeringWheel.values) _kit(v, v.label, v.note),
     ], area: 'interior'),
@@ -987,6 +990,13 @@ abstract final class CarKit {
       _seatSwatches,
       area: 'interior',
     ),
+    CarChannel(
+      'seat3',
+      'Seat pattern',
+      0xFFF4ECD2,
+      _seatSwatches,
+      area: 'interior',
+    ),
     CarChannel('glow', 'Glow', 0xFF40F0FF, [
       0xFF40F0FF,
       0xFFFF3CC8,
@@ -1052,6 +1062,10 @@ abstract final class CarKit {
     0xFF54565C, 0xFF777A82, 0xFF2A2C30, 0xFFB8A888, 0xFF8C5A3A, //
     0xFF1E6E64, 0xFFC8553A, 0xFF5A3E78, 0xFFD8B04A, 0xFF2E4A8C,
     0xFF8C2A34, 0xFF6E8C4A, 0xFFE0D8C8, 0xFFE07890, 0xFF3A8CA8,
+    // Pastels, cognac, black and brights (the owner's interior photos,
+    // and bolder pairings).
+    0xFFF4ECD2, 0xFFF2B8C8, 0xFFA8DCC8, 0xFFA8C8E8, 0xFFC8B4E4,
+    0xFFB87A48, 0xFF141416, 0xFFF2D640, 0xFFE8742A,
   ];
 
   /// The generic colourways: any body, bold pairings first (the owner's
@@ -1066,6 +1080,7 @@ abstract final class CarKit {
       'interior': 0xFF3A2F4A,
       'seat': 0xFF1E6E64,
       'seat2': 0xFFE8B45A,
+      'seat3': 0xFFF4ECD2,
     }),
     CarColorway(
       'Mint Plum',
@@ -1078,6 +1093,7 @@ abstract final class CarKit {
         'interior': 0xFF2E2A30,
         'seat': 0xFF5B2E5E,
         'seat2': 0xFFE8E0C8,
+        'seat3': 0xFF9EDFC0,
       },
       parts: {'paintFinish': 'pearl'},
     ),
@@ -1090,6 +1106,7 @@ abstract final class CarKit {
       'interior': 0xFF26304A,
       'seat': 0xFF1D2B5C,
       'seat2': 0xFFF2D640,
+      'seat3': 0xFFC8302C,
     }),
     CarColorway(
       'Coral Slate',
@@ -1102,6 +1119,7 @@ abstract final class CarKit {
         'interior': 0xFF5C4038,
         'seat': 0xFF6E4A3A,
         'seat2': 0xFFF0C8B0,
+        'seat3': 0xFF3A8CA8,
       },
       parts: {'paintFinish': 'metallic'},
     ),
@@ -1116,6 +1134,7 @@ abstract final class CarKit {
         'interior': 0xFF3A3050,
         'seat': 0xFF3A3050,
         'seat2': 0xFFB6E04A,
+        'seat3': 0xFFE0408C,
       },
       parts: {'paintFinish': 'satin'},
     ),
@@ -1130,6 +1149,7 @@ abstract final class CarKit {
         'interior': 0xFF4A4C50,
         'seat': 0xFF54565C,
         'seat2': 0xFF777A82,
+        'seat3': 0xFFB8BCC0,
       },
       parts: {'paintFinish': 'solid'},
       faithful: true,
@@ -1151,6 +1171,7 @@ abstract final class CarKit {
         'interior': 0xFF3A3050,
         'seat': 0xFF3A3050,
         'seat2': 0xFF9EE6C8,
+        'seat3': 0xFFF2D640,
       },
       parts: {'paintFinish': 'pearl', 'twoTone': 'sills'},
     ),
@@ -1166,6 +1187,7 @@ abstract final class CarKit {
         'interior': 0xFF1E3A3C,
         'seat': 0xFF1E5A58,
         'seat2': 0xFFF4ECD2,
+        'seat3': 0xFFE8601C,
       },
       parts: {'paintFinish': 'candy', 'twoTone': 'roof', 'trimStyle': 'chrome'},
     ),
@@ -1181,6 +1203,7 @@ abstract final class CarKit {
         'interior': 0xFF3A2F4A,
         'seat': 0xFF3A2F4A,
         'seat2': 0xFFE0408C,
+        'seat3': 0xFF40F0FF,
       },
       parts: {'paintFinish': 'metallic', 'twoTone': 'halves'},
     ),
@@ -1196,6 +1219,7 @@ abstract final class CarKit {
         'interior': 0xFF5C4038,
         'seat': 0xFF6E3A26,
         'seat2': 0xFFD8A21E,
+        'seat3': 0xFF1E8C8A,
       },
       parts: {
         'paintFinish': 'solid',
@@ -1215,6 +1239,7 @@ abstract final class CarKit {
         'interior': 0xFF2E2A30,
         'seat': 0xFF2A2C30,
         'seat2': 0xFFF26A1E,
+        'seat3': 0xFFF4F1E6,
       },
       parts: {'paintFinish': 'primer', 'twoTone': 'roof'},
     ),
@@ -1230,6 +1255,7 @@ abstract final class CarKit {
         'interior': 0xFF3A3050,
         'seat': 0xFF2A2440,
         'seat2': 0xFFB8A2E0,
+        'seat3': 0xFFB6E04A,
       },
       parts: {'paintFinish': 'matte', 'twoTone': 'sills', 'trimStyle': 'body'},
     ),
@@ -1245,6 +1271,7 @@ abstract final class CarKit {
         'interior': 0xFF4A1C22,
         'seat': 0xFF2A1418,
         'seat2': 0xFFB89048,
+        'seat3': 0xFF9C1430,
       },
       parts: {
         'paintFinish': 'candy',
@@ -1264,6 +1291,7 @@ abstract final class CarKit {
         'interior': 0xFF8C4A44,
         'seat': 0xFFE8DCC8,
         'seat2': 0xFFF07C6C,
+        'seat3': 0xFF2E4A8C,
       },
       parts: {'paintFinish': 'solid', 'twoTone': 'roof', 'trimStyle': 'chrome'},
     ),
@@ -1279,6 +1307,7 @@ abstract final class CarKit {
         'interior': 0xFF26304A,
         'seat': 0xFF26304A,
         'seat2': 0xFFD8302C,
+        'seat3': 0xFFF2F0EA,
       },
       parts: {'paintFinish': 'pearl', 'twoTone': 'halves'},
     ),
@@ -1294,6 +1323,7 @@ abstract final class CarKit {
         'interior': 0xFF3A3A2E,
         'seat': 0xFF4A4A30,
         'seat2': 0xFFE8742A,
+        'seat3': 0xFFF2D640,
       },
       parts: {'paintFinish': 'satin', 'twoTone': 'sills'},
     ),
@@ -1309,6 +1339,7 @@ abstract final class CarKit {
         'interior': 0xFF4A4C50,
         'seat': 0xFF54565C,
         'seat2': 0xFF777A82,
+        'seat3': 0xFFB8BCC0,
       },
       parts: {
         'paintFinish': 'solid',
