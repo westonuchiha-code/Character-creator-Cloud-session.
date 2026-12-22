@@ -24,14 +24,31 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
+import 'moves_emotion.dart'
+    show
+        EmotionTouch,
+        Spot,
+        emotionFolded,
+        emotionKneel,
+        emotionKnees,
+        emotionLap,
+        emotionLowHands,
+        emotionPalms,
+        emotionPalmsUp,
+        emotionTouch;
+import 'moves_manners.dart'
+    show floorHands, foldedHands, foreheadDown, palmHands, thighHands;
 import 'moves_vape.dart' show wandAtLips;
+import 'potion_prop.dart' show potionAxis, potionBody, potionHand, potionMouth;
 
 /// The moves whose right hand holds a mic to the mouth.
 const _micMoves = {'rapMic', 'victoryMic'};
 
 /// The moves whose right hand holds a bottle to the lips, and when
-/// (seconds; held as a mic is, blended in and out as a vape draw is).
+/// (seconds; blended in and out as a vape draw is): its mouth at the
+/// lips, held in the fist and tipped up ([_drink]).
 const _drinkMoves = {'drinkPotion': (from: 0.55, to: 1.6)};
 
 ({double from, double to})? _atLips(String id) =>
@@ -57,8 +74,18 @@ Set<String> placedHands(String id) =>
     _micMoves.contains(id) || _atLips(id) != null
     ? const {'handR'}
     : _clapMoves.containsKey(id) ||
+          emotionTouch.containsKey(id) ||
+          foldedHands.containsKey(id) ||
+          emotionLowHands.containsKey(id) ||
+          emotionPalms.containsKey(id) ||
+          emotionFolded.contains(id) ||
+          palmHands.containsKey(id) ||
+          floorHands.containsKey(id) ||
+          thighHands.containsKey(id) ||
+          emotionLap.containsKey(id) ||
           _foldMoves.contains(id) ||
           _kneeMoves.contains(id) ||
+          emotionKnees.contains(id) ||
           _gripMoves.contains(id)
     ? const {'handL', 'handR'}
     : const {};
@@ -90,10 +117,24 @@ const _bigAway = 0.25;
 /// middle of its mouthpiece's end (the end furthest from the grip), the
 /// way the mouthpiece points, and how oversized the wand is (0: an
 /// ordinary wand).
-({Vector3 tip, Vector3 axis, double big, List<Vector3> points})? _heldWand(
-  Node hand,
-) {
-  ({Vector3 tip, Vector3 axis, double big, List<Vector3> points})? found;
+({
+  Vector3 tip,
+  Vector3 axis,
+  double big,
+  List<Vector3> points,
+  List<Vector3> ends,
+  List<Vector3> all,
+})?
+_heldWand(Node hand, {bool fromGrip = false}) {
+  ({
+    Vector3 tip,
+    Vector3 axis,
+    double big,
+    List<Vector3> points,
+    List<Vector3> ends,
+    List<Vector3> all,
+  })?
+  found;
   for (final child in hand.children) {
     child.visit(Matrix4.identity(), (n, local) {
       final mesh = n.mesh;
@@ -103,15 +144,18 @@ const _bigAway = 0.25;
       var far = -1.0;
       var at = 0;
       for (var i = 0; i + 2 < p.length; i += 3) {
-        final d = p[i] * p[i] + p[i + 1] * p[i + 1] + p[i + 2] * p[i + 2];
+        // (from the hand joint; [fromGrip]: from the wand's own middle)
+        final d = fromGrip
+            ? p[i] * p[i] + p[i + 1] * p[i + 1] + p[i + 2] * p[i + 2]
+            : local.transformed3(v(i)).length2;
         if (d > far) {
           far = d;
           at = i;
         }
       }
       if (far < 0) return;
-      final reach = math.sqrt(far);
       final end = v(at);
+      final reach = fromGrip ? math.sqrt(far) : end.length;
       // The mouthpiece: what is near the end (its middle), and the stretch
       // of wand behind it (the way it points from there).
       Vector3 middle(double within) {
@@ -130,7 +174,7 @@ const _bigAway = 0.25;
       var axis = near - behind;
       if (axis.length2 < 1e-10) axis = end.clone();
       axis.normalize();
-      final tip = near + axis * (end - near).dot(axis);
+      final tip = fromGrip ? near + axis * (end - near).dot(axis) : end;
       final turn = local.getRotation();
       found = (
         tip: local.transformed3(tip),
@@ -143,6 +187,22 @@ const _bigAway = 0.25;
           )
             local.transformed3(v(i)),
         ],
+        // (every point of its end, the last quarter of its reach)
+        ends: [
+          for (var i = 0; i + 2 < p.length; i += 3)
+            if ((v(i) - end).length < reach * 0.25) local.transformed3(v(i)),
+        ],
+        // (every point, each place once)
+        all: [
+          for (final k in {
+            for (var i = 0; i + 2 < p.length; i += 3)
+              (p[i] * 1e4).round() * 1000003 * 1000003 +
+                      (p[i + 1] * 1e4).round() * 1000003 +
+                      (p[i + 2] * 1e4).round():
+                  i,
+          }.values)
+            local.transformed3(v(k)),
+        ],
         big: ((reach - _wandNormal) / (_wandLargest - _wandNormal)).clamp(
           0.0,
           1.0,
@@ -151,6 +211,36 @@ const _bigAway = 0.25;
     });
   }
   return found;
+}
+
+/// The mouth of the figure under [root]: the point on its lips a vape
+/// wand's mouthpiece is put to (the right arm's draws, [placeHands]), in
+/// its `head` joint's own frame (metres, the figure's own size), read off
+/// the figure standing at rest ([toRest]: it is left so). Smoke blown
+/// from the mouth starts here (moves_vape.dart's cuePoint, EXPORTS.md).
+/// None without a head or a right fore arm, or with [measured] when the
+/// head has no skin to read the lips off (a guess from its size is given
+/// otherwise).
+Vector3? mouthInHead(
+  Node root,
+  Map<String, Node> joints,
+  void Function() toRest, {
+  bool measured = false,
+}) {
+  final head = joints['head'];
+  final lower = joints['lowerArmR'], hand = joints['handR'];
+  if (head == null || lower == null || hand == null) return null;
+  toRest();
+  if (measured && _skinOf(root, head, only: 'head').length < 4) return null;
+  final rest = _worlds(root);
+  // (the figure's size as the draws read it: its fore arm, Juno's 0.235)
+  final size =
+      (rest[hand.name]!.getTranslation() - rest[lower.name]!.getTranslation())
+          .length /
+      0.235;
+  final hr = rest[head.name]!;
+  return Matrix4.inverted(hr)
+      .transformed3(_lips(root, head, hr.getTranslation(), size));
 }
 
 /// The lips of the figure under [root] in [head]'s own frame, the figure
@@ -193,8 +283,14 @@ Map<String, Matrix4> _worlds(Node root) {
 }
 
 /// The skin that follows [joint] (nearly) alone, as the figure stands at
-/// rest; [only] keeps to the meshes whose name has it, if any does.
-List<Vector3> _skinOf(Node root, Node joint, {String? only}) {
+/// rest; [only] keeps to the meshes whose name has it, if any does;
+/// [least]: how much of a point's weight the joint must have.
+List<Vector3> _skinOf(
+  Node root,
+  Node joint, {
+  String? only,
+  double least = 0.9,
+}) {
   List<Vector3> scan(bool named) {
     final out = <Vector3>[];
     for (final child in root.children) {
@@ -212,7 +308,7 @@ List<Vector3> _skinOf(Node root, Node joint, {String? only}) {
               w += skin.weights[v * per + k];
             }
           }
-          if (w < 0.9) continue;
+          if (w < least) continue;
           out.add(
             Vector3(
               skin.bindPositions[v * 3],
@@ -293,6 +389,16 @@ class _Arm {
   late double l1, l2;
   late Quaternion ru, rl, rh;
 
+  /// The wrist at rest (straight): the way the hand's bone runs, and the
+  /// ways its palm side and its thumb side face, in the world.
+  late Vector3 d0, n0, t0;
+
+  /// Where the last [solve] put the elbow, the way the fore arm runs from
+  /// it (the world), and how far the hand was turned round the fore arm
+  /// from how an arm bent so holds it (radians).
+  Vector3 elbowAt = Vector3.zero(), foreWay = Vector3(0, -1, 0);
+  double twistAt = 0;
+
   /// 1 for the figure's left arm (at +x), -1 for its right.
   double get sign => side == 'L' ? 1 : -1;
 
@@ -302,6 +408,9 @@ class _Arm {
     final w = rest[hand.name]!.getTranslation();
     l1 = (e - s).length;
     l2 = (w - e).length;
+    d0 = (w - e).normalized();
+    n0 = (Vector3(1, 0, 0) - d0 * d0.x).normalized();
+    t0 = d0.cross(n0).normalized();
     ru = _turn(rest[upper.name]!);
     rl = _turn(rest[lower.name]!);
     rh = _turn(rest[hand.name]!);
@@ -329,8 +438,9 @@ class _Arm {
     Map<String, Matrix4> w,
     Vector3 wrist,
     Vector3 pole,
-    Quaternion? turn,
-  ) {
+    Quaternion? turn, {
+    bool alongFore = false,
+  }) {
     final shoulder = w[upper.name]!.getTranslation();
     var to = wrist - shoulder;
     var d = to.length;
@@ -348,18 +458,48 @@ class _Arm {
     final elbow = along * x + out * high;
     final u = elbow.normalized();
     final f = (to - elbow).normalized();
-    final yu = -u, zu = -out;
-    final xu = yu.cross(zu).normalized();
+    elbowAt = shoulder + elbow;
+    foreWay = f;
+    // (the upper arm's frame square: out is square to the line from the
+    // shoulder to the wrist, not to the bone, so it is squared to the bone
+    // here; left as it was, the turn read from the frame swung the elbow,
+    // and the wrist landed up to ten centimetres from where it was sent)
+    final yu = -u;
+    final xu = yu.cross(-out).normalized();
+    final zu = xu.cross(yu).normalized();
     final yl = -f;
     final zl = xu.cross(yl).normalized();
-    final fore = _frame(xu, yl, zl);
+    var fore = _frame(xu, yl, zl);
     // (no turn given: the hand goes on straight from the fore arm)
     final hand = turn ?? fore;
+    final rel = fore.conjugated() * hand;
+    final half = rel.w < 0
+        ? math.atan2(-rel.y, -rel.w)
+        : math.atan2(rel.y, rel.w);
+    twistAt = 2 * math.atan2(rel.y.abs(), rel.w.abs());
+    if (alongFore) {
+      // (the hand's turn round the fore arm shared with it, half each: a
+      // fore arm turns along its length, not all at the wrist)
+      fore = fore * Quaternion.axisAngle(Vector3(0, 1, 0), half);
+    }
     return (
       _frame(xu, yu, zu),
       fore,
       hand,
-      math.acos(f.dot(hand.rotated(Vector3(0, -1, 0))).clamp(-1.0, 1.0)),
+      math.acos(f.dot(_rot(hand, Vector3(0, -1, 0))).clamp(-1.0, 1.0)),
+    );
+  }
+
+  /// How the wrist is bent with the hand turned [hand] from how it hangs
+  /// and the fore arm as the last [solve] put it (radians): toward the
+  /// palm or the back of the hand, and toward the thumb or the little
+  /// finger.
+  (double, double) bent(Quaternion hand) {
+    final g = _rot(hand.conjugated(), foreWay);
+    final along = g.dot(d0);
+    return (
+      math.atan2(g.dot(n0), along).abs(),
+      math.atan2(g.dot(t0), along).abs(),
     );
   }
 
@@ -409,9 +549,69 @@ void placeHands(
   final at = hips?.position.clone();
   if (clap != null) {
     _clap(root, joints, clip, count, toRest, clap.$1, clap.$2);
-  } else if (_foldMoves.contains(id)) {
-    _fold(root, joints, clip, count, toRest, crossed: id == 'stance');
-  } else if (_kneeMoves.contains(id)) {
+  } else if (emotionTouch[id] case final t?) {
+    if (emotionKneel.contains(id)) _kneelOnFloor(root, joints, clip, count);
+    _touch(root, joints, clip, count, toRest, t);
+  } else if (foldedHands[id] ?? emotionLowHands[id] case final k?) {
+    _folded(root, joints, clip, count, toRest, k);
+  } else if (palmHands[id] ?? emotionPalms[id] case final k?) {
+    _palms(root, joints, clip, count, toRest, k, up: emotionPalmsUp[id] ?? 0);
+  } else if (floorHands[id] case final k?) {
+    _kneelOnFloor(root, joints, clip, count);
+    var head = foreheadDown[id];
+    if (head != null) {
+      final before = [
+        for (final c in clip.channels) Float32List.fromList(c.values),
+      ];
+      _foreheadDown(root, joints, clip, count, toRest, head);
+      if (!_dogezaReach(root, joints, clip, count, toRest, head)) {
+        // A body whose arms cannot reach under its forehead (a big head
+        // on short arms): a shallower bow, the hands flat on the floor
+        // before the knees and the head bowed low, off the floor.
+        for (final (i, c) in clip.channels.indexed) {
+          c.values.setAll(0, before[i]);
+        }
+        head = null;
+      }
+    }
+    if (thighHands[id] case final t?) {
+      _onThighs(root, joints, clip, count, toRest, t);
+    }
+    _onFloor(
+      root,
+      joints,
+      clip,
+      count,
+      toRest,
+      k,
+      byHead: head?.firstWhere((e) => e.$2 >= 1).$1,
+    );
+    // (where the back went on down for short arms, the head stays up)
+    if (head == null) {
+      // (a shallower dogeza keeps it clearly up)
+      _headClear(
+        root,
+        joints,
+        clip,
+        count,
+        toRest,
+        above: foreheadDown.containsKey(id) ? 0.06 : 0.01,
+      );
+    }
+  } else if (thighHands[id] ?? emotionLap[id] case final t?) {
+    _kneelOnFloor(root, joints, clip, count);
+    _onThighs(root, joints, clip, count, toRest, t);
+  } else if (_foldMoves.contains(id) || emotionFolded.contains(id)) {
+    _fold(
+      root,
+      joints,
+      clip,
+      count,
+      toRest,
+      crossed: id == 'stance',
+      tucked: emotionFolded.contains(id),
+    );
+  } else if (_kneeMoves.contains(id) || emotionKnees.contains(id)) {
     _onKnees(root, joints, clip, count, toRest);
   } else if (_gripMoves.contains(id)) {
     _grip(root, joints, clip, count, toRest);
@@ -423,15 +623,11 @@ void placeHands(
       return 1;
     }
 
-    _mic(
-      root,
-      joints,
-      clip,
-      count,
-      toRest,
-      wand: !_drinkMoves.containsKey(id),
-      weight: weight,
-    );
+    if (_drinkMoves.containsKey(id)) {
+      _drink(root, joints, clip, count, toRest, weight);
+    } else {
+      _vape(root, joints, clip, count, toRest, weight);
+    }
   } else {
     _mic(root, joints, clip, count, toRest);
   }
@@ -461,9 +657,8 @@ void _mic(
   final rest = _worlds(root);
   arm.measure(rest);
   final size = arm.l2 / 0.235;
-  final headRest = rest[head.name]!;
-  final lips = Matrix4.inverted(headRest)
-      .transformed3(_lips(root, head, headRest.getTranslation(), size));
+  // (the mouth: where the smoke starts too, mouthInHead)
+  final lips = mouthInHead(root, joints, toRest)!;
   // In the fist (the figure at rest, arms down): the mic runs forward and
   // a little up through the grip, which is below the wrist.
   // (A wand runs along +z of its grip, leaning towards the finger tips
@@ -480,7 +675,7 @@ void _mic(
   // the rest of the wand is held out in front of the face and below it.
   // (Ordinary wands, big 0: as before.)
   // (read in the hand's frame, turned as the hand hangs at rest)
-  final inHand = _heldWand(arm.hand);
+  final inHand = _heldWand(arm.hand, fromGrip: true);
   final hang = arm.rh.asRotationMatrix();
   final held = !wand || inHand == null
       ? null
@@ -490,12 +685,18 @@ void _mic(
           big: inHand.big,
         );
   final big = held?.big ?? 0.0;
-  final axis = held == null || big <= 0
+  // (a wand in the hand: its own mouthpiece end and the way it points,
+  // whatever its length; none there: a pen's length along the grip)
+  final axis = held == null
       ? mic
+      : big <= 0
+      ? held.axis
       : (mic * (1 - big) + held.axis * big).normalized();
   // (the mouthpiece's end, from the hand joint, before the fist is turned)
-  final tip = held == null || big <= 0
+  final tip = held == null
       ? grip + mic * (_lipsToWand * size)
+      : big <= 0
+      ? held.tip
       : grip + mic * (_lipsToWand * size * (1 - big)) + (held.tip - grip) * big;
   // Where the wrist went in the last solve (the world), and the hand's
   // turn.
@@ -540,7 +741,8 @@ void _mic(
       // The mouthpiece's end at the lips ([away] short of them, back along
       // the way it came; further back when the head leans out of the
       // arm's reach, as it does blowing the cloud).
-      final at = hw.transformed3(lips.clone()) - turned.transformed(tip);
+      final lipsW = hw.transformed3(lips.clone());
+      final at = lipsW - turned.transformed(tip);
       final shoulder = w[arm.upper.name]!.getTranslation();
       final most = (arm.l1 + arm.l2) * 0.95;
       var off = away;
@@ -567,6 +769,22 @@ void _mic(
           r.w * (1 - s) + kq.w * s,
         )..normalize();
         hand = hand * (1 - s) + kw.getTranslation() * s;
+      }
+      if (big > 0) {
+        // (a fat mouthpiece coming in at a slant: its middle at the lips
+        // (or on its way to them), its rim on the far side would be in the
+        // face, so the wand comes out until no part of its end is behind
+        // the lips)
+        final out = (hw.transformed3(Vector3(0, 0, 1)) - hw.getTranslation())
+            .normalized();
+        final m = turn.asRotationMatrix();
+        var deepest = 0.0;
+        for (final p in inHand!.ends) {
+          final q = hand + m.transformed(hang.transformed(p));
+          if ((q - lipsW).length > 0.05 * size) continue;
+          deepest = math.max(deepest, -(q - lipsW).dot(out));
+        }
+        hand += out * deepest;
       }
       square = -a.dot(
         (hw.transformed3(Vector3(0, 0, 1)) - hw.getTranslation()).normalized(),
@@ -595,21 +813,43 @@ void _mic(
   clip.apply(arm.cu.times[at]);
   final first = _worlds(root);
   var roll = 0.0, least = double.infinity;
-  // An oversized wand also picks the way it comes to the lips: one the arm
+  // A wand (any size: how it sits in the fist decides how the wrist
+  // must bend) also picks the way it comes to the lips: one the arm
   // reaches (the mouthpiece at them, not pulled short or pushed past),
-  // nearly straight in, and its body out of the chest.
+  // the wrist bent as little as can be, nearly straight in, near the
+  // usual way, and its body out of the chest and below the mouth.
   // (reached in every key at the lips, a few of them sampled: the head
   // moves as the character draws and blows)
   final most = (arm.l1 + arm.l2) * 0.95;
-  final ways = big <= 0
+  final searching = held != null;
+  final usual = approach.normalized();
+  final ways = !searching
       ? [approach]
       : [
-          for (var x = 0; x <= 6; x++)
-            for (var y = -2; y <= 4; y++) Vector3(x * 0.4, y * 0.3, -1),
+          approach,
+          for (var x = 0; x <= 4; x++)
+            for (var y = -1; y <= 3; y++) Vector3(x * 0.8, y * 0.6 - 0.3, -1),
         ];
   final samples = <Map<String, Matrix4>>[];
+  final blends = <(Map<String, Matrix4>, double, double, Matrix4)>[];
   final spine = joints['spine'], neck = joints['neck'];
-  if (big > 0 && (spine != null || body != null)) {
+  // (the head's height, top to chin, at rest: the ball the wand stays
+  // out of round it; and the figure's height, its head's top, by Juno's
+  // 1.56 m: how big the body is it stays out of)
+  var headH = 0.25 * size, fig = size;
+  if (searching) {
+    final skin = _skinOf(root, head, only: 'head');
+    if (skin.length > 3) {
+      var lo = double.infinity, hi = -double.infinity;
+      for (final p in skin) {
+        lo = math.min(lo, p.y);
+        hi = math.max(hi, p.y);
+      }
+      headH = hi - lo;
+      fig = hi / 1.56;
+    }
+  }
+  {
     final placed = [
       for (var i = 0; i < count; i++)
         if ((weight?.call(arm.cu.times[i]) ?? 1) >= 1) i,
@@ -623,45 +863,164 @@ void _mic(
       clip.apply(arm.cu.times[placed.last]);
       samples.add(_worlds(root));
     }
-  }
-  final turns = big <= 0 ? 72 : 36;
-  var best = approach;
-  for (final way in ways) {
-    approach = way;
-    for (var k = 0; k < turns; k++) {
-      final t = k * 2 * math.pi / turns;
-      var bend = solve(first, t).$4;
-      if (big > 0) {
-        bend += big * 4 * (1 - square);
-        for (final s in samples) {
-          solve(s, t);
-          final over =
-              (wrist - s[arm.upper.name]!.getTranslation()).length - most;
-          if (over > 0) bend += 200 * over / size;
-          // (and the wand's body out of the chest, and below the mouth,
-          // not up across the face)
-          final m = turnNow.asRotationMatrix();
-          final a = s[(spine ?? body!).name]!.getTranslation();
-          final ab = s[(neck ?? head).name]!.getTranslation() - a;
-          final lipsAt = s[head.name]!.transformed3(lips.clone());
-          final up = (ab.clone()..normalize());
-          for (final p in inHand!.points) {
-            final q = wrist + m.transformed(hang.transformed(p));
-            final u = ((q - a).dot(ab) / ab.length2).clamp(0.0, 1.0);
-            final into = 0.14 * size - (q - (a + ab * u)).length;
-            if (into > 0) bend += 50 * into / size;
-            final above = (q - lipsAt).dot(up) + 0.01 * size;
-            if (above > 0 && (q - lipsAt).length > 0.04 * size) {
-              bend += 20 * above / size;
-            }
-          }
-        }
+    // (an oversized wand's way in and out too, as it is placed below)
+    if (searching && big > 0) {
+      for (var i = 0; i < count; i++) {
+        final u = weight?.call(arm.cu.times[i]) ?? 1;
+        if (u <= 0 || u >= 1) continue;
+        clip.apply(arm.cu.times[i]);
+        final w = _worlds(root);
+        blends.add((
+          w,
+          math.min(1.0, (1 - u) * 2) * _bigAway * size * big,
+          (1 - u) * (1 - u),
+          w[arm.hand.name]!.clone(),
+        ));
       }
-      if (bend < least) {
-        least = bend;
+    }
+  }
+  // (and the wand out of the body: no point of it past the lips
+  // near them, in the head or in the torso, a little room kept, as
+  // the gear checker reads them (test/gear_envelope_test.dart); and
+  // below the mouth, not up across the face: how high, on the
+  // average over its points)
+  // (by where the last solve put the wrist and how it turned the hand)
+  (double, double) clear(Map<String, Matrix4> s) {
+    final m = turnNow.asRotationMatrix();
+    final hw = s[head.name]!;
+    final lipsAt = hw.transformed3(lips.clone());
+    final face = (hw.transformed3(Vector3(0, 0, 1)) - hw.getTranslation())
+        .normalized();
+    final headC = hw.transformed3(Vector3(0, headH * 0.45, 0));
+    final ta = s[(spine ?? body!).name]!.getTranslation();
+    final tb = s[(neck ?? head).name]!.getTranslation();
+    final tab = tb - ta;
+    final up = tab.normalized();
+    final chest = s[(body ?? spine!).name]!.getRotation();
+    final side = chest.transformed(Vector3(1, 0, 0));
+    final front = chest.transformed(Vector3(0, 0, 1));
+    var deepest = -1.0, above = 0.0;
+    // (where the wrist lands: as near as the arm reaches)
+    final shoulder = s[arm.upper.name]!.getTranslation();
+    var at = wrist - shoulder;
+    final reach = (arm.l1 + arm.l2) * 0.985;
+    if (at.length > reach) at = at.normalized() * reach;
+    at += shoulder;
+    final pts = [...inHand!.points, ...inHand.all];
+    for (final (i, p) in pts.indexed) {
+      final q = at + m.transformed(hang.transformed(p));
+      if ((q - at).length < 0.16 * fig) continue;
+      final d = q - lipsAt;
+      final inHead = d.length < 0.05 * fig
+          ? -d.dot(face) - 0.009 * fig
+          : headH * 0.4 - (q - headC).length;
+      var inTorso = -1.0;
+      final u = (q - ta).dot(tab) / tab.length2;
+      if (u >= 0 && u <= 1) {
+        final r = q - (ta + tab * u);
+        final x = r.dot(side) / (0.12 * fig), z = r.dot(front) / (0.085 * fig);
+        inTorso = (1 - math.sqrt(x * x + z * z)) * 0.085 * fig;
+      }
+      deepest = math.max(deepest, math.max(inHead, inTorso));
+      if (i < inHand.points.length) {
+        above += math.max(0.0, d.dot(up) + 0.01 * size);
+      }
+    }
+    return (deepest, above);
+  }
+
+  // (one way and turn: the bend, plus what keeps it off)
+  // (one way and turn: how far the wand goes into the figure or the arm
+  // past its easy reach, at the worst, in metres; and the bend, plus what
+  // keeps it near the usual way and below the mouth)
+  (double, double) score(Vector3 way, double t) {
+    approach = way;
+    final got = solve(first, t);
+    // (the wrist bent as little as can be, and the hand not twisted
+    // round the fore arm past an easy turn, at its worst through the
+    // move)
+    var worst = got.$4 + _overTwist(got.$2, got.$3);
+    var bend = 0.0, into = 0.0;
+    if (searching) {
+      // (near the usual way: a little for each radian off it)
+      bend += 0.5 * math.acos(way.normalized().dot(usual).clamp(-1.0, 1.0));
+    }
+    if (big > 0) bend += big * 4 * (1 - square);
+    void inFigure(Map<String, Matrix4> s) {
+      final over = (wrist - s[arm.upper.name]!.getTranslation()).length - most;
+      final (deepest, above) = clear(s);
+      into = math.max(into, math.max(over, deepest + 0.006 * fig));
+      bend += 60 * above / (inHand!.points.length * samples.length * size);
+    }
+
+    for (final s in samples) {
+      final at = solve(s, t);
+      worst = math.max(worst, at.$4 + _overTwist(at.$2, at.$3));
+      if (searching && (spine != null || body != null)) inFigure(s);
+    }
+    for (final (w, away, by, keyedHand) in blends) {
+      solve(w, t, away, null, by, keyedHand);
+      inFigure(w);
+    }
+    return (into, bend + worst);
+  }
+
+  // The way and turn: among those that keep the wand out of the figure,
+  // its room kept or nearly (or, where none can, nearly as far out as
+  // the best), the one that bends the wrist least.
+  final tried = <(double, double, Vector3, double)>[];
+  var best = approach;
+  var clearest = double.infinity;
+  void pick() {
+    final ok = math.max(clearest + 0.002 * fig, 0.008 * fig);
+    var cost = double.infinity;
+    for (final (into, c, way, t) in tried) {
+      if (into > ok || c >= cost) continue;
+      cost = c;
+      best = way;
+      roll = t;
+    }
+    least = cost;
+  }
+
+  void tryOne(Vector3 way, double t) {
+    if (!searching) {
+      final got = score(way, t).$2;
+      if (got < least) {
+        least = got;
         roll = t;
         best = way;
       }
+      return;
+    }
+    final (into, c) = score(way, t);
+    clearest = math.min(clearest, into);
+    tried.add((into, c, way, t));
+  }
+
+  if (!searching) {
+    for (var k = 0; k < 72; k++) {
+      tryOne(approach, k * 2 * math.pi / 72);
+    }
+  } else {
+    // (a coarse look first, then a fine one round the best of it)
+    for (final way in ways) {
+      for (var k = 0; k < 18; k++) {
+        tryOne(way, k * 2 * math.pi / 18);
+      }
+    }
+    pick();
+    for (final step in [1.0, 0.5, 0.25]) {
+      final near = best, at = roll;
+      for (var x = -1; x <= 1; x++) {
+        for (var y = -1; y <= 1; y++) {
+          final way = near + Vector3(x * 0.4, y * 0.3, 0) * step;
+          for (var k = -3; k <= 3; k++) {
+            tryOne(way, at + k * step * math.pi / 18);
+          }
+        }
+      }
+      pick();
     }
   }
   approach = best;
@@ -669,6 +1028,30 @@ void _mic(
   final keyed = [
     for (final c in [arm.cu, arm.cl, arm.ch]) Float32List.fromList(c.values),
   ];
+  // (an oversized wand's keys: how far short of the lips, how far toward
+  // the keyed hand, the keyed hand, and a push of its own)
+  final how = <int, (double, double, Matrix4)>{};
+  final push = <int, Vector3>{};
+  void place(int i) {
+    clip.apply(arm.cu.times[i]);
+    final w = _worlds(root);
+    final (away, keyedBy, keyedHand) = how[i]!;
+    final by = push[i] ?? Vector3.zero();
+    arm.put(i, w, solve(w, roll, away, -by, keyedBy, keyedHand));
+    // (the arm's solve lands the wrist a few centimetres off, more as it
+    // reaches out: with a big wand's mouthpiece that is through the lips
+    // or short of them, so the miss is measured and taken back out)
+    final want = wrist + by;
+    final fix = -by;
+    for (var n = 0; n < 3; n++) {
+      clip.apply(arm.cu.times[i]);
+      final now = _worlds(root);
+      final miss = now[arm.hand.name]!.getTranslation() - want;
+      fix.add(miss * math.min(1.0, big * 4));
+      arm.put(i, now, solve(now, roll, away, fix, keyedBy, keyedHand));
+    }
+  }
+
   for (var i = 0; i < count; i++) {
     final u = weight?.call(arm.cu.times[i]) ?? 1;
     if (u <= 0) continue;
@@ -682,23 +1065,13 @@ void _mic(
     final away = math.min(1.0, (1 - u) * 2) * _bigAway * size * big;
     final keyedHand = w[arm.hand.name]!.clone();
     final keyedBy = big > 0 ? (1 - u) * (1 - u) : 0.0;
-    arm.put(i, w, solve(w, roll, away, null, keyedBy, keyedHand));
     if (big > 0) {
-      // (the arm's solve lands the wrist a few centimetres off, more as it
-      // reaches out: with a big wand's mouthpiece that is through the lips
-      // or short of them, so the miss is measured and taken back out)
-      final want = wrist.clone();
-      final fix = Vector3.zero();
-      for (var n = 0; n < 3; n++) {
-        clip.apply(arm.cu.times[i]);
-        final now = _worlds(root);
-        final miss = now[arm.hand.name]!.getTranslation() - want;
-        fix.add(miss * math.min(1.0, big * 4));
-        arm.put(i, now, solve(now, roll, away, fix, keyedBy, keyedHand));
-      }
+      how[i] = (away, keyedBy, keyedHand);
+      place(i);
+      continue;
     }
-    final mix = big > 0 ? 1.0 : u;
-    if (mix >= 1) continue;
+    arm.put(i, w, solve(w, roll, away, null, keyedBy, keyedHand));
+    if (u >= 1) continue;
     // Part way: the keyed arm turned that far towards the placed one.
     for (final (n, c) in [arm.cu, arm.cl, arm.ch].indexed) {
       final k = keyed[n], v = c.values, o = i * 4;
@@ -706,15 +1079,95 @@ void _mic(
       for (var e = 0; e < 4; e++) {
         dot += k[o + e] * v[o + e];
       }
-      final s = dot < 0 ? -mix : mix;
+      final s = dot < 0 ? -u : u;
       final q = Quaternion(
-        k[o] * (1 - mix) + v[o] * s,
-        k[o + 1] * (1 - mix) + v[o + 1] * s,
-        k[o + 2] * (1 - mix) + v[o + 2] * s,
-        k[o + 3] * (1 - mix) + v[o + 3] * s,
+        k[o] * (1 - u) + v[o] * s,
+        k[o + 1] * (1 - u) + v[o + 1] * s,
+        k[o + 2] * (1 - u) + v[o + 2] * s,
+        k[o + 3] * (1 - u) + v[o + 3] * s,
       )..normalize();
       v.setAll(o, [q.x, q.y, q.z, q.w]);
     }
+  }
+  // Between the keys the clip turns the joints from one to the next and
+  // the wand can swing in past the lips, or into the head or the torso,
+  // where neither key has it: looked at there (as the gear checker does),
+  // the keys on either side are pushed out by as much.
+  if (!searching || big <= 0 || how.isEmpty) return;
+  // (how deep the wand is in the figure as posed now, and which way out)
+  (double, Vector3?) inside() {
+    final w = _worlds(root);
+    final hw = w[head.name]!, hand = w[arm.hand.name]!;
+    final lipsAt = hw.transformed3(lips.clone());
+    final face = (hw.transformed3(Vector3(0, 0, 1)) - hw.getTranslation())
+        .normalized();
+    final headC = hw.transformed3(Vector3(0, headH * 0.45, 0));
+    final ta = w[(spine ?? body!).name]!.getTranslation();
+    final tab = w[(neck ?? head).name]!.getTranslation() - ta;
+    final chest = w[(body ?? spine!).name]!.getRotation();
+    final side = chest.transformed(Vector3(1, 0, 0));
+    final front = chest.transformed(Vector3(0, 0, 1));
+    final grip = hand.getTranslation();
+    var deepest = 0.0;
+    Vector3? out;
+    for (final p in inHand!.all) {
+      final q = hand.transformed3(p.clone());
+      if ((q - grip).length < 0.16 * fig) continue;
+      final d = q - lipsAt;
+      if (d.length < 0.05 * fig) {
+        if (-d.dot(face) > deepest) (deepest, out) = (-d.dot(face), face);
+      } else {
+        final c = q - headC;
+        final e = headH * 0.4 - c.length;
+        if (e > deepest) (deepest, out) = (e, c.normalized());
+      }
+      final u = (q - ta).dot(tab) / tab.length2;
+      if (u < 0 || u > 1) continue;
+      final r = q - (ta + tab * u);
+      final x = r.dot(side) / (0.12 * fig), z = r.dot(front) / (0.085 * fig);
+      final e = (1 - math.sqrt(x * x + z * z)) * 0.085 * fig;
+      if (e > deepest) {
+        deepest = e;
+        out = (side * x + front * z).normalized();
+      }
+    }
+    return (deepest, out);
+  }
+
+  for (var pass = 0; pass < 6; pass++) {
+    var moved = false;
+    for (var i = 0; i + 1 < count; i++) {
+      if (!how.containsKey(i) && !how.containsKey(i + 1)) continue;
+      var deepest = 0.0;
+      Vector3? out;
+      final t0 = arm.cu.times[i], t1 = arm.cu.times[i + 1];
+      for (final f in const [0.0, 0.2, 0.4, 0.6, 0.8]) {
+        clip.apply(t0 + (t1 - t0) * f);
+        final (d, o) = inside();
+        if (d > deepest) (deepest, out) = (d, o);
+      }
+      if (out == null || deepest < 0.003 * fig) continue;
+      for (final k in [i, i + 1]) {
+        if (!how.containsKey(k)) continue;
+        // (an arm reaching as far as it goes cannot push further out:
+        // the push is turned square to the line from the shoulder)
+        clip.apply(arm.cu.times[k]);
+        final w = _worlds(root);
+        final r =
+            w[arm.hand.name]!.getTranslation() -
+            w[arm.upper.name]!.getTranslation();
+        var by = out * (deepest + 0.002 * fig);
+        if (r.length > (arm.l1 + arm.l2) * 0.95) {
+          r.normalize();
+          final along = by.dot(r);
+          if (along > 0) by -= r * along;
+        }
+        push[k] = (push[k] ?? Vector3.zero()) + by;
+        place(k);
+      }
+      moved = true;
+    }
+    if (!moved) break;
   }
 }
 
@@ -867,7 +1320,12 @@ void _fold(
   int count,
   void Function() toRest, {
   bool crossed = false,
+  bool tucked = false,
 }) {
+  if (tucked) {
+    _foldTucked(root, joints, clip, count, toRest);
+    return;
+  }
   final body = joints['chest'] ?? joints['spine'];
   final left = _Arm.of('L', joints, clip), right = _Arm.of('R', joints, clip);
   if (body == null || left == null || right == null) return;
@@ -1059,5 +1517,2508 @@ void _grip(
       final at = (arm == left ? wl : wr) + shift;
       arm.put(i, w, arm.solve(w, at, Vector3(s * 0.9, -0.35, 0.15), turn));
     }
+  }
+}
+
+// ---- Japanese manners (moves_manners.dart)
+
+/// [keys] (time, value) read at [t]: eased from each to the next.
+double _eased(List<(double, double)> keys, double t) {
+  if (t <= keys.first.$1) return keys.first.$2;
+  for (var i = 1; i < keys.length; i++) {
+    if (t <= keys[i].$1) {
+      final (t0, v0) = keys[i - 1];
+      final (t1, v1) = keys[i];
+      final u = t1 > t0 ? (t - t0) / (t1 - t0) : 1.0;
+      return v0 + (v1 - v0) * u * u * (3 - 2 * u);
+    }
+  }
+  return keys.last.$2;
+}
+
+/// The hand of [arm] as it is made: how long (wrist to finger tips), how
+/// far its palm stands in from the wrist's middle, and its skin in the
+/// hand joint's own frame (empty on a figure without one).
+(double, double, List<Vector3>) _handShape(
+  Node root,
+  _Arm arm,
+  Map<String, Matrix4> rest,
+  double size,
+) {
+  var long = 0.17 * size, thick = 0.02 * size;
+  final hw = rest[arm.hand.name]!;
+  final wrist = hw.getTranslation();
+  final skin = _skinOf(root, arm.hand);
+  if (skin.length < 8) return (long, thick, const []);
+  var low = wrist.y;
+  for (final p in skin) {
+    low = math.min(low, p.y);
+  }
+  long = wrist.y - low;
+  var inner = 0.0;
+  for (final p in skin) {
+    final down = (wrist.y - p.y) / long;
+    if (down > 0.3 && down < 0.75) {
+      inner = math.max(inner, (wrist.x - p.x) * arm.sign);
+    }
+  }
+  if (inner > 0) thick = inner;
+  final back = Matrix4.inverted(hw);
+  return (long, thick, [for (final p in skin) back.transformed3(p.clone())]);
+}
+
+/// How far forward the body (clothes and all, not the arms) comes at
+/// [height] about the middle, the figure at rest; [or] if it has no skin.
+double _frontAt(
+  Node root,
+  Set<Node> arms,
+  double height,
+  double halfWidth,
+  double band,
+  double or,
+) {
+  var front = or;
+  var found = false;
+  for (final child in root.children) {
+    child.visit(Matrix4.identity(), (n, _) {
+      final mesh = n.mesh, skin = n.skin;
+      if (mesh == null || skin == null) return;
+      final per = skin.jointIndices.length ~/ mesh.vertexCount;
+      for (var v = 0; v < mesh.vertexCount; v++) {
+        final py = skin.bindPositions[v * 3 + 1];
+        final px = skin.bindPositions[v * 3];
+        if ((py - height).abs() > band || px.abs() > halfWidth) continue;
+        var best = 0;
+        for (var k = 1; k < per; k++) {
+          if (skin.weights[v * per + k] > skin.weights[v * per + best]) {
+            best = k;
+          }
+        }
+        if (arms.contains(skin.joints[skin.jointIndices[v * per + best]])) {
+          continue;
+        }
+        final pz = skin.bindPositions[v * 3 + 2];
+        front = found ? math.max(front, pz) : pz;
+        found = true;
+      }
+    });
+  }
+  return front;
+}
+
+/// Puts [arm]'s wrist at [wrist], the hand turned by [turn] (from how it
+/// hangs at rest), the elbow towards [pole], [by] of the way from where
+/// the keys have them (0: as keyed, 1: placed).
+void _placeBy(
+  _Arm arm,
+  int i,
+  Map<String, Matrix4> w,
+  Vector3 wrist,
+  Quaternion turn,
+  Vector3 pole,
+  double by, {
+  required AnimationClip clip,
+  required Node root,
+}) {
+  if (by <= 0) return;
+  final kw = w[arm.hand.name]!;
+  final shoulder = w[arm.upper.name]!.getTranslation();
+  final elbow = w[arm.lower.name]!.getTranslation();
+  final at = kw.getTranslation();
+  var kq = _turn(kw) * arm.rh.conjugated();
+  if (kq.x * turn.x + kq.y * turn.y + kq.z * turn.z + kq.w * turn.w < 0) {
+    kq = Quaternion(-kq.x, -kq.y, -kq.z, -kq.w);
+  }
+  final keyedPole = elbow - (shoulder + at) * 0.5;
+  final p = by >= 1
+      ? pole
+      : keyedPole.normalized() * (1 - by) + pole.normalized() * by;
+  final want = at + (wrist - at) * by;
+  final hand = by >= 1 ? turn : _nlerpQ(kq, turn, by);
+  // (The bones of a figure do not hang quite straight at rest: the wrist
+  // lands a little off where it is sent; sent again that much further,
+  // it lands where it should.)
+  var aim = want.clone();
+  var now = w;
+  for (var k = 0; k < 6; k++) {
+    arm.put(i, now, arm.solve(now, aim, p, hand));
+    clip.apply(arm.cu.times[i]);
+    now = _worlds(root);
+    final off = want - now[arm.hand.name]!.getTranslation();
+    if (off.length < 0.0005) break;
+    aim += off;
+  }
+}
+
+Quaternion _nlerpQ(Quaternion a, Quaternion b, double t) {
+  final s = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w < 0 ? -1 : 1;
+  return Quaternion(
+    a.x + (b.x * s - a.x) * t,
+    a.y + (b.y * s - a.y) * t,
+    a.z + (b.z * s - a.z) * t,
+    a.w + (b.w * s - a.w) * t,
+  )..normalize();
+}
+
+/// The hands folded in front for a bow, left over right: the right palm
+/// on the lower belly, the left hand over its back, the fingers of both
+/// slanting down and in; they go with the body as it bows.
+void _folded(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  int count,
+  void Function() toRest,
+  List<(double, double)> weight,
+) {
+  final body = joints['spine'] ?? joints['hips'];
+  final left = _Arm.of('L', joints, clip), right = _Arm.of('R', joints, clip);
+  if (body == null || left == null || right == null) return;
+  toRest();
+  final rest = _worlds(root);
+  left.measure(rest);
+  right.measure(rest);
+  final reach = left.l1 + left.l2;
+  final size = left.l2 / 0.235;
+  final (long, thick, _) = _handShape(root, right, rest, size);
+  final sl = rest[left.upper.name]!.getTranslation();
+  final sr = rest[right.upper.name]!.getTranslation();
+  final mid = (sl + sr) * 0.5;
+  final arms = {
+    for (final a in [left, right]) ...[a.upper, a.lower, a.hand],
+  };
+  // The hands' middle: the wrists as low as softly bent arms put them in
+  // front of the belly.
+  var yAt = rest['hips']?.getTranslation().y ?? mid.y - 0.9 * left.l1;
+  var front = mid.z + 0.1 * reach;
+  for (var k = 0; k < 4; k++) {
+    front = _frontAt(
+      root,
+      arms,
+      yAt,
+      sl.x * 0.7,
+      0.05 * reach,
+      mid.z + 0.1 * reach,
+    );
+    final dz = front + 2 * thick - sl.z, dx = sl.x;
+    final r = 0.86 * reach;
+    final drop = math.sqrt(math.max(0.0, r * r - dz * dz - dx * dx));
+    yAt = sl.y - drop - long * 0.35;
+  }
+  final gap = 0.004 * size;
+  // (the hands' whole height clear of the body's front, measured where
+  // they lie: a vest's hem or a round belly comes out below the middle)
+  front = math.max(
+    front,
+    [
+      for (final y in [
+        yAt + 0.3 * long,
+        yAt,
+        yAt - 0.3 * long,
+        yAt - 0.6 * long,
+      ])
+        for (final x in [-0.15 * long, 0.0, 0.15 * long])
+          _frontRay(root, arms, mid.x + x, y, front),
+    ].reduce(math.max),
+  );
+  final slant = 40 * math.pi / 180;
+  final bodyRest = rest[body.name]!;
+  final back = Matrix4.inverted(bodyRest);
+  final restRot = bodyRest.getRotation()..transpose();
+  // Each hand: its wrist in the body's frame, and its own axes (the
+  // figure at rest).
+  final plan = <(_Arm, Vector3, List<Vector3>)>[];
+  for (final (arm, z) in [
+    (right, front + thick + gap),
+    (left, front + 3 * thick + 2 * gap),
+  ]) {
+    final s = arm.sign;
+    // The palm to the body (to -z), the fingers slanting in from straight
+    // down.
+    final fingers = Vector3(-s * math.sin(slant), -math.cos(slant), 0);
+    final x = Vector3(0, 0, s), y = -fingers;
+    final axes = [x, y, x.cross(y)];
+    // (Short arms round a big body, a puffer vest: the hands part towards
+    // their own sides as far as the arms need to reach its front, never
+    // into it.)
+    final shoulder = rest[arm.upper.name]!.getTranslation();
+    final x0 = s * 0.012 * size, x1 = s * 0.8 * sl.x.abs();
+    var wrist = Vector3(x0, yAt, z) - fingers * (long * 0.5);
+    for (var k = 1; k <= 12 && (wrist - shoulder).length > 0.95 * reach; k++) {
+      final x = x0 + (x1 - x0) * k / 12;
+      final zz = _frontRay(root, arms, x, yAt, front) + (z - front);
+      wrist = Vector3(x, yAt, zz) - fingers * (long * 0.5);
+    }
+    plan.add((arm, back.transformed3(wrist), axes));
+  }
+  for (var i = 0; i < count; i++) {
+    final t = left.cu.times[i];
+    final e = _eased(weight, t);
+    if (e <= 0) continue;
+    clip.apply(t);
+    final w = _worlds(root);
+    final m = w[body.name]!;
+    final r = m.getRotation()..multiply(restRot);
+    for (final (arm, p, axes) in plan) {
+      final s = arm.sign;
+      final a = [for (final v in axes) r.transformed(v.clone())];
+      _placeBy(
+        arm,
+        i,
+        w,
+        m.transformed3(p.clone()),
+        _frame(a[0], a[1], a[2]) * arm.rh.conjugated(),
+        r.transformed(Vector3(s * 0.8, -0.15, -0.6)),
+        e,
+        clip: clip,
+        root: root,
+      );
+    }
+  }
+}
+
+/// Palm to palm before the chest, the fingers up (gassho), and the
+/// shrine's claps: [keys] (time, how far placed, how far apart, how far
+/// the right hand is slid down) as moves_manners.dart gives them.
+void _palms(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  int count,
+  void Function() toRest,
+  List<(double, double, double, double)> keys, {
+  double up = 0,
+}) {
+  final body = joints['chest'] ?? joints['spine'];
+  final left = _Arm.of('L', joints, clip), right = _Arm.of('R', joints, clip);
+  if (body == null || left == null || right == null) return;
+  toRest();
+  final rest = _worlds(root);
+  left.measure(rest);
+  right.measure(rest);
+  final reach = left.l1 + left.l2;
+  final size = left.l2 / 0.235;
+  final (long, thick, _) = _handShape(root, left, rest, size);
+  final sl = rest[left.upper.name]!.getTranslation();
+  final sr = rest[right.upper.name]!.getTranslation();
+  final mid = (sl + sr) * 0.5;
+  // Where the palms meet: before the breastbone, a forearm's length out,
+  // the fingers up and a little forward.
+  final fingers = Vector3(0, 0.94, 0.34).normalized();
+  // ([up]: raised that part of the reach, and nearer: an emotion pose's
+  // hands clasped under the chin, or low before the belly)
+  final meet = mid + Vector3(0, (-0.2 + up) * reach, (0.46 - 0.6 * up) * reach);
+  // (and clear of the body's front there, wrists and all: a big round
+  // body, a puffer vest, comes out further than a forearm's length)
+  final arms = {
+    for (final a in [left, right]) ...[a.upper, a.lower, a.hand],
+  };
+  final clear = [
+    for (final y in [meet.y, meet.y - 0.5 * long, meet.y - long])
+      _frontRay(root, arms, mid.x, y, meet.z),
+  ].reduce(math.max);
+  meet.z = math.max(meet.z, clear + 2 * thick);
+  final wide = 0.5 * reach;
+  final bodyRest = rest[body.name]!;
+  final meetIn = Matrix4.inverted(bodyRest).transformed3(meet.clone());
+  final restTurn = _turn(bodyRest);
+  final point = Quaternion.axisAngle(
+    Vector3(1, 0, 0),
+    math.atan2(-fingers.z, -fingers.y),
+  );
+  List<(double, double)> track(
+    double Function((double, double, double, double)) f,
+  ) => [for (final k in keys) (k.$1, f(k))];
+  final placed = track((k) => k.$2);
+  final apart = track((k) => k.$3);
+  final slid = track((k) => k.$4);
+  for (var i = 0; i < count; i++) {
+    final t = left.cu.times[i];
+    final e = _eased(placed, t);
+    if (e <= 0) continue;
+    clip.apply(t);
+    final w = _worlds(root);
+    final open = _eased(apart, t);
+    final by = _turn(w[body.name]!) * restTurn.conjugated();
+    final centre = w[body.name]!.transformed3(meetIn.clone());
+    for (final arm in [left, right]) {
+      final s = arm.sign;
+      final fan = Quaternion.axisAngle(
+        fingers.cross(Vector3(s, 0, 0)).normalized(),
+        open * 0.25,
+      );
+      final turn = by * fan * point;
+      final down = arm == right ? _eased(slid, t) * 0.2 * long : 0.0;
+      final palm =
+          centre +
+          by.rotated(Vector3(s * (open * wide / 2 + thick), 0, 0)) -
+          by.rotated(fingers) * (down + open * 0.04 * reach);
+      final at = palm - turn.rotated(Vector3(0, -long * 0.5, 0));
+      _placeBy(
+        arm,
+        i,
+        w,
+        at,
+        turn,
+        by.rotated(Vector3(s * 0.6, -0.8, -0.1)),
+        e,
+        clip: clip,
+        root: root,
+      );
+    }
+  }
+}
+
+/// The forehead of dogeza brought down to the floor (the back bending
+/// for it at the spine), [weight] (time, 0 to 1) of the way, on a figure
+/// with a skinned head; then the hands flat on the floor ([_onFloor]).
+void _foreheadDown(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  int count,
+  void Function() toRest,
+  List<(double, double)> weight,
+) {
+  final spine = joints['spine'], head = joints['head'];
+  if (spine == null || head == null) return;
+  Channel? ch;
+  for (final c in clip.channels) {
+    if (c.target == spine && c.path == AnimPath.rotation) ch = c;
+  }
+  if (ch == null) return;
+  toRest();
+  final rest = _worlds(root);
+  final back = Matrix4.inverted(rest[head.name]!);
+  final skin = [
+    for (final p in _skinOf(root, head)) back.transformed3(p.clone()),
+  ];
+  if (skin.length < 8) return;
+  double low() {
+    final hw = _worlds(root)[head.name]!;
+    var y = double.infinity;
+    for (final p in skin) {
+      y = math.min(y, hw.transformed3(p.clone()).y);
+    }
+    return y;
+  }
+
+  final arm = rest['handL'], fore = rest['lowerArmL'];
+  final size = arm == null || fore == null
+      ? 1.0
+      : (arm.getTranslation() - fore.getTranslation()).length / 0.235;
+  final goal = 0.004 * size;
+  for (var i = 0; i < ch.times.length && i < count; i++) {
+    final t = ch.times[i];
+    final e = _eased(weight, t);
+    if (e <= 0) continue;
+    clip.apply(t);
+    final q0 = spine.rotation.clone();
+    final now = low();
+    final want = now + (goal - now) * e;
+    double at(double deg) {
+      spine.rotation =
+          q0 * Quaternion.axisAngle(Vector3(1, 0, 0), deg * math.pi / 180);
+      return low();
+    }
+
+    // (which way of turning lowers the head)
+    final down = at(10) < at(-10) ? 1.0 : -1.0;
+    var lo = -75.0 * down, hi = 75.0 * down;
+    for (var k = 0; k < 30; k++) {
+      final m = (lo + hi) / 2;
+      if (at(m) > want) {
+        lo = m;
+      } else {
+        hi = m;
+      }
+    }
+    final q =
+        q0 *
+              Quaternion.axisAngle(
+                Vector3(1, 0, 0),
+                (lo + hi) / 2 * math.pi / 180,
+              )
+          ..normalize();
+    ch.values.setAll(i * 4, [q.x, q.y, q.z, q.w]);
+  }
+}
+
+/// The hands flat on the floor in front of the knees (a kneeling bow),
+/// or beside the forehead ([byHead]: dogeza), the fingers slanting in;
+/// they slide there from the thighs, [weight] (time, 0 to 1) of the way,
+/// and stay put while the body bows over them.
+void _onFloor(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  int count,
+  void Function() toRest,
+  List<(double, double)> weight, {
+  double? byHead,
+}) {
+  final left = _Arm.of('L', joints, clip), right = _Arm.of('R', joints, clip);
+  final head = joints['head'];
+  if (left == null || right == null || head == null) return;
+  toRest();
+  final rest = _worlds(root);
+  left.measure(rest);
+  right.measure(rest);
+  final size = left.l2 / 0.235;
+  final shapes = {
+    for (final a in [left, right]) a: _handShape(root, a, rest, size),
+  };
+  final headBack = Matrix4.inverted(rest[head.name]!);
+  final headSkin = [
+    for (final p in _skinOf(root, head)) headBack.transformed3(p.clone()),
+  ];
+  // Where the hands go: read off the figure when they are first down
+  // (in front of the knees), or at [byHead] (seconds: under the head as
+  // it is lowest).
+  // (the middle of the time they are down)
+  final down = [
+    for (final k in weight)
+      if (k.$2 >= 1) k.$1,
+  ];
+  clip.apply(byHead ?? (down.first + down.last) / 2);
+  var w = _worlds(root);
+  final slant = byHead == null ? 22 * math.pi / 180 : _triangle;
+  final plan = <(_Arm, Vector3, Quaternion)>[];
+  for (final arm in [left, right]) {
+    final s = arm.sign;
+    final (long, thick, skin) = shapes[arm]!;
+    // Palm down, the fingers ahead, turned in a little: the hand's own
+    // axes.
+    final fingers = Vector3(-s * math.sin(slant), 0, math.cos(slant));
+    final x = Vector3(0, s, 0), y = -fingers;
+    final z = x.cross(y);
+    final turn = _frame(x, y, z) * arm.rh.conjugated();
+    final Vector3 centre;
+    if (byHead == null) {
+      var knee = -double.infinity;
+      for (final side in ['L', 'R']) {
+        final k = w['lowerLeg$side'];
+        if (k != null) knee = math.max(knee, k.getTranslation().z);
+      }
+      // (as far out as the arms reach as the body bows, but not on the
+      // knees)
+      final x = s * 0.085 * size;
+      final shoulder = w[arm.upper.name]!.getTranslation();
+      final r = 0.92 * (arm.l1 + arm.l2);
+      final dx = x - shoulder.x, dy = thick - shoulder.y;
+      final ahead = r * r - dx * dx - dy * dy;
+      final most = shoulder.z + math.sqrt(math.max(0.0, ahead)) - long * 0.5;
+      final near = knee + 0.03 * size + long * 0.5;
+      centre = Vector3(
+        x,
+        0,
+        math.max(near, math.min(knee + 0.1 * size + long * 0.5, most)),
+      );
+    } else {
+      final hw = w[head.name]!;
+      var at = hw.getTranslation();
+      if (headSkin.isNotEmpty) {
+        var y = double.infinity;
+        for (final p in headSkin) {
+          final q = hw.transformed3(p.clone());
+          if (q.y < y) {
+            y = q.y;
+            at = q;
+          }
+        }
+      }
+      // A triangle under the forehead, the fingertips nearly meeting (or
+      // as far forward as the arms reach: _dogezaReach).
+      final x = s * (math.sin(slant) * long * 0.5 + 0.008 * size);
+      final shoulder = w[arm.upper.name]!.getTranslation();
+      final r = 0.95 * (arm.l1 + arm.l2);
+      final wx = x + s * math.sin(slant) * long * 0.5;
+      final dx = wx - shoulder.x, dy = thick - shoulder.y;
+      final ahead = r * r - dx * dx - dy * dy;
+      final most =
+          shoulder.z + math.sqrt(math.max(0.0, ahead)) + fingers.z * long * 0.5;
+      centre = Vector3(x, 0, math.min(at.z, most));
+    }
+    // The wrist as high as puts the lowest of the palm on the floor.
+    final under = skin.isEmpty
+        ? thick
+        : -skin.map((p) => (x * p.x + y * p.y + z * p.z).y).reduce(math.min);
+    final wrist = centre - fingers * (long * 0.5)
+      ..y = under + 0.002 * size;
+    plan.add((arm, wrist, turn));
+  }
+  // Where the hands are down and the arms do not reach the floor (short
+  // arms on a long body), the back bends on down until they do (a little
+  // from the start: as far as the hands are on their way).
+  final spine = joints['spine'];
+  Channel? bend;
+  for (final c in clip.channels) {
+    if (c.target == spine && c.path == AnimPath.rotation) bend = c;
+  }
+  // (Not in dogeza: there the forehead is down and the hands go where
+  // the arms reach.)
+  if (spine != null && bend != null && byHead == null) {
+    for (var i = 0; i < count && i < bend.times.length; i++) {
+      final t = bend.times[i];
+      final e = _eased(weight, t);
+      if (e <= 0) continue;
+      clip.apply(t);
+      final q0 = spine.rotation.clone();
+      double far(double deg) {
+        spine.rotation =
+            q0 * Quaternion.axisAngle(Vector3(1, 0, 0), deg * math.pi / 180);
+        final at = _worlds(root);
+        var most = 0.0;
+        for (final (arm, wrist, _) in plan) {
+          final d =
+              (wrist - at[arm.upper.name]!.getTranslation()).length /
+              (arm.l1 + arm.l2);
+          most = math.max(most, d);
+        }
+        return most;
+      }
+
+      const reach = 0.95;
+      if (far(0) <= reach) continue;
+      final down = far(10) < far(-10) ? 1.0 : -1.0;
+      var lo = 0.0, hi = 45.0 * down;
+      if (far(hi) > reach) {
+        lo = hi;
+      } else {
+        for (var k = 0; k < 24; k++) {
+          final m = (lo + hi) / 2;
+          if (far(m) > reach) {
+            lo = m;
+          } else {
+            hi = m;
+          }
+        }
+        lo = hi;
+      }
+      final q =
+          q0 * Quaternion.axisAngle(Vector3(1, 0, 0), lo * e * math.pi / 180)
+            ..normalize();
+      bend.values.setAll(i * 4, [q.x, q.y, q.z, q.w]);
+    }
+  }
+  for (var i = 0; i < count; i++) {
+    final t = left.cu.times[i];
+    final e = _eased(weight, t);
+    if (e <= 0) continue;
+    clip.apply(t);
+    w = _worlds(root);
+    for (final (arm, wrist, turn) in plan) {
+      final s = arm.sign;
+      // (on the way, the hand rises over the knee)
+      final lift = math.sin(math.pi * e) * 0.07 * size;
+      _placeBy(
+        arm,
+        i,
+        w,
+        wrist + Vector3(0, lift / math.max(e, 1e-3), 0),
+        turn,
+        byHead == null
+            ? Vector3(s * 0.8, 0.15, -0.5)
+            : Vector3(s * 0.95, 0.15, -0.2),
+        e,
+        clip: clip,
+        root: root,
+      );
+    }
+  }
+}
+
+/// Keeps the legs of the figure under [root] on the floor in every one of
+/// the [count] keys of [clip], the stage's own skins measured (the shoes
+/// as made, not a sole guessed from the ankle): the hips go up as far as
+/// a dipping toe or knee needs, never down (the emotion poses' tiptoes,
+/// heels up and squats, on every body and shoe).
+void keepOnFloor(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  int count,
+) => _kneelOnFloor(root, joints, clip, count);
+
+/// Kneeling (seiza): the hips go up, key by key, as far as keeps the
+/// figure's own legs and feet (their skin, as the stage has it: thick
+/// legs, big shoes) out of the floor; on a figure without skin the moves'
+/// own grounding stands.
+void _kneelOnFloor(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  int count,
+) {
+  final hips = joints['hips'];
+  if (hips == null) return;
+  Channel? travel;
+  for (final c in clip.channels) {
+    if (c.target == hips && c.path == AnimPath.translation) travel = c;
+  }
+  if (travel == null) return;
+  const legs = {'lowerLegL', 'lowerLegR', 'footL', 'footR'};
+  // The legs' points: (skin, vertex) of the body and the trouser hems.
+  final points = <(Skin, int)>[];
+  final owners = <Skin, Node>{};
+  for (final child in root.children) {
+    final skin = child.skin, mesh = child.mesh;
+    if (skin == null || mesh == null) continue;
+    if (child.name != 'skin:body' && child.name != 'skin:hem') continue;
+    owners[skin] = child;
+    final per = skin.jointIndices.length ~/ mesh.vertexCount;
+    for (var v = 0; v < mesh.vertexCount; v++) {
+      var best = 0;
+      for (var k = 1; k < per; k++) {
+        if (skin.weights[v * per + k] > skin.weights[v * per + best]) best = k;
+      }
+      final j = skin.joints[skin.jointIndices[v * per + best]].name;
+      if (!legs.contains(j)) continue;
+      if (j.startsWith('lowerLeg')) {
+        // (the leg itself and what is on it, not a coat's skirts round it)
+        Vector3 bind(String n) => -skin
+            .inverseBind[skin.joints.indexWhere((x) => x.name == n)]
+            .getTranslation();
+        final a = bind(j), b = bind('foot${j.substring(8)}');
+        final p = Vector3(
+          skin.bindPositions[v * 3],
+          skin.bindPositions[v * 3 + 1],
+          skin.bindPositions[v * 3 + 2],
+        );
+        final ab = b - a;
+        final u = ((p - a).dot(ab) / ab.length2).clamp(0.0, 1.0);
+        if ((p - (a + ab * u)).length > 0.4 * ab.length) continue;
+      }
+      points.add((skin, v));
+    }
+  }
+  if (points.isEmpty) return;
+  final was = {for (final e in joints.entries) e.key: e.value.rotation.clone()};
+  final at = hips.position.clone();
+  for (var i = 0; i < count && i < travel.times.length; i++) {
+    clip.apply(travel.times[i]);
+    // The skins as the stage draws them (a bent knee keeps its round).
+    final worlds = <Node, Matrix4>{};
+    for (final child in root.children) {
+      child.visit(Matrix4.identity(), (n, w) => worlds[n] = w.clone());
+    }
+    final done = <Skin>{};
+    var low = 0.0;
+    for (final (skin, v) in points) {
+      final node = owners[skin]!;
+      if (done.add(skin)) skin.update(node.mesh!, worlds[node]!, worlds);
+      final p = node.mesh!.positions;
+      final y = worlds[node]!
+          .transformed3(Vector3(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]))
+          .y;
+      low = math.min(low, y);
+    }
+    travel.values[i * 3 + 1] -= low;
+  }
+  for (final e in was.entries) {
+    joints[e.key]!.rotation = e.value;
+  }
+  hips.position = at;
+}
+
+/// The highest of [faces] straight over or under (x, z), if any.
+double? _topAt(List<(Vector3, Vector3, Vector3)> faces, double x, double z) {
+  double? out;
+  for (final (a, b, c) in faces) {
+    final bx = b.x - a.x, bz = b.z - a.z, cx = c.x - a.x, cz = c.z - a.z;
+    final d = bx * cz - bz * cx;
+    if (d.abs() < 1e-12) continue;
+    final px = x - a.x, pz = z - a.z;
+    final u = (px * cz - pz * cx) / d, w = (bx * pz - bz * px) / d;
+    if (u < 0 || w < 0 || u + w > 1) continue;
+    final y = a.y + u * (b.y - a.y) + w * (c.y - a.y);
+    if (out == null || y > out) out = y;
+  }
+  return out;
+}
+
+/// Seiza's hands: resting on the thighs, palms down, the fingers towards
+/// the knees and turned in a little, the elbows easy at the sides;
+/// [weight] (time, 0 to 1) of the way from the keyed arms. They ride
+/// on the thighs as the body moves.
+void _onThighs(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  int count,
+  void Function() toRest,
+  List<(double, double)> weight,
+) {
+  final left = _Arm.of('L', joints, clip), right = _Arm.of('R', joints, clip);
+  if (left == null || right == null) return;
+  toRest();
+  final rest = _worlds(root);
+  left.measure(rest);
+  right.measure(rest);
+  final size = left.l2 / 0.235;
+  final shapes = {
+    for (final a in [left, right]) a: _handShape(root, a, rest, size),
+  };
+  // What lies on the thighs (skin, trousers, a coat's skirts): the
+  // faces that follow the hips and legs, as the stage draws them.
+  final lap = <Node, List<int>>{};
+  for (final child in root.children) {
+    final skin = child.skin, mesh = child.mesh;
+    if (skin == null || mesh == null) continue;
+    final per = skin.jointIndices.length ~/ mesh.vertexCount;
+    final keep = <int>[];
+    for (var v = 0; v < mesh.vertexCount; v++) {
+      var best = 0;
+      for (var k = 1; k < per; k++) {
+        if (skin.weights[v * per + k] > skin.weights[v * per + best]) best = k;
+      }
+      final j = skin.jointIndices[v * per + best];
+      if (j >= skin.joints.length) continue;
+      final n = skin.joints[j].name;
+      if (n == 'hips' || n.startsWith('upperLeg')) keep.add(v);
+    }
+    final on = keep.toSet(), ix = mesh.indices, faces = <int>[];
+    for (var t = 0; t + 2 < ix.length; t += 3) {
+      if (on.contains(ix[t]) &&
+          on.contains(ix[t + 1]) &&
+          on.contains(ix[t + 2])) {
+        faces.addAll([ix[t], ix[t + 1], ix[t + 2]]);
+      }
+    }
+    if (faces.isNotEmpty) lap[child] = faces;
+  }
+  for (var i = 0; i < count; i++) {
+    final t = left.cu.times[i];
+    final e = _eased(weight, t);
+    if (e <= 0) continue;
+    clip.apply(t);
+    final w = _worlds(root);
+    final worlds = <Node, Matrix4>{};
+    for (final child in root.children) {
+      child.visit(Matrix4.identity(), (n, m) => worlds[n] = m.clone());
+    }
+    // (each lap face's corners, placed)
+    final faces = <(Vector3, Vector3, Vector3)>[];
+    for (final MapEntry(key: node, value: ix) in lap.entries) {
+      node.skin!.update(node.mesh!, worlds[node]!, worlds);
+      final p = node.mesh!.positions, m = worlds[node]!;
+      Vector3 at(int v) =>
+          m.transformed3(Vector3(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]));
+      for (var t = 0; t + 2 < ix.length; t += 3) {
+        faces.add((at(ix[t]), at(ix[t + 1]), at(ix[t + 2])));
+      }
+    }
+    for (final arm in [left, right]) {
+      final s = arm.sign;
+      final hip = w['upperLeg${arm.side}']!.getTranslation();
+      final knee = w['lowerLeg${arm.side}']!.getTranslation();
+      final axis = knee - hip;
+      final along = axis.length;
+      final dir = axis / along;
+      // Its up, square to the thigh; the fingers along it, turned in.
+      final up = Vector3(0, 1, 0) - dir * dir.y
+        ..normalize();
+      final fingers = dir + Vector3(-s * 0.22, 0, 0)
+        ..sub(up * (dir + Vector3(-s * 0.22, 0, 0)).dot(up))
+        ..normalize();
+      final x = up * s, y = -fingers;
+      final z = x.cross(y);
+      final turn = _frame(x, y, z) * arm.rh.conjugated();
+      final (long, thick, skin) = shapes[arm]!;
+      final under = skin.isEmpty
+          ? thick
+          : -skin
+                .map((p) => (x * p.x + y * p.y + z * p.z).dot(up))
+                .reduce(math.min);
+      final shoulder = w[arm.upper.name]!.getTranslation();
+      // The middle of the hand a little past the middle of the thigh,
+      // or further back where a short arm (or a long thigh) asks: the
+      // whole hand stays on the thigh, the arm easy.
+      Vector3? wrist;
+      for (var at = 0.6; wrist == null; at -= 0.05) {
+        final centre = hip + axis * at;
+        // The thigh's top there: the highest of what lies on it.
+        final top = _topAt(faces, centre.x, centre.z) ?? centre.y + 0.06 * size;
+        final surface = Vector3(centre.x, top, centre.z);
+        final put =
+            surface - fingers * (long * 0.5) + up * (under + 0.003 * size);
+        if (at <= 0.05 || (put - shoulder).length <= 0.9 * (arm.l1 + arm.l2)) {
+          wrist = put;
+        }
+      }
+      _placeBy(
+        arm,
+        i,
+        w,
+        wrist,
+        turn,
+        Vector3(s * 0.75, -0.2, -0.6),
+        e,
+        clip: clip,
+        root: root,
+      );
+    }
+  }
+}
+
+/// Dogeza: the hands go flat on the floor under the forehead, a little
+/// triangle with the fingertips nearly meeting ([_onFloor]), and the
+/// forehead (on the floor after [_foreheadDown]) comes up on the neck to
+/// rest just over their backs. Where the arms do not reach under it (a
+/// big head comes down far ahead of short arms) the hands go as far as
+/// they reach and the forehead stays on the floor beyond them; [weight]
+/// (time, 0 to 1): how far the forehead is down. False where, held, the
+/// arms do not reach under it.
+bool _dogezaReach(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  int count,
+  void Function() toRest,
+  List<(double, double)> weight,
+) {
+  final neck = joints['neck'], head = joints['head'];
+  final left = _Arm.of('L', joints, clip), right = _Arm.of('R', joints, clip);
+  if (neck == null || head == null || left == null || right == null) {
+    return true;
+  }
+  Channel? cn;
+  for (final c in clip.channels) {
+    if (c.target == neck && c.path == AnimPath.rotation) cn = c;
+  }
+  if (cn == null) return true;
+  toRest();
+  final rest = _worlds(root);
+  left.measure(rest);
+  right.measure(rest);
+  final size = left.l2 / 0.235;
+  final back = Matrix4.inverted(rest[head.name]!);
+  final headSkin = [
+    for (final p in _skinOf(root, head)) back.transformed3(p.clone()),
+  ];
+  if (headSkin.length < 8) return true;
+  final (long, _, hand) = _handShape(root, left, rest, size);
+  // How thick a hand lies flat (its x is then up): the forehead rests a
+  // little over that.
+  var lo = double.infinity, hi = -double.infinity;
+  for (final p in hand) {
+    lo = math.min(lo, p.x);
+    hi = math.max(hi, p.x);
+  }
+  final handTop = (hand.isEmpty ? 0.03 * size : hi - lo) + 0.006 * size;
+  Vector3 forehead() {
+    final hw = _worlds(root)[head.name]!;
+    var at = Vector3(0, double.infinity, 0);
+    for (final p in headSkin) {
+      final q = hw.transformed3(p.clone());
+      if (q.y < at.y) at = q;
+    }
+    return at;
+  }
+
+  // Whether the arms reach to put the hands under the forehead.
+  bool reaches() {
+    final w = _worlds(root);
+    final f = forehead();
+    for (final arm in [left, right]) {
+      final s = arm.sign;
+      final fingers = Vector3(-s * math.sin(_triangle), 0, math.cos(_triangle));
+      final centre = Vector3(
+        s * (math.sin(_triangle) * long * 0.5 + 0.008 * size),
+        0.02 * size,
+        f.z,
+      );
+      final wrist = centre - fingers * (long * 0.5);
+      final d = (wrist - w[arm.upper.name]!.getTranslation()).length;
+      if (d > 0.95 * (arm.l1 + arm.l2)) return false;
+    }
+    return true;
+  }
+
+  var short = false;
+  for (var i = 0; i < count && i < cn.times.length; i++) {
+    final t = cn.times[i];
+    final e = _eased(weight, t);
+    if (e <= 0) continue;
+    clip.apply(t);
+    if (!reaches()) {
+      if (e >= 1) short = true;
+      continue;
+    }
+    final qn = neck.rotation.clone();
+    double at(double deg) {
+      neck.rotation =
+          qn * Quaternion.axisAngle(Vector3(1, 0, 0), deg * math.pi / 180);
+      return forehead().y;
+    }
+
+    // (which way of turning lifts the head)
+    final up = at(10) > at(-10) ? 1.0 : -1.0;
+    var a = 0.0, b = 40.0 * up;
+    for (var k = 0; k < 22; k++) {
+      final m = (a + b) / 2;
+      if (at(m) < handTop) {
+        a = m;
+      } else {
+        b = m;
+      }
+    }
+    final q =
+        qn *
+              Quaternion.axisAngle(
+                Vector3(1, 0, 0),
+                (a + b) / 2 * e * math.pi / 180,
+              )
+          ..normalize();
+    cn.values.setAll(i * 4, [q.x, q.y, q.z, q.w]);
+  }
+  return !short;
+}
+
+/// A kneeling bow that is not meant to touch the floor with the head:
+/// where the head (hat, hair and all, as the stage draws them) would go
+/// down to it, the neck lifts it clear (up to 40 degrees), [above] (of
+/// the figure's size) over it.
+void _headClear(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  int count,
+  void Function() toRest, {
+  double above = 0.01,
+}) {
+  final neck = joints['neck'], head = joints['head'];
+  if (neck == null || head == null) return;
+  Channel? cn;
+  for (final c in clip.channels) {
+    if (c.target == neck && c.path == AnimPath.rotation) cn = c;
+  }
+  if (cn == null) return;
+  // The head's points: (mesh node, vertices that follow the head).
+  final points = <Node, List<int>>{};
+  for (final child in root.children) {
+    final skin = child.skin, mesh = child.mesh;
+    if (skin == null || mesh == null) continue;
+    final per = skin.jointIndices.length ~/ mesh.vertexCount;
+    final keep = <int>[];
+    for (var v = 0; v < mesh.vertexCount; v++) {
+      var best = 0;
+      for (var k = 1; k < per; k++) {
+        if (skin.weights[v * per + k] > skin.weights[v * per + best]) best = k;
+      }
+      final j = skin.jointIndices[v * per + best];
+      if (j < skin.joints.length && skin.joints[j] == head) keep.add(v);
+    }
+    if (keep.isNotEmpty) points[child] = keep;
+  }
+  final arm = _Arm.of('L', joints, clip);
+  if (points.isEmpty || arm == null) return;
+  toRest();
+  arm.measure(_worlds(root));
+  final size = arm.l2 / 0.235;
+  double lowest() {
+    final worlds = <Node, Matrix4>{};
+    for (final child in root.children) {
+      child.visit(Matrix4.identity(), (n, w) => worlds[n] = w.clone());
+    }
+    var low = double.infinity;
+    for (final MapEntry(key: node, value: keep) in points.entries) {
+      node.skin!.update(node.mesh!, worlds[node]!, worlds);
+      final p = node.mesh!.positions, m = worlds[node]!;
+      for (final v in keep) {
+        final y = m
+            .transformed3(Vector3(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]))
+            .y;
+        low = math.min(low, y);
+      }
+    }
+    return low;
+  }
+
+  final clear = above * size;
+  for (var i = 0; i < count && i < cn.times.length; i++) {
+    clip.apply(cn.times[i]);
+    if (lowest() >= clear) continue;
+    final qn = neck.rotation.clone();
+    double at(double deg) {
+      neck.rotation =
+          qn * Quaternion.axisAngle(Vector3(1, 0, 0), deg * math.pi / 180);
+      return lowest();
+    }
+
+    // (which way of turning lifts the head)
+    final up = at(10) > at(-10) ? 1.0 : -1.0;
+    var a = 0.0, b = 40.0 * up;
+    if (at(b) < clear) {
+      a = b;
+    } else {
+      for (var k = 0; k < 16; k++) {
+        final m = (a + b) / 2;
+        if (at(m) < clear) {
+          a = m;
+        } else {
+          b = m;
+        }
+      }
+    }
+    final q = qn * Quaternion.axisAngle(Vector3(1, 0, 0), b * math.pi / 180)
+      ..normalize();
+    neck.rotation = qn;
+    cn.values.setAll(i * 4, [q.x, q.y, q.z, q.w]);
+  }
+}
+
+/// How far dogeza's hands turn in (radians): their fingertips nearly meet.
+const _triangle = 40 * math.pi / 180;
+
+/// Hands laid on the figure for a whole move (moves_emotion.dart's
+/// [EmotionTouch]): each palm flat on its spot of the head or the body,
+/// the fingers the way the spot wants them, riding with the head, the
+/// chest, the hips or the thigh it lies on as the move goes, and rubbing
+/// along the fingers where the move asks.
+void _touch(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  int count,
+  void Function() toRest,
+  List<EmotionTouch> touches,
+) {
+  final left = _Arm.of('L', joints, clip), right = _Arm.of('R', joints, clip);
+  if (left == null || right == null) return;
+  toRest();
+  final rest = _worlds(root);
+  left.measure(rest);
+  right.measure(rest);
+  final size = left.l2 / 0.235;
+  final plan =
+      <
+        ({
+          _Arm arm,
+          String joint,
+          Vector3 centre,
+          Vector3 fingers,
+          Vector3 back,
+          Vector3 pole,
+          double long,
+          double rub,
+          int rubs,
+        })
+      >[];
+  for (final t in touches) {
+    final arm = t.side == 'L' ? left : right;
+    final (long, thick, _) = _handShape(root, arm, rest, size);
+    final spot = _spot(root, joints, rest, left, right, arm, t);
+    if (spot == null) continue;
+    final (joint, at, back, f, pole) = spot;
+    // (the fingers square to the back of the hand)
+    final fingers = (f - back * f.dot(back))..normalize();
+    final jr = rest[joint]!;
+    final inv = Matrix4.inverted(jr);
+    final turnBack = jr.getRotation()..transpose();
+    final centre =
+        at +
+        Vector3(0, t.lift * size, 0) +
+        back * (thick + 0.004 * size + t.out * size);
+    plan.add((
+      arm: arm,
+      joint: joint,
+      centre: inv.transformed3(centre),
+      fingers: turnBack.transformed(fingers),
+      back: turnBack.transformed(back),
+      pole: turnBack.transformed(pole),
+      long: long,
+      rub: t.rub * size,
+      rubs: t.rubs,
+    ));
+  }
+  final d = clip.duration;
+  for (var i = 0; i < count; i++) {
+    final time = left.cu.times[i];
+    clip.apply(time);
+    final w = _worlds(root);
+    for (final p in plan) {
+      final m = w[p.joint]!;
+      final r = m.getRotation();
+      final k = r.getColumn(0).length;
+      if (k > 0) r.scale(1 / k);
+      final f = r.transformed(p.fingers.clone());
+      final b = r.transformed(p.back.clone());
+      final x = b * p.arm.sign, y = -f;
+      final rub = p.rub * math.sin(2 * math.pi * p.rubs * time / d);
+      final centre = m.transformed3(p.centre.clone()) + f * rub;
+      _placeBy(
+        p.arm,
+        i,
+        w,
+        centre - f * (p.long * 0.5),
+        _frame(x, y, x.cross(y)) * p.arm.rh.conjugated(),
+        r.transformed(p.pole.clone()),
+        1,
+        clip: clip,
+        root: root,
+      );
+    }
+  }
+}
+
+/// Where touch [t] lays [arm]'s hand on the figure standing at rest: the
+/// joint it rides with, the point on the surface, the way out of it (the
+/// back of the hand), the way the fingers point and the way the elbow
+/// goes (all in the world).
+(String, Vector3, Vector3, Vector3, Vector3)? _spot(
+  Node root,
+  Map<String, Node> joints,
+  Map<String, Matrix4> rest,
+  _Arm left,
+  _Arm right,
+  _Arm arm,
+  EmotionTouch t,
+) {
+  final s = arm.sign;
+  final size = left.l2 / 0.235;
+  final reach = left.l1 + left.l2;
+  final sl = rest[left.upper.name]!.getTranslation();
+  final sr = rest[right.upper.name]!.getTranslation();
+  final mid = (sl + sr) * 0.5;
+  final half = (sl.x - sr.x).abs() / 2;
+  final hipsAt =
+      rest['hips']?.getTranslation() ?? mid - Vector3(0, 0.45 * size, 0);
+  final trunk = mid.y - hipsAt.y;
+  final arms = {
+    for (final a in [left, right]) ...[a.upper, a.lower, a.hand],
+  };
+  Vector3 v(double x, double y, double z) => Vector3(x, y, z)..normalize();
+  if (t.spot.index <= Spot.nape.index) {
+    final head = joints['head'];
+    if (head == null) return null;
+    final face = _skinOf(root, head, only: 'head');
+    final hair = _skinOf(root, head);
+    if (face.length < 8) return null;
+    final c = Vector3.zero();
+    for (final p in face) {
+      c.add(p);
+    }
+    c.scale(1 / face.length);
+    final (dir, fingers, pole) = switch (t.spot) {
+      Spot.eyes => (
+        v(s * 0.33, 0.12, 1),
+        v(-s * 0.3, 1, 0),
+        v(s * 0.5, -0.8, 0.3),
+      ),
+      Spot.cheek => (
+        v(s * 0.75, -0.3, 0.6),
+        v(-s * 0.15, 1, 0.15),
+        v(s * 0.4, -0.9, 0.2),
+      ),
+      Spot.mouth => (
+        v(s * 0.05, -0.45, 1),
+        v(-s, 0.25, 0),
+        v(s * 0.5, -0.85, 0.1),
+      ),
+      Spot.chin => (
+        v(0, -0.8, 0.6),
+        v(-s * 0.7, 0.2, 0.7),
+        v(s * 0.3, -0.9, 0.3),
+      ),
+      Spot.forehead => (
+        v(s * 0.1, 0.55, 0.85),
+        v(-s, 0.15, 0),
+        v(s * 0.8, -0.3, 0.4),
+      ),
+      Spot.temple => (v(s, 0.3, 0.2), v(0, 1, 0.2), v(s, -0.2, 0.3)),
+      Spot.backHead => (
+        v(s * 0.25, 0.5, -0.85),
+        v(-s * 0.6, 0.5, 0.3),
+        v(s, 0.3, 0.3),
+      ),
+      _ => (v(s * 0.15, -0.55, -0.85), v(-s, 0, 0), v(s, -0.2, 0.2)),
+    };
+    // The farthest point of the head (over the hair at the back) that
+    // way, within a narrow cone of it.
+    final pts = t.spot == Spot.backHead || t.spot == Spot.temple ? hair : face;
+    Vector3? best;
+    var far = -double.infinity;
+    for (final cone in [0.94, 0.8, -1.0]) {
+      for (final p in pts) {
+        final o = p - c;
+        final along = o.dot(dir);
+        if (along <= 0 || o.normalized().dot(dir) < cone) continue;
+        if (along > far) {
+          far = along;
+          best = p;
+        }
+      }
+      if (best != null) break;
+    }
+    if (best == null) return null;
+    final back = ((best - c).normalized() + dir)..normalize();
+    return ('head', best.clone(), back, fingers, pole);
+  }
+  if (t.spot == Spot.knee) {
+    final hip = rest['upperLeg${arm.side}']?.getTranslation();
+    final knee = rest['lowerLeg${arm.side}']?.getTranslation();
+    final thigh = joints['upperLeg${arm.side}'];
+    if (hip == null || knee == null || thigh == null) return null;
+    final at = knee + (hip - knee) * 0.22;
+    var front = at.z + 0.06 * size;
+    var found = false;
+    for (final p in _skinOf(root, thigh)) {
+      if ((p.y - at.y).abs() > 0.03 * size) continue;
+      front = found ? math.max(front, p.z) : p.z;
+      found = true;
+    }
+    return (
+      'upperLeg${arm.side}',
+      Vector3(at.x, at.y, front),
+      Vector3(0, 0, 1),
+      v(-s * 0.25, -1, 0.1),
+      v(s * 0.8, 0.3, -0.3),
+    );
+  }
+  if (t.spot == Spot.hip) {
+    final y = hipsAt.y + 0.1 * trunk;
+    // The side of the waist at that height (clothes and all, not the
+    // arms).
+    final xs = <double>[];
+    for (final child in root.children) {
+      child.visit(Matrix4.identity(), (n, _) {
+        final mesh = n.mesh, skin = n.skin;
+        if (mesh == null || skin == null) return;
+        final per = skin.jointIndices.length ~/ mesh.vertexCount;
+        for (var k = 0; k < mesh.vertexCount; k++) {
+          final py = skin.bindPositions[k * 3 + 1];
+          if ((py - y).abs() > 0.03 * size) continue;
+          var best = 0;
+          for (var q = 1; q < per; q++) {
+            if (skin.weights[k * per + q] > skin.weights[k * per + best]) {
+              best = q;
+            }
+          }
+          if (arms.contains(skin.joints[skin.jointIndices[k * per + best]])) {
+            continue;
+          }
+          final px = skin.bindPositions[k * 3] * s;
+          if (px > 0) xs.add(px);
+        }
+      });
+    }
+    xs.sort();
+    final side = xs.isEmpty ? half * 0.7 : xs[((xs.length - 1) * 0.95).round()];
+    return (
+      'hips',
+      Vector3(s * side, y, hipsAt.z + 0.01 * size),
+      Vector3(s, 0.1, 0)..normalize(),
+      v(0, -0.45, 0.9),
+      v(s * 0.9, 0.1, -0.5),
+    );
+  }
+  // Flat on the front: the heart or the belly.
+  final heart = t.spot == Spot.heart;
+  final y = heart ? mid.y - 0.3 * trunk : hipsAt.y + 0.3 * trunk;
+  final shoulder = rest[arm.upper.name]!.getTranslation();
+  final (x, front) = _reachable(
+    root,
+    arms,
+    shoulder,
+    reach,
+    y,
+    s * half * ((heart ? 0.3 : 0.25) - t.across),
+    s * half * 0.75,
+    mid.z + 0.1 * reach,
+    0.1 * reach,
+  );
+  return (
+    heart ? (joints['chest'] != null ? 'chest' : 'hips') : 'spine',
+    Vector3(x, y, front),
+    Vector3(0, 0, 1),
+    heart ? v(-s * 0.4, 0.9, 0) : v(-s, -0.2, 0),
+    v(s * 0.6, -0.8, -0.1),
+  );
+}
+
+/// How far forward the body (clothes and all, not the arms) comes at the
+/// point ([x], [y]) seen from the front, the figure at rest: the nearest of
+/// its surfaces there; [or] if none is there.
+double _frontRay(Node root, Set<Node> arms, double x, double y, double or) {
+  var front = or;
+  var found = false;
+  for (final child in root.children) {
+    child.visit(Matrix4.identity(), (n, _) {
+      final mesh = n.mesh, skin = n.skin;
+      if (mesh == null || skin == null) return;
+      final per = skin.jointIndices.length ~/ mesh.vertexCount;
+      final p = skin.bindPositions, ix = mesh.indices;
+      bool arm(int v) {
+        var best = 0;
+        for (var k = 1; k < per; k++) {
+          if (skin.weights[v * per + k] > skin.weights[v * per + best]) {
+            best = k;
+          }
+        }
+        return arms.contains(skin.joints[skin.jointIndices[v * per + best]]);
+      }
+
+      for (var t = 0; t + 2 < ix.length; t += 3) {
+        final a = ix[t], b = ix[t + 1], c = ix[t + 2];
+        final ax = p[a * 3], ay = p[a * 3 + 1];
+        final bx = p[b * 3] - ax, by = p[b * 3 + 1] - ay;
+        final cx = p[c * 3] - ax, cy = p[c * 3 + 1] - ay;
+        final d = bx * cy - by * cx;
+        if (d.abs() < 1e-12) continue;
+        final px = x - ax, py = y - ay;
+        final u = (px * cy - py * cx) / d, w = (bx * py - by * px) / d;
+        if (u < 0 || w < 0 || u + w > 1) continue;
+        if (arm(a) || arm(b) || arm(c)) continue;
+        final z =
+            p[a * 3 + 2] +
+            u * (p[b * 3 + 2] - p[a * 3 + 2]) +
+            w * (p[c * 3 + 2] - p[a * 3 + 2]);
+        front = found ? math.max(front, z) : z;
+        found = true;
+      }
+    });
+  }
+  return front;
+}
+
+/// Where on the body's front, at [y], a hand from [shoulder] reaches
+/// ([reach]: the arm's length; [off]: how far out of the surface the wrist
+/// is): at [from] across if the arm gets there, else the nearest point
+/// towards [own] (its own side) it does get to. A round body (a puffer
+/// vest on short arms) keeps the hand on its own side, never inside it.
+(double, double) _reachable(
+  Node root,
+  Set<Node> arms,
+  Vector3 shoulder,
+  double reach,
+  double y,
+  double from,
+  double own,
+  double or,
+  double off,
+) {
+  const steps = 12;
+  var best = (from, or);
+  for (var k = 0; k <= steps; k++) {
+    final x = from + (own - from) * k / steps;
+    final front = _frontRay(root, arms, x, y, or);
+    best = (x, front);
+    if ((Vector3(x, y, front + off) - shoulder).length <= 0.95 * reach) break;
+  }
+  return best;
+}
+
+/// Arms folded flat across the chest (the emotion moves'): each fore arm
+/// lies across the body just in front of it, the right one over the left,
+/// and each hand is tucked at the other upper arm: the right one round
+/// the outside of the left arm, the left one under the right arm.
+void _foldTucked(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  int count,
+  void Function() toRest,
+) {
+  final body = joints['chest'] ?? joints['spine'];
+  final left = _Arm.of('L', joints, clip), right = _Arm.of('R', joints, clip);
+  if (body == null || left == null || right == null) return;
+  toRest();
+  final rest = _worlds(root);
+  left.measure(rest);
+  right.measure(rest);
+  final size = left.l2 / 0.235;
+  final r = left.thick(root, rest);
+  final sl = rest[left.upper.name]!.getTranslation();
+  final sr = rest[right.upper.name]!.getTranslation();
+  final mid = (sl + sr) * 0.5;
+  final half = (sl.x - mid.x).abs();
+  final reach = left.l1 + left.l2;
+  final y = mid.y - 0.62 * left.l1;
+  final front = _frontAt(
+    root,
+    {
+      for (final a in [left, right]) ...[a.upper, a.lower, a.hand],
+    },
+    y,
+    half * 0.75,
+    0.05 * size,
+    mid.z + 0.1 * size,
+  );
+  final jr = rest[body.name]!;
+  final inv = Matrix4.inverted(jr);
+  final turnBack = jr.getRotation()..transpose();
+  final plan = <(_Arm, Vector3, Vector3, Vector3, Vector3, double)>[];
+  for (final (arm, over) in [(left, false), (right, true)]) {
+    final s = arm.sign;
+    final (long, thick, _) = _handShape(root, arm, rest, size);
+    // The palm on the other arm, just in front of the body's side: the
+    // over hand round the outside of it, the under hand tucked beneath;
+    // the wrist clear of the chest's front where the fore arm crosses it.
+    // (Short arms round a big body, a puffer vest: the hands come back
+    // towards their own sides as far as the arms need, never into it.)
+    final shoulder = rest[arm.upper.name]!.getTranslation();
+    final py = y + (over ? 0.02 : -0.1) * size;
+    final off = over ? 0.6 * r : -0.2 * r;
+    final clear = front + (over ? 2.2 : 1) * r - 0.45 * long;
+    final arms = {
+      for (final a in [left, right]) ...[a.upper, a.lower, a.hand],
+    };
+    var palm = Vector3.zero();
+    const steps = 12;
+    final from = mid.x - s * (half + (over ? 0.6 : -0.1) * r);
+    final own = mid.x + s * 0.4 * half;
+    for (var k = 0; k <= steps; k++) {
+      final x = from + (own - from) * k / steps;
+      final local = _frontRay(root, arms, x, py, front);
+      palm = Vector3(x, py, math.max(local + off, clear));
+      final wrist = palm + Vector3(0, 0, 0.47 * long);
+      if ((wrist - shoulder).length <= 0.93 * reach) break;
+    }
+    // The fingers wrap back round the arm; the back of the hand faces out.
+    final fingers = Vector3(-s * 0.25, -0.15, -1)..normalize();
+    final out = Vector3(-s, 0, over ? 0.35 : 0.1)..normalize();
+    final back = (out - fingers * out.dot(fingers))..normalize();
+    final centre = palm + back * (thick + 0.004 * size);
+    plan.add((
+      arm,
+      inv.transformed3(centre),
+      turnBack.transformed(fingers),
+      turnBack.transformed(back),
+      turnBack.transformed(Vector3(s * 0.9, -0.45, 0.1)),
+      long,
+    ));
+  }
+  for (var i = 0; i < count; i++) {
+    clip.apply(left.cu.times[i]);
+    final w = _worlds(root);
+    final m = w[body.name]!;
+    final rot = m.getRotation();
+    final k = rot.getColumn(0).length;
+    if (k > 0) rot.scale(1 / k);
+    for (final (arm, centre, fingers, back, pole, long) in plan) {
+      final f = rot.transformed(fingers.clone());
+      final b = rot.transformed(back.clone());
+      final x = b * arm.sign, yy = -f;
+      _placeBy(
+        arm,
+        i,
+        w,
+        m.transformed3(centre.clone()) - f * (long * 0.5),
+        _frame(x, yy, x.cross(yy)) * arm.rh.conjugated(),
+        rot.transformed(pole.clone()),
+        1,
+        clip: clip,
+        root: root,
+      );
+    }
+  }
+}
+
+/// Where the fist closes round its grip on the hand [hand] of the figure
+/// under [root] (`fistGrip`: the middle of what a fist holds), from the
+/// hand joint, in the world's axes as the figure stands at rest ([rest]).
+/// Read off the hand's own skin (its width, its length, and whether it is
+/// built open or closed), as fistGrip works it out from the hand's sizes.
+/// With it, the hand's width (`FacetSpec.handW`). Null when the hand has
+/// too little skin to read.
+({Vector3 grip, double handW})? fistGripOf(
+  Node root,
+  Node hand,
+  Map<String, Matrix4> rest,
+) {
+  final wrist = rest[hand.name]!.getTranslation();
+  final skin = _skinOf(root, hand);
+  if (skin.length < 8) return null;
+  var lowY = wrist.y, minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
+  for (final p in skin) {
+    lowY = math.min(lowY, p.y);
+    minX = math.min(minX, p.x);
+    maxX = math.max(maxX, p.x);
+    minZ = math.min(minZ, p.z);
+    maxZ = math.max(maxZ, p.z);
+  }
+  // (body.dart's buildHand: the widest level is 1.08 of the hand's width
+  // across, front to back, open or closed; a fist is twice as thick, and
+  // 0.86 of the hand's length long)
+  final handW = (maxZ - minZ) / 1.08;
+  final fist = (maxX - minX) / handW > 0.75;
+  final handLen = (wrist.y - lowY) / (fist ? 0.86 : 1.0);
+  final th = handW * 0.24;
+  // (in from the wrist's middle towards the body by th, as fistGrip is)
+  final inward = wrist.x > 0 ? -th : th;
+  return (grip: Vector3(inward, -handLen * 0.56, 0.003), handW: handW);
+}
+
+/// How many of the sip's keys the drinking arm is chosen by.
+const _drinkSamples = 12;
+
+/// The right fist brings a bottle (potion_prop.dart) to the lips: its lip
+/// on them, held in the fist round its body (the bottle along the fist's
+/// grip, `fistGrip`, as a sword's grip is seated), tipped up to drink as
+/// the move tips the head back. The way it comes to the mouth, the turn
+/// of the fist round it and where the elbow goes are chosen once for the
+/// figure, from the sip's keys: the wrist bent as little as can be, the
+/// elbow bent (not reaching out straight, not folded shut), raised and
+/// out to the side as a person drinking from a bottle holds it, the fist
+/// and the bottle clear of the face. [weight] as for [_mic].
+void _drink(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  int count,
+  void Function() toRest,
+  double Function(double t) weight,
+) {
+  final head = joints['head'], hips = joints['hips'];
+  final arm = _Arm.of('R', joints, clip);
+  if (head == null || hips == null || arm == null) return;
+  toRest();
+  final rest = _worlds(root);
+  arm.measure(rest);
+  final size = arm.l2 / 0.235;
+  final lips = mouthInHead(root, joints, toRest)!;
+  final fist = fistGripOf(root, arm.hand, rest);
+  final grip = fist?.grip ?? Vector3(0.026 * size, -0.098 * size, 0.003);
+  // (the bottle is sized by the hand that holds it; its mouth from the
+  // hand joint, the hand hanging at rest)
+  final handW = fist?.handW ?? potionHand * size;
+  final bottle = handW / potionHand;
+  final tip = grip + potionAxis * (potionMouth * bottle);
+  // The head's skin in its own frame (to keep the fist off the face).
+  final hr = rest[head.name]!;
+  final toHead = Matrix4.inverted(hr);
+  final face = [
+    for (final p in _skinOf(root, head, only: 'head')) toHead.transformed3(p),
+  ];
+  final reach = arm.l1 + arm.l2;
+  // (half the head's width: where the eyes are, across it)
+  var faceHalf = 0.08 * size;
+  if (face.isNotEmpty) {
+    faceHalf = face.map((p) => p.x.abs()).reduce(math.max);
+  }
+  // (the right eye, about: half the head's half width up from the lips,
+  // two fifths of it out to the right)
+  final eye = lips + Vector3(-0.4 * faceHalf, 0.5 * faceHalf, 0);
+
+  // The sip tips the head back: how far, at a pose (0 as it starts, 1
+  // tipped back the most), to go from the way it is held as the bottle
+  // comes to the lips to the way it is held tipped up.
+  double lookUp(Map<String, Matrix4> w) => math.asin(
+    _rot(_turn(w[head.name]!), Vector3(0, 0, 1)).y.clamp(-1.0, 1.0),
+  );
+  final full = [
+    for (var i = 0; i < count; i++)
+      if (weight(arm.cu.times[i]) >= 1) i,
+  ];
+  if (full.isEmpty) return;
+  var lo = double.infinity, hi = -double.infinity;
+  for (final i in full) {
+    clip.apply(arm.cu.times[i]);
+    final a = lookUp(_worlds(root));
+    lo = math.min(lo, a);
+    hi = math.max(hi, a);
+  }
+  double tipOf(Map<String, Matrix4> w) =>
+      hi - lo < 0.05 ? 1.0 : ((lookUp(w) - lo) / (hi - lo)).clamp(0.0, 1.0);
+  // A few of the sip's keys to choose by.
+  final picks = <int>{
+    for (var n = 0; n < _drinkSamples; n++)
+      full[(n * (full.length - 1) / (_drinkSamples - 1)).round()],
+  };
+  final samples = <(Map<String, Matrix4>, double)>[];
+  for (final i in picks) {
+    clip.apply(arm.cu.times[i]);
+    final w = _worlds(root);
+    samples.add((w, tipOf(w)));
+  }
+
+  // One way of holding it: [out] the way from the lips out along the
+  // bottle (the head's frame: +x its left, +y up, +z ahead), [roll] the
+  // fist's turn round the bottle, [pole] where the elbow goes (the hips'
+  // frame). Solved in pose [w]: the arm's turns, the hand's place, the
+  // elbow's.
+  ({
+    (Quaternion, Quaternion, Quaternion, double) got,
+    Vector3 hand,
+    Vector3 elbow,
+    Vector3 shoulder,
+    Vector3 along,
+    double wrist,
+  })
+  place(Map<String, Matrix4> w, Vector3 out, double roll, Vector3 pole) {
+    final hw = w[head.name]!;
+    final hq = _turn(hw), pq = _turn(w[hips.name]!);
+    // (the bottle runs from its bottom to its mouth: back along [out])
+    final along = -_rot(hq, out.normalized());
+    final r = Quaternion.axisAngle(along, roll) * _arc(potionAxis, along);
+    final lipsW = hw.transformed3(lips.clone());
+    final hand = lipsW - _rot(r, tip.clone());
+    final poleW = _rot(pq, pole.clone());
+    final got = arm.solve(w, hand, poleW, r);
+    // (where the solve puts the elbow, as _Arm.solve works it out)
+    final shoulder = w[arm.upper.name]!.getTranslation();
+    var to = hand - shoulder;
+    final d = math.min(to.length, reach * 0.985);
+    to = to.normalized() * d;
+    final x = (d * d + arm.l1 * arm.l1 - arm.l2 * arm.l2) / (2 * d);
+    final high = math.sqrt(math.max(0, arm.l1 * arm.l1 - x * x));
+    final ax = to / d;
+    var o = poleW - ax * poleW.dot(ax);
+    if (o.length2 < 1e-8) o = Vector3(0, -1, 0);
+    o.normalize();
+    final elbow = shoulder + ax * x + o * high;
+    // (how far the wrist bends: the hand's length off the fore arm's line;
+    // read through the turn's matrix, as the arm is posed)
+    final wrist = math.acos(
+      (hand - elbow)
+          .normalized()
+          .dot(_rot(r, Vector3(0, -1, 0)))
+          .clamp(-1.0, 1.0),
+    );
+    return (
+      got: got,
+      hand: hand,
+      elbow: elbow,
+      shoulder: shoulder,
+      along: along,
+      wrist: wrist,
+    );
+  }
+
+  const deg = 180 / math.pi;
+  // How badly a way of holding it reads in pose [w] (0: as wanted).
+  double cost(
+    Map<String, Matrix4> w,
+    double tip,
+    Vector3 out,
+    double roll,
+    Vector3 pole,
+  ) {
+    final p = place(w, out, roll, pole);
+    final pq = _turn(w[hips.name]!);
+    final down = _rot(pq, Vector3(0, -1, 0));
+    final right = _rot(pq, Vector3(-1, 0, 0));
+    final up = -down;
+    var c = 0.0;
+    // (What must hold costs a lot, what looks better a little.)
+    // Reached without stretching: the elbow bent 62 to 125 degrees (180:
+    // straight), best near 85.
+    final s = p.shoulder, e = p.elbow, h = p.hand;
+    final far = (h - s).length / reach;
+    if (far > 0.92) c += 300 * (far - 0.92);
+    final elbow =
+        math.acos(
+          (s - e).normalized().dot((h - e).normalized()).clamp(-1.0, 1.0),
+        ) *
+        deg;
+    c += 0.03 * (elbow - 85).abs();
+    if (elbow > 125) c += 3 * (elbow - 125);
+    if (elbow < 62) c += 3 * (62 - elbow);
+    // The upper arm raised and out to the side.
+    final ua = (e - s).normalized();
+    final raised = math.acos(ua.dot(down).clamp(-1.0, 1.0)) * deg;
+    if (raised < 50) c += 3 * (50 - raised);
+    if (raised > 90) c += raised - 90;
+    // (out: seen from above, the elbow's way from the shoulder turned
+    // from straight ahead to the side; a raised arm counts as out)
+    final flat = ua - down * ua.dot(down);
+    final side = flat.length < 1e-6 ? 0.0 : flat.normalized().dot(right);
+    if (side < 0.25) c += 400 * (0.25 - side);
+    // The wrist bent as little as can be (none above 32 degrees).
+    final wrist = p.wrist * deg;
+    c += 0.1 * wrist;
+    if (wrist > 32) c += 3 * (wrist - 32);
+    // Tipped up to drink, its bottom above its mouth: a little as it comes
+    // to the lips, well up with the head tipped back.
+    final tilt = math.asin((-p.along.dot(up)).clamp(-1.0, 1.0)) * deg;
+    final least = 5 + 20 * tip;
+    if (tilt < least) c += 3 * (least - tilt);
+    if (tilt < least + 15) c += 0.1 * (least + 15 - tilt);
+    // Into the mouth from in front, not lying along the cheek: within 45
+    // degrees of straight in.
+    final back = _rot(_turn(w[head.name]!), Vector3(0, 0, -1));
+    final into = math.acos(p.along.dot(back).clamp(-1.0, 1.0)) * deg;
+    if (into > 45) c += 8 * (into - 45);
+    // The fist and the bottle's bottom off the face.
+    final inHead = Matrix4.inverted(w[head.name]!);
+    final turn =
+        Quaternion.axisAngle(p.along, roll) * _arc(potionAxis, p.along);
+    final fist = inHead.transformed3(h + _rot(turn, grip.clone()));
+    final bottom = inHead.transformed3(
+      h + _rot(turn, grip + potionAxis * (potionBody.$1 * bottle)),
+    );
+    // (and off the eye, the face seen from ahead: the fist, about as wide
+    // as the hand, clear of the right eye with a little room)
+    final fwd = _rot(pq, Vector3(0, 0, 1));
+    final eyeW = w[head.name]!.transformed3(eye.clone());
+    final fistW = h + _rot(turn, grip.clone());
+    var across = fistW - eyeW;
+    across -= fwd * across.dot(fwd);
+    final cover = 0.5 * handW + 0.02 * size - across.length;
+    if (cover > 0) c += 300 * cover / size;
+    for (final q in face) {
+      final f = 0.065 * size - (q - fist).length;
+      if (f > 0) c += 300 * f / size;
+      final b = 0.03 * size - (q - bottom).length;
+      if (b > 0) c += 300 * b / size;
+    }
+    return c;
+  }
+
+  // The ways tried: out from the lips ahead, some to the figure's right
+  // and up or down; the elbow out to the right, at heights and ahead or
+  // back; every turn of the fist round the bottle. One way for the bottle
+  // coming to the lips, one for it tipped up, and between them as the head
+  // tips back.
+  final outs = [
+    for (var sx = 0; sx <= 8; sx++)
+      for (var sy = -4; sy <= 3; sy++) Vector3(-sx * 0.25, sy * 0.2, 1),
+  ];
+  final poles = [
+    for (final py in [-0.8, -0.4, 0.0, 0.4, 0.8])
+      for (final pz in [-0.4, 0.0, 0.4, 0.8, 1.2]) Vector3(-1, py, pz),
+  ];
+  const rolls = 24;
+  _Hold search(List<(Map<String, Matrix4>, double)> keys, {_Hold? from}) {
+    // (the middle key first: the best turn there for each way, then each
+    // way scored on all the keys; going on [from] another way, on every
+    // sample key, on the way between them)
+    final mid = keys[keys.length ~/ 2].$1;
+    var best = double.infinity;
+    var hold = (out: outs.first, roll: 0.0, pole: poles.first);
+    for (final o in outs) {
+      for (final pl in poles) {
+        var r0 = 0.0, w0 = double.infinity;
+        for (var k = 0; k < rolls; k++) {
+          final r = k * 2 * math.pi / rolls;
+          final wb = place(mid, o, r, pl).wrist;
+          if (wb < w0) {
+            w0 = wb;
+            r0 = r;
+          }
+        }
+        var c = 0.0;
+        final way = (out: o, roll: r0, pole: pl);
+        for (final (w, t) in from == null ? keys : samples) {
+          final h = from == null ? way : _between(from, way, t);
+          c += cost(w, t, h.out, h.roll, h.pole);
+        }
+        if (c < best) {
+          best = c;
+          hold = way;
+        }
+      }
+    }
+    return hold;
+  }
+
+  final low = [
+    for (final s in samples)
+      if (s.$2 < 0.35) s,
+  ];
+  final high = [
+    for (final s in samples)
+      if (s.$2 > 0.65) s,
+  ];
+  var start = search(low.isEmpty ? high : low);
+  var end = search(high.isEmpty ? low : high, from: start);
+  double total(_Hold a, _Hold b) {
+    var c = 0.0;
+    for (final (w, t) in samples) {
+      final h = _between(a, b, t);
+      c += cost(w, t, h.out, h.roll, h.pole);
+    }
+    return c;
+  }
+
+  // (and the turns fine-tuned together, on every sample key)
+  var best = total(start, end);
+  final (s0, e0) = (start, end);
+  for (var j = -6; j <= 6; j++) {
+    for (var k = -6; k <= 6; k++) {
+      final a = (out: s0.out, roll: s0.roll + j * math.pi / 72, pole: s0.pole);
+      final b = (out: e0.out, roll: e0.roll + k * math.pi / 72, pole: e0.pole);
+      final c = total(a, b);
+      if (c < best) {
+        best = c;
+        start = a;
+        end = b;
+      }
+    }
+  }
+
+  // Every key: placed (blended in and out as [weight] says).
+  final keyed = [
+    for (final c in [arm.cu, arm.cl, arm.ch]) Float32List.fromList(c.values),
+  ];
+  for (var i = 0; i < count; i++) {
+    final u = weight(arm.cu.times[i]);
+    if (u <= 0) continue;
+    clip.apply(arm.cu.times[i]);
+    final w = _worlds(root);
+    final h = _between(start, end, tipOf(w));
+    arm.put(i, w, place(w, h.out, h.roll, h.pole).got);
+    if (u >= 1) continue;
+    for (final (n, c) in [arm.cu, arm.cl, arm.ch].indexed) {
+      final k = keyed[n], v = c.values, o = i * 4;
+      var dot = 0.0;
+      for (var e = 0; e < 4; e++) {
+        dot += k[o + e] * v[o + e];
+      }
+      final s = dot < 0 ? -u : u;
+      final q = Quaternion(
+        k[o] * (1 - u) + v[o] * s,
+        k[o + 1] * (1 - u) + v[o + 1] * s,
+        k[o + 2] * (1 - u) + v[o + 2] * s,
+        k[o + 3] * (1 - u) + v[o + 3] * s,
+      )..normalize();
+      v.setAll(o, [q.x, q.y, q.z, q.w]);
+    }
+  }
+}
+
+/// A way of holding the potion ([_drink]).
+typedef _Hold = ({Vector3 out, double roll, Vector3 pole});
+
+/// [t] of the way from [a] to [b] (the turn round the shorter way).
+_Hold _between(_Hold a, _Hold b, double t) {
+  var d = (b.roll - a.roll) % (2 * math.pi);
+  if (d > math.pi) d -= 2 * math.pi;
+  Vector3 mix(Vector3 x, Vector3 y) => x * (1 - t) + y * t;
+  return (
+    out: mix(a.out, b.out),
+    roll: a.roll + d * t,
+    pole: mix(a.pole, b.pole),
+  );
+}
+
+/// For tests: [_Arm.solve] on the [side] ('L' or 'R') arm of the figure
+/// under [root] (standing at rest by [toRest]), in [clip] (which keys the
+/// arm) at its first key: the wrist sent to [wrist], the elbow towards
+/// [pole], the hand turned by [turn]. Returns how far the solve says the
+/// wrist is bent, and how far it is bent in the arm the solve posed (the
+/// fore arm's line against the hand's, read off the joints' matrices),
+/// radians.
+@visibleForTesting
+(double said, double posed) solvedWristBend(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  void Function() toRest,
+  String side,
+  Vector3 wrist,
+  Vector3 pole,
+  Quaternion turn,
+) {
+  final arm = _Arm.of(side, joints, clip)!;
+  toRest();
+  arm.measure(_worlds(root));
+  final t = arm.cu.times.first;
+  clip.apply(t);
+  final got = arm.solve(_worlds(root), wrist, pole, turn);
+  arm.put(0, _worlds(root), got);
+  clip.apply(t);
+  final w = _worlds(root);
+  final hand = w[arm.hand.name]!;
+  final fore = hand.getTranslation() - w[arm.lower.name]!.getTranslation();
+  final down = hand.transformed3(Vector3(0, -1, 0)) - hand.getTranslation();
+  return (
+    got.$4,
+    math.acos(fore.normalized().dot(down.normalized()).clamp(-1.0, 1.0)),
+  );
+}
+
+/// How far [hand] is twisted round the fore arm from [fore] (radians;
+/// both the world turns an [_Arm.solve] gives: the fore arm runs along
+/// its frame's y).
+double _twist(Quaternion fore, Quaternion hand) {
+  final rel = fore.conjugated() * hand;
+  return 2 * math.atan2(rel.y.abs(), rel.w.abs());
+}
+
+/// How badly [hand] is twisted round the fore arm: past what a fore arm
+/// turns easily (45 degrees either way) in full, within it a little
+/// (radians).
+double _overTwist(Quaternion fore, Quaternion hand) {
+  final t = _twist(fore, hand);
+  return math.max(0, t - math.pi / 4) + 0.1 * t;
+}
+
+/// [v] turned by [q] (as the arm's solves turn: its matrix).
+Vector3 _rot(Quaternion q, Vector3 v) => q.asRotationMatrix().transformed(v);
+
+/// A part of the trunk as the arm must stay out of it: the skin that
+/// follows [joint], in the joint's own frame, as a pillar from [y0] up to
+/// [y1], [rx] wide to each side, [zf] deep to the front and [zb] to the
+/// back.
+typedef _Trunk = ({
+  Node joint,
+  double y0,
+  double y1,
+  double rx,
+  double zf,
+  double zb,
+});
+
+/// A way of holding a vape wand to the lips ([_vape]), by the hips (+x the
+/// figure's left, +y up, +z ahead): the wand leaning [tilt] from upright,
+/// its mouthpiece toward the face, the fist [side] round to the figure's
+/// right of straight ahead of the mouth; the fist turned [roll] round the
+/// wand; the elbow swung [swing] out to the side from hanging under the
+/// line from the shoulder to the wrist (radians).
+typedef _VapeHold = ({double tilt, double side, double roll, double swing});
+
+/// The right hand brings a vape wand to the lips as people hold one: the
+/// wand standing up out of the top of the fist and leaning to the mouth,
+/// only its mouthpiece at the lips; the fist in front of the chin and
+/// below the mouth, never over the face; the fore arm rising to it, the
+/// wrist nearly straight; the elbow low, in front of the chest and a
+/// little out to the side, bent as an arm bends (never folded shut), and
+/// no part of the arm in the trunk or the head. The way it is held is
+/// chosen once for the figure, the wand in its fist and the move, from
+/// the keys of the draw; the keys before and after go from the keyed arm
+/// to it and back by the hand's own path (where it is, how it is turned,
+/// where the elbow is), the wand kept out of the figure all the way.
+/// [weight]: 0 as keyed, 1 at the lips, by the key's time.
+void _vape(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  int count,
+  void Function() toRest,
+  double Function(double t) weight,
+) {
+  final head = joints['head'], hips = joints['hips'];
+  final chest = joints['chest'] ?? joints['spine'];
+  final spine = joints['spine'], neck = joints['neck'];
+  final arm = _Arm.of('R', joints, clip);
+  if (head == null || arm == null || hips == null || chest == null) return;
+  toRest();
+  final rest = _worlds(root);
+  arm.measure(rest);
+  final size = arm.l2 / 0.235;
+  final lips = mouthInHead(root, joints, toRest)!;
+  const deg = 180 / math.pi;
+
+  // The wand in the fist (the hand hanging at rest): its mouthpiece's end
+  // from the hand joint, the way it points, and its points. (None there:
+  // a pen's length along the fist's grip, as a wand sits in it.)
+  final inHand = _heldWand(arm.hand);
+  final hang = arm.rh.asRotationMatrix();
+  final seat = Vector3(
+    0,
+    -math.sin(20 * math.pi / 180),
+    math.cos(20 * math.pi / 180),
+  );
+  final fistAt = fistGripOf(root, arm.hand, rest);
+  final grip =
+      fistAt?.grip ?? Vector3(0.025 * size, -0.088 * size, 0.003 * size);
+  final handW = fistAt?.handW ?? 0.11 * size;
+  final tip = inHand == null
+      ? grip + seat * (_lipsToWand * size)
+      : hang.transformed(inHand.tip);
+  final axis = inHand == null ? seat : hang.transformed(inHand.axis);
+  final wandAll = inHand == null
+      ? const <Vector3>[]
+      : [for (final p in inHand.all) hang.transformed(p)];
+  final wandEnds = inHand == null
+      ? const <Vector3>[]
+      : [for (final p in inHand.ends) hang.transformed(p)];
+
+  // The figure: its head (top to chin, and its skin in its own frame),
+  // its height by Juno's, and its trunk part by part.
+  var headH = 0.25 * size, fig = size;
+  final headSkin = _skinOf(root, head, only: 'head');
+  if (headSkin.length > 3) {
+    var lo = double.infinity, hi = -double.infinity;
+    for (final p in headSkin) {
+      lo = math.min(lo, p.y);
+      hi = math.max(hi, p.y);
+    }
+    headH = hi - lo;
+    fig = hi / 1.56;
+  }
+  final toHead = Matrix4.inverted(rest[head.name]!);
+  final face = [
+    for (
+      var i = 0;
+      i < headSkin.length;
+      i += math.max(1, headSkin.length ~/ 90)
+    )
+      toHead.transformed3(headSkin[i].clone()),
+  ];
+  final thick = arm.thick(root, rest);
+  final armpit = rest[arm.upper.name]!.getTranslation().y - arm.l1 * 0.3;
+  final elbowX = rest[arm.lower.name]!.getTranslation().x.abs();
+  final trunk = <_Trunk>[];
+  for (final j in [hips, spine, chest]) {
+    if (j == null) continue;
+    final skin = _skinOf(root, j, least: 0.5);
+    if (skin.length < 8) continue;
+    final inv = Matrix4.inverted(rest[j.name]!);
+    var y0 = double.infinity, y1 = -double.infinity;
+    var rx = 0.0, zf = 0.0, zb = 0.0;
+    for (final p in skin) {
+      final q = inv.transformed3(p.clone());
+      y0 = math.min(y0, q.y);
+      zf = math.max(zf, q.z);
+      zb = math.max(zb, -q.z);
+      // (as wide as it is under the arms: the shoulders are the arm's own)
+      y1 = math.max(y1, q.y);
+      if (p.y < armpit) rx = math.max(rx, q.x.abs());
+    }
+    if (rx == 0) rx = trunk.isEmpty ? elbowX - thick : trunk.last.rx;
+    // (an arm hanging at rest is beside the trunk, not in it)
+    rx = math.min(rx, elbowX - thick);
+    trunk.add((joint: j, y0: y0, y1: y1, rx: rx, zf: zf, zb: zb));
+  }
+  if (trunk.isEmpty) {
+    trunk.add((
+      joint: chest,
+      y0: -0.3 * fig,
+      y1: 0.12 * fig,
+      rx: 0.13 * fig,
+      zf: 0.1 * fig,
+      zb: 0.1 * fig,
+    ));
+  }
+
+  // How deep (metres) a ball [r] round at [p] is in the trunk in pose [w].
+  final trunkInv = <Map<String, Matrix4>, List<Matrix4>>{};
+  double inTrunk(Map<String, Matrix4> w, Vector3 p, double r) {
+    final inv = trunkInv[w] ??= [
+      for (final t in trunk) Matrix4.inverted(w[t.joint.name]!),
+    ];
+    var deepest = -1.0;
+    for (final (i, t) in trunk.indexed) {
+      final q = inv[i].transformed3(p.clone());
+      if (q.y < t.y0 - r || q.y > t.y1 + r) continue;
+      final rz = (q.z > 0 ? t.zf : t.zb) + r;
+      final x = q.x / (t.rx + r), z = q.z / rz;
+      deepest = math.max(deepest, (1 - math.sqrt(x * x + z * z)) * rz);
+    }
+    return deepest;
+  }
+
+  // The wand in the figure in pose [w], the hand joint at [hand] (its
+  // world matrix less the rest turn: a point p of the wand is at
+  // hand * p): how deep at the worst (metres; the gear checker's rules,
+  // test/gear_envelope_test.dart: no point past the lips near them, in
+  // the head's ball or in the torso), the way out there, and how far its
+  // points stand above the mouth on the average.
+  (double, Vector3?, double) wandIn(
+    Map<String, Matrix4> w,
+    Matrix4 hand,
+    List<Vector3> pts, {
+    double lipRoom = 0,
+  }) {
+    final hw = w[head.name]!;
+    final lipsAt = hw.transformed3(lips.clone());
+    final faceWay = (hw.transformed3(Vector3(0, 0, 1)) - hw.getTranslation())
+        .normalized();
+    final headC = hw.transformed3(Vector3(0, headH * 0.45, 0));
+    final ta = w[(spine ?? chest).name]!.getTranslation();
+    final tab = w[(neck ?? head).name]!.getTranslation() - ta;
+    final up = tab.normalized();
+    final cq = w[chest.name]!.getRotation();
+    final side = cq.transformed(Vector3(1, 0, 0));
+    final front = cq.transformed(Vector3(0, 0, 1));
+    final at = hand.getTranslation();
+    var deepest = -1.0, above = 0.0;
+    Vector3? out;
+    for (final p in pts) {
+      final q = hand.transformed3(p.clone());
+      final d = q - lipsAt;
+      above += math.max(0.0, d.dot(up) + 0.01 * size);
+      if ((q - at).length < 0.16 * fig) continue;
+      if (d.length < 0.05 * fig) {
+        // (at the lips the mouthpiece touches them: no room asked there)
+        final e = -d.dot(faceWay) - lipRoom;
+        if (e > deepest) (deepest, out) = (e, faceWay);
+      } else {
+        final c = q - headC;
+        final e = headH * 0.4 - c.length;
+        if (e > deepest) (deepest, out) = (e, c.normalized());
+      }
+      final u = (q - ta).dot(tab) / tab.length2;
+      if (u < 0 || u > 1) continue;
+      final r = q - (ta + tab * u);
+      final x = r.dot(side) / (0.12 * fig), z = r.dot(front) / (0.085 * fig);
+      final e = (1 - math.sqrt(x * x + z * z)) * 0.085 * fig;
+      if (e > deepest) {
+        deepest = e;
+        out = (side * x + front * z).normalized();
+      }
+    }
+    return (deepest, out, pts.isEmpty ? 0.0 : above / pts.length);
+  }
+
+  Matrix4 handAt(Vector3 at, Quaternion turn) =>
+      Matrix4.compose(at, turn, Vector3.all(1));
+
+  // One hold in pose [w]: the hand's place and turn, and where the elbow
+  // is sent.
+  ({Vector3 hand, Quaternion turn, Vector3 pole, Vector3 way, double push}) aim(
+    Map<String, Matrix4> w,
+    _VapeHold h,
+  ) {
+    final by = _turn(w[hips.name]!);
+    final st = math.sin(h.tilt);
+    // (from the fist up to the mouthpiece: up and back to the face)
+    final way = _rot(
+      by,
+      Vector3(st * math.sin(h.side), math.cos(h.tilt), -st * math.cos(h.side)),
+    );
+    final turn = Quaternion.axisAngle(way, h.roll) * _arc(axis, way);
+    final hw = w[head.name]!;
+    final lipsW = hw.transformed3(lips.clone());
+    var hand = lipsW - _rot(turn, tip.clone());
+    var push = 0.0;
+    if (wandEnds.isNotEmpty) {
+      // (a fat mouthpiece coming in at a slant: its middle at the lips,
+      // its rim on the far side would be in the face, so it comes out
+      // until no part of its end is behind the lips)
+      final out = (hw.transformed3(Vector3(0, 0, 1)) - hw.getTranslation())
+          .normalized();
+      final m = turn.asRotationMatrix();
+      var deepest = 0.0;
+      for (final p in wandEnds) {
+        final q = hand + m.transformed(p.clone());
+        if ((q - lipsW).length > 0.05 * fig) continue;
+        deepest = math.max(deepest, -(q - lipsW).dot(out));
+      }
+      // (lips are soft: the rim may sit a little way between them)
+      push = math.max(0.0, deepest - 0.001 * fig);
+      hand += out * push;
+    }
+    // (the elbow: hanging under the line from the shoulder to the wrist,
+    // swung out to the figure's right about it)
+    final shoulder = w[arm.upper.name]!.getTranslation();
+    final along = (hand - shoulder).normalized();
+    var down = _rot(by, Vector3(0, -1, 0));
+    down = down - along * down.dot(along);
+    if (down.length2 < 1e-6) down = _rot(by, Vector3(0, 0, -1));
+    down.normalize();
+    final pole = _rot(Quaternion.axisAngle(along, -h.swing), down);
+    return (hand: hand, turn: turn, pole: pole, way: way, push: push);
+  }
+
+  // How badly a hold reads in pose [w] (0: as wanted; what must hold
+  // costs a lot, what looks better a little). [full]: with the wand's
+  // points and the face's looked at too.
+  double cost(Map<String, Matrix4> w, _VapeHold h, {bool full = true}) {
+    final a = aim(w, h);
+    final got = arm.solve(w, a.hand, a.pole, a.turn, alongFore: true);
+    final by = _turn(w[hips.name]!);
+    final up = _rot(by, Vector3(0, 1, 0));
+    final right = _rot(by, Vector3(-1, 0, 0));
+    final ahead = _rot(by, Vector3(0, 0, 1));
+    final s = w[arm.upper.name]!.getTranslation();
+    final e = arm.elbowAt, hd = a.hand;
+    // (a fat mouthpiece goes in square: its middle stays at the lips)
+    var c = 3000 * a.push / size;
+    // Reached without stretching.
+    final far = (hd - s).length / (arm.l1 + arm.l2);
+    if (far > 0.93) c += 3000 * (far - 0.93);
+    // The elbow bent as an arm is, hand to mouth: 60 to 125 degrees (180:
+    // straight), best near 85.
+    final elbow =
+        math.acos(
+          (s - e).normalized().dot((hd - e).normalized()).clamp(-1, 1),
+        ) *
+        deg;
+    if (elbow < 60) c += 0.6 * (60 - elbow);
+    if (elbow < 42) c += 10 * (42 - elbow);
+    if (elbow > 125) c += 3 * (elbow - 125);
+    // The wrist nearly straight: bent toward the palm or the back, and
+    // side to side, and the fore arm turned along its length.
+    final (flexR, devR) = arm.bent(got.$3);
+    final flex = flexR * deg, dev = devR * deg, twist = arm.twistAt * deg;
+    c += 0.3 * (flex + dev) + 0.05 * twist;
+    if (flex > 22) c += 2 * (flex - 22);
+    if (flex > 55) c += 10 * (flex - 55);
+    if (dev > 14) c += 3 * (dev - 14);
+    if (dev > 25) c += 10 * (dev - 25);
+    if (twist > 45) c += 0.5 * (twist - 45);
+    if (twist > 70) c += 10 * (twist - 70);
+    // The elbow low: the upper arm no more than 60 degrees up from
+    // hanging, not behind the body, not across the chest.
+    final ua = (e - s).normalized();
+    final raised = math.acos((-ua.dot(up)).clamp(-1, 1)) * deg;
+    c += 0.1 * raised;
+    if (raised > 55) c += 0.6 * (raised - 55);
+    if (raised > 88) c += 10 * (raised - 88);
+    if (ua.dot(ahead) < -0.15) c += 600 * (-0.15 - ua.dot(ahead));
+    if (ua.dot(right) < -0.2) c += 600 * (-0.2 - ua.dot(right));
+    // The fore arm rising to the chin.
+    final rise = math.asin(arm.foreWay.dot(up).clamp(-1, 1)) * deg;
+    if (rise < 0) c += 2 * -rise;
+    // The wand leaning to the mouth: 25 to 60 degrees from upright, best
+    // about 40, and into the mouth from in front (within 40 degrees,
+    // seen from above).
+    final tilt = h.tilt * deg;
+    c += 0.05 * (tilt - 40).abs();
+    if (tilt > 65) c += 0.5 * (tilt - 65);
+    final hw = w[head.name]!;
+    final faceWay = (hw.transformed3(Vector3(0, 0, 1)) - hw.getTranslation())
+        .normalized();
+    var flat = a.way - up * a.way.dot(up);
+    var faceFlat = faceWay - up * faceWay.dot(up);
+    if (flat.length2 > 1e-6 && faceFlat.length2 > 1e-6) {
+      flat = flat.normalized();
+      faceFlat = faceFlat.normalized();
+      final into = math.acos((-flat.dot(faceFlat)).clamp(-1, 1)) * deg;
+      c += 0.05 * into;
+      if (into > 60) c += 0.3 * (into - 60);
+    }
+    // The fist below the mouth, in front of the chin.
+    final lipsW = hw.transformed3(lips.clone());
+    final headUp = (hw.transformed3(Vector3(0, 1, 0)) - hw.getTranslation())
+        .normalized();
+    final fist = hd + _rot(a.turn, grip.clone());
+    final over = (fist - lipsW).dot(headUp) + 0.5 * handW;
+    if (over > 0) c += 1500 * over / size;
+    // (and no part of the fore arm up beside or across the face)
+    for (final p in [hd, e + (hd - e) * 0.6]) {
+      final up = (p - lipsW).dot(headUp);
+      if (up > 0) c += 1500 * up / size;
+    }
+    // The arm out of the trunk and the head: the upper arm from half way
+    // down, the elbow, the fore arm, the fist.
+    var into = -1.0;
+    for (final (p, r) in [
+      (s + (e - s) * 0.55, thick),
+      (s + (e - s) * 0.8, thick),
+      (e, thick),
+      (e + (hd - e) * 0.3, thick),
+      (e + (hd - e) * 0.6, thick * 0.9),
+      (hd, thick * 0.8),
+      (fist, handW * 0.45),
+    ]) {
+      into = math.max(into, inTrunk(w, p, r));
+    }
+    final headC = hw.transformed3(Vector3(0, headH * 0.45, 0));
+    for (final p in [e, e + (hd - e) * 0.5, hd]) {
+      into = math.max(into, headH * 0.42 + thick - (p - headC).length);
+    }
+    if (into > -0.008 * size) c += 10000 * (into + 0.008 * size) / size;
+    if (!full) return c;
+    // The fist off the face.
+    final inHead = Matrix4.inverted(hw).transformed3(fist);
+    for (final q in face) {
+      final f = 0.5 * handW + 0.012 * size - (q - inHead).length;
+      if (f > 0) c += 1500 * f / size;
+    }
+    // The wand out of the figure (the gear checker's rules, a little
+    // room kept), and not standing up over the face.
+    if (wandAll.isNotEmpty) {
+      final (deepest, _, above) = wandIn(
+        w,
+        handAt(hd, a.turn),
+        wandAll,
+        lipRoom: 0.009 * fig,
+      );
+      final d = deepest + 0.006 * fig;
+      if (d > 0) c += 10000 * d / fig;
+      c += 600 * above / size;
+    }
+    return c;
+  }
+
+  // The keys at the lips, a few of them to choose by.
+  final placed = [
+    for (var i = 0; i < count; i++)
+      if (weight(arm.cu.times[i]) >= 1) i,
+  ];
+  if (placed.isEmpty) return;
+  final samples = <Map<String, Matrix4>>[];
+  {
+    final stride = math.max(1, (placed.length / 5).ceil());
+    final picks = <int>{
+      for (var n = 0; n < placed.length; n += stride) placed[n],
+      placed.last,
+    };
+    for (final i in picks) {
+      clip.apply(arm.cu.times[i]);
+      samples.add(_worlds(root));
+    }
+  }
+  final mid = samples[samples.length ~/ 2];
+  double total(_VapeHold h) {
+    var c = 0.0, worst = 0.0;
+    for (final s in samples) {
+      final one = cost(s, h);
+      c += one;
+      worst = math.max(worst, one);
+    }
+    return c / samples.length + worst;
+  }
+
+  // The ways tried: a coarse look on the middle key (the arm alone), the
+  // best of it on every sample key in full, then finer round the best.
+  const rad = math.pi / 180;
+  final coarse = <(double, _VapeHold)>[];
+  for (final tilt in const [10.0, 22, 34, 46, 58, 70, 82, 94]) {
+    for (final side in const [-90.0, -60, -30, -10, 10, 30, 50, 70, 90]) {
+      for (final swing in const [0.0, 20, 40, 60, 80]) {
+        for (var k = 0; k < 24; k++) {
+          final h = (
+            tilt: tilt * rad,
+            side: side * rad,
+            roll: k * 2 * math.pi / 24,
+            swing: swing * rad,
+          );
+          coarse.add((cost(mid, h, full: false), h));
+        }
+      }
+    }
+  }
+  coarse.sort((a, b) => a.$1.compareTo(b.$1));
+  var best = coarse.first.$2;
+  var least = double.infinity;
+  for (final (_, h) in coarse.take(36)) {
+    final c = total(h);
+    if (c < least) (least, best) = (c, h);
+  }
+  for (final step in const [1.0, 0.5]) {
+    final from = best;
+    for (final dt in const [-1, 0, 1]) {
+      for (final ds in const [-1, 0, 1]) {
+        for (final dw in const [-1, 0, 1]) {
+          for (final dr in const [-1, 0, 1]) {
+            if (dt == 0 && ds == 0 && dw == 0 && dr == 0) continue;
+            final h = (
+              tilt: from.tilt + dt * 6 * step * rad,
+              side: from.side + ds * 10 * step * rad,
+              roll: from.roll + dr * 7.5 * step * rad,
+              swing: from.swing + dw * 10 * step * rad,
+            );
+            final c = total(h);
+            if (c < least) (least, best) = (c, h);
+          }
+        }
+      }
+    }
+  }
+  // Every key: at the lips, or on its way between the keyed arm and the
+  // hold ([u] of the way: the hand's place and turn and the elbow's way,
+  // the arm solved all the way), [push]ed out where the wand would go
+  // into the figure.
+  final keyed = <int, (Matrix4, Vector3)>{};
+  final us = <int, double>{};
+  for (var i = 0; i < count; i++) {
+    final u = weight(arm.cu.times[i]);
+    if (u <= 0) continue;
+    // (all but there is there: the ends of the draw are at the lips)
+    us[i] = u > 0.999 ? 1 : u;
+    clip.apply(arm.cu.times[i]);
+    final w = _worlds(root);
+    keyed[i] = (
+      w[arm.hand.name]!.clone(),
+      w[arm.lower.name]!.getTranslation() - w[arm.upper.name]!.getTranslation(),
+    );
+  }
+  final push = <int, Vector3>{};
+  // (how far back along the wand the hold is aimed as the hand sets off)
+  final back = (0.12 + _bigAway * (inHand?.big ?? 0)) * size;
+  void place(int i) {
+    final u = us[i]!;
+    clip.apply(arm.cu.times[i]);
+    final w = _worlds(root);
+    final a = aim(w, best);
+    var hand = a.hand, turn = a.turn, pole = a.pole;
+    if (u < 1) {
+      // (eased: slow away from the keyed arm and slow to the lips)
+      final s = u * u * (3 - 2 * u);
+      final (kw, kPole) = keyed[i]!;
+      var kq = _turn(kw) * arm.rh.conjugated();
+      if (kq.x * turn.x + kq.y * turn.y + kq.z * turn.z + kq.w * turn.w < 0) {
+        kq = Quaternion(-kq.x, -kq.y, -kq.z, -kq.w);
+      }
+      // (the hand is turned as it is held at the lips before it is there,
+      // and the last of the way the wand comes in along its own length,
+      // its mouthpiece first: not swung in across the face)
+      final v = math.min(1.0, u / 0.6);
+      final r = v * v * (3 - 2 * v);
+      turn = Quaternion(
+        kq.x * (1 - r) + turn.x * r,
+        kq.y * (1 - r) + turn.y * r,
+        kq.z * (1 - r) + turn.z * r,
+        kq.w * (1 - r) + turn.w * r,
+      )..normalize();
+      hand -= a.way * ((1 - s) * back);
+      hand = kw.getTranslation() * (1 - s) + hand * s;
+      pole = kPole.normalized() * (1 - s) + pole * s;
+      if (wandAll.isNotEmpty) {
+        // (on its way: the wand kept out of the figure)
+        for (var n = 0; n < 12; n++) {
+          final (deep, out, _) = wandIn(
+            w,
+            handAt(hand, turn),
+            wandAll,
+            lipRoom: 0.004 * fig * s,
+          );
+          if (out == null || deep < -0.004 * fig) break;
+          hand += out * (deep + 0.006 * fig);
+        }
+      }
+    }
+    hand += push[i] ?? Vector3.zero();
+    // (an arm reaching as far as it goes: no further)
+    final shoulder = w[arm.upper.name]!.getTranslation();
+    final most = (arm.l1 + arm.l2) * 0.97;
+    if ((hand - shoulder).length > most) {
+      hand = shoulder + (hand - shoulder).normalized() * most;
+    }
+    arm.put(i, w, arm.solve(w, hand, pole, turn, alongFore: true));
+  }
+
+  for (final i in us.keys) {
+    place(i);
+  }
+  if (wandAll.isEmpty) return;
+  // Between the keys the clip turns the joints from one to the next and
+  // the wand can swing in past the lips, or into the head or the torso,
+  // where neither key has it: looked at there (as the gear checker does),
+  // the keys on either side that are on their way are pushed out by as
+  // much.
+  final unhang = Matrix4.compose(
+    Vector3.zero(),
+    arm.rh.conjugated(),
+    Vector3.all(1),
+  );
+  (double, Vector3?) inside() {
+    final w = _worlds(root);
+    final hand = w[arm.hand.name]! * unhang;
+    final (deep, out, _) = wandIn(w, hand, wandAll);
+    return (deep, out);
+  }
+
+  for (var pass = 0; pass < 6; pass++) {
+    var moved = false;
+    for (var i = 0; i + 1 < count; i++) {
+      final a = us[i] ?? 0, b = us[i + 1] ?? 0;
+      if (a <= 0 && b <= 0) continue;
+      var deepest = 0.0;
+      Vector3? out;
+      final t0 = arm.cu.times[i], t1 = arm.cu.times[i + 1];
+      for (final f in const [0.0, 0.2, 0.4, 0.6, 0.8]) {
+        clip.apply(t0 + (t1 - t0) * f);
+        final (d, o) = inside();
+        if (d > deepest) (deepest, out) = (d, o);
+      }
+      if (out == null || deepest < 0.003 * fig) continue;
+      var any = false;
+      for (final (k, u) in [(i, a), (i + 1, b)]) {
+        // (a key at the lips stays there; one as keyed is the move's own)
+        if (u <= 0 || u >= 1) continue;
+        push[k] = (push[k] ?? Vector3.zero()) + out * (deepest + 0.002 * fig);
+        place(k);
+        any = true;
+      }
+      moved = moved || any;
+    }
+    if (!moved) break;
   }
 }

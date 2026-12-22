@@ -4,24 +4,28 @@
 /// shot, film looks and WAV reading.
 library;
 
-export 'src/cast.dart' show Kind, defaultLooks;
+export 'src/cast.dart' show Character, Kind, defaultLooks;
 export 'src/creator.dart'
     show
         CreatorFactory,
         CreatorKind,
         FacetFigure,
+        blinkEvery,
         creatorActor,
         creatorFigure,
         facesOf,
-        readCreatorPreset;
+        readCreatorPreset,
+        talkCycle,
+        talkRate;
 export 'src/export.dart' show applyShot, cameraAt, decodeWav;
-export 'src/figure.dart' show Figure, ModelFigure, loadModelFigure;
+export 'src/figure.dart' show Figure, ModelFigure, loadModelFigure, ownPrefix;
 export 'src/look.dart' show FilmLook, applyLook;
 export 'src/movie.dart'
     show
         Action,
         ActionType,
         Actor,
+        ActorState,
         ModelRef,
         Movie,
         Place,

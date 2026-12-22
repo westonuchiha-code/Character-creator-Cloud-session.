@@ -26,6 +26,16 @@ class RoomController extends ChangeNotifier {
   bool get canUndo => _undo.isNotEmpty;
   bool get canRedo => _redo.isNotEmpty;
 
+  /// The building being changed on the Buildings page (its id; null or
+  /// gone: the first one).
+  String? building;
+
+  /// Makes [id] the building being changed.
+  void pickBuilding(String id) {
+    building = id;
+    notifyListeners();
+  }
+
   /// What a change could not do, in words (shown once, then cleared).
   String? problem;
 
@@ -900,6 +910,149 @@ class RoomController extends ChangeNotifier {
     if (heldSpot == null) return;
     heldSpot = null;
     notifyListeners();
+  }
+
+  // ---- Marked spots (start, exits, people, chests)
+
+  /// The marked spot in hand while they are moved (its index; null:
+  /// none).
+  int? heldMark;
+
+  /// The marked spot the Spots page changes (its index; null: none).
+  int? chosenMark;
+
+  /// The chosen spot (null: none, or gone).
+  RoomMark? get chosen {
+    final i = chosenMark;
+    return i != null && i < _design.marks.length ? _design.marks[i] : null;
+  }
+
+  void _marks(List<RoomMark> next) =>
+      set(_design.copyWith(marks: fitMarks(_design, next)));
+
+  /// The marked spot nearest the cursor's cell (within 0.6 m).
+  int? get markHere {
+    final (x, z) = _design.cellCentre(cursorX, cursorZ);
+    int? best;
+    var bestD = 0.6 * 0.6;
+    for (final (i, m) in _design.marks.indexed) {
+      final d = (m.x - x) * (m.x - x) + (m.z - z) * (m.z - z);
+      if (d <= bestD) {
+        bestD = d;
+        best = i;
+      }
+    }
+    return best;
+  }
+
+  /// A new spot of [kind] on the cursor's cell, chosen. False, with
+  /// [problem], when it cannot go there.
+  bool addMark(MarkKind kind) {
+    if (_design.marks.where((m) => m.kind == kind).length >= RoomMark.maxEach) {
+      refuse('No more ${kind.label.toLowerCase()} spots');
+      return false;
+    }
+    if (markHere != null) {
+      refuse('Another spot is there');
+      return false;
+    }
+    final (x, z) = _design.cellCentre(cursorX, cursorZ);
+    heldMark = null;
+    chosenMark = _design.marks.length;
+    _marks([..._design.marks, RoomMark(kind, x, z)]);
+    return true;
+  }
+
+  /// A: picks up the marked spot here, or puts the one in hand down here
+  /// (not within 0.6 m of another). False, with [problem], when it
+  /// cannot.
+  bool markAction() {
+    final h = heldMark;
+    if (h == null) {
+      final here = markHere;
+      if (here == null) {
+        refuse('No spot here');
+        return false;
+      }
+      heldMark = here;
+      chosenMark = here;
+      notifyListeners();
+      return true;
+    }
+    final here = markHere;
+    if (here != null && here != h) {
+      refuse('Another spot is there');
+      return false;
+    }
+    final (x, z) = _design.cellCentre(cursorX, cursorZ);
+    final list = [..._design.marks];
+    if (h >= list.length) {
+      heldMark = null;
+      return false;
+    }
+    list[h] = list[h].copyWith(x: x, z: z);
+    heldMark = null;
+    _marks(list);
+    return true;
+  }
+
+  /// Chooses spot [i] for the Spots page's rows.
+  void chooseMark(int i) {
+    chosenMark = i;
+    notifyListeners();
+  }
+
+  /// Lets go of the marked spot in hand (it stays where it was).
+  void dropMark() {
+    if (heldMark == null) return;
+    heldMark = null;
+    notifyListeners();
+  }
+
+  /// Turns the spot in hand, else the one here, else the chosen one,
+  /// [dir] eighths of a turn.
+  bool turnMark(int dir) {
+    final i = heldMark ?? markHere ?? chosenMark;
+    if (i == null || i >= _design.marks.length) return false;
+    final m = _design.marks[i];
+    chosenMark = i;
+    _marks([
+      for (final (k, o) in _design.marks.indexed)
+        k == i ? m.copyWith(facing: (m.facing + dir * 45) % 360) : o,
+    ]);
+    return true;
+  }
+
+  /// The chosen spot facing [deg] degrees.
+  void setMarkFacing(int deg) {
+    final i = chosenMark;
+    if (chosen == null) return;
+    _marks([
+      for (final (k, o) in _design.marks.indexed)
+        k == i ? o.copyWith(facing: deg) : o,
+    ]);
+  }
+
+  /// The chosen exit leads to room [name] ('' : none set).
+  void setMarkTo(String name) {
+    final i = chosenMark;
+    if (chosen?.kind != MarkKind.exit) return;
+    _marks([
+      for (final (k, o) in _design.marks.indexed)
+        k == i ? o.copyWith(to: name) : o,
+    ]);
+  }
+
+  /// Takes the chosen spot away (undo brings it back).
+  void removeMark() {
+    final i = chosenMark;
+    if (chosen == null) return;
+    heldMark = null;
+    chosenMark = null;
+    _marks([
+      for (final (k, o) in _design.marks.indexed)
+        if (k != i) o,
+    ]);
   }
 
   /// A door's next way round ([dir] steps): opening in or out, hinged

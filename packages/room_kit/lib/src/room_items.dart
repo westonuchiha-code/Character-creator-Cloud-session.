@@ -104,9 +104,12 @@ ItemModel? roomItemModel(
     final pos = p.mesh.positions;
     if (pos.isEmpty) continue;
     final (at, q) = _pose(m, p);
+    // (A piece turned on its own, a chest's lid open: as its node turns.)
+    final turn = q == null ? p.rotation?.asRotationMatrix() : null;
     for (var i = 0; i + 2 < pos.length; i += 3) {
       var v = Vector3(pos[i], pos[i + 1], pos[i + 2]);
       if (q != null) v = q.rotated(v);
+      if (turn != null) v = turn.transformed(v);
       v += at;
       lo.setValues(
         math.min(lo.x, v.x),
@@ -172,7 +175,7 @@ RoomPart roomItemPart(PlacedObject o, RoomObjectType t, ItemModel m) {
               mesh: p.mesh,
               material: itemMaterial(p.surf, o.id),
               position: at + shift,
-              rotation: q,
+              rotation: q ?? p.rotation,
             );
           }(),
     ],
@@ -187,6 +190,11 @@ RoomPart roomItemPart(PlacedObject o, RoomObjectType t, ItemModel m) {
       'standsOn': o.on,
       'tags': const <String>[],
       'item': o.item,
+      // (What a game needs of it: a chest's lid and where its loot goes,
+      // a key's grip; points in the item's own space, which sits at
+      // [itemOrigin] in this node.)
+      'game': itemGameJson(m),
+      'itemOrigin': [for (final v in shift.storage) (v * 1e4).round() / 1e4],
     },
   );
 }

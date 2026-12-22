@@ -4,7 +4,7 @@
 // and the largest gear the Weapon Creator makes (its part ranges: a short
 // sword with the shortest blade, a long sword with the longest and the
 // widest guard; the smallest round shield, the largest kite shield; the
-// smallest pen wand, the biggest ray gun), on Juno and on the kid (Bo),
+// smallest pen wand, the biggest axe wand), on Juno and on the kid (Bo),
 // as gearMove plays it for that loadout and that gear's size
 // (gearBigness: oversized gear held further out), sampled all through.
 // No point of a blade, a wand or the shield may come inside the body (the
@@ -67,7 +67,7 @@ final _wands = [
   ),
   (
     'large wand',
-    const WeaponDesign('rayGun', '', '', {}, {
+    const WeaponDesign('axeWand', '', '', {}, {
       'body.size': 2.2,
       'body.length': 1.4,
     }),

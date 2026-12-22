@@ -11,9 +11,11 @@ import 'package:room_kit/room_kit.dart'
         OpeningKind,
         RoomDesign,
         apartmentBuilding,
+        dungeonBuildings,
         colourwaysOf,
         roomObjectType,
-        roomSamples;
+        roomSamples,
+        roomSkidCompanions;
 import 'package:vehicle_kit/vehicle_kit.dart' show VehicleDesign, VehicleKit;
 import 'package:item_kit/item_kit.dart' show GameItemDesign, ItemKit, familyOf;
 import 'package:car_kit/car_kit.dart' show CarDesign, CarKit, CarText, Drive;
@@ -44,6 +46,7 @@ import 'moves/gear_moves.dart';
 import 'moves_picker.dart';
 import 'pad_core.dart';
 import 'portraits.dart';
+import 'game_pack/equip_set.dart' show openEquipSet;
 import 'game_pack/game_pack_page.dart';
 import 'posters/poster_page.dart';
 import 'render.dart';
@@ -51,6 +54,7 @@ import 'rides/ride_controller.dart';
 import 'rides/ride_render.dart';
 import 'rides/ride_stage.dart';
 import 'rides/ride_tabs.dart';
+import 'rooms/room_buildings.dart';
 import 'rooms/room_controller.dart';
 import 'rooms/room_stage.dart';
 import 'rooms/room_tabs.dart';
@@ -76,6 +80,7 @@ import 'weapons/weapon_controller.dart';
 import 'weapons/weapon_render.dart';
 import 'weapons/weapon_stage.dart';
 import 'weapons/weapon_tabs.dart';
+import 'worn_icon_saver.dart';
 
 export 'chrome.dart' show Fit, fitOf;
 
@@ -717,9 +722,14 @@ class CreatorHomeState extends State<CreatorHome>
     final d = ctl.design;
     // (Built, its moves baked, and exported off the UI thread, as a
     // ride's is.)
-    final glb = await runInBackground(all ? facetGlbAllMovesJob : facetGlbJob, (
+    // (With the face pictures the Save menu's "Faces in .glb" asks for.)
+    final glb = await runInBackground(facetGlbExportJob, (
       d.toJson(),
       look.index,
+      all,
+      chosenFaceSets(services.settings),
+      services.settings.get(allLoadoutsSetting),
+      int.parse(services.settings.get(colourVariantsSetting)),
     ));
     if (!mounted) return;
     // Each clip's loop flag and group beside the .glb, for engines that
@@ -782,6 +792,8 @@ class CreatorHomeState extends State<CreatorHome>
     final (glb, items) = await runInBackground(facetEquipmentJob, (
       d.toJson(),
       look.index,
+      chosenFaceSets(services.settings),
+      allLoadouts: services.settings.get(allLoadoutsSetting),
     ));
     if (!mounted) return;
     final name = Exports.fileName(d.name, 'character');
@@ -888,6 +900,33 @@ class CreatorHomeState extends State<CreatorHome>
     }
   }
 
+  bool _wornIconsBusy = false;
+
+  /// The inventory icon of each thing the character wears (as its equip
+  /// set has them: worn_icons.dart), saved to the Locker's Pictures.
+  Future<void> makeWornIcons() async {
+    if (_wornIconsBusy) return;
+    final locker = Shell.of(context).locker;
+    if (!locker.ready && !await locker.connect()) {
+      _snack('Icons need the Asset Locker');
+      return;
+    }
+    if (!mounted) return;
+    _wornIconsBusy = true;
+    final d = ctl.design;
+    _snack('Making the icons of what "${d.name}" wears…');
+    try {
+      final n = await saveWornIcons(locker, d, look);
+      if (!mounted) return;
+      sfx.play(Blip.save);
+      _snack(
+        'Saved $n icons of what "${d.name}" wears (Asset Locker: Pictures)',
+      );
+    } finally {
+      _wornIconsBusy = false;
+    }
+  }
+
   /// Asks for the character's name (a controller: on the on-screen keyboard).
   Future<void> rename() async {
     final name = await askText(
@@ -954,6 +993,13 @@ class CreatorHomeState extends State<CreatorHome>
         await exportGlb(props: true);
       case 'glb:equip':
         await exportEquipment();
+      case 'glb:equipset':
+        await openEquipSet(
+          context,
+          player: ctl.design,
+          look: look,
+          faceSets: chosenFaceSets(Shell.of(context).settings),
+        );
       case 'glb:weapon':
         await exportGear(ctl.design.rightHand);
       case 'glb:shield':
@@ -962,6 +1008,8 @@ class CreatorHomeState extends State<CreatorHome>
         await exportPng();
       case 'portraits':
         await makePortraits();
+      case 'icons:worn':
+        await makeWornIcons();
       case 'random':
         _randomise(Shuffle.all);
       case 'subject:rides':
@@ -998,6 +1046,7 @@ class CreatorHomeState extends State<CreatorHome>
           current: ctl.design,
           savedCharacters: [...?_library?.items],
           savedCars: [...?cars.library?.items],
+          savedWeapons: [...?weapons.library?.items],
           look: look,
           pad: inputMode == InputMode.pad ? padKind : null,
         );
@@ -1031,6 +1080,7 @@ class CreatorHomeState extends State<CreatorHome>
         onSubject: setSubject,
         characters: _library,
         weapons: weapons.library,
+        rider: ctl.design,
         onLoadCharacter: loadCharacter,
         onLoadWeapon: (d) {
           weapons.ctl.load(d);
@@ -1281,6 +1331,87 @@ List<MenuPage> creatorMenuPages(
           Icons.view_in_ar_outlined,
           'Export with separate equipment',
         ),
+      // (A bare body and every garment of the outfits ticked fitted to
+      // it, each its own .glb, with equip.json: a game's equip screen.)
+      if (subject == SubjectKind.character)
+        const MenuEntry(
+          'glb:equipset',
+          Icons.checkroom_outlined,
+          'Export equip set',
+        ),
+      // (Which face pictures a character's .glb carries: each costs
+      // file size. EXPORTS.md, Faces.)
+      if (subject == SubjectKind.character)
+        MenuEntry(
+          'faceSets',
+          Icons.face_outlined,
+          'Faces in .glb',
+          value: () => faceSetsLabels[settings.get(faceSetsSetting)] ?? '',
+          onStep: (d) {
+            final keys = faceSetsLabels.keys.toList();
+            final i = keys.indexOf(settings.get(faceSetsSetting));
+            settings.set(
+              faceSetsSetting,
+              keys[(i + d + keys.length) % keys.length],
+            );
+          },
+        ),
+      // (Every loadout's clips, not only what it carries: a game's equip
+      // screen can change it. EXPORTS.md, Loadouts.)
+      if (subject == SubjectKind.character)
+        MenuEntry(
+          'allLoadouts',
+          Icons.swap_horiz,
+          'All loadouts in .glb',
+          value: () => settings.get(allLoadoutsSetting) ? 'On' : 'Off',
+          onStep: (_) => settings.set(
+            allLoadoutsSetting,
+            !settings.get(allLoadoutsSetting),
+          ),
+        ),
+      // (Its kind's colourways in a monster's .glb, for a game's enemy
+      // variants. EXPORTS.md, Colour variants.)
+      if (subject == SubjectKind.monsters)
+        MenuEntry(
+          'monsterColourways',
+          Icons.palette_outlined,
+          'Colourways in .glb',
+          value: () => settings.get(monsterColourwaysSetting) ? 'On' : 'Off',
+          onStep: (_) => settings.set(
+            monsterColourwaysSetting,
+            !settings.get(monsterColourwaysSetting),
+          ),
+        ),
+      // (Every part's damage stages in a car's .glb, for a game that
+      // damages it part by part; off: a smaller file. EXPORTS.md, Cars:
+      // Damage.)
+      if (subject == SubjectKind.cars)
+        MenuEntry(
+          'carDamage',
+          Icons.car_crash_outlined,
+          'Damage stages in .glb',
+          value: () => settings.get(carDamageSetting) ? 'On' : 'Off',
+          onStep: (_) =>
+              settings.set(carDamageSetting, !settings.get(carDamageSetting)),
+        ),
+      // (Other colour sets of it in its .glb, for a game's enemy and NPC
+      // variants. EXPORTS.md, Colour variants.)
+      if (subject == SubjectKind.character)
+        MenuEntry(
+          'colourVariants',
+          Icons.palette_outlined,
+          'Colour variants in .glb',
+          value: () =>
+              colourVariantsLabels[settings.get(colourVariantsSetting)] ?? '',
+          onStep: (d) {
+            final keys = colourVariantsLabels.keys.toList();
+            final i = keys.indexOf(settings.get(colourVariantsSetting));
+            settings.set(
+              colourVariantsSetting,
+              keys[(i + d + keys.length) % keys.length],
+            );
+          },
+        ),
       // (What the character carries, each as its own .glb.)
       if (heldWeapon != null)
         const MenuEntry(
@@ -1309,6 +1440,14 @@ List<MenuPage> creatorMenuPages(
           'icon',
           Icons.inventory_2_outlined,
           'Make inventory icon',
+        ),
+      // (The same of each thing the character wears: hats, clothes,
+      // jewellery.)
+      if (subject == SubjectKind.character)
+        const MenuEntry(
+          'icons:worn',
+          Icons.inventory_2_outlined,
+          'Make inventory icons (worn things)',
         ),
     ]),
     MenuPage('View', [

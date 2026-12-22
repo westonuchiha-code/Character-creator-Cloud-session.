@@ -1,0 +1,146 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Echo Cave: Mouth",
+  "width": 16,
+  "depth": 14,
+  "cell": 0.5,
+  "height": 3.6,
+  "floor": "dgCaveDirt",
+  "walls": "dgCaveOchre",
+  "ceiling": "dgCaveOchre",
+  "plan": [
+    "....############",
+    "....############",
+    "..##############",
+    "..##############",
+    "################",
+    "################",
+    "################",
+    "################",
+    "################",
+    "################",
+    "################",
+    "###############.",
+    "..###########...",
+    "..###########..."
+  ],
+  "openings": [
+    {
+      "id": "outside",
+      "kind": "door",
+      "wall": "front",
+      "at": 6,
+      "width": 3,
+      "style": "archway"
+    },
+    {
+      "id": "gallery",
+      "kind": "door",
+      "wall": "right",
+      "at": 5,
+      "width": 3,
+      "style": "archway"
+    }
+  ],
+  "objects": [
+    {
+      "id": "ntFern1",
+      "type": "ntFern",
+      "x": 3,
+      "z": 9,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntFern2",
+      "type": "ntFern",
+      "x": 10,
+      "z": 8,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntGrassTuft1",
+      "type": "ntGrassTuft",
+      "x": 2,
+      "z": 10,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntRockBoulder1",
+      "type": "ntRockBoulder",
+      "x": 5,
+      "z": 3,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntRockPile1",
+      "type": "ntRockPile",
+      "x": 10,
+      "z": 1,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    }
+  ],
+  "marks": [
+    {
+      "kind": "start",
+      "x": -0.25,
+      "z": 2.5,
+      "facing": 180
+    },
+    {
+      "kind": "npc",
+      "x": 0.25,
+      "z": -0.25,
+      "facing": 0
+    },
+    {
+      "kind": "exit",
+      "x": -0.25,
+      "z": 2.5,
+      "facing": 0
+    },
+    {
+      "kind": "exit",
+      "x": 3.0,
+      "z": -0.25,
+      "facing": 90,
+      "to": "Echo Cave: Glow Gallery"
+    }
+  ],
+  "rough": true
+}

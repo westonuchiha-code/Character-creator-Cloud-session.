@@ -109,8 +109,10 @@ void main() {
       }
     }
 
+    // (up to about 3 minutes: the exports bake every move, longer on a
+    // busy machine)
     Future<void> until(bool Function() done, String what) async {
-      for (var i = 0; i < 200 && !done(); i++) {
+      for (var i = 0; i < 2200 && !done(); i++) {
         await idle(1);
       }
       expect(done(), isTrue, reason: what);
@@ -146,7 +148,7 @@ void main() {
       bool there() => _menu[id]!
           .split('|')
           .any((l) => focusedText()?.startsWith(l) ?? false);
-      for (var i = 0; i < 30 && !there(); i++) {
+      for (var i = 0; i < 60 && !there(); i++) {
         await press(PadButton.down);
       }
       expect(there(), isTrue, reason: 'the d-pad reaches $id');
@@ -391,9 +393,8 @@ void main() {
     // With its equipment apart: a folder of its own, the character in it
     // (and each hat, bag... it wears beside it).
     home.ctl.load(
-      CharacterDesign.fromJson(saved).copyWith(
-        accessories: {PartSlot.head: 'hat_beanie_cuff'},
-      ),
+      CharacterDesign.fromJson(saved)
+          .copyWith(accessories: {PartSlot.head: 'hat_beanie_cuff'}),
     );
     await tester.pump();
     await choose('glb:equip');

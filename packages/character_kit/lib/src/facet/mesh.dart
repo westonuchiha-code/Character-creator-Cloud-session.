@@ -32,6 +32,30 @@ abstract final class FJ {
   };
 }
 
+/// The pieces of hanging cloth (`cloth.dart`): each is a grid of the
+/// garment's own rows and columns, hung from the hips on cloth bones.
+enum ClothPanel {
+  /// A skirt or tassets (all the way round).
+  skirt,
+
+  /// A long coat's skirt (round the back, split up the front).
+  coat,
+
+  /// A top's tail below the hips (all the way round).
+  tail,
+}
+
+/// Where a corner is on a [ClothPanel]'s mesh grid: column [col] (round
+/// from the back's middle, or a coat's right front edge), row [row] (0:
+/// the top, on the hips). [own]: its place is the grid point's (false: a
+/// lining or a plate standing a little off it).
+class ClothAt {
+  const ClothAt(this.panel, this.col, this.row, {this.own = true});
+  final ClothPanel panel;
+  final int col, row;
+  final bool own;
+}
+
 /// Which joints a vertex follows: [a], and [b] by [t] (0..1).
 class Wt {
   const Wt(this.a, [this.b = 0, this.t = 0]);
@@ -67,8 +91,20 @@ final _bakeLight = Vector3(-0.28, 0.7, 0.66).normalized();
 /// One finished piece: flat-shaded triangles with skin weights. The mesh's
 /// colours hold the baked light ([facetShade]) for drawing it unlit.
 class FacetMesh {
-  FacetMesh(this.mesh, this.joints, this.weights);
+  FacetMesh(this.mesh, this.joints, this.weights, {this.hangs, this.cloth});
   final Mesh mesh;
+
+  /// Per corner, where it is on a piece of hanging cloth's grid
+  /// (`cloth.dart`): 4 numbers each, the panel ([ClothPanel] index; -1:
+  /// none), its column and row on the panel's mesh grid, and 1 if its
+  /// place is the grid point's own (0: a lining or plate a little off
+  /// it); null if no corner is.
+  final Int16List? cloth;
+
+  /// Per corner, 1 where it is cloth that hangs (a coat's skirt in the
+  /// body: `drape.dart` lets it fall and lie on the legs and the floor);
+  /// null if none does.
+  final Uint8List? hangs;
 
   /// 4 joint numbers and 4 weights per vertex.
   final Uint16List joints;
@@ -112,16 +148,37 @@ class FacetBuilder {
   final _pos = <Vector3>[];
   final _wt = <Wt>[];
   final _shade = <double>[];
+  final _hang = <bool>[];
+  final _cloth = <ClothAt?>[];
   final _polys = <_Poly>[];
 
   int get triangleCount => _polys.fold(0, (n, p) => n + p.idx.length - 2);
 
-  /// A corner point following [w], its baked brightness [shade] (1: none).
-  int vert(Vector3 p, Wt w, {double shade = 1}) {
+  /// A corner point following [w], its baked brightness [shade] (1: none);
+  /// [hang]: cloth hanging free ([FacetMesh.hangs]).
+  /// [cloth]: where it is on a piece of hanging cloth ([ClothAt]).
+  int vert(
+    Vector3 p,
+    Wt w, {
+    double shade = 1,
+    bool hang = false,
+    ClothAt? cloth,
+  }) {
     _pos.add(p.clone());
     _wt.add(w);
     _shade.add(shade);
+    _hang.add(hang);
+    _cloth.add(cloth);
     return _pos.length - 1;
+  }
+
+  /// Marks every corner so far that is on a cloth grid as off its grid
+  /// point (a plate built from a copy of the cloth and moved out).
+  void clothOffGrid() {
+    for (var i = 0; i < _cloth.length; i++) {
+      final c = _cloth[i];
+      if (c != null) _cloth[i] = ClothAt(c.panel, c.col, c.row, own: false);
+    }
   }
 
   Vector3 pos(int i) => _pos[i];
@@ -138,6 +195,8 @@ class FacetBuilder {
     _pos.addAll(o._pos);
     _wt.addAll(o._wt);
     _shade.addAll(o._shade);
+    _hang.addAll(o._hang);
+    _cloth.addAll(o._cloth);
     for (final p in o._polys) {
       _polys.add(_Poly([for (final i in p.idx) i + at], p.uv, p.normals));
     }
@@ -147,6 +206,53 @@ class FacetBuilder {
   /// corners (the head's facets under a cap of hair).
   void dropWhere(bool Function(List<Vector3> corners) gone) =>
       _polys.removeWhere((p) => gone([for (final i in p.idx) _pos[i]]));
+
+  /// Calls [f] with the corners of each polygon so far.
+  void eachPoly(void Function(List<Vector3> corners) f) {
+    for (final p in _polys) {
+      f([for (final i in p.idx) _pos[i]]);
+    }
+  }
+
+  /// A copy of this holding only the polygons [keep] says (given their
+  /// corners), as they are (the bare body cut into zones).
+  FacetBuilder where(bool Function(List<Vector3> corners) keep) {
+    final o = FacetBuilder(pageSize)
+      ..sortFrom = sortFrom?.clone()
+      ..sortOut = sortOut
+      ..sortDown = sortDown
+      ..sortRoot = sortRoot;
+    o._pos.addAll([for (final p in _pos) p.clone()]);
+    o._wt.addAll(_wt);
+    o._shade.addAll(_shade);
+    o._hang.addAll(_hang);
+    o._cloth.addAll(_cloth);
+    for (final p in _polys) {
+      if (keep([for (final i in p.idx) _pos[i]])) o._polys.add(p);
+    }
+    return o;
+  }
+
+  /// A copy of this holding only the polygons [keep] says, given the
+  /// middle of their texels (in texels of the page), as they are.
+  FacetBuilder whereTexel(bool Function(double x, double y) keep) {
+    final o = FacetBuilder(pageSize);
+    o._pos.addAll([for (final p in _pos) p.clone()]);
+    o._wt.addAll(_wt);
+    o._shade.addAll(_shade);
+    o._hang.addAll(_hang);
+    o._cloth.addAll(_cloth);
+    for (final p in _polys) {
+      var x = 0.0, y = 0.0;
+      final n = p.uv.length ~/ 2;
+      for (var i = 0; i < n; i++) {
+        x += p.uv[i * 2];
+        y += p.uv[i * 2 + 1];
+      }
+      if (keep(x / n * pageSize, y / n * pageSize)) o._polys.add(p);
+    }
+    return o;
+  }
 
   /// Makes every corner point so far follow [w].
   void follow(Wt w) {
@@ -289,6 +395,12 @@ class FacetBuilder {
     final colors = Uint32List(corners);
     final joints = Uint16List(corners * 4);
     final weights = Float32List(corners * 4);
+    final anyHang = _hang.contains(true);
+    final hangs = anyHang ? Uint8List(corners) : null;
+    final anyCloth = _cloth.any((c) => c != null);
+    final cloth = anyCloth
+        ? (Int16List(corners * 4)..fillRange(0, corners * 4, -1))
+        : null;
     final indices = Uint32List(tris * 3);
     final from = sortFrom;
     final sort = from == null ? null : Float32List(tris * 3);
@@ -350,6 +462,15 @@ class FacetBuilder {
         weights
           ..[v * 4] = 1 - w.t
           ..[v * 4 + 1] = w.t;
+        if (hangs != null && _hang[i]) hangs[v] = 1;
+        final ca = _cloth[i];
+        if (cloth != null && ca != null) {
+          cloth
+            ..[v * 4] = ca.panel.index
+            ..[v * 4 + 1] = ca.col
+            ..[v * 4 + 2] = ca.row
+            ..[v * 4 + 3] = ca.own ? 1 : 0;
+        }
         v++;
       }
       for (var k = 1; k + 1 < p.idx.length; k++) {
@@ -371,6 +492,8 @@ class FacetBuilder {
       ),
       joints,
       weights,
+      hangs: hangs,
+      cloth: cloth,
     );
   }
 }

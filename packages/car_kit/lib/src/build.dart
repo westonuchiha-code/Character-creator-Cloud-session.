@@ -8,6 +8,8 @@ import 'package:engine3d/engine3d.dart' show Vector3;
 
 import 'bodies/bodies.dart';
 import 'body_mounts.dart';
+import 'damage/damage.dart';
+import 'damage/damage_paint.dart';
 import 'design.dart';
 import 'greybox.dart';
 import 'lights.dart';
@@ -183,10 +185,22 @@ CarModel _build(CarDesign d, bool fit) {
     ...buildWheels(wheels, mounts.arches),
   ];
   final glowColor = col('glow');
+  // The damage the design asks for: each part damaged swapped for its
+  // stage's pieces, skinned from its stage's page (damage/damage.dart).
+  final damage = DamageSource(pieces, body.id);
+  final shown = modelled == null
+      ? pieces
+      : damagedPieces(pieces, body.id, r.damage, source: damage);
+  final stages = {
+    for (final p in shown)
+      if (p.stage > 0) p.stage,
+  };
   return CarModel(
     design: r,
     body: body,
-    pieces: pieces,
+    pieces: shown,
+    undamaged: pieces,
+    damagePages: {for (final s in stages) s: damagePage(page.px, damage, s)},
     mounts: mounts,
     movers: [for (final m in movers) m.moved(lift)],
     page: page.px,

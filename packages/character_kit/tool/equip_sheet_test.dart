@@ -29,8 +29,8 @@ const _worn = {
 
 /// The linear shade in a .glb's COLOR_0 back to the sRGB the engine
 /// multiplies by.
-int _srgb(int l) {
-  final v = l / 255;
+int _srgb(int l, int max) {
+  final v = l / max;
   final s = v <= 0.0031308 ? 12.92 * v : 1.055 * math.pow(v, 1 / 2.4) - 0.055;
   return (s * 255).round().clamp(0, 255);
 }
@@ -40,8 +40,9 @@ int _srgb(int l) {
 Future<List<(String, Node)>> _pieces(Uint8List glb) async {
   final bd = ByteData.sublistView(glb);
   final len = bd.getUint32(12, Endian.little);
-  final json =
-      jsonDecode(utf8.decode(glb.sublist(20, 20 + len))) as Map<String, Object?>;
+  final json = jsonDecode(
+    utf8.decode(glb.sublist(20, 20 + len)),
+  ) as Map<String, Object?>;
   final bin = 20 + len + 8;
   List<num> read(int i) {
     final acc = (json['accessors'] as List)[i] as Map;
@@ -56,9 +57,15 @@ Future<List<(String, Node)>> _pieces(Uint8List glb) async {
           _ => 4,
         };
     return switch (acc['componentType']) {
-      5126 => [for (var k = 0; k < n; k++) bd.getFloat32(at + k * 4, Endian.little)],
-      5123 => [for (var k = 0; k < n; k++) bd.getUint16(at + k * 2, Endian.little)],
-      5125 => [for (var k = 0; k < n; k++) bd.getUint32(at + k * 4, Endian.little)],
+      5126 => [
+        for (var k = 0; k < n; k++) bd.getFloat32(at + k * 4, Endian.little),
+      ],
+      5123 => [
+        for (var k = 0; k < n; k++) bd.getUint16(at + k * 2, Endian.little),
+      ],
+      5125 => [
+        for (var k = 0; k < n; k++) bd.getUint32(at + k * 4, Endian.little),
+      ],
       _ => [for (var k = 0; k < n; k++) glb[at + k]],
     };
   }
@@ -89,6 +96,13 @@ Future<List<(String, Node)>> _pieces(Uint8List glb) async {
       final pos = read(a['POSITION'] as int);
       final count = pos.length ~/ 3;
       final col = read(a['COLOR_0'] as int);
+      // COLOR_0 is 16 bits (5123) or 8 bits (5121) per channel.
+      final colMax =
+          ((json['accessors'] as List)[a['COLOR_0'] as int]
+                  as Map)['componentType'] ==
+              5123
+          ? 65535
+          : 255;
       final uv = a['TEXCOORD_0'] == null
           ? List<num>.filled(count * 2, 0)
           : read(a['TEXCOORD_0'] as int);
@@ -96,7 +110,9 @@ Future<List<(String, Node)>> _pieces(Uint8List glb) async {
         (n['extras'] as Map)['attach'] as String,
         Node(
           mesh: Mesh(
-            positions: Float32List.fromList([for (final v in pos) v.toDouble()]),
+            positions: Float32List.fromList([
+              for (final v in pos) v.toDouble(),
+            ]),
             normals: Float32List.fromList([
               for (final v in read(a['NORMAL'] as int)) v.toDouble(),
             ]),
@@ -107,9 +123,9 @@ Future<List<(String, Node)>> _pieces(Uint8List glb) async {
             colors: Uint32List.fromList([
               for (var i = 0; i < count; i++)
                 0xFF000000 |
-                    (_srgb(col[i * 4].toInt()) << 16) |
-                    (_srgb(col[i * 4 + 1].toInt()) << 8) |
-                    _srgb(col[i * 4 + 2].toInt()),
+                    (_srgb(col[i * 4].toInt(), colMax) << 16) |
+                    (_srgb(col[i * 4 + 1].toInt(), colMax) << 8) |
+                    _srgb(col[i * 4 + 2].toInt(), colMax),
             ]),
           ),
           material: Surface(texture: texture, lit: false, doubleSided: true),
@@ -150,7 +166,11 @@ Future<ui.Image> _shoot(CharacterDesign base, {required bool apart}) async {
         final t = (nodes[attach]!['translation'] as List).cast<num>();
         c.joints[facetAttachJoint[attach]!]!.add(
           Node(
-            position: Vector3(t[0].toDouble(), t[1].toDouble(), t[2].toDouble()),
+            position: Vector3(
+              t[0].toDouble(),
+              t[1].toDouble(),
+              t[2].toDouble(),
+            ),
           )..add(piece),
         );
       }

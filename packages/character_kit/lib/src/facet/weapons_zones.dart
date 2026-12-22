@@ -280,9 +280,7 @@ List<WeaponZone> weaponZones(WeaponDesign d) {
   final (paint, _, _) = _buildKind(t.kind, b, n, colors);
   final used = b.used!;
   if (paint != null) {
-    used
-        .putIfAbsent(_paintKey(t.kind), () => {})
-        .addAll(_paintChannels(paint));
+    used.putIfAbsent(_paintKey(t.kind), () => {}).addAll(_paintChannels(paint));
   }
   final out = <WeaponZone>[];
   for (final slot in weaponSlotsOf(t.kind)) {

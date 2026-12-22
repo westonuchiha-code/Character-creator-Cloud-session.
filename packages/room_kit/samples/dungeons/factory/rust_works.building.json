@@ -1,0 +1,150 @@
+{
+  "kind": "building",
+  "version": 1,
+  "name": "Rust Works",
+  "seed": 2003,
+  "cell": 0.5,
+  "dungeon": "factory",
+  "levelsCount": "up",
+  "floors": [
+    {
+      "floor": 1,
+      "rooms": [
+        "dock",
+        "hall",
+        "store"
+      ]
+    },
+    {
+      "floor": 2,
+      "rooms": [
+        "control",
+        "office"
+      ]
+    }
+  ],
+  "rooms": [
+    {
+      "key": "dock",
+      "file": "dock.room.json",
+      "name": "Rust Works: Loading Dock",
+      "floor": 1,
+      "role": "entrance",
+      "plan": {
+        "x": 0,
+        "z": 0,
+        "turn": 0,
+        "width": 16,
+        "depth": 12
+      }
+    },
+    {
+      "key": "hall",
+      "file": "hall.room.json",
+      "name": "Rust Works: Production Hall",
+      "floor": 1,
+      "role": "chamber",
+      "plan": {
+        "x": 16,
+        "z": -4,
+        "turn": 0,
+        "width": 28,
+        "depth": 18
+      }
+    },
+    {
+      "key": "store",
+      "file": "store.room.json",
+      "name": "Rust Works: Storeroom",
+      "floor": 1,
+      "role": "hoard",
+      "plan": {
+        "x": 44,
+        "z": 1,
+        "turn": 0,
+        "width": 12,
+        "depth": 10
+      }
+    },
+    {
+      "key": "control",
+      "file": "control.room.json",
+      "name": "Rust Works: Control Room",
+      "floor": 2,
+      "role": "ascent",
+      "plan": {
+        "x": 24,
+        "z": -14,
+        "turn": 0,
+        "width": 14,
+        "depth": 10
+      }
+    },
+    {
+      "key": "office",
+      "file": "office.room.json",
+      "name": "Rust Works: Foreman's Office",
+      "floor": 2,
+      "role": "side",
+      "plan": {
+        "x": 38,
+        "z": -14,
+        "turn": 0,
+        "width": 10,
+        "depth": 10
+      }
+    }
+  ],
+  "links": [
+    {
+      "kind": "door",
+      "a": {
+        "room": "dock",
+        "thing": "hall"
+      },
+      "b": {
+        "room": "hall",
+        "thing": "dock"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "hall",
+        "thing": "store"
+      },
+      "b": {
+        "room": "store",
+        "thing": "hall"
+      }
+    },
+    {
+      "kind": "stairs",
+      "a": {
+        "room": "hall",
+        "thing": "mezz"
+      },
+      "b": {
+        "room": "control",
+        "thing": "down"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "control",
+        "thing": "office"
+      },
+      "b": {
+        "room": "office",
+        "thing": "control"
+      }
+    }
+  ],
+  "outside": [
+    {
+      "room": "dock",
+      "thing": "outside"
+    }
+  ]
+}

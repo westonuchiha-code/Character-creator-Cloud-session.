@@ -170,8 +170,12 @@ class WeaponDesign {
   }
 
   /// The part at [slot] (its type's unless chosen; extras: [extrasOf]).
+  /// A saved part that is no longer made reads as the type's own, as
+  /// [normalized] builds it.
   WeaponPart? partAt(WeaponSlot slot) =>
-      weaponPart(slot, parts[slot.name] ?? _preset(type)?.parts[slot.name]);
+      weaponPart(slot, parts[slot.name]) ??
+      _deskPart(type, slot, parts[slot.name]) ??
+      weaponPart(slot, _preset(type)?.parts[slot.name]);
 
   /// The extras on a shield, in the registry's order.
   List<WeaponPart> get extras {
@@ -444,8 +448,12 @@ class WeaponPiece {
 WeaponModel? buildWeaponModel(WeaponDesign d) {
   final type = weaponType(d.type);
   if (type == null) return null;
-  final colors = type.colourway(d.colourway);
-  final n = d.normalized;
+  return _buildModel(type, d.normalized);
+}
+
+/// [n] (normalized) built as a [type].
+WeaponModel _buildModel(WeaponType type, WeaponDesign n) {
+  final colors = type.colourway(n.colourway);
   final zones = _zoneBuild(n, colors);
   final b = _Builder()
     ..design = n

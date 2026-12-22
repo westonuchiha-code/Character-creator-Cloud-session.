@@ -22,12 +22,11 @@ void main() {
     final juno = CharacterDesign.random(5).copyWith(name: 'Juno');
     final board = skateboardPresets.first.copyWith(name: 'My board');
     await tester.runAsync(() async {
-      File(p.join(folder.path, 'Juno.glb')).writeAsBytesSync(
-        facetGlbJob((juno.toJson(), 0)),
-      );
+      File(p.join(folder.path, 'Juno.glb'))
+          .writeAsBytesSync(facetGlbJob((juno.toJson(), 0)));
       Directory(p.join(folder.path, 'Juno equipment')).createSync();
       File(p.join(folder.path, 'Juno equipment', 'My board.glb'))
-          .writeAsBytesSync(rideGlbJob((board.toJson(), 0)));
+          .writeAsBytesSync(rideGlbJob((board.toJson(), 0, null)));
       // (No design in it: left out.)
       File(p.join(folder.path, 'junk.glb')).writeAsBytesSync(Uint8List(40));
       final found = await scanGlbFiles(folder);

@@ -1,0 +1,14 @@
+name: chase_song
+description: Renders "Chase", a short instrumental Eurobeat track for the car chase movie.
+publish_to: none
+environment:
+  sdk: ^3.14.0
+dependencies:
+  album:
+    path: ../album
+  chip_synth:
+    path: ../../packages/chip_synth
+  fx_kit:
+    path: ../../packages/fx_kit
+  mp3_kit:
+    path: ../../packages/mp3_kit

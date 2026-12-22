@@ -7,11 +7,13 @@ import 'package:engine3d/engine3d.dart' show imageFromArgb;
 import 'package:material_ui/material_ui.dart';
 
 import 'catalog.dart';
+import 'catalog_wear.dart' show armourInGlassOf, steelOfGlass, wearsGlassArmour;
 import 'controller.dart';
 import 'library.dart';
 import 'mood_preview.dart';
 import 'mood_thumbs.dart';
 import 'moves/gear_moves.dart' show designLoadout;
+import 'moves/moves_emotion.dart' show emotionMoveOf;
 import 'moves_picker.dart';
 import 'render.dart';
 import 'weapons/weapon_controller.dart';
@@ -135,7 +137,8 @@ final List<Category> categories = [
     SubTab(
       'Moves',
       Framing.full,
-      (ctx) => movesRows(loadout: designLoadout(ctx.d)),
+      (ctx) =>
+          movesRows(loadout: designLoadout(ctx.d), controller: ctx.controller),
     ),
     SubTab('Pose', Framing.full, (ctx) => poseRows(ctx.d, ctx.look)),
   ], Shuffle.all),
@@ -338,7 +341,7 @@ List<PageRow> _partColours(TabCtx ctx, FacetPart? part, String scope) {
 
 /// Whether [p] has the photo finishes (the wardrobe's clothes do, but
 /// for [paintedOnly]).
-bool _hasFinish(FacetPart? p) =>
+bool hasFinish(FacetPart? p) =>
     p != null &&
     !paintedOnly.contains(p.id) &&
     (wardrobeParts.contains(p) || p.defaultFinish != FabricFinish.painted);
@@ -348,19 +351,12 @@ bool _hasFinish(FacetPart? p) =>
 /// (test/wear_test.dart checks the list against the painted pages.)
 const paintedOnly = {
   'jacket_clear_vinyl',
-  'jacket_track_stripe',
-  'jacket_windbreaker_colourblock',
   'knit_crewneck_chunky',
   'shirt_chambray_button',
   'top_tube',
   'top_crop_tank',
   'top_tied_shirt',
-  'jacket_crop_denim',
-  'jacket_crop_bomber',
-  'jacket_bolero',
   'jacket_crop_moto',
-  'jacket_crop_track',
-  'jacket_crop_puffer',
   'skirt_plaid_mini',
   'shoe_skate_puffy',
   'shoe_grind_plate',
@@ -369,9 +365,34 @@ const paintedOnly = {
   'shoe_skate_mid',
   'shoe_runner_chunky_2k',
   'shoe_platform_hi_quilted',
+  'under_bra',
+  'under_vest',
+  'under_briefs',
+  // (Sequins cover the whole cloth; button shirts draw their own weave;
+  // heels are painted; the long coat and the moto jacket draw no cloth
+  // texture; armour is metal and leather.)
+  'jacket_track_sequin',
+  'pants_track_sequin',
+  'shirt_short_button',
+  'shirt_short_button_pen',
+  'shirt_flannel_tied',
+  'shoe_heel_low',
+  'coat_long',
+  'armour_breastplate',
+  'armour_breastplate_pauldrons',
+  'armour_leather_cuirass',
+  'armour_half_plate',
+  'armour_breastplate_glass',
+  'armour_breastplate_pauldrons_glass',
+  'armour_half_plate_glass',
+  'armour_tassets',
+  'armour_tassets_mail',
+  'armour_tassets_leather',
 };
 
-PageRow _finish(TabCtx ctx, String slot) {
+/// The Finish row of the clothes in finish slot [slot] ('top', 'outer',
+/// 'bottom', 'shoes').
+PageRow finishRow(TabCtx ctx, String slot) {
   // (The part's own finish is left unset, so it still follows the part
   // when another is put on.)
   final rest = {...ctx.d.finishes}..remove(slot);
@@ -782,21 +803,35 @@ List<PageRow> _hairColour(TabCtx ctx) {
 List<PageRow> _top(TabCtx ctx) {
   final d = ctx.d;
   final opts = [
+    // (Glass armour is picked under Made of; its metal one stays picked.)
     for (final t in partsFor(d, PartSlot.top))
-      Opt(t.label, withTop(d, t.id), d.top == t.id),
+      if (!(t is TopPart && t.glass))
+        Opt(
+          t.label,
+          withTop(d, t.id),
+          d.top == t.id || steelOfGlass(d.top) == t.id,
+        ),
   ];
   final part = FacetParts.top(d.top);
   return [
     optRow(ctx, 'Top', opts, framing: Framing.torso),
+    if (armourInGlassOf(d, top: true) != null) ...[
+      armourGlassRow(ctx, top: true),
+      if (d.outer != null && wearsGlassArmour(d, top: true))
+        NoteRow(
+          'A jacket is worn over it: the glass shows only with no jacket.',
+        ),
+    ],
     if (d.outer != null &&
         !d.outerOpen &&
-        !(FacetParts.top(d.outer)?.isClear ?? false))
+        !(FacetParts.top(d.outer)?.isClear ?? false) &&
+        !(FacetParts.top(d.outer)?.overTop ?? false))
       NoteRow(
         'A jacket is zipped over it: wear the jacket open (Jacket page) '
         'to see the top.',
       ),
     ..._partColours(ctx, part, ColorScope.top),
-    if (_hasFinish(part)) _finish(ctx, 'top'),
+    if (hasFinish(part)) finishRow(ctx, 'top'),
   ];
 }
 
@@ -809,10 +844,13 @@ List<PageRow> _bottoms(TabCtx ctx) {
   final part = FacetParts.bottom(d.bottom);
   return [
     optRow(ctx, 'Bottoms', opts, framing: Framing.legs),
+    // (Tassets of plates: those plates in glass. Leather stays leather.)
+    if (part?.buildGlass != null)
+      clearRow(ctx, CharacterDesign.bottomClear, framing: Framing.legs),
     ..._partColours(ctx, part, ColorScope.bottom),
     if (part != null && !part.channels.contains(ColorChannel.bottom))
       channelRow(ctx, ColorChannel.bottom, scope: ColorScope.bottom),
-    if (_hasFinish(part)) _finish(ctx, 'bottom'),
+    if (hasFinish(part)) finishRow(ctx, 'bottom'),
   ];
 }
 
@@ -830,7 +868,7 @@ List<PageRow> _shoes(TabCtx ctx) {
       channelRow(ctx, ColorChannel.shoe, scope: ColorScope.shoes),
       channelRow(ctx, ColorChannel.sole, scope: ColorScope.shoes),
     ],
-    if (_hasFinish(part)) _finish(ctx, 'shoes'),
+    if (hasFinish(part)) finishRow(ctx, 'shoes'),
   ];
 }
 

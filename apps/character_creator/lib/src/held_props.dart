@@ -86,7 +86,7 @@ final heldProps = [
     attach: 'grip_L',
     moves: potionLeftMoves,
     build: potionBottle,
-    inHand: potionInHand,
+    inHand: (s) => potionInHand(s, left: true),
   ),
 ];
 

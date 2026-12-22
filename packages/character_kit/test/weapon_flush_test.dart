@@ -49,7 +49,6 @@ const _limits = <String, int>{
   'steelPen': 1,
   'clearBox': 1,
   'twinSlot': 3,
-  'rayGun': 1,
   'pebble': 1,
   'carbonStick': 1,
   'bobaCup': 4,

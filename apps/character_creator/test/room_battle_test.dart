@@ -116,13 +116,10 @@ void main() {
     // (Indoors: no backdrop.)
     final r = RoomController(const RoomDesign(name: 'Hall', width: 20))
       ..setUpBattle();
-    expect(
-      [
-        for (final row in page.rows(RoomCtx(r, onHold: (_) {})))
-          if (row.selectable) row.id,
-      ],
-      isNot(contains('backdrop')),
-    );
+    expect([
+      for (final row in page.rows(RoomCtx(r, onHold: (_) {})))
+        if (row.selectable) row.id,
+    ], isNot(contains('backdrop')));
   });
 
   test('the camera looks through the battle camera until it is moved', () {

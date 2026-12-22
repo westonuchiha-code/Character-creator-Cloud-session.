@@ -1,4 +1,8 @@
 import '../parts.dart';
+import 'armour_bottoms.dart';
+import 'armour_greaves.dart';
+import 'armour_helmets.dart';
+import 'armour_tops.dart';
 import 'boots.dart';
 import 'chain.dart';
 import 'clear_jacket.dart';
@@ -29,6 +33,7 @@ import 'tee.dart';
 import 'tie.dart';
 import 'track_jacket.dart';
 import 'track_pants.dart';
+import 'underclothes.dart';
 import 'windbreaker.dart';
 
 /// The wardrobe: clothes cut from any body's form (see `fit.dart`), built
@@ -51,6 +56,7 @@ final List<FacetPart> wardrobeParts = [
   hatSnapbackTurned,
   hatSnapbackSkull,
   hatBeanieCuff,
+  armourSallet,
   neckGoldMedallion,
   jacketWindbreakerColourblock,
   jacketClearVinyl,
@@ -58,6 +64,7 @@ final List<FacetPart> wardrobeParts = [
   ...skateShoes,
   socksCrewWhite,
   tightsOpaque,
+  armourGreaves,
   jerseyBasketballTank,
   jerseyHockey,
   sweatCrewneckRaglan,
@@ -81,4 +88,7 @@ final List<FacetPart> wardrobeParts = [
   ...shorts,
   ...skirts,
   ...leggings,
+  ...underclothes,
+  ...armourTops,
+  ...armourBottoms,
 ];

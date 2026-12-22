@@ -24,6 +24,10 @@ abstract final class Tex {
   static const neck = TexRect(104, 56, 8, 8);
   static const extra = TexRect(64, 64, 64, 40);
 
+  /// A hood worn over a jacket's collar (`TopPart.hood`): the top rows of
+  /// its own sleeve picture, the jacket's sleeves being in [arm].
+  static const hood = TexRect(64, 60, 32, 4);
+
   /// An outer layer's shell (a jacket worn open over a top): one half of
   /// it, the middle of the back at the left edge, the front edge and its
   /// facing at the right; the other half is its mirror image.
@@ -147,12 +151,14 @@ List<int> _ring(
   Wt w, {
   double side = 1,
   double shade = 1,
+  ClothAt? Function(int k)? cloth,
 }) => [
-  for (final p in pts)
+  for (final (k, p) in pts.indexed)
     b.vert(
       Vector3(p.x * side, p.y, p.z),
       side < 0 ? w.mirrored : w,
       shade: shade,
+      cloth: cloth?.call(k),
     ),
 ];
 
@@ -647,6 +653,19 @@ TailHinge? buildTorso(
       if (hipsAt > 0) {
         hinge = _buildTailFlap(tail!, s, torso, vs, from, hipsAt);
       }
+      // (Its cloth grid, ClothPanel.tail: a column per side, a row per
+      // ring from the top down; the hem's inner ring lies off the hem's
+      // own row.)
+      ClothAt? at(int i, int k) {
+        final inner = i == from && (torso[i + 1].y - torso[i].y).abs() < 1e-3;
+        return ClothAt(
+          ClothPanel.tail,
+          k,
+          to - (inner ? i + 1 : i),
+          own: !inner,
+        );
+      }
+
       tail!.tube(
         [
           for (var i = from; i <= to; i++)
@@ -661,6 +680,7 @@ TailHinge? buildTorso(
                 square: torso[i].square,
               ),
               _torsoWeight(s, torso[i].y),
+              cloth: (k) => at(i, k),
             ),
         ],
         Tex.torso,

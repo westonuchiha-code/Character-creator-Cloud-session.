@@ -13,9 +13,11 @@ import 'rig.dart';
 import 'hand_place.dart';
 import 'moves_body.dart';
 import 'moves_dance.dart';
+import 'moves_emotion.dart';
 import 'moves_gait.dart';
 import 'moves_human.dart';
 import 'moves_jrpg.dart';
+import 'moves_manners.dart';
 import 'moves_more.dart';
 import 'moves_remix.dart';
 import 'spacing.dart';
@@ -1841,6 +1843,10 @@ final moves = <Move>[
   ...remixMoves,
   ...remixField,
   ...gearMoves,
+  ...mannerMoves,
+  ...climbMoves,
+  ...emotionPoses,
+  ...rideMoves,
 ];
 
 /// Moves for a skeleton kind.
@@ -1964,7 +1970,13 @@ AnimationClip buildClip(Move m, Character c) {
   );
   _floorFeet(c, clip, own, keys);
   if (m.grounded) _ground(c, clip, keys.length, m.floorSlack);
-  if (c.rig == 'human' && armsSpaced(m.id)) {
+  // (an emotion pose's toes, knees and shoes kept on the floor as made)
+  if (c.rig == 'human' && emotionPoseIds.contains(m.id)) {
+    keepOnFloor(c.root, c.joints, clip, keys.length);
+  }
+  // (an emotion pose with one hand laid on the figure: the other arm is
+  // given room, then the hand is laid)
+  if (c.rig == 'human' && (armsSpaced(m.id) || emotionSpaced.contains(m.id))) {
     // (a clip whose arms are clear everywhere keeps its own keys)
     final own = List.of(clip.channels);
     final moved = spaceArms(
@@ -1973,7 +1985,7 @@ AnimationClip buildClip(Move m, Character c) {
       clip,
       _dense(c, clip, keys.length),
       () => restPose(c),
-      head: !handAtHead.contains(m.id),
+      head: !handAtHead.contains(m.id) && !emotionAtHead.contains(m.id),
       legs: !handOnLegs.contains(m.id),
     );
     if (!moved) {
@@ -1983,13 +1995,17 @@ AnimationClip buildClip(Move m, Character c) {
     }
   }
   placeHands(m.id, c.root, c.joints, clip, keys.length, () => restPose(c));
+  fitClimb(m.id, c, clip);
+  fitRide(m.id, c, clip);
   return clip;
 }
 
 /// Moves whose arms are left exactly as posed (no room made for them):
 /// a robot moves like one, and on the floor the arms carry the body
 /// (the posters' 'proneRead' too: propped on the elbows).
-const _asPosed = {'robot', 'lie', 'pushUp', 'proneRead', ...onFloorMoves};
+const _asPosed = {
+  'robot', 'lie', 'pushUp', 'proneRead', ...onFloorMoves, ...climbIds, //
+};
 
 /// Whether the arms of move [id] are given room from the body (not the
 /// moves left as posed, nor those whose hands are placed to touch).
@@ -1998,7 +2014,9 @@ bool armsSpaced(String id) => placedHands(id).isEmpty && !_asPosed.contains(id);
 /// Moves with a hand that belongs at the head, and moves whose hands lie
 /// on the legs (the spacing rule lets them touch there).
 const handAtHead = {'think', 'salute', 'facepalm', 'headbang', 'inspect'};
-const handOnLegs = {'kneel', 'sit', 'crouch', 'bowDeep', 'sadKneel'};
+const handOnLegs = {
+  'kneel', 'sit', 'crouch', 'bowDeep', 'sadKneel', 'saikeirei', //
+};
 
 /// Between keys far apart an arm can swing through the body though it
 /// is clear of it in both: the arms of such a clip get a key every 60th

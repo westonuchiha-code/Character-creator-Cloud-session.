@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Platform;
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:app_shell/app_shell.dart';
+import 'package:car_kit/car_kit.dart' show seatedGlbParts;
 import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
@@ -47,31 +49,238 @@ Uint8List facetGlbJob(ModelJob job) => _facetGlb(job, all: false);
 /// Like [facetGlbJob], with every move as a clip (the dances too).
 Uint8List facetGlbAllMovesJob(ModelJob job) => _facetGlb(job, all: true);
 
-Uint8List _facetGlb(ModelJob job, {required bool all}) {
+/// A character's .glb as the Save menu exports it: the design and the
+/// look's index, [all] moves or the game's, and which face pictures go
+/// in ([FaceSets.toJson]), run in the background.
+typedef GlbExportJob = (
+  Map<String, Object?> design,
+  int look,
+  bool all,
+  Map<String, Object?> faces,
+  bool allLoadouts,
+  int colourVariants,
+);
+
+/// Whether a character's .glb carries every loadout's clip variants, not
+/// only those of what it carries (EXPORTS.md, Loadouts): the Save menu's
+/// "All loadouts in .glb".
+const allLoadoutsSetting = BoolSetting(
+  key: 'glbAllLoadouts',
+  title: 'All loadouts in character exports',
+  subtitle:
+      'Every loadout\'s clips (bare hands, sword, two swords, sword and '
+      'shield, vape wand), for a game that changes what is carried',
+  section: 'Exports',
+);
+
+/// Which face pictures a character's .glb carries beyond every mood in
+/// full and talking (character_kit's [FaceSets] presets; EXPORTS.md,
+/// Faces): the Save menu's "Faces in .glb".
+const faceSetsSetting = ChoiceSetting(
+  key: 'glbFaceSets',
+  title: 'Faces in character exports',
+  subtitle:
+      'Which face pictures a character .glb carries (each costs file '
+      'size). Small: the moods only. Standard: the moods blink and talk, '
+      'and each at 50% too. Full: at 25, 50 and 75% too, all blinking and '
+      'talking',
+  section: 'Exports',
+  defaultValue: 'standard',
+  choices: faceSetsLabels,
+);
+
+/// How many colour variants a character's .glb carries besides its own
+/// colours (master list step 5; EXPORTS.md, Colour variants): the Save
+/// menu's "Colour variants in .glb".
+const colourVariantsSetting = ChoiceSetting(
+  key: 'glbColourVariants',
+  title: 'Colour variants in character exports',
+  subtitle:
+      'Other colour sets of the character in its .glb (its clothes, hair '
+      'and jewellery recoloured, its skin and eyes kept), for a game\'s '
+      'enemy and NPC variants: switch them in the game',
+  section: 'Exports',
+  defaultValue: '0',
+  choices: colourVariantsLabels,
+);
+
+/// [colourVariantsSetting]'s choices.
+const colourVariantsLabels = {'0': 'None', '2': '2', '4': '4', '8': '8'};
+
+/// The colour variants [d]'s .glb carries ([n] of them): [d] recoloured
+/// ([colourVariantOf]), each seed from its design, so the same character
+/// gets the same variants every time.
+List<CharacterDesign> glbColourVariants(CharacterDesign d, int n) {
+  var h = 0x811C9DC5;
+  for (final c in jsonEncode(d.toJson()).codeUnits) {
+    h = ((h ^ c) * 0x01000193) & 0x7FFFFFFF;
+  }
+  return [
+    for (var k = 1; k <= n; k++)
+      colourVariantOf(d, h + k * 104729, name: '${d.name} ${k + 1}'),
+  ];
+}
+
+/// [FaceSets.named] for people: short names (a menu row's value); what
+/// each carries is in [faceSetsSetting]'s subtitle.
+const faceSetsLabels = {
+  'small': 'Small',
+  'standard': 'Standard',
+  'full': 'Full',
+};
+
+/// The face sets the settings ask for, as [FaceSets.toJson] (to send to
+/// a background job).
+Map<String, Object?> chosenFaceSets(SettingsStore settings) =>
+    FaceSets.fromJson(settings.get(faceSetsSetting)).toJson();
+
+/// [facetGlbJob] / [facetGlbAllMovesJob] with the face sets and colour
+/// variants chosen, the
+/// face pictures painted and the cloth solved on several isolates first
+/// (the same bytes as one at a time: character_kit's paintFacePngs and
+/// solveClothKeys).
+Future<Uint8List> facetGlbExportJob(GlbExportJob job) async {
+  final faceSets = FaceSets.fromJson(job.$4);
+  final model = buildModelJob((job.$1, job.$2));
+  // (With hanging cloth (a long coat, a skirt) baking the clips takes
+  // long: they are baked on several isolates, each building the figure.
+  // Without, building it again costs more than sharing the baking saves.)
+  List<FacetClip>? baked;
+  if (ClothRig.of(model).grids.isNotEmpty) {
+    final n = math.max(1, math.min(Platform.numberOfProcessors, 8));
+    final shares = await Future.wait([
+      for (var w = 0; w < n; w++)
+        runInBackground(_clipsShare, (job.$1, job.$2, job.$3, job.$5, w, n)),
+    ]);
+    baked = [
+      for (var i = 0; i < shares.fold(0, (a, s) => a + s.length); i++)
+        shares[i % n][i ~/ n],
+    ];
+  }
+  final parts = _glbParts(
+    job.$1,
+    model,
+    all: job.$3,
+    allLoadouts: job.$5,
+    baked: baked,
+  );
+  final (faces, cloth) = await (
+    paintFacePngs(model, faceSets),
+    solveClothKeys(model, parts.clips),
+  ).wait;
+  return exportFacetGlb(
+    model,
+    design: job.$1,
+    clips: parts.clips,
+    extras: parts.extras,
+    hairVariants: parts.hairVariants,
+    faceSets: faceSets,
+    facePngs: faces,
+    clothKeys: cloth,
+    colourVariants: [
+      for (final v in glbColourVariants(
+        CharacterDesign.fromJson(job.$1),
+        job.$6,
+      ))
+        FacetColourVariant(
+          v.name,
+          buildModelJob((v.toJson(), job.$2)),
+          design: v.toJson(),
+        ),
+    ],
+  );
+}
+
+/// One isolate's share of a character's clips ([glbClips] with `part`,
+/// `parts`): (design, look, all moves, all loadouts, part, parts).
+List<FacetClip> _clipsShare(
+  (Map<String, Object?>, int, bool, bool, int, int) job,
+) {
   final d = CharacterDesign.fromJson(job.$1);
+  final model = buildModelJob((job.$1, job.$2));
+  final big = carriedBigness(d);
+  return glbClips(
+    model,
+    sword: d.rightHand != null,
+    shield: d.leftArm != null,
+    loadout: designLoadout(d),
+    all: job.$3,
+    bigRight: big.right,
+    bigLeft: big.left,
+    rightHand: rightHandGear(d),
+    allLoadouts: job.$4,
+    part: job.$5,
+    parts: job.$6,
+  );
+}
+
+Uint8List _facetGlb(
+  ModelJob job, {
+  required bool all,
+  FaceSets faceSets = FaceSets.standard,
+  bool allLoadouts = false,
+}) {
   final model = buildModelJob(job);
+  final parts = _glbParts(job.$1, model, all: all, allLoadouts: allLoadouts);
+  return exportFacetGlb(
+    model,
+    design: job.$1,
+    clips: parts.clips,
+    extras: parts.extras,
+    hairVariants: parts.hairVariants,
+    faceSets: faceSets,
+  );
+}
+
+/// A character's clips, file extras and hair variants as its .glb
+/// carries them ([all]: every move; [allLoadouts]: every loadout's).
+({
+  List<FacetClip> clips,
+  Map<String, Object?> extras,
+  Map<String, Float32List> hairVariants,
+})
+_glbParts(
+  Map<String, Object?> design,
+  FacetModel model, {
+  required bool all,
+  bool allLoadouts = false,
+  List<FacetClip>? baked,
+}) {
+  final d = CharacterDesign.fromJson(design);
   final sword = d.rightHand != null, shield = d.leftArm != null;
   final loadout = designLoadout(d);
   // (Oversized gear is held further out, as on the stage.)
   final big = carriedBigness(d);
-  return exportFacetGlb(
-    model,
-    design: job.$1,
-    clips: glbClips(
-      model,
-      sword: sword,
-      shield: shield,
-      loadout: loadout,
-      all: all,
-      bigRight: big.right,
-      bigLeft: big.left,
-    ),
-    extras: glbClipSet(
-      all: all,
-      sword: sword,
-      shield: shield,
-      loadout: loadout,
-    ),
+  // (Sat in every seat of every car body: EXPORTS.md, Car seats.)
+  final seats = seatedGlbParts(model);
+  return (
+    clips: [
+      ...?baked,
+      if (baked == null)
+        ...glbClips(
+          model,
+          sword: sword,
+          shield: shield,
+          loadout: loadout,
+          all: all,
+          bigRight: big.right,
+          bigLeft: big.left,
+          rightHand: rightHandGear(d),
+          allLoadouts: allLoadouts,
+        ),
+      ...seats.clips,
+    ],
+    extras: {
+      ...glbClipSet(
+        all: all,
+        sword: sword,
+        shield: shield,
+        loadout: loadout,
+        allLoadouts: allLoadouts,
+      ),
+      ...seats.extras,
+    },
+    hairVariants: seats.hairVariants,
   );
 }
 
@@ -79,9 +288,14 @@ Uint8List _facetGlb(ModelJob job, {required bool all}) {
 /// (hats, glasses, earrings, bags, bracelets, rings), and each of those
 /// as a .glb of its own (EXPORTS.md, Equipment), run in the background:
 /// the character first, then `(file name suffix, bytes)` per item.
-(Uint8List, List<(String, Uint8List)>) facetEquipmentJob(ModelJob job) {
+/// [faces]: which face pictures go in ([FaceSets.toJson]).
+/// [allLoadouts]: every loadout's clips ([allLoadoutsSetting]).
+(Uint8List, List<(String, Uint8List)>) facetEquipmentJob(
+  (Map<String, Object?>, int, Map<String, Object?> faces, {bool allLoadouts})
+  job,
+) {
   final d = CharacterDesign.fromJson(job.$1);
-  final model = buildModelJob(job);
+  final model = buildModelJob((job.$1, job.$2));
   final sword = d.rightHand != null, shield = d.leftArm != null;
   final loadout = designLoadout(d);
   final big = carriedBigness(d);
@@ -95,13 +309,19 @@ Uint8List _facetGlb(ModelJob job, {required bool all}) {
       loadout: loadout,
       bigRight: big.right,
       bigLeft: big.left,
+      rightHand: rightHandGear(d),
+      allLoadouts: job.allLoadouts,
     ),
     extras: glbClipSet(
       all: false,
       sword: sword,
       shield: shield,
       loadout: loadout,
+      allLoadouts: job.allLoadouts,
     ),
+    // (Sat in every seat of every car body: EXPORTS.md, Car seats.)
+    more: seatedGlbParts,
+    faceSets: FaceSets.fromJson(job.$3),
   );
   return (
     out.character.bytes,

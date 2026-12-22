@@ -2,14 +2,19 @@ part of 'weapons.dart';
 
 // Vape wands: the magic weapon of a Y2K console RPG. A wand is a body (the
 // battery: a slim pen, a square stick, a box mod, a pebble, a twin-slot box,
-// a ray gun with a pistol grip, a cup with a straw, a banana, an electric
+// a cup with a straw, a banana, an electric
 // guitar, a box mod on its side, a flip-top box...), one to three glass
 // cartridges (their
 // count is the wand's slots, which a game can use like materia slots), a
 // mouthpiece on each cartridge on top, buttons, a charging port, a screen
 // and small details (screws, a light strip). Held in the right fist like a
 // sword: the body runs along +z through the fist (its middle at the
-// origin), a ray gun's grip does and its barrel points along +y.
+// origin).
+//
+// The ray gun (a pistol grip, its barrel along +y) is not a wand (the
+// owner, 2026-12-20: not a usable item): no design, part or saved file
+// makes one. It is built only as a desk toy for the Item Creator
+// ([buildDeskRayGun]).
 //
 // The painted face is shared: its top half is the body's pattern (carbon
 // fibre, marble...), its lower left quarter the picture on the glass, its
@@ -72,6 +77,62 @@ const _vapeOcean = WeaponColors(
   gem: 0xFF40FFD0,
 );
 
+// (The all-in-ones' colourways: bold, as the shop shelves have them.)
+const _vapeMidnight = WeaponColors(
+  'midnight',
+  'Black and gold',
+  main: 0xFF141418,
+  second: 0xFF34343C,
+  metal: 0xFFE8C04A,
+  wrap: 0xFF1C1C20,
+  gem: 0xFFFFB43A,
+);
+const _vapeSunset = WeaponColors(
+  'sunsetFade',
+  'Lime to pink',
+  main: 0xFF5FD35A,
+  second: 0xFFFF4FA3,
+  metal: 0xFFE8C04A,
+  wrap: 0xFF2A2A30,
+  gem: 0xFFFFC23A,
+);
+const _vapePastel = WeaponColors(
+  'pastel',
+  'Pastel',
+  main: 0xFF9FD8FF,
+  second: 0xFFC9A6FF,
+  metal: 0xFFF2F2F6,
+  wrap: 0xFF6A5ACD,
+  gem: 0xFFFFE066,
+);
+const _vapeLemon = WeaponColors(
+  'lemon',
+  'White and lemon',
+  main: 0xFFF6F6F2,
+  second: 0xFFFFD43A,
+  metal: 0xFFE0C060,
+  wrap: 0xFF2A2A30,
+  gem: 0xFFFFD02A,
+);
+const _vapeGrape = WeaponColors(
+  'grape',
+  'Grape soda',
+  main: 0xFF7A3CE0,
+  second: 0xFF27D3C3,
+  metal: 0xFFD8DCE4,
+  wrap: 0xFF1E1430,
+  gem: 0xFFFF6AD5,
+);
+const _vapeCherry = WeaponColors(
+  'cherry',
+  'Cherry orange',
+  main: 0xFFE8323C,
+  second: 0xFFFF9A3C,
+  metal: 0xFFF0F0F0,
+  wrap: 0xFF2A0E12,
+  gem: 0xFFFFD84A,
+);
+
 const _vapeDesigns = <WeaponType>[
   WeaponType('steelPen', 'Steel pen', WeaponCarry.rightHand, [
     _vapeSteel,
@@ -90,12 +151,6 @@ const _vapeDesigns = <WeaponType>[
     _vapeOcean,
     _vapePearl,
     _vapeCandy,
-  ], vape: true),
-  WeaponType('rayGun', 'Ray gun', WeaponCarry.rightHand, [
-    _vapePearl,
-    _vapeCandy,
-    _vapeGunmetal,
-    _vapeSteel,
   ], vape: true),
   WeaponType('pebble', 'Pebble', WeaponCarry.rightHand, [
     _vapeCandy,
@@ -123,6 +178,30 @@ const _vapeDesigns = <WeaponType>[
     _vapeOcean,
     _vapePearl,
   ], vape: true),
+  WeaponType('goldPill', 'Gold pill', WeaponCarry.rightHand, [
+    _vapeMidnight,
+    _vapeGrape,
+    _vapeSunset,
+    _vapePastel,
+  ], vape: true),
+  WeaponType('fadeTower', 'Fade tower', WeaponCarry.rightHand, [
+    _vapeSunset,
+    _vapePastel,
+    _vapeCherry,
+    _vapeGrape,
+  ], vape: true),
+  WeaponType('whiteStick', 'White stick', WeaponCarry.rightHand, [
+    _vapeLemon,
+    _vapeCherry,
+    _vapePastel,
+    _vapeMidnight,
+  ], vape: true),
+  WeaponType('pastelPod', 'Pastel pod', WeaponCarry.rightHand, [
+    _vapePastel,
+    _vapeGrape,
+    _vapeCherry,
+    _vapeLemon,
+  ], vape: true),
 ];
 
 // ---- the parts and their options
@@ -144,6 +223,7 @@ const vapeFinishes = [
   'Resin swirl',
   'Wood grain',
   'Flames',
+  'Fade',
 ];
 const _vFinish = WeaponOption.choice('finish', 'Finish', vapeFinishes);
 const _vMaterial = WeaponOption.material('material', 'Material');
@@ -196,7 +276,13 @@ const _vapeBodies = <WeaponPart>[
     'boxSharp',
     options: _vBodyOpts,
   ),
-  WeaponPart('pebble', 'Pebble', WeaponSlot.body, 'pebble', options: _vBodyOpts),
+  WeaponPart(
+    'pebble',
+    'Pebble',
+    WeaponSlot.body,
+    'pebble',
+    options: _vBodyOpts,
+  ),
   WeaponPart(
     'twinBox',
     'Twin-slot box',
@@ -204,12 +290,41 @@ const _vapeBodies = <WeaponPart>[
     'twinBox',
     options: _vBodyOpts,
   ),
-  WeaponPart('rayGun', 'Ray gun', WeaponSlot.body, 'rayGun', options: _vBodyOpts),
-  WeaponPart('saber', 'Light saber', WeaponSlot.body, 'saber', options: _vBodyOpts),
-  WeaponPart('dome', 'Glass dome', WeaponSlot.body, 'dome', options: _vBodyOpts),
-  WeaponPart('cup', 'Cup and straw', WeaponSlot.body, 'cup', options: _vBodyOpts),
-  WeaponPart('banana', 'Banana', WeaponSlot.body, 'banana', options: _vBodyOpts),
-  WeaponPart('guitar', 'Electric guitar', WeaponSlot.body, 'guitar', options: _vBodyOpts),
+  WeaponPart(
+    'saber',
+    'Light saber',
+    WeaponSlot.body,
+    'saber',
+    options: _vBodyOpts,
+  ),
+  WeaponPart(
+    'dome',
+    'Glass dome',
+    WeaponSlot.body,
+    'dome',
+    options: _vBodyOpts,
+  ),
+  WeaponPart(
+    'cup',
+    'Cup and straw',
+    WeaponSlot.body,
+    'cup',
+    options: _vBodyOpts,
+  ),
+  WeaponPart(
+    'banana',
+    'Banana',
+    WeaponSlot.body,
+    'banana',
+    options: _vBodyOpts,
+  ),
+  WeaponPart(
+    'guitar',
+    'Electric guitar',
+    WeaponSlot.body,
+    'guitar',
+    options: _vBodyOpts,
+  ),
   WeaponPart(
     'boxSide',
     'Sideways box mod',
@@ -227,6 +342,32 @@ const _vapeBodies = <WeaponPart>[
       WeaponOption.choice('lid', 'Lid', ['Open', 'Closed']),
     ],
   ),
+  // All-in-ones: the oil sits in the body behind a window (the
+  // cartridge's glass and fill), the mouthpiece on the body's top; more
+  // slots hang more cartridges at its sides.
+  WeaponPart(
+    'pill',
+    'Rounded pill all-in-one',
+    WeaponSlot.body,
+    'pill',
+    options: _vBodyOpts,
+  ),
+  WeaponPart(
+    'tallSquare',
+    'Tall square all-in-one',
+    WeaponSlot.body,
+    'tallSquare',
+    options: _vBodyOpts,
+  ),
+  WeaponPart(
+    'slimFlat',
+    'Slim flat throwaway',
+    WeaponSlot.body,
+    'slimFlat',
+    options: _vBodyOpts,
+  ),
+  // A pod of the cartridge's glass slid down into the battery's top.
+  WeaponPart('pod', 'Pod system', WeaponSlot.body, 'pod', options: _vBodyOpts),
 ];
 
 /// How many cartridges a wand carries: its slots.
@@ -311,36 +452,225 @@ const _vCartMore = [
     'Nothing',
     'Bubbly liquid',
   ]),
+  WeaponOption.choice('metalFinish', 'Fittings finish', [
+    'Plain',
+    'Rainbow anodised',
+  ]),
 ];
 
 const _vapeCarts = <WeaponPart>[
-  WeaponPart('tube', 'Straight tube', WeaponSlot.cart, 'tube', options: _vCartMore),
-  WeaponPart('bulb', 'Fat bubble', WeaponSlot.cart, 'bulb', options: _vCartMore),
+  WeaponPart(
+    'tube',
+    'Straight tube',
+    WeaponSlot.cart,
+    'tube',
+    options: _vCartMore,
+  ),
+  WeaponPart(
+    'bulb',
+    'Fat bubble',
+    WeaponSlot.cart,
+    'bulb',
+    options: _vCartMore,
+  ),
   WeaponPart('tank', 'Tank', WeaponSlot.cart, 'tank', options: _vCartMore),
-  WeaponPart('capsule', 'Capsule', WeaponSlot.cart, 'capsule', options: _vCartMore),
-  WeaponPart('sleeve', 'Sleeve on a core', WeaponSlot.cart, 'sleeve', options: _vCartMore),
+  WeaponPart(
+    'capsule',
+    'Capsule',
+    WeaponSlot.cart,
+    'capsule',
+    options: _vCartMore,
+  ),
+  WeaponPart(
+    'sleeve',
+    'Sleeve on a core',
+    WeaponSlot.cart,
+    'sleeve',
+    options: _vCartMore,
+  ),
   WeaponPart('jar', 'Round jar', WeaponSlot.cart, 'jar', options: _vCartMore),
-  WeaponPart('mushroom', 'Mushroom', WeaponSlot.cart, 'mushroom', options: _vCartMore),
-  WeaponPart('vase', 'Vase bottle', WeaponSlot.cart, 'vase', options: _vCartMore),
-  WeaponPart('bottle', 'Bottle neck', WeaponSlot.cart, 'bottle', options: _vCartMore),
-  WeaponPart('flask', 'Lab flask', WeaponSlot.cart, 'flask', options: _vCartMore),
+  WeaponPart(
+    'mushroom',
+    'Mushroom',
+    WeaponSlot.cart,
+    'mushroom',
+    options: _vCartMore,
+  ),
+  WeaponPart(
+    'vase',
+    'Vase bottle',
+    WeaponSlot.cart,
+    'vase',
+    options: _vCartMore,
+  ),
+  WeaponPart(
+    'bottle',
+    'Bottle neck',
+    WeaponSlot.cart,
+    'bottle',
+    options: _vCartMore,
+  ),
+  WeaponPart(
+    'flask',
+    'Lab flask',
+    WeaponSlot.cart,
+    'flask',
+    options: _vCartMore,
+  ),
   WeaponPart('globe', 'Globe', WeaponSlot.cart, 'globe', options: _vCartMore),
-  WeaponPart('aBulb', 'Classic bulb', WeaponSlot.cart, 'aBulb', options: _vCartMore),
-  WeaponPart('skull', 'Skull bottle', WeaponSlot.cart, 'skull', options: _vCartMore),
-  WeaponPart('heart', 'Heart bottle', WeaponSlot.cart, 'heart', options: _vCartMore),
+  WeaponPart(
+    'aBulb',
+    'Classic bulb',
+    WeaponSlot.cart,
+    'aBulb',
+    options: _vCartMore,
+  ),
+  WeaponPart(
+    'skull',
+    'Skull bottle',
+    WeaponSlot.cart,
+    'skull',
+    options: _vCartMore,
+  ),
+  WeaponPart(
+    'heart',
+    'Heart bottle',
+    WeaponSlot.cart,
+    'heart',
+    options: _vCartMore,
+  ),
+  WeaponPart(
+    'clearo',
+    'Clearomiser',
+    WeaponSlot.cart,
+    'clearo',
+    options: _vCartMore,
+  ),
+  WeaponPart(
+    'bubble',
+    'Bubble-glass sub-ohm',
+    WeaponSlot.cart,
+    'bubble',
+    options: _vCartMore,
+  ),
+  WeaponPart(
+    'rebuild',
+    'Rebuildable (coil deck)',
+    WeaponSlot.cart,
+    'rebuild',
+    options: _vCartMore,
+  ),
+  WeaponPart(
+    'caged',
+    'Rubber cage',
+    WeaponSlot.cart,
+    'caged',
+    options: _vCartMore,
+  ),
 ];
+
+/// How much wider than the glass a cartridge's foot and top collar are
+/// (a tank's, a sub-ohm's).
+double _cartRim(String id) => switch (id) {
+  'tank' => 1.2,
+  'sleeve' => 1.1,
+  'bubble' => 1.3,
+  'caged' || 'rebuild' => 1.15,
+  _ => 1.0,
+};
 
 const _vTipOpts = [
   WeaponOption('length', 'Length', min: 0.6, max: 1.6, value: 1),
   WeaponOption('width', 'Width', min: 0.7, max: 1.5, value: 1),
   WeaponOption.material('material', 'Material'),
+  WeaponOption.choice('finish', 'Finish', [
+    'Plain',
+    'Rainbow anodised',
+    'Resin swirl',
+  ]),
 ];
 const _vapeTips = <WeaponPart>[
-  WeaponPart('duckbill', 'Flat duckbill', WeaponSlot.tip, 'duckbill', options: _vTipOpts),
+  WeaponPart(
+    'duckbill',
+    'Flat duckbill',
+    WeaponSlot.tip,
+    'duckbill',
+    options: _vTipOpts,
+  ),
   WeaponPart('round', 'Round', WeaponSlot.tip, 'round', options: _vTipOpts),
   WeaponPart('cone', 'Tall cone', WeaponSlot.tip, 'cone', options: _vTipOpts),
-  WeaponPart('drip', 'Wide drip tip', WeaponSlot.tip, 'drip', options: _vTipOpts),
+  WeaponPart(
+    'drip',
+    'Wide drip tip',
+    WeaponSlot.tip,
+    'drip',
+    options: _vTipOpts,
+  ),
+  WeaponPart('wood', 'Wood', WeaponSlot.tip, 'wood', options: _vTipOpts),
+  WeaponPart(
+    'knurled',
+    'Knurled metal',
+    WeaponSlot.tip,
+    'knurled',
+    options: _vTipOpts,
+  ),
+  WeaponPart(
+    'ceramic',
+    'Ceramic round',
+    WeaponSlot.tip,
+    'ceramic',
+    options: _vTipOpts,
+  ),
+  WeaponPart(
+    'slim',
+    'Slim bottle neck',
+    WeaponSlot.tip,
+    'slim',
+    options: _vTipOpts,
+  ),
 ];
+
+/// What a mouthpiece is made of as made (null: the colourway's wrap
+/// colour): wood is wood, knurled metal the metal colour, ceramic bone.
+int? _tipOwn(String id) => switch (id) {
+  'wood' => _cork,
+  'knurled' => _metal,
+  'ceramic' => 11,
+  _ => null,
+};
+
+/// While a part is built with a fancy finish: which of its colours
+/// ([_fancyOn]) is drawn as rainbow anodised metal (1) or resin swirl (2)
+/// instead, face by face.
+var _fancy = 0;
+var _fancyOn = -1;
+
+/// Where a corner at [t] (0 to 1) up a part and [a] round it lies down
+/// the current [_fancy]'s column ([_fancyX]): anodised metal's bands
+/// running round the part at a gentle slant, or resin's swirled pours.
+double _fancyAt(double t, double a) => _fancy == 1
+    ? 0.1 + t * 0.55 + 0.06 * math.sin(a)
+    : (math.sin(a * 2 + t * 7 + 1.4 * math.sin(a * 3 - t * 5)) + 1) / 2;
+
+/// The current [_fancy]'s column, its corners [ta] (t up the part, a
+/// round it) placed down it: a face's strip (see [_Builder.face]).
+(int, List<double>) _fancyStrip(List<(double, double)> ta) => (
+  _fancy == 1 ? _fancyX.anodised : _fancyX.resin,
+  [for (final (t, a) in ta) _fancyAt(t, a)],
+);
+
+/// [f] built with finish [fancy] on colour [on].
+void _withFancy(int fancy, int on, void Function() f) {
+  final was = _fancy, wasOn = _fancyOn;
+  _fancy = fancy;
+  _fancyOn = on;
+  try {
+    f();
+  } finally {
+    _fancy = was;
+    _fancyOn = wasOn;
+  }
+}
 
 const _vPlace = WeaponOption.choice('place', 'Placement', ['Front', 'Side']);
 const _vButtonOpts = [
@@ -358,11 +688,41 @@ const _vButtonOpts = [
   WeaponOption.material('material', 'Material'),
 ];
 const _vapeButtons = <WeaponPart>[
-  WeaponPart('circle', 'Circle', WeaponSlot.buttons, 'circle', options: _vButtonOpts),
-  WeaponPart('triangle', 'Triangle', WeaponSlot.buttons, 'triangle', options: _vButtonOpts),
-  WeaponPart('square', 'Square', WeaponSlot.buttons, 'square', options: _vButtonOpts),
-  WeaponPart('hex', 'Hexagon', WeaponSlot.buttons, 'hex', options: _vButtonOpts),
-  WeaponPart('bars', 'Small bars', WeaponSlot.buttons, 'bars', options: _vButtonOpts),
+  WeaponPart(
+    'circle',
+    'Circle',
+    WeaponSlot.buttons,
+    'circle',
+    options: _vButtonOpts,
+  ),
+  WeaponPart(
+    'triangle',
+    'Triangle',
+    WeaponSlot.buttons,
+    'triangle',
+    options: _vButtonOpts,
+  ),
+  WeaponPart(
+    'square',
+    'Square',
+    WeaponSlot.buttons,
+    'square',
+    options: _vButtonOpts,
+  ),
+  WeaponPart(
+    'hex',
+    'Hexagon',
+    WeaponSlot.buttons,
+    'hex',
+    options: _vButtonOpts,
+  ),
+  WeaponPart(
+    'bars',
+    'Small bars',
+    WeaponSlot.buttons,
+    'bars',
+    options: _vButtonOpts,
+  ),
 ];
 
 const _vPortOpts = [
@@ -370,19 +730,47 @@ const _vPortOpts = [
   WeaponOption.material('material', 'Material'),
 ];
 const _vapePorts = <WeaponPart>[
-  WeaponPart('usbC', 'USB-C slot', WeaponSlot.port, 'usbC', options: _vPortOpts),
+  WeaponPart(
+    'usbC',
+    'USB-C slot',
+    WeaponSlot.port,
+    'usbC',
+    options: _vPortOpts,
+  ),
   WeaponPart('micro', 'Micro', WeaponSlot.port, 'micro', options: _vPortOpts),
-  WeaponPart('barrel', 'Round barrel', WeaponSlot.port, 'barrel', options: _vPortOpts),
+  WeaponPart(
+    'barrel',
+    'Round barrel',
+    WeaponSlot.port,
+    'barrel',
+    options: _vPortOpts,
+  ),
 ];
 
 const _vScreenOpts = [
-  WeaponOption.choice('show', 'Shows', ['Numbers', 'Battery bars', 'Pixel pet']),
+  WeaponOption.choice('show', 'Shows', [
+    'Numbers',
+    'Battery bars',
+    'Pixel pet',
+  ]),
   WeaponOption.material('material', 'Frame material'),
 ];
 const _vapeScreens = <WeaponPart>[
   WeaponPart('none', 'None', WeaponSlot.screen, 'none'),
-  WeaponPart('small', 'Small', WeaponSlot.screen, 'small', options: _vScreenOpts),
-  WeaponPart('large', 'Large', WeaponSlot.screen, 'large', options: _vScreenOpts),
+  WeaponPart(
+    'small',
+    'Small',
+    WeaponSlot.screen,
+    'small',
+    options: _vScreenOpts,
+  ),
+  WeaponPart(
+    'large',
+    'Large',
+    WeaponSlot.screen,
+    'large',
+    options: _vScreenOpts,
+  ),
 ];
 
 const _vapeTrims = <WeaponPart>[
@@ -417,6 +805,66 @@ int _vapeOwn(WeaponPart p) => switch (p.slot) {
   WeaponSlot.trim => p.id == 'screws' ? _metal : _gem,
   _ => _wrap,
 };
+
+// ---- the ray gun: a desk toy, not a wand
+
+const _rayGunType = WeaponType('rayGun', 'Ray gun', WeaponCarry.rightHand, [
+  _vapePearl,
+  _vapeCandy,
+  _vapeGunmetal,
+  _vapeSteel,
+], vape: true);
+
+const _rayGunBody = WeaponPart(
+  'rayGun',
+  'Ray gun',
+  WeaponSlot.body,
+  'rayGun',
+  options: _vBodyOpts,
+);
+
+const _rayGunParts = {
+  'body': 'rayGun',
+  'cart': 'tube',
+  'tip': 'round',
+  'buttons': 'circle',
+  'port': 'micro',
+  'screen': 'small',
+  'trim': 'screws',
+};
+
+const _rayGunOptions = {
+  'body.finish': 4.0,
+  'cart.length': 1.3,
+  'buttons.count': 3.0,
+  'cart.glass': 8.0,
+};
+
+/// The ray gun desk toy's colourways (the Item Creator's; the first is
+/// the default).
+const deskRayGunColourways = <WeaponColors>[
+  _vapePearl,
+  _vapeCandy,
+  _vapeGunmetal,
+  _vapeSteel,
+];
+
+/// The ray gun as it was made, in [colourway] (an id of
+/// [deskRayGunColourways]; unknown: the first), as the wands are built
+/// (the fist's frame: the grip along z, the barrel along +y): a desk toy
+/// for the Item Creator. It is no weapon: [weaponType] and
+/// [WeaponDesign.fromJson] know no ray gun, and no wand takes its body.
+WeaponModel buildDeskRayGun([String colourway = '']) => _buildModel(
+  _rayGunType,
+  WeaponDesign('rayGun', colourway, '', _rayGunParts, _rayGunOptions),
+);
+
+/// The ray gun's own body, for the desk toy only ([buildDeskRayGun]):
+/// no other design finds it.
+WeaponPart? _deskPart(String type, WeaponSlot slot, String? id) =>
+    type == _rayGunType.id && slot == WeaponSlot.body && id == _rayGunBody.id
+    ? _rayGunBody
+    : null;
 
 const _vapePresets = <String, _Preset>{
   'steelPen': _Preset({
@@ -458,18 +906,6 @@ const _vapePresets = <String, _Preset>{
       'buttons.count': 2,
       'cart.glass': 4,
     },
-  ),
-  'rayGun': _Preset(
-    {
-      'body': 'rayGun',
-      'cart': 'tube',
-      'tip': 'round',
-      'buttons': 'circle',
-      'port': 'micro',
-      'screen': 'small',
-      'trim': 'screws',
-    },
-    {'body.finish': 4, 'cart.length': 1.3, 'buttons.count': 3, 'cart.glass': 8},
   ),
   'pebble': _Preset(
     {
@@ -517,7 +953,12 @@ const _vapePresets = <String, _Preset>{
       'screen': 'small',
       'trim': 'screws',
     },
-    {'body.finish': 9, 'buttons.count': 2, 'buttons.size': 1.3, 'cart.glass': 10},
+    {
+      'body.finish': 9,
+      'buttons.count': 2,
+      'buttons.size': 1.3,
+      'cart.glass': 10,
+    },
   ),
   'skullBox': _Preset(
     {
@@ -531,6 +972,62 @@ const _vapePresets = <String, _Preset>{
     },
     {'buttons.count': 2, 'cart.glass': 1, 'body.finish': 3, 'screen.show': 1},
   ),
+  // (The all-in-ones are made 1.4 times their size: a pocket-sized one
+  // would vanish in a game character's big fist.)
+  'goldPill': _Preset(
+    {
+      'body': 'pill',
+      'cart': 'tube',
+      'tip': 'round',
+      'buttons': 'circle',
+      'port': 'usbC',
+      'screen': 'none',
+      'trim': 'none',
+    },
+    {'body.finish': 1, 'cart.fill': 0.8, 'body.size': 1.4},
+  ),
+  'fadeTower': _Preset(
+    {
+      'body': 'tallSquare',
+      'cart': 'tube',
+      'tip': 'duckbill',
+      'buttons': 'circle',
+      'port': 'usbC',
+      'screen': 'none',
+      'trim': 'none',
+    },
+    {'body.finish': 10, 'cart.fill': 0.75, 'body.size': 1.4},
+  ),
+  'whiteStick': _Preset(
+    {
+      'body': 'slimFlat',
+      'cart': 'tube',
+      'tip': 'duckbill',
+      'buttons': 'circle',
+      'port': 'usbC',
+      'screen': 'none',
+      'trim': 'none',
+    },
+    {'body.finish': 2, 'cart.fill': 0.9, 'body.size': 1.4},
+  ),
+  'pastelPod': _Preset(
+    {
+      'body': 'pod',
+      'cart': 'tube',
+      'tip': 'duckbill',
+      'buttons': 'circle',
+      'port': 'usbC',
+      'screen': 'small',
+      'trim': 'strip',
+    },
+    {
+      'body.finish': 10,
+      'cart.glass': 9,
+      'cart.fill': 0.6,
+      'screen.show': 1,
+      'body.size': 1.4,
+    },
+  ),
 };
 
 // ---- building
@@ -539,8 +1036,7 @@ const _vapePresets = <String, _Preset>{
 class _VFrame {
   _VFrame(this.o, this.ex, this.ey, this.ez);
   final Vector3 o, ex, ey, ez;
-  Vector3 at(double x, double y, double z) =>
-      o + ex * x + ey * y + ez * z;
+  Vector3 at(double x, double y, double z) => o + ex * x + ey * y + ez * z;
   _VFrame up(double dz) => _VFrame(at(0, 0, dz), ex, ey, ez);
 
   /// Turned [a] round its z.
@@ -580,7 +1076,12 @@ class _VBody {
     this.cartLen = 1,
     this.straw,
     this.roundScreen = false,
+    this.ownCart = false,
   });
+
+  /// Whether the body holds its first slot's oil itself (an all-in-one's
+  /// window, a pod): its mounts are the second and third slots.
+  final bool ownCart;
   final List<(_VFrame, bool)> mounts;
 
   /// How much longer than made its cartridges' glass is (a guitar's is
@@ -620,19 +1121,44 @@ void _vLathe(
   _Project? paint,
   double tone = 0.4,
   bool knurl = false,
+  bool checker = false,
+  double round = 1,
 }) => b.piece('prism', () {
   // (fewer sides when a wand is built leaner to fit the budget)
   sides = math.min(sides, _lathSides);
+  // (round under 1: squarer, a superellipse, flat to the front and back)
+  double sp(double c) =>
+      round == 1 ? c : c.sign * math.pow(c.abs(), round).toDouble();
   Vector3 pt(double z, double r, double a) =>
-      f.at(r * sx * math.cos(a), r * sy * math.sin(a), z);
+      f.at(r * sx * sp(math.cos(a)), r * sy * sp(math.sin(a)), z);
   double ang(num k) => (k + 0.5) * 2 * math.pi / sides;
+  // (A fancy finish needs more rings to show its pattern.)
+  final fancy = _fancy != 0 && slot == _fancyOn;
+  if (fancy && _lean < 5) {
+    prof = [
+      for (var i = 0; i < prof.length; i++) ...[
+        if (i > 0)
+          for (final t in const [1 / 3, 2 / 3])
+            (
+              prof[i - 1].$1 + (prof[i].$1 - prof[i - 1].$1) * t,
+              prof[i - 1].$2 + (prof[i].$2 - prof[i - 1].$2) * t,
+            ),
+        prof[i],
+      ],
+    ];
+  }
   for (var i = 0; i + 1 < prof.length; i++) {
     final (z0, r0) = prof[i];
     final (z1, r1) = prof[i + 1];
     final dz = z1 - z0, dr = r1 - r0;
     for (var k = 0; k < sides; k++) {
       final a0 = ang(k), a1 = ang(k + 1), am = ang(k + 0.5);
-      final pts = [pt(z0, r0, a0), pt(z0, r0, a1), pt(z1, r1, a1), pt(z1, r1, a0)];
+      final pts = [
+        pt(z0, r0, a0),
+        pt(z0, r0, a1),
+        pt(z1, r1, a1),
+        pt(z1, r1, a0),
+      ];
       final mid = (pts[0] + pts[1] + pts[2] + pts[3])..scale(0.25);
       final out =
           f.ex * (math.cos(am) * dz * sy) +
@@ -640,11 +1166,21 @@ void _vLathe(
           f.ez * (-dr * sx * sy);
       if (out.length2 < 1e-16) continue;
       out.normalize();
+      final zr = prof.last.$1 - prof.first.$1;
+      double tz(double z) => (z - prof.first.$1) / (zr == 0 ? 1 : zr);
       b.face(
         pts,
         slot,
+        strip: fancy
+            ? _fancyStrip([
+                (tz(z0), a0),
+                (tz(z0), a1),
+                (tz(z1), a1),
+                (tz(z1), a0),
+              ])
+            : null,
         inside: mid - out * 0.002,
-        tone: knurl ? (k.isEven ? 0.2 : 0.65) : tone,
+        tone: knurl ? ((checker ? k + i : k).isEven ? 0.2 : 0.65) : tone,
         paint: paint,
       );
     }
@@ -655,6 +1191,9 @@ void _vLathe(
     b.face(
       [for (var k = 0; k < sides; k++) pt(zl, rl, ang(k))],
       slot,
+      strip: fancy
+          ? _fancyStrip([for (var k = 0; k < sides; k++) (0, ang(k))])
+          : null,
       inside: f.at(0, 0, zl + 0.01),
       tone: tone + 0.15,
       paint: paint,
@@ -664,6 +1203,9 @@ void _vLathe(
     b.face(
       [for (var k = 0; k < sides; k++) pt(zh, rh, ang(k))],
       slot,
+      strip: fancy
+          ? _fancyStrip([for (var k = 0; k < sides; k++) (1, ang(k))])
+          : null,
       inside: f.at(0, 0, zh - 0.01),
       tone: tone - 0.1,
       paint: paint,
@@ -811,6 +1353,28 @@ WeaponDesign _leaner(WeaponDesign d) => _lean < 4
   }
 }
 
+/// How a body sits in the fist (the fist closes round z at the origin,
+/// about 5.5 cm either way along it; +z is out of its top, the thumb's
+/// side; +y is toward the wrist): where each of its points goes from
+/// where the body is made. A short, wide body made about the origin
+/// (a box mod, a pebble, a cup, a dome, a guitar, a flip-top) would be
+/// all but out of sight in the fist, only its cartridge showing: it is
+/// held by its lower end instead, as an all-in-one is ([_vapeAio]), the
+/// rest of it and the mouthpiece up out of the top of the fist. A
+/// sideways box mod is made lying along the hand, its mouthpiece
+/// pointing along the fore arm (no arm can bring that to the lips with
+/// a straight wrist): it is stood on its end in the fist, so its
+/// mouthpiece comes out of the top of the fist too.
+Vector3 Function(Vector3) _vapeSeat(String body) => switch (body) {
+  'boxRound' || 'boxSharp' || 'twinBox' || 'dome' => (p) => p..z += 0.045,
+  'pebble' || 'cup' => (p) => p..z += 0.042,
+  'guitar' => (p) => p..z += 0.07,
+  'flip' => (p) => p..z += 0.03,
+  // (what was toward the finger tips, -y, is up: +z)
+  'boxSide' => (p) => p..setValues(p.x, p.z, 0.035 - p.y),
+  _ => (p) => p,
+};
+
 (_Paint?, bool, WeaponColors) _buildVapeAt(
   _Builder b,
   WeaponDesign d,
@@ -841,6 +1405,9 @@ WeaponDesign _leaner(WeaponDesign d) => _lean < 4
     'flip' => 0.0192 * bo['width'],
     'pen' => 0.0115 * 1.07 * bo['width'],
     'pebble' => 0.028 * bo['width'],
+    'pill' => 0.02 * bo['width'],
+    'tallSquare' => 0.017 * bo['width'],
+    'pod' => 0.016 * bo['width'],
     _ => null,
   };
   final offWrist = towardWrist == null
@@ -849,164 +1416,186 @@ WeaponDesign _leaner(WeaponDesign d) => _lean < 4
   final glassAt = co.i('glass').clamp(0, _glassIds.length - 1);
   final tint = clearTint(_glassIds[glassAt])!;
   final glassSlot = _clearBase + clearTints.indexOf(tint);
+  final oil = (glass: glassSlot, fill: co['fill']);
   final decal = co.i('decal'), crack = co.i('crack');
   final surface = co.i('surface');
   final show = screen.id == 'none'
       ? -1
       : _Opts(d, WeaponSlot.screen, screen).i('show');
 
+  final seat = _vapeSeat(body.id);
   late _VBody frame;
-  b.with_(() {
-    // The body, its pattern painted when it has one (a see-through body
-    // shows its insides instead).
-    final pattern = !clearBody && finish >= 2;
-    b.with_(
-      () => b.tagged(
-        WeaponSlot.body,
-        () => frame = _vapeBody(
-          b,
-          body.id,
-          bo,
-          count,
-          pattern,
-          clearBody && _lean < 4,
-        ),
-      ),
-      remap: _as(_main, mat),
-    );
-    // The cartridges.
-    final cr = 0.0085 * co['width'] * frame.cart;
-    final glassLen = 0.04 * co['length'] * frame.cart * frame.cartLen;
-    final to = _Opts(d, WeaponSlot.tip, tip);
-    void mouthpiece(_VFrame at, double r, [double? capR]) => b.with_(
-      () => b.tagged(
-        WeaponSlot.tip,
-        () => _vapeTip(b, at, tip.id, r, to['length'], to['width'], capR ?? r),
-      ),
-      remap: _as(_wrap, to.material()),
-    );
-    for (final (i, (f, hasTip)) in frame.mounts.indexed) {
-      if (i >= count) break;
-      late _VFrame top;
+  b.with_(
+    () {
+      // The body, its pattern painted when it has one (a see-through body
+      // shows its insides instead).
+      final pattern = !clearBody && finish >= 2;
       b.with_(
         () => b.tagged(
-          WeaponSlot.cart,
-          () => top = _vapeCart(
+          WeaponSlot.body,
+          () => frame = _vapeBody(
             b,
-            f,
-            i > 0 && _lean >= 7 ? 'tube' : cart.id,
-            cr,
-            glassLen,
-            co['fill'],
-            glassSlot,
-            decal > 0 || crack > 0 || surface == 3,
-            closed: !hasTip,
-            surface: surface,
-            inside: _plainInside(i, co.i('inside')),
-            cap: _cartSides(i),
-            bare: i > 0 && _lean >= 2,
+            body.id,
+            bo,
+            count,
+            pattern,
+            clearBody && _lean < 4,
+            oil,
           ),
         ),
-        remap: _as(_metal, co.material()),
+        remap: _as(_main, mat),
       );
-      if (hasTip) {
-        // (The collar on its top is as wide as the glass, or wider.)
-        final id = i > 0 && _lean >= 7 ? 'tube' : cart.id;
-        mouthpiece(
-          top,
-          cr,
-          id == 'tank'
-              ? cr * 1.2
-              : id == 'sleeve'
-              ? cr * 1.1
-              : cr,
-        );
-      }
-    }
-    final own = frame.tipAt;
-    if (own != null) mouthpiece(own, 0.0085 * co['width']);
-    final straw = frame.straw;
-    if (straw != null) {
-      b.with_(
+      // The cartridges.
+      final cr = 0.0085 * co['width'] * frame.cart;
+      final glassLen = 0.04 * co['length'] * frame.cart * frame.cartLen;
+      final to = _Opts(d, WeaponSlot.tip, tip);
+      void mouthpiece(_VFrame at, double r, [double? capR]) => b.with_(
         () => b.tagged(
           WeaponSlot.tip,
-          () => _vapeStraw(b, straw, to['length'], to['width']),
+          () => _withFancy(
+            to.i('finish'),
+            _wrap,
+            () => _vapeTip(
+              b,
+              at,
+              tip.id,
+              r,
+              to['length'],
+              to['width'],
+              capR ?? r,
+            ),
+          ),
         ),
-        remap: _as(_wrap, to.material()),
+        remap: _as(_wrap, to.material() ?? _tipOwn(tip.id)),
       );
-    }
-    // Screen, buttons, port and details on the panels, sorted a little
-    // out from the body they sit on.
-    final fr = frame.front;
-    final so = show < 0 ? null : _Opts(d, WeaponSlot.screen, screen);
-    var screenLo = fr.hu * 0.9;
-    if (so != null) {
-      final large = screen.id == 'large';
-      final round = frame.roundScreen;
-      var w = large ? fr.hv * 0.92 : math.min(fr.hv * 0.8, 0.008);
-      var h = math.min(large ? fr.hu * 0.45 : fr.hu * 0.28, w * (large ? 1.5 : 1.1));
-      if (round) w = h = math.min(fr.hv, fr.hu) * (large ? 0.7 : 0.45);
-      final at = fr.hu * 0.88 - h;
-      screenLo = at - h;
+      // (An all-in-one's first slot is its own window: the mounts carry
+      // the rest.)
+      final skip = frame.ownCart ? 1 : 0;
+      for (final (i, (f, hasTip)) in frame.mounts.indexed) {
+        if (i + skip >= count) break;
+        late _VFrame top;
+        b.with_(
+          () => _withFancy(
+            co.i('metalFinish'),
+            _metal,
+            () => b.tagged(
+              WeaponSlot.cart,
+              () => top = _vapeCart(
+                b,
+                f,
+                i + skip > 0 && _lean >= 7 ? 'tube' : cart.id,
+                cr,
+                glassLen,
+                co['fill'],
+                glassSlot,
+                decal > 0 || crack > 0 || surface == 3,
+                closed: !hasTip,
+                surface: surface,
+                inside: _plainInside(i + skip, co.i('inside')),
+                cap: _cartSides(i + skip),
+                bare: i + skip > 0 && _lean >= 2,
+              ),
+            ),
+          ),
+          remap: _as(_metal, co.material()),
+        );
+        if (hasTip) {
+          // (The collar on its top is as wide as the glass, or wider.)
+          final id = i + skip > 0 && _lean >= 7 ? 'tube' : cart.id;
+          mouthpiece(top, cr, cr * _cartRim(id));
+        }
+      }
+      final own = frame.tipAt;
+      if (own != null) mouthpiece(own, 0.0085 * co['width']);
+      final straw = frame.straw;
+      if (straw != null) {
+        b.with_(
+          () => b.tagged(
+            WeaponSlot.tip,
+            () => _vapeStraw(b, straw, to['length'], to['width']),
+          ),
+          remap: _as(_wrap, to.material()),
+        );
+      }
+      // Screen, buttons, port and details on the panels, sorted a little
+      // out from the body they sit on.
+      final fr = frame.front;
+      final so = show < 0 ? null : _Opts(d, WeaponSlot.screen, screen);
+      var screenLo = fr.hu * 0.9;
+      if (so != null) {
+        final large = screen.id == 'large';
+        final round = frame.roundScreen;
+        var w = large ? fr.hv * 0.92 : math.min(fr.hv * 0.8, 0.008);
+        var h = math.min(
+          large ? fr.hu * 0.45 : fr.hu * 0.28,
+          w * (large ? 1.5 : 1.1),
+        );
+        if (round) w = h = math.min(fr.hv, fr.hu) * (large ? 0.7 : 0.45);
+        final at = fr.hu * 0.88 - h;
+        screenLo = at - h;
+        b.with_(
+          () => b.tagged(
+            WeaponSlot.screen,
+            () => round
+                ? _vapeRoundScreen(b, fr, at, w)
+                : _vapeScreen(b, fr, at, w, h),
+            lift: (fr.n, 0.012),
+          ),
+          remap: _as(_wrap, so.material()),
+        );
+      }
+      final uo = _Opts(d, WeaponSlot.buttons, buttons);
+      final onSide = uo.i('place') == 1;
       b.with_(
         () => b.tagged(
-          WeaponSlot.screen,
-          () => round
-              ? _vapeRoundScreen(b, fr, at, w)
-              : _vapeScreen(b, fr, at, w, h),
-          lift: (fr.n, 0.012),
+          WeaponSlot.buttons,
+          () => _vapeButtonRow(
+            b,
+            onSide ? frame.side : fr,
+            buttons.id,
+            uo['size'],
+            uo.i('count'),
+            onSide ? fr.hu * 0.5 : screenLo - 0.002,
+          ),
+          lift: ((onSide ? frame.side : fr).n, 0.012),
         ),
-        remap: _as(_wrap, so.material()),
+        remap: _as(_wrap, uo.material()),
       );
-    }
-    final uo = _Opts(d, WeaponSlot.buttons, buttons);
-    final onSide = uo.i('place') == 1;
-    b.with_(
-      () => b.tagged(
-        WeaponSlot.buttons,
-        () => _vapeButtonRow(
-          b,
-          onSide ? frame.side : fr,
-          buttons.id,
-          uo['size'],
-          uo.i('count'),
-          onSide ? fr.hu * 0.5 : screenLo - 0.002,
-        ),
-        lift: ((onSide ? frame.side : fr).n, 0.012),
-      ),
-      remap: _as(_wrap, uo.material()),
-    );
-    final po = _Opts(d, WeaponSlot.port, port);
-    final portPanel = po.i('place') == 1
-        ? _Panel(
-            frame.side.at(-frame.side.hu * 0.85, 0, 0),
-            frame.side.n,
-            frame.side.u,
-            frame.side.v,
-            0.004,
-            0.003,
-          )
-        : frame.bottom;
-    b.with_(
-      () => b.tagged(
-        WeaponSlot.port,
-        () => _vapePort(b, portPanel, port.id),
-        lift: (portPanel.n, 0.01),
-      ),
-      remap: _as(_metal, po.material()),
-    );
-    if (trim.id != 'none') {
-      final ro = _Opts(d, WeaponSlot.trim, trim);
+      final po = _Opts(d, WeaponSlot.port, port);
+      final portPanel = po.i('place') == 1
+          ? _Panel(
+              frame.side.at(-frame.side.hu * 0.85, 0, 0),
+              frame.side.n,
+              frame.side.u,
+              frame.side.v,
+              0.004,
+              0.003,
+            )
+          : frame.bottom;
       b.with_(
         () => b.tagged(
-          WeaponSlot.trim,
-          () => _vapeTrim(b, frame, trim.id),
-          lift: (null, 0.01),
+          WeaponSlot.port,
+          () => _vapePort(b, portPanel, port.id),
+          lift: (portPanel.n, 0.01),
         ),
-        remap: _as(trim.id == 'screws' ? _metal : _gem, ro.material()),
+        remap: _as(_metal, po.material()),
       );
-    }
-  }, warp: (p) => p..scale(size)..y -= offWrist);
+      if (trim.id != 'none') {
+        final ro = _Opts(d, WeaponSlot.trim, trim);
+        b.with_(
+          () => b.tagged(
+            WeaponSlot.trim,
+            () => _vapeTrim(b, frame, trim.id),
+            lift: (null, 0.01),
+          ),
+          remap: _as(trim.id == 'screws' ? _metal : _gem, ro.material()),
+        );
+      }
+    },
+    warp: (p) => seat(p)
+      ..scale(size)
+      ..y -= offWrist,
+  );
 
   final pc = mat == null
       ? colors
@@ -1047,6 +1636,7 @@ _VBody _vapeBody(
   int count,
   bool pattern,
   bool clear,
+  _Oil oil,
 ) {
   final len = o['length'], wid = o['width'];
   final vents = o.i('vents');
@@ -1070,11 +1660,7 @@ _VBody _vapeBody(
       final gaps = <(double, double)>[];
       if (pen) {
         capH = 0.012 * len;
-        prof = [
-          (z0 + capH, rm),
-          (z1 - 0.003, rm),
-          (z1, rm * 0.86),
-        ];
+        prof = [(z0 + capH, rm), (z1 - 0.003, rm), (z1, rm * 0.86)];
         // The end cap.
         final cap = o.i('cap');
         _vLathe(
@@ -1163,7 +1749,9 @@ _VBody _vapeBody(
         );
       }
       final top = prof.last.$2;
-      if (clear) _vapeInsides(b, f, z0 + capH + 0.004, z1 - 0.004, rm * sx * 0.8);
+      if (clear) {
+        _vapeInsides(b, f, z0 + capH + 0.004, z1 - 0.004, rm * sx * 0.8);
+      }
       // Vent holes round the top.
       final zv = z1 - 0.01 * len;
       final rv = pen ? rm : rm * 0.62;
@@ -1196,7 +1784,14 @@ _VBody _vapeBody(
           (axis(0, -side - cr, z1 - 0.06 * len), false),
         ],
         front: _Panel(Vector3(xf, 0, zf), ex, ez, ey, hu, hv),
-        side: _Panel(Vector3(0, rAt(zf) * (pen ? 1 : 0.9), zf), ey, ez, -ex, hu, hv),
+        side: _Panel(
+          Vector3(0, rAt(zf) * (pen ? 1 : 0.9), zf),
+          ey,
+          ez,
+          -ex,
+          hu,
+          hv,
+        ),
         bottom: _Panel(Vector3(0, 0, z0), -ez, ey, ex, rm * 0.5, rm * 0.5),
         round: true,
         ring: (axis(0, 0, z1 - 0.006 * len), pen ? rm : top * 1.0),
@@ -1208,7 +1803,13 @@ _VBody _vapeBody(
       final stick = id == 'stick', twin = id == 'twinBox';
       final z0 = (stick ? -0.06 : -0.06) * len;
       final z1 = (stick ? 0.09 : 0.072) * len;
-      final hx = (stick ? 0.0115 : twin ? 0.016 : 0.0135) * wid;
+      final hx =
+          (stick
+              ? 0.0115
+              : twin
+              ? 0.016
+              : 0.0135) *
+          wid;
       final hy = stick
           ? hx
           : twin
@@ -1295,32 +1896,53 @@ _VBody _vapeBody(
       final z0 = -0.065 * len, z1 = 0.05 * len, top = 0.2 * len;
       final r = 0.0125 * wid;
       final f = axis(0, 0, 0);
-      _vLathe(b, f, [
-        (z0, r * 0.9),
-        (z0 + 0.004, r * 1.05),
-        (z0 + 0.012, r * 1.05),
-      ], 12, _metal);
-      _vLathe(b, f, [
-        (z0 + 0.012, r),
-        (z1, r),
-      ], 12, _main, knurl: !pattern, paint: pattern ? _bodyProject(r, z0, z1) : null, capLo: false);
-      _vLathe(b, f, [
-        (z1, r * 1.1),
-        (z1 + 0.012, r * 1.25),
-        (z1 + 0.016, r * 1.0),
-      ], 12, _metal);
-      _vLathe(b, f, [
-        (z1 + 0.016, r * 0.8),
-        (top - 0.004, r * 0.8),
-        (top, r * 0.6),
-      ], 10, _gem, tone: 0.15, capLo: false);
+      _vLathe(
+        b,
+        f,
+        [(z0, r * 0.9), (z0 + 0.004, r * 1.05), (z0 + 0.012, r * 1.05)],
+        12,
+        _metal,
+      );
+      _vLathe(
+        b,
+        f,
+        [(z0 + 0.012, r), (z1, r)],
+        12,
+        _main,
+        knurl: !pattern,
+        paint: pattern ? _bodyProject(r, z0, z1) : null,
+        capLo: false,
+      );
+      _vLathe(
+        b,
+        f,
+        [(z1, r * 1.1), (z1 + 0.012, r * 1.25), (z1 + 0.016, r * 1.0)],
+        12,
+        _metal,
+      );
+      _vLathe(
+        b,
+        f,
+        [(z1 + 0.016, r * 0.8), (top - 0.004, r * 0.8), (top, r * 0.6)],
+        10,
+        _gem,
+        tone: 0.15,
+        capLo: false,
+      );
       return _VBody(
         mounts: [
           (axis(0, 0, top), true),
           (axis(0, r * 1.9, z1 - 0.06 * len), false),
           (axis(0, -r * 1.9, z1 - 0.06 * len), false),
         ],
-        front: _Panel(Vector3(r * 0.97, 0, z1 - 0.022), ex, ez, ey, 0.018, r * 0.5),
+        front: _Panel(
+          Vector3(r * 0.97, 0, z1 - 0.022),
+          ex,
+          ez,
+          ey,
+          0.018,
+          r * 0.5,
+        ),
         side: _Panel(Vector3(0, r, z1 - 0.022), ey, ez, -ex, 0.018, r * 0.5),
         bottom: _Panel(Vector3(0, 0, z0), -ez, ey, ex, r * 0.5, r * 0.5),
         round: true,
@@ -1332,29 +1954,46 @@ _VBody _vapeBody(
       final z0 = -0.06 * len, z1 = 0.05 * len;
       final r = 0.024 * wid;
       final f = axis(0, 0, 0);
-      _vLathe(b, f, [
-        (z0, r * 0.9),
-        (z0 + 0.004, r),
-        (z1 - 0.004, r),
-        (z1, r * 0.94),
-      ], 12, _main, paint: pattern ? _bodyProject(r, z0, z1) : null);
+      _vLathe(
+        b,
+        f,
+        [(z0, r * 0.9), (z0 + 0.004, r), (z1 - 0.004, r), (z1, r * 0.94)],
+        12,
+        _main,
+        paint: pattern ? _bodyProject(r, z0, z1) : null,
+      );
       if (clear) _vapeInsides(b, f, z0 + 0.004, z1 - 0.004, r * 0.6);
       final top = z1 + 0.15 * len;
-      _vLathe(b, f, [
-        (z1, r * 0.96),
-        (z1 + 0.003, r * 1.0),
-        (z1 + 0.009, r * 1.0),
-      ], 12, _metal, capLo: false);
-      _vLathe(b, f, [
-        (z1 + 0.009, r * 0.92),
-        (top - 0.02, r * 0.92),
-        (top - 0.006, r * 0.7),
-        (top, r * 0.35),
-      ], 12, _clearBase + 7, capLo: false, capHi: false);
-      _vLathe(b, f, [
-        (top - 0.001, r * 0.38),
-        (top + 0.004, r * 0.38),
-      ], 10, _metal, capLo: false);
+      _vLathe(
+        b,
+        f,
+        [(z1, r * 0.96), (z1 + 0.003, r * 1.0), (z1 + 0.009, r * 1.0)],
+        12,
+        _metal,
+        capLo: false,
+      );
+      _vLathe(
+        b,
+        f,
+        [
+          (z1 + 0.009, r * 0.92),
+          (top - 0.02, r * 0.92),
+          (top - 0.006, r * 0.7),
+          (top, r * 0.35),
+        ],
+        12,
+        _clearBase + 7,
+        capLo: false,
+        capHi: false,
+      );
+      _vLathe(
+        b,
+        f,
+        [(top - 0.001, r * 0.38), (top + 0.004, r * 0.38)],
+        10,
+        _metal,
+        capLo: false,
+      );
       return _VBody(
         mounts: [
           for (var k = 0; k < 3; k++)
@@ -1369,8 +2008,22 @@ _VBody _vapeBody(
         ],
         tipAt: axis(0, 0, top + 0.004),
         cart: 0.6,
-        front: _Panel(Vector3(r * 0.92, 0, (z0 + z1) / 2), ex, ez, ey, (z1 - z0) * 0.4, r * 0.4),
-        side: _Panel(Vector3(0, r * 0.92, (z0 + z1) / 2), ey, ez, -ex, (z1 - z0) * 0.4, r * 0.4),
+        front: _Panel(
+          Vector3(r * 0.92, 0, (z0 + z1) / 2),
+          ex,
+          ez,
+          ey,
+          (z1 - z0) * 0.4,
+          r * 0.4,
+        ),
+        side: _Panel(
+          Vector3(0, r * 0.92, (z0 + z1) / 2),
+          ey,
+          ez,
+          -ex,
+          (z1 - z0) * 0.4,
+          r * 0.4,
+        ),
         bottom: _Panel(Vector3(0, 0, z0), -ez, ey, ex, r * 0.5, r * 0.5),
         round: true,
         ring: (axis(0, 0, z0 + 0.008), r),
@@ -1385,13 +2038,19 @@ _VBody _vapeBody(
       return _vapeSideBox(b, o, count, pattern, clear);
     case 'flip':
       return _vapeFlip(b, o, pattern, clear);
+    case 'pill' || 'tallSquare' || 'slimFlat' || 'pod':
+      return _vapeAio(b, id, o, pattern, clear, oil);
     default:
       return _vapeRayGun(b, o, count, pattern, clear);
   }
 }
 
-_VFrame _vAxis(double x, double y, double z) =>
-    _VFrame(Vector3(x, y, z), Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1));
+_VFrame _vAxis(double x, double y, double z) => _VFrame(
+  Vector3(x, y, z),
+  Vector3(1, 0, 0),
+  Vector3(0, 1, 0),
+  Vector3(0, 0, 1),
+);
 
 /// A cup held round its middle: a dome lid of clear plastic on top with
 /// the cartridges standing small inside it, and a bendy straw out of the
@@ -1404,27 +2063,40 @@ _VBody _vapeCup(_Builder b, _Opts o, bool pattern, bool clear) {
   final rb = 0.019 * wid, rt = 0.023 * wid;
   double rAt(double z) => rb + (rt - rb) * (z - z0) / (z1 - z0);
   final f = _vAxis(0, 0, 0);
-  _vLathe(b, f, [
-    (z0, rb * 0.92),
-    (z0 + 0.003, rb),
-    (z1, rt),
-  ], 12, _main, paint: pattern ? _bodyProject(rt, z0, z1) : null);
+  _vLathe(
+    b,
+    f,
+    [(z0, rb * 0.92), (z0 + 0.003, rb), (z1, rt)],
+    12,
+    _main,
+    paint: pattern ? _bodyProject(rt, z0, z1) : null,
+  );
   if (clear) _vapeInsides(b, f, z0 + 0.004, z1 - 0.006, rb * 0.6);
   // The lid's rim and the clear dome.
   final lid = z1 + 0.004;
-  _vLathe(b, f, [
-    (z1 - 0.001, rt * 1.0),
-    (z1, rt * 1.06),
-    (lid, rt * 1.06),
-  ], 12, _second, capLo: false);
+  _vLathe(
+    b,
+    f,
+    [(z1 - 0.001, rt * 1.0), (z1, rt * 1.06), (lid, rt * 1.06)],
+    12,
+    _second,
+    capLo: false,
+  );
   final dome = clearTints.indexOf(clearTint('plastic.clear')!) + _clearBase;
   final top = lid + 0.028 * len;
-  _vLathe(b, f, [
-    (lid, rt * 0.98),
-    (lid + 0.008 * len, rt * 0.92),
-    (lid + 0.018 * len, rt * 0.66),
-    (top, rt * 0.2),
-  ], 10, dome, capLo: false);
+  _vLathe(
+    b,
+    f,
+    [
+      (lid, rt * 0.98),
+      (lid + 0.008 * len, rt * 0.92),
+      (lid + 0.018 * len, rt * 0.66),
+      (top, rt * 0.2),
+    ],
+    10,
+    dome,
+    capLo: false,
+  );
   // Little vents round the cup's top: a ring of dark slits.
   for (var k = 0; k < vents; k++) {
     final a = (k - (vents - 1) / 2) * 0.4 + math.pi;
@@ -1492,8 +2164,18 @@ _VBody _vapeBanana(_Builder b, _Opts o, bool pattern) {
     final (s1, k1) = stations[k + 1];
     // (Each stretch its own short lathe on the bend: the nub dark.)
     final f0 = at(s0), f1 = at(s1);
-    _vSweep(b, f0, f1, rm * k0, rm * k1, 5, k == 0 ? _black : _main,
-        paint: k == 0 ? null : paint, capLo: k == 0, capHi: k + 2 == stations.length);
+    _vSweep(
+      b,
+      f0,
+      f1,
+      rm * k0,
+      rm * k1,
+      5,
+      k == 0 ? _black : _main,
+      paint: k == 0 ? null : paint,
+      capLo: k == 0,
+      capHi: k + 2 == stations.length,
+    );
   }
   // Vent slits along the outer side near the stalk.
   for (var k = 0; k < vents; k++) {
@@ -1513,7 +2195,8 @@ _VBody _vapeBanana(_Builder b, _Opts o, bool pattern) {
   final ff = at(sf);
   final face = rm * math.cos(math.pi / 5);
   // The faces either side of the outer one, a fifth of a turn round.
-  final sideN = ff.ex * math.cos(2 * math.pi / 5) + ff.ey * math.sin(2 * math.pi / 5);
+  final sideN =
+      ff.ex * math.cos(2 * math.pi / 5) + ff.ey * math.sin(2 * math.pi / 5);
   final cr = 0.0085 * 1.2;
   final sm = at(0.22);
   return _VBody(
@@ -1522,9 +2205,30 @@ _VBody _vapeBanana(_Builder b, _Opts o, bool pattern) {
       (_VFrame(sm.o + ey * (rm + cr), sm.ex, sm.ey, sm.ez), false),
       (_VFrame(sm.o - ey * (rm + cr), sm.ex, sm.ey, sm.ez), false),
     ],
-    front: _Panel(ff.o + ff.ex * face, ff.ex, ff.ez, ff.ey, 0.018 * len, rm * 0.5),
-    side: _Panel(ff.o + sideN * face, sideN, ff.ez, sideN.cross(ff.ez), 0.016 * len, rm * 0.4),
-    bottom: _Panel(spine(-0.5), -tangent(-0.5), ey, out(-0.5), rm * 0.2, rm * 0.2),
+    front: _Panel(
+      ff.o + ff.ex * face,
+      ff.ex,
+      ff.ez,
+      ff.ey,
+      0.018 * len,
+      rm * 0.5,
+    ),
+    side: _Panel(
+      ff.o + sideN * face,
+      sideN,
+      ff.ez,
+      sideN.cross(ff.ez),
+      0.016 * len,
+      rm * 0.4,
+    ),
+    bottom: _Panel(
+      spine(-0.5),
+      -tangent(-0.5),
+      ey,
+      out(-0.5),
+      rm * 0.2,
+      rm * 0.2,
+    ),
     round: false,
   );
 }
@@ -1558,10 +2262,22 @@ void _vSweep(
     );
   }
   if (capLo) {
-    b.face([for (var k = 0; k < sides; k++) pt(a, r0, k)], slot, inside: mid, tone: 0.5, paint: paint);
+    b.face(
+      [for (var k = 0; k < sides; k++) pt(a, r0, k)],
+      slot,
+      inside: mid,
+      tone: 0.5,
+      paint: paint,
+    );
   }
   if (capHi) {
-    b.face([for (var k = 0; k < sides; k++) pt(c, r1, k)], slot, inside: mid, tone: 0.3, paint: paint);
+    b.face(
+      [for (var k = 0; k < sides; k++) pt(c, r1, k)],
+      slot,
+      inside: mid,
+      tone: 0.3,
+      paint: paint,
+    );
   }
 });
 
@@ -1573,12 +2289,22 @@ _VBody _vapeGuitar(_Builder b, _Opts o, bool pattern) {
   final vents = o.i('vents');
   final ex = Vector3(1, 0, 0), ey = Vector3(0, 1, 0), ez = Vector3(0, 0, 1);
   final hx = 0.0105 * wid;
-  List<(double, double)> oval(double cy, double cz, double ry, double rz, int n, [double lean = 0]) => [
+  List<(double, double)> oval(
+    double cy,
+    double cz,
+    double ry,
+    double rz,
+    int n, [
+    double lean = 0,
+  ]) => [
     for (var k = 0; k < n; k++)
       () {
         final a = (k + 0.5) * 2 * math.pi / n;
         final y = ry * math.cos(a), z = rz * math.sin(a);
-        return (cy + y * math.cos(lean) - z * math.sin(lean), cz + y * math.sin(lean) + z * math.cos(lean));
+        return (
+          cy + y * math.cos(lean) - z * math.sin(lean),
+          cz + y * math.sin(lean) + z * math.cos(lean),
+        );
       }(),
   ];
   final lowZ = -0.022 * len, upZ = 0.012 * len;
@@ -1600,8 +2326,10 @@ _VBody _vapeGuitar(_Builder b, _Opts o, bool pattern) {
   var zlo = upZ - upRz, zhi = lowZ + lowRz;
   for (var i = 0; i < 40; i++) {
     final zm = (zlo + zhi) / 2;
-    final w1 = lowRy * math.sqrt(math.max(0.0, 1 - math.pow((zm - lowZ) / lowRz, 2)));
-    final w2 = upRy * math.sqrt(math.max(0.0, 1 - math.pow((zm - upZ) / upRz, 2)));
+    final w1 =
+        lowRy * math.sqrt(math.max(0.0, 1 - math.pow((zm - lowZ) / lowRz, 2)));
+    final w2 =
+        upRy * math.sqrt(math.max(0.0, 1 - math.pow((zm - upZ) / upRz, 2)));
     if (w1 > w2) {
       zlo = zm;
     } else {
@@ -1610,12 +2338,17 @@ _VBody _vapeGuitar(_Builder b, _Opts o, bool pattern) {
   }
   final zj = (zlo + zhi) / 2;
   final upper = oval(0, upZ, upRy, upRz, 10);
-  void piece(List<(double, double)> poly, double th, double Function((double, double)) side) {
+  void piece(
+    List<(double, double)> poly,
+    double th,
+    double Function((double, double)) side,
+  ) {
     final (cut, open) = _clipTo(poly, side);
     if (cut.length >= 3) {
       b.prism(cut, -th, th, at, _main, paint: paint, open: open);
     }
   }
+
   piece(oval(0, lowZ, lowRy, lowRz, 12), hx, (p) => p.$2 - zj);
   piece(upper, hx * 0.97, (p) => zj - p.$2);
   for (final (y, z, ry, rz, lean) in [
@@ -1654,24 +2387,57 @@ _VBody _vapeGuitar(_Builder b, _Opts o, bool pattern) {
   }
   // The speaker grille: a metal ring, the dark cloth, bars across.
   // (Sorted a little out from the face they sit on, as a screen is.)
-  b.tagged(WeaponSlot.body, () {
-    final g = _Panel(Vector3(hx, dy, lowZ - 0.004 * len), ex, ez, ey, 0, 0);
-    final gr = math.min(0.016 * wid, 0.02 * len);
-    _onPanel(b, g, _ngon(10, gr), -0.0005, 0.0009, _metal, tone: 0.3);
-    // (The cloth stands a millimetre off the ring's face: its face and
-    // the ring's never lie in one plane.)
-    _onPanel(b, g, _ngon(10, gr * 0.84), 0.0009, 0.0018, _black);
-    for (var k = -2; k <= 2; k++) {
-      final w = gr * 0.8 * math.sqrt(1 - (k / 3) * (k / 3));
-      _onPanel(b, _Panel(g.at(k * gr * 0.3, 0, 0), ex, ez, ey, 0, 0), _rect(0.0006, w), 0.0018, 0.0021, _metal);
-    }
-    // A pickup just under the neck's foot.
-    _onPanel(b, _Panel(Vector3(hx * 0.97, dy, upZ + 0.015 * len), ex, ez, ey, 0, 0), _rect(0.0018, 0.006 * wid), -0.0004, 0.0012, _metal);
-  }, role: 'grille', lift: (ex, 0.012));
+  b.tagged(
+    WeaponSlot.body,
+    () {
+      final g = _Panel(Vector3(hx, dy, lowZ - 0.004 * len), ex, ez, ey, 0, 0);
+      final gr = math.min(0.016 * wid, 0.02 * len);
+      _onPanel(b, g, _ngon(10, gr), -0.0005, 0.0009, _metal, tone: 0.3);
+      // (The cloth stands a millimetre off the ring's face: its face and
+      // the ring's never lie in one plane.)
+      _onPanel(b, g, _ngon(10, gr * 0.84), 0.0009, 0.0018, _black);
+      for (var k = -2; k <= 2; k++) {
+        final w = gr * 0.8 * math.sqrt(1 - (k / 3) * (k / 3));
+        _onPanel(
+          b,
+          _Panel(g.at(k * gr * 0.3, 0, 0), ex, ez, ey, 0, 0),
+          _rect(0.0006, w),
+          0.0018,
+          0.0021,
+          _metal,
+        );
+      }
+      // A pickup just under the neck's foot.
+      _onPanel(
+        b,
+        _Panel(Vector3(hx * 0.97, dy, upZ + 0.015 * len), ex, ez, ey, 0, 0),
+        _rect(0.0018, 0.006 * wid),
+        -0.0004,
+        0.0012,
+        _metal,
+      );
+    },
+    role: 'grille',
+    lift: (ex, 0.012),
+  );
   // Vents: slits low on the lower bout's side.
-  final sideP = _Panel(Vector3(0, dy + lowRy * math.cos(math.pi / 12), lowZ), ey, ez, -ex, 0.012 * len, hx * 0.7);
+  final sideP = _Panel(
+    Vector3(0, dy + lowRy * math.cos(math.pi / 12), lowZ),
+    ey,
+    ez,
+    -ex,
+    0.012 * len,
+    hx * 0.7,
+  );
   for (var k = 0; k < vents; k++) {
-    _onPanel(b, _Panel(sideP.at(sideP.hu * 0.9 - k * 0.0035, 0, 0), ey, ez, -ex, 0, 0), _rect(0.0008, hx * 0.5), -0.0004, 0.0003, _black);
+    _onPanel(
+      b,
+      _Panel(sideP.at(sideP.hu * 0.9 - k * 0.0035, 0, 0), ey, ez, -ex, 0, 0),
+      _rect(0.0008, hx * 0.5),
+      -0.0004,
+      0.0003,
+      _black,
+    );
   }
   final top = upZ + 0.022 * len;
   final cr = 0.0085 * 1.2;
@@ -1683,7 +2449,14 @@ _VBody _vapeGuitar(_Builder b, _Opts o, bool pattern) {
     ],
     cartLen: 1.8,
     // (Screen and knobs on the upper bout, beside the neck's foot.)
-    front: _Panel(Vector3(hx * 0.97, dy - 0.011 * wid, upZ - 0.004), ex, ez, ey, 0.012 * len, 0.008 * wid),
+    front: _Panel(
+      Vector3(hx * 0.97, dy - 0.011 * wid, upZ - 0.004),
+      ex,
+      ez,
+      ey,
+      0.012 * len,
+      0.008 * wid,
+    ),
     side: sideP,
     bottom: _Panel(Vector3(0, dy, z0), -ez, ey, ex, hx * 0.5, hx * 0.5),
     round: false,
@@ -1723,13 +2496,28 @@ _VBody _vapeSideBox(_Builder b, _Opts o, int count, bool pattern, bool clear) {
   final topP = _Panel(Vector3(0, yc, zh), ez, -ey, ex, hy * 0.8, hx * 0.8);
   b.tagged(
     WeaponSlot.body,
-    () => _onPanel(b, _Panel(topP.at(-hy * 0.45, 0, 0), ez, -ey, ex, 0, 0), _ngon(6, hx * 0.62, math.pi / 6), -0.0004, 0.0024, _second, tone: 0.3),
+    () => _onPanel(
+      b,
+      _Panel(topP.at(-hy * 0.45, 0, 0), ez, -ey, ex, 0, 0),
+      _ngon(6, hx * 0.62, math.pi / 6),
+      -0.0004,
+      0.0024,
+      _second,
+      tone: 0.3,
+    ),
     role: 'fire',
     lift: (ez, 0.012),
   );
   // Vents along the top toward the far end.
   for (var k = 0; k < vents; k++) {
-    _onPanel(b, _Panel(topP.at(topP.hu * 0.9 - k * 0.0035, 0, 0), ez, -ey, ex, 0, 0), _rect(0.0008, hx * 0.5), -0.0004, 0.0003, _black);
+    _onPanel(
+      b,
+      _Panel(topP.at(topP.hu * 0.9 - k * 0.0035, 0, 0), ez, -ey, ex, 0, 0),
+      _rect(0.0008, hx * 0.5),
+      -0.0004,
+      0.0003,
+      _black,
+    );
   }
   final n = count.clamp(1, 3);
   final gap = math.min(0.021, (hz * 2 - 0.004) / n);
@@ -1742,7 +2530,14 @@ _VBody _vapeSideBox(_Builder b, _Opts o, int count, bool pattern, bool clear) {
         ),
     ],
     roundScreen: true,
-    front: _Panel(Vector3(hx, yc + 0.002, zc), ex, -ey, ez, hy * 0.85, hz * 0.85),
+    front: _Panel(
+      Vector3(hx, yc + 0.002, zc),
+      ex,
+      -ey,
+      ez,
+      hy * 0.85,
+      hz * 0.85,
+    ),
     side: topP,
     bottom: _Panel(Vector3(0, yc, zl), -ez, ey, ex, hy * 0.5, hx * 0.5),
     round: false,
@@ -1784,19 +2579,55 @@ _VBody _vapeFlip(_Builder b, _Opts o, bool pattern, bool clear) {
     tone: 0.35,
   );
   // The hinge.
-  b.rod(Vector3(-hx * 0.8, -hy - 0.0008, z1), Vector3(hx * 0.8, -hy - 0.0008, z1), 0.0016, _metal, sides: 6);
+  b.rod(
+    Vector3(-hx * 0.8, -hy - 0.0008, z1),
+    Vector3(hx * 0.8, -hy - 0.0008, z1),
+    0.0016,
+    _metal,
+    sides: 6,
+  );
   // A seam round the body under the lid's edge.
-  _vLathe(b, _vAxis(0, 0, 0), [(z1 - 0.0016, 1.0), (z1 - 0.0006, 1.0)], 8, _black,
-      sx: hx * 1.04 / math.cos(math.pi / 8), sy: hy * 1.03 / math.cos(math.pi / 8), capLo: false, capHi: false);
+  _vLathe(
+    b,
+    _vAxis(0, 0, 0),
+    [(z1 - 0.0016, 1.0), (z1 - 0.0006, 1.0)],
+    8,
+    _black,
+    sx: hx * 1.04 / math.cos(math.pi / 8),
+    sy: hy * 1.03 / math.cos(math.pi / 8),
+    capLo: false,
+    capHi: false,
+  );
   final cr = 0.0085 * 1.2;
   if (open) {
     // The windscreen: two walls beside the cartridge, holes in them,
     // and the striker wheel on the front one.
     for (final s in const [-1.0, 1.0]) {
       final y = s * (cr * 1.35 + 0.001);
-      b.prism(_rect(hx * 0.8, 0.0006), z1, z1 + 0.017, (x, yy, z) => Vector3(x, y + yy, z), _metal, capLo: false);
+      b.prism(
+        _rect(hx * 0.8, 0.0006),
+        z1,
+        z1 + 0.017,
+        (x, yy, z) => Vector3(x, y + yy, z),
+        _metal,
+        capLo: false,
+      );
       for (var k = 0; k < 2; k++) {
-        _onPanel(b, _Panel(Vector3(0, y + s * 0.0006, z1 + 0.006 + k * 0.006), ey * s, ez, ex, 0, 0), _ngon(6, 0.0011), -0.0003, 0.0002, _black);
+        _onPanel(
+          b,
+          _Panel(
+            Vector3(0, y + s * 0.0006, z1 + 0.006 + k * 0.006),
+            ey * s,
+            ez,
+            ex,
+            0,
+            0,
+          ),
+          _ngon(6, 0.0011),
+          -0.0003,
+          0.0002,
+          _black,
+        );
       }
     }
     final wy = cr * 1.35 + 0.004;
@@ -1811,9 +2642,23 @@ _VBody _vapeFlip(_Builder b, _Opts o, bool pattern, bool clear) {
   }
   // Vents in a row on the side.
   final zf = z1 - (z1 - z0) * 0.3 - 0.006;
-  final sideP = _Panel(Vector3(0, hy, zf), ey, ez, -ex, (z1 - z0) * 0.3, hx * 0.7);
+  final sideP = _Panel(
+    Vector3(0, hy, zf),
+    ey,
+    ez,
+    -ex,
+    (z1 - z0) * 0.3,
+    hx * 0.7,
+  );
   for (var k = 0; k < vents; k++) {
-    _onPanel(b, _Panel(sideP.at(sideP.hu * 0.9 - k * 0.0035, 0, 0), ey, ez, -ex, 0, 0), _rect(0.0008, hx * 0.5), -0.0004, 0.0003, _black);
+    _onPanel(
+      b,
+      _Panel(sideP.at(sideP.hu * 0.9 - k * 0.0035, 0, 0), ey, ez, -ex, 0, 0),
+      _rect(0.0008, hx * 0.5),
+      -0.0004,
+      0.0003,
+      _black,
+    );
   }
   return _VBody(
     mounts: open
@@ -1830,6 +2675,531 @@ _VBody _vapeFlip(_Builder b, _Opts o, bool pattern, bool clear) {
   );
 }
 
+/// The oil an all-in-one or a pod shows: the cartridge's glass and how
+/// full it is.
+typedef _Oil = ({int glass, double fill});
+
+/// An outline (across, up) from [y0] to [y1] across and [z0] to [z1] up,
+/// its bottom corners rounded [rb] and its top ones [rt].
+List<(double, double)> _slab(
+  double y0,
+  double y1,
+  double z0,
+  double z1,
+  double rb,
+  double rt,
+) {
+  final out = <(double, double)>[];
+  void corner(double cy, double cz, double r, double from) {
+    if (r <= 1e-6) {
+      out.add((cy, cz));
+      return;
+    }
+    for (var k = 0; k <= 3; k++) {
+      final t = (from + 0.5 * k / 3) * math.pi;
+      out.add((cy + r * math.cos(t), cz + r * math.sin(t)));
+    }
+  }
+
+  corner(y1 - rt, z1 - rt, rt, 0);
+  corner(y0 + rt, z1 - rt, rt, 0.5);
+  corner(y0 + rb, z0 + rb, rb, 1);
+  corner(y1 - rb, z0 + rb, rb, 1.5);
+  return out;
+}
+
+/// An oil window on [p] ([hw] up and down, [vw] across): a metal frame,
+/// the oil [oil]'s fill up it, dark above, the glass over it. (Each layer
+/// a millimetre off the one under it: never in one plane.)
+void _oilWindow(_Builder b, _Panel p, double hw, double vw, _Oil oil) =>
+    b.tagged(
+      WeaponSlot.body,
+      () {
+        const e = 0.001;
+        for (final (a, v, ha, hv) in [
+          (hw + e / 2, 0.0, e / 2, vw + e),
+          (-hw - e / 2, 0.0, e / 2, vw + e),
+          (0.0, vw + e / 2, hw, e / 2),
+          (0.0, -vw - e / 2, hw, e / 2),
+        ]) {
+          _onPanel(
+            b,
+            _Panel(p.at(a, v, 0), p.n, p.u, p.v, 0, 0),
+            _rect(ha, hv),
+            0,
+            0.0028,
+            _metal,
+            tone: 0.35,
+          );
+        }
+        // (A hair inside the frame: their sides never lie on its bars'.)
+        final iw = hw - 0.0002, iv = vw - 0.0002;
+        final lvl = -iw + 2 * iw * oil.fill.clamp(0.05, 1.0);
+        final full = iw - lvl <= 1e-4;
+        b.prism(
+          _rect((lvl + iw) / 2, iv),
+          0,
+          0.001,
+          (a, c, d) => p.at((-iw + lvl) / 2 + a, c, d),
+          _gem,
+          tone: 0.3,
+          capLo: false,
+          // (Its sides hidden behind the frame's bars and the dark above:
+          // left out.)
+          open: const {0, 1, 2, 3},
+        );
+        if (!full) {
+          b.prism(
+            _rect((iw - lvl) / 2, iv),
+            0,
+            0.001,
+            (a, c, d) => p.at((iw + lvl) / 2 + a, c, d),
+            _black,
+            tone: 0.55,
+            capLo: false,
+            open: const {0, 1, 2, 3},
+          );
+        }
+        b.prism(
+          _rect(iw, iv),
+          0.0019,
+          0.0021,
+          (a, c, d) => p.at(a, c, d),
+          oil.glass,
+          open: const {0, 1, 2, 3},
+          capLo: false,
+        );
+      },
+      role: 'window',
+      lift: (p.n, 0.012),
+    );
+
+/// A prism like [_Builder.prism], its sides painted too (a body's
+/// pattern or fade runs round its edges as well as its faces).
+void _vSlab(
+  _Builder b,
+  List<(double, double)> poly,
+  double lo,
+  double hi,
+  Vector3 Function(double a, double c, double d) at,
+  int slot, {
+  _Project? paint,
+  Set<int> open = const {},
+  double tone = 0.5,
+}) {
+  if (paint == null) {
+    b.prism(poly, lo, hi, at, slot, paint: paint, open: open, tone: tone);
+    return;
+  }
+  b.piece('prism', () {
+    var ca = 0.0, cb = 0.0;
+    for (final (a, c) in poly) {
+      ca += a / poly.length;
+      cb += c / poly.length;
+    }
+    final inside = at(ca, cb, (lo + hi) / 2);
+    for (var k = 0; k < poly.length; k++) {
+      if (open.contains(k)) continue;
+      final (a0, b0) = poly[k];
+      final (a1, b1) = poly[(k + 1) % poly.length];
+      b.face(
+        [at(a0, b0, hi), at(a1, b1, hi), at(a1, b1, lo), at(a0, b0, lo)],
+        slot,
+        inside: inside,
+        tone: tone,
+        paint: paint,
+      );
+    }
+    for (final d in [lo, hi]) {
+      b.face(
+        [for (final (a, c) in poly) at(a, c, d)],
+        slot,
+        inside: inside,
+        tone: tone,
+        paint: paint,
+      );
+    }
+  });
+}
+
+/// [prof] (up, radius) cut at [z]: the part below it and the part above.
+(List<(double, double)>, List<(double, double)>) _cutProfile(
+  List<(double, double)> prof,
+  double z,
+) {
+  final lo = <(double, double)>[], hi = <(double, double)>[];
+  for (var k = 0; k < prof.length; k++) {
+    final (z1, r1) = prof[k];
+    if (k > 0) {
+      final (z0, r0) = prof[k - 1];
+      if (z0 < z && z1 > z) {
+        final at = (z, r0 + (r1 - r0) * (z - z0) / (z1 - z0));
+        lo.add(at);
+        hi.add(at);
+      }
+    }
+    if (z1 <= z) lo.add(prof[k]);
+    if (z1 >= z) hi.add(prof[k]);
+  }
+  return (lo, hi);
+}
+
+/// An all-in-one throwaway, held with its faces to the front and back: a
+/// rounded pill (a flattened capsule, round all the way round and at
+/// both ends, with a metal mouthpiece cap and an oil window), a tall
+/// square (a battery under a clear oil tank as its whole top, the
+/// mouthpiece rising out of it) or a slim flat stick (a little oil
+/// window high on it). It holds its own oil: no more cartridges hang on
+/// it.
+_VBody _vapeAio(
+  _Builder b,
+  String id,
+  _Opts o,
+  bool pattern,
+  bool clear,
+  _Oil oil,
+) {
+  // Held by its bottom end: only that in the fist, the rest (and the
+  // mouthpiece) up out of the thumb's side. Gripped at its middle like a
+  // sword, a body this short goes all but out of sight in the fist.
+  final dz =
+      (switch (id) {
+        'slimFlat' => 0.06,
+        'pod' => 0.05,
+        _ => 0.055,
+      }) *
+      o['length'];
+  late _VBody v;
+  b.with_(
+    () => v = id == 'pod'
+        ? _vapePod(b, o, pattern, clear, oil)
+        : _vapeAioAt(b, id, o, pattern, clear, oil),
+    warp: (p) => p..z += dz,
+  );
+  final up = Vector3(0, 0, dz);
+  _Panel moved(_Panel p) => _Panel(p.c + up, p.n, p.u, p.v, p.hu, p.hv);
+  return _VBody(
+    ownCart: true,
+    mounts: const [],
+    tipAt: v.tipAt!.up(dz),
+    front: moved(v.front),
+    side: moved(v.side),
+    bottom: moved(v.bottom),
+    round: false,
+  );
+}
+
+_VBody _vapeAioAt(
+  _Builder b,
+  String id,
+  _Opts o,
+  bool pattern,
+  bool clear,
+  _Oil oil,
+) {
+  final len = o['length'], wid = o['width'];
+  final vents = o.i('vents');
+  final ex = Vector3(1, 0, 0), ey = Vector3(0, 1, 0), ez = Vector3(0, 0, 1);
+  final pill = id == 'pill', square = id == 'tallSquare';
+  final hx =
+      (pill
+          ? 0.0105
+          : square
+          ? 0.012
+          : 0.0055) *
+      wid;
+  final hy =
+      (pill
+          ? 0.019
+          : square
+          ? 0.017
+          : 0.0095) *
+      wid;
+  final hz =
+      (pill
+          ? 0.068
+          : square
+          ? 0.07
+          : 0.075) *
+      len;
+  final r = square ? 0.004 * wid : hy * 0.45;
+  final paint = pattern ? _bodyProject(hy + hx, -hz, hz) : null;
+  Vector3 at(double y, double z, double x) => Vector3(x, y, z);
+  var top = hz;
+  var zw = 0.0;
+  if (pill) {
+    // A capsule: round at the bottom, a shoulder up to the flat top the
+    // mouthpiece stands on; its top a metal cap.
+    final rt = hy * 0.5, rz = hy * 0.7;
+    final prof = <(double, double)>[
+      for (var k = 0; k <= 4; k++)
+        (
+          -hz + hy * (1 - math.cos(k / 4 * math.pi / 2)),
+          hy * math.sin(k / 4 * math.pi / 2),
+        ),
+      for (var k = 0; k <= 3; k++)
+        (
+          hz - rz + rz * math.sin(k / 3 * math.pi / 2),
+          rt + (hy - rt) * math.cos(k / 3 * math.pi / 2),
+        ),
+    ];
+    final (lo, hi) = _cutProfile(prof, hz - 0.024 * len);
+    final f = _vAxis(0, 0, 0);
+    _vLathe(
+      b,
+      f,
+      lo,
+      16,
+      _main,
+      sx: hx / hy,
+      round: 0.7,
+      paint: paint,
+      capLo: false,
+      capHi: false,
+    );
+    _vLathe(
+      b,
+      f,
+      hi,
+      16,
+      _metal,
+      sx: hx / hy,
+      round: 0.7,
+      capLo: false,
+      tone: 0.35,
+    );
+    zw = -hz * 0.3;
+    _oilWindow(
+      b,
+      _Panel(Vector3(hx * 0.985, 0, zw), ex, ez, ey, 0, 0),
+      hz * 0.24,
+      hy * 0.36,
+      oil,
+    );
+  } else if (square) {
+    // The battery, the clear tank on it (its foot left out), the oil and
+    // the chimney in it, a metal plate on top.
+    final zt = hz - 0.04 * len;
+    _vSlab(
+      b,
+      _slab(-hy, hy, -hz, zt, r, 0.0008),
+      -hx,
+      hx,
+      at,
+      _main,
+      paint: paint,
+    );
+    const e = 0.0006;
+    final tank = _slab(-hy + e, hy - e, zt + 0.0003, hz, 0.0005, r);
+    b.prism(tank, -hx + e, hx - e, at, oil.glass, open: const {11});
+    final lvl = zt + 0.002 + (hz - zt - 0.005) * oil.fill.clamp(0.05, 1.0);
+    b.prism(
+      [
+        (-hy * 0.8, zt + 0.0015),
+        (hy * 0.8, zt + 0.0015),
+        (hy * 0.8, lvl),
+        (-hy * 0.8, lvl),
+      ],
+      -hx * 0.78,
+      hx * 0.78,
+      at,
+      _gem,
+      tone: 0.3,
+    );
+    b.rod(
+      Vector3(0, 0, lvl),
+      Vector3(0, 0, hz - 0.0005),
+      0.0016,
+      _metal,
+      sides: 6,
+    );
+    top = hz + 0.004;
+    b.prism(
+      _roundRect(hx * 0.7, hy * 0.55, 0.002, 1),
+      hz,
+      top,
+      (x, y, z) => Vector3(x, y, z),
+      _metal,
+      tone: 0.35,
+      capLo: false,
+    );
+  } else {
+    _vSlab(b, _roundRect(hy, hz, r), -hx, hx, at, _main, paint: paint);
+    zw = hz * 0.6;
+    _oilWindow(
+      b,
+      _Panel(Vector3(hx, 0, zw), ex, ez, ey, 0, 0),
+      hz * 0.2,
+      hy * 0.42,
+      oil,
+    );
+  }
+  if (clear) {
+    _vapeInsides(
+      b,
+      _vAxis(-hx * 0.1, 0, 0),
+      -hz + 0.006,
+      (square ? hz - 0.04 * len : hz) - 0.012,
+      math.min(hx * 0.7, hy * 0.5),
+    );
+  }
+  final (zf, hu) = pill
+      ? (hz * 0.22, hz * 0.18)
+      : square
+      ? (-hz * 0.15, hz * 0.3)
+      : (hz * 0.05, hz * 0.3);
+  final sideY = pill ? hy * 0.99 : hy;
+  final sideP = _Panel(Vector3(0, sideY, zf), ey, ez, -ex, hu, hx * 0.6);
+  for (var k = 0; k < vents; k++) {
+    _onPanel(
+      b,
+      _Panel(sideP.at(sideP.hu * 0.9 - k * 0.0035, 0, 0), ey, ez, -ex, 0, 0),
+      _rect(0.0008, hx * 0.4),
+      -0.0004,
+      // (standing a millimetre proud: never in one plane with the side)
+      0.0009,
+      _black,
+    );
+  }
+  return _VBody(
+    ownCart: true,
+    mounts: const [],
+    tipAt: _vAxis(0, 0, top),
+    front: _Panel(
+      Vector3(pill ? hx * 0.985 : hx, 0, zf),
+      ex,
+      ez,
+      ey,
+      hu,
+      (hy - r * 0.3) * (pill ? 0.6 : 0.8),
+    ),
+    side: sideP,
+    bottom: _Panel(
+      Vector3(0, 0, -hz),
+      -ez,
+      ey,
+      ex,
+      hy * (pill ? 0.15 : 0.4),
+      hx * (pill ? 0.15 : 0.5),
+    ),
+    round: false,
+  );
+}
+
+/// A pod system: a flat battery (held, its faces to the front and back)
+/// with a pod of the cartridge's glass slid down between two ears on its
+/// top, the oil and the chimney showing through, the mouthpiece on the
+/// pod's top.
+_VBody _vapePod(_Builder b, _Opts o, bool pattern, bool clear, _Oil oil) {
+  final len = o['length'], wid = o['width'];
+  final vents = o.i('vents');
+  final ex = Vector3(1, 0, 0), ey = Vector3(0, 1, 0), ez = Vector3(0, 0, 1);
+  final hx = 0.0105 * wid, hy = 0.016 * wid;
+  final z0 = -0.062 * len, z1 = 0.04 * len;
+  Vector3 at(double y, double z, double x) => Vector3(x, y, z);
+  _vSlab(
+    b,
+    _slab(-hy, hy, z0, z1, hy * 0.6, 0.0015),
+    -hx,
+    hx,
+    at,
+    _main,
+    paint: pattern ? _bodyProject(hy + hx, z0, z1 + 0.012 * len) : null,
+  );
+  if (clear) {
+    _vapeInsides(
+      b,
+      _vAxis(-hx * 0.1, 0, 0),
+      z0 + 0.005,
+      z1 - 0.004,
+      math.min(hx * 0.7, hy * 0.5),
+    );
+  }
+  // The ears either side the pod slides down between (their feet on the
+  // battery's top, left out).
+  final earH = 0.012 * len, ew = 0.0028 * wid;
+  for (final s in const [-1.0, 1.0]) {
+    final poly = [
+      (s * (hy - ew), z1),
+      (s * hy, z1),
+      (s * hy, z1 + earH - 0.0018),
+      (s * (hy - 0.0018), z1 + earH),
+      (s * (hy - ew), z1 + earH),
+    ];
+    _vSlab(
+      b,
+      s > 0 ? poly : poly.reversed.toList(),
+      -hx * 0.96,
+      hx * 0.96,
+      at,
+      _main,
+      paint: pattern ? _bodyProject(hy + hx, z0, z1 + 0.012 * len) : null,
+      open: {s > 0 ? 0 : 3},
+    );
+  }
+  // The pod.
+  // (A millimetre clear of the ears: the clear pod's faces never in
+  // one plane with theirs.)
+  final py = hy - ew - 0.001, px = hx * 0.86;
+  final zp = z1 + 0.034 * len;
+  final podLo = z1 + 0.0003;
+  b.prism(
+    _slab(-py, py, podLo, zp, 0.0006, 0.0035),
+    -px,
+    px,
+    at,
+    oil.glass,
+    // (Its foot on the battery's top: left out.)
+    open: const {11},
+  );
+  // Its oil and its chimney.
+  final top = podLo + 0.0015 + (zp - podLo - 0.006) * oil.fill.clamp(0.05, 1.0);
+  b.prism(
+    [
+      (-py * 0.82, podLo + 0.0015),
+      (py * 0.82, podLo + 0.0015),
+      (py * 0.82, top),
+      (-py * 0.82, top),
+    ],
+    -px * 0.78,
+    px * 0.78,
+    at,
+    _gem,
+    tone: 0.3,
+  );
+  b.rod(
+    Vector3(0, 0, top),
+    Vector3(0, 0, zp - 0.002),
+    0.0014,
+    _metal,
+    sides: 6,
+  );
+  // Vents low on the side; the light on the front.
+  final zf = (z0 + z1) / 2 + 0.004;
+  final hu = (z1 - z0) * 0.3;
+  final sideP = _Panel(Vector3(0, hy, zf), ey, ez, -ex, hu, hx * 0.8);
+  for (var k = 0; k < vents; k++) {
+    _onPanel(
+      b,
+      _Panel(sideP.at(-sideP.hu * 0.9 + k * 0.0035, 0, 0), ey, ez, -ex, 0, 0),
+      _rect(0.0008, hx * 0.5),
+      -0.0004,
+      // (standing a millimetre proud: never in one plane with the side)
+      0.0009,
+      _black,
+    );
+  }
+  return _VBody(
+    ownCart: true,
+    mounts: const [],
+    tipAt: _vAxis(0, 0, zp),
+    front: _Panel(Vector3(hx, 0, zf), ex, ez, ey, hu, hy * 0.7),
+    side: sideP,
+    bottom: _Panel(Vector3(0, 0, z0), -ez, ey, ex, hy * 0.3, hx * 0.5),
+    round: false,
+  );
+}
+
 /// A bendy straw standing on [f]: up, a ribbed bend, then out along -y.
 void _vapeStraw(_Builder b, _VFrame f, double len, double wid) {
   final r = 0.0026 * wid;
@@ -1840,7 +3210,15 @@ void _vapeStraw(_Builder b, _VFrame f, double len, double wid) {
   const steps = 4, turn = 1.1;
   for (var k = 0; k < steps; k++) {
     final a = arc(turn * k / steps), c = arc(turn * (k + 1) / steps);
-    b.rod(a, c, k.isEven ? r * 1.2 : r, _wrap, sides: 6, tone: k.isEven ? 0.2 : 0.5, caps: k.isEven);
+    b.rod(
+      a,
+      c,
+      k.isEven ? r * 1.2 : r,
+      _wrap,
+      sides: 6,
+      tone: k.isEven ? 0.2 : 0.5,
+      caps: k.isEven,
+    );
   }
   final end = arc(turn);
   final dir = f.ey * -math.sin(turn) + f.ez * math.cos(turn);
@@ -1914,14 +3292,8 @@ _VBody _vapeRayGun(_Builder b, _Opts o, int count, bool pattern, bool clear) {
   double fin(double dy) => h1 + 0.028 * (1 - dy / 0.03);
   final fy = 0.03 * (1 - ft / 0.028);
   for (final (poly, open) in [
-    (
-      [(y0, h1), (y0 + fb, h1), (y0 + fb, fin(fb)), (y0, h1 + 0.028)],
-      {0, 1},
-    ),
-    (
-      [(y0 + fb, h1 + ft), (y0 + fy, h1 + ft), (y0 + fb, fin(fb))],
-      {0, 2},
-    ),
+    ([(y0, h1), (y0 + fb, h1), (y0 + fb, fin(fb)), (y0, h1 + 0.028)], {0, 1}),
+    ([(y0 + fb, h1 + ft), (y0 + fy, h1 + ft), (y0 + fb, fin(fb))], {0, 2}),
   ]) {
     b.prism(
       poly,
@@ -1937,14 +3309,18 @@ _VBody _vapeRayGun(_Builder b, _Opts o, int count, bool pattern, bool clear) {
   // through, never reaching out toward the wrist (the fore arm runs that
   // way, +y and down) however big the wand is made.
   const gz = 0.02;
-  b.bar([
-    Vector3(0, gy + 0.013, h0 + 0.001),
-    Vector3(0, gy + 0.014, gz + 0.004),
-    Vector3(0, gy + 0.009, gz),
-    Vector3(0, gy + rake(gz) - 0.001, gz),
-  ], 0.0018, _metal,
+  b.bar(
+    [
+      Vector3(0, gy + 0.013, h0 + 0.001),
+      Vector3(0, gy + 0.014, gz + 0.004),
+      Vector3(0, gy + 0.009, gz),
+      Vector3(0, gy + rake(gz) - 0.001, gz),
+    ],
+    0.0018,
+    _metal,
     // (Its end on the grip's front, not inside the grip.)
-    seatLast: (Vector3(0, gy + rake(gz), gz), Vector3(0, 1, -0.25)));
+    seatLast: (Vector3(0, gy + rake(gz), gz), Vector3(0, 1, -0.25)),
+  );
   b.prism(
     _rect(0.0035, 0.0025),
     gz + 0.004,
@@ -1969,11 +3345,15 @@ _VBody _vapeRayGun(_Builder b, _Opts o, int count, bool pattern, bool clear) {
         (x, z, y) => Vector3(x - hx * 0.4, y, 0.07 + z),
         15,
       );
-      b.bar([
-        Vector3(0, rake(g1 - 0.01), g1 - 0.01),
-        Vector3(-hx * 0.3, 0.0, 0.06),
-        Vector3(-hx * 0.4, 0.02, 0.07),
-      ], 0.0008, _gem);
+      b.bar(
+        [
+          Vector3(0, rake(g1 - 0.01), g1 - 0.01),
+          Vector3(-hx * 0.3, 0.0, 0.06),
+          Vector3(-hx * 0.4, 0.02, 0.07),
+        ],
+        0.0008,
+        _gem,
+      );
     });
   }
   // Vents along the housing's side.
@@ -2015,7 +3395,16 @@ _VBody _vapeRayGun(_Builder b, _Opts o, int count, bool pattern, bool clear) {
       (h1 - h0) / 2 * 0.75,
     ),
     side: sideP,
-    bottom: _Panel(Vector3(0, rake(g0), g0), -ez, ey, ex, gy * 0.5, gx * 0.5),
+    // (Half a millimetre below the grip's end: the port's plate stands
+    // clear of it, no face flush on the grip's (docs/MODEL_RULES.md).)
+    bottom: _Panel(
+      Vector3(0, rake(g0), g0 - 0.0005),
+      -ez,
+      ey,
+      ex,
+      gy * 0.5,
+      gx * 0.5,
+    ),
     round: false,
   );
 }
@@ -2031,8 +3420,21 @@ void _vapeInsides(
   bool board = true,
 }) => b.tagged(WeaponSlot.body, () {
   final cellTop = z0 + (z1 - z0) * (board ? 0.72 : 0.9);
-  _vLathe(b, f, [(z0, r * 0.95), (z0 + 0.002, r), (cellTop - 0.003, r)], 8, _second);
-  _vLathe(b, f, [(cellTop - 0.003, r), (cellTop, r * 0.6), (cellTop + 0.002, r * 0.25)], 8, _metal, capLo: false);
+  _vLathe(
+    b,
+    f,
+    [(z0, r * 0.95), (z0 + 0.002, r), (cellTop - 0.003, r)],
+    8,
+    _second,
+  );
+  _vLathe(
+    b,
+    f,
+    [(cellTop - 0.003, r), (cellTop, r * 0.6), (cellTop + 0.002, r * 0.25)],
+    8,
+    _metal,
+    capLo: false,
+  );
   if (!board) return;
   final bz = cellTop + 0.006;
   b.prism(
@@ -2042,8 +3444,16 @@ void _vapeInsides(
     (y, x, z) => f.at(x, y, z),
     15,
   );
-  b.bar([f.at(0, r * 0.3, cellTop + 0.002), f.at(0.0015, r * 0.5, bz + 0.002)], 0.0007, _black);
-  b.bar([f.at(0, -r * 0.3, cellTop + 0.002), f.at(0.0015, -r * 0.5, bz + 0.002)], 0.0007, _gem);
+  b.bar(
+    [f.at(0, r * 0.3, cellTop + 0.002), f.at(0.0015, r * 0.5, bz + 0.002)],
+    0.0007,
+    _black,
+  );
+  b.bar(
+    [f.at(0, -r * 0.3, cellTop + 0.002), f.at(0.0015, -r * 0.5, bz + 0.002)],
+    0.0007,
+    _gem,
+  );
 }, role: 'insides');
 
 // ---- the cartridges
@@ -2084,11 +3494,7 @@ _VFrame _vapeCart(
     _lathSides,
   );
   final tank = id == 'tank';
-  final rr = tank
-      ? cr * 1.2
-      : id == 'sleeve'
-      ? cr * 1.1
-      : cr;
+  final rr = cr * _cartRim(id);
   final foot = tank ? 0.009 : 0.007;
   // (Its underside, on the body, is left out: two faces flat on each
   // other.)
@@ -2099,12 +3505,15 @@ _VFrame _vapeCart(
     sides,
     _metal,
     capLo: false,
+    // (A sub-ohm's foot is its knurled airflow ring.)
+    knurl: id == 'bubble',
   );
   final g0 = foot, g1 = foot + glassLen;
   // Each glass is a profile: (how far up it, 0 to 1; its radius).
   final List<(double, double)> shape = switch (id) {
     'bulb' => [
-      for (var k = 0; k <= 4; k++) (k / 4, 0.8 + 0.55 * math.sin(math.pi * k / 4)),
+      for (var k = 0; k <= 4; k++)
+        (k / 4, 0.8 + 0.55 * math.sin(math.pi * k / 4)),
     ],
     'capsule' => const [(0, 1), (0.8, 1), (0.93, 0.85), (1, 0.55)],
     'jar' => const [(0, 1.1), (0.06, 1.5), (0.82, 1.5), (0.9, 1.15), (1, 1.15)],
@@ -2134,13 +3543,31 @@ _VFrame _vapeCart(
     'skull' => _skullShape,
     // (A heart is flat, built apart: this is only what stands inside.)
     'heart' => const [(0, 0.75), (1, 0.75)],
+    // A clearomiser: a long tinted bottle narrowing to its neck.
+    'clearo' => const [(0, 1.0), (0.5, 1.08), (0.8, 0.95), (1, 0.62)],
+    // A sub-ohm's bubble glass, much wider than its ends.
+    'bubble' => const [
+      (0, 1.05),
+      (0.15, 1.42),
+      (0.5, 1.6),
+      (0.85, 1.42),
+      (1, 1.05),
+    ],
     _ => [(0, rr / cr), (1, rr / cr)],
   };
   final prof = [for (final (t, k) in shape) (g0 + glassLen * t, cr * k)];
   // The liquid, then the post up the middle.
-  final top = g0 + (g1 - g0) * fill.clamp(0.05, 1.0);
+  // (A rebuildable's coil sits in a deck at the bottom of the glass, its
+  // oil above the deck's plate.)
+  final deck = id == 'rebuild' && !bare ? g0 + glassLen * 0.3 : null;
+  final top = deck == null
+      ? g0 + (g1 - g0) * fill.clamp(0.05, 1.0)
+      : deck + 0.003 + (g1 - deck - 0.003) * fill.clamp(0.05, 1.0);
   final liquid = <(double, double)>[];
-  for (var k = 0; k < prof.length; k++) {
+  if (deck != null) {
+    liquid.addAll([(deck + 0.001, rr * 0.84), (top, rr * 0.84)]);
+  }
+  for (var k = 0; deck == null && k < prof.length; k++) {
     final (z, r) = prof[k];
     if (z <= top) {
       liquid.add((z + (k == 0 ? 0.0005 : 0), r * 0.84));
@@ -2174,7 +3601,7 @@ _VFrame _vapeCart(
             math.min(sides, id == 'skull' ? 6 : 8),
             _gem,
             tone: 0.3,
-            capLo: false,
+            capLo: deck != null,
           ),
           role: 'liquid',
         );
@@ -2219,7 +3646,11 @@ _VFrame _vapeCart(
           final a = k * 2.4;
           final r = lo * 0.32;
           b.ball(
-            f.at(lo * 0.45 * math.cos(a), lo * 0.45 * math.sin(a), g0 + r + k * r * 0.9),
+            f.at(
+              lo * 0.45 * math.cos(a),
+              lo * 0.45 * math.sin(a),
+              g0 + r + k * r * 0.9,
+            ),
             r,
             k.isEven ? _gem : _second,
           );
@@ -2230,7 +3661,14 @@ _VFrame _vapeCart(
       b.tagged(WeaponSlot.cart, () {
         final head = g0 + (g1 - g0) * 0.6;
         b.rod(f.at(0, 0, g0), f.at(0, 0, head), 0.0007, 15, sides: 4);
-        b.rod(f.at(0, 0, g0 + (head - g0) * 0.4), f.at(lo * 0.4, 0, g0 + (head - g0) * 0.6), 0.0012, 15, r2: 0.0002, sides: 3);
+        b.rod(
+          f.at(0, 0, g0 + (head - g0) * 0.4),
+          f.at(lo * 0.4, 0, g0 + (head - g0) * 0.6),
+          0.0012,
+          15,
+          r2: 0.0002,
+          sides: 3,
+        );
         b.jewel(
           f.at(0, 0, head),
           f.ez * (lo * 0.25),
@@ -2241,7 +3679,8 @@ _VFrame _vapeCart(
         b.ball(f.at(0, 0, head + lo * 0.2), lo * 0.18, _gem);
       }, role: 'liquid');
   }
-  if (inside != 1 && inside != 3 && !heart && !bare) {
+  if (deck != null) _rebuildDeck(b, f, cr, g0, deck, g1, sides);
+  if (inside != 1 && inside != 3 && !heart && !bare && deck == null) {
     b.rod(
       f.at(0, 0, g0),
       f.at(0, 0, g1),
@@ -2315,15 +3754,94 @@ _VFrame _vapeCart(
   switch (bare ? '' : id) {
     case 'skull':
       _skullFace(b, f, prof, sides);
+    case 'clearo':
+      // A metal band round the bottle low down.
+      final zb = g0 + glassLen * 0.14;
+      _vLathe(
+        b,
+        f,
+        [(zb, cr * 1.2), (zb + 0.0035, cr * 1.2)],
+        sides,
+        _metal,
+        capLo: false,
+        capHi: false,
+      );
+    case 'bubble':
+      // The airflow slots in the knurled ring.
+      for (var k = 0; k < 2; k++) {
+        final a = k * math.pi;
+        final n = f.ex * math.cos(a) + f.ey * math.sin(a);
+        final v = f.ey * math.cos(a) - f.ex * math.sin(a);
+        _onPanel(
+          b,
+          _Panel(
+            f.o + f.ez * (foot * 0.55) + n * (rr * 1.12),
+            n,
+            f.ez,
+            v,
+            0,
+            0,
+          ),
+          _rect(0.0013, rr * 0.45),
+          -0.0004,
+          0.0004,
+          _black,
+        );
+      }
+    case 'caged':
+      // A rubber cage over the glass: a band at each end, four bars
+      // between its long windows.
+      for (final (lo, hi) in [
+        (g0, g0 + glassLen * 0.16),
+        (g1 - glassLen * 0.16, g1),
+      ]) {
+        _vLathe(
+          b,
+          f,
+          [
+            (lo, rr * 1.04),
+            (lo + 0.0008, rr * 1.18),
+            (hi - 0.0008, rr * 1.18),
+            (hi, rr * 1.04),
+          ],
+          math.min(sides, 8),
+          _second,
+          capLo: false,
+          capHi: false,
+          tone: 0.3,
+        );
+      }
+      for (var k = 0; k < 4; k++) {
+        final a = k * math.pi / 2 + math.pi / 4;
+        final n = f.ex * math.cos(a) + f.ey * math.sin(a);
+        final v = f.ey * math.cos(a) - f.ex * math.sin(a);
+        b.prism(
+          _rect(glassLen * 0.34 + 0.0004, rr * 0.32),
+          rr * 1.03,
+          rr * 1.16,
+          (u, w, d) => f.o + f.ez * ((g0 + g1) / 2 + u) + v * w + n * d,
+          _second,
+          tone: 0.3,
+          capLo: false,
+        );
+      }
     case 'capsule':
       // Its own soft cap, in the second colour, over the round top.
-      _vLathe(b, f, [
-        (g0 + 0.66 * glassLen, cr * 1.02),
-        (g0 + 0.7 * glassLen, cr * 1.1),
-        (g0 + 0.86 * glassLen, cr * 1.1),
-        (g0 + 0.95 * glassLen, cr * 0.92),
-        (g1 + 0.001, cr * 0.66),
-      ], sides, _second, capLo: false, tone: 0.3);
+      _vLathe(
+        b,
+        f,
+        [
+          (g0 + 0.66 * glassLen, cr * 1.02),
+          (g0 + 0.7 * glassLen, cr * 1.1),
+          (g0 + 0.86 * glassLen, cr * 1.1),
+          (g0 + 0.95 * glassLen, cr * 0.92),
+          (g1 + 0.001, cr * 0.66),
+        ],
+        sides,
+        _second,
+        capLo: false,
+        tone: 0.3,
+      );
     case 'flask':
       // Two side necks off its neck, angled up and out, each with a lip.
       for (final s in const [-1.0, 1.0]) {
@@ -2346,11 +3864,14 @@ _VFrame _vapeCart(
       capHi: false,
     );
     final c1 = g1 + 0.012;
-    _vLathe(b, f, [
-      (g1 + 0.003, cr * 0.4),
-      (g1 + 0.004, cr * 0.5),
-      (c1, cr * 0.62),
-    ], 8, _cork, tone: 0.25);
+    _vLathe(
+      b,
+      f,
+      [(g1 + 0.003, cr * 0.4), (g1 + 0.004, cr * 0.5), (c1, cr * 0.62)],
+      8,
+      _cork,
+      tone: 0.25,
+    );
     return f.up(c1);
   }
   final c1 = g1 + (tank ? 0.007 : 0.005);
@@ -2364,6 +3885,76 @@ _VFrame _vapeCart(
     _metal,
   );
   return f.up(c1);
+}
+
+/// A rebuildable's deck in [f], under its plate at [deck]: two posts, a
+/// copper coil wound between them, the cotton wick through it with its
+/// tails hanging, and the chimney from the plate up to the top.
+void _rebuildDeck(
+  _Builder b,
+  _VFrame f,
+  double cr,
+  double g0,
+  double deck,
+  double g1,
+  int sides,
+) {
+  // The plate.
+  _vLathe(b, f, [(deck - 0.001, cr * 1.0), (deck, cr * 1.0)], sides, _metal);
+  final py = cr * 0.62, zc = g0 + (deck - g0) * 0.5;
+  for (final s in const [-1.0, 1.0]) {
+    b.rod(f.at(0, s * py, g0), f.at(0, s * py, zc + 0.0016), 0.0009, _metal);
+  }
+  // The coil: a helix along y between the posts (copper: bronze).
+  const turns = 4, steps = 10;
+  final rc = cr * 0.24;
+  Vector3 coil(double t) {
+    final a = t * turns * 2 * math.pi;
+    return f.at(
+      rc * math.cos(a),
+      -py * 0.7 + t * py * 1.4,
+      zc + rc * math.sin(a),
+    );
+  }
+
+  for (var k = 0; k < steps; k++) {
+    b.rod(
+      coil(k / steps),
+      coil((k + 1) / steps),
+      0.00045,
+      10,
+      sides: 3,
+      caps: false,
+    );
+  }
+  // The wick through it, its tails bent down at each end (bone: cotton).
+  b.rod(
+    f.at(0, -py * 0.85, zc),
+    f.at(0, py * 0.85, zc),
+    rc * 0.75,
+    11,
+    sides: 4,
+  );
+  for (final s in const [-1.0, 1.0]) {
+    b.rod(
+      f.at(0, s * py * 0.85, zc),
+      f.at(0, s * py * 1.15, g0 + 0.0015),
+      rc * 0.7,
+      11,
+      sides: 4,
+      caps: false,
+    );
+  }
+  // The chimney.
+  // (No ends: its foot on the plate, its top under the collar.)
+  b.rod(
+    f.at(0, 0, deck),
+    f.at(0, 0, g1),
+    cr * 0.3,
+    _metal,
+    sides: 6,
+    caps: false,
+  );
 }
 
 /// A cork's colour: the wood material's page slot.
@@ -2396,12 +3987,7 @@ double _radiusAt(List<(double, double)> prof, double z) {
 /// A skull bottle's face on its front ([f]'s +x): two dark eye
 /// sockets, a nose and teeth, each on a flat face of the glass ([sides]
 /// round, turned half a side).
-void _skullFace(
-  _Builder b,
-  _VFrame f,
-  List<(double, double)> prof,
-  int sides,
-) {
+void _skullFace(_Builder b, _VFrame f, List<(double, double)> prof, int sides) {
   final z0 = prof.first.$1, h = prof.last.$1 - z0;
   final half = math.pi / sides;
   _Panel on(double a, double z) {
@@ -2416,14 +4002,28 @@ void _skullFace(
   for (final s in const [-1.0, 1.0]) {
     _onPanel(b, on(s * half, ze), _ngon(6, re * 0.24), -0.0004, 0.0004, _black);
     // A gap in the teeth either side of the middle.
-    _onPanel(b, on(s * half, zt), _rect(rt * 0.09, rt * 0.16), -0.0004, 0.0004, _black);
+    _onPanel(
+      b,
+      on(s * half, zt),
+      _rect(rt * 0.09, rt * 0.16),
+      -0.0004,
+      0.0004,
+      _black,
+    );
   }
   // The nose: a small dark triangle on the edge between the eyes' faces.
   final zn = z0 + h * 0.4;
   final rn = _radiusAt(prof, zn);
   _onPanel(
     b,
-    _Panel(f.o + f.ez * zn + f.ex * (rn * math.cos(half)), f.ex, f.ez, f.ey, 0, 0),
+    _Panel(
+      f.o + f.ez * zn + f.ex * (rn * math.cos(half)),
+      f.ex,
+      f.ez,
+      f.ey,
+      0,
+      0,
+    ),
     [(rn * 0.14, 0), (-rn * 0.1, rn * 0.12), (-rn * 0.1, -rn * 0.12)],
     -0.0004,
     0.0006,
@@ -2583,38 +4183,165 @@ void _vapeTip(
         capLo: false,
       );
     case 'round':
-      _vLathe(b, f, [
-        (0, r * 0.85),
-        (0.008 * len, r * 0.95),
-        (0.015 * len, r * 0.8),
-        (0.02 * len, r * 0.45),
-        (0.022 * len, r * 0.15),
-      ], 8, _wrap, capLo: under(0.85));
+      _vLathe(
+        b,
+        f,
+        [
+          (0, r * 0.85),
+          (0.008 * len, r * 0.95),
+          (0.015 * len, r * 0.8),
+          (0.02 * len, r * 0.45),
+          (0.022 * len, r * 0.15),
+        ],
+        8,
+        _wrap,
+        capLo: under(0.85),
+      );
     case 'cone':
-      _vLathe(b, f, [
-        (0, r * 0.95),
-        (0.003, r * 0.95),
-        (0.032 * len, r * 0.32),
-      ], 8, _wrap, capLo: under(0.95));
-      _vLathe(b, f, [
-        (0.032 * len, r * 0.2),
-        (0.0325 * len, r * 0.2),
-      ], 6, _black, capLo: false);
+      _vLathe(
+        b,
+        f,
+        [(0, r * 0.95), (0.003, r * 0.95), (0.032 * len, r * 0.32)],
+        8,
+        _wrap,
+        capLo: under(0.95),
+      );
+      _vLathe(
+        b,
+        f,
+        [(0.032 * len, r * 0.2), (0.0325 * len, r * 0.2)],
+        6,
+        _black,
+        capLo: false,
+      );
+    case 'wood':
+      // A tall flat wooden paddle, its slit on top.
+      _vLathe(
+        b,
+        f,
+        [
+          (0, r * 0.95),
+          (0.004 * len, r * 1.02),
+          (0.03 * len, r * 0.84),
+          (0.037 * len, r * 0.62),
+        ],
+        8,
+        _wrap,
+        sy: 0.55,
+        capLo: under(0.95),
+        tone: 0.45,
+      );
+      b.prism(
+        _rect(r * 0.36, r * 0.07),
+        0.037 * len,
+        0.0375 * len,
+        (x, y, z) => f.at(x, y, z),
+        _black,
+        capLo: false,
+      );
+    case 'knurled':
+      // A knurled metal barrel with a rounded top round its bore.
+      final h = 0.019 * len;
+      _vLathe(
+        b,
+        f,
+        [
+          (0, r * 0.98),
+          (0.0015, r * 1.06),
+          for (var k = 1; k <= 5; k++)
+            (0.0015 + (h - 0.0015) * k / 5, r * 1.06),
+        ],
+        12,
+        _wrap,
+        capLo: under(0.98),
+        capHi: false,
+        knurl: true,
+        checker: true,
+      );
+      _vLathe(
+        b,
+        f,
+        [(h, r * 1.06), (h + 0.0025, r * 0.9), (h + 0.0035, r * 0.55)],
+        12,
+        _wrap,
+        capLo: false,
+      );
+      _vLathe(
+        b,
+        f,
+        [(h + 0.0035, r * 0.4), (h + 0.0045, r * 0.4)],
+        8,
+        _black,
+        capLo: false,
+      );
+    case 'ceramic':
+      // A dark stem and a round ceramic head on it.
+      final s0 = 0.011 * len;
+      _vLathe(
+        b,
+        f,
+        [(0, r * 0.85), (s0, r * 0.85)],
+        8,
+        _black,
+        capLo: under(0.85),
+        capHi: false,
+      );
+      _vLathe(
+        b,
+        f,
+        [
+          (s0, r * 0.88),
+          (s0 + 0.004 * len, r * 1.05),
+          (s0 + 0.013 * len, r * 1.02),
+          (s0 + 0.019 * len, r * 0.72),
+          (s0 + 0.022 * len, r * 0.25),
+        ],
+        10,
+        _wrap,
+        tone: 0.55,
+      );
+    case 'slim':
+      // A clearomiser's long narrow neck, flared at its foot.
+      _vLathe(
+        b,
+        f,
+        [
+          (0, r * 0.95),
+          (0.003, r * 0.95),
+          (0.011 * len, r * 0.52),
+          (0.032 * len, r * 0.47),
+          (0.035 * len, r * 0.36),
+        ],
+        8,
+        _wrap,
+        capLo: under(0.95),
+      );
     default:
       // A wide drip tip: a short broad cup with its bore dark.
       final h = 0.015 * len;
-      _vLathe(b, f, [
-        (0, r * 1.05),
-        (0.003, r * 1.35),
-        (h, r * 1.35),
-        (h + 0.002, r * 1.15),
-      ], 8, _wrap, capLo: under(1.05));
+      _vLathe(
+        b,
+        f,
+        [
+          (0, r * 1.05),
+          (0.003, r * 1.35),
+          (h, r * 1.35),
+          (h + 0.002, r * 1.15),
+        ],
+        8,
+        _wrap,
+        capLo: under(1.05),
+      );
       // (Its bore stands a millimetre off the cup's top: never in one
       // plane with it.)
-      _vLathe(b, f, [
-        (h + 0.002, r * 0.7),
-        (h + 0.0031, r * 0.7),
-      ], 10, _black, capLo: false);
+      _vLathe(
+        b,
+        f,
+        [(h + 0.002, r * 0.7), (h + 0.0031, r * 0.7)],
+        10,
+        _black,
+        capLo: false,
+      );
   }
 }
 
@@ -2642,9 +4369,7 @@ void _vapeScreen(_Builder b, _Panel p, double at, double w, double h) {
   }
   // The display: painted (the lower right of the painted face).
   b.face(
-    [
-      for (final (a, v) in _rect(h, w)) c.at(a, v, 0.0011),
-    ],
+    [for (final (a, v) in _rect(h, w)) c.at(a, v, 0.0011)],
     _black,
     inside: c.at(0, 0, -0.002),
     tone: 0.3,
@@ -2670,9 +4395,7 @@ void _vapeRoundScreen(_Builder b, _Panel p, double at, double r) {
     capHi: false,
   );
   b.face(
-    [
-      for (final (a, v) in _ngon(12, r)) c.at(a, v, 0.0011),
-    ],
+    [for (final (a, v) in _ngon(12, r)) c.at(a, v, 0.0011)],
     _black,
     inside: c.at(0, 0, -0.002),
     tone: 0.3,
@@ -2711,8 +4434,18 @@ void _vapeButtonRow(
 void _vapePort(_Builder b, _Panel p, String id) {
   final (outer, inner) = switch (id) {
     'micro' => (
-      [(-0.0024, -0.0011), (0.0024, -0.0011), (0.0018, 0.0011), (-0.0018, 0.0011)],
-      [(-0.0016, -0.0005), (0.0016, -0.0005), (0.0012, 0.0005), (-0.0012, 0.0005)],
+      [
+        (-0.0024, -0.0011),
+        (0.0024, -0.0011),
+        (0.0018, 0.0011),
+        (-0.0018, 0.0011),
+      ],
+      [
+        (-0.0016, -0.0005),
+        (0.0016, -0.0005),
+        (0.0012, 0.0005),
+        (-0.0012, 0.0005),
+      ],
     ),
     'barrel' => (_ngon(8, 0.0026), _ngon(8, 0.0016)),
     _ => (_roundRect(0.0032, 0.0013, 0.0012, 1), _rect(0.0024, 0.0006)),
@@ -2749,7 +4482,12 @@ void _vapeTrim(_Builder b, _VBody f, String id) {
       b,
       rf,
       // (The band stands 2 mm off the body's facets.)
-      [(-0.002, r + 0.0002), (-0.002, r + 0.002), (0.002, r + 0.002), (0.002, r + 0.0002)],
+      [
+        (-0.002, r + 0.0002),
+        (-0.002, r + 0.002),
+        (0.002, r + 0.002),
+        (0.002, r + 0.0002),
+      ],
       12,
       _gem,
       capLo: false,
@@ -2834,6 +4572,9 @@ int _vapePattern(int finish, double x, double v, WeaponColors c) {
           : g > 0
           ? _darker(m, 0.14)
           : _rgb(m);
+    case 10: // a fade from the main colour at the bottom to the second
+      final t = ((v + 0.85) / 1.7).clamp(0.0, 1.0);
+      return _mix(m, c.second, t * t * (3 - 2 * t));
     case 9: // flames licking up from the bottom over the body's colour
       final edge =
           -0.25 +
@@ -2866,8 +4607,12 @@ int _vapeGlass(
     if ((u - u.round()).abs() < 0.08 || (w - w.round()).abs() < 0.08) {
       return 0x34323A;
     }
-    final pane = [c.second, c.gem, c.wrap, c.main][
-        (u.floor() * 3 + w.floor() * 5) % 4];
+    final pane = [
+      c.second,
+      c.gem,
+      c.wrap,
+      c.main,
+    ][(u.floor() * 3 + w.floor() * 5) % 4];
     return _mix(_mix(pane, 0xFFFFFFFF, 0.3), g, 0.35);
   }
   if (crack > 0) {
@@ -2890,11 +4635,12 @@ int _vapeGlass(
           _star(x, y, -0.2, -0.6, 0.28),
     3 => _heart(x + 0.4, y - 0.35, 0.42) || _heart(x - 0.4, y + 0.35, 0.42),
     4 => y < -0.55 + 0.55 * math.pow(math.sin(x * 7 + 1).abs(), 2),
-    5 => [
-      (-0.4, 0.5, 0.3),
-      (0.35, 0.1, 0.22),
-      (-0.1, -0.5, 0.35),
-    ].any((e) => ((x - e.$1) * (x - e.$1) + (y - e.$2) * (y - e.$2) - e.$3 * e.$3).abs() < 0.06),
+    5 => [(-0.4, 0.5, 0.3), (0.35, 0.1, 0.22), (-0.1, -0.5, 0.35)].any(
+      (e) =>
+          ((x - e.$1) * (x - e.$1) + (y - e.$2) * (y - e.$2) - e.$3 * e.$3)
+              .abs() <
+          0.06,
+    ),
     6 => _bitmap(_cat, tx - 4, ty - 6, 3),
     _ => false,
   };
@@ -2962,7 +4708,8 @@ int _vapeDisplay(double x, double y, WeaponColors c, int show) {
       final inBox = tx >= 4 && tx <= 25 && ty >= 10 && ty <= 21;
       final edge = inBox && (tx == 4 || tx == 25 || ty == 10 || ty == 21);
       final nub = tx >= 26 && tx <= 27 && ty >= 13 && ty <= 18;
-      final bar = ty >= 12 && ty <= 19 && tx >= 6 && tx <= 23 && (tx - 6) % 6 < 5;
+      final bar =
+          ty >= 12 && ty <= 19 && tx >= 6 && tx <= 23 && (tx - 6) % 6 < 5;
       on = edge || nub || bar;
     case 2:
       on = _bitmap(_pet, tx - 4, ty - 6, 2);
@@ -2972,7 +4719,12 @@ int _vapeDisplay(double x, double y, WeaponColors c, int show) {
       for (final (k, ch) in const ['4', '0', 'W'].indexed) {
         if (_bitmap(_digits[ch]!, tx - (5 + k * 8), ty - 12, 2)) hit = true;
       }
-      final small = ty >= 5 && ty <= 8 && tx >= 20 && tx <= 27 && (tx == 20 || tx == 27 || ty == 5 || ty == 8 || tx < 25);
+      final small =
+          ty >= 5 &&
+          ty <= 8 &&
+          tx >= 20 &&
+          tx <= 27 &&
+          (tx == 20 || tx == 27 || ty == 5 || ty == 8 || tx < 25);
       on = hit || small;
   }
   return on ? glow : _rgb(bg);

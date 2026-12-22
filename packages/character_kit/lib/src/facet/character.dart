@@ -7,10 +7,15 @@ import 'package:engine3d/engine3d.dart';
 import 'ankle.dart';
 import 'body.dart';
 import 'clear.dart';
+import 'cloth.dart';
 import 'design.dart';
+import 'drape.dart';
 import 'emotion.dart';
 import 'face.dart';
+import 'face_sets.dart'
+    show faceBlinkEvery, faceBlinkLength, faceBlinkPhase, faceTalkRate;
 import 'hair.dart' show HairFit;
+import 'hand_shapes.dart';
 import 'accessories.dart';
 import 'layer.dart';
 import 'mesh.dart';
@@ -73,14 +78,125 @@ enum FacetLook {
 /// and its solid trim.
 const clearLayerPart = 'plastic', clearLayerTrimPart = 'plasticTrim';
 
+/// How a hat of glass is drawn (`glassHats`): glass with less of a glint.
+const glassHatLook = Clear(tint: 0.8, cover: 0.04, edge: 0.55, shine: 0.3);
+
+/// The part of a bottom's glass plates (`BottomPart.buildGlass`).
+const _clearBottom = 'clear:bottom';
+
 /// How a see-through jacket's plastic is drawn: soft vinyl, a little
 /// milkier than hard clear plastic so the garment reads over the clothes.
 const clearLayerLook = Clear(tint: 0.5, cover: 0.12, edge: 0.4, shine: 0.5);
 
 /// The tint of the see-through jacket [spec] wears (clear plastic if it
 /// names none).
-ClearTint clearLayerTint(FacetSpec spec) =>
-    clearTint(spec.clear[CharacterDesign.outerClear]) ?? clearTints.first;
+ClearTint clearLayerTint(FacetSpec spec) {
+  final t = clearTint(spec.clear[CharacterDesign.outerClear]);
+  // (Glass armour: one of the glasses, clear glass if none is chosen.)
+  if (FacetParts.clearOf(spec)?.glass ?? false) {
+    return t != null && t.kind == ClearKind.glass ? t : glassArmourTint;
+  }
+  return t ?? clearTints.first;
+}
+
+/// The glass glass armour is made of when no glass is chosen.
+final glassArmourTint = clearTint('glass.clear')!;
+
+/// How see-through layer [spec] wears is drawn: milky plastic, or glass.
+Clear clearLayerLookOf(FacetSpec spec) =>
+    (FacetParts.clearOf(spec)?.glass ?? false) ? Clear.glass : clearLayerLook;
+
+/// How much nearer than it is each part counts when drawn (its
+/// `Node.depthBias`), in metres for a head 0.265 m high ([facetBiasScale]
+/// scales it to a character's head): the stage's and the .glb's
+/// (`extras.depthBias` of each mesh node).
+const _partBias = {
+  'body': 0.0,
+  'head': 0.012,
+  'skull': 0.012,
+  'hair': 0.03,
+  'hat': 0.045,
+  // (Chains and the like lie on the clothes.)
+  'acc': 0.02,
+  // (Glasses and masks: over the face, under the hair and hats.)
+  'gear': 0.025,
+  // (What an open jacket covers of the top always loses to the jacket
+  // and its sleeves; the jacket itself sorts with the body.)
+  'under': -0.03,
+  // (A skirt sorts with the legs inside it, a little ahead of the seat
+  // it covers: that lies within a few centimetres of it.)
+  'skirt': 0.025,
+  // (A top's tail hangs over the seat and the thighs: it sorts as a
+  // skirt does, so a lifted thigh shows the cloth over it.)
+  'tail': 0.025,
+  // (Trousers lie over the shoes they come down on: where the two
+  // still meet, cloth shows and not shards of shoe.)
+  'hem': hemBias,
+  'outer': 0.0,
+  // (A see-through jacket is drawn after the top and the arms it is
+  // worn over, a little way inside it; its trim lies on it.)
+  clearLayerPart: 0.02,
+  clearLayerTrimPart: 0.026,
+  // (The shade under a hem fills only what would be background: it
+  // loses to the body, the top under a jacket and the jacket.)
+  'shade': -0.08,
+};
+
+/// The scale of the biases ([_partBias], [wristDepthBias]) for [spec]'s
+/// head.
+double facetBiasScale(FacetSpec spec) => spec.head.height / 0.265;
+
+/// How much nearer than it is [part] of [spec] (a key of
+/// [FacetModel.parts]) counts when drawn, in metres: the stage's
+/// `Node.depthBias`, and the .glb's `extras.depthBias`.
+double facetPartDepthBias(FacetSpec spec, String part) {
+  final slot = part.startsWith('clear:') ? part.substring(6) : null;
+  final b = slot == null
+      ? _partBias[part] ?? 0.0
+      // (Lenses lie in their frames, a hair over them.)
+      : slot == PartSlot.face.name
+      ? _partBias['gear']! + 0.002
+      // (Glass plates lie on the skirt.)
+      : slot == PartSlot.bottom.name
+      ? _partBias['skirt']! + 0.004
+      // (What is worn on the gear page has the gear's bias.)
+      : _partBias[facetClearOnGear(spec, slot) ? 'gear' : 'acc']!;
+  return b * facetBiasScale(spec);
+}
+
+/// The same for moving part [m]: earrings hang under the hair; a hat's
+/// parts stand over it.
+double facetMoverDepthBias(FacetSpec spec, FacetMover m) =>
+    (m.gear ? 0.025 : 0.05) * facetBiasScale(spec);
+
+/// Whether what is worn at see-through slot [slot] is on the gear page
+/// (glasses, earrings; a bottom's glass plates are the body's).
+bool facetClearOnGear(FacetSpec spec, String slot) =>
+    slot != PartSlot.bottom.name &&
+    (FacetParts.accessoryOf(
+          spec,
+          PartSlot.values.firstWhere((p) => p.name == slot),
+        )?.gear ??
+        true);
+
+/// The page what is see-through at [slot] shows through its tint, on the
+/// stage and in the .glb: 'gear' or 'body' (jewellery keeps its painted
+/// details), or null where it is plain (the lenses of glasses, a
+/// bottom's glass plates).
+String? facetClearPage(FacetSpec spec, String slot) =>
+    slot == PartSlot.face.name || slot == PartSlot.bottom.name
+    ? null
+    : facetClearOnGear(spec, slot)
+    ? 'gear'
+    : 'body';
+
+/// How what is see-through at [slot] in [tint] is drawn: its kind's look
+/// (a glass hat: [glassHatLook], or its few broad faces would each flash
+/// white).
+Clear facetClearLook(String slot, ClearTint tint) =>
+    slot == PartSlot.head.name && tint.kind == ClearKind.glass
+    ? glassHatLook
+    : tint.kind.look;
 
 /// A character as plain data: faceted, skinned pieces and texture pixels;
 /// the same every time for the same spec and look.
@@ -112,6 +228,10 @@ class FacetModel {
 
   final FacetSpec spec;
   final FacetLook look;
+
+  /// How each hand is built into 'body' (its left, its right): open, a
+  /// fist round a grip, or the claw that shows off a vape wand.
+  HandShape handL = HandShape.open, handR = HandShape.open;
 
   /// What the hair says about itself: where its caps cover the head, and
   /// the points accessories can be fixed onto ([HairFit.attach]).
@@ -185,6 +305,19 @@ class FacetModel {
       parts.values.fold(0, (n, p) => n + p.mesh.triangleCount) +
       movers.fold(0, (n, m) => n + m.$2.mesh.triangleCount);
 
+  /// The small balls that fill the bend at each wrist ([FacetWristBall]),
+  /// left first; none on an arm with no ring at the wrist. The stage
+  /// draws them and the .glb writes them (`mesh_wrist_<L|R>`); they are
+  /// not in [triangleCount] (the parts' and movers' budget), but in
+  /// [wristTriangles].
+  late final List<FacetWristBall> wristBalls = [
+    for (final side in const ['L', 'R']) ?_wristBall(this, side),
+  ];
+
+  /// The triangles of [wristBalls].
+  int get wristTriangles =>
+      wristBalls.fold(0, (n, w) => n + w.mesh.triangleCount);
+
   Map<String, Vector3> get bindJoints => facetBindJoints(spec);
 
   /// Paints the face picture for [state] ([faceSize] square, ARGB), with
@@ -226,10 +359,15 @@ class FacetModel {
     final hem = FacetBuilder(Tex.page.toDouble());
     for (final side in [1.0, -1.0]) {
       buildArm(body, spec, side);
+      final hemBefore = hem.triangleCount;
       buildLeg(body, spec, side, hem: hem);
       buildHand(body, spec, side, shape: side > 0 ? shapeL : shapeR);
       buildShoe(body, spec, side);
-      FacetParts.sockOf(spec)?.build?.call(body, spec, side);
+      // (Where the leg's lower part lies on the shoe it is drawn as 'hem',
+      // a little ahead: socks and greaves over it go with it, or it would
+      // cover them.)
+      FacetParts.sockOf(spec)?.build
+          ?.call(hem.triangleCount > hemBefore ? hem : body, spec, side);
     }
     final skirt = FacetBuilder(Tex.page.toDouble());
     FacetParts.bottomOf(spec)?.buildExtra?.call(skirt, shade, spec);
@@ -257,6 +395,13 @@ class FacetModel {
         clear: clear,
       ),
     );
+    // Glass plates of a bottom (glass tassets: `BottomPart.buildGlass`),
+    // see-through as a slot's own ('clear:bottom').
+    if (clearTint(spec.clear[PartSlot.bottom.name]) != null) {
+      final glass = FacetBuilder(Tex.page.toDouble());
+      FacetParts.bottomOf(spec)?.buildGlass?.call(glass, spec);
+      if (glass.triangleCount > 0) clear[PartSlot.bottom.name] = glass;
+    }
     // (What a cap of hair covers of the head is never seen: left out, it
     // cannot sort over hair lying close on it as the view turns.)
     bool hidden(List<Vector3> c) => fit.hides(spec, c);
@@ -264,47 +409,50 @@ class FacetModel {
     skull.dropWhere(hidden);
     final moving = FacetParts.moverSlotsOf(spec);
     return FacetModel._(
-      spec,
-      look,
-      {
-        'body': body.build(),
-        'head': head.build(),
-        if (skull.triangleCount > 0) 'skull': skull.build(),
-        'hair': hair.build(),
-        if (hat.triangleCount > 0) 'hat': hat.build(),
-        if (acc.triangleCount > 0) 'acc': acc.build(),
-        if (gear.triangleCount > 0) 'gear': gear.build(),
-        if (under.triangleCount > 0) 'under': under.build(),
-        if (tail.triangleCount > 0) 'tail': tail.build(),
-        if (skirt.triangleCount > 0) 'skirt': skirt.build(),
-        if (hem.triangleCount > 0) 'hem': hem.build(),
-        if (outer.triangleCount > 0) 'outer': outer.build(),
-        if (shade.triangleCount > 0) 'shade': shade.build(),
-        if (plastic.triangleCount > 0) clearLayerPart: plastic.build(),
-        if (plasticTrim.triangleCount > 0)
-          clearLayerTrimPart: plasticTrim.build(),
-        for (final e in clear.entries)
-          if (e.value.triangleCount > 0) 'clear:${e.key}': e.value.build(),
-      },
-      paintBody(spec, look.textureScale),
-      {
-        for (final f in FacetFace.values)
-          f: paintFace(spec, f, look.textureScale),
-      },
-      [
-        for (final (m, _) in moving)
-          () {
-            final b = FacetBuilder(
-              (m.gear ? Tex.gearPage : Tex.page).toDouble(),
-            );
-            m.build(b);
-            return (m, b.build());
-          }(),
-      ],
-      paintGear(spec, look.textureScale),
-      [for (final (_, slot) in moving) slot],
-      tail.triangleCount > 0 ? hinge : null,
-    )..hairFit = fit;
+        spec,
+        look,
+        {
+          'body': body.build(),
+          'head': head.build(),
+          if (skull.triangleCount > 0) 'skull': skull.build(),
+          'hair': hair.build(),
+          if (hat.triangleCount > 0) 'hat': hat.build(),
+          if (acc.triangleCount > 0) 'acc': acc.build(),
+          if (gear.triangleCount > 0) 'gear': gear.build(),
+          if (under.triangleCount > 0) 'under': under.build(),
+          if (tail.triangleCount > 0) 'tail': tail.build(),
+          if (skirt.triangleCount > 0) 'skirt': skirt.build(),
+          if (hem.triangleCount > 0) 'hem': hem.build(),
+          if (outer.triangleCount > 0) 'outer': outer.build(),
+          if (shade.triangleCount > 0) 'shade': shade.build(),
+          if (plastic.triangleCount > 0) clearLayerPart: plastic.build(),
+          if (plasticTrim.triangleCount > 0)
+            clearLayerTrimPart: plasticTrim.build(),
+          for (final e in clear.entries)
+            if (e.value.triangleCount > 0) 'clear:${e.key}': e.value.build(),
+        },
+        paintBody(spec, look.textureScale),
+        {
+          for (final f in FacetFace.values)
+            f: paintFace(spec, f, look.textureScale),
+        },
+        [
+          for (final (m, _) in moving)
+            () {
+              final b = FacetBuilder(
+                (m.gear ? Tex.gearPage : Tex.page).toDouble(),
+              );
+              m.build(b);
+              return (m, b.build());
+            }(),
+        ],
+        paintGear(spec, look.textureScale),
+        [for (final (_, slot) in moving) slot],
+        tail.triangleCount > 0 ? hinge : null,
+      )
+      ..hairFit = fit
+      ..handL = shapeL
+      ..handR = shapeR;
   }
 
   /// This model without what it wears in [slots] (an export that writes
@@ -360,69 +508,27 @@ class FacetModel {
       keptSlots.add(slot);
     }
     return FacetModel._(
-      spec,
-      look,
-      {
-        for (final e in parts.entries)
-          if (!rebuilt.containsKey(e.key) && !e.key.startsWith('clear:'))
-            e.key: e.value
-          else if (rebuilt[e.key] case final b? when b.triangleCount > 0)
-            e.key: b.build(),
-        'hairFree': ?free?.build(),
-      },
-      bodyPage,
-      faces,
-      kept,
-      gearPage,
-      keptSlots,
-      tailHinge,
-    )..hairFit = hairFit;
-  }
-}
-
-/// The skin of a top's tail whose front is a flap hinged at the hips
-/// ([TailHinge]): its joints are the skeleton's and one more, the hinge
-/// ([FJ.tailHinge], [node], not in the scene), whose place it makes
-/// from the hips and the thighs as they are posed, so a lifted thigh
-/// swings the flap up out of its way.
-class _TailSkin extends Skin {
-  _TailSkin({
-    required super.joints,
-    required super.inverseBind,
-    required super.jointIndices,
-    required super.weights,
-    required super.mesh,
-    required this.hinge,
-    required this.node,
-    required this.hips,
-    required this.hipsBind,
-    required this.thighs,
-  });
-
-  final TailHinge hinge;
-  final Node node, hips;
-  final Vector3 hipsBind;
-
-  /// Each thigh: its joint, where its knee is from it in the bind pose,
-  /// and its length.
-  final List<(Node, Vector3, double)> thighs;
-
-  @override
-  void update(Mesh mesh, Matrix4 meshWorld, Map<Node, Matrix4> worlds) {
-    final hw = worlds[hips] ?? Matrix4.identity();
-    final toHips = Matrix4.inverted(hw);
-    final posed = <(Vector3, Vector3, double)>[];
-    for (final (leg, bone, len) in thighs) {
-      // (The thigh in the hips' frame, laid over the bind pose.)
-      final m = toHips * (worlds[leg] ?? Matrix4.identity());
-      final j = m.getTranslation() + hipsBind;
-      final d = m.getRotation() * bone
-        ..normalize();
-      posed.add((j, d, len));
-    }
-    final (lift, ride) = tailSwing(hinge, posed);
-    worlds[node] = hw * tailHingeMatrix(hinge, hipsBind, lift, ride);
-    super.update(mesh, meshWorld, worlds);
+        spec,
+        look,
+        {
+          for (final e in parts.entries)
+            if (!rebuilt.containsKey(e.key) &&
+                (!e.key.startsWith('clear:') || e.key == _clearBottom))
+              e.key: e.value
+            else if (rebuilt[e.key] case final b? when b.triangleCount > 0)
+              e.key: b.build(),
+          'hairFree': ?free?.build(),
+        },
+        bodyPage,
+        faces,
+        kept,
+        gearPage,
+        keptSlots,
+        tailHinge,
+      )
+      ..hairFit = hairFit
+      ..handL = handL
+      ..handR = handR;
   }
 }
 
@@ -448,6 +554,39 @@ class FacetCharacter {
   final Map<FacetFace, ui.Image> _faces;
   final Surface _headSurface;
   final List<_Moving> _movers;
+
+  /// Each side's hand nodes by shape ('L', 'R'); empty if the model's
+  /// hands could not be taken out of its body (then they stay in it).
+  /// Only the shown one is in [root]: the others wait off the scene, so
+  /// whatever walks the figure (drawing, measuring the hands for a move)
+  /// meets one hand a side, as before they were split.
+  final _hands = <String, Map<HandShape, Node>>{};
+  final _handShown = <String, HandShape>{};
+
+  /// The hand shape shown on [side] ('L' or 'R').
+  HandShape handShape(String side) =>
+      _handShown[side] ?? (side == 'L' ? model.handL : model.handR);
+
+  /// Shows [shape] on [side] ('L' or 'R') in place of the hand there
+  /// (one of [facetHandShapes]; the others are already built: nothing is
+  /// rebuilt, so it is cheap to call per move). Returns whether it could.
+  bool setHandShape(String side, HandShape shape) {
+    final nodes = _hands[side];
+    final from = _handShown[side];
+    if (nodes == null || from == null || !nodes.containsKey(shape)) {
+      return false;
+    }
+    if (from == shape) return true;
+    final old = nodes[from]!, now = nodes[shape]!;
+    final at = root.children.indexOf(old);
+    if (at < 0) return false;
+    root.children[at] = now;
+    _handShown[side] = shape;
+    // (Posed as the figure stands now, before it is next drawn.)
+    updateSkins(now);
+    return true;
+  }
+
   FacetFace _face = FacetFace.neutral;
   FaceState _state = FaceState.neutral;
 
@@ -604,9 +743,12 @@ class FacetCharacter {
     bool talking = false,
     FacetFace base = FacetFace.neutral,
   }) {
-    final blink = (time + model.spec.name.length * 0.37) % 3.7;
-    if (blink < 0.12) return FacetFace.blink;
-    if (talking) return (time * 6.5).floor().isEven ? FacetFace.talk : base;
+    // (The timing the export writes as faces.timing: face_sets.dart.)
+    final blink = (time + faceBlinkPhase(model.spec.name)) % faceBlinkEvery;
+    if (blink < faceBlinkLength) return FacetFace.blink;
+    if (talking) {
+      return (time * faceTalkRate).floor().isEven ? FacetFace.talk : base;
+    }
     return base;
   }
 
@@ -674,6 +816,38 @@ const _parents = {
   'footR': 'lowerLegR',
 };
 
+/// The skin [instantiateFacet] gives [model]'s part [part] (its own copy
+/// of the part's mesh, [mesh]) on the character's [cloth] (its joints and
+/// its extra ones, `cloth.dart`: the legs bend round their joints on
+/// helper joints, a top's hinged tail swings on its own, hanging cloth
+/// follows its cloth bones). Plain linear skinning, as a game skins the
+/// exported file; the export's moves are baked on the same skins
+/// (glb_moves.dart's `facetRig`), so they fit the figure exactly as on the
+/// stage.
+FacetSkin facetPartSkin(
+  FacetModel model,
+  String part,
+  Mesh mesh,
+  ClothState cloth, [
+  FacetMesh? from,
+]) {
+  final (joints, weights) = cloth.rig.weightsFor(
+    part,
+    from ?? model.parts[part]!,
+  );
+  return FacetSkin(
+    cloth: cloth,
+    jointIndices: joints,
+    weights: weights,
+    mesh: mesh,
+    part: part,
+  );
+}
+
+/// A character's [ClothState] on its [joints] (by name).
+ClothState facetClothState(FacetModel model, Map<String, Node> joints) =>
+    ClothState(ClothRig.of(model), [for (final n in facetJoints) joints[n]!]);
+
 /// Builds [model]'s textures and nodes. By default the characters carry
 /// their own light, like many PS1 games: the paint and the light baked
 /// into the facets, the same in every scene (the look the base set was
@@ -708,9 +882,6 @@ Future<FacetCharacter> instantiateFacet(
     (up == null ? root : joints[up]!).add(n);
     joints[name] = n;
   }
-  final ordered = [for (final n in facetJoints) joints[n]!];
-  final inverse = [for (final n in facetJoints) Matrix4.translation(-at[n]!)];
-  final k = model.spec.head.height / 0.265;
   // (The painted face is pixel art: crisp in every look.)
   final headSurface = Surface(
     texture: faces[FacetFace.neutral],
@@ -739,7 +910,7 @@ Future<FacetCharacter> instantiateFacet(
       color: clearLayerTint(model.spec).color,
       lit: lit,
       doubleSided: true,
-      clear: clearLayerLook,
+      clear: clearLayerLookOf(model.spec),
       name: clearLayerPart,
     ),
     clearLayerTrimPart: Surface(
@@ -756,75 +927,44 @@ Future<FacetCharacter> instantiateFacet(
       name: 'shade',
     ),
   };
-  const bias = {
-    'body': 0.0,
-    'head': 0.012,
-    'skull': 0.012,
-    'hair': 0.03,
-    'hat': 0.045,
-    // (Chains and the like lie on the clothes.)
-    'acc': 0.02,
-    // (Glasses and masks: over the face, under the hair and hats.)
-    'gear': 0.025,
-    // (What an open jacket covers of the top always loses to the jacket
-    // and its sleeves; the jacket itself sorts with the body.)
-    'under': -0.03,
-    // (A skirt sorts with the legs inside it, a little ahead of the seat
-    // it covers: that lies within a few centimetres of it.)
-    'skirt': 0.025,
-    // (A top's tail hangs over the seat and the thighs: it sorts as a
-    // skirt does, so a lifted thigh shows the cloth over it.)
-    'tail': 0.025,
-    // (Trousers lie over the shoes they come down on: where the two
-    // still meet, cloth shows and not shards of shoe.)
-    'hem': hemBias,
-    'outer': 0.0,
-    // (A see-through jacket is drawn after the top and the arms it is
-    // worn over, a little way inside it; its trim lies on it.)
-    clearLayerPart: 0.02,
-    clearLayerTrimPart: 0.026,
-    // (The shade under a hem fills only what would be background: it
-    // loses to the body, the top under a jacket and the jacket.)
-    'shade': -0.08,
-  };
-  // What is worn at [slot] is on the gear page (its bias is the gear's).
-  bool onGear(String slot) =>
-      FacetParts.accessoryOf(
-        model.spec,
-        PartSlot.values.firstWhere((p) => p.name == slot),
-      )?.gear ??
-      true;
-  // See-through slots: one surface each, in their tint (untextured).
+  // See-through slots: one surface each, in their tint, over their page
+  // or plain (facetClearPage); the .glb writes the same.
   final clearSurfaces = <String, Surface>{};
   Surface? clearSurface(String? slot) {
     final t = clearTint(model.spec.clear[slot]);
     if (slot == null || t == null) return null;
     return clearSurfaces[slot] ??= Surface(
-      // (Jewellery keeps its painted details, seen through the tint; the
-      // lenses of glasses are plain.)
-      texture: slot == PartSlot.face.name
-          ? null
-          : onGear(slot)
-          ? gear
-          : page,
+      texture: switch (facetClearPage(model.spec, slot)) {
+        'gear' => gear,
+        'body' => page,
+        _ => null,
+      },
       color: t.color,
       lit: lit,
       // (Its far side shows through its near one.)
       doubleSided: true,
-      clear: t.kind.look,
+      clear: facetClearLook(slot, t),
       name: 'clear $slot',
     );
   }
 
-  // A tail's hinge: a joint of the tail's skin alone, not of the scene.
-  final hinge = model.tailHinge;
-  final hingeNode = Node(name: 'tailHinge');
-  for (final entry in model.parts.entries) {
+  // The cloth bones and leg bends (cloth.dart), solved once a frame.
+  final cloth = facetClothState(model, joints);
+  // The hands: each shape a node of its own, the model's shown
+  // ([FacetCharacter.setHandShape]; hand_shapes.dart).
+  final body = model.parts['body'];
+  final split = body == null ? null : splitFacetHands(model, body);
+  final handNodes = <String, Map<HandShape, Node>>{};
+  for (final (entry, hand) in [
+    for (final e in model.parts.entries)
+      (split != null && e.key == 'body' ? MapEntry(e.key, split.$2) : e, null),
+    for (final h in split?.$1 ?? const <FacetHandMesh>[])
+      (MapEntry('body', h.mesh), h),
+  ]) {
     final fm = entry.value;
     final clearSlot = entry.key.startsWith('clear:')
         ? entry.key.substring(6)
         : null;
-    final hinged = hinge != null && entry.key == 'tail';
     // Each node owns its mesh (skinning rewrites the positions).
     final mesh = Mesh(
       positions: Float32List.fromList(fm.mesh.positions),
@@ -835,49 +975,17 @@ Future<FacetCharacter> instantiateFacet(
       colors: lit ? null : fm.mesh.colors,
       sortOffsets: fm.mesh.sortOffsets,
     );
-    root.add(
-      Node(
-          name: 'skin:${entry.key}',
-          mesh: mesh,
-          sortGroup: facetSortGroup,
-          material: clearSurface(clearSlot) ?? surfaces[entry.key],
-          // (Lenses lie in their frames, a hair over them.)
-          depthBias:
-              (clearSlot == null
-                  ? bias[entry.key]!
-                  : clearSlot == PartSlot.face.name
-                  ? bias['gear']! + 0.002
-                  : bias[onGear(clearSlot) ? 'gear' : 'acc']!) *
-              k,
-        )
-        ..skin = hinged
-            ? _TailSkin(
-                joints: [...ordered, hingeNode],
-                inverseBind: [...inverse, Matrix4.translation(-at['hips']!)],
-                jointIndices: fm.joints,
-                weights: fm.weights,
-                mesh: mesh,
-                hinge: hinge,
-                node: hingeNode,
-                hips: joints['hips']!,
-                hipsBind: at['hips']!,
-                thighs: [
-                  for (final n in const ['L', 'R'])
-                    (
-                      joints['upperLeg$n']!,
-                      at['lowerLeg$n']! - at['upperLeg$n']!,
-                      (at['lowerLeg$n']! - at['upperLeg$n']!).length,
-                    ),
-                ],
-              )
-            : Skin(
-                joints: ordered,
-                inverseBind: inverse,
-                jointIndices: fm.joints,
-                weights: fm.weights,
-                mesh: mesh,
-              ),
-    );
+    final node = Node(
+      name: hand == null
+          ? 'skin:${entry.key}'
+          : 'skin:hand${hand.side}_${hand.shape.name}',
+      mesh: mesh,
+      sortGroup: facetSortGroup,
+      material: clearSurface(clearSlot) ?? surfaces[entry.key],
+      depthBias: facetPartDepthBias(model.spec, entry.key),
+    )..skin = facetPartSkin(model, entry.key, mesh, cloth, fm);
+    if (hand == null || hand.shown) root.add(node);
+    if (hand != null) (handNodes[hand.side] ??= {})[hand.shape] = node;
   }
   // Moving parts: rigid pieces on their joints, turning about a pivot.
   final moving = <_Moving>[];
@@ -904,39 +1012,47 @@ Future<FacetCharacter> instantiateFacet(
             mi < model.moverSlots.length ? model.moverSlots[mi] : null,
           ) ??
           surfaces[m.gear ? 'gear' : 'acc'],
-      // (Earrings hang under the hair; a hat's parts stand over it.)
-      depthBias: (m.gear ? 0.025 : 0.05) * k,
+      depthBias: facetMoverDepthBias(model.spec, m),
       position: m.pivot - at[facetJoints[m.joint]]!,
     );
     parent.add(node);
     moving.add(_Moving(m, node, parent));
   }
-  for (final side in const ['L', 'R']) {
-    final ball = _wristBall(model, side, at, lit: lit);
-    if (ball == null) continue;
-    final (mesh, part) = ball;
+  for (final w in model.wristBalls) {
+    final side = w.side;
     joints['lowerArm$side']!.add(
       Node(
         name: 'wrist$side',
         sortGroup: facetSortGroup,
-        mesh: mesh,
-        material: surfaces[part] ?? surfaces['body'],
+        mesh: Mesh(
+          positions: Float32List.fromList(w.mesh.positions),
+          normals: Float32List.fromList(w.mesh.normals),
+          uvs: w.mesh.uvs,
+          indices: w.mesh.indices,
+          colors: lit ? null : w.mesh.colors,
+        ),
+        material: surfaces[w.part] ?? surfaces['body'],
         // (Under the cuff and the sleeve: they sit over it.)
-        depthBias: -0.01 * k,
+        depthBias: wristDepthBias * facetBiasScale(model.spec),
         position: at['hand$side']! - at['lowerArm$side']!,
       ),
     );
   }
   return FacetCharacter._(
-    model,
-    root,
-    joints,
-    page,
-    faces,
-    headSurface,
-    moving,
-    gear,
-  );
+      model,
+      root,
+      joints,
+      page,
+      faces,
+      headSurface,
+      moving,
+      gear,
+    )
+    .._hands.addAll(handNodes)
+    .._handShown.addAll({
+      for (final side in handNodes.keys)
+        side: side == 'L' ? model.handL : model.handR,
+    });
 }
 
 /// Builds [spec] in one step.
@@ -945,6 +1061,18 @@ Future<FacetCharacter> buildFacet(
   FacetLook look = FacetLook.ps1,
   bool lit = false,
 }) => instantiateFacet(FacetModel.build(spec, look), lit: lit);
+
+/// How damped a spring or hang mover's swing is (of critical damping):
+/// the stage's and the .glb's (EXPORTS.md, Moving parts).
+const moverDampingRatio = 0.16;
+
+/// A spring or hang mover's idle sway: how often a second, and how far
+/// (of its length) its heavy end sways sideways when all is still.
+const moverIdleSwayRate = 0.7, moverIdleSway = 0.07;
+
+/// How much of a hang mover's rest direction keeps to the body's upright
+/// (the rest to the joint's).
+const hangBodyShare = 0.8;
 
 /// A moving part in a scene, and where its spring is.
 class _Moving {
@@ -974,12 +1102,14 @@ class _Moving {
         // Where its heavy end would be at rest, with a slow idle sway.
         final side = turn.transformed(_across(m.axis));
         final sway =
-            math.sin(2 * math.pi * (0.7 * time + m.phase)) * m.length * 0.07;
+            math.sin(2 * math.pi * (moverIdleSwayRate * time + m.phase)) *
+            m.length *
+            moverIdleSway;
         // (What hangs keeps mostly to the body's upright, not the
         // joint's.)
         final along = m.kind == MoverKind.hang
-            ? (base.getRotation().transformed(m.axis) * 0.8 +
-                      turn.transformed(m.axis) * 0.2)
+            ? (base.getRotation().transformed(m.axis) * hangBodyShare +
+                      turn.transformed(m.axis) * (1 - hangBodyShare))
                   .normalized()
             : turn.transformed(m.axis);
         final home = pivot + along * m.length + side * sway;
@@ -993,7 +1123,8 @@ class _Moving {
           final w = 2 * math.pi * m.rate, steps = (dt / 0.008).ceil();
           final h = dt / steps;
           for (var i = 0; i < steps; i++) {
-            final a = (home - _tip) * (w * w) - _vel * (2 * 0.16 * w);
+            final a =
+                (home - _tip) * (w * w) - _vel * (2 * moverDampingRatio * w);
             _vel += a * h;
             _tip += _vel * h;
           }
@@ -1015,19 +1146,36 @@ class _Moving {
   }
 }
 
+/// How far a wrist ball sorts behind where it stands, in head heights
+/// (times `head.height / 0.265`, as every part's `depthBias`): under the
+/// cuff and the sleeve, which sit over it.
+const wristDepthBias = -0.01;
+
 /// A small round ball at the wrist, PS1 style: it fills the bend between
 /// the fore arm and the hand, so no move shows a hard kink there. It wears
 /// what the end of the fore arm wears (skin, or the sleeve that reaches
 /// the wrist): its colour is that of the arm's last ring, and it is a
 /// little thinner than that ring, so a cuff or a sleeve sits over it.
-/// Null when the arm has no ring at the wrist. Not part of the model
-/// (exports and the approved pictures are as they were).
-(Mesh, String)? _wristBall(
-  FacetModel model,
-  String side,
-  Map<String, Vector3> at, {
-  required bool lit,
-}) {
+/// It turns with the fore arm (the hand bends about its middle).
+class FacetWristBall {
+  const FacetWristBall(this.side, this.mesh, this.part);
+
+  /// 'L' or 'R'.
+  final String side;
+
+  /// Its facets about its middle, the hand joint's bind place (the
+  /// baked light in its colours; one texel of [part]'s on the body page
+  /// for every corner).
+  final Mesh mesh;
+
+  /// The part whose look it wears: 'body' (skin), 'outer' or 'under'.
+  final String part;
+}
+
+/// [FacetModel.wristBalls]' ball at [side]; null when the arm has no
+/// ring at the wrist.
+FacetWristBall? _wristBall(FacetModel model, String side) {
+  final at = model.bindJoints;
   final arm = facetJoints.indexOf('lowerArm$side');
   final wrist = at['hand$side']!;
   // The fore arm's ring nearest the wrist, part by part: the outermost
@@ -1105,13 +1253,14 @@ class _Moving {
     }
   }
   final built = b.build();
-  return (
+  return FacetWristBall(
+    side,
     Mesh(
       positions: built.positions,
       normals: built.normals,
       uvs: built.uvs,
       indices: built.indices,
-      colors: lit ? null : Uint32List.fromList(colours),
+      colors: Uint32List.fromList(colours),
     ),
     part,
   );

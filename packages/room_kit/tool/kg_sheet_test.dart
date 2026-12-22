@@ -127,8 +127,12 @@ void main() {
     if (!want('progress')) return;
     await sheet([
       for (final t in kgTypes())
-        if (const {'ktFridge', 'ktRange', 'grArcade', 'grLockers'}
-            .contains(t.id))
+        if (const {
+          'ktFridge',
+          'ktRange',
+          'grArcade',
+          'grLockers',
+        }.contains(t.id))
           t,
     ], 'kg_progress');
   }, timeout: const Timeout(Duration(minutes: 10)));

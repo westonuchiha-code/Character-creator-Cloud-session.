@@ -1,5 +1,5 @@
 /// Monsters for the Monster Creator, each kind on its own skeleton (the
-/// spider, the bat, the rat, the slime): a registry of slots, sliders, colours and colourways
+/// spider, the bat, the rat, the slime, the scorpion / crab): a registry of slots, sliders, colours and colourways
 /// per kind ([MonsterKit]), [buildMonsterModel] to turn a
 /// [MonsterDesign] into plain data off the UI thread, [instantiateMonster]
 /// to put it in a scene with its moves, and [exportMonsterGlb].
@@ -18,11 +18,19 @@ export 'src/rat/parts.dart';
 export 'src/rat/rig.dart';
 export 'src/rat/spec.dart';
 export 'src/registry.dart';
+export 'src/scorpion_crab/build.dart' show buildScorpionCrabModel;
+export 'src/scorpion_crab/moves.dart'
+    show ScMove, scorpionCrabMoves, scorpionCrabMove, scorpionCrabRoot;
+export 'src/scorpion_crab/paint.dart' show ScTex, scorpionCrabPageTexels;
+export 'src/scorpion_crab/parts.dart';
+export 'src/scorpion_crab/rig.dart';
+export 'src/scorpion_crab/spec.dart';
 export 'src/slime/moves.dart' show SlimeMove, slimeMoves, slimeMove, slimeRoot;
 export 'src/slime/parts.dart';
 export 'src/slime/rig.dart';
 export 'src/slime/spec.dart';
-export 'src/spider/moves.dart' show SpiderMove, spiderMoves, spiderMove;
+export 'src/spider/moves.dart'
+    show SpiderMove, spiderMoves, spiderMove, spiderRoot;
 export 'src/spider/parts.dart';
 export 'src/spider/rig.dart';
 export 'src/spider/spec.dart';

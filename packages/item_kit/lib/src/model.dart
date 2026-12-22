@@ -44,6 +44,7 @@ class ItemPiece {
     this.motion = Motion.none,
     this.seed = 0,
     this.carrier = false,
+    this.rotation,
   }) : position = position ?? Vector3.zero();
   final String name;
   final Mesh mesh;
@@ -58,6 +59,11 @@ class ItemPiece {
 
   /// Part of the carton or opener, not the item.
   final bool carrier;
+
+  /// How it is turned about [position] (null: not turned): a chest's lid
+  /// is built shut round its hinge and turned open here, so a game turns
+  /// the same node.
+  final Quaternion? rotation;
 }
 
 /// Where floaties may be: for heights of the liquid (built upright), the
@@ -234,6 +240,9 @@ Clear? liquidClear(String clarity, {bool glow = false}) {
   };
 }
 
+/// How fast smoke turns about its own up axis (radians a second).
+const smokeSpin = 0.7;
+
 const smokeClear = Clear(tint: 0.2, cover: 0.8, edge: 0.7, shine: 0.0);
 
 /// Where floatie [p] is at [time] ([shake]: seconds since a shake, or
@@ -311,7 +320,7 @@ class Item {
       n.position = pl.apply(at);
     }
     for (final n in _smoke) {
-      n.rotation = pl.rotation * Quaternion.axisAngle(Vector3(0, 1, 0), time * 0.7);
+      n.rotation = pl.rotation * Quaternion.axisAngle(Vector3(0, 1, 0), time * smokeSpin);
     }
   }
 
@@ -359,7 +368,9 @@ Future<Item> instantiateItem(ItemModel model, {bool lit = false}) async {
         position: p.motion == Motion.none || p.motion == Motion.smoke
             ? p.position.clone()
             : model.placing.apply(p.position),
-        rotation: p.motion == Motion.smoke ? model.placing.rotation : null,
+        rotation: p.motion == Motion.smoke
+            ? model.placing.rotation
+            : p.rotation?.clone(),
         sortGroup: facetSortGroup,
         sortSlack: itemSortSlack,
       ),

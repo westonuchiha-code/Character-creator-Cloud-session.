@@ -64,6 +64,29 @@ Map<String, Object?>? glbJson(Uint8List b) {
   }
 }
 
+/// What a .glb file on disk was exported as (its `extras.kind`:
+/// 'character', 'car', 'room'...), reading only its JSON chunk; null if
+/// it isn't a creator export.
+String? glbKindAt(String path) {
+  RandomAccessFile? f;
+  try {
+    f = File(path).openSync();
+    final head = f.readSync(20);
+    if (head.length < 20 ||
+        String.fromCharCodes(head.sublist(0, 4)) != 'glTF') {
+      return null;
+    }
+    final len = ByteData.sublistView(head).getUint32(12, Endian.little);
+    final j = jsonDecode(utf8.decode(f.readSync(len)));
+    final e = j is Map ? j['extras'] : null;
+    return e is Map && e['kind'] is String ? e['kind'] as String : null;
+  } on Object {
+    return null;
+  } finally {
+    f?.closeSync();
+  }
+}
+
 /// A Character Creator export's height in metres (its extras), or null.
 double? glbHeight(Uint8List b) {
   final e = glbJson(b)?['extras'];

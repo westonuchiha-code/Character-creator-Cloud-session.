@@ -140,6 +140,19 @@ class ShoeForm {
     return best;
   }
 
+  /// The shoe's box: its lowest, furthest back and innermost corner and
+  /// its highest, furthest forward and outermost (rest pose, the left
+  /// shoe; +Z its toe).
+  (Vector3, Vector3) get box {
+    final lo = Vector3.all(double.infinity);
+    final hi = Vector3.all(-double.infinity);
+    for (final q in _samples) {
+      Vector3.min(lo, q, lo);
+      Vector3.max(hi, q, hi);
+    }
+    return (lo, hi);
+  }
+
   /// The distance from [v] to the shoe's surface.
   double distance(Vector3 v) {
     var best = double.infinity;

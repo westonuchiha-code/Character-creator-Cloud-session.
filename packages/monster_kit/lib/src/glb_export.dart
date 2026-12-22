@@ -13,16 +13,21 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart' show ExportBox, argbToPng;
-import 'package:engine3d/engine3d.dart' show Vector3;
+import 'package:engine3d/engine3d.dart' show Vector3, renderLookJson;
 
+import 'design.dart';
 import 'model.dart';
+import 'registry.dart';
 
-const _float = 5126, _ubyte = 5121, _ushort = 5123, _uint = 5125;
+const _float = 5126, _ushort = 5123, _uint = 5125;
 const _arrayBuffer = 34962, _elementBuffer = 34963;
 
-final _linear = Uint8List.fromList([
+/// The sRGB shade written decoded (glTF vertex colours are linear), 16
+/// bits a channel (`UNSIGNED_SHORT`, normalized): 8 bits of linear lose
+/// dark colours in steps.
+final _linear = Uint16List.fromList([
   for (var v = 0; v < 256; v++)
-    (255 *
+    (65535 *
             (v / 255 <= 0.04045
                 ? v / 255 / 12.92
                 : math.pow((v / 255 + 0.055) / 1.055, 2.4)))
@@ -33,7 +38,20 @@ double _r(double v) => (v * 10000).round() / 10000;
 List<double> _v3(Vector3 v) => [_r(v.x), _r(v.y), _r(v.z)];
 
 /// [m] as a .glb (pure: run it with `runInBackground`).
-Uint8List exportMonsterGlb(MonsterModel m) {
+///
+/// [colourVariants] (name, the same monster in other colours: the same
+/// shape, corner for corner) go in as other colour sets of it
+/// (KHR_materials_variants; EXPORTS.md, Colour variants): each its own
+/// picture and materials on it, the first variant the file's own.
+Uint8List exportMonsterGlb(
+  MonsterModel m, {
+  List<(String, MonsterModel)> colourVariants = const [],
+}) {
+  for (final (name, v) in colourVariants) {
+    if (!monsterSameShape(m, v)) {
+      throw ArgumentError('colour variant $name: not the same shape');
+    }
+  }
   final data = BytesBuilder(copy: false);
   final views = <Map<String, Object?>>[];
   final accessors = <Map<String, Object?>>[];
@@ -165,12 +183,12 @@ Uint8List exportMonsterGlb(MonsterModel m) {
       hi[a] = math.max(hi[a], pos32[i + a]);
     }
   }
-  final colours = Uint8List(n * 4);
+  final colours = Uint16List(n * 4);
   for (var i = 0; i < n; i++) {
     colours[i * 4] = _linear[(cols[i] >> 16) & 0xFF];
     colours[i * 4 + 1] = _linear[(cols[i] >> 8) & 0xFF];
     colours[i * 4 + 2] = _linear[cols[i] & 0xFF];
-    colours[i * 4 + 3] = 0xFF;
+    colours[i * 4 + 3] = 0xFFFF;
   }
   final jointData = Uint16List.fromList(joints);
   final weights = Float32List.fromList(weighed);
@@ -196,8 +214,8 @@ Uint8List exportMonsterGlb(MonsterModel m) {
       'VEC2',
     ),
     'COLOR_0': accessor(
-      view(colours, target: _arrayBuffer),
-      _ubyte,
+      view(colours.buffer.asUint8List(), target: _arrayBuffer),
+      _ushort,
       n,
       'VEC4',
       normalized: true,
@@ -360,6 +378,7 @@ Uint8List exportMonsterGlb(MonsterModel m) {
         'monster': [m.pageSize, m.pageSize],
       },
       'textureFilter': nearest ? 'nearest' : 'linear',
+      'render': renderLookJson(nearest: nearest),
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
       'joints': [for (final j in m.joints) j.name],
       'jointParents': {for (final j in m.joints) j.name: j.parent},
@@ -372,7 +391,10 @@ Uint8List exportMonsterGlb(MonsterModel m) {
       'game': m.facts,
       'design': m.design.toJson(),
     },
-    'extensionsUsed': ['KHR_materials_unlit'],
+    'extensionsUsed': [
+      'KHR_materials_unlit',
+      if (colourVariants.isNotEmpty) 'KHR_materials_variants',
+    ],
     'scene': 0,
     'scenes': [
       {
@@ -429,6 +451,65 @@ Uint8List exportMonsterGlb(MonsterModel m) {
       {'byteLength': length},
     ],
   };
+  if (colourVariants.isNotEmpty) {
+    final materials = json['materials']! as List;
+    final textures = json['textures']! as List;
+    final images = json['images']! as List;
+    final own = materials.length;
+    final list = <Map<String, Object?>>[
+      {'name': m.design.name, 'texture': 0, 'colors': m.design.colors},
+    ];
+    for (final (k, (name, v)) in colourVariants.indexed) {
+      images.add({
+        'name': 'v${k + 1}_monster',
+        'mimeType': 'image/png',
+        'bufferView': view(argbToPng(v.page, v.pageSize, v.pageSize)),
+      });
+      textures.add({
+        'sampler': 0,
+        'source': images.length - 1,
+        'name': 'v${k + 1}_monster',
+      });
+      for (final mat in materials.sublist(0, own)) {
+        final copy = Map<String, Object>.from(
+          jsonDecode(jsonEncode(mat)) as Map,
+        );
+        copy['name'] = 'v${k + 1}_${copy['name']}';
+        ((copy['pbrMetallicRoughness']! as Map)['baseColorTexture']!
+                as Map)['index'] =
+            textures.length - 1;
+        materials.add(copy);
+      }
+      list.add({
+        'name': name,
+        'texture': textures.length - 1,
+        'colors': v.design.colors,
+      });
+    }
+    for (final p in primitives) {
+      final mat = p['material']! as int;
+      p['extensions'] = {
+        'KHR_materials_variants': {
+          'mappings': [
+            for (var k = 0; k <= colourVariants.length; k++)
+              {
+                'material': mat + k * own,
+                'variants': [k],
+              },
+          ],
+        },
+      };
+    }
+    json['extensions'] = {
+      'KHR_materials_variants': {
+        'variants': [
+          for (final v in list) {'name': v['name']},
+        ],
+      },
+    };
+    (json['extras']! as Map<String, Object?>)['colourVariants'] = list;
+    (json['buffers']! as List)[0] = {'byteLength': length};
+  }
 
   final text = utf8.encode(jsonEncode(json));
   final bin = data.toBytes();
@@ -465,3 +546,52 @@ Map<String, Object?>? monsterGlbDesign(Uint8List glb) {
   final d = extras is Map ? extras['design'] : null;
   return d is Map ? d.cast<String, Object?>() : null;
 }
+
+/// Whether [a] and [b] are the same shape, corner for corner (pieces,
+/// corners, texture places, baked light, triangles, see-through or not):
+/// a colour variant must be ([exportMonsterGlb]).
+bool monsterSameShape(MonsterModel a, MonsterModel b) {
+  if (a.pageSize != b.pageSize || a.pieces.length != b.pieces.length) {
+    return false;
+  }
+  bool same<T>(List<T>? x, List<T>? y) {
+    if (x == null || y == null) return x == y;
+    if (x.length != y.length) return false;
+    for (var i = 0; i < x.length; i++) {
+      if (x[i] != y[i]) return false;
+    }
+    return true;
+  }
+
+  for (var i = 0; i < a.pieces.length; i++) {
+    final p = a.pieces[i], q = b.pieces[i];
+    if (p.name != q.name || p.clear != q.clear || p.joint != q.joint) {
+      return false;
+    }
+    if (!same(p.mesh.positions, q.mesh.positions) ||
+        !same(p.mesh.uvs, q.mesh.uvs) ||
+        !same(p.mesh.indices, q.mesh.indices) ||
+        !same(p.mesh.colors, q.mesh.colors)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/// [d] in each of its type's colourways (their colours only: a colourway
+/// that also changes parts, clear legs, changes the shape), by the
+/// colourway's label, leaving out one that is [d]'s own colours.
+List<(String, MonsterDesign)> monsterColourwayVariants(MonsterDesign d) {
+  final t = MonsterKit.of(d.type);
+  if (t == null) return const [];
+  final out = <(String, MonsterDesign)>[];
+  for (final c in t.colorways) {
+    final v = d.copyWith(colors: {...d.colors, ...c.colors});
+    if (_sameColours(v.colors, d.colors)) continue;
+    out.add((c.label, v));
+  }
+  return out;
+}
+
+bool _sameColours(Map<String, int> a, Map<String, int> b) =>
+    a.length == b.length && a.entries.every((e) => b[e.key] == e.value);

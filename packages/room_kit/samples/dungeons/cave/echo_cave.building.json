@@ -1,0 +1,176 @@
+{
+  "kind": "building",
+  "version": 1,
+  "name": "Echo Cave",
+  "seed": 1987,
+  "cell": 0.5,
+  "dungeon": "cave",
+  "levelsCount": "down",
+  "floors": [
+    {
+      "floor": 1,
+      "rooms": [
+        "mouth",
+        "gallery",
+        "nook"
+      ]
+    },
+    {
+      "floor": 2,
+      "rooms": [
+        "drop",
+        "deep",
+        "hoard"
+      ]
+    }
+  ],
+  "rooms": [
+    {
+      "key": "mouth",
+      "file": "mouth.room.json",
+      "name": "Echo Cave: Mouth",
+      "floor": 1,
+      "role": "entrance",
+      "plan": {
+        "x": 0,
+        "z": 0,
+        "turn": 0,
+        "width": 16,
+        "depth": 14
+      }
+    },
+    {
+      "key": "gallery",
+      "file": "gallery.room.json",
+      "name": "Echo Cave: Glow Gallery",
+      "floor": 1,
+      "role": "chamber",
+      "plan": {
+        "x": 16,
+        "z": -3,
+        "turn": 0,
+        "width": 24,
+        "depth": 18
+      }
+    },
+    {
+      "key": "nook",
+      "file": "nook.room.json",
+      "name": "Echo Cave: Side Nook",
+      "floor": 1,
+      "role": "side",
+      "plan": {
+        "x": 24,
+        "z": -13,
+        "turn": 0,
+        "width": 12,
+        "depth": 10
+      }
+    },
+    {
+      "key": "drop",
+      "file": "drop.room.json",
+      "name": "Echo Cave: The Drop",
+      "floor": 2,
+      "role": "descent",
+      "plan": {
+        "x": 15,
+        "z": 15,
+        "turn": 0,
+        "width": 14,
+        "depth": 18
+      }
+    },
+    {
+      "key": "deep",
+      "file": "deep.room.json",
+      "name": "Echo Cave: Deep Chamber",
+      "floor": 2,
+      "role": "chamber",
+      "plan": {
+        "x": -7,
+        "z": 20,
+        "turn": 0,
+        "width": 22,
+        "depth": 18
+      }
+    },
+    {
+      "key": "hoard",
+      "file": "hoard.room.json",
+      "name": "Echo Cave: Hoard",
+      "floor": 2,
+      "role": "hoard",
+      "plan": {
+        "x": -2,
+        "z": 8,
+        "turn": 0,
+        "width": 14,
+        "depth": 12
+      }
+    }
+  ],
+  "links": [
+    {
+      "kind": "door",
+      "a": {
+        "room": "mouth",
+        "thing": "gallery"
+      },
+      "b": {
+        "room": "gallery",
+        "thing": "mouth"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "gallery",
+        "thing": "nook"
+      },
+      "b": {
+        "room": "nook",
+        "thing": "gallery"
+      }
+    },
+    {
+      "kind": "stairs",
+      "a": {
+        "room": "drop",
+        "thing": "ledge"
+      },
+      "b": {
+        "room": "gallery",
+        "thing": "down"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "drop",
+        "thing": "deep"
+      },
+      "b": {
+        "room": "deep",
+        "thing": "drop"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "deep",
+        "thing": "hoard"
+      },
+      "b": {
+        "room": "hoard",
+        "thing": "deep"
+      }
+    }
+  ],
+  "outside": [
+    {
+      "room": "mouth",
+      "thing": "outside"
+    }
+  ]
+}

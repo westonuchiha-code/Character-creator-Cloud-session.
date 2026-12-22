@@ -866,3 +866,118 @@ final List<ItemCategory> mushroomCategories = [
     ),
   ], area: 'group'),
 ];
+
+/// A desk toy: the kind (the ray gun vape, for show only) and its
+/// colourway.
+final List<ItemCategory> deskCategories = [
+  ItemCategory('type', 'Type', Icons.category_outlined, [
+    ItemPage('Type', 'item', _typeRows),
+  ], area: 'type'),
+  ItemCategory('colour', 'Colour', Icons.palette_outlined, [
+    ItemPage(
+      'Colourway',
+      'item',
+      (c) => [
+        ?_slot(c, 'deskColourway', 'item'),
+        NoteRow(
+          'A desk toy is for show: it sits on a desk or a shelf and is '
+          'not used.',
+        ),
+      ],
+    ),
+  ], area: 'colour'),
+];
+
+/// A chest (treasure chest, trunk, coffer, crate, barrel): its kind and
+/// size, its lid and state and what is inside, its body and colours, its
+/// metal trim and lock.
+final List<ItemCategory> chestCategories = [
+  ItemCategory('type', 'Type', Icons.category_outlined, [
+    ItemPage('Type', 'item', _typeRows),
+  ], area: 'type'),
+  ItemCategory('shape', 'Shape', Icons.height, [
+    ItemPage(
+      'Shape',
+      'item',
+      (c) => [
+        ..._fits(c, 'chestLid', 'item', 'This kind has a flat lid.'),
+        ?_slider(c, 'chestWidth'),
+        ?_slider(c, 'chestHeight'),
+        ?_slider(c, 'chestDepth'),
+      ],
+    ),
+  ], area: 'shape'),
+  ItemCategory('state', 'State', Icons.unarchive_outlined, [
+    ItemPage(
+      'Lid',
+      'item',
+      (c) => [
+        ?_slot(c, 'chestState', 'item'),
+        NoteRow(
+          'The lid is its own part on its hinge: a game is told where the '
+          'hinge is and how far it turns, and opens it itself.',
+        ),
+      ],
+    ),
+    ItemPage(
+      'Inside',
+      'inside',
+      (c) => [
+        ?_slot(c, 'chestLoot', 'inside'),
+        ..._colours(c, const ['chestLining']),
+        NoteRow(
+          'A game is told where the loot spot is and how much room is '
+          'inside, whatever it puts there.',
+        ),
+      ],
+    ),
+  ], area: 'state'),
+  ItemCategory('material', 'Material', Icons.palette_outlined, [
+    ItemPage(
+      'Body',
+      'item',
+      (c) => [
+        ..._fits(c, 'chestBody', 'item', 'This kind has one body.'),
+        ..._colours(c, const ['chestWood']),
+        ?_slider(c, 'chestWear'),
+      ],
+    ),
+    ItemPage(
+      'Colourway',
+      'item',
+      (c) => [
+        _row(
+          c,
+          'Colourway',
+          [
+            for (final w in chestColorways)
+              (w.label, ItemKit.repair(w.applyTo(c.d)), w.isOn(c.d)),
+          ],
+          shot: 'item',
+          id: 'colourway',
+        ),
+        ..._colours(c, const ['chestWood', 'chestMetalColour', 'chestLining']),
+      ],
+    ),
+  ], area: 'material'),
+  ItemCategory('trim', 'Trim', Icons.hardware_outlined, [
+    ItemPage(
+      'Trim',
+      'item',
+      (c) => [
+        ..._fits(c, 'chestTrim', 'item', 'A barrel always has its hoops.'),
+        ?_slot(c, 'chestMetal', 'item'),
+        ..._colours(c, const ['chestMetalColour']),
+      ],
+    ),
+    ItemPage(
+      'Lock',
+      'label',
+      (c) => [
+        ..._fits(c, 'chestLock', 'label', 'A barrel has no lock.'),
+        if (c.d.part('chestLock') == 'padlock')
+          NoteRow('The padlock is its own part: a game can take it off.'),
+      ],
+    ),
+  ], area: 'trim'),
+];

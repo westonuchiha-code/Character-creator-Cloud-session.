@@ -11,6 +11,8 @@
 library;
 
 export 'src/facet/attach_points.dart';
+export 'src/facet/ankle.dart' show ShoeForm;
+export 'src/facet/bare_body.dart';
 export 'src/facet/body.dart'
     show
         HandShape,
@@ -26,9 +28,14 @@ export 'src/facet/body.dart'
         tailSwing;
 export 'src/facet/cast.dart';
 export 'src/facet/character.dart';
+export 'src/facet/cloth.dart';
 export 'src/facet/design.dart';
+export 'src/facet/drape.dart';
 export 'src/facet/emotion.dart';
+export 'src/facet/equip_check.dart';
+export 'src/facet/equip_pieces.dart';
 export 'src/facet/face.dart' show faceStateOf;
+export 'src/facet/face_sets.dart';
 export 'src/facet/face_parts.dart'
     show
         SkinTone,
@@ -73,11 +80,14 @@ export 'src/facet/face_parts.dart'
         underEyeStyle,
         underEyeStyles;
 export 'src/facet/fit.dart';
+export 'src/facet/colour_variants.dart';
 export 'src/facet/gltf_export.dart';
 export 'src/facet/export_size.dart';
 export 'src/facet/glb_design.dart';
 export 'src/facet/hair.dart'
     show HairFit, buildBobHair, buildHatHair, buildSpikesHair;
+export 'src/facet/hair_flatten.dart';
+export 'src/facet/hand_shapes.dart';
 export 'src/facet/mesh.dart'
     show
         FJ,
@@ -139,6 +149,8 @@ export 'src/facet/wardrobe/bags.dart' show bagParts, waistParts;
 export 'src/facet/wardrobe/earrings.dart' show earLobe, earringParts;
 export 'src/facet/wardrobe/clips.dart' show hairClipParts;
 export 'src/facet/wardrobe/wrists.dart' show ringParts, wristParts;
+export 'src/facet/wardrobe/armour_helmets.dart' show glassHats;
+export 'src/facet/wardrobe/armour_tops.dart' show armourGlassOf;
 export 'src/facet/wardrobe/face_mask.dart' show faceMaskParts;
 export 'src/facet/wardrobe/skate_shoes.dart' show skateShoes;
 export 'src/facet/wardrobe/glasses.dart' show glassesParts, tortoiseshell;
@@ -158,3 +170,4 @@ export 'src/facet/wardrobe/outfits.dart';
 export 'src/facet/wardrobe/treatments.dart' show Treatment;
 export 'src/facet/wardrobe/street_jp.dart';
 export 'src/facet/wardrobe/wardrobe.dart';
+export 'src/facet/wardrobe/underclothes.dart' show underclothes, bareParts;

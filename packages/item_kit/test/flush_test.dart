@@ -4,6 +4,8 @@
 // every box type in every state it takes (contents, sizes),
 // every spiky ball's spike type, layout and fitting (sizes, bodies),
 // every orb shape in every material and pattern (sizes, stands, piles),
+// every chest kind with every lid, state, trim and lock it takes (bodies,
+// contents and sizes in turn),
 // and every ready-made item: each drawn alone from 16 turns at 3 heights
 // (48 views), the engine's order against a depth-buffered drawing of the
 // same triangles. Wrong pixels per 10000 must stay under [_limit], and no
@@ -398,13 +400,48 @@ Iterable<GameItemDesign> orbCombos() sync* {
   }
 }
 
+/// Every chest kind with every lid, state, trim and lock it takes.
+Iterable<GameItemDesign> chestCombos() sync* {
+  var i = 0;
+  for (final k in chestSpecs) {
+    for (final lid in k.lids) {
+      for (final state in const ['closed', 'ajar', 'open']) {
+        for (final trim in k.trims) {
+          i++;
+          final lock = k.locks[i % k.locks.length];
+          yield ItemKit.repair(
+            GameItemDesign(
+              name: 'chest:${k.id}+$lid+$state+$trim+$lock',
+              family: 'chest',
+              parts: {
+                'chestType': k.id,
+                'chestLid': lid,
+                'chestState': state,
+                'chestTrim': trim,
+                'chestLock': lock,
+                'chestBody': k.bodies[i % k.bodies.length],
+                'chestLoot': const ['gold', 'gems', 'empty'][i % 3],
+              },
+              sliders: {
+                'chestWidth': const [-1.0, 0.0, 1.0][i % 3],
+                'chestHeight': const [1.0, -1.0, 0.0][i % 3],
+                'chestDepth': const [0.0, 1.0, -1.0][i % 3],
+              },
+            ),
+          );
+        }
+      }
+    }
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test('every container and cap, and the ready-made items, draw in order', () async {
     final out = StringBuffer();
     final bad = <String>[];
     final only = Platform.environment['FLUSH_ONLY'];
-    for (final d in [...everyCombo(), ...familyCombos(), ...bookCombos(), ...boxCombos(), ...spikeCombos(), ...orbCombos(), ...gameItemPresets]) {
+    for (final d in [...everyCombo(), ...familyCombos(), ...bookCombos(), ...boxCombos(), ...spikeCombos(), ...orbCombos(), ...chestCombos(), ...gameItemPresets]) {
       if (only != null && !d.name.contains(only)) continue;
       final v = await buildItemNode(d);
       final scene = Scene(sky: 0xFF000000)..root.add(v.root);

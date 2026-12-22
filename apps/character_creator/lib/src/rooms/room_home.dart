@@ -85,13 +85,20 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
   /// The Battle page is on show (the spots show on the ground).
   bool get battle => category.id == 'battle';
 
+  /// The Spots page is on show (the marked spots show on the ground; Move
+  /// the spots moves them).
+  bool get marking => category.id == 'spots';
+
   /// Moving the battle spots (the Battle page's Move the spots): the
   /// d-pad moves the cursor, A picks up the spot there or puts the one in
   /// hand down, B is done; a click or tap does what A does there.
   bool spotting = false;
 
   void startSpotting() {
-    if (spotting || ctl.design.battle == null) return;
+    if (spotting) return;
+    if (marking ? ctl.design.marks.isEmpty : ctl.design.battle == null) {
+      return;
+    }
     spotting = true;
     padScopes.add(_spotPad);
     sfx.play(Blip.select);
@@ -101,7 +108,9 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
   void stopSpotting() {
     if (!spotting) return;
     spotting = false;
-    ctl.dropSpot();
+    ctl
+      ..dropSpot()
+      ..dropMark();
     padScopes.remove(_spotPad);
     if (mounted) setState(() {});
   }
@@ -118,11 +127,20 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
       case PadButton.left:
         ctl.moveCursor(-right.$1, -right.$2);
       case PadButton.south:
-        sfx.play(ctl.spotAction() ? Blip.select : Blip.error);
+        sfx.play(
+          (marking ? ctl.markAction() : ctl.spotAction())
+              ? Blip.select
+              : Blip.error,
+        );
+        return;
+      case PadButton.west when marking:
+        sfx.play(ctl.turnMark(1) ? Blip.select : Blip.error);
         return;
       case PadButton.east || PadButton.start:
-        if (ctl.heldSpot != null) {
-          ctl.dropSpot();
+        if (ctl.heldSpot != null || ctl.heldMark != null) {
+          ctl
+            ..dropSpot()
+            ..dropMark();
         } else {
           stopSpotting();
         }
@@ -573,7 +591,11 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
       ctl
         ..cursorX = x
         ..cursorZ = z;
-      sfx.play(ctl.spotAction() ? Blip.select : Blip.error);
+      sfx.play(
+        (marking ? ctl.markAction() : ctl.spotAction())
+            ? Blip.select
+            : Blip.error,
+      );
       return;
     }
     if (shaping) {
@@ -671,6 +693,16 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     setState(() {});
   }
 
+  /// On the Buildings page: the building being changed and the wing
+  /// whose rows the cursor is on.
+  (String, int?)? get _buildingFocus {
+    if (category.id != 'buildings') return null;
+    final b = pickedBuilding(roomCtx);
+    if (b == null) return null;
+    final m = RegExp(r'^wing(\d+):').firstMatch(nav.current?.id ?? '');
+    return (b.id, m == null ? null : int.parse(m[1]!));
+  }
+
   RoomCtx get roomCtx => RoomCtx(
     ctl,
     onHold: hold,
@@ -693,6 +725,10 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
         ),
     ],
     onHoldItem: holdItem,
+    rooms: {
+      for (final r in s.library?.items ?? const <RoomDesign>[]) r.name,
+      for (final r in roomSamples) r.name,
+    }.toList(),
   );
 
   final _itemThumbs = Expando<Future<Uint8List?>>('item picture');
@@ -925,7 +961,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
   List<LegendItem> get legendItems {
     if (walk != null) return _walkLegend;
     if (spotting) {
-      final h = ctl.heldSpot;
+      final h = marking ? ctl.heldMark : ctl.heldSpot;
       return [
         (
           buttons: const [PadButton.up, PadButton.down],
@@ -942,6 +978,8 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
           keys: 'Esc',
           label: h != null ? 'Let go' : 'Done',
         ),
+        if (marking)
+          (buttons: const [PadButton.west], keys: 'R', label: 'Turn'),
       ];
     }
     if (sculpting) {
@@ -1211,6 +1249,19 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
               selected: r.design == d,
             ),
         ], empty: 'No rooms.'),
+        // (The dungeons: caves, ruins, sewers, factories, every room of
+        // each on its levels; walk mode goes through their passages and
+        // down (or up) their ledges' stairs.)
+        LoadTab('Dungeons', [
+          for (final b in dungeonBuildings)
+            for (final r in b.rooms)
+              LoadTile(
+                '${r.design.name} (level ${r.floor})',
+                (r.design, false),
+                icon: Icons.terrain_outlined,
+                selected: r.design == d,
+              ),
+        ], empty: 'No rooms.'),
         LoadTab('My rooms ${mine.length}', [
           for (final r in mine)
             LoadTile(
@@ -1234,6 +1285,8 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     final services = Shell.of(context);
     final d = ctl.design;
     final glb = await runInBackground(roomGlbJob, (d.toJson(), s.look.index));
+    // (Beside it: its grounds' skid marks, skid_grounds.dart.)
+    final skids = await runInBackground(roomSkidCompanions, glb);
     if (!mounted) return;
     final msg = await Exports.save(
       services.exporter,
@@ -1241,6 +1294,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
       glb,
       pad: inputMode == InputMode.pad,
       mimeType: 'model/gltf-binary',
+      companions: skids,
     );
     if (msg != null) _snack(msg);
   }
@@ -1391,7 +1445,9 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
                 shaping: shaping,
                 sculpting: sculpting,
                 battle: battle,
+                marking: marking,
                 spotting: spotting,
+                building: _buildingFocus,
                 onTapCell: logic || shaping || spotting ? _tapCell : null,
                 onStroke: sculpting
                     ? (x, z, first) {

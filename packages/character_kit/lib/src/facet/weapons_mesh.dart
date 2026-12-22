@@ -66,6 +66,69 @@ const _customSwPerRow = (_faceX - _customSwX) ~/ _swW;
         WeaponModel.pageH ~/ 2,
       );
 
+/// The fancy finishes' texel columns, in page slot 31 (no colour of its
+/// own): rainbow anodised metal's bands, then resin swirl's pours. A face
+/// in one has each corner at its own place down it (see [_Builder.face]'s
+/// strip), so the bands run smoothly across faces.
+const _fancyX = (anodised: 31 * _slotW, resin: 31 * _slotW + 1);
+
+/// Rainbow anodised metal at [t] (0 to 1) down its column: blue, violet,
+/// gold, green and round again, twice, each band a little lighter at its
+/// middle (the sheen).
+int _anodised(double t) {
+  const stops = [0xFF2C62E0, 0xFF8A42D8, 0xFFE8B23A, 0xFF34B87C];
+  final u = t * 2 * stops.length;
+  final k = u.floor(), f = u - k;
+  final a = stops[k % stops.length], b = stops[(k + 1) % stops.length];
+  // (eased, so each band holds its colour and turns quickly to the next)
+  final e = f * f * (3 - 2 * f);
+  final col = mixColor(a, b, e);
+  final sheen = math.sin(f * math.pi);
+  return mixColor(col, 0xFFFFFFFF, 0.18 * sheen * sheen);
+}
+
+/// Resin swirl at [t] (0 to 1) down its column, for a swirl value from
+/// -1 (t 0) to 1 (t 1): dark smoky pours, then the jewel colour's, then
+/// the second colour's, each edged with a thin dark line and deeper
+/// (darker) toward its edges, lighter at its heart.
+int _resin(WeaponColors c, double t) {
+  final w = t * 2 - 1;
+  const edges = [-0.32, 0.3];
+  for (final e in edges) {
+    if ((w - e).abs() < 0.035) return mixColor(0xFF120E18, c.gem, 0.15);
+  }
+  double heart(double lo, double hi) {
+    final m = (w - lo) / (hi - lo) * 2 - 1;
+    return 1 - m * m;
+  }
+
+  if (w < edges[0]) {
+    final h = heart(-1.2, edges[0]);
+    return mixColor(mixColor(0xFF1A1424, c.gem, 0.3), c.gem, 0.25 * h);
+  }
+  if (w < edges[1]) {
+    final h = heart(edges[0], edges[1]);
+    return mixColor(mixColor(c.gem, 0xFF101014, 0.35), c.gem, h);
+  }
+  final h = heart(edges[1], 1.3);
+  return mixColor(
+    mixColor(c.second, 0xFF101014, 0.3),
+    mixColor(c.second, 0xFFFFFFFF, 0.25),
+    h,
+  );
+}
+
+/// Paints the fancy finishes' columns ([_fancyX]) on [out] (rows [w]
+/// texels wide) in colourway [c].
+void _paintFancy(Uint32List out, int w, WeaponColors c) {
+  const h = WeaponModel.pageH;
+  for (var y = 0; y < h; y++) {
+    final t = y / (h - 1);
+    out[y * w + _fancyX.anodised] = _anodised(t);
+    out[y * w + _fancyX.resin] = _resin(c, t);
+  }
+}
+
 /// The colour of page slot [slot] in colourway [c].
 int _slotColor(WeaponColors c, int slot) => switch (slot) {
   _ when slot >= _customBase =>
@@ -121,6 +184,7 @@ Uint32List _page(
       }
     }
   }
+  _paintFancy(out, w, c);
   _paintSwatches(out, w, c);
   final pc = paintC ?? c;
   for (var y = 0; y < _face; y++) {
@@ -391,12 +455,16 @@ class _Builder {
   /// A flat face of colour [slot] facing away from [inside]; [tone] 0
   /// (light) to 1 (dark) picks the row of the page. With [paint] it shows
   /// the page's painted face instead, each corner where [paint] puts it.
+  /// With [strip] (a texel across, and each corner's place 0 to 1 down
+  /// it) it shows that texel column of the page, each corner at its own
+  /// place: a fancy finish's smooth bands ([_fancyX]).
   void face(
     List<Vector3> pts,
     int slot, {
     required Vector3 inside,
     double tone = 0.5,
     _Project? paint,
+    (int, List<double>)? strip,
   }) {
     if (hidden?.call(pts) ?? false) return;
     // (A see-through body keeps its picture: in the body's see-through
@@ -415,13 +483,14 @@ class _Builder {
       used?.putIfAbsent(key, () => {}).add(own);
     }
     final wp = warp;
-    final o = <Vector3>[], p = <Vector3>[];
-    for (final v in pts) {
+    final o = <Vector3>[], p = <Vector3>[], along = <double>[];
+    for (final (i, v) in pts.indexed) {
       final q = wp == null ? v : wp(v.clone());
       if (p.isEmpty ||
           ((q - p.last).length2 > 1e-12 && (q - p.first).length2 > 1e-12)) {
         o.add(v);
         p.add(q);
+        if (strip != null) along.add(strip.$2[i]);
       }
     }
     if (p.length < 3) return;
@@ -448,7 +517,7 @@ class _Builder {
     if (seat != null && n.dot(seat) < -0.35) return;
     final first = _p.length ~/ 3;
     final d = design;
-    final sw = paint != null || d == null
+    final sw = paint != null || d == null || strip != null
         ? null
         : _swatch(_wanted(d, this.slot, role, _kind, own, body), slot);
     final light = n.dot(_light);
@@ -485,7 +554,13 @@ class _Builder {
     for (final i in order) {
       _p.addAll([p[i].x, p[i].y, p[i].z]);
       _n.addAll([n.x, n.y, n.z]);
-      if (tex != null) {
+      if (strip != null) {
+        _uv.addAll([
+          (strip.$1 + 0.5) / WeaponModel.pageW,
+          (0.5 + along[i].clamp(0.0, 1.0) * (WeaponModel.pageH - 1)) /
+              WeaponModel.pageH,
+        ]);
+      } else if (tex != null) {
         _uv.addAll([tex[i].$1, tex[i].$2]);
       } else if (paint == null) {
         _uv.addAll([u, v]);

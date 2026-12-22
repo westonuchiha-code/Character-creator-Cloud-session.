@@ -59,6 +59,22 @@ Future<GltfModel> loadGltfModel(
 }
 
 List _list(Object? v) => v is List ? v : const [];
+
+/// An sRGB byte (0..255) as a linear 0..1 channel: glTF's colour factors
+/// (`baseColorFactor`) and `COLOR_0` are linear. Every exporter writes
+/// them so, and this reader turns them back ([_srgb]).
+double linearChannel(int byte) {
+  final x = byte.clamp(0, 255) / 255;
+  return x <= 0.04045 ? x / 12.92 : math.pow((x + 0.055) / 1.055, 2.4) * 1.0;
+}
+
+/// A linear 0..1 channel as an sRGB byte.
+int _srgb(double x) {
+  final c = x.clamp(0.0, 1.0);
+  final s = c <= 0.0031308 ? c * 12.92 : 1.055 * math.pow(c, 1 / 2.4) - 0.055;
+  return (s * 255).round().clamp(0, 255);
+}
+
 Map _map(Object? v) => v is Map ? v : const {};
 int _int(Object? v, [int def = 0]) => v is num ? v.toInt() : def;
 
@@ -184,20 +200,51 @@ class _Gltf {
     final m = _map(_list(j['materials'])[i]);
     final pbr = _map(m['pbrMetallicRoughness']);
     final f = _list(pbr['baseColorFactor']);
-    int c(int k) => ((f.length > k ? (f[k] as num).toDouble() : 1.0) * 255)
-        .round()
-        .clamp(0, 255);
+    // (The colour linear, as glTF has it; alpha as it is.)
+    int c(int k) {
+      final v = f.length > k ? (f[k] as num).toDouble() : 1.0;
+      return k == 3 ? (v * 255).round().clamp(0, 255) : _srgb(v);
+    }
+
+    // See-through (alphaMode BLEND): drawn as engine3d's clear surfaces,
+    // their colour filtering what is behind. A file can say how
+    // (`extras.clear`: tint, cover, edge, shine, as [Clear]); otherwise
+    // glass when it is glossy, clear plastic when not.
+    Clear? clear;
+    if (m['alphaMode'] == 'BLEND') {
+      final say = _map(_map(m['extras'])['clear']);
+      double v(String k, double or) => (say[k] as num?)?.toDouble() ?? or;
+      final glossy = ((pbr['roughnessFactor'] as num?)?.toDouble() ?? 1) <= 0.1;
+      final base = glossy ? Clear.glass : Clear.plastic;
+      clear = Clear(
+        tint: v('tint', base.tint),
+        cover: v('cover', base.cover),
+        edge: v('edge', base.edge),
+        shine: v('shine', base.shine),
+      );
+    }
     final mat = Surface(
       name: (m['name'] as String?) ?? '',
-      color: (c(3) << 24) | (c(0) << 16) | (c(1) << 8) | c(2),
+      // (A clear surface's colour is its tint: opaque.)
+      color:
+          (clear != null ? 0xFF000000 : c(3) << 24) |
+          (c(0) << 16) |
+          (c(1) << 8) |
+          c(2),
       doubleSided: m['doubleSided'] == true,
       lit: !_map(m['extensions']).containsKey('KHR_materials_unlit'),
+      clear: clear,
     );
     final tex = _map(pbr['baseColorTexture']);
     if (tex['index'] != null) {
       final t = _map(_list(j['textures'])[_int(tex['index'])]);
       if (t['source'] != null) {
         mat.texture = await _image(_int(t['source']));
+      }
+      // (A nearest sampler: pixel art, drawn texel for texel.)
+      if (t['sampler'] != null) {
+        final s = _map(_list(j['samplers'])[_int(t['sampler'])]);
+        if (s['magFilter'] == 9728) mat.crisp = true;
       }
     }
     return _materials[i] = mat;
@@ -209,7 +256,8 @@ class _Gltf {
     final idx = <int>[];
     final parts = <(int, int, Surface)>[];
     final joints = <int>[], weights = <double>[];
-    var skinned = false;
+    final colors = <int>[];
+    var skinned = false, coloured = false;
     for (final prim in _list(mesh['primitives'])) {
       final p = _map(prim);
       if (_int(p['mode'], 4) != 4) continue; // triangles only
@@ -233,6 +281,28 @@ class _Gltf {
       } else {
         joints.addAll(List.filled(n * 4, 0));
         weights.addAll(List.filled(n * 4, 0.0));
+      }
+      // COLOR_0 (linear, as glTF has it): multiplied with the material,
+      // as engine3d's own vertex colours (ARGB, sRGB) are.
+      final cs = attrs['COLOR_0'] != null
+          ? _read(_int(attrs['COLOR_0']))
+          : null;
+      final cc = cs == null || n == 0 ? 0 : cs.length ~/ n;
+      if (cs != null && (cc == 3 || cc == 4)) {
+        coloured = true;
+        for (var v = 0; v < n; v++) {
+          final a = cc == 4
+              ? (cs[v * 4 + 3].clamp(0.0, 1.0) * 255).round()
+              : 255;
+          colors.add(
+            a << 24 |
+                _srgb(cs[v * cc]) << 16 |
+                _srgb(cs[v * cc + 1]) << 8 |
+                _srgb(cs[v * cc + 2]),
+          );
+        }
+      } else {
+        colors.addAll(List.filled(n, 0xFFFFFFFF));
       }
       final ns = attrs['NORMAL'] != null ? _read(_int(attrs['NORMAL'])) : null;
       final ts = attrs['TEXCOORD_0'] != null
@@ -300,6 +370,7 @@ class _Gltf {
         normals: Float32List.fromList(nor),
         uvs: Float32List.fromList(uv),
         indices: Uint32List.fromList(idx),
+        colors: coloured ? Uint32List.fromList(colors) : null,
       ),
       material: parts.first.$3,
     );
@@ -316,6 +387,12 @@ class _Gltf {
     final n = _map(_list(j['nodes'])[i]);
     final node = Node(name: (n['name'] as String?) ?? 'node');
     _nodes[i] = node;
+    // (KHR_node_visibility: a node the file has hidden.)
+    final shown = _map(_map(n['extensions'])['KHR_node_visibility']);
+    if (shown['visible'] == false) node.visible = false;
+    // (`extras.layer`: a ground layer under the rest, as a room's floor,
+    // terrain, streets and race tracks are drawn: Node.layer.)
+    if (_map(n['extras'])['layer'] case final int layer) node.layer = layer;
     final m = _list(n['matrix']);
     if (m.length == 16) {
       final mat = Matrix4.fromList([for (final v in m) (v as num).toDouble()]);
@@ -338,6 +415,8 @@ class _Gltf {
     if (n['mesh'] != null) {
       final mesh = await _mesh(_int(n['mesh']));
       if (mesh != null) {
+        // (Drawn as its node's mesh: on its layer.)
+        mesh.layer = node.layer;
         node.add(mesh);
         if (n['skin'] != null && _skinData.containsKey(mesh)) {
           _pendingSkins.add((mesh, _int(n['skin'])));

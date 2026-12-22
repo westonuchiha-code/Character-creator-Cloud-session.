@@ -1405,16 +1405,23 @@ class _Kit {
         }
         final zg = socket ? -0.007 : z - 0.005;
         const e = 0.002;
-        glass.face(
-          [
-            fr.at(-hw + e, hh - e, zg),
-            fr.at(hw - e, hh - e, zg),
-            fr.at(hw - e, -hh + e, zg),
-            fr.at(-hw + e, -hh + e, zg),
-          ],
-          _none,
-          toward: fr.n,
-        );
+        // (A headlamp's glass is cut where the lamps behind it are: each
+        // piece sorts with its own lamp, not half a wide lamp away.)
+        final xs = head
+            ? [-hw + e, hw * at(9, tile.w), hw - e]
+            : [-hw + e, hw - e];
+        for (var i = 0; i + 1 < xs.length; i++) {
+          glass.face(
+            [
+              fr.at(xs[i], hh - e, zg),
+              fr.at(xs[i + 1], hh - e, zg),
+              fr.at(xs[i + 1], -hh + e, zg),
+              fr.at(xs[i], -hh + e, zg),
+            ],
+            _none,
+            toward: fr.n,
+          );
+        }
       }
 
       void unit(

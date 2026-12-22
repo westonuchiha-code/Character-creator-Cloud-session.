@@ -30,7 +30,13 @@ class VehiclePage {
 /// A category of the top bar, with its pages. [area]: what "shuffle"
 /// changes here (null: everything).
 class VehicleCategory {
-  const VehicleCategory(this.id, this.label, this.icon, this.pages, {this.area});
+  const VehicleCategory(
+    this.id,
+    this.label,
+    this.icon,
+    this.pages, {
+    this.area,
+  });
   final String id, label;
   final IconData icon;
   final List<VehiclePage> pages;
@@ -54,7 +60,10 @@ final List<VehicleCategory> vehicleCategories = [
     VehiclePage(
       'Motor',
       'back',
-      (c) => [?_slot(c, 'motor', 'back'), ..._colours(c, const ['frame'])],
+      (c) => [
+        ?_slot(c, 'motor', 'back'),
+        ..._colours(c, const ['frame']),
+      ],
     ),
   ], area: 'chassis'),
   VehicleCategory('body', 'Body', Icons.local_shipping_outlined, [
@@ -178,9 +187,13 @@ ChoiceRow? _slot(VehicleCtx ctx, String id, String shot) {
   return _row(
     ctx,
     slot.label,
-    [for (final o in slot.options) (o.label, slot.setIn(ctx.d, o.id), o.id == on)],
+    [
+      for (final o in slot.options)
+        (o.label, slot.setIn(ctx.d, o.id), o.id == on),
+    ],
     tips: [
-      for (final o in slot.options) o.note.isEmpty ? o.label : '${o.label} – ${o.note}',
+      for (final o in slot.options)
+        o.note.isEmpty ? o.label : '${o.label} – ${o.note}',
     ],
     shot: shot,
     id: 'part:$id',
@@ -222,7 +235,8 @@ List<PageRow> _colourway(VehicleCtx ctx) => [
     ctx,
     'Colourway',
     [
-      for (final w in vehicleColorways) (w.label, w.applyTo(ctx.d), w.isOn(ctx.d)),
+      for (final w in vehicleColorways)
+        (w.label, w.applyTo(ctx.d), w.isOn(ctx.d)),
     ],
     shot: 'full',
     id: 'colourway',

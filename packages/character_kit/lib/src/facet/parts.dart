@@ -162,6 +162,14 @@ abstract final class ColorScope {
   /// own accent). Not in [all]: it only matters where a jacket is worn.
   static const outer = 'outer';
 
+  /// The top's own colours, for its hood worn over a zipped jacket
+  /// (`FacetSpec.hoodPart`; zipped, [top] is the jacket's). Not in [all].
+  static const hood = 'hood';
+
+  /// The top's own colours under armour worn over it
+  /// (`FacetSpec.underTop`; then [top] is the armour's). Not in [all].
+  static const underTop = 'underTop';
+
   /// The key of [channel] in [scope].
   static String key(String scope, String channel) => '$scope:$channel';
 
@@ -420,9 +428,13 @@ class TopPart extends FacetPart {
     this.paintArm,
     this.paintShell,
     this.buildExtra,
+    this.hood,
     this.clearFit,
     this.buildClear,
     this.prints,
+    this.joinsSeat = false,
+    this.overTop = false,
+    this.glass = false,
     super.fits,
     super.channels,
     super.triangles,
@@ -442,9 +454,28 @@ class TopPart extends FacetPart {
   /// is the top, into its shell when it is worn open.
   final void Function(FacetBuilder b, FacetSpec s)? buildExtra;
 
+  /// Its hood, lying down (null: it has none): how much of its sleeve
+  /// picture, from the top, the hood is cut from. Under a jacket the hood
+  /// lies over the jacket's collar (owner, 2026-12-17), in its own
+  /// picture ([Tex.hood]).
+  final double? hood;
+
   /// Where it takes big prints (`PrintArt`: a chest print, a back
   /// print), if it does.
   final PrintPlacement? prints;
+
+  /// Whether its hem lies on the skin (underclothes, a bare chest): the
+  /// seat of the bottom worn with it comes up to its first ring with no
+  /// step in under it (other tops' hems stand off the seat, a fold).
+  final bool joinsSeat;
+
+  /// Armour worn over a top (a breastplate over a shirt): picked as the
+  /// jacket it is always closed, the top under it shows where it leaves
+  /// it open (its sleeves, its picture where the armour paints none:
+  /// `FacetSpec.underTop`), and the arms are the top's. Its own
+  /// [paintArm] (bare arms, or what it has on of its own) is for when it
+  /// is worn as the top itself. It is never worn under a jacket.
+  final bool overTop;
 
   /// A see-through jacket's cut: its shell (hem to collar) and sleeve
   /// (shoulder to cuff). It is worn over the top with the top and the
@@ -458,11 +489,16 @@ class TopPart extends FacetPart {
   final void Function(FacetBuilder clear, FacetBuilder trim, FacetSpec s)?
   buildClear;
 
+  /// A see-through piece of glass, not plastic ([isClear]: glass armour):
+  /// its tint is one of the glasses, it is drawn as glass, and it is
+  /// never worn open.
+  final bool glass;
+
   /// Whether it is a see-through jacket ([clearFit]).
   bool get isClear => clearFit != null && buildClear != null;
 
   /// Whether it can be worn over another top.
-  bool get isOuter => paintShell != null && fit != null;
+  bool get isOuter => (paintShell != null || overTop) && fit != null;
 
   /// Whether there is a shape of it for the body type [body].
   bool hasShape(String body) => shapes.containsKey(body) || fit != null;
@@ -481,6 +517,7 @@ class BottomPart extends FacetPart {
     this.paintSeat,
     this.paintOver,
     this.buildExtra,
+    this.buildGlass,
     super.fits,
     super.channels,
     super.triangles,
@@ -511,6 +548,11 @@ class BottomPart extends FacetPart {
   /// into [shade] (see `buildHemShade`).
   final void Function(FacetBuilder skirt, FacetBuilder shade, FacetSpec s)?
   buildExtra;
+
+  /// Builds its plates in glass into [glass] (drawn see-through in the
+  /// glass `FacetSpec.clear['bottom']`; its painter leaves them off the
+  /// cloth then): null if it has none to make in glass.
+  final void Function(FacetBuilder glass, FacetSpec s)? buildGlass;
 
   bool hasShape(String body) => shapes.containsKey(body) || fit != null;
 }
@@ -560,9 +602,14 @@ class SockPart extends FacetPart {
     super.triangles = 96,
     super.colorways,
     super.defaultFinish,
+    this.overBottoms = false,
   }) : super(slot: PartSlot.socks);
   final void Function(FacetBuilder b, FacetSpec s, double side)? build;
   final PartPaint? paint;
+
+  /// Worn over the bottoms' legs, not under them (greaves): as a piece it
+  /// is a layer over the bottoms (`EquipPiece.layer` 2).
+  final bool overBottoms;
 }
 
 /// Where a hat sits on the head, for the hair under it: its edge is [y]
@@ -654,6 +701,8 @@ class AccessoryPart extends FacetPart {
     this.pressHair,
     this.movers,
     this.gear = false,
+    this.iconView,
+    this.iconBothSides = false,
     super.fits,
     super.channels,
     super.triangles,
@@ -682,6 +731,18 @@ class AccessoryPart extends FacetPart {
 
   /// Its moving parts (a propeller, bobbles on springs), if it has any.
   final List<FacetMover> Function(FacetSpec s)? movers;
+
+  /// The angle its inventory icon sees it from, if its slot's own angle
+  /// does not show its face (a claw clip at the back of the head, rings
+  /// with no top seen along the finger): turned [yaw] radians round
+  /// (the character faces +Z; 0 is its front), then [pitch] (below 0:
+  /// from above). An equip set lists it on the item (`iconView`).
+  final ({double yaw, double pitch})? iconView;
+
+  /// Whether its icon draws both sides of it: a band drawn one side only
+  /// (as hats are) shows just the near half of its loop, a thin strip.
+  /// An equip set lists it on the item (`iconBothSides`).
+  final bool iconBothSides;
 }
 
 /// Every part a character can be made from. The built-in ones are in

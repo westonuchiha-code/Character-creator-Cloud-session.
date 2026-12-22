@@ -13,11 +13,19 @@ import 'package:vehicle_kit/vehicle_kit.dart';
 
 /// (name, spec) for each character of the sample.
 List<(String, FacetSpec)> _sample() => [
-  for (final (n, d) in [('Juno', junoDesign), ('Kei', keiDesign), ('Bo', boDesign)])
+  for (final (n, d) in [
+    ('Juno', junoDesign),
+    ('Kei', keiDesign),
+    ('Bo', boDesign),
+  ])
     for (final k in [Proportions.min, 1.0, Proportions.max])
       (
         '$n x$k',
-        d.copyWith(proportions: Proportions(height: k, legs: k)).toSpec(),
+        d
+            .copyWith(
+              proportions: Proportions(height: k, legs: k),
+            )
+            .toSpec(),
       ),
 ];
 
@@ -46,11 +54,14 @@ void main() {
               final hip = seat.hip;
               // Hips: the joint over the cushion, the hips' width on it.
               final mount = m.shape.mount;
-              final onX = hip.x > mount.hipX - 0.13 && hip.x < mount.hipX + 0.22;
+              final onX =
+                  hip.x > mount.hipX - 0.13 && hip.x < mount.hipX + 0.22;
               final halfHips = s.legX + 0.06;
               // (The narrower seat, the racing one, is 0.19 each side.)
               final onZ = halfHips <= 0.19;
-              if (!onX || !onZ || (hip.y - seat.cushionY - Mount.hipLift).abs() > 1e-6) {
+              if (!onX ||
+                  !onZ ||
+                  (hip.y - seat.cushionY - Mount.hipLift).abs() > 1e-6) {
                 bad.add('$where: $name hips off the seat');
               }
               // Head.
@@ -82,7 +93,8 @@ void main() {
                 math.pow(p.max.x - root.x, 2) + math.pow(pedalY - root.y, 2),
               );
               final reach = math.min(far, thigh + shin - 1e-6);
-              final a = (thigh * thigh - shin * shin + reach * reach) / (2 * reach);
+              final a =
+                  (thigh * thigh - shin * shin + reach * reach) / (2 * reach);
               final rise = math.sqrt(math.max(0, thigh * thigh - a * a));
               final kneeY = root.y + rise;
               if (roof != null && kneeY > roof) {
@@ -91,7 +103,11 @@ void main() {
             }
           }
           // The pedal area is in the cockpit, in front of the seat.
-          expect(info.pedals.min.x, greaterThan(info.seats.first.hip.x), reason: where);
+          expect(
+            info.pedals.min.x,
+            greaterThan(info.seats.first.hip.x),
+            reason: where,
+          );
           expect(info.pedals.max.x, lessThan(m.shape.mount.ck1), reason: where);
         }
       }

@@ -11,10 +11,17 @@ import 'dart:math' as math;
 import 'package:character_kit/facet.dart'
     show ExportBox, turnNoseXToZ, turnNoseXToZList;
 import 'package:engine3d/engine3d.dart' show Vector3;
+import 'package:skid_kit/skid_kit.dart' show treadOfVehicleTread;
 
+import 'design.dart';
 import 'model.dart';
 
 double _r(double v) => (v * 10000).round() / 10000;
+
+/// The tread [d]'s tyres have (skid_kit's tread id: a game matches it to
+/// the skid marks a room's grounds take).
+String vehicleTread(VehicleDesign d) =>
+    treadOfVehicleTread(d.part('tread', 'street')).id;
 
 /// [v] (the model's axes, nose +X) in the files' (nose +Z).
 List<double> _turned(Vector3 v) => turnNoseXToZ(v.x, v.y, v.z);
@@ -70,6 +77,7 @@ Map<String, Object?> vehicleGameJson(VehicleModel m) {
           'width': _r(w.width),
           'steer': w.steer,
           'drive': w.drive,
+          'tread': vehicleTread(m.design),
         },
     ],
     'suspensionTravel': _r(i.travel),

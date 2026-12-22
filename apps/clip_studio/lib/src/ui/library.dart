@@ -74,8 +74,10 @@ class Library {
     return out..sort();
   }
 
-  /// Everyone who can dance: Locker presets and models, design files in
-  /// Clips/designs, then the built-in people.
+  /// Everyone who can be in a clip: Locker presets and models, design
+  /// files in Clips/designs, then the built-in people. Other creators'
+  /// presets and exports (cars, rides, monsters, weapons, items,
+  /// vehicles) are listed by what they are; rooms are sets, not cast.
   List<PersonChoice> people() {
     final out = <PersonChoice>[];
     for (final (folder, what) in [('Presets', 'Preset'), ('Models', 'Model')]) {
@@ -90,12 +92,16 @@ class Library {
           if (j is! Map) continue;
           final id = '${j['id']}', name = '${j['name'] ?? id}';
           final ext = '${j['extension'] ?? ''}'.toLowerCase();
+          String? kind;
           if (what == 'Preset') {
             final extra = j['extra'];
-            if (extra is Map && extra['kind'] != 'character') continue;
-          } else if (ext != 'glb') {
+            kind = extra is Map ? '${extra['kind'] ?? 'character'}' : null;
+          } else if (ext == 'glb') {
+            kind = glbKindAt(p.join(d.path, '$id.glb'));
+          } else {
             continue;
           }
+          if (kind != null && !castKinds.contains(kind)) continue;
           final thumb = p.join(d.path, '$id.thumb.png');
           out.add(
             PersonChoice(
@@ -103,7 +109,9 @@ class Library {
               // (By id: two Locker items can share a name.)
               {what == 'Preset' ? 'preset' : 'glb': id, 'name': name},
               thumb: File(thumb).existsSync() ? thumb : null,
-              what: what,
+              what: kind == null || kind == 'character'
+                  ? what
+                  : '${kindLabel(kind)} ($what)',
             ),
           );
         } on FormatException {
@@ -115,13 +123,23 @@ class Library {
     if (designs.existsSync()) {
       for (final f in designs.listSync().whereType<File>()) {
         if (!f.path.endsWith('.json')) continue;
+        String kind = 'character';
+        try {
+          final j = jsonDecode(f.readAsStringSync());
+          if (j is Map && j['kind'] is String) kind = j['kind'] as String;
+        } on FormatException {
+          continue;
+        }
+        if (!castKinds.contains(kind)) continue;
         final png = '${p.withoutExtension(f.path)}.png';
         out.add(
           PersonChoice(
             p.basenameWithoutExtension(f.path),
             {'design': f.path},
             thumb: File(png).existsSync() ? png : null,
-            what: 'Design',
+            what: kind == 'character'
+                ? 'Design'
+                : '${kindLabel(kind)} (Design)',
           ),
         );
       }
@@ -171,11 +189,30 @@ class Library {
   }
 }
 
+/// The kinds of creator designs and exports a cast can hold.
+const castKinds = {
+  'character',
+  'monster',
+  'car',
+  'ride',
+  'vehicle',
+  'weapon',
+  'item',
+};
+
+/// A kind's name to show ("Car", "Monster").
+String kindLabel(String kind) =>
+    kind.isEmpty ? kind : '${kind[0].toUpperCase()}${kind.substring(1)}';
+
 /// Every move a dance list can hold: the grooves, then the hip hop steps.
 List<String> get danceChoices => [...grooves, ...hipHopSteps];
 
 /// A move's name to show ("Two-step", "Dance 12").
-String moveName(String id) => moveById(id)?.label ?? id;
+/// A move's name to show ("Two-step", "Dance 12"); a figure's own clip
+/// from its exported file ("own:drinkPotion") shows its clip name.
+String moveName(String id) => id.startsWith(ownPrefix)
+    ? id.substring(ownPrefix.length)
+    : moveById(id)?.label ?? id;
 
 /// The sets by id, with their names.
 final setChoices = {for (final s in StageSet.values) s.name: s.label};

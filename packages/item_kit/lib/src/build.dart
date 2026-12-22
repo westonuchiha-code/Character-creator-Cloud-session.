@@ -14,6 +14,8 @@ import 'package:engine3d/engine3d.dart';
 import 'book_build.dart';
 import 'box_build.dart';
 import 'containers.dart';
+import 'chest_build.dart';
+import 'desk_build.dart';
 import 'design.dart';
 import 'coins.dart';
 import 'gems.dart';
@@ -46,6 +48,8 @@ ItemModel buildItem(GameItemDesign raw, FacetLook look) {
     'spikeball' => buildSpikeBall(d, look),
     'orb' => buildOrb(d, look),
     'mushroom' => buildMushroom(d, look),
+    'desk' => buildDeskToy(d, look),
+    'chest' => buildChest(d, look),
     _ => _Builder(d, look).build(),
   };
 }

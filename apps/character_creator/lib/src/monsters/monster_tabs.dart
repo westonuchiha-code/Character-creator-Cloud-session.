@@ -54,8 +54,135 @@ List<MonsterCategory> monsterCategoriesOf(MonsterType t) => switch (t.id) {
   'bat' => batCategories,
   'rat' => ratCategories,
   'slime' => slimeCategories,
+  'scorpionCrab' => scorpionCrabCategories,
   _ => monsterCategories,
 };
+
+/// The Monster Creator's categories for a scorpion / crab: every part
+/// swaps with every other (a crab's shell with a scorpion's tail...).
+final List<MonsterCategory> scorpionCrabCategories = [
+  MonsterCategory(
+    'body',
+    'Shell & back',
+    Icons.shield_outlined,
+    [
+      MonsterPage(
+        'Shell',
+        'full',
+        (c) => [
+          _kind(c),
+          ?_slot(c, 'shell', 'full'),
+          ?_slot(c, 'back', 'body'),
+          ?_slot(c, 'plates', 'body'),
+        ],
+      ),
+      MonsterPage('Markings', 'top', (c) => [?_slot(c, 'pattern', 'top')]),
+      MonsterPage(
+        'Sizes',
+        'side',
+        (c) => [?_slider(c, 'size'), ?_slider(c, 'shell'), ?_slider(c, 'back')],
+      ),
+    ],
+    const ['body'],
+  ),
+  MonsterCategory(
+    'claws',
+    'Claws',
+    Icons.back_hand_outlined,
+    [
+      MonsterPage(
+        'Claws',
+        'claws',
+        (c) => [?_slot(c, 'claws', 'claws'), ?_slot(c, 'clawHold', 'claws')],
+      ),
+      MonsterPage(
+        'Sizes',
+        'claws',
+        (c) => [?_slider(c, 'clawSize'), ?_slider(c, 'armLength')],
+      ),
+    ],
+    const ['claws'],
+  ),
+  MonsterCategory(
+    'tail',
+    'Tail',
+    Icons.gesture,
+    [
+      MonsterPage(
+        'Tail',
+        'tail',
+        (c) => [
+          ?_slot(c, 'tail', 'tail'),
+          ?_slot(c, 'tailTip', 'tail'),
+          ?_slider(c, 'tailLength'),
+          ?_slider(c, 'tailThickness'),
+        ],
+      ),
+    ],
+    const ['tail'],
+  ),
+  MonsterCategory(
+    'legs',
+    'Legs',
+    Icons.pest_control_outlined,
+    [
+      MonsterPage(
+        'Legs',
+        'full',
+        (c) => [
+          ?_slot(c, 'legCount', 'full'),
+          ?_slot(c, 'legType', 'side'),
+          ?_slot(c, 'stance', 'side'),
+        ],
+      ),
+      MonsterPage(
+        'Leg look',
+        'side',
+        (c) => [
+          ?_slot(c, 'legMarks', 'side'),
+          ?_slot(c, 'legFinish', 'side'),
+          ?_slider(c, 'legLength'),
+          ?_slider(c, 'legThickness'),
+        ],
+      ),
+    ],
+    const ['legs'],
+  ),
+  MonsterCategory(
+    'head',
+    'Eyes & feelers',
+    Icons.visibility_outlined,
+    [
+      MonsterPage(
+        'Eyes',
+        'face',
+        (c) => [
+          ?_slot(c, 'eyes', 'face'),
+          ?_slot(c, 'eyeLook', 'face'),
+          ?_slot(c, 'feelers', 'face'),
+        ],
+      ),
+    ],
+    const ['head'],
+  ),
+  MonsterCategory(
+    'colours',
+    'Colours',
+    Icons.palette_outlined,
+    [
+      const MonsterPage('Colourway', 'full', _colourway),
+      MonsterPage(
+        'Colours',
+        'full',
+        (c) => [for (final ch in c.type.channels) _channel(c, ch)],
+      ),
+    ],
+    const ['colours'],
+  ),
+  MonsterCategory('moves', 'Moves', Icons.directions_run, [
+    MonsterPage('Moves', 'moves', _moves),
+  ], const []),
+];
 
 /// The Monster Creator's categories for a spider.
 final List<MonsterCategory> monsterCategories = [

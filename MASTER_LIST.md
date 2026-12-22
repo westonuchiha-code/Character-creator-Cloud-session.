@@ -1,0 +1,260 @@
+# MASTER LIST: finishing the asset creator suite (APPROVED by the owner 2026-12-16)
+
+THE one list. Read before starting and after finishing every task. Nothing off
+this list is started until it is all finished. Each step still needs the owner's
+yes, one at a time.
+
+What this session does: finish the creators (Character, Item, Room, Outdoor,
+Monster, Weapon, Effects, Game UI...) until they can make every asset a full
+PS2/Dreamcast-era 3D JRPG needs. The JRPG itself (game code, rules, story,
+soundtrack) is made in ANOTHER session from this repo; nothing about the game
+is built here. References come from the Photo World repo
+(westonuchiha-code/Photo-game). Everything already built is left off.
+
+## Steps
+Character Creator
+1. ✅ DONE (owner OK 2026-12-17; 337cbef..befcbb0) **Every face in the export**: exported characters carry only the neutral face;
+   add every mood face and the lip-sync mouths (character_kit's `facePngs`
+   exists but the export never writes it).
+2. ✅ DONE (equip sets + armour, 2026-12-17) **Clothing as equippable pieces (armour = clothing)**: the owner's idea (2026-12-16): armour is clothing with
+    stats. (a) NPC knights/guards are made in the Character Creator with armour on,
+    like any outfit; add a few old-school armour pieces + variants (e.g. glass armour)
+    as normal clothing options. (b) For player characters, a game must equip and
+    unequip clothing: export a bare base body plus each garment as its own piece the
+    game can put on, so no character creation moves into the game. ALL clothing and every new
+    clothing/item made from now on works this way. One of the most important steps
+    (owner, 2026-12-16): a game where you can't equip items and see them on the
+    character has a big flaw. NEXT after the faces: a plan first, for the owner's
+    approval, then build.
+3. ✅ DONE (2026-12-17) **Japanese mannerism moves**: humbler bows, kneeling bow, dogeza, shrine
+   clapping, prayer hands, nodding (owner, 2026-12-11; never built).
+3a. 🔧 IN PROGRESS (cloth bones in every export; now fixing legs through skirts in kicks/jumps/sits, kneeling flare, export size) **Clothing physics for every move** (owner, 2026-12-17: "we need to make sure all the
+   clothing looks good doing this... if someone was trying to make a more modern game with
+   this they would run into way more problems"): long and loose clothes (coats, skirts, baggy
+   trousers, capes...) get hidden cloth bones and a simple physics pass that keeps the cloth
+   off the legs and body, on every move and every base; baked into every exported move (old-school
+   games need nothing more) and the cloth bones + swing settings exported for games that run
+   their own live physics. Replaces per-move drape patches. Must also bring the stage-only drape/knee bend
+   (393a7d2) and climb cloth fixes into the export.
+   Must cover (climb agent's findings): linked cloth (points don't split when a knee is high), more
+   rows/columns on coat_long's skirt and long skirts, cloth over raised knees and feet near hip height
+   with foot collision, hide the hem 'shade' underside, no gap beside a lifted thigh, seated cloth on
+   the cabin floor; all baked into the export (morph targets per move or cloth bones). Big job: warn the cost first.
+   Start after the climbing/ledge moves are finished.
+4. ✅ DONE (2026-12-19) **Icons for worn things**: inventory icons for hats, clothes and jewellery
+   (icons exist only for weapons and items).
+5. ✅ DONE (owner approved 2026-12-20, 4d84b1a + b55b7f7) **Colour variants in the export**: one character or monster, several
+   colour/texture sets in the file (for enemy and NPC variants).
+
+Outdoor Creator
+6. ✅ DONE (2026-12-20: owner approved the town-edge sample) **Make outdoor areas look good**: one sample area (terrain, nature, paths),
+   fixed until the owner approves it. Known: fences/doors ignore terrain height,
+   the brush rebuilds on the main thread, Classic draws terrain unsorted.
+7. ✅ DONE (2026-12-19: streets 34ddb42; levels, ramps, banks 872a97d) **Roads and streets**: roads, kerbs, pavements, crossings from our asphalt
+   textures redrawn in our style.
+8. ✅ DONE (owner approved 2026-12-20) **Water**: rivers, lakes and shore on the terrain (only a pond object exists).
+9. ✅ DONE (owner approved 2026-12-20; seams fixed 14bc04a) **Building exteriors**: houses, shops, apartment blocks from outside, with
+   doors that lead into Room Creator rooms.
+10. ✅ DONE (owner approved 2026-12-20, 463bb53: 16 street objects; no newspaper box, phone booth, vending machine or post box: no reference) **Street and outdoor objects**: lamps, signs, bins, bus stop... only after
+   step 6 is approved.
+10b. ✅ DONE (owner approved 2026-12-21; 9993344, 9040ed0, 88e0016, c4af392) **Beach town set** (owner added 2026-12-21): more palms, beach props (umbrellas,
+   loungers, towels, surfboards, life ring, volleyball net, sandcastle, starfish,
+   shells), lifeguard tower, pier/jetty with rope and nets, rowboat, beach ground and
+   water-edge looks; from review/refs/beach (18 photos), in our Y2K/Dreamcast style.
+10d. ✅ DONE (owner approved 2026-12-21; b1623c7) **Car damage states** (owner added 2026-12-21, started now): 4 stages (good, beat
+   up, damaged, wrecked) for bumpers, bonnet, boot, doors, wings, windows and lights,
+   on all 9 car bodies, each part's stage swappable on its own in the export (games
+   damage each part separately: a car "health" you can see).
+10c. ✅ DONE (owner approved 2026-12-21; 57245cf, 466b351, 61253dd) **Snowy mountain town** (owner added 2026-12-21; start the moment 10b is done,
+   owner's choice): snow settling on everything already made (roofs, ledges, objects,
+   trees, ground) plus snow/slush/ice ground, icicles, drifts, snowmen, warm lit
+   windows; from review/refs/snow (19 photos), in our Y2K/Dreamcast style.
+10e. ✅ DONE (owner approved 2026-12-21; 01516e5, 1252782, 42d22d1) **Snowboards in the skateboard creator** (owner added 2026-12-21; start after 10c is
+   approved, owner's choice): snowboard options in the ride creator (board shapes,
+   bindings, graphics, colourways), exported like skateboards; from the owner's
+   snowboard photos (review/refs/snowboards, 23). One creator, mixed (owner, verbatim):
+   "you could be able to use those same shapes and boards and stuff is skateboards as
+   well just putting trucks on them, and regular skateboard deck should be able to be
+   used like snowboards we just have to add the bendability as well as make them longer
+   and perhaps thinner. I don't think that the two are different enough to necessitate to
+   different creators, we just have to use our judgment when building so things that
+   don't make sense don't end up in the Creator since we're mixing these two but it's
+   okay as long as it works and video game logic world". Owner (2026-12-21): "you don't
+   have to do the Rope handles, I just want to make sure all the styles are accounted for".
+   Owner (2026-12-21): "don't forget that one that's like two skis put together I think
+   that was like a prototype for the first snowboard, it would be cool to have a reference
+   to that and have some color ways so we can make it look really cool" (the twin-ski
+   board photo in review/refs/snowboards).
+10f. ✅ DONE (owner approved 2026-12-21; 5ceda67, 46ccb6a) **Skid marks** (owner added 2026-12-21; start after 10e is approved, owner's choice).
+   Owner, verbatim: "I'm wondering if we can do tire track skid marks for the cars, some
+   way to add skid marks across each different texture, like for instance if it's a grass
+   texture maybe we do dirt skid marks but if it's an asphalt texture or a sidewalk texture
+   or something we'll do like the generic black rubber coming off skid marks". Plan agreed:
+   a skid-mark texture for every ground type, and room/area exports say which mark goes on
+   which ground (the game draws the marks as cars drive). Owner, verbatim: "And also
+   different types too so like burnout skid marks and breaking Skidmarks Etc". Owner is
+   sending skid-mark photos
+   (review/refs/skid_marks, 18: braking, yaw, scuff, burnout/oil, ABS dashes,
+   tread patterns). Treads first, owner verbatim: "I'm also including some references for
+   tread types A lot of these come specifically from Kei cars so they would fit our cars,
+   I'm not saying to get rid of any of the current Treads we already have but I think it
+   would be interesting to add a few more and then we can analyze all the Treads we have
+   before we make the skid marks so that our skid marks match our Tire treads"
+   (review/refs/tyre_treads, 11). So: add a few tread patterns to the tyres (keep every
+   existing one), then make skid marks that match each tread.
+10g. DONE (363f1e2). **Vehicle glass export fix** (owner said "Fix it now", 2026-12-21): the Vehicle
+   Creator's .glb has one material, set to alpha blend whenever there is glass, so a game
+   draws the whole vehicle see-through. Give the glass its own blend material and keep
+   the body opaque, with a test reading the export back.
+10h. **Car check-up** (owner said "Start the check-up", 2026-12-21; owner: "Let's go over the
+   cars and make sure that there's nothing we need to fix"): render all 9 cars from their
+   exports (every angle, day/night, doors and bonnet, damage, drivers, kits, wheels) and
+   list anything wrong. No fixes until the owner picks from the list.
+   Report done (90fc080 tool; sheets in scratchpad/carcheck). Owner picked: "Seating fit"
+   (the seat check refuses drivers whose hands do reach the wheel in the small cars, tall
+   knees go through the rim; fix the check and the seat on every body). Not picked: hat
+   check, lamp touches, tread look-alikes.
+   Seating fix done (13ad452). Then the owner saw the Micro Van has one middle seat and
+   the wheel in the middle (my mistake from car step 1). Owner: "Yeah the cars have two
+   f****** seats its a kei van, the Vans I'm sent the van's I was sending you are literally
+   the same f****** thing as the truck they just are shaped like a f****** van". Fix: two
+   front seats, driver on the Kei Truck's side, sized like a kei van.
+   Micro Van two seats done (7f7f445). Then the owner: "Fix it" - the seven small bodies go
+   to real kei size (3.40 x 1.48 m) like the Tall Wagon and Roadster; driver only, checked
+   only on what a player sees (head under the roof, body inside, hands on the wheel; no feet,
+   no pedals, no kids); a hat too tall comes off onto the passenger seat. No height cap: the
+   Character Creator keeps every height. Running. Left after it: four Micro Van parts that
+   broke with the two-seat change (window sticker, roll-cage feet, skid plates, underglow).
+10h2. **Fit markers: the software says what works with what** (owner, 2026-12-21: "the
+   software would tell it what size characters are the best for the cars and what range you
+   can and can't create characters Within, then that way when that game is coming up with its
+   own art style and ideas it can make those judgments but it isn't actually locked out of
+   anything"; "we want to simplify the work we're doing by not trying so much to get things
+   that we will never use to work, and we need to be able to communicate through the software
+   that to the AI that are using the software"). Never blocks anything; marks it, in the
+   export. It's a profile per kind of game, not item-by-item tags (owner: "it's just a way of
+   telling people what things work best with other things, like technically you can put a
+   7-ft person in a car but their heads going to stick out the top, and the Creator is able
+   to do that as a feature but it also needs to be able to warn the AI or human using it that
+   those two things aren't technically compatible. And when we make something reliant on
+   compatibility with something else we can keep that in mind."). First: the racing/driving
+   profile (which character sizes look right in which cars; hats come off onto the seat).
+10i. **Full car demo in the racing session** (owner, 2026-12-21: "if you wanted to that other
+   session we created before that created this sort of mini racing game concept demo we
+   could prompt it to make a more full-fledged demo that shows off all the features of
+   these cars that way you could use it to more fully test the cars against a real game
+   scenario"). Owner's choice: start AFTER the 10h check-up fixes are done and pushed.
+   Session "Racing game: test the cars" (session_01TQrqJn7fVjWMJakJZwZkyF; apps/test_track).
+   It only uses the exports, never edits creators, reports problems to the main session
+   (fixed at the root here). Rough cost: about $30+ of Opus (its last job).
+   Now also AFTER 10j-10m (owner added them "before the car demo starts").
+Racing / demolition set (owner, 2026-12-21, verbatim: "Yeah let's do all of these but let's
+do them one at a time and anything that you will need reference photos for ask me about
+that way I can direct the style a little bit with the references I send you"). One at a
+time, in this order; ask the owner for reference photos before each that needs them.
+10j. **Track kit**: track pieces (curves, banked turns, ramps and jumps, boost pads,
+   barriers, tyre walls, start/finish gantry); checkpoints, racing line, laps and respawn
+   points in the export; arena pieces (explosive barrels, breakable props). Needs photos.
+   Refs: 14 racing game screenshots (review/refs/track_kit; style only, never copy brands,
+   banners or cars). Road surfaces come from the Photo World textures and the look we
+   already have; no road photos needed.
+   DONE (2ab0d37, 3d2f6e8, e8ab1a5). Grandstands were started, then dropped by the owner
+   ("Just f****** forget it ... throw it away I don't even want it"); never committed.
+10i2. **Car interiors** (owner, 2026-12-21: "I don't think we have much interior customization
+   options so I would like interior customization options a bunch of options for the seats like
+   materials and colors and patterns. And for the case of the things that don't have seats
+   behind the front seats I'd like to be able to customize that interior to, at least like the
+   color and maybe you can make it the back half like a camper van or you could put like a bunch
+   of tools in the back or maybe it's like a bicycle and some skateboards or something ... you
+   could even build one out with like a couch and some carpet lining the inside so and then some
+   like little fairy lights ... and the trucks too their beds are always empty and I think that
+   you could throw some cosmetic customizations in there too ... And then of course material
+   condition as well for the Upholstery and the seats and just the general cosmetic condition of
+   the inside so that if you play a game where you're renovating a car you will be able to see a
+   difference between a non-renovated interior and a renovated in. it's similarly how we have the
+   conditions for damage of the exterior of the car"; confirmed: "yeah that's right"). Three
+   parts: seat material/colour/pattern options; what fills the empty back and truck beds
+   (colour, camper, tools, bikes and skateboards, couch with carpet and fairy lights); interior
+   condition, worn to renovated. Every car. Before the road system (cars are fresh). Needs photos.
+10j2. **Open-world road system** (owner said "Add, after Track kit", 2026-12-21; owner: "Are
+   you also create a modular Road system that would be able to be used to create a intricate
+   Road system in an open world game like Grand Theft Auto or some of the open world Need for
+   Speed games? Something that could work with a variety of different buildings maybe a
+   series or sets of sidewalks and guardrails and street signs and stuff"): build on the
+   existing streets (streets.dart and street_*.dart): highways and multi-lane roads, slip roads,
+   bridges and overpasses, roundabouts, guardrails, sets of pavements and signs that fit any
+   building lot, roads across a whole open world, lane and traffic data in the export.
+   Starts after 10j. Refs: 15 pictures of signs and street scenes (review/refs/road_system;
+   owner: "This should only be used as references because they are other people's work"):
+   study only, never copy their models, text, place names or brands. Signs plus other street
+   furniture in them: lamp posts, traffic lights, utility poles, hydrants, post boxes, bus
+   shelters, bollards, cones, barricades.
+10j3. **Garage set and garage building** (owner, 2026-12-21: "We need to do some car related
+   objects. For room creators are obviously garages are going to be some of the rooms will be
+   creating so these will definitely need to be there somewhere"; "we'll probably need to make
+   a garage style building too"; on the list below: "that's pretty much what I was asking
+   for"; order: "use your judgment" - after the road system). Refs: review/refs/garage_tools
+   (25 pictures; shapes only, never brand names or logos). Plain Room Creator models with a
+   few colourways each: rolling tool chests and top boxes, pegboard wall with tools,
+   workbench with vise, socket-set case and small hand tools, floor jack, jack stands,
+   creeper, wheel chocks, two-post car lift, air compressor, oil drain, engine hoist, tire
+   changer. A garage building: a small auto shop with roll-up bay doors and a sign band.
+
+10k. **Combat and pickups**: car-mounted weapons (guns, rocket pods, flamethrower, mines,
+   rams) and their projectiles; item boxes; health, ammo and boost pickups. Needs photos.
+10l. **Wreck and racing effects**: damage smoke and fire, parts breaking off and flying,
+   wreck explosion, drift sparks, boost flames, dirt spray, muzzle flashes. Ask for photos.
+10m. **HUD, drivers, kart damage**: racing HUD pieces (speed, lap, position, mini-map, item
+   slot, health/ammo, countdown); driver moves (lean, look back, throw, spin out,
+   celebrate); battle damage for Vehicle Creator karts. Ask for photos (HUD style, karts).
+
+Room Creator
+11. ✅ DONE (owner approved 2026-12-20, 13b53ad: shop, mall, arcade; no inn yet: no reference) **Town interiors**: shop, inn, mall and arcade objects, from Photo World
+    references, one batch at a time.
+12. ✅ DONE (owner approved 2026-12-20: Echo Cave, Moss Ruin, Old Drain, Rust Works) **Dungeons**: cave, ruin, sewer or factory rooms: wall/floor finishes and
+    layouts over several rooms and levels.
+13. ✅ DONE (owner approved 2026-12-20) **Marked spots in the export**: doors/exits, start spots, NPC spots and chest
+    spots saved as named points in rooms and outdoor areas (like the battle spots).
+
+Item and Weapon Creators
+14. ✅ DONE (owner approved 2026-12-20) **Chests**: treasure chests, crates, barrels (item_kit lists 'chest' as
+    coming; the PC may have it half-done: check first).
+15. **More weapon families and their moves**: creative ones that fit our look,
+    like the vape wand, NOT a set of generic RPG weapons. Careful with anything the
+    low-poly hands can't hold (brass knuckles, bow and arrow would need new hands):
+    each family is chosen with the owner. (owner, 2026-12-16)
+Monster Creator
+16. **More monster types**, one at a time, the owner picks each (humanoids,
+    robots, bugs, birds, snakes, plants, golems...).
+    Owner (2026-12-20): kinds built from segments / swappable parts like the spider.
+    - ✅ Scorpion / crab (owner approved 2026-12-21; 650e111, 68d3176, 0d38db0)
+17. **Boss monsters**: big enemies sized for a battle setting.
+
+Effects
+18. ✅ DONE (2026-12-19) **Field effects**: rain, snow, save-point glow, treasure sparkle, exit
+    markers (2D + voxel, like the battle effects).
+
+## Questions for the owner (not steps until the owner says)
+- More body types (older people, very large)?
+- A boat or airship for world travel? (The JRPG probably has no cars.)
+
+## Dropped by the owner
+- NPC maker (2026-12-15). Puppet Stage (old hat, 2026-12-16). Zombies/vampires
+  for now (2026-12-16). Redoing home/office objects (2026-12-16). Street/outdoor
+  objects until outdoors look good (2026-12-16, see step 10). Low-poly and glow
+  effects for now (2026-12-16). Animal head types / cat head (2026-12-09).
+  Tattoos (2026-12-16). Carry/hold defaults (2026-12-16). Rival cast
+  (2026-12-07). 16 colours per piece (2026-12-06). Elf ears (2026-12-06).
+  Scrolls (2026-12-13). Toy/RC polish (shelved 2026-12-13). Parody Pack
+  (2026-12-09). Engine customisation (kept as built, never extended).
+Not now: world map (a 2D-JRPG thing; maybe later), healing food (potions + cookies cover it), sprite sheets, LODs, texture memory counter. 3D Lab test scene (owner, 2026-12-16: off the list; pieces fit together by building to the export standard). Soundtrack: never this session's job.
+
+## Old lists to delete once this list is approved
+TODO.md, ROADMAP.md, HANDOFF_SESSION.md, PLAN.md's old list sections ("The list",
+"Where we are", "Next 10", "JRPG-READY"), apps/character_creator/FABLE_LIST.md,
+UI_PLAN.md, packages/character_kit/REFERENCE_INBOX.md, review/queue.md,
+review/photos_wanted.md, review/*_plan.md, review/room_objects_*.md.
+Kept (reference docs, not lists): CLAUDE.md, EXPORTS.md, MANUAL.md, ROOM_STYLE.md,
+ROOM_CREATOR.md, SELF_TEST.md, TESTING_CHECKLIST.md, UI_NOTES.md, README files,
+docs/MODEL_RULES.md, WARDROBE_CATALOG.md, FACES_SHORTLIST.md, GPU_PLAN.md, and
+PLAN.md's status log + mistakes.

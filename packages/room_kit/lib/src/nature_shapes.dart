@@ -15,6 +15,7 @@ import 'dart:math' as math;
 import 'package:engine3d/engine3d.dart';
 
 import 'catalogue.dart';
+import 'nature_photos.dart' show naturePhotoOf;
 
 /// A ring of a skin: its height [y], radii ([r]; [rz] along z if not
 /// round) and middle ([cx], [cz]); turned [turn] steps of a side
@@ -99,6 +100,8 @@ class NtKit {
         e.value.build(),
         e.key.$1,
         tex: e.key.$2,
+        // (The Photo look: the owner's photo grain in its place.)
+        alt: e.key.$2 == null ? null : naturePhotoOf(e.key.$2!),
         map: const TexMap.mesh(),
       );
     }

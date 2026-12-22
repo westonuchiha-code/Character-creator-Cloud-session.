@@ -215,32 +215,21 @@ final rideStickers = <DrawnSticker>[
           return inkBlack;
         }
       }
-      final my = 10.6 + 0.6 * math.sin((x - 8) * 2.2) - 0.08 * (x - 8) * (x - 8);
+      final my =
+          10.6 + 0.6 * math.sin((x - 8) * 2.2) - 0.08 * (x - 8) * (x - 8);
       if (x > 4 && x < 12 && (y - my).abs() < 0.55) return inkBlack;
       return _yellow;
     },
   ),
-  DrawnSticker(
-    'daisy',
-    'Daisy',
-    (x, y) {
-      for (var p = 0; p < 6; p++) {
-        final a = p * math.pi / 3;
-        if (inEllipse(
-          x,
-          y,
-          8 + math.sin(a) * 4,
-          8 - math.cos(a) * 4,
-          2.6,
-          2.6,
-        )) {
-          return true;
-        }
+  DrawnSticker('daisy', 'Daisy', (x, y) {
+    for (var p = 0; p < 6; p++) {
+      final a = p * math.pi / 3;
+      if (inEllipse(x, y, 8 + math.sin(a) * 4, 8 - math.cos(a) * 4, 2.6, 2.6)) {
+        return true;
       }
-      return inEllipse(x, y, 8, 8, 2.4, 2.4);
-    },
-    (x, y) => inEllipse(x, y, 8, 8, 2.4, 2.4) ? _orange : paperWhite,
-  ),
+    }
+    return inEllipse(x, y, 8, 8, 2.4, 2.4);
+  }, (x, y) => inEllipse(x, y, 8, 8, 2.4, 2.4) ? _orange : paperWhite),
   DrawnSticker(
     'fingerprint',
     'Fingerprint',

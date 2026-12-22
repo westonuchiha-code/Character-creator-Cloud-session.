@@ -1,0 +1,123 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Old Drain: Entry",
+  "width": 12,
+  "depth": 12,
+  "cell": 0.5,
+  "height": 3.4,
+  "floor": "dgSewerGrime",
+  "walls": "dgSewerTileGrimy",
+  "ceiling": "dgSewerGrime",
+  "openings": [
+    {
+      "id": "outside",
+      "kind": "door",
+      "wall": "front",
+      "at": 5,
+      "width": 2,
+      "style": "steel",
+      "open": false,
+      "swing": "in",
+      "hinge": "left"
+    },
+    {
+      "id": "tunnel",
+      "kind": "door",
+      "wall": "right",
+      "at": 4,
+      "width": 3,
+      "style": "passage"
+    }
+  ],
+  "objects": [
+    {
+      "id": "dgPipes1",
+      "type": "dgPipes",
+      "x": 1,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgValve1",
+      "type": "dgValve",
+      "x": 6,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgValve2",
+      "type": "dgValve",
+      "x": 0,
+      "z": 8,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgGrate1",
+      "type": "dgGrate",
+      "x": 5,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgRubble1",
+      "type": "dgRubble",
+      "x": 1,
+      "z": 9,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgSewage1",
+      "type": "dgSewage",
+      "x": 4,
+      "z": 8,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    }
+  ],
+  "marks": [
+    {
+      "kind": "start",
+      "x": 0.0,
+      "z": 2.0,
+      "facing": 180
+    },
+    {
+      "kind": "npc",
+      "x": 1.25,
+      "z": -1.25,
+      "facing": 90
+    },
+    {
+      "kind": "exit",
+      "x": 0.0,
+      "z": 2.0,
+      "facing": 0
+    },
+    {
+      "kind": "exit",
+      "x": 2.0,
+      "z": -0.25,
+      "facing": 90,
+      "to": "Old Drain: Main Tunnel"
+    }
+  ],
+  "vaulted": true
+}

@@ -5,9 +5,11 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'dungeon_finishes.dart' show dungeonFinishes;
 import 'pack_art.dart';
 import 'photo_tiles.dart' show photoFinishes;
 import 'skater_art.dart';
+import 'snow_ground.dart' show snowFinishes;
 
 /// Where a finish can go.
 enum FinishUse { floor, walls, ceiling }
@@ -24,8 +26,17 @@ class RoomFinish {
     this.metres = 1,
     this.size = roomTextureSize,
     this.source,
+    this.bends = false,
   });
   final String id, label;
+
+  /// Whether ground in this finish may bend to follow curved ground
+  /// (natural ground: grass, earth, sand, loose gravel). Man-made ground
+  /// (paving, asphalt, concrete, slabs, a kerb) may not: it is laid flat
+  /// or on one straight slope, and the ground round it is graded to meet
+  /// it (grade.dart). A new finish says which it is; unsaid, it stays
+  /// flat.
+  final bool bends;
   final Set<FinishUse> uses;
   final int colour;
   final double metres;
@@ -261,6 +272,10 @@ final roomFinishes = <RoomFinish>[
   ...groundFinishes,
   // The owner's photo tiles (photo_tiles.dart).
   ...photoFinishes,
+  // Dungeons: caves, ruins, sewers, factories (dungeon_finishes.dart).
+  ...dungeonFinishes,
+  // Winter ground: snow, slush, ice, icy paving (snow_ground.dart).
+  ...snowFinishes,
 ];
 
 /// Ground for outdoor areas (and a mall's paving), painted at 32 texels
@@ -270,7 +285,7 @@ final roomFinishes = <RoomFinish>[
 /// slab, a chipped corner), asphalt with sparse grit and one crack; and a
 /// clipped hedge for fences.
 final groundFinishes = <RoomFinish>[
-  RoomFinish('grass', 'Grass', {FinishUse.floor}, 0xFF5E8F45, (p) {
+  RoomFinish('grass', 'Grass', {FinishUse.floor}, 0xFF5E8F45, bends: true, (p) {
     const light = 0xFF78A852, dark = 0xFF4A7638, shadow = 0xFF3E6430;
     // (Soft patches: flat bands, a shade either way.)
     p.rect(3, 4, 9, 5, 0xFF64964A);
@@ -349,3 +364,7 @@ List<RoomFinish> finishesFor(FinishUse use) => [
   for (final f in roomFinishes)
     if (f.uses.contains(use)) f,
 ];
+
+/// Whether ground finish [id] may bend to follow curved ground
+/// ([RoomFinish.bends]).
+bool groundBends(String id) => roomFinish(id, FinishUse.floor).bends;

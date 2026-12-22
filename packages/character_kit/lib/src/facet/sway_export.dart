@@ -50,7 +50,7 @@ const _swayLinks = 3;
 final _swayRules = [
   _SwayRule(
     part: 'hair',
-    meshes: const {'hair', 'hairFree', 'movers'},
+    meshes: const {'hair', 'hairFree'},
     parent: 'head',
     minHang: 0.08,
     sector: (dx, dz) => dz < -0.6 * dx.abs()
@@ -109,16 +109,36 @@ class _SwayChain {
   };
 }
 
+/// Whether vertex [i] follows a tail's hinge ([FJ.tailHinge]) in the
+/// model's own weights.
+bool _onHinge(Uint16List joints, int i, [Float32List? weights]) {
+  for (var k = 0; k < 4; k++) {
+    if (joints[i * 4 + k] == FJ.tailHinge &&
+        (weights == null || weights[i * 4 + k] > 0)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /// The joint a vertex's weight `j` (as the model has it) is written as.
 int _exportJoint(int j) => j < facetJoints.length ? j : FJ.hips;
 
-/// The chains [meshes] (export key -> mesh) get, in a fixed order.
+/// The chains [meshes] (export key -> mesh) get, in a fixed order. With
+/// [coatFor] (a bare body: EXPORTS.md, Bare body) the coat's chains are
+/// there whatever hangs ([_fixedCoat]).
 List<_SwayChain> _swayChains(
   Map<String, FacetMesh> meshes,
-  Map<String, Vector3> at,
-) {
+  Map<String, Vector3> at, {
+  FacetSpec? coatFor,
+  required int start,
+}) {
   final out = <_SwayChain>[];
   for (final rule in _swayRules) {
+    if (coatFor != null && rule.part == 'coat') {
+      out.addAll(_fixedCoat(rule, coatFor, at));
+      continue;
+    }
     final parent = facetJoints.indexOf(rule.parent);
     final top = at[rule.parent]!;
     // Per sector, the hanging vertices (below the parent, partly on it).
@@ -127,9 +147,14 @@ List<_SwayChain> _swayChains(
       if (!rule.meshes.contains(e.key)) continue;
       final fm = e.value;
       final pos = fm.mesh.positions;
+      final cloth = fm.cloth;
       for (var i = 0; i < fm.mesh.vertexCount; i++) {
         final y = pos[i * 3 + 1];
         if (y >= top.y) continue;
+        // (Cloth on cloth bones, and a tail's hinged flap, are not swayed
+        // here: cloth.dart.)
+        if (cloth != null && cloth[i * 4] >= 0) continue;
+        if (_onHinge(fm.joints, i, fm.weights)) continue;
         var on = false;
         for (var k = 0; k < 4; k++) {
           if (fm.weights[i * 4 + k] > 0 &&
@@ -176,12 +201,38 @@ List<_SwayChain> _swayChains(
       out.add(_SwayChain(rule, sector, top, length, joints));
     }
   }
-  var next = facetJoints.length;
+  var next = start;
   for (final c in out) {
     c.first = next;
     next += c.at.length;
   }
   return out;
+}
+
+/// The coat's chains on [s] with nothing hanging from its hips yet (a
+/// bare body, for the coats a game puts on it): `coat_back` and
+/// `coat_front`, each from the hips joint's height down to half way down
+/// the shin (a long coat's hem), just off the seat at the middle of the
+/// back and of the front.
+List<_SwayChain> _fixedCoat(
+  _SwayRule rule,
+  FacetSpec s,
+  Map<String, Vector3> at,
+) {
+  final top = at[rule.parent]!;
+  final length = top.y - (s.kneeY + s.ankleY) / 2;
+  final o = torsoOutlineAt(s.torso, top.y);
+  const gap = 0.02;
+  return [
+    for (final (sector, z) in [
+      ('back', -((o?.back ?? 0.1) + gap)),
+      ('front', (o?.front ?? 0.1) + gap),
+    ])
+      _SwayChain(rule, sector, top, length, [
+        for (var k = 0; k < _swayLinks; k++)
+          Vector3(top.x, top.y - k * length / _swayLinks, top.z + z),
+      ]),
+  ];
 }
 
 /// Hands the hanging vertices of the part [key] from their parent joint
@@ -193,12 +244,18 @@ void _swayWeights(
   Float32List pos,
   Uint8List joints,
   Float32List weights,
-  List<_SwayChain> chains,
-) {
+  List<_SwayChain> chains, {
+  Int16List? cloth,
+  Uint16List? own,
+}) {
   for (final c in chains) {
     if (!c.rule.meshes.contains(key)) continue;
     final parent = facetJoints.indexOf(c.rule.parent);
     for (var i = 0; i < pos.length ~/ 3; i++) {
+      // (Cloth on cloth bones, and a tail's hinged flap, move on their
+      // own joints: cloth.dart.)
+      if (cloth != null && cloth[i * 4] >= 0) continue;
+      if (own != null && _onHinge(own, i)) continue;
       final y = pos[i * 3 + 1];
       if (y >= c.anchor) continue;
       final sector = c.rule.sector(

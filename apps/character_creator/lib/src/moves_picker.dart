@@ -11,13 +11,17 @@ import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'controller.dart';
 import 'graphics_safety.dart';
 import 'moves/gear_moves.dart';
 import 'moves/moves.dart';
 import 'moves/moves_dance.dart';
+import 'moves/moves_emotion.dart'
+    show emotionGroups, emotionMoveIds, moodOfMove;
 import 'moves/moves_jrpg.dart';
+import 'moves/moves_manners.dart' show mannerIds;
 import 'moves/moves_remix.dart';
-import 'moves/moves_vape.dart' show vapeTiming;
+import 'moves/moves_vape.dart' show vapePuffIds, vapeSummonIds, vapeTiming;
 import 'moves/rig.dart';
 import 'render.dart';
 import 'rows.dart';
@@ -179,19 +183,22 @@ List<(String, List<Move>)> get moveGroups {
         'attack', 'special', 'castMagic', 'castChant', 'throwItem', //
         'useItem', 'defendMagic', 'heal',
         // (vape magic: offered with a vape wand held)
-        ...vapeTiming.keys,
+        for (final id in vapeTiming.keys)
+          if (!vapePuffIds.contains(id) && !vapeSummonIds.contains(id)) id,
       ],
     ),
     ('enter, step out and flee', ids(remixBattleMove)),
     ('damage', ['hit', 'hitHeavy', ...ids(remixDamage)]),
     ('knocked back', ids(remixKnockedBack)),
     ('guard and dodge', ['guard', ...ids(remixDodge)]),
-    ('summon', ['summon', ...ids(remixSummon)]),
+    ('summon', ['summon', ...vapeSummonIds, ...ids(remixSummon)]),
     ('confused', ids(remixConfused)),
     ('status', ids(remixStatus)),
     ('victory', ['victory', ...ids(remixVictory)]),
   ];
   final all = movesFor('human');
+  // (the moods' bodies, older ones too, are under Emotions)
+  final emotions = emotionMoveIds.toSet();
   List<Move> these(Iterable<String> ids) => [
     for (final id in ids)
       if (moveById(id) != null) moveById(id)!,
@@ -211,18 +218,33 @@ List<(String, List<Move>)> get moveGroups {
           if (!idles.contains(m.id) &&
               !dances.contains(m.id) &&
               !grooves.contains(m.id) &&
-              !jrpg.contains(m.id))
+              !jrpg.contains(m.id) &&
+              !mannerIds.contains(m.id) &&
+              !emotions.contains(m.id) &&
+              !climbIds.contains(m.id))
             m,
       ],
     ),
+    // A body pose for every mood (moves_emotion.dart): picked, the stage
+    // shows the mood's face with it.
+    for (final (name, ids) in emotionGroups) (name, these(ids)),
+    // Japanese manners (moves_manners.dart): bows, kneeling bows, the
+    // shrine, prayer hands, nods.
+    ('Japanese manners', these(mannerIds)),
     // The JRPG set (moves_jrpg.dart): each label says loop or once and
     // what the hands hold.
     for (final (name, list) in battle) ('JRPG battle: $name', these(list)),
     ('JRPG down', these(jrpgDown.map((m) => m.id))),
     ('JRPG limit breaks', these(jrpgLimit.map((m) => m.id))),
+    // A vape wand's puffs (moves_vape.dart): offered with one held.
+    ('Vape puffs', these(vapePuffIds)),
     (
       'JRPG world',
-      these([...jrpgWorld.map((m) => m.id), ...jrpgWorldBorrowed]),
+      // (a mood's body, sad, think or cheer, is under Emotions)
+      these([
+        for (final id in [...jrpgWorld.map((m) => m.id), ...jrpgWorldBorrowed])
+          if (!emotions.contains(id)) id,
+      ]),
     ),
     // The field moves cut from the walk, the jumps and the emotes
     // (moves_remix.dart): turning, stepping, the air, sitting and items.
@@ -232,6 +254,9 @@ List<(String, List<Move>)> get moveGroups {
     ('JRPG field: sit and get up', these(ids(remixFieldRest))),
     ('JRPG field: items', these(ids(remixFieldItem))),
     ('JRPG field: ladder and ledge', these(ids(remixFieldClimb))),
+    // Hanging, shimmying, letting go; up a rope, a wall or vines
+    // (moves_climb.dart).
+    ('Climbing and ledges', these(climbIds)),
     ('JRPG field: door and hand over', these(ids(remixFieldWorld))),
     (
       'Grooves',
@@ -277,7 +302,12 @@ void poseCharacter(FacetCharacter c, PortraitPose pose) {
 /// ([loadout]), every move still: those that play well with it
 /// (gear_moves.dart) with the gear, the rest (dances, moves for empty
 /// hands) with the gear put away for the move, marked ([gearAwayBadge]).
-List<PageRow> movesRows({Loadout loadout = Loadout.unarmed}) => [
+/// A move that carries a mood (moves_emotion.dart's [moodOfMove]) puts
+/// the mood's face on with it ([controller]).
+List<PageRow> movesRows({
+  Loadout loadout = Loadout.unarmed,
+  CreatorController? controller,
+}) => [
   for (final (name, all) in moveGroups)
     if ([
           for (final m in all)
@@ -294,8 +324,20 @@ List<PageRow> movesRows({Loadout loadout = Loadout.unarmed}) => [
                   ? gearMove(m, loadout: loadout).label
                   : m.label,
               selected: m.id == stagePlay.move,
-              pick: () => stagePlay.move = m.id,
-              preview: () => stagePlay.tryMove(m.id),
+              pick: () {
+                stagePlay.move = m.id;
+                final mood = moodOfMove(m.id);
+                if (mood != null) controller?.showMood(mood);
+              },
+              preview: () {
+                stagePlay.tryMove(m.id);
+                final mood = moodOfMove(m.id);
+                if (mood != null) {
+                  controller?.tryMood(mood);
+                } else {
+                  controller?.endMoodTry();
+                }
+              },
               badge: gearAway(m.id, loadout) ? gearAwayBadge : null,
               tip: gearAway(m.id, loadout)
                   ? 'The gear is put away for this move'
@@ -305,7 +347,10 @@ List<PageRow> movesRows({Loadout loadout = Loadout.unarmed}) => [
         id: 'moves-$name',
         grid: true,
         gridTitle: '$name (${list.length})',
-        endPreview: stagePlay.endTry,
+        endPreview: () {
+          stagePlay.endTry();
+          controller?.endMoodTry();
+        },
         help: loadout != Loadout.unarmed
             ? 'Gear is held: a marked move puts it away while it plays. '
                   'Moves only play in the preview; they are not saved.'

@@ -30,6 +30,35 @@ MonsterModel buildMonsterJob((Map<String, Object?>, int) job) =>
 Uint8List monsterGlbJob((Map<String, Object?>, int) job) =>
     exportMonsterGlb(buildMonsterJob(job));
 
+/// Whether a monster's .glb carries its kind's colourways as other
+/// colour sets of it (master list step 5; EXPORTS.md, Colour variants):
+/// the Save menu's "Colourways in .glb".
+const monsterColourwaysSetting = BoolSetting(
+  key: 'monsterGlbColourways',
+  title: 'Colourways in monster exports',
+  subtitle:
+      'Every colourway of the monster\'s kind in its .glb as another '
+      'colour set of it, for a game\'s enemy variants: switch them in the '
+      'game',
+  section: 'Exports',
+  defaultValue: false,
+);
+
+/// [monsterGlbJob] with its kind's colourways in the file as colour
+/// variants ([monsterColourwayVariants]) when the third value is true.
+Uint8List monsterGlbVariantsJob((Map<String, Object?>, int, bool) job) {
+  final m = buildMonsterJob((job.$1, job.$2));
+  if (!job.$3) return exportMonsterGlb(m);
+  final look = FacetLook.values[job.$2];
+  return exportMonsterGlb(
+    m,
+    colourVariants: [
+      for (final (name, d) in monsterColourwayVariants(m.design))
+        (name, buildMonsterModel(d, look)),
+    ],
+  );
+}
+
 /// A camera shot of a monster: what it looks at, how much it shows
 /// across, and from where.
 class MonsterShot {
@@ -55,6 +84,7 @@ Map<String, MonsterShot> monsterShots(MonsterModel m) {
   if (m.design.type == 'bat') return _batShots(m);
   if (m.design.type == 'rat') return _ratShots(m);
   if (m.design.type == 'slime') return _slimeShots(m);
+  if (m.design.type == 'scorpionCrab') return _scorpionCrabShots(m);
   final (lo, hi) = m.bounds;
   final mid = Vector3((lo.x + hi.x) / 2, hi.y * 0.35, (lo.z + hi.z) / 2);
   final span = math.max(hi.x - lo.x, math.max(hi.z - lo.z, hi.y)) * 1.05;
@@ -200,6 +230,87 @@ Map<String, MonsterShot> _slimeShots(MonsterModel m) {
       math.max(s.height * 2.0, math.max(d.x, d.z) * 1.4 + s.u * 0.6),
       -0.2,
       1.0,
+    ),
+  };
+}
+
+/// A scorpion or crab's shots: 'full' (front three-quarter), 'top' (the
+/// shell's markings), 'side' and 'legs' (the legs), 'body' (the shell and back, from
+/// behind and above: a spiral shell or a scorpion's segments), 'claws'
+/// (both claws, from in front), 'tail', 'face' (eyes, stalks and
+/// feelers), 'back' and 'moves' (room to lunge, dodge and roll over).
+Map<String, MonsterShot> _scorpionCrabShots(MonsterModel m) {
+  final s = ScorpionCrabSpec(m.design);
+  final (lo, hi) = m.bounds;
+  final d = hi - lo;
+  final mid = Vector3((lo.x + hi.x) / 2, hi.y * 0.35, (lo.z + hi.z) / 2);
+  final span = math.max(d.x, math.max(d.z, d.y)) * 1.05;
+  final body = m.joint('body').bind;
+  final u = s.u;
+  final sh = s.shell;
+
+  /// The middle of [points] (body space) and how much they span.
+  (Vector3, double) around(List<Vector3> points, double least) {
+    final a = Vector3.all(double.infinity), b = Vector3.all(-double.infinity);
+    for (final p in points) {
+      for (var i = 0; i < 3; i++) {
+        a[i] = math.min(a[i], p[i]);
+        b[i] = math.max(b[i], p[i]);
+      }
+    }
+    final e = b - a;
+    return (
+      body + (a + b) / 2,
+      math.max(least, math.max(e.x, math.max(e.y, e.z)) * 1.7),
+    );
+  }
+
+  final front = sh.centre + Vector3(0, sh.height * 0.3, sh.length * 0.5);
+  final (face, faceSpan) = around([
+    front,
+    for (final e in s.eyes) e.at,
+    for (final st in s.stalks) st.end,
+    for (final f in s.feelers) (f.base + f.end) / 2,
+  ], math.max(sh.width, sh.height * 2) * 1.1 + 0.1 * u);
+  final (claws, clawSpan) = s.claws.isEmpty
+      ? (body + front, faceSpan)
+      : around([
+          for (final c in s.claws) ...[
+            c.shoulder,
+            c.points(c.rest).knuckle,
+            ...c.points(c.rest).fixed,
+            ...c.points(c.rest).moving,
+          ],
+        ], 0.3 * u);
+  final tail = s.tail;
+  final (tailAt, tailSpan) = tail == null
+      ? (body + sh.centre - Vector3(0, 0, sh.length * 0.4), span * 0.7)
+      : around(tail.points, 0.3 * u);
+  final backLen = math.max(sh.length, s.backLength + sh.length * 0.5);
+  return {
+    'full': MonsterShot(mid, span, -0.5, 0.7),
+    'top': MonsterShot(mid, span * 0.92, -1.15, 0.35),
+    'side': MonsterShot(mid, span, -0.3, math.pi / 2 - 0.15),
+    'legs': MonsterShot(mid, span, -0.2, math.pi / 2 - 0.4),
+    'body': MonsterShot(
+      body +
+          sh.centre +
+          Vector3(0, sh.height, -sh.length * 0.25 - s.backLength * 0.4),
+      math.max(backLen * 2.0, sh.width * 1.8),
+      -0.6,
+      math.pi - 0.7,
+    ),
+    'claws': MonsterShot(claws, clawSpan, -0.4, 0.35),
+    // (Room for its thickness and the tip past its last joint.)
+    'tail': MonsterShot(tailAt, tailSpan * 1.3, -0.3, math.pi / 2 + 0.5),
+    // (From above: claws held in front of the face never block it.)
+    'face': MonsterShot(face, faceSpan, -0.8, 0.3),
+    'back': MonsterShot(mid, span, -0.5, math.pi - 0.6),
+    'moves': MonsterShot(
+      mid + Vector3(0, s.height * 0.3, 0),
+      span * 1.3,
+      -0.35,
+      0.7,
     ),
   };
 }

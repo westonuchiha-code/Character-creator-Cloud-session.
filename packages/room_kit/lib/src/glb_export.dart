@@ -15,21 +15,24 @@ import 'package:engine3d/engine3d.dart';
 import 'package:item_kit/item_kit.dart' show Surf;
 
 import 'build.dart';
+import 'catalogue.dart';
 import 'design.dart';
 import 'room_items.dart';
 import 'skater_art.dart';
+import 'skid_grounds.dart';
+import 'vault.dart';
 
-const _float = 5126, _ubyte = 5121, _ushort = 5123, _uint = 5125;
+const _float = 5126, _ushort = 5123, _uint = 5125;
 const _arrayBuffer = 34962, _elementBuffer = 34963;
 
-final _linear = Uint8List.fromList([
-  for (var v = 0; v < 256; v++)
-    (255 *
-            (v / 255 <= 0.04045
-                ? v / 255 / 12.92
-                : math.pow((v / 255 + 0.055) / 1.055, 2.4)))
-        .round(),
-]);
+/// [v] (sRGB, 0-255) as a 16-bit linear value: COLOR_0 is linear, and
+/// 8 bits of linear lose the dark colours (a room at dusk) in steps.
+int _linear16(double v) {
+  final x = v.clamp(0.0, 255.0) / 255;
+  return (65535 *
+          (x <= 0.04045 ? x / 12.92 : math.pow((x + 0.055) / 1.055, 2.4)))
+      .round();
+}
 
 /// The materials, in the file's order.
 const roomGlbMaterials = [
@@ -42,10 +45,20 @@ const roomGlbMaterials = [
   'glass',
 ];
 
+/// How dark a light's glow parts are while it is off (the `dim`
+/// materials' colour factor: the Creator's dim shade, linear as glTF has
+/// it; the old way of drawing an off light, see the `_off` copies).
+final roomGlbDim = (linearChannel(dimColour & 0xFF) * 10000).round() / 10000;
+
 /// [d] as a .glb (pure: run it off the UI thread); [look] sets its
-/// textures' filter.
+/// textures' filter. Every object carries all its looks (those it does
+/// not show hidden) and its glow parts both materials: a game switches
+/// them as the Room Creator does.
 Uint8List exportRoomGlb(RoomDesign d, {FacetLook look = FacetLook.ps1}) =>
-    exportRoomModelGlb(buildRoomModel(d, look: look), look: look);
+    exportRoomModelGlb(
+      buildRoomModel(d, look: look, allLooks: true),
+      look: look,
+    );
 
 /// [m] as a .glb; [look] sets its textures' filter.
 Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
@@ -97,53 +110,66 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
     t.buffer.asUint8List(t.offsetInBytes, t.lengthInBytes),
   );
 
-  final sun = Vector3(0.4, 1, 0.3)..normalize();
+  // (The light baked in: the Room Creator's own, as its renderer lights
+  // a part: ambient plus the sun's colour as much as it faces the sun.)
+  final sun = -roomSunDirection.normalized();
+  // (Outdoors, the light under its sky: dimmer and cooler at dusk, as the
+  // Creator lights it, roomSkyOn.)
+  final (ambient, sunColour) = outdoorLight(m.design);
+  double chan(int c, int s) => (c >> s & 0xFF) / 255;
   final nodes = <Map<String, Object?>>[];
   final cameras = <Map<String, Object?>>[];
   final meshes = <Map<String, Object?>>[];
   var triangles = 0, vertices = 0;
 
   // (The fixed materials, then one per object texture used: 'tex:<id>',
-  // a light's 'glow:<id>'; one that is off exports as its 'tex:<id>'.)
+  // a light's 'glow:<id>', and its 'dim:<id>' (or 'dim') for while it is
+  // off.)
   final names = [...roomGlbMaterials];
   int materialIndex(String m) {
     // (Clear plastic exports as the windows' glass.)
-    final name = m == 'dim'
-        ? 'objects'
-        : m == 'clear'
-        ? 'glass'
-        : m.startsWith('dim:')
-        ? 'tex:${m.substring(4)}'
-        : m;
+    final name = m == 'clear' ? 'glass' : m;
     var i = names.indexOf(name);
-    if (i < 0 && (name.contains(':') || name == 'backdrop')) {
+    if (i < 0 && (name.contains(':') || name == 'backdrop' || name == 'dim')) {
       names.add(name);
       i = names.length - 1;
     }
     return i < 0 ? names.indexOf('objects') : i;
   }
 
-  int? meshOf(RoomPart p, Quaternion world) {
+  // [bake]: the light baked in even where the part's own material would
+  // not have it (a glow part's dark copy); [material]: the material to
+  // use in place of the part's own.
+  int? meshOf(
+    RoomPart p,
+    Quaternion world, {
+    bool hidden = false,
+    bool bake = false,
+    String? material,
+    int shade = 0xFFFFFFFF,
+  }) {
     final mesh = p.mesh;
     if (mesh == null || mesh.indices.isEmpty) return null;
     final n = mesh.vertexCount;
-    triangles += mesh.triangleCount;
-    vertices += n;
+    // (A look not shown: in the file, not in its counts.)
+    if (!hidden) {
+      triangles += mesh.triangleCount;
+      vertices += n;
+    }
     final cols = mesh.colors;
-    // (An Item Creator item's colours have its light in them already.)
+    // (An Item Creator item's colours have its light in them already. A
+    // glow part's are its colours lit, the same on or off: its 'dim'
+    // material darkens it.)
     final baked =
-        p.material != 'glow' &&
-        p.material != 'backdrop' &&
-        !p.material.startsWith('glow:') &&
-        itemMaterialOf(p.material) == null;
-    // (A light that is off: its shade darker, as the 'objects' material.)
-    final dim = p.material == 'dim' || p.material.startsWith('dim:')
-        ? 0.55
-        : 1.0;
-    final colours = Uint8List(n * 4);
+        bake ||
+        (p.material != 'backdrop' &&
+            p.extras['glow'] != true &&
+            !_glowish(p.material) &&
+            itemMaterialOf(p.material) == null);
+    final colours = Uint16List(n * 4);
     for (var i = 0; i < n; i++) {
       final c = cols == null ? 0xFFFFFFFF : cols[i];
-      var k = 1.0;
+      var kr = 1.0, kg = 1.0, kb = 1.0;
       if (baked) {
         final nn = world.rotated(
           Vector3(
@@ -152,18 +178,23 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
             mesh.normals[i * 3 + 2],
           ),
         );
-        k = (0.62 + 0.38 * math.max(0, nn.dot(sun))) * dim;
+        final d = math.max(0.0, nn.dot(sun));
+        kr = chan(ambient, 16) + chan(sunColour, 16) * d;
+        kg = chan(ambient, 8) + chan(sunColour, 8) * d;
+        kb = chan(ambient, 0) + chan(sunColour, 0) * d;
       }
-      int ch(int v) => _linear[(v * k).round().clamp(0, 255)];
-      colours[i * 4] = ch(c >> 16 & 0xFF);
-      colours[i * 4 + 1] = ch(c >> 8 & 0xFF);
-      colours[i * 4 + 2] = ch(c & 0xFF);
-      colours[i * 4 + 3] = 0xFF;
+      // (A colour [shade] multiplies in before the light is clamped, as
+      // the Creator's renderer has it: a dark glow part's dim shade.)
+      int ch(int v, double k, int s) => _linear16(v * k * chan(shade, s));
+      colours[i * 4] = ch(c >> 16 & 0xFF, kr, 16);
+      colours[i * 4 + 1] = ch(c >> 8 & 0xFF, kg, 8);
+      colours[i * 4 + 2] = ch(c & 0xFF, kb, 0);
+      colours[i * 4 + 3] = 0xFFFF;
     }
     final b = mesh.bounds;
     final big = n > 65535;
     meshes.add({
-      'name': p.name,
+      'name': bake ? '${p.name}_off' : p.name,
       'primitives': [
         {
           'attributes': {
@@ -188,8 +219,8 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
               'VEC2',
             ),
             'COLOR_0': accessor(
-              view(colours, target: _arrayBuffer),
-              _ubyte,
+              view(bytesOf(colours), target: _arrayBuffer),
+              _ushort,
               n,
               'VEC4',
               normalized: true,
@@ -206,7 +237,7 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
             mesh.indices.length,
             'SCALAR',
           ),
-          'material': materialIndex(p.material),
+          'material': materialIndex(material ?? p.material),
         },
       ],
     });
@@ -215,23 +246,69 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
 
   // (The whole room's box, everything in it: EXPORTS.md, Size.)
   final box = ExportBox();
-  int add(RoomPart p, Quaternion parent, Matrix4 parentAt) {
+  var anyHidden = false;
+  // (Each glow node's dark copy, by the glow node's index: its sibling.)
+  final darkOf = <int, int>{};
+  int add(RoomPart p, Quaternion parent, Matrix4 parentAt, bool hiddenIn) {
     final world = parent * p.rotation;
     final at = parentAt.multiplied(
       Matrix4.compose(p.position, p.rotation, Vector3.all(1)),
     );
-    final mesh = meshOf(p, world);
-    if (mesh != null) {
+    // A glow part is two nodes: itself, lit (shown in the states it
+    // glows in), and `<name>_off`, its dark copy with the Creator's light
+    // baked in as every other part has it (shown in the others): the
+    // Creator lights a light that is off, and one COLOR_0 cannot be both
+    // lit and unlit.
+    final switched =
+        p.extras['glow'] == true &&
+        p.extras['materials'] is Map &&
+        p.mesh != null &&
+        p.mesh!.indices.isNotEmpty;
+    final dark = switched && !p.material.startsWith('glow');
+    void bound() {
       final pos = p.mesh!.positions;
       for (var i = 0; i + 2 < pos.length; i += 3) {
         final v = at.transform3(Vector3(pos[i], pos[i + 1], pos[i + 2]));
         box.add(v.x, v.y, v.z);
       }
     }
-    final kids = [
-      for (final c in p.children)
-        if (c.visible && !c.stub) add(c, world, at),
-    ];
+
+    // (A look it does not show now: hidden, KHR_node_visibility and
+    // `extras.visible: false`; not in the size.)
+    final hides = p.extras['visible'] == false || dark;
+    final hidden = hiddenIn || hides;
+    anyHidden |= hides;
+    final materials = switched
+        ? (p.extras['materials']! as Map).cast<String, Object?>()
+        : null;
+    final mesh = meshOf(
+      p,
+      world,
+      hidden: hidden,
+      material: materials?['on'] as String?,
+    );
+    if (mesh != null && !hidden) bound();
+    final kids = <int>[];
+    for (final c in p.children) {
+      if (!c.visible || c.stub) continue;
+      final i = add(c, world, at, hidden);
+      kids.add(i);
+      if (darkOf[i] case final d?) kids.add(d);
+    }
+    // (A glow part: its materials lit and dark, by index.)
+    var extras = p.extras;
+    // (A ground layer under the rest: the floor, a terrain, streets,
+    // tracks. engine3d's loader draws it as the Creator does.)
+    if (p.layer != 0) extras = {...extras, 'layer': p.layer};
+    if (extras['materials']
+        case {'on': final String on, 'off': final String off}
+        when extras['glow'] == true) {
+      extras = {
+        ...extras,
+        'materialOn': materialIndex(on),
+        'materialOff': materialIndex(off),
+      };
+    }
     final q = p.rotation;
     // (The battle camera: a glTF camera, looking down the node's -z.)
     int? camera;
@@ -260,12 +337,63 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       if ((q.w - 1).abs() > 1e-9)
         'rotation': [round4(q.x), round4(q.y), round4(q.z), round4(q.w)],
       if (kids.isNotEmpty) 'children': kids,
-      if (p.extras.isNotEmpty) 'extras': p.extras,
+      if (extras.isNotEmpty) 'extras': extras,
+      if (hides)
+        'extensions': {
+          'KHR_node_visibility': {'visible': false},
+        },
     });
-    return nodes.length - 1;
+    final index = nodes.length - 1;
+    if (materials != null) {
+      if (dark) nodes[index]['extras'] = {...extras, 'visible': false};
+      // (The dark copy: shown now if the part is dark.)
+      final offHides = !dark || p.extras['visible'] == false;
+      final offHidden = hiddenIn || offHides;
+      anyHidden |= offHides;
+      // (Its dim shade and the light both in COLOR_0, multiplied before
+      // either is clamped: the plain unlit material, or the texture's.)
+      final off = materials['off']! as String;
+      final offMesh = meshOf(
+        p,
+        world,
+        hidden: offHidden,
+        bake: true,
+        material: off.contains(':') ? 'tex:${off.split(':').last}' : 'objects',
+        shade: dimColour,
+      );
+      if (!offHidden) bound();
+      nodes.add({
+        'name': '${p.name}_off',
+        'mesh': ?offMesh,
+        if (p.position.length2 > 0)
+          'translation': [
+            round4(p.position.x),
+            round4(p.position.y),
+            round4(p.position.z),
+          ],
+        if ((q.w - 1).abs() > 1e-9)
+          'rotation': [round4(q.x), round4(q.y), round4(q.z), round4(q.w)],
+        'extras': {
+          'glowOff': true,
+          'glowIn': p.extras['glowIn'],
+          if (offHides) 'visible': false,
+        },
+        if (offHides)
+          'extensions': {
+            'KHR_node_visibility': {'visible': false},
+          },
+      });
+      darkOf[index] = nodes.length - 1;
+    }
+    return index;
   }
 
-  final rootIndex = add(m.root, Quaternion.identity(), Matrix4.identity());
+  final rootIndex = add(
+    m.root,
+    Quaternion.identity(),
+    Matrix4.identity(),
+    false,
+  );
 
   final images = <Map<String, Object?>>[];
   // (Each picture's size, by its name: the extras' `textureSizes`.)
@@ -283,6 +411,13 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
     for (final n in names)
       if (n.contains(':') && itemMaterialOf(n) == null) n,
   ];
+  // (Each picture once: a texture's 'tex:', 'glow:' and 'dim:' materials
+  // share its picture, named 'tex:<id>'; a ground's by its own name.)
+  String pictureOf(String n) =>
+      m.textures.containsKey(n) ? n : 'tex:${n.split(':').last}';
+  final pictures = [
+    ...{for (final n in texNames) pictureOf(n)},
+  ];
   // (An Item Creator item's page, once for all its materials:
   // `item:<object id>`, after the room's own pictures.)
   final itemImages = [
@@ -291,7 +426,7 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
         if (itemMaterialOf(n)?.$1 case final id?) 'item:$id',
     },
   ];
-  for (final n in texNames) {
+  for (final n in pictures) {
     // (Outdoor ground, 'ground:<finish>': the finish's texture.)
     if (m.textures[n] case (final f, final px)) {
       sizes[n] = [f.size, f.size];
@@ -327,7 +462,7 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
         'name': name,
         'pbrMetallicRoughness': {
           'baseColorTexture': {
-            'index': 3 + texNames.length + itemImages.indexOf('item:$id'),
+            'index': 3 + pictures.length + itemImages.indexOf('item:$id'),
           },
           'baseColorFactor': [1, 1, 1, alpha],
           'metallicFactor': 0,
@@ -344,12 +479,14 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       };
     }
     var tex = ['floor', 'walls', 'ceiling'].indexOf(name);
-    if (texNames.contains(name)) tex = 3 + texNames.indexOf(name);
+    if (texNames.contains(name)) tex = 3 + pictures.indexOf(pictureOf(name));
+    final dim = name == 'dim' || name.startsWith('dim:');
     return {
       'name': name,
       'pbrMetallicRoughness': {
         if (tex >= 0) 'baseColorTexture': {'index': tex},
         if (name == 'glass') 'baseColorFactor': [1, 1, 1, 0.35],
+        if (dim) 'baseColorFactor': [roomGlbDim, roomGlbDim, roomGlbDim, 1],
         'metallicFactor': 0,
         'roughnessFactor': 1,
       },
@@ -381,6 +518,14 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       'floor': d.floor,
       'walls': d.walls,
       'ceiling': d.ceiling,
+      // (An arched ceiling: the way it runs, how far it rises and the
+      // height it springs from on its long walls: vault.dart.)
+      if (vaultRise(d) case (final alongX, final rise) when rise > 0)
+        'vault': {
+          'along': alongX ? 'x' : 'z',
+          'rise': rise,
+          'springs': d.height - rise,
+        },
       'objects': d.objects.length,
       // (Bigger spaces, version 3: the plan by rows, the floor's outline,
       // the runs of wall, outdoors, and the levels with their stairs.)
@@ -389,6 +534,8 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       'wallRuns': [for (final r in d.wallRuns) r.toJson()],
       'outdoor': d.outdoor,
       if (d.outdoor) ...{'fence': d.fence, 'sky': colourHex(d.sky)},
+      // (The sky's fade to the horizon and its glow: room_sky.dart.)
+      if (d.outdoor && d.skyFade != null) 'skyFade': d.skyFade!.toJson(),
       'levels': [
         {'level': 0, 'height': 0},
         if (d.decks.isNotEmpty) {'level': 1, 'decks': d.decks.length},
@@ -425,15 +572,52 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
             'backdropNode': 'battle_backdrop',
           },
         },
+      // (Marked spots: each kind's node names, in order.)
+      if (d.marks.isNotEmpty)
+        'marks': {
+          for (final k in MarkKind.values)
+            if (d.marks.any((m) => m.kind == k))
+              k.name: [
+                for (final (i, n) in markNames(d.marks).indexed)
+                  if (d.marks[i].kind == k) 'mark_$n',
+              ],
+        },
+      // (Lakes and rivers: node names, kinds and surface heights.)
+      if (waterShapesOf(d).isNotEmpty)
+        'waters': [
+          for (final w in waterShapesOf(d))
+            {
+              'node': 'water_${w.water.id}',
+              'kind': w.water.kind.name,
+              'surface': [for (final l in w.levels) (l * 1000).round() / 1000],
+            },
+        ],
       'triangles': triangles,
       'vertices': vertices,
       'textureSize': sizes.values.expand((s) => s).fold(0, math.max),
       'textureSizes': sizes,
       'textureFilter': nearest ? 'nearest' : 'linear',
+      'render': renderLookJson(nearest: nearest),
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
+      // (Race tracks: what a racing game needs of each, tracks.dart.)
+      if (trackLinesOf(d).isNotEmpty)
+        'tracks': [
+          for (final l in trackLinesOf(d))
+            if (l.track.pieces.isNotEmpty)
+              trackGameData(l, skidSet: roomGroundSkidSet(d, l.track.surface)),
+        ],
+      // (What gives way when run into: each such object's node, how
+      // it goes and how hard a hit it takes, catalogue.dart's BreakTag.)
+      if (breakables(d).isNotEmpty) 'breakables': breakables(d),
+      // (Skid marks: the set on each ground, the pictures beside the
+      // file: skid_grounds.dart.)
+      'skidMarks': roomSkidMarks(d, names),
       'design': d.toJson(),
     },
-    'extensionsUsed': ['KHR_materials_unlit'],
+    'extensionsUsed': [
+      'KHR_materials_unlit',
+      if (anyHidden) 'KHR_node_visibility',
+    ],
     'scene': 0,
     'scenes': [
       {
@@ -495,3 +679,17 @@ Map<String, Object?> glbJson(Uint8List glb) {
   return jsonDecode(utf8.decode(glb.sublist(20, 20 + len)))
       as Map<String, Object?>;
 }
+
+/// Whether material [m] is a glow part's: lit up (`glow`, `glow:<id>`)
+/// or dark (`dim`, `dim:<id>`).
+bool _glowish(String m) =>
+    m == 'glow' || m == 'dim' || m.startsWith('glow:') || m.startsWith('dim:');
+
+/// The objects of [d] that give way when run into ([BreakTag]): each
+/// one's node (`obj_<id>`), type, kind (`knocks`, `smashes`,
+/// `explodes`), the speed of hit it takes and an explosion's reach.
+List<Map<String, Object?>> breakables(RoomDesign d) => [
+  for (final o in d.objects)
+    if (roomObjectType(o.type)?.tags.breaks case final b?)
+      {'node': 'obj_${o.id}', 'object': o.type, ...b.toJson()},
+];

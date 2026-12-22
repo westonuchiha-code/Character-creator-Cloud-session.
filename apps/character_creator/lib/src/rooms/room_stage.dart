@@ -19,6 +19,7 @@ import '../pad_core.dart';
 import '../stage.dart' show StageBackdrop;
 import '../theme.dart';
 import '../triangles.dart';
+import 'room_builder.dart';
 import 'room_controller.dart';
 
 /// The room's camera: it orbits the room's middle (the right stick turns
@@ -63,9 +64,11 @@ class RoomCam extends OrbitCam {
   double _clampPitch(double p) => p.clamp(_pitchRange.$1, _pitchRange.$2);
 
   /// How far back from the middle it stands.
-  double get _distFor => inside
-      ? _span * 0.45 / _zoom
-      : (_span * 1.1 / 2 / _k + _span * 0.25) / _zoom;
+  double get _distFor {
+    if (inside) return _span * 0.45 / _zoom;
+    final span = focus == null ? _span : math.max(focus!.$3, focus!.$4);
+    return (span * 1.1 / 2 / _k + span * 0.25) / _zoom;
+  }
 
   /// Frames a room [span] metres across, [height] tall ([width] ×
   /// [depth] inside: where the inside view may stand).
@@ -169,6 +172,20 @@ class RoomCam extends OrbitCam {
 
   double _fx = 0, _fz = 0;
 
+  /// What it frames instead of the whole room (the Buildings page: the
+  /// building or wing being changed): its middle (x, z), how far across
+  /// and how tall (m). Null: the room.
+  (double, double, double, double)? focus;
+
+  /// Frames [x], [z], [span] across and [height] tall (null: the room
+  /// again), keeping the turn.
+  void focusOn((double, double, double, double)? f) {
+    if (f == focus) return;
+    focus = f;
+    _zoom = 1;
+    _gDist = _distFor;
+  }
+
   /// What a zoomed-in camera in a big space looks at (room space x, z).
   void lookAt(double x, double z) {
     _fx = x;
@@ -178,6 +195,7 @@ class RoomCam extends OrbitCam {
   /// Where it looks now: the room's middle, moving toward [lookAt]'s
   /// point as it zooms in on a big space.
   (double, double) get _target {
+    if (focus case (final x, final z, _, _)) return (x, z);
     if (_span <= bigSpan) return (0, 0);
     final k = ((_zoom - 1) / 1.5).clamp(0.0, 1.0);
     return (_fx * k, _fz * k);
@@ -207,6 +225,8 @@ class RoomCam extends OrbitCam {
     final (tx, tz) = _target;
     at.x += (tx - at.x) * a;
     at.z += (tz - at.z) * a;
+    final ty = focus == null ? _height * 0.3 : focus!.$4 * 0.4;
+    at.y += (ty - at.y) * a;
   }
 
   /// Width over height of the view.
@@ -257,9 +277,9 @@ class RoomCam extends OrbitCam {
 /// The scene's light for a room: a soft daylight and fair ambient.
 Scene roomScene() => Scene(
   sky: 0x00000000,
-  ambient: 0xFF6A6C74,
-  sunDirection: Vector3(-0.3, -1, -0.5),
-  sunColor: 0xFFE8E2D6,
+  ambient: roomAmbient,
+  sunDirection: roomSunDirection.clone(),
+  sunColor: roomSunColour,
   fogNear: 60,
   fogFar: 90,
 );
@@ -286,7 +306,9 @@ class RoomStage extends StatefulWidget {
     this.shaping = false,
     this.sculpting = false,
     this.battle = false,
+    this.marking = false,
     this.spotting = false,
+    this.building,
     this.onTapCell,
     this.onStroke,
     this.onStrokeEnd,
@@ -308,6 +330,16 @@ class RoomStage extends StatefulWidget {
   /// spots are moved ([spotting]) the cursor shows and the spot in hand
   /// (amber) rides it.
   final bool battle, spotting;
+
+  /// The Spots page: the marked spots show on the ground, coloured by
+  /// kind, each with a tick the way it faces; while they are moved
+  /// ([spotting]) the one in hand rides the cursor.
+  final bool marking;
+
+  /// The Buildings page: the building being changed (its id) and the
+  /// wing whose rows the cursor is on (null: the whole building): the
+  /// camera frames it, an amber box shows it.
+  final (String, int?)? building;
   final void Function(int x, int z)? onTapCell;
   final void Function(double x, double z, bool first)? onStroke;
   final VoidCallback? onStrokeEnd;
@@ -334,6 +366,8 @@ class RoomStageState extends State<RoomStage>
   String _logicKey = '';
   Node? _battle;
   String _battleKey = '';
+  Node? _marks;
+  String _marksKey = '';
   double _time = 0;
   Duration _last = Duration.zero;
 
@@ -377,6 +411,85 @@ class RoomStageState extends State<RoomStage>
     _syncCursor();
     _syncLogic();
     _syncBattle();
+    _syncMarks();
+    _syncBuilding();
+  }
+
+  Node? _buildingBox;
+  String _buildingKey = '';
+
+  /// The building being changed: framed by the camera, boxed in amber.
+  void _syncBuilding() {
+    final d = widget.controller.design;
+    final f = widget.building;
+    final b = f == null
+        ? null
+        : d.buildings.where((x) => x.id == f.$1).firstOrNull;
+    final key = b == null ? '' : '${identityHashCode(d)},${f!.$1},${f.$2}';
+    if (key == _buildingKey) return;
+    _buildingKey = key;
+    if (_buildingBox != null) _scene.root.children.remove(_buildingBox);
+    _buildingBox = null;
+    if (b == null) {
+      widget.cam.focusOn(null);
+      return;
+    }
+    final pieces = buildingPieces(b);
+    final main = pieces.first.body;
+    final mainBase = buildingBase(d, main).$1;
+    final wallTop = BuildingPlan(main).wallTop;
+    final wing = f!.$2;
+    final shown = wing != null && wing < b.wings.length
+        ? [pieces[pieces.length - b.wings.length + wing]]
+        : pieces;
+    var x0 = double.infinity, z0 = double.infinity;
+    var x1 = -double.infinity, z1 = -double.infinity;
+    var y0 = double.infinity, y1 = -double.infinity;
+    for (final pc in shown) {
+      final (ax, az, bx, bz) = buildingRect(d, pc.body);
+      final base = pc.onTop
+          ? mainBase + wallTop
+          : pc.joined
+          ? mainBase
+          : buildingBase(d, pc.body).$1;
+      x0 = math.min(x0, ax);
+      z0 = math.min(z0, az);
+      x1 = math.max(x1, bx);
+      z1 = math.max(z1, bz);
+      y0 = math.min(y0, base);
+      y1 = math.max(y1, base + BuildingPlan(pc.body).wallTop + 2);
+    }
+    widget.cam.focusOn((
+      (x0 + x1) / 2,
+      (z0 + z1) / 2,
+      (math.max(x1 - x0, z1 - z0) + 4) * 1.2,
+      y1,
+    ));
+    // (A wire box round it: thin strips, seen from either side.)
+    final m = MeshBuilder();
+    const e = 0.14;
+    void strip(List<double> o, List<double> u, List<double> v) {
+      m.grid(o, u, v, 1, 1);
+      m.grid(o, v, u, 1, 1);
+    }
+
+    for (final y in [y0 + 0.05, y1]) {
+      strip([x0, y, z0], [x1 - x0, 0, 0], [0, 0, e]);
+      strip([x0, y, z1 - e], [x1 - x0, 0, 0], [0, 0, e]);
+      strip([x0, y, z0], [0, 0, z1 - z0], [e, 0, 0]);
+      strip([x1 - e, y, z0], [0, 0, z1 - z0], [e, 0, 0]);
+    }
+    for (final (x, z) in [(x0, z0), (x1, z0), (x0, z1), (x1, z1)]) {
+      strip([x - e / 2, y0, z], [e, 0, 0], [0, y1 - y0, 0]);
+      strip([x, y0, z - e / 2], [0, 0, e], [0, y1 - y0, 0]);
+    }
+    _buildingBox = Node(
+      name: 'buildingBox',
+      mesh: m.build(),
+      material: Surface(color: 0xFFFFB02A, lit: false, fogged: false),
+      layer: 1,
+    );
+    _scene.root.add(_buildingBox!);
   }
 
   Future<void> _rebuild() async {
@@ -385,9 +498,11 @@ class RoomStageState extends State<RoomStage>
     try {
       while (mounted && widget.controller.shownDesign != _built) {
         final d = widget.controller.shownDesign;
-        final v = await GraphicsSafety.gpuWork(
-          () => instantiateRoom(buildRoomModel(d)),
-        );
+        // (Built in the worker, off the UI thread; only the pictures
+        // are made here.)
+        final model = await RoomBuilder.instance.build(d);
+        if (!mounted) return;
+        final v = await GraphicsSafety.gpuWork(() => instantiateRoom(model));
         if (!mounted) {
           v.dispose();
           return;
@@ -402,11 +517,23 @@ class RoomStageState extends State<RoomStage>
         _built = d;
         old?.dispose();
         final (near, far) = roomFogRange(d);
+        // (Indoors: no sky, the stage's own fog; read before an outdoor
+        // sky changes it.)
+        final fog = _fog;
         _scene
           ..fogNear = near
-          ..fogFar = far
-          ..sky = d.outdoor ? d.sky : 0x00000000
-          ..fogColor = d.outdoor ? d.sky : _fog;
+          ..fogFar = far;
+        if (d.outdoor) {
+          roomSkyOn(_scene, d);
+        } else {
+          _scene
+            ..sky = 0x00000000
+            ..ambient = roomAmbient
+            ..sunColor = roomSunColour
+            ..skyHorizon = null
+            ..skyGlow = null
+            ..fogColor = fog;
+        }
         _renderer.clearCache();
         widget.cam.fit(
           math.max(d.widthM, d.depthM),
@@ -420,6 +547,10 @@ class RoomStageState extends State<RoomStage>
         _syncLogic();
         _battleKey = '';
         _syncBattle();
+        _marksKey = '';
+        _syncMarks();
+        _buildingKey = '';
+        _syncBuilding();
         if (mounted) setState(() {});
       }
     } catch (e, st) {
@@ -688,11 +819,76 @@ class RoomStageState extends State<RoomStage>
     _scene.root.add(root);
   }
 
+  /// The marked spots on the ground (the Spots page), and the cursor
+  /// with the spot in hand while they are moved.
+  void _syncMarks() {
+    final c = widget.controller, d = c.design;
+    final key = widget.marking
+        ? '${identityHashCode(d)},${widget.spotting},${c.heldMark},'
+              '${c.chosenMark},${c.cursorX},${c.cursorZ}'
+        : '';
+    if (key == _marksKey) return;
+    _marksKey = key;
+    if (_marks != null) _scene.root.children.remove(_marks);
+    _marks = null;
+    if (key.isEmpty) return;
+    final root = Node(name: 'marks');
+    final held = widget.spotting ? c.heldMark : null;
+    for (final (i, m) in d.marks.indexed) {
+      var spot = BattleSpot(m.x, m.z);
+      if (held == i) {
+        final (x, z) = d.cellCentre(c.cursorX, c.cursorZ);
+        spot = BattleSpot(x, z);
+      }
+      final colour = held == i
+          ? 0xFFFFFFFF
+          : switch (m.kind) {
+              MarkKind.start => 0xFF40E070,
+              MarkKind.exit => 0xFFFFA030,
+              MarkKind.npc => 0xFF3CA0FF,
+              MarkKind.chest => 0xFFFFD84A,
+            };
+      // (On a deck: its top, not the ground under it.)
+      final (_, y, _) = markAt(d, m.copyWith(x: spot.x, z: spot.z));
+      final lift = y - groundHeight(d, spot.x, spot.z);
+      final n = _spotMark(d, spot, m.facing * math.pi / 180, colour);
+      if (lift.abs() > 1e-3) n.position.y += lift;
+      root.add(n);
+      if (c.chosenMark == i && held == null) {
+        root.add(
+          _spotMark(d, spot, m.facing * math.pi / 180, 0xFFFFFFFF, radius: 0.58)
+            ..position.y += lift,
+        );
+      }
+    }
+    if (widget.spotting && held == null) {
+      final (x, z) = d.cellCentre(c.cursorX, c.cursorZ);
+      root.add(
+        _frame(
+          [(c.cursorX, c.cursorZ, 1, 1)],
+          d,
+          groundHeight(d, x, z) + 0.05,
+          0xFF3CE0FF,
+          0.07,
+        ),
+      );
+    }
+    _marks = root;
+    _scene.root.add(root);
+  }
+
   /// A spot's mark: a ring lying on the ground and a tick out of it the
   /// way it faces ([turn] about y: 0 faces +z).
-  static Node _spotMark(RoomDesign d, BattleSpot s, double turn, int colour) {
+  static Node _spotMark(
+    RoomDesign d,
+    BattleSpot s,
+    double turn,
+    int colour, {
+    double radius = 0.42,
+  }) {
     final b = MeshBuilder();
-    const e = 0.13, lift = 0.08, r = 0.42;
+    const e = 0.13, lift = 0.08;
+    final r = radius;
     void strip(double x0, double z0, double x1, double z1) {
       final dx = x1 - x0, dz = z1 - z0;
       final l = math.max(1e-6, math.sqrt(dx * dx + dz * dz));
@@ -1057,6 +1253,7 @@ class RoomStageState extends State<RoomStage>
     _syncCursor();
     _syncLogic();
     _syncBattle();
+    _syncMarks();
     return Listener(
       behavior: HitTestBehavior.opaque,
       onPointerDown: (e) {

@@ -9,6 +9,19 @@ changes, this file and those tests change together.
 Files go to `Documents/Character Creator` (Export menu) and the Asset
 Locker.
 
+**Colours are linear**, as glTF has them, in every .glb: `COLOR_0` and
+`baseColorFactor` (a see-through tint, a glow colour, a flat part's
+colour). engine3d's reader turns them back to the creator's colours
+(`apps/character_creator/test/glb_colour_test.dart`). Our own
+`extras` (`extras.clear.color`, colour names in game data) keep the
+creator's sRGB values. Files exported before 2026-12-19 wrote some
+tints as sRGB numbers: export them again. Every creator's .glb
+(characters, equip sets, equipment, weapons and shields, cars, rides,
+vehicles, items, monsters, rooms, voxel effects) keeps `COLOR_0` in 16
+bits a channel (`UNSIGNED_SHORT`, normalized), so dark shades keep every
+step. Voxel effects exported before 2026-12-19 wrote sRGB in `COLOR_0`
+(drawn washed out): export them again.
+
 ## Size: `size` and `bounds` (every export)
 
 Every .glb below (characters, equipment, weapons and shields, props,
@@ -34,8 +47,9 @@ file extras (and in its sidecar, for vehicles and items), the same way:
   one can). Equipment: the pieces as written, each in its own attach
   node's frame.
 - Cars: the car as the creator shows it with everything shut, door
-  mirrors and fitted parts included (the engine bay and an underglow's
-  light on the ground are not in the file).
+  mirrors and fitted parts included (the engine bay, the lamps' lit looks
+  and an underglow's light on the ground are in the file but hidden, and
+  not in the size).
 - Rooms: walls (their outer faces), decks and everything in them; `width`,
   `depth` and `height` stay the floor plan and the walls' height.
 - Written by character_kit's `ExportBox`; `readExportBounds` also reads
@@ -55,13 +69,14 @@ glTF 2.0 binary. Opens in Blender, three.js, Godot and engine3d.
 | Units | metres |
 | Up / facing | +Y up, the character faces **+Z** |
 | Floor | the soles stand on y = 0 |
-| Height | 1.0-2.2 m (kids at the low end) |
+| Height | 1.0-2.2 m (the Mini frame at the low end) |
 | Size | about 800-1150 triangles; flat faces (each triangle has its own corners) |
 | Skeleton | 17 joints, as glTF nodes under the root node (named after the character): `hips` (top), `spine`, `chest`, `neck`, `head`, `upperArmL`, `lowerArmL`, `handL`, `upperArmR`, `lowerArmR`, `handR`, `upperLegL`, `lowerLegL`, `footL`, `upperLegR`, `lowerLegR`, `footR`. These are Puppet Stage's names: every Puppet Stage move plays on any export. Long hair and a hanging top's tail add swaying joints after these 17 (see Swaying bones below). |
-| Skin | one skin (`<name>_skin`), every mesh node skinned to it |
+| Skin | `<name>_skin`, every mesh node skinned to it but the moving parts (their own nodes); a second, `<name>_hiddenHands`, holds the hand shapes not shown (see Hands below) |
 | Attach points | empty nodes on the joints: `grip_R`, `grip_L`, `back`, `hip_R`, `hip_L`, `head_top`, `shield_L`, and for equipment `face`, `ear_L`, `ear_R`, `shoulder_L`, `shoulder_R`, `forearm_L`, `forearm_R`, `hand_L`, `hand_R`, `waist` (see Attach points below) |
-| Meshes | one node per part: `mesh_body`, `mesh_face`, `mesh_hair`, ... (`extras.part` names the part) |
-| Materials | unlit (`KHR_materials_unlit`); the light is baked into `COLOR_0` (linear). `body`, `face` (holds the neutral face: swap its texture for other expressions), `hair`, and `gear` when something worn needs its own page |
+| Meshes | one node per part: `mesh_body`, `mesh_face`, `mesh_hair`, ... (`extras.part` names the part); each hand shape `mesh_hand_<L\|R>_<open\|fist\|claw>` (see Hands below); the ball at each wrist `mesh_wrist_<L\|R>` (see Wrist balls below); each moving part of what is worn its own node `mover_<name>` (see Moving parts below) |
+| Materials | unlit (`KHR_materials_unlit`); the light is baked into `COLOR_0` (linear, 16 bits). `body`, `face` (holds the neutral face: swap its texture for every other face in the file, see Faces below), `hair`, and `gear` when something worn needs its own page; see-through parts `clear_<slot>` and a see-through jacket's `plastic`, blended (see See-through parts below) |
+| Faces | every face picture of the character, each a named texture: blink, the lip-sync mouths, the named faces, every mood and every mood talking (see Faces below) |
 | Textures | PNG. PS1, 360, 480 and 720 looks: nearest filtering (keep it: the pixels are the look). 1080 and Clean looks: linear. `extras.textureFilter` says which |
 | Animations | the moves a game needs, one named clip each, baked for this character at 30 fps (see Animations below). The "all moves" export adds every dance. (character_kit's own `exportFacetGlb` writes none unless given clips; Puppet Stage's exports add its own.) |
 
@@ -69,10 +84,17 @@ File extras (three.js: `gltf.userData`): `character`, `kind` (`character`), `loo
 `r360`, `r480`, `r720`, `r1080` or `clean`), `units`, `up`, `forward`, `height`, `size`, `bounds` (see Size), `hipsY`, `triangles`,
 `vertices`, `faceMaterial`, `textureSize` (the body page's side, px),
 `textureSizes` (each picture's `[w, h]` by its name: `body`,
-`face_neutral`, `gear`), `textureFilter`, `vertexColors`, `joints`, `attachPoints`, `animationFps`, and:
+`face_neutral`, `gear` and every face picture), `textureFilter`, `vertexColors`, `joints`, `attachPoints`, `animationFps`, and:
+
+- `faces`: which texture is which face (see Faces below).
 
 - `swayChains` (only when something sways): the swaying bones, see
-  Swaying bones below.
+  Swaying bones below; springing and hanging moving parts are one-joint
+  chains in it (Moving parts below).
+
+- `movers` (only when something worn moves): see Moving parts below.
+
+- `hands`: the hand shapes and how to switch them, see Hands below.
 
 - `capsuleRadius`, `capsuleHeight` (metres): collision for a game's
   character controller. A capsule standing on y = 0 round the vertical
@@ -92,9 +114,313 @@ File extras (three.js: `gltf.userData`): `character`, `kind` (`character`), `loo
   play by role (`battle`: `battleIdle`, the plain looping battle idle;
   `battleVariant`: `battleIdle@<loadout>`; `field`: `idle`; `showcase`:
   `gearStance`, the Gear page's long loop with attacks and blocks, not
-  an idle).
+  an idle) and `poses`: the Pose page's poses (`pose_export.dart`), each
+  `{id, label, clip, at, inFile}` (+ `clipVariant`): freeze `clip` `at`
+  seconds in for that pose; `inFile` says whether the file's set holds the
+  clip (the game's set holds the common moves, "all" every one).
 - `clips`: each clip's extras by clip name (three.js drops an
   animation's own extras; they are on each animation as well).
+
+### Moving parts
+
+What is worn that moves on its own (a propeller cap's propeller, a halo,
+antennae, a wizard hat's tip, dangling earrings, loose locs, a bag's
+dangling charm) is a node of its own, `mover_<name>` (`mover_propeller`,
+`mover_antennaL`, `mover_earringR`, `mover_loc3`), a child of the joint
+it rides on, placed at its pivot, holding its mesh (`mesh_mover_<name>`)
+in its own frame: turn or move the node and the part turns about its
+pivot, as on the Creator's stage. It is not skinned and adds no skin
+joints. Its `extras`:
+
+| Key | Meaning |
+|-----|---------|
+| `mover` | `spin` (turns about `axis`), `bob` (floats up and down along `axis`), `spring` (stands along `axis` on a spring: lags behind the joint and wobbles back) or `hang` (hangs along `axis` from the pivot, mostly as the body stands, and swings) |
+| `joint` | the joint it rides on |
+| `pivot` | where it turns, bind pose, metres |
+| `axis` | its spin axis, or the way it stands or hangs at rest (unit, bind pose) |
+| `rate` | turns a second (spin), bobs a second (bob), its spring's swings a second (spring, hang) |
+| `phase` | 0..1: where it is at time 0 (two of a kind are out of step) |
+| `length` | how far a bob travels; a spring's or hang's reach to its heavy end (metres) |
+| `slot` | the accessory slot it comes from (`hair`: the hair's) |
+| `keyed` | true for spin and bob: the clips key it |
+
+**Spin and bob are keyed in every clip** (a rotation or translation
+channel on the node, from the clip's start: at time t a spin is turned
+`2π (rate·t + phase)` about `axis`, a bob is `length · sin(2π (rate·t +
+phase))` along it from rest). In a looping clip the rate is rounded to a
+whole number of turns or bobs over the clip (at least one), so the loop
+has no jump. **Springs and hangs are left at rest** by the clips: each is a
+one-joint chain in `swayChains` (`part: mover`, `joints: [<node>]`,
+`parent`, `length`, `stiffness`, `damping`, `gravity` as the other chains)
+for a game's spring physics, and `spring` gives the stage's own spring
+exactly: the heavy end, `length` out along the node's turned `axis`, is
+pulled home at `frequency` swings a second with `dampingRatio` (0.16);
+home sways sideways `idleSway.reach` metres at `idleSway.rate` a second;
+for a hang, `bodyUpright` (0.8) of home's direction is the root's
+upright axis (what hangs hangs as the body stands), the rest the joint's.
+File extras `movers`: `joints` (every moving part's node), `keyed`,
+`swaying`, `how`.
+
+`packages/character_kit/test/mover_export_test.dart` checks a propeller,
+a halo, antennae, dangling earrings and loose locs on every base: each a
+node on its pivot under its joint, with its extras; played back from
+the file with engine3d, the spin and bob put every corner within 1 mm
+of where the stage draws it at that moment; looping clips meet their
+start; springs and hangs rest where the stage builds them, unkeyed.
+Sheets: `apps/character_creator/tool/movers_sheet_test.dart`.
+
+### Hands
+
+The hands are not part of `mesh_body`. Each hand shape the Creator
+builds is a mesh of its own on each side: `mesh_hand_L_open`,
+`mesh_hand_L_fist`, `mesh_hand_L_claw` and the same with `R` (open: the
+flat mitt; fist: closed round a grip, a sword's; claw: the cupped C-grip
+that shows off a vape wand). They are never animated, have no in-between
+shapes and no morph targets: a game shows one shape per side and hides
+the others. Each is skinned as the body's hand was (the hand joint, and
+the fore arm for the ring at the wrist), with no joints of its own.
+
+As written, the character's own hands show (what it carried when
+exported: a fist round a sword, the claw round a vape wand, else open):
+their nodes are on skin 0 (`<name>_skin`). The other shapes are hidden
+twice over, so they never show even in a viewer that ignores
+`KHR_node_visibility`: their nodes are hidden (`KHR_node_visibility`) and
+on skin 1, `<name>_hiddenHands`: the same joints, with each hand's and
+fore arm's swapped for a node at scale 0 at the wrist (`handL_hidden`,
+`lowerArmL_hidden`, `handR_hidden`, `lowerArmR_hidden`), on which the
+mesh shrinks to the wrist point. **To switch** a side to a shape: make
+its node visible and give it skin 0 (three.js: `mesh.bind(skeleton of
+skin 0)`; Godot: the MeshInstance3D's `skin` and `skeleton` of the
+others); hide the shape that was shown (hidden, skin 1). Both skins have
+the same joints in the same order, so the vertices' joint numbers stay
+right.
+
+File extras `hands`: `shapes` (`open`, `fist`, `claw`), `default`
+(`{L, R}`: the shapes shown as written), `L` and `R` (each shape's mesh
+node name), `skin` (0), `hiddenSkin` (1), `how`. Each clip's extras say
+which hands it is posed for: `hands` (`{L, R}`): the character's own in
+its own clips, a fist on the side holding a prop (`drinkPotion`'s
+bottle: `R: fist`), the loadout's in another loadout's variants (see
+Loadouts below). A mesh node's extras: `part: hand`, `hand` (`L`, `R`),
+`handShape`, `visible`.
+
+character_kit's stage does the same with no rebuild:
+`FacetCharacter.setHandShape(side, shape)` (`side` `L` or `R`, one of
+`facetHandShapes`) puts that shape's node on the figure in place of the
+one there (the others wait off it, so anything that walks the figure
+meets one hand a side).
+`packages/character_kit/test/hand_export_test.dart` checks every base
+with open, fist and claw hands: every shape in the file, the own ones on
+skin 0 and drawn, the others hidden and on the hidden hands' skin, the
+body without its own hands (the triangles drawn are exactly the
+model's), both skins under 128 joints, and the stage's switch.
+
+### Wrist balls
+
+A small round ball fills the bend between each fore arm and hand (24
+facets, a touch flattened front to back, a little thinner than the end
+of the fore arm), so a bent wrist shows no hard kink: `mesh_wrist_L`
+and `mesh_wrist_R`, on skin 0, every corner on the fore arm alone
+(`lowerArmL` / `lowerArmR`, weight 1) with its middle on the hand joint,
+so the hand bends about it. It wears what the end of the fore arm wears
+(skin, or the sleeve that reaches the wrist): that part's material and
+texel, its own baked light in `COLOR_0`. Always shown, whatever hand
+shape is. Mesh extras: `part: wrist`, `wrist` (`L`, `R`), `wears` (the
+part: `body`, `outer` or `under`). An arm with no ring at the
+wrist has none. They are in the file's `triangles` (character_kit:
+`FacetModel.wristBalls`, `wristTriangles`; not in `triangleCount`, the
+parts' budget). `packages/character_kit/test/wrist_export_test.dart`:
+every base, bare-armed and in sleeves: the ball in the file corner for
+corner where the stage hangs it, on the fore arm alone, in the part's
+material, and where the stage draws it with the wrists bent hard.
+
+### Depth bias
+
+The Creator's renderer sorts each part of a character a little nearer
+(or farther) than it stands, so glasses draw over the face, a hat over
+the hair, the hair over the head, a trouser hem over the shoe, a skirt
+over the thighs inside it, and the top under an open jacket and the
+shade under a hem behind what covers them (engine3d `Node.depthBias`).
+Every mesh node of the file says how much in its `extras.depthBias`:
+metres, this character's own (scaled to its head), positive = drawn as
+if nearer the camera, negative = farther; 0 for the body and the hands.
+Moving parts' nodes (`mover_<name>`) and the wrist balls have theirs too.
+A depth-buffered game rarely needs it (the parts stand clear of one
+another); where two parts z-fight, offset the farther one's depth by it
+(Godot: `render_priority` or a small depth offset in the shader; three.js:
+`polygonOffset`). character_kit: `facetPartDepthBias`,
+`facetMoverDepthBias` (the stage reads the same).
+`packages/character_kit/test/depth_bias_export_test.dart`: every base,
+layered (a hat with a propeller, glasses, earrings, an open jacket) and
+see-through: every mesh node's bias as the stage's node for it.
+
+### See-through parts
+
+What is worn in clear plastic or glass (`FacetSpec.clear`: glasses'
+lenses, jewellery, hanging earrings, a glass hat, glass tassets, the
+see-through jacket) has a blended material of its own (`alphaMode:
+BLEND`, unlit, double-sided): `clear_<slot>` (`clear_face`,
+`clear_ears`, `clear_head`, `clear_bottom`...) and the jacket's
+`plastic`. `baseColorFactor` is its tint (alpha 0.45 plastic, 0.3 glass,
+0.4 the jacket); `baseColorTexture` is the page the Creator shows
+through the tint, as it draws it: the gear page (earrings, bracelets
+and other gear-page jewellery), the body page (a glass hat, the
+jacket's picture), none where it is plain (lenses, glass plates).
+
+The Creator draws them with engine3d's clear surfaces: what shows
+through is multiplied by the colour `tint` of the way, a cover of its
+own colour lies over it `cover` of the way (more at glancing angles:
+`edge`), and the sun glints on it (`shine`). The material's
+`extras.clear` holds those numbers: `kind` (`plastic`, `glass`),
+`tintId` (the Creator's tint, e.g. `glass.cobalt`), `color` (`[r, g,
+b]`, 0-1 sRGB), `tint`, `cover`, `edge`, `shine`, and `page` (`body`,
+`gear` or null). engine3d's own .glb reader draws them from it as the
+Creator does; a game without such a shader can use the blended
+material as it is (three.js: `material.userData.clear`).
+`packages/character_kit/test/clear_export_test.dart`: every base, every
+see-through slot and the jacket: the tint, the page and the look's
+numbers in the file as on the stage, and read back so.
+
+### Faces
+
+The face is a picture on the front of the head (the `mesh_face` node, the
+`face` material). The file shows the neutral face and holds every other
+face of this character as its own PNG image and texture, all the same
+size and layout as the neutral face, so a game changes the expression by
+putting another picture on the `face` material (nothing else changes:
+same mesh, same UVs). The pictures, in file order, each name used once
+and the same in `images`, `textures` and `textureSizes`:
+
+| Name | What |
+|------|------|
+| `face_neutral` | the face at rest (texture 1, on the `face` material) |
+| `face_blink` | eyes shut (for blinking: swap in for `timing.blinkLength`, 0.12 s, every `timing.blinkEvery`, 3.7 s) |
+| `face_mouthClosed`, `face_mouthE`, `face_mouthO`, `face_talk`, `face_mouthA` | the lip-sync mouths, shut to wide open, the eyes at rest (the five the Mood page talks with) |
+| `face_<name>` | the named faces: `smile`, `angry`, `sad`, `crying`, `surprised`, `scared`, `worried`, `determined`, `smirk`, `winkLeft`, `winkRight`, `laughing`, `pout`, `sleepy`, `embarrassed`, `disgusted`, `excited`, `thinking` |
+| `mood_<name>` | every mood on the Creator's Mood page at 100% (84: `mood_joy`, `mood_anger`, `mood_sadness`, `mood_crying`, `mood_smug`, `mood_flirtyWink`, ...), in the Mood page's order |
+| `mood_<name>_talk` | each mood talking: the same face (eyes, brows, tears, blush...) with the half-open talking mouth, as the Mood page's Talk shows it (84) |
+| `mood_<name>_mouthClosed`, `_mouthE`, `_mouthO`, `_mouthA` | each mood with the other lip-sync mouths (set `moodTalk`; listed in `moodLipSync`) |
+| `mood_<name>_lids63`, `_lids50`, `_lids25`, `_lids13`, `mood_<name>_blink` | each mood blinking: its own eyes at the in-between lid levels (percent open) and shut, its brows, tears and blush kept (set `moodBlink`; listed frame by frame in `moodBlink`) |
+| `mood_<name>@50` | each mood at part strength, as the Mood page's Strength slider shows it (set `strengths`; listed in `moodStrengths`) |
+| `mood_<name>@50_talk`, `@50_mouthA`, `@50_blink`, ... | the part strengths blinking and talking (set `strengthsMove`, the Full option) |
+
+A mood picture that would come out the same as one already in the file
+(a mood whose drawn-on or happy eyes a blink leaves alone, a mood whose
+own mouth is already that lip-sync mouth) is not added again: the lists
+name the picture it equals (`moodBlink.mood_contentment` is
+`mood_contentment` six times).
+
+**Which sets go in** (`exportFacetGlb(..., faceSets:)`, the Creator's
+Save menu "Faces in .glb", also in Settings; an equip set's bare body,
+`exportEquipSet(..., faceSets:)`, gets the same choice from the Save
+menu, the standard sets in a game pack, as the pack's characters), listed
+in `faces.sets`. The Creator paints the pictures on several isolates
+first (`paintFacePngs`, handed to the export as `facePngs:`): the file is
+the same, byte for byte (`packages/character_kit/test/face_pngs_parallel_test.dart`,
+`apps/character_creator/test/glb_export_job_test.dart`;
+`test/equip_set_face_sets_test.dart` checks the equip set's):
+
+| Option | Sets | Pictures | Size (PS1 look, 64 px faces) |
+|--------|------|----------|------------------------------|
+| `small` | the plain faces, every mood in full and `_talk` (the export before 2026-12-18) | 193 | about 220 KB |
+| `standard` (default) | small, plus `moodBlink`, `moodTalk`, `strengths: [50]` | about 890 | about 1 MB (a Creator export with clips: about 11.5 MB, was 10.7) |
+| `full` | standard, plus `strengths: [25, 50, 75]` with `strengthsMove` | about 3300 | about 3.8 MB |
+
+At 360 and 480 (128 px faces) and 720, 1080 and Clean (256 px) each
+picture is about 2 and 4 times as big.
+
+A named face and a mood can share a word (`face_thinking` and
+`mood_thinking`, `face_pout` and `mood_pout`, `face_crying` and
+`mood_crying`): they are two different drawings with two names. Pictures
+that come out exactly the same (a character with no mouth: its shut and
+"E" mouths are its neutral face) share one copy of the bytes.
+
+`extras.faces` says which is which:
+
+    "faces": {
+      "material": "face", "default": "face_neutral", "size": [64, 64],
+      "swap": "...",
+      "blink": "face_blink",
+      "lipSync": [
+        {"face": "face_mouthClosed", "sounds": "M B P, and rest between words"},
+        {"face": "face_mouthE", "sounds": "E I (teeth showing)"},
+        {"face": "face_mouthO", "sounds": "O U W (round)"},
+        {"face": "face_talk", "sounds": "other sounds (half open)"},
+        {"face": "face_mouthA", "sounds": "A (wide open)"}
+      ],
+      "expressions": ["face_smile", "face_angry", ...],
+      "moods": ["mood_joy", "mood_contentment", ...],
+      "moodTalk": {"mood_joy": "mood_joy_talk", ...},
+      "sets": {"moodBlink": true, "moodTalk": true, "strengths": [50],
+               "strengthsMove": false, "preset": "standard"},
+      "moodStrengths": {"mood_joy": {"100": "mood_joy", "50": "mood_joy@50"}, ...},
+      "moodLipSync": {
+        "mood_joy": {"face_mouthClosed": "mood_joy_mouthClosed",
+                     "face_mouthE": "mood_joy_mouthE", "face_mouthO": "mood_joy_mouthO",
+                     "face_talk": "mood_joy_talk", "face_mouthA": "mood_joy_mouthA"}, ...},
+      "moodBlink": {
+        "mood_joy": ["mood_joy_lids50", "mood_joy_lids13", "mood_joy_blink",
+                     "mood_joy_blink", "mood_joy_lids25", "mood_joy_lids63"], ...},
+      "timing": {
+        "blinkEvery": 3.7, "blinkPhase": 1.48, "blinkLength": 0.12,
+        "moodBlinkLength": 0.2, "blinkLevels": [0.5, 0.125, 0, 0, 0.25, 0.625],
+        "talkRate": 6.5, "talkCycle": ["face_talk", "default"],
+        "moodTalkCycle": ["face_mouthA", "face_mouthClosed", "face_mouthE",
+                          "face_mouthO", "face_talk", "face_mouthClosed"],
+        "how": "..."
+      },
+      "textures": {"face_neutral": 1, "face_blink": 2, ...}
+    }
+
+`textures` gives each picture's texture index (its `source` is the
+image; with a `gear` page the face pictures start at 3, not 2). To swap:
+
+- three.js: `const t = await parser.getDependency('texture',
+  gltf.userData.faces.textures['mood_joy'])`; give it the face's settings
+  (`t.flipY = false`, `t.colorSpace = SRGBColorSpace`, `NearestFilter`
+  when `textureFilter` is `nearest`) and set it as the `face` material's
+  `map`.
+- Godot: see In Godot below.
+- Blender and other tools that drop pictures no material uses: the
+  pictures are still in the file's `images`; read them by name.
+
+**Timing** (`timing`, the Creator stage's own numbers): a blink starts
+whenever `(seconds + blinkPhase) % blinkEvery` is 0 (`blinkPhase` is this
+character's own offset, so people side by side do not blink together).
+With no mood, `face_blink` shows for `blinkLength`. In a mood, its
+`moodBlink` frames (one per `blinkLevels` entry: how open the eyes are)
+show evenly over `moodBlinkLength`. Talking changes the mouth `talkRate`
+times a second: with no mood through `talkCycle` (`default`: the face
+without talking), in a mood through `moodTalkCycle`, each lip-sync face
+swapped for the mood's own (`moodLipSync[<mood picture>]`). A blink frame
+wins over a talking one (the stage closes the eyes over the talking mouth
+for those 0.2 s; the file's blink frames keep the mood's own mouth).
+
+A mood at part strength: use the nearest strength in `moodStrengths`
+(nearer 0 than any: the neutral face). Its blink and talk are under its
+own name (`moodBlink["mood_joy@50"]`) when the file has them (Full);
+otherwise it stays still.
+
+Real lip sync: in a mood, pick the lip-sync face for the sound
+(`lipSync`) and show the mood's own (`moodLipSync`); with no mood, the
+`lipSync` faces themselves. Older files (no `moodLipSync`): flip between
+`mood_<name>` and `moodTalk`.
+
+character_kit: `exportFacetGlb(..., faces: false)` leaves them out (only
+the neutral face); `faceSets: FaceSets.small / standard / full` (or any
+`FaceSets`) picks the sets; `facePictures(model, sets)` / `facePngs(model,
+sets)` give the same pictures by the same names; `moodFaceAt`,
+`faceBlinkEvery`, `faceTalkRate`... (`face_sets.dart`) are the stage's
+timing. The file's blink and talk pictures match the stage's
+(`FacetCharacter.faceAt`, `moodFaceAt`) frame by frame on all 11 bases
+(`packages/character_kit/test/face_sets_test.dart`); review sheets of
+moods blinking and talking, stage beside export:
+`apps/character_creator/tool/mood_blink_sheet_test.dart`. Checked on every body (and its sizes'
+ends), every look and cast characters with glasses, a beard, a mask, no
+mouth and no eyes, picture by picture against the painted faces
+(`packages/character_kit/test/face_export_test.dart`); review sheets
+drawn from the Creator's own export:
+`apps/character_creator/tool/face_export_sheet_test.dart`.
 
 ### Animations
 
@@ -102,6 +428,17 @@ Each clip is a Creator move played on this very character as the stage
 plays it (hand placement, ankle and wrist limits solved for its body;
 with a sword the sword hand's grip, with a shield the shield arm's
 guard), sampled 30 times a second plus a key at the very end. Every clip
+is baked on the character's own skin, exactly as the stage has it (the
+legs bending round the knees, long clothes hanging) and with what it
+holds in its right fist, so the joints' keys are the stage's: the arms
+kept clear of a wide jacket or belly, a hand on the hip resting on it,
+clapping hands meeting, a mic, bottle or vape wand (an oversized wand
+by its own mouthpiece) at the lips, folded arms lying on each other, a
+two-handed grip going round the head, the hands on the thighs and the
+hips raised for thick legs when kneeling. The equip set's bare body
+clips are fitted the same way to the bare body.
+(`apps/character_creator/test/export_clips_match_test.dart` plays every
+exported clip, read back, against the stage on every base.) Every clip
 keys all 17 joints' rotations and the hips' translation (their height
 changes; a joint that holds still is written as two equal keys). A hand
 that closes into a fist also keys `handL` / `handR` scale. Every clip
@@ -138,15 +475,64 @@ A loadout's variants a game should not use for it are still written as
 the plain clips (every move is in the file), but only moves it plays get
 an `@<loadout>` name.
 
+**Loadouts.** The Save menu's **All loadouts in .glb** (setting
+`glbAllLoadouts`, off by default: it roughly doubles the clips) adds,
+after the character's own clips, every other loadout's
+`<moveId>@<loadout>` variants, and for `vape` its spells too
+(`vapeCast@vape` ..., with their cues): a game whose equip screen
+changes what is carried has a clip for every loadout. They are posed on
+the character's own figure for that loadout's gear at its usual size,
+as a character really carrying it is posed (no gear is in the file: the
+game attaches the gear's own .glb, as for its own loadout). The file's
+`clipSet.allLoadouts` lists, per other loadout, its `clips` (the move
+ids; each is `<id>@<loadout>` in the file), its `hands` and its `carry`.
+It is written for the character .glb and the equipment export; the equip
+set's bare body has its own loadout's clips.
+
+Every clip's extras also say `carry`: what the clip expects on which
+attach node (`grip_R: sword`, `grip_L: sword`, `shield_L: shield`,
+`grip_R: vapeWand`; none for bare hands), and `hands` (see Hands above):
+
+| Loadout | `hands` (`L`, `R`) | `carry` |
+|---------|--------------------|---------|
+| `unarmed` | open, open | none |
+| `sword` | open, fist | `grip_R: sword` |
+| `dualSword` | fist, fist | `grip_R: sword`, `grip_L: sword` |
+| `swordShield` | open, fist | `grip_R: sword`, `shield_L: shield` |
+| `vape` | open, claw | `grip_R: vapeWand` |
+
+`apps/character_creator/test/glb_hands_loadouts_test.dart` checks the
+hands and gear every clip names, a potion clip's fist, and the all
+loadouts set (every loadout's variants, the vape spells with their cues,
+a sword variant posed as a character really carrying a sword has it).
+
 Each animation's `extras`: `moveId`, `label`, `loop` (bool), `duration`
 (seconds), `fps`, `scene` (`battle`, `field`; `dance` in the all-moves
 set), `group` (below), `weaponClass` (what the move's hands are posed to
 hold: `sword`, `swordShield`, `staff` or `unarmed`), `loadout`
 (`asCarried`, or the variant's), `role` on `battleIdle` (`battleIdle`)
-and `gearStance` (`showcase`), and for the big jumps `jump`
+and `gearStance` (`showcase`), `gear` (`held` or `stowed`: below), and for the big jumps `jump`
 (`takeOff`, `apex`, `land`, `end` in seconds, `height` in metres for this
 character, `distance` the game moves it forward along +Z in the air),
-and for vape magic `events` (below).
+for vape magic `events` (below), and on a clip that carries a mood (the
+Emotions clips, and the older moves a mood uses or acts out: below)
+`mood` (its name), `face` (`mood_<name>`, the face texture to show
+while it plays) and `faceTalk` (`mood_<name>_talk`, while it speaks).
+
+**Gear held or stowed.** Each clip's extras `gear` says whether the
+gear the character carries is shown while it plays: `held` (the gear
+stays on `grip_R`, `grip_L`, `shield_L`) or `stowed` (a game hides it, as
+the Creator's stage does). The rule is the stage's, in one place
+(`moves/gear_state.dart`, `gearStowed`): gear is put away for every move
+the loadout does not play (`gearSafe` false: the dances, waves, emotes,
+bows, `drinkPotion`, sitting, and every move tagged `unarmed`, `walk`,
+`run` and `idle` among them); the Gear page's showcase `gearStance` and
+the battle moves the loadout plays hold it. The `carSeat_` clips are
+`stowed` (a seated character carries nothing). A character carrying
+nothing has nothing to hide. The file extras `clipSet.gear` lists the
+same by move id (`held`, `stowed`), and a variant `<move>@<loadout>`
+has the flag of its loadout. (A file from before this has no `gear`:
+treat as `held`.) Test: `test/gear_flag_test.dart`.
 
 **Root motion** (field moves, `moves/moves_remix.dart`). A looping
 locomotion clip stays on the spot and has `rootSpeed`: metres a second
@@ -189,10 +575,22 @@ at its end moves the root up by `rootRise` and by `rootOffset`
 (hinged on her left): the right hand on the handle (`handleAt`), a pull
 of about 30 degrees as she steps back and to her right, let go (the game
 swings the door the rest of the way, towards her), and through to
-`rootOffset`. Stairs need no clip: `walk` with foot IK. Weapons
-while walking: `walk`, `run` and `idle` carry the smallest gear of
-every loadout clear of the body as they are (the envelope checker),
-so they have no `@<loadout>` variants.
+`rootOffset`. **Climbing** (`moves/moves_climb.dart`, group
+`world` for the ledge clips, `locomotion` for the rope and the wall):
+`ledgeGrab` (jumping up, the hands catch the edge at `catchAt` seconds;
+ends in the hang), `ledgeHang` (loop: straight arms, the body under the
+edge), `ledgeShimmyLeft` and `ledgeShimmyRight` (loops: `rootSpeed` and
+`rootDir` as strafing), `ledgeDrop` (lets go and falls; at its end the
+root moves by `rootOffset` and `rootRise`, then `fall` and `land`),
+`ropeClimb` and `wallClimb` (loops, `rootClimb` metres a second up).
+`ledgeHang` starts and ends where `ledgeClimbUp` starts. Each has
+`grip`: `kind` (`ledge`, `rope` or `wall`) and `at` (`[x, y, z]` metres
+from the root, for this character: the middle of the ledge's edge, a
+point on the rope's line, a point on the wall's face), so a game puts its
+ledge, rope or wall there. Stairs need no clip: `walk` with foot IK. Weapons
+while walking: `walk`, `run` and `idle` have no `@<loadout>` variants
+and are `gear: stowed`: the stage puts the gear away for them, so a game
+does too (see "Gear held or stowed").
 
 **Vape magic** (`moves/moves_vape.dart`). With a vape wand (loadout
 `vape`) the magic attack, healing and summons are vape spells: the wand
@@ -213,18 +611,43 @@ effect cues a game fires (one now, at the exhale):
 - `t`: seconds into the clip; `effect`: a `packages/vfx_kit` effect
   (`smoke_jet` the magic attack and summons, `smoke_cloud_big` the big
   spell, `smoke_puff` healing);
-- `at`: `castPoint`, the cast point: like a JRPG, casts and blown smoke start
-  a little in front of the face, not on the lips, the same for every
-  character: the `head` joint plus `offset` (head's axes, metres),
-  `[0, 0.023, 0.332]` on Juno = mouth height, 0.20 m ahead of the lips,
-  scaled by size. `mouth` is still defined (an effect that belongs on the
-  lips, e.g. an inhale wisp); it is the `head` joint plus `offset`, in the head's
-  own axes (metres): `[0, 0.023, 0.132]` on Juno (up and ahead of the head
-  joint, at her lips as measured off the face), scaled for another character by its size (its
-  hips height over Juno's), the scaled value written in `offset`. (No
-  attach node: the game puts the effect there itself.)
+- `at`: where it starts, on the `head` joint plus `offset` (the head's
+  own axes, metres, at the character's own size, written for each
+  character). `mouth`: the lips, measured on that character's own face:
+  the very point its vape wand's mouthpiece is put to while drawing, so
+  smoke from the mouth leaves the lips on every build and size (about
+  `[0, 0.023, 0.132]` on Juno; a kid's head is bigger, its lips further
+  out). `castPoint`: like a JRPG, casts and blown smoke start a little in
+  front of the face, the same way for every character: the `mouth` point
+  plus 0.20 m straight ahead along the head's +Z (scaled by size; about
+  `[0, 0.023, 0.332]` on Juno). The summon (`vapeSummon`, `summon@vape`)
+  is blown straight up from the `mouth`, the wand lowered first; the
+  other spells from the `castPoint`. (No attach node: the game puts the
+  effect there itself. `test/mouth_point_test.dart` checks the point on
+  every base.)
 - `dir`: the way it is blown, in the character's own axes (+X its left,
   +Y up, +Z ahead; not normalised).
+
+More vape clips, in a vape export by name (`moves/moves_vape.dart`;
+`test/vape_moves_test.dart` checks every base: the mouthpiece at the
+lips through the draw, the feet on the floor, the free arm out of the
+body, and the events below in the .glb):
+
+- Two more summons. `vapeSummonGround`: she bends over and blows the cloud
+  down (`smoke_jet` from the `mouth`, `dir` down and ahead), then a second
+  event a little later, `summon_fog` at `ground`: the spot on the ground
+  in front of her, on the character's root (not the head), `offset`
+  `[0, 0, 0.9 x size]`; play `summon_rise` there as the monster rises out
+  of the fog. `vapeSummonRing`: one big smoke ring blown ahead
+  (`summon_ring` from the `castPoint`); where it lands, play
+  `summon_portal` and walk the monster out through it (see the Summon
+  family under Effects).
+- Eight puffs, each a draw in its own pose then the cloud blown its own
+  way (one event each): `vapePuffLean`, `vapePuffStance`,
+  `vapePuffSquat`, `vapePuffNod`, `vapePuffHip`, `vapePuffRock`,
+  `vapePuffAside`, `vapePuffSky` (`smoke_puff`, `smoke_wisps`,
+  `smoke_rings` or `smoke_haze`). Idle flavour for a game to pick from at
+  random, so a vaping character never looks the same twice.
 
 The limit breaks are weapon flourishes, one version per loadout
 (`limitOverdrive@sword`, `@dualSword`, `@swordShield`, `@vape`,
@@ -250,20 +673,20 @@ The game set (`glb_moves.dart`, `gameClips`), by scene and group:
 | battle | knockback | `knockedBack` |
 | battle | guard | `guard` |
 | battle | dodge | `dodgeStep`, `dodgeSlide` |
-| battle | summon | `summon`, `summonShimmy`; a vape wand's `vapeSummon` |
+| battle | summon | `summon`, `summonShimmy`; a vape wand's `vapeSummon`, `vapeSummonGround`, `vapeSummonRing` |
 | battle | status | `confused`, `poisoned`, `dozing`, `lowHealth` (the weak idle at low HP), `stunned`, `petrified`, `berserk` |
 | battle | victory | `victory`, `victoryClap`, `victoryDance`, `victoryDanceSword`, `victoryRap`, `victoryRapSword`, `victoryMic` |
 | battle | limit | `limitOverdrive`, `limitSteelRush`, `limitStarfall`, `limitWildWings` |
 | battle | down | `ko`, `koLying`, `dead`, `revive` |
 | battle | flee | `flee` (turning tail), `fleeRun` (loop: running away) |
 | field | idle | `selectIdle`, `idle`, `idleLong`, `fidget` |
-| field | locomotion | `walk`, `run`, `walkBack`, `runStop` (skid), `push`, `pull` (a block), `strafeLeft`, `strafeRight`, `ladderClimb`, `ladderClimbTop` |
+| field | locomotion | `walk`, `run`, `walkBack`, `runStop` (skid), `push`, `pull` (a block), `strafeLeft`, `strafeRight`, `ladderClimb`, `ladderClimbTop`, `ropeClimb`, `wallClimb` |
 | field | turn | `turnLeft`, `turnRight`, `turnAround` (on the spot) |
 | field | jump | `jump` (the small hop), `jumpBig`, `jumpBigForward`, `joyHop`, `jumpBack` (startled, "!"), `fall` (loop), `land` |
 | field | talk | `talk`, `nod`, `shake`, `shrug`, `think`, `point` |
 | field | gesture | `wave`, `bigWave`, `cheer`, `clap`, `fistPump`, `bowSmall`, `bow`, `bowDeep` |
 | field | emote | `taunt`, `angryFists`, `startled`, `shyTwist`, `sad`, `sadKneel` |
-| field | world | `lookAround`, `inspect`, `openChest`, `pickUp`, `leanWall`, `doorOpen`, `doorPull`, `ledgeClimbUp`, `giveItem`, `receiveItem` |
+| field | world | `lookAround`, `inspect`, `openChest`, `pickUp`, `leanWall`, `doorOpen`, `doorPull`, `ledgeClimbUp`, `ledgeGrab`, `ledgeHang`, `ledgeShimmyLeft`, `ledgeShimmyRight`, `ledgeDrop`, `giveItem`, `receiveItem` |
 | field | item | `drinkPotion` |
 
 **A fight, clip by clip** (one clip for each thing a JRPG battle does; the
@@ -307,6 +730,124 @@ hand (the right holds the sword): its clip's `props` say `potionLeft` on
 `grip_L` (Props, below). Two swords do not play `useItem` or
 `castChant` (both hands are full), as with `throwItem` and the magic.
 | field | rest | `sit`, `standUp` (from the floor), `sitChair`, `standFromChair`, `kneel`, `crouch`, `squatLow`, `sleep`, `lie`, `getUp` (from lying) |
+| field | manners | `eshaku`, `keirei`, `saikeirei` (standing bows of 15°, 30° and 45° from the hips, the hands at the sides), `eshakuFolded`, `keireiFolded`, `saikeireiFolded` (the same with the hands folded in front), `seizaBow` (from seiza, the hands down flat on the floor), `dogeza` (from seiza, the hands flat and the forehead down, held), `shrineBow` (two deep bows, two claps, the hands held together, one deep bow), `gassho` (prayer hands, held), `nodSmall` (once), `aizuchi` (listening nods, loop) |
+| field | emotion | a body pose for every mood on the Mood page (84), held with a gentle idle loop (breath, weight shifts, a shiver where it fits): `emo<Mood>`, e.g. `emoJoy`, `emoContempt`, `emoCuriosity`, `emoGrief`, `emoSulk`, `emoBlankStare`; sadness, anger, thinking and cheer use the older `sad`, `angryFists`, `think` and `cheer` (in their own groups above). Every one loops. |
+
+**Emotions** (`moves/moves_emotion.dart`). Each mood's body pose
+names its face in its extras: `mood`, `face` and `faceTalk` (the
+textures under Faces above), so a game shows the pose and the face
+together. The one-off moves that act a mood out carry their mood the
+same way: `joyHop` (joy), `shrug` (confusion), `shyTwist` (shyness),
+`sadKneel` (grief), `startled` (startled), `taunt` (tease). Like every
+clip they are baked on the character: hands laid on the figure (cheeks,
+mouth, temples, heart, a hip, the knees) land on it on every build and
+size, folded arms lie across the chest, and kneeling and squatting keep
+to the floor. `emoGrief` and `emoLoneliness` kneel in seiza (as
+`kneel` ends: play it before them and `standUp` after); `emoSulk`
+squats. Test: `test/emotion_moves_test.dart` (every mood's pose in the
+export with its mood; feet, arms and hands on every base).
+
+`seizaBow` and `dogeza` start and end kneeling in seiza (play `kneel`
+before them and `standUp` after). Like every clip, the manners clips
+are baked on the character's own skin, so their hands land flat on the
+floor and the forehead touches it on every build and size, and `kneel`
+ends in the same seiza they start from. Trousers bend round the knee
+and long coats and skirts lie over the legs and on the floor while
+kneeling, in the `.glb` as on the stage (the leg bends and the cloth
+bones, keyed in every clip: see "Cloth bones and leg bends").
+
+### Car seats
+
+Every character's .glb can sit them in every seat of every Car Creator
+body (car_kit's `seatedGlbParts`, the Character Creator's game export),
+exactly as the creator's `seatCharacter` does. File extras `carSeats`:
+one entry a body and seat, in the car .glb's axes (nose +Z):
+
+| Field | What |
+|-------|------|
+| `body`, `seat`, `node` | the car body (the car file's extras `body`), the seat's id and its node in the car file (`seat_<id>`) |
+| `clip` | `carSeat_<body>_<seat>`: the seated pose, held (two equal keys; group `carSeat`; `gear: stowed`); the driver's clip closes both hands round the wheel (`handL` / `handR` scale) when `grips`, the others' (and a driver who cannot reach the wheel: hands resting on the knees) keep them open (keyed, so a fist left by another clip opens) |
+| `root` | where the character's root goes in the car's node (both face +Z, no turn) |
+| `drop`, `recline`, `slide` | the seat set for them (metres down, radians back, metres along: the driver's slides to reach the pedals and the wheel with the knees clear of the wheel, its column and the dash; the seat beside the driver slides back, never forward, as far as the legs need to clear the dash) |
+| `cushionMove`, `backTurn` | the same for the car's nodes: move the seat's `cushion` and `back` nodes by `cushionMove`; turn the `back` node about its `reclineAxis` by `backTurn` |
+| `hairMesh` | null, or the hair mesh to show instead of `mesh_hair` in this seat: `mesh_hair_carSeat_<body>_<seat>`, the hair pressed flat under the roof lining, inside the back glass and the sides |
+| `fits`, `why`, `flattensHair`, `grips` | whether the seat takes them (`why`: what does not fit: the head too high for the roof, the feet not reaching the pedals, the hands not reaching the wheel (with the knees clear of it), the knees hitting the wheel or the dash), whether the hair is flattened, whether the hands hold the wheel (the driver only; a refused driver whose hands still reach keeps them on it) |
+| `hold` | the driver's only: where on the rim the hands hold, 0.35 = ten to two, down to 0 = quarter to three (lower when the arms are short for the top of the rim) |
+
+When `fits` is true, no part of the legs (the skinned mesh, read back
+from the file) is into the wheel, its column or the dash, and a
+gripping driver's fists are on the rim
+(`packages/car_kit/test/seated_fit_export_test.dart`: every body, every
+seat, small, middle and tall grown-ups and children, tall hair, short
+hair and a top hat). A seat's `tallestFits` counts the knees too.
+
+The flattened hairs are hidden mesh nodes (`KHR_node_visibility`
+`visible: false`, and `extras: {hairVariant: true, visible: false}`; a
+reader without the extension hides nodes whose extras say `visible:
+false`). They are left out of `triangles`, `vertices` and the size.
+To sit someone: put the character under the car's root at `root`, play
+`clip`, swap the hair, set the seat. car_kit's `seatGlbCharacter` does
+all of it with engine3d's loader (Clip Studio uses it; checked against
+the creator to 2 mm by `packages/car_kit/test/seated_export_test.dart`
+and `apps/clip_studio/test/seat_glb_test.dart`, hair under the lining on
+every body and seat).
+
+A seated skirt or long coat lies on the cabin floor in the file as on
+the stage: each `carSeat_` clip's cloth bones are solved with the cloth's
+floor at the cabin floor (the clip's extras `clothFloor`, metres up in
+the character's own space), and are sat on along the seat
+(`packages/car_kit/test/seated_cloth_test.dart`).
+
+### Riding
+
+Every character's game .glb has riding clips (group `ride`): `rideStand`
+(loop), `ridePush` (loop: the back foot pushes on the ground beside the
+board), `rideCruise` (loop: lower, arms out) and `rideOllie` (once: the
+deck pops and rises under the feet). The rider stands across the board,
+left foot forward (regular), facing the toe side, the head turned down
+the board to the nose. Skateboards have no seat, so there is no sit-ride.
+
+Decks whose bolts are about as far apart share a **stance class**
+(ride_kit's `rideStances`: `s30` cruiser and plank, `s34` hammerhead,
+`s37` kicktail, popsicle, pig and wingtail, `s40` coffin, fishtail and
+swallowtail, `s60` pintail, `s80` longboard; the street-sized snowboard
+shapes ride with the popsicle in `s37`, so its `rideShapes` lists them
+too). Snowboards have a **bound** class per board length (`b36` kid size
+1.10 m, `b42` short 1.35 m, `b47` medium 1.50 m, `b51` long 1.62 m; the
+number is the bindings' spacing in cm): the feet are strapped in at the
+bindings, at the board's stance whatever the rider's size, every shape
+of that length. Each class has its own
+clips: the plain names are `s37`'s, the others are
+`<move>_<class>` (`rideStand_s80`; `_`, because `@` is a loadout's). A
+ride .glb's extras `stance` names its class: play `<move>_<stance>`, or the
+plain move when the stance is `s37`. The feet are the character's own
+stance width (0.62 × leg length) put inside the deck's `footZones`,
+centred, as wide as fits up to the bolts.
+
+Each riding clip's extras:
+
+| Field | What |
+|-------|------|
+| `rideStance`, `rideShapes` | the class and its deck shapes |
+| `rideFeet` | `front` and `back`: where the soles stand in the clip, [x, y, z] metres in the character's space (the ride along X, its nose at +X) |
+| `rideDeckY` | the deck top's height in the clips (0.1 m; a snowboard's: its bindings' plates, 0.03 m) |
+| `rideBound` | `true` on a snowboard's clips: the feet are in its bindings (left out otherwise) |
+| `rideFoot` | a snowboard's clips: the character's shoe, as its bindings fit it (the same numbers as a fitted board's `snowboard.fitTo`, below); ride_kit's `RideFoot.fromJson` + `buildRideModel(design, look, {}, foot)` makes the board with its bindings fitted to this character |
+| `rideTurnDegrees` | 90: turn the ride file this much about +Y under the character (the file's nose +Z becomes the character's +X) |
+| `rideSpeed` | `ridePush`: metres a second the push moves the ride on |
+| `rideBoard` | `rideOllie`: the deck's `lift` (metres) and `pitch` (degrees, nose up) for each frame at the clip's fps, about the back wheels (`pivot: backWheels`); a snowboard's about its tail's end (`pivot: tail`, `pivotBack`: metres behind the back foot) |
+| `rideEvents` | `rideOllie`: `pop`, `apex`, `land` (seconds) |
+
+To ride: turn the ride file `rideTurnDegrees` about +Y, a ride file point
+(x, y, z) is then (z, y, -x) in the character's space; move the ride so the
+middle of its `frontFoot` and `backFoot` sits on the middle of the clip's
+`rideFeet`; in an ollie lift it by `lift` and tip it by `pitch` about its
+back wheels, or a snowboard about its tail (`pivotBack` behind its
+`backFoot`; ride_kit's `rideUnderFeet` does exactly this). Checked on
+every base by `apps/character_creator/test/ride_export_test.dart` (the
+clips in the .glb, the soles inside every deck's foot zones) and
+`ride_moves_test.dart` (soles within 3 mm, flat on the deck); Clip Studio
+rides from the files alone (`apps/clip_studio/test/ride_glb_test.dart`).
 
 Juno's game
 export is about 2 MB (the plain model about 120 KB), the all-moves one
@@ -356,6 +897,19 @@ but two things need a line each:
       material.vertex_color_use_as_albedo = true
 
   (Leave `vertex_color_is_srgb` off: the colours are already linear.)
+
+- **Faces.** Godot's scene import keeps only the pictures a material
+  uses, so read the other faces from the .glb at runtime:
+
+      var doc := GLTFDocument.new()
+      var state := GLTFState.new()
+      doc.append_from_file(path, state)
+      var faces = state.json["extras"]["faces"]
+      var t: GLTFTexture = state.get_textures()[faces["textures"]["mood_joy"]]
+      face_material.albedo_texture = state.get_images()[t.src_image]
+
+  (`face_material` is the imported `face` material; keep its nearest
+  filter when `textureFilter` is `nearest`.)
 
 ## Swaying bones
 
@@ -413,11 +967,321 @@ also readable from the .glb JSON chunk.) Add `SpringBoneCollisionSphere3D`
 / capsules on `head`, `chest` and the thighs so hair and coat tails do
 not pass through the body.
 
+## Cloth bones and leg bends
+
+Long clothes and bending legs are in the file as the stage shows them,
+with plain linear skinning (4 influences): every clip keys the extra
+joints below, solved for each key by the same code the stage runs
+(character_kit `facet/cloth.dart`). Play a clip and the cloth is where
+the creator shows it; nothing to simulate. They come after the 17 in the
+skin, before any swaying bones (`extras.joints` still lists the 17).
+
+| Joints | Parent | What |
+|--------|--------|------|
+| `bend_<child>_<pct>` (`upperLegL/R`, `lowerLegL/R` at 25, 50, 75) | the child's parent (`hips`, `upperLeg`) | the hips and knees bend round (the ankles bend as the foot and shin's weights blend): each is at the child joint, turned `pct` % of the child's turn; the legs' corners between the two joints follow them, so a raised or bent knee stays round and baggy trousers don't stretch from the knee to the hip |
+| `tailHinge` | `hips` | a shirt tail's front flap, swung up by a lifted thigh |
+| `cloth_<panel>_<chain>_<k>` | `k` = 0: `hips`; else `cloth_<panel>_<chain>_<k-1>` | long cloth: panels `skirt` (skirts and tassets, a closed ring of 8 chains), `coat` (a long coat's skirt, 9 chains from the right front edge round the back to the left one) and `tail` (a long top's tail); a bone per ~15 cm of length. Each sits on a point of the cloth and turns only as `hips` does (no chain of turns); the cloth's corners are shared by the up to four points round them |
+
+File extras `cloth` (when there is long cloth): `baked` (a note),
+`panels` (each `name`, `loop`, its `chains`: `joints` top first,
+`parent`, `lengths` of each bone; `across`: rest distances chain to next
+chain, row by row; the panel's `stiffness`, `damping`, `gravity`, `drag`,
+`maxStretch` (0.12)), `colliders` (the thighs, shins and feet the cloth
+keeps out of: `joint`, `to` or `from`/`toPoint`, `radius` as [t, metres]
+along it; a foot's capsule is fitted round its shoe) and `colliderNote`. A game that
+wants live cloth instead (wind, its own floor) can run its spring bones
+on the same chains with these settings; the baked keys are the default.
+File extras `legBends`: `joints` (each bend's `name`, `parent`, the
+joint it `follows` and its `fraction`) and `how`. A clip's extras `clothFloor`: where the cloth lies down, when
+it is not y = 0 (the car seats: the cabin floor).
+
+Sitting (thighs about level, feet down) the cloth under the thighs lies
+on a seat at their underside and is drawn forward (a chair, a bench, a
+car seat); on the floor it lies down and spreads. A raised or spread
+knee lifts the cloth in front of it: it lies along the thigh, over the
+knee and falls from there (a squat's skirt drapes over both knees), and
+slips back down a leg kicked straight out; the legs do not pass through
+it (checked by `apps/character_creator/test/skirt_legs_test.dart`). All
+of it is in the baked keys, so the file shows it as the stage does.
+
+Bones (worst case, a long coat over a long skirt, a long tee's tail
+under them and a high ponytail): 88 to 122 joints a skin by figure (17 +
+12 leg bends + the cloth + the hair's sway), under the 128 many engines
+skin with. Checked by `apps/character_creator/test/cloth_moves_test.dart`
+(every move, every base: the file's cloth bones where the stage has
+them, cloth in the legs, under the floor, edges stretched),
+`apps/character_creator/test/hem_shade_view_test.dart` (no dark inside
+of a hem shows standing, walking or turning, from any side) and
+`packages/character_kit/test/cloth_rig_test.dart` (the joint count).
+
+Keys (every character file): each clip's keys are in one buffer view of
+their own, each channel's an accessor in it (`byteOffset`), and a list
+of keys the file already holds (a clip's times, a joint held still) is
+written once and shared; samplers leave out `interpolation` (glTF's
+default, `LINEAR`). The cloth bones' and leg bends' keys are thinned
+where a straight line between keys gives the same within 0.001
+(quaternion parts, about 0.1 degrees) and 0.3 mm. A long coat's file
+with the game moves: about 14.8 MB (was 23 MB). The Creator's Save menu
+solves the cloth and, for a figure with hanging cloth, bakes the clips
+on several cores at once (on 4 cores a long coat takes about half the
+time; without hanging cloth the clips are baked in one go, which is
+quicker there); the file is the same, byte for byte
+(`apps/character_creator/test/glb_export_job_test.dart`).
+
+## Bare body (skin zones)
+
+For games that put clothes on and take them off one at a time, the
+character can be exported as its bare body (character_kit:
+`bareBodyDesign(design, Underclothes...)`, then
+`exportFacetGlb(..., bareZones: true)`; in the creator: the equip set,
+below). The bare
+body is the character in underclothes and bare feet, with its own body,
+sliders, face, hair and skin; nothing else worn.
+
+- Underclothes sets (`Underclothes`, every set on every body): a bra,
+  braless or a vest on top, with underwear (briefs) or boxer shorts.
+- The skin is cut into 20 zones, each its own mesh node named
+  `body_<zone>`, in place of `mesh_body`: `neck` (with the tops of the
+  shoulders), `chest`, `belly`, `hips`, and per side (`L` the figure's
+  left, `R` its right) `upperArmTop`, `upperArmBottom`, `foreArm`,
+  `hand`, `thigh`, `shinTop`, `shinBottom`, `foot`. Together they are
+  exactly the body's triangles; the cuts fall on the rings of the
+  underclothes, the middle of the upper arm, the elbow, the knee and
+  half way down the shin. All share the `body` material and the skin;
+  each node's `extras` has `part` and `zone`, and the file's
+  `extras.bodyZones` lists the zones in order. A game hides the zones a
+  garment covers and shows them again when it comes off.
+- The `coat_back` and `coat_front` swaying chains (see Swaying bones)
+  are always in a bare body's skeleton, hanging from `hips` to half way
+  down the shins, so a long coat put on later can use them.
+
+A plain export (without `bareZones`) is unchanged: `mesh_body`, no
+`bodyZones`.
+
+## Equip set: `<name> equip/equip.json`
+
+For a game's equip screen: the player put together piece by piece. Save
+page, "Export equip set" (and the Game pack's "Equip sets"): the player
+is the character being made; every garment it wears and every garment
+the saved characters ticked wear (their outfits) is fitted to it, in the
+colours worn, each a .glb of its own. character_kit's `exportEquipSet`
+(the pieces: `equipPiece`, `facet/equip_pieces.dart`). Windows and
+Linux: `Documents/Character Creator/<name> equip/`; Android: `Asset
+Locker/Equip sets/<name> equip/` (a number added rather than writing
+into another).
+
+```
+<name> equip/
+  equip.json                      the list: everything below
+  <name>.glb, <name>.clips.json   the bare body (see Bare body) and its clips
+  top/<item>.glb  outer/  feet/  socks/  head/  face/  ears/  neck/ ...
+  bottoms/<item> - over.glb, - inside.glb, - bare.glb   (the hem ends)
+  head/<item> hair.glb            the hair under a hat that presses it
+  top/<item> icon.png  ...        each item's inventory icon, beside it
+```
+
+- **The bare body** (`<name>.glb`): as in Bare body: underclothes (the
+  set picked, `body.underclothes`), bare feet, the skin in zones
+  `body_<zone>`, the coat's swaying bones, the face and every face
+  picture, the same clips the player's own export has, `extras.equipSet`
+  = `equip.json`.
+- **A piece that bends** (`mount: skin`: clothes, shoes, socks, chains,
+  belts): one mesh node `piece`, skinned to a copy of the body's own
+  skeleton: the 17 joints and the body's swaying bones (`extras.joints`),
+  the same names, the same bind pose. Bind its mesh to the body's
+  skeleton (Godot: reparent it under the body's `Skeleton3D`; three.js:
+  `mesh.bind(bodySkeleton)`) and it follows every clip. A hat's hair is
+  on the `hair_*` swaying bones, as on the character's own export.
+- **Hanging cloth on a piece** (a long coat's skirt, buttoned or open, a
+  skirt, tassets, a top's tail: what hangs on cloth bones on the
+  character's own export, see Cloth): the piece carries its own cloth
+  bones and their keys, solved as the creator solves them on the outfit
+  it came from. Its bones are `cloth_<slot>_<panel>_<chain>_<row>` (the
+  slot in the name, so two pieces' bones never clash), listed with their
+  parent and place in the bind pose in the item's `clothBones` (and the
+  piece's `extras.clothBones`): `{name, parent, translation}`, the
+  translation in the parent's frame (the first row's parent is `hips`).
+  For every clip of the body the piece has an animation of the same
+  name (`extras.clothOnly`) that keys only its cloth bones. To wear it:
+  add its cloth bones to the body's skeleton, bind its mesh as any
+  bending piece, and whenever the body plays a clip, play the piece's
+  clip of that name with it, from the same time at the same speed (both
+  are the clip's length). Other long tops (no cloth bones) are on the
+  body's `coat_*` swaying bones.
+  A garment with a hood has the hood as a second mesh node, `hood`,
+  skinned the same: under a jacket a top's hood lies over the jacket's
+  collar (its `hoodOver` file for that jacket), so hide this node then.
+- **A piece that is attached** (`mount: attach`: hats, glasses,
+  earrings, bags, bracelets, rings): `piece_<attach>` nodes, each in the
+  frame of the body's attach node of that name (as Equipment above):
+  parent it there with no transform of its own.
+- **Its picture**: its own small texture (`piece`), unlit, the light
+  baked in `COLOR_0` (linear), filtered as the look says; a see-through
+  jacket's plastic, glass armour (a glass breastplate or half plate,
+  glass tassets' plates, a glass sallet) and clear jewellery or lenses
+  as a second primitive with a blended `clear` material (its first
+  `clearTriangles` triangles, tinted `clearColor`): its picture through
+  the tint where the Creator shows it (jewellery, a glass hat, the
+  jacket's plastic; lenses and glass plates plain), and the Creator's
+  look in `extras.clear` (as See-through parts above, `page: piece`).
+  Tops and jackets end in their hems' dark underside
+  (`shadeTriangles`: the last triangles).
+- **Its moving parts** (a propeller cap's propeller, dangling earrings):
+  nodes of their own, `mover_<name>`, at their pivots, under the joint
+  they ride on (bending pieces) or under the `piece_<attach>` node they
+  go with (attached ones), each holding its mesh in its own frame (not
+  skinned; in its slot's `clear` material if the slot is see-through),
+  with the same extras as the character's own (see Moving parts): a
+  looping animation `mover_<name>` per part that spins or bobs (one turn
+  or bob, to play while it is worn), springs and hangs as one-joint
+  `swayChains`; the file's `extras.movers` lists them. Their triangles
+  are not in the piece's own mesh.
+- **Size**: made on this player at scale 1 (`sizedFor`); `size` and
+  `bounds` as every export (bending pieces in the body's space; attached
+  ones in their node's frame).
+- **Its inventory icon** (`<id> icon.png`: the item's id with ` icon.png`,
+  e.g. `head/Bucket hat icon.png`): a 128-pixel square PNG on a
+  see-through background, the same style and size as the weapons' and
+  items' icons (the thing filling 90% of it on its long side, in the
+  set's look and in the colours worn), made from the item's own .glb in
+  its bind pose: the garment alone (the bare skin of the zones it takes
+  in left out), seen from its slot's angle (clothes, shoes, glasses from
+  the front; hats, bags, jewellery a three-quarter view; thin things such
+  as a tiara, a belt or a ring from the angle that shows them most), a
+  pair (earrings, shoes, bracelets) side by side. The app's
+  `worn_icons.dart`. Things painted on the body (belts, chains, straps)
+  hold only their own pixels; a belt hidden under a long top's hem (as the
+  creator draws it) is not an item of that outfit.
+
+A piece's file extras: `kind` (`equip_piece`), `id`, `label`, `slot`,
+`part`, `mount`, `layer`, `hides`, `covers`, `clashes`, `hem`, `attach`
+(attached), `joints` (bending), `look`, `units`, `up`, `forward`,
+`frame`, `doubleSided`, `depthBias` (how far ahead the creator draws it:
+glasses, hats; a game with a depth buffer can leave it), `clearTriangles`,
+`shadeTriangles`, `triangles`, `vertices`, `textureSize`,
+`textureSizes`, `textureFilter`, `vertexColors`, `size`, `bounds`,
+`sizedFor`, and `design` (`slot`, `part`, `hem`, `character`: the
+player wearing the outfit it came from, so it can be rebuilt). A hat's
+hair file also has `hairFor` (the hat's id) and `replaces` (`mesh_hair`).
+A hood-over file has `hoodFor` (the top's id) and `over` (the jacket's).
+
+`equip.json`:
+
+| Key | Value |
+|-----|-------|
+| `kind`, `version` | `equip_set`, 1 |
+| `character`, `look`, `units`, `up`, `forward` | the player's name; the look; `metres`, `+Y`, `+Z` |
+| `body` | `file`, `bytes`, `sidecars` (`clips`), `underclothes`, `zones` (in order), `zonePrefix` (`body_`), `hair` (`mesh_hair`: the hair a hat's hair replaces), `joints`, `swayChains`, `clips` |
+| `slots` | the slots, in the order items are listed: `top`, `outer`, `bottoms`, `socks`, `feet`, then the accessory slots (`head`, `face`, `ears`, `neck`, `wrists`, `hands`, `back`, `waist`, `held`) |
+| `layers` | what each layer number holds: 0 socks, 1 bottoms and shoes, 2 tops and greaves (greaves go over the bottoms: they are on the Socks page but not under trousers), 3 jackets, 4 what goes over everything |
+| `hemEnds` | `over` (laid round a standard trainer), `inside` (tucked into boots), `bare` (over bare feet) |
+| `clashBody` | `body`: in a piece's `clashes`, the bare body still shows through it in some move |
+| `items` | every item (below), outfit by outfit |
+| `outfits` | each outfit (`name`: the player's own first, then the characters ticked) and the `items` it wears, by id: put them all on to dress the player as that character |
+| `skipped` | (if any) what an outfit wears that is not made for the player's body type: `from`, `slot`, `part`, `reason` |
+| `iconSize` | the items' inventory icons' size in pixels (128) |
+
+Each item:
+
+| Key | Value |
+|-----|-------|
+| `id` | `<slot>/<label>` (a number added for a second of one label): its path without `.glb` |
+| `label`, `part`, `slot`, `mount`, `layer` | as in its file |
+| `file`, `bytes` | its .glb (bottoms: the `over` end) |
+| `hides` | the body's zones to hide while it is on (and show again when it comes off, unless another piece hides them) |
+| `covers` | the zones it covers all over: a piece of a lower layer may hide its triangles in them too (EquipPiece.covers) |
+| `clashes` | the parts it should not be worn with (either over or under it), and `body` (see `clashBody`) |
+| `clashesWith` | the same, as ids of items in this set (and `body`) |
+| `hemEnds` | bottoms: `over`, `inside`, `bare`, each `{file, bytes}` (two ends cut the same share one file: a skirt) |
+| `hem` | shoes: which of the bottoms' ends goes with them |
+| `clothBones` | pieces with hanging cloth: its cloth bones, each `{name, parent, translation}` in order (a parent before its children), to add to the body's skeleton; the piece's clips of the body's clip names key them |
+| `attach` | attached items: the attach nodes its pieces go on |
+| `hair` | a hat that presses the hair: `{file, bytes, replaces: mesh_hair}`: show it and hide the body's `mesh_hair` while the hat is on |
+| `hood`, `hoodNode` | garments with a hood: `over` (under a jacket the hood lies over the jacket's collar) and `hood`, the node of its .glb that is the hood: hide it while a jacket is on over the top (a jacket's own: while a top with a hood is under it) |
+| `replacesTop` | a jacket worn zipped (not see-through): it is worn as the top, as the creator shows it, so take the top's piece off while it is on (all but the top's `hoodOver` piece for it) and put it back when it comes off. Armour worn over a top (the breastplates, the leather cuirass on the Jacket page) never has it: the top stays on under it. In an outfit with such armour the top's item is its sleeves only (the armour is its body), so it is an item of its own beside the whole top from other outfits; the armour's `covers` leave out `hips` (its faulds hang over the bottoms like a skirt) |
+| `hoodOver` | tops with a hood: for each jacket of the set (not see-through), by the jacket's id, `{file, bytes}`: the hood lying over that jacket's collar (`<top id> - hood over <jacket>.glb`, skinned like the top, slot `hood`, layer 4). Wear it, and hide the top's `hood` node, while that jacket is on |
+| `colourway` | its colourway's name, when it is worn in one of its own |
+| `from` | the outfits it came from (the same garment in the same colours from two outfits is one item) |
+| `icon` | its inventory icon: `file` (`<id> icon.png`), `size` (pixels square), `bytes` |
+| `iconView` | things whose face their slot's usual angle misses (a claw clip at the back of the head, plain plastic rings): `{yaw, pitch}` in radians, the angle its icon sees it from (the character faces +Z; yaw 0 is its front, turned round up; pitch below 0 looks down from above). A game drawing its own icon of the piece can use the same |
+| `iconBothSides` | `true` on things whose icon draws both sides of them (the printed 80s headband: drawn one side only, as hats are, only the near half of its loop would show) |
+| `clear`, `doubleSided`, `depthBias`, `triangles`, `size`, `bounds` | as in its file |
+
+How a game puts an item on (Godot; three.js is the same with
+`mesh.bind(skeleton)` and `node.add(piece)`):
+
+```gdscript
+var set = JSON.parse_string(FileAccess.get_file_as_string(dir + "/equip.json"))
+var body = load(dir + "/" + set.body.file).instantiate()
+var skel = body.find_child("Skeleton3D")
+var cloth_players = {}
+func equip(item, hem = "over"):
+    var file = item.hemEnds[hem].file if item.has("hemEnds") else item.file
+    var p = load(dir + "/" + file).instantiate()
+    if item.mount == "skin":
+        # Its cloth bones (a coat's skirt, a skirt) onto the body's skeleton.
+        for b in item.get("clothBones", []):
+            var i = skel.add_bone(b.name)
+            skel.set_bone_parent(i, skel.find_bone(b.parent))
+            var t = b.translation
+            skel.set_bone_rest(i, Transform3D(Basis(), Vector3(t[0], t[1], t[2])))
+            skel.reset_bone_pose(i)
+        for m in p.find_children("*", "MeshInstance3D"):
+            m.reparent(skel, false)
+            m.skeleton = NodePath("..")
+        # Its cloth clips: its own player, moved onto the body, so its
+        # tracks (Skeleton3D:cloth_...) reach the body's skeleton.
+        if item.has("clothBones"):
+            var ap = p.find_child("AnimationPlayer")
+            ap.reparent(body, false)
+            ap.root_node = NodePath("..")
+            cloth_players[item.id] = ap
+    else:
+        for n in item.attach:
+            p.find_child("piece_" + n).reparent(body.find_child(n), false)
+    for zone in item.hides:
+        body.find_child("body_" + zone).visible = false
+
+# Every clip of the body with every worn piece's cloth clip of that name.
+func play(clip):
+    body.find_child("AnimationPlayer").play(clip)
+    for ap in cloth_players.values():
+        ap.play(clip)
+```
+
+(Taking a piece off frees its player and removes its cloth bones. The
+piece's tracks name its skeleton's path the same as the body's: both
+files' joints are under their root node; an engine that puts the
+skeleton elsewhere retargets the tracks by bone name, which are the same
+on both. three.js: add each cloth bone as a
+`THREE.Bone` under the body's bone of its parent's name at its
+translation, rebuild the skeleton with them, and play the piece's clip of
+the same name on the body's `AnimationMixer` beside the body's action:
+its tracks name the bones.)
+
+Shoes' `hem` picks the bottoms' end; a hat's `hair` file goes on like a
+bending piece while the body's `mesh_hair` is hidden. Checked by
+`packages/character_kit/test/equip_set_export_test.dart` (every body and
+size: every file listed and there, bending pieces on the body's own
+skeleton, each piece put on lands exactly where it is built, attached
+ones on the body's attach points, engine3d reads every file back),
+`apps/character_creator/test/equip_cloth_test.dart` (every base, the long
+coat buttoned and open, the long skirt and the tassets: the body and the
+piece read back from their files and put together as above, a body clip
+played with the piece's cloth clip; every cloth bone and every cloth
+corner of the piece is where the creator's stage has it on the character
+wearing it, through kicks, kneels, bows and runs) and
+`apps/character_creator/test/game_pack_test.dart`.
+
 ## Character: `<name>.character.json`
 
 The design itself (Asset Locker kind `character`). Load it in the Creator
 to change the character, or in Puppet Stage to use it there. It is the
 source; the .glb is what it builds.
+
+Its `body` is the body type's id (`slim`, `lean`, `kid`: what loads) and
+`bodyName` its name as users see it (`Small frame`, `Large frame`, `Mini
+frame`). The same JSON is in a character `.glb`'s `extras.design`.
 
 ## Character: `<name>.png`
 
@@ -434,9 +1298,45 @@ A picture of the character in the chosen pose, on a plain background.
 
 File extras: `ride`, `kind` (`ride`), `type`, `look`, `units`, `up`, `forward`,
 `triangles`, `vertices`, `size`, `bounds` (see Size), `textureSize`, `textureSizes`, `textureFilter`, `vertexColors`,
-`wheelRadius`, `frontFoot`, `backFoot`, `tailFoot` (where a rider's soles
-go: [x, y, z] in metres), `seat` (a seated ride's; see Attach points), and `design` (the whole ride design: the ride
+`render` (the look's numbers), `wheelRadius` (left out on a snowboard: no wheels), `frontFoot`, `backFoot`, `tailFoot` (where a rider's soles
+go: [x, y, z] in metres; `frontFoot`/`backFoot` are over the truck bolts, a snowboard's on its bindings' plates, `tailFoot` its back foot), `footZones`
+(`front` and `back`: each [bolt, inner end], the stretch of deck a rider's
+sole may stand on, from the bolt inward), `stance` (the deck's stance class,
+e.g. `s80`: which riding clips fit it, see "Riding"), `seat` (a seated ride's; see Attach points), and `design` (the whole ride design: the ride
 can be rebuilt from the .glb alone).
+
+### Snowboards
+
+A board ridden on snow (design part `rideOn: snow`; the twin-ski
+prototype always) is a snowboard: no trucks, wheels or grip; nodes
+`deckTop`, `deckBottom`, `deckEdge`, `bindings`, and as it has them
+`crossPlates` (the twin-ski's) and `fins` (under the tail, reaching 3.5 cm
+below the base into the snow: its `bounds` start there; the base is on
+y = 0). Its feet are its bindings (the foot zones are the bindings
+themselves). File extras `snowboard`:
+
+| Field | What |
+|-------|------|
+| `bindings` | `strap` (two-strap), `shell` or `plate` (plate and rubber straps) |
+| `bindingYaw` | `front` 15, `back` 5: degrees each foot's toes turn towards the nose |
+| `length`, `width` | metres (its length: 1.10 / 1.35 / 1.50 / 1.62) |
+| `profile` | its bend: `camber`, `rocker`, `flat`, `hybrid` (camber/rocker), `flatRocker`; modelled about twice a real board's, to read in the low-poly look |
+| `stanceWidth`, `setback` | metres between the bindings, and how far their middle is behind the board's |
+| `pivotBack` | metres behind the back foot to the tail's end (an ollie tips it there) |
+| `fitTo` | only on a board exported with a rider on: the rider's shoe its bindings are fitted to, metres from the middle of the sole (where the feet stand): `heelBack`, `toeFront`, `halfWidth`, `openFront` (the front of the shoe's opening: the instep strap goes just in front of it), `tops` ([along, height] of the shoe's top, heel to toe). Left out: the board's own bindings, sized by its length |
+
+Bindings fitted to a rider (the Ride Creator with a rider on, or a game
+using a character's `rideFoot`) have the highback just behind the heel,
+the heel cup and straps just outside the shoe and the straps just over
+its top: none of them inside the shoe, on every base, every kind of shoe
+and every binding style
+(`apps/character_creator/test/ride_bindings_fit_test.dart`; the
+character's .glb `rideFoot` made into a fitted board and checked the same
+way in `test/ride_export_test.dart`).
+
+Its `stance` is a bound class (`b36`...`b51`, see "Riding"). Checked by
+`packages/ride_kit/test/snow_test.dart` (every option builds; the .glb
+read back with engine3d's loader) and the riding tests above.
 
 ## Vehicles: `<name>.glb` + `<name>.vehicle.json`
 
@@ -452,9 +1352,9 @@ Machines style game, build the world oversized; never shrink the vehicles.
 |------|-------|
 | Units / up / facing | metres, +Y up, the vehicle points along **+Z** like every export (its right side is -X); built nose +X in vehicle_kit and turned on the way out, with all the game data below |
 | Ground | wheels stand on Y = 0; a boat floats with its waterline at Y = 0 |
-| Nodes | one node per piece under a root (`body`, `cabin`, `glass`, `frame` or `hull`, `seats`, `steering`, `parts`, `lamps`, `motor`, `springs`); wheels `wheelFL`/`wheelFR`/`wheelRL`/`wheelRR` at their hubs with `extras: {wheel, axis: 'X', radius, steer, drive}`, turning about their own X |
+| Nodes | one node per piece under a root (`body`, `cabin`, `glass`, `frame` or `hull`, `seats`, `steering`, `parts`, `lamps`, `motor`, `springs`); wheels `wheelFL`/`wheelFR`/`wheelRL`/`wheelRR` at their hubs with `extras: {wheel, axis: 'X', radius, steer, drive, tread}`, turning about their own X (`tread`: the tyre's tread id, see Skid marks) |
 | Empty nodes | `seat_0`, `seat_1` (hips, `extras.driver`), `headlight_N` / `taillight_N` (`extras.direction`), `prop` (a boat's or an outboard's) |
-| Materials | one unlit texture page (glass is see-through: `alphaMode: BLEND`), the baked light in `COLOR_0`; lamps are baked at full light |
+| Materials | unlit, one texture page, the baked light in `COLOR_0`; lamps are baked at full light. `vehicle` is solid (`OPAQUE`): the body, frame, seats, parts and everything else. `glass` (only when the vehicle has glass: windscreens, windows, domes) is the same page blended (`alphaMode: BLEND`, glossy), with `extras.clear` (`tint`, `cover`, `edge`, `shine`) as the Car Creator's glass. A piece with glass (`glass`) has its triangles in a second primitive over the same vertices; only those are see-through (checked in `packages/vehicle_kit/test/glass_export_test.dart`) |
 
 Game data (file extras and the sidecar; `[x, y, z]` in metres):
 
@@ -465,7 +1365,7 @@ Game data (file extras and the sidecar; `[x, y, z]` in metres):
 | `pedals` | the driver's pedal area (`min`, `max` box): feet go here |
 | `steeringWheel` | the driver's steering wheel hub |
 | `steerAxis` | front wheels steer about Y through their hubs; a boat steers by its prop (rudder) |
-| `wheels` | `node`, `hub`, `radius`, `width`, `steer`, `drive` (front wheels steer, rear wheels drive) |
+| `wheels` | `node`, `hub`, `radius`, `width`, `steer`, `drive` (front wheels steer, rear wheels drive), `tread` (the tyre's tread id: which skid marks it leaves, see Skid marks) |
 | `suspensionTravel` | each way, metres (kart 0.02, car 0.12, monster truck 0.35, boat 0) |
 | `massKg` | a hint (chassis plus body) |
 | `size`, `bounds` | the whole vehicle's box, wheels included (see Size) |
@@ -496,21 +1396,145 @@ it takes (`packages/car_kit/test/glb_export_test.dart`; review sheet:
 | Ground | the wheels stand on Y = 0; the length is centred on Z = 0 |
 | Nodes | one node per piece under a root named after the car, each named as in car_kit (`body`, `glass`, `wheel.front.right`...) |
 | Parts that open | each its own node at its hinge (`door.right`, `door.left`, `bonnet`, `hatch`..., as the body has them), its pieces under it; `extras: {opens: true, axis, openAngle}` (turn about `axis` through the node by `openAngle` radians), or `slide` (how far a sliding door moves, metres) |
-| Wheels | at their hubs, `extras: {wheel: true, axis: 'X', steer}` (front wheels steer); a steered calliper `extras: {steer: true}` |
-| Materials | unlit; `car` (the body's page: paint, livery, stickers, plates, wear, kit parts) and `cabin` (the interior's and the engine's page), the baked light in `COLOR_0`; glass, lenses, films and clear plastic their tint, blended (`alphaMode: BLEND`) |
-| Not in the file | the engine bay (drawn only while it is open) and an underglow's light on the ground (drawn only while it is on); lamps are unlit |
+| Wheels | at their hubs, `extras: {wheel: true, axis: 'X', steer, radius, width, drive, tyre, tread}` (front wheels steer; `radius`: the tyre's, `width`: its width along the axle, metres; `drive`: the engine drives it; `tyre`: the Car Creator's tyre, `tread`: its tread id, which skid marks it leaves, see Skid marks); a steered calliper `extras: {steer: true}` |
+| Seats | an empty node a seat, `seat_<id>` (`seat_front.right`...), at the hip spot; extras: `attach: 'seat'`, `seat`, `driver`, `row`, `halfWidth`, `cushionY`, `recline`, `maxRecline`, `maxDrop`, `slideForward` / `slideBack` (the driver's seat only), `cushion` / `back` (the seat's piece nodes), `reclineAxis` (the backrest turns about it), `tallestFits`, `shortestDrives` (the driver's) |
+| Lamps | each lamp piece `extras: {lamp, side, litNode}` (`lamp`: `head`, `high`, `indicator`, `tail`, `reverse`, `fog`, `roof`, `dash`, `glow`, `dashGlow`); beside it, hidden, `<piece>.lit`: the same triangles on the lit page (`car lit`, `cabin lit`; the glow lamps in the glow's colour) |
+| Engine bay | hidden under `engineBay` (`extras: {bay: true, shownWhenOpen}`): shown while `shownWhenOpen` (the `bonnet`, or `engineCover` for a body that shows its engine cut away) is open |
+| Underglow | its light on the ground, hidden under `underglow`: the glow's colour fading out (the `glow` picture's alpha, blended), shown while the glow is on |
+| Materials | unlit; `car` (the body's page: paint, livery, stickers, plates, wear, kit parts) and `cabin` (the interior's and the engine's page), the baked light in `COLOR_0` (linear, 16 bits); glass, lenses, films and clear plastic their tint, blended (`alphaMode: BLEND`), with `extras.clear` (`tint`, `cover`, `edge`, `shine`: how the creator draws them see-through; engine3d's loader reads it, and draws any BLEND material as clear glass or plastic without it) |
+| Hidden | the engine bay, the lit lamps and the underglow's light: `KHR_node_visibility` `visible: false` and `extras: {visible: false}` (a reader without the extension hides those); not in `triangles`, `vertices` or the size |
 
 File extras: `car`, `kind` (`car`), `body`, `look`, `units`, `up`, `forward`,
 `triangles`, `vertices`, `size`, `bounds` (see Size), `textureSize` (the
 body page's, the biggest), `textureSizes` (each page's `[w, h]` by its
-name: `car`, `cabin`, `bay`), `textureFilter`, `vertexColors`, and `design` (the whole car
+name: `car`, `cabin`, `bay`, `car lit`, `cabin lit`, `glow`), `textureFilter`, `vertexColors`, and `design` (the whole car
 design, Asset Locker kind `car`: the car can be rebuilt from the .glb
-alone). The Locker gets the model tagged `car` and its body.
+alone). The Locker gets the model tagged `car` and its body. Also:
+
+- `gameData`: what a game needs to know, in the file's axes (car_kit's
+  `CarModel.gameData` turned: +Z forward, right side -X): `drive` (left
+  or right hand), `seats` (each seat's `hip`, `node` and limits, the
+  driver's first), `drivetrain` (`layout`, `driven` wheels,
+  `enginePlace`, `engineAcross`, `gearbox`), `engine` (`id`, `kind`,
+  `cylinders`, `displacementCc`, `cams`, `aspiration`, `intercooler`,
+  `intake`, `powerClass`, `powerKw`, `soundClass`, `exhaust`, the bay's
+  box `bay: {min, max}`), `mass` (estimates: `kerbKg`, `centre`,
+  `frontShare`), `lights` (each lamp: `kind`, its `node` and `litNode`,
+  `side`, `position`, `direction`, `color`; a tail lamp is listed as
+  `tail` and `brake`), `glow` (`underglow`, `dash`, `color`),
+  `livery` (its kind, colours, race number, plates, wear, dirt) and
+  `tyres` (`kind`, `tread`: its tread id (see Skid marks), `widthMm`).
+  Labels and estimates, for a game to start from.
+- `seats` (the seat nodes' names) and `cabin`: the room over the seats,
+  for seating people: `floorY`, `roofY`, `lining` (`[z, y]`: the roof
+  lining's underside along the car), `backGlass` (`[y, z]`: how far back
+  a head may reach at each height), `sideHalfWidth`, `headClearance`,
+  `hairClearance`. A character's `carSeats` (Character: Car seats) use
+  them.
+- `bay` (`node`, `shownWhenOpen`, `triangles`), `underglow` (`node`,
+  `color`, `triangles`) and `lampLevels`: how bright a lit lamp is at each
+  level (`dim` 0.6: tail lamps with the lights on; `low` 0.84: headlamps
+  on low beam; `full` 1), as a multiplier of its lit material's colour.
+
+Switching, as the creator does: which lamps light for which switch is
+car_kit's `CarLights.level` (headlamps on low and high beam, `high` only
+on high beam, indicators while blinking on their side, tail lamps dim
+with the lights on and full on the brakes, reverse, fogs, roof, the
+dials with the lights or the ignition, the glow lamps with the glow). A
+lit lamp hides its piece and shows its `litNode`. car_kit's
+`CarGlbSwitches` does it on a car read with engine3d's loader (`lights`,
+`bayShown`); checked against the creator, triangle for triangle, with
+everything on and the bay open, on every body plain and kitted
+(`packages/car_kit/test/car_glb_data_test.dart`).
+
+### Cars: Damage
+
+Every car's .glb carries battle damage in four stages, **good**,
+**beatUp** (beat up: scuffs, scratched paint, small dents, chipped
+glass), **damaged** (real dents, cracked glass, cracked lamps, a bumper
+hanging loose, the bonnet bent up) and **wrecked** (crumpled metal,
+bare metal and rust, glass gone but for teeth in its frame, lamps dark,
+a bumper half off, the bonnet buckled), for each of these parts on its
+own, as the body has them:
+
+| Part id | What |
+|---------|------|
+| `bumper.front`, `bumper.rear` | the bumpers, with what is fitted on them (bull bar, splitter, lip, fogs, winch, plates, diffuser, hitch) |
+| `bonnet` | the bonnet; on a cab-over (Kei Truck, Kei Van), the nose panel and its grille |
+| `boot` | the boot lid, hatch, tailgate or engine cover at the back, with its spoiler |
+| `door.right`, `door.left` (`door.front.right`, `door.rear.left`... on four doors) | each door, with its mirror |
+| `wing.front.right`, `wing.front.left`, `wing.rear.right`, `wing.rear.left` | the wings and rear quarters (a truck's bed sides), with their flares |
+| `windscreen`, `window.rear`, `window.door.<door>`, `window.quarter.right` / `.left` | the glass (and the stickers on it) |
+| `headlight.right` / `.left`, `taillight.right` / `.left` | the lamps (lenses, covers, brows) |
+
+A design keeps each part's stage in `damage` (`{"bonnet": "wrecked"}`; a
+part in good condition is left out, so an undamaged car's design is as
+it was). The file always holds **every stage of every part**, whatever
+the design's stages:
+
+- Each damaged look of a piece is its own node beside the good one,
+  named `<piece>.<stage>` (`bonnet.wrecked`, `glass.windscreen.damaged`);
+  a stage can also add pieces (`glass.windscreen.cracks.damaged`, the
+  crack lines; `glass.windscreen.shards.wrecked`, the teeth left in the
+  frame). A piece on a part that opens stays under that part's hinge
+  node at every stage.
+- Every node of a part carries `extras: {damagePart, damageStage}`. The
+  stages the design does not show are hidden (`KHR_node_visibility`
+  `visible: false` and `extras.visible: false`), like the lit lamps.
+- The file's extras list them: `damage: {stages, labels, parts, pages,
+  triangles}`. `parts` holds each part by its id: `label`, `kind`,
+  `stage` (the design's), and `nodes`: the node names of each stage
+  (`{good: [...], beatUp: [...], damaged: [...], wrecked: [...]}`).
+  `pages` names the paint page of each stage (`car beatUp`, `car
+  damaged`, `car wrecked`: the body page with that stage's scrapes,
+  bare metal and rust; also in `textureSizes`). `triangles`: the hidden
+  stages' triangles (not in the file's `triangles`).
+- A lamp is a lamp at every stage but wrecked: each stage's lamp node
+  carries its own `lamp` and `litNode`; a wrecked lamp is dark (no
+  `lamp`, no lit node). In `gameData.lights` each lamp gives its
+  `damagePart`, so a game can put out the lamps of a wrecked part.
+
+To set a part's stage in a game: show the node names under its stage in
+`damage.parts.<id>.nodes` and hide the other stages' names (a lit lamp:
+show its stage's `litNode` instead, as with the lights). car_kit's
+`CarGlbSwitches` does it on a car read with engine3d's loader:
+`damageParts`, `damage = {'bonnet': DamageStage.wrecked, ...}` (every
+part not named goes back to good), `setDamage(part, stage)`; the lights
+switch with it. Checked on every body plain and kitted
+(`packages/car_kit/test/damage_test.dart`): every part listed at every
+stage, the whole car at each stage switched in the file draws the same
+meshes in the same places as that design's own file and the creator's
+model, each part alone at each stage draws what the creator draws, and
+back to good the car is as it was; damage stays on the car (nothing
+through the ground or flung off) and a wrecked lamp is dark. Review
+sheets: `packages/car_kit/tool/damage_sheet_test.dart` (MODE=whole,
+parts, mixed; KIT=true). The stages make the file bigger: about
+1.2-1.8 MB plain and 1.9-2.5 MB kitted.
+
+**Without damage** (the Save menu's "Damage stages in .glb" off, setting
+`carGlbDamage`; car_kit's `exportCarGlb(model, damage: false)`; on by
+default): the file holds only the stages the design is set to, drawn as
+the creator draws them, and nothing to switch: no hidden stage nodes, no
+`damagePart` / `damageStage` node extras, no `extras.damage`, and a
+stage's page (`car damaged`...) only where a painted piece is at that
+stage. A car in good condition is then byte for byte the file it was
+before damage existed (about 0.35 MB plain, 0.6 MB kitted). A damaged
+part's pieces keep their stage names (`bonnet.wrecked`), and in
+`gameData.lights` each lamp names the node shown
+(`light.head.right.damaged`, its lit node
+`light.head.right.damaged.lit`; a wrecked lamp has no `litNode`: it is
+dark) and no `damagePart`. `CarGlbSwitches`
+reads such a file as having no damage parts (`damageParts` empty;
+`damage` and `setDamage` change nothing). Checked on every body plain
+and kitted, good, mixed and wrecked (`damage_test.dart`, "without
+damage"): it draws exactly what the file with every stage draws at the
+design's stages, lights off and every light on, and every lamp's node
+is in it. The Game pack writes cars with every stage.
 
 ## Monsters: `<name>.glb`
 
 The Monster Creator (Start menu) exports the monster (package
-`monster_kit`: a spider, a bat, a rat or a slime, each on its own skeleton; the Monster
+`monster_kit`: a spider, a bat, a rat, a slime or a scorpion / crab, each on its own skeleton; the Monster
 row on the first page picks which) as one skinned .glb with every move. Written by monster_kit's `exportMonsterGlb`;
 checked on every ready-made spider and every leg count, PS1 and Clean
 (`packages/monster_kit/test/glb_export_test.dart`: size and bounds
@@ -565,7 +1589,24 @@ name, the design read back, engine3d reads it with every clip; bats:
 | Clips | `idle` (jiggling), `battleIdle` (bouncing), `walk` (a squishing slide), `run` (bounding hops), `creep` (oozing low), `rest` (melted low), `happy`, `scared` (shivering), `threat` (reared up), `attack` (a lunge: `hit` at `mouth`), `castMagic` (a spit: `cast` at `mouth`), `hit`, `guard` (pulled in flat), `dodge` (a hop to its left; `rootOffset`), `ko` (melts), `victory` (springing); `walk`, `run` and `creep` play on the spot with a `rootSpeed`. The joints **move as well as turn** (squash and stretch): each clip has a translation track for every joint that moves, not only the root. Every key has the slime on the ground (or off it only while it hops) |
 | `game` | `rig` (`slime`), `shape`, `finish`, `surface`, `inside`, `tendrils`, `height` (with toppings), `bodyHeight`, `width`, `sizeClass` (`tiny` to `large` by body height) |
 
-File extras: `monster`, `kind` (`monster`), `type` (`spider`, `bat`, `rat` or `slime`), `rig`,
+**A scorpion / crab** (one kind: scorpions, crabs and mixes, every part
+fitting every other) differs from the spider where this says (the rest is
+the same; checked by `packages/monster_kit/test/scorpion_crab_test.dart`:
+every shell x back x tail x claws, every pair of options, every option at
+the sliders' ends, every option of every slot in the .glb, every preset
+read back by engine3d with every clip):
+
+| What | Value |
+|------|-------|
+| Ground | standing on Y = 0 at rest, its shell's middle (`body`) over X = Z = 0, facing +Z |
+| Nodes | joints `body` (the root), `back` (scorpion segments, a spiral shell or a horseshoe plate; none when tucked under), the tail's `tail1`… (5 and `tailTip` on a curled or held-out tail, 3 on a thread whip, 1 on a spike; none on a crab), `eyeL`/`eyeR` (eye stalks only), `antennaL`/`antennaR` or `whipL`/`whipR` + `whipTipL`/`whipTipR` (feelers), per claw `arm`, `fore`, `hand`, `finger` (the moving finger) + `L`/`R`, per leg `thigh`, `shin`, `foot` + side and pair (front pair 1) |
+| Skin | each vertex on one joint (weight 1) |
+| Materials | `monster`, and with clear legs `monster_clear` (legs and feelers) |
+| Attach points | `mouth`, `core`, `head_top` (on `body`), `back` (on `back`, on top of the segments or the spiral shell; on `body` when tucked), `tail_tip` (the tail's last joint; behind the shell on `body` with no tail), `claw_L`/`claw_R` (in each claw's grip, on `hand`; on `body` at the front corners with no claws) |
+| Clips | `idle`, `battleIdle`, `walk`, `run` (on the spot with a `rootSpeed`), `attack` (a pinch: `hit` at `claw_L`, or `mouth` with no claws), `sting` (a tail strike: `hit` at `tail_tip`; with no tail a claw smash: `hit` at `claw_L` or `mouth`), `castMagic` (`cast` at `core`), `hit`, `guard` (claws up), `dodge` (a side skitter; `rootOffset`), `ko` (flips onto its back), `victory`. Every key has it on or above the ground |
+| `game` | `rig` (`scorpionCrab`), `shell`, `back`, `tail`, `claws`, `legs`, `height`, `legSpan`, `bodyLength`, `sizeClass` (`tiny` to `huge` by leg span), `clearLegs` |
+
+File extras: `monster`, `kind` (`monster`), `type` (`spider`, `bat`, `rat`, `slime` or `scorpionCrab`), `rig`,
 `look`, `units`, `up`, `forward`, `triangles`, `vertices`, `size`,
 `bounds` (see Size), `textureSize`, `textureSizes` (`monster`),
 `textureFilter`, `vertexColors`, `joints`, `jointParents`,
@@ -591,7 +1632,7 @@ a 12 oz can is 12 cm tall.
 |------|-------|
 | Units / up / forward | metres, +Y up, the label's front faces **+Z** (`forward: '+Z'`) |
 | Ground | the item stands on Y = 0 (a fish bottle lies on its side, mouth +X; a blood bag hangs upside down, its spout tip at Y = 0) |
-| Nodes | one node per piece: `body` (the container; glass or clear plastic is a hollow shell with a real neck), `liquid`, `cap`, `cap2`, `wax`, `stopper`, `straw`, `spout`, `label`, `neckLabel`, `tag`, `emboss`, `drops`, `handle`, `fin`; `smoke` (spins about its own Y, `extras.motion: "smoke"`); each floatie its own node `floatie_N` / `bubble_N` / `marble`, at rest, `extras.motion` = `orbitz`, `boba`, `bubble` or `marble`; a carton's or opener's nodes have `extras.carrier` |
+| Nodes | one node per piece: `body` (the container; glass or clear plastic is a hollow shell with a real neck), `liquid`, `cap`, `cap2`, `wax`, `stopper`, `straw`, `spout`, `label`, `neckLabel`, `tag`, `emboss`, `drops`, `handle`, `fin`; `smoke` (spins about its own Y, `extras.motion: "smoke"`); each floatie its own node `floatie_N` / `bubble_N` / `marble`, at rest, `extras.motion` = `orbitz`, `boba`, `bubble` or `marble`, and `extras.motionData` = `{name, seed, speed, phase}` (+ `hopScale` on boba, `spinRadPerSec` on smoke): `speed` (0.6..1.4) and `phase` (0..6.3) are what the seed gives, so a game need not repeat Dart's random numbers; a carton's or opener's nodes have `extras.carrier` (a node with both keeps both in one `extras`) |
 | Empty nodes | `grip` (where a hand grips: on the axis, `extras: {attach: 'hand', radius}`, `radius` = how thick it is there; a point on the upright item, not turned to a `grip_R` frame) and `spout` (where a mouth goes: the straw tip, the opening, a can's drink hole) |
 | Materials | one unlit texture page, the baked light in `COLOR_0`; see-through pieces are `alphaMode: BLEND` with their alpha in `baseColorFactor` (glass 0.35, frosted 0.7, liquid by clarity: clear 0.45, see-through 0.62, cloudy 0.88, opaque 1; smoke 0.4 double-sided); printed-on-glass labels are cut out (`MASK`) |
 
@@ -607,7 +1648,9 @@ Game data (file extras and the sidecar; `[x, y, z]` in metres):
 | `label` | `none`, `wrap`, `sleeve`, `printed`, `sticker` |
 | `volumeMl`, `volumeHint` | what it holds, and a word for it: `sip` (< 100 ml), `small`, `regular`, `big`, `huge` (2.5 l and up) |
 | `liquid` | `color` (`#rrggbb`), `clarity` (`clear`, `translucent`, `cloudy`, `opaque`), `glow`, `fizz`, `fillMl` and `fill` (0..1 of `volumeMl`), `smoke` (`{color}` when it holds swirling vape smoke, else null) |
-| `floaties` | a list, each `kind`, `count`, `behaviour`, `color`: **`orbitz`** `suspended-drift` (light balls hanging all through the liquid, drifting, never settling), **`boba`** `sink-bounce` (dark pearls resting on the bottom, bouncing when shaken), `marble` `trapped-rattle` (a ramune's marble in its neck). Data only: a game decides what they mean (say Orbitz = an effect that lingers, boba = bonus chunks) |
+| `floaties` | a list, each `kind`, `count`, `behaviour`, `color`: **`orbitz`** `suspended-drift` (light balls hanging all through the liquid, drifting, never settling), **`boba`** `sink-bounce` (dark pearls resting on the bottom, bouncing when shaken), `marble` `trapped-rattle` (a ramune's marble in its neck). Data only: a game decides what they mean (say Orbitz = an effect that lingers, boba = bonus chunks). Their motion, as the creator's preview moves them (`floatieAt`): each node's `motionData` (`speed`, `phase`) and `floatRoom` below. `orbitz`: height = rest y + 0.18 of the room's height x sin(t x 0.35 x speed + phase) (less its value at t = 0), kept inside `lo`..`hi`; turns about the axis at 0.22 x speed rad/s, distance from the axis kept between `rMin` and `profile` at that height. `boba`: rests at the bottom, hops when shaken (height `ball` x 4 x `hopScale` x e^(-2.2 x seconds since the shake) x \|sin(11 x speed x seconds)\|). `bubble`: rises 0.012 x speed m/s from the rest height, wraps at `hi` back to `lo`, sways +-0.6 x `ball`. `marble`: still, rattles +-0.3 x `ball` on a shake |
+| `floatRoom` | (items with floaties) the liquid they move in, in the item's built-upright frame, metres: `lo`, `hi` (lowest and highest height), `profile` (`[{y, rMax}]`, the furthest from the axis at each height, linear between), `rMin` (the closest, round a straw), `ball` (a floatie's radius) |
+| `smokeSpinRadPerSec` | (items with smoke) 0.7: how fast the `smoke` node turns about its own Y |
 | `hold` | `point` and `radius`: where a hand grips and how thick it is there |
 | `spout` | where a mouth goes to drink |
 | `size`, `bounds` | the item alone (not its carton or opener; see Size) |
@@ -689,6 +1732,33 @@ shaft, each coin shape with each rim, each cut with each setting) passes
 with no coplanar area and under 15 wrong pixels per 10000 (measured: keys
 at most 1.0, coins 0.4, gems 0).
 
+## Items: chests: `<name>.glb` + `<name>.item.json`
+
+Treasure chests, trunks, coffers, crates and barrels (package `item_kit`:
+`chests.dart`, `chest_build.dart`) export like the other items (one unlit
+texture page, baked light in `COLOR_0`, the game data in the file extras
+and the sidecar). A chest stands on Y = 0, its front toward +Z, its lid's
+hinge at the back. Nodes: `body` (with its trim and lock plate), `lid`,
+`padlock` (if it has one: a game can take it off), `loot` (gold or gems,
+if any), and the empty nodes `grip`, `lootSpot`, `front`, `keyhole`.
+
+The `lid` node is built shut round its hinge: its translation is the
+hinge (`lid.pivot`), its rotation the state's angle about its local X axis.
+A game opens it by turning that node from `0` (shut) to `openAngleDeg`.
+
+| Key | What |
+|-----|------|
+| `kind` | `treasure`, `trunk`, `coffer`, `crate`, `barrel` |
+| `use` | `container` |
+| `lidShape`, `body`, `trim`, `metal`, `wear` | `dome`/`flat`; `wood`, `oldWood`, `painted`, `steel`; `none`, `bands`, `corners`, `both`; `iron`, `polished`, `rusty`; 0..1 |
+| `state` | `closed`, `ajar`, `open` (as exported) |
+| `lid` | `node` (`lid`), `pivot` `[x, y, z]`, `axis` (`[1, 0, 0]`), `angleDeg` (now), `closedAngleDeg` (0), `openAngleDeg` (-100), `angles` (`closed`, `ajar`, `open` in degrees; negative opens) |
+| `lock` | `kind` (`none`, `plate`, `padlock`), `node` (`padlock` or null), `keyhole` `[x, y, z]` or null |
+| `contents` | `empty`, `gold`, `gems` |
+| `loot` | `node` (`loot` or null), `point` (where loot sits: the heap's top, or the floor), `floorY`, `room` (`min`, `max`: the hollow inside; `shape` `box`, or `round` for a barrel: the circle in that box) |
+| `lootSpot`, `front`, `keyhole` | points (also empty nodes) |
+| `restsOn` | `floor` |
+
 ## Equipment: `<name>.glb` + `<name> - <slot> - <item>.glb`
 
 "Export with separate equipment" (Save page) writes the character without
@@ -729,7 +1799,7 @@ Each item's .glb:
 | Nodes | a root named after the item (its label), holding one mesh node per piece, `piece_<attach>`, with `extras: {attach: <node>}` (two for a pair: earrings, a bracelet on each wrist) |
 | Frame | each piece's mesh is in the frame of its attach node in the bind pose: parent `piece_<attach>` to the character's node of that name with no transform of its own and it sits where the Creator draws it, following every move. An item of one piece can be put on whole (its root at the node) |
 | Size | made on this character, scale 1 (`sizedFor`); for another character rebuild it from `design` |
-| Materials | unlit (`KHR_materials_unlit`), `equipment`: the part of the character's page the item uses (whole texels), the baked light in `COLOR_0` (linear); a see-through slot's tinted parts as a blended `clear_<slot>` material |
+| Materials | unlit (`KHR_materials_unlit`), `equipment`: the part of the character's page the item uses (whole texels), the baked light in `COLOR_0` (linear, 16 bits); a see-through slot's tinted parts as a blended `clear_<slot>` material, over the page where the Creator shows its picture through the tint (not lenses), with the Creator's look in `extras.clear` (see See-through parts) |
 
 File extras: `equipment` (its label), `kind` (`equipment`), `look`, `slot`, `part` (its part id),
 `attach` (its nodes), `units`, `up`, `forward`, `frame`, `sizedFor`,
@@ -743,8 +1813,14 @@ File extras: `equipment` (its label), `kind` (`equipment`), `look`, `slot`, `par
   `pressedUnder` (a band: hair that would come through tucked under it)
   or `asIs`.
 - `rigidFrom`: the joints it leaned on when it is put on fewer (a bag).
-- `moversAtRest`: its moving parts (a propeller, dangling earrings),
-  written standing still.
+- `movers`: its moving parts (a propeller, dangling earrings): each a
+  node of its own, `mover_<name>`, under the `piece_<attach>` it goes
+  with, at its pivot, holding its mesh in its own frame, with the same
+  extras as a character's (Moving parts above). A spinning or bobbing
+  part has a looping animation named after its node, one turn or bob at
+  its own `rate`, to play while it is worn; a springing or hanging one is
+  a one-joint chain in the file's `swayChains`. (`clips` gives the loops'
+  extras by name.)
 - `clear`: its see-through tint, if any.
 - `design`: `slot`, `part`, `clear` and `character` (the whole character
   design): the item is that character wearing `part` in `slot`, so it
@@ -780,7 +1856,7 @@ character_kit's `exportGearGlb(WeaponDesign)`.
 | Frame | the frame of the attach node it goes on: a sword's blade along **+Z**, edges up (+Y) and down (-Y); a shield's face looking out along **+X**, its top +Y |
 | Size | made for Juno; another character carries it scaled by the attach node's `gearScale` (a sword by its hand width, `weaponScale`: hand width / 0.105 m, 0.7-1.2; a shield by its fore arm, `shieldScale`) |
 | Nodes | a root named after it, holding one mesh node (`mesh_weapon` or `mesh_shield`) and one empty node at the origin: `grip` for a sword (the middle of the fist that holds it; `extras: {attach: 'grip_R'}`: it goes on a character's `grip_R`) or `strap` for a shield (where its back lies on the fore arm; `extras: {attach: 'shield_L'}`) |
-| Materials | unlit (`KHR_materials_unlit`), one PNG page (512 px, filtered as the look says: nearest up to 720, linear for 1080 and Clean), the baked light in `COLOR_0` (linear); see-through glass and plastic as blended `clear_<kind>` materials on the same page |
+| Materials | unlit (`KHR_materials_unlit`), one PNG page (512 px, filtered as the look says: nearest up to 720, linear for 1080 and Clean), the baked light in `COLOR_0` (linear, 16 bits); see-through glass and plastic as blended `clear_<kind>` materials on the same page |
 
 The name (root node, scene, extras `gear`) is the gear's label with a
 word the colourway and the type share said once (`Steel pen`, not
@@ -812,7 +1888,7 @@ lips but the stage draws no mic, so there is no mic prop yet.
 |------|-------|
 | Units / up | metres, +Y up |
 | Frame | the frame of the attach node it goes on, baked for this character |
-| Nodes | a root named after it (`Potion bottle`), one mesh node per part (`potion liquid`, `potion glass`, `potion cork`) and one empty node at the origin: `grip` (the middle of the fist that holds it) |
+| Nodes | a root named after it (`Potion bottle`), one mesh node per part (`potion liquid`, `potion glass`) and one empty node at the origin: `grip` (the middle of the fist that holds it) |
 | Placing | parent the root to the attach node (`grip_R` or `grip_L`) and scale it by that node's `gearScale`, as a sword: it then sits where the Creator's stage draws it (within a millimetre) and follows every move |
 | Materials | unlit (`KHR_materials_unlit`), a flat `baseColorFactor` (linear) per part, no texture |
 
@@ -850,9 +1926,15 @@ Room Creator's Load screen). `packages/room_kit/samples/` has ten
 | `floor`, `walls`, `ceiling` | finish ids (room_kit's `roomFinishes`; outdoors `walls` is the fence's look) |
 | `plan` | only when the floor is not the whole grid: one string a row of cells, back row first, `#` floor and `.` not (an L, a T, a courtyard). The floor is one piece; no two floor cells meet at a corner only |
 | `outdoor`, `fence`, `sky` | only outdoors: `outdoor: true`, the fence's height in metres (0: none, else 0.6-2.0), the sky's colour (`#RRGGBB`). No ceiling; doors in the fence are gateways (gaps), no windows |
-| `openings` | doors and windows: `id`, `kind` (`door`/`window`), `wall` (`back`, `left`, `right`, `front`: the way the wall's inside faces is the opposite: a `back` wall has the room in front of it), `line` (the grid line of the wall: z for back and front, x for the sides; left out for the grid's outer wall on that side: 0 for back and left, `depth` or `width` for front and right), `at` (cells along the wall: +x for back and front, +z for the sides, counted from the grid's edge), `width` (cells), `style`; doors also `open`, `swing` (`in`/`out`), `hinge` (`left`/`right`, seen from inside), `locked: true` when locked; a roll-up shutter `lift` (0 down, 0.5, 1 up) |
+| `skyFade` | only outdoors, optional: the sky fading from `sky` overhead to `horizon` (`#RRGGBB`) at the horizon, and maybe a `glow` (`#AARRGGBB`, alpha = strength) `glowTurn` degrees round from the area's back (-z, clockwise seen from above) and `glowHeight` degrees over the horizon; `fadeHeight` (degrees): the fade goes by how high one looks, the horizon colour at the horizon to `sky` from that high up (quickest near the horizon: `(1 - angle / fadeHeight)²` of the way to the horizon colour). Without it the sky is one colour |
+| `openings` | doors and windows: `id`, `kind` (`door`/`window`), `wall` (`back`, `left`, `right`, `front`: the way the wall's inside faces is the opposite: a `back` wall has the room in front of it), `line` (the grid line of the wall: z for back and front, x for the sides; left out for the grid's outer wall on that side: 0 for back and left, `depth` or `width` for front and right), `at` (cells along the wall: +x for back and front, +z for the sides, counted from the grid's edge), `width` (cells), `style`; doors also `open`, `swing` (`in`/`out`), `hinge` (`left`/`right`, seen from inside), `locked: true` when locked; a roll-up shutter `lift` (0 down, 0.5, 1 up). Styles `passage` and `archway` are open doorways (3 cells; 2.4 m square-topped, 2.6 m arched): a bare hole lined by the wall's own finish, nothing in it, no states, never locked |
 | `objects` | `id`, `type` (room_kit's `roomObjects`), `x`, `z` (the footprint's first cell, after turning), `turn` (quarter turns anticlockwise from above; 0 faces +z), `on` (the id of what it stands on, or null for the floor), `tags`, `state` (its state's value, one of its type's states; left out when it has none), `flags` (the true/false flags it is drawn by: `on`, `open`, `alt`), `links`, `contents`, `text` (each left out when empty), `level: 1` when it stands on a deck, `colourway` (the id of one of its type's colourways, room_kit's `colourwaysOf`; left out for the type's own look, so older files read as they were), `item` (an Item Creator item: its whole item design JSON, kind `item`, any family; then `type` is `item-<w>x<d>-<cm>`, its footprint in cells and its height in centimetres, worked out from the built item; left out for the catalogue's objects) |
-| `decks` | only when there are some (at most 4): `id`, `x`, `z`, `width`, `depth` (cells), `height` (its top, metres: 1.0-4.0 in steps of 0.2; indoors 2 m stays clear under the ceiling), `stairs`: each `id`, `kind` (`stairs`/`ramp`), `side` (the deck's edge it leaves from), `at` (cells along that edge, counted like an opening's), `width` (1-8 cells). Stairs and ramps run out from the edge, away from the deck, down to the floor |
+| `streets` | only outdoors, when there are some (at most 12): see Streets |
+| `landforms` | only outdoors with a terrain, when there are some (at most 16): see Levels and ramps |
+| `decks` | only when there are some (at most 4): `id`, `x`, `z`, `width`, `depth` (cells), `height` (its top, metres: 1.0-4.0 in steps of 0.2; indoors 2 m stays clear under the ceiling), `stairs`: each `id`, `kind` (`stairs`/`ramp`), `side` (the deck's edge it leaves from), `at` (cells along that edge, counted like an opening's), `width` (1-8 cells). Stairs and ramps run out from the edge, away from the deck, down to the floor; `solid: true` (left out otherwise): a solid ledge, filled down to the floor (its sides in the walls' finish, its parapet a darker lip of it, its steps in the floor's colour), no columns, nothing under it; on a solid ledge only, `finish` (its sides and lip in this wall finish instead of the walls') and `lip` (its parapet's height, 0-1 m in 0.05 steps; 0: none; left out: the full 1 m) |
+| `rough` | `true` only for rough rock walls (indoors: a cave): the walls' insides bulge into the room in flat-lit facets (up to 0.7 m, leaning in towards the top), the ceiling hangs down in lumps (2 m and the decks' headroom kept), a solid deck's sides bulge out (up to 0.3 m) and its parapet is uneven stones; doors, windows and placed things keep a true edge round them. The `.glb` carries the shapes; a game walking the room keeps people clear of the rock (room_kit's `roomClearanceOk`) |
+| `vaulted` | `true` only for an arched ceiling (indoors, not rough or crumbled): a barrel arch along the room's longer side, from where it springs off the long walls (as low as 2.3 m, the decks' headroom and the long walls' openings allow) to the room's `height` in the middle; the `.glb` extras' `vault` gives `along` (`x` or `z`), `rise` and `springs` (metres; room_kit's `vaultRise`) |
+| `crumbled` | `true` only for a ruin open to the sky (indoors): no ceiling (none in the `.glb`), the walls' tops broken down in 0.25 m courses a half metre at a time (up to 1.4 m, 2.2 m always left), whole at the corners, round every door and window and behind placed things |
 
 Grid: the room's middle is x = z = 0, the floor y = 0, the back wall at
 -z, the front at +z; cell (0, 0) is the back left corner.
@@ -998,7 +2080,9 @@ upright (`acUprightBlank`, 2 × 2 cells, 1.86 m), the sit-down driver
 (`acSimBlank`, 5 × 5, 2.5 m) and queue posts with a rope
 (`acStanchions`, 3 × 1). Each cabinet is a light (`off`, `on`,
 `broken`): its screen, marquee and lamps glow while `on`, and it plays
-`sound: arcade`.
+`sound: arcade`. While `broken` its screen is dark and cracked: a pane of
+cracked dead glass 2 mm over it (slot `ac_<cabinet>_broken`, below),
+shown only in that state (Room `.glb`, States: `<id>_state_broken`).
 
 **Art slots.** Every cabinet's artwork is a set of Pixel Forge files in
 `room_kit/assets/art`, named `<slot>_<set>.pixelforge.json`. The set
@@ -1026,6 +2110,7 @@ without a file falls back to the blank picture).
 | | `ac_bike_plate` | 16 × 14 | 0.22 × 0.18 | cut-out number plate on the tail, both sides |
 | | `ac_bike_cab` | 20 × 36 | the screen cabinet's side (0.42 × 0.77) | like `ac_up_side` |
 | Motion sim | `ac_sim_screen` | 36 × 27 | 0.44 × 0.33 | lit screen |
+| Every cabinet | `ac_up_broken`, `ac_drv_broken`, `ac_pod_broken`, `ac_bike_broken` (32 × 24), `ac_sim_broken` (36 × 27) | as its screen | as its screen | the cracked dead screen over it while `broken` (not lit); the blank set's: grey-black glass, a crack web from a knock, the dead tube's line |
 | | `ac_sim_side` | 80 × 45 | the tub's side (2.0 × 1.12, y 0.86 to 1.98) | like `ac_up_side`; the blank set carries the silver and red stripe |
 
 The colourways' own pictures (`ac_drv_shell_<colour>`, `ac_pod_shell_<colour>`,
@@ -1106,6 +2191,313 @@ metres), `origin` (the back left point, [x, z]), `lowest`, `highest`,
 `grounds` (the base first) and the triangle split; the heights themselves
 are in `design.terrain`.
 
+On uneven ground (a terrain, or patches with height) a fence follows the
+land: every corner of its mesh is lifted by the ground under it (its
+foot 4 cm into the ground), so `height` is over the ground, and its wall
+node's extras carry `followsGround: true`. A wall thing on an outdoor
+fence hangs from the ground under its middle; one taller than the fence
+is lowered so its top is no higher than the fence's top anywhere along
+it (its node's translation is where it hangs).
+
+The terrain's meshes carry per-triangle sort offsets (1 m into the
+ground) for renderers without a depth buffer; a glTF reader ignores them.
+
+The ready-made outdoor area **Meadow hollow** (room_kit's
+`meadowHollowSample`, `samples/meadow_hollow.room.json`) is a full
+example: terrain, four painted grounds, about 190 nature things and a
+battle set-up; its .glb is checked to load back with every thing, the
+ground and the battle nodes where the design has them
+(`packages/room_kit/test/outdoor_sample_test.dart`).
+
+The ready-made **Lakeside edge of town** (`townEdgeSample`,
+`samples/lakeside_edge_of_town.room.json`) puts the outdoor pieces together:
+a sculpted, painted terrain, a town street, five buildings of different
+types on their pads, a lake with a sand shore and the nature set. Its .glb
+holds every building, the street, the water and every thing, and its
+design reads back the same (`packages/room_kit/test/town_edge_sample_test.dart`).
+In every outdoor design, nothing stands in front of a building's
+ground-floor door: 1.5 m out and 0.3 m past each side of it
+(room_kit `inDoorway`, used by `checkPlace` and `repairRoom`;
+`test/doorway_test.dart`). So a game finds every doorway in a file clear.
+
+Nature pieces have two looks: their own (painted) and **Photo**
+(`swap: 'Photo'`, the object's state `alt: true`), whose leaves, needles,
+bark and stone use the `tex:np_*` pictures (grain from the owner's photos)
+instead of `tex:nt_*`. As with every object with looks, both are in the
+.glb (`<id>_look_0`, `<id>_look_1`, the one not shown hidden). The photo
+grounds (`phGrass`, `phEarth`, `phLitter`, `phStones`, `phSlabs`) are
+painted into the terrain's own pictures like every ground and named in
+`terrain.grounds` (`packages/room_kit/test/nature_photo_test.dart`).
+
+### Levels and ramps (version 5)
+
+An outdoor room with a terrain can have `landforms`: hard-edged ground
+on the land. Each one:
+
+| Key | Value |
+|-----|-------|
+| `id` | its name |
+| `kind` | `level` (a flat top) or `ramp` (a straight planar slope) |
+| `x`, `z`, `width`, `depth` | its rectangle in cells (its back left cell and its size) |
+| `height` | a level's top, a ramp's high end (metres over the area's zero, not the land: 0-12) |
+| `low`, `rise` | a ramp only: its low end's height, and the side it rises toward (`back` -z, `front` +z, `left` -x, `right` +x) |
+| `edge` | `wall` (straight down to whatever is lower next to it) or `bank` |
+| `angle` | a bank only: its slope in degrees (15-75); it runs out from the top's edge until it meets the land, its corners hipped (the larger of the two distances out) |
+| `trim`, `cap` | a wall only: `true` for a coping along its top (0.3 m wide, 6 cm proud, 4 cm over the face) in colour `cap` (`#RRGGBB`) and panel joints on its face; `false` for a plain wall |
+| `top`, `side` | ground finish ids of the top and of the wall or bank |
+
+The ground there is the highest of the land and the landforms, so a
+game's ground height, the streets and paths and what stands on them all
+follow it. The land is cut away under them (and under streets), so
+nothing is hidden under them in the mesh.
+
+In the .glb they are `landform_<role>_<material>` nodes (layer -1, with
+per-triangle sort offsets): `landform_top_ground_<id>` (tops),
+`landform_side_ground_<id>` (banks and plain walls),
+`landform_side_landform_panel_<id>` (trimmed walls, material
+`landform:panel_<id>`) and `landform_coping_landform_cap_RRGGBB`
+(copings, material `landform:cap_RRGGBB`). Their extras have
+`landform`: `top`, `side` or `coping`; the first one also has
+`landforms`: each one's JSON as above plus `rect` (`[x0, z0, x1, z1]`
+metres, room space), `corners` (the top's height at its back left, back
+right, front right and front left corners) and `slope` (degrees; 0 for a
+level). Checked by `packages/room_kit/test/landforms_test.dart`.
+
+### Water: lakes and rivers (version 5)
+
+An outdoor room with a terrain can have `waters` (up to 8). Each one:
+
+| Key | Value |
+|-----|-------|
+| `id` | its name |
+| `kind` | `lake` (a rounded pool) or `river` (a channel along its points, flowing from the first to the last) |
+| `points` | a lake: `[[x, z]]`, its middle cell; a river: `[[x, z], ...]` cells (2-12) its middle line runs through |
+| `width` | a lake's size across (x), a river's width (metres, 2-60) |
+| `length` | a lake only: its size back to front (z, metres, 2-60) |
+| `depth` | how deep its bed goes in the middle (metres, 0.3-4) |
+| `colour` | the water's colour, `#RRGGBB` |
+| `shore` | the ground finish of its shore (`''`: the land's own; `phPebbles` by default) |
+| `beach` | how far the shore reaches from the water (metres, 0-5) |
+
+A lake's surface is level, `0.3` m under the lowest of the land round
+its edge; a river's is level across and steps down along its course
+(never up), at each place `0.3` m under the lowest of its banks. The
+land is dug for them before streets, levels and building pads are graded
+onto it: under the water a bed (a 0.15 m shelf at the edge, down to
+`depth` in the middle), beside it a bank rising from 8 cm over the
+waterline over 2.5 m. A game's ground height (`groundHeight`) is that
+dug land (the bed under the water); `waterSurfaceAt` is the water's
+height over a point. The shore is painted into the terrain's grounds out
+to `beach` metres.
+
+In the .glb each is a node `water_<id>` (layer -2, sorted with the
+terrain), its surface cut along the shore, in material `water:rrggbb`
+(the ripple photo tinted, darker where deeper). Its extras: `water` (its
+JSON as above), `surface` (a lake's level, or a river's at each of its
+points, metres) and, for a lake, `outline` (48 `[x, z]` points round its
+edge, room space metres). The file's root extras list them: `waters`:
+`[{node, kind, surface}]`. The land is not drawn where it lies more than
+12 cm under the water. Checked by `packages/room_kit/test/water_test.dart`
+and `test/room_water_test.dart`.
+
+### Man-made ground is graded (no bent paving)
+
+Every ground finish says whether it may bend over curved land
+(`RoomFinish.bends`: grass, earth, meadow, sand, loose gravel may;
+asphalt, pavement, concrete, kerbs, slabs may not). Ground that may not
+bend is never curved in the exported meshes:
+
+- Streets, and paths in such a ground, lie in pieces that are each flat
+  or one straight slope, level across the line: a straight grade between
+  its points, flat landings round turns and where lines meet, a few
+  straight pieces over a long hill, broken where they cross a level's or
+  a ramp's edge. Their meshes are cut along the creases between pieces.
+- Terrain painted in such a ground (the points where those grounds weigh
+  at least half, joined side to side, are one patch) lies on one plane
+  fitted to the land under it.
+- The terrain mesh is cut and filled to them, easing back to its own
+  shape over a bank as wide as the step (1-10 m).
+
+All of it is worked out from the saved design (room_kit `grade.dart`:
+`gradeNetOf`, `levelledPatches`, `soilAtGrid`), so the `.glb` meshes, a
+game's ground height and a design reloaded from the file agree. Checked
+by `packages/room_kit/test/grade_test.dart`.
+
+### Streets (version 5)
+
+An outdoor room can have `streets`: roads with kerbs and raised
+pavements, lying on the ground (a terrain or flat ground with patches).
+Each one:
+
+| Key | Value |
+|-----|-------|
+| `id` | its name |
+| `points` | `[[x, z], ...]` cells (2-12) its middle line runs through; a cell's middle is where the line goes |
+| `width` | the road's width in metres (3-14; default 6, two 3 m lanes) |
+| `walk` | each pavement's width in metres (0-5; default 2.5) |
+| `kerb` | the kerb's height in metres (0-0.25; default 0.12): the pavement's top over the land |
+| `style` | `town` (blue-black asphalt `phAsphalt`, warm slabs `phPavement`, a yellow centre line) or `plain` (grey asphalt `phAsphaltGrey`, concrete `phConcrete`, white lines); kerbstones are `phKerb` |
+| `centre` | the centre line: `none`, `dashed`, `solid`, `double` |
+| `edges` | `true`: white lines along the road's sides |
+| `crossings` | `true` (default): zebra crossings where it meets another street |
+
+Streets that meet join with rounded kerbs (a 2.5 m radius): the road is
+the smooth union of each street's band. The road lies 2 cm over the land;
+the pavement lies `kerb` over it, so the ground's height there (and what
+stands on it) is the land's plus `kerb`. Lines are plain painted bands,
+with no text; they stop near junctions, bends and the ends.
+
+In the .glb the streets are `street_<material>` nodes (layer -1, with
+per-triangle sort offsets like the terrain's), one per material:
+`street_ground_phAsphalt` (the road), `street_ground_phPavement` /
+`street_ground_phConcrete` (the pavements' tops), `street_ground_phKerb`
+(the kerbstones' tops and faces, and the pavements' outer edges down to
+the land) and `street_street_paint_RRGGBB` (the painted lines, material
+`street:paint_RRGGBB`, the paint's colour). Their extras have `street`:
+`surface` or `paint`; the first one also has `streets`: each street's JSON
+as above plus `line` (its middle line in metres, `[[x, z], ...]`, room
+space) and `crossings` (the zebras as `[from, to]` metres along that
+line), for a game's road graph or traffic. Checked by
+`packages/room_kit/test/streets_test.dart` (the .glb holds every street
+mesh and loads back).
+
+### Race tracks (version 5)
+
+An outdoor room can have `tracks` (at most 4; master list step 10j, the
+Track kit): race tracks laid as pieces end to end from a start line. Each:
+
+| Key | Value |
+|-----|-------|
+| `id` | its name |
+| `x`, `z` | the cell its start line's middle is on |
+| `heading` | the way it sets off, degrees about +Y (0 along +Z, 90 along +X), steps of 15 |
+| `width` | its width at the start, metres (4-20; default 9); pieces may change it |
+| `surface` | its ground finish, any the area can have; default `phAsphalt` (the town streets' road), `phAsphaltGrey` is the plain streets' road |
+| `kerbs` | kerbs on its curves: `redWhite` (default), `blueWhite`, `none` |
+| `lines` | white edge lines (on straights; curves have kerbs) |
+| `left`, `right` | the barrier along each side: `guardrail` (default), `concrete`, `tyres`, `fence`, `posts` (marker posts every 10 m, not solid), `none` |
+| `chevrons` | chevron boards on the outside of its curves |
+| `gantry` | a start/finish gantry over the start line (5 m clear under its beam) |
+| `banner` | the gantry banner's art (our own patterns, no words): `stripes`, `chequer`, `sunburst`, `zigzag` |
+| `closed` | `true`: a loop raced in laps; `false`: a stage from a start to a finish |
+| `laps` | laps of a loop (1-99) |
+| `grid` | start grid slots (0-16) |
+| `pieces` | up to 48, each below |
+
+A piece:
+
+| Key | Value |
+|-----|-------|
+| `kind` | `straight`, `curve` or `jump` |
+| `length` | metres along it (a straight 4-60; a jump 12-30) |
+| `radius`, `angle` | a curve's radius (6-60 m) and turn (degrees, + right, − left, up to 180) |
+| `bank` | a curve's banking (0-30°, its outside up); eased in and out over its ends (level where it meets a straight or a jump; half way where it meets another curve), and eased down where the curve is too short for that much at its width (the Creator says so; the .glb has `bankLaid`) |
+| `rise` | metres it climbs (− down) over its length, steepest at its middle (at most 12°) |
+| `height` | a jump's kicker height (0.4-2 m; a short jump's is lower: its kicker never bends up more sharply than a car clears). A jump is a kicker (the first 35 %), a gap (to 60 %) and a landing |
+| `width` | its width at its end (tapering along it; absent: as before) |
+| `boost` | a boost pad at its middle (left out where it would lie on the start grid) |
+| `left`, `right` | a barrier of its own on that side (absent: the track's) |
+
+The track lies 3 cm over the land; the land under it (and up to its
+banks) is graded level at its base (smoothed along it), so it never
+pokes through. Ramps, banks and kickers lift it; a raised part stands on
+skirts down to the land. Things placed on it stand on its surface.
+
+### Buildings (version 5)
+
+An outdoor room can have `buildings` (up to 48): buildings seen from
+outside, made from one kit, standing on the ground (land, streets,
+levels and ramps) with their fronts to the pavement. Each one:
+
+| Key | Value |
+|-----|-------|
+| `id` | its name (unique in the area) |
+| `x`, `z` | its footprint's back left cell |
+| `width`, `depth` | cells along its front and front to back (6-80; a cell is 0.5 m) |
+| `facing` | the side its front faces: `front` (+z), `back`, `left` (-x), `right` |
+| `form` | `box`, `rounded` (rounded ends), `containers` (stacked shipping containers), `dome`, `halfDome` (against its back), `cone` (cone dome), `arch` (arch hut), `tower` (round tower), `walled` (a wall round the footprint with a gate in its front, its yard open: other buildings can stand in it) |
+| `floors`, `storey` | floors (1-30, the ground floor one of them) and each one's height in metres (2.6-4.5); a compound's wall is `floors` x `storey` high |
+| `ground` | the ground floor: `shop` (shopfront, big window), `house`, `lobby`, `garage` (roll-up door), `stall` (market stall with a counter), `plain` |
+| `upper` | the floors above: `windows`, `walkways` (outside walkways, a door to each flat), `balconies`, `bands` (band windows), `portholes`, `glass` (glass curtain wall), `plain` |
+| `roof` | `flat` (with a parapet), `pitched`, `shed`, `round` (rounded edge), `overhang` (big rounded overhang) |
+| `roofFinish` | `standard` (the roof's own), `concrete`, `shingle`, `metal`, `thatch`, `sod` |
+| `wall` | `brick`, `stucco` (render), `siding`, `cast` (concrete), `tiles`, `metal` (corrugated), `boards`, `cob` |
+| `wallColour`, `trim`, `accent`, `roofColour` | `#RRGGBB`: the wall (left out: the finish's own colour), window frames/parapet/railings, doors and frames, the roof |
+| `shutter` | `none`, `open`, `closed`: a shopfront's, stall's or garage's rolling shutter, a compound's gate |
+| `sign`, `stairs`, `clutter`, `arches`, `deck`, `beams` | a blank sign board (a picture slot); side stairs up to outside walkways; rooftop clutter (a water tank, AC units; a turret and antenna on round forms); arched doors and french windows; a timber deck along its front with steps; beam ends under the roof line |
+| `awning`, `acUnits`, `fireEscape`, `screen`, `timbered`, `roofStairs`, `crown`, `corners` | a striped awning over the ground floor; AC units under some upper windows; a fire escape down its right side (3 floors or more); a big blank screen over its upper front (a picture slot, glowing at night); timber framing; outside stairs up its right side to a flat roof; a band round its parapet, lit at night; a compound's round corner towers |
+| `lit` | its windows lit (night): most of them, about one in four left dark, the same ones each time |
+| `units` | a terraced row: its front split into this many houses (1-8), each standing level on the ground in front of it, so a row steps down a slope, each in its own shade |
+| `wings` | up to 4 wings joined to it: `side` (`left`, `right`, `back`, `top`: on its roof), `along` and `back` (cells moved along that side; on the roof, back from the middle) and the wing's own `width`, `depth`, `form`, `floors` ... `crown` as above. A wing takes the building's place, facing and lighting. Side and back wings stand on its ground floor; a top wing on its roof |
+| `rooms` | `{door key: room name}`: the room each door leads to |
+
+A building stands at the ground's height just in front of its middle
+(the pavement); a plinth runs down to the lowest ground under it. On
+sloping land the terrain in the .glb is already graded for it: each
+piece on the land (a terraced house its own, a side or back wing at the
+main body's floor) stands on a level pad at its ground floor's height
+(under a deck, the deck's foot), reaching 1 m past its walls, the land
+cut down to it and filled up to it, easing back to the land's own shape
+over a bank as wide as the cut or fill is high (1-10 m); where pads meet
+the land blends between them. A walled compound's wall ring is only cut,
+never filled, and its yard keeps the land's shape; its gate has its own
+pad, cut and filled like any door's (the gateway, through the wall and
+0.5 m out, plus the 1 m apron). The room's ground
+height (walking, placing) follows the same grading, so doors meet the
+ground. On a pad and just past it, where the land bends faster than the
+terrain's 1 m squares, those squares are drawn in finer pieces (down to
+0.25 m), and the room's ground height is the terrain mesh itself between
+its points too (room_kit `FineLand`, `walkSoilAtGrid`): a game that walks
+on the exported terrain meshes stands where the Room Creator puts things
+(checked by `packages/room_kit/test/walk_height_test.dart`). The land under it is cut away (without a depth buffer it would
+show through); see `<id>_ground` below for what covers the cut.
+
+Door keys: `door` (a house, lobby, shop or stall door), `garage`, `gate`
+(a compound) and `flat_<floor><nn>` (each walkway flat: `flat_201` is the first on the second floor). A wing's
+or a terraced house's doors carry its prefix: `w1_door`, `u3_door`.
+
+In the .glb each building is a node `building_<id>`. A building in one
+piece holds its parts directly; a building with wings or terraced houses
+holds one node per piece, `building_<id>_w<k>` / `building_<id>_u<k>`,
+each holding that piece's parts (named with the piece's id, `<id>_w1_...`).
+Parts of a piece (`<pid>` its id):
+
+| Node | What it is |
+|------|------------|
+| `<pid>_building_<tile>_<RRGGBB>` | one mesh per finish (material `building:<tile>_<RRGGBB>`: the owner's photo tile recoloured) |
+| `<pid>_windows` / `<pid>_windows_lit` | the glass by day and its lit twin (material `glow`: unlit, vertex colours); `extras`: `state: lit`, `litWhen` false / true; the one not shown has `visible: false` (KHR_node_visibility) |
+| `<pid>_windows_dark` | panes that stay dark at night (always shown) |
+| `<pid>_sign` | the sign board: a picture slot, `extras`: `picture: sign`, `size` [w, h] m |
+| `<pid>_screen` / `<pid>_screen_lit` | the big screen by day (material `building:screen`) and glowing (material `glow`): `picture: screen`, `size`, `state: lit`, `litWhen` |
+| `<pid>_door_<key>` | an empty node at each door, on the threshold; `extras`: `door` (the key, with its prefix), `floor`, `width`, `room` (if linked) |
+| `<pid>_ground` | the ground under it: a floor 2 cm under its ground floor over exactly the footprint where the land is cut away, and a skirt from its edge to the land just outside it (a terraced house's: down to the next house's floor, the step); `extras`: `ground: true`. **A game that hides, swaps or culls a building (LOD, a toggle) keeps this node shown**, or the cut land shows the sky |
+
+`building_<id>`'s `extras`: `building` (the building's JSON as above),
+`rect` ([x0, z0, x1, z1] metres, room space: all its pieces),
+`base` (its ground floor's height), `height` (to its top), `doors`
+(each `{door, floor, width, room?, position: [x, y, z], facing}`
+degrees), `sign` / `screen` (the first piece's slot, if any), `states`
+(`{lit}`) and, with more than one piece, `pieces` (their ids). Checked
+by `packages/room_kit/test/buildings_test.dart` and
+`buildings_range_test.dart` (every type saved, built and in the .glb;
+wings at each side and on the roof for every facing; terraced rows
+stepping down a slope; compounds; screens; the dark scatter; styles;
+every building's cut land covered by its own ground; every type on a
+steep slope: level pad, doors meeting the ground across their width,
+the terrain graded to match, nothing open to the sky, a terraced row's
+steps closed; a compound across a ridge, every way it faces: its gate
+on level ground, its side walls not banked up), and
+`apps/character_creator/test/room_buildings_test.dart` (a door linked to a
+room on the Buildings page carries `room` in the .glb).
+
+Every piece's meshes are closed at the seams: no corner of one face lies
+along the side of another (no T-junction), within a piece across all its
+finishes (walls, trim, windows), so a game's renderer draws no hairline
+cracks along window heads, sills or floor lines, even at a PS1-style low
+resolution. Checked for every type, ground floor and upper floor kind,
+built and in the .glb, by `packages/room_kit/test/building_seams_test.dart`
+(sheet: `apps/character_creator/tool/building_seams_sheet_test.dart`).
+
 ### Battle set-up (version 5)
 
 A room or outdoor place can carry a `battle`: where a turn-based
@@ -1132,6 +2524,31 @@ In the .glb:
 
 The file extras' `battle` lists the node names: `party`, `enemies`,
 `camera`, and outdoors `backdrop` and `backdropNode`.
+
+### Marked spots
+
+A room or outdoor place can carry `marks`: named points a game puts
+things at. Only the places and which way they face; what happens there
+is the game's. Each one:
+
+| Key | Value |
+|-----|-------|
+| `kind` | `start` (where the player starts or arrives), `exit` (a way out: a door, a gap, stairs, the area's edge), `npc` (where a person stands) or `chest` (where a chest or other pick-up goes) |
+| `x`, `z` | room-space metres (the room's middle is 0, 0), kept a quarter metre inside the room |
+| `facing` | degrees about +Y, 0 faces +Z, in steps of 45 (0-315) |
+| `to` | an exit only, when set: the name of the room or area it leads to (as a building door's `room`) |
+
+At most 16 of each kind. Each is named `<kind>_<n>`, numbered within
+its kind in the order they are listed (`start_0`, `exit_0`, `exit_1`,
+`npc_0`...).
+
+In the .glb each is an empty node `mark_<name>` (`mark_exit_1`) standing
+on the ground under it (a terrain's height, as the room's ground) or on
+the top of a deck that covers it, turned so its +Z faces its way;
+`extras`: `mark` (its kind), `name`, `index`, `facing` ([x, z] of the
+way it faces) and an exit's `to`. The file extras' `marks` lists the
+node names by kind (`{"start": ["mark_start_0"], "exit": [...], ...}`),
+only the kinds it has. Checked by `packages/room_kit/test/marks_test.dart`.
 
 ### Room logic (version 2)
 
@@ -1168,6 +2585,44 @@ kinds at most).
 unchanged: the state is read from the flags (`on` true: `on`, false:
 `off`; `open` true: `open`, false: `closed`).
 
+## Dungeons: `<name>.building.json` + `<key>.room.json`
+
+A dungeon (caves, ruins, sewers, factories; room_kit's `dungeonBuildings`,
+samples in `packages/room_kit/samples/dungeons/<kind>/`) is several rooms
+on two levels or more. Every room is a normal `.room.json` (and exports
+its own `.glb`); the `.building.json` (kind `building`, version 1) joins
+them:
+
+| Key | Value |
+|-----|-------|
+| `name`, `seed`, `cell` | its name, the seed it was made from, metres a cell (0.5) |
+| `dungeon` | its kind: `cave`, `ruin`, `sewer`, `factory` |
+| `levelsCount` | `down`: level 1 is the top, where it is entered, higher numbers deeper (a cave, a sewer); `up`: level 1 the ground, higher numbers further up (a factory) |
+| `floors` | each level: `floor` (its number) and `rooms` (its rooms' keys) |
+| `rooms` | each: `key`, `file` (`<key>.room.json`, beside it), `name` (the room's name: the exits' `to`), `floor` (its level), `role` (`entrance`, `chamber`, `side`, `descent`: the room with the ledge and stairs, `hoard`...), `plan` (`x`, `z`: cells of its back left corner on its level's plan, `turn`, `width`, `depth`; linked ways through line up on the plan) |
+| `links` | each: `kind` (`door`: a doorway or passage into another's; `stairs`: a deck's top, the ledge, to a doorway on the next level) and its two ends `a`, `b` (`room`: a key, `thing`: an opening's or a deck's id). Walking through one end arrives at the other |
+| `outside` | the ways out to the world (`room`, `thing`): doorways linked to no room here; a game joins them to its own map |
+
+In each room, every way through has an exit mark (`mark_exit_<n>`) just
+inside it, facing out, its `to` the room it leads to (a way out to the
+world: no `to`), and the room entered from outside a start mark where
+one arrives, facing in (see Marked spots). `npc` marks are where people
+or enemies stand, `chest` marks where a game puts pick-ups; the hoards
+also hold ready Item Creator chests and barrels (Items, in the room's
+`.glb`). Open passages are the `passage` and `archway` door styles, the
+ledges `solid` decks (their stairs worn: each step three stones a few
+cm apart in height), caves `rough` rooms and open ruins `crumbled` ones.
+The dressing (room_kit's `dungeonObjects`, group `Dungeon`) are ordinary
+objects, their surfaces the owner's photo textures (room_kit's
+`dungeonTextures`, `dg_*`: rusted and painted metal, scratched steel,
+tread plate, plywood, cardboard, grime, still water; in the `.glb` like every room
+texture). A covering (a grate, sewage water) laid on a deck or on another
+thing carries `liesOnTop: true` in its node's extras: it is drawn with
+what it lies on (sorted with it, a centimetre nearer), not under it. Checked by `packages/room_kit/test/dungeons_test.dart` (files,
+links both ways, walking, marks, the `.glb`) and
+`packages/room_kit/test/dungeon_objects_test.dart` (the dressing; rough and
+crumbled rooms: saved, closed, clear to walk, in the export).
+
 ## Room: `<name>.glb`
 
 | What | Value |
@@ -1175,26 +2630,106 @@ unchanged: the state is read from the flags (`on` true: `on`, false:
 | Units / up | metres, +Y up; the room's front is +Z |
 | Floor | y = 0, the room centred on x = z = 0 |
 | Walls | whole, one node a run (`wall_back` ... when a side has one run, as in a rectangle; `wall_<side>_<line>_<from>` when it has more), `extras`: `wall` (its side), `inward` (a game cuts away the walls whose `inward` faces away from its camera), `line`, `cells` (from, to along it), `from`, `to` (its inside face's ends, [x, z] metres), `height`, `fence: true` outdoors; each with its cut-away stub (`stub_...`, `stub: true`) |
-| Decks | `deck_<id>` (its `_top` in the floor material, `_slab`, `_build`: columns, parapet, stairs and ramps), `extras`: `deck`, `level` (1), `cells` (x, z, width, depth), `height`, `top` (two corners [x, y, z]), `slab`, `parapet`, `columns` (cells), `stairs` (each `id`, `kind`, `side`, `cells` (floor cells it covers), `width`, `length`, `height`, `steps`, `stepRise`, `stepRun` (stairs) or `slope` (ramp), `down` (the way down, [x, y, z]), `bottom` and `top` (where its middle meets the floor and the deck: walk between them)) |
-| Objects | one node each (`obj_<id>`) placed and turned, `extras`: `object` (type), `id`, `label`, `cell`, `footprint`, `turn`, `standsOn`, `tags`, `logic` (each tag in full, object space: a light's `glow` point, `colour`, `range`; a seat's `spots` with `at` and `facing`; a surface's `top`; a container's moving `part`; a trigger's `kind` and `when: use`; a readable's `kind`), `state` (its value), `states` (the values it can take), `flags`, `links` (each `{target, action, node}`: `node` is the target's node name, `obj_<id>` or `door_<id>`), `contents` (on everything that holds things, `[]` when empty), `text` |
-| Items | an Item Creator item in the room: `obj_<id>` as above, `extras`: `object: 'item'`, `id`, `label` (the item's name), `family`, `cell`, `footprint`, `turn`, `standsOn`, `tags` (`[]`), `item` (its whole design: the Item Creator loads it back); its pieces are child nodes as in the item's own .glb, standing on the object's feet, the middle of their box over the node, facing +Z before its `turn`; materials `item.<how>:<id>` (`how`: `solid`, `body`, `liquid`, `smoke`, `gem`; see-through ones blended as in the item's .glb) on one picture `item:<id>` (256 px × the look's scale, its light already in `COLOR_0`) |
+| Decks | `deck_<id>` (its `_top` in the floor material, `_slab` (a solid ledge: `_rock`, its sides down to the floor and its lip in the `walls` material, or `ledge:<finish>` when it has a `finish` of its own: that picture is in the file under the same name), `_build`: columns, parapet, stairs and ramps), `extras`: `deck`, `level` (1), `cells` (x, z, width, depth), `height`, `top` (two corners [x, y, z]), `slab`, `solid` (a solid ledge only), `parapet` (its height: a solid ledge's `lip`), `columns` (cells), `stairs` (each `id`, `kind`, `side`, `cells` (floor cells it covers), `width`, `length`, `height`, `steps`, `stepRise`, `stepRun` (stairs) or `slope` (ramp), `down` (the way down, [x, y, z]), `bottom` and `top` (where its middle meets the floor and the deck: walk between them)) |
+| Objects | one node each (`obj_<id>`) placed and turned, `extras`: `object` (type), `id`, `label`, `cell`, `footprint`, `turn`, `standsOn`, `tags`, `logic` (each tag in full, object space: a light's `glow` point, `colour`, `range`; a seat's `spots` with `at` and `facing`; a surface's `top`; a container's moving `part`; a trigger's `kind` and `when: use`; a readable's `kind`; what breaks: `breaks` `{kind, speed, blast}`, see Track kit), `state` (its value), `states` (the values it can take), `flags`, `links` (each `{target, action, node}`: `node` is the target's node name, `obj_<id>` or `door_<id>`), `contents` (on everything that holds things, `[]` when empty), `text` |
+| Items | an Item Creator item in the room: `obj_<id>` as above, `extras`: `object: 'item'`, `id`, `label` (the item's name), `family`, `cell`, `footprint`, `turn`, `standsOn`, `tags` (`[]`), `item` (its whole design: the Item Creator loads it back), `game` (what a game needs of it, as in the item's own `.item.json`: a chest's `lid` node, pivot, axis and angles, its `lock`, `loot` spot and room, `points`...; points in the item's own space) and `itemOrigin` ([x, y, z]: where the item's own origin sits in this node, so `game` points + `itemOrigin` = node space); its pieces (a chest's lid turned as its state shows) are child nodes named as in the item's own .glb, standing on the object's feet, the middle of their box over the node, facing +Z before its `turn`; materials `item.<how>:<id>` (`how`: `solid`, `body`, `liquid`, `smoke`, `gem`; see-through ones blended as in the item's .glb) on one picture `item:<id>` (256 px × the look's scale, its light already in `COLOR_0`) |
 | Moving parts | child nodes on their pivots (`<id>_lid`, `_doors`, `_drawer`), `extras`: `moves`, and `openAngle` + `axis` or `slide`; a ride's parts nest in the part they ride on (see Rides) |
 | Doors | `door_<id>` on its hinge, `extras`: `opening`, `tags: ['door']`, `state` (`closed`, `open`, `locked`; a shutter `half` too), `states`, `flags` (`{open}`; a shutter `{lift}`), `door: {width, height, swing, hinge, openAngle, axis}` |
-| Materials | unlit, the light baked into `COLOR_0`: `floor`, `walls`, `ceiling` (32 px PNG textures, repeating, filtered as the look says), `shell`, `objects`, `glow`, `glass` (blended) |
+| Tracks | `track_<id>` (a group) holding `track_<id>_surface_<material>` (flat, layer -1) and `track_<id>_surface_raised_<material>` (ramps, banks, jumps: layer 0), `track_<id>_paint...` (kerbs, edge lines), `track_<id>_lines` (start/finish line and grid boxes, layer -1), `track_<id>_boost_<piece>` (the pads, unlit `glow`), `track_<id>_barriers_<material>` and `track_<id>_gantry`; each `extras`: `track`, `trackPart`. The game data is in the file extras `tracks` (see Track kit) |
+| Layers | a node drawn under the rest has `extras.layer` (-2 the terrain, -1 what lies flat on it: floor, streets, flat track): a reader that draws without a depth buffer (or with ground nudged back, as engine3d's loader does from it) keeps the ground's order as the Creator does |
+| Materials | unlit, the light baked into `COLOR_0` (linear, 16 bits a channel: `UNSIGNED_SHORT`, normalized, so dark colours keep their steps; the Room Creator's own light: ambient plus the sun's colour as much as a face turns to the sun, `roomSunDirection`; indoors `roomAmbient` and `roomSunColour`, outdoors the light under its sky, as the root's `extras.light` says: dimmer and cooler at dusk and night; glow parts lit up unbaked, their dark copies baked, see Glow): `floor`, `walls`, `ceiling` (32 px PNG textures, repeating, filtered as the look says), `shell`, `objects`, `glow`, `glass` (blended); per object texture `tex:<id>`, and for glow parts `glow:<id>` / `dim:<id>` (and `dim`): the same picture, named `tex:<id>` once in `images` |
+| States | see "Room object states" below: every look's parts, glow parts with both materials, `extras.switch` on the object |
 
 File extras: `room`, `kind` (`room`), `look`, `units`, `up`, `forward`, `width`, `depth`,
 `height`, `size`, `bounds` (see Size), `cellSize`, `grid`, `floor`, `walls`, `ceiling`, `objects`,
 `plan` (the rows, as in the JSON, always), `outline` (the floor's edge as
 closed loops of [x, z] metres, going round as the walls do: a game's
 walkable area and navmesh border), `wallRuns` (each `name`, `wall`,
-`line`, `from`, `to`), `outdoor` (and `fence`, `sky` outdoors; `terrain` when it has one: see Outdoor terrain; `battle` when it has one: see Battle set-up), `levels`
+`line`, `from`, `to`), `outdoor` (and `fence`, `sky` outdoors, `skyFade` when it has one, as in the design; `terrain` when it has one: see Outdoor terrain; `battle` when it has one: see Battle set-up; `marks` when it has any: see Marked spots), `levels`
 (`[{level: 0, height: 0}, {level: 1, decks: n}]`), `decks` (as on the
 deck nodes), `triangles`, `vertices`, `textureSize` (the biggest
 picture's side), `textureSizes` (each picture's `[w, h]` by its name),
 `textureFilter`,
-`vertexColors`, and `design` (the whole room JSON: it can be rebuilt
-from the .glb). `packages/room_kit/test/room_kit_test.dart`,
-`logic_test.dart` and `bigspace_test.dart` check it.
+`vertexColors`, `skidMarks` (which skid marks go on each ground, and
+their pictures beside the file: see Skid marks), `tracks` and
+`breakables` (see Track kit), and `design` (the whole
+room JSON: it can be rebuilt from the .glb).
+`packages/room_kit/test/room_kit_test.dart`, `logic_test.dart` and
+`bigspace_test.dart` check it.
+
+Beside it: `<name>.skid_<set>.png` for each set of skid marks its grounds
+take (see Skid marks).
+
+### Skid marks
+
+The marks a tyre leaves on the ground (master list step 10f): a picture
+of marks for each kind of ground, made to match every tyre tread. The
+room says which set goes on each of its grounds; the car or vehicle says
+each tyre's tread; the game lays the marks behind its wheels. Made by
+`packages/skid_kit` (treads.dart, marks.dart) and room_kit's
+`skid_grounds.dart`; checked by `packages/skid_kit/test/marks_test.dart`,
+`packages/room_kit/test/skid_marks_test.dart` (every floor finish, the
+room's file read back, its pictures' sizes) and the game pack test.
+
+**Treads.** Every tyre has a tread id (car glb wheel `extras.tread` and
+`gameData.tyres[].tread`; vehicle glb wheel `extras.tread` and the
+sidecar's `wheels[].tread`). The 12 treads: `street`, `slick`, `chunky`,
+`twinGroove`, `barBlock`, `paddle`, `keiVan`, `touring`, `asymmetric`,
+`directional`, `allTerrain`, `mudLug`. Each is a map 16 steps across by
+8 along (`skidMarks.treads[]`: `id`, `label`, `note`, `lines`: `#`
+rubber, `.` groove, `:` sipe; `carTyres`, `vehicleTreads`: the creators'
+options that have it).
+
+**Sets** (by ground): `rubber` (black rubber on hard ground: asphalt,
+concrete, paving, kerbs, tiles, wood, stone), `turf` (grass pressed flat,
+torn to the dirt when it skids), `mud` (dirt and earth), `sand`,
+`wetSand`, `gravel`, `snow`, `slush`. Carpets, foam mats and ice take
+none (`null`). Under snow (`snow` > 0 outdoors) roads take `slush` and
+other ground `snow`, as the snow lies on them.
+
+**Mark types** (`skidMarks.types`, each set's `marks`): `print` (rolling
+print), `brake` (locked wheel sliding straight), `yaw` (sliding sideways
+round a curve), `scuff` (a slip), `burnout` (spinning on the spot then
+pulling away), `abs` (anti-lock dashes). Hard ground has all six; soft
+ground `print`, `brake`, `yaw`, `burnout` (a scuff or ABS dash leaves no
+difference you can see in it).
+
+**The room's `extras.skidMarks`:**
+
+| key | value |
+|-----|-------|
+| `version` | 1 |
+| `piece`, `tyre`, `lengthPerTyreWidth` | a piece is 64 px along; the tyre 32 px across; so a piece covers 2 tyre widths of track |
+| `along` | `+X`: in the picture the wheel travels left to right (start, middle, end) |
+| `blend`, `filter` | straight alpha laid over the ground; nearest |
+| `types`, `treads` | as above |
+| `grounds` | each ground finish in the room → its set (or `null`) |
+| `materials` | each ground material in the file → its set: `floor`, `ground:<finish>`, `street:*` (road paint: `rubber`, under snow `slush`) |
+| `terrain` | (an outdoor terrain) `grounds` (base first, then the painted ones), `sets` (each one's set), `grid` (one string a row of points, back to front, one digit a point left to right: the index in `grounds` of the ground painted heaviest there; points as the file's `extras.terrain`: `spacing`, `origin`) |
+| `sets` | each set used: `label`, `note`, `suffix` (`.skid_<set>.png`: the picture beside the file), `size` [w, h], `strip` (px across a mark: the tyre plus what it pushes aside), `tyre` [from, to] (where the tyre itself runs in the strip), `widthPerTyreWidth` (strip / tyre), `marks`, `rects` (tread → type → `start`, `middle`, `end`: [x, y, w, h] in the picture) |
+
+**Laying a mark** (what the game does): find the ground under the wheel
+(the triangle's material, or on a terrain the `grid` point nearest),
+look up its set; take the rects for the wheel's `tread` and the type the
+wheel is doing (locked: `brake`; sliding sideways: `yaw`; spinning:
+`burnout`; ABS: `abs`; just rolling on soft ground: `print`). Lay a quad
+strip along the wheel's path, `widthPerTyreWidth` × the tyre's width
+wide (car `width`, vehicle `width`), each piece `lengthPerTyreWidth` ×
+the tyre's width long: a `start` piece where the mark begins, `middle`
+pieces (they tile) while it goes on, an `end` piece where it stops. A
+few millimetres over the ground, drawn after it, nearest filtering,
+alpha blended. A sideways slide turns the strip with the path.
+
+In Godot:
+
+    var skid: Dictionary = room.get_meta("extras", {})["skidMarks"]
+    var set_id = skid["materials"].get(ground_material_name)
+    if set_id != null:
+        var s: Dictionary = skid["sets"][set_id]
+        var tex := load(room_file.get_basename() + s["suffix"])
+        var r: Array = s["rects"][wheel_tread]["brake"]["middle"]
+        # draw a quad textured with Rect2(r[0], r[1], r[2], r[3]) of tex,
+        # tyre_width * s["widthPerTyreWidth"] wide, tyre_width * 2 long
 
 **In Godot** (4.4 and later keep each node's glTF extras as its `extras`
 meta):
@@ -1215,6 +2750,122 @@ a switch's link, worked when the player uses it:
 (For doors and containers, `toggle` swings between `closed` and `open`;
 show a door open by turning `door_<id>` `openAngle` about Y, a lid by
 its part's `openAngle` about its `axis`.)
+
+### Track kit
+
+What a racing or demolition game needs of a room's race tracks (see Race
+tracks for the design), in the .glb's file extras (`packages/room_kit/lib/src/tracks.dart`
+`trackGameData`, `glb_export.dart`; checked by
+`packages/room_kit/test/tracks_test.dart`, which exports the sample
+circuit and reads every item back, and
+`apps/character_creator/test/room_track_test.dart`, which rolls every
+Car Creator body over every piece). Points are `[x, y, z]` metres in room
+space (+Y up, the room's front +Z), on the track's surface; `s` is metres
+along its middle line from the start line; `forward` is a level unit
+`[x, 0, z]`; `yaw` is degrees about +Y (0 = +Z, 90 = +X, as a car's
+.glb faces +Z).
+
+**`extras.tracks`**: one entry a track:
+
+| Key | Value |
+|-----|-------|
+| `id`, `node` | the track's id and its group node (`track_<id>`) |
+| `closed`, `joined` | a loop; whether its ends really meet (within 1 m and 3°) |
+| `laps` | laps of a race (1 on a stage) |
+| `length` | metres round (a loop) or start to end |
+| `ends` | `{gap, turn}`: how far apart its ends are (metres, degrees) |
+| `surface`, `skidSet` | its ground and the skid marks set that ground takes (see Skid marks; slush under snow) |
+| `width` | its width at the start |
+| `start` | the start line: `s`, `centre`, `left`, `right` (its ends at the track's edges), `forward`, `width`, and `gantry` (when it has one: `node`, `clearance` (5 m under the beam), `legs` (each leg's foot middle), `legSize` `[x, y, z]` (a box: the legs' collision), `banner`) |
+| `finish` | the finish line, as `start` (on a loop the same line) |
+| `grid` | the start grid: `[{slot, s, position, forward, yaw}]`, two abreast in rows 6 m apart, staggered, behind the start line (slot 0 at the front) |
+| `checkpoints` | in race order: `[{index, s, centre, left, right, forward, width}]`, a line across the track (`left` to `right`) at each piece's start, no more than 40 m apart and never over a jump's gap; index 0 is the start line. A car has passed one when it crosses it going `forward`; a lap is every checkpoint in order then the finish |
+| `centreLine` | `{spacing: 2, points}`: the middle line every 2 m |
+| `racingLine` | `{spacing, points, offsets}`: a driving line every `spacing` m (the line that bends least, wide into a corner, clipping its inside and wide out, staying 1.2 m inside the edges); `offsets` is metres right of the middle line at each point. For AI drivers |
+| `respawns` | `[{index, s, position, forward, yaw}]`: every 12 m on the middle line, never on a jump: where a car that left the track or fell goes back (the last one it passed) |
+| `boostZones` | `[{piece, node, from, to, left, right, forward}]`: each pad's stretch (`from`-`to` in `s`) and its two edges as points along it (`left`, `right`): a car between them is boosted `forward`. `node` is the pad's mesh |
+| `rampZones` | each ramp (`kind: ramp`: `rise`, `steepest` degrees) and jump (`kind: jump`: `height`, `lip` (the kicker's top), `launchAngle` (degrees), `gap` `[from, to]` in `s` (no surface between), `landing` (where the landing starts)), with `piece`, `from`, `to`, `left`, `right` (its edges), `forward` |
+| `barriers` | the collision lines: `[{side, style, solid, height, thickness, from, to, points}]`, one a run of one style on one side; `points` along its foot, the barrier's middle (`solid: false`: marker posts, drive-through) |
+| `pieces` | each piece as in the design with `index`, `from`, `to` (`s`) and `bankLaid` (its banking as laid, degrees, + the left edge up) |
+
+**`extras.breakables`**: `[{node, object, kind, speed, blast?}]` for each
+object in the room that breaks: `kind` is `knocks` (knocked over or sent
+flying whole: a cone, a tyre wall, a marker post), `smashes` (breaks into
+pieces: a crate, a chevron board) or `explodes` (an explosive barrel:
+`blast` is the radius in metres); `speed` is the impact speed (m/s) that
+does it. The same is on the object's node as `extras.logic.breaks`. How it
+breaks (pieces, fire) is the game's.
+
+**Track props** (Room Creator objects, group Track; each with 4
+colourways): `tkTyreWall` (a stack of tyres, knocks), `tkJersey` (a
+concrete wall section, does not break), `tkChevronR` / `tkChevronL`
+(chevron boards, smash), `tkMarkerPost` (knocks), `tkBarrel` (an explosive
+barrel, explodes), `tkCrate` (smashes); the street cone `sfCone` knocks.
+The sample "Track kit circuit" (`trackSample`) is a 258 m loop with every
+piece kind and an arena corner of barrels, crates and tyre walls.
+
+### Room object states
+
+Everything an object's state changes in how it looks is in the file
+(`packages/room_kit/lib/src/build.dart` `_object`, `glb_export.dart`;
+checked by `packages/room_kit/test/room_states_test.dart`):
+
+- **Looks.** An object with a swap (`flags.alt`) or more looks
+  (`flags.look` 1, 2...) carries every look. Look `n` is 0 the original,
+  1 the swap, 2... the more looks. Parts the same in every look sit where
+  they always did; the parts a look adds or paints its own way (a topping,
+  a hot dog's bun, a TV's snow) are under a node `<id>_look_<n>` (in the
+  body, or in the moving part they belong to; a moving part's plain blocks
+  of a look are `<id>_<part>_plain`), `extras: {look, shownWhen: {alt,
+  look}}`. The looks not shown now are hidden (`KHR_node_visibility`
+  `visible: false`, `extras.visible: false`; not in `triangles`,
+  `vertices` or the size). To switch: show the object's `<id>_look_<n>`
+  nodes of the look wanted, hide the rest.
+- **Glow.** Each glow part is two nodes side by side. `<id>_glow` (a
+  ride's bulbs too) is the part lit up: material `glow[:<id>]` (unlit,
+  full light), `extras: {glow: true, glowIn: [states], materials: {on,
+  off}, materialOn, materialOff}`; shown in the states in `glowIn` (`on`,
+  a TV's `static`, a ride `running`). `<id>_glow_off` is the same part
+  dark, as the Creator draws a light that is off (its dim shade, lit by
+  the room's light): the shade and the light baked into its `COLOR_0`
+  like every other part, the plain `objects` material or its texture's
+  `tex:<id>`; `extras: {glowOff: true, glowIn}`; shown in the other
+  states (`off`, `broken`). The file has the one its object starts in
+  shown and the other hidden (`KHR_node_visibility`, `extras.visible:
+  false`). To switch: show the `_glow` nodes when the state is in
+  `glowIn`, else their `_glow_off` nodes. (`materialOff`, `dim[:<id>]`,
+  is the old way, a flat dark tint without the room's light: kept for
+  readers made before.)
+- **Parts of some states only.** Parts shown in some states only (an
+  arcade cabinet's cracked dead screen while `broken`) are under a node
+  `<id>_state_<states>` (the states joined by `+`), `extras: {shownIn:
+  [states]}`, hidden in the others as the looks are. To switch: show the
+  object's `<id>_state_*` nodes whose `shownIn` holds the new state, hide
+  the rest.
+- **Object `extras.switch`** (when it has any of these): `looks` (each
+  `{look, name, flags, node}`: `name` `original`, then the swap's and the
+  more looks' names; `flags` to set in `flags` to show it; `node` its
+  look nodes' name), `lookNow`, `glowIn`, `openIn` (states its moving part
+  stands open in: `open`, `empty`; open it by its `openAngle`/`slide`),
+  `runningIn` (a ride: `running`), `stateParts` (each `{node, shownIn}`:
+  its parts of some states only).
+
+In Godot:
+
+    func set_state(obj: Node3D, state: String) -> void:
+        var sw: Dictionary = obj.get_meta("extras", {}).get("switch", {})
+        var lit: bool = state in sw.get("glowIn", [])
+        for n in obj.find_children("*_glow", "", true, false):
+            n.visible = lit
+        for n in obj.find_children("*_glow_off", "", true, false):
+            n.visible = not lit
+
+        for n in obj.find_children("*_state_*", "", true, false):
+            n.visible = state in n.get_meta("extras", {}).get("shownIn", [])
+
+    func set_look(obj: Node3D, look: int) -> void:
+        for n in obj.find_children("*_look_*", "", true, false):
+            n.visible = n.get_meta("extras", {}).get("look", -1) == look
 
 ## Attach points
 
@@ -1281,6 +2932,85 @@ Per character it writes `<OUT>/<name>/<look>/face_256_<mood>.png`,
 `{character, camera, looks: {<look>: {face_256: {<mood>: <file>}, bust_256: ...}}}`,
 file paths relative to the character's folder.
 
+## Colour variants (characters and monsters)
+
+One character or monster, several colour sets in the one `.glb`, for a
+game's NPC and enemy variants. The Save menu's **Colour variants in
+.glb** (characters: None, 2, 4, 8; Settings "Colour variants in
+character exports") and **Colourways in .glb** (monsters: every
+colourway of its kind; Settings "Colourways in monster exports"). Off,
+the file is exactly as before. character_kit's `exportFacetGlb(...,
+colourVariants:)` (`FacetColourVariant`; `colourVariantOf` makes a
+recolour: every colour but `skin`, `skinShade`, `eye`, `blush`, `line`
+from a random design, the same seed the same colours; none of the
+character's other colours stay, so a shade it set never lands on a new
+colour, and a shade the random design leaves out is worked out from its
+new colour) and monster_kit's
+`exportMonsterGlb(..., colourVariants:)` (`monsterColourwayVariants`: the
+kind's colourways, colours only).
+
+Every variant is the same mesh, skeleton and clips; only the pictures
+differ (a variant of another shape is refused: `facetSameShape`,
+`monsterSameShape`). In the file:
+
+- `KHR_materials_variants` (glTF's own extension for this): the root's
+  `extensions.KHR_materials_variants.variants` names them, the first the
+  file's own colours; every primitive's
+  `extensions.KHR_materials_variants.mappings` gives its material in each
+  variant. The materials are copies of the file's own (`v<n>_body`,
+  `v<n>_face`, `v<n>_hair`, `v<n>_gear`, a see-through part's
+  `v<n>_clear_<slot>` with its tint in the variant's colours;
+  monsters: `v<n>_monster`, `v<n>_monster_clear`), on the variant's own
+  textures (`v<n>_body`, `v<n>_face_neutral`, `v<n>_gear`, a face
+  picture `v<n>_<name>` where it differs from the file's own; monsters
+  `v<n>_monster`). The same picture is in the file once.
+- `extras.colourVariants`: a list, the file's own first: `name`, and
+  characters: `textures` (texture index by picture name: `body`, `gear`,
+  `face_neutral` and every face picture `faces.textures` has, so a
+  game swapping face pictures takes the variant's), `design` (the
+  variant's design); monsters: `texture` (its picture's texture index)
+  and `colors` (by colour channel).
+
+How a game picks a variant:
+
+- three.js: `GLTFLoader` reads `KHR_materials_variants` with the
+  extension's plugin (three.js example "webgl_loader_gltf_variants":
+  `parser.getDependency('material', mapping.material)` for the
+  variant's mapping of each mesh), or by hand: for each mesh, the
+  material its primitive's mapping gives for variant `n`.
+- Godot (no built-in support): load the file with `GLTFDocument` and
+  keep its `GLTFState`; `state.get_textures()` / `state.get_images()`
+  hold every texture, so for variant `n` set each material's albedo
+  texture from `extras.colourVariants[n].textures` (characters: the
+  `body` texture on the body and hair materials, `gear` on gear,
+  `face_neutral` on the face; monsters: `texture` on both materials):
+
+```gdscript
+var doc = GLTFDocument.new()
+var state = GLTFState.new()
+doc.append_from_file(path, state)
+var scene = doc.generate_scene(state)
+var images = state.get_images()           # Texture2D per glTF image
+var tex = state.get_textures()            # GLTFTexture: .src_image
+func picture(i): return images[tex[i].src_image]
+var v = state.json.extras.colourVariants[n]
+body_material.albedo_texture = picture(v.textures.body)
+face_material.albedo_texture = picture(v.textures.face_neutral)
+```
+
+- Any engine: the materials `v<n>_*` are complete materials; putting
+  them on the meshes in place of the file's own (body for body, ...) is
+  the same as picking variant `n`.
+
+Checked by `packages/character_kit/test/colour_variants_test.dart`
+(every base, PS1 and Clean, a see-through jacket: each variant's
+pictures the same bytes its own export has, every primitive mapped,
+engine3d reads it), `packages/monster_kit/test/colour_variants_test.dart`
+(every kind), `apps/character_creator/test/glb_export_job_test.dart`
+(the Save menu's export: the same variants every time, skin and eyes
+kept, the file's own colours and clips as without) and
+`apps/character_creator/test/monster_colourways_test.dart`.
+
 ## Crowds
 
 NPC townsfolk and enemy colour variants, made headless by `tool/crowd_test.dart`:
@@ -1295,7 +3025,8 @@ crowd; default 1000); `OUT=` folder; `MAXTRIS=` triangle budget (default 1000: a
 too-heavy character first loses its outer layer, then accessories and
 necklaces, then is rerolled); `VARIANTS=` recoloured copies per character
 (`<name>_v1`...: same design, other cloth/hair/jewel colours, same skin and
-eyes); `PORTRAITS=1` also writes a 256x256 neutral face. Names are generated
+eyes: `colourVariantOf`; for them all in one file, the Save menu's Colour
+variants in .glb, above); `PORTRAITS=1` also writes a 256x256 neutral face. Names are generated
 and never an origin's or one in the Asset Locker (which is only read).
 
 Each `.glb` is made by the app's own export (`facetGlbJob`), so it carries
@@ -1307,8 +3038,8 @@ clips, design, portrait}`, paths relative to OUT.
 ## Game pack: `<pack>/pack.json`
 
 Start menu, "Game pack" (`lib/src/game_pack/`): tick characters, weapons,
-rides, rooms, items, vehicles and cars the creators saved to the Asset
-Locker (Presets, by `extra.kind`; old character saves with no kind count
+rides, rooms, items, vehicles, cars and monsters the creators saved to the
+Asset Locker (Presets, by `extra.kind`; old character saves with no kind count
 as characters), name the pack, and one button writes them into one
 folder a game can load. Each thing is written exactly as its creator's
 Export menu writes it (the same jobs, built off the UI thread), in the
@@ -1323,10 +3054,16 @@ is added to the folder's name rather than writing into another).
   characters/<name>.glb, <name>.clips.json
   weapons/<name>.glb
   rides/<name>.glb
-  rooms/<name>.glb
+  rooms/<name>.glb, <name>.skid_<set>.png      (its grounds' skid marks)
   items/<name>.glb, <name>.item.json
   vehicles/<name>.glb, <name>.vehicle.json
   cars/<name>.glb
+  monsters/<name>.glb
+  characters/<name> - prop - <prop>.glb         (the held props its clips show)
+  characters/<name> - carried <slot>.glb        (the weapons and shield it carries)
+  portraits/<name>/<emotion>.png                (when "Portraits" is ticked)
+  effects/<effect>.png, <effect>.vfx.json       (when "Every effect" is ticked)
+  equip/<name> equip/equip.json and its files   (equip sets)
 ```
 
 File names are the things' names cleaned as every export does; two of
@@ -1354,13 +3091,29 @@ Each entry of `things`:
 | `bytes` | the .glb's size in bytes |
 | `sidecars` | (when it has any) by sidecar: `clips`, `item` or `vehicle` → `{file, bytes}` |
 | `clips` | (characters) the animation names in the .glb, in its order |
+| `props` | (characters, when its clips hold a prop) `[{file, bytes}]`: each held prop's own .glb beside the character, the files "Export 3D model with props" writes (the potion bottle...) |
+| `carried` | (characters carrying gear) `[{slot, file, bytes}]`, `slot` = `rightHand`, `leftArm` (shield) or `leftHand`: each weapon's own .glb, the weapon creator's file, so a game that does not read the character's `design` has the gear to attach at the character's attach points |
+| `skidMarks` | (rooms) `[{slot, file, bytes}]`, `slot` = the set (`rubber`, `turf`...): each skid marks picture its grounds take (see Skid marks) |
+| `portraits` | (characters, when ticked) `[{emotion, file, bytes}]`: the face pictures, one PNG (256 px, transparent) for each basic emotion |
 | from the file extras, when the file has them | `weaponKind`, `type`, `family`, `body`, `forward`, `size`, `bounds`, `look`, `textureFilter`, `holdNode`, `attachPoints`, `capsuleRadius`, `capsuleHeight`, `clipSet`: the same values as in the .glb (see each kind's section above) |
+
+An equip set (the Game pack's "Equip sets": a character ticked there,
+its outfits every character in the pack; see Equip set) is listed after
+the things: `name`, `kind` (`equip_set`), `file` (its `equip.json`),
+`bytes`, `look`, `body` (its bare body's .glb), `items` (how many) and
+`files` (every file of the set, path: bytes).
+
+Effects (every library effect and emote, when ticked) are listed as things
+of `kind` `effect`: `name`, `file` (the flipbook sheet PNG), `bytes`,
+`sidecars.vfx` (the `.vfx.json` beside it: the Effects section below),
+as the Effects page writes them, as authored (untinted, not voxel).
 
 A thing that could not be made has `name`, `kind` and `error` instead, and
 no files. Every file in the folder is listed in `pack.json`.
 Checked by `apps/character_creator/test/game_pack_test.dart` (one of each
 kind: the list matches the files, every file is the creator's own export,
-engine3d reads every .glb back).
+engine3d reads every .glb back; a monster, effects, portraits, a
+character's props and its carried weapons: the same test file).
 
 ## Effects: `<name>.png` + `<name>.vfx.json`
 
@@ -1399,6 +3152,60 @@ left (white tops, cool grey undersides); a tint colours the body and
 shadows while lit tops stay whiter. Aimed effects carry `aimDegrees` (the
 direction they point as authored, 0 = right): rotate the billboard about
 its pivot by (wanted direction - aimDegrees), or mirror it for left.
+
+**Summon family** (a summoning: blown smoke gathers on a spot, swirls and
+a monster forms out of it; alpha-blended, dithered, authored white, pivot
+on the ground where the monster will stand, like the smoke it is tintable):
+
+| effect | what | pivot |
+|---|---|---|
+| `summon_gather` | one-shot: smoke pours down onto the spot and starts to turn | the feet / the spot |
+| `summon_swirl` | looping column of smoke spinning round the spot | the feet / the spot |
+| `summon_materialise` | one-shot: the swirl tightens, bursts in a ring and clears, glints and haze | the feet / the spot |
+| `summon_fog` | one-shot: the cloud blown down rolls out over the ground both ways and lies there as a low fog (knee high at most, thin at the edges), 6 m across | the feet / where it hits the ground |
+| `summon_rise` | one-shot: the fog churning up low on the spot while the monster rises out of it (its `reveal`: from the bottom) | the feet / the spot |
+| `summon_ring` | one-shot: one big smoke ring blown ahead, growing as it goes (`aimDegrees` 0, like `smoke_rings`) | the cast point |
+| `summon_portal` | one-shot: the ring standing up as a portal, rising out of the ground, a swirl in its middle; holds while the monster walks out, then closes (its `reveal`: from the front, with its `doorway`) | the feet / the spot |
+
+Smoke that turns round its emitter uses the emitter key `swirl`:
+`[radius, turnsPerSecond, tilt, radiusAtEnd]` (the radius in metres, the
+circle flattened to `tilt` of its height as seen from the camera, the radius
+grown or shrunk to `radiusAtEnd` times by the end of each particle's life).
+
+`summon_materialise` also carries `reveal` in its sidecar: how the summoned
+monster appears out of the smoke, for a game to dissolve the model in:
+
+    "reveal": {"start": 0.5, "seconds": 1.5, "from": "bottom",
+               "noise": 0.35, "edge": 0.14, "edgeColour": "#FFE6D4FF"}
+
+`start` is seconds after the effect starts, `from` is `bottom`, `top` or
+`centre`. Each triangle of the model gets a key from its middle:
+`key = base * (1 - noise) + random * noise`, where `base` is its height
+from 0 at the feet to 1 at the top (`top`: 1 - that; `centre`: its distance
+from the middle, 0 to 1) and `random` a 0-1 number per triangle. With
+`progress` = smoothstep of `(time - start) / seconds` and
+`front = progress * (1 + edge)`: a triangle with `key < front - edge` is
+shown, `key < front` is drawn in `edgeColour` (unlit, the glowing edge),
+anything else is hidden. engine3d's `Dissolve` does this
+(`Dissolve(node, key: reveal.key).apply(front: ..., band: ..., edge: ...)`).
+
+`from: "front"` (`summon_portal`) is a model walking out through a
+doorway: `base` is `1 - depth`, depth 0 at the back of the model's box to
+1 at its front (the way it faces, +Z), and `progress` is steady
+(`(time - start) / seconds`, no smoothstep). The model walks its own
+length (back to front) in `seconds`, its front at the ring when the
+reveal starts: pace = length / seconds m/s, and its walk clip plays at
+pace / the clip's `rootSpeed`. Such a reveal also has the ring's size:
+
+    "doorway": 1.9, "doorwayHeight": 0.5225
+
+the ring is `doorway` metres across, its middle `doorwayHeight` above the
+pivot (sunk partway into the ground: it rises out of it as an arch).
+What has walked past the ring is shown wherever it is, so the model must
+fit inside the ring seen from the front: for a model `w` x `h` metres,
+play the effect (its billboard) `s` times bigger, the smallest `s` >= 1
+with `(0.55 w)^2 + max(s doorwayHeight, 1.05 h - s doorwayHeight)^2 <=
+(s doorway / 2)^2` (vfx_kit's `Reveal.fitScale(w, h)`).
 
 **Spell and item effects** (vape magic: all magic is cast by blowing smoke,
 so each spell is smoke plus the element's own shapes; alpha-blended and
@@ -1512,6 +3319,32 @@ motion). New optional emitter key `flatten` (0..1): for `circle` and
 ring lies on the ground as a game camera sees it (0.32 here); absent = 0,
 round.
 
+**Field** (the Effects screen's Field group, `field.dart` in vfx_kit; all
+loop without a seam and have voxel versions; anchor `feet`, pivot on the
+ground). Weather tiles (`tile: true`, see the sidecar's `tile`): `rain`
+(alpha, 16 frames at 24 fps, drawn at full resolution so drops are 1 px)
+and `snow` (alpha, 48 frames at 12 fps, flakes drifting side to side) are
+each one 2 m tile from the ground up: frames laid side by side and stacked
+meet without seams, and every particle comes back where it started, so the
+loop has no seam either. Tilt rain for slanting rain. `rain_splashes`
+(`tile` and `strip: true`) is one 2 m strip of splash ticks along the
+ground line (the pivot): lay it once at ground level under the rain, side
+by side; same 16 frames at 24 fps as `rain`, so they stay in step.
+`save_point_glow` (redrawn: a bright ring on the ground, a disc that pulses
+over the 2 s loop, rising motes; additive). `treasure_sparkle` (additive
+gold glints winking over an item and a few rising motes; looping, unlike
+the one-shot `chest_open_sparkle`). Exit markers, additive, made white and
+carrying the tint `#FF30E0FF` (cyan) like the tintable magic (the Effects
+screen offers the magic tints, exported as `<name>_<tint>`): `exit_arrows`
+(three arrows gliding toward the exit, `aimDegrees` 0; in voxels they lie
+flat on the ground along +x), `exit_column` (a shaft of light about 1.5 m
+tall with motes rising inside), `exit_edge` (a low curtain of rising motes
+2 m wide in the picture's plane, for the edge of an area; set copies side
+by side). Optional effect keys (absent = false): `tile` (the frame is one
+tile: particles wrap round its edges; on a volume every particle lives
+exactly one loop and its travel over the loop is rounded to whole tiles,
+and `drag`/`gravity` are not used), `strip` (with `tile`: only x wraps).
+
 **Sheet:** one row of square frames, transparent, straight (not
 premultiplied) alpha, PS1-era look: drawn at half resolution with hard
 pixels, 15-bit colour; smoke has Bayer-dithered transparency. Sample with
@@ -1524,6 +3357,8 @@ nearest filtering.
 | `image` | the sheet's file name |
 | `frameWidth`, `frameHeight`, `frameCount`, `columns`, `rows` | layout (rows is 1) |
 | `fps`, `loop` | playback; one-shots start empty and should be removed after the last frame |
+| `seamless` | on loops: true when the last frame runs into the first like any other frame (play it round and round) |
+| `tile` | only on weather tiles: `metres` `[w, h]` of one tile and `wraps` (which ways frames meet without seams: `x and y` for rain and snow, `x` for the `rain_splashes` ground strip) |
 | `blend` | `additive` (glows: use additive blending; alpha holds brightness, so plain alpha over dark scenes also works) or `alpha` |
 | `premultipliedAlpha` | always false |
 | `billboardMetres` | suggested camera-facing quad size in metres (the frame covers this much world) |
@@ -1557,15 +3392,18 @@ metres, +y up, origin at the pivot.
 
 The Effects screen's **Voxel** view (Select) exports an effect's voxel
 version instead of its flipbook, for the effects that have one: every
-battle effect (102: not the field and world effects such as dust, save
-points and markers, nor the smoke family; `voxelEffects` in vfx_kit's
-`voxel.dart`, checked in batches on review sheets made by
-`tool/vfx_voxel_sheet_test.dart`). Made by
+battle effect (102) and the Field group (8: not the other field and world
+effects such as dust, teleports and markers, nor the smoke family;
+`voxelEffects` in vfx_kit's `voxel.dart`, checked in batches on review
+sheets made by `tool/vfx_voxel_sheet_test.dart`). Made by
 vfx_kit's `voxel.dart` from the same particles as the flipbook
 (`particlesAt`): each emitter is given depth (`revolve`: turned round the
 upright axis, so bursts become balls; `aim`: turned a little round the aim
 axis, so jets become cones; `planar`: paths stay in the picture's plane;
-`ground`: flattened rings lie on the ground), and each sprite is stamped as
+`ground`: flattened rings lie on the ground; `flat`: the whole picture
+laid on the ground, its up turned away from the camera, as the exit arrows;
+`scatter`: weather, each particle at its own depth through the tile's
+cube), and each sprite is stamped as
 cubes. One cube is one pixel of the flipbook (`billboardMetres` / 32), so
 about 4-9 cm. Colours are 15-bit; see-through is an ordered 3D dither, as
 the flipbook's. The .glb also goes to the Asset Locker as a model (tags
@@ -1577,10 +3415,12 @@ the flipbook's. The .glb also goes to the Asset Locker as a model (tags
   mesh). The animation `play` shows one frame at a time: each frame node's
   `scale` is keyed `STEP` to 1 during its 1/fps seconds and 0 otherwise
   (loop it if `loop`). One material, `voxel_glow`, `KHR_materials_unlit`:
-  colours are in `COLOR_0` with the side shading baked in (top brightest), so
+  colours are in `COLOR_0` (linear, 16 bits; alpha as it is) with the side
+  shading baked in (top brightest), so
   draw it unlit (self-lit). For glows use additive blending if the engine
   can; opaque also looks right. Metres, +y up, the pivot at the origin;
-  aimed effects point along +x. Root `extras`: `fps`, `loop`, `anchor`.
+  aimed effects point along +x. Root `extras`: `fps`, `loop`, `seamless`
+  (loops), `tile` (weather, as the sidecar's), `anchor`.
 - **`.vox`** (MagicaVoxel 150): one model per frame on a shared grid, placed
   side by side along x in the scene; up to 255 colours (the most used kept,
   the rest to the nearest). MagicaVoxel's z is up.
@@ -1588,6 +3428,12 @@ the flipbook's. The .glb also goes to the Asset Locker as a model (tags
   `frameCount`, `fps`, `loop`, `cellMetres` (cube size), `anchor` (as the
   flipbook's), `reachMetres` / `travelSeconds` / `aim: "+x"` on casts,
   `axes`, `material`, and `frames` (`voxels`, `triangles` per frame).
+  Loops add `seamless` (as the flipbook's). Weather adds `tile`: `cells`
+  (cubes a side: 64 for rain and its splashes, 32 for snow), `metres`
+  (2), `min` (the tile's lowest corner, x y z in metres) and `wraps`: rain
+  and snow wrap round all six sides of their cube (lay copies side by
+  side, stacked and one behind another); `rain_splashes` wraps in x and
+  z only (lay it once, on the ground).
 
 A frame is up to about 3,000 cubes and 7,500 triangles (the big vape spells);
 most are under 1,500 triangles.

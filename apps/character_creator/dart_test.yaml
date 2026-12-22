@@ -1,0 +1,3 @@
+# The exports bake every move and paint every face: on a busy machine
+# (several suites at once) a test takes a few times longer than alone.
+timeout: 4x

@@ -6,6 +6,7 @@ library;
 
 import 'dart:typed_data';
 
+import 'nature_photos.dart' show naturePhotoTextures;
 import 'pack_art.dart' show to15;
 import 'skater_art.dart' show RoomTexture;
 
@@ -139,4 +140,5 @@ final natureTextures = <String, RoomTexture>{
   'nt_bark': RoomTexture.made('nt_bark', 32, 32, _barkArt),
   'nt_rock': RoomTexture.made('nt_rock', 32, 32, _rockArt),
   'nt_frond': RoomTexture.made('nt_frond', 16, 32, _frondArt),
+  ...naturePhotoTextures,
 };

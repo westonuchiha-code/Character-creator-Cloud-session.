@@ -11,6 +11,7 @@ import 'dart:typed_data';
 
 import 'batch3.dart' show batch3Field;
 import 'effect.dart';
+import 'field.dart';
 import 'library.dart';
 import 'magic.dart';
 import 'render.dart';
@@ -25,6 +26,7 @@ final _notBattle = {
   'quest_marker_bounce',
   'interact_sparkle',
   'save_crystal_glow',
+  for (final fx in fieldEffects) fx.name,
 };
 
 /// The battle effects after the magic batch, in library order; they get
@@ -45,9 +47,11 @@ List<VfxEffect> voxelBatch(int n) => n == 0
 /// How many batches after magic have been checked.
 const voxelBatchesDone = 8;
 
-/// The effects that have voxel versions (checked on review sheets).
+/// The effects that have voxel versions (checked on review sheets): the
+/// battle effects and step 18's field effects.
 List<VfxEffect> get voxelEffects => [
   for (var n = 0; n <= voxelBatchesDone; n++) ...voxelBatch(n),
+  ...fieldVoxelEffects,
 ];
 
 /// How an emitter's flat particles get depth.
@@ -66,6 +70,14 @@ enum VoxelLift {
   /// A flattened ring or circle lies on the ground (its squashed height
   /// becomes depth); ring sprites lie flat.
   ground,
+
+  /// The whole picture laid flat on the ground: its up becomes away from
+  /// the camera (-z), so arrows drawn pointing right lie along +x.
+  flat,
+
+  /// Weather ([VfxEffect.tile]): each particle at its own depth through
+  /// the tile's cube, every cube wrapped round the cube's sides.
+  scatter,
 }
 
 /// A per-effect change to the automatic lifting.
@@ -109,10 +121,19 @@ const voxelHints = <String, VoxelHint>{
   // The jellyfish's bell is a body, not a glow.
   'vape_jellyfish_cast': VoxelHint(opaque: {0}),
   'magic_ring': VoxelHint(lifts: {0: VoxelLift.ground, 1: VoxelLift.ground}),
+  // Field: the save point's ring halo only helps the flipbook; the exit
+  // arrows lie flat; the exit edge is a curtain in its
+  // plane.
+  'save_point_glow': VoxelHint(skip: {0}),
+  'exit_arrows': VoxelHint(
+    lifts: {0: VoxelLift.flat, 1: VoxelLift.flat, 2: VoxelLift.flat},
+  ),
+  'exit_edge': VoxelHint(lifts: {0: VoxelLift.planar, 1: VoxelLift.planar}),
 };
 
 /// The lift used for emitter [i] of [fx].
 VoxelLift voxelLift(VfxEffect fx, int i) {
+  if (fx.tile) return VoxelLift.scatter;
   final h = voxelHints[fx.name]?.lifts[i];
   if (h != null) return h;
   final e = fx.emitters[i];
@@ -133,6 +154,21 @@ double voxelCell(VfxEffect fx) =>
     fx.billboardMetres /
     (64 / fx.pixelScale) *
     (voxelHints[fx.name]?.cellScale ?? 1);
+
+/// A tile effect's cube in cells: the lowest cell index on x, y and z,
+/// and how many cells it is a side (cells wrap round it).
+(List<int>, int) voxelTileCells(VfxEffect fx) {
+  final cell = voxelCell(fx), b = fx.billboardMetres;
+  final n = (b / cell).round();
+  return (
+    [
+      (-fx.pivotX * b / cell).round(),
+      (-(1 - fx.pivotY) * b / cell).round(),
+      -n ~/ 2,
+    ],
+    n,
+  );
+}
 
 /// One frame of cubes: cell (i, j, k) of [cell] metres has its centre at
 /// (i, j, k) * cell. Colours are 0xFFRRGGBB in 15-bit steps (as the PS1).
@@ -181,6 +217,14 @@ class _Grid {
   _Grid(this.cell, this.additive);
   final double cell;
   final bool additive;
+
+  /// A tile effect's cube: its lowest cell on each axis and its size in
+  /// cells; cells outside wrap round into it. Null: no wrapping.
+  List<int>? wrapLo;
+  int wrapN = 0;
+
+  /// Whether y wraps too (not on a ground strip).
+  bool wrapY = true;
   final r = <int, double>{}, g = <int, double>{}, b = <int, double>{};
   final a = <int, double>{};
 
@@ -212,6 +256,12 @@ class _Grid {
 
   /// Fills one cell once per particle.
   void put(int i, int j, int k) {
+    final w = wrapLo;
+    if (w != null) {
+      i = w[0] + (i - w[0]) % wrapN;
+      if (wrapY) j = w[1] + (j - w[1]) % wrapN;
+      k = w[2] + (k - w[2]) % wrapN;
+    }
     final kk = key(i, j, k);
     if (!_done.add(kk)) return;
     if (additive) {
@@ -351,6 +401,15 @@ void _stamp(_Grid grid, VfxEffect fx, FxParticle p, VoxelLift lift) {
       dir2 = (x, y) => _V(x, y * c, y * s);
     case VoxelLift.planar:
       pos = _V(p.x, p.y, 0);
+      vel = _V(p.vx, p.vy, 0);
+      dir2 = (x, y) => _V(x, y, 0);
+    case VoxelLift.flat:
+      pos = _V(p.x, 0, -p.y);
+      vel = _V(p.vx, 0, -p.vy);
+      dir2 = (x, y) => _V(x, 0, -y);
+    case VoxelLift.scatter:
+      final b = fx.billboardMetres;
+      pos = _V(p.x, p.y, (_hash(p.index * 2.399 + 0.7) - 0.5) * b);
       vel = _V(p.vx, p.vy, 0);
       dir2 = (x, y) => _V(x, y, 0);
     case VoxelLift.ground:
@@ -533,6 +592,13 @@ int _q5(double c) {
 VoxelFrame voxelFrame(VfxEffect fx, double t) {
   final cell = voxelCell(fx);
   final grid = _Grid(cell, fx.blend == BlendMode.additive);
+  if (fx.tile) {
+    final (lo, n) = voxelTileCells(fx);
+    grid
+      ..wrapLo = lo
+      ..wrapN = n
+      ..wrapY = !fx.strip;
+  }
   final lifts = [for (var i = 0; i < fx.emitters.length; i++) voxelLift(fx, i)];
   final skip = voxelHints[fx.name]?.skip ?? const <int>{};
   for (final p in particlesAt(fx, t)) {

@@ -230,6 +230,36 @@ String groundFinishAt(RoomDesign d, int x, int z) =>
 /// inside a cell) of [d]: on its terrain (terrain.dart), else its cell's
 /// patch's plane, or 0.
 double groundAtGrid(RoomDesign d, double gx, double gz) {
+  final land = landAtGrid(d, gx, gz);
+  if (d.streets.isEmpty && d.tracks.isEmpty) return land;
+  final x = gx * RoomDesign.cell - d.widthM / 2;
+  final z = gz * RoomDesign.cell - d.depthM / 2;
+  // (On a pavement: its kerb higher.)
+  final h = d.streets.isEmpty ? land : land + streetRaise(d, x, z);
+  // (On a race track: its surface, up its ramps and banks.)
+  return d.tracks.isEmpty ? h : h + trackRaise(d, x, z, h);
+}
+
+/// The land's height at grid point ([gx], [gz]) of [d] (as
+/// [groundAtGrid], streets' pavements left out: what they are laid on):
+/// the highest of the terrain and its levels and ramps (landforms.dart).
+double landAtGrid(RoomDesign d, double gx, double gz) {
+  final soil = walkSoilAtGrid(d, gx, gz);
+  if (d.landforms.isEmpty) return soil;
+  return math.max(
+    soil,
+    landformHeight(
+      d,
+      gx * RoomDesign.cell - d.widthM / 2,
+      gz * RoomDesign.cell - d.depthM / 2,
+    ),
+  );
+}
+
+/// The terrain's (or patches') own height at grid point ([gx], [gz]) of
+/// [d] as sculpted, levels and ramps left out, before streets and paved
+/// paths grade it ([soilAtGrid], grade.dart).
+double naturalSoilAtGrid(RoomDesign d, double gx, double gz) {
   final t = d.terrain;
   if (t != null) {
     return t.heightAtPoint(
@@ -295,7 +325,7 @@ double groundAtCell(RoomDesign d, int x, int z) =>
 /// the rise rather than standing off the fall.
 double groundUnder(RoomDesign d, Iterable<(int, int)> cells) {
   if (d.terrain != null) return groundSpan(d, cells).$1;
-  if (d.areas.isEmpty) return 0;
+  if (d.areas.isEmpty && d.streets.isEmpty) return 0;
   var sum = 0.0, n = 0;
   for (final (x, z) in cells) {
     sum += groundAtCell(d, x, z);
@@ -311,7 +341,11 @@ bool hasTerrain(RoomDesign d) =>
 
 /// Whether [d]'s ground has any height to it to stand things on: patches
 /// or a terrain.
-bool hasGround(RoomDesign d) => d.terrain != null || d.areas.isNotEmpty;
+bool hasGround(RoomDesign d) =>
+    d.terrain != null ||
+    d.landforms.isNotEmpty ||
+    d.areas.isNotEmpty ||
+    d.streets.any((s) => s.walk > 0 && s.kerb > 0);
 
 /// The finish of [d]'s ground at room-space ([x], [z]) the most of:
 /// the terrain's heaviest painted ground there, else the patch's.
@@ -343,7 +377,15 @@ String groundFinishHere(RoomDesign d, double x, double z) {
 /// rest).
 String groundBank(String id) => switch (id) {
   'grass' || 'phMeadow' || 'phDirt' || 'phGravel' => 'phDirt',
-  'phSand' => 'phSand',
+  'phGrass' || 'phEarth' || 'phLitter' || 'phStones' => 'phEarth',
+  'phSand' ||
+  'phSandWhite' ||
+  'phSandCoral' ||
+  'phSandWet' ||
+  'phSandRipple' => id,
+  // (Snow under snow; slush over dirt.)
+  'snowFresh' || 'snowPacked' => 'snowFresh',
+  'snowSlush' => 'phDirt',
   _ => 'concrete',
 };
 
@@ -354,8 +396,27 @@ const groundFirst = [
   'phMeadow',
   'phDirt',
   'phSand',
+  'phSandWhite',
+  'phSandCoral',
+  'phSandRipple',
+  'phSandWet',
   'phGravel',
+  'phGrass',
+  'phEarth',
+  'phLitter',
+  'phStones',
+  'phSlabs',
+  'phAsphalt',
+  'phAsphaltGrey',
+  'phPavement',
+  'phConcrete',
   'asphalt',
   'paving',
   'concrete',
+  'snowFresh',
+  'snowPacked',
+  'snowSlush',
+  'snowIce',
+  'snowIcyBrick',
+  'snowCobbles',
 ];

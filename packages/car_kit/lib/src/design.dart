@@ -16,13 +16,16 @@ enum Drive {
 /// (`CarKit`): [parts] by slot id (the body is the slot 'body', the drive
 /// side the slot 'drive'), [colors] (opaque ARGB) by channel id, [texts]
 /// (the words typed on it: its plate, its race number, its banner) by
-/// text id.
+/// text id, [damage] (a `DamageStage`'s name) by damage part id
+/// (damage.dart: 'bumper.front', 'door.right', 'windscreen'...; a part
+/// left out is in good condition).
 class CarDesign {
   const CarDesign({
     this.name = 'Car',
     this.parts = const {},
     this.colors = const {},
     this.texts = const {},
+    this.damage = const {},
   });
 
   static const kind = 'car';
@@ -32,6 +35,7 @@ class CarDesign {
   final Map<String, String> parts;
   final Map<String, int> colors;
   final Map<String, String> texts;
+  final Map<String, String> damage;
 
   /// The body's id ('' if none is chosen: `CarKit.repair` fills it in).
   String get body => parts['body'] ?? '';
@@ -44,11 +48,13 @@ class CarDesign {
     Map<String, String>? parts,
     Map<String, int>? colors,
     Map<String, String>? texts,
+    Map<String, String>? damage,
   }) => CarDesign(
     name: name ?? this.name,
     parts: parts ?? this.parts,
     colors: colors ?? this.colors,
     texts: texts ?? this.texts,
+    damage: damage ?? this.damage,
   );
 
   /// This design with [option] chosen in the slot [slot].
@@ -66,6 +72,7 @@ class CarDesign {
     'parts': parts,
     'colors': colors,
     if (texts.isNotEmpty) 'texts': texts,
+    if (damage.isNotEmpty) 'damage': damage,
   };
 
   factory CarDesign.fromJson(Object? j) {
@@ -76,26 +83,23 @@ class CarDesign {
     if (v is num && v > version) {
       throw FormatException('A newer car (version $v) than this kit knows');
     }
+    Map<String, String> words(Object? m) => {
+      if (m case final Map m)
+        for (final e in m.entries)
+          if (e.key is String && e.value is String)
+            e.key as String: e.value as String,
+    };
     return CarDesign(
       name: j['name'] as String? ?? 'Car',
-      parts: {
-        if (j['parts'] case final Map m)
-          for (final e in m.entries)
-            if (e.key is String && e.value is String)
-              e.key as String: e.value as String,
-      },
+      parts: words(j['parts']),
       colors: {
         if (j['colors'] case final Map m)
           for (final e in m.entries)
             if (e.key is String && e.value is num)
               e.key as String: (e.value as num).toInt(),
       },
-      texts: {
-        if (j['texts'] case final Map m)
-          for (final e in m.entries)
-            if (e.key is String && e.value is String)
-              e.key as String: e.value as String,
-      },
+      texts: words(j['texts']),
+      damage: words(j['damage']),
     );
   }
 
@@ -105,7 +109,8 @@ class CarDesign {
       other.name == name &&
       _same(other.parts, parts) &&
       _same(other.colors, colors) &&
-      _same(other.texts, texts);
+      _same(other.texts, texts) &&
+      _same(other.damage, damage);
 
   @override
   int get hashCode => Object.hash(
@@ -113,6 +118,7 @@ class CarDesign {
     Object.hashAllUnordered(parts.entries.map((e) => '${e.key}=${e.value}')),
     Object.hashAllUnordered(colors.entries.map((e) => '${e.key}=${e.value}')),
     Object.hashAllUnordered(texts.entries.map((e) => '${e.key}=${e.value}')),
+    Object.hashAllUnordered(damage.entries.map((e) => '${e.key}=${e.value}')),
   );
 }
 

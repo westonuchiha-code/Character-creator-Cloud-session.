@@ -71,7 +71,9 @@ List<Pt> _grow(List<Pt> poly, double d) {
 /// A screen ([w]×[h], texture [tex]) in frame [f] (local z out of the
 /// face) 3 mm proud, its middle at local y [y], inside a black bezel
 /// [depth] deep whose outside runs [x0] to its left and right and from
-/// [y0] to [y1].
+/// [y0] to [y1]. Over it, 2 mm off, the cracked dead glass shown while
+/// the cabinet is `broken` (its slot: [tex] with `_screen_` read
+/// `_broken_`).
 void _screen(
   ShapeKit k,
   Matrix4 f,
@@ -98,6 +100,7 @@ void _screen(
     tex: tex,
     map: TexMap(w, h, u0: -w / 2, v0: h / 2),
   );
+  _brokenGlass(k, f, tex.replaceFirst('_screen_', '_broken_'), w, h, y: y);
   // The opening 5 mm round the screen.
   final ox = w / 2 + 0.005, oy0 = y - h / 2 - 0.005, oy1 = y + h / 2 + 0.005;
   final z = 0.002 + depth / 2;
@@ -117,6 +120,32 @@ void _screen(
     );
   }
 }
+
+/// The cracked dead glass ([w]×[h], slot [tex]) over a screen in frame
+/// [f], 2 mm off its face, shown only while the cabinet is `broken`.
+void _brokenGlass(
+  ShapeKit k,
+  Matrix4 f,
+  String tex,
+  double w,
+  double h, {
+  double y = 0,
+  String group = 'body',
+}) => paBox(
+  k,
+  f,
+  w,
+  h,
+  0.002,
+  _white,
+  0,
+  y,
+  0.011,
+  group: group,
+  tex: tex,
+  map: TexMap(w, h, u0: -w / 2, v0: h / 2),
+  inStates: const {'broken'},
+);
 
 /// A cut-out decal (slot [tex], [w]×[h] m, its bottom at [y], middle at
 /// [z]) 8 mm off both sides at ±[x], seen unmirrored from outside; none
@@ -1401,6 +1430,7 @@ void _sim(ShapeKit k, String s) {
     tex: 'ac_sim_screen_$s',
     map: const TexMap(0.44, 0.33, u0: -0.22, v0: 0.165),
   );
+  _brokenGlass(k, sf, 'ac_sim_broken_$s', 0.44, 0.33, group: g);
   const ox = 0.225, oy = 0.17, bx = 0.30, depth = 0.03;
   paBox(
     k,
@@ -1572,6 +1602,20 @@ final arcadeTextures = <String, RoomTexture>{
       () => blankScreenArt(36, 27),
     ),
     'ac_sim_side_$s': RoomTexture.drawn('ac_sim_side_$s', 80, 45, _simSideArt),
+    // (A broken cabinet's cracked dead screens.)
+    for (final (c, w, h) in [
+      ('up', 32, 24),
+      ('drv', 32, 24),
+      ('pod', 32, 24),
+      ('bike', 32, 24),
+      ('sim', 36, 27),
+    ])
+      'ac_${c}_broken_$s': RoomTexture.drawn(
+        'ac_${c}_broken_$s',
+        w,
+        h,
+        () => brokenScreenArt(w, h),
+      ),
   },
   for (final (c, _, shell, stripe) in driverColourways)
     'ac_drv_shell_$c': RoomTexture.drawn(

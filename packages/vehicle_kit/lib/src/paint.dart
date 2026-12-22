@@ -8,6 +8,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
+import 'package:skid_kit/skid_kit.dart'
+    show TreadCell, TreadPattern, treadOfVehicleTread;
 
 import 'design.dart';
 import 'geometry.dart';
@@ -56,11 +58,16 @@ class PaintFrame {
   double _v(double y) => 1 - (y - y0) / (y1 - y0);
   double _z(double z) => (z + w) / (2 * w);
 
-  UvMap get top => (p) => Atlas.top.at(_u(p.x), _z(p.z));
-  UvMap get sideR => (p) => Atlas.sideR.at(_u(p.x), _v(p.y));
-  UvMap get sideL => (p) => Atlas.sideL.at(1 - _u(p.x), _v(p.y));
-  UvMap get front => (p) => Atlas.front.at(1 - _z(p.z), _v(p.y));
-  UvMap get back => (p) => Atlas.back.at(_z(p.z), _v(p.y));
+  UvMap get top =>
+      (p) => Atlas.top.at(_u(p.x), _z(p.z));
+  UvMap get sideR =>
+      (p) => Atlas.sideR.at(_u(p.x), _v(p.y));
+  UvMap get sideL =>
+      (p) => Atlas.sideL.at(1 - _u(p.x), _v(p.y));
+  UvMap get front =>
+      (p) => Atlas.front.at(1 - _z(p.z), _v(p.y));
+  UvMap get back =>
+      (p) => Atlas.back.at(_z(p.z), _v(p.y));
 
   /// The body's paint for a face facing [n].
   UvMap byNormal(Vector3 n) {
@@ -153,21 +160,24 @@ Uint32List paintVehicle(PaintPlan plan, int scale) {
 
   // Tyres: the tread round the band (u round, v across).
   final tyre = _col(d, 'tyre'), rimC = _col(d, 'rim');
-  final tread = d.part('tread', 'street');
+  // Every tread from its map (skid_kit; the older choices' maps are the
+  // patterns they were first painted with: a line each texel round, a
+  // step each texel across). Grooves cut deep and the blocks' leading
+  // edges caught by the light, as on the Car Creator's tyres, so the
+  // tread reads on the tyre (2026-12-21: at the old 0.62 groove shade
+  // and plain blocks it could not be seen on the wheel).
+  final map = treadOfVehicleTread(d.part('tread', 'street'));
   fill(Atlas.tread, (x, y, u, v) {
-    final k = (u * 24) % 1, across = (v - 0.5).abs();
-    final groove = switch (tread) {
-      'slick' => false,
-      'block' => (k < 0.35) || (across < 0.06),
-      'paddle' => k < 0.5 && across < 0.42,
-      _ => across > 0.1 && across < 0.17 || (k < 0.15 && across > 0.25),
+    final across = (v - 0.5).abs();
+    final line = (u * 64).floor(), step = (v * TreadPattern.across).floor();
+    final c = switch (map.at(line, step)) {
+      TreadCell.groove => _shade(tyre, 0.4),
+      TreadCell.sipe => _shade(tyre, 0.62),
+      TreadCell.rubber =>
+        map.at(line - 1, step) == TreadCell.rubber
+            ? _mix(tyre, 0xFF6A6A70, 0.16)
+            : _mix(tyre, 0xFF8A8A90, 0.3),
     };
-    final ridge = tread == 'paddle' && !groove;
-    final c = groove
-        ? _shade(tyre, 0.62)
-        : ridge
-        ? _shade(tyre, 1.0)
-        : tyre;
     return across > 0.44 ? _shade(c, 0.85) : c;
   });
 
@@ -188,8 +198,7 @@ Uint32List paintVehicle(PaintPlan plan, int scale) {
       'dish' => r < 0.5 || (r < 0.56 && (a * 8 / math.pi).round().isEven),
       'spoke5' => _spoke(a, 5, 0.32),
       'wire' => _spoke(a, 16, 0.25) || r > 0.52,
-      'steelie' =>
-        !(r > 0.3 && r < 0.42 && _spoke(a + 0.3, 6, 0.45)),
+      'steelie' => !(r > 0.3 && r < 0.42 && _spoke(a + 0.3, 6, 0.45)),
       'turbine' => _spoke(a + r * 2.2, 10, 0.5),
       _ => _spoke(a, 5, 0.6) && r < 0.58 || r > 0.52,
     };
@@ -202,7 +211,9 @@ Uint32List paintVehicle(PaintPlan plan, int scale) {
   // The hull: its side above the waterline, a boot stripe, and the
   // antifouling below (v down the hull from deck to keel).
   fill(Atlas.hull, (x, y, u, v) {
-    if (v < 0.42) return _dither(x, y, v * 0.6) ? _shade(accent2, 0.9) : accent2;
+    if (v < 0.42) {
+      return _dither(x, y, v * 0.6) ? _shade(accent2, 0.9) : accent2;
+    }
     if (v < 0.5) return paperWhite;
     return _shade(0xFFB8532A, 0.9);
   });
@@ -290,10 +301,7 @@ class _BodyPainter {
         if (az > 0.07 && az < 0.1) c = accent2;
         if (az > 0.12 && az < 0.15) c = trim;
     }
-    final dc = _decal(
-      (z) / 0.13,
-      -(x - p.hoodX) / 0.13,
-    );
+    final dc = _decal((z) / 0.13, -(x - p.hoodX) / 0.13);
     if (dc != null) c = dc;
     // A worn sheen: a light dither down the middle.
     if (az < 0.04 && _dither(tx, ty, 0.12)) c = _shade(c, 1.06);
@@ -309,8 +317,8 @@ class _BodyPainter {
         if (h > 0.07 && h < 0.11) c = accent;
         if (h > 0.12 && h < 0.135) c = accent2;
       case 'flames':
-        final tongue = 0.16 * (1 - f * 1.7) +
-            0.03 * math.sin(h * 70 + x * 9) * (1 - f);
+        final tongue =
+            0.16 * (1 - f * 1.7) + 0.03 * math.sin(h * 70 + x * 9) * (1 - f);
         if (f < 0.6 && h > 0.02 && h < 0.02 + tongue * 1.4) {
           c = h < 0.02 + tongue * 0.7 ? accent2 : accent;
         }
@@ -333,15 +341,13 @@ class _BodyPainter {
         if (h > 0.04 && y < p.beltY - 0.03) {
           final grain = math.sin(h * 140 + math.sin(x * 7) * 3) * 0.5 + 0.5;
           c = _mix(accent, _shade(accent, 0.75), grain > 0.7 ? 1 : 0);
-          if ((h - 0.04).abs() < 0.012 || (y - (p.beltY - 0.03)).abs() < 0.012) {
+          if ((h - 0.04).abs() < 0.012 ||
+              (y - (p.beltY - 0.03)).abs() < 0.012) {
             c = paperWhite;
           }
         }
     }
-    final dc = _decal(
-      s * (x - p.doorX) / 0.11,
-      -(y - p.doorY) / 0.11,
-    );
+    final dc = _decal(s * (x - p.doorX) / 0.11, -(y - p.doorY) / 0.11);
     if (dc != null) c = dc;
     // Grime low down, dithered.
     if (h < 0.04 && _dither(tx, ty, (0.04 - h) / 0.04 * 0.6)) {

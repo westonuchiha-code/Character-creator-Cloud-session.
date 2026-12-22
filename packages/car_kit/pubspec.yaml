@@ -19,6 +19,9 @@ dependencies:
   # Our own pixel fonts: the words on plates, banners and stickers.
   font_kit:
     path: ../font_kit
+  # The tread maps the tyres are painted from (and their skid marks).
+  skid_kit:
+    path: ../skid_kit
 
 dev_dependencies:
   flutter_test:

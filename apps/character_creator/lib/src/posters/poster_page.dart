@@ -3,6 +3,8 @@
 // colour theme, a film or signal look and the words; the poster is
 // previewed as it changes and saved to the Asset Locker's Pictures.
 import 'dart:async';
+import 'dart:math' as math;
+import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -12,6 +14,7 @@ import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart' show releaseImage;
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart' show PadKind;
+import 'package:room_kit/room_kit.dart' show foodLookNames, foodObjects;
 
 import '../backdrops/backdrop.dart';
 import '../moves_picker.dart' show portraitPoses;
@@ -20,8 +23,10 @@ import '../text_entry.dart';
 import '../theme.dart';
 import 'poster_design.dart';
 import 'poster_layouts.dart';
+import 'poster_presets.dart';
 import 'poster_render.dart';
 import 'poster_shoot.dart';
+import 'poster_spell.dart';
 
 /// A character a poster can show: its ref, its name, its design.
 typedef PosterWho = (String ref, String label, CharacterDesign design);
@@ -36,6 +41,28 @@ List<PosterWho> posterCharacters(
   for (final (i, d) in saved.indexed) ('saved:$i', d.name, d),
 ];
 
+/// The products an ad can show: every built-in vape wand in each of its
+/// colourways, then the saved vape wands.
+List<(String, WeaponDesign)> posterProductChoices(List<WeaponDesign> saved) => [
+  for (final t in weaponTypes)
+    if (t.kind == WeaponKind.vape)
+      for (final c in t.colourways)
+        (WeaponDesign(t.id, c.id).label, WeaponDesign(t.id, c.id)),
+  for (final d in saved)
+    if (d.weaponTypeOf?.kind == WeaponKind.vape) (d.label, d),
+];
+
+/// The dishes a food ad can show: every Room Creator food model in each
+/// of its looks (its name, the dish).
+List<(String, PosterDish)> posterDishChoices() => [
+  for (final t in foodObjects)
+    if (foodLookNames[t.id]!.isEmpty)
+      (t.label, PosterDish(t.id))
+    else
+      for (final (i, look) in foodLookNames[t.id]!.indexed)
+        ('${t.label}: $look', PosterDish(t.id, look: i)),
+];
+
 /// The cars on offer: one per body, then the saved ones.
 List<(String, String, CarDesign)> posterCarChoices(List<CarDesign> saved) => [
   for (final d in CarKit.presets) (d.body, d.name, d),
@@ -45,15 +72,22 @@ List<(String, String, CarDesign)> posterCarChoices(List<CarDesign> saved) => [
 /// The poses a layout starts its cast in.
 PosterDesign withLayout(PosterDesign d, PosterLayout l) {
   final plan = painterFor(l).plan;
-  final shots = [...plan.cast, ?plan.rider];
+  // (Shots past the layout's own cast repeat its first: not slots.)
+  final shots = [...plan.cast.take(l.cast), ?plan.rider];
   final refs = [for (final c in d.cast) c.ref];
-  const fill = ['Juno', 'Kei', 'Bo'];
+  // (A layout whose cast may be nobody starts with nobody.)
+  final fill = l.optionalCast
+      ? const [PosterCast.nobody]
+      : const ['Juno', 'Kei', 'Bo'];
   final n = shots.length;
   return d.copyWith(
     layout: l,
     cast: [
       for (var i = 0; i < n; i++)
-        PosterCast(i < refs.length ? refs[i] : fill[i % 3], shots[i].pose),
+        PosterCast(
+          i < refs.length ? refs[i] : fill[i % fill.length],
+          shots[i].pose,
+        ),
     ],
   );
 }
@@ -81,6 +115,7 @@ Future<void> openPosters(
   required CharacterDesign current,
   List<CharacterDesign> savedCharacters = const [],
   List<CarDesign> savedCars = const [],
+  List<WeaponDesign> savedWeapons = const [],
   FacetLook look = FacetLook.ps1,
   PadKind? pad,
 }) => Navigator.of(context).push(
@@ -91,6 +126,7 @@ Future<void> openPosters(
         current: current,
         savedCharacters: savedCharacters,
         savedCars: savedCars,
+        savedWeapons: savedWeapons,
         look: look,
         pad: pad,
       ),
@@ -104,6 +140,7 @@ class PosterPage extends StatefulWidget {
     required this.current,
     this.savedCharacters = const [],
     this.savedCars = const [],
+    this.savedWeapons = const [],
     this.look = FacetLook.ps1,
     this.pad,
     this.preview = true,
@@ -112,6 +149,7 @@ class PosterPage extends StatefulWidget {
   final CharacterDesign current;
   final List<CharacterDesign> savedCharacters;
   final List<CarDesign> savedCars;
+  final List<WeaponDesign> savedWeapons;
   final FacetLook look;
   final PadKind? pad;
 
@@ -133,6 +171,9 @@ class PosterPageState extends State<PosterPage> {
   ui.Image? _shown;
   ui.Image? _picture;
   bool _busy = false, _dirty = false, _saving = false;
+
+  /// The ready-made ad last picked (-1: none).
+  int _preset = -1;
   final _models = PosterModels();
 
   late final List<PosterWho> _who = posterCharacters(
@@ -140,6 +181,82 @@ class PosterPageState extends State<PosterPage> {
     widget.savedCharacters,
   );
   late final _cars = posterCarChoices(widget.savedCars);
+  late final _products = posterProductChoices(widget.savedWeapons);
+  final _dishes = posterDishChoices();
+
+  /// [d]'s menu name ('None': no dish).
+  String _dishLabel(PosterDish? d) {
+    if (d == null) return 'None';
+    for (final p in _dishes) {
+      if (p.$2.object == d.object && p.$2.look == d.look) return p.$1;
+    }
+    return d.object;
+  }
+
+  /// Dish [i] stepped by [step] through the choices (the second may be
+  /// 'None': no drink or side).
+  void _stepDish(int i, int step) {
+    final d = design;
+    final list = [...d.shownDishes];
+    final now = i < list.length ? list[i] : null;
+    final options = <PosterDish?>[
+      if (i > 0) null,
+      for (final p in _dishes) p.$2,
+    ];
+    var at = now == null
+        ? 0
+        : options.indexWhere(
+            (o) => o != null && o.object == now.object && o.look == now.look,
+          );
+    if (at < 0) at = i > 0 ? 1 : 0;
+    final next = options[(at + step + options.length) % options.length];
+    if (next == null) {
+      set(d.copyWith(dishes: list.take(i).toList()));
+    } else if (i < list.length) {
+      list[i] = next;
+      set(d.copyWith(dishes: list));
+    } else {
+      set(d.copyWith(dishes: [...list, next]));
+    }
+  }
+
+  /// [d]'s menu name ('None': no product).
+  String _productLabel(WeaponDesign? d) {
+    if (d == null) return 'None';
+    final key = jsonEncode(d.toJson());
+    for (final p in _products) {
+      if (jsonEncode(p.$2.toJson()) == key) return p.$1;
+    }
+    return d.label;
+  }
+
+  /// Product [i] stepped by [step] through the choices (from the second
+  /// on, 'None' too: it and those after it are left off).
+  void _stepProduct(int i, int step) {
+    final d = design;
+    final list = [...d.shownProducts];
+    final now = i < list.length ? list[i] : null;
+    final options = <WeaponDesign?>[
+      if (i > 0) null,
+      for (final p in _products) p.$2,
+    ];
+    var at = now == null
+        ? 0
+        : options.indexWhere(
+            (o) =>
+                o != null && jsonEncode(o.toJson()) == jsonEncode(now.toJson()),
+          );
+    if (at < 0) at = i > 0 ? 1 : 0;
+    final next = options[(at + step + options.length) % options.length];
+    if (next == null) {
+      set(d.copyWith(products: list.take(i).toList()));
+    } else if (i < list.length) {
+      list[i] = next;
+      set(d.copyWith(products: list));
+    } else {
+      set(d.copyWith(products: [...list, next]));
+    }
+  }
 
   PosterSources get _sources => PosterSources(
     character: (ref) =>
@@ -324,14 +441,28 @@ class PosterPageState extends State<PosterPage> {
     return list[((i < 0 ? 0 : i) + step + n) % n];
   }
 
+  /// The poses a layout's cast can take: with a wand in hand (an ad),
+  /// the vape poses first.
+  List<(String, String)> _poses(PosterLayout l) => [
+    if (l.products > 0) ...posterVapePoses,
+    for (final p in portraitPoses) (p.id, p.label),
+  ];
+
   List<Widget> _controls() {
     final d = design;
     final l = d.layout;
     final plan = painterFor(l).plan;
-    final slots = plan.cast.length + (plan.rider == null ? 0 : 1);
+    final slots =
+        math.min(plan.cast.length, l.cast) + (plan.rider == null ? 0 : 1);
     final looks = ['', for (final e in posterLooks()) e.id];
     final backdrops = ['', for (final b in Backdrop.values) b.name];
+    final presets = posterPresets;
     return [
+      _step('Ready-made', _preset < 0 ? 'Pick one' : presets[_preset].$1, (s) {
+        _preset = (_preset + s + presets.length) % presets.length;
+        if (_preset < 0) _preset = 0;
+        set(presets[_preset].$2);
+      }),
       _step('Layout', l.label, (s) {
         set(withLayout(d, _cycle(PosterLayout.values, l, s)));
       }),
@@ -386,37 +517,93 @@ class PosterPageState extends State<PosterPage> {
               set(d.copyWith(lines: lines));
             }),
           ),
+      if (l.products > 0 || l.dishes > 0)
+        _step(
+          'Lettering',
+          posterLetterings
+              .firstWhere(
+                (f) => f.$1 == d.lettering,
+                orElse: () => posterLetterings.first,
+              )
+              .$2,
+          (s) => set(
+            d.copyWith(
+              lettering: _cycle(
+                [for (final f in posterLetterings) f.$1],
+                d.lettering,
+                s,
+              ),
+            ),
+          ),
+        ),
+      for (var i = 0; i < l.dishes; i++)
+        if (i <= d.shownDishes.length)
+          _step(
+            i == 0 ? 'Dish' : 'Drink or side',
+            _dishLabel(i < d.shownDishes.length ? d.shownDishes[i] : null),
+            (s) => _stepDish(i, s),
+          ),
+      if (l.products > 0) ...[
+        _step(
+          'Spell',
+          posterSpell(d.spell)?.label ?? 'None',
+          (s) => set(
+            d.copyWith(
+              spell: _cycle(
+                ['', for (final p in posterSpells) p.id],
+                d.spell,
+                s,
+              ),
+            ),
+          ),
+        ),
+        for (var i = 0; i < l.products; i++)
+          if (i <= d.shownProducts.length)
+            _step(
+              l.products == 1 ? 'Product' : 'Product ${i + 1}',
+              _productLabel(
+                i < d.shownProducts.length ? d.shownProducts[i] : null,
+              ),
+              (s) => _stepProduct(i, s),
+            ),
+      ],
       for (var i = 0; i < slots && i < d.cast.length; i++) ...[
         _step(
           slots == 1 ? 'Who' : 'Who ${i + 1}',
-          _who
-              .firstWhere(
-                (w) => w.$1 == d.cast[i].ref,
-                orElse: () => _who.first,
-              )
-              .$2,
+          d.cast[i].isNobody
+              ? 'Nobody'
+              : _who
+                    .firstWhere(
+                      (w) => w.$1 == d.cast[i].ref,
+                      orElse: () => _who.first,
+                    )
+                    .$2,
           (s) {
-            final refs = [for (final w in _who) w.$1];
+            final refs = [
+              if (l.optionalCast) PosterCast.nobody,
+              for (final w in _who) w.$1,
+            ];
             final cast = [...d.cast];
             cast[i] = PosterCast(_cycle(refs, cast[i].ref, s), cast[i].pose);
             set(d.copyWith(cast: cast));
           },
         ),
-        _step(
-          'Pose',
-          portraitPoses
-              .firstWhere(
-                (p) => p.id == d.cast[i].pose,
-                orElse: () => portraitPoses.first,
-              )
-              .label,
-          (s) {
-            final ids = [for (final p in portraitPoses) p.id];
-            final cast = [...d.cast];
-            cast[i] = PosterCast(cast[i].ref, _cycle(ids, cast[i].pose, s));
-            set(d.copyWith(cast: cast));
-          },
-        ),
+        if (!d.cast[i].isNobody)
+          _step(
+            'Pose',
+            _poses(l)
+                .firstWhere(
+                  (p) => p.$1 == d.cast[i].pose,
+                  orElse: () => _poses(l).first,
+                )
+                .$2,
+            (s) {
+              final ids = [for (final p in _poses(l)) p.$1];
+              final cast = [...d.cast];
+              cast[i] = PosterCast(cast[i].ref, _cycle(ids, cast[i].pose, s));
+              set(d.copyWith(cast: cast));
+            },
+          ),
       ],
       if (l.car) ...[
         _step(

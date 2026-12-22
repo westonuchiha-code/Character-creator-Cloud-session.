@@ -40,6 +40,7 @@ says what each file is for.
 15. [Game pack](#15-game-pack)
 16. [Saving, loading and the Asset Locker](#16-saving-loading-and-the-asset-locker)
 17. [Exports: what files you get](#17-exports-what-files-you-get)
+   - [Using exports in Clip Studio](#using-exports-in-clip-studio)
 18. [Settings and looks](#18-settings-and-looks)
 19. [Triangle budgets](#19-triangle-budgets)
 20. [If something goes wrong](#20-if-something-goes-wrong)
@@ -59,7 +60,7 @@ All creators are inside the one app. Open them from the Start menu.
 | Ride Creator | Skateboards | `ride` | `.glb` |
 | Vehicle Creator | Karts, cars, monster trucks and boats (toy-like, mix and match) | `vehicle` | `.glb` + `.vehicle.json` |
 | Car Creator | Detailed road cars (nine bodies) with tuning parts | `car` | `.glb` |
-| Item Creator | Potions and drinks, keys, coins, gems, books, boxes, spiky balls, orbs, mushrooms | `item` | `.glb` + `.item.json`, inventory icon |
+| Item Creator | Potions and drinks, keys, coins, gems, books, boxes, spiky balls, orbs, mushrooms, desk toys, chests | `item` | `.glb` + `.item.json`, inventory icon |
 | Room Creator | Rooms, yards, big spaces and sculpted outdoor land, with furniture, logic and battle settings | `room` | `.glb` (+ the room design) |
 | Monster Creator | Monsters on their own skeleton (spider, bat, rat) | `monster` | `.glb` with moves |
 | Effects | Battle and magic effects, smoke, status loops, emote bubbles | (pictures; voxels: models) | `.png` sheet + `.vfx.json`; voxels `.voxel.glb` + `.vox` |
@@ -225,6 +226,13 @@ right change a setting on the spot; B or Start closes.
 - **Export** rows (which ones depends on the creator; see section 17).
 - **Make portraits (every emotion)** (characters).
 - **Make inventory icon** (weapons and items).
+- **Make inventory icons (worn things)** (characters): an icon of each
+  thing the character wears (hats, clothes, shoes, jewellery, bags,
+  belts), to the Locker's Pictures. Each is seen from the angle that
+  shows it best: clothes from the front, shoes from the side, and a few
+  things from their own angle (a claw clip from behind, plain plastic
+  rings turned to show their bands, the printed headband from above with
+  its whole loop drawn).
 
 **Page 3: View**
 
@@ -259,13 +267,14 @@ The **Origins** page is where you begin.
   nine random "Rookies". Then change anything.
 - **Cast**: ready-made characters, each styled after a soda, a sweet or a
   big supermarket chain (Cola, Lima, Root, Ginger, Grape and many more; 74
-  at the time of writing). Most are grown-ups; Comet and Nova are kids.
+  at the time of writing). Comet and Nova are on the Mini frame.
   Pick one, then change anything.
 - **Randomise everything**.
 
 ### Body
 
-- **Type**: the body type (adult and child bodies), plus the skin rows.
+- **Type**: the body type: **Small frame**, **Large frame** or **Mini
+  frame** (a short body type), plus the skin rows.
 - **Shape**: five proportions in percent: **Height, Head, Legs,
   Shoulders, Build**. Under "Part by part" are ten finer sliders, neck down
   to feet (-10 to +10; 0 is the body type's own). "Parts as measured" resets
@@ -302,7 +311,12 @@ Pages: **Faces, Eyes, Brows, Nose, Mouth, Beard, Marks, Shape, Mood.**
   surprise, smug, wink, pout, sleepy and many more), with a **Strength**
   slider, **Talk (lip sync)**, **Blink**, and the lip-sync **mouth shapes**
   held still. *Moods only show in the preview; they are not saved with the
-  character.*
+  character.* Every mood (in full and at 50%), each mood blinking and
+  talking as the preview shows it, the blink and the lip-sync mouths
+  still go into the exported `.glb`, with their timings, for a game to
+  swap (section 17; **Faces in .glb** on the Save menu chooses how many). **Body pose** plays the mood's own body pose on the
+  stage with the face (the same poses as the Moves page's Emotions
+  groups); the cursor on a mood in the grid tries its pose too.
 
 Many face rows explain themselves when a part is off ("No mouth: nothing to
 place").
@@ -324,12 +338,19 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
 - Colours set here change only that piece: the shorts' colour no longer
   changes the shoes.
 - **Finish**: how the cloth is drawn: Painted (flat), Photo (a photo
-  texture), or Redraw.
+  texture), or Redraw. A jacket has its own Finish row on the Jacket
+  page (the top's stays on the Top page); worn as the top itself, it
+  takes the Top page's. The finish is in the exported files, the equip
+  set's zipped jacket included.
 - **Reset colours** and **Use these on the whole outfit** copy or clear
   colours.
 - **Jacket**: a jacket goes over the top, which stays on underneath.
   - **Worn open** shows the top in the gap; zipped up hides it.
   - Some tops are too bulky to show under an open jacket; a note says so.
+  - A top with a hood (the hoodies, the cropped hoodie, the windbreaker)
+    under a jacket, open or zipped, wears its hood over the jacket's
+    collar, in the top's own colours. (A jacket's own hood is left off
+    then; the clear plastic jacket keeps the hood under its plastic.)
   - The **clear plastic jacket** has its own **Plastic** tint and a
     **Ready-made** pairing of tint and trims. The top shows through it.
 - Some pieces to know about (each fits every body, adults and children):
@@ -351,6 +372,87 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
     trousers.
   - Jerseys and other print tops: a print of only 1 to 3 digits (for
     example "00") is drawn as a big jersey number.
+- **Underclothes** (normal options on the Top, Bottoms and Shoes pages,
+  for a beach, a bath or a character just out of bed):
+  - Top: **Underclothes: bra**, **Underclothes: vest** (a plain
+    sleeveless undershirt) or **Underclothes: bare chest** (braless).
+  - Bottoms: **Underclothes: underwear** (briefs) or **Underclothes:
+    boxer shorts**.
+  - Shoes: **Barefoot**.
+  - Every one of them is offered on every body and size, in any mix. The
+    bare skin is painted exactly like a crop top's bare midriff, so it
+    all matches.
+    Each has a few colourways; they have no Finish row (the finish would
+    not show).
+- **Armour** is ordinary clothing in the pages above (no armour page of
+  its own). Every piece fits every body and size, in steel, dark worn
+  steel, gold, bronze, blued steel, red enamel or verdigris (the leather
+  ones in leathers), and can be recoloured like any other piece.
+  - **Jacket** page: **Breastplate**, **Breastplate with pauldrons** and
+    **Leather cuirass** (with pauldrons) go over the top like a jacket.
+    The top's sleeves are the arms and it shows wherever the armour
+    leaves it open (at the neck). Armour is always closed: there is no
+    Worn open switch for it. A hood stays over it.
+  - **Top** page: the same three can be worn as the top itself, over bare
+    skin. **Half plate** (one shoulder, a pauldron on the right, cut
+    diagonally under the left arm) is a top only.
+  - **Bottoms** page: **Tassets** (big curved plates over each hip,
+    three deep, and a pointed plate in front), **Tassets with mail**
+    (a heart of mail between the hip plates) and **Leather tassets with
+    mail**, on a quilted skirt over arming hose. The hose colour is the
+    trim colour.
+  - **Socks** page: **Greaves**: plate from the knee to the ankle with a
+    domed knee cop, strapped at the calf. They go over bare legs, hose
+    and snug trousers; under wide trousers there is no room, so they are
+    left off (as socks are). In an equip set the trouser or hose shin
+    under them is tucked in.
+  - **Wrists** (Jewels): **Vambraces** (wrist to near the elbow) and
+    **Short vambraces** (a wrist cuff), on both arms, over sleeves or
+    skin. Like all wrist pieces they can be made clear.
+  - **Hats**: the **Sallet**: a round steel helmet with a ridge, its
+    tail sweeping down over the nape; open in front so the face shows.
+    Hair is tucked in under it.
+  - **Glass**: the breastplate, the breastplate with pauldrons, the half
+    plate, the plates of both steel tassets and the sallet can be made of
+    glass, in any glass tint (clear, smoke, cobalt, emerald, ruby,
+    amber), with a **Made of** row: Jacket page (the breastplates over
+    a top), Top page (the breastplates and the half plate worn as the
+    top itself), Bottoms page (the tassets) and Hats (the sallet). What
+    is under the glass stays whole and shows through in the glass's
+    tint: the top and arms under a glass breastplate (or the bare chest
+    under a glass top), the skirt and hose behind glass tassets, the
+    hair under a glass sallet. A glass breastplate or half plate has its
+    own rims and belt (colourways: steel, gold, bronze or silver rims,
+    with a belt), and is never worn open. The **Glass half plate** is
+    also on the Jacket page's list: in glass it goes over any top. Worn
+    as the top, glass shows
+    only with no jacket over it. Leather pieces and the tassets' mail
+    and cloth stay as they are. "Its own" under Made of turns the piece
+    back into metal.
+- **Long clothes** (a long coat, buttoned or open, a long skirt, tassets,
+  a long tee's tail) hang like cloth in every move, on every body and
+  size: they fall from the hips, lie over a raised knee and hang from it,
+  drape over both knees in a wide squat, slip back down a leg kicked
+  straight out (the inside of a lifted skirt shows as its own colour,
+  darker, never a black hole), part at a coat's front split round the
+  knees, slide off the thighs
+  instead of standing out, are sat on when sitting, and spread on the
+  floor (or a car's cabin floor) when kneeling, bowing or lying (kneeling,
+  a skirt's sides come down onto the legs and floor instead of standing
+  out, as far as they can without going into a leg). They
+  keep clear of the legs and shoes (only where a thigh folds onto its
+  calf, as in seiza, is cloth caught between them) and do not stretch
+  like rubber. Hips and knees bend round instead of pinching, in every
+  outfit. Nothing to set: it is worked out from the pose, the same every
+  time.
+- **In the exported .glb** the same cloth is in every clip: each long
+  garment has hidden cloth bones (`cloth_<panel>_<chain>_<k>`, under the
+  hips) and each hip and knee has bend helpers (`bend_...`), keyed every
+  frame, so any game engine's plain skinning shows exactly what the stage
+  shows. The file also lists the cloth's chains, lengths and the legs'
+  and feet's shapes (extras `cloth`), so a game can run its own live
+  cloth on the same bones if it wants. Details: EXPORTS.md, Cloth bones
+  and leg bends.
 
 ### Outfits
 
@@ -362,6 +464,11 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
 - **Hats**, **Glasses**, **Masks**. Glasses and masks share the face, so
   only one at a time.
 - Glasses lenses can be **see-through**: clear plastic or glass, in a tint.
+  Everything see-through (lenses, jewellery, a glass hat, glass tassets,
+  the clear plastic jacket) exports in its tint, over the picture the
+  Creator shows through it, with the numbers of how it is drawn (how much
+  it tints, its milky cover, rims and glints) in the `.glb`, so a game
+  can draw it the same way (EXPORTS.md, "See-through parts").
 - Among the pieces: **thick rectangle glasses** (Glasses) and a
   **headscarf band tied in a bow** (Hats).
 - More hats: a **traffic cone hat** on a square felt base, a **burger
@@ -416,7 +523,23 @@ One page: **Weapons**. What the character carries in the preview:
 
 The gear is saved with the character. The preview plays a battle stance with
 the gear. Moves change to suit what is held (one sword, two swords, sword
-and shield, or a vape wand).
+and shield, or a vape wand). With a vape wand the spells are drawn on it:
+the wand's own mouthpiece goes to the lips, whatever its size. The arm
+takes it there the way a person does: the elbow low in front of the chest
+and a little out, the fore arm rising to the chin, the wrist nearly
+straight, the fist below the mouth, the arm and the wand kept out of the
+body and the face on every body size; the hand comes up to the lips and
+away again along the wand's own length. For the
+summon the wand comes down after the draw and the cloud is blown straight
+up from the lips. Two more summons: **ground fog** (she bends over and
+blows the cloud down; it rolls out over the ground as a low fog and the
+monster rises out of it) and **ring portal** (she blows one big smoke ring
+that flies out, grows and stands up as a portal; the monster walks out of
+it). The **Vape puffs** are eight ways to take a draw, each its own pose
+(leaning back, a low wide stance, a squat, nodding to a beat, a hand on
+the hip, rocking side to side, turning aside to blow, blowing at the sky).
+The lips are measured on each character's own face, and the smoke in
+exported moves starts at that same point.
 
 ### Moves and poses
 
@@ -424,16 +547,75 @@ The **Moves** category has two pages. *Neither is saved with the
 character: they only change how it is shown.*
 
 - **Moves**: a row per group. Left and right play the next move at once; A
-  opens the group as a list. Groups: Standing, Actions, the JRPG battle
+  opens the group as a list. Groups: Standing, Actions, Japanese manners,
+  the JRPG battle
   groups (idle, attack and magic, enter and flee, damage, knocked back, guard
   and dodge, summon, confused, status, victory), JRPG down, JRPG limit
-  breaks, JRPG world, the JRPG field groups (turn; step, strafe and push;
+  breaks, Vape puffs (with a vape wand), JRPG world, the JRPG field
+  groups (turn; step, strafe and push;
   jump back and fall; sit and get up; items; ladder and ledge; door and hand
-  over), Grooves and Hip hop steps.
+  over), Climbing and ledges, Grooves and Hip hop steps, and the
+  Emotions groups (below).
   With gear held, moves that don't suit it are marked with a hand icon: the
-  gear is put away while they play.
+  gear is put away while they play. The exported .glb says the same in
+  each clip (`gear: held` or `stowed`), so a game or Clip Studio hides
+  the gear for exactly those moves.
+- **Climbing and ledges**: grab a ledge from a jump, hang from it (loop),
+  shimmy left or right along it (loops: the character really moves
+  sideways), let go and drop, climb a rope (loop) and climb a wall or vines
+  (loop). The hands grip the edge, the rope or the wall's holds on every
+  body and size; the feet push on the wall or wrap the rope. All of them go
+  in the exported .glb with where the ledge, rope or wall is for that
+  character (EXPORTS.md, Climbing). Long coats and skirts lie over a
+  knee raised high (rope, wall) and hang from it (see Long clothes, under
+  Clothes).
+- **Japanese manners**: bows from the hips with a straight back and the
+  eyes down, a pause at the bottom: eshaku (15°, a greeting), keirei
+  (30°, the usual bow) and saikeirei (45°, deepest, held longer), each with
+  the hands at the sides or folded in front; the kneeling bow from seiza
+  (the hands go down flat on the floor before the knees); dogeza (from
+  seiza, the hands flat and the forehead to the floor, held); the shrine
+  bow (two deep bows, two claps, the hands held together, one more bow);
+  prayer hands (gassho, held); a small nod; and listening nods (aizuchi,
+  looping). The kneeling ones start and end in seiza, like Kneel: shins
+  and the tops of the feet flat on the floor, sitting on the heels,
+  upright, the hands resting on the thighs. In dogeza the hands lie flat
+  in a little triangle under the forehead, which comes down onto them;
+  on a body whose arms cannot reach under its forehead (a big head on
+  short arms: Mini, the shortest sliders; measured on the body itself)
+  dogeza is a shallower bow: the hands flat on the floor before the
+  knees, the head bowed low and clear of the floor. The export carries
+  the same. They fit every build and size: short arms bow a
+  little deeper to reach the floor, and a big head or hat is kept off it.
+  Trousers bend round the knee, and a long coat's skirts, a long skirt
+  and tassets drape over the legs and lie on the floor when kneeling, on
+  the stage and in the exported `.glb` alike (see Long clothes, under
+  Clothes).
+- **Emotions** (happy; surprise and wonder; thinking and doubt; tired;
+  shy; sad; fear and pain; disgust and anger; will; mischief; deadpan): a
+  body pose for every one of the 84 moods, a starting point for a game's
+  animations. Each is held with a gentle idle loop (breathing, the weight
+  shifting, a shiver where it fits) and puts its mood's face on: joy's
+  arms up, contempt's folded arms and chin up, curiosity's lean with a
+  hand at the chin, grief on the knees with the face in the hands,
+  sulking squatted, and so on, each with a shape of its own. Sadness,
+  anger, thinking and cheer are the older Sad, Angry fists, Think and
+  Cheer moves; joy, confusion, shyness, grief, startled and tease also
+  have a one-off move that acts them out (Joy hop, Shrug, Shy twist, Sad
+  kneel, Startled, Taunt), which puts the face on too. Hands laid on
+  the figure (on the cheeks, over the mouth, at the temples, on the
+  heart, on a hip, on the knees) are put there on every body and size;
+  on a round body with short arms (the Mini frame's puffer vest, the
+  shortest sliders) folded and clasped hands and crossed arms stay in
+  front of it, coming apart towards their own sides as far as the arms
+  need. Kneeling and squatting keep to the floor. Every one goes into
+  the exported `.glb` naming its mood and the mood's face textures
+  (EXPORTS.md, Emotions).
 - **Pose**: the pose used for the saved picture and the exported `.png`
   ("As on stage", or a list of portrait poses).
+  The list of poses is also written in the exported `.glb`
+  (`clipSet.poses`: each pose's move and the second it is stopped at), so
+  a game can strike the same poses.
 
 All the game moves go into the exported `.glb` (section 17).
 
@@ -468,6 +650,51 @@ Then one category per part:
   Tall shapes hang point down on the arm.
 - **Vape wand:** Body (the battery), Cartridge, Mouthpiece, Buttons, Port,
   Screen, Details.
+  - There is no ray gun wand any more: it is a desk toy in the Item
+    Creator (section 10), for show only. A character or wand saved with
+    one still loads: a character saved holding the ray gun comes back
+    with an empty hand, and a wand saved with the ray gun body comes back
+    with its own design's body.
+  - Bodies include four throwaways from the shop shelves: **Rounded pill
+    all-in-one** (a flattened capsule with a metal cap and an oil window),
+    **Tall square all-in-one** (a battery under a clear oil tank, the
+    mouthpiece rising out of it), **Slim flat throwaway** (a thin stick
+    with a little oil window) and **Pod system** (a pod of the
+    cartridge's glass slid down between two ears on the battery). These
+    hold their own oil: the Cartridge's **Glass** and **Fill** set the
+    window's or pod's colour and level, and extra **Slots** add nothing to
+    the model (a game still reads them). They are held by the bottom end,
+    the body and mouthpiece rising out of the fist.
+  - Short, wide bodies (the box mods, the twin-slot box, the dome, the
+    pebble, the cup, the guitar, the flip-top) are held by the lower end
+    too, so the body shows above the fist and is not hidden in it. The
+    sideways box stands on its end in the fist, so its mouthpiece comes
+    out of the top of the fist and reaches the lips with a straight
+    wrist. Their saved `.glb` files and icons show them this way.
+  - Cartridges include a **Clearomiser** (a long tinted bottle with a metal
+    band), a **Bubble-glass sub-ohm** (fat glass, a knurled airflow ring
+    with slots), a **Rebuildable (coil deck)** (posts, a copper coil and
+    cotton wick under a plate, the oil above it) and a **Rubber cage**
+    (glass behind a cage with long windows, in the Second colour).
+    **Fittings finish** on any cartridge: Plain or **Rainbow anodised**.
+  - Mouthpieces include **Wood**, **Knurled metal**, **Ceramic round** (a
+    pale ceramic head on a dark stem) and **Slim bottle neck**. As made,
+    wood is wood, knurled metal takes the Metal colour and ceramic is
+    bone; the Material row still changes them. **Finish** on any
+    mouthpiece: Plain, **Rainbow anodised** or **Resin swirl** (the
+    Second and Jewel colours in rounded pours, with dark edges and
+    darker smoky streaks). Rainbow anodised flows blue, violet, gold and
+    green round the part.
+  - **Fade** (Body, Finish): the Main colour at the bottom fading to the
+    Second at the top.
+  - Ready-made: **Gold pill**, **Fade tower**, **White stick** and
+    **Pastel pod**, each with four bold colourways (Black and gold, Lime to
+    pink, Pastel, White and lemon, Grape soda, Cherry orange). They come at
+    140% size, so they read clearly in a character's hand.
+  - A wand has a limit of triangles: a heavy mix is built a little plainer
+    to fit (a fancy mouthpiece finish then shows in broader bands).
+  - Review sheets: `flutter test tool/vape_parts_sheet_test.dart
+    --dart-define=OUT=<dir>` (the new parts, and held by every body type).
 
 Each part has up to three pages:
 
@@ -491,28 +718,70 @@ The character carries weapons from its **Gear** page.
 
 ## 7. Ride Creator
 
-Makes skateboards (the only ride type so far).
+Makes skateboards and snowboards (one creator: any deck rides either way).
 
 Categories and pages:
 
-- **Deck**: Shape (deck shape), Material (and plies), Wear.
+- **Deck**: Shape (deck shape, and **Ridden on**: Wheels or Snow),
+  Material (and plies), Wear. Every shape rides both ways: a snowboard
+  shape on wheels is cut to a street deck's size; a street deck on snow
+  becomes a snowboard (longer, thinner, bent, in bindings), keeping its
+  outline. The snowboard shapes: the **twin-ski prototype** (two skis held
+  by cross plates; snow only), the early fin board, swallowtail and
+  pintail powder boards, the 80s freestyle, twin tip, all-mountain
+  directional and the freeride.
 - **Graphic**: Art (the deck graphic, or **Paint your deck**; "On the top
   too" shows it where there is no grip) and Word (words go with the "Big
   type" graphic).
 - **Grip**: Tape (grip tape) and Bolts.
 - **Trucks**: Kind, Width, Finish, Risers (riser pads).
 - **Wheels**: Kind (size), Compound, Colours.
-- **Extras**: Add-ons (on the deck, on the trucks; any number at once) and
+  (A snowboard has no grip tape, bolts, trucks or wheels: these pages say
+  so and offer **Ride it on wheels**.)
+- **Snow** (a snowboard's; on wheels the pages offer **Ride it on snow**):
+  - Board: **Length** (Medium 1.50 m, Short 1.35 m, Long 1.62 m, Kid size
+    1.10 m), **Width** (Regular, Narrow, Wide), **Bend** (Camber, Rocker,
+    Flat, Camber/rocker, Flat/rocker; drawn a little stronger than a real
+    board's so it reads), **Stance** (Centred, Set back, Set far back).
+    The bindings are the length's stance apart: a small rider on a long
+    board stands wide, so give them the kid size.
+  - Bindings: **Two-strap** (90s+), **Shell** (80s hard shell with a
+    buckle), **Plate and rubber straps** (70s), and their colours (base,
+    straps; the twin-ski's cross plates).
+  - Extras: **Fins** (under the tail, like the early boards) and a
+    **Stomp pad**, with their colours.
+- **Extras**: Add-ons (on the deck, on the trucks; any number at once;
+  street decks only) and
   **Stickers**: add stickers, a word of your own as a sticker, then move
   each one **Across**, **Along**, **Size**, **Turn**, **Mirrored**, or take
   it off. "The ride is full" means no more fit.
 - **Colours**: every colour of the board, and colourways.
+- **Rider**: Moves: your character (the one in the Character Creator)
+  stands on the board and plays a riding move: Off, Stand, Push, Cruise or
+  Ollie. The feet go on the deck at your character's own stance, inside
+  the deck's foot zones (long decks: between the bolts; short ones: on
+  them), and the ollie pops the deck. On a snowboard the feet are
+  strapped into the bindings at their angles: Push keeps the front foot
+  in its binding and skates with the back foot, and the ollie pops off the
+  tail with both feet in. While your character rides it, the bindings are
+  fitted to its shoes (any size, any shoe, every binding style): the
+  highback up behind the heel, the heel cup and straps round the shoe and
+  over its top, so it is strapped in. **Export .glb** with a rider on
+  saves the board with the bindings fitted to them; with the rider off,
+  the board's own bindings. These moves are in every character's game
+  export (`rideStand`, `ridePush`, `rideCruise`, `rideOllie`, one set per
+  kind of deck length and one per snowboard length), so a game can put
+  any character on any exported board (EXPORTS.md, "Riding").
 
-Camera shots: Whole ride, Top, Underside.
+Ready-made boards (Load): 13 skateboards, 12 snowboards (three twin-ski
+colourways: Oak, Candy, Glacier) and a street swallowtail.
+
+Camera shots: Whole ride, Top, Underside (the Snow › Bindings page looks
+at the bindings).
 
 Saving: Asset Locker Presets (kind `ride`). Export: `.glb` and `.png`.
 
-Not yet: a character standing on the board, bikes and scooters.
+Not yet: bikes and scooters (no seated riding moves yet: skateboards have no seat).
 
 ---
 
@@ -522,7 +791,11 @@ Makes toy-like vehicles from mix-and-match parts. Any body goes on any
 chassis.
 
 - **Chassis**: Chassis (Kart frame, Car, Monster truck, Boat hull), Wheels
-  (rims, tread, rim and tyre colours; a boat has none), Motor.
+  (rims, tread, rim and tyre colours; a boat has none), Motor. Treads:
+  Street, Slick, Off-road blocks, Paddles, and the newer Kei van rib,
+  Touring, Asymmetric, Directional, All-terrain and Mud lug (the same
+  patterns as the Car Creator's tyres). Each leaves its own skid marks
+  (see Room Creator, Skid marks).
 - **Body**: Kart shell, Sports car, Pickup, Van, Bug, Speedboat, Cabin boat,
   Monster shell, Hover-kart, Arcade pod.
 - **Cockpit**: Seats and Steering (and a screen, unless the body has its own
@@ -538,7 +811,9 @@ Camera shots: Whole vehicle, Side, Front, Back, Top, Cockpit, Wheel.
 
 Saving: Asset Locker Presets (kind `vehicle`). Export: `.glb` plus
 `<name>.vehicle.json` (seats, wheels, lights, collision and other game
-data).
+data). In the `.glb` the body is solid and only the glass is see-through
+(its own blended material), so a game draws it as the creator does. Each wheel says its `tread` (its id in the tread list the skid
+marks use), so a game knows which marks this vehicle leaves.
 
 ---
 
@@ -549,11 +824,32 @@ modelled: Kei Truck, Kei Van, Tall Wagon, Micro Van, Kei 4x4, Gullwing
 Coupe, Roadster, Retro Coupe, Hot Hatch. Every part is made to fit every
 body.
 
+Every body is full kei size, 3.40 m long and 1.48 m wide, so grown-ups
+drive them; each keeps its own height: Hot Hatch 1.39 m, Kei Truck 1.85,
+Kei Van 1.88, Tall Wagon 1.78, Roadster 1.18, Gullwing Coupe 1.15, Micro
+Van 1.85, Retro Coupe 1.36, Kei 4x4 1.73. The tallest grown-up who looks
+right driving each (head and flattened hair under the roof, hands on the
+wheel, nothing out through the doors or over the passenger seat): about
+2.0 m in the Hot Hatch, Kei Truck, Kei Van, Tall Wagon, Micro Van and
+Kei 4x4, 1.87 m in the Gullwing and Retro Coupe, and 1.85 m in the
+Roadster with the biggest hair (in the low ones tall drivers sit lower
+and lean back). Taller people still get in, as they are.
+
 Categories and pages:
 
 - **Body**: the body, and which side the driver sits (LHD or RHD).
 - **Wheels**: Rims (rim, finish, colour, brakes and calliper colour) and
   Fitment (tyre, wheel size, tyre width, offset, camber, ride height).
+  Tyres: Street, Slick, Chunky off-road, White wall, Stretched, and the
+  newer treads from the owner's kei van and truck tyre pictures: Kei van
+  rib (four ribs, three straight grooves), Touring (symmetrical: shoulder
+  blocks, slanted sipes), Asymmetric (solid outer half, small blocks
+  inside), Directional (V grooves sweeping back), All-terrain (stepped
+  blocks, zigzag middle groove) and Mud lug (long slanted lugs, wide
+  gaps). All-terrain and Mud lug stand taller like the chunky tyre (the
+  car's fit check picks a wheel size that clears the arches). Every tyre
+  fits every body. Each tread leaves its own skid marks (Room Creator,
+  Skid marks); the car's `.glb` says each wheel's `tyre` and `tread`.
 - **Paint**: Colourway, Finish (paint finish, two-tone, trim style),
   Colours (paint, second paint, accent, trim, interior, and **Window
   tint**: Stock, or any of the suite's clear colours (the same list as
@@ -567,21 +863,69 @@ Categories and pages:
   (underglow, dash glow, glow colour).
 - **Interior**: Seats (seats, covers, colours, harness, rear cabin) and
   Cabin (steering wheel, shifter, knob, dash, mats, roll cage). The camera
-  opens the doors.
+  opens the doors. A person sat in a seat has it set for them: down and
+  back as far as it goes until the head clears the roof, and their hair or
+  hat counts too (under the roof's back slope as well); short hair sits as
+  if there were none. Hair still too tall then is flattened against the
+  roof lining (spikes bend back and down; the head and face stay as they
+  are), and pressed flat against the back glass and side windows rather
+  than poke out. A driver's hat too tall for the roof comes off and lies
+  on the empty front seat beside them (in the exports too). A head that
+  still does not fit is turned down, with why. The driver's seat slides so the feet reach the pedals and
+  the hands reach the wheel (at ten to two, or lower down the rim for
+  short arms) with the knees clear of the wheel and the dash; tall hair
+  never pushes the seat back off the wheel (it is flattened instead).
+  The seat beside the driver slides back as far as the legs need to clear
+  the dash. Someone whose knees would go through the wheel or the dash
+  wherever the hands still reach is turned down, with why, as is a
+  driver whose feet or hands do not reach. The driver's hands close
+  round the wheel when they reach it; a driver who cannot reach it rests
+  them on the knees. All of this is in
+  the exports too: a car's `.glb` has every seat (its spot and how far it
+  moves) and the room over them, and every character's game export can
+  sit them in every seat of every body, hair flattened and hands on the
+  wheel, the same way (EXPORTS.md, Character: Car seats).
 - **Engine**: Engine (the engine bay: the camera opens the bonnet) and
   Under (skid plates, spare wheel).
 - **Livery**: Livery (pattern, colours, race number), Stickers (door,
   quarter, bonnet, window, rear), Plates (rear and front plate, banner; you
   type the words), Wear (wear and dirt).
+- **Damage** (battle damage, for a game's car health): four stages for
+  each part on its own: Good, Beat up (scuffs, scratched paint, small
+  dents, chipped glass), Damaged (real dents, cracked glass and lamps, a
+  bumper hanging loose, the bonnet bent up) and Wrecked (crumpled metal,
+  bare metal and rust, glass gone but for teeth in the frame, lamps dark,
+  a bumper half off, the bonnet buckled). Panels: **Whole car** (every
+  part at one stage), then the front and rear bumper, the bonnet (on the
+  Kei Truck and Kei Van, which have none, the nose panel), the boot,
+  hatch or tailgate, each door and each wing. Glass & lights: the
+  windscreen, the rear window, each side window, each headlight and
+  tail light. Kit parts take the damage of the part they sit on (a bull
+  bar with the front bumper, a spoiler with the boot), and the livery
+  is scraped with the paint. Random (X) gives each part a
+  stage of its own.
 
 **Night preview** (an on/off row): the scene goes dark and the lamps and
 glow light up.
 
-Camera shots: Whole car, Side, Front, Back, Wheel, Cabin, Engine bay,
-Underside.
+Camera shots: Whole car, Side, Left side (the left-hand parts' damage),
+Front, Back, Wheel, Cabin, Engine bay, Underside.
 
 Saving: Asset Locker Presets (kind `car`). Export: `.glb` (everything shut,
-lights off) and `.png`. Cars can also star in posters.
+lights off) and `.png`. The `.glb` also holds, hidden, what the creator
+shows only now and then, so a game or Clip Studio can switch it the same
+way: the engine bay under the bonnet, every lamp's lit look and the
+underglow's light. It carries the car's game data too: seats, drivetrain,
+engine, weight, every lamp's place and colour, the glow, the livery, and
+each wheel's size and whether it is driven (EXPORTS.md, Cars). Every
+`.glb` also holds every damage stage of every part (the car's own
+stages shown, the rest hidden), so a game can damage each part on its
+own as the car takes hits (EXPORTS.md, Cars: Damage). For a game that
+does not need that, turn **Damage stages in .glb** off in the menu's
+Save page (also in Settings, Exports): the file then holds only the
+stages the car is set to, and a car in good condition is about a quarter
+of the size (about 0.35 MB instead of 1.3). It is on by default. Cars
+can also star in posters.
 
 ---
 
@@ -590,8 +934,8 @@ lights off) and `.png`. Cars can also star in posters.
 Makes small game items that a game needs many versions of.
 
 Pick the **Family** on the first page. Ready now: **Potions & drinks, Keys,
-Coins, Gems, Books, Boxes, Spiky balls, Orbs, Mushrooms.** Coming later
-(shown as a note): Chests, Accessories, Food, Bags.
+Coins, Gems, Books, Boxes, Spiky balls, Orbs, Mushrooms, Desk toys, Chests.**
+Coming later (shown as a note): Accessories, Food, Bags.
 
 Each family has its own categories:
 
@@ -623,6 +967,26 @@ Each family has its own categories:
   spines, jelly, earthstar, fingers), Shape, Cap (pattern, drips and eyes),
   Underside (gills, pores, ridges, teeth or smooth; a net veil), Stem (stem and ring), Colour
   (colourway, glow), How many (a group).
+- **Desk toys:** Type (the kind: the **Ray gun vape**, lying on its side,
+  for a desk or a shelf), Colour (its colourway: Y2K pearl, Candy,
+  Gunmetal, Steel). A desk toy is for show, not for use: it is not a
+  weapon or a vape wand, and its game data says so (`use` decor,
+  `usable` false, `colourway`, `restsOn` side, `lengthMm`).
+- **Chests:** Type (the kind: **Treasure chest**, **Trunk** with handles at
+  the ends, small **Coffer**, slatted **Crate**, **Barrel** or steel drum),
+  Shape (domed or flat lid, width, height, depth), State (Lid: closed, ajar
+  or open; Inside: empty, gold coins, or gold and gems, and the lining's
+  colour), Material (Body: wood, old wood, painted wood with chips, riveted
+  steel; wear; Colourway: Pirate Oak, Grape Soda, Mall Teal, Hot Pink Iron,
+  Arcade Night, Driftwood, Mustard Rust, Console Putty), Trim (metal straps,
+  corners or both, a barrel's hoops; forged iron, polished or rusty; Lock:
+  keyhole plate or padlock). Wood and metal are the owner's photo textures.
+  In the export the lid is its own node standing on its hinge, built shut
+  and turned by the state; the game data gives `lid` (`pivot`, `axis`,
+  `angleDeg` now, `angles` for closed/ajar/open, `openAngleDeg`), `lock`
+  (kind, `padlock` node a game can take off, `keyhole` point), `loot`
+  (`loot` node, `point`, `room` min/max, `shape` box or round),
+  `contents`, `state`, and the points `lootSpot`, `front`, `keyhole`.
 
 **Read and write (books):** opens the book on two facing pages. The d-pad
 moves between pages; LB/RB turn a whole spread; A writes on the page; Y adds
@@ -643,7 +1007,7 @@ Builds rooms, yards and big spaces, fills them with objects, and gives the
 objects logic (a lamp that switches, a door that locks, a chest with things
 inside). A character can walk around in it.
 
-Categories: **Room, Terrain, Openings, Objects, Place, Logic, Battle.**
+Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.**
 
 ### Room
 
@@ -654,6 +1018,35 @@ Categories: **Room, Terrain, Openings, Objects, Place, Logic, Battle.**
   - Outdoors has no ceiling or windows. It has a **Fence** (None, 0.6 m,
     1 m, 1.5 m, 2 m; doors in a fence are gateways), a **Sky** (Clear day,
     Overcast, Sunset, Dusk, Night) and **Ground**.
+  - **Horizon** fades the sky to another colour low down (Same: one colour;
+    Haze, Gold, Peach, Lilac, Teal, Ink); far land fades into that colour
+    too. With a horizon, **Sun glow** (None, Soft, Strong, Pink) puts a
+    glow low in the sky, and **Glow side** (Back, Right, Front, Left) says
+    where. Both renderers (normal and Gentle) draw it, and it is saved and
+    exported with the area.
+  - **Snow** (None, Dusting, Snowy, Deep) turns the whole area wintry, for
+    a snowy mountain town. Snow settles on everything that faces up and is
+    open to the sky: roofs, ledges, awnings, sills, bins, benches, rocks,
+    bushes and trees, as a white cap that follows the thing's top and
+    rounds over its edges (deeper on a roof, a thin line on a rail).
+    Anything under cover stays bare: the bench in a bus shelter, the
+    pavement under an awning, lower boughs under upper ones. Thin pieces
+    (palm fronds, leaves, petals, a starfish) get a lump along the middle
+    and keep their colour at the edges and tips; pines keep full white
+    caps on their boughs. Flat covers on the ground (towels, blankets)
+    stay as they are. Icicles hang along buildings' eaves where there is
+    open air below. The ground turns snowy (a dusting lets the ground
+    show through in patches; deep covers it, a bank's side shows more),
+    roads turn to grey slush along their lanes with dark tyre tracks and
+    white banks pushed to the kerbs, brick, siding and log walls frost in
+    their joints, and road paint goes under the slush. A snowy night stays
+    light: the snow throws back a cool blue-white light while lit windows
+    glow warm against it. With **None** everything is exactly as before.
+    It all works for anything added later too, and it is all in the
+    exported `.glb`: each cap is a child part `<part>_snow` (material
+    `tex:snow`, extras `snow: true`), icicles `<part>_icicles` (material
+    `tex:ice`), the slushy road `street:slush`, and the level is in the
+    saved design (`snow`). Indoors there is never snow.
 - **Floor / Ground, Walls / Fence look, Ceiling**: finishes, including photo
   textures.
 - **Inside view (the ceiling shows)**.
@@ -665,9 +1058,88 @@ Categories: **Room, Terrain, Openings, Objects, Place, Logic, Battle.**
   0.25 m can be walked up; higher is a ledge.
 - **Paths** (outdoors, up to 12): a strip of ground through points; add
   points to turn corners.
+- **Streets** (outdoors, up to 12): a road with a kerb and a raised
+  pavement on each side, laid on the land (up and down hills too, see
+  "Man-made ground stays straight" below). Add
+  points to turn corners; run one street into another for a T-junction or
+  a crossroads: they join with rounded kerbs, and zebra crossings are
+  painted where one meets another. Each street has:
+  - **Style**: Town (blue-black asphalt, warm slab pavements, a yellow
+    centre line) or Plain (grey asphalt, concrete pavements, white lines).
+  - **Centre line**: none, dashed, solid or double. **Edge lines** on or
+    off. **Zebra crossings at junctions** on or off. Lines stop at
+    junctions, corners and the street's ends.
+  - **Road width** (3 m to 14 m; real lanes are 3-3.5 m each, so a
+    two-lane street is 6-7 m), **Pavement width** (none to 5 m; real
+    ones are 2-3 m) and **Kerb height** (flush to 25 cm). Things put on a
+    pavement stand on it, at the kerb's height.
+- **Race tracks** (outdoors, up to 4; the Track kit): **Add a track** lays
+  a small oval in the middle of the area. A track is pieces laid end to
+  end from its start line; each piece starts where the last one ends.
+  - **Surface**: any ground (the town streets' road by default; **Road
+    look** picks the town or plain streets' road in one go), so a track
+    can be asphalt, dirt, sand, grass, gravel or snow. Under snow an
+    asphalt track goes to slush.
+  - **Width** (4 m to 20 m), **Kerbs on the curves** (red and white,
+    blue and white or none), **Left side** / **Right side** barriers
+    (guardrail, concrete wall, tyre wall, wooden fence, marker posts or
+    none), **Edge lines**, **Chevron boards on the curves**.
+  - **Start/finish gantry** over the start line (5 m clear, taller than
+    every car) with a **Banner**: Racing stripes, Chequered, Sunburst or
+    Zigzag (our own patterns, no words).
+  - **A loop (laps)** with **Laps**, or a stage from a start to a finish;
+    **Start grid** (none to 16 cars, two abreast); **Start across**,
+    **Start back to front** and **Start heading** move and turn it.
+  - Each piece: **Kind** (straight, curve or jump), a curve's **Turn**
+    (left − or right +, up to 180°), **Radius** (6-60 m) and **Banking**
+    (up to 30°, its outside up; a curve too short for that much at its
+    width banks less, and a note says so), a straight's **Length**, a
+    **Rise** (up or down, at most 12° at its steepest), a jump's **Kicker
+    height** (a short jump's kicker is lower, so no car scrapes its
+    nose), **Width at its end** (it tapers along the piece), **Boost
+    pad** (never on the start grid: a pad there is left out and a note
+    says so), and its own barrier on either side. **Add a straight / curve
+    right / curve left / jump** puts a piece on the end; **Remove this
+    piece** takes one out.
+  - A note says when a loop's ends do not meet (how far apart and how
+    much turned) or the track runs past the area's edge.
+  - The land under a track is levelled for it; ramps, banks and jumps
+    stand on banks of their own. Things placed on a track stand on it.
+  - In the export a game gets the checkpoints in order, the racing line,
+    the start/finish line and grid, respawn points, boost and ramp zones,
+    the barriers' collision lines and the gantry (EXPORTS.md "Track kit").
+  - **Track** objects (Objects page): tyre wall, concrete wall, chevron
+    boards (left and right), marker post, explosive barrel and crate.
+    The export says what breaks: knocked over (cones, tyre walls, posts),
+    smashed (crates, chevron boards) or exploding (barrels), at what
+    speed. The sample **Track kit circuit** has every piece kind and an
+    arena corner of barrels, crates and tyre walls.
 - **Decks** (up to 4): a floor one level up (a mezzanine, a stage), 1 m to
   4 m high, with **Add stairs** and **Add a ramp**. Indoors, 2 m must stay
-  clear under the ceiling.
+  clear under the ceiling. **Solid ledge** fills a deck down to the floor
+  (a cave's rock shelf, a dais): its sides in the walls' finish, its lip a
+  darker shade, its steps in the floor's colour (worn: each step in three
+  stones dipped where feet went), no columns and nothing under it. A
+  solid ledge also has **Ledge sides** (its face in a finish of its own,
+  or **Like the walls**: a sewer walkway's stone face along brick walls)
+  and **Lip** (how high its edge stands: the full 1 m parapet, a low kerb,
+  or none).
+- **Rough rock walls (a cave)** (Surfaces, any indoor room): the walls
+  bulge into the room in low-poly rock facets, leaning in towards the top,
+  the corners wandering, the ceiling hanging down in lumps (2 m and the
+  ledges' headroom always kept); a solid ledge's face goes lumpy too and
+  its lip turns into uneven stones. Doors, windows and anything set
+  against a wall keep a true edge round them, and people walking keep
+  clear of the rock.
+- **Crumbled, open to the sky (a ruin)** (Surfaces, any indoor room): no
+  ceiling, and the walls' tops broken down in courses (up to 1.4 m, never
+  below 2.2 m), the corners and round every door and window left whole.
+- **Arched ceiling (a tunnel, a vault)** (Surfaces, any indoor room that
+  is not rough or crumbled): the ceiling is a barrel arch along the
+  room's length, rising from the long walls to the full height in the
+  middle. It springs as low as it can while 2.3 m, the decks' headroom
+  and the long walls' doors and windows stay clear; a thing on a long
+  wall must fit under where it springs.
 
 ### Terrain (outdoor land)
 
@@ -699,21 +1171,138 @@ the space outdoors.
 - Objects sit on the slope: each one stands at the lowest point under it.
   Trees, rocks and plants take steep ground; furniture and the like need
   fairly level ground (a note says why when something does not fit).
-- **Paths** still work on a terrain and follow it. Fences and doors do not
-  follow the land's height yet.
+- **Levels and ramps** (up to 16): hard-edged ground beside the smooth
+  hills, for town plazas, platforms, embankments and skate spots.
+  - **Add a level**: a flat top at a set **Height** (a raised plaza, a
+    platform). **Add a ramp**: a straight slope from its **Low end** to
+    its **High end**, rising to the back, front, left or right; the page
+    shows its slope in degrees.
+  - **Across**, **Back to front**, **Width** and **Depth** place it.
+    Heights count from the area's zero, not from the land, so a level
+    stays flat over a slope (where the land is higher, the land shows).
+  - **Edge**: a **Wall** straight down to whatever is lower beside it, or
+    a **Bank** sloping down at **Bank slope** (15° to 75°) until it meets
+    the land in a sharp crease; a bank's corners are hipped.
+  - A wall can have **Coping and panels** (on by default): a strip along
+    its top standing a little proud and over the face, in a **Coping
+    colour** (stone, or painted white, yellow, red, teal, blue,
+    charcoal), and faint panel joints down its face. Off: a plain wall.
+  - **Top** and **Wall** / **Bank**: the grounds they are made of
+    (pavement slabs and concrete at first).
+  - Put a ramp against a level, its high end at the level's height, to
+    walk up to it. Streets, paths and objects lie on levels and ramps, so
+    a street can run up a ramp. **Back to flat ground** drops them.
+- **Water** (up to 8, on the Terrain page): lakes and rivers.
+  - **Add a lake**: a rounded pool (its edge a little uneven) in the
+    middle of the area; **Middle across** and **Middle back to front**
+    move it, **Size across** and **Size back to front** set its size.
+  - **Add a river**: a river running through its points, flowing from
+    the first to the last (2 to 12 points, moved like a street's; **Add
+    a point** carries it on the way it was flowing). **Width** sets how
+    wide it is.
+  - **Depth**: how deep its bed goes in the middle (0.3 m to 4 m).
+  - **Colour**: teal, blue, green, murky, tropical or night. The surface
+    uses the owner's ripple photo in that colour, darker where deeper.
+  - **Shore**: pebbles, sand, white sand, coral sand, rippled sand,
+    gravel, stony gravel, earth, or the land's own ground; **Shore width**
+    (up to 5 m) says how far it reaches.
+  - **Flat beach** (with a shore): the shore lies nearly flat from the
+    water out to its width (5 cm up a metre), so loungers, towels and
+    umbrellas can stand right down to the waterline; the bank rises
+    behind it. Off: the bank rises from the waterline, as before.
+  - **Wet sand** (up to 2 m): a darker band of wet sand along the
+    waterline.
+  - **Surf foam**: white foam lies on the water along its edge, thick at
+    the shore and breaking into lace further out. It is its own part in
+    the `.glb` (`foam_<water id>`).
+  - **Frozen**: the lake or river freezes over: glassy ice in the
+    water's own colour, with cracks and frost, and no foam. Saved
+    (`frozen`) and exported (its material `water:ice_<colour>`).
+  - The waterline is smooth: the land runs down through the edge in an
+    even slope, so the outline follows the lake's or river's own curve
+    rather than stepping along the land's 1 m squares.
+  - Water lies level, a little under the lowest land round it, so it
+    never stands over its banks: dig or raise the land with the brush to
+    set its height. A river steps down along its course and never runs
+    uphill. Its bed is dug into the land (a shallow shelf at the edge,
+    deepest in the middle) and the land beside it is cut back to a bank
+    a little over the waterline; streets crossing it keep their own grade.
+  - Each lake and river is its own part in the exported `.glb`, with its
+    surface heights, so a game knows where the water is.
+- **Man-made ground stays straight.** Every ground knows whether it may
+  bend over curved land. Natural ground (grass, earth, meadow, sand, loose
+  gravel) may: it follows every hill and hollow. Made ground (asphalt,
+  pavement slabs, concrete, kerbs) may not: a street, or a path in such a
+  ground, is laid in pieces that are each flat or one straight slope,
+  level from side to side, so its slabs stay square. It runs at a
+  straight grade from point to point, flat round each corner and where it
+  meets another street or path (so they meet level), and over a long hill
+  it climbs in a few straight pieces instead of cutting deep through it.
+  The land gives way: under it the land is cut or filled to its height,
+  and beside it the land eases back to its own shape over a bank. On a
+  level or a ramp it lies on their flat top or straight slope. Painting
+  the terrain works the same way: a patch painted in made ground levels
+  itself as you paint it, to one plane fitted to the land there (flat, or
+  one straight slope), with the hill cut and filled round it; grass,
+  earth or sand painted on a hill keeps its curves. This is
+  all worked out from the design, so the exported `.glb` and the outdoor
+  design carry it exactly as you see it.
+- **Paths** in natural ground still follow the land. **Fences** follow the
+  land too: a fence's foot runs along the ground the whole way (over hills,
+  down hollows), and its height is measured from the ground. Gateways stay
+  gaps in it.
+- **Wall things on a fence** (posters, lights, shelves...) hang on the
+  fence where the ground is under them. One taller than the fence is hung
+  lower, so its top is no higher than the fence's top; if that would put
+  its bottom into the ground, it does not fit there ("Too tall for the
+  fence there"). This works on any fence height, flat ground or terrain.
+- Sculpting is built in the background: the screen keeps running smoothly
+  while you drag the brush, and the land catches up a moment later.
+- In the **Gentle** graphics setting (no depth buffer), hills in front hide
+  what stands behind them, as they do in the normal setting.
 - In **Walk around**, walkers go up and down the land; far land fades into
   the sky.
 
 Saved and exported like any room: the land is in the room design and in
 its `.glb` (see EXPORTS.md, "Outdoor terrain").
 
+**Ready-made outdoor area: Meadow hollow.** Load > Ready-made has a 50 m ×
+50 m outdoor area made with these tools: a pine ridge with a rocky outcrop
+closing the back, rolling hills to the left, a rise to the right, a knoll
+with one big tree, a sandy dip with reeds, a worn dirt trail winding in
+from the open front (with a branch), meadow in drifts, groves, bushes,
+rocks, flowers and grass, and a battle set-up on the trampled clearing.
+Load it to walk round in, to start your own area from, or to export
+straight away.
+
+**Ready-made outdoor area: Lakeside edge of town.** Also in Load >
+Ready-made: 50 m × 50 m where a small town meets the wild. A town street
+with pavements runs across the middle. Along its back stand five different
+buildings (a house with a dome, a corner shop, walk-up flats, a garage, an
+adobe house), with pine-wooded hills behind them. In front, a lake with a
+sand shore lies in the low ground, with a worn dirt path down to it from
+the pavement, a rise to its right, meadow drifts, trees, bushes, rocks,
+flowers, grass and reeds. Nothing stands in a doorway, in the water or on
+the road.
+
+**Photo look and photo ground.** Every tree, bush, rock, grass and flower
+has a second look, **Photo**: its leaves, needles, bark and stone use
+grain from the owner's own photos instead of the painted pattern (pick
+it with the look switch, like any object with two looks). The painted
+look stays the default. The ground list also has five photo grounds:
+**Park grass**, **Bare earth**, **Leaf litter**, **Stony gravel** and
+**Pavement slabs**, laid without a visible repeat like the others. Both
+are in the export.
+
 ### Openings
 
 A picture grid of door and window styles. Pick one and it is in your hand in
 Place: it rides along the nearest wall. Each door has settings: which way it
 **Opens** (into the room or outward), **Hinges** (left or right), and roll-up
-**Shutters** (down, half up, up). A small room takes 8 doors and windows; a
-big one up to 32.
+**Shutters** (down, half up, up). **Open passage** and **Open archway** are
+doorways with nothing in them (3 cells wide): a bare hole through the wall
+in the wall's own finish, for caves, ruins and sewers; nothing opens or
+locks. A small room takes 8 doors and windows; a big one up to 32.
 
 ### Objects
 
@@ -739,8 +1328,340 @@ big one up to 32.
   Train and Mint Dream; tins Butter Bombs, Mint Riot, Fizz Pebbles and
   Cherry Chomp; Moo-Town pints in Mint Chip, Berry Swirl, Fudge Brownie,
   Lemon Sherbet and Cosmic Crunch. They have no colourways.
+- **Vape packaging and a cartridge stand** (Small things): a slim box with
+  a die-cut window (a Weapon Creator cartridge stands inside, seen through
+  clear film), a stand-up foil pouch with a zip and a hang hole, a tube
+  with a knurled cap and a wrap-round label, a tall box with a hang tab,
+  and a stepped **Cartridge stand** holding nine of the Weapon Creator's
+  cartridges in twelve holes. Their **Look** swaps the print between our
+  own made-up brands (window box: Nova Ice Mint, Ghoul Sour Apple, Berry
+  Bandit Blackberry, Melon Mob Watermelon; pouch: Zappo Mango Blast, Sunny
+  Orange Soda, Daily Cartridge, Cloud Pal Blue Razz; tube: Sunny, Ghoul,
+  Cloud Pal, Zappo; tall box: Melon Mob, Cloud Pal, Zappo, Berry Bandit),
+  with the brand and flavour running down the boxes' sides; the stand's
+  Look is the word raised on its front edge (Cart Park, The Vault, Home
+  Base, Night Shift). Colourways: the boxes' card and inside colour (and
+  **Kraft**, which turns the whole box into a one-ink print on kraft
+  paper), the pouch's foil, the tube's plastic and cap (two clear
+  colourways show the cartridge inside), the stand's plastic.
+- **Food** (Small things, for kitchens, dining rooms, restaurants and food
+  courts). Each has its **Look** (what is on it, not only a picture: a
+  topping, a filling, the noodles) and colourways that turn the dish, tray
+  or glass and keep the food:
+  - **Hamburg steak plate**: a wooden plate with rice and a cabbage salad
+    (a cherry tomato on mayo). Looks: Glazed, Fried egg, Pineapple, Cheese
+    sticks, Curry (poured round the patty), Menchi katsu (breaded), White
+    plate, vegetables (a domed glazed patty in its sauce, broccoli and
+    carrots). Colourways: Dark walnut, Pale birch, Red lacquer, Teal glaze.
+  - **Set meal tray**: a black tray with a rice bowl, miso soup and a sauce
+    dish. Looks: Tonkatsu (sliced on a wire rack with shredded cabbage),
+    Tempura (two prawns and vegetables on paper). Colourways: the tray.
+  - **Miso soup**: a lacquer bowl (tofu, wakame, green onion). Colourways:
+    the bowl.
+  - **Donburi bowl**: Gyudon (beef, onion, pickled ginger) or Tendon
+    (tempura on rice). Colourways: the bowl's glaze.
+  - **Noodle bowl**: Ramen (egg halves, chashu, nori, green onion), Soba in
+    broth (fish cake, green onion), Zaru soba (on a red-rimmed bamboo
+    tray). Colourways: the bowl.
+  - **Bento**: a black tray of four compartments. Looks: Makunouchi
+    (sesame rice with a pickled plum, fried chicken, salmon, rolled
+    omelette, pickles, vegetables), Sushi and teriyaki (three rolls,
+    ginger, a salad with tomatoes, teriyaki with mayo on rice). Colourways:
+    the tray.
+  - **Burger**: Cheeseburger, Bacon and egg, Fried filling (breaded, with
+    tartar), Hot dog (mustard and ketchup). No colourways.
+  - **Fast-food tray**: paper, a paper cup with a straw, and Fries in a
+    sleeve or Onion rings. Leave room for a Burger beside them.
+    Colourways: the tray.
+  - **Fries bowl**: a wooden bowl of Cheese fries, or Fried chicken and
+    fries on paper with ketchup and mayo cups. Colourways: the wood.
+  - **Cheese toast plate**: two slices on a lace doily, a boiled egg in a
+    cup. Colourways: the wood.
+  - **Drink**: Beer, Iced coffee (a footed glass), Paper cup (with a
+    straw). The glass is clear; its colourways tint it (Blue, Amber, Pink,
+    Green glass).
+  - **Mixing bowl**: a steel bowl of Hamburg mix (mince, egg, crumbs,
+    onion, milk) or Minced pork. Colourways: Copper and enamels.
+  - **Frying pan**: Patties, lid on (under a clear glass lid), Onions,
+    Sauce. Colourways: the pan and the lid's glass tint together.
+  - **Menu, open**: two pages of food photos (no words or prices). Its
+    Look swaps to two more pages.
+- **Town interiors** (groups **Shop**, **Mall** and **Arcade**). Plain models whose
+  only option is the colourway (four each, one calm). Shelves come
+  stocked with the catalogue's own small things (the same models, in
+  their own colourways and looks: soda, candy, tapes, vape packs,
+  singles...); the shelf's colourway never changes its goods. In the
+  .glb each stocked thing is a node of its own named
+  `<object>_stock<n>_<thing's id>`, placed where it stands, its extras
+  naming the thing (`stock`) and its colourway, so a game knows what
+  sits where.
+  - **Shop shelving (gondola)**: double-sided, 1.4 m long and 1.7 m tall,
+    four levels a side: 12-packs of soda, piles of boxed candy bars, VHS
+    tapes in their cases and cigarette cartons on one side; 12-packs,
+    floppy-disk boxes, vape boxes and 7 inch singles on the other. Price
+    strips with yellow tags. Colourways: the shelving, the strips, the
+    tags.
+  - **Drinks cooler**: a 1 m glass-door cooler with a lit back: 12-packs
+    of soda on the two low shelves, tall cans and cans above. It has a
+    light: switch it on or off (Logic). Colourways: the cabinet, the door
+    frame, the price strips.
+  - **Checkout counter**: a 1.9 m counter with a belt, the register's
+    screen on a post (lit; it switches), a keypad and a cash drawer on the
+    cashier's side (the back); by the till, a counter box of candy bars,
+    four lighters and the cartridge stand. Things can stand on its top.
+    Colourways: the body, the top, the rails, the register.
+  - **Wire display rack**: a white wire rack of six leaning tiers, four 7
+    inch singles in each. Colourways: the wire.
+  - **Shop shutter** (Mall, on a wall): a 4 m roll-up shutter with its
+    guide rails, bottom bar and lock, the housing and a ledge; its other
+    look is **Half open** (the curtain a metre up over the shop's dim
+    inside). Colourways: the slats, the seams, the bottom bar, the housing.
+  - **Chrome pillar** (Mall): 1 m across, mirror chrome with a steel kick
+    ring, a dark ring and a cap flaring out to a 2.6 m ceiling.
+    Colourways: the chrome, the ring, the kick.
+  - **Mall bench**: a 1.6 m granite slab on a dark plinth set well in,
+    five wood slats on top; two sit spots. Colourways: the stone, the
+    slats.
+  - **Mall bin**: a round steel bin with a dark kick ring, a coloured band
+    round its middle, a rolled rim and a low dome lid, the slot under the
+    rim. Colourways: the drum, the lid, the band, the kick ring.
+  - **Mall planter**: a 2.9 m by 1.9 m plaza planter, walls 0.55 m high
+    with a cap round the top and soil, planted with the catalogue's own
+    plants: a cone bush and a berry bush at the back, tulips and daisies
+    in front (each a node of its own, like a shelf's goods). Colourways:
+    the walls, the cap.
+  - **Claw machine** (group **Arcade**): a 0.9 m glass box on its
+    cabinet, 2.2 m tall, its top box lit on all four sides (it switches), the
+    gantry and the claw (a node of its own, `claw`, for a game to move),
+    the chute, the joystick deck, the coin slot and the prize door. The
+    prizes are the catalogue's own carded handhelds lying face up, with
+    boxed candy bars and handhelds on top. Colourways: the cabinet, the
+    trim and posts, the steel.
+  - **Air hockey table**: 2 m by 1 m, a field with its centre and red
+    lines, aluminium rails with a goal in each end, a lit score box on the
+    side, two mallets and a puck (nodes of their own: `mallet1`,
+    `mallet2`, `puck`). Colourways: the body, the rails, the field.
+  - **Coin changer**: a 1.85 m cabinet with a band at the top, a lit
+    readout (it switches), a bill slot and a brass coin cup. Colourways:
+    the cabinet, the band and panel, the cup.
+  - **Capsule machines (two high)**: two machines one on the other, each
+    with a glass window full of two-tone capsules, a blank label card, the
+    knob and the chute. Colourways: the top machine, the bottom machine,
+    the knobs.
+- **Street objects** (group **Street**), for outdoor areas and towns: they
+  stand on the pavement, flat ground or a slope (on uneven ground they
+  sit on the lowest point under them, like every object outdoors). Plain
+  models whose options are the colourway (four each, one calm) and, for
+  some, a look. Arms that reach out over the road (lamps, the traffic
+  light) are high enough to walk and drive under.
+  - **Street lamp**: a 6.3 m pole on a concrete footing with an arm
+    bending out over the road and a head with a lit lens. It has a
+    light: switch it on or off (Logic). Colourways: the pole, the band.
+  - **Lantern post**: a 3.8 m post with a brass band and a four-sided
+    glass lantern, lit; it switches. Colourways: the post, the band.
+  - **Park lamp**: a 3.4 m pole with a hook and a bell shade over a lit
+    bulb; it switches. Colourways: the pole, the bell.
+  - **Street-name post**: a post with two blades at right angles, each
+    with a white arrow and edge lines on both faces (no words, so any
+    game can add its own names). Colourways: the blades, the post.
+  - **Road sign**: a post with a round red sign and a white bar; its
+    Look swaps to **Square, arrow** (blue, a white arrow up) and
+    **Triangle** (red edge, white inside). Colourways: the sign colours,
+    the post.
+  - **Slatted bin**: a round bin of upright wooden slats round a dark
+    liner, on a foot. Colourways: the slats, the rim and foot.
+  - **Square bin**: a ribbed box bin with a dark opening on each side
+    under a roof. Colourways: the body, the ribs.
+  - **Bin bags**: three tied bags in a heap. Colourways: the bags.
+  - **Bus stop**: a 3.5 m shelter with a roof, three clear glass panes, a
+    bench (three sit spots) and a lit poster panel at the end showing a
+    poster on each side; its Look swaps to **Other poster**. A round stop
+    plate on the front post. The panel's light switches. Colourways: the
+    frame, the roof, the bench.
+  - **Street bench**: a 2 m bench of wooden slats on side frames; two sit
+    spots. Colourways: the slats, the frame.
+  - **Fire hydrant** (from the owner's photos): a domed bonnet with a top
+    nut, a flange ring, a barrel with the big front cap and two side
+    caps on chains, a ribbed lower barrel and a bolted base flange.
+    Colourways: red with a silver bonnet, yellow, orange, lime, and a
+    faded one.
+  - **Bollard**: a 1 m steel post with a coloured band. Colourways: the
+    post, the band.
+  - **Stone bollard**: a low four-sided stone post. Colourways: the stone.
+  - **Traffic cone**: orange with white bands on a black foot.
+    Colourways: the cone, the bands, the foot.
+  - **Parking meter**: a post with a head, a window and a coin slot under
+    a dome. Colourways: the head, the post.
+  - **Traffic light**: a 5.6 m pole with an arm over the road; one signal
+    hangs from the arm and one sits on the pole. Their red, amber and
+    green lamps are nodes of their own in the .glb (`red`, `amber`,
+    `green`, extras `signal`), so a game can light one at a time.
+    Colourways: the pole, the signal heads, the backplates.
+- **Beach objects** (group **Beach**), for beach towns and shores (from
+  the owner's beach photos): plain models whose options are the
+  colourway (four bold ones and one faithful, calm one each). They stand
+  on sand, on a slope and down at the water's edge (a **Flat beach**
+  shore gives them level sand to the waterline).
+  - **Beach umbrella**: eight striped panels in two colours, a pointed
+    valance, a tilt collar and a knob. **Straw umbrella**: a thatched
+    cone with a ragged fringe on a rope-bound pole.
+  - **Deck chair**: a folding wooden frame with a striped cloth sling;
+    one sit spot. **Sun lounger**: slats on a frame with a raised back
+    and a piped cushion; one sit spot.
+  - **Beach towel** (striped, its head rolled into a pillow) and **Beach
+    blanket** (checked, with a border): coverings that lie along the
+    ground under them, slope and all, in the game file too.
+  - **Longboard** and **Shortboard**: surfboards stuck upright in the
+    sand (the shortboard nose down, its fins up top).
+  - **Life ring post** (a ring hung on a capped post with its line
+    coiled) and **Life ring** (lying on the sand).
+  - **Volleyball net**: two posts 7 m apart with pads, the net, and guy
+    lines to pegs.
+  - **Sandcastle** (a mound, three bucket towers, a flag, the bucket and
+    spade) and **Sand fort** (crenellated walls, four corner towers, a
+    keep with a flag, shells pressed into the walls).
+  - **Starfish**, **Shells** (a scallop, a conch, a clam) and
+    **Coconuts** (two whole, one split open).
+  - **Lifeguard tower**: a hut on stilts with its big window to the
+    water, a railed deck, a roof, and a ramp down behind.
+  - **Jetty** (4 m of plank deck on four piles, rope rails) and **Jetty
+    end** (its end closed by a rope with a net hanging over the water, a
+    bollard, a coil of rope and a crab pot). Join sections end to end to
+    run a pier out. Their piles reach 2.6 m down into the water.
+  - **Rowboat**: a hull with a painted band, two seats and two oars; one
+    sit spot.
+  - **Afloat**: the jetties and the rowboat sit on the water. Placed over
+    water they rest at its surface less their draft (or on the ground
+    where that is higher), and the `.glb` marks them (logic `afloat`,
+    with the draft) so a game knows they float.
+  - Palms for a beach town are in **Trees**: **Tall palm** (7.8 m, a
+    skirt of dry fronds), **Leaning palm** (curving out 2.5 m, over the
+    water if you like, with coconuts) and **Twin palm** (two trunks from
+    one root).
+  - Ground: **White sand**, **Coral sand**, **Rippled sand** and **Wet
+    sand** are among the grounds for the floor, patches and paths
+    (near the top of the list), and the first three for a shore.
+- **Winter objects** (group **Winter**), for a snowy mountain town (from
+  the owner's snow photos), each with bright colourways and one plain:
+  - **Snowman** (three balls, bobble hat, knitted scarf, coal eyes and
+    buttons, carrot nose, stick arms), **Big snowman** (two balls, top
+    hat, arms up, a coal smile) and **Little snowman** (a sand bucket for
+    a hat; it can stand on a surface).
+  - **Snowdrift** and **Snow bank** (a long one, as pushed to the side of
+    a road): wind-shaped mounds, white on top and shaded blue at the foot
+    and on the steep side behind the crest, so they read on snowy ground.
+    No colourways (snow is snow).
+  - **Firewood stack** (split logs between posts under a lean-to roof)
+    and **Log pile** (long logs, cut ends out; no colourways).
+  - **Ski rack** (three pairs of skis and poles), **Sled**.
+  - **String lights**: coloured bulbs sagging between two posts; a light,
+    so they glow when on (night).
+  - **Stove pipe**: a chimney pipe to stand against a wall, smoke curling
+    from its cap.
+  - Under snow they get their own snow caps like everything else.
+- **Snow grounds**: **Fresh snow**, **Packed snow**, **Slush**, **Ice**,
+  **Icy brick paving** and **Frosted cobbles** are in the ground list
+  (near the top), for a snowy area's floor, patches and paths, with or
+  without the area's **Snow** level.
 - A note shows how many objects are in the room against the limit: 60 for a
   room up to 12 m square, more for bigger spaces (up to 200).
+
+### Buildings (outdoor areas)
+
+Buildings seen from outside, for towns and outdoor places: houses, shops,
+market stalls, garages, flats, office towers, inns, adobe houses, walled
+forts, dome houses and more, all made from one kit, so any of them can be
+changed into any other. Indoors the page only says to make the space
+outdoors first.
+
+- **Add a building**: a starting type (House, Corner shop, Brick main
+  street shop, Market stall, Garage, Workshop, Corrugated shack, Terraced
+  row, Walk-up flats, City block, Narrow night block, Block with a big
+  screen, Office tower, Round glass tower, Inn, Adobe house, Stacked desert
+  house, Walled fort, Capsule block, House with a dome, Dome complex, Tower and
+  wing, Arch hut, Stacked containers, Log cabin). It stands in the middle of the area
+  and is the one being changed. Up to 48 buildings.
+- **Doorways stay clear.** Nothing stands in front of a building's
+  ground-floor doors (a door, a gate, a garage door): 1.5 m out from it
+  and 0.3 m past each side. Trees, rocks and other things can't be put
+  there. A building can't be added, moved or turned so that its doorway
+  would land on something already standing there; a note says so, and you
+  move that thing first.
+- **Building**: which one the page changes (with more than one). On this
+  page the camera frames that building, boxed in amber; on a wing's rows,
+  that wing.
+- **Style**: restyles it and its wings at once: **Round futurist** (white
+  render, rounded roofs, band windows), **Desert adobe** (cob, flat roofs,
+  beam ends), **Dense city** (brick or concrete, AC units, fire escapes),
+  **Storybook town** (timber framing, pitched shingle roofs). Change
+  anything afterwards. The row shows the style it is in, **Mixed** when
+  its wings are in other styles, or **Custom** once changed by hand.
+- **Colours**: a colourway for walls, trim, doors and roof (and its
+  wings), or **Custom** when the colours were chosen by hand.
+- **Across** and **Back to front**: where it stands. **Width**, **Depth**
+  (3 m to 40 m), **Floors** (1 to 30) and **Floor height** (2.6 m to
+  4.5 m): from a hut to a long block or a high tower.
+- **Faces**: the side its front faces (put it facing the street).
+- **Form**: Boxy, Rounded ends, Stacked containers, Dome, Half-dome, Cone
+  dome, Arch hut, Round tower, or Walled compound (a wall round the
+  footprint with a gate, corner towers and an open yard: other buildings
+  can stand inside it).
+- **Ground floor**: Shopfront, House front, Lobby, Garage (roll-up door),
+  Market stall (a counter) or Plain (no door). **Upper floors**: Windows,
+  Outside walkways, Balconies, Band windows, Round windows, Glass curtain
+  wall or Plain. **Roof**: flat with a parapet, pitched, shed, rounded
+  edge or rounded overhang; **Roof finish**; **Walls** (brick, render,
+  siding, concrete, tiles, corrugated metal, timber boards, cob, all the
+  owner's photo textures, and round logs for a mountain cabin) and the **Wall colour**, **Trim**, **Doors and
+  frames** and **Roof colour**.
+- **Shutter** (a compound's **Gate**): none, open or closed.
+- Extras, each on or off: **Corner towers** (a compound), **Sign board**
+  (a blank picture slot for a game's sign), **Rooftop clutter** (a water
+  tank, AC units; a turret and antenna on round forms), **Awning**,
+  **Arched doors**, **Deck along the front**, **Beam ends**, **Timber
+  framing**, **Air-conditioning units**, **Fire escape** (three floors or
+  more), **Big screen** (a blank picture slot over its front that glows
+  at night), **Side stairs to the walkways**, **Stairs up to the roof**,
+  **Lit band round the roof**.
+- **Terraced houses**: splits its front into 2 to 8 houses side by side,
+  each in its own shade, each standing level on the ground in front of
+  it, so a row steps down a hill.
+- **Windows lit (night)**: most windows glow; about one in four stays
+  dark, the same ones each time, so it looks lived in. The .glb has both
+  looks.
+- **No cracks**: every building's walls, trim, windows and floors meet
+  edge to edge, so no thin line of sky shows along window heads, sills or
+  floor lines, in the PS1 look or the clean one, here and in the .glb.
+- **Doors**: each door (a wing's and a terraced house's too) **leads to**
+  one of your saved rooms or a ready-made one. A game loads that room
+  when someone goes in; the .glb marks every door with its room.
+- **Wings** (up to 4): **Add a wing**, then where it **Joins** (left
+  side, right side, back, or on the roof), how far along, and its own
+  size, form, floors, finishes and extras: a dome on a box, a tower beside
+  a wing, joined wings. **Remove wing** takes it off.
+- **Remove building**.
+
+Buildings stand on whatever ground is under them (land, streets, levels
+and ramps), their ground floor at the ground just in front of the door.
+On a hill a building stays level and the land is graded for it, the way
+paving is: it stands on a level pad that reaches a metre past its walls
+(so every door meets level ground), the hillside dug down to it uphill
+and built up to it downhill, then easing back into the hill over a bank
+as wide as the cut or fill is high. Each house of a terraced row gets
+its own pad, so the row steps down the slope, the land blending from one
+step to the next. A walled compound is only dug in where the hill is
+higher than its gate (its wall stands on a stone footing where the land
+falls away), and its yard keeps the hill's shape; its gate, like any
+door, gets level ground in front of it, dug or built up. Streets and paths keep
+their own grade. Where the land bends faster than its 1 m squares (round
+a pad's edge, between two houses at very different heights) it is drawn
+in finer pieces, down to a quarter metre, and anything placed or walking
+on the land stands exactly on the land drawn, between the squares too. The land under a building is cut away, and each
+building carries its own ground floor over exactly that cut, with a
+skirt down to the land beside it (between a terraced row's houses: the
+step), so if a game hides or swaps a building, the ground is still
+there. Everything is in the exported room .glb (see EXPORTS.md,
+Buildings).
 
 ### Place
 
@@ -815,6 +1736,26 @@ Saved with the room. In its `.glb` the spots are empty nodes
 camera (`battle_camera`), and the backdrop is `battle_backdrop` (see
 EXPORTS.md, "Battle set-up"). The rings are only in the editor.
 
+### Spots (marked spots)
+
+Named points a game puts things at, in a room or an outdoor area:
+
+- **Add a start / exit / person / chest spot** puts one on the cursor's
+  square (not on top of another; up to 16 of each).
+- **Move the spots**: the d-pad moves the cursor, A picks up the spot
+  under it and puts it down, X (R on a keyboard) turns it an eighth, B is
+  done. A click or tap does what A does.
+- **Spot** chooses one to change: **Facing** (in eighths of a turn),
+  for an exit **Leads to** (a saved or ready-made room's name, like a
+  building's door), and **Take this spot away** (undo brings it back).
+- On the ground: green rings are starts, amber exits, blue people, gold
+  chests; a tick shows the way each faces, a white ring the chosen one.
+  A spot on a deck stands on the deck.
+
+Saved with the room. In its `.glb` each is an empty node named
+`mark_start_0`, `mark_exit_0`, `mark_npc_0`, `mark_chest_0`... (see
+EXPORTS.md, "Marked spots"). The rings are only in the editor.
+
 ### Walk around
 
 Start menu → **Walk around**. Pick who walks: Juno, Kei, Bo, or one of your
@@ -839,20 +1780,119 @@ bedroom, kitchen, living room, office lobby, garage hangout, back yard,
 L-shaped loft, big hall, mezzanine, RiverFlair fun park and more), an
 **Apartments** tab with the 30 rooms of the Sunny Court apartment building
 (units, halls and stairwells; in walk mode doors lead from room to room),
-and **My rooms**.
+a **Dungeons** tab (below), and **My rooms**.
+
+**Dungeons.** Ready-made dungeons of several rooms on two levels, each in
+its own photo finishes (walls, floors and ceilings from the owner's photo
+textures: pick them in Surfaces for any room):
+- **Echo Cave** (cave rock, ochre rock, crystal rock, cave dirt, scree;
+  rough rock walls, rough archways): the Mouth (in from outside: ferns,
+  boulders), the Glow Gallery (crystal clusters) and a Side Nook
+  (stalagmites) on level 1; from the gallery a passage comes out on a rock
+  ledge high over The Drop, stairs down to level 2, the Deep Chamber
+  (stalagmites, mossy rock) and the Hoard (crystals, an open treasure chest
+  and a barrel from the Item Creator).
+- **Moss Ruin** (ruin blocks, rose stone, coursed stone, flagstones, mossy
+  stone): the Gatehouse (in from outside, crumbled and open to the sky: a
+  broken inner wall, rubble, a broken pillar), the Pillared Court (crumbled,
+  open to the sky: three standing pillars, a broken one with its fallen
+  drums, a crumbled wall) and a Shrine with a raised dais between two
+  pillars on level 1; from the court an archway comes out on a stone ledge
+  over the Crypt Stair (worn steps, fallen blocks), down to level 2: the
+  Crypt (pillars, one broken; its lever unlocks the vault's plank door) and
+  the Vault (two chests, rubble).
+- **Old Drain** (sooty brick, grimy tile, stained concrete; arched
+  ceilings): the Entry (in from outside: pipes, wheel valves, a grate,
+  rubble, a pool of sewage), the Main Tunnel (an arched brick tunnel: a
+  channel of sewage down the middle between two stone walkways behind
+  low kerbs, a dry landing at each end where the ways in and out are,
+  grates and rubble on the walkways) and the Pump Room (control panel,
+  pipes, valves, a press, drums) on level 1; from the tunnel an archway
+  comes out on a ledge over the Overflow, stairs down to level 2: the
+  Overflow, the Cistern (a stone island with a low kerb in standing
+  sewage; its lever unlocks the lair) and the Lair (chests, a drum,
+  pipes, rubble, fallen blocks).
+- **Rust Works** (rusted sheet, teal sheet, dock concrete, cracked slab,
+  tread plate; a factory, level 1 the ground): the Loading Dock (in from
+  outside through a roll-up shutter: a conveyor running in, loaded
+  pallets, drums, crates, a control panel, a steel column), the
+  Production Hall (presses, conveyors, steel girders, factory windows, a
+  steel mezzanine along the back with its stairs; a switch unlocks the
+  storeroom) and the Storeroom (stock in rows: pallets, drums, a barrel,
+  crates) on level 1; from the mezzanine a door up to level 2: the
+  Control Room (three control panels, pipes, a filing cabinet, a desk)
+  and the Foreman's Office (workbench, desk, filing cabinet, crate).
+
+Dungeon dressing (Objects, **Dungeon** group, plain models for any room):
+stalagmites, a crystal cluster, a stone pillar, a broken pillar, fallen
+blocks, rubble, a crumbled wall, wall pipes, a wheel valve, a floor grate,
+a press machine, a loaded pallet, a steel I-beam girder, a wall control
+panel (vents, door seam, gauges) and a conveyor, plus sewage water (a
+pool for any floor or walkway) and a sewer channel (sewage between stone
+lips, a sill at each end: laid end to end down a tunnel). The metal,
+wood, cardboard and water on them are the owner's photo textures, not
+flat colours.
+
+Rooms join by open passages; a ledge's stairs lead to the next level. In
+walk mode **Go in to ...**, **Go down to level 2** and **Go up to level 1**
+take you through. Every room carries its marked spots: a start where you
+come in from outside, an exit just inside every way through (named for
+the room it leads to), people and chests. Exports: each room is its own
+`.room.json` and `.glb`, and a `.building.json` joins them (EXPORTS.md,
+Dungeons).
 
 Camera shots: From the corner, From the front, From above, Low down,
 Inside. The walls on the camera's side cut away so you can see in.
 
 Saving: Asset Locker Presets (kind `room`) and its `.glb` in Models, both on
-every save. Export: `.glb` and `.png`.
+every save. Export: `.glb` (with its skid marks pictures beside it: see
+Skid marks below) and `.png`.
+
+**States in the `.glb`.** Every object takes all its states into the file,
+so a game can switch them as the creator does: a lamp, TV or cabinet's glow
+parts have both their lit and their dark material (on, off, broken, static),
+and every look (a swap, more looks, food looks with their own toppings and
+fillings) is there, the ones not shown hidden. A broken arcade cabinet's
+screen is dark and cracked; that pane is in the file too, shown only while
+`broken`. The object's extras say which
+flags and states show what (`switch`). Lids, doors and ride parts move on
+their pivots as before. Details: EXPORTS.md, Room `.glb`, States.
+
+### Skid marks
+
+Every ground has the skid marks a car or vehicle would leave on it, made
+to match every tyre tread (the Car Creator's tyres and the Vehicle
+Creator's treads):
+
+- **Rubber** (black rubber) on hard ground: asphalt, concrete, paving,
+  pavements, kerbs, tiles, wooden floors, dungeon stone.
+- **Torn turf** on grass: pressed flat as it rolls, torn down to the dirt
+  when it skids.
+- **Mud** on dirt and earth, **Sand** on sand, **Wet sand** on wet sand,
+  **Gravel** on gravel, stones and pebbles.
+- **Snow** on snow; **Slush** on slush, icy paving and frosted cobbles.
+  When an area has snow, its roads take slush and the rest snow.
+- None on carpet, foam mats or ice.
+
+The kinds of mark: rolling print, braking skid, sideways slide (yaw),
+scuff, burnout and ABS dashes on hard ground; print, braking, slide and
+burnout on soft ground. Each comes as a start, a middle that repeats,
+and an end.
+
+You don't place them in the creator: a game lays them behind its wheels.
+The room's export carries what it needs: its `.glb` says which marks go
+on each of its grounds (and at every point of a terrain), and a picture
+of each set used goes beside it (`<name>.skid_rubber.png`,
+`<name>.skid_turf.png`...; in a game pack too). The car or vehicle's
+export says each tyre's tread. Details: EXPORTS.md, Skid marks.
 
 ---
 
 ## 12. Monster Creator
 
 Makes monsters on their own skeleton, with their own moves. Today the
-creator offers the **spider**, the **bat**, the **rat** and the **slime**. The **Monster** row at the top
+creator offers the **spider**, the **bat**, the **rat**, the **slime** and the
+**scorpion / crab**. The **Monster** row at the top
 of each kind's first page switches between them (each starts from its own
 first monster; Undo brings the last one back). Each kind has its own
 categories, pages and moves.
@@ -972,10 +2012,62 @@ Camera shots: Whole monster, Side, From above, Face, Back, Inside (through
 the jelly), Moving room (the Moves page: room to hop and dodge). The caption
 shows how tall it is.
 
+### Scorpion / crab
+
+One kind for scorpions, crabs and anything between: every part fits every
+other, so a crab's shell can carry a scorpion's tail, a scorpion can wear
+a hermit's spiral shell, and so on.
+
+- **Shell & back**: Shell (Monster row; shell: scorpion plate, round crab,
+  wide with side spines, pear (spider crab), dome (horseshoe), square (land
+  crab); back: scorpion segments, tucked under (crab), spiral shell
+  (hermit), spined plate (horseshoe); shell plates: smooth, ridges, spines,
+  knobs, spiked crest, rim spikes), Markings (plain, spots, mottled,
+  stripes, bands, pale rim, fire patches), Sizes (size 0.1 to 3 m, shell
+  size, back size). A spiral shell's mouth always fits round the body's
+  back end, whatever the shell and its size; the back size sets how big
+  its coil is.
+- **Claws**: Claws (pincers, crushers, slender, spiny, one huge (fiddler),
+  round mitts, spiked grabbers, none; held forward, folded in front or
+  raised high), Sizes (claw size, arm length). Claws too big for their arms
+  swing out and up on their own, so they never cross each other or touch
+  the ground. A fiddler's huge claw is sized by its body (smaller on a
+  narrow scorpion body).
+- **Tail**: curled over (scorpion), held out behind, thread whip, spike
+  (horseshoe), none (crab); tail tip (stinger, venom bulb, spiked club,
+  blade, pincers: on the curled and held-out tails); tail length and
+  thickness. A curled tail curls less when it would run into the back.
+- **Legs**: Legs (six, eight or ten; pointed, long and spindly, spiky, back
+  paddles, stout, bristly; stance: spread, sideways, tall, low and wide) and
+  Leg look (marks, solid or clear finish, length, thickness).
+- **Eyes & feelers**: eyes (scorpion eyes on top, short stalks, tall
+  stalks, big side eyes, row of beads), eye look (glossy, jewel ring,
+  glowing, milky), feelers (none, antennae, long whips).
+- **Colours**: Colourway (20, four with clear legs) and Colours (shell,
+  underside, pattern, claws, claw tips, legs, leg markings, tail, tail tip,
+  eyes, spines and knobs, spiral shell).
+- **Moves**: idle, battle idle, walk, run, pinch, tail strike (a crab with
+  no tail smashes with a claw), cast magic, hit, guard (claws up), dodge (a
+  side skitter), KO (flips over onto its back), victory.
+
+25 ready-made ones (Load). Scorpions: Emperor, Desert, Fat-tail, Bark,
+Forest, Hairy, Whip Scorpion, Tailless Whip. Crabs: Red Rock, Blue Swimmer,
+Land, Fiddler, Ghost, King, Spider, Hermit, Coconut, Shore, Horseshoe.
+Mixes: Crabpion, Hermit Stinger, Siege Crab, Scythe Runner, Pincer Tail,
+Dome Lancer.
+
+Camera shots: Whole monster, Side, From above, Shell and back, Claws, Tail,
+Legs, Eyes and feelers, From behind, Moving room (the Moves page). The
+caption shows its number of legs.
+
 ### Saving and export (all kinds)
 
 Saving: Asset Locker Presets (kind `monster`). Export: one `.glb` with every
-move.
+move. **Colourways in .glb** on the Save menu (also in Settings, off by
+default) puts every colourway of the monster's kind in its `.glb` as
+another colour set of it: one file, and a game switches between them for
+its enemy variants (a red spider, a pale one...). A colourway that also
+changes parts (clear legs) goes in with its colours only.
 
 ---
 
@@ -985,10 +2077,15 @@ Start menu → **Effects**. Browse, watch and export the effects library. All
 effects are made in code (no bought art).
 
 Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Magic,
-Emotes.**
+Field, Emotes.**
 
 - Effects: hits, sparkles, magic rings, puffs and more.
-- Smoke: clouds, jets, rings, wisps, haze, bursts. Smoke can be **tinted**.
+- Smoke: clouds, jets, rings, wisps, haze, bursts, and the summoning set
+  (smoke gathering on a spot, a swirl, and the burst a monster forms out
+  of; the ground fog and the column a monster rises out of; the smoke
+  ring and the portal it becomes, which a monster walks out of; their
+  files tell a game how to fade the monster in). Smoke can be
+  **tinted**.
 - Vape spells: the smoke magic a vape wand casts.
 - Status: looping status effects.
 - Magic: plain battle magic with no smoke: a lightning strike, a lightning
@@ -997,10 +2094,27 @@ Emotes.**
   burst and a spiral beam. The cast circle, energy slash, energy pillar and
   spiral beam can be **tinted** (as made, gold, red, teal, violet, blue,
   white).
+- Field: effects for walking around a world, all looping without a
+  seam. **Rain** and **snow** cover an area: each is one 2 m tile (from
+  the ground up) that you lay side by side and stack, and its voxel
+  version is a 2 m cube you lay side by side, stacked and one behind
+  another; the edges meet without seams. Tilt rain for slanting rain.
+  **Rain splashes** is a 2 m strip of splash ticks you lay once along
+  the ground under the rain (side by side; in voxels also one behind
+  another); it has the rain's loop length, so the two stay in step. The
+  **save point** glow (a bright ring on the ground, a slowly pulsing disc
+  and rising motes), a **treasure sparkle** (a looping glint over a chest
+  or an item on the ground; the chest-opening burst is in Effects), and
+  three **exit markers**: arrows gliding toward an exit (they lie flat on
+  the ground in voxels and point the way the game turns them), a shaft of
+  light over an exit spot, and a low curtain of rising motes along the
+  edge of an area (2 m; set copies side by side). The exit markers can be
+  **tinted** like the magic.
 - Emotes: small emote bubbles (5 frames, holding the last).
 
-**2D / Voxel**: effects with a voxel version (every battle effect: all but
-the field and world effects and the plain smoke) can be
+**2D / Voxel**: effects with a voxel version (every battle effect and
+everything in Field; not the other field and world effects such as dust
+and teleports, nor the plain smoke) can be
 shown as small self-lit 3D cubes instead of the flat picture: tap **Voxel**
 under the effect's name, or press Select. The cubes come from the same
 particles as the flat effect, given depth (bursts become balls, rings lie
@@ -1019,7 +2133,9 @@ view: `<name>.voxel.glb` (a 3D model for game engines, one piece per frame
 played by its animation), `<name>.vox` (for MagicaVoxel, every frame side by
 side) and `<name>.voxel.json` (timing, cube size and pivot); the .glb also
 goes to the Asset Locker's Models. Effects without a voxel version still
-export flat.
+export flat. Looping effects say in their files that they loop
+without a seam (`seamless`); rain, snow and the splashes also say how big
+a tile is and which ways it tiles (`tile`).
 
 The battle effects library is growing.
 
@@ -1047,9 +2163,16 @@ stepped with Back and Next.
 
 - **Layout**: Big title over a vehicle, Film poster, Photo card, City-pop
   print, Car magazine, Band photo, Square photo, Gig flyer, Cut-out burst,
-  Painted duo, Walk-out, Skate magazine, One-colour gig.
+  Painted duo, Walk-out, Skate magazine, One-colour gig, Ad: splash, Ad:
+  studio, Ad: spell, Ad: inhale / exhale, Ad: dish on a burst, Ad: dish,
+  tall kana, Ad: set meal.
+- **Ready-made** (the first row): the 23 example ads (below). Pick
+  one and the whole poster is set to it; change anything and save it like
+  any poster.
 - **Colours**: a theme (Red and white, Orange and blue, Blue, Green, Pink and
-  purple, Gold and brown...).
+  purple, Gold and brown, Lime and black, Ice and violet, Black and gold,
+  Ketchup and mustard, Teal and coral, Indigo and vermilion, Matcha and
+  plum, Pastel milk).
 - **Title** (you type it), **Kana** (spelt from the title, or none),
   **Year / issue**, **Tagline** lines.
 - **Who**: the characters on it (this character, Juno, Kei, Bo, or your
@@ -1061,6 +2184,107 @@ stepped with Back and Next.
 
 Every word on a poster is one you typed.
 
+#### Ads (made-up brands)
+
+The four **Ad** layouts sell a product: a vape wand from the Weapon
+Creator, as a vape or as a magic wand.
+
+- **Ad: splash**: a loud late-'90s ad. The wand big and tilted over rays
+  and a juice splash, the brand in fat outlined letters with a candy
+  fill, the slogan on a ribbon, a starburst badge.
+- **Ad: studio**: a glossy magazine ad. One to four wands standing on a
+  shiny counter under a spotlight, each with its flavour under it, the
+  brand spaced wide. **Who** can be someone vaping behind the counter
+  (they hold the first wand and blow a cloud), or **Nobody**.
+- **Ad: spell**: a battle poster. Someone on a glowing cast circle blows
+  a spell from the wand across a night sky to where it lands; the brand
+  in fat letters in the spell's colours, the slogan on a ribbon, the
+  spell's name under where it lands, the wand on a card with the badge.
+- **Ad: inhale / exhale**: two panels like a comic. Top: a close-up, the
+  wand at the lips, the magic streaming in. Bottom: the same person
+  blowing it out as the spell. A caption on each panel, the wand in a
+  round window, the badge between the panels.
+
+What the rows mean on an ad:
+
+- **Title**: the brand. **Tagline**: the slogan. **Year / issue**: the
+  badge ("New", a price).
+- **Lines**: splash: lines 1-4 are flavours (or spells) on pills;
+  studio: one line for each wand; spell: line 1 is the spell's name;
+  inhale / exhale: line 1 is the top caption, line 2 the bottom one. The
+  lines after those are small print along the foot. A flavour's dot or
+  chip takes the colour of a flavour or spell word in it (Lime is lime
+  green, Grape is purple, Fire is orange, Frost is ice blue...).
+- **Lettering**: the brand's font (Arcade, Comic, Blackletter,
+  Handwriting, Terminal, Dialog). Blackletter and Handwriting keep the
+  brand's capitals as typed.
+- **Spell**: None, Fire, Ice, Lightning, Water, Earth, Wind, Holy, Dark,
+  Poison or Heal: the real vape spell from the Effects library (its cast
+  and where it lands). Spell and inhale / exhale blow it from the mouth;
+  splash bursts it behind the wand with its cast rising from the
+  mouthpiece; studio has the person behind the counter blow it (with
+  nobody there, the wisp takes the spell's colours).
+- **Pose** (ads): Blowing a cloud or Drawing in (the vape poses) come
+  first. Inhale / exhale shows the one person twice: drawing in at the top
+  in the pose picked, blowing below.
+- **Product** (studio: **Product 1-4**): any built-in vape wand in any of
+  its colourways, or one you saved. Product 2-4 can be **None**.
+
+The twelve ready-made ads (**Ready-made** row): the vape ads Zappo,
+Velvet Haze, Polar Circuit, Fruitwave Carts, Tapioca Cloud, Boneyard,
+and the magic-wand ads Dragon Draw (fire), Volt Puff (lightning),
+Hexhale (dark), Frostbite (ice), Mana Mist (water) and Halo Puff (holy).
+To export one again: Poster maker, Ready-made, pick it, Save poster (the
+Asset Locker's Pictures). They are kept in
+`lib/src/posters/poster_presets.dart`; `flutter test
+tool/vape_ad_sheet_test.dart` and `tool/magic_ad_sheet_test.dart` make
+them all as PNGs (MODE=<id> for one).
+
+#### Food ads (restaurant posters, no restaurant names)
+
+The three food layouts sell a dish: one of the Room Creator's food
+models (Room Creator, Food), shown big and lit.
+
+- **Ad: dish on a burst**: a burger-shop poster. The dish over a
+  sunburst with halftone corners, the English name loud across the top,
+  the slogan on a ribbon, the price on a starburst, the kana huge along
+  the foot. With a drink picked: the drink in a ring beside the dish and
+  the set line on a dark bar along the foot.
+- **Ad: dish, tall kana**: a family-restaurant poster. A seigaiha wave
+  pattern and a sun disc behind the dish, the kana down the right side in
+  a column, the English name and the slogan (on a tab) top left, the
+  price in a red seal. Hot dishes (hamburg, set trays, miso, donburi,
+  ramen, soba in broth, the pan) have steam rising off them on a dark
+  ground. A drink sits by the seal with the set line over it.
+- **Ad: set meal**: a café or diner menu card. A checked tablecloth, a
+  scalloped awning band with the kana, the English name and the slogan,
+  the dish and the drink side by side with a plus between them, the
+  price on a hanging tag with the set line over it, the other lines in
+  boxes.
+
+What the rows mean on a food ad:
+
+- **Title**: the dish's English name. **Kana**: its Japanese name (type
+  it in katakana; left empty it is spelt from the title as romaji, which
+  suits "Ramen" but not an English name like "Hot Dog"). **Year / issue**: the price ("¥390").
+  **Tagline**: a slogan ("Melty and juicy", "Morning set").
+- **Line 1**: with a drink or side picked, the set ("ドリンクセット ¥590",
+  "ドリンクつき", "Miso soup included"); the other lines are small print.
+  With no drink, every line is small print.
+- **Dish**: any food model in any of its looks ("Burger: Hot dog").
+  **Drink or side**: the same choices, or **None**.
+- **Lettering**: the English name's font; the kana goes in a font that
+  draws it well (Comic, else Dialog, else Terminal). Words with ル or ゲ
+  do not read well in the pixel fonts (ル looks like ハ); type another
+  word for those.
+
+The eleven food ads (**Ready-made** row): Cheese Burger, Hot Dog, Fried
+Chicken and Tendon (burst); Bacon Egg Burger, Ramen, Curry Hamburg and
+Mori Soba (tall kana); Cheese Toast (a morning set), Egg Hamburg and
+Tonkatsu Set (set meal). Seven come with a drink or miso soup. `flutter
+test tool/food_ad_sheet_test.dart --enable-impeller --enable-flutter-gpu`
+makes them all as PNGs in review/food_ads (MODE=<id> for one).
+
 ---
 
 ## 15. Game pack
@@ -1069,14 +2293,20 @@ Start menu → **Game pack** (from the Character Creator). Puts many saved
 things into one folder a game can load.
 
 1. Tick what goes in, from what the creators saved to the Asset Locker:
-   characters, weapons, rides, rooms, items, vehicles and cars. (All / None
+   characters, weapons, rides, rooms, items, vehicles, cars and monsters. (All / None
    tick or clear the lot.)
+   Under **Equip sets**, tick characters to get an equip set each (section
+   17, "Equip set"): its outfits are the characters ticked above.
+   Above the lists: **Every effect and emote** (the flipbook sheets and
+   their descriptions) and **Portraits of each character packed** (a face
+   picture for every basic emotion).
 2. Name the pack.
 3. **Make game pack**.
 
 Each thing is written exactly as its own Export would write it, in the look
-set now. A `pack.json` lists everything. Monsters are not in game packs
-yet.
+set now. A `pack.json` lists everything. Each character also gets, beside its file,
+the props its moves hold (the potion bottle...) and the weapons and shield
+it carries, each as its own `.glb`.
 
 Where it goes: Windows and Linux: `Documents/Character Creator/<pack>`.
 Android: `Asset Locker/Game packs/<pack>`.
@@ -1117,7 +2347,7 @@ The shared library of every app in the suite. On the PC it is
 |---|---|
 | Presets | Every saved design: characters, weapons, rides, rooms, vehicles, items, cars, monsters |
 | Models | Exported `.glb` files (and every saved room's `.glb`) |
-| Pictures | Exported `.png` pictures, portraits, posters, inventory icons |
+| Pictures | Exported `.png` pictures, portraits, posters, inventory icons (weapons, items, worn things) |
 | Sprites | Painted prints and deck graphics; exported effects |
 
 ---
@@ -1141,13 +2371,143 @@ it can be rebuilt. Full details: `EXPORTS.md`.
 | Export 3D model, all moves (.glb) | The same, with every dance too |
 | Export 3D model with props | The `.glb` and, in a folder, each prop its moves hold (a potion bottle...) as its own `.glb` |
 | Export with separate equipment | The character without hats, glasses, bags and so on, and each of those as its own `.glb`, in a folder |
+| Export equip set | The character in its underclothes, and every garment worn by it and by the saved characters you tick, fitted to it, each its own `.glb`, with `equip.json` listing them, in a folder (see "Equip set" below) |
 | Export held sword / shield (.glb) | What it carries, each as its own `.glb` |
 | Export picture (.png) | A 1024-pixel picture in the Pose you picked |
 
 The character `.glb` has a 17-joint skeleton, attach points for weapons and
 gear, and named clips for the moves. Clips are baked for what the character
-carries (unarmed, sword, two swords, sword and shield, or vape wand).
+carries (unarmed, sword, two swords, sword and shield, or vape wand), each
+exactly as the stage plays it on this character: arms kept out of its
+body and clothes, hands fitted to it (clapping, at the lips, on the
+thighs when kneeling, round the head with a two-handed grip).
+
+Every face is in the `.glb` too: the face shows neutral, and the file holds
+every face picture of this character, each with its own name
+(`face_blink`, the five lip-sync mouths `face_mouthClosed`, `face_mouthE`,
+`face_mouthO`, `face_talk`, `face_mouthA`, the named faces such as
+`face_angry` and `face_winkLeft`, all 84 moods on the Mood page as
+`mood_<name>`, e.g. `mood_joy`, and each mood talking as
+`mood_<name>_talk`: the same face with its mouth open, so a game flips
+between the two to make a character talk in that mood). A game changes
+the face by putting one of those pictures on the `face` material in place
+of the neutral one; the file's extras list which is which and which mouth
+goes with which sound.
+
+Moods also blink and talk in the file as the Mood page's Blink and Talk
+show them: each mood's own eyes close through the in-between lid levels
+(its brows, tears and blush stay; `mood_<name>_lids50`, `mood_<name>_blink`
+...) and it talks with every lip-sync mouth in its own face
+(`mood_<name>_mouthA`...). Each mood is in at 50% too (`mood_<name>@50`),
+and the file says when pictures change (how often a blink comes and how
+long it takes, the talking speed: `faces.timing`). **Faces in .glb** on the
+Save menu (also in Settings) chooses which face pictures go in, since
+each costs file size (an equip set's bare body gets the same ones; the
+face pictures and long clothes (with their moves) are worked out on
+several cores at once, so the export takes less time: a long coat about
+half as long on a 4-core machine, and its file is about a third smaller
+than before):
+
+| Choice | What goes in | Size (PS1 look) |
+|--------|--------------|-----------------|
+| Small | the plain faces and every mood in full with one talking picture | about 350 KB of faces |
+| Standard (default) | Small, plus every mood blinking and talking with every mouth, and at 50% | about 0.8 MB more |
+| Full | Standard, plus every mood at 25, 50 and 75%, each blinking and talking | about 3.5 MB more |
+
+Details: EXPORTS.md, "Faces".
+
+**Hands.** The `.glb` carries every hand shape the Creator makes on each
+side: open, a fist (round a sword) and the cupped claw (round a vape
+wand), each its own small mesh. The character's own hands show; the
+others are hidden, and a game switches a hand by showing another shape
+(no animation: the hand simply changes, old-school style). Each clip says
+which hands it is posed for: a fist while it holds a potion bottle, the
+claw in a vape wand's clips. The small ball the stage puts at each wrist
+(so a bent wrist has no hard kink) is in the `.glb` too, on the fore arm,
+in the skin or sleeve colour, exactly where the stage draws it.
+
+**All loadouts in .glb** on the Save menu (also in Settings, off by
+default) adds, besides the clips for what the character carries, every
+other loadout's clips: bare hands, a sword, two swords, a sword and
+shield, a vape wand (its spells too). For a game whose equip screen
+changes what a character carries. It roughly doubles the clips. Each
+clip says which hands and which gear (on which hand or arm) it expects;
+the gear itself comes from its own `.glb`.
+
+**Colour variants in .glb** on the Save menu (also in Settings: None, 2,
+4 or 8) puts that many other colour sets of the character in its `.glb`:
+its clothes, hair and jewellery recoloured, its skin, eyes, blush and
+lines kept, for a game's NPC and enemy variants from one file. The same
+character always gets the same variants. Each variant has its own body,
+gear and face pictures; a game switches between them (EXPORTS.md, Colour
+variants). Each adds about one picture set to the file.
+
+**Moving parts.** What moves on its own on the stage moves in the `.glb`
+too: a propeller cap's propeller spins and a halo bobs in every clip;
+antennae, dangling earrings and loose locs are swinging bones a game's
+physics can move. With separate equipment, each item's moving parts move
+in its own file (a spinning propeller has its own looping animation).
+Details: EXPORTS.md, "Moving parts", "Hands", "Loadouts".
+
+**Drawing order.** Each part in the `.glb` says how far ahead the Creator
+draws it (glasses over the face, a hat over the hair, a hem over the
+shoe), so a game can keep the same order where two parts lie close
+(EXPORTS.md, "Depth bias").
+
 Character `.glb` and `.png` exports also go to the Asset Locker.
+
+### Equip set
+
+Start menu → Save → **Export equip set** (characters). For a game where
+the player changes clothes one piece at a time (an equip screen).
+
+1. The character you are making is the player.
+2. Tick saved characters: every garment they wear (top, jacket, bottoms,
+   socks, shoes, hats, glasses, jewellery, bags, belts, chains) becomes an
+   item, in the colours they wear it, fitted to the player. The player's
+   own outfit is always in.
+3. **Underclothes**: what the player wears under it all (a bra, braless or
+   a vest, with underwear or boxer shorts; it starts on what the player
+   wears, if that is underclothes).
+4. **Make equip set**.
+
+What you get, in a folder `<name> equip`:
+
+- `<name>.glb`: the player in its underclothes and bare feet, with its
+  face, hair and every game move. Its skin is cut into zones (neck, chest,
+  belly, hips, upper arms, fore arms, hands, thighs, shins, feet) that a
+  game hides under the clothes.
+- A `.glb` per item, in a folder per slot (`top/`, `outer/`, `bottoms/`,
+  `feet/`, `head/`...). Trousers come three ways: over shoes, tucked into
+  boots, and over bare feet; each pair of shoes says which it takes. A hat
+  that presses the hair comes with the hair as it is under it. What moves
+  on its own (a propeller cap's propeller, dangling earrings) is its own
+  part in the item's `.glb`, spinning or swinging as in the Creator, and
+  see-through things keep their tint, picture and clear look. Long
+  hanging cloth (a long coat's skirt, buttoned or open, a long skirt,
+  tassets, a top's tail) moves as in the Creator: the item's `.glb` has
+  its own cloth bones and, for every move of the body, a cloth move of
+  the same name that the game plays with it (it lies on the legs when
+  kneeling, falls from the knees, spreads on the floor).
+- An inventory icon per item, beside its `.glb` (`<item> icon.png`): a
+  128-pixel picture of the garment alone, in the colours worn, in the
+  same style as the weapons' and items' icons (a pair of earrings or
+  shoes side by side), for a game's item list.
+- `equip.json`: every item, its slot, its layer, the skin zones it hides,
+  which garments it can't be worn with, and its icon, and which items each
+  outfit wears.
+
+The same garment in the same colours from two characters is one item. A
+garment not made for the player's body type is left out (listed in
+`equip.json`). A top with a hood comes with its hood over each jacket
+of the set, as a file of its own: under a jacket the game shows that in
+place of the top's own hood, over the jacket's collar. A jacket worn
+zipped is worn as the top, as in the creator: the game takes the top
+off while it is on.
+
+Where it goes: Windows and Linux: `Documents/Character Creator/<name>
+equip`. Android: `Asset Locker/Equip sets/<name> equip`. Full details:
+EXPORTS.md, "Equip set".
 
 ### The other creators
 
@@ -1162,6 +2522,40 @@ Character `.glb` and `.png` exports also go to the Asset Locker.
 | Monster | `<name>.glb` with every move, `.png` |
 | Effects | `<name>.png` + `<name>.vfx.json`; Voxel: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json` |
 | Game UI | `<name>.png` + `<name>.ui.json` + `<name>.pixelforge.json` |
+
+### Using exports in Clip Studio
+
+Clip Studio (the clip and skit maker) uses these same files, so what it
+shows is what a game gets:
+
+- A character `.glb` plays its own moves from the file (in a recipe,
+  `own:<move>`, e.g. `own:drinkPotion`), changes faces by their names
+  (blinking, talking, moods; in a mood it blinks and talks in that mood's
+  own face at the file's timings, and a weaker mood uses the file's 50%
+  picture), swings its hair and coat tails, and shows a
+  move's props (the potion bottle) while the move holds them.
+- Weapons and shields: their `.glb`s hang on the character's hand and arm
+  points at the file's size (`"gear"` in the recipe). A saved character
+  carries what it carries in the creator.
+- A saved character (Locker preset or design file) is exported in memory
+  first, so it has every move the creator has.
+- Cars, rides, items, weapons, vehicles and monsters (`.glb` or saved
+  design) can be in a clip or skit; characters can sit in a car's seats
+  (`"seat"`). The app's cast picker lists them by kind.
+- A room `.glb` is a set, with its rides and bulbs running. A person's
+  actions can switch its objects as its file allows: `{"object": "lamp1",
+  "state": "off"}` (any of its states: a cabinet `broken`, a chest `open`),
+  `{"object": "menu1", "alt": true}` or `{"object": "burger1", "look": 2}`
+  (a look's number or its name).
+- Face shots find a clear view of the face past a car's pillars or the
+  furniture.
+
+Gear is shown or put away per clip as the character's file says (`gear:
+held` or `stowed`: dances, drinking, walking and sitting in a car put it
+away), so a recipe no longer needs `"gear": []` for those.
+
+Not yet: mood strengths and mood blinking, and vape smoke started by
+a clip's own cues. Recipe details: `apps/clip_studio/README.md`.
 
 ---
 

@@ -1,0 +1,138 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Echo Cave: Hoard",
+  "width": 14,
+  "depth": 12,
+  "cell": 0.5,
+  "height": 3.4,
+  "floor": "dgCaveScree",
+  "walls": "dgCaveCrystal",
+  "ceiling": "dgCaveCrystal",
+  "plan": [
+    "...########...",
+    "...########...",
+    "..#########...",
+    "##############",
+    "##############",
+    "##############",
+    "##############",
+    "##############",
+    "##############",
+    "##############",
+    "##############",
+    "##############"
+  ],
+  "openings": [
+    {
+      "id": "deep",
+      "kind": "door",
+      "wall": "front",
+      "at": 5,
+      "width": 3,
+      "style": "archway"
+    }
+  ],
+  "objects": [
+    {
+      "id": "item1",
+      "type": "item-2x2-72",
+      "x": 6,
+      "z": 3,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "item": {
+        "kind": "item",
+        "version": 1,
+        "name": "Open Treasure",
+        "family": "chest",
+        "parts": {
+          "chestType": "treasure",
+          "chestLid": "dome",
+          "chestBody": "wood",
+          "chestTrim": "bands",
+          "chestMetal": "iron",
+          "chestLock": "plate",
+          "chestState": "open",
+          "chestLoot": "gems"
+        },
+        "colors": {
+          "chestWood": 4286205485,
+          "chestMetalColour": 4292125215,
+          "chestLining": 4286193459
+        },
+        "sliders": {
+          "chestWear": 0.5
+        }
+      }
+    },
+    {
+      "id": "item2",
+      "type": "item-1x1-74",
+      "x": 2,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "item": {
+        "kind": "item",
+        "version": 1,
+        "name": "Oak Barrel",
+        "family": "chest",
+        "parts": {
+          "chestType": "barrel",
+          "chestBody": "wood",
+          "chestTrim": "bands",
+          "chestMetal": "iron",
+          "chestState": "closed",
+          "chestLoot": "gold"
+        },
+        "colors": {
+          "chestWood": 4286205485,
+          "chestMetalColour": 4292125215,
+          "chestLining": 4286193459
+        },
+        "sliders": {}
+      }
+    },
+    {
+      "id": "dgCrystals1",
+      "type": "dgCrystals",
+      "x": 11,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgCrystals2",
+      "type": "dgCrystals",
+      "x": 9,
+      "z": 8,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    }
+  ],
+  "marks": [
+    {
+      "kind": "npc",
+      "x": -0.25,
+      "z": 0.75,
+      "facing": 180
+    },
+    {
+      "kind": "exit",
+      "x": -0.25,
+      "z": 2.0,
+      "facing": 0,
+      "to": "Echo Cave: Deep Chamber"
+    }
+  ],
+  "rough": true
+}

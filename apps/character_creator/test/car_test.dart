@@ -14,6 +14,7 @@ import 'package:character_creator/src/row_panel.dart';
 import 'package:character_creator/src/rows.dart';
 import 'package:character_creator/src/sfx.dart';
 import 'package:character_creator/src/subject.dart';
+import 'package:character_kit/facet.dart' show glbJson;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show Size;
 import 'package:pad_input/pad_input.dart';
@@ -218,6 +219,63 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(car.s.night, isTrue);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the Damage page sets each part, or the whole car', (
+    tester,
+  ) async {
+    await _pump(tester, cat: _cat('damage'));
+    final car = tester.state<CarHomeState>(find.byType(CarHome));
+    car.setInputMode(InputMode.pad);
+    final rows = car.panelNav.rows();
+    expect(rowKey(rows.first), 'damage:all');
+    // (Every panel part of the body has its row, the glass and lamps
+    // theirs on the next page.)
+    final keys = rows.map(rowKey).toList();
+    for (final p in damagePartsOf(car.ctl.design.body)) {
+      if (p.kind == DamageKind.glass ||
+          p.kind == DamageKind.headlight ||
+          p.kind == DamageKind.taillight) {
+        continue;
+      }
+      expect(keys, contains('damage:${p.id}'));
+    }
+    final bonnet =
+        rows.firstWhere((r) => rowKey(r) == 'damage:bonnet') as ChoiceRow;
+    bonnet.choices.last.pick();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(damageOf(car.ctl.design, 'bonnet'), DamageStage.wrecked);
+    expect(damageOf(car.ctl.design, 'boot'), DamageStage.good);
+    final all = car.panelNav.rows().first as ChoiceRow;
+    all.choices[2].pick();
+    await tester.pump(const Duration(milliseconds: 50));
+    for (final p in damagePartsOf(car.ctl.design.body)) {
+      expect(damageOf(car.ctl.design, p.id), DamageStage.damaged);
+    }
+    // X shuffles the damage alone.
+    final body = car.ctl.design.body;
+    final paint = car.ctl.design.colors['paint'];
+    final seen = <Map<String, String>>{};
+    for (var i = 0; i < 5; i++) {
+      car.handlePad(PadButton.west);
+      await tester.pump(const Duration(milliseconds: 30));
+      seen.add(car.ctl.design.damage);
+    }
+    expect(seen.length, greaterThan(1));
+    expect(car.ctl.design.body, body);
+    expect(car.ctl.design.colors['paint'], paint);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('a car exports with every damage stage, or without', () {
+    expect(carDamageSetting.defaultValue, isTrue);
+    final d = damagePart(CarKit.start, 'bonnet', DamageStage.wrecked).toJson();
+    final full = carGlbJob((d, 0));
+    final bare = carGlbDamageJob((d, 0, false));
+    expect((glbJson(full)!['extras'] as Map).containsKey('damage'), isTrue);
+    expect((glbJson(bare)!['extras'] as Map).containsKey('damage'), isFalse);
+    expect(bare.length, lessThan(full.length));
+    expect(carGlbDamageJob((d, 0, true)), full);
   });
 
   testWidgets('a blocked option is greyed with its reason in the grid', (

@@ -142,7 +142,12 @@ void main() {
         kind: OpeningKind.window,
       );
       expect(placeOpening(d, window).$2, isNotNull);
-      expect(checkPlace(d, 'skWallShelf', 3, 0, 0).fits, isFalse);
+      // (A wall thing on the 1 m fence hangs lowered, its top at the
+      // fence's: rules.dart's fenceFit, test/fence_fit_test.dart.)
+      final (shelved, _) = placeObject(d, 'skWallShelf', 3, 0, 0);
+      final (_, y, _, _) = objectPlacement(shelved!, shelved.objects.last);
+      final (_, top) = wallThingSpan(roomObjectType('skWallShelf')!);
+      expect(y + top, lessThanOrEqualTo(1.0 + 1e-9));
       expect(checkPlace(d, 'skPendant', 6, 6, 0).fits, isFalse);
       final j = jsonDecode(jsonEncode(d.toJson())) as Map;
       expect(j['sky'], '#8CC8F0');

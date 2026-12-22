@@ -1,3 +1,52 @@
+**THE MASTER LIST (owner, approved 2026-12-16):** MASTER_LIST.md is the ONE list; every
+other list/plan/to-do was deleted. One step at a time, polished, looking good and working
+before the next (owner: "don't just plow through everything"). I read it before starting and after
+finishing every task. Nothing is started that is not on it until it is all finished
+(the goal: the suite can make everything a full-fledged JRPG needs; other directions after).
+Each job still gets the owner's yes.
+
+**EVERYTHING EXPORTS (owner, 2026-12-17: "everything needs to be able to be exported so that it
+can work in other games and I need that needs to be 100% clear about everything"):** every
+character must be exportable with any move set and everything we make for it (clothes, hair,
+drape, faces, poses, fixes). If it only exists in the creator, it's a problem. No job is done
+until its result is in the exported files and a test checks that. Every agent prompt says so.
+
+**FIX THE ROOT, NOT THE VIDEO (owner, 2026-12-17):** when a video (Clip Studio, movies) or any
+other user of the creators shows a problem, find its root and fix it in the creator or engine, so
+every future video and game gets it right. Never a shortcut that only fixes that one video. Every
+agent prompt says so.
+
+**NEVER TRADE ANYTHING AWAY TO PASS A CHECK (owner, 2026-12-20, verbatim):** "You should never trade away anything to pass a check, if you're undoing stuff or making things worse in the background it doesn't matter what check you f****** pass because then we're going to have to go back and re-fix the thing that you changed in order to pass the check which will then cause you to have to go back again and fix it the proper way a second time anyways". A fix must leave everything else as good or better. If passing a check would make something else worse, find the fix that does neither, or report it; never accept the trade. Every agent prompt says so.
+
+**CARS FIRST, NOT THE VEHICLE CREATOR (owner, 2026-12-21, verbatim):** "let's just forget about the vehicle creator for now and let's just focus on the cars, I mean we can do vehicle Creator stuff if it's a decent and it's going to save time later like it's a it's a fix that both of them probably need or something but let's not be trying to do extra work like aesthetic stuff over there because the two games I'm going to make first or a jrpg and a car racing game so I just need the cars and believe me I'm going to be telling you exactly this stuff that I need". So: the racing work is the Car Creator (car_kit). The Vehicle Creator gets only fixes both creators share; no looks work there unless the owner asks.
+
+**MARK WHAT WORKS, DON'T FORCE EVERYTHING TO WORK (owner, 2026-12-21, verbatim):** "We have a lot of different things that this software is capable of creating and not all of them are going to work perfectly together ... if I'm making a skateboarding game and I create a character that just can't do the movements without clipping through himself then the software should have a marker indicating that"; "the basic idea is that we want to simplify the work we're doing by not trying so much to get things that we will never use to work, and we need to be able to communicate through the software that to the AI that are using the software". So: nothing is locked out; combinations that don't work well (a character too tall for the cars, a long coat on a kid, a vape pen on a kid) get a marker in the export that a game's AI can read, and I don't spend work perfecting them. Each kind of game can lean on its own profile. Before polishing a combination, I ask whether a marker would do.
+
+**SIDE PROJECTS (owner, 2026-12-17):** the owner may ask for a side project that is NOT added
+to the master list (e.g. fake vape advertisement posters). It's fine: the owner's own ask is
+its yes. The master-list rule only stops ME starting things off the list.
+
+**WHAT THIS IS, FOR GOOD (owner, 2026-12-16: "please don't make me explain this to you again"):**
+This repo is a SUITE OF TOOLS for making assets for MANY kinds of games (JRPG, racing,
+skating, action...): like a game creation engine without the game part. It is NOT a
+game, and nothing game-specific is built into it: whatever goes into a creator carries
+into every game. Everything it makes is built to work together inside a game (one
+export standard). Game sessions (racing now as a test; later a full racing game and a
+full JRPG, each its own session) only USE the creators and never edit them, and I
+never edit the creators based on what a game session did. The suite's job: make those
+game agents' work easy, so when a game needs art, an item, a room, an outdoor area or
+an enemy, it comes here, makes something quickly that looks good, and puts it in the
+game; the game sessions focus only on mechanics and code.
+
+**WORLD AESTHETIC (owner, 2026-12-19, verbatim):** "we're going for that Dreamcast 2 Vibe so of course we have like Skies of Arcadia that has a more traditional Vibe but it still has like a unique atmosphere, but our characters are more like hip hop adjacent so something more like jet grind radio is a better reference for how to build a world, as for the jrpg fuel you can still get a jrpg fuel with a more modern setting like Earthbound or similar games, so like imagine jet grind radio being the aesthetic but the game feel being more like EarthBound, but then it's more 3D so it feels a lot more along the lines of like smt 3 Nocturne." These are style references only: never copy their assets, characters, logos or levels. A generic look must stay possible too ("of course this engine should be able to make something more close to a generic RPG").
+
+**WORLD DESIGN PHILOSOPHY (owner, 2026-12-19, verbatim, with 18 reference pictures in review/refs/world_style/, not in git):** "So this is a collection of images of art by Akira Toriyama, I was thinking that his cities sort of feel like they could fit our aesthetic, of course we would use like more of our color palettes and design philosophy and of course it would be like you know low poly style but I think that building cities that are almost reminiscent of city is he drew could really be a cool world to build games in. Other things like how everything is so integrated most of the world is Wilderness and desert but then there are these like hubs of cities and things like dinosaurs still exist and you know I think that there's a lot of cool stuff that his world has you know you can have flying cars and spaceships and dinosaurs and tanks that run on gasoline and all in the same town, I think we could adopt a lot of that kind of philosophy into building the pieces in the World Builder. Obviously we're still going with like The Hip Hop Y2K type of vibe for a lot of this but when it comes to this sort of jrpg side of it I think adopting and a Akira Toriyama style design philosophy could be beneficial for us, I can imagine if whoever did the art for jet grind radio and whoever did the art for Skies of Arcadia teamed up with Akira Toriyama to make a game for the Dreamcast 2, that's the kind of vibe." Style and philosophy only: never copy characters, logos, named buildings or vehicles from the references.
+
+**THIS SESSION BUILDS THE CREATORS, NOT THE GAME (owner, 2026-12-16, said many times):**
+the JRPG (code, rules, story, soundtrack) is made in another session from this repo.
+Here I only finish the asset creators until they can make everything a JRPG needs.
+No music/soundtrack work ever (a small sound-effect library only if the owner asks).
+
 **RULE ONE: NO WASTE (owner, 2026-12-14).** We don't waste tokens, work, labour or
 time. Every rule below serves this. Think each job through before starting it:
 which model does it right the first time, and what must never be done twice.
@@ -8,6 +57,8 @@ better model to fix: fixing mediocre work costs as much as doing it right, so it
 paid for twice. So the hard part goes first to the model that will do it right
 (Fable only when the owner asks for it), and the small fixes, fitting and checks
 after it go to the cheaper models.
+
+**FABLE SCOPE (owner, 2026-12-20, verbatim):** "for the future if I approve Fable usage it is only specifically for the task I approve it for and it should not run over to do anything else outside of specifically what I approved it for unless passing it to Opus would somehow be more expensive". The moment the approved task is done (e.g. the wrist looks right), Fable hands off to Opus: tests, cleanup, side issues, related moves and the owner's examples are NOT part of it.
 
 **No Fable unless the owner asks for it (owner, 2026-12-14).** I never start a
 Fable job on my own. The owner says when to use Fable.
@@ -56,7 +107,7 @@ save 100, or even to save 600: work already done is done.
   ready-made characters on every poster). If something is unclear, I ask the owner
   before the agent starts.
 
-**FIRST: read ALL of PLAN.md before doing anything, every time, and update it every time anything is done. Work only from that list (owner, 2026-12-14).**
+**FIRST: read MASTER_LIST.md and PLAN.md before doing anything, every time; log events in LOG.md, not PLAN.md (owner, 2026-12-20). Work only from MASTER_LIST.md (owner, 2026-12-16).**
 
 ## PLAYBOOK: HOW TO WORK FOR THE OWNER (read before every reply and every job)
 
@@ -93,17 +144,22 @@ mistake I can make. It must not happen again.
   rules written so broadly they blocked the work the owner wants.
 
 ### How I work now
+- **Look before saying "impossible" (owner, 2026-12-20: "don't f****** tell me something's impossible before you look"):** before telling the owner something can't be done, I check the real docs (read_documentation, the claude-code-guide agent) and only report what they say. Never turn on `denyInsteadOfPrompting` again: it blocked the push and its own undo. For unattended nights the owner picks Auto mode (phone: + → Permission, or More → Permission).
+- **Questions (owner, 2026-12-19):** questions get lost among pictures and agent updates. Every question to the owner goes through the AskUserQuestion tool (it shows as a clear prompt), one at a time, never buried at the end of a status message. The picture it is about is sent right before it (again, even if sent earlier). Send the owner less: only finished pieces that need their eyes, not every agent step; routine progress stays in PLAN.md unless asked.
+- **Status updates (owner, 2026-12-19):** "keep me updated with all the progress you don't have to update me with the things that are already done when I ask for updates either you can just tell me where we're at and what we still need to do." So: keep the owner posted as things progress; when asked for an update, say only where we are now and what is still to do, never a recap of finished work.
 - **New jobs:** I start a new job only when the owner has asked for it. When I
   think something extra would help, I mention it in one line; I don't build it.
 - **Every base:** in a creator, every part is made and checked on every base
   (every car body, every character size) from the start.
 - **Fable:** never, unless the owner asks for it. Cheaper models do everything else.
-- **Photos:** I build objects from the owner's photos. When there are none, I ask
-  for them.
+- **Asking for photos (owner, 2026-12-21):** "you have to tell me what it is you need photos of ... I want you to ask me for photos when it's something that I can send you some unique thing I'm not going to really be able to send you unique Road photos." So: name exactly which items I need photos of, and only unique things; plain surfaces (roads, asphalt) come from the Photo World textures and the look we already have.
+- **Photos:** I build objects from the owner's photos. When there are none, I look in
+  the Photo World repo (westonuchiha-code/Photo-game) for references; I don't keep
+  asking the owner for photos (owner, 2026-12-16). Each build still needs its own yes.
 - **Progress:** pictures go to the owner the moment they exist, with a line of status.
   A question waiting for the owner's answer (e.g. "Want me to push?") is NOT a reason to hold
   pictures (owner, 2026-12-16: I held a whole night's pictures behind a push question).
-  If the owner and I are in the middle of another subject, I hold it until that subject is finished, then send it straight away.
+  Never hold a finished picture, not even during another subject (owner, 2026-12-21: "When something's ready you just f****** send it to me don't hold it back ... and make me ask for it").
 - **Agent line (owner, 2026-12-14):** whenever an agent starts, I send the owner one
   short message with only this, first and on its own: "Agent: <model> — <job> (<rule
   that allows it>)." Keep all replies short so it's easy to spot.
@@ -201,6 +257,14 @@ did and what I do instead.
     does what is for the NEXT job I start, not a reason to kill one already
     running. Before stopping anything, ask: what has it already cost, and what
     would stopping it throw away? Then ask the owner.
+
+12. **I built the Micro Van as a one-seat van with the steering wheel in the middle.**
+    Nobody asked for that and no photo showed it (owner, 2026-12-21: "I don't think I ever
+    sent you a picture of a car with the steering wheel in the middle of the f****** car
+    they have two f****** seats in the front"). The owner's vans are kei vans: the same
+    thing as the Kei Truck, only van-shaped. Instead: every car has two front seats and a
+    driver on the same side as the others unless the owner's photos show otherwise; I
+    never invent an odd layout from general knowledge.
 
 # Flutter Apps Monorepo — Guidelines
 
@@ -723,7 +787,7 @@ tool/        # developer scripts (setup_linux_dev.sh, new_app.sh, icons/ = every
              #   runner writes an exact <slug>.songmap.json beside each track's WAV that has
              #   videoSections - Lava Works - and checks its timing; the video is rendered by the
              #   polygon_skies.yml music-video job after publish)
-ROADMAP.md   # agreed app ideas and build order - keep it updated
+MASTER_LIST.md # THE one list of work (owner-approved); PLAN.md = status log + rules
 ```
 
 ## Note on the cloud environment

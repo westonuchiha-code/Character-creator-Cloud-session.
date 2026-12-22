@@ -1595,10 +1595,7 @@ const _tealSuit = {
 Outfit? wardrobeOutfit(String id) {
   // (Street JP is a list of its own: see
   // `street_jp.dart`.)
-  for (final o in [
-    ...wardrobeOutfits,
-    ...streetJpOutfits,
-  ]) {
+  for (final o in [...wardrobeOutfits, ...streetJpOutfits]) {
     if (o.id == id) return o;
   }
   return null;

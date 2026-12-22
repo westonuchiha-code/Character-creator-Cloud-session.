@@ -1,0 +1,95 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Echo Cave: Side Nook",
+  "width": 12,
+  "depth": 10,
+  "cell": 0.5,
+  "height": 3.0,
+  "floor": "dgCaveDirt",
+  "walls": "dgCaveRock",
+  "ceiling": "dgCaveRock",
+  "plan": [
+    "...#####....",
+    "...#####....",
+    "...#######..",
+    "##########..",
+    "############",
+    "############",
+    "############",
+    "############",
+    "############",
+    "############"
+  ],
+  "openings": [
+    {
+      "id": "gallery",
+      "kind": "door",
+      "wall": "front",
+      "at": 4,
+      "width": 3,
+      "style": "archway"
+    }
+  ],
+  "objects": [
+    {
+      "id": "item1",
+      "type": "item-2x2-89",
+      "x": 1,
+      "z": 6,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "item": {
+        "kind": "item",
+        "version": 1,
+        "name": "Old Crate",
+        "family": "chest",
+        "parts": {
+          "chestType": "crate",
+          "chestBody": "oldWood",
+          "chestTrim": "none",
+          "chestMetal": "iron",
+          "chestLock": "none",
+          "chestState": "open",
+          "chestLoot": "gold"
+        },
+        "colors": {
+          "chestWood": 4290359974,
+          "chestMetalColour": 4283059543,
+          "chestLining": 4280984474
+        },
+        "sliders": {
+          "chestWear": 0.7
+        }
+      }
+    },
+    {
+      "id": "dgStalagmites1",
+      "type": "dgStalagmites",
+      "x": 9,
+      "z": 5,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    }
+  ],
+  "marks": [
+    {
+      "kind": "chest",
+      "x": 0.25,
+      "z": -0.75,
+      "facing": 0
+    },
+    {
+      "kind": "exit",
+      "x": -0.25,
+      "z": 1.5,
+      "facing": 0,
+      "to": "Echo Cave: Glow Gallery"
+    }
+  ],
+  "rough": true
+}

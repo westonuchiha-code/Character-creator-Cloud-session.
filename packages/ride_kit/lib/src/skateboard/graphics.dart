@@ -9,6 +9,7 @@ import 'dart:math' as math;
 import '../pix.dart';
 import 'graphics_art.dart';
 import 'graphics_pop.dart';
+import 'graphics_snow.dart';
 
 /// The colours a graphic is drawn in.
 class GraphicInk {
@@ -528,6 +529,8 @@ const deckGraphics = <DeckGraphic>[
   ]),
   // Loud and playful ones (see `graphics_pop.dart`).
   ...popGraphics,
+  // Snowboard ones (see `graphics_snow.dart`): any deck can wear them.
+  ...snowGraphics,
 ];
 
 DeckGraphic? deckGraphic(String id) {

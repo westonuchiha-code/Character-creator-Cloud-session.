@@ -1,0 +1,101 @@
+// What a game pack carries beside each design (game_pack.dart): effects
+// (flipbook sheet + description), a character's portraits, its props, and
+// the weapons it carries, each a file of its own.
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:app_shell/app_shell.dart' show runInBackground;
+import 'package:character_kit/facet.dart';
+import 'package:vfx_kit/vfx_kit.dart' hide BlendMode, Key;
+
+import '../effects_page.dart' show effectItems;
+import '../library.dart' show characterFromBytes;
+import '../portraits.dart';
+import '../render.dart' show buildModelJob, facetPropsJob, gearGlbJob;
+import '../graphics_safety.dart';
+
+/// One file written beside a character's (or room's) .glb: [suffix]
+/// replaces `.glb` in its name; [role] says what it is: `prop` (a held
+/// prop its clips show), `weapon` (a weapon or shield it carries, in
+/// [slot]) or `skid` (a room's skid marks of set [slot]).
+typedef PackCompanion = ({
+  String suffix,
+  String role,
+  String? slot,
+  Uint8List bytes,
+});
+
+/// The held props the character's game clips show (held_props.dart: the
+/// same files "Export 3D model with props" writes) and the weapons and
+/// shield it carries, each as its own .glb (the weapon creator's file).
+List<PackCompanion> characterCompanions(Uint8List design, int look) {
+  final d = characterFromBytes(design);
+  return [
+    for (final (suffix, bytes) in facetPropsJob((d.toJson(), false)))
+      (suffix: suffix, role: 'prop', slot: null, bytes: bytes),
+    for (final (slot, w) in [
+      ('rightHand', d.rightHand),
+      ('leftArm', d.leftArm),
+      ('leftHand', d.leftHand),
+    ])
+      if (w != null)
+        if (gearGlbJob((w.toJson(), look)) case final bytes?)
+          (
+            suffix: ' - carried $slot.glb',
+            role: 'weapon',
+            slot: slot,
+            bytes: bytes,
+          ),
+  ];
+}
+
+/// An effect's files: its flipbook sheet and its description (the same
+/// as the Effects page writes, as authored: EXPORTS.md, "Effects").
+typedef PackEffect = ({Uint8List png, Uint8List json});
+
+/// The files of the library effect or emote [name] (an
+/// [effectItems] name), run in the background.
+PackEffect packEffectJob(String name) {
+  final item = effectItems().firstWhere((i) => i.name == name);
+  const enc = JsonEncoder.withIndent('  ');
+  if (item.fx case final fx?) {
+    return (
+      png: encodePng(renderSheet(fx)),
+      json: utf8.encode(enc.convert(sidecar(fx))),
+    );
+  }
+  final s = emoteSprite(name.substring(6));
+  return (
+    png: encodePng(emoteSheet(s)),
+    json: utf8.encode(enc.convert(emoteSidecar(name.substring(6), s))),
+  );
+}
+
+Future<PackEffect> packEffectInBackground(String name) =>
+    runInBackground(packEffectJob, name);
+
+/// Every effect and emote of the library, by name, with its group.
+List<(String name, String group)> allPackEffects() => [
+  for (final i in effectItems()) (i.name, i.group),
+];
+
+/// A character's portrait for each basic emotion ([portraitEmotions]) as
+/// PNGs by emotion id, drawn on this thread (the graphics need it).
+Future<Map<String, Uint8List>> packPortraitsOf(
+  Uint8List design,
+  FacetLook look,
+) async {
+  final d = characterFromBytes(design);
+  final model = await runInBackground(buildModelJob, (d.toJson(), look.index));
+  final rig = await PortraitRig.build(
+    d,
+    look,
+    model: model,
+    render: GraphicsSafety.stage(look),
+  );
+  try {
+    return {for (final e in portraitEmotions) e.id: await rig.portrait(e)};
+  } finally {
+    rig.dispose();
+  }
+}

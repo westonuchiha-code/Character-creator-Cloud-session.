@@ -8,6 +8,7 @@ import 'layer.dart';
 import 'mesh.dart';
 import 'parts.dart';
 import 'spec.dart';
+import 'wardrobe/armour_helmets.dart' show glassHats;
 
 /// Accessories: what a character wears in its accessory slots
 /// ([PartSlot.accessories]), each an [AccessoryPart] built on the joints
@@ -64,7 +65,10 @@ void buildHairAndAccessories(
     if (only != null && !only(a)) continue;
     final into = a.gear ? gear ?? acc : (a.slot == PartSlot.head ? hat : acc);
     final slot = a.slot.name;
-    if (clear == null || clearTint(s.clear[slot]) == null) {
+    // (A hat is see-through only if it is made in glass: `glassHats`.)
+    if (clear == null ||
+        clearTint(s.clear[slot]) == null ||
+        (a.slot == PartSlot.head && !glassHats.contains(a.id))) {
       a.build?.call(into, s);
       continue;
     }

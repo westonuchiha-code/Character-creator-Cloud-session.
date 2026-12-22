@@ -27,6 +27,9 @@ dependencies:
   # (Its erosion weathers a terrain.)
   landscape:
     path: ../landscape
+  # (The skid marks each ground takes, written with the exports.)
+  skid_kit:
+    path: ../skid_kit
 
 dev_dependencies:
   flutter_test:

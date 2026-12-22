@@ -1,10 +1,12 @@
 // The built-in effects. All values are hand-set here; nothing is loaded.
 import 'effect.dart';
 import 'smoke.dart';
+import 'summon.dart';
 import 'spells.dart';
 import 'batch3.dart';
 import 'batch4.dart';
 import 'batch5.dart';
+import 'field.dart';
 import 'magic.dart';
 import 'status.dart';
 
@@ -95,11 +97,7 @@ const hitSpark = VfxEffect(
       drag: 7,
       sprite: SpriteShape.streak,
       size: [Key(0, 0.28), Key(1, 0.08)],
-      colour: [
-        Key(0, 0xFFFFFFFF),
-        Key(0.4, 0xFFFFF0A0),
-        Key(1, 0x00FF9030),
-      ],
+      colour: [Key(0, 0xFFFFFFFF), Key(0.4, 0xFFFFF0A0), Key(1, 0x00FF9030)],
     ),
   ],
 );
@@ -129,11 +127,7 @@ const smokePuff = VfxEffect(
       sprite: SpriteShape.puff,
       size: [Key(0, 0.08), Key(0.4, 0.19), Key(1, 0.26)],
       sizeJitter: 0.3,
-      colour: [
-        Key(0, 0xF0E8E8F0),
-        Key(0.5, 0xB0B8B8C8),
-        Key(1, 0x00909AAC),
-      ],
+      colour: [Key(0, 0xF0E8E8F0), Key(0.5, 0xB0B8B8C8), Key(1, 0x00909AAC)],
       spinMin: 20,
       spinMax: 60,
     ),
@@ -187,4 +181,19 @@ const magicRing = VfxEffect(
 );
 
 /// Every built-in effect, in display order.
-final vfxLibrary = [healSparkles, hitSpark, smokePuff, magicRing, ...smokeEffects, ...spellEffects, ...statusEffects, ...batch3Effects, ...batch3Field, ...batch4Effects, ...batch5Effects, ...magicEffects];
+final vfxLibrary = [
+  healSparkles,
+  hitSpark,
+  smokePuff,
+  magicRing,
+  ...smokeEffects,
+  ...summonEffects,
+  ...spellEffects,
+  ...statusEffects,
+  ...batch3Effects,
+  ...batch3Field,
+  ...batch4Effects,
+  ...batch5Effects,
+  ...magicEffects,
+  ...fieldEffects,
+];

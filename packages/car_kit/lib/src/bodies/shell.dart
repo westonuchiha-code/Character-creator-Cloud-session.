@@ -202,7 +202,6 @@ class ShellCabin {
     this.doorCard = 0.09,
     this.brow = 0.07,
     this.seatBox,
-    this.single = false,
   });
   final double floorY, headlinerY, trimZ;
 
@@ -226,9 +225,6 @@ class ShellCabin {
   /// A step the seats stand on (over the wheels of a cab-over): from
   /// this far back to the cabin's end, this high.
   final (double s, double y)? seatBox;
-
-  /// One seat only, in the middle.
-  final bool single;
 }
 
 /// A body's shape.

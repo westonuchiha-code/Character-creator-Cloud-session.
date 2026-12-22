@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:car_kit/car_kit.dart';
 import 'package:flutter/foundation.dart';
@@ -111,20 +112,32 @@ class CarController extends ChangeNotifier {
 
   int _seed = DateTime.now().microsecondsSinceEpoch & 0xFFFFF;
 
-  /// Randomises the areas [areas] (car_kit's area ids; null: everything
-  /// but the body and the drive side).
+  /// Randomises the areas [areas] (car_kit's area ids, or
+  /// [carDamageArea]: each part's damage; null: everything but the body,
+  /// the drive side and the damage).
   void randomise(List<String>? areas) {
     var d = _design;
     if (areas == null) {
       d = CarKit.shuffle(d, null, ++_seed);
     } else {
       for (final a in areas) {
-        d = CarKit.shuffle(d, a, ++_seed);
+        if (a == carDamageArea) {
+          final r = math.Random(++_seed);
+          for (final p in damagePartsOf(d.body)) {
+            d = damagePart(d, p.id, DamageStage.values[r.nextInt(4)]);
+          }
+        } else {
+          d = CarKit.shuffle(d, a, ++_seed);
+        }
       }
     }
     set(d);
   }
 }
+
+/// The Damage category's area for [CarController.randomise]: each part at
+/// a stage of its own.
+const carDamageArea = 'damage';
 
 /// Why [o] cannot be chosen in [slot] on [d] as it is (null: it can): it
 /// does not fit the body, does not go with the other choices, or (a

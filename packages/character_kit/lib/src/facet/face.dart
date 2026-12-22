@@ -443,29 +443,49 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
     oneEye: h.eyeLayout == EyeLayout.one,
   );
 
-  paintCelShadow(
-    p,
-    s,
-    look,
-    cx,
-    hairline,
-    row(h.eyeY - h.eyeH * 0.66),
-    row(0.02),
-  );
-  if (look.shadow > 0) {
-    // Shade over the eyes, deepest under the fringe.
-    final from = row(h.eyeY + h.eyeH * 1.5), to = row(h.eyeY - h.eyeH * 0.75);
-    p.tint(
-      0,
-      from,
-      64,
-      to,
-      mixColor(c.skinShade, 0xFF2A2C5C, 0.55),
-      (x, y) => 1.1 - (y - from) / (to - from) * 0.9,
-      max: look.shadow.clamp(0.0, 1.0) * 0.62,
-      levels: 6,
+  // The face's half width (texels) at row [y]: where its outline is.
+  double halfAt(double y) =>
+      headOutline(s, (_page - y) / _page).$1 / h.height * _page;
+  // Shade over the eyes and a cel's hard shadow, on the skin: painted
+  // under the eyes and brows, then again over the plain skin painted
+  // after it (lids coming down, lower lids pushed up), so the eyes sit in
+  // the shadow and not in boxes of bright skin.
+  void shadeOver({bool Function(int argb)? only}) {
+    paintCelShadow(
+      p,
+      s,
+      look,
+      cx,
+      hairline,
+      row(h.eyeY - h.eyeH * 0.66),
+      row(0.02),
+      halfAt,
+      only: only,
     );
+    if (look.shadow > 0) {
+      // Shade over the eyes, deepest under the fringe, fading out below
+      // the eyes and toward the face's outline (it follows the face: no
+      // edge where the picture ends).
+      final from = hairline, to = row(h.eyeY - h.eyeH * 1.1);
+      p.tint(
+        0,
+        from,
+        64,
+        to,
+        mixColor(c.skinShade, 0xFF2A2C5C, 0.55),
+        (x, y) {
+          final t = ((y - from) / (to - from)).clamp(0.0, 1.0);
+          final side = ((halfAt(y) - 1.5 - (x - cx).abs()) / 6).clamp(0.0, 1.0);
+          return (1 - t * t) * side;
+        },
+        max: look.shadow.clamp(0.0, 1.0) * 0.62,
+        levels: 8,
+        only: only,
+      );
+    }
   }
+
+  shadeOver();
 
   // Eyes and brows.
   final ey = row(h.eyeY), ew = h.eyeW * _page, eh = h.eyeH * _page;
@@ -707,6 +727,9 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
       );
     }
   }
+
+  // (The plain skin the eyes painted over the shade: shaded too.)
+  shadeOver(only: (argb) => argb == c.skin);
 
   // Nose: only a hint, where the model's own nose stands out: shade
   // under the tip and down one side, a touch of light on it.

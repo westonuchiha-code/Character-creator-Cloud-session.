@@ -96,8 +96,9 @@ void main() {
           expect(p.distanceTo(at[j]!), lessThan(1e-5), reason: j);
         }
 
-        // The pieces: skinned, 17 joints each, same triangles, one white
-        // weight per vertex.
+        // The pieces: skinned, the 17 joints then the extra ones (leg
+        // bends, cloth bones: cloth.dart) and any swaying bones, same
+        // triangles, the weights summing to one.
         final skinned = <Node>[];
         void walk(Node n) {
           if (n.skin != null) skinned.add(n);
@@ -105,14 +106,25 @@ void main() {
         }
 
         walk(model3.node);
-        expect(skinned.length, model.parts.length);
+        // Each hand is a mesh of its own (hand_export.dart): the two it
+        // is built with show; the other shapes ride the second skin,
+        // whose hand joints are scaled to nothing. The balls at the
+        // wrists are meshes of their own too.
+        bool hidden(Node n) =>
+            n.skin!.joints.any((j) => j.name.endsWith('_hidden'));
+        final shown = skinned.where((n) => !hidden(n)).toList();
+        expect(shown.length, model.parts.length + 2 + model.wristBalls.length);
+        expect(skinned.length - shown.length, 2 * (facetHandShapes.length - 1));
         var tris = 0;
-        for (final n in skinned) {
+        for (final n in shown) {
           final s = n.skin!;
-          expect(s.joints.length, 17);
-          expect([for (final j in s.joints) j.name], facetJoints);
-          for (var k = 0; k < s.inverseBind.length; k++) {
-            final p = at[facetJoints[k]]!;
+          final rig = ClothRig.of(model);
+          expect(
+            [for (final j in s.joints.take(17 + rig.extraCount)) j.name],
+            [...facetJoints, ...rig.extraNames],
+          );
+          for (var k = 0; k < 17 + rig.extraCount; k++) {
+            final p = k < 17 ? at[facetJoints[k]]! : rig.extraBind[k - 17];
             expect(s.inverseBind[k].getTranslation().x, closeTo(-p.x, 1e-6));
             expect(s.inverseBind[k].getTranslation().y, closeTo(-p.y, 1e-6));
           }
@@ -122,12 +134,12 @@ void main() {
             var sum = 0.0;
             for (var k = 0; k < 4; k++) {
               sum += s.weights[v * 4 + k];
-              expect(s.jointIndices[v * 4 + k], lessThan(17));
+              expect(s.jointIndices[v * 4 + k], lessThan(s.joints.length));
             }
             expect(sum, closeTo(1, 1e-5));
           }
         }
-        expect(tris, model.triangleCount);
+        expect(tris, model.triangleCount + model.wristTriangles);
 
         // The face has a material of its own, with the neutral face.
         final face = skinned.firstWhere((n) => n.material!.name == 'face');
@@ -143,10 +155,11 @@ void main() {
             .material!;
         expect(hairMat.doubleSided, isTrue);
 
-        // The animations: both there, every joint animated.
+        // The animations: both there, every joint animated, and every
+        // leg bend and cloth bone (their turns and places).
         expect(model3.animations.keys, ['nod', 'nod2']);
         final nod = model3.animations['nod']!;
-        expect(nod.channels.length, 18);
+        expect(nod.channels.length, 18 + 2 * ClothRig.of(model).extraCount);
         expect(nod.duration, closeTo(0.4, 1e-6));
         final hipsPos = nod.channels.firstWhere(
           (c) => c.target.name == 'hips' && c.path == AnimPath.translation,
@@ -200,7 +213,19 @@ void main() {
     for (final look in FacetLook.values) {
       final model = FacetModel.build(juno, look);
       final pngs = facePngs(model);
-      expect(pngs.length, FacetFace.values.length + Mood.values.length);
+      // (The standard face sets: every mood blinking and talking too.)
+      expect(
+        pngs.length,
+        FacetFace.values.length + moodFaceSet().pictures.length,
+      );
+      expect(pngs['mood_joy_blink.png'], isNotNull);
+      expect(pngs['mood_joy_mouthA.png'], isNotNull);
+      expect(pngs['mood_joy@50.png'], isNotNull);
+      // The small sets: every mood in full and talking, no more.
+      expect(
+        facePngs(model, FaceSets.small).length,
+        FacetFace.values.length + 2 * Mood.values.length,
+      );
       expect(pngs['face_neutral.png'], isNotNull);
       expect(pngs['mood_joy.png'], isNotNull);
       for (final e in pngs.entries) {

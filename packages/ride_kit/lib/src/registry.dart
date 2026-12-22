@@ -54,6 +54,9 @@ class RideSlot {
     this.options, {
     required this.area,
     this.when,
+    this.optional = false,
+    this.shuffles = true,
+    this.fits,
   });
   final RideSlotKind kind;
   final String id, label;
@@ -65,6 +68,31 @@ class RideSlot {
   /// Whether it matters for a design (null: always). A slot that does
   /// not is still kept in the design; the creator can hide it.
   final bool Function(ItemDesign d)? when;
+
+  /// Left out of a design that does not choose it and for which it does
+  /// not matter ([when]): [RideKit.repair] fills it in only when it
+  /// matters (a snowboard's slots stay out of a street deck's design).
+  final bool optional;
+
+  /// Whether [RideKit.shuffle] picks it (what the ride is ridden on is
+  /// the owner's to pick).
+  final bool shuffles;
+
+  /// Whether an option suits [d] as it is, for [RideKit.shuffle] (null:
+  /// all do). The creator still offers every one.
+  final bool Function(ItemDesign d, String option)? fits;
+
+  /// Whether a design has chosen here.
+  bool chosenIn(ItemDesign d) => switch (kind) {
+    RideSlotKind.part => d.parts.containsKey(id),
+    RideSlotKind.style => d.styles.containsKey(id),
+    RideSlotKind.material => d.materials.containsKey(id),
+    RideSlotKind.addOn => d.addOns.containsKey(id),
+  };
+
+  /// Whether [RideKit.repair] keeps it in [d].
+  bool keptIn(ItemDesign d) =>
+      !optional || chosenIn(d) || (when?.call(d) ?? false);
 
   /// What a design without a choice here is built with (an add-on:
   /// nothing).
@@ -126,9 +154,17 @@ class RideChannel {
     this.swatches, {
     required this.area,
     this.when,
+    this.optional = false,
   });
   final String id, label;
   final int start;
+
+  /// As [RideSlot.optional]: kept out of a design it does not matter to.
+  final bool optional;
+
+  /// Whether [RideKit.repair] keeps it in [d].
+  bool keptIn(ItemDesign d) =>
+      !optional || d.colors.containsKey(id) || (when?.call(d) ?? false);
 
   /// Colours to offer first (any colour is allowed).
   final List<int> swatches;
@@ -163,6 +199,8 @@ class RideType {
     required this.start,
     required this.presets,
     this.stickers = const [],
+    this.rules,
+    this.fix,
   });
   final String id, label;
   final List<RideArea> areas;
@@ -181,6 +219,11 @@ class RideType {
   /// can be besides a word label, a character print's id or a picture
   /// handed to the builder.
   final List<(String, String)> stickers;
+
+  /// What else is wrong with a design (choices that do not go together),
+  /// and [fix], which puts them right. Null: nothing more.
+  final List<String> Function(ItemDesign d)? rules;
+  final ItemDesign Function(ItemDesign d)? fix;
 
   RideSlot? slot(RideSlotKind kind, String id) {
     for (final s in slots) {
@@ -236,6 +279,7 @@ abstract final class RideKit {
         if (!s.has(a)) out.add('Unknown ${s.label.toLowerCase()}: $a');
       }
     }
+    out.addAll(t.rules?.call(d) ?? const []);
     for (final e in d.colors.entries) {
       if (t.channel(e.key) == null) {
         out.add('A ${t.label.toLowerCase()} has no colour "${e.key}"');
@@ -268,9 +312,10 @@ abstract final class RideKit {
   static ItemDesign repair(ItemDesign d) {
     final t = of(d.type);
     if (t == null) return skateboardType.start.copyWith(name: d.name);
+    d = t.fix?.call(d) ?? d;
     Map<String, String> fill(RideSlotKind kind) => {
       for (final s in t.slots)
-        if (s.kind == kind) s.id: s.valueIn(d),
+        if (s.kind == kind && s.keptIn(d)) s.id: s.valueIn(d),
     };
     return ItemDesign(
       type: d.type,
@@ -278,7 +323,10 @@ abstract final class RideKit {
       parts: fill(RideSlotKind.part),
       styles: fill(RideSlotKind.style),
       materials: fill(RideSlotKind.material),
-      colors: {for (final c in t.channels) c.id: c.valueIn(d)},
+      colors: {
+        for (final c in t.channels)
+          if (c.keptIn(d)) c.id: c.valueIn(d),
+      },
       decals: [
         for (final c in d.decals)
           if (t.surfaces.any((s) => s.id == c.part) && c.size > 0)
@@ -323,6 +371,9 @@ abstract final class RideKit {
     );
     for (final s in t.slots) {
       if (area != null && s.area != area) continue;
+      if (!s.shuffles || (s.optional && !(s.when?.call(out) ?? true))) {
+        continue;
+      }
       if (s.kind == RideSlotKind.addOn) {
         out = out.copyWith(
           addOns: {
@@ -337,7 +388,7 @@ abstract final class RideKit {
         // (Never "paint your own": that is the owner's to pick.)
         final pool = [
           for (final o in s.options)
-            if (o.id != ownArt) o,
+            if (o.id != ownArt && (s.fits?.call(out, o.id) ?? true)) o,
         ];
         out = s.setIn(out, pool[r.nextInt(pool.length)].id);
       }
@@ -345,13 +396,14 @@ abstract final class RideKit {
     final colors = {...out.colors};
     for (final c in t.channels) {
       if (area != null && c.area != area) continue;
+      if (c.optional && !(c.when?.call(out) ?? true)) continue;
       colors[c.id] = c.swatches[r.nextInt(c.swatches.length)];
     }
     out = out.copyWith(colors: colors);
     // What was picked may bring its own colours (a graphic's colourway).
     for (final s in t.slots) {
       if (area != null && s.area != area) continue;
-      if (s.kind == RideSlotKind.addOn) continue;
+      if (s.kind == RideSlotKind.addOn || !s.keptIn(out)) continue;
       final ways = s.option(s.valueIn(out))?.colorways ?? const [];
       if (ways.isNotEmpty) out = ways[r.nextInt(ways.length)].applyTo(out);
     }

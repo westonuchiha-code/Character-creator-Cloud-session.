@@ -88,7 +88,7 @@ Future<ui.Image> _shoot(String who, String move, double share) async {
     if (armed) ...[
       buildWeaponModel(
         _vape
-            ? WeaponDesign(_big ? 'rayGun' : 'steelPen', '', '', const {}, {
+            ? WeaponDesign(_big ? 'axeWand' : 'steelPen', '', '', const {}, {
                 'body.size': _big ? 2.2 : 0.7,
                 'body.length': _big ? 1.4 : 0.7,
               })

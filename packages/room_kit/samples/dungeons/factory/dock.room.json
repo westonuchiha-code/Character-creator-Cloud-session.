@@ -1,0 +1,247 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Rust Works: Loading Dock",
+  "width": 16,
+  "depth": 12,
+  "cell": 0.5,
+  "height": 4.4,
+  "floor": "dgFactoryConcrete",
+  "walls": "dgFactoryRust",
+  "ceiling": "dgFactoryConcrete",
+  "openings": [
+    {
+      "id": "outside",
+      "kind": "door",
+      "wall": "back",
+      "at": 4,
+      "width": 6,
+      "style": "shutter",
+      "lift": 0.0
+    },
+    {
+      "id": "hall",
+      "kind": "door",
+      "wall": "right",
+      "at": 4,
+      "width": 3,
+      "style": "passage"
+    }
+  ],
+  "objects": [
+    {
+      "id": "dgConveyor1",
+      "type": "dgConveyor",
+      "x": 6,
+      "z": 3,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPallet1",
+      "type": "dgPallet",
+      "x": 1,
+      "z": 3,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPallet2",
+      "type": "dgPallet",
+      "x": 1,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPallet3",
+      "type": "dgPallet",
+      "x": 1,
+      "z": 9,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPallet4",
+      "type": "dgPallet",
+      "x": 4,
+      "z": 9,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPallet5",
+      "type": "dgPallet",
+      "x": 10,
+      "z": 8,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "item1",
+      "type": "item-1x2-119",
+      "x": 12,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "item": {
+        "kind": "item",
+        "version": 1,
+        "name": "Putty Drum",
+        "family": "chest",
+        "parts": {
+          "chestType": "barrel",
+          "chestBody": "steel",
+          "chestTrim": "bands",
+          "chestMetal": "polished",
+          "chestState": "open",
+          "chestLoot": "gems"
+        },
+        "colors": {
+          "chestWood": 4293519069,
+          "chestMetalColour": 4282219481,
+          "chestLining": 4294937119
+        },
+        "sliders": {}
+      }
+    },
+    {
+      "id": "item2",
+      "type": "item-1x2-119",
+      "x": 14,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "item": {
+        "kind": "item",
+        "version": 1,
+        "name": "Putty Drum",
+        "family": "chest",
+        "parts": {
+          "chestType": "barrel",
+          "chestBody": "steel",
+          "chestTrim": "bands",
+          "chestMetal": "polished",
+          "chestState": "open",
+          "chestLoot": "gems"
+        },
+        "colors": {
+          "chestWood": 4293519069,
+          "chestMetalColour": 4282219481,
+          "chestLining": 4294937119
+        },
+        "sliders": {}
+      }
+    },
+    {
+      "id": "item3",
+      "type": "item-2x2-49",
+      "x": 14,
+      "z": 10,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "item": {
+        "kind": "item",
+        "version": 1,
+        "name": "Supply Crate",
+        "family": "chest",
+        "parts": {
+          "chestType": "crate",
+          "chestBody": "painted",
+          "chestTrim": "corners",
+          "chestMetal": "rusty",
+          "chestLock": "padlock",
+          "chestState": "closed",
+          "chestLoot": "gold"
+        },
+        "colors": {
+          "chestWood": 4292125215,
+          "chestMetalColour": 4290269994,
+          "chestLining": 4281219694
+        },
+        "sliders": {}
+      }
+    },
+    {
+      "id": "crate1",
+      "type": "crate",
+      "x": 12,
+      "z": 10,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "dgPanel1",
+      "type": "dgPanel",
+      "x": 0,
+      "z": 0,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgGirder1",
+      "type": "dgGirder",
+      "x": 12,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    }
+  ],
+  "marks": [
+    {
+      "kind": "start",
+      "x": -0.5,
+      "z": -2.0,
+      "facing": 0
+    },
+    {
+      "kind": "npc",
+      "x": 1.75,
+      "z": 0.25,
+      "facing": 90
+    },
+    {
+      "kind": "exit",
+      "x": -0.5,
+      "z": -2.0,
+      "facing": 180
+    },
+    {
+      "kind": "exit",
+      "x": 3.0,
+      "z": -0.25,
+      "facing": 90,
+      "to": "Rust Works: Production Hall"
+    }
+  ]
+}

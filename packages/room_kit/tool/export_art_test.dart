@@ -32,7 +32,8 @@ void main() {
       originals.writeln('$id ${artFileHash(text)}');
     }
     File('${dir.path}/originals.txt').writeAsStringSync(originals.toString());
-    final colours = all.keys.toList()..sort((a, b) => all[b]!.compareTo(all[a]!));
+    final colours = all.keys.toList()
+      ..sort((a, b) => all[b]!.compareTo(all[a]!));
     File('${dir.path}/room_art.palette.json').writeAsStringSync(
       jsonEncode(pk.Palette('Room art colours', colours).toJson()),
     );

@@ -12,6 +12,7 @@ import 'dart:ui' as ui;
 
 import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
+import 'package:character_kit/facet.dart' show glbDesign;
 import 'package:path/path.dart' as p;
 import 'package:puppet_stage/clip_api.dart';
 import 'package:room_kit/room_kit.dart'
@@ -21,10 +22,13 @@ import 'package:room_kit/room_kit.dart'
         RoomView,
         buildRoomModel,
         instantiateRoom,
+        lookIndex,
         objectPlacement,
         roomObjectType,
         roomSeats;
 
+import 'export_figure.dart';
+import 'thing_figure.dart';
 import 'locker.dart';
 import 'recipe.dart';
 import 'render.dart';
@@ -465,6 +469,11 @@ class SceneJob {
   final _roomDoorCues =
       <String, List<({double t, String what, double seconds})>>{};
   final _lightCues = <String, List<(double, bool)>>{};
+
+  /// Room objects' states and looks switched ([_objectCue]): when, and
+  /// the state (opening its part, lighting its glow) or the look.
+  final _stateCues = <String, List<(double, String)>>{};
+  final _lookCues = <String, List<(double, int)>>{};
   final _steps = <Actor, List<Step>>{};
 
   /// Doors that start open.
@@ -492,6 +501,7 @@ class SceneJob {
   void dispose() {
     for (final f in figures.values) {
       if (f is FacetFigure) f.dispose();
+      if (f is ExportFigure) f.dispose();
     }
     room?.dispose();
   }
@@ -571,7 +581,11 @@ class SceneJob {
     RoomView? room;
     final BuiltPlace place;
     if (r.room != null) {
-      room = await instantiateRoom(buildRoomModel(_loadRoom(r)));
+      // (Every object with all its looks, as its .glb has them: an
+      // object's look can be switched in a recipe.)
+      room = await instantiateRoom(
+        buildRoomModel(_loadRoom(r), allLooks: true),
+      );
       place = BuiltPlace(_roomScene()..root.add(room.root));
       room.light(place.scene);
     } else {
@@ -614,6 +628,34 @@ class SceneJob {
       job.heights[actor] = height;
       job.people.add(actor);
       log('  ${who.name}: ${height.toStringAsFixed(2)} m');
+    }
+    // People sat in a cast car (from their files: car_kit's seating).
+    for (final who in r.people) {
+      final s = who.entry.seat;
+      if (s == null) continue;
+      final car = job.figures[job.actors[s.car]];
+      final fig = job.figures[job.actors[who.name]];
+      if (car is! ThingFigure || car.kind != 'car') {
+        throw FormatException('${who.name}: "${s.car}" is not a car');
+      }
+      if (fig is! ExportFigure) {
+        throw FormatException('${who.name}: only a character export sits');
+      }
+      car.seat(fig, s.seat);
+    }
+    // People standing on a cast ride (from their files' riding clips).
+    for (final who in r.people) {
+      final on = who.entry.ride;
+      if (on == null) continue;
+      final ride = job.figures[job.actors[on]];
+      final fig = job.figures[job.actors[who.name]];
+      if (ride is! ThingFigure || ride.kind != 'ride') {
+        throw FormatException('${who.name}: "$on" is not a ride');
+      }
+      if (fig is! ExportFigure) {
+        throw FormatException('${who.name}: only a character export rides');
+      }
+      ride.carry(fig);
     }
     for (final (i, pr) in r.props.indexed) {
       final at = job._where(pr.at ?? [0, 0], 'props: at');
@@ -782,13 +824,26 @@ class SceneJob {
             'tryDoorFrantic',
           ][level.clamp(1, 3) - 1];
         }
-        final mv = moveById(id);
-        if (mv == null) throw FormatException('$what: no move "$id"');
+        // (A character export's own clips are moves too: by name, or
+        // own:<clip>, at their own length.)
+        final fig = figures[a];
+        final own = fig is ExportFigure ? fig.clipFor(id) : null;
+        final length = own != null
+            ? (fig as ExportFigure).clipLength(own)!.$1
+            : id.startsWith(ownPrefix)
+            ? null
+            : moveById(id)?.duration;
+        if (length == null) {
+          throw FormatException(
+            '$what: no move "$id"'
+            '${fig is ExportFigure ? ' (nor a clip in ${who.name}\'s file)' : ''}',
+          );
+        }
         a.actions.add(
           act(
             ActionType.move,
             move: id,
-            seconds: ((m['seconds'] as num?) ?? mv.duration).toDouble(),
+            seconds: ((m['seconds'] as num?) ?? length).toDouble(),
           ),
         );
       } else if (m['walk'] != null || m['run'] != null) {
@@ -830,15 +885,60 @@ class SceneJob {
           throw FormatException('$what: "$id" is not a light in the room');
         }
         (_lightCues[id] ??= []).add((end(), m['on'] != false));
+      } else if (m['object'] != null) {
+        _objectCue(m, what, end());
       } else if (m['wait'] is num) {
         a.actions.add(
           act(ActionType.wait, seconds: (m['wait'] as num).toDouble()),
         );
       } else if (at == null) {
         throw FormatException(
-          '$what: move, walk, run, turn, wait, door, sit or light ($m)',
+          '$what: move, walk, run, turn, wait, door, sit, light or '
+          'object ($m)',
         );
       }
+    }
+  }
+
+  /// A room object switched at [t]: `{"object": id, "state": v}` (one
+  /// of its states: a lamp `on`, a cabinet `broken`, a chest `open`),
+  /// `{"object": id, "look": n}` (its number or its name) or
+  /// `{"object": id, "alt": true}`. What it can do is read from its
+  /// `switch` extras, as its .glb has them.
+  void _objectCue(Map m, String what, double t) {
+    final id = '${m['object']}';
+    final part = room?.model.objectPart(id);
+    if (part == null) {
+      throw FormatException('$what: "$id" is not an object in the room');
+    }
+    final x = part.extras;
+    final sw = (x['switch'] as Map?) ?? const {};
+    if (m['state'] case final Object v) {
+      final states = [for (final s in (x['states'] as List?) ?? const []) '$s'];
+      if (!states.contains('$v')) {
+        throw FormatException(
+          '$what: "$id" has no state "$v" '
+          '(${states.isEmpty ? 'it has none' : states.join(', ')})',
+        );
+      }
+      final glowIn = (sw['glowIn'] as List?)?.cast<String>();
+      // (A light's state: as a light cue, so the two keep their order.)
+      if (glowIn != null && room!.model.lights.any((l) => l.objectId == id)) {
+        (_lightCues[id] ??= []).add((t, glowIn.contains('$v')));
+      }
+      (_stateCues[id] ??= []).add((t, '$v'));
+    }
+    final look = m['alt'] is bool ? (m['alt'] == true ? 1 : 0) : m['look'];
+    if (look != null) {
+      final looks = ((sw['looks'] as List?) ?? const []).cast<Map>();
+      final i = looks.indexWhere((l) => l['look'] == look || l['name'] == look);
+      if (i < 0) {
+        throw FormatException(
+          '$what: "$id" has no look "$look" '
+          '(${looks.isEmpty ? 'it has one look' : looks.map((l) => '${l['look']} ${l['name']}').join(', ')})',
+        );
+      }
+      (_lookCues[id] ??= []).add((t, i));
     }
   }
 
@@ -1042,6 +1142,31 @@ class SceneJob {
       }
       r.setLight(l.objectId, on);
     }
+    // Objects' states and looks, as the recipe switched them.
+    for (final e in _stateCues.entries) {
+      final o = r.model.design.object(e.key)!;
+      var v = o.value;
+      for (final (at, s) in e.value) {
+        if (at <= t) v = s;
+      }
+      final sw = (r.model.objectPart(e.key)!.extras['switch'] as Map?) ?? {};
+      if (sw['glowIn'] case final List glowIn
+          when !r.model.lights.any((l) => l.objectId == e.key)) {
+        r.setLight(e.key, glowIn.contains(v));
+      }
+      if (sw['openIn'] case final List openIn) {
+        r.setOpen(e.key, openIn.contains(v) ? 1 : 0);
+      }
+      // (Parts of some states only: a broken cabinet's cracked screen.)
+      if (sw['stateParts'] != null) r.setState(e.key, v);
+    }
+    for (final e in _lookCues.entries) {
+      var l = lookIndex(r.model.design.object(e.key)!.state);
+      for (final (at, i) in e.value) {
+        if (at <= t) l = i;
+      }
+      r.setLook(e.key, l);
+    }
   }
 
   /// How much higher than the floor [a] sits at [t] (on a seat: the
@@ -1222,15 +1347,107 @@ class SceneJob {
     return k;
   }
 
+  /// The set's solid triangles in the world (not the people, not
+  /// see-through glass, not the ground), as posed at [_trisAt], with what
+  /// each belongs to (the top node under the scene's root: a figure's).
+  List<Vector3> _tris = const [];
+  List<Node> _owners = const [];
+  double? _trisAt;
+
+  List<Vector3> _solidTriangles(double t) {
+    if (_trisAt == t) return _tris;
+    final out = <Vector3>[];
+    final owners = <Node>[];
+    for (final top in place.scene.root.children) {
+      top.visit(Matrix4.identity(), (n, w) {
+        final m = n.mesh;
+        // (Skinned meshes are people: their heads are kept clear apart.)
+        if (m == null || n.skin != null || n.layer < 0) return;
+        final parts = n.parts;
+        final pos = m.positions, idx = m.indices;
+        for (var tri = 0; tri < m.triangleCount; tri++) {
+          var surface = n.material;
+          if (parts != null) {
+            for (final (start, count, mat) in parts) {
+              if (tri >= start && tri < start + count) surface = mat;
+            }
+          }
+          if (surface?.clear != null) continue;
+          for (var k = 0; k < 3; k++) {
+            final v = idx[tri * 3 + k] * 3;
+            out.add(w.transformed3(Vector3(pos[v], pos[v + 1], pos[v + 2])));
+          }
+          owners.add(top);
+        }
+      });
+    }
+    _trisAt = t;
+    _owners = owners;
+    return _tris = out;
+  }
+
+  /// Whether a camera at [eye] sees [target] (a face) at [t] past the
+  /// set's solid triangles (a car's pillars, roof and doors, a room's
+  /// walls), leaving out those of [skip] (figures' roots): the face/cabin
+  /// shot helper.
+  bool sightClear(
+    Vector3 eye,
+    Vector3 target,
+    double t, {
+    Set<Node> skip = const {},
+  }) {
+    final tris = _solidTriangles(t);
+    final d = target - eye;
+    for (var i = 0; i + 2 < tris.length; i += 3) {
+      if (skip.isNotEmpty && skip.contains(_owners[i ~/ 3])) continue;
+      final hit = _rayHit(eye, d, tris[i], tris[i + 1], tris[i + 2]);
+      // (Up to a few cm short of the face: its own hair and hat aside.)
+      if (hit != null && hit > 1e-3 && hit < 0.96) return false;
+    }
+    return true;
+  }
+
+  /// Where along [d] from [o] the ray meets triangle [a] [b] [c] (as a
+  /// part of [d]), or null (Moller-Trumbore).
+  static double? _rayHit(
+    Vector3 o,
+    Vector3 d,
+    Vector3 a,
+    Vector3 b,
+    Vector3 c,
+  ) {
+    final e1 = b - a, e2 = c - a;
+    final p = d.cross(e2);
+    final det = e1.dot(p);
+    if (det.abs() < 1e-12) return null;
+    final inv = 1 / det;
+    final s = o - a;
+    final u = s.dot(p) * inv;
+    if (u < 0 || u > 1) return null;
+    final q = s.cross(e1);
+    final v = d.dot(q) * inv;
+    if (v < 0 || u + v > 1) return null;
+    return e2.dot(q) * inv;
+  }
+
+  /// The middle of [name]'s face at [t] (as a face shot aims at it).
+  Vector3 faceAt(String name, double t) {
+    pose(t);
+    final a = actors[name]!;
+    return _joint(a, 'head')..y += 0.09 * (heights[a] ?? 1.6);
+  }
+
   /// Where [a]'s [joint] is in the world now (as last posed).
   Vector3 _joint(Actor a, String joint) {
     final fig = figures[a]!;
-    final node = fig.root.find(joint);
+    // (Someone sat in a car rides in the car's node.)
+    final seated = fig is ExportFigure && fig.seated != null;
+    final node = seated ? fig.loaded.node.find(joint) : fig.root.find(joint);
     if (node == null) {
       return Vector3(a.x, ground(a.x, a.z) + (heights[a] ?? 1.6) * 0.9, a.z);
     }
     Vector3? at;
-    fig.root.visit(Matrix4.identity(), (n, w) {
+    (seated ? place.scene.root : fig.root).visit(Matrix4.identity(), (n, w) {
       if (identical(n, node)) at = w.getTranslation();
     });
     return at ?? Vector3.zero();
@@ -1284,7 +1501,10 @@ class SceneJob {
     // (and stays out in front of the buildings).
     final others = [
       for (final a in people)
-        if (!who.contains(a) && a.name != s.from) headOf(a),
+        // (A car or a monster has no head to keep clear: the line of
+        // sight to the faces checks its shape.)
+        if (!who.contains(a) && a.name != s.from && figures[a] is! ThingFigure)
+          headOf(a),
     ];
     bool clear(double x, double z, double tx, double tz) {
       if (recipe.set == 'street' && z < -6.6) return false;
@@ -1375,24 +1595,54 @@ class SceneJob {
     cy -= s.low;
     final tanV = math.tan(fov * math.pi / 360);
     final aspect = renderW / renderH;
-    // The nearest angle to the one wanted that nobody stands in the way of.
+    // The nearest angle to the one wanted that nobody stands in the way
+    // of. A shot on faces (face, close, medium) also looks for a clear
+    // line to each face past the set (a car's pillars and roof, a room's
+    // walls and things): round and a little higher until it is clear.
+    final onFaces = const {'face', 'close', 'medium'}.contains(s.framing);
+    final turns = [
+      0, 15, -15, 30, -30, 45, -45, 60, -60, 90, -90, //
+      if (onFaces) ...[75, -75, 105, -105, 120, -120, 135, -135, 160, -160],
+    ];
+    final lifts = onFaces ? const [0.0, 0.12, 0.24, -0.1] : const [0.0];
     List<double>? best;
-    for (final turn in const [0, 15, -15, 30, -30, 45, -45, 60, -60, 90, -90]) {
+    search:
+    for (final turn in turns) {
       final ar = (ang + turn) * math.pi / 180;
       final dx = math.sin(ar), dz = math.cos(ar);
       var dist = fill / 2 / tanV;
       if (who.length > 1 || s.framing == 'wide' || s.framing == 'full') {
         // Everyone side to side, seen from this side, with room for arms.
         final side = [for (final v in heads) v.x * dz - v.z * dx];
-        final span = side.reduce(math.max) - side.reduce(math.min) + 0.9;
+        // (A car or a ride: its own length, as its file says.)
+        final room = who
+            .map((a) {
+              final f = figures[a];
+              return f is ThingFigure ? math.max(f.size[0], f.size[2]) : 0.9;
+            })
+            .reduce(math.max);
+        final span = side.reduce(math.max) - side.reduce(math.min) + room;
         dist = math.max(dist, span / 2 / (tanV * aspect));
       }
       final x = tx + dx * dist, z = tz + dz * dist;
-      final c = aim(x, cy, z, tx, ty, tz, fov);
-      best ??= c;
-      if (clear(x, z, tx, tz)) {
-        best = c;
-        break;
+      for (final lift in lifts) {
+        final c = aim(x, cy + lift, z, tx, ty, tz, fov);
+        best ??= c;
+        final eye = Vector3(x, cy + lift, z);
+        if (clear(x, z, tx, tz) &&
+            (onFaces
+                ? heads.every((hd) => sightClear(eye, hd, tf))
+                // (Wider shots: nothing but the subjects in front of
+                // what they frame, a car's own body aside.)
+                : sightClear(
+                    eye,
+                    Vector3(tx, ty, tz),
+                    tf,
+                    skip: {for (final a in who) figures[a]!.root},
+                  ))) {
+          best = c;
+          break search;
+        }
       }
     }
     var c = best!;
@@ -1512,6 +1762,8 @@ class SceneJob {
     pose(t);
     _cameraAt(t);
     room?.cutawayAt(_cam.position);
+    // (Running rides turn and their bulbs chase, as in the Room Creator.)
+    room?.animateRides(t);
     return paintFrame(
       _renderer,
       place,
@@ -1582,19 +1834,28 @@ class SceneJob {
   }
 }
 
-/// The room a recipe names: a file (beside the recipe, or anywhere) or a
-/// name in the Asset Locker's Presets.
+/// The room a recipe names: a `.room.json` or a room `.glb` the Room
+/// Creator exported (beside the recipe, or anywhere), or a name in the
+/// Asset Locker's Presets or Models. A .glb is rebuilt from the design
+/// its extras carry (`design`, EXPORTS.md Room .glb).
 RoomDesign _loadRoom(SceneRecipe r) {
   final name = r.room!;
   var file = r.resolve(name);
   if (!File(file).existsSync()) {
     final locker = Locker(r.locker == null ? null : r.resolve(r.locker!));
-    file = locker.preset(name.replaceAll(RegExp(r'\.room\.json$'), '')) ?? '';
+    file =
+        locker.preset(name.replaceAll(RegExp(r'\.room\.json$'), '')) ??
+        locker.model(name.replaceAll(RegExp(r'\.glb$'), '')) ??
+        '';
   }
   if (file.isEmpty || !File(file).existsSync()) {
     throw FormatException('set: no room "$name" (a file or a Locker preset)');
   }
-  final d = RoomDesign.fromJson(jsonDecode(File(file).readAsStringSync()));
+  final bytes = File(file).readAsBytesSync();
+  final Object? json = file.toLowerCase().endsWith('.glb')
+      ? glbDesign(bytes)
+      : jsonDecode(utf8.decode(bytes));
+  final d = json == null ? null : RoomDesign.fromJson(json);
   if (d == null) throw FormatException('set: "$name" is not a room');
   return d;
 }

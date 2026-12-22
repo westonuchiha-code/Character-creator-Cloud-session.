@@ -10,17 +10,30 @@ import 'package:engine3d/engine3d.dart';
 
 import 'held_props.dart' show clipProps, glbPropSet;
 import 'moves/gear_moves.dart';
+import 'moves/gear_state.dart';
 
 export 'moves/gear_moves.dart' show Loadout, designLoadout, loadoutOf;
 import 'moves/moves.dart';
 import 'moves/moves_jrpg.dart' show jrpgLimit;
+import 'moves/moves_emotion.dart' show emotionPoses, moodOfMove;
+import 'moves/moves_manners.dart' show mannerIds;
 import 'moves/moves_limit.dart' show limitEvents;
 import 'moves/moves_more.dart' show jumpTimings;
 import 'moves/moves_remix.dart'
-    show battleRoot, battleRootTurn, fieldHands, fieldRoot, fieldRootTurn;
-import 'moves/moves_vape.dart'
-    show castPointOffset, mouthOffset, vapeEvents, vapeTiming;
+    show
+        battleRoot,
+        battleRootTurn,
+        climbExtras,
+        climbIds,
+        fieldHands,
+        fieldRoot,
+        fieldRootTurn,
+        rideExtras,
+        rideIds,
+        rigSpecs;
+import 'moves/moves_vape.dart' show cuePoint, vapeEvents, vapeTiming;
 import 'moves/rig.dart';
+import 'pose_export.dart';
 
 /// Keys per second in the baked clips.
 const glbClipFps = 30;
@@ -64,6 +77,16 @@ final Map<String, ClipUse> gameClips = {
   'vapeCastBig': _b('magic'),
   'vapeHeal': _b('magic'),
   'vapeSummon': _b('summon'),
+  'vapeSummonGround': _b('summon'),
+  'vapeSummonRing': _b('summon'),
+  'vapePuffLean': _b('idle'),
+  'vapePuffStance': _b('idle'),
+  'vapePuffSquat': _b('idle'),
+  'vapePuffNod': _b('idle'),
+  'vapePuffHip': _b('idle'),
+  'vapePuffRock': _b('idle'),
+  'vapePuffAside': _b('idle'),
+  'vapePuffSky': _b('idle'),
   'throwItem': _b('item'),
   'useItem': _b('item'),
   'hit': _b('damage'),
@@ -135,6 +158,9 @@ final Map<String, ClipUse> gameClips = {
   'bowSmall': _f('gesture'),
   'bow': _f('gesture'),
   'bowDeep': _f('gesture'),
+  for (final id in mannerIds) id: _f('manners'),
+  // ---- a body pose for every mood (moves_emotion.dart)
+  for (final m in emotionPoses) m.id: _f('emotion'),
   'taunt': _f('emote'),
   'angryFists': _f('emote'),
   'startled': _f('emote'),
@@ -149,6 +175,8 @@ final Map<String, ClipUse> gameClips = {
   'doorOpen': _f('world'),
   'doorPull': _f('world'),
   'ledgeClimbUp': _f('world'),
+  for (final id in climbIds)
+    id: _f(id.startsWith('ledge') ? 'world' : 'locomotion'),
   'giveItem': _f('world'),
   'receiveItem': _f('world'),
   'drinkPotion': _f('item'),
@@ -162,6 +190,8 @@ final Map<String, ClipUse> gameClips = {
   'sleep': _f('rest'),
   'lie': _f('rest'),
   'getUp': _f('rest'),
+  // ---- riding a board (moves_ride.dart: a clip set per stance class)
+  for (final id in rideIds) id: _f('ride'),
 };
 
 /// The clip name of move [moveId] posed for [loadout] (none: as carried).
@@ -181,8 +211,20 @@ List<String> glbMoveIds({bool all = false, Loadout? loadout}) => [
 ];
 
 /// A skeleton of [model]'s joints (as instantiateFacet builds them,
-/// without the meshes and pages) for the moves to be played on.
-Character facetRig(FacetModel model) {
+/// without the meshes and pages) for the moves to be played on;
+/// [skinned]: with the model's parts skinned on it exactly as the stage
+/// has them (`skin:<part>`, no pictures: character_kit's
+/// [facetPartSkin], so the legs bend round the knees and the long clothes
+/// hang as there), for the moves that give the arms room from the body
+/// and fit the hands, the head and the knees to the figure's own shape
+/// (every move: spacing.dart, hand_place.dart). [rightHand]: the gear in
+/// the right fist, placed as the stage's `attachWeapon` holds it (a vape
+/// wand brought to the lips is measured by its own mouthpiece).
+Character facetRig(
+  FacetModel model, {
+  bool skinned = false,
+  WeaponModel? rightHand,
+}) {
   const parents = {
     'spine': 'hips', 'chest': 'spine', 'neck': 'chest', 'head': 'neck', //
     'upperArmL': 'chest', 'lowerArmL': 'upperArmL', 'handL': 'lowerArmL',
@@ -202,7 +244,36 @@ Character facetRig(FacetModel model) {
     (up == null ? root : joints[up]!).add(n);
     joints[name] = n;
   }
-  return Character(
+  if (skinned) {
+    // (the leg bends, a tail's hinge and the cloth bones: cloth.dart)
+    final cloth = facetClothState(model, joints);
+    for (final e in model.parts.entries) {
+      final fm = e.value;
+      final mesh = Mesh(
+        positions: Float32List.fromList(fm.mesh.positions),
+        normals: Float32List.fromList(fm.mesh.normals),
+        uvs: fm.mesh.uvs,
+        indices: fm.mesh.indices,
+      );
+      root.add(
+        Node(name: 'skin:${e.key}', mesh: mesh)
+          ..skin = facetPartSkin(model, e.key, mesh, cloth),
+      );
+    }
+  }
+  if (rightHand != null && rightHand.type.carry == WeaponCarry.rightHand) {
+    // (as attachWeapon puts it in the fist)
+    joints['handR']!.add(
+      Node(
+        name: 'weapon ${rightHand.type.id}',
+        mesh: rightHand.mesh,
+        position: swordGripOffset(model.spec),
+        scale: Vector3.all(weaponScale(model.spec)),
+        rotation: Quaternion.axisAngle(Vector3(1, 0, 0), swordSeat),
+      ),
+    );
+  }
+  final rig = Character(
     'human',
     root,
     joints,
@@ -210,6 +281,8 @@ Character facetRig(FacetModel model) {
     model.spec.hipsY,
     liftRef: FacetCharacter.liftRef,
   );
+  rigSpecs[rig] = model.spec;
+  return rig;
 }
 
 /// Move [id] baked for [rig] as the stage plays it with a [sword] in the
@@ -228,6 +301,7 @@ FacetClip bakeGlbClip(
   bool named = false,
   double bigRight = 0,
   double bigLeft = 0,
+  Map<String, String>? handShapes,
 }) {
   final m = gearMove(
     moveById(id)!,
@@ -335,6 +409,13 @@ FacetClip bakeGlbClip(
       'loop': m.loop,
       if (id == 'battleIdle') 'role': 'battleIdle',
       if (id == gearStanceId) 'role': 'showcase',
+      // The mood the move carries (moves_emotion.dart): its face
+      // textures (EXPORTS.md "Faces").
+      if (moodOfMove(id) case final mood?) ...{
+        'mood': mood.name,
+        'face': 'mood_${mood.name}',
+        'faceTalk': 'mood_${mood.name}_talk',
+      },
       // Held props (held_props.dart, EXPORTS.md "Props"): which, on which
       // attach node, and when it is in the hand.
       'props': ?clipProps(id),
@@ -345,10 +426,8 @@ FacetClip bakeGlbClip(
           for (final e in events)
             {
               ...e,
-              if (e['at'] == 'mouth')
-                'offset': [for (final v in mouthOffset) _r(v * size)],
-              if (e['at'] == 'castPoint')
-                'offset': [for (final v in castPointOffset) _r(v * size)],
+              if (cuePoint(e['at'] as String?, rig) case final o?)
+                'offset': [_r(o.x), _r(o.y), _r(o.z)],
             },
         ],
       'duration': _r(d),
@@ -357,6 +436,21 @@ FacetClip bakeGlbClip(
       'group': use?.group ?? 'dance',
       'weaponClass': weaponClass(id).name,
       'loadout': named ? loadout!.name : 'asCarried',
+      // The hand shapes it is posed for (the file's extras.hands): a hand
+      // that holds a prop is a fist while it does.
+      'hands': clipHands(
+        id,
+        handShapes ??
+            loadoutHands(loadout ?? loadoutOf(sword: sword, shield: shield)),
+      ),
+      // What it expects on which attach node (a game attaches the gear's
+      // own .glb there; none: bare hands).
+      'carry': loadoutCarry(
+        loadout ?? loadoutOf(sword: sword, shield: shield),
+        sword: sword,
+        shield: shield,
+      ),
+      'gear': gearState(id, loadout ?? loadoutOf(sword: sword, shield: shield)),
       if (jt != null)
         'jump': {
           'takeOff': jt.takeOff,
@@ -392,6 +486,11 @@ FacetClip bakeGlbClip(
           };
         }(),
       if (rootKind == 'climb') 'rootClimb': _r(climbSpeed(feet, times)),
+      // Climbing and ledges: the grip, and how the root goes.
+      ...?climbExtras(id, clip, rig.hipsY),
+      // Riding a board: the stance class, where the soles stand on the
+      // deck (`rideFeet`), a push's speed, an ollie's deck track.
+      ...?rideExtras(clip, times),
       if (rootKind == 'ledge') ...{
         'rootOffset': [_r(hips[(n - 1) * 3]), _r(hips[(n - 1) * 3 + 2])],
         'rootRise': _r(hips[(n - 1) * 3 + 1] - rig.hipsY),
@@ -461,11 +560,64 @@ const shieldArmChain = ['hips', 'spine', 'chest', 'upperArmL', 'lowerArmL'];
 
 double _r(double v) => (v * 10000).round() / 10000;
 
+/// The hand shapes (`L`, `R`: [HandShape] names) loadout [l] holds its
+/// gear with: a sword in a fist, a vape wand in the claw, the rest open.
+Map<String, String> loadoutHands(Loadout l) => {
+  'L': (l == Loadout.dualSword ? HandShape.fist : HandShape.open).name,
+  'R': switch (l) {
+    Loadout.unarmed => HandShape.open,
+    Loadout.vape => HandShape.claw,
+    _ => HandShape.fist,
+  }.name,
+};
+
+/// [hands] for move [id]: a hand that holds one of its props a fist.
+Map<String, String> clipHands(String id, Map<String, String> hands) => {
+  ...hands,
+  for (final p in clipProps(id) ?? const <Map<String, Object?>>[])
+    (p['hand'] == 'left' ? 'L' : 'R'):
+        (p['handShape'] as String?) ?? HandShape.fist.name,
+};
+
+/// What loadout [l] carries on which attach node (with a [sword] and a
+/// [shield] for the character's own: a shield alone has no sword).
+Map<String, String> loadoutCarry(
+  Loadout l, {
+  bool sword = true,
+  bool shield = true,
+}) => switch (l) {
+  Loadout.unarmed => const {},
+  Loadout.sword => const {'grip_R': 'sword'},
+  Loadout.dualSword => const {'grip_R': 'sword', 'grip_L': 'sword'},
+  Loadout.swordShield => {
+    if (sword) 'grip_R': 'sword',
+    if (shield) 'shield_L': 'shield',
+  },
+  Loadout.vape => const {'grip_R': 'vapeWand'},
+};
+
+/// The clips loadout [l] gets beyond the character's own with
+/// [glbClips]' allLoadouts: its `<moveId>@<l>` variants, and for a vape
+/// wand its spells (`vapeCast@vape` ...).
+List<String> otherLoadoutIds(Loadout l, {bool all = false}) => [
+  for (final id in glbMoveIds(all: all, loadout: l))
+    if (hasLoadoutVariant(id, l) ||
+        (l == Loadout.vape && vapeTiming.containsKey(id)))
+      id,
+];
+
 /// Every clip of an export for [model], carrying a [sword] and a [shield]
 /// as designed, for [loadout] ([all]: every move): each move as carried,
 /// under its plain id, and with gear, right after it, the loadout's own
 /// variant of each battle move it plays as `<moveId>@<loadout>` (the same
 /// keys: a game asks for the variant and falls back to the plain name).
+/// With [allLoadouts], after them, every other loadout's variants
+/// ([otherLoadoutIds]), posed for that loadout's gear at its usual size:
+/// a game's equip screen can change what is carried.
+///
+/// [part] of [parts]: only every [parts]-th clip of that list, from the
+/// [part]-th (for baking them on several isolates at once; each is baked
+/// alone, so the clips are the same however they are shared out).
 List<FacetClip> glbClips(
   FacetModel model, {
   bool sword = false,
@@ -474,12 +626,25 @@ List<FacetClip> glbClips(
   bool all = false,
   double bigRight = 0,
   double bigLeft = 0,
+  WeaponModel? rightHand,
+  bool allLoadouts = false,
+  int part = 0,
+  int parts = 1,
 }) {
-  final rig = facetRig(model);
+  // Every clip is baked on the figure as the stage has it: its own skins
+  // (the arms kept out of the body, the hands fitted to it) and the gear
+  // in its right fist ([rightHand]: the stage measures a vape wand there).
+  final rig = facetRig(model, skinned: true, rightHand: rightHand);
   final l = loadout ?? loadoutOf(sword: sword, shield: shield);
-  return [
+  // (The character's own clips use the hands it is built with.)
+  final own = {'L': model.handL.name, 'R': model.handR.name};
+  // (Other loadouts are posed on the figure with nothing in its hands:
+  // the stage measures only a vape wand there, and the game's own wand
+  // is not this file's.)
+  final bare = allLoadouts ? facetRig(model, skinned: true) : null;
+  final bakes = <FacetClip Function()>[
     for (final id in glbMoveIds(all: all, loadout: l)) ...[
-      bakeGlbClip(
+      () => bakeGlbClip(
         id,
         rig,
         sword: sword,
@@ -488,9 +653,10 @@ List<FacetClip> glbClips(
         use: gameClips[id],
         bigRight: bigRight,
         bigLeft: bigLeft,
+        handShapes: own,
       ),
       if (hasLoadoutVariant(id, l))
-        bakeGlbClip(
+        () => bakeGlbClip(
           id,
           rig,
           sword: sword,
@@ -500,9 +666,24 @@ List<FacetClip> glbClips(
           named: true,
           bigRight: bigRight,
           bigLeft: bigLeft,
+          handShapes: own,
         ),
     ],
+    if (bare != null)
+      for (final o in Loadout.values)
+        if (o != l)
+          for (final id in otherLoadoutIds(o, all: all))
+            () => bakeGlbClip(
+              id,
+              bare,
+              sword: o != Loadout.unarmed && o != Loadout.vape,
+              shield: o == Loadout.swordShield,
+              loadout: o,
+              use: gameClips[id],
+              named: true,
+            ),
   ];
+  return [for (var i = part; i < bakes.length; i += parts) bakes[i]()];
 }
 
 /// How oversized design [d]'s carried gear is ([gearBigness]), as the
@@ -516,6 +697,14 @@ List<FacetClip> glbClips(
   }
 
   return (right: of(d.rightHand), left: of(d.leftHand ?? d.leftArm));
+}
+
+/// What design [d] holds in its right fist (a sword or a wand), as
+/// [glbClips] bakes the moves with it: the stage measures a vape wand
+/// there to bring its mouthpiece to the lips.
+WeaponModel? rightHandGear(CharacterDesign d) {
+  final w = d.rightHand;
+  return w == null ? null : buildWeaponModel(w);
 }
 
 /// Whether an export for loadout [l] writes `<id>@<l>`: a move tagged
@@ -532,9 +721,27 @@ Map<String, Object?> glbClipSet({
   required bool sword,
   required bool shield,
   Loadout? loadout,
+  bool allLoadouts = false,
 }) => {
   'clipSet': {
     'set': all ? 'all' : 'game',
+    // With every loadout's variants ([glbClips]' allLoadouts): each other
+    // loadout's clip ids (its clips are `<id>@<loadout>`), the hands and
+    // the gear it is posed for.
+    if (allLoadouts)
+      'allLoadouts': {
+        for (final o in Loadout.values)
+          if (o != (loadout ?? loadoutOf(sword: sword, shield: shield)))
+            o.name: {
+              'clips': otherLoadoutIds(o, all: all),
+              'hands': loadoutHands(o),
+              'carry': loadoutCarry(o),
+            },
+      },
+    'poses': glbPoses(
+      all: all,
+      loadout: loadout ?? loadoutOf(sword: sword, shield: shield),
+    ),
     'fps': glbClipFps,
     'naming': 'moveId[@loadout]',
     'loadouts': [for (final l in Loadout.values) l.name],
@@ -555,6 +762,13 @@ Map<String, Object?> glbClipSet({
       Loadout.swordShield when !sword => 'shield',
       final l => l.name,
     },
+    'gear': gearClipSet(
+      glbMoveIds(
+        all: all,
+        loadout: loadout ?? loadoutOf(sword: sword, shield: shield),
+      ),
+      loadout ?? loadoutOf(sword: sword, shield: shield),
+    ),
     // The held props the clips show, each a .glb of its own.
     ...glbPropSet(
       glbMoveIds(

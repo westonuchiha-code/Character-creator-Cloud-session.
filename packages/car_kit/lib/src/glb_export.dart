@@ -3,10 +3,15 @@
 /// that opens (doors, bonnet, hatch) its own node at its hinge with its
 /// pieces under it; wheels at their hubs. Two texture pages (the body's,
 /// the interior's), see-through glass, lenses and clear plastic tinted
-/// and blended, the baked light in COLOR_0, unlit. The engine bay (drawn
-/// only while it is open) and an underglow's light on the ground (drawn
-/// only while it is on) are left out. Opens in Blender, three.js and
-/// Godot; engine3d's loader reads it back.
+/// and blended, the baked light in COLOR_0, unlit. What the creator draws
+/// only now and then is in it too, hidden (KHR_node_visibility, and
+/// `extras.visible: false`): the engine bay (shown while its cover is
+/// open), each lamp's lit look (a `<lamp>.lit` node beside it, on the lit
+/// page) and an underglow's light on the ground. The car's game data
+/// (seats, drivetrain, engine, mass, lamps, glow, livery) is in the
+/// extras, in the file's axes. Opens in Blender, three.js and Godot;
+/// engine3d's loader reads it back, and `CarGlbSwitches` switches it as
+/// the creator does.
 /// (apps/character_creator/EXPORTS.md, "Cars".) The car is built nose
 /// +X; the file has it nose +Z, like every export (EXPORTS.md, "Forward").
 library;
@@ -17,18 +22,27 @@ import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart'
     show ExportBox, FacetLook, argbToPng, turnNoseXToZ, turnNoseXToZList;
-import 'package:engine3d/engine3d.dart' show Vector3;
+import 'package:engine3d/engine3d.dart'
+    show Clear, Vector3, linearChannel, renderLookJson;
 
+import 'damage/damage.dart';
+import 'damage/damage_paint.dart';
+import 'lights.dart';
 import 'model.dart';
+import 'parts/interior.dart' show CarSeat, RollCage;
+import 'parts/wheels.dart' show TyreKind, WheelSlots;
+import 'seating.dart';
 
 const _float = 5126, _ubyte = 5121, _ushort = 5123, _uint = 5125;
 const _arrayBuffer = 34962, _elementBuffer = 34963;
 
 /// (As the characters' export: the sRGB shade is written decoded, so a
-/// linear-light renderer ends up with the engine's picture.)
-final _linear = Uint8List.fromList([
+/// linear-light renderer ends up with the engine's picture. 16 bits a
+/// channel, `UNSIGNED_SHORT` normalized: 8 bits of linear lose dark
+/// colours in steps.)
+final _linear = Uint16List.fromList([
   for (var v = 0; v < 256; v++)
-    (255 *
+    (65535 *
             (v / 255 <= 0.04045
                 ? v / 255 / 12.92
                 : math.pow((v / 255 + 0.055) / 1.055, 2.4)))
@@ -36,6 +50,14 @@ final _linear = Uint8List.fromList([
 ]);
 
 double _round(double v) => (v * 10000).round() / 10000;
+
+/// [c] for a material's extras: how engine3d draws it see-through.
+Map<String, double> _clear(Clear c) => {
+  'tint': c.tint,
+  'cover': c.cover,
+  'edge': c.edge,
+  'shine': c.shine,
+};
 List<double> _v3(Vector3 v) => [
   for (final c in turnNoseXToZ(v.x, v.y, v.z)) _round(c),
 ];
@@ -70,8 +92,15 @@ Uint8List _png(Uint32List page, int size) {
 }
 
 /// [m] as a .glb, its pages filtered as [look] draws them (pure: run it
-/// with `runInBackground`).
-Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
+/// with `runInBackground`). [damage]: every damage stage of every part
+/// in the file, the design's shown and the rest hidden, to be switched
+/// (EXPORTS.md, Cars: Damage); without it, only the design's stages, as
+/// the creator draws them, and nothing to switch.
+Uint8List exportCarGlb(
+  CarModel m, {
+  FacetLook look = FacetLook.ps1,
+  bool damage = true,
+}) {
   final data = BytesBuilder(copy: false);
   final views = <Map<String, Object?>>[];
   final accessors = <Map<String, Object?>>[];
@@ -154,7 +183,7 @@ Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
   // (Glass, lenses and clear plastic: their tint, blended, untextured.)
   final clear = <String, int>{};
   int see(String kind, int tint) => clear['$kind:$tint'] ??= () {
-    double ch(int s) => ((tint >> s) & 255) / 255;
+    double ch(int s) => linearChannel((tint >> s) & 255);
     materials.add({
       'name': kind,
       'pbrMetallicRoughness': {
@@ -170,16 +199,46 @@ Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
       'doubleSided': true,
       'alphaMode': 'BLEND',
       'extensions': unlit,
+      // (How the creator draws it see-through: engine3d's Clear.)
+      'extras': {
+        'clear': _clear(switch (kind) {
+          'plastic' => Clear.plastic,
+          'lens' => carLens,
+          'film' => carFilm,
+          _ => carGlass,
+        }),
+      },
     });
     return materials.length - 1;
   }();
 
+  // (Everything with triangles: what is drawn shut, then the engine bay
+  // and the glow's light on the ground, hidden.)
+  // (Then every damage stage of every part the design does not show,
+  // hidden: EXPORTS.md, Cars: Damage.)
+  final stages = _DamageExport(m, every: damage);
   final shown = [
-    for (final p in m.pieces)
-      if (carExports(p)) p,
+    for (final p in [...m.pieces, ...stages.hidden])
+      if (p.mesh.vertexCount > 0 && p.mesh.indices.isNotEmpty) p,
   ];
+  // (Each damage stage's page, by stage.)
+  final stageMats = <int, int>{};
   int? bodyMat, cabinMat, pictureMat;
   int materialOf(CarPiece p) {
+    if (p.stage > 0 &&
+        !p.glass &&
+        !p.plastic &&
+        !p.cabin &&
+        !p.engine &&
+        !p.picture &&
+        m.page != null) {
+      final s = p.stage;
+      return stageMats[s] ??= textured(
+        'car ${DamageStage.values[s].name}',
+        stages.page(s),
+        m.pageSize,
+      );
+    }
     if (p.plastic) return see('plastic', p.tint ?? carLensTint);
     if (p.glass) {
       return p.tint == null
@@ -206,6 +265,86 @@ Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
     }();
   }
 
+  // (A lamp lit: the lit page, its colour the glow's for the glow lamps;
+  // a game dims it by `lampLevels`, as the creator does.)
+  final litMats = <(bool, bool), int>{};
+  int litMaterial(CarPiece p) {
+    final cabin = p.cabin || p.engine;
+    final kind = p.lamp!.kind;
+    final glow = kind == LampKind.glow || kind == LampKind.dashGlow;
+    final page = cabin ? m.litCabinPage : m.litPage;
+    final name = '${cabin ? 'cabin' : 'car'} lit';
+    final plain = litMats[(cabin, false)] ??= page == null
+        ? () {
+            materials.add({
+              'name': name,
+              'pbrMetallicRoughness': {
+                'metallicFactor': 0,
+                'roughnessFactor': 1,
+              },
+              'extensions': unlit,
+            });
+            return materials.length - 1;
+          }()
+        : textured(name, page, cabin ? m.cabinPageSize : m.pageSize);
+    if (!glow) return plain;
+    return litMats[(cabin, true)] ??= () {
+      double ch(int s) => linearChannel((m.glowColor >> s) & 255);
+      final base = materials[plain];
+      materials.add({
+        ...base,
+        'name': '$name glow',
+        'pbrMetallicRoughness': {
+          ...(base['pbrMetallicRoughness'] as Map).cast<String, Object?>(),
+          'baseColorFactor': [_round(ch(16)), _round(ch(8)), _round(ch(0)), 1],
+        },
+      });
+      return materials.length - 1;
+    }();
+  }
+
+  // (The glow's light on the ground: its colour, fading out by the page's
+  // alpha: a white picture of the page's alpha, blended.)
+  int? groundMat;
+  int glowGround() => groundMat ??= () {
+    int? tex;
+    if (m.page case final page?) {
+      final white = Uint32List(page.length);
+      for (var i = 0; i < page.length; i++) {
+        final a = page[i] >>> 24;
+        white[i] = a << 24 | a << 16 | a << 8 | a;
+      }
+      sizes['glow'] = [m.pageSize, m.pageSize];
+      images.add({
+        'name': 'glow',
+        'mimeType': 'image/png',
+        'bufferView': view(_png(white, m.pageSize)),
+      });
+      textures.add({'sampler': 0, 'source': images.length - 1, 'name': 'glow'});
+      tex = textures.length - 1;
+    }
+    double ch(int s) => linearChannel((m.glowColor >> s) & 255);
+    materials.add({
+      'name': 'glow',
+      'pbrMetallicRoughness': {
+        'baseColorTexture': ?(tex == null ? null : {'index': tex}),
+        'baseColorFactor': [
+          _round(ch(16)),
+          _round(ch(8)),
+          _round(ch(0)),
+          tex == null ? 0.5 : 1,
+        ],
+        'metallicFactor': 0,
+        'roughnessFactor': 1,
+      },
+      'doubleSided': true,
+      'alphaMode': 'BLEND',
+      'extensions': unlit,
+      'extras': {'clear': _clear(carGlowLight)},
+    });
+    return materials.length - 1;
+  }();
+
   // ---- nodes: the parts that open, then a node a piece.
   final nodes = <Map<String, Object?>>[];
   final rootChildren = <int>[];
@@ -231,15 +370,50 @@ Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
     rootChildren.add(nodes.length - 1);
   }
 
+  // (Hidden until switched on: the engine bay's pieces, the glow's light
+  // on the ground, each under its own node.)
+  const hidden = {
+    'extensions': {
+      'KHR_node_visibility': {'visible': false},
+    },
+  };
+  int? bayNode, glowNode;
+  int group(String name, Map<String, Object?> extras) {
+    nodes.add({
+      'name': name,
+      'children': <int>[],
+      ...hidden,
+      'extras': {...extras, 'visible': false},
+    });
+    rootChildren.add(nodes.length - 1);
+    return nodes.length - 1;
+  }
+
+  final wheelDriven = switch (m.engineData['drivetrain']) {
+    {'driven': final String d} => d,
+    _ => 'front',
+  };
+  final tyre = TyreKind.of(m.design.parts[WheelSlots.tyre]);
   final meshes = <Map<String, Object?>>[];
   final box = ExportBox();
-  var triangles = 0, vertices = 0;
+  var triangles = 0, vertices = 0, bayTriangles = 0, glowTriangles = 0;
+  var damageTriangles = 0;
   for (final p in shown) {
     final mesh = p.mesh;
     final n = mesh.vertexCount;
-    if (n == 0 || mesh.indices.isEmpty) continue;
-    triangles += mesh.triangleCount;
-    vertices += n;
+    // (A damage stage the design does not show: hidden.)
+    final stageHidden = stages.isHidden(p);
+    final shut = carExports(p) && !stageHidden;
+    if (shut) {
+      triangles += mesh.triangleCount;
+      vertices += n;
+    } else if (stageHidden) {
+      damageTriangles += mesh.triangleCount;
+    } else if (p.bay) {
+      bayTriangles += mesh.triangleCount;
+    } else {
+      glowTriangles += mesh.triangleCount;
+    }
     // Turned to the file's axes (nose +Z).
     final positions = turnNoseXToZList(mesh.positions);
     final normals = turnNoseXToZList(mesh.normals);
@@ -252,15 +426,15 @@ Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
       }
     }
     final at = turnNoseXToZ(p.position.x, p.position.y, p.position.z);
-    box.addPositions(positions, Vector3(at[0], at[1], at[2]));
-    final colours = Uint8List(n * 4);
+    if (shut) box.addPositions(positions, Vector3(at[0], at[1], at[2]));
+    final colours = Uint16List(n * 4);
     final cols = mesh.colors;
     for (var i = 0; i < n; i++) {
       final c = cols == null ? 0xFFFFFFFF : cols[i];
       colours[i * 4] = _linear[(c >> 16) & 0xFF];
       colours[i * 4 + 1] = _linear[(c >> 8) & 0xFF];
       colours[i * 4 + 2] = _linear[c & 0xFF];
-      colours[i * 4 + 3] = 0xFF;
+      colours[i * 4 + 3] = 0xFFFF;
     }
     final big = n > 65535;
     final indices = big
@@ -292,8 +466,8 @@ Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
               'VEC2',
             ),
             'COLOR_0': accessor(
-              view(colours, target: _arrayBuffer),
-              _ubyte,
+              view(bytesOf(colours), target: _arrayBuffer),
+              _ushort,
               n,
               'VEC4',
               normalized: true,
@@ -305,11 +479,13 @@ Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
             mesh.indices.length,
             'SCALAR',
           ),
-          'material': materialOf(p),
+          'material': p.ground ? glowGround() : materialOf(p),
         },
       ],
     });
     final parent = moverNode[p.mover];
+    final lamp = carExports(p) ? p.lamp : null;
+    final b = mesh.bounds;
     nodes.add({
       'name': p.name,
       'mesh': meshes.length - 1,
@@ -317,16 +493,95 @@ Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
         parent == null ? p.position : p.position - parent.$2.pivot,
       ),
       if (p.wheel)
-        // (It rolls about its axle: the model's Z, the file's X.)
-        'extras': {'wheel': true, 'axis': 'X', 'steer': p.kingpin != null}
+        // (It rolls about its axle: the model's Z, the file's X; its
+        // radius, the tyre's; whether the engine drives it; its tyre and
+        // tread, skid_kit's id, matched to the skid marks.)
+        'extras': {
+          'wheel': true,
+          'axis': 'X',
+          'steer': p.kingpin != null,
+          'radius': _round((b[4] - b[1]) / 2),
+          'width': _round(b[5] - b[2]),
+          'drive': wheelDriven == 'all' || p.name.split('.')[1] == wheelDriven,
+          'tyre': tyre.name,
+          'tread': tyre.tread.id,
+        }
       else if (p.kingpin != null)
-        'extras': {'steer': true},
+        'extras': {'steer': true}
+      else if (lamp != null)
+        'extras': {
+          'lamp': lamp.kind.name,
+          'side': lamp.side,
+          'litNode': '${p.name}.lit',
+        },
     });
-    if (parent == null) {
-      rootChildren.add(nodes.length - 1);
-    } else {
-      (nodes[parent.$1]['children'] as List<int>).add(nodes.length - 1);
+    final self = nodes.length - 1;
+    void under(int i) {
+      if (parent != null) {
+        (nodes[parent.$1]['children'] as List<int>).add(i);
+      } else if (p.bay) {
+        (nodes[bayNode ??= group('engineBay', {
+                  'bay': true,
+                  'shownWhenOpen': m.bayAccess,
+                })]['children']
+                as List<int>)
+            .add(i);
+      } else if (p.ground) {
+        (nodes[glowNode ??= group('underglow', {'underglow': true})]['children']
+                as List<int>)
+            .add(i);
+      } else {
+        rootChildren.add(i);
+      }
     }
+
+    under(self);
+    // (A piece of a part that takes damage: its part and stage; a stage
+    // not shown, hidden.)
+    if (stages.of(p) case (final part, final stage)) {
+      nodes[self]['extras'] = {
+        ...?(nodes[self]['extras'] as Map<String, Object?>?),
+        'damagePart': part,
+        'damageStage': DamageStage.values[stage].name,
+        if (stageHidden) 'visible': false,
+      };
+      if (stageHidden) nodes[self].addAll(hidden);
+    }
+    // (A bay piece on a part that opens: hidden itself.)
+    if (parent != null && (p.bay || p.ground)) {
+      nodes[self].addAll({
+        ...hidden,
+        'extras': {'visible': false, 'bay': p.bay, 'underglow': p.ground},
+      });
+    }
+    // The lamp lit: the same triangles on the lit page, beside it, hidden.
+    if (lamp != null) {
+      final prim = (meshes.last['primitives'] as List).first as Map;
+      meshes.add({
+        'name': '${p.name}.lit',
+        'primitives': [
+          {...prim, 'material': litMaterial(p)},
+        ],
+      });
+      nodes.add({
+        'name': '${p.name}.lit',
+        'mesh': meshes.length - 1,
+        'translation': nodes[self]['translation'],
+        ...hidden,
+        'extras': {'litOf': p.name, 'lamp': lamp.kind.name, 'visible': false},
+      });
+      under(nodes.length - 1);
+    }
+  }
+  // ---- seats: an empty node at each one's hips spot, as built (EXPORTS.md,
+  // Cars: Seats).
+  for (final seat in m.seats) {
+    nodes.add({
+      'name': 'seat_${seat.id}',
+      'translation': _v3(seat.hip),
+      'extras': seatJson(m, seat),
+    });
+    rootChildren.add(nodes.length - 1);
   }
   // (A part that opens with nothing of it shown: no children key.)
   for (final (i, _) in moverNode.values) {
@@ -353,10 +608,35 @@ Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
       'textureSize': m.pageSize,
       'textureSizes': sizes,
       'textureFilter': nearest ? 'nearest' : 'linear',
+      'render': renderLookJson(nearest: nearest),
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
       'design': m.design.toJson(),
+      'seats': [for (final seat in m.seats) 'seat_${seat.id}'],
+      'cabin': cabinJson(m),
+      // What a game needs to know (EXPORTS.md, Cars: Game data).
+      'gameData': carGameDataFile(m, damage: damage),
+      // Shown only now and then (EXPORTS.md, Cars: Switching).
+      if (bayNode != null)
+        'bay': {
+          'node': 'engineBay',
+          'shownWhenOpen': m.bayAccess,
+          'triangles': bayTriangles,
+        },
+      if (glowNode != null)
+        'underglow': {
+          'node': 'underglow',
+          'color': m.glowColor,
+          'triangles': glowTriangles,
+        },
+      'lampLevels': {for (final l in LampLevel.values) l.name: l.shade},
+      // Every stage of every part, each switched on its own (EXPORTS.md,
+      // Cars: Damage).
+      if (stages.parts.isNotEmpty) 'damage': stages.toJson(damageTriangles),
     },
-    'extensionsUsed': ['KHR_materials_unlit'],
+    'extensionsUsed': [
+      'KHR_materials_unlit',
+      if (nodes.any((n) => n.containsKey('extensions'))) 'KHR_node_visibility',
+    ],
     'scene': 0,
     'scenes': [
       {
@@ -411,4 +691,208 @@ Uint8List exportCarGlb(CarModel m, {FacetLook look = FacetLook.ps1}) {
   bd.setUint32(o + 4, 0x004E4942, Endian.little); // 'BIN\0'
   out.setRange(o + 8, o + 8 + bin.length, bin);
   return out;
+}
+
+/// [seat] of [m] for its node's extras in the .glb (EXPORTS.md, Cars:
+/// Seats): in the file's axes (nose +Z, on the wheels).
+Map<String, Object?> seatJson(CarModel m, CarSeat seat) => {
+  // (What goes there, as every seat node says.)
+  'attach': 'seat',
+  'seat': seat.id,
+  'driver': seat.driver,
+  'row': seat.row,
+  'halfWidth': _round(seat.half),
+  'cushionY': _round(seat.cushionY),
+  'recline': _round(seat.recline),
+  'maxRecline': _round(seat.maxRecline),
+  'maxDrop': _round(seat.maxDrop),
+  // (Along the rails: the driver's seat only.)
+  'slideForward': seat.driver ? slideForward : 0,
+  'slideBack': !seat.driver
+      ? 0
+      : m.interior.cage == RollCage.none
+      ? slideBack
+      : slideBackCage,
+  'cushion': ?seat.cushion,
+  'back': ?seat.back,
+  if (seat.back != null) ...{
+    // (The backrest turns about this through its node, by the recline
+    // set less the recline as built.)
+    'reclineAxis': [-1, 0, 0],
+  },
+  'tallestFits': _round(seat.tallest),
+  if (seat.driver) 'shortestDrives': _round(seat.shortest),
+};
+
+/// The room over the seats, for seating people (EXPORTS.md, Cars:
+/// Seats): in the file's axes (nose +Z, on the wheels).
+Map<String, Object?> cabinJson(CarModel m) {
+  final c = m.mounts.cabin, lift = m.lift;
+  final from = math.min(c.rearX, c.backFoot?.$1 ?? c.rearX) - 0.1;
+  final to = c.headerX;
+  final lining = <List<double>>[];
+  for (var x = from; x < to + 0.01; x += 0.02) {
+    lining.add([_round(x), _round(c.headroomAt(x) + lift)]);
+  }
+  final back = <List<double>>[];
+  for (var y = c.floorY; y < c.headroomY + 0.01; y += 0.02) {
+    back.add([_round(y + lift), _round(backAt(c, y))]);
+  }
+  return {
+    'floorY': _round(c.floorY + lift),
+    'roofY': _round(c.headroomY + lift),
+    // [z, y]: the roof lining's underside along the car.
+    'lining': lining,
+    // [y, z]: the back glass (and under it the end of the floor): how far
+    // back a head or hair may reach at each height.
+    'backGlass': back,
+    // The sides at head height: x from -this to this.
+    'sideHalfWidth': _round(
+      math.min(c.halfWidth, math.min(c.doorHalfWidth, c.roofHalfWidth)),
+    ),
+    'headClearance': headClearance,
+    'hairClearance': hairClearance,
+  };
+}
+
+/// [m]'s game data (`CarModel.gameData`) in the file's axes (nose +Z,
+/// right side -x; EXPORTS.md, Cars: Game data): the seats' hip spots,
+/// the engine bay's box, the centre of mass, each lamp's place and way.
+/// Each lamp names its node and its lit node; each seat its node.
+/// [damage]: the file holds every damage stage (each lamp names its part,
+/// its node the good one); without it, each lamp names the node of its
+/// part's stage in the design, and a wrecked lamp, dark, no lit node.
+Map<String, Object?> carGameDataFile(CarModel m, {bool damage = true}) {
+  List<double> at(Object? v) {
+    final l = (v as List).cast<num>();
+    return _v3(Vector3(l[0].toDouble(), l[1].toDouble(), l[2].toDouble()));
+  }
+
+  final g = m.gameData;
+  final engine = {...(g['engine'] as Map).cast<String, Object?>()};
+  if (engine['bay'] case final Map bay) {
+    final lo = at(bay['min']), hi = at(bay['max']);
+    engine['bay'] = {
+      'min': [for (var k = 0; k < 3; k++) math.min(lo[k], hi[k])],
+      'max': [for (var k = 0; k < 3; k++) math.max(lo[k], hi[k])],
+    };
+  }
+  final mass = {...(g['mass'] as Map).cast<String, Object?>()};
+  mass['centre'] = at(mass['centre']);
+  final partOf = m.page == null
+      ? const <String, String>{}
+      : <String, String>{
+          for (final p in m.undamaged) p.name: ?damagePartOf(p, m.body.id),
+        };
+  return {
+    ...g,
+    'axes': 'file: +Z forward, +Y up, right side -x, metres',
+    'seats': [
+      for (final s in m.seats)
+        {...s.toJson(), 'hip': _v3(s.hip), 'node': 'seat_${s.id}'},
+    ],
+    'engine': engine,
+    'mass': mass,
+    'lights': [
+      for (final l in m.lightsData)
+        if (damage)
+          {
+            ...l,
+            'position': at(l['position']),
+            'direction': at(l['direction']),
+            'litNode': '${l['node']}.lit',
+            // (The part whose damage breaks it: at a stage, its node is
+            // `<node>.<stage>`; wrecked, it is dark.)
+            'damagePart': ?partOf[l['node']],
+          }
+        else
+          {
+            ...l,
+            'position': at(l['position']),
+            'direction': at(l['direction']),
+            ..._lampAtStage(m, l['node'] as String, partOf),
+          },
+    ],
+  };
+}
+
+/// The node and lit node of the lamp piece [node] as [m]'s design shows
+/// it: at its part's stage (`<node>.<stage>`; wrecked: dark, no lit node).
+Map<String, Object?> _lampAtStage(
+  CarModel m,
+  String node,
+  Map<String, String> partOf,
+) {
+  final part = partOf[node];
+  final stage = part == null ? DamageStage.good : damageOf(m.design, part);
+  if (stage == DamageStage.good) return {'node': node, 'litNode': '$node.lit'};
+  final shown = '$node.${stage.name}';
+  return {
+    'node': shown,
+    if (stage != DamageStage.wrecked) 'litNode': '$shown.lit',
+  };
+}
+
+/// What the .glb carries of [m]'s damage (EXPORTS.md, Cars: Damage):
+/// every stage of every part, the stages the design does not show hidden;
+/// each stage's page.
+class _DamageExport {
+  _DamageExport(this.m, {required bool every}) {
+    // (A grey box takes no damage; without [every], the design's stages
+    // are drawn as they are and nothing else goes in.)
+    if (m.page == null || !every) return;
+    for (final e in source.groups.entries) {
+      final part = e.key;
+      final now = damageOf(m.design, part).index;
+      final names = <String, List<String>>{};
+      for (var s = 0; s < DamageStage.values.length; s++) {
+        final pieces = source.stagePieces(part, s);
+        final list = names[DamageStage.values[s].name] = <String>[];
+        for (final p in pieces) {
+          if (p.mesh.vertexCount == 0 || p.mesh.indices.isEmpty) continue;
+          list.add(p.name);
+          _of[p.name] = (part, s);
+          if (s != now) {
+            hidden.add(p);
+            _hidden.add(p);
+          }
+        }
+      }
+      parts[part] = {
+        'label': DamagePart.of(part)!.label,
+        'kind': DamagePart.of(part)!.kind.name,
+        'stage': DamageStage.values[now].name,
+        'nodes': names,
+      };
+    }
+  }
+
+  final CarModel m;
+  late final source = DamageSource(m.undamaged, m.body.id);
+
+  /// The pieces of the stages not shown.
+  final hidden = <CarPiece>[];
+  final _hidden = Set<CarPiece>.identity();
+  final _of = <String, (String, int)>{};
+  final parts = <String, Object?>{};
+  final _pages = <int, Uint32List>{};
+
+  bool isHidden(CarPiece p) => _hidden.contains(p);
+
+  /// [p]'s part and stage, if it is a piece of a part that takes damage.
+  (String, int)? of(CarPiece p) => _of[p.name];
+
+  /// Stage [s]'s page.
+  Uint32List page(int s) =>
+      m.damagePages[s] ?? (_pages[s] ??= damagePage(m.page!, source, s));
+
+  Map<String, Object?> toJson(int triangles) => {
+    'stages': [for (final s in DamageStage.values) s.name],
+    'labels': {for (final s in DamageStage.values) s.name: s.label},
+    'parts': parts,
+    'pages': {
+      for (final s in DamageStage.values.skip(1)) s.name: 'car ${s.name}',
+    },
+    'triangles': triangles,
+  };
 }

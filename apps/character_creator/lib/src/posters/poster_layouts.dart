@@ -9,9 +9,12 @@ import 'dart:ui' as ui;
 
 import 'package:car_kit/car_kit.dart' show Beam, CarLights, CarPose;
 
+import 'poster_ads.dart';
 import 'poster_design.dart';
+import 'poster_food.dart';
 import 'poster_paint.dart';
 import 'poster_shoot.dart';
+import 'poster_spell.dart';
 import 'poster_type.dart';
 
 /// What a layout is painted from: the design, its colours and the shots.
@@ -22,6 +25,9 @@ class PosterArt {
     this.cars = const [],
     this.rider,
     this.picture,
+    this.products = const [],
+    this.spell,
+    this.dishes = const [],
   }) : theme = posterTheme(design.theme);
 
   final PosterDesign design;
@@ -33,6 +39,15 @@ class PosterArt {
   /// The cars, as [LayoutPlan.cars] asked.
   final List<Cutout> cars;
   final Cutout? rider;
+
+  /// The products (vape wands), as [LayoutPlan.products] asked.
+  final List<Cutout> products;
+
+  /// The spell's pictures (an ad with a spell chosen).
+  final SpellShot? spell;
+
+  /// The dishes (Room Creator food), as [LayoutPlan.dishes] asked.
+  final List<Cutout> dishes;
 
   /// A Locker picture or a backdrop, laid where the layout's own ground
   /// would be.
@@ -59,9 +74,17 @@ class LayoutPlan {
     this.rider,
     this.carLit = false,
     this.carPose,
+    this.products = const [],
+    this.dishes = const [],
   });
 
   final List<CastShot> cast;
+
+  /// The dishes' angles (one for each dish it can show).
+  final List<ShotView> dishes;
+
+  /// The products' angles (one for each product it can show).
+  final List<ShotView> products;
   final List<ShotView> cars;
 
   /// The rider's angle (skate layouts).
@@ -111,6 +134,13 @@ PosterPainter painterFor(PosterLayout l) => switch (l) {
   PosterLayout.walkOut => const WalkOut(),
   PosterLayout.skateMag => const SkateMag(),
   PosterLayout.kraftGig => const KraftGig(),
+  PosterLayout.adSplash => const AdSplash(),
+  PosterLayout.adStudio => const AdStudio(),
+  PosterLayout.adSpell => const AdSpell(),
+  PosterLayout.adBreath => const AdBreath(),
+  PosterLayout.foodBurst => const FoodBurst(),
+  PosterLayout.foodTate => const FoodTate(),
+  PosterLayout.foodSet => const FoodSet(),
 };
 
 const _white = ui.Color(0xFFFFFFFF);

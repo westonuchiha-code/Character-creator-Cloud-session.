@@ -16,6 +16,9 @@ dependencies:
   # (the seat fit is checked against them in the tests).
   character_kit:
     path: ../character_kit
+  # The tread maps the tyres are painted from (and their skid marks).
+  skid_kit:
+    path: ../skid_kit
 
 dev_dependencies:
   flutter_test:

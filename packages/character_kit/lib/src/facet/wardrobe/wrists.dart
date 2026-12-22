@@ -8,6 +8,7 @@ import '../mesh.dart';
 import '../painter.dart';
 import '../parts.dart';
 import '../spec.dart';
+import 'armour_tops.dart' show armourShine;
 import 'fabric.dart';
 import 'materials.dart';
 
@@ -197,6 +198,59 @@ class _Wrist {
         [tex.at(u0, v0), tex.at(u1, v0), tex.at(u1, v1), tex.at(u0, v1)],
         inside,
       );
+    }
+  }
+
+  /// A plate sleeve on the forearm (a vambrace) from [up0] to [up1]
+  /// above the hand, [pad] off the arm as it is dressed, following its
+  /// taper; it flares out by [flare] toward its top. [n] sides; its
+  /// picture is [tex] once round, the top at the picture's top, the
+  /// middle of the picture on the outside of the arm (as [band]).
+  void sleeve(
+    double up0,
+    double up1,
+    double pad,
+    TexRect tex, {
+    int n = 8,
+    int rows = 4,
+    double flare = 0,
+  }) {
+    final rings = <List<int>>[];
+    final vs = <double>[];
+    for (var j = 0; j <= rows; j++) {
+      final k = j / rows;
+      final up = up1 - (up1 - up0) * k;
+      final (c, rx, rz) = _hoop(up, (up1 - up0) / rows * 0.6);
+      final out = pad + flare * math.pow(1 - k, 2);
+      rings.add([
+        for (var i = 0; i <= n; i++)
+          b.vert(
+            c +
+                Vector3(
+                  side * math.cos(-math.pi + 2 * math.pi * i / n) * (rx + out),
+                  0,
+                  math.sin(-math.pi + 2 * math.pi * i / n) * (rz + out),
+                ),
+            wt,
+          ),
+      ]);
+      vs.add(k);
+    }
+    for (var j = 0; j < rows; j++) {
+      final (c, _, _) = at(up1 - (up1 - up0) * (j + 0.5) / rows);
+      for (var i = 0; i < n; i++) {
+        final u0 = i / n, u1 = (i + 1) / n;
+        b.polyFacing(
+          [rings[j][i], rings[j][i + 1], rings[j + 1][i + 1], rings[j + 1][i]],
+          [
+            tex.at(u0, vs[j]),
+            tex.at(u1, vs[j]),
+            tex.at(u1, vs[j + 1]),
+            tex.at(u0, vs[j + 1]),
+          ],
+          c,
+        );
+      }
     }
   }
 
@@ -486,6 +540,80 @@ void _paintFriendship(Painter p, _Colours c) {
 }
 
 // ---------------------------------------------------------------------------
+// Paint: vambraces (owner, 2026-12-17: armour is clothing, worn where
+// cuffs go)
+
+/// Both bands of [Tex.wrists] as one picture, for a vambrace.
+const _sleeveT = TexRect(0, 40, 32, 16);
+
+/// A vambrace's plate: [long] has a flared lame at the elbow, an etched
+/// chevron and two straps; the short one a single strap. Rows 0..16, the
+/// elbow end at the top; x 16 is the outside of the arm.
+void _paintVambrace(Painter p, _Colours c, {required bool long}) {
+  _clear(p);
+  final lame = long ? 4.0 : 0.0;
+  p.plotEach(0, 0, 32, 16, (x, y) {
+    // 0 on the outside of the arm, 1 on its inside.
+    final d = ((x - 16).abs() / 16).clamp(0.0, 1.0);
+    var t = 0.88 - d * 0.72;
+    if (d < 0.05) t = 0.98; // the ridge
+    if ((d - 0.28).abs() < 0.04) t = 0.96; // a glint
+    if (long) {
+      if ((y - lame).abs() < 0.6) t = 0.1; // under the lame's edge
+      if (y < lame - 0.6 && y > lame - 1.4) t = 0.92; // its rolled edge
+      if (y >= lame && y < lame + 1.2) t = math.min(t, 0.35);
+      // The etched chevron pointing to the hand.
+      final v = 7 + (x - 16).abs() * 0.5;
+      if (d < 0.45 && ((y - v).abs() < 0.45 || (y - v - 2).abs() < 0.45)) {
+        t = math.max(0.0, t - 0.5);
+      }
+    }
+    if (y < 0.7 || y > 15.3) t = 0.94; // rolled ends
+    if (y > 14.6 && y <= 15.3) t = 0.15;
+    // Straps round the inside.
+    final straps = long ? [8.5, 13.0] : [9.0];
+    if (d > 0.72 && straps.any((s) => (y - s).abs() < 0.75)) return c.second;
+    return armourShine(c.main, t, x, y, false);
+  });
+  // Rivets along the lame and buckles where the straps meet the plate.
+  if (long) {
+    for (final x in [9.0, 13.0, 19.0, 23.0]) {
+      p.rect(
+        x - 0.5,
+        lame + 1.2,
+        x + 0.5,
+        lame + 2,
+        mixColor(c.metal, _white, 0.5),
+      );
+    }
+  }
+  for (final y in long ? [8.5, 13.0] : [9.0]) {
+    for (final x in [4.0, 28.0]) {
+      p.rect(x - 0.6, y - 0.9, x + 0.6, y + 0.9, c.metal);
+      p.rect(
+        x - 0.2,
+        y - 0.5,
+        x + 0.2,
+        y + 0.5,
+        mixColor(c.metal, _black, 0.6),
+      );
+    }
+  }
+}
+
+/// The vambraces' colourways: plate, straps, rivets and buckles.
+const _vambraceWays = [
+  ('Steel', _Colours(0xFFB4B8BE, 0xFF3A2416, 0xFFD0D4DA)),
+  ('Dark worn steel', _Colours(0xFF5C5E64, 0xFF2A1C14, 0xFF9A9CA2)),
+  ('Gold, black straps', _Colours(0xFFD8B04A, 0xFF1C1C22, 0xFFF0D080)),
+  ('Bronze', _Colours(0xFFB0703A, 0xFF4A2A18, 0xFFD8A060)),
+  ('Blued steel, gold rivets', _Colours(0xFF3A4C80, 0xFF1C1C22, _gold)),
+  ('Red enamel, gold rivets', _Colours(0xFFB4232C, 0xFF1C1C22, _gold)),
+  ('Verdigris, oxblood straps', _Colours(0xFF4FA08A, 0xFF5A1A1E, 0xFFC8A060)),
+  ('Black enamel, silver', _Colours(0xFF26262C, 0xFF3A3A44, _silver)),
+];
+
+// ---------------------------------------------------------------------------
 // The wrist parts
 
 const _gold = 0xFFD8A83A, _silver = 0xFFC0C4CC, _gun = 0xFF5A5658;
@@ -690,6 +818,31 @@ final List<AccessoryPart> wristParts = [
     _left,
     (w) => w.band(0.012, 0.02, 0.004, _bandA),
   ),
+  _wrist(
+    'armour_vambraces',
+    'Vambraces',
+    (p, c) => _paintVambrace(p, c, long: true),
+    _vambraceWays,
+    _both,
+    (w) => w.sleeve(
+      0.006,
+      w.s.foreArm * 0.8,
+      0.007,
+      _sleeveT,
+      rows: 5,
+      flare: 0.012,
+    ),
+    triangles: 160,
+  ),
+  _wrist(
+    'armour_vambraces_short',
+    'Short vambraces',
+    (p, c) => _paintVambrace(p, c, long: false),
+    _vambraceWays,
+    _both,
+    (w) => w.sleeve(0.006, w.s.foreArm * 0.45, 0.006, _sleeveT, rows: 3),
+    triangles: 96,
+  ),
 ];
 
 // ---------------------------------------------------------------------------
@@ -887,7 +1040,9 @@ AccessoryPart _rings(
   List<double> sides = _both,
   // (Whether it has metal to colour: plastic rings have none.)
   bool metal = true,
+  ({double yaw, double pitch})? iconView,
 }) => AccessoryPart(
+  iconView: iconView,
   id: id,
   slot: PartSlot.hands,
   label: label,
@@ -1015,6 +1170,9 @@ final List<AccessoryPart> ringParts = [
       }
     },
     metal: false,
+    // (Plain bands, no top: seen a little along the finger, so each
+    // shows its hole.)
+    iconView: (yaw: 0.8, pitch: -0.25),
   ),
   _rings(
     'ring_smiley_eyeball',

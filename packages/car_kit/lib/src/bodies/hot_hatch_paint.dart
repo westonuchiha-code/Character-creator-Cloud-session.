@@ -125,7 +125,14 @@ Uint32List paintHotHatch(CarDesign d) {
     final bumper = h < _S.crease && (s < 0.34 || s > 3.1);
     final light = ((h - _S.base) / (belt - _S.base)).clamp(0.0, 1.0) * 0.9;
     final co =
-        livery.coat(face, s, h, face == PanelFace.sideL ? -w2 : w2, x, y) ??
+        livery.coat(
+          face,
+          s * _S.ks,
+          h,
+          (face == PanelFace.sideL ? -w2 : w2) * _S.kz,
+          x,
+          y,
+        ) ??
         lowAt(h);
     var c = co.at(x, y, light, on: bumper ? plastic : null);
     if (h <= _S.crease) {
@@ -169,11 +176,10 @@ Uint32List paintHotHatch(CarDesign d) {
       if (h > belt + 0.004) {
         // The glasshouse: body-colour pillars, a black B pillar, rubber
         // round the quarter window.
-        c = (livery.coat(face, s, h, left ? -w2 : w2, x, y) ?? roofCoat).at(
-          x,
-          y,
-          0.95,
-        );
+        c =
+            (livery.coat(face, s * _S.ks, h, (left ? -w2 : w2) * _S.kz, x, y) ??
+                    roofCoat)
+                .at(x, y, 0.95);
         if (s > _S.doorS1 && s < _S.quarterS0 + 0.004) c = pillarAt(x, y);
         if (_inside(s, h, quarter) || _outline(s, h, quarter) < texel * 0.9) {
           c = rubber.tint(0xFF1A1A1E, x, y, 0.08);
@@ -225,7 +231,7 @@ Uint32List paintHotHatch(CarDesign d) {
     final roofs = s > _S.cowlS + 0.02;
     final (_, topH, _) = hatchLiveryFrame.at(PanelFace.top, u, v);
     var c =
-        (livery.coat(PanelFace.top, s, topH, z, x, y) ??
+        (livery.coat(PanelFace.top, s * _S.ks, topH, z * _S.kz, x, y) ??
                 (roofs ? roofCoat : coat))
             .at(x, y, roofs ? 1 : 0.85);
     if (_outline(s, z, bonnet) < texel * 0.55) return line(c);
@@ -256,12 +262,8 @@ Uint32List paintHotHatch(CarDesign d) {
     final z = (u - 0.5) * 2 * w2, h = fr.y0 + (1 - v) * (fr.frontY1 - fr.y0);
     final a = z.abs();
     final light = 0.3 + 0.5 * (h - fr.y0) / (fr.frontY1 - fr.y0);
-    var c = (livery.coat(PanelFace.front, 0, h, z, x, y) ?? lowAt(h)).at(
-      x,
-      y,
-      light,
-      on: h < _S.crease ? plastic : null,
-    );
+    var c = (livery.coat(PanelFace.front, 0, h, z * _S.kz, x, y) ?? lowAt(h))
+        .at(x, y, light, on: h < _S.crease ? plastic : null);
     if (h < _S.crease) {
       if (splitLine && (h - _S.split).abs() < 0.01) c = line(c);
       // The bumper's intakes, as the kit's bumper has them.
@@ -299,7 +301,7 @@ Uint32List paintHotHatch(CarDesign d) {
     final a = z.abs();
     final light = 0.3 + 0.5 * (h - fr.y0) / (fr.y1 - fr.y0);
     final co =
-        livery.coat(PanelFace.back, l, h, z, x, y) ??
+        livery.coat(PanelFace.back, l * _S.ks, h, z * _S.kz, x, y) ??
         (h > _S.rearFootY ? roofCoat : lowAt(h));
     var c = co.at(x, y, light, on: h < _S.crease ? plastic : null);
     const tx = 2 * w2 / 64;

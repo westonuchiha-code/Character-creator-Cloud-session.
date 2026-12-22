@@ -309,7 +309,9 @@ void main() {
             cookieObjects.length -
             cheeseObjects.length -
             candyObjects.length -
+            vapePackObjects.length -
             bakeryObjects.length -
+            foodObjects.length -
             tobaccoObjects.length -
             sodaObjects.length -
             tapeObjects.length -
@@ -321,13 +323,19 @@ void main() {
             vintageObjects.length -
             homeObjects.length -
             officeObjects.length -
+            townObjects.length -
             decalObjects.length -
             logicObjects.length -
             rideObjects.length -
             arcadeObjects.length -
             pondObjects.length -
             natureObjects.length -
-            apartmentObjects.length,
+            dungeonObjects.length -
+            apartmentObjects.length -
+            streetObjects.length -
+            beachObjects.length -
+            winterObjects.length -
+            trackObjects.length,
         inInclusiveRange(15, 20),
       );
       expect(roomObjects.toSet().containsAll(skaterObjects), isTrue);

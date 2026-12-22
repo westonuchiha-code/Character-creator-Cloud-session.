@@ -3,20 +3,12 @@
 // piece in the frame of the attach point it goes on. Put back on those
 // nodes it lands where the character's own .glb draws it, at rest and in
 // a pose; the character without it has exactly those triangles fewer.
-import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-Map<String, Object?> _json(Uint8List glb) {
-  final bd = ByteData.sublistView(glb);
-  final len = bd.getUint32(12, Endian.little);
-  return jsonDecode(utf8.decode(glb.sublist(20, 20 + len)))
-      as Map<String, Object?>;
-}
 
 /// The world matrices of a glTF's nodes, by name; [pose] turns the named
 /// nodes (as a move turns joints).
@@ -55,6 +47,43 @@ Map<String, Matrix4> _worlds(
   return out;
 }
 
+/// Where each mesh node of an equipment item's [json] is drawn, on the
+/// character whose nodes are at [character]: a piece node (extras.attach)
+/// on its attach node; a moving part (extras.mover, a plain node of its
+/// own) under the piece it goes with, at its pivot.
+Map<String, Matrix4> _placed(
+  Map<String, Object?> json,
+  Map<String, Matrix4> character,
+) {
+  final nodes = (json['nodes'] as List).cast<Map>();
+  final own = _worlds(json);
+  final parentOf = <int, int>{};
+  for (final (i, n) in nodes.indexed) {
+    for (final c in (n['children'] as List?)?.cast<int>() ?? const <int>[]) {
+      parentOf[c] = i;
+    }
+  }
+  final out = <String, Matrix4>{};
+  for (final (i, n) in nodes.indexed) {
+    if (n['mesh'] == null) continue;
+    final extras = n['extras'] as Map;
+    var piece = i;
+    if (extras['attach'] == null) {
+      // A moving part: a plain node under its piece.
+      expect(extras['mover'], isNotNull, reason: '${n['name']}');
+      piece = parentOf[i]!;
+    }
+    final pn = nodes[piece];
+    final attach = (pn['extras'] as Map)['attach'] as String;
+    expect(pn['name'], 'piece_$attach');
+    out[n['name'] as String] =
+        character[attach]! *
+        Matrix4.inverted(own[pn['name']]!) *
+        own[n['name']]!;
+  }
+  return out;
+}
+
 /// The bytes of accessor [i] as floats (or ints).
 List<num> _read(Map<String, Object?> json, Uint8List glb, int i) {
   final acc = (json['accessors'] as List)[i] as Map;
@@ -71,9 +100,15 @@ List<num> _read(Map<String, Object?> json, Uint8List glb, int i) {
         _ => 4,
       };
   return switch (acc['componentType']) {
-    5126 => [for (var k = 0; k < n; k++) bd.getFloat32(bin + k * 4, Endian.little)],
-    5123 => [for (var k = 0; k < n; k++) bd.getUint16(bin + k * 2, Endian.little)],
-    5125 => [for (var k = 0; k < n; k++) bd.getUint32(bin + k * 4, Endian.little)],
+    5126 => [
+      for (var k = 0; k < n; k++) bd.getFloat32(bin + k * 4, Endian.little),
+    ],
+    5123 => [
+      for (var k = 0; k < n; k++) bd.getUint16(bin + k * 2, Endian.little),
+    ],
+    5125 => [
+      for (var k = 0; k < n; k++) bd.getUint32(bin + k * 4, Endian.little),
+    ],
     _ => [for (var k = 0; k < n; k++) glb[bin + k]],
   };
 }
@@ -107,14 +142,24 @@ List<List<Vector3>> _drawn(
       for (var k = 0; k < 4; k++) {
         final wt = w![v * 4 + k].toDouble();
         if (wt == 0) continue;
-        final joint = facetJoints[j![v * 4 + k].toInt()];
+        final ji = j![v * 4 + k].toInt();
+        // (the leg bends and cloth bones after the 17: at rest here)
+        if (ji >= facetJoints.length) {
+          sum += local * wt;
+          continue;
+        }
+        final joint = facetJoints[ji];
         sum += worlds[joint]!.transformed3(local - bind[joint]!) * wt;
       }
       return sum;
     }
 
     for (var t = 0; t < idx.length; t += 3) {
-      out.add([at(idx[t].toInt()), at(idx[t + 1].toInt()), at(idx[t + 2].toInt())]);
+      out.add([
+        at(idx[t].toInt()),
+        at(idx[t + 1].toInt()),
+        at(idx[t + 2].toInt()),
+      ]);
     }
   }
   return out;
@@ -201,13 +246,13 @@ void main() {
         final drawn = <String>{};
         for (final n in (normal.json['nodes'] as List).cast<Map>()) {
           if (n['mesh'] == null) continue;
+          // (Moving parts: each a plain node of its own, mover_<name>.)
           if (!const [
-            'mesh_hat',
-            'mesh_acc',
-            'mesh_gear',
-            'mesh_movers',
-            'mesh_gearMovers',
-          ].contains(n['name'])) {
+                'mesh_hat',
+                'mesh_acc',
+                'mesh_gear',
+              ].contains(n['name']) &&
+              !(n['name'] as String).startsWith('mover_')) {
             continue;
           }
           for (final t in _drawn(normal.json, normal.bytes, n, wNormal, bind)) {
@@ -223,11 +268,10 @@ void main() {
           final json = item.info.json;
           var worst = 0.0;
           var count = 0;
+          // Each piece on the bare character's node of that name.
+          final placed = _placed(json, wBare);
           for (final n in (json['nodes'] as List).cast<Map>()) {
             if (n['mesh'] == null) continue;
-            final node = (n['extras'] as Map)['attach'] as String;
-            // The piece on the bare character's node of that name.
-            final placed = {n['name'] as String: wBare[node]!};
             for (final t in _drawn(json, item.bytes, n, placed, bind)) {
               count++;
               // The nearest drawn triangle (its corners, in any order).
@@ -300,12 +344,10 @@ void main() {
       final items = <String>[];
       final w = _worlds(bare.json);
       for (final item in out.items) {
+        final placed = _placed(item.info.json, w);
         for (final n in (item.info.json['nodes'] as List).cast<Map>()) {
           if (n['mesh'] == null) continue;
-          final node = (n['extras'] as Map)['attach'] as String;
-          for (final t in _drawn(item.info.json, item.bytes, n, {
-            n['name'] as String: w[node]!,
-          }, bind)) {
+          for (final t in _drawn(item.info.json, item.bytes, n, placed, bind)) {
             items.add(_key(t));
           }
         }

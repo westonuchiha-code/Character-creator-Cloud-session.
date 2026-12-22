@@ -231,6 +231,10 @@ const ownLooksLikeFirstColourway = {
   'chain_wallet_dagger',
   'strap_leg_heart',
   'strap_thigh_holster',
+  'face_thick_rectangle',
+  'neck_tie_skinny',
+  'armour_vambraces',
+  'armour_vambraces_short',
 };
 
 /// Whether the face part [p] is a mask (the rest are glasses).
@@ -409,6 +413,53 @@ List<ClearTint> get jacketTints => [
   for (final t in clearTints)
     if (t.kind == ClearKind.plastic) t,
 ];
+
+/// The glass tints (glass armour, a glass sallet, glass tassets: no
+/// plastic).
+List<ClearTint> get glassTints => [
+  for (final t in clearTints)
+    if (t.kind == ClearKind.glass) t,
+];
+
+/// The steel armour top that [glassId] is the glass one of.
+String? steelOfGlass(String? glassId) => [
+  for (final e in armourGlassOf.entries)
+    if (e.value == glassId) e.key,
+].firstOrNull;
+
+/// The steel armour top that [d] wears as its jacket (or, with [top],
+/// as its top) and that comes in glass: the breastplates and the half
+/// plate, steel or glass, by the steel one's id. Null: none.
+String? armourInGlassOf(CharacterDesign d, {bool top = false}) {
+  final id = top ? d.top : d.outer;
+  if (armourGlassOf.containsKey(id)) return id;
+  return steelOfGlass(id);
+}
+
+/// Whether [d]'s jacket (or, with [top], its top) is armour made in
+/// glass.
+bool wearsGlassArmour(CharacterDesign d, {bool top = false}) =>
+    FacetParts.top(top ? d.top : d.outer)?.glass ?? false;
+
+/// [d] with the armour top it wears as its jacket (or, with [top], as
+/// its top: [armourInGlassOf]) made in the glass [tint] (null: in
+/// metal again). Glass is a see-through layer: what is under it (the
+/// top, or the bare chest) stays whole and shows through.
+CharacterDesign withArmourGlass(
+  CharacterDesign d,
+  ClearTint? tint, {
+  bool top = false,
+}) {
+  final steel = armourInGlassOf(d, top: top);
+  if (steel == null) return d;
+  // (No metal jacket of a top-only one: the half plate.)
+  if (tint == null && !top && !(FacetParts.top(steel)?.isOuter ?? false)) {
+    return d;
+  }
+  final id = tint == null ? steel : armourGlassOf[steel]!;
+  final out = d.withClear(CharacterDesign.outerClear, tint);
+  return top ? withTop(out, id) : out.copyWith(outer: id, outerOpen: false);
+}
 
 /// Ready-made pairings for a see-through jacket: a name, the plastic's
 /// tint, and the colours of its binding and its zip.

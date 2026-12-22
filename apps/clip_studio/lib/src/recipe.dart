@@ -20,7 +20,26 @@ class CastEntry {
     this.turn = 0,
     this.dances,
     this.mood,
+    this.gear,
+    this.seat,
+    this.ride,
   });
+
+  /// A character export standing on a ride of the scene's cast (the
+  /// ride's name): walking cruises it, running pushes it, and its riding
+  /// moves (`rideOllie`...) play on it.
+  final String? ride;
+
+  /// A character export sat in a car of the scene's cast:
+  /// `{"in": "<the car's name>", "seat": "front.left"}` (the car's
+  /// `seat_<id>` nodes).
+  final ({String car, String seat})? seat;
+
+  /// What a character export carries, as gear .glb files: each a file
+  /// (its own `carry` says where it goes) or `{"file": ..., "on":
+  /// "grip_L"}`. Null: the gear in the export's design, as the Creator
+  /// exports it; `[]`: nothing.
+  final List<({String file, String? on})>? gear;
 
   /// A Locker preset by name ("Yaba") or file name.
   final String? preset;
@@ -65,6 +84,27 @@ class CastEntry {
       turn: ((j['turn'] as num?) ?? 0).toDouble(),
       dances: j['dances'],
       mood: s('mood'),
+      seat: j['seat'] is Map
+          ? (
+              car: '${(j['seat'] as Map)['in']}',
+              seat: '${(j['seat'] as Map)['seat']}',
+            )
+          : null,
+      ride: s('ride'),
+      gear: j['gear'] == null
+          ? null
+          : [
+              for (final g
+                  in j['gear'] is List ? j['gear'] as List : [j['gear']])
+                if (g is String)
+                  (file: g, on: null)
+                else if (g is Map && g['file'] is String)
+                  (file: g['file'] as String, on: g['on'] as String?)
+                else
+                  throw FormatException(
+                    'cast: gear is a file or {"file": ...} ($g)',
+                  ),
+            ],
     );
     final sources = [e.preset, e.design, e.glb, e.kind].whereType<String>();
     if (sources.length != 1) {

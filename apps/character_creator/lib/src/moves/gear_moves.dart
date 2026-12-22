@@ -162,6 +162,16 @@ const weaponClassOf = <String, WeaponClass>{
   'vapeCastBig': WeaponClass.staff,
   'vapeHeal': WeaponClass.staff,
   'vapeSummon': WeaponClass.staff,
+  'vapeSummonGround': WeaponClass.staff,
+  'vapeSummonRing': WeaponClass.staff,
+  'vapePuffLean': WeaponClass.staff,
+  'vapePuffStance': WeaponClass.staff,
+  'vapePuffSquat': WeaponClass.staff,
+  'vapePuffNod': WeaponClass.staff,
+  'vapePuffHip': WeaponClass.staff,
+  'vapePuffRock': WeaponClass.staff,
+  'vapePuffAside': WeaponClass.staff,
+  'vapePuffSky': WeaponClass.staff,
 };
 
 /// [id]'s weapon class (a move not tagged holds nothing).
@@ -339,20 +349,25 @@ const _outFor = <String, (double, double, double, double)>{
   // The wand held high: out and back, beside the face.
   'battleIdleHigh@vape': (30, -10, 0, 0),
   'berserk@vape': (40, -25, 0, 0),
-  'summonShimmy@vape': (20, -10, 0, 0),
+  // (Shimmying, the hand by the face: back only, so the longest wand
+  // stands clear behind the head.)
+  'summonShimmy@vape': (0, -30, 0, 0),
   // Raising the guard, the wand drawn back by the shoulder (in the stance
   // too, with its cast): further out and back, past the turned head and
   // clear of the chest.
   'defendMagic@vape': (60, -45, 0, 0),
-  // Chanting, the wand hand before the chest: out and forward, clear of
-  // the bowed head.
-  'castChant@vape': (40, 0, 0, 0),
+  // Chanting, the wand hand before the chest: out and back, clear of the
+  // bowed head.
+  'castChant@vape': (30, -30, 0, 0),
   // Holding an item up, the shield on that arm: out to the side, so a
   // tall shield hangs clear of the thigh.
   'useItem@swordShield': (10, 10, 30, 0),
   // Running away: the shield out and forward, clear of the knee.
   'fleeRun@swordShield': (10, 10, 40, 30),
   'gearStance@vape': (75, -45, 0, 0),
+  // The nod before the draw, the fist by the chin: out and back, clear of
+  // the nodding head.
+  'vapePuffNod@vape': (30, -30, 0, 0),
 };
 
 /// [m] with oversized gear held out from the body: the arm that carries

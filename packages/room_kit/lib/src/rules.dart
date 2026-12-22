@@ -13,8 +13,10 @@ import 'dart:math' as math;
 
 import 'catalogue.dart';
 import 'design.dart';
+import 'finishes.dart' show FinishUse, roomFinish;
 import 'logic.dart' show statesOf;
 import 'room_items.dart' show isItemType, roomItemDesign;
+import 'vault.dart';
 
 /// The cells [o] covers.
 Set<(int, int)> objectCells(PlacedObject o) {
@@ -95,7 +97,14 @@ Set<(int, int)> crownCells(RoomObjectType t, int x, int z, int turn) {
       case 3:
         cx += h;
     }
-    cy = 0;
+    // (On a fence: the fence's foot there (it follows the ground), and
+    // lowered to the fence's top if it is taller: fenceFit.)
+    if (d.outdoor) {
+      final (ground, drop) = fenceFit(d, t, cx, cz, turn) ?? (0.0, 0.0);
+      cy = ground - drop;
+    } else {
+      cy = 0;
+    }
   } else if (t.mount == RoomMount.ceiling) {
     cy = d.height;
   }
@@ -165,8 +174,38 @@ double standHeight(RoomDesign d, PlacedObject o) =>
 double _groundOf(RoomDesign d, PlacedObject o) {
   if (o.level != 0 || !hasGround(d)) return 0;
   final b = o.on == null ? o : (d.object(o.on!) ?? o);
-  if (roomObjectType(b.type)?.mount != RoomMount.floor) return 0;
-  return groundUnder(d, objectCells(b));
+  final t = roomObjectType(b.type);
+  if (t?.mount != RoomMount.floor) return 0;
+  return footingUnder(d, t!, objectCells(b));
+}
+
+/// Where a floor thing of [t] on [cells] of [d] stands: the ground under
+/// it ([groundUnder]), or, for a thing that floats ([RoomTags.afloat])
+/// with water under any of its cells, the water's surface less its
+/// draft (never under the ground there).
+double footingUnder(
+  RoomDesign d,
+  RoomObjectType t,
+  Iterable<(int, int)> cells,
+) {
+  final g = groundUnder(d, cells);
+  final draft = t.tags.afloat;
+  if (draft == null) return g;
+  final s = waterUnder(d, cells);
+  return s == null ? g : math.max(g, s - draft);
+}
+
+/// The highest water surface over the middle of any of [cells] of [d]
+/// (null: none of them is in a lake or a river).
+double? waterUnder(RoomDesign d, Iterable<(int, int)> cells) {
+  if (d.waters.isEmpty) return null;
+  double? best;
+  for (final (x, z) in cells) {
+    final (cx, cz) = d.cellCentre(x, z);
+    final s = waterSurfaceAt(d, cx, cz);
+    if (s != null && (best == null || s > best)) best = s;
+  }
+  return best;
 }
 
 /// How far the ground may rise across a floor thing's footprint before
@@ -197,6 +236,8 @@ double levelHeight(RoomDesign d, int level, int x, int z) =>
 /// every [columnEvery] cells along an open edge (floor beyond it), each
 /// on such an edge, none on a stairs' landing.
 List<(int, int)> deckColumnCells(RoomDesign d, RoomDeck k) {
+  // (A solid ledge stands on its own: none.)
+  if (k.solid) return const [];
   final x1 = k.x + k.width - 1, z1 = k.z + k.depth - 1;
   bool open(int x, int z) =>
       (z == k.z && d.isFloor(x, z - 1)) ||
@@ -240,7 +281,7 @@ Set<(int, int)> doorCells(RoomDesign d) {
   for (final o in d.openings) {
     if (o.kind != OpeningKind.door) continue;
     // (A roll-up shutter needs a cell in front; a leaf its swing.)
-    final deep = o.swingIn && !o.roll && !d.outdoor ? o.width : 1;
+    final deep = o.swingIn && o.hinged && !d.outdoor ? o.width : 1;
     final l = d.lineOf(o);
     for (var a = o.at; a < o.at + o.width; a++) {
       for (var k = 0; k < deep; k++) {
@@ -327,6 +368,9 @@ PlaceCheck checkPlace(
     if (deckColumnCells(d, k).any(cells.contains)) {
       return const PlaceCheck.no('A column is there');
     }
+    if (k.solid && level == 0 && cells.any((c) => k.covers(c.$1, c.$2))) {
+      return const PlaceCheck.no('The ledge is solid there');
+    }
   }
   for (final (cx, cz) in cells) {
     final k = d.deckAt(cx, cz);
@@ -335,7 +379,10 @@ PlaceCheck checkPlace(
     }
   }
   final (lo, hi) = groundSpan(d, cells);
-  if (hi - lo > groundTiltFor(d, t)) {
+  // (A thing afloat on water does not stand on the bed: however it
+  // falls away under the water, it is not too steep.)
+  final floats = t.tags.afloat != null && waterUnder(d, cells) != null;
+  if (!floats && hi - lo > groundTiltFor(d, t)) {
     return const PlaceCheck.no('The ground is too steep there');
   }
   return _crowned(
@@ -346,7 +393,7 @@ PlaceCheck checkPlace(
     z,
     turn,
     0,
-    _onFloorOrSurface(d, t, others, cells, 0, groundUnder(d, cells)),
+    _onFloorOrSurface(d, t, others, cells, 0, footingUnder(d, t, cells)),
   );
 }
 
@@ -457,7 +504,46 @@ PlaceCheck _onFloorOrSurface(
   if (level == 0 && !t.cover && doorCells(d).intersection(cells).isNotEmpty) {
     return const PlaceCheck.no('A door needs that space');
   }
+  // (Outdoors: the way into a building kept clear.)
+  if (level == 0 && !t.cover && d.buildings.isNotEmpty) {
+    for (final (cx, cz) in cells) {
+      final (x, z) = d.cellCentre(cx, cz);
+      if (inDoorway(d, x, z, margin: RoomDesign.cell / 2 - 0.01)) {
+        return const PlaceCheck.no('The way into a building is there');
+      }
+    }
+  }
   return PlaceCheck.ok(y: y);
+}
+
+/// How far out (metres) in front of a building's ground-floor door, and
+/// past either side of it, nothing may stand: the way in kept clear.
+const doorwayClearDepth = 1.5, doorwayClearSide = 0.3;
+
+/// Whether room-space ([x], [z]) of [d] lies in front of one of its
+/// buildings' ground-floor doors (a gate, a garage door), where nothing
+/// may stand; [margin] (metres) widens it.
+bool inDoorway(RoomDesign d, double x, double z, {double margin = 0}) {
+  for (final b in d.buildings) {
+    for (final pc in buildingPieces(b)) {
+      if (pc.onTop) continue;
+      final body = pc.body;
+      final (x0, z0, x1, z1) = buildingRect(d, body);
+      final s = math.sin(body.facing.yaw), c = math.cos(body.facing.yaw);
+      final dx = x - (x0 + x1) / 2, dz = z - (z0 + z1) / 2;
+      // (Into its own space: its front toward +z.)
+      final lx = dx * c - dz * s, lz = dx * s + dz * c;
+      for (final o in buildingDoors(body)) {
+        if (o.floor != 0) continue;
+        if ((lx - o.x).abs() <= o.width / 2 + doorwayClearSide + margin &&
+            lz >= o.z - margin &&
+            lz <= o.z + doorwayClearDepth + margin) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
 }
 
 /// A thing on a deck: floor things only, its footprint on one deck, off
@@ -521,15 +607,28 @@ PlaceCheck _checkWall(
   int turn,
 ) {
   String? problem;
-  if (d.outdoor && d.fence < 1.5) {
-    return const PlaceCheck.no('Outdoors, wall things need a fence 1.5 m high');
-  }
   for (final at in [turn % 4, (turn + 1) % 4, (turn + 3) % 4, (turn + 2) % 4]) {
     final cells = footprintCells(t, x, z, at);
     if (!cells.every((c) => d.isFloor(c.$1, c.$2))) continue;
     if (!_onItsWall(d, t, x, z, at)) continue;
+    if (d.outdoor) {
+      final (cx, _, cz, _) = objectPose(d, t, x, z, at, 0);
+      if (fenceFit(d, t, cx, cz, at) == null) {
+        problem ??= 'Too tall for the fence there';
+        continue;
+      }
+    }
     if (cells.any((c) => d.deckAt(c.$1, c.$2) != null)) {
       problem ??= 'The deck is in the way';
+      continue;
+    }
+    // (Under an arched ceiling, on a wall it springs from: below where
+    // it springs.)
+    final (alongX, rise) = vaultRise(d);
+    if (rise > 0 &&
+        wallOfTurn(at).alongX == alongX &&
+        t.height > d.height - rise + 1e-6) {
+      problem ??= 'The arched ceiling is in the way';
       continue;
     }
     final why = _wallClash(d, t, others, x, z, at);
@@ -683,6 +782,29 @@ RoomDesign repairRoom(RoomDesign d) {
     cut: cut.length == d.cut.length ? d.cut : cut,
     fence: d.outdoor ? fenceHeight(d.fence) : 0,
     sky: 0xFF000000 | d.sky,
+    // (A sky's fade and streets are outdoors only.)
+    skyFade: () => d.outdoor ? d.skyFade : null,
+    streets: d.outdoor
+        ? [for (final s in d.streets.take(maxStreets)) s.fitted]
+        : const [],
+    // (Race tracks: outdoors only, each starting inside the area.)
+    tracks: d.outdoor
+        ? [
+            for (final t in d.tracks.take(maxTracks))
+              t.fittedTo(d.copyWith(width: w, depth: dp)),
+          ]
+        : const [],
+    buildings: d.outdoor
+        ? [
+            // (Kept on the land as it is after the size is repaired.)
+            for (final b in d.buildings.take(maxBuildings))
+              b.fittedTo(d.copyWith(width: w, depth: dp)),
+          ]
+        : const [],
+    // (Levels and ramps stand on a terrain.)
+    landforms: d.outdoor && d.terrain != null
+        ? [for (final f in d.landforms.take(maxLandforms)) f.fittedTo(d)]
+        : const [],
     objects: const [],
     openings: const [],
     decks: const [],
@@ -694,6 +816,16 @@ RoomDesign repairRoom(RoomDesign d) {
   // (The battle's spots kept inside the area.)
   final battle = d.battle?.fittedTo(out);
   if (battle != d.battle) out = out.copyWith(battle: () => battle);
+  // (The marked spots too.)
+  final marks = fitMarks(out, d.marks);
+  if (!identical(marks, out.marks)) out = out.copyWith(marks: marks);
+  // (Rough rock is for indoor rooms: outdoors has no walls to roughen.)
+  if (out.outdoor && out.rough) out = out.copyWith(rough: false);
+  if (out.outdoor && out.crumbled) out = out.copyWith(crumbled: false);
+  if (out.outdoor && out.vaulted) out = out.copyWith(vaulted: false);
+  // (Lakes and rivers: on an outdoor terrain only, inside the area.)
+  final waters = _waters(out, d.waters);
+  if (!_sameWaters(waters, out.waters)) out = out.copyWith(waters: waters);
   final openings = <RoomOpening>[];
   final ids = <String>{};
   // (Outdoor ground first: what stands on it goes by its height.)
@@ -876,6 +1008,20 @@ List<RoomDeck> _decks(RoomDesign d, List<RoomDeck> decks, Set<String> ids) {
       depth: dd,
       height: h,
       stairs: const [],
+      // (Its own sides' finish: a solid ledge's only, one walls take.)
+      finish: () =>
+          k.solid &&
+              k.finish != null &&
+              roomFinish(k.finish!, FinishUse.walls).id == k.finish &&
+              roomFinish(
+                k.finish!,
+                FinishUse.walls,
+              ).uses.contains(FinishUse.walls)
+          ? k.finish
+          : null,
+      lip: () => k.solid && k.lip != null
+          ? ((k.lip!.clamp(0.0, RoomDeck.parapet)) * 20).round() / 20
+          : null,
     );
     final cells = {
       for (var i = r.x; i < r.x + w; i++)
@@ -1056,4 +1202,96 @@ RoomOpening? openingAt(RoomDesign d, int x, int z) {
     return (null, 'Something is in the way');
   }
   return (r, null);
+}
+
+/// A wall thing's lowest and highest point (metres over its foot), from
+/// its built shape; worked out once a type.
+(double, double) wallThingSpan(RoomObjectType t) => _wallSpans[t.id] ??= () {
+  final k = t.shape();
+  var lo = double.infinity, hi = double.negativeInfinity;
+  for (final p in [...k.parts, ...k.inside]) {
+    final m = p.transform.storage, pos = p.mesh.positions;
+    for (var v = 0; v < pos.length; v += 3) {
+      final y = m[1] * pos[v] + m[5] * pos[v + 1] + m[9] * pos[v + 2] + m[13];
+      lo = math.min(lo, y);
+      hi = math.max(hi, y);
+    }
+  }
+  return lo.isFinite ? (lo, hi) : (0.0, t.height);
+}();
+final _wallSpans = <String, (double, double)>{};
+
+/// How a wall thing of [t] hangs on an outdoor fence with its back's
+/// middle at room-space ([cx], [cz]), turned [turn]: the ground there
+/// (the fence's foot) and how far it hangs lower than on a room's wall,
+/// so its top is no higher than the fence's top anywhere along it.
+/// Null: lowered that far its bottom would reach into the ground (or
+/// there is no fence): it does not fit there.
+(double, double)? fenceFit(
+  RoomDesign d,
+  RoomObjectType t,
+  double cx,
+  double cz,
+  int turn,
+) {
+  if (d.fence <= 0) return null;
+  final (lo, hi) = wallThingSpan(t);
+  final (w, dd) = t.footprint(turn);
+  final half = (turn.isEven ? w : dd) * RoomDesign.cell / 2;
+  final mid = groundHeight(d, cx, cz);
+  var gLo = mid, gHi = mid;
+  if (hasGround(d)) {
+    // (The ground along the fence under it, every quarter metre.)
+    final n = math.max(2, (half * 8).ceil());
+    for (var i = 0; i <= n; i++) {
+      final a = -half + 2 * half * i / n;
+      final g = turn.isEven
+          ? groundHeight(d, cx + a, cz)
+          : groundHeight(d, cx, cz + a);
+      gLo = math.min(gLo, g);
+      gHi = math.max(gHi, g);
+    }
+  }
+  final drop = math.max(0.0, mid + hi - (gLo + d.fence));
+  if (mid + lo - drop < gHi - 0.005) return null;
+  return (mid, drop);
+}
+
+/// The most lakes and rivers in one area.
+const maxWaters = 8;
+
+/// [waters] made whole for [d]: none without an outdoor terrain; each
+/// fitted ([RoomWater.fitted]), its points inside the area, its id its
+/// own; at most [maxWaters].
+List<RoomWater> _waters(RoomDesign d, List<RoomWater> waters) {
+  if (!d.outdoor || d.terrain == null) return const [];
+  final ids = <String>{};
+  final out = <RoomWater>[];
+  for (final w in waters) {
+    if (out.length >= maxWaters || !ids.add(w.id)) continue;
+    final f = w
+        .copyWith(
+          points: [
+            for (final (x, z) in w.points)
+              (x.clamp(0, d.width - 1), z.clamp(0, d.depth - 1)),
+          ],
+          // (A shore in a ground there is: pebbles otherwise.)
+          shore:
+              w.shore.isEmpty ||
+                  roomFinish(w.shore, FinishUse.floor).id == w.shore
+              ? w.shore
+              : 'phPebbles',
+        )
+        .fitted;
+    if (f != null) out.add(f);
+  }
+  return out;
+}
+
+bool _sameWaters(List<RoomWater> a, List<RoomWater> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
 }

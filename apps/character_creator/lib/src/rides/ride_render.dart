@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:app_shell/app_shell.dart';
-import 'package:character_kit/facet.dart' show FacetLook;
+import 'package:character_kit/facet.dart' show CharacterDesign, FacetLook;
 import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,13 +13,27 @@ import 'package:ride_kit/ride_kit.dart';
 import '../graphics_safety.dart';
 
 /// A ride model to build off the UI thread: the design (as JSON, so it
-/// can be sent) and the look's index.
-typedef RideJob = (Map<String, Object?>, int);
+/// can be sent), the look's index and the rider's shoe a snowboard's
+/// bindings are fitted to (RideFoot's JSON; null: no rider).
+typedef RideJob = (Map<String, Object?>, int, Map<String, Object?>?);
 
 /// Builds a ride's model (meshes and its painted page): the slow part,
 /// run in the background.
-RideModel buildRideJob(RideJob job) =>
-    buildRideModel(ItemDesign.fromJson(job.$1), FacetLook.values[job.$2]);
+RideModel buildRideJob(RideJob job) => buildRideModel(
+  ItemDesign.fromJson(job.$1),
+  FacetLook.values[job.$2],
+  const {},
+  job.$3 == null ? null : RideFoot.fromJson(job.$3!),
+);
+
+/// The shoe of [rider] a snowboard [d]'s bindings are fitted to while
+/// the rider rides it (null: a skateboard, or no rider).
+RideFoot? riderFootFor(ItemDesign d, CharacterDesign? rider) {
+  if (rider == null || !BoardSpec.onSnow(d)) return null;
+  return _feet[rider] ??= rideFootOf(rider.toSpec());
+}
+
+final _feet = Expando<RideFoot>();
 
 /// A ride's .glb file, built and written off the UI thread.
 Uint8List rideGlbJob(RideJob job) => exportRideGlb(buildRideJob(job));
@@ -33,12 +47,15 @@ class RideFactory {
   final int keep;
   final _recent = <String, Future<RideModel>>{};
 
-  Future<RideModel> build(ItemDesign d, FacetLook look) {
+  /// [foot]: the rider's shoe a snowboard's bindings are fitted to.
+  Future<RideModel> build(ItemDesign d, FacetLook look, {RideFoot? foot}) {
     final json = d.toJson()..remove('name');
-    final key = '${look.name}|${jsonEncode(json)}';
+    final fit = foot?.toJson();
+    final key =
+        '${look.name}|${jsonEncode(json)}${fit == null ? '' : '|${jsonEncode(fit)}'}';
     final have = _recent.remove(key);
     if (have != null) return _recent[key] = have;
-    final job = (d.toJson(), look.index);
+    final RideJob job = (d.toJson(), look.index, fit);
     final f = inline
         ? Future.sync(() => buildRideJob(job))
         : runInBackground(buildRideJob, job);

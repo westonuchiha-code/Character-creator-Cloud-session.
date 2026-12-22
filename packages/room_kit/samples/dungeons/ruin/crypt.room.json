@@ -1,0 +1,151 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Moss Ruin: Crypt",
+  "width": 22,
+  "depth": 16,
+  "cell": 0.5,
+  "height": 3.6,
+  "floor": "dgRuinFlags",
+  "walls": "dgRuinCourses",
+  "ceiling": "dgRuinCourses",
+  "openings": [
+    {
+      "id": "stair",
+      "kind": "door",
+      "wall": "right",
+      "at": 6,
+      "width": 3,
+      "style": "archway"
+    },
+    {
+      "id": "vault",
+      "kind": "door",
+      "wall": "back",
+      "at": 10,
+      "width": 2,
+      "style": "plank",
+      "open": false,
+      "swing": "in",
+      "hinge": "left",
+      "locked": true
+    }
+  ],
+  "objects": [
+    {
+      "id": "dgPillar1",
+      "type": "dgPillar",
+      "x": 5,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPillar2",
+      "type": "dgPillar",
+      "x": 5,
+      "z": 11,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPillar3",
+      "type": "dgPillar",
+      "x": 16,
+      "z": 11,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPillarBroken1",
+      "type": "dgPillarBroken",
+      "x": 16,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgRubble1",
+      "type": "dgRubble",
+      "x": 1,
+      "z": 12,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgFallenBlocks1",
+      "type": "dgFallenBlocks",
+      "x": 10,
+      "z": 12,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "lgLever1",
+      "type": "lgLever",
+      "x": 14,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "trigger"
+      ],
+      "state": "off",
+      "flags": {
+        "on": false
+      },
+      "links": [
+        {
+          "target": "vault",
+          "action": "unlock"
+        }
+      ]
+    }
+  ],
+  "marks": [
+    {
+      "kind": "npc",
+      "x": -1.25,
+      "z": 0.25,
+      "facing": 90
+    },
+    {
+      "kind": "npc",
+      "x": 1.25,
+      "z": 0.25,
+      "facing": 270
+    },
+    {
+      "kind": "chest",
+      "x": -4.25,
+      "z": -2.75,
+      "facing": 90
+    },
+    {
+      "kind": "exit",
+      "x": 4.5,
+      "z": -0.25,
+      "facing": 90,
+      "to": "Moss Ruin: Crypt Stair"
+    },
+    {
+      "kind": "exit",
+      "x": 0.0,
+      "z": -3.0,
+      "facing": 180,
+      "to": "Moss Ruin: Vault"
+    }
+  ]
+}

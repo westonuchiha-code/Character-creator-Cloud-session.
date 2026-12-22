@@ -13,6 +13,8 @@ import 'src/backdrops/backdrop.dart';
 import 'src/controller.dart';
 import 'src/graphics_safety.dart';
 import 'src/look_setting.dart';
+import 'src/cars/car_render.dart' show carDamageSetting;
+import 'src/monsters/monster_render.dart' show monsterColourwaysSetting;
 import 'src/home.dart';
 import 'src/render.dart';
 import 'src/screenshot.dart';
@@ -66,6 +68,11 @@ const appConfig = AppShellConfig(
     lookSetting,
     backdropSetting,
     textSizeSetting,
+    faceSetsSetting,
+    allLoadoutsSetting,
+    colourVariantsSetting,
+    monsterColourwaysSetting,
+    carDamageSetting,
   ],
   appBuilder: creatorAppBuilder,
 );

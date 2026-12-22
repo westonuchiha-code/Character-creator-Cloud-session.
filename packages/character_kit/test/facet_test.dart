@@ -415,7 +415,7 @@ void main() {
       );
       expect(FacetParts.fitting(PartSlot.top, 'kid').map((p) => p.id), [
         'pufferVest',
-        for (final p in wardrobeParts)
+        for (final p in [...wardrobeParts, ...bareParts])
           if (p.slot == PartSlot.top) p.id,
       ]);
       for (final slot in PartSlot.values) {
@@ -740,9 +740,11 @@ void main() {
         final c = await buildFacet(spec);
         expect(c.joints.keys.toSet(), facetJoints.toSet());
         expect(c.joints['handL']!.parentOf(c), 'lowerArmL');
+        // Every part, and the hand it is built with on each side (the
+        // other shapes wait off the figure: setHandShape).
         expect(
           c.root.children.where((n) => n.skin != null).length,
-          model.parts.length,
+          model.parts.length + 2,
         );
         // The bind pose leaves the mesh where it was built.
         final before = [

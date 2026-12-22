@@ -22,14 +22,31 @@ import 'colourways.dart';
 import 'design.dart';
 import 'finishes.dart';
 import 'ground_variety.dart';
+import 'nature_photos.dart'
+    show
+        buildingFinish,
+        copingFinish,
+        foamFinish,
+        panelledFinish,
+        streetPaint,
+        waterFinish;
 import 'room_items.dart';
 import 'rules.dart';
 import 'skater_art.dart';
 import 'skater_objects.dart' show cutoutMesh;
+import 'snow_ground.dart'
+    show frostedWall, iceFinish, slushRoadFinish, slushedPaint, snowyGround;
+import 'vault.dart';
 
 part 'battle_build.dart';
+part 'building_build.dart';
 part 'ground_build.dart';
+part 'landform_build.dart';
 part 'openings.dart';
+part 'rough_build.dart';
+part 'snow_build.dart';
+part 'street_build.dart';
+part 'track_build.dart';
 part 'terrain_build.dart';
 
 /// The engine's sort groups a room draws in ([Node.sortGroup]): where
@@ -54,6 +71,11 @@ int roomSortGroupOf(int layer) => layer >= 0
 
 /// A light's shade while it is off: its colours this much darker.
 const dimColour = 0xFF8C8C8C;
+
+/// The Room Creator's light (its scene's ambient, sun colour and the way
+/// the sun shines), also baked into a room .glb's `COLOR_0`.
+const roomAmbient = 0xFF6A6C74, roomSunColour = 0xFFE8E2D6;
+final roomSunDirection = Vector3(-0.3, -1, -0.5);
 
 /// How far a door swings open (radians).
 const doorOpenAngle = 1.4;
@@ -244,6 +266,20 @@ class RoomModel {
   final Map<String, (RoomFinish, Uint32List)> textures;
   final List<RoomLight> lights;
   final Map<String, ItemModel> items;
+
+  /// Object [id]'s node (`obj_<id>`; its extras are those of its node in
+  /// the .glb), or null.
+  RoomPart? objectPart(String id) {
+    RoomPart? find(RoomPart p) {
+      if (p.name == 'obj_$id') return p;
+      for (final c in p.children) {
+        if (find(c) case final f?) return f;
+      }
+      return null;
+    }
+
+    return find(root);
+  }
 }
 
 /// Whether the wall [w] is between a camera looking along [forward] and
@@ -257,23 +293,51 @@ bool wallFacesCamera(RoomWall w, Vector3 forward) {
 
 /// Builds [d] ([cutaway]: the camera's forward; the walls on its side are
 /// stubs and the ceiling is left off. Null: every wall whole). Its Item
-/// Creator items are built in [look] (their pages' size).
+/// Creator items are built in [look] (their pages' size). [allLooks]:
+/// every object with more than one look carries all of them, each look's
+/// own parts under a node `<id>_look_<n>` (the ones it does not show
+/// hidden: [RoomView.setLook] switches them), as its .glb has them.
 RoomModel buildRoomModel(
   RoomDesign d, {
   Vector3? cutaway,
   FacetLook look = FacetLook.ps1,
+  bool allLooks = false,
 }) {
   final floor = _groundOr(d, d.floor);
   final walls = roomFinish(d.walls, FinishUse.walls);
   final ceiling = roomFinish(d.ceiling, FinishUse.ceiling);
   final h = d.height;
   final g = meshGrain(d);
-  final root = RoomPart(d.name, extras: {'room': d.name});
+  final (ambient, sun) = outdoorLight(d);
+  final root = RoomPart(
+    d.name,
+    extras: {
+      'room': d.name,
+      // (Outdoors: the light under its sky, dimmer and cooler at dusk.)
+      if (d.outdoor)
+        'light': {
+          'ambient': colourHex(ambient),
+          'sun': colourHex(sun),
+          'sunDirection': [
+            for (final v in [
+              roomSunDirection.x,
+              roomSunDirection.y,
+              roomSunDirection.z,
+            ])
+              round4(v),
+          ],
+        },
+    },
+  );
 
   // The floor and the ceiling, over the floor's cells (in rectangles).
   final rects = floorRects(d);
   final groundTextures = <String, (RoomFinish, Uint32List)>{};
-  if (d.areas.isEmpty && d.paths.isEmpty && d.terrain == null) {
+  // (Outdoors, streets and buildings stand on the ground too.)
+  final onGround =
+      d.outdoor &&
+      (d.streets.isNotEmpty || d.buildings.isNotEmpty || d.tracks.isNotEmpty);
+  if (d.areas.isEmpty && d.paths.isEmpty && d.terrain == null && !onGround) {
     final fb = MeshBuilder();
     for (final (x0, z0, x1, z1) in rects) {
       _face(
@@ -295,7 +359,8 @@ RoomModel buildRoomModel(
     // (Outdoor ground: patches, steps and paths, ground_build.dart.)
     root.children.addAll(_ground(d, g, groundTextures));
   }
-  if (!d.outdoor) {
+  // (A crumbled ruin is open to the sky: no ceiling.)
+  if (!d.outdoor && !d.crumbled) {
     final cb = MeshBuilder();
     for (final (x0, z0, x1, z1) in rects) {
       _face(
@@ -313,7 +378,13 @@ RoomModel buildRoomModel(
     root.children.add(
       RoomPart(
         'ceiling',
-        mesh: cb.build(),
+        // (Rough rock: hanging down in lumps, rough_build.dart.)
+        // (Vaulted: an arch along the room, rough_build.dart.)
+        mesh: d.rough
+            ? _roughCeiling(d, h, ceiling.metres)
+            : vaultRise(d).$2 > 0
+            ? _vaultedCeiling(d, h, ceiling.metres, vaultRise(d).$2)
+            : cb.build(),
         material: 'ceiling',
         visible: cutaway == null,
       ),
@@ -355,7 +426,9 @@ RoomModel buildRoomModel(
     if (isItemType(o.type) && item == null) continue;
     if (item != null) items[o.id] = item;
     final part =
-        (item != null ? roomItemPart(o, t, item) : _object(t, o, doors: doors))
+        (item != null
+              ? roomItemPart(o, t, item)
+              : _object(t, o, doors: doors, allLooks: allLooks))
           ..position.setValues(x, y, z)
           ..rotation.setFrom(rot);
     final wall = t.mount == RoomMount.wall
@@ -374,6 +447,12 @@ RoomModel buildRoomModel(
       part.position.setFrom(local.getTranslation());
       part.rotation.setFrom(Quaternion.fromRotation(local.getRotation()));
       wall.children.add(part);
+    } else if (t.cover &&
+        t.mount == RoomMount.floor &&
+        o.level == 0 &&
+        o.on == null &&
+        hasGround(d)) {
+      root.children.add(_drape(d, part, y));
     } else {
       root.children.add(part);
     }
@@ -392,6 +471,15 @@ RoomModel buildRoomModel(
 
   // (The battle set-up: its spots, camera and backdrop.)
   if (d.battle case final b?) root.children.addAll(_battleParts(d, b));
+  if (d.marks.isNotEmpty) root.children.addAll(_markParts(d));
+
+  // (Snow: settled on everything that faces up, icicles under the eaves,
+  // the walls frosted and the road paint under slush: snow_build.dart.)
+  if (d.snowy) {
+    root.extras['snow'] = round4(d.snow);
+    _snowCover(d, root);
+    _snowTextures(d, groundTextures);
+  }
 
   return RoomModel(
     d,
@@ -401,20 +489,63 @@ RoomModel buildRoomModel(
       'walls': (walls, walls.pixels()),
       'ceiling': (ceiling, ceiling.pixels()),
       ...groundTextures,
+      // (Ledges' own sides: [RoomDeck.finish].)
+      for (final k in d.decks)
+        if (k.finish case final f? when k.solid)
+          ledgeMaterial(f): (
+            roomFinish(f, FinishUse.walls),
+            roomFinish(f, FinishUse.walls).pixels(),
+          ),
     },
     lights,
     items: items,
   );
 }
 
+/// A ledge's lip: a box [x0]..[x1], [y0]..[y1], [z0]..[z1] in [m]'s
+/// finish (its four sides and top; it stands on the ledge).
+void _lipBox(
+  MeshBuilder m,
+  double x0,
+  double x1,
+  double y0,
+  double y1,
+  double z0,
+  double z1,
+  double metres,
+) {
+  int n(double a) => (a.abs() / 0.5).ceil();
+  final hh = y1 - y0;
+  _face(m, [x1, y0, z0], [x0 - x1, 0, 0], [0, hh, 0], n(x1 - x0), 1, metres);
+  _face(m, [x0, y0, z1], [x1 - x0, 0, 0], [0, hh, 0], n(x1 - x0), 1, metres);
+  _face(m, [x0, y0, z0], [0, 0, z1 - z0], [0, hh, 0], n(z1 - z0), 1, metres);
+  _face(m, [x1, y0, z1], [0, 0, z0 - z1], [0, hh, 0], n(z1 - z0), 1, metres);
+  _face(
+    m,
+    [x0, y1, z1],
+    [x1 - x0, 0, 0],
+    [0, 0, -(z1 - z0)],
+    n(x1 - x0),
+    n(z1 - z0),
+    metres,
+  );
+}
+
+/// The material (and picture) of a ledge's sides in finish [id].
+String ledgeMaterial(String id) => 'ledge:$id';
+
 /// Colours of a deck's slab, columns and parapet (its floor's colour
 /// darker, a concrete grey), its stairs' treads and risers.
 const deckShellColour = 0xFF8C8A86, deckRailColour = 0xFFC8D0DA;
 
 /// Floor finish [id] of [d]: outdoors as ground that hides its repeat
-/// (ground_variety.dart), indoors as it is.
-RoomFinish _groundOr(RoomDesign d, String id) =>
-    d.outdoor ? groundFinish(id) : roomFinish(id, FinishUse.floor);
+/// (ground_variety.dart), under its snow if it has any ([side]: a bank's
+/// or a step's face, only dusted: snow_ground.dart), indoors as it is.
+RoomFinish _groundOr(RoomDesign d, String id, {bool side = false}) => !d.outdoor
+    ? roomFinish(id, FinishUse.floor)
+    : d.snowy
+    ? snowyGround(id, d.snow, side: side)
+    : groundFinish(id);
 
 /// A deck: its top in the floor's finish, its slab's sides and
 /// underside, columns under its free corners and along its open edges,
@@ -462,17 +593,29 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
     };
   }
 
-  // The slab's underside and its sides where they show.
-  final shell = MeshBuilder();
-  _face(
-    shell,
-    [x0, y0, z0],
-    [x1 - x0, 0, 0],
-    [0, 0, z1 - z0],
-    ((x1 - x0) / g).ceil(),
-    ((z1 - z0) / g).ceil(),
-    1,
-  );
+  // The slab's underside and its sides where they show. (A solid
+  // ledge: no underside; its sides go down to the floor in the walls'
+  // finish.)
+  final shell = MeshBuilder(), rock = MeshBuilder();
+  // (A ledge with sides of its own finish: [RoomDeck.finish].)
+  final sides = roomFinish(k.finish ?? d.walls, FinishUse.walls);
+  final wallMetres = sides.metres;
+  if (!k.solid) {
+    _face(
+      shell,
+      [x0, y0, z0],
+      [x1 - x0, 0, 0],
+      [0, 0, z1 - z0],
+      ((x1 - x0) / g).ceil(),
+      ((z1 - z0) / g).ceil(),
+      1,
+    );
+  }
+  final sideB = k.solid ? rock : shell;
+  final sideY = k.solid ? 0.0 : y0, sideH = k.solid ? h : RoomDeck.slab;
+  final sideM = k.solid ? wallMetres : 1.0;
+  final rough = k.solid && d.rough && !d.outdoor;
+  final sideN = k.solid ? math.max(1, (h / (rough ? 0.5 : g)).ceil()) : 1;
   // (Spans of [a0, a1) cells along each edge with [keep] true.)
   List<(int, int)> spans(RoomWall side, bool Function(int a) keep) {
     final (a0, a1) = k.edgeSpan(side);
@@ -497,47 +640,47 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
     )) {
       final ua = a * c - (side.alongX ? hw : hd);
       final ub = b * c - (side.alongX ? hw : hd);
-      final n = ((ub - ua) / g).ceil();
+      final n = ((ub - ua) / (rough ? 0.5 : g)).ceil();
       switch (side) {
         case RoomWall.back:
           _face(
-            shell,
-            [ub, y0, l - hd],
+            sideB,
+            [ub, sideY, l - hd],
             [ua - ub, 0, 0],
-            [0, RoomDeck.slab, 0],
+            [0, sideH, 0],
             n,
-            1,
-            1,
+            sideN,
+            sideM,
           );
         case RoomWall.front:
           _face(
-            shell,
-            [ua, y0, l - hd],
+            sideB,
+            [ua, sideY, l - hd],
             [ub - ua, 0, 0],
-            [0, RoomDeck.slab, 0],
+            [0, sideH, 0],
             n,
-            1,
-            1,
+            sideN,
+            sideM,
           );
         case RoomWall.left:
           _face(
-            shell,
-            [l - hw, y0, ua],
+            sideB,
+            [l - hw, sideY, ua],
             [0, 0, ub - ua],
-            [0, RoomDeck.slab, 0],
+            [0, sideH, 0],
             n,
-            1,
-            1,
+            sideN,
+            sideM,
           );
         case RoomWall.right:
           _face(
-            shell,
-            [l - hw, y0, ub],
+            sideB,
+            [l - hw, sideY, ub],
             [0, 0, ua - ub],
-            [0, RoomDeck.slab, 0],
+            [0, sideH, 0],
             n,
-            1,
-            1,
+            sideN,
+            sideM,
           );
       }
     }
@@ -551,7 +694,10 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
     final (mx, mz) = d.cellCentre(cx, cz);
     kit.box(pc, y0, pc, deckShellColour, mx, y0 / 2, mz);
   }
-  const pt = RoomDeck.parapetThickness, ph = RoomDeck.parapet;
+  const pt = RoomDeck.parapetThickness;
+  final ph = k.parapetHeight;
+  // (A solid ledge's parapet: a lip of its rock, a shade darker.)
+  final rail = k.solid ? shade(sides.colour, 0.82) : deckRailColour;
   for (final side in RoomWall.values) {
     final l = k.edgeLine(side) * c;
     for (final (a, b) in spans(
@@ -560,71 +706,91 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
     )) {
       final ua = a * c - (side.alongX ? hw : hd);
       final ub = b * c - (side.alongX ? hw : hd);
+      // (Rough rock: the lip in uneven stones, rough_build.dart.)
+      if (ph <= 0) continue;
+      if (rough) {
+        _roughParapet(kit, side, ua, ub, l, hw, hd, h, rail, ph);
+        continue;
+      }
+      // (A solid ledge's lip: in its sides' own finish, with them,
+      // its ends stopping short of the lip across a corner.)
+      if (k.solid) {
+        final (a0, a1) = k.edgeSpan(side);
+        bool lipAt(RoomWall across, int cell) =>
+            k.edgeSpan(across).$1 <= cell &&
+            cell < k.edgeSpan(across).$2 &&
+            beyond(across, cell) &&
+            !stairSpan[across]!.contains(cell);
+        final lo = side.alongX
+            ? false
+            : a == a0 &&
+                  lipAt(
+                    RoomWall.back,
+                    side == RoomWall.left ? k.x : k.x + k.width - 1,
+                  );
+        final hi = side.alongX
+            ? false
+            : b == a1 &&
+                  lipAt(
+                    RoomWall.front,
+                    side == RoomWall.left ? k.x : k.x + k.width - 1,
+                  );
+        final pa = ua + (lo ? pt : 0), pb = ub - (hi ? pt : 0);
+        final e = l - (side.alongX ? hd : hw);
+        final (o0, o1) = switch (side) {
+          RoomWall.back || RoomWall.left => (e, e + pt),
+          RoomWall.front || RoomWall.right => (e - pt, e),
+        };
+        if (side.alongX) {
+          _lipBox(rock, pa, pb, h, h + ph, o0, o1, sideM);
+        } else {
+          _lipBox(rock, o0, o1, h, h + ph, pa, pb, sideM);
+        }
+        continue;
+      }
       final mid = (ua + ub) / 2, len = ub - ua;
       // (Its outer face on the deck's edge.)
       switch (side) {
         case RoomWall.back:
-          kit.box(
-            len,
-            ph,
-            pt,
-            deckRailColour,
-            mid,
-            h + ph / 2,
-            l - hd + pt / 2,
-          );
+          kit.box(len, ph, pt, rail, mid, h + ph / 2, l - hd + pt / 2);
         case RoomWall.front:
-          kit.box(
-            len,
-            ph,
-            pt,
-            deckRailColour,
-            mid,
-            h + ph / 2,
-            l - hd - pt / 2,
-          );
+          kit.box(len, ph, pt, rail, mid, h + ph / 2, l - hd - pt / 2);
         case RoomWall.left:
-          kit.box(
-            pt,
-            ph,
-            len,
-            deckRailColour,
-            l - hw + pt / 2,
-            h + ph / 2,
-            mid,
-          );
+          kit.box(pt, ph, len, rail, l - hw + pt / 2, h + ph / 2, mid);
         case RoomWall.right:
-          kit.box(
-            pt,
-            ph,
-            len,
-            deckRailColour,
-            l - hw - pt / 2,
-            h + ph / 2,
-            mid,
-          );
+          kit.box(pt, ph, len, rail, l - hw - pt / 2, h + ph / 2, mid);
       }
     }
   }
   for (final s in k.stairs) {
     _stairs(d, k, s, kit);
   }
+  // (A solid ledge hides what goes into it all the way down.)
+  final bodyH = k.solid ? h : RoomDeck.slab;
   final slabBox = ShapePart(
     'body',
-    boxMesh(x1 - x0, RoomDeck.slab, z1 - z0),
+    boxMesh(x1 - x0, bodyH, z1 - z0),
     deckShellColour,
-    Matrix4.translation(
-      Vector3((x0 + x1) / 2, h - RoomDeck.slab / 2, (z0 + z1) / 2),
-    ),
-    half: Vector3((x1 - x0) / 2, RoomDeck.slab / 2, (z1 - z0) / 2),
+    Matrix4.translation(Vector3((x0 + x1) / 2, h - bodyH / 2, (z0 + z1) / 2)),
+    half: Vector3((x1 - x0) / 2, bodyH / 2, (z1 - z0) / 2),
   );
   final children = [
     RoomPart('deck_${k.id}_top', mesh: top.build(), material: 'floor'),
-    RoomPart(
-      'deck_${k.id}_slab',
-      mesh: _coloured(shell.build(), deckShellColour),
-      material: 'shell',
-    ),
+    if (!k.solid)
+      RoomPart(
+        'deck_${k.id}_slab',
+        mesh: _coloured(shell.build(), deckShellColour),
+        material: 'shell',
+      )
+    else
+      RoomPart(
+        'deck_${k.id}_rock',
+        // (Rough rock: its face in lumps, rough_build.dart.)
+        mesh: d.rough && !d.outdoor
+            ? _roughLedgeSides(rock.build(), d, k)
+            : rock.build(),
+        material: k.finish == null ? 'walls' : ledgeMaterial(k.finish!),
+      ),
     if (kit.parts.isNotEmpty)
       RoomPart(
         'deck_${k.id}_build',
@@ -653,7 +819,8 @@ Map<String, Object?> deckInfo(RoomDesign d, RoomDeck k) {
       [round4(x1), round4(h), round4(z1)],
     ],
     'slab': RoomDeck.slab,
-    'parapet': RoomDeck.parapet,
+    if (k.solid) 'solid': true,
+    'parapet': k.parapetHeight,
     'columns': [
       for (final (x, z) in deckColumnCells(d, k)) [x, z],
     ],
@@ -721,8 +888,11 @@ Map<String, Object?> _stairs(
   Vector3 at(double out, double y) => s.side.alongX
       ? Vector3(mid, y, l + oz * out)
       : Vector3(l + ox * out, y, mid);
-  final tread = shade(deckShellColour, 1.12),
-      riser = shade(deckShellColour, 0.9);
+  // (A solid ledge's steps are cut from it: the floor's colour.)
+  final stone = k.solid
+      ? roomFinish(d.floor, FinishUse.floor).colour
+      : deckShellColour;
+  final tread = shade(stone, 1.12), riser = shade(stone, 0.9);
   if (kit == null) {
     // (Its numbers only.)
   } else if (s.ramp) {
@@ -772,6 +942,33 @@ Map<String, Object?> _stairs(
     final rise = s.rise(h), run = s.run(h);
     for (var j = 0; j < n; j++) {
       final top = h - j * rise;
+      if (k.solid) {
+        // (Cut from a ledge: worn, each step in three stones dipped a
+        // little where feet went, a shade apart.)
+        for (var q = 0; q < 3; q++) {
+          final hash = ((j * 7 + q * 13 + s.at * 5) * 2654435761) & 0xFFFF;
+          final wear = (q == 1 ? 0.03 : 0.012) * (0.4 + 0.6 * hash / 0xFFFF);
+          final shift = (q - 1) * w / 3;
+          final p = at((j + 0.5) * run, (top - wear) / 2);
+          final colour = shade(
+            j.isEven ? tread : riser,
+            0.94 + 0.1 * ((hash >> 3) & 0xFF) / 0xFF,
+          );
+          // (Each a centimetre into the next: no seam to see through.)
+          final along = w / 3 + (q == 1 ? 0.02 : 0.01);
+          final off = q == 0 ? 0.005 : (q == 2 ? -0.005 : 0.0);
+          kit.box(
+            s.side.alongX ? along : run,
+            top - wear,
+            s.side.alongX ? run : along,
+            colour,
+            p.x + (s.side.alongX ? shift + off : 0),
+            p.y,
+            p.z + (s.side.alongX ? 0 : shift + off),
+          );
+        }
+        continue;
+      }
       final p = at((j + 0.5) * run, top / 2);
       kit.box(
         s.side.alongX ? w : run,
@@ -841,7 +1038,11 @@ void _face(
   double metres, {
   double u0 = 0,
   double v0 = 0,
+  List<double>? cuts,
 }) {
+  // ([cuts]: where its columns fall along [du], 0 to 1, instead of
+  // evenly.)
+  if (cuts != null) nu = cuts.length - 1;
   nu = math.max(1, nu);
   nv = math.max(1, nv);
   final lu = math.sqrt(du[0] * du[0] + du[1] * du[1] + du[2] * du[2]);
@@ -853,7 +1054,7 @@ void _face(
   int? base;
   for (var j = 0; j <= nv; j++) {
     for (var i = 0; i <= nu; i++) {
-      final a = i / nu, c = j / nv;
+      final a = cuts?[i] ?? i / nu, c = j / nv;
       final v = b.vertex(
         origin[0] + du[0] * a + dv[0] * c,
         origin[1] + du[1] * a + dv[1] * c,
@@ -1006,7 +1207,9 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
   final f = _wallFrame(d, run);
   final wall = run.side;
   final h = d.wallHeight;
-  final g = meshGrain(d);
+  // (A fence on uneven ground follows it: cut a metre at most along.)
+  final drape = d.outdoor && hasGround(d);
+  final g = drape ? math.min(meshGrain(d), 1.0) : meshGrain(d);
   const t = wallThickness;
   final convex = run.convexStart(d);
   final openings = [
@@ -1034,6 +1237,27 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
 
   final inner = MeshBuilder(), shell = MeshBuilder();
   final edge = shade(finish.colour, 0.82);
+  // (A crumbled ruin: every face of the run with a column at each half
+  // metre along it, so their broken tops are one line, rough_build.dart.)
+  List<double>? knots(double from, double to) {
+    if (!d.crumbled || d.outdoor) return null;
+    final out = <double>[0];
+    final span = to - from;
+    if (span.abs() < 1e-9) return null;
+    final lo = math.min(from, to), hi = math.max(from, to);
+    // (Just either side of each half metre: the step between stones.)
+    final ks = <double>[
+      for (var k = (lo / 0.5).floor(); k * 0.5 < hi + 0.03; k++)
+        for (final e in const [-0.03, 0.03])
+          if (k * 0.5 + e > lo + 1e-6 && k * 0.5 + e < hi - 1e-6) k * 0.5 + e,
+    ];
+    for (final k in span > 0 ? ks : ks.reversed) {
+      out.add((k - from) / span);
+    }
+    out.add(1);
+    return out;
+  }
+
   void rect(
     double u0,
     double u1,
@@ -1055,11 +1279,13 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
       [iu0, y0, 0],
       [il, 0, 0],
       [0, hh, 0],
-      (il / (0.5 * g)).ceil(),
-      (hh / (0.5 * g)).ceil(),
+      // (Rough rock: half-metre facets whatever the room's size.)
+      (il / ((d.rough || d.crumbled) && !d.outdoor ? 0.5 : 0.5 * g)).ceil(),
+      (hh / ((d.rough || d.crumbled) && !d.outdoor ? 0.5 : 0.5 * g)).ceil(),
       finish.metres,
       u0: iu0,
       v0: y0,
+      cuts: knots(iu0, u1),
     );
     _face(
       shell,
@@ -1069,9 +1295,19 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
       (l / g).ceil(),
       (hh / g).ceil(),
       1,
+      cuts: knots(u1, u0),
     );
     if (top) {
-      _face(shell, [u0, y1, 0], [l, 0, 0], [0, 0, -t], (l / 1).ceil(), 1, 1);
+      _face(
+        shell,
+        [u0, y1, 0],
+        [l, 0, 0],
+        [0, 0, -t],
+        (l / 1).ceil(),
+        1,
+        1,
+        cuts: knots(u0, u1),
+      );
     }
     if (bottom) {
       _face(shell, [u0, y0, -t], [l, 0, 0], [0, 0, t], (l / 1).ceil(), 1, 1);
@@ -1210,7 +1446,32 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
     ],
     'height': h,
     if (d.outdoor) 'fence': true,
+    // (Its foot on the ground all along: 'height' is over the ground.)
+    if (drape) 'followsGround': true,
   };
+  // (Rough rock: the inside bulges, rough_build.dart; the holes' edges
+  // stay true.)
+  final holes = [
+    for (final (o, a, b) in openings)
+      () {
+        final (y0, y1) = o.style == null
+            ? (o.bottom, o.top)
+            : openingSpan(o, b - a, h);
+        return (a, b, y0, y1);
+      }(),
+  ];
+  Mesh onGround(Mesh m) => drape
+      ? _fenceOnGround(m, d, f.at, f.turn)
+      : d.outdoor
+      ? m
+      : d.crumbled
+      // (Broken down first, along the run as it was; then roughened.)
+      ? (d.rough
+            ? _roughWall(_crumbledWall(m, d, f, holes), d, f, holes)
+            : _crumbledWall(m, d, f, holes))
+      : d.rough
+      ? _roughWall(m, d, f, holes)
+      : m;
   final name = run.name, stubName = run.name.replaceFirst('wall_', 'stub_');
   final full = RoomPart(
     name,
@@ -1220,10 +1481,14 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
     run: run,
     extras: extras,
     children: [
-      RoomPart('${name}_inside', mesh: inner.build(), material: 'walls'),
+      RoomPart(
+        '${name}_inside',
+        mesh: onGround(inner.build()),
+        material: 'walls',
+      ),
       RoomPart(
         '${name}_edge',
-        mesh: _coloured(shell.build(), edge),
+        mesh: _coloured(onGround(shell.build()), edge),
         material: 'shell',
       ),
       ...doors,
@@ -1238,10 +1503,14 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
     stub: true,
     extras: {...extras, 'stub': true},
     children: [
-      RoomPart('${stubName}_inside', mesh: stubB.build(), material: 'walls'),
+      RoomPart(
+        '${stubName}_inside',
+        mesh: onGround(stubB.build()),
+        material: 'walls',
+      ),
       RoomPart(
         '${stubName}_edge',
-        mesh: _coloured(stubShell.build(), edge),
+        mesh: _coloured(onGround(stubShell.build()), edge),
         material: 'shell',
       ),
       // (The doors stay: a cut-away wall still shows them and their swing.)
@@ -1404,6 +1673,142 @@ RoomPart _openingPart(
   );
 }
 
+/// How many looks objects of type [t] have: the original, the swap
+/// ([RoomTags.swap]) and its more looks ([RoomTags.looks]).
+int lookCount(RoomObjectType t) =>
+    t.tags.swap == null ? 1 : 2 + (t.tags.looks?.length ?? 0);
+
+/// The flags that show look [l] ([lookIndex] the other way round).
+Map<String, Object?> lookFlags(int l) => {
+  'alt': l == 1,
+  'look': l < 2 ? 0 : l - 1,
+};
+
+/// What an object's state changes in how it looks, for its node's
+/// extras (`switch`): its looks (each with the flags that show it, and
+/// the one shown now), the states it glows in, opens in and runs in.
+/// Null: nothing.
+Map<String, Object?>? _switches(
+  String id,
+  RoomObjectType t,
+  ShapeKit k,
+  int current,
+  List<String> glowIn,
+  String? value,
+) {
+  final looks = lookCount(t);
+  final glows = k.parts.any((p) => p.group == 'glow' || p.lit);
+  final opens = t.tags.container != null && k.moving.isNotEmpty;
+  final runs = t.tags.states.contains('running');
+  final stateKeys = {
+    for (final p in k.parts)
+      if (p.inStates != null) stateKey(p.inStates!),
+  };
+  if (looks < 2 && !glows && !opens && !runs && stateKeys.isEmpty) {
+    return null;
+  }
+  return {
+    if (looks > 1) ...{
+      'looks': [
+        for (var l = 0; l < looks; l++)
+          {
+            'look': l,
+            'name': l == 0
+                ? 'original'
+                : l == 1
+                ? t.tags.swap
+                : t.tags.looks![l - 2],
+            'flags': lookFlags(l),
+            'node': '${id}_look_$l',
+          },
+      ],
+      'lookNow': current,
+    },
+    if (glows) 'glowIn': glowIn,
+    if (opens)
+      'openIn': [
+        for (final v in t.tags.states)
+          if (PlacedObject.opens(v)) v,
+      ],
+    if (runs) 'runningIn': const ['running'],
+    // (Parts shown in some states only: each node and the states it
+    // shows in; [RoomView.setState].)
+    if (stateKeys.isNotEmpty)
+      'stateParts': [
+        for (final key in stateKeys)
+          {'node': '${id}_state_$key', 'shownIn': key.split('+')},
+      ],
+  };
+}
+
+/// The name part of a node shown in [states] (`<id>_state_<key>`): the
+/// states in order, joined by `+`.
+String stateKey(Set<String> states) => ([...states]..sort()).join('+');
+
+/// [k] with only the parts in look [look] ([ShapePart.inLooks]).
+ShapeKit _inLook(ShapeKit k, int look) {
+  bool shown(ShapePart p) => p.inLooks?.contains(look) ?? true;
+  if (k.parts.every(shown) && k.inside.every(shown)) return k;
+  final out = ShapeKit()
+    ..moving.addAll(k.moving)
+    ..parts.addAll(k.parts.where(shown))
+    ..inside.addAll(k.inside.where(shown));
+  out.solidOnly.addAll(k.solidOnly.where(shown));
+  return out;
+}
+
+/// A covering ([RoomObjectType.cover]: a towel, a blanket, a splat) laid
+/// on [d]'s ground: [part] (placed, its feet at [y], the lowest ground
+/// under it) with every corner of its meshes raised by the ground under
+/// that corner, so it lies along a slope or over a bump instead of
+/// cutting into it (its own shape kept over the ground). On level ground
+/// it is [part] as it was.
+RoomPart _drape(RoomDesign d, RoomPart part, double y) {
+  RoomPart lay(RoomPart p, Matrix4 parent) {
+    final m = parent * Matrix4.compose(p.position, p.rotation, Vector3.all(1));
+    final inv = Matrix4.inverted(m);
+    Mesh? mesh = p.mesh;
+    if (mesh != null) {
+      final pos = Float32List.fromList(mesh.positions);
+      for (var i = 0; i < pos.length; i += 3) {
+        final w = m.transform3(Vector3(pos[i], pos[i + 1], pos[i + 2]));
+        final lift = groundHeight(d, w.x, w.z) - y;
+        if (lift.abs() < 1e-5) continue;
+        // (Straight up in the room, in the part's own space.)
+        final up = inv.rotated3(Vector3(0, lift, 0));
+        pos
+          ..[i] += up.x
+          ..[i + 1] += up.y
+          ..[i + 2] += up.z;
+      }
+      mesh = Mesh(
+        positions: pos,
+        normals: mesh.normals,
+        uvs: mesh.uvs,
+        indices: mesh.indices,
+        colors: mesh.colors,
+        sortOffsets: mesh.sortOffsets,
+      );
+    }
+    return RoomPart(
+      p.name,
+      mesh: mesh,
+      material: p.material,
+      position: p.position.clone(),
+      rotation: p.rotation.clone(),
+      children: [for (final c in p.children) lay(c, m)],
+      extras: p.extras,
+      layer: p.layer,
+      visible: p.visible,
+      wall: p.wall,
+      run: p.run,
+      stub: p.stub,
+    );
+  }
+
+  return lay(part, Matrix4.identity());
+}
+
 /// An object: its body, its glow (lit up while its light is on), and its
 /// moving parts on their pivots, opened as its state says. Its extras
 /// carry its logic; a link names its target's node ([doors]: the ids
@@ -1412,10 +1817,19 @@ RoomPart _object(
   RoomObjectType t,
   PlacedObject o, {
   Set<String> doors = const {},
+  bool allLooks = false,
 }) {
   // (Painted in its colourway: the same blocks, other colours and maybe
   // a photo material.)
-  final k = colouredShape(t, o.colourway);
+  // (Only the parts in the look it shows: a plate's topping, a pan's
+  // contents. [allLooks]: every look's, those that differ by look in
+  // nodes of their own.)
+  final looks = lookCount(t);
+  final current = lookIndex(o.state);
+  final every = allLooks && looks > 1;
+  final k = every
+      ? colouredShape(t, o.colourway)
+      : _inLook(colouredShape(t, o.colourway), current);
   final on = o.flag('on');
   final groups = <String, List<ShapePart>>{};
   for (final p in k.parts) {
@@ -1463,12 +1877,31 @@ RoomPart _object(
   }();
   bool still(String g) => move(g).isIdentity();
 
-  // The blocks as group [g] sees them (in its own, unmoved space).
-  List<ShapePart> cullFor(String g) {
+  // Whether part [p] is in look [l].
+  bool inLook(ShapePart p, int l) => p.inLooks?.contains(l) ?? true;
+  // Whether it comes and goes with the object's state (a broken screen).
+  bool stated(ShapePart p) => p.inStates != null;
+  // Whether it is in every look.
+  bool always(ShapePart p) =>
+      p.inLooks == null ||
+      [for (var l = 0; l < looks; l++) l].every((l) => p.inLooks!.contains(l));
+
+  // The blocks as group [g] sees them (in its own, unmoved space): those
+  // in look [l], or (null) those in every look (only what is always
+  // there cuts into what is always there).
+  // (What is there in some states only cuts into nothing: [mine], the
+  // blocks of such a node, are cut by everything.)
+  List<ShapePart> cullFor(String g, [int? l, bool mine = false]) {
     final back = Matrix4.inverted(move(g));
     final gStill = still(g);
-    return [
+    final keep = [
       for (final q in k.parts)
+        if ((mine || !stated(q)) &&
+            (!every || (l == null ? always(q) : inLook(q, l))))
+          q,
+    ];
+    return [
+      for (final q in keep)
         if (q.group == g || (gStill && still(q.group)))
           q
         else
@@ -1495,17 +1928,120 @@ RoomPart _object(
     return alt && p.altTex != null ? p.altTex : p.tex;
   }
 
-  Map<String?, List<ShapePart>> byTex(List<ShapePart> ps) {
+  // (Its texture in look [l]: the one it shows now as [texOf] has it.)
+  String? texIn(ShapePart p, int l) {
+    if (l == current) return texOf(p);
+    if (l >= 2) {
+      final ls = p.lookTex;
+      return ls != null && l - 1 <= ls.length ? ls[l - 2] : p.tex;
+    }
+    return l == 1 ? p.altTex ?? p.tex : p.tex;
+  }
+
+  // Whether part [p] looks different from one look to another (it comes
+  // and goes, or its picture changes).
+  bool varies(ShapePart p) {
+    if (!every || stated(p)) return false;
+    if (!always(p)) return true;
+    if (p.map == null) return false;
+    final t0 = texIn(p, 0);
+    for (var l = 1; l < looks; l++) {
+      if (texIn(p, l) != t0) return true;
+    }
+    return false;
+  }
+
+  Map<String?, List<ShapePart>> byTex(List<ShapePart> ps, [int? l]) {
     final out = <String?, List<ShapePart>>{};
     for (final p in ps) {
-      (out[p.map == null ? null : texOf(p)] ??= []).add(p);
+      (out[p.map == null ? null : (l == null ? texOf(p) : texIn(p, l))] ??= [])
+          .add(p);
     }
     return out;
   }
 
+  // The states it glows in (a light: `on`; a TV `static` too; a ride
+  // `running`).
+  final glowIn = [
+    for (final v in t.tags.states)
+      if (PlacedObject.glows(v)) v,
+  ];
   String glowMaterial(String? tex, [bool lit = true]) => tex == null
       ? (on && lit ? 'glow' : 'dim')
       : '${on && lit ? 'glow' : 'dim'}:$tex';
+  // (A glow part's switch: the states it glows in, its material lit and
+  // dark. A ride's bulb: also lit by its pattern while running.)
+  Map<String, Object?> glowExtras(String? tex) => {
+    'glow': true,
+    'glowIn': glowIn,
+    'materials': {
+      'on': tex == null ? 'glow' : 'glow:$tex',
+      'off': tex == null ? 'dim' : 'dim:$tex',
+    },
+  };
+
+  // The nodes of [ps] (group [g]): those the same in every look as
+  // [make] makes them; the rest in a node per look, `<id>_look_<n>`
+  // (hidden while it is not the look shown).
+  List<RoomPart> byLook(
+    List<ShapePart> ps,
+    String g,
+    RoomPart Function(String? tex, List<ShapePart> ps, List<ShapePart> cull)
+    make,
+  ) {
+    final same = [
+      for (final p in ps)
+        if (!varies(p) && !stated(p)) p,
+    ];
+    final out = [
+      for (final e in byTex(same).entries) make(e.key, e.value, cullFor(g)),
+    ];
+    // (Those shown in some states only: a node per set of states,
+    // hidden while the object is in another.)
+    final byStates = <String, List<ShapePart>>{};
+    for (final p in ps) {
+      if (stated(p)) (byStates[stateKey(p.inStates!)] ??= []).add(p);
+    }
+    for (final e in byStates.entries) {
+      final shownIn = e.key.split('+');
+      out.add(
+        RoomPart(
+          '${o.id}_state_${e.key}',
+          children: [
+            for (final b in byTex(e.value).entries)
+              make(b.key, b.value, cullFor(g, null, true)),
+          ],
+          extras: {
+            'shownIn': shownIn,
+            if (!shownIn.contains(o.value)) 'visible': false,
+          },
+        ),
+      );
+    }
+    if (!every) return out;
+    for (var l = 0; l < looks; l++) {
+      final mine = [
+        for (final p in ps)
+          if (varies(p) && inLook(p, l)) p,
+      ];
+      if (mine.isEmpty) continue;
+      out.add(
+        RoomPart(
+          '${o.id}_look_$l',
+          children: [
+            for (final e in byTex(mine, l).entries)
+              make(e.key, e.value, cullFor(g, l)),
+          ],
+          extras: {
+            'look': l,
+            'shownWhen': lookFlags(l),
+            if (l != current) 'visible': false,
+          },
+        ),
+      );
+    }
+    return out;
+  }
 
   final body = groups.remove('body');
   if (body != null) {
@@ -1516,41 +2052,53 @@ RoomPart _object(
     ];
     body.removeWhere((p) => p.lit);
     if (lit.isNotEmpty) (groups['glow'] ??= []).addAll(lit);
-    for (final e in byTex(body).entries) {
-      children.add(
-        RoomPart(
-          e.key == null ? '${o.id}_body' : '${o.id}_body_${e.key}',
-          mesh: _merge(e.value, all: k.parts, cull: cullFor('body')),
-          material: e.key == null ? 'objects' : 'tex:${e.key}',
+    children.addAll(
+      byLook(
+        body,
+        'body',
+        (tex, ps, cull) => RoomPart(
+          tex == null ? '${o.id}_body' : '${o.id}_body_$tex',
+          mesh: _merge(ps, all: k.parts, cull: cull),
+          material: tex == null ? 'objects' : 'tex:$tex',
           layer: t.cover ? -1 : 0,
+          // (A covering on a deck or on a thing is not under everything:
+          // it sorts with what it lies on, nudged forward, below.)
+          extras: t.cover && (o.level > 0 || o.on != null)
+              ? const {'liesOnTop': true}
+              : null,
         ),
-      );
-    }
+      ),
+    );
   }
   final glow = groups.remove('glow');
   if (glow != null) {
-    for (final e in byTex(glow).entries) {
-      children.add(
-        RoomPart(
+    children.addAll(
+      byLook(
+        glow,
+        'glow',
+        (tex, ps, cull) => RoomPart(
           '${o.id}_glow',
-          mesh: _merge(e.value, all: k.parts, cull: cullFor('glow')),
+          mesh: _merge(ps, all: k.parts, cull: cull),
           // ('dim': lit and darker; a switch swaps the material only.)
-          material: e.key == null
-              ? (on ? 'glow' : 'dim')
-              : '${on ? 'glow' : 'dim'}:${e.key}',
+          material: glowMaterial(tex),
+          extras: glowExtras(tex),
         ),
-      );
-    }
+      ),
+    );
   }
   // Clear plastic (a blister pack's bubble): a see-through node of its
   // own.
   final clear = groups.remove('clear');
   if (clear != null) {
-    children.add(
-      RoomPart(
-        '${o.id}_clear',
-        mesh: _merge(clear, all: k.parts, cull: cullFor('clear')),
-        material: 'clear',
+    children.addAll(
+      byLook(
+        clear,
+        'clear',
+        (tex, ps, cull) => RoomPart(
+          '${o.id}_clear',
+          mesh: _merge(ps, all: k.parts, cull: cull),
+          material: 'clear',
+        ),
       ),
     );
   }
@@ -1587,29 +2135,38 @@ RoomPart _object(
                 m.info['bulb']! as int,
                 time,
               );
+    // (Its plain blocks are its own mesh; those that differ by look go
+    // in their look's node, `<id>_<g>_plain`.)
     final plain = [
       for (final p in ps)
-        if (!p.lit && p.map == null) p,
+        if (!p.lit && p.map == null && !varies(p) && !stated(p)) p,
     ];
     final kids = <RoomPart>[
-      for (final e in byTex([
-        for (final p in ps)
-          if (!p.lit && p.map != null) p,
-      ]).entries)
-        RoomPart(
-          '${o.id}_${g}_${e.key}',
-          mesh: _merge(e.value, offset: -pivot, all: k.parts, cull: cull),
-          material: 'tex:${e.key}',
+      ...byLook(
+        [
+          for (final p in ps)
+            if (!p.lit && (p.map != null || varies(p) || stated(p))) p,
+        ],
+        g,
+        (tex, ps, cull) => RoomPart(
+          tex == null ? '${o.id}_${g}_plain' : '${o.id}_${g}_$tex',
+          mesh: _merge(ps, offset: -pivot, all: k.parts, cull: cull),
+          material: tex == null ? 'objects' : 'tex:$tex',
         ),
-      for (final e in byTex([
-        for (final p in ps)
-          if (p.lit) p,
-      ]).entries)
-        RoomPart(
+      ),
+      ...byLook(
+        [
+          for (final p in ps)
+            if (p.lit) p,
+        ],
+        g,
+        (tex, ps, cull) => RoomPart(
           '${o.id}_glow',
-          mesh: _merge(e.value, offset: -pivot, all: k.parts, cull: cull),
-          material: glowMaterial(e.key, bulbLit),
+          mesh: _merge(ps, offset: -pivot, all: k.parts, cull: cull),
+          material: glowMaterial(tex, bulbLit),
+          extras: glowExtras(tex),
         ),
+      ),
       for (final c in k.moving.keys)
         if (k.moving[c]!.parent == g) moving(c),
     ];
@@ -1630,6 +2187,9 @@ RoomPart _object(
           if (m?.axis != null) 'openAngle': round4(m!.angle),
           if (m?.axis != null) 'axis': [m!.axis!.x, m.axis!.y, m.axis!.z],
           if (m?.slide != null) 'slide': [m!.slide!.x, m.slide!.y, m.slide!.z],
+          // (What a game may want to know about the part: a stocked
+          // thing's object id and colourway, a claw, a puck.)
+          ...?m?.info,
         },
       },
     );
@@ -1663,6 +2223,7 @@ RoomPart _object(
       if (o.value != null) 'state': o.value,
       if (t.tags.states.isNotEmpty) 'states': t.tags.states,
       'flags': o.state,
+      'switch': ?_switches(o.id, t, k, current, glowIn, o.value),
       if (o.links.isNotEmpty)
         'links': [
           for (final l in o.links)
@@ -2119,17 +2680,53 @@ class RoomView {
   }
 
   /// Switches object [id]'s light: its glow, and its point light (no
-  /// rebuild). False: it has no light.
+  /// rebuild). False: it has neither (a switch's lamp glows without a
+  /// point light).
   bool setLight(String id, bool on) {
     final i = model.lights.indexWhere((l) => l.objectId == id);
-    if (i < 0) return false;
-    lights[i].intensity = on ? lightIntensity : 0;
-    for (final n in _named['${id}_glow'] ?? const <Node>[]) {
+    final glows = _named['${id}_glow'];
+    if (i < 0 && glows == null) return false;
+    if (i >= 0) lights[i].intensity = on ? lightIntensity : 0;
+    for (final n in glows ?? const <Node>[]) {
       final name = n.material?.name ?? '';
       final tex = name.contains(':') ? name.split(':').last : null;
       n.material = tex == null
           ? (on ? _glow : _dim)
           : texturedSurface('${on ? 'glow' : 'dim'}:$tex') ?? n.material;
+    }
+    return true;
+  }
+
+  /// Shows object [id]'s parts for state [value] ([ShapePart.inStates]:
+  /// an arcade cabinet's cracked screen while `broken`), hiding those of
+  /// other states (no rebuild). False: it has none.
+  bool setState(String id, String? value) {
+    final prefix = '${id}_state_';
+    var any = false;
+    for (final e in _named.entries) {
+      if (!e.key.startsWith(prefix)) continue;
+      any = true;
+      final shown = e.key.substring(prefix.length).split('+').contains(value);
+      for (final n in e.value) {
+        n.visible = shown;
+      }
+    }
+    return any;
+  }
+
+  /// Shows look [look] of object [id] ([lookIndex]: 0 the original, 1
+  /// the swap, 2... the more looks), as the flags [lookFlags] gives
+  /// show it: its `<id>_look_<n>` nodes, in a room built with every look
+  /// ([buildRoomModel]'s `allLooks`, as its .glb has them). False: it
+  /// has no such look.
+  bool setLook(String id, int look) {
+    final o = model.design.object(id);
+    final t = o == null ? null : roomObjectType(o.type);
+    if (t == null || look < 0 || look >= lookCount(t)) return false;
+    for (var l = 0; l < lookCount(t); l++) {
+      for (final n in _named['${id}_look_$l'] ?? const <Node>[]) {
+        n.visible = l == look;
+      }
     }
     return true;
   }
@@ -2347,7 +2944,20 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
   final fulls = <WallRun, Node>{}, stubs = <WallRun, Node>{};
   final named = <String, List<Node>>{};
   Node? ceiling;
+  // (On a terrain with height the ground is not all under the rest: it
+  // sorts with the objects (the Classic renderer), so a hill in front
+  // draws over what stands behind it; the exact sort orders it with
+  // what stands on it. Its old layer's nudge back stays, as a bias.)
+  final hilly =
+      m.design.terrain != null &&
+      (hasTerrain(m.design) || m.design.landforms.isNotEmpty);
   Node make(RoomPart p) {
+    // (A covering laid on a deck or on a thing: drawn with what it lies
+    // on, in their exact sort, a hair nearer: [RoomPart.extras]
+    // `liesOnTop`.)
+    final onTop = p.extras['liesOnTop'] == true && p.layer < 0 && p.layer > -3;
+    final under = hilly && !onTop && p.layer < 0 && p.layer > -3;
+    final layer = under || onTop ? 0 : p.layer;
     final n = Node(
       name: p.name,
       mesh: p.mesh,
@@ -2358,9 +2968,13 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
                 surfaces['objects'],
       position: p.position.clone(),
       rotation: Quaternion.copy(p.rotation),
-      visible: p.visible,
-      layer: p.layer,
-      sortGroup: roomSortGroupOf(p.layer),
+      // (A look it does not show now: hidden, [RoomView.setLook].)
+      visible: p.visible && p.extras['visible'] != false,
+      layer: layer,
+      depthBias: under ? p.layer * 0.01 : (onTop ? 0.01 : 0),
+      // (The ground sorts by its triangles' middles, set back into it
+      // (terrainSortBack); the exact sort's pairs would cost too much.)
+      sortGroup: under ? 0 : roomSortGroupOf(layer),
       sortSlack: roomSortSlack,
       children: [for (final c in p.children) make(c)],
     );

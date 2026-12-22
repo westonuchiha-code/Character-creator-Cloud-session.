@@ -14,6 +14,7 @@ import 'wardrobe/face_mask.dart';
 import 'wardrobe/glasses.dart';
 import 'wardrobe/necklaces.dart';
 import 'wardrobe/wardrobe.dart';
+import 'wardrobe/underclothes.dart' show bareParts;
 
 TopFit _top(FacetSpec s) => (torso: s.torso, arm: s.arm);
 
@@ -25,9 +26,9 @@ ShoeFit _shoe(FacetSpec s) =>
 /// it (in a file of its own) and put it in this list.
 final List<FacetPart> builtinParts = [
   // Body types.
-  BodyPart(id: 'slim', label: 'Slim, long legs', base: juno, form: slimForm),
-  BodyPart(id: 'lean', label: 'Tall and lean', base: kei, form: leanForm),
-  BodyPart(id: 'kid', label: 'Chunky kid', base: bo, form: kidForm),
+  BodyPart(id: 'slim', label: 'Small frame', base: juno, form: slimForm),
+  BodyPart(id: 'lean', label: 'Large frame', base: kei, form: leanForm),
+  BodyPart(id: 'kid', label: 'Mini frame', base: bo, form: kidForm),
   // Eyes.
   const EyePart(id: 'tall', label: 'Tall, bright', style: EyeStyle.tall),
   const EyePart(id: 'sharp', label: 'Sharp', style: EyeStyle.sharp),
@@ -1349,6 +1350,7 @@ final List<FacetPart> builtinParts = [
   ),
   const SockPart(id: 'plain', label: 'As the bottom wears them'),
   ...wardrobeParts,
+  ...bareParts,
   ...glassesParts,
   ...earringParts,
   ...wristParts,

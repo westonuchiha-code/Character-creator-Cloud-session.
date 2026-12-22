@@ -24,7 +24,10 @@ import 'audio_art.dart' show audioTextures;
 import 'money_art.dart' show moneyTextures;
 import 'cookie_art.dart' show cookieTextures;
 import 'cheese_art.dart' show cheeseTextures;
+import 'food_art.dart' show foodTextures;
 import 'candy_art.dart' show candyTextures;
+import 'vape_pack_art.dart' show vapePackTextures;
+import 'vape_wands.dart' show vapeWandTextures;
 import 'bakery_art.dart' show bakeryTextures;
 import 'nature_art.dart' show natureTextures;
 import 'tobacco_art.dart' show tobaccoTextures;
@@ -40,7 +43,9 @@ import 'home_art.dart' show homeTextures;
 import 'office_art.dart' show officeTextures;
 import 'ob_boombox_object.dart' show obTextures;
 import 'photo_tiles.dart' show photoTextures;
+import 'dungeon_finishes.dart' show dungeonTextures;
 import 'pond_objects.dart' show pondTextures;
+import 'snow_ground.dart' show icePixels, snowCapPixels;
 import 'skater_graphics.dart';
 import 'surface_art.dart';
 
@@ -362,8 +367,14 @@ final Map<String, RoomTexture> roomTextures = {
   ...cheeseTextures,
   // The candy's and ice cream's pictures (candy_art.dart).
   ...candyTextures,
+  // The vape packaging's pictures (vape_pack_art.dart) and the Weapon
+  // Creator wands they hold (vape_wands.dart).
+  ...vapePackTextures,
+  ...vapeWandTextures,
   // The bakery's pictures (bakery_art.dart).
   ...bakeryTextures,
+  // The food's pictures (food_art.dart).
+  ...foodTextures,
   // The tobacco's pictures (tobacco_art.dart).
   ...tobaccoTextures,
   // The soda's pictures (soda_art.dart).
@@ -399,6 +410,11 @@ final Map<String, RoomTexture> roomTextures = {
   ..._rideTextures,
   // The owner's photo tiles, grey, tinted by the part (photo_tiles.dart).
   ...photoTextures,
+  // The dungeon dressing's photo materials (dungeon_finishes.dart).
+  ...dungeonTextures,
+  // Snow lying on things and icicles (snow_ground.dart, snow_build.dart).
+  'snow': RoomTexture.made('snow', 64, 64, snowCapPixels),
+  'ice': RoomTexture.made('ice', 16, 16, icePixels),
 };
 
 /// The posters' and stickers' pictures: (kind, texels across, down).

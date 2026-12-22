@@ -32,10 +32,10 @@ class DeckTemplate {
     final shape = BoardSpec(d).shape;
     final inside = Uint8List(width * height);
     for (var y = 0; y < height; y++) {
-      final half = shape.halfWidthAt(1 - (y + 0.5) / height);
+      final s = 1 - (y + 0.5) / height;
       for (var x = 0; x < width; x++) {
         final across = ((x + 0.5) / width * 2 - 1).abs();
-        if (across <= half) inside[y * width + x] = 1;
+        if (shape.inside(s, across) >= 0) inside[y * width + x] = 1;
       }
     }
     final (rear, front) = shape.trucks;

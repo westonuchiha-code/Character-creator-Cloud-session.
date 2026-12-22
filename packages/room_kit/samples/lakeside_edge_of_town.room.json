@@ -1,0 +1,1094 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Lakeside edge of town",
+  "width": 100,
+  "depth": 100,
+  "cell": 0.5,
+  "height": 2.6,
+  "floor": "phGrass",
+  "walls": "cream",
+  "ceiling": "whitePlaster",
+  "outdoor": true,
+  "fence": 0.0,
+  "sky": "#8CC0EC",
+  "openings": [],
+  "objects": [
+    {
+      "id": "ntTreePine1",
+      "type": "ntTreePine",
+      "x": 6,
+      "z": 6,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreePine2",
+      "type": "ntTreePine",
+      "x": 22,
+      "z": 2,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreePine3",
+      "type": "ntTreePine",
+      "x": 15,
+      "z": 4,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreeCypress1",
+      "type": "ntTreeCypress",
+      "x": 42,
+      "z": 5,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreeCypress2",
+      "type": "ntTreeCypress",
+      "x": 69,
+      "z": 4,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreePine4",
+      "type": "ntTreePine",
+      "x": 84,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreePine5",
+      "type": "ntTreePine",
+      "x": 82,
+      "z": 12,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreePine6",
+      "type": "ntTreePine",
+      "x": 91,
+      "z": 11,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreeCypress3",
+      "type": "ntTreeCypress",
+      "x": 96,
+      "z": 13,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreeSpread1",
+      "type": "ntTreeSpread",
+      "x": 14,
+      "z": 22,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "summer"
+    },
+    {
+      "id": "ntTreeTall1",
+      "type": "ntTreeTall",
+      "x": 32,
+      "z": 20,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "summer"
+    },
+    {
+      "id": "ntTreeSpread2",
+      "type": "ntTreeSpread",
+      "x": 56,
+      "z": 19,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "summer"
+    },
+    {
+      "id": "ntTreeSpread3",
+      "type": "ntTreeSpread",
+      "x": 74,
+      "z": 22,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "summer"
+    },
+    {
+      "id": "ntTreeRound1",
+      "type": "ntTreeRound",
+      "x": 92,
+      "z": 26,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreeSpread4",
+      "type": "ntTreeSpread",
+      "x": 10,
+      "z": 79,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      },
+      "colourway": "summer"
+    },
+    {
+      "id": "ntTreeRound2",
+      "type": "ntTreeRound",
+      "x": 46,
+      "z": 92,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreeRound3",
+      "type": "ntTreeRound",
+      "x": 88,
+      "z": 88,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreePine7",
+      "type": "ntTreePine",
+      "x": 94,
+      "z": 96,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreePine8",
+      "type": "ntTreePine",
+      "x": 79,
+      "z": 95,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreePine9",
+      "type": "ntTreePine",
+      "x": 4,
+      "z": 96,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntBushWide1",
+      "type": "ntBushWide",
+      "x": 43,
+      "z": 85,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntBushCone1",
+      "type": "ntBushCone",
+      "x": 62,
+      "z": 83,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntBushRound1",
+      "type": "ntBushRound",
+      "x": 72,
+      "z": 88,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntBushCone2",
+      "type": "ntBushCone",
+      "x": 98,
+      "z": 84,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntBushWide2",
+      "type": "ntBushWide",
+      "x": 3,
+      "z": 82,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntBushBerry1",
+      "type": "ntBushBerry",
+      "x": 84,
+      "z": 18,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntBushRound2",
+      "type": "ntBushRound",
+      "x": 25,
+      "z": 18,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntBushRound3",
+      "type": "ntBushRound",
+      "x": 65,
+      "z": 20,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntRockBoulder1",
+      "type": "ntRockBoulder",
+      "x": 48,
+      "z": 81,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntRockSmall1",
+      "type": "ntRockSmall",
+      "x": 16,
+      "z": 78,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntRockFlat1",
+      "type": "ntRockFlat",
+      "x": 42,
+      "z": 97,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntRockMossy1",
+      "type": "ntRockMossy",
+      "x": 82,
+      "z": 83,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntRockSmall2",
+      "type": "ntRockSmall",
+      "x": 68,
+      "z": 79,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntFlowerSpikes1",
+      "type": "ntFlowerSpikes",
+      "x": 90,
+      "z": 80,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntFlowerSpikes2",
+      "type": "ntFlowerSpikes",
+      "x": 90,
+      "z": 78,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntFlowerSpikes3",
+      "type": "ntFlowerSpikes",
+      "x": 89,
+      "z": 82,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntFlowerSpikes4",
+      "type": "ntFlowerSpikes",
+      "x": 91,
+      "z": 78,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntFlowerSpikes5",
+      "type": "ntFlowerSpikes",
+      "x": 72,
+      "z": 93,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntFlowerSpikes6",
+      "type": "ntFlowerSpikes",
+      "x": 72,
+      "z": 91,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntFlowerSpikes7",
+      "type": "ntFlowerSpikes",
+      "x": 69,
+      "z": 90,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntFlowerSpikes8",
+      "type": "ntFlowerSpikes",
+      "x": 74,
+      "z": 94,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntFlowerSpikes9",
+      "type": "ntFlowerSpikes",
+      "x": 6,
+      "z": 90,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntFlowerSpikes10",
+      "type": "ntFlowerSpikes",
+      "x": 9,
+      "z": 89,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntFlowerSpikes11",
+      "type": "ntFlowerSpikes",
+      "x": 6,
+      "z": 89,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntFlowerSpikes12",
+      "type": "ntFlowerSpikes",
+      "x": 5,
+      "z": 90,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntGrassTuft1",
+      "type": "ntGrassTuft",
+      "x": 42,
+      "z": 80,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntGrassTuft2",
+      "type": "ntGrassTuft",
+      "x": 56,
+      "z": 79,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntGrassTuft3",
+      "type": "ntGrassTuft",
+      "x": 78,
+      "z": 78,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntGrassTall1",
+      "type": "ntGrassTall",
+      "x": 92,
+      "z": 92,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntGrassTall2",
+      "type": "ntGrassTall",
+      "x": 86,
+      "z": 79,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntGrassPatch1",
+      "type": "ntGrassPatch",
+      "x": 62,
+      "z": 92,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntGrassPatch2",
+      "type": "ntGrassPatch",
+      "x": 6,
+      "z": 30,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntReeds1",
+      "type": "ntReeds",
+      "x": 9,
+      "z": 87,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntReeds2",
+      "type": "ntReeds",
+      "x": 26,
+      "z": 98,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntReeds3",
+      "type": "ntReeds",
+      "x": 40,
+      "z": 93,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntFern1",
+      "type": "ntFern",
+      "x": 18,
+      "z": 18,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntFern2",
+      "type": "ntFern",
+      "x": 76,
+      "z": 16,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    }
+  ],
+  "streets": [
+    {
+      "id": "street1",
+      "width": 6.0,
+      "walk": 2.5,
+      "kerb": 0.12,
+      "style": "town",
+      "centre": "dashed",
+      "edges": false,
+      "crossings": true,
+      "points": [
+        [
+          0,
+          66
+        ],
+        [
+          99,
+          66
+        ]
+      ]
+    }
+  ],
+  "terrain": {
+    "grid": [
+      51,
+      51
+    ],
+    "spacing": 1.0,
+    "heights": "iQHsAUgCfQKHAmYCQwI8Ak0CXgJhAlwCYAJ7ApICnAKeApYCfgJiAkUCGwLjAbUBkAF6AWwBZgFpAXQBgQGTAaUBwQHgAe4B3wGtAWIBEwHLAJMAbABJACUACQADAAEABgABAP7/PQK7AicDYgNnAzgD+ALTAscCywLCArkCvgLeAvoCDQMQAwYD7wLbAsgCoQJuAj4CEgL+AfUB/QEIAhcCIQInAjUCSwJdAmICPwL+AasBUgH8ALYAggBgAEMALgAoACgAKgAiABIA5AJxA+QDGQQRBL8DYgMdA/4C9ALhAsoCygLtAhcDNQNCAzgDGAMNAwgD8QLNApsCcAJfAl0CeAKTAqsCqAKlAqYCrQKlApwCagIkAsoBcgEeAc0AnAB2AGEAVgBXAFoAVgBMADUAQwPeA1IEggRmBPMDZwMCA9gCvQKhAn4CggKzAuoCGwMnAw4D5gLbAuYC9wL6AucCygK7ArwC3wL7AhADBQPuAtICugKiAocCWgIbAssBeAElAeAAtACYAIgAhwCNAJAAigB6AFoARQPiA1UEjARiBNEDFgONAlUCNQIVAgYCCgJHAnUCsAK6AqYCcAJmAoICvQL1AgoDCQMCA/0CEAMjAzMDIAPtArICcQJIAiACAALQAZ0BYAEYAekA0gDEAL4AyQDVANUAygCyAIgA0gJoA+QDLQQIBG4DogL/Aa4BjQF5AX4BkgHGAeUBEgIaAg4C0QHTAfgBSgKgAtUC7QLqAuQC4wL3AggD9AKoAkcC7wG+AZMBfQFkAUsBIQHsANcA0gDdAO8ABAEZARkBDAHtAMIADAKgAhQDbANbA9sCHgKEAS4BCQECARMBKgFNAVcBcAFzAW0BTwFUAXMBxgEZAk4CbAJlAmECXgJ5ApACgAI0AscBbQE5ARMB/wDuAOYA0wC4ALEAvADaAAEBKwFIAVQBQgEmAfUAOgG4ASMCbgJtAhMCjgEiAdIAswC2AMkA1ADlAOYA7wDtAPIA5wDvAAQBNAFwAZoBuQGsAasBqQHPAe4B6wGzAVUBBAHaALsAqgCcAJoAjAB+AIUAmgDAAPUALgFaAWYBXAE+AQ4BmAD5AEsBewF7AUUB/QC9AJAAgACIAJEAlwCdAKIApQCjAKcApQCpAK0AvADiAPoAFAEJAQYBCAEqAUcBUgExAfIAuwCaAIUAdwBsAGgAXwBdAGQAegCjAN4AHAFDAVYBSAEzAQMBQwB3AKUAuwC9AKEAhgBsAFoAYABsAHAAcgB6AIIAhgCDAH8AfgB6AHcAbgB7AI8AnQCVAJUAmACxAMEAzQDAAKQAhABwAGQAWwBTAFEASwBFAFAAaACNAL8A8QAXASIBGQEGAdwAIQA2AEcAUQBYAE4AQwA/AEcAUwBdAGYAagBzAHsAfgB6AHEAbQBjAF0ATwBNAFIAWABXAFsAYgBrAHIAdQBvAGgAYABaAFUAUABLAEkARwBDAEkAVQBtAI8AvADYAOIA2gDOAKQAJAAlACQAKAAtADIAOQBCAEoAVQBbAGAAYwBnAG4AcgByAGoAYQBYAE4ASgBGAEEAPwBCAEUARgBMAEsASwBLAE0ATwBRAFAASwBIAEgASABDAD8APQBKAGIAfgCSAKEAnQCXAHYAKwApACUAJgArADgARQBPAFEAVgBZAFsAWwBdAGMAZgBnAGAAVgBNAEYARQBGAEUAQgBBAEIAQwBEAEMAQQBBAEQARwBIAEYAQwBBAEMARQBCADYALwAvADwASgBYAGgAZgBhAEgAKwArACoALQAyADwARgBPAFEAUgBSAFEAUABQAFQAWABbAFgAUABGAEMARgBKAEoASABIAEcARwBGAEIAQgBBAEAAQQA+ADsANwA4ADsAPgA+ADYAJwAgAB8AJgAuADYANwAyAB8AIQAjACYALAAxADkAQQBIAEoASABIAEYARwBIAEoATABOAEwARgA/AD4AQQBFAEUARQBHAEcARgBEAEIAQwBCAD8APAA3ADMAMQAxADQANgA3ADMAKwAfABgAFQAaABgAGAAPAAoAFgAZACAAKQAvADYAPQBCAEMAPwA8ADsAPgBBAEIAQwBCAEAAPAA4ADgAOgA8ADwAOwA8ADsAOQA4ADsAQAA/AD0AOAA0ADAALgAuAC4ALwAwAC4AKwAlACAAHAAYABQAEAAMAAkADAARABkAJAAsADMAOAA9ADwANwAyADMANwA7AD0AOwA5ADYANAAzADUANQA0ADEAMQAxAC4ALAAuADUAOwA+ADwANwAxAC4ALAArACoAKQApACcAJgAlACQAIQAcABYAEAALAAcABwALABQAHwAmAC0AMgA2ADUAMQAsAC0AMQA2ADcANgA0ADEAMAAwADMAMwAxACwAKgAoACQAIgAkACsANQA6ADoANAAvACsAKQAnACcAJgAkACIAIgAjACMAHwAZABEACgAEAAEABAAHAA8AGQAgACYAKwAvAC8ALAApACkALAAvADEAMAAvAC0ALAArAC4ALgAsACgAJQAiAB8AHQAfACQALQA0ADUAMgAsACgAJQAkACMAIgAhAB8AHgAfAB8AGwAVAAsAAwD+//v/BQAIAA0AFgAaACEAJQApACsAKgAoACcAKAApACoAKgAqACkAKAAmACcAKAAoACUAJwAkABwAGgAaAB8AJgAtAC4ALQAoACUAIwAhACAAIAAfAB0AHAAbABoAFwARAAgAAAD7//n/BwAJAA4AEgAXABsAIAAkACcAJwAmACUAIwAjACQAJQAmACUAIwAhACAAIgAjACQAJgAlABwAFwAYABwAIQAnACkAJwAlACIAIAAeAB4AHQAcABsAGQAXABUAEwANAAYA///6//j/CAAKAA0AEQAVABgAHAAfACIAIwAjACIAHgAdAB4AIQAjACMAIAAdABwAHQAfAB4AIAAeABgAFgAXABoAHgAiACIAIQAgAB8AHQAcABsAGwAaABkAFgAUABEADwALAAYAAAD7//r/CAAIAAsADgASABUAGAAaABwAHQAeAB0AGgAZABsAHgAgACEAHQAaABkAGQAaABoAGAAWABQAFQAWABgAGgAcAB0AHQAcABsAGgAZABkAGQAXABYAFAARAA4ADgAKAAQA///9//z/BAAFAAgADAAPABIAFAAVABYAGAAZABkAFwAXABkAHAAdAB0AGwAYABcAFwAXABcAFgAUABIAEgATABUAFwAYABkAGAAXABcAFwAXABcAFwAVABMAEQAOAA8AEQAOAAYAAQD+//7///8AAAQACQAMAA4AEAAQABIAEwAVABYAFAAUABYAGAAaABkAGAAWABUAFQAUABQAFAASABEAEQASABMAFAAVABUAFQAUABQAFAAVABUAFAATABMAFAARAA4AEQAPAAcAAwAAAAAA+//9/wAABgAJAAoACwANAA4AEAASABMAEgASABIAFAAWABYAFQAUABQAEwATABIAEgARABAAEAARABEAEgASABIAEQARABEAEgASABIAEgARABIAFgASAAwADAAKAAUAAwABAAEA+v/7//7/AgAFAAcACAAJAAsADQAPABAAEAAPAA8AEQASABIAEgASABIAEQARABAAEAAPAA8ADwAQABAAEAAPAA4ADwAPABAAEQARABAAEAAPAA8AEAAOAAkACAAHAAUAAwACAAEA+f/4//3/AQADAAUABQAHAAkACwANAA0ADQAMAAwADQAOAA4ADgAOAA8ADwAOAA4ADQANAA0ADgAOAA4ADQAMAA0ADQAPABAADwAPAA4ADgANAAsACgAJAAgACAAHAAYABAADAAIA+P/3//r//v8BAAMAAwAFAAcACQAKAAkACAAHAAcABwAJAAkACgAKAAsACwALAAsACwALAAwADAAMAAwACwALAAwADQAOAA8ADwAOAA0ADAAMAA0ADQAMAAkABwAHAAYABAADAAIA+v/3//j//f8BAAIAAgAEAAYABwAHAAUABgAGAAUABAADAAUABQAGAAYABwAIAAkACgAKAAoACgAKAAoACgAKAAsADQAOAA8ADgANAAwACwAMAA4ADwANAAsABwAGAAYABAADAAIA+v/5//r//f8AAAIAAwAEAAUABQADAAIAAgADAAQAAQD+////AAABAAIAAwAFAAcACAAJAAkACQAJAAgACAAIAAoACwANAA0ADgANAAsACgANAA8ADwAOAAwACAAHAAYABAADAAIA/f/7//z///8BAAIAAwAEAAMAAgD///7//v8AAP///P/8/wAA///8//3/AAACAAQABgAHAAgABwAHAAcABwAHAAgACgAMAAwADQALAAsACgAMAA4ADwAOAAwACQAIAAYABAACAAIA/v/9////AAABAAIAAgACAAEA/v/8//n/+f/6//r/+P/8/wAA/f/5//n//f///wIABAAEAAUABQAFAAUABQAGAAcACAAKAAsACwAKAAsACwALAA4ADwAOAAwACgAHAAMAAAD/////AAD//wAAAQACAAMAAgACAP7/+v/4//f/9f/1//X/9P/3//r/+P/1//v//v///wAAAgACAAIAAwADAAMABAAFAAUABgAIAAkACgALAAwADQANAA4ADgAPAA4ACgACAAAACQARAA0AAAD//wEAAwAEAAMABgADAP//+f/1//T/8//z//P/8//y//L/8v/0//v///////3/AAD/////AAABAAEAAgAEAAUABgAHAAkACgAMAA0ADgAPABAAEQASAA8ABgAFABMAKAA5ADYA//8AAAIABQAFAAUABgADAP3/9//z//L/8f/x//H/8v/x//D/8P/y//f/+v/7//v//f/9//z//v/+////AAACAAMABAAGAAgACgAMAA4AEAARABIAEwAUAA8ABgAUAC4ATABlAGMA//8AAAIABQAGAAUAAwD///n/9P/x//H/8f/x//H/8v/x//D/8P/w//H/9P/2//n/+v/6//r/+//8//z//v///wEAAgAFAAcACQAMAA4AEQATABUAFgAWAA4ADQAjAEMAbQCKAIkA//8AAAEABQAIAAYAAAD4//T/8P/x//L/8v/x//D/8f/y//L/8P/w//D/8v/1//f/+P/5//j/+f/5//r/+//8//7/AAADAAUACAAKAA0AEQAVABgAGQAXAA0AEgAuAFUAgQCgAJoAAAD//wEABwAKAAcA///2//L/8f/w//D/7f/s/+v/7P/t/+//7f/v/+7/8f/x//L/9P/1//b/9v/3//f/+f/6//z//v8BAAQABgAJAAwAEAAVABgAGAAVAAsADQArAFIAfgCVAJAAAAD//wEABQAJAAcAAAD3//X/8v/u/+v/6f/n/+f/5//o/+v/7f/u/+//7P/s/+3/7v/y//T/9P/1//X/9v/4//r//f///wIABQAHAAsADwASABQAEQASAA8ADAAiAEIAXgBxAGkAAAD/////AgAEAAQA///5//T/7//r/+b/5f/k/+T/4//l/+f/6//t/+7/7P/p/+r/7f/w//T/9P/1//b/9f/2//n/+//+/wAAAwAGAAkADAAMAA8AFwAeAB0AGwAhADYAQwBCADYAAAAAAP//AAAAAAIA/v/6//P/7P/m/+T/4v/g/+D/4P/j/+b/6P/r/+//7v/r/+v/7v/x//X/9v/2//X/9f/2//f/+f/8//7/AQAFAAcABwAIAA8AHgArADAAMgAwADMAMgAkAA4AAAAAAAAA//8AAAAA/v/6/+//6P/k/+H/4f/g/97/3//h/+T/5//q/+z/8f/v/+//8P/x//T/9//3//b/9P/0//X/9//6//3/AAAEAAUAAgAKABcAKQA8AEcATQBPAFAAQQApAA0AAAAAAAAAAAAAAAAA/f/4/+//6P/i/9//3//d/97/3P/g/+H/5f/n/+v/8v/u/+7/7v/s/+//8f/0//T/8//y//T/9v/5//z/AAADAAIAAQAOACMAPgBWAGoAdAB4AHQAYgBEAB4AAAAAAAAAAAD//////v/5//D/6f/k/+D/3v/e/93/3f/e/+H/5P/m/+z/7f/s/+r/5//n/+b/6//v//H/8v/y//P/9f/4//z/AAACAAEAAwAUADMAVwB4AJQAnwCfAJEAdgBSACcAAAAAAAAAAAD/////AAD+//T/6//l/+D/3//e/9//3v/g/+D/5P/n/+z/7v/r/+X/4v/g/+L/5v/q/+//8f/y//P/9f/4//z/AAACAAAABAAbAEAAbgCUALIAvQC2AKAAgABXACwAAAAAAAAAAAAAAAIAAgACAPj/7P/m/+L/4P/h/+D/4f/j/+P/5f/q/+7/7//o/+H/3P/c/9z/4//n/+3/8P/x//P/9f/5//z/AAACAP//AwAaAEIAbwCXALQAvACxAJYAcgBMACMAAAAAAAAAAAABAAQABAAFAP3/8P/m/+P/4v/h/+L/4//h/+D/5P/u//D/8P/n/97/3P/Z/9n/3f/k/+v/7//x//P/9f/5//3/AAACAP//AAAWADcAXQCBAJwApwCaAIAAWwA5ABYAAAAAAAAA//8BAAUABQADAP3/8//r/+b/5f/k/+X/5v/j/+H/6P/x//T/8f/o/+H/2f/X/9X/2v/g/+n/8P/y//T/9//7//7/AAABAAAA/f8JACAAPQBeAHgAhQB5AGIAQAAgAAcAAAAAAAAAAAAAAAIAAwACAP//+P/y/+3/6//p/+n/6//s/+z/8P/2//f/8//u/+b/4P/a/9r/3P/j/+r/8v/1//f/+v/9////AAABAAAA/f/8/wgAHwA7AFEAXABUAEEAJgAMAPv/AAAAAAAAAAD//wAAAAD///3/+//4//f/9f/0//P/9f/3//n/+P/4//n/+P/3//L/7P/p/+b/6P/q/+//9v/3//n//P/+/wAAAAABAAAA/v/5//n/BAAXACYALwAoAB4ADAD+//n/",
+    "grounds": [
+      "phMeadow",
+      "phDirt"
+    ],
+    "paint": "AAAADSU+UFNOQSwUAgAAAAAAAAABJWaVpY5TGQAAAAAAAAAAAAAAAAELHTFCTVBLPiwYAAAJJUlpdG9mW0svEAAAAAAAAAAJRoCpxcWMNwcAAAAAAAAAAAAAAAccOVVreHx1ZU0yAAEWPWqJiXptZl5GIQUAAAAAAAAPSXWYvNGpSgwAAAAAAAAAAAAAAg4pUXeRoaWdim5NAAQhUIKemIN0cGxXLgoAAAAAAAAKO2WKsc60Ww0AAAAAAAAAAAAABBU2Z5Wwwse+qYpkAAwzZpeyrJeGgHlgNA0AAAAAAAACI1iGsMy1aRoAAAAAAAAAAAAACCNWkbrN2d3Uvpx0DSNOfaXBwbGhlYNgMAsAAAAAAAAACUODtc6ybyYAAAAAAAAAAAAAEUaKwdfg5ubcxqR6JUNsk7HFzsi6qYlZJQYAAAAAAAAAASxvp7meZCMAAAAAAAAAAAAAJXG64Orp5+PXwJ92QWeLrL/K0NHKtpJgJwIAAAAAAAAAABZKdoVxQRAAAAAAAAAAAAAAMojN7vLp39PDro9oWoWpxNHW19fUx6h1Ow4AAAAAAAAAAAEaNkAyFQAAAAAAAAAAAAceUJPI5encyrelkXVSapi+1+Li3+Dj3cOQVR8BAAAAAAAAAAAABQkEAAAAAAAAAAAABitXfqO7yca3oox+bVQ3bp3E3efl4eTr69OhZCgDAAAAAAAAAAAAAAAAAAAAAAAAAAAAGlSOs8C6qpJ3ZllTRjIdZpS50tzc2t7m5c2cYCYCAAAAAAAAAAAAAAAAAAAAAAAAAAABKW2u2N7Ck140LS8rIRQIVH6gt8DDw8jMx62AShgAAAAAAAAAAAAAAAAAAAAAAAAAAAABKW2v2d/AhUISDQ8MBwIAOl18kJeYmZubkHdTKQgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAG1WPtbufaiwDAAAAAAAAHjlRYWdiXltWSzojCwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABy1ZeHxmPBEAAAAAAAAACBcnMzczJx0WEQwDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAggMzYnEAAAAAAAAAAAAAIJDxEPCQIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAUBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgQCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQWJy4nFQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABCBGY3BtVzQSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFEV4ori2on1MAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAChIHAAAAAAACJWGf0OTk2sOPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWRVg+DwAAAAADK2qv4PP29ezLAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE1eJBvKgAAAAABJF+l2PH5/PrlAAQGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA9Mi6B2KgAAAAAAEkGDveX3/fvnGDlAJwUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEU+KsKxzEwAAAAAAAhxOiMLl8u7PRYWdiEIGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAI3Sru6piDAAAAAAAAAIXRHipwLmUarfVzZUuAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFVmDjHA3AQAAAAAAAAAADSpIX11DaLre3K9GAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABcoHxECAAAAAAAAAAAAAAYTHBsSQZC+vYkuAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEz9gXzUEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBAWEAQAAAAAAAAAAAAEEBYQBAAAAAAAAAAAAAAAAAQQFhAEAAAAAAAAAAAAAAAAAAAEHTZBNh0EAAAAAAAAAAQdNkE2HQQAAAAAAAAAAAAABB02QTYdBAAAAAAAAAAAAAAAAAAQNlhlWDYQAAAAAAAAABA2WGVYNhAAAAAAAAAAAAAAEDZYZVg2EAAAAAAAAAAAAAAAAAAWQWVzZUEWAAAAAAAAABZBZXNlQRYAAAAAAAAAAAAAFkFlc2VBFgAAAAAAAAAAAAAAAAAQNlhlWDYQAAAAAAAAABA2WGVYNhAAAAAAAAAAAAAAEDZYZVg2EAAAAAAAAAAAAAAAAAAEHTZBNh0EAAAAAAAAAAQdNkE2HQQAAAAAAAAAAAAABB02QTYdBAAAAAAAAAAAAAAAAAAABBAWEAQAAAAAAAAAAAAEEBYQBAAAAAAAAAAAAAAAAAQQFhAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACJYPQcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9D/ghgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0tP/3awYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACOq//5zCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIP//4UGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGHUVA8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  "buildings": [
+    {
+      "id": "building1",
+      "x": 1,
+      "z": 41,
+      "facing": "front",
+      "width": 16,
+      "depth": 14,
+      "form": "box",
+      "floors": 2,
+      "storey": 3.0,
+      "ground": "house",
+      "upper": "windows",
+      "roof": "pitched",
+      "wall": "stucco",
+      "wallColour": "#F2F0EA",
+      "trim": "#F0ECE2",
+      "accent": "#3E6A8C",
+      "roofColour": "#E0483C",
+      "roofFinish": "standard",
+      "shutter": "none",
+      "sign": true,
+      "stairs": false,
+      "clutter": true,
+      "arches": false,
+      "deck": false,
+      "beams": false,
+      "awning": false,
+      "acUnits": false,
+      "fireEscape": false,
+      "screen": false,
+      "timbered": false,
+      "roofStairs": false,
+      "corners": true,
+      "crown": false,
+      "lit": false,
+      "units": 1,
+      "wings": [
+        {
+          "side": "right",
+          "along": 0,
+          "back": 0,
+          "width": 14,
+          "depth": 14,
+          "form": "dome",
+          "floors": 1,
+          "storey": 3.0,
+          "ground": "plain",
+          "upper": "windows",
+          "roof": "flat",
+          "wall": "stucco",
+          "wallColour": "#F2F0EA",
+          "trim": "#F0ECE2",
+          "accent": "#3E6A8C",
+          "roofColour": "#E0483C",
+          "roofFinish": "standard",
+          "shutter": "none",
+          "sign": true,
+          "stairs": false,
+          "clutter": true,
+          "arches": false,
+          "deck": false,
+          "beams": false,
+          "awning": false,
+          "acUnits": false,
+          "fireEscape": false,
+          "screen": false,
+          "timbered": false,
+          "roofStairs": false,
+          "corners": true,
+          "crown": false
+        }
+      ]
+    },
+    {
+      "id": "building2",
+      "x": 19,
+      "z": 37,
+      "facing": "front",
+      "width": 16,
+      "depth": 18,
+      "form": "box",
+      "floors": 2,
+      "storey": 3.0,
+      "ground": "shop",
+      "upper": "windows",
+      "roof": "flat",
+      "wall": "stucco",
+      "trim": "#F0ECE2",
+      "accent": "#3E6A8C",
+      "roofColour": "#5A5660",
+      "roofFinish": "standard",
+      "shutter": "open",
+      "sign": true,
+      "stairs": false,
+      "clutter": false,
+      "arches": false,
+      "deck": false,
+      "beams": false,
+      "awning": true,
+      "acUnits": false,
+      "fireEscape": false,
+      "screen": false,
+      "timbered": false,
+      "roofStairs": false,
+      "corners": true,
+      "crown": false,
+      "lit": false,
+      "units": 1
+    },
+    {
+      "id": "building3",
+      "x": 37,
+      "z": 37,
+      "facing": "front",
+      "width": 24,
+      "depth": 18,
+      "form": "box",
+      "floors": 4,
+      "storey": 3.0,
+      "ground": "house",
+      "upper": "walkways",
+      "roof": "flat",
+      "wall": "cast",
+      "wallColour": "#E6E0D2",
+      "trim": "#F0ECE2",
+      "accent": "#3E6A8C",
+      "roofColour": "#5A5660",
+      "roofFinish": "standard",
+      "shutter": "none",
+      "sign": true,
+      "stairs": true,
+      "clutter": true,
+      "arches": false,
+      "deck": false,
+      "beams": false,
+      "awning": false,
+      "acUnits": false,
+      "fireEscape": false,
+      "screen": false,
+      "timbered": false,
+      "roofStairs": false,
+      "corners": true,
+      "crown": false,
+      "lit": false,
+      "units": 1
+    },
+    {
+      "id": "building4",
+      "x": 63,
+      "z": 41,
+      "facing": "front",
+      "width": 14,
+      "depth": 14,
+      "form": "box",
+      "floors": 1,
+      "storey": 3.4,
+      "ground": "garage",
+      "upper": "windows",
+      "roof": "shed",
+      "wall": "cast",
+      "trim": "#F0ECE2",
+      "accent": "#3E6A8C",
+      "roofColour": "#5A5660",
+      "roofFinish": "metal",
+      "shutter": "none",
+      "sign": true,
+      "stairs": false,
+      "clutter": true,
+      "arches": false,
+      "deck": false,
+      "beams": false,
+      "awning": false,
+      "acUnits": false,
+      "fireEscape": false,
+      "screen": false,
+      "timbered": false,
+      "roofStairs": false,
+      "corners": true,
+      "crown": false,
+      "lit": false,
+      "units": 1
+    },
+    {
+      "id": "building5",
+      "x": 79,
+      "z": 41,
+      "facing": "front",
+      "width": 16,
+      "depth": 14,
+      "form": "box",
+      "floors": 1,
+      "storey": 3.0,
+      "ground": "house",
+      "upper": "windows",
+      "roof": "flat",
+      "wall": "cob",
+      "trim": "#F0ECE2",
+      "accent": "#3E6A8C",
+      "roofColour": "#5A5660",
+      "roofFinish": "standard",
+      "shutter": "none",
+      "sign": true,
+      "stairs": false,
+      "clutter": false,
+      "arches": true,
+      "deck": false,
+      "beams": true,
+      "awning": false,
+      "acUnits": false,
+      "fireEscape": false,
+      "screen": false,
+      "timbered": false,
+      "roofStairs": false,
+      "corners": true,
+      "crown": false,
+      "lit": false,
+      "units": 1
+    }
+  ],
+  "waters": [
+    {
+      "id": "lake1",
+      "kind": "lake",
+      "points": [
+        [
+          26,
+          88
+        ]
+      ],
+      "width": 15.0,
+      "length": 9.0,
+      "depth": 1.4,
+      "colour": "#3E7C8C",
+      "shore": "phSand",
+      "beach": 2.0
+    }
+  ]
+}

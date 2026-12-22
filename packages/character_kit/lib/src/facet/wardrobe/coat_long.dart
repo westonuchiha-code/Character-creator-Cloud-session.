@@ -240,8 +240,15 @@ Wt _weight(double f, double xn) {
   return Wt(FJ.hips, leg, (k * xn.abs()).clamp(0.0, 1.0));
 }
 
-/// The skirt, from the coat's hem at the hips down to the shins: each
-/// half from the middle of the back round to its front edge.
+/// Points per side of the coat's skirt, from the middle of the back to
+/// its front edge: the cloth grid's columns ([ClothPanel.coat]: 17 round,
+/// the right front edge first).
+const _perSide = 9;
+
+/// The skirt, from the coat's hem at the hips down to the shins, round
+/// from one front edge by the back to the other: two rings to every cloth
+/// bone's length (`cloth.dart`), each the middle of the back, the
+/// corners and the points between them, and the front edge.
 void _skirt(FacetBuilder b, FacetSpec s) {
   final rings = jacketRings(s);
   if (rings.length < 2) return;
@@ -250,10 +257,11 @@ void _skirt(FacetBuilder b, FacetSpec s) {
   final u = s.neckY - s.hipsY;
   final legR = s.leg.map((r) => math.max(r.rx, r.rz)).reduce(math.max);
   final bottomY = legY(s, _hemT);
-  const fs = [0.0, 0.3, 0.62, 1.0];
-  // Per level and side: the middle of the back, three corners, the edge.
-  final pts = <List<List<int>>>[];
-  for (final f in fs) {
+  final rows = 2 * skirtBoneRows(hem.y - bottomY);
+  final fs = [for (var r = 0; r <= rows; r++) r / rows];
+  // Per level: the columns, right front edge to left front edge.
+  final pts = <List<int>>[];
+  for (final (r, f) in fs.indexed) {
     final y = hem.y + (bottomY - hem.y) * f;
     final t = (s.legTopY - y) / (s.legTopY - s.kneeY);
     final cx = s.legX + s.stance * (t / 2).clamp(0.0, 1.0);
@@ -269,18 +277,32 @@ void _skirt(FacetBuilder b, FacetSpec s) {
       back,
       square: hem.square,
     );
-    final sides = <List<int>>[];
+    var edge = ring[3];
+    // Buttoned, the front edges meet at the middle.
+    if (!open) edge = Vector3(0.004, edge.y, edge.z + front * 0.25);
+    final backMid = (ring[0] + ring[7]) / 2.0;
+    final key = [backMid, ring[0], ring[1], ring[2], edge];
+    // (and half way between each two)
+    final half = [
+      for (var j = 0; j < _perSide; j++)
+        j.isEven ? key[j ~/ 2] : (key[j ~/ 2] + key[j ~/ 2 + 1]) / 2.0,
+    ];
+    final row = List<int>.filled(2 * _perSide - 1, 0);
     for (final side in [1.0, -1.0]) {
-      var edge = ring[3];
-      // Buttoned, the front edges meet at the middle.
-      if (!open) edge = Vector3(0.004, edge.y, edge.z + front * 0.25);
-      final backMid = (ring[0] + ring[7]) / 2.0;
-      sides.add([
-        for (final q in [backMid, ring[0], ring[1], ring[2], edge])
-          b.vert(Vector3(q.x * side, q.y, q.z), _weight(f, q.x * side / w)),
-      ]);
+      for (var j = 0; j < _perSide; j++) {
+        if (side < 0 && j == 0) continue;
+        final q = half[j];
+        final col = _perSide - 1 + (side > 0 ? j : -j);
+        row[col] = b.vert(
+          Vector3(q.x * side, q.y, q.z),
+          _weight(f, q.x * side / w),
+          // (it hangs: cloth.dart)
+          hang: f > 0,
+          cloth: ClothAt(ClothPanel.coat, col, r),
+        );
+      }
     }
-    pts.add(sides);
+    pts.add(row);
   }
   // Its cloth: the plain rows of the body's picture, round the same way.
   // (The rows of the picture it is on: the shell's, or the torso's with
@@ -294,14 +316,24 @@ void _skirt(FacetBuilder b, FacetSpec s) {
   }
 
   final v0 = row(_skirtFrom), v1 = row(_skirtTo);
-  (double, double) tex(int k, double f) {
+  // Column [col]'s texel at [f] of the way down: [k] (0 the back's
+  // middle, 4 the front edge, halves between) on its side's picture.
+  (double, double) tex(int col, double f) {
+    final k = (col - (_perSide - 1)).abs() / 2;
     final v = v0 + (v1 - v0) * f;
-    if (open) {
-      const us = [0.0, 0.5 / 4, 1.5 / 4, 2.5 / 4, shellEdgeU];
-      return Tex.outer.at(us[k], v);
+    double lerp(List<double> xs) {
+      final i = k.floor().clamp(0, xs.length - 2);
+      return xs[i] + (xs[i + 1] - xs[i]) * (k - i);
     }
-    const as = [0.5, 0.4375, 0.3125, 0.1875, 0.02];
-    return Tex.torso.at((Tex.torsoFront + as[k]) % 1, v);
+
+    if (open) {
+      return Tex.outer.at(
+        lerp(const [0.0, 0.5 / 4, 1.5 / 4, 2.5 / 4, shellEdgeU]),
+        v,
+      );
+    }
+    final a = lerp(const [0.5, 0.4375, 0.3125, 0.1875, 0.02]);
+    return Tex.torso.at((Tex.torsoFront + a) % 1, v);
   }
 
   for (var j = 0; j + 1 < fs.length; j++) {
@@ -310,20 +342,18 @@ void _skirt(FacetBuilder b, FacetSpec s) {
       hem.y + (bottomY - hem.y) * (fs[j] + fs[j + 1]) / 2,
       hem.z,
     );
-    for (var side = 0; side < 2; side++) {
-      final lo = pts[j][side], up = pts[j + 1][side];
-      for (var k = 0; k < 4; k++) {
-        b.polyFacing(
-          [lo[k], lo[k + 1], up[k + 1], up[k]],
-          [
-            tex(k, fs[j]),
-            tex(k + 1, fs[j]),
-            tex(k + 1, fs[j + 1]),
-            tex(k, fs[j + 1]),
-          ],
-          mid,
-        );
-      }
+    final lo = pts[j], up = pts[j + 1];
+    for (var c = 0; c + 1 < lo.length; c++) {
+      b.polyFacing(
+        [lo[c], lo[c + 1], up[c + 1], up[c]],
+        [
+          tex(c, fs[j]),
+          tex(c + 1, fs[j]),
+          tex(c + 1, fs[j + 1]),
+          tex(c, fs[j + 1]),
+        ],
+        mid,
+      );
     }
   }
 }

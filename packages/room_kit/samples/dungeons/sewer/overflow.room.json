@@ -1,0 +1,107 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Old Drain: Overflow",
+  "width": 14,
+  "depth": 18,
+  "cell": 0.5,
+  "height": 5.6,
+  "floor": "dgSewerGrime",
+  "walls": "dgSewerBrick",
+  "ceiling": "dgSewerBrick",
+  "openings": [
+    {
+      "id": "cistern",
+      "kind": "door",
+      "wall": "left",
+      "at": 12,
+      "width": 3,
+      "style": "archway"
+    }
+  ],
+  "objects": [
+    {
+      "id": "dgSewage1",
+      "type": "dgSewage",
+      "x": 3,
+      "z": 13,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgRubble1",
+      "type": "dgRubble",
+      "x": 10,
+      "z": 15,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPipes1",
+      "type": "dgPipes",
+      "x": 13,
+      "z": 8,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgGrate1",
+      "type": "dgGrate",
+      "x": 10,
+      "z": 10,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    }
+  ],
+  "decks": [
+    {
+      "id": "ledge",
+      "x": 0,
+      "z": 0,
+      "width": 14,
+      "depth": 4,
+      "height": 3.0,
+      "stairs": [
+        {
+          "id": "flight",
+          "kind": "stairs",
+          "side": "front",
+          "at": 6,
+          "width": 3
+        }
+      ],
+      "solid": true,
+      "finish": "dgRuinCourses"
+    }
+  ],
+  "marks": [
+    {
+      "kind": "npc",
+      "x": -1.25,
+      "z": 1.25,
+      "facing": 90
+    },
+    {
+      "kind": "exit",
+      "x": 0.25,
+      "z": -3.25,
+      "facing": 180,
+      "to": "Old Drain: Main Tunnel"
+    },
+    {
+      "kind": "exit",
+      "x": -2.5,
+      "z": 2.25,
+      "facing": 270,
+      "to": "Old Drain: Cistern"
+    }
+  ]
+}

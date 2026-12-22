@@ -9,8 +9,7 @@ CarDesign plainCar(String body) =>
 
 /// [body] with as much on it as fits: each slot, in turn, takes its
 /// last option that the body and the choices before it allow
-/// (left-hand drive; the bay's view left as it is: the bay is not in
-/// the file).
+/// (left-hand drive; the bay's view slot left as it starts).
 CarDesign kittedCar(String body) {
   var d = plainCar(body).withPart('drive', Drive.lhd.name);
   for (final s in CarKit.slots) {

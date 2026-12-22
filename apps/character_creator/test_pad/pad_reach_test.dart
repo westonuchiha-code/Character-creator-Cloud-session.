@@ -417,6 +417,15 @@ void main() {
             ride.ctl.selectDecal(0);
             await tester.pump();
           }
+          // (The snowboard's pages start on a snowboard, to have its rows.)
+          if (c.id == 'snow') {
+            ride.ctl.set(
+              skateboardType
+                  .slot(RideSlotKind.part, 'rideOn')!
+                  .setIn(ride.ctl.design, 'snow'),
+            );
+            await tester.pump();
+          }
           final d = _Driver(
             tester,
             ride,
@@ -486,6 +495,31 @@ void main() {
         final r = tester.state<RoomHomeState>(find.byType(RoomHome));
         // (A room with lights, lids and doors to switch.)
         if (c.id == 'logic') r.ctl.load(bedroomSample);
+        // (An outdoor area with a building and a wing, its door linked.)
+        if (c.id == 'buildings') {
+          r.ctl.load(
+            const RoomDesign(
+              name: 'Street',
+              width: 60,
+              depth: 40,
+              floor: 'phGrass',
+              outdoor: true,
+            ).copyWith(
+              buildings: [
+                BuildingType.house
+                    .make('h', 10, 10)
+                    .copyWith(
+                      rooms: {'door': 'Hall'},
+                      wings: const [
+                        BuildingWing(
+                          part: AreaBuilding(id: '', x: 0, z: 0, width: 8),
+                        ),
+                      ],
+                    ),
+              ],
+            ),
+          );
+        }
         await tester.pump();
         final d = _Driver(
           tester,
@@ -506,6 +540,8 @@ void main() {
             await _roomTerrain(tester, r, size);
           case 'battle':
             await _roomBattle(tester, r, size);
+          case 'spots':
+            await _roomSpots(tester, r, size);
           case 'logic':
             // (Every row, then links, contents and text by the pad.)
             r.handlePad(PadButton.down);
@@ -912,6 +948,7 @@ Future<void> _menuPages(
     if (subject == SubjectKind.character) 'Export 3D model, all moves',
     if (subject == SubjectKind.character) 'Export 3D model with props',
     if (subject == SubjectKind.character) 'Export with separate equipment',
+    if (subject == SubjectKind.character) 'Export equip set',
     'Export picture',
     if (subject == SubjectKind.character) 'Make portraits',
     if (subject == SubjectKind.weapons || subject == SubjectKind.items)
@@ -1095,6 +1132,48 @@ Future<void> _roomTerrain(
   expect((c.cursorX, c.cursorZ), isNot((x, z)), reason: 'the d-pad moves it');
   await d.press(PadButton.east, 2);
   expect(r.sculpting, isFalse, reason: 'B is done');
+  expect(padScopes, isEmpty);
+}
+
+/// The Spots page: every row reached and pressed (adding spots), then
+/// moving one with the pad: A picks up the spot under the cursor, the
+/// d-pad moves it, A puts it down, X turns it, B is done.
+Future<void> _roomSpots(WidgetTester tester, RoomHomeState r, Size size) async {
+  final c = r.ctl;
+  final d = _Driver(
+    tester,
+    r,
+    () =>
+        '${jsonEncode(c.design.toJson())}|${c.heldMark}|${c.chosenMark}|'
+        '${r.category.id}',
+    '$size room Spots',
+  );
+  r.handlePad(PadButton.down);
+  await tester.pump();
+  await d.reach();
+  await d.everyRow();
+  await d.backOut();
+  expect(r.category.id, 'spots', reason: 'the page never left');
+  // (A spot in the middle of the room, clear of its edges.)
+  c
+    ..cursorX = c.design.width ~/ 2
+    ..cursorZ = c.design.depth ~/ 2;
+  if (c.markHere == null) c.addMark(MarkKind.npc);
+  final i = c.markHere!;
+  final m = c.design.marks[i];
+  await tester.pump();
+  r.startSpotting();
+  await d.press(PadButton.south);
+  expect(c.heldMark, i, reason: 'A picks up the spot');
+  await d.press(PadButton.up);
+  await d.press(PadButton.up);
+  await d.press(PadButton.south);
+  expect(c.heldMark, isNull, reason: 'A puts it down');
+  expect(c.design.marks[i], isNot(m), reason: 'it moved');
+  await d.press(PadButton.west);
+  expect(c.design.marks[i].facing, (m.facing + 45) % 360);
+  await d.press(PadButton.east);
+  expect(r.spotting, isFalse, reason: 'B is done');
   expect(padScopes, isEmpty);
 }
 

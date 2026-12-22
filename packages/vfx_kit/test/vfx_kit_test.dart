@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:pixel_kit/pixel_kit.dart';
 import 'package:test/test.dart';
@@ -13,7 +14,14 @@ void main() {
       for (final (i, f) in frames.indexed) {
         expect((f.width, f.height), (64, 64));
         // Spell and batch 3 one-shots may start or end on an empty frame.
-        if ((spellEffects.contains(fx) || batch3Effects.contains(fx) || batch3Field.contains(fx) || batch4Effects.contains(fx) || batch5Effects.contains(fx) || magicEffects.contains(fx)) && (i == 0 || i == fx.frames - 1)) continue;
+        if ((spellEffects.contains(fx) ||
+                batch3Effects.contains(fx) ||
+                batch3Field.contains(fx) ||
+                batch4Effects.contains(fx) ||
+                batch5Effects.contains(fx) ||
+                magicEffects.contains(fx)) &&
+            (i == 0 || i == fx.frames - 1))
+          continue;
         expect(f.litPixels, greaterThan(0), reason: 'frame $i is empty');
       }
       final sheet = renderSheet(fx);
@@ -58,14 +66,34 @@ void main() {
   });
 
   test('spell effects: all present, elements have cast + impact', () {
-    expect(spellEffects.map((e) => e.name), containsAll([
-      'vape_lightning_cast', 'vape_lightning', 'vape_water_cast', 'vape_water',
-      'vape_fire_cast', 'vape_fire', 'vape_earth_cast', 'vape_earth',
-      'vape_ice_cast', 'vape_ice', 'vape_wind', 'vape_holy', 'vape_dark',
-      'vape_poison', 'vape_heal', 'vape_barrier', 'vape_revive', 'buff_up',
-      'debuff_down', 'level_up', 'item_pickup', 'coin_burst',
-      'critical_flash',
-    ]));
+    expect(
+      spellEffects.map((e) => e.name),
+      containsAll([
+        'vape_lightning_cast',
+        'vape_lightning',
+        'vape_water_cast',
+        'vape_water',
+        'vape_fire_cast',
+        'vape_fire',
+        'vape_earth_cast',
+        'vape_earth',
+        'vape_ice_cast',
+        'vape_ice',
+        'vape_wind',
+        'vape_holy',
+        'vape_dark',
+        'vape_poison',
+        'vape_heal',
+        'vape_barrier',
+        'vape_revive',
+        'buff_up',
+        'debuff_down',
+        'level_up',
+        'item_pickup',
+        'coin_burst',
+        'critical_flash',
+      ]),
+    );
     for (final fx in elementEffects.where((e) => e.name.endsWith('_cast'))) {
       expect(fx.aimDegrees, 0, reason: fx.name);
     }
@@ -73,7 +101,13 @@ void main() {
 
   test('existing effects render exactly as before the spell sprites', () {
     var h = 0;
-    for (final fx in [healSparkles, hitSpark, smokePuff, magicRing, ...smokeEffects.where((e) => e != smokeJet && e != smokeHaze)]) {
+    for (final fx in [
+      healSparkles,
+      hitSpark,
+      smokePuff,
+      magicRing,
+      ...smokeEffects.where((e) => e != smokeJet && e != smokeHaze),
+    ]) {
       for (final b in renderSheet(fx).rgba) {
         h = (h * 31 + b) & 0x7fffffff;
       }
@@ -109,8 +143,13 @@ void main() {
 
   test('batch 2: new casts are aimed jets, status loops loop, sizes right', () {
     expect(castEffects.map((e) => e.name), [
-      'vape_wind_cast', 'vape_holy_cast', 'vape_dark_cast', 'vape_poison_cast',
-      'vape_heal_cast', 'vape_barrier_cast', 'vape_revive_cast',
+      'vape_wind_cast',
+      'vape_holy_cast',
+      'vape_dark_cast',
+      'vape_poison_cast',
+      'vape_heal_cast',
+      'vape_barrier_cast',
+      'vape_revive_cast',
     ]);
     for (final fx in castEffects) {
       expect(fx.aimDegrees, 0, reason: fx.name);
@@ -120,9 +159,21 @@ void main() {
       expect(fx.loop, isTrue, reason: fx.name);
       expect(vfxLibrary, contains(fx));
     }
-    for (final fx in [...castEffects, ...statusEffects, buffUp, debuffDown, coinBurst, vapeEarthCast, vapeRevive]) {
+    for (final fx in [
+      ...castEffects,
+      ...statusEffects,
+      buffUp,
+      debuffDown,
+      coinBurst,
+      vapeEarthCast,
+      vapeRevive,
+    ]) {
       final sheet = renderSheet(fx);
-      expect((sheet.width, sheet.height), (64 * fx.frames, 64), reason: fx.name);
+      expect(
+        (sheet.width, sheet.height),
+        (64 * fx.frames, 64),
+        reason: fx.name,
+      );
       final mid = renderFrame(fx, fx.duration / 2);
       var n = 0;
       for (var i = 3; i < mid.rgba.length; i += 4) {
@@ -135,18 +186,38 @@ void main() {
   test('batch 3: weapon hits, big impacts and field effects', () {
     final all = [...batch3Effects, ...batch3Spells, ...batch3Field];
     expect(all.map((e) => e.name), [
-      'sword_slash', 'heavy_slash', 'pierce', 'blunt_hit', 'shield_block',
-      'parry_clang', 'punch_impact', 'kick_impact', 'vape_fire_big',
-      'vape_ice_big', 'vape_lightning_big', 'vape_water_big', 'vape_earth_big',
-      'footstep_dust', 'landing_dust', 'splash_small', 'save_point_glow',
-      'teleport_in', 'teleport_out', 'chest_open_sparkle', 'door_dust',
+      'sword_slash',
+      'heavy_slash',
+      'pierce',
+      'blunt_hit',
+      'shield_block',
+      'parry_clang',
+      'punch_impact',
+      'kick_impact',
+      'vape_fire_big',
+      'vape_ice_big',
+      'vape_lightning_big',
+      'vape_water_big',
+      'vape_earth_big',
+      'footstep_dust',
+      'landing_dust',
+      'splash_small',
+      'save_point_glow',
+      'teleport_in',
+      'teleport_out',
+      'chest_open_sparkle',
+      'door_dust',
     ]);
     expect(savePointGlow.loop, isTrue);
     expect(pierce.aimDegrees, 0);
     for (final fx in all) {
       expect(vfxLibrary, contains(fx));
       final sheet = renderSheet(fx);
-      expect((sheet.width, sheet.height), (64 * fx.frames, 64), reason: fx.name);
+      expect(
+        (sheet.width, sheet.height),
+        (64 * fx.frames, 64),
+        reason: fx.name,
+      );
       final mid = renderFrame(fx, fx.duration / 2);
       var n = 0;
       for (var i = 3; i < mid.rgba.length; i += 4) {
@@ -155,8 +226,11 @@ void main() {
       expect(n, greaterThan(20), reason: fx.name);
     }
     for (final (big, base) in [
-      (vapeFireBig, vapeFire), (vapeIceBig, vapeIce), (vapeLightningBig, vapeLightning),
-      (vapeWaterBig, vapeWater), (vapeEarthBig, vapeEarth),
+      (vapeFireBig, vapeFire),
+      (vapeIceBig, vapeIce),
+      (vapeLightningBig, vapeLightning),
+      (vapeWaterBig, vapeWater),
+      (vapeEarthBig, vapeEarth),
     ]) {
       expect(big.frames, greaterThan(base.frames), reason: big.name);
       expect(big.emitters.length, greaterThanOrEqualTo(base.emitters.length));
@@ -165,16 +239,34 @@ void main() {
 
   test('batch 4: big tiers, status hits, items and misc', () {
     expect(batch4Effects.map((e) => e.name), [
-      'vape_wind_big', 'vape_holy_big', 'vape_dark_big', 'vape_poison_big',
-      'poison_hit', 'sleep_hit', 'stun_hit', 'confuse_hit', 'burn_hit', 'freeze_hit',
-      'potion_drink_glow', 'ether_glow', 'elixir_burst', 'phoenix_down_rise',
-      'bomb_throw_explosion', 'miss_whiff', 'guard_up', 'counter_flash',
+      'vape_wind_big',
+      'vape_holy_big',
+      'vape_dark_big',
+      'vape_poison_big',
+      'poison_hit',
+      'sleep_hit',
+      'stun_hit',
+      'confuse_hit',
+      'burn_hit',
+      'freeze_hit',
+      'potion_drink_glow',
+      'ether_glow',
+      'elixir_burst',
+      'phoenix_down_rise',
+      'bomb_throw_explosion',
+      'miss_whiff',
+      'guard_up',
+      'counter_flash',
     ]);
     for (final fx in batch4Effects) {
       expect(vfxLibrary, contains(fx));
       expect(vfxAnchors.containsKey(fx.name), isTrue, reason: fx.name);
       final sheet = renderSheet(fx);
-      expect((sheet.width, sheet.height), (64 * fx.frames, 64), reason: fx.name);
+      expect(
+        (sheet.width, sheet.height),
+        (64 * fx.frames, 64),
+        reason: fx.name,
+      );
       final mid = renderFrame(fx, fx.duration / 2);
       var n = 0;
       for (var i = 3; i < mid.rgba.length; i += 4) {
@@ -183,7 +275,10 @@ void main() {
       expect(n, greaterThan(20), reason: fx.name);
     }
     for (final (big, base) in [
-      (vapeWindBig, vapeWind), (vapeHolyBig, vapeHoly), (vapeDarkBig, vapeDark), (vapePoisonBig, vapePoison),
+      (vapeWindBig, vapeWind),
+      (vapeHolyBig, vapeHoly),
+      (vapeDarkBig, vapeDark),
+      (vapePoisonBig, vapePoison),
     ]) {
       expect(big.frames, greaterThan(base.frames), reason: big.name);
       expect(big.anchorName, base.anchorName, reason: big.name);
@@ -196,6 +291,7 @@ void main() {
       }
       return v;
     }
+
     expect(h(vapeFireBig), h(vapeFireBig));
     expect(h(vapeWind), isNot(h(vapeWindBig)));
   });
@@ -204,9 +300,17 @@ void main() {
     expect(batch5Effects.length, 24);
     for (final fx in batch5Effects) {
       expect(vfxLibrary, contains(fx));
-      expect(vfxAnchors.containsKey(fx.name) || fx.anchor != null, isTrue, reason: fx.name);
+      expect(
+        vfxAnchors.containsKey(fx.name) || fx.anchor != null,
+        isTrue,
+        reason: fx.name,
+      );
       final sheet = renderSheet(fx);
-      expect((sheet.width, sheet.height), (64 * fx.frames, 64), reason: fx.name);
+      expect(
+        (sheet.width, sheet.height),
+        (64 * fx.frames, 64),
+        reason: fx.name,
+      );
       final mid = renderFrame(fx, fx.duration / 2);
       var n = 0;
       for (var i = 3; i < mid.rgba.length; i += 4) {
@@ -233,15 +337,31 @@ void main() {
       }
       return v;
     }
-    expect({for (final fx in [vapeFire, vapeFireCast, vapeWindBig, savePointGlow, levelUp, counterFlash, smokePuff]) fx.name: h(fx)}, {
-      'vape_fire': 132812244,
-      'vape_fire_cast': 925707672,
-      'vape_wind_big': 1558299924,
-      'save_point_glow': 2141341696,
-      'level_up': 721401680,
-      'counter_flash': 401262252,
-      'smoke_puff': 191455936,
-    });
+
+    expect(
+      {
+        for (final fx in [
+          vapeFire,
+          vapeFireCast,
+          vapeWindBig,
+          savePointGlow,
+          levelUp,
+          counterFlash,
+          smokePuff,
+        ])
+          fx.name: h(fx),
+      },
+      {
+        'vape_fire': 132812244,
+        'vape_fire_cast': 925707672,
+        'vape_wind_big': 1558299924,
+        // Redrawn for the field effects (MASTER_LIST step 18).
+        'save_point_glow': 1258969876,
+        'level_up': 721401680,
+        'counter_flash': 401262252,
+        'smoke_puff': 191455936,
+      },
+    );
   });
 
   test('batch 6: magic, tints, casts aimed, ground rings flattened', () {
@@ -331,7 +451,14 @@ void main() {
   test('anchors: every effect names where its pivot belongs', () {
     const ok = {'mouth', 'castPoint', 'feet', 'hips', 'chest', 'head', 'hand'};
     for (final fx in [...vfxLibrary, ...smokeVariants()]) {
-      expect(vfxAnchors.containsKey(fx.name) || fx.anchor != null || fx.name.contains('_cyan') || fx.name.contains('_violet'), isTrue, reason: fx.name);
+      expect(
+        vfxAnchors.containsKey(fx.name) ||
+            fx.anchor != null ||
+            fx.name.contains('_cyan') ||
+            fx.name.contains('_violet'),
+        isTrue,
+        reason: fx.name,
+      );
       expect(ok, contains(fx.anchorName), reason: fx.name);
       expect(sidecar(fx)['anchor'], fx.anchorName);
       expect(sidecar(fx)['pivot'], [fx.pivotX, fx.pivotY]);
@@ -339,85 +466,287 @@ void main() {
     expect(vapeFire.anchorName, 'hips');
     expect(vapeHeal.anchorName, 'chest');
     expect(vapeLightning.anchorName, 'feet');
-    expect(smokeVariants().firstWhere((e) => e.name == 'smoke_trick_cyan').anchorName, 'castPoint');
-    expect(smokeVariants().firstWhere((e) => e.name == 'smoke_wisps_cyan').anchorName, 'mouth');
+    expect(
+      smokeVariants()
+          .firstWhere((e) => e.name == 'smoke_trick_cyan')
+          .anchorName,
+      'castPoint',
+    );
+    expect(
+      smokeVariants()
+          .firstWhere((e) => e.name == 'smoke_wisps_cyan')
+          .anchorName,
+      'mouth',
+    );
   });
 
-  test('cast jets reach 2.5 m, start at the cast point, and say when they arrive', () {
-    for (final fx in [...castEffects, ...elementEffects.where((e) => e.name.endsWith('_cast'))]) {
-      expect(fx.reachMetres, 2.5, reason: fx.name);
-      expect(fx.travelSeconds, inInclusiveRange(0.3, 0.9), reason: fx.name);
-      expect(fx.anchorName, 'castPoint');
-      expect(fx.pivotX * fx.billboardMetres + 2.5 + 0.4, lessThanOrEqualTo(fx.billboardMetres + 0.01));
-      final j = sidecar(fx);
-      expect(j['reachMetres'], 2.5);
-      expect(j['travelSeconds'], fx.travelSeconds);
-    }
-    // The fire jet is still streaming from the mouth in its middle frames
-    // and its front is well past 2 m by the time it "arrives".
-    final n = vapeFireCast.frames;
-    for (final k in [n ~/ 3, n ~/ 2]) {
-      final f = renderFrames(vapeFireCast)[k];
-      var near = 0;
-      for (var y = 0; y < 64; y++) {
-        for (var x = 0; x < 64 * 0.06 + 8; x++) {
-          if (f.rgba[(y * 64 + x) * 4 + 3] > 0) near++;
-        }
+  test(
+    'cast jets reach 2.5 m, start at the cast point, and say when they arrive',
+    () {
+      for (final fx in [
+        ...castEffects,
+        ...elementEffects.where((e) => e.name.endsWith('_cast')),
+      ]) {
+        expect(fx.reachMetres, 2.5, reason: fx.name);
+        expect(fx.travelSeconds, inInclusiveRange(0.3, 0.9), reason: fx.name);
+        expect(fx.anchorName, 'castPoint');
+        expect(
+          fx.pivotX * fx.billboardMetres + 2.5 + 0.4,
+          lessThanOrEqualTo(fx.billboardMetres + 0.01),
+        );
+        final j = sidecar(fx);
+        expect(j['reachMetres'], 2.5);
+        expect(j['travelSeconds'], fx.travelSeconds);
       }
-      expect(near, greaterThan(10), reason: 'mouth, frame \$k');
-    }
-    final arrive = renderFrame(vapeFireCast, vapeFireCast.travelSeconds!);
-    var far = 0;
-    final px = 64 / vapeFireCast.billboardMetres;
-    for (var y = 0; y < 64; y++) {
-      for (var x = (vapeFireCast.pivotX * 64 + 2.0 * px).floor(); x < 64; x++) {
-        if (arrive.rgba[(y * 64 + x) * 4 + 3] > 0) far++;
-      }
-    }
-    expect(far, greaterThan(15));
-  });
-
-  test('big lightning stays about 2.1 m tall; slashes linger; bubbles at the hips', () {
-    double topOf(VfxEffect fx) {
-      var top = 0.0;
-      final ppm = 64 / fx.billboardMetres;
-      for (final f in renderFrames(fx)) {
+      // The fire jet is still streaming from the mouth in its middle frames
+      // and its front is well past 2 m by the time it "arrives".
+      final n = vapeFireCast.frames;
+      for (final k in [n ~/ 3, n ~/ 2]) {
+        final f = renderFrames(vapeFireCast)[k];
+        var near = 0;
         for (var y = 0; y < 64; y++) {
-          var any = false;
-          for (var x = 0; x < 64; x++) {
-            if (f.rgba[(y * 64 + x) * 4 + 3] > 40) any = true;
-          }
-          if (any) {
-            top = top > (fx.pivotY * 64 - y) / ppm ? top : (fx.pivotY * 64 - y) / ppm;
-            break;
+          for (var x = 0; x < 64 * 0.06 + 8; x++) {
+            if (f.rgba[(y * 64 + x) * 4 + 3] > 0) near++;
           }
         }
+        expect(near, greaterThan(10), reason: 'mouth, frame \$k');
       }
-      return top;
-    }
+      final arrive = renderFrame(vapeFireCast, vapeFireCast.travelSeconds!);
+      var far = 0;
+      final px = 64 / vapeFireCast.billboardMetres;
+      for (var y = 0; y < 64; y++) {
+        for (
+          var x = (vapeFireCast.pivotX * 64 + 2.0 * px).floor();
+          x < 64;
+          x++
+        ) {
+          if (arrive.rgba[(y * 64 + x) * 4 + 3] > 0) far++;
+        }
+      }
+      expect(far, greaterThan(15));
+    },
+  );
 
-    expect(topOf(vapeLightningBig), inInclusiveRange(1.9, 2.3));
-    // Frames (at 15 fps) with visible arc.
-    for (final fx in [swordSlash, heavySlash]) {
-      var shown = 0;
-      for (var g = 0; g * (1 / 15) < fx.duration; g++) {
-        final f = renderFrame(fx, g / 15);
-        var n = 0;
-        for (var i = 3; i < f.rgba.length; i += 4) {
-          if (f.rgba[i] > 60) n++;
+  test(
+    'big lightning stays about 2.1 m tall; slashes linger; bubbles at the hips',
+    () {
+      double topOf(VfxEffect fx) {
+        var top = 0.0;
+        final ppm = 64 / fx.billboardMetres;
+        for (final f in renderFrames(fx)) {
+          for (var y = 0; y < 64; y++) {
+            var any = false;
+            for (var x = 0; x < 64; x++) {
+              if (f.rgba[(y * 64 + x) * 4 + 3] > 40) any = true;
+            }
+            if (any) {
+              top = top > (fx.pivotY * 64 - y) / ppm
+                  ? top
+                  : (fx.pivotY * 64 - y) / ppm;
+              break;
+            }
+          }
         }
-        if (n > 250) shown++;
+        return top;
       }
-      expect(shown, inInclusiveRange(4, 8), reason: fx.name);
+
+      expect(topOf(vapeLightningBig), inInclusiveRange(1.9, 2.3));
+      // Frames (at 15 fps) with visible arc.
+      for (final fx in [swordSlash, heavySlash]) {
+        var shown = 0;
+        for (var g = 0; g * (1 / 15) < fx.duration; g++) {
+          final f = renderFrame(fx, g / 15);
+          var n = 0;
+          for (var i = 3; i < f.rgba.length; i += 4) {
+            if (f.rgba[i] > 60) n++;
+          }
+          if (n > 250) shown++;
+        }
+        expect(shown, inInclusiveRange(4, 8), reason: fx.name);
+      }
+      expect(poisonBubbles.anchorName, 'hips');
+      expect(topOf(poisonBubbles), lessThan(0.75));
+    },
+  );
+
+  test('summon family: gather, swirl, materialise on the ground', () {
+    expect(summonEffects.map((e) => e.name), [
+      'summon_gather',
+      'summon_swirl',
+      'summon_materialise',
+      'summon_fog',
+      'summon_rise',
+      'summon_ring',
+      'summon_portal',
+    ]);
+    for (final fx in summonEffects) {
+      expect(vfxLibrary, contains(fx));
+      // (the ring is blown from the mouth; the rest stand on the ground)
+      expect(fx.anchorName, fx == summonRing ? 'castPoint' : 'feet');
+      expect(fx.blend, BlendMode.alpha);
     }
-    expect(poisonBubbles.anchorName, 'hips');
-    expect(topOf(poisonBubbles), lessThan(0.75));
+    expect(summonSwirl.loop, isTrue);
+    expect(summonGather.loop, isFalse);
+    // Only the materialise carries a model's reveal, inside the effect.
+    expect(summonGather.reveal, isNull);
+    final r = summonMaterialise.reveal!;
+    expect(r.end, lessThanOrEqualTo(summonMaterialise.duration));
+    // The whirl turns: a swirling particle is somewhere else a moment on.
+    final a = particlesAt(summonSwirl, 0.5), b = particlesAt(summonSwirl, 0.7);
+    expect(a.length, greaterThan(20));
+    final moved = [
+      for (final p in a)
+        for (final q in b)
+          if (p.index == q.index && p.emitter == q.emitter)
+            (p.x - q.x).abs() + (p.y - q.y).abs(),
+    ];
+    expect(moved.reduce((x, y) => x + y) / moved.length, greaterThan(0.1));
+  });
+
+  test('more summons: the ground fog and the ring portal', () {
+    // The fog lies low and wide over the ground.
+    final fog = particlesAt(summonFog, 2.0);
+    expect(fog.length, greaterThan(30));
+    // A layer on the ground, knee high at most (billows' lobes reach out
+    // about 1.25 times their radius), not a bank piled up.
+    for (final t in [1.0, 2.0, 3.0, 4.0]) {
+      final top = particlesAt(
+        summonFog,
+        t,
+      ).map((p) => p.y + p.radius * 1.25).reduce(math.max);
+      expect(top, lessThan(0.55), reason: 'fog top at $t s');
+    }
+    final rising = particlesAt(summonRise, 1.2);
+    expect(
+      rising
+          .where((p) => p.emitter < 3)
+          .map((p) => p.y + p.radius * 1.25)
+          .reduce(math.max),
+      lessThan(1.4),
+    );
+    expect(
+      fog.map((p) => p.x).reduce(math.max) -
+          fog.map((p) => p.x).reduce(math.min),
+      greaterThan(2.5),
+    );
+    // The model rises out of it from the ground up, inside the effect.
+    final rise = summonRise.reveal!;
+    expect(rise.from, RevealFrom.bottom);
+    expect(rise.end, lessThanOrEqualTo(summonRise.duration));
+    // The ring is one ring, aimed like smoke_rings.
+    expect(summonRing.aimDegrees, 0);
+    expect(summonRing.emitters.first.sprite, SpriteShape.torus);
+    // The portal stands upright: its ring as tall as it is wide.
+    final ring = particlesAt(
+      summonPortal,
+      2.0,
+    ).where((p) => p.emitter == 1).toList();
+    final w =
+        ring.map((p) => p.x).reduce(math.max) -
+        ring.map((p) => p.x).reduce(math.min);
+    final h =
+        ring.map((p) => p.y).reduce(math.max) -
+        ring.map((p) => p.y).reduce(math.min);
+    expect(w, greaterThan(1.5));
+    expect(h / w, closeTo(1, 0.2));
+    // It is open while the model walks through, and closed by its end.
+    final walk = summonPortal.reveal!;
+    expect(walk.from, RevealFrom.front);
+    // Its doorway is the ring, sunk partway into the ground (an arch out
+    // of it): a bigger model plays it bigger, so nothing pokes out round
+    // the ring.
+    expect(walk.doorway, closeTo(w, 0.4));
+    expect(ring.map((p) => p.y).reduce(math.min), lessThan(0));
+    expect(
+      walk.doorwayHeight,
+      closeTo(
+        (ring.map((p) => p.y).reduce(math.max) +
+                ring.map((p) => p.y).reduce(math.min)) /
+            2,
+        0.25,
+      ),
+    );
+    expect(walk.fitScale(1.0, 1.0), 1);
+    for (final (bw, bh) in [(1.73, 0.76), (3.0, 1.2), (1.0, 2.5)]) {
+      final s = walk.fitScale(bw, bh);
+      expect(s, greaterThanOrEqualTo(1));
+      final r = walk.doorway! / 2 * s, y = walk.doorwayHeight * s;
+      for (final (cx, cy) in [(bw / 2, 0.0), (bw / 2, bh)]) {
+        expect(cx * cx + (cy - y) * (cy - y), lessThanOrEqualTo(r * r));
+      }
+    }
+    expect(Reveal.fromJson(walk.toJson()).doorway, walk.doorway);
+    // (and the exported sidecar carries it, for a game to fit its model)
+    final portalJson = sidecar(summonPortal)['reveal'] as Map;
+    expect(portalJson['doorway'], walk.doorway);
+    expect(portalJson['doorwayHeight'], walk.doorwayHeight);
+    expect(walk.end, lessThan(4.0));
+    // (its last frame: the ring drawn in to a few wisps)
+    final last = particlesAt(summonPortal, (summonPortal.frames - 1) / 12);
+    expect(last.length, lessThan(particlesAt(summonPortal, 2.0).length / 3));
+    expect(last.every((p) => p.emitter == 4), isTrue);
+  });
+
+  test('reveal from the front: steady, front first', () {
+    const r = Reveal(from: RevealFrom.front, noise: 0, start: 1, seconds: 2);
+    expect(r.progress(1.5), closeTo(0.25, 1e-9));
+    expect(r.progress(2), closeTo(0.5, 1e-9));
+    expect(r.key(0.5, 0.5, 0.5, 1), 0);
+    expect(r.key(0.5, 0.5, 0.5, 0), 1);
+    expect(r.toJson()['from'], 'front');
+    expect(Reveal.fromJson(r.toJson()).from, RevealFrom.front);
+  });
+
+  test('reveal: keys, the front, JSON and the exported sidecar', () {
+    const r = Reveal(start: 0.5, seconds: 1, noise: 0, edge: 0.2);
+    expect(r.progress(0.2), 0);
+    expect(r.progress(2), 1);
+    expect(r.progress(1), closeTo(0.5, 1e-9));
+    expect(r.key(0.25, 0.9, 0.7), 0.25);
+    expect(const Reveal(from: RevealFrom.top, noise: 0).key(0.25, 0, 0), 0.75);
+    expect(
+      const Reveal(from: RevealFrom.centre, noise: 0).key(0.25, 0.6, 0),
+      0.6,
+    );
+    expect(const Reveal(noise: 1).key(0.25, 0, 0.4), 0.4);
+    expect(r.stateOf(0, 0), RevealState.hidden);
+    expect(r.stateOf(1, 0.999), RevealState.shown);
+    expect(r.stateOf(0.5, 0.1), RevealState.shown);
+    expect(r.stateOf(0.5, 0.5), RevealState.edge);
+    expect(r.stateOf(0.5, 0.65), RevealState.hidden);
+    final back = Reveal.fromJson(
+      jsonDecode(jsonEncode(summonMaterialise.reveal!.toJson()))
+          as Map<String, Object?>,
+    );
+    expect(back.toJson(), summonMaterialise.reveal!.toJson());
+    final dir = Directory.systemTemp.createTempSync('vfx');
+    try {
+      exportEffect(summonMaterialise, dir.path);
+      final j = jsonDecode(
+        File('${dir.path}/summon_materialise.vfx.json').readAsStringSync(),
+      ) as Map<String, Object?>;
+      expect(j['reveal'], summonMaterialise.reveal!.toJson());
+      expect(
+        (j['effect'] as Map)['reveal'],
+        summonMaterialise.reveal!.toJson(),
+      );
+      final swirl = (j['effect'] as Map)['emitters'] as List;
+      expect(swirl.any((e) => (e as Map).containsKey('swirl')), isTrue);
+      // A tinted copy keeps it.
+      expect(
+        summonMaterialise.withTint(0xFFC0A0FF, suffix: 'violet').reveal,
+        isNotNull,
+      );
+    } finally {
+      dir.deleteSync(recursive: true);
+    }
   });
 
   test('effects survive the JSON round trip', () {
     for (final fx in [...vfxLibrary, ...smokeVariants()]) {
       final again = VfxEffect.fromJson(
-          jsonDecode(jsonEncode(fx.toJson())) as Map<String, Object?>);
+        jsonDecode(jsonEncode(fx.toJson())) as Map<String, Object?>,
+      );
       expect(again.toJson(), fx.toJson());
       expect(renderFrame(again, 0.1).rgba, renderFrame(fx, 0.1).rgba);
     }
@@ -430,7 +759,9 @@ void main() {
       expect(png.sublist(1, 4), 'PNG'.codeUnits);
       final pic = decodePicture(png)!;
       expect((pic.width, pic.height), (64 * hitSpark.frames, 64));
-      final j = jsonDecode(File('${dir.path}/hit_spark.vfx.json').readAsStringSync());
+      final j = jsonDecode(
+        File('${dir.path}/hit_spark.vfx.json').readAsStringSync(),
+      );
       expect(j['frameCount'], hitSpark.frames);
       expect(j['blend'], 'additive');
     } finally {

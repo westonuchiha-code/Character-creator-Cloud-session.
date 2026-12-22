@@ -1,9 +1,11 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:room_kit/room_kit.dart';
 
 import '../rows.dart';
+import 'room_buildings.dart';
 import 'room_controller.dart';
 import 'room_stage.dart';
 
@@ -15,7 +17,7 @@ import 'room_stage.dart';
 /// Logic: how to start pointing the cursor at link targets ([onPoint])
 /// and to ask for a text ([ask]: a title, the text so far, the longest it
 /// may be). The Item Creator's saved items ([items]) go in hand by
-/// [onHoldItem].
+/// [onHoldItem]; a building's doors lead to [rooms].
 class RoomCtx {
   RoomCtx(
     this.controller, {
@@ -31,12 +33,17 @@ class RoomCtx {
     this.onBattleCameraHere,
     this.ask,
     this.items = const [],
+    this.rooms = const [],
     ValueChanged<Map<String, Object?>>? onHoldItem,
   }) : onHoldOpening = onHoldOpening ?? ((_) {}),
        onHoldItem = onHoldItem ?? ((_) {});
   final RoomController controller;
   final ValueChanged<String> onHold;
   final List<SavedRoomItem> items;
+
+  /// The rooms a building's door can lead to (saved and ready-made
+  /// rooms' names).
+  final List<String> rooms;
   final ValueChanged<Map<String, Object?>> onHoldItem;
   final ValueChanged<String> onHoldOpening;
   final bool inside;
@@ -116,6 +123,13 @@ final roomCategories = <RoomCategory>[
     'corner',
     _objectRows,
   ),
+  RoomCategory(
+    'buildings',
+    'Buildings',
+    Icons.location_city,
+    'corner',
+    buildingRows,
+  ),
   RoomCategory('place', 'Place', Icons.open_with, 'corner', _placeRows),
   RoomCategory('logic', 'Logic', Icons.lightbulb_outline, 'corner', _logicRows),
   RoomCategory(
@@ -125,6 +139,7 @@ final roomCategories = <RoomCategory>[
     'battle',
     _battleRows,
   ),
+  RoomCategory('spots', 'Spots', Icons.place_outlined, 'corner', _markRows),
 ];
 
 /// Metres, short: '3m', '2.5m' (a narrow bar has no room for more).
@@ -204,6 +219,7 @@ List<PageRow> _roomRows(RoomCtx ctx) {
             fence: 0,
             areas: const [],
             paths: const [],
+            streets: const [],
           ),
           'Something would no longer fit',
         ),
@@ -270,6 +286,75 @@ List<PageRow> _roomRows(RoomCtx ctx) {
             pick: () => ctx.set(d.copyWith(sky: v)),
           ),
       ], id: 'sky'),
+      // The sky fading to another colour at the horizon (the far fog
+      // takes it), and a glow low in it.
+      ChoiceRow('Horizon', [
+        Choice(
+          'Same',
+          selected: d.skyFade == null,
+          pick: () => ctx.set(d.copyWith(skyFade: () => null)),
+        ),
+        for (final (v, name) in roomHorizons)
+          Choice(
+            name,
+            selected: d.skyFade?.horizon == v,
+            swatch: v,
+            pick: () => ctx.set(
+              d.copyWith(
+                skyFade: () => SkyFade(
+                  v,
+                  glow: d.skyFade?.glow,
+                  glowTurn: d.skyFade?.glowTurn ?? 0,
+                ),
+              ),
+            ),
+          ),
+      ], id: 'horizon'),
+      if (d.skyFade case final f?) ...[
+        ChoiceRow('Sun glow', [
+          for (final (v, name) in roomGlows)
+            Choice(
+              name,
+              selected: f.glow == v,
+              swatch: v,
+              pick: () => ctx.set(
+                d.copyWith(
+                  skyFade: () =>
+                      SkyFade(f.horizon, glow: v, glowTurn: f.glowTurn),
+                ),
+              ),
+            ),
+        ], id: 'glow'),
+        if (f.glow != null)
+          ChoiceRow('Glow side', [
+            for (final (v, name) in const [
+              (0.0, 'Back'),
+              (90.0, 'Right'),
+              (180.0, 'Front'),
+              (270.0, 'Left'),
+            ])
+              Choice(
+                name,
+                selected: f.glowTurn == v,
+                pick: () => ctx.set(
+                  d.copyWith(
+                    skyFade: () =>
+                        SkyFade(f.horizon, glow: f.glow, glowTurn: v),
+                  ),
+                ),
+              ),
+          ], id: 'glowSide'),
+      ],
+      // Snow over everything outdoors: roofs, ledges, things, trees and
+      // the ground (room_kit's snow_build.dart).
+      ChoiceRow('Snow', [
+        for (final (name, v) in RoomDesign.snowLevels)
+          Choice(
+            name,
+            selected: (d.snow - v).abs() < 0.01,
+            pick: () => ctx.set(d.copyWith(snow: v)),
+          ),
+      ], id: 'snow'),
     ],
     _finishRow(
       ctx,
@@ -286,7 +371,7 @@ List<PageRow> _roomRows(RoomCtx ctx) {
         d.walls,
         (id) => d.copyWith(walls: id),
       ),
-    if (!d.outdoor)
+    if (!d.outdoor && !d.crumbled)
       _finishRow(
         ctx,
         'Ceiling',
@@ -294,6 +379,29 @@ List<PageRow> _roomRows(RoomCtx ctx) {
         d.ceiling,
         (id) => d.copyWith(ceiling: id),
       ),
+    // (Wall styles for any room: a cave's rock, a ruin's broken tops.)
+    if (!d.outdoor) ...[
+      SwitchRow(
+        'Rough rock walls (a cave)',
+        id: 'rough',
+        value: d.rough,
+        onChanged: (v) => ctx.set(d.copyWith(rough: v)),
+      ),
+      SwitchRow(
+        'Crumbled, open to the sky (a ruin)',
+        id: 'crumbled',
+        value: d.crumbled,
+        onChanged: (v) => ctx.set(d.copyWith(crumbled: v)),
+      ),
+      // (An arch along the room: a sewer's tunnel, a cellar, a crypt.)
+      if (!d.rough && !d.crumbled)
+        SwitchRow(
+          'Arched ceiling (a tunnel, a vault)',
+          id: 'vaulted',
+          value: d.vaulted,
+          onChanged: (v) => ctx.set(d.copyWith(vaulted: v)),
+        ),
+    ],
     HeadingRow('Floor plan'),
     if (ctx.onShape case final shape?)
       ActionRow(
@@ -317,6 +425,8 @@ List<PageRow> _roomRows(RoomCtx ctx) {
                 '${d.wallRuns.length} runs of wall.',
     ),
     if (d.outdoor) ..._groundRows(ctx),
+    if (d.outdoor) ..._streetRows(ctx),
+    if (d.outdoor) ..._trackRows(ctx),
     ..._deckRows(ctx),
     if (ctx.onInside case final on?)
       SwitchRow(
@@ -340,6 +450,24 @@ const roomSkies = <(int, String)>[
   (0xFFF0A868, 'Sunset'),
   (0xFF8C5CA8, 'Dusk'),
   (0xFF1E2448, 'Night'),
+];
+
+/// The colours an outdoor sky can fade to at the horizon.
+const roomHorizons = <(int, String)>[
+  (0xFFE4E0D8, 'Haze'),
+  (0xFFF2C47C, 'Gold'),
+  (0xFFF0A890, 'Peach'),
+  (0xFFC8A8D8, 'Lilac'),
+  (0xFF7CC8C0, 'Teal'),
+  (0xFF2A2440, 'Ink'),
+];
+
+/// A sky's glow: none, or a warm one soft or strong (its alpha).
+const roomGlows = <(int?, String)>[
+  (null, 'None'),
+  (0x99FFD890, 'Soft'),
+  (0xFFFFD890, 'Strong'),
+  (0xCCFF8CB4, 'Pink'),
 ];
 
 /// A run of wall's name: its side, and a number when the side has more
@@ -681,6 +809,600 @@ List<PageRow> _groundRows(RoomCtx ctx) {
   return rows;
 }
 
+/// The streets (outdoors): add one; each one's style, lines, sizes and
+/// points, removing.
+/// Race tracks (room_kit tracks.dart): a start, its look, and its pieces
+/// end to end (straights, curves, banks, ramps, jumps, width changes,
+/// boost pads, barriers), added, changed and removed.
+List<PageRow> _trackRows(RoomCtx ctx) {
+  final d = ctx.d;
+  final c = ctx.controller;
+  void change(RoomDesign next) =>
+      c.setKeeping(next, 'Something standing there would no longer fit');
+  void setTrack(RoomTrack n) => change(
+    d.copyWith(
+      tracks: [for (final x in d.tracks) x.id == n.id ? n.fittedTo(d) : x],
+    ),
+  );
+  String deg(double v) => '${v.round()}°';
+  final rows = <PageRow>[
+    HeadingRow('Race tracks'),
+    if (d.tracks.length < maxTracks)
+      ActionRow(
+        'Add a track',
+        id: 'addTrack',
+        icon: Icons.flag_outlined,
+        run: (_) {
+          // (A small oval in the middle of the area, as big as fits.)
+          final r = math.min(16.0, math.max(6.0, d.widthM / 2 - 12));
+          final side = math.max(4.0, math.min(40.0, d.depthM - 2 * r - 16));
+          change(
+            d.copyWith(
+              tracks: [
+                ...d.tracks,
+                RoomTrack(
+                  id: d.freeId('track'),
+                  x: (d.width ~/ 2 - (r / RoomDesign.cell).round()).clamp(
+                    0,
+                    d.width - 1,
+                  ),
+                  z: (d.depth ~/ 2 - (side / 2 / RoomDesign.cell).round())
+                      .clamp(0, d.depth - 1),
+                  pieces: [
+                    TrackPiece(length: side),
+                    TrackPiece(
+                      kind: TrackPieceKind.curve,
+                      radius: r,
+                      angle: -180,
+                    ),
+                    TrackPiece(length: side),
+                    TrackPiece(
+                      kind: TrackPieceKind.curve,
+                      radius: r,
+                      angle: -180,
+                    ),
+                  ],
+                ).fittedTo(d),
+              ],
+            ),
+          );
+        },
+      ),
+    NoteRow(
+      d.tracks.isEmpty
+          ? 'A race track is made of pieces laid end to end from its start '
+                'line: straights, curves, banked curves, ramps, jumps and '
+                'boost pads, with barriers along its sides. A game gets its '
+                'checkpoints, racing line, grid, respawn points and barriers '
+                'in the export.'
+          : 'Each piece starts where the last one ends. A loop closes when '
+                'its last piece comes back to the start line.',
+    ),
+  ];
+  for (final (i, t) in d.tracks.indexed) {
+    void setPiece(int k, TrackPiece p) => setTrack(
+      t.copyWith(
+        pieces: [for (final (j, q) in t.pieces.indexed) j == k ? p.fitted : q],
+      ),
+    );
+    final problem = trackProblem(d, t);
+    rows.addAll([
+      HeadingRow(
+        'Track ${i + 1} · ${t.pieces.length} pieces'
+        '${t.closed ? ' · ${t.laps} laps' : ' · a stage'}',
+      ),
+      if (problem != null) NoteRow(problem),
+      _groundChoice('Surface', t.surface, 'trackSurface:${t.id}', (g) {
+        setTrack(t.copyWith(surface: g));
+      }),
+      ChoiceRow('Road look', [
+        for (final style in StreetStyle.values)
+          Choice(
+            '${style.label} streets\' road',
+            selected: t.surface == streetFinishes(style).$1,
+            pick: () => setTrack(t.copyWith(surface: streetFinishes(style).$1)),
+          ),
+      ], id: 'trackRoad:${t.id}'),
+      NumberRow(
+        'Width',
+        id: 'trackW:${t.id}',
+        value: t.width,
+        min: RoomTrack.minWidth,
+        max: RoomTrack.maxWidth,
+        steps: ((RoomTrack.maxWidth - RoomTrack.minWidth) * 2).round(),
+        format: _metres,
+        onChanged: (v) => setTrack(t.copyWith(width: v)),
+      ),
+      ChoiceRow('Kerbs on the curves', [
+        for (final v in TrackKerbs.values)
+          Choice(
+            v.label,
+            selected: t.kerbs == v,
+            swatch: v == TrackKerbs.none ? null : v.colour,
+            pick: () => setTrack(t.copyWith(kerbs: v)),
+          ),
+      ], id: 'trackKerbs:${t.id}'),
+      for (final right in const [false, true])
+        ChoiceRow(right ? 'Right side' : 'Left side', [
+          for (final v in TrackSide.values)
+            Choice(
+              v.label,
+              selected: (right ? t.right : t.left) == v,
+              pick: () =>
+                  setTrack(right ? t.copyWith(right: v) : t.copyWith(left: v)),
+            ),
+        ], id: 'trackSide:${t.id}:${right ? 'r' : 'l'}'),
+      SwitchRow(
+        'Edge lines',
+        id: 'trackLines:${t.id}',
+        value: t.lines,
+        onChanged: (v) => setTrack(t.copyWith(lines: v)),
+      ),
+      SwitchRow(
+        'Chevron boards on the curves',
+        id: 'trackChevrons:${t.id}',
+        value: t.chevrons,
+        onChanged: (v) => setTrack(t.copyWith(chevrons: v)),
+      ),
+      SwitchRow(
+        'Start/finish gantry',
+        id: 'trackGantry:${t.id}',
+        value: t.gantry,
+        onChanged: (v) => setTrack(t.copyWith(gantry: v)),
+      ),
+      if (t.gantry)
+        ChoiceRow('Banner', [
+          for (final v in TrackBanner.values)
+            Choice(
+              v.label,
+              selected: t.banner == v,
+              pick: () => setTrack(t.copyWith(banner: v)),
+            ),
+        ], id: 'trackBanner:${t.id}'),
+      SwitchRow(
+        'A loop (laps)',
+        id: 'trackClosed:${t.id}',
+        value: t.closed,
+        onChanged: (v) => setTrack(t.copyWith(closed: v)),
+      ),
+      if (t.closed)
+        NumberRow(
+          'Laps',
+          id: 'trackLaps:${t.id}',
+          value: t.laps.toDouble(),
+          min: 1,
+          max: 20,
+          steps: 19,
+          format: (v) => '${v.round()}',
+          onChanged: (v) => setTrack(t.copyWith(laps: v.round())),
+        ),
+      NumberRow(
+        'Start grid',
+        id: 'trackGrid:${t.id}',
+        value: t.grid.toDouble(),
+        min: 0,
+        max: RoomTrack.maxGrid.toDouble(),
+        steps: RoomTrack.maxGrid,
+        format: (v) => v == 0 ? 'none' : '${v.round()} cars',
+        onChanged: (v) => setTrack(t.copyWith(grid: v.round())),
+      ),
+      NumberRow(
+        'Start across',
+        id: 'trackX:${t.id}',
+        value: t.x.toDouble(),
+        min: 0,
+        max: (d.width - 1).toDouble(),
+        steps: d.width - 1,
+        format: (v) => _metres(v * RoomDesign.cell),
+        onChanged: (v) => setTrack(t.copyWith(x: v.round())),
+      ),
+      NumberRow(
+        'Start back to front',
+        id: 'trackZ:${t.id}',
+        value: t.z.toDouble(),
+        min: 0,
+        max: (d.depth - 1).toDouble(),
+        steps: d.depth - 1,
+        format: (v) => _metres(v * RoomDesign.cell),
+        onChanged: (v) => setTrack(t.copyWith(z: v.round())),
+      ),
+      NumberRow(
+        'Start heading',
+        id: 'trackHeading:${t.id}',
+        value: t.heading.toDouble(),
+        min: 0,
+        max: 345,
+        steps: 23,
+        format: deg,
+        onChanged: (v) => setTrack(t.copyWith(heading: v.round())),
+      ),
+    ]);
+    for (final (k, p) in t.pieces.indexed) {
+      final curve = p.kind == TrackPieceKind.curve;
+      final jump = p.kind == TrackPieceKind.jump;
+      rows.addAll([
+        HeadingRow(
+          'Piece ${k + 1} · ${p.kind.label}'
+          '${curve ? ' ${p.angle > 0 ? 'right' : 'left'} ${deg(p.angle.abs())}' : ''}'
+          ' · ${_metres(p.lengthM)}',
+        ),
+        ChoiceRow('Kind', [
+          for (final v in TrackPieceKind.values)
+            Choice(
+              v.label,
+              selected: p.kind == v,
+              pick: () => setPiece(
+                k,
+                p.copyWith(
+                  kind: v,
+                  angle: v == TrackPieceKind.curve && p.angle == 0 ? 90 : null,
+                  length: v == TrackPieceKind.jump ? 18 : null,
+                ),
+              ),
+            ),
+        ], id: 'trackKind:${t.id}:$k'),
+        if (curve) ...[
+          NumberRow(
+            'Turn (left − / right +)',
+            id: 'trackAngle:${t.id}:$k',
+            value: p.angle,
+            min: -TrackPiece.maxAngle,
+            max: TrackPiece.maxAngle,
+            steps: 24,
+            format: deg,
+            onChanged: (v) => setPiece(k, p.copyWith(angle: v)),
+          ),
+          NumberRow(
+            'Radius',
+            id: 'trackRadius:${t.id}:$k',
+            value: p.radius,
+            min: TrackPiece.minRadius,
+            max: TrackPiece.maxRadius,
+            steps: 27,
+            format: _metres,
+            onChanged: (v) => setPiece(k, p.copyWith(radius: v)),
+          ),
+          NumberRow(
+            'Banking',
+            id: 'trackBank:${t.id}:$k',
+            value: p.bank,
+            min: 0,
+            max: TrackPiece.maxBank,
+            steps: 15,
+            format: (v) => v == 0 ? 'flat' : deg(v),
+            onChanged: (v) => setPiece(k, p.copyWith(bank: v)),
+          ),
+        ] else
+          NumberRow(
+            'Length',
+            id: 'trackLen:${t.id}:$k',
+            value: p.length,
+            min: jump ? TrackPiece.minJump : TrackPiece.minLength,
+            max: jump ? TrackPiece.maxJump : TrackPiece.maxLength,
+            steps: jump ? 18 : 56,
+            format: _metres,
+            onChanged: (v) => setPiece(k, p.copyWith(length: v)),
+          ),
+        if (jump)
+          NumberRow(
+            'Kicker height',
+            id: 'trackJumpH:${t.id}:$k',
+            value: p.height,
+            min: TrackPiece.minHeight,
+            max: TrackPiece.maxHeight,
+            steps: 16,
+            format: _metres,
+            onChanged: (v) => setPiece(k, p.copyWith(height: v)),
+          )
+        else
+          NumberRow(
+            'Rise (down − / up +)',
+            id: 'trackRise:${t.id}:$k',
+            value: p.rise,
+            min: -TrackPiece.maxRiseFor(p.lengthM),
+            max: TrackPiece.maxRiseFor(p.lengthM),
+            steps: 20,
+            format: (v) => v.abs() < 0.01
+                ? 'level'
+                : '${v > 0 ? '+' : '−'}${_metres(v.abs())}',
+            onChanged: (v) => setPiece(k, p.copyWith(rise: v)),
+          ),
+        NumberRow(
+          'Width at its end',
+          id: 'trackPieceW:${t.id}:$k',
+          value: p.width ?? 0,
+          min: 0,
+          max: RoomTrack.maxWidth,
+          steps: (RoomTrack.maxWidth * 2).round(),
+          format: (v) => v < RoomTrack.minWidth ? 'as before' : _metres(v),
+          onChanged: (v) => setPiece(
+            k,
+            p.copyWith(width: () => v < RoomTrack.minWidth ? null : v),
+          ),
+        ),
+        if (!jump)
+          SwitchRow(
+            'Boost pad',
+            id: 'trackBoost:${t.id}:$k',
+            value: p.boost,
+            onChanged: (v) => setPiece(k, p.copyWith(boost: v)),
+          ),
+        for (final right in const [false, true])
+          ChoiceRow(right ? 'Its right side' : 'Its left side', [
+            Choice(
+              'As the track',
+              selected: (right ? p.right : p.left) == null,
+              pick: () => setPiece(
+                k,
+                right
+                    ? p.copyWith(right: () => null)
+                    : p.copyWith(left: () => null),
+              ),
+            ),
+            for (final v in TrackSide.values)
+              Choice(
+                v.label,
+                selected: (right ? p.right : p.left) == v,
+                pick: () => setPiece(
+                  k,
+                  right
+                      ? p.copyWith(right: () => v)
+                      : p.copyWith(left: () => v),
+                ),
+              ),
+          ], id: 'trackPieceSide:${t.id}:$k:${right ? 'r' : 'l'}'),
+        ActionRow(
+          'Remove this piece',
+          id: 'removeTrackPiece:${t.id}:$k',
+          icon: Icons.remove_circle_outline,
+          run: (_) => setTrack(
+            t.copyWith(
+              pieces: [
+                for (final (j, q) in t.pieces.indexed)
+                  if (j != k) q,
+              ],
+            ),
+          ),
+        ),
+      ]);
+    }
+    if (t.pieces.length < RoomTrack.maxPieces) {
+      for (final (label, piece) in const [
+        ('Add a straight', TrackPiece()),
+        (
+          'Add a curve right',
+          TrackPiece(kind: TrackPieceKind.curve, angle: 90),
+        ),
+        (
+          'Add a curve left',
+          TrackPiece(kind: TrackPieceKind.curve, angle: -90),
+        ),
+        ('Add a jump', TrackPiece(kind: TrackPieceKind.jump)),
+      ]) {
+        rows.add(
+          ActionRow(
+            label,
+            id: 'addTrackPiece:${t.id}:${piece.kind.name}${piece.angle}',
+            icon: Icons.add,
+            run: (_) => setTrack(t.copyWith(pieces: [...t.pieces, piece])),
+          ),
+        );
+      }
+    }
+    rows.add(
+      ActionRow(
+        'Remove track',
+        id: 'removeTrack:${t.id}',
+        icon: Icons.delete_outline,
+        run: (_) => change(
+          d.copyWith(
+            tracks: [
+              for (final x in d.tracks)
+                if (x.id != t.id) x,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+  return rows;
+}
+
+List<PageRow> _streetRows(RoomCtx ctx) {
+  final d = ctx.d;
+  final c = ctx.controller;
+  void change(RoomDesign next) =>
+      c.setKeeping(next, 'Something standing there would no longer fit');
+  void setStreet(RoomStreet n) => change(
+    d.copyWith(
+      streets: [for (final x in d.streets) x.id == n.id ? n.fitted : x],
+    ),
+  );
+  final rows = <PageRow>[
+    HeadingRow('Streets'),
+    if (d.streets.length < maxStreets)
+      ActionRow(
+        'Add a street',
+        id: 'addStreet',
+        icon: Icons.add_road,
+        run: (_) {
+          final z = d.depth ~/ 2;
+          change(
+            d.copyWith(
+              streets: [
+                ...d.streets,
+                RoomStreet(
+                  id: d.freeId('street'),
+                  points: [(0, z), (d.width - 1, z)],
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    NoteRow(
+      d.streets.isEmpty
+          ? 'A street is a road with kerbs and raised pavements either '
+                'side, lying on the land. Streets that meet join with '
+                'rounded corners and zebra crossings.'
+          : 'Move each point; add points to turn corners. Run a street '
+                'into another one for a T-junction or a crossroads.',
+    ),
+  ];
+  for (final (i, s) in d.streets.indexed) {
+    rows.addAll([
+      HeadingRow(
+        'Street ${i + 1} · ${s.style == StreetStyle.town ? 'Town' : 'Plain'}'
+        ' · ${_metres(s.width)} road',
+      ),
+      ChoiceRow('Style', [
+        for (final (v, name) in const [
+          (StreetStyle.town, 'Town (blue-black asphalt, warm slabs)'),
+          (StreetStyle.plain, 'Plain (grey asphalt, concrete)'),
+        ])
+          Choice(
+            name,
+            selected: s.style == v,
+            pick: () => setStreet(s.copyWith(style: v)),
+          ),
+      ], id: 'streetStyle:${s.id}'),
+      ChoiceRow('Centre line', [
+        for (final v in StreetLine.values)
+          Choice(
+            v.label,
+            selected: s.centre == v,
+            pick: () => setStreet(s.copyWith(centre: v)),
+          ),
+      ], id: 'streetCentre:${s.id}'),
+      SwitchRow(
+        'Edge lines',
+        id: 'streetEdges:${s.id}',
+        value: s.edges,
+        onChanged: (v) => setStreet(s.copyWith(edges: v)),
+      ),
+      SwitchRow(
+        'Zebra crossings at junctions',
+        id: 'streetCross:${s.id}',
+        value: s.crossings,
+        onChanged: (v) => setStreet(s.copyWith(crossings: v)),
+      ),
+      NumberRow(
+        'Road width',
+        id: 'streetW:${s.id}',
+        value: s.width,
+        min: RoomStreet.minWidth,
+        max: RoomStreet.maxWidth,
+        steps: ((RoomStreet.maxWidth - RoomStreet.minWidth) * 2).round(),
+        format: _metres,
+        onChanged: (v) => setStreet(s.copyWith(width: v)),
+      ),
+      NumberRow(
+        'Pavement width',
+        id: 'streetWalk:${s.id}',
+        value: s.walk,
+        min: 0,
+        max: RoomStreet.maxWalk,
+        steps: (RoomStreet.maxWalk * 4).round(),
+        format: (v) => v == 0 ? 'none' : _metres(v),
+        onChanged: (v) => setStreet(s.copyWith(walk: v)),
+      ),
+      NumberRow(
+        'Kerb height',
+        id: 'streetKerb:${s.id}',
+        value: s.kerb,
+        min: 0,
+        max: RoomStreet.maxKerb,
+        steps: (RoomStreet.maxKerb * 100).round(),
+        format: (v) => v == 0 ? 'flush' : '${(v * 100).round()} cm',
+        onChanged: (v) => setStreet(s.copyWith(kerb: v)),
+      ),
+    ]);
+    for (final (k, (px, pz)) in s.points.indexed) {
+      List<(int, int)> moved((int, int) p) => [
+        for (final (j, q) in s.points.indexed) j == k ? p : q,
+      ];
+      rows.addAll([
+        NumberRow(
+          'Point ${k + 1} across',
+          id: 'streetX:${s.id}:$k',
+          value: px.toDouble(),
+          min: 0,
+          max: (d.width - 1).toDouble(),
+          steps: d.width - 1,
+          format: (v) => _metres(v * RoomDesign.cell),
+          onChanged: (v) =>
+              setStreet(s.copyWith(points: moved((v.round(), pz)))),
+        ),
+        NumberRow(
+          'Point ${k + 1} back to front',
+          id: 'streetZ:${s.id}:$k',
+          value: pz.toDouble(),
+          min: 0,
+          max: (d.depth - 1).toDouble(),
+          steps: d.depth - 1,
+          format: (v) => _metres(v * RoomDesign.cell),
+          onChanged: (v) =>
+              setStreet(s.copyWith(points: moved((px, v.round())))),
+        ),
+      ]);
+    }
+    if (s.points.length < RoomStreet.maxPoints) {
+      rows.add(
+        ActionRow(
+          'Add a point',
+          id: 'addStreetPoint:${s.id}',
+          icon: Icons.add_location_alt_outlined,
+          run: (_) {
+            // (On past the last point, the way the street was going.)
+            final (lx, lz) = s.points.last;
+            final (bx, bz) = s.points[s.points.length - 2];
+            final dx = (lx - bx).sign * 16, dz = (lz - bz).sign * 16;
+            setStreet(
+              s.copyWith(
+                points: [
+                  ...s.points,
+                  (
+                    (lx + dx).clamp(0, d.width - 1),
+                    (lz + dz).clamp(0, d.depth - 1),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      );
+    }
+    if (s.points.length > 2) {
+      rows.add(
+        ActionRow(
+          'Remove the last point',
+          id: 'removeStreetPoint:${s.id}',
+          icon: Icons.remove_circle_outline,
+          run: (_) => setStreet(
+            s.copyWith(points: s.points.sublist(0, s.points.length - 1)),
+          ),
+        ),
+      );
+    }
+    rows.add(
+      ActionRow(
+        'Remove street',
+        id: 'removeStreet:${s.id}',
+        icon: Icons.delete_outline,
+        run: (_) => change(
+          d.copyWith(
+            streets: [
+              for (final x in d.streets)
+                if (x.id != s.id) x,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+  return rows;
+}
+
 /// The decks: add one; each one's place, size and height, its stairs
 /// and ramps (side, place along it, width), removing.
 List<PageRow> _deckRows(RoomCtx ctx) {
@@ -769,6 +1491,47 @@ List<PageRow> _deckRows(RoomCtx ctx) {
         format: _metres,
         onChanged: (v) => change(k.copyWith(height: (v * 5).round() / 5)),
       ),
+      // (A solid ledge: filled to the floor in the walls' finish, no
+      // columns, nothing under it: a cave's shelf, a dais.)
+      SwitchRow(
+        'Solid ledge',
+        id: 'deckSolid:${k.id}',
+        value: k.solid,
+        onChanged: (v) => change(k.copyWith(solid: v)),
+      ),
+      // (A solid ledge's own face and how high its lip stands: a sewer
+      // walkway's concrete edge and low kerb.)
+      if (k.solid) ...[
+        ChoiceRow('Ledge sides', [
+          Choice(
+            'Like the walls',
+            selected: k.finish == null,
+            swatch: roomFinish(d.walls, FinishUse.walls).colour,
+            pick: () => change(k.copyWith(finish: () => null)),
+          ),
+          for (final f in finishesFor(FinishUse.walls))
+            Choice(
+              f.label,
+              selected: f.id == k.finish,
+              swatch: f.colour,
+              pick: () => change(k.copyWith(finish: () => f.id)),
+              picture: () => FinishPicture(f),
+            ),
+        ], id: 'deckFinish:${k.id}'),
+        NumberRow(
+          'Lip',
+          id: 'deckLip:${k.id}',
+          value: k.parapetHeight,
+          min: 0,
+          max: RoomDeck.parapet,
+          steps: (RoomDeck.parapet * 20).round(),
+          format: _metres,
+          onChanged: (v) {
+            final lip = (v * 20).round() / 20;
+            change(k.copyWith(lip: () => lip >= RoomDeck.parapet ? null : lip));
+          },
+        ),
+      ],
       if (k.stairs.length < RoomDeck.maxStairs) ...[
         ActionRow(
           'Add stairs',
@@ -1564,6 +2327,604 @@ List<PageRow> _terrainRows(RoomCtx ctx) {
       id: 'dropTerrain',
       icon: Icons.layers_clear_outlined,
       run: (_) => c.dropTerrain(),
+    ),
+    ..._landformRows(ctx),
+    ..._waterRows(ctx),
+  ];
+}
+
+/// Lakes and rivers on the terrain (room_kit's water.dart): add one;
+/// each one's place (a lake's middle, a river's points), size, depth,
+/// colour and shore, removing.
+List<PageRow> _waterRows(RoomCtx ctx) {
+  final d = ctx.d, c = ctx.controller;
+  void change(RoomDesign next) =>
+      c.setKeeping(next, 'Something standing there would no longer fit');
+  void setWater(RoomWater n) {
+    final f = n.fitted;
+    if (f == null) return;
+    change(
+      d.copyWith(waters: [for (final x in d.waters) x.id == f.id ? f : x]),
+    );
+  }
+
+  final mx = d.width ~/ 2, mz = d.depth ~/ 2;
+  final rows = <PageRow>[
+    HeadingRow('Water'),
+    if (d.waters.length < maxWaters) ...[
+      ActionRow(
+        'Add a lake',
+        id: 'addLake',
+        icon: Icons.water,
+        run: (_) => change(
+          d.copyWith(
+            waters: [
+              ...d.waters,
+              RoomWater(
+                id: d.freeId('lake'),
+                points: [(mx, mz)],
+                width: math.min(12, d.widthM * 0.4),
+                length: math.min(9, d.depthM * 0.4),
+              ),
+            ],
+          ),
+        ),
+      ),
+      ActionRow(
+        'Add a river',
+        id: 'addRiver',
+        icon: Icons.waves,
+        run: (_) => change(
+          d.copyWith(
+            waters: [
+              ...d.waters,
+              RoomWater(
+                id: d.freeId('river'),
+                kind: WaterKind.river,
+                points: [(0, mz), (d.width - 1, mz)],
+                width: 3,
+                depth: 0.9,
+              ),
+            ],
+          ),
+        ),
+      ),
+    ],
+    NoteRow(
+      d.waters.isEmpty
+          ? 'A lake is a rounded pool; a river runs along its points, '
+                'flowing from the first to the last. Each digs its bed '
+                'into the land and lies level under its banks, with a shore '
+                'of pebbles or sand.'
+          : 'The water lies under the lowest of the land round it: dig '
+                'or raise the land with the brush to set its height. A '
+                'river steps down along its course, never up.',
+    ),
+  ];
+  String cells(double v) => _metres(v * RoomDesign.cell);
+  for (final (i, w) in d.waters.indexed) {
+    final lake = w.kind == WaterKind.lake;
+    final shores = [
+      ('', 'The land\'s own'),
+      ('phPebbles', 'Pebbles'),
+      ('phSand', 'Sand'),
+      ('phSandWhite', 'White sand'),
+      ('phSandCoral', 'Coral sand'),
+      ('phSandRipple', 'Rippled sand'),
+      ('phGravel', 'Gravel'),
+      ('phStones', 'Stony gravel'),
+      ('phDirt', 'Earth'),
+    ];
+    rows.addAll([
+      HeadingRow(
+        '${w.kind.label} ${i + 1} · '
+        '${lake ? '${_metres(w.width)} × ${_metres(w.length)}' : '${_metres(w.width)} wide'}',
+      ),
+      if (lake) ...[
+        NumberRow(
+          'Middle across',
+          id: 'waterX:${w.id}',
+          value: w.points.first.$1.toDouble(),
+          min: 0,
+          max: (d.width - 1).toDouble(),
+          steps: d.width - 1,
+          format: cells,
+          onChanged: (v) =>
+              setWater(w.copyWith(points: [(v.round(), w.points.first.$2)])),
+        ),
+        NumberRow(
+          'Middle back to front',
+          id: 'waterZ:${w.id}',
+          value: w.points.first.$2.toDouble(),
+          min: 0,
+          max: (d.depth - 1).toDouble(),
+          steps: d.depth - 1,
+          format: cells,
+          onChanged: (v) =>
+              setWater(w.copyWith(points: [(w.points.first.$1, v.round())])),
+        ),
+      ],
+      NumberRow(
+        lake ? 'Size across' : 'Width',
+        id: 'waterW:${w.id}',
+        value: w.width,
+        min: RoomWater.minWidth,
+        max: RoomWater.maxWidth,
+        steps: ((RoomWater.maxWidth - RoomWater.minWidth) * 2).round(),
+        format: _metres,
+        onChanged: (v) => setWater(w.copyWith(width: v)),
+      ),
+      if (lake)
+        NumberRow(
+          'Size back to front',
+          id: 'waterL:${w.id}',
+          value: w.length,
+          min: RoomWater.minWidth,
+          max: RoomWater.maxWidth,
+          steps: ((RoomWater.maxWidth - RoomWater.minWidth) * 2).round(),
+          format: _metres,
+          onChanged: (v) => setWater(w.copyWith(length: v)),
+        ),
+      NumberRow(
+        'Depth',
+        id: 'waterDepth:${w.id}',
+        value: w.depth,
+        min: RoomWater.minDepth,
+        max: RoomWater.maxDepth,
+        steps: ((RoomWater.maxDepth - RoomWater.minDepth) * 10).round(),
+        format: _metres,
+        onChanged: (v) => setWater(w.copyWith(depth: v)),
+      ),
+      ChoiceRow('Colour', [
+        for (final (name, v) in RoomWater.colours)
+          Choice(
+            name,
+            selected: w.colour == v,
+            swatch: v,
+            pick: () => setWater(w.copyWith(colour: v)),
+          ),
+      ], id: 'waterColour:${w.id}'),
+      ChoiceRow('Shore', [
+        for (final (id, name) in shores)
+          Choice(
+            name,
+            selected: w.shore == id,
+            pick: () => setWater(w.copyWith(shore: id)),
+          ),
+      ], id: 'waterShore:${w.id}'),
+      if (w.shore.isNotEmpty)
+        NumberRow(
+          'Shore width',
+          id: 'waterBeach:${w.id}',
+          value: w.beach,
+          min: 0,
+          max: RoomWater.maxBeach,
+          steps: (RoomWater.maxBeach * 4).round(),
+          format: _metres,
+          onChanged: (v) => setWater(w.copyWith(beach: v)),
+        ),
+      if (w.shore.isNotEmpty)
+        SwitchRow(
+          'Flat beach',
+          id: 'waterFlat:${w.id}',
+          help:
+              'The shore lies nearly flat from the water out to its '
+              'width (a beach to set things on), then the bank rises.',
+          value: w.flat,
+          onChanged: (v) => setWater(w.copyWith(flat: v)),
+        ),
+      NumberRow(
+        'Wet sand',
+        id: 'waterWet:${w.id}',
+        value: w.wet,
+        min: 0,
+        max: RoomWater.maxWet,
+        steps: (RoomWater.maxWet * 4).round(),
+        format: _metres,
+        onChanged: (v) => setWater(w.copyWith(wet: v)),
+      ),
+      SwitchRow(
+        'Surf foam',
+        id: 'waterFoam:${w.id}',
+        value: w.foam,
+        onChanged: (v) => setWater(w.copyWith(foam: v)),
+      ),
+      SwitchRow(
+        'Frozen',
+        id: 'waterFrozen:${w.id}',
+        value: w.frozen,
+        onChanged: (v) => setWater(w.copyWith(frozen: v)),
+      ),
+    ]);
+    if (!lake) {
+      for (final (k, (px, pz)) in w.points.indexed) {
+        List<(int, int)> moved((int, int) p) => [
+          for (final (j, q) in w.points.indexed) j == k ? p : q,
+        ];
+        rows.addAll([
+          NumberRow(
+            'Point ${k + 1} across',
+            id: 'waterPX:${w.id}:$k',
+            value: px.toDouble(),
+            min: 0,
+            max: (d.width - 1).toDouble(),
+            steps: d.width - 1,
+            format: cells,
+            onChanged: (v) =>
+                setWater(w.copyWith(points: moved((v.round(), pz)))),
+          ),
+          NumberRow(
+            'Point ${k + 1} back to front',
+            id: 'waterPZ:${w.id}:$k',
+            value: pz.toDouble(),
+            min: 0,
+            max: (d.depth - 1).toDouble(),
+            steps: d.depth - 1,
+            format: cells,
+            onChanged: (v) =>
+                setWater(w.copyWith(points: moved((px, v.round())))),
+          ),
+        ]);
+      }
+      if (w.points.length < RoomWater.maxPoints) {
+        rows.add(
+          ActionRow(
+            'Add a point',
+            id: 'addWaterPoint:${w.id}',
+            icon: Icons.add_location_alt_outlined,
+            run: (_) {
+              // (On past the last point, the way it was flowing.)
+              final (lx, lz) = w.points.last;
+              final (bx, bz) = w.points[w.points.length - 2];
+              final dx = (lx - bx).sign * 16, dz = (lz - bz).sign * 16;
+              setWater(
+                w.copyWith(
+                  points: [
+                    ...w.points,
+                    (
+                      (lx + dx).clamp(0, d.width - 1),
+                      (lz + dz).clamp(0, d.depth - 1),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        );
+      }
+      if (w.points.length > 2) {
+        rows.add(
+          ActionRow(
+            'Remove the last point',
+            id: 'removeWaterPoint:${w.id}',
+            icon: Icons.remove_circle_outline,
+            run: (_) => setWater(
+              w.copyWith(points: w.points.sublist(0, w.points.length - 1)),
+            ),
+          ),
+        );
+      }
+    }
+    rows.add(
+      ActionRow(
+        'Remove ${w.kind.label.toLowerCase()}',
+        id: 'removeWater:${w.id}',
+        icon: Icons.delete_outline,
+        run: (_) => change(
+          d.copyWith(
+            waters: [
+              for (final x in d.waters)
+                if (x.id != w.id) x,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+  return rows;
+}
+
+/// Colours for a wall's coping: stone, then painted ones.
+const _copings = [
+  (RoomLandform.defaultCoping, 'Stone'),
+  (0xFFF0ECE2, 'White'),
+  (0xFFF2C434, 'Yellow'),
+  (0xFFD8483A, 'Red'),
+  (0xFF2FA8A0, 'Teal'),
+  (0xFF4A68C8, 'Blue'),
+  (0xFF3A3640, 'Charcoal'),
+];
+
+/// The terrain's levels and ramps: add one; each one's kind, place,
+/// size, heights, edge and grounds, removing.
+List<PageRow> _landformRows(RoomCtx ctx) {
+  final d = ctx.d, c = ctx.controller;
+  void change(RoomDesign next) =>
+      c.setKeeping(next, 'Something standing there would no longer fit');
+  void setForm(RoomLandform n) => change(
+    d.copyWith(
+      landforms: [
+        for (final x in d.landforms) x.id == n.id ? n.fittedTo(d) : x,
+      ],
+    ),
+  );
+  RoomLandform fresh(LandformKind kind) {
+    final w = math.min(kind == LandformKind.ramp ? 8 : 16, d.width);
+    final dp = math.min(16, d.depth);
+    return RoomLandform(
+      id: d.freeId(kind == LandformKind.ramp ? 'ramp' : 'level'),
+      kind: kind,
+      x: (d.width - w) ~/ 2,
+      z: (d.depth - dp) ~/ 2,
+      width: w,
+      depth: dp,
+    ).fittedTo(d);
+  }
+
+  String heightText(double v) => '${(v * 100).round() / 100}m';
+  final rows = <PageRow>[
+    HeadingRow('Levels and ramps'),
+    if (d.landforms.length < maxLandforms) ...[
+      ActionRow(
+        'Add a level',
+        id: 'addLevel',
+        icon: Icons.crop_square,
+        run: (_) => change(
+          d.copyWith(landforms: [...d.landforms, fresh(LandformKind.level)]),
+        ),
+      ),
+      ActionRow(
+        'Add a ramp',
+        id: 'addRamp',
+        icon: Icons.trending_up,
+        run: (_) => change(
+          d.copyWith(landforms: [...d.landforms, fresh(LandformKind.ramp)]),
+        ),
+      ),
+    ],
+    NoteRow(
+      d.landforms.isEmpty
+          ? 'Hard-edged ground beside the smooth hills: a level is a flat '
+                'top at a set height (a plaza, a platform); a ramp is a '
+                'straight slope between two heights. Each is edged by a '
+                'wall or a straight bank.'
+          : 'Heights are over the area\'s zero, not the land: a level '
+                'stays flat over a slope. Put a ramp against a level, its '
+                'high end at the level\'s height, to walk up to it.',
+    ),
+  ];
+  for (final (i, f) in d.landforms.indexed) {
+    final ramp = f.kind == LandformKind.ramp;
+    rows.addAll([
+      HeadingRow(
+        '${f.kind.label} ${i + 1} · ${heightText(f.height)}'
+        '${ramp ? ' · ${f.slopeDegrees.round()}° slope' : ''}',
+      ),
+      ChoiceRow('Kind', [
+        for (final k in LandformKind.values)
+          Choice(
+            k.label,
+            selected: f.kind == k,
+            pick: () => setForm(f.copyWith(kind: k)),
+          ),
+      ], id: 'formKind:${f.id}'),
+      NumberRow(
+        'Across',
+        id: 'formX:${f.id}',
+        value: f.x.toDouble(),
+        min: 0,
+        max: (d.width - f.width).toDouble(),
+        steps: math.max(1, d.width - f.width),
+        format: (v) => _metres(v * RoomDesign.cell),
+        onChanged: (v) => setForm(f.copyWith(x: v.round())),
+      ),
+      NumberRow(
+        'Back to front',
+        id: 'formZ:${f.id}',
+        value: f.z.toDouble(),
+        min: 0,
+        max: (d.depth - f.depth).toDouble(),
+        steps: math.max(1, d.depth - f.depth),
+        format: (v) => _metres(v * RoomDesign.cell),
+        onChanged: (v) => setForm(f.copyWith(z: v.round())),
+      ),
+      NumberRow(
+        'Width',
+        id: 'formW:${f.id}',
+        value: f.width.toDouble(),
+        min: RoomLandform.minSize.toDouble(),
+        max: d.width.toDouble(),
+        steps: math.max(1, d.width - RoomLandform.minSize),
+        format: (v) => _metres(v * RoomDesign.cell),
+        onChanged: (v) => setForm(f.copyWith(width: v.round())),
+      ),
+      NumberRow(
+        'Depth',
+        id: 'formD:${f.id}',
+        value: f.depth.toDouble(),
+        min: RoomLandform.minSize.toDouble(),
+        max: d.depth.toDouble(),
+        steps: math.max(1, d.depth - RoomLandform.minSize),
+        format: (v) => _metres(v * RoomDesign.cell),
+        onChanged: (v) => setForm(f.copyWith(depth: v.round())),
+      ),
+      NumberRow(
+        ramp ? 'High end' : 'Height',
+        id: 'formH:${f.id}',
+        value: f.height,
+        min: 0,
+        max: RoomLandform.maxHeight,
+        steps: (RoomLandform.maxHeight * 10).round(),
+        format: heightText,
+        onChanged: (v) => setForm(f.copyWith(height: v)),
+      ),
+      if (ramp) ...[
+        NumberRow(
+          'Low end',
+          id: 'formLow:${f.id}',
+          value: f.low,
+          min: 0,
+          max: RoomLandform.maxHeight,
+          steps: (RoomLandform.maxHeight * 10).round(),
+          format: heightText,
+          onChanged: (v) => setForm(f.copyWith(low: v)),
+        ),
+        ChoiceRow('Rises', [
+          for (final r in RampRise.values)
+            Choice(
+              r.label,
+              selected: f.rise == r,
+              pick: () => setForm(f.copyWith(rise: r)),
+            ),
+        ], id: 'formRise:${f.id}'),
+      ],
+      ChoiceRow('Edge', [
+        for (final e in LandEdge.values)
+          Choice(
+            e.label,
+            selected: f.edge == e,
+            pick: () => setForm(f.copyWith(edge: e)),
+          ),
+      ], id: 'formEdge:${f.id}'),
+      if (f.edge == LandEdge.wall)
+        SwitchRow(
+          'Coping and panels',
+          id: 'formTrim:${f.id}',
+          value: f.trim,
+          onChanged: (v) => setForm(f.copyWith(trim: v)),
+        ),
+      if (f.edge == LandEdge.wall && f.trim)
+        ChoiceRow('Coping colour', [
+          for (final (v, name) in _copings)
+            Choice(
+              name,
+              selected: f.cap == v,
+              swatch: v,
+              pick: () => setForm(f.copyWith(cap: v)),
+            ),
+        ], id: 'formCap:${f.id}'),
+      if (f.edge == LandEdge.bank)
+        NumberRow(
+          'Bank slope',
+          id: 'formAngle:${f.id}',
+          value: f.angle,
+          min: RoomLandform.minAngle,
+          max: RoomLandform.maxAngle,
+          steps: ((RoomLandform.maxAngle - RoomLandform.minAngle) / 5).round(),
+          format: (v) => '${v.round()}°',
+          onChanged: (v) => setForm(f.copyWith(angle: v)),
+        ),
+      _groundChoice(
+        'Top',
+        f.top,
+        'formTop:${f.id}',
+        (g) => setForm(f.copyWith(top: g)),
+      ),
+      _groundChoice(
+        f.edge == LandEdge.wall ? 'Wall' : 'Bank',
+        f.side,
+        'formSide:${f.id}',
+        (g) => setForm(f.copyWith(side: g)),
+      ),
+      ActionRow(
+        'Remove ${f.kind.label.toLowerCase()}',
+        id: 'removeForm:${f.id}',
+        icon: Icons.delete_outline,
+        run: (_) => change(
+          d.copyWith(
+            landforms: [
+              for (final x in d.landforms)
+                if (x.id != f.id) x,
+            ],
+          ),
+        ),
+      ),
+    ]);
+  }
+  return rows;
+}
+
+/// The Spots page: marked spots (room_kit marks.dart) a game puts
+/// things at: where the player starts, the exits (and the room each
+/// leads to), where people stand, where chests go.
+List<PageRow> _markRows(RoomCtx ctx) {
+  final d = ctx.d, c = ctx.controller;
+  final names = markNames(d.marks);
+  final m = c.chosen;
+  final i = c.chosenMark;
+  return [
+    NoteRow(
+      'Marked spots for a game: where the player starts, the exits, '
+      'where people stand and where chests go. Each is a named point in '
+      'the room\'s .glb (start_0, exit_0...), facing its way. New spots go '
+      'on the cursor\'s square.',
+    ),
+    for (final k in MarkKind.values)
+      ActionRow(
+        'Add a ${k.label.toLowerCase()} spot',
+        id: 'addMark_${k.name}',
+        icon: switch (k) {
+          MarkKind.start => Icons.flag_outlined,
+          MarkKind.exit => Icons.logout,
+          MarkKind.npc => Icons.person_outline,
+          MarkKind.chest => Icons.inventory_2_outlined,
+        },
+        run: (_) => c.addMark(k),
+      ),
+    if (d.marks.isNotEmpty && ctx.onSpots != null)
+      ActionRow(
+        'Move the spots',
+        id: 'moveMarks',
+        icon: Icons.open_with,
+        run: (_) => ctx.onSpots!(),
+      ),
+    if (d.marks.isNotEmpty)
+      ChoiceRow(
+        'Spot',
+        [
+          for (final (k, n) in names.indexed)
+            Choice(n, selected: i == k, pick: () => c.chooseMark(k)),
+        ],
+        id: 'chosenMark',
+        grid: false,
+      ),
+    if (m != null) ...[
+      NumberRow(
+        'Facing',
+        id: 'markFacing',
+        value: m.facing.toDouble(),
+        min: 0,
+        max: 315,
+        steps: 7,
+        format: (v) => '${v.round()}°',
+        onChanged: (v) => c.setMarkFacing(v.round()),
+      ),
+      if (m.kind == MarkKind.exit)
+        ChoiceRow(
+          'Leads to',
+          [
+            Choice(
+              'Not set',
+              selected: m.to.isEmpty,
+              pick: () => c.setMarkTo(''),
+            ),
+            for (final r in {...ctx.rooms, if (m.to.isNotEmpty) m.to})
+              if (r != d.name)
+                Choice(r, selected: m.to == r, pick: () => c.setMarkTo(r)),
+          ],
+          id: 'markTo',
+          grid: false,
+        ),
+      ActionRow(
+        'Take this spot away',
+        id: 'removeMark',
+        icon: Icons.delete_outline,
+        run: (_) => c.removeMark(),
+      ),
+    ],
+    NoteRow(
+      'Green: start. Amber: exits. Blue: people. Gold: chests. The tick '
+      'shows the way each faces.',
     ),
   ];
 }

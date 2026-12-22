@@ -15,6 +15,7 @@ import 'mounts.dart';
 import 'paint/livery.dart';
 import 'parts/engine.dart';
 import 'parts/interior.dart';
+import 'parts/wheels.dart' show WheelSpec;
 import 'pose.dart';
 
 /// One piece of a car: a mesh with the light baked into its colours,
@@ -39,10 +40,29 @@ class CarPiece {
     this.bay = false,
     this.ground = false,
     this.picture = false,
+    this.damagePart,
+    this.stage = 0,
+    this.base,
+    this.dark = false,
   }) : position = position ?? Vector3.zero(),
        axle = axle ?? Vector3(0, 0, 1);
   final String name;
   final Mesh mesh;
+
+  /// The part that takes damage it belongs to (damage.dart: a bumper, a
+  /// door, a window...), if any.
+  final String? damagePart;
+
+  /// Its damage stage (`DamageStage.index`: 0 good, 1 beat up, 2
+  /// damaged, 3 wrecked). A piece at a stage above 0 is skinned from
+  /// that stage's page ([CarModel.damagePages]).
+  final int stage;
+
+  /// The piece this one is a damaged version of (its name), if any.
+  final String? base;
+
+  /// A lamp broken past lighting (a wrecked lamp): drawn, never lit.
+  final bool dark;
   final Vector3 position;
 
   /// It rolls: turns about [axle] through its [position] (the hub).
@@ -102,7 +122,7 @@ class CarPiece {
   final bool picture;
 
   /// The lamp it is (null: none), by its name (lights.dart).
-  late final CarLamp? lamp = CarLamp.of(name);
+  late final CarLamp? lamp = dark ? null : CarLamp.of(base ?? name);
 
   /// This piece moved by [by].
   CarPiece moved(Vector3 by) => CarPiece(
@@ -124,6 +144,10 @@ class CarPiece {
     bay: bay,
     ground: ground,
     picture: picture,
+    damagePart: damagePart,
+    stage: stage,
+    base: base,
+    dark: dark,
   );
 }
 
@@ -191,10 +215,25 @@ class CarModel {
     this.livery = const LiverySpec(),
     this.bayPicture,
     this.bayPictureSize = 0,
-  });
+    List<CarPiece>? undamaged,
+    this.damagePages = const {},
+  }) : undamaged = undamaged ?? pieces;
   final CarDesign design;
   final CarBody body;
+
+  /// What is drawn: every part at the damage stage the design gives it
+  /// ([undamaged] with the damaged parts' pieces swapped for their
+  /// stage's).
   final List<CarPiece> pieces;
+
+  /// The pieces with nothing damaged (damage.dart makes every stage of
+  /// every part from them: the .glb carries them all).
+  final List<CarPiece> undamaged;
+
+  /// The pages of the damage stages [pieces] uses, by stage (1 beat up, 2
+  /// damaged, 3 wrecked): [page] with that stage's scrapes and bare metal
+  /// painted on every part that takes damage.
+  final Map<int, Uint32List> damagePages;
 
   /// The body's mounts, where they are on the body: the body stands
   /// [lift] higher in the car than they say (its ride height).
@@ -291,6 +330,9 @@ class CarModel {
   ///
   /// And its livery ('livery': the livery's kind and colours, the race
   /// number, the plates' style and text, how worn and how dirty it is).
+  ///
+  /// And its tyres ('tyres': the tyre, its tread (skid_kit's id: the
+  /// skid marks it leaves), its width in millimetres).
   Map<String, Object?> get gameData => {
     'drive': design.drive.name,
     'seats': [for (final s in seats) s.toJson()],
@@ -302,6 +344,13 @@ class CarModel {
       'color': glowColor,
     },
     'livery': livery.gameData,
+    'tyres': _tyres(WheelSpec.of(design, body)),
+  };
+
+  static Map<String, Object?> _tyres(WheelSpec w) => {
+    'kind': w.tyre.name,
+    'tread': w.tyre.tread.id,
+    'widthMm': (w.width * 1000).round(),
   };
 
   /// The body's size: length (x), height (y), width (z).
@@ -388,6 +437,8 @@ class CarModel {
       'full': CarShot(t, span, -0.25, math.pi / 4),
       'front': CarShot(t, body.width * 1.6, -0.05, math.pi / 2),
       'side': CarShot(t, span, -0.03, 0),
+      // (The left side: a left-hand part's damage.)
+      'sideLeft': CarShot(t, span, -0.03, math.pi),
       'back': CarShot(t, body.width * 1.6, -0.05, -math.pi / 2),
     };
   }
@@ -408,8 +459,12 @@ class Car {
     this._litPage,
     this._litCabinPage,
     this._bayPicture,
+    this._damagePages,
   );
   final CarModel model;
+
+  /// The damage stages' pages in use.
+  final List<ui.Image> _damagePages;
   final Node root;
   final List<Node> wheels;
   final List<Vector3> _axles;
@@ -578,7 +633,14 @@ class Car {
   }
 
   void dispose() {
-    for (final p in [_page, _cabinPage, _litPage, _litCabinPage, _bayPicture]) {
+    for (final p in [
+      _page,
+      _cabinPage,
+      _litPage,
+      _litCabinPage,
+      _bayPicture,
+      ..._damagePages,
+    ]) {
       if (p != null) releaseImage(p);
     }
   }
@@ -684,6 +746,14 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
     clear: Clear.plastic,
     name: 'car clear plastic',
   );
+  // The damage stages' pages, each made once, now (only those in use).
+  final damageImages = <ui.Image>[];
+  final damaged = <int, Surface>{};
+  for (final e in model.damagePages.entries) {
+    final img = await imageFromArgb(e.value, model.pageSize, model.pageSize);
+    damageImages.add(img);
+    damaged[e.key] = Surface(texture: img, lit: lit, name: 'car damage');
+  }
   final named = <String, Node>{};
   final root = Node(name: 'car');
   final movers = <String, Node>{
@@ -707,7 +777,9 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
             ? (p.tint == null ? glass : clear(p.tint!))
             : p.picture
             ? picture
-            : (p.cabin || p.engine ? cabin : surface),
+            : p.cabin || p.engine
+            ? cabin
+            : (damaged[p.stage] ?? surface),
         // (Clear plastic is drawn over what is inside it.)
         depthBias: p.plastic ? 0.03 : 0,
         // (The glow's light lies on the ground, over its base.)
@@ -739,5 +811,6 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
     litPage,
     litCabinPage,
     bayPicture,
+    damageImages,
   );
 }

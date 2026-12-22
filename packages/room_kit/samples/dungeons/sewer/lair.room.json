@@ -1,0 +1,176 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Old Drain: Lair",
+  "width": 14,
+  "depth": 12,
+  "cell": 0.5,
+  "height": 3.4,
+  "floor": "dgSewerGrime",
+  "walls": "dgSewerBrick",
+  "ceiling": "dgSewerGrime",
+  "openings": [
+    {
+      "id": "cistern",
+      "kind": "door",
+      "wall": "front",
+      "at": 4,
+      "width": 2,
+      "style": "steel",
+      "open": false,
+      "swing": "out",
+      "hinge": "left"
+    }
+  ],
+  "objects": [
+    {
+      "id": "item1",
+      "type": "item-2x1-47",
+      "x": 5,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "item": {
+        "kind": "item",
+        "version": 1,
+        "name": "Pirate Chest",
+        "family": "chest",
+        "parts": {
+          "chestType": "treasure",
+          "chestLid": "dome",
+          "chestBody": "wood",
+          "chestTrim": "both",
+          "chestMetal": "polished",
+          "chestLock": "plate",
+          "chestState": "closed",
+          "chestLoot": "gold"
+        },
+        "colors": {
+          "chestWood": 4286205485,
+          "chestMetalColour": 4292125215,
+          "chestLining": 4286193459
+        },
+        "sliders": {}
+      }
+    },
+    {
+      "id": "item2",
+      "type": "item-1x2-119",
+      "x": 10,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "item": {
+        "kind": "item",
+        "version": 1,
+        "name": "Putty Drum",
+        "family": "chest",
+        "parts": {
+          "chestType": "barrel",
+          "chestBody": "steel",
+          "chestTrim": "bands",
+          "chestMetal": "polished",
+          "chestState": "open",
+          "chestLoot": "gems"
+        },
+        "colors": {
+          "chestWood": 4293519069,
+          "chestMetalColour": 4282219481,
+          "chestLining": 4294937119
+        },
+        "sliders": {}
+      }
+    },
+    {
+      "id": "item3",
+      "type": "item-2x2-49",
+      "x": 1,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "item": {
+        "kind": "item",
+        "version": 1,
+        "name": "Supply Crate",
+        "family": "chest",
+        "parts": {
+          "chestType": "crate",
+          "chestBody": "painted",
+          "chestTrim": "corners",
+          "chestMetal": "rusty",
+          "chestLock": "padlock",
+          "chestState": "closed",
+          "chestLoot": "gold"
+        },
+        "colors": {
+          "chestWood": 4292125215,
+          "chestMetalColour": 4290269994,
+          "chestLining": 4281219694
+        },
+        "sliders": {}
+      }
+    },
+    {
+      "id": "dgPipes1",
+      "type": "dgPipes",
+      "x": 3,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgGrate1",
+      "type": "dgGrate",
+      "x": 8,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgRubble1",
+      "type": "dgRubble",
+      "x": 10,
+      "z": 9,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgFallenBlocks1",
+      "type": "dgFallenBlocks",
+      "x": 1,
+      "z": 8,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    }
+  ],
+  "marks": [
+    {
+      "kind": "npc",
+      "x": 0.25,
+      "z": 0.75,
+      "facing": 180
+    },
+    {
+      "kind": "exit",
+      "x": -1.0,
+      "z": 2.0,
+      "facing": 0,
+      "to": "Old Drain: Cistern"
+    }
+  ],
+  "vaulted": true
+}

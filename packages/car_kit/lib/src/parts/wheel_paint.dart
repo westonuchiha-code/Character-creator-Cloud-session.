@@ -8,6 +8,8 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:skid_kit/skid_kit.dart' show TreadCell;
+
 import '../paint/page.dart';
 import '../paint/tiles.dart';
 import 'wheels.dart';
@@ -104,13 +106,24 @@ void paintWheels(
         final edge = ty == 0 || ty == 15 || ty == 7 || ty == 8;
         if (!block || edge) return shade(tyreBlack, 0.4);
         return mix(worn.tint(tyreBlack, x, y, 0.2), 0xFF55555A, 0.16);
-      default:
+      case TyreKind.street || TyreKind.whitewall || TyreKind.stretched:
         // Two grooves round the tyre; sipes across its shoulders.
         var c = worn.tint(tyreBlack, x, y, 0.16);
         if (ty == 5 || ty == 10) return shade(tyreBlack, 0.4);
         if ((ty < 3 || ty > 12) && tx % 4 == 0) return shade(tyreBlack, 0.45);
         if (ty > 5 && ty < 10 && (tx + ty) % 8 == 0) c = shade(c, 0.6);
         return mix(c, 0xFF55555A, 0.12);
+      default:
+        // The newer treads, from their maps (skid_kit): each line one
+        // step round, each character one step across; grooves as deep
+        // as the street tyre's, sipes cut in, chunky blocks worn
+        // lighter.
+        final cell = w.tyre.tread.at(tx, ty);
+        if (cell == TreadCell.groove) return shade(tyreBlack, 0.4);
+        final chunky = w.tyre.chunky;
+        var c = worn.tint(tyreBlack, x, y, chunky ? 0.2 : 0.16);
+        if (cell == TreadCell.sipe) c = shade(c, 0.6);
+        return mix(c, 0xFF55555A, chunky ? 0.16 : 0.12);
     }
   });
 
@@ -157,7 +170,7 @@ int _tyre(WheelSpec w, Grain rubber, int x, int y, double rho, double ang) {
   final r = w.radius, rr = w.rimRadius;
   final slick = w.tyre == TyreKind.slick;
   var c = rubber.tint(tyreBlack, x, y, slick ? 0.06 : 0.1);
-  if (w.tyre == TyreKind.offroad && rho > r - 0.034) {
+  if (w.tyre.chunky && rho > r - 0.034) {
     // Shoulder blocks running down the sidewall.
     final k = (ang / (2 * math.pi) * 24).floor();
     final deep = rho > r - 0.02;

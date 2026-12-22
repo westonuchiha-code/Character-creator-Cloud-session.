@@ -46,6 +46,12 @@ List<(int, int, int, int)> cellRects(
 String groundMaterial(RoomDesign d, String id) =>
     id == d.floor ? 'floor' : 'ground:$id';
 
+/// The material a bank's or a step's face in ground [id] is drawn with:
+/// [groundMaterial]'s; under snow one of its own (`ground:<id>~side`), as
+/// a face only takes a dusting (snow_ground.dart).
+String groundSideMaterial(RoomDesign d, String id) =>
+    d.snowy ? 'ground:$id~side' : groundMaterial(d, id);
+
 /// The outdoor ground of [d] (ground.dart): the base ground and each
 /// patch as faces over the cells they top (one part a finish, on the
 /// floor's layer), the faces of the steps where cells meet at different
@@ -63,7 +69,11 @@ List<RoomPart> _ground(
   if (t != null) {
     final parts = _terrainParts(d, t, textures);
     final finishes = <String, RoomFinish>{};
+    _landformParts(d, finishes, parts);
     _pathParts(d, finishes, parts);
+    _streetParts(d, finishes, parts);
+    _trackParts(d, finishes, parts);
+    _buildingParts(d, finishes, parts);
     for (final e in finishes.entries) {
       if (e.key == 'floor') continue;
       textures[e.key] ??= (e.value, e.value.pixels());
@@ -152,8 +162,8 @@ List<RoomPart> _ground(
     final aHigh = ha0 + ha1 > hb0 + hb1;
     final high = aHigh ? a : b;
     final bank = groundBank(finishOf(high < -1 ? -1 : high));
-    final m = groundMaterial(d, bank);
-    stepFinish[m] ??= _groundOr(d, bank);
+    final m = groundSideMaterial(d, bank);
+    stepFinish[m] ??= _groundOr(d, bank, side: true);
     final mb = steps[m] ??= MeshBuilder();
     final metres = stepFinish[m]!.metres;
     // (It faces the lower side: +z or +x when the cell before is higher.
@@ -238,6 +248,9 @@ List<RoomPart> _ground(
   finishes.addAll(stepFinish);
 
   _pathParts(d, finishes, parts);
+  _streetParts(d, finishes, parts);
+  _trackParts(d, finishes, parts);
+  _buildingParts(d, finishes, parts);
 
   for (final e in finishes.entries) {
     if (e.key == 'floor') continue;
@@ -285,8 +298,11 @@ void _pathParts(
 /// Path [p] of [d] as a strip lying on the ground (null: too short):
 /// through its points' middles, mitred at the turns, sampled every half
 /// metre so it follows slopes and steps, the samples that add nothing
-/// (the ground straight under them) left out. Its texture runs along it
-/// ([metres] a repeat).
+/// (the ground straight under them) left out. A path whose ground may
+/// not bend ([RoomFinish.bends] false) is graded in straight pieces
+/// (grade.dart) and sampled on each crease between them, so each piece
+/// lies flat or on one slope. Its texture runs along it ([metres] a
+/// repeat).
 Mesh? pathMesh(RoomDesign d, RoomPath p, double metres) {
   final pts = [for (final (x, z) in p.points) d.cellCentre(x, z)];
   if (pts.length < 2) return null;
@@ -310,7 +326,11 @@ Mesh? pathMesh(RoomDesign d, RoomPath p, double metres) {
     final k = 1 / math.max(0.35, mx * b.$1 + mz * b.$2);
     sides.add((mx * k, mz * k));
   }
-  // Samples: (x, z, side x, side z, length along).
+  // (A path that may not bend: graded in straight pieces, grade.dart;
+  // a sample on each crease between them, square across.)
+  final graded = groundBends(p.ground) ? null : gradeNetOf(d).lineOf(p);
+  final creases = graded?.breaks ?? const <double>[];
+  // Samples: (x, z, side x, side z, length along, kept).
   final samples = <(double, double, double, double, double, bool)>[];
   var along = 0.0;
   for (var i = 0; i + 1 < pts.length; i++) {
@@ -318,18 +338,27 @@ Mesh? pathMesh(RoomDesign d, RoomPath p, double metres) {
     final (bx, bz) = pts[i + 1];
     final len = math.sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
     final n = math.max(1, (len / 0.5).ceil());
-    for (var j = 0; j < n; j++) {
-      final t = j / n;
-      // (The side vector turns from one point's to the next's.)
-      final sx = sides[i].$1 + (sides[i + 1].$1 - sides[i].$1) * t;
-      final sz = sides[i].$2 + (sides[i + 1].$2 - sides[i].$2) * t;
+    final ts = <(double, bool)>[
+      for (var j = 0; j < n; j++) (j / n, j == 0),
+      for (final s in creases)
+        if (s > along + 1e-6 && s < along + len - 1e-6)
+          ((s - along) / len, true),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    for (final (t, must) in ts) {
+      // (The side vector turns from one point's to the next's; on a
+      // graded path square across between its points.)
+      var sx = sides[i].$1 + (sides[i + 1].$1 - sides[i].$1) * t;
+      var sz = sides[i].$2 + (sides[i + 1].$2 - sides[i].$2) * t;
+      if (graded != null && t > 0) {
+        (sx, sz) = right(dirs[i]);
+      }
       samples.add((
         ax + (bx - ax) * t,
         az + (bz - az) * t,
         sx,
         sz,
         along + len * t,
-        j == 0,
+        must,
       ));
     }
     along += len;

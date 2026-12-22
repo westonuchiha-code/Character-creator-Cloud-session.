@@ -2,8 +2,9 @@
 
 Vertical dance clips (1080x1920 MP4, H.264) from Puppet Stage's people and
 dances: made from a short JSON recipe (headless, for scripts), or picked
-with a controller at the TV (the app). Windows only (rendering runs
-ffmpeg).
+with a controller at the TV (the app). The app is Windows only; the
+headless render (below) runs on Windows and Linux. Both need ffmpeg (on
+PATH, or `FFMPEG=<path>`; on Linux `apt install ffmpeg`).
 
 Everything on screen comes from Puppet Stage (`apps/puppet_stage`, through
 `package:puppet_stage/clip_api.dart`): the grooves and hip hop steps, the
@@ -62,6 +63,55 @@ A folder renders every `.json` recipe in it, one after another.
 `--dart-define=FRAMES=<dir>` also writes `<recipe>_shots.png`, a contact
 sheet of the first 12 shots, to check a clip without playing it.
 A 15-second clip takes about 20 seconds on the PC.
+
+On Linux (a cloud container, no screen) the same command works; add
+`--enable-impeller --enable-flutter-gpu` for the GPU renderer (without
+them the Classic renderer draws the frames).
+
+## Car chase (tool/chase_movie_test.dart)
+
+"Coast Road", a 89-second car chase cut to a song map's bars: Car
+Creator cars (car_kit) with Character Creator cast members sat in them
+(faces on cues, heads turning), down a road through Room Creator
+outdoor areas (room_kit), with a slow-motion near miss and a finish
+line. The parts it is made of are in `lib/src/drive.dart` (the road and
+its areas, cars driven on speed and lane keys, riders).
+
+    flutter test tool/chase_movie_test.dart --enable-impeller --enable-flutter-gpu \
+      --dart-define=OUT=<dir> --dart-define=MAP=<song.songmap.json> \
+      --dart-define=SONG=<song.wav> [--dart-define=SHEET=true] [--dart-define=CRF=31]
+
+Without `MAP` it is timed to 158 BPM; without `SONG` the MP4 is silent.
+`SHEET=true` writes only the sheets: `coast_road_shots.png` (a frame from
+every shot) and `coast_road_low.png` (the 48 frames with the camera
+nearest the ground, to check the road).
+
+## Summoning (tool/summon_movie_test.dart)
+
+A 21-second vertical scene (1080x1920): Midnight (Character Creator
+cast) raises a vape wand (Weapon Creator) in a stone circle at dusk
+(Room Creator outdoor area), draws on it and blows the cloud up
+('vapeSummon'); the cloud drifts over the circle, gathers and swirls
+(vfx_kit's summon family) and a spider (Monster Creator) forms out of it
+from the ground up with a glowing edge, then rears, walks and bites.
+No music. `lib/src/fx_stage.dart` stands vfx_kit effects in 3D as
+camera-facing cards (`FxBook`, `FxCue`, `FxStage`) and fades a model in
+by an effect's `reveal` (`Materialiser`, engine3d's `Dissolve`).
+
+    flutter test tool/summon_movie_test.dart --enable-impeller --enable-flutter-gpu \
+      --dart-define=OUT=<dir> [--dart-define=SHEET=true] [--dart-define=AT=5.1,12.9]
+
+`SHEET=true` writes only `summoning_shots.png` (24 frames); `AT=` writes
+those moments full size (`at_<t>.png`) and nothing else.
+
+`tool/summon_kinds_test.dart` films the other two vape summons the same
+way (`KIND=ground`: 'vapeSummonGround', the fog blown down over the
+ground and the spider rising out of it; `KIND=ring`: 'vapeSummonRing',
+a smoke ring that becomes a portal the spider walks out of, the portal
+played big enough for it by its reveal's `doorway`). Every cue comes from
+the move's own events. Shots on the spider turn round it until her arm
+and wand are out of the picture. Writes `summon_<kind>.mp4`, or
+`summon_<kind>_shots.png` with `SHEET=true`.
 
 ## Recipe
 
@@ -240,6 +290,57 @@ The test skits:
   escalating rattle, Juno's one-finger push and walk-in, the door closing
   behind her, and Remy running into it. It renders to
   `door_push_demo.mp4` and `door_push_demo_shots.png` next to it.
+
+## Creator exports in clips and scenes
+
+Clip Studio reads the creators' export standard
+(`apps/character_creator/EXPORTS.md`), so what it plays comes from the
+exported file, as a game would get it:
+
+- **A character `.glb`** (`{"glb": ...}`) plays its own baked clips. In a
+  dance list or an action, `own:<clip>` names one of its clips
+  (`own:drinkPotion`, `own:ledgeHang`); a plain move id picks the file's
+  `<move>@<loadout>` clip first, then `<move>`, then Puppet Stage's move.
+  It swaps its own face pictures by name (blink, lip sync, moods, mood
+  talking), swings its hair and coat tails by its `swayChains`, and shows
+  a clip's props (the potion bottle) only while the clip holds them.
+- **Gear:** `"gear"` on a cast entry hangs weapon or shield `.glb`s on the
+  character: `"gear": ["sword.glb", {"file": "shield.glb", "on": "shield_L"}]`
+  (a Locker model name or a file; `on` defaults to the gear file's own
+  attach point), at the file's `gearScale`. `"gear": []` hangs nothing.
+  Without it, a design carries its own loadout.
+  The gear is shown or put away per clip as the file says (`gear: held` or
+  `stowed`: dances, drinking, walking, sitting in a car), so no recipe needs
+  `"gear": []` for those moves.
+- **A Creator design** (`preset` or `design`) is made into its export in
+  memory first, so it has every Creator move (manners, climbing, ledges,
+  doors, ladders, potions, vape moves, loadout variants) and carries its
+  weapons and shields.
+- **Other creators' things:** a car, ride, item, weapon, vehicle or
+  monster `.glb`, Locker preset or design file is a cast member too. It
+  stands, walks or drives along `walk`/`run` actions, and plays its own
+  clips (a monster's moves). The app's cast picker lists them by kind.
+- **Seats:** `"seat": {"in": "<car's name>", "seat": "<seat id>"}` puts a
+  character export in a car's seat (car_kit's seating, its `carSeat_*`
+  clips); it rides along with the car.
+- **Riding:** `"ride": "<ride's name>"` stands a character export on a
+  ride of the cast (a skateboard `.glb`): the board goes under their feet
+  as their riding clips for its stance class put it (`rideFeet`, and an
+  ollie's `rideBoard` lift and tip). `walk` actions cruise on it, `run`
+  pushes, standing still stands on it, and `{"move": "rideOllie"}` (or
+  any riding move) plays on it; the wheels roll as they go
+  (`test/ride_glb_test.dart`).
+- **Rooms:** a room `.glb` (or a Locker room model) works as a set, like a
+  `.room.json`: `"set": {"room": "den.glb"}`. Its rides and marquee bulbs
+  run.
+- **Clear shots:** `face` and `close` shots check the line of sight to
+  each face against everything solid on the set (a car's pillars, roof and
+  doors, furniture) and move round or lift until it is clear; wider shots
+  keep a clear view of their subjects.
+
+Tests: `test/export_figure_test.dart` (poses, faces, gear and props from
+the file, on all 11 bases), `test/export_cast_test.dart`,
+`test/car_scene_test.dart`, `test/library_kinds_test.dart`.
 
 ## Tests and pictures
 

@@ -6,6 +6,7 @@
 // degrees, 0 = right, 90 = up. Times are in seconds.
 
 import 'anchors.dart';
+import 'reveal.dart';
 
 /// Where new particles appear, relative to the effect origin.
 enum EmitterShape {
@@ -181,6 +182,14 @@ class Emitter {
   /// tall as it is wide).
   final double flatten;
 
+  /// Vortex: each particle also circles round the pivot's upright axis,
+  /// [swirl] metres out at birth and [swirlEnd] times that when it dies
+  /// (below 1 it is drawn in), at [swirlHz] turns a second, all the same
+  /// way. Seen side on the circle is an ellipse [swirlTilt] as tall as it
+  /// is wide (a whirl lying on the ground as a game camera sees it). The
+  /// particle's start on the circle is random.
+  final double swirl, swirlHz, swirlTilt, swirlEnd;
+
   const Emitter({
     this.shape = EmitterShape.point,
     this.radius = 0,
@@ -218,41 +227,50 @@ class Emitter {
     this.offsetX = 0,
     this.offsetY = 0,
     this.flatten = 0,
+    this.swirl = 0,
+    this.swirlHz = 0,
+    this.swirlTilt = 0.3,
+    this.swirlEnd = 1,
   });
 
   double sizeAt(double t) => _curve(size, t, (a, b, f) => a + (b - a) * f);
   int colourAt(double t) => _curve(colour, t, _lerpArgb);
 
   Map<String, Object?> toJson() => {
-        'shape': shape.name,
-        'radius': radius,
-        'width': width,
-        'height': height,
-        'burst': burst,
-        'burstAt': burstAt,
-        'rate': rate,
-        'life': [lifeMin, lifeMax],
-        'speed': [speedMin, speedMax],
-        'direction': direction,
-        'spread': spread,
-        'outward': outward,
-        'gravity': gravity,
-        'drag': drag,
-        'sprite': sprite.name,
-        'size': [for (final k in size) [k.t, k.value]],
-        'sizeJitter': sizeJitter,
-        'colour': [for (final k in colour) [k.t, argbHex(k.value)]],
-        'spin': [spinMin, spinMax],
-        'twinkle': twinkle,
-        'twinkleHz': twinkleHz,
-        if (stretch != 0) 'stretch': stretch,
-        if (curl != 0) 'curl': [curl, curlHz],
-        if (trail != 0) 'trail': [trail, trailGap],
-        if (emitFor != 0) 'emitFor': emitFor,
-        if (orbit != 0 || drift != 0) 'orbit': [orbit, orbitHz, drift],
-        if (offsetX != 0 || offsetY != 0) 'offset': [offsetX, offsetY],
-        if (flatten != 0) 'flatten': flatten,
-      };
+    'shape': shape.name,
+    'radius': radius,
+    'width': width,
+    'height': height,
+    'burst': burst,
+    'burstAt': burstAt,
+    'rate': rate,
+    'life': [lifeMin, lifeMax],
+    'speed': [speedMin, speedMax],
+    'direction': direction,
+    'spread': spread,
+    'outward': outward,
+    'gravity': gravity,
+    'drag': drag,
+    'sprite': sprite.name,
+    'size': [
+      for (final k in size) [k.t, k.value],
+    ],
+    'sizeJitter': sizeJitter,
+    'colour': [
+      for (final k in colour) [k.t, argbHex(k.value)],
+    ],
+    'spin': [spinMin, spinMax],
+    'twinkle': twinkle,
+    'twinkleHz': twinkleHz,
+    if (stretch != 0) 'stretch': stretch,
+    if (curl != 0) 'curl': [curl, curlHz],
+    if (trail != 0) 'trail': [trail, trailGap],
+    if (emitFor != 0) 'emitFor': emitFor,
+    if (orbit != 0 || drift != 0) 'orbit': [orbit, orbitHz, drift],
+    if (offsetX != 0 || offsetY != 0) 'offset': [offsetX, offsetY],
+    if (flatten != 0) 'flatten': flatten,
+    if (swirl != 0) 'swirl': [swirl, swirlHz, swirlTilt, swirlEnd],
+  };
 
   factory Emitter.fromJson(Map<String, Object?> j) {
     List<num> pair(String k) => (j[k] as List).cast<num>();
@@ -300,6 +318,10 @@ class Emitter {
       offsetX: j['offset'] == null ? 0 : pair('offset')[0].toDouble(),
       offsetY: j['offset'] == null ? 0 : pair('offset')[1].toDouble(),
       flatten: d('flatten'),
+      swirl: j['swirl'] == null ? 0 : pair('swirl')[0].toDouble(),
+      swirlHz: j['swirl'] == null ? 0 : pair('swirl')[1].toDouble(),
+      swirlTilt: j['swirl'] == null ? 0.3 : pair('swirl')[2].toDouble(),
+      swirlEnd: j['swirl'] == null ? 1 : pair('swirl')[3].toDouble(),
     );
   }
 }
@@ -359,6 +381,28 @@ class VfxEffect {
   /// A game starts the impact [travelSeconds] after the cast.
   final double? reachMetres, travelSeconds;
 
+  /// For effects a model appears out of (a summon's cloud): when and how
+  /// the model materialises while the effect plays ([Reveal]). Null for
+  /// every other effect.
+  final Reveal? reveal;
+
+  /// Weather that covers an area (rain, snow): the frame is one tile of
+  /// it. Particles wrap round the frame's edges (and, in voxels, round a
+  /// cube of [billboardMetres] a side), every particle lives exactly one
+  /// loop, and its travel over the loop is rounded to whole tiles, so
+  /// frames laid side by side and stacked meet without seams and the loop
+  /// has no seam either. Drag and gravity are not used.
+  final bool tile;
+
+  /// With [tile]: a strip lying on the ground (splashes under rain), not
+  /// a volume. Only the sideways wraps hold (x; x and z in voxels): it is
+  /// laid once at ground level, not stacked. Its particles move and live
+  /// as in any loop (each lives at most two loops).
+  final bool strip;
+
+  /// Weather that covers a volume: [tile] and not [strip].
+  bool get tileVolume => tile && !strip;
+
   const VfxEffect({
     required this.name,
     required this.emitters,
@@ -378,6 +422,9 @@ class VfxEffect {
     this.anchor,
     this.reachMetres,
     this.travelSeconds,
+    this.reveal,
+    this.tile = false,
+    this.strip = false,
   });
 
   /// [anchor], or the one listed for this effect's name.
@@ -385,47 +432,59 @@ class VfxEffect {
 
   /// The same effect recoloured; the name becomes `<name>_<suffix>`.
   VfxEffect withTint(int colour, {String? suffix}) => VfxEffect(
-        name: suffix == null ? name : '${name}_$suffix',
-        emitters: emitters,
-        frames: frames,
-        fps: fps,
-        loop: loop,
-        blend: blend,
-        billboardMetres: billboardMetres,
-        pivotX: pivotX,
-        pivotY: pivotY,
-        pixelScale: pixelScale,
-        dither: dither,
-        ditherLevels: ditherLevels,
-        seed: seed,
-        tint: colour,
-        aimDegrees: aimDegrees,
-        anchor: anchorName,
-        reachMetres: reachMetres,
-        travelSeconds: travelSeconds,
-      );
+    name: suffix == null ? name : '${name}_$suffix',
+    emitters: emitters,
+    frames: frames,
+    fps: fps,
+    loop: loop,
+    blend: blend,
+    billboardMetres: billboardMetres,
+    pivotX: pivotX,
+    pivotY: pivotY,
+    pixelScale: pixelScale,
+    dither: dither,
+    ditherLevels: ditherLevels,
+    seed: seed,
+    tint: colour,
+    aimDegrees: aimDegrees,
+    anchor: anchorName,
+    reachMetres: reachMetres,
+    travelSeconds: travelSeconds,
+    reveal: reveal,
+    tile: tile,
+    strip: strip,
+  );
 
   double get duration => frames / fps;
 
+  /// A loop that plays on without a seam: the last frame runs into the
+  /// first as any frame into the next (every particle lives at most two
+  /// loops, so the frames hold exactly what the endless loop shows).
+  bool get seamless =>
+      loop && emitters.every((e) => tile || e.lifeMax <= 2 * duration + 1e-9);
+
   Map<String, Object?> toJson() => {
-        'name': name,
-        'frames': frames,
-        'fps': fps,
-        'loop': loop,
-        'blend': blend.name,
-        'billboardMetres': billboardMetres,
-        'pivot': [pivotX, pivotY],
-        'anchor': anchorName,
-        if (reachMetres != null) 'reachMetres': reachMetres,
-        if (travelSeconds != null) 'travelSeconds': travelSeconds,
-        'pixelScale': pixelScale,
-        'dither': dither,
-        if (ditherLevels != 4) 'ditherLevels': ditherLevels,
-        'seed': seed,
-        if (tint != 0xFFFFFFFF) 'tint': argbHex(tint),
-        if (aimDegrees != null) 'aimDegrees': aimDegrees,
-        'emitters': [for (final e in emitters) e.toJson()],
-      };
+    'name': name,
+    'frames': frames,
+    'fps': fps,
+    'loop': loop,
+    'blend': blend.name,
+    'billboardMetres': billboardMetres,
+    'pivot': [pivotX, pivotY],
+    'anchor': anchorName,
+    if (reachMetres != null) 'reachMetres': reachMetres,
+    if (travelSeconds != null) 'travelSeconds': travelSeconds,
+    'pixelScale': pixelScale,
+    'dither': dither,
+    if (ditherLevels != 4) 'ditherLevels': ditherLevels,
+    'seed': seed,
+    if (tint != 0xFFFFFFFF) 'tint': argbHex(tint),
+    if (aimDegrees != null) 'aimDegrees': aimDegrees,
+    if (reveal != null) 'reveal': reveal!.toJson(),
+    if (tile) 'tile': true,
+    if (strip) 'strip': true,
+    'emitters': [for (final e in emitters) e.toJson()],
+  };
 
   factory VfxEffect.fromJson(Map<String, Object?> j) {
     final pivot = (j['pivot'] as List).cast<num>();
@@ -447,6 +506,11 @@ class VfxEffect {
       anchor: j['anchor'] as String?,
       reachMetres: (j['reachMetres'] as num?)?.toDouble(),
       travelSeconds: (j['travelSeconds'] as num?)?.toDouble(),
+      reveal: j['reveal'] == null
+          ? null
+          : Reveal.fromJson((j['reveal'] as Map).cast<String, Object?>()),
+      tile: j['tile'] as bool? ?? false,
+      strip: j['strip'] as bool? ?? false,
       emitters: [
         for (final e in (j['emitters'] as List).cast<Map<String, Object?>>())
           Emitter.fromJson(e),
@@ -455,7 +519,8 @@ class VfxEffect {
   }
 }
 
-String argbHex(int c) => '#${c.toRadixString(16).padLeft(8, '0').toUpperCase()}';
+String argbHex(int c) =>
+    '#${c.toRadixString(16).padLeft(8, '0').toUpperCase()}';
 
 int parseArgbHex(String s) => int.parse(s.replaceFirst('#', ''), radix: 16);
 

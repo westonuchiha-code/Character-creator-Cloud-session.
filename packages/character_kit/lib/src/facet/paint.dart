@@ -46,11 +46,19 @@ Uint32List paintBody(FacetSpec s, int scale) {
   final jacket = s.scopes.containsKey(ColorScope.outer)
       ? s.inScope(ColorScope.outer)
       : top;
+  // (Under armour worn over it, the top first, in its own colours: the
+  // armour paints over it, and the arms are the top's.)
+  final under = _underTop(s);
+  if (under != null) {
+    _torso(p, under);
+    _arm(p, under);
+  }
   _torso(p, top);
   FacetParts.outerOf(s)?.paintShell?.call(p, jacket);
   // (A see-through jacket's picture is the shell's: no other is worn.)
   FacetParts.clearOf(s)?.paintShell?.call(p, jacket);
-  _arm(p, FacetParts.outerOf(s) != null ? jacket : top);
+  if (under == null) _arm(p, FacetParts.outerOf(s) != null ? jacket : top);
+  _hoodOver(p, s);
   _leg(p, legs);
   _shoe(p, feet);
   _hand(p, s);
@@ -602,6 +610,41 @@ void _torso(Painter p, FacetSpec s) {
   paintWornBelt(p, s, hem + 1.8);
   // The very bottom (between the legs) stays dark.
   p.rect(0, h - 1.5, w, h, shadeColor(c.bottomShade, 0.8));
+}
+
+/// The picture of a hood worn over a jacket's collar ([Tex.hood]): the
+/// top of its own top's sleeve picture (the arms being the jacket's),
+/// in the top's own colours.
+void _hoodOver(Painter p, FacetSpec s) {
+  final part = FacetParts.top(s.hoodPart);
+  final rows = part?.hood, arm = part?.paintArm;
+  if (rows == null || arm == null) return;
+  final own = Painter(Tex.page, p.scale);
+  arm(own, s.inScope(ColorScope.hood));
+  final k = p.scale, n = p.pixels;
+  const from = Tex.arm, to = Tex.hood;
+  final fromH = rows * from.h * k;
+  final toW = (to.w * k).round(), toH = (to.h * k).round();
+  final fx = (from.x * k).round(), fy = (from.y * k).round();
+  final tx = (to.x * k).round(), ty = (to.y * k).round();
+  for (var y = 0; y < toH; y++) {
+    final sy = fy + ((y + 0.5) * fromH / toH).floor();
+    for (var x = 0; x < toW; x++) {
+      final sx = fx + (x * from.w * k / toW).floor();
+      p.px[(ty + y) * n + tx + x] = own.px[sy * n + sx];
+    }
+  }
+}
+
+/// [s] as the top worn under its armour sees it (`FacetSpec.underTop`),
+/// or null if it wears none.
+FacetSpec? _underTop(FacetSpec s) {
+  final part = FacetParts.top(s.underTop);
+  if (part == null) return null;
+  final own = part.paintTorso != null || part.paintArm != null;
+  return s
+      .inScope(ColorScope.underTop)
+      .withLook(wearing: (style: part.style, part: own ? part.id : null));
 }
 
 void _arm(Painter p, FacetSpec s) {

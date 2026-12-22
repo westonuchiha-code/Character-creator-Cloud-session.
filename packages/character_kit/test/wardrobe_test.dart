@@ -80,7 +80,12 @@ void main() {
       expect(FacetParts.find(p.slot, p.id), same(p), reason: p.id);
       expect(p.fits, isEmpty, reason: '${p.id} fits every body');
       expect(p.channels, isNotEmpty, reason: p.id);
-      expect(p.colorways.length, inInclusiveRange(2, 4), reason: p.id);
+      // (Armour: the metals and leathers the owner asked for.)
+      expect(
+        p.colorways.length,
+        inInclusiveRange(2, p.id.startsWith('armour_') ? 8 : 4),
+        reason: p.id,
+      );
       for (final c in p.colorways) {
         for (final e in c.colors.entries) {
           expect(p.channels, contains(e.key), reason: '${p.id} ${c.name}');
@@ -237,9 +242,16 @@ void main() {
           'windbreaker_jeans',
         )!.on(junoDesign),
         'shoe_work_boot_timber' => junoDesign.copyWith(shoes: p.id),
+        // (Greaves are left off under trousers: over hose.)
+        'armour_greaves' => junoDesign.copyWith(
+          socks: p.id,
+          bottom: 'armour_tassets',
+        ),
         'neck_tie_skinny' => junoDesign.copyWith(
           accessories: {PartSlot.neck: p.id},
         ),
+        // (Underwear shows under a bra, not under a long top.)
+        'under_briefs' => junoDesign.copyWith(top: 'under_bra', bottom: p.id),
         // (Bottoms are worn: some colourways change only their trim.)
         _ when p is BottomPart => wardrobeOutfit(
           'crew_track_snapback',
@@ -264,7 +276,7 @@ void main() {
     loaded.node.visit(Matrix4.identity(), (n, _) {
       tris += n.mesh?.triangleCount ?? 0;
     });
-    expect(tris, model.triangleCount);
+    expect(tris, model.triangleCount + model.wristTriangles);
   });
 
   group('layers: a jacket over a top', () {
@@ -435,7 +447,7 @@ void main() {
       loaded.node.visit(Matrix4.identity(), (n, _) {
         tris += n.mesh?.triangleCount ?? 0;
       });
-      expect(tris, model.triangleCount);
+      expect(tris, model.triangleCount + model.wristTriangles);
     });
   });
 
@@ -616,7 +628,7 @@ void main() {
       loaded.node.visit(Matrix4.identity(), (n, _) {
         tris += n.mesh?.triangleCount ?? 0;
       });
-      expect(tris, model.triangleCount);
+      expect(tris, model.triangleCount + model.wristTriangles);
       expect(model.triangleCount, lessThanOrEqualTo(FacetBudget.full));
       // Nothing worn: no pieces for it.
       expect(FacetModel.build(juno).parts.containsKey('acc'), isFalse);
@@ -919,7 +931,14 @@ void main() {
           final pages = {
             for (final c in p.colorways)
               FacetModel.build(
-                d.copyWith(bottom: p.id).withColorway(c).toSpec(),
+                // (Underwear shows under a bra, not under a long top.)
+                d
+                    .copyWith(
+                      bottom: p.id,
+                      top: p.id == 'under_briefs' ? 'under_bra' : null,
+                    )
+                    .withColorway(c)
+                    .toSpec(),
               ).bodyPage.join(','),
           };
           expect(pages.length, p.colorways.length, reason: '${p.id} $f');
@@ -1123,7 +1142,7 @@ void main() {
       loaded.node.visit(Matrix4.identity(), (n, _) {
         tris += n.mesh?.triangleCount ?? 0;
       });
-      expect(tris, model.triangleCount);
+      expect(tris, model.triangleCount + model.wristTriangles);
     });
   });
 

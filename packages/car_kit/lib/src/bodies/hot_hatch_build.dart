@@ -21,8 +21,8 @@ typedef _S = HatchShape;
 
 /// The frame the Hot Hatch's paint is mapped over.
 const hatchPaintFrame = PaintFrame(
-  length: _S.length,
-  halfWidth: _S.w2,
+  length: _S.builtLength,
+  halfWidth: _S.builtWidth / 2,
   y0: _S.base,
   y1: _S.height,
   frontY1: 0.8,

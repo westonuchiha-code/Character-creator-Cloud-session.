@@ -30,7 +30,7 @@ Iterable<Vector3> _points(CarPiece p) sync* {
 
 void main() {
   group('options', () {
-    test('ten rims, five finishes, five tyres, sizes and stances', () {
+    test('ten rims, five finishes, eleven tyres, sizes and stances', () {
       final wheels = CarKit.areas.firstWhere((a) => a.id == 'wheels');
       expect(wheels.shot, 'wheel');
       final ids = [
@@ -62,6 +62,13 @@ void main() {
         'offroad',
         'whitewall',
         'stretched',
+        // (The newer treads, 2026-12-21.)
+        'keiVan',
+        'touring',
+        'asymmetric',
+        'directional',
+        'allTerrain',
+        'mudLug',
       ]);
       expect(CarKit.slot('wheelSize')!.options.map((o) => o.id), [
         'stock',
@@ -114,8 +121,8 @@ void main() {
 
   group('arch fit', () {
     test('too tall, poking, rubbing and big brakes are flagged', () {
-      String? kind(Map<String, String> parts) {
-        final p = CarKit.wheelFit(_car('hotHatch', parts));
+      String? kind(Map<String, String> parts, [String body = 'hotHatch']) {
+        final p = CarKit.wheelFit(_car(body, parts));
         return p.isEmpty ? null : p.map((x) => x.kind).join(',');
       }
 
@@ -128,8 +135,11 @@ void main() {
       expect(kind({'offset': 'out20'}), isNull);
       expect(kind({'camber': 'extreme'}), 'inner');
       expect(kind({'camber': 'extreme', 'offset': 'out20'}), isNull);
-      expect(kind({'tyreWidth': '205'}), 'poke,inner');
-      expect(kind({'tyreWidth': '195'}), isNull);
+      // (At full kei size the Hot Hatch's arches take the widest tyre;
+      // the Gullwing's do not.)
+      expect(kind({'tyreWidth': '205'}), isNull);
+      expect(kind({'tyreWidth': '205'}, 'gullwingCoupe'), 'poke,inner');
+      expect(kind({'tyreWidth': '195'}, 'gullwingCoupe'), isNull);
       expect(
         kind({'brakes': 'big', 'wheelSize': '12', 'rim': 'spoke5'}),
         'brakes',
@@ -158,8 +168,13 @@ void main() {
     test('repair picks the nearest that fits: the largest wheel', () {
       CarDesign fix(Map<String, String> parts) =>
           CarKit.repair(_car('hotHatch', parts));
-      // Too wide: the widest that fits.
-      expect(fix({'tyreWidth': '205'}).parts['tyreWidth'], '195');
+      // Too wide: the widest that fits (the Gullwing's arches; the Hot
+      // Hatch's take the widest at full kei size).
+      expect(
+        CarKit.repair(_car('gullwingCoupe', {'tyreWidth': '205'}))
+            .parts['tyreWidth'],
+        '195',
+      );
       // Poking: the most offset that fits.
       expect(fix({'offset': 'out35'}).parts['offset'], 'out20');
       // Rubbing with camber: the most camber that fits.
@@ -606,8 +621,10 @@ void main() {
           most = math.max(most, buildCarModel(d).triangleCount);
         }
       }
-      // (3000 before the underside: +64.)
-      expect(most, lessThan(3080));
+      // (3000 before the underside: +64. At full kei size the wider
+      // windscreen is cut in one more slab, +4, and each headlamp's
+      // glass is cut where its lamps are, +4.)
+      expect(most, lessThan(3090));
     });
   });
 }

@@ -4,7 +4,7 @@ import 'package:engine3d/engine3d.dart' show Vector3;
 
 import '../body.dart';
 import '../fit.dart';
-import '../layer.dart' show hemShadeLight, torsoOutlineAt;
+import '../layer.dart' show torsoOutlineAt;
 import '../mesh.dart';
 import '../paint.dart';
 import '../painter.dart';
@@ -388,7 +388,12 @@ class SkirtCut {
     this.mid = const [],
     this.rows = 18,
     this.follow = 0.5,
+    this.bones,
   });
+
+  /// How many cloth bones long it is (null: by its length,
+  /// [skirtBoneRows]); its rings are two to a bone.
+  final int? bones;
 
   /// Where the hem is, along the leg (0 the top, 1 the knee).
   final double hemT;
@@ -474,7 +479,13 @@ double skirtTopRow(FacetSpec s) {
   return y <= seat.first.y ? vs.first : vs[seat.length - 1];
 }
 
-/// The skirt's rings, top to bottom: each [skirtSides] points.
+/// How many cloth bones long a skirt [length] metres long is: one every
+/// ~15 cm (`cloth.dart`), at most five.
+int skirtBoneRows(double length) => (length / 0.15).ceil().clamp(1, 5);
+
+/// The skirt's rings, top to bottom: each [skirtSides] points; two to
+/// every cloth bone's length ([skirtBoneRows]), so its cloth bends
+/// smoothly over a knee.
 List<(List<Vector3>, double)> _skirtRings(FacetSpec s, SkirtCut k) {
   final seat = _seat(s);
   final topY = skirtTopY(s);
@@ -503,9 +514,23 @@ List<(List<Vector3>, double)> _skirtRings(FacetSpec s, SkirtCut k) {
   ];
   final hemY = legY(s, k.hemT);
   final out = [(top, topY)];
-  for (final (f, g) in [...k.mid, (1.0, 1.0)]) {
+  // How much of the flare a ring [f] of the way down has: the cut's own
+  // rings, straight between them.
+  final marks = [(0.0, 0.0), ...k.mid, (1.0, 1.0)];
+  double flareAt(double f) {
+    for (var i = 0; i + 1 < marks.length; i++) {
+      final (f0, g0) = marks[i];
+      final (f1, g1) = marks[i + 1];
+      if (f <= f1) return g0 + (g1 - g0) * ((f - f0) / (f1 - f0)).clamp(0, 1);
+    }
+    return 1;
+  }
+
+  final rows = 2 * (k.bones ?? skirtBoneRows(topY - hemY));
+  for (var r = 1; r <= rows; r++) {
+    final f = r / rows;
     final y = topY + (hemY - topY) * f;
-    final grow = 1 + (k.flare - 1) * g;
+    final grow = 1 + (k.flare - 1) * flareAt(f);
     out.add((
       ringPoints(
         Vector3(0, y, at.z),
@@ -535,34 +560,54 @@ Wt _skirtWeight(double f, double xn, double follow) {
   return Wt(FJ.hips, xn > 0 ? FJ.upperLegL : right, k * xn.abs());
 }
 
-/// Builds the skirt [k] of [s] into [b], and the dark plate across its
-/// hem into [shade]: seen from below there is shade up inside it, never
-/// the background (the legs and the seat are drawn over the plate: it is
-/// sorted behind everything).
+/// How dark a skirt's lining is: its cloth's own colour times this. A
+/// skirt lifted over a raised knee shows its inside, which must read as
+/// the cloth's underside, not a hole.
+const skirtLiningLight = 0.6;
+
+/// Builds the skirt [k] of [s] into [b], and its dark lining into
+/// [shade]: a few millimetres inside it, facing in, so seen from below
+/// there is shade up inside it, never the background, and seen from
+/// outside it is never there (it faces away). Each corner is on the
+/// skirt's cloth grid ([ClothPanel.skirt]: a column per side, a row per
+/// ring).
 void buildSkirt(FacetBuilder b, FacetBuilder shade, FacetSpec s, SkirtCut k) {
   final rings = _skirtRings(s, k);
   final topY = rings.first.$2, hemY = rings.last.$2;
   final half = skirtSides ~/ 2;
-  final idx = <List<int>>[];
-  final ws = <List<Wt>>[];
-  for (final (pts, y) in rings) {
+  final idx = <List<int>>[], lin = <List<int>>[];
+  final z = rings.first.$1.fold(0.0, (a, p) => a + p.z) / skirtSides;
+  for (final (r, (pts, y)) in rings.indexed) {
     final f = (topY - y) / (topY - hemY);
     final w = pts.map((p) => p.x.abs()).reduce(math.max);
-    final row = <int>[], wr = <Wt>[];
-    for (final p in pts) {
+    final row = <int>[], lr = <int>[];
+    for (final (i, p) in pts.indexed) {
       final wt = _skirtWeight(f, p.x / w, k.follow);
-      row.add(b.vert(p, wt));
-      wr.add(wt);
+      row.add(b.vert(p, wt, cloth: ClothAt(ClothPanel.skirt, i, r)));
+      // (the lining: in toward the middle)
+      final inward = Vector3(-p.x, 0, z - p.z);
+      final l = inward.length;
+      final q = l < 1e-6 ? p : p + inward * (math.min(0.005, l * 0.3) / l);
+      lr.add(
+        shade.vert(
+          q,
+          wt,
+          shade: skirtLiningLight,
+          cloth: ClothAt(ClothPanel.skirt, i, r, own: false),
+        ),
+      );
     }
     idx.add(row);
-    ws.add(wr);
+    lin.add(lr);
   }
   double u(int i) => 1 - (i - half).abs() / half;
   final vHem = (k.rows - 0.6) / Tex.leg.h;
+  final texel = Tex.leg.at(0.5, (k.rows + 1) / Tex.leg.h);
   for (var j = 0; j + 1 < rings.length; j++) {
     final v0 = vHem * j / (rings.length - 1);
     final v1 = vHem * (j + 1) / (rings.length - 1);
-    final inside = Vector3(0, (rings[j].$2 + rings[j + 1].$2) / 2, 0);
+    final ym = (rings[j].$2 + rings[j + 1].$2) / 2;
+    final inside = Vector3(0, ym, z);
     for (var i = 0; i < skirtSides; i++) {
       final i1 = (i + 1) % skirtSides;
       b.polyFacing(
@@ -575,17 +620,17 @@ void buildSkirt(FacetBuilder b, FacetBuilder shade, FacetSpec s, SkirtCut k) {
         ],
         inside,
       );
+      // The lining, facing in (away from a point well outside it).
+      final quad = [lin[j][i], lin[j][i1], lin[j + 1][i1], lin[j + 1][i]];
+      final c = Vector3.zero();
+      for (final q in quad) {
+        c.add(shade.pos(q));
+      }
+      c.scale(0.25);
+      final out = Vector3(c.x, 0, c.z - z);
+      shade.polyFacing(quad, [for (final _ in quad) texel], c + out * 10);
     }
   }
-  // The plate under the hem, facing down: one flat polygon (it is
-  // sorted behind everything, so its long triangles never matter).
-  final hem = rings.last.$1;
-  final texel = Tex.leg.at(0.5, (k.rows + 1) / Tex.leg.h);
-  final rim = [
-    for (var i = 0; i < skirtSides; i++)
-      shade.vert(hem[i], ws.last[i], shade: hemShadeLight),
-  ];
-  shade.polyFacing(rim, [for (final _ in rim) texel], Vector3(0, hemY + 1, 0));
 }
 
 /// The skirt's picture's rows: (row of its top, row of its hem) on the

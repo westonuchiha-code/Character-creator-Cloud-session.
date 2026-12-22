@@ -7,27 +7,43 @@
 //
 // Nothing here changes how a character looks or moves; it only writes it.
 import 'dart:convert';
+import 'dart:io' show Platform;
+import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:engine3d/engine3d.dart' show Mesh, Vector3;
+import 'package:engine3d/engine3d.dart'
+    show Clear, Mesh, Quaternion, Vector3, linearChannel, renderLookJson;
 import 'package:image/image.dart' as img;
 
 import 'accessories.dart' show buildHairAndAccessories;
 import 'attach_points.dart';
+import 'bare_body.dart';
 import 'body.dart' show Tex;
 import 'character.dart';
 import 'clear.dart';
+import 'cloth.dart';
+import 'drape.dart' show clothFloor;
+import 'design.dart';
 import 'emotion.dart';
+import 'equip_pieces.dart';
 import 'export_size.dart';
+import 'face.dart' show faceStateOf, paintFaceState;
+import 'face_sets.dart';
+import 'glb_design.dart' show clipsSidecarSuffix, glbClipsSidecarBytes;
 import 'hair.dart' show HairFit;
+import 'hand_shapes.dart';
+import 'layer.dart' show torsoOutlineAt;
 import 'mesh.dart';
 import 'parts.dart';
 import 'spec.dart';
 import 'weapons.dart';
 
+part 'equip_set_export.dart';
 part 'equipment_glb_export.dart';
 part 'gear_glb_export.dart';
+part 'hand_export.dart';
+part 'mover_export.dart';
 part 'sway_export.dart';
 
 /// One animation baked to keys, ready to write: every joint's rotation
@@ -41,7 +57,13 @@ class FacetClip {
     this.scales = const {},
     this.attachRotations = const {},
     this.extras = const {},
+    this.clothFloor = clothFloorDefault,
   });
+
+  /// Where its hanging cloth lies down, up in the character's own space
+  /// (the floor; a car's cabin floor for a seated clip). The cloth bones
+  /// and leg bends (`cloth.dart`) are solved for every key as written.
+  final double clothFloor;
 
   /// The clip's name in the file (what a game plays it by).
   final String name;
@@ -67,6 +89,9 @@ class FacetClip {
 
   double get duration => times.last;
 }
+
+/// Where a clip's hanging cloth lies down unless it says ([clothFloor]).
+const clothFloorDefault = clothFloor;
 
 /// What an export contains, besides the bytes (for READMEs and tests).
 class FacetGlbInfo {
@@ -94,9 +119,6 @@ const facetMaterialOf = {
   'acc': 'hair',
   // (Its own page, if anything worn is on it.)
   'gear': 'gear',
-  // (Moving parts, at rest on their joints.)
-  'movers': 'hair',
-  'gearMovers': 'gear',
   // (Two-sided, on the body's page: the hair's material.)
   'outer': 'hair',
   // (The hair as it is without the hat an equipment export took off.)
@@ -116,20 +138,73 @@ const facetMaterialOf = {
 /// below the hips get chains of extra joints after the 17 (see
 /// `sway_export.dart`): at rest they change nothing; a game's spring
 /// physics can swing them. Listed in the file's `extras.swayChains`.
+///
+/// With [faces] (the default) every other face picture goes in too, each
+/// its own named texture ([facePictures]: blink, the lip-sync mouths, the
+/// named faces, every mood), listed in the file's `extras.faces` for a
+/// game to swap onto the face material. [faceSets] chooses which mood
+/// pictures go in beyond every mood in full and talking (each mood
+/// blinking, talking with every lip-sync mouth, at part strengths:
+/// [FaceSets]); `extras.faces.timing` says when they change.
+///
+/// With [bareZones] (for a bare body, `bareBodyDesign`: EXPORTS.md, Bare
+/// body) the 'body' part is written cut into its zones
+/// ([bareBodyZones]), each its own mesh node `body_<zone>`, listed in
+/// `extras.bodyZones`; and the coat's swaying bones are always in it
+/// (with [swayBones]), for the coats a game puts on it.
 Uint8List exportFacetGlb(
   FacetModel model, {
   List<FacetClip> clips = const [],
   Map<String, Object?> extras = const {},
   Map<String, Object?>? design,
   bool swayBones = true,
+  bool faces = true,
+  FaceSets faceSets = FaceSets.standard,
+  FacePngs? facePngs,
+  ClothKeys? clothKeys,
+  bool bareZones = false,
+  Map<String, Float32List> hairVariants = const {},
+  bool hands = true,
+  List<FacetColourVariant> colourVariants = const [],
 }) => exportFacetGlbInfo(
   model,
   clips: clips,
   extras: extras,
   design: design,
   swayBones: swayBones,
+  faces: faces,
+  faceSets: faceSets,
+  facePngs: facePngs,
+  clothKeys: clothKeys,
+  bareZones: bareZones,
+  hairVariants: hairVariants,
+  hands: hands,
+  colourVariants: colourVariants,
 ).bytes;
 
+/// With [hairVariants] (name: the hair part's corners, standing, as
+/// changed: hair flattened under a car's roof, car_kit's seated
+/// exports), each is a hair mesh node of its own, `mesh_hair_<name>`,
+/// hidden (`KHR_node_visibility`, and `extras.hairVariant`) for a game
+/// to show in the hair's place; they are not in the size and counts.
+///
+/// Each moving part of what it wears (a propeller, antennae, dangling
+/// earrings, loose locs) is a joint of its own at its pivot with its own
+/// mesh (`mover_export.dart`); spin and bob are keyed in every clip.
+///
+/// With [hands] (the default; not with [bareZones]) the hands are taken
+/// out of the body and each hand shape ([facetHandShapes]) is a mesh of
+/// its own on each side, the model's own shown, the others hidden
+/// (`hand_export.dart`), listed in `extras.hands`.
+///
+/// [facePngs]: the face pictures' PNGs made ahead ([paintFacePngs], on
+/// several isolates); used when they were made for this model's spec,
+/// look and [faceSets], the same bytes as painting them here.
+///
+/// [clothKeys]: the clips' cloth keys solved ahead ([solveClothKeys], on
+/// several isolates); used when they were solved for this model's spec,
+/// the same numbers as solving them here.
+///
 /// Like [exportFacetGlb], also giving the JSON.
 FacetGlbInfo exportFacetGlbInfo(
   FacetModel model, {
@@ -137,6 +212,14 @@ FacetGlbInfo exportFacetGlbInfo(
   Map<String, Object?> extras = const {},
   Map<String, Object?>? design,
   bool swayBones = true,
+  bool faces = true,
+  FaceSets faceSets = FaceSets.standard,
+  FacePngs? facePngs,
+  ClothKeys? clothKeys,
+  bool bareZones = false,
+  Map<String, Float32List> hairVariants = const {},
+  bool hands = true,
+  List<FacetColourVariant> colourVariants = const [],
 }) {
   final b = _Buffers();
   final name = model.spec.name;
@@ -186,17 +269,42 @@ FacetGlbInfo exportFacetGlbInfo(
   }
 
   // ---- what is drawn, part by part (the moving parts at rest).
+  // (A bare body's skin in its zones, in the body's place; the ends of
+  // its legs on its feet are in them too.)
+  final zones = bareZones ? bareBodyZones(model.spec) : null;
   final drawn = {
-    ...model.parts,
-    'movers': ?model.moversAtRest,
-    'gearMovers': ?model.gearMoversAtRest,
+    for (final e in model.parts.entries)
+      if (zones != null && e.key == 'body')
+        for (final z in zones.entries) '$bareZonePrefix${z.key}': z.value
+      else if (zones == null || e.key != 'hem')
+        e.key: e.value,
   };
+  // ---- the hands, each shape its own mesh (hand_export.dart), and the
+  // moving parts, each its own joint and mesh (mover_export.dart).
+  final handSplit = hands && zones == null && drawn['body'] != null
+      ? splitFacetHands(model, drawn['body']!)
+      : null;
+  if (handSplit != null) drawn['body'] = handSplit.$2;
+  final handOuts = handSplit?.$1 ?? const <FacetHandMesh>[];
+  final movers = _moversOf(model);
   // ---- swaying bones: their joints follow the 17 in the skin.
-  final sway = swayBones ? _swayChains(drawn, at) : const <_SwayChain>[];
+  // ---- the leg bends, a tail's hinge and the cloth bones (cloth.dart):
+  // their joints follow the 17, before the swaying bones.
+  final rig = ClothRig.of(model);
+  final sway = swayBones
+      ? _swayChains(
+          drawn,
+          at,
+          coatFor: bareZones ? model.spec : null,
+          start: facetJoints.length + rig.extraCount,
+        )
+      : const <_SwayChain>[];
   final skinAt = [
     for (final j in facetJoints) at[j]!,
+    ...rig.extraBind,
     for (final c in sway) ...c.at,
   ];
+  assert(skinAt.length < 256, 'JOINTS_0 is one byte');
 
   // ---- inverse bind matrices (translations only: the bind pose has no
   // joint rotations).
@@ -230,11 +338,13 @@ FacetGlbInfo exportFacetGlbInfo(
 
   // ---- textures, materials
   final body = _png(model.bodyPage, model.pageSize, model.pageSize);
-  final face = _png(
-    model.faces[FacetFace.neutral]!,
-    model.faceSize,
-    model.faceSize,
-  );
+  // (Made ahead on several isolates, or painted here: the same bytes.)
+  final ready = facePngs != null && facePngs.fits(model, faceSets)
+      ? facePngs.pngs
+      : null;
+  final face =
+      ready?.first.$2 ??
+      _png(model.faces[FacetFace.neutral]!, model.faceSize, model.faceSize);
   final cutout = _hasTransparency(model.bodyPage);
   final bodyImage = b.view(body);
   final faceImage = b.view(face);
@@ -263,17 +373,50 @@ FacetGlbInfo exportFacetGlbInfo(
       ? null
       : b.view(_png(gearPage, model.gearSize, model.gearSize));
   if (gearImage != null) materials.add(material('gear', 2, twoSided: true));
+  // ---- every other face picture (blink, the lip-sync mouths, the named
+  // faces, every mood): the same size and layout as the neutral face,
+  // each its own image and texture after the body, neutral face and gear,
+  // for a game to put on the face material in the neutral face's place
+  // (EXPORTS.md, Faces). Pictures that come out the same (a character
+  // with no mouth: every mouth shape) share their bytes in the file.
+  final faceViews = <String, int>{};
+  final moodSet = faces ? moodFaceSet(faceSets) : null;
+  if (moodSet != null) {
+    final viewOf = <String, int>{base64.encode(face): faceImage};
+    final pngs =
+        ready?.skip(1) ??
+        [
+          for (final (n, argb) in _facePictures(model, moodSet).skip(1))
+            (n, _png(argb, model.faceSize, model.faceSize)),
+        ];
+    for (final (n, png) in pngs) {
+      faceViews[n] = viewOf.putIfAbsent(base64.encode(png), () => b.view(png));
+    }
+  }
   final materialIndex = {'body': 0, 'face': 1, 'hair': 2, 'gear': 3};
-  // See-through parts ('clear:<slot>'): their tint, blended.
-  for (final key in model.parts.keys) {
+  // See-through parts ('clear:<slot>'): their tint over the page the
+  // stage shows through it (or plain), blended; extras.clear holds the
+  // stage's look (EXPORTS.md, See-through parts).
+  for (final key in {
+    ...model.parts.keys,
+    for (final o in movers)
+      if (o.slot != null) 'clear:${o.slot}',
+  }) {
     if (!key.startsWith('clear:')) continue;
-    final t = clearTint(model.spec.clear[key.substring(6)]);
+    final slot = key.substring(6);
+    final t = clearTint(model.spec.clear[slot]);
     if (t == null) continue;
-    double ch(int s) => ((t.color >> s) & 255) / 255;
+    final page = switch (facetClearPage(model.spec, slot)) {
+      'gear' when gearImage != null => 'gear',
+      'body' => 'body',
+      _ => null,
+    };
+    double ch(int s) => linearChannel((t.color >> s) & 255);
     materialIndex[key] = materials.length;
     materials.add({
       'name': key.replaceFirst(':', '_'),
       'pbrMetallicRoughness': {
+        if (page != null) 'baseColorTexture': {'index': page == 'gear' ? 2 : 0},
         'baseColorFactor': [
           ch(16),
           ch(8),
@@ -286,16 +429,19 @@ FacetGlbInfo exportFacetGlbInfo(
       'doubleSided': true,
       'alphaMode': 'BLEND',
       'extensions': {'KHR_materials_unlit': <String, Object?>{}},
+      'extras': {'clear': _clearJson(facetClearLook(slot, t), t, page)},
     });
   }
-  // A see-through jacket's plastic: its tint, blended (untextured).
+  // A see-through jacket's plastic: its tint over its picture on the
+  // body page, blended.
   if (model.parts.containsKey(clearLayerPart)) {
     final t = clearLayerTint(model.spec);
-    double ch(int s) => ((t.color >> s) & 255) / 255;
+    double ch(int s) => linearChannel((t.color >> s) & 255);
     materialIndex[clearLayerPart] = materials.length;
     materials.add({
       'name': clearLayerPart,
       'pbrMetallicRoughness': {
+        'baseColorTexture': {'index': 0},
         'baseColorFactor': [ch(16), ch(8), ch(0), 0.4],
         'metallicFactor': 0,
         'roughnessFactor': 0.2,
@@ -303,6 +449,7 @@ FacetGlbInfo exportFacetGlbInfo(
       'doubleSided': true,
       'alphaMode': 'BLEND',
       'extensions': {'KHR_materials_unlit': <String, Object?>{}},
+      'extras': {'clear': _clearJson(clearLayerLookOf(model.spec), t, 'body')},
     });
   }
 
@@ -316,13 +463,32 @@ FacetGlbInfo exportFacetGlbInfo(
   var reach = 0.0;
   // (The whole character's box: EXPORTS.md, Size.)
   final box = ExportBox();
-  for (final entry in drawn.entries) {
-    final fm = entry.value;
+  final hairPart = model.parts['hair'];
+  final variantMeshes = <int>{};
+  final hiddenHands = <int>{};
+  // (A moving part's mesh goes on its own node, below.)
+  final moverMesh = <String, int>{};
+  // (Each mesh's depth bias, metres: its node's extras.depthBias.)
+  final biasOf = <int, double>{};
+  for (final (key, fm, changed, variant, mover, hand, wrist) in [
+    for (final e in drawn.entries)
+      (e.key, e.value, null, null, null, null, null),
+    if (hairPart != null)
+      for (final v in hairVariants.entries)
+        ('hair', hairPart, v.value, v.key, null, null, null),
+    for (final o in movers) ('mover', o.mesh, null, null, o, null, null),
+    for (final h in handOuts) ('body', h.mesh, null, null, null, h, null),
+    // (The balls at the wrists, on the fore arms: [FacetWristBall].)
+    for (final w in model.wristBalls)
+      ('wrist', _wristMesh(w, at), null, null, null, null, w),
+  ]) {
+    final entry = MapEntry(key, fm);
+    final zone = zones == null || !entry.key.startsWith(bareZonePrefix)
+        ? null
+        : entry.key.substring(bareZonePrefix.length);
     final m = fm.mesh;
     final n = m.vertexCount;
-    vertices += n;
-    triangles += m.triangleCount;
-    final pos = Float32List.fromList(m.positions);
+    final pos = Float32List.fromList(changed ?? m.positions);
     final lo = [double.infinity, double.infinity, double.infinity];
     final hi = [-double.infinity, -double.infinity, -double.infinity];
     for (var i = 0; i < n; i++) {
@@ -332,33 +498,56 @@ FacetGlbInfo exportFacetGlbInfo(
         hi[a] = math.max(hi[a], v);
       }
     }
-    minY = math.min(minY, lo[1]);
-    maxY = math.max(maxY, hi[1]);
-    box.addPositions(pos);
-    if (entry.key != 'tail') {
+    final hidden = hand != null && !hand.shown;
+    if (variant == null && !hidden) {
+      vertices += n;
+      triangles += m.triangleCount;
+      minY = math.min(minY, lo[1]);
+      maxY = math.max(maxY, hi[1]);
+      box.addPositions(pos);
+    }
+    if (entry.key != 'tail' && variant == null && !hidden) {
       for (var i = 0; i < n; i++) {
         final x = pos[i * 3], z = pos[i * 3 + 2];
         reach = math.max(reach, x * x + z * z);
       }
     }
-    final colours = Uint8List(n * 4);
+    if (mover != null) {
+      // (A moving part's mesh is in its own node's frame: about its
+      // pivot.)
+      final pv = mover.mover.pivot;
+      for (var a = 0; a < 3; a++) {
+        lo[a] = double.infinity;
+        hi[a] = -double.infinity;
+      }
+      for (var i = 0; i < n; i++) {
+        for (var a = 0; a < 3; a++) {
+          pos[i * 3 + a] -= pv[a];
+          lo[a] = math.min(lo[a], pos[i * 3 + a]);
+          hi[a] = math.max(hi[a], pos[i * 3 + a]);
+        }
+      }
+    }
+    final colours = Uint16List(n * 4);
     final cols = m.colors!;
     for (var i = 0; i < n; i++) {
       colours[i * 4] = _linear[(cols[i] >> 16) & 0xFF];
       colours[i * 4 + 1] = _linear[(cols[i] >> 8) & 0xFF];
       colours[i * 4 + 2] = _linear[cols[i] & 0xFF];
-      colours[i * 4 + 3] = 0xFF;
+      colours[i * 4 + 3] = 0xFFFF;
     }
     final joints = Uint8List(n * 4);
     final weights = Float32List(n * 4);
-    for (var i = 0; i < n * 4; i++) {
-      // (A tail's hinge is no joint of the skeleton: at rest it is the
-      // hips.)
-      final j = fm.joints[i];
-      joints[i] = j < facetJoints.length ? j : FJ.hips;
-      weights[i] = fm.weights[i];
+    // (On the 17 joints, the leg bends, a tail's hinge and the cloth
+    // bones, as the stage skins it.)
+    if (mover == null) {
+      final (wj, ww) = rig.weightsFor(zone != null ? 'body' : entry.key, fm);
+      for (var i = 0; i < n * 4; i++) {
+        joints[i] = wj[i];
+        weights[i] = ww[i];
+      }
     }
-    for (var i = 0; i < n; i++) {
+    for (var i = 0; i < n && mover == null; i++) {
       // Weights add up to one (to the last bit a float can hold).
       var sum = 0.0;
       for (var k = 0; k < 4; k++) {
@@ -370,7 +559,17 @@ FacetGlbInfo exportFacetGlbInfo(
         }
       }
     }
-    if (sway.isNotEmpty) _swayWeights(entry.key, pos, joints, weights, sway);
+    if (sway.isNotEmpty) {
+      _swayWeights(
+        entry.key,
+        pos,
+        joints,
+        weights,
+        sway,
+        cloth: fm.cloth,
+        own: fm.joints,
+      );
+    }
     final big = n > 65535;
     final indices = big
         ? m.indices.buffer.asUint8List(
@@ -406,28 +605,48 @@ FacetGlbInfo exportFacetGlbInfo(
         'VEC2',
       ),
       'COLOR_0': b.accessor(
-        b.view(colours, target: _arrayBuffer),
-        _ubyte,
+        b.view(colours.buffer.asUint8List(), target: _arrayBuffer),
+        _ushort,
         n,
         'VEC4',
         normalized: true,
       ),
-      'JOINTS_0': b.accessor(
-        b.view(joints, target: _arrayBuffer),
-        _ubyte,
-        n,
-        'VEC4',
-      ),
-      'WEIGHTS_0': b.accessor(
-        b.view(weights.buffer.asUint8List(), target: _arrayBuffer),
-        _float,
-        n,
-        'VEC4',
-      ),
+      if (mover == null) ...{
+        'JOINTS_0': b.accessor(
+          b.view(joints, target: _arrayBuffer),
+          _ubyte,
+          n,
+          'VEC4',
+        ),
+        'WEIGHTS_0': b.accessor(
+          b.view(weights.buffer.asUint8List(), target: _arrayBuffer),
+          _float,
+          n,
+          'VEC4',
+        ),
+      },
     };
+    // (How much nearer it counts when drawn, as on the stage.)
+    biasOf[meshes.length] = mover != null
+        ? facetMoverDepthBias(model.spec, mover.mover)
+        : wrist != null
+        ? wristDepthBias * facetBiasScale(model.spec)
+        : facetPartDepthBias(model.spec, zone != null ? 'body' : entry.key);
+    if (variant != null) variantMeshes.add(meshes.length);
+    if (hidden) hiddenHands.add(meshes.length);
+    if (mover != null) moverMesh[mover.node] = meshes.length;
     meshes.add({
-      'name':
-          'mesh_${entry.key == 'head' ? 'face' : entry.key.replaceFirst(':', '_')}',
+      'name': variant != null
+          ? 'mesh_hair_$variant'
+          : mover != null
+          ? 'mesh_${mover.node}'
+          : hand != null
+          ? hand.meshName
+          : wrist != null
+          ? 'mesh_wrist_${wrist.side}'
+          : zone != null
+          ? entry.key
+          : 'mesh_${entry.key == 'head' ? 'face' : entry.key.replaceFirst(':', '_')}',
       'primitives': [
         {
           'attributes': attrs,
@@ -438,16 +657,51 @@ FacetGlbInfo exportFacetGlbInfo(
             'SCALAR',
           ),
           'material':
-              materialIndex[entry.key] ??
-              materialIndex[facetMaterialOf[entry.key]!],
+              (mover == null
+                  ? null
+                  : materialIndex['clear:${mover.slot}'] ??
+                        materialIndex[mover.mover.gear ? 'gear' : 'hair']) ??
+              materialIndex[wrist == null ? entry.key : wrist.part] ??
+              materialIndex[zone != null
+                  ? 'body'
+                  : facetMaterialOf[wrist?.part ?? entry.key]!],
           'mode': 4,
         },
       ],
-      'extras': {'part': entry.key},
+      'extras': mover != null
+          ? {'part': 'mover', ..._moverExtras(mover)}
+          : hand != null
+          ? {
+              'part': 'hand',
+              'hand': hand.side,
+              'handShape': hand.shape.name,
+              'visible': hand.shown,
+            }
+          : wrist != null
+          ? {'part': 'wrist', 'wrist': wrist.side, 'wears': wrist.part}
+          : {'part': entry.key, 'zone': ?zone, 'hairVariant': ?variant},
     });
   }
   for (final (i, mesh) in meshes.indexed) {
-    nodes.add({'name': mesh['name'], 'mesh': i, 'skin': 0});
+    if (moverMesh.containsValue(i)) continue;
+    final hidden = variantMeshes.contains(i) || hiddenHands.contains(i);
+    nodes.add({
+      'name': mesh['name'],
+      'mesh': i,
+      // (A hidden hand shape on the hidden hands' skin: hand_export.dart.)
+      'skin': hiddenHands.contains(i) ? 1 : 0,
+      if (hidden)
+        'extensions': {
+          'KHR_node_visibility': {'visible': false},
+        },
+      'extras': {
+        if (hidden)
+          ...variantMeshes.contains(i)
+              ? {'hairVariant': true, 'visible': false}
+              : {...(mesh['extras']! as Map<String, Object?>)},
+        'depthBias': _round(biasOf[i]!),
+      },
+    });
     rootKids.add(nodes.length - 1);
   }
 
@@ -470,6 +724,30 @@ FacetGlbInfo exportFacetGlbInfo(
     ((joint['children'] ??= <int>[]) as List<int>).add(nodes.length - 1);
   }
 
+  // ---- the leg bends, a tail's hinge and the cloth bones: under their
+  // parents, keyed in every clip.
+  final extraNode = <String, int>{};
+  for (final (i, name) in rig.extraNames.indexed) {
+    final parentName = rig.extraParents[i];
+    final up = nodeOf[parentName] ?? extraNode[parentName]!;
+    final from =
+        at[parentName] ?? rig.extraBind[rig.extraNames.indexOf(parentName)];
+    final p = rig.extraBind[i] - from;
+    nodes.add({
+      'name': name,
+      'translation': _f32([p.x, p.y, p.z]),
+      'extras': {
+        if (name.startsWith('cloth_')) 'cloth': true,
+        if (name.startsWith('bend_')) 'legBend': true,
+      },
+    });
+    final kid = nodes.length - 1;
+    extraNode[name] = kid;
+    ((nodes[up]['children'] ??= <int>[]) as List<int>).add(kid);
+    skinJoints.add(kid);
+    animated[name] = kid;
+  }
+
   // ---- swaying bones: chains of joints under their parents, at rest
   // (no clip keys them), after everything else.
   for (final c in sway) {
@@ -490,10 +768,88 @@ FacetGlbInfo exportFacetGlbInfo(
     }
   }
 
+  // ---- the moving parts' joints, at their pivots under their joints,
+  // then the hand shapes' (hand_export.dart).
+  for (final o in movers) {
+    final j = facetJoints[o.mover.joint];
+    final p = o.mover.pivot - at[j]!;
+    nodes.add({
+      'name': o.node,
+      'mesh': ?moverMesh[o.node],
+      'translation': _f32([p.x, p.y, p.z]),
+      'extras': {
+        ..._moverExtras(o),
+        'depthBias': _round(facetMoverDepthBias(model.spec, o.mover)),
+      },
+    });
+    final kid = nodes.length - 1;
+    ((nodes[nodeOf[j]!]['children'] ??= <int>[]) as List<int>).add(kid);
+    animated[o.node] = kid;
+  }
+  if (hiddenHands.isNotEmpty) {
+    // The hidden hands' skin: the character's, with each hand's and fore
+    // arm's joint swapped for one of these at scale 0 at the wrist, so a
+    // hidden shape shrinks to the wrist point (hand_export.dart).
+    final hiddenJoints = [...skinJoints];
+    final hiddenIbm = Float32List.fromList(ibm);
+    for (final side in const ['L', 'R']) {
+      final hand = 'hand$side', arm = 'lowerArm$side';
+      final wrist = at[hand]!;
+      for (final (name, up, p) in [
+        ('${hand}_hidden', hand, Vector3.zero()),
+        ('${arm}_hidden', arm, wrist - at[arm]!),
+      ]) {
+        nodes.add({
+          'name': name,
+          'translation': _f32([p.x, p.y, p.z]),
+          'scale': [0.0, 0.0, 0.0],
+          'extras': {'hiddenHands': side},
+        });
+        final kid = nodes.length - 1;
+        ((nodes[nodeOf[up]!]['children'] ??= <int>[]) as List<int>).add(kid);
+        final k = facetJoints.indexOf(up);
+        hiddenJoints[k] = kid;
+        hiddenIbm[k * 16 + 12] = -wrist.x;
+        hiddenIbm[k * 16 + 13] = -wrist.y;
+        hiddenIbm[k * 16 + 14] = -wrist.z;
+      }
+    }
+    skins.add({
+      'name': '${name}_hiddenHands',
+      'joints': hiddenJoints,
+      'skeleton': nodeOf['hips']!,
+      'inverseBindMatrices': b.accessor(
+        b.view(hiddenIbm.buffer.asUint8List()),
+        _float,
+        skinAt.length,
+        'MAT4',
+      ),
+    });
+  }
+
+  // ---- the face pictures' textures, by name (the neutral face first).
+  final firstFace = gearImage == null ? 2 : 3;
+  final faceTextures = <String, int>{
+    'face_neutral': 1,
+    for (final (k, n) in faceViews.keys.indexed) n: firstFace + k,
+  };
+
   // ---- animations
   final animations = <Map<String, Object?>>[];
   for (final c in clips) {
-    animations.add(_animation(b, c, animated));
+    animations.add(
+      _animation(
+        b,
+        c,
+        animated,
+        rig,
+        at,
+        movers,
+        clothKeys != null && identical(clothKeys.spec, model.spec)
+            ? clothKeys
+            : null,
+      ),
+    );
   }
 
   final json = <String, Object?>{
@@ -520,25 +876,49 @@ FacetGlbInfo exportFacetGlbInfo(
       'triangles': triangles,
       'vertices': vertices,
       'faceMaterial': 'face',
+      if (moodSet != null)
+        'faces': _facesExtras(
+          faceTextures,
+          model.faceSize,
+          moodSet,
+          faceSets,
+          name,
+        ),
       'textureSize': model.pageSize,
       'textureSizes': {
         'body': [model.pageSize, model.pageSize],
         'face_neutral': [model.faceSize, model.faceSize],
         if (gearImage != null) 'gear': [model.gearSize, model.gearSize],
+        for (final n in faceViews.keys) n: [model.faceSize, model.faceSize],
       },
       'textureFilter': nearest ? 'nearest' : 'linear',
+      'render': renderLookJson(nearest: nearest),
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
       'joints': facetJoints,
-      if (sway.isNotEmpty) 'swayChains': [for (final c in sway) c.info],
+      if (zones != null) 'bodyZones': [...zones.keys],
+      if (sway.isNotEmpty || movers.any((o) => !o.keyed))
+        'swayChains': [
+          for (final c in sway) c.info,
+          for (final o in movers)
+            if (!o.keyed) _moverChain(o),
+        ],
+      if (movers.isNotEmpty) 'movers': _moversFileExtras(movers),
+      if (handOuts.isNotEmpty) 'hands': _handsFileExtras(model, handOuts),
+      ...clothExtras(rig),
       'attachPoints': facetAttachNames,
       'animationFps': 30,
       // (three.js drops an animation's own extras; the file's extras come
       // back as gltf.userData, so the clips' extras are here as well.)
-      if (clips.isNotEmpty) 'clips': {for (final c in clips) c.name: c.extras},
+      if (clips.isNotEmpty)
+        'clips': {for (final c in clips) c.name: _clipExtras(c)},
       ...extras,
       'design': ?design,
     },
-    'extensionsUsed': ['KHR_materials_unlit'],
+    'extensionsUsed': [
+      'KHR_materials_unlit',
+      if (variantMeshes.isNotEmpty || hiddenHands.isNotEmpty)
+        'KHR_node_visibility',
+    ],
     'scene': 0,
     'scenes': [
       {
@@ -554,6 +934,8 @@ FacetGlbInfo exportFacetGlbInfo(
       {'sampler': 0, 'source': 0, 'name': 'body'},
       {'sampler': 0, 'source': 1, 'name': 'face_neutral'},
       if (gearImage != null) {'sampler': 0, 'source': 2, 'name': 'gear'},
+      for (final (k, n) in faceViews.keys.indexed)
+        {'sampler': 0, 'source': firstFace + k, 'name': n},
     ],
     'images': [
       {'name': 'body', 'mimeType': 'image/png', 'bufferView': bodyImage},
@@ -564,6 +946,8 @@ FacetGlbInfo exportFacetGlbInfo(
       },
       if (gearImage != null)
         {'name': 'gear', 'mimeType': 'image/png', 'bufferView': gearImage},
+      for (final e in faceViews.entries)
+        {'name': e.key, 'mimeType': 'image/png', 'bufferView': e.value},
     ],
     'samplers': [
       {
@@ -581,7 +965,257 @@ FacetGlbInfo exportFacetGlbInfo(
       {'byteLength': b.length},
     ],
   };
+  if (colourVariants.isNotEmpty) {
+    _addColourVariants(json, b, model, colourVariants, moodSet, faceTextures);
+    (json['buffers']! as List)[0] = {'byteLength': b.length};
+  }
   return FacetGlbInfo(_glb(json, b.bytes()), json);
+}
+
+/// One more set of colours for a character's file
+/// ([exportFacetGlbInfo]'s `colourVariants`): [model] is the same
+/// character in other colours (the same shape, corner for corner: only
+/// its pictures differ), [name] what a game calls it, [design] its
+/// design (kept in the file's extras).
+class FacetColourVariant {
+  const FacetColourVariant(this.name, this.model, {this.design});
+  final String name;
+  final FacetModel model;
+  final Map<String, Object?>? design;
+}
+
+/// Whether [a] and [b] have the same shape, corner for corner (their
+/// parts' corners, texture places, baked light and triangles): a colour
+/// variant must, as only its pictures go in the file.
+bool facetSameShape(FacetModel a, FacetModel b) {
+  if (a.pageSize != b.pageSize ||
+      a.faceSize != b.faceSize ||
+      (a.gearPage == null) != (b.gearPage == null) ||
+      a.gearSize != b.gearSize) {
+    return false;
+  }
+  if (a.parts.length != b.parts.length) return false;
+  bool same<T>(List<T>? x, List<T>? y) {
+    if (x == null || y == null) return x == y;
+    if (x.length != y.length) return false;
+    for (var i = 0; i < x.length; i++) {
+      if (x[i] != y[i]) return false;
+    }
+    return true;
+  }
+
+  for (final e in a.parts.entries) {
+    final o = b.parts[e.key];
+    if (o == null) return false;
+    final m = e.value.mesh, n = o.mesh;
+    if (!same(m.positions, n.positions) ||
+        !same(m.uvs, n.uvs) ||
+        !same(m.indices, n.indices) ||
+        !same(m.colors, n.colors)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/// The colour variants into [json] (KHR_materials_variants): for each,
+/// its body page, face and gear pictures (shared where the same bytes),
+/// a copy of every material on them (see-through tints in its colours),
+/// and every primitive's mapping to its copy; the first variant is the
+/// file's own colours. The variants' face pictures (each mood...) go in
+/// only where they differ from the file's own. extras.colourVariants
+/// says which textures are each one's.
+void _addColourVariants(
+  Map<String, Object?> json,
+  _Buffers b,
+  FacetModel model,
+  List<FacetColourVariant> variants,
+  MoodFaceSet? moodSet,
+  Map<String, int> faceTextures,
+) {
+  final images = json['images']! as List;
+  final textures = json['textures']! as List;
+  final materials = json['materials']! as List;
+  final baseCount = materials.length;
+  // (Pictures by their bytes: one image and texture for the same bytes.)
+  final texOf = <String, int>{};
+  int texture(String name, Uint8List png) =>
+      texOf.putIfAbsent(base64.encode(png), () {
+        images.add({
+          'name': name,
+          'mimeType': 'image/png',
+          'bufferView': b.view(png),
+        });
+        textures.add({'sampler': 0, 'source': images.length - 1, 'name': name});
+        return textures.length - 1;
+      });
+  // (The file's own pictures, so a variant that shares one uses it.)
+  final views = json['bufferViews']! as List;
+  final all = b.bytes();
+  for (final (i, t) in textures.indexed) {
+    final img = images[(t as Map)['source']! as int] as Map;
+    final v = views[img['bufferView']! as int] as Map;
+    final at = v['byteOffset'] as int? ?? 0;
+    final bytes = Uint8List.sublistView(
+      all,
+      at,
+      at + (v['byteLength']! as int),
+    );
+    texOf.putIfAbsent(base64.encode(bytes), () => i);
+  }
+  final list = <Map<String, Object?>>[
+    {'name': model.spec.name, 'textures': _ownTextures(json, faceTextures)},
+  ];
+  final firstOf = <int>[0];
+  for (final (vi, v) in variants.indexed) {
+    final vm = v.model;
+    if (!facetSameShape(model, vm)) {
+      throw ArgumentError('colour variant ${v.name}: not the same shape');
+    }
+    final tag = 'v${vi + 1}';
+    final body = texture(
+      '${tag}_body',
+      _png(vm.bodyPage, vm.pageSize, vm.pageSize),
+    );
+    final face = texture(
+      '${tag}_face_neutral',
+      _png(vm.faces[FacetFace.neutral]!, vm.faceSize, vm.faceSize),
+    );
+    final gearPage = vm.gearPage;
+    final gear = gearPage == null
+        ? null
+        : texture('${tag}_gear', _png(gearPage, vm.gearSize, vm.gearSize));
+    final remap = {0: body, 1: face, 2: ?gear};
+    final first = materials.length;
+    firstOf.add(first);
+    for (final m in materials.sublist(0, baseCount)) {
+      final copy = jsonDecode(jsonEncode(m)) as Map<String, Object?>;
+      copy['name'] = '${tag}_${copy['name']}';
+      final pbr = copy['pbrMetallicRoughness']! as Map<String, Object?>;
+      if (pbr['baseColorTexture'] case final Map<String, Object?> t) {
+        t['index'] = remap[t['index']] ?? t['index'];
+      }
+      // (A see-through part's tint in the variant's colours.)
+      if ((copy['extras'] as Map?)?['clear']
+          case final Map<String, Object?> c) {
+        final key = (m as Map)['name'] as String;
+        final tint = key == clearLayerPart
+            ? clearLayerTint(vm.spec)
+            : clearTint(vm.spec.clear[key.substring('clear_'.length)]);
+        if (tint != null) {
+          double ch(int s) => linearChannel((tint.color >> s) & 255);
+          final f = pbr['baseColorFactor']! as List;
+          pbr['baseColorFactor'] = [ch(16), ch(8), ch(0), f[3]];
+          c['tintId'] = tint.id;
+          c['color'] = [
+            for (final s in const [16, 8, 0])
+              _round(((tint.color >> s) & 255) / 255),
+          ];
+        }
+      }
+      materials.add(copy);
+    }
+    // Its face pictures, where they differ from the file's own.
+    final faces = <String, int>{'face_neutral': face};
+    if (moodSet != null) {
+      for (final (n, argb) in _facePictures(vm, moodSet).skip(1)) {
+        faces[n] = texture('${tag}_$n', _png(argb, vm.faceSize, vm.faceSize));
+      }
+    }
+    list.add({
+      'name': v.name,
+      'textures': {'body': body, 'gear': ?gear, ...faces},
+      'design': ?v.design,
+    });
+  }
+  // Every primitive: its material in each variant.
+  for (final mesh in json['meshes']! as List) {
+    for (final prim in (mesh as Map)['primitives']! as List) {
+      final m = (prim as Map)['material'];
+      if (m is! int) continue;
+      prim['extensions'] = {
+        ...?(prim['extensions'] as Map<String, Object?>?),
+        'KHR_materials_variants': {
+          'mappings': [
+            for (final (vi, first) in firstOf.indexed)
+              {
+                'material': first + m,
+                'variants': [vi],
+              },
+          ],
+        },
+      };
+    }
+  }
+  json['extensions'] = {
+    ...?(json['extensions'] as Map<String, Object?>?),
+    'KHR_materials_variants': {
+      'variants': [
+        for (final v in list) {'name': v['name']},
+      ],
+    },
+  };
+  (json['extensionsUsed']! as List).add('KHR_materials_variants');
+  (json['extras']! as Map<String, Object?>)['colourVariants'] = list;
+}
+
+/// The file's own textures by name, for extras.colourVariants' first.
+Map<String, int> _ownTextures(
+  Map<String, Object?> json,
+  Map<String, int> faceTextures,
+) {
+  final out = <String, int>{};
+  for (final (i, t) in (json['textures']! as List).indexed) {
+    final n = (t as Map)['name'] as String?;
+    if (n == 'body' || n == 'gear') out[n!] = i;
+  }
+  return {...out, ...faceTextures};
+}
+
+/// A see-through material's extras.clear: how the stage draws it
+/// (engine3d's `Surface.clear`), for a game to match (EXPORTS.md,
+/// See-through parts).
+Map<String, Object?> _clearJson(Clear look, ClearTint t, String? page) => {
+  'kind': t.kind.name,
+  'tintId': t.id,
+  'color': [
+    for (final s in const [16, 8, 0]) _round(((t.color >> s) & 255) / 255),
+  ],
+  'tint': look.tint,
+  'cover': look.cover,
+  'edge': look.edge,
+  'shine': look.shine,
+  'page': page,
+};
+
+/// [w] in the bind pose, every corner on its fore arm alone (the stage
+/// hangs it on the fore arm's joint at the wrist).
+FacetMesh _wristMesh(FacetWristBall w, Map<String, Vector3> at) {
+  final c = at['hand${w.side}']!;
+  final p = Float32List.fromList(w.mesh.positions);
+  for (var i = 0; i < p.length; i += 3) {
+    p[i] += c.x;
+    p[i + 1] += c.y;
+    p[i + 2] += c.z;
+  }
+  final n = w.mesh.vertexCount;
+  final joints = Uint16List(n * 4), weights = Float32List(n * 4);
+  final arm = facetJoints.indexOf('lowerArm${w.side}');
+  for (var i = 0; i < n; i++) {
+    joints[i * 4] = arm;
+    weights[i * 4] = 1;
+  }
+  return FacetMesh(
+    Mesh(
+      positions: p,
+      normals: w.mesh.normals,
+      uvs: w.mesh.uvs,
+      indices: w.mesh.indices,
+      colors: w.mesh.colors,
+    ),
+    joints,
+    weights,
+  );
 }
 
 /// PNG of [argb] pixels (square or not), without an alpha channel if it
@@ -589,27 +1223,187 @@ FacetGlbInfo exportFacetGlbInfo(
 Uint8List argbToPng(Uint32List argb, int width, int height) =>
     _png(argb, width, height);
 
-/// The face pictures of [model] as PNGs by file name (no folder): every
-/// named [FacetFace] as `face_<name>.png` and every [Mood] in full as
-/// `mood_<name>.png`.
-Map<String, Uint8List> facePngs(FacetModel model) {
-  final out = <String, Uint8List>{};
-  for (final f in FacetFace.values) {
-    out['face_${f.name}.png'] = _png(
-      model.faces[f]!,
-      model.faceSize,
-      model.faceSize,
-    );
-  }
-  for (final m in Mood.values) {
-    out['mood_${m.name}.png'] = _png(
-      model.paintState(FaceState.mood(m, 1)),
-      model.faceSize,
-      model.faceSize,
-    );
-  }
-  return out;
+/// The lip-sync mouths, from shut to wide open, with the sounds each is
+/// for (the eyes and brows at rest). The same five the Creator's Mood
+/// page shows and talks with.
+const facetLipSync = [
+  (FacetFace.mouthClosed, 'M B P, and rest between words'),
+  (FacetFace.mouthE, 'E I (teeth showing)'),
+  (FacetFace.mouthO, 'O U W (round)'),
+  (FacetFace.talk, 'other sounds (half open)'),
+  (FacetFace.mouthA, 'A (wide open)'),
+];
+
+/// Every face picture of [model] by name (no extension), in the order an
+/// export writes them: `face_neutral` first, then `face_blink`, the
+/// lip-sync mouths ([facetLipSync]), the other named faces
+/// ([FacetFace.expressions]: `face_<name>`), then every [Mood] in full as
+/// `mood_<name>` (the Creator's Mood page at 100%), every mood talking as
+/// `mood_<name>_talk` ([moodTalkFace]), then the mood pictures of [sets]
+/// ([moodFaceSet]): each mood blinking and talking, at part strengths.
+List<(String, Uint32List)> facePictures(
+  FacetModel model, [
+  FaceSets sets = FaceSets.standard,
+]) => _facePictures(model, moodFaceSet(sets));
+
+List<(String, Uint32List)> _facePictures(FacetModel model, MoodFaceSet m) => [
+  for (final f in _faceOrder) ('face_${f.name}', model.faces[f]!),
+  for (final (n, s) in m.pictures) (n, model.paintState(s)),
+];
+
+/// [mood] at 100% with the half-open talking mouth ([FacetFace.talk]'s),
+/// its eyes, brows and the rest kept: as the Mood page's Talk shows it.
+/// A game flips between the mood and this to talk in that mood.
+FaceState moodTalkFace(Mood mood) =>
+    FaceState.mood(mood, 1).withMouthOf(faceStateOf(FacetFace.talk));
+
+/// [FacetFace.values], neutral, blink and the lip-sync mouths first.
+final _faceOrder = [
+  FacetFace.neutral,
+  FacetFace.blink,
+  for (final (f, _) in facetLipSync) f,
+  for (final f in FacetFace.values)
+    if (f != FacetFace.neutral &&
+        f != FacetFace.blink &&
+        !facetLipSync.any((l) => l.$1 == f))
+      f,
+];
+
+/// The file's `extras.faces`: which texture is which face ([textures]:
+/// texture index by picture name, in file order).
+Map<String, Object?> _facesExtras(
+  Map<String, int> textures,
+  int size,
+  MoodFaceSet moods,
+  FaceSets sets,
+  String name,
+) => {
+  'material': 'face',
+  'default': 'face_neutral',
+  'size': [size, size],
+  'swap':
+      "Put textures[faces.textures[<name>]] as the face material's "
+      'baseColorTexture (or its image as the face mesh\'s texture): every '
+      'face picture has the neutral face\'s size and layout.',
+  'blink': 'face_blink',
+  'lipSync': [
+    for (final (f, sounds) in facetLipSync)
+      {'face': 'face_${f.name}', 'sounds': sounds},
+  ],
+  'expressions': [
+    for (final f in FacetFace.expressions)
+      if (f != FacetFace.neutral) 'face_${f.name}',
+  ],
+  'moods': [for (final m in Mood.values) 'mood_${m.name}'],
+  // (Each mood's talking picture: flip between the two while it speaks.)
+  'moodTalk': {
+    for (final m in Mood.values) 'mood_${m.name}': 'mood_${m.name}_talk',
+  },
+  // (Which sets went in: FaceSets.toJson, and its preset's name.)
+  'sets': {...sets.toJson(), 'preset': ?sets.name},
+  // Each mood at the strengths it is in, by percent ('100': in full).
+  'moodStrengths': moods.strengths,
+  // Each mood picture that talks: its own picture for each lip-sync face.
+  if (moods.lipSync.isNotEmpty) 'moodLipSync': moods.lipSync,
+  // Each mood picture that blinks: one picture per timing.blinkLevels
+  // frame.
+  if (moods.blink.isNotEmpty) 'moodBlink': moods.blink,
+  'timing': faceTimingJson(name),
+  'textures': textures,
+};
+
+/// Every face picture an export of a model writes, as PNGs in file
+/// order (neutral first), made ahead by [paintFacePngs] for
+/// [exportFacetGlbInfo]'s `facePngs`.
+class FacePngs {
+  FacePngs._(this.spec, this.scale, this.sets, this.pngs);
+
+  /// The spec, texture scale and face sets they were made for.
+  final FacetSpec spec;
+  final int scale;
+  final FaceSets sets;
+
+  /// (picture name, PNG bytes), as the export writes them.
+  final List<(String, Uint8List)> pngs;
+
+  /// Whether these are [model]'s pictures for [sets].
+  bool fits(FacetModel model, FaceSets sets) =>
+      identical(spec, model.spec) &&
+      scale == model.look.textureScale &&
+      jsonEncode(sets.toJson()) == jsonEncode(this.sets.toJson());
 }
+
+/// The face pictures of [model] with [sets] (as an export writes them),
+/// painted and made PNGs on [workers] isolates at once (the machine's
+/// cores, up to 8, by default): the same bytes as one at a time, several
+/// times sooner. (A Clean character with the Standard sets has nearly
+/// 900 face pictures.)
+Future<FacePngs> paintFacePngs(
+  FacetModel model,
+  FaceSets sets, {
+  int? workers,
+}) async {
+  final spec = model.spec;
+  final scale = model.look.textureScale, size = model.faceSize;
+  // The named faces are painted with the model; the moods are painted by
+  // the workers.
+  final named = [
+    for (final f in _faceOrder) ('face_${f.name}', model.faces[f]!),
+  ];
+  final moods = moodFaceSet(sets).pictures;
+  final all = named.length + moods.length;
+  final n = math.max(
+    1,
+    math.min(workers ?? math.min(Platform.numberOfProcessors, 8), all),
+  );
+  final chunks = await Future.wait([
+    for (var w = 0; w < n; w++)
+      _faceChunk((
+        spec: spec,
+        scale: scale,
+        size: size,
+        named: [for (var i = w; i < named.length; i += n) named[i]],
+        moods: [for (var i = w; i < moods.length; i += n) moods[i]],
+      )),
+  ]);
+  final byName = {for (final c in chunks) ...c};
+  return FacePngs._(spec, scale, sets, [
+    for (final (name, _) in named) (name, byName[name]!),
+    for (final (name, _) in moods) (name, byName[name]!),
+  ]);
+}
+
+typedef _FaceJob = ({
+  FacetSpec spec,
+  int scale,
+  int size,
+  List<(String, Uint32List)> named,
+  List<(String, FaceState)> moods,
+});
+
+/// One worker's share of [paintFacePngs], on an isolate of its own.
+Future<Map<String, Uint8List>> _faceChunk(_FaceJob job) =>
+    Isolate.run(() => _paintFaces(job));
+
+Map<String, Uint8List> _paintFaces(_FaceJob job) => {
+  for (final (name, argb) in job.named) name: _png(argb, job.size, job.size),
+  for (final (name, state) in job.moods)
+    name: _png(
+      paintFaceState(job.spec, state.quantised, job.scale),
+      job.size,
+      job.size,
+    ),
+};
+
+/// The face pictures of [model] as PNGs by file name (no folder):
+/// [facePictures] as `<name>.png` ([sets]: as [facePictures]).
+Map<String, Uint8List> facePngs(
+  FacetModel model, [
+  FaceSets sets = FaceSets.standard,
+]) => {
+  for (final (n, argb) in facePictures(model, sets))
+    '$n.png': _png(argb, model.faceSize, model.faceSize),
+};
 
 // -------------------------------------------------------------- internals
 
@@ -618,10 +1412,12 @@ const _arrayBuffer = 34962, _elementBuffer = 34963;
 
 /// glTF vertex colours are linear; the engine multiplies the baked light
 /// into the (sRGB) texture as it is, so the shade is written decoded:
-/// a linear-light renderer then ends up with the same picture.
-final _linear = Uint8List.fromList([
+/// a linear-light renderer then ends up with the same picture. 16 bits a
+/// channel (`UNSIGNED_SHORT`, normalized): 8 bits of linear lose dark
+/// colours in steps.
+final _linear = Uint16List.fromList([
   for (var v = 0; v < 256; v++)
-    (255 *
+    (65535 *
             (v / 255 <= 0.04045
                 ? v / 255 / 12.92
                 : math.pow((v / 255 + 0.055) / 1.055, 2.4)))
@@ -689,6 +1485,50 @@ class _Buffers {
     return views.length - 1;
   }
 
+  // Animation data: each clip's keys in one view of their own, an
+  // accessor apiece (its byteOffset in it), the same keys written once
+  // for the whole file (a channel's times, a joint held still).
+  final _anim = BytesBuilder(copy: false);
+  final _animAccessors = <Map<String, Object?>>[];
+  final _animSeen = <String, int>{};
+
+  /// An accessor of float [bytes] ([count] of [type]) among the
+  /// animation's keys; the same bytes (and [min], [max]) as one written
+  /// before give that one.
+  int anim(
+    Uint8List bytes,
+    int count,
+    String type, {
+    List<double>? min,
+    List<double>? max,
+  }) {
+    final key = '$type $count $min $max ${base64.encode(bytes)}';
+    final seen = _animSeen[key];
+    if (seen != null) return seen;
+    final a = <String, Object?>{
+      'byteOffset': _anim.length,
+      'componentType': _float,
+      'count': count,
+      'type': type,
+      'min': ?min,
+      'max': ?max,
+    };
+    _anim.add(Uint8List.fromList(bytes));
+    _animAccessors.add(a);
+    accessors.add(a);
+    return _animSeen[key] = accessors.length - 1;
+  }
+
+  /// Writes the keys [anim] gathered since the last call as one view.
+  void endAnim() {
+    if (_animAccessors.isEmpty) return;
+    final v = view(_anim.takeBytes());
+    for (final a in _animAccessors) {
+      a['bufferView'] = v;
+    }
+    _animAccessors.clear();
+  }
+
   int accessor(
     int view,
     int componentType,
@@ -715,25 +1555,32 @@ Map<String, Object?> _animation(
   _Buffers b,
   FacetClip c,
   Map<String, int> nodeOf,
-) {
+  ClothRig rig,
+  Map<String, Vector3> bind, [
+  List<_MoverOut> movers = const [],
+  ClothKeys? clothKeys,
+  // (An equip piece's own clip: only its cloth bones, [nodeOf] by
+  // [clothName] of each of [rig]'s cloth bones it has.)
+  bool clothOnly = false,
+  String Function(String)? clothName,
+  (List<Float32List>, List<Float32List>)? keys,
+]) {
   final n = c.times.length;
   assert(n >= 2, '${c.name}: needs at least two keys');
   final ends = Float32List.fromList([0, c.times.last]);
   int? timeAcc, endsAcc;
   int input(bool constant) {
     if (constant) {
-      return endsAcc ??= b.accessor(
-        b.view(ends.buffer.asUint8List()),
-        _float,
+      return endsAcc ??= b.anim(
+        ends.buffer.asUint8List(),
         2,
         'SCALAR',
         min: [0],
         max: [ends[1].toDouble()],
       );
     }
-    return timeAcc ??= b.accessor(
-      b.view(c.times.buffer.asUint8List(c.times.offsetInBytes, n * 4)),
-      _float,
+    return timeAcc ??= b.anim(
+      c.times.buffer.asUint8List(c.times.offsetInBytes, n * 4),
       n,
       'SCALAR',
       min: [c.times.first.toDouble()],
@@ -757,15 +1604,11 @@ Map<String, Object?> _animation(
         : v;
     samplers.add({
       'input': input(flat),
-      'output': b.accessor(
-        b.view(
-          values.buffer.asUint8List(values.offsetInBytes, values.lengthInBytes),
-        ),
-        _float,
+      'output': b.anim(
+        values.buffer.asUint8List(values.offsetInBytes, values.lengthInBytes),
         values.length ~/ w,
         type,
       ),
-      'interpolation': 'LINEAR',
     });
     channels.add({
       'sampler': samplers.length - 1,
@@ -773,6 +1616,83 @@ Map<String, Object?> _animation(
     });
   }
 
+  // A channel with only the keys a straight line between them does not
+  // give back within [tolerance] (the first and last always kept).
+  void thinned(
+    int node,
+    String path,
+    Float32List v,
+    int w,
+    String type,
+    double tolerance,
+  ) {
+    if (constant(v, w)) {
+      channel(node, path, v, w, type);
+      return;
+    }
+    final keep = <int>[0];
+    var from = 0;
+    for (var k = 2; k < n; k++) {
+      // Could [from] .. [k] be one straight line?
+      var ok = true;
+      final t0 = c.times[from], t1 = c.times[k];
+      for (var m = from + 1; m < k && ok; m++) {
+        final f = (c.times[m] - t0) / (t1 - t0);
+        var err = 0.0;
+        for (var a = 0; a < w; a++) {
+          final want = v[m * w + a];
+          final got = v[from * w + a] + (v[k * w + a] - v[from * w + a]) * f;
+          err = math.max(err, (want - got).abs());
+        }
+        if (err > tolerance) ok = false;
+      }
+      if (!ok) {
+        keep.add(k - 1);
+        from = k - 1;
+      }
+    }
+    keep.add(n - 1);
+    final times = Float32List.fromList([for (final k in keep) c.times[k]]);
+    final values = Float32List(keep.length * w);
+    for (final (i, k) in keep.indexed) {
+      for (var a = 0; a < w; a++) {
+        values[i * w + a] = v[k * w + a];
+      }
+    }
+    samplers.add({
+      'input': b.anim(
+        times.buffer.asUint8List(),
+        times.length,
+        'SCALAR',
+        min: [times.first.toDouble()],
+        max: [times.last.toDouble()],
+      ),
+      'output': b.anim(values.buffer.asUint8List(), keep.length, type),
+    });
+    channels.add({
+      'sampler': samplers.length - 1,
+      'target': {'node': node, 'path': path},
+    });
+  }
+
+  if (clothOnly) {
+    final names = rig.extraNames;
+    final (rot, pos) = keys ?? _clothKeysOf(rig, bind, c);
+    for (var i = 0; i < names.length; i++) {
+      if (!names[i].startsWith('cloth_')) continue;
+      final node = nodeOf[clothName!(names[i])];
+      if (node == null) continue;
+      thinned(node, 'rotation', rot[i], 4, 'VEC4', _clothKeyTolerance);
+      thinned(node, 'translation', pos[i], 3, 'VEC3', _clothMoveTolerance);
+    }
+    b.endAnim();
+    return {
+      'name': c.name,
+      'samplers': samplers,
+      'channels': channels,
+      'extras': {..._clipExtras(c), 'clothOnly': true},
+    };
+  }
   channel(nodeOf['hips']!, 'translation', c.hips, 3, 'VEC3');
   for (final j in facetJoints) {
     channel(nodeOf[j]!, 'rotation', c.rotations[j]!, 4, 'VEC4');
@@ -783,13 +1703,256 @@ Map<String, Object?> _animation(
   for (final e in c.attachRotations.entries) {
     channel(nodeOf[e.key]!, 'rotation', e.value, 4, 'VEC4');
   }
+  // The leg bends, a tail's hinge and the cloth bones: solved for every
+  // key from the pose it keys (cloth.dart, the same solve the stage runs),
+  // each channel thinned where a straight line between keys gives the
+  // same within [_clothKeyTolerance].
+  if (rig.extraCount > 0) {
+    final names = rig.extraNames;
+    final (rot, pos) = clothKeys?.forClip(c) ?? _clothKeysOf(rig, bind, c);
+    for (var i = 0; i < names.length; i++) {
+      final node = nodeOf[names[i]]!;
+      thinned(node, 'rotation', rot[i], 4, 'VEC4', _clothKeyTolerance);
+      thinned(node, 'translation', pos[i], 3, 'VEC3', _clothMoveTolerance);
+    }
+  }
+  // The spinning and bobbing parts (mover_export.dart), on keys of their
+  // own.
+  _keyMovers(
+    movers,
+    nodeOf,
+    (m) => m.pivot - bind[facetJoints[m.joint]]!,
+    c.times.last,
+    c.extras['loop'] == true,
+    (node, path, times, v, w, type) {
+      samplers.add({
+        'input': b.anim(
+          times.buffer.asUint8List(),
+          times.length,
+          'SCALAR',
+          min: [times.first.toDouble()],
+          max: [times.last.toDouble()],
+        ),
+        'output': b.anim(v.buffer.asUint8List(), v.length ~/ w, type),
+      });
+      channels.add({
+        'sampler': samplers.length - 1,
+        'target': {'node': node, 'path': path},
+      });
+    },
+  );
+  b.endAnim();
   return {
     'name': c.name,
     'samplers': samplers,
     'channels': channels,
-    'extras': c.extras,
+    'extras': _clipExtras(c),
   };
 }
+
+/// The leg bends', a tail's hinge's and the cloth bones' keys of clip [c]
+/// (rotations, places; one list per [ClothRig.extraNames]): solved for
+/// every key from the pose it keys (cloth.dart, the same solve the stage
+/// runs).
+(List<Float32List>, List<Float32List>) _clothKeysOf(
+  ClothRig rig,
+  Map<String, Vector3> bind,
+  FacetClip c,
+) {
+  final n = c.times.length;
+  final names = rig.extraNames;
+  final rot = [for (final _ in names) Float32List(n * 4)];
+  final pos = [for (final _ in names) Float32List(n * 3)];
+  for (var k = 0; k < n; k++) {
+    final joints = facetJointWorlds(bind, {
+      for (final j in facetJoints)
+        j: Quaternion(
+          c.rotations[j]![k * 4],
+          c.rotations[j]![k * 4 + 1],
+          c.rotations[j]![k * 4 + 2],
+          c.rotations[j]![k * 4 + 3],
+        ),
+    }, Vector3(c.hips[k * 3], c.hips[k * 3 + 1], c.hips[k * 3 + 2]));
+    final worlds = rig.solve(joints, floorY: c.clothFloor);
+    final keys = rig.localKeys(joints, worlds);
+    for (var i = 0; i < names.length; i++) {
+      final (t, q) = keys[i];
+      // (no sign flips between neighbours)
+      if (k > 0) {
+        final o = (k - 1) * 4, r = rot[i];
+        if (r[o] * q.x + r[o + 1] * q.y + r[o + 2] * q.z + r[o + 3] * q.w < 0) {
+          q
+            ..x = -q.x
+            ..y = -q.y
+            ..z = -q.z
+            ..w = -q.w;
+        }
+      }
+      rot[i].setAll(k * 4, [q.x, q.y, q.z, q.w]);
+      pos[i].setAll(k * 3, [t.x, t.y, t.z]);
+    }
+  }
+  return (rot, pos);
+}
+
+/// Every clip's cloth keys ([_clothKeysOf]) solved ahead, on several
+/// isolates ([solveClothKeys]), for [exportFacetGlbInfo]'s `clothKeys`:
+/// the same numbers as solving them while writing.
+class ClothKeys {
+  ClothKeys._(this.spec, this._byClip);
+
+  /// The spec they were solved for.
+  final FacetSpec spec;
+  final Map<FacetClip, (List<Float32List>, List<Float32List>)> _byClip;
+
+  /// [c]'s keys, if they were solved here.
+  (List<Float32List>, List<Float32List>)? forClip(FacetClip c) => _byClip[c];
+}
+
+/// [clips]' cloth keys for [model], solved on [workers] isolates at once
+/// (the machine's cores, up to 8, by default). A long coat's clips take
+/// most of its export's time solving its cloth. Without hanging cloth
+/// (only the leg bends: quick) nothing is solved ahead: each isolate
+/// would build the figure again for less than it saves.
+Future<ClothKeys> solveClothKeys(
+  FacetModel model,
+  List<FacetClip> clips, {
+  int? workers,
+}) async {
+  final rig = ClothRig.of(model);
+  if (rig.grids.isEmpty || clips.isEmpty) {
+    return ClothKeys._(model.spec, const {});
+  }
+  final n = math.max(
+    1,
+    math.min(workers ?? math.min(Platform.numberOfProcessors, 8), clips.length),
+  );
+  // (each worker gets every n-th clip, so long and short clips are shared
+  // out evenly)
+  final spec = model.spec, look = model.look;
+  final parts = await Future.wait([
+    for (var w = 0; w < n; w++)
+      () {
+        final mine = [for (var i = w; i < clips.length; i += n) clips[i]];
+        return Isolate.run(() => _solveChunk(spec, look, mine));
+      }(),
+  ]);
+  final out = <FacetClip, (List<Float32List>, List<Float32List>)>{};
+  for (var w = 0; w < n; w++) {
+    var i = w;
+    for (final keys in parts[w]) {
+      out[clips[i]] = keys;
+      i += n;
+    }
+  }
+  return ClothKeys._(model.spec, out);
+}
+
+List<(List<Float32List>, List<Float32List>)> _solveChunk(
+  FacetSpec spec,
+  FacetLook look,
+  List<FacetClip> clips,
+) {
+  final model = FacetModel.build(spec, look);
+  final rig = ClothRig.of(model);
+  return [for (final c in clips) _clothKeysOf(rig, model.bindJoints, c)];
+}
+
+/// A clip's extras as the file has them (on the animation and in the
+/// file's `clips`): its own, and where its cloth lies down if not y = 0.
+Map<String, Object?> _clipExtras(FacetClip c) => {
+  ...c.extras,
+  if (c.clothFloor != clothFloorDefault) 'clothFloor': _round(c.clothFloor),
+};
+
+/// How far (quaternion parts; about 0.1 degrees) a thinned key of a cloth
+/// bone or leg bend may be from the solve, and (metres) a place.
+const _clothKeyTolerance = 0.001, _clothMoveTolerance = 0.0003;
+
+/// The file's extras about the cloth bones and leg bends (EXPORTS.md,
+/// Cloth): each panel's chains with their swing settings, the shapes the
+/// cloth keeps out of, and how the leg bends follow.
+Map<String, Object?> clothExtras(ClothRig rig) => {
+  if (rig.grids.isNotEmpty)
+    'cloth': {
+      'baked':
+          'Every clip keys every cloth bone: play the clips and the cloth '
+          'is where the creator shows it.',
+      'panels': [
+        for (final g in rig.grids)
+          {
+            'name': g.panel.name,
+            'loop': g.cut.loop,
+            'chains': [
+              for (var c = 0; c < g.chains; c++)
+                {
+                  'joints': [for (var k = 0; k < g.rows; k++) g.boneName(c, k)],
+                  'parent': 'hips',
+                  'lengths': [for (final l in g.down[c]) _round(l)],
+                },
+            ],
+            // (Links across: chain i to chain i + 1, row by row, rest
+            // lengths; a loop's last goes back to the first.)
+            'across': [
+              for (final row in g.across) [for (final l in row) _round(l)],
+            ],
+            'stiffness': g.cut.stiffness,
+            'damping': g.cut.damping,
+            'gravity': g.cut.gravity,
+            'drag': g.cut.drag,
+            'maxStretch': 0.12,
+          },
+      ],
+      'colliders': [
+        for (final side in const ['L', 'R']) ...[
+          {
+            'joint': 'upperLeg$side',
+            'to': 'lowerLeg$side',
+            'radius': [
+              for (final (t, r) in rig.thighProfile) [_round(t), _round(r)],
+            ],
+          },
+          {
+            'joint': 'lowerLeg$side',
+            'to': 'foot$side',
+            'radius': [
+              for (final (t, r) in rig.shinProfile) [_round(t), _round(r)],
+            ],
+          },
+          {
+            'joint': 'foot$side',
+            'from': [for (final v in rig.footCapsule.$1) _round(v)],
+            'toPoint': [for (final v in rig.footCapsule.$2) _round(v)],
+            'radius': [
+              [0, _round(rig.footCapsule.$3)],
+              [1, _round(rig.footCapsule.$3)],
+            ],
+          },
+        ],
+      ],
+      'colliderNote':
+          'Capsules along joint to joint (or, for a foot, between two '
+          'points in the foot joint\'s own frame); radius [t, metres] along '
+          'it. The floor is y = 0 (seated clips: their clothFloor). '
+          'Sitting (thighs about level, feet down), what is under the '
+          'thighs lies on a seat at their underside.',
+    },
+  'legBends': {
+    'joints': [
+      for (final l in legBends)
+        {
+          'name': l.name,
+          'parent': facetJoints[l.parent],
+          'follows': facetJoints[l.child],
+          'fraction': l.fraction,
+        },
+    ],
+    'how':
+        'At the followed joint, a child of the parent, turned that '
+        'fraction of the followed joint\'s own turn (slerp from none). '
+        'Keyed in every clip.',
+  },
+};
 
 Uint8List _glb(Map<String, Object?> json, Uint8List bin) {
   var text = utf8.encode(jsonEncode(json));

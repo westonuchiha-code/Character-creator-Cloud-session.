@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:car_kit/car_kit.dart' show seatedGlbParts;
 import 'package:character_creator/src/glb_moves.dart';
 import 'package:character_creator/src/moves/moves_vape.dart';
 import 'package:character_creator/src/moves/moves.dart' show moveById;
@@ -47,13 +48,22 @@ void main() {
 
     // Every battle and field move listed, under its move id, and after
     // each move posed for gear its bare-hands version (Juno carries
-    // nothing): `<moveId>@unarmed`.
+    // nothing): `<moveId>@unarmed`. Then the car seats' held poses
+    // (EXPORTS.md, Car seats): `carSeat_<body>_<seat>`, every seat of
+    // every car body.
+    final model = buildModelJob((junoDesign.toJson(), FacetLook.ps1.index));
+    final seated = seatedGlbParts(model);
+    // (the leg bends, a tail's hinge and the cloth bones: cloth.dart)
+    final extraJoints = ClothRig.of(model).extraNames.toSet();
     expect(names, [
       for (final id in glbMoveIds()) ...[
         id,
         if (hasLoadoutVariant(id, Loadout.unarmed)) '$id@unarmed',
       ],
+      for (final c in seated.clips) c.name,
     ]);
+    expect(seated.clips, isNotEmpty);
+    expect(seated.clips.every((c) => c.name.startsWith('carSeat_')), isTrue);
     expect(names, contains('guard@unarmed'));
     expect(names, isNot(contains('walk@unarmed')));
     expect(
@@ -83,6 +93,12 @@ void main() {
       final name = a['name'] as String;
       final e = a['extras'] as Map;
       expect(clips[name], e, reason: name);
+      // (a car seat's held pose: EXPORTS.md, Car seats; car_kit's own
+      // tests check it)
+      if (name.startsWith('carSeat_')) {
+        expect(e['group'], 'carSeat', reason: name);
+        continue;
+      }
       expect(e['moveId'], name.split('@').first);
       expect(e['loadout'], name.contains('@') ? 'unarmed' : 'asCarried');
       expect(e['loop'], isA<bool>(), reason: name);
@@ -91,13 +107,18 @@ void main() {
       expect(e['scene'], anyOf('battle', 'field'), reason: name);
       expect(WeaponClassNames.all, contains(e['weaponClass']), reason: name);
       // Every joint turns in it (the hips also move), and the shield's
-      // attach point (its turn on the strap).
+      // attach point (its turn on the strap); the extra joints, solved
+      // from the pose, too.
       final targets = <String>{
         for (final c in a['channels'] as List)
           if ((c as Map)['target']['path'] == 'rotation')
             (nodes[c['target']['node'] as int] as Map)['name'] as String,
       };
-      expect(targets, {...facetJoints, 'shield_L'}, reason: name);
+      expect(targets.difference(extraJoints), {
+        ...facetJoints,
+        'shield_L',
+      }, reason: name);
+      expect(targets, containsAll(extraJoints), reason: name);
     }
 
     // The clips sidecar: every clip in the file's order, with its loop
@@ -182,8 +203,13 @@ void main() {
       expect(events, hasLength(1), reason: id);
       final e = events.single as Map;
       expect(e['effect'], effect);
-      expect(e['at'], 'castPoint');
-      expect((e['offset'] as List)[2], greaterThan(0.28));
+      // (the spells from the cast point, in front of the face; the
+      // summon blown up from the lips)
+      expect(e['at'], vapeTiming[played]!.at);
+      expect(
+        (e['offset'] as List)[2],
+        e['at'] == 'mouth' ? inInclusiveRange(0.08, 0.2) : greaterThan(0.28),
+      );
       expect(e['t'], vapeTiming[played]!.exhale);
       expect((e['dir'] as List).length, 3);
       expect((e['offset'] as List).length, 3);

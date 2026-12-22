@@ -35,7 +35,7 @@ CharacterDesign _who(String ref) {
   return vape
       ? d.withWeapon(
           WeaponCarry.rightHand,
-          const WeaponDesign('rayGun', 'candy'),
+          const WeaponDesign('twinSlot', 'candy'),
         )
       : d;
 }
@@ -432,7 +432,7 @@ Future<ui.Image> _pulp(PosterModels models) async {
   const k = width / posterW;
   final d = _who('Mali')
       .copyWith(hair: 'bluntBob')
-      .withWeapon(WeaponCarry.rightHand, const WeaponDesign('rayGun', 'candy'));
+      .withWeapon(WeaponCarry.rightHand, const WeaponDesign('twinSlot', 'candy'));
   final fig = await shootCharacter(
     models,
     d,

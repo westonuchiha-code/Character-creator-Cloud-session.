@@ -13,9 +13,12 @@ import 'audio_objects.dart';
 import 'money_objects.dart';
 import 'cookie_objects.dart';
 import 'cheese_objects.dart';
+import 'food_objects.dart';
 import 'candy_objects.dart';
+import 'vape_pack_objects.dart';
 import 'bakery_objects.dart';
 import 'nature_objects.dart';
+import 'dungeon_objects.dart';
 import 'tobacco_objects.dart';
 import 'soda_objects.dart';
 import 'tape_objects.dart';
@@ -27,6 +30,8 @@ import 'cleartech_objects.dart';
 import 'vintage_objects.dart';
 import 'home_objects.dart';
 import 'office_objects.dart';
+import 'town_objects.dart';
+import 'street_objects.dart';
 import 'decal_objects.dart';
 import 'design.dart' show PlacedObject;
 import 'garage_objects.dart';
@@ -318,8 +323,11 @@ class LightTag {
 /// `sound` (plays its sound [sound] when used: an arcade's blips),
 /// `trigger` (a switch, button, lever or key: used, it acts on what it
 /// links to), `readable` (it has text: a sign, a book, a poster, a note),
-/// `storage` (holds contents, nothing opens on it: a fridge). Doors are
-/// the openings' (`door`).
+/// `storage` (holds contents, nothing opens on it: a fridge), `afloat`
+/// (over a lake or a river it stands on the water, its y = 0 [afloat]
+/// metres under the surface: a boat, a jetty whose piles reach down into
+/// the water; on land it stands on the ground as anything does). Doors
+/// are the openings' (`door`).
 ///
 /// Its [states] are the values its state can take (a lamp off, on or
 /// broken; a chest closed, open, locked or empty).
@@ -338,10 +346,22 @@ class RoomTags {
     this.storage = false,
     this.ride,
     this.water,
+    this.afloat,
+    this.breaks,
   });
+
+  /// What happens when something runs into it hard (a car, a blast):
+  /// it is knocked over, smashes or explodes ([BreakTag]; null: it
+  /// stands). The game does the knocking and the blast.
+  final BreakTag? breaks;
 
   /// Water data (a pond's surface, an island's outline: [WaterTag]).
   final WaterTag? water;
+
+  /// How far under a lake's or a river's surface its y = 0 sits when it
+  /// is put on the water (a boat's draft; null: it stands on the bed
+  /// like anything else). See [RoomTags].
+  final double? afloat;
   final LightTag? light;
 
   /// A ride's data (a ride's states are `off` and `running`; a piece of
@@ -437,6 +457,8 @@ class RoomTags {
     if (storage) 'storage',
     if (ride != null) 'ride',
     if (water != null) 'water',
+    if (afloat != null) 'afloat',
+    if (breaks != null) 'breaks',
   ];
 
   /// The flags it is drawn by and what a new one starts with: `on`
@@ -466,6 +488,28 @@ class RoomTags {
     if (storage) 'storage': <String, Object?>{},
     if (ride != null) 'ride': ride!.toJson(),
     if (water != null) 'water': water!.toJson(),
+    if (afloat != null) 'afloat': {'draft': afloat},
+    if (breaks != null) 'breaks': breaks!.toJson(),
+  };
+}
+
+/// How a thing gives way when run into: [kind] (`knocks`: knocked over
+/// or sent flying whole, a cone; `smashes`: breaks into pieces, a crate;
+/// `explodes`: blows up, a barrel), how hard a hit it takes (a car's
+/// speed in metres a second, [speed]) and, if it explodes, how far the
+/// blast reaches ([blast], metres).
+class BreakTag {
+  const BreakTag(this.kind, {this.speed = 3, this.blast});
+  final String kind;
+  final double speed;
+  final double? blast;
+
+  static const kinds = ['knocks', 'smashes', 'explodes'];
+
+  Map<String, Object?> toJson() => {
+    'kind': kind,
+    'speed': speed,
+    'blast': ?blast,
   };
 }
 
@@ -484,8 +528,21 @@ class ShapePart {
     this.lookTex,
     this.map,
     this.lit = false,
+    this.inLooks,
+    this.inStates,
   });
   final String group;
+
+  /// The states it is shown in (an arcade cabinet's cracked screen:
+  /// `broken`); null: every one. Built in a node of its own,
+  /// `<id>_state_<states joined by +>`, hidden in the other states
+  /// ([RoomView.setState]; exported with `shownIn`).
+  final Set<String>? inStates;
+
+  /// The looks it is in (0 the original, 1 the swap, 2... the more
+  /// looks: [lookIndex]); null: every one. A topping, a pan's contents:
+  /// what a look adds or takes away, not only its pictures.
+  final Set<int>? inLooks;
 
   /// Lit up while the object glows, on a moving part (a ride's bulbs):
   /// the `glow` group's look on a part that moves.
@@ -505,6 +562,14 @@ class ShapePart {
   /// Its texture in each of the type's more looks ([RoomTags.looks]).
   final List<String>? lookTex;
   final TexMap? map;
+}
+
+/// The look an object's [state] shows: 0 the original, 1 the swap
+/// (`alt`), 2... the more looks (`look` 1...).
+int lookIndex(Map<String, Object?> state) {
+  final look = (state['look'] as num?)?.toInt() ?? 0;
+  if (look > 0) return look + 1;
+  return state['alt'] == true ? 1 : 0;
 }
 
 /// How a texture lies on a part: projected flat along the part's own
@@ -674,6 +739,7 @@ class ShapeKit {
     bool lit = false,
     bool inside = false,
     bool solid = false,
+    Set<int>? inLooks,
   }) => _put(
     ShapePart(
       group,
@@ -689,6 +755,7 @@ class ShapeKit {
       lookTex: looks,
       map: tex == null ? null : map ?? const TexMap(0.5, 0.5),
       lit: lit,
+      inLooks: inLooks,
     ),
     inside,
     solid,
@@ -1080,7 +1147,9 @@ final roomObjects = <RoomObjectType>[
   ...cookieObjects,
   ...cheeseObjects,
   ...candyObjects,
+  ...vapePackObjects,
   ...bakeryObjects,
+  ...foodObjects,
   ...tobaccoObjects,
   ...sodaObjects,
   ...tapeObjects,
@@ -1092,6 +1161,8 @@ final roomObjects = <RoomObjectType>[
   ...vintageObjects,
   ...homeObjects,
   ...officeObjects,
+  // Town interiors: the shop's, the mall's and the arcade's.
+  ...townObjects,
   // Triggers and things to read (the room logic's).
   ...logicObjects,
   // Decals (the kitchen / garage pack's, drawn by us).
@@ -1105,6 +1176,13 @@ final roomObjects = <RoomObjectType>[
   ...apartmentObjects,
   // The outdoors' trees, bushes, rocks, grass and flowers.
   ...natureObjects,
+  ...dungeonObjects,
+  // Along the streets: lamps, signs, bins, the bus stop and the rest.
+  ...streetObjects,
+  ...trackObjects,
+  ...beachObjects,
+  // The snowy mountain town's snowmen, drifts, wood, skis and lights.
+  ...winterObjects,
 ];
 
 /// The object type with [id] (null: none); an Item Creator item's

@@ -146,21 +146,28 @@ void main() {
     top: 'jersey_hockey',
   );
 
-  test('a ponytail and a long hanging tail export swaying chains', () {
-    final info = exportFacetGlbInfo(FacetModel.build(swaying.toSpec()));
+  test('a ponytail swaying, a long hanging tail on cloth bones', () {
+    final model = FacetModel.build(swaying.toSpec());
+    final rig = ClothRig.of(model);
+    final info = exportFacetGlbInfo(model);
     final json = info.json;
     final chains = ((json['extras'] as Map)['swayChains'] as List).cast<Map>();
     final names = [for (final c in chains) c['name']];
     expect(names, contains('hair_back'));
-    expect(names, contains('coat_back'));
+    // (the tail hangs on cloth bones, keyed in the clips: not swayed)
+    expect(names.where((n) => '$n'.startsWith('coat_')), isEmpty);
+    final panels = ((json['extras'] as Map)['cloth'] as Map)['panels'] as List;
+    expect([for (final p in panels) (p as Map)['name']], contains('tail'));
     final nodes = (json['nodes'] as List).cast<Map>();
     final skin = ((json['skins'] as List).first as Map)['joints'] as List;
-    // The 17 first, in their order; the chains' joints after them.
+    // The 17 first, in their order, the leg bends and cloth bones, then
+    // the chains' joints.
+    final fixed = 17 + rig.extraCount;
     expect(
-      [for (final j in skin.take(17)) nodes[j as int]['name']],
-      [...facetJoints],
+      [for (final j in skin.take(fixed)) nodes[j as int]['name']],
+      [...facetJoints, ...rig.extraNames],
     );
-    final extra = [for (final j in skin.skip(17)) nodes[j as int]];
+    final extra = [for (final j in skin.skip(fixed)) nodes[j as int]];
     expect(extra.length, chains.length * 3);
     for (final n in extra) {
       expect((n['extras'] as Map)['sway'], true);
@@ -186,10 +193,6 @@ void main() {
     }
     final hair = chains.firstWhere((c) => c['name'] == 'hair_back');
     expect(hair['parent'], 'head');
-    expect(
-      chains.firstWhere((c) => c['name'] == 'coat_back')['parent'],
-      'hips',
-    );
     // Some vertices really follow the chains' tips.
     final bin = _bin(info.bytes);
     var onTip = 0;
@@ -199,7 +202,7 @@ void main() {
       final js = _read(json, bin, attrs['JOINTS_0'] as int);
       final ws = _read(json, bin, attrs['WEIGHTS_0'] as int);
       for (var i = 0; i < js.length; i++) {
-        if (js[i] >= 17 && ws[i] > 0.5) onTip++;
+        if (js[i] >= fixed && ws[i] > 0.5) onTip++;
       }
     }
     expect(onTip, greaterThan(10));
@@ -211,7 +214,7 @@ void main() {
     final without = exportFacetGlbInfo(model, swayBones: false);
     expect(
       ((without.json['skins'] as List).first as Map)['joints'] as List,
-      hasLength(17),
+      hasLength(17 + ClothRig.of(model).extraCount),
     );
     _same(
       _skinned(withSway.bytes, withSway.json),
@@ -253,11 +256,12 @@ void main() {
       junoDesign.copyWith(hair: 'buzzCut'),
       junoDesign.copyWith(hair: 'afro'),
     ]) {
-      final json = exportFacetGlbInfo(FacetModel.build(d.toSpec())).json;
+      final model = FacetModel.build(d.toSpec());
+      final json = exportFacetGlbInfo(model).json;
       expect((json['extras'] as Map).containsKey('swayChains'), isFalse);
       expect(
         ((json['skins'] as List).first as Map)['joints'] as List,
-        hasLength(17),
+        hasLength(17 + ClothRig.of(model).extraCount),
       );
       expect(
         [for (final n in (json['nodes'] as List).cast<Map>()) n['extras']]
@@ -283,7 +287,7 @@ void main() {
     final head = find(m.node, 'head')!;
     expect(find(head, 'hair_back_2'), isNotNull);
     final hips = find(m.node, 'hips')!;
-    expect(find(hips, 'coat_back_0'), isNotNull);
+    expect(find(hips, 'cloth_tail_0_0'), isNotNull);
     expect(jsonEncode(info.json['extras']), contains('swayChains'));
   });
 }

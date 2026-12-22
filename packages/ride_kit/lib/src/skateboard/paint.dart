@@ -29,9 +29,16 @@ abstract final class BoardTex {
   static const guard = TexRect(104, 38, 24, 6);
   static const coper = TexRect(104, 44, 24, 6);
   static const rail = TexRect(80, 50, 24, 6);
+  // A snowboard's (painted only on snow).
+  static const bindBase = TexRect(80, 56, 24, 6);
+  static const strap = TexRect(104, 56, 24, 6);
+  static const highback = TexRect(80, 62, 24, 12);
+  static const fin = TexRect(104, 62, 24, 6);
+  static const crossPlate = TexRect(104, 68, 24, 6);
 }
 
 const _white = 0xFFFFFFFF;
+const _steelEdge = 0xFF9EA4AE;
 const _maple = 0xFFE2BE8A, _bamboo = 0xFFEBD591, _walnut = 0xFF70492F;
 
 double _h(int x, int y, [int k = 0]) => hash01(x, y, k);
@@ -87,14 +94,18 @@ Uint32List paintBoard(
   }
   p.region(BoardTex.edge);
   p.texels(0, 0, 48, 8, (tx, ty) {
-    final c = _edge(b, tx, ty);
+    final c = b.snow && ty == 7 ? _steelEdge : _edge(b, tx, ty);
     // Dings.
     return _h(tx ~/ 2, ty ~/ 2, 56) < const [0, 0.1, 0.3][b.wear]
         ? _shade(c, 0.66)
         : c;
   });
-  _wheel(p, b);
-  _trucks(p, b);
+  if (b.snow) {
+    _snowParts(p, b);
+  } else {
+    _wheel(p, b);
+    _trucks(p, b);
+  }
   // (Nothing is mapped to the rest of the page; solid, so only what is
   // meant to be see-through is.)
   for (var i = 0; i < p.px.length; i++) {
@@ -322,7 +333,7 @@ int _deck(
   // from below, so it runs the other way.
   final across = (x / w * 2 - 1) * (top ? 1 : -1);
   final s = 1 - y / h;
-  final e = b.shape.halfWidthAt(s) - across.abs();
+  final e = b.shape.inside(s, across);
   final tx = x.floor(), ty = y.floor();
   final bare = _surface(b, top, x, y, across, e);
   var c = bare;
@@ -354,10 +365,25 @@ int _deck(
       ty,
     );
   }
+  if (top && b.extras.contains('stomp')) {
+    // A ribbed rubber mat between the bindings.
+    final mid = (b.shape.trucks.$1 + b.shape.trucks.$2) / 2;
+    final along = (s - mid).abs() * b.shape.length;
+    if (along < 0.075 && across.abs() < 0.5) {
+      final rib = (y * 128 / h / 2.2).floor().isEven;
+      c = along > 0.068 || across.abs() > 0.45
+          ? shadeColor(b.color('stomp'), 0.7)
+          : rib
+          ? b.color('stomp')
+          : mixColor(b.color('stomp'), _white, 0.18);
+    }
+  }
   for (final stamp in stamps) {
     c = stamp.at(x, y, fine) ?? c;
   }
-  if (top) {
+  // A snowboard's steel edges round its base.
+  if (!top && b.snow && e < 0.06) return _steelEdge;
+  if (top && !b.snow) {
     // The bolts: four over each truck.
     final (rear, front) = b.shape.trucks;
     for (final t in [rear, front]) {
@@ -607,5 +633,59 @@ void _trucks(Painter p, BoardSpec b) {
     if (ty == 0 || ty == 11) return materialShine(JewelMaterial.steel, 0, t);
     if (ty == 5 || ty == 6) return materialShine(m, tint, t);
     return materialShine(JewelMaterial.plastic, b.color('bushing'), t * 0.9);
+  });
+}
+
+/// A snowboard's parts: the bindings' plates, highbacks and straps, the
+/// fins and a twin-ski's cross plates.
+void _snowParts(Painter p, BoardSpec b) {
+  final bind = b.color('binding'), strap = b.color('strap');
+  final metal = b.bindings == 'plate';
+  int ramp(int c, double t) => metal
+      ? materialShine(JewelMaterial.anodized, c, t)
+      : materialShine(JewelMaterial.plastic, c, t);
+  p.region(BoardTex.bindBase);
+  p.texels(0, 0, 24, 6, (tx, ty) {
+    final k = ramp(bind, tx ~/ 4 / 5);
+    return ty == 5 ? shadeColor(k, 0.8) : k;
+  });
+  // Straps: ridged (a ratchet's ladder), rubber on the first boards.
+  p.region(BoardTex.strap);
+  p.texels(0, 0, 24, 6, (tx, ty) {
+    final t = tx ~/ 4 / 5;
+    final k = metal
+        ? mixColor(strap, materialShine(JewelMaterial.rubber, strap, t), 0.7)
+        : materialShine(JewelMaterial.plastic, strap, t * 0.9);
+    return !metal && ty.isOdd ? shadeColor(k, 0.84) : k;
+  });
+  // The highback's face: a rim, a stripe of the straps' colour, vents.
+  p.region(BoardTex.highback);
+  p.texels(0, 0, 24, 12, (tx, ty) {
+    final k = materialShine(JewelMaterial.plastic, bind, 0.55);
+    if (tx < 2 || tx > 21 || ty < 1) return shadeColor(k, 0.78);
+    if ((tx - 11.5).abs() < 2.6) {
+      return materialShine(JewelMaterial.plastic, strap, 0.6);
+    }
+    if (ty > 3 && ty < 9 && ((tx > 4 && tx < 8) || (tx > 15 && tx < 19))) {
+      return shadeColor(k, 0.62);
+    }
+    return k;
+  });
+  p.region(BoardTex.fin);
+  p.texels(
+    0,
+    0,
+    24,
+    6,
+    (tx, ty) =>
+        materialShine(JewelMaterial.anodized, b.color('fin'), tx ~/ 4 / 5),
+  );
+  // Cross plates: bolted on, a rivet at each ski.
+  p.region(BoardTex.crossPlate);
+  p.texels(0, 0, 24, 6, (tx, ty) {
+    if ((ty == 2 || ty == 3) && tx % 8 == 3) {
+      return materialShine(JewelMaterial.steel, 0, 0.8);
+    }
+    return materialShine(JewelMaterial.enamel, b.color('plate'), tx ~/ 4 / 5);
   });
 }

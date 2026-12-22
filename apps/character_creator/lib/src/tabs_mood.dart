@@ -23,14 +23,27 @@ List<PageRow> _moodPage(TabCtx ctx) {
           Choice(
             name(mood),
             selected: mood == m && c.expression == null,
-            pick: () => c.showMood(mood, c.moodStrength),
+            pick: () {
+              c.showMood(mood, c.moodStrength);
+              if (moodPreview.body) _playBody(mood);
+            },
             // (Only shown, never saved: the cursor in the grid tries it.)
-            preview: () => c.tryMood(mood),
+            preview: () {
+              c.tryMood(mood);
+              if (moodPreview.body) {
+                stagePlay.tryMove(
+                  mood == null ? StagePlay.rest : emotionMoveOf(mood),
+                );
+              }
+            },
             picture: () => MoodThumb(design: ctx.d, look: ctx.look, mood: mood),
           ),
       ],
       id: 'mood',
-      endPreview: c.endMoodTry,
+      endPreview: () {
+        c.endMoodTry();
+        stagePlay.endTry();
+      },
       gridTitle: 'Moods (${Mood.values.length})',
       help: 'Moods only show in the preview; they are not saved.',
     ),
@@ -44,6 +57,17 @@ List<PageRow> _moodPage(TabCtx ctx) {
       steps: 10,
       format: (v) => '${(v * 100).round()}%',
       onChanged: (v) => c.showMood(m ?? Mood.values.first, v),
+    ),
+    SwitchRow(
+      'Body pose',
+      id: 'mood-body',
+      value: moodPreview.body,
+      help: 'The stage plays the mood\'s body pose (also on the Moves page).',
+      onChanged: (v) {
+        moodPreview.body = v;
+        _playBody(v ? m : null);
+        c.showMood(c.mood, c.moodStrength);
+      },
     ),
     if (!noMouth)
       SwitchRow(
@@ -89,3 +113,7 @@ List<PageRow> _moodPage(TabCtx ctx) {
       ),
   ];
 }
+
+/// Plays [mood]'s body pose on the stage (none: back to standing).
+void _playBody(Mood? mood) =>
+    stagePlay.move = mood == null ? StagePlay.rest : emotionMoveOf(mood);

@@ -86,13 +86,24 @@ class FacetEquipmentExport {
 /// Writes [model] as [exportFacetGlbInfo] does, but with what it wears
 /// in [slots] (of [equipmentSlots]) taken off and written as .glb files
 /// of their own ([exportEquipmentGlb]). [design] (the character's design
-/// JSON) goes into every file, so each item can be rebuilt.
+/// JSON) goes into every file, so each item can be rebuilt. [more]: what
+/// else the character's file carries, worked out on the character as
+/// written (what it wears taken off): clips, hair variants and extras
+/// (car_kit's car seats).
 FacetEquipmentExport exportFacetWithEquipment(
   FacetModel model, {
   List<FacetClip> clips = const [],
   Map<String, Object?> extras = const {},
   Map<String, Object?>? design,
   Set<PartSlot> slots = equipmentSlots,
+  ({
+    List<FacetClip> clips,
+    Map<String, Float32List> hairVariants,
+    Map<String, Object?> extras,
+  })
+  Function(FacetModel bare)?
+  more,
+  FaceSets faceSets = FaceSets.standard,
 }) {
   final items = <EquipmentGlb>[];
   for (final a in FacetParts.accessoriesOf(model.spec)) {
@@ -102,12 +113,16 @@ FacetEquipmentExport exportFacetWithEquipment(
   }
   final taken = {for (final i in items) i.slot};
   final bare = model.without(taken);
+  final also = more?.call(bare);
   final character = exportFacetGlbInfo(
     bare,
-    clips: clips,
+    clips: [...clips, ...?also?.clips],
     design: design,
+    hairVariants: also?.hairVariants ?? const {},
+    faceSets: faceSets,
     extras: {
       ...extras,
+      ...?also?.extras,
       'equipment': {
         'removed': [
           for (final i in items)
@@ -163,18 +178,17 @@ FacetGlbInfo? exportEquipmentGlbInfo(
     for (final b in clearOwn.values)
       if (b.triangleCount > 0) (b.build(), true),
   ];
-  // Its moving parts, standing still (as the character's exports have
-  // them).
-  final movers = <String>[];
-  for (final (i, (m, _)) in model.movers.indexed) {
-    if (model.moverSlots[i] != slot.name) continue;
-    final b = FacetBuilder((m.gear ? Tex.gearPage : Tex.page).toDouble());
-    m.build(b);
-    b.follow(Wt(m.joint));
-    if (b.triangleCount > 0) sources.add((b.build(), false));
-    movers.add(m.name);
+  // Its moving parts: each a node of its own at its pivot, under the
+  // piece of the attach point its joint goes on (mover_export.dart).
+  final points = {for (final p in facetAttachPoints(s)) p.name: p};
+  final at = model.bindJoints;
+  final movers = <(_MoverOut, String)>[];
+  for (final o in _moversOf(model)) {
+    if (o.slot != slot.name || o.mesh.mesh.triangleCount == 0) continue;
+    final node = equipmentNode(slot, o.mover.joint, o.mover.pivot.x);
+    if (node != null) movers.add((o, node));
   }
-  if (sources.isEmpty) return null;
+  if (sources.isEmpty && movers.isEmpty) return null;
 
   // ---- which attach point each triangle goes on: per side for a pair,
   // else one for the whole item (the joint it follows most; the spine's
@@ -203,8 +217,6 @@ FacetGlbInfo? exportEquipmentGlbInfo(
     whole = best;
   }
 
-  final points = {for (final p in facetAttachPoints(s)) p.name: p};
-  final at = model.bindJoints;
   // Per attach point: solid and see-through triangle corners.
   final pieces = <String, List<_Corners>>{};
   for (final (fm, see) in sources) {
@@ -242,7 +254,15 @@ FacetGlbInfo? exportEquipmentGlbInfo(
       }
     }
   }
+  for (final (_, node) in movers) {
+    pieces[node] ??= [_Corners(), _Corners()];
+  }
   if (pieces.isEmpty) return null;
+  // (A moving part's place in its piece's frame.)
+  Vector3 originOf(String node) {
+    final p = points[node]!;
+    return at[p.joint]! + p.offset;
+  }
 
   // ---- its texture: the part of its page it uses (whole texels, so
   // nearest filtering reads the same pixels).
@@ -251,12 +271,24 @@ FacetGlbInfo? exportEquipmentGlbInfo(
   final size = gearPage ? model.gearSize : model.pageSize;
   var u0 = double.infinity, v0 = double.infinity;
   var u1 = -double.infinity, v1 = -double.infinity;
-  for (final [solid, _] in pieces.values) {
-    for (var i = 0; i < solid.uv.length; i += 2) {
-      u0 = math.min(u0, solid.uv[i]);
-      u1 = math.max(u1, solid.uv[i]);
-      v0 = math.min(v0, solid.uv[i + 1]);
-      v1 = math.max(v1, solid.uv[i + 1]);
+  final tint = clearTint(s.clear[slot.name]);
+  // (What is see-through shows its picture through the tint where the
+  // stage shows it: jewellery, a glass hat; lenses are plain.)
+  final clearPage = tint != null && facetClearPage(s, slot.name) != null;
+  for (final uv in [
+    for (final [solid, see] in pieces.values) ...[
+      solid.uv,
+      if (clearPage) see.uv,
+    ],
+    // (A see-through slot's moving parts are see-through.)
+    if (tint == null || clearPage)
+      for (final (o, _) in movers) o.mesh.mesh.uvs,
+  ]) {
+    for (var i = 0; i < uv.length; i += 2) {
+      u0 = math.min(u0, uv[i]);
+      u1 = math.max(u1, uv[i]);
+      v0 = math.min(v0, uv[i + 1]);
+      v1 = math.max(v1, uv[i + 1]);
     }
   }
   final hasSolid = u0.isFinite;
@@ -287,12 +319,12 @@ FacetGlbInfo? exportEquipmentGlbInfo(
       'extensions': {'KHR_materials_unlit': <String, Object?>{}},
     },
   ];
-  final tint = clearTint(s.clear[slot.name]);
   if (tint != null) {
-    double c(int sh) => ((tint.color >> sh) & 255) / 255;
+    double c(int sh) => linearChannel((tint.color >> sh) & 255);
     materials.add({
       'name': 'clear_${slot.name}',
       'pbrMetallicRoughness': {
+        if (clearPage) 'baseColorTexture': {'index': 0},
         'baseColorFactor': [
           c(16),
           c(8),
@@ -305,6 +337,13 @@ FacetGlbInfo? exportEquipmentGlbInfo(
       'doubleSided': true,
       'alphaMode': 'BLEND',
       'extensions': {'KHR_materials_unlit': <String, Object?>{}},
+      'extras': {
+        'clear': _clearJson(
+          facetClearLook(slot.name, tint),
+          tint,
+          clearPage ? 'equipment' : null,
+        ),
+      },
     });
   }
 
@@ -340,13 +379,13 @@ FacetGlbInfo? exportEquipmentGlbInfo(
         lo[a] = math.min(lo[a], plo[a]);
         hi[a] = math.max(hi[a], phi[a]);
       }
-      final colours = Uint8List(n * 4);
+      final colours = Uint16List(n * 4);
       for (var i = 0; i < n; i++) {
         final col = c.colour[i];
         colours[i * 4] = _linear[(col >> 16) & 0xFF];
         colours[i * 4 + 1] = _linear[(col >> 8) & 0xFF];
         colours[i * 4 + 2] = _linear[col & 0xFF];
-        colours[i * 4 + 3] = 0xFF;
+        colours[i * 4 + 3] = 0xFFFF;
       }
       final uv = Float32List(n * 2);
       for (var i = 0; i < n; i++) {
@@ -378,7 +417,7 @@ FacetGlbInfo? exportEquipmentGlbInfo(
             n,
             'VEC3',
           ),
-          if (!see)
+          if (!see || clearPage)
             'TEXCOORD_0': b.accessor(
               b.view(uv.buffer.asUint8List(), target: _arrayBuffer),
               _float,
@@ -386,8 +425,8 @@ FacetGlbInfo? exportEquipmentGlbInfo(
               'VEC2',
             ),
           'COLOR_0': b.accessor(
-            b.view(colours, target: _arrayBuffer),
-            _ubyte,
+            b.view(colours.buffer.asUint8List(), target: _arrayBuffer),
+            _ushort,
             n,
             'VEC4',
             normalized: true,
@@ -404,13 +443,160 @@ FacetGlbInfo? exportEquipmentGlbInfo(
         'mode': 4,
       });
     }
-    meshes.add({'name': 'mesh_$node', 'primitives': primitives});
+    if (primitives.isNotEmpty) {
+      meshes.add({'name': 'mesh_$node', 'primitives': primitives});
+    }
     nodes.add({
       'name': 'piece_$node',
-      'mesh': meshes.length - 1,
+      if (primitives.isNotEmpty) 'mesh': meshes.length - 1,
       'extras': {'attach': node},
     });
     (nodes[0]['children'] as List<int>).add(nodes.length - 1);
+  }
+  // ---- its moving parts: under their pieces, at their pivots, their
+  // facets in their own frame (a propeller turns about its node).
+  final moverNode = <String, int>{};
+  for (final (o, node) in movers) {
+    final m = o.mesh.mesh;
+    final n = m.vertexCount;
+    vertices += n;
+    triangles += m.triangleCount;
+    final pos = Float32List(n * 3);
+    final plo = [double.infinity, double.infinity, double.infinity];
+    final phi = [-double.infinity, -double.infinity, -double.infinity];
+    final origin = originOf(node);
+    for (var i = 0; i < n; i++) {
+      for (var a = 0; a < 3; a++) {
+        final v = m.positions[i * 3 + a];
+        pos[i * 3 + a] = v - o.mover.pivot[a];
+        plo[a] = math.min(plo[a], pos[i * 3 + a]);
+        phi[a] = math.max(phi[a], pos[i * 3 + a]);
+        // (The bounds: in the attach node's frame, as the pieces.)
+        lo[a] = math.min(lo[a], v - origin[a]);
+        hi[a] = math.max(hi[a], v - origin[a]);
+      }
+    }
+    final colours = Uint16List(n * 4);
+    for (var i = 0; i < n; i++) {
+      final col = m.colors![i];
+      colours[i * 4] = _linear[(col >> 16) & 0xFF];
+      colours[i * 4 + 1] = _linear[(col >> 8) & 0xFF];
+      colours[i * 4 + 2] = _linear[col & 0xFF];
+      colours[i * 4 + 3] = 0xFFFF;
+    }
+    final see = tint != null;
+    final uv = Float32List(n * 2);
+    for (var i = 0; i < n; i++) {
+      uv[i * 2] = (m.uvs[i * 2] * size - x0) / cw;
+      uv[i * 2 + 1] = (m.uvs[i * 2 + 1] * size - y0) / ch;
+    }
+    final big = n > 65535;
+    final ind = big
+        ? Uint32List.fromList(m.indices).buffer.asUint8List()
+        : Uint16List.fromList(m.indices).buffer.asUint8List();
+    meshes.add({
+      'name': 'mesh_${o.node}',
+      'primitives': [
+        {
+          'attributes': {
+            'POSITION': b.accessor(
+              b.view(pos.buffer.asUint8List(), target: _arrayBuffer),
+              _float,
+              n,
+              'VEC3',
+              min: plo,
+              max: phi,
+            ),
+            'NORMAL': b.accessor(
+              b.view(
+                Float32List.fromList(m.normals).buffer.asUint8List(),
+                target: _arrayBuffer,
+              ),
+              _float,
+              n,
+              'VEC3',
+            ),
+            if (!see || clearPage)
+              'TEXCOORD_0': b.accessor(
+                b.view(uv.buffer.asUint8List(), target: _arrayBuffer),
+                _float,
+                n,
+                'VEC2',
+              ),
+            'COLOR_0': b.accessor(
+              b.view(colours.buffer.asUint8List(), target: _arrayBuffer),
+              _ushort,
+              n,
+              'VEC4',
+              normalized: true,
+            ),
+          },
+          'indices': b.accessor(
+            b.view(ind, target: _elementBuffer),
+            big ? _uint : _ushort,
+            m.indices.length,
+            'SCALAR',
+          ),
+          'material': see ? 1 : 0,
+          'mode': 4,
+        },
+      ],
+    });
+    final t = o.mover.pivot - origin;
+    nodes.add({
+      'name': o.node,
+      'mesh': meshes.length - 1,
+      'translation': _f32([t.x, t.y, t.z]),
+      'extras': _moverExtras(o),
+    });
+    moverNode[o.node] = nodes.length - 1;
+    final piece = nodes.indexWhere((x) => x['name'] == 'piece_$node');
+    ((nodes[piece]['children'] ??= <int>[]) as List<int>).add(nodes.length - 1);
+  }
+  // One looping animation per spinning or bobbing part, `mover_<name>`:
+  // one turn (or bob) at its own rate, for a game to play on the item
+  // while it is worn.
+  final animations = <Map<String, Object?>>[];
+  for (final (o, node) in movers) {
+    if (!o.keyed) continue;
+    final samplers = <Map<String, Object?>>[];
+    final channels = <Map<String, Object?>>[];
+    _keyMovers(
+      [o],
+      moverNode,
+      (m) => m.pivot - originOf(node),
+      1 / o.mover.rate,
+      true,
+      (nd, path, times, v, w, type) {
+        samplers.add({
+          'input': b.accessor(
+            b.view(times.buffer.asUint8List()),
+            _float,
+            times.length,
+            'SCALAR',
+            min: [times.first.toDouble()],
+            max: [times.last.toDouble()],
+          ),
+          'output': b.accessor(
+            b.view(v.buffer.asUint8List()),
+            _float,
+            v.length ~/ w,
+            type,
+          ),
+          'interpolation': 'LINEAR',
+        });
+        channels.add({
+          'sampler': samplers.length - 1,
+          'target': {'node': nd, 'path': path},
+        });
+      },
+    );
+    animations.add({
+      'name': o.node,
+      'samplers': samplers,
+      'channels': channels,
+      'extras': {'loop': true, 'mover': o.node},
+    });
   }
 
   final worn = slot == PartSlot.head ? a : null;
@@ -454,7 +640,20 @@ FacetGlbInfo? exportEquipmentGlbInfo(
         },
       // Leaned on more joints than it is put on: made rigid on them.
       if (!onto.containsAll(joints)) 'rigidFrom': joints,
-      if (movers.isNotEmpty) 'moversAtRest': movers,
+      if (movers.isNotEmpty) ...{
+        'movers': _moversFileExtras([
+          for (final (o, _) in movers) o,
+        ], equipment: true),
+        if (movers.any((m) => !m.$1.keyed))
+          'swayChains': [
+            for (final (o, _) in movers)
+              if (!o.keyed) _moverChain(o),
+          ],
+        if (animations.isNotEmpty)
+          'clips': {
+            for (final a in animations) a['name']! as String: a['extras'],
+          },
+      },
       'clear': ?(tint == null ? null : s.clear[slot.name]),
       'triangles': triangles,
       'vertices': vertices,
@@ -499,6 +698,7 @@ FacetGlbInfo? exportEquipmentGlbInfo(
         'wrapT': 33071,
       },
     ],
+    if (animations.isNotEmpty) 'animations': animations,
     'accessors': b.accessors,
     'bufferViews': b.views,
     'buffers': [

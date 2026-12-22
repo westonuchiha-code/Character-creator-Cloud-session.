@@ -7,11 +7,14 @@ export 'package:vector_math/vector_math_64.dart'
 
 export 'src/animation.dart';
 export 'src/camera.dart';
+export 'src/dissolve.dart';
 export 'src/gltf.dart';
 export 'src/mesh.dart';
 export 'src/obj.dart';
 export 'src/release.dart';
+export 'src/render_look.dart';
 export 'src/renderer.dart';
 export 'src/scene.dart';
+export 'src/sky.dart';
 export 'src/textures.dart';
 export 'src/viewport.dart';

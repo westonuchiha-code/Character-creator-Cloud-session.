@@ -21,8 +21,15 @@ void main() {
   const out = String.fromEnvironment('OUT', defaultValue: 'build/rides');
   final r = Renderer();
 
-  void shoot(ui.Canvas canvas, Scene scene, Camera cam, double x, double y,
-      int w, int h) {
+  void shoot(
+    ui.Canvas canvas,
+    Scene scene,
+    Camera cam,
+    double x,
+    double y,
+    int w,
+    int h,
+  ) {
     canvas.save();
     canvas.translate(x, y);
     canvas.clipRect(ui.Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()));
@@ -30,8 +37,13 @@ void main() {
       ui.Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()),
       ui.Paint()..color = const ui.Color(0xFF8C8C96),
     );
-    r.paint(canvas, ui.Size(w.toDouble(), h.toDouble()), scene, cam,
-        const RenderOptions(fog: false, wobble: false));
+    r.paint(
+      canvas,
+      ui.Size(w.toDouble(), h.toDouble()),
+      scene,
+      cam,
+      const RenderOptions(fog: false, wobble: false),
+    );
     canvas.restore();
   }
 
@@ -53,31 +65,50 @@ void main() {
       final n = objectNode(plane(b, 0), state: {'on': true});
       final scene = flushScene()..root.add(n);
       final bb = visibleBounds(n)!;
-      shoot(canvas, scene, flushCamera(bb, 0.7, -0.35), j * 900.0, 0, 450,
-          450);
-      shoot(canvas, scene, flushCamera(bb, math.pi / 2, -0.08),
-          j * 900.0 + 450, 0, 450, 450);
+      shoot(canvas, scene, flushCamera(bb, 0.7, -0.35), j * 900.0, 0, 450, 450);
+      shoot(
+        canvas,
+        scene,
+        flushCamera(bb, math.pi / 2, -0.08),
+        j * 900.0 + 450,
+        0,
+        450,
+        450,
+      );
     }
     for (final (j, b) in [false, true].indexed) {
       for (var l = 0; l < 6; l++) {
         final n = objectNode(plane(b, l), state: {'on': true});
         final scene = flushScene()..root.add(n);
-        shoot(canvas, scene, flushCamera(visibleBounds(n)!, 0.7, -0.35),
-            l * 300.0, 450 + j * 300.0, 300, 300);
+        shoot(
+          canvas,
+          scene,
+          flushCamera(visibleBounds(n)!, 0.7, -0.35),
+          l * 300.0,
+          450 + j * 300.0,
+          300,
+          300,
+        );
       }
     }
     // The camera on arm [i]'s bulbs [t] seconds in, from its side.
     Camera armCam(int i, double t, double dist) {
       final th = 5.5 * 2 * math.pi / 60 * t + i * math.pi / 3;
       final look = Vector3(math.sin(th) * 2.2, 3.45, math.cos(th) * 2.2);
-      final c = Camera(yaw: th - math.pi / 2, pitch: -0.30, fov: 45,
-          near: 0.05);
+      final c = Camera(
+        yaw: th - math.pi / 2,
+        pitch: -0.30,
+        fov: 45,
+        near: 0.05,
+      );
       c.position = look - c.forward * dist;
       return c;
     }
 
-    final ride = objectNode(roomObjectType('rdBiplanes')!,
-        state: {'on': true, 'running': true, 'time': 1.3});
+    final ride = objectNode(
+      roomObjectType('rdBiplanes')!,
+      state: {'on': true, 'running': true, 'time': 1.3},
+    );
     final scene = flushScene()..root.add(ride);
     final over = Camera(yaw: 0.5, pitch: -0.42, fov: 45, near: 0.05);
     over.position = Vector3(0, 2.4, 0) - over.forward * 15;
@@ -86,10 +117,19 @@ void main() {
     // One arm's bulbs stepping through the fill pattern, four steps.
     for (var f = 0; f < 4; f++) {
       final t = 25.0 + f * 0.09;
-      final n = objectNode(roomObjectType('rdBiplanes')!,
-          state: {'on': true, 'running': true, 'time': t});
-      shoot(canvas, flushScene()..root.add(n), armCam(0, t, 3.0), f * 450.0,
-          1950, 450, 450);
+      final n = objectNode(
+        roomObjectType('rdBiplanes')!,
+        state: {'on': true, 'running': true, 'time': t},
+      );
+      shoot(
+        canvas,
+        flushScene()..root.add(n),
+        armCam(0, t, 3.0),
+        f * 450.0,
+        1950,
+        450,
+        450,
+      );
     }
     final img = await rec.endRecording().toImage(w, h);
     final bytes = await img.toByteData(format: ui.ImageByteFormat.png);

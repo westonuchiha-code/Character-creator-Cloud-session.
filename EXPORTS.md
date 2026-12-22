@@ -7,8 +7,8 @@ extras key, clip list, room logic, items' game data) is in
 `apps/character_creator/EXPORTS.md`; this file is the short, suite-wide
 rule plus what is still open.
 
-One of each kind of export (character, equipment, sword, shield, held
-prop, ride, room, item, vehicle, car), in the PS1 and Clean looks, is
+One of each kind of export (character, equipment, equip set pieces,
+sword, shield, held prop, ride, room, item, vehicle, car), in the PS1 and Clean looks, is
 held to this standard and read back by engine3d in
 `apps/character_creator/test/export_standard_test.dart`.
 
@@ -42,7 +42,7 @@ monsters (size, joints, clips, read back):
 | Units | metres, real size, scale 1 (a can is 12 cm, a kart about 2 m) | `gltf_export.dart:504` |
 | Up | +Y, always | `gltf_export.dart:505` |
 | Handedness | glTF's: right-handed. Facing +Z, its left is +X and its right -X | `packages/character_kit/lib/src/facet/attach_points.dart:1` doc |
-| Ground | the thing stands on y = 0 (soles, wheels, an item's base, a room's floor) | `packages/ride_kit/lib/src/skateboard/spec.dart:12`, `car_kit/lib/src/model.dart:160` |
+| Ground | the thing stands on y = 0 (soles, wheels, a snowboard's base (its fins reach below, into the snow), an item's base, a room's floor) | `packages/ride_kit/lib/src/skateboard/spec.dart:12`, `car_kit/lib/src/model.dart:160` |
 | Origin x/z | characters: the vertical through x = z = 0 (the capsule's axis); rooms: centred on x = z = 0; cars: length centred on x = 0 | `gltf_export.dart:507`, `packages/room_kit/lib/src/build.dart:62`, `car_kit/lib/src/mounts.dart:8` |
 | Forward | **+Z for every creator**, written in file extras `forward` (see the table below). Rides, vehicles and cars are built nose +X in their kits and turned a quarter turn about +Y on the way out (`turnNoseXToZ`: +X becomes +Z, +Z becomes -X); points, boxes, wheel axles and directions in the file turn with them. The in-app models are not turned | `packages/character_kit/lib/src/facet/export_size.dart:81` |
 
@@ -52,11 +52,12 @@ Forward by creator, as written today:
 |--------|-------|-----------|--------|
 | Character | +Z | `forward: '+Z'` | `gltf_export.dart:506` |
 | Equipment piece | +Z (character's axes) | `forward: '+Z'` | `packages/character_kit/lib/src/facet/equipment_glb_export.dart:436` |
+| Equip set piece | +Z (the body's axes) | `forward: '+Z'` | `packages/character_kit/lib/src/facet/equip_set_export.dart` |
 | Room | front +Z | `forward: '+Z'` | `packages/room_kit/lib/src/glb_export.dart:280` |
 | Item (potion, key, coin, gem) | label / face +Z | `forward: '+Z'` | `packages/item_kit/lib/src/item_json.dart:49,63` |
 | Weapon (sword, vape) | blade +Z (the `grip_R` frame) | `forward: '+Z'` | `packages/character_kit/lib/src/facet/gear_glb_export.dart:184` |
 | Shield | face +X (the `shield_L` frame) | `forward: '+X'` | `gear_glb_export.dart:184` |
-| Ride (skateboard...) | nose +Z, a rider stands across it facing -X; wheel axles along X | `forward: '+Z'` | `ride_kit/lib/src/glb_export.dart:219` |
+| Ride (skateboard, snowboard...) | nose +Z, a rider stands across it facing -X; wheel axles along X (a snowboard has none; its `snowboard` extras: app EXPORTS.md "Snowboards") | `forward: '+Z'` | `ride_kit/lib/src/glb_export.dart:219` |
 | Vehicle | nose +Z, right side -X; wheel axles along X | `forward: '+Z'` | `packages/vehicle_kit/lib/src/vehicle_json.dart:52` |
 | Car (car_kit) | nose +Z, right side -X; wheel axles along X (built +X, right +Z: turned on the way out like vehicles) | `forward: '+Z'` | `packages/car_kit/lib/src/glb_export.dart` |
 | Held prop (potion bottle) | +Z (the `grip_R` / `grip_L` frame, as a sword) | `forward: '+Z'` | `apps/character_creator/lib/src/held_props.dart` |
@@ -74,6 +75,14 @@ own files; gear and props are in their attach node's frame, scaled by its
 `readExportBounds` also reads the old flat list. Details:
 `apps/character_creator/EXPORTS.md`, "Size". Cars: the car as the
 creator shows it shut, door mirrors included.
+
+Hidden nodes (the same way in every file): what is in a file but shown
+only now and then (a car's engine bay, lit lamps and underglow; a
+character's flattened car-seat hairs; a room object's looks it does not
+show now) is hidden with
+`KHR_node_visibility` (`visible: false`) and says `visible: false` in its
+extras, for readers without the extension. It is left out of `size`,
+`bounds`, `triangles` and `vertices`.
 
 ## 3. Skeleton (characters)
 
@@ -97,17 +106,39 @@ matrices are pure translations). One skin `<name>_skin`, skeleton root
 Source: names `packages/character_kit/lib/src/facet/mesh.dart:7` =
 `apps/puppet_stage/lib/src/cast.dart:211`; parents `gltf_export.dart:146`;
 skin `gltf_export.dart:221`. `L` = the character's own left (+X at rest).
-Swaying bones (long hair, a top's tail) come after the 17, listed in
-extras `swayChains` (`gltf_export.dart:522`). Extras `joints` lists the 17.
+After the 17: the leg bends (`bend_*`), a shirt tail's `tailHinge` and
+the cloth bones of long clothes (`cloth_*`), keyed in every clip (extras
+`cloth`, `legBends`; app EXPORTS.md "Cloth bones and leg bends"), then
+swaying bones (long hair), listed in extras `swayChains`. Extras `joints`
+lists the 17.
+
+Moving parts of what is worn (a propeller, a halo, antennae, dangling
+earrings, loose locs) are not skin joints: each is an unskinned node
+`mover_<name>` under its joint at its pivot, holding its mesh, with
+extras `mover` (`spin`, `bob`, `spring`, `hang`), `axis`, `rate`, `phase`,
+`length`; springs and hangs are one-joint chains in `swayChains` (app
+EXPORTS.md "Moving parts"). Equipment .glbs carry the same nodes under
+their pieces.
+
+Hands: `mesh_body` has none; each hand shape (`open`, `fist`, `claw`) is a
+mesh of its own per side, `mesh_hand_<L|R>_<shape>`, skinned to the hand
+and fore arm. The character's own show on skin 0; the rest are hidden
+and on a second skin `<name>_hiddenHands` (the same joints, the hands'
+and fore arms' swapped for scale-0 nodes at the wrist), so they never
+show; a game switches a side by visibility and skin (extras `hands`;
+app EXPORTS.md "Hands").
 
 ## 4. Animation clips (characters only)
 
 | Rule | Value | Source |
 |------|-------|--------|
 | Rate | baked at 30 fps (extras `animationFps`), plus a key at the very end; linear | `gltf_export.dart:524` |
-| Tracks | every joint's rotation, `hips` translation, fists as `handL`/`handR` scale, `shield_L` rotation | `gltf_export.dart:766`, app EXPORTS.md "Animations" |
-| Name | `<moveId>` or `<moveId>@<loadout>`; a game asks for `move@loadout`, falls back to `move` | `apps/character_creator/lib/src/glb_moves.dart:168,524` |
-| Loadouts | `unarmed`, `sword`, `dualSword`, `swordShield`, `vape` | app EXPORTS.md "Animations" |
+| Tracks | every joint's rotation, `hips` translation, fists as `handL`/`handR` scale, `shield_L` rotation, the leg bends' and cloth bones' rotation and translation (thinned) | `gltf_export.dart:766`, app EXPORTS.md "Animations" |
+| Name | `<moveId>` or `<moveId>@<loadout>`; a game asks for `move@loadout`, falls back to `move`. Riding clips add the deck's stance class after `_` (`rideStand_s80`; app EXPORTS.md "Riding") | `apps/character_creator/lib/src/glb_moves.dart:168,524` |
+| Gear shown | each clip's extras `gear`: `held` or `stowed` (the stage puts gear away for dances, bows, drinking, sitting, walk/run/idle); also `clipSet.gear` by move id | app EXPORTS.md "Gear held or stowed" |
+| Loadouts | `unarmed`, `sword`, `dualSword`, `swordShield`, `vape`; the character's own variants always, every loadout's with the opt-in "All loadouts" (`clipSet.allLoadouts`) | app EXPORTS.md "Animations", "Loadouts" |
+| Hands, gear | each clip's extras `hands` (`{L, R}`: the hand shape it is posed for) and `carry` (what gear on which attach node) | app EXPORTS.md "Hands", "Loadouts" |
+| Moving parts | spin and bob keyed in every clip on their `mover_<name>` nodes (looping clips: a whole number of turns); springs and hangs unkeyed | app EXPORTS.md "Moving parts" |
 | On the spot | clips stay in place; the game moves the root (`rootSpeed`, `rootOffset`, `rootTurnDegrees` in clip extras) | app EXPORTS.md "Root motion" |
 | Clip data | each animation's extras, and again in file extras `clips` and the `.clips.json` sidecar (three.js drops animation extras) | `gltf_export.dart:527`, `glb_design.dart:38` |
 
@@ -168,6 +199,7 @@ Weapons also name theirs in file extras `holdNode`. Sources:
 |--------|----------------|--------|--------|
 | Character body / face | 128 / 64 × the look's scale (PS1 1, 360/480 2, 720/1080/Clean 4) | nearest, linear for 1080 and Clean | `packages/character_kit/lib/src/facet/body.dart:14`, `character.dart:26`, `gltf_export.dart:561` |
 | Character gear page | 64 × scale | as the body | `body.dart:38` |
+| Character face pictures (swapped onto the face: moods, mood blink frames and mouths, part strengths; `extras.faces`, with `faces.timing` = blink and talk timings; which sets: `faces.sets`, the Creator's "Faces in .glb") | as the face | as the body | `packages/character_kit/lib/src/facet/face_sets.dart`, app EXPORTS.md "Faces" |
 | Weapon / shield | 512, always | by look | `weapons.dart:418`, `gear_glb_export.dart` |
 | Ride | 128 × scale | by look | `ride_kit/lib/src/skateboard/paint.dart:18`, `glb_export.dart:205` |
 | Item | 256 × scale | by look | `item_kit/lib/src/paint.dart:36`, `glb_export.dart:247` |
@@ -186,9 +218,32 @@ textured export:
 | `look` | the look it was written in (`ps1` ... `clean`) |
 | `textureFilter` | `nearest` or `linear`; keep nearest where it says so (the pixels are the look) |
 | `textureSize` | one number, px: the side of the file's biggest page (characters: the body page; cars: the body page) |
-| `textureSizes` | every picture in the file by its glTF image name, `[w, h]` px (`body`, `face_neutral`, `gear`; `car`, `cabin`, `bay`; a room's `floor`, `walls`, `ceiling`...) |
+| `textureSizes` | every picture in the file by its glTF image name, `[w, h]` px (`body`, `face_neutral`, `gear`; `car`, `cabin`, `bay`, `car lit`, `cabin lit`, `glow`; a room's `floor`, `walls`, `ceiling`...) |
 
 Held props have no texture (a flat colour per part) and write none of these.
+
+### The look's numbers: extras `render`
+
+So a game can draw the pictures the creators show, items, cars, vehicles,
+monsters and rooms write the engine's render numbers in the file extras
+(`engine3d`'s `renderLookJson`, `lib/src/render_look.dart`; the other
+exporters call it with their `textureFilter`):
+
+| Key | Value |
+|-----|-------|
+| `preset` | `ps1` (low resolution + wobble) or `clean` |
+| `lowResHeight` | the internal picture's height in pixels (PS1: 240), drawn up to the screen unfiltered; 0: the screen's own |
+| `wobble`, `wobbleStepPixels` | vertices snap to whole pixels (step 1) of that internal picture |
+| `fog` | `{enabled, color: '#RRGGBB', near, far}`: metres, linear between; the creators' starting values (a scene sets its own) |
+| `drawDistance` | metres; nothing further is drawn |
+| `textureFilter` | as above, per file |
+| `mipmaps`, `antiAlias`, `perspectiveCorrectTextures` | off in the PS1 look (affine textures); on in Clean |
+| `lighting` | `vertex` (per corner, as the PS1; the baked `COLOR_0` is it) or `pixel` |
+
+Every number is the engine's `RenderOptions` default for that look;
+checked by `packages/engine3d/test/render_look_test.dart` and the cars'
+`car_glb_data_test.dart`. (Character, equipment and gear files
+write `look` and `textureFilter` only so far; rides write `render` too.)
 
 ## 7. `kind` and Asset Locker kinds
 
@@ -196,7 +251,9 @@ Every .glb's file extras carry `kind`: the kind of design it came from,
 the same word as the design's own `kind` and its Asset Locker kind
 (`character`, `weapon`, `ride`, `room`, `item`, `vehicle`, `car`,
 `monster`), or,
-for the two that have no design of their own, `equipment` and `prop`. What sort of that kind it is goes in its own key:
+for those that have no design of their own, `equipment`, `prop` and
+`equip_piece` (a garment of an equip set, whose list file `equip.json`
+says `kind: equip_set`). What sort of that kind it is goes in its own key:
 weapons `weaponKind` (`sword`, `shield`, `vape`) and `type`; rides and
 props `type`; items `family`; cars and vehicles `body`; monsters `type`.
 (`extras.design.kind` says the same for files that carry a design.)
@@ -230,7 +287,8 @@ props `prop` (`held_props.dart:294`).
 2. **An item's `grip` is not a hand frame.** It is named like a sword's
    grip, but it is a point on the upright item: a game turns the item
    into the hand itself (`item_kit/lib/src/glb_export.dart`).
-3. **Cars have no game-data sidecar** (vehicles and items do).
+3. **Cars have no game-data sidecar** (vehicles and items do): their
+   game data is in the .glb's extras (`gameData`) only.
 
 Fixed on 2026-12-15/16: the forward axis (rides, vehicles, cars now +Z),
 `bounds`/`size` (one `ExportBox` format), items' `front` (now

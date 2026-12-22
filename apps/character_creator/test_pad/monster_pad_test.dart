@@ -274,11 +274,43 @@ final _tunedSlime = MonsterKit.repair(
   slimeType.presets.firstWhere((d) => d.name == 'Sludge Horror'),
 );
 
+/// A scorpion / crab with plenty on (claws, a tail, stalks, feelers).
+final _tunedScorpionCrab = MonsterKit.repair(
+  scorpionCrabType.presets.firstWhere((d) => d.name == 'Crabpion'),
+);
+
 void main() {
   for (final (screen, size) in [
     ('TV', const Size(1280, 720)),
     ('Retroid', const Size(451, 393)),
   ]) {
+    for (final (ci, c) in scorpionCrabCategories.indexed) {
+      for (final (pi, p) in c.pages.indexed) {
+        testWidgets(
+          '$screen: the pad drives scorpion / crab ${c.label} › ${p.label}',
+          (tester) async {
+            final mon = await _pump(tester, cat: ci, page: pi, size: size);
+            mon.setInputMode(InputMode.pad);
+            mon.ctl.load(_tunedScorpionCrab);
+            await tester.pump();
+            mon.goCategory(ci, pageIndex: pi);
+            await tester.pump();
+            final w = _Walk(
+              tester,
+              mon,
+              '$screen scorpion / crab ${c.label} › ${p.label}',
+            );
+            await w.reach();
+            await w.everyRow();
+            await w.backOut();
+            expect(mon.category.id, c.id, reason: 'the page never left');
+            expect(mon.page.label, p.label, reason: 'the page never left');
+            expect(tester.takeException(), isNull);
+          },
+          timeout: const Timeout(Duration(minutes: 4)),
+        );
+      }
+    }
     for (final (ci, c) in batCategories.indexed) {
       for (final (pi, p) in c.pages.indexed) {
         testWidgets('$screen: the pad drives bat ${c.label} › ${p.label}', (

@@ -134,7 +134,11 @@ void main() {
       final model = FacetModel.build(back.toSpec());
       expect(model.gearPage, FacetModel.build(d.toSpec()).gearPage);
       final glb = exportFacetGlbInfo(model);
-      expect((glb.json['images'] as List).length, 3);
+      // (Body, neutral face, the gear page, then the other faces.)
+      List<Object?> names(FacetGlbInfo i) => [
+        for (final im in i.json['images'] as List) (im as Map)['name'],
+      ];
+      expect(names(glb).take(3), ['body', 'face_neutral', 'gear']);
       expect(
         (glb.json['materials'] as List).last,
         containsPair('name', 'gear'),
@@ -144,10 +148,11 @@ void main() {
       loaded.node.visit(Matrix4.identity(), (n, _) {
         tris += n.mesh?.triangleCount ?? 0;
       });
-      expect(tris, model.triangleCount);
-      // Without glasses the file is as it was: two pictures.
+      expect(tris, model.triangleCount + model.wristTriangles);
+      // Without glasses the file is as it was: no gear page.
       final plain = exportFacetGlbInfo(FacetModel.build(keiDesign.toSpec()));
-      expect((plain.json['images'] as List).length, 2);
+      expect(names(plain).take(3), ['body', 'face_neutral', 'face_blink']);
+      expect(names(plain), isNot(contains('gear')));
     });
 
     test('tortoiseshell is the same every time, and flecked', () {
@@ -380,7 +385,7 @@ void main() {
       loaded.node.visit(Matrix4.identity(), (n, _) {
         tris += n.mesh?.triangleCount ?? 0;
       });
-      expect(tris, m.triangleCount);
+      expect(tris, m.triangleCount + m.wristTriangles);
       // With glasses too: both are on the gear page, apart.
       final both = d.copyWith(
         accessories: {PartSlot.face: glassesParts.first.id},
@@ -575,7 +580,7 @@ void main() {
       loaded.node.visit(Matrix4.identity(), (n, _) {
         tris += n.mesh?.triangleCount ?? 0;
       });
-      expect(tris, model.triangleCount);
+      expect(tris, model.triangleCount + model.wristTriangles);
       // A hat's moving parts stay on the body page.
       final hat = FacetModel.build(
         junoDesign
@@ -686,7 +691,7 @@ void main() {
 
   group('wrists and rings', () {
     test('are registered, in budget, on every body, with bold colourways', () {
-      expect(wristParts.length, 8);
+      expect(wristParts.length, 10);
       expect(ringParts.length, 7);
       for (final p in [...wristParts, ...ringParts]) {
         expect(FacetParts.find(p.slot, p.id), same(p));
@@ -732,7 +737,11 @@ void main() {
               q[i + 1],
               ring
                   ? inInclusiveRange(wristY - s.handLen, wristY)
-                  : inInclusiveRange(wristY - 0.012, wristY + 0.08),
+                  // (Vambraces: up the forearm to near the elbow.)
+                  : inInclusiveRange(
+                      wristY - 0.012,
+                      wristY + (p.id.startsWith('armour_') ? s.foreArm : 0.08),
+                    ),
               reason: '${p.id} on ${base.name}',
             );
           }

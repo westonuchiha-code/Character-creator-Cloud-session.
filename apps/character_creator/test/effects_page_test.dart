@@ -208,4 +208,17 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.byType(EffectsPage), findsNothing);
   });
+
+  test('Field: the field effects, each with a voxel version; exits tint', () {
+    final field = effectItems().where((i) => i.group == 'Field').toList();
+    expect(field.map((i) => i.name), [
+      for (final fx in vfxLibrary)
+        if (fieldVoxelEffects.any((f) => f.name == fx.name)) fx.name,
+    ]);
+    expect(field, hasLength(fieldVoxelEffects.length));
+    for (final i in field) {
+      expect(EffectsPageState.hasVoxels(i), isTrue, reason: i.name);
+      expect(i.tintable, fieldTintable.contains(i.name), reason: i.name);
+    }
+  });
 }

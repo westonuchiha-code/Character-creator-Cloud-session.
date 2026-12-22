@@ -80,7 +80,12 @@ void main() {
         faceChoices += row.choices.length - 1;
       }
       if (slot != null) {
-        final fits = FacetParts.fitting(slot, start.body).length;
+        // (The glass twins of the armour tops are picked under "Made of",
+        // not in the Top list, so that list leaves them out.)
+        final fits = [
+          for (final p in FacetParts.fitting(slot, start.body))
+            if (!(slot == PartSlot.top && p is TopPart && p.glass)) p,
+        ].length;
         final none = slot == PartSlot.head ? 1 : 0;
         expect(row.choices.length, fits + none, reason: '$page offers');
       }

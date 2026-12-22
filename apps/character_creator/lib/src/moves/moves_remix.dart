@@ -25,6 +25,12 @@
 // weapon envelope checker (test/gear_envelope_test.dart) keeps the ones
 // that hold gear clear of the body.
 import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:engine3d/engine3d.dart';
+import 'package:character_kit/facet.dart' show FacetSpec;
+import 'package:ride_kit/ride_kit.dart'
+    show RideFoot, RideStance, rideFootOf, rideStances, stanceById;
 
 import 'moves.dart';
 import 'moves_body.dart';
@@ -33,6 +39,10 @@ import 'moves_gait.dart';
 import 'moves_human.dart';
 import 'moves_jrpg.dart';
 import 'moves_more.dart';
+import 'rig.dart';
+
+part 'moves_climb.dart';
+part 'moves_ride.dart';
 
 // ----------------------------------------------------------- the toolkit
 
@@ -1296,9 +1306,9 @@ final _drink = () {
       final up = _rise(t, 0.1, 0.55) * (1 - _rise(t, 1.6, 2.1));
       final tip = _rise(t, 0.5, 0.8) * (1 - _rise(t, 1.35, 1.65));
       return _plus(_take(_idleAt(t), atLips, _armsR, up), {
-        'neck': (-10 * tip, 0, 0),
-        'head': (-22 * tip, 0, 0),
-        'chest': (-4 * tip, 0, 0),
+        'neck': (-12 * tip, 0, 0),
+        'head': (-26 * tip, -16 * tip, 0),
+        'chest': (-5 * tip, 0, 0),
         'upperArmR': (12 * tip, 0, 28 * up),
       });
     },

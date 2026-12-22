@@ -17,6 +17,7 @@ import 'dart:typed_data';
 import 'package:character_kit/facet.dart';
 
 import 'finishes.dart';
+import 'nature_photos.dart' show natureGroundFinishes;
 import 'pack_art.dart' show to15;
 import 'skater_art.dart' show RoomTexture;
 
@@ -273,6 +274,7 @@ final photoFinishes = <RoomFinish>[
     {FinishUse.floor},
     _Layout.ground,
     swing: 0.24,
+    bends: true,
   ),
   _photoFinish(
     'phDirt',
@@ -282,6 +284,7 @@ final photoFinishes = <RoomFinish>[
     {FinishUse.floor},
     _Layout.ground,
     swing: 0.26,
+    bends: true,
   ),
   _photoFinish(
     'phSand',
@@ -291,6 +294,30 @@ final photoFinishes = <RoomFinish>[
     {FinishUse.floor},
     _Layout.ground,
     swing: 0.14,
+    bends: true,
+  ),
+  // A beach's (the owner's beach photos, 2026-12-21): pale white sand and
+  // a coral-pink sand, the same fine speckle (wet sand and rippled sand
+  // are nature_photos.dart's).
+  _photoFinish(
+    'phSandWhite',
+    'White sand',
+    'plastic',
+    0xFFF2E8CE,
+    {FinishUse.floor},
+    _Layout.ground,
+    swing: 0.12,
+    bends: true,
+  ),
+  _photoFinish(
+    'phSandCoral',
+    'Coral sand',
+    'plastic',
+    0xFFF2B8A2,
+    {FinishUse.floor},
+    _Layout.ground,
+    swing: 0.12,
+    bends: true,
   ),
   _photoFinish(
     'phGravel',
@@ -300,7 +327,10 @@ final photoFinishes = <RoomFinish>[
     {FinishUse.floor},
     _Layout.ground,
     swing: 0.34,
+    bends: true,
   ),
+  // The ground from the owner's outdoor photos (nature_photos.dart).
+  ...natureGroundFinishes,
 ];
 
 RoomFinish _photoFinish(
@@ -312,12 +342,14 @@ RoomFinish _photoFinish(
   _Layout layout, {
   int tile = 16,
   double? swing,
+  bool bends = false,
 }) => RoomFinish(
   id,
   label,
   uses,
   colour,
   (_) {},
+  bends: bends,
   metres: 2,
   size: 64,
   source: () =>

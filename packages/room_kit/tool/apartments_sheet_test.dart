@@ -161,17 +161,22 @@ void _plan(ui.Canvas c, RoomBuilding b, int f, double x, double y, double s) {
       final at = turned ? along - o.at - o.width : o.at;
       final (lx, lz, w2, h2) = switch (wall) {
         RoomWall.back => (at.toDouble(), -0.25, o.width.toDouble(), 0.5),
-        RoomWall.front => (at.toDouble(), d.depth - 0.25, o.width.toDouble(), 0.5),
+        RoomWall.front => (
+          at.toDouble(),
+          d.depth - 0.25,
+          o.width.toDouble(),
+          0.5,
+        ),
         RoomWall.left => (-0.25, at.toDouble(), 0.5, o.width.toDouble()),
-        RoomWall.right => (d.width - 0.25, at.toDouble(), 0.5, o.width.toDouble()),
+        RoomWall.right => (
+          d.width - 0.25,
+          at.toDouble(),
+          0.5,
+          o.width.toDouble(),
+        ),
       };
       c.drawRect(
-        ui.Rect.fromLTWH(
-          rect.left + lx * s,
-          rect.top + lz * s,
-          w2 * s,
-          h2 * s,
-        ),
+        ui.Rect.fromLTWH(rect.left + lx * s, rect.top + lz * s, w2 * s, h2 * s),
         ui.Paint()
           ..color = ui.Color(
             o.kind == OpeningKind.door ? 0xFFFF5AA8 : 0xFFB8E8F8,
@@ -184,7 +189,12 @@ void _plan(ui.Canvas c, RoomBuilding b, int f, double x, double y, double s) {
       final cells = st.cells(k);
       for (final (cx, cz) in cells) {
         c.drawRect(
-          ui.Rect.fromLTWH(rect.left + cx * s, rect.top + cz * s + s * 0.45, s, s * 0.1),
+          ui.Rect.fromLTWH(
+            rect.left + cx * s,
+            rect.top + cz * s + s * 0.45,
+            s,
+            s * 0.1,
+          ),
           ui.Paint()..color = const ui.Color(0xFF1E1A2A),
         );
       }
@@ -200,15 +210,42 @@ void _plan(ui.Canvas c, RoomBuilding b, int f, double x, double y, double s) {
       'hall' => 'Hall $f',
       _ => f < b.floors ? 'Stairs: up to ${f + 1}' : 'Stairs (roof shut)',
     };
-    _text(c, title, rect.left + 5, rect.top + 4, size: 15, bold: true, colour: 0xFF1E1A2A);
+    _text(
+      c,
+      title,
+      rect.left + 5,
+      rect.top + 4,
+      size: 15,
+      bold: true,
+      colour: 0xFF1E1A2A,
+    );
     if (r.resident != null) {
-      _text(c, r.resident!, rect.left + 5, rect.top + 22, size: 13, colour: 0xFF1E1A2A);
-      _text(c, r.who!, rect.left + 5, rect.top + 38, size: 12, colour: 0xFF1E1A2A);
+      _text(
+        c,
+        r.resident!,
+        rect.left + 5,
+        rect.top + 22,
+        size: 13,
+        colour: 0xFF1E1A2A,
+      );
+      _text(
+        c,
+        r.who!,
+        rect.left + 5,
+        rect.top + 38,
+        size: 12,
+        colour: 0xFF1E1A2A,
+      );
     }
   }
 }
 
-Future<void> _write(ui.PictureRecorder rec, double w, double h, String path) async {
+Future<void> _write(
+  ui.PictureRecorder rec,
+  double w,
+  double h,
+  String path,
+) async {
   final img = await rec.endRecording().toImage(w.round(), h.round());
   final png = await img.toByteData(format: ui.ImageByteFormat.png);
   File(path)
@@ -235,27 +272,57 @@ void main() {
       final w = ow * per, h = 60 + oh * rows + 50 + rh * 2;
       final rec = ui.PictureRecorder();
       final c = ui.Canvas(rec);
-      c.drawRect(ui.Rect.fromLTWH(0, 0, w, h), ui.Paint()..color = const ui.Color(_bg));
-      _text(c, 'Sunny Court apartments, in progress: the new objects', 16, 16, size: 26, bold: true);
+      c.drawRect(
+        ui.Rect.fromLTWH(0, 0, w, h),
+        ui.Paint()..color = const ui.Color(_bg),
+      );
+      _text(
+        c,
+        'Sunny Court apartments, in progress: the new objects',
+        16,
+        16,
+        size: 26,
+        bold: true,
+      );
       for (final (i, t) in objs.indexed) {
         final x = (i % per) * ow, y = 60 + (i ~/ per) * oh;
         final node = objectNode(t, state: {'on': true, 'open': false});
-        final size = math.max(math.max(t.w, t.d) * RoomDesign.cell, t.height) * 1.15;
+        final size =
+            math.max(math.max(t.w, t.d) * RoomDesign.cell, t.height) * 1.15;
         final cam = Camera(yaw: 0.6, pitch: -0.4, fov: 30, near: 0.02);
-        cam.position = Vector3(0, t.height / 2, 0) - cam.forward * (size / 2 / math.tan(15 * math.pi / 180));
+        cam.position =
+            Vector3(0, t.height / 2, 0) -
+            cam.forward * (size / 2 / math.tan(15 * math.pi / 180));
         c.save();
         c.translate(x, y);
         c.clipRect(const ui.Rect.fromLTWH(0, 0, ow, oh));
-        _renderer.paint(c, const ui.Size(ow, oh), _scene()..root.add(node), cam, RenderOptions.clean);
+        _renderer.paint(
+          c,
+          const ui.Size(ow, oh),
+          _scene()..root.add(node),
+          cam,
+          RenderOptions.clean,
+        );
         c.restore();
         _renderer.clearCache();
         _text(c, t.label, x + 10, y + oh - 26, size: 16, bold: true);
       }
       final y0 = 60 + oh * rows + 50;
       _text(c, 'Floor 1, generated', 16, y0 - 38, size: 22, bold: true);
-      final first = b.rooms.where((r) => r.floor == 1 && r.unit != null).take(6).toList();
+      final first = b.rooms
+          .where((r) => r.floor == 1 && r.unit != null)
+          .take(6)
+          .toList();
       for (final (i, r) in first.indexed) {
-        await _room(c, r.design, r.design.name, (i % 3) * rw, y0 + (i ~/ 3) * rh, rw, rh);
+        await _room(
+          c,
+          r.design,
+          r.design.name,
+          (i % 3) * rw,
+          y0 + (i ~/ 3) * rh,
+          rw,
+          rh,
+        );
       }
       await _write(rec, w, h, '$out/apartments_progress.png');
       return;
@@ -266,10 +333,14 @@ void main() {
     final studios = b.rooms.where((r) => r.role == 'studio').toList();
     final gridRows = (studios.length / cols).ceil();
     const bigH = 820.0, hallH = 260.0, stairH = 420.0;
-    final h = 70 + 40 + planH + 30 + gridRows * chh + 20 + bigH + 20 + hallH + stairH;
+    final h =
+        70 + 40 + planH + 30 + gridRows * chh + 20 + bigH + 20 + hallH + stairH;
     final rec = ui.PictureRecorder();
     final c = ui.Canvas(rec);
-    c.drawRect(ui.Rect.fromLTWH(0, 0, w, h), ui.Paint()..color = const ui.Color(_bg));
+    c.drawRect(
+      ui.Rect.fromLTWH(0, 0, w, h),
+      ui.Paint()..color = const ui.Color(_bg),
+    );
     _text(
       c,
       'Sunny Court: 3 floors, 24 units (22 studios, 101 the office, 108 the laundry), a hall and a stairwell a floor',
@@ -304,17 +375,47 @@ void main() {
     y += gridRows * chh + 20;
     for (final (i, key) in ['101', '108'].indexed) {
       final r = b.room(key)!;
-      await _room(c, r.design, r.design.name, i * w / 2, y, w / 2, bigH, pitch: -0.55);
+      await _room(
+        c,
+        r.design,
+        r.design.name,
+        i * w / 2,
+        y,
+        w / 2,
+        bigH,
+        pitch: -0.55,
+      );
     }
     y += bigH + 20;
     for (var f = 1; f <= 3; f++) {
       final r = b.room('hall$f')!;
-      await _room(c, r.design, r.design.name, (f - 1) * w / 3, y, w / 3, hallH, yaw: 0.3, pitch: -0.7, zoom: 0.3);
+      await _room(
+        c,
+        r.design,
+        r.design.name,
+        (f - 1) * w / 3,
+        y,
+        w / 3,
+        hallH,
+        yaw: 0.3,
+        pitch: -0.7,
+        zoom: 0.3,
+      );
     }
     y += hallH;
     for (var f = 1; f <= 3; f++) {
       final r = b.room('stairs$f')!;
-      await _room(c, r.design, r.design.name, (f - 1) * w / 3, y, w / 3, stairH, yaw: 0.8, pitch: -0.45);
+      await _room(
+        c,
+        r.design,
+        r.design.name,
+        (f - 1) * w / 3,
+        y,
+        w / 3,
+        stairH,
+        yaw: 0.8,
+        pitch: -0.45,
+      );
     }
     await _write(rec, w, h, '$out/apartments.png');
   }, timeout: const Timeout(Duration(minutes: 10)));

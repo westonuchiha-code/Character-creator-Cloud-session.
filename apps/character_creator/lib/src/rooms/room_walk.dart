@@ -202,9 +202,17 @@ class RoomWalk {
         final (near, far) = roomWalkFogRange(d);
         scene
           ..fogNear = near
-          ..fogFar = far
-          ..sky = d.outdoor ? d.sky : 0x00000000
-          ..fogColor = d.outdoor ? d.sky : scene.fogColor;
+          ..fogFar = far;
+        if (d.outdoor) {
+          roomSkyOn(scene, d);
+        } else {
+          scene
+            ..sky = 0x00000000
+            ..ambient = roomAmbient
+            ..sunColor = roomSunColour
+            ..skyHorizon = null
+            ..skyGlow = null;
+        }
         renderer.clearCache();
         _swings.clear();
       }
@@ -416,7 +424,9 @@ class RoomWalk {
           t.tags.container == null &&
           (now == 'on' || now == 'off') &&
           v.setLight(id, now == 'on')) {
-        // (Switched in place.)
+        // (Switched in place: its glow, and its parts of other states
+        // hidden, a broken cabinet's cracked screen.)
+        v.setState(id, now);
       } else {
         rebuild = true;
       }

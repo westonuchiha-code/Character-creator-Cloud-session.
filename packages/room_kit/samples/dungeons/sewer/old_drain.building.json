@@ -1,0 +1,176 @@
+{
+  "kind": "building",
+  "version": 1,
+  "name": "Old Drain",
+  "seed": 2001,
+  "cell": 0.5,
+  "dungeon": "sewer",
+  "levelsCount": "down",
+  "floors": [
+    {
+      "floor": 1,
+      "rooms": [
+        "entry",
+        "tunnel",
+        "pump"
+      ]
+    },
+    {
+      "floor": 2,
+      "rooms": [
+        "overflow",
+        "cistern",
+        "lair"
+      ]
+    }
+  ],
+  "rooms": [
+    {
+      "key": "entry",
+      "file": "entry.room.json",
+      "name": "Old Drain: Entry",
+      "floor": 1,
+      "role": "entrance",
+      "plan": {
+        "x": 0,
+        "z": 0,
+        "turn": 0,
+        "width": 12,
+        "depth": 12
+      }
+    },
+    {
+      "key": "tunnel",
+      "file": "tunnel.room.json",
+      "name": "Old Drain: Main Tunnel",
+      "floor": 1,
+      "role": "chamber",
+      "plan": {
+        "x": 12,
+        "z": 0,
+        "turn": 0,
+        "width": 36,
+        "depth": 12
+      }
+    },
+    {
+      "key": "pump",
+      "file": "pump.room.json",
+      "name": "Old Drain: Pump Room",
+      "floor": 1,
+      "role": "side",
+      "plan": {
+        "x": 48,
+        "z": 1,
+        "turn": 0,
+        "width": 14,
+        "depth": 12
+      }
+    },
+    {
+      "key": "overflow",
+      "file": "overflow.room.json",
+      "name": "Old Drain: Overflow",
+      "floor": 2,
+      "role": "descent",
+      "plan": {
+        "x": 37,
+        "z": 12,
+        "turn": 0,
+        "width": 14,
+        "depth": 18
+      }
+    },
+    {
+      "key": "cistern",
+      "file": "cistern.room.json",
+      "name": "Old Drain: Cistern",
+      "floor": 2,
+      "role": "chamber",
+      "plan": {
+        "x": 13,
+        "z": 16,
+        "turn": 0,
+        "width": 24,
+        "depth": 20
+      }
+    },
+    {
+      "key": "lair",
+      "file": "lair.room.json",
+      "name": "Old Drain: Lair",
+      "floor": 2,
+      "role": "hoard",
+      "plan": {
+        "x": 13,
+        "z": 4,
+        "turn": 0,
+        "width": 14,
+        "depth": 12
+      }
+    }
+  ],
+  "links": [
+    {
+      "kind": "door",
+      "a": {
+        "room": "entry",
+        "thing": "tunnel"
+      },
+      "b": {
+        "room": "tunnel",
+        "thing": "entry"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "tunnel",
+        "thing": "pump"
+      },
+      "b": {
+        "room": "pump",
+        "thing": "tunnel"
+      }
+    },
+    {
+      "kind": "stairs",
+      "a": {
+        "room": "overflow",
+        "thing": "ledge"
+      },
+      "b": {
+        "room": "tunnel",
+        "thing": "down"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "overflow",
+        "thing": "cistern"
+      },
+      "b": {
+        "room": "cistern",
+        "thing": "overflow"
+      }
+    },
+    {
+      "kind": "door",
+      "a": {
+        "room": "cistern",
+        "thing": "lair"
+      },
+      "b": {
+        "room": "lair",
+        "thing": "cistern"
+      }
+    }
+  ],
+  "outside": [
+    {
+      "room": "entry",
+      "thing": "outside"
+    }
+  ]
+}

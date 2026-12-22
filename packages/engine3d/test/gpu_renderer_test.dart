@@ -2,6 +2,7 @@
 // draw with the Classic renderer; with it (`flutter test
 // --enable-impeller --enable-flutter-gpu test/gpu_renderer_test.dart`)
 // its depth buffer, look and picture are checked.
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -119,9 +120,9 @@ Mesh _tube(double r, double h, {int rings = 8, int segments = 10}) {
 
 /// A skinned tube on two joints (the upper half follows the second) and
 /// a clip that bends it to and fro.
-(Node, AnimationClip) _bendingTube() {
+(Node, AnimationClip) _bendingTube({int rings = 8, int segments = 10}) {
   const h = 1.6;
-  final mesh = _tube(0.18, h);
+  final mesh = _tube(0.18, h, rings: rings, segments: segments);
   final root = Node(name: 'arm');
   final lower = root.add(Node(name: 'lower'));
   final upper = lower.add(Node(name: 'upper', position: Vector3(0, h / 2, 0)));
@@ -416,6 +417,244 @@ void main() {
     }
     expect(gpu.vertexUploads, sent);
     gpu.dispose();
+  });
+
+  test(
+    'ground on layers -1/-2 under a low camera: no gaps, road on top',
+    () async {
+      if (!await GpuRenderer.prepare()) {
+        markTestSkipped('no Flutter GPU here');
+        return;
+      }
+      // Big squares reaching far behind a camera 40 cm up (their depth is
+      // nudged for their layers): grass on -2, a road on -1 in the same
+      // plane.
+      final scene = Scene(sky: 0xFFFF00FF, fogNear: 500, fogFar: 600);
+      scene.root
+        ..add(
+          Node(
+            mesh: planeMesh(200, 200, split: 24),
+            material: Surface(color: 0xFF20A020, lit: false),
+            layer: -2,
+          ),
+        )
+        ..add(
+          Node(
+            mesh: planeMesh(6, 200, split: 24),
+            material: Surface(color: 0xFF505050, lit: false),
+            layer: -1,
+          ),
+        );
+      final cam = Camera(fov: 60, near: 0.05)
+        ..position = Vector3(3.4, 0.4, 0)
+        ..yaw = 0.9
+        ..pitch = -0.3;
+      const w = 160, h = 240;
+      final r = GpuRenderer();
+      for (final o in [RenderOptions.clean, const RenderOptions(lowRes: 120)]) {
+        final img = await r.renderImage(scene, cam, o, width: w, height: h);
+        final px = (await img.toByteData(format: ui.ImageByteFormat.rawRgba))!
+            .buffer
+            .asUint8List();
+        const out = String.fromEnvironment('OUT');
+        if (out.isNotEmpty) {
+          final png = await img.toByteData(format: ui.ImageByteFormat.png);
+          File('$out/low_ground_${o.lowRes}.png')
+              .writeAsBytesSync(png!.buffer.asUint8List());
+        }
+        img.dispose();
+        var sky = 0, road = 0, grass = 0;
+        for (var y = h * 6 ~/ 10; y < h; y++) {
+          for (var x = 0; x < w; x++) {
+            final i = (y * w + x) * 4;
+            final (cr, cg, cb) = (px[i], px[i + 1], px[i + 2]);
+            if (cr > 200 && cg < 60 && cb > 200) sky++;
+            if (cg > cr + 40 && cg > cb + 40) grass++;
+            if ((cr - cg).abs() < 30 && cg < 120 && cb < 140) road++;
+          }
+        }
+        expect(sky, 0, reason: 'no sky through the ground (${o.lowRes})');
+        // The road on -1 over the grass on -2, both in view.
+        expect(road, greaterThan(1500), reason: 'road (${o.lowRes})');
+        expect(grass, greaterThan(1500), reason: 'grass (${o.lowRes})');
+      }
+      r.dispose();
+    },
+  );
+
+  test('PS1 look: a road on layer -1 over grass on -2 holds far off '
+      '(no grass speckling through it)', () async {
+    if (!await GpuRenderer.prepare()) {
+      markTestSkipped('no Flutter GPU here');
+      return;
+    }
+    // Two ground layers in one plane, cut differently (their corners
+    // snap to the low-res pixels each its own way), seen from eye
+    // height down a long straight road.
+    Scene scene({required bool grass}) {
+      final s = Scene(sky: 0xFFFF00FF, fogNear: 500, fogFar: 600);
+      if (grass) {
+        s.root.add(
+          Node(
+            mesh: planeMesh(300, 300, split: 7),
+            material: Surface(color: 0xFF20C020, lit: false),
+            layer: -2,
+          ),
+        );
+      }
+      s.root.add(
+        Node(
+          mesh: planeMesh(8, 280, split: 23),
+          material: Surface(color: 0xFF505050, lit: false),
+          layer: -1,
+        ),
+      );
+      return s;
+    }
+
+    final r = GpuRenderer();
+    const w = 240, h = 180;
+    var worst = 0;
+    for (final (x, yaw, pitch) in [
+      (0.0, 0.0, -0.05),
+      (1.5, 0.08, -0.12),
+      (-2.0, -0.1, 0.0),
+      (0.7, 0.03, -0.25),
+    ]) {
+      final cam = Camera(fov: 60, near: 0.05)
+        ..position = Vector3(x, 1.6, 120)
+        ..yaw = yaw
+        ..pitch = pitch;
+      for (final low in [120, 240]) {
+        final o = RenderOptions(lowRes: low);
+        Future<Uint8List> shot(bool grass) async {
+          final img = await r.renderImage(
+            scene(grass: grass),
+            cam,
+            o,
+            width: w,
+            height: h,
+          );
+          final px = (await img.toByteData(format: ui.ImageByteFormat.rawRgba))!
+              .buffer
+              .asUint8List();
+          const out = String.fromEnvironment('OUT');
+          if (out.isNotEmpty) {
+            final png = await img.toByteData(format: ui.ImageByteFormat.png);
+            File('$out/far_road_${x}_${low}_$grass.png')
+                .writeAsBytesSync(png!.buffer.asUint8List());
+          }
+          img.dispose();
+          return px;
+        }
+
+        // The road alone: where it is drawn (inside it: its outline's
+        // pixels are shared with what lies beyond it); then with the
+        // grass, any grass in those pixels came through it.
+        final road = await shot(false), both = await shot(true);
+        bool isRoad(int x, int y) {
+          final i = (y * w + x) * 4;
+          return !(road[i] > 200 && road[i + 1] < 60);
+        }
+
+        var through = 0, roadPx = 0;
+        for (var y = 1; y < h - 1; y++) {
+          for (var x = 1; x < w - 1; x++) {
+            if (!isRoad(x, y) ||
+                !isRoad(x - 1, y) ||
+                !isRoad(x + 1, y) ||
+                !isRoad(x, y - 1) ||
+                !isRoad(x, y + 1)) {
+              continue;
+            }
+            roadPx++;
+            final i = (y * w + x) * 4;
+            if (both[i + 1] > both[i] + 40 && both[i + 1] > both[i + 2] + 40) {
+              through++;
+            }
+          }
+        }
+        expect(roadPx, greaterThan(200), reason: 'the road in view');
+        worst = math.max(worst, through);
+      }
+    }
+    expect(worst, 0, reason: 'grass pixels through the road');
+    r.dispose();
+  });
+
+  test('renderImage many times in a row: each picture is its own scene '
+      '(nothing overwritten while the card still draws it)', () async {
+    if (!await GpuRenderer.prepare()) {
+      markTestSkipped('no Flutter GPU here');
+      return;
+    }
+    // Scenes of skinned figures and many small parts (each its own
+    // uniforms), drawn back to back faster than the card draws them, as a
+    // sheet does: the pictures are only read afterwards. Each must match
+    // the same scene drawn on its own. (Uniforms used to be overwritten
+    // while queued: other figures' colours and matrices, split figures.)
+    Scene make(int i) {
+      final scene = Scene(sky: 0xFF202020, fogNear: 50, fogFar: 60);
+      for (var j = 0; j < 12; j++) {
+        final (arm, clip) = _bendingTube(
+          rings: 6 + (i + j) % 7,
+          segments: 8 + j % 5,
+        );
+        arm.position = Vector3(
+          -1.5 + (j % 6) * 0.6,
+          (j ~/ 6) * -1.0,
+          -2.0 * (j % 3),
+        );
+        clip.apply(0.1 + 0.03 * (i + j));
+        scene.root.add(arm);
+        for (var q = 0; q < 20; q++) {
+          final c = (i * 77 + j * 13 + q * 5) * 2654435761 & 0xFFFFFF;
+          scene.root.add(
+            Node(
+              mesh: boxMesh(0.1, 0.1, 0.1),
+              material: Surface(color: 0xFF000000 | c),
+              position: Vector3(-2 + q * 0.2, 1.2 + j * 0.05, -1),
+            ),
+          );
+        }
+      }
+      return scene;
+    }
+
+    Future<Uint8List> bytes(ui.Image img) async =>
+        (await img.toByteData(format: ui.ImageByteFormat.rawRgba))!.buffer
+            .asUint8List();
+    final r = GpuRenderer();
+    final cam = Camera(fov: 50)..position = Vector3(0, 0.9, 4);
+    const o = RenderOptions(lowRes: 120);
+    const n = 80;
+    final kept = [
+      for (var i = 0; i < n; i++)
+        await r.renderImage(make(i), cam, o, width: 160, height: 120),
+    ];
+    for (var i = 0; i < n; i++) {
+      final alone = await r.renderImage(
+        make(i),
+        cam,
+        o,
+        width: 160,
+        height: 120,
+      );
+      final a = await bytes(kept[i]), b = await bytes(alone);
+      var off = 0;
+      for (var k = 0; k < a.length; k += 4) {
+        if ((a[k] - b[k]).abs() +
+                (a[k + 1] - b[k + 1]).abs() +
+                (a[k + 2] - b[k + 2]).abs() >
+            30) {
+          off++;
+        }
+      }
+      expect(off, 0, reason: 'picture $i of $n: $off pixels differ');
+      kept[i].dispose();
+      alone.dispose();
+    }
+    r.dispose();
   });
 
   test('renderImage: a picture of its own, like the Classic one', () async {

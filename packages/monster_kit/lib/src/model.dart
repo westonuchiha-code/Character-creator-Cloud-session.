@@ -11,6 +11,7 @@ import 'package:engine3d/engine3d.dart';
 import 'bat/build.dart';
 import 'rat/build.dart';
 import 'design.dart';
+import 'scorpion_crab/build.dart';
 import 'slime/build.dart';
 import 'spider/build.dart';
 
@@ -173,6 +174,7 @@ MonsterModel buildMonsterModel(
   'bat' => buildBatModel(d, look),
   'rat' => buildRatModel(d, look),
   'slime' => buildSlimeModel(d, look),
+  'scorpionCrab' => buildScorpionCrabModel(d, look),
   _ => buildSpiderModel(d, look),
 };
 

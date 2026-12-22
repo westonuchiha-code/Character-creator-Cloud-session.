@@ -54,8 +54,22 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.2"
+  car_kit:
+    dependency: "direct main"
+    description:
+      path: "../../packages/car_kit"
+      relative: true
+    source: path
+    version: "0.1.0"
+  character_creator:
+    dependency: "direct main"
+    description:
+      path: "../character_creator"
+      relative: true
+    source: path
+    version: "1.0.0+1"
   character_kit:
-    dependency: transitive
+    dependency: "direct main"
     description:
       path: "../../packages/character_kit"
       relative: true
@@ -69,6 +83,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.4.1"
+  chip_synth:
+    dependency: transitive
+    description:
+      path: "../../packages/chip_synth"
+      relative: true
+    source: path
+    version: "0.1.0"
   clock:
     dependency: transitive
     description:
@@ -241,6 +262,11 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  flutter_gpu:
+    dependency: transitive
+    description: flutter
+    source: sdk
+    version: "0.0.0"
   flutter_lints:
     dependency: "direct dev"
     description:
@@ -294,6 +320,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  game_ui_kit:
+    dependency: transitive
+    description:
+      path: "../../packages/game_ui_kit"
+      relative: true
+    source: path
+    version: "0.1.0"
   glob:
     dependency: transitive
     description:
@@ -342,6 +375,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.20.3"
+  item_kit:
+    dependency: transitive
+    description:
+      path: "../../packages/item_kit"
+      relative: true
+    source: path
+    version: "0.1.0"
   jni:
     dependency: transitive
     description:
@@ -469,6 +509,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.0"
+  monster_kit:
+    dependency: "direct main"
+    description:
+      path: "../../packages/monster_kit"
+      relative: true
+    source: path
+    version: "0.1.0"
   native_toolchain_c:
     dependency: transitive
     description:
@@ -696,6 +743,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "7.2.0"
+  skid_kit:
+    dependency: transitive
+    description:
+      path: "../../packages/skid_kit"
+      relative: true
+    source: path
+    version: "0.1.0"
   sky_engine:
     dependency: transitive
     description: flutter
@@ -805,10 +859,31 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.4.3"
+  vehicle_kit:
+    dependency: transitive
+    description:
+      path: "../../packages/vehicle_kit"
+      relative: true
+    source: path
+    version: "0.1.0"
+  vfx_kit:
+    dependency: "direct main"
+    description:
+      path: "../../packages/vfx_kit"
+      relative: true
+    source: path
+    version: "0.1.0"
   video_encoder:
     dependency: transitive
     description:
       path: "../../packages/video_encoder"
+      relative: true
+    source: path
+    version: "0.1.0"
+  video_kit:
+    dependency: transitive
+    description:
+      path: "../../packages/video_kit"
       relative: true
     source: path
     version: "0.1.0"

@@ -95,7 +95,8 @@ int? _whorl(GraphicInk k, double x, double y, String w) {
 // --- Marbled paint ---------------------------------------------------------
 
 int? _marble(GraphicInk k, double x, double y, String w) {
-  final wx = softNoise(x / 11, y / 17, 61), wy = softNoise(x / 9 + 7, y / 13, 62);
+  final wx = softNoise(x / 11, y / 17, 61),
+      wy = softNoise(x / 9 + 7, y / 13, 62);
   final t = softNoise(x / 7 + 3.5 * wx, y / 9 + 3.5 * wy, 63);
   final v = 0.5 + 0.5 * math.sin(t * 9 + x * 0.12 + y * 0.05);
   final f = v * 3.999, i = f.floor();
@@ -199,7 +200,8 @@ int? _beach(GraphicInk k, double x, double y, String w) {
   if (y > 56) return _blend(x, y, 0.35, k.b, paperWhite); // sand
   if (y > 46) {
     // The sea, white where the waves break.
-    final wave = ((x + y * 0.3 + 2 * math.sin(y * 0.8)) % 9) < 3 && (y % 4) < 1.4;
+    final wave =
+        ((x + y * 0.3 + 2 * math.sin(y * 0.8)) % 9) < 3 && (y % 4) < 1.4;
     return wave ? paperWhite : k.c;
   }
   // A gull or two.

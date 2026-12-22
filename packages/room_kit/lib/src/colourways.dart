@@ -22,7 +22,9 @@ import 'audio_objects.dart' show audioColourways, audioSlots;
 import 'money_objects.dart' show moneyColourways, moneySlots;
 import 'cookie_objects.dart' show cookieColourways, cookieSlots;
 import 'cheese_objects.dart' show cheeseColourways, cheeseSlots;
+import 'food_objects.dart' show foodColourways, foodSlots;
 import 'candy_objects.dart' show candyColourways, candySlots;
+import 'vape_pack_objects.dart' show vapePackColourways, vapePackSlots;
 import 'bakery_objects.dart' show bakeryColourways, bakerySlots;
 import 'tobacco_objects.dart' show tobaccoColourways, tobaccoSlots;
 import 'soda_objects.dart' show sodaColourways, sodaSlots;
@@ -35,7 +37,16 @@ import 'cleartech_objects.dart' show cleartechColourways, cleartechSlots;
 import 'vintage_objects.dart' show vintageColourways, vintageSlots;
 import 'home_objects.dart' show homeColourways, homeSlots;
 import 'office_objects.dart' show officeColourways, officeSlots;
+import 'town_objects.dart' show townColourways, townSlots;
 import 'nature_objects.dart' show natureColourways, natureSlots;
+import 'street_objects.dart'
+    show
+        beachColourways,
+        beachSlots,
+        streetColourways,
+        streetSlots,
+        winterColourways,
+        winterSlots;
 import 'catalogue.dart';
 import 'photo_tiles.dart';
 import 'pack_art.dart' show to15;
@@ -414,7 +425,9 @@ List<ColourSlot> colourSlotsOf(RoomObjectType t) => _slots[t.id] ??= () {
   if (cookieSlots[t.id] case final own?) return own;
   if (cheeseSlots[t.id] case final own?) return own;
   if (candySlots[t.id] case final own?) return own;
+  if (vapePackSlots[t.id] case final own?) return own;
   if (bakerySlots[t.id] case final own?) return own;
+  if (foodSlots[t.id] case final own?) return own;
   if (tobaccoSlots[t.id] case final own?) return own;
   if (sodaSlots[t.id] case final own?) return own;
   if (tapeSlots[t.id] case final own?) return own;
@@ -426,7 +439,11 @@ List<ColourSlot> colourSlotsOf(RoomObjectType t) => _slots[t.id] ??= () {
   if (vintageSlots[t.id] case final own?) return own;
   if (homeSlots[t.id] case final own?) return own;
   if (officeSlots[t.id] case final own?) return own;
+  if (townSlots[t.id] case final own?) return own;
   if (natureSlots[t.id] case final own?) return own;
+  if (streetSlots[t.id] case final own?) return own;
+  if (beachSlots[t.id] case final own?) return own;
+  if (winterSlots[t.id] case final own?) return own;
   final area = <int, double>{};
   for (final p in t.shape().parts) {
     if (!_paintable(p)) continue;
@@ -509,7 +526,13 @@ List<RoomColourway> colourwaysOf(RoomObjectType t) => _ways[t.id] ??= () {
   if (candyColourways[t.id] case final own?) {
     return [originalColourway, ...own];
   }
+  if (vapePackColourways[t.id] case final own?) {
+    return [originalColourway, ...own];
+  }
   if (bakeryColourways[t.id] case final own?) {
+    return [originalColourway, ...own];
+  }
+  if (foodColourways[t.id] case final own?) {
     return [originalColourway, ...own];
   }
   if (tobaccoColourways[t.id] case final own?) {
@@ -545,7 +568,19 @@ List<RoomColourway> colourwaysOf(RoomObjectType t) => _ways[t.id] ??= () {
   if (officeColourways[t.id] case final own?) {
     return [originalColourway, ...own];
   }
+  if (townColourways[t.id] case final own?) {
+    return [originalColourway, ...own];
+  }
   if (natureColourways[t.id] case final own?) {
+    return [originalColourway, ...own];
+  }
+  if (streetColourways[t.id] case final own?) {
+    return [originalColourway, ...own];
+  }
+  if (beachColourways[t.id] case final own?) {
+    return [originalColourway, ...own];
+  }
+  if (winterColourways[t.id] case final own?) {
     return [originalColourway, ...own];
   }
   if (colourSlotsOf(t).isEmpty) return const [originalColourway];
@@ -624,6 +659,8 @@ ShapeKit colouredShape(RoomObjectType t, String? id) {
                     : [for (final l in p.lookTex!) paintedTexture(l, to)],
                 map: p.map,
                 lit: p.lit,
+                inLooks: p.inLooks,
+                inStates: p.inStates,
               ),
       );
       continue;
@@ -640,6 +677,8 @@ ShapeKit colouredShape(RoomObjectType t, String? id) {
           to == null ? p.colour : recolour(p.colour, s.key, to),
           p.transform,
           half: p.half,
+          inLooks: p.inLooks,
+          inStates: p.inStates,
         ),
       );
       continue;
@@ -663,6 +702,8 @@ ShapeKit colouredShape(RoomObjectType t, String? id) {
         lookTex: p.lookTex,
         map: p.tex == null && photo != null ? TexMap(repeat, repeat) : p.map,
         lit: p.lit,
+        inLooks: p.inLooks,
+        inStates: p.inStates,
       ),
     );
   }

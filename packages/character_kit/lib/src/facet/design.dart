@@ -583,18 +583,26 @@ class CharacterDesign {
   final Map<String, String> clear;
 
   /// The slots that take a see-through material.
-  /// ('outer': the tint of a see-through jacket.)
+  /// ('outer': the tint of a see-through jacket; 'bottom': the glass of
+  /// a bottom's plates.)
   static const clearSlots = [
     'face',
     'ears',
     'neck',
     'wrists',
     'hands',
+    // (A hat of glass: the sallet, `glassHats`.)
+    'head',
     outerClear,
+    bottomClear,
   ];
 
   /// The key of a see-through jacket's tint in [clear].
   static const outerClear = 'outer';
+
+  /// The key of a bottom's glass plates' glass in [clear] (glass
+  /// tassets: `BottomPart.buildGlass`).
+  static const bottomClear = 'bottom';
 
   /// The see-through material at [slot], if it has one.
   ClearTint? clearAt(String slot) => clearTint(clear[slot]);
@@ -708,6 +716,14 @@ class CharacterDesign {
   /// The finish [slot] ends up with: the one chosen, or its part's own.
   FabricFinish finishIn(String slot) =>
       finishes[slot] ?? _partIn(slot)?.defaultFinish ?? FabricFinish.painted;
+
+  /// The finish the painters of [slot] get: as [finishIn], but a jacket
+  /// worn as the top ([topP], no [outerP]) is painted in the top's finish
+  /// (its painter reads the 'outer' one).
+  FabricFinish _wornFinish(String slot, TopPart? outerP, TopPart topP) =>
+      slot == 'outer' && outerP == null && topP.isOuter
+      ? finishIn('top')
+      : finishIn(slot);
 
   /// This design without its outerwear.
   CharacterDesign get withoutOuter => CharacterDesign(
@@ -846,6 +862,9 @@ class CharacterDesign {
     'model': model,
     'name': name,
     'body': body,
+    // (The body type's name as users see it, for readers of the file; the
+    // id above is what loads.)
+    'bodyName': ?FacetParts.body(body)?.label,
     'proportions': proportions.toJson(),
     if (!tweaks.isIdentity) 'tweaks': tweaks.toJson(),
     'face': face.toJson(),
@@ -1020,6 +1039,7 @@ class CharacterDesign {
         out.add('${outerPart.label} does not fit the body type "$body"');
       } else if (outerOpen &&
           !outerPart.isClear &&
+          !outerPart.overTop &&
           topPart != null &&
           topPart.fit == null) {
         out.add('${topPart.label} cannot be worn under a jacket');
@@ -1207,7 +1227,7 @@ class CharacterDesign {
           // Open: the top and the jacket's shell; zipped: the jacket.
           most = outerPart.isClear
               ? most
-              : outerOpen
+              : outerOpen && !outerPart.overTop
               ? (most ?? 0) + FacetBudget.shell
               : outerPart.budget;
         }
@@ -1376,7 +1396,10 @@ class CharacterDesign {
     // Zipped up, a jacket is all there is to see of the top (but for a
     // see-through one: the top stays on under it).
     final seeThrough = outerP != null && outerP.isClear;
-    final topP = outerP != null && !outerOpen && !seeThrough
+    // (Armour over a top is always closed: the top shows where it is
+    // open.)
+    final overTop = outerP != null && outerP.overTop;
+    final topP = outerP != null && (!outerOpen || overTop) && !seeThrough
         ? outerP
         : need(FacetParts.top(top), 'top "$top"');
     final topId = topP.id;
@@ -1392,13 +1415,18 @@ class CharacterDesign {
       final hem = cut.torso.first;
       topFit = (
         torso: [
-          ...seatRings(
-            form,
-            hem.y + 0.005,
-            hem,
-            within: 0.92,
-            ease: bottomP.seatEase,
-          ),
+          if (topP.joinsSeat)
+            // (Up to just under its first ring, which goes on from it.)
+            ...(seatRings(form, hem.y, hem, within: 1, ease: bottomP.seatEase)
+              ..removeLast())
+          else
+            ...seatRings(
+              form,
+              hem.y + 0.005,
+              hem,
+              within: 0.92,
+              ease: bottomP.seatEase,
+            ),
           ...cut.torso,
         ],
         arm: cut.arm,
@@ -1409,7 +1437,17 @@ class CharacterDesign {
     var shell = const <TorsoRing>[];
     double? topHemY;
     var ownTop = const <TorsoRing>[];
-    if (outerP != null && outerOpen && !seeThrough) {
+    // Armour over a top: the arms are the top's.
+    if (overTop) {
+      final under = need(FacetParts.top(top), 'top "$top"');
+      topFit = (
+        torso: topFit.torso,
+        arm:
+            under.shapes[body]?.arm ??
+            need(under.fit, '$top for "$body"')(form).arm,
+      );
+    }
+    if (outerP != null && outerOpen && !overTop && !seeThrough) {
       final cut = need(outerP.fit, '$outer for "$body"')(form);
       ownTop = topFit.torso;
       topHemY = foldedHemY(topFit.torso);
@@ -1435,7 +1473,7 @@ class CharacterDesign {
         clearP.id,
         clearShell(cut.torso, topFit.torso, 0.03 * form.unit),
         sleeveOver(cut.arm, topFit.arm, 0.022 * form.unit),
-        open: seeThrough && outerOpen,
+        open: seeThrough && outerOpen && !clearP.glass,
       );
     }
     final leg =
@@ -1505,6 +1543,9 @@ class CharacterDesign {
         // (Zipped up, the jacket is worn as the top: in its own colours.)
         if (identical(topP, outerP) && hasScope(ColorScope.outer))
           ColorScope.top: _palette(colorsIn(ColorScope.outer)),
+        if (outerP != null && !seeThrough && FacetParts.top(top)?.hood != null)
+          ColorScope.hood: _palette(colorsIn(ColorScope.top)),
+        if (overTop) ColorScope.underTop: _palette(colorsIn(ColorScope.top)),
       },
       // A part that is one of the built-in styles is worn as that style;
       // any other by its id (its own build and paint).
@@ -1525,13 +1566,23 @@ class CharacterDesign {
       number: number,
       art: art,
       sockPart: sockP is SockPart && sockP.build != null ? socks : null,
+      // (Jackets paint with the 'outer' finish; worn as the top itself, a
+      // jacket is finished as the top.)
       finishes: {
         for (final slot in FabricFinish.slots)
-          if (finishIn(slot) != FabricFinish.painted) slot: finishIn(slot).name,
+          if (_wornFinish(slot, outerP, topP) case final f
+              when f != FabricFinish.painted)
+            slot: f.name,
       },
       clear: clear,
       clearLayer: clearLayer,
       outerPart: shell.isEmpty ? null : outer,
+      // (A hood worn under a jacket lies over its collar.)
+      hoodPart:
+          outerP != null && !seeThrough && FacetParts.top(top)?.hood != null
+          ? top
+          : null,
+      underTop: overTop ? top : null,
       topHemY: shell.isEmpty ? null : topHemY,
       topRings: shell.isEmpty ? const [] : ownTop,
       outer: shell,
@@ -1872,6 +1923,8 @@ FacetSpec _proportioned(FacetSpec s, Proportions p, BodyTweaks t) {
     scopes: s.scopes,
     necklaces: s.necklaces,
     outerPart: s.outerPart,
+    hoodPart: s.hoodPart,
+    underTop: s.underTop,
     topHemY: s.topHemY == null ? null : y(s.topHemY!),
     topRings: [for (final r in s.topRings) ring(r)],
     outer: [for (final r in s.outer) ring(r)],

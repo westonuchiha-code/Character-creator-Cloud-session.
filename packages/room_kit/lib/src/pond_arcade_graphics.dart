@@ -10,6 +10,7 @@
 /// sizes (see EXPORTS.md, "Arcade cabinets").
 library;
 
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'finishes.dart' show shade;
@@ -63,6 +64,70 @@ Uint32List blankScreenArt(int w, int h) {
   // A small glare top left.
   a.rect(2, 2, 3, 1, 0xFF34466C);
   a.set(2, 3, 0xFF34466C);
+  return a.px;
+}
+
+/// A broken CRT ([w]×[h]), the screen of a `broken` cabinet over its
+/// own: dead grey-black glass (no bloom, no glow), a web of cracks from
+/// a knock off-centre (pale lines with a dark shadow under each, two
+/// broken rings round the hit, a crushed spot where it landed), and the
+/// thin grey line a dead tube leaves across its middle.
+Uint32List brokenScreenArt(int w, int h) {
+  final a = Art(w, h, 61);
+  const glass = 0xFF14171E, line = 0xFF8A909C, shadow = 0xFF07080C;
+  a.fill(glass);
+  for (var y = 1; y < h; y += 2) {
+    for (var x = 0; x < w; x++) {
+      a.set(x, y, shade(glass, 0.82));
+    }
+  }
+  // (The dead tube's line, broken where the cracks cross it.)
+  final mid = h ~/ 2;
+  for (var x = 3; x < w - 3; x++) {
+    a.set(x, mid, x % 7 == 0 ? glass : 0xFF2E3440);
+  }
+  for (final (x, y) in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)]) {
+    a.set(x, y, paInk);
+  }
+  // A crack from ([x0], [y0]) at angle [ang], [len] texels, wandering.
+  final hx = w * 0.62, hy = h * 0.38;
+  void crack(double ang, double len) {
+    var x = hx, y = hy;
+    var dir = ang;
+    for (var i = 0; i < len; i++) {
+      dir += (a.next(5) - 2) * 0.08;
+      x += math.cos(dir);
+      y += math.sin(dir);
+      final ix = x.round(), iy = y.round();
+      if (!a.inside(ix, iy)) return;
+      a.set(ix, iy, line);
+      if (a.inside(ix, iy + 1) && a.get(ix, iy + 1) != line) {
+        a.set(ix, iy + 1, shadow);
+      }
+    }
+  }
+
+  for (var i = 0; i < 7; i++) {
+    crack(i * 0.9 + 0.3, 6.0 + a.next(w ~/ 2));
+  }
+  // (Two broken rings round the hit: arcs, not whole circles.)
+  for (final (r, from, to) in [(3.2, 0.4, 3.6), (6.5, 2.2, 5.6)]) {
+    for (var t = from; t < to; t += 0.12) {
+      final ix = (hx + math.cos(t) * r * 1.2).round();
+      final iy = (hy + math.sin(t) * r).round();
+      if (a.inside(ix, iy)) a.set(ix, iy, line);
+    }
+  }
+  // (Where it landed: crushed glass.)
+  for (final (dx, dy, c) in [
+    (0, 0, 0xFFC4C8D0),
+    (1, 0, line),
+    (0, 1, shadow),
+    (-1, 0, line),
+    (1, -1, 0xFFC4C8D0),
+  ]) {
+    a.set((hx + dx).round(), (hy + dy).round(), c);
+  }
   return a.px;
 }
 

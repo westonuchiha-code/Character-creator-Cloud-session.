@@ -1,6 +1,6 @@
 // The character really shows: the real app's preview and an option grid's
 // pictures are read back as pixels and checked for the character, at
-// start, after a while, after Kei / Tall and lean, after randomise and
+// start, after a while, after Kei / Large frame, after randomise and
 // after stepping a face option, in Normal and in Gentle graphics (set as
 // the crash catcher's auto-Gentle sets it). Run on Windows by chaos.yml,
 // in debug and in profile (asserts off, as in the owner's builds):

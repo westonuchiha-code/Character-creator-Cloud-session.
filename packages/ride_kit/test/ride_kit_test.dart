@@ -68,7 +68,11 @@ void main() {
       );
       expect(fixed.colors['deck'], 0xFFFF0000);
       expect(fixed.decals.single.u, 1);
-      expect(fixed.colors.keys, [for (final c in type.channels) c.id]);
+      // (Every colour it uses; the snowboard's only once it rides on snow.)
+      expect(fixed.colors.keys, [
+        for (final c in type.channels)
+          if (!c.optional) c.id,
+      ]);
       expect(
         RideKit.validate(const ItemDesign(type: 'hovercraft')),
         isNotEmpty,
@@ -156,14 +160,23 @@ void main() {
     test('every option of every slot builds within the PS1 budget', () {
       for (final s in type.slots) {
         for (final o in s.options) {
-          for (final base in [type.presets[0], type.presets[6]]) {
-            final m = buildRideModel(s.setIn(base, o.id));
+          for (final base in [
+            type.presets[0],
+            type.presets[6],
+            type.presets.firstWhere((p) => p.name == 'Park Rat'),
+          ]) {
+            final d = RideKit.repair(s.setIn(base, o.id));
+            final m = buildRideModel(d);
+            final b = BoardSpec(d);
+            // (A snowboard's two bindings stand in for trucks and wheels;
+            // the twin-ski is two decks.)
+            final most = !b.snow ? 400 : (b.shape.gap > 0 ? 600 : 460);
             expect(
               m.triangleCount,
-              inInclusiveRange(180, 400),
+              inInclusiveRange(180, most),
               reason: '${s.id} ${o.id}',
             );
-            expect(m.pieces.where((p) => p.wheel).length, 4);
+            expect(m.pieces.where((p) => p.wheel).length, b.snow ? 0 : 4);
             for (final p in m.pieces) {
               expect(p.mesh.colors, isNotNull);
               expect(p.mesh.positions.every((v) => v.isFinite), isTrue);
@@ -188,6 +201,20 @@ void main() {
             minX = minX < box[0] ? minX : box[0];
             maxX = maxX > box[3] ? maxX : box[3];
           }
+        }
+        if (b.snow) {
+          // A snowboard: its base on the snow (its fins in it), its feet
+          // on the bindings' plates.
+          final fins = b.extras.contains('fins');
+          expect(minY, closeTo(fins ? -0.035 : 0, 1e-6), reason: d.name);
+          expect(maxX - minX, lessThanOrEqualTo(b.shape.length + 1e-6));
+          expect(maxX - minX, greaterThan(b.shape.length * 0.98));
+          expect(m.attach.frontFoot.x, greaterThan(m.attach.backFoot.x));
+          expect(m.attach.tailFoot, m.attach.backFoot);
+          expect(m.wheelRadius, 0);
+          expect(m.attach.snow, isNotNull, reason: d.name);
+          expect(m.attach.frontFoot.y, inInclusiveRange(0.012, 0.06));
+          continue;
         }
         expect(minY, closeTo(0, 1e-6), reason: d.name);
         expect(maxX - minX, closeTo(b.shape.length, 1e-6), reason: d.name);
@@ -278,8 +305,9 @@ void main() {
     }
 
     test('every graphic paints the underside in each bold colourway', () {
-      // (None, the 31 of ours, and "paint your own".)
-      expect(graphic.options.length, 33);
+      // (None, the 39 of ours (8 of them snowboard ones), and "paint your
+      // own".)
+      expect(graphic.options.length, 41);
       final seen = <String>{};
       for (final o in graphic.options.skip(1)) {
         if (o.id == ownArt) continue;

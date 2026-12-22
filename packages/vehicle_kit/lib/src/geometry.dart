@@ -93,9 +93,7 @@ class Facets {
       order = order.reversed.toList();
     }
     final first = _p.length ~/ 3;
-    final shade = lamp
-        ? 255
-        : (facetShade(n).clamp(0.0, 1.0) * 255).round();
+    final shade = lamp ? 255 : (facetShade(n).clamp(0.0, 1.0) * 255).round();
     for (final i in order) {
       _p.addAll([pts[i].x, pts[i].y, pts[i].z]);
       _n.addAll([n.x, n.y, n.z]);
@@ -116,11 +114,22 @@ class Facets {
     Set<String> skip = const {},
     bool lamp = false,
   }) {
-    final lo = Vector3(math.min(a.x, b.x), math.min(a.y, b.y), math.min(a.z, b.z));
-    final hi = Vector3(math.max(a.x, b.x), math.max(a.y, b.y), math.max(a.z, b.z));
+    final lo = Vector3(
+      math.min(a.x, b.x),
+      math.min(a.y, b.y),
+      math.min(a.z, b.z),
+    );
+    final hi = Vector3(
+      math.max(a.x, b.x),
+      math.max(a.y, b.y),
+      math.max(a.z, b.z),
+    );
     final c = (lo + hi) / 2;
-    Vector3 v(int x, int y, int z) =>
-        Vector3(x == 0 ? lo.x : hi.x, y == 0 ? lo.y : hi.y, z == 0 ? lo.z : hi.z);
+    Vector3 v(int x, int y, int z) => Vector3(
+      x == 0 ? lo.x : hi.x,
+      y == 0 ? lo.y : hi.y,
+      z == 0 ? lo.z : hi.z,
+    );
     void f(String id, List<Vector3> p) {
       if (!skip.contains(id)) face(p, uv, inside: c, lamp: lamp);
     }
@@ -261,10 +270,11 @@ class Facets {
   /// steering column).
   void bar(Vector3 a, Vector3 b, double t, UvMap? uv) {
     final d = (b - a).normalized();
-    final side = (d.cross(Vector3(0, 1, 0)).length < 0.2
-            ? d.cross(Vector3(1, 0, 0))
-            : d.cross(Vector3(0, 1, 0)))
-        .normalized();
+    final side =
+        (d.cross(Vector3(0, 1, 0)).length < 0.2
+                ? d.cross(Vector3(1, 0, 0))
+                : d.cross(Vector3(0, 1, 0)))
+            .normalized();
     final up = side.cross(d).normalized();
     List<Vector3> ring(Vector3 c) => [
       c + (side + up) * (t / 2),

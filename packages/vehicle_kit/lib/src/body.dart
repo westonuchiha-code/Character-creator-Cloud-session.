@@ -45,7 +45,6 @@ class BodySpec {
   final bool ring;
 }
 
-
 const bodySpecs = <String, BodySpec>{
   'kart': BodySpec('kart', [
     Station(0, .15, .72, .66),
@@ -61,19 +60,29 @@ const bodySpecs = <String, BodySpec>{
     Station(.8, .24, .9, .84),
     Station(1, .13, .7, .64),
   ], cabin: Cabin.rollbar),
-  'pickup': BodySpec('pickup', [
-    Station(0, .34, .92, .9),
-    Station(.04, .36, .96, .94),
-    Station(.75, .36, .96, .94),
-    Station(.92, .32, .92, .9),
-    Station(1, .22, .85, .82),
-  ], cabin: Cabin.roof, bed: true),
-  'van': BodySpec('van', [
-    Station(0, .42, .95, .92),
-    Station(.03, .44, .97, .95),
-    Station(.85, .42, .97, .95),
-    Station(1, .3, .9, .88),
-  ], cabin: Cabin.roof, roofToTail: true),
+  'pickup': BodySpec(
+    'pickup',
+    [
+      Station(0, .34, .92, .9),
+      Station(.04, .36, .96, .94),
+      Station(.75, .36, .96, .94),
+      Station(.92, .32, .92, .9),
+      Station(1, .22, .85, .82),
+    ],
+    cabin: Cabin.roof,
+    bed: true,
+  ),
+  'van': BodySpec(
+    'van',
+    [
+      Station(0, .42, .95, .92),
+      Station(.03, .44, .97, .95),
+      Station(.85, .42, .97, .95),
+      Station(1, .3, .9, .88),
+    ],
+    cabin: Cabin.roof,
+    roofToTail: true,
+  ),
   'bug': BodySpec('bug', [
     Station(0, .18, .7, .6),
     Station(.12, .28, .85, .75),
@@ -95,13 +104,18 @@ const bodySpecs = <String, BodySpec>{
     Station(.85, .34, .6, .42),
     Station(1, .38, .08, .04),
   ], cabin: Cabin.roof),
-  'monster': BodySpec('monster', [
-    Station(0, .42, 1, .98),
-    Station(.04, .46, 1, 1),
-    Station(.72, .46, 1, 1),
-    Station(.9, .4, .98, .96),
-    Station(1, .3, .94, .92),
-  ], cabin: Cabin.roof, bed: true),
+  'monster': BodySpec(
+    'monster',
+    [
+      Station(0, .42, 1, .98),
+      Station(.04, .46, 1, 1),
+      Station(.72, .46, 1, 1),
+      Station(.9, .4, .98, .96),
+      Station(1, .3, .94, .92),
+    ],
+    cabin: Cabin.roof,
+    bed: true,
+  ),
   'hover': BodySpec('hover', [
     Station(0, .12, .62, .62),
     Station(.1, .18, .74, .72),
@@ -109,13 +123,18 @@ const bodySpecs = <String, BodySpec>{
     Station(.9, .17, .74, .72),
     Station(1, .1, .6, .6),
   ], ring: true),
-  'pod': BodySpec('pod', [
-    Station(0, .3, .8, .7),
-    Station(.1, .4, .9, .8),
-    Station(.55, .42, .95, .85),
-    Station(.85, .34, .88, .78),
-    Station(1, .2, .7, .6),
-  ], cabin: Cabin.dome, roofToTail: true),
+  'pod': BodySpec(
+    'pod',
+    [
+      Station(0, .3, .8, .7),
+      Station(.1, .4, .9, .8),
+      Station(.55, .42, .95, .85),
+      Station(.85, .34, .88, .78),
+      Station(1, .2, .7, .6),
+    ],
+    cabin: Cabin.dome,
+    roofToTail: true,
+  ),
 };
 
 /// A hole cut into the body's top: [x0]..[x1] along, [hw] each side,
@@ -399,7 +418,11 @@ class BodyShape {
         final top = m.cushionY + 0.78;
         for (final s in [1.0, -1.0]) {
           f.box(
-            Vector3(x - 0.025, topOver(x - 0.025, x + 0.025) + flushGap, s * z - 0.02),
+            Vector3(
+              x - 0.025,
+              topOver(x - 0.025, x + 0.025) + flushGap,
+              s * z - 0.02,
+            ),
             Vector3(x + 0.025, top, s * z + 0.02),
             flat(Atlas.trim),
           );
@@ -416,7 +439,11 @@ class BodyShape {
           final z = pillarZ(x);
           for (final s in [1.0, -1.0]) {
             f.box(
-              Vector3(x - 0.025, topAt(x) + flushGap + _slopeLift(x), s * z - 0.02),
+              Vector3(
+                x - 0.025,
+                topAt(x) + flushGap + _slopeLift(x),
+                s * z - 0.02,
+              ),
               Vector3(x + 0.025, rY - flushGap, s * z + 0.02),
               null,
             );
@@ -448,7 +475,14 @@ class BodyShape {
         // The windscreen between the front pillars.
         final px = pillarXs.first;
         final gz = pillarZ(px) - 0.02 - 0.004;
-        pane(glass, m.ck1 - 0.012, topAt(m.ck1 - 0.012) + flushGap, m.ck1 - 0.11, rY - flushGap, gz);
+        pane(
+          glass,
+          m.ck1 - 0.012,
+          topAt(m.ck1 - 0.012) + flushGap,
+          m.ck1 - 0.11,
+          rY - flushGap,
+          gz,
+        );
     }
   }
 

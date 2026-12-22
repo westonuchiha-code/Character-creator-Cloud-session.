@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:test/test.dart';
@@ -98,6 +99,44 @@ void main() {
         }
       });
 
+      test('glb: COLOR_0 linear, 16 bits, back to the voxels\' colours', () {
+        // (glTF vertex colours are linear; 8 bits of linear lose dark
+        // colours in steps.)
+        final glb = encodeVoxelGlb(fx, meshes);
+        final bd = ByteData.sublistView(glb);
+        final jl = bd.getUint32(12, Endian.little);
+        final j = jsonDecode(utf8.decode(glb.sublist(20, 20 + jl))) as Map;
+        final bin = 20 + jl + 8;
+        final accessors = (j['accessors'] as List).cast<Map>();
+        final views = (j['bufferViews'] as List).cast<Map>();
+        final drawn = [
+          for (final m in meshes)
+            if (m.vertexCount > 0) m,
+        ];
+        final prims = [
+          for (final mesh in (j['meshes'] as List).cast<Map>())
+            for (final p in (mesh['primitives'] as List).cast<Map>()) p,
+        ];
+        expect(prims, hasLength(drawn.length));
+        for (var k = 0; k < prims.length; k++) {
+          final a = accessors[(prims[k]['attributes'] as Map)['COLOR_0']];
+          expect(a['componentType'], 5123);
+          expect(a['normalized'], isTrue);
+          final at = bin + (views[a['bufferView']]['byteOffset'] as int);
+          final want = drawn[k].colours;
+          expect(a['count'], want.length);
+          for (var v = 0; v < want.length; v++) {
+            for (final (c, s) in [(0, 16), (1, 8), (2, 0)]) {
+              final l = bd.getUint16(at + (v * 4 + c) * 2, Endian.little);
+              final w = (want[v] >> s) & 0xFF;
+              expect(_srgb(l / 65535), w, reason: 'vertex $v');
+            }
+            final al = bd.getUint16(at + (v * 4 + 3) * 2, Endian.little);
+            expect(al / 65535 * 255, closeTo(want[v] >>> 24, 1e-6));
+          }
+        }
+      });
+
       test('vox: MagicaVoxel chunks, a model per frame', () {
         final vox = encodeVox(fx, frames);
         expect(ascii.decode(vox.sublist(0, 4)), 'VOX ');
@@ -138,3 +177,8 @@ void main() {
     }
   });
 }
+
+/// A linear channel back to an sRGB byte.
+int _srgb(double l) =>
+    ((l <= 0.0031308 ? 12.92 * l : 1.055 * math.pow(l, 1 / 2.4) - 0.055) * 255)
+        .round();

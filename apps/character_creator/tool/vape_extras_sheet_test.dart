@@ -1,21 +1,16 @@
-// Vape extras sheet: the newer glass shapes and bodies, their presets,
-// and the biggest ray gun in Juno's hand (seen from the side, the fore
-// arm in view), next to a picture of it before (BEFORE=path.png).
+// Vape extras sheet: the newer glass shapes and bodies, and their
+// presets.
 //
 //   cd apps/character_creator && flutter test tool/vape_extras_sheet_test.dart --dart-define=OUT=C:/some/dir/vape_extras.png
 //
 // Options (--dart-define=...):
 //   OUT=path.png     where the sheet goes (default vape_extras.png)
-//   SET=all          all: glass, bodies, presets and the ray gun;
-//                    progress: a few of each; ray: the held ray gun only
-//   BEFORE=path.png  a picture of the ray gun before, drawn first in its row
+//   SET=all          all: glass, bodies and presets; progress: a few of each
 //   CELL=200         a cell's width
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:character_creator/src/moves/moves.dart';
-import 'package:character_creator/src/moves/rig.dart';
 import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter/services.dart';
@@ -24,10 +19,7 @@ import 'package:material_ui/material_ui.dart' hide Action;
 
 const _outPath = String.fromEnvironment('OUT', defaultValue: 'vape_extras.png');
 const _set = String.fromEnvironment('SET', defaultValue: 'all');
-const _before = String.fromEnvironment('BEFORE');
 const _cell = int.fromEnvironment('CELL', defaultValue: 200);
-// (The held ray gun's camera: its turn round the figure.)
-const _rayYaw = String.fromEnvironment('RAYYAW', defaultValue: '-2.4');
 const _bg = 0xFF3A3F47;
 
 WeaponDesign _v(
@@ -66,7 +58,7 @@ List<(String, String, WeaponDesign)> _items() {
   if (_set == 'progress') {
     return [all[0], all[1], all[5], all[7], all[8]];
   }
-  return _set == 'ray' ? [] : all;
+  return all;
 }
 
 TextPainter _text(String s, double size) => TextPainter(
@@ -90,11 +82,9 @@ void main() {
     await l.load();
 
     final items = _items();
-    final rayHeld = _set == 'all' ? 2 : 1;
-    final hasBefore = _before.isNotEmpty && File(_before).existsSync();
     const perRow = 6;
     final cellH = (_cell * 1.5).round();
-    final n = items.length + rayHeld + (hasBefore ? 1 : 0);
+    final n = items.length;
     final rows = (n / perRow).ceil() + 1;
     final width = perRow * (_cell + 4) + 4;
     final height = rows * (cellH + 4) + 4;
@@ -166,49 +156,6 @@ void main() {
         '$section: $label (${model.triangleCount})',
       );
       w.dispose();
-    }
-    // The ray gun row starts a new row.
-    if (i % perRow != 0) i += perRow - i % perRow;
-    if (hasBefore) {
-      final bytes = File(_before).readAsBytesSync();
-      final codec = await ui.instantiateImageCodec(bytes);
-      final frame = await codec.getNextFrame();
-      keep.add(frame.image);
-      place(frame.image, 'BEFORE: guard 3.7 cm into the fore arm');
-    }
-    final juno = facetBaseDesigns.firstWhere((d) => d.name == 'Juno');
-    final guns = [
-      ('biggest ray gun', _v('rayGun', {}, {'body.size': 2.2, 'body.length': 1.4})),
-      ('ray gun as made', WeaponDesign('rayGun')),
-      ('biggest, from below', _v('rayGun', {}, {'body.size': 2.2, 'body.length': 1.4})),
-    ];
-    for (final (k, (label, d)) in guns.take(rayHeld).indexed) {
-      final c = await instantiateFacet(FacetModel.holding(juno.toSpec(), look, right: true));
-      final w = await instantiateWeapon(buildWeaponModel(d)!);
-      attachWeapon(c, w);
-      final m = moveById('idle')!;
-      final rig = Character('human', c.root, c.joints, c.rest, c.hipsY, liftRef: FacetCharacter.liftRef);
-      buildClip(m, rig).apply(m.duration * 0.3);
-      c.animate(0);
-      final scene = Scene(sky: _bg, fogNear: 50, fogFar: 90)..root.add(c.root);
-      final h = c.model.spec.height;
-      final worlds = <Node, Matrix4>{};
-      c.root.visit(Matrix4.identity(), (n, mm) => worlds[n] = mm.clone());
-      final hand = worlds[c.joints['handR']!]!.getTranslation();
-      // From the figure's right side, the fore arm and the grip in view.
-      final cam = k == 2
-          ? camera(hand + Vector3(0, 0.02, 0), h * 0.34, -math.pi / 2, 0.5)
-          : camera(hand + Vector3(0, 0.03, 0), h * 0.32, double.parse(_rayYaw));
-      final img = await shot(scene, cam);
-      if (_set == 'ray') {
-        // (Just the picture: a BEFORE for a later sheet.)
-        final png = await img.toByteData(format: ui.ImageByteFormat.png);
-        File(_outPath).writeAsBytesSync(png!.buffer.asUint8List());
-        return;
-      }
-      place(img, k == 0 ? 'AFTER: guard clear of the fore arm' : 'Juno, $label');
-      w.dispose();
-      c.dispose();
     }
     final pic = rec.endRecording();
     final rows2 = (i / perRow).ceil();

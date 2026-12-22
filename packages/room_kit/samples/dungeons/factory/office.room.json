@@ -1,0 +1,133 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Rust Works: Foreman's Office",
+  "width": 10,
+  "depth": 10,
+  "cell": 0.5,
+  "height": 3.2,
+  "floor": "dgFactoryConcrete",
+  "walls": "dgFactoryRust",
+  "ceiling": "dgFactoryConcrete",
+  "openings": [
+    {
+      "id": "control",
+      "kind": "door",
+      "wall": "left",
+      "at": 4,
+      "width": 2,
+      "style": "steel",
+      "open": false,
+      "swing": "out",
+      "hinge": "left"
+    }
+  ],
+  "objects": [
+    {
+      "id": "grWorkbench1",
+      "type": "grWorkbench",
+      "x": 4,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "apFiler1",
+      "type": "apFiler",
+      "x": 0,
+      "z": 7,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "desk1",
+      "type": "desk",
+      "x": 6,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "item1",
+      "type": "item-2x2-49",
+      "x": 7,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "item": {
+        "kind": "item",
+        "version": 1,
+        "name": "Supply Crate",
+        "family": "chest",
+        "parts": {
+          "chestType": "crate",
+          "chestBody": "painted",
+          "chestTrim": "corners",
+          "chestMetal": "rusty",
+          "chestLock": "padlock",
+          "chestState": "closed",
+          "chestLoot": "gold"
+        },
+        "colors": {
+          "chestWood": 4292125215,
+          "chestMetalColour": 4290269994,
+          "chestLining": 4281219694
+        },
+        "sliders": {}
+      }
+    },
+    {
+      "id": "dgValve1",
+      "type": "dgValve",
+      "x": 9,
+      "z": 7,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    }
+  ],
+  "marks": [
+    {
+      "kind": "chest",
+      "x": 0.25,
+      "z": 0.75,
+      "facing": 0
+    },
+    {
+      "kind": "npc",
+      "x": -0.75,
+      "z": 0.25,
+      "facing": 90
+    },
+    {
+      "kind": "exit",
+      "x": -1.5,
+      "z": 0.0,
+      "facing": 270,
+      "to": "Rust Works: Control Room"
+    }
+  ]
+}

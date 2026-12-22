@@ -15,6 +15,7 @@ import '../mesh.dart';
 import '../release.dart';
 import '../renderer.dart';
 import '../scene.dart';
+import '../sky.dart';
 import 'shader_bundle.g.dart';
 
 /// Draws scenes on the graphics card (Flutter GPU) with a real depth
@@ -39,7 +40,12 @@ import 'shader_bundle.g.dart';
 /// their triangles sorted far to near, tested against the depth buffer
 /// but not written to it, in the Classic renderer's three passes (filter,
 /// cover, glint). [Node.depthBias] and [Node.layer] nudge depth a little,
-/// so things lying flat on others still win; the sort-only settings (sort
+/// so things lying flat on others still win (a layer below 0 goes back 1 cm
+/// a metre away per layer, in proportion to distance, so its order holds
+/// across big ground squares; triangles reaching behind the camera are
+/// clipped as any other; in the PS1 look a ground layer's snapped corner
+/// takes its own plane's depth where it lands, so coplanar layers cut
+/// differently keep their order far off too); the sort-only settings (sort
 /// groups, slack, [Mesh.sortOffsets] of solid parts) are not needed and
 /// ignored. Skinned meshes are bent on the CPU as before; their corners
 /// go to the card again only when they moved. Up to [maxLights] point
@@ -179,11 +185,9 @@ class GpuRenderer extends Renderer {
     final (iw, ih) = _pictureSize(size, o, s);
     final aa = o.antiAlias && core.msaa;
     final (color, image, depth, multi) = _frame.nextTarget(core, iw, ih, aa);
-    final host = _frame.host ??= core.ctx.createHostBuffer();
-    host.reset();
     _frame.render(
       core,
-      host,
+      _frame.host ??= _HostRing(core.ctx),
       color,
       depth,
       iw,
@@ -300,11 +304,9 @@ class GpuRenderer extends Renderer {
     );
     final aa = o.antiAlias && core.msaa;
     final (depth, multi) = _frame.offscreenDepth(core, iw, ih, aa);
-    final host = _frame.offscreenHost ??= core.ctx.createHostBuffer();
-    host.reset();
     _frame.render(
       core,
-      host,
+      _frame.offscreenHost ??= _HostRing(core.ctx),
       color,
       depth,
       iw,
@@ -766,6 +768,50 @@ class _GpuMesh {
   }
 }
 
+/// A [gpu.HostBuffer] (a frame's uniforms and moving corners) and which
+/// of its frames the card may still be reading. A host buffer keeps four
+/// frames' data and reuses each frame's memory as it comes round again,
+/// whether the card has finished with it or not: pictures drawn faster
+/// than the card draws them (renderImage in a row, a sheet of figures)
+/// had their uniforms overwritten while still queued, so figures were
+/// drawn with another's matrices and colours (split figures, spikes,
+/// stray shapes). A frame still being read is never written again: a new
+/// buffer is taken instead (the old one is let go once the card is done).
+class _HostRing {
+  _HostRing(this.ctx);
+  final gpu.GpuContext ctx;
+  gpu.HostBuffer? _buffer;
+  List<int> _busy = const [];
+  int _at = 0;
+
+  /// New buffers taken because the next frame was still being read.
+  int replaced = 0;
+
+  /// The buffer to fill for the next frame (its memory free).
+  gpu.HostBuffer next() {
+    var b = _buffer;
+    if (b != null) {
+      b.reset();
+      _at = (_at + 1) % b.frameCount;
+    }
+    if (b == null || _busy[_at] > 0) {
+      if (b != null) replaced++;
+      b = _buffer = ctx.createHostBuffer();
+      _busy = List.filled(b.frameCount, 0);
+      _at = 0;
+    }
+    return b;
+  }
+
+  /// Sends [cb] (filled from [next]'s buffer); its frame is busy until the
+  /// card has done it.
+  void submit(gpu.CommandBuffer cb) {
+    final busy = _busy, at = _at;
+    busy[at]++;
+    cb.submit(completionCallback: (_) => busy[at]--);
+  }
+}
+
 /// A part of a node waiting to be drawn.
 class _Draw {
   _Draw(this.node, this.world, this.start, this.count, this.surface);
@@ -777,7 +823,7 @@ class _Draw {
 
 /// One renderer's frames: its picture targets and per-frame buffers.
 class _FrameState {
-  gpu.HostBuffer? host, offscreenHost;
+  _HostRing? host, offscreenHost;
   final _colors = <gpu.Texture>[];
   final _images = <ui.Image>[];
   gpu.Texture? _depth, _offDepth;
@@ -883,7 +929,7 @@ class _FrameState {
   /// from the frames on screen (what it reads must outlast them).
   void render(
     _Core core,
-    gpu.HostBuffer host,
+    _HostRing ring,
     gpu.Texture color,
     gpu.Texture depth,
     int w,
@@ -896,6 +942,7 @@ class _FrameState {
     gpu.Texture? multi,
   }) {
     final frameNo = ++core.frame;
+    final host = ring.next();
     final perPixel = o.pixelLighting;
     if (_hasSkins(scene.root)) updateSkins(scene.root);
 
@@ -1105,7 +1152,7 @@ class _FrameState {
         fa = core.objectAt['flags']!;
 
     final horizon = scene.skyHorizon;
-    if (horizon != null) {
+    if (horizon != null || scene.skyGlow != null) {
       _drawSky(
         core,
         host,
@@ -1115,8 +1162,7 @@ class _FrameState {
         ma,
         ca,
         fa,
-        scene.sky,
-        horizon,
+        scene,
         camera,
         w,
         h,
@@ -1222,7 +1268,7 @@ class _FrameState {
       final see = skyA < 1 || horizon != null && ((horizon >> 24) & 255) < 255;
       _drawClear(clear, see, view, host, pass, bindMesh, bindLook, stats);
     }
-    cb.submit();
+    ring.submit(cb);
     stats.textures = used.length;
   }
 
@@ -1377,8 +1423,7 @@ class _FrameState {
     int ma,
     int ca,
     int fa,
-    int top,
-    int horizon,
+    Scene scene,
     Camera camera,
     int w,
     int h,
@@ -1386,41 +1431,25 @@ class _FrameState {
     double f,
     Matrix4 view,
   ) {
-    final hy = h / 2 + math.tan(camera.pitch) * f * h / 2;
-    final ty = hy - h * 0.9;
-    final ys = <double>{
-      0,
-      h.toDouble(),
-      ty.clamp(0.0, h.toDouble()),
-      hy.clamp(0.0, h.toDouble()),
-    }.toList()..sort();
+    // (The same grid as the Classic renderer's: the fade from the top
+    // colour to the horizon's, and a glow if there is one.)
+    final g = skyGrid(scene, camera, w, h);
     final toWorld = Matrix4.inverted(view);
     final d = far * 0.5, aspect = w / h;
-    final data = Float32List(ys.length * 2 * 12);
-    for (final (i, y) in ys.indexed) {
-      final k = hy == ty ? 1.0 : ((y - ty) / (hy - ty)).clamp(0.0, 1.0);
-      double ch(int s) =>
-          (((top >> s) & 255) +
-              (((horizon >> s) & 255) - ((top >> s) & 255)) * k) /
-          255;
-      for (final (j, x) in [0.0, w.toDouble()].indexed) {
-        final p = toWorld.transform3(
-          Vector3(
-            (x / w * 2 - 1) * d * aspect / f,
-            (1 - y / h * 2) * d / f,
-            -d,
-          ),
-        );
-        data.setAll((i * 2 + j) * 12, [
-          p.x, p.y, p.z, 0, 0, 1, 0, 0, ch(16), ch(8), ch(0), 1, //
-        ]);
-      }
+    final n = g.colours.length;
+    final data = Float32List(n * 12);
+    for (var i = 0; i < n; i++) {
+      final x = g.xy[i * 2], y = g.xy[i * 2 + 1], c = g.colours[i];
+      final p = toWorld.transform3(
+        Vector3((x / w * 2 - 1) * d * aspect / f, (1 - y / h * 2) * d / f, -d),
+      );
+      data.setAll(i * 12, [
+        p.x, p.y, p.z, 0, 0, 1, 0, 0, //
+        ((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255, 1,
+      ]);
     }
-    final ix = Uint16List(((ys.length - 1) * 6 + 1) & ~1);
-    for (var i = 0; i + 1 < ys.length; i++) {
-      final a = i * 2;
-      ix.setAll(i * 6, [a, a + 2, a + 1, a + 1, a + 2, a + 3]);
-    }
+    final count = g.indices.length;
+    final ix = Uint16List((count + 1) & ~1)..setAll(0, g.indices);
     of
       ..setAll(ma, Matrix4.identity().storage)
       ..setAll(ca, [1, 1, 1, 1])
@@ -1436,14 +1465,14 @@ class _FrameState {
         gpu.BufferView(
           index.buffer,
           offsetInBytes: index.offsetInBytes,
-          lengthInBytes: (ys.length - 1) * 6 * 2,
+          lengthInBytes: count * 2,
         ),
         gpu.IndexType.int16,
       )
       ..bindUniform(core.objectSlot, host.emplace(ByteData.sublistView(of)))
       ..bindUniform(core.fragSlot, fragView)
       ..bindTexture(core.texSlot, core.white)
-      ..drawIndexed((ys.length - 1) * 6)
+      ..drawIndexed(count)
       ..setDepthWriteEnable(true)
       ..setDepthCompareOperation(gpu.CompareFunction.lessEqual);
   }

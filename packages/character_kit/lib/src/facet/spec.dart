@@ -528,6 +528,8 @@ class FacetSpec {
     this.backName,
     this.number,
     this.outerPart,
+    this.hoodPart,
+    this.underTop,
     this.outer = const [],
     this.topHemY,
     this.topRings = const [],
@@ -561,14 +563,18 @@ class FacetSpec {
   }
 
   /// This spec with its head or palette changed (all else the same).
-  FacetSpec withLook({FacetHead? head, FacetPalette? palette}) {
+  FacetSpec withLook({
+    FacetHead? head,
+    FacetPalette? palette,
+    ({TopStyle style, String? part})? wearing,
+  }) {
     return FacetSpec(
       name: name,
       height: height,
       head: head ?? this.head,
       palette: palette ?? this.palette,
       hair: hair,
-      top: top,
+      top: wearing?.style ?? top,
       legs: legs,
       shoes: shoes,
       neckY: neckY,
@@ -596,7 +602,7 @@ class FacetSpec {
       headZ: headZ,
       stance: stance,
       hairPart: hairPart,
-      topPart: topPart,
+      topPart: wearing == null ? topPart : wearing.part,
       legPart: legPart,
       shoePart: shoePart,
       print: print,
@@ -607,6 +613,8 @@ class FacetSpec {
       backName: backName,
       number: number,
       outerPart: outerPart,
+      hoodPart: wearing == null ? hoodPart : null,
+      underTop: wearing == null ? underTop : null,
       topHemY: topHemY,
       topRings: topRings,
       outer: outer,
@@ -659,6 +667,18 @@ class FacetSpec {
   /// rings, hem to collar (the arms are then the jacket's sleeves).
   final String? outerPart;
   final List<TorsoRing> outer;
+
+  /// The top worn under a jacket (open or zipped; not a see-through one)
+  /// whose hood lies over the jacket's collar (a `TopPart` id with a
+  /// `TopPart.hood`); null: none.
+  final String? hoodPart;
+
+  /// The top worn under armour that goes over it (`TopPart.overTop`, a
+  /// breastplate over a shirt; a `TopPart` id): the armour is the top
+  /// ([topPart]), and this one shows wherever the armour leaves it open:
+  /// its sleeves, and its own picture where the armour paints none (in
+  /// the top's colours, `ColorScope.underTop`). Null: none.
+  final String? underTop;
 
   /// Where the top's own hem is when an open jacket is worn over it (the
   /// top's rings under the shell are moved to the shell's heights, so the

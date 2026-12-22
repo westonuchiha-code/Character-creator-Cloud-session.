@@ -19,6 +19,14 @@ part of 'build.dart';
 /// down to below its lowest point; and the fog (roomWalkFogRange).
 const terrainChunk = 8, terrainTexels = 32;
 
+/// How far (metres) a terrain's triangle sorts behind itself, into the
+/// ground, in the Classic renderer (no depth buffer): the ground sorts
+/// with what stands on it (RoomView), and this keeps a ground triangle
+/// round a thing's foot behind the foot, while a hill in front still
+/// draws over what is behind it. (The GPU renderer's depth buffer needs
+/// none and ignores it.)
+const terrainSortBack = 1.0;
+
 /// The parts of [d]'s terrain: the grounds' parts ('floor' for the base
 /// ground, `ground_ID` for the rest), the blended chunks
 /// (`terrain_I_J`, material `terrain:I_J`) and the banks round
@@ -53,11 +61,62 @@ List<RoomPart> _terrainParts(
     }
     w[0][p] = math.min(255, w[0][p] + math.max(0, rest));
   }
+  // (Each water's shore painted out from its edge, over the paint, in
+  // its shore's ground, then its wet band over that: water.dart.)
+  for (final (ws, shore, beach) in [
+    for (final ws in waterShapesOf(d)) ...[
+      (ws, ws.water.shore, ws.water.beach),
+      (ws, RoomWater.wetGround, ws.water.wet),
+    ],
+  ]) {
+    if (shore.isEmpty || beach <= 0) continue;
+    var k = ids.indexOf(shore);
+    if (k < 0) {
+      ids.add(shore);
+      w.add(Uint8List(np));
+      k = ids.length - 1;
+    }
+    final i0 = math.max(0, ((ws.x0 + hw) / sx).floor());
+    final i1 = math.min(nx - 1, ((ws.x1 + hw) / sx).ceil());
+    final j0 = math.max(0, ((ws.z0 + hd) / sz).floor());
+    final j1 = math.min(nz - 1, ((ws.z1 + hd) / sz).ceil());
+    for (var j = j0; j <= j1; j++) {
+      for (var i = i0; i <= i1; i++) {
+        final p = j * nx + i;
+        final o = ws.at(i * sx - hw, j * sz - hd).$1;
+        final v = ((beach + 0.5 - o) / 1.0).clamp(0.0, 1.0);
+        final target = (v * 255).round();
+        if (target <= w[k][p]) continue;
+        // (The other grounds share what is left as they did.)
+        final others = 255 - w[k][p], rest = 255 - target;
+        for (var l = 0; l < w.length; l++) {
+          if (l == k) continue;
+          w[l][p] = others <= 0 ? 0 : (w[l][p] * rest / others).round();
+        }
+        w[k][p] = target;
+      }
+    }
+  }
   final finishes = [for (final id in ids) _groundOr(d, id)];
   final sheets = [for (final f in finishes) f.pixels()];
 
   // Each point: where it is, its normal, its shade.
-  double h(int i, int j) => t.at(i, j);
+  // (The land as graded: cut and filled under streets and paved paths.)
+  // (And levelled where painted in a ground that may not bend, and
+  // under buildings: their pads.)
+  final graded =
+      d.waters.isNotEmpty ||
+      d.streets.isNotEmpty ||
+      d.paths.isNotEmpty ||
+      levelledPatches(d).isNotEmpty ||
+      buildingPadsOf(d).isNotEmpty;
+  double h(int i, int j) => graded
+      ? soilAtGrid(
+          d,
+          i.clamp(0, nx - 1) / (nx - 1) * d.width,
+          j.clamp(0, nz - 1) / (nz - 1) * d.depth,
+        )
+      : t.at(i, j);
   final pos = Float32List(np * 3), nor = Float32List(np * 3);
   final shade = Uint32List(np);
   for (var j = 0; j < nz; j++) {
@@ -101,6 +160,11 @@ List<RoomPart> _terrainParts(
     }
   }
 
+  final hide = _landHidden(d);
+  // (Graded land bends faster than the 1 m points follow (a pad's bank,
+  // two pads close together): those squares are cut finer, so the land
+  // drawn is the ground's height everywhere, not only at the points.)
+  final fine = terrainGraded(d) ? fineLandOf(d) : null;
   final tops = <int, _TerrainMesh>{};
   final parts = <RoomPart>[];
   final cx = ((nx - 1) / terrainChunk).ceil(),
@@ -124,10 +188,22 @@ List<RoomPart> _terrainParts(
       if (pure != null) {
         final f = finishes[pure];
         final m = tops[pure] ??= _TerrainMesh();
-        m.squares(pos, nor, shade, nx, i0, i1, j0, j1, (p) {
-          final x = pos[p * 3], z = pos[p * 3 + 2];
-          return (x / f.metres, z / f.metres);
-        });
+        m.squares(
+          pos,
+          nor,
+          shade,
+          nx,
+          i0,
+          i1,
+          j0,
+          j1,
+          (p) {
+            final x = pos[p * 3], z = pos[p * 3 + 2];
+            return (x / f.metres, z / f.metres);
+          },
+          hide,
+          fine,
+        );
         continue;
       }
       // (Where grounds meet: a picture of its own.)
@@ -135,14 +211,29 @@ List<RoomPart> _terrainParts(
       final x0 = i0 * sx - hw, z0 = j0 * sz - hd;
       final mx = terrainChunk * sx, mz = terrainChunk * sz;
       final m = _TerrainMesh()
-        ..squares(pos, nor, shade, nx, i0, i1, j0, j1, (p) {
-          final x = pos[p * 3], z = pos[p * 3 + 2];
-          return (
-            (0.5 + (x - x0) / mx * (n - 1)) / n,
-            (0.5 + (z - z0) / mz * (n - 1)) / n,
-          );
-        });
-      final key = StringBuffer('${ids.join(',')}|$x0,$z0,$mx,$mz|');
+        ..squares(
+          pos,
+          nor,
+          shade,
+          nx,
+          i0,
+          i1,
+          j0,
+          j1,
+          (p) {
+            final x = pos[p * 3], z = pos[p * 3 + 2];
+            return (
+              (0.5 + (x - x0) / mx * (n - 1)) / n,
+              (0.5 + (z - z0) / mz * (n - 1)) / n,
+            );
+          },
+          hide,
+          fine,
+        );
+      // (By the finishes' own ids: a ground under snow is another.)
+      final key = StringBuffer(
+        '${[for (final f in finishes) f.id].join(',')}|$x0,$z0,$mx,$mz|',
+      );
       final used = <int>{};
       for (var j = j0; j <= math.min(nz - 1, j0 + terrainChunk); j++) {
         for (var i = i0; i <= math.min(nx - 1, i0 + terrainChunk); i++) {
@@ -170,13 +261,15 @@ List<RoomPart> _terrainParts(
           metres: mx,
           size: n,
           source: () => px,
+          // (The terrain's own blend: it follows the land.)
+          bends: true,
         ),
         px,
       );
       parts.add(
         RoomPart(
           'terrain_${ci}_$cj',
-          mesh: m.build(),
+          mesh: m.build(sortBack: terrainSortBack),
           material: name,
           layer: -2,
           extras: {
@@ -194,7 +287,7 @@ List<RoomPart> _terrainParts(
       0,
       RoomPart(
         mat == 'floor' ? 'floor' : 'ground_$id',
-        mesh: e.value.build(),
+        mesh: e.value.build(sortBack: terrainSortBack),
         material: mat,
         layer: -2,
         extras: {'ground': id},
@@ -218,7 +311,7 @@ List<RoomPart> _terrainParts(
   final (lo, _) = t.span;
   final bottom = math.min(0.0, lo) - 1;
   final bank = groundBank(d.floor);
-  final bf = _groundOr(d, bank);
+  final bf = _groundOr(d, bank, side: true);
   final edge = _TerrainMesh();
   void side(List<int> points, double nxv, double nzv) {
     // (Points along the edge, in an order whose faces look out.)
@@ -284,7 +377,7 @@ List<RoomPart> _terrainParts(
   side([for (var i = 0; i < nx; i++) (nz - 1) * nx + i], 0, 1); // front
   side([for (var j = 0; j < nz; j++) j * nx], -1, 0); // left
   side([for (var j = nz - 1; j >= 0; j--) j * nx + nx - 1], 1, 0); // right
-  final bm = groundMaterial(d, bank);
+  final bm = groundSideMaterial(d, bank);
   if (bm != 'floor') textures[bm] = (bf, bf.pixels());
   parts.add(
     RoomPart(
@@ -294,7 +387,177 @@ List<RoomPart> _terrainParts(
       extras: const {'ground': 'edge'},
     ),
   );
+  parts.addAll(_waterParts(d, t, textures));
   return parts;
+}
+
+/// [d]'s lakes and rivers (water.dart): each a part `water_<id>`, its
+/// surface over the terrain's squares where the land drawn lies under
+/// it (cut along the shore), tinted darker where deeper, in material
+/// `water:rrggbb` (the owner's ripple photo in its colour).
+List<RoomPart> _waterParts(
+  RoomDesign d,
+  RoomTerrain t,
+  Map<String, (RoomFinish, Uint32List)> textures,
+) {
+  final shapes = waterShapesOf(d);
+  if (shapes.isEmpty) return const [];
+  final nx = t.nx, nz = t.nz;
+  final sx = d.widthM / (nx - 1), sz = d.depthM / (nz - 1);
+  final hw = d.widthM / 2, hd = d.depthM / 2;
+  final fine = fineLandOf(d);
+  final parts = <RoomPart>[];
+  for (final ws in shapes) {
+    final w = ws.water;
+    // (Frozen over: ice in its colour, material `water:ice_rrggbb`.)
+    final f = w.frozen ? iceFinish(w.colour) : waterFinish(w.colour);
+    final name = w.frozen ? 'water:${f.id}' : 'water:${f.id.substring(6)}';
+    textures[name] = (f, f.pixels());
+    final i0 = math.max(0, ((ws.x0 + hw) / sx).floor());
+    final i1 = math.min(nx - 1, ((ws.x1 + hw) / sx).ceil());
+    final j0 = math.max(0, ((ws.z0 + hd) / sz).floor());
+    final j1 = math.min(nz - 1, ((ws.z1 + hd) / sz).ceil());
+    if (i1 <= i0 || j1 <= j0) continue;
+    final m = _TerrainMesh();
+    final cols = i1 - i0 + 1;
+    for (var j = j0; j <= j1; j++) {
+      for (var i = i0; i <= i1; i++) {
+        final x = i * sx - hw, z = j * sz - hd;
+        final level = ws.levelAt(x, z);
+        // (Darker where deeper: the bed showing through.)
+        final deep = (level - fine.heightAt(x, z)).clamp(0.0, 3.0);
+        final v = (255 * (1.0 - deep * 0.12)).round();
+        m._vert(
+          x,
+          level,
+          z,
+          0,
+          1,
+          0,
+          x / f.metres,
+          z / f.metres,
+          0xFF000000 | v << 16 | v << 8 | v,
+        );
+      }
+    }
+    // (Not where the land drawn stands over it, nor past its banks.)
+    double dry(double x, double z) => math.max(
+      fine.heightAt(x, z) - ws.levelAt(x, z),
+      ws.at(x, z).$1 - ws.bank,
+    );
+    for (var j = 0; j < j1 - j0; j++) {
+      for (var i = 0; i < i1 - i0; i++) {
+        final a = j * cols + i, b = a + 1, c = a + cols, e = c + 1;
+        // (Each triangle clipped whole, not split: its sides stay shared
+        // with its neighbours', so no hairline gap opens on the water.)
+        m
+          .._cut(c, e, a, dry, depth: 0)
+          .._cut(e, b, a, dry, depth: 0);
+      }
+    }
+    final ws0 = ws.levels;
+    parts.add(
+      RoomPart(
+        'water_${w.id}',
+        mesh: m.build(sortBack: terrainSortBack),
+        material: name,
+        layer: -2,
+        extras: {
+          'water': w.toJson(),
+          'surface': [for (final l in ws0) (l * 1000).round() / 1000],
+          if (w.kind == WaterKind.lake)
+            'outline': [
+              for (final (x, z) in ws.outline())
+                [(x * 1000).round() / 1000, (z * 1000).round() / 1000],
+            ],
+        },
+      ),
+    );
+    // (No surf on ice.)
+    if (w.foam && !w.frozen) parts.add(_foamPart(ws, textures));
+  }
+  return parts;
+}
+
+/// A water's surf foam ([RoomWater.foam]): a band lying 2 cm over its
+/// surface along every run of its edge, from a little under the shore
+/// (the land rising from the water hides that side, so the foam meets
+/// the shore exactly where the water does) out over the water, its outer
+/// side scalloped so it never runs as a drawn line. Part `foam_<id>`,
+/// material `foam:rrggbb` (foamFinish: thick at the shore, lace outward).
+RoomPart _foamPart(
+  WaterShape ws,
+  Map<String, (RoomFinish, Uint32List)> textures,
+) {
+  final w = ws.water;
+  final f = foamFinish(w.colour);
+  final name = 'foam:${f.id.substring(5)}';
+  textures[name] = (f, f.pixels());
+  final m = _TerrainMesh();
+  // (Its own wobble, the same each time for the water's id.)
+  final seed = w.id.codeUnits.fold(3, (h, c) => (h * 31 + c) & 0xFFF) / 0xFFF;
+  void tri(int a, int b, int c) {
+    // (Facing up.)
+    double p(int i, int k) => m._p[i * 3 + k];
+    final ux = p(b, 0) - p(a, 0), uz = p(b, 2) - p(a, 2);
+    final vx = p(c, 0) - p(a, 0), vz = p(c, 2) - p(a, 2);
+    if (uz * vx - ux * vz >= 0) {
+      m._tri(a, b, c);
+    } else {
+      m._tri(a, c, b);
+    }
+  }
+
+  for (final run in ws.edgeRuns(0.5)) {
+    if (run.length < 2) continue;
+    final first = m._n;
+    for (final e in run) {
+      final s = e.along;
+      final out =
+          RoomWater.foamWidth *
+          (0.72 +
+              0.16 * math.sin(s * 1.7 + seed * 6.3) +
+              0.12 * math.sin(s * 4.1 + seed * 2.1));
+      final y = e.level + 0.02;
+      // (The shore side, then the open water's; v kept off the tile's
+      // edges, so its far rows never bleed in round the wrap.)
+      m
+        .._vert(
+          e.x + e.nx * 0.3,
+          y,
+          e.z + e.nz * 0.3,
+          0,
+          1,
+          0,
+          s / f.metres,
+          0.03,
+          0xFFFFFFFF,
+        )
+        .._vert(
+          e.x - e.nx * out,
+          y,
+          e.z - e.nz * out,
+          0,
+          1,
+          0,
+          s / f.metres,
+          0.97,
+          0xFFFFFFFF,
+        );
+    }
+    for (var k = 0; k + 1 < run.length; k++) {
+      final a = first + k * 2;
+      tri(a, a + 1, a + 2);
+      tri(a + 2, a + 1, a + 3);
+    }
+  }
+  return RoomPart(
+    'foam_${w.id}',
+    mesh: m.build(sortBack: terrainSortBack * 0.5),
+    material: name,
+    layer: -2,
+    extras: {'foam': w.id, 'width': RoomWater.foamWidth},
+  );
 }
 
 /// Baked chunks kept (by their grounds, place and weights): a brush only
@@ -392,6 +655,57 @@ double _terrainNoise(double x, double z, int seed) {
   return top + (bottom - top) * tz;
 }
 
+/// Where [d]'s land is covered (over 0) by its streets (a little inside
+/// their outer edge), its buildings, or its levels and ramps (where they
+/// stand over the land): it is not drawn there, so nothing lies hidden under them
+/// (without a depth buffer it would show through). Null: none.
+double Function(double x, double z)? _landHidden(RoomDesign d) {
+  final net = d.streets.isEmpty ? null : streetNetOf(d);
+  final forms = landformsOf(d);
+  final blocks = d.buildings;
+  final waters = waterShapesOf(d);
+  if ((net == null || net.isEmpty) &&
+      forms.isEmpty &&
+      blocks.isEmpty &&
+      waters.isEmpty) {
+    return null;
+  }
+  const c = RoomDesign.cell;
+  final hw = d.widthM / 2, hd = d.depthM / 2;
+  double soil(double x, double z) => soilAtGrid(d, (x + hw) / c, (z + hd) / c);
+  return (x, z) {
+    var v = double.negativeInfinity;
+    if (net != null && !net.isEmpty) v = -net.outer(x, z) - 0.1;
+    // (Under a building: a little in from its walls.)
+    for (final b in blocks) {
+      v = math.max(v, buildingInsideAny(d, b, x, z) - 0.1);
+    }
+    for (final s in forms.shapes) {
+      final below = soil(x, z);
+      if (s.slope.isInfinite) {
+        // (A wall's edge is sharp: by the distance in from it.)
+        final inside = math.min(
+          math.min(x - s.x0, s.x1 - x),
+          math.min(z - s.z0, s.z1 - z),
+        );
+        v = math.max(v, math.min(inside - 0.1, s.topAt(x, z) - below - 0.05));
+      } else {
+        v = math.max(v, s.heightAt(x, z) - below - 0.05);
+      }
+    }
+    // (Under water, deeper than a hand's width: the water covers it.)
+    if (waters.isNotEmpty) {
+      final (o, ws) = waterEdge(d, x, z);
+      if (ws != null && o < 0.5) {
+        final land = fineLandOf(d).heightAt(x, z);
+        v = math.max(v, ws.levelAt(x, z) - land - 0.12);
+      }
+    }
+    // (Nothing over it at all: shown.)
+    return v.isFinite ? v : -1.0;
+  };
+}
+
 /// A terrain mesh being built: corners with their colours (the shade).
 class _TerrainMesh {
   final _p = <double>[], _nm = <double>[], _uv = <double>[];
@@ -420,6 +734,8 @@ class _TerrainMesh {
   /// The squares from point ([i0], [j0]) to ([i1], [j1]), each as two
   /// triangles split from its back left corner to its front right (as
   /// RoomTerrain.heightAtPoint), facing up; [uv] gives each point's.
+  /// Where [hide] is over 0 (covered by a street or a level) the land is
+  /// cut away.
   void squares(
     Float32List pos,
     Float32List nor,
@@ -429,8 +745,10 @@ class _TerrainMesh {
     int i1,
     int j0,
     int j1,
-    (double, double) Function(int p) uv,
-  ) {
+    (double, double) Function(int p) uv, [
+    double Function(double x, double z)? hide,
+    FineLand? fine,
+  ]) {
     final base = _n, w = i1 - i0 + 1;
     for (var j = j0; j <= j1; j++) {
       for (var i = i0; i <= i1; i++) {
@@ -449,21 +767,247 @@ class _TerrainMesh {
         );
       }
     }
+    void tri(int a, int b, int c) =>
+        hide == null ? _tri(a, b, c) : _cut(a, b, c, hide);
     for (var j = 0; j < j1 - j0; j++) {
       for (var i = 0; i < i1 - i0; i++) {
         final a = base + j * w + i, b = a + 1, c = a + w, e = c + 1;
         // (a back left, b back right, c front left, e front right.)
-        _tri(c, e, a);
-        _tri(e, b, a);
+        if (fine == null || !fine.cut(i0 + i, j0 + j)) {
+          tri(c, e, a);
+          tri(e, b, a);
+          continue;
+        }
+        _fineSquare(fine, i0 + i, j0 + j, [a, b, c, e], uv, tri);
       }
     }
   }
 
-  Mesh build() => Mesh(
-    positions: Float32List.fromList(_p),
-    normals: Float32List.fromList(_nm),
-    uvs: Float32List.fromList(_uv),
-    indices: Uint32List.fromList(_i),
-    colors: Uint32List.fromList(_c),
+  /// Square ([i], [j]) cut finer ([FineLand]): each of its pieces drawn
+  /// as two triangles, or, where a finer piece next to it (in this
+  /// square or the next) puts corners along its sides, as a fan from its
+  /// middle through every one of them, so no crack opens between them.
+  /// [corner] are the square's four points (back left, back right, front
+  /// left, front right).
+  void _fineSquare(
+    FineLand fine,
+    int i,
+    int j,
+    List<int> corner,
+    (double, double) Function(int p) uv,
+    void Function(int a, int b, int c) tri,
+  ) {
+    final made = <int, int>{};
+    final (u00, v00) = uv(i + j * fine.nx);
+    final (u10, v10) = uv(i + 1 + j * fine.nx);
+    final (u01, v01) = uv(i + (j + 1) * fine.nx);
+    final (u11, v11) = uv(i + 1 + (j + 1) * fine.nx);
+    int point(int qx, int qz) {
+      if (qx == 0 && qz == 0) return corner[0];
+      if (qx == FineLand.n && qz == 0) return corner[1];
+      if (qx == 0 && qz == FineLand.n) return corner[2];
+      if (qx == FineLand.n && qz == FineLand.n) return corner[3];
+      return made[qx * 64 + qz] ??= () {
+        final fx = qx / FineLand.n, fz = qz / FineLand.n;
+        double mix(double a, double b, double c, double e) =>
+            (a * (1 - fx) + b * fx) * (1 - fz) + (c * (1 - fx) + e * fx) * fz;
+        int shade(int s) => mix(
+          (_c[corner[0]] >> s & 255).toDouble(),
+          (_c[corner[1]] >> s & 255).toDouble(),
+          (_c[corner[2]] >> s & 255).toDouble(),
+          (_c[corner[3]] >> s & 255).toDouble(),
+        ).round().clamp(0, 255);
+        final (x, y, z) = fine.at(i, j, qx, qz);
+        final (nx, ny, nz) = fine.normal(x, z);
+        _vert(
+          x,
+          y,
+          z,
+          nx,
+          ny,
+          nz,
+          mix(u00, u10, u01, u11),
+          mix(v00, v10, v01, v11),
+          0xFF000000 | shade(16) << 16 | shade(8) << 8 | shade(0),
+        );
+        return _n - 1;
+      }();
+    }
+
+    for (final (x0, z0, s) in fine.pieces(i, j)) {
+      final ring = fine.ring(i, j, x0, z0, s);
+      if (ring.length == 4) {
+        final a = point(x0, z0), b = point(x0 + s, z0);
+        final c = point(x0, z0 + s), e = point(x0 + s, z0 + s);
+        tri(c, e, a);
+        tri(e, b, a);
+        continue;
+      }
+      // (Its middle, then round it the way the two triangles face.)
+      final m = point(x0 + s ~/ 2, z0 + s ~/ 2);
+      for (var k = 0; k < ring.length; k++) {
+        final (px, pz) = ring[k];
+        final (qx, qz) = ring[(k + 1) % ring.length];
+        tri(m, point(qx, qz), point(px, pz));
+      }
+    }
+  }
+
+  /// Triangle ([a], [b], [c]) where [hide] is not over 0: whole, none,
+  /// or the part of it kept (its corners' heights, normals, pictures and
+  /// shades in between theirs). Where [hide] changes inside it, it is
+  /// cut in quarters (twice: to a quarter of a square) before clipping,
+  /// so a wall thinner than a square, or the notch where a wall meets
+  /// its tower, is followed rather than cut straight across.
+  void _cut(
+    int a,
+    int b,
+    int c,
+    double Function(double x, double z) hide, {
+    int? depth,
+  }) {
+    double x(int v) => _p[v * 3];
+    double z(int v) => _p[v * 3 + 2];
+    final ha = hide(x(a), z(a)), hb = hide(x(b), z(b)), hc = hide(x(c), z(c));
+    if (ha <= 0 && hb <= 0 && hc <= 0) {
+      _tri(a, b, c);
+      return;
+    }
+    final kept = <List<(double, double)>>[];
+    void split(
+      (double, double) p0,
+      (double, double) p1,
+      (double, double) p2,
+      int depth,
+    ) {
+      (double, double) mid((double, double) p, (double, double) q) =>
+          ((p.$1 + q.$1) / 2, (p.$2 + q.$2) / 2);
+      final m01 = mid(p0, p1), m12 = mid(p1, p2), m20 = mid(p2, p0);
+      final pts = [p0, p1, p2, m01, m12, m20];
+      var shown = 0;
+      for (final (px, pz) in pts) {
+        if (hide(px, pz) <= 0) shown++;
+      }
+      if (shown == 0) return;
+      if (shown == pts.length) {
+        kept.add([p0, p1, p2]);
+        return;
+      }
+      if (depth == 0) {
+        final k = _clipTo([p0, p1, p2], hide);
+        if (k.isNotEmpty) kept.add(k);
+        return;
+      }
+      split(p0, m01, m20, depth - 1);
+      split(m01, p1, m12, depth - 1);
+      split(m20, m12, p2, depth - 1);
+      split(m01, m12, m20, depth - 1);
+    }
+
+    // (Down to a quarter of a square's side: a finer piece's triangle
+    // (FineLand) is cut less.)
+    final side = math.max(
+      math.max((x(b) - x(a)).abs(), (z(b) - z(a)).abs()),
+      math.max((x(c) - x(a)).abs(), (z(c) - z(a)).abs()),
+    );
+    split((x(a), z(a)), (x(b), z(b)), (
+      x(c),
+      z(c),
+    ), depth ?? (side > 0.6 ? 2 : (side > 0.3 ? 1 : 0)));
+    if (kept.isEmpty) return;
+    // (Each new corner from its place in the triangle.)
+    final x0 = x(a), z0 = z(a);
+    final e1x = x(b) - x0, e1z = z(b) - z0, e2x = x(c) - x0, e2z = z(c) - z0;
+    final det = e1x * e2z - e2x * e1z;
+    if (det.abs() < 1e-12) return;
+    for (final poly in kept) {
+      final ix = <int>[];
+      for (final (px, pz) in poly) {
+        final u = ((px - x0) * e2z - e2x * (pz - z0)) / det;
+        final v = (e1x * (pz - z0) - (px - x0) * e1z) / det;
+        final wa = 1 - u - v;
+        double mix(List<double> l, int k, int n) =>
+            l[a * n + k] * wa + l[b * n + k] * u + l[c * n + k] * v;
+        int shade(int s) =>
+            ((_c[a] >> s & 255) * wa +
+                    (_c[b] >> s & 255) * u +
+                    (_c[c] >> s & 255) * v)
+                .round()
+                .clamp(0, 255);
+        _vert(
+          px,
+          mix(_p, 1, 3),
+          pz,
+          mix(_nm, 0, 3),
+          mix(_nm, 1, 3),
+          mix(_nm, 2, 3),
+          mix(_uv, 0, 2),
+          mix(_uv, 1, 2),
+          0xFF000000 | shade(16) << 16 | shade(8) << 8 | shade(0),
+        );
+        ix.add(_n - 1);
+      }
+      for (var k = 1; k + 1 < ix.length; k++) {
+        _tri(ix[0], ix[k], ix[k + 1]);
+      }
+    }
+  }
+
+  /// The mesh; [sortBack] > 0: each triangle sorts that far behind
+  /// itself, into the ground ([terrainSortBack]).
+  Mesh build({double sortBack = 0}) {
+    Float32List? offsets;
+    if (sortBack > 0) {
+      offsets = Float32List(_i.length);
+      for (var t = 0; t < _i.length; t += 3) {
+        for (var k = 0; k < 3; k++) {
+          var s = 0.0;
+          for (var c = 0; c < 3; c++) {
+            s += _nm[_i[t + c] * 3 + k];
+          }
+          offsets[t + k] = -s / 3 * sortBack;
+        }
+      }
+    }
+    return Mesh(
+      positions: Float32List.fromList(_p),
+      normals: Float32List.fromList(_nm),
+      uvs: Float32List.fromList(_uv),
+      indices: Uint32List.fromList(_i),
+      colors: Uint32List.fromList(_c),
+      sortOffsets: offsets,
+    );
+  }
+}
+
+/// Graded land ([surface], room space) over a terrain's 1 m squares
+/// (their points [pos], [nx] by [nz], [sx] by [sz] metres apart, the
+/// first at (-[hw], -[hd])): each square where the land bends faster
+/// than its two triangles follow (by more than [tolerance] anywhere) is
+/// cut in four, and each piece again, down to an eighth of a square
+/// ([n] steps a side). Pieces are in steps of an eighth from the
+/// square's back left point.
+/// A fence's mesh [m] (its wall space: along +x from [at], turned [turn]
+/// about +y) set on the ground: each corner lifted by the ground under
+/// it, the foot a little into the ground so no gap shows where the
+/// ground bends between the corners. ('height' stays over the ground.)
+Mesh _fenceOnGround(Mesh m, RoomDesign d, Vector3 at, double turn) {
+  final c = math.cos(turn), s = math.sin(turn);
+  final p = Float32List.fromList(m.positions);
+  for (var v = 0; v < p.length; v += 3) {
+    final u = p[v], y = p[v + 1], w = p[v + 2];
+    final x = at.x + u * c + w * s, z = at.z - u * s + w * c;
+    p[v + 1] = y + groundHeight(d, x, z) - (y < 1e-4 ? fenceSink : 0);
+  }
+  return Mesh(
+    positions: p,
+    normals: m.normals,
+    uvs: m.uvs,
+    indices: m.indices,
+    colors: m.colors,
+    sortOffsets: m.sortOffsets,
   );
 }
+
+/// How far a fence on uneven ground reaches into it (metres).
+const fenceSink = 0.04;

@@ -166,6 +166,44 @@ void main() {
     );
   });
 
+  test('the ray gun is no weapon: old saves load, a desk toy remains', () {
+    // (The owner, 2026-12-20: not a usable item.)
+    expect(weaponType('rayGun'), isNull);
+    expect(weaponTypes.map((t) => t.id), isNot(contains('rayGun')));
+    expect(weaponPart(WeaponSlot.body, 'rayGun'), isNull);
+    expect(WeaponDesign.fromJson({'kind': 'weapon', 'type': 'rayGun'}), isNull);
+    // A character saved holding one loads with an empty hand.
+    final plain = facetBaseDesigns.first;
+    final j = plain.toJson()
+      ..['weapons'] = {
+        'right': {'kind': 'weapon', 'type': 'rayGun', 'colourway': 'candy'},
+        'left': const WeaponDesign('roundShield', 'plum').toJson(),
+      };
+    final back = CharacterDesign.fromJson(jsonDecode(jsonEncode(j)));
+    expect(back.rightHand, isNull);
+    expect(back.leftArm, const WeaponDesign('roundShield', 'plum'));
+    // A wand saved with its body builds with its own body.
+    final pen = WeaponDesign.fromJson({
+      'kind': 'weapon',
+      'type': 'steelPen',
+      'parts': {'body': 'rayGun'},
+    })!;
+    expect(pen.partAt(WeaponSlot.body)!.id, 'pen');
+    expect(pen.normalized.parts, isEmpty);
+    expect(
+      buildWeaponModel(pen)!.triangleCount,
+      buildWeaponModel(const WeaponDesign('steelPen'))!.triangleCount,
+    );
+    // The desk toy (item_kit) is the ray gun as it was made.
+    for (final c in deskRayGunColourways) {
+      final m = buildDeskRayGun(c.id);
+      expect(m.colors.id, c.id);
+      expect(m.triangleCount, greaterThan(200));
+      expect(m.clear, isNotEmpty, reason: 'its glass barrel');
+    }
+    expect(buildDeskRayGun('nope').colors.id, deskRayGunColourways.first.id);
+  });
+
   test('the newer vape glass, bodies and presets build and export', () {
     WeaponDesign v(Map<String, String> parts, Map<String, double> o) =>
         WeaponDesign('steelPen', '', '', parts, o).normalized;
@@ -182,6 +220,24 @@ void main() {
       'flames': v({}, {'body.finish': 9}),
       for (final id in const ['bobaCup', 'axeWand', 'skullBox'])
         id: WeaponDesign(id),
+      // The all-in-ones, pod, tanks and mouthpieces from the shop photos.
+      for (final c in const ['clearo', 'bubble', 'rebuild', 'caged'])
+        for (final n in const [1.0, 3.0])
+          '$c x$n': v({'cart': c}, {'cart.count': n, 'cart.metalFinish': 1}),
+      for (final b in const ['pill', 'tallSquare', 'slimFlat', 'pod'])
+        for (final n in const [1.0, 3.0])
+          '$b x$n': v({'body': b, 'screen': 'large'}, {'cart.count': n}),
+      for (final t in const ['wood', 'knurled', 'ceramic', 'slim'])
+        for (final f in const [0.0, 1.0, 2.0])
+          '$t finish $f': v({'tip': t}, {'tip.finish': f}),
+      'fade': v({}, {'body.finish': 10}),
+      for (final id in const [
+        'goldPill',
+        'fadeTower',
+        'whiteStick',
+        'pastelPod',
+      ])
+        id: WeaponDesign(id),
     };
     for (final MapEntry(key: name, value: d) in designs.entries) {
       final m = buildWeaponModel(d)!;
@@ -193,10 +249,21 @@ void main() {
       final extras = json['extras'] as Map;
       // Held by its grip at the origin; its slots carried along.
       expect(extras['holdNode'], 'grip', reason: name);
-      expect(extras['slots'], d.option(WeaponSlot.cart, vapeSlotsOption).round());
+      expect(
+        extras['slots'],
+        d.option(WeaponSlot.cart, vapeSlotsOption).round(),
+      );
     }
     // The presets stay in the budget.
-    for (final id in const ['bobaCup', 'axeWand', 'skullBox']) {
+    for (final id in const [
+      'bobaCup',
+      'axeWand',
+      'skullBox',
+      'goldPill',
+      'fadeTower',
+      'whiteStick',
+      'pastelPod',
+    ]) {
       expect(
         buildWeaponModel(WeaponDesign(id))!.triangleCount,
         lessThanOrEqualTo(800),
@@ -244,6 +311,16 @@ void main() {
           }
         }
       }
+    }
+    // An all-in-one holds its own oil: more slots hang nothing on it (the
+    // slots stay the game's).
+    for (final b in const ['pill', 'tallSquare', 'slimFlat', 'pod']) {
+      expect(
+        buildWeaponModel(designs['$b x3.0']!)!.triangleCount,
+        buildWeaponModel(designs['$b x1.0']!)!.triangleCount,
+        reason: b,
+      );
+      expect(vapeSlots(designs['$b x3.0']!), 3, reason: b);
     }
     // A closed flip-top hides its cartridge; open, it shows.
     expect(

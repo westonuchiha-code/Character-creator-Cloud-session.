@@ -13,7 +13,11 @@ import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
 import 'package:ride_kit/ride_kit.dart';
+import 'package:room_kit/room_kit.dart'
+    show RoomObjectType, foodObjects, objectNode;
 import 'package:video_kit/video_kit.dart';
+
+import 'poster_design.dart' show PosterDish;
 
 import '../backdrops/backdrop.dart';
 import '../cars/car_render.dart' show buildCarJob;
@@ -22,6 +26,7 @@ import '../moves/rig.dart';
 import '../moves_picker.dart' show portraitPoseById;
 import '../portraits.dart' show renderPicture;
 import '../render.dart' show buildModelJob;
+import '../weapons/weapon_render.dart' show WeaponDisplay, weaponFaceYaw;
 
 /// A rendered subject cut to what was drawn, and where on it the feet
 /// (the lowest drawn point's middle) are, as a share of its size.
@@ -298,14 +303,24 @@ Future<Cutout> shootCharacter(
 /// whole body, then a move and time laid over the upper body only.
 /// 'walkVape': a stride, the right hand at the lips mid-draw (the vape
 /// draw's arm, solved to the lips on every body). 'asleep': lying on its
-/// side, dozed off. 'proneRead': lying on the stomach across a bed,
-/// propped on the elbows, the head up to the camera, the knees bent and
-/// the feet up behind, the right hand raised by the face.
+/// side, dozed off. 'drawVape': standing, drawing on the wand (its
+/// mouthpiece at the lips, breathing in). 'proneRead': lying on the
+/// stomach across a bed, propped on the elbows, the head up to the
+/// camera, the knees bent and the feet up behind, the right hand raised
+/// by the face.
 const posterPoses = <String, (String, double, String, double)>{
   'walkVape': ('walk', 0, 'vapeCast', 1.5),
+  'standVape': ('idle', 0, 'vapeCast', 1.5),
+  'drawVape': ('idle', 0, 'vapeCast', 1.0),
   'asleep': ('sleep', 0, 'sleep', 0),
   'proneRead': ('proneRead', 0, '', 0),
 };
+
+/// The vape poses an ad's cast can take (id, label).
+const posterVapePoses = [
+  ('standVape', 'Blowing a cloud (vape)'),
+  ('drawVape', 'Drawing in (vape)'),
+];
 
 /// Moves only posters hold (by id), keyed as posed.
 final _posterMoves = <String, Move>{
@@ -525,6 +540,170 @@ Future<Cutout> shootRider(
     c.dispose();
     ride.dispose();
   }
+}
+
+/// A product shot: the weapon [d] (a vape wand) standing on its own as
+/// the Weapon Creator shows it, seen from [v] ([ShotView.yaw] 0: its
+/// face, as the Creator's flat-side camera), in a bright studio light.
+/// The cut's 'tip' mark is the middle of its top (where a vape wand's
+/// mouthpiece is, for a layout to curl a wisp from).
+Future<Cutout> shootProduct(
+  WeaponDesign d,
+  FacetLook look,
+  ShotView v, {
+  int size = 900,
+  int lines = 520,
+}) async {
+  final model = buildWeaponModel(d);
+  if (model == null) {
+    // (Not a weapon this kit knows: an empty cut.)
+    final rec = ui.PictureRecorder();
+    ui.Canvas(rec);
+    final pic = rec.endRecording();
+    final blank = await pic.toImage(2, 2);
+    pic.dispose();
+    return Cutout(blank, const ui.Offset(0.5, 1), 0.2);
+  }
+  final show = WeaponDisplay(await instantiateWeapon(model));
+  try {
+    final scene = Scene(
+      sky: 0x00000000,
+      ambient: 0xFFC8C6C4,
+      sunDirection: Vector3(0.45, -0.6, -0.65),
+      sunColor: 0xFF6A665E,
+      fogNear: 80,
+      fogFar: 120,
+    )..root.add(show.root);
+    final b = boundsOf(show.root)!;
+    final cam = _frame(b, ShotView(weaponFaceYaw + v.yaw, v.pitch, fov: v.fov));
+    final img = await renderPicture(
+      GpuRenderer(),
+      scene,
+      cam,
+      posterRender(look, lines),
+      size,
+      size,
+    );
+    // (The mouthpiece: the point of the tip's triangles farthest from
+    // the middle; with no tip, the top's middle.)
+    final mouth = _mouthpiece(model);
+    Vector3? at;
+    if (mouth != null) {
+      show.root.visit(Matrix4.identity(), (n, world) {
+        if (identical(n, show.weapon.node)) at = world.transformed3(mouth);
+      });
+    }
+    final top = _project(
+      cam,
+      at ?? Vector3((b[0] + b[3]) / 2, b[4], (b[2] + b[5]) / 2),
+      size,
+    );
+    return await cutOut(
+      img,
+      metres: b[4] - b[1],
+      marks: {
+        if (top != null) 'tip': [top],
+      },
+    );
+  } finally {
+    show.dispose();
+  }
+}
+
+/// The Room Creator food model [id] (null: not one).
+RoomObjectType? posterFoodType(String id) {
+  for (final t in foodObjects) {
+    if (t.id == id) return t;
+  }
+  return null;
+}
+
+/// How much lower than a plate a tall food model is seen (a share of
+/// the shot's pitch).
+const _tallFood = {'fdBurger': 0.42, 'fdDrink': 0.38, 'fdFastTray': 0.85};
+
+/// A food shot: the Room Creator food [d] (its look and colourway) on its
+/// own, seen from [v] ([ShotView.yaw] 0: its front; a dish reads best
+/// from above, [ShotView.pitch] about -0.6), in a warm, bright
+/// restaurant light. The cut's 'top' mark is the middle of its top (for
+/// a layout to curl steam from).
+Future<Cutout> shootDish(
+  PosterDish d,
+  FacetLook look,
+  ShotView v, {
+  int size = 900,
+  int lines = 560,
+}) async {
+  final t = posterFoodType(d.object);
+  if (t == null) {
+    final rec = ui.PictureRecorder();
+    ui.Canvas(rec);
+    final pic = rec.endRecording();
+    final blank = await pic.toImage(2, 2);
+    pic.dispose();
+    return Cutout(blank, const ui.Offset(0.5, 1), 0.2);
+  }
+  final node = objectNode(
+    t,
+    state: {'alt': d.look == 1, 'look': d.look >= 2 ? d.look - 1 : 0},
+    colourway: d.colourway.isEmpty ? null : d.colourway,
+  );
+  final scene = Scene(
+    sky: 0x00000000,
+    ambient: 0xFFC4BCB0,
+    sunDirection: Vector3(0.35, -0.85, -0.4),
+    sunColor: 0xFF7A7060,
+    fogNear: 80,
+    fogFar: 120,
+  )..root.add(node);
+  final b = boundsOf(node)!;
+  // (Tall things, a burger or a glass, are seen from lower down.)
+  final cam = _frame(
+    b,
+    ShotView(v.yaw, v.pitch * (_tallFood[d.object] ?? 1), fov: v.fov),
+  );
+  final img = await renderPicture(
+    GpuRenderer(),
+    scene,
+    cam,
+    posterRender(look, lines),
+    size,
+    size,
+  );
+  final top = _project(
+    cam,
+    Vector3((b[0] + b[3]) / 2, b[4], (b[2] + b[5]) / 2),
+    size,
+  );
+  return cutOut(
+    img,
+    metres: b[4] - b[1],
+    marks: {
+      if (top != null) 'top': [top],
+    },
+  );
+}
+
+/// Where [m]'s mouthpiece ends (its own space), or null.
+Vector3? _mouthpiece(WeaponModel m) {
+  final pos = m.mesh.positions, idx = m.mesh.indices;
+  final b = m.mesh.bounds;
+  final mid = Vector3((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2);
+  Vector3? best;
+  var far = -1.0;
+  for (var t = 0; t < m.trianglePieces.length && t * 3 < idx.length; t++) {
+    if (m.pieces[m.trianglePieces[t]].slot != WeaponSlot.tip) continue;
+    for (var k = 0; k < 3; k++) {
+      final i = idx[t * 3 + k] * 3;
+      final p = Vector3(pos[i], pos[i + 1], pos[i + 2]);
+      final d = (p - mid).length;
+      if (d > far) {
+        far = d;
+        best = p;
+      }
+    }
+  }
+  return best;
 }
 
 /// [b] painted at [w] x [h] (its plates painted first).

@@ -393,9 +393,10 @@ void main() {
         texts: const {'number': '23'},
       );
       final art = numberArt(RaceNumber.panel, '23');
-      final (rx, ry) = f.texel(PanelFace.sideR, 1.42, 0.612);
-      final (lx, ly) = f.texel(PanelFace.sideL, 1.42, 0.612);
-      expect(hatchDecalSpots.number, (1.42, 0.612));
+      // (Metres back on the Hot Hatch as built, at full kei size.)
+      final (rx, ry) = f.texel(PanelFace.sideR, 1.463, 0.612);
+      final (lx, ly) = f.texel(PanelFace.sideL, 1.463, 0.612);
+      expect(hatchDecalSpots.number, (1.463, 0.612));
       final x0 = -(art.w ~/ 2), y0 = -(art.h ~/ 2);
       var inked = 0;
       for (var j = 0; j < art.h; j++) {
@@ -458,23 +459,26 @@ void main() {
 
     test('labels and a number keep off each other and off the arches', () {
       const spots = hatchDecalSpots;
-      const texel = 3.295 / 192;
+      // (The car as built: its drawing stretched to full kei size.)
+      const texel = HatchShape.builtLength / 192;
+      const texelUp = (HatchShape.height - HatchShape.base) / 72;
+      const ks = HatchShape.ks;
       final number = numberArt(RaceNumber.roundel, '88');
-      final labelTop = spots.doorRow.first.$2 + 4.5 * texel;
-      expect(spots.number.$2 - number.h / 2 * texel, greaterThan(labelTop));
+      final labelTop = spots.doorRow.first.$2 + 4.5 * texelUp;
+      expect(spots.number.$2 - number.h / 2 * texelUp, greaterThan(labelTop));
       // The two on the door are on the door; the third clears the arch.
       for (final row in makerRows.values) {
         for (final (i, id) in row.$2.indexed) {
           final half = makerArt(id).w / 2 * texel;
           final s = spots.doorRow[i].$1;
           if (i < 2) {
-            expect(s - half, greaterThan(HatchShape.doorS0), reason: id);
-            expect(s + half, lessThan(HatchShape.doorS1), reason: id);
+            expect(s - half, greaterThan(HatchShape.doorS0 * ks), reason: id);
+            expect(s + half, lessThan(HatchShape.doorS1 * ks), reason: id);
           } else {
-            expect(s - half, greaterThan(HatchShape.doorS1), reason: id);
+            expect(s - half, greaterThan(HatchShape.doorS1 * ks), reason: id);
             expect(
               s + half,
-              lessThan(HatchShape.rearAxle - HatchShape.archR),
+              lessThan(HatchShape.rearAxle * ks - HatchShape.archR),
               reason: id,
             );
           }
@@ -497,7 +501,7 @@ void main() {
         ),
       ).page!;
       final a = page(0xFFF0F0EC, 0xFFC8302C), b = page(0xFF1D2B5C, 0xFF38C0D8);
-      final (x, y) = f.texel(PanelFace.sideL, 2.3, 0.675);
+      final (x, y) = f.texel(PanelFace.sideL, 2.37, 0.675);
       final art = stickerIn(sceneStickers, 'cat')!.art;
       for (var j = 0; j < art.h; j++) {
         for (var i = 0; i < art.w; i++) {
