@@ -16,6 +16,7 @@ import 'marks.dart';
 import 'water.dart';
 import 'room_sky.dart';
 import 'buildings.dart';
+import 'fences.dart';
 import 'landforms.dart';
 import 'streets.dart';
 import 'tracks.dart';
@@ -28,6 +29,7 @@ export 'marks.dart';
 export 'water.dart';
 export 'room_sky.dart';
 export 'buildings.dart';
+export 'fences.dart';
 export 'landforms.dart';
 export 'road_data.dart';
 export 'streets.dart';
@@ -745,6 +747,7 @@ class RoomDesign {
     this.tracks = const [],
     this.landforms = const [],
     this.buildings = const [],
+    this.fenceRuns = const [],
     this.terrain,
     this.battle,
     this.marks = const [],
@@ -852,6 +855,11 @@ class RoomDesign {
   /// Buildings seen from outside (outdoors): houses, shops, apartment
   /// blocks (buildings.dart).
   final List<AreaBuilding> buildings;
+
+  /// Fences that break (outdoors): runs of picket, farm or steel bar
+  /// fence along streets, round building lots or along lines of cells
+  /// (fences.dart). Not [fence], an outdoor area's own walls.
+  final List<RoomFence> fenceRuns;
 
   /// The sculpted, painted ground (outdoors; null: flat ground with
   /// [areas]). With a terrain the area has no patches.
@@ -1043,6 +1051,7 @@ class RoomDesign {
       for (final t in tracks) t.id,
       for (final f in landforms) f.id,
       for (final b in buildings) b.id,
+      for (final f in fenceRuns) f.id,
       for (final w in waters) w.id,
     };
     for (var n = 1; ; n++) {
@@ -1073,6 +1082,7 @@ class RoomDesign {
     List<RoomTrack>? tracks,
     List<RoomLandform>? landforms,
     List<AreaBuilding>? buildings,
+    List<RoomFence>? fenceRuns,
     RoomTerrain? Function()? terrain,
     RoomBattle? Function()? battle,
     List<RoomMark>? marks,
@@ -1105,6 +1115,7 @@ class RoomDesign {
     tracks: tracks ?? this.tracks,
     landforms: landforms ?? this.landforms,
     buildings: buildings ?? this.buildings,
+    fenceRuns: fenceRuns ?? this.fenceRuns,
     terrain: terrain == null ? this.terrain : terrain(),
     battle: battle == null ? this.battle : battle(),
     marks: marks ?? this.marks,
@@ -1170,6 +1181,8 @@ class RoomDesign {
       'landforms': [for (final f in landforms) f.toJson()],
     if (outdoor && buildings.isNotEmpty)
       'buildings': [for (final b in buildings) b.toJson()],
+    if (outdoor && fenceRuns.isNotEmpty)
+      'fenceRuns': [for (final f in fenceRuns) f.toJson()],
     if (battle != null) 'battle': battle!.toJson(),
     if (marks.isNotEmpty) 'marks': [for (final m in marks) m.toJson()],
     if (outdoor && waters.isNotEmpty)
@@ -1258,6 +1271,10 @@ class RoomDesign {
         if (outdoor && j['buildings'] is List)
           for (final b in j['buildings'] as List) ?AreaBuilding.fromJson(b),
       ],
+      fenceRuns: [
+        if (outdoor && j['fenceRuns'] is List)
+          for (final f in j['fenceRuns'] as List) ?RoomFence.fromJson(f),
+      ],
       battle: RoomBattle.fromJson(j['battle']),
       marks: [
         if (j['marks'] is List)
@@ -1303,6 +1320,7 @@ class RoomDesign {
       _listEq(other.tracks, tracks) &&
       _listEq(other.landforms, landforms) &&
       _listEq(other.buildings, buildings) &&
+      _listEq(other.fenceRuns, fenceRuns) &&
       other.terrain == terrain &&
       other.battle == battle &&
       _listEq(other.marks, marks) &&
@@ -1337,6 +1355,7 @@ class RoomDesign {
       Object.hashAll(landforms),
       Object.hashAll(buildings),
       Object.hashAll(tracks),
+      Object.hashAll(fenceRuns),
     ),
     terrain,
     Object.hash(

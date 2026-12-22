@@ -1227,6 +1227,16 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.
     light is baked onto the road, pavement and everything near it, in
     its colour and reach (any light that is on, in any outdoor area; a
     day area's export has none).
+  - **Fence along it**: **None**, **Picket fence**, **Farm fence** or
+    **Steel bar fence**, then **Fence on** (both sides, left or right
+    of the way it is laid) and **Fence colours**. Panels line it past
+    the pavement (or the guardrail), facing the road, following its
+    curves and hills with their posts upright, stopping where another
+    road meets it, on bridges and at buildings. They break: each panel
+    is exported whole in every state (intact, leaning, broken through
+    with jagged stubs, smashed flat, and leaning or flat the other way)
+    and as chunks (posts, sections, rails, gate leaves) with their
+    weights, for a game to throw (EXPORTS.md, Fences that break).
   - Bridges are cast concrete: the concrete photo tile on the deck's
     faces, parapets and piers, lighter on the tops, darker on the edge
     beam and underside.
@@ -1839,6 +1849,11 @@ outdoors first.
   the street's pavement where they meet, so it sits on its lot like the
   buildings along a street (laid with the streets: the area needs at
   least one).
+- **Fence round its lot**: **None**, **Picket fence**, **Farm fence** or
+  **Steel bar fence** round the building, **Fence out from its walls**
+  (0.5 to 8 m), **A gate at its front** (the steel fence's double gate;
+  the wooden ones leave a way in) and **Fence colours**. It breaks like
+  a street's fence (see Fence along it).
 - **Windows lit (night)**: most windows glow; about one in four stays
   dark, the same ones each time, so it looks lived in. The .glb has both
   looks.

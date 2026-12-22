@@ -38,12 +38,14 @@ import 'room_items.dart';
 import 'rules.dart';
 import 'skater_art.dart';
 import 'skater_objects.dart' show cutoutMesh;
+import 'street_objects.dart' show fencePanelType;
 import 'snow_ground.dart'
     show frostedWall, iceFinish, slushRoadFinish, slushedPaint, snowyGround;
 import 'vault.dart';
 
 part 'battle_build.dart';
 part 'building_build.dart';
+part 'fence_build.dart';
 part 'ground_build.dart';
 part 'landform_build.dart';
 part 'openings.dart';
@@ -472,6 +474,12 @@ RoomModel buildRoomModel(
         ),
       );
     }
+  }
+
+  // (Fences that break: a panel at a time along their runs, and the
+  // loose pieces they throw, hidden.)
+  if (d.outdoor && d.fenceRuns.isNotEmpty) {
+    root.children.addAll(_fenceParts(d));
   }
 
   // (The battle set-up: its spots, camera and backdrop.)
@@ -1916,13 +1924,14 @@ RoomPart _object(
   // in look [l], or (null) those in every look (only what is always
   // there cuts into what is always there).
   // (What is there in some states only cuts into nothing: [mine], the
-  // blocks of such a node, are cut by everything.)
-  List<ShapePart> cullFor(String g, [int? l, bool mine = false]) {
+  // blocks of such a node (shown in those states), are cut by what is
+  // always there and by what is there in one of the same states.)
+  List<ShapePart> cullFor(String g, [int? l, Set<String>? mine]) {
     final back = Matrix4.inverted(move(g));
     final gStill = still(g);
     final keep = [
       for (final q in k.parts)
-        if ((mine || !stated(q)) &&
+        if ((!stated(q) || (mine != null && q.inStates!.any(mine.contains))) &&
             (!every || (l == null ? always(q) : inLook(q, l))))
           q,
     ];
@@ -2035,7 +2044,7 @@ RoomPart _object(
           '${o.id}_state_${e.key}',
           children: [
             for (final b in byTex(e.value).entries)
-              make(b.key, b.value, cullFor(g, null, true)),
+              make(b.key, b.value, cullFor(g, null, shownIn.toSet())),
           ],
           extras: {
             'shownIn': shownIn,
@@ -3041,13 +3050,16 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
 
 /// An object on its own (a picture in the grid, the one in hand): its
 /// node, standing on y = 0, facing +z, lit up if [on], in [colourway]
-/// (null: its own look).
+/// (null: its own look), in state [value] (null: the one a new one
+/// starts in): only the parts of that state are shown (a fence's
+/// damage, an arcade cabinet's cracked screen).
 Node objectNode(
   RoomObjectType t, {
   bool on = true,
   int turn = 0,
   Map<String, Object?>? state,
   String? colourway,
+  String? value,
 }) {
   final o = PlacedObject(
     id: 'x',
@@ -3056,6 +3068,7 @@ Node objectNode(
     z: 0,
     turn: turn,
     state: state ?? {'on': on},
+    value: value ?? t.tags.startValue,
     colourway: colourway,
   );
   final p = _object(t, o);
@@ -3075,6 +3088,8 @@ Node objectNode(
           },
     position: p.position.clone(),
     rotation: Quaternion.copy(p.rotation),
+    // (Parts of another state than the one it is in: hidden.)
+    visible: p.extras['visible'] != false,
     layer: p.layer,
     sortGroup: roomSortGroupOf(p.layer),
     sortSlack: roomSortSlack,

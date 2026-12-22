@@ -1381,6 +1381,7 @@ List<PageRow> _streetRows(RoomCtx ctx) {
           ),
       ], id: 'streetRails:${s.id}'),
       ..._lineRows(ctx, s),
+      ...fenceRows(ctx, street: s.id),
       ..._laneRows(s, setStreet),
       ChoiceRow('Laid', [
         Choice(
@@ -1563,6 +1564,95 @@ List<PageRow> _lineRows(RoomCtx ctx, RoomStreet s) {
           if (n > 0) c.set(next);
         },
       ),
+  ];
+}
+
+/// The fence along a street ([street]) or round a building's lot
+/// ([building]): its kind (or none), then, with one, the sides it lines
+/// or its yard and gate, and its colourway. Fences that break
+/// (room_kit's fences.dart): every panel exports in every state.
+List<PageRow> fenceRows(RoomCtx ctx, {String? street, String? building}) {
+  final d = ctx.d;
+  final key = street ?? building!;
+  final i = d.fenceRuns.indexWhere(
+    (f) => street != null ? f.street == street : f.building == building,
+  );
+  final f = i < 0 ? null : d.fenceRuns[i];
+  void put(RoomFence? n) {
+    final runs = [...d.fenceRuns];
+    if (n == null) {
+      if (i >= 0) runs.removeAt(i);
+    } else if (i >= 0) {
+      runs[i] = n;
+    } else {
+      if (runs.length >= maxFenceRuns) return;
+      runs.add(n);
+    }
+    ctx.controller.set(d.copyWith(fenceRuns: runs));
+  }
+
+  final type = f == null ? null : roomObjectType(f.kind.object);
+  return [
+    ChoiceRow(street != null ? 'Fence along it' : 'Fence round its lot', [
+      Choice('None', selected: f == null, pick: () => put(null)),
+      for (final k in FenceKind.values)
+        Choice(
+          k.label,
+          selected: f?.kind == k,
+          pick: () => put(
+            f?.copyWith(kind: k, colourway: () => null) ??
+                RoomFence(
+                  id: d.freeId('fence'),
+                  kind: k,
+                  street: street,
+                  building: building,
+                ),
+          ),
+        ),
+    ], id: 'fence:$key'),
+    if (f != null && street != null)
+      ChoiceRow('Fence on', [
+        for (final v in FenceSides.values)
+          Choice(
+            v.label,
+            selected: f.sides == v,
+            pick: () => put(f.copyWith(sides: v)),
+          ),
+      ], id: 'fenceSides:$key'),
+    if (f != null && building != null) ...[
+      NumberRow(
+        'Fence out from its walls',
+        id: 'fenceYard:$key',
+        value: f.yard,
+        min: 0.5,
+        max: RoomFence.maxYard,
+        steps: ((RoomFence.maxYard - 0.5) * 2).round(),
+        format: (v) => '${(v * 10).round() / 10}m',
+        onChanged: (v) => put(f.copyWith(yard: v)),
+      ),
+      SwitchRow(
+        f.kind == FenceKind.metal
+            ? 'A gate at its front'
+            : 'A way in at its front',
+        id: 'fenceGate:$key',
+        value: f.gate,
+        onChanged: (v) => put(f.copyWith(gate: v)),
+      ),
+    ],
+    if (f != null && type != null)
+      ChoiceRow('Fence colours', [
+        Choice(
+          'As made',
+          selected: f.colourway == null,
+          pick: () => put(f.copyWith(colourway: () => null)),
+        ),
+        for (final w in colourwaysOf(type))
+          Choice(
+            w.label,
+            selected: f.colourway == w.id,
+            pick: () => put(f.copyWith(colourway: () => w.id)),
+          ),
+      ], id: 'fenceColours:$key'),
   ];
 }
 

@@ -185,6 +185,7 @@ List<PageRow> buildingRows(RoomCtx ctx) {
       ),
     if (b.paving > 0 && d.streets.isEmpty)
       NoteRow('Its pavement is laid with the streets: add a street.'),
+    ...fenceRows(ctx, building: b.id),
     SwitchRow(
       'Windows lit (night)',
       id: 'buildingLit',

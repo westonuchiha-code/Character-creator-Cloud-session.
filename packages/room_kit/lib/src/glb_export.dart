@@ -20,6 +20,7 @@ import 'design.dart';
 import 'room_items.dart';
 import 'skater_art.dart';
 import 'skid_grounds.dart';
+import 'street_objects.dart' show fencePanelType;
 import 'time_of_day.dart';
 import 'vault.dart';
 
@@ -715,8 +716,20 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       if (d.outdoor && streetNetOf(d).streets.isNotEmpty)
         'roads': streetGameData(d),
       // (What gives way when run into: each such object's node, how
-      // it goes and how hard a hit it takes, catalogue.dart's BreakTag.)
+      // it goes and how hard a hit it takes, catalogue.dart's BreakTag;
+      // each fence panel too, its stages and pieces.)
       if (breakables(d).isNotEmpty) 'breakables': breakables(d),
+      // (Fences that break: each run's panels in order, their posts and
+      // neighbours, and the loose pieces' hidden nodes, fences.dart.)
+      if (d.outdoor && fenceLayout(d).isNotEmpty)
+        'fenceRuns': {
+          'runs': fenceGameData(d),
+          'pieces': {
+            for (final p in m.root.children)
+              if (p.name == 'fence_pieces')
+                for (final c in p.children) c.name: c.extras,
+          },
+        },
       // (Skid marks: the set on each ground, the pictures beside the
       // file: skid_grounds.dart.)
       'skidMarks': roomSkidMarks(d, names),
@@ -800,4 +813,20 @@ List<Map<String, Object?>> breakables(RoomDesign d) => [
   for (final o in d.objects)
     if (roomObjectType(o.type)?.tags.breaks case final b?)
       {'node': 'obj_${o.id}', 'object': o.type, ...b.toJson()},
+  if (d.outdoor)
+    for (final run in fenceLayout(d))
+      for (final p in run.panels)
+        if (fencePanelType(
+              p.object,
+              p.length,
+              left: p.left,
+              right: p.right,
+            ).tags.breaks
+            case final b?)
+          {
+            'node': 'obj_${p.id}',
+            'object': p.object,
+            'fence': run.fence.id,
+            ...b.toJson(),
+          },
 ];

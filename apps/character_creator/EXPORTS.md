@@ -2968,7 +2968,8 @@ flying whole: a cone, a tyre wall, a marker post), `smashes` (breaks into
 pieces: a crate, a chevron board) or `explodes` (an explosive barrel:
 `blast` is the radius in metres); `speed` is the impact speed (m/s) that
 does it. The same is on the object's node as `extras.logic.breaks`. How it
-breaks (pieces, fire) is the game's.
+breaks (pieces, fire) is the game's. Fence panels add `stages`,
+`pieces`, `mass` and `fence` (see Fences that break).
 
 **Track props** (Room Creator objects, group Track; each with 4
 colourways): `tkTyreWall` (a stack of tyres, knocks), `tkJersey` (a
@@ -3040,6 +3041,100 @@ In Godot:
     func set_look(obj: Node3D, look: int) -> void:
         for n in obj.find_children("*_look_*", "", true, false):
             n.visible = n.get_meta("extras", {}).get("look", -1) == look
+
+### Fences that break
+
+Fences that line streets and lots (master list 10j5, step 1:
+`packages/room_kit/lib/src/fences.dart` lays them out,
+`fence_props.dart` shapes them, `fence_build.dart` puts them in the
+area; checked by `packages/room_kit/test/fences_test.dart`, which
+builds every fence in every state, checks it stands on the ground, leaves
+a car-wide gap when broken and draws in order, lays runs on a curving,
+climbing street, round a lot and along drawn points, and reads every item
+below back from the exported .glb; sheets:
+`apps/character_creator/tool/fence_sheet_test.dart`). They are only the
+assets and the data: when a fence breaks, how far bits fly and what a
+car feels are the game's.
+
+**Kinds** (catalogue objects, group Fence, 4 colourways each, one muted):
+`fcPicket` (a house's picket fence, 2.4 m panels), `fcFarm` (farm post
+and rail, 2.8 m), `fcMetal` (steel bars with spear tips, 2.4 m) and
+`fcMetalGate` (a steel double gate, 3.2 m, its two posts its own). Each
+can also be placed on its own as an ordinary object.
+
+**In the design**: `fenceRuns` (outdoor areas, at most 32): `[{id, kind
+(picket|farm|metal), colourway?, street + sides (both|left|right) |
+building + yard (metres out from its walls, 0.5-8) + gate | points ([[x,
+z] cells], gate)}]`. A street run lines it past its pavement (or its
+guardrail), facing the road, following its curves and hills, stopping
+where another street meets it, on bridges and at buildings. A lot run
+goes round the building and its wings (never through any building:
+it stops 0.3 m short of a wall), its way in at the front middle: the steel
+fence's is its gate, the wooden ones leave a 3.2 m opening. A points run
+follows its points, a way in in the middle of its longest side when
+`gate` is on.
+
+**In the file**: each panel is an object node `obj_<run>_<n>`
+(`extras.fence` its run, `fenceIndex`), standing at its middle, turned
+along the run, its posts upright and its infill following the ground.
+It carries every state; the one shown is `intact`. Its states:
+`intact`, `leaning` (dented back: pickets tipped with two knocked
+out and two hanging askew, farm rails cracked in
+a V with the top rail hanging, steel bowed), `broken` (broken through:
+a car-wide gap, jagged stubs left on the posts: snapped pickets and rail
+ends, steel bar ends bent back; the gate with one leaf torn off and the
+other hanging), `flat` (smashed flat on the ground), plus
+`leaningFront` and `flatFront` (the same hit from behind: it falls the
+other way), and the gate's `open`. The posts stand in every state. Each
+state's parts are under `<node>_state_<states>` with `extras.shownIn`:
+switch them as in Room object states (`set_state` below works).
+
+**Two ways to break one** (a game picks; both are in every file):
+
+- **Whole:** swap the panel's state. `extras.breaks.stages` says which
+  hit does what: `[{state, speed, from}]`, `speed` the impact (m/s) that
+  takes it to `state`, `from` the states it can come from (a fence only
+  gets worse: intact → leaning → broken → flat). Pick `leaning`/`flat`
+  when the car pushes it the way it faces back (away from `front`),
+  `leaningFront`/`flatFront` when it comes from behind.
+- **Chunks:** throw it in pieces with physics. `extras.breaks.pieces`:
+  `[{object, at, centre, yaw, mass, goneIn, part?}]`, every chunk the
+  panel is made of, together the whole panel: its posts (`part:
+  post`), and the infill in game-sized chunks (picket: 0.6 m sections of
+  rail and pickets; farm: each rail in pieces; steel: 0.6 m sections;
+  gate: its two leaves, `part: leaf`). `at` is where the chunk's own
+  model sits on the panel (panel space: x along it, +z its front, y up
+  from its foot), turned `yaw` degrees about +Y; `centre` is the chunk's
+  middle (its centre of mass), `mass` kg. Each chunk's model is a hidden
+  node under `fence_pieces` (`extras.visible: false`, `fencePieces:
+  true`): `fencepiece_<object>_<colourway|original>`, `extras: {fencePiece,
+  colourway, label}`, in the colourway of the runs that use it. To
+  break it through: show `broken` and copy the chunks whose `goneIn`
+  holds `broken` (the rest are the stubs `broken` keeps) to the panel's
+  transform × `at`, then fling them; to smash it apart entirely: hide the
+  panel and throw every chunk (a post too, to knock the post out). On a
+  slope a panel's infill follows the ground, so the chunks sit a little
+  off it there. `extras.breaks.mass` is the infill's weight (posts left
+  out).
+
+**`extras.fenceRuns`**: `{runs, pieces}`. `runs`: one each `{id, kind,
+object, colourway, along (street|lot|points), street + sides | building +
+yard + gate | points, panels, marks}`; `panels` in order: `{node, id,
+object, index, from, to (its post feet, room space), length, yaw, along,
+front (level units; front faces the road on a street, out from a lot),
+posts {from, to} (whether it owns the post at each end: neighbours share
+one), prev, next (the panels sharing its posts, null at an end or a way
+in), states, state}`. `marks`: combinations that do not work well, for a
+game's AI to read rather than for us to fix: `{kind: steep, node, rise,
+note}` where a panel's ground climbs more than 1 in 4 (its infill
+shears to follow). `pieces`: every chunk node's extras, by node name.
+
+**`extras.breakables`** lists each panel (`{node, object, fence, kind:
+smashes, speed, stages, pieces, mass}`); a chunk on its own (placed as an
+object) is `kind: knocks`.
+
+In the Room Creator: a street's **Fence along it** and a building's
+**Fence round its lot** (see the manual).
 
 ## Attach points
 

@@ -801,6 +801,13 @@ RoomDesign repairRoom(RoomDesign d) {
               b.fittedTo(d.copyWith(width: w, depth: dp)),
           ]
         : const [],
+    // (Fence runs: outdoors only, each id once.)
+    fenceRuns: d.outdoor
+        ? [
+            for (final (i, f) in d.fenceRuns.take(maxFenceRuns).indexed)
+              if (d.fenceRuns.indexWhere((g) => g.id == f.id) == i) f,
+          ]
+        : const [],
     // (Levels and ramps stand on a terrain.)
     landforms: d.outdoor && d.terrain != null
         ? [for (final f in d.landforms.take(maxLandforms)) f.fittedTo(d)]
