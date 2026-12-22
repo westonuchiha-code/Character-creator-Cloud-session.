@@ -37,7 +37,25 @@ class GradeLine {
     this.isStreet,
     this.source, [
     this.stops,
+    this.raise,
+    this.bridges = const [],
   ]) : along = _lengths(pts);
+
+  /// A road's own height over its grade [s] metres along it (its pieces'
+  /// rises: an embankment or a cutting; null: none).
+  final double Function(double s)? raise;
+
+  /// A road's bridges (from, to along it): the land under them is left
+  /// as it is (their ends' embankments easing down under them).
+  final List<(double, double)> bridges;
+
+  /// Whether [s] metres along it is on one of its bridges (or within
+  /// [margin] metres of one).
+  bool _bridged(double s, [double margin = 0]) =>
+      bridges.any((b) => s > b.$1 - margin && s < b.$2 + margin);
+
+  /// Its surface's height [s] metres along it: its grade and its raise.
+  double surface(double s) => profile(s) + (raise?.call(s) ?? 0);
 
   /// Which of its points are stations (null: every one, with a landing
   /// round each turn; a road laid in pieces: its pieces' joints, no
@@ -191,6 +209,8 @@ class GradeNet {
           true,
           s,
           s.byPieces ? net.stops(i) : null,
+          net.raised(i) ? (v) => net.elevAt(i, v) : null,
+          net.bridges(i),
         ),
       );
     }
@@ -252,6 +272,8 @@ class GradeNet {
         for (final (x, z) in meet) {
           final (_, s) = l.spot(x, z);
           final (px, pz, _, _) = l.at(s);
+          // (One passing over the other on a bridge: they don't meet.)
+          if (l._bridged(s, 1) || o._bridged(o.spot(px, pz).$2, 1)) continue;
           found.add((
             s,
             j < i ? o.profile(o.spot(px, pz).$2) : _heightFor(d, i, px, pz),
@@ -303,6 +325,8 @@ class GradeNet {
         if (s1 - s0 < gradeMinPiece * 2) return;
         var worst = 0.0, at = 0.0, ah = 0.0;
         for (var t = s0 + gradeMinPiece; t <= s1 - gradeMinPiece; t += 0.5) {
+          // (A bridge runs straight over whatever is under it.)
+          if (l._bridged(t)) continue;
           final (x, z, _, _) = l.at(t);
           final h = _heightFor(d, i, x, z);
           final dev = (h - (h0 + (h1 - h0) * (t - s0) / (s1 - s0))).abs();
@@ -338,8 +362,11 @@ class GradeNet {
   /// A station's height for line [i] at ([x], [z]): an earlier line's
   /// surface if it lies on one, else the land's.
   double _heightFor(RoomDesign d, int i, double x, double z) {
+    final (_, own) = lines[i].spot(x, z);
     for (var j = 0; j < i; j++) {
       final (dist, s) = lines[j].spot(x, z);
+      // (Not where one passes over the other on a bridge.)
+      if (lines[i]._bridged(own, 1) || lines[j]._bridged(s, 1)) continue;
       if (dist < lines[j].half + 1e-6) return lines[j].profile(s);
     }
     return _land(d, x, z);
@@ -405,10 +432,19 @@ class GradeNet {
     GradeLine? which;
     for (final l in lines) {
       final (dist, s) = l.spot(x, z);
-      final o = dist - l.outer;
+      var o = dist - l.outer;
+      var at = s;
+      for (final (a, b) in l.bridges) {
+        if (s > a && s < b) {
+          // (Under a bridge: outside its footprint as far as it is in
+          // from the bridge's nearer end, whose height it eases from.)
+          o = math.max(o, math.min(s - a, b - s));
+          at = s - a < b - s ? a : b;
+        }
+      }
       if (o < best) {
         best = o;
-        h = l.profile(s);
+        h = l.surface(at);
         which = l;
       }
     }

@@ -1178,6 +1178,30 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.
     The sample **Road network** has a divided highway that gains a lane
     each way, curves and drops it again, a four-lane road that curves
     and narrows into a T with a town street.
+  - **Ramps and bridges** (pieces): each piece has a **Climb** (up to
+    its length × about 0.14; below 0 it falls) and **Under it**: **The
+    land** (built up into an embankment under a climbing road, cut away
+    into a cutting under a falling one) or **A bridge: a deck on piers**
+    (a concrete deck with low parapets and square piers; the land and any
+    road under it are left as they are, and traffic over and under it
+    never meets). A run of climbing pieces climbs smoothly as one ramp.
+    For an overpass: climb (about 4.5 m over 35 m), a bridge piece
+    across the road under it, then fall; or let the road under it fall
+    into a cutting so the climb can be shorter. A bridge too low over a
+    road (under 4 m clear) or over 30 m without a pier is marked in the
+    export.
+  - **Starts** (pieces): **From its own start**, or **Off-ramp of** /
+    **On-ramp to** another street: a slip road. It starts beside that
+    road's outermost lane (**Side**: right or left of the way that road
+    is laid; **Where along it**) and widens out of it over its first
+    24 m. An off-ramp is laid the way that side's traffic goes; an
+    on-ramp is laid back from where it joins (its traffic drives towards
+    the road and merges in). All its lanes run one way. Lay its pieces
+    (and their climb) to where it meets the other road; a slip road
+    meeting a road at another height is marked in the export.
+    The sample **Interchange** has a divided highway in a cutting, a
+    two-lane road crossing over it on a bridge and four slip roads
+    joining them.
 - **Race tracks** (outdoors, up to 4; the Track kit): **Add a track** lays
   a small oval in the middle of the area. A track is pieces laid end to
   end from its start line; each piece starts where the last one ends.

@@ -2373,7 +2373,8 @@ Each one:
 | `median` | the median's width at its start in metres (0-8; default 0, written only when not 0): a raised strip between the two ways, kerbed and paved like the pavements, `kerb` high |
 | `drive` | `right` (default, not written) or `left`: the side traffic keeps to; on the right the `forward` lanes are right of the way it is laid |
 | `speed` | `residential`, `town`, `main`, `highway` (missing: from its lanes, see Roads and traffic) |
-| `heading`, `pieces` | (only when laid in pieces) the way it sets off from its start (degrees about +Y, 0 = +Z, 90 = +X, steps of 15) and its pieces end to end: `{kind: straight, length}` (2-100 m) or `{kind: curve, radius, angle}` (radius 6-250 m to its middle line, grown to keep its inside edge 3 m from the curve's middle; angle up to ±180°, + turns right), each with optional `forward`, `backward`, `median`: the lanes and median by its end (missing: as before), changing smoothly (eased) along it |
+| `heading`, `pieces` | (only when laid in pieces) the way it sets off from its start (degrees about +Y, 0 = +Z, 90 = +X, steps of 15) and its pieces end to end: `{kind: straight, length}` (2-100 m) or `{kind: curve, radius, angle}` (radius 6-250 m to its middle line, grown to keep its inside edge 3 m from the curve's middle; angle up to ±180°, + turns right), each with optional `forward`, `backward`, `median`: the lanes and median by its end (missing: as before), changing smoothly (eased) along it; optional `rise` (metres it climbs, below 0 falls; at most its length × tan 12° / 1.5, the Track kit's limit; missing: 0) and `bridge` (`true`: a deck on piers, see Roads and traffic) |
+| `slip` | (only when laid in pieces) a slip road of another street: `{street, at, side, kind}`: that street's `id`, metres along it, `right` or `left` of the way it is laid, `off` (an off-ramp: starts there beside its outermost lane, laid the way that side's traffic goes, all its lanes `forward`) or `on` (an on-ramp: laid back from where it joins, all its lanes `backward`, driving towards that street); its start and heading come from that street (its own `points` and `heading` are kept but not used) |
 | `walk` | each pavement's width in metres (0-5; default 2.5) |
 | `kerb` | the kerb's height in metres (0-0.25; default 0.12): the pavement's top over the land |
 | `style` | `town` (blue-black asphalt `phAsphalt`, warm slabs `phPavement`, a yellow centre line) or `plain` (grey asphalt `phAsphaltGrey`, concrete `phConcrete`, white lines); kerbstones are `phKerb` |
@@ -2429,10 +2430,12 @@ or in pieces):
 | `length` | metres along its middle line |
 | `centreLine` | `{spacing: 2, s, points}`: its middle line every 2 m and its end |
 | `pieces` | (laid in pieces) each piece as in the design with `index`, `from`, `to` (`s`), `lanesStart` and `lanesEnd` (`{forward, backward, median}`), and on a curve `curveKmh`: the comfortable speed round it (a quarter of g sideways, never over `speedKmh`): what traffic slows to |
-| `lanes` | each lane (each run of it, if it comes and goes): `id` (`<street>_f<n>` forward, `<street>_b<n>` backward, `_2`... for a later run), `street`, `direction` (`forward`: the way the street is laid; `backward`), `index` (0 next to the middle or the median: the fast lane; higher outwards), `from`, `to` (`s`), `speedKmh`, `width` (its full width), `begins` / `ends` (`roadEnd`, or `taper`: it opens from the road's edge, `opensFrom` the lane inside it, or narrows away, `mergesInto` the lane inside it), `s`, `points` and `widths` (every 2 m **in the order its traffic drives**: a backward lane's run from high `s` to low), `full` (`[from, to]` in `s`: where it is its full width; traffic drives in it and cars are put in it only there, a taper is narrower than a car) |
-| `ends` | its two ends: `end` (`start` or `end`), `s`, `position` (the middle line's end), `outward` (a level unit, out of the road) and its `yaw`, `lanes` (`{forward, backward, median, laneWidth, drive}`: the profile another road must have to join on), `left`, `right` (metres from `position` to the road's edges, looking out), `across` (the lanes there, left to right looking out: `{lane, offset, leaving}`, `offset` metres right of `position`, `leaving` true for traffic driving out of this end), `joins` (`{street, s}` when the end lies on another street's road: traffic turns into that street there; else null) and `open` (no street there: where a road in another area can join on; end a road on the area's edge to join areas) |
+| `lanes` | each lane (each run of it, if it comes and goes): `id` (`<street>_f<n>` forward, `<street>_b<n>` backward, `_2`... for a later run), `street`, `direction` (`forward`: the way the street is laid; `backward`), `index` (0 next to the middle or the median: the fast lane; higher outwards), `from`, `to` (`s`), `speedKmh`, `width` (its full width), `begins` / `ends` (`roadEnd`, or `taper`: it opens from the road's edge, `opensFrom` the lane inside it, or narrows away, `mergesInto` the lane inside it), `s`, `points` and `widths` (every 2 m **in the order its traffic drives**: a backward lane's run from high `s` to low), `full` (`[from, to]` in `s`: where it is its full width; traffic drives in it and cars are put in it only there, a taper is narrower than a car). Its points are at their real heights: on a ramp on the embankment or in the cutting, on a bridge on its deck, so traffic over and under a bridge never meets. A slip road's lane `begins` `slip` with `divergesFrom` (the lane of the street it leaves, its outermost on that side) and `divergesAt` (`s` on that street), or `ends` `slip` with `mergesInto` and `mergesAt`; `taper` (metres): over its first (or last) metres it widens from nothing at that lane's edge. That street's lane lists it in `exits` (`{lane, s}`: where traffic may leave for it) or `entries` (where traffic joins from it) |
+| `ends` | its two ends: `end` (`start` or `end`), `s`, `position` (the middle line's end), `outward` (a level unit, out of the road) and its `yaw`, `lanes` (`{forward, backward, median, laneWidth, drive}`: the profile another road must have to join on), `left`, `right` (metres from `position` to the road's edges, looking out), `across` (the lanes there, left to right looking out: `{lane, offset, leaving}`, `offset` metres right of `position`, `leaving` true for traffic driving out of this end), `joins` (`{street, s}` when the end lies on another street's road: traffic turns into that street there; a slip road's start also has `slip`: `off` or `on`; else null) and `open` (no street there: where a road in another area can join on; end a road on the area's edge to join areas) |
+| `slip` | (a slip road) `{street, at, side, kind}` as in the design |
+| `bridges` | its bridges (bridge pieces in a row): `id` (`<street>_<n>`), `from`, `to`, `length` (`s`, metres), `deck` (`{lowest, highest}`: its road's height; `depth` 0.6 m under it, `parapet` 0.9 m high along each side), `piers` (`{position: [x, y, z] at its foot, height, size: 0.8}`, square, under its middle on a deck under 10 m wide, else two; none on a road or pavement), `over` (each street under it: `{street, s, clearance}`, the least room in metres between that road and the deck's underside), `longestSpan` (metres between its ends and piers), `marks` |
 | `crossings` | the zebra crossings as `[from, to]` in `s` |
-| `marks` | what does not work well, for a game's AI to read: `{kind: pastAreaEdge, from, to, note}` where its road runs past the area's edge and is cut off there |
+| `marks` | what does not work well, for a game's AI to read: `{kind, from, to, note}`: `pastAreaEdge` (its road runs past the area's edge and is cut off there); `heightGap` (with `gap`: an end meets the road it joins this many metres above it, below 0 below: traffic cannot drive across); `lowClearance` (with `street`, `clearance`: under 4 m over a road under its bridge: tall bodies and roof loads may not pass); `longSpan` (with `span`: over 30 m without a pier) |
 
 To join two areas' roads: put them side by side so an `open` end of one
 meets an `open` end of the other at the same `position`, `outward`
@@ -2441,10 +2444,27 @@ opposite, with the same `lanes`; then lane `across[k]` of one meets
 (through its pieces and tapers): a car follows its lane's `points`; where
 a lane `ends` with `mergesInto` it changes into that lane before the end.
 
+Ramps and bridges: a piece's `rise` builds the land up under it (an
+embankment, its bank easing back to the land) or cuts it away (a
+cutting); a run of climbing pieces is one smooth climb, level where the
+climb ends. A `bridge` piece's road is a deck on its own, built as
+`street_bridge_<street>_<n>_<material>` nodes (extras `street: bridge`,
+`bridge: <street>_<n>`): its road (lane lines painted), walkways and
+median a kerb higher, low concrete parapets (`phConcrete`), the deck's
+faces and underside, square piers down to the land. Nothing of it is in
+the street shape on the land: a road under it is built whole, the land
+under it is left as it is (easing up to its ends), and roads crossing
+under it do not meet it (no landing, no zebra, no join).
+
 The sample "Road network" (`roadSample`): a divided highway (2 + 2 lanes
 3.5 m, a 3 m median) gaining a lane each way, curving and dropping it
 again, open ends on two edges; a four-lane road curving and narrowing to
-two lanes into a T with a town street.
+two lanes into a T with a town street. The sample "Interchange"
+(`interchangeSample`): a diamond interchange: a divided highway (2 + 2)
+in a 2.6 m cutting, a two-lane road crossing over it on embankments and a
+30 m bridge (4.5 m clear under it), four one-lane slip roads (off-ramps
+climbing to the crossing road before the bridge, on-ramps coming down
+after it); checked by `packages/room_kit/test/road_bridges_test.dart`.
 
 ### Race tracks (version 5)
 

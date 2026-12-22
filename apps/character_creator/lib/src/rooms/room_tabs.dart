@@ -1475,6 +1475,10 @@ List<PageRow> _streetRows(RoomCtx ctx) {
   return rows;
 }
 
+/// How the street pages call street [s] of [d]: "street 2".
+String _streetName(RoomDesign d, RoomStreet s) =>
+    'street ${d.streets.indexWhere((o) => o.id == s.id) + 1}';
+
 /// A street's lanes: a road type in one go, the lanes each way, their
 /// width, the median, the side traffic keeps to and the speed class.
 List<PageRow> _laneRows(RoomStreet s, void Function(RoomStreet) set) {
@@ -1587,45 +1591,120 @@ List<PageRow> _roadPieceRows(
     ),
   );
   final (px, pz) = s.points.first;
+  final slip = s.slip;
+  // (Streets a slip road may join: the others, not slip roads themselves.)
+  final hosts = [
+    for (final o in d.streets)
+      if (o.id != s.id && !(o.byPieces && o.slip != null)) o,
+  ];
+  final net = streetNetOf(d);
+  final host = slip == null
+      ? -1
+      : net.streets.indexWhere((o) => o.id == slip.street);
   final rows = <PageRow>[
-    NumberRow(
-      'Start across',
-      id: 'streetX:${s.id}:0',
-      value: px.toDouble(),
-      min: 0,
-      max: (d.width - 1).toDouble(),
-      steps: d.width - 1,
-      format: (v) => _metres(v * RoomDesign.cell),
-      onChanged: (v) => set(s.copyWith(points: [(v.round(), pz)])),
-    ),
-    NumberRow(
-      'Start back to front',
-      id: 'streetZ:${s.id}:0',
-      value: pz.toDouble(),
-      min: 0,
-      max: (d.depth - 1).toDouble(),
-      steps: d.depth - 1,
-      format: (v) => _metres(v * RoomDesign.cell),
-      onChanged: (v) => set(s.copyWith(points: [(px, v.round())])),
-    ),
-    NumberRow(
-      'Start heading',
-      id: 'streetHeading:${s.id}',
-      value: s.heading.toDouble(),
-      min: 0,
-      max: 345,
-      steps: 23,
-      format: deg,
-      onChanged: (v) => set(s.copyWith(heading: v.round())),
-    ),
+    ChoiceRow('Starts', [
+      Choice(
+        'From its own start',
+        selected: slip == null,
+        pick: () => set(s.copyWith(slip: () => null).fitted),
+      ),
+      for (final o in hosts)
+        for (final kind in SlipKind.values)
+          Choice(
+            '${kind == SlipKind.off ? 'Off-ramp of' : 'On-ramp to'} '
+            '${_streetName(d, o)}',
+            selected: slip?.street == o.id && slip?.kind == kind,
+            pick: () => set(
+              s
+                  .copyWith(
+                    slip: () => (slip ?? RoadSlip(street: o.id)).copyWith(
+                      street: o.id,
+                      kind: kind,
+                    ),
+                  )
+                  .fitted,
+            ),
+          ),
+    ], id: 'streetSlip:${s.id}'),
+    if (slip != null) ...[
+      NoteRow(
+        slip.kind == SlipKind.off
+            ? 'An off-ramp starts beside that road\'s outermost lane and '
+                  'runs the way its traffic goes, widening out of it over '
+                  'its first ${_metres(StreetNet.slipTaper)}; lay its pieces '
+                  'away from there.'
+            : 'An on-ramp is laid back from where it joins that road\'s '
+                  'outermost lane (its traffic drives the other way, '
+                  'towards that road, and merges in over its last '
+                  '${_metres(StreetNet.slipTaper)}).',
+      ),
+      ChoiceRow('Side', [
+        Choice(
+          'Right of the way it is laid',
+          selected: slip.right,
+          pick: () => set(s.copyWith(slip: () => slip.copyWith(right: true))),
+        ),
+        Choice(
+          'Left',
+          selected: !slip.right,
+          pick: () => set(s.copyWith(slip: () => slip.copyWith(right: false))),
+        ),
+      ], id: 'streetSlipSide:${s.id}'),
+      if (host >= 0)
+        NumberRow(
+          'Where along it',
+          id: 'streetSlipAt:${s.id}',
+          value: slip.at.clamp(0.0, net.length(host)),
+          min: 0,
+          max: math.max(1, net.length(host)),
+          steps: math.max(1, net.length(host).round()),
+          format: _metres,
+          onChanged: (v) => set(s.copyWith(slip: () => slip.copyWith(at: v))),
+        ),
+    ],
+    if (slip == null) ...[
+      NumberRow(
+        'Start across',
+        id: 'streetX:${s.id}:0',
+        value: px.toDouble(),
+        min: 0,
+        max: (d.width - 1).toDouble(),
+        steps: d.width - 1,
+        format: (v) => _metres(v * RoomDesign.cell),
+        onChanged: (v) => set(s.copyWith(points: [(v.round(), pz)])),
+      ),
+      NumberRow(
+        'Start back to front',
+        id: 'streetZ:${s.id}:0',
+        value: pz.toDouble(),
+        min: 0,
+        max: (d.depth - 1).toDouble(),
+        steps: d.depth - 1,
+        format: (v) => _metres(v * RoomDesign.cell),
+        onChanged: (v) => set(s.copyWith(points: [(px, v.round())])),
+      ),
+      NumberRow(
+        'Start heading',
+        id: 'streetHeading:${s.id}',
+        value: s.heading.toDouble(),
+        min: 0,
+        max: 345,
+        steps: 23,
+        format: deg,
+        onChanged: (v) => set(s.copyWith(heading: v.round())),
+      ),
+    ],
   ];
   for (final (k, p) in s.pieces.indexed) {
+    final most = RoadPiece.maxRiseFor(p.lengthM);
     final curve = p.kind == RoadPieceKind.curve;
     rows.addAll([
       HeadingRow(
         'Piece ${k + 1} · ${p.kind.label}'
         '${curve ? ' ${p.angle > 0 ? 'right' : 'left'} ${deg(p.angle.abs())}' : ''}'
-        ' · ${_metres(p.lengthM)}${p.changes ? ' · lanes change' : ''}',
+        ' · ${_metres(p.lengthM)}${p.changes ? ' · lanes change' : ''}'
+        '${p.rise != 0 ? ' · ${p.rise > 0 ? 'climbs' : 'falls'} ${_metres(p.rise.abs())}' : ''}'
+        '${p.bridge ? ' · bridge' : ''}',
       ),
       ChoiceRow('Kind', [
         for (final v in RoadPieceKind.values)
@@ -1689,6 +1768,30 @@ List<PageRow> _roadPieceRows(
             );
           },
         ),
+      NumberRow(
+        'Climb (falls below 0)',
+        id: 'roadRise:${s.id}:$k',
+        value: p.rise.clamp(-most, most),
+        min: -most,
+        max: most,
+        steps: math.max(2, (most * 20).round()),
+        format: (v) => v.abs() < 0.05
+            ? 'level'
+            : '${v > 0 ? 'up' : 'down'} ${v.abs().toStringAsFixed(1)} m',
+        onChanged: (v) => setPiece(k, p.copyWith(rise: v.abs() < 0.05 ? 0 : v)),
+      ),
+      ChoiceRow('Under it', [
+        Choice(
+          'The land (built up or cut away)',
+          selected: !p.bridge,
+          pick: () => setPiece(k, p.copyWith(bridge: false)),
+        ),
+        Choice(
+          'A bridge: a deck on piers',
+          selected: p.bridge,
+          pick: () => setPiece(k, p.copyWith(bridge: true)),
+        ),
+      ], id: 'roadBridge:${s.id}:$k'),
       NumberRow(
         'Median by its end',
         id: 'roadMedian:${s.id}:$k',

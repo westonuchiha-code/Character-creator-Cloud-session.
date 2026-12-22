@@ -1,4 +1,4 @@
-// Review sheets of the open-world road system, step 1 (room_kit's
+// Review sheets of the open-world road system, steps 1 and 2 (room_kit's
 // streets.dart, street_build.dart, road_data.dart; master list step
 // 10j2): multi-lane roads and highways laid as pieces. Everything is read
 // back from the exported files: each area's .glb (its meshes and its
@@ -8,7 +8,11 @@
 //     (placed on the lanes' exported middle lines) for scale.
 //   MODE=network: a small joined network from above, with the lanes'
 //     exported lines drawn over it, and two views from the road.
-//   MODE=all: both.
+//   MODE=bridges: step 2's pieces alone (ramps, a cutting, bridges over a
+//     dip and over a road, slip roads), kei cars on their lanes.
+//   MODE=interchange: the sample "Interchange" from above with its lanes
+//     drawn, and views from the road.
+//   MODE=all: every sheet.
 //
 //   flutter test --enable-impeller --enable-flutter-gpu \
 //     tool/road_sheet_test.dart --dart-define=OUT=/some/dir \
@@ -225,6 +229,50 @@ RoomStreet _road(
   pieces: pieces,
 ).withLanes(forward: forward, backward: backward, lane: lane, median: median);
 
+/// Over a picture from [cam], from the export: each lane's middle line
+/// (forward lanes cyan, backward lanes orange) with an arrow the way it
+/// drives, and the roads' ends (white: open, green: joins another
+/// street).
+void _overlay(ui.Canvas c, Camera cam, List<Map> roads, double w, double h) {
+  ui.Offset? p(List q) => _project(cam, _v(q), w, h);
+  ui.Paint pen(int colour, double width) => ui.Paint()
+    ..color = ui.Color(colour)
+    ..strokeWidth = width
+    ..style = ui.PaintingStyle.stroke;
+  for (final r in roads) {
+    for (final l in (r['lanes'] as List).cast<Map>()) {
+      final colour = l['direction'] == 'forward' ? 0xCC30E0F0 : 0xCCF0A030;
+      final pts = (l['points'] as List).cast<List>();
+      final path = ui.Path();
+      for (final (i, q) in pts.indexed) {
+        final o = p(q);
+        if (o == null) continue;
+        i == 0 ? path.moveTo(o.dx, o.dy) : path.lineTo(o.dx, o.dy);
+      }
+      c.drawPath(path, pen(colour, 2));
+      for (var i = 4; i + 1 < pts.length; i += 10) {
+        final a = p(pts[i]), b = p(pts[i + 1]);
+        if (a == null || b == null) continue;
+        final dir = (b - a) / (b - a).distance;
+        final n = ui.Offset(-dir.dy, dir.dx);
+        c.drawPath(
+          ui.Path()
+            ..moveTo(b.dx + dir.dx * 6, b.dy + dir.dy * 6)
+            ..lineTo(b.dx - dir.dx * 4 + n.dx * 5, b.dy - dir.dy * 4 + n.dy * 5)
+            ..lineTo(b.dx - dir.dx * 4 - n.dx * 5, b.dy - dir.dy * 4 - n.dy * 5)
+            ..close(),
+          ui.Paint()..color = ui.Color(colour | 0xFF000000),
+        );
+      }
+    }
+    for (final e in (r['ends'] as List).cast<Map>()) {
+      final o = p(e['position'] as List);
+      if (o == null) continue;
+      c.drawCircle(o, 7, pen(e['open'] == true ? 0xFFFFFFFF : 0xFF40E060, 3));
+    }
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
@@ -428,52 +476,7 @@ void main() {
     final c = _start(rec, w, h + vh + 190);
     final img = await _shot(s, cam, w, h);
     c.drawImage(img, const ui.Offset(0, 0), ui.Paint());
-    // Over it, from the export: each lane's middle line (forward lanes
-    // cyan, backward lanes orange) with an arrow the way it drives, and
-    // the roads' ends (white: open, green: joins another street).
-    ui.Offset? p(List q) => _project(cam, _v(q), w, h);
-    ui.Paint pen(int colour, double width) => ui.Paint()
-      ..color = ui.Color(colour)
-      ..strokeWidth = width
-      ..style = ui.PaintingStyle.stroke;
-    for (final r in roads) {
-      for (final l in (r['lanes'] as List).cast<Map>()) {
-        final colour = l['direction'] == 'forward' ? 0xCC30E0F0 : 0xCCF0A030;
-        final pts = (l['points'] as List).cast<List>();
-        final path = ui.Path();
-        for (final (i, q) in pts.indexed) {
-          final o = p(q);
-          if (o == null) continue;
-          i == 0 ? path.moveTo(o.dx, o.dy) : path.lineTo(o.dx, o.dy);
-        }
-        c.drawPath(path, pen(colour, 2));
-        for (var i = 4; i + 1 < pts.length; i += 10) {
-          final a = p(pts[i]), b = p(pts[i + 1]);
-          if (a == null || b == null) continue;
-          final dir = (b - a) / (b - a).distance;
-          final n = ui.Offset(-dir.dy, dir.dx);
-          c.drawPath(
-            ui.Path()
-              ..moveTo(b.dx + dir.dx * 6, b.dy + dir.dy * 6)
-              ..lineTo(
-                b.dx - dir.dx * 4 + n.dx * 5,
-                b.dy - dir.dy * 4 + n.dy * 5,
-              )
-              ..lineTo(
-                b.dx - dir.dx * 4 - n.dx * 5,
-                b.dy - dir.dy * 4 - n.dy * 5,
-              )
-              ..close(),
-            ui.Paint()..color = ui.Color(colour | 0xFF000000),
-          );
-        }
-      }
-      for (final e in (r['ends'] as List).cast<Map>()) {
-        final o = p(e['position'] as List);
-        if (o == null) continue;
-        c.drawCircle(o, 7, pen(e['open'] == true ? 0xFFFFFFFF : 0xFF40E060, 3));
-      }
-    }
+    _overlay(c, cam, roads, w, h);
     _text(
       c,
       'The sample "Road network" from above (100 m square), read back from '
@@ -519,5 +522,281 @@ void main() {
       _text(c, label, x + 6, h + 100, width: w / 2 - 12);
     }
     await _save(rec, w, h + vh + 190, 'road_network.png');
+  });
+
+  test('bridges sheet', skip: !on('bridges'), () async {
+    RoomStreet highway(List<RoadPiece> pieces, {String id = 'r'}) => RoomStreet(
+      id: id,
+      points: const [(100, 4)],
+      walk: 0,
+      kerb: 0.15,
+      style: StreetStyle.plain,
+      centre: StreetLine.none,
+      edges: true,
+      crossings: false,
+      pieces: pieces,
+    ).withLanes(forward: 2, backward: 2, lane: 3.5, median: 3);
+    RoomStreet slip(String id, double at, SlipKind kind, List<RoadPiece> p) =>
+        RoomStreet(
+          id: id,
+          points: const [(100, 100)],
+          walk: 0,
+          kerb: 0.15,
+          style: StreetStyle.plain,
+          centre: StreetLine.none,
+          edges: true,
+          crossings: false,
+          slip: RoadSlip(street: 'r', at: at, kind: kind),
+          pieces: p,
+        ).withLanes(forward: 1, backward: 0, lane: 3.75);
+    // (A dip 4 m deep and about 16 m across, left to right.)
+    RoomDesign dip(List<RoomStreet> streets) {
+      final d = _with(streets);
+      final t = RoomTerrain.flat(d);
+      for (var k = 0; k < t.nz; k++) {
+        final z = k * RoomTerrain.spacing - d.depthM / 2;
+        final v = -4 * math.exp(-math.pow(z / 7, 4).toDouble());
+        for (var i = 0; i < t.nx; i++) {
+          t.heights[k * t.nx + i] = v;
+        }
+      }
+      return d.copyWith(terrain: () => t);
+    }
+
+    final cells = <(String, RoomDesign, double)>[
+      (
+        'Ramp: a two-lane road climbs 3 m on an embankment and comes down',
+        _with([
+          _road(
+            [
+              const RoadPiece(length: 12),
+              const RoadPiece(length: 30, rise: 3),
+              const RoadPiece(length: 12),
+              const RoadPiece(length: 30, rise: -3),
+              const RoadPiece(length: 10),
+            ],
+            start: (100, 4),
+          ),
+        ]),
+        0.5,
+      ),
+      (
+        'Cutting: a four-lane road drops 3 m below the land and climbs out',
+        _with([
+          _road(
+            [
+              const RoadPiece(length: 12),
+              const RoadPiece(length: 30, rise: -3),
+              const RoadPiece(length: 12),
+              const RoadPiece(length: 30, rise: 3),
+              const RoadPiece(length: 10),
+            ],
+            forward: 2,
+            backward: 2,
+            lane: 3.25,
+            start: (100, 4),
+          ),
+        ]),
+        0.5,
+      ),
+      (
+        'Bridge over a dip 4 m deep: deck, parapets, piers; the land left '
+            'as it is under it',
+        dip([
+          _road(
+            [
+              const RoadPiece(length: 32),
+              const RoadPiece(length: 30, bridge: true),
+              const RoadPiece(length: 32),
+            ],
+            start: (100, 4),
+          ),
+        ]),
+        0.5,
+      ),
+      (
+        'Overpass: a two-lane road climbs 4.3 m and bridges a four-lane '
+            'road dipping 1.5 m (5.2 m clear under it)',
+        _with([
+          _road(
+            [
+              const RoadPiece(length: 32.5, rise: 4.3),
+              const RoadPiece(length: 30, bridge: true),
+              const RoadPiece(length: 32.5, rise: -4.3),
+            ],
+            start: (100, 4),
+          ),
+          _road(
+            [
+              const RoadPiece(length: 25),
+              const RoadPiece(length: 15, rise: -1.5),
+              const RoadPiece(length: 19.5),
+              const RoadPiece(length: 15, rise: 1.5),
+              const RoadPiece(length: 25),
+            ],
+            forward: 2,
+            backward: 2,
+            lane: 3.25,
+            walk: 0,
+            style: StreetStyle.plain,
+            start: (0, 100),
+          ).copyWith(id: 'low', heading: 90),
+        ]),
+        0.5,
+      ),
+      (
+        'Off-ramp: a lane leaves the highway\'s outer lane and curves away',
+        _with([
+          highway([const RoadPiece(length: 95)]),
+          slip('off', 20, SlipKind.off, const [
+            RoadPiece(kind: RoadPieceKind.curve, radius: 50, angle: 15),
+            RoadPiece(length: 15),
+            RoadPiece(kind: RoadPieceKind.curve, radius: 50, angle: -15),
+            RoadPiece(length: 20),
+          ]),
+        ]),
+        0.45,
+      ),
+      (
+        'On-ramp: a lane curves in and merges into the highway\'s outer lane',
+        _with([
+          highway([const RoadPiece(length: 95)]),
+          slip('on', 75, SlipKind.on, const [
+            RoadPiece(kind: RoadPieceKind.curve, radius: 50, angle: -15),
+            RoadPiece(length: 15),
+            RoadPiece(kind: RoadPieceKind.curve, radius: 50, angle: 15),
+            RoadPiece(length: 20),
+          ]),
+        ]),
+        0.55,
+      ),
+    ];
+    const cw = 640.0, ch = 400.0, cols = 3, head = 40.0;
+    final rows = (cells.length / cols).ceil();
+    final w = cw * cols, h = head + (ch + 24) * rows;
+    final rec = ui.PictureRecorder();
+    final c = _start(rec, w, h);
+    _text(
+      c,
+      'Roads, step 2: ramps, bridges and slip roads, each alone, read back '
+      'from the area export; kei cars (3.4 m) on the exported lane lines '
+      '(at their exported heights), facing their traffic.',
+      12,
+      10,
+      size: 18,
+    );
+    const bodies = ['hotHatch', 'keiVan', 'keiTruck', 'tallWagon'];
+    for (final (i, (label, d, at)) in cells.indexed) {
+      final (node, roads) = await _area(d, 'b$i');
+      final s = _scene(d)..root.add(node);
+      var k = 0;
+      for (final r in roads) {
+        for (final l in (r['lanes'] as List).cast<Map>()) {
+          for (final f in r['slip'] != null ? [0.2, 0.75] : [0.15, 0.6]) {
+            s.root.add(await _onLane(l, f, bodies[k % 4], k));
+            k++;
+          }
+        }
+      }
+      // (From the right of the first road, a little behind its middle.)
+      final net = streetNetOf(d);
+      final mid = net.length(0) * at;
+      final (mx, mz, fx, fz) = net.frameAt(0, mid);
+      final top = streetSurfaceAt(d, net, 0, mid);
+      final target = Vector3(mx, top - 1, mz);
+      // (Low from the side for the bridge over a dip, to see under it.)
+      final low = i == 2;
+      final from =
+          target +
+          Vector3(-fz, 0, fx) * (low ? 34 : 30) +
+          Vector3(fx, 0, fz) * (low ? -6 : -22) +
+          Vector3(0, low ? 3 : 13, 0);
+      final x = (i % cols) * cw, y = head + (i ~/ cols) * (ch + 24);
+      final img = await _shot(s, _look(from, target, 55), cw - 8, ch);
+      c.drawImage(img, ui.Offset(x + 4, y + 20), ui.Paint());
+      _text(c, label, x + 6, y + 2, width: cw - 12);
+    }
+    await _save(rec, w, h, 'road_bridges.png');
+  });
+
+  test('interchange sheet', skip: !on('interchange'), () async {
+    final d = interchangeSample;
+    final (node, roads) = await _area(d, 'interchange');
+    final s = _scene(d)..root.add(node);
+    const bodies = ['hotHatch', 'keiVan', 'keiTruck', 'tallWagon', 'roadster'];
+    var k = 0;
+    for (final r in roads) {
+      for (final l in (r['lanes'] as List).cast<Map>()) {
+        final fs = r['slip'] != null ? const [0.5] : const [0.2, 0.5, 0.8];
+        for (final f in fs) {
+          s.root.add(await _onLane(l, f, bodies[k % bodies.length], k));
+          k++;
+        }
+      }
+    }
+    const w = 1400.0, h = 1400.0;
+    final cam = Camera(yaw: 0, pitch: -math.pi / 2 + 1e-4, fov: 44, near: 1)
+      ..position = Vector3(0, 125, 0.0);
+    const vh = 420.0;
+    final rec = ui.PictureRecorder();
+    final total = h + 2 * (vh + 40) + 110;
+    final c = _start(rec, w, total);
+    c.drawImage(await _shot(s, cam, w, h), ui.Offset.zero, ui.Paint());
+    _overlay(c, cam, roads, w, h);
+    _text(
+      c,
+      'The sample "Interchange" from above (100 m square), read back from '
+      'its export: a divided highway (2 + 2) in a cutting 2.6 m deep, a '
+      'two-lane road crossing over it on a 30 m bridge (4.5 m clear under '
+      'it), four slip roads joining them (off-ramps climb from the highway '
+      'before the bridge, on-ramps come down and join it after). Lines are '
+      'the exported lanes (cyan forward, orange backward, arrows the way '
+      'traffic drives); slip lanes leave and join the highway\'s outer '
+      'lanes; circles are road ends (white open, green joining a road).',
+      12,
+      h + 8,
+      width: w - 24,
+      size: 15,
+    );
+    Map lane(String id) => roads
+        .expand((r) => (r['lanes'] as List).cast<Map>())
+        .firstWhere((l) => l['id'] == id);
+    Camera behind(Map lane, double f, {double back = 9, double up = 3}) {
+      final pts = (lane['points'] as List).cast<List>();
+      final k = ((pts.length - 2) * f).round();
+      final a = _v(pts[k]), b = _v(pts[k + 1]);
+      final dir = (b - a)..y = 0;
+      dir.normalize();
+      final from = a - dir * back + Vector3(0, up, 0);
+      return _look(from, a + dir * 12 + Vector3(0, 0.8, 0), 60);
+    }
+
+    final views = [
+      (
+        'On the highway, coming up to the bridge in the cutting',
+        behind(lane('hw_f1'), 0.22),
+      ),
+      (
+        'Taking the off-ramp up to the crossing road',
+        behind(lane('nb_off_f0'), 0.3),
+      ),
+      (
+        'On the crossing road, over the bridge',
+        behind(lane('cross_f0'), 0.25, up: 3.5),
+      ),
+      (
+        'From the highway\'s hard edge in the cutting: the bridge, its '
+            'piers, traffic over and under it',
+        _look(Vector3(-7, -0.6, -24), Vector3(0, 1.2, 0), 60),
+      ),
+    ];
+    for (final (i, (label, cam)) in views.indexed) {
+      final x = (i % 2) * w / 2;
+      final y = h + 110 + (i ~/ 2) * (vh + 40);
+      final im = await _shot(s, cam, w / 2 - 8, vh);
+      c.drawImage(im, ui.Offset(x + 4, y + 20), ui.Paint());
+      _text(c, label, x + 6, y, width: w / 2 - 12);
+    }
+    await _save(rec, w, total, 'road_interchange.png');
   });
 }

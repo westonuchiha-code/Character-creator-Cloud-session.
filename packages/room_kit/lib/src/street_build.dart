@@ -149,8 +149,9 @@ class _StreetMesh {
     double Function(double x, double z) y,
     double m, {
     (double, double) Function(double x, double z)? uv,
+    bool down = false,
   }) {
-    final up = Vector3(0, 1, 0);
+    final up = Vector3(0, down ? -1 : 1, 0);
     final ix = [
       for (final (x, z) in poly)
         () {
@@ -461,6 +462,8 @@ void _streetParts(
     }
   }
 
+  _bridgeParts(d, net, finishes, parts);
+
   final info = [
     for (var i = 0; i < net.streets.length; i++)
       {
@@ -518,8 +521,9 @@ void _paintRoad(
   int centreColour,
   int lineColour,
   void Function(List<_Pt>) plain,
-  void Function(List<_Pt>, int) paint,
-) {
+  void Function(List<_Pt>, int) paint, {
+  bool alone = false,
+}) {
   final st = net.streets[k];
   final sp = net.spot(k, cx, cz);
   // (Where a corner is along the street and to its right, from the
@@ -593,7 +597,9 @@ void _paintRoad(
     }
   }
   final crossing = crossings.any((r) => sp.s > r.$1 - 0.6 && sp.s < r.$2 + 0.6);
-  final joined = net.others(k, cx, cz) < 1.0;
+  // (A bridge's deck is on its own: what passes under it does not stop
+  // its lines.)
+  final joined = !alone && net.others(k, cx, cz) < 1.0;
   // (Lines stop a little short of the road's ends.)
   final ends = sp.s < 1.0 || sp.s > net.length(k) - 1.0;
   if (!crossing && !joined && !ends && !bend) {
@@ -718,5 +724,208 @@ void _paintRoad(
   }
   for (final p in pieces) {
     plain(p);
+  }
+}
+
+/// [net]'s bridges as parts in [parts] (their finishes added to
+/// [finishes]): each a deck along its street at its road's height, its
+/// road with its lane lines, its median and walkways a kerb higher, a
+/// low parapet along each side, the deck's faces down to its underside
+/// ([bridgeDeck] deep) and its piers ([bridgePiers]) down to the land.
+/// One part a material a bridge: `street_bridge_<street>_<n>_<material>`.
+void _bridgeParts(
+  RoomDesign d,
+  StreetNet net,
+  Map<String, RoomFinish> finishes,
+  List<RoomPart> parts,
+) {
+  String groundMat(String id) {
+    final m = groundMaterial(d, id);
+    finishes[m] ??= _groundOr(d, id);
+    return m;
+  }
+
+  for (var k = 0; k < net.streets.length; k++) {
+    final st = net.streets[k];
+    for (final (bi, (a, b)) in net.bridges(k).indexed) {
+      final meshes = <String, _StreetMesh>{};
+      final repeat = <String, double>{};
+      _StreetMesh meshFor(String material, [RoomFinish? f]) {
+        f ??= finishes[material]!;
+        finishes[material] ??= f;
+        repeat[material] = f.metres;
+        return meshes[material] ??= _StreetMesh();
+      }
+
+      final (roadId, walkId, kerbId, centreColour, lineColour) = streetFinishes(
+        st.style,
+      );
+      final roadM = groundMat(roadId), walkM = groundMat(walkId);
+      final kerbM = groundMat(kerbId), conc = groundMat('phConcrete');
+      double top(double s) => streetSurfaceAt(d, net, k, s);
+      double topAt(double x, double z) => top(net.spot(k, x, z).s);
+      _Pt at(double s, double o) {
+        final (x, z, fx, fz) = net.frameAt(k, s);
+        return (x - fz * o, z + fx * o);
+      }
+
+      final n = math.max(2, ((b - a) / 1.0).ceil());
+      final kerb = math.max(st.kerb, 0.0);
+      // Each metre along it: a band across.
+      for (var j = 0; j < n; j++) {
+        final s0 = a + (b - a) * j / n, s1 = a + (b - a) * (j + 1) / n;
+        // (Its cross-section's breaks at both ends: the walkway, the
+        // road, the median, the road, the walkway, the parapets.)
+        List<double> cuts(double s) {
+          final sc = net.sectionAt(k, s);
+          final m = net.lanesAt(k, s).median / 2;
+          final (l, r) = bridgeEdges(net, k, s);
+          return [
+            -l,
+            -l + bridgeParapetWidth,
+            -sc.left,
+            sc.divide - m,
+            sc.divide + m,
+            sc.right,
+            r - bridgeParapetWidth,
+            r,
+          ];
+        }
+
+        final c0 = cuts(s0), c1 = cuts(s1);
+        List<_Pt> quad(int lo, int hi) => [
+          at(s0, c0[lo]),
+          at(s1, c1[lo]),
+          at(s1, c1[hi]),
+          at(s0, c0[hi]),
+        ];
+        bool wide(int lo, int hi) =>
+            c0[hi] - c0[lo] > 0.01 || c1[hi] - c1[lo] > 0.01;
+        // The road either side of the median, its lines painted on.
+        for (final (lo, hi) in const [(2, 3), (4, 5)]) {
+          if (!wide(lo, hi)) continue;
+          final q = quad(lo, hi);
+          final cx = (q[0].$1 + q[2].$1) / 2, cz = (q[0].$2 + q[2].$2) / 2;
+          _paintRoad(
+            net,
+            k,
+            const [],
+            q,
+            cx,
+            cz,
+            centreColour,
+            lineColour,
+            (poly) => meshFor(roadM).flat(poly, topAt, repeat[roadM]!),
+            (poly, colour) {
+              final m = streetPaintMaterial(colour);
+              meshFor(m, streetPaint(colour)).flat(poly, topAt, 2);
+            },
+            alone: true,
+          );
+        }
+        // The walkways and the median, a kerb higher, their kerbs'
+        // faces towards the road.
+        double raised(double x, double z) => topAt(x, z) + kerb;
+        for (final (lo, hi, face) in const [(1, 2, 2), (3, 4, -1), (5, 6, 5)]) {
+          if (!wide(lo, hi)) continue;
+          meshFor(lo == 3 ? kerbM : walkM)
+              .flat(quad(lo, hi), raised, repeat[lo == 3 ? kerbM : walkM]!);
+          for (final e in face < 0 ? [3, 4] : [face]) {
+            if (kerb <= 0) continue;
+            final p0 = at(s0, c0[e]), p1 = at(s1, c1[e]);
+            final (_, _, fx, fz) = net.frameAt(k, (s0 + s1) / 2);
+            // (Facing the road: right at the left walkway's edge and the
+            // median's right edge, left at the others.)
+            final side = (e == 2 || e == 4) ? 1.0 : -1.0;
+            meshFor(kerbM).wall(
+              p0,
+              p1,
+              (top(s0), top(s1)),
+              (top(s0) + kerb, top(s1) + kerb),
+              Vector3(-fz * side, 0, fx * side),
+              repeat[kerbM]!,
+            );
+          }
+        }
+        // The parapets: tops, inner faces; the deck's outer faces from
+        // the parapets' tops down to its underside; the underside.
+        final (_, _, fx, fz) = net.frameAt(k, (s0 + s1) / 2);
+        for (final (lo, hi, side) in const [(0, 1, -1.0), (6, 7, 1.0)]) {
+          final base = st.walk > 0 ? kerb : 0.0;
+          double cap(double x, double z) => topAt(x, z) + base + bridgeParapet;
+          meshFor(conc, finishes[conc]).flat(quad(lo, hi), cap, repeat[conc]!);
+          final inner = side < 0 ? hi : lo, outer = side < 0 ? lo : hi;
+          final i0 = at(s0, c0[inner]), i1 = at(s1, c1[inner]);
+          meshFor(conc).wall(
+            i0,
+            i1,
+            (top(s0) + base, top(s1) + base),
+            (top(s0) + base + bridgeParapet, top(s1) + base + bridgeParapet),
+            Vector3(fz * side, 0, -fx * side),
+            repeat[conc]!,
+          );
+          final o0 = at(s0, c0[outer]), o1 = at(s1, c1[outer]);
+          meshFor(conc).wall(
+            o0,
+            o1,
+            (top(s0) - bridgeDeck, top(s1) - bridgeDeck),
+            (top(s0) + base + bridgeParapet, top(s1) + base + bridgeParapet),
+            Vector3(-fz * side, 0, fx * side),
+            repeat[conc]!,
+          );
+        }
+        meshFor(conc).flat(
+          quad(0, 7),
+          (x, z) => topAt(x, z) - bridgeDeck,
+          repeat[conc]!,
+          down: true,
+        );
+      }
+      // Its ends' faces, under the road (where its embankments meet it).
+      for (final (s, way) in [(a, -1.0), (b, 1.0)]) {
+        final (l, r) = bridgeEdges(net, k, s);
+        final (_, _, fx, fz) = net.frameAt(k, s);
+        meshFor(conc).wall(
+          at(s, -l),
+          at(s, r),
+          (top(s) - bridgeDeck, top(s) - bridgeDeck),
+          (top(s) - 0.05, top(s) - 0.05),
+          Vector3(fx * way, 0, fz * way),
+          repeat[conc]!,
+        );
+      }
+      // The piers: square columns from the land to the deck.
+      for (final (px, pz, foot, cap, fx, fz) in bridgePiers(d, net, k, a, b)) {
+        const h = bridgePier / 2;
+        final rx = -fz, rz = fx;
+        _Pt c(double u, double v) =>
+            (px + fx * u + rx * v, pz + fz * u + rz * v);
+        final corners = [c(-h, -h), c(h, -h), c(h, h), c(-h, h)];
+        for (var e = 0; e < 4; e++) {
+          final p0 = corners[e], p1 = corners[(e + 1) % 4];
+          final mx = (p0.$1 + p1.$1) / 2 - px, mz = (p0.$2 + p1.$2) / 2 - pz;
+          final len = math.sqrt(mx * mx + mz * mz);
+          meshFor(conc).wall(
+            p0,
+            p1,
+            (foot, foot),
+            (cap, cap),
+            Vector3(mx / len, 0, mz / len),
+            repeat[conc]!,
+          );
+        }
+      }
+      for (final e in meshes.entries) {
+        if (e.value.isEmpty) continue;
+        parts.add(
+          RoomPart(
+            'street_bridge_${st.id}_${bi}_${e.key.replaceAll(':', '_')}',
+            mesh: e.value.build(0),
+            material: e.key,
+            extras: {'street': 'bridge', 'bridge': '${st.id}_$bi'},
+          ),
+        );
+      }
+    }
   }
 }

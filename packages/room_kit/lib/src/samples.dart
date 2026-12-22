@@ -16,7 +16,7 @@ import 'showcase_rooms.dart';
 export 'outdoor_sample.dart' show meadowHollowSample;
 export 'pond_sample.dart' show boatPondSample;
 export 'town_edge_sample.dart' show townEdgeSample;
-export 'road_sample.dart' show roadSample;
+export 'road_sample.dart' show interchangeSample, roadSample;
 export 'track_sample.dart' show trackSample, sampleCircuit;
 export 'showcase_rooms.dart';
 
@@ -765,6 +765,7 @@ List<RoomDesign> get roomSamples => [
   townEdgeSample,
   trackSample,
   roadSample,
+  interchangeSample,
   ...showcaseRooms,
 ];
 

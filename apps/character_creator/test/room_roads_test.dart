@@ -2,7 +2,8 @@
 // step 1): a road type in one go, lanes each way, lane width, median,
 // traffic side, speed class; laying a street in pieces (straights and
 // curves, lanes changing by a piece's end) and back through points; all
-// of it in the .glb's road data.
+// of it in the .glb's road data. Step 2: a piece's climb and a bridge
+// under it; a street made a slip road (off- or on-ramp) of another.
 import 'package:character_creator/src/rooms/room_controller.dart';
 import 'package:character_creator/src/rooms/room_tabs.dart';
 import 'package:character_creator/src/rows.dart';
@@ -81,6 +82,55 @@ void main() {
     s = street(c);
     expect(s.byPieces, isFalse);
     expect(s.points, hasLength(2));
+  });
+
+  test('climbs, bridges and slip roads; in the .glb', () {
+    final c = RoomController(
+      _area.copyWith(
+        streets: [
+          RoomStreet(
+            id: 'hw',
+            points: const [(100, 4)],
+            walk: 0,
+            pieces: const [RoadPiece(length: 90)],
+          ).withLanes(forward: 2, backward: 2, lane: 3.5, median: 3),
+          const RoomStreet(
+            id: 'ramp',
+            points: [(20, 20)],
+            pieces: [RoadPiece(length: 30), RoadPiece(length: 20)],
+          ),
+        ],
+      ),
+    );
+    RoomStreet ramp() => c.design.streets.firstWhere((s) => s.id == 'ramp');
+    row<NumberRow>(c, 'roadRise:ramp:0').onChanged(2);
+    expect(ramp().pieces[0].rise, closeTo(2, 1e-9));
+    // (No steeper than the limit.)
+    row<NumberRow>(c, 'roadRise:ramp:1').onChanged(50);
+    expect(ramp().pieces[1].rise, closeTo(RoadPiece.maxRiseFor(20), 1e-9));
+    choice(c, 'roadBridge:ramp:1', 'A bridge: a deck on piers').pick();
+    expect(ramp().pieces[1].bridge, isTrue);
+    choice(c, 'streetSlip:ramp', 'Off-ramp of street 1').pick();
+    expect(ramp().slip?.street, 'hw');
+    expect(ramp().slip?.kind, SlipKind.off);
+    expect((ramp().forward, ramp().backward), (1, 0));
+    // Its start comes from the highway: no start rows.
+    expect(rows(c).where((r) => r.id == 'streetX:ramp:0'), isEmpty);
+    row<NumberRow>(c, 'streetSlipAt:ramp').onChanged(12);
+    choice(c, 'streetSlipSide:ramp', 'Left').pick();
+    expect(ramp().slip, const RoadSlip(street: 'hw', at: 12, right: false));
+    choice(c, 'streetSlip:ramp', 'On-ramp to street 1').pick();
+    expect((ramp().forward, ramp().backward), (0, 1));
+    final roads =
+        ((glbJson(exportRoomGlb(c.design))['extras']! as Map)['roads'] as List)
+            .cast<Map>();
+    final r = roads.firstWhere((x) => x['id'] == 'ramp');
+    expect((r['slip'] as Map)['kind'], 'on');
+    expect((r['bridges'] as List), hasLength(1));
+    final lane = (r['lanes'] as List).single as Map;
+    expect(lane['mergesInto'], 'hw_b1');
+    choice(c, 'streetSlip:ramp', 'From its own start').pick();
+    expect(ramp().slip, isNull);
   });
 }
 
