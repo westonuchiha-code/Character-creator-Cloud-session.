@@ -302,7 +302,16 @@ void main() {
       final ls = (l['s'] as List).cast<num>();
       for (final (k, s) in ls.indexed) {
         if (s >= StreetNet.slipTaper) expect(widths[k], 3.75);
+        // (Quickly wide: over half a lane a third of the way along its
+        // taper, no long thin sliver.)
+        if (s >= StreetNet.slipTaper / 3) {
+          expect(widths[k], greaterThan(3.75 / 2));
+        }
       }
+      // Full width (where traffic and cars go) from its taper's end on
+      // (`full` is in s, low to high: its taper is at s 0).
+      final full = (l['full'] as List).cast<num>();
+      expect(full.first, closeTo(StreetNet.slipTaper, roadDataSpacing));
       // Its other end on the crossing road, at its height.
       final ends = (r['ends'] as List).cast<Map>();
       expect((ends.first['joins'] as Map)['street'], 'hw');

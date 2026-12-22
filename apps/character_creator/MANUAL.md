@@ -1194,7 +1194,8 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.
     **On-ramp to** another street: a slip road. It starts beside that
     road's outermost lane (**Side**: right or left of the way that road
     is laid; **Where along it**) and widens out of it over its first
-    24 m. An off-ramp is laid the way that side's traffic goes; an
+    12 m (quickly: a full lane beside it soon after, like a real ramp's),
+    its edge lines following it out. An off-ramp is laid the way that side's traffic goes; an
     on-ramp is laid back from where it joins (its traffic drives towards
     the road and merges in). All its lanes run one way. Lay its pieces
     (and their climb) to where it meets the other road; a slip road

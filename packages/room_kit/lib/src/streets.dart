@@ -893,9 +893,11 @@ class StreetNet {
   final _slipSide = <double>[];
 
   /// How long a slip road's taper is (metres): over it the slip road
-  /// widens from nothing at its street's edge to its full width, so its
-  /// lanes leave (or merge into) its street's outer lane gradually.
-  static const slipTaper = 24.0;
+  /// widens from nothing at its street's edge to its full width, quickly
+  /// at first (half its width within the first quarter), so its lanes
+  /// leave (or merge into) its street's outer lane as a real ramp's do
+  /// and are a full lane beside it soon after, never a long thin sliver.
+  static const slipTaper = 12.0;
 
   /// Lays street [i] (a slip road of street [target], -1: none).
   void _lay(RoomDesign d, int i, int target) {
@@ -1261,9 +1263,11 @@ class StreetNet {
 
   /// How much of slip road [i]'s width is there [s] metres along it
   /// (0 to 1: over its taper, else 1; 1 for other streets).
-  double slipGrown(int i, double s) => _slipOf[i] < 0
-      ? 1
-      : (s / math.min(slipTaper, length(i) * 0.6)).clamp(0.0, 1.0);
+  double slipGrown(int i, double s) {
+    if (_slipOf[i] < 0) return 1;
+    final t = (s / slipTaperOf(i)).clamp(0.0, 1.0);
+    return 1 - (1 - t) * (1 - t);
+  }
 
   /// How long slip road [i]'s taper is (metres; 0: not a slip road).
   double slipTaperOf(int i) =>

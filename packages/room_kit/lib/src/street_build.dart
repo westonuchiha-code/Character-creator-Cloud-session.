@@ -698,7 +698,31 @@ void _paintRoad(
         );
       }
     }
-    if (st.edges && half > 1.2) {
+    if (st.edges && net.slipOf(k) >= 0) {
+      // (A slip road's edges follow its taper out of its street's edge;
+      // none where it is still too narrow for two lines.)
+      double wide(double v) {
+        final (lo, hi) = net.slipSpan(k, v);
+        return 1.2 - (hi - lo);
+      }
+
+      band(
+        (v) => net.slipSpan(k, v).$2 - 0.4,
+        (v) => net.slipSpan(k, v).$2 - 0.25,
+        lineColour,
+        null,
+        null,
+        wide,
+      );
+      band(
+        (v) => net.slipSpan(k, v).$1 + 0.25,
+        (v) => net.slipSpan(k, v).$1 + 0.4,
+        lineColour,
+        null,
+        null,
+        wide,
+      );
+    } else if (st.edges && half > 1.2) {
       band((v) => sec(v).right - 0.4, (v) => sec(v).right - 0.25, lineColour);
       band((v) => -sec(v).left + 0.25, (v) => -sec(v).left + 0.4, lineColour);
     }
