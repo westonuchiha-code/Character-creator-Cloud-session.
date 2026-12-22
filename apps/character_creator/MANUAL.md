@@ -1854,6 +1854,14 @@ outdoors first.
   (0.5 to 8 m), **A gate at its front** (the steel fence's double gate;
   the wooden ones leave a way in) and **Fence colours**. It breaks like
   a street's fence (see Fence along it).
+- **Walls that break**: **None**, **Its front** or **All round**. Each
+  stretch of plain ground-floor wall a car fits through (2 m wide or
+  more, between its doors and windows) and each shop window becomes a
+  section a game can smash: cracked (a web of cracks, dented in),
+  holed (a car-sized hole, rubble, a dark room behind) or caved in (all
+  but its edges gone), or thrown apart in chunks with their weights. The
+  rest of the building stands. Domes, towers, arch huts and walled
+  compounds don't break (a note says so, and the export marks it).
 - **Windows lit (night)**: most windows glow; about one in four stays
   dark, the same ones each time, so it looks lived in. The .glb has both
   looks.

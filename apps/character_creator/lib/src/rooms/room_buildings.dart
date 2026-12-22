@@ -186,6 +186,19 @@ List<PageRow> buildingRows(RoomCtx ctx) {
     if (b.paving > 0 && d.streets.isEmpty)
       NoteRow('Its pavement is laid with the streets: add a street.'),
     ...fenceRows(ctx, building: b.id),
+    _pick(
+      'Walls that break',
+      'buildingBreakWalls',
+      BreakWalls.values,
+      b.breakWalls,
+      (v) => v.label,
+      (v) => setB(b.copyWith(breakWalls: v)),
+    ),
+    if (b.breakWalls != BreakWalls.none && !b.form.fronted)
+      NoteRow(
+        'A ${b.form.label.toLowerCase()}\'s walls are curved or solid: '
+        'none of them break (marked in the export).',
+      ),
     SwitchRow(
       'Windows lit (night)',
       id: 'buildingLit',

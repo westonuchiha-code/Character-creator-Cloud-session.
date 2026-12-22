@@ -188,6 +188,19 @@ enum ShutterState {
   final String label;
 }
 
+/// Which of a building's ground-floor walls can be broken through
+/// (building_breaks.dart): none, its front, or all round it. Each
+/// breakable stretch of plain wall (and each shop window) is exported in
+/// every state (intact, cracked, holed, caved) and as chunks.
+enum BreakWalls {
+  none('None'),
+  front('Its front'),
+  all('All round');
+
+  const BreakWalls(this.label);
+  final String label;
+}
+
 /// At most this many buildings in an area, wings on one, and houses
 /// in a terraced row.
 const maxBuildings = 48, maxWings = 4, maxUnits = 8;
@@ -224,6 +237,7 @@ class AreaBuilding {
     this.awning = false,
     this.acUnits = false,
     this.fireEscape = false,
+    this.breakWalls = BreakWalls.none,
     this.screen = false,
     this.timbered = false,
     this.roofStairs = false,
@@ -294,6 +308,9 @@ class AreaBuilding {
 
   /// A walled compound's round corner towers.
   final bool corners;
+
+  /// Which ground-floor walls can be broken through ([BreakWalls]).
+  final BreakWalls breakWalls;
 
   /// A pavement round it on the land ([paving] metres wide out from its
   /// walls, 0: none; at most [maxPaving]), or only across its front
@@ -367,6 +384,7 @@ class AreaBuilding {
     bool? awning,
     bool? acUnits,
     bool? fireEscape,
+    BreakWalls? breakWalls,
     bool? screen,
     bool? timbered,
     bool? roofStairs,
@@ -407,6 +425,7 @@ class AreaBuilding {
     awning: awning ?? this.awning,
     acUnits: acUnits ?? this.acUnits,
     fireEscape: fireEscape ?? this.fireEscape,
+    breakWalls: breakWalls ?? this.breakWalls,
     screen: screen ?? this.screen,
     timbered: timbered ?? this.timbered,
     roofStairs: roofStairs ?? this.roofStairs,
@@ -495,6 +514,7 @@ class AreaBuilding {
     'awning': awning,
     'acUnits': acUnits,
     'fireEscape': fireEscape,
+    if (breakWalls != BreakWalls.none) 'breakWalls': breakWalls.name,
     'screen': screen,
     'timbered': timbered,
     'roofStairs': roofStairs,
@@ -558,6 +578,7 @@ class AreaBuilding {
       awning: j['awning'] == true,
       acUnits: j['acUnits'] == true,
       fireEscape: j['fireEscape'] == true,
+      breakWalls: named(BreakWalls.values, j['breakWalls'], BreakWalls.none),
       screen: j['screen'] == true,
       timbered: j['timbered'] == true,
       roofStairs: j['roofStairs'] == true,
@@ -613,6 +634,7 @@ class AreaBuilding {
       other.awning == awning &&
       other.acUnits == acUnits &&
       other.fireEscape == fireEscape &&
+      other.breakWalls == breakWalls &&
       other.screen == screen &&
       other.timbered == timbered &&
       other.roofStairs == roofStairs &&
@@ -631,7 +653,14 @@ class AreaBuilding {
     Object.hash(roofColour, shutter, sign, stairs, clutter, arches, lit),
     Object.hash(form, deck, beams, roofFinish, units),
     Object.hash(awning, acUnits, fireEscape, screen, timbered, roofStairs),
-    Object.hash(corners, crown, paving, pavingFront, Object.hashAll(wings)),
+    Object.hash(
+      corners,
+      crown,
+      paving,
+      pavingFront,
+      Object.hashAll(wings),
+      breakWalls,
+    ),
     Object.hashAllUnordered(rooms.entries.map((e) => '${e.key}=${e.value}')),
   );
 }

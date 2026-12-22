@@ -3136,6 +3136,100 @@ object) is `kind: knocks`.
 In the Room Creator: a street's **Fence along it** and a building's
 **Fence round its lot** (see the manual).
 
+### Building walls that break
+
+A building's ground-floor walls can be smashed through (master list
+10j5, step 2: `packages/room_kit/lib/src/building_breaks.dart`, with
+`building_build.dart` leaving each section's place open in the wall;
+checked by `packages/room_kit/test/building_walls_test.dart`, which
+builds every building type, checks every section's states, its
+car-sized hole, that its chunks make up the whole of it, that the
+building keeps no seams and draws no worse than without them, and reads
+everything below back from the exported .glb; sheets:
+`apps/character_creator/tool/wall_sheet_test.dart`). The same break data
+as the fences, so a game reads both the same way. The rest of the
+building always stands: nothing above a section falls.
+
+**In the design**: a building's `breakWalls`: `none` (left out of the
+file), `front` or `all` (its front, back and sides; not under outside
+stairs up its right side). Its wings and terraced houses each break
+their own walls.
+
+**Which walls**: on the chosen sides of its ground floor, each stretch of
+plain wall at least 2 m wide between its doors and windows (kept 0.12 m
+clear of a window's sill, 0.2 m of a door, 0.25 m of a corner), from its
+plinth (0.25 m) to 0.35 m under the next floor, is one section (a long
+stretch is cut into sections of at most 4.2 m); each shop window's pane
+is one too (its frame and mullions stay). Brick, render (brick core),
+concrete, timber (siding, boards, logs), corrugated metal and glass.
+
+**In the file**: each section is a node `<building>_break_<side>_<n>`
+(side front|back|left|right), in its building's space, under the
+building's node. Under it, a node per state, `<section>_state_<state>`
+with `extras.shownIn: [state]`, only `intact` shown (the rest
+`extras.visible: false` and KHR_node_visibility off); switch them as in
+Room object states. Its states:
+
+- `intact`: the wall (or pane) as it was.
+- `cracked`: a web of cracks out from where it was hit (a wall's at
+  bumper height, about 0.6 m up), the face dented in round it, chips
+  knocked off along the cracks showing its core; a pane cracked in a
+  spider web, still in its frame.
+- `holed`: a car-sized hole punched through (a wall's from its foot,
+  at least 1.6 m wide and high: a kei car is 1.5 by 1.5 m; a pane's a
+  star of shards round the middle), its broken edges showing the core,
+  rubble (or glass) on the ground in front and on the floor inside, and a
+  dark room behind it.
+- `caved`: all of it gone but jagged stubs at its sides and top, a
+  bigger heap of rubble; the dark room behind.
+
+A shop window's pane keeps its night glow: its intact and cracked
+states (and the holed one's remaining glass) have a lit twin,
+`<section>_<state>_lit` (`state: lit`, `litWhen: true`) beside the dark
+glass (`litWhen: false`), as the building's other windows do.
+
+**Two ways to break one** (a game picks; both are in every file):
+
+- **Whole:** swap the section's state. `extras.breaks`: `{kind:
+  smashes, speed, stages: [{state, speed, from}], pieces, mass}`, the
+  stages `cracked`, `holed`, `caved`, each harder to reach (speeds in
+  m/s, by what it is made of: glass 2/4/7, timber and corrugated metal
+  4/8/14 and 4/9/16, brick 6/12/20, concrete 8/15/25). A wall only gets
+  worse.
+- **Chunks:** `extras.breaks.pieces`: `[{object (wallChunk|glassShard),
+  at, centre, yaw, mass, goneIn, node}]`, a grid of slabs (about 0.8 m,
+  as thick as the wall: brick 0.25 m, concrete 0.25, timber 0.12, metal
+  0.06; panes in 0.7 m shards 12 mm thick) that together make up the
+  whole section. Each is its own model: the node named `node`, under the
+  hidden `<section>_chunks` node, placed where it sits in the wall
+  (`at` = `centre`, building space), its mesh centred on itself; `mass`
+  kg (brick 1900 kg/m³, concrete 2400, timber 550, metal 600, glass
+  2500). `goneIn`: the states it is missing from (`[holed, caved]` for
+  the hole's, `[caved]` for the rest of the caved area, `[]` for the
+  stubs). To break it: show the state and fling the chunks whose
+  `goneIn` holds it, from where they sit; to blow the whole section out,
+  hide it and throw every chunk.
+
+`extras.breakWall` on the section: `{side, material (brick|concrete|
+timber|sheet metal|glass), finish, glass, bay [along0, up0, along1,
+up1] (m, in its wall's frame), origin, along, out (that frame in its
+building's space: the foot of the wall's start, along it, out of it),
+hole [wide, high], states, state, behind: 'dark room', insideRooms?}`.
+`insideRooms` names the rooms made for the building (its doors lead to
+them): a game can stand one behind the hole in place of the dark room,
+since rooms are their own designs. The building node's extras list its
+sections (`breakWalls: [{node, ...breakWall}]`), and `extras.breakables`
+lists each (`{node, object: buildingWall, building, kind: smashes, ...}`).
+
+**Marks** (`breakMarks` on the building node, for a game's AI to read
+rather than for us to fix): `noBreakWalls` (a dome, half-dome, cone
+dome, round tower, arch hut or walled compound: curved or solid walls,
+nothing breaks), `noBay` (a side with no stretch of plain wall 2 m
+wide), `timberOverHole` (its timber framing stays over a hole) and
+`deck` (rubble in front of its front lies on its deck).
+
+In the Room Creator: a building's **Walls that break** (see the manual).
+
 ## Attach points
 
 What a game needs to hold a weapon or sit on a ride (approved by the

@@ -44,6 +44,7 @@ import 'snow_ground.dart'
 import 'vault.dart';
 
 part 'battle_build.dart';
+part 'building_breaks.dart';
 part 'building_build.dart';
 part 'fence_build.dart';
 part 'ground_build.dart';

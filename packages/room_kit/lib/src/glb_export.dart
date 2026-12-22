@@ -718,7 +718,9 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       // (What gives way when run into: each such object's node, how
       // it goes and how hard a hit it takes, catalogue.dart's BreakTag;
       // each fence panel too, its stages and pieces.)
-      if (breakables(d).isNotEmpty) 'breakables': breakables(d),
+      if ([...breakables(d), ...wallBreakables(m.root)] case final bs
+          when bs.isNotEmpty)
+        'breakables': bs,
       // (Fences that break: each run's panels in order, their posts and
       // neighbours, and the loose pieces' hidden nodes, fences.dart.)
       if (d.outdoor && fenceLayout(d).isNotEmpty)
@@ -809,6 +811,33 @@ bool _glowish(String m) =>
 /// The objects of [d] that give way when run into ([BreakTag]): each
 /// one's node (`obj_<id>`), type, kind (`knocks`, `smashes`,
 /// `explodes`), the speed of hit it takes and an explosion's reach.
+/// The building walls that break under [root] (building_breaks.dart):
+/// each section's node, building and break data.
+List<Map<String, Object?>> wallBreakables(RoomPart root) {
+  final out = <Map<String, Object?>>[];
+  void walk(RoomPart p, String? building) {
+    final b = p.extras['building'] is Map
+        ? (p.extras['building']! as Map)['id'] as String?
+        : building;
+    if (p.extras['breaks'] case final Map<String, Object?> br
+        when p.extras['breakWall'] != null) {
+      out.add({
+        'node': p.name,
+        'object': 'buildingWall',
+        'building': ?b,
+        ...br,
+      });
+      return;
+    }
+    for (final c in p.children) {
+      walk(c, b);
+    }
+  }
+
+  walk(root, null);
+  return out;
+}
+
 List<Map<String, Object?>> breakables(RoomDesign d) => [
   for (final o in d.objects)
     if (roomObjectType(o.type)?.tags.breaks case final b?)

@@ -566,8 +566,14 @@ class BreakPiece {
     this.goneIn = const [],
     this.part,
     this.centre,
+    this.node,
   });
   final String object;
+
+  /// The node of its own model in the file, where it has one of its own
+  /// (a building wall's chunk: `<wall>_chunk_<n>`, placed where it sits);
+  /// null: the hidden model of [object] (a fence's pieces).
+  final String? node;
 
   /// Where the piece sits on its panel (its own origin), and where its
   /// middle is (its centre of mass; null: not worked out).
@@ -583,6 +589,7 @@ class BreakPiece {
     goneIn: goneIn,
     part: part,
     centre: c,
+    node: node,
   );
   final double mass, yaw;
   final List<String> goneIn;
@@ -598,6 +605,7 @@ class BreakPiece {
       'mass': r(mass),
       'goneIn': goneIn,
       'part': ?part,
+      'node': ?node,
     };
   }
 }
