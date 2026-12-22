@@ -414,10 +414,7 @@ void main() {
       final out = Vector3(0, 0, 1), along = Vector3(1, 0, 0);
       // (The car that did it, backed off from the wall onto the road.)
       s.root.add(
-        await _car(
-          Vector3(mid.x, 0, mid.z) + out * 5.6 + along * 2.0,
-          math.pi,
-        ),
+        await _car(Vector3(mid.x, 0, mid.z) + out * 5.6 + along * 2.0, math.pi),
       );
       final cam = kind == 'wide'
           ? _look(
