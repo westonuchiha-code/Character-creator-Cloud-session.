@@ -226,6 +226,11 @@ time, in this order; ask the owner for reference photos before each that needs t
    tires"). Every wheel on every car: a flat tyre and a bare rim; spark effects for a rim on the
    road; rim scrape and flat-tyre marks alongside the existing skid marks (skid_kit). Assets and
    data only; the game decides when.
+10j7. **Fire, several kinds** (owner, 2026-12-22, verbatim: "Other just realized fire is probably a
+   good thing we probably should make some fire different kinds of Fire too like electrical fires
+   gas fires engine fires"). Fire effects as assets: electrical, gas, engine and other kinds, at
+   sizes from small to big, that cars, buildings and rooms can use. Assets and data only; the game
+   decides when and where.
 10j3. **Garage set and garage building** (owner, 2026-12-21: "We need to do some car related
    objects. For room creators are obviously garages are going to be some of the rooms will be
    creating so these will definitely need to be there somewhere"; "we'll probably need to make
