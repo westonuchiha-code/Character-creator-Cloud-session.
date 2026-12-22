@@ -108,6 +108,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - Titles (owner, 2026-12-15): regular posters, I make the title up. Movie-parody posters: the owner gives the title.
 
 ## Status log (newest first)
+- 2026-12-22: RACING SESSION: owner gave the full vision of the racing game this session builds (open-world kei car arcade racer: day jobs, night racing, garage homes, debt-to-riches, car attachment). Saved word for word in apps/test_track/GAME_VISION.md. Appearance comes from the Car Creator. First step proposed, waiting on the owner's yes.
 - 2026-12-16: Both APKs built (run 49758529723): battle_test-latest + test_track-latest pre-releases; files + links sent to the owner. Waiting on the owner's verdict on both.
 - 2026-12-16: Owner said yes: push + both APKs. Merged main (96 commits; both apps still analyze/test clean), workflow now builds test_track + battle_test (manual start). Pushed 55f3087..5c635d0; build run 49758529723 started.
 - 2026-12-20: Owner asked for Fable on the vape hold ("Can you use Fable to figure this s*** out"). The Opus wrist agent stopped and handed over (no arm-vs-torso check, no elbow-bend range, wands gripped like swords); its work is left uncommitted for Fable. Fable agent started with the owner's words, the real-hold reference and hard limits on wrist, elbow and arm-in-body, with no trades; sheets come to me first.
