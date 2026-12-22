@@ -198,6 +198,17 @@ time, in this order; ask the owner for reference photos before each that needs t
    study only, never copy their models, text, place names or brands. Signs plus other street
    furniture in them: lamp posts, traffic lights, utility poles, hydrants, post boxes, bus
    shelters, bollards, cones, barricades.
+10j4. **Weather and time-of-day assets** (owner, 2026-12-22, verbatim: "I'd like to also add a few
+   more things to make the world feel better things like a weather system , puddles of water after
+   the rain that maybe reflect light they don't have to reflect like images like a highly detailed
+   game cuz we're doing like old school PlayStation 1 Vibes but it would be cool if they kind of
+   reflected a little bit of a light around so like if they were in front of a shop with a open
+   sign that had a red light like the puddle on the outside of the wet sidewalk would also kind of
+   have a tint of red"; "And then obviously a day and night cycle type of thing"; "I'm just having
+   you create the assets for all this stuff you don't actually have to create this systems cuz the
+   game will do that"). Assets only: wet roads and pavements, puddles tinted by nearby lights,
+   rain/sky looks, dawn/day/dusk/night looks, lamps and signs on at dusk, and the data a game
+   needs to place and blend them. The weather and the clock themselves run in the game.
 10j3. **Garage set and garage building** (owner, 2026-12-21: "We need to do some car related
    objects. For room creators are obviously garages are going to be some of the rooms will be
    creating so these will definitely need to be there somewhere"; "we'll probably need to make
