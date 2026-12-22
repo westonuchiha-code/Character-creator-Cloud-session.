@@ -219,6 +219,13 @@ time, in this order; ask the owner for reference photos before each that needs t
    building walls; ramps, closed-off sections to break through, and shortcuts on the roads.
    Reuse the Track kit's ramps and breakable props. Assets and break data only; the game does
    the physics.
+10j6. **Popped tyres, rim sparks and their marks** (owner, 2026-12-22, verbatim: "I forgot we should
+   also probably do like popped tires as well so like you know tires that are just rims and effects
+   where you know like spark effects we could use for the rim scraping against the asphalt and
+   potentially different skid marks or different markings we could do if someone has popped
+   tires"). Every wheel on every car: a flat tyre and a bare rim; spark effects for a rim on the
+   road; rim scrape and flat-tyre marks alongside the existing skid marks (skid_kit). Assets and
+   data only; the game decides when.
 10j3. **Garage set and garage building** (owner, 2026-12-21: "We need to do some car related
    objects. For room creators are obviously garages are going to be some of the rooms will be
    creating so these will definitely need to be there somewhere"; "we'll probably need to make
