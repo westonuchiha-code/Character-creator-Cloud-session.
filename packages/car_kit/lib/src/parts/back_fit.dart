@@ -59,6 +59,14 @@ enum BackFit {
     length: 1.45,
     height: 0.95,
   ),
+  skatePile(
+    'Skate pile',
+    'Skateboards piled up in two stacks, one leant on the side, a helmet',
+    {BackPlace.cabin, BackPlace.bed},
+    25,
+    length: 0.9,
+    height: 0.57,
+  ),
   lounge(
     'Lounge',
     'Shag carpet on the floor and the sides, a couch with cushions, fairy '

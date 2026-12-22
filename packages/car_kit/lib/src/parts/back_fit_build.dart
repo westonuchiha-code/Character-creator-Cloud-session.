@@ -61,6 +61,8 @@ BackBuild buildBack(BackFit f, CarMounts m, InteriorSpec s) {
       room.bed ? b.bedTools() : b.tools();
     case BackFit.bikes:
       b.bikes();
+    case BackFit.skatePile:
+      b.skatePile();
     case BackFit.lounge:
       b.lounge();
     case BackFit.parts:
@@ -756,6 +758,57 @@ class _Back {
       skateboard(at, a, u, 'back.board2');
     }
     helmet(Vector3(r.rear + 1.25, base, zb + 0.27));
+  }
+
+  /// Skateboards piled in two stacks across the back, each a little
+  /// askew on the one under it; in a cabin one more leant on the side;
+  /// a helmet.
+  void skatePile() {
+    if (r.bed) {
+      base = floor;
+    } else {
+      lining(const Fitted(BackAtlas.carpet, density: 40));
+    }
+    final hw = r.half;
+    final x = r.rear + 0.47;
+    final zs = math.min(hw - 0.15, 0.2);
+    // (Each board's wheels on the deck under it: 0.099 deck top, a hair
+    // over.)
+    const step = 0.102;
+    // One stack grip up, one upside down (their graphics up): an upside
+    // down board rests on its kicktails' tips, the next one's grip on
+    // its wheels.
+    var n = 0;
+    for (final (k, count, flip) in [(-1.0, 5, false), (1.0, 4, true)]) {
+      for (var l = 0; l < count; l++) {
+        final a = (((l * 7 + n * 3) % 5) - 2) * 0.05;
+        final dx = (((l * 3 + n) % 3) - 1) * 0.02;
+        final y = base + 0.002 + l * step + (flip ? 0.154 : 0);
+        skateboard(
+          Vector3(x + dx, y, k * zs),
+          Vector3(math.cos(a), 0, math.sin(a)),
+          flip ? -_up : _up,
+          'back.pile',
+        );
+        n++;
+      }
+    }
+    if (!r.bed && r.length > 1.25) {
+      const lean = 0.2;
+      final a = Vector3(0, math.cos(lean), math.sin(lean));
+      final u = Vector3(0, -math.sin(lean), math.cos(lean));
+      skateboard(
+        Vector3(
+          r.rear + 1.05,
+          base + 0.39 * math.cos(lean) + 0.14 * math.sin(lean) + 0.006,
+          r.half - 0.005 - 0.39 * math.sin(lean) - 0.155 * math.cos(lean),
+        ),
+        a,
+        u,
+        'back.pile',
+      );
+    }
+    if (r.length > 1.15) helmet(Vector3(r.rear + 0.98, base, -zs));
   }
 
   /// A BMX standing along the car, its back wheel's axle at [xa], on

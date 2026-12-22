@@ -12,10 +12,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// What each body takes (beside 'none'), the rest marked with a reason.
 const _takes = {
-  'hotHatch': {'lined', 'tools'},
+  'hotHatch': {'lined', 'tools', 'skatePile'},
   'keiTruck': {
     'tools',
     'bikes',
+    'skatePile',
     'parts',
     'atv',
     'lumber',
@@ -24,13 +25,13 @@ const _takes = {
     'sacks',
     'firewood',
   },
-  'keiVan': {'lined', 'camper', 'tools', 'bikes', 'lounge'},
-  'tallWagon': {'lined', 'tools', 'lounge'},
+  'keiVan': {'lined', 'camper', 'tools', 'bikes', 'skatePile', 'lounge'},
+  'tallWagon': {'lined', 'tools', 'skatePile', 'lounge'},
   'roadster': <String>{},
   'gullwingCoupe': <String>{},
-  'microVan': {'lined', 'camper', 'tools', 'bikes', 'lounge'},
+  'microVan': {'lined', 'camper', 'tools', 'bikes', 'skatePile', 'lounge'},
   'retroCoupe': {'lined'},
-  'kei4x4': {'lined', 'tools', 'lounge'},
+  'kei4x4': {'lined', 'tools', 'skatePile', 'lounge'},
 };
 
 /// The most triangles a fill may add.
@@ -170,6 +171,7 @@ void main() {
     ('keiVan', 'camper'),
     ('keiTruck', 'lumber'),
     ('keiTruck', 'atv'),
+    ('microVan', 'skatePile'),
   ]) {
     test('$body $fit: the fill and its colours are in the .glb', () {
       final d = _car(

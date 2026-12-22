@@ -870,7 +870,9 @@ Categories and pages:
   it, a mattress, a gingham blanket, pillows, a teddy), Tools (a rubber
   floor, a pegboard of tools behind the seats, a tool chest, a toolbox, a
   fuel can; in a bed: a checker-plate box across it), Bikes and boards (a
-  BMX, two skateboards, a helmet), Lounge (shag carpet up the sides, a
+  BMX, two skateboards, a helmet), Skate pile (skateboards piled in two
+  stacks, one grip up and one upside down showing the graphics, one leant
+  on the side in a long enough back, a helmet), Lounge (shag carpet up the sides, a
   couch with patterned pillows, fairy lights under the roof that light
   with the dials), and, in a bed only: Car parts (brake discs, arms, an
   axle), Four-wheeler, Lumber (planks from the tailgate onto the guard
@@ -879,8 +881,9 @@ Categories and pages:
   lining** (the carpet, the boards' stain, the shag) and **Back fit-out**
   (the couch, the blanket, the crates, the bike, the chest). Which body
   takes what: Micro Van and Kei Van every cabin fill; Tall Wagon and
-  Kei 4×4 Lined, Tools, Lounge; Hot Hatch Lined, Tools; Retro Coupe
-  Lined; Kei Truck Tools, Bikes and boards and every bed load; Roadster
+  Kei 4×4 Lined, Tools, Skate pile, Lounge; Hot Hatch Lined, Tools,
+  Skate pile; Retro Coupe Lined; Kei Truck Tools, Bikes and boards, Skate
+  pile and every bed load; Roadster
   and Gullwing Coupe nothing (no room behind the seats). The rest are
   marked with why (not enough length or headroom, needs an open bed). A
   body with a back seat needs the rear set to Cargo floor first, and the

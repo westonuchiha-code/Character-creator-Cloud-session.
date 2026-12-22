@@ -5,6 +5,7 @@
 //   MODE=probe: the bodies as they are, the back from above.
 //   MODE=early: every fill in the Micro Van and the Kei Truck.
 //   MODE=cars: every body that takes them, each fill it takes.
+//   MODE=new: the newest fills on every body that takes them.
 //   MODE=view: the creator's Back page view (the load shot, the live car
 //   as the creator draws it) on every body.
 //
@@ -293,4 +294,20 @@ void main() {
     }
     await _save(rec, cw * cols, ch * rows, '$out/view.png');
   }, skip: mode != 'view');
+
+  // The newest fills on every body that takes them.
+  test('back fit sheet: new', () async {
+    const fresh = {'skatePile'};
+    await sheet(
+      'New: what fills the back',
+      'Read back from the exported .glb. Roof, back doors and glass left out.',
+      [
+        for (final b in carBodies)
+          for (final (i, f) in fitsOf(b.id).indexed)
+            if (fresh.contains(f)) ('${b.label}: $f', car(b.id, f, i: i)),
+      ],
+      'new.png',
+      cols: 3,
+    );
+  }, skip: mode != 'new');
 }
