@@ -737,6 +737,7 @@ class RoomDesign {
     this.fence = 0,
     this.sky = defaultSky,
     this.skyFade,
+    this.time,
     this.decks = const [],
     this.areas = const [],
     this.paths = const [],
@@ -822,6 +823,12 @@ class RoomDesign {
   /// The sky fading to another colour at the horizon, maybe with a glow
   /// (outdoors; null: one colour).
   final SkyFade? skyFade;
+
+  /// The time of day it was set to (outdoors; null: none, its sky and
+  /// light as chosen by hand): [withTimeOfDay] sets the sky, the light
+  /// and the lamps for it, and the export carries every time's look and
+  /// files for a game to blend between (room_sky.dart).
+  final DayTime? time;
 
   /// Raised decks (one level up), each with its stairs and ramps.
   final List<RoomDeck> decks;
@@ -1058,6 +1065,7 @@ class RoomDesign {
     double? fence,
     int? sky,
     SkyFade? Function()? skyFade,
+    DayTime? Function()? time,
     List<RoomDeck>? decks,
     List<GroundArea>? areas,
     List<RoomPath>? paths,
@@ -1089,6 +1097,7 @@ class RoomDesign {
     fence: fence ?? this.fence,
     sky: sky ?? this.sky,
     skyFade: skyFade == null ? this.skyFade : skyFade(),
+    time: time == null ? this.time : time(),
     decks: decks ?? this.decks,
     areas: areas ?? this.areas,
     paths: paths ?? this.paths,
@@ -1146,6 +1155,7 @@ class RoomDesign {
     if (cut.isNotEmpty) 'plan': planRows,
     if (outdoor) ...{'outdoor': true, 'fence': fence, 'sky': colourHex(sky)},
     if (outdoor && skyFade != null) 'skyFade': skyFade!.toJson(),
+    if (outdoor && time != null) 'time': time!.name,
     'openings': [for (final o in openings) o.toJson()],
     'objects': [for (final o in objects) o.toJson()],
     if (decks.isNotEmpty) 'decks': [for (final k in decks) k.toJson()],
@@ -1216,6 +1226,9 @@ class RoomDesign {
           : 0,
       sky: colourFromHex(j['sky']) ?? defaultSky,
       skyFade: outdoor ? SkyFade.fromJson(j['skyFade']) : null,
+      time: outdoor
+          ? DayTime.values.where((t) => t.name == j['time']).firstOrNull
+          : null,
       decks: [
         if (j['decks'] is List)
           for (final k in j['decks'] as List) ?RoomDeck.fromJson(k),
@@ -1282,6 +1295,7 @@ class RoomDesign {
       other.fence == fence &&
       other.sky == sky &&
       other.skyFade == skyFade &&
+      other.time == time &&
       _listEq(other.decks, decks) &&
       _listEq(other.areas, areas) &&
       _listEq(other.paths, paths) &&
@@ -1334,6 +1348,7 @@ class RoomDesign {
       vaulted,
       snow,
       wet,
+      time,
     ),
   );
 }

@@ -277,13 +277,31 @@ List<PageRow> _roomRows(RoomCtx ctx) {
                   ),
           ),
       ], id: 'fence'),
+      // A time of day in one go: the sky, the light, and the lamps,
+      // lit signs and shop fronts on from dusk to dawn (room_kit's
+      // time_of_day.dart); the export carries every time for a game to
+      // blend between.
+      ChoiceRow('Time of day', [
+        Choice(
+          'None',
+          selected: d.time == null,
+          pick: () => ctx.set(d.copyWith(time: () => null)),
+        ),
+        for (final t in DayTime.values)
+          Choice(
+            t.label,
+            selected: d.time == t,
+            swatch: t.sky,
+            pick: () => ctx.set(withTimeOfDay(d, t)),
+          ),
+      ], id: 'time'),
       ChoiceRow('Sky', [
         for (final (v, name) in roomSkies)
           Choice(
             name,
             selected: d.sky == v,
             swatch: v,
-            pick: () => ctx.set(d.copyWith(sky: v)),
+            pick: () => ctx.set(d.copyWith(sky: v, time: () => null)),
           ),
       ], id: 'sky'),
       // The sky fading to another colour at the horizon (the far fog
@@ -292,7 +310,8 @@ List<PageRow> _roomRows(RoomCtx ctx) {
         Choice(
           'Same',
           selected: d.skyFade == null,
-          pick: () => ctx.set(d.copyWith(skyFade: () => null)),
+          pick: () =>
+              ctx.set(d.copyWith(skyFade: () => null, time: () => null)),
         ),
         for (final (v, name) in roomHorizons)
           Choice(
@@ -301,6 +320,7 @@ List<PageRow> _roomRows(RoomCtx ctx) {
             swatch: v,
             pick: () => ctx.set(
               d.copyWith(
+                time: () => null,
                 skyFade: () => SkyFade(
                   v,
                   glow: d.skyFade?.glow,
@@ -319,6 +339,7 @@ List<PageRow> _roomRows(RoomCtx ctx) {
               swatch: v,
               pick: () => ctx.set(
                 d.copyWith(
+                  time: () => null,
                   skyFade: () =>
                       SkyFade(f.horizon, glow: v, glowTurn: f.glowTurn),
                 ),
@@ -338,6 +359,7 @@ List<PageRow> _roomRows(RoomCtx ctx) {
                 selected: f.glowTurn == v,
                 pick: () => ctx.set(
                   d.copyWith(
+                    time: () => null,
                     skyFade: () =>
                         SkyFade(f.horizon, glow: f.glow, glowTurn: v),
                   ),

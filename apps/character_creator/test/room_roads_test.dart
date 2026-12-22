@@ -186,6 +186,19 @@ void main() {
     choice(c, 'snow', 'Snowy').pick();
     expect(rows(c).any((r) => r.id == 'wet'), isFalse);
   });
+
+  test('time of day: the sky, light and lamps; every time exported', () {
+    final c = RoomController(_area);
+    choice(c, 'time', 'Dusk').pick();
+    expect(c.design.time, DayTime.dusk);
+    expect(c.design.sky, DayTime.dusk.sky);
+    final j = glbJson(exportRoomGlb(c.design));
+    expect(((j['extras'] as Map)['timeOfDay'] as Map)['now'], 'dusk');
+    expect(roomTimesJob((c.design.toJson(), 0)).keys, hasLength(3));
+    // A sky picked by hand: no time any more.
+    choice(c, 'sky', 'Clear day').pick();
+    expect(c.design.time, isNull);
+  });
 }
 
 class _NoContext extends Fake implements BuildContext {}

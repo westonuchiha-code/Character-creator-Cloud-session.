@@ -38,6 +38,7 @@ export 'src/street_objects.dart';
 export 'src/road_furniture.dart';
 export 'src/puddles.dart';
 export 'src/wet_ground.dart';
+export 'src/time_of_day.dart';
 export 'src/build.dart';
 export 'src/catalogue.dart';
 export 'src/colourways.dart';

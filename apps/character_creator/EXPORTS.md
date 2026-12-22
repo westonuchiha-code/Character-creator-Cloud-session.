@@ -2803,7 +2803,28 @@ the middle; a game turning that light off can fade its share) and, near
 a traffic light, `signals` (`{of, signal: red|amber|green, colour,
 pull}`: the lenses' nodes, not baked, as the game lights them; it tints
 the puddle with the lit lens's colour times its pull); checked by
-`packages/room_kit/test/weather_wet_test.dart`), `skidMarks` (which skid marks go on each ground, and
+`packages/room_kit/test/weather_wet_test.dart`), `timeOfDay` (an
+outdoor area set to a time of day, step 10j4 part 2: `{now, looks}`:
+the time it was exported at, and every time in order of its hour, each
+`{name: dawn|day|dusk|night, hour (6, 12, 18.5, 22: a suggestion; the
+game's clock decides), sky, horizon, glow, glowTurn, glowHeight,
+fadeHeight (as skyFade), fog, ambient, sun (the light's colours, as
+baked), night (0..1: how much night, the pools' strength), lightsOn
+(lamps, lights and lit windows on), file}` where `file` is the suffix of
+that time's .glb beside this one (`.dusk.glb`; empty for this file).
+Whether the lamps are still on at dawn is the game's choice, so dawn
+(`lightsEitherWay: true`, when the area has lights) comes both ways:
+`file` with them on, `fileLightsOff` (`.dawn.lightsoff.glb`) with them
+off and no pools baked; a game that wants lamps off at dawn uses that
+file (or crossfades from one to the other at the hour it switches them
+off). The top-level `lightsOn` says which this file is.
+Every time's file holds the same nodes and meshes, vertex for vertex;
+only `COLOR_0`, which lights' glow parts show, the lit windows and the
+lamps' `flags.on` differ: a game blends two times by mixing their
+`COLOR_0` per vertex and their sky, fog and light by these numbers, and
+switches the lights at the time `lightsOn` changes. The Game Pack lists
+the other files under `timesOfDay`; checked by
+`packages/room_kit/test/time_of_day_test.dart`), `skidMarks` (which skid marks go on each ground, and
 their pictures beside the file: see Skid marks), `tracks` and
 `breakables` (see Track kit), and `design` (the whole
 room JSON: it can be rebuilt from the .glb).

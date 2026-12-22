@@ -1247,6 +1247,19 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.
     It is baked into the puddle's colours: no real reflections, the PS1
     look. The export always holds both looks and every puddle, so a game
     can make it rain without a second file (see EXPORTS.md).
+  - **Time of day** (Room page, outdoors): None, Dawn, Day, Dusk or
+    Night. Picking one sets the sky (its colour, the horizon and a low
+    sun glow: east at dawn, west at dusk), the light (pinker at dawn,
+    orange at dusk, blue at night) and switches every lamp, light and
+    building's windows on at dawn, dusk and night and off by day, so the
+    lamps' pools and the puddles' tints follow. Changing the sky, horizon
+    or glow by hand afterwards sets it back to None. An area set to a
+    time exports all four: its .glb at the time picked and the other
+    three beside it (`<name>.dawn.glb`, `.day.glb`, `.dusk.glb`,
+    `.night.glb`), the same meshes in each so a game can blend between
+    them while its own clock runs (see EXPORTS.md). Whether lamps are
+    still on at dawn is left to the game: dawn comes both ways, with
+    them on and with them off (`.dawn.lightsoff.glb`).
 - **Race tracks** (outdoors, up to 4; the Track kit): **Add a track** lays
   a small oval in the middle of the area. A track is pieces laid end to
   end from its start line; each piece starts where the last one ends.

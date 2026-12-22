@@ -21,6 +21,10 @@
 //     at night (road_wet.png): the wet roads, pavements and kerbs, and the
 //     puddles, tinted by the lights near them (a shop lit up with an
 //     arcade cabinet glowing pink at its door), all from the export.
+//   MODE=times: step 10j4 part 2, "Town streets" at dawn, day, dusk and
+//     night (road_times.png), each read back from its own file (the
+//     dusk export and the three beside it): the sky and its glow from the
+//     file's design, the light and the lamps' pools baked in.
 //   MODE=all: every sheet.
 //
 //   flutter test --enable-impeller --enable-flutter-gpu \
@@ -813,6 +817,10 @@ void main() {
     await _wetSheet();
   }, timeout: const Timeout(Duration(minutes: 15)));
 
+  test('times sheet', skip: !on('times'), () async {
+    await _timesSheet();
+  }, timeout: const Timeout(Duration(minutes: 20)));
+
   test('town sheets', skip: !on('town'), () async {
     for (final night in [false, true]) {
       await _townSheet(night);
@@ -1066,4 +1074,60 @@ Future<void> _wetSheet() async {
     s.root.children.remove(node);
   }
   await _save(rec, w, total, 'road_wet.png');
+}
+
+Future<void> _timesSheet() async {
+  const w = 1400.0, vh = 430.0;
+  // The dusk export and its three other times beside it.
+  final d = withTimeOfDay(_wetTown(wet: 0, night: false), DayTime.dusk);
+  final files = {
+    'dusk': exportRoomGlb(d),
+    for (final e in roomTimeOfDayFiles(d).entries)
+      e.key.substring(1, e.key.length - 4): e.value,
+  };
+  final shop = _look(Vector3(19, 1.5, -0.5), Vector3(25.5, 0.2, -8.6), 58);
+  final street = _look(Vector3(42, 1.8, -0.8), Vector3(14, 3.0, -1.6), 64);
+  final total = 4 * (vh + 40) + 110;
+  final rec = ui.PictureRecorder();
+  final c = _start(rec, w, total);
+  _text(
+    c,
+    'Times of day (step 10j4, part 2), the sample "Town streets" (its shop '
+    'lit, an arcade cabinet at its door) exported at dusk with its dawn, day '
+    'and night files beside it, each read back: the sky, its horizon and '
+    'glow from the file, the light baked in (pinker at dawn, orange at dusk, '
+    'blue at night), and the lamps and shop front on from dusk to dawn with '
+    'their pools. The four files hold the same meshes, so a game blends the '
+    'colours of two of them, and the sky, fog and light from the numbers in '
+    'each file.',
+    12,
+    10,
+    width: w - 24,
+    size: 15,
+  );
+  var i = 0;
+  for (final t in DayTime.values) {
+    final glb = files[t.name]!;
+    final j = _json(glb);
+    final design = RoomDesign.fromJson((j['extras']! as Map)['design'])!;
+    final node = (await loadGltfModel(glb, name: t.name)).node;
+    for (final (label, cam) in [
+      ('${t.label}: the shop on the town street', shop),
+      ('${t.label}: down the town street', street),
+    ]) {
+      final s = Scene(sunDirection: Vector3(-0.4, -1, -0.3))
+        ..fogNear = 70
+        ..fogFar = 220;
+      roomSkyOn(s, design);
+      s.root.add(node);
+      final x = (i % 2) * w / 2;
+      final y = 110 + (i ~/ 2) * (vh + 40);
+      final im = await _shot(s, cam, w / 2 - 8, vh);
+      c.drawImage(im, ui.Offset(x + 4, y + 20), ui.Paint());
+      _text(c, label, x + 6, y, width: w / 2 - 12);
+      s.root.children.remove(node);
+      i++;
+    }
+  }
+  await _save(rec, w, total, 'road_times.png');
 }

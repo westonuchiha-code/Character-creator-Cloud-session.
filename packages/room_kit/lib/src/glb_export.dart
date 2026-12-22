@@ -20,6 +20,7 @@ import 'design.dart';
 import 'room_items.dart';
 import 'skater_art.dart';
 import 'skid_grounds.dart';
+import 'time_of_day.dart';
 import 'vault.dart';
 
 const _float = 5126, _ushort = 5123, _uint = 5125;
@@ -59,6 +60,34 @@ Uint8List exportRoomGlb(RoomDesign d, {FacetLook look = FacetLook.ps1}) =>
       buildRoomModel(d, look: look, allLooks: true),
       look: look,
     );
+
+/// An outdoor area set to a time of day ([RoomDesign.time]): its other
+/// times' files, to go beside its .glb, by their suffixes
+/// ([timeOfDaySuffix]: `.dawn.glb`, ...): the same area at each, built
+/// alike, its colours baked for that time (empty: no time set).
+Map<String, Uint8List> roomTimeOfDayFiles(
+  RoomDesign d, {
+  FacetLook look = FacetLook.ps1,
+}) {
+  final now = d.time;
+  if (now == null || !d.outdoor) return const {};
+  // (This file: its time with its lights as they are; beside it every
+  // other time, and a time whose lights are the game's choice both ways.)
+  final json = timeOfDayJson(d)!;
+  final out = <String, Uint8List>{};
+  for (final l in (json['looks']! as List).cast<Map<String, Object?>>()) {
+    final t = DayTime.values.byName(l['name']! as String);
+    for (final (key, on) in [('file', t.lightsOn), ('fileLightsOff', false)]) {
+      final suffix = l[key];
+      if (suffix is! String || suffix.isEmpty) continue;
+      out[suffix] = exportRoomGlb(
+        withTimeOfDay(d, t, lightsOn: on),
+        look: look,
+      );
+    }
+  }
+  return out;
+}
 
 /// [m] as a .glb; [look] sets its textures' filter.
 Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
@@ -671,6 +700,9 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       // each street material's wet twin, all in the file: a game shows
       // the puddles and swaps the materials when it rains.)
       if (m.root.extras['weather'] case final Map w) 'weather': w,
+      // (Times of day, step 10j4: every time's sky, fog, light and
+      // lights, and the files beside this one; time_of_day.dart.)
+      'timeOfDay': ?timeOfDayJson(d),
       // (Race tracks: what a racing game needs of each, tracks.dart.)
       if (trackLinesOf(d).isNotEmpty)
         'tracks': [
