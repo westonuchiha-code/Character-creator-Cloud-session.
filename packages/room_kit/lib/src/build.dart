@@ -8,6 +8,8 @@
 /// hide the room or sort wrongly over it.
 library;
 
+import 'low_detail.dart';
+
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -3053,6 +3055,36 @@ Node objectNode(
     children: [for (final c in p.children) make(c)],
   );
   return make(p);
+}
+
+/// An object on its own as the room builds it (object space: standing
+/// on y = 0, facing +z): its parts, each with its mesh and material
+/// (`objects`, `tex:<id>`, `glow…`, `dim…`, `clear`), in [state] (null:
+/// off) and [colourway] (null: its own look). For other creators that
+/// set room objects in their own models (a car's back: car_kit).
+///
+/// [low]: the round small things (soda cans, bottles, a drinking glass)
+/// in low detail, about as fine as a car (low_detail.dart); the rest
+/// are as they are.
+RoomPart objectPart(
+  RoomObjectType t, {
+  Map<String, Object?>? state,
+  String? colourway,
+  bool low = false,
+}) {
+  RoomPart make() => _object(
+    t,
+    PlacedObject(
+      id: 'x',
+      type: t.id,
+      x: 0,
+      z: 0,
+      turn: 0,
+      state: state ?? const {'on': false},
+      colourway: colourway,
+    ),
+  );
+  return low ? lowDetail(make) : make();
 }
 
 /// A door or window of [style] (null: the plain [kind]) in a piece of
