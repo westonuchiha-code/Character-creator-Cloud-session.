@@ -12,6 +12,7 @@ import '../geometry.dart';
 import '../paint/cabin_page.dart';
 import '../paint/page.dart';
 import '../paint/tiles.dart';
+import 'back_fit_paint.dart' show litBulbs;
 import 'kit.dart';
 
 const _white = 0xFFFFFFFF;
@@ -146,6 +147,7 @@ Uint32List litCabinPage(Uint32List page) {
     final c = at(x, y);
     return mix(c, _white, _bright(c) * 0.3 + 0.08);
   });
+  litBulbs(lit);
   return lit.px;
 }
 

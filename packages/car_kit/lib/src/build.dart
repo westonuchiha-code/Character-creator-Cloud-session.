@@ -22,6 +22,9 @@ import 'paint/tiles.dart' show mix;
 import 'parts/aero.dart';
 import 'parts/aero_build.dart';
 import 'parts/aero_paint.dart';
+import 'parts/back_fit.dart';
+import 'parts/back_fit_build.dart';
+import 'parts/back_fit_paint.dart';
 import 'parts/engine.dart';
 import 'parts/engine_build.dart';
 import 'parts/engine_picture.dart';
@@ -136,9 +139,13 @@ CarModel _build(CarDesign d, bool fit) {
     clearTint: mix(col('accent'), 0xFFFFFFFF, 0.25),
   );
   if (modelled != null) paintDoorCard(page, interior, cabinColors);
+  // What fills the back: behind the front seats, or in the bed.
+  final backFit = BackFit.of(r);
+  final back = buildBack(backFit, mounts, interior);
   // The engine bay and the underside: from the mounts, on the interior
   // parts' page.
   final cabinPage = paintCabin(interior, cabinColors);
+  paintBack(CabinPage(cabinPage), lining: col('back'), fit: col('back2'));
   paintEngine(
     cabinPage,
     engine,
@@ -178,6 +185,7 @@ CarModel _build(CarDesign d, bool fit) {
     for (final p in shell) p.moved(lift),
     for (final p in kitPieces) p.moved(lift),
     for (final p in inside.pieces) p.moved(lift),
+    for (final p in back.pieces) p.moved(lift),
     for (final p in under) p.moved(lift),
     for (final p in glow.body) p.moved(lift),
     if (modelled != null)
@@ -219,13 +227,26 @@ CarModel _build(CarDesign d, bool fit) {
     lightsData: lightsGameData(pieces, kit: kit, glow: glowColor),
     interior: interior,
     upholstery: upholsteryGameData(interior, cabinColors),
+    back: backGameData(
+      back.place == null ? BackFit.none : backFit,
+      place: back.place,
+      lining: col('back'),
+      fitOut: col('back2'),
+      overEngineLid: back.overEngineLid,
+      box: back.box == null
+          ? null
+          : [
+              for (var i = 0; i < 6; i++)
+                back.box![i] + (i % 3 == 1 ? wheels.ride : 0),
+            ],
+    ),
     engine: engine,
     engineData: engineGameData(
       engine,
       mounts,
       size: Vector3(body.length, body.height, body.width),
       lift: wheels.ride,
-      add: _extraMass(interior),
+      add: _extraMass(interior) + (back.place == null ? 0 : backFit.kg),
       exhaust: kit.exhaust.name,
     ),
     seats: [

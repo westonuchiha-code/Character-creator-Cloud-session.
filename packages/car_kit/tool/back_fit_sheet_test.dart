@@ -1,0 +1,296 @@
+// Review sheets of what fills the back (parts/back_fit.dart: the 'backFit'
+// slot, the 'back' and 'back2' colours), every picture read back from
+// the exported .glb with engine3d's glTF reader (but MODE=view). The roof, the back
+// doors and the glass are left out so the back shows.
+//   MODE=probe: the bodies as they are, the back from above.
+//   MODE=early: every fill in the Micro Van and the Kei Truck.
+//   MODE=cars: every body that takes them, each fill it takes.
+//   MODE=view: the creator's Back page view (the load shot, the live car
+//   as the creator draws it) on every body.
+//
+//   flutter test --enable-impeller --enable-flutter-gpu \
+//     tool/back_fit_sheet_test.dart --dart-define=OUT=/some/dir \
+//     --dart-define=MODE=early
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:car_kit/car_kit.dart';
+import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const _bg = 0xFF8C8C90, _floor = 0xFF76767C;
+
+void _text(ui.Canvas c, String s, double x, double y, {double size = 12}) {
+  final pb =
+      ui.ParagraphBuilder(
+          ui.ParagraphStyle(fontFamily: 'Inter', fontSize: size),
+        )
+        ..pushStyle(ui.TextStyle(color: const ui.Color(0xFFF2F2F4)))
+        ..addText(s);
+  final p = pb.build()..layout(const ui.ParagraphConstraints(width: 1600));
+  c.drawParagraph(p, ui.Offset(x, y));
+}
+
+Future<void> _fonts() async {
+  final l = FontLoader('Inter');
+  for (final path in [
+    '/usr/share/fonts/opentype/inter/Inter-Regular.otf',
+    'C:/Windows/Fonts/arial.ttf',
+  ]) {
+    final f = File(path);
+    if (f.existsSync()) {
+      l.addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
+    }
+  }
+  await l.load();
+}
+
+final _renderer = GpuRenderer();
+final _floorNode = Node(
+  name: 'floor',
+  mesh: planeMesh(60, 60, split: 30),
+  material: Surface(color: _floor, lit: false, fogged: false),
+  layer: -1,
+);
+
+/// Hides every node under [n] whose name [hide] takes.
+void _hide(Node n, bool Function(String name) hide) {
+  for (final c in n.children) {
+    if (hide(c.name)) {
+      c.visible = false;
+      continue;
+    }
+    _hide(c, hide);
+  }
+}
+
+/// The car read back from [d]'s .glb.
+Future<Node> _read(CarDesign d) async {
+  final glb = exportCarGlb(buildCarModel(d), damage: false);
+  final root = (await loadGltfModel(glb, name: d.name)).node;
+  void sort(Node n) {
+    n
+      ..sortGroup = carSortGroup
+      ..sortSlack = carSortSlack;
+    n.children.forEach(sort);
+  }
+
+  sort(root);
+  return root;
+}
+
+Future<void> _draw(
+  ui.Canvas canvas,
+  Node root,
+  double x,
+  double y,
+  double w,
+  double h,
+  Camera cam,
+) async {
+  final scene =
+      Scene(
+          sky: _bg,
+          fogNear: 150,
+          fogFar: 200,
+          ambient: 0xFF9098A0,
+          sunDirection: Vector3(-0.5, -1, -0.45),
+        )
+        ..root.add(_floorNode)
+        ..root.add(root);
+  final img = await _renderer.renderImage(
+    scene,
+    cam,
+    const RenderOptions(fog: false),
+    width: w.round(),
+    height: h.round(),
+  );
+  canvas.drawImage(img, ui.Offset(x, y), ui.Paint());
+  scene.root.children.clear();
+}
+
+/// A camera from [yaw] (file space: nose +Z) at [pitch], [span] metres
+/// across at [target].
+Camera _cam(double yaw, double pitch, double span, Vector3 target) {
+  const fov = 14.0;
+  final cam = Camera(yaw: yaw, pitch: pitch, fov: fov, near: 0.2);
+  cam.position =
+      target - cam.forward * (span / 2 / math.tan(fov / 2 * math.pi / 180));
+  return cam;
+}
+
+/// What is left out so the back shows: the roof and its lining, the
+/// back doors, the glass.
+bool _open(String n) =>
+    n == 'roof' ||
+    n.startsWith('headliner') ||
+    n.startsWith('hatch') ||
+    n.startsWith('tailgate') ||
+    n.startsWith('glass') ||
+    n.startsWith('light.roof') ||
+    n.endsWith('.lit');
+
+Future<void> _save(
+  ui.PictureRecorder rec,
+  double w,
+  double h,
+  String path,
+) async {
+  final img = await rec.endRecording().toImage(w.round(), h.round());
+  final png = await img.toByteData(format: ui.ImageByteFormat.png);
+  File(path).writeAsBytesSync(png!.buffer.asUint8List());
+}
+
+/// The back's middle (file space) and how far across a shot of it is.
+(Vector3, double) _aim(CarDesign d) {
+  final m = buildCarModel(d);
+  final b = m.body;
+  final c = m.mounts.cabin;
+  final cargo = m.mounts.find(MountKind.cargo);
+  if (b.id == 'keiTruck' && cargo is BoxMount) {
+    final mid = (cargo.min + cargo.max) / 2;
+    return (Vector3(0, mid.y + m.lift, mid.x), 2.6);
+  }
+  final x = (c.driverSeat.hip.x - 0.33 + c.rearX) / 2;
+  return (Vector3(0, c.floorY + 0.45 + m.lift, x), 2.8);
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  const out = String.fromEnvironment('OUT', defaultValue: '.');
+  const mode = String.fromEnvironment('MODE', defaultValue: 'early');
+
+  Future<void> sheet(
+    String title,
+    String sub,
+    List<(String, CarDesign)> cells,
+    String file, {
+    int cols = 4,
+  }) async {
+    await _fonts();
+    const cw = 420.0, ch = 340.0, label = 24.0, head = 60.0;
+    final views = [('behind', -3 * math.pi / 4), ('side', -math.pi / 2)];
+    final rows = (cells.length / cols).ceil();
+    final w = cw * cols, h = head + rows * ch * views.length;
+    final rec = ui.PictureRecorder();
+    final canvas = ui.Canvas(rec);
+    canvas.drawRect(
+      ui.Rect.fromLTWH(0, 0, w, h),
+      ui.Paint()..color = const ui.Color(0xFF3A3A40),
+    );
+    _text(canvas, title, 12, 8, size: 18);
+    _text(canvas, sub, 12, 34);
+    for (final (i, (name, d)) in cells.indexed) {
+      final root = await _read(d);
+      _hide(root, _open);
+      final (target, span) = _aim(d);
+      for (final (v, (vn, yaw)) in views.indexed) {
+        final x = (i % cols) * cw;
+        final y = head + ((i ~/ cols) * views.length + v) * ch;
+        final cam = _cam(yaw - math.pi / 2, v == 0 ? -0.7 : -1.0, span, target);
+        await _draw(canvas, root, x, y + label, cw - 2, ch - label - 2, cam);
+        _text(canvas, '$name ($vn)', x + 8, y + 4, size: 13);
+      }
+    }
+    await _save(rec, w, h, '$out/$file');
+  }
+
+  test('back fit sheet: probe', () async {
+    await sheet(
+      'The backs as they are (from the exported .glb)',
+      'Roof, back doors and glass left out.',
+      [
+        for (final b in carBodies)
+          (
+            b.label,
+            CarKit.repair(
+              CarDesign(
+                name: b.label,
+                parts: {'body': b.id, 'rearCabin': 'cargoFloor'},
+              ),
+            ),
+          ),
+      ],
+      'probe.png',
+      cols: 5,
+    );
+  }, skip: mode != 'probe');
+
+  CarDesign car(String body, String fit, {int i = 0}) {
+    final w = CarKit.colorways[i % CarKit.colorways.length];
+    return CarKit.repair(
+      w.applyTo(
+        CarDesign(
+          name: '$body $fit',
+          parts: {'body': body, 'rearCabin': 'cargoFloor', 'backFit': fit},
+        ),
+      ),
+    );
+  }
+
+  List<String> fitsOf(String body) => [
+    for (final o in CarKit.slot('backFit')!.options)
+      if (CarKit.fitProblem(o, carBody(body)!) == null) o.id,
+  ];
+
+  test('back fit sheet: early', () async {
+    await sheet(
+      'What fills the back: the Micro Van and the Kei Truck\'s bed',
+      'Read back from the exported .glb. Roof, back doors and glass left out.',
+      [
+        for (final (i, f) in fitsOf('microVan').indexed)
+          ('Micro Van: $f', car('microVan', f, i: i)),
+        for (final (i, f) in fitsOf('keiTruck').indexed)
+          ('Kei Truck: $f', car('keiTruck', f, i: i)),
+      ],
+      'early.png',
+    );
+  }, skip: mode != 'early');
+
+  test('back fit sheet: cars', () async {
+    for (final b in carBodies) {
+      final fits = fitsOf(b.id);
+      if (fits.length < 2) continue;
+      await sheet(
+        '${b.label}: what fills the back',
+        'Read back from the exported .glb. Roof, back doors and glass left out.',
+        [
+          for (final (i, f) in fits.indexed)
+            ('${b.label}: $f', car(b.id, f, i: i)),
+        ],
+        'cars_${b.id}.png',
+      );
+    }
+  }, skip: mode != 'cars');
+
+  // The creator's Back page view: its 'load' shot, the back door and the
+  // doors open, every body.
+  test('back fit sheet: view', () async {
+    await _fonts();
+    const cw = 420.0, ch = 340.0, cols = 5;
+    final cells = [for (final b in carBodies) car(b.id, fitsOf(b.id).last)];
+    final rows = (cells.length / cols).ceil();
+    final rec = ui.PictureRecorder();
+    final canvas = ui.Canvas(rec);
+    for (final (i, d) in cells.indexed) {
+      final c = await buildCar(d);
+      c.pose = const CarPose({
+        'hatch': 1,
+        'door.right': 1,
+        'door.left': 1,
+        'door.front.right': 1,
+        'door.front.left': 1,
+        'door.rear.right': 1,
+        'door.rear.left': 1,
+      });
+      final cam = c.model.shots['load']!.camera();
+      final x = (i % cols) * cw, y = (i ~/ cols) * ch;
+      await _draw(canvas, c.root, x, y + 24, cw - 2, ch - 26, cam);
+      _text(canvas, d.name, x + 8, y + 4, size: 13);
+    }
+    await _save(rec, cw * cols, ch * rows, '$out/view.png');
+  }, skip: mode != 'view');
+}

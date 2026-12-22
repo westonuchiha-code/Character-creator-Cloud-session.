@@ -861,9 +861,33 @@ Categories and pages:
   wing, louvres, finish), Roof (roof rack, snorkel).
 - **Lights**: Lamps (headlights, covers, fog lamps, taillights) and Glow
   (underglow, dash glow, glow colour).
-- **Interior**: Seats (seats, covers, sides, colours, harness, rear cabin) and
-  Cabin (steering wheel, shifter, knob, dash, mats, roll cage). The camera
-  opens the doors. **Seat cover** is the panels' material and pattern:
+- **Interior**: Seats (seats, covers, sides, colours, harness, rear cabin),
+  Cabin (steering wheel, shifter, knob, dash, mats, roll cage) and Back.
+  The camera opens the doors (on Back, the back door or tailgate too, and
+  looks in from behind). **Back** is what fills the empty space behind
+  the front seats, or a truck's bed: Empty, Lined (carpet over the floor),
+  Camper (a plank floor and sides, a bed platform with storage tubs under
+  it, a mattress, a gingham blanket, pillows, a teddy), Tools (a rubber
+  floor, a pegboard of tools behind the seats, a tool chest, a toolbox, a
+  fuel can; in a bed: a checker-plate box across it), Bikes and boards (a
+  BMX, two skateboards, a helmet), Lounge (shag carpet up the sides, a
+  couch with patterned pillows, fairy lights under the roof that light
+  with the dials), and, in a bed only: Car parts (brake discs, arms, an
+  axle), Four-wheeler, Lumber (planks from the tailgate onto the guard
+  rail under a cargo net, two ratchet straps), Crates (strapped down),
+  Hay bales, Sacks (strapped down) and Firewood. Two colours: **Back
+  lining** (the carpet, the boards' stain, the shag) and **Back fit-out**
+  (the couch, the blanket, the crates, the bike, the chest). Which body
+  takes what: Micro Van and Kei Van every cabin fill; Tall Wagon and
+  Kei 4×4 Lined, Tools, Lounge; Hot Hatch Lined, Tools; Retro Coupe
+  Lined; Kei Truck Tools, Bikes and boards and every bed load; Roadster
+  and Gullwing Coupe nothing (no room behind the seats). The rest are
+  marked with why (not enough length or headroom, needs an open bed). A
+  body with a back seat needs the rear set to Cargo floor first, and the
+  cabin fills don't go with a roll cage (both say so). A load lying over
+  the Kei Truck's engine lid is marked in the export (`overEngineLid`).
+  The fill, its colours, its weight and its box are in the car's `.glb`
+  (nodes `back.*`, `light.fairy`, and `gameData.back`). **Seat cover** is the panels' material and pattern:
   Plain vinyl, Velour, Corduroy, Quilted diamond, Check inserts, Leather,
   Pleated leather, Button tufted, Suede, Bouclé, Shag fur, Sport cloth,
   Herringbone tweed, Tartan, Zebra stripe, Harlequin, Striped vinyl and

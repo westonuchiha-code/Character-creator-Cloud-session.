@@ -255,6 +255,14 @@ final List<CarCategory> carCategories = [
           ?_slot(c, 'rollCage', 'cabin@doors'),
         ],
       ),
+      CarPage(
+        'Back',
+        'load@back',
+        (c) => [
+          ?_slot(c, 'backFit', 'load@back'),
+          ..._colours(c, const ['back', 'back2']),
+        ],
+      ),
     ],
     const ['interior'],
   ),

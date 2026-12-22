@@ -18,6 +18,7 @@ import 'paint/finish.dart';
 import 'paint/livery.dart';
 import 'paint/stickers.dart';
 import 'parts/aero.dart';
+import 'parts/back_fit.dart';
 import 'parts/engine.dart';
 import 'parts/engine_picture.dart';
 import 'parts/interior.dart';
@@ -37,8 +38,13 @@ class CarOption {
     this.requires = const {},
     this.requiresAny = const {},
     this.requiresWhy = '',
+    this.combo,
   });
   final String id, label, note;
+
+  /// Why it does not go with [d]'s other choices, where that takes more
+  /// than [requires] can say (null: it does).
+  final String? Function(CarDesign d)? combo;
 
   /// The mounts a body must publish for it to fit (a GT wing: a deck).
   final Set<MountKind> needs;
@@ -264,6 +270,7 @@ abstract final class CarKit {
     ...aeroSlots,
     ...wheelSlots,
     ...interiorSlots,
+    ...backSlots,
     ...paintSlots,
     ...liverySlots,
   ];
@@ -683,6 +690,34 @@ abstract final class CarKit {
   /// [d]'s interior choices.
   static InteriorSpec interiorOf(CarDesign d) => InteriorSpec.of(d);
 
+  /// What fills the back (parts/back_fit.dart): behind the front seats
+  /// where there are none behind them, or in a truck's bed. Each fill
+  /// reads only the body's mounts; one a body has no room for says why,
+  /// and one that does not go with the rest of the interior (the rear
+  /// seat in, a roll cage) says that.
+  static final List<CarSlot> backSlots = [
+    CarSlot(BackFit.slot, 'Back', [
+      for (final v in BackFit.values)
+        CarOption(
+          v.name,
+          v.label,
+          note: v.note,
+          fit: v == BackFit.none ? null : (m) => fitBack(v, m),
+          combo: v == BackFit.none
+              ? null
+              : (d) {
+                  final m = mountsOf(bodyOf(d));
+                  return backCombo(
+                    v,
+                    d,
+                    m,
+                    hasRearRow: rearRow(m.cabin).isNotEmpty,
+                  );
+                },
+        ),
+    ], area: 'interior'),
+  ];
+
   /// Why [o] does not go with [d]'s other choices (null: it does): the
   /// creator greys such an option out with this reason.
   static String? comboProblem(CarDesign d, CarOption o) {
@@ -694,7 +729,7 @@ abstract final class CarKit {
       final s = slot(e.key);
       if (s != null && !e.value.contains(s.valueIn(d))) return o.requiresWhy;
     }
-    return null;
+    return o.combo?.call(d);
   }
 
   /// The paint's slots (paint/finish.dart); its colours are [channels].
@@ -997,6 +1032,20 @@ abstract final class CarKit {
       _seatSwatches,
       area: 'interior',
     ),
+    CarChannel(
+      'back',
+      'Back lining',
+      0xFF8C6A48,
+      _backSwatches,
+      area: 'interior',
+    ),
+    CarChannel(
+      'back2',
+      'Back fit-out',
+      0xFFE8742A,
+      _fitOutSwatches,
+      area: 'interior',
+    ),
     CarChannel('glow', 'Glow', 0xFF40F0FF, [
       0xFF40F0FF,
       0xFFFF3CC8,
@@ -1068,6 +1117,20 @@ abstract final class CarKit {
     0xFFB87A48, 0xFF141416, 0xFFF2D640, 0xFFE8742A,
   ];
 
+  /// The back's lining: wood stains, carpets, bolder pairings.
+  static const _backSwatches = [
+    0xFF8C6A48, 0xFFC8975E, 0xFF5C4038, 0xFF2A2C30, 0xFF54565C, //
+    0xFFE0D8C8, 0xFFF4ECD2, 0xFF8C2A34, 0xFF5A3E78, 0xFF1E6E64,
+    0xFF2E4A8C, 0xFFE07890, 0xFFB8A888, 0xFF3A3050, 0xFF1E3A3C,
+  ];
+
+  /// The fit-out's own colour: a couch, a blanket, crates, a bike.
+  static const _fitOutSwatches = [
+    0xFFE8742A, 0xFFF2D640, 0xFFC8302C, 0xFF2240B0, 0xFF1E8C8A, //
+    0xFFE0408C, 0xFFB6E04A, 0xFF7848B8, 0xFFF4ECD2, 0xFF202226,
+    0xFFA8DCC8, 0xFFF2B8C8, 0xFF9EDFC0,
+  ];
+
   /// The generic colourways: any body, bold pairings first (the owner's
   /// rule), one faithful look last.
   static const colorways = [
@@ -1081,6 +1144,8 @@ abstract final class CarKit {
       'seat': 0xFF1E6E64,
       'seat2': 0xFFE8B45A,
       'seat3': 0xFFF4ECD2,
+      'back': 0xFF5C4038,
+      'back2': 0xFF1E8C8A,
     }),
     CarColorway(
       'Mint Plum',
@@ -1094,6 +1159,8 @@ abstract final class CarKit {
         'seat': 0xFF5B2E5E,
         'seat2': 0xFFE8E0C8,
         'seat3': 0xFF9EDFC0,
+        'back': 0xFF3A3050,
+        'back2': 0xFF9EDFC0,
       },
       parts: {'paintFinish': 'pearl'},
     ),
@@ -1107,6 +1174,8 @@ abstract final class CarKit {
       'seat': 0xFF1D2B5C,
       'seat2': 0xFFF2D640,
       'seat3': 0xFFC8302C,
+      'back': 0xFF26304A,
+      'back2': 0xFFF2D640,
     }),
     CarColorway(
       'Coral Slate',
@@ -1120,6 +1189,8 @@ abstract final class CarKit {
         'seat': 0xFF6E4A3A,
         'seat2': 0xFFF0C8B0,
         'seat3': 0xFF3A8CA8,
+        'back': 0xFF8C6A48,
+        'back2': 0xFFE07890,
       },
       parts: {'paintFinish': 'metallic'},
     ),
@@ -1135,6 +1206,8 @@ abstract final class CarKit {
         'seat': 0xFF3A3050,
         'seat2': 0xFFB6E04A,
         'seat3': 0xFFE0408C,
+        'back': 0xFF1E3A3C,
+        'back2': 0xFFB6E04A,
       },
       parts: {'paintFinish': 'satin'},
     ),
@@ -1150,6 +1223,8 @@ abstract final class CarKit {
         'seat': 0xFF54565C,
         'seat2': 0xFF777A82,
         'seat3': 0xFFB8BCC0,
+        'back': 0xFF54565C,
+        'back2': 0xFFC8302C,
       },
       parts: {'paintFinish': 'solid'},
       faithful: true,

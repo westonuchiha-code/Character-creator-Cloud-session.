@@ -47,9 +47,10 @@ const carDamageSetting = BoolSetting(
 );
 
 /// A view of the car: a camera shot (car_kit's `CarModel.shots`: 'full',
-/// 'front', 'side', 'back', 'wheel', 'cabin', 'engine', 'under') and,
-/// after an '@', how the car stands for it: 'doors' (both doors open),
-/// 'bay' (the bonnet or the engine cover open) or 'lit' (its lights on).
+/// 'front', 'side', 'back', 'wheel', 'cabin', 'engine', 'under', 'load')
+/// and, after an '@', how the car stands for it: 'doors' (both doors
+/// open), 'bay' (the bonnet or the engine cover open), 'back' (the back
+/// door or the tailgate open, and the doors) or 'lit' (its lights on).
 /// 'cabin@doors', 'engine@bay', 'front@lit'.
 String carShotOf(String view) => view.split('@').first;
 
@@ -76,6 +77,15 @@ Map<String, double> carOpenFor(String view, CarModel m) {
       'door.rear.left': 1,
     },
     'bay' => {m.bayAccess: 1},
+    'back' => const {
+      'hatch': 1,
+      'door.right': 1,
+      'door.left': 1,
+      'door.front.right': 1,
+      'door.front.left': 1,
+      'door.rear.right': 1,
+      'door.rear.left': 1,
+    },
     _ => const {},
   };
 }

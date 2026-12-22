@@ -1,0 +1,1629 @@
+/// What fills the back, built: plain models from the room behind the
+/// front seats ([cabinBack]) or the bed ([bedBack]), so one builder
+/// serves every body that takes them. Everything stands inside the room:
+/// clear of the walls, the glass, the roof (lower under a sloping back),
+/// the back doors, the tailgate and the seats leant back.
+library;
+
+import 'dart:math' as math;
+
+import 'package:engine3d/engine3d.dart';
+
+import '../geometry.dart';
+import '../model.dart';
+import '../mounts.dart';
+import '../paint/cabin_page.dart';
+import 'back_fit.dart';
+import 'interior.dart';
+
+/// What [buildBack] makes: the pieces, where they are (null: nowhere)
+/// and the box round them (car space, as the body has it).
+class BackBuild {
+  const BackBuild(
+    this.pieces,
+    this.place,
+    this.box, {
+    this.overEngineLid = false,
+  });
+  final List<CarPiece> pieces;
+  final BackPlace? place;
+  final List<double>? box;
+
+  /// It lies over a lid in the bed's floor (the engine's, under it).
+  final bool overEngineLid;
+
+  static const empty = BackBuild([], null, null);
+}
+
+/// The fill [f] in a body with the mounts [m] and the interior [s] (in
+/// a cabin with a cargo floor it stands on that).
+BackBuild buildBack(BackFit f, CarMounts m, InteriorSpec s) {
+  if (f == BackFit.none || fitBack(f, m) != null) return BackBuild.empty;
+  final bed = bedBack(m);
+  final room = bed ?? cabinBack(m.cabin);
+  if (room == null) return BackBuild.empty;
+  var floor = room.floor;
+  if (bed == null &&
+      rearRow(m.cabin).isNotEmpty &&
+      s.rear == RearCabin.cargoFloor) {
+    // (The cargo floor's board and its runners.)
+    floor = math.max(floor, m.cabin.floorY + 0.07 + 0.016);
+  }
+  final b = _Back(room, floor);
+  switch (f) {
+    case BackFit.none:
+      break;
+    case BackFit.lined:
+      b.lining(Fitted(BackAtlas.carpet, density: 40), sides: true);
+    case BackFit.camper:
+      b.camper();
+    case BackFit.tools:
+      room.bed ? b.bedTools() : b.tools();
+    case BackFit.bikes:
+      b.bikes();
+    case BackFit.lounge:
+      b.lounge();
+    case BackFit.parts:
+      b.carParts();
+    case BackFit.atv:
+      b.atv();
+    case BackFit.lumber:
+      b.lumber();
+    case BackFit.crates:
+      b.crates();
+    case BackFit.hay:
+      b.hay();
+    case BackFit.sacks:
+      b.sacks();
+    case BackFit.firewood:
+      b.firewood();
+  }
+  final pieces = b.finish();
+  if (pieces.isEmpty) return BackBuild.empty;
+  final lo = [double.infinity, double.infinity, double.infinity];
+  final hi = [-double.infinity, -double.infinity, -double.infinity];
+  for (final p in pieces) {
+    final v = p.mesh.positions;
+    for (var i = 0; i < v.length; i++) {
+      final k = i % 3;
+      lo[k] = math.min(lo[k], v[i] + p.position[k]);
+      hi[k] = math.max(hi[k], v[i] + p.position[k]);
+    }
+  }
+  return BackBuild(pieces, room.bed ? BackPlace.bed : BackPlace.cabin, [
+    ...lo,
+    ...hi,
+  ], overEngineLid: room.bed && room.lid != null);
+}
+
+const _dark = Fitted(CabinAtlas.dark), _chrome = Fitted(CabinAtlas.chrome);
+final _up = Vector3(0, 1, 0);
+
+/// The way a strap running [d] (across the car, down a side) faces: out
+/// to the side [k], its width along the car.
+Vector3 _out(Vector3 d, double k) {
+  final n = d.cross(Vector3(1, 0, 0)).normalized();
+  return n.z * k < 0 ? -n : n;
+}
+
+class _Back {
+  _Back(this.r, this.floor);
+  final BackRoom r;
+
+  /// What everything stands on.
+  final double floor;
+
+  final _facets = <String, Facets>{};
+  final _lamps = <String>{};
+
+  Facets f(String name, {bool lamp = false}) {
+    if (lamp) _lamps.add(name);
+    return _facets[name] ??= Facets(page: cabinTexels.toDouble());
+  }
+
+  List<CarPiece> finish() => [
+    for (final e in _facets.entries)
+      if (!e.value.isEmpty) CarPiece(e.key, e.value.build(), cabin: true),
+  ];
+
+  /// The floor's top once lined (or the floor: nothing laid).
+  double base = 0;
+
+  double _least(double x0, double x1) {
+    var t = double.infinity;
+    for (var i = 0; i <= 6; i++) {
+      t = math.min(t, r.top(x0 + (x1 - x0) * i / 6));
+    }
+    return t;
+  }
+
+  /// A box from (x0, y0, z0) to (x1, y1, z1).
+  void box(
+    String name,
+    double x0,
+    double y0,
+    double z0,
+    double x1,
+    double y1,
+    double z1,
+    Cover cover, {
+    Map<String, Cover> covers = const {},
+    Set<String> skip = const {},
+    bool lamp = false,
+  }) => f(name, lamp: lamp).box(
+    Vector3(x0, y0, z0),
+    Vector3(x1, y1, z1),
+    cover,
+    covers: covers,
+    skip: skip,
+    lamp: lamp,
+  );
+
+  /// A prism of [sides] round the line [a] to [b], [rad] out ([squash]:
+  /// how much flatter it is along [up]), its ends [cap] (null: as
+  /// [cover]; a cap's cover is laid on it whole).
+  void rod(
+    String name,
+    Vector3 a,
+    Vector3 b,
+    double rad,
+    Cover cover, {
+    int sides = 6,
+    Tex? cap,
+    Vector3? up,
+    double squash = 1,
+    double turn = 0,
+    String open = '',
+  }) {
+    final d = (b - a).normalized();
+    var u = up ?? (d.cross(_up).length < 0.2 ? Vector3(1, 0, 0) : _up);
+    u = (u - d * u.dot(d)).normalized();
+    final w = d.cross(u).normalized();
+    List<Vector3> ring(Vector3 c) => [
+      for (var i = 0; i < sides; i++)
+        c +
+            u * (math.cos(turn + 2 * math.pi * i / sides) * rad * squash) +
+            w * (math.sin(turn + 2 * math.pi * i / sides) * rad),
+    ];
+    final g = f(name);
+    final ra = ring(a), rb = ring(b);
+    for (var k = 0; k < sides; k++) {
+      final k1 = (k + 1) % sides;
+      final q = [ra[k], ra[k1], rb[k1], rb[k]];
+      final m = (ra[k] + ra[k1] + rb[k1] + rb[k]) / 4.0;
+      final mid = (a + b) / 2.0;
+      g.face(q, cover, toward: m - mid);
+    }
+    for (final (c, ring2, way) in [
+      if (open != 'a' && open != 'both') (a, ra, -d),
+      if (open != 'b' && open != 'both') (b, rb, d),
+    ]) {
+      final Cover cc = cap == null
+          ? cover
+          : Mapped(
+              (q) => cap.at(
+                0.5 + (q - c).dot(u) / (2 * rad * squash),
+                0.5 + (q - c).dot(w) / (2 * rad),
+              ),
+            );
+      g.face(ring2, cc, toward: way);
+    }
+  }
+
+  /// A board from [a] to [b] (its underside's middle line), [w] across
+  /// (along z), [t] thick, its long faces tiled in [cover], its ends
+  /// [end] whole.
+  void plank(
+    String name,
+    Vector3 a,
+    Vector3 b,
+    double w,
+    double t,
+    Cover cover,
+    Tex end, {
+    bool under = true,
+  }) {
+    final d = (b - a).normalized();
+    final side = Vector3(0, 0, 1);
+    final n = side.cross(d).normalized();
+    final g = f(name);
+    Vector3 p(Vector3 o, double across, double up) =>
+        o + side * across + n * up;
+    final h = w / 2;
+    for (final (s0, u0, s1, u1, way) in [
+      (-h, t, h, t, n),
+      if (under) (h, 0.0, -h, 0.0, -n),
+      (h, t, h, 0.0, side),
+      (-h, 0.0, -h, t, -side),
+    ]) {
+      g.quad(
+        p(a, s0, u0),
+        p(a, s1, u1),
+        p(b, s1, u1),
+        p(b, s0, u0),
+        cover,
+        toward: way,
+        slab: 1.2,
+      );
+    }
+    for (final (o, way) in [(a, -d), (b, d)]) {
+      g.face(
+        [p(o, -h, t), p(o, h, t), p(o, h, 0), p(o, -h, 0)],
+        Whole(end),
+        toward: way,
+      );
+    }
+  }
+
+  /// A flat strip from [a] to [b] lying on whatever faces [n], [w] wide
+  /// and [t] thick (a strap, a net's cord).
+  void strip(
+    String name,
+    Vector3 a,
+    Vector3 b,
+    Vector3 n,
+    double w,
+    double t,
+    Cover cover,
+  ) {
+    final d = (b - a).normalized();
+    final s = d.cross(n).normalized() * (w / 2);
+    final up = n.normalized() * t;
+    final g = f(name);
+    final c = [a - s, a + s, b + s, b - s];
+    g.face([for (final q in c) q + up], cover, toward: n);
+    g.face(c, cover, toward: -n);
+    for (var k = 0; k < 4; k++) {
+      final p0 = c[k], p1 = c[(k + 1) % 4];
+      final m = (p0 + p1) / 2.0 - (a + b) / 2.0;
+      g.face([p0, p1, p1 + up, p0 + up], cover, toward: m);
+    }
+  }
+
+  // --- The linings ----------------------------------------------------------
+
+  /// The floor laid from the back to the front of the room in [cover],
+  /// and, [sides]: panels up the side walls to the glass.
+  void lining(Cover cover, {bool sides = false, Cover? side}) {
+    const t = 0.02;
+    box(
+      'back.floor',
+      r.rear,
+      floor + 0.002,
+      -r.half,
+      r.lowFront,
+      floor + t,
+      r.half,
+      cover,
+      covers: {'+x': _dark, '-x': _dark, '+z': _dark, '-z': _dark},
+      skip: {'-y'},
+    );
+    base = floor + t;
+    if (!sides) return;
+    final top = math.min(r.wall - 0.02, _least(r.rear, r.front) - 0.02);
+    if (top - base < 0.1) return;
+    for (final k in [1.0, -1.0]) {
+      final z0 = k * (r.half - 0.025), z1 = k * r.half;
+      box(
+        'back.sides',
+        r.rear,
+        base + 0.002,
+        math.min(z0, z1),
+        r.front,
+        top,
+        math.max(z0, z1),
+        side ?? cover,
+        skip: {'-y'},
+      );
+    }
+  }
+
+  // --- The camper -------------------------------------------------------------
+
+  void camper() {
+    const boards = Fitted(BackAtlas.boards, density: 48);
+    lining(boards, sides: true);
+    final hw = r.half - 0.03;
+    // The bed: as long as a bed and no longer than the room; high
+    // enough for tubs under it, low enough to sit up on it.
+    final xr = r.rear + 0.005, xp = math.min(r.front - 0.02, xr + 1.85);
+    final head = _least(xr + 0.25, xp) - base;
+    final ph = (head - 0.62).clamp(0.2, 0.32);
+    final top = base + ph;
+    const ply = Fitted(BackAtlas.boards, density: 40);
+    box('back.bed', xr, top - 0.025, -hw, xp, top, hw, ply);
+    box('back.bed', xp - 0.025, top - 0.09, -hw, xp, top - 0.026, hw, ply);
+    for (final z in [-hw + 0.02, 0.0, hw - 0.02]) {
+      box(
+        'back.bed',
+        xp - 0.045,
+        base + 0.002,
+        z - 0.02,
+        xp - 0.005,
+        top - 0.091,
+        z + 0.02,
+        ply,
+      );
+    }
+    // Storage tubs under it, their lids on.
+    final n = math.max(1, ((2 * hw - 0.06) / 0.42).floor());
+    final w = (2 * hw - 0.06) / n;
+    final th = math.min(0.25, ph - 0.12);
+    for (var i = 0; i < n; i++) {
+      final z0 = -hw + 0.03 + w * i + 0.02, z1 = z0 + w - 0.04;
+      final x1 = xp - 0.07, x0 = x1 - 0.46;
+      box(
+        'back.tubs',
+        x0,
+        base + 0.002,
+        z0,
+        x1,
+        base + th - 0.02,
+        z1,
+        const Fitted(BackAtlas.tub, density: 60),
+        covers: {'+x': const Whole(BackAtlas.tub)},
+        skip: {'-y'},
+      );
+      box(
+        'back.tubs',
+        x0 - 0.01,
+        base + th - 0.018,
+        z0 - 0.01,
+        x1 + 0.01,
+        base + th,
+        z1 + 0.01,
+        const Whole(BackAtlas.tubLid),
+      );
+    }
+    // The mattress, a gingham blanket over its back two thirds with its
+    // end turned down, pillows at its head.
+    final mw = hw - 0.02, my = top + 0.1;
+    box(
+      'back.mattress',
+      xr + 0.02,
+      top + 0.002,
+      -mw,
+      xp - 0.02,
+      my,
+      mw,
+      const Fitted(BackAtlas.mattress, density: 40),
+      skip: {'-y'},
+    );
+    final bx = xr + 0.02 + (xp - xr - 0.04) * 0.64;
+    const blanket = Fitted(BackAtlas.blanket, density: 64);
+    box(
+      'back.blanket',
+      xr + 0.012,
+      top + 0.03,
+      -mw - 0.008,
+      bx,
+      my + 0.008,
+      mw + 0.008,
+      blanket,
+      skip: {'-y'},
+    );
+    box(
+      'back.blanket',
+      bx,
+      my + 0.002,
+      -mw - 0.004,
+      bx + 0.07,
+      my + 0.026,
+      mw + 0.004,
+      blanket,
+      skip: {'-y'},
+    );
+    final pz = mw > 0.42 ? [-mw / 2, mw / 2] : [0.0];
+    final pw = mw > 0.42 ? mw / 2 - 0.04 : mw - 0.08;
+    for (final z in pz) {
+      box(
+        'back.pillows',
+        xp - 0.36,
+        my + 0.002,
+        z - pw,
+        xp - 0.06,
+        my + 0.075,
+        z + pw,
+        const Fitted(BackAtlas.pillow, density: 40),
+        covers: {'+y': const Whole(BackAtlas.pillow)},
+        skip: {'-y'},
+      );
+    }
+    // A teddy on the blanket, against the side, where the roof is high.
+    teddy(bx - 0.14, my + 0.008, -(mw - 0.12));
+  }
+
+  void teddy(double x, double y, double z) {
+    const fur = Fitted(BackAtlas.fur, density: 90);
+    const g = 'back.teddy';
+    box(g, x - 0.07, y + 0.002, z - 0.06, x + 0.05, y + 0.06, z + 0.06, fur);
+    box(g, x - 0.045, y + 0.06, z - 0.055, x + 0.035, y + 0.17, z + 0.055, fur);
+    box(g, x - 0.05, y + 0.172, z - 0.055, x + 0.04, y + 0.26, z + 0.055, fur);
+    // Its muzzle, ears and arms.
+    box(
+      g,
+      x + 0.04,
+      y + 0.19,
+      z - 0.022,
+      x + 0.065,
+      y + 0.225,
+      z + 0.022,
+      const Fitted(BackAtlas.mattress),
+    );
+    for (final k in [1.0, -1.0]) {
+      box(
+        g,
+        x - 0.02,
+        y + 0.255,
+        z + k * 0.03 - 0.018,
+        x + 0.01,
+        y + 0.29,
+        z + k * 0.03 + 0.018,
+        fur,
+      );
+      final za = z + k * 0.057, zb = z + k * 0.087;
+      box(
+        g,
+        x - 0.02,
+        y + 0.07,
+        math.min(za, zb),
+        x + 0.04,
+        y + 0.15,
+        math.max(za, zb),
+        fur,
+      );
+      box(
+        g,
+        x + 0.05,
+        y + 0.004,
+        z + k * 0.035 - 0.028,
+        x + 0.13,
+        y + 0.05,
+        z + k * 0.035 + 0.028,
+        fur,
+      );
+    }
+  }
+
+  // --- The tools --------------------------------------------------------------
+
+  void tools() {
+    lining(const Fitted(BackAtlas.rubber, density: 48));
+    final hw = r.half;
+    // A pegboard across behind the seats, hung with tools.
+    final pt = math.min(base + 0.78, r.top(r.front) - 0.02);
+    box(
+      'back.pegboard',
+      r.front - 0.016,
+      base + 0.002,
+      -hw,
+      r.front,
+      pt,
+      hw,
+      _dark,
+      covers: {'-x': const Whole(BackAtlas.pegboard)},
+      skip: {'-y'},
+    );
+    // The rolling chest against the right side, its drawers to the
+    // middle; a toolbox on the floor across from it; a fuel can behind.
+    final cx1 = r.front - 0.06, cx0 = cx1 - 0.5;
+    chest(cx0, cx1, hw - 0.36, hw - 0.01, 1);
+    final tx = r.rear + (r.front - r.rear) * 0.55;
+    toolbox(tx - 0.23, tx + 0.23, -hw + 0.04, base);
+    if (cx0 - 0.42 >= r.rear + 0.02) can(cx0 - 0.42, hw - 0.2, base);
+  }
+
+  /// A rolling tool chest from [x0] to [x1] and [z0] to [z1], its
+  /// drawers facing the middle ([side]: which wall it stands at).
+  void chest(double x0, double x1, double z0, double z1, double side) {
+    final h = math.min(0.62, _least(x0, x1) - base - 0.04);
+    const g = 'back.chest';
+    final y0 = base + 0.07;
+    box(
+      g,
+      x0,
+      y0,
+      z0,
+      x1,
+      base + h,
+      z1,
+      const Fitted(BackAtlas.chestSide, density: 60),
+      covers: {
+        side > 0 ? '-z' : '+z': const Whole(BackAtlas.chest),
+        '+y': const Whole(BackAtlas.chestTop),
+      },
+    );
+    // Its wheels, its handle.
+    for (final x in [x0 + 0.04, x1 - 0.04]) {
+      for (final z in [z0 + 0.04, z1 - 0.04]) {
+        box(
+          g,
+          x - 0.025,
+          base + 0.004,
+          z - 0.015,
+          x + 0.025,
+          y0 - 0.002,
+          z + 0.015,
+          _dark,
+        );
+      }
+    }
+    final hy = base + h - 0.08;
+    for (final z in [z0 + 0.05, z1 - 0.05]) {
+      box(
+        g,
+        x0 - 0.05,
+        hy - 0.012,
+        z - 0.012,
+        x0 - 0.002,
+        hy + 0.012,
+        z + 0.012,
+        _chrome,
+      );
+    }
+    box(
+      g,
+      x0 - 0.074,
+      hy - 0.012,
+      z0 + 0.03,
+      x0 - 0.05,
+      hy + 0.012,
+      z1 - 0.03,
+      _chrome,
+    );
+  }
+
+  void toolbox(double x0, double x1, double z0, double y) {
+    const g = 'back.toolbox';
+    box(
+      g,
+      x0,
+      y + 0.002,
+      z0,
+      x1,
+      y + 0.2,
+      z0 + 0.21,
+      const Fitted(BackAtlas.toolbox, density: 60),
+      covers: {
+        '+z': const Whole(BackAtlas.toolbox),
+        '-z': const Whole(BackAtlas.toolbox),
+      },
+    );
+    final zc = z0 + 0.105;
+    for (final x in [x0 + 0.08, x1 - 0.08]) {
+      box(
+        g,
+        x - 0.012,
+        y + 0.2,
+        zc - 0.012,
+        x + 0.012,
+        y + 0.25,
+        zc + 0.012,
+        _dark,
+      );
+    }
+    box(
+      g,
+      x0 + 0.06,
+      y + 0.25,
+      zc - 0.015,
+      x1 - 0.06,
+      y + 0.272,
+      zc + 0.015,
+      _dark,
+    );
+  }
+
+  /// A fuel can, its wide side to the middle, from [x0] at the wall
+  /// side [z] (its middle across).
+  void can(double x0, double z, double y) {
+    const g = 'back.can';
+    final zc = z, x1 = x0 + 0.34;
+    box(
+      g,
+      x0,
+      y + 0.002,
+      zc - 0.085,
+      x1,
+      y + 0.36,
+      zc + 0.085,
+      const Fitted(BackAtlas.can, density: 40),
+      covers: {
+        '+z': const Whole(BackAtlas.can),
+        '-z': const Whole(BackAtlas.can),
+      },
+    );
+    // Three handles on top, the spout at the front corner.
+    for (var i = 0; i < 3; i++) {
+      final x = x0 + 0.08 + i * 0.07;
+      box(
+        g,
+        x - 0.012,
+        y + 0.36,
+        zc - 0.012,
+        x + 0.012,
+        y + 0.41,
+        zc + 0.012,
+        const Fitted(BackAtlas.can),
+      );
+    }
+    box(
+      g,
+      x0 + 0.06,
+      y + 0.41,
+      zc - 0.012,
+      x0 + 0.24,
+      y + 0.43,
+      zc + 0.012,
+      const Fitted(BackAtlas.can),
+    );
+    box(
+      g,
+      x1 - 0.07,
+      y + 0.36,
+      zc - 0.03,
+      x1 - 0.01,
+      y + 0.4,
+      zc + 0.03,
+      _dark,
+    );
+  }
+
+  /// The bed's tools: a cross-bed box behind the cab, the chest at the
+  /// back on one side, the fuel can and the toolbox across from it.
+  void bedTools() {
+    base = floor;
+    final hw = r.half;
+    const plate = Fitted(BackAtlas.plate, density: 64);
+    final top = r.wall + 0.13;
+    box(
+      'back.crossbox',
+      r.front - 0.42,
+      floor + 0.003,
+      -hw + 0.005,
+      r.front,
+      top,
+      hw - 0.005,
+      plate,
+      skip: {'-y'},
+    );
+    // Its lid's seam and lock.
+    box(
+      'back.crossbox',
+      r.front - 0.43,
+      top - 0.03,
+      -hw + 0.015,
+      r.front - 0.421,
+      top - 0.004,
+      hw - 0.015,
+      _dark,
+    );
+    box(
+      'back.crossbox',
+      r.front - 0.436,
+      top - 0.07,
+      -0.03,
+      r.front - 0.421,
+      top - 0.035,
+      0.03,
+      _chrome,
+    );
+    chest(r.rear + 0.1, r.rear + 0.6, hw - 0.36, hw - 0.02, 1);
+    can(r.rear + 0.7, hw - 0.12, floor);
+    toolbox(r.rear + 0.1, r.rear + 0.56, -hw + 0.04, floor);
+  }
+
+  // --- Bikes and boards -------------------------------------------------------
+
+  void bikes() {
+    if (r.bed) {
+      base = floor;
+    } else {
+      lining(const Fitted(BackAtlas.carpet, density: 40));
+    }
+    final hw = r.half;
+    const rw = 0.25;
+    final zb = -(hw - 0.33);
+    final xa = r.rear + rw + 0.02;
+    bike(xa, base, zb);
+    // A board on the floor, one leant on the side, a helmet.
+    final zs = hw - 0.14;
+    skateboard(
+      Vector3(r.rear + 0.45, base, zs),
+      Vector3(1, 0, 0),
+      _up,
+      'back.board',
+    );
+    if (r.bed) {
+      // (A bed's sides are low: the second lies flat too.)
+      skateboard(
+        Vector3(r.rear + 1.3, base, zs),
+        Vector3(1, 0, 0),
+        _up,
+        'back.board2',
+      );
+    } else {
+      // Standing on its tail at the side, leant on the wall, its wheels
+      // to the middle.
+      const lean = 0.2;
+      final a = Vector3(0, math.cos(lean), math.sin(lean));
+      final u = Vector3(0, -math.sin(lean), math.cos(lean));
+      final at = Vector3(
+        r.rear + 0.98,
+        base + 0.39 * math.cos(lean) + 0.14 * math.sin(lean) + 0.006,
+        r.half - 0.005 - 0.39 * math.sin(lean) - 0.155 * math.cos(lean),
+      );
+      skateboard(at, a, u, 'back.board2');
+    }
+    helmet(Vector3(r.rear + 1.25, base, zb + 0.27));
+  }
+
+  /// A BMX standing along the car, its back wheel's axle at [xa], on
+  /// [y], its middle across at [z].
+  void bike(double xa, double y, double z) {
+    const rw = 0.25, wb = 0.9;
+    final yc = y + rw + 0.002, xf = xa + wb;
+    const frame = Fitted(BackAtlas.frame, density: 80);
+    const g = 'back.bike';
+    Vector3 p(double x, double h, [double dz = 0]) =>
+        Vector3(x, yc + h, z + dz);
+    // The wheels: a tyre round each, spokes to the hub.
+    for (final x in [xa, xf]) {
+      wheel(Vector3(x, yc, z), rw);
+    }
+    final bb = p(xa + 0.39, -0.02), st = p(xa + 0.3, 0.33);
+    final ht = p(xf - 0.17, 0.4), hb = p(xf - 0.12, 0.24);
+    void tube(Vector3 a, Vector3 b, [double t = 0.028]) =>
+        f(g).bar(a, b, t, frame, open: 'both');
+    tube(st, ht);
+    tube(hb, bb);
+    // (A size thicker: where it meets the others no faces lie flat on
+    // each other.)
+    tube(st, bb, 0.034);
+    tube(hb, ht, 0.034);
+    for (final k in [1.0, -1.0]) {
+      tube(bb + Vector3(0, 0, k * 0.03), p(xa + 0.02, 0, k * 0.05), 0.02);
+      tube(st + Vector3(0, 0, k * 0.02), p(xa + 0.02, 0.01, k * 0.05), 0.018);
+      // The fork's legs.
+      tube(hb + Vector3(0, 0, k * 0.03), p(xf, 0.01, k * 0.05), 0.022);
+    }
+    // The bars, the grips, the saddle.
+    final stem = p(xf - 0.2, 0.62);
+    f(g).bar(ht, stem, 0.026, _chrome);
+    for (final k in [1.0, -1.0]) {
+      f(g).bar(
+        stem + Vector3(0, 0, -k * 0.01),
+        stem + Vector3(-0.06, 0.03, k * 0.29),
+        0.022,
+        _chrome,
+      );
+      f(g).bar(
+        stem + Vector3(-0.06, 0.03, k * 0.2),
+        stem + Vector3(-0.065, 0.032, k * 0.31),
+        0.03,
+        const Fitted(BackAtlas.grips),
+      );
+    }
+    f(g).bar(
+      stem + Vector3(0, 0, -0.12),
+      stem + Vector3(0, 0, 0.12),
+      0.018,
+      _chrome,
+    );
+    f(g).bar(st, st + Vector3(-0.02, 0.07, 0), 0.022, _chrome);
+    box(
+      g,
+      st.x - 0.13,
+      st.y + 0.07,
+      z - 0.05,
+      st.x + 0.1,
+      st.y + 0.11,
+      z + 0.05,
+      const Fitted(BackAtlas.saddle, density: 60),
+    );
+    // The cranks, the pedals, the chain ring.
+    rod(
+      g,
+      bb + Vector3(0, 0, 0.035),
+      bb + Vector3(0, 0, 0.045),
+      0.085,
+      _chrome,
+      sides: 8,
+    );
+    for (final k in [1.0, -1.0]) {
+      final e = bb + Vector3(k * 0.1, -k * 0.13, k * 0.07);
+      f(g).bar(bb + Vector3(0, 0, k * 0.05), e, 0.02, _chrome);
+      box(
+        g,
+        e.x - 0.05,
+        e.y - 0.012,
+        e.z + k * 0.005 - 0.05,
+        e.x + 0.05,
+        e.y + 0.012,
+        e.z + k * 0.005 + 0.05,
+        _dark,
+      );
+    }
+  }
+
+  /// A bike's wheel at [c] (its axle across the car), [rw] to the tyre's
+  /// outside.
+  void wheel(Vector3 c, double rw) {
+    const n = 10, t = 0.03;
+    final g = f('back.wheels');
+    final rm = rw - t / 2;
+    Vector3 at(double a, double rad, double dz) =>
+        c + Vector3(math.cos(a) * rad, math.sin(a) * rad, dz);
+    // The tyre: a ring of square section.
+    for (var i = 0; i < n; i++) {
+      final a0 = 2 * math.pi * i / n, a1 = 2 * math.pi * (i + 1) / n;
+      final sec = [
+        (rm + t / 2, t / 2),
+        (rm + t / 2, -t / 2),
+        (rm - t / 2, -t / 2),
+        (rm - t / 2, t / 2),
+      ];
+      for (var k = 0; k < 4; k++) {
+        final (ra, za) = sec[k];
+        final (rb, zb) = sec[(k + 1) % 4];
+        final q = [
+          at(a0, ra, za),
+          at(a0, rb, zb),
+          at(a1, rb, zb),
+          at(a1, ra, za),
+        ];
+        final mid = at((a0 + a1) / 2, rm, 0);
+        final m = (q[0] + q[1] + q[2] + q[3]) / 4.0;
+        g.face(q, const Fitted(BackAtlas.tyre, density: 90), toward: m - mid);
+      }
+    }
+    // The hub, the spokes.
+    rod(
+      'back.wheels',
+      c + Vector3(0, 0, -0.04),
+      c + Vector3(0, 0, 0.04),
+      0.022,
+      _chrome,
+      sides: 4,
+    );
+    // (Three spokes right across: six from the hub, each a little to one
+    // side where they cross.)
+    for (var i = 0; i < 3; i++) {
+      final a = math.pi * (i + 0.25) / 3;
+      final dz = (i - 1) * 0.004;
+      g.bar(
+        at(a, rm - t / 2, dz),
+        at(a + math.pi, rm - t / 2, dz),
+        0.007,
+        _chrome,
+        open: 'both',
+      );
+    }
+  }
+
+  /// A skateboard: its middle under the deck at [at] (the wheels' feet),
+  /// along [along], its top facing [up].
+  void skateboard(Vector3 at, Vector3 along, Vector3 up, String g) {
+    final a = along.normalized(), u = up.normalized();
+    final s = a.cross(u).normalized();
+    const half = 0.39, flat = 0.27, w = 0.105, t = 0.014, kick = 0.055;
+    final deckY = 0.085;
+    Vector3 p(double x, double h, double z) => at + a * x + u * h + s * z;
+    // The deck: four sections along it, the kicktails up.
+    final stations = [
+      (-half, deckY + kick),
+      (-flat, deckY),
+      (flat, deckY),
+      (half, deckY + kick),
+    ];
+    final ring = [
+      for (final (x, h) in stations)
+        [p(x, h + t, -w), p(x, h + t, w), p(x, h, w), p(x, h, -w)],
+    ];
+    final gg = f(g);
+    for (var i = 0; i + 1 < ring.length; i++) {
+      final ra = ring[i], rb = ring[i + 1];
+      for (var k = 0; k < 4; k++) {
+        final k1 = (k + 1) % 4;
+        final Cover cover = switch (k) {
+          0 => const Fitted(BackAtlas.grip, density: 60),
+          2 => Mapped(
+            (q) => BackAtlas.deck.at(
+              ((q - at).dot(a) + half) / (2 * half),
+              ((q - at).dot(s) + w) / (2 * w),
+            ),
+          ),
+          _ => const Fitted(BackAtlas.plankEnd),
+        };
+        final n = switch (k) {
+          0 => u,
+          2 => -u,
+          1 => s,
+          _ => -s,
+        };
+        gg.face([ra[k], ra[k1], rb[k1], rb[k]], cover, toward: n);
+      }
+      if (i == 0) gg.face(ra, const Fitted(BackAtlas.plankEnd), toward: -a);
+      if (i == ring.length - 2) {
+        gg.face(rb, const Fitted(BackAtlas.plankEnd), toward: a);
+      }
+    }
+    // The trucks and wheels.
+    for (final x in [-0.2, 0.2]) {
+      final base = p(x, deckY - 0.001, 0);
+      gg.bar(base, p(x, 0.045, 0), 0.03, _chrome, open: 'first');
+      gg.bar(p(x, 0.03, -0.08), p(x, 0.03, 0.08), 0.016, _chrome);
+      for (final k in [1.0, -1.0]) {
+        rod(
+          g,
+          p(x, 0.028, k * 0.08),
+          p(x, 0.028, k * 0.112),
+          0.027,
+          const Fitted(BackAtlas.urethane),
+          sides: 5,
+          up: a,
+        );
+      }
+    }
+  }
+
+  /// A helmet on the floor at [at].
+  void helmet(Vector3 at) {
+    const rings = 4, n = 8, rad = 0.13;
+    final g = f('back.helmet');
+    List<Vector3> ring(int i) {
+      final e = math.pi / 2 * i / rings;
+      final rr = rad * math.cos(e), h = 0.01 + rad * 1.05 * math.sin(e);
+      return [
+        for (var k = 0; k < n; k++)
+          at +
+              Vector3(
+                rr * 1.15 * math.cos(2 * math.pi * k / n),
+                h,
+                rr * math.sin(2 * math.pi * k / n),
+              ),
+      ];
+    }
+
+    final rs = [for (var i = 0; i < rings; i++) ring(i)];
+    final tip = at + Vector3(0, 0.01 + rad * 1.05, 0);
+    const cover = Fitted(BackAtlas.helmet, density: 50);
+    for (var i = 0; i + 1 < rs.length; i++) {
+      for (var k = 0; k < n; k++) {
+        final k1 = (k + 1) % n;
+        final q = [rs[i][k], rs[i][k1], rs[i + 1][k1], rs[i + 1][k]];
+        final m = (q[0] + q[1] + q[2] + q[3]) / 4.0;
+        g.face(q, cover, toward: m - at);
+      }
+    }
+    for (var k = 0; k < n; k++) {
+      final q = [rs.last[k], rs.last[(k + 1) % n], tip];
+      g.face(q, cover, toward: (q[0] + q[1] + tip) / 3.0 - at);
+    }
+    g.face(rs.first, _dark, toward: -_up);
+  }
+
+  // --- The lounge -------------------------------------------------------------
+
+  void lounge() {
+    const shag = Fitted(BackAtlas.shag, density: 128);
+    lining(shag, sides: true);
+    final hw = r.half - 0.03;
+    const cloth = Fitted(BackAtlas.couch, density: 56);
+    const g = 'back.couch';
+    // A couch across the back: its base, its back against the doors,
+    // its arms, two seat cushions.
+    final x0 = r.rear + 0.005, depth = math.min(0.64, r.length * 0.5);
+    final x1 = x0 + depth;
+    final seatY = base + 0.24, cushY = base + 0.38;
+    final backTop = math.min(base + 0.76, _least(x0, x0 + 0.17) - 0.02);
+    final armTop = math.min(base + 0.52, backTop - 0.02);
+    box(g, x0, base + 0.002, -hw, x1, seatY, hw, cloth, skip: {'-y'});
+    box(g, x0, seatY + 0.002, -hw, x0 + 0.16, backTop, hw, cloth);
+    for (final k in [1.0, -1.0]) {
+      final za = k * hw, zb = k * (hw - 0.12);
+      box(
+        g,
+        x0 + 0.162,
+        seatY + 0.002,
+        math.min(za, zb),
+        x1,
+        armTop,
+        math.max(za, zb),
+        cloth,
+      );
+    }
+    final inner = hw - 0.122;
+    for (final k in [1.0, -1.0]) {
+      final za = k * 0.006, zb = k * inner;
+      box(
+        'back.cushions',
+        x0 + 0.164,
+        seatY + 0.004,
+        math.min(za, zb),
+        x1 + 0.02,
+        cushY,
+        math.max(za, zb),
+        cloth,
+      );
+    }
+    // Two patterned cushions leant on its back.
+    final ct = math.min(cushY + 0.24, backTop - 0.01);
+    for (final k in [1.0, -1.0]) {
+      final zc = k * inner * 0.55;
+      box(
+        'back.pillows',
+        x0 + 0.164,
+        cushY + 0.004,
+        zc - 0.15,
+        x0 + 0.27,
+        ct,
+        zc + 0.15,
+        const Fitted(BackAtlas.cushion),
+        covers: {'+x': const Whole(BackAtlas.cushion)},
+      );
+    }
+    fairyLights();
+  }
+
+  /// Fairy lights along each side under the roof, and across behind the
+  /// front seats: a wire hung in loops, a bulb at each low point and
+  /// each hook.
+  void fairyLights() {
+    final z = r.half;
+    const loop = 0.4, sag = 0.06;
+    void run(
+      Vector3 Function(double t) along,
+      double length, {
+      bool ends = true,
+    }) {
+      final n = math.max(2, (length / loop).round());
+      final pts = [
+        for (var i = 0; i <= n * 2; i++)
+          along(i / (n * 2)) - Vector3(0, i.isOdd ? sag : 0, 0),
+      ];
+      // (Each length of wire stops a hair short of the next: where they
+      // meet no faces lie flat on each other.)
+      for (var i = 0; i + 1 < pts.length; i++) {
+        final d = (pts[i + 1] - pts[i]).normalized() * 0.002;
+        f('back.lights').bar(
+          pts[i] + d,
+          pts[i + 1] - d,
+          0.006,
+          const Fitted(BackAtlas.wire),
+          open: 'both',
+        );
+      }
+      for (final (i, p) in pts.indexed) {
+        if (!ends && (i == 0 || i == pts.length - 1)) continue;
+        final c = p - Vector3(0, 0.017, 0);
+        box(
+          'light.fairy',
+          c.x - 0.012,
+          c.y - 0.012,
+          c.z - 0.012,
+          c.x + 0.012,
+          c.y + 0.012,
+          c.z + 0.012,
+          const Whole(BackAtlas.bulb),
+          skip: {'+y'},
+          lamp: true,
+        );
+      }
+    }
+
+    double hook(double x) => r.top(x) - 0.02;
+    for (final k in [1.0, -1.0]) {
+      run((t) {
+        final x = r.front - 0.04 - (r.front - r.rear - 0.12) * t;
+        return Vector3(x, hook(x), k * z);
+      }, r.length);
+    }
+    final x = r.front - 0.04;
+    // (A little under the side runs where it crosses them.)
+    run(
+      (t) => Vector3(x - 0.01, hook(x) - 0.006, -z + 2 * z * t),
+      2 * z,
+      ends: false,
+    );
+  }
+
+  // --- The bed's loads --------------------------------------------------------
+
+  /// Brake discs in stacks over the front of the bed, suspension arms
+  /// and an axle with its drums behind them.
+  void carParts() {
+    base = floor;
+    final hw = r.half;
+    const g = 'back.discs';
+    var i = 0;
+    for (var row = 0; row < 3; row++) {
+      for (var col = 0; col < 3; col++) {
+        final c = Vector3(
+          r.front - 0.2 - row * 0.32,
+          floor,
+          -hw + 0.24 + col * (2 * hw - 0.48) / 2,
+        );
+        final stack = 1 + (i * 7 + 3) % 2;
+        i++;
+        var y = floor + 0.003;
+        for (var k = 0; k < stack; k++) {
+          rod(
+            g,
+            Vector3(c.x, y, c.z),
+            Vector3(c.x, y + 0.028, c.z),
+            0.13,
+            const Fitted(BackAtlas.discEdge, density: 60),
+            sides: 8,
+            cap: BackAtlas.disc,
+            up: Vector3(1, 0, 0),
+            turn: k * 0.4,
+            open: 'a',
+          );
+          y += 0.032;
+        }
+        // The top one's hat.
+        rod(
+          g,
+          Vector3(c.x, y - 0.007, c.z),
+          Vector3(c.x, y + 0.03, c.z),
+          0.075,
+          const Fitted(BackAtlas.rust),
+          sides: 6,
+          cap: BackAtlas.disc,
+          up: Vector3(1, 0, 0),
+          open: 'a',
+        );
+      }
+    }
+    // Arms: steel triangles lying flat; an axle across the back with a
+    // drum at each end.
+    const rust = Fitted(BackAtlas.rust, density: 60);
+    final ax = r.rear + 0.2;
+    for (var k = 0; k < 3; k++) {
+      final x0 = r.front - 1.08 - (k % 2) * 0.1;
+      final z0 = -hw + 0.12 + k * 0.42;
+      final y = floor + 0.003 + 0.0125;
+      final a = Vector3(x0, y, z0), b = Vector3(x0 - 0.36, y, z0 + 0.05);
+      final c = Vector3(x0 - 0.2, y, z0 + 0.32);
+      // (Each side a size apart: where they meet no faces lie flat on
+      // each other.)
+      f('back.arms').bar(a, b, 0.025, rust);
+      f('back.arms').bar(b + Vector3(0.012, 0, 0.012), c, 0.029, rust);
+      f('back.arms').bar(
+        c + Vector3(0.012, 0, -0.012),
+        a + Vector3(-0.012, 0, 0.012),
+        0.021,
+        rust,
+      );
+    }
+    rod(
+      'back.axle',
+      Vector3(ax, floor + 0.1, -hw + 0.13),
+      Vector3(ax, floor + 0.1, hw - 0.13),
+      0.04,
+      rust,
+      sides: 6,
+      open: 'both',
+    );
+    for (final k in [1.0, -1.0]) {
+      rod(
+        'back.axle',
+        Vector3(ax, floor + 0.1, k * (hw - 0.13)),
+        Vector3(ax, floor + 0.1, k * (hw - 0.02)),
+        0.097,
+        rust,
+        sides: 8,
+        cap: BackAtlas.disc,
+        up: Vector3(1, 0, 0),
+      );
+    }
+  }
+
+  /// A small four-wheeler in the middle of the bed, facing forward.
+  void atv() {
+    base = floor;
+    final cx = (r.front + r.rear) / 2, y = floor + 0.003;
+    const plastic = Fitted(BackAtlas.plastic, density: 60);
+    const g = 'back.atv';
+    void b(
+      double x0,
+      double y0,
+      double z0,
+      double x1,
+      double y1,
+      double z1,
+      Cover c,
+    ) => box(g, cx + x0, y + y0, z0, cx + x1, y + y1, z1, c);
+    const wr = 0.19, ww = 0.16, wz = 0.31, wbase = 0.39;
+    for (final x in [-wbase, wbase]) {
+      for (final k in [1.0, -1.0]) {
+        final c = Vector3(cx + x, y + wr, k * wz);
+        rod(
+          'back.atv.wheels',
+          c - Vector3(0, 0, ww / 2),
+          c + Vector3(0, 0, ww / 2),
+          wr,
+          const Fitted(BackAtlas.knobbly, density: 70),
+          sides: 10,
+          cap: BackAtlas.tyre,
+          up: _up,
+        );
+        rod(
+          'back.atv.wheels',
+          c + Vector3(0, 0, k * ww / 2),
+          c + Vector3(0, 0, k * (ww / 2 + 0.012)),
+          0.09,
+          plastic,
+          sides: 6,
+          up: _up,
+        );
+      }
+      // The axle.
+      f(g).bar(
+        Vector3(cx + x, y + wr, -wz + ww / 2),
+        Vector3(cx + x, y + wr, wz - ww / 2),
+        0.035,
+        _dark,
+      );
+    }
+    // The frame, the engine, the footrests.
+    for (final k in [1.0, -1.0]) {
+      b(-0.36, 0.17, k * 0.1, 0.36, 0.25, k * 0.13, _dark);
+    }
+    b(-0.16, 0.18, -0.09, 0.14, 0.355, 0.09, const Fitted(BackAtlas.rust));
+    for (final k in [1.0, -1.0]) {
+      b(-0.2, 0.2, k * 0.14, 0.12, 0.23, k * 0.26, _dark);
+    }
+    // The plastics: front and back fenders over the wheels, the nose,
+    // the tank between them; the seat; racks.
+    b(0.16, 0.41, -0.41, 0.64, 0.47, 0.41, plastic);
+    b(0.46, 0.28, -0.2, 0.66, 0.405, 0.2, plastic);
+    b(-0.64, 0.42, -0.42, -0.14, 0.48, 0.42, plastic);
+    b(-0.08, 0.36, -0.17, 0.155, 0.55, 0.17, plastic);
+    b(
+      -0.5,
+      0.481,
+      -0.15,
+      -0.085,
+      0.6,
+      0.15,
+      const Fitted(BackAtlas.seat, density: 60),
+    );
+    for (final x in [0.3, 0.52]) {
+      b(x - 0.012, 0.471, -0.3, x + 0.012, 0.49, 0.3, _dark);
+    }
+    for (final x in [-0.6, -0.54]) {
+      b(x - 0.012, 0.481, -0.32, x + 0.012, 0.5, 0.32, _dark);
+    }
+    // The bars.
+    final stem = Vector3(cx + 0.27, y + 0.55, 0);
+    final top = Vector3(cx + 0.23, y + 0.74, 0);
+    f(g).bar(stem, top, 0.035, _dark);
+    f(
+      g,
+    ).bar(top + Vector3(0, 0, -0.3), top + Vector3(0, 0, 0.3), 0.025, _chrome);
+    for (final k in [1.0, -1.0]) {
+      f(g).bar(
+        top + Vector3(0, 0, k * 0.2),
+        top + Vector3(0, 0, k * 0.31),
+        0.034,
+        const Fitted(BackAtlas.grips),
+      );
+    }
+  }
+
+  /// Long boards from the floor at the tailgate up onto the guard frame
+  /// behind the cab, under a net, two straps over them to the rails.
+  void lumber() {
+    base = floor;
+    final (gx, gy) = r.guard ?? (r.front + 0.03, r.wall + 0.6);
+    final a0 = Vector3(r.rear + 0.06, floor + 0.003, 0);
+    // (The rail is 30 mm square: the boards lie on its back edge.)
+    final b0 = Vector3(gx - 0.015, gy + 0.002, 0);
+    final d = (b0 - a0).normalized();
+    final n = Vector3(0, 0, 1).cross(d).normalized();
+    // (Lying on the rail: the bottom board's underside reaches it a
+    // little behind its end.)
+    final run = (b0 - a0).length;
+    final end = a0 + d * (run + 0.045);
+    const w = 0.14, t = 0.038, across = 4, layers = 3;
+    const wood = Fitted(BackAtlas.plank, density: 50);
+    for (var l = 0; l < layers; l++) {
+      for (var i = 0; i < across; i++) {
+        final z = (i - (across - 1) / 2) * (w + 0.008);
+        final o = n * (l * (t + 0.003)) + Vector3(0, 0, z);
+        // (The ones on top a little shorter, their ends staggered.)
+        final more = l == 0 ? 0.0 : ((i * 5 + l * 3) % 4) * 0.03;
+        plank(
+          'back.lumber',
+          a0 + o + d * more,
+          end + o - d * (l * 0.02),
+          w,
+          t,
+          wood,
+          BackAtlas.plankEnd,
+          under: l == 0,
+        );
+      }
+    }
+    // The net over the top: cords along and across.
+    final half = across * (w + 0.008) / 2;
+    final top = n * (layers * (t + 0.003) - 0.002);
+    const cord = Fitted(BackAtlas.wire);
+    final len = run - 0.3;
+    for (var i = 0; i <= 4; i++) {
+      final z = -half + 0.04 + (2 * half - 0.08) * i / 4;
+      strip(
+        'back.net',
+        a0 + d * 0.25 + top + Vector3(0, 0, z),
+        a0 + d * (0.25 + len) + top + Vector3(0, 0, z),
+        n,
+        0.012,
+        0.004,
+        cord,
+      );
+    }
+    for (var i = 0; i <= 8; i++) {
+      final s = 0.25 + len * i / 8;
+      strip(
+        'back.net',
+        a0 + d * s + top + n * 0.005 + Vector3(0, 0, -half),
+        a0 + d * s + top + n * 0.005 + Vector3(0, 0, half),
+        n,
+        0.012,
+        0.004,
+        cord,
+      );
+    }
+    // Two ratchet straps: over the top, down to the rails.
+    for (final s in [0.45, 1.25]) {
+      final c = a0 + d * s + top + n * 0.011;
+      const strap = Fitted(BackAtlas.strap, density: 50);
+      strip(
+        'back.straps',
+        c + Vector3(0, 0, -half),
+        c + Vector3(0, 0, half),
+        n,
+        0.04,
+        0.004,
+        strap,
+      );
+      for (final k in [1.0, -1.0]) {
+        final edge = c + Vector3(0, 0, k * half);
+        final rail = Vector3(c.x, r.wall + 0.003, k * (r.half + 0.03));
+        strip(
+          'back.straps',
+          edge,
+          rail,
+          _out(rail - edge, k),
+          0.04,
+          0.004,
+          strap,
+        );
+      }
+      box(
+        'back.straps',
+        c.x - 0.04,
+        c.y + 0.004,
+        half - 0.2,
+        c.x + 0.04,
+        c.y + 0.03,
+        half - 0.1,
+        const Whole(CabinAtlas.buckle),
+      );
+    }
+  }
+
+  /// Plastic crates stacked two high over the bed, two straps over them.
+  void crates() {
+    base = floor;
+    const cx = 0.5, cz = 0.34, ch = 0.28, gap = 0.01;
+    final nx = ((r.length + gap) / (cx + gap)).floor().clamp(1, 3);
+    final nz = ((2 * r.half + gap) / (cz + gap)).floor().clamp(1, 3);
+    final x0 = r.front - nx * (cx + gap);
+    final z0 = -(nz * (cz + gap) - gap) / 2;
+    const side = Whole(BackAtlas.crate);
+    for (var l = 0; l < 2; l++) {
+      for (var i = 0; i < nx; i++) {
+        for (var k = 0; k < nz; k++) {
+          final xa = x0 + i * (cx + gap) + gap, za = z0 + k * (cz + gap);
+          final ya = floor + 0.003 + l * (ch + 0.004);
+          box(
+            'back.crates',
+            xa,
+            ya,
+            za,
+            xa + cx,
+            ya + ch,
+            za + cz,
+            side,
+            covers: {'+y': const Whole(BackAtlas.crateTop)},
+            skip: {'-y', if (l == 0) '+y'},
+          );
+        }
+      }
+    }
+    final top = floor + 0.003 + 2 * ch + 0.004;
+    for (var i = 0; i < nx; i++) {
+      final x = x0 + i * (cx + gap) + gap + cx / 2;
+      strap(x, top, -z0);
+    }
+  }
+
+  /// A ratchet strap over a load at [x]: across its top at [y], [half]
+  /// each side, then down to the rails.
+  void strap(double x, double y, double half) {
+    const strap = Fitted(BackAtlas.strap, density: 50);
+    strip(
+      'back.straps',
+      Vector3(x, y, -half - 0.006),
+      Vector3(x, y, half + 0.006),
+      _up,
+      0.04,
+      0.004,
+      strap,
+    );
+    for (final k in [1.0, -1.0]) {
+      final a = Vector3(x, y + 0.002, k * (half + 0.006));
+      final b = Vector3(x, r.wall + 0.003, k * (r.half + 0.03));
+      strip('back.straps', a, b, _out(b - a, k), 0.04, 0.004, strap);
+    }
+    box(
+      'back.straps',
+      x - 0.04,
+      y + 0.004,
+      half - 0.25,
+      x + 0.04,
+      y + 0.03,
+      half - 0.15,
+      const Whole(CabinAtlas.buckle),
+    );
+  }
+
+  /// Straw bales: a layer over the bed, three more on top at the front.
+  void hay() {
+    base = floor;
+    const bl = 0.85, bw = 0.44, bh = 0.36, gap = 0.008;
+    final nx = ((r.length + gap) / (bl + gap)).floor().clamp(1, 2);
+    final nz = ((2 * r.half + gap) / (bw + gap)).floor().clamp(1, 3);
+    final x0 = r.front - nx * (bl + gap) + gap;
+    final z0 = -(nz * (bw + gap) - gap) / 2;
+    const straw = Fitted(Tex(0, 225, 32, 7), density: 40);
+    void bale(double xa, double ya, double za) => box(
+      'back.hay',
+      xa,
+      ya,
+      za,
+      xa + bl,
+      ya + bh,
+      za + bw,
+      straw,
+      covers: {
+        '+y': const Whole(BackAtlas.hay),
+        '+x': const Whole(BackAtlas.hayEnd),
+        '-x': const Whole(BackAtlas.hayEnd),
+      },
+      skip: {'-y'},
+    );
+    for (var i = 0; i < nx; i++) {
+      for (var k = 0; k < nz; k++) {
+        bale(x0 + i * (bl + gap), floor + 0.003, z0 + k * (bw + gap));
+      }
+    }
+    for (var k = 0; k < nz; k++) {
+      bale(x0 + (nx - 1) * (bl + gap), floor + 0.007 + bh, z0 + k * (bw + gap));
+    }
+  }
+
+  /// Full sacks lying in rows, a second layer in the hollows between
+  /// them, two straps over.
+  void sacks() {
+    base = floor;
+    const sl = 0.72, sw = 0.42, sh = 0.18, gap = 0.012;
+    final nx = ((r.length + gap) / (sl + gap)).floor().clamp(1, 2);
+    final nz = ((2 * r.half + gap) / (sw + gap)).floor().clamp(1, 3);
+    final x0 = r.front - nx * (sl + gap) + gap;
+    final z0 = -(nz * (sw + gap) - gap) / 2;
+    for (var i = 0; i < nx; i++) {
+      for (var k = 0; k < nz; k++) {
+        sack(
+          x0 + i * (sl + gap),
+          floor + 0.003,
+          z0 + k * (sw + gap) + sw / 2,
+          sl,
+          sw,
+          sh,
+        );
+      }
+      for (var k = 0; k + 1 < nz; k++) {
+        sack(
+          x0 + i * (sl + gap) + 0.04,
+          floor + 0.003 + sh + 0.008,
+          z0 + (k + 1) * (sw + gap) - gap / 2,
+          sl - 0.08,
+          sw,
+          sh,
+        );
+      }
+    }
+    final top = floor + 0.003 + 2 * sh + 0.012;
+    for (var i = 0; i < nx; i++) {
+      strap(x0 + i * (sl + gap) + sl * 0.5, top, -z0);
+    }
+  }
+
+  /// A sack from [x0], [sl] long, lying on [y], its middle across at [z].
+  void sack(double x0, double y, double z, double sl, double sw, double sh) {
+    const sec = [
+      (0.38, 0.0),
+      (0.5, 0.35),
+      (0.34, 0.9),
+      (0.0, 1.0),
+      (-0.34, 0.9),
+      (-0.5, 0.35),
+      (-0.38, 0.0),
+    ];
+    // (Fat in the middle, tied off at each end.)
+    final along = [
+      (0.0, 0.3, 0.6),
+      (0.12, 0.92, 0.95),
+      (0.88, 0.92, 0.95),
+      (1.0, 0.35, 0.62),
+    ];
+    final rings = [
+      for (final (u, kw, kh) in along)
+        [
+          for (final (a, b) in sec)
+            Vector3(
+              x0 + u * sl,
+              y + b * sh * kh + (1 - kh) * sh * 0.3,
+              z + a * sw * kw,
+            ),
+        ],
+    ];
+    // (The bottom points sit on the floor at every ring.)
+    for (final ring in rings) {
+      ring[0].y = y;
+      ring[ring.length - 1].y = y;
+    }
+    f('back.sacks').loft(rings, const Fitted(BackAtlas.sack, density: 70));
+  }
+
+  /// Logs piled over the bed and up past its sides, in two lengths.
+  void firewood() {
+    base = floor;
+    const gap = 0.012;
+    final rows = ((r.length + gap) / (0.82 + gap)).floor().clamp(1, 2);
+    final ll = (r.length - (rows - 1) * gap) / rows - 0.02;
+    const rad = 0.115;
+    final n0 = ((2 * r.half) / (2 * rad + 0.01)).floor().clamp(2, 6);
+    var i = 0;
+    for (var s = 0; s < rows; s++) {
+      final xa = r.rear + 0.01 + s * (ll + gap + 0.02 / rows);
+      for (var l = 0; l < 3; l++) {
+        final count = n0 - l;
+        final span = 2 * rad + 0.01;
+        for (var k = 0; k < count; k++) {
+          final z = (k - (count - 1) / 2) * span;
+          final y = floor + 0.003 + rad + l * span * 0.866;
+          final shrink = ((i * 7 + 1) % 5) * 0.004;
+          final rr = rad - shrink;
+          final dx = ((i * 3) % 4) * 0.015;
+          i++;
+          rod(
+            'back.logs',
+            Vector3(xa + dx, y - shrink, z),
+            Vector3(xa + ll - 0.04 + dx * 0.5, y - shrink, z),
+            rr,
+            const Fitted(BackAtlas.bark, density: 60),
+            sides: 7,
+            cap: BackAtlas.logEnd,
+            up: _up,
+            turn: i * 0.6,
+          );
+        }
+      }
+    }
+  }
+}

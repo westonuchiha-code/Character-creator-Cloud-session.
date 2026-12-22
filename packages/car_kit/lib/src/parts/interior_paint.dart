@@ -216,6 +216,10 @@ int _fur(int base, int tx, int ty, int x, int y) {
   return shade(v, 1 + t * deep);
 }
 
+/// The shag fur's texel in [base] (the seat cover's: a shag carpet, a
+/// teddy).
+int furAt(int base, int tx, int ty, int x, int y) => _fur(base, tx, ty, x, y);
+
 /// A seat panel's texel in the cover [c]: ([tx], [ty]) in the tile
 /// (0..31, repeating), ([x], [y]) on the page (the grain's place).
 int coverAt(SeatCover c, CabinColors k, int tx, int ty, int x, int y) {

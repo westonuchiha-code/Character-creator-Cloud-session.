@@ -491,8 +491,18 @@ class BoxMount extends CarMount {
     this.driven = DrivenWheels.front,
     this.railHeight,
     this.tieDowns = const [],
+    this.guard,
+    this.lid,
   }) : super(kind, CarSide.centre);
   final Vector3 min, max;
+
+  /// A bed's guard frame behind the cab: where it stands along the car
+  /// and the top of its rail (cargo only; null: none).
+  final (double x, double y)? guard;
+
+  /// A lid in a bed's floor (the engine's, under it): from, to along the
+  /// car, its half width (cargo only; null: none).
+  final (double x0, double x1, double z)? lid;
 
   /// Where an engine sits (engine bays only).
   final EnginePlace? place;
@@ -520,6 +530,8 @@ class BoxMount extends CarMount {
     driven: driven,
     railHeight: railHeight,
     tieDowns: _mzs(tieDowns),
+    guard: guard,
+    lid: lid,
   );
 }
 
@@ -572,7 +584,19 @@ class CabinMount extends CarMount {
     required this.rearX,
     this.screenFootX,
     this.backFoot,
+    this.loadStep,
   }) : super(MountKind.cabin, CarSide.centre);
+
+  /// Where the floor behind the front seats is raised (a step over the
+  /// engine or the rear wheels that runs on to the cabin's back): its
+  /// front edge (x) and its height. Null: the floor is [floorY] there.
+  final (double x, double y)? loadStep;
+
+  /// The floor's height at [x] behind the front seats.
+  double floorAt(double x) => switch (loadStep) {
+    (final sx, final sy) when x <= sx => sy,
+    _ => floorY,
+  };
 
   /// Where the back glass (or a folding top's back) comes down behind
   /// the roof: its foot (x, y), where a body gives it.
@@ -684,6 +708,7 @@ class CabinMount extends CarMount {
     rearX: rearX,
     screenFootX: screenFootX,
     backFoot: backFoot,
+    loadStep: loadStep,
   );
 }
 

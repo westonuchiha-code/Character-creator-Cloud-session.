@@ -28,13 +28,16 @@ export 'src/model.dart';
 export 'src/mounts.dart';
 export 'src/paint/finish.dart'
     show Coat, PaintFinish, TrimStyle, TwoTone, bakeFinish, isPaintTexel;
-export 'src/paint/cabin_page.dart' show EngineAtlas, cabinTexels;
+export 'src/paint/cabin_page.dart' show BackAtlas, EngineAtlas, cabinTexels;
 export 'src/paint/livery.dart';
 export 'src/paint/page.dart' show pageTexels;
 export 'src/paint/stickers.dart';
 export 'src/parts/aero.dart';
 export 'src/parts/aero_build.dart' show buildAero, smokeVisor;
 export 'src/parts/aero_paint.dart' show paintAero;
+export 'src/parts/back_fit.dart';
+export 'src/parts/back_fit_build.dart' show BackBuild, buildBack;
+export 'src/parts/back_fit_paint.dart' show paintBack;
 export 'src/parts/engine.dart';
 export 'src/parts/engine_build.dart' show buildEngine, exhaustInlet;
 export 'src/parts/engine_picture.dart';

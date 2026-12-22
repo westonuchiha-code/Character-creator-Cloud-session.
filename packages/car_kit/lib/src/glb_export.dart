@@ -779,6 +779,14 @@ Map<String, Object?> carGameDataFile(CarModel m, {bool damage = true}) {
   }
   final mass = {...(g['mass'] as Map).cast<String, Object?>()};
   mass['centre'] = at(mass['centre']);
+  final back = {...(g['back'] as Map? ?? const {}).cast<String, Object?>()};
+  if (back['box'] case final Map box) {
+    final lo = at(box['min']), hi = at(box['max']);
+    back['box'] = {
+      'min': [for (var k = 0; k < 3; k++) math.min(lo[k], hi[k])],
+      'max': [for (var k = 0; k < 3; k++) math.max(lo[k], hi[k])],
+    };
+  }
   final partOf = m.page == null
       ? const <String, String>{}
       : <String, String>{
@@ -793,6 +801,7 @@ Map<String, Object?> carGameDataFile(CarModel m, {bool damage = true}) {
     ],
     'engine': engine,
     'mass': mass,
+    'back': back,
     'lights': [
       for (final l in m.lightsData)
         if (damage)

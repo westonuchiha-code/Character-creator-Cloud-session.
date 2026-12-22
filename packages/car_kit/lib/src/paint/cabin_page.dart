@@ -1,7 +1,8 @@
 /// The interior parts' own texture page (the plan's "parts/interior
 /// page"): seat covers, the steering wheel, dials, mats, a cage's paint,
-/// harness webbing and swatches of the cabin's materials. Half the body
-/// page's size; the same for a modelled body and a grey box.
+/// harness webbing and swatches of the cabin's materials; the engine's
+/// tiles; what fills the back ([BackAtlas]). The body page's size; the
+/// same for a modelled body and a grey box.
 library;
 
 import 'dart:typed_data';
@@ -10,7 +11,7 @@ import '../geometry.dart';
 import 'tiles.dart';
 
 /// The cabin page's size in PS1 texels.
-const cabinTexels = 128;
+const cabinTexels = 256;
 
 /// The cabin page's regions.
 abstract final class CabinAtlas {
@@ -50,9 +51,92 @@ abstract final class CabinAtlas {
   /// page).
   static const dash = Tex(0, 48, 64, 16);
 
-  /// Free for the steps to come: 64 x 16 beside the dash, and 80 x 16
-  /// at the foot of the engine's tiles ([EngineAtlas]).
-  static const free = [Tex(64, 48, 64, 16), Tex(48, 112, 80, 16)];
+  /// Free for the steps to come: 64 x 16 beside the dash, 80 x 16 at
+  /// the foot of the engine's tiles ([EngineAtlas]), the page's top right
+  /// quarter and the foot of [BackAtlas].
+  static const free = [
+    Tex(64, 48, 64, 16),
+    Tex(48, 112, 80, 16),
+    Tex(128, 0, 128, 128),
+    Tex(160, 224, 96, 32),
+  ];
+}
+
+/// What fills the back (parts/back_fit_paint.dart), on the cabin page's
+/// lower half: the linings, the fit-outs' things and the loads.
+abstract final class BackAtlas {
+  /// The linings: carpet, shag, ribbed rubber, wooden boards (all in the
+  /// 'back' colour).
+  static const carpet = Tex(0, 128, 32, 32);
+  static const shag = Tex(32, 128, 32, 32);
+  static const rubber = Tex(64, 128, 32, 32);
+  static const boards = Tex(96, 128, 32, 32);
+
+  /// A blanket (gingham), the couch's cloth, a pegboard hung with tools.
+  static const blanket = Tex(128, 128, 32, 32);
+  static const couch = Tex(160, 128, 32, 32);
+  static const pegboard = Tex(192, 128, 64, 32);
+
+  /// A mattress's ticking, a storage tub's side and its lid, a pillow,
+  /// a teddy's fur, a patterned cushion.
+  static const mattress = Tex(0, 160, 32, 16);
+  static const tub = Tex(0, 176, 32, 16);
+  static const pillow = Tex(32, 160, 16, 16);
+  static const fur = Tex(48, 160, 16, 16);
+  static const tubLid = Tex(32, 176, 16, 16);
+  static const cushion = Tex(48, 176, 16, 16);
+
+  /// A tool chest's drawers, its sides and its top mat; a toolbox, a
+  /// fuel can.
+  static const chest = Tex(64, 160, 32, 32);
+  static const chestSide = Tex(96, 160, 16, 16);
+  static const chestTop = Tex(112, 160, 16, 16);
+  static const toolbox = Tex(96, 176, 16, 16);
+  static const can = Tex(112, 176, 16, 16);
+
+  /// A bike: its frame's paint, its tyres, its saddle, its grips; a
+  /// skateboard's grip tape, the graphic under it, its wheels; a helmet.
+  static const frame = Tex(128, 160, 16, 8);
+  static const tyre = Tex(128, 168, 16, 8);
+  static const saddle = Tex(144, 160, 16, 8);
+  static const grips = Tex(144, 168, 16, 8);
+  static const grip = Tex(160, 160, 16, 16);
+  static const deck = Tex(176, 160, 32, 16);
+  static const urethane = Tex(160, 176, 8, 8);
+  static const helmet = Tex(208, 160, 16, 16);
+
+  /// The fairy lights: a bulb, the wire.
+  static const bulb = Tex(224, 160, 8, 8);
+  static const wire = Tex(232, 160, 8, 8);
+
+  /// Car parts: a brake disc's face, its edge, rusty steel.
+  static const disc = Tex(0, 192, 32, 32);
+  static const discEdge = Tex(32, 192, 16, 8);
+  static const rust = Tex(48, 192, 16, 16);
+
+  /// A four-wheeler: its plastics, its tyres' tread, its seat.
+  static const plastic = Tex(64, 192, 16, 16);
+  static const knobbly = Tex(80, 192, 32, 16);
+  static const seat = Tex(64, 208, 16, 16);
+
+  /// Lumber: a board's face, its end; a ratchet strap's webbing.
+  static const plank = Tex(112, 192, 32, 16);
+  static const plankEnd = Tex(144, 192, 16, 16);
+  static const strap = Tex(160, 192, 16, 8);
+
+  /// A crate's side and its open top.
+  static const crate = Tex(176, 192, 32, 32);
+  static const crateTop = Tex(208, 192, 32, 32);
+
+  /// A hay bale's side and its cut end; a sack's weave; a log's bark and
+  /// its end; checker plate.
+  static const hay = Tex(0, 224, 32, 32);
+  static const hayEnd = Tex(32, 224, 16, 16);
+  static const sack = Tex(48, 224, 32, 32);
+  static const bark = Tex(80, 224, 32, 16);
+  static const logEnd = Tex(112, 224, 16, 16);
+  static const plate = Tex(128, 224, 16, 16);
+  static const mat = Tex(144, 224, 16, 16);
 }
 
 /// The engine bay's and the underside's tiles, on the cabin page's lower

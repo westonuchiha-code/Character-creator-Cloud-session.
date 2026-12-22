@@ -1432,7 +1432,17 @@ alone). The Locker gets the model tagged `car` and its body. Also:
   `velour`, `corduroy`, `leather`, `cloth`, `suede`, `boucle`, `fur`);
   `sides`, the bolsters' material; `wholeSeat`, the pattern runs round
   the sides too; `colors`: `sides`, `panels`, `pattern`, ARGB; checked
-  on every body by `packages/car_kit/test/interior_test.dart`).
+  on every body by `packages/car_kit/test/interior_test.dart`) and
+  `back` (what fills the back: `fit` (`none`, `lined`, `camper`, `tools`,
+  `bikes`, `lounge`, `parts`, `atv`, `lumber`, `crates`, `hay`, `sacks`,
+  `firewood`), `place` (`cabin`: behind the front seats, `bed`: a
+  truck's bed, null when empty), `colors` (`lining`, `fitOut`, ARGB),
+  `massKg` (added to `mass`), `lights` (fairy lights, lit with the dials:
+  their bulbs are the `light.fairy` node, lamp `dash`), `overEngineLid`
+  (it lies over the engine's lid in the bed's floor: lift it out before
+  opening it), `box` (`{min, max}` of the fill); its pieces are the
+  `back.*` nodes; checked on every body by
+  `packages/car_kit/test/back_fit_test.dart`).
   Labels and estimates, for a game to start from.
 - `seats` (the seat nodes' names) and `cabin`: the room over the seats,
   for seating people: `floorY`, `roofY`, `lining` (`[z, y]`: the roof

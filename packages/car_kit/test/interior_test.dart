@@ -306,7 +306,8 @@ void main() {
           expect(s, CarKit.shuffle(d, 'interior', seed));
           expect(CarKit.validate(s), isEmpty, reason: '${b.id} $seed');
           for (final e in s.parts.entries) {
-            if (!_slots.containsKey(e.key)) {
+            // (The back's fill is the interior's too: back_fit_test.)
+            if (!_slots.containsKey(e.key) && e.key != BackFit.slot) {
               expect(e.value, d.parts[e.key], reason: e.key);
             }
           }
