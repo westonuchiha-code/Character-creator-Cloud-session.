@@ -52,13 +52,12 @@ abstract final class CabinAtlas {
   static const dash = Tex(0, 48, 64, 16);
 
   /// Free for the steps to come: 64 x 16 beside the dash, 80 x 16 at
-  /// the foot of the engine's tiles ([EngineAtlas]), the page's top right
-  /// quarter and the foot of [BackAtlas].
+  /// the foot of the engine's tiles ([EngineAtlas]) and the page's top
+  /// right quarter.
   static const free = [
     Tex(64, 48, 64, 16),
     Tex(48, 112, 80, 16),
     Tex(128, 0, 128, 128),
-    Tex(160, 224, 96, 32),
   ];
 }
 
@@ -137,6 +136,16 @@ abstract final class BackAtlas {
   static const logEnd = Tex(112, 224, 16, 16);
   static const plate = Tex(128, 224, 16, 16);
   static const mat = Tex(144, 224, 16, 16);
+
+  /// A tarp's vinyl (in the fit-out colour, creased), its clear window,
+  /// its rope; the bar's counter top and front and the back of its
+  /// shelves.
+  static const tarp = Tex(160, 224, 32, 32);
+  static const tarpWindow = Tex(192, 224, 16, 16);
+  static const rope = Tex(208, 224, 8, 8);
+  static const shelfBack = Tex(192, 240, 32, 16);
+  static const counterTop = Tex(224, 224, 32, 16);
+  static const counterFront = Tex(224, 240, 32, 16);
 }
 
 /// The engine bay's and the underside's tiles, on the cabin page's lower

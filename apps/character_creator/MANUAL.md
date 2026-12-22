@@ -875,23 +875,47 @@ Categories and pages:
   one stood on its tail against the side where the roof is high enough,
   a helmet), Lounge (shag carpet up the sides, a
   couch with patterned pillows, fairy lights under the roof that light
-  with the dials), and, in a bed only: Car parts (brake discs, arms, an
-  axle), Four-wheeler, Lumber (planks from the tailgate onto the guard
-  rail under a cargo net, two ratchet straps), Crates (strapped down),
-  Hay bales, Sacks (strapped down) and Firewood. Two colours: **Back
-  lining** (the carpet, the boards' stain, the shag) and **Back fit-out**
-  (the couch, the blanket, the crates, the bike, the chest). Which body
-  takes what: Micro Van and Kei Van every cabin fill; Tall Wagon and
-  Kei 4×4 Lined, Tools, Skate pile, Lounge; Hot Hatch Lined, Tools,
-  Skate pile; Retro Coupe Lined; Kei Truck Tools, Bikes and boards, Skate
-  pile and every bed load; Roadster
+  with the dials). Made from the Room Creator's own things (as they look
+  there, set in the car): Trash (bin bags, crushed and open cans, a
+  bottle on its side, snack wrappers, a fries tray), Computer junk (a CRT,
+  old monitors, a computer on a storage box, a carton of tapes with a box
+  of disks, drives, a console, a mouse), Tiny room (cabin only: carpet up
+  the sides, a poster on each side, a TV on a box, a console, a beanbag
+  where the roof is high enough, a lamp, a plant, records, books, a mug),
+  Bottle crates (crates two high where there is room, the back row open
+  with soda bottles standing in them, the rest shut; strapped in a bed)
+  and Bar (cabin only: a counter along the left side with a dark panel
+  behind it, a shelf of bottles where the roof leaves room, two taps over
+  a drip tray, a beer glass, bulbs hung from the roof, a stool). Each
+  thing is placed where it fits: a smaller car simply gets fewer. The
+  cans, bottles and the glass are the Room Creator's low-detail versions
+  (the same labels and colours, about a quarter of the triangles); the
+  Room Creator itself keeps them in full. In a bed only: Car parts (brake
+  discs, arms, an axle), Four-wheeler, Lumber (planks from the tailgate
+  onto the guard rail under a cargo net, two ratchet straps), Crates
+  (strapped down), Hay bales, Sacks (strapped down), Firewood, Tarp (a
+  tarp strapped flat over the bed, lumpy over its load, down over the
+  sides and tailgate, roped to the hooks, two straps across) and Canopy
+  (a tall cover on a frame over the bed, a little higher than the guard,
+  sagging between the hoops, a clear window at the back, roped down).
+  Two colours: **Back lining** (the carpet, the boards' stain, the shag,
+  the bar's front) and **Back fit-out** (the couch, the blanket, the
+  crates, the bike, the chest, the tarp and canopy). Which body takes
+  what: Micro Van and Kei Van every cabin fill; Tall Wagon and Kei 4×4
+  Lined, Tools, Skate pile, Lounge, Trash, Computer junk, Tiny room,
+  Bottle crates, Bar; Hot Hatch Lined, Tools, Skate pile, Trash, Computer
+  junk, Tiny room, Bottle crates, Bar; Retro Coupe Lined; Kei Truck
+  Tools, Bikes and boards, Skate pile, Trash, Computer junk, Bottle
+  crates and every bed load; Roadster
   and Gullwing Coupe nothing (no room behind the seats). The rest are
   marked with why (not enough length or headroom, needs an open bed). A
   body with a back seat needs the rear set to Cargo floor first, and the
   cabin fills don't go with a roll cage (both say so). A load lying over
   the Kei Truck's engine lid is marked in the export (`overEngineLid`).
-  The fill, its colours, its weight and its box are in the car's `.glb`
-  (nodes `back.*`, `light.fairy`, and `gameData.back`). **Seat cover** is the panels' material and pattern:
+  The fill, its colours, its weight, its box, its triangle count and the
+  Room Creator things in it are in the car's `.glb` (nodes `back.*`,
+  `light.fairy`, and `gameData.back`; the Room Creator things keep their
+  own materials and pictures). **Seat cover** is the panels' material and pattern:
   Plain vinyl, Velour, Corduroy, Quilted diamond, Check inserts, Leather,
   Pleated leather, Button tufted, Suede, Bouclé, Shag fur, Sport cloth,
   Herringbone tweed, Tartan, Zebra stripe, Harlequin, Striped vinyl and
@@ -1355,6 +1379,12 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   and it is in your hand in Place.
 - **Items**: your saved Item Creator items, by their pictures. Pick one and
   place it like any object. It is saved and exported with the room.
+- **Low detail, for other creators**: the soda cans (shut, open, crushed,
+  tall), the glass and plastic bottles and the beer glass also come in a
+  low-detail version (8 sides, fewer rings, no pull tab or cap underside:
+  about a quarter of the triangles, the same labels and colours). The Room
+  Creator always uses the full ones; the Car Creator's back fills use the
+  low ones so a truck can carry crates of bottles.
 - **Cheeses** (Small things): a wheel with a wedge cut out, a loose wedge,
   a whole wheel lying flat and a whole wheel standing on its edge. Each has
   six **Looks** (Orange rind, Black wax, Red wax, Woven rind, Pepper

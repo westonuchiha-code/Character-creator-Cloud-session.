@@ -14,6 +14,7 @@ import '../model.dart';
 import '../mounts.dart';
 import '../paint/cabin_page.dart';
 import 'back_fit.dart';
+import 'back_props.dart';
 import 'interior.dart';
 
 /// What [buildBack] makes: the pieces, where they are (null: nowhere)
@@ -24,10 +25,18 @@ class BackBuild {
     this.place,
     this.box, {
     this.overEngineLid = false,
+    this.roomItems = const [],
+    this.roomTriangles = 0,
   });
   final List<CarPiece> pieces;
   final BackPlace? place;
   final List<double>? box;
+
+  /// The Room Creator's things in it (their ids, each once).
+  final List<String> roomItems;
+
+  /// The triangles those things draw.
+  final int roomTriangles;
 
   /// It lies over a lid in the bed's floor (the engine's, under it).
   final bool overEngineLid;
@@ -79,6 +88,20 @@ BackBuild buildBack(BackFit f, CarMounts m, InteriorSpec s) {
       b.sacks();
     case BackFit.firewood:
       b.firewood();
+    case BackFit.trash:
+      b.trash();
+    case BackFit.computers:
+      b.computers();
+    case BackFit.tinyRoom:
+      b.tinyRoom();
+    case BackFit.bottleCrates:
+      b.bottleCrates();
+    case BackFit.bar:
+      b.bar();
+    case BackFit.tarp:
+      b.tarp();
+    case BackFit.canopy:
+      b.canopy();
   }
   final pieces = b.finish();
   if (pieces.isEmpty) return BackBuild.empty;
@@ -92,10 +115,14 @@ BackBuild buildBack(BackFit f, CarMounts m, InteriorSpec s) {
       hi[k] = math.max(hi[k], v[i] + p.position[k]);
     }
   }
-  return BackBuild(pieces, room.bed ? BackPlace.bed : BackPlace.cabin, [
-    ...lo,
-    ...hi,
-  ], overEngineLid: room.bed && room.lid != null);
+  return BackBuild(
+    pieces,
+    room.bed ? BackPlace.bed : BackPlace.cabin,
+    [...lo, ...hi],
+    overEngineLid: room.bed && room.lid != null,
+    roomItems: b.props.ids.toList()..sort(),
+    roomTriangles: b.props.triangles,
+  );
 }
 
 const _dark = Fitted(CabinAtlas.dark), _chrome = Fitted(CabinAtlas.chrome);
@@ -123,9 +150,13 @@ class _Back {
     return _facets[name] ??= Facets(page: cabinTexels.toDouble());
   }
 
+  /// Room Creator objects set in it.
+  final props = BackProps();
+
   List<CarPiece> finish() => [
     for (final e in _facets.entries)
       if (!e.value.isEmpty) CarPiece(e.key, e.value.build(), cabin: true),
+    ...props.pieces(),
   ];
 
   /// The floor's top once lined (or the floor: nothing laid).
@@ -1695,6 +1726,788 @@ class _Back {
           );
         }
       }
+    }
+  }
+
+  // --- Room Creator things ---------------------------------------------------
+
+  /// What is set so far: each thing's box (car space).
+  final _taken = <(Vector3, Vector3)>[];
+
+  /// What each room thing costs, in triangles.
+  static final _costs = <String, int>{};
+
+  /// How high a load may go in a bed (it has no roof).
+  static const _bedTop = 0.75;
+
+  /// What the Room Creator's things in one fill may cost at most, in
+  /// triangles (about one more car).
+  static const _propTriangles = 3200;
+
+  /// Room object [id] turned by [turn] (null: [yaw] about up; 0 faces the
+  /// car's right, -pi/2 the back), its box's middle at ([x], [z]) and its
+  /// foot on [y] (null: [base]), if it fits there: inside the room,
+  /// under the roof, clear of everything set before (unless it stands on
+  /// it). [dry]: only finds whether it fits. [clip]: its triangles under that height are left out (hidden
+  /// in what it stands in). Returns its box, null if it did not fit.
+  (Vector3, Vector3)? prop(
+    String name,
+    String id,
+    double x,
+    double z, {
+    double yaw = 0,
+    Quaternion? turn,
+    double? y,
+    Map<String, Object?>? state,
+    double? clip,
+    bool check = true,
+    bool dry = false,
+  }) {
+    final q = turn ?? Quaternion.axisAngle(_up, yaw);
+    final (lo, hi) = propBox(id, state: state);
+    final mn = Vector3.all(double.infinity);
+    final mx = Vector3.all(-double.infinity);
+    for (final cx in [lo.x, hi.x]) {
+      for (final cy in [lo.y, hi.y]) {
+        for (final cz in [lo.z, hi.z]) {
+          final v = q.rotated(Vector3(cx, cy, cz));
+          mn.setValues(
+            math.min(mn.x, v.x),
+            math.min(mn.y, v.y),
+            math.min(mn.z, v.z),
+          );
+          mx.setValues(
+            math.max(mx.x, v.x),
+            math.max(mx.y, v.y),
+            math.max(mx.z, v.z),
+          );
+        }
+      }
+    }
+    final at = Vector3(
+      x - (mn.x + mx.x) / 2,
+      (y ?? base) + 0.002 - mn.y,
+      z - (mn.z + mx.z) / 2,
+    );
+    final a = at + mn, b = at + mx;
+    if (check) {
+      if (a.x < r.rear + 0.01 || b.x > r.front - 0.005) return null;
+      if (a.z < -r.half + 0.005 || b.z > r.half - 0.005) return null;
+      final top = r.bed ? floor + _bedTop : _least(a.x, b.x) - 0.02;
+      if (b.y > top) return null;
+      for (final (c, d) in _taken) {
+        final apart = a.x >= d.x || b.x <= c.x || a.z >= d.z || b.z <= c.z;
+        final stacked = a.y >= d.y - 0.004 || b.y <= c.y + 0.004;
+        if (!apart && !stacked) return null;
+      }
+    }
+    if (dry) return (a, b);
+    // (Within what the fill's room things may cost.)
+    final cost = _costs['$id$state'] ??=
+        (BackProps()..put('x', id, Vector3.zero(), state: state)).triangles;
+    if (clip == null && props.triangles + cost > _propTriangles) return null;
+    _taken.add((a, b));
+    props.put(name, id, at, turn: q, state: state, clipBelow: clip);
+    return (a, b);
+  }
+
+  /// [id]'s size turned by [yaw] (along, up, across).
+  Vector3 sizeOf(String id, [double yaw = 0, Map<String, Object?>? state]) {
+    final (lo, hi) = propBox(id, state: state);
+    final q = Quaternion.axisAngle(_up, yaw);
+    final mn = Vector3.all(double.infinity);
+    final mx = Vector3.all(-double.infinity);
+    for (final cx in [lo.x, hi.x]) {
+      for (final cz in [lo.z, hi.z]) {
+        final v = q.rotated(Vector3(cx, 0, cz));
+        mn.setValues(math.min(mn.x, v.x), 0, math.min(mn.z, v.z));
+        mx.setValues(math.max(mx.x, v.x), 0, math.max(mx.z, v.z));
+      }
+    }
+    return Vector3(mx.x - mn.x, hi.y - lo.y, mx.z - mn.z);
+  }
+
+  /// Turned [yaw] about up after laid on its side (a can, a bottle).
+  Quaternion lying(double yaw) =>
+      Quaternion.axisAngle(_up, yaw) *
+      Quaternion.axisAngle(Vector3(1, 0, 0), math.pi / 2);
+
+  /// Room object [id] as near as it fits to [t] of the way along the
+  /// room from the back and [s] of the way across (-1 the left wall, 1
+  /// the right), searching out from there, its foot on [y]; null if it
+  /// fits nowhere. [dry]: only finds where.
+  (Vector3, Vector3)? near(
+    String name,
+    String id,
+    double t,
+    double s, {
+    double yaw = 0,
+    Quaternion? turn,
+    Map<String, Object?>? state,
+    double? y,
+    bool dry = false,
+  }) {
+    for (final (x, z) in _spots(t, s)) {
+      final b = prop(
+        name,
+        id,
+        x,
+        z,
+        yaw: yaw,
+        turn: turn,
+        state: state,
+        y: y,
+        dry: dry,
+      );
+      if (b != null) return b;
+    }
+    return null;
+  }
+
+  /// Spots on the floor nearest first to [t] of the way along the room
+  /// from the back and [s] of the way across.
+  List<(double, double)> _spots(double t, double s) {
+    const step = 0.025;
+    final tx = r.rear + (r.front - r.rear) * t, tz = s * r.half;
+    double d((double, double) p) =>
+        (p.$1 - tx) * (p.$1 - tx) + (p.$2 - tz) * (p.$2 - tz);
+    return [
+      for (var x = r.rear; x <= r.front; x += step)
+        for (var z = -r.half; z <= r.half; z += step) (x, z),
+    ]..sort((a, b) => d(a).compareTo(d(b)));
+  }
+
+  /// Room object [top] on [under], as near to [t], [s] as they fit
+  /// ([near]): where [top] fits at [under]'s height with [under] fitting
+  /// below it. False if they fit nowhere (nothing set).
+  bool stack(
+    String name,
+    String under,
+    String top,
+    double t,
+    double s, {
+    double yaw = 0,
+  }) {
+    final h = base + 0.002 + sizeOf(under, yaw).y;
+    for (final (x, z) in _spots(t, s)) {
+      if (prop(name, top, x, z, yaw: yaw, y: h, dry: true) == null ||
+          prop(name, under, x, z, yaw: yaw, dry: true) == null) {
+        continue;
+      }
+      final below = prop(name, under, x, z, yaw: yaw)!;
+      prop(name, top, x, z, yaw: yaw, y: below.$2.y, check: false);
+      return true;
+    }
+    return false;
+  }
+
+  /// Trash: a pile of bin bags, cans crushed, open and rolled about, a
+  /// bottle on its side, snack wrappers, a fries tray.
+  void trash() {
+    base = floor;
+    const g = 'back.trash';
+    // Bin bags where the room is long enough to leave space for the rest
+    // (turned a little, else square).
+    if (r.length >= 1.2) {
+      near(g, 'sfBinBags', 0.35, -0.4, yaw: 0.4) ??
+          near(g, 'sfBinBags', 0.35, -0.4);
+    }
+    for (final (id, turn, t, s) in [
+      ('sdCanCrushed', Quaternion.axisAngle(_up, 0.7), 0.8, 0.6),
+      ('sdCan', lying(1.1), 0.15, 0.7),
+      ('sdCanOpen', Quaternion.axisAngle(_up, 2.0), 0.9, -0.7),
+      ('sdCan', lying(-0.4), 0.55, 0.2),
+      ('sdCanCrushed', Quaternion.axisAngle(_up, 2.2), 0.3, 0.45),
+      ('sdBottle', lying(0.3), 0.7, -0.1),
+      ('cnOpenBar', Quaternion.axisAngle(_up, 0.9), 0.6, 0.65),
+      ('cnBar', Quaternion.axisAngle(_up, -1.2), 0.1, 0.1),
+      ('cnOpenBar', Quaternion.axisAngle(_up, 2.6), 0.85, 0.1),
+      ('fdFries', Quaternion.axisAngle(_up, 0.5), 0.45, 0.75),
+    ]) {
+      near(g, id, t, s, turn: turn);
+    }
+  }
+
+  /// Old computer gear: a CRT and monitors facing out the back, a carton
+  /// of tapes with a box of disks on it, a computer on a storage box,
+  /// drives, a console.
+  void computers() {
+    base = floor;
+    const g = 'back.computers';
+    const out = -math.pi / 2;
+    near(g, 'skCrt', 1, -1, yaw: out);
+    near(g, 'sgMonitor', 1, 1, yaw: out - 0.3);
+    stack(g, 'sgTapeBox', 'sgFloppyBox', 0, -1, yaw: out);
+    stack(g, 'skBox', 'sgComputer', 0, 1, yaw: out);
+    near(g, 'sgMonitor', 0.5, 0, yaw: out + 0.4);
+    near(g, 'sgDrive525', 0.3, 0.2, yaw: out + 0.6);
+    near(g, 'sgHardDrive', 0.7, -0.3, yaw: 1.2);
+    near(g, 'sgHardDrive', 0.2, 0, yaw: -0.5);
+    near(g, 'skConsole', 0.7, 0.5, yaw: out + 0.2);
+    near(g, 'ctMouse', 0.4, -0.5, yaw: 2.2);
+  }
+
+  /// The world's smallest room: carpet and side panels, a poster on each
+  /// side, a TV on a box with a console, a beanbag facing it, a lamp, a
+  /// plant, books and a mug.
+  void tinyRoom() {
+    lining(const Fitted(BackAtlas.carpet, density: 40), sides: true);
+    const g = 'back.room';
+    // Posters on the side panels, at the middle of the wall's height.
+    final wallTop = math.min(r.wall, _least(r.rear, r.front)) - 0.04;
+    for (final (k, id, t) in [
+      (-1.0, 'skPoster_cat', 0.45),
+      (1.0, 'skPoster_bolt', 0.6),
+    ]) {
+      final (lo, hi) = propBox(id);
+      final h = hi.y - lo.y;
+      if (wallTop - base < h + 0.06) continue;
+      final x = r.rear + (r.front - r.rear) * t;
+      // (Its back to the panel, a hair off it.)
+      props.put(
+        g,
+        id,
+        Vector3(
+          x,
+          base + (wallTop - base - h) / 2 + 0.03 - lo.y,
+          k * (r.half - 0.025 - 0.004 - lo.z),
+        ),
+        yaw: k < 0 ? 0 : math.pi,
+      );
+    }
+    // The TV at the front, facing back: on a box where the roof is high
+    // enough, else on the floor; the console before it.
+    const back = -math.pi / 2;
+    if (!stack(g, 'skBox', 'skCrt', 1, 1, yaw: back)) {
+      near(g, 'skCrt', 1, 1, yaw: back);
+    }
+    near(g, 'skConsole', 0.7, 0.6, yaw: back);
+    // A beanbag at the back, facing the TV (the tallest that fits).
+    for (final id in ['skBeanbag', 'skBeanbagCube', 'skBeanbagLeather']) {
+      if (near(g, id, 0.25, -0.5, yaw: math.pi / 2) != null) break;
+    }
+    near(g, 'skConeLamp', 1, -1);
+    near(g, 'skPlant', 0, 1);
+    near(g, 'vrRecordBin', 0.5, -1, yaw: math.pi / 2);
+    near(g, 'books', 0.5, 0.3, yaw: 0.5);
+    near(g, 'mug', 0.35, 0.5, yaw: 1.0);
+  }
+
+  /// Crates of soda bottles from the Room Creator, two high where there
+  /// is room: the top row at the back open (the bottles' necks and caps
+  /// out over the rim, the rest of them hidden in the crate), the others
+  /// shut; strapped down in a bed.
+  void bottleCrates() {
+    base = r.bed ? floor : floor;
+    const cx = 0.3, cz = 0.22, ch = 0.2, gap = 0.012;
+    // (The open ones are shallow, the bottles' labels over their rims.)
+    const oh = 0.1;
+    final bottle = sizeOf('sdGlass').y;
+    final opened = <int>{};
+    final nx = ((r.length - 0.02 + gap) / (cx + gap)).floor().clamp(1, 5);
+    final nz = ((2 * r.half - 0.02 + gap) / (cz + gap)).floor().clamp(1, 5);
+    final x0 = r.front - 0.01 - nx * (cx + gap) + gap;
+    final z0 = -(nz * (cz + gap) - gap) / 2;
+    // (Two high where the roof leaves room for the necks too.)
+    final room = r.bed ? 1.0 : _least(x0, r.front) - base;
+    final layers = room > 2 * ch + 0.1 ? 2 : 1;
+    const side = Whole(BackAtlas.crate);
+    for (var l = 0; l < layers; l++) {
+      for (var i = 0; i < nx; i++) {
+        for (var k = 0; k < nz; k++) {
+          final xa = x0 + i * (cx + gap), za = z0 + k * (cz + gap);
+          final ya = base + 0.003 + l * (ch + 0.004);
+          // (The open ones: on top, from the back, while the bottles
+          // stay within [_propTriangles].)
+          final opens =
+              l == layers - 1 &&
+              props.triangles + 900 < _propTriangles &&
+              (r.bed || _least(xa, xa + cx) - 0.02 > ya + 0.012 + bottle);
+          if (!opens) {
+            box(
+              'back.crates',
+              xa,
+              ya,
+              za,
+              xa + cx,
+              ya + ch,
+              za + cz,
+              side,
+              covers: {'+y': const Whole(BackAtlas.crateTop)},
+              skip: {'-y', if (l < layers - 1) '+y'},
+            );
+            continue;
+          }
+          opened.add(i);
+          openCrate(xa, ya, za, xa + cx, ya + oh, za + cz);
+          for (var bx = 0; bx < 3; bx++) {
+            for (var bz = 0; bz < 2; bz++) {
+              prop(
+                'back.bottles',
+                'sdGlass',
+                xa + 0.06 + bx * 0.09,
+                za + 0.06 + bz * 0.1,
+                yaw: (bx * 2 + bz) * 0.9,
+                y: ya + 0.012,
+                clip: ya + oh - 0.004,
+                check: false,
+              );
+            }
+          }
+        }
+      }
+    }
+    if (r.bed) {
+      final top = base + 0.003 + layers * (ch + 0.004);
+      for (var i = 0; i < nx; i++) {
+        if (opened.contains(i)) continue;
+        strap(x0 + i * (cx + gap) + cx / 2, top, -z0);
+      }
+    }
+  }
+
+  /// An open crate from ([x0], [y0], [z0]) to ([x1], [y1], [z1]): its
+  /// slatted sides, the rim, and inside its walls and floor.
+  void openCrate(
+    double x0,
+    double y0,
+    double z0,
+    double x1,
+    double y1,
+    double z1,
+  ) {
+    const side = Whole(BackAtlas.crate), t = 0.012;
+    box('back.crates', x0, y0, z0, x1, y1, z1, side, skip: {'-y', '+y'});
+    final g = f('back.crates');
+    final ix0 = x0 + t, ix1 = x1 - t, iz0 = z0 + t, iz1 = z1 - t;
+    // The rim.
+    for (final (a, b, c, d) in [
+      ((x0, z0), (x1, z0), (x1, iz0), (x0, iz0)),
+      ((x0, iz1), (x1, iz1), (x1, z1), (x0, z1)),
+      ((x0, iz0), (ix0, iz0), (ix0, iz1), (x0, iz1)),
+      ((ix1, iz0), (x1, iz0), (x1, iz1), (ix1, iz1)),
+    ]) {
+      g.face(
+        [
+          for (final (x, z) in [a, b, c, d]) Vector3(x, y1, z),
+        ],
+        _dark,
+        toward: _up,
+      );
+    }
+    // Inside: the walls facing in, the floor up.
+    final yf = y0 + t;
+    g.face(
+      [
+        Vector3(ix0, yf, iz0),
+        Vector3(ix1, yf, iz0),
+        Vector3(ix1, yf, iz1),
+        Vector3(ix0, yf, iz1),
+      ],
+      _dark,
+      toward: _up,
+    );
+    for (final (a, b, n) in [
+      ((ix0, iz0), (ix1, iz0), Vector3(0, 0, 1)),
+      ((ix1, iz1), (ix0, iz1), Vector3(0, 0, -1)),
+      ((ix0, iz1), (ix0, iz0), Vector3(1, 0, 0)),
+      ((ix1, iz0), (ix1, iz1), Vector3(-1, 0, 0)),
+    ]) {
+      g.face(
+        [
+          Vector3(a.$1, yf, a.$2),
+          Vector3(b.$1, yf, b.$2),
+          Vector3(b.$1, y1, b.$2),
+          Vector3(a.$1, y1, a.$2),
+        ],
+        side,
+        toward: n,
+      );
+    }
+  }
+
+  /// A little bar along the left side: a counter (boards in front, a
+  /// dark wood top with a chrome edge), a dark panel behind it, bottles
+  /// on a shelf (or the counter, under a low roof), a glass, two taps
+  /// over a drip tray, bulbs hung from the roof, a stool where there is
+  /// room.
+  void bar() {
+    lining(const Fitted(BackAtlas.boards, density: 48));
+    const g = 'back.bar';
+    const depth = 0.3;
+    final x0 = r.rear + 0.04;
+    final x1 = math.min(r.front - 0.02, x0 + 1.2);
+    final roof = _least(x0, x1);
+    final h = math.min(0.62, roof - base - 0.28);
+    final z0 = -r.half, z1 = -r.half + depth;
+    final yt = base + h;
+    box(
+      g,
+      x0,
+      base + 0.002,
+      z0 + 0.003,
+      x1,
+      yt - 0.03,
+      z1,
+      _dark,
+      covers: {'+z': const Fitted(BackAtlas.counterFront, density: 60)},
+      skip: {'-y', '-z', '+y'},
+    );
+    box(
+      g,
+      x0 - 0.012,
+      yt - 0.03,
+      z0 + 0.003,
+      x1 + 0.012,
+      yt,
+      z1 + 0.025,
+      const Fitted(BackAtlas.counterTop, density: 64),
+      skip: {'-z'},
+    );
+    _taken.add((
+      Vector3(x0 - 0.02, base, z0),
+      Vector3(x1 + 0.02, yt, z1 + 0.03),
+    ));
+    // The panel behind, up from the counter.
+    final panelTop = math.min(roof - 0.04, yt + 0.42);
+    box(
+      g,
+      x0,
+      yt,
+      z0 + 0.003,
+      x1,
+      panelTop,
+      z0 + 0.013,
+      const Fitted(BackAtlas.shelfBack, density: 50),
+      skip: {'-z', '-y'},
+    );
+    // Bottles: on a shelf on the panel where there is room over them,
+    // else along the back of the counter.
+    final (bl, bh) = propBox('sdGlass');
+    final tall = bh.y - bl.y;
+    final shelfY = yt + 0.2;
+    final shelf = panelTop - shelfY > tall + 0.03;
+    final by = shelf ? shelfY + 0.018 : yt;
+    if (shelf) {
+      box(
+        g,
+        x0 + 0.04,
+        shelfY,
+        z0 + 0.013,
+        x1 - 0.04,
+        shelfY + 0.018,
+        z0 + 0.12,
+        const Fitted(BackAtlas.counterTop, density: 64),
+      );
+    }
+    final n = ((x1 - x0 - 0.1) / 0.16).floor().clamp(1, 3);
+    for (var i = 0; i < n; i++) {
+      final x = x0 + 0.1 + i * 0.16;
+      prop(
+        'back.bottles',
+        i.isOdd ? 'sdBottle' : 'sdGlass',
+        x,
+        z0 + 0.07,
+        yaw: i * 1.3,
+        y: by,
+        check: false,
+      );
+    }
+    // The taps over their drip tray, and a glass by them.
+    final tx = (x0 + x1) / 2 + 0.12;
+    box(
+      g,
+      tx - 0.09,
+      yt,
+      z0 + 0.12,
+      tx + 0.09,
+      yt + 0.02,
+      z0 + 0.22,
+      _chrome,
+      skip: {'-y'},
+    );
+    for (final dx in [-0.045, 0.045]) {
+      f(g).bar(
+        Vector3(tx + dx, yt + 0.02, z0 + 0.16),
+        Vector3(tx + dx, yt + 0.2, z0 + 0.16),
+        0.022,
+        _chrome,
+        open: 'first',
+      );
+      f(g).bar(
+        Vector3(tx + dx, yt + 0.19, z0 + 0.16),
+        Vector3(tx + dx, yt + 0.17, z0 + 0.22),
+        0.016,
+        _chrome,
+        open: 'first',
+      );
+      box(
+        g,
+        tx + dx - 0.012,
+        yt + 0.2,
+        z0 + 0.148,
+        tx + dx + 0.012,
+        yt + 0.26,
+        z0 + 0.172,
+        _dark,
+        skip: {'-y'},
+      );
+    }
+    prop(
+      'back.glasses',
+      'fdDrink',
+      tx - 0.22,
+      z0 + 0.2,
+      yaw: 0.4,
+      y: yt,
+      check: false,
+    );
+    // Bulbs hung from the roof over the counter.
+    for (var i = 0; i < 3; i++) {
+      final x = x0 + (x1 - x0) * (i + 0.5) / 3;
+      final top = r.top(x) + 0.03;
+      final drop = math.min(0.16, top - panelTop - 0.06);
+      if (drop < 0.05) continue;
+      final z = z0 + 0.2;
+      f('back.lights').bar(
+        Vector3(x, top, z),
+        Vector3(x, top - drop, z),
+        0.006,
+        const Fitted(BackAtlas.wire),
+        open: 'both',
+      );
+      final y = top - drop - 0.014;
+      box(
+        'light.fairy',
+        x - 0.014,
+        y - 0.014,
+        z - 0.014,
+        x + 0.014,
+        y + 0.014,
+        z + 0.014,
+        const Whole(BackAtlas.bulb),
+        skip: {'+y'},
+        lamp: true,
+      );
+    }
+    // A stool before it.
+    near('back.stool', 'skStool', 0.45, (z1 + 0.22) / r.half);
+  }
+
+  /// A tarp strapped flat over the bed: lumpy over the load under it,
+  /// over the rails and the tailgate and down their outsides, roped to
+  /// the hooks under them, two straps across.
+  void tarp() {
+    base = floor;
+    final g = f('back.tarp');
+    const cover = Fitted(BackAtlas.tarp, density: 40);
+    // (The bed's sides and tailgate are about 3 cm thick: the tarp hangs
+    // just outside them.)
+    final zOut = r.half + 0.055, xOut = r.rear - 0.06;
+    final xf = r.front + 0.01;
+    const nx = 8, nz = 6;
+    final rim = r.wall + 0.015;
+    double lump(double u, double v) {
+      // (High over the load, down to the rails at the edges.)
+      final e = math.sin(math.pi * u) * math.sin(math.pi * v);
+      final w = 0.8 + 0.2 * math.sin(u * 4.1 + 1.3) * math.sin(v * 3.3 + 0.4);
+      return rim + 0.12 * math.pow(e, 0.7) * w;
+    }
+
+    final rows = [
+      for (var i = 0; i <= nx; i++)
+        [
+          for (var k = 0; k <= nz; k++)
+            Vector3(
+              xOut + (xf - xOut) * i / nx,
+              (i == 0 || k == 0 || k == nz) ? rim : lump(i / nx, k / nz),
+              -zOut + 2 * zOut * k / nz,
+            ),
+        ],
+    ];
+    for (var i = 0; i < nx; i++) {
+      for (var k = 0; k < nz; k++) {
+        final q = [
+          rows[i][k],
+          rows[i + 1][k],
+          rows[i + 1][k + 1],
+          rows[i][k + 1],
+        ];
+        final n = (q[2] - q[0]).cross(q[1] - q[3]);
+        g.face(q, cover, toward: n.y < 0 ? -n : n);
+      }
+    }
+    // Down the sides and over the tailgate.
+    final low = r.wall - 0.1;
+    for (var i = 0; i < nx; i++) {
+      for (final k in [0, nz]) {
+        final a = rows[i][k], b = rows[i + 1][k];
+        g.face(
+          [a, b, Vector3(b.x, low, b.z), Vector3(a.x, low, a.z)],
+          cover,
+          toward: Vector3(0, 0, k == 0 ? -1 : 1),
+        );
+      }
+    }
+    for (var k = 0; k < nz; k++) {
+      final a = rows[0][k], b = rows[0][k + 1];
+      g.face(
+        [a, b, Vector3(b.x, low, b.z), Vector3(a.x, low, a.z)],
+        cover,
+        toward: Vector3(-1, 0, 0),
+      );
+    }
+    // Ropes from the hem to the hooks under the rails, zigzag.
+    const rope = Fitted(BackAtlas.rope);
+    for (final k in [1.0, -1.0]) {
+      // (Flat against the side: the body's width is close.)
+      final z = k * (zOut + 0.0015);
+      for (var i = 0; i < 5; i++) {
+        final xa = xOut + 0.12 + i * (xf - xOut - 0.24) / 4;
+        final xb = xa + (i.isEven ? 0.14 : -0.14);
+        if (xb < xOut + 0.04 || xb > xf - 0.04) continue;
+        strip(
+          'back.ropes',
+          Vector3(xa, low + 0.01, z),
+          Vector3(xb, r.floor + 0.03, z),
+          Vector3(0, 0, k),
+          0.012,
+          0.002,
+          rope,
+        );
+      }
+    }
+    // Two straps across over it.
+    for (final t in [0.3, 0.7]) {
+      final i = (t * nx).round();
+      for (var k = 0; k < nz; k++) {
+        final a = rows[i][k] + Vector3(0, 0.006, 0);
+        final b = rows[i][k + 1] + Vector3(0, 0.006, 0);
+        strip(
+          'back.straps',
+          a,
+          b,
+          (b - a).cross(Vector3(1, 0, 0)).normalized() *
+              ((b - a).cross(Vector3(1, 0, 0)).y < 0 ? -1.0 : 1.0),
+          0.04,
+          0.003,
+          const Fitted(BackAtlas.strap, density: 50),
+        );
+      }
+    }
+  }
+
+  /// A tall cover on a frame over the bed (as high as the guard over the
+  /// cab and a little more): its sides down over the bed's, a front
+  /// behind the guard, a back with a clear window, roped down along the
+  /// sides.
+  void canopy() {
+    base = floor;
+    final g = f('back.canopy');
+    const cover = Fitted(BackAtlas.tarp, density: 32);
+    final zOut = r.half + 0.055, xOut = r.rear - 0.06;
+    final xf = r.front + 0.008;
+    final top = (r.guard?.$2 ?? r.wall + 0.7) + 0.08;
+    final low = r.wall - 0.08;
+    const bevel = 0.06;
+    // The sides.
+    for (final k in [1.0, -1.0]) {
+      final z = k * zOut;
+      g.face(
+        [
+          Vector3(xOut, low, z),
+          Vector3(xf, low, z),
+          Vector3(xf, top - bevel, z),
+          Vector3(xOut, top - bevel, z),
+        ],
+        cover,
+        toward: Vector3(0, 0, k),
+      );
+    }
+    // The top: sagging a little between the frame's hoops, which show
+    // as ridges.
+    final bays = math.max(2, ((xf - xOut) / 0.42).round());
+    const sag = 0.04;
+    final xs = [
+      for (var i = 0; i <= bays * 2; i++) xOut + (xf - xOut) * i / (bays * 2),
+    ];
+    for (var i = 0; i + 1 < xs.length; i++) {
+      final ya = i.isOdd ? top - sag : top, yb = i.isOdd ? top : top - sag;
+      final za = zOut - bevel - (i.isOdd ? 0.02 : 0);
+      final zb = zOut - bevel - (i.isOdd ? 0 : 0.02);
+      final q = [
+        Vector3(xs[i], ya, -za),
+        Vector3(xs[i + 1], yb, -zb),
+        Vector3(xs[i + 1], yb, zb),
+        Vector3(xs[i], ya, za),
+      ];
+      final n = (q[1] - q[0]).cross(q[3] - q[0]);
+      g.face(q, cover, toward: n.y < 0 ? -n : n);
+      // The bevel's edge follows it down to the sides.
+      for (final k in [1.0, -1.0]) {
+        final e = [
+          Vector3(xs[i], ya, k * za),
+          Vector3(xs[i + 1], yb, k * zb),
+          Vector3(xs[i + 1], top - bevel, k * zOut),
+          Vector3(xs[i], top - bevel, k * zOut),
+        ];
+        g.face(e, cover, toward: Vector3(0, 1, k).normalized());
+      }
+    }
+    // The front and the back, with the bevel's corners.
+    for (final (x, way) in [(xf, 1.0), (xOut, -1.0)]) {
+      g.face(
+        [
+          Vector3(x, x == xf ? r.wall : low, -zOut),
+          Vector3(x, x == xf ? r.wall : low, zOut),
+          Vector3(x, top - bevel, zOut),
+          Vector3(x, top, zOut - bevel),
+          Vector3(x, top, -(zOut - bevel)),
+          Vector3(x, top - bevel, -zOut),
+        ],
+        cover,
+        toward: Vector3(way, 0, 0),
+      );
+    }
+    // The back's clear window.
+    final wy = top - 0.36, wz = 0.24;
+    g.face(
+      [
+        Vector3(xOut - 0.004, wy, -wz),
+        Vector3(xOut - 0.004, wy, wz),
+        Vector3(xOut - 0.004, wy + 0.3, wz),
+        Vector3(xOut - 0.004, wy + 0.3, -wz),
+      ],
+      const Whole(BackAtlas.tarpWindow),
+      toward: Vector3(-1, 0, 0),
+    );
+    // Ropes zigzag down the sides to the hooks, and across the back.
+    const rope = Fitted(BackAtlas.rope);
+    for (final k in [1.0, -1.0]) {
+      // (Flat against the side: the body's width is close.)
+      final z = k * (zOut + 0.0015);
+      for (var i = 0; i < 6; i++) {
+        final xa = xOut + 0.1 + i * (xf - xOut - 0.2) / 5;
+        final xb = xa + (i.isEven ? 0.16 : -0.16);
+        if (xb < xOut + 0.04 || xb > xf - 0.04) continue;
+        strip(
+          'back.ropes',
+          Vector3(xa, low + 0.02, z),
+          Vector3(xb, r.floor + 0.03, z),
+          Vector3(0, 0, k),
+          0.012,
+          0.002,
+          rope,
+        );
+      }
+    }
+    for (final z in [-0.45, 0.45]) {
+      f('back.ropes').bar(
+        Vector3(xOut - 0.006, low + 0.02, z * zOut),
+        Vector3(xOut - 0.006, r.floor + 0.03, z * zOut + 0.12),
+        0.008,
+        rope,
+      );
     }
   }
 }

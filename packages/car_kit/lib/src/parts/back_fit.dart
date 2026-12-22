@@ -76,6 +76,48 @@ enum BackFit {
     length: 1.0,
     height: 0.8,
   ),
+  trash(
+    'Trash',
+    'Bin bags, crushed and empty cans, a bottle, snack wrappers',
+    {BackPlace.cabin, BackPlace.bed},
+    15,
+    length: 0.6,
+    height: 0.35,
+  ),
+  computers(
+    'Computer junk',
+    'Old monitors, computers, a CRT, a carton of tapes, disks and drives',
+    {BackPlace.cabin, BackPlace.bed},
+    60,
+    length: 0.7,
+    height: 0.4,
+  ),
+  tinyRoom(
+    'Tiny room',
+    'Done up as a little room: carpet, posters, a beanbag, a TV and a '
+        'console, a lamp, a plant, records',
+    {BackPlace.cabin},
+    40,
+    length: 0.9,
+    height: 0.55,
+  ),
+  bottleCrates(
+    'Bottle crates',
+    'Crates of soda bottles, two high, strapped: the top ones open',
+    {BackPlace.cabin, BackPlace.bed},
+    120,
+    length: 0.6,
+    height: 0.36,
+  ),
+  bar(
+    'Bar',
+    'A little bar along the side: a counter, a shelf of bottles, glasses, '
+        'taps, lights',
+    {BackPlace.cabin},
+    80,
+    length: 0.9,
+    height: 0.55,
+  ),
   parts('Car parts', 'Brake discs in stacks, suspension arms and an axle', {
     BackPlace.bed,
   }, 110),
@@ -91,7 +133,16 @@ enum BackFit {
   }, 60),
   hay('Hay bales', 'Straw bales, a row on top', {BackPlace.bed}, 160),
   sacks('Sacks', 'Full sacks laid in rows, strapped', {BackPlace.bed}, 200),
-  firewood('Firewood', 'Logs piled over the sides', {BackPlace.bed}, 250);
+  firewood('Firewood', 'Logs piled over the sides', {BackPlace.bed}, 250),
+  tarp('Tarp', 'A tarp strapped flat over the bed, its load under it', {
+    BackPlace.bed,
+  }, 90),
+  canopy(
+    'Canopy',
+    'A tall cover on a frame over the bed, roped down, a window at the back',
+    {BackPlace.bed},
+    45,
+  );
 
   const BackFit(
     this.label,
@@ -254,8 +305,10 @@ String? backCombo(
 /// What fills the back, as a game needs it: the fill, where it is
 /// (in the cabin or the bed), the lining's and the fit-out's colours,
 /// about what it weighs, whether it lies over the engine's lid in the
-/// bed's floor (lift it out before opening the lid), and its box (car
-/// space at the ride height, set by the builder).
+/// bed's floor (lift it out before opening the lid), its box (car
+/// space at the ride height, set by the builder), how many triangles it
+/// draws and how many of those are the Room Creator's things in it,
+/// and which things they are (room_kit ids, in low detail where round).
 Map<String, Object?> backGameData(
   BackFit f, {
   required BackPlace? place,
@@ -263,6 +316,9 @@ Map<String, Object?> backGameData(
   required int fitOut,
   required bool overEngineLid,
   List<double>? box,
+  int triangles = 0,
+  int roomTriangles = 0,
+  List<String> roomItems = const [],
 }) => {
   'fit': f.name,
   'place': place?.name,
@@ -270,6 +326,9 @@ Map<String, Object?> backGameData(
   'massKg': f.kg,
   'lights': f.lit,
   'overEngineLid': overEngineLid,
+  'triangles': triangles,
+  'roomTriangles': roomTriangles,
+  'roomItems': roomItems,
   if (box != null)
     'box': {
       'min': [box[0], box[1], box[2]],

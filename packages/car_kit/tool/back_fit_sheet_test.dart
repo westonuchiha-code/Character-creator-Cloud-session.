@@ -6,6 +6,8 @@
 //   MODE=early: every fill in the Micro Van and the Kei Truck.
 //   MODE=cars: every body that takes them, each fill it takes.
 //   MODE=new: the newest fills on every body that takes them.
+//   MODE=lod: room_kit's cans, bottles and a glass in full detail beside
+//     the low detail a car uses, close up.
 //   MODE=view: the creator's Back page view (the load shot, the live car
 //   as the creator draws it) on every body.
 //
@@ -17,6 +19,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:car_kit/car_kit.dart';
+import 'package:car_kit/src/parts/back_props.dart' show BackProps;
 import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
 import 'package:flutter/services.dart';
@@ -251,21 +254,26 @@ void main() {
     );
   }, skip: mode != 'early');
 
-  test('back fit sheet: cars', () async {
-    for (final b in carBodies) {
-      final fits = fitsOf(b.id);
-      if (fits.length < 2) continue;
-      await sheet(
-        '${b.label}: what fills the back',
-        'Read back from the exported .glb. Roof, back doors and glass left out.',
-        [
-          for (final (i, f) in fits.indexed)
-            ('${b.label}: $f', car(b.id, f, i: i)),
-        ],
-        'cars_${b.id}.png',
-      );
-    }
-  }, skip: mode != 'cars');
+  test(
+    'back fit sheet: cars',
+    () async {
+      for (final b in carBodies) {
+        final fits = fitsOf(b.id);
+        if (fits.length < 2) continue;
+        await sheet(
+          '${b.label}: what fills the back',
+          'Read back from the exported .glb. Roof, back doors and glass left out.',
+          [
+            for (final (i, f) in fits.indexed)
+              ('${b.label}: $f', car(b.id, f, i: i)),
+          ],
+          'cars_${b.id}.png',
+        );
+      }
+    },
+    skip: mode != 'cars',
+    timeout: const Timeout(Duration(minutes: 10)),
+  );
 
   // The creator's Back page view: its 'load' shot, the back door and the
   // doors open, every body.
@@ -297,7 +305,15 @@ void main() {
 
   // The newest fills on every body that takes them.
   test('back fit sheet: new', () async {
-    const fresh = {'skatePile'};
+    const fresh = {
+      'trash',
+      'computers',
+      'tinyRoom',
+      'bottleCrates',
+      'bar',
+      'tarp',
+      'canopy',
+    };
     await sheet(
       'New: what fills the back',
       'Read back from the exported .glb. Roof, back doors and glass left out.',
@@ -310,4 +326,80 @@ void main() {
       cols: 3,
     );
   }, skip: mode != 'new');
+
+  // The Room Creator's cans, bottles and glass as it builds them, and
+  // in the low detail a car's back uses: set on a Kei Truck's bed, read
+  // back from the exported .glb.
+  test('back fit sheet: lod', () async {
+    await _fonts();
+    const ids = [
+      'sdCan',
+      'sdCanOpen',
+      'sdCanCrushed',
+      'sdGlass',
+      'sdBottle',
+      'sdBottle2L',
+      'fdDrink',
+    ];
+    const cw = 640.0, ch = 420.0, head = 60.0;
+    final views = [('front', math.pi, -0.15), ('above', math.pi * 0.85, -0.6)];
+    final rec = ui.PictureRecorder();
+    final canvas = ui.Canvas(rec);
+    canvas.drawRect(
+      ui.Rect.fromLTWH(0, 0, cw * 2, head + ch * views.length),
+      ui.Paint()..color = const ui.Color(0xFF3A3A40),
+    );
+    _text(
+      canvas,
+      'Cans and bottles: full detail (Room Creator) and low detail (cars)',
+      12,
+      8,
+      size: 18,
+    );
+    _text(
+      canvas,
+      'Read back from the exported .glb, on a Kei Truck bed.',
+      12,
+      34,
+    );
+    for (final (c, low) in [false, true].indexed) {
+      final d = CarKit.repair(
+        CarDesign(name: 'lod', parts: {'body': 'keiTruck'}),
+      );
+      final m = buildCarModel(d);
+      final props = BackProps(low: low);
+      final floor = bedBack(m.mounts)!.floor;
+      for (final (i, id) in ids.indexed) {
+        final z = -0.42 + i * 0.14;
+        props.put('back.props', id, Vector3(-0.9, floor + 0.002, z));
+      }
+      final ps = props.pieces();
+      final tris = ps.fold(0, (a, p) => a + p.mesh.triangleCount);
+      m.pieces.addAll(ps);
+      final glb = exportCarGlb(m, damage: false);
+      final root = (await loadGltfModel(glb, name: 'lod')).node;
+      // (Only the things, close up: the truck round them hidden.)
+      void keep(Node n) {
+        if (n.mesh != null && !n.name.startsWith('back.props')) {
+          n.visible = false;
+        }
+        n.children.forEach(keep);
+      }
+
+      keep(root);
+      for (final (v, (vn, yaw, pitch)) in views.indexed) {
+        final x = c * cw, y = head + v * ch;
+        final cam = _cam(yaw, pitch, 0.62, Vector3(0, floor + 0.1, -0.9));
+        await _draw(canvas, root, x, y + 24, cw - 2, ch - 26, cam);
+        _text(
+          canvas,
+          '${low ? 'Low detail (cars)' : 'Full detail (Room Creator)'}, $vn: $tris triangles',
+          x + 8,
+          y + 4,
+          size: 13,
+        );
+      }
+    }
+    await _save(rec, cw * 2, head + ch * views.length, '$out/lod.png');
+  }, skip: mode != 'lod');
 }

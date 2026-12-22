@@ -233,6 +233,9 @@ CarModel _build(CarDesign d, bool fit) {
       lining: col('back'),
       fitOut: col('back2'),
       overEngineLid: back.overEngineLid,
+      triangles: back.pieces.fold(0, (a, p) => a + p.mesh.triangleCount),
+      roomTriangles: back.roomTriangles,
+      roomItems: back.roomItems,
       box: back.box == null
           ? null
           : [

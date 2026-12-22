@@ -1434,14 +1434,30 @@ alone). The Locker gets the model tagged `car` and its body. Also:
   the sides too; `colors`: `sides`, `panels`, `pattern`, ARGB; checked
   on every body by `packages/car_kit/test/interior_test.dart`) and
   `back` (what fills the back: `fit` (`none`, `lined`, `camper`, `tools`,
-  `bikes`, `skatePile`, `lounge`, `parts`, `atv`, `lumber`, `crates`, `hay`, `sacks`,
-  `firewood`), `place` (`cabin`: behind the front seats, `bed`: a
+  `bikes`, `skatePile`, `lounge`, `trash`, `computers`, `tinyRoom`,
+  `bottleCrates`, `bar`, `parts`, `atv`, `lumber`, `crates`, `hay`, `sacks`,
+  `firewood`, `tarp`, `canopy`), `place` (`cabin`: behind the front seats, `bed`: a
   truck's bed, null when empty), `colors` (`lining`, `fitOut`, ARGB),
   `massKg` (added to `mass`), `lights` (fairy lights, lit with the dials:
   their bulbs are the `light.fairy` node, lamp `dash`), `overEngineLid`
   (it lies over the engine's lid in the bed's floor: lift it out before
-  opening it), `box` (`{min, max}` of the fill); its pieces are the
-  `back.*` nodes; checked on every body by
+  opening it), `box` (`{min, max}` of the fill), `triangles` (what the
+  fill draws), `roomTriangles` (how many of those are the Room
+  Creator's things in it) and `roomItems` (which things: room_kit
+  object ids, e.g. `sdGlass`, `skCrt`, `sfBinBags`); its pieces are the
+  `back.*` nodes. The Room Creator's things (trash, computer junk, the
+  tiny room, the bottle crates, the bar) keep their own materials and
+  pictures: each such piece's material is named `room <material>` with
+  `extras.room` the room_kit material (`objects`: its colours alone;
+  `tex:<id>`: room_kit's picture `<id>`), the picture is in the file as
+  image `room:<id>` at room_kit's own size (also in `textureSizes`), and
+  see-through glass is the car's `plastic`. Their light is baked into
+  their vertex colours as the car's own is. Round small things (soda
+  cans, bottles, a beer glass) are room_kit's **low-detail** versions
+  (8 sides, fewer rings, no pull tab or cap underside: about a quarter
+  of the triangles, the same labels and colours); the Room Creator
+  itself always builds them in full. Checked on every body (and read
+  back from the file, with each room picture) by
   `packages/car_kit/test/back_fit_test.dart`).
   Labels and estimates, for a game to start from.
 - `seats` (the seat nodes' names) and `cabin`: the room over the seats,

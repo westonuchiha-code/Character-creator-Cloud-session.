@@ -9,10 +9,20 @@ import 'package:car_kit/car_kit.dart';
 import 'package:character_kit/facet.dart' show glbJson;
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:room_kit/room_kit.dart' show roomObjectType, roomTextures;
 
 /// What each body takes (beside 'none'), the rest marked with a reason.
 const _takes = {
-  'hotHatch': {'lined', 'tools', 'skatePile'},
+  'hotHatch': {
+    'lined',
+    'tools',
+    'skatePile',
+    'trash',
+    'computers',
+    'tinyRoom',
+    'bottleCrates',
+    'bar',
+  },
   'keiTruck': {
     'tools',
     'bikes',
@@ -24,18 +34,47 @@ const _takes = {
     'hay',
     'sacks',
     'firewood',
+    'trash',
+    'computers',
+    'bottleCrates',
+    'tarp',
+    'canopy',
   },
-  'keiVan': {'lined', 'camper', 'tools', 'bikes', 'skatePile', 'lounge'},
-  'tallWagon': {'lined', 'tools', 'skatePile', 'lounge'},
+  'keiVan': {
+    'lined',
+    'camper',
+    'tools',
+    'bikes',
+    'skatePile',
+    'lounge',
+    ..._room,
+  },
+  'tallWagon': {'lined', 'tools', 'skatePile', 'lounge', ..._room},
   'roadster': <String>{},
   'gullwingCoupe': <String>{},
-  'microVan': {'lined', 'camper', 'tools', 'bikes', 'skatePile', 'lounge'},
+  'microVan': {
+    'lined',
+    'camper',
+    'tools',
+    'bikes',
+    'skatePile',
+    'lounge',
+    ..._room,
+  },
   'retroCoupe': {'lined'},
-  'kei4x4': {'lined', 'tools', 'skatePile', 'lounge'},
+  'kei4x4': {'lined', 'tools', 'skatePile', 'lounge', ..._room},
 };
 
-/// The most triangles a fill may add.
-const _budget = 1500;
+/// The fills made of the Room Creator's things that a cabin takes.
+const _room = {'trash', 'computers', 'tinyRoom', 'bottleCrates', 'bar'};
+
+/// The most triangles a fill may add of its own, and of the Room
+/// Creator's things in it (low detail where round).
+const _budget = 1500, _roomBudget = 3200;
+
+/// Fills that cover a bed: over its sides and tailgate, down their
+/// outsides.
+const _covers = {'tarp', 'canopy'};
 
 CarDesign _car(
   String body,
@@ -100,7 +139,25 @@ void main() {
         final ps = _back(m).toList();
         expect(ps, isNotEmpty, reason: '${b.id} $f');
         final tris = ps.fold(0, (a, p) => a + p.mesh.triangleCount);
-        expect(tris, lessThanOrEqualTo(_budget), reason: '${b.id} $f');
+        final g = m.gameData['back'] as Map;
+        final roomTris = g['roomTriangles'] as int;
+        expect(g['triangles'], tris, reason: '${b.id} $f');
+        expect(roomTris, lessThanOrEqualTo(_roomBudget), reason: '${b.id} $f');
+        expect(
+          tris - roomTris,
+          lessThanOrEqualTo(_budget),
+          reason: '${b.id} $f',
+        );
+        expect(
+          (g['roomItems'] as List).isNotEmpty,
+          _room.contains(f),
+          reason: '${b.id} $f',
+        );
+        // (A cover hangs just outside the bed's sides and tailgate,
+        // inside the body's width.)
+        final cover = _covers.contains(f);
+        final side = cover ? b.width / 2 : room!.half + 0.035;
+        final rearOut = cover ? 0.08 : 0.03;
         final r = room!;
         final lift = m.lift;
         const eps = 0.012;
@@ -115,9 +172,13 @@ void main() {
         for (final p in ps) {
           for (final q in _points(p)) {
             final why = '${b.id} $f ${p.name} $q';
-            expect(q.x, greaterThanOrEqualTo(r.rear - 0.03 - eps), reason: why);
+            expect(
+              q.x,
+              greaterThanOrEqualTo(r.rear - rearOut - eps),
+              reason: why,
+            );
             expect(q.x, lessThanOrEqualTo(seatFront + eps), reason: why);
-            expect(q.z.abs(), lessThanOrEqualTo(r.half + 0.035), reason: why);
+            expect(q.z.abs(), lessThanOrEqualTo(side), reason: why);
             expect(
               q.y - lift,
               greaterThanOrEqualTo(r.floor - eps),
@@ -172,6 +233,13 @@ void main() {
     ('keiTruck', 'lumber'),
     ('keiTruck', 'atv'),
     ('microVan', 'skatePile'),
+    ('keiTruck', 'bottleCrates'),
+    ('keiTruck', 'tarp'),
+    ('keiTruck', 'canopy'),
+    ('keiVan', 'bar'),
+    ('microVan', 'tinyRoom'),
+    ('hotHatch', 'computers'),
+    ('kei4x4', 'trash'),
   ]) {
     test('$body $fit: the fill and its colours are in the .glb', () {
       final d = _car(
@@ -199,6 +267,83 @@ void main() {
       };
       for (final p in _back(m)) {
         expect(names, contains(p.name), reason: '$body $fit');
+      }
+      expect(g['triangles'], greaterThan(0));
+      expect(g['roomItems'], (m.gameData['back'] as Map)['roomItems']);
+      expect(g['roomTriangles'], (m.gameData['back'] as Map)['roomTriangles']);
+    });
+  }
+
+  // The Room Creator's things in a fill: each piece with its own
+  // material, named for room_kit's, its picture in the file at room_kit's
+  // size; read back by engine3d with them.
+  for (final (body, fit) in [
+    ('keiTruck', 'bottleCrates'),
+    ('keiVan', 'bar'),
+    ('microVan', 'tinyRoom'),
+    ('hotHatch', 'computers'),
+    ('kei4x4', 'trash'),
+  ]) {
+    test('$body $fit: the room things are in the .glb', () async {
+      final m = buildCarModel(_car(body, fit));
+      final room = [
+        for (final p in _back(m))
+          if (p.room != null) p,
+      ];
+      expect(room, isNotEmpty, reason: '$body $fit');
+      final g = m.gameData['back'] as Map;
+      final items = (g['roomItems'] as List).cast<String>();
+      expect(items, isNotEmpty);
+      for (final id in items) {
+        expect(roomObjectType(id), isNotNull, reason: id);
+      }
+      expect(g['roomTriangles'], greaterThan(0));
+      final glb = exportCarGlb(m);
+      final json = glbJson(glb)!;
+      final materials = (json['materials'] as List).cast<Map>();
+      final images = (json['images'] as List).cast<Map>();
+      final nodes = (json['nodes'] as List).cast<Map>();
+      final meshes = (json['meshes'] as List).cast<Map>();
+      final sizes =
+          ((json['extras'] as Map)['textureSizes'] as Map?) ?? const {};
+      for (final p in room) {
+        final n = nodes.firstWhere((n) => n['name'] == p.name);
+        final prim = (meshes[n['mesh'] as int]['primitives'] as List).first;
+        final mat = materials[(prim as Map)['material'] as int];
+        expect(mat['name'], 'room ${p.room}', reason: p.name);
+        expect((mat['extras'] as Map)['room'], p.room);
+        if (p.room!.startsWith('tex:')) {
+          final id = p.room!.substring(4);
+          final t = roomTextures[id]!;
+          final tex =
+              ((mat['pbrMetallicRoughness'] as Map)['baseColorTexture']
+                      as Map)['index']
+                  as int;
+          final img =
+              images[((json['textures'] as List)[tex] as Map)['source'] as int];
+          expect(img['name'], 'room:$id');
+          if (sizes.isNotEmpty) expect(sizes['room:$id'], [t.w, t.h]);
+        }
+      }
+      // engine3d reads them back, each with its picture.
+      final loaded = (await loadGltfModel(glb, name: '$body $fit')).node;
+      final byName = <String, Node>{};
+      void walk(Node n) {
+        byName[n.name] = n;
+        n.children.forEach(walk);
+      }
+
+      walk(loaded);
+      for (final p in room) {
+        final n = byName[p.name];
+        expect(n, isNotNull, reason: p.name);
+        expect(n!.mesh!.triangleCount, p.mesh.triangleCount, reason: p.name);
+        if (p.room!.startsWith('tex:')) {
+          final t = roomTextures[p.room!.substring(4)]!;
+          final img = n.material!.texture;
+          expect(img, isNotNull, reason: p.name);
+          expect([img!.width, img.height], [t.w, t.h], reason: p.name);
+        }
       }
     });
   }

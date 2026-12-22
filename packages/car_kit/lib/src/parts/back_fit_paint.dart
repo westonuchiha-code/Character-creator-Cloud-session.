@@ -408,6 +408,46 @@ void paintBack(CabinPage page, {required int lining, required int fit}) {
     final c = rubber.tint(mix(shade(lining, 0.5), 0xFF26272B, 0.5), x, y);
     return ty % 4 == 0 ? shade(c, 0.6) : c;
   });
+  // A tarp: heavy vinyl in the fit-out colour, soft creases running
+  // across it (it tiles: no hem in it).
+  page.fill(BackAtlas.tarp, (x, y, tx, ty) {
+    var c = vinyl.tint(fit, x, y, 0.03);
+    // (Long soft creases across it, seamless over the tile.)
+    final crease = math.sin(2 * math.pi * (2 * tx + ty) / 32);
+    c = shade(c, 1 + crease * 0.025);
+    return c;
+  });
+  // Its clear window: dark, a pale glint, the stitched hem round it.
+  page.fill(BackAtlas.tarpWindow, (x, y, tx, ty) {
+    if (tx < 2 || ty < 2 || tx > 13 || ty > 13) {
+      return shade(vinyl.tint(fit, x, y, 0.08), 0.8);
+    }
+    final g = (tx - ty).abs() < 2 && tx > 3 && tx < 10;
+    return g ? 0xFF9AA4A8 : 0xFF2E3438;
+  });
+  // Rope: twisted pale cord.
+  page.fill(BackAtlas.rope, (x, y, tx, ty) {
+    return (tx + ty) % 3 == 0 ? 0xFFB8AE90 : 0xFFE4DCC4;
+  });
+  // The bar: a dark wood counter top with a chrome edge, a front of
+  // tongue-and-groove boards in the lining colour, the shelves' back
+  // a mirror-dark panel.
+  final barWood = mix(0xFF5A3A24, lining, 0.3);
+  page.fill(BackAtlas.counterTop, (x, y, tx, ty) {
+    if (ty <= 1 || ty >= 14) return chrome.tint(0xFFD8DCE0, x, y, 0.1);
+    final c = board.tint(barWood, x, y, 0.15);
+    return (ty * 5 + tx ~/ 8) % 9 == 0 ? shade(c, 0.85) : c;
+  });
+  page.fill(BackAtlas.counterFront, (x, y, tx, ty) {
+    final c = board.tint(mix(0xFFC8975E, lining, 0.5), x, y, 0.15);
+    if (tx % 5 == 0) return shade(c, 0.7);
+    if (tx % 5 == 1) return mix(c, _white, 0.1);
+    return c;
+  });
+  page.fill(BackAtlas.shelfBack, (x, y, tx, ty) {
+    final c = 0xFF1E2226;
+    return (tx + ty * 2) % 13 == 0 ? 0xFF3C4650 : c;
+  });
 }
 
 /// The fairy lights' bulbs lit (the lit cabin page): warm and bright.

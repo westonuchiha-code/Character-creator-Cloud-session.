@@ -138,6 +138,20 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.20.3"
+  item_kit:
+    dependency: transitive
+    description:
+      path: "../item_kit"
+      relative: true
+    source: path
+    version: "0.1.0"
+  landscape:
+    dependency: transitive
+    description:
+      path: "../landscape"
+      relative: true
+    source: path
+    version: "0.1.0"
   leak_tracker:
     dependency: transitive
     description:
@@ -233,6 +247,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "6.5.4"
+  room_kit:
+    dependency: "direct main"
+    description:
+      path: "../room_kit"
+      relative: true
+    source: path
+    version: "0.1.0"
   skid_kit:
     dependency: "direct main"
     description:
@@ -311,4 +332,4 @@ packages:
     version: "15.4.0"
 sdks:
   dart: ">=3.14.0 <4.0.0"
-  flutter: ">=3.47.0"
+  flutter: ">=3.50.0"

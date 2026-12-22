@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:engine3d/engine3d.dart';
+import 'package:room_kit/room_kit.dart' show roomTextureImage;
 
 import 'bodies/body.dart';
 import 'design.dart';
@@ -45,6 +46,7 @@ class CarPiece {
     this.stage = 0,
     this.base,
     this.dark = false,
+    this.room,
   }) : position = position ?? Vector3.zero(),
        axle = axle ?? Vector3(0, 0, 1);
   final String name;
@@ -64,6 +66,12 @@ class CarPiece {
 
   /// A lamp broken past lighting (a wrecked lamp): drawn, never lit.
   final bool dark;
+
+  /// A Room Creator object's piece (a can, a monitor in the back): drawn
+  /// with the room's material it names (`objects`: its colours alone;
+  /// `tex:<id>`: room_kit's texture `<id>`; `glow:<id>` or `glow`: the
+  /// same, unlit), not a page of the car's. Null: the car's own.
+  final String? room;
   final Vector3 position;
 
   /// It rolls: turns about [axle] through its [position] (the hub).
@@ -149,6 +157,7 @@ class CarPiece {
     stage: stage,
     base: base,
     dark: dark,
+    room: room,
   );
 }
 
@@ -788,6 +797,19 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
     damageImages.add(img);
     damaged[e.key] = Surface(texture: img, lit: lit, name: 'car damage');
   }
+  // Room Creator objects' materials: their own textures (room_kit's
+  // pictures, made once and kept by room_kit), their light baked in as
+  // the car's.
+  final rooms = <String, Surface>{};
+  Surface roomSurface(String m) => rooms[m] ??= () {
+    final at = m.indexOf(':');
+    final img = at < 0 ? null : roomTextureImage(m.substring(at + 1));
+    return Surface(
+      texture: img,
+      lit: !m.startsWith('glow') && lit,
+      name: 'room $m',
+    );
+  }();
   final named = <String, Node>{};
   final root = Node(name: 'car');
   final movers = <String, Node>{
@@ -803,7 +825,9 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
       Node(
         name: p.name,
         mesh: p.mesh,
-        material: p.ground
+        material: p.room != null
+            ? roomSurface(p.room!)
+            : p.ground
             ? glowGround
             : p.plastic
             ? plastic(p.tint ?? carLensTint)
