@@ -176,6 +176,15 @@ time, in this order; ask the owner for reference photos before each that needs t
    parts: seat material/colour/pattern options; what fills the empty back and truck beds
    (colour, camper, tools, bikes and skateboards, couch with carpet and fairy lights); interior
    condition, worn to renovated. Every car. Before the road system (cars are fresh). Needs photos.
+   Photos: review/refs/car_interiors (46: seats, dashes, camper builds), review/refs/truck_beds
+   (7 loads: parts, ATVs, lumber under a net, crates, hay, sacks, firewood). Part 1 (seats) started.
+   Interior condition, no photos (owner: "I don't want you to make the damaged versions look gross,
+   just maybe give him a little bit of char if the car is really damaged like maybe they you know
+   absorb some smoke ... add some like ripped seams and stuff on seats ... it would be cool to have
+   cosmetically damaged versions of everything ... just do common sense cosmetic damage you know
+   stuff that's been like heavily used or been in part of an accident or maybe a few stains or
+   something, maybe stuff like the stereo missing knobs ... maybe part of this seat is broken I don't
+   know you could have to just be sensible and creative").
 10j2. **Open-world road system** (owner said "Add, after Track kit", 2026-12-21; owner: "Are
    you also create a modular Road system that would be able to be used to create a intricate
    Road system in an open world game like Grand Theft Auto or some of the open world Need for
