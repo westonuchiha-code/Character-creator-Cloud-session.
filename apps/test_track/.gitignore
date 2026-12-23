@@ -46,3 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# The creators' exports (tool/export_assets_test.dart): never committed.
+/assets/exports/*
+!/assets/exports/README.md
