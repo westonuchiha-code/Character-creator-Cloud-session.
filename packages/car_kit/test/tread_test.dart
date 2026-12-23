@@ -77,7 +77,9 @@ void main() {
         final json = glbJson(exportCarGlb(buildCarModel(d)))!;
         final wheels = [
           for (final n in (json['nodes'] as List).cast<Map>())
-            if ((n['extras'] as Map?)?['wheel'] == true) n['extras'] as Map,
+            if ((n['extras'] as Map?)?['wheel'] == true &&
+                (n['extras'] as Map)['visible'] != false)
+              n['extras'] as Map,
         ];
         expect(wheels, hasLength(4), reason: b.id);
         for (final w in wheels) {

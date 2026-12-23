@@ -27,10 +27,12 @@ import 'dart:math' as math;
 
 import 'package:engine3d/engine3d.dart';
 
-import 'audio_geo.dart' show AgGeo, AgP, agCap, agCcw, agLathe, agPrism, agTube;
+import 'audio_geo.dart'
+    show AgGeo, AgP, agCap, agCcw, agLathe, agPrism, agRR, agTop, agTube;
 import 'catalogue.dart';
 import 'colourways.dart';
 import 'design.dart' show RoomDesign;
+import 'low_detail.dart' show buildingLowDetail;
 import 'photo_tiles.dart' show photoTexId;
 
 part 'street_signs.dart';
@@ -43,6 +45,8 @@ part 'winter_props.dart';
 part 'track_props.dart';
 part 'fence_props.dart';
 part 'stunt_props.dart';
+part 'garage_tools.dart';
+part 'garage_kit.dart';
 
 // ------------------------------------------------------------- helpers
 
@@ -506,6 +510,7 @@ final streetSlots = <String, List<ColourSlot>>{
       for (final s in colourSlots)
         if (e.value.bySlot[s] case final c?) ColourSlot(s, [c]),
     ],
+  ..._gtSlots,
 };
 
 /// The colourways after each model's own look: bold pairings in the
@@ -567,4 +572,5 @@ final streetColourways = <String, List<RoomColourway>>{
   ..._trackWays,
   ..._fenceWays,
   ..._stuntWays,
+  ..._gtWays,
 };

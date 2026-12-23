@@ -79,20 +79,30 @@ export 'src/parts/wheels.dart'
         RimFinish,
         RimStyle,
         TyreKind,
+        TyreState,
         WheelProblem,
         WheelSlots,
         WheelSpec,
         archGap,
+        flatTyreMesh,
+        flatTyreName,
         lockGap,
         lockRub,
         pokeAllowance,
         rideHeights,
         rimInches,
         steerLock,
+        tyreDrops,
+        tyrePieceOf,
         tyreWidths,
         wheelCambers,
+        wheelIdOf,
+        wheelMesh,
         wheelOffsets,
-        wheelProblems;
+        wheelPieceName,
+        wheelProblems,
+        wheelStatePieces;
+export 'src/parts/tyres.dart';
 export 'src/pose.dart';
 export 'src/registry.dart';
 export 'src/seated_export.dart';

@@ -106,6 +106,21 @@ final Map<String, RoomTexture> _kgTextures = {
       }
     }
   }),
+  // The garage tools' pegboard (garage_tools.dart): grey hardboard, the
+  // part's colour tints it (navy, teal...), a dark hole every 4 texels
+  // with a lit lower lip (0.25 m a repeat: a hole every 6 cm).
+  'gt_pegboard': _painted('gt_pegboard', 16, 16, (p) {
+    p.fill(0xFFD8D8D8);
+    for (var k = 0; k < 6; k++) {
+      p.set(p.next(16), p.next(16), 0xFFCACACA);
+    }
+    for (var y = 1; y < 16; y += 4) {
+      for (var x = 1; x < 16; x += 4) {
+        p.set(x, y, 0xFF3A3A3A);
+        p.set(x, y + 1, 0xFFF0F0F0);
+      }
+    }
+  }),
 };
 
 /// The jars' sweets, in shelf order (bottom shelf first).

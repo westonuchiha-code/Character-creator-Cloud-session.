@@ -111,44 +111,74 @@ class _BMesh {
     bool under = false,
   }) {
     V(double x, double y, double z) => Vector3(x, y, z);
-    face([
-      V(x0, y1, z0),
-      V(x1, y1, z0),
-      V(x1, y1, z1),
-      V(x0, y1, z1),
-    ], V(0, 1, 0));
-    if (under) {
-      face([
-        V(x0, y0, z0),
-        V(x1, y0, z0),
-        V(x1, y0, z1),
-        V(x0, y0, z1),
-      ], V(0, -1, 0));
+    // (Each face cut into pieces no longer than [_boxPiece] each way: one
+    // long face, a parapet's or a sign band's, warps its picture in the
+    // PS1 look's sloppy texturing, as one long wall would.)
+    List<double> cuts(double a, double c) {
+      final n = math.max(1, ((c - a).abs() / _boxPiece).ceil());
+      return [for (var k = 0; k <= n; k++) a + (c - a) * k / n];
     }
-    face([
-      V(x0, y0, z1),
-      V(x1, y0, z1),
-      V(x1, y1, z1),
-      V(x0, y1, z1),
-    ], V(0, 0, 1));
-    face([
-      V(x0, y0, z0),
-      V(x1, y0, z0),
-      V(x1, y1, z0),
-      V(x0, y1, z0),
-    ], V(0, 0, -1));
-    face([
-      V(x1, y0, z0),
-      V(x1, y0, z1),
-      V(x1, y1, z1),
-      V(x1, y1, z0),
-    ], V(1, 0, 0));
-    face([
-      V(x0, y0, z0),
-      V(x0, y0, z1),
-      V(x0, y1, z1),
-      V(x0, y1, z0),
-    ], V(-1, 0, 0));
+
+    final xs = cuts(x0, x1), ys = cuts(y0, y1), zs = cuts(z0, z1);
+    void grid(
+      List<double> as,
+      List<double> bs,
+      Vector3 Function(double a, double b) at,
+      Vector3 n,
+    ) {
+      for (var i = 0; i + 1 < as.length; i++) {
+        for (var j = 0; j + 1 < bs.length; j++) {
+          face([
+            at(as[i], bs[j]),
+            at(as[i + 1], bs[j]),
+            at(as[i + 1], bs[j + 1]),
+            at(as[i], bs[j + 1]),
+          ], n);
+        }
+      }
+    }
+
+    grid(xs, zs, (x, z) => V(x, y1, z), V(0, 1, 0));
+    if (under) grid(xs, zs, (x, z) => V(x, y0, z), V(0, -1, 0));
+    grid(xs, ys, (x, y) => V(x, y, z1), V(0, 0, 1));
+    grid(xs, ys, (x, y) => V(x, y, z0), V(0, 0, -1));
+    grid(zs, ys, (z, y) => V(x1, y, z), V(1, 0, 0));
+    grid(zs, ys, (z, y) => V(x0, y, z), V(-1, 0, 0));
+  }
+
+  static const _boxPiece = 2.0;
+
+  /// A four-cornered face ([pts] in order round it) cut into pieces no
+  /// longer than [_boxPiece] each way (see [box]); [uv] given: the
+  /// corners' picture places, spread across the pieces.
+  void faceCut(List<Vector3> pts, Vector3 n, {List<(double, double)>? uv}) {
+    final na = math.max(1, ((pts[1] - pts[0]).length / _boxPiece).ceil());
+    final nb = math.max(1, ((pts[3] - pts[0]).length / _boxPiece).ceil());
+    Vector3 at(double a, double b) =>
+        pts[0] * ((1 - a) * (1 - b)) +
+        pts[1] * (a * (1 - b)) +
+        pts[2] * (a * b) +
+        pts[3] * ((1 - a) * b);
+    (double, double) uvAt(double a, double b) {
+      double mix(double Function((double, double)) f) =>
+          f(uv![0]) * (1 - a) * (1 - b) +
+          f(uv[1]) * a * (1 - b) +
+          f(uv[2]) * a * b +
+          f(uv[3]) * (1 - a) * b;
+      return (mix((p) => p.$1), mix((p) => p.$2));
+    }
+
+    for (var i = 0; i < na; i++) {
+      for (var j = 0; j < nb; j++) {
+        final a0 = i / na, a1 = (i + 1) / na, b0 = j / nb, b1 = (j + 1) / nb;
+        final corners = [(a0, b0), (a1, b0), (a1, b1), (a0, b1)];
+        face(
+          [for (final (a, b) in corners) at(a, b)],
+          n,
+          uv: uv == null ? null : [for (final (a, b) in corners) uvAt(a, b)],
+        );
+      }
+    }
   }
 
   /// Splits each triangle's sides at the corners in [cells] (filed by
@@ -448,6 +478,9 @@ List<Vector3> _clipConvex(List<Vector3> pts, List<(double, double)> shape) {
 }
 
 /// A building's own material for finish [name] in [colour].
+/// A flat roof's parapet's height over the walls' top.
+const _parapet = 0.8;
+
 String buildingMaterial(String name, int colour) =>
     'building:${name}_${(colour & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
 
@@ -757,6 +790,10 @@ int _seedOf(String s) {
   _BMesh inside() => fin('cast', 0xFF2A2A30);
   _BMesh shutterM() => fin('shutter', 0xFFB8BCC0);
   final lit = meshes['glow'] = _BMesh(1, tint: true);
+  // (An auto shop's service bays, GroundFloor.bays: each bay's door shut,
+  // open, and open lit at night, its own parts so a game shows the one it
+  // wants; in the order of the bays along the front.)
+  final bayDoors = <(_BMesh, _BMesh, _BMesh)>[];
   // (Panes left dark at night: about one in four, the same each time.)
   final darkGlass = _BMesh(glass.metres);
   final seed = _seedOf(b.id);
@@ -1054,7 +1091,11 @@ int _seedOf(String s) {
     }
     for (final q in openings) {
       if (q.kind == 'breach') continue;
-      final shop = q.kind == 'shop' || q.kind == 'garage' || q.kind == 'stall';
+      final shop =
+          q.kind == 'shop' ||
+          q.kind == 'garage' ||
+          q.kind == 'stall' ||
+          q.kind == 'bay';
       final round = q.kind == 'round';
       final arched = q.arch == true && !round;
       final dd = q.kind == 'curtain'
@@ -1187,6 +1228,171 @@ int _seedOf(String s) {
               ], n);
             }
           }
+        case 'bay':
+          // (A service bay's roll-up door, both ways: shut, its slats;
+          // up, the dark bay, and lit inside at night.)
+          final shutF = finishes[buildingMaterial('shutter', 0xFFB8BCC0)] ??=
+              buildingFinish('shutter', 0xFFB8BCC0);
+          final inF = finishes[buildingMaterial('cast', 0xFF2A2A30)] ??=
+              buildingFinish('cast', 0xFF2A2A30);
+          final shut = _BMesh(shutF.metres)..faceCut(fill, n);
+          for (var v = q.v0 + 0.3; v < q.v1 - 0.1; v += 0.3) {
+            // (A rib across: its face and its top and bottom.)
+            final a0 = q.u0 + 0.02, a1 = q.u1 - 0.02;
+            const r = 0.02;
+            shut.face([
+              at(a0, v - r, dd - r),
+              at(a1, v - r, dd - r),
+              at(a1, v + r, dd - r),
+              at(a0, v + r, dd - r),
+            ], n);
+            shut.face([
+              at(a0, v + r, dd - r),
+              at(a1, v + r, dd - r),
+              at(a1, v + r, dd),
+              at(a0, v + r, dd),
+            ], V(0, 1, 0));
+            shut.face([
+              at(a0, v - r, dd),
+              at(a1, v - r, dd),
+              at(a1, v - r, dd - r),
+              at(a0, v - r, dd - r),
+            ], V(0, -1, 0));
+          }
+          // (Open: the bay itself, a room a car drives into: its back
+          // wall, sides, ceiling and floor. By day dark; at night in its
+          // lamps' light: a concrete floor with its joints, walls painted
+          // pale over a darker dado, a light tube down the ceiling, all
+          // brightest under it and dimmer to the corners.)
+          final dark = _BMesh(inF.metres);
+          final glowIn = _BMesh(1, tint: true);
+          final deep = math.min(6.5, dz - 2.0);
+          final uc = (q.u0 + q.u1) / 2, vTop = q.v1;
+          // (How lit a spot (bay space: across, up, in) is.)
+          double light(double a, double v, double dep) {
+            final da = (a - uc) / (q.u1 - q.u0);
+            final dv = (vTop - v) / vTop;
+            final dd2 = (dep - deep * 0.45) / deep;
+            return (1.0 - 0.55 * (da * da * 2 + dv * dv * 0.6 + dd2 * dd2))
+                .clamp(0.38, 1.0);
+          }
+
+          int shade(int c, double k) {
+            int ch(int sh, int warm) =>
+                ((c >> sh & 255) * k * warm / 255).round().clamp(0, 255);
+            return 0xFF000000 |
+                ch(16, 255) << 16 |
+                ch(8, 240) << 8 |
+                ch(0, 214);
+          }
+
+          // (A surface across the bay from [p0] along [ea] (metres [la])
+          // and [eb] ([lb]), in pieces of about half a metre; [col] the
+          // colour at a piece's place before the light.)
+          void surface(
+            double Function(double i, double j) ua,
+            double Function(double i, double j) va,
+            double Function(double i, double j) da,
+            double la,
+            double lb,
+            Vector3 nn,
+            int Function(double a, double v, double dep) col,
+          ) {
+            final ni = math.max(1, (la / 0.5).ceil());
+            final nj = math.max(1, (lb / 0.5).ceil());
+            Vector3 pt(double i, double j) => at(ua(i, j), va(i, j), da(i, j));
+            dark.faceCut([pt(0, 0), pt(1, 0), pt(1, 1), pt(0, 1)], nn);
+            for (var i = 0; i < ni; i++) {
+              for (var j = 0; j < nj; j++) {
+                final i0 = i / ni, i1 = (i + 1) / ni;
+                final j0 = j / nj, j1 = (j + 1) / nj;
+                final im = (i0 + i1) / 2, jm = (j0 + j1) / 2;
+                final ca = ua(im, jm), cv = va(im, jm), cd = da(im, jm);
+                glowIn.colour = shade(col(ca, cv, cd), light(ca, cv, cd));
+                glowIn.face([
+                  pt(i0, j0),
+                  pt(i1, j0),
+                  pt(i1, j1),
+                  pt(i0, j1),
+                ], nn);
+              }
+            }
+          }
+
+          final grain = _seedOf('${b.id}:bay:${q.u0.toStringAsFixed(2)}');
+          int speck(double a, double c) {
+            final h = _seedOf('$grain:${(a * 2).floor()}:${(c * 2).floor()}');
+            return h % 9 - 4;
+          }
+
+          int grey(int base, int dv) {
+            int ch(int sh) => ((base >> sh & 255) + dv).clamp(0, 255);
+            return 0xFF000000 | ch(16) << 16 | ch(8) << 8 | ch(0);
+          }
+
+          // (Walls: pale paint over a blue-grey dado to 1.1 m.)
+          int wallAt(double a, double v, double dep) =>
+              v < 1.1 ? grey(0xFF6E7C8A, speck(a + dep, v)) : 0xFFDCD6CA;
+          final w0 = q.u1 - q.u0, h0 = q.v1 - q.v0, d0 = deep - dd;
+          // The back wall.
+          surface(
+            (i, j) => q.u0 + w0 * i,
+            (i, j) => q.v0 + h0 * j,
+            (i, j) => deep,
+            w0,
+            h0,
+            n,
+            wallAt,
+          );
+          // The sides.
+          surface(
+            (i, j) => q.u0,
+            (i, j) => q.v0 + h0 * j,
+            (i, j) => dd + d0 * i,
+            d0,
+            h0,
+            u,
+            wallAt,
+          );
+          surface(
+            (i, j) => q.u1,
+            (i, j) => q.v0 + h0 * j,
+            (i, j) => deep - d0 * i,
+            d0,
+            h0,
+            -u,
+            wallAt,
+          );
+          // The ceiling, its light tube down the middle.
+          surface(
+            (i, j) => q.u0 + w0 * j,
+            (i, j) => q.v1,
+            (i, j) => dd + d0 * i,
+            d0,
+            w0,
+            V(0, -1, 0),
+            (a, v, dep) => (a - uc).abs() < 0.26 && dep > dd + 0.5
+                ? 0xFFFFFFFF
+                : 0xFFC8C4BC,
+          );
+          // The floor: concrete, its joints every 2 m, an oil mark.
+          surface(
+            (i, j) => q.u0 + w0 * j,
+            (i, j) => q.v0 + 0.01,
+            (i, j) => deep - d0 * i,
+            d0,
+            w0,
+            V(0, 1, 0),
+            (a, v, dep) {
+              if ((dep % 2.0) < 0.25 && dep > dd + 0.3) {
+                return 0xFF6E6A64;
+              }
+              final oil =
+                  (a - uc).abs() < 0.5 && (dep - deep * 0.5).abs() < 0.5;
+              return grey(oil ? 0xFF5E5A56 : 0xFFA29E96, speck(a, dep) * 2);
+            },
+          );
+          bayDoors.add((shut, dark, glowIn));
         case 'stall':
           // (Open over its counter: the dark stall; shut, its shutter.)
           (b.shutter == ShutterState.closed ? shutterM() : inside()).face(
@@ -1653,6 +1859,18 @@ int _seedOf(String s) {
             front.add(
               _Opening(0.5, len - 0.5, 0.95, math.min(2.55, s - 0.3), 'stall'),
             );
+          case GroundFloor.bays:
+            // (The office's glass door and window, then the bays.)
+            final dx = door!.x - x0;
+            front.add(_Opening(dx - 0.5, dx + 0.5, 0, 2.3, 'glassdoor'));
+            front.add(_Opening(dx + 0.8, dx + 1.6, 0.9, 2.3, 'window'));
+            final gh = BuildingPlan.bayHeight(s);
+            for (final o in doors.where((o) => o.key.startsWith('bay_'))) {
+              final bx = o.x - x0;
+              front.add(
+                _Opening(bx - o.width / 2, bx + o.width / 2, 0, gh, 'bay'),
+              );
+            }
           case GroundFloor.plain:
             front.addAll(windows(len, 0));
         }
@@ -2055,6 +2273,75 @@ int _seedOf(String s) {
       );
     }
 
+    // An auto shop's front: a roll-up door's housing over each bay, a
+    // lamp on each, and over them all the sign band in the accent colour,
+    // a stripe in the trim colour along its foot, its sign a picture slot.
+    if (b.ground == GroundFloor.bays && b.form.fronted) {
+      final (x0, x1, _, zf) = p.body(0);
+      final gh = BuildingPlan.bayHeight(s);
+      final bayList = doors.where((o) => o.key.startsWith('bay_')).toList();
+      final sh = shutterM();
+      final m = metal();
+      for (final o in bayList) {
+        final a0 = o.x - o.width / 2 - 0.08, a1 = o.x + o.width / 2 + 0.08;
+        sh.box(a0, gh, zf + 0.003, a1, gh + 0.32, zf + 0.3, under: true);
+        // (The lamp on the housing's front; its lens lit at night.)
+        m.box(
+          o.x - 0.2,
+          gh + 0.2,
+          zf + 0.3,
+          o.x + 0.2,
+          gh + 0.3,
+          zf + 0.42,
+          under: true,
+        );
+        lit.colour = 0xFFFFF0D0;
+        lit.face([
+          V(o.x - 0.17, gh + 0.197, zf + 0.33),
+          V(o.x + 0.17, gh + 0.197, zf + 0.33),
+          V(o.x + 0.17, gh + 0.197, zf + 0.40),
+          V(o.x - 0.17, gh + 0.197, zf + 0.40),
+        ], V(0, -1, 0));
+      }
+      // (Up over a flat roof's parapet, so the band is the front's top: the
+      // sign the shop's face, no bare wall over it.)
+      final by0 = gh + 0.42;
+      final by1 = b.roof == BuildingRoof.flat && b.floors == 1
+          ? s + _parapet + 0.1
+          : s - 0.1;
+      if (by1 - by0 > 0.4) {
+        accent.box(x0, by0, zf + 0.003, x1, by1, zf + 0.18, under: true);
+        trim.box(x0, by0, zf + 0.18, x1, by0 + 0.12, zf + 0.2, under: true);
+        if (b.sign && bayList.isNotEmpty) {
+          final sx0 = bayList.first.x - bayList.first.width / 2;
+          final sx1 = bayList.last.x + bayList.last.width / 2;
+          final sy0 = by0 + 0.22, sy1 = by1 - 0.1;
+          final face = _BMesh(1);
+          face.faceCut(
+            [
+              V(sx0, sy0, zf + 0.19),
+              V(sx1, sy0, zf + 0.19),
+              V(sx1, sy1, zf + 0.19),
+              V(sx0, sy1, zf + 0.19),
+            ],
+            V(0, 0, 1),
+            uv: const [(0, 1), (1, 1), (1, 0), (0, 0)],
+          );
+          finishes['building:sign'] ??= buildingFinish('stucco', 0xFFD8D2C4);
+          signInfo = {
+            'picture': 'sign',
+            'size': [round4(sx1 - sx0), round4(sy1 - sy0)],
+          };
+          signPart = RoomPart(
+            '${b.id}_sign',
+            mesh: face.build(),
+            material: 'building:sign',
+            extras: signInfo,
+          );
+        }
+      }
+    }
+
     // A stall's counter: a board along the foot of its opening.
     if (b.ground == GroundFloor.stall) {
       final (x0, x1, _, zf) = p.body(0);
@@ -2411,7 +2698,7 @@ int _seedOf(String s) {
     } else {
       switch (kind!) {
         case BuildingRoof.flat:
-          const t = 0.22, ph = 0.8;
+          const t = 0.22, ph = _parapet;
           if (rounded) {
             roof().face([
               for (final (x, z) in ring) V(x, top + 0.02, z),
@@ -3233,6 +3520,7 @@ int _seedOf(String s) {
   _closeSeams([
     ...meshes.values,
     darkGlass,
+    for (final (shut, dark, glowIn) in bayDoors) ...[shut, dark, glowIn],
     for (final (_, bb) in breachBuilds) ...bb.all,
   ]);
   // The parts: each finish one mesh, the glass and its lit twin (one
@@ -3283,6 +3571,49 @@ int _seedOf(String s) {
     );
   }
   if (signPart != null) kids.add(signPart);
+  // (Each service bay's door: shut, open, open and lit; one shown, by
+  // its shutter and whether it is lit. A game shows the one it wants.)
+  final bayShown = b.shutter != ShutterState.closed;
+  for (final (k, (shut, dark, glowIn)) in bayDoors.indexed) {
+    final key = '${prefix}bay_${k + 1}';
+    kids.addAll([
+      RoomPart(
+        '${b.id}_${key}_shut',
+        mesh: shut.build(),
+        material: buildingMaterial('shutter', 0xFFB8BCC0),
+        extras: {
+          'door': key,
+          'state': 'open',
+          'openWhen': false,
+          if (bayShown) 'visible': false,
+        },
+      ),
+      RoomPart(
+        '${b.id}_${key}_open',
+        mesh: dark.build(),
+        material: buildingMaterial('cast', 0xFF2A2A30),
+        extras: {
+          'door': key,
+          'state': 'open',
+          'openWhen': true,
+          'litWhen': false,
+          if (!bayShown || b.lit) 'visible': false,
+        },
+      ),
+      RoomPart(
+        '${b.id}_${key}_open_lit',
+        mesh: glowIn.build(),
+        material: 'glow',
+        extras: {
+          'door': key,
+          'state': 'open',
+          'openWhen': true,
+          'litWhen': true,
+          if (!bayShown || !b.lit) 'visible': false,
+        },
+      ),
+    ]);
+  }
   for (final (name, bb) in breachBuilds) {
     kids.add(_breachPart(name, bb, b.lit));
   }
@@ -3311,6 +3642,13 @@ int _seedOf(String s) {
       },
     if (breaches.isNotEmpty && b.deck)
       {'kind': 'deck', 'note': 'rubble in front of its front lies on its deck'},
+    if (bayDoors.isNotEmpty && b.breakWalls != BreakWalls.none)
+      {
+        'kind': 'bayDoors',
+        'note':
+            'its service bays\' roll-up doors do not break: a car goes in '
+            'through an open one (each shut or open by its parts)',
+      },
   ];
   kids.addAll(screenParts);
   final (bx0, bz0, bx1, bz1) = buildingRect(d, b);
@@ -3323,6 +3661,19 @@ int _seedOf(String s) {
       'floor': o.floor,
       'width': o.width,
       'room': ?room,
+      // (A service bay: its roll-up door's parts, shut and open.)
+      if (o.key.startsWith('bay_')) ...{
+        'kind': 'bay',
+        'height': round4(BuildingPlan.bayHeight(b.storey)),
+        // (How far in its floor runs from the door.)
+        'depth': round4(math.min(6.5, p.dz - 2.0) - 0.18),
+        'shutPart': '${b.id}_$prefix${o.key}_shut',
+        'openParts': [
+          '${b.id}_$prefix${o.key}_open',
+          '${b.id}_$prefix${o.key}_open_lit',
+        ],
+        'open': b.shutter != ShutterState.closed,
+      },
     };
     doorInfo.add({
       ...info,

@@ -29,9 +29,12 @@ import 'package:room_kit/room_kit.dart' show roomTextures;
 import 'damage/damage.dart';
 import 'damage/damage_paint.dart';
 import 'lights.dart';
+import 'mounts.dart' show ArchMount;
 import 'model.dart';
 import 'parts/interior.dart' show CarSeat, RollCage;
-import 'parts/wheels.dart' show TyreKind, WheelSlots;
+import 'parts/tyre_sparks.dart';
+import 'parts/tyres.dart';
+import 'parts/wheels.dart';
 import 'seating.dart';
 
 const _float = 5126, _ubyte = 5121, _ushort = 5123, _uint = 5125;
@@ -218,8 +221,11 @@ Uint8List exportCarGlb(
   // (Then every damage stage of every part the design does not show,
   // hidden: EXPORTS.md, Cars: Damage.)
   final stages = _DamageExport(m, every: damage);
+  // (And every tyre state of every wheel the design does not show,
+  // hidden: EXPORTS.md, Cars: Tyres.)
+  final tyreStates = _TyreExport(m, every: damage);
   final shown = [
-    for (final p in [...m.pieces, ...stages.hidden])
+    for (final p in [...m.pieces, ...stages.hidden, ...tyreStates.hidden])
       if (p.mesh.vertexCount > 0 && p.mesh.indices.isNotEmpty) p,
   ];
   // (Each damage stage's page, by stage.)
@@ -442,16 +448,19 @@ Uint8List exportCarGlb(
   final meshes = <Map<String, Object?>>[];
   final box = ExportBox();
   var triangles = 0, vertices = 0, bayTriangles = 0, glowTriangles = 0;
-  var damageTriangles = 0;
+  var damageTriangles = 0, tyreTriangles = 0;
   for (final p in shown) {
     final mesh = p.mesh;
     final n = mesh.vertexCount;
-    // (A damage stage the design does not show: hidden.)
-    final stageHidden = stages.isHidden(p);
+    // (A damage stage or a tyre state the design does not show: hidden.)
+    final tyreHidden = tyreStates.isHidden(p);
+    final stageHidden = stages.isHidden(p) || tyreHidden;
     final shut = carExports(p) && !stageHidden;
     if (shut) {
       triangles += mesh.triangleCount;
       vertices += n;
+    } else if (tyreHidden) {
+      tyreTriangles += mesh.triangleCount;
     } else if (stageHidden) {
       damageTriangles += mesh.triangleCount;
     } else if (p.bay) {
@@ -545,7 +554,7 @@ Uint8List exportCarGlb(
           'wheel': true,
           'axis': 'X',
           'steer': p.kingpin != null,
-          'radius': _round((b[4] - b[1]) / 2),
+          'radius': _round(tyreStates.radius(p) ?? (b[4] - b[1]) / 2),
           'width': _round(b[5] - b[2]),
           'drive': wheelDriven == 'all' || p.name.split('.')[1] == wheelDriven,
           'tyre': tyre.name,
@@ -581,6 +590,18 @@ Uint8List exportCarGlb(
     }
 
     under(self);
+    // (A wheel's piece: its wheel and tyre state; a flat tyre's carcass
+    // does not roll; a state not shown, hidden.)
+    if (tyrePieceOf(p.name) case (final wheel, final state)) {
+      nodes[self]['extras'] = {
+        ...?(nodes[self]['extras'] as Map<String, Object?>?),
+        'tyreWheel': wheel,
+        'tyreState': state.name,
+        if (!p.wheel) 'rolls': false,
+        if (tyreHidden) 'visible': false,
+      };
+      if (tyreHidden) nodes[self].addAll(hidden);
+    }
     // (A piece of a part that takes damage: its part and stage; a stage
     // not shown, hidden.)
     if (stages.of(p) case (final part, final stage)) {
@@ -616,6 +637,20 @@ Uint8List exportCarGlb(
         'extras': {'litOf': p.name, 'lamp': lamp.kind.name, 'visible': false},
       });
       under(nodes.length - 1);
+    }
+  }
+  // ---- the rim-scrape sparks' flipbooks (EXPORTS.md, Cars: Tyres).
+  if (tyreStates.sparks) {
+    for (final fx in rimSparkEffectsOrdered) {
+      final (px, w, h) = sparkSheet(fx);
+      final name = sparkImageName(fx.name);
+      sizes[name] = [w, h];
+      images.add({
+        'name': name,
+        'mimeType': 'image/png',
+        'bufferView': view(argbToPng(px, w, h)),
+      });
+      textures.add({'sampler': 0, 'source': images.length - 1, 'name': name});
     }
   }
   // ---- seats: an empty node at each one's hips spot, as built (EXPORTS.md,
@@ -677,6 +712,8 @@ Uint8List exportCarGlb(
       // Every stage of every part, each switched on its own (EXPORTS.md,
       // Cars: Damage).
       if (stages.parts.isNotEmpty) 'damage': stages.toJson(damageTriangles),
+      // Every tyre state of every wheel (EXPORTS.md, Cars: Tyres).
+      'tyres': tyreStates.toJson(tyreTriangles),
     },
     'extensionsUsed': [
       'KHR_materials_unlit',
@@ -922,7 +959,17 @@ class _DamageExport {
   }
 
   final CarModel m;
-  late final source = DamageSource(m.undamaged, m.body.id);
+  late final source = DamageSource(
+    m.undamaged,
+    m.body.id,
+    wheels: [
+      for (final p in buildWheels(
+        WheelSpec.of(m.design, m.body),
+        m.mounts.arches,
+      ))
+        if (p.wheel) p,
+    ],
+  );
 
   /// The pieces of the stages not shown.
   final hidden = <CarPiece>[];
@@ -948,5 +995,109 @@ class _DamageExport {
       for (final s in DamageStage.values.skip(1)) s.name: 'car ${s.name}',
     },
     'triangles': triangles,
+  };
+}
+
+/// What the .glb carries of [m]'s tyres (EXPORTS.md, Cars: Tyres): with
+/// [every], every state of every wheel, the states the design does not
+/// show hidden, and the sparks' flipbooks; each wheel's drops, hub, rim
+/// contacts and marks.
+class _TyreExport {
+  _TyreExport(this.m, {required this.every}) {
+    for (final a in m.mounts.arches) {
+      final id = wheelIdOf(a);
+      final now = tyreOf(m.design, id);
+      final names = <String, List<String>>{};
+      for (final s in TyreState.values) {
+        if (s != now && !every) continue;
+        final pieces = s == now
+            ? [
+                for (final p in m.pieces)
+                  if (tyrePieceOf(p.name) == (id, s)) p,
+              ]
+            : wheelStatePieces(w, a, s);
+        names[s.name] = [for (final p in pieces) p.name];
+        if (s != now) {
+          hidden.addAll(pieces);
+          _hidden.addAll(pieces);
+        }
+      }
+      final drop = drops[now]!;
+      wheels[id] = {
+        'label': tyreWheelLabel(id),
+        'state': now.name,
+        'nodes': names,
+        // (The piece that rolls at each state; a flat's carcass does not.)
+        'rolling': {
+          for (final s in names.keys) s: wheelPieceName(id, TyreState.of(s)),
+        },
+        'drop': {for (final e in drops.entries) e.key.name: _round(e.value)},
+        'radius': {
+          for (final e in drops.entries) e.key.name: _round(rolling(e.key)),
+        },
+        'hub': _v3(_hubOf(a)),
+        // Where the bare rim meets the road, its corner sunk (outer
+        // flange, inner flange): the sparks' and the gouges' place.
+        'rimContacts': [for (final c in rimContacts(w, a)) _v3(c)],
+        'steers': a.steers,
+        // (What the design's state lets that corner down by.)
+        'dropNow': _round(drop),
+      };
+    }
+  }
+
+  final CarModel m;
+  final bool every;
+  late final WheelSpec w = WheelSpec.of(m.design, m.body);
+  late final Map<TyreState, double> drops = tyreDrops(w);
+  final wheels = <String, Object?>{};
+
+  /// The pieces of the states not shown.
+  final hidden = <CarPiece>[];
+  final _hidden = Set<CarPiece>.identity();
+
+  bool isHidden(CarPiece p) => _hidden.contains(p);
+
+  /// Whether the file carries the sparks' flipbooks: with every state,
+  /// or a bare rim shown.
+  bool get sparks =>
+      every || m.design.tyres.values.contains(TyreState.rim.name);
+
+  /// The hub's height off the road at [s] (its rolling radius).
+  double rolling(TyreState s) => w.reach - drops[s]!;
+
+  /// A wheel's rolling radius at its state (null: not a wheel's piece).
+  double? radius(CarPiece p) {
+    final t = tyrePieceOf(p.name);
+    if (t == null || !p.wheel) return null;
+    return rolling(t.$2);
+  }
+
+  Vector3 _hubOf(ArchMount a) => m.pieces
+      .firstWhere((p) => p.wheel && tyrePieceOf(p.name)?.$1 == wheelIdOf(a))
+      .position;
+
+  Map<String, Object?> toJson(int triangles) => {
+    'states': [for (final s in TyreState.values) s.name],
+    'labels': {for (final s in TyreState.values) s.name: s.label},
+    'wheels': wheels,
+    'triangles': triangles,
+    // The skid marks each state leaves (skid_kit's mark types, in the
+    // ground's set, drawn from the tyre's tread: EXPORTS.md, Skid marks).
+    'tread': w.tyre.tread.id,
+    'marks': tyreMarks,
+    if (sparks)
+      'sparks': {
+        'from': 'rimContacts',
+        'thrown':
+            'back along the road from the contact, against the way '
+            'the wheel goes, a little up; they fall',
+        'effects': {
+          for (final e in rimSparkEffects.entries)
+            e.key: sparkSidecar(
+              rimSparkEffectsOrdered.firstWhere((f) => f.name == e.value),
+            ),
+        },
+      },
   };
 }

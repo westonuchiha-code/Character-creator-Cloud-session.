@@ -51,6 +51,18 @@ enum SkidMark {
     'ABS dashes',
     'Anti-lock brakes: short skids with gaps between as the wheel locks '
         'and lets go',
+  ),
+  flat(
+    'Flat tyre',
+    'A flat tyre rolling on: wide smeared rubber, its edges wavy and '
+        'heavier where the folded sidewalls drag, the tread smudged',
+  ),
+  rimScrape(
+    'Rim scrape',
+    'A bare rim on the ground (its tyre gone): two gouges where its '
+        'flanges cut, scratches between and beside them, a little rubber '
+        'smeared from the shreds; a light scrape on hard ground, a narrow '
+        'rut on soft',
   );
 
   const SkidMark(this.label, this.note);
@@ -114,12 +126,16 @@ const _hard = [
   SkidMark.scuff,
   SkidMark.burnout,
   SkidMark.abs,
+  SkidMark.flat,
+  SkidMark.rimScrape,
 ];
 const _softMarks = [
   SkidMark.print,
   SkidMark.brake,
   SkidMark.yaw,
   SkidMark.burnout,
+  SkidMark.flat,
+  SkidMark.rimScrape,
 ];
 
 /// Every kind of ground's marks.
@@ -370,6 +386,50 @@ class _Field {
         final flung = n < (0.34 - 0.04 * out) * fade;
         final h = _heap(out, 0.8 * fade, x, y, 0.0);
         return (press: 0.0, pile: h.pile, bit: flung, track: false);
+      case SkidMark.flat:
+        // A flat rolling: the tread smeared over the wide contact patch,
+        // its edges wandering in and out (two waves a piece, so it
+        // tiles) and heavier where the folded walls drag; a heavier
+        // smudge where the fold slaps down once a turn.
+        final e = _ramp(piece, x, 4, 44);
+        if (e <= 0) return _none;
+        final t = 2 * math.pi * x / (skidPiece / 2);
+        final top = 1.5 + 1.5 * math.sin(t),
+            bottom = 30.5 - 1.5 * math.sin(t + 2);
+        if (inTrack) {
+          if (band < top || band > bottom) return _none;
+          final edge = math.min(band - top, bottom - band);
+          final smear = math.max(print(x, s), print(x - 3, s));
+          var p = 0.42 + 0.3 * smear;
+          if (edge < 3) p = 0.85;
+          if (_vnoise(x, y, 16, 32, 19) > 0.78) p = math.max(p, 0.9);
+          return _cut(p, e, x, y);
+        }
+        return _heap(out, 0.6 * e, x, y, 0.03);
+      case SkidMark.rimScrape:
+        // A bare rim: its two flanges cut gouges (wandering a pixel), fine
+        // scratches between and beside them, rubber smudged from the
+        // shreds here and there.
+        final e = _ramp(piece, x, 2, 24);
+        if (e <= 0) return _none;
+        if (inTrack) {
+          final wob = (_vnoise(x, 0, 8, 1, 23) - 0.5) * 2.4;
+          final g1 = 4 + wob, g2 = 27 + wob;
+          if ((band - g1).abs() < 1.2 || (band - g2).abs() < 1.2) {
+            return _cut(1, e, x, y);
+          }
+          if ((band - g1).abs() < 2.2 || (band - g2).abs() < 2.2) {
+            return _cut(0.7, e, x, y);
+          }
+          // (A scratch: a row of its own, broken along.)
+          final row = _hash(0, band, 29);
+          if (row < 0.22 && _vnoise(x, band, 8, 1, 31) > 0.35) {
+            return _cut(0.45, e, x, y);
+          }
+          if (_vnoise(x, y, 16, 8, 37) > 0.86) return _cut(0.3, e, x, y);
+          return _none;
+        }
+        return _heap(out, 0.25 * e, x, y, 0.0);
       case SkidMark.abs:
         if (piece == 2 && x >= 44) return _none;
         if (piece == 0 && x < 8) return _none;
@@ -422,6 +482,15 @@ typedef _Tones = int Function(_Mark f, int x, int y, SkidMark mark);
 
 final _tones = <String, _Tones>{
   'rubber': (f, x, y, mark) {
+    if (mark == SkidMark.rimScrape) {
+      // Scratched road, lighter than the road: the gouges' bottoms a
+      // darker grey, rubber smudges near black.
+      if (!f.track || f.press <= 0.04) return 0;
+      if (f.press > 0.9) return _argb(0x7E7C76, 0.85);
+      if (f.press > 0.6) return _argb(0xC4C2BA, 0.75);
+      if (f.press > 0.4) return _argb(0xB6B4AC, 0.5);
+      return _argb(0x1A1A1E, 0.45);
+    }
     if (!f.track) {
       // (A burnout's crumbs.)
       return f.bit ? _argb(0x141416, 0.8) : 0;

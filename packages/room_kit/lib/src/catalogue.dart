@@ -1283,6 +1283,9 @@ final roomObjects = <RoomObjectType>[
   // Ramps to jump off and what closes a road off (whole, and the chunks
   // that fly off it).
   ...stuntObjects,
+  // The garage set: tool chests, a pegboard, a bench and vise, hand
+  // tools, jacks, a lift and the shop's machines (garage_tools.dart).
+  ...garageToolObjects,
   ...beachObjects,
   // The snowy mountain town's snowmen, drifts, wood, skis and lights.
   ...winterObjects,

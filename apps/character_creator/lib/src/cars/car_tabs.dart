@@ -363,6 +363,12 @@ final List<CarCategory> carCategories = [
             if (_glassOrLamp(p)) _damage(c, p),
         ],
       ),
+      // (Popped tyres: each wheel good, flat or on its bare rim.)
+      CarPage(
+        'Tyres',
+        'wheel',
+        (c) => [_allTyres(c), for (final w in tyreWheels) _tyre(c, w)],
+      ),
     ],
     const [carDamageArea],
   ),
@@ -405,6 +411,41 @@ ChoiceRow _damage(CarCtx ctx, DamagePart p) => _row(
   ],
   view: p.view,
   id: 'damage:${p.id}',
+);
+
+// ------------------------------------------------------------ tyres
+
+/// Every tyre at one state at once.
+ChoiceRow _allTyres(CarCtx ctx) => _row(
+  ctx,
+  'All tyres',
+  [
+    for (final s in TyreState.values)
+      (
+        s.label,
+        withAllTyres(ctx.d, s),
+        tyreWheels.every((w) => tyreOf(ctx.d, w) == s),
+        null,
+      ),
+  ],
+  view: 'full',
+  id: 'tyres:all',
+);
+
+/// One wheel's tyre: good, flat or the bare rim, seen from its side.
+ChoiceRow _tyre(CarCtx ctx, String wheel) => _row(
+  ctx,
+  '${tyreWheelLabel(wheel)} tyre',
+  [
+    for (final s in TyreState.values)
+      (s.label, withTyre(ctx.d, wheel, s), tyreOf(ctx.d, wheel) == s, null),
+  ],
+  view: wheel == 'front.right'
+      ? 'wheel'
+      : wheel.endsWith('.right')
+      ? 'side'
+      : 'sideLeft',
+  id: 'tyres:$wheel',
 );
 
 // ------------------------------------------------------------ helpers

@@ -17,7 +17,9 @@ import 'paint/livery.dart';
 import 'parts/back_fit.dart';
 import 'parts/engine.dart';
 import 'parts/interior.dart';
-import 'parts/wheels.dart' show WheelSpec;
+import 'parts/tyres.dart' as tyres show tyreLean;
+import 'parts/tyres.dart' hide tyreLean;
+import 'parts/wheels.dart' show WheelSpec, tyreDrops, tyrePieceOf;
 import 'pose.dart';
 
 /// One piece of a car: a mesh with the light baked into its colours,
@@ -377,11 +379,26 @@ class CarModel {
     'back': back,
   };
 
-  static Map<String, Object?> _tyres(WheelSpec w) => {
+  Map<String, Object?> _tyres(WheelSpec w) => {
     'kind': w.tyre.name,
     'tread': w.tyre.tread.id,
     'widthMm': (w.width * 1000).round(),
+    // (Each wheel's tyre as the design has it, and how far each state
+    // lets its corner down: EXPORTS.md, Cars: Tyres.)
+    'states': {for (final id in tyreWheels) id: tyreOf(design, id).name},
+    'drops': {
+      for (final e in tyreDrops(w).entries)
+        e.key.name: (e.value * 10000).round() / 10000,
+    },
   };
+
+  /// How the body leans on its tyres (a flat or a bare rim lets its
+  /// corner down; all good: not at all).
+  late final TyreLean tyreLean = tyres.tyreLean(
+    design,
+    WheelSpec.of(design, body),
+    mounts.arches,
+  );
 
   /// The body's size: length (x), height (y), width (z).
   Vector3 get size => Vector3(body.length, body.height, body.width);
@@ -811,7 +828,27 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
     );
   }();
   final named = <String, Node>{};
-  final root = Node(name: 'car');
+  final top = Node(name: 'car');
+  // (On a flat or a bare rim: the body leans on its tyres, under the
+  // car's own node, each wheel let down by its suspension's share.)
+  final lean = model.tyreLean;
+  final root = lean.isNone
+      ? top
+      : top.add(
+          Node(
+            name: 'car.lean',
+            position: Vector3(0, -lean.down, 0),
+            rotation: lean.turn,
+          ),
+        );
+  Vector3 corner(CarPiece p) {
+    final n = p.name.split('.');
+    final id =
+        tyrePieceOf(p.name)?.$1 ??
+        (n.length == 3 && n[0] == 'caliper' ? '${n[1]}.${n[2]}' : null);
+    return Vector3(0, -(lean.wheel[id] ?? 0), 0);
+  }
+
   final movers = <String, Node>{
     for (final m in model.movers)
       m.id: root.add(Node(name: m.id, position: m.pivot.clone())),
@@ -842,7 +879,9 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
         depthBias: p.plastic ? 0.03 : 0,
         // (The glow's light lies on the ground, over its base.)
         layer: p.ground ? -1 : 0,
-        position: mover == null ? p.position.clone() : p.position - mover.pivot,
+        position: mover == null
+            ? p.position + corner(p)
+            : p.position - mover.pivot,
         sortGroup: carSortGroup,
         sortSlack: carSortSlack,
       ),
@@ -854,11 +893,13 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
       wheels.add(n);
       axles.add(p.axle);
     }
-    if (p.kingpin case final k?) steered.add((n, p.position.clone(), k));
+    if (p.kingpin case final k?) {
+      steered.add((n, p.position + corner(p), k + corner(p)));
+    }
   }
   return Car._(
     model,
-    root,
+    top,
     wheels,
     axles,
     movers,

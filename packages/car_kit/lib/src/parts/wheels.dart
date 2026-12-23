@@ -153,6 +153,23 @@ enum TyreKind {
   bool get chunky => this == offroad || this == allTerrain || this == mudLug;
 }
 
+/// A tyre's state: as made, let down flat (sagging, its sidewalls
+/// folded and bulging out where it meets the road), or gone (the bare
+/// rim on the road, shreds of rubber left on it). Each wheel's is set on
+/// its own (`CarDesign.tyres`); the .glb carries every state of every
+/// wheel (EXPORTS.md, Cars: Tyres).
+enum TyreState {
+  good('Good'),
+  flat('Flat'),
+  rim('Bare rim');
+
+  const TyreState(this.label);
+  final String label;
+
+  /// The state called [id] (good if there is none).
+  static TyreState of(String? id) => _enum(values, id);
+}
+
 /// The brakes.
 enum Brakes {
   drum('Drums', 0),
@@ -352,6 +369,24 @@ class WheelSpec {
 
   /// The calliper's outer edge.
   double get caliperOuter => brakeRadius + 0.01;
+
+  /// How far out from the hub a flat tyre's tread lies where it meets
+  /// the road: the rim's lip, the folded sidewalls under it and the
+  /// rubber of the tread (more on a tall tyre, never under 2 cm).
+  /// (A little more than life, arcade style: the rim sits plainly low
+  /// in it, so a flat reads at a glance from a game's distance.)
+  double get flatRadius =>
+      rimRadius + math.max(0.014, 0.1 * (radius - rimRadius) + 0.007);
+
+  /// How far each flat tyre's sidewall bulges out along the axle where
+  /// it meets the road, times the tyre's half width.
+  static const flatBulge = 1.1;
+
+  /// How much a flat tyre sags all round (its walls' height kept).
+  static const flatSag = 0.82;
+
+  /// The bare rim's barrel (the bead seat) and its flanges' thickness.
+  static const flangeT = 0.006, flangeIn = 0.014;
 }
 
 /// What keeps a wheel from fitting, and by how much.
@@ -489,36 +524,29 @@ List<WheelProblem> wheelProblems(
   ];
 }
 
+/// A wheel's id: its arch's axle and side ('front.right', 'rear.left').
+String wheelIdOf(ArchMount a) => '${a.axle.name}.${a.side.name}';
+
 /// The four wheels (and the callipers behind open rims) of [w] on
-/// [arches], standing on the ground. Each is named after its arch
-/// ('wheel.front.right', 'caliper.front.right').
-List<CarPiece> buildWheels(WheelSpec w, List<ArchMount> arches) {
+/// [arches], standing on the ground, each at its tyre state in [states]
+/// (by its id, [wheelIdOf]; a wheel left out is good). Each is named
+/// after its arch ('wheel.front.right', 'caliper.front.right'; at its
+/// other states see [wheelStatePieces]).
+List<CarPiece> buildWheels(
+  WheelSpec w,
+  List<ArchMount> arches, {
+  Map<String, TyreState> states = const {},
+}) {
   final out = <CarPiece>[];
   for (final a in arches) {
-    final sign = a.side.sign;
-    final id = '${a.axle.name}.${a.side.name}';
-    final tilt = Quaternion.axisAngle(Vector3(1, 0, 0), sign * w.camber);
-    final wheel = _tilted(wheelMesh(w, sign), tilt);
-    final b = wheel.bounds;
-    final at = Vector3(a.hub.x, -b[1], a.hub.z + sign * w.offset);
-    // A steering wheel turns about the upright line through its stock
-    // hub (set out, it swings on that arm).
-    final kingpin = a.steers ? Vector3(a.hub.x, -b[1], a.hub.z) : null;
-    out.add(
-      CarPiece(
-        'wheel.$id',
-        wheel,
-        position: at,
-        wheel: true,
-        axle: tilt.rotated(Vector3(0, 0, 1)),
-        kingpin: kingpin,
-      ),
-    );
+    final id = wheelIdOf(a);
+    final (at, kingpin, tilt) = _hubOf(w, a);
+    out.addAll(_statePieces(w, a, states[id] ?? TyreState.good, at, kingpin));
     if (w.rim.open && w.brakes != Brakes.drum) {
       out.add(
         CarPiece(
           'caliper.$id',
-          _tilted(caliperMesh(w, sign), tilt),
+          _tilted(caliperMesh(w, a.side.sign), tilt),
           position: at.clone(),
           unsprung: true,
           kingpin: kingpin?.clone(),
@@ -527,6 +555,109 @@ List<CarPiece> buildWheels(WheelSpec w, List<ArchMount> arches) {
     }
   }
   return out;
+}
+
+/// [a]'s wheel of [w] at the tyre state [state] (its calliper is the
+/// same at every state: [buildWheels] adds it): the wheel that rolls
+/// (`wheel.<id>`; flat or a bare rim, `wheel.<id>.flat` or
+/// `wheel.<id>.rim`) and a flat tyre's carcass (`tyre.<id>.flat`, which
+/// does not roll: its fold stays on the road while the rim turns in it).
+/// Every state round the same hub, where the good wheel's is: a flat
+/// tyre or a bare rim stands [tyreDrops] off the ground there, and the
+/// car's corner sinks that much to put it on the road.
+List<CarPiece> wheelStatePieces(WheelSpec w, ArchMount a, TyreState state) {
+  final (at, kingpin, _) = _hubOf(w, a);
+  return _statePieces(w, a, state, at, kingpin);
+}
+
+/// The name of [wheel]'s rolling piece at [state] ('wheel.front.right',
+/// 'wheel.front.right.flat', 'wheel.front.right.rim').
+String wheelPieceName(String wheel, TyreState state) =>
+    state == TyreState.good ? 'wheel.$wheel' : 'wheel.$wheel.${state.name}';
+
+/// The name of [wheel]'s flat tyre's carcass.
+String flatTyreName(String wheel) => 'tyre.$wheel.flat';
+
+/// The wheel and the tyre state a piece of a wheel is ([wheelStatePieces]),
+/// by its name (null: not a wheel's).
+(String, TyreState)? tyrePieceOf(String name) {
+  final p = name.split('.');
+  if (p.length < 3 || (p[0] != 'wheel' && p[0] != 'tyre')) return null;
+  final id = '${p[1]}.${p[2]}';
+  if (p.length == 3) return p[0] == 'wheel' ? (id, TyreState.good) : null;
+  if (p.length != 4) return null;
+  final s = TyreState.values.where((v) => v.name == p[3]).firstOrNull;
+  if (s == null || s == TyreState.good) return null;
+  if (p[0] == 'tyre' && s != TyreState.flat) return null;
+  return (id, s);
+}
+
+/// Where [a]'s wheel of [w] stands (its hub, with the good tyre on the
+/// ground), the line it steers about and its camber's turn.
+(Vector3, Vector3?, Quaternion) _hubOf(WheelSpec w, ArchMount a) {
+  final sign = a.side.sign;
+  final tilt = Quaternion.axisAngle(Vector3(1, 0, 0), sign * w.camber);
+  final low = _lowest(w, TyreState.good, sign, tilt);
+  final at = Vector3(a.hub.x, low, a.hub.z + sign * w.offset);
+  // (A steering wheel turns about the upright line through its stock
+  // hub: set out, it swings on that arm.)
+  final kingpin = a.steers ? Vector3(a.hub.x, low, a.hub.z) : null;
+  return (at, kingpin, tilt);
+}
+
+/// How far below the hub [w]'s wheel at [state] reaches (its meshes as
+/// built, leant by [tilt]).
+double _lowest(WheelSpec w, TyreState state, double sign, Quaternion tilt) {
+  var low = double.infinity;
+  for (final m in [
+    wheelMesh(w, sign, state),
+    if (state == TyreState.flat) flatTyreMesh(w, sign),
+  ]) {
+    low = math.min(low, _tilted(m, tilt).bounds[1]);
+  }
+  return -low;
+}
+
+/// How far each tyre state of [w] lets the hub down from where the good
+/// tyre holds it (metres; good: 0): how far that corner of the car sinks.
+/// The same either side.
+Map<TyreState, double> tyreDrops(WheelSpec w) {
+  final tilt = Quaternion.axisAngle(Vector3(1, 0, 0), w.camber);
+  final good = _lowest(w, TyreState.good, 1, tilt);
+  return {
+    for (final s in TyreState.values)
+      s: s == TyreState.good ? 0.0 : good - _lowest(w, s, 1, tilt),
+  };
+}
+
+List<CarPiece> _statePieces(
+  WheelSpec w,
+  ArchMount a,
+  TyreState state,
+  Vector3 at,
+  Vector3? kingpin,
+) {
+  final sign = a.side.sign;
+  final id = wheelIdOf(a);
+  final tilt = Quaternion.axisAngle(Vector3(1, 0, 0), sign * w.camber);
+  return [
+    CarPiece(
+      wheelPieceName(id, state),
+      _tilted(wheelMesh(w, sign, state), tilt),
+      position: at.clone(),
+      wheel: true,
+      axle: tilt.rotated(Vector3(0, 0, 1)),
+      kingpin: kingpin?.clone(),
+    ),
+    if (state == TyreState.flat)
+      CarPiece(
+        flatTyreName(id),
+        _tilted(flatTyreMesh(w, sign), tilt),
+        position: at.clone(),
+        unsprung: true,
+        kingpin: kingpin?.clone(),
+      ),
+  ];
 }
 
 /// [m] turned by [q] about its origin, its light baked again.
@@ -564,8 +695,20 @@ const latticeDepth = 0.014;
 
 /// One wheel: tyre, rim and (behind an open rim) the brake and the
 /// barrel's inside, untilted, round its hub; [sign]: the outer side (-1
-/// left, 1 right).
-Mesh wheelMesh(WheelSpec w, double sign) => _Wheel(w, sign).build();
+/// left, 1 right). At [state] flat: the rim alone (the carcass round it
+/// is [flatTyreMesh]); a bare rim: the rim, the outside of its barrel
+/// and flanges, and shreds of rubber left on it.
+Mesh wheelMesh(WheelSpec w, double sign, [TyreState state = TyreState.good]) =>
+    _Wheel(w, sign).build(state);
+
+/// The sides of a flat tyre's carcass (finer than a wheel's: its fold).
+const flatTyreSides = 24;
+
+/// A flat tyre round its hub as [wheelMesh] is: sagging all round, flat
+/// where it meets the road ([WheelSpec.flatRadius] below the hub), its
+/// sidewalls folded and bulging out there. It does not roll.
+Mesh flatTyreMesh(WheelSpec w, double sign) =>
+    (_Wheel(w, sign)..flat()).f.build();
 
 class _Wheel {
   _Wheel(this.w, this.sign) : polar = Mapped(wheelPolar(w.radius));
@@ -580,6 +723,7 @@ class _Wheel {
   static final dark = Fitted(Atlas.hubDark, density: 90);
   static final iron = Fitted(Atlas.disc, density: 90);
   static final lip = Fitted(Atlas.rimLip, density: 90);
+  static final rubber = Fitted(Atlas.hubDark, density: 90);
 
   Vector3 p(double x, double y, double z) => Vector3(x, y, sign * z);
   Vector3 at(int i, double rad, double z, [int sides = n]) {
@@ -625,10 +769,163 @@ class _Wheel {
     }
   }
 
-  Mesh build() {
-    tyre();
+  Mesh build(TyreState state) {
+    switch (state) {
+      case TyreState.good:
+        tyre();
+      case TyreState.flat:
+        // (The carcass is its own piece; the back, the rim's.)
+        fan(w.rimRadius, -w.zLip, -w.zLip, hidden, -1);
+      case TyreState.rim:
+        bare();
+    }
     rim();
     return f.build();
+  }
+
+  /// A bare rim's outside: each flange's edge and inner side, the barrel
+  /// (the bead seat) between them, the back; and strips of the torn tyre
+  /// left round the barrel, below the flanges (the flanges meet the
+  /// road).
+  void bare() {
+    final rr = w.rimRadius, bead = w.bead, zl = w.zLip;
+    const t = WheelSpec.flangeT, ins = WheelSpec.flangeIn;
+    for (final k in [1.0, -1.0]) {
+      band(rr, k * zl, rr, k * (zl - t), lip, 1, 0);
+      band(rr, k * (zl - t), bead, k * (zl - ins), lip, 0.4, -k);
+    }
+    band(bead, zl - ins, bead, -(zl - ins), side, 1, 0);
+    fan(rr, -zl, -zl, hidden, -1);
+    // The shreds: rubber stuck to the barrel in strips, their free edge
+    // torn ragged (the same strips on every wheel).
+    const strips = [(0.35, 1.25), (2.3, 2.85), (3.9, 5.05)];
+    const ragged = [0.55, 0.2, 0.75, 0.35, 0.6, 0.1, 0.45, 0.8, 0.3];
+    final rs = bead + 0.005, z0 = -(zl - ins - 0.002);
+    final span = 2 * (zl - ins - 0.002);
+    var k = 0;
+    for (final (a0, a1) in strips) {
+      final steps = math.max(2, ((a1 - a0) / (2 * math.pi / 24)).round());
+      for (var i = 0; i < steps; i++) {
+        final b0 = a0 + (a1 - a0) * i / steps;
+        final b1 = a0 + (a1 - a0) * (i + 1) / steps;
+        final e0 = z0 + span * (0.35 + 0.6 * ragged[k % ragged.length]);
+        final e1 = z0 + span * (0.35 + 0.6 * ragged[(k + 1) % ragged.length]);
+        k++;
+        Vector3 q(double a, double z) =>
+            p(rs * math.cos(a), rs * math.sin(a), z);
+        final m = (b0 + b1) / 2;
+        f.face(
+          [q(b0, z0), q(b1, z0), q(b1, e1), q(b0, e0)],
+          rubber,
+          toward: p(math.cos(m), math.sin(m), 0),
+        );
+      }
+    }
+  }
+
+  /// A flat tyre's carcass ([flatTyreMesh]): its cross-section (the
+  /// tread's edges, the shoulders, the sidewalls' middles, the rim's lip)
+  /// sagged, and towards the road its walls bulged out and every point
+  /// kept above the road's line, the tread flat on it.
+  void flat() {
+    final r = w.radius, rr = w.rimRadius, th = w.treadH, edge = w.shoulder;
+    const wall = WheelSpec.shoulderDrop;
+    final fr = w.flatRadius;
+    const nf = flatTyreSides;
+    double sag(double rad) => rr + (rad - rr) * WheelSpec.flatSag;
+    // The cross-section, out side (z > 0) from the tread's middle to the
+    // rim: (radius, z, how far it bulges, how far above the road it
+    // stays). Towards the road the wall folds: its lower half bulges
+    // out over the road, creased in again under the rim's lip.
+    final zMid = (th + w.zLip) / 2 + 0.004;
+    final low = (r - wall + rr) / 2;
+    final profile = <(double, double, double, double)>[
+      (sag(r), th - edge, 0.25, 0),
+      (sag(r - wall), th, 0.7, 0.002),
+      (sag(low), zMid, 1.0, 0.006),
+      (sag((low + rr) / 2), (zMid + w.zLip) / 2, 0.3, 0.012),
+      (rr, w.zLip, 0, 0),
+    ];
+    final last = profile.length - 1;
+    final down = -math.pi / 2;
+    Vector3 point(int i, int k, double side) {
+      final a = 2 * math.pi * i / nf;
+      var d = (a - down) % (2 * math.pi);
+      if (d > math.pi) d -= 2 * math.pi;
+      // (How near the road: 1 under the hub, 0 from 95 degrees round.)
+      final near = 1 - (d.abs() / (95 * math.pi / 180)).clamp(0.0, 1.0);
+      final s = near * near * (3 - 2 * near);
+      final (rad0, z0, bulge, over) = profile[k];
+      var rad = rad0;
+      final z = z0 + bulge * WheelSpec.flatBulge * w.h * s;
+      final sn = math.sin(a);
+      // (Kept above the road's line, along its own radius.)
+      if (k < last && rad * sn < -(fr - over)) rad = (fr - over) / -sn;
+      // (Its edge on the rim's lip: on the lip's [wheelSides] sides.)
+      if (k == last) {
+        const step = 2 * math.pi / wheelSides;
+        final off = (a / step - (a / step).floor() - 0.5).abs() * step;
+        rad = rr * math.cos(step / 2) / math.cos(off);
+      }
+      return p(rad * math.cos(a), rad * sn, side * z);
+    }
+
+    Cover treadCover(int i) {
+      final a0 = 2 * math.pi * i / nf, step = 2 * math.pi / nf;
+      final half = th - edge;
+      return Mapped((q) {
+        var t = (math.atan2(q.y, q.x) - a0) % (2 * math.pi);
+        if (t > math.pi) t -= 2 * math.pi;
+        final u = ((i % 4) + (t / step).clamp(0.0, 1.0)) / 4;
+        final v = ((sign * q.z + half) / (2 * half)).clamp(0.0, 1.0);
+        return Atlas.tread.at(u, v);
+      });
+    }
+
+    // (A face's way out: across its section, away from the middle of the
+    // tyre's section.)
+    final centre = ((r + rr) / 2, 0.0);
+    Vector3 toward(int i, (double, double) a, (double, double) b) {
+      final m = 2 * math.pi * (i + 0.5) / nf;
+      var nr = b.$2 - a.$2, nz = -(b.$1 - a.$1);
+      final mr = (a.$1 + b.$1) / 2 - centre.$1, mz = (a.$2 + b.$2) / 2;
+      if (nr * mr + nz * mz < 0) {
+        nr = -nr;
+        nz = -nz;
+      }
+      return p(math.cos(m) * nr, math.sin(m) * nr, nz);
+    }
+
+    for (var i = 0; i < nf; i++) {
+      final m = 2 * math.pi * (i + 0.5) / nf;
+      f.face(
+        [
+          point(i, 0, -1),
+          point(i + 1, 0, -1),
+          point(i + 1, 0, 1),
+          point(i, 0, 1),
+        ],
+        treadCover(i),
+        toward: p(math.cos(m), math.sin(m), 0),
+      );
+      for (final side in [1.0, -1.0]) {
+        for (var k = 0; k < last; k++) {
+          final (ra, za, _, _) = profile[k];
+          final (rb, zb, _, _) = profile[k + 1];
+          final out = toward(i, (ra, side * za), (rb, side * zb));
+          f.face(
+            [
+              point(i, k, side),
+              point(i + 1, k, side),
+              point(i + 1, k + 1, side),
+              point(i, k + 1, side),
+            ],
+            polar,
+            toward: out,
+          );
+        }
+      }
+    }
   }
 
   void tyre() {

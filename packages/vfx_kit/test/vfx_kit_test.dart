@@ -449,7 +449,16 @@ void main() {
   });
 
   test('anchors: every effect names where its pivot belongs', () {
-    const ok = {'mouth', 'castPoint', 'feet', 'hips', 'chest', 'head', 'hand'};
+    const ok = {
+      'mouth',
+      'castPoint',
+      'feet',
+      'hips',
+      'chest',
+      'head',
+      'hand',
+      'rimContact',
+    };
     for (final fx in [...vfxLibrary, ...smokeVariants()]) {
       expect(
         vfxAnchors.containsKey(fx.name) ||

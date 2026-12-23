@@ -267,6 +267,39 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the Tyres page pops each wheel, or every wheel', (tester) async {
+    final damage = carCategories[_cat('damage')];
+    final page = damage.pages.indexWhere((p) => p.label == 'Tyres');
+    expect(page, isNonNegative);
+    await _pump(tester, cat: _cat('damage'), page: page);
+    final car = tester.state<CarHomeState>(find.byType(CarHome));
+    car.setInputMode(InputMode.pad);
+    final rows = car.panelNav.rows();
+    expect(rows.map(rowKey), [
+      'tyres:all',
+      for (final w in tyreWheels) 'tyres:$w',
+    ]);
+    (rows[1] as ChoiceRow).choices[1].pick();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(tyreOf(car.ctl.design, 'front.right'), TyreState.flat);
+    expect(tyreOf(car.ctl.design, 'rear.left'), TyreState.good);
+    (car.panelNav.rows()[4] as ChoiceRow).choices[2].pick();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(tyreOf(car.ctl.design, 'rear.left'), TyreState.rim);
+    // (It reaches the export: the car's game data names each state.)
+    final m = buildCarModel(car.ctl.design);
+    final states = (m.gameData['tyres'] as Map)['states'] as Map;
+    expect(states['front.right'], 'flat');
+    expect(states['rear.left'], 'rim');
+    (car.panelNav.rows().first as ChoiceRow).choices[0].pick();
+    await tester.pump(const Duration(milliseconds: 50));
+    for (final w in tyreWheels) {
+      expect(tyreOf(car.ctl.design, w), TyreState.good);
+    }
+    expect(car.ctl.design.tyres, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
   test('a car exports with every damage stage, or without', () {
     expect(carDamageSetting.defaultValue, isTrue);
     final d = damagePart(CarKit.start, 'bonnet', DamageStage.wrecked).toJson();
