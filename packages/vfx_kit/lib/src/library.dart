@@ -9,6 +9,7 @@ import 'batch5.dart';
 import 'field.dart';
 import 'fire.dart';
 import 'magic.dart';
+import 'racing.dart';
 import 'road.dart';
 import 'status.dart';
 
@@ -201,4 +202,5 @@ final vfxLibrary = [
   ...fireEffects,
   ...firePartEffects,
   ...roadEffects,
+  ...racingEffects,
 ];
