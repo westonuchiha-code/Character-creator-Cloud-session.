@@ -13,6 +13,8 @@ export 'src/library.dart';
 export 'src/numbers.dart';
 export 'src/piece.dart';
 export 'src/prompts.dart';
+export 'src/racing_draw.dart';
+export 'src/racing_hud.dart';
 export 'src/review.dart';
 export 'src/theme.dart';
 export 'src/windows.dart';

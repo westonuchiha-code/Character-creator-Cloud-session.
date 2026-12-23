@@ -5,6 +5,7 @@ import 'icons.dart';
 import 'numbers.dart';
 import 'piece.dart';
 import 'prompts.dart';
+import 'racing_hud.dart';
 import 'theme.dart';
 import 'windows.dart';
 
@@ -20,6 +21,7 @@ const uiGroups = [
   'Windows',
   'Bars',
   'Animations',
+  racingGroup,
 ];
 
 List<UiPiece>? _plain;
@@ -32,6 +34,7 @@ List<UiPiece> plainPieces() => _plain ??= [
   ...iconPieces(),
   barFillPiece(),
   pressBlinkPiece(),
+  ...racingPlainPieces(),
 ];
 
 /// The pieces drawn in theme [t]'s colours.
@@ -42,6 +45,7 @@ List<UiPiece> themedPieces(UiTheme t) => [
   ...windowPieces(t),
   ...barPieces(t),
   ...animationPieces(t),
+  ...racingThemedPieces(t),
 ];
 
 /// Everything as it looks in theme [t], in group order.
@@ -50,10 +54,11 @@ List<UiPiece> uiPieces(UiTheme t) {
   return [for (final g in uiGroups) ...all.where((p) => p.group == g)];
 }
 
-/// Every file the kit makes: each themed piece in every theme, the
-/// others once.
+/// Every file the kit makes: each themed piece in every theme (the
+/// racing HUD in its own extra themes too), the others once.
 List<UiPiece> allUiPieces() => [
   for (final t in uiThemes) ...themedPieces(t),
+  for (final t in racingThemes.skip(uiThemes.length)) ...racingThemedPieces(t),
   ...plainPieces(),
 ];
 
