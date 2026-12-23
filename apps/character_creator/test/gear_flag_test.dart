@@ -54,8 +54,9 @@ void main() {
     for (final e in clips.entries) {
       final id = e.value['moveId'] as String?;
       if (id == null) {
-        // (A clip that is no move: the car seats, a character sits in.)
-        expect(e.key, startsWith('carSeat_'));
+        // (A clip that is no move: the car seats a character sits in,
+        // and the driver moves in them.)
+        expect(e.key, anyOf(startsWith('carSeat_'), startsWith('carDrive_')));
         expect(e.value['gear'], 'stowed', reason: e.key);
         continue;
       }

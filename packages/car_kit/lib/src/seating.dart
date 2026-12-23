@@ -29,6 +29,7 @@ import 'package:character_kit/facet.dart'
         setClothFloor;
 import 'package:engine3d/engine3d.dart';
 
+import 'driver_moves.dart' show DriverAct;
 import 'model.dart';
 import 'mounts.dart';
 import 'parts/interior.dart';
@@ -356,13 +357,27 @@ double _headTop(Sitter p, double hipY, double recline) =>
 /// The palm's place on the rim [rim] (`steeringRim`) held [hold] up
 /// from across, the left hand ([k] 1: the car's -z side) or the right
 /// (-1).
-Vector3 _rimHold((Vector3, Vector3, double) rim, double hold, double k) {
+Vector3 _rimHold((Vector3, Vector3, double) rim, double hold, double k) =>
+    rimHold(rim, hold, k);
+
+/// The palm's place on the rim [rim] (`steeringRim`, car space as built)
+/// held [hold] up from across, the left hand ([k] 1: the car's -z side)
+/// or the right (-1), the wheel turned [turn] (radians about the rim's
+/// axis, which points at the driver: + turns left, the rim's top going to
+/// the driver's left; the hand goes round with it).
+Vector3 rimHold(
+  (Vector3, Vector3, double) rim,
+  double hold,
+  double k, {
+  double turn = 0,
+}) {
   final (centre, axis, radius) = rim;
   final across = Vector3(0, 0, 1);
   final upw = axis.cross(across).normalized();
+  final off =
+      across * (-k * radius * math.cos(hold)) + upw * (radius * math.sin(hold));
   return centre +
-      across * (-k * radius * math.cos(hold)) +
-      upw * (radius * math.sin(hold)) +
+      (turn == 0 ? off : _turn(Quaternion.axisAngle(axis, turn), off)) +
       axis * 0.02;
 }
 
@@ -1034,6 +1049,7 @@ SeatedPose seatedPose(
   List<(double, double)> headwear = const [],
   List<(double, double)> hair = const [],
   List<(double, double)>? legs,
+  DriverAct? act,
 }) {
   final c = car.mounts.cabin, lift = car.lift;
   final p = Sitter.of(spec, headwear: headwear, hair: hair, legs: legs);
@@ -1068,11 +1084,33 @@ SeatedPose seatedPose(
   final side = Vector3(1, 0, 0);
   final lean = Quaternion.axisAngle(side, -f.lean);
   place('hips', lean);
-  place('spine', lean);
-  place('chest', lean);
-  // The neck and the head bring the face back upright.
-  place('neck', Quaternion.axisAngle(side, -f.lean * 0.5));
-  place('head', Quaternion.identity());
+  if (act == null) {
+    place('spine', lean);
+    place('chest', lean);
+    // The neck and the head bring the face back upright.
+    place('neck', Quaternion.axisAngle(side, -f.lean * 0.5));
+    place('head', Quaternion.identity());
+  } else {
+    // A driver's move (driver_moves.dart): the back leans to a side and
+    // turns above the hips, which stay on the seat; the head turns on.
+    Quaternion yaw(double t) => Quaternion.axisAngle(Vector3(0, 1, 0), t);
+    Quaternion roll(double r) => Quaternion.axisAngle(Vector3(0, 0, 1), -r);
+    final a = act;
+    place('spine', yaw(a.twist * 0.4) * roll(a.roll * 0.45) * lean);
+    place('chest', yaw(a.twist) * roll(a.roll) * lean);
+    place(
+      'neck',
+      yaw(a.twist + a.headYaw * 0.3) *
+          roll(a.roll * 0.6) *
+          Quaternion.axisAngle(side, -f.lean * 0.5),
+    );
+    place(
+      'head',
+      yaw(a.twist + a.headYaw) *
+          roll(a.roll * 0.3 + a.headRoll) *
+          Quaternion.axisAngle(side, a.headPitch),
+    );
+  }
 
   final rim = steeringRim(car.interior.wheel, c);
   final frontSeat = car.seats.where((s) => s.row == 0).firstOrNull;
@@ -1169,7 +1207,10 @@ SeatedPose seatedPose(
     place('upperArm$n', Quaternion.identity());
     final shoulder = at['upperArm$n']!;
     final Vector3 palm;
-    if (seat.driver && f.grips) {
+    final moved = k > 0 ? act?.palmL : act?.palmR;
+    if (moved != null) {
+      palm = toLocal(moved);
+    } else if (seat.driver && f.grips) {
       // On the rim: ten to two, or lower where the arms only reach that
       // far ([SeatFit.hold]).
       palm = toLocal(_rimHold(rim, f.hold, k) + Vector3(0, lift, 0));
@@ -1183,12 +1224,17 @@ SeatedPose seatedPose(
     final wrist = palm - toPalm.normalized() * (p.hand * 0.55);
     // (The elbows out, as far as the door leaves room.)
     final room = c.doorHalfWidth - 0.07 * p.height / 1.75;
+    // (A driver's move may bend the elbow its own way: [DriverAct].)
+    final pole = k > 0 ? act?.poleL : act?.poleR;
+    Vector3 poleAt(double o) => pole == null
+        ? Vector3(k * o, -1, -0.25)
+        : Vector3(pole.x - k * (0.7 - o), pole.y, pole.z);
     var (elbow, hand) = _reach2(
       shoulder,
       wrist,
       p.upperArm,
       p.foreArm,
-      Vector3(k * 0.7, -1, -0.25),
+      poleAt(0.7),
     );
     for (var o = 0.5; (root.z - elbow.x).abs() > room && o > -0.75; o -= 0.2) {
       (elbow, hand) = _reach2(
@@ -1196,7 +1242,7 @@ SeatedPose seatedPose(
         wrist,
         p.upperArm,
         p.foreArm,
-        Vector3(k * o, -1, -0.25),
+        poleAt(o),
       );
     }
     final out = elbow - (shoulder + hand) / 2.0;

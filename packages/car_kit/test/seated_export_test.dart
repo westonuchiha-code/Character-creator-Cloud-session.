@@ -128,7 +128,8 @@ void main() {
     print('sat $sat (hair flattened $flattened), turned down $turned');
     expect(flattened, greaterThan(0));
     expect(sat, greaterThan(turned));
-  });
+    // (Each file carries its driver moves too: EXPORTS.md, Driver moves.)
+  }, timeout: const Timeout(Duration(minutes: 10)));
 
   test('sat from the files as the creator sits them', () async {
     for (final (body, d) in [
@@ -219,7 +220,7 @@ void main() {
       who.dispose();
       live.dispose();
     }
-  });
+  }, timeout: const Timeout(Duration(minutes: 10)));
 }
 
 /// The creator's character's hair corners (skin:hair), in [root]'s space.

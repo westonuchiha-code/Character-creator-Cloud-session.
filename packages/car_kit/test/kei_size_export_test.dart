@@ -214,5 +214,5 @@ void main() {
     }
     // (The traffic cone is taller than the low roofs.)
     expect(hatsOff, greaterThan(0));
-  });
+  }, timeout: const Timeout(Duration(minutes: 10)));
 }

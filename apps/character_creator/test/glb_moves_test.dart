@@ -63,7 +63,14 @@ void main() {
       for (final c in seated.clips) c.name,
     ]);
     expect(seated.clips, isNotEmpty);
-    expect(seated.clips.every((c) => c.name.startsWith('carSeat_')), isTrue);
+    // (and the driver moves in each car: EXPORTS.md, Driver moves)
+    expect(
+      seated.clips.every(
+        (c) => c.name.startsWith('carSeat_') || c.name.startsWith('carDrive_'),
+      ),
+      isTrue,
+    );
+    expect(seated.clips.any((c) => c.name.startsWith('carDrive_')), isTrue);
     expect(names, contains('guard@unarmed'));
     expect(names, isNot(contains('walk@unarmed')));
     expect(
@@ -97,6 +104,11 @@ void main() {
       // tests check it)
       if (name.startsWith('carSeat_')) {
         expect(e['group'], 'carSeat', reason: name);
+        continue;
+      }
+      // (a driver move in a car: car_kit's driver_moves_export_test)
+      if (name.startsWith('carDrive_')) {
+        expect(e['group'], 'carDrive', reason: name);
         continue;
       }
       expect(e['moveId'], name.split('@').first);

@@ -16,6 +16,7 @@ import 'package:engine3d/engine3d.dart';
 import 'bodies/bodies.dart';
 import 'build.dart';
 import 'design.dart';
+import 'driver_moves.dart';
 import 'model.dart';
 import 'parts/interior.dart' show CarSeat;
 import 'registry.dart';
@@ -264,14 +265,21 @@ Node hatOffNode(Node hat, Vector3 at, {Quaternion? turn, String? name}) {
 })
 seatedGlbParts(FacetModel model, {List<CarModel>? cars}) {
   final all = seatedExports(model, cars: cars);
+  // (The driver's moves in each car: EXPORTS.md, Driver moves.)
+  final drive = driverMoveExports(model, all);
   return (
-    clips: [for (final s in all) s.clip],
+    clips: [
+      for (final s in all) s.clip,
+      for (final d in drive)
+        if (d.poses.isNotEmpty) d.clip,
+    ],
     hairVariants: {
       for (final s in all)
         if (s.hair != null) s.name: s.hair!,
     },
     extras: {
       'carSeats': [for (final s in all) s.json],
+      'driverMoves': [for (final d in drive) d.json],
     },
   );
 }
