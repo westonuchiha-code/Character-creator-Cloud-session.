@@ -10,6 +10,9 @@
 ///  * each tyre pushes along and across the ground up to its grip; past
 ///    it the tyre slides, gripping a little less, and comes back when
 ///    the slide eases;
+///  * in a drift (`drift.dart`) they slide as the driver asks instead:
+///    across the car's path by how tight a line the stick wants, and
+///    the car is swung to the angle it wants;
 ///  * the body's corners stop on the ground and three circles along it
 ///    stop on walls, sliding along them.
 library;
@@ -19,6 +22,7 @@ import 'dart:math' as math;
 import 'car_setup.dart';
 import 'car_spec.dart';
 import 'controls.dart';
+import 'drift.dart';
 import 'ground.dart';
 import 'tuning.dart';
 import 'vec.dart';
@@ -152,9 +156,12 @@ class CarBody {
   /// Backing up (the brake pedal is the accelerator, see [CarControls]).
   bool reversing = false;
 
-  /// In a drift: sliding at an angle the steering holds (see the
-  /// tuning's drift numbers). For effects and, later, drift scoring.
-  bool drifting = false;
+  /// The drift: its side, its angle, how much it has built, the push at
+  /// its end. For effects and, later, drift scoring.
+  late final Drift drift = Drift(setup.drift, tuning);
+
+  /// In a drift: held on the button, or the tail stepped out by itself.
+  bool get drifting => drift.sliding;
 
   /// What it hit during the last step.
   final List<CarImpact> impacts = [];
@@ -168,6 +175,10 @@ class CarBody {
   /// steps).
   Vec3 _prevPosition = Vec3.zero;
   Quat _prevOrientation = Quat.identity;
+
+  /// How fast the way it is going turns, radians a second (left
+  /// positive), smoothed over a few steps.
+  double _pathTurn = 0;
 
   late final List<double> _wallFrom;
   final _ground = GroundHit();
@@ -229,7 +240,8 @@ class CarBody {
     angularVelocity = Vec3.zero;
     steer = 0;
     reversing = false;
-    drifting = false;
+    drift.reset();
+    _pathTurn = 0;
     airTime = 0;
     wheelsOnGround = 0;
     impacts.clear();
@@ -301,7 +313,6 @@ class CarBody {
     // ---- the pedals: forward, or backing up.
     final throttle = controls.throttle.clamp(0.0, 1.0);
     final brake = controls.brake.clamp(0.0, 1.0);
-    final handbrake = controls.handbrake.clamp(0.0, 1.0);
     if (!reversing) {
       if (brake > 0.1 && throttle < 0.1 && vF < 0.8) reversing = true;
     } else if (throttle > 0.1 && brake < 0.1 && vF > -0.8) {
@@ -342,28 +353,37 @@ class CarBody {
     final stick = controls.steer.clamp(-1.0, 1.0);
     var wantSteer = -stick * lock;
     final slide = slideAngle;
-    if (grounded && vF > 3) {
-      wantSteer += slide * t.counterSteerHelp;
-    }
 
-    // ---- a drift starts with the handbrake and the stick over, or any
-    // slide wide enough; it ends when the slide has closed up.
-    final driftWant =
-        stick *
-        t.driftAngle *
-        (t.driftCoastShare + (1 - t.driftCoastShare) * throttle);
-    if (!drifting) {
-      drifting =
-          grounded &&
-          vF > t.driftMinSpeed &&
-          (slide.abs() > t.driftStartAngle ||
-              (handbrake > 0.5 && stick.abs() > 0.2));
-    } else if (vF < t.driftMinSpeed * 0.7 ||
-        (touching0 == 0 && airTime > 0.3) ||
-        (handbrake < 0.5 &&
-            slide.abs() < t.driftEndAngle &&
-            driftWant.abs() < t.driftEndAngle * 2)) {
-      drifting = false;
+    // ---- the drift: which way, how far out, how tight.
+    var grip = 1.0;
+    if (touching0 > 0) {
+      grip = 0;
+      for (final w in wheels) {
+        if (w.contact) grip += t.surface(w.surface!.kind).grip / touching0;
+      }
+    }
+    final d = drift;
+    final broke = d.step(
+      dt,
+      button: controls.handbrake > 0.5,
+      stick: stick,
+      throttle: throttle,
+      brake: reversing ? 0 : brake,
+      angle: slide,
+      speed: vF,
+      pull: _pathTurn.abs() * speedAbs / g,
+      grip: grip,
+      grounded: grounded,
+      airTime: airTime,
+    );
+    if (broke) {
+      angularVelocity -= fwd * (d.side * t.driftWeightShift);
+    }
+    final handbrake = d.rearLocked ? 1.0 : 0.0;
+    if (d.sliding) {
+      wantSteer = slide - stick * t.driftSteer;
+    } else if (grounded && vF > 3 && d.mode != DriftMode.spin) {
+      wantSteer += slide * t.counterSteerHelp;
     }
     wantSteer = wantSteer.clamp(-t.steerLock, t.steerLock);
     final toCentre = wantSteer.abs() < steer.abs() || wantSteer * steer < 0;
@@ -408,6 +428,27 @@ class CarBody {
           ..compressionSpeed = 0
           ..surface = null;
       }
+    }
+
+    // ---- what a sliding tyre does in a drift, for each kilogram it
+    // carries: across the car's path by the line asked for, along it by
+    // the gas against what the sliding takes.
+    final going = velocity.normalized(fwd);
+    var driftAlong = 0.0;
+    if (d.blend > 0) {
+      final gas =
+          math.min(
+            throttle * s.power / (s.mass * math.max(speedAbs, t.launchSpeed)),
+            0.7 * g,
+          ) *
+          t.driftGas;
+      driftAlong =
+          math.min(
+            t.driftGain,
+            gas - t.driftScrub * g * math.sin(slide.abs()),
+          ) -
+          t.driftBrake * brake -
+          (throttle < 0.02 ? t.engineBraking : 0);
     }
 
     // ---- the forces.
@@ -481,7 +522,6 @@ class CarBody {
           s.gripFactor[i] *
           (1 - t.loadSensitivity * (loadRatio - 1)).clamp(0.6, 1.25);
       final most = mu * load;
-      final loose = drifting && !ws.steers ? t.driftRearGrip : 1.0;
 
       double fLong, fLat;
       var slip = WheelSlip.none;
@@ -544,8 +584,7 @@ class CarBody {
           sliding = f;
         }
         final used = most > 0 ? t.tractionCircle * fLong / most : 0.0;
-        var cap =
-            most * loose * shape * math.sqrt(math.max(0.04, 1 - used * used));
+        var cap = most * shape * math.sqrt(math.max(0.04, 1 - used * used));
         if (spinning) cap *= t.wheelspinSideGrip;
         final need = share * (-vLat * t.lateralResponse / dt + g * side.y);
         fLat = need.clamp(-cap, cap);
@@ -558,6 +597,28 @@ class CarBody {
           sliding = math.max(sliding, ((vLat.abs() - 1.2) / 3).clamp(0, 1));
         } else {
           sliding = 0;
+        }
+      }
+      // In a drift: its own share of the slide the driver asks for.
+      if (d.blend > 0) {
+        final along = (going - gn * going.dot(gn)).normalized(roll);
+        final right = along.cross(gn);
+        final kg = load / g;
+        var out = along * (kg * driftAlong);
+        // (And what holds it on a bank: the ground's own pull across.)
+        out += right * (kg * (d.side * d.line * g + g * right.y));
+        final asks = out.length;
+        final has = most * 1.05;
+        if (asks > has) out = out * (has / asks);
+        fLong += (out.dot(roll) - fLong) * d.blend;
+        fLat += (out.dot(side) - fLat) * d.blend;
+        if (d.blend > 0.3 && slip != WheelSlip.locked) {
+          final over = vLat.abs() - 1.2;
+          slip = over > 0 ? WheelSlip.sideways : WheelSlip.none;
+          sliding = (over / 3).clamp(0.0, 1.0);
+          if (ws.driven && !reversing) {
+            spinTarget = (vLong + 5 * throttle) / ws.radius;
+          }
         }
       }
       w
@@ -587,19 +648,36 @@ class CarBody {
     // ---- help: steadier turning, no spinning out, level in the air.
     var spinUp = Vec3.zero;
     final yawRate = angularVelocity.dot(up);
+    final swung = d.sliding || d.mode == DriftMode.recover;
     if (touching >= 2) {
-      spinUp -= up * (t.yawDamping * yawRate);
-      if (drifting) {
-        // The slide's angle follows the stick, more with the power on.
-        final want = driftWant;
-        spinUp -=
-            up * (t.driftHold * (want - slide) + t.driftDamping * yawRate);
-      }
-      if (slide.abs() > t.maxSlideAngle && vF > 3) {
+      if (swung) {
+        // The car is swung to the angle the drift asks for (or straight
+        // again), on top of turning with its path.
+        final quick = setup.drift.quick;
+        final swing =
+            t.driftSwing * quick * (d.sliding ? 1 : t.driftStraighten);
+        // (The slide opens as the car turns right, against its yaw.)
+        final want = _pathTurn - swing * (d.wantAngle - slide);
+        final most = t.driftSwingMost * quick * math.min(1.0, grip + 0.2);
         spinUp +=
             up *
-            (t.slideLimitPull * (slide.abs() - t.maxSlideAngle) * slide.sign);
+            (t.driftSettle * setup.drift.settle * (want - yawRate)).clamp(
+              -most,
+              most,
+            );
+      } else if (d.mode == DriftMode.spin) {
+        final want = -d.side * math.min(3.2, speedAbs * 0.3);
+        spinUp += up * (4 * (want - yawRate));
+      } else {
+        spinUp -= up * (t.yawDamping * yawRate);
+        if (slide.abs() > t.maxSlideAngle && vF > 3) {
+          spinUp +=
+              up *
+              (t.slideLimitPull * (slide.abs() - t.maxSlideAngle) * slide.sign);
+        }
       }
+      final push = d.push;
+      if (push > 0) force += fwd * (push * s.mass);
     }
     if (touching > 0) {
       // Leaning further than the limit off the ground it stands on is
@@ -635,6 +713,15 @@ class CarBody {
     if (touching == 0) {
       angularVelocity = angularVelocity * (1 / (1 + t.airSpinDamping * dt));
     }
+    final after = velocity;
+    if (speedAbs > 3) {
+      // (Level: from the turn of its speed this step.)
+      final turn =
+          (going.z * after.x - going.x * after.z) / math.max(after.length, 3);
+      _pathTurn += (turn / dt - _pathTurn) * math.min(1.0, dt * 25);
+    } else {
+      _pathTurn = 0;
+    }
     position += velocity * dt;
     orientation = q.integrated(angularVelocity, dt);
 
@@ -643,6 +730,9 @@ class CarBody {
 
     _bodyOnGround(ground);
     _bodyOnWalls(ground);
+    for (final hit in impacts) {
+      if (hit.kind != null) d.knocked(hit.speed);
+    }
     if (!position.isFinite || !velocity.isFinite || !angularVelocity.isFinite) {
       // Numbers gone wrong (never seen; a guard): stand still where it
       // was a step ago instead of passing them on.

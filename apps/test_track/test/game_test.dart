@@ -287,7 +287,7 @@ void main() {
       final (drift, _) = drive(
         60,
         3,
-        (t) => CarControls(throttle: 1, steer: 1, handbrake: t < 0.5 ? 1 : 0),
+        (_) => const CarControls(throttle: 1, steer: 1, handbrake: 1),
       );
       expect(drift, greaterThan(15), reason: id);
       final (turn, _) = drive(
@@ -319,11 +319,7 @@ void main() {
     c.velocity = c.forward * 20;
     var slid = 0.0;
     for (var i = 0; i < 60 * 14; i++) {
-      c.controls = CarControls(
-        throttle: 1,
-        steer: 1,
-        handbrake: i < 24 ? 1 : 0,
-      );
+      c.controls = const CarControls(throttle: 1, steer: 1, handbrake: 1);
       c
         ..step(1 / 120, flat)
         ..step(1 / 120, flat);
