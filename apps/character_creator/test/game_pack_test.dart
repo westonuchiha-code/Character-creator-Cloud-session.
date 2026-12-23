@@ -194,7 +194,39 @@ void main() {
         }
       }
     }
+    for (final f in ((list['fitProfiles'] as List?) ?? const []).cast<Map>()) {
+      listed[f['file'] as String] = f['bytes'] as int;
+    }
     expect(onDisk, listed);
+
+    // The racing fit profile (EXPORTS.md, Fit markers): a pack with
+    // characters and cars carries it, and their files their markers.
+    final fit = (list['fitProfiles'] as List).cast<Map>().single;
+    expect(fit['profile'], racingProfile);
+    expect(fit['file'], 'fit_profiles/racing.json');
+    final profile = jsonDecode(
+      File('${root.path}/${fit['file']}').readAsStringSync(),
+    ) as Map<String, Object?>;
+    expect(
+      jsonEncode(profile),
+      jsonEncode(jsonDecode(jsonEncode(racingFitProfileJson()))),
+    );
+    for (final t in things.where(
+      (t) => t['kind'] == 'character' || t['kind'] == 'car',
+    )) {
+      final glb = File('${root.path}/${t['file']}').readAsBytesSync();
+      final markers =
+          ((glbJson(glb)!['extras']! as Map)['fitMarkers']!
+                  as Map)[racingProfile]!
+              as Map;
+      expect(markers['profile'], racingProfile, reason: '${t['file']}');
+      expect(markers['blocks'], isFalse, reason: '${t['file']}');
+      expect(
+        markers[t['kind'] == 'car' ? 'seats' : 'drives'],
+        isNotEmpty,
+        reason: '${t['file']}',
+      );
+    }
 
     // A room's skid marks: a picture beside it for each set its file
     // names, the same as the Room Creator's export writes.
@@ -327,6 +359,9 @@ void main() {
           listed[s['file'] as String] = s['bytes'] as int;
         }
       }
+    }
+    for (final f in ((list['fitProfiles'] as List?) ?? const []).cast<Map>()) {
+      listed[f['file'] as String] = f['bytes'] as int;
     }
     expect(onDisk, listed);
     // Its outfits: Juno's own, then Kei's; the body has the game's moves.

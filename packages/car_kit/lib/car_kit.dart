@@ -21,6 +21,7 @@ export 'src/damage/damage.dart'
 export 'src/design.dart';
 export 'src/driver_moves.dart';
 export 'src/glb_export.dart';
+export 'src/fit_markers.dart';
 export 'src/fire_seats.dart' show carFireDepths, carFireWindows;
 export 'src/glb_switches.dart';
 export 'src/geometry.dart' show carShade, dashDials, flushGap, shutGap;

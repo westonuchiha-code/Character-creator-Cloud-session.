@@ -17,6 +17,7 @@ import 'bodies/bodies.dart';
 import 'build.dart';
 import 'design.dart';
 import 'driver_moves.dart';
+import 'fit_markers.dart';
 import 'model.dart';
 import 'parts/interior.dart' show CarSeat;
 import 'registry.dart';
@@ -291,6 +292,8 @@ seatedGlbParts(
     extras: {
       'carSeats': [for (final s in all) s.json],
       'driverMoves': [for (final d in drive) d.json],
+      // (How well each seat works for them: EXPORTS.md, Fit markers.)
+      'fitMarkers': {racingProfile: characterFitMarkers(model, all)},
     },
   );
 }

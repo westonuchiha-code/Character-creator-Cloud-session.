@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:app_shell/app_shell.dart';
+import 'package:car_kit/car_kit.dart' show racingFitProfileJson, racingProfile;
 import 'package:character_kit/facet.dart';
 import 'package:item_kit/item_kit.dart' show exportItemGlb, itemSidecar;
 import 'package:room_kit/room_kit.dart'
@@ -208,6 +209,22 @@ typedef PackBuilder = Future<PackFiles> Function(PackJob job);
 Future<PackFiles> packInBackground(PackJob job) =>
     runInBackground(packThingJob, job);
 
+/// The pack's folder for fit profiles (EXPORTS.md, Fit markers).
+const packFitProfilesFolder = 'fit_profiles';
+
+/// The fit profiles a pack holding characters or cars carries, by
+/// profile id: each one's file (`fit_profiles/<id>.json`), run in the
+/// background.
+Map<String, Uint8List> packFitProfilesJob(Object? _) => {
+  racingProfile: utf8.encode(
+    const JsonEncoder.withIndent('  ').convert(racingFitProfileJson()),
+  ),
+};
+
+/// [packFitProfilesJob] in the background.
+Future<Map<String, Uint8List>> packFitProfilesInBackground() =>
+    runInBackground(packFitProfilesJob, null);
+
 /// What [writeGamePack] did: the folder it wrote (under the [LockerFs]'s
 /// root), how many things went in, and those that could not be made.
 typedef PackResult = ({String folder, int packed, List<String> failed});
@@ -259,6 +276,8 @@ Future<PackResult> writeGamePack(
   PackBuilder build = packInBackground,
   Future<Map<String, Uint8List>> Function(EquipSetJob job) buildEquip =
       equipSetInBackground,
+  Future<Map<String, Uint8List>> Function() buildFitProfiles =
+      packFitProfilesInBackground,
   void Function(int done, int of)? onProgress,
   DateTime? made,
 }) async {
@@ -456,6 +475,23 @@ Future<PackResult> writeGamePack(
     });
   }
   onProgress?.call(steps, steps);
+  // The fit profiles, where a thing made carries fit markers (characters
+  // and cars: EXPORTS.md, Fit markers).
+  final fitProfiles = <Map<String, Object?>>[];
+  if (listed.any(
+    (t) =>
+        t['error'] == null && (t['kind'] == 'character' || t['kind'] == 'car'),
+  )) {
+    for (final e in (await buildFitProfiles()).entries) {
+      final path = '$packFitProfilesFolder/${e.key}.json';
+      await fs.write('$folder/$path', e.value);
+      fitProfiles.add({
+        'profile': e.key,
+        'file': path,
+        'bytes': e.value.length,
+      });
+    }
+  }
   final list = {
     'kind': 'game_pack',
     'version': 1,
@@ -465,6 +501,7 @@ Future<PackResult> writeGamePack(
     'units': 'metres',
     'up': '+Y',
     'things': listed,
+    if (fitProfiles.isNotEmpty) 'fitProfiles': fitProfiles,
   };
   await fs.write(
     '$folder/$packListFile',

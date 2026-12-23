@@ -955,13 +955,39 @@ Categories and pages:
   The seat beside the driver slides back as far as the legs need to clear
   the dash. Someone whose knees would go through the wheel or the dash
   wherever the hands still reach is turned down, with why, as is a
-  driver whose feet or hands do not reach. The driver's hands close
+  driver whose hands do not reach (the feet and the pedals are not
+  judged: only what a player sees). The driver's hands close
   round the wheel when they reach it; a driver who cannot reach it rests
   them on the knees. All of this is in
   the exports too: a car's `.glb` has every seat (its spot and how far it
   moves) and the room over them, and every character's game export can
   sit them in every seat of every body, hair flattened and hands on the
   wheel, the same way (EXPORTS.md, Character: Car seats).
+  **Fit markers**: nothing is ever refused, but the exports say how well
+  each seat works for each size, in three levels. **Green**: no
+  conflicts, works best. **Yellow**: technically works, with something
+  small and barely visible (a knee grazing the wheel by a few
+  millimetres, the head just touching the roof lining, the hat moved to
+  the seat, the hair pressed flat). Yellow doesn't mean don't use it: it
+  means there's something small somewhere that might bother you if you
+  knew about it. **Red**: clearly looks bad (knees through the wheel,
+  head through the roof, hands nowhere near the wheel), still possible.
+  Every yellow and red says exactly what the conflict is. How to read a
+  conflict: `part` is what of the character (right knee, head, hat,
+  hands), `into` is what of the car (steering wheel, dash, roof lining),
+  `mm` is how far, `node` is where in the car's file, and `says` puts it
+  in one sentence ("the right knee is 16 mm into the steering wheel"). A
+  clip up to 10 mm is yellow, deeper is red, and the mm is always there,
+  so a game (or we, deciding which yellows are worth fixing) can draw its
+  own line. Only what a player sees counts: the feet and pedals are not
+  judged. A car's file lists, seat by seat and for each base body, the
+  green heights, the heights that work, and every conflict band; a
+  character's file gives its own level and conflicts in every seat of
+  every car body. A game pack with characters or cars also gets
+  `fit_profiles/racing.json`, which explains the words. A report of every
+  yellow and red across all cars and sizes:
+  `packages/car_kit/tool/fit_conflict_report_test.dart` (EXPORTS.md, Fit
+  markers).
 - **Engine**: Engine (the engine bay: the camera opens the bonnet) and
   Under (skid plates, spare wheel).
 - **Livery**: Livery (pattern, colours, race number), Stickers (door,
@@ -2669,6 +2695,8 @@ Each thing is written exactly as its own Export would write it, in the look
 set now. A `pack.json` lists everything. Each character also gets, beside its file,
 the props its moves hold (the potion bottle...) and the weapons and shield
 it carries, each as its own `.glb`.
+A pack with characters or cars also gets `fit_profiles/racing.json`: what
+the fit markers in their files mean (which sizes suit which cars).
 
 Where it goes: Windows and Linux: `Documents/Character Creator/<pack>`.
 Android: `Asset Locker/Game packs/<pack>`.

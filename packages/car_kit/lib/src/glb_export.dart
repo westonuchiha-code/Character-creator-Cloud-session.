@@ -29,6 +29,7 @@ import 'package:room_kit/room_kit.dart' show roomTextures;
 import 'damage/damage.dart';
 import 'damage/damage_paint.dart';
 import 'fire_seats.dart';
+import 'fit_markers.dart';
 import 'racing_seats.dart';
 import 'lights.dart';
 import 'mounts.dart' show ArchMount;
@@ -736,6 +737,8 @@ Uint8List exportCarGlb(
       'design': m.design.toJson(),
       'seats': [for (final seat in m.seats) 'seat_${seat.id}'],
       'cabin': cabinJson(m),
+      // Which character sizes work in each seat (EXPORTS.md, Fit markers).
+      'fitMarkers': {racingProfile: carFitMarkers(m)},
       // What a game needs to know (EXPORTS.md, Cars: Game data).
       'gameData': carGameDataFile(m, damage: damage),
       // Shown only now and then (EXPORTS.md, Cars: Switching).

@@ -771,7 +771,7 @@ one entry a body and seat, in the car .glb's axes (nose +Z):
 | `drop`, `recline`, `slide` | the seat set for them (metres down, radians back, metres along: the driver's slides to reach the pedals and the wheel with the knees clear of the wheel, its column and the dash; the seat beside the driver slides back, never forward, as far as the legs need to clear the dash) |
 | `cushionMove`, `backTurn` | the same for the car's nodes: move the seat's `cushion` and `back` nodes by `cushionMove`; turn the `back` node about its `reclineAxis` by `backTurn` |
 | `hairMesh` | null, or the hair mesh to show instead of `mesh_hair` in this seat: `mesh_hair_carSeat_<body>_<seat>`, the hair pressed flat under the roof lining, inside the back glass and the sides |
-| `fits`, `why`, `flattensHair`, `grips` | whether the seat takes them (`why`: what does not fit: the head too high for the roof, the feet not reaching the pedals, the hands not reaching the wheel (with the knees clear of it), the knees hitting the wheel or the dash), whether the hair is flattened, whether the hands hold the wheel (the driver only; a refused driver whose hands still reach keeps them on it) |
+| `fits`, `why`, `flattensHair`, `grips` | whether the seat takes them (`why`: what does not fit, judged only on what a player sees: the head too high for the roof, the hands not reaching the wheel (with the knees clear of it), the knees hitting the wheel or the dash), whether the hair is flattened, whether the hands hold the wheel (the driver only; a refused driver whose hands still reach keeps them on it) |
 | `hold` | the driver's only: where on the rim the hands hold, 0.35 = ten to two, down to 0 = quarter to three (lower when the arms are short for the top of the rim) |
 
 When `fits` is true, no part of the legs (the skinned mesh, read back
@@ -779,7 +779,9 @@ from the file) is into the wheel, its column or the dash, and a
 gripping driver's fists are on the rim
 (`packages/car_kit/test/seated_fit_export_test.dart`: every body, every
 seat, small, middle and tall grown-ups and children, tall hair, short
-hair and a top hat). A seat's `tallestFits` counts the knees too.
+hair and a top hat). A seat's `tallestFits` counts the knees too. The feet and the pedals
+are not judged (a driver whose hands hold the wheel fits; `shortestDrives`
+is the shortest whose hands reach it).
 
 The flattened hairs are hidden mesh nodes (`KHR_node_visibility`
 `visible: false`, and `extras: {hairVariant: true, visible: false}`; a
@@ -791,6 +793,9 @@ all of it with engine3d's loader (Clip Studio uses it; checked against
 the creator to 2 mm by `packages/car_kit/test/seated_export_test.dart`
 and `apps/clip_studio/test/seat_glb_test.dart`, hair under the lining on
 every body and seat).
+
+How well each seat works for the character (good, adjusted, poor) is
+in the file extras `fitMarkers.racing` (see Fit markers).
 
 A seated skirt or long coat lies on the cabin floor in the file as on
 the stage: each `carSeat_` clip's cloth bones are solved with the cloth's
@@ -4002,6 +4007,7 @@ is added to the folder's name rather than writing into another).
   characters/<name> - carried <slot>.glb        (the weapons and shield it carries)
   portraits/<name>/<emotion>.png                (when "Portraits" is ticked)
   effects/<effect>.png, <effect>.vfx.json       (when "Every effect" is ticked)
+  fit_profiles/racing.json                      (when it holds a character or a car: Fit markers)
   equip/<name> equip/equip.json and its files   (equip sets)
 ```
 
@@ -4019,6 +4025,7 @@ one name in a kind get `<name> 2`, `<name> 3`...
 | `look` | the look every file was made in (`ps1` ... `clean`) |
 | `units`, `up` | `metres`, `+Y` (as every file) |
 | `things` | one entry per thing, in the order above (characters first), each kind in the order picked |
+| `fitProfiles` | (when it holds a character or a car) `[{profile, file, bytes}]`: each fit profile's file (`fit_profiles/racing.json`; see Fit markers) |
 
 Each entry of `things`:
 
@@ -4053,6 +4060,89 @@ Checked by `apps/character_creator/test/game_pack_test.dart` (one of each
 kind: the list matches the files, every file is the creator's own export,
 engine3d reads every .glb back; a monster, effects, portraits, a
 character's props and its carried weapons: the same test file).
+
+## Fit markers: what works with what (`fitMarkers`)
+
+The creators never refuse a combination: a 2 m character can be put in a
+low coupe. A fit marker says how well it works, in the files themselves,
+so a game (or the AI writing it) can choose. Markers belong to a profile,
+one per kind of game; each file keeps them under `extras.fitMarkers.<profile>`,
+and the profile's own file says what the words mean. Every block has
+`profile`, `version` (`fit-profile/1`) and `blocks: false`. Made by
+car_kit's `fit_markers.dart`; read back from the files by
+`packages/car_kit/test/fit_markers_export_test.dart` (every body, every
+seat, grown-ups from short to the tallest, the base bodies, a child, a
+hat, big hair) and `apps/character_creator/test/game_pack_test.dart`.
+Sheet: `packages/car_kit/tool/fit_marker_sheet_test.dart`. Report of
+every yellow and red over every body, seat and size:
+`packages/car_kit/tool/fit_conflict_report_test.dart` (`OUT=<dir>`:
+`fit_conflicts.md`).
+
+Three levels, the same in every profile, graded by how much it shows:
+
+- `green`: no conflicts at all; works best.
+- `yellow`: technically works, with something small and barely visible:
+  a slight clip (a knee grazing the wheel by a few millimetres, the head
+  just touching the roof lining) or a small change (the hat moved to the
+  seat, the hair pressed flat). Yellow does not mean don't use it: it
+  means there is something small somewhere that might bother you if you
+  knew about it.
+- `red`: clearly looks bad (the knees through the wheel, the head through
+  the roof, the hands nowhere near the wheel). Still possible, never
+  refused.
+
+Never a level without its reason: every yellow and red lists its
+`conflicts`, each with `code`, `level`, `part` (what of the character:
+`right knee`, `left shin`, `head`, `hat`, `hair`, `hands`), `into` (what
+of the car: `steering wheel`, `steering column`, `dash`, `roof lining`...),
+`node` (where in the car file: `steering`, `dash`, `cabin.lining`,
+`cabin`, a `seat_<id>`), `mm` (how far) and `says` (a sentence: "the
+right knee is 16 mm into the steering wheel"). Cut-off: a clip up to
+10 mm (`cutoffs.yellowClipMm`) is yellow, deeper is red; every conflict
+gives its mm, so a game can draw its own line.
+
+### Racing (driving): `fitMarkers.racing`
+
+Which character sizes look right in which cars. Only what a player sees
+is judged (head under the roof, body inside, hands on the wheel, knees
+clear of it): the feet and the pedals are not.
+
+Conflicts: `headInRoof` (the top of the head, or a hat that stays on,
+at or into the roof lining; `mm` into it, 0 or less: that close, nearer
+than the 20 mm a head keeps), `legInto` (a thigh, knee or shin into the
+steering wheel, its column or the dash; `mm` into it), `handsShort` (the
+hands do not reach the rim and rest on the knees: always red; `mm`
+short), `hairFlattened` (the hair pressed flat against the roof lining,
+back glass or side windows: yellow; `mm` the most any of it moves; the
+file has the flattened hair, `carSeats` `hairMesh`), `hatOff` (a
+driver's hat too tall for the roof comes off onto the empty front seat:
+yellow; `carSeats` `hatOff`). Notes (not conflicts, a green can have
+them): `seatLowered`, `seatReclined`, `holdsLow` (hands lower on the rim
+than ten to two).
+
+A **car's .glb** (extras `fitMarkers.racing`): `body`, `heights` (the
+heights the Character Creator makes, metres), `measuredOn`, and
+`seats`, by seat id:
+
+| Field | What |
+|-------|------|
+| `node`, `driver` | the seat's node in the file (`seat_<id>`) and whether it is the driver's |
+| `bodies` | by base body (`slim`, `lean`, `kid`: the creator's base bodies), each at every step of its height slider, bare-headed: `heights` [from, to] it makes, `green` [from, to] (null: none), `works` [from, to] (green or yellow), `bands` (every run of heights the same way: `from`, `to`, `marker`, `conflicts` (`code`, `level`, `part`, `into`, `node`, `mm` [least, most] over the run), `notes`), `shorter` and `taller` (the band just outside `works`; null: nothing outside) |
+| `hatTooTall` | `{what: 'off', onto: 'seat_<id>', level: 'yellow'}` for the driver (the hat goes on the empty seat beside them), `{what: 'staysOn', conflict: 'headInRoof'}` for anyone else |
+| `hairTooTall` | `{what: 'flattened', level: 'yellow'}` |
+
+A **character's .glb** (extras `fitMarkers.racing`, beside `carSeats`):
+`height` (metres), `drives` (by car body: the driver's seat level) and
+`seats` (every body and seat: `body`, `seat`, `driver`, `marker`,
+`conflicts`, `notes`). These are exact for that character (its hair,
+hat, clothes and every slider); a car's bands are a guide by height.
+
+The **profile file**, `fit_profiles/racing.json` (in a game pack with a
+character or a car): `kind: 'fit_profile'`, `version`, `profile`,
+`label`, `blocks: false`, `about`, `markers` (each level in words),
+`cutoffs`, `conflicts` and `notes` (each code's meaning), `heights`,
+`where` (where each file keeps its markers) and `bodies` (every car
+body's `seats`, as each plainly built body's own file has them).
 
 ## Effects: `<name>.png` + `<name>.vfx.json`
 
