@@ -332,6 +332,12 @@ Room Creator
 Item and Weapon Creators
 14. ✅ DONE (owner approved 2026-12-20) **Chests**: treasure chests, crates, barrels (item_kit lists 'chest' as
     coming; the PC may have it half-done: check first).
+14a. **Arcade and lobby objects from the owner's photos** (owner, 2026-12-23: "Here's some inspiration for items you can add to the room creator"; then "add all of them to the list, you can also make variations of the claw machine if you want"). Refs: review/refs/arcade_machines/ (git-ignored; style only, no real names, logos or game art; cabinet art goes in blank art slots like the existing arcade cabinets). Plain Room Creator models with colourways:
+   a. ATM (tall freestanding, lit screen).
+   b. Bill changer (bill slot, coin cup).
+   c. Light-gun cabinet with a pump gun on a cable: a plain one and a tall curved-top one.
+   d. Claw machines: the big glass one with LED strips, the slim candy crane, the squat prize cabinet, plus a few variations of our own.
+   e. Stainless trash-and-tray bin; brick pillar with a stone cap.
 15. **More weapon families and their moves**: creative ones that fit our look,
     like the vape wand, NOT a set of generic RPG weapons. Careful with anything the
     low-poly hands can't hold (brass knuckles, bow and arrow would need new hands):
