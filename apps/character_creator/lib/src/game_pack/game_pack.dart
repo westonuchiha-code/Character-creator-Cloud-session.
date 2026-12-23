@@ -240,7 +240,8 @@ typedef PackEffectBuilder = Future<PackEffect> Function(String name);
 /// of [equipSets] (characters: an equip set each, with the clothes of
 /// every character in [things] as its outfits: equip_set.dart) in
 /// `equip/<name> equip/`, then each of [effects] (library effect and
-/// emote names: its flipbook sheet and description in `effects/`), then
+/// emote names: its flipbook sheet and description in `effects/`, and
+/// the racing and fire rigs that use it beside them), then
 /// the list file. Each character also gets its held props and carried
 /// weapons as .glbs beside it, and, if [portraits] is given, its
 /// portraits in `portraits/<name>/`. [onProgress] hears each
@@ -413,6 +414,7 @@ Future<PackResult> writeGamePack(
     });
   }
   // Effects: the flipbook sheet and its description each.
+  final rigsWritten = <String>{};
   for (final (i, name) in effects.indexed) {
     onProgress?.call(order.length + equipSets.length + i, steps);
     final PackEffect fx;
@@ -427,6 +429,13 @@ Future<PackResult> writeGamePack(
     final json = '$packEffectsFolder/$name.vfx.json';
     await fs.write('$folder/$png', fx.png);
     await fs.write('$folder/$json', fx.json);
+    // The racing and fire rigs that use it (a car's extras.racing.rigs
+    // and extras.fire.rigs name them), each written once.
+    for (final r in fx.rigs.entries) {
+      if (rigsWritten.add(r.key)) {
+        await fs.write('$folder/$packEffectsFolder/${r.key}', r.value.bytes);
+      }
+    }
     listed.add({
       'name': name,
       'kind': 'effect',
@@ -435,6 +444,15 @@ Future<PackResult> writeGamePack(
       'sidecars': {
         'vfx': {'file': json, 'bytes': fx.json.length},
       },
+      if (fx.rigs.isNotEmpty)
+        'rigs': [
+          for (final r in fx.rigs.entries)
+            {
+              'file': '$packEffectsFolder/${r.key}',
+              'bytes': r.value.bytes.length,
+              'effects': r.value.effects,
+            },
+        ],
     });
   }
   onProgress?.call(steps, steps);

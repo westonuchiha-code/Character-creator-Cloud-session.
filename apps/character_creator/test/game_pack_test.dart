@@ -35,7 +35,8 @@ import 'package:item_kit/item_kit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:monster_kit/monster_kit.dart';
 import 'package:ride_kit/ride_kit.dart';
-import 'package:vfx_kit/vfx_kit.dart' show emoteGlyphs, vfxLibrary;
+import 'package:vfx_kit/vfx_kit.dart'
+    show RacingRig, emoteGlyphs, racingRigEffects, racingRigs, vfxLibrary;
 import 'package:room_kit/room_kit.dart' hide glbJson;
 import 'package:vehicle_kit/vehicle_kit.dart';
 
@@ -430,6 +431,74 @@ void main() {
       expect(json['format'], 'vfx-flipbook/1');
       expect(json['frameCount'], greaterThan(0));
       expect(read(f['file'] as String).sublist(1, 4), [0x50, 0x4E, 0x47]);
+    }
+  }, timeout: const Timeout(Duration(minutes: 5)));
+
+  test('a car and its racing effects packed: every rig the car names, '
+      'beside the flipbooks it draws', () async {
+    final tmp = await Directory.systemTemp.createTemp('game_pack');
+    addTearDown(() => tmp.delete(recursive: true));
+    // The car names its rigs (extras.racing.rigs); the pack writes each
+    // with the racing effects that are picked.
+    final car = CarKit.presets.first;
+    final glb = carGlbJob((car.toJson(), FacetLook.ps1.index));
+    final extras = glbJson(glb)!['extras']! as Map;
+    final named = ((extras['racing'] as Map)['rigs'] as Map).values
+        .expand((v) => (v as List).cast<String>())
+        .toSet();
+    expect(named, isNotEmpty);
+    final effects = {
+      for (final r in racingRigs)
+        if (named.contains(r.name)) ...racingRigEffects(r),
+    }.toList()..sort();
+    final r = await writeGamePack(
+      IoLockerFs(tmp),
+      parent: '',
+      name: 'Racing',
+      things: [
+        (name: 'Car', kind: 'car', design: Uint8List.fromList(carBytes(car))),
+      ],
+      effects: effects,
+      look: FacetLook.ps1,
+      build: (j) async => packThingJob(j),
+      buildEffect: (n) async => packEffectJob(n),
+    );
+    expect(r.failed, isEmpty);
+    final root = '${tmp.path}/Racing';
+    final list =
+        jsonDecode(File('$root/$packListFile').readAsStringSync()) as Map;
+    final fx = (list['things'] as List).cast<Map>().where(
+      (t) => t['kind'] == 'effect',
+    );
+    final rigFiles = <String, Map>{};
+    for (final f in fx) {
+      for (final rig in ((f['rigs'] as List?) ?? const []).cast<Map>()) {
+        final file = File('$root/${rig['file']}');
+        expect(file.lengthSync(), rig['bytes']);
+        rigFiles[rig['file'] as String] = rig;
+      }
+    }
+    for (final name in named) {
+      final file = '$packEffectsFolder/$name.racingrig.json';
+      expect(rigFiles, contains(file), reason: name);
+      final json = jsonDecode(
+        File('$root/$file').readAsStringSync(),
+      ) as Map<String, Object?>;
+      expect(json['format'], 'vfx-racing-rig/1');
+      final rig = RacingRig.fromJson(json);
+      expect(rig.name, name);
+      // Every flipbook it draws is in the pack.
+      for (final e in racingRigEffects(rig)) {
+        expect(
+          File('$root/$packEffectsFolder/$e.png').existsSync(),
+          isTrue,
+          reason: '$name draws $e',
+        );
+      }
+      expect(
+        (rigFiles[file]!['effects'] as List).toSet(),
+        racingRigEffects(rig),
+      );
     }
   }, timeout: const Timeout(Duration(minutes: 5)));
 

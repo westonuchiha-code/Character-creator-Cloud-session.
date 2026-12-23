@@ -372,7 +372,7 @@ class EffectsPageState extends State<EffectsPage>
           }
         : null;
     var n = 0;
-    // (The fire parts written for the rigs so far.)
+    // (The flipbooks written for the rigs so far.)
     final parts = <String>{};
     for (final i in list) {
       final fx = _tinted(i, i.tintable ? tint : null);
@@ -416,6 +416,22 @@ class EffectsPageState extends State<EffectsPage>
             if (parts.add(c.effect)) {
               exportEffect(
                 vfxLibrary.firstWhere((e) => e.name == c.effect),
+                dir.path,
+              );
+            }
+          }
+        }
+        // A racing effect also writes the racing rigs that use it
+        // (`<rig>.racingrig.json`: laid out on a car's racing seats) and
+        // the other flipbooks those rigs draw (EXPORTS.md, Effects:
+        // Racing rigs).
+        parts.add(fx.name);
+        for (final rig in racingRigsOf(fx.name)) {
+          exportRacingRig(rig, dir.path);
+          for (final e in racingRigEffects(rig)) {
+            if (parts.add(e)) {
+              exportEffect(
+                vfxLibrary.firstWhere((x) => x.name == e),
                 dir.path,
               );
             }
