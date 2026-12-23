@@ -1,9 +1,39 @@
 # Test Track
 
-Windows, Android, Linux. A small racing game for trying out the cars
-(`packages/car_kit`): pick one of the nine stock bodies, or a car saved by
-the Car Creator in the Asset Locker (Presets, kind `car`), and drive it
-round one flat circuit.
+Windows, Android, Linux. The racing game's ground floor: the nine cars of
+the Car Creator driving on the areas of the Room Creator. The game only
+reads the creators' exported files; it never edits the creators (see
+`GAME_VISION.md` for the whole game, `ARCHITECTURE.md` for how the code is
+laid out and what to connect next).
+
+## The exported assets
+
+The game reads the creators' own exports: four road areas (Town streets,
+Interchange, Road network, Track kit circuit) and the nine stock cars, each
+the .glb its creator exports, and a `manifest.json` listing them. They are
+written by the creators' exporters into `assets/exports`, which is
+gitignored: exports are never committed.
+
+    cd apps/test_track
+    flutter test tool/export_assets_test.dart
+
+Run it before running or building the game, and again whenever the
+creators change (about 35 s; about 50 MB: each area 4-12 MB, each car
+1.3-1.8 MB). `--dart-define=OUT=<folder>` writes somewhere else. The tests
+write the files themselves when they are missing.
+
+## The driving (new)
+
+`lib/src/sim` (the physics), `lib/src/world` (the exported areas as ground,
+walls, roads and safe spots) and `lib/src/exports` (reading the .glb
+files): pure Dart, a fixed 120 steps a second, the same drive every time.
+Every number that sets the feel is in `lib/src/sim/tuning.dart`. It is not
+connected to the screens yet: see `ARCHITECTURE.md`.
+
+## What runs today (the first try-out, to be replaced)
+
+Pick one of the nine stock bodies, or a car saved by the Car Creator in the
+Asset Locker (Presets, kind `car`), and drive it round one flat circuit.
 
 - The circuit: about 800 m, a straight, a fast sweep, an S, a hairpin and
   a long bend; the Room Creator's asphalt, the owner's meadow grass,
