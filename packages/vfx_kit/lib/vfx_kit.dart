@@ -14,6 +14,8 @@ export 'src/elements.dart';
 export 'src/emotes.dart';
 export 'src/export.dart';
 export 'src/field.dart';
+export 'src/fire.dart';
+export 'src/fire_rig.dart';
 export 'src/library.dart';
 export 'src/magic.dart';
 export 'src/png.dart';

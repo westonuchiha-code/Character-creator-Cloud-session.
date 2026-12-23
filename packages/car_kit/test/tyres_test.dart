@@ -320,6 +320,43 @@ void main() {
           for (final fx in roadEffects) {
             expect(images, contains('sparks:${fx.name}'));
           }
+          // Each strength from the side and end on, every one as fine
+          // as the others, its picture in the file; and how to stand
+          // them at a contact.
+          final all = t['sparks'] as Map;
+          final ends = all['endEffects'] as Map;
+          expect(ends.keys, sparks.keys);
+          final place = all['place'] as Map;
+          for (final set in [sparks, ends]) {
+            for (final s in set.values.cast<Map>()) {
+              expect(images, contains(s['image']), reason: '$why $s');
+              expect(
+                s['frameWidth'],
+                (s['billboardMetres'] as num) *
+                    (place['pixelsPerMetre'] as num),
+              );
+              expect(
+                (s['columns'] as int) * (s['rows'] as int),
+                greaterThanOrEqualTo(s['frameCount'] as int),
+              );
+              expect((s['pivot'] as List)[1], 1, reason: 'on the road');
+              expect(s['anchor'], 'rimContact');
+              expect(s['aimDegrees'], set == sparks ? 180 : null);
+            }
+          }
+          expect(all['from'], 'rimContacts');
+          for (final part in ['upright', 'flat', 'end']) {
+            final p = place[part] as Map;
+            expect(all[p['effects']], isNotNull, reason: part);
+            expect(p['how'], isNotEmpty);
+          }
+          expect((place['upright'] as Map)['out'], greaterThan(0));
+          expect((place['flat'] as Map)['lift'], greaterThan(0));
+          // (The end-on picture stands clear of the wheel: the bare
+          // rim's radius back.)
+          for (final w in (t['wheels'] as Map).values.cast<Map>()) {
+            expect((place['end'] as Map)['back'], (w['radius'] as Map)['rim']);
+          }
           expect(t['marks'], {'flat': 'flat', 'rim': 'rimScrape'});
           for (final mark in (t['marks'] as Map).values) {
             expect(SkidMark.values.map((v) => v.name), contains(mark));

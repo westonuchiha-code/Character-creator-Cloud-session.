@@ -372,6 +372,8 @@ class EffectsPageState extends State<EffectsPage>
           }
         : null;
     var n = 0;
+    // (The fire parts written for the rigs so far.)
+    final parts = <String>{};
     for (final i in list) {
       final fx = _tinted(i, i.tintable ? tint : null);
       if (fx != null && inVoxels(i)) {
@@ -405,6 +407,20 @@ class EffectsPageState extends State<EffectsPage>
       if (fx != null) {
         exportEffect(fx, dir.path);
         id = fx.name;
+        // A fire also writes its rigs (`<rig>.firerig.json`: the fire laid
+        // out on a bonnet, a line, a point or a leak) and the parts' flipbooks
+        // they are laid out from (EXPORTS.md, Effects: Fire).
+        for (final rig in fireRigsOf(fx.name)) {
+          exportFireRig(rig, dir.path);
+          for (final c in rig.cards) {
+            if (parts.add(c.effect)) {
+              exportEffect(
+                vfxLibrary.firstWhere((e) => e.name == c.effect),
+                dir.path,
+              );
+            }
+          }
+        }
       } else {
         _exportEmote(i.name.substring(6), dir.path);
         id = i.name;
