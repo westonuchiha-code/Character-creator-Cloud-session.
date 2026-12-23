@@ -140,6 +140,7 @@ Outdoor Creator
    compatibility with something else we can keep that in mind."). First: the racing/driving
    profile (which character sizes look right in which cars; hats come off onto the seat).
    Levels (owner, 2026-12-23, verbatim): "a red warning is something that will absolutely look bad and then a yellow warning is something like a small clip somewhere that's very barely barely visible so it technically works, and then like a green that just means there are no conflicts and it works the best. That way each game can make its own choice ... just cuz some things yellow doesn't necessarily mean that you shouldn't use it". Graded by how visible, with each problem's size in the data; explained in MANUAL.md. Feet and pedals never count (also fixed at the root in car_kit's seat check).
+   Explained conflicts (owner, verbatim): "make it to where it points out what the conflict is so it's not just like yellow without explaining why ... then we can decide if the yellow is worth fixing until it's green ... it'll help us improve the software over time". Every yellow and red names what clips into what, by how much and where, in plain words; plus a report of all yellows and reds.
 10i. **Full car demo in the racing session** (owner, 2026-12-21: "if you wanted to that other
    session we created before that created this sort of mini racing game concept demo we
    could prompt it to make a more full-fledged demo that shows off all the features of
