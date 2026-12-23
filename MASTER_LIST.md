@@ -243,6 +243,11 @@ time, in this order; ask the owner for reference photos before each that needs t
    changer. A garage building: a small auto shop with roll-up bay doors and a sign band.
 
 10m2. **Taxi and police car parts** (owner, 2026-12-23: from the racing game's vision, apps/test_track/GAME_VISION.md: day taxi jobs, night police pursuits; owner, verbatim: "yes start the taxi and police car parts with Fable"). Parts for every car body in the Car Creator, exported with their data.
+10m3. **Parts from the owner's Japan photos** (owner, 2026-12-23: "These are some photos I took when I was in Japan with some cool vehicles in them so maybe we could use them for some inspiration for additional parts and pieces for our creator"; then "add all of them to the list"). Refs: review/refs/japan_vehicles/ (git-ignored; style only, no real logos or names). Every part on every body it fits; each step gets the owner's yes:
+   a. Tall box body for the kei truck (mobile-shop box, with side hatch) and a retro front-end kit (ribbed grille panel, round headlamps, chunky bumper) (photo 1).
+   b. Business stripe livery along the side, for shop and trade vans (photo 2).
+   c. A three-wheeler micro truck as a new body, with its add-ons: big painted art panels on the box, a fancy sign topper over the cab, decorations (ivy, gear sculptures) (photos 3, 4).
+   d. Ladder rack over the cab, a guard behind the cab, and a tied-down bed load (paper bundles, boxes, rope) (photo 5).
 10k. **Combat and pickups** (BACK BURNER, owner 2026-12-23, verbatim: "I wouldn't worry about combat I think it's mostly going to be racing and upgrading your car and stuff I think there will be like a derby but I think it will be more like crashing but I don't know yet weapons are on the back burner and light combat in general."; not before the car demo): car-mounted weapons (guns, rocket pods, flamethrower, mines,
    rams) and their projectiles; item boxes; health, ammo and boost pickups. Needs photos.
 10l. **Wreck and racing effects**: damage smoke and fire, parts breaking off and flying,
