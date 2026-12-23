@@ -12,10 +12,14 @@
 //     others on asphalt, the rim sparks' flipbooks read back from a car's
 //     .glb, and a car on a flat and a bare rim on the road, its marks
 //     behind it and sparks at the rim.
+//   MODE=sparks: the rim sparks on the cars, stood as the car file's
+//     `tyres.sparks.place` says: round the car at two heights, the three
+//     strengths, every body, and frames of the loop (four pictures).
 //
 //   flutter test --enable-impeller --enable-flutter-gpu \
 //     tool/skid_sheet_test.dart --dart-define=OUT=/some/dir \
 //     --dart-define=MODE=types
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -196,6 +200,275 @@ ui.Canvas _start(ui.PictureRecorder rec, double w, double h) {
 
 /// The finish's metres a picture (room_kit).
 double _metres(String id) => roomFinish(id, FinishUse.floor).metres;
+
+/// A mark of [tread] laid on the road behind a wheel whose hub is over
+/// ([hx], [hz]), the car going +Z: start, [middles] middles, end.
+Node _marksOnRoad(
+  ui.Image atlas,
+  Map layout,
+  String tread,
+  String mark,
+  double hx,
+  double hz,
+  int middles,
+  String name,
+) {
+  const lift = 0.03;
+  const width = _tyreM;
+  final rects = ((layout['rects']! as Map)[tread]! as Map)[mark]! as Map;
+  final piece = skidPiece / skidTyre * width;
+  final names = ['start', for (var i = 0; i < middles; i++) 'middle', 'end'];
+  final total = piece * names.length;
+  final b = MeshBuilder();
+  for (final (k, p) in names.indexed) {
+    final r = (rects[p]! as List).cast<int>();
+    final u0 = r[0] / atlas.width, u1 = (r[0] + r[2]) / atlas.width;
+    final v0 = r[1] / atlas.height, v1 = (r[1] + r[3]) / atlas.height;
+    final z0 = hz - total + k * piece, z1 = z0 + piece;
+    final a = b.vertex(hx + width / 2, lift, z0, 0, 1, 0, u0, v0);
+    final bb = b.vertex(hx - width / 2, lift, z0, 0, 1, 0, u0, v1);
+    final cc = b.vertex(hx - width / 2, lift, z1, 0, 1, 0, u1, v1);
+    final dd = b.vertex(hx + width / 2, lift, z1, 0, 1, 0, u1, v0);
+    b.triangle(a, bb, cc);
+    b.triangle(a, cc, dd);
+  }
+  return Node(
+    name: name,
+    mesh: b.build(),
+    depthBias: 0.05,
+    material: Surface(
+      texture: atlas,
+      lit: false,
+      fogged: false,
+      doubleSided: true,
+      crisp: true,
+    ),
+  );
+}
+
+Vector3 _v3(Object? l) {
+  final n = (l! as List).cast<num>();
+  return Vector3(n[0].toDouble(), n[1].toDouble(), n[2].toDouble());
+}
+
+/// A spark picture as two solid ones (its lit texels opaque, the rest
+/// left out): each texel's colour times its brightness, and its
+/// brightness as a grey. A pass of each over a scene gives what the
+/// sparks add where nothing hides them ([_withSparks]).
+Future<(ui.Image, ui.Image)> _solid(ui.Image img) async {
+  final bd = (await img.toByteData(
+    format: ui.ImageByteFormat.rawStraightRgba,
+  ))!;
+  final px = Uint8List.fromList(bd.buffer.asUint8List());
+  final mask = Uint8List(px.length);
+  for (var i = 0; i < px.length; i += 4) {
+    final a = px[i + 3];
+    if (a == 0) continue;
+    px[i] = px[i] * a ~/ 255;
+    px[i + 1] = px[i + 1] * a ~/ 255;
+    px[i + 2] = px[i + 2] * a ~/ 255;
+    px[i + 3] = 255;
+    mask[i] = mask[i + 1] = mask[i + 2] = a;
+    mask[i + 3] = 255;
+  }
+  Future<ui.Image> image(Uint8List p) {
+    final c = Completer<ui.Image>();
+    ui.decodeImageFromPixels(
+      p,
+      img.width,
+      img.height,
+      ui.PixelFormat.rgba8888,
+      c.complete,
+    );
+    return c.future;
+  }
+
+  return (await image(px), await image(mask));
+}
+
+/// A car file's rim sparks, ready to stand at a contact: its
+/// `tyres.sparks` and its pictures (as [_solid] ones).
+class _Sparks {
+  _Sparks(this.json, this.images);
+
+  static Future<_Sparks> of(Uint8List carGlb) async {
+    final (cj, _) = _chunks(carGlb);
+    final json = ((cj['extras']! as Map)['tyres']! as Map)['sparks']! as Map;
+    final images = <String, (ui.Image, ui.Image)>{};
+    for (final set in ['effects', 'endEffects']) {
+      for (final side in (json[set]! as Map).values) {
+        final name = (side as Map)['image'] as String;
+        images[name] = await _solid(await _image(carGlb, name));
+      }
+    }
+    return _Sparks(json, images);
+  }
+
+  final Map json;
+  final Map<String, (ui.Image, ui.Image)> images;
+
+  Map get place => json['place']! as Map;
+
+  /// One frame of a flipbook with its pivot at [o], the frame's +x along
+  /// [right] and its up along [up], [weight] strong: its colour pass and
+  /// its brightness pass.
+  (Node, Node) _quad(
+    Map side,
+    int frame,
+    Vector3 o,
+    Vector3 right,
+    Vector3 up,
+    double weight,
+  ) {
+    final (colour, mask) = images[side['image']]!;
+    final fw = (side['frameWidth'] as num).toDouble();
+    final bm = (side['billboardMetres'] as num).toDouble();
+    final piv = (side['pivot'] as List).cast<num>();
+    final cols = side['columns'] as int;
+    final k = frame % (side['frameCount'] as int);
+    final u0 = (k % cols) * fw / colour.width, u1 = u0 + fw / colour.width;
+    final v0 = (k ~/ cols) * fw / colour.height;
+    final v1 = v0 + fw / colour.height;
+    final tl = o - right * (piv[0] * bm) + up * (piv[1] * bm);
+    final tr = tl + right * bm, bl = tl - up * bm, br = tr - up * bm;
+    final n = right.cross(up);
+    final b = MeshBuilder();
+    final a0 = b.vertex(tl.x, tl.y, tl.z, n.x, n.y, n.z, u0, v0);
+    final a1 = b.vertex(tr.x, tr.y, tr.z, n.x, n.y, n.z, u1, v0);
+    final a2 = b.vertex(br.x, br.y, br.z, n.x, n.y, n.z, u1, v1);
+    final a3 = b.vertex(bl.x, bl.y, bl.z, n.x, n.y, n.z, u0, v1);
+    b.triangle(a0, a1, a2);
+    b.triangle(a0, a2, a3);
+    final mesh = b.build();
+    final g = (weight.clamp(0.0, 1.0) * 255).round();
+    Node node(ui.Image img) => Node(
+      name: 'sparks',
+      mesh: mesh,
+      material: Surface(
+        color: 0xFF000000 | g << 16 | g << 8 | g,
+        texture: img,
+        lit: false,
+        fogged: false,
+        doubleSided: true,
+        crisp: true,
+      ),
+    );
+    return (node(colour), node(mask));
+  }
+
+  /// The sparks of [strength] at [contact] (on the road, world), its
+  /// wheel's middle at [hub], thrown along [thrown] (flat, unit), for a
+  /// camera at [camera]: the side picture upright and lying on the road,
+  /// and the end-on one, stood as `place` says.
+  List<(Node, Node)> at({
+    required String strength,
+    required int frame,
+    required Vector3 contact,
+    required Vector3 hub,
+    required Vector3 thrown,
+    required Vector3 camera,
+  }) {
+    final up = Vector3(0, 1, 0);
+    // out: across the throw line, from the wheel's middle to the contact.
+    final across = up.cross(thrown);
+    final out = across * ((contact - hub).dot(across) < 0 ? -1.0 : 1.0);
+    Map fx(Map part) => (json[part['effects']]! as Map)[strength]! as Map;
+    final upright = place['upright']! as Map;
+    final flat = place['flat']! as Map;
+    // The end-on picture: facing the camera, back along the throw line,
+    // faded by a (seen from above, between the throw line and
+    // camera-to-contact).
+    final end = place['end']! as Map;
+    final o = contact + thrown * (end['back'] as num).toDouble();
+    final to = (camera - o)..y = 0;
+    to.normalize();
+    final look = (contact - camera)..y = 0;
+    look.normalize();
+    return [
+      _quad(
+        fx(flat),
+        frame,
+        contact + up * (flat['lift'] as num).toDouble(),
+        -thrown,
+        out,
+        1,
+      ),
+      _quad(
+        fx(upright),
+        frame,
+        contact + out * (upright['out'] as num).toDouble(),
+        -thrown,
+        up,
+        1,
+      ),
+      _quad(
+        fx(end),
+        frame,
+        o,
+        up.cross(to),
+        up,
+        math.pow(look.dot(thrown), 2).toDouble(),
+      ),
+    ];
+  }
+}
+
+/// [scene] from [cam] with [sparks] laid over it, each where nothing
+/// hides it (its two passes: colour and brightness), with plain alpha.
+Future<ui.Image> _withSparks(
+  GpuRenderer renderer,
+  Scene scene,
+  Camera cam,
+  int w,
+  int h,
+  List<(Node, Node)> sparks,
+) async {
+  Future<Uint8List> shot([Node? n]) async {
+    if (n != null) scene.root.children.add(n);
+    final img = await renderer.renderImage(
+      scene,
+      cam,
+      const RenderOptions(),
+      width: w,
+      height: h,
+    );
+    if (n != null) scene.root.children.remove(n);
+    final bd = (await img.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+    return Uint8List.fromList(bd.buffer.asUint8List());
+  }
+
+  final base = await shot();
+  final out = Uint8List.fromList(base);
+  for (final (colour, mask) in sparks) {
+    final lit = await shot(colour), cover = await shot(mask);
+    for (var i = 0; i < base.length; i += 4) {
+      if ((cover[i] - base[i]).abs() < 3 &&
+          (cover[i + 1] - base[i + 1]).abs() < 3 &&
+          (cover[i + 2] - base[i + 2]).abs() < 3) {
+        continue;
+      }
+      final a = cover[i];
+      for (var c = 0; c < 3; c++) {
+        final v = out[i + c] * (255 - a) ~/ 255 + lit[i + c];
+        out[i + c] = v > 255 ? 255 : v;
+      }
+    }
+  }
+  final c = Completer<ui.Image>();
+  ui.decodeImageFromPixels(out, w, h, ui.PixelFormat.rgba8888, c.complete);
+  return c.future;
+}
+
+/// A camera at [from] looking at [to].
+Camera _lookAt(Vector3 from, Vector3 to, double fov) {
+  final dd = to - from;
+  return Camera(
+    yaw: math.atan2(-dd.x, -dd.z),
+    pitch: math.asin(dd.y / dd.length),
+    fov: fov,
+    near: 0.1,
+  )..position = from;
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -537,8 +810,11 @@ void main() {
     final tyres = (cj['extras']! as Map)['tyres']! as Map;
     final tread = tyres['tread'] as String;
     final markOf = (tyres['marks']! as Map).cast<String, String>();
-    final sparks = ((tyres['sparks']! as Map)['effects']! as Map)
-        .cast<String, Map>();
+    final sparks = <String, Map>{
+      for (final set in ['effects', 'endEffects'])
+        for (final e in ((tyres['sparks']! as Map)[set]! as Map).entries)
+          '${e.key}${set == 'effects' ? '' : ' (end on)'}': e.value as Map,
+    };
 
     const w = 1600.0, px = 2.0, left = 150.0;
     final rec = ui.PictureRecorder();
@@ -587,8 +863,8 @@ void main() {
     _text(
       c,
       'Rim sparks (the car file\'s images "sparks:<name>"), every frame of '
-      'the loop over asphalt; sparks thrown back (left) from the rim on '
-      'the road (the frame\'s pivot).',
+      'the loop over asphalt: from the side, thrown back (left) from the '
+      'rim on the road (the frame\'s pivot), and the same sprays end on.',
       12,
       y,
       size: 13,
@@ -632,7 +908,7 @@ void main() {
       y += sparkFrame + 26;
     }
     // (3) The car on the road, settled on its tyres, its marks behind
-    // the popped wheels and a spark billboard at the bare rim.
+    // the popped wheels and the sparks at the bare rim.
     final area = RoomDesign(
       name: 'Popped',
       width: 30,
@@ -652,84 +928,27 @@ void main() {
       rotation: lean.turn,
     )..add(loaded);
     final wheels = (tyres['wheels']! as Map).cast<String, Map>();
-    const lift = 0.03;
-    final width = _tyreM;
     Node marks(String wheel, String mark, int middles) {
-      final rects = ((layout['rects']! as Map)[tread]! as Map)[mark]! as Map;
       final hub = (wheels[wheel]!['hub'] as List).cast<num>();
-      final hx = at.x + hub[0], hz = at.z + hub[2];
-      final piece = skidPiece / skidTyre * width;
-      final names = [
-        'start',
-        for (var i = 0; i < middles; i++) 'middle',
-        'end',
-      ];
-      final total = piece * names.length;
-      final b = MeshBuilder();
-      for (final (k, p) in names.indexed) {
-        final r = (rects[p]! as List).cast<int>();
-        final u0 = r[0] / atlas.width, u1 = (r[0] + r[2]) / atlas.width;
-        final v0 = r[1] / atlas.height, v1 = (r[1] + r[3]) / atlas.height;
-        final z0 = hz - total + k * piece, z1 = z0 + piece;
-        final a = b.vertex(hx + width / 2, lift, z0, 0, 1, 0, u0, v0);
-        final bb = b.vertex(hx - width / 2, lift, z0, 0, 1, 0, u0, v1);
-        final cc = b.vertex(hx - width / 2, lift, z1, 0, 1, 0, u1, v1);
-        final dd = b.vertex(hx + width / 2, lift, z1, 0, 1, 0, u1, v0);
-        b.triangle(a, bb, cc);
-        b.triangle(a, cc, dd);
-      }
-      return Node(
-        name: 'marks_$wheel',
-        mesh: b.build(),
-        depthBias: 0.05,
-        material: Surface(
-          texture: atlas,
-          lit: false,
-          fogged: false,
-          doubleSided: true,
-          crisp: true,
-        ),
+      return _marksOnRoad(
+        atlas,
+        layout,
+        tread,
+        mark,
+        at.x + hub[0],
+        at.z + hub[2],
+        middles,
+        'marks_$wheel',
       );
     }
 
-    // The spark billboard: one frame of the steady stream standing at
-    // the bare rim's outer contact, facing out from the car's right side
-    // (-X), thrown back along the road (-Z).
-    final steady = sparks['steady']!;
-    final sparkImg = await _image(carGlb, steady['image'] as String);
-    final fw = (steady['frameWidth'] as num).toDouble();
-    final bm = (steady['billboardMetres'] as num).toDouble();
-    final piv = (steady['pivot'] as List).cast<num>();
-    final cnt = ((wheels['rear.right']!['rimContacts'] as List).first as List)
-        .cast<num>();
-    final cx = at.x + cnt[0] - 0.06, cz = at.z + cnt[2];
-    final frame = 5, cols = steady['columns'] as int;
-    final u0 = (frame % cols) * fw / sparkImg.width;
-    final u1 = u0 + fw / sparkImg.width;
-    final v0 = (frame ~/ cols) * fw / sparkImg.height;
-    final v1 = v0 + fw / sparkImg.height;
-    // (Frame +x is the way the car goes, +Z; its pivot on the contact.)
-    final zl = cz - piv[0] * bm, zr = zl + bm;
-    final yt = piv[1] * bm, yb = yt - bm;
-    final sb = MeshBuilder();
-    final s0 = sb.vertex(cx, yt, zl, -1, 0, 0, u0, v0);
-    final s1 = sb.vertex(cx, yt, zr, -1, 0, 0, u1, v0);
-    final s2 = sb.vertex(cx, yb, zr, -1, 0, 0, u1, v1);
-    final s3 = sb.vertex(cx, yb, zl, -1, 0, 0, u0, v1);
-    sb.triangle(s0, s1, s2);
-    sb.triangle(s0, s2, s3);
-    final spark = Node(
-      name: 'sparks',
-      mesh: sb.build(),
-      depthBias: 0.2,
-      material: Surface(
-        texture: sparkImg,
-        lit: false,
-        fogged: false,
-        doubleSided: true,
-        crisp: true,
-      ),
-    );
+    // The sparks: one frame of the steady stream at the bare rim's outer
+    // contact, thrown back along the road (-Z), stood as the car's file
+    // says (`tyres.sparks.place`).
+    final sparkSet = await _Sparks.of(carGlb);
+    final contact =
+        at + _v3((wheels['rear.right']!['rimContacts'] as List).first);
+    final hub = at + _v3(wheels['rear.right']!['hub']);
     final scene = Scene(
       sky: area.sky,
       ambient: 0xFFB0B4BC,
@@ -738,8 +957,7 @@ void main() {
     scene.root
       ..add(marks('front.right', markOf['flat']!, 16))
       ..add(marks('rear.right', markOf['rim']!, 4))
-      ..add(holder)
-      ..add(spark);
+      ..add(holder);
     final renderer = GpuRenderer();
     Future<void> shot(
       Vector3 from,
@@ -748,19 +966,20 @@ void main() {
       double sw,
       double fov,
     ) async {
-      final dd = to - from;
-      final cam = Camera(
-        yaw: math.atan2(-dd.x, -dd.z),
-        pitch: math.asin(dd.y / dd.length),
-        fov: fov,
-        near: 0.1,
-      )..position = from;
-      final img = await renderer.renderImage(
+      final img = await _withSparks(
+        renderer,
         scene,
-        cam,
-        const RenderOptions(),
-        width: sw.round(),
-        height: (sceneH - 30).round(),
+        _lookAt(from, to, fov),
+        sw.round(),
+        (sceneH - 30).round(),
+        sparkSet.at(
+          strength: 'steady',
+          frame: 5,
+          contact: contact,
+          hub: hub,
+          thrown: Vector3(0, 0, -1),
+          camera: from,
+        ),
       );
       c.drawImage(img, ui.Offset(x, h - sceneH - 10), ui.Paint());
     }
@@ -789,5 +1008,289 @@ void main() {
       40,
     );
     await _save(rec, w, h, 'tyres_marks_sparks.png');
+  });
+
+  test('sparks sheets', skip: mode != 'sparks', () async {
+    await _fonts();
+    // The road and its gouges, read back from a room export.
+    final road = _roomOf('phAsphalt');
+    final layout = (_skid(road)['sets']! as Map)['rubber']! as Map;
+    final atlas = (await _marks(road))['rubber']!;
+    final area = RoomDesign(
+      name: 'Sparks',
+      width: 30,
+      depth: 30,
+      floor: 'phAsphalt',
+      outdoor: true,
+    );
+    final roomGlb = exportRoomGlb(area);
+    final renderer = GpuRenderer();
+    final at = Vector3(0, 0, 2);
+    final thrown = Vector3(0, 0, -1);
+
+    // A car of [body] going +Z on its bare rear right rim, on the road,
+    // its gouges behind it: the scene, its sparks, the rim's outer
+    // contact and its wheel's middle.
+    Future<(Scene, _Sparks, Vector3, Vector3)> carOn(
+      String body,
+      int paint,
+    ) async {
+      final car = CarKit.repair(
+        CarDesign(
+          name: body,
+          parts: {'body': body, 'tyre': 'street'},
+          colors: {'paint': paint},
+        ),
+      ).copyWith(tyres: const {'rear.right': 'rim'});
+      final carGlb = exportCarGlb(buildCarModel(car));
+      final (cj, _) = _chunks(carGlb);
+      final tyres = (cj['extras']! as Map)['tyres']! as Map;
+      final wheel = ((tyres['wheels']! as Map)['rear.right']! as Map);
+      final loaded = (await loadGltfModel(carGlb, name: 'car')).node;
+      final lean = CarGlbSwitches(loaded, carGlb).settleOnTyres();
+      final holder = Node(
+        name: 'lean',
+        position: at - Vector3(0, lean.down, 0),
+        rotation: lean.turn,
+      )..add(loaded);
+      final hub = at + _v3(wheel['hub']);
+      final scene = Scene(
+        sky: area.sky,
+        ambient: 0xFFB0B4BC,
+        sunDirection: Vector3(-0.4, -1, -0.3),
+      )..root.add((await loadGltfModel(roomGlb, name: 'room')).node);
+      scene.root
+        ..add(
+          _marksOnRoad(
+            atlas,
+            layout,
+            tyres['tread'] as String,
+            (tyres['marks']! as Map)['rim'] as String,
+            hub.x,
+            hub.z,
+            6,
+            'gouges',
+          ),
+        )
+        ..add(holder);
+      return (
+        scene,
+        await _Sparks.of(carGlb),
+        at + _v3((wheel['rimContacts'] as List).first),
+        hub,
+      );
+    }
+
+    // One picture: the camera [dist] m from the contact, [round] degrees
+    // round from straight behind the car towards the wheel's side,
+    // [height] m up.
+    Future<void> cell(
+      ui.Canvas c,
+      (Scene, _Sparks, Vector3, Vector3) car,
+      String strength,
+      int frame,
+      double round,
+      double height,
+      double dist,
+      double x,
+      double y,
+      double cw,
+      double ch,
+      String label, {
+      double fov = 38,
+      double ahead = 0.7,
+    }) async {
+      final (scene, sparks, contact, hub) = car;
+      final side = contact.x < at.x ? -1.0 : 1.0;
+      final a = round * math.pi / 180;
+      final from =
+          contact +
+          Vector3(side * math.sin(a) * dist, height, -math.cos(a) * dist);
+      final img = await _withSparks(
+        renderer,
+        scene,
+        _lookAt(from, contact + Vector3(0, 0.3, ahead), fov),
+        cw.round(),
+        ch.round(),
+        sparks.at(
+          strength: strength,
+          frame: frame,
+          contact: contact,
+          hub: hub,
+          thrown: thrown,
+          camera: from,
+        ),
+      );
+      c.drawImage(img, ui.Offset(x, y), ui.Paint());
+      _text(c, label, x + 6, y + 4, size: 12, width: cw - 12);
+    }
+
+    final hatch = await carOn('hotHatch', 0xFF2E5CC8);
+
+    // (1) Round the car, at car height and a little above.
+    {
+      const cw = 440.0, ch = 330.0;
+      const rounds = [0.0, 30.0, 60.0, 90.0, 130.0];
+      const heights = [(0.7, 'car height'), (2.2, 'a little above')];
+      const w = 5 * (cw + 4) + 4, h = 44 + 2 * (ch + 4);
+      final rec = ui.PictureRecorder();
+      final c = _start(rec, w, h);
+      _text(
+        c,
+        'Rim sparks on the car (steady), read back from its file and stood '
+        'as its tyres.sparks.place says: from straight behind round to the '
+        'front, at car height and a little above.',
+        12,
+        10,
+        size: 16,
+        width: w - 24,
+      );
+      for (final (r, (hgt, name)) in heights.indexed) {
+        for (final (k, round) in rounds.indexed) {
+          await cell(
+            c,
+            hatch,
+            'steady',
+            5,
+            round,
+            hgt,
+            5,
+            4 + k * (cw + 4),
+            44 + r * (ch + 4),
+            cw,
+            ch,
+            '${round.round()} deg round, $name',
+          );
+        }
+      }
+      await _save(rec, w, h, 'sparks_angles.png');
+    }
+
+    // (2) The three strengths.
+    {
+      const cw = 520.0, ch = 390.0;
+      const views = [
+        (90.0, 0.7, 4.5, 'from the side'),
+        (45.0, 1.5, 4.5, 'rear three-quarter'),
+        (0.0, 2.3, 6.5, 'chase camera'),
+      ];
+      const w = 3 * (cw + 4) + 4, h = 44 + 3 * (ch + 4);
+      final rec = ui.PictureRecorder();
+      final c = _start(rec, w, h);
+      _text(
+        c,
+        'Rim sparks, the three strengths (light, steady, shower): from the '
+        'side, rear three-quarter and a chase camera.',
+        12,
+        10,
+        size: 16,
+        width: w - 24,
+      );
+      for (final (r, s) in ['light', 'steady', 'shower'].indexed) {
+        for (final (k, (round, hgt, dist, name)) in views.indexed) {
+          await cell(
+            c,
+            hatch,
+            s,
+            5,
+            round,
+            hgt,
+            dist,
+            4 + k * (cw + 4),
+            44 + r * (ch + 4),
+            cw,
+            ch,
+            '$s, $name',
+            ahead: k == 2 ? 1.6 : 0.7,
+          );
+        }
+      }
+      await _save(rec, w, h, 'sparks_strengths.png');
+    }
+
+    // (3) Frames of the loop, close.
+    {
+      const cw = 440.0, ch = 330.0;
+      const w = 4 * (cw + 4) + 4, h = 44 + 2 * (ch + 4);
+      final rec = ui.PictureRecorder();
+      final c = _start(rec, w, h);
+      _text(
+        c,
+        'Rim sparks close up: eight frames of the steady loop (every second '
+        'one of its 16, 24 a second).',
+        12,
+        10,
+        size: 16,
+        width: w - 24,
+      );
+      for (var k = 0; k < 8; k++) {
+        await cell(
+          c,
+          hatch,
+          'steady',
+          k * 2,
+          62,
+          0.65,
+          2.6,
+          4 + (k % 4) * (cw + 4),
+          44 + (k ~/ 4) * (ch + 4),
+          cw,
+          ch,
+          'frame ${k * 2}',
+          ahead: 0.2,
+        );
+      }
+      await _save(rec, w, h, 'sparks_loop.png');
+    }
+
+    // (4) Every body.
+    {
+      const cw = 520.0, ch = 390.0;
+      const paints = [
+        0xFFC83030,
+        0xFF2E5CC8,
+        0xFF3C8C50,
+        0xFFE8E4D8,
+        0xFFE0A020,
+        0xFF30A0A8,
+        0xFF7A3CA8,
+        0xFFD86020,
+        0xFF2C2C34,
+      ];
+      final bodies = [for (final b in carBodies) b.id];
+      final rows = (bodies.length + 2) ~/ 3;
+      final w = 3 * (cw + 4) + 4, h = 44 + rows * (ch + 4);
+      final rec = ui.PictureRecorder();
+      final c = _start(rec, w, h);
+      _text(
+        c,
+        'Rim sparks on every body (rear right on the bare rim): steady and '
+        'shower by turns, rear three-quarter.',
+        12,
+        10,
+        size: 16,
+        width: w - 24,
+      );
+      for (final (k, body) in bodies.indexed) {
+        final s = k.isEven ? 'steady' : 'shower';
+        await cell(
+          c,
+          body == 'hotHatch'
+              ? hatch
+              : await carOn(body, paints[k % paints.length]),
+          s,
+          3 + k,
+          k % 3 == 2 ? 20 : 50,
+          k % 3 == 1 ? 2.0 : 1.2,
+          4.8,
+          4 + (k % 3) * (cw + 4),
+          44 + (k ~/ 3) * (ch + 4),
+          cw,
+          ch,
+          '$body, $s',
+        );
+      }
+      await _save(rec, w, h, 'sparks_bodies.png');
+    }
   });
 }

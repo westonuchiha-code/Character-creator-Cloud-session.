@@ -1092,12 +1092,19 @@ class _TyreExport {
         'thrown':
             'back along the road from the contact, against the way '
             'the wheel goes, a little up; they fall',
+        // Each strength from the side...
         'effects': {
           for (final e in rimSparkEffects.entries)
-            e.key: sparkSidecar(
-              rimSparkEffectsOrdered.firstWhere((f) => f.name == e.value),
-            ),
+            e.key: sparkSidecar(sparkSide(e.value)),
         },
+        // ...and the same spray end on (a camera behind or ahead).
+        'endEffects': {
+          for (final e in rimSparkEffects.entries)
+            e.key: sparkSidecar(sparkEnd(e.value)),
+        },
+        // How to stand the two at a contact, whatever side the camera
+        // is on.
+        'place': sparkPlacement(_round(rolling(TyreState.rim))),
       },
   };
 }
