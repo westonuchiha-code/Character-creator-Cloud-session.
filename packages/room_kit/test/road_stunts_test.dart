@@ -272,4 +272,50 @@ void main() {
       contains('throughBuilding'),
     );
   });
+
+  test('an object with no state set exports in its starting state; one '
+      'with a state keeps it', () {
+    final base = RoomDesign(
+      name: 'n',
+      width: 40,
+      depth: 40,
+      floor: 'phAsphalt',
+      outdoor: true,
+    );
+    final d = base.copyWith(
+      terrain: () => RoomTerrain.flat(base),
+      objects: const [
+        PlacedObject(id: 'a', type: 'rpSteel', x: 6, z: 6),
+        PlacedObject(id: 'b', type: 'rpSteel', x: 20, z: 6, value: 'bent'),
+      ],
+    );
+    final j = _json(exportRoomGlb(d));
+    final nodes = (j['nodes']! as List).cast<Map>();
+    Map node(String name) => nodes.firstWhere((n) => n['name'] == name);
+    bool shown(Map n) =>
+        ((n['extensions'] as Map?)?['KHR_node_visibility']
+            as Map?)?['visible'] !=
+        false;
+    expect((node('obj_a')['extras'] as Map)['state'], 'intact');
+    expect((node('obj_b')['extras'] as Map)['state'], 'bent');
+    for (final (id, on) in const [('a', 'intact'), ('b', 'bent')]) {
+      final stated = nodes.where(
+        (n) => (n['name'] as String).startsWith('${id}_state_'),
+      );
+      expect(stated, isNotEmpty);
+      for (final n in stated) {
+        final states = (n['name'] as String).split('_state_').last.split('+');
+        expect(shown(n), states.contains(on), reason: '${n['name']}');
+      }
+    }
+    // (The design it carries is as the Creator would hold it.)
+    final objs = (((j['extras']! as Map)['design'] as Map)['objects'] as List)
+        .cast<Map>();
+    expect(objs.map((o) => o['state']), ['intact', 'bent']);
+    // (A design whose states are all set is left as it is.)
+    final set = d.copyWith(
+      objects: [for (final o in d.objects) o.withValue(o.value ?? 'intact')],
+    );
+    expect(identical(withStartStates(set), set), isTrue);
+  });
 }

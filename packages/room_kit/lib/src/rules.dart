@@ -59,6 +59,38 @@ Set<(int, int)> crownCells(RoomObjectType t, int x, int z, int turn) {
   };
 }
 
+/// [o] as the Creator holds it: an object with states but none set (a
+/// design written by hand or by a game) starts in its type's starting
+/// state, with the flags that go with it, as [repairRoom] sets it. One
+/// whose state is set is [o] itself, unchanged.
+PlacedObject startedObject(RoomObjectType t, PlacedObject o) {
+  final states = t.tags.states;
+  if (states.isEmpty || states.contains(o.value)) return o;
+  final flags = {...o.state};
+  for (final e in t.tags.startState.entries) {
+    if (flags[e.key] is! bool) flags[e.key] = e.value;
+  }
+  return o.copyWith(state: flags).withValue(t.tags.valueFor(flags));
+}
+
+/// [d] with each object [startedObject] ([d] itself when every object
+/// with states has one set).
+RoomDesign withStartStates(RoomDesign d) {
+  var changed = false;
+  final objects = [
+    for (final o in d.objects)
+      if (roomObjectType(o.type) case final t?)
+        () {
+          final s = startedObject(t, o);
+          if (!identical(s, o)) changed = true;
+          return s;
+        }()
+      else
+        o,
+  ];
+  return changed ? d.copyWith(objects: objects) : d;
+}
+
 /// Where [o] stands in the room: its middle on the floor or on what it
 /// stands on (x, y, z, metres) and its turn (radians about +y).
 (double, double, double, double) objectPlacement(RoomDesign d, PlacedObject o) {

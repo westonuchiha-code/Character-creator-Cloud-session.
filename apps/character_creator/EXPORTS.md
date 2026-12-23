@@ -2710,6 +2710,13 @@ kinds at most).
 unchanged: the state is read from the flags (`on` true: `on`, false:
 `off`; `open` true: `open`, false: `closed`).
 
+**No state set** (a design written by hand or by a game's AI): an
+object whose type has states but whose `state` is missing (or not one
+of them) is built and exported in its type's starting state (a light
+`on`, everything else its first state), with the flags that go with it,
+just as the Creator places it (room_kit `startedObject`); the exported
+`design` carries that state. An object whose state is set keeps it.
+
 ## Dungeons: `<name>.building.json` + `<key>.room.json`
 
 A dungeon (caves, ruins, sewers, factories; room_kit's `dungeonBuildings`,

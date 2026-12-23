@@ -312,6 +312,9 @@ RoomModel buildRoomModel(
   FacetLook look = FacetLook.ps1,
   bool allLooks = false,
 }) {
+  // (An object with states but none set starts in its first, as the
+  // Creator places it: a design written by hand or by a game.)
+  d = withStartStates(d);
   final floor = _groundOr(d, d.floor);
   final walls = roomFinish(d.walls, FinishUse.walls);
   final ceiling = roomFinish(d.ceiling, FinishUse.ceiling);
@@ -1861,6 +1864,7 @@ RoomPart _object(
   Set<String> doors = const {},
   bool allLooks = false,
 }) {
+  o = startedObject(t, o);
   // (Painted in its colourway: the same blocks, other colours and maybe
   // a photo material.)
   // (Only the parts in the look it shows: a plate's topping, a pan's
