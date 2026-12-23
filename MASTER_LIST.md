@@ -287,6 +287,15 @@ time, in this order; ask the owner for reference photos before each that needs t
    is wanted as an export option too if cheap ("I would love to have both of these styles").
    Step 1, owner: "yes use Fable to test the first photo": one realistic head from the owner's own
    photo (review/refs/owner_faces, private, never in git).
+   Owner after the test (2026-12-23, verbatim): "let's pause the in between style cuz unless work
+   there shares work with the work we're doing on the realistic style we should just do one thing
+   at a time"; the head is not "anywhere close to looking good enough to be in a game ... the beard
+   and hairstyles are too drastically different colors ... the beard looks like bark the hairline is
+   wrong and weird ... you're probably going to have to send me a gif of it working, and we after we
+   get done with the face we'll probably have to do the body and then we'll have to do a test with
+   some of the dances ... we have to prove that it's going to look good before we put a bunch of
+   effort into solidifying it". So: a PROOF first, in steps: face good enough (+ GIF), then body,
+   then a dance test; only then decide if it becomes part of the creator. In-between style paused.
 
 Room Creator
 11. ✅ DONE (owner approved 2026-12-20, 13b53ad: shop, mall, arcade; no inn yet: no reference) **Town interiors**: shop, inn, mall and arcade objects, from Photo World
