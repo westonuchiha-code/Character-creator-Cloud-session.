@@ -1,7 +1,6 @@
-# The demo games' Android APKs (Test Track, Battle Test), built only when
-# started by hand (Actions tab or the API), each posted to its own
-# <app>-latest pre-release.
-name: Demo games APKs
+# The racing game's Android APK (Test Track), built only when started by hand
+# (Actions tab or the API), posted to the test_track-latest pre-release.
+name: Test Track APK
 
 on:
   workflow_dispatch:
@@ -23,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [test_track, battle_test]
+        app: [test_track]
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
@@ -78,7 +77,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ matrix.app }}-latest
-          TITLE: ${{ matrix.app == 'battle_test' && 'Battle Test (latest)' || 'Test Track (latest)' }}
+          TITLE: Test Track (latest)
         run: |
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" --prerelease --title "$TITLE" \
