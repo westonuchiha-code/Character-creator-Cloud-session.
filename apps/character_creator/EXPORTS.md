@@ -1577,6 +1577,80 @@ damage"): it draws exactly what the file with every stage draws at the
 design's stages, lights off and every light on, and every lamp's node
 is in it. The Game pack writes cars with every stage.
 
+### Cars: Interior condition
+
+The inside of every car has four conditions, like the damage stages
+outside: **likeNew** (like new, or renovated), **used** (a shiny worn
+patch where the driver sits and on the driver's outer bolster, light
+stains on the passenger and rear seats and the carpet, a scuffed driver's
+mat, a little faded), **worn** (plainly faded and grubby, a split seam on
+the driver's cushion and bolster, the dash top cracked, two heater knobs
+and the glovebox catch gone, dirty floors, a stained roof lining, the
+door cards kicked and their armrests worn) and **wrecked** (that, plus
+smoke: everything darker, the roof lining most; a burn and tears with
+the foam showing in the seats, the stereo pulled out leaving its wires, a
+cracked screen and gauge, the driver's mat worn through, a door card torn
+at a corner, and the front passenger's backrest broken, flopped back where
+there is room behind it). It covers every seat and every seat cover
+(each cover wears its own way: leather and vinyl crease and crack, cloth
+goes bare and pills, fur mats), the steering wheel, the mats, the dash,
+the cabin's floor, sides and roof lining, the door cards and the soft
+things filling the back. A design keeps it in its `interiorWear` part
+(the creator's Interior > Condition page; like new to start).
+
+The file always holds **every condition** (unless the Save menu's
+"Damage stages in .glb" is off: then only the design's, nothing to switch):
+
+- Each piece that wears has a node at each condition: its own name at
+  like new, `<piece>.wear.<stage>` for the others (`seat.front.right.wear.worn`,
+  `dash.wear.wrecked`), in the same place under the same hinge (but the
+  broken backrest). Each carries `extras.wearStage` and (not like new)
+  `wearOf`: the piece it is a version of. The ones the design does not
+  show are hidden (`KHR_node_visibility` and `extras.visible: false`).
+- The door cards: at used, worn and wrecked, a card laid a finger inside
+  each door's own card, on the door's hinge, for each of the door's damage
+  stages (a wrecked door's card is dented with it):
+  `door.right.card.worn` (on the good door), `door.right.card.worn.wrecked`
+  (on the wrecked one). Each carries `doorCardOf` (its door) and `onDamage`
+  (the door's stage it fits). Show the one for the condition and the
+  door's damage stage now; none at like new.
+- Each condition has its own page, `cabin used`, `cabin worn`, `cabin wrecked`
+  (in `textureSizes`).
+- `extras.interiorWear`: `stages`, `labels`, `stage` (the design's),
+  `nodes` (each condition's node names), `doorCards` (`{door: {stage:
+  {damageStage: node}}}`), `pages`, `followDamage` (the condition each
+  damage stage gives), `broken` (`{wrecked: {seat, angle}}`: which
+  backrest flops back and how far, in radians; empty where none has room)
+  and `triangles` (the hidden conditions').
+- Each seat's node lists every version of its cushion and back
+  (`extras.wearNodes: {cushion: [...], back: [...]}`), so a game moving a
+  seat moves them all. `gameData.upholstery.condition` names the design's
+  condition.
+
+How a game picks (its choice, not the creator's): set the condition on
+its own (a renovating game steps it up as the player works), or have it
+follow the outside: take the worst damaged part's stage and look it up in
+`followDamage` (good: like new, beatUp: used, damaged: worn, wrecked:
+wrecked). To set it: show the names under the condition in `nodes`, hide
+the rest, and show the door card for each door's condition and damage
+stage. car_kit's `CarGlbSwitches` does it: `hasInteriorWear`,
+`interiorWear = InteriorWear.worn`, `followDamage()`; its door cards follow
+`setDamage`. Checked on every body plain and kitted
+(`packages/car_kit/test/interior_wear_test.dart`): every condition listed
+and in the file, the file switched to each condition draws the same
+meshes in the same places as that design's own file and the creator, the
+door cards follow a wrecked door, and the file without the stages draws
+the design as the creator does; every seat cover's tiles are painted at
+every stage; the broken backrest has room. The conditions add about
+0.8-1 MB to a file with every stage (2.3-2.8 MB plain, 3.1-3.7 MB kitted;
+one condition only: 0.45 MB plain, 0.7-0.76 MB kitted). Review sheets:
+`packages/car_kit/tool/interior_wear_sheet_test.dart` (MODE=early,
+covers, final).
+
+Marked, not built: no backrest breaks on the Roadster or Gullwing Coupe
+(no room behind the seats) or in fixed-back racing seats; the Roadster's
+roof lining (part of its body piece) does not age; the gear knob stays on.
+
 ### Cars: Tyres
 
 Popped tyres (master list 10j6): every wheel of every car can be **good**,
