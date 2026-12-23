@@ -248,6 +248,7 @@ time, in this order; ask the owner for reference photos before each that needs t
    b. Business stripe livery along the side, for shop and trade vans (photo 2).
    c. A three-wheeler micro truck as a new body, with its add-ons: big painted art panels on the box, a fancy sign topper over the cab, decorations (ivy, gear sculptures) (photos 3, 4).
    d. Ladder rack over the cab, a guard behind the cab, and a tied-down bed load (paper bundles, boxes, rope) (photo 5).
+   Fable approved for these (owner, 2026-12-23, verbatim): "And you can use Fable for the new car stuff".
 10k. **Combat and pickups** (BACK BURNER, owner 2026-12-23, verbatim: "I wouldn't worry about combat I think it's mostly going to be racing and upgrading your car and stuff I think there will be like a derby but I think it will be more like crashing but I don't know yet weapons are on the back burner and light combat in general."; not before the car demo): car-mounted weapons (guns, rocket pods, flamethrower, mines,
    rams) and their projectiles; item boxes; health, ammo and boost pickups. Needs photos.
 10l. **Wreck and racing effects**: damage smoke and fire, parts breaking off and flying,
