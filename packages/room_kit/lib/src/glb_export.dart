@@ -17,6 +17,7 @@ import 'package:item_kit/item_kit.dart' show Surf;
 import 'build.dart';
 import 'catalogue.dart';
 import 'design.dart';
+import 'road_stunts.dart';
 import 'room_items.dart';
 import 'skater_art.dart';
 import 'skid_grounds.dart';
@@ -713,13 +714,18 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
         ],
       // (Roads: lanes, directions, speed classes and ends, for traffic
       // and for joining roads on, road_data.dart.)
+      // (Each with the closures and shortcuts on it: road_stunts.dart.)
       if (d.outdoor && streetNetOf(d).streets.isNotEmpty)
-        'roads': streetGameData(d),
+        'roads': linkRoads(
+          streetGameData(d),
+          closureGameData(d),
+          shortcutGameData(d, m.root),
+        ),
       // (What gives way when run into: each such object's node, how
       // it goes and how hard a hit it takes, catalogue.dart's BreakTag;
       // each fence panel too, its stages and pieces.)
-      if ([...breakables(d), ...wallBreakables(m.root)] case final bs
-          when bs.isNotEmpty)
+      if ([...breakables(d), ...wallBreakables(m.root), ...closureBreakables(d)]
+          case final bs when bs.isNotEmpty)
         'breakables': bs,
       // (Fences that break: each run's panels in order, their posts and
       // neighbours, and the loose pieces' hidden nodes, fences.dart.)
@@ -732,6 +738,25 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
                 for (final c in p.children) c.name: c.extras,
           },
         },
+      // (Ramps: where each leaves the ground and its lip, how high and
+      // steep, and where a car leaving it lands at a range of speeds,
+      // marked where that is on a building or off the area.)
+      if (rampGameData(d) case final rs when rs.isNotEmpty) 'ramps': rs,
+      // (Closed roads: what stands across each street and where, and the
+      // hidden loose chunks they throw, closures.dart.)
+      if (closureGameData(d) case final cs when cs.isNotEmpty)
+        'closures': {
+          'closures': cs,
+          'pieces': {
+            for (final p in m.root.children)
+              if (p.name == 'closure_pieces')
+                for (final c in p.children) c.name: c.extras,
+          },
+        },
+      // (Shortcuts off the roads: their line, where they leave and
+      // rejoin the roads, and what stands in their way.)
+      if (shortcutGameData(d, m.root) case final ss when ss.isNotEmpty)
+        'shortcuts': ss,
       // (Skid marks: the set on each ground, the pictures beside the
       // file: skid_grounds.dart.)
       'skidMarks': roomSkidMarks(d, names),

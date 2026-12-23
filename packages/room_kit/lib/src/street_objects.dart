@@ -42,6 +42,7 @@ part 'beach_shore.dart';
 part 'winter_props.dart';
 part 'track_props.dart';
 part 'fence_props.dart';
+part 'stunt_props.dart';
 
 // ------------------------------------------------------------- helpers
 
@@ -494,6 +495,7 @@ const _cols = <String, _Cols>{
   ..._utilityCols,
   ..._trackCols,
   ..._fenceCols,
+  ..._stuntCols,
 };
 
 /// Each model's colour slots: every part painted in a slot's colour
@@ -564,4 +566,5 @@ final streetColourways = <String, List<RoomColourway>>{
   ..._utilityWays,
   ..._trackWays,
   ..._fenceWays,
+  ..._stuntWays,
 };

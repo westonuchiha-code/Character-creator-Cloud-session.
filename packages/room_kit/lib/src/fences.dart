@@ -16,7 +16,7 @@ import 'dart:math' as math;
 import 'build.dart' show buildingInsideAny;
 import 'design.dart';
 import 'street_objects.dart'
-    show fenceDefaultLength, gateLength, fenceStates, gateStates;
+    show fenceDefaultLength, fenceGates, gateLength, fenceStates, gateStates;
 
 /// The most fence runs in one area.
 const maxFenceRuns = 32;
@@ -25,13 +25,17 @@ const maxFenceRuns = 32;
 enum FenceKind {
   picket('Picket fence', 'fcPicket'),
   farm('Farm fence', 'fcFarm'),
-  metal('Steel bar fence', 'fcMetal');
+  metal('Steel bar fence', 'fcMetal', gateObject: 'fcMetalGate'),
+  chain('Chain-link fence', 'fcChain', gateObject: 'fcChainGate');
 
-  const FenceKind(this.label, this.object);
+  const FenceKind(this.label, this.object, {this.gateObject});
   final String label;
 
   /// Its panel's catalogue object (fence_props.dart).
   final String object;
+
+  /// Its gate's (null: none: a way in is left open).
+  final String? gateObject;
 
   static FenceKind? byName(Object? v) {
     for (final k in values) {
@@ -233,7 +237,7 @@ class FencePanel {
   /// front (+z) faces right of that.
   double get turn => math.atan2(-(b.$3 - a.$3), b.$1 - a.$1);
 
-  bool get gate => object == 'fcMetalGate';
+  bool get gate => fenceGates.contains(object);
 
   List<String> get states => gate ? gateStates : fenceStates;
 }
@@ -386,7 +390,7 @@ FenceRunLayout _lay(RoomDesign d, RoomFence f) {
         legs.add(straight(stops[k], stops[k + 1], ok));
       }
       if (half > 0 &&
-          f.kind == FenceKind.metal &&
+          f.kind.gateObject != null &&
           ok(to.$1, to.$2) &&
           ok(from.$1, from.$2) &&
           ok(mx, mz)) {
@@ -423,7 +427,7 @@ FenceRunLayout _lay(RoomDesign d, RoomFence f) {
       legs
         ..add(straight(p, g0, ok))
         ..add(straight(g1, q, ok));
-      if (f.kind == FenceKind.metal &&
+      if (f.kind.gateObject != null &&
           ok(g0.$1, g0.$2) &&
           ok(g1.$1, g1.$2) &&
           ok(mx, mz)) {
@@ -486,7 +490,7 @@ FenceRunLayout _lay(RoomDesign d, RoomFence f) {
     }
   }
   for (final (a, b) in gates) {
-    spans.add((a, b, 'fcMetalGate'));
+    spans.add((a, b, f.kind.gateObject!));
   }
   // Whose post stands where: a gate has both of its own; any other
   // panel its left one, and its right one only where nothing goes on.
@@ -497,15 +501,15 @@ FenceRunLayout _lay(RoomDesign d, RoomFence f) {
   (double, double, double) foot((double, double) p) =>
       (p.$1, groundHeight(d, p.$1, p.$2), p.$2);
   for (final (i, (a, b, object)) in spans.indexed) {
-    final isGate = object == 'fcMetalGate';
+    final isGate = fenceGates.contains(object);
     bool gateAt((double, double) p) => spans.any(
-      (s) => s.$3 == 'fcMetalGate' && (same(s.$1, p) || same(s.$2, p)),
+      (s) => fenceGates.contains(s.$3) && (same(s.$1, p) || same(s.$2, p)),
     );
     final left = isGate || !gateAt(a);
     final right =
         isGate ||
         (!gateAt(b) &&
-            !spans.any((s) => s.$3 != 'fcMetalGate' && same(s.$1, b)));
+            !spans.any((s) => !fenceGates.contains(s.$3) && same(s.$1, b)));
     final panel = FencePanel(
       id: '${f.id}_${i + 1}',
       object: object,

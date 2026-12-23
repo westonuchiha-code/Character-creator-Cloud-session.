@@ -38,7 +38,7 @@ import 'room_items.dart';
 import 'rules.dart';
 import 'skater_art.dart';
 import 'skater_objects.dart' show cutoutMesh;
-import 'street_objects.dart' show fencePanelType;
+import 'street_objects.dart' show fencePanelType, hoardingPanelType;
 import 'snow_ground.dart'
     show frostedWall, iceFinish, slushRoadFinish, slushedPaint, snowyGround;
 import 'vault.dart';
@@ -46,6 +46,7 @@ import 'vault.dart';
 part 'battle_build.dart';
 part 'building_breaks.dart';
 part 'building_build.dart';
+part 'closure_build.dart';
 part 'fence_build.dart';
 part 'ground_build.dart';
 part 'landform_build.dart';
@@ -481,6 +482,12 @@ RoomModel buildRoomModel(
   // loose pieces they throw, hidden.)
   if (d.outdoor && d.fenceRuns.isNotEmpty) {
     root.children.addAll(_fenceParts(d));
+  }
+
+  // (Closed roads: what stands across each, and its loose chunks,
+  // hidden.)
+  if (d.outdoor && d.closures.isNotEmpty) {
+    root.children.addAll(_closureParts(d));
   }
 
   // (The battle set-up: its spots, camera and backdrop.)

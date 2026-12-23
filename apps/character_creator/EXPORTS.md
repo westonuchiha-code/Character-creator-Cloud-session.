@@ -3059,11 +3059,14 @@ car feels are the game's.
 **Kinds** (catalogue objects, group Fence, 4 colourways each, one muted):
 `fcPicket` (a house's picket fence, 2.4 m panels), `fcFarm` (farm post
 and rail, 2.8 m), `fcMetal` (steel bars with spear tips, 2.4 m) and
-`fcMetalGate` (a steel double gate, 3.2 m, its two posts its own). Each
-can also be placed on its own as an ordinary object.
+`fcMetalGate` (a steel double gate, 3.2 m, its two posts its own),
+`fcChain` (chain-link on steel tube posts, 2.6 m) and `fcChainGate` (a
+chain-link double gate, 3.2 m: broken, one leaf torn off and thrown, the
+other folded down with its mesh ripped). Each can also be placed on its
+own as an ordinary object.
 
 **In the design**: `fenceRuns` (outdoor areas, at most 32): `[{id, kind
-(picket|farm|metal), colourway?, street + sides (both|left|right) |
+(picket|farm|metal|chain), colourway?, street + sides (both|left|right) |
 building + yard (metres out from its walls, 0.5-8) + gate | points ([[x,
 z] cells], gate)}]`. A street run lines it past its pavement (or its
 guardrail), facing the road, following its curves and hills, stopping
@@ -3229,6 +3232,105 @@ wide), `timberOverHole` (its timber framing stays over a hole) and
 `deck` (rubble in front of its front lies on its deck).
 
 In the Room Creator: a building's **Walls that break** (see the manual).
+
+### Ramps, closed roads and shortcuts
+
+Ramps to jump, roads closed by things a car smashes through, and
+shortcuts off the roads (master list 10j5, step 3:
+`packages/room_kit/lib/src/stunt_props.dart` shapes the ramps and road
+blocks, `closures.dart` lays closures across their street,
+`closure_build.dart` puts them in the area, `road_stunts.dart` writes
+the data below; checked by `packages/room_kit/test/stunts_test.dart`
+(every ramp and road block in every state stands on the ground, fits
+its footprint and draws in order, each ramp's lip is where its data
+says) and `road_stunts_test.dart` (closures span their road, a landing
+on a building is marked, a shortcut finds its road ends and what is in
+its way, all read back from the exported .glb); sheets:
+`apps/character_creator/tool/stunt_sheet_test.dart`). They are the
+assets and the data: when something breaks, how a car flies and what
+it feels are the game's. Nothing is decided for a game: jump data comes
+at a range of speeds, every state ships, and what does not work well is
+marked.
+
+**Ramps** (catalogue objects, group Stunts, placed like any object;
+their front, +z turned by `turn`, is the way a car leaves): `rpPlank`
+(planks on two trestles, 0.9 m lip; states intact, cracked: middle
+planks snapped and sagging, broken: knocked over; chunks `rpPlankBoard`,
+`rpTrestle`, `rpTrestleLow`), `rpDirt` (a dirt kicker, 1 m), `rpSteel`
+(a steel loading ramp, 0.9 m; intact, bent) and `rpRoadEnd` (a
+half-built road end, 1.5 m, 7 m wide). **`extras.ramps`**: one each
+`{node, object, label, foot (where its run-up leaves the ground), lip
+(the middle of its top edge), lipHeight (over the ground there), angle
+(degrees up it leaves at), width (a car can use), direction, yaw,
+gravity (9.81), jumpsIn (the states it still jumps in: not broken),
+landings, marks}`, points in room space. `landings`: where a car
+leaving the lip lands at 8, 12, 16, 20, 25 and 30 m/s (29-108 km/h; no
+air drag, a game scales for its own): `{speed, speedKmh, at, distance,
+airtime, peak (highest over the lip), clear, blockedBy? (building |
+areaEdge), building?}`. `marks`: `landingBlocked` (`speeds`: where it
+hits or comes down on a building) and `landsOffArea` (past the area's
+edge), each with a note.
+
+**Road blocks** (group Roadblock, placed on their own or by a closure):
+`cbBarrier` (road-works barrier: striped board on legs with a lamp;
+damaged: top board hanging off one leg; broken: knocked flat; chunks
+`cbBarrierBoard`, `cbBarrierLeg`, `cbBarrierLamp`), `cbHoarding` (a
+builder's hoarding panel, 2.4 m; damaged: a hole punched low; broken: a
+car-wide gap, torn strips hanging from the top rail; chunks
+`cbHoardingStrip`, `cbHoardingStripTop`, `cbHoardingRail`,
+`cbHoardingPost`) and `cbCrates` (stacked crates; damaged: the top ones
+knocked off; broken: two crushed, boards scattered; chunk `cbCrate`).
+Their states, chunks (`goneIn`, `mass`, `centre`) and stages are in
+each node's `logic.breaks`, as for fences.
+
+**Closures in the design**: `closures` (outdoor areas, at most 32):
+`[{id, street, kind (roadworks|hoarding|chainLink|crates), at (0-1 of
+the street's length), gate? (chainLink: a double gate in the middle,
+where the road is wide enough), colourway?}]`. A closure stands across
+the whole road, a little past each kerb: road works = barriers end to
+end with a row of cones 3 m out each side; hoarding = `cbHoarding`
+panels; chain-link = `fcChain` panels (sharing posts) with the gate;
+crates = stacks across it. Each piece is an object node
+`obj_<closure>_<n>` (extras as any object's, plus `closure`), panels
+built to the length they are laid. Hidden, one of each chunk in each
+colourway used: `closure_pieces` (`visible: false`, `closurePieces:
+true`), children `closurepiece_<object>_<colourway|original>` (`extras:
+{closurePiece, colourway, label}`); a game copies them when a piece
+breaks, as with fences.
+
+**`extras.closures`**: `{closures, pieces}`. `closures`: one each `{id,
+kind, label, street, s (metres along it), at (the road's middle there),
+way (the street's direction there), width (across, kerb to kerb and a
+little past), gate?, colourway?, nodes, pieces [{node, object, at,
+length?}], marks}`; `marks`: `noGate` (a gate asked for, the road too
+narrow for it) and `gapsBetween` (crates: gaps a person slips through,
+not a car). `pieces`: every chunk node's extras by name.
+**`extras.breakables`** lists each closure piece that breaks (`{node,
+object, closure, kind: smashes|knocks, speed, stages, pieces, mass}`).
+
+**Shortcuts**: a path with `shortcut: true` in the design's `paths`.
+**`extras.shortcuts`**: one each `{id, ground, width, length, points
+(room space, on the ground), entry, exit, byRoad?, saves?, blocks,
+marks}`. `entry` / `exit`: the road nearest its first / last point
+`{street, s, road (the street's middle there), offRoad (how far outside
+the road that end is)}`, null without streets. `byRoad`: the distance
+along the street between them when both are on one street; `saves`:
+`byRoad - length` (below 0: a detour). `blocks`, in order along it
+(`along`, metres): `{kind: fence, node, object, fence, at}` (a panel
+it crosses), `{kind: closure, node, object, closure, at}`, `{kind:
+object, node, object, at}` (something that breaks, near its line) and
+`{kind: building, node, building, breakWalls (none|front|all), walls
+(the wall sections that break where it goes in and comes out), from,
+to}`. `marks`: `noRoad`, `endOffRoad` (an end more than 3 m past half
+its width from a road) and `throughBuilding` (it runs through a
+building whose walls do not break there: a car cannot get through).
+
+**`extras.roads`**: each road also lists `closures` (`[{id, s}]`) and
+`shortcuts` (`[{id, end: entry|exit, s}]`) on it, so a game's AI can
+route round a closure or take a shortcut from the road it is on.
+
+In the Room Creator: a street's **Closed off**, a path's **A shortcut**,
+and ramps and road blocks from the object list (see the manual).
 
 ## Attach points
 

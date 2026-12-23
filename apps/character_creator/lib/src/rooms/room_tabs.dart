@@ -760,6 +760,15 @@ List<PageRow> _groundRows(RoomCtx ctx) {
         format: (v) => _metres(v * RoomDesign.cell),
         onChanged: (v) => setPath(p.copyWith(width: v.round())),
       ),
+      // (Exported as a shortcut off the roads: where it leaves and
+      // rejoins them and what stands in its way, room_kit's
+      // road_stunts.dart.)
+      SwitchRow(
+        'A shortcut',
+        id: 'pathShortcut:${p.id}',
+        value: p.shortcut,
+        onChanged: (v) => setPath(p.copyWith(shortcut: v)),
+      ),
     ]);
     for (final (k, (px, pz)) in p.points.indexed) {
       rows.addAll([
@@ -1382,6 +1391,7 @@ List<PageRow> _streetRows(RoomCtx ctx) {
       ], id: 'streetRails:${s.id}'),
       ..._lineRows(ctx, s),
       ...fenceRows(ctx, street: s.id),
+      ...closureRows(ctx, s.id),
       ..._laneRows(s, setStreet),
       ChoiceRow('Laid', [
         Choice(
@@ -1631,7 +1641,7 @@ List<PageRow> fenceRows(RoomCtx ctx, {String? street, String? building}) {
         onChanged: (v) => put(f.copyWith(yard: v)),
       ),
       SwitchRow(
-        f.kind == FenceKind.metal
+        f.kind.gateObject != null
             ? 'A gate at its front'
             : 'A way in at its front',
         id: 'fenceGate:$key',
@@ -1653,6 +1663,85 @@ List<PageRow> fenceRows(RoomCtx ctx, {String? street, String? building}) {
             pick: () => put(f.copyWith(colourway: () => w.id)),
           ),
       ], id: 'fenceColours:$key'),
+  ];
+}
+
+/// A street closed off ([street]): by what (or not), where along it, a
+/// chain-link one's gate, and its colours. Closed roads (room_kit's
+/// closures.dart): every piece across it exports in every state, whole
+/// and as chunks.
+List<PageRow> closureRows(RoomCtx ctx, String street) {
+  final d = ctx.d;
+  final i = d.closures.indexWhere((c) => c.street == street);
+  final c = i < 0 ? null : d.closures[i];
+  void put(RoomClosure? n) {
+    final all = [...d.closures];
+    if (n == null) {
+      if (i >= 0) all.removeAt(i);
+    } else if (i >= 0) {
+      all[i] = n;
+    } else {
+      if (all.length >= maxClosures) return;
+      all.add(n);
+    }
+    ctx.controller.set(d.copyWith(closures: all));
+  }
+
+  // (Its colours: those of the main piece across it.)
+  final type = c == null
+      ? null
+      : roomObjectType(switch (c.kind) {
+          ClosureKind.roadworks => 'cbBarrier',
+          ClosureKind.hoarding => 'cbHoarding',
+          ClosureKind.chainLink => 'fcChain',
+          ClosureKind.crates => 'cbCrates',
+        });
+  return [
+    ChoiceRow('Closed off', [
+      Choice('No', selected: c == null, pick: () => put(null)),
+      for (final k in ClosureKind.values)
+        Choice(
+          k.label,
+          selected: c?.kind == k,
+          pick: () => put(
+            c?.copyWith(kind: k, colourway: () => null) ??
+                RoomClosure(id: d.freeId('closed'), street: street, kind: k),
+          ),
+        ),
+    ], id: 'closure:$street'),
+    if (c != null) ...[
+      NumberRow(
+        'Closed where along it',
+        id: 'closureAt:$street',
+        value: c.at,
+        min: 0,
+        max: 1,
+        steps: 20,
+        format: (v) => '${(v * 100).round()}%',
+        onChanged: (v) => put(c.copyWith(at: v)),
+      ),
+      if (c.kind == ClosureKind.chainLink)
+        SwitchRow(
+          'A gate in it',
+          id: 'closureGate:$street',
+          value: c.gate,
+          onChanged: (v) => put(c.copyWith(gate: v)),
+        ),
+      if (type != null)
+        ChoiceRow('Closure colours', [
+          Choice(
+            'As made',
+            selected: c.colourway == null,
+            pick: () => put(c.copyWith(colourway: () => null)),
+          ),
+          for (final w in colourwaysOf(type))
+            Choice(
+              w.label,
+              selected: c.colourway == w.id,
+              pick: () => put(c.copyWith(colourway: () => w.id)),
+            ),
+        ], id: 'closureColours:$street'),
+    ],
   ];
 }
 

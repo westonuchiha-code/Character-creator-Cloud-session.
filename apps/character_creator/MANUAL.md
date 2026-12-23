@@ -1124,7 +1124,25 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.
   area (dirt, sand...), with place, size, a slope and a rise. A step of
   0.25 m can be walked up; higher is a ledge.
 - **Paths** (outdoors, up to 12): a strip of ground through points; add
-  points to turn corners.
+  points to turn corners. Switch on **A shortcut** to export it as a way
+  off the roads for a game's cars (EXPORTS.md, Ramps, closed roads and
+  shortcuts): where it leaves the road and rejoins it, how much longer or
+  shorter it is than the road between, and what stands in its way in
+  order (fence panels, closed roads, things that break, a building with
+  the wall sections that break where it goes in and out). Lay it through
+  a fence, a lot or a building whose walls break (**Walls that break**)
+  for a smash-through; one through walls that don't break is marked.
+- **Ramps and road blocks** (outdoor objects, groups Stunts and
+  Roadblock, placed like any object): a **Plank ramp** on trestles, a
+  **Dirt kicker**, a **Steel loading ramp** and a **Half-built road
+  end**, each turned to face the way a car leaves it; and the road
+  blocks a closure is made of (**Road-works barrier**, **Builder's
+  hoarding**, **Stacked crates**), placed on their own anywhere. Each
+  ramp exports its jump data: its foot and lip, the lip's height, its
+  angle and width, and where a car leaving it lands at 29 to 108 km/h,
+  marked where that is on a building or past the area's edge. Ramps and
+  road blocks break in states too (a plank ramp cracks and collapses, a
+  steel ramp bends), and their loose chunks are their own objects.
 - **Streets** (outdoors, up to 12): a road with a kerb and a raised
   pavement on each side, laid on the land (up and down hills too, see
   "Man-made ground stays straight" below). Add
@@ -1227,8 +1245,8 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.
     light is baked onto the road, pavement and everything near it, in
     its colour and reach (any light that is on, in any outdoor area; a
     day area's export has none).
-  - **Fence along it**: **None**, **Picket fence**, **Farm fence** or
-    **Steel bar fence**, then **Fence on** (both sides, left or right
+  - **Fence along it**: **None**, **Picket fence**, **Farm fence**,
+    **Steel bar fence** or **Chain-link fence**, then **Fence on** (both sides, left or right
     of the way it is laid) and **Fence colours**. Panels line it past
     the pavement (or the guardrail), facing the road, following its
     curves and hills with their posts upright, stopping where another
@@ -1237,6 +1255,15 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.
     with jagged stubs, smashed flat, and leaning or flat the other way)
     and as chunks (posts, sections, rails, gate leaves) with their
     weights, for a game to throw (EXPORTS.md, Fences that break).
+  - **Closed off**: **No**, **Road works** (barriers end to end across
+    it, with a row of cones on each side), **Builder's hoarding**
+    (plywood panels on posts), **Chain-link fence** (with **A gate in
+    it**: a double gate in the middle) or **Stacked crates**, then
+    **Closed where along it** (0-100% of its length) and **Closure
+    colours**. It stands across the whole road from kerb to kerb, for a
+    car to smash through: every piece is exported whole in each of its
+    states (intact, damaged, broken: a car-wide gap) and as chunks with
+    their weights (EXPORTS.md, Ramps, closed roads and shortcuts).
   - Bridges are cast concrete: the concrete photo tile on the deck's
     faces, parapets and piers, lighter on the tops, darker on the edge
     beam and underside.

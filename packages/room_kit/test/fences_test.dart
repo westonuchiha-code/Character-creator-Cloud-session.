@@ -13,7 +13,14 @@ import 'package:room_kit/room_kit.dart';
 
 import 'flush_subjects.dart';
 
-const _panels = ['fcPicket', 'fcFarm', 'fcMetal', 'fcMetalGate'];
+const _panels = [
+  'fcPicket',
+  'fcFarm',
+  'fcMetal',
+  'fcMetalGate',
+  'fcChain',
+  'fcChainGate',
+];
 
 Map<String, Object?> _json(Uint8List glb) {
   final bd = ByteData.sublistView(glb);
@@ -101,7 +108,7 @@ void main() {
       'break data', () {
     for (final id in _panels) {
       final t = roomObjectType(id)!;
-      final states = id == 'fcMetalGate' ? gateStates : fenceStates;
+      final states = fenceGates.contains(id) ? gateStates : fenceStates;
       expect(t.tags.stateList, states, reason: id);
       final b = t.tags.breaks!;
       expect(b.stages.map((s) => s.state), [
@@ -142,7 +149,7 @@ void main() {
       final cx = [for (final p in infill) p.centre!.$1];
       expect(cx.reduce(math.min), lessThan(-len / 2 + 0.9), reason: id);
       expect(cx.reduce(math.max), greaterThan(len / 2 - 0.9), reason: id);
-      if (id != 'fcMetalGate') {
+      if (!fenceGates.contains(id)) {
         expect(infill.where((p) => p.goneIn.isEmpty), isNotEmpty);
       }
       var m = 0.0;
@@ -179,7 +186,7 @@ void main() {
             reason: '$id $s lies flat',
           );
         }
-        if (s == 'broken' && id != 'fcMetalGate') {
+        if (s == 'broken' && !fenceGates.contains(id)) {
           // (A car-wide gap: nothing but low splinters in the middle.)
           expect(
             _topIn(n, -len / 2 + 0.6, len / 2 - 0.6),
@@ -406,7 +413,7 @@ void main() {
     final ex = j['extras']! as Map;
     final fr = ex['fenceRuns']! as Map;
     final runs = (fr['runs']! as List).cast<Map>();
-    expect(runs, hasLength(3));
+    expect(runs, hasLength(FenceKind.values.length));
     final nodes = (j['nodes']! as List).cast<Map>();
     Map? node(String name) => nodes.where((n) => n['name'] == name).firstOrNull;
     final breakables = (ex['breakables']! as List).cast<Map>();
@@ -453,7 +460,7 @@ void main() {
 
         kids.forEach(walk);
         expect(stated, containsAll(p['states']! as List));
-        if (p['object'] == 'fcMetalGate') gates++;
+        if (fenceGates.contains(p['object'])) gates++;
         final b = breakables.firstWhere((b) => b['node'] == p['node']);
         expect(
           (b['stages'] as List).map((s) => (s as Map)['state']),
@@ -463,7 +470,7 @@ void main() {
         expect(b['mass'], greaterThan(0));
       }
     }
-    expect(gates, 1);
+    expect(gates, FenceKind.values.where((k) => k.gateObject != null).length);
     // (The loose pieces: one hidden node each, in each colourway used.)
     final pieces = (fr['pieces']! as Map).cast<String, Object?>();
     for (final id in [

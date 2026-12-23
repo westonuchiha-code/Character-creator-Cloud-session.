@@ -1280,6 +1280,9 @@ final roomObjects = <RoomObjectType>[
   // Fences that break (picket, farm, steel bars and a gate) and the
   // pieces that fly off them.
   ...fenceObjects,
+  // Ramps to jump off and what closes a road off (whole, and the chunks
+  // that fly off it).
+  ...stuntObjects,
   ...beachObjects,
   // The snowy mountain town's snowmen, drifts, wood, skis and lights.
   ...winterObjects,

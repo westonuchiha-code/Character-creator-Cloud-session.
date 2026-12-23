@@ -945,11 +945,21 @@ const _gtHingeZ = -0.011;
 
 /// The double steel gate [length] (post middle to post middle; the
 /// leaves are always as wide, the posts keep the rest).
-List<BreakPiece> _gatePanel(ShapeKit k, double length) {
+List<BreakPiece> _gatePanel(
+  ShapeKit k,
+  double length, {
+  void Function(ShapeKit, [double]) leafOf = _gateLeaf,
+  void Function(ShapeKit, double) postOf = _gatePost,
+  String leafPiece = 'fcGateLeaf',
+  String postPiece = 'fcGatePost',
+  double leafMass = 28,
+  double postMass = 14,
+  void Function(ShapeKit k, double hl, double hr)? broken,
+}) {
   final pieces = <BreakPiece>[];
   for (final x in [-length / 2, length / 2]) {
-    _gatePost(k, x);
-    pieces.add(BreakPiece('fcGatePost', (x, 0, _mbPostZ), 14, part: 'post'));
+    postOf(k, x);
+    pieces.add(BreakPiece(postPiece, (x, 0, _mbPostZ), postMass, part: 'post'));
   }
   final hl = -length / 2 + _gtPost / 2 + _gtGap;
   final hr = length / 2 - _gtPost / 2 - _gtGap;
@@ -961,8 +971,8 @@ List<BreakPiece> _gatePanel(ShapeKit k, double length) {
           .multiplied(Matrix4.rotationZ(-dir * sag * math.pi / 180))
           .multiplied(Matrix4.translationValues(0, 0, -_gtHingeZ));
   void both(String state, double deg) {
-    _stated(k, {state}, _gateLeaf, m: leaf(hl, 1, deg));
-    _stated(k, {state}, (t) => _gateLeaf(t, -1), m: leaf(hr, -1, deg));
+    _stated(k, {state}, leafOf, m: leaf(hl, 1, deg));
+    _stated(k, {state}, (t) => leafOf(t, -1), m: leaf(hr, -1, deg));
   }
 
   both('intact', 0);
@@ -970,31 +980,37 @@ List<BreakPiece> _gatePanel(ShapeKit k, double length) {
   both('leaning', 20);
   both('leaningFront', -20);
   // Broken through: the right leaf torn off, the left one hanging from
-  // its hinges, swung right back and sagging.
-  _stated(k, {'broken'}, _gateLeaf, m: leaf(hl, 1, 70, sag: 3));
+  // its hinges, swung right back and sagging (or as [broken] draws it).
+  if (broken != null) {
+    broken(k, hl, hr);
+  } else {
+    _stated(k, {'broken'}, leafOf, m: leaf(hl, 1, 70, sag: 3));
+  }
   // (The right leaf's hinges torn off it, left on its post.)
-  _stated(k, {'broken'}, (t) {
-    for (final (y, h) in const [(0.3, 0.06), (1.27, 0.04)]) {
-      _slim(
-        t,
-        0.026,
-        h,
-        0.05,
-        _fmMetal,
-        hr + _gtGap - 0.015,
-        y,
-        _mbRailZ,
-        tile: 'gunmetal',
-      );
-    }
-  });
+  if (broken == null) {
+    _stated(k, {'broken'}, (t) {
+      for (final (y, h) in const [(0.3, 0.06), (1.27, 0.04)]) {
+        _slim(
+          t,
+          0.026,
+          h,
+          0.05,
+          _fmMetal,
+          hr + _gtGap - 0.015,
+          y,
+          _mbRailZ,
+          tile: 'gunmetal',
+        );
+      }
+    });
+  }
   // Smashed flat: both leaves lying on the ground behind (in front).
   for (final s in const [1.0, -1.0]) {
     for (final (hx, dir) in [(hl, 1.0), (hr, -1.0)]) {
       _stated(
         k,
         {s > 0 ? 'flat' : 'flatFront'},
-        (t) => _gateLeaf(t, dir),
+        (t) => leafOf(t, dir),
         m: _tipX(-90 * s, z: _gtHingeZ).multiplied(leaf(hx, dir, 0)),
         rest: true,
       );
@@ -1004,17 +1020,17 @@ List<BreakPiece> _gatePanel(ShapeKit k, double length) {
   pieces
     ..add(
       BreakPiece(
-        'fcGateLeaf',
+        leafPiece,
         (hl + _gtLeaf / 2, 0, _gtHingeZ),
-        28,
+        leafMass,
         part: 'leaf',
       ),
     )
     ..add(
       BreakPiece(
-        'fcGateLeaf',
+        leafPiece,
         (hr - _gtLeaf / 2, 0, _gtHingeZ),
-        28,
+        leafMass,
         // (The loose leaf is the left one: turned half round, its hinges
         // on the right.)
         yaw: 180,
@@ -1023,6 +1039,319 @@ List<BreakPiece> _gatePanel(ShapeKit k, double length) {
     );
   return pieces;
 }
+
+// -------------------------------------------------- chain-link fence
+
+// A chain-link fence (step 10j5, step 3: closing off a road or an alley,
+// a lot's fence): galvanised round posts, a top rail, the diamond mesh
+// of thin wires crossing (each a strip with a face to each side, cut
+// short of every crossing: nothing lies over anything), and its double
+// gate of tube-framed mesh leaves.
+
+const _clWire = 0xFFB4BAC0, _clPost = 0xFF9AA0A8;
+const _clPostW = 0.07, _clPostH = 2.0, _clPostZ = -0.04;
+const _clTop = 1.9, _clBottom = 0.05, _clRailY = 1.93;
+const _clGap = 0.25, _clWireW = 0.014;
+
+/// A chain-link fence's default panel.
+const chainLength = 2.6;
+
+/// A straight tube from [p] to [q] in short lengths (each its own
+/// faces: they sort beside the mesh's short wires, not at a far middle).
+void _clTube(ShapeKit k, Vector3 p, Vector3 q, double r) {
+  final n = math.max(1, ((q - p).length / 0.2).ceil());
+  _tube(
+    k,
+    [for (var i = 0; i <= n; i++) p + (q - p) * (i / n)],
+    r,
+    _clPost,
+    'silver_chrome',
+  );
+}
+
+void _chainPost(ShapeKit k, double x) {
+  _lathe(
+    k,
+    const [
+      (0, 0),
+      (0, _clPostW / 2),
+      (_clPostH, _clPostW / 2),
+      (_clPostH, 0.045),
+      (_clPostH + 0.04, 0.045),
+      (_clPostH + 0.06, 0),
+    ],
+    _clPost,
+    'silver_chrome',
+    seg: 6,
+    at: Matrix4.translationValues(x, 0, _clPostZ),
+  );
+}
+
+/// One wire face-strip from ([x0], [y0]) to ([x1], [y1]) at depth [z]
+/// into [g], a face to the front and one to the back (2 mm either side).
+void _clWirePair(
+  AgGeo g,
+  double x0,
+  double y0,
+  double x1,
+  double y1,
+  double z,
+) {
+  final dx = x1 - x0, dy = y1 - y0;
+  final l = math.sqrt(dx * dx + dy * dy);
+  if (l < 0.01) return;
+  final px = -dy / l * _clWireW / 2, py = dx / l * _clWireW / 2;
+  for (final (zz, out) in [
+    (z + 0.002, Vector3(0, 0, 1)),
+    (z - 0.002, Vector3(0, 0, -1)),
+  ]) {
+    g.quad(
+      Vector3(x0 + px, y0 + py, zz),
+      Vector3(x0 - px, y0 - py, zz),
+      Vector3(x1 - px, y1 - py, zz),
+      Vector3(x1 + px, y1 + py, zz),
+      (0, 0),
+      (0, 0.1),
+      (l, 0.1),
+      (l, 0),
+      out,
+    );
+  }
+}
+
+/// The mesh between [a] and [b] from [y0] to [y1], at depth [z]: wires
+/// at 45 degrees each way, [_clGap] apart, clipped to the rectangle.
+void _chainMesh(
+  ShapeKit k,
+  double a,
+  double b,
+  double y0,
+  double y1, {
+  double z = 0,
+}) {
+  final w = b - a, h = y1 - y0;
+  final g = AgGeo();
+  // (Each way's lines x = cc + dir·y, across the whole rectangle.)
+  final ccs = {
+    for (final dir in const [1.0, -1.0])
+      dir: [
+        for (var c = -h - _clGap / 2; c < w + h; c += _clGap)
+          dir > 0 ? c : c - h,
+      ],
+  };
+  for (final dir in const [1.0, -1.0]) {
+    for (final cc in ccs[dir]!) {
+      final pts = <(double, double)>[];
+      void add(double x, double y) {
+        if (x >= -1e-9 && x <= w + 1e-9 && y >= -1e-9 && y <= h + 1e-9) {
+          pts.add((x, y));
+        }
+      }
+
+      // (x = cc + dir·y meets the edges.)
+      add(cc, 0);
+      add(cc + dir * h, h);
+      add(0, (0 - cc) / dir);
+      add(w, (w - cc) / dir);
+      if (pts.length < 2) continue;
+      pts.sort((p, q) => p.$2.compareTo(q.$2));
+      final (x0, yy0) = pts.first;
+      final (x1, yy1) = pts.last;
+      // (One layer: cut where it crosses the other way's wires, each
+      // piece stopping just short of the crossing, so no two wires lie
+      // over each other anywhere and every piece is short.)
+      const t = 0.009;
+      // (Where the other way's line x = o - dir·y meets this one.)
+      final cuts = <double>[
+        yy0,
+        ...[
+          for (final o in ccs[-dir]!)
+            if ((o - cc) / (2 * dir) case final y
+                when y > yy0 + 1e-6 && y < yy1 - 1e-6)
+              y,
+        ]..sort(),
+        yy1,
+      ];
+      for (var i = 0; i + 1 < cuts.length; i++) {
+        // (Its ends at the edge too: two wires can meet there.)
+        final ya = cuts[i] + t;
+        final yb = cuts[i + 1] - t;
+        if (yb - ya < 0.01) continue;
+        final xa = x0 + (x1 - x0) * (ya - yy0) / (yy1 - yy0);
+        final xb = x0 + (x1 - x0) * (yb - yy0) / (yy1 - yy0);
+        _clWirePair(g, a + xa, y0 + ya, a + xb, y0 + yb, z);
+      }
+    }
+  }
+  k.mesh(g.build(Matrix4.identity()), _clWire);
+}
+
+/// A chain-link infill between [a] and [b] (the rail's ends): its top
+/// rail and the mesh under it, bowed back [bow] (the mesh in straight
+/// lengths) when dented.
+void _chainInfill(ShapeKit k, double a, double b, {double bow = 0}) {
+  final rail = ShapeKit();
+  _clTube(
+    rail,
+    Vector3(a, _clRailY, _clPostZ),
+    Vector3(b, _clRailY, _clPostZ),
+    0.02,
+  );
+  k.parts.addAll(rail.parts);
+  if (bow == 0) {
+    _chainMesh(k, a, b, _clBottom, _clTop);
+    return;
+  }
+  // (Dented: the mesh pushed back in the middle, in three lengths.)
+  const n = 3;
+  for (var i = 0; i < n; i++) {
+    final x0 = a + (b - a) * i / n, x1 = a + (b - a) * (i + 1) / n;
+    final z = -bow * math.sin(math.pi * (i + 0.5) / n);
+    _stated(
+      k,
+      null,
+      (t) =>
+          _chainMesh(t, x0 + 0.004, x1 - 0.004, _clBottom, _clTop - 0.1, z: z),
+    );
+  }
+}
+
+/// A chain-link infill broken through: the mesh torn from the middle,
+/// a flap of it left hanging off each post, the top rail snapped.
+void _chainStubs(ShapeKit k, double a, double b) {
+  for (final (x0, x1, pivot, deg) in [
+    (a, a + 0.45, a, 22.0),
+    (b - 0.45, b, b, -22.0),
+  ]) {
+    _stated(k, null, (t) {
+      _chainMesh(t, x0 + 0.004, x1 - 0.004, 0.4, _clTop);
+      _clTube(
+        t,
+        Vector3(x0, _clRailY, _clPostZ),
+        Vector3(x1, _clRailY, _clPostZ),
+        0.02,
+      );
+    }, m: _turnY(deg, pivot, _clPostZ - 0.03));
+  }
+}
+
+/// A chain-link fence panel [length] long.
+List<BreakPiece> _chainPanel(
+  ShapeKit k,
+  double length, {
+  bool left = true,
+  bool right = true,
+}) {
+  final pieces = <BreakPiece>[];
+  for (final (on, x) in [(left, -length / 2), (right, length / 2)]) {
+    if (!on) continue;
+    _chainPost(k, x);
+    pieces.add(BreakPiece('fcChainPost', (x, 0, _clPostZ), 6, part: 'post'));
+  }
+  final a = -length / 2 + _clPostW / 2 + 0.004;
+  final b = length / 2 - _clPostW / 2 - 0.004;
+  _stated(k, {'intact'}, (t) => _chainInfill(t, a, b));
+  _stated(k, {'leaning'}, (t) => _chainInfill(t, a, b, bow: 0.3));
+  _stated(k, {'leaningFront'}, (t) => _chainInfill(t, a, b, bow: -0.3));
+  _stated(k, {'broken'}, (t) => _chainStubs(t, a, b));
+  _stated(k, {'flat'}, (t) => _chainInfill(t, a, b), m: _tipX(-90), rest: true);
+  _stated(
+    k,
+    {'flatFront'},
+    (t) => _chainInfill(t, a, b),
+    m: _tipX(90),
+    rest: true,
+  );
+  final xs = _along(a, b, 0.6);
+  for (final (i, x) in xs.indexed) {
+    final end = i == 0 || i == xs.length - 1;
+    pieces.add(
+      BreakPiece(
+        'fcChainSection',
+        (x, 0, 0),
+        3,
+        goneIn: end && xs.length > 1 ? const [] : _broken,
+      ),
+    );
+  }
+  return pieces;
+}
+
+/// A chain-link gate leaf (hinge side at x = 0, along +x [dir]): a tube
+/// frame round the mesh, a latch.
+void _chainLeaf(ShapeKit k, [double dir = 1, bool ripped = false]) {
+  const w = _gtLeaf, z = _mbRailZ;
+  final x1 = (w - 0.02) * dir, x0 = 0.02 * dir;
+  final lo = math.min(x0, x1), hi = math.max(x0, x1);
+  _clTube(k, Vector3(x0, 0.1, z), Vector3(x0, 1.86, z), 0.018);
+  _clTube(k, Vector3(x1, 0.1, z), Vector3(x1, 1.86, z), 0.018);
+  for (final y in const [0.12, 1.84]) {
+    _clTube(k, Vector3(lo + 0.022, y, z), Vector3(hi - 0.022, y, z), 0.016);
+  }
+  if (!ripped) {
+    _chainMesh(k, lo + 0.03, hi - 0.03, 0.16, 1.8, z: z + 0.03);
+  } else {
+    // (Ripped through: a hole torn across its middle, a flap of the
+    // mesh left hanging from the top half, bent back.)
+    _chainMesh(k, lo + 0.03, hi - 0.03, 0.16, 0.62, z: z + 0.03);
+    _chainMesh(k, lo + 0.03, hi - 0.03, 1.3, 1.8, z: z + 0.03);
+    _stated(
+      k,
+      null,
+      (t) => _chainMesh(
+        t,
+        lo + 0.03 + (hi - lo) * 0.3,
+        hi - 0.03,
+        0.86,
+        1.27,
+        z: z + 0.03,
+      ),
+      m: _tipX(35, y: 1.28, z: z + 0.03),
+    );
+  }
+  _slim(
+    k,
+    0.03,
+    0.08,
+    0.014,
+    _fmMetal,
+    (w - 0.02) * dir,
+    0.95,
+    z + 0.03,
+    tile: 'gunmetal',
+  );
+}
+
+/// A chain-link double gate.
+List<BreakPiece> _chainGatePanel(ShapeKit k, double length) => _gatePanel(
+  k,
+  length,
+  leafOf: _chainLeaf,
+  postOf: (t, x) {
+    _chainPost(t, x);
+    // (A taller gate post: a second cap up top.)
+  },
+  leafPiece: 'fcChainLeaf',
+  postPiece: 'fcChainPost',
+  leafMass: 14,
+  postMass: 6,
+  // Broken: the right leaf torn off its hinges (it flies: a chunk), the
+  // left one folded back down off its bottom hinge, its mesh ripped.
+  broken: (t, hl, hr) => _stated(
+    t,
+    {'broken'},
+    (u) => _chainLeaf(u, 1, true),
+    m: Matrix4.translationValues(hl, 0, 0).multiplied(_tipX(-72, y: 0.1)),
+  ),
+);
+
+/// A loose chain-link gate leaf (its middle at x = 0).
+void _chainLeafPiece(ShapeKit k) => _stated(
+  k,
+  null,
+  _chainLeaf,
+  m: Matrix4.translationValues(-_gtLeaf / 2, 0, -_gtHingeZ),
+);
 
 // ------------------------------------------------------------ pieces
 
@@ -1069,7 +1398,20 @@ final _panels = <String, (_Panel, List<BreakStage>, double)>{
     _stages(4, 10, 16, gate: true),
     gateLength,
   ),
+  'fcChain': (
+    (k, l, a, b) => _chainPanel(k, l, left: a, right: b),
+    _stages(3, 7, 12),
+    chainLength,
+  ),
+  'fcChainGate': (
+    (k, l, a, b) => _chainGatePanel(k, l),
+    _stages(3, 8, 13, gate: true),
+    gateLength,
+  ),
 };
+
+/// The gate panels' ids.
+const fenceGates = {'fcMetalGate', 'fcChainGate'};
 
 /// Whether [id] is a fence panel (or the gate): fences.dart's runs.
 bool isFencePanel(String id) => _panels.containsKey(id);
@@ -1107,7 +1449,7 @@ RoomObjectType fencePanelType(
     base.$2,
     (k) => build(k, length, left, right),
     tags: RoomTags(
-      stateList: id == 'fcMetalGate' ? gateStates : fenceStates,
+      stateList: fenceGates.contains(id) ? gateStates : fenceStates,
       breaks: BreakTag(
         'smashes',
         speed: stages.first.speed,
@@ -1125,6 +1467,8 @@ const _fenceBase = <String, (String, double, double)>{
   'fcFarm': ('Farm fence', _fmPostH, _fmPostW),
   'fcMetal': ('Steel bar fence', _mbPostH + 0.025, _mbPost),
   'fcMetalGate': ('Steel double gate', _gtPostH + 0.1, _gtPost),
+  'fcChain': ('Chain-link fence', _clPostH + 0.06, _clPostW),
+  'fcChainGate': ('Chain-link double gate', _clPostH + 0.06, _clPostW),
 };
 
 /// The loose pieces (chunks) a fence breaks into: (name, width in cells,
@@ -1180,6 +1524,24 @@ final _pieceDefs = <String, (String, int, double, void Function(ShapeKit))>{
     ),
   ),
   'fcGateLeaf': ('Gate leaf (loose)', 3, 1.6, _gateLeafPiece),
+  'fcChainSection': (
+    'Chain-link section (loose)',
+    2,
+    _clRailY + 0.02,
+    (k) => _chainInfill(k, -0.3, 0.3),
+  ),
+  'fcChainPost': (
+    'Chain-link post',
+    1,
+    _clPostH + 0.06,
+    (k) => _stated(
+      k,
+      null,
+      (t) => _chainPost(t, 0),
+      m: Matrix4.translationValues(0, 0, -_clPostZ),
+    ),
+  ),
+  'fcChainLeaf': ('Chain-link gate leaf (loose)', 3, 1.9, _chainLeafPiece),
   'fcGatePost': (
     'Gate post',
     1,
@@ -1268,6 +1630,11 @@ const _fenceCols = <String, _Cols>{
   ),
   'fcGateLeaf': _Cols(body: _fmBar, accent: _fmTip, metal: _fmMetal),
   'fcGatePost': _Cols(body: _fmPost, accent: _fmTip),
+  'fcChain': _Cols(body: _clWire, trim: _clPost),
+  'fcChainGate': _Cols(body: _clWire, trim: _clPost, metal: _fmMetal),
+  'fcChainSection': _Cols(body: _clWire, trim: _clPost),
+  'fcChainLeaf': _Cols(body: _clWire, trim: _clPost, metal: _fmMetal),
+  'fcChainPost': _Cols(body: _clPost),
 };
 
 // -------------------------------------------------------- colourways
@@ -1338,6 +1705,39 @@ final _metalWays = [
   ),
 ];
 
+final _chainWays = [
+  // (Galvanised is its own look, "As made".)
+  _way(
+    'blue',
+    'Blue coated',
+    body: 0xFF3A62A8,
+    trim: 0xFF2A4A86,
+    metal: 0xFF8E949C,
+  ),
+  _way(
+    'green',
+    'Green coated',
+    body: 0xFF3E8A4E,
+    trim: 0xFF2E6A3C,
+    metal: 0xFF8E949C,
+  ),
+  _way(
+    'black',
+    'Black coated',
+    body: 0xFF2A2C30,
+    trim: 0xFF222428,
+    metal: 0xFF8E949C,
+  ),
+  _way(
+    'rusty',
+    'Rusted',
+    body: 0xFF8A5A3E,
+    trim: 0xFF7A5038,
+    metal: 0xFF6A6058,
+    muted: true,
+  ),
+];
+
 /// [ways] for a piece whose own body is the fence's [slot] (a post: the
 /// fence's trim), the rest as they are: the same ids, so a piece is
 /// painted in its fence's colourway.
@@ -1364,4 +1764,9 @@ final _fenceWays = <String, List<RoomColourway>>{
   'fcMetalGate': _metalWays,
   'fcGateLeaf': _metalWays,
   'fcGatePost': _asPiece(_metalWays, 'trim'),
+  'fcChain': _chainWays,
+  'fcChainGate': _chainWays,
+  'fcChainSection': _chainWays,
+  'fcChainLeaf': _chainWays,
+  'fcChainPost': _asPiece(_chainWays, 'trim'),
 };

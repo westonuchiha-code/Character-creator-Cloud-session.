@@ -808,6 +808,15 @@ RoomDesign repairRoom(RoomDesign d) {
               if (d.fenceRuns.indexWhere((g) => g.id == f.id) == i) f,
           ]
         : const [],
+    // (Closed roads: outdoors only, each id once, on a street it has.)
+    closures: d.outdoor
+        ? [
+            for (final (i, c) in d.closures.take(maxClosures).indexed)
+              if (d.closures.indexWhere((g) => g.id == c.id) == i &&
+                  d.streets.any((s) => s.id == c.street))
+                c,
+          ]
+        : const [],
     // (Levels and ramps stand on a terrain.)
     landforms: d.outdoor && d.terrain != null
         ? [for (final f in d.landforms.take(maxLandforms)) f.fittedTo(d)]
