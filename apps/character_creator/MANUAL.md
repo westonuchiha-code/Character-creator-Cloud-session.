@@ -971,6 +971,12 @@ Categories and pages:
   bar with the front bumper, a spoiler with the boot), and the livery
   is scraped with the paint. Random (X) gives each part a
   stage of its own.
+  **Tyres** (popped tyres): **All tyres** sets every wheel at once, then
+  one row for each wheel (front right, front left, rear right, rear
+  left): **Good**, **Flat** (the tyre squashed down on its rim, its wall
+  folded) or **Bare rim** (the tyre gone but for shreds, the rim on the
+  road). The car sinks and leans onto a popped corner as it would sit.
+  Every rim and tyre works with every body.
 
 **Night preview** (an on/off row): the scene goes dark and the lamps and
 glow light up.
@@ -987,10 +993,12 @@ engine, weight, every lamp's place and colour, the glow, the livery, and
 each wheel's size and whether it is driven (EXPORTS.md, Cars). Every
 `.glb` also holds every damage stage of every part (the car's own
 stages shown, the rest hidden), so a game can damage each part on its
-own as the car takes hits (EXPORTS.md, Cars: Damage). For a game that
+own as the car takes hits (EXPORTS.md, Cars: Damage), and every wheel
+flat and on its bare rim, hidden, with how far each corner sinks, plus
+the rim-scrape sparks (EXPORTS.md, Cars: Tyres). For a game that
 does not need that, turn **Damage stages in .glb** off in the menu's
 Save page (also in Settings, Exports): the file then holds only the
-stages the car is set to, and a car in good condition is about a quarter
+stages and tyres the car is set to, and a car in good condition is about a quarter
 of the size (about 0.35 MB instead of 1.3). It is on by default. Cars
 can also star in posters.
 
@@ -2139,7 +2147,8 @@ Creator's treads):
 
 The kinds of mark: rolling print, braking skid, sideways slide (yaw),
 scuff, burnout and ABS dashes on hard ground; print, braking, slide and
-burnout on soft ground. Each comes as a start, a middle that repeats,
+burnout on soft ground. Popped tyres leave two more on every ground: a
+flat tyre's wide smear and a bare rim's scrape (two pale gouges). Each comes as a start, a middle that repeats,
 and an end.
 
 You don't place them in the creator: a game lays them behind its wheels.
@@ -2342,7 +2351,8 @@ effects are made in code (no bought art).
 Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Magic,
 Field, Emotes.**
 
-- Effects: hits, sparkles, magic rings, puffs and more.
+- Effects: hits, sparkles, magic rings, puffs and more, and the rim
+  sparks a car on a bare rim throws on the road (light, steady, shower).
 - Smoke: clouds, jets, rings, wisps, haze, bursts, and the summoning set
   (smoke gathering on a spot, a swirl, and the burst a monster forms out
   of; the ground fog and the column a monster rises out of; the smoke

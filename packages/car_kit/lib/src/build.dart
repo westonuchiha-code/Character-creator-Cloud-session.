@@ -37,6 +37,7 @@ import 'parts/kit_build.dart';
 import 'parts/kit_paint.dart';
 import 'parts/lights_build.dart';
 import 'parts/lights_paint.dart';
+import 'parts/tyres.dart';
 import 'parts/wheel_paint.dart';
 import 'parts/wheels.dart';
 import 'registry.dart';
@@ -191,12 +192,21 @@ CarModel _build(CarDesign d, bool fit) {
     if (modelled != null)
       for (final p in modelled.windowStickers(livery)) p.moved(lift),
     ...glow.ground,
-    ...buildWheels(wheels, mounts.arches),
+    // (Each tyre as the design has it: good, flat or a bare rim.)
+    ...buildWheels(wheels, mounts.arches, states: tyreStatesOf(r)),
   ];
   final glowColor = col('glow');
   // The damage the design asks for: each part damaged swapped for its
   // stage's pieces, skinned from its stage's page (damage/damage.dart).
-  final damage = DamageSource(pieces, body.id);
+  // (Kept clear of the good tyres whatever the tyres' states.)
+  final damage = DamageSource(
+    pieces,
+    body.id,
+    wheels: [
+      for (final p in buildWheels(wheels, mounts.arches))
+        if (p.wheel) p,
+    ],
+  );
   final shown = modelled == null
       ? pieces
       : damagedPieces(pieces, body.id, r.damage, source: damage);

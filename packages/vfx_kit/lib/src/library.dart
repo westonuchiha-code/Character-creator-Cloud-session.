@@ -8,6 +8,7 @@ import 'batch4.dart';
 import 'batch5.dart';
 import 'field.dart';
 import 'magic.dart';
+import 'road.dart';
 import 'status.dart';
 
 /// Rising green and gold twinkles (looping, stand it at the feet).
@@ -196,4 +197,5 @@ final vfxLibrary = [
   ...batch5Effects,
   ...magicEffects,
   ...fieldEffects,
+  ...roadEffects,
 ];

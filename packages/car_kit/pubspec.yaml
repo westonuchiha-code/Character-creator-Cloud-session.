@@ -26,6 +26,9 @@ dependencies:
   # things) set in a car's back as they are (parts/back_props.dart).
   room_kit:
     path: ../room_kit
+  # The sparks a bare rim throws off the road (parts/tyre_sparks.dart).
+  vfx_kit:
+    path: ../vfx_kit
 
 dev_dependencies:
   flutter_test:

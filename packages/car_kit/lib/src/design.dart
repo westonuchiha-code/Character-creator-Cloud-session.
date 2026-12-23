@@ -18,7 +18,9 @@ enum Drive {
 /// (the words typed on it: its plate, its race number, its banner) by
 /// text id, [damage] (a `DamageStage`'s name) by damage part id
 /// (damage.dart: 'bumper.front', 'door.right', 'windscreen'...; a part
-/// left out is in good condition).
+/// left out is in good condition), [tyres] (a `TyreState`'s name: 'flat'
+/// or 'rim') by wheel id ('front.right', 'rear.left'...; a wheel left out
+/// has its tyre as made).
 class CarDesign {
   const CarDesign({
     this.name = 'Car',
@@ -26,6 +28,7 @@ class CarDesign {
     this.colors = const {},
     this.texts = const {},
     this.damage = const {},
+    this.tyres = const {},
   });
 
   static const kind = 'car';
@@ -36,6 +39,7 @@ class CarDesign {
   final Map<String, int> colors;
   final Map<String, String> texts;
   final Map<String, String> damage;
+  final Map<String, String> tyres;
 
   /// The body's id ('' if none is chosen: `CarKit.repair` fills it in).
   String get body => parts['body'] ?? '';
@@ -49,12 +53,14 @@ class CarDesign {
     Map<String, int>? colors,
     Map<String, String>? texts,
     Map<String, String>? damage,
+    Map<String, String>? tyres,
   }) => CarDesign(
     name: name ?? this.name,
     parts: parts ?? this.parts,
     colors: colors ?? this.colors,
     texts: texts ?? this.texts,
     damage: damage ?? this.damage,
+    tyres: tyres ?? this.tyres,
   );
 
   /// This design with [option] chosen in the slot [slot].
@@ -73,6 +79,7 @@ class CarDesign {
     'colors': colors,
     if (texts.isNotEmpty) 'texts': texts,
     if (damage.isNotEmpty) 'damage': damage,
+    if (tyres.isNotEmpty) 'tyres': tyres,
   };
 
   factory CarDesign.fromJson(Object? j) {
@@ -100,6 +107,7 @@ class CarDesign {
       },
       texts: words(j['texts']),
       damage: words(j['damage']),
+      tyres: words(j['tyres']),
     );
   }
 
@@ -110,7 +118,8 @@ class CarDesign {
       _same(other.parts, parts) &&
       _same(other.colors, colors) &&
       _same(other.texts, texts) &&
-      _same(other.damage, damage);
+      _same(other.damage, damage) &&
+      _same(other.tyres, tyres);
 
   @override
   int get hashCode => Object.hash(
@@ -119,6 +128,7 @@ class CarDesign {
     Object.hashAllUnordered(colors.entries.map((e) => '${e.key}=${e.value}')),
     Object.hashAllUnordered(texts.entries.map((e) => '${e.key}=${e.value}')),
     Object.hashAllUnordered(damage.entries.map((e) => '${e.key}=${e.value}')),
+    Object.hashAllUnordered(tyres.entries.map((e) => '${e.key}=${e.value}')),
   );
 }
 

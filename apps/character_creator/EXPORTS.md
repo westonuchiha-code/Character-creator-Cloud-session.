@@ -1396,7 +1396,7 @@ it takes (`packages/car_kit/test/glb_export_test.dart`; review sheet:
 | Ground | the wheels stand on Y = 0; the length is centred on Z = 0 |
 | Nodes | one node per piece under a root named after the car, each named as in car_kit (`body`, `glass`, `wheel.front.right`...) |
 | Parts that open | each its own node at its hinge (`door.right`, `door.left`, `bonnet`, `hatch`..., as the body has them), its pieces under it; `extras: {opens: true, axis, openAngle}` (turn about `axis` through the node by `openAngle` radians), or `slide` (how far a sliding door moves, metres) |
-| Wheels | at their hubs, `extras: {wheel: true, axis: 'X', steer, radius, width, drive, tyre, tread}` (front wheels steer; `radius`: the tyre's, `width`: its width along the axle, metres; `drive`: the engine drives it; `tyre`: the Car Creator's tyre, `tread`: its tread id, which skid marks it leaves, see Skid marks); a steered calliper `extras: {steer: true}` |
+| Wheels | at their hubs, `extras: {wheel: true, axis: 'X', steer, radius, width, drive, tyre, tread}` (front wheels steer; `radius`: the tyre's, `width`: its width along the axle, metres; `drive`: the engine drives it; `tyre`: the Car Creator's tyre, `tread`: its tread id, which skid marks it leaves, see Skid marks); each wheel also has its flat and bare-rim states, hidden unless the design shows them (Cars: Tyres); a steered calliper `extras: {steer: true}` |
 | Seats | an empty node a seat, `seat_<id>` (`seat_front.right`...), at the hip spot; extras: `attach: 'seat'`, `seat`, `driver`, `row`, `halfWidth`, `cushionY`, `recline`, `maxRecline`, `maxDrop`, `slideForward` / `slideBack` (the driver's seat only), `cushion` / `back` (the seat's piece nodes), `reclineAxis` (the backrest turns about it), `tallestFits`, `shortestDrives` (the driver's) |
 | Lamps | each lamp piece `extras: {lamp, side, litNode}` (`lamp`: `head`, `high`, `indicator`, `tail`, `reverse`, `fog`, `roof`, `dash`, `glow`, `dashGlow`); beside it, hidden, `<piece>.lit`: the same triangles on the lit page (`car lit`, `cabin lit`; the glow lamps in the glow's colour) |
 | Engine bay | hidden under `engineBay` (`extras: {bay: true, shownWhenOpen}`): shown while `shownWhenOpen` (the `bonnet`, or `engineCover` for a body that shows its engine cut away) is open |
@@ -1423,7 +1423,10 @@ alone). The Locker gets the model tagged `car` and its body. Also:
   `side`, `position`, `direction`, `color`; a tail lamp is listed as
   `tail` and `brake`), `glow` (`underglow`, `dash`, `color`),
   `livery` (its kind, colours, race number, plates, wear, dirt),
-  `tyres` (`kind`, `tread`: its tread id (see Skid marks), `widthMm`) and
+  `tyres` (`kind`, `tread`: its tread id (see Skid marks), `widthMm`,
+  `states`: each wheel's tyre state, `good`, `flat` or `rim`, and `drops`:
+  how far a corner sinks on a flat and on the bare rim, metres; see Cars:
+  Tyres) and
   `upholstery` (what the seats are covered in: `seats`, the seats'
   kind; `cover`, the panels' cover (`plain`, `velour`, `corduroy`,
   `quilted`, `check`, `leather`, `pleated`, `tufted`, `suede`, `boucle`,
@@ -1552,8 +1555,11 @@ default): the file holds only the stages the design is set to, drawn as
 the creator draws them, and nothing to switch: no hidden stage nodes, no
 `damagePart` / `damageStage` node extras, no `extras.damage`, and a
 stage's page (`car damaged`...) only where a painted piece is at that
-stage. A car in good condition is then byte for byte the file it was
-before damage existed (about 0.35 MB plain, 0.6 MB kitted). A damaged
+stage. The same goes for tyres: only the state each wheel is set to is
+in the file (Cars: Tyres). A car in good condition is then the file it
+was before damage existed but for the tyres' data (`extras.tyres` and
+the wheels' `tyreWheel` / `tyreState`; about 0.35 MB plain, 0.6 MB
+kitted). A damaged
 part's pieces keep their stage names (`bonnet.wrecked`), and in
 `gameData.lights` each lamp names the node shown
 (`light.head.right.damaged`, its lit node
@@ -1565,6 +1571,95 @@ and kitted, good, mixed and wrecked (`damage_test.dart`, "without
 damage"): it draws exactly what the file with every stage draws at the
 design's stages, lights off and every light on, and every lamp's node
 is in it. The Game pack writes cars with every stage.
+
+### Cars: Tyres
+
+Popped tyres (master list 10j6): every wheel of every car can be **good**,
+**flat** (the tyre down on its rim: squashed wide and bulging at the
+road, its wall folded, the rim sitting low in it) or **rim** (the bare
+rim: the tyre gone but for a few shreds of rubber, the rim's flanges on
+the road). Every rim and tyre option on every body has all three. The
+game decides when a tyre pops and what it does to the handling; the file
+carries the looks and the numbers.
+
+A design keeps each wheel's state in `tyres` (`{"front.right": "flat",
+"rear.left": "rim"}`; a good tyre is left out). The wheels are
+`front.right`, `front.left`, `rear.right`, `rear.left`.
+
+**Nodes.** Each wheel's state is its own node at the hub, under the same
+parent as the good wheel: `wheel.<wheel>` (good), `wheel.<wheel>.flat`
+(the rim of a flat: it rolls and steers like the good wheel) and
+`tyre.<wheel>.flat` (the flat tyre's squashed carcass: it steers but does
+**not** roll, `extras.rolls: false`, so its fold stays on the road while
+the rim turns inside it), `wheel.<wheel>.rim` (the bare rim). Every one
+carries `extras: {tyreWheel, tyreState}`; a wheel node's `radius` is its
+rolling radius at that state. The states the design does not show are
+hidden (`KHR_node_visibility` `visible: false` and `extras.visible:
+false`), as with damage. The calliper is the same at every state.
+
+**The file's `extras.tyres`:**
+
+| key | value |
+|-----|-------|
+| `states`, `labels` | `good`, `flat`, `rim` and their names |
+| `triangles` | the hidden states' triangles (not in the file's `triangles`) |
+| `tread` | the tyre's tread id (Skid marks) |
+| `marks` | which skid mark each popped state leaves: `flat` → `flat`, `rim` → `rimScrape` |
+| `wheels` | each wheel by its id: `label`, `state` (the design's), `nodes` (the node names of each state: `{good: [...], flat: [...], rim: [...]}`), `rolling` (the node names that roll at each state), `radius` (rolling radius at each state, m), `drop` (how far the hub comes down at each state, m: 0 for good), `dropNow` (at the design's state), `hub` (the hub, file axes), `rimContacts` (where a bare rim touches the road: its outer then inner flange, file axes, y = 0), `steers` |
+| `sparks` | the rim-scrape sparks (below): `from` (`rimContacts`), `thrown` (backwards along the road, against the way the car goes), `effects` (`light`, `steady`, `shower`: each one's sidecar) |
+
+Measured drops on the street tyre: a flat lowers its corner 72-88 mm, a
+bare rim 88-110 mm, by body (stretched tyres, with little wall, drop
+less on a flat).
+
+**Setting a wheel's state** in a game: show the names under its state in
+`tyres.wheels.<wheel>.nodes`, hide the other states' names. car_kit's
+`CarGlbSwitches` does it on a car read with engine3d's loader:
+`tyreWheels`, `tyres = {'front.right': TyreState.flat}` (wheels not named
+go back to good), `setTyre(wheel, state)` (nothing happens if the file
+lacks that state), `tyreDrop(wheel)`.
+
+**Sitting on its tyres: the game picks.** A car on a flat sinks at that
+corner. Two ways, both in the file:
+- A game with its own suspension (a raycast or physics car) uses each
+  wheel's `radius` at its state as the wheel's radius and lets its
+  suspension do the rest. Nothing else to do.
+- A game without one (or for a parked car) calls `settleOnTyres()`: it
+  moves the wheel, tyre and calliper nodes to where they rest and
+  returns the lean (`down` metres and a `turn` rotation) for the node
+  that holds the car: the best-fit tilt of the body over the four drops
+  (`tyreLean`). The creator shows the car this way.
+
+**Sparks** (vfx_kit's road effects; each in the file as an image named
+`sparks:<name>`, 4 frames a row, 64 px frames, listed in `textureSizes`,
+with its sidecar in `extras.tyres.sparks.effects`; the same effects
+export on their own from the Effects screen): `rim_sparks_light` (a few
+sparks, 1.6 m frame), `rim_sparks` (a steady stream, 2.4 m),
+`rim_sparks_shower` (a shower, 3.2 m). All loop (16 frames at 24 fps),
+additive, anchor `rimContact`, pivot on the contact, `aimDegrees` 180:
+the picture's +x is the way the car goes and the sparks fly out
+backwards along -x and fall. Each sidecar's `effect` lists the particles
+(colours white to yellow to orange, lifetime, speed, spread, gravity) for
+a game that emits its own. The game picks the strength (by speed, say)
+and stands the flipbook at a wheel's `rimContacts`, facing the camera.
+They are in the file when it holds every state, or when the design has a
+bare rim.
+
+**Marks** (Skid marks): a flat leaves `flat`, a bare rim `rimScrape`, in
+every ground's set, at the tyre's tread.
+
+**Without damage** (Cars: Damage) the file holds only each wheel's
+current state: no hidden tyre nodes; `extras.tyres` lists only those.
+
+Checked on every body, every rim and every tyre option, plain and kitted
+(`packages/car_kit/test/tyres_test.dart`): every state's drop and hub,
+the flat carcass on the road, every wheel of a popped car on the road
+(within 1 cm), steering and rolling, damage the same with popped tyres,
+the file's nodes and extras, every state switched in the file drawing
+what that design's own file draws, and the sparks' pictures. Review
+sheets: `packages/car_kit/tool/tyre_sheet_test.dart` (MODE=cars, wheels)
+and `apps/character_creator/tool/skid_sheet_test.dart` MODE=popped
+(sparks and marks).
 
 ## Monsters: `<name>.glb`
 
@@ -2871,8 +2966,12 @@ other ground `snow`, as the snow lies on them.
 **Mark types** (`skidMarks.types`, each set's `marks`): `print` (rolling
 print), `brake` (locked wheel sliding straight), `yaw` (sliding sideways
 round a curve), `scuff` (a slip), `burnout` (spinning on the spot then
-pulling away), `abs` (anti-lock dashes). Hard ground has all six; soft
-ground `print`, `brake`, `yaw`, `burnout` (a scuff or ABS dash leaves no
+pulling away), `abs` (anti-lock dashes), and for popped tyres (Cars:
+Tyres) `flat` (a flat rolling: a wide smear with wavy, heavier edges
+where the folded wall presses) and `rimScrape` (a bare rim: two pale
+gouges where the flanges cut in, scratches and rubber smudges between).
+Hard ground has all eight; soft ground `print`, `brake`, `yaw`,
+`burnout`, `flat`, `rimScrape` (a scuff or ABS dash leaves no
 difference you can see in it).
 
 **The room's `extras.skidMarks`:**
@@ -2893,7 +2992,8 @@ difference you can see in it).
 (the triangle's material, or on a terrain the `grid` point nearest),
 look up its set; take the rects for the wheel's `tread` and the type the
 wheel is doing (locked: `brake`; sliding sideways: `yaw`; spinning:
-`burnout`; ABS: `abs`; just rolling on soft ground: `print`). Lay a quad
+`burnout`; ABS: `abs`; just rolling on soft ground: `print`; on a flat
+or a bare rim: the car's `tyres.marks` for that state). Lay a quad
 strip along the wheel's path, `widthPerTyreWidth` × the tyre's width
 wide (car `width`, vehicle `width`), each piece `lengthPerTyreWidth` ×
 the tyre's width long: a `start` piece where the mark begins, `middle`
@@ -3816,6 +3916,12 @@ by side). Optional effect keys (absent = false): `tile` (the frame is one
 tile: particles wrap round its edges; on a volume every particle lives
 exactly one loop and its travel over the loop is rounded to whole tiles,
 and `drag`/`gravity` are not used), `strip` (with `tile`: only x wraps).
+
+**Road** (`road.dart` in vfx_kit): the rim-scrape sparks a bare rim
+throws on the road, `rim_sparks_light`, `rim_sparks`, `rim_sparks_shower`
+(looping, additive, anchor `rimContact`: where a rim touches the road,
+the car's `tyres.wheels.<wheel>.rimContacts`; `aimDegrees` 180, thrown
+backwards; see Cars: Tyres). A car's .glb carries them too.
 
 **Sheet:** one row of square frames, transparent, straight (not
 premultiplied) alpha, PS1-era look: drawn at half resolution with hard

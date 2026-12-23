@@ -91,7 +91,11 @@ void main() {
         final nodes = (json['nodes'] as List).cast<Map>();
         final wheels = [
           for (final n in nodes)
-            if ((n['extras'] as Map?)?['wheel'] == true) n,
+            // (The wheels shown: each wheel's other tyre states are in
+            // the file too, hidden: EXPORTS.md, Cars: Tyres.)
+            if ((n['extras'] as Map?)?['wheel'] == true &&
+                (n['extras'] as Map)['visible'] != false)
+              n,
         ];
         expect(wheels, hasLength(4), reason: why);
         double z(Map n) => ((n['translation'] as List)[2] as num).toDouble();

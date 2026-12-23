@@ -12,6 +12,8 @@ import 'package:engine3d/engine3d.dart';
 
 import 'damage/damage.dart' show DamageStage;
 import 'lights.dart';
+import 'parts/tyres.dart' show TyreLean, tyreLeanOf;
+import 'parts/wheels.dart' show TyreState;
 import 'model.dart' show carGlowLight;
 
 /// The switches of a car read from [glb] into [root].
@@ -50,6 +52,31 @@ class CarGlbSwitches {
         }
         _parts[part] = stages;
         _damage[part] = DamageStage.of((e.value as Map)['stage'] as String?);
+      }
+    }
+    if (extras['tyres'] case {'wheels': final Map wheels}) {
+      for (final e in wheels.entries) {
+        final wheel = e.key as String;
+        final w = e.value as Map;
+        final nodes = (w['nodes'] as Map?) ?? const {};
+        _tyres[wheel] = {
+          for (final s in TyreState.values)
+            s: [
+              for (final name in (nodes[s.name] as List?) ?? const [])
+                ?(meshNamed[name] ?? _named[name]),
+            ],
+        };
+        _tyre[wheel] = TyreState.of(w['state'] as String?);
+        _drops[wheel] = {
+          for (final s in TyreState.values)
+            s: ((w['drop'] as Map?)?[s.name] as num?)?.toDouble() ?? 0,
+        };
+        final hub = ((w['hub'] as List?) ?? const [0, 0, 0]).cast<num>();
+        _hubs[wheel] = Vector3(
+          hub[0].toDouble(),
+          hub[1].toDouble(),
+          hub[2].toDouble(),
+        );
       }
     }
     for (final n in (json['nodes'] as List).cast<Map<String, Object?>>()) {
@@ -167,6 +194,79 @@ class CarGlbSwitches {
     for (final part in _parts.keys) {
       setDamage(part, stages[part] ?? DamageStage.good);
     }
+  }
+
+  /// Each wheel's nodes at each tyre state (EXPORTS.md, Cars: Tyres).
+  final _tyres = <String, Map<TyreState, List<Node>>>{};
+  final _tyre = <String, TyreState>{};
+  final _drops = <String, Map<TyreState, double>>{};
+  final _hubs = <String, Vector3>{};
+
+  /// The wheels (their ids, in the file's order).
+  List<String> get tyreWheels => [..._tyres.keys];
+
+  /// Each wheel's tyre state now.
+  Map<String, TyreState> get tyres => Map.unmodifiable(_tyre);
+
+  /// Sets each wheel named to its state, every other wheel to good.
+  set tyres(Map<String, TyreState> states) {
+    for (final w in _tyres.keys) {
+      setTyre(w, states[w] ?? TyreState.good);
+    }
+  }
+
+  /// Sets [wheel]'s tyre alone: its nodes of that state shown, its other
+  /// states' hidden. (How far its corner sinks: [tyreDrop]; how the body
+  /// leans on all four: [tyreLean].)
+  void setTyre(String wheel, TyreState state) {
+    final nodes = _tyres[wheel];
+    if (nodes == null || nodes[state]!.isEmpty) return;
+    _tyre[wheel] = state;
+    for (final e in nodes.entries) {
+      for (final n in e.value) {
+        n.visible = e.key == state;
+      }
+    }
+  }
+
+  /// How far [wheel]'s corner sinks with its tyre now (metres).
+  double tyreDrop(String wheel) => _drops[wheel]?[_tyre[wheel]] ?? 0;
+
+  /// How the body leans on the tyres now (the file's axes), as the
+  /// creator shows it: for a game that does not let its suspension do
+  /// it. (The root's children turned and lowered by it, each wheel's
+  /// pieces let down by its share.)
+  TyreLean get tyreLean => tyreLeanOf(
+    {for (final w in _tyres.keys) w: tyreDrop(w)},
+    {for (final e in _hubs.entries) e.key: e.value},
+  );
+
+  /// The wheels' pieces where they stand in the file, each with its
+  /// wheel (to let it down by its share of the lean).
+  late final _corners = <(Node, String, Vector3)>[
+    for (final n in _named.values)
+      if (_cornerOf(n.name) case final w?) (n, w, n.position.clone()),
+  ];
+
+  static String? _cornerOf(String name) {
+    final p = name.split('.');
+    if (p.length < 3 || !const {'wheel', 'tyre', 'caliper'}.contains(p[0])) {
+      return null;
+    }
+    return '${p[1]}.${p[2]}';
+  }
+
+  /// Settles the car on its tyres as the creator shows it: each wheel's
+  /// pieces let down (or up) by its share of [tyreLean] (its
+  /// suspension), and the lean itself returned, for the game to give the
+  /// car's node (`TyreLean.turn`, lowered by `TyreLean.down`). All good:
+  /// every wheel back where the file has it.
+  TyreLean settleOnTyres() {
+    final lean = tyreLean;
+    for (final (n, w, home) in _corners) {
+      n.position = home - Vector3(0, lean.wheel[w] ?? 0, 0);
+    }
+    return lean;
   }
 
   /// Sets [part]'s stage alone.

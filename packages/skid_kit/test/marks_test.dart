@@ -75,4 +75,52 @@ void main() {
     ]);
     expect(info['treads'], hasLength(treadPatterns.length));
   });
+
+  popped();
+}
+
+// Popped tyres' marks (car_kit's tyres: a flat, a bare rim).
+void popped() {
+  double lum(int c) => ((c >> 16 & 255) + (c >> 8 & 255) + (c & 255)) / 3 / 255;
+
+  /// The middle piece's marked pixels: how many, how bright, and how many
+  /// rows across the strip carry any.
+  (int, double, int) stats(SkidSet set, SkidMark m) {
+    final px = paintSkidStrip(set, treadById('street'), m, 1);
+    var n = 0, rows = 0;
+    var sum = 0.0;
+    for (var y = 0; y < set.strip; y++) {
+      var any = false;
+      for (var x = 0; x < skidPiece; x++) {
+        final c = px[y * skidPiece + x];
+        if (c >>> 24 == 0) continue;
+        n++;
+        sum += lum(c);
+        any = true;
+      }
+      if (any) rows++;
+    }
+    return (n, n == 0 ? 0 : sum / n, rows);
+  }
+
+  test('popped tyres leave their marks on every ground set', () {
+    for (final set in skidSets) {
+      expect(set.marks, containsAll([SkidMark.flat, SkidMark.rimScrape]));
+    }
+  });
+
+  test('a flat smears wider than a rolling print; a rim scrapes pale '
+      'narrow gouges on rubber', () {
+    final rubber = skidSetById('rubber')!;
+    final (printN, _, printRows) = stats(rubber, SkidMark.print);
+    final (flatN, _, flatRows) = stats(rubber, SkidMark.flat);
+    final (_, brakeLum, _) = stats(rubber, SkidMark.brake);
+    final (rimN, rimLum, _) = stats(rubber, SkidMark.rimScrape);
+    expect(flatRows, greaterThanOrEqualTo(printRows));
+    expect(flatN, greaterThan(printN * 0.8));
+    // (Bare metal on asphalt: lighter than rubber's marks, and far less
+    // of the strip than a tyre's.)
+    expect(rimLum, greaterThan(brakeLum + 0.1));
+    expect(rimN, lessThan(flatN));
+  });
 }

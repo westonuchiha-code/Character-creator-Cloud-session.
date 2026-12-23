@@ -350,22 +350,35 @@ DamageStage damageOf(CarDesign d, String part) =>
 /// What every part's damage is made from: the car's undamaged pieces and
 /// its body.
 class DamageSource {
-  DamageSource(this.pieces, this.body);
+  DamageSource(this.pieces, this.body, {List<CarPiece>? wheels})
+    : wheels =
+          wheels ??
+          [
+            for (final p in pieces)
+              if (p.wheel) p,
+          ];
   final List<CarPiece> pieces;
   final String body;
+
+  /// The wheels the damage keeps clear of: the car's with good tyres
+  /// (whatever its tyres' states: every stage of every part is the same
+  /// on a flat or a bare rim, and still clears a good tyre).
+  final List<CarPiece> wheels;
 
   late final groups = damageGroups(pieces, body);
 
   /// What a part's moves keep clear of: glass and lamps not of it, and
   /// the wheels.
   List<Keep> keepsFor(String part) => [
+    for (final p in wheels)
+      if (p.mesh.vertexCount > 0) _box(p, 0.07),
     for (final p in pieces)
       if (p.mesh.vertexCount > 0 &&
-          (p.wheel ||
-              ((p.glass || p.lamp != null || p.name.startsWith('lens.')) &&
-                  damagePartOf(p, body) != part &&
-                  !p.cabin)))
-        _box(p, p.wheel ? 0.07 : 0.05),
+          !p.wheel &&
+          (p.glass || p.lamp != null || p.name.startsWith('lens.')) &&
+          damagePartOf(p, body) != part &&
+          !p.cabin)
+        _box(p, 0.05),
   ];
 
   final _plans = <(String, int), DamagePlan>{};
