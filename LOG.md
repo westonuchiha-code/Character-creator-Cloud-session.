@@ -2,6 +2,7 @@
 
 Notes on what happened. Not the plan: work lives in MASTER_LIST.md.
 
+- 2026-12-23: RACING SESSION: owner, verbatim: "Yes you can start it also I would approve the usage of a fable agent for any part where it would be useful to build a better foundation for building this game over time". Split: Fable builds ONLY the foundation (structure, driving physics, reading the exported world: ground, collision, roads, resets, with tests), then hands over; Opus does the rest of the driving-feel step (cars from .glb, camera, controls, skid marks, screens, sheets, tuning). Fable job STARTED.
 - 2026-12-23: RACING SESSION: the main session says the road system is done and pushed (plus weather, times of day, breakables, ramps, shortcuts). Merged and read. Proposed first step, waiting on the owner's yes: the driving feel in apps/test_track on the exported roads (Town streets, Interchange, Road network, Track kit circuit), cars from their exported .glb.
 - 2026-12-22: RACING SESSION: the main session reports road system steps 1 (multi-lane roads, highways, lane and traffic data) and 2 (ramps, bridges, overpasses, slip roads) done, step 3 (roundabouts, guardrails, pavements, signs, street furniture) next; not pushed yet. The game still waits for all of it. Wishes for the roads go to the owner, who passes them on.
 - 2026-12-22: RACING SESSION: owner will have the main session message this one when the road system is done. Owner on pushing here: "we can save the commits for until we have at least like 25 of them" (don't ask before 25 are waiting).
