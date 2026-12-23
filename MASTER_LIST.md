@@ -268,6 +268,16 @@ time, in this order; ask the owner for reference photos before each that needs t
    moves, bodies, clothes and accessories; its own creator with its own name (name later).
    Refs: review/refs/painted_faces (4 early-2000s painted-texture games, 1 in-between; style
    only, never copy characters, faces or logos).
+   Owner, 2026-12-23, the real goal (verbatim): "Ideally I would like this character creator to be
+   able to create all three different styles ... So when I go to create a character I can pick a
+   style first and then go into the customization ... I get all the same options all the same
+   Dances all that kind of stuff it would just be a different aesthetic different hair different
+   faces on a different model". Three styles in ONE creator: cartoon (ours, Skies-of-Arcadia-like),
+   in-between (smaller calmer anime face, moodier painting, new faces/eyes/brows/hair), realistic
+   (GTA-era painted real faces, layered clothes, few moods). The repainted cartoon look Fable made
+   is wanted as an export option too if cheap ("I would love to have both of these styles").
+   Step 1, owner: "yes use Fable to test the first photo": one realistic head from the owner's own
+   photo (review/refs/owner_faces, private, never in git).
 
 Room Creator
 11. ✅ DONE (owner approved 2026-12-20, 13b53ad: shop, mall, arcade; no inn yet: no reference) **Town interiors**: shop, inn, mall and arcade objects, from Photo World
