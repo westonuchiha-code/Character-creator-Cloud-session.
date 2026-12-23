@@ -862,7 +862,15 @@ Categories and pages:
 - **Lights**: Lamps (headlights, covers, fog lamps, taillights) and Glow
   (underglow, dash glow, glow colour).
 - **Interior**: Seats (seats, covers, sides, colours, harness, rear cabin),
-  Cabin (steering wheel, shifter, knob, dash, mats, roll cage) and Back.
+  Cabin (steering wheel, shifter, knob, dash, mats, roll cage), Condition
+  and Back. **Condition** is how worn the inside is: Like new (or
+  renovated), Used (a worn patch on the driver's seat, light stains, a
+  scuffed mat), Worn (faded, split seams, a cracked dash, knobs missing,
+  dirty floors) or Wrecked (smoke-darkened, burns and tears, the stereo
+  pulled, the passenger's backrest broken where there is room). It works
+  on every body and every seat cover, and the exported `.glb` holds every
+  condition so a game can renovate the car, or make the inside follow the
+  damage outside (EXPORTS.md, Cars: Interior condition).
   The camera opens the doors (on Back, the back door or tailgate too, and
   looks in from behind). **Back** is what fills the empty space behind
   the front seats, or a truck's bed: Empty, Lined (carpet over the floor),
