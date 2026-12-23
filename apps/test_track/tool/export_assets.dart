@@ -20,7 +20,7 @@ List<String> exportAssets(String folder, {void Function(String)? log}) {
     final t = Stopwatch()..start();
     final bytes = make();
     final file = '$id.glb';
-    File('${dir.path}/$file').writeAsBytesSync(bytes);
+    File.fromUri(dir.uri.resolve(file)).writeAsBytesSync(bytes);
     files.add({'kind': kind, 'id': id, 'name': name, 'file': file});
     log?.call(
       '$file: ${(bytes.length / 1024).round()} KB, '
@@ -41,7 +41,7 @@ List<String> exportAssets(String folder, {void Function(String)? log}) {
     write('car', 'car_${d.body}', d.name, () => exportCarGlb(buildCarModel(d)));
   }
   // (Last: a folder with a manifest is a whole set.)
-  File('${dir.path}/manifest.json').writeAsStringSync(
+  File.fromUri(dir.uri.resolve('manifest.json')).writeAsStringSync(
     const JsonEncoder.withIndent(' ').convert({'version': 1, 'files': files}),
   );
   return [for (final f in files) f['file']! as String];

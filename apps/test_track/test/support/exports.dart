@@ -29,10 +29,11 @@ AssetCatalog exports() {
   final ready = _catalog;
   if (ready != null) return ready;
   final dir = Directory(exportsFolder)..createSync(recursive: true);
-  final manifest = File('${dir.path}/$manifestFile');
+  final manifest = File.fromUri(dir.uri.resolve(manifestFile));
   if (!manifest.existsSync()) {
-    final lock = File('${Directory.systemTemp.path}/test_track_exports.lock')
-        .openSync(mode: FileMode.write);
+    final lock = File.fromUri(
+      Directory.systemTemp.uri.resolve('test_track_exports.lock'),
+    ).openSync(mode: FileMode.write);
     try {
       lock.lockSync(FileLock.blockingExclusive);
       if (!manifest.existsSync()) exportAssets(dir.path);
@@ -44,7 +45,8 @@ AssetCatalog exports() {
 }
 
 Uint8List exportBytes(String id) =>
-    File('$exportsFolder/${exports().byId(id).file}').readAsBytesSync();
+    File.fromUri(Directory(exportsFolder).uri.resolve(exports().byId(id).file))
+        .readAsBytesSync();
 
 /// An exported area, read once a test file.
 Area area(String id) => _areas[id] ??= Area.read(id, exportBytes(id));
