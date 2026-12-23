@@ -868,9 +868,10 @@ void _chevron(_TrackMesh m, Vector3 foot, TrackSample q, int turn) {
   final mid = foot + up * 1.42;
   m.box(mid, across, up, face, Vector3(0.5, 0.32, 0.02), _tkYellow);
   // The chevron: two bars meeting at a point, laid 3 mm off the board.
-  // (The point is on the side the curve turns to: a right turn's is to
-  // the driver's right, which is the board's left as it faces them.)
-  final dir = turn > 0 ? -1.0 : 1.0;
+  // (The point is on the side the curve turns to. [across] is up ×
+  // [face], and [face] looks back at the driver, so [across] is the
+  // driver's right: a right turn's point is along +[across].)
+  final dir = turn > 0 ? 1.0 : -1.0;
   final front = mid + face * 0.023;
   Vector3 p(double x, double y) => front + across * x + up * y;
   for (final s in const [-1.0, 1.0]) {

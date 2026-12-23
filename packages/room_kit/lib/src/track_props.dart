@@ -97,15 +97,15 @@ void _jersey(ShapeKit k) {
 const _cvBoard = 0xFFF2C434, _cvArrow = 0xFF1E1E22, _cvLegs = 0xFF3A3C42;
 
 /// A chevron board facing +z: two legs, a yellow board, black chevrons
-/// pointing to +x ([right]: the driver's right as they face it is -x,
-/// so a board pointing to the driver's right points to -x).
+/// pointing to the driver's left, or [right]: their right. (The driver
+/// faces it looking along -z, so their right is +x.)
 void _chevronBoard(ShapeKit k, {required bool right}) {
   for (final x in const [-0.38, 0.38]) {
     _box(k, 0.06, 1.12, 0.06, _cvLegs, x, 0.56, 0, tile: 'gunmetal');
   }
   _box(k, 1.0, 0.64, 0.04, _cvBoard, 0, 1.42, 0, tile: 'enamel');
   // (Two chevrons side by side, 3 mm off the board's face.)
-  final dir = right ? -1.0 : 1.0;
+  final dir = right ? 1.0 : -1.0;
   for (final cx in const [-0.2, 0.18]) {
     final m = Matrix4.translationValues(cx, 1.42, 0.023);
     for (final s in const [-1.0, 1.0]) {
