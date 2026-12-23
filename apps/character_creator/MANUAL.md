@@ -1167,6 +1167,10 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.
   painted where one meets another. Each street has:
   - **Style**: Town (blue-black asphalt, warm slab pavements, a yellow
     centre line) or Plain (grey asphalt, concrete pavements, white lines).
+    Where streets of the two styles meet, each one's asphalt and
+    pavement run to a clean line between them. Painted lines are laid
+    into the road (not on top of it): in the export a game takes the
+    road and its lines together as the road (EXPORTS.md, Streets).
   - **Centre line**: none, dashed, solid or double. **Edge lines** on or
     off. **Zebra crossings at junctions** on or off. Lines stop at
     junctions, corners and the street's ends.
@@ -1249,7 +1253,8 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.
     side** (of the way it is laid): a steel W-beam on posts out past the
     pavement (or the road's edge on a road without one), up its ramps and
     over its bridges (the bridge widens to hold it), stopping where
-    another road meets it.
+    another road meets it. Round a curve its lengths meet corner to
+    corner, with no gap between them.
   - **Line it with street lamps / lantern posts / utility poles /
     bollards / hydrants**: sets them along both sides of the street in
     one go, at a sensible spacing, near the kerb on a pavement (or out
@@ -1323,7 +1328,8 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.
   - **Width** (4 m to 20 m), **Kerbs on the curves** (red and white,
     blue and white or none), **Left side** / **Right side** barriers
     (guardrail, concrete wall, tyre wall, wooden fence, marker posts or
-    none), **Edge lines**, **Chevron boards on the curves**.
+    none), **Edge lines**, **Chevron boards on the curves** (on each
+    curve's outside, facing the cars coming, pointing the way it turns).
   - **Start/finish gantry** over the start line (5 m clear, taller than
     every car) with a **Banner**: Racing stripes, Chequered, Sunburst or
     Zigzag (our own patterns, no words).

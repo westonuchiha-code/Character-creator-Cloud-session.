@@ -2570,7 +2570,7 @@ Each one:
 | `drive` | `right` (default, not written) or `left`: the side traffic keeps to; on the right the `forward` lanes are right of the way it is laid |
 | `speed` | `residential`, `town`, `main`, `highway` (missing: from its lanes, see Roads and traffic) |
 | `heading`, `pieces` | (only when laid in pieces) the way it sets off from its start (degrees about +Y, 0 = +Z, 90 = +X, steps of 15) and its pieces end to end: `{kind: straight, length}` (2-100 m) or `{kind: curve, radius, angle}` (radius 6-250 m to its middle line, grown to keep its inside edge 3 m from the curve's middle; angle up to ±180°, + turns right), each with optional `forward`, `backward`, `median`: the lanes and median by its end (missing: as before), changing smoothly (eased) along it; optional `rise` (metres it climbs, below 0 falls; at most its length × tan 12° / 1.5, the Track kit's limit; missing: 0) and `bridge` (`true`: a deck on piers, see Roads and traffic) |
-| `rails` | guardrails along its sides: `both`, `left`, `right` (of the way it is laid; missing: none). A steel W-beam on posts out past its pavement (or its edge), built as `street_rails_<street>` (extras `street: rails`, `of`); up its ramps and across its bridges (where the bridge is widened to hold it); broken where another street meets it, inside a slip road's taper and at the area's edge |
+| `rails` | guardrails along its sides: `both`, `left`, `right` (of the way it is laid; missing: none). A steel W-beam on posts out past its pavement (or its edge), built as `street_rails_<street>` (extras `street: rails`, `of`); up its ramps and across its bridges (where the bridge is widened to hold it); broken where another street meets it, inside a slip road's taper and at the area's edge. Its lengths are mitred where they meet, so on a curve neighbours share their corners (no gap); the worn steel tile (`tex:worn`) runs on along the rail, a quarter metre a repeat |
 | `slip` | (only when laid in pieces) a slip road of another street: `{street, at, side, kind}`: that street's `id`, metres along it, `right` or `left` of the way it is laid, `off` (an off-ramp: starts there beside its outermost lane, laid the way that side's traffic goes, all its lanes `forward`) or `on` (an on-ramp: laid back from where it joins, all its lanes `backward`, driving towards that street); its start and heading come from that street (its own `points` and `heading` are kept but not used) |
 | `walk` | each pavement's width in metres (0-5; default 2.5) |
 | `kerb` | the kerb's height in metres (0-0.25; default 0.12): the pavement's top over the land |
@@ -2602,6 +2602,31 @@ space) and `crossings` (the zebras as `[from, to]` metres along that
 line), for a game's road graph (lanes and traffic: see Roads and traffic). Checked by
 `packages/room_kit/test/streets_test.dart` (the .glb holds every street
 mesh and loads back).
+
+**Painted lines are laid in the road, not over it.** The road is cut
+where a line is, and the line's piece fills the cut exactly, at the
+road's own height, corner to corner with the road round it: nothing
+lies on top of anything else, so no renderer has to sort two faces in
+one plane. Every painted node (`street_street_paint_*`, and a bridge's
+`street_bridge_<street>_<n>_street_paint_*`) has `extras.inRoad: true`.
+So a reader takes **the road as its `surface` nodes and its `inRoad`
+paint together**: for the driving surface, collision, wet looks and
+anything else that needs the whole road. Taking the surface nodes alone
+leaves a hole the shape of every line. Draw the paint as an ordinary
+opaque mesh (no decal, no depth offset). The Track kit's kerbs and edge
+lines are the same (`track_<id>_paint_*`, `trackPart: paint`,
+`inRoad: true`).
+
+Where streets of the two styles meet (a plain slip road joining a town
+road), each street's asphalt and pavement run to the line where the
+other's road is nearer, cut straight through the squares the area is
+built in (not square by square). No mesh holds a triangle without area
+(under 0.01 mm², as the file's 32-bit corners have it): the areas' road,
+pavement, land and track meshes carry only triangles that cover
+something. Checked by `packages/room_kit/test/area_export_clean_test.dart`
+(the four game areas read back: no triangle without area, the road whole
+under its lines and once over every point, each street's asphalt to the
+line between them, guardrails, chevrons).
 
 ### Roads and traffic
 
@@ -2696,7 +2721,7 @@ Track kit): race tracks laid as pieces end to end from a start line. Each:
 | `kerbs` | kerbs on its curves: `redWhite` (default), `blueWhite`, `none` |
 | `lines` | white edge lines (on straights; curves have kerbs) |
 | `left`, `right` | the barrier along each side: `guardrail` (default), `concrete`, `tyres`, `fence`, `posts` (marker posts every 10 m, not solid), `none` |
-| `chevrons` | chevron boards on the outside of its curves |
+| `chevrons` | chevron boards on the outside of its curves, facing the cars coming, each chevron pointing the way the curve turns (a right turn's to the driver's right) |
 | `gantry` | a start/finish gantry over the start line (5 m clear under its beam) |
 | `banner` | the gantry banner's art (our own patterns, no words): `stripes`, `chequer`, `sunburst`, `zigzag` |
 | `closed` | `true`: a loop raced in laps; `false`: a stage from a start to a finish |
@@ -2963,7 +2988,7 @@ crumbled rooms: saved, closed, clear to walk, in the export).
 | Items | an Item Creator item in the room: `obj_<id>` as above, `extras`: `object: 'item'`, `id`, `label` (the item's name), `family`, `cell`, `footprint`, `turn`, `standsOn`, `tags` (`[]`), `item` (its whole design: the Item Creator loads it back), `game` (what a game needs of it, as in the item's own `.item.json`: a chest's `lid` node, pivot, axis and angles, its `lock`, `loot` spot and room, `points`...; points in the item's own space) and `itemOrigin` ([x, y, z]: where the item's own origin sits in this node, so `game` points + `itemOrigin` = node space); its pieces (a chest's lid turned as its state shows) are child nodes named as in the item's own .glb, standing on the object's feet, the middle of their box over the node, facing +Z before its `turn`; materials `item.<how>:<id>` (`how`: `solid`, `body`, `liquid`, `smoke`, `gem`; see-through ones blended as in the item's .glb) on one picture `item:<id>` (256 px × the look's scale, its light already in `COLOR_0`) |
 | Moving parts | child nodes on their pivots (`<id>_lid`, `_doors`, `_drawer`), `extras`: `moves`, and `openAngle` + `axis` or `slide`; a ride's parts nest in the part they ride on (see Rides) |
 | Doors | `door_<id>` on its hinge, `extras`: `opening`, `tags: ['door']`, `state` (`closed`, `open`, `locked`; a shutter `half` too), `states`, `flags` (`{open}`; a shutter `{lift}`), `door: {width, height, swing, hinge, openAngle, axis}` |
-| Tracks | `track_<id>` (a group) holding `track_<id>_surface_<material>` (flat, layer -1) and `track_<id>_surface_raised_<material>` (ramps, banks, jumps: layer 0), `track_<id>_paint...` (kerbs, edge lines), `track_<id>_lines` (start/finish line and grid boxes, layer -1), `track_<id>_boost_<piece>` (the pads, unlit `glow`), `track_<id>_barriers_<material>` and `track_<id>_gantry`; each `extras`: `track`, `trackPart`. The game data is in the file extras `tracks` (see Track kit) |
+| Tracks | `track_<id>` (a group) holding `track_<id>_surface_<material>` (flat, layer -1) and `track_<id>_surface_raised_<material>` (ramps, banks, jumps: layer 0), `track_<id>_paint...` (kerbs, edge lines: laid in the surface, `inRoad: true`, see Streets), `track_<id>_lines` (start/finish line and grid boxes, layer -1), `track_<id>_boost_<piece>` (the pads, unlit `glow`), `track_<id>_barriers_<material>` (a guardrail's and a concrete wall's lengths mitred where they meet: no gap on a curve; the rail's steel tile runs on along it, a quarter metre a repeat) and `track_<id>_gantry`; each `extras`: `track`, `trackPart`. The game data is in the file extras `tracks` (see Track kit) |
 | Layers | a node drawn under the rest has `extras.layer` (-2 the terrain, -1 what lies flat on it: floor, streets, flat track): a reader that draws without a depth buffer (or with ground nudged back, as engine3d's loader does from it) keeps the ground's order as the Creator does |
 | Materials | unlit, the light baked into `COLOR_0` (linear, 16 bits a channel: `UNSIGNED_SHORT`, normalized, so dark colours keep their steps; the Room Creator's own light: ambient plus the sun's colour as much as a face turns to the sun, `roomSunDirection`; indoors `roomAmbient` and `roomSunColour`, outdoors the light under its sky, as the root's `extras.light` says: dimmer and cooler at dusk and night; outdoors at dusk and night also the pools of the lights that are on (street lamps, lantern posts, any object with a light: its `glow` point, `colour`, `range`, as the Creator's renderer lights round it, weighted by how much night it is, none in the day, and not on the light's own object, which switches with it; listed in the file extras `lightPools`); glow parts lit up unbaked, their dark copies baked, see Glow): `floor`, `walls`, `ceiling` (32 px PNG textures, repeating, filtered as the look says), `shell`, `objects`, `glow`, `glass` (blended); per object texture `tex:<id>`, and for glow parts `glow:<id>` / `dim:<id>` (and `dim`): the same picture, named `tex:<id>` once in `images` |
 | States | see "Room object states" below: every look's parts, glow parts with both materials, `extras.switch` on the object |
@@ -3182,7 +3207,8 @@ breaks (pieces, fire) is the game's. Fence panels add `stages`,
 **Track props** (Room Creator objects, group Track; each with 4
 colourways): `tkTyreWall` (a stack of tyres, knocks), `tkJersey` (a
 concrete wall section, does not break), `tkChevronR` / `tkChevronL`
-(chevron boards, smash), `tkMarkerPost` (knocks), `tkBarrel` (an explosive
+(chevron boards, smash; facing +Z, their chevrons pointing to the
+driver's right (+X) or left (-X) as they face them), `tkMarkerPost` (knocks), `tkBarrel` (an explosive
 barrel, explodes), `tkCrate` (smashes); the street cone `sfCone` knocks.
 The sample "Track kit circuit" (`trackSample`) is a 258 m loop with every
 piece kind and an arena corner of barrels, crates and tyre walls.
