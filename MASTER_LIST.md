@@ -242,7 +242,7 @@ time, in this order; ask the owner for reference photos before each that needs t
    creeper, wheel chocks, two-post car lift, air compressor, oil drain, engine hoist, tire
    changer. A garage building: a small auto shop with roll-up bay doors and a sign band.
 
-10k. **Combat and pickups**: car-mounted weapons (guns, rocket pods, flamethrower, mines,
+10k. **Combat and pickups** (BACK BURNER, owner 2026-12-23, verbatim: "I wouldn't worry about combat I think it's mostly going to be racing and upgrading your car and stuff I think there will be like a derby but I think it will be more like crashing but I don't know yet weapons are on the back burner and light combat in general."; not before the car demo): car-mounted weapons (guns, rocket pods, flamethrower, mines,
    rams) and their projectiles; item boxes; health, ammo and boost pickups. Needs photos.
 10l. **Wreck and racing effects**: damage smoke and fire, parts breaking off and flying,
    wreck explosion, drift sparks, boost flames, dirt spray, muzzle flashes. Ask for photos.
