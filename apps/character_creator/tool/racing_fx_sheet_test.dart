@@ -6,10 +6,12 @@
 // vertex colours; what it leaves along the car's path (its `trails`)
 // dropped behind the car as if it had driven there.
 //
-// Seats: the bonnet, the windows and the arches are the car file's
-// `extras.fire.seats`; the wheels are its `extras.tyres.wheels` (hub and
-// radius); the exhaust's end is read off its node `exhaust`; the
-// dragging edges and the wreck's middle off its `extras.bounds`.
+// Seats: every effect stands where the car's file says, its
+// `extras.racing.seats` (the panel, the exhaust tips, the road under the
+// engine, each tyre's patch, the dragging edges, the wreck's middle) and
+// its `extras.racing.breakOff` pieces' impact seats; the windows are its
+// `extras.fire.seats`. MODE=seats lays them on all nine bodies, and
+// MODE=breakoff throws the pieces a wreck tears off.
 //
 //   MODE=smoke   damage smoke: steam, oil smoke, black smoke
 //   MODE=drift   tyre smoke, burnouts, scrape sparks
@@ -18,6 +20,8 @@
 //   MODE=debris  glass, plastic, metal, sparks
 //   MODE=wreck   the explosion through time, and round it
 //   MODE=loops   frames of the loops on one car
+//   MODE=seats   the effects at the file's seats on all nine bodies
+//   MODE=breakoff  a wreck throwing its pieces, on several bodies
 //   MODE=all     all of them
 //
 //   flutter test --enable-impeller --enable-flutter-gpu \
@@ -126,7 +130,8 @@ Vector3 _v(Object? l) {
 class _Seat {
   _Seat(this.origin, this.x, this.y, this.z, {this.width = 1, this.length = 1});
 
-  /// A seat as the car's file holds it (its `fire.seats`).
+  /// A seat as the car's file holds it (its `fire.seats`, its
+  /// `racing.seats`).
   factory _Seat.of(Map j) => _Seat(
     _v(j['origin']),
     _v(j['x']),
@@ -134,16 +139,6 @@ class _Seat {
     _v(j['z']),
     width: (j['width'] as num?)?.toDouble() ?? 1,
     length: (j['length'] as num?)?.toDouble() ?? 1,
-  );
-
-  /// A seat on the road at [at], things thrown back (the file's -Z), its
-  /// x to the car's [side] (1: its left, +X).
-  factory _Seat.road(Vector3 at, {double side = 1, double width = 1}) => _Seat(
-    at,
-    Vector3(side, 0, 0),
-    Vector3(0, 1, 0),
-    Vector3(0, 0, -1),
-    width: width,
   );
 
   final Vector3 origin, x, y, z;
@@ -170,39 +165,23 @@ class _Read {
   /// Its fire seats (extras `fire.seats`).
   Map get seats => (extras['fire'] as Map)['seats'] as Map;
 
-  /// The bonnet; a car with its engine shut in under the roof smokes
-  /// from its grille instead.
-  _Seat get panel {
-    final engine = seats['engine'] as Map;
-    if (engine['underRoof'] != true) return _Seat.of(engine);
-    final g = _Seat.of(seats['front'] as Map);
-    return _Seat(
-      g.origin + Vector3(0, 0.12, 0),
-      g.x,
-      g.y,
-      g.z,
-      width: g.width + 0.2,
-      length: 0.16,
-    );
-  }
+  /// Its racing seats (extras `racing.seats`).
+  Map get racing => (extras['racing'] as Map)['seats'] as Map;
 
-  /// The road under the engine.
-  _Seat get under {
-    final e = _Seat.of(seats['engine'] as Map).origin;
-    return _Seat(
-      Vector3(0, 0, e.z),
-      Vector3(1, 0, 0),
-      Vector3(0, 1, 0),
-      Vector3(0, 0, 1),
-      width: width,
-    );
-  }
+  /// The pieces it throws in a wreck (extras `racing.breakOff.pieces`).
+  List<Map> get pieces =>
+      (((extras['racing'] as Map)['breakOff'] as Map)['pieces'] as List)
+          .cast<Map>();
 
-  /// A tyre's patch on the road (extras `tyres.wheels`: hub, radius).
-  _Seat tyre(String wheel) {
-    final hub = _v((((extras['tyres'] as Map)['wheels'] as Map)[wheel])['hub']);
-    return _Seat.road(Vector3(hub.x, 0, hub.z), side: hub.x < 0 ? -1 : 1);
-  }
+  /// The panel smoke rises off: the bonnet; a car with its engine shut
+  /// in under the roof breathes out of its grille (`racing.seats.panel`).
+  _Seat get panel => _Seat.of(racing['panel'] as Map);
+
+  /// The road under the engine (`racing.seats.under`).
+  _Seat get under => _Seat.of(racing['under'] as Map);
+
+  /// A tyre's patch on the road (`racing.seats.tyre`).
+  _Seat tyre(String wheel) => _Seat.of((racing['tyre'] as Map)[wheel] as Map);
 
   List<String> get rearWheels => [
     for (final w in sw.tyreWheels)
@@ -213,59 +192,24 @@ class _Read {
       if (w.startsWith('front')) w,
   ];
 
-  /// The exhaust's end, pointing back: read off the node `exhaust`
-  /// (its rearmost points); a car without one (electric, or a stock
-  /// pipe that is not modelled): under the back of the body.
-  late final _Seat pipe = () {
-    final pts = <Vector3>[];
-    void walk(Node n, Matrix4 parent, bool inside) {
-      final world = parent * n.local;
-      final mine = inside || n.name.contains('exhaust');
-      final m = n.mesh;
-      if (mine && m != null) {
-        for (var i = 0; i + 2 < m.positions.length; i += 3) {
-          pts.add(
-            world.transformed3(
-              Vector3(m.positions[i], m.positions[i + 1], m.positions[i + 2]),
-            ),
-          );
-        }
-      }
-      for (final c in n.children) {
-        walk(c, world, mine);
-      }
-    }
+  /// The exhaust's (first) tip, pointing out of it
+  /// (`racing.seats.pipe.tips`).
+  _Seat get pipe =>
+      _Seat.of(((racing['pipe'] as Map)['tips'] as List).first as Map);
 
-    walk(root, Matrix4.identity(), false);
-    var at = Vector3(-width * 0.25, 0.24, lo.z + 0.02);
-    if (pts.isNotEmpty) {
-      final back = pts.map((p) => p.z).reduce(math.min);
-      final end = [
-        for (final p in pts)
-          if (p.z < back + 0.04) p,
-      ];
-      var mid = Vector3.zero();
-      for (final p in end) {
-        mid += p;
-      }
-      at = mid / end.length.toDouble();
-    }
-    return _Seat(at, Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, -1));
-  }();
-
-  /// The road under a dragging edge: the front lip, or the back valance.
-  _Seat scrape({required bool front}) => _Seat.road(
-    Vector3(0, 0, front ? hi.z - 0.12 : lo.z + 0.1),
-    width: width * 0.6,
+  /// The road under a dragging edge: the front lip, or the back valance
+  /// (`racing.seats.scrape`).
+  _Seat scrape({required bool front}) => _Seat.of(
+    (racing['scrape'] as Map)[front ? 'frontLip' : 'rearValance'] as Map,
   );
 
-  /// The ground under the car's middle, z to its nose.
-  _Seat get wreck => _Seat(
-    Vector3(0, 0, (lo.z + hi.z) / 2),
-    Vector3(1, 0, 0),
-    Vector3(0, 1, 0),
-    Vector3(0, 0, 1),
-  );
+  /// The ground under the car's middle, z to its nose
+  /// (`racing.seats.wreck`).
+  _Seat get wreck => _Seat.of(racing['wreck'] as Map);
+
+  /// Where the piece [id] tears off (its `impact` seat).
+  _Seat impact(String id) =>
+      _Seat.of(pieces.firstWhere((p) => p['id'] == id)['impact'] as Map);
 }
 
 final _reads = <String, _Read>{};
@@ -1256,7 +1200,7 @@ void main() {
     await _sheet(
       'racing_boost.png',
       'Boost and nitro flames, backfires on the cars',
-      '$_how Seat: the exhaust\'s end (read off the node `exhaust`). The '
+      '$_how Seat: the exhaust\'s tip (the file\'s racing.seats.pipe). The '
           'jet turned about its aim, rings of fire down it for the view '
           'from behind, its glow on the road and its light.',
       [
@@ -1340,18 +1284,23 @@ void main() {
       return _Seat(s.origin + Vector3(0, 0.15, 0), s.x, s.y, s.z);
     }
 
-    _Seat corner(_Read r) => _Seat(
-      Vector3(r.lo.x + 0.12, 0.45, r.hi.z - 0.15),
-      Vector3(-0.7, 0, -0.7),
-      Vector3(0, 1, 0),
-      Vector3(-0.7, 0, 0.7),
-    );
+    // (A piece's impact seat: the front bumper for plastic, the front
+    // right door for metal.)
+    _Seat corner(_Read r, String kind) => kind == 'plastic'
+        ? r.impact('bumper.front')
+        : r.impact(
+            r.pieces
+                .map((p) => p['id'] as String)
+                .firstWhere(
+                  (id) => id == 'door.right' || id == 'door.front.right',
+                ),
+          );
     _Col col(String kind, double t, {bool night = false}) => _Col(
       '$kind, ${t.toStringAsFixed(2)} s${night ? ', night' : ''}',
       (r) => _Setup()
         ..add(
           vfx.debrisRig(kind),
-          kind == 'glass' ? window(r) : corner(r),
+          kind == 'glass' ? window(r) : corner(r, kind),
           t: t,
         ),
       kind == 'glass' ? _rearRight : _frontRight,
@@ -1363,8 +1312,8 @@ void main() {
       'racing_debris.png',
       'Debris on the cars',
       '$_how The bits that fly when a part breaks (the parts themselves '
-          'come later): glass out of a side window, plastic and metal '
-          'off the front corner. Plastic is pale as authored: a game '
+          'fly in MODE=breakoff): glass out of a side window, plastic at the '
+          'front bumper\'s impact seat, metal at the front right door\'s. Plastic is pale as authored: a game '
           'tints it the part\'s colour.',
       [
         col('glass', 0.08),
@@ -1617,4 +1566,261 @@ void main() {
     }
     await _save(rec, w, h, 'racing_loops.png');
   });
+
+  test(
+    'racing effects: at the file\'s seats, every body',
+    skip: !on('seats'),
+    () async {
+      final all = [for (final b in carBodies) b.id];
+      await _sheet(
+        'racing_seats.png',
+        'The racing effects at each car file\'s own seats, all nine bodies',
+        '$_how Every seat read from the car\'s .glb (extras.racing.seats): '
+            'the panel (a cab-over\'s grille), every exhaust tip, the road '
+            'under the engine, each tyre\'s patch, the front lip, the back '
+            'valance and both sills.',
+        [
+          _Col(
+            'steam medium, panel, front right',
+            (r) => _Setup()
+              ..add(
+                vfx.damageSmokeRig(
+                  'steam',
+                  'medium',
+                  width: r.panel.width,
+                  length: r.panel.length,
+                ),
+                r.panel,
+              ),
+            _frontRight,
+            lift: 1.2,
+          ),
+          _Col(
+            'oil smoke medium, under, right side',
+            (r) => _Setup()
+              ..add(
+                vfx.damageSmokeRig(
+                  'oil_smoke',
+                  'medium',
+                  where: 'under',
+                  width: r.under.width,
+                ),
+                r.under,
+              ),
+            _side,
+            lift: 1.0,
+          ),
+          _Col(
+            'boost heavy, every tip, back right',
+            (r) {
+              final s = _Setup();
+              for (final t in (r.racing['pipe'] as Map)['tips'] as List) {
+                s.add(vfx.boostFlameRig('boost', 'heavy'), _Seat.of(t as Map));
+              }
+              return s;
+            },
+            _rearRight,
+            lift: 0.7,
+            back: 1.2,
+            span: 5.4,
+          ),
+          _Col(
+            'tyre smoke medium, every tyre\'s patch, chase',
+            (r) {
+              final s = _Setup();
+              for (final (i, w) in r.sw.tyreWheels.indexed) {
+                final seat = r.tyre(w);
+                s.add(
+                  vfx.tyreSmokeRig('medium', tyreWidth: seat.width),
+                  seat,
+                  t: 0.3 + i * 0.15,
+                );
+              }
+              return s;
+            },
+            _chaseOff,
+            span: 8,
+            back: 1.5,
+            lift: 0.9,
+          ),
+          _Col(
+            'scrape sparks: lip light, valance heavy, sills medium, night',
+            (r) {
+              final s = _Setup();
+              final edges = (r.racing['scrape'] as Map).cast<String, Map>();
+              for (final (k, strength) in const [
+                ('frontLip', 'light'),
+                ('rearValance', 'heavy'),
+                ('sill.right', 'medium'),
+                ('sill.left', 'medium'),
+              ]) {
+                final seat = _Seat.of(edges[k]!);
+                s.add(vfx.scrapeSparksRig(strength, width: seat.width), seat);
+              }
+              return s;
+            },
+            _rearRight,
+            lift: 0.6,
+            back: 0.3,
+            span: 6,
+            night: true,
+          ),
+        ],
+        bodies: all,
+        cw: 400,
+        ch: 320,
+      );
+    },
+  );
+
+  test(
+    'racing effects: a wreck throwing its pieces',
+    skip: !on('breakoff'),
+    () async {
+      // Each piece of the file's breakOff list thrown as a game might: its
+      // nodes taken off together, flung along `out` (lighter pieces
+      // faster) from (order - 1) * 0.04 s, spinning, falling, stopped by
+      // the road; the debris rig at its impact seat as it goes.
+      Map<Node, (Vector3, Quaternion)> fling(_Read r, double t) {
+        final kept = <Node, (Vector3, Quaternion)>{};
+        final byName = <String, Node>{};
+        final parentAt = <Node, Vector3>{};
+        void walk(Node n, Vector3 at) {
+          for (final c in n.children) {
+            byName.putIfAbsent(c.name, () => c);
+            parentAt[c] = at.clone();
+            walk(c, at + c.position);
+          }
+        }
+
+        walk(r.root, r.root.position);
+        for (final p in r.pieces) {
+          final t0 = ((p['order'] as int) - 1) * 0.04;
+          final dt = t - t0;
+          if (dt <= 0) continue;
+          final kg = (p['massKg'] as num).toDouble();
+          final speed = (11 / math.sqrt(math.max(kg, 1) / 4)).clamp(3.0, 12.0);
+          final c = _v(p['centre']), size = _v(p['size']), out = _v(p['out']);
+          var d = out * (speed * dt) + Vector3(0, -4.9 * dt * dt, 0);
+          // (The road stops it.)
+          final floor = math.min(size.x, math.min(size.y, size.z)) / 2;
+          if (c.y + d.y < floor) d = Vector3(d.x, floor - c.y, d.z);
+          final wheel = (p['id'] as String).startsWith('wheel.');
+          final axis = wheel
+              ? Vector3(1, 0, 0)
+              : out.cross(Vector3(0, 1, 0)).normalized();
+          final spin = Quaternion.axisAngle(
+            axis,
+            dt * (wheel ? 14 : 9) / math.sqrt(math.max(kg, 1) / 4),
+          );
+          for (final name in (p['nodes'] as List).cast<String>()) {
+            final n = byName[name];
+            if (n == null) continue;
+            kept[n] = (n.position.clone(), Quaternion.copy(n.rotation));
+            final pa = parentAt[n]!;
+            final world = pa + n.position;
+            n.position = c + spin.rotated(world - c) + d - pa;
+            n.rotation = spin * n.rotation;
+          }
+        }
+        return kept;
+      }
+
+      _Setup debris(_Read r, double t) {
+        final s = _Setup();
+        for (final p in r.pieces) {
+          final dt = t - ((p['order'] as int) - 1) * 0.04;
+          if (dt <= 0 || dt > 1) continue;
+          s.add(
+            vfx.debrisRig(p['debris'] as String),
+            _Seat.of(p['impact'] as Map),
+            t: dt,
+          );
+        }
+        return s;
+      }
+
+      const bodies = ['hotHatch', 'keiTruck', 'microVan', 'roadster', 'kei4x4'];
+      const times = [0.0, 0.12, 0.25, 0.45, 0.75];
+      const cw = 420, ch = 360, head = 84.0, left = 110.0;
+      final cols = times.length + 1;
+      final w = left + cw * cols, h = head + bodies.length * ch;
+      final rec = ui.PictureRecorder();
+      final c = ui.Canvas(rec);
+      c.drawRect(
+        ui.Rect.fromLTWH(0, 0, w, h),
+        ui.Paint()..color = const ui.Color(0xFF3A3A40),
+      );
+      _text(
+        c,
+        'A wreck throwing its pieces (extras.racing.breakOff)',
+        12,
+        8,
+        size: 18,
+      );
+      _text(
+        c,
+        'Every part wrecked, every tyre flat, read from the .glb; each piece '
+        '(mirrors, lamps, bumpers, bonnet, boot, doors, wheels) its own nodes, '
+        'thrown along its `out` by its mass, in its `order`, its debris rig at '
+        'its impact seat. Last column: the same at 0.25 s with the explosion.',
+        12,
+        36,
+      );
+      for (final (k, t) in times.indexed) {
+        _text(
+          c,
+          '${t.toStringAsFixed(2)} s, front right',
+          left + k * cw + 8,
+          head - 20,
+        );
+      }
+      _text(
+        c,
+        '0.25 s with the explosion',
+        left + times.length * cw + 8,
+        head - 20,
+      );
+      for (final (row, id) in bodies.indexed) {
+        final r = await _read(id, wrecked: true);
+        _text(c, r.body.label, 8, head + row * ch + ch / 2);
+        for (var k = 0; k < cols; k++) {
+          final boom = k == times.length;
+          final t = boom ? 0.25 : times[k];
+          final kept = fling(r, t);
+          final s = debris(r, t);
+          if (boom) {
+            s.add(
+              vfx.wreckExplosionRig(
+                length: r.length,
+                width: r.width,
+                height: r.height,
+              ),
+              r.wreck,
+              t: t,
+            );
+          }
+          final aim = Vector3(0, 1.1, 0);
+          final far = 10 / 2 / math.tan(7 * math.pi / 180);
+          await _draw(
+            c,
+            r.root,
+            s,
+            left + k * cw,
+            head + row * ch.toDouble(),
+            cw - 2,
+            ch - 2,
+            from: aim + _frontRight.normalized() * far,
+            target: aim,
+          );
+          for (final e in kept.entries) {
+            e.key
+              ..position = e.value.$1
+              ..rotation = e.value.$2;
+          }
+        }
+      }
+      await _save(rec, w, h, 'racing_breakoff.png');
+    },
+  );
 }
