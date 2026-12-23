@@ -349,7 +349,7 @@ Item and Weapon Creators
     like the vape wand, NOT a set of generic RPG weapons. Careful with anything the
     low-poly hands can't hold (brass knuckles, bow and arrow would need new hands):
     each family is chosen with the owner. (owner, 2026-12-16)
-    Started 2026-12-23 (owner: "yes start that plan"): Fable proposes families first; the owner picks.
+    Owner, 2026-12-23, verbatim: "For the weapons you're going to have to stop and ask me about them because it's I don't want to make anything too generic I'm going to have to come up with some ideas. The garage decorations are probably also going to have to have some input from me so put those two last and tell me when you're doing them so I can send some photos and stuff and Direction and inspiration and ideas". So weapons and garage decorations come LAST, and only after the owner sends ideas and photos; I tell the owner before starting either.
 Monster Creator
 16. **More monster types**, one at a time, the owner picks each (humanoids,
     robots, bugs, birds, snakes, plants, golems...).
