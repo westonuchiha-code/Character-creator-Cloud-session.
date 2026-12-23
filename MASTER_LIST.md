@@ -28,7 +28,7 @@ Character Creator
     approval, then build.
 3. ✅ DONE (2026-12-17) **Japanese mannerism moves**: humbler bows, kneeling bow, dogeza, shrine
    clapping, prayer hands, nodding (owner, 2026-12-11; never built).
-3a. 🔧 IN PROGRESS (cloth bones in every export; now fixing legs through skirts in kicks/jumps/sits, kneeling flare, export size) **Clothing physics for every move** (owner, 2026-12-17: "we need to make sure all the
+3a. 🔧 IN PROGRESS (owner 2026-12-23: "start the clothing physics after the bodies are done": resumes when the 10n realistic bodies are finished) (cloth bones in every export; now fixing legs through skirts in kicks/jumps/sits, kneeling flare, export size) **Clothing physics for every move** (owner, 2026-12-17: "we need to make sure all the
    clothing looks good doing this... if someone was trying to make a more modern game with
    this they would run into way more problems"): long and loose clothes (coats, skirts, baggy
    trousers, capes...) get hidden cloth bones and a simple physics pass that keeps the cloth
