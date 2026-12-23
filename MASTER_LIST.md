@@ -296,6 +296,10 @@ time, in this order; ask the owner for reference photos before each that needs t
    some of the dances ... we have to prove that it's going to look good before we put a bunch of
    effort into solidifying it". So: a PROOF first, in steps: face good enough (+ GIF), then body,
    then a dance test; only then decide if it becomes part of the creator. In-between style paused.
+   Fable for the realistic style (owner, 2026-12-23, verbatim): "while we're building this realistic
+   Creator use Fable whenever it would be significantly beneficial so that we can make sure it looks
+   the best we can make it". Standing yes for Fable on the realistic style's looks only; Opus still
+   does tests, docs and plumbing; each step still gets the owner's yes.
 
 Room Creator
 11. ✅ DONE (owner approved 2026-12-20, 13b53ad: shop, mall, arcade; no inn yet: no reference) **Town interiors**: shop, inn, mall and arcade objects, from Photo World
