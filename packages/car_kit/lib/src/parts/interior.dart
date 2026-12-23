@@ -517,8 +517,8 @@ class CarSeat {
 
   /// The tallest person who fits (standing height, metres; the seat set
   /// down and back as far as it goes), and for the driver's seat the
-  /// shortest who still reaches the pedals and the wheel (0: not
-  /// worked out).
+  /// shortest whose hands still reach the wheel (the feet and the pedals
+  /// are not judged; 0: not worked out).
   final double tallest, shortest;
 
   CarSeat copyWith({

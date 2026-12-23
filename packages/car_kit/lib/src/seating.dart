@@ -240,6 +240,20 @@ double _overBack(
 /// when a cage's hoop stands behind it.
 const slideForward = 0.18, slideBack = 0.1, slideBackCage = 0.03;
 
+/// Where a sitter's leg is furthest into the car: which leg ('left',
+/// 'right': the sitter's own), which part of it ('thigh', 'knee',
+/// 'shin'), into what ('steering wheel', 'steering column', 'dash') and
+/// how far (metres; 0 or less: clear by that much).
+class LegHit {
+  const LegHit(this.side, this.part, this.what, this.into);
+  final String side, part, what;
+  final double into;
+}
+
+/// The worst of [a] and [b] (the one furthest in).
+LegHit? _worse(LegHit? a, LegHit? b) =>
+    a == null || (b != null && b.into > a.into) ? b : a;
+
 /// How a seat is set for a sitter, and whether they fit.
 class SeatFit {
   const SeatFit({
@@ -259,6 +273,9 @@ class SeatFit {
     this.hold = holdHigh,
     this.knees = true,
     this.kneesFirst = false,
+    this.kneesInto = -1,
+    this.handsShort = 0,
+    this.legHit,
   });
   final CarSeat seat;
 
@@ -291,7 +308,8 @@ class SeatFit {
   final double roof;
 
   /// The driver: the feet reach the pedals, the hands the wheel (true
-  /// for a passenger). Where the hands do not reach it, the seated pose
+  /// for a passenger). Whether the feet reach is not judged ([fits]):
+  /// only what a player sees counts. Where the hands do not reach it, the seated pose
   /// rests them on the knees ([seatedPose]).
   final bool reaches, grips;
 
@@ -311,10 +329,25 @@ class SeatFit {
   /// there the knees would hit it: the seat stays back, the hands short.
   final bool kneesFirst;
 
+  /// How far the legs are into the steering wheel, its column or the
+  /// dash, the worst (metres; 0 or less: clear).
+  final double kneesInto;
+
+  /// How far the driver's hands are short of the wheel's rim at the
+  /// lowest hold (metres; 0 or less: they hold it).
+  final double handsShort;
+
+  /// Where the legs come nearest to (or furthest into) the steering
+  /// wheel, its column or the dash (null: not worked out, a rear seat).
+  final LegHit? legHit;
+
   /// The head, hair and all, clears the roof.
   bool get headroom => overRoof <= 1e-9;
 
-  bool get fits => headroom && reaches && grips && knees;
+  /// Judged only on what a player sees: the head under the roof, the
+  /// hands on the wheel, the knees clear of it and the dash (the feet
+  /// and the pedals are not judged: [reaches] says where they miss).
+  bool get fits => headroom && grips && knees;
 
   /// Why not, in words (null: they fit).
   String? get why => fits
@@ -323,7 +356,6 @@ class SeatFit {
           if (!headroom)
             'the head is ${(overRoof * 1000).round()} '
                 'mm too high for the roof',
-          if (!reaches) 'the feet do not reach the pedals',
           if (!grips)
             kneesFirst
                 ? 'the hands do not reach the wheel with the knees clear '
@@ -488,7 +520,10 @@ Vector3 rimHold(
 /// the steering wheel of [w] (rim, spokes and hub: a disc the rim's size
 /// and the wheel's depth), its column or the dash of [c] (0 or less:
 /// clear). [flatFoot]: the foot stands flat on the floor, the skin over
-/// the ankle going with it, upright, not with the leaning shin.
+/// the ankle going with it, upright, not with the leaning shin. [hit]
+/// hears, at each place along the leg, how far it is into the worst of
+/// them, which ('steering wheel', 'steering column', 'dash') and which
+/// part of the leg ('thigh', 'knee', 'shin').
 double _legInto(
   CabinMount c,
   SteeringWheel w,
@@ -497,6 +532,7 @@ double _legInto(
   Vector3 knee,
   Vector3 ankle, {
   bool flatFoot = false,
+  void Function(double into, String what, String part)? hit,
 }) {
   final (centre, axis, radius) = steeringRim(w, c);
   final outer = w.radius;
@@ -516,7 +552,7 @@ double _legInto(
   final dx = hub.x - fx, dy = hub.y - fy, dz = hub.z - fz;
   final cl2 = dx * dx + dy * dy + dz * dz;
   final dashX = c.dashX, lowY = c.dashLowY, topY = c.dashTopY;
-  void at(double qx, double qy, double qz, double r) {
+  void at(double qx, double qy, double qz, double r, [String part = '']) {
     // (How far a ball [r] round q is into a box: [a] out from it
     // across, [b] along, each 0 or less inside it, [inside] how deep
     // when both are.)
@@ -531,14 +567,12 @@ double _legInto(
     final off = px * ax + py * ay + pz * az;
     final rx = px - ax * off, ry = py - ay * off, rz = pz - az * off;
     final ring = math.sqrt(rx * rx + ry * ry + rz * rz);
-    into = math.max(
-      into,
-      ball(
-        ring - outer,
-        math.max(off - front, behind - off),
-        math.min(outer - ring, math.min(front - off, off - behind)),
-      ),
+    final wheel = ball(
+      ring - outer,
+      math.max(off - front, behind - off),
+      math.min(outer - ring, math.min(front - off, off - behind)),
     );
+    into = math.max(into, wheel);
     // The column (a bar 4.5 cm across).
     final ct = cl2 < 1e-12
         ? 0.0
@@ -548,16 +582,27 @@ double _legInto(
           );
     final ex = fx + dx * ct - qx, ey = fy + dy * ct - qy;
     final ez = fz + dz * ct - qz;
-    into = math.max(into, 0.025 + r - math.sqrt(ex * ex + ey * ey + ez * ez));
+    final column = 0.025 + r - math.sqrt(ex * ex + ey * ey + ez * ez);
+    into = math.max(into, column);
     // The dash: a block from its face forward, between its edges.
-    into = math.max(
-      into,
-      ball(
-        dashX - qx,
-        math.max(lowY - qy, qy - topY),
-        math.min(qx - dashX, math.min(qy - lowY, topY - qy)),
-      ),
+    final dash = ball(
+      dashX - qx,
+      math.max(lowY - qy, qy - topY),
+      math.min(qx - dashX, math.min(qy - lowY, topY - qy)),
     );
+    into = math.max(into, dash);
+    if (hit != null) {
+      final worst = math.max(wheel, math.max(column, dash));
+      hit(
+        worst,
+        worst == wheel
+            ? 'steering wheel'
+            : worst == column
+            ? 'steering column'
+            : 'dash',
+        part,
+      );
+    }
   }
 
   // (How far the knee is bent.)
@@ -575,6 +620,7 @@ double _legInto(
       hip.y + (knee.y - hip.y) * t,
       hip.z + (knee.z - hip.z) * t,
       _legSides * _ringAt(rings, t),
+      t >= 0.75 ? 'knee' : 'thigh',
     );
     final shin = _legSides * _ringAt(rings, 1 + t);
     at(
@@ -582,9 +628,10 @@ double _legInto(
       knee.y + (ankle.y - knee.y) * t,
       knee.z + (ankle.z - knee.z) * t,
       shin,
+      t <= 0.25 ? 'knee' : 'shin',
     );
     if (flatFoot && t >= 0.5) {
-      at(ankle.x, ankle.y + shinLength * (1 - t), ankle.z, shin);
+      at(ankle.x, ankle.y + shinLength * (1 - t), ankle.z, shin, 'shin');
     }
   }
   return into;
@@ -627,6 +674,9 @@ SeatFit fitSeat(CabinMount c, InteriorSpec s, CarSeat seat, Sitter p) {
     bool reaches,
     bool knees,
     bool kneesFirst,
+    double kneesInto,
+    double handsShort,
+    LegHit? legHit,
   })
   Function(double drop, double recline)?
   settle;
@@ -669,8 +719,14 @@ SeatFit fitSeat(CabinMount c, InteriorSpec s, CarSeat seat, Sitter p) {
       return null;
     }
 
-    // How far the legs are into the wheel or the dash.
-    double legsInto(double sl, double hipY, double lean) {
+    // How far the legs are into the wheel or the dash ([worst]: hears
+    // where, each leg).
+    double legsInto(
+      double sl,
+      double hipY,
+      double lean, [
+      void Function(LegHit)? worst,
+    ]) {
       final d = p.hipsY - p.legTopY;
       var into = -1.0;
       for (final k in [1.0, -1.0]) {
@@ -691,7 +747,25 @@ SeatFit fitSeat(CabinMount c, InteriorSpec s, CarSeat seat, Sitter p) {
           k,
           seat.hip.z,
         );
-        into = math.max(into, _legInto(c, s.wheel, p, hip, knee, foot));
+        LegHit? h;
+        into = math.max(
+          into,
+          _legInto(
+            c,
+            s.wheel,
+            p,
+            hip,
+            knee,
+            foot,
+            hit: worst == null
+                ? null
+                : (d, what, part) => h = _worse(
+                    h,
+                    LegHit(k > 0 ? 'left' : 'right', part, what, d),
+                  ),
+          ),
+        );
+        if (h != null) worst!(h!);
       }
       return into;
     }
@@ -752,12 +826,17 @@ SeatFit fitSeat(CabinMount c, InteriorSpec s, CarSeat seat, Sitter p) {
         l = math.max(0, l - 0.01);
       }
       final hold = holdAt(sl, hipY, l);
+      LegHit? legHit;
+      final into = legsInto(sl, hipY, l, (h) => legHit = _worse(legHit, h));
       return (
         slide: sl,
         lean: l,
         hold: hold,
         reaches: legGap(sl, hipY) <= 0.99 * p.leg,
-        knees: legsInto(sl, hipY, l) <= 0,
+        knees: into <= 0,
+        kneesInto: into,
+        handsShort: hold != null ? 0.0 : armGap(sl, hipY, l, holdLow) - most,
+        legHit: legHit,
         kneesFirst:
             hold == null &&
             room != null &&
@@ -769,10 +848,15 @@ SeatFit fitSeat(CabinMount c, InteriorSpec s, CarSeat seat, Sitter p) {
   // Beside the driver: the seat goes back along its rails as far as the
   // legs need to clear the dash (the feet on the floor as far ahead as
   // there is room, [seatedPose]).
-  bool Function(double drop, double recline)? legsClear;
+  (double, LegHit?) Function(double drop, double recline)? legsClear;
   if (!seat.driver && seat.row == 0 && seat.cushion != null) {
     final back = s.cage == RollCage.none ? slideBack : slideBackCage;
-    double into(double sl, double hipY, [double? lean]) {
+    double into(
+      double sl,
+      double hipY, [
+      double? lean,
+      void Function(LegHit)? worst,
+    ]) {
       final d = p.hipsY - p.legTopY;
       final r = lean ?? seat.recline;
       var into = -1.0;
@@ -792,10 +876,26 @@ SeatFit fitSeat(CabinMount c, InteriorSpec s, CarSeat seat, Sitter p) {
           p.thigh,
           p.shin,
         );
+        LegHit? h;
         into = math.max(
           into,
-          _legInto(c, s.wheel, p, hip, knee, foot, flatFoot: true),
+          _legInto(
+            c,
+            s.wheel,
+            p,
+            hip,
+            knee,
+            foot,
+            flatFoot: true,
+            hit: worst == null
+                ? null
+                : (d, what, part) => h = _worse(
+                    h,
+                    LegHit(k > 0 ? 'left' : 'right', part, what, d),
+                  ),
+          ),
         );
+        if (h != null) worst!(h!);
       }
       return into;
     }
@@ -811,7 +911,9 @@ SeatFit fitSeat(CabinMount c, InteriorSpec s, CarSeat seat, Sitter p) {
     // (Set again for the seat as it is let down for the head.)
     legsClear = (drop, recline) {
       slide = slideFor(base - drop, recline);
-      return into(slide, base - drop, recline) <= 0;
+      LegHit? hit;
+      final d = into(slide, base - drop, recline, (h) => hit = _worse(hit, h));
+      return (d, hit);
     };
   }
   // Down, then back, until the head (and the hair) clears the roof.
@@ -842,7 +944,8 @@ SeatFit fitSeat(CabinMount c, InteriorSpec s, CarSeat seat, Sitter p) {
   }
   final set = settle?.call(drop, recline);
   if (set != null) slide = set.slide;
-  final passengerKnees = legsClear?.call(drop, recline);
+  final passenger = legsClear?.call(drop, recline);
+  final passengerInto = passenger?.$1;
   final lean = set?.lean ?? recline;
   return SeatFit(
     seat: seat,
@@ -873,8 +976,11 @@ SeatFit fitSeat(CabinMount c, InteriorSpec s, CarSeat seat, Sitter p) {
     reaches: set?.reaches ?? true,
     grips: set == null || set.hold != null,
     hold: set?.hold ?? holdHigh,
-    knees: set?.knees ?? passengerKnees ?? true,
+    knees: set?.knees ?? (passengerInto == null || passengerInto <= 0),
     kneesFirst: set?.kneesFirst ?? false,
+    kneesInto: set?.kneesInto ?? passengerInto ?? -1,
+    handsShort: set?.handsShort ?? 0,
+    legHit: set?.legHit ?? passenger?.$2,
   );
 }
 
@@ -893,12 +999,12 @@ double tallestFor(CabinMount c, InteriorSpec s, CarSeat seat) {
 }
 
 /// The shortest person (of the base proportions) who drives from [seat]:
-/// the feet on the pedals, the hands on the wheel, the seat slid right
-/// forward.
+/// the hands on the wheel with the knees clear of it, the seat slid
+/// right forward (the feet and the pedals are not judged).
 double shortestFor(CabinMount c, InteriorSpec s, CarSeat seat) {
   for (var cm = 90; cm <= 240; cm++) {
     final f = fitSeat(c, s, seat, Sitter.ofHeight(cm / 100));
-    if (f.reaches && f.grips) return cm / 100;
+    if (f.grips && f.knees) return cm / 100;
   }
   return 0;
 }

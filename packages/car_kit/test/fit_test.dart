@@ -142,25 +142,33 @@ void main() {
             }
           }
           for (final n in ['L', 'R']) {
-            // The feet are ahead of the knees' roots, on the floor.
+            // The feet are ahead of the knees' roots, on the floor (a
+            // driver too small for the pedals, who still fits now the feet
+            // are not judged, may have them off it).
             expect(at('foot$n').x, greaterThan(at('hips').x), reason: who);
-            expect(
-              at('foot$n').y - c.floorY,
-              closeTo(p.ankleY, 0.03),
-              reason: who,
-            );
+            if (f.reaches) {
+              expect(
+                at('foot$n').y - c.floorY,
+                closeTo(p.ankleY, 0.03),
+                reason: who,
+              );
+            }
           }
           if (seat.driver) {
-            expect(f.reaches && f.grips, isTrue);
+            // (The feet and the pedals are not judged: a driver who fits
+            // holds the wheel; feet that reach are at the pedals.)
+            expect(f.grips, isTrue);
             final (centre, axis, radius) = steeringRim(m.interior.wheel, c);
             for (final n in ['L', 'R']) {
               // The feet at the pedals, not through the bulkhead.
               expect(at('toe$n').x, lessThan(c.pedalMax.x + 0.03), reason: who);
-              expect(
-                at('foot$n').x,
-                greaterThan(c.pedalMax.x - 0.3 - p.foot),
-                reason: who,
-              );
+              if (f.reaches) {
+                expect(
+                  at('foot$n').x,
+                  greaterThan(c.pedalMax.x - 0.3 - p.foot),
+                  reason: who,
+                );
+              }
               // The palms on the rim.
               final d = at('palm$n') - centre;
               final off = d.dot(axis);
@@ -218,7 +226,9 @@ void main() {
             stock,
             Sitter.ofHeight(seat.shortest),
           );
-          expect(short.reaches && short.grips, isTrue, reason: where);
+          // (The hands on the wheel, the knees clear: the feet and the
+          // pedals are not judged.)
+          expect(short.grips && short.knees, isTrue, reason: where);
         }
       }
     }
@@ -295,10 +305,10 @@ void main() {
     print('drive: $drives; cannot: $not');
     // Up to the middle sizes and the tallest child do; the two tallest
     // grown-ups' knees meet the wheel wherever their hands still reach
-    // it, and the two smallest children's feet do not reach the pedals.
+    // it. (The feet and the pedals are not judged: a small child whose
+    // hands hold the wheel drives.)
     expect(drives, containsAll(['Juno x1.0', 'Kei x1.0', 'Bo x1.15']));
     expect(drives.length, greaterThanOrEqualTo(5));
-    expect(not, contains('Bo x0.85'));
     for (final name in ['Juno x1.15', 'Kei x1.15']) {
       final spec = _sample().firstWhere((e) => e.$1 == name).$2;
       final f = fitSeat(
