@@ -339,6 +339,8 @@ Item and Weapon Creators
    d. Claw machines: the big glass one with LED strips, the slim candy crane, the squat prize cabinet, plus a few variations of our own.
    e. Stainless trash-and-tray bin; brick pillar with a stone cap.
    f. Variations of the existing upright cabinet and sit-down driver (owner: "Same with the upright Covenant [cabinet] and the sit-down driver"), e.g. the photo's driver with the big padded ribbed seat.
+   g. Racing arcade machines built from our cars (owner, 2026-12-23, verbatim: "we have all that car stuff we could dip into to sort of like create different stylized sit-down arcade machines, like the back half of a car with the front half of an arcade machine screen thing"; "so we could build out a really cool flushed out arcade without just repeating the same machine over and over again"). Refs: review/refs/arcade_racers/ (12 pictures; style only, no names or logos): car-back cabinets, twin-seat racers with lit pods, a cockpit sim on a stepped stage, seats of several kinds (bucket, padded ribbed, open frame), single and twin screens, upright drivers with pedals.
+   h. Coin-op kiddie rides: scaled-down versions of our cars on a base, a little kids' ride (owner: "those little coin operated little baby cars you could do scaled down versions of our cars on like a little stick").
 15. **More weapon families and their moves**: creative ones that fit our look,
     like the vape wand, NOT a set of generic RPG weapons. Careful with anything the
     low-poly hands can't hold (brass knuckles, bow and arrow would need new hands):
