@@ -28,6 +28,7 @@ import 'package:room_kit/room_kit.dart' show roomTextures;
 
 import 'damage/damage.dart';
 import 'damage/damage_paint.dart';
+import 'fire_seats.dart';
 import 'lights.dart';
 import 'mounts.dart' show ArchMount;
 import 'model.dart';
@@ -446,6 +447,8 @@ Uint8List exportCarGlb(
   };
   final tyre = TyreKind.of(m.design.parts[WheelSlots.tyre]);
   final meshes = <Map<String, Object?>>[];
+  // (Each mesh's positions in the file's axes: for the fire seats.)
+  final meshPositions = <int, Float32List>{};
   final box = ExportBox();
   var triangles = 0, vertices = 0, bayTriangles = 0, glowTriangles = 0;
   var damageTriangles = 0, tyreTriangles = 0;
@@ -537,6 +540,7 @@ Uint8List exportCarGlb(
         },
       ],
     });
+    meshPositions[meshes.length - 1] = positions;
     final parent = moverNode[p.mover];
     final lamp = carExports(p) ? p.lamp : null;
     final b = mesh.bounds;
@@ -629,6 +633,7 @@ Uint8List exportCarGlb(
           {...prim, 'material': litMaterial(p)},
         ],
       });
+      meshPositions[meshes.length - 1] = positions;
       nodes.add({
         'name': '${p.name}.lit',
         'mesh': meshes.length - 1,
@@ -685,7 +690,9 @@ Uint8List exportCarGlb(
       'vertices': vertices,
       // What the file's triangles really reach (EXPORTS.md, Size).
       ...box.toJson(),
-      'textureSize': m.pageSize,
+      // (The biggest picture's side: the body page's, or the rim sparks'
+      // widest flipbook when the file carries them.)
+      'textureSize': sizes.values.expand((s) => s).fold(m.pageSize, math.max),
       'textureSizes': sizes,
       'textureFilter': nearest ? 'nearest' : 'linear',
       'render': renderLookJson(nearest: nearest),
@@ -750,6 +757,22 @@ Uint8List exportCarGlb(
       {'byteLength': length},
     ],
   };
+
+  // Where fires sit (EXPORTS.md, Cars: Fire seats), read from the file's
+  // own nodes and extras as written.
+  final all = (json['nodes'] as List).cast<Map<String, Object?>>();
+  (json['extras'] as Map<String, Object?>)['fire'] = carFireSeats(
+    FireSeatTree(
+      [for (final n in all) n['name'] as String],
+      [for (final n in all) (n['translation'] as List?)?.cast<double>()],
+      [for (final n in all) meshPositions[n['mesh']]],
+      [
+        for (final n in all) [...?(n['children'] as List?)?.cast<int>()],
+      ],
+      [all.length - 1],
+    ),
+    json['extras'] as Map<String, Object?>,
+  );
 
   final text = utf8.encode(jsonEncode(json));
   final bin = data.toBytes();

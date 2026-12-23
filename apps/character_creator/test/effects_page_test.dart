@@ -145,6 +145,35 @@ void main() {
     await tester.runAsync(page.exportSelected);
     expect((await kept()).length, 1);
 
+    // A fire also writes its rigs (as data that reads back) and the
+    // parts' flipbooks they are laid out from.
+    final fires = Directory('${dir.path}/fires');
+    await tester.runAsync(
+      () => page.exportList([
+        page.items.firstWhere((i) => i.name == 'fire_engine_medium'),
+        page.items.firstWhere((i) => i.name == 'fire_gas_small'),
+      ], into: fires),
+    );
+    for (final rig in [
+      ...fireRigsOf('fire_engine_medium'),
+      ...fireRigsOf('fire_gas_small'),
+    ]) {
+      final f = File('${fires.path}/${rig.name}.firerig.json');
+      final back = FireRig.fromJson(
+        jsonDecode(f.readAsStringSync()) as Map<String, Object?>,
+      );
+      expect(jsonEncode(back.toJson()), jsonEncode(rig.toJson()));
+      for (final c in rig.cards) {
+        expect(File('${fires.path}/${c.effect}.vfx.json').existsSync(), isTrue);
+      }
+    }
+    expect(fireRigsOf('fire_engine_medium').map((r) => r.seat), [
+      'panel',
+      'line',
+      'point',
+    ]);
+    expect(fireRigsOf('fire_gas_small').single.seat, 'jet');
+
     // A tinted smoke goes out under its tint's name.
     await press(PadButton.l1);
     expect(page.selected.tintable, isTrue);

@@ -20,6 +20,7 @@ export 'src/damage/damage.dart'
         damagePartsOf;
 export 'src/design.dart';
 export 'src/glb_export.dart';
+export 'src/fire_seats.dart' show carFireDepths, carFireWindows;
 export 'src/glb_switches.dart';
 export 'src/geometry.dart' show carShade, dashDials, flushGap, shutGap;
 export 'src/greybox.dart' show greyBox;

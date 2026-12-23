@@ -1406,8 +1406,10 @@ it takes (`packages/car_kit/test/glb_export_test.dart`; review sheet:
 
 File extras: `car`, `kind` (`car`), `body`, `look`, `units`, `up`, `forward`,
 `triangles`, `vertices`, `size`, `bounds` (see Size), `textureSize` (the
-body page's, the biggest), `textureSizes` (each page's `[w, h]` by its
-name: `car`, `cabin`, `bay`, `car lit`, `cabin lit`, `glow`), `textureFilter`, `vertexColors`, and `design` (the whole car
+biggest picture's side: the body page's, or the widest rim-spark
+flipbook's when the file carries them), `textureSizes` (each picture's
+`[w, h]` by its name: `car`, `cabin`, `bay`, `car lit`, `cabin lit`,
+`glow`, the `sparks:<name>` flipbooks), `textureFilter`, `vertexColors`, and `design` (the whole car
 design, Asset Locker kind `car`: the car can be rebuilt from the .glb
 alone). The Locker gets the model tagged `car` and its body. Also:
 
@@ -1473,6 +1475,9 @@ alone). The Locker gets the model tagged `car` and its body. Also:
   `color`, `triangles`) and `lampLevels`: how bright a lit lamp is at each
   level (`dim` 0.6: tail lamps with the lights on; `low` 0.84: headlamps
   on low beam; `full` 1), as a multiplier of its lit material's colour.
+- `fire`: where fires sit on the car (`seats`: the engine, the dash, the
+  front, the tank's leaks, the cabin floor, every window, every wheel
+  arch), in fire-rig seat space (Cars: Fire seats).
 
 Switching, as the creator does: which lamps light for which switch is
 car_kit's `CarLights.level` (headlamps on low and high beam, `high` only
@@ -1606,7 +1611,7 @@ false`), as with damage. The calliper is the same at every state.
 | `tread` | the tyre's tread id (Skid marks) |
 | `marks` | which skid mark each popped state leaves: `flat` → `flat`, `rim` → `rimScrape` |
 | `wheels` | each wheel by its id: `label`, `state` (the design's), `nodes` (the node names of each state: `{good: [...], flat: [...], rim: [...]}`), `rolling` (the node names that roll at each state), `radius` (rolling radius at each state, m), `drop` (how far the hub comes down at each state, m: 0 for good), `dropNow` (at the design's state), `hub` (the hub, file axes), `rimContacts` (where a bare rim touches the road: its outer then inner flange, file axes, y = 0), `steers` |
-| `sparks` | the rim-scrape sparks (below): `from` (`rimContacts`), `thrown` (backwards along the road, against the way the car goes), `effects` (`light`, `steady`, `shower`: each one's sidecar) |
+| `sparks` | the rim-scrape sparks (below): `from` (`rimContacts`), `thrown` (backwards along the road, against the way the car goes), `effects` (`light`, `steady`, `shower`: each one's sidecar, seen from the side), `endEffects` (the same three seen end on), `place` (how to stand them at a contact) |
 
 Measured drops on the street tyre: a flat lowers its corner 72-88 mm, a
 bare rim 88-110 mm, by body (stretched tyres, with little wall, drop
@@ -1630,20 +1635,53 @@ corner. Two ways, both in the file:
   that holds the car: the best-fit tilt of the body over the four drops
   (`tyreLean`). The creator shows the car this way.
 
-**Sparks** (vfx_kit's road effects; each in the file as an image named
-`sparks:<name>`, 4 frames a row, 64 px frames, listed in `textureSizes`,
-with its sidecar in `extras.tyres.sparks.effects`; the same effects
-export on their own from the Effects screen): `rim_sparks_light` (a few
-sparks, 1.6 m frame), `rim_sparks` (a steady stream, 2.4 m),
-`rim_sparks_shower` (a shower, 3.2 m). All loop (16 frames at 24 fps),
-additive, anchor `rimContact`, pivot on the contact, `aimDegrees` 180:
-the picture's +x is the way the car goes and the sparks fly out
-backwards along -x and fall. Each sidecar's `effect` lists the particles
-(colours white to yellow to orange, lifetime, speed, spread, gravity) for
-a game that emits its own. The game picks the strength (by speed, say)
-and stands the flipbook at a wheel's `rimContacts`, facing the camera.
-They are in the file when it holds every state, or when the design has a
-bare rim.
+**Sparks** (vfx_kit's road effects). Each strength twice: seen from the
+side (`effects`: `rim_sparks_light`, a few sparks, 0.75 m frame;
+`rim_sparks`, a steady stream, 1.5 m; `rim_sparks_shower`, a shower,
+2.75 m) and the same spray seen end on, from behind or ahead
+(`endEffects`: `rim_sparks_light_end` 0.625 m, `rim_sparks_end` 1.25 m,
+`rim_sparks_shower_end` 2 m). Each is in the file as an image named
+`sparks:<name>`, 4 frames a row (`columns`, `rows`), listed in
+`textureSizes`, with its sidecar in `extras.tyres.sparks.effects` or
+`.endEffects`; the same effects export on their own from the Effects
+screen. **Frame sizes differ per effect**: every picture is as fine as
+the others, 64 px a metre (`place.pixelsPerMetre`), so a frame is
+`billboardMetres` x 64 px square (48, 96, 176; end on 40, 80, 128): read
+each sidecar's `frameWidth`, never assume one size. All loop (16 frames
+at 24 fps), additive, anchor `rimContact`. **Pivot y = 1**: the pivot is
+on the frame's bottom edge, which is the road; the side pictures' pivot x
+is 0.9 (`aimDegrees` 180: the picture's +x is the way the car goes, the
+sparks fly out backwards along -x and fall), the end-on ones' 0.5. Each
+sidecar's `effect` lists the particles (colours white to yellow to
+orange, lifetime, speed, spread, gravity) for a game that emits its own
+(`place.sideSpreadDegrees`: how far apart they fly to the sides of the
+throw line).
+
+**Standing them (`tyres.sparks.place`).** The game picks the strength (by
+speed, say) and stands three pictures of one spray at a wheel's first
+`rimContacts` (the outer flange; the inner one is under the car). The
+throw line runs from the contact against the way the wheel moves over
+the road; `out` runs across it, flat on the road, from the hub towards
+the contact.
+- `flat`: the side picture (`effects`) lying on the road `lift` (0.03 m)
+  up, its pivot on the contact, the frame's -x along the throw line, its
+  up along `out`; seen from both sides.
+- `upright`: the same picture standing on the road, `out` (0.03 m) out
+  from the contact so the rim does not cut it, the frame's -x along the
+  throw line, its up the road's up; seen from both sides.
+- `end`: the end-on picture (`endEffects`) as an upright billboard
+  turned about the road's up to face the camera, its pivot on the road
+  `back` metres (the bare rim's radius) along the throw line, drawn at
+  opacity cos(a) squared, a = the angle, seen from above, between the
+  throw line and the line from the camera to the contact.
+Additive blending, or plain alpha, which keeps their colour over a bright
+sky by day. car_kit does it for a car read with engine3d's loader:
+`CarGlbSwitches.rimSparks(strength:, contact:, hub:, thrown:, camera:)`
+(or `standRimSparks(sparksJson, ...)` on the JSON alone) returns the three
+`RimSparkCard`s: each its sidecar (`effect`), `pivot`, `right` (the
+frame's +x), `up`, `opacity` and `corners` (the quad, `billboardMetres`
+across with the frame's pivot on `pivot`). The sparks are in the file
+when it holds every state, or when the design has a bare rim.
 
 **Marks** (Skid marks): a flat leaves `flat`, a bare rim `rimScrape`, in
 every ground's set, at the tyre's tread.
@@ -1659,7 +1697,70 @@ the file's nodes and extras, every state switched in the file drawing
 what that design's own file draws, and the sparks' pictures. Review
 sheets: `packages/car_kit/tool/tyre_sheet_test.dart` (MODE=cars, wheels)
 and `apps/character_creator/tool/skid_sheet_test.dart` MODE=popped
-(sparks and marks).
+(sparks and marks) and MODE=sparks (the sparks stood as `place` says,
+round the car, every strength and body; through `standRimSparks`).
+
+### Cars: Fire seats
+
+Every car's `.glb` says where fires sit on it (`extras.fire`, master list
+10j7), worked out from the file's own nodes and extras, so a game lays a
+fire rig (Effects: Fire) on any car without finding its bonnet, dash,
+tank or windows itself. The game decides when and where a car burns and
+how big; the file says where.
+
+Each seat is in the fire-rig seat space: `origin` (its middle) and its
+axes `x` (along it, to the right), `y` (out of it: up) and `z` (forward
+along a panel, outward from an opening), unit vectors in the file's axes
+(nose +Z, right side -X, metres). A rig card at `[a, b, c]` stands at
+`origin + x*a + y*b + z*c`. `rig` names the rig family to build there:
+`panel` (`fireRigPanel(kind, size, width:, length:)`), `line`
+(`fireRigLine(kind, size, width:, depth:)`), `point` (`fireRigPoint`),
+`jet` (`fireRigJet(size)`, pointing along `dir`, which is `z`). `width`,
+`length` and `depth` are the sizes to build it at.
+
+| `extras.fire.seats` key | where |
+|---|---|
+| `engine` | `panel`: the panel over the engine (the node `bay.shownWhenOpen` names), its middle, sloped from its back edge to its front edge; `width`, `length`. `underRoof`: true when the engine is shut in under the roof (the Kei Van, a cab-over): then draw `escape` instead |
+| `engine.escape` | only with `underRoof`: two `line` seats (`side` `right`, `left`) along the foot of the body either side of the engine, where the fire escapes from under the car; `depth` 0.4 |
+| `dash` | `point`: low in the middle of the dash, where wiring burns (seen through the glass) |
+| `front` | `line`: along the foot of the grille, outward; `width`, `depth` 0.25 |
+| `tankSide`, `tankBack` | `jet`: a leak at the fuel tank, at the edge of the body on its right side pointing out, and at the back pointing back (a little up); `dir` the jet's way |
+| `cabinFloor` | `point`: on the cabin floor (`cabin.floorY`) between the front seats' hips; `width` between the side walls |
+| `windows` | each window by its glass node (`glass.windscreen`, `glass.door.right`, `glass.door.left`, `glass.quarter.right`, `glass.quarter.left`, `glass.hatch`, those the body has): `line` along its bottom edge, outward from the cabin; `width`, `length` (its height), `depth` 0.45 |
+| `arches` | each wheel by its id: `line` over the top of its tyre in its arch, outward; `width`, `depth` 0.2 |
+
+**Building a fire on a car** (a game, from the files alone):
+1. Pick a seat and build its rig: from vfx_kit's functions above, or read
+   the standard rig (`fire_rig_<rig>_<kind>_<size>.firerig.json`, the
+   Effects export) when the seat's size is close to the standard one.
+2. Stand each card at `origin + x*a + y*b + z*c` (its `at`), at its
+   effect's `billboardMetres` times its `scale`, starting `frame` frames
+   ahead. `upright` cards turn about the vertical to the camera; `axis`
+   cards (the gas jet) turn about their `dir` (seat space: `x*d0 + y*d1 +
+   z*d2`) to the camera, shortening as they point at it; the `ground`
+   card (the glow pool) lies flat on the ground under its point, tinted.
+   Draw them as billboards tested against the scene's depth, far ones
+   first: the car's panels hide the ones behind them, so the flames come
+   out of its gaps.
+3. Its `light`: a point light at its `at`, its `colour`, `range`, and
+   `intensity` times `flicker[frame]` (16 steps at `fps`). The file's
+   light is baked in the car's vertex colours, so the game adds the fire's
+   light there too (or uses its own lighting).
+4. Its `scorch`: darken the body round its `at`, each colour toward itself
+   times `colour`, by `strength` at the middle fading to none at `radius`.
+5. Day or night: the rig's `strength` (`day`: light 0.16, glow 0.4;
+   `night`: light 0.7, glow 1.0) scales the light added to the body and
+   the glow pool's colour. These are defaults: the game picks day or
+   night, or blends them by its own clock.
+A wrecked car fully ablaze is the engine seat (or its escape lines), a
+line rig at every window and every arch, and a scorch over the whole
+shell.
+
+Checked on every body, plain and kitted
+(`packages/car_kit/test/fire_seats_test.dart`): every seat read back from
+the `.glb`, its axes, sizes and place on the car, the Kei Van's engine
+under its roof. Review sheets: `apps/character_creator/tool/car_fire_sheet_test.dart`
+(MODE=engine, electrical, gas, wreck; every seat read from the file).
 
 ## Monsters: `<name>.glb`
 
@@ -3978,9 +4079,62 @@ and `drag`/`gravity` are not used), `strip` (with `tile`: only x wraps).
 
 **Road** (`road.dart` in vfx_kit): the rim-scrape sparks a bare rim
 throws on the road, `rim_sparks_light`, `rim_sparks`, `rim_sparks_shower`
-(looping, additive, anchor `rimContact`: where a rim touches the road,
-the car's `tyres.wheels.<wheel>.rimContacts`; `aimDegrees` 180, thrown
-backwards; see Cars: Tyres). A car's .glb carries them too.
+seen from the side (`aimDegrees` 180, thrown backwards, pivot x 0.9) and
+`rim_sparks_light_end`, `rim_sparks_end`, `rim_sparks_shower_end` seen
+end on (pivot x 0.5); looping, additive, anchor `rimContact`: where a rim
+touches the road, the car's `tyres.wheels.<wheel>.rimContacts`; pivot y 1,
+the frame's bottom edge on the road; each frame `billboardMetres` x 64 px
+square, so their frame sizes differ (see Cars: Tyres, which also says how
+to stand the three pictures). A car's .glb carries them too.
+
+**Fire** (`fire.dart`, `fire_rig.dart` in vfx_kit; master list 10j7):
+four kinds, each in four sizes, `fire_<kind>_<size>`:
+- `wood`: the plain one, a rubbish or camp fire (warm tongues, embers,
+  grey smoke);
+- `electrical`: wiring burning (blue-white arcs and flashes, falling
+  sparks, a sputtering flame with a teal foot, thin acrid smoke);
+- `gas`: a leak alight, a hard jet blue at the nozzle going yellow then
+  orange; `aimDegrees` 90 (authored pointing up: turn it to the leak);
+- `engine`: oil burning under a bonnet (low dirty-red fire, tongues out
+  sideways, flaming drips, thick black smoke).
+Sizes `smoulder`, `small`, `medium`, `ablaze` (`billboardMetres` 1-3.6
+m, growing upward: an engine fire is never wider than a bonnet). All
+loop without a seam (16 frames at 16 fps), alpha blended (dark smoke,
+opaque cel flames over it, dithered), anchor `feet`, pivot (0.5, about
+0.9): where the fire sits.
+
+A fire on a thing with a shape (a car) is not one card, which reads as a
+sticker: it is a **rig** of many small cards. Their flipbooks are the
+`fire_part_*` effects (each 16 frames at 16 fps, looping): `flames_wood`,
+`flames_oil`, `flames_wire` (a clump of tongues, 1 m frame), `seam_wood`,
+`seam_oil`, `seam_wire` (low flame along a shut line, 1 m), `smoke_grey`,
+`smoke_black`, `smoke_acrid` (2.4 m), `arcs` (electrical arcs, 1.2 m,
+pivot in the middle), `ball_blue`, `ball_orange` (balls of flame along a
+jet, pivot in the middle), `glow` (the glow pool on the ground, 2 m,
+additive). Exporting a fire from the Effects screen also writes its
+rigs at their standard seats and the parts they use.
+
+**Fire rig: `<name>.firerig.json`** (`format: "vfx-fire-rig/1"`), named
+`fire_rig_<seat>_<kind>_<size>`: the panel, line and point rigs of wood,
+electrical and engine fires, and the gas jet (`fire_rig_jet_gas_<size>`).
+Built at a standard seat (a kei car's 1.2 x 0.7 m bonnet, a 0.8 m line);
+for another size a game calls the same vfx_kit function at its own
+(`fireRigPanel(kind, size, width:, length:)`, `fireRigLine(kind, size,
+width:, depth:)`, `fireRigPoint(kind, size)`, `fireRigJet(size)`): the
+same seat always gives the same rig.
+
+| key | meaning |
+|---|---|
+| `name`, `seat` | its name; what it was laid out for: `panel` (a shut panel: flame along its shut lines, clumps through its middle as it grows), `line` (a window's sill, a body's sill, an arch, a grille: low flame just outside, clumps behind it up to its depth inside), `point` (inside something: wiring under a dash; electrical adds arcs) or `jet` (a leak along +z) |
+| `space` | seat space, metres: origin the seat's middle, +x along it to the right, +y out of it (up), +z forward (a panel) or outward (an opening). A car's file says where its seats are (Cars: Fire seats) |
+| `cards` | each: `effect` (its flipbook's name), `at` `[x, y, z]` (its pivot, seat space), `scale` (times the effect's `billboardMetres`), `frame` (frames to start ahead), `facing` (`upright`: turned about the vertical to the camera; `axis`: turned about `dir` to the camera, shortening as it points at it; `ground`: flat on the ground under its point), `dir` (axis cards), `tint` (`#AARRGGBB` multiplied in: the glow pool takes the light's colour) |
+| `light` | the glow it throws: `at`, `colour`, `range` (m), `intensity` (1 = a full light), `flicker` (16 strengths, times intensity, looping at `fps`) |
+| `scorch` | the burn it leaves on what it sits on: `at`, `radius` (full at the middle, none at the radius), `strength` (0..1: how far the surface goes toward itself times `colour`), `colour` (the jet has none) |
+| `strength` | how strong the light and the glow pool are drawn: `day` and `night`, each `light` (times the light's strength, added to what it lights) and `glow` (times the glow pool's colour). Defaults (day 0.16 and 0.4, night 0.7 and 1.0): the game picks one, or blends them by its own clock |
+
+Draw the cards as billboards tested against the scene's depth, far ones
+first, so the thing hides the ones behind its panels. How to lay one on
+a car: Cars: Fire seats.
 
 **Sheet:** one row of square frames, transparent, straight (not
 premultiplied) alpha, PS1-era look: drawn at half resolution with hard

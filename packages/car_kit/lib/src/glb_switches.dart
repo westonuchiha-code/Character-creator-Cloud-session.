@@ -92,6 +92,9 @@ class CarGlbSwitches {
     for (final l in LampLevel.values) {
       _levels[l] = (levels[l.name] as num?)?.toDouble() ?? l.shade;
     }
+    if (extras['tyres'] case {'sparks': final Map sparks}) {
+      this.sparks = sparks;
+    }
     if (extras['bay'] case {'node': final String b}) {
       _bay = _named[b];
       bayCover = extras['bay']['shownWhenOpen'] as String?;
@@ -127,6 +130,30 @@ class CarGlbSwitches {
   final _lamps = <(CarLamp, Node, Node)>[];
   final _levels = <LampLevel, double>{};
   Node? _bay, _glow;
+
+  /// The file's rim sparks (`tyres.sparks`), if it carries them.
+  Map? sparks;
+
+  /// The rim sparks of [strength] at a rim's [contact], stood as the
+  /// file's `tyres.sparks.place` says ([standRimSparks]); empty when the
+  /// file carries no sparks.
+  List<RimSparkCard> rimSparks({
+    required String strength,
+    required Vector3 contact,
+    required Vector3 hub,
+    required Vector3 thrown,
+    required Vector3 camera,
+  }) => switch (sparks) {
+    final s? => standRimSparks(
+      s,
+      strength: strength,
+      contact: contact,
+      hub: hub,
+      thrown: thrown,
+      camera: camera,
+    ),
+    null => const [],
+  };
 
   /// What opens to show the engine bay (a part's id, or 'engineCover'
   /// for a body that shows it cut away), if it has one.
@@ -288,4 +315,95 @@ void _walk(Node n, void Function(Node) f) {
   for (final c in n.children) {
     _walk(c, f);
   }
+}
+
+/// One picture of a rim-spark spray stood at a contact: its flipbook (the
+/// effect's sidecar as the car's file holds it: `image`, `frameWidth`,
+/// `columns`, `pivot`, `billboardMetres`...), where its pivot goes, the
+/// way the frame's +x and up point, and how opaque it is drawn.
+class RimSparkCard {
+  const RimSparkCard({
+    required this.part,
+    required this.effect,
+    required this.pivot,
+    required this.right,
+    required this.up,
+    required this.opacity,
+  });
+
+  /// Which of `place`'s pictures: `flat`, `upright` or `end`.
+  final String part;
+  final Map effect;
+  final Vector3 pivot, right, up;
+  final double opacity;
+
+  /// The picture's corners (top left, top right, bottom right, bottom
+  /// left): a quad of `billboardMetres` with the frame's pivot on [pivot].
+  List<Vector3> get corners {
+    final bm = (effect['billboardMetres'] as num).toDouble();
+    final piv = (effect['pivot'] as List).cast<num>();
+    final tl = pivot - right * (piv[0] * bm) + up * (piv[1] * bm);
+    final tr = tl + right * bm;
+    return [tl, tr, tr - up * bm, tl - up * bm];
+  }
+}
+
+/// The sparks of [strength] as a car file's `tyres.sparks` ([sparks])
+/// says to stand them (its `place`), at a bare rim's [contact] on the
+/// road, its wheel's middle at [hub], thrown along [thrown] (flat, unit:
+/// against the way the wheel goes), for a camera at [camera], all in one
+/// space with +Y up: the side picture lying on the road, the same picture
+/// upright, and the end-on one facing the camera, faded by the angle.
+List<RimSparkCard> standRimSparks(
+  Map sparks, {
+  required String strength,
+  required Vector3 contact,
+  required Vector3 hub,
+  required Vector3 thrown,
+  required Vector3 camera,
+}) {
+  final place = sparks['place'] as Map;
+  final up = Vector3(0, 1, 0);
+  // out: across the throw line, from the wheel's middle to the contact.
+  final across = up.cross(thrown);
+  final out = across * ((contact - hub).dot(across) < 0 ? -1.0 : 1.0);
+  Map fx(Map part) => (sparks[part['effects']] as Map)[strength] as Map;
+  final upright = place['upright'] as Map;
+  final flat = place['flat'] as Map;
+  // The end-on picture: facing the camera, back along the throw line,
+  // faded by a (seen from above, between the throw line and
+  // camera-to-contact).
+  final end = place['end'] as Map;
+  final o = contact + thrown * (end['back'] as num).toDouble();
+  final to = (camera - o)..y = 0;
+  to.normalize();
+  final look = (contact - camera)..y = 0;
+  look.normalize();
+  final a = look.dot(thrown);
+  return [
+    RimSparkCard(
+      part: 'flat',
+      effect: fx(flat),
+      pivot: contact + up * (flat['lift'] as num).toDouble(),
+      right: -thrown,
+      up: out,
+      opacity: 1,
+    ),
+    RimSparkCard(
+      part: 'upright',
+      effect: fx(upright),
+      pivot: contact + out * (upright['out'] as num).toDouble(),
+      right: -thrown,
+      up: up,
+      opacity: 1,
+    ),
+    RimSparkCard(
+      part: 'end',
+      effect: fx(end),
+      pivot: o,
+      right: up.cross(to),
+      up: up,
+      opacity: a * a,
+    ),
+  ];
 }

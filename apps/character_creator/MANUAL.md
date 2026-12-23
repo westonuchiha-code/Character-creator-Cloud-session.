@@ -995,7 +995,15 @@ each wheel's size and whether it is driven (EXPORTS.md, Cars). Every
 stages shown, the rest hidden), so a game can damage each part on its
 own as the car takes hits (EXPORTS.md, Cars: Damage), and every wheel
 flat and on its bare rim, hidden, with how far each corner sinks, plus
-the rim-scrape sparks (EXPORTS.md, Cars: Tyres). For a game that
+the rim-scrape sparks: each strength seen from the side and end on, and
+how a game stands them at the rim's contact with the road so they spray
+from the rim whichever side the camera is on (EXPORTS.md, Cars: Tyres).
+It also says where fires sit on the car: the engine (on a van with the
+engine under the cab, the lines along the foot of the body where it
+escapes), the dash, the front, the fuel tank's side and back leaks with
+the way the gas jet points, the cabin floor, every window and every
+wheel arch, so a game can set any of the Effects screen's fires on any
+car (EXPORTS.md, Cars: Fire seats). For a game that
 does not need that, turn **Damage stages in .glb** off in the menu's
 Save page (also in Settings, Exports): the file then holds only the
 stages and tyres the car is set to, and a car in good condition is about a quarter
@@ -2377,7 +2385,20 @@ Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Magic,
 Field, Emotes.**
 
 - Effects: hits, sparkles, magic rings, puffs and more, and the rim
-  sparks a car on a bare rim throws on the road (light, steady, shower).
+  sparks a car on a bare rim throws on the road (light, steady, shower;
+  each also seen end on, `_end`, for a camera behind or ahead; each
+  frame as fine as the others, so the bigger sprays have bigger frames).
+- Fires (in Effects): wood, electrical, gas and engine fires, each
+  smouldering, small, medium and ablaze (`fire_<kind>_<size>`), and the
+  small fire parts (`fire_part_*`: flames, flame along a seam, smoke,
+  arcs, balls of flame, the glow on the ground) that a fire on a car is
+  made of. Exporting a fire also writes its **fire rigs**
+  (`<rig>.firerig.json`): the fire laid out as many small parts on a
+  bonnet, along a line (a window, a sill, an arch, the grille), at a
+  point (under the dash) or as a gas jet, with the light it throws and
+  the scorch it leaves, and how strong its light and glow are by day and
+  at night (the game picks which). A car's .glb says where each rig goes
+  on it.
 - Smoke: clouds, jets, rings, wisps, haze, bursts, and the summoning set
   (smoke gathering on a spot, a swirl, and the burst a monster forms out
   of; the ground fog and the column a monster rises out of; the smoke

@@ -4,8 +4,9 @@
 // pivot on a point of the car, hidden where the car's body is nearer
 // than it; the rig's light a point light on the body; its glow pool laid
 // on the ground; its scorch multiplied into the body's vertex colours.
-// Every seat is read from the car's file (its nodes' bounds and its
-// extras), nothing from the creator.
+// Every seat is read from the car's file (its `extras.fire.seats`),
+// nothing from the creator; the strengths by day and at night from each
+// rig's data.
 //
 //   MODE=engine   an engine fire under the bonnet (or the engine's cover)
 //   MODE=electrical  under the dash, and behind the grille
@@ -99,16 +100,6 @@ Node _floorOf(int colour) => Node(
 );
 final _floorNode = _floorOf(_floor), _nightFloorNode = _floorOf(_nightFloor);
 
-/// A box in the file's axes.
-class _Box {
-  _Box(this.min, this.max);
-  final Vector3 min, max;
-  Vector3 get mid => (min + max) * 0.5;
-  double get w => max.x - min.x;
-  double get h => max.y - min.y;
-  double get l => max.z - min.z;
-}
-
 /// A car read from its file.
 class _Read {
   _Read(this.body, this.root, this.sw, this.json);
@@ -119,105 +110,17 @@ class _Read {
 
   Map get extras => json['extras'] as Map;
 
-  /// The bounds of every node called one of [names] (shown or not), or
-  /// null when the file has none.
-  _Box? box(List<String> names) {
-    Vector3? lo, hi;
-    void walk(Node n, Matrix4 parent, bool inside) {
-      final world = parent * n.local;
-      final take = inside || names.contains(n.name);
-      final p = n.mesh?.positions;
-      if (take && p != null) {
-        for (var i = 0; i + 2 < p.length; i += 3) {
-          final v = world.transformed3(Vector3(p[i], p[i + 1], p[i + 2]));
-          lo = lo == null
-              ? v.clone()
-              : (lo!..setValues(
-                  math.min(lo!.x, v.x),
-                  math.min(lo!.y, v.y),
-                  math.min(lo!.z, v.z),
-                ));
-          hi = hi == null
-              ? v.clone()
-              : (hi!..setValues(
-                  math.max(hi!.x, v.x),
-                  math.max(hi!.y, v.y),
-                  math.max(hi!.z, v.z),
-                ));
-        }
-      }
-      for (final c in n.children) {
-        walk(c, world, take);
-      }
-    }
-
-    walk(root, Matrix4.identity(), false);
-    return lo == null ? null : _Box(lo!, hi!);
+  /// The whole car's height and length (extras `bounds`).
+  double get height => _span(1);
+  double get length => _span(2);
+  double _span(int a) {
+    final b = extras['bounds'] as Map;
+    return ((b['max'] as List)[a] as num).toDouble() -
+        ((b['min'] as List)[a] as num).toDouble();
   }
 
-  /// Every vertex of the nodes called one of [names], the file's axes.
-  List<Vector3> points(List<String> names) {
-    final out = <Vector3>[];
-    void walk(Node n, Matrix4 parent, bool inside) {
-      final world = parent * n.local;
-      final take = inside || names.contains(n.name);
-      final p = n.mesh?.positions;
-      if (take && p != null) {
-        for (var i = 0; i + 2 < p.length; i += 3) {
-          out.add(world.transformed3(Vector3(p[i], p[i + 1], p[i + 2])));
-        }
-      }
-      for (final c in n.children) {
-        walk(c, world, take);
-      }
-    }
-
-    walk(root, Matrix4.identity(), false);
-    return out;
-  }
-
-  /// The whole car's bounds (extras `bounds`).
-  _Box get bounds {
-    Vector3 v(String k) {
-      final l = ((extras['bounds'] as Map)[k] as List).cast<num>();
-      return Vector3(l[0].toDouble(), l[1].toDouble(), l[2].toDouble());
-    }
-
-    return _Box(v('min'), v('max'));
-  }
-
-  /// What covers the engine (extras `bay.shownWhenOpen`), and the engine
-  /// bay under it.
-  _Box? get engineCover {
-    final id = (extras['bay'] as Map?)?['shownWhenOpen'] as String?;
-    return id == null ? null : box([id]);
-  }
-
-  _Box? get engineBay {
-    final id = (extras['bay'] as Map?)?['node'] as String?;
-    return id == null ? null : box([id]);
-  }
-
-  /// [wheel]'s hub (extras `tyres.wheels`).
-  Vector3 hub(String wheel) {
-    final t = extras['tyres'] as Map;
-    final h = (((t['wheels'] as Map)[wheel] as Map)['hub'] as List).cast<num>();
-    return Vector3(h[0].toDouble(), h[1].toDouble(), h[2].toDouble());
-  }
-
-  /// The front seats' hips, between them (extras `gameData.seats`).
-  Vector3 get cabinMid {
-    final seats = ((extras['gameData'] as Map)['seats'] as List).cast<Map>();
-    final front = [
-      for (final s in seats)
-        if (s['row'] == 0) (s['hip'] as List).cast<num>(),
-    ];
-    var sum = Vector3.zero();
-    for (final h in front) {
-      sum += Vector3(h[0].toDouble(), h[1].toDouble(), h[2].toDouble());
-    }
-    return sum / front.length.toDouble();
-  }
+  /// Its fire seats (extras `fire.seats`).
+  Map get seats => (extras['fire'] as Map)['seats'] as Map;
 }
 
 Future<_Read> _read(CarDesign d) async {
@@ -233,13 +136,29 @@ Future<_Read> _read(CarDesign d) async {
 /// outward).
 class _Seat {
   _Seat(this.origin, this.x, this.y, this.z, {this.width = 1, this.length = 1});
+
+  /// A seat as the car's file holds it.
+  factory _Seat.of(Map j) {
+    Vector3 v(String k) {
+      final l = (j[k] as List).cast<num>();
+      return Vector3(l[0].toDouble(), l[1].toDouble(), l[2].toDouble());
+    }
+
+    return _Seat(
+      v('origin'),
+      v('x'),
+      v('y'),
+      v('z'),
+      width: (j['width'] as num?)?.toDouble() ?? 1,
+      length: (j['length'] as num?)?.toDouble() ?? 1,
+    );
+  }
+
   final Vector3 origin, x, y, z;
   final double width, length;
   Vector3 at(double a, double b, double c) => origin + x * a + y * b + z * c;
   Vector3 turn(List<double> d) => x * d[0] + y * d[1] + z * d[2];
 }
-
-final _up = Vector3(0, 1, 0);
 
 /// One card of a rig set on a car.
 class _Fire {
@@ -251,6 +170,8 @@ class _Fire {
     this.frame = 5,
     this.ground = false,
     this.tint = 0xFFFFFFFF,
+    this.glowDay = 1,
+    this.glowNight = 1,
   });
   final vfx.VfxEffect fx;
   final Vector3 at;
@@ -259,12 +180,18 @@ class _Fire {
   final int frame;
   final bool ground;
   final int tint;
+
+  /// A glow pool's strength by day and at night (its rig's).
+  final double glowDay, glowNight;
 }
 
 /// Everything a cell shows on its car.
 class _Setup {
   final fires = <_Fire>[];
   final lights = <PointLight>[];
+
+  /// Each light's strength by day and at night (its rig's).
+  final lightStrengths = <(double, double)>[];
 
   /// Each a middle, a radius, a strength and a colour.
   final scorches = <(Vector3, double, double, int)>[];
@@ -281,6 +208,8 @@ class _Setup {
           dir: c.facing == vfx.FireFacing.axis ? seat.turn(c.dir!) : null,
           ground: c.facing == vfx.FireFacing.ground,
           tint: c.tint ?? 0xFFFFFFFF,
+          glowDay: rig.day.glow,
+          glowNight: rig.night.glow,
         ),
       );
     }
@@ -293,6 +222,7 @@ class _Setup {
         intensity: l.intensity * l.flicker[frame % l.flicker.length],
       ),
     );
+    lightStrengths.add((rig.day.light, rig.night.light));
     if (rig.scorch case final s?) {
       scorches.add((seat.at(s.x, s.y, s.z), s.radius, s.strength, s.colour));
     }
@@ -388,6 +318,7 @@ Map<Node, Mesh> _relight(
   Node car,
   List<(Vector3, double, double, int)> scorches,
   List<PointLight> lights,
+  List<(double, double)> strengths,
   bool night,
 ) {
   final kept = <Node, Mesh>{};
@@ -426,18 +357,19 @@ Map<Node, Mesh> _relight(
             rgb[j] += (rgb[j] * t - rgb[j]) * k;
           }
         }
-        for (final l in lights) {
+        for (final (li, l) in lights.indexed) {
           final to = l.position - p;
           final d = to.length;
           final fall = (1 - d / l.range).clamp(0.0, 1.0);
           final facing = d < 1e-6 ? 1.0 : math.max(0.0, nrm.dot(to) / d);
-          // (By day the sun drowns most of it.)
+          // (By day the sun drowns most of it: the rig's strengths.)
+          final (day, dark) = strengths[li];
           final k =
               l.intensity *
               fall *
               fall *
               (0.35 + 0.65 * facing) *
-              (night ? 0.7 : 0.16);
+              (night ? dark : day);
           for (var j = 0; j < 3; j++) {
             rgb[j] += (l.color >> (16 - 8 * j) & 0xFF) / 255 * k;
           }
@@ -479,7 +411,13 @@ Future<void> _draw(
   double fov = 14,
   bool night = false,
 }) async {
-  final burnt = _relight(car, setup.scorches, setup.lights, night);
+  final burnt = _relight(
+    car,
+    setup.scorches,
+    setup.lights,
+    setup.lightStrengths,
+    night,
+  );
   final cam = _camera(from, target, fov);
   final out = await _shot(
     [night ? _nightFloorNode : _floorNode, car],
@@ -517,8 +455,8 @@ Future<void> _draw(
     final img = _frame(f.fx, f.frame);
     final n = img.width;
     final half = f.fx.billboardMetres * f.scale / 2;
-    // (By day the pool is all but drowned out: drawn at 0.4.)
-    final day = night ? 1.0 : 0.4;
+    // (By day the pool is all but drowned out: the rig's strengths.)
+    final day = night ? f.glowNight : f.glowDay;
     final tr = (f.tint >> 16 & 0xFF) / 255 * day;
     final tg = (f.tint >> 8 & 0xFF) / 255 * day;
     final tb = (f.tint & 0xFF) / 255 * day;
@@ -661,163 +599,21 @@ typedef _Column = (
   bool night,
 );
 
-// ---- The seats, all from the car's file ----
+// ---- The seats, all from the car's file (extras.fire.seats) ----
 
-/// Whether the engine is shut in under the roof (a cab-over van): what
-/// covers it lies under the node `roof`.
-bool _engineUnderRoof(_Read r) {
-  final c = r.engineCover ?? r.engineBay;
-  final roof = r.box(['roof']);
-  if (c == null || roof == null) return false;
-  return c.mid.z > roof.min.z && c.mid.z < roof.max.z && c.max.y < roof.min.y;
-}
-
-/// The panel over the engine (the node extras.bay.shownWhenOpen names):
-/// its middle, its slope from its back edge to its front edge.
-_Seat _engineSeat(_Read r) {
-  final id = (r.extras['bay'] as Map?)?['shownWhenOpen'] as String?;
-  final c = r.engineCover ?? r.engineBay ?? r.bounds;
-  final pts = id == null ? <Vector3>[] : r.points([id]);
-  double edge(bool front) {
-    final ys = [
-      for (final p in pts)
-        if (front ? p.z > c.max.z - c.l * 0.2 : p.z < c.min.z + c.l * 0.2) p.y,
-    ]..sort();
-    // (The panel's skin, not the lip folded under it.)
-    return ys.isEmpty ? c.max.y : ys[(ys.length * 0.8).floor()];
-  }
-
-  final yf = edge(true), yb = edge(false);
-  final fwd = Vector3(0, yf - yb, c.l * 0.8).normalized();
-  final right = Vector3(1, 0, 0);
-  return _Seat(
-    Vector3(c.mid.x, (yf + yb) / 2, c.mid.z),
-    right,
-    fwd.cross(right).normalized(),
-    fwd,
-    width: c.w * 0.92,
-    length: c.l * 0.92,
-  );
-}
-
-/// The foot of the body on one side ([side] -1 right, 1 left) between
-/// [z0] and [z1]: flames come up from under the car there.
-_Seat _sillSeat(_Read r, int side, double z0, double z1) {
-  final sill = r.box(['sill.right', 'sill.left']);
-  final y = sill?.min.y ?? r.hub('front.right').y * 0.6;
-  final b = r.bounds;
-  return _Seat(
-    Vector3(side < 0 ? b.min.x + 0.03 : b.max.x - 0.03, y, (z0 + z1) / 2),
-    Vector3(0, 0, 1),
-    _up,
-    Vector3(side.toDouble(), 0, 0),
-    width: (z1 - z0).abs(),
-  );
-}
-
-/// Over the top of a tyre, in its arch (extras.tyres: hub and radius).
-_Seat _archSeat(_Read r, String wheel) {
-  final hub = r.hub(wheel);
-  final t = ((r.extras['tyres'] as Map)['wheels'] as Map)[wheel] as Map;
-  final radius = ((t['radius'] as Map)['good'] as num).toDouble();
-  final side = hub.x < 0 ? -1.0 : 1.0;
-  return _Seat(
-    Vector3(hub.x + side * 0.1, hub.y + radius * 0.85, hub.z),
-    Vector3(0, 0, 1),
-    _up,
-    Vector3(side, 0, 0),
-    width: radius * 1.8,
-  );
-}
-
-/// The sill of a window (a `glass.*` node): along its bottom edge,
-/// outward from the cabin.
-_Seat? _windowSeat(_Read r, String glass) {
-  final g = r.box([glass]);
-  if (g == null) return null;
-  final b = r.bounds;
-  if (g.w > g.l) {
-    // (Across the car: the windscreen or the back window; its foot is
-    // its outer end.)
-    final out = g.mid.z > 0 ? 1.0 : -1.0;
-    return _Seat(
-      Vector3(
-        g.mid.x,
-        g.min.y + 0.03,
-        out > 0 ? g.max.z - 0.05 : g.min.z + 0.05,
-      ),
-      Vector3(1, 0, 0),
-      _up,
-      Vector3(0, 0, out),
-      width: g.w * 0.85,
-      length: g.h,
-    );
-  }
-  final out = g.mid.x > b.mid.x ? 1.0 : -1.0;
-  return _Seat(
-    Vector3(out > 0 ? g.max.x : g.min.x, g.min.y + 0.03, g.mid.z),
-    Vector3(0, 0, 1),
-    _up,
-    Vector3(out, 0, 0),
-    width: g.l * 0.85,
-    length: g.h,
-  );
-}
-
-const _windows = [
-  'glass.windscreen',
-  'glass.door.right',
-  'glass.door.left',
-  'glass.quarter.right',
-  'glass.quarter.left',
-  'glass.hatch',
-];
-
-_Seat _axes(Vector3 origin) =>
-    _Seat(origin, Vector3(1, 0, 0), _up, Vector3(0, 0, 1));
-
-/// The dash (its node), low down in the middle: where wiring burns.
-_Seat _dashSeat(_Read r) {
-  final d = r.box(['dash']) ?? r.bounds;
-  return _axes(Vector3(d.mid.x, d.min.y + d.h * 0.35, d.mid.z));
-}
-
-/// The grille (its node): along its foot, outward.
-_Seat _grilleSeat(_Read r) {
-  final g = r.box(['grille']);
-  final b = r.bounds;
-  return _Seat(
-    g == null
-        ? Vector3(0, b.h * 0.3, b.max.z)
-        : Vector3(g.mid.x, g.min.y, g.max.z),
-    Vector3(1, 0, 0),
-    _up,
-    Vector3(0, 0, 1),
-    width: g?.w ?? 0.6,
-  );
-}
-
-/// A leak at the fuel tank (the node `chassis.tank`): at the edge of the
-/// body on its right side pointing out, or at the back pointing back.
-_Seat _tankSeat(_Read r, {required bool back}) {
-  final t = r.box(['chassis.tank']) ?? r.bounds;
-  final z = (back ? Vector3(0, 0.22, -1) : Vector3(-1, 0.22, 0)).normalized();
-  final x = _up.cross(z).normalized();
-  return _Seat(
-    back
-        ? Vector3(t.mid.x, t.mid.y, r.bounds.min.z + 0.06)
-        : Vector3(r.bounds.min.x + 0.06, t.mid.y, t.mid.z),
-    x,
-    z.cross(x).normalized(),
-    z,
-  );
-}
+_Seat _dashSeat(_Read r) => _Seat.of(r.seats['dash'] as Map);
+Map _grille(_Read r) => r.seats['front'] as Map;
+_Seat _tankSeat(_Read r, {required bool back}) =>
+    _Seat.of(r.seats[back ? 'tankBack' : 'tankSide'] as Map);
+double _depth(Map seat) => (seat['depth'] as num).toDouble();
 
 /// An engine fire of [size] on [r]: under its panel; shut in under a
-/// roof, along the foot of the body either side of the engine instead.
+/// roof, along the lines it escapes by (the foot of the body either
+/// side) instead.
 void _engineFire(_Setup s, _Read r, String size, {int frame = 5}) {
-  if (!_engineUnderRoof(r)) {
-    final seat = _engineSeat(r);
+  final engine = r.seats['engine'] as Map;
+  if (engine['underRoof'] != true) {
+    final seat = _Seat.of(engine);
     s.add(
       vfx.fireRigPanel('engine', size, width: seat.width, length: seat.length),
       seat,
@@ -825,11 +621,11 @@ void _engineFire(_Setup s, _Read r, String size, {int frame = 5}) {
     );
     return;
   }
-  final c = r.engineCover ?? r.engineBay ?? r.bounds;
-  for (final side in [-1, 1]) {
-    final seat = _sillSeat(r, side, c.min.z - 0.15, c.max.z + 0.15);
+  for (final line in (engine['escape'] as List).cast<Map>()) {
+    final seat = _Seat.of(line);
+    final side = line['side'] == 'right' ? -1 : 1;
     s.add(
-      vfx.fireRigLine('engine', size, width: seat.width, depth: 0.4),
+      vfx.fireRigLine('engine', size, width: seat.width, depth: _depth(line)),
       seat,
       frame: frame + side,
     );
@@ -949,9 +745,15 @@ void main() {
     _Column grille(String size, Vector3 from, String where) => (
       'grille: $size, $where',
       (r) {
-        final seat = _grilleSeat(r);
+        final j = _grille(r);
+        final seat = _Seat.of(j);
         return _Setup()..add(
-          vfx.fireRigLine('electrical', size, width: seat.width, depth: 0.25),
+          vfx.fireRigLine(
+            'electrical',
+            size,
+            width: seat.width,
+            depth: _depth(j),
+          ),
           seat,
         );
       },
@@ -1013,27 +815,45 @@ void main() {
     _Setup setup(_Read r) {
       final s = _Setup().._engine(r, 'ablaze', frame: 3);
       // (Out of every broken window, the cabin alight behind them.)
-      for (final (i, g) in _windows.indexed) {
-        final seat = _windowSeat(r, g);
-        if (seat == null) continue;
+      final windows = r.seats['windows'] as Map;
+      for (final (i, g) in carFireWindows.indexed) {
+        final j = windows[g] as Map?;
+        if (j == null) continue;
+        final seat = _Seat.of(j);
         s.add(
-          vfx.fireRigLine('wood', 'medium', width: seat.width, depth: 0.45),
+          vfx.fireRigLine(
+            'wood',
+            'medium',
+            width: seat.width,
+            depth: _depth(j),
+          ),
           seat,
           frame: 2 + i * 3,
         );
       }
       // (The tyres burning in their arches.)
+      final arches = r.seats['arches'] as Map;
       for (final (i, w) in r.sw.tyreWheels.indexed) {
-        final seat = _archSeat(r, w);
+        final j = arches[w] as Map;
+        final seat = _Seat.of(j);
         s.add(
-          vfx.fireRigLine('engine', 'small', width: seat.width, depth: 0.2),
+          vfx.fireRigLine(
+            'engine',
+            'small',
+            width: seat.width,
+            depth: _depth(j),
+          ),
           seat,
           frame: 7 + i * 5,
         );
       }
       // (The whole shell burnt.)
-      final b = r.bounds;
-      s.scorches.add((Vector3(0, b.h * 0.6, 0), b.l * 0.75, 0.8, 0xFF2A2522));
+      s.scorches.add((
+        Vector3(0, r.height * 0.6, 0),
+        r.length * 0.75,
+        0.8,
+        0xFF2A2522,
+      ));
       return s;
     }
 

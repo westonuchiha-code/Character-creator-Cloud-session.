@@ -76,7 +76,24 @@ void main() {
       );
       expect(rig.light.flicker.length, 16);
       expect(rig.light.range, greaterThan(0));
+      // (Its light and glow strengths by day and at night are in the
+      // file, for the game to pick.)
+      final strength = json['strength'] as Map;
+      expect(strength['day'], {'light': 0.16, 'glow': 0.4});
+      expect(strength['night'], {'light': 0.7, 'glow': 1.0});
+      expect(back.day.light, 0.16);
+      expect(back.night.glow, 1.0);
     }
+    // A rig made with its own strengths keeps them through its file.
+    final own = FireRig.fromJson({
+      ...fireRigJet('small').toJson(),
+      'strength': {
+        'day': {'light': 0.3, 'glow': 0.5},
+        'night': {'light': 0.9, 'glow': 0.8},
+      },
+    });
+    expect(own.day.light, 0.3);
+    expect(own.night.glow, 0.8);
     // A bigger fire is more cards on the same seat, and the same seat
     // always gives the same rig.
     expect(

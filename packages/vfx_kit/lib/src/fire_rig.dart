@@ -13,6 +13,8 @@
 //            colour, range, strength, and its flicker frame by frame.
 //   scorch   the body darkened round the fire: a colour to multiply
 //            into its vertex colours (or texture), fading out to radius.
+//   strength how strong the light and the glow pool are drawn by day and
+//            at night (defaults; the game picks, or blends them).
 //
 // Seat space, metres: the origin is the middle of the seat (the bonnet's
 // middle, the middle of a window's sill), +x along it to the right, +y
@@ -183,6 +185,26 @@ class FireScorch {
   }
 }
 
+/// How strong a rig's light and its glow pool are drawn at a time of
+/// day: times the light's own strength (added to what it lights), and
+/// times the glow pool's colour. By day the sun drowns most of it.
+class FireStrength {
+  const FireStrength({required this.light, required this.glow});
+  final double light, glow;
+
+  Map<String, Object?> toJson() => {'light': _r(light), 'glow': _r(glow)};
+
+  factory FireStrength.fromJson(Map<String, Object?> j) => FireStrength(
+    light: (j['light'] as num).toDouble(),
+    glow: (j['glow'] as num).toDouble(),
+  );
+}
+
+/// The default strengths by day and at night (a game picks one, or
+/// blends between them by its own clock).
+const fireDay = FireStrength(light: 0.16, glow: 0.4);
+const fireNight = FireStrength(light: 0.7, glow: 1.0);
+
 /// A fire laid out on a seat.
 class FireRig {
   const FireRig({
@@ -191,6 +213,8 @@ class FireRig {
     required this.cards,
     required this.light,
     this.scorch,
+    this.day = fireDay,
+    this.night = fireNight,
   });
 
   /// `fire_rig_<seat>_<kind>_<size>`.
@@ -201,6 +225,10 @@ class FireRig {
   final List<FireCard> cards;
   final FireLight light;
   final FireScorch? scorch;
+
+  /// Its light and glow strengths by day and at night (defaults; the
+  /// game decides which, or blends them).
+  final FireStrength day, night;
 
   Map<String, Object?> toJson() => {
     'format': 'vfx-fire-rig/1',
@@ -217,6 +245,14 @@ class FireRig {
     'cards': [for (final c in cards) c.toJson()],
     'light': light.toJson(),
     if (scorch != null) 'scorch': scorch!.toJson(),
+    'strength': {
+      'how':
+          'the light\'s strength (times its flicker) times light, added '
+          'to what it lights; the glow pool\'s colour times glow. Defaults: '
+          'a game picks day or night, or blends them by its own clock',
+      'day': day.toJson(),
+      'night': night.toJson(),
+    },
   };
 
   factory FireRig.fromJson(Map<String, Object?> j) => FireRig(
@@ -230,6 +266,14 @@ class FireRig {
     scorch: j['scorch'] == null
         ? null
         : FireScorch.fromJson((j['scorch'] as Map).cast<String, Object?>()),
+    day: switch (j['strength']) {
+      {'day': final Map d} => FireStrength.fromJson(d.cast()),
+      _ => fireDay,
+    },
+    night: switch (j['strength']) {
+      {'night': final Map n} => FireStrength.fromJson(n.cast()),
+      _ => fireNight,
+    },
   );
 }
 
@@ -576,3 +620,21 @@ List<FireRig> get fireRigs => [
     ],
   for (final size in fireSizes) fireRigJet(size),
 ];
+
+/// The rigs at their standard seats laid out from fire [fireName]'s kind
+/// and size (`fire_<kind>_<size>`): its panel, line and point rigs (the
+/// gas fire: its jet). Empty for anything else.
+List<FireRig> fireRigsOf(String fireName) {
+  final p = fireName.split('_');
+  if (p.length != 3 || p[0] != 'fire' || !fireSizes.contains(p[2])) {
+    return const [];
+  }
+  final (kind, size) = (p[1], p[2]);
+  if (kind == 'gas') return [fireRigJet(size)];
+  if (!_looks.containsKey(kind)) return const [];
+  return [
+    fireRigPanel(kind, size),
+    fireRigLine(kind, size),
+    fireRigPoint(kind, size),
+  ];
+}

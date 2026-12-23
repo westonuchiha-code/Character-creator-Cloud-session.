@@ -307,31 +307,19 @@ class _Sparks {
   final Map json;
   final Map<String, (ui.Image, ui.Image)> images;
 
-  Map get place => json['place']! as Map;
-
-  /// One frame of a flipbook with its pivot at [o], the frame's +x along
-  /// [right] and its up along [up], [weight] strong: its colour pass and
+  /// One picture of the spray, stood as [card] says: its colour pass and
   /// its brightness pass.
-  (Node, Node) _quad(
-    Map side,
-    int frame,
-    Vector3 o,
-    Vector3 right,
-    Vector3 up,
-    double weight,
-  ) {
+  (Node, Node) _quad(RimSparkCard card, int frame) {
+    final side = card.effect;
     final (colour, mask) = images[side['image']]!;
     final fw = (side['frameWidth'] as num).toDouble();
-    final bm = (side['billboardMetres'] as num).toDouble();
-    final piv = (side['pivot'] as List).cast<num>();
     final cols = side['columns'] as int;
     final k = frame % (side['frameCount'] as int);
     final u0 = (k % cols) * fw / colour.width, u1 = u0 + fw / colour.width;
     final v0 = (k ~/ cols) * fw / colour.height;
     final v1 = v0 + fw / colour.height;
-    final tl = o - right * (piv[0] * bm) + up * (piv[1] * bm);
-    final tr = tl + right * bm, bl = tl - up * bm, br = tr - up * bm;
-    final n = right.cross(up);
+    final [tl, tr, br, bl] = card.corners;
+    final n = card.right.cross(card.up);
     final b = MeshBuilder();
     final a0 = b.vertex(tl.x, tl.y, tl.z, n.x, n.y, n.z, u0, v0);
     final a1 = b.vertex(tr.x, tr.y, tr.z, n.x, n.y, n.z, u1, v0);
@@ -340,7 +328,7 @@ class _Sparks {
     b.triangle(a0, a1, a2);
     b.triangle(a0, a2, a3);
     final mesh = b.build();
-    final g = (weight.clamp(0.0, 1.0) * 255).round();
+    final g = (card.opacity.clamp(0.0, 1.0) * 255).round();
     Node node(ui.Image img) => Node(
       name: 'sparks',
       mesh: mesh,
@@ -358,8 +346,8 @@ class _Sparks {
 
   /// The sparks of [strength] at [contact] (on the road, world), its
   /// wheel's middle at [hub], thrown along [thrown] (flat, unit), for a
-  /// camera at [camera]: the side picture upright and lying on the road,
-  /// and the end-on one, stood as `place` says.
+  /// camera at [camera], stood as the file's `place` says (car_kit's
+  /// [standRimSparks]).
   List<(Node, Node)> at({
     required String strength,
     required int frame,
@@ -367,50 +355,17 @@ class _Sparks {
     required Vector3 hub,
     required Vector3 thrown,
     required Vector3 camera,
-  }) {
-    final up = Vector3(0, 1, 0);
-    // out: across the throw line, from the wheel's middle to the contact.
-    final across = up.cross(thrown);
-    final out = across * ((contact - hub).dot(across) < 0 ? -1.0 : 1.0);
-    Map fx(Map part) => (json[part['effects']]! as Map)[strength]! as Map;
-    final upright = place['upright']! as Map;
-    final flat = place['flat']! as Map;
-    // The end-on picture: facing the camera, back along the throw line,
-    // faded by a (seen from above, between the throw line and
-    // camera-to-contact).
-    final end = place['end']! as Map;
-    final o = contact + thrown * (end['back'] as num).toDouble();
-    final to = (camera - o)..y = 0;
-    to.normalize();
-    final look = (contact - camera)..y = 0;
-    look.normalize();
-    return [
-      _quad(
-        fx(flat),
-        frame,
-        contact + up * (flat['lift'] as num).toDouble(),
-        -thrown,
-        out,
-        1,
-      ),
-      _quad(
-        fx(upright),
-        frame,
-        contact + out * (upright['out'] as num).toDouble(),
-        -thrown,
-        up,
-        1,
-      ),
-      _quad(
-        fx(end),
-        frame,
-        o,
-        up.cross(to),
-        up,
-        math.pow(look.dot(thrown), 2).toDouble(),
-      ),
-    ];
-  }
+  }) => [
+    for (final card in standRimSparks(
+      json,
+      strength: strength,
+      contact: contact,
+      hub: hub,
+      thrown: thrown,
+      camera: camera,
+    ))
+      _quad(card, frame),
+  ];
 }
 
 /// [scene] from [cam] with [sparks] laid over it, each where nothing
