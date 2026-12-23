@@ -2636,7 +2636,7 @@ levels and ramps) with their fronts to the pavement. Each one:
 | `facing` | the side its front faces: `front` (+z), `back`, `left` (-x), `right` |
 | `form` | `box`, `rounded` (rounded ends), `containers` (stacked shipping containers), `dome`, `halfDome` (against its back), `cone` (cone dome), `arch` (arch hut), `tower` (round tower), `walled` (a wall round the footprint with a gate in its front, its yard open: other buildings can stand in it) |
 | `floors`, `storey` | floors (1-30, the ground floor one of them) and each one's height in metres (2.6-4.5); a compound's wall is `floors` x `storey` high |
-| `ground` | the ground floor: `shop` (shopfront, big window), `house`, `lobby`, `garage` (roll-up door), `stall` (market stall with a counter), `plain` |
+| `ground` | the ground floor: `shop` (shopfront, big window), `house`, `lobby`, `garage` (roll-up door), `stall` (market stall with a counter), `bays` (an auto shop's office and service bays, see "The garage set and the auto shop"), `plain` |
 | `upper` | the floors above: `windows`, `walkways` (outside walkways, a door to each flat), `balconies`, `bands` (band windows), `portholes`, `glass` (glass curtain wall), `plain` |
 | `roof` | `flat` (with a parapet), `pitched`, `shed`, `round` (rounded edge), `overhang` (big rounded overhang) |
 | `roofFinish` | `standard` (the roof's own), `concrete`, `shingle`, `metal`, `thatch`, `sod` |
@@ -3438,6 +3438,65 @@ route round a closure or take a shortcut from the road it is on.
 
 In the Room Creator: a street's **Closed off**, a path's **A shortcut**,
 and ramps and road blocks from the object list (see the manual).
+
+### The garage set and the auto shop
+
+**The garage set** (Room Creator objects, group `Garage tools`, ids
+`gt...`): `gtChest` (rolling tool chest), `gtTopBox` (top chest),
+`gtToolBox` (hand tool box), `gtSocketCase`, `gtPegboard` (on a wall),
+`gtBench` (workbench with vise), the hand tools `gtWrench`, `gtRatchet`,
+`gtScrewdriver`, `gtHammer`, `gtPliers`, and `gtFloorJack`,
+`gtJackStand`, `gtCreeper`, `gtChock`, `gtLift`, `gtCompressor`,
+`gtOilDrain`, `gtHoist`, `gtTyreChanger`. Each is an object node
+(`obj_<id>`, its `colourway` in its extras) like any other. Their moving
+parts are child nodes with how they move (the Room .glb's Moving parts row): the chest's
+`<id>_drawer` (`slide` 0.36 m out), the top chest's, tool box's and
+socket case's `<id>_lid` (`pivot`, `axis`, `openAngle`); those four are
+containers, `state` open or closed. The small ones (top chest, tool box,
+socket case, hand tools) stand on a bench or chest (`standsOn`), and
+have low-detail versions for the Car Creator (fewer sides, the same
+pictures and colours).
+
+**The lift.** `gtLift`'s `<id>_arms` node (carriages, arms and pads)
+has `slide: [0, 1.8, 0]`: a game raises it by up to that. Its extras say
+where its pads are: `pads` (four `[x, y, z]`, the lift's own space,
+lowered) and `padHeight` (their tops lowered, 0.075 m). To put a car on
+it: turn the car to run along the lift's z (between the posts), put the
+middle of its wheelbase over the lift's middle, and lift it with the
+arms so its sills sit on the pads. The pads are under the sills,
+between the wheels, of all nine car bodies at every ride height, and
+lowered they are under even a slammed car's sills (a test checks each
+car's .glb against the lift's). Nothing is posed: the game moves the
+arms and the car.
+
+**The auto shop** is a building (`ground: bays`; the Auto shop type):
+an office at the left of its front (a glass door, `door`, and a
+window), then service bays 3 m wide, each a door of the building
+(`bay_1`, `bay_2`...) into a bay 6.5 m deep a car drives into; a
+roll-up door housing and a lamp over each, a sign band over them (the
+sign a picture slot, `<building>_sign`, as a shop's). Each bay's door is
+in the file every way, as its own part, by the bay's door key:
+
+| Part | Shown when |
+|------|------------|
+| `<building>_bay_<k>_shut` | the door is down (`openWhen: false`) |
+| `<building>_bay_<k>_open` | up, by day (`openWhen: true`, `litWhen: false`): the dark bay |
+| `<building>_bay_<k>_open_lit` | up, at night (`openWhen: true`, `litWhen: true`): the bay in its lamp light (unlit `glow` material, its colours the light) |
+
+The one its `shutter` and the time say is shown, the others hidden
+(`visible: false`). The door's node (`<building>_door_bay_<k>`) says
+`kind: bay`, `width`, `height` (the opening's), `depth` (how far in its
+floor runs), `shutPart`, `openParts` and `open` (as exported). **How a
+game picks:** each bay on its own, by showing its shut part or one of
+its open parts (the lit one when its lights are on, see Room object
+states for `litWhen`); the creator never decides. The lamps over the
+bays are in the building's `_windows_lit` part, lit with its windows.
+Inside, a bay is an empty room in the building: a game furnishes it with
+the garage set (the lift fits a bay), or, if the building has rooms for
+its doors (`insideRooms`, and a door's `room`), stands that room behind
+the bay, as the walls that break do. **Marks** (`breakMarks`):
+`bayDoors` when its walls break (the roll-up doors don't; a car goes in
+through an open one).
 
 ## Attach points
 

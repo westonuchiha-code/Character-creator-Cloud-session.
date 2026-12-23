@@ -93,6 +93,7 @@ enum GroundFloor {
   lobby('Lobby'),
   garage('Garage (roll-up door)'),
   stall('Market stall'),
+  bays('Service bays'),
   plain('Plain');
 
   const GroundFloor(this.label);
@@ -962,6 +963,30 @@ class BuildingPlan {
     return (gw, len >= gw + 2.4);
   }
 
+  /// An auto shop's ground floor ([GroundFloor.bays]): its office's width
+  /// at the left end of the front (a glass door and a window), and its
+  /// service bays' middles along the front (from the body's left end),
+  /// each [bayWidth] wide with a pillar between: as many as fit, the run
+  /// of them in the middle of what is left.
+  (double, List<double>) get serviceBays {
+    final (x0, x1, _, _) = body(0);
+    final len = x1 - x0;
+    const office = 2.8, step = bayWidth + bayPillar;
+    final n = math.max(1, ((len - office - bayPillar) / step).floor());
+    final run = n * step - bayPillar;
+    final start = office + (len - office - run) / 2;
+    return (
+      office,
+      [for (var k = 0; k < n; k++) start + k * step + bayWidth / 2],
+    );
+  }
+
+  static const bayWidth = 3.0, bayPillar = 0.45;
+
+  /// A service bay's door height in a storey [s] high (room over it for
+  /// the sign band).
+  static double bayHeight(double s) => math.min(3.0, s - 1.1);
+
   /// A walled compound's gate width, its wall's thickness and height,
   /// and its corner towers' radius.
   double get gate => math.min(3.2, w - 2.0);
@@ -1031,6 +1056,22 @@ List<BuildingDoor> buildingDoors(AreaBuilding b) {
       doors.add(
         BuildingDoor('door', 0, (gx0 + gx1) / 2, 0, gFront, gx1 - gx0 - 1.0),
       );
+    case GroundFloor.bays:
+      // (The office's glass door, then each bay's roll-up door.)
+      final (_, mids) = p.serviceBays;
+      doors.add(BuildingDoor('door', 0, gx0 + 1.0, 0, gFront, 1.0));
+      for (final (k, m) in mids.indexed) {
+        doors.add(
+          BuildingDoor(
+            'bay_${k + 1}',
+            0,
+            gx0 + m,
+            0,
+            gFront,
+            BuildingPlan.bayWidth,
+          ),
+        );
+      }
     case GroundFloor.plain:
       break;
   }
@@ -1246,6 +1287,7 @@ enum BuildingType {
   stall('Market stall'),
   garage('Garage'),
   workshop('Workshop'),
+  autoShop('Auto shop'),
   shack('Corrugated shack'),
   terrace('Terraced row'),
   flats('Walk-up flats'),
@@ -1330,6 +1372,22 @@ enum BuildingType {
         roofFinish: RoofFinish.metal,
         wall: WallFinish.metal,
         wallColour: () => 0xFF7C98A8,
+        clutter: false,
+      ),
+      // A low auto shop: the office at the left, three service bays with
+      // roll-up doors, a sign band over them (master list 10j3).
+      autoShop => b.copyWith(
+        width: 28,
+        depth: 20,
+        floors: 1,
+        storey: 3.9,
+        ground: GroundFloor.bays,
+        shutter: ShutterState.open,
+        roof: BuildingRoof.flat,
+        wall: WallFinish.stucco,
+        wallColour: () => 0xFFE8E6E0,
+        accent: 0xFF2E5CA8,
+        trim: 0xFFD83A30,
         clutter: false,
       ),
       shack => b.copyWith(

@@ -1550,6 +1550,23 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   about a quarter of the triangles, the same labels and colours). The Room
   Creator always uses the full ones; the Car Creator's back fills use the
   low ones so a truck can carry crates of bottles.
+- **The garage set** (group Garage tools, placed like any object): a
+  **Rolling tool chest** (its top drawer opens) with a **Top chest** to
+  stand on it, a **Hand tool box** and a **Socket set case** (their lids
+  open, sockets and a ratchet inside), a **Pegboard with tools** (on a
+  wall), a **Workbench with vise**, the hand tools on their own
+  (**Combination wrench**, **Ratchet**, **Screwdriver**, **Claw hammer**,
+  **Pliers**), a **Floor jack**, a **Jack stand**, a **Creeper**, a
+  **Wheel chock**, a **Two-post lift**, an **Air compressor**, an **Oil
+  drain**, an **Engine hoist** and a **Tyre changer**. Each has its own
+  look and three or four colourways (Hot pink, Teal, Grape, Gunmetal
+  chests; lime or coral pegboards; gold, black oxide or blue tools...).
+  Small things (top chest, tool box, socket case, hand tools) go on the
+  bench or a chest. The lift's arms rise (exported as a moving part, up
+  to 1.8 m): its pads sit under the sills of every car body, lowered
+  under even a slammed car, and the export says where they are, so a game
+  puts a car on it. The hand tools, the tool box and the socket case have
+  low-detail versions for the Car Creator, like the soda cans.
 - **Cheeses** (Small things): a wheel with a wedge cut out, a loose wedge,
   a whole wheel lying flat and a whole wheel standing on its edge. Each has
   six **Looks** (Orange rind, Black wax, Red wax, Woven rind, Pepper
@@ -1828,7 +1845,7 @@ changed into any other. Indoors the page only says to make the space
 outdoors first.
 
 - **Add a building**: a starting type (House, Corner shop, Brick main
-  street shop, Market stall, Garage, Workshop, Corrugated shack, Terraced
+  street shop, Market stall, Garage, Workshop, Auto shop, Corrugated shack, Terraced
   row, Walk-up flats, City block, Narrow night block, Block with a big
   screen, Office tower, Round glass tower, Inn, Adobe house, Stacked desert
   house, Walled fort, Capsule block, House with a dome, Dome complex, Tower and
@@ -1860,7 +1877,15 @@ outdoors first.
   footprint with a gate, corner towers and an open yard: other buildings
   can stand inside it).
 - **Ground floor**: Shopfront, House front, Lobby, Garage (roll-up door),
-  Market stall (a counter) or Plain (no door). **Upper floors**: Windows,
+  Market stall (a counter), Service bays or Plain (no door). **Service
+  bays** (the **Auto shop**'s): an office at the left (a glass door and a
+  window), then as many 3 m bays as fit, each with a roll-up door, its
+  housing and a lamp over it, and over them all a sign band in the accent
+  colour with a stripe in the trim colour, its sign a picture like a
+  shop's. Each bay is a real bay 6.5 m deep a car drives into (a door of
+  the building). **Shutter** opens or shuts every bay; the export has each
+  bay both ways (and lit inside at night), so a game opens and shuts each
+  one itself. **Upper floors**: Windows,
   Outside walkways, Balconies, Band windows, Round windows, Glass curtain
   wall or Plain. **Roof**: flat with a parapet, pitched, shed, rounded
   edge or rounded overhang; **Roof finish**; **Walls** (brick, render,
