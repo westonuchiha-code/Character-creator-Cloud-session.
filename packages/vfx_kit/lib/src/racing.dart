@@ -44,6 +44,38 @@ import 'effect.dart';
 int racingFrame(VfxEffect fx) =>
     (math.min(192, math.max(64, fx.billboardMetres * 64)) / 16).round() * 16;
 
+/// The car anchors: where on a car each racing effect's pivot belongs,
+/// each the car file's seat of that name (`extras.racing.seats`,
+/// EXPORTS.md, Cars: Racing seats): `bonnet` (its `panel`: damage smoke;
+/// also laid at `pipe` and `under` by the rigs), `exhaust` (an exhaust
+/// tip's mouth: flames, pops), `tyreContact` (a tyre's patch on the
+/// road: tyre smoke, spray and what trails behind), `scrape` (the road
+/// under a dragging edge), `impact` (where a piece tears off: debris)
+/// and `wreck` (the ground under the car's middle).
+const racingAnchors = [
+  'bonnet',
+  'exhaust',
+  'tyreContact',
+  'scrape',
+  'impact',
+  'wreck',
+];
+
+/// The car anchor of the racing effect called [name] ([racingAnchors]).
+String racingAnchorOf(String name) {
+  if (name.startsWith('car_')) return 'bonnet';
+  if (name.startsWith('boost_') ||
+      name.startsWith('nitro_') ||
+      name.startsWith('backfire_')) {
+    return 'exhaust';
+  }
+  if (name.startsWith('scrape_')) return 'scrape';
+  if (name.startsWith('debris_')) return 'impact';
+  if (name.startsWith('wreck_')) return 'wreck';
+  // (Tyre smoke, spray, shallows, the wake and the trails.)
+  return 'tyreContact';
+}
+
 /// The strengths of the smokes, the sparks and the flames, weak to strong.
 const racingStrengths = ['light', 'medium', 'heavy'];
 
@@ -72,7 +104,7 @@ VfxEffect _loop(
   pivotX: pivotX,
   pivotY: pivotY,
   seed: seed,
-  anchor: 'feet',
+  anchor: racingAnchorOf(name),
   aimDegrees: aim,
   emitters: emitters,
 );
@@ -99,7 +131,7 @@ VfxEffect _shot(
   pivotX: pivotX,
   pivotY: pivotY,
   seed: seed,
-  anchor: 'feet',
+  anchor: racingAnchorOf(name),
   aimDegrees: aim,
   emitters: emitters,
 );
@@ -806,7 +838,7 @@ VfxEffect _scrape(
   pivotY: 1,
   pixelScale: 1,
   aimDegrees: end ? null : 180,
-  anchor: 'feet',
+  anchor: racingAnchorOf(name),
   seed: seed,
   emitters: emitters,
 );
@@ -1992,7 +2024,7 @@ final debrisSparks = VfxEffect(
   pivotY: 0.68,
   pixelScale: 1,
   aimDegrees: 90,
-  anchor: 'feet',
+  anchor: 'impact',
   seed: 324,
   emitters: [
     const Emitter(
@@ -2075,7 +2107,7 @@ final wreckFlash = VfxEffect(
   billboardMetres: 5,
   pivotY: 0.6,
   pixelScale: 1,
-  anchor: 'feet',
+  anchor: 'wreck',
   seed: 331,
   emitters: [
     // (Its glow in steps, like the fire's light on the ground.)

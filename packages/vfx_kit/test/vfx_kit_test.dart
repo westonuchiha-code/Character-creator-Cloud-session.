@@ -458,6 +458,8 @@ void main() {
       'head',
       'hand',
       'rimContact',
+      // (A car's: racing.dart's effects, its file's racing seats.)
+      ...racingAnchors,
     };
     for (final fx in [...vfxLibrary, ...smokeVariants()]) {
       expect(

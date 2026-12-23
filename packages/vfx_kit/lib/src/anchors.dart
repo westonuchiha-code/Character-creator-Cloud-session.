@@ -1,7 +1,9 @@
 // Where each effect's pivot belongs on a character (or its target). One of
 // `mouth`, `castPoint`, `feet`, `hips`, `chest`, `head` or `hand`. A game places the
 // billboard so its pivot sits on that point of the body. (Not a body's:
-// `rimContact`, where a car's bare rim meets the road, road.dart.)
+// `rimContact`, where a car's bare rim meets the road, road.dart; the
+// car anchors of the racing effects, racing.dart's `racingAnchors`:
+// `bonnet`, `exhaust`, `tyreContact`, `scrape`, `impact`, `wreck`.)
 
 const vfxAnchors = <String, String>{
   // castPoint: a fixed spot just in front of the face at head height, where

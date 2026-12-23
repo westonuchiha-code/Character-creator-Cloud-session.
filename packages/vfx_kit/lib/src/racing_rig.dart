@@ -714,35 +714,45 @@ RacingRig backfireRig(String size) {
   );
 }
 
+/// How hard each spray strength throws ([racingStrengths]): its size,
+/// and how much closer together its trail's clumps fall.
+const sprayStrengths = {'light': 0.7, 'medium': 1.0, 'heavy': 1.3};
+
 /// The spray a wheel throws off [ground] (one of [sprayGrounds]) at its
 /// tyre's patch: the tail from the side (two cards across the tread)
-/// and the fan seen from behind. [scale]: harder or slower driving.
+/// and the fan seen from behind. [strength] (one of [racingStrengths]):
+/// light, medium (as drawn) or heavy, the game's pick by how hard the
+/// car is driven; [scale] on top of it for anything in between.
 RacingRig sprayRig(
   String ground, {
+  String strength = 'medium',
   double scale = 1,
   double tyreWidth = 0.165,
 }) {
   if (!sprayGrounds.contains(ground)) {
     throw ArgumentError.value(ground, 'ground');
   }
+  final k = sprayStrengths[strength];
+  if (k == null) throw ArgumentError.value(strength, 'strength');
   final rnd = math.Random(661 + sprayGrounds.indexOf(ground));
+  final s = scale * k;
   return RacingRig(
-    name: 'racing_rig_tyre_spray_$ground',
+    name: 'racing_rig_tyre_spray_${ground}_$strength',
     seat: 'tyre',
     cards: [
       for (final side in [-1, 1])
         RacingCard(
           'spray_$ground',
           x: side * tyreWidth / 3,
-          scale: scale,
+          scale: s,
           frame: rnd.nextInt(16),
           facing: RacingFacing.side,
           dir: _back,
         ),
       RacingCard(
         'spray_${ground}_end',
-        z: 0.12 * scale,
-        scale: scale,
+        z: 0.12 * s,
+        scale: s,
         frame: rnd.nextInt(16),
         facing: RacingFacing.end,
         dir: _back,
@@ -752,17 +762,17 @@ RacingRig sprayRig(
       if (ground == 'dirt')
         RacingTrail(
           'trail_dust',
-          every: 0.55,
+          every: 0.55 / k,
           z: 0.4,
-          scale: 0.75 * scale,
+          scale: 0.75 * s,
           jitter: 0.18,
         ),
       if (ground == 'snow')
         RacingTrail(
           'trail_powder',
-          every: 0.6,
+          every: 0.6 / k,
           z: 0.4,
-          scale: 0.6 * scale,
+          scale: 0.6 * s,
           jitter: 0.2,
         ),
     ],
@@ -970,7 +980,8 @@ List<RacingRig> get racingRigs => [
   for (final kind in boostKinds)
     for (final s in racingStrengths) boostFlameRig(kind, s),
   for (final size in backfireSizes) backfireRig(size),
-  for (final g in sprayGrounds) sprayRig(g),
+  for (final g in sprayGrounds)
+    for (final st in racingStrengths) sprayRig(g, strength: st),
   shallowsRig(),
   for (final kind in debrisKinds) debrisRig(kind),
   wreckExplosionRig(),
