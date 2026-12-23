@@ -38,6 +38,7 @@ import 'parts/tyre_sparks.dart';
 import 'parts/tyres.dart';
 import 'parts/wheels.dart';
 import 'seating.dart';
+import 'wheel_room.dart';
 
 const _float = 5126, _ubyte = 5121, _ushort = 5123, _uint = 5125;
 const _arrayBuffer = 34962, _elementBuffer = 34963;
@@ -1208,6 +1209,15 @@ class _TyreExport {
         }
       }
       final drop = drops[now]!;
+      // (Measured on the tyre whole, whatever state it is in now.)
+      final whole = [
+        for (final p
+            in now == TyreState.good
+                ? m.pieces.where((p) => tyrePieceOf(p.name) == (id, now))
+                : wheelStatePieces(w, a, TyreState.good))
+          if (p.wheel) p,
+      ];
+      final room = wheelRoom(whole, m.pieces);
       wheels[id] = {
         'label': tyreWheelLabel(id),
         'state': now.name,
@@ -1227,6 +1237,12 @@ class _TyreExport {
         'steers': a.steers,
         // (What the design's state lets that corner down by.)
         'dropNow': _round(drop),
+        // How far the tyre (whole, the car standing) can rise before it
+        // meets the body (its arch's liner left out), and before it meets
+        // the body or the interior parts: a game's suspension travel is
+        // its own, clamped to these if it likes.
+        'room': _round(room.outer),
+        'roomInside': _round(room.inside),
       };
     }
   }
