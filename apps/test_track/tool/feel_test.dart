@@ -91,7 +91,7 @@ void main() {
     );
     for (final s in allCars()) {
       final out = StringBuffer(s.body.padRight(14));
-      for (final speed in [10.0, 22.0, 40.0]) {
+      for (final speed in [22.0, 28.0, 34.0]) {
         for (final angle in [5.0, 15.0, 30.0]) {
           final c = at(s, wall, speed, yaw: angle / deg);
           var i = 0;

@@ -237,7 +237,7 @@ class DrivingTuning {
   /// toward the way the car is really going, on their own. This is what
   /// makes a drift easy to hold and lets it come back when the stick is
   /// let go. 0: all up to the driver.
-  double get counterSteerHelp => 0.55;
+  double get counterSteerHelp => 0.75;
 
   /// A drift: it starts when the handbrake is pulled with the stick
   /// over, or when a slide opens past [driftStartAngle], faster than
@@ -267,7 +267,7 @@ class DrivingTuning {
   double get slideLimitPull => 14;
 
   /// Turning is damped a little on the ground (1/s): steadier at speed.
-  double get yawDamping => 0.9;
+  double get yawDamping => 1.6;
 
   // ------------------------------------------------------------------ air
 
@@ -293,7 +293,7 @@ class DrivingTuning {
   /// Hitting a wall: how much it bounces back (0 dead, 1 all of it) and
   /// how much it rubs (0 slides freely along it).
   double get wallBounce => 0.03;
-  double get wallFriction => 0.18;
+  double get wallFriction => 0.19;
 
   /// Ground and walls lower than this are steps a wheel climbs (kerbs),
   /// not walls.
