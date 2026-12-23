@@ -56,11 +56,11 @@ Vector3 _v(Object? l) {
 void _axes(Map s, String why) {
   final x = _v(s['x']), y = _v(s['y']), z = _v(s['z']);
   for (final a in [x, y, z]) {
-    expect(a.length, closeTo(1, 1e-6), reason: why);
+    expect(a.length, closeTo(1, 3e-4), reason: why);
   }
-  expect(x.dot(y).abs(), lessThan(1e-6), reason: why);
-  expect(y.dot(z).abs(), lessThan(1e-6), reason: why);
-  expect(x.dot(z).abs(), lessThan(1e-6), reason: why);
+  expect(x.dot(y).abs(), lessThan(3e-4), reason: why);
+  expect(y.dot(z).abs(), lessThan(3e-4), reason: why);
+  expect(x.dot(z).abs(), lessThan(3e-4), reason: why);
 }
 
 void _inside(Vector3 o, Vector3 lo, Vector3 hi, String why) {
@@ -213,14 +213,21 @@ void _body(String id) {
       // The wreck's middle.
       final wreck = seats['wreck'] as Map;
       _axes(wreck, '$why wreck');
-      expect(wreck['length'], closeTo(hi.z - lo.z, 1e-6), reason: why);
-      expect(wreck['height'], closeTo(hi.y - lo.y, 1e-6), reason: why);
+      expect(wreck['length'], closeTo(hi.z - lo.z, 1e-4), reason: why);
+      expect(wreck['height'], closeTo(hi.y - lo.y, 1e-4), reason: why);
 
-      // The rigs for every seat, by vfx_kit's names.
-      final rigs = (racing['rigs'] as Map).cast<String, List>();
+      // The rigs for every seat, by vfx_kit's names: a seat's prefix
+      // picks out exactly the rigs laid out for it.
+      final rigs = (racing['rigs'] as Map).cast<String, String>();
       expect(rigs.keys.toSet(), seatsForRigs, reason: why);
       for (final r in racingRigs) {
-        expect(rigs[r.seat], contains(r.name), reason: why);
+        for (final e in rigs.entries) {
+          expect(
+            r.name.startsWith(e.value),
+            e.key == r.seat,
+            reason: '$why ${r.name} ${e.key}',
+          );
+        }
       }
       expect(racing['rigFiles'], contains('.racingrig.json'));
     }
@@ -287,7 +294,7 @@ void _body(String id) {
         expect(p['massKg'], inInclusiveRange(0.5, 40), reason: '$why $id');
         expect(['glass', 'plastic', 'metal'], contains(p['debris']));
         final out = _v(p['out']);
-        expect(out.length, closeTo(1, 1e-6), reason: why);
+        expect(out.length, closeTo(1, 3e-4), reason: why);
         expect(out.y, greaterThan(0.3), reason: why);
         // Its middle: where its nodes are, as engine3d loads them.
         final (nlo, nhi) = _box(root, nodes.toSet())!;

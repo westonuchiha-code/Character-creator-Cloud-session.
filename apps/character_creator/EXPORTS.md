@@ -1889,10 +1889,12 @@ at a kei car's sizes).
 | `scrape` | the low edges that drag on the road: `frontLip` (the front bumper), `rearValance` (the back bumper), `sill.right` and `sill.left` (the sills or the side skirts: `x` out of the side, `length` along the car), `skidPlate` (only with skid plates fitted); each on the road under the middle of the edge's lowest 3 cm, `width` the band's across the car (at least 0.1 for a sill), `clearance` how high the edge is off the road as built. For `scrapeSparksRig(strength, width:)`: draw it when the game's suspension puts that edge on the road |
 | `wreck` | the ground under the car's middle, `z` to its nose, `width`, `length`, `height` the car's. For `wreckExplosionRig(length:, width:, height:)` |
 
-`extras.racing.rigs` names the standard rigs for each seat (by the rig's
-`seat`: `panel`, `pipe`, `under`, `tyre`, `scrape`, `impact`, `wreck`);
-each is a `<name>.racingrig.json` written by the Effects export and in a
-game pack's `effects/` folder beside the effects it draws.
+`extras.racing.rigs` points to the standard rigs for each seat (`panel`,
+`pipe`, `under`, `tyre`, `scrape`, `impact`, `wreck`): its value is the
+prefix every rig laid out for that seat is named with (`racing_rig_tyre_`:
+the tyre smoke, the burnout, the sprays and the shallows), so the seat's
+rigs are every `<prefix>*.racingrig.json`, written by the Effects export
+and in a game pack's `effects/` folder beside the effects they draw.
 
 **Laying a racing rig on a car** (a game, from the files alone):
 1. Pick the seat and build its rig: vfx_kit's function at the seat's

@@ -21,8 +21,9 @@ import 'fire_seats.dart' show FireSeatTree;
 
 final _up = Vector3(0, 1, 0);
 
-// (Not rounded: the seats are where the review sheets found them.)
-List<double> _v(Vector3 v) => [v.x, v.y, v.z];
+// (To a tenth of a millimetre: the file stays small.)
+double _r(double v) => (v * 1e4).round() / 1e4;
+List<double> _v(Vector3 v) => [_r(v.x), _r(v.y), _r(v.z)];
 
 Vector3 _v3(Object? l) {
   final n = (l as List).cast<num>();
@@ -42,9 +43,10 @@ Map<String, Object?> _seat(
   'x': _v(x),
   'y': _v(y),
   'z': _v(z),
-  'width': ?width,
-  'length': ?length,
-  ...more,
+  'width': ?(width == null ? null : _r(width)),
+  'length': ?(length == null ? null : _r(length)),
+  for (final e in more.entries)
+    e.key: e.value is double ? _r(e.value as double) : e.value,
 };
 
 /// A seat on the road at [at], things thrown back (the file's -Z), its x
@@ -311,15 +313,11 @@ Map<String, Object?> _breakOff(
   });
   return {
     'how':
-        'each piece: the nodes to take off the car (keep their place in '
-        'the world) and throw as one body, of massKg (an estimate) about '
-        'centre, off along out (a unit vector, up and away from the car) '
-        'with a spin of the game\'s own; order: which go first (1 first; '
-        'a game may skip any); stage: the damage part\'s stage it comes '
-        'off at (show the part at that stage, then hide all its stages '
-        'but the nodes thrown); a wheel comes off with every tyre state '
-        'node of it (only the one shown is seen). At its impact seat '
-        'play vfx_kit\'s debrisRig(debris)',
+        'take each piece\'s nodes off (keeping their place) and throw them '
+        'as one body: massKg about centre along out, in order (1 first); '
+        'show its part at stage first. A wheel: every tyre state node. '
+        'debrisRig(debris) at impact (EXPORTS.md, Cars: Parts that come '
+        'off)',
     'pieces': pieces,
   };
 }
@@ -429,11 +427,11 @@ Map<String, Object?> carRacingSeats(
       'stock';
 
   // The standard rigs for each seat (vfx_kit's racing rigs, written as
-  // `<name>.racingrig.json` by the Effects export and the game pack).
-  final rigs = <String, List<String>>{};
-  for (final r in racingRigs) {
-    (rigs[r.seat] ??= []).add(r.name);
-  }
+  // `<name>.racingrig.json` by the Effects export and the game pack):
+  // every rig laid out for a seat is named `racing_rig_<seat>_...`, so
+  // the file names the prefix, not the list (the same on every car).
+  final rigs = {for (final r in racingRigs) r.seat: 'racing_rig_${r.seat}_'};
+  assert(racingRigs.every((r) => r.name.startsWith(rigs[r.seat]!)));
 
   return {
     'space':
@@ -452,7 +450,8 @@ Map<String, Object?> carRacingSeats(
     'breakOff': _breakOff(tree, extras, middle),
     'rigs': rigs,
     'rigFiles':
-        '<name>.racingrig.json (format vfx-racing-rig/1): the Effects '
-        'export, and a game pack\'s effects/ folder',
+        'each seat\'s rigs: every <rigs[seat]>*.racingrig.json (format '
+        'vfx-racing-rig/1), from the Effects export or a game pack\'s '
+        'effects/ folder',
   };
 }

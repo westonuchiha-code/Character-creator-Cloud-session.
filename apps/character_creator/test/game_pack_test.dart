@@ -443,9 +443,13 @@ void main() {
     final car = CarKit.presets.first;
     final glb = carGlbJob((car.toJson(), FacetLook.ps1.index));
     final extras = glbJson(glb)!['extras']! as Map;
-    final named = ((extras['racing'] as Map)['rigs'] as Map).values
-        .expand((v) => (v as List).cast<String>())
-        .toSet();
+    final prefixes = ((extras['racing'] as Map)['rigs'] as Map).values
+        .cast<String>();
+    final named = {
+      for (final r in racingRigs)
+        if (prefixes.any(r.name.startsWith)) r.name,
+    };
+    expect(named.length, racingRigs.length);
     expect(named, isNotEmpty);
     final effects = {
       for (final r in racingRigs)
