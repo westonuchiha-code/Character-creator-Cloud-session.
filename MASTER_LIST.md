@@ -253,6 +253,21 @@ time, in this order; ask the owner for reference photos before each that needs t
 10m. **HUD, drivers, kart damage**: racing HUD pieces (speed, lap, position, mini-map, item
    slot, health/ammo, countdown); driver moves (lean, look back, throw, spin out,
    celebrate); battle damage for Vehicle Creator karts. Ask for photos (HUD style, karts).
+10n. **A second character creator: painted-texture characters** (owner, 2026-12-23, verbatim:
+   "there's another look from like the PlayStation 2 where they have like painted faces and I'm
+   wondering if we could use the same skeleton and stuff and reuse a lot of the same work we
+   already have but also be able to create characters in that style as well without actually
+   having to build much new other than like the characters for the new textures for the new
+   characters"; on the in-between picture: "This is sort of the middle of the road thing that I
+   think is somewhere about halfway between our style and this other Style"; "Okay so if it's easy
+   I would like to do that but I want to keep it a little separate so we have our character
+   creator that we've already done and then we can call this one something else so it'll still
+   be a character creator and it'll have a lot of the same features and do a lot of the same stuff
+   but it will be specifically for creating this style instead of the other Style"). Target: the
+   in-between look (our proportions, painted face, shading painted into clothes). Same skeleton,
+   moves, bodies, clothes and accessories; its own creator with its own name (name later).
+   Refs: review/refs/painted_faces (4 early-2000s painted-texture games, 1 in-between; style
+   only, never copy characters, faces or logos).
 
 Room Creator
 11. ✅ DONE (owner approved 2026-12-20, 13b53ad: shop, mall, arcade; no inn yet: no reference) **Town interiors**: shop, inn, mall and arcade objects, from Photo World
