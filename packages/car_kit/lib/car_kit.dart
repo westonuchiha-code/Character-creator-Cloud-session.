@@ -45,6 +45,9 @@ export 'src/parts/engine_picture.dart';
 export 'src/parts/engine_paint.dart' show paintEngine;
 export 'src/parts/interior.dart';
 export 'src/parts/interior_build.dart' show buildInterior, steeringRim;
+export 'src/parts/interior_wear.dart'
+    show InteriorWear, InteriorWearSource, wearsWithInterior;
+export 'src/parts/interior_wear_paint.dart' show interiorWearPage;
 export 'src/parts/interior_paint.dart'
     show CabinColors, coverAt, paintCabin, upholsteryGameData;
 export 'src/parts/kit.dart';

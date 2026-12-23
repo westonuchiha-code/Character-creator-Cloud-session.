@@ -9,11 +9,17 @@ CarDesign plainCar(String body) =>
 
 /// [body] with as much on it as fits: each slot, in turn, takes its
 /// last option that the body and the choices before it allow
-/// (left-hand drive; the bay's view slot left as it starts).
+/// (left-hand drive; the bay's view slot and the inside's condition left
+/// as they start).
 CarDesign kittedCar(String body) {
   var d = plainCar(body).withPart('drive', Drive.lhd.name);
   for (final s in CarKit.slots) {
-    if (s.id == 'body' || s.id == 'drive' || s == CarKit.bayViewSlot) {
+    // (The inside's condition is not a part fitted: it is checked at
+    // every stage on its own, test/interior_wear_test.dart.)
+    if (s.id == 'body' ||
+        s.id == 'drive' ||
+        s == CarKit.bayViewSlot ||
+        s.id == InteriorWear.slot) {
       continue;
     }
     for (final o in s.options.reversed) {

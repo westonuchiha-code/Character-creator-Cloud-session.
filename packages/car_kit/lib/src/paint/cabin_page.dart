@@ -52,13 +52,61 @@ abstract final class CabinAtlas {
   static const dash = Tex(0, 48, 64, 16);
 
   /// Free for the steps to come: 64 x 16 beside the dash, 80 x 16 at
-  /// the foot of the engine's tiles ([EngineAtlas]) and the page's top
-  /// right quarter.
+  /// the foot of the engine's tiles ([EngineAtlas]) and two strips left
+  /// in the top right quarter (the rest: [WearAtlas]).
   static const free = [
     Tex(64, 48, 64, 16),
     Tex(48, 112, 80, 16),
-    Tex(128, 0, 128, 128),
+    Tex(160, 88, 48, 8),
+    Tex(144, 112, 112, 16),
   ];
+}
+
+/// The interior's condition (parts/interior_wear.dart), in the cabin
+/// page's top right quarter: blank on the page a car is built with, filled
+/// on each condition's own page (parts/interior_wear_paint.dart). The
+/// body's own cabin tiles (its carpet, roof lining, dash face and the trim
+/// swatches its cabin shows) are copied here so that a worn cabin is
+/// skinned from one page; then the tiles a few faces are given instead of
+/// their own (a worn bolster, a split seam, a stain, char, a cracked dash
+/// top, a scuffed door card).
+abstract final class WearAtlas {
+  /// A seat's panel worn in, stained, split at a seam, charred (the
+  /// insert's size: a panel shows its whole tile).
+  static const insertWorn = Tex(128, 0, 32, 32);
+  static const insertStain = Tex(160, 0, 32, 32);
+  static const insertTorn = Tex(192, 0, 32, 32);
+  static const insertChar = Tex(224, 0, 32, 32);
+
+  /// A seat's sides worn through, split, charred.
+  static const seatWorn = Tex(128, 32, 32, 32);
+  static const seatTorn = Tex(160, 32, 32, 32);
+  static const seatChar = Tex(192, 32, 32, 32);
+
+  /// The body's carpet, and a stained patch of it.
+  static const carpet = Tex(224, 32, 32, 32);
+  static const carpetStain = Tex(128, 64, 32, 32);
+
+  /// The door card (its overlay: the card at that condition).
+  static const doorCard = Tex(160, 64, 48, 24);
+
+  /// The roof lining, and a stained piece of it.
+  static const liner = Tex(208, 64, 16, 16);
+  static const linerStain = Tex(224, 64, 16, 16);
+
+  /// The driver's mat, worn under the heel.
+  static const matWorn = Tex(240, 64, 16, 16);
+
+  /// The body's swatches its cabin shows: dark trim, the trim colour's
+  /// plastic, the door jambs' paint, the trim.
+  static const dark = Tex(208, 80, 16, 16);
+  static const plastic = Tex(224, 80, 16, 16);
+  static const jamb = Tex(240, 80, 16, 16);
+  static const trim = Tex(128, 112, 16, 16);
+
+  /// The body's dash face, and its top cracked (long: the top is wide).
+  static const dash = Tex(128, 96, 64, 16);
+  static const dashTop = Tex(192, 96, 64, 16);
 }
 
 /// What fills the back (parts/back_fit_paint.dart), on the cabin page's
