@@ -7,6 +7,7 @@ library;
 import 'dart:math' as math;
 
 import 'car_spec.dart';
+import 'drift.dart';
 import 'tuning.dart';
 import 'vec.dart';
 
@@ -96,6 +97,11 @@ class CarSetup {
 
     power = spec.powerKw * 1000 * tuning.powerScale;
     dragK = tuning.drag * wd * ht * tuning.frontalShare;
+    drift = DriftCharacter(
+      spec,
+      tuning,
+      gripFactor.fold(0.0, (a, v) => a + v) / n,
+    );
     drivenCount = spec.wheels.where((w) => w.driven).length;
 
     // Against walls: three circles along its length. Against the
@@ -111,6 +117,9 @@ class CarSetup {
       for (final y in [y0, y1])
         for (final z in [z0, z1])
           for (final x in [x0, x1]) Vec3(x, y, z),
+      // And its floor's middle and sides, for a car hung over an edge
+      // (a ramp's side): its corners are clear of the ground there.
+      for (final x in [x0, 0.0, x1]) Vec3(x, y0, mid),
     ];
   }
 
@@ -141,6 +150,9 @@ class CarSetup {
   /// The engine's power as driven (watts) and the air drag's factor.
   late final double power, dragK;
   late final int drivenCount;
+
+  /// How it drifts.
+  late final DriftCharacter drift;
 
   /// The circles that meet walls: their radius and where each one's
   /// middle is along the car (z).

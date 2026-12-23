@@ -9,6 +9,7 @@ import '../exports/asset_catalog.dart';
 import '../scene/car_view.dart';
 import 'drive_page.dart';
 import 'game_assets.dart';
+import 'pad_menu.dart';
 
 class PickPage extends StatefulWidget {
   const PickPage({super.key, required this.assets});
@@ -22,20 +23,30 @@ class _PickPageState extends State<PickPage> {
   late Future<AssetCatalog> _catalog = widget.assets.catalog();
   String? _car, _area;
 
+  /// A drive is on top: the controller is its own.
+  bool _away = false;
+  VoidCallback? _go;
+
   Future<void> _drive(
     AssetEntry area,
     String carName,
     Future<CarView> Function() loadCar,
-  ) => Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => DrivePage(
-        carName: carName,
-        areaName: area.name,
-        loadArea: () => widget.assets.area(area),
-        loadCar: loadCar,
+  ) async {
+    final there = Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DrivePage(
+          carName: carName,
+          areaName: area.name,
+          loadArea: () => widget.assets.area(area),
+          loadCar: loadCar,
+          loadSmoke: widget.assets.smoke,
+        ),
       ),
-    ),
-  );
+    );
+    setState(() => _away = true);
+    await there;
+    if (mounted) setState(() => _away = false);
+  }
 
   /// A car the Car Creator saved: its .glb in the Locker (EXPORTS.md,
   /// Cars), the same kind of file as the game's own.
@@ -65,7 +76,13 @@ class _PickPageState extends State<PickPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => PadMenu(
+    enabled: !_away,
+    onStart: () => _go?.call(),
+    child: _page(context),
+  );
+
+  Widget _page(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: const Text('Pick a car'),
       actions: shellActions(context),
@@ -103,23 +120,29 @@ class _PickPageState extends State<PickPage> {
       (e) => e.id == _area,
       orElse: () => c.areas[0],
     );
+    void go() => _drive(area, car.name, () => widget.assets.car(car));
+    _go = go;
     Widget choice(AssetEntry e, bool on, IconData icon, VoidCallback pick) =>
-        Card(
-          margin: const EdgeInsets.all(4),
-          color: on ? Theme.of(context).colorScheme.primaryContainer : null,
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: pick,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Row(
-                children: [
-                  Icon(icon, size: 20),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(e.name, overflow: TextOverflow.ellipsis),
-                  ),
-                ],
+        FocusRing(
+          child: Card(
+            margin: const EdgeInsets.all(2),
+            color: on ? Theme.of(context).colorScheme.primaryContainer : null,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: pick,
+              // (Where a controller starts.)
+              autofocus: on && e.kind == AssetKind.car,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  children: [
+                    Icon(icon, size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(e.name, overflow: TextOverflow.ellipsis),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -168,19 +191,24 @@ class _PickPageState extends State<PickPage> {
             child: Row(
               children: [
                 Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _fromLocker(area),
-                    icon: const Icon(Icons.folder_shared_outlined),
-                    label: const Text('A car from the Asset Locker'),
+                  child: FocusRing(
+                    radius: 24,
+                    child: OutlinedButton.icon(
+                      onPressed: () => _fromLocker(area),
+                      icon: const Icon(Icons.folder_shared_outlined),
+                      label: const Text('A car from the Asset Locker'),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: FilledButton.icon(
-                    onPressed: () =>
-                        _drive(area, car.name, () => widget.assets.car(car)),
-                    icon: const Icon(Icons.flag),
-                    label: Text('Drive the ${car.name}'),
+                  child: FocusRing(
+                    radius: 24,
+                    child: FilledButton.icon(
+                      onPressed: go,
+                      icon: const Icon(Icons.flag),
+                      label: Text('Drive the ${car.name}'),
+                    ),
                   ),
                 ),
               ],

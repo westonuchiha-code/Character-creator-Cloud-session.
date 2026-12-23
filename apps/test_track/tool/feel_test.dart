@@ -166,43 +166,151 @@ void main() {
     }
   });
 
+  // A thumb on the stick: it takes about a sixth of a second across.
   test('drifts', () {
     for (final s in allCars()) {
-      final c = at(s, flat, 20);
-      c.controls = const CarControls(steer: 1, handbrake: 1);
-      var out = -1.0;
-      for (var i = 0; i < 60; i++) {
-        c.step(dt, flat);
-        if (out < 0 && c.slideAngle * deg > 12) out = i * dt;
+      final out = StringBuffer(s.body.padRight(14));
+      var stick = 0.0;
+      void go(
+        CarBody c,
+        double seconds,
+        double to, {
+        double gas = 1,
+        double brake = 0,
+        bool button = true,
+        void Function()? each,
+      }) {
+        for (var i = 0; i < seconds * 120; i++) {
+          stick += (to - stick).clamp(-6 * dt, 6 * dt);
+          c.controls = CarControls(
+            steer: stick,
+            throttle: gas,
+            brake: brake,
+            handbrake: button ? 1 : 0,
+          );
+          c.step(dt, flat);
+          each?.call();
+        }
       }
-      c.controls = const CarControls(steer: 1, throttle: 1);
-      var angle = 0.0;
-      final v0 = c.velocity.length;
-      for (var i = 0; i < 300; i++) {
-        c.step(dt, flat);
-        if (i >= 180) angle += c.slideAngle * deg / 120;
+
+      // Into a drift: from a turn already held, and thrown in.
+      for (final flick in [false, true]) {
+        final c = at(s, flat, 17);
+        stick = 0;
+        go(c, 0.6, flick ? -0.5 : 0.7, button: false);
+        var t = 0.0, in15 = -1.0, most = 0.0;
+        go(
+          c,
+          1.5,
+          0.7,
+          each: () {
+            t += dt;
+            most = math.max(most, c.slideAngle * deg);
+            if (in15 < 0 && c.slideAngle * deg > 15) in15 = t;
+          },
+        );
+        final now = c.slideAngle * deg;
+        go(c, 1.5, 0.7);
+        out.write(
+          '| ${flick ? 'thrown' : 'pressed'} 15 deg in ${n(in15, 2)} s, '
+          'peak ${n(most)} then ${n(now)} ${n(c.slideAngle * deg)} ',
+        );
       }
-      final v1 = c.velocity.length;
-      final radius = v1 / c.angularVelocity.y.abs();
-      c.controls = const CarControls(throttle: 1);
-      var back = 0.0;
-      while (back < 3 && c.slideAngle.abs() * deg > 3) {
-        c.step(dt, flat);
-        back += dt;
+      // The stick's three lines.
+      out.write('\n    ');
+      for (final to in [-1.0, 0.0, 1.0]) {
+        final c = at(s, flat, 17);
+        stick = 0;
+        go(c, 0.5, 1);
+        go(c, 1.5, to);
+        final yaw = c.velocity;
+        go(c, 0.5, to);
+        final turn = wrapAngle(
+          math.atan2(c.velocity.x, c.velocity.z) - math.atan2(yaw.x, yaw.z),
+        ).abs();
+        out.write(
+          '| stick ${to.round()}: ${n(c.slideAngle * deg)} deg, radius '
+          '${n(c.velocity.length * 0.5 / turn)} m, '
+          '${n(c.velocity.length * 3.6, 0)} km/h ',
+        );
       }
-      // Without the handbrake: does a full stick on the power slide it?
-      final p = at(s, flat, 17)
-        ..controls = const CarControls(steer: 1, throttle: 1);
-      for (var i = 0; i < 240; i++) {
-        p.step(dt, flat);
+      // The push, after drifts of so long, against the same with none.
+      out.write('\n    | push km/h:');
+      for (final (long, to) in [
+        (0.4, 0.0), (1.0, 0.0), (2.0, 0.0), (3.0, 0.0), (2.0, 1.0),
+        (5.0, 1.0), //
+      ]) {
+        final c = at(s, flat, 17);
+        stick = 0;
+        go(c, 0.2, 1);
+        go(c, long - 0.2, to);
+        final built = c.drift.built;
+        final v = c.velocity.length;
+        var back = 0.0, swing = 0.0, straight = -1.0;
+        go(
+          c,
+          1.2,
+          0,
+          gas: 0,
+          button: false,
+          each: () {
+            back += dt;
+            swing = math.min(swing, c.slideAngle * deg);
+            if (straight < 0 && c.slideAngle.abs() * deg < 3) straight = back;
+          },
+        );
+        out.write(
+          ' ${long}s${to > 0 ? ' deep' : ''} (${n(built, 2)}) '
+          '${n((c.velocity.length - v) * 3.6)}'
+          ' straight ${n(straight, 2)}s swing ${n(swing)};',
+        );
       }
+      // Without the button.
+      out.write('\n    ');
+      for (final (what, stickTo, gas, brake, gas2) in [
+        ('lift', 1.0, 0.0, 0.0, 0.0),
+        ('gentle lift', 0.35, 0.0, 0.0, 0.0),
+        ('brake tap', 1.0, 0.0, 0.7, 0.5),
+        ('lift, half gas', 1.0, 0.0, 0.0, 0.5),
+        ('lift, full gas', 1.0, 0.0, 0.0, 1.0),
+      ]) {
+        final c = at(s, flat, 22);
+        stick = 0;
+        go(c, 0.7, stickTo, button: false);
+        var most = 0.0;
+        var spun = false;
+        void look() {
+          most = math.max(most, c.slideAngle.abs() * deg);
+          spun |= c.drift.mode.name == 'spin';
+        }
+
+        go(c, 0.4, stickTo, gas: gas, brake: brake, button: false, each: look);
+        go(c, 2.6, stickTo, gas: gas2, button: false, each: look);
+        out.write(
+          '| $what: ${n(most)} deg, 3 s on ${n(c.slideAngle * deg)}'
+          '${spun ? ' SPUN' : ''} ',
+        );
+      }
+      // Gripping: the gas flat down, every speed, every stick.
+      var most = 0.0;
+      var drifted = false;
+      for (final v in [10.0, 17.0, 25.0, 33.0]) {
+        for (final to in [0.4, 0.7, 1.0]) {
+          final c = at(s, flat, v);
+          stick = 0;
+          void look() {
+            most = math.max(most, c.slideAngle.abs() * deg);
+            drifted |= c.drifting;
+          }
+
+          go(c, 1, to, button: false, each: look);
+          go(c, 0.4, -to, button: false, each: look);
+          go(c, 1, to, button: false, each: look);
+        }
+      }
+      out.write('| gripping: most ${n(most)} deg${drifted ? ' DRIFT' : ''}');
       // ignore: avoid_print
-      print(
-        '${s.body.padRight(14)} tail out in ${n(out, 2)} s, holds '
-        '${n(angle)} deg, ${(v0 * 3.6).round()} -> ${(v1 * 3.6).round()} '
-        'km/h, radius ${n(radius)} m, straight in ${n(back, 2)} s; power '
-        'alone: ${n(p.slideAngle * deg)} deg ${p.drifting ? 'drift' : ''}',
-      );
+      print(out);
     }
   });
 

@@ -28,6 +28,19 @@ class SurfaceTuning {
   final double rough;
 }
 
+/// One body's own touch on how it drifts (see
+/// [DrivingTuning.driftTouch]).
+class DriftTouch {
+  const DriftTouch({
+    this.quick = 1,
+    this.angle = 1,
+    this.line = 1,
+    this.flick = 0,
+    this.liftOff = 1,
+  });
+  final double quick, angle, line, flick, liftOff;
+}
+
 class DrivingTuning {
   const DrivingTuning();
 
@@ -231,40 +244,246 @@ class DrivingTuning {
   double get steerRate => 2.8;
   double get steerReturnRate => 4.2;
 
-  // ---------------------------------------------------------- drift help
+  // ------------------------------------------------- a slide, no drift
 
-  /// In a slide the front wheels turn this much of the slide's angle
-  /// toward the way the car is really going, on their own. This is what
-  /// makes a drift easy to hold and lets it come back when the stick is
-  /// let go. 0: all up to the driver.
+  /// In a slide that is no drift (a knock, grass, a spin caught) the
+  /// front wheels turn this much of the slide's angle toward the way the
+  /// car is really going, on their own. 0: all up to the driver.
   double get counterSteerHelp => 0.75;
 
-  /// A drift: it starts when the handbrake is pulled with the stick
-  /// over, or when a slide opens past [driftStartAngle], faster than
-  /// [driftMinSpeed]; it ends when the slide has closed to
-  /// [driftEndAngle] with the stick back near the middle.
-  double get driftMinSpeed => 8;
-  double get driftStartAngle => 0.26;
-  double get driftEndAngle => 0.06;
-
-  /// In a drift the rear tyres keep this share of their sideways grip,
-  /// so the tail stays out without needing the power a real car would.
-  double get driftRearGrip => 0.88;
-
-  /// In a drift the slide's angle is drawn toward what the stick asks:
-  /// full stick asks for [driftAngle] with the power on, and
-  /// [driftCoastShare] of it with the foot off; no stick asks for none,
-  /// so letting go straightens the car. [driftHold] is how strongly
-  /// (1/s²), [driftDamping] how much its turning is calmed (1/s).
-  double get driftAngle => 0.7;
-  double get driftCoastShare => 0.45;
-  double get driftHold => 16;
-  double get driftDamping => 2.2;
+  /// A slide the driver did not ask for (a wall brushed, a kerb) that
+  /// opens past this angle (radians) is helped straight again.
+  double get slideCaught => 0.26;
 
   /// Slides wider than this angle are pushed back toward it (no
   /// spinning out), this strongly (1/s²).
   double get maxSlideAngle => 0.85;
   double get slideLimitPull => 14;
+
+  // ---------------------------------------------- the drift: its shape
+
+  /// The button starts a drift faster than [driftMinSpeed] (m/s) with
+  /// the stick over by [driftStick]; it ends by itself under
+  /// [driftEndSpeed].
+  double get driftMinSpeed => 7.5;
+  double get driftStick => 0.3;
+
+  /// A thumb still on its way over when the button goes down: the stick
+  /// may cross to the other side this long (seconds) and the drift goes
+  /// there. After that the side is set.
+  double get driftSideSet => 0.2;
+
+  /// Linked from one side straight into the other, the car has this long
+  /// (seconds) to swing across.
+  double get driftLinks => 0.9;
+  double get driftEndSpeed => 5;
+
+  /// How far the tail hangs out (radians between where the car points
+  /// and where it goes) with the stick away from the turn, let go, and
+  /// into the turn. Further apart: the stick changes the angle more.
+  double get driftWide => 0.23;
+  double get driftMiddle => 0.42;
+  double get driftTight => 0.63;
+
+  /// How hard it turns for each, in g: the radius is speed² / (g x
+  /// this). About 0.9 is what a car corners at gripping, so a tight
+  /// drift takes a corner a gripping car would, and a wide one runs out
+  /// over twice as far. This is the "stick shapes the line" dial.
+  double get lineWide => 0.4;
+  double get lineMiddle => 0.7;
+  double get lineTight => 1.06;
+
+  /// The brake in a drift: how much tighter (g) and deeper (radians) it
+  /// makes it, and how much it slows it (m/s²).
+  double get lineBrake => 0.1;
+  double get driftBrakeAngle => 0.07;
+  double get driftBrake => 5;
+
+  /// The gas in a drift: on the full pedal against half, how much
+  /// further out a rear-driven tail goes, and how much a front-driven
+  /// car pulls itself straighter (radians). A 4x4 keeps its angle.
+  double get driftGasRear => 0.08;
+  double get driftGasFront => 0.07;
+
+  /// Speed in a drift: sliding takes [driftScrub] g times the sine of
+  /// the angle; the gas gives [driftGas] of what the engine has; the two
+  /// together never gain more than [driftGain] m/s², so on the gas a
+  /// drift holds the speed it came in with, and with less it slows.
+  double get driftScrub => 0.5;
+  double get driftGas => 0.62;
+  double get driftGain => 0.6;
+
+  // --------------------------------------------- the drift: its movement
+
+  /// How quickly the tail goes toward the angle asked for (1/s), how
+  /// quickly the car's turning follows that (1/s; near the first number
+  /// it swings past and comes back, far over it it stops dead), and the
+  /// hardest it is swung (radians/s²).
+  double get driftSwing => 5.2;
+  double get driftSettle => 10.5;
+
+  /// How much later a slow car settles than it swings (a power of how
+  /// quick it is): heavy tails swing past and come back.
+  double get driftHeavySettle => 1.5;
+  double get driftSwingMost => 17;
+
+  /// How quickly the car answers the stick in a drift (1/s).
+  double get driftAnswer => 7;
+
+  /// How quickly the tyres let go into a drift and grip again after it
+  /// (1/s; a quick car's sooner).
+  double get driftBreakAway => 7;
+  double get driftGripBack => 3.6;
+
+  /// Coming straight after a drift: how much quicker than a drift's own
+  /// swing.
+  double get driftStraighten => 1.5;
+
+  /// The rear wheels lock for this long as the button throws the tail
+  /// out; held with the stick straight it is a plain handbrake after
+  /// [handbrakeDelay] seconds.
+  double get driftPull => 0.16;
+  double get handbrakeDelay => 0.22;
+
+  /// The weight thrown over as the tail breaks away (radians a second of
+  /// lean): it leans, comes back and settles. 0: none.
+  double get driftWeightShift => 0.4;
+
+  /// In a drift the front wheels point the way the car is going, plus
+  /// this much of the stick (radians).
+  double get driftSteer => 0.17;
+
+  /// Further round than this (radians) the car is lost and spins.
+  double get spinAngle => 1.05;
+
+  /// A drift is over when its angle has closed to this (radians), when
+  /// the car has been in the air this long (seconds), or when it hits a
+  /// wall harder than this (m/s).
+  double get driftLeastAngle => 0.09;
+  double get driftAirTime => 0.3;
+  double get driftKnock => 2;
+
+  // ------------------------------------------------ without the button
+
+  /// The tail steps out when, over [liftOffSpeed] m/s with the stick
+  /// past [liftOffStick], the car has cornered at over [liftOffPull] of
+  /// its grip for [liftOffTurn] seconds and the gas is let go or the
+  /// brake pressed for [liftOffDelay] (once, until the gas is pressed
+  /// again). It goes [liftOffAngle] out
+  /// (radians), and with no gas is back by itself in [liftOffLasts]
+  /// seconds.
+  double get liftOffSpeed => 12.5;
+  double get liftOffStick => 0.6;
+  double get liftOffPull => 0.58;
+  double get liftOffTurn => 0.25;
+  double get liftOffDelay => 0.07;
+  double get liftOffAngle => 0.36;
+  double get liftOffLasts => 1.5;
+
+  /// The gas flat down with the stick into such a slide pushes a
+  /// rear-driven tail further and further (radians a second): this is
+  /// how it is lost.
+  double get powerOver => 0.3;
+
+  /// How hard such a slide turns, in g, and how much the stick changes
+  /// it.
+  double get lineSlide => 0.68;
+  double get lineSlideStick => 0.2;
+
+  // ------------------------------------------------- the push at its end
+
+  /// Let go cleanly, a drift pushes the car along: nothing before it has
+  /// built for [pushAfter] seconds, all of it at [pushFull] (seconds at
+  /// the car's middle angle; deeper builds quicker). The full push is
+  /// [pushStrength] m/s² for about [pushTime] seconds: some 10 km/h.
+  double get pushAfter => 0.5;
+  double get pushFull => 2.3;
+  double get pushStrength => 4.6;
+  double get pushTime => 0.8;
+
+  // ------------------------------------------ each car's own way with it
+
+  /// The rules that turn a car's exported numbers into how it drifts,
+  /// against a car of [driftReferenceMass] kg with its weight
+  /// [driftReferenceHeight] m up. Heavier and taller swing and settle
+  /// slower (the powers [driftWeightLag], [driftHeightLag]).
+  double get driftReferenceMass => 780;
+  double get driftReferenceHeight => 0.5;
+  double get driftWeightLag => 1.7;
+  double get driftHeightLag => 0.7;
+
+  /// Weight behind the middle hangs the tail out further (times this,
+  /// for its share past half). Front-driven and four-wheel-driven cars
+  /// drift shallower.
+  double get driftTailHeavy => 0.6;
+  double get driftFrontDriven => 0.95;
+  double get driftAllDriven => 0.82;
+
+  /// The same for how readily the tail steps out without the button.
+  double get liftOffTailHeavy => 1.5;
+
+  /// What a flick is: the stick thrown further than where it was
+  /// [flickTime] seconds ago (all of it at 1 / [flickReach]); lifting the
+  /// gas counts for [flickLift] of one. A car that needs a flick and does
+  /// not get one takes [flickLag] seconds to come round.
+  double get flickTime => 0.16;
+  double get flickReach => 1.1;
+  double get flickLift => 0.6;
+  double get flickLag => 1.5;
+
+  /// What a car's exported numbers cannot tell (the exports give every
+  /// car the same engine, length and springs), by its body: small
+  /// corrections on what the numbers say, 1 (or 0 for `flick`) where
+  /// they are right already. An unknown body has none.
+  ///  * `quick`: how quickly it swings. `angle`: how far. `line`: how
+  ///    tight. `liftOff`: how readily the tail steps out by itself.
+  ///  * `flick`: how much it wants throwing in.
+  DriftTouch driftTouch(String body) => switch (body) {
+    // Nose-heavy and front-driven: wants a flick; then lively and tight,
+    // and quick to step out when the gas is let go.
+    'hotHatch' => const DriftTouch(
+      quick: 1.12,
+      line: 1.14,
+      flick: 0.85,
+      liftOff: 1.25,
+    ),
+    // Nothing in the bed: the tail goes the furthest of all, and takes
+    // its time going and coming back.
+    'keiTruck' => const DriftTouch(
+      quick: 0.9,
+      angle: 1.24,
+      line: 0.9,
+      liftOff: 1.1,
+    ),
+    // A heavy box: the slowest swing and the widest line.
+    'keiVan' => const DriftTouch(quick: 0.88, angle: 0.96, line: 0.79),
+    // The nimbler of the vans: its weight further back brings it round
+    // sooner.
+    'microVan' => const DriftTouch(quick: 1.06, angle: 0.98, line: 0.84),
+    // Front-driven and tall: leans on its nose, hardly any angle, wide.
+    'tallWagon' => const DriftTouch(angle: 0.84, flick: 0.45, line: 0.84),
+    // The nimblest: quick, neat, the tightest line.
+    'roadster' => const DriftTouch(quick: 1.08, angle: 0.94, line: 1.2),
+    // Its near twin in numbers: a big, showy angle on a longer line.
+    'gullwingCoupe' => const DriftTouch(quick: 0.95, angle: 1.2),
+    // The engine behind the rear axle: a pendulum, out in a snap.
+    'retroCoupe' => const DriftTouch(
+      quick: 1.2,
+      angle: 0.94,
+      line: 0.92,
+      liftOff: 1.3,
+    ),
+    // Four driven wheels: never far out, a tidy line, hard to upset.
+    'kei4x4' => const DriftTouch(
+      quick: 1.3,
+      angle: 0.88,
+      line: 1.12,
+      liftOff: 0.6,
+    ),
+    _ => const DriftTouch(),
+  };
+
+  // --------------------------------------------------------------- turning
 
   /// Turning is damped a little on the ground (1/s): steadier at speed.
   double get yawDamping => 1.6;

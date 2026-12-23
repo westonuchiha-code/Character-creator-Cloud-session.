@@ -50,6 +50,8 @@ dev_dependencies:
     path: ../../packages/character_kit
   room_kit:
     path: ../../packages/room_kit
+  vfx_kit:
+    path: ../../packages/vfx_kit
   flutter_test:
     sdk: flutter
 

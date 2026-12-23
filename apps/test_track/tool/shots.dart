@@ -10,7 +10,10 @@ import 'package:engine3d/engine3d.dart';
 import 'package:test_track/src/game/drive_session.dart';
 import 'package:test_track/src/scene/area_view.dart';
 import 'package:test_track/src/scene/car_view.dart';
+import 'package:test_track/src/sim/car_body.dart';
+import 'package:test_track/src/sim/car_spec.dart';
 import 'package:test_track/src/sim/controls.dart';
+import 'package:test_track/src/sim/ground.dart';
 import 'package:test_track/src/sim/vec.dart';
 
 import '../test/support/driver.dart';
@@ -28,6 +31,7 @@ Future<DriveSession> session(String area, String car) async {
   return DriveSession(
     await AreaView.build(p, skidPictures(area)),
     await CarView.build(v),
+    smoke: await smokeKit(),
   );
 }
 
@@ -40,7 +44,7 @@ Future<ui.Image> shoot(
   Camera? from,
 }) {
   final cam = from ?? s.camera.camera;
-  s.area.cull(cam, width / height);
+  s.seenFrom(cam, width / height);
   return r.renderImage(s.scene, cam, s.options, width: width, height: height);
 }
 
@@ -207,6 +211,155 @@ Future<ui.Image> graph(
       ui.Offset(6, row),
     );
     row += 16;
+  }
+  return rec.endRecording().toImage(w, h);
+}
+
+/// The same stick, button and gas for every one of [cars], from above and
+/// as the angle of their slide over time: into a drift from 60 km/h, held
+/// with the stick let go, thrown over into the other side, held, let go.
+/// Each has its colour in both; the cars are drawn at the same moments.
+Future<ui.Image> driftCompare(List<CarSpec> cars) async {
+  const colours = [
+    0xFF9B6BFF, 0xFF45D0A0, 0xFFFFD23C, 0xFFFF6F61, 0xFFE58CFF, //
+    0xFFFFFFFF, 0xFFFF9A3C, 0xFF6FE8FF, 0xFFA5E04A,
+  ];
+  const seconds = 6.6, w = 860, h = 900;
+  final rec = ui.PictureRecorder();
+  final c = ui.Canvas(rec)
+    ..drawRect(
+      ui.Rect.fromLTWH(0, 0, w * 1.0, h * 1.0),
+      ui.Paint()..color = const ui.Color(0xFF20262E),
+    )
+    ..translate(40, h - 60)
+    ..scale(8.6);
+  final ground = FlatGround();
+  final lines = <(String, int, List<double>)>[];
+  for (final (n, spec) in cars.indexed) {
+    final car = CarBody(spec)..placeOn(ground, 0, 0, 0);
+    for (var i = 0; i < 60; i++) {
+      car.step(1 / 120, ground);
+    }
+    car.velocity = car.forward * (60 / 3.6);
+    final path = ui.Path()..moveTo(0, 0);
+    final angles = <double>[];
+    var s = 0.0;
+    for (var i = 0; i < 120 * seconds; i++) {
+      final t = i / 120;
+      final (to, button) = switch (t) {
+        < 0.4 => (0.0, false),
+        < 1.0 => (0.7, true),
+        < 2.4 => (0.0, true),
+        < 2.55 => (-0.8, false),
+        < 3.2 => (-0.7, true),
+        < 5.0 => (0.0, true),
+        _ => (0.0, false),
+      };
+      s += (to - s).clamp(-6 / 120, 6 / 120);
+      car.controls = CarControls(
+        throttle: 0.9,
+        steer: s,
+        handbrake: button ? 1 : 0,
+      );
+      car.step(1 / 120, ground);
+      final o = car.origin;
+      path.lineTo(-o.x, -o.z);
+      angles.add(car.slideAngle * 180 / math.pi);
+      if (i % 180 == 179) {
+        c
+          ..save()
+          ..translate(-o.x, -o.z)
+          ..rotate(-car.yaw)
+          ..drawRRect(
+            ui.RRect.fromRectAndRadius(
+              ui.Rect.fromCenter(
+                center: ui.Offset.zero,
+                width: spec.width,
+                height: spec.length,
+              ),
+              const ui.Radius.circular(0.4),
+            ),
+            ui.Paint()..color = ui.Color(colours[n]).withValues(alpha: 0.85),
+          )
+          ..restore();
+      }
+    }
+    c.drawPath(
+      path,
+      ui.Paint()
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = 0.28
+        ..color = ui.Color(colours[n]),
+    );
+    lines.add((spec.name, colours[n], angles));
+  }
+  final map = await rec.endRecording().toImage(w, h);
+  final time = await graph(860, h, -58, 58, lines);
+  final both = ui.PictureRecorder();
+  ui.Canvas(both)
+    ..drawImage(map, ui.Offset.zero, ui.Paint())
+    ..drawImage(time, ui.Offset(w + 8.0, 0), ui.Paint());
+  return both.endRecording().toImage(w * 2 + 8, h);
+}
+
+/// Three drifts of [spec] from above, started the same: the stick held
+/// away from the turn, let go, and into it. The car is drawn every 0.4 s.
+Future<ui.Image> driftLines(CarSpec spec, int w, int h) async {
+  final rec = ui.PictureRecorder();
+  final c = ui.Canvas(rec)
+    ..drawRect(
+      ui.Rect.fromLTWH(0, 0, w * 1.0, h * 1.0),
+      ui.Paint()..color = const ui.Color(0xFF2A3038),
+    )
+    ..translate(w * 0.24, h - 40)
+    ..scale(h / 62);
+  final ground = FlatGround();
+  for (final (stick, colour) in [
+    (-1.0, 0xFF5CB8FF),
+    (0.0, 0xFFF4F4F4),
+    (1.0, 0xFFFF9A3C),
+  ]) {
+    final car = CarBody(spec)..placeOn(ground, 0, 0, 0);
+    for (var i = 0; i < 60; i++) {
+      car.step(1 / 120, ground);
+    }
+    car.velocity = car.forward * (60 / 3.6);
+    final path = ui.Path()..moveTo(0, 0);
+    var s = 0.0;
+    for (var i = 0; i < 120 * 3.2; i++) {
+      final to = i < 54 ? 0.8 : stick;
+      s += (to - s).clamp(-6 / 120, 6 / 120);
+      car.controls = CarControls(throttle: 1, steer: s, handbrake: 1);
+      car.step(1 / 120, ground);
+      final o = car.origin;
+      // (Right on the page is the car's right: -x.)
+      path.lineTo(-o.x, -o.z);
+      if (i % 48 == 47) {
+        c
+          ..save()
+          ..translate(-o.x, -o.z)
+          ..rotate(-car.yaw)
+          ..drawRRect(
+            ui.RRect.fromRectAndRadius(
+              ui.Rect.fromCenter(
+                center: ui.Offset.zero,
+                width: spec.width,
+                height: spec.length,
+              ),
+              const ui.Radius.circular(0.4),
+            ),
+            ui.Paint()..color = ui.Color(colour).withValues(alpha: 0.75),
+          )
+          ..restore();
+      }
+    }
+    c.drawPath(
+      path,
+      ui.Paint()
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = 0.25
+        ..color = ui.Color(colour),
+    );
   }
   return rec.endRecording().toImage(w, h);
 }

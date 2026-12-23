@@ -168,14 +168,14 @@ void main() {
     }
   });
 
-  test('every car drifts on the handbrake, holds it and comes back', () {
+  test('every car drifts on the button, holds it and comes back', () {
     for (final spec in cars) {
       final reason = spec.id;
       for (final side in [1.0, -1.0]) {
         final c = parked(spec, flat);
         run(c, flat, 8, const CarControls(throttle: 0.8));
-        // A flick of the handbrake with the stick over: the rear wheels
-        // lock and the tail steps out.
+        // The button with the stick over: the rear wheels lock for a
+        // moment and the tail steps out.
         c.controls = CarControls(steer: side, handbrake: 1);
         var locked = false;
         for (var i = 0; i < 42; i++) {
@@ -186,9 +186,10 @@ void main() {
         }
         expect(locked, isTrue, reason: reason);
         expect(c.drifting, isTrue, reason: reason);
-        // Held on the power with the stick over: it stays in the slide
+        // Held on the button and the power, the stick over: it stays in
+        // the slide
         // at a steady angle, nose into the turn, and keeps its speed.
-        c.controls = CarControls(steer: side, throttle: 1);
+        c.controls = CarControls(steer: side, throttle: 1, handbrake: 1);
         final angles = <double>[];
         var sideways = 0;
         for (var i = 0; i < 4 * 120; i++) {
@@ -207,7 +208,12 @@ void main() {
         expect(c.velocity.length * 3.6, greaterThan(55), reason: reason);
         expect(c.up.y, greaterThan(0.95), reason: reason);
         // Less stick: a smaller angle (it is steered, not on or off).
-        run(c, flat, 2.5, CarControls(steer: side * 0.4, throttle: 1));
+        run(
+          c,
+          flat,
+          2.5,
+          CarControls(steer: side * 0.4, throttle: 1, handbrake: 1),
+        );
         expect(
           c.slideAngle * deg * side,
           inInclusiveRange(5, least - 5),

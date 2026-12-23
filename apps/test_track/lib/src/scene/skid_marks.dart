@@ -75,10 +75,47 @@ class SkidMarks {
   /// How hard a tyre must slide to begin a mark, and to keep it going.
   static const _begin = 0.22, _keep = 0.08;
 
+  /// A turn marks the road only when it is a hard one: the tyre is past
+  /// its grip, going this far off its own direction (the sideways share
+  /// of its speed: 0.1 is about 6 degrees), and has been for this many
+  /// metres. A flick of the wheel is over sooner.
+  static const _hardTurn = 0.1, _hardTurnFor = 3.0;
+
+  /// Wheels spun from a standstill mark the road up to this speed, m/s.
+  /// Over it, a wheel that spins a little on the power (the light inside
+  /// one in a bend) leaves nothing.
+  static const _burnoutUnder = 4.0;
+
+  /// The mark a wheel makes now: only a drift, a locked wheel, a
+  /// burnout or a hard turn makes one.
+  static String? _markOf(CarBody car, WheelState w, _Trail t) {
+    final going = t.type != null;
+    final here = w.contactPoint;
+    final v = car.velocity.length;
+    final past =
+        w.slip == WheelSlip.sideways &&
+        w.slipLat.abs() / math.max(v, 3) > _hardTurn;
+    t.past = past ? t.past + (here - (t.was ?? here)).length : 0;
+    t.was = here;
+    if (w.slip == WheelSlip.none || w.slide <= (going ? _keep : _begin)) {
+      return null;
+    }
+    switch (w.slip) {
+      case WheelSlip.locked:
+        return 'brake';
+      case WheelSlip.spinning:
+        return car.drifting || v < _burnoutUnder ? 'burnout' : null;
+      case WheelSlip.sideways:
+        return car.drifting || t.past > _hardTurnFor ? 'yaw' : null;
+      case WheelSlip.none:
+        return null;
+    }
+  }
+
   /// Lays what [car]'s wheels leave since the last call (once a frame).
   void follow(CarBody car) {
     for (final w in car.wheels) {
-      _wheel(w, _trails[w] ??= _Trail());
+      _wheel(car, w, _trails[w] ??= _Trail());
     }
     for (final r in _open.values) {
       r.send();
@@ -88,7 +125,10 @@ class SkidMarks {
   /// The wheels were lifted off (the car was put back): marks end here.
   void lift() {
     for (final t in _trails.values) {
-      t.stop();
+      t
+        ..stop()
+        ..past = 0
+        ..was = null;
     }
   }
 
@@ -100,23 +140,16 @@ class SkidMarks {
     _pieces = 0;
   }
 
-  void _wheel(WheelState w, _Trail t) {
+  void _wheel(CarBody car, WheelState w, _Trail t) {
     final set = w.contact ? _sets[w.surface?.skidSet] : null;
     if (set == null) {
-      t.stop();
+      t
+        ..stop()
+        ..past = 0
+        ..was = null;
       return;
     }
-    final want = switch (w.slip) {
-      WheelSlip.locked => 'brake',
-      WheelSlip.sideways => 'yaw',
-      WheelSlip.spinning => 'burnout',
-      WheelSlip.none => null,
-    };
-    final slides = want != null && w.slide > (t.type == null ? _begin : _keep);
-    // Soft ground takes a rolling tyre's print; hard ground only shows
-    // it wet.
-    final soft = w.surface!.skidSet != 'rubber';
-    var type = slides ? want : (soft ? 'print' : null);
+    var type = _markOf(car, w, t);
     if (type != null && !set.marks.contains(type)) type = null;
     final at = w.contactPoint + w.contactNormal * 0.012;
     if (t.set != set) t.stop();
@@ -226,6 +259,11 @@ class _Trail {
   String? type;
   Vec3? at, left, right;
   bool fresh = false;
+
+  /// How far the tyre has been past its grip in a turn, metres, and
+  /// where it was last.
+  double past = 0;
+  Vec3? was;
 
   void stop() {
     set = null;

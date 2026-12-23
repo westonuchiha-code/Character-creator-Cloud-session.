@@ -1,7 +1,8 @@
 /// The controls on a touch screen, for a phone held sideways: a steering
 /// pad under the left thumb (slide it: the further from the middle, the
-/// more it steers) and the pedals and the handbrake under the right. A
-/// thumb slides from one pedal to the next without lifting.
+/// more it steers) and the pedals and the drift button under the right. A
+/// thumb slides from one to the next without lifting; slid from the gas
+/// onto the drift button it keeps the gas down, so one thumb drifts.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -29,6 +30,9 @@ class _TouchControlsState extends State<TouchControls> {
   int? _steerPointer;
   final _pedals = <int, _Pedal?>{};
 
+  /// Thumbs that went from the gas to the drift button.
+  final _withGas = <int>{};
+
   @override
   void dispose() {
     _in
@@ -48,7 +52,7 @@ class _TouchControlsState extends State<TouchControls> {
   void _press() => setState(() {
     final held = _pedals.values.toSet();
     _in
-      ..gas = held.contains(_Pedal.gas)
+      ..gas = held.contains(_Pedal.gas) || _withGas.isNotEmpty
       ..brake = held.contains(_Pedal.brake)
       ..handbrake = held.contains(_Pedal.handbrake);
   });
@@ -111,7 +115,7 @@ class _TouchControlsState extends State<TouchControls> {
     final at = {
       _Pedal.gas: (Offset(202 * k, 146 * k), 56 * k),
       _Pedal.brake: (Offset(82 * k, 162 * k), 44 * k),
-      _Pedal.handbrake: (Offset(124 * k, 62 * k), 38 * k),
+      _Pedal.handbrake: (Offset(118 * k, 60 * k), 44 * k),
     };
     _Pedal? under(Offset p) {
       _Pedal? best;
@@ -130,16 +134,24 @@ class _TouchControlsState extends State<TouchControls> {
     void set(PointerEvent e) {
       final p = under(e.localPosition);
       if (_pedals.containsKey(e.pointer) && _pedals[e.pointer] == p) return;
+      final gas =
+          _pedals[e.pointer] == _Pedal.gas || _withGas.contains(e.pointer);
       _pedals[e.pointer] = p;
+      if (gas && p == _Pedal.handbrake) {
+        _withGas.add(e.pointer);
+      } else {
+        _withGas.remove(e.pointer);
+      }
       _press();
     }
 
     void up(PointerEvent e) {
       _pedals.remove(e.pointer);
+      _withGas.remove(e.pointer);
       _press();
     }
 
-    Widget button(_Pedal p, IconData icon, bool on, String tip) {
+    Widget button(_Pedal p, IconData? icon, bool on, String tip) {
       final (centre, r) = at[p]!;
       return Positioned(
         left: centre.dx - r,
@@ -152,7 +164,9 @@ class _TouchControlsState extends State<TouchControls> {
             width: r * 2,
             height: r * 2,
             decoration: _glass(on),
-            child: Icon(icon, color: Colors.white, size: r * 1.05),
+            child: icon == null
+                ? CustomPaint(painter: _TracksPainter())
+                : Icon(icon, color: Colors.white, size: r * 1.05),
           ),
         ),
       );
@@ -175,12 +189,7 @@ class _TouchControlsState extends State<TouchControls> {
               _in.brake,
               'Brake and reverse',
             ),
-            button(
-              _Pedal.handbrake,
-              Icons.local_parking,
-              _in.handbrake,
-              'Handbrake',
-            ),
+            button(_Pedal.handbrake, null, _in.handbrake, 'Drift'),
           ],
         ),
       ),
@@ -193,6 +202,37 @@ BoxDecoration _glass(bool on) => BoxDecoration(
   color: on ? const Color(0x99FFFFFF) : const Color(0x50101820),
   border: Border.all(color: const Color(0xB0FFFFFF), width: 2),
 );
+
+/// The drift button's picture: two tyre marks curving away.
+class _TracksPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final ink = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * 0.085
+      ..strokeCap = StrokeCap.round
+      ..color = Colors.white;
+    for (final dx in [0.0, w * 0.2]) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(w * 0.27 + dx, h * 0.75)
+          ..cubicTo(
+            w * 0.27 + dx,
+            h * 0.5,
+            w * 0.55 + dx,
+            h * 0.52,
+            w * 0.53 + dx,
+            h * 0.25,
+          ),
+        ink,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TracksPainter old) => false;
+}
 
 /// The steering pad: an arrow at each end and where the thumb is.
 class _SteerPainter extends CustomPainter {

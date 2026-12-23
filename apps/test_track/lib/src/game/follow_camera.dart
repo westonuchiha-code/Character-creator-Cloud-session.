@@ -40,6 +40,15 @@ class FollowCamera extends CameraRig {
   /// How near it may come to anything solid, metres.
   static const clearance = 0.3;
 
+  /// How far it swings round the car as the player looks (radians), up
+  /// and down (metres), and how quickly (1/s).
+  static const _lookRound = 2.4, _lookUp = 1.7, _lookRate = 9.0;
+
+  /// Where the player looks: 1 all the way to the right, up, and behind.
+  double lookX = 0, lookY = 0;
+  bool lookBehind = false;
+  double _look = 0, _raise = 0;
+
   double? _yaw;
   double _y = 0, _tilt = 0;
   double _speed = 0, _slide = 0;
@@ -71,6 +80,7 @@ class FollowCamera extends CameraRig {
       _dip = _dipSpeed = 0;
       _air = _fall = 0;
       _tilt = 0;
+      _look = _raise = 0;
     }
     _slide += ((car.reversing ? 0 : car.slideAngle) - _slide) * ease(6);
     final want = turned.yaw + _slide * _slideShare;
@@ -109,9 +119,15 @@ class FollowCamera extends CameraRig {
     final climb = level > 3 ? math.atan2(v.y, level).clamp(-0.35, 0.35) : 0.0;
     _tilt += ((flying ? 0.0 : climb) - _tilt) * ease(2.5);
 
-    final f = Vec3(math.sin(yaw), 0, math.cos(yaw));
+    // Looking round swings it round the car, the other way; looking
+    // behind is at once.
+    _look += (-lookX * _lookRound - _look) * ease(_lookRate);
+    _raise += (lookY * _lookUp - _raise) * ease(_lookRate);
+    final facing = yaw + _look + (lookBehind ? math.pi : 0);
+    final f = Vec3(math.sin(facing), 0, math.cos(facing));
     final pivot = Vec3(at.x, _y + car.spec.height * 0.55 + 0.45, at.z);
-    final high = _height + (car.spec.height - 1.4) * 0.55 - _tilt * back * 0.8;
+    final high =
+        _height + (car.spec.height - 1.4) * 0.55 - _tilt * back * 0.8 - _raise;
     final eye = Vec3(at.x, _y, at.z) - f * back + Vec3(0, high + _dip * 0.8, 0);
     final open = _open(pivot, eye);
     // (In at once, out again gently.)
@@ -121,7 +137,7 @@ class FollowCamera extends CameraRig {
     final look =
         Vec3(at.x, _y * 0.55 + at.y * 0.45, at.z) +
         f * (2.4 + 1.6 * fast) +
-        Vec3(0, car.spec.height * 0.62 + _tilt * 2.4, 0);
+        Vec3(0, car.spec.height * 0.62 + _tilt * 2.4 + _raise * 0.4, 0);
     final d = look - p;
     camera
       ..position = Vector3(p.x, p.y, p.z)

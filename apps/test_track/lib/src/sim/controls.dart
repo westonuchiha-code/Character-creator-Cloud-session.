@@ -20,7 +20,9 @@ class CarControls {
   /// The steering, -1 (full left) .. 1 (full right).
   final double steer;
 
-  /// The handbrake, 0..1: locks the rear wheels (the start of a drift).
+  /// The drift button, 0..1 (over a half is pressed): with the steering
+  /// over it starts and holds a drift; going straight, or slowly, it is
+  /// the handbrake and locks the rear wheels.
   final double handbrake;
 
   static const none = CarControls();
