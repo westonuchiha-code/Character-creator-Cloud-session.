@@ -1475,6 +1475,15 @@ alone). The Locker gets the model tagged `car` and its body. Also:
   `color`, `triangles`) and `lampLevels`: how bright a lit lamp is at each
   level (`dim` 0.6: tail lamps with the lights on; `low` 0.84: headlamps
   on low beam; `full` 1), as a multiplier of its lit material's colour.
+  A lit red lamp is a deeper, brighter red than unlit (full red, only a
+  small warm core; never mixed toward white, which reads pink): on the
+  brakes it is clearly brighter by day and at night
+  (`packages/car_kit/test/brake_light_export_test.dart`, every body and
+  every taillight style). The lit material is drawn unlit and the lens
+  unlit takes the scene's light, so by full daylight a tail lamp at `dim`
+  can draw darker than the same lamp switched off; a game that wants
+  tails never darker than off draws the brighter of the two (the lit
+  node over the sunlit lens) — its choice.
 - `fire`: where fires sit on the car (`seats`: the engine, the dash, the
   front, the tank's leaks, the cabin floor, every window, every wheel
   arch), in fire-rig seat space (Cars: Fire seats).
