@@ -15,6 +15,16 @@ export 'src/piece.dart';
 export 'src/prompts.dart';
 export 'src/racing_draw.dart';
 export 'src/racing_hud.dart';
+export 'src/hud_smooth.dart'
+    show
+        SmoothStyle,
+        hudBlit,
+        hudScaled,
+        hudTurned,
+        hudWrite,
+        hudShown,
+        hudRacers;
+export 'src/racing_styles.dart';
 export 'src/review.dart';
 export 'src/theme.dart';
 export 'src/windows.dart';

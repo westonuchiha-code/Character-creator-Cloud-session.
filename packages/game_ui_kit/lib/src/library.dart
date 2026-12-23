@@ -6,6 +6,7 @@ import 'numbers.dart';
 import 'piece.dart';
 import 'prompts.dart';
 import 'racing_hud.dart';
+import 'racing_styles.dart';
 import 'theme.dart';
 import 'windows.dart';
 
@@ -46,6 +47,7 @@ List<UiPiece> themedPieces(UiTheme t) => [
   ...barPieces(t),
   ...animationPieces(t),
   ...racingThemedPieces(t),
+  ...racingMoreThemedPieces(t),
 ];
 
 /// Everything as it looks in theme [t], in group order.
@@ -55,15 +57,22 @@ List<UiPiece> uiPieces(UiTheme t) {
 }
 
 /// Every file the kit makes: each themed piece in every theme (the
-/// racing HUD in its own extra themes too), the others once.
+/// racing HUD in its own extra themes too), the others once, then the
+/// racing HUD's smooth styles.
 List<UiPiece> allUiPieces() => [
   for (final t in uiThemes) ...themedPieces(t),
-  for (final t in racingThemes.skip(uiThemes.length)) ...racingThemedPieces(t),
+  for (final t in racingThemes.skip(uiThemes.length)) ...[
+    ...racingThemedPieces(t),
+    ...racingMoreThemedPieces(t),
+  ],
   ...plainPieces(),
+  ...racingSmoothPieces(),
 ];
 
 /// Writes every piece of [pieces] (default: the whole kit) into [dir];
-/// how many.
+/// how many. With any racing HUD piece comes `racing_hud.json`: the
+/// racing HUD's styles, which piece is which kind in each, and each
+/// style's layout.
 int exportUiKit(String dir, {List<UiPiece>? pieces}) {
   final list = pieces ?? allUiPieces();
   for (final p in list) {

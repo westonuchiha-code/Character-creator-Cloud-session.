@@ -9,6 +9,8 @@ import 'dart:typed_data';
 import 'package:image/image.dart' as img;
 import 'package:pixel_kit/pixel_kit.dart';
 
+import 'racing_hud.dart' show racingGroup;
+import 'racing_styles.dart' show racingHudIndex;
 import 'theme.dart';
 
 /// A small ARGB picture to draw on.
@@ -235,6 +237,10 @@ class UiPiece {
   /// One line for people.
   final String about;
 
+  /// Pixel art (it also gets a Pixel Forge sprite); false for pictures
+  /// with soft edges.
+  bool get pixelArt => true;
+
   /// File name: the id, with the theme's id after it when it has one.
   String get name => theme == null ? id : '${id}_${theme!.id}';
   int get width => frames[0].w;
@@ -366,15 +372,27 @@ Px glyphLine(UiPiece p, {String? text}) {
 /// PNG bytes of [img].
 Uint8List pngOf(Px p) => img.encodePng(toImage(p.px, p.w, p.h));
 
-/// Writes `<name>.png`, `<name>.ui.json` and `<name>.pixelforge.json`
-/// into [dir]; returns the PNG.
+/// The folders that got racing_hud.json in this run.
+final _indexed = <String>{};
+
+/// Writes `<name>.png`, `<name>.ui.json` and, for pixel art,
+/// `<name>.pixelforge.json` into [dir]; returns the PNG.
 File exportPiece(UiPiece p, String dir) {
   Directory(dir).createSync(recursive: true);
   final png = File('$dir/${p.name}.png')..writeAsBytesSync(pngOf(p.sheet));
   File('$dir/${p.name}.ui.json')
       .writeAsStringSync(const JsonEncoder.withIndent('  ').convert(p.sidecar));
-  File('$dir/${p.name}.pixelforge.json')
-      .writeAsStringSync(jsonEncode(p.sprite.toJson()));
+  if (p.pixelArt) {
+    File('$dir/${p.name}.pixelforge.json')
+        .writeAsStringSync(jsonEncode(p.sprite.toJson()));
+  }
+  // The racing HUD's index goes with any of its pieces.
+  final index = File('$dir/racing_hud.json');
+  if (p.group == racingGroup && (_indexed.add(dir) || !index.existsSync())) {
+    index.writeAsStringSync(
+      const JsonEncoder.withIndent('  ').convert(racingHudIndex()),
+    );
+  }
   final t = p.theme;
   if (t != null) {
     final pal = File('$dir/ui_${t.id}.palette.json');

@@ -27,13 +27,20 @@ void main() {
       )!;
       expect(png.width, p.width * p.frames.length, reason: p.name);
       expect(png.height, p.height, reason: p.name);
-      // Every slot lies inside the frame and names a digit set in the export.
+      // Every slot lies inside the frame and names a digit set in the
+      // export, or a font for words.
       for (final s in ((side['hud']! as Map)['slots'] as List?) ?? const []) {
         final r = ((s as Map)['rect'] as List).cast<int>();
         expect(r[0] >= 0 && r[1] >= 0, isTrue, reason: p.name);
         expect(r[0] + r[2], lessThanOrEqualTo(p.width), reason: p.name);
         expect(r[1] + r[3], lessThanOrEqualTo(p.height), reason: p.name);
-        expect(all, contains(s['digits']), reason: p.name);
+        if (s['digits'] != null) {
+          expect(all, contains(s['digits']), reason: p.name);
+        } else {
+          // Words: written with a pixel font of font_kit.
+          expect(s['font'], isA<String>(), reason: p.name);
+          expect(s['colour'], startsWith('#'), reason: p.name);
+        }
       }
     }
     // The dial's needle data, read back from the file.

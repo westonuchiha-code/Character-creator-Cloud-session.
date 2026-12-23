@@ -42,6 +42,8 @@ class HudPiece extends UiPiece {
     required super.id,
     required super.frames,
     required this.hud,
+    this.style = 'retro',
+    this.smooth = false,
     super.group = racingGroup,
     super.theme,
     super.kind,
@@ -58,8 +60,22 @@ class HudPiece extends UiPiece {
   /// degrees, clockwise on the screen, 0 pointing right.
   final Map<String, Object?> hud;
 
+  /// The HUD style it belongs to (racing_styles.dart): a game uses the
+  /// pieces of one style, in one theme.
+  final String style;
+
+  /// Drawn with soft edges on a 720-line screen (else pixel art on a
+  /// 240-line one).
+  final bool smooth;
+
   @override
-  Map<String, Object?> get sidecar => {...super.sidecar, 'hud': hud};
+  bool get pixelArt => !smooth;
+
+  @override
+  Map<String, Object?> get sidecar => {
+    ...super.sidecar,
+    'hud': {'style': style, if (smooth) 'designHeight': 720, ...hud},
+  };
 }
 
 /// The colours a theme gives the HUD.
@@ -225,7 +241,7 @@ const raceStyles = <String, NumberStyle>{
 
 const raceChars = '0123456789:.\'"/+-';
 
-int _inkWidth(Px p) {
+int hudInkWidth(Px p) {
   for (var x = p.w - 1; x >= 0; x--) {
     for (var y = 0; y < p.h; y++) {
       if (p.solid(x, y)) return x + 1;
@@ -249,7 +265,7 @@ HudPiece raceDigits(
   final frames = <Px>[], widths = <int>[];
   for (final ch in chars.split('')) {
     final g = strokeGlyph(ch, w, h, t);
-    widths.add(_inkWidth(g) + 2);
+    widths.add(hudInkWidth(g) + 2);
     final f = Px(w + leanOf(h) + 3, h + 3)
       ..paste(banded(lean(g), st.fill), 1, 1);
     f.outline(st.outline!, round: false);
@@ -441,7 +457,7 @@ Px needlePx(HudLook l, double deg, {int size = 56}) {
 
 const needleStep = 5;
 
-const _angles =
+const hudAngles =
     'Degrees, clockwise on the screen, 0 pointing right. The needle '
     'for a value v is at zeroAngle + sweep * (v - min) / (max - min).';
 
@@ -450,7 +466,7 @@ Map<String, Object?> _dialHud(UiTheme t, Map<String, Object?> more) => {
   'zeroAngle': dialZero,
   'sweep': dialSweep,
   'clockwise': true,
-  'angles': _angles,
+  'angles': hudAngles,
   'needle': 'race_needle_${t.id}',
   'needleSteps': 'race_needle_steps_${t.id}',
   'animates': ['needle'],
@@ -459,7 +475,7 @@ Map<String, Object?> _dialHud(UiTheme t, Map<String, Object?> more) => {
 
 // ---------------------------------------------------------------- icons
 
-Px _bolt(List<int> ramp, int ink) {
+Px hudBolt(List<int> ramp, int ink) {
   final p = Px(9, 13);
   fillShape(p, [
     5.2,
@@ -485,7 +501,7 @@ Px _bolt(List<int> ramp, int ink) {
   return padded(p, 1)..outline(ink);
 }
 
-Px _coin(String? sym) {
+Px hudCoin(String? sym) {
   final p = Px(13, 13);
   for (var y = 0; y < 13; y++) {
     for (var x = 0; x < 13; x++) {
@@ -512,7 +528,7 @@ Px _coin(String? sym) {
 }
 
 /// A bank note, a little turned.
-Px _note() {
+Px hudNote() {
   final p = Px(13, 13);
   p.box(0, 2, 12, 10, 0xFF06300E);
   p.box(1, 3, 11, 9, 0xFF6EE070);
@@ -529,7 +545,7 @@ Px _note() {
   return p;
 }
 
-Px _heart() {
+Px hudHeart() {
   final p = Px(13, 13);
   p.stamp(
     const [
@@ -552,7 +568,7 @@ Px _heart() {
 }
 
 /// A chequered flag on its pole.
-Px _flag() {
+Px hudFlag() {
   final p = Px(13, 13);
   p.vline(1, 0, 12, 0xFF14141C);
   p.vline(2, 0, 12, 0xFFB8B8C4);
@@ -568,7 +584,7 @@ Px _flag() {
 }
 
 /// A five-point badge.
-Px _badge() {
+Px hudBadge() {
   final p = Px(13, 13);
   final pts = <double>[];
   for (var k = 0; k < 10; k++) {
@@ -727,7 +743,7 @@ List<UiPiece> racingThemedPieces(UiTheme t) {
   // Boost meter: ten leaning segments.
   Px boost(int lit, {bool burn = false, bool flash = false}) {
     final g = _tag(l, 88, 15, tab: 15, tabRamp: flash ? l.rim : l.pop);
-    g.onTab(_bolt(flash ? l.pop : [l.ink, l.ink, l.ink, l.ink], l.ink));
+    g.onTab(hudBolt(flash ? l.pop : [l.ink, l.ink, l.ink, l.ink], l.ink));
     for (var k = 0; k < 10; k++) {
       final on = k < lit;
       final ramp = burn
@@ -825,7 +841,7 @@ List<UiPiece> racingThemedPieces(UiTheme t) {
         'pivot': [28.0, 28.0],
         'pointsAt': 0,
         'length': 24,
-        'angles': _angles,
+        'angles': hudAngles,
         'use':
             'Turn it about "pivot" (put that on the dial\'s pivot). For '
             'crisp dots at every angle use race_needle_steps instead.',
@@ -844,7 +860,7 @@ List<UiPiece> racingThemedPieces(UiTheme t) {
       hud: {
         'pivot': [28.0, 28.0],
         'stepDegrees': needleStep,
-        'angles': _angles,
+        'angles': hudAngles,
         'use':
             'Frame = (angle / stepDegrees).round() % frameCount; put the '
             'frame\'s middle on the dial\'s pivot.',
@@ -1038,10 +1054,10 @@ List<UiPiece> racingThemedPieces(UiTheme t) {
       id: 'race_popup_money',
       theme: t,
       frames: [
-        _done(popup(_note(), moneyRamp), l),
-        _done(popup(_coin('yen'), moneyRamp), l),
-        _done(popup(_coin('dollar'), moneyRamp), l),
-        _done(popup(_coin(null), moneyRamp), l),
+        _done(popup(hudNote(), moneyRamp), l),
+        _done(popup(hudCoin('yen'), moneyRamp), l),
+        _done(popup(hudCoin('dollar'), moneyRamp), l),
+        _done(popup(hudCoin(null), moneyRamp), l),
       ],
       kind: UiKind.variants,
       frameNames: const ['note', 'yen', 'dollar', 'coin'],
@@ -1067,9 +1083,9 @@ List<UiPiece> racingThemedPieces(UiTheme t) {
       id: 'race_popup_rep',
       theme: t,
       frames: [
-        _done(popup(_heart(), pinkRamp, word: 'REP'), l),
-        _done(popup(_flag(), l.pop, word: 'REP'), l),
-        _done(popup(_badge(), blueRamp, word: 'HEAT'), l),
+        _done(popup(hudHeart(), pinkRamp, word: 'REP'), l),
+        _done(popup(hudFlag(), l.pop, word: 'REP'), l),
+        _done(popup(hudBadge(), blueRamp, word: 'HEAT'), l),
       ],
       kind: UiKind.variants,
       frameNames: const ['community', 'racing', 'police'],
@@ -1096,18 +1112,18 @@ List<UiPiece> racingThemedPieces(UiTheme t) {
 // --------------------------------------------------------- plain pieces
 
 /// Place colours: top to bottom, then the block's side.
-const _placeFill = <List<int>>[
+const hudPlaceFill = <List<int>>[
   [0xFFFFFBC8, 0xFFFFD630, 0xFFFF9410, 0xFF8A3000],
   [0xFFFFFFFF, 0xFFD0DCF0, 0xFF8EA6CC, 0xFF2E4070],
   [0xFFFFE0BC, 0xFFF29A54, 0xFFC25E2A, 0xFF5E2008],
   [0xFFF6F2FF, 0xFFC6BEF4, 0xFF8C80D8, 0xFF2C2268],
 ];
 
-const _hudInk = 0xFF14101C;
+const hudInk = 0xFF14101C;
 
 /// "1st" to "8th": a big block numeral and its ending.
 Px placePx(int n) {
-  final c = _placeFill[math.min(n, 4) - 1];
+  final c = hudPlaceFill[math.min(n, 4) - 1];
   final big = lean(strokeGlyph('$n', 21, 32, 7), 0.22);
   final end = switch (n) {
     1 => 'ST',
@@ -1119,7 +1135,7 @@ Px placePx(int n) {
   for (final (k, ch) in end.split('').indexed) {
     sheet.paste(lean(strokeGlyph(ch, 8, 12, 3), 0.22), big.w - 2 + k * 10, 0);
   }
-  final art = blocked(banded(sheet, c.sublist(0, 3)), _hudInk, c[3], 3);
+  final art = blocked(banded(sheet, c.sublist(0, 3)), hudInk, c[3], 3);
   return stickered(art);
 }
 
@@ -1161,7 +1177,7 @@ Px _shout(
       ..paste(shape, 0, 0)
       ..paste(b, shape.w + t, 0);
   }
-  return blocked(banded(lean(shape, k), c.sublist(0, 3)), _hudInk, c[3], depth);
+  return blocked(banded(lean(shape, k), c.sublist(0, 3)), hudInk, c[3], depth);
 }
 
 /// A step of the countdown: pops in small, flashes white, holds.
@@ -1175,7 +1191,7 @@ HudPiece _count(String id, String say, List<int> c) {
     final g = small ? strokeGlyph(say, 14, 21, 5) : strokeGlyph(say, 28, 42, 9);
     return blocked(
       banded(lean(g, 0.2), c.sublist(0, 3)),
-      _hudInk,
+      hudInk,
       c[3],
       small ? 2 : 4,
     );
@@ -1188,7 +1204,7 @@ HudPiece _count(String id, String say, List<int> c) {
     frames: [
       centred(stickered(art(true), keyline: 0xFFFFFFFF), w, h),
       centred(
-        stickered(flashed(full, 0xFFFFFFFF, _hudInk), keyline: 0xFFFFFFFF),
+        stickered(flashed(full, 0xFFFFFFFF, hudInk), keyline: 0xFFFFFFFF),
         w,
         h,
       ),
@@ -1217,7 +1233,7 @@ Px _lights(int red, bool green) {
   final g = _Plate(
     74,
     24,
-    ink: _hudInk,
+    ink: hudInk,
     rim: const [0xFF2C2834, 0xFF4E4A58, 0xFF7C7888, 0xFFA8A4B4],
     face: const [0xFF2A2630, 0xFF201C26, 0xFF18141E],
     k: 0,
@@ -1254,7 +1270,7 @@ Px _lights(int red, bool green) {
 }
 
 /// The arrow that says "turn round": up, over and back down.
-Px _uTurn(int c) {
+Px hudUTurn(int c) {
   final p = Px(30, 34);
   strokePath(p, [22, 30, 22, 12, 19, 8, 13, 8, 10, 12, 10, 20], 6, c);
   fillShape(p, [1, 18, 19, 18, 10, 31], c);
@@ -1268,7 +1284,7 @@ Px _wrongWay(bool lit) {
   final g = _Plate(
     142,
     56,
-    ink: _hudInk,
+    ink: hudInk,
     rim: const [0xFF9A7A00, 0xFFE0B000, 0xFFFFD630, 0xFFFFFBC8],
     face: red,
     k: 0.2,
@@ -1281,14 +1297,14 @@ Px _wrongWay(bool lit) {
       g.px.set(
         u + g.off(y),
         y,
-        dark ? _hudInk : (lit ? 0xFFFFD630 : 0xFFC89A10),
+        dark ? hudInk : (lit ? 0xFFFFD630 : 0xFFC89A10),
       );
     }
   }
   final words = lit
       ? const [0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFE8D8, 0xFF4A0008]
       : const [0xFFFFF6A0, 0xFFFFD630, 0xFFFFA820, 0xFF300006];
-  final arrow = padded(_uTurn(words[1]), 1)..outline(_hudInk);
+  final arrow = padded(hudUTurn(words[1]), 1)..outline(hudInk);
   g.put(arrow, 6, 10);
   final a = _shout('WRONG', words, depth: 1, k: 0.2);
   final b = _shout('WAY', words, depth: 1, k: 0.2);
@@ -1302,7 +1318,7 @@ Px _finish(int step) {
   final g = _Plate(
     w,
     h,
-    ink: _hudInk,
+    ink: hudInk,
     rim: const [0xFF55505F, 0xFF9C98A8, 0xFFE4E2EC, 0xFFFFFFFF],
     face: const [0xFF241C30, 0xFF1C1626, 0xFF14101C],
     k: 0.2,
@@ -1314,7 +1330,7 @@ Px _finish(int step) {
     for (var u = 2; u < g.flat - 2; u++) {
       final row = (top ? y - 2 : y - (h - 10)) ~/ 4;
       final dark = ((u + (top ? step : -step) * 2 + 800) ~/ 4 + row).isEven;
-      g.px.set(u + g.off(y), y, dark ? _hudInk : 0xFFFFFFFF);
+      g.px.set(u + g.off(y), y, dark ? hudInk : 0xFFFFFFFF);
     }
   }
   final word = _shout(
@@ -1331,7 +1347,7 @@ Px _finish(int step) {
 }
 
 /// The player's arrow on the map pointing [deg] clockwise from up.
-Px _playerMark(double deg) {
+Px hudPlayerMark(double deg) {
   final p = Px(13, 13);
   final a = deg * math.pi / 180, ca = math.cos(a), sa = math.sin(a);
   List<double> turn(List<double> pts) => [
@@ -1342,10 +1358,10 @@ Px _playerMark(double deg) {
   ];
   fillShape(p, turn(const [0, -5.6, 4.4, 4.6, 0, 3, -4.4, 4.6]), 0xFFFFC400);
   fillShape(p, turn(const [0, -5.6, 0, 3, -4.4, 4.6]), 0xFFFFE65A);
-  return p..outline(_hudInk);
+  return p..outline(hudInk);
 }
 
-const _rivalColours = <String, List<int>>{
+const hudRivalColours = <String, List<int>>{
   'red': [0xFFFFB0A8, 0xFFE8302A, 0xFF8A0E14],
   'blue': [0xFFB8D4FF, 0xFF2E6CE0, 0xFF16308A],
   'green': [0xFFC8FFB8, 0xFF3CC050, 0xFF14702A],
@@ -1356,7 +1372,7 @@ const _rivalColours = <String, List<int>>{
   'white': [0xFFFFFFFF, 0xFFE0E4EC, 0xFF9098A8],
 };
 
-Px _dot(List<int> c) {
+Px hudRivalDot(List<int> c) {
   final p = Px(9, 9);
   for (var y = 1; y < 8; y++) {
     for (var x = 1; x < 8; x++) {
@@ -1366,17 +1382,17 @@ Px _dot(List<int> c) {
       p.set(
         x,
         y,
-        d > 5 ? _hudInk : (dx + dy < -1 ? c[0] : (dx + dy > 1 ? c[2] : c[1])),
+        d > 5 ? hudInk : (dx + dy < -1 ? c[0] : (dx + dy > 1 ? c[2] : c[1])),
       );
     }
   }
   return p;
 }
 
-Px _checkpoint(String kind) {
+Px hudCheckpoint(String kind) {
   final p = Px(11, 11);
   if (kind == 'finish') {
-    p.box(1, 1, 9, 9, _hudInk);
+    p.box(1, 1, 9, 9, hudInk);
     for (var y = 2; y < 9; y++) {
       for (var x = 2; x < 9; x++) {
         if (((x - 2) ~/ 2 + (y - 2) ~/ 2).isEven) p.set(x, y, 0xFFFFFFFF);
@@ -1390,11 +1406,11 @@ Px _checkpoint(String kind) {
       final dx = x - 5, dy = y - 5;
       final d = dx * dx + dy * dy;
       if (next) {
-        if (d <= 27 && d > 9) p.set(x, y, d > 20 ? _hudInk : 0xFFFFE65A);
+        if (d <= 27 && d > 9) p.set(x, y, d > 20 ? hudInk : 0xFFFFE65A);
         if (d <= 2) p.set(x, y, 0xFFFFFFFF);
-        if (d > 2 && d <= 5) p.set(x, y, _hudInk);
+        if (d > 2 && d <= 5) p.set(x, y, hudInk);
       } else if (d <= 11 && d > 2) {
-        p.set(x, y, d > 6 ? _hudInk : 0xFFB8C0D0);
+        p.set(x, y, d > 6 ? hudInk : 0xFFB8C0D0);
       }
     }
   }
@@ -1406,7 +1422,7 @@ Px _revLights(int lit) {
   final g = _Plate(
     66,
     11,
-    ink: _hudInk,
+    ink: hudInk,
     rim: const [0xFF2C2834, 0xFF4E4A58, 0xFF7C7888, 0xFFA8A4B4],
     face: const [0xFF201C26, 0xFF201C26, 0xFF18141E],
   );
@@ -1526,7 +1542,7 @@ List<UiPiece> racingPlainPieces() {
     ),
     HudPiece(
       id: 'race_map_player',
-      frames: [for (var k = 0; k < 16; k++) _playerMark(k * 22.5)],
+      frames: [for (var k = 0; k < 16; k++) hudPlayerMark(k * 22.5)],
       kind: UiKind.variants,
       frameNames: [for (var k = 0; k < 16; k++) '${(k * 22.5).floor()}'],
       about: 'Mini-map: the player\'s arrow, 16 headings',
@@ -1540,16 +1556,16 @@ List<UiPiece> racingPlainPieces() {
     ),
     HudPiece(
       id: 'race_map_rival',
-      frames: [for (final c in _rivalColours.values) _dot(c)],
+      frames: [for (final c in hudRivalColours.values) hudRivalDot(c)],
       kind: UiKind.variants,
-      frameNames: _rivalColours.keys.toList(),
+      frameNames: hudRivalColours.keys.toList(),
       about: 'Mini-map: rival dots, eight colours',
       hud: {'use': 'One colour a rival (match their car\'s paint).'},
     ),
     HudPiece(
       id: 'race_map_checkpoint',
       frames: [
-        for (final k in ['next', 'later', 'finish']) _checkpoint(k),
+        for (final k in ['next', 'later', 'finish']) hudCheckpoint(k),
       ],
       kind: UiKind.variants,
       frameNames: const ['next', 'later', 'finish'],
@@ -1602,22 +1618,22 @@ List<UiPiece> racingPlainPieces() {
       id: 'race_boost_pip',
       frames: [
         centred(
-          _bolt(const [
+          hudBolt(const [
             0xFF18141E,
             0xFF2C2834,
             0xFF2C2834,
             0xFF4E4A58,
-          ], _hudInk),
+          ], hudInk),
           13,
           17,
         ),
         centred(
-          _bolt(const [
+          hudBolt(const [
             0xFFA86A00,
             0xFFFFC400,
             0xFFFFE65A,
             0xFFFFFBD0,
-          ], _hudInk),
+          ], hudInk),
           13,
           17,
         ),
@@ -1676,9 +1692,16 @@ List<UiPiece> racingPlainPieces() {
 /// Every racing HUD piece: the themed ones in each of [racingThemes],
 /// the others once.
 List<UiPiece> racingHudPieces() => [
-  for (final t in racingThemes) ...racingThemedPieces(t),
+  for (final t in racingThemes) ...[
+    ...racingThemedPieces(t),
+    ...racingMoreThemedPieces(t),
+  ],
   ...racingPlainPieces(),
 ];
+
+/// Where [fillHudSlot] finds digit sets (racing_styles.dart sets it to
+/// every style's).
+List<UiPiece> Function()? hudDigitSets;
 
 /// [text] drawn into slot [slot] of [piece], which sits at ([x], [y]) of
 /// [dst], in the slot's own digit set or [digits].
@@ -1695,7 +1718,9 @@ void fillHudSlot(
       .cast<Map<String, Object?>>()
       .firstWhere((s) => s['name'] == slot);
   final id = digits ?? s['digits']! as String;
-  final set = racingPlainPieces().firstWhere((p) => p.id == id);
+  final set = (hudDigitSets ?? racingPlainPieces)().firstWhere(
+    (p) => p.id == id,
+  );
   final tx = hudText(set, text);
   final r = (s['rect']! as List).cast<int>();
   final dx = switch (s['align']) {
@@ -1704,4 +1729,392 @@ void fillHudSlot(
     _ => 0,
   };
   dst.paste(tx, x + r[0] + dx, y + r[1] + (r[3] - tx.h) ~/ 2);
+}
+
+// ---------------------------------------------------- the further kinds
+//
+// What the other styles also have: the running order, numbers with a
+// name, bars for the race and the car, objectives, more kinds of map.
+
+String _hex(int c) =>
+    '#${(c & 0xFFFFFFFF).toRadixString(16).padLeft(8, '0').toUpperCase()}';
+
+/// A map's back or ring, [w] by [h]: an oval, or a box with cut corners.
+Px _mapShape(HudLook l, int w, int h, bool oval, bool ring) {
+  final p = Px(w, h);
+  final cx = w / 2, cy = h / 2, a = w / 2 - 0.4, b = h / 2 - 0.4;
+  final back = (0xB8 << 24) | (l.face[2] & 0xFFFFFF);
+  final grid = (0xB8 << 24) | (mixColour(l.face[2], l.text, 0.14) & 0xFFFFFF);
+  for (var y = 0; y < h; y++) {
+    for (var x = 0; x < w; x++) {
+      final dx = x + 0.5 - cx, dy = y + 0.5 - cy;
+      // How far inside the edge.
+      double d;
+      if (oval) {
+        final f = math.sqrt(dx * dx / (a * a) + dy * dy / (b * b));
+        final gx = dx / (a * a), gy = dy / (b * b);
+        final g = math.sqrt(gx * gx + gy * gy);
+        d = g < 1e-9 ? b : (1 - f) * f / g;
+      } else {
+        final ax = dx.abs(), ay = dy.abs();
+        d = math.min(math.min(a - ax, b - ay), (a + b - 9 - ax - ay) / 1.4142);
+      }
+      if (d < 0) continue;
+      if (!ring) {
+        if (d < 4) continue;
+        final line = oval ? ((d - b * 0.5).abs() < 0.55) : false;
+        p.set(x, y, line ? grid : back);
+        continue;
+      }
+      if (d >= 5) continue;
+      var n =
+          -(dx / a + dy / b) /
+          (math.sqrt(dx * dx / (a * a) + dy * dy / (b * b)) * 1.4142 + 1e-9);
+      if (d >= 3) n = -n * 0.7;
+      p.set(
+        x,
+        y,
+        d < 1 || d >= 4
+            ? l.ink
+            : n > 0.55
+            ? l.rim[3]
+            : n > 0.05
+            ? l.rim[2]
+            : n > -0.5
+            ? l.rim[1]
+            : l.rim[0],
+      );
+    }
+  }
+  return p;
+}
+
+/// The pieces of the further kinds, in theme [t]'s colours.
+List<UiPiece> racingMoreThemedPieces(UiTheme t) {
+  final l = HudLook(t);
+  final dim = 0xFF000000 | mixColour(l.text, l.face[1], 0.3);
+  const green = [0xFF0A5A20, 0xFF22A04A, 0xFF6EE070, 0xFFDAFFCA];
+  const violet = [0xFF4A1A8A, 0xFF8A3AE0, 0xFFC08AFF, 0xFFEAD8FF];
+  const yellow = [0xFF8A5A0A, 0xFFE0A020, 0xFFFFD84A, 0xFFFFF6C8];
+
+  // Leaning segments in a groove: [lit] of [n] lit in [ramp].
+  void segs(
+    _Plate g,
+    int u0,
+    int n,
+    int sw,
+    int lit,
+    List<int> ramp, {
+    int y0 = 3,
+    int y1 = 11,
+  }) {
+    for (var k = 0; k < n; k++) {
+      for (var y = y0; y <= y1; y++) {
+        for (var u = u0 + k * (sw + 1); u < u0 + k * (sw + 1) + sw; u++) {
+          final c = k >= lit
+              ? (y == y0 ? l.ink : l.groove)
+              : y == y0
+              ? ramp[3]
+              : y < (y0 + y1 + 1) / 2
+              ? ramp[2]
+              : ramp[1];
+          g.px.set(u + g.off(y), y, c);
+        }
+      }
+    }
+  }
+
+  Px row(List<int> tab) => _tag(l, 124, 15, tab: 18, tabRamp: tab).px;
+
+  const statNames = ['PROGRESS', 'DISTANCE', 'TIME LEFT', 'DRIFT', 'DRIFT'];
+  const statEnds = ['%', 'KM', '', '', 'M'];
+  Px stat(int k) {
+    final g = _tag(l, 168, 21, tab: 56, tabRamp: k >= 3 ? l.cool : l.pop);
+    g.onTab(textPx(statNames[k], 'small', l.ink));
+    if (statEnds[k].isNotEmpty) {
+      final tx = textPx(statEnds[k], 'small', dim);
+      g.put(tx, 158 - tx.w, 11);
+    }
+    return g.px;
+  }
+
+  Px meter(String name, int lit, List<int> ramp) {
+    final g = _tag(l, 96, 15, tab: 30);
+    g.onTab(textPx(name, 'small', l.ink));
+    segs(g, 33, 8, 6, lit, ramp);
+    return g.px;
+  }
+
+  Px progress(int lit) {
+    final g = _tag(l, 128, 11);
+    segs(g, 4, 20, 5, lit, l.pop, y1: 7);
+    return g.px;
+  }
+
+  Px sector(List<int>? ramp) {
+    final g = _tag(l, 30, 9);
+    segs(g, 3, 1, 22, ramp == null ? 0 : 1, ramp ?? l.pop, y1: 5);
+    return g.px;
+  }
+
+  Px objective(bool done) {
+    final g = _tag(l, 156, 15, tab: 15, tabRamp: done ? green : t.grey);
+    final box = Px(9, 9);
+    box.box(0, 0, 8, 8, l.ink);
+    box.box(1, 1, 7, 7, done ? green[2] : l.face[0]);
+    if (done) {
+      for (final (x, y) in [
+        (2, 4),
+        (3, 5),
+        (4, 6),
+        (5, 5),
+        (6, 4),
+        (6, 3),
+        (7, 2),
+      ]) {
+        box.set(x, y, l.ink);
+        box.set(x, y - 1, l.ink);
+      }
+    }
+    g.onTab(box);
+    return g.px;
+  }
+
+  Px line() {
+    final g = _tag(l, 164, 11);
+    for (var u = 5; u < 152; u++) {
+      g.px.set(u + g.off(5), 5, l.groove);
+      g.px.set(u + g.off(5), 4, l.ink);
+    }
+    // The finish, chequered.
+    for (var y = 3; y <= 7; y++) {
+      for (var u = 152; u < 158; u++) {
+        g.px.set(u + g.off(y), y, (u + y).isEven ? 0xFFFFFFFF : l.ink);
+      }
+    }
+    return g.px;
+  }
+
+  final levels8 = [for (var k = 0; k <= 8; k++) '$k'];
+  HudPiece bar(String kind, String name, String alarm, String about) =>
+      HudPiece(
+        id: 'race_$kind',
+        theme: t,
+        frames: [
+          for (var k = 0; k <= 8; k++) _done(meter(name, k, l.cool), l),
+          for (var k = 0; k <= 8; k++) _done(meter(name, k, hudHot), l),
+        ],
+        kind: UiKind.variants,
+        frameNames: [...levels8, for (final n in levels8) '${alarm}_$n'],
+        about: about,
+        hud: {
+          'kind': kind,
+          'segments': 8,
+          'animates': ['level'],
+          'use':
+              'Frame n is n eighths full: show frame (value * 8).round(), '
+              'or "${alarm}_n" in the alarm colours.',
+        },
+      );
+  final markers = ['race_map_player', 'race_map_rival', 'race_map_checkpoint'];
+  return [
+    HudPiece(
+      id: 'race_leaderboard_row',
+      theme: t,
+      frames: [
+        _done(row(t.grey), l),
+        _done(row(l.pop), l),
+        _done(row(l.cool), l),
+      ],
+      kind: UiKind.variants,
+      frameNames: const ['normal', 'player', 'leader'],
+      about: 'One row of the running order: place, name, gap',
+      hud: {
+        'kind': 'leaderboard_row',
+        'slots': [
+          {
+            'name': 'place',
+            'rect': _rect(4, 1, 14, 12),
+            'digits': 'digits_race_small',
+            'align': 'center',
+            'example': '3',
+          },
+          {
+            'name': 'name',
+            'rect': _rect(22, 4, 52, 7),
+            'font': 'small',
+            'colour': _hex(l.text),
+            'align': 'left',
+            'example': 'KEIKA',
+          },
+          {
+            'name': 'gap',
+            'rect': _rect(74, 1, 42, 12),
+            'digits': 'digits_race_small',
+            'align': 'right',
+            'example': '+2.80',
+          },
+        ],
+        'rowStep': 15,
+        'use':
+            'Stack rows "rowStep" dots apart. The name is written with '
+            'the pixel font named in "font" (font_kit), in "colour".',
+      },
+    ),
+    HudPiece(
+      id: 'race_stat',
+      theme: t,
+      frames: [for (var k = 0; k < 5; k++) _done(stat(k), l)],
+      kind: UiKind.variants,
+      frameNames: const [
+        'progress',
+        'distance',
+        'time_left',
+        'drift',
+        'drift_distance',
+      ],
+      about:
+          'A number with its name: progress, distance, time left, drift '
+          'score, drift distance',
+      hud: {
+        'kind': 'stat',
+        'slots': [
+          {
+            'name': 'value',
+            'rect': _rect(60, 2, 80, 17),
+            'digits': 'digits_race',
+            'align': 'right',
+            'example': '61',
+          },
+        ],
+        'animates': ['value'],
+      },
+    ),
+    HudPiece(
+      id: 'race_progress',
+      theme: t,
+      frames: [for (var k = 0; k <= 20; k++) _done(progress(k), l)],
+      kind: UiKind.variants,
+      frameNames: [for (var k = 0; k <= 20; k++) '$k'],
+      about: 'How far through the race, empty to full',
+      hud: {
+        'kind': 'progress',
+        'segments': 20,
+        'animates': ['level'],
+        'use': 'Frame n is n twentieths: show frame (progress * 20).round().',
+      },
+    ),
+    bar('fuel', 'FUEL', 'low', 'Fuel; the "low" frames when nearly out'),
+    bar('temp', 'TEMP', 'hot', 'Engine temperature; "hot" when too high'),
+    bar('damage', 'DMG', 'bad', 'Car damage; "bad" when nearly wrecked'),
+    HudPiece(
+      id: 'race_sector',
+      theme: t,
+      frames: [
+        _done(sector(null), l),
+        _done(sector(green), l),
+        _done(sector(violet), l),
+        _done(sector(yellow), l),
+      ],
+      kind: UiKind.variants,
+      frameNames: const ['none', 'faster', 'best', 'slower'],
+      about: 'A sector\'s mark: not yet, faster, the best of all, slower',
+      hud: {'kind': 'sector', 'use': 'One a sector, side by side.'},
+    ),
+    HudPiece(
+      id: 'race_objective',
+      theme: t,
+      frames: [_done(objective(false), l), _done(objective(true), l)],
+      kind: UiKind.variants,
+      frameNames: const ['todo', 'done'],
+      about: 'One line of the objectives: to do, done',
+      hud: {
+        'kind': 'objective',
+        'slots': [
+          {
+            'name': 'text',
+            'rect': _rect(19, 4, 128, 7),
+            'font': 'small',
+            'colour': _hex(l.text),
+            'align': 'left',
+            'example': 'FINISH TOP 3',
+          },
+        ],
+        'rowStep': 15,
+      },
+    ),
+    HudPiece(
+      id: 'race_map_tilted',
+      theme: t,
+      frames: [
+        _done(_mapShape(l, 104, 56, true, false), l),
+        _done(_mapShape(l, 104, 56, true, true), l),
+      ],
+      kind: UiKind.variants,
+      frameNames: const ['back', 'ring'],
+      about: 'A tilted map that turns with the car: back and ring',
+      hud: {
+        'kind': 'map_tilted',
+        'view': 'tilted',
+        'tiltDegrees': 60,
+        'turnsWithCar': true,
+        'mapArea': {
+          'shape': 'ellipse',
+          'centre': [52 + hudPad, 28 + hudPad],
+          'radii': [47, 23],
+        },
+        'markers': markers,
+        'use':
+            'Draw the back, then the road ahead squashed to "radii" and '
+            'turned so the car points up, the markers, then the ring.',
+      },
+    ),
+    HudPiece(
+      id: 'race_map_outline',
+      theme: t,
+      frames: [
+        _done(_mapShape(l, 96, 72, false, false), l),
+        _done(_mapShape(l, 96, 72, false, true), l),
+      ],
+      kind: UiKind.variants,
+      frameNames: const ['back', 'ring'],
+      about: 'The whole course as an outline: back and ring',
+      hud: {
+        'kind': 'map_outline',
+        'view': 'outline',
+        'mapArea': {
+          'shape': 'box',
+          'centre': [48 + hudPad, 36 + hudPad],
+          'radii': [42, 30],
+        },
+        'outline': {
+          'lineWidth': 2,
+          'colour': _hex(l.text),
+          'casingWidth': 4,
+          'casingColour': _hex(l.ink),
+        },
+        'markers': markers,
+        'use':
+            'Draw the back, the course as one line (see "outline") '
+            'fitted inside "mapArea", the markers on it, then the ring.',
+      },
+    ),
+    HudPiece(
+      id: 'race_map_line',
+      theme: t,
+      frames: [_done(line(), l)],
+      about: 'The course as a line: everyone by how far round they are',
+      hud: {
+        'kind': 'map_line',
+        'line': {
+          'from': [6 + hudPad, 5 + hudPad],
+          'to': [152 + hudPad, 5 + hudPad],
+        },
+        'markers': markers,
+        'use':
+            'Put each marker at its share of the race between "from" '
+            'and "to".',
+      },
+    ),
+  ];
 }
