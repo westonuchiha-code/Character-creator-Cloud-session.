@@ -986,3 +986,19 @@ List<RacingRig> get racingRigs => [
   for (final kind in debrisKinds) debrisRig(kind),
   wreckExplosionRig(),
 ];
+
+/// The standard racing rigs ([racingRigs]) that use the effect called
+/// [name], as a card or as a trail: what exporting that effect also
+/// writes (`<rig>.racingrig.json`).
+List<RacingRig> racingRigsOf(String name) => [
+  for (final r in racingRigs)
+    if (r.cards.any((c) => c.effect == name) ||
+        r.trails.any((t) => t.effect == name))
+      r,
+];
+
+/// Every effect [rig] draws, cards and trails, each once.
+Set<String> racingRigEffects(RacingRig rig) => {
+  for (final c in rig.cards) c.effect,
+  for (final t in rig.trails) t.effect,
+};
