@@ -18,6 +18,7 @@ import '../scene/car_view.dart';
 import 'drive_session.dart';
 import 'input.dart';
 import 'lap_timer.dart';
+import 'pause_menu.dart';
 import 'touch_controls.dart';
 
 class DrivePage extends StatefulWidget {
@@ -28,6 +29,7 @@ class DrivePage extends StatefulWidget {
     required this.loadArea,
     required this.loadCar,
     this.touch,
+    this.android,
   });
 
   /// What is loading, for the loading screen.
@@ -42,6 +44,9 @@ class DrivePage extends StatefulWidget {
   /// touched).
   final bool? touch;
 
+  /// Read controllers as Android sends them (default: on Android).
+  final bool? android;
+
   @override
   State<DrivePage> createState() => DrivePageState();
 }
@@ -52,11 +57,22 @@ class DrivePageState extends State<DrivePage> {
   String? _error;
 
   final _gpu = GpuRenderer();
-  final _pad = PadReader();
+  late final _pad = PadReader(android: widget.android);
   final _touch = TouchInput();
   final _smooth = SteerSmoother();
   late bool _touchUi = widget.touch ?? Platform.isAndroid;
-  bool _resetHeld = false;
+
+  /// A controller is being used: the touch buttons make room until the
+  /// screen is touched.
+  bool _padUsed = false;
+
+  /// The pause menu is up and the drive stands still.
+  bool paused = false;
+
+  /// Buttons still held from before (a press counts once; what closed
+  /// the menu is not a press on the road).
+  bool _resetHeld = false, _pauseHeld = false, _driftHeld = false;
+  final _focus = FocusNode(debugLabel: 'drive');
   double _aspect = 2;
 
   /// The numbers on screen, updated each frame.
@@ -69,7 +85,6 @@ class DrivePageState extends State<DrivePage> {
     if (Platform.isAndroid) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     }
-    _pad.start();
     unawaited(_load());
   }
 
@@ -84,6 +99,7 @@ class DrivePageState extends State<DrivePage> {
         car.dispose();
         return;
       }
+      _pad.start();
       setState(() => session = DriveSession(area, view));
       Breadcrumbs.note(
         '${widget.carName} in ${widget.areaName}: loaded in '
@@ -101,6 +117,7 @@ class DrivePageState extends State<DrivePage> {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     }
     _pad.stop();
+    _focus.dispose();
     _hud.dispose();
     _gpu.dispose();
     session?.view.dispose();
@@ -110,14 +127,56 @@ class DrivePageState extends State<DrivePage> {
   void _frame(double dt) {
     final s = session;
     if (s == null) return;
-    final asked = keyboardInput().merge(_pad.read()).merge(_touch.read());
+    if (paused) {
+      s.cull(_aspect);
+      return;
+    }
+    final hands = keyboardInput(
+      null,
+      widget.android,
+      _pad.phone.analogTriggers,
+    ).merge(_pad.read());
+    if (hands.pad && !_padUsed) setState(() => _padUsed = true);
+    final asked = hands.merge(_touch.read());
     if (asked.reset && !_resetHeld) _backOnRoad();
     _resetHeld = asked.reset;
-    final c = asked.car;
+    if (asked.pause && !_pauseHeld) pause();
+    _pauseHeld = asked.pause;
+    var c = asked.car;
+    if (c.handbrake == 0) _driftHeld = false;
+    if (_driftHeld) c = c.copyWith(handbrake: 0);
+    s.camera
+      ..lookX = asked.lookX
+      ..lookY = asked.lookY
+      ..lookBehind = asked.lookBehind;
     s
-      ..advance(dt, c.copyWith(steer: _smooth.step(c.steer, dt)))
+      ..advance(
+        dt,
+        c.copyWith(steer: _smooth.step(c.steer, dt, smooth: asked.smooth)),
+      )
       ..cull(_aspect);
     _hud.value++;
+  }
+
+  void pause() {
+    if (session == null || paused) return;
+    // (The menu reads the controller its own way.)
+    _pad.stop();
+    setState(() => paused = true);
+  }
+
+  void resume() {
+    if (!paused) return;
+    _pad.start();
+    _resetHeld = _pauseHeld = _driftHeld = true;
+    setState(() => paused = false);
+    _focus.requestFocus();
+  }
+
+  /// Back to the picker.
+  void _leave() {
+    _pad.stop();
+    Navigator.maybePop(context);
   }
 
   void _backOnRoad() {
@@ -129,8 +188,10 @@ class DrivePageState extends State<DrivePage> {
   /// an unused B button into Back).
   KeyEventResult _key(FocusNode _, KeyEvent e) {
     final k = e.logicalKey;
-    if (k == LogicalKeyboardKey.escape && e is KeyDownEvent) {
-      Navigator.maybePop(context);
+    if (paused) return KeyEventResult.ignored;
+    if (k == LogicalKeyboardKey.escape) {
+      // (While driving it pauses: read with the other keys.)
+      if (e is KeyDownEvent && session == null) _leave();
       return KeyEventResult.handled;
     }
     final game =
@@ -152,11 +213,23 @@ class DrivePageState extends State<DrivePage> {
     return Scaffold(
       backgroundColor: const Color(0xFF10151C),
       body: Focus(
+        focusNode: _focus,
+        autofocus: true,
         onKeyEvent: _key,
         child: Listener(
           onPointerDown: (e) {
-            if (e.kind == PointerDeviceKind.touch && !_touchUi) {
-              setState(() => _touchUi = true);
+            final touch = e.kind == PointerDeviceKind.touch;
+            if (_padUsed || touch && !_touchUi) {
+              setState(() {
+                _padUsed = false;
+                _touchUi |= touch;
+              });
+            }
+          },
+          onPointerHover: (e) {
+            // (A mouse picked up.)
+            if (_padUsed && e.delta.distance > 1) {
+              setState(() => _padUsed = false);
             }
           },
           child: Stack(
@@ -174,7 +247,7 @@ class DrivePageState extends State<DrivePage> {
                 )
               else
                 Positioned.fill(child: _loading()),
-              if (s != null && _touchUi)
+              if (s != null && _touchUi && !_padUsed && !paused)
                 Positioned.fill(child: TouchControls(input: _touch)),
               if (s != null)
                 Positioned(
@@ -184,28 +257,40 @@ class DrivePageState extends State<DrivePage> {
                     child: SafeArea(child: _Numbers(s, _gpu, _hud)),
                   ),
                 ),
-              Positioned(
-                right: 12,
-                top: 8,
-                child: SafeArea(
-                  child: Row(
-                    children: [
-                      if (s != null)
+              if (!paused && !(_padUsed && s != null))
+                Positioned(
+                  right: 12,
+                  top: 8,
+                  child: SafeArea(
+                    child: Row(
+                      children: [
+                        if (s != null)
+                          _TopButton(
+                            tip: 'Back on the road',
+                            icon: Icons.replay,
+                            onTap: _backOnRoad,
+                          ),
+                        const SizedBox(width: 10),
                         _TopButton(
-                          tip: 'Back on the road',
-                          icon: Icons.replay,
-                          onTap: _backOnRoad,
+                          tip: 'Pick another car or area',
+                          icon: Icons.directions_car_filled,
+                          onTap: _leave,
                         ),
-                      const SizedBox(width: 10),
-                      _TopButton(
-                        tip: 'Pick another car or area',
-                        icon: Icons.directions_car_filled,
-                        onTap: () => Navigator.maybePop(context),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
+              if (paused)
+                Positioned.fill(
+                  child: PauseMenu(
+                    onResume: resume,
+                    onRoad: () {
+                      _backOnRoad();
+                      resume();
+                    },
+                    onChange: _leave,
+                  ),
+                ),
             ],
           ),
         ),

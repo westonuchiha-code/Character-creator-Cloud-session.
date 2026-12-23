@@ -5,12 +5,15 @@ import 'package:engine3d/gpu.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pad_input/pad_input.dart';
 import 'package:test_track/main.dart';
+import 'package:test_track/src/game/android_pad.dart';
 import 'package:test_track/src/game/drive_page.dart';
 import 'package:test_track/src/game/game_assets.dart';
 import 'package:test_track/src/game/input.dart';
 import 'package:test_track/src/game/pick_page.dart';
 import 'package:test_track/src/game/touch_controls.dart';
+import 'package:test_track/src/sim/vec.dart' show wrapAngle;
 
 import 'support/exports.dart';
 
@@ -167,6 +170,200 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a controller alone: picks a car, drives, pauses, goes back on '
+      'the road and changes car', (tester) async {
+    phone(tester);
+    final pad = PadInput(sources: const []);
+    PadInput.instance = pad;
+    addTearDown(() => PadInput.instance = null);
+    final dir = Directory.systemTemp.createTempSync('test_track_test');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final services = (await tester.runAsync(
+      () => ShellServices.create(appConfig, root: dir),
+    ))!;
+    final assets = GameAssets(bundle: DiskBundle());
+    await tester.pumpWidget(
+      ShellApp(
+        services: services,
+        home: (_) => PickPage(assets: assets),
+      ),
+    );
+    await waitFor(tester, () => find.text('Where').evaluate().isNotEmpty);
+    Future<void> settle() async {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 230)),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+    }
+
+    Future<void> press(PadButton b) async {
+      pad.tap(b);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+
+    String focused() {
+      final at = FocusManager.instance.primaryFocus!.context!;
+      return find
+          .descendant(
+            of: find.byElementPredicate((e) => e == at),
+            matching: find.byType(Text),
+          )
+          .evaluate()
+          .map((e) => (e.widget as Text).data!)
+          .join();
+    }
+
+    await settle();
+    final cars = exports().cars;
+    expect(focused(), cars.first.name);
+    await press(PadButton.right);
+    expect(focused(), cars[1].name);
+    await press(PadButton.south);
+    expect(find.text('Drive the ${cars[1].name}'), findsOneWidget);
+    // Down through the cars to the places, one of them picked, then on to
+    // the button that drives.
+    final reached = <String>{};
+    for (var i = 0; i < 12; i++) {
+      await press(PadButton.down);
+      reached.add(focused());
+      if (focused() == 'Track kit circuit') await press(PadButton.south);
+      if (exports().areas.any((a) => a.name == focused())) {
+        for (var k = 0; k < 4 && focused() != 'Track kit circuit'; k++) {
+          await press(k < 2 ? PadButton.left : PadButton.right);
+        }
+        if (focused() == 'Track kit circuit') await press(PadButton.south);
+      }
+      if (focused().startsWith('Drive the')) break;
+      if (focused() == 'A car from the Asset Locker') {
+        await press(PadButton.right);
+        break;
+      }
+    }
+    expect(focused(), 'Drive the ${cars[1].name}', reason: '$reached');
+    await press(PadButton.south);
+    DrivePageState page() => tester.state(find.byType(DrivePage));
+    await waitFor(tester, () => page().session != null);
+    final s = page().session!;
+    expect(s.view.spec.id, cars[1].id);
+    // Paused, it stands still; resumed, it goes on.
+    s.car.velocity = s.car.forward * 10;
+    page().pause();
+    await tester.pump();
+    await settle();
+    final at = s.car.origin;
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(s.car.origin, at);
+    expect(focused(), 'Resume');
+    await press(PadButton.south);
+    expect(page().paused, isFalse);
+    expect(find.text('Resume'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(s.car.origin.distanceTo(at), greaterThan(0.2));
+    // Start closes it too, and B.
+    for (final b in [PadButton.start, PadButton.east]) {
+      page().pause();
+      await tester.pump();
+      await settle();
+      await press(b);
+      expect(page().paused, isFalse);
+    }
+    // Back on the road.
+    page().pause();
+    await tester.pump();
+    await settle();
+    await press(PadButton.down);
+    expect(focused(), 'Back on the road');
+    await press(PadButton.south);
+    expect(page().paused, isFalse);
+    expect(s.car.velocity.length, lessThan(1));
+    // Change car: the picker again, with the controller.
+    page().pause();
+    await tester.pump();
+    await settle();
+    await press(PadButton.down);
+    await press(PadButton.down);
+    expect(focused(), 'Change car');
+    await press(PadButton.south);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(DrivePage), findsNothing);
+    await settle();
+    await press(PadButton.right);
+    expect(focused(), isNotEmpty);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Esc pauses and goes on; touch buttons make room for a '
+      'controller and come back on a touch', (tester) async {
+    phone(tester);
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    MockStreamHandlerEventSink? to;
+    messenger.setMockStreamHandler(
+      AndroidPad.channel,
+      MockStreamHandler.inline(
+        onListen: (_, sink) {
+          to = sink;
+        },
+      ),
+    );
+    addTearDown(() => messenger.setMockStreamHandler(AndroidPad.channel, null));
+    final assets = GameAssets(bundle: DiskBundle());
+    final car = exports().byId('car_roadster');
+    final area = exports().byId('track_circuit');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DrivePage(
+          carName: car.name,
+          areaName: area.name,
+          touch: true,
+          android: true,
+          loadArea: () => assets.area(area),
+          loadCar: () => assets.car(car),
+        ),
+      ),
+    );
+    DrivePageState page() => tester.state(find.byType(DrivePage));
+    await waitFor(tester, () => page().session != null);
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(find.byKey(const Key('gas')), findsOneWidget);
+    // The stick half over and the trigger half down.
+    to!.success([0.545, 0.0, 0.0, 0.0, 0.0, 0.525, 0.0, 0.0]);
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final s = page().session!;
+    expect(s.car.controls.throttle, closeTo(0.5, 0.02));
+    expect(s.car.controls.steer, closeTo(0.5, 0.02));
+    expect(find.byKey(const Key('gas')), findsNothing);
+    expect(find.byTooltip('Back on the road'), findsNothing);
+    // The right stick looks round; the car is still in the picture.
+    final looked = s.camera.camera.yaw;
+    to!.success([0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(wrapAngle(s.camera.camera.yaw - looked).abs(), greaterThan(1.2));
+    to!.success([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
+    await tester.pump(const Duration(milliseconds: 16));
+    // A touch, and they are back.
+    await tester.tapAt(const Offset(400, 100));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(find.byKey(const Key('gas')), findsOneWidget);
+    // Esc, and Esc again.
+    for (final on in [true, false]) {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.escape);
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.escape);
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(page().paused, on);
+      expect(find.byKey(const Key('gas')), on ? findsNothing : findsOneWidget);
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('every screen fits a handheld, a phone upright and a window', (
     tester,
   ) async {
@@ -229,6 +426,12 @@ void main() {
     await right.moveTo(at('handbrake'));
     expect(input.brake, isFalse);
     expect(input.handbrake, isTrue);
+    // From the gas straight onto the drift button: the gas stays down.
+    final slid = await tester.startGesture(at('gas'), pointer: 91);
+    await slid.moveTo(at('handbrake'));
+    expect(input.gas && input.handbrake, isTrue);
+    await slid.up();
+    expect(input.gas, isFalse);
     final third = await tester.startGesture(at('gas'), pointer: 81);
     expect(input.gas && input.handbrake, isTrue);
     await third.up();
