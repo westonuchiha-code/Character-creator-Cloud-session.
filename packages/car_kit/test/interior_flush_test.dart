@@ -20,7 +20,13 @@ const _limit = 15;
 /// Interiors that between them use every option of every interior slot.
 const interiors = <String, Map<String, String>>{
   'stock': {},
-  'keiStock': {'seats': 'bench', 'seatCover': 'velour', 'shifter': 'column'},
+  'keiStock': {
+    'seats': 'bench',
+    'seatCover': 'velour',
+    'shifter': 'column',
+    // (How worn it is: the door cards laid over and the broken back.)
+    'interiorWear': 'used',
+  },
   'race': {
     'seats': 'racing',
     'rollCage': 'full',
@@ -40,6 +46,7 @@ const interiors = <String, Map<String, String>>{
     'steering': 'thinRetro',
     'shifter': 'column',
     'shiftKnob': 'tall',
+    'interiorWear': 'worn',
   },
   'vip': {
     'seats': 'captain',
@@ -49,6 +56,7 @@ const interiors = <String, Map<String, String>>{
     'dash': 'screen',
     'mats': 'chequer',
     'seatSides': 'leather',
+    'interiorWear': 'wrecked',
   },
   'cargo': {
     'seatCover': 'check',

@@ -11,6 +11,7 @@ import 'dart:typed_data';
 import 'package:engine3d/engine3d.dart';
 
 import 'damage/damage.dart' show DamageStage;
+import 'parts/interior_wear.dart' show InteriorWear;
 import 'lights.dart';
 import 'parts/tyres.dart' show TyreLean, tyreLeanOf;
 import 'parts/wheels.dart' show TyreState;
@@ -53,6 +54,31 @@ class CarGlbSwitches {
         _parts[part] = stages;
         _damage[part] = DamageStage.of((e.value as Map)['stage'] as String?);
       }
+    }
+    if (extras['interiorWear'] case {'nodes': final Map nodes}) {
+      for (final w in InteriorWear.values) {
+        _wearNodes[w] = [
+          for (final name in (nodes[w.name] as List?) ?? const [])
+            ?(meshNamed[name] ?? _named[name]),
+        ];
+      }
+      final cards = (extras['interiorWear']['doorCards'] as Map?) ?? const {};
+      for (final e in cards.entries) {
+        for (final byStage in (e.value as Map).entries) {
+          final w = InteriorWear.named(byStage.key as String);
+          for (final byDamage in (byStage.value as Map).entries) {
+            final n = meshNamed[byDamage.value] ?? _named[byDamage.value];
+            if (n == null) continue;
+            _cards.add((
+              n,
+              e.key as String,
+              w,
+              DamageStage.of(byDamage.key as String),
+            ));
+          }
+        }
+      }
+      _wear = InteriorWear.named(extras['interiorWear']['stage'] as String?);
     }
     if (extras['tyres'] case {'wheels': final Map wheels}) {
       for (final e in wheels.entries) {
@@ -307,6 +333,47 @@ class CarGlbSwitches {
       }
     }
     lights = _lights;
+    // (A door card goes with its door's stage.)
+    _showCards();
+  }
+
+  /// Each interior condition's nodes, and each door card's (its node, its
+  /// door, its stage, the door's damage stage it is laid on) (EXPORTS.md,
+  /// Cars: Interior condition).
+  final _wearNodes = <InteriorWear, List<Node>>{};
+  final _cards = <(Node, String, InteriorWear, DamageStage)>[];
+  InteriorWear _wear = InteriorWear.likeNew;
+
+  /// Whether the file carries the interior's conditions.
+  bool get hasInteriorWear => _wearNodes.isNotEmpty;
+
+  /// The interior's condition now.
+  InteriorWear get interiorWear => _wear;
+
+  /// Sets the interior's condition: that stage's nodes shown, the others
+  /// hidden; the door cards of that stage shown on each door at its
+  /// damage stage now.
+  set interiorWear(InteriorWear w) {
+    if (_wearNodes.isEmpty) return;
+    _wear = w;
+    for (final e in _wearNodes.entries) {
+      for (final n in e.value) {
+        n.visible = e.key == w;
+      }
+    }
+    _showCards();
+  }
+
+  /// Has the inside follow the outside: the condition the worst damaged
+  /// part's stage gives ([InteriorWear.followingDamage]).
+  void followDamage() => interiorWear = InteriorWear.followingDamage({
+    for (final e in _damage.entries) e.key: e.value.name,
+  });
+
+  void _showCards() {
+    for (final (n, door, w, stage) in _cards) {
+      n.visible = w == _wear && (_damage[door] ?? DamageStage.good) == stage;
+    }
   }
 }
 

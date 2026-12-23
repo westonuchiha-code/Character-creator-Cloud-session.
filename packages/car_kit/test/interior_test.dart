@@ -75,6 +75,8 @@ const _slots = <String, List<String>>{
   'rollCage': ['none', 'half', 'full'],
   'harness': ['none', 'fourPoint'],
   'rearCabin': ['seat', 'foldFlat', 'cargoFloor'],
+  // (How worn it is: test/interior_wear_test.dart.)
+  'interiorWear': ['likeNew', 'used', 'worn', 'wrecked'],
 };
 
 /// The heaviest interior.
@@ -141,7 +143,7 @@ const _builds = <String, Map<String, String>>{
 
 void main() {
   group('options', () {
-    test('eleven slots in the interior area', () {
+    test('twelve slots in the interior area', () {
       expect([for (final s in CarKit.interiorSlots) s.id], _slots.keys);
       for (final e in _slots.entries) {
         final s = CarKit.slot(e.key)!;
@@ -386,6 +388,7 @@ void main() {
       String sig(CarModel m) =>
           '${[for (final p in m.pieces) '${p.name}:${p.mesh.triangleCount}'].join(' ')} '
           '${Object.hashAll(m.cabinPage!)} ${Object.hashAll(m.page!)} '
+          '${Object.hashAll(m.wearPage ?? const [])} '
           '${Object.hashAll([for (final p in m.pieces) ...p.mesh.positions])}';
       final seen = {sig(stock)};
       for (final s in CarKit.interiorSlots) {

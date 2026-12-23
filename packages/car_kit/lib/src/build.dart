@@ -32,6 +32,7 @@ import 'parts/engine_paint.dart';
 import 'parts/interior.dart';
 import 'parts/interior_build.dart';
 import 'parts/interior_paint.dart';
+import 'parts/interior_wear.dart';
 import 'parts/kit.dart';
 import 'parts/kit_build.dart';
 import 'parts/kit_paint.dart';
@@ -214,11 +215,55 @@ CarModel _build(CarDesign d, bool fit) {
     for (final p in shown)
       if (p.stage > 0) p.stage,
   };
+  // The interior's condition: each of its pieces swapped for the stage's
+  // copy (the same name), the door cards laid over (parts/interior_wear.dart).
+  final seats = [
+    for (final seat in measuredSeats(mounts.cabin, interior, inside.seats))
+      seat.copyWith(
+        hip: seat.hip + lift,
+        pivot: seat.pivot == null ? null : seat.pivot! + lift,
+      ),
+  ]..sort((a, b) => (b.driver ? 1 : 0) - (a.driver ? 1 : 0));
+  final inBed = back.place == BackPlace.bed;
+  final wear = InteriorWearSource(
+    pieces: pieces,
+    cabinPage: cabinPage,
+    bodyPage: modelled == null ? null : page.px,
+    spec: interior,
+    cabin: mounts.cabin,
+    seats: seats,
+    backInside: !inBed,
+    backFrontX: inBed || back.place == null || back.box == null
+        ? null
+        : back.box![3],
+    lift: wheels.ride,
+  );
+  final wearStage = InteriorWear.of(r).index;
+  final worn = wearStage == 0
+      ? shown
+      : () {
+          final copies = Map<CarPiece, CarPiece>.identity();
+          final stage = wear.stagePieces(wearStage);
+          for (final (i, p) in wear.wearing.indexed) {
+            copies[p] = stage[i];
+          }
+          return [
+            for (final p in shown) copies[p] ?? p,
+            ...wear.doorCards(
+              shown,
+              wearStage,
+              name: (door, _) => '$door.card',
+            ),
+          ];
+        }();
   return CarModel(
     design: r,
     body: body,
-    pieces: shown,
+    pieces: worn,
     undamaged: pieces,
+    wearStage: wearStage,
+    wearPage: wearStage == 0 ? null : wear.page(wearStage),
+    wearSource: wear,
     damagePages: {for (final s in stages) s: damagePage(page.px, damage, s)},
     mounts: mounts,
     movers: [for (final m in movers) m.moved(lift)],
@@ -236,7 +281,11 @@ CarModel _build(CarDesign d, bool fit) {
     glowColor: glowColor,
     lightsData: lightsGameData(pieces, kit: kit, glow: glowColor),
     interior: interior,
-    upholstery: upholsteryGameData(interior, cabinColors),
+    upholstery: {
+      ...upholsteryGameData(interior, cabinColors),
+      // (How worn the inside is: EXPORTS.md, Cars: Interior condition.)
+      'condition': InteriorWear.values[wearStage].name,
+    },
     back: backGameData(
       back.place == null ? BackFit.none : backFit,
       place: back.place,
@@ -262,13 +311,7 @@ CarModel _build(CarDesign d, bool fit) {
       add: _extraMass(interior) + (back.place == null ? 0 : backFit.kg),
       exhaust: kit.exhaust.name,
     ),
-    seats: [
-      for (final seat in measuredSeats(mounts.cabin, interior, inside.seats))
-        seat.copyWith(
-          hip: seat.hip + lift,
-          pivot: seat.pivot == null ? null : seat.pivot! + lift,
-        ),
-    ]..sort((a, b) => (b.driver ? 1 : 0) - (a.driver ? 1 : 0)),
+    seats: seats,
   );
 }
 
