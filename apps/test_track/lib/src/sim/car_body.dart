@@ -751,7 +751,9 @@ class CarBody {
           c.z,
           s.wallRadius,
           c.y + t.stepHeight,
-          c.y + spec.height,
+          // (A hand over the roof: what hangs at the height of a leaning
+          // or bouncing car's roof edge is met, not slipped under.)
+          c.y + spec.height + 0.1,
           leanX,
           leanZ,
           _wall,

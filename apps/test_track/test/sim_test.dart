@@ -277,7 +277,8 @@ void main() {
       final at = c.origin;
       run(c, hill, 2, CarControls.none);
       expect(c.origin.distanceTo(at), lessThan(0.01), reason: reason);
-      expect(pitchOf(c), closeTo(math.atan(0.2) * deg, 1), reason: reason);
+      // (The tail sits a little lower on its soft springs uphill.)
+      expect(pitchOf(c), closeTo(math.atan(0.2) * deg, 1.5), reason: reason);
       run(c, hill, 4, const CarControls(throttle: 1));
       expect(c.speed, greaterThan(10), reason: reason);
       expect(c.origin.y, greaterThan(at.y + 3), reason: reason);
@@ -286,7 +287,9 @@ void main() {
       final x = b.origin.x;
       run(b, bank, 2, CarControls.none);
       expect((b.origin.x - x).abs(), lessThan(0.01), reason: reason);
-      expect(leanOf(b), closeTo(math.atan(0.2) * deg, 1.5), reason: reason);
+      // (The body hangs a little further downhill on its soft springs: a
+      // tall one up to 2 degrees.)
+      expect(leanOf(b), closeTo(math.atan(0.2) * deg, 2.2), reason: reason);
       run(b, bank, 3, const CarControls(throttle: 0.5));
       expect(b.speed, greaterThan(8), reason: reason);
       expect((b.origin.x - x).abs(), lessThan(1.5), reason: reason);

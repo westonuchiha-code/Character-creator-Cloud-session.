@@ -50,24 +50,24 @@ class DrivingTuning {
   /// How fast the body bounces on its springs, cycles a second, front
   /// and rear. Lower is softer and wallows more; road cars are about
   /// 1.2-1.6, race cars over 2.5.
-  double get frontBounceHz => 1.6;
-  double get rearBounceHz => 1.8;
+  double get frontBounceHz => 1.44;
+  double get rearBounceHz => 1.6;
 
   /// How quickly a bounce dies away: 0 never, 1 with no overshoot at
   /// all. Under about 0.3 the car pogoes; over about 0.7 it looks dead.
   /// Squeezing (bump) and stretching back (rebound) apart.
-  double get bumpDamping => 0.32;
-  double get reboundDamping => 0.5;
+  double get bumpDamping => 0.25;
+  double get reboundDamping => 0.47;
 
   /// How far a wheel can rise from where the car stands still before
   /// the bump stop, and how far it can drop before it leaves the
   /// ground (as a share of how far the car's weight squeezes its
   /// spring: 1 lets the spring run out exactly as the wheel lifts).
-  double get bumpTravel => 0.13;
+  double get bumpTravel => 0.12;
   double get droopShare => 1.0;
 
   /// The bump stop: how many times stiffer than the spring.
-  double get bumpStopStiffness => 7;
+  double get bumpStopStiffness => 12;
 
   /// The fastest a damper is asked to move, m/s. Caps the kick from a
   /// kerb or a hard landing.
@@ -79,23 +79,23 @@ class DrivingTuning {
 
   /// The anti-roll bars: how much of a spring's stiffness ties the two
   /// wheels of an axle together. More: flatter cornering.
-  double get frontAntiRoll => 0.2;
-  double get rearAntiRoll => 0.14;
+  double get frontAntiRoll => 0.12;
+  double get rearAntiRoll => 0.06;
 
   /// Where the tyres' sideways and lengthways forces act, between the
   /// road (1: the full real lean and dive, a tall van can tip) and the
   /// height of the car's weight (0: no lean at all). This is the
   /// "how much does it lean and nod" dial.
-  double get rollLever => 0.78;
+  double get rollLever => 0.79;
   double get pitchLever => 1;
 
   /// The furthest the body leans off the ground it stands on before it
   /// is pushed back upright (radians), how strongly (1/s²) and how much
   /// that lean's speed is calmed (1/s). This is what keeps a tall van
   /// from tipping over while it still leans and lifts a wheel.
-  double get maxLean => 0.21;
-  double get leanLimitPull => 60;
-  double get leanLimitDamping => 4;
+  double get maxLean => 0.19;
+  double get leanLimitPull => 80;
+  double get leanLimitDamping => 6;
 
   /// How much the body weighs against turning, as a multiple of a plain
   /// box of its size: about its nose-up axis (pitch), its turning axis
@@ -127,7 +127,7 @@ class DrivingTuning {
   /// snap.
   double get peakSlip => 0.14;
   double get fullSlideSlip => 0.5;
-  double get slideGrip => 0.8;
+  double get slideGrip => 0.88;
 
   /// How much of a sideways slip a tyre takes out in one step (0..1).
   /// Lower: lazier, softer turn-in.
@@ -244,19 +244,19 @@ class DrivingTuning {
   /// [driftMinSpeed]; it ends when the slide has closed to
   /// [driftEndAngle] with the stick back near the middle.
   double get driftMinSpeed => 8;
-  double get driftStartAngle => 0.2;
+  double get driftStartAngle => 0.26;
   double get driftEndAngle => 0.06;
 
   /// In a drift the rear tyres keep this share of their sideways grip,
   /// so the tail stays out without needing the power a real car would.
-  double get driftRearGrip => 0.72;
+  double get driftRearGrip => 0.88;
 
   /// In a drift the slide's angle is drawn toward what the stick asks:
   /// full stick asks for [driftAngle] with the power on, and
   /// [driftCoastShare] of it with the foot off; no stick asks for none,
   /// so letting go straightens the car. [driftHold] is how strongly
   /// (1/s²), [driftDamping] how much its turning is calmed (1/s).
-  double get driftAngle => 0.62;
+  double get driftAngle => 0.7;
   double get driftCoastShare => 0.45;
   double get driftHold => 16;
   double get driftDamping => 2.2;
@@ -267,7 +267,7 @@ class DrivingTuning {
   double get slideLimitPull => 14;
 
   /// Turning is damped a little on the ground (1/s): steadier at speed.
-  double get yawDamping => 0.35;
+  double get yawDamping => 0.9;
 
   // ------------------------------------------------------------------ air
 
@@ -285,15 +285,15 @@ class DrivingTuning {
 
   /// The room under the body, metres: its floor's corners touch the
   /// ground below this.
-  double get groundClearance => 0.17;
+  double get groundClearance => 0.15;
 
   /// The body scraping the ground: its friction.
-  double get bodyFriction => 0.45;
+  double get bodyFriction => 0.14;
 
   /// Hitting a wall: how much it bounces back (0 dead, 1 all of it) and
   /// how much it rubs (0 slides freely along it).
-  double get wallBounce => 0.18;
-  double get wallFriction => 0.12;
+  double get wallBounce => 0.03;
+  double get wallFriction => 0.18;
 
   /// Ground and walls lower than this are steps a wheel climbs (kerbs),
   /// not walls.

@@ -339,9 +339,9 @@ void main() {
       expect(airAt, inInclusiveRange(jump.from, jump.to + 14), reason: reason);
       expect(flights, 1, reason: reason);
       // The banked curves: driven on all four wheels, leaning with the
-      // banking.
+      // banking (less what the body leans out of the curve).
       for (final (i, (_, _, bank)) in banked.indexed) {
-        expect(leans[i], greaterThan(bank.abs() - 3), reason: reason);
+        expect(leans[i], greaterThan(bank.abs() - 3.8), reason: reason);
         expect(onBank[i], greaterThan(40), reason: reason);
       }
       // Never through the ground (springs and the body's floor take a
