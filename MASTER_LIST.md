@@ -252,6 +252,8 @@ time, in this order; ask the owner for reference photos before each that needs t
    d. Ladder rack over the cab, a guard behind the cab, and a tied-down bed load (paper bundles, boxes, rope) (photo 5).
    Fable approved for these (owner, 2026-12-23, verbatim): "And you can use Fable for the new car stuff".
    Queued (owner, 2026-12-23: "yes queue them after taxi and police"): starts when 10m2 is finished.
+10m4. **Car variety check, then more parts** (owner, 2026-12-23: "extra car parts we can add more distinctive features maybe if there's a part we don't have a lot of variation for we could come up with more variations I could send more photos ... fable could probably even go over any problem areas that we have with the Creator when it comes to cars"; plan approved: "yes start that plan"). First a report (every slot's option count, thin or weak slots, problem areas, which photos to ask for); new parts after taxi/police (10m2) and the Japan parts (10m3), each with the owner's yes.
+10j8. **Forest and industrial district** (owner, 2026-12-23, plan approved: "yes start that plan"): the two world areas the racing game's vision names that we lack (apps/test_track/GAME_VISION.md: "neighborhoods, beaches, mountains, forests, industrial districts, and city streets designed as enjoyable racetracks first").
 10k. **Combat and pickups** (BACK BURNER, owner 2026-12-23, verbatim: "I wouldn't worry about combat I think it's mostly going to be racing and upgrading your car and stuff I think there will be like a derby but I think it will be more like crashing but I don't know yet weapons are on the back burner and light combat in general."; not before the car demo): car-mounted weapons (guns, rocket pods, flamethrower, mines,
    rams) and their projectiles; item boxes; health, ammo and boost pickups. Needs photos.
 10l. **Wreck and racing effects**: damage smoke and fire, parts breaking off and flying,
@@ -347,6 +349,7 @@ Item and Weapon Creators
     like the vape wand, NOT a set of generic RPG weapons. Careful with anything the
     low-poly hands can't hold (brass knuckles, bow and arrow would need new hands):
     each family is chosen with the owner. (owner, 2026-12-16)
+    Started 2026-12-23 (owner: "yes start that plan"): Fable proposes families first; the owner picks.
 Monster Creator
 16. **More monster types**, one at a time, the owner picks each (humanoids,
     robots, bugs, birds, snakes, plants, golems...).
