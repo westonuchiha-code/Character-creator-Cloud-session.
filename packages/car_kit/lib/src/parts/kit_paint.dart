@@ -160,9 +160,8 @@ void paintKit(
           return tx.isEven ? 0xFFFFB040 : shade(_amber, 0.8);
         }
         if (inBar && ((ty >= 9 && ty <= 11) || (ty >= 14 && ty <= 16))) {
-          return tx.isEven || ty == 10 || ty == 15
-              ? 0xFFFF4030
-              : shade(_red, 0.8);
+          // (Unlit, a deep red: lit, they are the bright ones.)
+          return tx.isEven || ty == 10 || ty == 15 ? _red : shade(_red, 0.8);
         }
         if (inBar && ty == 20) return tx.isEven ? 0xFFF4F4F0 : 0xFFB0B4B8;
         return plastic.tint(0xFF24181C, x, y, 0.1);
