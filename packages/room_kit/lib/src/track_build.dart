@@ -56,9 +56,15 @@ class _TrackMesh {
     final (ub, vb) = uv(b, ab, 0);
     final (uc, vc) = uv(c, ab, ad);
     final (ud, vd) = uv(d, 0, ad);
-    final ia = _v(a, n, ua, va, colour), ib = _v(b, n, ub, vb, colour);
-    final ic = _v(c, n, uc, vc, colour), id = _v(d, n, ud, vd, colour);
-    _i.addAll([ia, ib, ic, ia, ic, id]);
+    // (A triangle with no area covers nothing: a quad folded to a
+    // triangle (two corners on one point) is one triangle.)
+    bool some(Vector3 p, Vector3 q, Vector3 r) =>
+        _hasArea(p.x, p.y, p.z, q.x, q.y, q.z, r.x, r.y, r.z);
+    final abc = some(a, b, c), acd = some(a, c, d);
+    if (!abc && !acd) return;
+    final ia = _v(a, n, ua, va, colour), ic = _v(c, n, uc, vc, colour);
+    if (abc) _i.addAll([ia, _v(b, n, ub, vb, colour), ic]);
+    if (acd) _i.addAll([ia, ic, _v(d, n, ud, vd, colour)]);
   }
 
   /// A box round [centre], its sides along [right], [up] and [forward]

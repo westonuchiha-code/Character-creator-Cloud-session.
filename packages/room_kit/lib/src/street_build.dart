@@ -13,6 +13,72 @@ part of 'build.dart';
 
 typedef _Pt = (double, double);
 
+/// The least area (square metres) a triangle in a built mesh has: one
+/// smaller (its corners in a line, or two on one point) covers nothing
+/// and is left out of the meshes and so of the exported files.
+const noAreaM2 = 1e-8;
+
+final _f32 = Float32List(9);
+
+/// Whether the triangle ([ax], [ay], [az]), ([bx]...), ([cx]...) has an
+/// area of at least [noAreaM2], its corners as the file holds them (32
+/// bit floats: a sliver whose corners fall in a line there has none).
+bool _hasArea(
+  double ax,
+  double ay,
+  double az,
+  double bx,
+  double by,
+  double bz,
+  double cx,
+  double cy,
+  double cz,
+) {
+  final f = _f32
+    ..[0] = ax
+    ..[1] = ay
+    ..[2] = az
+    ..[3] = bx
+    ..[4] = by
+    ..[5] = bz
+    ..[6] = cx
+    ..[7] = cy
+    ..[8] = cz;
+  final ux = f[3] - f[0], uy = f[4] - f[1], uz = f[5] - f[2];
+  final vx = f[6] - f[0], vy = f[7] - f[1], vz = f[8] - f[2];
+  final x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+  return x * x + y * y + z * z >= 4 * noAreaM2 * noAreaM2;
+}
+
+/// [indices]' vertices only, renumbered in order (those no triangle uses
+/// left out): which old vertex each new one is.
+(List<int>, Uint32List) _usedVertices(List<int> indices, int count) {
+  final map = List<int>.filled(count, -1);
+  final keep = <int>[];
+  final out = Uint32List(indices.length);
+  for (var k = 0; k < indices.length; k++) {
+    final v = indices[k];
+    var m = map[v];
+    if (m < 0) {
+      m = map[v] = keep.length;
+      keep.add(v);
+    }
+    out[k] = m;
+  }
+  return (keep, out);
+}
+
+/// [list] ([width] numbers a vertex) for the vertices [keep].
+Float32List _pick(List<double> list, List<int> keep, int width) {
+  final out = Float32List(keep.length * width);
+  for (var k = 0; k < keep.length; k++) {
+    for (var c = 0; c < width; c++) {
+      out[k * width + c] = list[keep[k] * width + c];
+    }
+  }
+  return out;
+}
+
 /// The material of a road under snow (slushRoadFinish, laid along it).
 const slushRoadMaterial = 'street:slush';
 
@@ -87,6 +153,17 @@ List<_Pt> _clipTo(
       crossed.add((q, v[i] <= 0));
     }
   }
+  // (A corner lying on the cut is kept and crossed at once: the same
+  // point twice, which would make triangles with no area. Kept once; the
+  // cut edges below still start and end there.)
+  bool same(_Pt a, _Pt b) =>
+      (a.$1 - b.$1) * (a.$1 - b.$1) + (a.$2 - b.$2) * (a.$2 - b.$2) < 1e-14;
+  for (var i = out.length - 1; i > 0; i--) {
+    if (same(out[i], out[i - 1])) out.removeAt(i);
+  }
+  while (out.length > 1 && same(out.first, out.last)) {
+    out.removeLast();
+  }
   if (out.length < 3) return const [];
   if (cut != null) {
     // (Each leaving joined to the next coming back.)
@@ -134,6 +211,20 @@ class _StreetMesh {
     final ax = _p[a * 3], ay = _p[a * 3 + 1], az = _p[a * 3 + 2];
     final e1 = Vector3(_p[b * 3] - ax, _p[b * 3 + 1] - ay, _p[b * 3 + 2] - az);
     final e2 = Vector3(_p[c * 3] - ax, _p[c * 3 + 1] - ay, _p[c * 3 + 2] - az);
+    // (One with no area, its corners in a line, covers nothing.)
+    if (!_hasArea(
+      ax,
+      ay,
+      az,
+      _p[b * 3],
+      _p[b * 3 + 1],
+      _p[b * 3 + 2],
+      _p[c * 3],
+      _p[c * 3 + 1],
+      _p[c * 3 + 2],
+    )) {
+      return;
+    }
     if (e1.cross(e2).dot(n) >= 0) {
       _i.addAll([a, b, c]);
     } else {
@@ -227,11 +318,12 @@ class _StreetMesh {
         offsets[t + k] = -s / 3 * sortBack;
       }
     }
+    final (keep, ix) = _usedVertices(_i, _p.length ~/ 3);
     return Mesh(
-      positions: Float32List.fromList(_p),
-      normals: Float32List.fromList(_n),
-      uvs: Float32List.fromList(_uv),
-      indices: Uint32List.fromList(_i),
+      positions: _pick(_p, keep, 3),
+      normals: _pick(_n, keep, 3),
+      uvs: _pick(_uv, keep, 2),
+      indices: ix,
       sortOffsets: offsets,
     );
   }
