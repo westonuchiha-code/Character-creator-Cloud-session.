@@ -420,6 +420,23 @@ void _streetParts(
   final j0 = ((math.max(z0, -hd) + hd) / c).floor();
   final j1 = ((math.min(z1, hd) + hd) / c).ceil();
 
+  // (Where streets of different styles meet, their road and pavement
+  // finishes part along the line where each street's road is the nearer
+  // (StreetNet.nearest), cut through the squares, not square by square.)
+  final styles = {for (final s in net.streets) s.style};
+  double styleBorder(StreetStyle mine, double x, double z) {
+    var a = double.infinity, b = double.infinity;
+    for (var i = 0; i < net.streets.length; i++) {
+      final v = net.roadOf(i, x, z);
+      if (net.streets[i].style == mine) {
+        a = math.min(a, v);
+      } else {
+        b = math.min(b, v);
+      }
+    }
+    return a - b;
+  }
+
   for (var j = j0; j < j1; j++) {
     for (var i = i0; i < i1; i++) {
       final ax = i * c - hw, az = j * c - hd;
@@ -457,9 +474,24 @@ void _streetParts(
         }
       }
 
-      final (roadId, walkId, kerbId, centreColour, lineColour) = streetFinishes(
-        st.style,
-      );
+      final (_, _, kerbId, centreColour, lineColour) = streetFinishes(st.style);
+      // [poly] in each style's part: this square's street's, and where
+      // the border between styles runs through it, the other's.
+      final mixed =
+          styles.length > 1 && styleBorder(st.style, cx, cz).abs() < 1.0;
+      void byStyle(
+        List<_Pt> poly,
+        void Function(List<_Pt> poly, StreetStyle style) f,
+      ) {
+        if (!mixed) return f(poly, st.style);
+        double g(double x, double z) => styleBorder(st.style, x, z);
+        final mine = _clipTo(poly, g);
+        final theirs = _clipTo(poly, (x, z) => -g(x, z));
+        if (mine.isNotEmpty) f(mine, st.style);
+        if (theirs.isNotEmpty) {
+          f(theirs, styles.firstWhere((s) => s != st.style));
+        }
+      }
 
       // The road, its kerb's face where it is cut.
       final edge = <(_Pt, _Pt)>[];
@@ -480,7 +512,8 @@ void _streetParts(
           cz,
           centreColour,
           lineColour,
-          (poly) {
+          (whole) => byStyle(whole, (poly, style) {
+            final roadId = streetFinishes(style).$1;
             // (Under snow an asphalt road is slush laid along it: banks
             // at its kerbs, tyre tracks down its lanes, snow_ground.dart.)
             if (d.snowy && _slushes.contains(roadId)) {
@@ -508,7 +541,7 @@ void _streetParts(
             }
             final m = groundMat(roadId);
             lay(meshFor(m, finishes[m]!), poly, roadY, repeat[m]!);
-          },
+          }),
           (poly, colour) {
             final m = streetPaintMaterial(colour);
             lay(meshFor(m, streetPaint(colour)), poly, roadY, 2);
@@ -516,14 +549,17 @@ void _streetParts(
         );
       }
       if (pave.isNotEmpty) {
-        final km = groundMat(kerbId), wm = groundMat(walkId);
+        final km = groundMat(kerbId);
         final kerbBand = _clipTo(pave, (x, z) => road(x, z) - kerbWidth);
         final rest = _clipTo(pave, (x, z) => kerbWidth - road(x, z));
         if (kerbBand.isNotEmpty) {
           lay(meshFor(km, finishes[km]!), kerbBand, walkY, repeat[km]!);
         }
         if (rest.isNotEmpty) {
-          lay(meshFor(wm, finishes[wm]!), rest, walkY, repeat[wm]!);
+          byStyle(rest, (poly, style) {
+            final wm = groundMat(streetFinishes(style).$2);
+            lay(meshFor(wm, finishes[wm]!), poly, walkY, repeat[wm]!);
+          });
         }
       }
       // The kerb's face: from the road up to the pavement, facing the
@@ -547,7 +583,10 @@ void _streetParts(
         final mx = (a.$1 + b.$1) / 2, mz = (a.$2 + b.$2) / 2;
         if (net.kerbAt(mx, mz) <= 0) continue;
         final n = -_down(outer, mx, mz);
-        final wm = groundMat(walkId);
+        final style = mixed && styleBorder(st.style, mx, mz) > 0
+            ? styles.firstWhere((s) => s != st.style)
+            : st.style;
+        final wm = groundMat(streetFinishes(style).$2);
         meshFor(wm, finishes[wm]!).wall(
           a,
           b,
@@ -587,6 +626,9 @@ void _streetParts(
         layer: -1,
         extras: {
           'street': paint ? 'paint' : 'surface',
+          // (Painted lines are laid in the road, not over it: the road is
+          // cut where they are, so the road is these with the surface.)
+          if (e.key.startsWith('street:paint')) 'inRoad': true,
           if (first) 'streets': info,
           ..._wetLooks(d, finishes, e.key),
         },
@@ -1103,6 +1145,7 @@ void _bridgeParts(
             extras: {
               'street': 'bridge',
               'bridge': '${st.id}_$bi',
+              if (e.key.startsWith('street:paint')) 'inRoad': true,
               ..._wetLooks(d, finishes, e.key),
             },
           ),

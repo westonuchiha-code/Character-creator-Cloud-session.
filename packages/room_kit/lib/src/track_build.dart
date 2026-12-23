@@ -492,7 +492,12 @@ RoomPart _track(RoomDesign d, TrackLine l, Map<String, RoomFinish> finishes) {
           mesh: e.value.build(sortBack: layer < 0 ? onLandSortBack : 0),
           material: e.key,
           layer: layer,
-          extras: {'track': id, 'trackPart': paintPart ? 'paint' : 'surface'},
+          extras: {
+            'track': id,
+            'trackPart': paintPart ? 'paint' : 'surface',
+            // (Kerbs and edge lines are laid in the surface, not over it.)
+            if (paintPart) 'inRoad': true,
+          },
         ),
       );
     }
