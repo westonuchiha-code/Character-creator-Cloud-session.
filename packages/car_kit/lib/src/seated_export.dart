@@ -257,16 +257,27 @@ Node hatOffNode(Node hat, Vector3 at, {Quaternion? turn, String? name}) {
 
 /// What a character's .glb carries for car seats ([seatedExports]): the
 /// clips, the hair variants and the file extras (`carSeats`), to pass to
-/// `exportFacetGlb`.
+/// `exportFacetGlb`; with [driverMoves] (every export), the driver's
+/// moves in each car too (`driverMoves`, `carDrive_` clips: worked out
+/// once a model and its cars, then kept).
 ({
   List<FacetClip> clips,
   Map<String, Float32List> hairVariants,
   Map<String, Object?> extras,
 })
-seatedGlbParts(FacetModel model, {List<CarModel>? cars}) {
+seatedGlbParts(
+  FacetModel model, {
+  List<CarModel>? cars,
+  bool driverMoves = true,
+}) {
   final all = seatedExports(model, cars: cars);
   // (The driver's moves in each car: EXPORTS.md, Driver moves.)
-  final drive = driverMoveExports(model, all);
+  final drive = driverMoves
+      ? (_driveKept[model] ??= {})[cars ?? plainCars] ??= driverMoveExports(
+          model,
+          all,
+        )
+      : const <DriverMoveExport>[];
   return (
     clips: [
       for (final s in all) s.clip,
@@ -283,6 +294,11 @@ seatedGlbParts(FacetModel model, {List<CarModel>? cars}) {
     },
   );
 }
+
+/// The driver moves worked out for a model, by its cars.
+final _driveKept = Expando<Map<List<CarModel>, List<DriverMoveExport>>>(
+  'driver moves',
+);
 
 /// A .glb's JSON.
 Map<String, Object?> _json(Uint8List glb) {

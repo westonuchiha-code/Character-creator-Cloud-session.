@@ -136,7 +136,7 @@ void main() {
             left: true,
             right: true,
           );
-          final parts = seatedGlbParts(model);
+          final parts = seatedGlbParts(model, driverMoves: false);
           final glb = exportFacetGlb(
             model,
             clips: parts.clips,

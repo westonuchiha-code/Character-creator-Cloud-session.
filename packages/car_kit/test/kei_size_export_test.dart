@@ -148,7 +148,7 @@ void main() {
         left: true,
         right: true,
       );
-      final parts = seatedGlbParts(model, cars: cars);
+      final parts = seatedGlbParts(model, cars: cars, driverMoves: false);
       glbs[e.key] = exportFacetGlb(
         model,
         clips: parts.clips,
@@ -214,5 +214,5 @@ void main() {
     }
     // (The traffic cone is taller than the low roofs.)
     expect(hatsOff, greaterThan(0));
-  }, timeout: const Timeout(Duration(minutes: 10)));
+  });
 }

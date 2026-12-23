@@ -317,11 +317,13 @@ class _Corners {
   FacetModel model, {
   Float32List? hair,
   bool hat = true,
+  bool Function(String part)? only,
 }) {
   final head = _Corners();
   final arms = [_Corners(), _Corners()];
   for (final e in model.parts.entries) {
     if (!hat && e.key == 'hat') continue;
+    if (only != null && !only(e.key)) continue;
     final part = e.value;
     final pos = e.key == 'hair' && hair != null ? hair : part.mesh.positions;
     final j = part.joints, w = part.weights;
@@ -361,6 +363,18 @@ class _Corners {
     }
   }
   return (head, arms[0], arms[1]);
+}
+
+/// [a] and [b] together.
+(_Corners, _Corners, _Corners) _merge(
+  (_Corners, _Corners, _Corners) a,
+  (_Corners, _Corners, _Corners) b,
+) {
+  _Corners both(_Corners x, _Corners y) => _Corners()
+    ..at.addAll([...x.at, ...y.at])
+    ..joints.addAll([...x.joints, ...y.joints])
+    ..weights.addAll([...x.weights, ...y.weights]);
+  return (both(a.$1, b.$1), both(a.$2, b.$2), both(a.$3, b.$3));
 }
 
 /// Each joint's turn in car space for [pose] (the character faces the
@@ -455,29 +469,45 @@ _Into _into(
   final bind = facetBindJoints(spec);
   final turns = _worldTurns(pose);
   final (head, armL, armR) = corners;
-  // (Skinned as the engine skins: each joint's share of the corner.)
-  final turn = [for (final j in facetJoints) turns[j]!.asRotationMatrix()];
-  final from = [for (final j in facetJoints) bind[j]!];
-  final to = [for (final j in facetJoints) pose.joints[j]!];
-  Vector3 at(_Corners c, int i) {
+  // (Skinned as the engine skins: each joint's share of the corner,
+  // R v + (to - R from) a joint.)
+  final n = facetJoints.length;
+  final m = Float64List(n * 9), t = Float64List(n * 3);
+  for (var j = 0; j < n; j++) {
+    final r = turns[facetJoints[j]]!.asRotationMatrix().storage;
+    m.setRange(j * 9, j * 9 + 9, r);
+    final f = bind[facetJoints[j]]!, p = pose.joints[facetJoints[j]]!;
+    // (Column-major: r[col * 3 + row].)
+    for (var row = 0; row < 3; row++) {
+      t[j * 3 + row] =
+          p[row] - (r[row] * f.x + r[3 + row] * f.y + r[6 + row] * f.z);
+    }
+  }
+  var qx = 0.0, qy = 0.0, qz = 0.0;
+  void at(_Corners c, int i) {
     final v = c.at[i];
-    final out = Vector3.zero();
+    final vx = v.x, vy = v.y, vz = v.z;
+    qx = qy = qz = 0;
     for (var k = 0; k < 4; k++) {
       final w = c.weights[i * 4 + k];
       if (w <= 0) continue;
-      final j = c.joints[i * 4 + k];
-      out.add((to[j] + turn[j].transformed(v - from[j])) * w);
+      final j = c.joints[i * 4 + k], o = j * 9, u = j * 3;
+      qx += w * (m[o] * vx + m[o + 3] * vy + m[o + 6] * vz + t[u]);
+      qy += w * (m[o + 1] * vx + m[o + 4] * vy + m[o + 7] * vz + t[u + 1]);
+      qz += w * (m[o + 2] * vx + m[o + 5] * vy + m[o + 8] * vz + t[u + 2]);
     }
-    return out;
   }
 
   final win = _window(car, seat);
+  // (The sill and the side by the centimetre along the car.)
+  final sills = <int, double>{};
+  double sill(double x) => sills[(x * 100).round()] ??= win.sill(x);
   var roof = -1.0, side = -1.0, back = -1.0;
   for (var i = 0; i < head.at.length; i++) {
-    final q = at(head, i);
-    roof = math.max(roof, q.y - (c.headroomAt(q.x) + lift));
-    side = math.max(side, q.z.abs() - driverSideWall(car, q.x, q.y, win.sill));
-    back = math.max(back, backAt(c, q.y - lift) - q.x);
+    at(head, i);
+    roof = math.max(roof, qy - (c.headroomAt(qx) + lift));
+    side = math.max(side, qz.abs() - driverSideWall(car, qx, qy, sill));
+    back = math.max(back, backAt(c, qy - lift) - qx);
   }
   final doorSide = _doorSide(seat);
   var door = -1.0, armRoof = -1.0;
@@ -485,19 +515,19 @@ _Into _into(
     // (k: the side of car z the arm is on, the left arm the car's -z.)
     final throwing = throwArm && k == doorSide;
     for (var i = 0; i < arm.at.length; i++) {
-      final q = at(arm, i);
-      final roofY = c.headroomAt(q.x) + lift;
-      armRoof = math.max(armRoof, q.y - roofY);
-      final out = q.z.abs() - driverSideWall(car, q.x, q.y, win.sill);
+      at(arm, i);
+      final roofY = c.headroomAt(qx) + lift;
+      armRoof = math.max(armRoof, qy - roofY);
+      final out = qz.abs() - driverSideWall(car, qx, qy, sill);
       if (out <= 0) continue;
       // (Out through the window: over the sill, under the roof, between
       // the window's front and back.)
       if (throwing &&
-          q.z * doorSide > 0 &&
-          q.y > win.sill(q.x) + 0.01 &&
-          q.y < roofY - 0.02 &&
-          q.x < win.front &&
-          q.x > win.rear) {
+          qz * doorSide > 0 &&
+          qy > sill(qx) + 0.01 &&
+          qy < roofY - 0.02 &&
+          qx < win.front &&
+          qx > win.rear) {
         continue;
       }
       door = math.max(door, out);
@@ -734,11 +764,25 @@ List<DriverMoveExport> driverMoveExports(
   final legs = legProfile(model);
   final hairProfile = headwearProfile(model, hair: true);
   final out = <DriverMoveExport>[];
+  // (The corners once: the hair's for each way it is flattened.)
+  final body = _cornersOf(model, only: (p) => p != 'hair' && p != 'hat');
+  final hatCorners = _cornersOf(model, only: (p) => p == 'hat');
+  final hairCorners = <Float32List?, (_Corners, _Corners, _Corners)>{};
   for (final s in seated) {
     if (!s.seat.driver) continue;
     final hatOn = s.hatSeat == null;
     final headwear = headwearProfile(model, hat: hatOn);
-    final corners = _cornersOf(model, hair: s.hair, hat: hatOn);
+    final corners = _merge(
+      body,
+      _merge(
+        hatOn ? hatCorners : (_Corners(), _Corners(), _Corners()),
+        hairCorners[s.hair] ??= _cornersOf(
+          model,
+          hair: s.hair,
+          only: (p) => p == 'hair',
+        ),
+      ),
+    );
     SeatedPose poseOf(DriverAct act) => seatedPose(
       spec,
       s.car,
@@ -820,6 +864,8 @@ List<DriverMoveExport> driverMoveExports(
           }
           keys.add(key);
           poses.add(pose);
+          // (A smaller amount will be tried: no need to finish this one.)
+          if (problem != null && a != driverMoveAmounts.last) break;
           if (problem != null) continue;
           final into = _into(
             s.car,
