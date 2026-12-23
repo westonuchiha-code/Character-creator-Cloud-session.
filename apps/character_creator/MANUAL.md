@@ -860,7 +860,9 @@ Categories and pages:
 - **Aero**: Sides (skirts, over-fenders, mirrors, visors), Aero (bonnet,
   wing, louvres, finish), Roof (roof rack, snorkel).
 - **Lights**: Lamps (headlights, covers, fog lamps, taillights) and Glow
-  (underglow, dash glow, glow colour).
+  (underglow, dash glow, glow colour). Lit, a tail lamp is a deeper,
+  brighter red than unlit (never pink), on every taillight style; an LED
+  bar's points are a deep red until lit.
 - **Interior**: Seats (seats, covers, sides, colours, harness, rear cabin),
   Cabin (steering wheel, shifter, knob, dash, mats, roll cage), Condition
   and Back. **Condition** is how worn the inside is: Like new (or
@@ -984,7 +986,11 @@ Categories and pages:
   left): **Good**, **Flat** (the tyre squashed down on its rim, its wall
   folded) or **Bare rim** (the tyre gone but for shreds, the rim on the
   road). The car sinks and leans onto a popped corner as it would sit.
-  Every rim and tyre works with every body.
+  Every rim and tyre works with every body. The export says, for each
+  wheel, how far its tyre can rise before it meets the body and before
+  it meets the interior (`room`, `roomInside`), so a game keeps its
+  suspension inside the car (the Kei Truck's rear wheels have 12 cm under
+  its flat bed).
 
 **Night preview** (an on/off row): the scene goes dark and the lamps and
 glow light up.

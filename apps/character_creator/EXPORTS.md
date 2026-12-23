@@ -1693,8 +1693,25 @@ false`), as with damage. The calliper is the same at every state.
 | `triangles` | the hidden states' triangles (not in the file's `triangles`) |
 | `tread` | the tyre's tread id (Skid marks) |
 | `marks` | which skid mark each popped state leaves: `flat` → `flat`, `rim` → `rimScrape` |
-| `wheels` | each wheel by its id: `label`, `state` (the design's), `nodes` (the node names of each state: `{good: [...], flat: [...], rim: [...]}`), `rolling` (the node names that roll at each state), `radius` (rolling radius at each state, m), `drop` (how far the hub comes down at each state, m: 0 for good), `dropNow` (at the design's state), `hub` (the hub, file axes), `rimContacts` (where a bare rim touches the road: its outer then inner flange, file axes, y = 0), `steers` |
+| `wheels` | each wheel by its id: `label`, `state` (the design's), `nodes` (the node names of each state: `{good: [...], flat: [...], rim: [...]}`), `rolling` (the node names that roll at each state), `radius` (rolling radius at each state, m), `drop` (how far the hub comes down at each state, m: 0 for good), `dropNow` (at the design's state), `hub` (the hub, file axes), `rimContacts` (where a bare rim touches the road: its outer then inner flange, file axes, y = 0), `steers`, `room` and `roomInside` (below) |
 | `sparks` | the rim-scrape sparks (below): `from` (`rimContacts`), `thrown` (backwards along the road, against the way the car goes), `effects` (`light`, `steady`, `shower`: each one's sidecar, seen from the side), `endEffects` (the same three seen end on), `place` (how to stand them at a contact) |
+
+**Wheel room** (`tyres.wheels.<wheel>.room`, `roomInside`, metres): how
+far that wheel's tyre, whole and the car standing, can rise straight up
+before it meets the car. `room` counts the body (panels, the bay, the
+bed, glass, kit parts) and leaves out the wheels and what moves with
+them, the arch's own liner (a rising tyre goes up into its arch) and the
+interior; `roomInside` counts the interior parts too (the cabin's floor,
+walls and lining, the seats), so it is never more than `room`. 0: a part
+is in the tyre's way already standing (a cab-over's seat box over its
+front wheels); 0.5: nothing within half a metre. How far a car's
+suspension travels is the game's choice: a game sets its own and clamps
+it to `room` (or `roomInside`, where the interior shows) so a wheel never
+comes through the car. As made: the Kei Truck's rear wheels 0.12 under
+its flat bed; the cab-over vans' and the Kei Truck's front wheels 0 to
+the interior; the Roadster's and the Retro Coupe's front wings about
+0.04 (`packages/car_kit/test/wheel_room_export_test.dart` reads them back
+and checks each against the file's own faces).
 
 Measured drops on the street tyre: a flat lowers its corner 72-88 mm, a
 bare rim 88-110 mm, by body (stretched tyres, with little wall, drop
