@@ -43,6 +43,7 @@ class Outfit {
 
   /// [d] dressed in this look.
   CharacterDesign on(CharacterDesign d) => CharacterDesign(
+    style: d.style,
     name: d.name,
     body: d.body,
     proportions: d.proportions,

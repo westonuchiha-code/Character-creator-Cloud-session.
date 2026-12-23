@@ -343,11 +343,15 @@ class FacetHead {
   final int? thirdEyeColor;
   final String? thirdPupil;
 
-  /// This head with the eye shape and pupil changed (all else the same).
+  /// This head with the eye shape and pupil changed (all else the same;
+  /// the eyes' size and the brows' weight too, if given).
   FacetHead withEyes({
     required EyeStyle eyes,
     required String? eyePart,
     required String? pupil,
+    double? eyeW,
+    double? eyeH,
+    double? browThick,
   }) => FacetHead(
     height: height,
     width: width,
@@ -356,10 +360,10 @@ class FacetHead {
     eyes: eyes,
     eyeY: eyeY,
     eyeGap: eyeGap,
-    eyeW: eyeW,
-    eyeH: eyeH,
+    eyeW: eyeW ?? this.eyeW,
+    eyeH: eyeH ?? this.eyeH,
     browTilt: browTilt,
-    browThick: browThick,
+    browThick: browThick ?? this.browThick,
     mouthY: mouthY,
     freckles: freckles,
     lashes: lashes,
@@ -482,6 +486,25 @@ class FacetHead {
 }
 
 /// A character of the base set: one body plan, measured by hand.
+/// The look a character's pictures are painted in. The model, the
+/// skeleton, the moves and everything worn are the same in each.
+enum FacetStyle {
+  /// The base set's own: flat colours, drawn lines and dither.
+  classic,
+
+  /// Painted textures: a softly painted face, light, shade and folds
+  /// painted into skin, hair and clothes (`painted/`).
+  painted;
+
+  /// The style saved as [name] (its [Enum.name]), or [classic].
+  static FacetStyle named(Object? name) {
+    for (final s in values) {
+      if (s.name == name) return s;
+    }
+    return classic;
+  }
+}
+
 class FacetSpec {
   const FacetSpec({
     required this.name,
@@ -541,7 +564,11 @@ class FacetSpec {
     this.necklaces = const [],
     this.art = const {},
     this.scopes = const {},
+    this.style = FacetStyle.classic,
   });
+
+  /// Which look its pictures are painted in ([FacetStyle]).
+  final FacetStyle style;
 
   final String name;
 
@@ -567,6 +594,7 @@ class FacetSpec {
     FacetHead? head,
     FacetPalette? palette,
     ({TopStyle style, String? part})? wearing,
+    FacetStyle? style,
   }) {
     return FacetSpec(
       name: name,
@@ -626,6 +654,7 @@ class FacetSpec {
       necklaces: necklaces,
       art: art,
       scopes: scopes,
+      style: style ?? this.style,
     );
   }
 

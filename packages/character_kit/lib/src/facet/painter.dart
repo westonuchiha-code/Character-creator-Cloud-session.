@@ -32,6 +32,11 @@ class Painter {
   final Uint32List px;
   int get pixels => size * scale;
 
+  /// Painted textures (`FacetStyle.painted`): what would be dithered is
+  /// blended in at that strength, and [tint] fades smoothly, with no
+  /// steps. False: the base set's own (dither and bands).
+  bool soft = false;
+
   /// Whether the eye being painted is a middle eye (the one eye of a
   /// cyclops, or a third in the forehead): painted as a left eye, its
   /// outer half then mirrored onto the inner. What a shape would put on
@@ -149,6 +154,10 @@ class Painter {
       };
       (x0, y0, x1, y1) = _box(x0, y0, x1, y1);
     }
+    // (Painted: a dither's share of the texels, as a blend.)
+    final cover = soft && dither < 1
+        ? opacity * (dither >= 0.5 ? 0.5 : (dither > 0.3 ? 0.375 : 0.25))
+        : opacity;
     final ax = ((_ox + math.max(0, x0)) * scale).floor(),
         ay = ((_oy + math.max(0, y0)) * scale).floor(),
         bx = ((_ox + math.min(_w, x1)) * scale).ceil(),
@@ -157,7 +166,7 @@ class Painter {
       for (var x = ax; x < bx; x++) {
         final tx = (x + 0.5) / scale - _ox, ty = (y + 0.5) / scale - _oy;
         if (!inside(tx, ty)) continue;
-        if (dither < 1) {
+        if (dither < 1 && !soft) {
           final cx = (x / scale).floor(), cy = (y / scale).floor();
           final on = dither >= 0.5
               ? (cx + cy).isEven
@@ -168,9 +177,7 @@ class Painter {
         _canvas.plot(
           x,
           y,
-          opacity >= 1
-              ? color
-              : pk.blendOver(_canvas.get(x, y), color, opacity),
+          cover >= 1 ? color : pk.blendOver(_canvas.get(x, y), color, cover),
         );
       }
     }
@@ -212,10 +219,12 @@ class Painter {
         final tx = (x + 0.5) / scale - _ox, ty = (y + 0.5) / scale - _oy;
         final a = amount(tx, ty).clamp(0.0, 1.0) * levels;
         final step = a.round();
-        if (step <= 0) continue;
+        if (soft ? a <= 0 : step <= 0) continue;
         final was = _canvas.get(x, y);
         if (only != null && !only(was)) continue;
-        final o = math.min(step, levels) / levels * max;
+        final o = soft
+            ? a / levels * max
+            : math.min(step, levels) / levels * max;
         _canvas.plot(x, y, o >= 1 ? color : pk.blendOver(was, color, o));
       }
     }

@@ -37,6 +37,7 @@ import 'hair.dart' show HairFit;
 import 'layer.dart' show buildHemShade, buildOuterShell, buildTopExtras;
 import 'mesh.dart';
 import 'paint.dart';
+import 'painted/smooth.dart';
 import 'painter.dart';
 import 'parts.dart';
 import 'spec.dart';
@@ -309,7 +310,7 @@ List<EquipPiece> equipPieces(
   final out = <EquipPiece>[];
   // (The accessories are all cut from one model of the character.)
   FacetModel? model;
-  FacetModel dressed() => model ??= FacetModel.build(d.toSpec(), look);
+  FacetModel dressed() => model ??= _cutModel(d.toSpec(), look);
   for (final slot in [
     pieceTop,
     pieceOuter,
@@ -337,6 +338,33 @@ EquipPiece? equipPiece(
   FacetModel Function()? model,
   String? hem,
 }) {
+  final painted = d.style == FacetStyle.painted;
+  // (A painted character's model as given has its light rounded already:
+  // the pieces are cut from it with its facets' own normals.)
+  final from = model == null || !painted
+      ? model
+      : () {
+          final given = model();
+          return _cutModels[given] ??= _cutModel(given.spec, look);
+        };
+  final piece = _equipPiece(d, slot, look, from, hem);
+  // (The painted look's light is rounded over the facets, as on the
+  // character itself.)
+  if (piece != null && painted) {
+    smoothFacetLight(piece.mesh);
+  }
+  return piece;
+}
+
+/// [equipPiece] with its facets' own normals in every style: what the
+/// pieces are fitted to each other by.
+EquipPiece? _equipPiece(
+  CharacterDesign d,
+  String slot,
+  FacetLook look,
+  FacetModel Function()? model,
+  String? hem,
+) {
   return switch (slot) {
     pieceTop when _isClear(d.top) => _clearPiece(d, d.top, slot, look),
     pieceTop => _topPiece(d, d.top, slot, look),
@@ -350,7 +378,7 @@ EquipPiece? equipPiece(
       final acc? => _accessoryPiece(
         d,
         acc,
-        model ?? () => FacetModel.build(d.toSpec(), look),
+        model ?? () => _cutModel(d.toSpec(), look),
         look,
       ),
       null => null,
@@ -485,7 +513,7 @@ EquipPiece? _clearPiece(
   final part = FacetParts.top(id);
   if (part == null) return null;
   final worn = _wearing(d, slot);
-  final model = FacetModel.build(worn.toSpec(), look);
+  final model = _cutModel(worn.toSpec(), look);
   final plastic = model.parts[clearLayerPart];
   if (plastic == null) return null;
   final trim = model.parts[clearLayerTrimPart];
@@ -572,11 +600,12 @@ EquipPiece? _topPiece(
   final worn = _wearing(d, slot);
   final s = worn.toSpec();
   final page = paintBody(s, look.textureScale);
+  final flat = _flatOf(s, page, look.textureScale);
   final open = slot == pieceOuter && _wornOpen(d);
   // (Bare skin to tell the cloth from: the same character bare chested,
   // and an arm painted bare.)
   // (Armour: what it paints, on its own rings: the same spec bare.)
-  final bare = paintBody(
+  final bare = _flatBody(
     part.overTop
         ? s.withLook(
             wearing: (style: underBareChest.style, part: underBareChest.id),
@@ -588,13 +617,13 @@ EquipPiece? _topPiece(
   );
   final skinArm = _skinArm(s, look.textureScale);
   bool cloth(FacetMesh m, int t) =>
-      _differs(m, t, page, bare, look.textureScale) &&
-      _differs(m, t, page, skinArm, look.textureScale);
+      _differs(m, t, flat, bare, look.textureScale) &&
+      _differs(m, t, flat, skinArm, look.textureScale);
   // (What of the torso is painted in the bottoms' colours is the
   // bottoms': the base set's own tops paint the seat, shorts or trousers,
   // from their hem down. Told apart by painting it again with the bottoms
   // in other colours: those triangles are left to the bottoms' piece.)
-  final reseated = paintBody(
+  final reseated = _flatBody(
     worn
         .copyWith(
           colors: {
@@ -610,7 +639,7 @@ EquipPiece? _topPiece(
   // (Half its points in the seat's colours is the seat's: the shorts'
   // waistband runs across the middle of a band of the torso.)
   bool seat(FacetMesh m, int t) =>
-      _differs(m, t, page, reseated, look.textureScale, votes: 2);
+      _differs(m, t, flat, reseated, look.textureScale, votes: 2);
 
   final torso = FacetBuilder(Tex.page.toDouble());
   final under = FacetBuilder(Tex.page.toDouble());
@@ -725,7 +754,7 @@ EquipPiece? _hoodPiece(CharacterDesign d, FacetLook look) {
   if (part?.hood == null || d.outer == null || _isClear(d.outer)) {
     return null;
   }
-  final jacket = equipPiece(d, pieceOuter, look: look);
+  final jacket = _equipPiece(d, pieceOuter, look, null, null);
   if (jacket == null) return null;
   final worn = _wearing(d, pieceHood);
   final s = worn.toSpec();
@@ -1104,14 +1133,20 @@ List<EquipPiece> _piecesUnder(CharacterDesign d, String slot, FacetLook look) {
         if (!(top as TopPart).isOuter &&
             !_underTops.contains(top.id) &&
             !bulkyParts.contains(top.id))
-          ?equipPiece(d.copyWith(top: top.id), pieceTop, look: look),
+          ?_equipPiece(d.copyWith(top: top.id), pieceTop, look, null, null),
     if (slot == pieceOuter || slot == pieceTop)
       for (final b in FacetParts.fitting(PartSlot.bottom, d.body))
         if (!_underBottoms.contains(b.id) && !bulkyParts.contains(b.id))
-          ?equipPiece(d.copyWith(bottom: b.id), pieceBottoms, look: look),
+          ?_equipPiece(
+            d.copyWith(bottom: b.id),
+            pieceBottoms,
+            look,
+            null,
+            null,
+          ),
     if (slot == pieceBottoms)
       for (final sock in FacetParts.fitting(PartSlot.socks, d.body))
-        ?equipPiece(d.copyWith(socks: sock.id), pieceSocks, look: look),
+        ?_equipPiece(d.copyWith(socks: sock.id), pieceSocks, look, null, null),
   ];
   if (_underCache.length > 8) _underCache.remove(_underCache.keys.first);
   return _underCache[key] = out;
@@ -1457,13 +1492,14 @@ EquipPiece? _bottomPiece(CharacterDesign d, FacetLook look, String end) {
   );
   final s = worn.toSpec();
   final page = paintBody(s, look.textureScale);
+  final flat = _flatOf(s, page, look.textureScale);
   // (Bare skin to tell the cloth from: in boxers, and in underwear.)
   final refs = [
     for (final u in _underBottoms)
-      paintBody(worn.copyWith(bottom: u).toSpec(), look.textureScale),
+      _flatBody(worn.copyWith(bottom: u).toSpec(), look.textureScale),
   ];
   bool cloth(FacetMesh m, int t) =>
-      refs.every((r) => _differs(m, t, page, r, look.textureScale));
+      refs.every((r) => _differs(m, t, flat, r, look.textureScale));
 
   final torso = FacetBuilder(Tex.page.toDouble());
   buildTorso(
@@ -1735,7 +1771,8 @@ EquipPiece? _sockPiece(CharacterDesign d, FacetLook look) {
   final worn = _wearing(d, pieceSocks);
   final s = worn.toSpec();
   final page = paintBody(s, look.textureScale);
-  final plain = paintBody(
+  final flat = _flatOf(s, page, look.textureScale);
+  final plain = _flatBody(
     worn.copyWith(socks: 'plain').toSpec(),
     look.textureScale,
   );
@@ -1752,7 +1789,7 @@ EquipPiece? _sockPiece(CharacterDesign d, FacetLook look) {
     // Painted on the leg: where the leg's picture is not bare.
     _cover(
       l,
-      (i) => _differs(l, i, page, plain, look.textureScale),
+      (i) => _differs(l, i, flat, plain, look.textureScale),
       (y) => bareLegZoneAt(s, y),
       hides,
       covers,
@@ -1864,7 +1901,8 @@ EquipPiece? _accessoryPiece(
     accessories: {...d.accessories}..remove(slot),
     necklaces: slot == PartSlot.neck ? const [] : null,
   );
-  final bare = paintBody(without.toSpec(), look.textureScale);
+  final bare = _flatBody(without.toSpec(), look.textureScale);
+  final flat = _flatOf(model.spec, model.bodyPage, look.textureScale);
   final body = _join([model.parts['body']!, ?model.parts['hem']]);
   final painted = _pick(
     body,
@@ -1873,7 +1911,7 @@ EquipPiece? _accessoryPiece(
     // belt is painted, and hides it there.)
     (t) =>
         !_facesDown(body, t) &&
-        _differs(body, t, model.bodyPage, bare, look.textureScale, votes: 1),
+        _differs(body, t, flat, bare, look.textureScale, votes: 1),
   );
   // (Its picture there is only its own texels: the rest of those
   // triangles, the clothes it lies on, is left see-through, so a belt
@@ -1882,7 +1920,7 @@ EquipPiece? _accessoryPiece(
   // the top's and the bottoms' colours (where wearing it changed the
   // clothes' own paint, a trouser's waistband under a belt).)
   final page = model.bodyPage;
-  final reclothed = paintBody(
+  final reclothed = _flatBody(
     d
         .copyWith(
           colors: {
@@ -1900,7 +1938,7 @@ EquipPiece? _accessoryPiece(
   );
   final paintedPage = Uint32List(page.length);
   for (var i = 0; i < page.length; i++) {
-    if (page[i] != bare[i] && page[i] == reclothed[i]) {
+    if (flat[i] != bare[i] && flat[i] == reclothed[i]) {
       paintedPage[i] = page[i];
     }
   }
@@ -2038,6 +2076,30 @@ double _topHemY(CharacterDesign d, FacetSpec s) {
         ).length;
   return n < s.torso.length ? s.torso[n].y : s.torso.first.y;
 }
+
+/// The model of [s] the pieces are cut from: its facets' own normals in
+/// every style (a piece is set out and fitted along them), so a piece's
+/// shape never depends on the style; a painted piece's light is rounded
+/// once it is cut ([equipPiece]).
+FacetModel _cutModel(FacetSpec s, FacetLook look) =>
+    FacetModel.holding(s, look, smoothLight: false);
+
+final _cutModels = Expando<FacetModel>();
+
+/// The body page of [s] as the pieces are cut by: the base set's own
+/// flat picture, whatever the character's style. What is cloth and what
+/// is skin is told by where two pictures differ, texel for texel; a
+/// painted page's brush work runs a little over every edge, so the cut
+/// is made on the flat pictures and is the same in every style (the
+/// piece's own picture is the style's).
+Uint32List _flatBody(FacetSpec s, int scale) => paintBody(
+  s.style == FacetStyle.classic ? s : s.withLook(style: FacetStyle.classic),
+  scale,
+);
+
+/// [page] (the body page of [s]) as the pieces are cut by ([_flatBody]).
+Uint32List _flatOf(FacetSpec s, Uint32List page, int scale) =>
+    s.style == FacetStyle.classic ? page : _flatBody(s, scale);
 
 /// An arm painted bare, on its own page.
 Uint32List _skinArm(FacetSpec s, int scale) {
