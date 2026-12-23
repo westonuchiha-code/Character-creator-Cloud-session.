@@ -58,3 +58,15 @@ CarSpec car(String id) => _cars[id] ??= readCarSpec(id, exportBytes(id));
 
 /// All nine cars.
 List<CarSpec> allCars() => [for (final e in exports().cars) car(e.id)];
+
+/// An area's skid mark pictures (beside its file), by their set.
+Map<String, Uint8List> skidPictures(String id) {
+  final sets = (area(id).extras['skidMarks'] as Map?)?['sets'] as Map?;
+  final folder = Directory(exportsFolder).uri;
+  return {
+    for (final s in (sets ?? const {}).entries)
+      s.key as String: File.fromUri(
+        folder.resolve('$id${(s.value as Map)['suffix']}'),
+      ).readAsBytesSync(),
+  };
+}

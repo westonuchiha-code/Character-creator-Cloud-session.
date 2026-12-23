@@ -48,14 +48,14 @@ packages:
     source: hosted
     version: "2.1.2"
   car_kit:
-    dependency: "direct main"
+    dependency: "direct dev"
     description:
       path: "../../packages/car_kit"
       relative: true
     source: path
     version: "0.1.0"
   character_kit:
-    dependency: transitive
+    dependency: "direct dev"
     description:
       path: "../../packages/character_kit"
       relative: true
@@ -577,7 +577,7 @@ packages:
     source: hosted
     version: "1.1.1"
   room_kit:
-    dependency: "direct main"
+    dependency: "direct dev"
     description:
       path: "../../packages/room_kit"
       relative: true

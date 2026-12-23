@@ -87,6 +87,15 @@ class GlbFile {
     return false;
   }
 
+  /// Picture [image] of the file, as it is in it (PNG).
+  Uint8List imageBytes(int image) {
+    final v = _views[_list('images')[image]['bufferView']! as int];
+    final at = (v['byteOffset'] as int?) ?? 0;
+    return Uint8List.fromList(
+      Uint8List.sublistView(_bin, at, at + (v['byteLength']! as int)),
+    );
+  }
+
   /// Where each node is in the file's space: its 4x4 matrix (column
   /// major, as glTF), its parents' applied.
   late final List<Float64List> worldMatrices = _worldMatrices();

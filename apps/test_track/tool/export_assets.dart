@@ -1,12 +1,16 @@
 // The game's assets, written with the creators' own exporters: the four
 // road areas (room_kit's samples) and the nine stock cars (car_kit's
-// presets), each as the .glb the creators export, plus a manifest. A
-// build tool: the game itself never builds cars or areas, it reads
-// these files.
+// presets), each as the .glb the creators export in their Clean look
+// (sharp pictures, smoothly filtered: the look this game draws in), each
+// area's skid mark pictures beside it (EXPORTS.md, Skid marks), plus a
+// manifest. A build tool: the game itself never builds cars or areas, it
+// reads these files.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:car_kit/car_kit.dart';
+import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:room_kit/room_kit.dart';
 
 /// Writes every asset into [folder] (made if missing); [log] hears a
@@ -16,7 +20,13 @@ List<String> exportAssets(String folder, {void Function(String)? log}) {
   final dir = Directory(folder)..createSync(recursive: true);
   final files = <Map<String, Object?>>[];
 
-  void write(String kind, String id, String name, List<int> Function() make) {
+  const look = FacetLook.clean;
+  Uint8List write(
+    String kind,
+    String id,
+    String name,
+    Uint8List Function() make,
+  ) {
     final t = Stopwatch()..start();
     final bytes = make();
     final file = '$id.glb';
@@ -26,6 +36,7 @@ List<String> exportAssets(String folder, {void Function(String)? log}) {
       '$file: ${(bytes.length / 1024).round()} KB, '
       '${(t.elapsedMilliseconds / 1000).toStringAsFixed(1)} s',
     );
+    return bytes;
   }
 
   final areas = {
@@ -35,10 +46,24 @@ List<String> exportAssets(String folder, {void Function(String)? log}) {
     'track_circuit': trackSample,
   };
   for (final e in areas.entries) {
-    write('area', e.key, e.value.name, () => exportRoomGlb(e.value));
+    final glb = write(
+      'area',
+      e.key,
+      e.value.name,
+      () => exportRoomGlb(e.value, look: look),
+    );
+    for (final p in roomSkidCompanions(glb).entries) {
+      File.fromUri(dir.uri.resolve('${e.key}${p.key}'))
+          .writeAsBytesSync(p.value);
+    }
   }
   for (final d in CarKit.presets) {
-    write('car', 'car_${d.body}', d.name, () => exportCarGlb(buildCarModel(d)));
+    write(
+      'car',
+      'car_${d.body}',
+      d.name,
+      () => exportCarGlb(buildCarModel(d), look: look),
+    );
   }
   // (Last: a folder with a manifest is a whole set.)
   File.fromUri(dir.uri.resolve('manifest.json')).writeAsStringSync(

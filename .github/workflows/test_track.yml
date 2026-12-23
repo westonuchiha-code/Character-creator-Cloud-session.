@@ -53,6 +53,10 @@ jobs:
             /usr/local/lib/android/sdk/cmake/${{ env.ANDROID_CMAKE_VERSION }}
           key: android-ndk-${{ env.ANDROID_NDK_VERSION }}-cmake-${{ env.ANDROID_CMAKE_VERSION }}
       - run: flutter pub get
+      # The game reads the creators' exports, which are never in git.
+      - name: Write the exported cars and areas into the app's assets
+        if: matrix.app == 'test_track'
+        run: flutter test tool/export_assets_test.dart
       - name: "Build APK (retried: downloads sometimes fail)"
         run: |
           for attempt in 1 2 3; do

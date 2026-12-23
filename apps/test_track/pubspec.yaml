@@ -39,14 +39,17 @@ dependencies:
     path: ../../packages/app_shell
   engine3d:
     path: ../../packages/engine3d
-  car_kit:
-    path: ../../packages/car_kit
-  room_kit:
-    path: ../../packages/room_kit
   pad_input:
     path: ../../packages/pad_input
 
 dev_dependencies:
+  # Only tool/export_assets.dart uses the creators (to write their exports).
+  car_kit:
+    path: ../../packages/car_kit
+  character_kit:
+    path: ../../packages/character_kit
+  room_kit:
+    path: ../../packages/room_kit
   flutter_test:
     sdk: flutter
 

@@ -1,180 +1,370 @@
-// Pictures of the test circuit, for review: the car on the grid, two
-// moments of a lap driven by the test autopilot (the front wheels
-// steered), and the whole circuit from above. Classic renderer, or the
-// GPU one when Flutter GPU is on:
+// Review pictures of the game: scripted drives with the game's own
+// session, camera and renderer, as sheets.
 //
-//   flutter test tool/shot_test.dart --dart-define=OUT=<folder> \
-//     [--dart-define=CAR=<body id>] [--enable-impeller --enable-flutter-gpu]
+//   flutter test tool/shot_test.dart --enable-impeller --enable-flutter-gpu \
+//     --dart-define=OUT=<folder> [--dart-define=SHEETS=cars,drift]
+//
+// Sheets: cars, areas, drift, jump, roll, lamps, bridge, screen. Without the two
+// flags they are drawn by the Classic renderer.
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:car_kit/car_kit.dart';
+import 'package:app_shell/app_shell.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:test_track/src/chase.dart';
-import 'package:test_track/src/driving.dart';
-import 'package:test_track/src/race_car.dart';
-import 'package:test_track/src/track.dart';
-import 'package:test_track/src/track_scene.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:test_track/main.dart';
+import 'package:test_track/src/game/drive_page.dart';
+import 'package:test_track/src/game/drive_session.dart';
+import 'package:test_track/src/game/game_assets.dart';
+import 'package:test_track/src/game/pick_page.dart';
+import 'package:test_track/src/sim/controls.dart';
+import 'package:test_track/src/sim/vec.dart';
 
-import '../test/autopilot.dart';
+import '../test/support/exports.dart';
+import 'shots.dart';
 
-void main() {
-  const out = String.fromEnvironment('OUT', defaultValue: '.');
-  const carId = String.fromEnvironment('CAR');
-  TestWidgetsFlutterBinding.ensureInitialized();
-  test('test track shots', () async {
-    final gpuOn = await GpuRenderer.prepare();
-    final Renderer r = gpuOn ? GpuRenderer() : Renderer();
-    final t = Track.circuit();
-    final ts = await TrackScene.build(t);
-    final design = CarKit.presets.firstWhere(
-      (d) => carId.isEmpty || d.body == carId,
-    );
-    final car = await loadRaceCar(design, inline: true);
-    ts.scene.root.add(car.car.root);
-    final rig = ChaseRig();
-    const w = 640, h = 480;
-    final options = RenderOptions.clean.copyWith(drawDistance: 150);
+const _out = String.fromEnvironment('OUT', defaultValue: '.');
+const _only = String.fromEnvironment('SHEETS');
 
-    final (x, z) = t.at(-8);
-    final s = DriveState(x: x, z: z, heading: t.heading(t.locate(x, z).index));
-    void place(double dt) {
-      car.car.root
-        ..position = Vector3(s.x, ts.groundY(t.locate(s.x, s.z).offset), s.z)
-        ..rotation = Quaternion.axisAngle(Vector3(0, 1, 0), s.heading);
-      car.car.roll(s.roll);
-      car.car.steer(s.steer);
-      rig.follow(s, dt);
-      ts.follow(s.x, s.z);
-    }
-
-    Future<ui.Image> shot(Camera cam) async {
-      final rec = ui.PictureRecorder();
-      r.paint(
-        ui.Canvas(rec),
-        const ui.Size(w * 1.0, h * 1.0),
-        ts.scene,
-        cam,
-        options,
-      );
-      final pic = rec.endRecording();
-      final img = await pic.toImage(w, h);
-      pic.dispose();
-      return img;
-    }
-
-    final shots = <ui.Image>[];
-    place(0);
-    shots.add(await shot(rig.camera));
-    // Round the lap: a moment in the first bend and one in the hairpin.
-    const dt = 1 / 60;
-    var steered = 0.0, steeredAt = 0.0;
-    var taken = 0;
-    for (var i = 0; i < 60 * 60 && taken < 2; i++) {
-      final input = autopilot(t, s);
-      final spot = t.locate(s.x, s.z);
-      s.step(dt, input, car.handling, onRoad: t.onRoad(spot.offset));
-      place(dt);
-      if (s.steer.abs() > steered) {
-        steered = s.steer.abs();
-        steeredAt = spot.distance;
-      }
-      final mark = taken == 0 ? 205.0 : 330.0;
-      if (spot.distance > mark && spot.distance < mark + 50) {
-        shots.add(await shot(rig.camera));
-        taken++;
-      }
-    }
-    // Standing, full lock to the left: the front right wheel close up.
-    s.speed = 0;
-    for (var i = 0; i < 60; i++) {
-      s.step(dt, const DriveInput(steer: -1), car.handling);
-    }
-    place(0);
-    shots.add(await shot(_carShot(car, s, 'wheel')));
-    // ignore: avoid_print
-    print(
-      'most steer ${steered.toStringAsFixed(2)} rad at ${steeredAt.round()} m',
-    );
-    // From above, the whole circuit (fog off for it).
-    final (a, b, c, d) = t.bounds;
-    final mid = Vector3((a + c) / 2, 0, (b + d) / 2);
-    final top = Camera(fov: 50, pitch: -1.2, yaw: 0, near: 1)
-      ..position = mid + Vector3(0, 290, 110);
-    ts.follow(mid.x, mid.z);
-    final fogFar = ts.scene.fogFar, fogNear = ts.scene.fogNear;
-    ts.scene
-      ..fogNear = 900
-      ..fogFar = 1000;
-    final rTop = Renderer();
-    final rec = ui.PictureRecorder();
-    rTop.paint(
-      ui.Canvas(rec),
-      const ui.Size(w * 1.0, h * 1.0),
-      ts.scene,
-      top,
-      const RenderOptions(drawDistance: 1000, lowRes: 480),
-    );
-    shots.add(await rec.endRecording().toImage(w, h));
-    ts.scene
-      ..fogNear = fogNear
-      ..fogFar = fogFar;
-
-    // Another body on the grid.
-    final other = await loadRaceCar(
-      CarKit.presets.firstWhere((d) => d.body != design.body),
-      inline: true,
-    );
-    ts.scene.root.children.remove(car.car.root);
-    ts.scene.root.add(other.car.root);
-    final g = DriveState(
-      x: x,
-      z: z,
-      heading: t.heading(t.locate(x, z).index),
-      steer: 0.2,
-    );
-    other.car.root
-      ..position = Vector3(g.x, 0, g.z)
-      ..rotation = Quaternion.axisAngle(Vector3(0, 1, 0), g.heading);
-    other.car.steer(g.steer);
-    ts.follow(g.x, g.z);
-    shots.add(await shot(_carShot(other, g, 'full')));
-
-    // 3 x 2.
-    final sheet = ui.PictureRecorder();
-    final cv = ui.Canvas(sheet);
-    for (var i = 0; i < shots.length; i++) {
-      cv.drawImage(
-        shots[i],
-        ui.Offset((i % 3) * (w + 6.0), (i ~/ 3) * (h + 6.0)),
-        ui.Paint(),
-      );
-    }
-    final img = await sheet.endRecording().toImage(w * 3 + 12, h * 2 + 6);
-    final png = await img.toByteData(format: ui.ImageByteFormat.png);
-    Directory(out).createSync(recursive: true);
-    final name =
-        'test_track_${gpuOn ? 'gpu' : 'classic'}'
-        '${carId.isEmpty ? '' : '_$carId'}.png';
-    File('$out/$name').writeAsBytesSync(png!.buffer.asUint8List());
-    // ignore: avoid_print
-    print('$out/$name (${gpuOn ? 'GPU' : 'Classic'} renderer)');
-    expect(shots.length, 6);
-    expect(math.max(steered, 0.05), greaterThan(0.05));
-  }, timeout: const Timeout(Duration(minutes: 5)));
+Future<void> _font(String family, String file) async {
+  final root = Platform.environment['FLUTTER_ROOT'];
+  final f = File('$root/bin/cache/artifacts/material_fonts/$file');
+  if (root == null || !f.existsSync()) return;
+  await (FontLoader(
+    family,
+  )..addFont(f.readAsBytes().then(ByteData.sublistView))).load();
 }
 
-/// [car]'s camera shot [name] (car_kit's, in car space) where the car
-/// stands at [s].
-Camera _carShot(RaceCar car, DriveState s, String name) {
-  final cam = car.car.model.shots[name]!.camera(fov: 34);
-  final p = cam.position;
-  final c = math.cos(s.heading), n = math.sin(s.heading);
-  cam
-    ..position = Vector3(s.x + p.x * c + p.z * n, p.y, s.z - p.x * n + p.z * c)
-    ..yaw += s.heading;
-  return cam;
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late Renderer r;
+  setUpAll(() async {
+    await _font('R', 'Roboto-Regular.ttf');
+    await _font('Roboto', 'Roboto-Regular.ttf');
+    await _font('MaterialIcons', 'MaterialIcons-Regular.otf');
+    final gpu = await GpuRenderer.prepare();
+    // ignore: avoid_print
+    print(gpu ? 'GPU renderer' : 'Classic: ${GpuRenderer.unavailableReason}');
+    r = GpuRenderer();
+  });
+
+  void make(String name, Future<void> Function() body) {
+    final on = _only.isEmpty || _only.split(',').contains(name);
+    if (!on) return;
+    test(name, body, timeout: const Timeout(Duration(minutes: 10)));
+  }
+
+  String kmh(DriveSession s) => '${s.car.speedKmh.abs().round()} km/h';
+
+  make('cars', () async {
+    final shots = <(ui.Image, String)>[];
+    const where = ['town_streets', 'interchange', 'road_network'];
+    for (final (i, e) in exports().cars.indexed) {
+      final s = await session(where[i % 3], e.id);
+      final road = s.area.area.roads.firstWhere(
+        (r) => r.id == ['ring', 'cross', 'main'][i % 3],
+      );
+      final line = road.lanes.first.points;
+      startOn(s, line, line.length ~/ 4 + i, 9);
+      final d = along(line, 10)..index = line.length ~/ 4 + i;
+      run(s, 1.2, (_) => d.drive(s.car));
+      final cam = beside(s, round: i.isEven ? 132 : -40, far: 5.4, up: 1.5);
+      shots.add((
+        await shoot(s, r, width: 640, height: 400, from: cam),
+        '${e.name}, ${exports().byId(where[i % 3]).name}',
+      ));
+    }
+    await sheet('$_out/cars.png', shots, across: 3);
+  });
+
+  make('areas', () async {
+    final shots = <(ui.Image, String)>[];
+    for (final (area, car, road, share) in [
+      ('town_streets', 'car_hotHatch', 'east', 0.08),
+      ('town_streets', 'car_keiTruck', 'ring', 0.55),
+      ('interchange', 'car_keiVan', 'nb_off', 0.2),
+      ('interchange', 'car_kei4x4', 'hw', 0.2),
+      ('road_network', 'car_tallWagon', 'main', 0.2),
+      ('road_network', 'car_retroCoupe', 'hw', 0.3),
+      ('track_circuit', 'car_roadster', '', 0.25),
+      ('track_circuit', 'car_gullwingCoupe', '', 0.75),
+    ]) {
+      final s = await session(area, car);
+      final track = s.track;
+      final line = track != null
+          ? track.racingLine
+          : s.area.area.road(road)!.lanes.last.points;
+      final from = (line.length * share).round();
+      final slow = road == 'ring';
+      startOn(s, line, from, slow ? 7 : 12);
+      final d = along(line, slow ? 9 : 17, loop: track != null)..index = from;
+      run(s, 1.6, (_) => d.drive(s.car));
+      shots.add((
+        await shoot(s, r),
+        '${exports().byId(area).name}: ${s.view.spec.name}, ${kmh(s)}',
+      ));
+    }
+    await sheet('$_out/areas.png', shots);
+  });
+
+  make('drift', () async {
+    final shots = <(ui.Image, String)>[];
+    final s = await session('road_network', 'car_roadster');
+    final line = s.area.area.road('main')!.lanes.first.points;
+    startOn(s, line, 4, 15);
+    Future<void> take(String what) async => shots.add((
+      await shoot(s, r),
+      '$what: ${kmh(s)}, slide ${(s.car.slideAngle.abs() * 57.3).round()} deg',
+    ));
+    final d = along(line, 17)..index = 4;
+    // Steered by where the car is going, not where it points, so the
+    // slide follows the road.
+    CarControls slide(double throttle, {double hand = 0}) {
+      d.drive(s.car);
+      final to = line[math.min(d.index + 5, line.length - 1)] - s.car.origin;
+      final v = s.car.velocity;
+      final off = wrapAngle(math.atan2(to.x, to.z) - math.atan2(v.x, v.z));
+      return CarControls(
+        throttle: throttle,
+        handbrake: hand,
+        steer: (-off * 4).clamp(-1.0, 1.0),
+      );
+    }
+
+    run(s, 0.8, (_) => d.drive(s.car));
+    await take('Turning in');
+    run(s, 0.4, (_) => slide(0, hand: 1));
+    await take('Handbrake');
+    run(s, 0.5, (_) => slide(1));
+    await take('On the power');
+    run(s, 0.6, (_) => slide(1));
+    await take('Holding it');
+    run(s, 0.6, (_) => slide(1));
+    await take('Holding it');
+    final (at, _) = s.car.drawn(1);
+    shots.add((
+      await shoot(s, r, from: lookAt(at + const Vec3(9, 13, 9), at, fov: 60)),
+      'The marks from above',
+    ));
+    await sheet('$_out/drift.png', shots);
+  });
+
+  make('jump', () async {
+    final shots = <(ui.Image, String)>[];
+    final s = await session('track_circuit', 'car_keiTruck');
+    final t = s.track!;
+    final line = t.centreLine;
+    final jump = t.ramps.firstWhere((x) => x.jump);
+    final from = ((jump.from - 26) / t.length * line.length).round();
+    startOn(s, line, from, 14);
+    final d = along(line, 15, loop: true)..index = from;
+    CarControls go(double _) => d.drive(s.car);
+    Future<void> take(String what) async {
+      final squeeze = s.car.wheels
+          .map((w) => (w.compression * 100).round())
+          .join('/');
+      final label = '$what: ${kmh(s)}, springs $squeeze cm';
+      shots
+        ..add((await shoot(s, r), label))
+        ..add((
+          await shoot(s, r, from: beside(s, round: -78, far: 6.5, up: 1.7)),
+          'from the side',
+        ));
+    }
+
+    runUntil(s, () => s.car.origin.z > jump.lip!.z - 3.5, go);
+    await take('Up the kicker');
+    runUntil(s, () => s.car.airTime > 0.05, go);
+    await take('Take-off');
+    runUntil(s, () => s.car.airTime > 0.3, go);
+    await take('In the air');
+    runUntil(s, () => s.car.wheelsOnGround > 1, go);
+    var most = 0.0;
+    runUntil(
+      s,
+      () {
+        final now = s.car.wheels.fold(0.0, (a, w) => a + w.compression);
+        final past = now < most - 0.01 && most > 0.1;
+        most = math.max(most, now);
+        return past;
+      },
+      go,
+      most: 0.5,
+    );
+    await take('Landed');
+    run(s, 0.22, go);
+    await take('Springing back');
+    await sheet('$_out/jump.png', shots);
+  });
+
+  make('roll', () async {
+    final shots = <(ui.Image, String)>[];
+    for (final car in ['car_keiVan', 'car_hotHatch']) {
+      final s = await session('track_circuit', car);
+      final line = s.track!.centreLine;
+      startOn(s, line, line.length - 10, 15);
+      Future<void> take(String what) async => shots.add((
+        await shoot(s, r),
+        '${s.view.spec.name}, $what: ${kmh(s)}, leaning '
+            '${(math.asin(s.car.left.y).abs() * 57.3).toStringAsFixed(1)} deg',
+      ));
+      run(s, 0.5, (_) => const CarControls(throttle: 0.4));
+      await take('straight');
+      run(s, 0.55, (_) => const CarControls(steer: 0.8, throttle: 0.4));
+      await take('right');
+      run(s, 0.75, (_) => const CarControls(steer: -0.9, throttle: 0.4));
+      await take('left');
+      run(s, 0.45, (_) => const CarControls(brake: 1));
+      await take('braking');
+    }
+    await sheet('$_out/roll.png', shots);
+  });
+
+  make('lamps', () async {
+    final shots = <(ui.Image, String)>[];
+    for (final e in exports().cars) {
+      final s = await session('track_circuit', e.id);
+      run(s, 0.6, (_) => CarControls.none);
+      for (final (brake, reverse, what) in [
+        (false, false, 'driving'),
+        (true, false, 'braking'),
+        (false, true, 'reversing'),
+      ]) {
+        s.view.lamps(brake: brake, reverse: reverse);
+        shots.add((
+          await shoot(
+            s,
+            r,
+            width: 300,
+            height: 190,
+            from: beside(s, round: 0, far: 4.4, up: 0.75, fov: 26),
+          ),
+          '${e.name}, $what',
+        ));
+      }
+    }
+    await sheet('$_out/lamps.png', shots, across: 6);
+  });
+
+  make('bridge', () async {
+    final shots = <(ui.Image, String)>[];
+    final s = await session('interchange', 'car_tallWagon');
+    Future<void> drive(String road, String way, bool Function() at) async {
+      final line = s.area.area.road(road)!.lanes.first.points;
+      startOn(s, line, 3, 14);
+      final d = along(line, 15)..index = 3;
+      runUntil(s, at, (_) => d.drive(s.car));
+      shots.add((await shoot(s, r), '$way, ${kmh(s)}'));
+    }
+
+    double x() => s.car.origin.x.abs();
+    double z() => s.car.origin.z.abs();
+    await drive('cross', 'Up to the bridge', () => x() < 22);
+    await drive('cross', 'On the bridge', () => x() < 6);
+    await drive('hw', 'Toward the bridge', () => z() < 18);
+    await drive('hw', 'Under it', () => z() < 1);
+    final o = s.car.origin;
+    await drive('hw', 'Out the other side', () {
+      final n = s.car.origin;
+      return n.z.sign != 0 && z() < 9 && (n.z > 0) == (s.car.velocity.z > 0);
+    });
+    shots.add((
+      await shoot(
+        s,
+        r,
+        from: lookAt(o + const Vec3(16, 9, 16), o + const Vec3(0, 2, 0)),
+      ),
+      'From outside',
+    ));
+    await sheet('$_out/bridge.png', shots);
+  });
+
+  if (_only.isEmpty || _only.split(',').contains('screen')) {
+    testWidgets('screen', (tester) async {
+      tester.view
+        ..physicalSize = const Size(844 * 2, 390 * 2)
+        ..devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      final dir = Directory.systemTemp.createTempSync('test_track_shot');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final services = (await tester.runAsync(
+        () => ShellServices.create(appConfig, root: dir),
+      ))!;
+      final key = GlobalKey();
+      Future<void> save(String name) async {
+        await tester.runAsync(() async {
+          final b =
+              key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+          await savePicture('$_out/$name', await b.toImage(pixelRatio: 2));
+        });
+      }
+
+      Widget app(Widget home) => RepaintBoundary(
+        key: key,
+        child: ShellApp(services: services, home: (_) => home),
+      );
+      final s = (await tester.runAsync(
+        () => session('track_circuit', 'car_retroCoupe'),
+      ))!;
+      await tester.pumpWidget(
+        app(
+          DrivePage(
+            carName: 'Retro Coupe',
+            areaName: 'Track',
+            touch: true,
+            loadArea: () async => s.area,
+            loadCar: () async => s.view,
+          ),
+        ),
+      );
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump();
+      final page = tester.state<DrivePageState>(find.byType(DrivePage));
+      for (var i = 0; i < 20 && page.session == null; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump();
+      }
+      final gas = await tester.startGesture(
+        tester.getCenter(find.byKey(const Key('gas'))),
+      );
+      for (var i = 0; i < 110; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      final pad = tester.getRect(find.byKey(const Key('steer')));
+      final steer = await tester.startGesture(
+        Offset(pad.center.dx + 66, pad.bottom - 60),
+      );
+      for (var i = 0; i < 38; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      // (Textures finish going to the card between frames.)
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 500)),
+      );
+      await tester.pump(const Duration(milliseconds: 16));
+      await save('screen_phone.png');
+      await gas.up();
+      await steer.up();
+      final assets = GameAssets(bundle: _DiskBundle());
+      await tester.pumpWidget(app(PickPage(assets: assets)));
+      await tester.runAsync(() => assets.catalog());
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await save('screen_picker.png');
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+}
+
+class _DiskBundle extends CachingAssetBundle {
+  @override
+  Future<ByteData> load(String key) async =>
+      ByteData.sublistView(File(key).readAsBytesSync());
 }

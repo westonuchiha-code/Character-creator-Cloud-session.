@@ -1,0 +1,308 @@
+// The drive as the game runs it, on the real exports: what is drawn, the
+// camera, the skid marks, the laps and putting the car back.
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:test_track/src/exports/glb.dart';
+import 'package:test_track/src/game/drive_session.dart';
+import 'package:test_track/src/scene/area_view.dart';
+import 'package:test_track/src/scene/car_view.dart';
+import 'package:test_track/src/scene/skid_marks.dart';
+import 'package:test_track/src/sim/car_body.dart';
+import 'package:test_track/src/sim/controls.dart';
+import 'package:test_track/src/sim/ground.dart';
+import 'package:test_track/src/sim/vec.dart';
+
+import 'support/driver.dart';
+import 'support/exports.dart';
+
+const frame = 1 / 60;
+
+Future<DriveSession> session(String area, String car) async => DriveSession(
+  await AreaView.build(
+    await prepareArea((area, exportBytes(area))),
+    skidPictures(area),
+  ),
+  await CarView.build(await prepareCar((car, exportBytes(car)))),
+);
+
+/// How many shown triangles with any area a file has.
+int trianglesOf(Uint8List bytes) {
+  final glb = GlbFile.parse(bytes);
+  var n = 0;
+  void walk(int i) {
+    if (glb.hidden(i)) return;
+    glb.forEachTriangle(i, (_, ax, ay, az, bx, by, bz, cx, cy, cz) {
+      final a = Vec3(ax, ay, az);
+      final k = (Vec3(bx, by, bz) - a).cross(Vec3(cx, cy, cz) - a);
+      if (k.length > 1e-8) n++;
+    });
+    glb.childrenOf(i).forEach(walk);
+  }
+
+  glb.roots.forEach(walk);
+  return n;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('everything an area\'s file shows is drawn, in few pieces', () async {
+    for (final id in areaIds) {
+      final bytes = exportBytes(id);
+      final p = await prepareArea((id, bytes));
+      expect(p.model.triangles, closeTo(trianglesOf(bytes), 60), reason: id);
+      expect(p.model.meshes.length, lessThan(140), reason: id);
+      // Every surface with a picture has it; the layers are kept.
+      for (final (i, s) in p.model.surfaces.indexed) {
+        final picture = p.model.pictureOf[i];
+        if (picture != null) {
+          expect(p.model.pictures[picture]!.sublist(1, 4), 'PNG'.codeUnits);
+        }
+        expect(int.tryParse(s.name), isNull, reason: 'its own name is back');
+        expect(s.lit, isFalse, reason: 'its light is baked');
+      }
+      expect(p.model.meshes.map((m) => m.layer).toSet(), contains(-2));
+      expect(p.model.meshes.map((m) => m.layer).toSet(), contains(-1));
+      // What breaks is a thing of its own.
+      final groups = p.model.meshes.map((m) => m.group).toSet();
+      for (final b in p.area.breakables) {
+        expect(groups, contains(b.node), reason: id);
+      }
+    }
+  });
+
+  test('every car: its wheels move and turn, its lamps light', () async {
+    for (final e in exports().cars) {
+      final v = await CarView.build(
+        await prepareCar((e.id, exportBytes(e.id))),
+      );
+      expect(v.wheelNodes, 4, reason: e.id);
+      expect(v.triangles, greaterThan(1500), reason: e.id);
+      final s = DriveSession(
+        await AreaView.build(
+          await prepareArea(('track_circuit', exportBytes('track_circuit'))),
+          const {},
+        ),
+        v,
+      );
+      expect(v.lampLit('tail'), isFalse, reason: e.id);
+      expect(v.lampLit('reverse'), isFalse, reason: e.id);
+      final hubs = [
+        for (final n in v.root.children)
+          if (n.name.startsWith('wheel ')) n,
+      ];
+      expect(hubs, hasLength(4));
+      final still = [for (final h in hubs) h.position.y];
+      s.car.place(s.car.origin + const Vec3(0, 1, 0), s.car.yaw);
+      s.advance(frame, CarControls.none);
+      for (final (i, h) in hubs.indexed) {
+        expect(h.position.y, lessThan(still[i] - 0.05), reason: 'it hangs');
+      }
+      for (var i = 0; i < 90; i++) {
+        s.advance(frame, const CarControls(throttle: 0.5));
+      }
+      expect(v.lampLit('tail'), isFalse);
+      s.advance(frame, const CarControls(brake: 1));
+      expect(v.lampLit('tail'), isTrue, reason: e.id);
+      expect(v.lampLit('reverse'), isFalse);
+      for (var i = 0; i < 180; i++) {
+        s.advance(frame, const CarControls(brake: 1));
+      }
+      expect(s.car.reversing, isTrue);
+      expect(v.lampLit('reverse'), isTrue, reason: e.id);
+      expect(v.lampLit('tail'), isFalse);
+    }
+  });
+
+  test('a file that is not a car is refused', () async {
+    await expectLater(
+      prepareCar(('x', exportBytes('track_circuit'))),
+      throwsFormatException,
+    );
+    await expectLater(
+      prepareCar(('x', Uint8List.fromList(List.filled(64, 7)))),
+      throwsFormatException,
+    );
+  });
+
+  test('the camera is never in the ground, a wall or a bridge', () async {
+    final hit = GroundHit(), wall = WallHit();
+    final random = math.Random(5);
+    var frames = 0, held = 0;
+    for (final id in areaIds) {
+      final s = await session(id, 'car_keiVan');
+      final spots = s.area.area.resetSpots;
+      for (var n = 0; n < 24; n++) {
+        final at = spots[random.nextInt(spots.length)];
+        s.car.placeOn(
+          s.world,
+          at.position.x,
+          at.position.z,
+          random.nextDouble() * 6.3,
+          below: at.position.y + 0.5,
+        );
+        s.car.velocity = s.car.forward * (random.nextDouble() * 25);
+        s.camera.snap();
+        var steer = 0.0;
+        for (var i = 0; i < 180; i++) {
+          if (i % 30 == 0) steer = random.nextDouble() * 2 - 1;
+          s.advance(
+            frame,
+            CarControls(
+              throttle: 1,
+              steer: steer,
+              handbrake: n % 3 == 0 && i % 60 < 15 ? 1 : 0,
+            ),
+          );
+          final o = s.car.origin;
+          if (s.world.areasAt(o.x, o.z).isEmpty) continue;
+          final p = s.camera.camera.position;
+          final where = '$id drive $n frame $i at $p, car at $o';
+          frames++;
+          if (s.camera.free < 0.95) held++;
+          expect(p.x.isFinite && p.y.isFinite && p.z.isFinite, isTrue);
+          if (s.world.surfaceBelow(p.x, p.z, p.y + 0.6, hit)) {
+            expect(p.y - hit.y, greaterThan(0.15), reason: where);
+          }
+          // Outside every wall.
+          expect(
+            s.world.deepestWall(
+              p.x,
+              p.z,
+              p.x,
+              p.z,
+              0.12,
+              p.y - 0.05,
+              p.y + 0.05,
+              0,
+              0,
+              wall,
+            ),
+            isFalse,
+            reason: '$where: in a ${wall.kind.name} ${wall.source}',
+          );
+        }
+      }
+    }
+    // ignore: avoid_print
+    print('$frames frames, the camera held in by something in $held');
+    expect(held, greaterThan(50));
+  });
+
+  test('a drift leaves marks, and the grass takes its own', () async {
+    final s = await session('track_circuit', 'car_roadster');
+    expect(s.skids.pieces, 0);
+    for (var i = 0; i < 100; i++) {
+      s.advance(frame, const CarControls(throttle: 1));
+    }
+    for (var i = 0; i < 40; i++) {
+      s.advance(frame, const CarControls(steer: 1, handbrake: 1));
+    }
+    expect(s.skids.laidKinds, contains('rubber brake'));
+    // Straight on over the grass: prints of the rolling tyres.
+    s.car.placeOn(s.world, 0, 0, 0);
+    s.skids.lift();
+    for (var i = 0; i < 90; i++) {
+      s.advance(frame, const CarControls(throttle: 0.4));
+    }
+    expect(s.skids.laidKinds, contains('turf print'));
+  });
+
+  test('a long slide is one unbroken mark a wheel, and the oldest marks '
+      'go', () async {
+    final s = await session('track_circuit', 'car_roadster');
+    final marks = SkidMarks(
+      s.area.area.extras['skidMarks']! as Json,
+      s.area.skidPictures,
+      budget: 300,
+    );
+    final flat = FlatGround();
+    final c = CarBody(s.car.spec)..placeOn(flat, 0, 0, 0);
+    c.velocity = c.forward * 20;
+    var slid = 0.0;
+    for (var i = 0; i < 60 * 14; i++) {
+      c.controls = CarControls(
+        throttle: 1,
+        steer: 1,
+        handbrake: i < 24 ? 1 : 0,
+      );
+      c
+        ..step(1 / 120, flat)
+        ..step(1 / 120, flat);
+      marks.follow(c);
+      slid += c.velocity.length / 60;
+      // Every piece laid is drawn, the last of a full mesh too.
+      expect(marks.drawn, marks.pieces, reason: 'frame $i');
+      expect(marks.pieces, lessThanOrEqualTo(300));
+      expect(marks.root.children.length, lessThan(10));
+    }
+    // Four wheels sliding all the way: pieces for all of the road.
+    final piece = c.wheels.first.spec.width * 2;
+    expect(marks.laid * piece / 4, closeTo(slid, slid * 0.12));
+    expect(marks.laid, greaterThan(1000));
+  });
+
+  test('off the edge of the world it is put back on a road, with room '
+      'ahead', () async {
+    for (final id in areaIds) {
+      final s = await session(id, 'car_kei4x4');
+      final far = s.area.area.boundsMax;
+      for (final (x, z, yaw) in [
+        (far.x - 4, 7.0, math.pi / 2),
+        (-(far.x - 4), -20.0, -math.pi / 2),
+        (7.0, far.z - 4, 0.0),
+        (-6.0, -(far.z - 4), math.pi),
+      ]) {
+        final reason = '$id from $x, $z';
+        final before = s.falls;
+        expect(s.car.placeOn(s.world, x, z, yaw), isTrue, reason: reason);
+        s.car.velocity = s.car.forward * 22;
+        for (var i = 0; s.falls == before && i < 60 * 5; i++) {
+          s.advance(frame, const CarControls(throttle: 1));
+        }
+        expect(s.falls, before + 1, reason: reason);
+        final c = s.car;
+        expect(s.world.areasAt(c.origin.x, c.origin.z), isNotEmpty);
+        expect(c.velocity.length, lessThan(1));
+        // On the throttle again at once it does not go straight back over.
+        for (var k = 0; k < 60; k++) {
+          s.advance(frame, const CarControls(throttle: 1));
+        }
+        expect(s.falls, before + 1, reason: reason);
+        expect(c.wheelsOnGround, greaterThan(2), reason: reason);
+      }
+    }
+  });
+
+  test('laps are timed on the track, and only there', () async {
+    final town = await session('town_streets', 'car_hotHatch');
+    expect(town.laps, isNull);
+    final s = await session('track_circuit', 'car_hotHatch');
+    final laps = s.laps!;
+    expect(laps.running, isFalse);
+    final d = LineDriver(s.track!.racingLine, loop: true, speed: 13);
+    var near = double.infinity;
+    for (final (i, p) in d.points.indexed) {
+      final far = p.distanceTo(s.car.origin);
+      if (far < near) {
+        near = far;
+        d.index = i;
+      }
+    }
+    var time = 0.0;
+    while (laps.laps < 2 && time < 90) {
+      s.advance(frame, d.drive(s.car));
+      time += frame;
+    }
+    expect(laps.laps, 2);
+    expect(laps.best, inInclusiveRange(15, 30));
+    expect(laps.last! + laps.best!, lessThan(time));
+    // Put back on the track in the middle of a lap: no lap for it.
+    s.backOnRoad();
+    s.advance(frame, CarControls.none);
+    expect(laps.laps, 2);
+    expect(s.car.wheelsOnGround, 4);
+  });
+}
