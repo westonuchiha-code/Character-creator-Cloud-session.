@@ -123,6 +123,8 @@ void main() {
             expect(hud['kind'], isA<String>(), reason: name);
             // Soft pictures bring no Pixel Forge sprite.
             expect(there('$name.pixelforge.json'), isFalse, reason: name);
+            expect(side.containsKey('editable'), isFalse, reason: name);
+            expect(side['filter'], 'linear', reason: name);
             final names = (side['frameNames'] as List?)?.cast<String>();
             switch (hud['form']) {
               case 'dial':

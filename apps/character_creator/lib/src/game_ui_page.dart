@@ -1,8 +1,11 @@
 // The Game UI screen: browse and export the game UI kit of
 // packages/game_ui_kit (arrows, hands, buttons, prompts, numbers, icons,
-// windows, bars, animations) in its themes. Opens from the Start menu.
-// A controller: LB/RB flip the groups, up/down pick, left/right change
-// the theme, A exports this one, X the group, Y the whole kit, B closes.
+// windows, bars, animations, the racing HUD) in its themes. Opens from
+// the Start menu. A controller: LB/RB flip the groups, up/down pick,
+// left/right change the theme (on the Racing HUD: the style, and the
+// Retro Pixel style's themes on the way through it), A exports this one,
+// X the group, Y the whole kit, B closes. The Racing HUD shows one of its
+// ten styles (racingStyles) at a time.
 // Exports go to Documents/Character Creator/Game UI as `<name>.png`,
 // `<name>.ui.json` and `<name>.pixelforge.json` (EXPORTS.md, "Game UI").
 import 'dart:async';
@@ -52,6 +55,9 @@ class GameUiPage extends StatefulWidget {
 class GameUiPageState extends State<GameUiPage>
     with SingleTickerProviderStateMixin {
   int group = 0, at = 0, themeAt = 0;
+
+  /// The racing HUD style shown (an index of [racingStyles]).
+  int styleAt = racingStyles.indexWhere((s) => s is RetroStyle);
   String message = '';
   bool busy = false;
 
@@ -59,21 +65,57 @@ class GameUiPageState extends State<GameUiPage>
   int lockerSaved = 0;
 
   final _byTheme = <String, List<UiPiece>>{};
+  final _racing = <String, List<UiPiece>>{};
   final _pics = <String, _Pics>{};
   final _loading = <String>{};
   final _time = ValueNotifier<double>(0);
   late final Ticker _ticker;
   final _scroll = ScrollController();
+  final _chipKeys = [for (final _ in racingStyles) GlobalKey()];
   double? _frozen;
 
   /// Holds the clock at [t] seconds (a picture of one moment, tests).
   @visibleForTesting
   void freezeAt(double t) => _time.value = _frozen = t;
 
-  UiTheme get theme => uiThemes[themeAt];
+  /// Whether the Racing HUD group is shown.
+  bool get racing => uiGroups[group] == racingGroup;
 
-  /// Every piece in the theme picked.
-  List<UiPiece> get items => _byTheme[theme.id] ??= uiPieces(theme);
+  /// The racing HUD style picked.
+  HudStyle get style => racingStyles[styleAt];
+
+  /// The themes the pieces shown come in: the kit's, or on the Racing
+  /// HUD the Retro Pixel style's (one more); none of the smooth styles'
+  /// (their own colours).
+  List<UiTheme> get themes =>
+      racing && style is RetroStyle ? racingThemes : uiThemes;
+
+  UiTheme get theme => themes[math.min(themeAt, themes.length - 1)];
+
+  /// Every piece in the theme picked, the racing HUD in the style picked.
+  List<UiPiece> get items {
+    final base = uiThemes[math.min(themeAt, uiThemes.length - 1)];
+    final rt = racingThemes[math.min(themeAt, racingThemes.length - 1)];
+    final hud = _racing['${style.id} ${rt.id}'] ??= racingPiecesOf(style, rt);
+    return _byTheme['${base.id} ${style.id} ${rt.id}'] ??= [
+      for (final p in uiPieces(base))
+        if (p.group != racingGroup) p,
+      ...hud,
+    ];
+  }
+
+  /// The racing HUD pieces of style [s] ([t]: the Retro Pixel style's
+  /// theme), in the order the kit lists them.
+  static List<UiPiece> racingPiecesOf(HudStyle s, UiTheme t) => s is RetroStyle
+      ? [
+          for (final p in [
+            ...racingThemedPieces(t),
+            ...racingMoreThemedPieces(t),
+            ...plainPieces(),
+          ])
+            if (p.group == racingGroup) p,
+        ]
+      : s.pieces();
 
   List<UiPiece> get shown => [
     for (final i in items)
@@ -138,6 +180,7 @@ class GameUiPageState extends State<GameUiPage>
   void _select(int g, int i) {
     setState(() {
       group = (g % uiGroups.length + uiGroups.length) % uiGroups.length;
+      themeAt = math.min(themeAt, themes.length - 1);
       at = i.clamp(0, shown.length - 1);
     });
     _want();
@@ -147,11 +190,51 @@ class GameUiPageState extends State<GameUiPage>
   void setTheme(int step) {
     final id = selected.id;
     setState(() {
-      themeAt = (themeAt + step) % uiThemes.length;
+      themeAt = (math.min(themeAt, themes.length - 1) + step) % themes.length;
       // (The same piece in the new theme; the list is the same.)
       at = math.max(0, shown.indexWhere((p) => p.id == id));
     });
     _want();
+  }
+
+  /// Shows racing HUD style [i] of [racingStyles] (the Retro Pixel one in
+  /// theme [themeIndex] if given), keeping the same kind of piece picked.
+  void setStyle(int i, {int? themeIndex}) {
+    final old = style, id = selected.id;
+    final kind = hudKinds.keys.where((k) => old.pieceId(k) == id).firstOrNull;
+    setState(() {
+      styleAt =
+          (i % racingStyles.length + racingStyles.length) % racingStyles.length;
+      if (themeIndex != null) themeAt = themeIndex;
+      themeAt = math.min(themeAt, themes.length - 1);
+      final want = kind == null ? id : style.pieceId(kind);
+      at = math.max(0, shown.indexWhere((p) => p.id == want));
+    });
+    _want();
+    // (On a small screen the names scroll: bring the one picked in.)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = _chipKeys[styleAt].currentContext;
+      if (c != null && c.mounted) {
+        Scrollable.ensureVisible(c, alignment: 0.5);
+      }
+    });
+  }
+
+  /// Left/right on the Racing HUD: the next style; through the Retro
+  /// Pixel style's themes one by one on the way.
+  void stepLook(int d) {
+    final t = math.min(themeAt, themes.length - 1);
+    if (style is RetroStyle && t + d >= 0 && t + d < racingThemes.length) {
+      setTheme(d < 0 ? themes.length - 1 : 1);
+      return;
+    }
+    final next = racingStyles[(styleAt + d) % racingStyles.length];
+    setStyle(
+      styleAt + d,
+      themeIndex: next is RetroStyle
+          ? (d > 0 ? 0 : racingThemes.length - 1)
+          : null,
+    );
   }
 
   void _reveal() => WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -178,9 +261,9 @@ class GameUiPageState extends State<GameUiPage>
       case PadButton.down:
         _select(group, at + 1);
       case PadButton.left:
-        setTheme(uiThemes.length - 1);
+        racing ? stepLook(-1) : setTheme(themes.length - 1);
       case PadButton.right:
-        setTheme(1);
+        racing ? stepLook(1) : setTheme(1);
       case PadButton.south:
         unawaited(exportSelected());
       case PadButton.west:
@@ -269,8 +352,13 @@ class GameUiPageState extends State<GameUiPage>
 
   Future<void> exportSelected() =>
       _export([selected], selected.name, locker: true);
-  Future<void> exportGroup() =>
-      _export(shown, '${uiGroups[group]}, ${theme.name}');
+  Future<void> exportGroup() => _export(
+    shown,
+    racing
+        ? '${uiGroups[group]}, ${style.name}'
+              '${style is RetroStyle ? ', ${theme.name}' : ''}'
+        : '${uiGroups[group]}, ${theme.name}',
+  );
 
   /// The whole kit: every themed piece in every theme, the rest once.
   Future<void> exportAll() => _export(allUiPieces(), 'the whole kit');
@@ -338,6 +426,36 @@ class GameUiPageState extends State<GameUiPage>
     final info = '${s.width} x ${s.height}, $kind';
     final backdrop = savedBackdrop(Shell.of(context).settings);
     final label = Cc.label(big ? 17 : 13, color: Cc.dim);
+    final chips = [
+      for (final (i, st) in racingStyles.indexed)
+        KeyedSubtree(
+          key: _chipKeys[i],
+          child: GestureDetector(
+            key: ValueKey('style ${st.id}'),
+            onTap: () => setStyle(i),
+            child: Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: big ? 8 : 5,
+                vertical: big ? 4 : 2,
+              ),
+              decoration: BoxDecoration(
+                color: i == styleAt ? Cc.line : null,
+                border: Border.all(
+                  color: i == styleAt ? Cc.amber : Cc.line,
+                  width: i == styleAt ? 2 : 1,
+                ),
+              ),
+              child: Text(
+                st.name,
+                style: Cc.label(
+                  big ? 15 : 11,
+                  color: i == styleAt ? Cc.amber : Cc.text,
+                ),
+              ),
+            ),
+          ),
+        ),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -370,50 +488,87 @@ class GameUiPageState extends State<GameUiPage>
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            runSpacing: 4,
-            children: [
-              Text('Theme', style: label),
-              const SizedBox(width: 8),
-              for (final (i, t) in uiThemes.indexed)
-                GestureDetector(
-                  key: ValueKey('theme ${t.id}'),
-                  onTap: () => setTheme(
-                    (i - themeAt + uiThemes.length) % uiThemes.length,
+        if (racing)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: big
+                ? Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      Text('Style', style: label),
+                      ...chips,
+                    ],
+                  )
+                // (One line on a small screen, scrolled to the one picked.)
+                : SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        Text('Style', style: label),
+                        for (final c in chips) ...[const SizedBox(width: 6), c],
+                      ],
+                    ),
                   ),
-                  child: Container(
-                    width: big ? 34 : 24,
-                    height: big ? 34 : 24,
-                    margin: const EdgeInsets.only(right: 6),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Color(t.panel[0] | 0xFF000000),
-                          Color(t.accent[1]),
-                        ],
-                      ),
-                      border: Border.all(
-                        color: i == themeAt ? Cc.amber : Cc.line,
-                        width: i == themeAt ? 3 : 1,
+          ),
+        if (racing && style is! RetroStyle)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              '${style.about}. Its own colours, drawn for a '
+              '${style.designHeight}-line screen.',
+              style: label,
+              maxLines: big ? 2 : 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          )
+        else
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              runSpacing: 4,
+              children: [
+                Text('Theme', style: label),
+                const SizedBox(width: 8),
+                for (final (i, t) in themes.indexed)
+                  GestureDetector(
+                    key: ValueKey('theme ${t.id}'),
+                    onTap: () =>
+                        setTheme((i - themeAt + themes.length) % themes.length),
+                    child: Container(
+                      width: big ? 34 : 24,
+                      height: big ? 34 : 24,
+                      margin: const EdgeInsets.only(right: 6),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Color(t.panel[0] | 0xFF000000),
+                            Color(t.accent[1]),
+                          ],
+                        ),
+                        border: Border.all(
+                          color: i == themeAt ? Cc.amber : Cc.line,
+                          width: i == themeAt ? 3 : 1,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              if (big)
-                Text(
-                  s.theme == null ? '${theme.name} (own colours)' : theme.name,
-                  style: label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-            ],
+                if (big)
+                  Text(
+                    s.theme == null
+                        ? '${theme.name} (own colours)'
+                        : theme.name,
+                    style: label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+              ],
+            ),
           ),
-        ),
         if (buttons)
           Padding(
             padding: const EdgeInsets.only(top: 6),
@@ -498,8 +653,10 @@ class _Row extends StatelessWidget {
   );
 }
 
-/// The backdrop, a dark plate, and the piece on it in whole-number
-/// steps: an animation plays, other kinds show all their pictures.
+/// The backdrop, a dark plate, and the piece on it: pixel art in
+/// whole-number steps in a row, smooth pieces (the racing HUD's smooth
+/// styles) fitted at any size in rows. An animation plays, other kinds
+/// show all their pictures.
 class _StagePainter extends CustomPainter {
   _StagePainter({
     required this.backdrop,
@@ -530,6 +687,10 @@ class _StagePainter extends CustomPainter {
       show = [s.images[f]];
     } else {
       show = s.images;
+    }
+    if (!piece.pixelArt) {
+      _smooth(canvas, size, show);
+      return;
     }
     const gap = 6.0;
     final w = show.fold(0.0, (a, i) => a + i.width) + gap * (show.length - 1);
@@ -563,6 +724,50 @@ class _StagePainter extends CustomPainter {
         paint,
       );
       x += img.width * k + gap * k;
+    }
+  }
+
+  /// [show] in the rows that let it be biggest, scaled smoothly (never
+  /// past twice its size).
+  void _smooth(Canvas canvas, Size size, List<ui.Image> show) {
+    const gap = 10.0, edge = 12.0;
+    final cw = show.fold(0, (a, i) => math.max(a, i.width)).toDouble();
+    final ch = show.fold(0, (a, i) => math.max(a, i.height)).toDouble();
+    var best = 0.0, cols = 1;
+    for (var c = 1; c <= show.length; c++) {
+      final r = (show.length / c).ceil();
+      final k = math.min(
+        (size.width - edge * 2 - gap * (c - 1)) / (cw * c),
+        (size.height - edge * 2 - gap * (r - 1)) / (ch * r),
+      );
+      if (k > best) (best, cols) = (k, c);
+    }
+    final k = best.clamp(0.05, 2.0);
+    final rows = (show.length / cols).ceil();
+    final plate = Rect.fromCenter(
+      center: size.center(Offset.zero),
+      width: cw * k * cols + gap * (cols - 1) + edge * 2,
+      height: ch * k * rows + gap * (rows - 1) + edge * 2,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(plate, const Radius.circular(6)),
+      Paint()..color = const Color(0x8C101018),
+    );
+    final paint = Paint()..filterQuality = FilterQuality.medium;
+    for (final (n, img) in show.indexed) {
+      final cx = plate.left + edge + (n % cols) * (cw * k + gap);
+      final cy = plate.top + edge + (n ~/ cols) * (ch * k + gap);
+      canvas.drawImageRect(
+        img,
+        Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+        Rect.fromLTWH(
+          cx + (cw - img.width) * k / 2,
+          cy + (ch - img.height) * k / 2,
+          img.width * k,
+          img.height * k,
+        ),
+        paint,
+      );
     }
   }
 

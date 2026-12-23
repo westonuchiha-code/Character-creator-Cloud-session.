@@ -72,10 +72,18 @@ class HudPiece extends UiPiece {
   bool get pixelArt => !smooth;
 
   @override
-  Map<String, Object?> get sidecar => {
-    ...super.sidecar,
-    'hud': {'style': style, if (smooth) 'designHeight': 720, ...hud},
-  };
+  Map<String, Object?> get sidecar {
+    final out = {
+      ...super.sidecar,
+      'hud': {'style': style, if (smooth) 'designHeight': 720, ...hud},
+    };
+    // (Soft pictures scale smoothly and have no Pixel Forge sprite.)
+    if (smooth) {
+      out['filter'] = 'linear';
+      out.remove('editable');
+    }
+    return out;
+  }
 }
 
 /// The colours a theme gives the HUD.
