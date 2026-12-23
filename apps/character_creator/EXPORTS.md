@@ -803,6 +803,52 @@ floor at the cabin floor (the clip's extras `clothFloor`, metres up in
 the character's own space), and are sat on along the seat
 (`packages/car_kit/test/seated_cloth_test.dart`).
 
+### Driver moves
+
+Every character's game .glb also has the driver's moves in the driver's
+seat of every car body (car_kit's `driverMoveExports`, through
+`seatedGlbParts`): lean left and right (cornering), look back over the
+left and the right shoulder, throw (out of the driver's door window),
+spin out (jolted about, bracing on the wheel) and celebrate (a fist
+pumped up as high as the roof allows). Each is a clip
+`carDrive_<body>_<move>` (moves `leanLeft`, `leanRight`, `lookBackLeft`,
+`lookBackRight`, `throw`, `spinOut`, `celebrate`; 15 keys a second,
+played once; group `carDrive`; `gear: stowed`), made from the seat as
+`carSeats` sets it: play it after sitting them with the seat's `clip`
+(same root, hair and seat). It starts and ends in the seated pose, hands
+on the wheel; the hands go round the rim as the wheel turns. File extras
+`driverMoves`, one entry a body and move:
+
+| Field | What |
+|-------|------|
+| `body`, `seat`, `move`, `label` | the car body, the driver's seat id, the move and its name |
+| `clip`, `seatClip`, `clipMade` | the move's clip, the seat's (`carSeat_`), and whether the clip is in the file (not when the hands do not reach the wheel) |
+| `marker`, `conflicts`, `notes` | how well it works, the same three levels as Fit markers: the worst of its conflicts, never better than the seat's own marker. `conflicts`: the seat's own (`during: seat`, as in `fitMarkers.racing.seats`) and the move's (`during: move`, with `time`, seconds, when it is worst), each with `code`, `level`, `part`, `into`, `node`, `mm` and `says` (in words). `notes`: `madeSmaller` |
+| `amount` | how much of the move is made: 1 the whole, down to 0.45 where the whole clearly clips (red); the first that is not red is kept |
+| `duration`, `holdFrom`, `holdTo` | seconds; the leans' and look-backs' held middle (a game can hold the pose there while it corners or looks) |
+| `wheelTurn` | the steering wheel's turn at each key: `centre` and `axis` (car file axes; the axis points at the driver, + turns left), `fps`, `angles` (radians): turn the car's wheel so and the hands stay on it |
+| `release` | the throw only: `time` (s), `joint` (the hand), `at` (where the palm is then, car file axes), `toward` (a direction to send the thrown thing), `window: driverDoor` (a game winds it down or leaves it open) |
+
+The move's own conflicts, measured on the character's skinned mesh in
+the car at every key, as much further as the move goes than the seat
+pose: `moveHeadInRoof`, `moveHeadInSide` (side window or door),
+`moveHeadInBack` (back glass), `moveArmInDoor` (an arm into the door or
+past the glass; the throwing arm may go out of the open window, over
+the sill), `moveArmInRoof`, `moveHandOffWheel` (a hand that should stay
+on the rim comes off it: yellow up to 20 mm, red beyond), `throwShort`
+(the throwing hand does not get out of the window: red), `fistLow` (the
+roof keeps the celebrating fist at or under the shoulder: yellow) and
+`noMove`
+(no clip: the hands do not reach the wheel; red). A clip up to 10 mm is
+yellow, deeper red, as for seats. Each clip's extras repeat `marker`,
+`amount`, `holdFrom`/`holdTo`, `wheelTurn` and the throw's `release`
+event. Checked from the files alone, every body, Juno, Kei and Bo
+small, middle and tall: no move clips further than its conflicts say,
+the hands on the rim, the throw out of the window, the fist up
+(`packages/car_kit/test/driver_moves_export_test.dart`). Sheets and GIFs:
+`packages/car_kit/tool/driver_moves_sheet_test.dart`,
+`driver_moves_gif_test.dart`.
+
 ### Riding
 
 Every character's game .glb has riding clips (group `ride`): `rideStand`

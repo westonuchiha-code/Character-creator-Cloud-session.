@@ -201,7 +201,7 @@ void main() {
           canvas.drawImage(pic, ui.Offset(i * _cw + 1, 24), ui.Paint());
           _text(
             canvas,
-            '${m.body.label}: ${e['fits'] == true ? 'fits' : 'marked: ${e['why']}'}',
+            '${m.body.label}: ${e['marker']}${[for (final c in (e['conflicts'] as List? ?? const [])) ' - ${(c as Map)['says']}'].join()}',
             i * _cw + 6,
             4,
             size: 11,

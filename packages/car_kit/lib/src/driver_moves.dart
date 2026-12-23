@@ -10,9 +10,11 @@
 /// the character's own corners in the car: the head and hair under the
 /// roof lining, inside the sides and the back glass; the arms inside the
 /// doors and under the roof (the throwing arm out only through the
-/// driver's door window, over its sill). A move that does not fit as made
-/// is made smaller ([DriverMoveExport.amount]); one that does not fit
-/// even then is still exported, marked (`fits: false`, `why`).
+/// driver's door window, over its sill). A move that clearly clips (red)
+/// is made smaller ([DriverMoveExport.amount]); one that still does at
+/// its smallest is exported all the same. Each is graded green, yellow
+/// or red as the seat is (fit_markers.dart), the seat's own conflicts
+/// and the move's, each explained.
 library;
 
 import 'dart:math' as math;
@@ -25,6 +27,7 @@ import 'model.dart';
 import 'mounts.dart' show CarSide;
 import 'parts/interior.dart' show CarSeat;
 import 'parts/interior_build.dart' show steeringRim;
+import 'fit_markers.dart';
 import 'seated_export.dart';
 import 'seating.dart';
 
@@ -73,22 +76,52 @@ enum DriverMove {
 const driverMoveFps = 15;
 
 /// The amounts a move is tried at, the full move first: the first that
-/// fits is kept.
+/// is not red is kept.
 const driverMoveAmounts = [1.0, 0.8, 0.6, 0.45];
 
-/// What a move did not fit for, said plainly (the `why` of a marked
-/// move).
-const driverMoveProblems = {
-  'seat': 'the seat does not take them',
-  'handShort': 'a hand does not reach the wheel through the move',
-  'throwShort': 'the throwing hand does not reach out of the window',
-  'handsOffWheel': 'the hands do not reach the wheel',
-  'headOverRoof': 'the head or hair comes up into the roof lining',
-  'headAtSide': 'the head or hair goes into the side glass',
-  'headAtBack': 'the head or hair goes into the back glass',
-  'armThroughDoor': 'an arm goes through the door (or past the window)',
-  'armThroughRoof': 'a hand comes up into the roof lining',
+/// What each conflict of a move means (racing, beside the seat's own:
+/// fit_markers.dart's [racingConflicts]): its `code`. A move's mm is
+/// how much further the move takes it than the seat pose does.
+const driverMoveConflicts = {
+  'moveHeadInRoof':
+      'the head or hair goes up into the roof lining during the move: mm '
+      'into it',
+  'moveHeadInSide':
+      'the head or hair goes into the side window or door during the '
+      'move: mm into it',
+  'moveHeadInBack':
+      'the head or hair goes into the back glass during the move: mm into '
+      'it',
+  'moveArmInDoor':
+      'an arm goes into the door or past the side glass during the move '
+      '(not the throwing arm out of the open window): mm into it',
+  'moveArmInRoof':
+      'a hand or arm goes up into the roof lining during the move: mm '
+      'into it',
+  'moveHandOffWheel':
+      'a hand that should stay on the steering wheel comes off the rim '
+      'during the move: mm off it',
+  'throwShort':
+      'the throwing hand does not get out of the driver\'s window: mm '
+      'short of it',
+  'fistLow':
+      'the celebrating fist stays at or below the shoulder: the roof is '
+      'too low to pump it higher (mm: how far under the top of the '
+      'shoulder it stays)',
+  'noMove':
+      'no move is made: the hands do not reach the steering wheel (the '
+      'seat\'s handsShort)',
 };
+
+/// What a note on a move means (not a conflict).
+const driverMoveNotes = {
+  'madeSmaller':
+      'the move is made smaller than its whole (amount) so that it fits',
+};
+
+/// How far a hand that stays on the wheel may come off its rim in a
+/// move and still be yellow (metres): more is red.
+const driverMoveHandYellow = 0.02;
 
 /// 0 before [a], up to 1 by [b], 1 to [c], down to 0 by [d], smoothly.
 double _env(double t, double a, double b, double c, double d) {
@@ -139,7 +172,8 @@ class DriverMoveExport {
     required this.poses,
     required this.keys,
     required this.amount,
-    required this.problem,
+    required this.marker,
+    required this.conflicts,
     this.release,
   });
 
@@ -155,8 +189,16 @@ class DriverMoveExport {
   /// hand goes less far).
   final double amount;
 
-  /// What does not fit (a key of [driverMoveProblems]); null: it fits.
-  final String? problem;
+  /// How well it works (fit_markers.dart's levels): the worst of
+  /// [conflicts], the seat's own among them, so the move is never
+  /// better than the seat it is made from.
+  final FitMarker marker;
+
+  /// Its conflicts, as the file has them: the seat's own (`during:
+  /// seat`, the same entries as `fitMarkers.racing.seats`) and the move's
+  /// ([driverMoveConflicts], `during: move`, with `time`: seconds, when it
+  /// is worst).
+  final List<Map<String, Object?>> conflicts;
 
   /// The throw's release: its time and the palm's place then (car
   /// space, the model's) and where it throws towards.
@@ -168,7 +210,8 @@ class DriverMoveExport {
   /// Its name in the file: `carDrive_<body>_<move>`.
   String get name => 'carDrive_${car.body.id}_${move.id}';
 
-  bool get fits => problem == null;
+  /// The notes ([driverMoveNotes]).
+  List<String> get notes => [if (amount < 1) 'madeSmaller'];
 
   /// The lean moves' held middle (a game can hold the pose there while
   /// it corners: from, to, seconds).
@@ -239,7 +282,7 @@ class DriverMoveExport {
         'body': car.body.id,
         'seat': seat.id,
         'seatClip': seated.name,
-        'fits': fits,
+        'marker': marker.name,
         'amount': amount,
         if (hold case (final a, final b)?) ...{'holdFrom': a, 'holdTo': b},
         if (release case (final t, _, _)?)
@@ -265,9 +308,10 @@ class DriverMoveExport {
       'label': move.label,
       'clip': name,
       'seatClip': seated.name,
-      'fits': fits,
-      'why': ?(problem == null ? null : driverMoveProblems[problem]),
-      'problem': ?problem,
+      'clipMade': poses.isNotEmpty,
+      'marker': marker.name,
+      if (conflicts.isNotEmpty) 'conflicts': conflicts,
+      if (notes.isNotEmpty) 'notes': notes,
       'amount': amount,
       'duration': move.duration,
       if (hold case (final a, final b)?) ...{'holdFrom': a, 'holdTo': b},
@@ -408,12 +452,61 @@ Map<String, Quaternion> _worldTurns(SeatedPose pose) {
   return out;
 }
 
+/// Each joint's place in car space as [pose]'s turns put it, out from
+/// the hips down the skeleton (as the file plays the clip: where an arm
+/// cannot reach its target, the joints are where the turns take them).
+Map<String, Vector3> _placed(
+  SeatedPose pose,
+  Map<String, Vector3> bind,
+  Map<String, Quaternion> turns,
+) {
+  const parent = {
+    'spine': 'hips',
+    'chest': 'spine',
+    'neck': 'chest',
+    'head': 'neck',
+    'upperArmL': 'chest',
+    'lowerArmL': 'upperArmL',
+    'handL': 'lowerArmL',
+    'upperArmR': 'chest',
+    'lowerArmR': 'upperArmR',
+    'handR': 'lowerArmR',
+    'upperLegL': 'hips',
+    'lowerLegL': 'upperLegL',
+    'footL': 'lowerLegL',
+    'upperLegR': 'hips',
+    'lowerLegR': 'upperLegR',
+    'footR': 'lowerLegR',
+  };
+  final out = <String, Vector3>{'hips': pose.joints['hips']!};
+  for (final j in parent.keys) {
+    final p = parent[j]!;
+    out[j] =
+        out[p]! + turns[p]!.asRotationMatrix().transformed(bind[j]! - bind[p]!);
+  }
+  return out;
+}
+
 /// How far a pose's head and arms are into the car (metres, the worst
 /// of each; 0 or less: clear): the roof, the sides and the back glass
 /// for the head; the doors and the roof for the arms.
 class _Into {
-  _Into(this.roof, this.side, this.back, this.door, this.armRoof);
-  final double roof, side, back, door, armRoof;
+  _Into(
+    this.roof,
+    this.side,
+    this.back,
+    this.door,
+    this.armRoof,
+    this.handTop,
+    this.shoulderTop,
+  );
+  final double roof, side, back;
+
+  /// Each arm's hand's highest corner and its upper arm's (car y).
+  final List<double> handTop, shoulderTop;
+
+  /// The left arm's, then the right's.
+  final List<double> door, armRoof;
 }
 
 /// The car's driver's door window beside [seat]: its front and back
@@ -464,23 +557,43 @@ _Into _into(
   SeatedPose pose,
   (_Corners, _Corners, _Corners) corners, {
   bool throwArm = false,
+  double fistL = 0,
+  double fistR = 0,
 }) {
   final c = car.mounts.cabin, lift = car.lift;
   final bind = facetBindJoints(spec);
   final turns = _worldTurns(pose);
+  final placed = _placed(pose, bind, turns);
   final (head, armL, armR) = corners;
   // (Skinned as the engine skins: each joint's share of the corner,
-  // R v + (to - R from) a joint.)
+  // M v + (to - M from) a joint, M its turn R, a fist's R S.)
   final n = facetJoints.length;
   final m = Float64List(n * 9), t = Float64List(n * 3);
   for (var j = 0; j < n; j++) {
-    final r = turns[facetJoints[j]]!.asRotationMatrix().storage;
-    m.setRange(j * 9, j * 9 + 9, r);
-    final f = bind[facetJoints[j]]!, p = pose.joints[facetJoints[j]]!;
-    // (Column-major: r[col * 3 + row].)
+    final o = j * 9;
+    m.setRange(o, o + 9, turns[facetJoints[j]]!.asRotationMatrix().storage);
+    // (A fist is the hand scaled in its own axes, as the clip keys it:
+    // R S.)
+    final fist = j == FJ.handL
+        ? fistL
+        : j == FJ.handL + 3
+        ? fistR
+        : 0.0;
+    if (fist != 0) {
+      final (fx, fy, fz) = seatFist;
+      final k = [1 + (fx - 1) * fist, 1 + (fy - 1) * fist, 1 + (fz - 1) * fist];
+      for (var col = 0; col < 3; col++) {
+        for (var row = 0; row < 3; row++) {
+          m[o + col * 3 + row] *= k[col];
+        }
+      }
+    }
+    final f = bind[facetJoints[j]]!, p = placed[facetJoints[j]]!;
+    // (Column-major: m[col * 3 + row].)
     for (var row = 0; row < 3; row++) {
       t[j * 3 + row] =
-          p[row] - (r[row] * f.x + r[3 + row] * f.y + r[6 + row] * f.z);
+          p[row] -
+          (m[o + row] * f.x + m[o + 3 + row] * f.y + m[o + 6 + row] * f.z);
     }
   }
   var qx = 0.0, qy = 0.0, qz = 0.0;
@@ -510,14 +623,24 @@ _Into _into(
     back = math.max(back, backAt(c, qy - lift) - qx);
   }
   final doorSide = _doorSide(seat);
-  var door = -1.0, armRoof = -1.0;
-  for (final (arm, k) in [(armL, -1.0), (armR, 1.0)]) {
+  final door = [-1.0, -1.0], armRoof = [-1.0, -1.0];
+  final handTop = [-9.0, -9.0], shoulderTop = [-9.0, -9.0];
+  for (final (a, (arm, k)) in [(armL, -1.0), (armR, 1.0)].indexed) {
     // (k: the side of car z the arm is on, the left arm the car's -z.)
     final throwing = throwArm && k == doorSide;
     for (var i = 0; i < arm.at.length; i++) {
       at(arm, i);
+      // (Half or more on the hand, or on the upper arm.)
+      var onHand = 0.0, onUpper = 0.0;
+      for (var k = 0; k < 4; k++) {
+        final jt = arm.joints[i * 4 + k], wt = arm.weights[i * 4 + k];
+        if (jt == FJ.handL + 3 * a) onHand += wt;
+        if (jt == FJ.upperArmL + 3 * a) onUpper += wt;
+      }
+      if (onHand >= 0.5) handTop[a] = math.max(handTop[a], qy);
+      if (onUpper >= 0.5) shoulderTop[a] = math.max(shoulderTop[a], qy);
       final roofY = c.headroomAt(qx) + lift;
-      armRoof = math.max(armRoof, qy - roofY);
+      armRoof[a] = math.max(armRoof[a], qy - roofY);
       final out = qz.abs() - driverSideWall(car, qx, qy, sill);
       if (out <= 0) continue;
       // (Out through the window: over the sill, under the roof, between
@@ -530,10 +653,10 @@ _Into _into(
           qx > win.rear) {
         continue;
       }
-      door = math.max(door, out);
+      door[a] = math.max(door[a], out);
     }
   }
-  return _Into(roof, side, back, door, armRoof);
+  return _Into(roof, side, back, door, armRoof, handTop, shoulderTop);
 }
 
 /// The key of [move] at [t] for the driver sat as [base] in [car],
@@ -753,23 +876,78 @@ double _rimShort(DriverKey key, SeatedPose pose) => [
     (key.act.palmR! - pose.joints['palmR']!).length,
 ].fold(0.0, math.max);
 
+/// One of a move's own conflicts, its worst over the move: [code]
+/// ([driverMoveConflicts]), what of the character ([part]) goes into
+/// what of the car ([into], its node [node]), [by] metres, at [time].
+class _Worst {
+  _Worst(this.code, this.part, this.into, this.node, {this.yellowTo});
+  final String code, part, into, node;
+
+  /// The most that is still yellow (null: [fitYellowClip]).
+  final double? yellowTo;
+  double by = 0;
+  double time = 0;
+
+  void see(double v, double t) {
+    if (v > by) {
+      by = v;
+      time = t;
+    }
+  }
+
+  int get mm => (by * 1000).round();
+
+  /// Null: none (under a millimetre).
+  FitMarker? get level => mm < 1
+      ? null
+      : mm <= ((yellowTo ?? fitYellowClip) * 1000).round()
+      ? FitMarker.yellow
+      : FitMarker.red;
+
+  Map<String, Object?> json(String says) => {
+    'code': code,
+    'level': level!.name,
+    'part': part,
+    'into': into,
+    'node': node,
+    'mm': mm,
+    'says': says,
+    'during': 'move',
+    'time': (time * 1000).round() / 1000,
+  };
+}
+
 /// Every driver move for [model] in the driver's seat of each car of
 /// [seated] (its seats as [seatedExports] makes them; only the drivers'
-/// are used).
+/// are used), graded against the seat's own markers ([seatMarkers]:
+/// [characterFitMarkers] of the same seats, worked out if not given).
 List<DriverMoveExport> driverMoveExports(
   FacetModel model,
-  List<SeatedExport> seated,
-) {
+  List<SeatedExport> seated, {
+  Map<String, Object?>? seatMarkers,
+}) {
   final spec = model.spec;
   final legs = legProfile(model);
   final hairProfile = headwearProfile(model, hair: true);
   final out = <DriverMoveExport>[];
+  final markers = seatMarkers ?? characterFitMarkers(model, seated);
+  final seatEntries = (markers['seats']! as List).cast<Map<String, Object?>>();
   // (The corners once: the hair's for each way it is flattened.)
   final body = _cornersOf(model, only: (p) => p != 'hair' && p != 'hat');
   final hatCorners = _cornersOf(model, only: (p) => p == 'hat');
   final hairCorners = <Float32List?, (_Corners, _Corners, _Corners)>{};
   for (final s in seated) {
     if (!s.seat.driver) continue;
+    // (The seat's own level and conflicts: the move starts and ends in
+    // it, so it is never better than they are.)
+    final seatEntry = seatEntries.firstWhere(
+      (e) => e['body'] == s.car.body.id && e['seat'] == s.seat.id,
+    );
+    final seatLevel = FitMarker.values.byName(seatEntry['marker']! as String);
+    final seatConflicts = [
+      for (final c in (seatEntry['conflicts'] as List? ?? const []))
+        {...(c as Map).cast<String, Object?>(), 'during': 'seat'},
+    ];
     final hatOn = s.hatSeat == null;
     final headwear = headwearProfile(model, hat: hatOn);
     final corners = _merge(
@@ -798,7 +976,20 @@ List<DriverMoveExport> driverMoveExports(
       _keyAt(DriverMove.leanLeft, 0, 1, s.car, s.seat, base, spec),
       base,
     );
-    final rest = _into(s.car, s.seat, spec, base, corners, throwArm: true);
+    final rest = _into(
+      s.car,
+      s.seat,
+      spec,
+      base,
+      corners,
+      throwArm: true,
+      fistL: 1,
+      fistR: 1,
+    );
+    final doorSide = _doorSide(s.seat);
+    final doorNode = s.car.movers.any((m) => m.id.startsWith('door.front.'))
+        ? (doorSide > 0 ? 'door.front.right' : 'door.front.left')
+        : (doorSide > 0 ? 'door.right' : 'door.left');
     for (final move in DriverMove.values) {
       final n = (move.duration * driverMoveFps).round();
       final times = [for (var i = 0; i <= n; i++) i / driverMoveFps];
@@ -812,19 +1003,61 @@ List<DriverMoveExport> driverMoveExports(
             poses: const [],
             keys: const [],
             amount: 0,
-            problem: 'handsOffWheel',
+            marker: FitMarker.red,
+            conflicts: [
+              ...seatConflicts,
+              {
+                'code': 'noMove',
+                'level': FitMarker.red.name,
+                'part': 'hands',
+                'into': 'steering wheel',
+                'node': 'steering',
+                'says':
+                    'no ${move.label.toLowerCase()} is made: the hands do '
+                    'not reach the steering wheel',
+                'during': 'move',
+              },
+            ],
           ),
         );
         continue;
       }
-      String? problem;
       var keys = <DriverKey>[], poses = <SeatedPose>[];
       var amount = 0.0;
+      var worst = <_Worst>[];
+      var level = FitMarker.green;
       for (final a in driverMoveAmounts) {
         amount = a;
         keys = [];
         poses = [];
-        problem = null;
+        final arm = ['left arm', 'right arm'];
+        worst = [
+          _Worst('moveHeadInRoof', 'head', 'roof lining', 'cabin.lining'),
+          _Worst('moveHeadInSide', 'head', 'side window', doorNode),
+          _Worst('moveHeadInBack', 'head', 'back glass', 'cabin'),
+          for (final i in [0, 1])
+            _Worst('moveArmInDoor', arm[i], 'door', doorNode),
+          for (final i in [0, 1])
+            _Worst('moveArmInRoof', arm[i], 'roof lining', 'cabin.lining'),
+          _Worst(
+            'moveHandOffWheel',
+            'hand',
+            'steering wheel',
+            'steering',
+            yellowTo: driverMoveHandYellow,
+          ),
+        ];
+        final [roof, side, back, doorL, doorR, armRoofL, armRoofR, hand] =
+            worst;
+        final fistLow = _Worst(
+          'fistLow',
+          doorSide > 0 ? 'left hand' : 'right hand',
+          'roof lining',
+          'cabin.lining',
+          yellowTo: 1,
+        );
+        if (move == DriverMove.celebrate) worst.add(fistLow);
+        level = FitMarker.green;
         for (final t in times) {
           // (First with the body moved, to place the hands by it; the
           // wheel turned less where the hands on it would not reach it
@@ -865,8 +1098,7 @@ List<DriverMoveExport> driverMoveExports(
           keys.add(key);
           poses.add(pose);
           // (A smaller amount will be tried: no need to finish this one.)
-          if (problem != null && a != driverMoveAmounts.last) break;
-          if (problem != null) continue;
+          if (level == FitMarker.red && a != driverMoveAmounts.last) break;
           final into = _into(
             s.car,
             s.seat,
@@ -874,44 +1106,80 @@ List<DriverMoveExport> driverMoveExports(
             pose,
             corners,
             throwArm: move == DriverMove.throwOut,
+            fistL: key.fistL,
+            fistR: key.fistR,
           );
-          // (No worse than the seat pose itself: the seat was set for
-          // that.)
-          bool worse(double now, double was, [double slack = 0.004]) =>
-              now > math.max(was, 0) + slack;
-          if (short > restShort + 0.01) {
-            problem = 'handShort';
-          } else if (worse(into.roof, rest.roof)) {
-            problem = 'headOverRoof';
-          } else if (worse(into.side, rest.side)) {
-            problem = 'headAtSide';
-          } else if (worse(into.back, rest.back)) {
-            problem = 'headAtBack';
-          } else if (worse(into.door, rest.door, 0.006)) {
-            problem = 'armThroughDoor';
-          } else if (worse(into.armRoof, rest.armRoof)) {
-            problem = 'armThroughRoof';
+          // (How much further than the seat pose: the seat's own clips
+          // are the seat's conflicts.)
+          double worse(double now, double was) => now - math.max(was, 0);
+          // (A hand within half the rim's thickness is on it.)
+          hand.see(short - restShort - 0.005, t);
+          roof.see(worse(into.roof, rest.roof), t);
+          side.see(worse(into.side, rest.side), t);
+          back.see(worse(into.back, rest.back), t);
+          doorL.see(worse(into.door[0], rest.door[0]), t);
+          doorR.see(worse(into.door[1], rest.door[1]), t);
+          armRoofL.see(worse(into.armRoof[0], rest.armRoof[0]), t);
+          armRoofR.see(worse(into.armRoof[1], rest.armRoof[1]), t);
+          if (move == DriverMove.celebrate && keys.length == 10) {
+            // (The fist up over the shoulder at the first pump.)
+            final a = doorSide > 0 ? 0 : 1;
+            fistLow.see(into.shoulderTop[a] - into.handTop[a] + 0.001, t);
+          }
+          for (final w in worst) {
+            final l = w.level;
+            if (l != null && l.index > level.index) level = l;
           }
         }
-        if (problem == null && move == DriverMove.throwOut) {
+        if (move == DriverMove.throwOut && poses.length == times.length) {
           // (Out of the window at the release.)
           final i = (0.6 * driverMoveFps).round();
           final palm = poses[i]
               .joints[_throwHand(s.seat) == 'handR' ? 'palmR' : 'palmL']!;
-          if (palm.z * _doorSide(s.seat) <
-              s.car.mounts.cabin.doorHalfWidth + 0.03) {
-            problem = 'throwShort';
-          }
+          final throwShort =
+              _Worst(
+                'throwShort',
+                _throwHand(s.seat) == 'handR' ? 'right hand' : 'left hand',
+                "driver's window",
+                doorNode,
+                yellowTo: 0,
+              )..see(
+                s.car.mounts.cabin.doorHalfWidth + 0.03 - palm.z * doorSide,
+                times[i],
+              );
+          worst.add(throwShort);
+          if (throwShort.level != null) level = FitMarker.red;
         }
-        if (problem == null) break;
+        if (level != FitMarker.red) break;
       }
       (double, Vector3, Vector3)? release;
       if (move == DriverMove.throwOut) {
         final i = (0.6 * driverMoveFps).round();
         final palm =
             poses[i].joints[_throwHand(s.seat) == 'handR' ? 'palmR' : 'palmL']!;
-        final toward = (Vector3(0.35, 0.15, _doorSide(s.seat))).normalized();
+        final toward = (Vector3(0.35, 0.15, doorSide)).normalized();
         release = (times[i], palm, toward);
+      }
+      String says(_Worst w) => switch (w.code) {
+        'moveHandOffWheel' =>
+          'a hand comes ${w.mm} mm off the steering wheel rim',
+        'fistLow' =>
+          'the roof keeps the celebrating fist ${w.mm} mm under the top of '
+              'the shoulder',
+        'throwShort' =>
+          'the ${w.part} stops ${w.mm} mm short of getting out of the '
+              "driver's window",
+        _ => 'the ${w.part} goes ${w.mm} mm into the ${w.into}',
+      };
+      final moveConflicts = [
+        for (final w in worst)
+          if (w.level != null) w.json(says(w)),
+      ];
+      final all = [...seatConflicts, ...moveConflicts];
+      var marker = seatLevel;
+      for (final c in moveConflicts) {
+        final l = FitMarker.values.byName(c['level']! as String);
+        if (l.index > marker.index) marker = l;
       }
       out.add(
         DriverMoveExport._(
@@ -921,7 +1189,8 @@ List<DriverMoveExport> driverMoveExports(
           poses: poses,
           keys: keys,
           amount: amount,
-          problem: !s.pose.fit.fits && problem == null ? 'seat' : problem,
+          marker: marker,
+          conflicts: all,
           release: release,
         ),
       );

@@ -278,6 +278,13 @@ time, in this order; ask the owner for reference photos before each that needs t
    and exportable on the creator's Game UI page (Racing HUD: Style row), documented in EXPORTS.md
    ("Racing HUD: ten styles") and MANUAL.md section 22, read back by tests. Driver moves and kart
    damage are not part of this.
+   Status 2026-12-23: driver moves BUILT, waiting on the owner's look (GIFs sent): lean left/right,
+   look back over each shoulder, throw out of the driver's window, spin out, celebrate, in the
+   driver's seat of all 9 bodies for every character (car_kit driver_moves.dart); exported as
+   carDrive_<body>_<move> clips + driverMoves extras (wheel turn per key, the throw's release), each
+   graded green/yellow/red from the seat's own fit markers with its conflicts explained; read back
+   by driver_moves_export_test (Juno, Kei, Bo small/middle/tall); EXPORTS.md "Driver moves",
+   MANUAL.md. Kart damage not started.
 10n. **A second character creator: painted-texture characters** (owner, 2026-12-23, verbatim:
    "there's another look from like the PlayStation 2 where they have like painted faces and I'm
    wondering if we could use the same skeleton and stuff and reuse a lot of the same work we

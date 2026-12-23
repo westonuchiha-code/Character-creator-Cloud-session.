@@ -4,15 +4,20 @@
 // key), for the three base bodies small, middle and tall:
 // - every body has every move listed in the file's `driverMoves`, its
 //   clip in the file where the hands reach the wheel;
-// - a move that fits keeps the head and hair under the roof lining,
-//   inside the side glass and the back glass, and the arms inside the
-//   doors and under the roof (the throwing arm out only through the
-//   driver's door window, over its sill), no worse than the seat pose
-//   itself, on the skinned mesh;
-// - the hands that stay on the wheel are on its rim at every key, and
-//   both are back on it at the end;
-// - the throw's hand is out of the window at its release, the
-//   celebrating fist up over the shoulder.
+// - each move's marker (green, yellow, red) is the worst of its
+//   conflicts, never better than the seat's own marker in the same file
+//   (`fitMarkers.racing`), whose conflicts it carries; every conflict is
+//   explained;
+// - on the skinned mesh, no move takes the head and hair further into
+//   the roof lining, the side glass or the back glass, or the arms into
+//   the doors or the roof (the throwing arm out only through the
+//   driver's door window, over its sill), than the seat pose itself
+//   plus what its conflicts say: a green move not at all;
+// - the hands that stay on the wheel are on its rim at every key (or as
+//   far off as a conflict says), and both are back on it at the end;
+// - the throw's hand is out of the window at its release (or a
+//   throwShort says it is not), the celebrating fist up over the
+//   shoulder (or a fistLow says the roof keeps it down).
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -73,8 +78,9 @@ void main() {
       cars.add((m, glb, await loadGltfModel(glb, name: m.body.id)));
     }
     final problems = <String>[];
-    var made = 0, fitting = 0, marked = 0, keys = 0;
-    final fitsByMove = <String, int>{};
+    var made = 0, keys = 0;
+    final levels = <String, int>{};
+    final worksByMove = <String, int>{};
     void check(bool ok, String what) {
       if (!ok) problems.add(what);
     }
@@ -104,6 +110,10 @@ void main() {
         final extras = json['extras']! as Map;
         final moves = (extras['driverMoves']! as List)
             .cast<Map<String, Object?>>();
+        final seatMarkers =
+            (((extras['fitMarkers']! as Map)['racing']! as Map)['seats']!
+                    as List)
+                .cast<Map>();
         final anims = {
           for (final a in json['animations']! as List)
             (a as Map)['name'] as String: a,
@@ -182,28 +192,72 @@ void main() {
           }
 
           final rest = into(throwing: true);
+          final seatMarker = seatMarkers.firstWhere(
+            (x) => x['body'] == m.body.id && x['seat'] == seat.id,
+          );
+          final seatLevel = FitMarker.values.byName(
+            seatMarker['marker']! as String,
+          );
           for (final e in mine) {
             final why = '$who ${m.body.id} ${e['move']}';
             final clip = e['clip']! as String;
-            final fits = e['fits'] == true;
-            expect(fits, e['why'] == null, reason: why);
+            final marker = FitMarker.values.byName(e['marker']! as String);
+            final conflicts = (e['conflicts'] as List? ?? const []).cast<Map>();
+            // (One answer: the move carries the seat's own conflicts, is
+            // never better than the seat, and is the worst of them all.)
+            expect(marker.index, greaterThanOrEqualTo(seatLevel.index));
+            expect(
+              [
+                for (final c in conflicts)
+                  if (c['during'] == 'seat') c['code'],
+              ],
+              [
+                for (final c in (seatMarker['conflicts'] as List? ?? const []))
+                  (c as Map)['code'],
+              ],
+              reason: why,
+            );
+            expect(
+              conflicts.fold(FitMarker.green, (l, c) {
+                final v = FitMarker.values.byName(c['level']! as String);
+                return v.index > l.index ? v : l;
+              }),
+              marker,
+              reason: why,
+            );
+            for (final c in conflicts) {
+              expect(
+                racingConflicts.containsKey(c['code']) ||
+                    driverMoveConflicts.containsKey(c['code']),
+                isTrue,
+                reason: '$why ${c['code']}',
+              );
+              expect((c['says'] as String?)?.isNotEmpty, isTrue, reason: why);
+            }
+            // (What the move's own conflicts allow, metres, by code.)
+            double allows(String code) => conflicts
+                .where((c) => c['during'] == 'move' && c['code'] == code)
+                .fold(0.0, (v, c) => math.max(v, (c['mm']! as int) / 1000));
             if (entry['grips'] != true) {
               expect(anims, isNot(contains(clip)), reason: why);
-              expect(fits, isFalse, reason: why);
+              expect(marker, FitMarker.red, reason: why);
               continue;
             }
             made++;
-            fits ? fitting++ : marked++;
-            if (fits) {
-              fitsByMove[e['move']! as String] =
-                  (fitsByMove[e['move']] ?? 0) + 1;
+            levels[marker.name] = (levels[marker.name] ?? 0) + 1;
+            if (marker != FitMarker.red) {
+              worksByMove[e['move']! as String] =
+                  (worksByMove[e['move']] ?? 0) + 1;
             }
             final a = anims[clip];
             expect(a, isNotNull, reason: why);
             final ex = (a!['extras']! as Map);
             expect(ex['group'], 'carDrive', reason: why);
             expect(ex['seatClip'], entry['clip'], reason: why);
-            expect(ex['fits'], fits, reason: why);
+            expect(ex['marker'], marker.name, reason: why);
+            final moveRed = conflicts.any(
+              (c) => c['during'] == 'move' && c['level'] == 'red',
+            );
             final anim = character.animations[clip]!;
             final move = DriverMove.values.firstWhere((v) => v.id == e['move']);
             expect(anim.duration, closeTo(move.duration, 1e-3), reason: why);
@@ -235,25 +289,34 @@ void main() {
               for (final h in hands.entries) {
                 if (h.key == leaves && i != 0 && i != n - 1) continue;
                 check(
-                  h.value < 0.035,
+                  h.value < 0.035 + allows('moveHandOffWheel'),
                   '$why t${t.toStringAsFixed(2)}: ${h.key} '
                   '${(h.value * 1000).round()} mm off the rim',
                 );
               }
-              if (!fits) continue;
-              const slack = 0.01;
+              // (The file's mesh against the model's corners.)
+              const slack = 0.006;
               final names = ['roof', 'side', 'back', 'door', 'arm roof'];
+              final codes = [
+                'moveHeadInRoof',
+                'moveHeadInSide',
+                'moveHeadInBack',
+                'moveArmInDoor',
+                'moveArmInRoof',
+              ];
               final was = [rest.$1, rest.$2, rest.$3, rest.$4, rest.$5];
               final got = [now.$1, now.$2, now.$3, now.$4, now.$5];
               for (var q = 0; q < 5; q++) {
                 check(
-                  got[q] <= math.max(was[q], 0) + slack,
+                  got[q] <= math.max(was[q], 0) + allows(codes[q]) + slack,
                   '$why t${t.toStringAsFixed(2)}: ${names[q]} '
                   '${(got[q] * 1000).round()} mm (seated '
                   '${(was[q] * 1000).round()} mm)',
                 );
               }
-              if (throwing && fits && (t - 0.6).abs() < 1e-6) {
+              if (throwing &&
+                  allows('throwShort') == 0 &&
+                  (t - 0.6).abs() < 1e-6) {
                 // (Out of the window at the release.)
                 final hand = doorSide > 0 ? 'handR' : 'handL';
                 final out = _corners(
@@ -265,7 +328,10 @@ void main() {
                   '$why: the hand not out of the window at the release',
                 );
               }
-              if (move == DriverMove.celebrate && fits && i == 9) {
+              if (move == DriverMove.celebrate &&
+                  !moveRed &&
+                  allows('fistLow') == 0 &&
+                  i == 9) {
                 // (The fist up over the shoulder.)
                 final hand = doorSide > 0 ? 'handL' : 'handR';
                 final top = _corners(
@@ -286,16 +352,17 @@ void main() {
     }
     // ignore: avoid_print
     print(
-      '$made moves made, $fitting fit, $marked marked, $keys keys\n'
-      'fit by move: $fitsByMove\n'
+      '$made moves made, $levels, $keys keys\n'
+      'green or yellow by move: $worksByMove\n'
       'PROBLEMS\n${problems.join('\n')}',
     );
     expect(problems, isEmpty, reason: problems.take(40).join('\n'));
-    // (Marked moves are mostly seats that do not take them at all: the
-    // smallest child, the tallest grown-up; every move fits most drivers.)
-    expect(fitting, greaterThan(marked * 2));
+    // (Red moves are mostly seats that are red themselves: the smallest
+    // child, the tallest grown-up; every move works for most drivers.)
+    final works = made - (levels['red'] ?? 0);
+    expect(works, greaterThan((levels['red'] ?? 0) * 2));
     for (final v in DriverMove.values) {
-      expect(fitsByMove[v.id] ?? 0, greaterThan(40), reason: v.id);
+      expect(worksByMove[v.id] ?? 0, greaterThan(40), reason: v.id);
     }
   }, timeout: const Timeout(Duration(minutes: 20)));
 }

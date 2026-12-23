@@ -176,8 +176,9 @@ void main() {
         canvas,
         'From the exported files: each person\'s .glb sat in the car\'s '
         '.glb (seatGlbCharacter), the clip carDrive_<body>_${move.id} played '
-        'at the key moments shown. Left: "fits" (with how much of the move '
-        'is made) or the marker the file gives a game.',
+        'at the key moments shown. Left: the marker the file gives a game '
+        '(green, yellow, red) with its conflicts, and how much of the move '
+        'is made.',
         10,
         38,
         width: w - 20,
@@ -196,7 +197,7 @@ void main() {
           });
           final who = await loadGltfModel(glb, name: label);
           final seat = m.seats.firstWhere((s) => s.driver);
-          final e = seatGlbCharacter(
+          seatGlbCharacter(
             carGlb: carGlb,
             car: car,
             characterGlb: glb,
@@ -208,20 +209,21 @@ void main() {
               .firstWhere(
                 (x) => x['body'] == m.body.id && x['move'] == move.id,
               );
-          final fits = entry['fits'] == true;
+          final marker = entry['marker']! as String;
           _text(
             canvas,
             '${m.body.label}\n$label\n'
-            '${e?['grips'] != true
-                ? 'hands do not reach the wheel: no move'
-                : fits
-                ? 'fits (amount ${entry['amount']})'
-                : 'MARKED: ${entry['why']} (amount ${entry['amount']})'}',
+            '${marker.toUpperCase()} (amount ${entry['amount']})\n'
+            '${[for (final c in (entry['conflicts'] as List? ?? const [])) (c as Map)['says']].join('; ')}',
             8,
             y + 8,
             width: _rowLabel - 12,
-            size: 11,
-            color: fits ? 0xFFF2F2F4 : 0xFFFFC060,
+            size: 10,
+            color: switch (marker) {
+              'green' => 0xFF90E090,
+              'yellow' => 0xFFFFE060,
+              _ => 0xFFFF7060,
+            },
           );
           final anim = who.animations[entry['clip']];
           var at = Vector3.zero();

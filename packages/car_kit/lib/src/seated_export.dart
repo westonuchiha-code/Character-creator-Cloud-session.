@@ -272,11 +272,15 @@ seatedGlbParts(
   bool driverMoves = true,
 }) {
   final all = seatedExports(model, cars: cars);
-  // (The driver's moves in each car: EXPORTS.md, Driver moves.)
+  // (How well each seat works for them: EXPORTS.md, Fit markers.)
+  final seatMarkers = characterFitMarkers(model, all);
+  // (The driver's moves in each car, graded from the same seat markers:
+  // EXPORTS.md, Driver moves.)
   final drive = driverMoves
       ? (_driveKept[model] ??= {})[cars ?? plainCars] ??= driverMoveExports(
           model,
           all,
+          seatMarkers: seatMarkers,
         )
       : const <DriverMoveExport>[];
   return (
@@ -292,8 +296,7 @@ seatedGlbParts(
     extras: {
       'carSeats': [for (final s in all) s.json],
       'driverMoves': [for (final d in drive) d.json],
-      // (How well each seat works for them: EXPORTS.md, Fit markers.)
-      'fitMarkers': {racingProfile: characterFitMarkers(model, all)},
+      'fitMarkers': {racingProfile: seatMarkers},
     },
   );
 }

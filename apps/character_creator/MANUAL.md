@@ -988,6 +988,20 @@ Categories and pages:
   yellow and red across all cars and sizes:
   `packages/car_kit/tool/fit_conflict_report_test.dart` (EXPORTS.md, Fit
   markers).
+  **Driver moves**: every character's game export can also play seven
+  moves in the driver's seat of every car body: lean left and right into
+  a corner, look back over either shoulder, throw something out of the
+  driver's window, spin out (jolted about, holding on), and celebrate (a
+  fist pump, as high as the roof lets it go). Each starts and ends in the
+  seat with the hands on the wheel, and the hands turn with the wheel;
+  the file says how far to turn the car's steering wheel at each moment,
+  and when and where the thrown thing leaves the hand. Each move gets the
+  same green, yellow or red marker as the seat, never better than the
+  seat's own, with every conflict explained (what of the character goes
+  into what of the car, how far, and when in the move). A move that
+  would clearly clip is made smaller first, and the file says how much
+  of it is made. A driver whose hands do not reach the wheel gets no
+  moves, marked red (EXPORTS.md, Character: Driver moves).
 - **Engine**: Engine (the engine bay: the camera opens the bonnet) and
   Under (skid plates, spare wheel).
 - **Livery**: Livery (pattern, colours, race number), Stickers (door,
