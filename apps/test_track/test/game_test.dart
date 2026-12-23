@@ -191,7 +191,7 @@ void main() {
     expect(held, greaterThan(50));
   });
 
-  test('a drift leaves marks, and the grass takes its own', () async {
+  test('a drift leaves marks; rolling over the grass leaves none', () async {
     final s = await session('track_circuit', 'car_roadster');
     expect(s.skids.pieces, 0);
     for (var i = 0; i < 100; i++) {
@@ -201,13 +201,109 @@ void main() {
       s.advance(frame, const CarControls(steer: 1, handbrake: 1));
     }
     expect(s.skids.laidKinds, contains('rubber brake'));
-    // Straight on over the grass: prints of the rolling tyres.
+    // Straight on over the grass, gently: nothing.
     s.car.placeOn(s.world, 0, 0, 0);
     s.skids.lift();
-    for (var i = 0; i < 90; i++) {
+    final laid = s.skids.laid;
+    for (var i = 0; i < 150; i++) {
       s.advance(frame, const CarControls(throttle: 0.4));
     }
-    expect(s.skids.laidKinds, contains('turf print'));
+    expect(s.car.wheels.first.surface!.skidSet, 'turf');
+    expect(s.skids.laid, laid);
+    // The handbrake there tears the grass.
+    s.car.placeOn(s.world, 0, 0, 0);
+    s.car.velocity = s.car.forward * 15;
+    for (var i = 0; i < 40; i++) {
+      s.advance(frame, const CarControls(steer: 1, handbrake: 1));
+    }
+    expect(s.skids.laidKinds, contains('turf brake'));
+  });
+
+  test('ordinary driving leaves no marks, on any car; drifts, burnouts and '
+      'hard turns do', () async {
+    final s = await session('track_circuit', 'car_roadster');
+    final info = s.area.area.extras['skidMarks']! as Json;
+    var hardTurns = 0;
+    var burnouts = 0;
+    for (final id in [
+      'car_hotHatch',
+      'car_keiTruck',
+      'car_keiVan',
+      'car_tallWagon',
+      'car_roadster',
+      'car_gullwingCoupe',
+      'car_microVan',
+      'car_retroCoupe',
+      'car_kei4x4',
+    ]) {
+      final spec = (await prepareCar((id, exportBytes(id)))).spec;
+
+      /// Metres of mark a wheel, after [secs] from [kmh].
+      (double, Set<String>) drive(
+        double kmh,
+        double secs,
+        CarControls Function(double t) controls,
+      ) {
+        final marks = SkidMarks(info, s.area.skidPictures);
+        final flat = FlatGround();
+        final c = CarBody(spec)..placeOn(flat, 0, 0, 0);
+        c.velocity = c.forward * (kmh / 3.6);
+        for (var i = 0; i < 60 * secs; i++) {
+          c.controls = controls(i / 60);
+          c
+            ..step(1 / 120, flat)
+            ..step(1 / 120, flat);
+          marks.follow(c);
+        }
+        return (marks.laid * spec.wheels.first.width * 2 / 4, marks.laidKinds);
+      }
+
+      // The gas flat to the floor all the time, as a thumb on a button.
+      for (final kmh in [40.0, 60.0, 80.0, 110.0]) {
+        for (final steer in [0.0, 0.3, 0.6, -0.6]) {
+          final (metres, _) = drive(
+            kmh,
+            3,
+            (_) => CarControls(throttle: 1, steer: steer),
+          );
+          expect(metres, 0, reason: '$id, $kmh km/h, steering $steer');
+        }
+        // A quick flick to change lanes.
+        final (flick, _) = drive(
+          kmh,
+          2,
+          (t) => CarControls(throttle: 1, steer: t < 0.2 ? 0.7 : 0),
+        );
+        expect(flick, 0, reason: '$id, a flick at $kmh km/h');
+      }
+      // Off the line: a short burnout at most, never a long stripe.
+      final (launch, kinds) = drive(
+        0,
+        4,
+        (_) => const CarControls(throttle: 1),
+      );
+      expect(launch, lessThan(4), reason: id);
+      if (kinds.contains('rubber burnout')) burnouts++;
+      final (drift, _) = drive(
+        60,
+        3,
+        (t) => CarControls(throttle: 1, steer: 1, handbrake: t < 0.5 ? 1 : 0),
+      );
+      expect(drift, greaterThan(15), reason: id);
+      final (turn, _) = drive(
+        45,
+        2,
+        (_) => const CarControls(throttle: 1, steer: 1),
+      );
+      if (turn > 0) hardTurns++;
+      // ignore: avoid_print
+      print(
+        '$id: launch ${launch.toStringAsFixed(1)} m, drift '
+        '${drift.toStringAsFixed(1)} m, hard turn ${turn.toStringAsFixed(1)} m',
+      );
+    }
+    expect(burnouts, greaterThan(2));
+    expect(hardTurns, 9);
   });
 
   test('a long slide is one unbroken mark a wheel, and the oldest marks '
