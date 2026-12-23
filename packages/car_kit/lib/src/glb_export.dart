@@ -29,6 +29,7 @@ import 'package:room_kit/room_kit.dart' show roomTextures;
 import 'damage/damage.dart';
 import 'damage/damage_paint.dart';
 import 'fire_seats.dart';
+import 'racing_seats.dart';
 import 'lights.dart';
 import 'mounts.dart' show ArchMount;
 import 'model.dart';
@@ -799,18 +800,20 @@ Uint8List exportCarGlb(
   // Where fires sit (EXPORTS.md, Cars: Fire seats), read from the file's
   // own nodes and extras as written.
   final all = (json['nodes'] as List).cast<Map<String, Object?>>();
-  (json['extras'] as Map<String, Object?>)['fire'] = carFireSeats(
-    FireSeatTree(
-      [for (final n in all) n['name'] as String],
-      [for (final n in all) (n['translation'] as List?)?.cast<double>()],
-      [for (final n in all) meshPositions[n['mesh']]],
-      [
-        for (final n in all) [...?(n['children'] as List?)?.cast<int>()],
-      ],
-      [all.length - 1],
-    ),
-    json['extras'] as Map<String, Object?>,
+  final tree = FireSeatTree(
+    [for (final n in all) n['name'] as String],
+    [for (final n in all) (n['translation'] as List?)?.cast<double>()],
+    [for (final n in all) meshPositions[n['mesh']]],
+    [
+      for (final n in all) [...?(n['children'] as List?)?.cast<int>()],
+    ],
+    [all.length - 1],
   );
+  final extras = json['extras'] as Map<String, Object?>;
+  extras['fire'] = carFireSeats(tree, extras);
+  // Where the wreck and racing effects sit, and the pieces that come off
+  // in a wreck (EXPORTS.md, Cars: Racing seats), read the same way.
+  extras['racing'] = carRacingSeats(tree, extras);
 
   final text = utf8.encode(jsonEncode(json));
   final bin = data.toBytes();
