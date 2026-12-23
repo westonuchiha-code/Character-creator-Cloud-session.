@@ -29,10 +29,27 @@ creator, never patched here.
         roads.dart          its streets: lanes, ends, rails, bridges
         tracks.dart         its race tracks: lines, grid, respawns, barriers
         world.dart          areas placed side by side; the reset spot
-      *.dart      the first try-out (flat circuit, simple driving): what
-                  runs on screen today, to be replaced
+      scene/      what is drawn (engine3d)
+        prepared.dart       a .glb read by engine3d's loader in the
+                            background, its still meshes joined
+        loaded_model.dart   its pictures put on: nodes for a scene
+        area_view.dart      an area: sky, fog, what the camera can see
+        car_view.dart       a car: body, wheels, lamps, shadow
+        skid_marks.dart     the marks the tyres leave
+      game/       the game itself
+        game_assets.dart    the files from the asset bundle
+        drive_session.dart  one drive, frame by frame (no widgets)
+        follow_camera.dart  the camera behind the car
+        input.dart          keyboard, controller and touch as controls
+        lap_timer.dart      the lap clock
+        drive_page.dart     the driving screen
+        touch_controls.dart the steering pad and pedals
+        pick_page.dart      picking a car and an area
     tool/         export_assets*.dart (writes assets/exports), shot_test
-    test/         sim_test, world_read_test, world_drive_test, perf_test
+                  (review pictures), feel_test (the feel in numbers),
+                  frame_time_test and bench_main (speed)
+    test/         sim_test, world_read_test, world_drive_test, perf_test,
+                  game_test, input_test, lap_timer_test, widget_test
                   (support/: the exports for tests, a line-following driver)
 
 `sim` knows nothing of `world`: it drives over the `DriveGround` interface
@@ -90,7 +107,9 @@ exports' `yaw` in degrees is the same angle).
 travel, lean and nod), tyres (grip, how they let go), surfaces, engine,
 brakes, steering, the drift (start, angle, hold), the air, walls. Each
 number says what it does and which way to turn it. The solver
-(`car_body.dart`) reads them and holds none of its own. A different feel
+(`car_body.dart`) reads them and holds none of its own. Change a few, run
+`tool/feel_test.dart` and the tests, and look at `tool/shot_test.dart`'s
+sheets. A different feel
 for one car or one kind of game is a subclass of `DrivingTuning` passed to
 `DrivingSim` or to `addCar`.
 
@@ -110,24 +129,27 @@ are walls taken from their meshes; a deck's underside is a ceiling. Steep
 ground under 0.3 m is a step (a kerb), over it a wall. Things that break
 are listed and are not solid yet.
 
-## What the next developer connects
+## From a file to the screen
 
-1. Load the files in the app: the manifest and the .glb bytes from the
-   asset bundle (`assets/exports/`, already in `pubspec.yaml`), read off the
-   UI thread (`Area.read`, `readCarSpec` are plain functions).
-2. Draw: the same .glb bytes with engine3d's loader for the area and the
-   car; each frame place the car's root at `drawn(alpha)`, each wheel node
-   at its `WheelState.hub`, turned by `steer` about +Y then `rotation` about
-   +X.
-3. Controls: fill `CarControls` from keyboard, pad and touch
-   (`lib/src/controls.dart` has the old mapping), a handbrake button, and a
-   reset button calling `World.resetSpot`.
-4. Camera, screens, skid marks (from `WheelState` and the area's
-   `extras.skidMarks`), then tune `tuning.dart` by driving.
-5. Then delete the try-out: `driving.dart`, `track.dart`, `track_scene.dart`,
-   `race_car.dart`, `laps.dart`, `chase.dart`, `race_page.dart` and their
-   tests, and drop `car_kit` / `room_kit` from the app's dependencies (the
-   tool keeps them as dev dependencies).
+1. `GameAssets` loads a file's bytes from the bundle and hands them to a
+   background job (`prepareArea`, `prepareCar`). There engine3d's loader
+   reads the .glb once for drawing and `Area` / `carSpecOf` once for
+   driving. The meshes that stand still are joined, one per material
+   (areas also per 50 m square), and triangles with no area are left out:
+   tens of draw calls, the same picture. What breaks in an area
+   (`extras.breakables`) keeps a node of its own under its name. Hidden
+   nodes (puddles, damage stages, unlit twins of lamps that are not used)
+   are not loaded: a system that shows them adds them in `place`.
+2. `AreaView.build` / `CarView.build` decode the pictures and make the
+   nodes. The last area is kept for the next car.
+3. `DriveSession.advance` runs a frame: the physics, the skid marks, a fall
+   off the edge, the laps, then `CarView.pose` and `FollowCamera.follow`
+   from the car drawn between two steps (`drawn(alpha)`). `cull` hides the
+   pieces the camera cannot see. `DrivePage` only shows it and feeds it
+   controls; tests and `tool/shot_test.dart` run the same session.
+
+Skid marks keep a fixed number of pieces (1,200), 48 to a mesh; only the
+mesh being laid is sent to the card again, never a picture.
 
 ## Where later systems go
 
@@ -158,4 +180,7 @@ when missing): every car settles, drives, brakes, drifts and recovers;
 drives over and under the Interchange bridge; laps the track with its jump
 and banked curves; is stopped by every kind of wall at its top speed and
 half as fast again; is put back on a road from anywhere; and the cars are
-shown to differ. `test/perf_test.dart` prints the speed numbers.
+shown to differ. `game_test` runs the whole session: everything the files
+show is drawn, wheels and lamps work, the camera stays out of walls and
+ground, marks are unbroken, laps count. `test/perf_test.dart` prints the
+speed numbers.

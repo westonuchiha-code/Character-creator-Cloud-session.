@@ -10,9 +10,10 @@ laid out and what to connect next).
 
 The game reads the creators' own exports: four road areas (Town streets,
 Interchange, Road network, Track kit circuit) and the nine stock cars, each
-the .glb its creator exports, and a `manifest.json` listing them. They are
-written by the creators' exporters into `assets/exports`, which is
-gitignored: exports are never committed.
+the .glb its creator exports in its Clean look, each area's skid mark
+pictures, and a `manifest.json` listing them. They are written by the
+creators' exporters into `assets/exports`, which is gitignored: exports are
+never committed.
 
     cd apps/test_track
     flutter test tool/export_assets_test.dart
@@ -20,36 +21,43 @@ gitignored: exports are never committed.
 Run it before running or building the game, and again whenever the
 creators change (about 35 s; about 50 MB: each area 4-12 MB, each car
 1.3-1.8 MB). `--dart-define=OUT=<folder>` writes somewhere else. The tests
-write the files themselves when they are missing.
+write the files themselves when they are missing; the APK workflow
+(`.github/workflows/test_track.yml`) runs it before building.
 
-## The driving (new)
+## What it does
 
-`lib/src/sim` (the physics), `lib/src/world` (the exported areas as ground,
-walls, roads and safe spots) and `lib/src/exports` (reading the .glb
-files): pure Dart, a fixed 120 steps a second, the same drive every time.
-Every number that sets the feel is in `lib/src/sim/tuning.dart`. It is not
-connected to the screens yet: see `ARCHITECTURE.md`.
+Pick one of the nine cars and one of the four areas and drive. A car saved
+by the Car Creator in the Asset Locker (its .glb, under 3D models) drives
+the same way.
 
-## What runs today (the first try-out, to be replaced)
+- Driving: soft, bouncy springs, body lean, drifts on the handbrake with
+  the marks they leave on each kind of ground, jumps. Guardrails, walls,
+  buildings and bridges are solid. Every number of the feel is in
+  `lib/src/sim/tuning.dart`.
+- Back on the road: one button; over the edge of an area it happens by
+  itself.
+- The race track has a lap timer: the clock starts at the first crossing
+  of the line; a lap counts only all the way round.
+- Look: the clean one (full resolution, smooth textures), engine3d's GPU
+  renderer (Impeller + Flutter GPU on in this app's Windows runner,
+  Android manifest and Linux runner); the Classic renderer where the GPU
+  one can't start (the screen then says so; it is slow with these areas).
 
-Pick one of the nine stock bodies, or a car saved by the Car Creator in the
-Asset Locker (Presets, kind `car`), and drive it round one flat circuit.
+| | Keyboard | Controller | Touch |
+|---|---|---|---|
+| Steer | A D, ← → | left stick, d-pad | the pad under the left thumb: slide it |
+| Throttle | W, ↑ | right trigger, A (✕) | the big button |
+| Brake, reverse | S, ↓ | left trigger, B (○) | the button beside it |
+| Handbrake | Space | X (□), either shoulder | P |
+| Back on the road | R | Y (△) | the round arrow, top right |
+| Pick another car | Esc | | the car, top right |
 
-- The circuit: about 800 m, a straight, a fast sweep, an S, a hairpin and
-  a long bend; the Room Creator's asphalt, the owner's meadow grass,
-  white edge lines, red and white kerbs on the bends, a chequered start
-  line. PS1 look, fog.
-- Arcade driving: the front wheels steer (less at speed), the wheels
-  roll, the grass is slow. Camera behind the car.
-- Lap timer: the current lap, the best and the last. The clock starts at
-  the first crossing of the line; a lap counts only all the way round.
-- Controls: keyboard (W/S or arrows, A/D or arrows), controller (left
-  stick or d-pad, A/right trigger throttle, B/X/left trigger brake;
-  pad_input), touch (steer buttons left, brake and throttle right).
-- Renderer: engine3d's GPU renderer (Impeller + Flutter GPU on in this
-  app's Windows runner, Android manifest and Linux runner); it draws with
-  the Classic renderer where the GPU one can't start. The corner of the
-  screen says which.
+## Tools
 
-Review pictures: `flutter test tool/shot_test.dart --dart-define=OUT=<folder>`
-(add `--enable-impeller --enable-flutter-gpu` for the GPU renderer).
+    flutter test tool/shot_test.dart --enable-impeller --enable-flutter-gpu \
+      --dart-define=OUT=<folder> [--dart-define=SHEETS=drift,jump]
+
+Review pictures from scripted drives. `tool/feel_test.dart` prints the feel
+in numbers (lean, bounce, walls, kerbs, landings, drifts), for tuning;
+`tool/frame_time_test.dart` and `tool/bench_main.dart` measure loading and
+frame times.

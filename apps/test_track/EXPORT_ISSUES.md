@@ -22,3 +22,31 @@ creators: these are fixed at the root there. Newest first.
    Areas are 10-12 MB, about 1.6 MB of it pictures.
 6. **Buildings and solid objects have no simple collision shape** (one `rect` a
    building). The game takes walls from the meshes: 4,292 pieces in Town streets.
+7. **A lit brake lamp hardly looks brighter than an unlit one.** The lit nodes work and
+   are shown (`light.tail.right` hidden, `light.tail.right.lit` shown), but in the
+   material `car lit`'s picture the red only turns to a paler pink, so from behind the
+   car braking is hard to see. All 9 cars; example `car_keiVan.glb`. Reverse lamps
+   (`light.tail.*.rev.lit`) read well.
+8. **Two streets of different asphalt meet in a stepped, patchwork edge.** Example:
+   `interchange.glb`, nodes `street_ground_phAsphalt` and `street_ground_phAsphaltGrey`,
+   where the slip roads (`nb_off`, `nb_on`, `sb_off`, `sb_on`) join `cross`, about
+   x = -21 and 21, z = -3 to 3: the border goes in half-metre squares.
+9. **Track guardrails: gaps at the joints on curves.** `track_circuit.glb`, node
+   `track_circuit_barriers_tex_worn`: each length of rail is set out square to its own
+   direction, so on a curve neighbours do not share corners (2 to 5 mm apart, e.g. at
+   x 25.172, z 25.794 / 25.798) and what is behind shows through as thin lines, the red
+   kerb for one.
+10. **Large L-shaped flecks on the backs of guardrails.** The picture `tex:worn` is 32 px
+    and is drawn big on the flat back of the rail, so its few specks read as repeated
+    L shapes. Same file and node.
+11. **Track chevron boards point away from the curve.** `track_circuit.glb`, in node
+    `track_circuit_barriers_tex_worn`: from the start the track runs to -Z and turns
+    right (toward +X), and the boards on its outside point left. By `_chevron` in
+    room_kit's `track_build.dart` it is so on every curve: it takes the driver's right to
+    be the board's left side, but its `across` already points to the driver's right.
+12. **A fifth to a third of the triangles have no area,** in the street and terrain
+    meshes: Town streets 16,417 of 97,277, Interchange 32,951 of 101,176, Road network
+    23,964 of 116,587. The game drops them when it loads; the files carry them.
+13. **The Kei Truck's bed is close over its rear tyres.** `car_keiTruck.glb`: a rear wheel
+    rising more than about 11 cm comes through the bed's floor. The game draws no wheel
+    higher than 10.5 cm for that.
