@@ -35,14 +35,20 @@ int _lum(int c) => ((c >> 16 & 255) * 3 + (c >> 8 & 255) * 5 + (c & 255) * 2);
 double _bright(int c) => _lum(c) / 2550;
 
 /// A texel of a lamp lit in [light]: the brighter it was (the bulb, the
-/// reflector's middle), the nearer white hot; dark texels (a rim, a
-/// frame, a panel) stay dark, lit a little by the lamp beside them.
-int _glow(int c, int light, {double floor = 0.5}) {
+/// reflector's middle), the nearer white hot (by up to [hot]); dark
+/// texels (a rim, a frame, a panel) stay dark, lit a little by the lamp
+/// beside them.
+int _glow(int c, int light, {double floor = 0.5, double hot = 0.55}) {
   final b = _bright(c);
   if (b < 0.2) return mix(c, light, 0.25);
   final k = floor + (1 - floor) * ((b - 0.2) / 0.8).clamp(0.0, 1.0);
-  return mix(shade(light, k), _white, math.pow(k, 4) * 0.55);
+  return mix(shade(light, k), _white, math.pow(k, 4) * hot);
 }
+
+/// How near white a lit red lamp's hottest texel goes, and how bright
+/// its dimmest is: a red lamp lit is a deeper, brighter red than unlit,
+/// never paler (white in it reads pink); only a small warm core.
+const _redHot = 0.04, _redFloor = 0.96;
 
 /// The underglow's tiles on [page] (both pages carry them): a frosted
 /// tube, pale on top and darker under (the lit page's is bright: its
@@ -105,6 +111,9 @@ Uint32List litPage(Uint32List page, KitSpec k) {
     // A frame between them stays dark.
     if (k.taillights != Taillights.round && (ty == 7 || ty == 18)) {
       return shade(light, 0.35);
+    }
+    if (light == tailRed) {
+      return _glow(c, light, floor: _redFloor, hot: _redHot);
     }
     return _glow(c, light, floor: 0.8);
   });

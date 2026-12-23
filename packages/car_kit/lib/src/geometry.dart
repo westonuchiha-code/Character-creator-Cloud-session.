@@ -76,6 +76,39 @@ class Whole extends Cover {
   final bool flip;
 }
 
+/// Where on the page (texels) the points [pts] of a flat face facing [n]
+/// go under the cover [f]: the tile laid on the face from its corner
+/// (as [Facets.face] lays it; a face given another tile after it is built
+/// is laid again by this).
+List<(double, double)> fittedTexels(List<Vector3> pts, Vector3 n, Fitted f) {
+  // Across: level along the face; up: the other way in it.
+  var across = Vector3(0, 1, 0).cross(n);
+  if (across.length < 0.05) across = Vector3(0, 0, 1);
+  across.normalize();
+  final up = n.cross(across)..normalize();
+  final a = f.turn ? up : across, b = f.turn ? across : up;
+  var a0 = double.infinity, a1 = -double.infinity;
+  var b0 = double.infinity, b1 = -double.infinity;
+  for (final q in pts) {
+    a0 = math.min(a0, q.dot(a));
+    a1 = math.max(a1, q.dot(a));
+    b0 = math.min(b0, q.dot(b));
+    b1 = math.max(b1, q.dot(b));
+  }
+  final t = f.tex;
+  final k = math.min(
+    f.density,
+    math.min(
+      (t.w - 1) / math.max(a1 - a0, 1e-6),
+      (t.h - 1) / math.max(b1 - b0, 1e-6),
+    ),
+  );
+  return [
+    for (final q in pts)
+      (t.x + 0.5 + (q.dot(a) - a0) * k, t.y + t.h - 0.5 - (q.dot(b) - b0) * k),
+  ];
+}
+
 /// Builds a mesh face by face.
 class Facets {
   Facets({this.page = 256});
@@ -151,37 +184,8 @@ class Facets {
     }
   }
 
-  List<(double, double)> _fitted(List<Vector3> pts, Vector3 n, Fitted f) {
-    // Across: level along the face; up: the other way in it.
-    var across = Vector3(0, 1, 0).cross(n);
-    if (across.length < 0.05) across = Vector3(0, 0, 1);
-    across.normalize();
-    final up = n.cross(across)..normalize();
-    final a = f.turn ? up : across, b = f.turn ? across : up;
-    var a0 = double.infinity, a1 = -double.infinity;
-    var b0 = double.infinity, b1 = -double.infinity;
-    for (final q in pts) {
-      a0 = math.min(a0, q.dot(a));
-      a1 = math.max(a1, q.dot(a));
-      b0 = math.min(b0, q.dot(b));
-      b1 = math.max(b1, q.dot(b));
-    }
-    final t = f.tex;
-    final k = math.min(
-      f.density,
-      math.min(
-        (t.w - 1) / math.max(a1 - a0, 1e-6),
-        (t.h - 1) / math.max(b1 - b0, 1e-6),
-      ),
-    );
-    return [
-      for (final q in pts)
-        (
-          t.x + 0.5 + (q.dot(a) - a0) * k,
-          t.y + t.h - 0.5 - (q.dot(b) - b0) * k,
-        ),
-    ];
-  }
+  List<(double, double)> _fitted(List<Vector3> pts, Vector3 n, Fitted f) =>
+      fittedTexels(pts, n, f);
 
   List<(double, double)> _whole(List<Vector3> pts, Whole w) {
     assert(pts.length == 4);

@@ -245,10 +245,65 @@ time, in this order; ask the owner for reference photos before each that needs t
 10k. **Combat and pickups** (BACK BURNER, owner 2026-12-23, verbatim: "I wouldn't worry about combat I think it's mostly going to be racing and upgrading your car and stuff I think there will be like a derby but I think it will be more like crashing but I don't know yet weapons are on the back burner and light combat in general."; not before the car demo): car-mounted weapons (guns, rocket pods, flamethrower, mines,
    rams) and their projectiles; item boxes; health, ammo and boost pickups. Needs photos.
 10l. **Wreck and racing effects**: damage smoke and fire, parts breaking off and flying,
-   wreck explosion, drift sparks, boost flames, dirt spray, muzzle flashes. Ask for photos.
+   wreck explosion, drift sparks, boost flames, dirt spray, muzzle flashes. No photos (owner,
+   2026-12-23: "I don't even know how I would go about sending reference photos for those things";
+   built in the style of the approved fire, smoke and sparks). Owner: "Yeah go ahead and use Fable
+   for it": Fable makes the looks; Opus after (car_kit parts breaking off as chunks, tests, docs).
+   Muzzle flashes wait with combat (back burner).
 10m. **HUD, drivers, kart damage**: racing HUD pieces (speed, lap, position, mini-map, item
    slot, health/ammo, countdown); driver moves (lean, look back, throw, spin out,
    celebrate); battle damage for Vehicle Creator karts. Ask for photos (HUD style, karts).
+   HUD, owner 2026-12-23: the first look is approved (Street Sticker, f321ef8). Then: "the goal is
+   options here we want to give the person creating the game with this software the most options";
+   "the whole point is to be able to make like 10 really good distinct Styles and then people can
+   mix and match"; "yes that's it, use Fable for the HUD styles". So: 10 styles, each its own visual
+   language (lettering, line weight, plates or none, glow, glass, pixel or smooth); every style
+   covers every kind of racing information (incl. leaderboard list, progress/distance, drift score,
+   fuel/damage, maps flat/tilted/outline/progress line); pieces mix across styles; per piece:
+   position, size, see-through, show/hide. Refs: review/refs/hud_styles, review/refs/hud_styles2
+   (style only, no logos). Item slot and health/ammo still wait with combat.
+   Status 2026-12-23: DONE for the HUD styles: the 10 styles are saved (cb47c34), all 10 browsable
+   and exportable on the creator's Game UI page (Racing HUD: Style row), documented in EXPORTS.md
+   ("Racing HUD: ten styles") and MANUAL.md section 22, read back by tests. Driver moves and kart
+   damage are not part of this.
+10n. **A second character creator: painted-texture characters** (owner, 2026-12-23, verbatim:
+   "there's another look from like the PlayStation 2 where they have like painted faces and I'm
+   wondering if we could use the same skeleton and stuff and reuse a lot of the same work we
+   already have but also be able to create characters in that style as well without actually
+   having to build much new other than like the characters for the new textures for the new
+   characters"; on the in-between picture: "This is sort of the middle of the road thing that I
+   think is somewhere about halfway between our style and this other Style"; "Okay so if it's easy
+   I would like to do that but I want to keep it a little separate so we have our character
+   creator that we've already done and then we can call this one something else so it'll still
+   be a character creator and it'll have a lot of the same features and do a lot of the same stuff
+   but it will be specifically for creating this style instead of the other Style"). Target: the
+   in-between look (our proportions, painted face, shading painted into clothes). Same skeleton,
+   moves, bodies, clothes and accessories; its own creator with its own name (name later).
+   Refs: review/refs/painted_faces (4 early-2000s painted-texture games, 1 in-between; style
+   only, never copy characters, faces or logos).
+   Owner, 2026-12-23, the real goal (verbatim): "Ideally I would like this character creator to be
+   able to create all three different styles ... So when I go to create a character I can pick a
+   style first and then go into the customization ... I get all the same options all the same
+   Dances all that kind of stuff it would just be a different aesthetic different hair different
+   faces on a different model". Three styles in ONE creator: cartoon (ours, Skies-of-Arcadia-like),
+   in-between (smaller calmer anime face, moodier painting, new faces/eyes/brows/hair), realistic
+   (GTA-era painted real faces, layered clothes, few moods). The repainted cartoon look Fable made
+   is wanted as an export option too if cheap ("I would love to have both of these styles").
+   Step 1, owner: "yes use Fable to test the first photo": one realistic head from the owner's own
+   photo (review/refs/owner_faces, private, never in git).
+   Owner after the test (2026-12-23, verbatim): "let's pause the in between style cuz unless work
+   there shares work with the work we're doing on the realistic style we should just do one thing
+   at a time"; the head is not "anywhere close to looking good enough to be in a game ... the beard
+   and hairstyles are too drastically different colors ... the beard looks like bark the hairline is
+   wrong and weird ... you're probably going to have to send me a gif of it working, and we after we
+   get done with the face we'll probably have to do the body and then we'll have to do a test with
+   some of the dances ... we have to prove that it's going to look good before we put a bunch of
+   effort into solidifying it". So: a PROOF first, in steps: face good enough (+ GIF), then body,
+   then a dance test; only then decide if it becomes part of the creator. In-between style paused.
+   Fable for the realistic style (owner, 2026-12-23, verbatim): "while we're building this realistic
+   Creator use Fable whenever it would be significantly beneficial so that we can make sure it looks
+   the best we can make it". Standing yes for Fable on the realistic style's looks only; Opus still
+   does tests, docs and plumbing; each step still gets the owner's yes.
 
 Room Creator
 11. ✅ DONE (owner approved 2026-12-20, 13b53ad: shop, mall, arcade; no inn yet: no reference) **Town interiors**: shop, inn, mall and arcade objects, from Photo World

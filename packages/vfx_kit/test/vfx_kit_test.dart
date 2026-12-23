@@ -24,8 +24,12 @@ void main() {
           continue;
         expect(f.litPixels, greaterThan(0), reason: 'frame $i is empty');
       }
-      final sheet = renderSheet(fx);
-      expect((sheet.width, sheet.height), (64 * fx.frames, 64));
+      // (At the size it is exported at: 64, the racing effects and the
+      // rim sparks as big as they were drawn.)
+      final n = exportFrameSize(fx);
+      final sheet = renderSheet(fx, frameSize: n);
+      expect((sheet.width, sheet.height), (n * fx.frames, n));
+      expect(sidecar(fx)['frameWidth'], n);
     });
   }
 
@@ -458,6 +462,8 @@ void main() {
       'head',
       'hand',
       'rimContact',
+      // (A car's: racing.dart's effects, its file's racing seats.)
+      ...racingAnchors,
     };
     for (final fx in [...vfxLibrary, ...smokeVariants()]) {
       expect(

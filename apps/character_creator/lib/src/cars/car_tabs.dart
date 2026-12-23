@@ -255,6 +255,12 @@ final List<CarCategory> carCategories = [
           ?_slot(c, 'rollCage', 'cabin@doors'),
         ],
       ),
+      // How worn the inside is (EXPORTS.md, Cars: Interior condition).
+      CarPage(
+        'Condition',
+        'cabin@doors',
+        (c) => [?_slot(c, 'interiorWear', 'cabin@doors')],
+      ),
       CarPage(
         'Back',
         'load@back',

@@ -4,10 +4,25 @@ import 'dart:io';
 
 import 'effect.dart';
 import 'png.dart';
+import 'racing.dart' show racingEffects, racingFrame;
 import 'render.dart';
+import 'road.dart' show roadEffects, rimSparkFrame;
 
-/// All frames of an effect side by side in one row, transparent.
-FxImage renderSheet(VfxEffect fx, {int frameSize = 64}) {
+/// The frame size (pixels, square) [fx] is exported at: the size it
+/// was drawn and approved at. The racing effects (racing.dart:
+/// [racingFrame]) and the rim sparks (road.dart: [rimSparkFrame]) are
+/// drawn 64 pixels a metre, so their frames are as big as they need;
+/// every other effect 64.
+int exportFrameSize(VfxEffect fx) {
+  if (racingEffects.contains(fx)) return racingFrame(fx);
+  if (roadEffects.contains(fx)) return rimSparkFrame(fx);
+  return 64;
+}
+
+/// All frames of an effect side by side in one row, transparent, at
+/// [frameSize] (default: [exportFrameSize]).
+FxImage renderSheet(VfxEffect fx, {int? frameSize}) {
+  frameSize ??= exportFrameSize(fx);
   final frames = renderFrames(fx, size: frameSize);
   final sheet = FxImage(frameSize * frames.length, frameSize);
   for (final (k, f) in frames.indexed) {
@@ -24,7 +39,10 @@ FxImage renderSheet(VfxEffect fx, {int frameSize = 64}) {
 }
 
 /// The JSON sidecar describing a sheet (see EXPORTS.md, "Effects").
-Map<String, Object?> sidecar(VfxEffect fx, {int frameSize = 64}) => {
+Map<String, Object?> sidecar(VfxEffect fx, {int? frameSize}) =>
+    _sidecar(fx, frameSize ?? exportFrameSize(fx));
+
+Map<String, Object?> _sidecar(VfxEffect fx, int frameSize) => {
   'format': 'vfx-flipbook/1',
   'name': fx.name,
   'image': '${fx.name}.png',
@@ -58,7 +76,8 @@ Map<String, Object?> sidecar(VfxEffect fx, {int frameSize = 64}) => {
 };
 
 /// Writes `<name>.png` and `<name>.vfx.json` into [dir]; returns the PNG.
-File exportEffect(VfxEffect fx, String dir, {int frameSize = 64}) {
+File exportEffect(VfxEffect fx, String dir, {int? frameSize}) {
+  frameSize ??= exportFrameSize(fx);
   Directory(dir).createSync(recursive: true);
   final png = File('$dir/${fx.name}.png')
     ..writeAsBytesSync(encodePng(renderSheet(fx, frameSize: frameSize)));

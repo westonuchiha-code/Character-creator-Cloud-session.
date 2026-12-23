@@ -729,7 +729,23 @@ class _TerrainMesh {
     _c.add(colour);
   }
 
-  void _tri(int a, int b, int c) => _i.addAll([a, b, c]);
+  void _tri(int a, int b, int c) {
+    // (One with no area covers nothing: left out.)
+    if (!_hasArea(
+      _p[a * 3],
+      _p[a * 3 + 1],
+      _p[a * 3 + 2],
+      _p[b * 3],
+      _p[b * 3 + 1],
+      _p[b * 3 + 2],
+      _p[c * 3],
+      _p[c * 3 + 1],
+      _p[c * 3 + 2],
+    )) {
+      return;
+    }
+    _i.addAll([a, b, c]);
+  }
 
   /// The squares from point ([i0], [j0]) to ([i1], [j1]), each as two
   /// triangles split from its back left corner to its front right (as
@@ -969,12 +985,13 @@ class _TerrainMesh {
         }
       }
     }
+    final (keep, ix) = _usedVertices(_i, _n);
     return Mesh(
-      positions: Float32List.fromList(_p),
-      normals: Float32List.fromList(_nm),
-      uvs: Float32List.fromList(_uv),
-      indices: Uint32List.fromList(_i),
-      colors: Uint32List.fromList(_c),
+      positions: _pick(_p, keep, 3),
+      normals: _pick(_nm, keep, 3),
+      uvs: _pick(_uv, keep, 2),
+      indices: ix,
+      colors: Uint32List.fromList([for (final v in keep) _c[v]]),
       sortOffsets: offsets,
     );
   }

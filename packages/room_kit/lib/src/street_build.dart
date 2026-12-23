@@ -13,6 +13,72 @@ part of 'build.dart';
 
 typedef _Pt = (double, double);
 
+/// The least area (square metres) a triangle in a built mesh has: one
+/// smaller (its corners in a line, or two on one point) covers nothing
+/// and is left out of the meshes and so of the exported files.
+const noAreaM2 = 1e-8;
+
+final _f32 = Float32List(9);
+
+/// Whether the triangle ([ax], [ay], [az]), ([bx]...), ([cx]...) has an
+/// area of at least [noAreaM2], its corners as the file holds them (32
+/// bit floats: a sliver whose corners fall in a line there has none).
+bool _hasArea(
+  double ax,
+  double ay,
+  double az,
+  double bx,
+  double by,
+  double bz,
+  double cx,
+  double cy,
+  double cz,
+) {
+  final f = _f32
+    ..[0] = ax
+    ..[1] = ay
+    ..[2] = az
+    ..[3] = bx
+    ..[4] = by
+    ..[5] = bz
+    ..[6] = cx
+    ..[7] = cy
+    ..[8] = cz;
+  final ux = f[3] - f[0], uy = f[4] - f[1], uz = f[5] - f[2];
+  final vx = f[6] - f[0], vy = f[7] - f[1], vz = f[8] - f[2];
+  final x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+  return x * x + y * y + z * z >= 4 * noAreaM2 * noAreaM2;
+}
+
+/// [indices]' vertices only, renumbered in order (those no triangle uses
+/// left out): which old vertex each new one is.
+(List<int>, Uint32List) _usedVertices(List<int> indices, int count) {
+  final map = List<int>.filled(count, -1);
+  final keep = <int>[];
+  final out = Uint32List(indices.length);
+  for (var k = 0; k < indices.length; k++) {
+    final v = indices[k];
+    var m = map[v];
+    if (m < 0) {
+      m = map[v] = keep.length;
+      keep.add(v);
+    }
+    out[k] = m;
+  }
+  return (keep, out);
+}
+
+/// [list] ([width] numbers a vertex) for the vertices [keep].
+Float32List _pick(List<double> list, List<int> keep, int width) {
+  final out = Float32List(keep.length * width);
+  for (var k = 0; k < keep.length; k++) {
+    for (var c = 0; c < width; c++) {
+      out[k * width + c] = list[keep[k] * width + c];
+    }
+  }
+  return out;
+}
+
 /// The material of a road under snow (slushRoadFinish, laid along it).
 const slushRoadMaterial = 'street:slush';
 
@@ -87,6 +153,17 @@ List<_Pt> _clipTo(
       crossed.add((q, v[i] <= 0));
     }
   }
+  // (A corner lying on the cut is kept and crossed at once: the same
+  // point twice, which would make triangles with no area. Kept once; the
+  // cut edges below still start and end there.)
+  bool same(_Pt a, _Pt b) =>
+      (a.$1 - b.$1) * (a.$1 - b.$1) + (a.$2 - b.$2) * (a.$2 - b.$2) < 1e-14;
+  for (var i = out.length - 1; i > 0; i--) {
+    if (same(out[i], out[i - 1])) out.removeAt(i);
+  }
+  while (out.length > 1 && same(out.first, out.last)) {
+    out.removeLast();
+  }
   if (out.length < 3) return const [];
   if (cut != null) {
     // (Each leaving joined to the next coming back.)
@@ -134,6 +211,20 @@ class _StreetMesh {
     final ax = _p[a * 3], ay = _p[a * 3 + 1], az = _p[a * 3 + 2];
     final e1 = Vector3(_p[b * 3] - ax, _p[b * 3 + 1] - ay, _p[b * 3 + 2] - az);
     final e2 = Vector3(_p[c * 3] - ax, _p[c * 3 + 1] - ay, _p[c * 3 + 2] - az);
+    // (One with no area, its corners in a line, covers nothing.)
+    if (!_hasArea(
+      ax,
+      ay,
+      az,
+      _p[b * 3],
+      _p[b * 3 + 1],
+      _p[b * 3 + 2],
+      _p[c * 3],
+      _p[c * 3 + 1],
+      _p[c * 3 + 2],
+    )) {
+      return;
+    }
     if (e1.cross(e2).dot(n) >= 0) {
       _i.addAll([a, b, c]);
     } else {
@@ -227,11 +318,12 @@ class _StreetMesh {
         offsets[t + k] = -s / 3 * sortBack;
       }
     }
+    final (keep, ix) = _usedVertices(_i, _p.length ~/ 3);
     return Mesh(
-      positions: Float32List.fromList(_p),
-      normals: Float32List.fromList(_n),
-      uvs: Float32List.fromList(_uv),
-      indices: Uint32List.fromList(_i),
+      positions: _pick(_p, keep, 3),
+      normals: _pick(_n, keep, 3),
+      uvs: _pick(_uv, keep, 2),
+      indices: ix,
       sortOffsets: offsets,
     );
   }
@@ -328,6 +420,23 @@ void _streetParts(
   final j0 = ((math.max(z0, -hd) + hd) / c).floor();
   final j1 = ((math.min(z1, hd) + hd) / c).ceil();
 
+  // (Where streets of different styles meet, their road and pavement
+  // finishes part along the line where each street's road is the nearer
+  // (StreetNet.nearest), cut through the squares, not square by square.)
+  final styles = {for (final s in net.streets) s.style};
+  double styleBorder(StreetStyle mine, double x, double z) {
+    var a = double.infinity, b = double.infinity;
+    for (var i = 0; i < net.streets.length; i++) {
+      final v = net.roadOf(i, x, z);
+      if (net.streets[i].style == mine) {
+        a = math.min(a, v);
+      } else {
+        b = math.min(b, v);
+      }
+    }
+    return a - b;
+  }
+
   for (var j = j0; j < j1; j++) {
     for (var i = i0; i < i1; i++) {
       final ax = i * c - hw, az = j * c - hd;
@@ -365,9 +474,24 @@ void _streetParts(
         }
       }
 
-      final (roadId, walkId, kerbId, centreColour, lineColour) = streetFinishes(
-        st.style,
-      );
+      final (_, _, kerbId, centreColour, lineColour) = streetFinishes(st.style);
+      // [poly] in each style's part: this square's street's, and where
+      // the border between styles runs through it, the other's.
+      final mixed =
+          styles.length > 1 && styleBorder(st.style, cx, cz).abs() < 1.0;
+      void byStyle(
+        List<_Pt> poly,
+        void Function(List<_Pt> poly, StreetStyle style) f,
+      ) {
+        if (!mixed) return f(poly, st.style);
+        double g(double x, double z) => styleBorder(st.style, x, z);
+        final mine = _clipTo(poly, g);
+        final theirs = _clipTo(poly, (x, z) => -g(x, z));
+        if (mine.isNotEmpty) f(mine, st.style);
+        if (theirs.isNotEmpty) {
+          f(theirs, styles.firstWhere((s) => s != st.style));
+        }
+      }
 
       // The road, its kerb's face where it is cut.
       final edge = <(_Pt, _Pt)>[];
@@ -388,7 +512,8 @@ void _streetParts(
           cz,
           centreColour,
           lineColour,
-          (poly) {
+          (whole) => byStyle(whole, (poly, style) {
+            final roadId = streetFinishes(style).$1;
             // (Under snow an asphalt road is slush laid along it: banks
             // at its kerbs, tyre tracks down its lanes, snow_ground.dart.)
             if (d.snowy && _slushes.contains(roadId)) {
@@ -416,7 +541,7 @@ void _streetParts(
             }
             final m = groundMat(roadId);
             lay(meshFor(m, finishes[m]!), poly, roadY, repeat[m]!);
-          },
+          }),
           (poly, colour) {
             final m = streetPaintMaterial(colour);
             lay(meshFor(m, streetPaint(colour)), poly, roadY, 2);
@@ -424,14 +549,17 @@ void _streetParts(
         );
       }
       if (pave.isNotEmpty) {
-        final km = groundMat(kerbId), wm = groundMat(walkId);
+        final km = groundMat(kerbId);
         final kerbBand = _clipTo(pave, (x, z) => road(x, z) - kerbWidth);
         final rest = _clipTo(pave, (x, z) => kerbWidth - road(x, z));
         if (kerbBand.isNotEmpty) {
           lay(meshFor(km, finishes[km]!), kerbBand, walkY, repeat[km]!);
         }
         if (rest.isNotEmpty) {
-          lay(meshFor(wm, finishes[wm]!), rest, walkY, repeat[wm]!);
+          byStyle(rest, (poly, style) {
+            final wm = groundMat(streetFinishes(style).$2);
+            lay(meshFor(wm, finishes[wm]!), poly, walkY, repeat[wm]!);
+          });
         }
       }
       // The kerb's face: from the road up to the pavement, facing the
@@ -455,7 +583,10 @@ void _streetParts(
         final mx = (a.$1 + b.$1) / 2, mz = (a.$2 + b.$2) / 2;
         if (net.kerbAt(mx, mz) <= 0) continue;
         final n = -_down(outer, mx, mz);
-        final wm = groundMat(walkId);
+        final style = mixed && styleBorder(st.style, mx, mz) > 0
+            ? styles.firstWhere((s) => s != st.style)
+            : st.style;
+        final wm = groundMat(streetFinishes(style).$2);
         meshFor(wm, finishes[wm]!).wall(
           a,
           b,
@@ -495,6 +626,9 @@ void _streetParts(
         layer: -1,
         extras: {
           'street': paint ? 'paint' : 'surface',
+          // (Painted lines are laid in the road, not over it: the road is
+          // cut where they are, so the road is these with the surface.)
+          if (e.key.startsWith('street:paint')) 'inRoad': true,
           if (first) 'streets': info,
           ..._wetLooks(d, finishes, e.key),
         },
@@ -1011,6 +1145,7 @@ void _bridgeParts(
             extras: {
               'street': 'bridge',
               'bridge': '${st.id}_$bi',
+              if (e.key.startsWith('street:paint')) 'inRoad': true,
               ..._wetLooks(d, finishes, e.key),
             },
           ),
@@ -1033,53 +1168,38 @@ void _railParts(RoomDesign d, StreetNet net, List<RoomPart> parts) {
       final pts = run.points;
       final sgn = run.right ? 1.0 : -1.0;
       var postNext = pts.first.$1;
+      // (Each length's way out from the road, level, and the joints
+      // between them mitred, so the lengths meet corner to corner; the
+      // steel tile runs on along the rail.)
+      final foot = [for (final (_, x, y, z, _) in pts) Vector3(x, y, z)];
+      final segOut = List<Vector3?>.filled(pts.length, null);
+      final along = List<double>.filled(pts.length, 0);
       for (var k = 0; k + 1 < pts.length; k++) {
-        final (sa, xa, ya, za, ga) = pts[k];
-        final (sb, xb, yb, zb, _) = pts[k + 1];
-        final dx = xb - xa, dz = zb - za;
+        final dx = foot[k + 1].x - foot[k].x, dz = foot[k + 1].z - foot[k].z;
         final l = math.sqrt(dx * dx + dz * dz);
-        if (l < 1e-6) continue;
-        final fwd = Vector3(dx / l, 0, dz / l);
-        // (Out from the road, level: right of the way it runs on its
-        // right side.)
-        final outV = Vector3(-fwd.z, 0, fwd.x) * sgn;
-        final pa = Vector3(xa, ya, za), pb = Vector3(xb, yb, zb);
-        Vector3 p(Vector3 base, double out, double h) =>
-            base + outV * (out - 0.04) + up * h;
-        const prof = [
-          (0.08, 0.42),
-          (0.0, 0.5),
-          (0.06, 0.6),
-          (0.0, 0.7),
-          (0.08, railHeight),
-        ];
-        for (var j = 0; j + 1 < prof.length; j++) {
-          final (o0, h0) = prof[j];
-          final (o1, h1) = prof[j + 1];
-          mesh.quad(
-            p(pa, o0, h0),
-            p(pb, o0, h0),
-            p(pb, o1, h1),
-            p(pa, o1, h1),
-            _railSteel,
-            facing: -outV,
-          );
-        }
-        mesh.quad(
-          p(pa, 0.1, 0.42),
-          p(pb, 0.1, 0.42),
-          p(pb, 0.1, railHeight),
-          p(pa, 0.1, railHeight),
+        along[k + 1] = along[k] + l;
+        // (Out from the road: right of the way it runs on its right.)
+        if (l >= 1e-6) segOut[k] = Vector3(-dz / l, 0, dx / l) * sgn;
+      }
+      final joint = _barrierJoints(segOut, pts.length - 1, false);
+      for (var k = 0; k + 1 < pts.length; k++) {
+        final (sa, _, _, _, ga) = pts[k];
+        final (sb, _, _, _, _) = pts[k + 1];
+        final outV = segOut[k];
+        if (outV == null) continue;
+        final fwd = Vector3(outV.z, 0, -outV.x) * sgn;
+        final pa = foot[k], pb = foot[k + 1];
+        _railBeam(
+          mesh,
+          pa,
+          pb,
+          joint[k]!,
+          joint[k + 1]!,
+          along[k],
+          along[k + 1],
+          outV,
+          railHeight,
           _railSteel,
-          facing: outV,
-        );
-        mesh.quad(
-          p(pa, 0.08, railHeight),
-          p(pb, 0.08, railHeight),
-          p(pb, 0.1, railHeight),
-          p(pa, 0.1, railHeight),
-          _railSteel,
-          facing: up,
         );
         // The posts behind it, down to the land.
         while (postNext <= sb + 1e-9) {

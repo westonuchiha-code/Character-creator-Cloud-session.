@@ -174,6 +174,37 @@ void main() {
     ]);
     expect(fireRigsOf('fire_gas_small').single.seat, 'jet');
 
+    // A racing effect writes the racing rigs that use it, and every
+    // flipbook they draw, at the size it was drawn.
+    final racing = Directory('${dir.path}/racing');
+    await tester.runAsync(
+      () => page.exportList([
+        page.items.firstWhere((i) => i.name == 'tyre_smoke_medium'),
+        page.items.firstWhere((i) => i.name == 'boost_flame_heavy'),
+      ], into: racing),
+    );
+    final racingWritten = [
+      ...racingRigsOf('tyre_smoke_medium'),
+      ...racingRigsOf('boost_flame_heavy'),
+    ];
+    expect(racingWritten, isNotEmpty);
+    for (final rig in racingWritten) {
+      final f = File('${racing.path}/${rig.name}.racingrig.json');
+      final back = RacingRig.fromJson(
+        jsonDecode(f.readAsStringSync()) as Map<String, Object?>,
+      );
+      expect(jsonEncode(back.toJson()), jsonEncode(rig.toJson()));
+      for (final e in racingRigEffects(rig)) {
+        final side =
+            jsonDecode(File('${racing.path}/$e.vfx.json').readAsStringSync())
+                as Map;
+        expect(
+          side['frameWidth'],
+          exportFrameSize(vfxLibrary.firstWhere((x) => x.name == e)),
+        );
+      }
+    }
+
     // A tinted smoke goes out under its tint's name.
     await press(PadButton.l1);
     expect(page.selected.tintable, isTrue);

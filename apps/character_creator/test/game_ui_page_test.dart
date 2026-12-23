@@ -180,6 +180,94 @@ void main() {
       }
       expect(find.textContaining('Saved'), findsWidgets);
 
+      // The Racing HUD: right goes through all ten styles (the Retro
+      // Pixel one in each of its themes on the way), each style's own
+      // pieces shown.
+      while (uiGroups[page.group] != racingGroup) {
+        await press(PadButton.r1);
+      }
+      expect(page.style, isA<RetroStyle>());
+      expect(page.themes, racingThemes);
+      final styles = <String>{};
+      final retroThemes = <String>{};
+      for (var k = 0; k < racingStyles.length + racingThemes.length; k++) {
+        final st = page.style;
+        styles.add(st.id);
+        if (st is RetroStyle) {
+          retroThemes.add(page.theme.id);
+        } else {
+          expect(page.shown.map((p) => p.id), [
+            for (final p in st.pieces()) p.id,
+          ], reason: st.id);
+        }
+        await press(PadButton.right);
+      }
+      expect(styles, {for (final s in racingStyles) s.id});
+      expect(retroThemes, {for (final t in racingThemes) t.id});
+      expect(page.style, isA<RetroStyle>(), reason: 'right wraps round');
+      expect(tester.takeException(), isNull);
+
+      // A smooth style: tap its name (or step to it), every piece in it
+      // reachable with the d-pad, the gauge shown, the style exported.
+      final neon = racingStyles.indexWhere((s) => s.id == 'neon');
+      final chip = find.byKey(const ValueKey('style neon')).hitTestable();
+      if (chip.evaluate().isNotEmpty) {
+        await tester.tap(chip);
+        await tester.pump();
+      } else {
+        while (page.styleAt != neon) {
+          await press(PadButton.right);
+        }
+      }
+      expect(page.style.id, 'neon');
+      final n = page.shown.length;
+      expect(n, page.style.pieces().length);
+      while (page.at > 0) {
+        await press(PadButton.up);
+      }
+      final reached = <String>{page.selected.id};
+      for (var i = 0; i < n - 1; i++) {
+        await press(PadButton.down);
+        reached.add(page.selected.id);
+      }
+      expect(reached, {for (final p in page.style.pieces()) p.id});
+      while (page.selected.id != 'neon_speedo') {
+        await press(PadButton.up);
+      }
+      await shot('racing_neon');
+      expect(tester.takeException(), isNull);
+      await tester.runAsync(page.exportGroup);
+      await tester.pump();
+      for (final p in page.shown) {
+        expect(File('${out.path}/${p.name}.png').lengthSync(), greaterThan(50));
+        expect(File('${out.path}/${p.name}.ui.json').existsSync(), isTrue);
+        // Smooth pieces: no Pixel Forge sprite.
+        expect(
+          File('${out.path}/${p.name}.pixelforge.json').existsSync(),
+          isFalse,
+        );
+      }
+      final speedo = jsonDecode(
+        File('${out.path}/neon_speedo.ui.json').readAsStringSync(),
+      ) as Map<String, Object?>;
+      expect(speedo['format'], 'ui-piece/1');
+      expect((speedo['hud'] as Map)['style'], 'neon');
+      expect((speedo['hud'] as Map)['designHeight'], 720);
+      final index = jsonDecode(
+        File('${out.path}/racing_hud.json').readAsStringSync(),
+      ) as Map<String, Object?>;
+      final styleList = (index['styles'] as List).cast<Map>();
+      expect(styleList.map((s) => s['id']), [
+        for (final s in racingStyles) s.id,
+      ]);
+      final neonJson = styleList.firstWhere((s) => s['id'] == 'neon');
+      expect(neonJson['designHeight'], 720);
+      expect((neonJson['pieces'] as Map)['speedo']['id'], 'neon_speedo');
+      // Every piece the style's layout places is in the export.
+      for (final line in (neonJson['layout'] as List).cast<Map>()) {
+        expect(File('${out.path}/${line['id']}.png').existsSync(), isTrue);
+      }
+
       await press(PadButton.east);
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.byType(GameUiPage), findsNothing);

@@ -29,14 +29,17 @@ import 'package:room_kit/room_kit.dart' show roomTextures;
 import 'damage/damage.dart';
 import 'damage/damage_paint.dart';
 import 'fire_seats.dart';
+import 'racing_seats.dart';
 import 'lights.dart';
 import 'mounts.dart' show ArchMount;
 import 'model.dart';
 import 'parts/interior.dart' show CarSeat, RollCage;
+import 'parts/interior_wear.dart' show InteriorWear;
 import 'parts/tyre_sparks.dart';
 import 'parts/tyres.dart';
 import 'parts/wheels.dart';
 import 'seating.dart';
+import 'wheel_room.dart';
 
 const _float = 5126, _ubyte = 5121, _ushort = 5123, _uint = 5125;
 const _arrayBuffer = 34962, _elementBuffer = 34963;
@@ -225,12 +228,23 @@ Uint8List exportCarGlb(
   // (And every tyre state of every wheel the design does not show,
   // hidden: EXPORTS.md, Cars: Tyres.)
   final tyreStates = _TyreExport(m, every: damage);
+  // (And every stage of the interior's condition, the stages the design
+  // does not show hidden: EXPORTS.md, Cars: Interior condition.)
+  final wear = _WearExport(m, stages, every: damage);
   final shown = [
-    for (final p in [...m.pieces, ...stages.hidden, ...tyreStates.hidden])
+    for (final p in [
+      for (final p in m.pieces)
+        if (!wear.active || p.wear == 0) p,
+      ...wear.pieces,
+      ...stages.hidden,
+      ...tyreStates.hidden,
+    ])
       if (p.mesh.vertexCount > 0 && p.mesh.indices.isNotEmpty) p,
   ];
   // (Each damage stage's page, by stage.)
   final stageMats = <int, int>{};
+  // (Each interior condition's page, by stage.)
+  final wearMats = <int, int>{};
   int? bodyMat, cabinMat, pictureMat;
   // (A Room Creator object's pieces: its own material, the room's
   // texture by its id ('room:<id>'), or its colours alone.)
@@ -277,6 +291,13 @@ Uint8List exportCarGlb(
 
   int materialOf(CarPiece p) {
     if (p.room case final r?) return roomMaterial(r);
+    if (p.wear > 0) {
+      return wearMats[p.wear] ??= textured(
+        'cabin ${InteriorWear.values[p.wear].name}',
+        wear.page(p.wear),
+        m.cabinPageSize,
+      );
+    }
     if (p.stage > 0 &&
         !p.glass &&
         !p.plastic &&
@@ -451,19 +472,22 @@ Uint8List exportCarGlb(
   final meshPositions = <int, Float32List>{};
   final box = ExportBox();
   var triangles = 0, vertices = 0, bayTriangles = 0, glowTriangles = 0;
-  var damageTriangles = 0, tyreTriangles = 0;
+  var damageTriangles = 0, tyreTriangles = 0, wearTriangles = 0;
   for (final p in shown) {
     final mesh = p.mesh;
     final n = mesh.vertexCount;
     // (A damage stage or a tyre state the design does not show: hidden.)
     final tyreHidden = tyreStates.isHidden(p);
-    final stageHidden = stages.isHidden(p) || tyreHidden;
+    final wearHidden = wear.isHidden(p);
+    final stageHidden = stages.isHidden(p) || tyreHidden || wearHidden;
     final shut = carExports(p) && !stageHidden;
     if (shut) {
       triangles += mesh.triangleCount;
       vertices += n;
     } else if (tyreHidden) {
       tyreTriangles += mesh.triangleCount;
+    } else if (wearHidden) {
+      wearTriangles += mesh.triangleCount;
     } else if (stageHidden) {
       damageTriangles += mesh.triangleCount;
     } else if (p.bay) {
@@ -617,6 +641,18 @@ Uint8List exportCarGlb(
       };
       if (stageHidden) nodes[self].addAll(hidden);
     }
+    // (A piece of the interior at a condition: its stage, what it is a
+    // version of; a door card's door and the door's damage stage it is
+    // laid on; a stage not shown, hidden.)
+    if (wear.of(p) case (final stage, final extras)) {
+      nodes[self]['extras'] = {
+        ...?(nodes[self]['extras'] as Map<String, Object?>?),
+        'wearStage': InteriorWear.values[stage].name,
+        ...extras,
+        if (wearHidden) 'visible': false,
+      };
+      if (wearHidden) nodes[self].addAll(hidden);
+    }
     // (A bay piece on a part that opens: hidden itself.)
     if (parent != null && (p.bay || p.ground)) {
       nodes[self].addAll({
@@ -664,7 +700,7 @@ Uint8List exportCarGlb(
     nodes.add({
       'name': 'seat_${seat.id}',
       'translation': _v3(seat.hip),
-      'extras': seatJson(m, seat),
+      'extras': {...seatJson(m, seat), ...wear.seatJson(seat)},
     });
     rootChildren.add(nodes.length - 1);
   }
@@ -719,6 +755,9 @@ Uint8List exportCarGlb(
       // Every stage of every part, each switched on its own (EXPORTS.md,
       // Cars: Damage).
       if (stages.parts.isNotEmpty) 'damage': stages.toJson(damageTriangles),
+      // Every stage of the interior's condition (EXPORTS.md, Cars:
+      // Interior condition).
+      if (wear.active) 'interiorWear': wear.toJson(wearTriangles),
       // Every tyre state of every wheel (EXPORTS.md, Cars: Tyres).
       'tyres': tyreStates.toJson(tyreTriangles),
     },
@@ -761,18 +800,20 @@ Uint8List exportCarGlb(
   // Where fires sit (EXPORTS.md, Cars: Fire seats), read from the file's
   // own nodes and extras as written.
   final all = (json['nodes'] as List).cast<Map<String, Object?>>();
-  (json['extras'] as Map<String, Object?>)['fire'] = carFireSeats(
-    FireSeatTree(
-      [for (final n in all) n['name'] as String],
-      [for (final n in all) (n['translation'] as List?)?.cast<double>()],
-      [for (final n in all) meshPositions[n['mesh']]],
-      [
-        for (final n in all) [...?(n['children'] as List?)?.cast<int>()],
-      ],
-      [all.length - 1],
-    ),
-    json['extras'] as Map<String, Object?>,
+  final tree = FireSeatTree(
+    [for (final n in all) n['name'] as String],
+    [for (final n in all) (n['translation'] as List?)?.cast<double>()],
+    [for (final n in all) meshPositions[n['mesh']]],
+    [
+      for (final n in all) [...?(n['children'] as List?)?.cast<int>()],
+    ],
+    [all.length - 1],
   );
+  final extras = json['extras'] as Map<String, Object?>;
+  extras['fire'] = carFireSeats(tree, extras);
+  // Where the wreck and racing effects sit, and the pieces that come off
+  // in a wreck (EXPORTS.md, Cars: Racing seats), read the same way.
+  extras['racing'] = carRacingSeats(tree, extras);
 
   final text = utf8.encode(jsonEncode(json));
   final bin = data.toBytes();
@@ -1021,6 +1062,131 @@ class _DamageExport {
   };
 }
 
+/// What the .glb carries of [m]'s interior condition (EXPORTS.md, Cars:
+/// Interior condition): every stage of every piece that wears, named
+/// `<piece>.wear.<stage>` (like new: the pieces' own names), and every
+/// door card at every stage on its door at every damage stage, the ones
+/// the design does not show hidden; each stage's page.
+class _WearExport {
+  _WearExport(this.m, _DamageExport damage, {required bool every}) {
+    final src = m.wearSource;
+    if (src == null || !every) return;
+    active = true;
+    final now = m.wearStage;
+    for (final w in InteriorWear.values) {
+      final s = w.index;
+      final list = src.stagePieces(
+        s,
+        name: s == 0 ? null : (n) => '$n.wear.${w.name}',
+      );
+      nodes[w.name] = [for (final p in list) p.name];
+      for (final p in list) {
+        _of[p] = (s, {if (p.base != null) 'wearOf': p.base});
+        // (Like new and shown: the design's own pieces, already in.)
+        if (s == 0 && now == 0) continue;
+        pieces.add(p);
+        if (s != now) _hidden.add(p);
+      }
+    }
+    // The door cards: on each door at each of its damage stages.
+    final doors = <String>{
+      for (final p in m.undamaged)
+        if (p.mover case final d? when d.startsWith('door.') && !p.cabin) d,
+    };
+    for (final door in doors) {
+      final shownAt = damageOf(m.design, door).index;
+      final cards = <String, Object?>{};
+      // (The door at each of its stages, built once.)
+      final ofDoor = {
+        for (final d in DamageStage.values)
+          if (d == DamageStage.good || m.page != null)
+            d: d == DamageStage.good
+                ? [
+                    for (final p in m.undamaged)
+                      if (p.mover == door && !p.cabin) p,
+                  ]
+                : damage.source.stagePieces(door, d.index),
+      };
+      for (final w in InteriorWear.values.skip(1)) {
+        final byDamage = <String, String>{};
+        for (final MapEntry(key: d, value: onDoor) in ofDoor.entries) {
+          for (final p in src.doorCards(
+            onDoor,
+            w.index,
+            name: (door, _) =>
+                '$door.card.${w.name}'
+                '${d == DamageStage.good ? '' : '.${d.name}'}',
+          )) {
+            byDamage[d.name] = p.name;
+            _of[p] = (w.index, {'doorCardOf': door, 'onDamage': d.name});
+            pieces.add(p);
+            if (w.index != now || d.index != shownAt) _hidden.add(p);
+          }
+        }
+        cards[w.name] = byDamage;
+      }
+      doorCards[door] = cards;
+    }
+  }
+
+  final CarModel m;
+  bool active = false;
+
+  /// The pieces it adds (the design's stage shown, the rest hidden).
+  final pieces = <CarPiece>[];
+  final _hidden = Set<CarPiece>.identity();
+  final _of = Map<CarPiece, (int, Map<String, Object?>)>.identity();
+  final nodes = <String, List<String>>{};
+  final doorCards = <String, Object?>{};
+
+  bool isHidden(CarPiece p) => _hidden.contains(p);
+
+  /// [p]'s stage and what its node says of it, if it is the interior's.
+  (int, Map<String, Object?>)? of(CarPiece p) => _of[p];
+
+  /// Stage [s]'s page.
+  Uint32List page(int s) => s == m.wearStage && m.wearPage != null
+      ? m.wearPage!
+      : m.wearSource!.page(s);
+
+  /// What [seat]'s node says of the stages: every version of its cushion
+  /// and its back (a game setting the seat moves them all).
+  Map<String, Object?> seatJson(CarSeat seat) {
+    if (!active) return const {};
+    List<String> all(String? n) => [
+      if (n != null)
+        for (final list in nodes.values)
+          for (final name in list)
+            if (name == n || name.startsWith('$n.wear.')) name,
+    ];
+    return {
+      'wearNodes': {
+        if (seat.cushion != null) 'cushion': all(seat.cushion),
+        if (seat.back != null) 'back': all(seat.back),
+      },
+    };
+  }
+
+  Map<String, Object?> toJson(int triangles) => {
+    'stages': [for (final w in InteriorWear.values) w.name],
+    'labels': {for (final w in InteriorWear.values) w.name: w.label},
+    'stage': InteriorWear.values[m.wearStage].name,
+    'nodes': nodes,
+    'doorCards': doorCards,
+    'pages': {
+      for (final w in InteriorWear.values.skip(1)) w.name: 'cabin ${w.name}',
+    },
+    // (A game that has the inside follow the outside: the worst damaged
+    // part's stage gives the inside's.)
+    'followDamage': {
+      for (final d in DamageStage.values)
+        d.name: InteriorWear.values[d.index].name,
+    },
+    'broken': m.wearSource!.brokenJson(),
+    'triangles': triangles,
+  };
+}
+
 /// What the .glb carries of [m]'s tyres (EXPORTS.md, Cars: Tyres): with
 /// [every], every state of every wheel, the states the design does not
 /// show hidden, and the sparks' flipbooks; each wheel's drops, hub, rim
@@ -1046,6 +1212,15 @@ class _TyreExport {
         }
       }
       final drop = drops[now]!;
+      // (Measured on the tyre whole, whatever state it is in now.)
+      final whole = [
+        for (final p
+            in now == TyreState.good
+                ? m.pieces.where((p) => tyrePieceOf(p.name) == (id, now))
+                : wheelStatePieces(w, a, TyreState.good))
+          if (p.wheel) p,
+      ];
+      final room = wheelRoom(whole, m.pieces);
       wheels[id] = {
         'label': tyreWheelLabel(id),
         'state': now.name,
@@ -1065,6 +1240,12 @@ class _TyreExport {
         'steers': a.steers,
         // (What the design's state lets that corner down by.)
         'dropNow': _round(drop),
+        // How far the tyre (whole, the car standing) can rise before it
+        // meets the body (its arch's liner left out), and before it meets
+        // the body or the interior parts: a game's suspension travel is
+        // its own, clamped to these if it likes.
+        'room': _round(room.outer),
+        'roomInside': _round(room.inside),
       };
     }
   }

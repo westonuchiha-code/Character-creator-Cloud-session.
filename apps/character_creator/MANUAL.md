@@ -64,7 +64,7 @@ All creators are inside the one app. Open them from the Start menu.
 | Room Creator | Rooms, yards, big spaces and sculpted outdoor land, with furniture, logic and battle settings | `room` | `.glb` (+ the room design) |
 | Monster Creator | Monsters on their own skeleton (spider, bat, rat) | `monster` | `.glb` with moves |
 | Effects | Battle and magic effects, smoke, status loops, emote bubbles | (pictures; voxels: models) | `.png` sheet + `.vfx.json`; voxels `.voxel.glb` + `.vox` |
-| Game UI | Arrows, pointing hands, buttons, button prompts, damage numbers, icons, windows, bars, loading animations | (pictures) | `.png` strip + `.ui.json` |
+| Game UI | Arrows, pointing hands, buttons, button prompts, damage numbers, icons, windows, bars, loading animations, the racing HUD in ten styles | (pictures) | `.png` strip + `.ui.json` |
 | Poster maker | Posters of characters and cars | (picture) | `.png` in the Asset Locker |
 | Game pack | One folder with many saved things for a game | (folder) | `pack.json` + files |
 
@@ -860,9 +860,19 @@ Categories and pages:
 - **Aero**: Sides (skirts, over-fenders, mirrors, visors), Aero (bonnet,
   wing, louvres, finish), Roof (roof rack, snorkel).
 - **Lights**: Lamps (headlights, covers, fog lamps, taillights) and Glow
-  (underglow, dash glow, glow colour).
+  (underglow, dash glow, glow colour). Lit, a tail lamp is a deeper,
+  brighter red than unlit (never pink), on every taillight style; an LED
+  bar's points are a deep red until lit.
 - **Interior**: Seats (seats, covers, sides, colours, harness, rear cabin),
-  Cabin (steering wheel, shifter, knob, dash, mats, roll cage) and Back.
+  Cabin (steering wheel, shifter, knob, dash, mats, roll cage), Condition
+  and Back. **Condition** is how worn the inside is: Like new (or
+  renovated), Used (a worn patch on the driver's seat, light stains, a
+  scuffed mat), Worn (faded, split seams, a cracked dash, knobs missing,
+  dirty floors) or Wrecked (smoke-darkened, burns and tears, the stereo
+  pulled, the passenger's backrest broken where there is room). It works
+  on every body and every seat cover, and the exported `.glb` holds every
+  condition so a game can renovate the car, or make the inside follow the
+  damage outside (EXPORTS.md, Cars: Interior condition).
   The camera opens the doors (on Back, the back door or tailgate too, and
   looks in from behind). **Back** is what fills the empty space behind
   the front seats, or a truck's bed: Empty, Lined (carpet over the floor),
@@ -976,7 +986,11 @@ Categories and pages:
   left): **Good**, **Flat** (the tyre squashed down on its rim, its wall
   folded) or **Bare rim** (the tyre gone but for shreds, the rim on the
   road). The car sinks and leans onto a popped corner as it would sit.
-  Every rim and tyre works with every body.
+  Every rim and tyre works with every body. The export says, for each
+  wheel, how far its tyre can rise before it meets the body and before
+  it meets the interior (`room`, `roomInside`), so a game keeps its
+  suspension inside the car (the Kei Truck's rear wheels have 12 cm under
+  its flat bed).
 
 **Night preview** (an on/off row): the scene goes dark and the lamps and
 glow light up.
@@ -1003,7 +1017,16 @@ engine under the cab, the lines along the foot of the body where it
 escapes), the dash, the front, the fuel tank's side and back leaks with
 the way the gas jet points, the cabin floor, every window and every
 wheel arch, so a game can set any of the Effects screen's fires on any
-car (EXPORTS.md, Cars: Fire seats). For a game that
+car (EXPORTS.md, Cars: Fire seats). The same way it says where the racing
+effects go: the bonnet (or, on a van with the engine under the cab, its
+grille), every exhaust tip and which way it points (none on an electric
+car), the road under the engine, each tyre's patch on the road, the low
+edges that scrape (the front lip, the back valance, both sills, the skid
+plate when fitted) and the middle of the car for a wreck (EXPORTS.md,
+Cars: Racing seats). And the pieces a wreck throws: mirrors, lamps,
+bumpers, bonnet, boot, doors and wheels, each its own nodes with a rough
+mass, its middle, the way it flies and what debris it sheds (EXPORTS.md,
+Cars: Parts that come off; with Damage stages off only the wheels). For a game that
 does not need that, turn **Damage stages in .glb** off in the menu's
 Save page (also in Settings, Exports): the file then holds only the
 stages and tyres the car is set to, and a car in good condition is about a quarter
@@ -1167,6 +1190,10 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.
   painted where one meets another. Each street has:
   - **Style**: Town (blue-black asphalt, warm slab pavements, a yellow
     centre line) or Plain (grey asphalt, concrete pavements, white lines).
+    Where streets of the two styles meet, each one's asphalt and
+    pavement run to a clean line between them. Painted lines are laid
+    into the road (not on top of it): in the export a game takes the
+    road and its lines together as the road (EXPORTS.md, Streets).
   - **Centre line**: none, dashed, solid or double. **Edge lines** on or
     off. **Zebra crossings at junctions** on or off. Lines stop at
     junctions, corners and the street's ends.
@@ -1249,7 +1276,8 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.
     side** (of the way it is laid): a steel W-beam on posts out past the
     pavement (or the road's edge on a road without one), up its ramps and
     over its bridges (the bridge widens to hold it), stopping where
-    another road meets it.
+    another road meets it. Round a curve its lengths meet corner to
+    corner, with no gap between them.
   - **Line it with street lamps / lantern posts / utility poles /
     bollards / hydrants**: sets them along both sides of the street in
     one go, at a sensible spacing, near the kerb on a pavement (or out
@@ -1323,7 +1351,8 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.
   - **Width** (4 m to 20 m), **Kerbs on the curves** (red and white,
     blue and white or none), **Left side** / **Right side** barriers
     (guardrail, concrete wall, tyre wall, wooden fence, marker posts or
-    none), **Edge lines**, **Chevron boards on the curves**.
+    none), **Edge lines**, **Chevron boards on the curves** (on each
+    curve's outside, facing the cars coming, pointing the way it turns).
   - **Start/finish gantry** over the start line (5 m clear, taller than
     every car) with a **Banner**: Racing stripes, Chequered, Sunburst or
     Zigzag (our own patterns, no words).
@@ -2399,6 +2428,20 @@ Field, Emotes.**
   the scorch it leaves, and how strong its light and glow are by day and
   at night (the game picks which). A car's .glb says where each rig goes
   on it.
+- Racing (in Effects): what a car throws off in a race or a wreck: damage
+  smoke (steam, oil smoke, black smoke; light, medium, heavy; standing,
+  blown back, or one rolling puff), tyre smoke, scrape sparks off a
+  dragging bumper, sill or skid plate, boost and nitro flames and
+  backfires, spray off the wheels on dirt, gravel, grass, water and snow,
+  trails a game leaves along the road, flying glass, plastic and metal,
+  and the wreck's explosion. Exporting one also writes its **racing
+  rigs** (`<rig>.racingrig.json`): the effect laid out as many cards on a
+  car's bonnet or grille, exhaust tips, the road under the engine, each
+  tyre, each low edge, a torn-off part or the whole wreck, with the
+  lights by day and at night, the trails it drops, and how the explosion
+  hands over to the wreck's fire. Spray comes light, medium or heavy (the
+  game picks). A car's .glb says where each rig goes on it, and which
+  pieces fly off in a wreck.
 - Smoke: clouds, jets, rings, wisps, haze, bursts, and the summoning set
   (smoke gathering on a spot, a swirl, and the burst a monster forms out
   of; the ground fog and the column a monster rises out of; the smoke
@@ -3004,18 +3047,58 @@ Groups (LB/RB flip them):
 - **Bars**: bar frames and fills (HP, low HP, MP, time, EXP).
 - **Animations**: a loading spinner, a loading ring arrow, a "press a
   button" blink.
+- **Racing HUD**: everything a racing game shows on screen, in ten
+  styles (below).
 
 Left and right change the **theme**: PS1 Blue, Clean Glass, Parchment,
 Neon Arcade, Candy Pop, Iron & Ember. Prompts, numbers and icons keep
 their own colours in every theme.
 
 Controls: up and down pick, A **Export this**, X **Export** the group (in
-the theme picked), Y **Export all** (the whole kit, every theme), B
-closes.
+the theme picked), Y **Export all** (the whole kit, every theme and
+every racing HUD style), B closes.
+
+**Racing HUD styles.** The Racing HUD group comes in ten styles, each a
+whole look of its own, not just colours: **Clean Sim** (thin white
+lettering, no boxes, hairline bars), **Car Dash** (chrome-rimmed dials
+with a needle, amber readouts, a sat-nav screen), **Neon Night** (glowing
+cyan and magenta lines, a ticked rev arc), **Glass** (leaning tinted
+panes, gauges of glass blocks), **Minimal** (hairlines and small thin
+lettering in one colour), **Mobile Arcade** (fat outlined letters, bright
+chips, a thick ring gauge), **Retro Pixel** (pixel art: leaning plates,
+block numerals), **TV Broadcast** (dark slabs, white name boxes, a timing
+tower), **Angular Sport** (red slashed blocks, a red disc gauge, dotted
+bars) and **Trip Computer** (grey-green liquid-crystal screens, bar
+digits). Every style has the same 36 kinds of piece: speedometer,
+tachometer, speed and gear readouts, shift lights, race position,
+running order, lap counter, times, sectors, progress, boost, fuel,
+temperature, damage, four kinds of map and their markers, countdown,
+start lights, wrong way, final lap, finish, money and reputation
+pop-ups, objectives, and the style's own digits and lettering.
+
+On the Racing HUD the **Style** row names all ten: tap one, or press
+left and right to step through them (on the way through Retro Pixel,
+left and right go through its seven themes first: the six above and
+Street Sticker). The piece you had picked stays picked in the new style
+(the lap counter stays the lap counter). The nine smooth styles have
+their own colours, so the theme row is replaced by a line about the
+style. X exports the whole style picked.
+
+Mix and match: every kind means the same thing in every style, so a
+game can take the speedometer of one style and the map of another.
+`racing_hud.json`, saved with any racing piece, lists the ten styles,
+which piece is which kind in each, and where each style puts its pieces
+on the screen; a game can change every piece's position, size,
+see-through amount and whether it shows. Gauges come as a face plus a
+lit layer or a needle, so a game moves them by the speed or revs.
 
 Exports go to `Documents/Character Creator/Game UI`: `<name>.png` (all
 its frames in a row), `<name>.ui.json` (sizes, frame names, timing,
 pivot, which edges stay fixed when stretched) and `<name>.pixelforge.json`
 (open it in Pixel Forge to edit). Themed pieces have the theme in the
-name (`window_ps1`). A single export also goes to the Asset Locker's
+name (`window_ps1`). The racing HUD's smooth styles are drawn for big
+screens with soft edges, so they come as `<name>.png` and
+`<name>.ui.json` only (no Pixel Forge file); their files start with the
+style (`neon_speedo`). Full detail for game makers: EXPORTS.md, "Racing
+HUD: ten styles". A single export also goes to the Asset Locker's
 Sprites.

@@ -50,8 +50,14 @@ List<PackCompanion> characterCompanions(Uint8List design, int look) {
 }
 
 /// An effect's files: its flipbook sheet and its description (the same
-/// as the Effects page writes, as authored: EXPORTS.md, "Effects").
-typedef PackEffect = ({Uint8List png, Uint8List json});
+/// as the Effects page writes, as authored: EXPORTS.md, "Effects"), and
+/// the rigs that use it ([rigs]: file name, `<rig>.racingrig.json` or
+/// `<rig>.firerig.json`, to its bytes and the effects it draws).
+typedef PackEffect = ({
+  Uint8List png,
+  Uint8List json,
+  Map<String, ({Uint8List bytes, List<String> effects})> rigs,
+});
 
 /// The files of the library effect or emote [name] (an
 /// [effectItems] name), run in the background.
@@ -62,12 +68,25 @@ PackEffect packEffectJob(String name) {
     return (
       png: encodePng(renderSheet(fx)),
       json: utf8.encode(enc.convert(sidecar(fx))),
+      rigs: {
+        for (final r in racingRigsOf(fx.name))
+          '${r.name}.racingrig.json': (
+            bytes: utf8.encode(enc.convert(r.toJson())),
+            effects: racingRigEffects(r).toList(),
+          ),
+        for (final r in fireRigsOf(fx.name))
+          '${r.name}.firerig.json': (
+            bytes: utf8.encode(enc.convert(r.toJson())),
+            effects: {for (final c in r.cards) c.effect}.toList(),
+          ),
+      },
     );
   }
   final s = emoteSprite(name.substring(6));
   return (
     png: encodePng(emoteSheet(s)),
     json: utf8.encode(enc.convert(emoteSidecar(name.substring(6), s))),
+    rigs: const {},
   );
 }
 

@@ -518,7 +518,12 @@ class CharacterDesign {
     this.leftArm,
     this.leftHand,
     this.kept = const {},
+    this.style = FacetStyle.classic,
   });
+
+  /// The look it is painted in ([FacetStyle]): the base set's own, or
+  /// painted textures. Saved as `style` (left out for the base set's).
+  final FacetStyle style;
 
   static const kind = 'character';
 
@@ -667,6 +672,7 @@ class CharacterDesign {
     required WeaponDesign? leftArm,
     required WeaponDesign? leftHand,
   }) => CharacterDesign(
+    style: style,
     name: name,
     body: body,
     proportions: proportions,
@@ -727,6 +733,7 @@ class CharacterDesign {
 
   /// This design without its outerwear.
   CharacterDesign get withoutOuter => CharacterDesign(
+    style: style,
     name: name,
     body: body,
     proportions: proportions,
@@ -783,7 +790,9 @@ class CharacterDesign {
     List<Necklace>? necklaces,
     Map<String, PaintedArt>? art,
     Map<String, String>? kept,
+    FacetStyle? style,
   }) => CharacterDesign(
+    style: style ?? this.style,
     kept: kept ?? this.kept,
     art: art ?? this.art,
     necklaces: necklaces ?? this.necklaces,
@@ -860,6 +869,7 @@ class CharacterDesign {
     'kind': kind,
     'version': version,
     'model': model,
+    if (style != FacetStyle.classic) 'style': style.name,
     'name': name,
     'body': body,
     // (The body type's name as users see it, for readers of the file; the
@@ -931,6 +941,7 @@ class CharacterDesign {
       }
     }
     return CharacterDesign(
+      style: FacetStyle.named(j['style']),
       name: id('name', d.name),
       body: id('body', d.body),
       proportions: Proportions.fromJson(j['proportions']),
@@ -1481,6 +1492,7 @@ class CharacterDesign {
     final shoe =
         shoeP.shapes[body] ?? need(shoeP.fit, '$shoes for "$body"')(form);
     final spec = FacetSpec(
+      style: style,
       name: name,
       height: b.height,
       head: FacetHead(
@@ -1921,6 +1933,7 @@ FacetSpec _proportioned(FacetSpec s, Proportions p, BodyTweaks t) {
     // and the necklaces were once left behind here, so a character
     // with its proportions changed lost them.)
     scopes: s.scopes,
+    style: s.style,
     necklaces: s.necklaces,
     outerPart: s.outerPart,
     hoodPart: s.hoodPart,

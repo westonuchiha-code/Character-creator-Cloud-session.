@@ -19,6 +19,8 @@ export 'src/fire_rig.dart';
 export 'src/library.dart';
 export 'src/magic.dart';
 export 'src/png.dart';
+export 'src/racing.dart';
+export 'src/racing_rig.dart';
 export 'src/reach.dart';
 export 'src/render.dart';
 export 'src/reveal.dart';

@@ -45,6 +45,9 @@ export 'src/parts/engine_picture.dart';
 export 'src/parts/engine_paint.dart' show paintEngine;
 export 'src/parts/interior.dart';
 export 'src/parts/interior_build.dart' show buildInterior, steeringRim;
+export 'src/parts/interior_wear.dart'
+    show InteriorWear, InteriorWearSource, wearsWithInterior;
+export 'src/parts/interior_wear_paint.dart' show interiorWearPage;
 export 'src/parts/interior_paint.dart'
     show CabinColors, coverAt, paintCabin, upholsteryGameData;
 export 'src/parts/kit.dart';
@@ -105,6 +108,7 @@ export 'src/parts/wheels.dart'
         wheelStatePieces;
 export 'src/parts/tyres.dart';
 export 'src/pose.dart';
+export 'src/racing_seats.dart' show carRacingSeats;
 export 'src/registry.dart';
 export 'src/seated_export.dart';
 export 'src/seating.dart';

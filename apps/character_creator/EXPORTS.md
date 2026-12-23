@@ -1475,6 +1475,15 @@ alone). The Locker gets the model tagged `car` and its body. Also:
   `color`, `triangles`) and `lampLevels`: how bright a lit lamp is at each
   level (`dim` 0.6: tail lamps with the lights on; `low` 0.84: headlamps
   on low beam; `full` 1), as a multiplier of its lit material's colour.
+  A lit red lamp is a deeper, brighter red than unlit (full red, only a
+  small warm core; never mixed toward white, which reads pink): on the
+  brakes it is clearly brighter by day and at night
+  (`packages/car_kit/test/brake_light_export_test.dart`, every body and
+  every taillight style). The lit material is drawn unlit and the lens
+  unlit takes the scene's light, so by full daylight a tail lamp at `dim`
+  can draw darker than the same lamp switched off; a game that wants
+  tails never darker than off draws the brighter of the two (the lit
+  node over the sunlit lens) — its choice.
 - `fire`: where fires sit on the car (`seats`: the engine, the dash, the
   front, the tank's leaks, the cabin floor, every window, every wheel
   arch), in fire-rig seat space (Cars: Fire seats).
@@ -1577,6 +1586,80 @@ damage"): it draws exactly what the file with every stage draws at the
 design's stages, lights off and every light on, and every lamp's node
 is in it. The Game pack writes cars with every stage.
 
+### Cars: Interior condition
+
+The inside of every car has four conditions, like the damage stages
+outside: **likeNew** (like new, or renovated), **used** (a shiny worn
+patch where the driver sits and on the driver's outer bolster, light
+stains on the passenger and rear seats and the carpet, a scuffed driver's
+mat, a little faded), **worn** (plainly faded and grubby, a split seam on
+the driver's cushion and bolster, the dash top cracked, two heater knobs
+and the glovebox catch gone, dirty floors, a stained roof lining, the
+door cards kicked and their armrests worn) and **wrecked** (that, plus
+smoke: everything darker, the roof lining most; a burn and tears with
+the foam showing in the seats, the stereo pulled out leaving its wires, a
+cracked screen and gauge, the driver's mat worn through, a door card torn
+at a corner, and the front passenger's backrest broken, flopped back where
+there is room behind it). It covers every seat and every seat cover
+(each cover wears its own way: leather and vinyl crease and crack, cloth
+goes bare and pills, fur mats), the steering wheel, the mats, the dash,
+the cabin's floor, sides and roof lining, the door cards and the soft
+things filling the back. A design keeps it in its `interiorWear` part
+(the creator's Interior > Condition page; like new to start).
+
+The file always holds **every condition** (unless the Save menu's
+"Damage stages in .glb" is off: then only the design's, nothing to switch):
+
+- Each piece that wears has a node at each condition: its own name at
+  like new, `<piece>.wear.<stage>` for the others (`seat.front.right.wear.worn`,
+  `dash.wear.wrecked`), in the same place under the same hinge (but the
+  broken backrest). Each carries `extras.wearStage` and (not like new)
+  `wearOf`: the piece it is a version of. The ones the design does not
+  show are hidden (`KHR_node_visibility` and `extras.visible: false`).
+- The door cards: at used, worn and wrecked, a card laid a finger inside
+  each door's own card, on the door's hinge, for each of the door's damage
+  stages (a wrecked door's card is dented with it):
+  `door.right.card.worn` (on the good door), `door.right.card.worn.wrecked`
+  (on the wrecked one). Each carries `doorCardOf` (its door) and `onDamage`
+  (the door's stage it fits). Show the one for the condition and the
+  door's damage stage now; none at like new.
+- Each condition has its own page, `cabin used`, `cabin worn`, `cabin wrecked`
+  (in `textureSizes`).
+- `extras.interiorWear`: `stages`, `labels`, `stage` (the design's),
+  `nodes` (each condition's node names), `doorCards` (`{door: {stage:
+  {damageStage: node}}}`), `pages`, `followDamage` (the condition each
+  damage stage gives), `broken` (`{wrecked: {seat, angle}}`: which
+  backrest flops back and how far, in radians; empty where none has room)
+  and `triangles` (the hidden conditions').
+- Each seat's node lists every version of its cushion and back
+  (`extras.wearNodes: {cushion: [...], back: [...]}`), so a game moving a
+  seat moves them all. `gameData.upholstery.condition` names the design's
+  condition.
+
+How a game picks (its choice, not the creator's): set the condition on
+its own (a renovating game steps it up as the player works), or have it
+follow the outside: take the worst damaged part's stage and look it up in
+`followDamage` (good: like new, beatUp: used, damaged: worn, wrecked:
+wrecked). To set it: show the names under the condition in `nodes`, hide
+the rest, and show the door card for each door's condition and damage
+stage. car_kit's `CarGlbSwitches` does it: `hasInteriorWear`,
+`interiorWear = InteriorWear.worn`, `followDamage()`; its door cards follow
+`setDamage`. Checked on every body plain and kitted
+(`packages/car_kit/test/interior_wear_test.dart`): every condition listed
+and in the file, the file switched to each condition draws the same
+meshes in the same places as that design's own file and the creator, the
+door cards follow a wrecked door, and the file without the stages draws
+the design as the creator does; every seat cover's tiles are painted at
+every stage; the broken backrest has room. The conditions add about
+0.8-1 MB to a file with every stage (2.3-2.8 MB plain, 3.1-3.7 MB kitted;
+one condition only: 0.45 MB plain, 0.7-0.76 MB kitted). Review sheets:
+`packages/car_kit/tool/interior_wear_sheet_test.dart` (MODE=early,
+covers, final).
+
+Marked, not built: no backrest breaks on the Roadster or Gullwing Coupe
+(no room behind the seats) or in fixed-back racing seats; the Roadster's
+roof lining (part of its body piece) does not age; the gear knob stays on.
+
 ### Cars: Tyres
 
 Popped tyres (master list 10j6): every wheel of every car can be **good**,
@@ -1610,8 +1693,25 @@ false`), as with damage. The calliper is the same at every state.
 | `triangles` | the hidden states' triangles (not in the file's `triangles`) |
 | `tread` | the tyre's tread id (Skid marks) |
 | `marks` | which skid mark each popped state leaves: `flat` → `flat`, `rim` → `rimScrape` |
-| `wheels` | each wheel by its id: `label`, `state` (the design's), `nodes` (the node names of each state: `{good: [...], flat: [...], rim: [...]}`), `rolling` (the node names that roll at each state), `radius` (rolling radius at each state, m), `drop` (how far the hub comes down at each state, m: 0 for good), `dropNow` (at the design's state), `hub` (the hub, file axes), `rimContacts` (where a bare rim touches the road: its outer then inner flange, file axes, y = 0), `steers` |
+| `wheels` | each wheel by its id: `label`, `state` (the design's), `nodes` (the node names of each state: `{good: [...], flat: [...], rim: [...]}`), `rolling` (the node names that roll at each state), `radius` (rolling radius at each state, m), `drop` (how far the hub comes down at each state, m: 0 for good), `dropNow` (at the design's state), `hub` (the hub, file axes), `rimContacts` (where a bare rim touches the road: its outer then inner flange, file axes, y = 0), `steers`, `room` and `roomInside` (below) |
 | `sparks` | the rim-scrape sparks (below): `from` (`rimContacts`), `thrown` (backwards along the road, against the way the car goes), `effects` (`light`, `steady`, `shower`: each one's sidecar, seen from the side), `endEffects` (the same three seen end on), `place` (how to stand them at a contact) |
+
+**Wheel room** (`tyres.wheels.<wheel>.room`, `roomInside`, metres): how
+far that wheel's tyre, whole and the car standing, can rise straight up
+before it meets the car. `room` counts the body (panels, the bay, the
+bed, glass, kit parts) and leaves out the wheels and what moves with
+them, the arch's own liner (a rising tyre goes up into its arch) and the
+interior; `roomInside` counts the interior parts too (the cabin's floor,
+walls and lining, the seats), so it is never more than `room`. 0: a part
+is in the tyre's way already standing (a cab-over's seat box over its
+front wheels); 0.5: nothing within half a metre. How far a car's
+suspension travels is the game's choice: a game sets its own and clamps
+it to `room` (or `roomInside`, where the interior shows) so a wheel never
+comes through the car. As made: the Kei Truck's rear wheels 0.12 under
+its flat bed; the cab-over vans' and the Kei Truck's front wheels 0 to
+the interior; the Roadster's and the Retro Coupe's front wings about
+0.04 (`packages/car_kit/test/wheel_room_export_test.dart` reads them back
+and checks each against the file's own faces).
 
 Measured drops on the street tyre: a flat lowers its corner 72-88 mm, a
 bare rim 88-110 mm, by body (stretched tyres, with little wall, drop
@@ -1761,6 +1861,87 @@ Checked on every body, plain and kitted
 the `.glb`, its axes, sizes and place on the car, the Kei Van's engine
 under its roof. Review sheets: `apps/character_creator/tool/car_fire_sheet_test.dart`
 (MODE=engine, electrical, gas, wreck; every seat read from the file).
+
+### Cars: Racing seats
+
+Every car's `.glb` also says where the racing and wreck effects sit on it
+(`extras.racing`, master list 10l), read from the file's own nodes and
+extras like the fire seats, so a game lays a racing rig (Effects: Racing
+rigs) on any car without finding its exhaust, tyres or low edges itself.
+The game decides when a car smokes, boosts, scrapes or blows up, and how
+strong; the file says where.
+
+Each seat is in racing-rig seat space, the fire seats' way: `origin` (its
+middle) and unit axes `x` (along it, to the right looking along `z`), `y`
+(up) and `z` (forward along a panel, out of a pipe, or the way things
+are thrown: back along the road), in the file's axes (nose +Z, right
+side -X, metres). A rig card at `[a, b, c]` stands at `origin + x*a +
+y*b + z*c`. `width` (along x) and `length` are the sizes to build the
+rig at (vfx_kit's functions take them; the standard rig files are built
+at a kei car's sizes).
+
+| `extras.racing.seats` key | where |
+|---|---|
+| `panel` | where the damage smoke rises: a copy of `fire.seats.engine` (the bonnet; `from: "fire.seats.engine"`), or, on a car with the engine shut in under the roof (Kei Van, Micro Van), the grille it breathes out of (`from: "grille"`, `vent: true`, `width` the grille's plus 0.2, `length` 0.16). For `damageSmokeRig(kind, strength, width:, length:)` |
+| `pipe` | the exhaust: `kind` (the kit's exhaust: `stock`, `singleRound`, `oval`, `twin`, `sideExit`, `highExit`) and `tips`, one seat each (twin pipes: two), at the mouth of the `exhaust` node, `z` (and `dir`) out of the pipe (back, out of the side for a side exit, up for a high stack), `width` the mouth's. An electric car has none: `tips: []`, `none: "electric"` (`notModelled` if a petrol car's pipe is not in the file). For the boost, nitro, backfire and pipe-smoke rigs |
+| `under` | the road under the engine (its sump's middle, or the engine seat's), `x` across the car, `width` the car's, `height` the sump's bottom. For `damageSmokeRig(..., where: 'under', width:)`: oil dripping and burning underneath |
+| `tyre` | each wheel by its id (`front.right`, ...): its patch on the road under the hub, `x` out of the car's side, `z` back, `width` the tyre's, `radius`. For tyre smoke, the burnout, spray and the shallows (`tyreWidth:`) |
+| `scrape` | the low edges that drag on the road: `frontLip` (the front bumper), `rearValance` (the back bumper), `sill.right` and `sill.left` (the sills or the side skirts: `x` out of the side, `length` along the car), `skidPlate` (only with skid plates fitted); each on the road under the middle of the edge's lowest 3 cm, `width` the band's across the car (at least 0.1 for a sill), `clearance` how high the edge is off the road as built. For `scrapeSparksRig(strength, width:)`: draw it when the game's suspension puts that edge on the road |
+| `wreck` | the ground under the car's middle, `z` to its nose, `width`, `length`, `height` the car's. For `wreckExplosionRig(length:, width:, height:)` |
+
+`extras.racing.rigs` points to the standard rigs for each seat (`panel`,
+`pipe`, `under`, `tyre`, `scrape`, `impact`, `wreck`): its value is the
+prefix every rig laid out for that seat is named with (`racing_rig_tyre_`:
+the tyre smoke, the burnout, the sprays and the shallows), so the seat's
+rigs are every `<prefix>*.racingrig.json`, written by the Effects export
+and in a game pack's `effects/` folder beside the effects they draw.
+
+**Laying a racing rig on a car** (a game, from the files alone):
+1. Pick the seat and build its rig: vfx_kit's function at the seat's
+   sizes, or read the standard `<rig>.racingrig.json` when the sizes are
+   close.
+2. Stand each card at `origin + x*a + y*b + z*c`, its `dir` (if any) is
+   `x*d0 + y*d1 + z*d2`; draw it as its `facing` says (Effects: Racing
+   rigs). The seats move with the car: a tyre's patch stays under its
+   hub as it steers; the pipe's tips go with the body.
+3. `trails`: every `every` metres the car travels, drop the trail's
+   one-shot effect in the world at its point (and leave it there).
+4. Lights by day or night (`strength`), as the fire rigs: the game picks.
+
+Checked on every body, plain and kitted, and with twin, side-exit and
+high-exit pipes (`packages/car_kit/test/racing_seats_test.dart`: read
+back from the `.glb`, the axes, each tip inside its exhaust node's mouth,
+every tyre, every edge, the skid plate only when fitted, the rigs named
+are vfx_kit's). Review sheet: `apps/character_creator/tool/racing_fx_sheet_test.dart`
+MODE=seats (all nine bodies; every other MODE reads the seats too).
+
+### Cars: Parts that come off
+
+`extras.racing.breakOff` lists the pieces a wreck can throw off the car,
+each its own nodes in the file, so a game tears them off and throws them
+as bodies of their own (master list 10l):
+
+| key | meaning |
+|---|---|
+| `id` | `mirror.right`, `mirror.left`, `headlight.right`, ..., `taillight.*`, `bumper.front`, `bumper.rear`, `bonnet`, `boot`, `door.right`, `door.left` (the damage part's ids, Cars: Damage), `wheel.<wheel>` |
+| `part`, `stage` | the damage part (Cars: Damage) it is a piece of, and the stage it comes off at (`wrecked`): show the part at that stage, then take off its `nodes` (a mirror is the mirror nodes of its door's wrecked stage; the door keeps the rest) |
+| `nodes` | the nodes to take off together (keep each one's place in the world when taking it off). A wheel: every tyre-state node of it (only the one shown is seen) |
+| `order` | which go first: 1 mirrors, 2 lamps, 3 bumpers, 4 bonnet and boot, 5 doors, 6 wheels. A game may throw any of them, in any order, or none |
+| `massKg` | an estimate from its size and what it is (a game's physics may use its own) |
+| `centre`, `size` | its box's middle and size, file axes: the body's centre of mass and its collision box |
+| `out` | a unit vector, out from the car's middle and up: the way it flies when torn off (how fast and its spin are the game's) |
+| `debris` | `glass` (lamps, mirrors), `plastic` (bumpers) or `metal`: vfx_kit's `debrisRig(debris)` |
+| `impact` | where it tears off: a racing seat (its centre, `z` out of the car) for that debris rig |
+
+The pieces come from the damage stages in the file: with **Damage stages
+in .glb** off, a car has only its wheels to throw (the parts' wrecked
+stages are not in the file).
+
+Checked on every body, plain and kitted (`packages/car_kit/test/racing_seats_test.dart`:
+every piece's nodes in the file and in its part's wrecked stage, its
+centre the loaded nodes' box, sane masses, `out` up and away). Review
+sheet: `racing_fx_sheet_test.dart` MODE=breakoff (a wreck throwing every
+piece by its `out`, mass and order, its debris at its impact seat).
 
 ## Monsters: `<name>.glb`
 
@@ -2570,7 +2751,7 @@ Each one:
 | `drive` | `right` (default, not written) or `left`: the side traffic keeps to; on the right the `forward` lanes are right of the way it is laid |
 | `speed` | `residential`, `town`, `main`, `highway` (missing: from its lanes, see Roads and traffic) |
 | `heading`, `pieces` | (only when laid in pieces) the way it sets off from its start (degrees about +Y, 0 = +Z, 90 = +X, steps of 15) and its pieces end to end: `{kind: straight, length}` (2-100 m) or `{kind: curve, radius, angle}` (radius 6-250 m to its middle line, grown to keep its inside edge 3 m from the curve's middle; angle up to ±180°, + turns right), each with optional `forward`, `backward`, `median`: the lanes and median by its end (missing: as before), changing smoothly (eased) along it; optional `rise` (metres it climbs, below 0 falls; at most its length × tan 12° / 1.5, the Track kit's limit; missing: 0) and `bridge` (`true`: a deck on piers, see Roads and traffic) |
-| `rails` | guardrails along its sides: `both`, `left`, `right` (of the way it is laid; missing: none). A steel W-beam on posts out past its pavement (or its edge), built as `street_rails_<street>` (extras `street: rails`, `of`); up its ramps and across its bridges (where the bridge is widened to hold it); broken where another street meets it, inside a slip road's taper and at the area's edge |
+| `rails` | guardrails along its sides: `both`, `left`, `right` (of the way it is laid; missing: none). A steel W-beam on posts out past its pavement (or its edge), built as `street_rails_<street>` (extras `street: rails`, `of`); up its ramps and across its bridges (where the bridge is widened to hold it); broken where another street meets it, inside a slip road's taper and at the area's edge. Its lengths are mitred where they meet, so on a curve neighbours share their corners (no gap); the worn steel tile (`tex:worn`) runs on along the rail, a quarter metre a repeat |
 | `slip` | (only when laid in pieces) a slip road of another street: `{street, at, side, kind}`: that street's `id`, metres along it, `right` or `left` of the way it is laid, `off` (an off-ramp: starts there beside its outermost lane, laid the way that side's traffic goes, all its lanes `forward`) or `on` (an on-ramp: laid back from where it joins, all its lanes `backward`, driving towards that street); its start and heading come from that street (its own `points` and `heading` are kept but not used) |
 | `walk` | each pavement's width in metres (0-5; default 2.5) |
 | `kerb` | the kerb's height in metres (0-0.25; default 0.12): the pavement's top over the land |
@@ -2602,6 +2783,31 @@ space) and `crossings` (the zebras as `[from, to]` metres along that
 line), for a game's road graph (lanes and traffic: see Roads and traffic). Checked by
 `packages/room_kit/test/streets_test.dart` (the .glb holds every street
 mesh and loads back).
+
+**Painted lines are laid in the road, not over it.** The road is cut
+where a line is, and the line's piece fills the cut exactly, at the
+road's own height, corner to corner with the road round it: nothing
+lies on top of anything else, so no renderer has to sort two faces in
+one plane. Every painted node (`street_street_paint_*`, and a bridge's
+`street_bridge_<street>_<n>_street_paint_*`) has `extras.inRoad: true`.
+So a reader takes **the road as its `surface` nodes and its `inRoad`
+paint together**: for the driving surface, collision, wet looks and
+anything else that needs the whole road. Taking the surface nodes alone
+leaves a hole the shape of every line. Draw the paint as an ordinary
+opaque mesh (no decal, no depth offset). The Track kit's kerbs and edge
+lines are the same (`track_<id>_paint_*`, `trackPart: paint`,
+`inRoad: true`).
+
+Where streets of the two styles meet (a plain slip road joining a town
+road), each street's asphalt and pavement run to the line where the
+other's road is nearer, cut straight through the squares the area is
+built in (not square by square). No mesh holds a triangle without area
+(under 0.01 mm², as the file's 32-bit corners have it): the areas' road,
+pavement, land and track meshes carry only triangles that cover
+something. Checked by `packages/room_kit/test/area_export_clean_test.dart`
+(the four game areas read back: no triangle without area, the road whole
+under its lines and once over every point, each street's asphalt to the
+line between them, guardrails, chevrons).
 
 ### Roads and traffic
 
@@ -2696,7 +2902,7 @@ Track kit): race tracks laid as pieces end to end from a start line. Each:
 | `kerbs` | kerbs on its curves: `redWhite` (default), `blueWhite`, `none` |
 | `lines` | white edge lines (on straights; curves have kerbs) |
 | `left`, `right` | the barrier along each side: `guardrail` (default), `concrete`, `tyres`, `fence`, `posts` (marker posts every 10 m, not solid), `none` |
-| `chevrons` | chevron boards on the outside of its curves |
+| `chevrons` | chevron boards on the outside of its curves, facing the cars coming, each chevron pointing the way the curve turns (a right turn's to the driver's right) |
 | `gantry` | a start/finish gantry over the start line (5 m clear under its beam) |
 | `banner` | the gantry banner's art (our own patterns, no words): `stripes`, `chequer`, `sunburst`, `zigzag` |
 | `closed` | `true`: a loop raced in laps; `false`: a stage from a start to a finish |
@@ -2963,7 +3169,7 @@ crumbled rooms: saved, closed, clear to walk, in the export).
 | Items | an Item Creator item in the room: `obj_<id>` as above, `extras`: `object: 'item'`, `id`, `label` (the item's name), `family`, `cell`, `footprint`, `turn`, `standsOn`, `tags` (`[]`), `item` (its whole design: the Item Creator loads it back), `game` (what a game needs of it, as in the item's own `.item.json`: a chest's `lid` node, pivot, axis and angles, its `lock`, `loot` spot and room, `points`...; points in the item's own space) and `itemOrigin` ([x, y, z]: where the item's own origin sits in this node, so `game` points + `itemOrigin` = node space); its pieces (a chest's lid turned as its state shows) are child nodes named as in the item's own .glb, standing on the object's feet, the middle of their box over the node, facing +Z before its `turn`; materials `item.<how>:<id>` (`how`: `solid`, `body`, `liquid`, `smoke`, `gem`; see-through ones blended as in the item's .glb) on one picture `item:<id>` (256 px × the look's scale, its light already in `COLOR_0`) |
 | Moving parts | child nodes on their pivots (`<id>_lid`, `_doors`, `_drawer`), `extras`: `moves`, and `openAngle` + `axis` or `slide`; a ride's parts nest in the part they ride on (see Rides) |
 | Doors | `door_<id>` on its hinge, `extras`: `opening`, `tags: ['door']`, `state` (`closed`, `open`, `locked`; a shutter `half` too), `states`, `flags` (`{open}`; a shutter `{lift}`), `door: {width, height, swing, hinge, openAngle, axis}` |
-| Tracks | `track_<id>` (a group) holding `track_<id>_surface_<material>` (flat, layer -1) and `track_<id>_surface_raised_<material>` (ramps, banks, jumps: layer 0), `track_<id>_paint...` (kerbs, edge lines), `track_<id>_lines` (start/finish line and grid boxes, layer -1), `track_<id>_boost_<piece>` (the pads, unlit `glow`), `track_<id>_barriers_<material>` and `track_<id>_gantry`; each `extras`: `track`, `trackPart`. The game data is in the file extras `tracks` (see Track kit) |
+| Tracks | `track_<id>` (a group) holding `track_<id>_surface_<material>` (flat, layer -1) and `track_<id>_surface_raised_<material>` (ramps, banks, jumps: layer 0), `track_<id>_paint...` (kerbs, edge lines: laid in the surface, `inRoad: true`, see Streets), `track_<id>_lines` (start/finish line and grid boxes, layer -1), `track_<id>_boost_<piece>` (the pads, unlit `glow`), `track_<id>_barriers_<material>` (a guardrail's and a concrete wall's lengths mitred where they meet: no gap on a curve; the rail's steel tile runs on along it, a quarter metre a repeat) and `track_<id>_gantry`; each `extras`: `track`, `trackPart`. The game data is in the file extras `tracks` (see Track kit) |
 | Layers | a node drawn under the rest has `extras.layer` (-2 the terrain, -1 what lies flat on it: floor, streets, flat track): a reader that draws without a depth buffer (or with ground nudged back, as engine3d's loader does from it) keeps the ground's order as the Creator does |
 | Materials | unlit, the light baked into `COLOR_0` (linear, 16 bits a channel: `UNSIGNED_SHORT`, normalized, so dark colours keep their steps; the Room Creator's own light: ambient plus the sun's colour as much as a face turns to the sun, `roomSunDirection`; indoors `roomAmbient` and `roomSunColour`, outdoors the light under its sky, as the root's `extras.light` says: dimmer and cooler at dusk and night; outdoors at dusk and night also the pools of the lights that are on (street lamps, lantern posts, any object with a light: its `glow` point, `colour`, `range`, as the Creator's renderer lights round it, weighted by how much night it is, none in the day, and not on the light's own object, which switches with it; listed in the file extras `lightPools`); glow parts lit up unbaked, their dark copies baked, see Glow): `floor`, `walls`, `ceiling` (32 px PNG textures, repeating, filtered as the look says), `shell`, `objects`, `glow`, `glass` (blended); per object texture `tex:<id>`, and for glow parts `glow:<id>` / `dim:<id>` (and `dim`): the same picture, named `tex:<id>` once in `images` |
 | States | see "Room object states" below: every look's parts, glow parts with both materials, `extras.switch` on the object |
@@ -3182,7 +3388,8 @@ breaks (pieces, fire) is the game's. Fence panels add `stages`,
 **Track props** (Room Creator objects, group Track; each with 4
 colourways): `tkTyreWall` (a stack of tyres, knocks), `tkJersey` (a
 concrete wall section, does not break), `tkChevronR` / `tkChevronL`
-(chevron boards, smash), `tkMarkerPost` (knocks), `tkBarrel` (an explosive
+(chevron boards, smash; facing +Z, their chevrons pointing to the
+driver's right (+X) or left (-X) as they face them), `tkMarkerPost` (knocks), `tkBarrel` (an explosive
 barrel, explodes), `tkCrate` (smashes); the street cone `sfCone` knocks.
 The sample "Track kit circuit" (`trackSample`) is a 258 m loop with every
 piece kind and an arena corner of barrels, crates and tyre walls.
@@ -3857,7 +4064,8 @@ JSON sidecar. Made headless by `tool/fx_export_test.dart`:
     flutter test tool/fx_export_test.dart --dart-define=OUT=/some/dir
 
 Options: `OUT=` folder (default `build/fx`); `FRAME=` frame size in pixels
-(default 64). Also writes `fx.png`, `smoke.png` and `emotes.png`, preview
+(default: each effect's own, 64, or as drawn for the racing effects and
+the rim sparks). Also writes `fx.png`, `smoke.png` and `emotes.png`, preview
 sheets for people (dark/grey background, not for games).
 
 Effects now: `heal_sparkles` (looping rising green/gold twinkles, stand it
@@ -4136,6 +4344,85 @@ Draw the cards as billboards tested against the scene's depth, far ones
 first, so the thing hides the ones behind its panels. How to lay one on
 a car: Cars: Fire seats.
 
+**Racing** (`racing.dart`, `racing_rig.dart` in vfx_kit; master list 10l):
+what a car throws off in a race or a wreck, each a flipbook like any
+effect:
+- damage smoke: `car_steam_*` (a hot radiator), `car_oil_smoke_*`
+  (burning oil), `car_black_smoke_*` (a dying car), each `light`,
+  `medium`, `heavy` as a column off a still car, `_stream` blown back off
+  a moving one, `_puff` one rolling clump;
+- `tyre_smoke_light`, `_medium`, `_heavy` and `tyre_smoke_puff`;
+- `scrape_sparks_*` (a body or skid plate dragged on the road: a low
+  sheet from a glowing line), each with its `_end` view;
+- `boost_flame_*`, `nitro_flame_*` (a hard jet with shock diamonds),
+  `boost_end`, `nitro_end` (down the pipe), `backfire_pop_small`,
+  `_large`, `backfire_pop_end`;
+- `spray_<ground>` off a wheel on dirt, gravel, grass, water and snow,
+  each with its `_end` view; `splash_shallows`, `water_wake`;
+- trails a game drops along the car's path: `trail_smoke`, `trail_dust`,
+  `trail_mist`, `trail_powder`;
+- debris: `debris_glass`, `debris_plastic`, `debris_metal`,
+  `debris_sparks`;
+- the wreck: `wreck_flash`, `wreck_fireball`, `wreck_shockwave`,
+  `wreck_dust`, `wreck_debris`, `wreck_smoke_column`.
+As authored the car goes right: what is thrown back goes left
+(`aimDegrees` 180). Their frames are drawn 64 pixels a metre (64 to 192
+pixels square; the sidecar's `frameWidth` says), like the rim sparks.
+Each sidecar's `anchor` names the car seat it belongs on: `bonnet` (the
+damage smoke: the `panel` seat), `exhaust` (boost, nitro, backfire: a
+`pipe` tip), `tyreContact` (tyre smoke, spray, trails: a `tyre` seat),
+`scrape` (a `scrape` seat), `impact` (debris: a break-off piece's
+`impact`), `wreck` (the `wreck` seat); Cars: Racing seats says where
+each is on a car.
+
+On a car they are laid out as **racing rigs**, like the fire rigs: many
+cards at depth that the car hides where it is nearer, holding up from
+every side. Exporting a racing effect from the Effects screen also
+writes every standard rig that uses it and every flipbook those rigs
+draw; a game pack writes them beside the effect in `effects/`.
+
+**Racing rig: `<name>.racingrig.json`** (`format: "vfx-racing-rig/1"`),
+named `racing_rig_<seat>_<what>_<which>`:
+
+| rigs | vfx_kit function (sizes it takes) |
+|---|---|
+| `racing_rig_panel_<kind>_<strength>` (`_moving`: blown back), `racing_rig_pipe_<kind>_<strength>`, `racing_rig_under_<kind>_<strength>`; kind `steam`, `oil_smoke`, `black_smoke` | `damageSmokeRig(kind, strength, where:, width:, length:, moving:)` |
+| `racing_rig_tyre_smoke_<strength>`, `racing_rig_tyre_burnout` | `tyreSmokeRig(strength, tyreWidth:)`, `burnoutRig(tyreWidth:)` |
+| `racing_rig_scrape_sparks_<strength>` | `scrapeSparksRig(strength, width:)` |
+| `racing_rig_pipe_boost_<strength>`, `racing_rig_pipe_nitro_<strength>`, `racing_rig_pipe_backfire_small`, `_large` | `boostFlameRig(kind, strength)`, `backfireRig(size)` |
+| `racing_rig_tyre_spray_<ground>_<strength>` (ground `dirt`, `gravel`, `grass`, `water`, `snow`), `racing_rig_tyre_shallows` | `sprayRig(ground, strength:, scale:, tyreWidth:)`, `shallowsRig(scale:, tyreWidth:)` |
+| `racing_rig_impact_debris_<glass, plastic, metal>` | `debrisRig(kind)` |
+| `racing_rig_wreck_explosion` | `wreckExplosionRig(length:, width:, height:)` |
+
+Strengths are `light`, `medium`, `heavy` everywhere: the game picks (a
+spray's strength is how much is thrown: its size and how close its
+trail's clumps fall). The same seat sizes always give the same rig.
+
+| key | meaning |
+|---|---|
+| `name`, `seat` | its name; the seat it was laid out for: `panel`, `pipe`, `under`, `tyre`, `scrape`, `impact`, `wreck` (Cars: Racing seats) |
+| `space`, `draw` | seat space and how to draw (as below), written in the file |
+| `cards` | each: `effect`, `at` `[x, y, z]` (its pivot, seat space), `scale` (times the effect's `billboardMetres`), `frame` (frames a loop starts ahead), `facing`, `dir` (the way it points, seat space; not always unit length: normalise it), `tint` (`#AARRGGBB` multiplied in), `delay` (seconds after the rig starts that it starts), `fadeIn` (seconds), `opacity` |
+| `duration`, `loop` | a rig with a `duration` plays once (its light's flicker too); without, it loops while its cause lasts |
+| `trails`, `trailsHow` | what it leaves along the car's path: each `effect` (a one-shot), `every` (metres travelled between drops), `at` (the point of the seat it is dropped at), `scale`, `jitter` (each drop up to this many metres off its point any way along the ground, mirrored or not, at random), `facing` (`upright`, or `ground`: flat, a wake). Dropped in the world and left there |
+| `light`, `lightLoops` | the glow it throws (a fire rig's: `at`, `colour`, `range`, `intensity`, `flicker`) |
+| `scorch` | the burn it leaves (the wreck) |
+| `strength` | its light and glow by `day` and `night` (each `light`, `glow`); defaults, the game picks or blends by its own clock |
+| `handOver` | only the wreck: `at` (seconds), `fade` (seconds), `to`: what it turns into (the wreck's fire: fire rigs on the car's fire seats, faded in; the smoke column card stays) |
+
+Facings: `upright` turns about the vertical to the camera; `axis` turns
+about its `dir` to the camera (a jet: the effect's `aimDegrees` along
+`dir`), shortening as it points at the camera; `side` does not turn: it
+stands upright along `dir` (its `aimDegrees` along `dir`, its top up),
+seen from both sides, gone edge on; `end` takes over there: an upright
+card of the same thing seen along `dir` (the `_end` effects), turned to
+the camera and drawn at cos² of the angle seen from above between `dir`
+and the line from the camera to it (all of it from behind or ahead, none
+from the side; vfx_kit's `racingEndOpacity`); `ground` lies flat on the
+ground under its point, the frame's right along the seat's x, its top
+along z. Draw every card as a billboard tested against the scene's depth,
+far ones first, blended as its effect says.
+
 **Sheet:** one row of square frames, transparent, straight (not
 premultiplied) alpha, PS1-era look: drawn at half resolution with hard
 pixels, 15-bit colour; smoke has Bayer-dithered transparency. Sample with
@@ -4253,7 +4540,8 @@ these (and more effects: flames, lightning, ice).
 Game interface pieces made in code by `packages/game_ui_kit` (Start menu →
 Game UI): arrows, pointing hands, selection marks, buttons, generic
 controller prompts and key caps, digit sets and pop-up words, menu and
-status icons, 9-slice windows, bars and loading animations. Themed pieces
+status icons, 9-slice windows, bars, loading animations and the racing
+HUD in ten styles (below, "Racing HUD: ten styles"). Themed pieces
 come in six themes (`ps1`, `clean`, `parchment`, `neon`, `candy`, `iron`)
 and are named `<id>_<theme>`; the others (prompts, numbers, icons, bar
 fills, the plain hands, `press_blink`) are named `<id>`.
@@ -4275,10 +4563,130 @@ is a theme's palette. The sidecar:
 | `frameDurationsMs`, `loop` | animations (a one-shot holds its last frame) |
 | `pivotPx`, `pivot` | the dot that sits on the spot it marks (a fingertip, an arrow's tip), in dots and as 0..1 of the frame |
 | `slice` | 9-slice: `left`, `top`, `right`, `bottom` dots that stay as drawn; the middle stretches (`center: "stretch"`) |
-| `filter`, `premultipliedAlpha` | `"nearest"`, `false` |
-| `palette`, `editable`, `about` | the theme palette file, the Pixel Forge file, one line saying what it is |
+| `filter`, `premultipliedAlpha` | `"nearest"` (`"linear"` for the racing HUD's smooth pieces), `false` |
+| `palette`, `editable`, `about` | the theme palette file, the Pixel Forge file (not there for smooth pieces), one line saying what it is |
+| `hud` | racing HUD pieces only: what a game needs to fill and move it (below) |
 
 Fitting pieces together: a bar fill (`bar_fill`, frames `hp`, `hp_low`,
 `mp`, `time`, `exp`) goes 2 dots inside a `bar_frame`, 4 dots high,
 stretched across. A `dialog_tail`'s top row lies over a window's bottom
 edge. `burst` / `burst_red` go behind a number, centred.
+
+### Racing HUD: ten styles (`racing_hud.json`)
+
+The racing HUD (group `Racing HUD`, `packages/game_ui_kit`
+`racing_styles.dart`, `hud_smooth.dart`, `hud_style_*.dart`,
+`racing_hud.dart`; master list 10m) comes in ten **styles**. A style is a
+whole look (its lettering, line weight, plates or none, glow, glass,
+dials or bars), not a colour theme, so two games made with different
+styles look like different games. Every style gives the same 36 **kinds**
+of piece with the same kind of game data, so a game takes one style, or
+mixes pieces of several on one screen.
+
+| style `id` | name | drawn for | files |
+|---|---|---|---|
+| `sim` | Clean Sim | 720 lines | `sim_<kind>.png` |
+| `dash` | Car Dash | 720 | `dash_<kind>.png` |
+| `neon` | Neon Night | 720 | `neon_<kind>.png` |
+| `glass` | Glass | 720 | `glass_<kind>.png` |
+| `minimal` | Minimal | 720 | `minimal_<kind>.png` |
+| `arcade` | Mobile Arcade | 720 | `arcade_<kind>.png` |
+| `retro` | Retro Pixel | 240 | `race_<piece>_<theme>.png` in 7 themes (the kit's six and `street`, Street Sticker), or `<piece>.png` for its pieces in their own colours (digits, pop-ups) |
+| `tv` | TV Broadcast | 720 | `tv_<kind>.png` |
+| `sport` | Angular Sport | 720 | `sport_<kind>.png` |
+| `lcd` | Trip Computer | 720 | `lcd_<kind>.png` |
+
+**Smooth and pixel pieces.** The nine smooth styles are drawn with soft
+edges in their own colours (`theme: null`) for a 720-line screen. Each
+piece is `<name>.png` + `<name>.ui.json` only: no Pixel Forge sprite and
+no `editable` key; the sidecar's `filter` is `"linear"` and its `hud`
+has `designHeight: 720`. Retro Pixel is pixel art for a 240-line screen
+(`filter: "nearest"`, a `.pixelforge.json`, a theme palette), drawn to be
+blown up whole dots at a time.
+
+**`racing_hud.json`** is written beside any racing HUD piece (once per
+folder per run) and is the file a game reads first
+(`racingHudIndex()`):
+
+| key | what |
+|---|---|
+| `format` | `"racing-hud/2"` |
+| `kinds` | the 36 kinds, each with one line saying what it tells the player: `digits_big`, `digits`, `text`, `speedo`, `tacho`, `speed_digital`, `gear`, `rev_lights`, `position`, `ordinal`, `leaderboard_row`, `lap`, `time`, `lap_row`, `sector`, `stat`, `progress`, `boost`, `fuel`, `temp`, `damage`, `map_flat`, `map_tilted`, `map_outline`, `map_line`, `map_player`, `map_rival`, `map_checkpoint`, `countdown`, `start_lights`, `wrong_way`, `final_lap`, `finish`, `popup_money`, `popup_rep`, `objective` |
+| `themes` | Retro Pixel's themes: `id`, `name` |
+| `placing` | how layouts are read: `anchor`, `units`, `mixing`, `perPiece` (below) |
+| `styles` | one entry a style: `id`, `name`, `about`, `designHeight` (720, or 240 for `retro`), `themes` (`["own"]` for the smooth ones), `file` (how its file names are made), `pieces`, `layout` |
+| `styles[].pieces` | for every kind: `id` (the piece's id; add `_<theme>` for a themed retro piece), `also` (more pieces that go with it: the needle of a dial, the other countdown numbers, the boost meter's burn/ready/pip), `note` (what a game must know, e.g. Retro Pixel's `text` is digits and signs only: words come from font_kit's pixel fonts) |
+| `styles[].layout` | where the style means its pieces to sit (below) |
+
+**Layouts.** Each line of a style's `layout` places one piece:
+
+| key | what |
+|---|---|
+| `kind`, `id` | which kind, which piece |
+| `anchor` | the piece's own point put on the screen's same point: `topLeft`, `top`, `topRight`, `left`, `centre`, `right`, `bottomLeft`, `bottom`, `bottomRight` |
+| `offset` | `[dx, dy]` from there, in dots of the style's `designHeight` |
+| `scale` | size, 1.0 as drawn |
+| `opacity` | 0 (gone) to 1 |
+| `show` | shown or hidden |
+| `frame` | which frame (variant) to show, when it matters (e.g. `time`, `kmh`, `round`) |
+| `rows` | how many rows of a list piece (`leaderboard_row`) to stack |
+
+A game may change `offset`, `scale`, `opacity` and `show` of every line
+and leave any piece out: the layouts are a starting point, not a rule.
+On a screen of another height multiply offsets and sizes by screen
+height / `designHeight` (whole numbers for Retro Pixel).
+
+**Mixing styles.** A piece of another style goes on the same way: look up
+its style's `designHeight` for its scale, and its own `.ui.json` for how
+to fill it. Every kind means the same thing in every style, so a game can
+take, say, Car Dash's `dash_speedo` and Neon Night's `neon_map_tilted`
+for one screen. (A game should match lettering on purpose: each style's
+numbers are written with that style's own glyph sets, which a slot names
+in `font`.)
+
+**Filling a piece: `hud`.** Every racing HUD sidecar has `hud.style`, and
+on smooth pieces `hud.kind`, `hud.designHeight` and a `use` line in plain
+words. Slots (`slots`) are `[x, y, width, height]` in dots of the frame,
+with `font` (the glyph set to write with: `<style>_digits_big`,
+`<style>_digits`, `<style>_text`), `align`, `example` (the widest text it
+must hold) and `colour`; `slotColours` gives other colours for other
+frames (e.g. a best time). Glyph sets give `origin`, `advances`,
+`spaceAdvance` and `colour`: put a glyph's frame with its origin on the
+pen, move right by its advance; digits share one advance so a number
+does not jiggle; the frames are white, tint them. Angles are degrees,
+clockwise on the screen, 0 pointing right.
+
+**Gauges are a face plus a lit layer or a needle**, never one picture a
+value. `speedo`, `tacho` (and the bars: `boost`, `fuel`, `temp`,
+`damage`, `progress`, `rev_lights`, `map_line`) say how in `hud.form`:
+
+| `form` | frames | how a game draws it |
+|---|---|---|
+| `dial` | the face (one a unit: `kmh`, `mph`, `plain`; `rpm`) | draw the face, then the style's needle (`hud.needle`, e.g. `dash_needle`, pointing right, `pointsAt: 0`) with its middle on `pivot`, turned to `zeroAngle + sweep * value / max` |
+| `arc` | the face, then `<unit>_lit` the same size | draw the face, then only the part of the `_lit` frame between `zeroAngle` and `zeroAngle + sweep * value / max`, seen from `centre` (`steps`, when given: how many segments it lights in) |
+| `bar` | the face (or `track`), then the lit frames | draw the face, then only the part of the lit frame inside `fill.rect` up to the value, growing `fill.grow`; snapped to `fill.cells` when given |
+
+`scales` gives `min` and `max` for each unit (`kmh` 0 to 180, `mph` 0 to
+120, `plain` 0 to 1, `rpm` 0 to 8000); `exampleValue` is the value the
+review pictures show. Which form a style uses: Car Dash `dial`; Neon
+Night, Glass, Minimal, Mobile Arcade and Angular Sport `arc`; Clean Sim,
+TV Broadcast and Trip Computer `bar`. Retro Pixel's dials
+(`race_speedo_dial`, `race_tacho_dial`) take `race_needle` (turned about
+its `pivot`) or `race_needle_steps` (the needle drawn every 5 degrees,
+frame names are the angles, for engines that don't turn sprites).
+
+Maps (`map_flat`, `map_tilted`, `map_outline`) are two frames, `back`
+and `ring`: a game draws the back, its roads and the markers inside
+`mapArea` (`shape`, `centre`, `radii`), then the ring. They name their
+marker pieces (`markers`: `<style>_map_player`, `_map_rival`,
+`_map_checkpoint`), how to draw the course line (`outline`: width,
+colour, casing), `view` (`top`, `tilted`, `outline`), and for the tilted
+map `tiltDegrees` and `turnsWithCar`. `map_line` is a bar: the lit frame
+up to the player, then each marker at its share of the race.
+
+Checked by `packages/game_ui_kit/test/racing_styles_test.dart` (the
+whole kit exported, then every style's pieces, slots, glyph sets, gauges
+and layouts read back from the files) and, from the creator's Game UI
+page, `apps/character_creator/test/game_ui_page_test.dart` (every style
+reachable; a smooth style exported and its PNGs, sidecars and
+`racing_hud.json` read back).

@@ -100,6 +100,7 @@ bool takesClear(AccessoryPart a, FacetSpec s) {
 }
 
 FacetSpec _withClear(FacetSpec s, String slot, String id) => FacetSpec(
+  style: s.style,
   name: s.name,
   height: s.height,
   head: s.head,

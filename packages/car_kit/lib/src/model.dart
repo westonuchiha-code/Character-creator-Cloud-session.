@@ -17,6 +17,7 @@ import 'paint/livery.dart';
 import 'parts/back_fit.dart';
 import 'parts/engine.dart';
 import 'parts/interior.dart';
+import 'parts/interior_wear.dart' show InteriorWearSource;
 import 'parts/tyres.dart' as tyres show tyreLean;
 import 'parts/tyres.dart' hide tyreLean;
 import 'parts/wheels.dart' show WheelSpec, tyreDrops, tyrePieceOf;
@@ -49,6 +50,7 @@ class CarPiece {
     this.base,
     this.dark = false,
     this.room,
+    this.wear = 0,
   }) : position = position ?? Vector3.zero(),
        axle = axle ?? Vector3(0, 0, 1);
   final String name;
@@ -68,6 +70,11 @@ class CarPiece {
 
   /// A lamp broken past lighting (a wrecked lamp): drawn, never lit.
   final bool dark;
+
+  /// The interior condition it is a version of (`InteriorWear.index`: 0
+  /// the cabin as built; 1 used, 2 worn, 3 wrecked: skinned from that
+  /// stage's page, [CarModel.wearPage]; parts/interior_wear.dart).
+  final int wear;
 
   /// A Room Creator object's piece (a can, a monitor in the back): drawn
   /// with the room's material it names (`objects`: its colours alone;
@@ -160,6 +167,7 @@ class CarPiece {
     base: base,
     dark: dark,
     room: room,
+    wear: wear,
   );
 }
 
@@ -231,6 +239,9 @@ class CarModel {
     this.bayPictureSize = 0,
     List<CarPiece>? undamaged,
     this.damagePages = const {},
+    this.wearStage = 0,
+    this.wearPage,
+    this.wearSource,
   }) : undamaged = undamaged ?? pieces;
   final CarDesign design;
   final CarBody body;
@@ -240,9 +251,18 @@ class CarModel {
   /// stage's).
   final List<CarPiece> pieces;
 
-  /// The pieces with nothing damaged (damage.dart makes every stage of
-  /// every part from them: the .glb carries them all).
+  /// The pieces with nothing damaged and the inside like new (damage.dart
+  /// makes every stage of every part from them, interior_wear.dart every
+  /// stage of the inside: the .glb carries them all).
   final List<CarPiece> undamaged;
+
+  /// The interior's condition ([InteriorWear.index]), the page its pieces
+  /// at that stage are skinned from (the cabin page faded, stained, with
+  /// the body's cabin tiles on it; null: like new) and what every stage
+  /// is made from (null: no interior to wear).
+  final int wearStage;
+  final Uint32List? wearPage;
+  final InteriorWearSource? wearSource;
 
   /// The pages of the damage stages [pieces] uses, by stage (1 beat up, 2
   /// damaged, 3 wrecked): [page] with that stage's scrapes and bare metal
@@ -814,6 +834,17 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
     damageImages.add(img);
     damaged[e.key] = Surface(texture: img, lit: lit, name: 'car damage');
   }
+  // The interior's condition: its stage's page (made once, now).
+  Surface? worn;
+  if (model.wearPage case final w?) {
+    final img = await imageFromArgb(
+      w,
+      model.cabinPageSize,
+      model.cabinPageSize,
+    );
+    damageImages.add(img);
+    worn = Surface(texture: img, lit: lit, name: 'car cabin worn');
+  }
   // Room Creator objects' materials: their own textures (room_kit's
   // pictures, made once and kept by room_kit), their light baked in as
   // the car's.
@@ -872,6 +903,8 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
             ? (p.tint == null ? glass : clear(p.tint!))
             : p.picture
             ? picture
+            : p.wear > 0 && worn != null
+            ? worn
             : p.cabin || p.engine
             ? cabin
             : (damaged[p.stage] ?? surface),

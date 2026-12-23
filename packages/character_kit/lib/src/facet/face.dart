@@ -10,6 +10,7 @@ import 'face_parts.dart';
 import 'hair_paint.dart';
 import 'lashes.dart';
 import 'mesh.dart';
+import 'painted/painted.dart';
 import 'painter.dart';
 import 'parts.dart';
 import 'spec.dart';
@@ -271,7 +272,17 @@ Uint32List paintFace(FacetSpec s, FacetFace face, int scale) =>
 /// front, chin at the bottom edge, crown at the top ([scale] device pixels
 /// per PS1 texel).
 Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
-  final p = Painter(_page, scale)..region(TexRect(0, 0, 64, 64));
+  if (s.style == FacetStyle.painted) return paintedFace(s, look, scale);
+  final p = Painter(_page, scale);
+  paintFaceOn(p, s, look);
+  if (scale == 1) p.to15Bit();
+  return p.px;
+}
+
+/// Paints the face picture of [s] wearing [look] on [p] (a page
+/// [Tex.facePage] texels square).
+void paintFaceOn(Painter p, FacetSpec s, FaceState look) {
+  p.region(TexRect(0, 0, 64, 64));
   final c = s.palette, h = s.head;
   double row(double y) => _page - y * _page;
   const cx = _page / 2;
@@ -1095,8 +1106,6 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
   p.rect(2.8, 0, 4, 64, c.skinShade);
   paintJawBeard(p, s, row);
   p.rect(0, row(0.03), 4, 64, c.skinShade);
-  if (scale == 1) p.to15Bit();
-  return p.px;
 }
 
 void _tallEye(

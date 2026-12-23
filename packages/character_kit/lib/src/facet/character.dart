@@ -20,6 +20,7 @@ import 'accessories.dart';
 import 'layer.dart';
 import 'mesh.dart';
 import 'paint.dart';
+import 'painted/smooth.dart';
 import 'parts.dart';
 import 'spec.dart';
 
@@ -333,6 +334,9 @@ class FacetModel {
   /// into a fist round `fistGrip` ([left], [right]), or built as
   /// [leftHand]/[rightHand] says (`HandShape.claw`: the C-grip that shows
   /// off a vape wand; a shape given wins over the fist flag).
+  /// [smoothLight]: false keeps the facets' own normals in the painted
+  /// style too (what the equipment's pieces are cut and fitted by, so a
+  /// piece's shape is the same in every style).
   factory FacetModel.holding(
     FacetSpec spec,
     FacetLook look, {
@@ -340,6 +344,7 @@ class FacetModel {
     bool right = false,
     HandShape leftHand = HandShape.open,
     HandShape rightHand = HandShape.open,
+    bool smoothLight = true,
   }) {
     HandShape shape(HandShape asked, bool fist) =>
         asked != HandShape.open || !fist ? asked : HandShape.fist;
@@ -408,28 +413,38 @@ class FacetModel {
     head.dropWhere(hidden);
     skull.dropWhere(hidden);
     final moving = FacetParts.moverSlotsOf(spec);
+    // (The painted look's light is rounded over the facets.)
+    FacetMesh lit(FacetMesh m, {double crease = 62}) {
+      if (smoothLight && spec.style == FacetStyle.painted) {
+        smoothFacetLight(m, crease: crease);
+      }
+      return m;
+    }
+
     return FacetModel._(
         spec,
         look,
         {
-          'body': body.build(),
-          'head': head.build(),
-          if (skull.triangleCount > 0) 'skull': skull.build(),
-          'hair': hair.build(),
-          if (hat.triangleCount > 0) 'hat': hat.build(),
-          if (acc.triangleCount > 0) 'acc': acc.build(),
-          if (gear.triangleCount > 0) 'gear': gear.build(),
-          if (under.triangleCount > 0) 'under': under.build(),
-          if (tail.triangleCount > 0) 'tail': tail.build(),
-          if (skirt.triangleCount > 0) 'skirt': skirt.build(),
-          if (hem.triangleCount > 0) 'hem': hem.build(),
-          if (outer.triangleCount > 0) 'outer': outer.build(),
-          if (shade.triangleCount > 0) 'shade': shade.build(),
-          if (plastic.triangleCount > 0) clearLayerPart: plastic.build(),
+          'body': lit(body.build()),
+          // (The head rounder still: its cheeks run into its sides.)
+          'head': lit(head.build(), crease: 82),
+          if (skull.triangleCount > 0) 'skull': lit(skull.build()),
+          'hair': lit(hair.build()),
+          if (hat.triangleCount > 0) 'hat': lit(hat.build()),
+          if (acc.triangleCount > 0) 'acc': lit(acc.build()),
+          if (gear.triangleCount > 0) 'gear': lit(gear.build()),
+          if (under.triangleCount > 0) 'under': lit(under.build()),
+          if (tail.triangleCount > 0) 'tail': lit(tail.build()),
+          if (skirt.triangleCount > 0) 'skirt': lit(skirt.build()),
+          if (hem.triangleCount > 0) 'hem': lit(hem.build()),
+          if (outer.triangleCount > 0) 'outer': lit(outer.build()),
+          if (shade.triangleCount > 0) 'shade': lit(shade.build()),
+          if (plastic.triangleCount > 0) clearLayerPart: lit(plastic.build()),
           if (plasticTrim.triangleCount > 0)
-            clearLayerTrimPart: plasticTrim.build(),
+            clearLayerTrimPart: lit(plasticTrim.build()),
           for (final e in clear.entries)
-            if (e.value.triangleCount > 0) 'clear:${e.key}': e.value.build(),
+            if (e.value.triangleCount > 0)
+              'clear:${e.key}': lit(e.value.build()),
         },
         paintBody(spec, look.textureScale),
         {
@@ -882,11 +897,12 @@ Future<FacetCharacter> instantiateFacet(
     (up == null ? root : joints[up]!).add(n);
     joints[name] = n;
   }
-  // (The painted face is pixel art: crisp in every look.)
+  // (The base set's face is pixel art: crisp in every look. A painted
+  // one is smoothed as the look smooths the rest.)
   final headSurface = Surface(
     texture: faces[FacetFace.neutral],
     lit: lit,
-    crisp: true,
+    crisp: model.spec.style != FacetStyle.painted,
     name: 'face',
   );
   final surfaces = {

@@ -5,6 +5,7 @@ import 'body.dart';
 import 'face_parts.dart' show paintSideBeard;
 import 'mesh.dart';
 import 'hair_paint.dart';
+import 'painted/painted.dart';
 import 'painter.dart';
 import 'parts.dart';
 import 'spec.dart';
@@ -21,19 +22,35 @@ Uint32List? paintGear(FacetSpec s, int scale) {
       if (a.gear) a,
   ];
   if (worn.isEmpty) return null;
-  final p = Painter(Tex.gearPage, scale)
-    ..region(TexRect(0, 0, Tex.gearPage.toDouble(), Tex.gearPage.toDouble()))
-    ..fill(s.palette.line);
-  for (final a in worn) {
-    a.paint?.call(p, s);
-  }
+  if (s.style == FacetStyle.painted) return paintedGear(s, scale);
+  final p = Painter(Tex.gearPage, scale);
+  paintGearOn(p, s);
   if (scale == 1) p.to15Bit();
   return p.px;
 }
 
+/// Paints the gear page of [s] on [p] (a page [Tex.gearPage] texels
+/// square).
+void paintGearOn(Painter p, FacetSpec s) {
+  p
+    ..region(TexRect(0, 0, Tex.gearPage.toDouble(), Tex.gearPage.toDouble()))
+    ..fill(s.palette.line);
+  for (final a in FacetParts.accessoriesOf(s)) {
+    if (a.gear) a.paint?.call(p, s);
+  }
+}
+
 /// Paints the body page of [s] ([scale] device pixels per PS1 texel).
 Uint32List paintBody(FacetSpec s, int scale) {
+  if (s.style == FacetStyle.painted) return paintedBody(s, scale);
   final p = Painter(Tex.page, scale);
+  paintBodyOn(p, s);
+  if (scale == 1) p.to15Bit();
+  return p.px;
+}
+
+/// Paints the body page of [s] on [p] (a page [Tex.page] texels square).
+void paintBodyOn(Painter p, FacetSpec s) {
   final c = s.palette;
   p
     ..region(const TexRect(0, 0, 128, 128))
@@ -90,8 +107,6 @@ Uint32List paintBody(FacetSpec s, int scale) {
   if (s.head.sidePaint) _side(p, s);
   paintPrints(p, top);
   FacetParts.bottomOf(s)?.paintOver?.call(p, legs);
-  if (scale == 1) p.to15Bit();
-  return p.px;
 }
 
 /// How far [x] is from [centre] across a picture [w] wide that wraps
@@ -619,7 +634,7 @@ void _hoodOver(Painter p, FacetSpec s) {
   final part = FacetParts.top(s.hoodPart);
   final rows = part?.hood, arm = part?.paintArm;
   if (rows == null || arm == null) return;
-  final own = Painter(Tex.page, p.scale);
+  final own = Painter(Tex.page, p.scale)..soft = p.soft;
   arm(own, s.inScope(ColorScope.hood));
   final k = p.scale, n = p.pixels;
   const from = Tex.arm, to = Tex.hood;

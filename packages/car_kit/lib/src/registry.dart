@@ -23,6 +23,7 @@ import 'parts/back_fit.dart';
 import 'parts/engine.dart';
 import 'parts/engine_picture.dart';
 import 'parts/interior.dart';
+import 'parts/interior_wear.dart' show InteriorWear;
 import 'parts/kit.dart';
 import 'parts/lights_build.dart';
 import 'parts/wheels.dart';
@@ -686,6 +687,15 @@ abstract final class CarKit {
       for (final v in RearCabin.values)
         _kit(v, v.label, v.note, fit: v == RearCabin.seat ? null : fitRearRow),
     ], area: 'interior'),
+    // (The inside's condition, like new to wrecked: parts/interior_wear.dart.
+    // A shuffle leaves it like new half the time.)
+    CarSlot(
+      InteriorWear.slot,
+      'Condition',
+      [for (final v in InteriorWear.values) _kit(v, v.label, v.note)],
+      area: 'interior',
+      sparse: true,
+    ),
   ];
 
   /// [d]'s interior choices.
