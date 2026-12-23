@@ -4,7 +4,8 @@
 //   flutter test tool/shot_test.dart --enable-impeller --enable-flutter-gpu \
 //     --dart-define=OUT=<folder> [--dart-define=SHEETS=cars,drift]
 //
-// Sheets: cars, areas, drift, jump, roll, lamps, bridge, screen. Without the two
+// Sheets: cars, areas, drift, drift_cars, drift_compare, drift_lines, burnout, jump, roll,
+// lamps, bridge, screen. Without the two
 // flags they are drawn by the Classic renderer.
 import 'dart:io';
 import 'dart:math' as math;
@@ -18,6 +19,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:test_track/main.dart';
+import 'package:test_track/src/game/android_pad.dart';
 import 'package:test_track/src/game/drive_page.dart';
 import 'package:test_track/src/game/drive_session.dart';
 import 'package:test_track/src/game/game_assets.dart';
@@ -25,6 +27,7 @@ import 'package:test_track/src/game/pick_page.dart';
 import 'package:test_track/src/sim/controls.dart';
 import 'package:test_track/src/sim/vec.dart';
 
+import '../test/support/driver.dart';
 import '../test/support/exports.dart';
 import 'shots.dart';
 
@@ -112,46 +115,128 @@ void main() {
     await sheet('$_out/areas.png', shots);
   });
 
+  /// [s] on its way round a bend, its driver drifting it as a player
+  /// does, from point [from] of [line].
+  DriftDriver drifter(
+    DriveSession s,
+    List<Vec3> line,
+    int from,
+    double kmh, {
+    bool loop = false,
+  }) {
+    startOn(s, line, from, kmh / 3.6);
+    return DriftDriver(line, loop: loop, speed: kmh / 3.6)..index = from;
+  }
+
   make('drift', () async {
     final shots = <(ui.Image, String)>[];
-    final s = await session('road_network', 'car_roadster');
-    final line = s.area.area.road('main')!.lanes.first.points;
-    startOn(s, line, 4, 15);
-    Future<void> take(String what) async => shots.add((
-      await shoot(s, r),
-      '$what: ${kmh(s)}, slide ${(s.car.slideAngle.abs() * 57.3).round()} deg',
-    ));
-    final d = along(line, 17)..index = 4;
-    // Steered by where the car is going, not where it points, so the
-    // slide follows the road.
-    CarControls slide(double throttle, {double hand = 0}) {
-      d.drive(s.car);
-      final to = line[math.min(d.index + 5, line.length - 1)] - s.car.origin;
-      final v = s.car.velocity;
-      final off = wrapAngle(math.atan2(to.x, to.z) - math.atan2(v.x, v.z));
-      return CarControls(
-        throttle: throttle,
-        handbrake: hand,
-        steer: (-off * 4).clamp(-1.0, 1.0),
-      );
+    // Round the town's roundabout: from the tail going to the push.
+    final s = await session('town_streets', 'car_roadster');
+    final line = s.area.area.road('ring')!.lanes.first.points;
+    final d = drifter(s, line, 2, 40, loop: true);
+    CarControls go(double _) => d.drive(s.car, frame);
+    Future<void> take(String what) async {
+      final label =
+          '$what: ${kmh(s)}, ${(s.car.slideAngle.abs() * 57.3).round()} deg, '
+          'built ${(s.car.drift.built * 100).round()}%';
+      shots
+        ..add((await shoot(s, r), label))
+        ..add((
+          await shoot(s, r, from: beside(s, round: 62, far: 8, up: 2.2)),
+          'from the side',
+        ));
     }
 
-    run(s, 0.8, (_) => d.drive(s.car));
-    await take('Turning in');
-    run(s, 0.4, (_) => slide(0, hand: 1));
-    await take('Handbrake');
-    run(s, 0.5, (_) => slide(1));
-    await take('On the power');
-    run(s, 0.6, (_) => slide(1));
-    await take('Holding it');
-    run(s, 0.6, (_) => slide(1));
-    await take('Holding it');
+    runUntil(s, () => s.car.drifting, go);
+    run(s, 0.12, go);
+    await take('The tail goes');
+    run(s, 0.45, go);
+    await take('A wisp');
+    runUntil(s, () => s.car.drift.built > 0.4, go, most: 3);
+    await take('It builds');
+    runUntil(s, () => s.car.drift.built > 0.8, go, most: 6);
+    run(s, 0.4, go);
+    await take('Nearly all of it');
+    // (Let go, straight ahead, the gas down.)
+    run(s, 0.3, (_) => const CarControls(throttle: 1));
+    await take('Let go: the push');
     final (at, _) = s.car.drawn(1);
     shots.add((
-      await shoot(s, r, from: lookAt(at + const Vec3(9, 13, 9), at, fov: 60)),
-      'The marks from above',
+      await shoot(
+        s,
+        r,
+        from: lookAt(at + const Vec3(-3, 24, -14), at, fov: 70),
+      ),
+      'From above',
     ));
     await sheet('$_out/drift.png', shots);
+  });
+
+  make('drift_cars', () async {
+    final shots = <(ui.Image, String)>[];
+    for (final (i, e) in exports().cars.indexed) {
+      final (id, road, from, speed) = [
+        ('road_network', 'hw', 20, 64.0),
+        ('town_streets', 'ring', 2, 38.0),
+        ('road_network', 'main', 4, 48.0),
+      ][i % 3];
+      final s = await session(id, e.id);
+      final l = s.area.area.road(road)!.lanes.first;
+      final d = drifter(s, l.points, from, speed, loop: l.loop);
+      CarControls go(double _) => d.drive(s.car, frame);
+      runUntil(s, () => s.car.drifting, go);
+      run(s, i % 3 == 2 ? 0.9 : 1.5, go);
+      final side = s.car.drift.side.toDouble();
+      shots.add((
+        await shoot(
+          s,
+          r,
+          width: 640,
+          height: 400,
+          from: beside(s, round: side * 48, far: 6.6, up: 1.9),
+        ),
+        '${e.name}: ${kmh(s)}, '
+            '${(s.car.slideAngle.abs() * 57.3).round()} deg',
+      ));
+    }
+    await sheet('$_out/drift_cars.png', shots, across: 3);
+  });
+
+  make('drift_compare', () async {
+    await sheet('$_out/drift_compare.png', [
+      (
+        await driftCompare(allCars()),
+        'The same stick, button and gas for all nine: their paths from above '
+            '(cars drawn every 1.5 s), and the angle of the slide over time '
+            '(up: tail out to the left)',
+      ),
+    ], across: 1);
+  });
+
+  make('drift_lines', () async {
+    final shots = <(ui.Image, String)>[];
+    for (final spec in allCars()) {
+      shots.add((
+        await driftLines(spec, 480, 420),
+        '${spec.name}: the same drift, the stick away / let go / into it',
+      ));
+    }
+    await sheet('$_out/drift_lines.png', shots, across: 3);
+  });
+
+  make('burnout', () async {
+    final shots = <(ui.Image, String)>[];
+    for (final car in ['car_roadster', 'car_hotHatch']) {
+      final s = await session('track_circuit', car);
+      for (var k = 0; k < 4; k++) {
+        run(s, 0.22, (_) => const CarControls(throttle: 1));
+        shots.add((
+          await shoot(s, r, from: beside(s, round: 55, far: 6)),
+          '${s.view.spec.name}, off the line: ${kmh(s)}',
+        ));
+      }
+    }
+    await sheet('$_out/burnout.png', shots, across: 4);
   });
 
   make('jump', () async {
@@ -296,6 +381,16 @@ void main() {
         () => ShellServices.create(appConfig, root: dir),
       ))!;
       final key = GlobalKey();
+      MockStreamHandlerEventSink? sink;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockStreamHandler(
+            AndroidPad.channel,
+            MockStreamHandler.inline(
+              onListen: (_, to) {
+                sink = to;
+              },
+            ),
+          );
       Future<void> save(String name) async {
         await tester.runAsync(() async {
           final b =
@@ -317,6 +412,8 @@ void main() {
             carName: 'Retro Coupe',
             areaName: 'Track',
             touch: true,
+            android: true,
+            loadSmoke: smokeKit,
             loadArea: () async => s.area,
             loadCar: () async => s.view,
           ),
@@ -352,6 +449,16 @@ void main() {
       await save('screen_phone.png');
       await gas.up();
       await steer.up();
+      // A controller picked up: the buttons on the screen make room.
+      sink!.success([0.6, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await save('screen_controller.png');
+      page.pause();
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(const Duration(milliseconds: 16));
+      await save('screen_pause.png');
       final assets = GameAssets(bundle: _DiskBundle());
       await tester.pumpWidget(app(PickPage(assets: assets)));
       await tester.runAsync(() => assets.catalog());

@@ -39,6 +39,7 @@ class _PickPageState extends State<PickPage> {
           areaName: area.name,
           loadArea: () => widget.assets.area(area),
           loadCar: loadCar,
+          loadSmoke: widget.assets.smoke,
         ),
       ),
     );

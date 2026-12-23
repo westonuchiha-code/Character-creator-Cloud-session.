@@ -15,6 +15,41 @@ import 'glb.dart';
 CarSpec readCarSpec(String id, Uint8List bytes) =>
     carSpecOf(id, GlbFile.parse(bytes));
 
+/// Each wheel's tyre seat (EXPORTS.md, Cars: Racing seats), in the
+/// wheels' order: its patch on the road, the way out of the car and back
+/// along the road. A file from before the seats: under each hub.
+List<({Vec3 origin, Vec3 out, Vec3 back})> tyreSeatsOf(
+  GlbFile glb,
+  CarSpec spec,
+) {
+  final racing = glb.extras['racing'];
+  final seats = racing is Json ? racing['seats'] : null;
+  final tyres = seats is Json ? seats['tyre'] : null;
+  Vec3 vec(Object? v, String what) {
+    final (x, y, z) = jsonXyz(v, '${spec.id}: tyre seat $what');
+    return Vec3(x, y, z);
+  }
+
+  return [
+    for (final w in spec.wheels)
+      if (tyres is Json && tyres[w.node.replaceFirst('wheel.', '')] is Json)
+        () {
+          final s = tyres[w.node.replaceFirst('wheel.', '')]! as Json;
+          return (
+            origin: vec(s['origin'], 'origin'),
+            out: vec(s['x'], 'x'),
+            back: vec(s['z'], 'z'),
+          );
+        }()
+      else
+        (
+          origin: Vec3(w.hub.x, 0, w.hub.z),
+          out: Vec3(w.left ? 1 : -1, 0, 0),
+          back: const Vec3(0, 0, -1),
+        ),
+  ];
+}
+
 CarSpec carSpecOf(String id, GlbFile glb) {
   final x = glb.extras;
   if (x['kind'] != 'car') {

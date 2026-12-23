@@ -18,15 +18,19 @@ import '../sim/ground.dart';
 import '../sim/vec.dart';
 import 'loaded_model.dart';
 import 'prepared.dart';
+import 'tyre_smoke.dart' show TyreSeat;
 
 /// What the background makes of a car's file.
 class PreparedCar {
-  PreparedCar(this.spec, this.model, this.brakeLevel);
+  PreparedCar(this.spec, this.model, this.brakeLevel, this.tyreSeats);
   final CarSpec spec;
   final PreparedModel model;
 
   /// How bright a brake lamp is, of its lit picture (`lampLevels.full`).
   final double brakeLevel;
+
+  /// Where each tyre's smoke stands.
+  final List<TyreSeat> tyreSeats;
 }
 
 /// The furthest a wheel is drawn up from where it stands, metres: what
@@ -95,18 +99,20 @@ Future<PreparedCar> prepareCar((String id, Uint8List bytes) job) async {
   final model = await prepareModel(glb, bytes, place: place);
   final levels = glb.extras['lampLevels'];
   final full = levels is Json ? levels['full'] : null;
-  return PreparedCar(spec, model, full is num ? full.toDouble() : 1);
+  return PreparedCar(spec, model, full is num ? full.toDouble() : 1, [
+    for (final s in tyreSeatsOf(glb, spec)) TyreSeat(s.origin, s.out, s.back),
+  ]);
 }
 
 Vector3 _v(Vec3 v) => Vector3(v.x, v.y, v.z);
 Quaternion _q(Quat q) => Quaternion(q.x, q.y, q.z, q.w);
 
 class CarView {
-  CarView._(this.spec, this._model, this._shadowPicture);
+  CarView._(this.spec, this._model, this._shadowPicture, this.tyreSeats);
 
   static Future<CarView> build(PreparedCar p) async {
     final model = await LoadedModel.from(p.model);
-    final view = CarView._(p.spec, model, await _shadowTexture());
+    final view = CarView._(p.spec, model, await _shadowTexture(), p.tyreSeats);
     final byGroup = <String, Node>{};
     for (final (:mesh, :node) in model.nodes) {
       final g = mesh.group;
@@ -135,6 +141,9 @@ class CarView {
   }
 
   final CarSpec spec;
+
+  /// Each wheel's seat for its smoke.
+  final List<TyreSeat> tyreSeats;
   final LoadedModel _model;
   final ui.Image _shadowPicture;
 

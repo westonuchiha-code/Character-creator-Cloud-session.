@@ -12,6 +12,7 @@ import '../exports/glb.dart' show Json;
 import '../scene/area_view.dart';
 import '../scene/car_view.dart';
 import '../scene/skid_marks.dart';
+import '../scene/tyre_smoke.dart';
 import '../sim/car_body.dart';
 import '../sim/controls.dart';
 import '../sim/driving_sim.dart';
@@ -27,6 +28,7 @@ class DriveSession {
     this.area,
     this.view, {
     DrivingTuning tuning = const DrivingTuning(),
+    SmokeKit? smoke,
   }) : world = World.single(area.area),
        skids = SkidMarks(
          area.area.extras['skidMarks'] as Json?,
@@ -43,6 +45,10 @@ class DriveSession {
       ..add(skids.root)
       ..add(view.shadow)
       ..add(view.root);
+    if (smoke != null) {
+      this.smoke = TyreSmoke(smoke, view.tyreSeats);
+      scene.root.add(this.smoke!.root);
+    }
     options = RenderOptions.clean.copyWith(drawDistance: area.reach * 1.3);
     toStart();
   }
@@ -51,6 +57,9 @@ class DriveSession {
   final CarView view;
   final World world;
   final SkidMarks skids;
+
+  /// The tyres' smoke (null: its files were not given).
+  TyreSmoke? smoke;
   late final DrivingSim sim;
   late final CarBody car;
   late final FollowCamera camera;
@@ -93,6 +102,7 @@ class DriveSession {
     car.placeOn(world, at.x, at.z, yaw, below: at.y + 0.5);
     _lastGround = car.origin;
     skids.lift();
+    smoke?.clear();
     camera.snap();
     _nearTrack = -1;
     _pose(0);
@@ -135,11 +145,19 @@ class DriveSession {
     view.pose(car, sim.alpha, world);
     final (at, turned) = car.drawn(sim.alpha);
     camera.follow(car, at, turned, dt);
+    smoke?.follow(car, at - car.origin, dt);
   }
 
   /// Hides what the camera cannot see in a view [aspect] times as wide
   /// as high (before drawing).
-  void cull(double aspect) => area.cull(camera.camera, aspect);
+  /// Turns the smoke to it.
+  void cull(double aspect) => seenFrom(camera.camera, aspect);
+
+  /// The same for another camera (a picture from beside the car).
+  void seenFrom(Camera from, double aspect) {
+    area.cull(from, aspect);
+    smoke?.face(from);
+  }
 
   /// How far round the track the car is, metres.
   double trackDistance = 0;

@@ -47,7 +47,7 @@ class _PauseMenuState extends State<PauseMenu> {
       onBack: widget.onResume,
       onStart: widget.onResume,
       child: ColoredBox(
-        color: const Color(0x90080C12),
+        color: const Color(0xA0080C12),
         child: Center(
           child: SingleChildScrollView(
             child: SizedBox(
@@ -98,7 +98,7 @@ class _PauseMenuState extends State<PauseMenu> {
     child: FocusRing(
       radius: 10,
       child: Material(
-        color: const Color(0xF0202A36),
+        color: const Color(0xFF2E3C4C),
         borderRadius: BorderRadius.circular(10),
         clipBehavior: Clip.antiAlias,
         child: InkWell(

@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:test_track/src/exports/asset_catalog.dart';
 import 'package:test_track/src/exports/car_export.dart';
+import 'package:test_track/src/scene/tyre_smoke.dart';
 import 'package:test_track/src/sim/car_spec.dart';
 import 'package:test_track/src/world/area.dart';
 import 'package:test_track/src/world/world.dart';
@@ -30,13 +31,16 @@ AssetCatalog exports() {
   if (ready != null) return ready;
   final dir = Directory(exportsFolder)..createSync(recursive: true);
   final manifest = File.fromUri(dir.uri.resolve(manifestFile));
-  if (!manifest.existsSync()) {
+  bool whole() =>
+      manifest.existsSync() &&
+      AssetCatalog.parse(manifest.readAsStringSync()).version == exportsVersion;
+  if (!whole()) {
     final lock = File.fromUri(
       Directory.systemTemp.uri.resolve('test_track_exports.lock'),
     ).openSync(mode: FileMode.write);
     try {
       lock.lockSync(FileLock.blockingExclusive);
-      if (!manifest.existsSync()) exportAssets(dir.path);
+      if (!whole()) exportAssets(dir.path);
     } finally {
       lock.closeSync();
     }
@@ -58,6 +62,19 @@ CarSpec car(String id) => _cars[id] ??= readCarSpec(id, exportBytes(id));
 
 /// All nine cars.
 List<CarSpec> allCars() => [for (final e in exports().cars) car(e.id)];
+
+SmokeKit? _smoke;
+
+/// The tyres' smoke, read once a test file.
+Future<SmokeKit> smokeKit() async {
+  File file(String f) => File.fromUri(Directory(exportsFolder).uri.resolve(f));
+  return _smoke ??= await SmokeKit.load(
+    effects: exports().effects,
+    rigs: exports().rigs,
+    text: (f) async => file(f).readAsStringSync(),
+    bytes: (f) async => file(f).readAsBytesSync(),
+  );
+}
 
 /// An area's skid mark pictures (beside its file), by their set.
 Map<String, Uint8List> skidPictures(String id) {

@@ -3,12 +3,14 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:engine3d/engine3d.dart' show Camera, Vector3;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:test_track/src/exports/glb.dart';
 import 'package:test_track/src/game/drive_session.dart';
 import 'package:test_track/src/scene/area_view.dart';
 import 'package:test_track/src/scene/car_view.dart';
 import 'package:test_track/src/scene/skid_marks.dart';
+import 'package:test_track/src/scene/tyre_smoke.dart';
 import 'package:test_track/src/sim/car_body.dart';
 import 'package:test_track/src/sim/controls.dart';
 import 'package:test_track/src/sim/ground.dart';
@@ -25,6 +27,7 @@ Future<DriveSession> session(String area, String car) async => DriveSession(
     skidPictures(area),
   ),
   await CarView.build(await prepareCar((car, exportBytes(car)))),
+  smoke: await smokeKit(),
 );
 
 /// How many shown triangles with any area a file has.
@@ -304,6 +307,87 @@ void main() {
     }
     expect(burnouts, greaterThan(2));
     expect(hardTurns, 9);
+  });
+
+  test('the tyres smoke in a drift, thicker as it builds, on every car; '
+      'never in ordinary driving; always within its budget', () async {
+    final kit = await smokeKit();
+    // The files are what EXPORTS.md says: every card and clump has its
+    // flipbook, every flipbook its picture.
+    expect(kit.rigs, hasLength(4));
+    for (final r in kit.rigs.values) {
+      for (final e in [
+        ...r.cards.map((c) => c.effect),
+        ...r.trails.map((t) => t.effect),
+      ]) {
+        final picture = kit.pictures[e]!;
+        expect(picture.width, kit.books[e]!.frames * picture.height);
+      }
+    }
+    final flat = FlatGround();
+    final eye = Camera(position: Vector3(0, 3, -8));
+    for (final e in exports().cars) {
+      final view = await CarView.build(
+        await prepareCar((e.id, exportBytes(e.id))),
+      );
+      // The seats are under the wheels.
+      for (final (i, w) in view.spec.wheels.indexed) {
+        final seat = view.tyreSeats[i];
+        expect((seat.origin.x - w.hub.x).abs(), lessThan(0.12), reason: e.id);
+        expect(seat.origin.z, closeTo(w.hub.z, 0.02), reason: e.id);
+        expect(seat.back.z, lessThan(-0.9), reason: e.id);
+      }
+
+      /// The strengths seen, in order, and the most cards at once.
+      (List<int>, int) drive(double kmh, double seconds, CarControls held) {
+        final smoke = TyreSmoke(kit, view.tyreSeats);
+        final c = CarBody(view.spec)..placeOn(flat, 0, 0, 0);
+        c.velocity = c.forward * (kmh / 3.6);
+        c.controls = held;
+        final seen = <int>[];
+        var most = 0;
+        for (var i = 0; i < 60 * seconds; i++) {
+          c
+            ..step(1 / 120, flat)
+            ..step(1 / 120, flat);
+          smoke
+            ..follow(c, Vec3.zero, 1 / 60)
+            ..face(eye);
+          final now = [for (var k = 0; k < 4; k++) smoke.strengthOf(k)]
+              .reduce(math.max);
+          if (now > 0 && (seen.isEmpty || seen.last != now)) seen.add(now);
+          most = math.max(most, smoke.cards);
+          expect(smoke.cards, lessThanOrEqualTo(TyreSmoke.mostCards));
+          expect(
+            smoke.root.children.length,
+            lessThanOrEqualTo(TyreSmoke.mostCards),
+          );
+          expect(smoke.strengthOf(0), 0, reason: '${e.id}: the front tyres');
+        }
+        return (seen, most);
+      }
+
+      for (final kmh in [50.0, 90.0]) {
+        for (final steer in [0.0, 0.5, 1.0]) {
+          final (seen, cards) = drive(
+            kmh,
+            3,
+            CarControls(throttle: 1, steer: steer),
+          );
+          expect(seen, isEmpty, reason: '${e.id} $kmh $steer');
+          expect(cards, 0, reason: e.id);
+        }
+      }
+      // Held: light, middling, heavy, in that order.
+      final (built, cards) = drive(
+        60,
+        4,
+        const CarControls(throttle: 1, steer: 0.6, handbrake: 1),
+      );
+      expect(built, [1, 2, 3], reason: e.id);
+      expect(cards, greaterThan(10), reason: e.id);
+      view.dispose();
+    }
   });
 
   test('a long slide is one unbroken mark a wheel, and the oldest marks '

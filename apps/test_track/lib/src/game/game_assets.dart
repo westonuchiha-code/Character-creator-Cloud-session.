@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import '../exports/asset_catalog.dart';
 import '../scene/area_view.dart';
 import '../scene/car_view.dart';
+import '../scene/tyre_smoke.dart';
 
 class GameAssets {
   GameAssets({AssetBundle? bundle}) : _bundle = bundle ?? rootBundle;
@@ -23,6 +24,19 @@ class GameAssets {
   Future<AssetCatalog> catalog() => _catalog ??= () async {
     return AssetCatalog.parse(
       await _bundle.loadString('$exportsFolder/$manifestFile'),
+    );
+  }();
+
+  Future<SmokeKit>? _smoke;
+
+  /// The tyres' smoke, kept for every drive.
+  Future<SmokeKit> smoke() => _smoke ??= () async {
+    final c = await catalog();
+    return SmokeKit.load(
+      effects: c.effects,
+      rigs: c.rigs,
+      text: (f) => _bundle.loadString('$exportsFolder/$f'),
+      bytes: _bytes,
     );
   }();
 

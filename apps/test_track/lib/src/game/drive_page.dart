@@ -15,6 +15,7 @@ import 'package:pad_input/pad_input.dart' show PadKeys, isGameButtonKey;
 
 import '../scene/area_view.dart';
 import '../scene/car_view.dart';
+import '../scene/tyre_smoke.dart';
 import 'drive_session.dart';
 import 'input.dart';
 import 'lap_timer.dart';
@@ -28,6 +29,7 @@ class DrivePage extends StatefulWidget {
     required this.areaName,
     required this.loadArea,
     required this.loadCar,
+    this.loadSmoke,
     this.touch,
     this.android,
   });
@@ -39,6 +41,9 @@ class DrivePage extends StatefulWidget {
   /// drive); the car is this page's.
   final Future<AreaView> Function() loadArea;
   final Future<CarView> Function() loadCar;
+
+  /// The tyres' smoke, kept by whoever loads it (null: none).
+  final Future<SmokeKit> Function()? loadSmoke;
 
   /// Show the touch controls (default: on Android, or once the screen is
   /// touched).
@@ -95,12 +100,13 @@ class DrivePageState extends State<DrivePage> {
       await GpuRenderer.prepare();
       final (area, view) = await (widget.loadArea(), widget.loadCar()).wait;
       car = view;
+      final smoke = await widget.loadSmoke?.call();
       if (!mounted) {
         car.dispose();
         return;
       }
       _pad.start();
-      setState(() => session = DriveSession(area, view));
+      setState(() => session = DriveSession(area, view, smoke: smoke));
       Breadcrumbs.note(
         '${widget.carName} in ${widget.areaName}: loaded in '
         '${clock.elapsedMilliseconds} ms',
@@ -136,7 +142,12 @@ class DrivePageState extends State<DrivePage> {
       widget.android,
       _pad.phone.analogTriggers,
     ).merge(_pad.read());
-    if (hands.pad && !_padUsed) setState(() => _padUsed = true);
+    if (hands.pad && !_padUsed) {
+      setState(() => _padUsed = true);
+      // (So a menu shows where the controller is.)
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTraditional;
+    }
     final asked = hands.merge(_touch.read());
     if (asked.reset && !_resetHeld) _backOnRoad();
     _resetHeld = asked.reset;
@@ -220,6 +231,8 @@ class DrivePageState extends State<DrivePage> {
           onPointerDown: (e) {
             final touch = e.kind == PointerDeviceKind.touch;
             if (_padUsed || touch && !_touchUi) {
+              FocusManager.instance.highlightStrategy =
+                  FocusHighlightStrategy.automatic;
               setState(() {
                 _padUsed = false;
                 _touchUi |= touch;

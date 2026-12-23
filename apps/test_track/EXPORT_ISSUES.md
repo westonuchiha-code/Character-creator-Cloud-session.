@@ -50,3 +50,14 @@ creators: these are fixed at the root there. Newest first.
 13. **The Kei Truck's bed is close over its rear tyres.** `car_keiTruck.glb`: a rear wheel
     rising more than about 11 cm comes through the bed's floor. The game draws no wheel
     higher than 10.5 cm for that.
+14. **`trail_smoke.png` is one row 4,608 pixels wide** (32 frames of 144). Graphics chips
+    are only sure to take pictures up to 4,096; most phones take 8,192 or more, an old one
+    may not show it. Two rows (the sidecar has `rows`) would do. The other tyre smoke
+    sheets are 3,072 or less.
+15. **Soft pictures come out grey on see-through surfaces** (engine3d, not an export):
+    `Clear` multiplies a texture's colour by its alpha again, though decoded pictures are
+    already so, and thin white smoke draws dark. The game gives the smoke its colours
+    undimmed (`lib/src/scene/tyre_smoke.dart`, `_straight`).
+16. **A stick's dead zone on the PC is a quarter of its way** (pad_input, not an export):
+    `PadAxes.stick` drops the first 24% and cannot be told otherwise, so half a stick
+    arrives as a third. On Android the game reads the stick itself, with 13%.
