@@ -253,6 +253,15 @@ time, in this order; ask the owner for reference photos before each that needs t
 10m. **HUD, drivers, kart damage**: racing HUD pieces (speed, lap, position, mini-map, item
    slot, health/ammo, countdown); driver moves (lean, look back, throw, spin out,
    celebrate); battle damage for Vehicle Creator karts. Ask for photos (HUD style, karts).
+   HUD, owner 2026-12-23: the first look is approved (Street Sticker, f321ef8). Then: "the goal is
+   options here we want to give the person creating the game with this software the most options";
+   "the whole point is to be able to make like 10 really good distinct Styles and then people can
+   mix and match"; "yes that's it, use Fable for the HUD styles". So: 10 styles, each its own visual
+   language (lettering, line weight, plates or none, glow, glass, pixel or smooth); every style
+   covers every kind of racing information (incl. leaderboard list, progress/distance, drift score,
+   fuel/damage, maps flat/tilted/outline/progress line); pieces mix across styles; per piece:
+   position, size, see-through, show/hide. Refs: review/refs/hud_styles, review/refs/hud_styles2
+   (style only, no logos). Item slot and health/ammo still wait with combat.
 10n. **A second character creator: painted-texture characters** (owner, 2026-12-23, verbatim:
    "there's another look from like the PlayStation 2 where they have like painted faces and I'm
    wondering if we could use the same skeleton and stuff and reuse a lot of the same work we
