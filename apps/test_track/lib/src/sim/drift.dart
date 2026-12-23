@@ -366,7 +366,8 @@ class Drift {
         wantAngle = 0;
     }
     final most = sliding ? 1.0 : 0.0;
-    final rate = sliding ? t.driftBreakAway : t.driftGripBack;
+    final rate =
+        (sliding ? t.driftBreakAway : t.driftGripBack) * math.sqrt(car.quick);
     blend += (most - blend).clamp(-dt * rate, dt * rate);
 
     rearLocked =

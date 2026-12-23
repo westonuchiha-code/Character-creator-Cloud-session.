@@ -14,13 +14,16 @@ creator, never patched here.
       exports/    reading the exported files (pure Dart)
         glb.dart            a .glb's JSON, extras, node places, triangles
         car_export.dart     a car's .glb -> CarSpec (gameData + wheel nodes)
-        asset_catalog.dart  the manifest: which areas and cars there are
+        effects_export.dart an effect's flipbook, a racing rig
+        asset_catalog.dart  the manifest: which areas, cars and effects
       sim/        the driving (pure Dart, no Flutter, no drawing)
         tuning.dart         EVERY number that sets the feel, documented
         car_spec.dart       a car's own numbers, as exported
         car_setup.dart      springs, inertia, drag worked out from both
         car_body.dart       the solver: one car, one fixed step
-        controls.dart       throttle, brake, steer, handbrake
+        drift.dart          the drift: how it starts, its angle and line, what
+                            it builds and gives back, each car's way
+        controls.dart       throttle, brake, steer, the drift button
         ground.dart         what the driving asks of a world (interface)
         driving_sim.dart    all the cars on one fixed clock
         vec.dart            Vec3, Quat
@@ -36,11 +39,15 @@ creator, never patched here.
         area_view.dart      an area: sky, fog, what the camera can see
         car_view.dart       a car: body, wheels, lamps, shadow
         skid_marks.dart     the marks the tyres leave
+        tyre_smoke.dart     the smoke off them
       game/       the game itself
         game_assets.dart    the files from the asset bundle
         drive_session.dart  one drive, frame by frame (no widgets)
         follow_camera.dart  the camera behind the car
         input.dart          keyboard, controller and touch as controls
+        android_pad.dart    a controller's sticks and triggers on Android
+        pad_menu.dart       menus moved round with a controller
+        pause_menu.dart     resume, back on the road, change car
         lap_timer.dart      the lap clock
         drive_page.dart     the driving screen
         touch_controls.dart the steering pad and pedals
@@ -50,7 +57,8 @@ creator, never patched here.
                   frame_time_test and bench_main (speed)
     test/         sim_test, world_read_test, world_drive_test, perf_test,
                   game_test, input_test, lap_timer_test, widget_test
-                  (support/: the exports for tests, a line-following driver)
+                  drift_test (support/: the exports for tests, a
+                  line-following driver, a player with a thumb that drifts)
 
 `sim` knows nothing of `world`: it drives over the `DriveGround` interface
 (`ground.dart`). `world` implements it from the exports. So the physics is
@@ -105,7 +113,8 @@ exports' `yaw` in degrees is the same angle).
 
 `lib/src/sim/tuning.dart`, and only there: suspension (bounce, damping,
 travel, lean and nod), tyres (grip, how they let go), surfaces, engine,
-brakes, steering, the drift (start, angle, hold), the air, walls. Each
+brakes, steering, the drift (its shape, its movement, the push, sliding
+without the button, each car's touch), the air, walls. Each
 number says what it does and which way to turn it. The solver
 (`car_body.dart`) reads them and holds none of its own. Change a few, run
 `tool/feel_test.dart` and the tests, and look at `tool/shot_test.dart`'s
@@ -116,6 +125,29 @@ for one car or one kind of game is a subclass of `DrivingTuning` passed to
 Each car's own numbers come from its export and are not tuning: weight,
 where it is centred, the driven wheels, power, wheel places and sizes, tyre
 width, the body's size.
+
+## The drift
+
+`sim/drift.dart` holds what a drift is; `car_body.dart` turns it into
+forces. Each step `Drift.step` hears the controls, the car's slide angle and
+how hard it corners, and answers with a mode (`none`, `button`, `slide`,
+`recover`, `spin`), the angle wanted (`wantAngle`), how hard to turn across
+the path (`line`, in g) and how far the tyres have let go (`blend`). While
+they have, every tyre pushes across the car's path by its share of `line`
+(never more than its grip) instead of by its own slip, and the car is swung
+toward `wantAngle` on top of turning with its path. So the stick changes the
+line and the angle by known amounts (`lineWide/Middle/Tight`,
+`driftWide/Middle/Tight`) on every car and every ground.
+
+`DriftCharacter` is a car's own way with it: how quick, how far, how tight,
+worked out from its export (weight, how high and how far back it sits, the
+driven wheels, the tyres), then corrected by the small table
+`DrivingTuning.driftTouch` for what the exports do not tell (every car has
+the same engine and length in them).
+
+`Drift.built` (0..1) is how much push it holds, `Drift.push` the push while
+it lasts, `CarBody.drifting` whether it slides: smoke and marks read these,
+drift scoring can.
 
 ## What is ground, what is a wall
 
@@ -148,6 +180,11 @@ are listed and are not solid yet.
    pieces the camera cannot see. `DrivePage` only shows it and feeds it
    controls; tests and `tool/shot_test.dart` run the same session.
 
+The tyre smoke (`TyreSmoke`) lays vfx_kit's exported rigs on each tyre's
+exported seat, thrown back along the car's path: a pool of at most 90 cards,
+each a node showing a square made once, so only places are sent. Turn it to
+any other camera with `DriveSession.seenFrom`.
+
 Skid marks keep a fixed number of pieces (1,200), 48 to a mesh; only the
 mesh being laid is sent to the card again, never a picture.
 
@@ -173,10 +210,21 @@ Nothing of these is built; this is where each plugs in.
 - **Upgrades**: a changed `CarSpec` (power, weight, tyres) or a per-car
   `DrivingTuning`.
 
+## Controllers
+
+Off Android `PadReader` reads pad_input's sources every frame while driving;
+in the menus `PadMenu` hears pad_input's button presses instead. On Android
+the buttons are keys, and `MainActivity.kt` sends the sticks and triggers
+over the channel `test_track/pad` while a drive listens; only then are they
+kept from also arriving as arrow keys, so the menus still move with the
+stick.
+
 ## Tests
 
 `flutter test` runs all of it on the real exported files (written first
-when missing): every car settles, drives, brakes, drifts and recovers;
+when missing): every car settles, drives, brakes, drifts and recovers
+(`drift_test`: started, shaped, held, linked, pushed out, and on the real
+roads by a player whose thumb is late and unsteady);
 drives over and under the Interchange bridge; laps the track with its jump
 and banked curves; is stopped by every kind of wall at its top speed and
 half as fast again; is put back on a road from anywhere; and the cars are

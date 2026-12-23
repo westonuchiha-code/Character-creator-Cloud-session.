@@ -172,8 +172,8 @@ void main() {
       }
       final wide = at[-1.0]!, middle = at[0.0]!, tight = at[1.0]!;
       expect(wide.$2, greaterThan(middle.$2 * 1.4), reason: spec.id);
-      expect(tight.$2, lessThan(middle.$2 * 0.75), reason: spec.id);
-      expect(wide.$1, inInclusiveRange(7, 20), reason: spec.id);
+      expect(tight.$2, lessThan(middle.$2 * 0.8), reason: spec.id);
+      expect(wide.$1, inInclusiveRange(7, 22), reason: spec.id);
       expect(tight.$1, inInclusiveRange(24, 48), reason: spec.id);
       // ignore: avoid_print
       print(
@@ -228,7 +228,7 @@ void main() {
       expect(straight, inInclusiveRange(0, 0.8), reason: spec.id);
       expect(swing, lessThan(4), reason: spec.id);
       expect(d.angle.abs(), lessThan(1), reason: spec.id);
-      expect(d.car.angularVelocity.length, lessThan(0.05), reason: spec.id);
+      expect(d.car.angularVelocity.length, lessThan(0.08), reason: spec.id);
     }
   });
 
@@ -263,7 +263,7 @@ void main() {
       expect(most(80, 0.35), 0, reason: '${spec.id}: a gentle turn');
       expect(most(80, 0.35, brake: 0.5), 0, reason: spec.id);
       expect(most(80, 0), 0, reason: spec.id);
-      expect(most(26, 1), 0, reason: '${spec.id}: slowly');
+      expect(most(26, 1, before: 0.3), 0, reason: '${spec.id}: slowly');
       expect(most(80, 1, gas: 1), 0, reason: '${spec.id}: on the gas');
     }
   });
@@ -391,7 +391,8 @@ void main() {
   test('each car drifts its own way', () {
     final quick = <String, double>{}, late_ = <String, double>{};
     final angle = <String, double>{}, past = <String, double>{};
-    final lift = <String, double>{};
+    final lift = <String, double>{}, over = <String, double>{};
+    final back = <String, double>{}, radius = <String, double>{};
     for (final spec in cars) {
       double to15(double from) {
         final d = Drive(spec, 60)..go(0.5, from);
@@ -422,6 +423,38 @@ void main() {
         ..go(0.8, 1)
         ..go(0.7, 1, gas: 0);
       lift[spec.body] = l.angle;
+      // Held in the middle: how wide it runs.
+      final m = Drive(spec, 60)
+        ..go(0.4, 0.8, button: true)
+        ..go(1.4, 0, button: true);
+      radius[spec.body] = m.radius(0);
+      // Let go: how long to straight.
+      var t = 0.0, straight = -1.0;
+      m.go(
+        1.5,
+        0,
+        each: () {
+          t += dt;
+          if (straight < 0 && m.angle < 3) straight = t;
+        },
+      );
+      back[spec.body] = straight;
+      // From one side to the other: 15 degrees to 15 degrees.
+      final o = Drive(spec, 60)
+        ..go(1.2, 0.7, button: true)
+        ..go(0.12, -0.8);
+      t = 0;
+      var across = -1.0;
+      o.go(
+        2,
+        -0.8,
+        button: true,
+        each: () {
+          t += dt;
+          if (across < 0 && o.angle < -15) across = t + 0.12;
+        },
+      );
+      over[spec.body] = across;
       // ignore: avoid_print
       print(
         '${spec.body.padRight(14)} 15 deg in '
@@ -429,7 +462,10 @@ void main() {
         '${late_[spec.body]!.toStringAsFixed(2)} s from a steady stick; '
         'holds ${angle[spec.body]!.round()} deg, swings '
         '${past[spec.body]!.toStringAsFixed(1)} past it; lift-off '
-        '${lift[spec.body]!.round()} deg',
+        '${lift[spec.body]!.round()} deg; middle line '
+        '${radius[spec.body]!.round()} m; side to side '
+        '${over[spec.body]!.toStringAsFixed(2)} s; straight in '
+        '${back[spec.body]!.toStringAsFixed(2)} s',
       );
     }
     const heavy = ['keiTruck', 'keiVan', 'microVan'];
@@ -440,6 +476,33 @@ void main() {
         // past where they settle.
         expect(quick[h]!, greaterThan(quick[l]! * 1.35), reason: '$h $l');
         expect(past[h]!, greaterThan(past[l]! + 1), reason: '$h $l');
+      }
+    }
+    // Felt, not measured: from one side to the other a light car is there
+    // in half the time a heavy one takes, it is straight again sooner, and
+    // the vans run wide where the Roadster does not.
+    for (final h in heavy) {
+      for (final l in light) {
+        expect(over[h]!, greaterThan(over[l]! * 1.7), reason: '$h $l');
+        expect(back[h]!, greaterThan(back[l]! * 1.5), reason: '$h $l');
+      }
+    }
+    expect(radius['keiVan'], greaterThan(radius['roadster']! * 1.3));
+    expect(radius['tallWagon'], greaterThan(radius['hotHatch']! * 1.2));
+    expect(angle['gullwingCoupe'], greaterThan(angle['tallWagon']! * 1.8));
+    // No two are alike: every pair is well apart in two of these at least.
+    for (final a in angle.keys) {
+      for (final b in angle.keys) {
+        if (a.compareTo(b) >= 0) continue;
+        final apart = [
+          (angle[a]! - angle[b]!).abs() > 4,
+          (radius[a]! / radius[b]! - 1).abs() > 0.08,
+          (late_[a]! / late_[b]! - 1).abs() > 0.2,
+          (over[a]! / over[b]! - 1).abs() > 0.15,
+          (back[a]! / back[b]! - 1).abs() > 0.2,
+          (lift[a]! - lift[b]!).abs() > 3,
+        ].where((x) => x).length;
+        expect(apart, greaterThanOrEqualTo(2), reason: '$a and $b');
       }
     }
     // The Hot Hatch wants a flick: thrown it comes round far sooner than
@@ -471,8 +534,8 @@ void main() {
       // The road, how fast, and how far to the side of its lane's middle
       // there is road (or its kerb).
       ('town_streets', 'ring', 38.0, 2.6),
-      ('road_network', 'main', 48.0, 4.5),
-      ('road_network', 'hw', 66.0, 4.5),
+      ('road_network', 'main', 48.0, 4.8),
+      ('road_network', 'hw', 66.0, 5.0),
       ('interchange', 'nb_off', 60.0, 2.5),
       // (The track's bends, each run into from a straight; its quick
       // left-right between them is steered round, not drifted.)

@@ -11,7 +11,7 @@ laid out and what to connect next).
 The game reads the creators' own exports: four road areas (Town streets,
 Interchange, Road network, Track kit circuit) and the nine stock cars, each
 the .glb its creator exports in its Clean look, each area's skid mark
-pictures, and a `manifest.json` listing them. They are written by the
+pictures, the tyre smoke (flipbooks and racing rigs), and a `manifest.json` listing them. They are written by the
 creators' exporters into `assets/exports`, which is gitignored: exports are
 never committed.
 
@@ -30,10 +30,29 @@ Pick one of the nine cars and one of the four areas and drive. A car saved
 by the Car Creator in the Asset Locker (its .glb, under 3D models) drives
 the same way.
 
-- Driving: soft, bouncy springs, body lean, drifts on the handbrake with
-  the marks they leave on each kind of ground, jumps. Guardrails, walls,
-  buildings and bridges are solid. Every number of the feel is in
+- Driving: soft, bouncy springs, body lean, jumps, firm grip: a car slides
+  only when the player means it to. Guardrails, walls, buildings and
+  bridges are solid. Every number of the feel is in
   `lib/src/sim/tuning.dart`.
+- Drifting: hold the drift button in a turn and the tail swings out to that
+  side and stays there. The stick into the turn tightens the drift, away
+  from it widens it, let go is the middle. Let go of the button and the
+  car straightens with a push out of the corner: more for a longer, deeper
+  drift, up to about 10 km/h, shown by the tyre smoke growing. A wall, a
+  spin or a tiny drift gives none. Without the button, lifting off the gas
+  or braking in a hard turn at speed makes the tail step out; some gas holds
+  it, flat down spins a rear-driven car and pulls a front-driven one
+  straight.
+- Each car drifts its own way: the Kei Truck's tail goes far, late, and past
+  where it settles; the Kei Van is the slowest across and runs wide, the
+  Micro Van is the nimbler van; the Roadster is quick, neat and tight; the
+  Gullwing Coupe shows the most angle; the Retro Coupe snaps out and steps
+  out readily when the gas is let go; the Hot Hatch wants a flick of the
+  stick, then holds a tight line; the 4x4 stays shallow and steady; the
+  Tall Wagon hardly hangs its tail out and runs widest.
+- The tyres leave marks and smoke in drifts, burnouts and hard slides (each
+  kind of ground its own marks; smoke on hard ground only), never in
+  ordinary driving.
 - Back on the road: one button; over the edge of an area it happens by
   itself.
 - The race track has a lap timer: the clock starts at the first crossing
@@ -43,21 +62,30 @@ the same way.
   Android manifest and Linux runner); the Classic renderer where the GPU
   one can't start (the screen then says so; it is slow with these areas).
 
-| | Keyboard | Controller | Touch |
+| | Keyboard | Controller (Xbox, PlayStation, Nintendo: the same places) | Touch |
 |---|---|---|---|
-| Steer | A D, ← → | left stick, d-pad | the pad under the left thumb: slide it |
-| Throttle | W, ↑ | right trigger, A (✕) | the big button |
-| Brake, reverse | S, ↓ | left trigger, B (○) | the button beside it |
-| Handbrake | Space | X (□), either shoulder | P |
-| Back on the road | R | Y (△) | the round arrow, top right |
-| Pick another car | Esc | | the car, top right |
+| Steer | A D, ← → | left stick, as far as it is pushed (or the d-pad) | the pad under the left thumb: slide it |
+| Gas | W, ↑ | right trigger, as far as it is pulled | the big button |
+| Brake, reverse | S, ↓ | left trigger, the same way | the button beside it |
+| Drift, handbrake | Space | right shoulder or the bottom face button (A, ✕, Nintendo's B) | the button with the two tyre marks; a thumb slid onto it from the gas keeps the gas down |
+| Look round, behind | | right stick; click it | |
+| Pause (resume, back on the road, change car) | Esc | Start | |
+| Back on the road | R | Select | the round arrow, top right |
+| Pick another car | in the pause menu | in the pause menu | the car, top right |
+
+The left shoulder and the left face button also drift, the right face
+button also brakes and the top one also puts the car back. In the picker
+and the pause menu the d-pad or left stick moves, the bottom face button
+picks, the right one goes back; in the picker Start drives. The touch
+buttons hide while a controller is used and come back on a touch.
 
 ## Tools
 
     flutter test tool/shot_test.dart --enable-impeller --enable-flutter-gpu \
       --dart-define=OUT=<folder> [--dart-define=SHEETS=drift,jump]
 
-Review pictures from scripted drives. `tool/feel_test.dart` prints the feel
+Review pictures from scripted drives (`drift`, `drift_compare`: all nine
+cars on the same stick, `drift_cars`, `drift_lines`, `burnout`, `screen`...). `tool/feel_test.dart` prints the feel
 in numbers (lean, bounce, walls, kerbs, landings, drifts), for tuning;
 `tool/frame_time_test.dart` and `tool/bench_main.dart` measure loading and
 frame times.

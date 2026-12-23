@@ -324,14 +324,14 @@ class DrivingTuning {
 
   /// How much later a slow car settles than it swings (a power of how
   /// quick it is): heavy tails swing past and come back.
-  double get driftHeavySettle => 1.7;
+  double get driftHeavySettle => 1.5;
   double get driftSwingMost => 17;
 
   /// How quickly the car answers the stick in a drift (1/s).
   double get driftAnswer => 7;
 
   /// How quickly the tyres let go into a drift and grip again after it
-  /// (1/s).
+  /// (1/s; a quick car's sooner).
   double get driftBreakAway => 7;
   double get driftGripBack => 3.6;
 
@@ -396,8 +396,8 @@ class DrivingTuning {
   /// built for [pushAfter] seconds, all of it at [pushFull] (seconds at
   /// the car's middle angle; deeper builds quicker). The full push is
   /// [pushStrength] m/s² for about [pushTime] seconds: some 10 km/h.
-  double get pushAfter => 0.6;
-  double get pushFull => 2.8;
+  double get pushAfter => 0.5;
+  double get pushFull => 2.3;
   double get pushStrength => 4.6;
   double get pushTime => 0.8;
 
@@ -409,8 +409,8 @@ class DrivingTuning {
   /// slower (the powers [driftWeightLag], [driftHeightLag]).
   double get driftReferenceMass => 780;
   double get driftReferenceHeight => 0.5;
-  double get driftWeightLag => 1.1;
-  double get driftHeightLag => 0.5;
+  double get driftWeightLag => 1.7;
+  double get driftHeightLag => 0.7;
 
   /// Weight behind the middle hangs the tail out further (times this,
   /// for its share past half). Front-driven and four-wheel-driven cars
@@ -439,24 +439,47 @@ class DrivingTuning {
   ///    tight. `liftOff`: how readily the tail steps out by itself.
   ///  * `flick`: how much it wants throwing in.
   DriftTouch driftTouch(String body) => switch (body) {
-    // Nose-heavy and front-driven: wants a flick; then lively, and quick
-    // to step out when the gas is let go.
-    'hotHatch' => const DriftTouch(quick: 1.08, flick: 0.8, liftOff: 1.25),
-    // Nothing in the bed: the tail goes a long way, and takes its time.
-    'keiTruck' => const DriftTouch(quick: 0.98, angle: 1.14, liftOff: 1.1),
-    // A heavy box: the slowest swing, a wide line.
-    'keiVan' => const DriftTouch(quick: 0.86, angle: 1.02, line: 0.95),
-    'microVan' => const DriftTouch(quick: 0.93, angle: 1.04, line: 0.97),
-    // Front-driven and tall: leans on its nose, little angle, tidy line.
-    'tallWagon' => const DriftTouch(angle: 0.9, flick: 0.4, line: 1.02),
-    // The nimblest: quick, neat, tight.
-    'roadster' => const DriftTouch(quick: 1.1, line: 1.04),
-    // Its near twin in numbers: a bigger, showier angle.
-    'gullwingCoupe' => const DriftTouch(quick: 1.02, angle: 1.12),
-    // The engine behind the rear axle: a pendulum.
-    'retroCoupe' => const DriftTouch(quick: 1.06, angle: 1.04),
-    // Four driven wheels: steady, never far out, hard to upset.
-    'kei4x4' => const DriftTouch(angle: 0.94, line: 1.04, liftOff: 0.6),
+    // Nose-heavy and front-driven: wants a flick; then lively and tight,
+    // and quick to step out when the gas is let go.
+    'hotHatch' => const DriftTouch(
+      quick: 1.12,
+      line: 1.14,
+      flick: 0.85,
+      liftOff: 1.25,
+    ),
+    // Nothing in the bed: the tail goes the furthest of all, and takes
+    // its time going and coming back.
+    'keiTruck' => const DriftTouch(
+      quick: 0.9,
+      angle: 1.24,
+      line: 0.9,
+      liftOff: 1.1,
+    ),
+    // A heavy box: the slowest swing and the widest line.
+    'keiVan' => const DriftTouch(quick: 0.88, angle: 0.96, line: 0.79),
+    // The nimbler of the vans: its weight further back brings it round
+    // sooner.
+    'microVan' => const DriftTouch(quick: 1.06, angle: 0.98, line: 0.84),
+    // Front-driven and tall: leans on its nose, hardly any angle, wide.
+    'tallWagon' => const DriftTouch(angle: 0.84, flick: 0.45, line: 0.84),
+    // The nimblest: quick, neat, the tightest line.
+    'roadster' => const DriftTouch(quick: 1.08, angle: 0.94, line: 1.2),
+    // Its near twin in numbers: a big, showy angle on a longer line.
+    'gullwingCoupe' => const DriftTouch(quick: 0.95, angle: 1.2),
+    // The engine behind the rear axle: a pendulum, out in a snap.
+    'retroCoupe' => const DriftTouch(
+      quick: 1.2,
+      angle: 0.94,
+      line: 0.92,
+      liftOff: 1.3,
+    ),
+    // Four driven wheels: never far out, a tidy line, hard to upset.
+    'kei4x4' => const DriftTouch(
+      quick: 1.3,
+      angle: 0.88,
+      line: 1.12,
+      liftOff: 0.6,
+    ),
     _ => const DriftTouch(),
   };
 
