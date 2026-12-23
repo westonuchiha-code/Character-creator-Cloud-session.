@@ -1125,53 +1125,38 @@ void _railParts(RoomDesign d, StreetNet net, List<RoomPart> parts) {
       final pts = run.points;
       final sgn = run.right ? 1.0 : -1.0;
       var postNext = pts.first.$1;
+      // (Each length's way out from the road, level, and the joints
+      // between them mitred, so the lengths meet corner to corner; the
+      // steel tile runs on along the rail.)
+      final foot = [for (final (_, x, y, z, _) in pts) Vector3(x, y, z)];
+      final segOut = List<Vector3?>.filled(pts.length, null);
+      final along = List<double>.filled(pts.length, 0);
       for (var k = 0; k + 1 < pts.length; k++) {
-        final (sa, xa, ya, za, ga) = pts[k];
-        final (sb, xb, yb, zb, _) = pts[k + 1];
-        final dx = xb - xa, dz = zb - za;
+        final dx = foot[k + 1].x - foot[k].x, dz = foot[k + 1].z - foot[k].z;
         final l = math.sqrt(dx * dx + dz * dz);
-        if (l < 1e-6) continue;
-        final fwd = Vector3(dx / l, 0, dz / l);
-        // (Out from the road, level: right of the way it runs on its
-        // right side.)
-        final outV = Vector3(-fwd.z, 0, fwd.x) * sgn;
-        final pa = Vector3(xa, ya, za), pb = Vector3(xb, yb, zb);
-        Vector3 p(Vector3 base, double out, double h) =>
-            base + outV * (out - 0.04) + up * h;
-        const prof = [
-          (0.08, 0.42),
-          (0.0, 0.5),
-          (0.06, 0.6),
-          (0.0, 0.7),
-          (0.08, railHeight),
-        ];
-        for (var j = 0; j + 1 < prof.length; j++) {
-          final (o0, h0) = prof[j];
-          final (o1, h1) = prof[j + 1];
-          mesh.quad(
-            p(pa, o0, h0),
-            p(pb, o0, h0),
-            p(pb, o1, h1),
-            p(pa, o1, h1),
-            _railSteel,
-            facing: -outV,
-          );
-        }
-        mesh.quad(
-          p(pa, 0.1, 0.42),
-          p(pb, 0.1, 0.42),
-          p(pb, 0.1, railHeight),
-          p(pa, 0.1, railHeight),
+        along[k + 1] = along[k] + l;
+        // (Out from the road: right of the way it runs on its right.)
+        if (l >= 1e-6) segOut[k] = Vector3(-dz / l, 0, dx / l) * sgn;
+      }
+      final joint = _barrierJoints(segOut, pts.length - 1, false);
+      for (var k = 0; k + 1 < pts.length; k++) {
+        final (sa, _, _, _, ga) = pts[k];
+        final (sb, _, _, _, _) = pts[k + 1];
+        final outV = segOut[k];
+        if (outV == null) continue;
+        final fwd = Vector3(outV.z, 0, -outV.x) * sgn;
+        final pa = foot[k], pb = foot[k + 1];
+        _railBeam(
+          mesh,
+          pa,
+          pb,
+          joint[k]!,
+          joint[k + 1]!,
+          along[k],
+          along[k + 1],
+          outV,
+          railHeight,
           _railSteel,
-          facing: outV,
-        );
-        mesh.quad(
-          p(pa, 0.08, railHeight),
-          p(pb, 0.08, railHeight),
-          p(pb, 0.1, railHeight),
-          p(pa, 0.1, railHeight),
-          _railSteel,
-          facing: up,
         );
         // The posts behind it, down to the land.
         while (postNext <= sb + 1e-9) {

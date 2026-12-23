@@ -565,65 +565,57 @@ void _trackBarriers(
   final up = Vector3(0, 1, 0);
   for (final right in [false, true]) {
     final sgn = right ? 1.0 : -1.0;
+    // (Each barrier point, each length's way out from the track (level;
+    // null: no barrier there), and how far along the barrier each point
+    // is: its picture runs on along it.)
+    final segs = n - 1 + (loop ? 1 : 0);
+    final foot = [
+      for (final q in samples) at(q, sgn * (q.width / 2 + trackBarrierOut)),
+    ];
+    final segOut = List<Vector3?>.filled(n, null);
+    final run = List<double>.filled(n + 1, 0);
+    for (var i = 0; i < segs; i++) {
+      final a = samples[i], b = samples[(i + 1) % n];
+      final seg = foot[(i + 1) % n] - foot[i];
+      final len = math.sqrt(seg.x * seg.x + seg.z * seg.z);
+      run[i + 1] = run[i] + len;
+      if (a.gap || b.gap || len < 1e-6) continue;
+      if (l.sideAt(a.piece, right: right) == TrackSide.none) continue;
+      segOut[i] = Vector3(-seg.z / len, 0, seg.x / len) * sgn;
+    }
+    // (At each point the two lengths meeting there share the way out,
+    // mitred: their faces meet corner to corner, no gap on a curve.)
+    final joint = _barrierJoints(segOut, segs, loop);
     // Where along each piece's side the posts go (every [gap] metres).
     var postNext = 0.0;
     var tyreNext = 0.0;
-    for (var i = 0; i + 1 < n + (loop ? 1 : 0); i++) {
+    for (var i = 0; i < segs; i++) {
       final a = samples[i], b = samples[(i + 1) % n];
-      if (a.gap || b.gap) continue;
+      final outV = segOut[i];
+      if (outV == null) continue;
       final style = l.sideAt(a.piece, right: right);
-      if (style == TrackSide.none) continue;
-      final oa = sgn * (a.width / 2 + trackBarrierOut);
-      final ob = sgn * (b.width / 2 + trackBarrierOut);
-      final pa = at(a, oa), pb = at(b, ob);
+      final pa = foot[i], pb = foot[(i + 1) % n];
       final seg = pb - pa;
       final segLen = math.sqrt(seg.x * seg.x + seg.z * seg.z);
-      if (segLen < 1e-6) continue;
       final fwd = Vector3(seg.x / segLen, 0, seg.z / segLen);
-      // (Out from the track, level.)
-      final outV = Vector3(-fwd.z, 0, fwd.x) * sgn;
+      final ja = joint[i]!, jb = joint[(i + 1) % n]!;
       // The surface's height under each end (its edge's plane).
       final bs = b.s + (b.s < a.s ? l.length : 0);
       switch (style) {
         case TrackSide.guardrail:
           // The rail: a W-beam's face to the track, its back flat.
           final mesh = obj('tex:worn');
-          const prof = [
-            (0.08, 0.42),
-            (0.0, 0.5),
-            (0.06, 0.6),
-            (0.0, 0.7),
-            (0.08, 0.78),
-          ];
-          Vector3 p(Vector3 base, double out, double h) =>
-              base + outV * (out - 0.04) + up * h;
-          for (var k = 0; k + 1 < prof.length; k++) {
-            final (o0, h0) = prof[k];
-            final (o1, h1) = prof[k + 1];
-            mesh.quad(
-              p(pa, o0, h0),
-              p(pb, o0, h0),
-              p(pb, o1, h1),
-              p(pa, o1, h1),
-              _tkSteel,
-              facing: -outV,
-            );
-          }
-          mesh.quad(
-            p(pa, 0.1, 0.42),
-            p(pb, 0.1, 0.42),
-            p(pb, 0.1, 0.78),
-            p(pa, 0.1, 0.78),
+          _railBeam(
+            mesh,
+            pa,
+            pb,
+            ja,
+            jb,
+            run[i],
+            run[i + 1],
+            outV,
+            0.78,
             _tkSteel,
-            facing: outV,
-          );
-          mesh.quad(
-            p(pa, 0.08, 0.78),
-            p(pb, 0.08, 0.78),
-            p(pb, 0.1, 0.78),
-            p(pa, 0.1, 0.78),
-            _tkSteel,
-            facing: up,
           );
           // The posts behind it, every 2 m.
           while (postNext <= bs) {
@@ -656,15 +648,18 @@ void _trackBarriers(
           ];
           Vector3 p(Vector3 base, double out, double h) =>
               base + outV * out + up * h;
+          // (Its long faces mitred at the joints, as the rail is.)
+          Vector3 pj(Vector3 base, Vector3 j, double out, double h) =>
+              base + j * out + up * h;
           for (var k = 0; k + 1 < prof.length; k++) {
             final (o0, h0) = prof[k];
             final (o1, h1) = prof[k + 1];
             final mo = (o0 + o1) / 2;
             mesh.quad(
-              p(pa, o0, h0),
-              p(pb, o0, h0),
-              p(pb, o1, h1),
-              p(pa, o1, h1),
+              pj(pa, ja, o0, h0),
+              pj(pb, jb, o0, h0),
+              pj(pb, jb, o1, h1),
+              pj(pa, ja, o1, h1),
               k == 3 ? _tkWhite : _tkConcrete,
               facing: k == 3 ? up : outV * mo.sign + up * 0.3,
               metres: 0.6,
@@ -791,6 +786,88 @@ void _trackBarriers(
       }
     }
   }
+}
+
+/// The way out from a barrier at each of its points, for the lengths
+/// [segOut] (length i from point i to the next, [count] of them, the
+/// last back to the first on a [loop]; each its own way out, level,
+/// null where there is none): where two lengths meet, the mitre between
+/// theirs (as long as keeps a face that far out the same distance from
+/// both), so their faces share their corners; at a run's end its
+/// length's own. Null at a point no length touches.
+List<Vector3?> _barrierJoints(List<Vector3?> segOut, int count, bool loop) {
+  final n = segOut.length;
+  return [
+    for (var i = 0; i < n; i++)
+      () {
+        final before = i > 0
+            ? segOut[i - 1]
+            : (loop ? segOut[count - 1] : null);
+        final after = i < count ? segOut[i] : null;
+        if (before == null) return after;
+        if (after == null) return before;
+        final m = before + after;
+        if (m.length2 < 1e-9) return after;
+        m.normalize();
+        // (Never longer than twice: a hairpin's joint stays near.)
+        return m / math.max(0.5, m.dot(after));
+      }(),
+  ];
+}
+
+/// How large the worn steel tile is laid on a guardrail's beam: a
+/// quarter metre a repeat (128 texels a metre), so its few chips read as
+/// fine wear, not as marks.
+const _railTile = 0.25;
+
+/// A guardrail's W-beam from [pa] to [pb] (its feet on the ground's
+/// edge), its face to the road (against [outV], this length's way out)
+/// and its back flat, [top] high; each end set out along its joint's way
+/// out ([ja], [jb]: [_barrierJoints]) so the next length meets it corner
+/// to corner. The steel tile runs on along the rail ([ua], [ub]: metres
+/// along it at each end) and up it, [_railTile] a repeat.
+void _railBeam(
+  _TrackMesh mesh,
+  Vector3 pa,
+  Vector3 pb,
+  Vector3 ja,
+  Vector3 jb,
+  double ua,
+  double ub,
+  Vector3 outV,
+  double top,
+  int colour,
+) {
+  final up = Vector3(0, 1, 0);
+  final prof = [(0.08, 0.42), (0.0, 0.5), (0.06, 0.6), (0.0, 0.7), (0.08, top)];
+  Vector3 p(bool atA, double out, double h) =>
+      (atA ? pa : pb) + (atA ? ja : jb) * (out - 0.04) + up * h;
+  // (Each corner's place on the tile: by the end it is at.)
+  (double, double) uv(Vector3 q) {
+    final da = (q.x - pa.x) * (q.x - pa.x) + (q.z - pa.z) * (q.z - pa.z);
+    final db = (q.x - pb.x) * (q.x - pb.x) + (q.z - pb.z) * (q.z - pb.z);
+    final atA = da <= db;
+    return (
+      (atA ? ua : ub) / _railTile,
+      -(q.y - (atA ? pa.y : pb.y)) / _railTile,
+    );
+  }
+
+  void face((double, double) lo, (double, double) hi, Vector3 facing) =>
+      mesh.quad(
+        p(true, lo.$1, lo.$2),
+        p(false, lo.$1, lo.$2),
+        p(false, hi.$1, hi.$2),
+        p(true, hi.$1, hi.$2),
+        colour,
+        facing: facing,
+        uvOf: uv,
+      );
+  for (var k = 0; k + 1 < prof.length; k++) {
+    face(prof[k], prof[k + 1], -outV);
+  }
+  face((0.1, 0.42), (0.1, top), outV);
+  face((0.08, top), (0.1, top), up);
 }
 
 /// A stack of three tyres standing at [foot] (each a six-sided ring,
