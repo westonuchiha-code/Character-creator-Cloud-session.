@@ -262,6 +262,10 @@ time, in this order; ask the owner for reference photos before each that needs t
    fuel/damage, maps flat/tilted/outline/progress line); pieces mix across styles; per piece:
    position, size, see-through, show/hide. Refs: review/refs/hud_styles, review/refs/hud_styles2
    (style only, no logos). Item slot and health/ammo still wait with combat.
+   Status 2026-12-23: DONE for the HUD styles: the 10 styles are saved (cb47c34), all 10 browsable
+   and exportable on the creator's Game UI page (Racing HUD: Style row), documented in EXPORTS.md
+   ("Racing HUD: ten styles") and MANUAL.md section 22, read back by tests. Driver moves and kart
+   damage are not part of this.
 10n. **A second character creator: painted-texture characters** (owner, 2026-12-23, verbatim:
    "there's another look from like the PlayStation 2 where they have like painted faces and I'm
    wondering if we could use the same skeleton and stuff and reuse a lot of the same work we

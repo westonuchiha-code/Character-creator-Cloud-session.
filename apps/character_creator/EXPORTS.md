@@ -4538,7 +4538,8 @@ these (and more effects: flames, lightning, ice).
 Game interface pieces made in code by `packages/game_ui_kit` (Start menu →
 Game UI): arrows, pointing hands, selection marks, buttons, generic
 controller prompts and key caps, digit sets and pop-up words, menu and
-status icons, 9-slice windows, bars and loading animations. Themed pieces
+status icons, 9-slice windows, bars, loading animations and the racing
+HUD in ten styles (below, "Racing HUD: ten styles"). Themed pieces
 come in six themes (`ps1`, `clean`, `parchment`, `neon`, `candy`, `iron`)
 and are named `<id>_<theme>`; the others (prompts, numbers, icons, bar
 fills, the plain hands, `press_blink`) are named `<id>`.
@@ -4560,10 +4561,130 @@ is a theme's palette. The sidecar:
 | `frameDurationsMs`, `loop` | animations (a one-shot holds its last frame) |
 | `pivotPx`, `pivot` | the dot that sits on the spot it marks (a fingertip, an arrow's tip), in dots and as 0..1 of the frame |
 | `slice` | 9-slice: `left`, `top`, `right`, `bottom` dots that stay as drawn; the middle stretches (`center: "stretch"`) |
-| `filter`, `premultipliedAlpha` | `"nearest"`, `false` |
-| `palette`, `editable`, `about` | the theme palette file, the Pixel Forge file, one line saying what it is |
+| `filter`, `premultipliedAlpha` | `"nearest"` (`"linear"` for the racing HUD's smooth pieces), `false` |
+| `palette`, `editable`, `about` | the theme palette file, the Pixel Forge file (not there for smooth pieces), one line saying what it is |
+| `hud` | racing HUD pieces only: what a game needs to fill and move it (below) |
 
 Fitting pieces together: a bar fill (`bar_fill`, frames `hp`, `hp_low`,
 `mp`, `time`, `exp`) goes 2 dots inside a `bar_frame`, 4 dots high,
 stretched across. A `dialog_tail`'s top row lies over a window's bottom
 edge. `burst` / `burst_red` go behind a number, centred.
+
+### Racing HUD: ten styles (`racing_hud.json`)
+
+The racing HUD (group `Racing HUD`, `packages/game_ui_kit`
+`racing_styles.dart`, `hud_smooth.dart`, `hud_style_*.dart`,
+`racing_hud.dart`; master list 10m) comes in ten **styles**. A style is a
+whole look (its lettering, line weight, plates or none, glow, glass,
+dials or bars), not a colour theme, so two games made with different
+styles look like different games. Every style gives the same 36 **kinds**
+of piece with the same kind of game data, so a game takes one style, or
+mixes pieces of several on one screen.
+
+| style `id` | name | drawn for | files |
+|---|---|---|---|
+| `sim` | Clean Sim | 720 lines | `sim_<kind>.png` |
+| `dash` | Car Dash | 720 | `dash_<kind>.png` |
+| `neon` | Neon Night | 720 | `neon_<kind>.png` |
+| `glass` | Glass | 720 | `glass_<kind>.png` |
+| `minimal` | Minimal | 720 | `minimal_<kind>.png` |
+| `arcade` | Mobile Arcade | 720 | `arcade_<kind>.png` |
+| `retro` | Retro Pixel | 240 | `race_<piece>_<theme>.png` in 7 themes (the kit's six and `street`, Street Sticker), or `<piece>.png` for its pieces in their own colours (digits, pop-ups) |
+| `tv` | TV Broadcast | 720 | `tv_<kind>.png` |
+| `sport` | Angular Sport | 720 | `sport_<kind>.png` |
+| `lcd` | Trip Computer | 720 | `lcd_<kind>.png` |
+
+**Smooth and pixel pieces.** The nine smooth styles are drawn with soft
+edges in their own colours (`theme: null`) for a 720-line screen. Each
+piece is `<name>.png` + `<name>.ui.json` only: no Pixel Forge sprite and
+no `editable` key; the sidecar's `filter` is `"linear"` and its `hud`
+has `designHeight: 720`. Retro Pixel is pixel art for a 240-line screen
+(`filter: "nearest"`, a `.pixelforge.json`, a theme palette), drawn to be
+blown up whole dots at a time.
+
+**`racing_hud.json`** is written beside any racing HUD piece (once per
+folder per run) and is the file a game reads first
+(`racingHudIndex()`):
+
+| key | what |
+|---|---|
+| `format` | `"racing-hud/2"` |
+| `kinds` | the 36 kinds, each with one line saying what it tells the player: `digits_big`, `digits`, `text`, `speedo`, `tacho`, `speed_digital`, `gear`, `rev_lights`, `position`, `ordinal`, `leaderboard_row`, `lap`, `time`, `lap_row`, `sector`, `stat`, `progress`, `boost`, `fuel`, `temp`, `damage`, `map_flat`, `map_tilted`, `map_outline`, `map_line`, `map_player`, `map_rival`, `map_checkpoint`, `countdown`, `start_lights`, `wrong_way`, `final_lap`, `finish`, `popup_money`, `popup_rep`, `objective` |
+| `themes` | Retro Pixel's themes: `id`, `name` |
+| `placing` | how layouts are read: `anchor`, `units`, `mixing`, `perPiece` (below) |
+| `styles` | one entry a style: `id`, `name`, `about`, `designHeight` (720, or 240 for `retro`), `themes` (`["own"]` for the smooth ones), `file` (how its file names are made), `pieces`, `layout` |
+| `styles[].pieces` | for every kind: `id` (the piece's id; add `_<theme>` for a themed retro piece), `also` (more pieces that go with it: the needle of a dial, the other countdown numbers, the boost meter's burn/ready/pip), `note` (what a game must know, e.g. Retro Pixel's `text` is digits and signs only: words come from font_kit's pixel fonts) |
+| `styles[].layout` | where the style means its pieces to sit (below) |
+
+**Layouts.** Each line of a style's `layout` places one piece:
+
+| key | what |
+|---|---|
+| `kind`, `id` | which kind, which piece |
+| `anchor` | the piece's own point put on the screen's same point: `topLeft`, `top`, `topRight`, `left`, `centre`, `right`, `bottomLeft`, `bottom`, `bottomRight` |
+| `offset` | `[dx, dy]` from there, in dots of the style's `designHeight` |
+| `scale` | size, 1.0 as drawn |
+| `opacity` | 0 (gone) to 1 |
+| `show` | shown or hidden |
+| `frame` | which frame (variant) to show, when it matters (e.g. `time`, `kmh`, `round`) |
+| `rows` | how many rows of a list piece (`leaderboard_row`) to stack |
+
+A game may change `offset`, `scale`, `opacity` and `show` of every line
+and leave any piece out: the layouts are a starting point, not a rule.
+On a screen of another height multiply offsets and sizes by screen
+height / `designHeight` (whole numbers for Retro Pixel).
+
+**Mixing styles.** A piece of another style goes on the same way: look up
+its style's `designHeight` for its scale, and its own `.ui.json` for how
+to fill it. Every kind means the same thing in every style, so a game can
+take, say, Car Dash's `dash_speedo` and Neon Night's `neon_map_tilted`
+for one screen. (A game should match lettering on purpose: each style's
+numbers are written with that style's own glyph sets, which a slot names
+in `font`.)
+
+**Filling a piece: `hud`.** Every racing HUD sidecar has `hud.style`, and
+on smooth pieces `hud.kind`, `hud.designHeight` and a `use` line in plain
+words. Slots (`slots`) are `[x, y, width, height]` in dots of the frame,
+with `font` (the glyph set to write with: `<style>_digits_big`,
+`<style>_digits`, `<style>_text`), `align`, `example` (the widest text it
+must hold) and `colour`; `slotColours` gives other colours for other
+frames (e.g. a best time). Glyph sets give `origin`, `advances`,
+`spaceAdvance` and `colour`: put a glyph's frame with its origin on the
+pen, move right by its advance; digits share one advance so a number
+does not jiggle; the frames are white, tint them. Angles are degrees,
+clockwise on the screen, 0 pointing right.
+
+**Gauges are a face plus a lit layer or a needle**, never one picture a
+value. `speedo`, `tacho` (and the bars: `boost`, `fuel`, `temp`,
+`damage`, `progress`, `rev_lights`, `map_line`) say how in `hud.form`:
+
+| `form` | frames | how a game draws it |
+|---|---|---|
+| `dial` | the face (one a unit: `kmh`, `mph`, `plain`; `rpm`) | draw the face, then the style's needle (`hud.needle`, e.g. `dash_needle`, pointing right, `pointsAt: 0`) with its middle on `pivot`, turned to `zeroAngle + sweep * value / max` |
+| `arc` | the face, then `<unit>_lit` the same size | draw the face, then only the part of the `_lit` frame between `zeroAngle` and `zeroAngle + sweep * value / max`, seen from `centre` (`steps`, when given: how many segments it lights in) |
+| `bar` | the face (or `track`), then the lit frames | draw the face, then only the part of the lit frame inside `fill.rect` up to the value, growing `fill.grow`; snapped to `fill.cells` when given |
+
+`scales` gives `min` and `max` for each unit (`kmh` 0 to 180, `mph` 0 to
+120, `plain` 0 to 1, `rpm` 0 to 8000); `exampleValue` is the value the
+review pictures show. Which form a style uses: Car Dash `dial`; Neon
+Night, Glass, Minimal, Mobile Arcade and Angular Sport `arc`; Clean Sim,
+TV Broadcast and Trip Computer `bar`. Retro Pixel's dials
+(`race_speedo_dial`, `race_tacho_dial`) take `race_needle` (turned about
+its `pivot`) or `race_needle_steps` (the needle drawn every 5 degrees,
+frame names are the angles, for engines that don't turn sprites).
+
+Maps (`map_flat`, `map_tilted`, `map_outline`) are two frames, `back`
+and `ring`: a game draws the back, its roads and the markers inside
+`mapArea` (`shape`, `centre`, `radii`), then the ring. They name their
+marker pieces (`markers`: `<style>_map_player`, `_map_rival`,
+`_map_checkpoint`), how to draw the course line (`outline`: width,
+colour, casing), `view` (`top`, `tilted`, `outline`), and for the tilted
+map `tiltDegrees` and `turnsWithCar`. `map_line` is a bar: the lit frame
+up to the player, then each marker at its share of the race.
+
+Checked by `packages/game_ui_kit/test/racing_styles_test.dart` (the
+whole kit exported, then every style's pieces, slots, glyph sets, gauges
+and layouts read back from the files) and, from the creator's Game UI
+page, `apps/character_creator/test/game_ui_page_test.dart` (every style
+reachable; a smooth style exported and its PNGs, sidecars and
+`racing_hud.json` read back).
