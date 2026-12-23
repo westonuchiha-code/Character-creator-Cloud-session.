@@ -338,6 +338,7 @@ Item and Weapon Creators
    c. Light-gun cabinet with a pump gun on a cable: a plain one and a tall curved-top one.
    d. Claw machines: the big glass one with LED strips, the slim candy crane, the squat prize cabinet, plus a few variations of our own.
    e. Stainless trash-and-tray bin; brick pillar with a stone cap.
+   f. Variations of the existing upright cabinet and sit-down driver (owner: "Same with the upright Covenant [cabinet] and the sit-down driver"), e.g. the photo's driver with the big padded ribbed seat.
 15. **More weapon families and their moves**: creative ones that fit our look,
     like the vape wand, NOT a set of generic RPG weapons. Careful with anything the
     low-poly hands can't hold (brass knuckles, bow and arrow would need new hands):
