@@ -304,6 +304,14 @@ time, in this order; ask the owner for reference photos before each that needs t
    Creator use Fable whenever it would be significantly beneficial so that we can make sure it looks
    the best we can make it". Standing yes for Fable on the realistic style's looks only; Opus still
    does tests, docs and plumbing; each step still gets the owner's yes.
+   Base head approved (2026-12-23, verbatim): "This looks pretty good now build the whole body, we
+   should also do a female so we need to do a male and female. Just the basic body and just will do
+   them with underwear like we did the other Style ... Obviously the clothes and stuff should be
+   equippable and the hair too so it should all work just like the Creator works for the other style
+   ... fully build out the mail body and then also do a female body no hair just the basic body
+   template and some underwear ... Obviously it'll work with sliders and everything just like the
+   other one does". Refs: review/refs/realistic_body/ (git-ignored). Next: male + female bodies in
+   underwear on the same skeleton, sliders, then the dance test.
 
 Room Creator
 11. ✅ DONE (owner approved 2026-12-20, 13b53ad: shop, mall, arcade; no inn yet: no reference) **Town interiors**: shop, inn, mall and arcade objects, from Photo World
