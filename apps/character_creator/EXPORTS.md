@@ -1862,6 +1862,85 @@ the `.glb`, its axes, sizes and place on the car, the Kei Van's engine
 under its roof. Review sheets: `apps/character_creator/tool/car_fire_sheet_test.dart`
 (MODE=engine, electrical, gas, wreck; every seat read from the file).
 
+### Cars: Racing seats
+
+Every car's `.glb` also says where the racing and wreck effects sit on it
+(`extras.racing`, master list 10l), read from the file's own nodes and
+extras like the fire seats, so a game lays a racing rig (Effects: Racing
+rigs) on any car without finding its exhaust, tyres or low edges itself.
+The game decides when a car smokes, boosts, scrapes or blows up, and how
+strong; the file says where.
+
+Each seat is in racing-rig seat space, the fire seats' way: `origin` (its
+middle) and unit axes `x` (along it, to the right looking along `z`), `y`
+(up) and `z` (forward along a panel, out of a pipe, or the way things
+are thrown: back along the road), in the file's axes (nose +Z, right
+side -X, metres). A rig card at `[a, b, c]` stands at `origin + x*a +
+y*b + z*c`. `width` (along x) and `length` are the sizes to build the
+rig at (vfx_kit's functions take them; the standard rig files are built
+at a kei car's sizes).
+
+| `extras.racing.seats` key | where |
+|---|---|
+| `panel` | where the damage smoke rises: a copy of `fire.seats.engine` (the bonnet; `from: "fire.seats.engine"`), or, on a car with the engine shut in under the roof (Kei Van, Micro Van), the grille it breathes out of (`from: "grille"`, `vent: true`, `width` the grille's plus 0.2, `length` 0.16). For `damageSmokeRig(kind, strength, width:, length:)` |
+| `pipe` | the exhaust: `kind` (the kit's exhaust: `stock`, `singleRound`, `oval`, `twin`, `sideExit`, `highExit`) and `tips`, one seat each (twin pipes: two), at the mouth of the `exhaust` node, `z` (and `dir`) out of the pipe (back, out of the side for a side exit, up for a high stack), `width` the mouth's. An electric car has none: `tips: []`, `none: "electric"` (`notModelled` if a petrol car's pipe is not in the file). For the boost, nitro, backfire and pipe-smoke rigs |
+| `under` | the road under the engine (its sump's middle, or the engine seat's), `x` across the car, `width` the car's, `height` the sump's bottom. For `damageSmokeRig(..., where: 'under', width:)`: oil dripping and burning underneath |
+| `tyre` | each wheel by its id (`front.right`, ...): its patch on the road under the hub, `x` out of the car's side, `z` back, `width` the tyre's, `radius`. For tyre smoke, the burnout, spray and the shallows (`tyreWidth:`) |
+| `scrape` | the low edges that drag on the road: `frontLip` (the front bumper), `rearValance` (the back bumper), `sill.right` and `sill.left` (the sills or the side skirts: `x` out of the side, `length` along the car), `skidPlate` (only with skid plates fitted); each on the road under the middle of the edge's lowest 3 cm, `width` the band's across the car (at least 0.1 for a sill), `clearance` how high the edge is off the road as built. For `scrapeSparksRig(strength, width:)`: draw it when the game's suspension puts that edge on the road |
+| `wreck` | the ground under the car's middle, `z` to its nose, `width`, `length`, `height` the car's. For `wreckExplosionRig(length:, width:, height:)` |
+
+`extras.racing.rigs` names the standard rigs for each seat (by the rig's
+`seat`: `panel`, `pipe`, `under`, `tyre`, `scrape`, `impact`, `wreck`);
+each is a `<name>.racingrig.json` written by the Effects export and in a
+game pack's `effects/` folder beside the effects it draws.
+
+**Laying a racing rig on a car** (a game, from the files alone):
+1. Pick the seat and build its rig: vfx_kit's function at the seat's
+   sizes, or read the standard `<rig>.racingrig.json` when the sizes are
+   close.
+2. Stand each card at `origin + x*a + y*b + z*c`, its `dir` (if any) is
+   `x*d0 + y*d1 + z*d2`; draw it as its `facing` says (Effects: Racing
+   rigs). The seats move with the car: a tyre's patch stays under its
+   hub as it steers; the pipe's tips go with the body.
+3. `trails`: every `every` metres the car travels, drop the trail's
+   one-shot effect in the world at its point (and leave it there).
+4. Lights by day or night (`strength`), as the fire rigs: the game picks.
+
+Checked on every body, plain and kitted, and with twin, side-exit and
+high-exit pipes (`packages/car_kit/test/racing_seats_test.dart`: read
+back from the `.glb`, the axes, each tip inside its exhaust node's mouth,
+every tyre, every edge, the skid plate only when fitted, the rigs named
+are vfx_kit's). Review sheet: `apps/character_creator/tool/racing_fx_sheet_test.dart`
+MODE=seats (all nine bodies; every other MODE reads the seats too).
+
+### Cars: Parts that come off
+
+`extras.racing.breakOff` lists the pieces a wreck can throw off the car,
+each its own nodes in the file, so a game tears them off and throws them
+as bodies of their own (master list 10l):
+
+| key | meaning |
+|---|---|
+| `id` | `mirror.right`, `mirror.left`, `headlight.right`, ..., `taillight.*`, `bumper.front`, `bumper.rear`, `bonnet`, `boot`, `door.right`, `door.left` (the damage part's ids, Cars: Damage), `wheel.<wheel>` |
+| `part`, `stage` | the damage part (Cars: Damage) it is a piece of, and the stage it comes off at (`wrecked`): show the part at that stage, then take off its `nodes` (a mirror is the mirror nodes of its door's wrecked stage; the door keeps the rest) |
+| `nodes` | the nodes to take off together (keep each one's place in the world when taking it off). A wheel: every tyre-state node of it (only the one shown is seen) |
+| `order` | which go first: 1 mirrors, 2 lamps, 3 bumpers, 4 bonnet and boot, 5 doors, 6 wheels. A game may throw any of them, in any order, or none |
+| `massKg` | an estimate from its size and what it is (a game's physics may use its own) |
+| `centre`, `size` | its box's middle and size, file axes: the body's centre of mass and its collision box |
+| `out` | a unit vector, out from the car's middle and up: the way it flies when torn off (how fast and its spin are the game's) |
+| `debris` | `glass` (lamps, mirrors), `plastic` (bumpers) or `metal`: vfx_kit's `debrisRig(debris)` |
+| `impact` | where it tears off: a racing seat (its centre, `z` out of the car) for that debris rig |
+
+The pieces come from the damage stages in the file: with **Damage stages
+in .glb** off, a car has only its wheels to throw (the parts' wrecked
+stages are not in the file).
+
+Checked on every body, plain and kitted (`packages/car_kit/test/racing_seats_test.dart`:
+every piece's nodes in the file and in its part's wrecked stage, its
+centre the loaded nodes' box, sane masses, `out` up and away). Review
+sheet: `racing_fx_sheet_test.dart` MODE=breakoff (a wreck throwing every
+piece by its `out`, mass and order, its debris at its impact seat).
+
 ## Monsters: `<name>.glb`
 
 The Monster Creator (Start menu) exports the monster (package
@@ -3983,7 +4062,8 @@ JSON sidecar. Made headless by `tool/fx_export_test.dart`:
     flutter test tool/fx_export_test.dart --dart-define=OUT=/some/dir
 
 Options: `OUT=` folder (default `build/fx`); `FRAME=` frame size in pixels
-(default 64). Also writes `fx.png`, `smoke.png` and `emotes.png`, preview
+(default: each effect's own, 64, or as drawn for the racing effects and
+the rim sparks). Also writes `fx.png`, `smoke.png` and `emotes.png`, preview
 sheets for people (dark/grey background, not for games).
 
 Effects now: `heal_sparkles` (looping rising green/gold twinkles, stand it
@@ -4261,6 +4341,85 @@ same seat always gives the same rig.
 Draw the cards as billboards tested against the scene's depth, far ones
 first, so the thing hides the ones behind its panels. How to lay one on
 a car: Cars: Fire seats.
+
+**Racing** (`racing.dart`, `racing_rig.dart` in vfx_kit; master list 10l):
+what a car throws off in a race or a wreck, each a flipbook like any
+effect:
+- damage smoke: `car_steam_*` (a hot radiator), `car_oil_smoke_*`
+  (burning oil), `car_black_smoke_*` (a dying car), each `light`,
+  `medium`, `heavy` as a column off a still car, `_stream` blown back off
+  a moving one, `_puff` one rolling clump;
+- `tyre_smoke_light`, `_medium`, `_heavy` and `tyre_smoke_puff`;
+- `scrape_sparks_*` (a body or skid plate dragged on the road: a low
+  sheet from a glowing line), each with its `_end` view;
+- `boost_flame_*`, `nitro_flame_*` (a hard jet with shock diamonds),
+  `boost_end`, `nitro_end` (down the pipe), `backfire_pop_small`,
+  `_large`, `backfire_pop_end`;
+- `spray_<ground>` off a wheel on dirt, gravel, grass, water and snow,
+  each with its `_end` view; `splash_shallows`, `water_wake`;
+- trails a game drops along the car's path: `trail_smoke`, `trail_dust`,
+  `trail_mist`, `trail_powder`;
+- debris: `debris_glass`, `debris_plastic`, `debris_metal`,
+  `debris_sparks`;
+- the wreck: `wreck_flash`, `wreck_fireball`, `wreck_shockwave`,
+  `wreck_dust`, `wreck_debris`, `wreck_smoke_column`.
+As authored the car goes right: what is thrown back goes left
+(`aimDegrees` 180). Their frames are drawn 64 pixels a metre (64 to 192
+pixels square; the sidecar's `frameWidth` says), like the rim sparks.
+Each sidecar's `anchor` names the car seat it belongs on: `bonnet` (the
+damage smoke: the `panel` seat), `exhaust` (boost, nitro, backfire: a
+`pipe` tip), `tyreContact` (tyre smoke, spray, trails: a `tyre` seat),
+`scrape` (a `scrape` seat), `impact` (debris: a break-off piece's
+`impact`), `wreck` (the `wreck` seat); Cars: Racing seats says where
+each is on a car.
+
+On a car they are laid out as **racing rigs**, like the fire rigs: many
+cards at depth that the car hides where it is nearer, holding up from
+every side. Exporting a racing effect from the Effects screen also
+writes every standard rig that uses it and every flipbook those rigs
+draw; a game pack writes them beside the effect in `effects/`.
+
+**Racing rig: `<name>.racingrig.json`** (`format: "vfx-racing-rig/1"`),
+named `racing_rig_<seat>_<what>_<which>`:
+
+| rigs | vfx_kit function (sizes it takes) |
+|---|---|
+| `racing_rig_panel_<kind>_<strength>` (`_moving`: blown back), `racing_rig_pipe_<kind>_<strength>`, `racing_rig_under_<kind>_<strength>`; kind `steam`, `oil_smoke`, `black_smoke` | `damageSmokeRig(kind, strength, where:, width:, length:, moving:)` |
+| `racing_rig_tyre_smoke_<strength>`, `racing_rig_tyre_burnout` | `tyreSmokeRig(strength, tyreWidth:)`, `burnoutRig(tyreWidth:)` |
+| `racing_rig_scrape_sparks_<strength>` | `scrapeSparksRig(strength, width:)` |
+| `racing_rig_pipe_boost_<strength>`, `racing_rig_pipe_nitro_<strength>`, `racing_rig_pipe_backfire_small`, `_large` | `boostFlameRig(kind, strength)`, `backfireRig(size)` |
+| `racing_rig_tyre_spray_<ground>_<strength>` (ground `dirt`, `gravel`, `grass`, `water`, `snow`), `racing_rig_tyre_shallows` | `sprayRig(ground, strength:, scale:, tyreWidth:)`, `shallowsRig(scale:, tyreWidth:)` |
+| `racing_rig_impact_debris_<glass, plastic, metal>` | `debrisRig(kind)` |
+| `racing_rig_wreck_explosion` | `wreckExplosionRig(length:, width:, height:)` |
+
+Strengths are `light`, `medium`, `heavy` everywhere: the game picks (a
+spray's strength is how much is thrown: its size and how close its
+trail's clumps fall). The same seat sizes always give the same rig.
+
+| key | meaning |
+|---|---|
+| `name`, `seat` | its name; the seat it was laid out for: `panel`, `pipe`, `under`, `tyre`, `scrape`, `impact`, `wreck` (Cars: Racing seats) |
+| `space`, `draw` | seat space and how to draw (as below), written in the file |
+| `cards` | each: `effect`, `at` `[x, y, z]` (its pivot, seat space), `scale` (times the effect's `billboardMetres`), `frame` (frames a loop starts ahead), `facing`, `dir` (the way it points, seat space; not always unit length: normalise it), `tint` (`#AARRGGBB` multiplied in), `delay` (seconds after the rig starts that it starts), `fadeIn` (seconds), `opacity` |
+| `duration`, `loop` | a rig with a `duration` plays once (its light's flicker too); without, it loops while its cause lasts |
+| `trails`, `trailsHow` | what it leaves along the car's path: each `effect` (a one-shot), `every` (metres travelled between drops), `at` (the point of the seat it is dropped at), `scale`, `jitter` (each drop up to this many metres off its point any way along the ground, mirrored or not, at random), `facing` (`upright`, or `ground`: flat, a wake). Dropped in the world and left there |
+| `light`, `lightLoops` | the glow it throws (a fire rig's: `at`, `colour`, `range`, `intensity`, `flicker`) |
+| `scorch` | the burn it leaves (the wreck) |
+| `strength` | its light and glow by `day` and `night` (each `light`, `glow`); defaults, the game picks or blends by its own clock |
+| `handOver` | only the wreck: `at` (seconds), `fade` (seconds), `to`: what it turns into (the wreck's fire: fire rigs on the car's fire seats, faded in; the smoke column card stays) |
+
+Facings: `upright` turns about the vertical to the camera; `axis` turns
+about its `dir` to the camera (a jet: the effect's `aimDegrees` along
+`dir`), shortening as it points at the camera; `side` does not turn: it
+stands upright along `dir` (its `aimDegrees` along `dir`, its top up),
+seen from both sides, gone edge on; `end` takes over there: an upright
+card of the same thing seen along `dir` (the `_end` effects), turned to
+the camera and drawn at cos² of the angle seen from above between `dir`
+and the line from the camera to it (all of it from behind or ahead, none
+from the side; vfx_kit's `racingEndOpacity`); `ground` lies flat on the
+ground under its point, the frame's right along the seat's x, its top
+along z. Draw every card as a billboard tested against the scene's depth,
+far ones first, blended as its effect says.
 
 **Sheet:** one row of square frames, transparent, straight (not
 premultiplied) alpha, PS1-era look: drawn at half resolution with hard

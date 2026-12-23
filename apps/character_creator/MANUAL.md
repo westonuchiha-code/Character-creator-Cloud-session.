@@ -1017,7 +1017,16 @@ engine under the cab, the lines along the foot of the body where it
 escapes), the dash, the front, the fuel tank's side and back leaks with
 the way the gas jet points, the cabin floor, every window and every
 wheel arch, so a game can set any of the Effects screen's fires on any
-car (EXPORTS.md, Cars: Fire seats). For a game that
+car (EXPORTS.md, Cars: Fire seats). The same way it says where the racing
+effects go: the bonnet (or, on a van with the engine under the cab, its
+grille), every exhaust tip and which way it points (none on an electric
+car), the road under the engine, each tyre's patch on the road, the low
+edges that scrape (the front lip, the back valance, both sills, the skid
+plate when fitted) and the middle of the car for a wreck (EXPORTS.md,
+Cars: Racing seats). And the pieces a wreck throws: mirrors, lamps,
+bumpers, bonnet, boot, doors and wheels, each its own nodes with a rough
+mass, its middle, the way it flies and what debris it sheds (EXPORTS.md,
+Cars: Parts that come off; with Damage stages off only the wheels). For a game that
 does not need that, turn **Damage stages in .glb** off in the menu's
 Save page (also in Settings, Exports): the file then holds only the
 stages and tyres the car is set to, and a car in good condition is about a quarter
@@ -2419,6 +2428,20 @@ Field, Emotes.**
   the scorch it leaves, and how strong its light and glow are by day and
   at night (the game picks which). A car's .glb says where each rig goes
   on it.
+- Racing (in Effects): what a car throws off in a race or a wreck: damage
+  smoke (steam, oil smoke, black smoke; light, medium, heavy; standing,
+  blown back, or one rolling puff), tyre smoke, scrape sparks off a
+  dragging bumper, sill or skid plate, boost and nitro flames and
+  backfires, spray off the wheels on dirt, gravel, grass, water and snow,
+  trails a game leaves along the road, flying glass, plastic and metal,
+  and the wreck's explosion. Exporting one also writes its **racing
+  rigs** (`<rig>.racingrig.json`): the effect laid out as many cards on a
+  car's bonnet or grille, exhaust tips, the road under the engine, each
+  tyre, each low edge, a torn-off part or the whole wreck, with the
+  lights by day and at night, the trails it drops, and how the explosion
+  hands over to the wreck's fire. Spray comes light, medium or heavy (the
+  game picks). A car's .glb says where each rig goes on it, and which
+  pieces fly off in a wreck.
 - Smoke: clouds, jets, rings, wisps, haze, bursts, and the summoning set
   (smoke gathering on a spot, a swirl, and the burst a monster forms out
   of; the ground fog and the column a monster rises out of; the smoke
