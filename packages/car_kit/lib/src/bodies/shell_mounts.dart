@@ -464,6 +464,16 @@ List<CarMount> shellMounts(Shape S) {
               for (final s in [r.s0 + r.wall, s1 - r.wall])
                 for (final z in [-zo, zo]) S.at(s, r.railY, z),
             ],
+            // (shell_build.dart's guard frame: its rail's top.)
+            guard: (S.at(r.s0 + r.wall / 2, 0, 0).x, S.roofEdgeY - 0.03),
+            lid: switch (r.lid) {
+              (final l0, final l1, final lz) => (
+                S.at(l1, 0, 0).x,
+                S.at(l0, 0, 0).x,
+                lz,
+              ),
+              null => null,
+            },
           ),
         );
     case DeckRear():
@@ -548,6 +558,10 @@ List<CarMount> shellMounts(Shape S) {
       roofRearX: S.at(S.roofRearS + 0.01, 0, 0).x,
       rearX: S.at(C.endS, 0, 0).x,
       backFoot: (S.at(S.rearFootS, 0, 0).x, S.rearFootY),
+      loadStep: switch (C.seatBox) {
+        (final bs, final by) => (S.at(bs, 0, 0).x, by),
+        null => null,
+      },
     ),
   );
   return out;

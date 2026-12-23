@@ -1,0 +1,709 @@
+/// What a game reads of an area's roads (streets.dart): the .glb's file
+/// extras `roads` (apps/character_creator/EXPORTS.md "Roads and
+/// traffic"). For each street: its speed class, its middle line, its
+/// pieces, every lane's middle line in the way its traffic drives (with
+/// where a lane opens or merges away), and its two ends: where it is,
+/// which way it leaves, its lanes across, and whether it joins another
+/// street there or is open (where a road in another area can be joined
+/// on: same lanes and lane width, the end's position and way matched).
+library;
+
+import 'dart:math' as math;
+
+import 'design.dart';
+
+List<double> _p3(double x, double y, double z) => [
+  round4(x),
+  round4(y),
+  round4(z),
+];
+
+/// The yaw of a way [fx], [fz] (degrees about +Y, 0 along +Z).
+double _yaw(double fx, double fz) =>
+    round4((math.atan2(fx, fz) * 180 / math.pi + 360) % 360);
+
+/// The comfortable speed round a curve of [radius] metres (km/h): what
+/// traffic slows to (a quarter of g sideways).
+int curveKmh(double radius) => (3.6 * math.sqrt(9.81 * radius * 0.25)).round();
+
+/// How far apart the points along a road's lines are (metres).
+const roadDataSpacing = 2.0;
+
+/// What a game needs of [d]'s streets (see the library comment).
+List<Map<String, Object?>> streetGameData(RoomDesign d) {
+  if (!d.outdoor || d.streets.isEmpty) return const [];
+  final net = streetNetOf(d);
+  final hw = d.widthM / 2, hd = d.depthM / 2;
+  double y(double x, double z) =>
+      landAtGrid(d, (x + hw) / RoomDesign.cell, (z + hd) / RoomDesign.cell) +
+      streetLift;
+  final out = <Map<String, Object?>>[];
+  for (var i = 0; i < net.streets.length; i++) {
+    final st = net.streets[i];
+    final len = net.length(i);
+    final lw = st.laneWidth;
+    final speed = st.speedClass;
+    // (Stations along it: every 2 m and its very end.)
+    final ss = <double>[
+      for (var s = 0.0; s < len - 0.25; s += roadDataSpacing) s,
+      len,
+    ];
+    // (On a bridge its deck's height; else the land's under it.)
+    List<double> point(double s, double o) {
+      final (x, z, fx, fz) = net.frameAt(i, s);
+      final px = x - fz * o, pz = z + fx * o;
+      return _p3(
+        px,
+        net.onBridge(i, s) ? streetSurfaceAt(d, net, i, s) : y(px, pz),
+        pz,
+      );
+    }
+
+    // Lanes: each run of each lane, in the way its traffic drives.
+    final lanes = <Map<String, Object?>>[];
+    final most = <String, int>{};
+    for (final l in st.pieceLanes) {
+      most['forward'] = math.max(most['forward'] ?? 0, l.forward.round());
+      most['backward'] = math.max(most['backward'] ?? 0, l.backward.round());
+    }
+    // (Which side of the line each way is on.)
+    final fwdRight = st.drive == DriveSide.right;
+    for (final dir in const ['forward', 'backward']) {
+      final right = (dir == 'forward') == fwdRight;
+      final sign = right ? 1.0 : -1.0;
+      for (var j = 0; j < most[dir]!; j++) {
+        // (Its width and middle at s; 0 wide: not there.)
+        (double, double) laneAt(double s) {
+          final l = net.lanesAt(i, s);
+          final n = dir == 'forward' ? l.forward : l.backward;
+          final w = (n - j).clamp(0.0, 1.0) * lw;
+          final sc = st.section(l);
+          final inner = sc.divide + sign * (l.median / 2 + j * lw);
+          final mid = inner + sign * w / 2;
+          // (A slip road's taper: its lanes as narrow as it is, out from
+          // its street's edge.)
+          final f = net.slipGrown(i, s);
+          if (f >= 1) return (w, mid);
+          final edge = net.slipSide(i) > 0 ? sc.right : -sc.left;
+          return (w * f, edge + (mid - edge) * f);
+        }
+
+        // Its runs along the street (where it is over 5 cm wide).
+        final runs = <List<double>>[];
+        var was = false;
+        for (final s in ss) {
+          // (A slip road's lanes run from its very start, where they
+          // leave or join its street's lane.)
+          final on =
+              laneAt(s).$1 > 0.05 ||
+              (net.slipOf(i) >= 0 && s < net.slipTaperOf(i));
+          if (on && !was) runs.add([]);
+          if (on) runs.last.add(s);
+          was = on;
+        }
+        for (final (r, run) in runs.indexed) {
+          final ordered = dir == 'forward' ? run : run.reversed.toList();
+          final id =
+              '${st.id}_${dir[0]}$j${runs.length > 1 ? '_${r + 1}' : ''}';
+          // (How it begins and ends as driven: at the road's end, or
+          // opening from / merging into the lane inside it.)
+          String how(double s) {
+            if (s <= 0.01 || s >= len - 0.01) return 'roadEnd';
+            return 'taper';
+          }
+
+          final first = ordered.first, last = ordered.last;
+          // (Where it is its full width: where traffic may drive in it
+          // and cars may be put; in a taper it is narrower than a car.)
+          final full = [
+            for (final s in run)
+              if (laneAt(s).$1 >= lw * 0.99) s,
+          ];
+          final inside = '${st.id}_${dir[0]}${j - 1}';
+          lanes.add({
+            'id': id,
+            'street': st.id,
+            'direction': dir,
+            'index': j,
+            'from': round4(run.first),
+            'to': round4(run.last),
+            'speedKmh': speed.kmh,
+            'width': round4(lw),
+            'begins': how(first),
+            if (how(first) == 'taper' && j > 0) 'opensFrom': inside,
+            'ends': how(last),
+            if (how(last) == 'taper' && j > 0) 'mergesInto': inside,
+            's': [for (final s in ordered) round4(s)],
+            'points': [for (final s in ordered) point(s, laneAt(s).$2)],
+            'widths': [for (final s in ordered) round4(laneAt(s).$1)],
+            // (Round a ring: on from its last point to its first.)
+            if (net.loop(i)) 'loop': true,
+            'full': full.isEmpty
+                ? null
+                : [round4(full.first), round4(full.last)],
+          });
+        }
+      }
+    }
+
+    // The ends: where each is, which way it leaves the road, its lanes.
+    final heightGaps = <Map<String, Object?>>[];
+    Map<String, Object?> end(bool atStart) {
+      final s = atStart ? 0.0 : len;
+      final (x, z, fx, fz) = net.frameAt(i, s);
+      final ox = atStart ? -fx : fx, oz = atStart ? -fz : fz;
+      final l = net.lanesAt(i, s);
+      final sc = st.section(l);
+      // (On another street's road: it joins it there.)
+      Map<String, Object?>? joins;
+      final slipOf = net.slipOf(i);
+      if (atStart && slipOf >= 0) {
+        joins = {
+          'street': net.streets[slipOf].id,
+          's': round4(st.slip!.at.clamp(0.0, net.length(slipOf))),
+          'slip': st.slip!.kind.name,
+        };
+      } else {
+        for (var j = 0; j < net.streets.length; j++) {
+          if (j == i || net.roadOf(j, x, z) > 0) continue;
+          joins = {
+            'street': net.streets[j].id,
+            's': round4(net.spot(j, x, z).s),
+          };
+          break;
+        }
+      }
+      if (joins != null) {
+        // (Meeting the other road at another height: marked.)
+        final j = net.streets.indexWhere((o) => o.id == joins!['street']);
+        final gap =
+            streetSurfaceAt(d, net, i, s) -
+            streetSurfaceAt(d, net, j, (joins['s']! as num).toDouble());
+        if (gap.abs() > 0.3) {
+          heightGaps.add({
+            'kind': 'heightGap',
+            'from': round4(s),
+            'to': round4(s),
+            'gap': round4(gap),
+            'note':
+                'its ${atStart ? 'start' : 'end'} meets ${joins['street']} '
+                '${gap.abs().toStringAsFixed(1)} m '
+                '${gap > 0 ? 'above' : 'below'} its road',
+          });
+        }
+      }
+      bool reaches(Map ln) {
+        final ps = ln['s']! as List;
+        return ps.isNotEmpty &&
+            ((((ps.first as num) - s).abs() < 0.01) ||
+                (((ps.last as num) - s).abs() < 0.01));
+      }
+
+      final here = [
+        for (final ln in lanes)
+          if (reaches(ln)) ln,
+      ];
+      // (Across it, left to right as seen looking out of the road.)
+      double offsetOf(Map ln) {
+        final ps = ln['s'] as List;
+        final k = (((ps.first as num) - s).abs() < 0.01) ? 0 : ps.length - 1;
+        final (_, _, fx2, fz2) = net.frameAt(i, s);
+        final p = (ln['points'] as List)[k] as List;
+        final o = ((p[0] as num) - x) * -fz2 + ((p[2] as num) - z) * fx2;
+        // (Looking out of the start, right and left swap.)
+        return atStart ? -o : o;
+      }
+
+      here.sort((a, b) => offsetOf(a).compareTo(offsetOf(b)));
+      return {
+        'end': atStart ? 'start' : 'end',
+        's': round4(s),
+        'position': point(s, 0),
+        'outward': [round4(ox), 0, round4(oz)],
+        'yaw': _yaw(ox, oz),
+        'lanes': {
+          'forward': l.forward.round(),
+          'backward': l.backward.round(),
+          'median': round4(l.median),
+          'laneWidth': round4(lw),
+          'drive': st.drive.name,
+        },
+        'left': round4(atStart ? sc.right : sc.left),
+        'right': round4(atStart ? sc.left : sc.right),
+        'across': [
+          for (final ln in here)
+            {
+              'lane': ln['id'],
+              'offset': round4(offsetOf(ln)),
+              'leaving': (ln['direction'] == 'forward') != atStart,
+            },
+        ],
+        'joins': joins,
+        'open': joins == null,
+      };
+    }
+
+    // Markers: where it runs past the area's edge (its road cut off).
+    final marks = [
+      for (final (from, to) in _pastEdge(d, net, i))
+        {
+          'kind': 'pastAreaEdge',
+          'from': round4(from),
+          'to': round4(to),
+          'note': 'its road runs past the area\'s edge here and is cut off',
+        },
+    ];
+
+    // (A ring has no ends: streets join it along it, `joined`.)
+    final ends = net.loop(i)
+        ? const <Map<String, Object?>>[]
+        : [end(true), end(false)];
+    final bridges = _bridgeData(d, net, i);
+    final allMarks = [
+      ...marks,
+      ...heightGaps,
+      for (final b in bridges)
+        ...(b['marks']! as List).cast<Map<String, Object?>>(),
+    ];
+    final spans = net.pieceSpans(i);
+    final pl = st.pieceLanes;
+    out.add({
+      'id': st.id,
+      'laid': st.byPieces ? 'pieces' : 'points',
+      'drive': st.drive.name,
+      'speedClass': speed.name,
+      'speedKmh': speed.kmh,
+      'laneWidth': round4(lw),
+      'width': round4(st.width),
+      'walk': st.walk,
+      'kerb': st.kerb,
+      'length': round4(len),
+      'centreLine': {
+        'spacing': roadDataSpacing,
+        's': [for (final s in ss) round4(s)],
+        'points': [for (final s in ss) point(s, 0)],
+      },
+      if (st.byPieces)
+        'pieces': [
+          for (final (k, p) in st.pieces.indexed)
+            {
+              'index': k,
+              'from': round4(spans[k].$1),
+              'to': round4(spans[k].$2),
+              ...p.toJson(),
+              'lanesStart': _lanes(pl[k]),
+              'lanesEnd': _lanes(pl[k + 1]),
+              if (p.kind == RoadPieceKind.curve)
+                'curveKmh': math.min(speed.kmh, curveKmh(p.radius)),
+            },
+        ],
+      if (net.slipOf(i) >= 0)
+        'slip': {...st.slip!.toJson(), 'street': net.streets[net.slipOf(i)].id},
+      if (net.loop(i)) 'loop': true,
+      'lanes': lanes,
+      'ends': ends,
+      'bridges': bridges,
+      'rails': [
+        for (final r in streetRails(d, net, i))
+          {
+            'side': r.right ? 'right' : 'left',
+            'from': round4(r.points.first.$1),
+            'to': round4(r.points.last.$1),
+            'height': railHeight,
+            'postGap': railPostGap,
+            's': [for (final (s, _, _, _, _) in r.points) round4(s)],
+            'points': [for (final (_, x, y, z, _) in r.points) _p3(x, y, z)],
+            // (How low each post reaches: the ground under it, or the
+            // deck's own height on a bridge.)
+            'ground': [for (final (_, _, _, _, g) in r.points) round4(g)],
+          },
+      ],
+      'crossings': [
+        for (final (a, b) in net.crossings(i)) [round4(a), round4(b)],
+      ],
+      'marks': allMarks,
+    });
+  }
+  _linkSlips(net, out);
+  _joined(net, out);
+  return out;
+}
+
+/// On each street, the other streets' ends that join it (`joined`:
+/// `{street, end, s}`, in order along it): where traffic comes in from
+/// them and turns off into them, round a roundabout most of all.
+void _joined(StreetNet net, List<Map<String, Object?>> out) {
+  for (final r in out) {
+    r['joined'] = <Map<String, Object?>>[];
+  }
+  for (final r in out) {
+    for (final e in (r['ends']! as List).cast<Map<String, Object?>>()) {
+      final j = e['joins'] as Map<String, Object?>?;
+      if (j == null) continue;
+      final to = out.where((o) => o['id'] == j['street']).firstOrNull;
+      (to?['joined'] as List?)?.add({
+        'street': r['id'],
+        'end': e['end'],
+        's': j['s'],
+      });
+    }
+  }
+  for (final r in out) {
+    (r['joined']! as List).sort(
+      (a, b) => ((a as Map)['s'] as num).compareTo((b as Map)['s'] as num),
+    );
+  }
+}
+
+/// Links each slip road's lanes with the lane of its street they leave
+/// or join (`divergesFrom` / `mergesInto` and where, on the slip road's
+/// lane; `exits` / `entries` on its street's lane): traffic follows them.
+void _linkSlips(StreetNet net, List<Map<String, Object?>> out) {
+  for (var i = 0; i < net.streets.length; i++) {
+    final t = net.slipOf(i);
+    if (t < 0) continue;
+    final slip = net.streets[i].slip!;
+    final at = slip.at.clamp(0.0, net.length(t));
+    final target = net.streets[t];
+    // (The way that side's traffic goes, and its outermost lane there.)
+    final dir = slip.right == (target.drive == DriveSide.right)
+        ? 'forward'
+        : 'backward';
+    Map<String, Object?>? outer;
+    for (final ln in out[t]['lanes']! as List) {
+      final m = ln as Map<String, Object?>;
+      if (m['direction'] != dir) continue;
+      final from = (m['from']! as num).toDouble();
+      final to = (m['to']! as num).toDouble();
+      if (at < from - 0.5 || at > to + 0.5) continue;
+      if (outer == null || (m['index']! as int) > (outer['index']! as int)) {
+        outer = m;
+      }
+    }
+    if (outer == null) continue;
+    for (final ln in out[i]['lanes']! as List) {
+      final m = ln as Map<String, Object?>;
+      final s = m['s']! as List;
+      if (slip.kind == SlipKind.off) {
+        if (((s.first as num) - 0).abs() > 0.01) continue;
+        m['begins'] = 'slip';
+        m['taper'] = round4(net.slipTaperOf(i));
+        m['divergesFrom'] = outer['id'];
+        m['divergesAt'] = round4(at);
+        ((outer['exits'] ??= <Object?>[]) as List).add({
+          'lane': m['id'],
+          's': round4(at),
+        });
+      } else {
+        if (((s.last as num) - 0).abs() > 0.01) continue;
+        m['ends'] = 'slip';
+        m['taper'] = round4(net.slipTaperOf(i));
+        m['mergesInto'] = outer['id'];
+        m['mergesAt'] = round4(at);
+        ((outer['entries'] ??= <Object?>[]) as List).add({
+          'lane': m['id'],
+          's': round4(at),
+        });
+      }
+    }
+  }
+}
+
+/// Street [i]'s bridges for a game: where each is along it, its deck's
+/// height, its piers, the roads under it and how much room each has
+/// under it, and its markers (lowClearance: under [bridgeClearance] over
+/// a road; longSpan: more than [bridgeMaxSpan] without a pier).
+List<Map<String, Object?>> _bridgeData(RoomDesign d, StreetNet net, int i) {
+  final out = <Map<String, Object?>>[];
+  final st = net.streets[i];
+  for (final (bi, (a, b)) in net.bridges(i).indexed) {
+    final piers = bridgePiers(d, net, i, a, b);
+    // What passes under it, every metre along and across it.
+    final under = <String, ({double s, double clearance})>{};
+    var lowest = double.infinity, highest = double.negativeInfinity;
+    for (var s = a; s <= b + 1e-6; s += 1) {
+      final top = streetSurfaceAt(d, net, i, s);
+      lowest = math.min(lowest, top);
+      highest = math.max(highest, top);
+      final (l, r) = bridgeEdges(net, i, s);
+      final (x, z, fx, fz) = net.frameAt(i, s);
+      for (var o = -l; o <= r + 1e-6; o += 1) {
+        final px = x - fz * o, pz = z + fx * o;
+        for (var j = 0; j < net.streets.length; j++) {
+          if (j == i || net.roadOf(j, px, pz) > 0) continue;
+          final sj = net.spot(j, px, pz).s;
+          final c =
+              top - streetLift - bridgeDeck - streetSurfaceAt(d, net, j, sj);
+          final id = net.streets[j].id;
+          if (c < (under[id]?.clearance ?? double.infinity)) {
+            under[id] = (s: sj, clearance: c);
+          }
+        }
+      }
+    }
+    // (Its longest stretch without a pier: between its ends and its
+    // piers, along it.)
+    final at = <double>[a, for (final p in piers) net.spot(i, p.$1, p.$2).s, b]
+      ..sort();
+    var longest = 0.0;
+    for (var k = 1; k < at.length; k++) {
+      longest = math.max(longest, at[k] - at[k - 1]);
+    }
+    final marks = <Map<String, Object?>>[
+      for (final e in under.entries)
+        if (e.value.clearance < bridgeClearance)
+          {
+            'kind': 'lowClearance',
+            'from': round4(a),
+            'to': round4(b),
+            'street': e.key,
+            'clearance': round4(e.value.clearance),
+            'note':
+                'only ${e.value.clearance.toStringAsFixed(1)} m under it over '
+                '${e.key}: tall bodies and roof loads may not pass',
+          },
+      if (longest > bridgeMaxSpan)
+        {
+          'kind': 'longSpan',
+          'from': round4(a),
+          'to': round4(b),
+          'span': round4(longest),
+          'note':
+              '${longest.toStringAsFixed(0)} m without a pier (roads under '
+              'it leave no room for one): fine in a game, unlike a real one',
+        },
+    ];
+    out.add({
+      'id': '${st.id}_$bi',
+      'from': round4(a),
+      'to': round4(b),
+      'length': round4(b - a),
+      'deck': {
+        'lowest': round4(lowest),
+        'highest': round4(highest),
+        'depth': bridgeDeck,
+        'parapet': bridgeParapet,
+      },
+      'piers': [
+        for (final (x, z, foot, top, _, _) in piers)
+          {
+            'position': _p3(x, foot, z),
+            'height': round4(top - foot),
+            'size': bridgePier,
+          },
+      ],
+      'over': [
+        for (final e in under.entries)
+          {
+            'street': e.key,
+            's': round4(e.value.s),
+            'clearance': round4(e.value.clearance),
+          },
+      ],
+      'longestSpan': round4(longest),
+      'marks': marks,
+    });
+  }
+  return out;
+}
+
+Map<String, Object?> _lanes(RoadLanes l) => {
+  'forward': l.forward.round(),
+  'backward': l.backward.round(),
+  'median': round4(l.median),
+};
+
+/// Where street [i] of [net] runs past [d]'s edges (either edge of its
+/// road outside the area): each stretch (metres along it, from, to).
+List<(double, double)> _pastEdge(RoomDesign d, StreetNet net, int i) {
+  final hw = d.widthM / 2, hd = d.depthM / 2;
+  final len = net.length(i);
+  final out = <(double, double)>[];
+  double? past, prev;
+  for (var s = 0.0; ; s = math.min(len, s + roadDataSpacing)) {
+    final (x, z, fx, fz) = net.frameAt(i, s);
+    final sc = net.sectionAt(i, s);
+    bool beyond(double o) =>
+        (x - fz * o).abs() > hw + 0.01 || (z + fx * o).abs() > hd + 0.01;
+    final off = beyond(sc.right) || beyond(-sc.left);
+    if (off) past ??= s;
+    if ((!off || s >= len) && past != null) {
+      out.add((past, off ? s : prev!));
+      past = null;
+    }
+    prev = s;
+    if (s >= len) break;
+  }
+  return out;
+}
+
+/// What is wrong with street [s] in [d] (null: nothing): it runs past
+/// the area's edge, where its road is cut off.
+String? streetProblem(RoomDesign d, RoomStreet s) {
+  final net = streetNetOf(d);
+  final i = net.streets.indexWhere((x) => x.id == s.id);
+  if (i < 0) return null;
+  final past = _pastEdge(d, net, i);
+  if (past.isEmpty) return null;
+  final (a, b) = past.first;
+  return 'It runs past the area\'s edge (${a.round()} m to ${b.round()} m '
+      'along it): its road is cut off there.';
+}
+
+/// A bridge deck's depth under its road, its parapets' height and
+/// width, and a pier's side (metres).
+const bridgeDeck = 0.6, bridgeParapet = 0.9, bridgeParapetWidth = 0.25;
+const bridgePier = 0.8;
+
+/// The longest a bridge runs without a pier under it before it is marked
+/// (metres).
+const bridgeMaxSpan = 30.0;
+
+/// How high a bridge's underside should stand over a road under it
+/// (metres): over the tallest kei body (a van, 1.9 m) with a roof box
+/// and room to spare. Less is marked (lowClearance).
+const bridgeClearance = 4.0;
+
+/// The height of street [i]'s road surface [s] metres along it (its
+/// grade, its rise, the road's lift over it).
+double streetSurfaceAt(RoomDesign d, StreetNet net, int i, double s) {
+  final l = gradeNetOf(d).lineOf(net.streets[i]);
+  return (l?.surface(s) ?? net.elevAt(i, s)) + streetLift;
+}
+
+/// How far street [i]'s deck reaches either side of its middle line
+/// [s] metres along it (to the parapets' outsides): (left, right).
+(double, double) bridgeEdges(StreetNet net, int i, double s) {
+  final st = net.streets[i];
+  final sc = net.sectionAt(i, s);
+  final w = st.walk + bridgeParapetWidth;
+  // (Room for its guardrail inside the parapet on a side that has one.)
+  double rail(bool right) => st.rails.on(right: right) ? railOut + 0.3 : 0;
+  return (sc.left + w + rail(false), sc.right + w + rail(true));
+}
+
+/// How far out from a street's pavement's edge (its road's, with none)
+/// its guardrails' faces stand, their top's height over its surface and
+/// how far apart their posts are (metres).
+const railOut = 0.45, railHeight = 0.78, railPostGap = 2.0;
+
+/// Street [i]'s guardrails: each run of rail along each side (`right`:
+/// right of the way it is laid), as points every metre or so along it
+/// (`s`; x, the rail's foot height (its road's surface, its pavement's on
+/// a street with them), z; and the land's height under it, where its
+/// posts reach down to). A run stops where another street's road or
+/// pavement comes within a metre and a half (a junction, a slip road),
+/// and at the area's edge.
+List<({bool right, List<(double, double, double, double, double)> points})>
+streetRails(RoomDesign d, StreetNet net, int i) {
+  final st = net.streets[i];
+  final out =
+      <({bool right, List<(double, double, double, double, double)> points})>[];
+  if (st.rails == StreetRails.none) return out;
+  final len = net.length(i);
+  final hw = d.widthM / 2, hd = d.depthM / 2;
+  final n = math.max(2, len.ceil());
+  for (final right in const [false, true]) {
+    if (!st.rails.on(right: right)) continue;
+    var run = <(double, double, double, double, double)>[];
+    void flush() {
+      if (run.length >= 2) out.add((right: right, points: run));
+      run = [];
+    }
+
+    for (var k = 0; k <= n; k++) {
+      final s = len * k / n;
+      final (x, z, fx, fz) = net.frameAt(i, s);
+      final sc = net.sectionAt(i, s);
+      final o = right
+          ? sc.right + st.walk + railOut
+          : -(sc.left + st.walk + railOut);
+      final px = x - fz * o, pz = z + fx * o;
+      var clear = px.abs() < hw - 0.2 && pz.abs() < hd - 0.2;
+      for (var j = 0; j < net.streets.length && clear; j++) {
+        if (j != i && net.outerOf(j, px, pz) < 1.5) clear = false;
+      }
+      // (A slip road's taper: none where it is still narrower than its
+      // lane, beside its street.)
+      if (clear && net.slipGrown(i, s) < 1) clear = false;
+      if (!clear) {
+        flush();
+        continue;
+      }
+      final foot =
+          streetSurfaceAt(d, net, i, s) -
+          streetLift +
+          (st.walk > 0 ? math.max(0.0, st.kerb) : 0.0);
+      final ground = net.onBridge(i, s)
+          ? foot
+          : landAtGrid(
+              d,
+              (px + hw) / RoomDesign.cell,
+              (pz + hd) / RoomDesign.cell,
+            );
+      run.add((s, px, foot, pz, math.min(ground, foot)));
+    }
+    flush();
+  }
+  return out;
+}
+
+/// Where the piers of street [i]'s bridge from [a] to [b] (metres along
+/// it) stand: its middle on a short bridge, else every 14 m or less from
+/// 3 m in at each end (where its embankments hold it); one under the
+/// deck's middle on a narrow deck (under 10 m) or two; each left out
+/// where it would stand on a road or a pavement, or past the area's
+/// edge: (x, z, foot height, top height (the deck's underside), and the
+/// way along the street fx, fz).
+List<(double, double, double, double, double, double)> bridgePiers(
+  RoomDesign d,
+  StreetNet net,
+  int i,
+  double a,
+  double b,
+) {
+  final out = <(double, double, double, double, double, double)>[];
+  final inner = b - a - 6;
+  if (inner <= 0) return out;
+  final n = math.max(1, (inner / 14).ceil());
+  final hw = d.widthM / 2, hd = d.depthM / 2;
+  final along = inner < 14
+      ? [(a + b) / 2]
+      : [for (var k = 0; k <= n; k++) a + 3 + inner * k / n];
+  for (final s in along) {
+    final (x, z, fx, fz) = net.frameAt(i, s);
+    final (l, r) = bridgeEdges(net, i, s);
+    final w = l + r;
+    final mid = (r - l) / 2;
+    final os = w < 10 ? [mid] : [mid - w * 0.3, mid + w * 0.3];
+    final top = streetSurfaceAt(d, net, i, s) - streetLift - bridgeDeck;
+    for (final o in os) {
+      final px = x - fz * o, pz = z + fx * o;
+      if (px.abs() > hw - 0.5 || pz.abs() > hd - 0.5) continue;
+      // (Clear of every road and pavement round its foot.)
+      var clear = true;
+      for (final (ex, ez) in const [
+        (0.0, 0.0),
+        (1.0, 1.0),
+        (1.0, -1.0),
+        (-1.0, 1.0),
+        (-1.0, -1.0),
+      ]) {
+        if (net.outer(px + ex * bridgePier, pz + ez * bridgePier) < 0.3) {
+          clear = false;
+        }
+      }
+      if (!clear) continue;
+      final foot =
+          landAtGrid(
+            d,
+            (px + hw) / RoomDesign.cell,
+            (pz + hd) / RoomDesign.cell,
+          ) -
+          0.3;
+      if (top - foot < 0.5) continue;
+      out.add((px, pz, foot, top, fx, fz));
+    }
+  }
+  return out;
+}

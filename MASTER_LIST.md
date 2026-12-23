@@ -176,7 +176,16 @@ time, in this order; ask the owner for reference photos before each that needs t
    parts: seat material/colour/pattern options; what fills the empty back and truck beds
    (colour, camper, tools, bikes and skateboards, couch with carpet and fairy lights); interior
    condition, worn to renovated. Every car. Before the road system (cars are fresh). Needs photos.
-10j2. **Open-world road system** (owner said "Add, after Track kit", 2026-12-21; owner: "Are
+   Photos: review/refs/car_interiors (46: seats, dashes, camper builds), review/refs/truck_beds
+   (7 loads: parts, ATVs, lumber under a net, crates, hay, sacks, firewood). Part 1 (seats) started.
+   Interior condition, no photos (owner: "I don't want you to make the damaged versions look gross,
+   just maybe give him a little bit of char if the car is really damaged like maybe they you know
+   absorb some smoke ... add some like ripped seams and stuff on seats ... it would be cool to have
+   cosmetically damaged versions of everything ... just do common sense cosmetic damage you know
+   stuff that's been like heavily used or been in part of an accident or maybe a few stains or
+   something, maybe stuff like the stereo missing knobs ... maybe part of this seat is broken I don't
+   know you could have to just be sensible and creative").
+10j2. **Open-world road system** (owner, 2026-12-22: the racing game session starts building the game once this and 10j4 are done) (owner said "Add, after Track kit", 2026-12-21; owner: "Are
    you also create a modular Road system that would be able to be used to create a intricate
    Road system in an open world game like Grand Theft Auto or some of the open world Need for
    Speed games? Something that could work with a variety of different buildings maybe a
@@ -189,6 +198,39 @@ time, in this order; ask the owner for reference photos before each that needs t
    study only, never copy their models, text, place names or brands. Signs plus other street
    furniture in them: lamp posts, traffic lights, utility poles, hydrants, post boxes, bus
    shelters, bollards, cones, barricades.
+10j4. **Weather and time-of-day assets** (right after the lamp light pools, before the racing game starts; owner, 2026-12-22, verbatim: "I'd like to also add a few
+   more things to make the world feel better things like a weather system , puddles of water after
+   the rain that maybe reflect light they don't have to reflect like images like a highly detailed
+   game cuz we're doing like old school PlayStation 1 Vibes but it would be cool if they kind of
+   reflected a little bit of a light around so like if they were in front of a shop with a open
+   sign that had a red light like the puddle on the outside of the wet sidewalk would also kind of
+   have a tint of red"; "And then obviously a day and night cycle type of thing"; "I'm just having
+   you create the assets for all this stuff you don't actually have to create this systems cuz the
+   game will do that"). Assets only: wet roads and pavements, puddles tinted by nearby lights,
+   rain/sky looks, dawn/day/dusk/night looks, lamps and signs on at dusk, and the data a game
+   needs to place and blend them. The weather and the clock themselves run in the game.
+10j5. **Fun roads and things to smash** (owner, 2026-12-22, verbatim: "Next we need to make these roads
+   more fun like ramps and closed off sections that you can break through and you know interesting
+   short cuts maybe we can make some like breakable walls for buildings so you could like smash
+   their buildings if you wanted to, destructible fences like metal gated fences as well as like
+   wooden like Farm fences and like house you know picket fences, and obviously all this stuff
+   would have to be done in multiple states of Destruction"). In steps, each checked by the owner:
+   destructible fences (metal gates, farm wood, picket) in several damage states; breakable
+   building walls; ramps, closed-off sections to break through, and shortcuts on the roads.
+   Reuse the Track kit's ramps and breakable props. Assets and break data only; the game does
+   the physics.
+10j6. **Popped tyres, rim sparks and their marks** (owner, 2026-12-22, verbatim: "I forgot we should
+   also probably do like popped tires as well so like you know tires that are just rims and effects
+   where you know like spark effects we could use for the rim scraping against the asphalt and
+   potentially different skid marks or different markings we could do if someone has popped
+   tires"). Every wheel on every car: a flat tyre and a bare rim; spark effects for a rim on the
+   road; rim scrape and flat-tyre marks alongside the existing skid marks (skid_kit). Assets and
+   data only; the game decides when.
+10j7. **Fire, several kinds** (owner, 2026-12-22, verbatim: "Other just realized fire is probably a
+   good thing we probably should make some fire different kinds of Fire too like electrical fires
+   gas fires engine fires"). Fire effects as assets: electrical, gas, engine and other kinds, at
+   sizes from small to big, that cars, buildings and rooms can use. Assets and data only; the game
+   decides when and where.
 10j3. **Garage set and garage building** (owner, 2026-12-21: "We need to do some car related
    objects. For room creators are obviously garages are going to be some of the rooms will be
    creating so these will definitely need to be there somewhere"; "we'll probably need to make

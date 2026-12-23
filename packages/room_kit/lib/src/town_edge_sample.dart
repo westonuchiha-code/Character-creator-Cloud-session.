@@ -196,7 +196,7 @@ RoomDesign _townEdge() {
       // (Not in the water, nor on the street.)
       final (wx, wz) = d.cellCentre(cx, cz);
       if (waterEdge(d, wx, wz).$1 < dry) continue;
-      if (d.streets.isNotEmpty && streetNetOf(d).outer(wx, wz) < 0.5) {
+      if (d.streets.isNotEmpty && streetNetOf(d).paved(wx, wz) < 0.5) {
         continue;
       }
       final (next, _) = placeObject(d, type, cx, cz, rnd.nextInt(4));

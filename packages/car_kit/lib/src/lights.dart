@@ -117,6 +117,9 @@ class CarLamp {
         return CarLamp(LampKind.fog, side());
       case 'roof':
         return const CarLamp(LampKind.roof);
+      // (Fairy lights in the back: lit with the dials.)
+      case 'fairy':
+        return const CarLamp(LampKind.dash);
     }
     return null;
   }

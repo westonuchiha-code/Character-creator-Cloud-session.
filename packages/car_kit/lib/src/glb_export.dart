@@ -24,6 +24,7 @@ import 'package:character_kit/facet.dart'
     show ExportBox, FacetLook, argbToPng, turnNoseXToZ, turnNoseXToZList;
 import 'package:engine3d/engine3d.dart'
     show Clear, Vector3, linearChannel, renderLookJson;
+import 'package:room_kit/room_kit.dart' show roomTextures;
 
 import 'damage/damage.dart';
 import 'damage/damage_paint.dart';
@@ -224,7 +225,51 @@ Uint8List exportCarGlb(
   // (Each damage stage's page, by stage.)
   final stageMats = <int, int>{};
   int? bodyMat, cabinMat, pictureMat;
+  // (A Room Creator object's pieces: its own material, the room's
+  // texture by its id ('room:<id>'), or its colours alone.)
+  final roomMats = <String, int>{};
+  int roomMaterial(String name) => roomMats[name] ??= () {
+    final at = name.indexOf(':');
+    final t = at < 0 ? null : roomTextures[name.substring(at + 1)];
+    int? tex;
+    var cutout = false;
+    if (t != null) {
+      final picture = 'room:${t.id}';
+      final have = images.indexWhere((i) => i['name'] == picture);
+      if (have < 0) {
+        sizes[picture] = [t.w, t.h];
+        images.add({
+          'name': picture,
+          'mimeType': 'image/png',
+          'bufferView': view(argbToPng(t.pixels, t.w, t.h)),
+        });
+        textures.add({
+          'sampler': 0,
+          'source': images.length - 1,
+          'name': picture,
+        });
+        tex = textures.length - 1;
+      } else {
+        tex = textures.indexWhere((x) => x['source'] == have);
+      }
+      cutout = t.pixels.any((c) => c >>> 24 < 255);
+    }
+    materials.add({
+      'name': 'room $name',
+      'pbrMetallicRoughness': {
+        'baseColorTexture': ?(tex == null ? null : {'index': tex}),
+        'metallicFactor': 0,
+        'roughnessFactor': 1,
+      },
+      if (cutout) ...{'alphaMode': 'MASK', 'alphaCutoff': 0.5},
+      'extensions': unlit,
+      'extras': {'room': name},
+    });
+    return materials.length - 1;
+  }();
+
   int materialOf(CarPiece p) {
+    if (p.room case final r?) return roomMaterial(r);
     if (p.stage > 0 &&
         !p.glass &&
         !p.plastic &&
@@ -779,6 +824,14 @@ Map<String, Object?> carGameDataFile(CarModel m, {bool damage = true}) {
   }
   final mass = {...(g['mass'] as Map).cast<String, Object?>()};
   mass['centre'] = at(mass['centre']);
+  final back = {...(g['back'] as Map? ?? const {}).cast<String, Object?>()};
+  if (back['box'] case final Map box) {
+    final lo = at(box['min']), hi = at(box['max']);
+    back['box'] = {
+      'min': [for (var k = 0; k < 3; k++) math.min(lo[k], hi[k])],
+      'max': [for (var k = 0; k < 3; k++) math.max(lo[k], hi[k])],
+    };
+  }
   final partOf = m.page == null
       ? const <String, String>{}
       : <String, String>{
@@ -793,6 +846,7 @@ Map<String, Object?> carGameDataFile(CarModel m, {bool damage = true}) {
     ],
     'engine': engine,
     'mass': mass,
+    'back': back,
     'lights': [
       for (final l in m.lightsData)
         if (damage)

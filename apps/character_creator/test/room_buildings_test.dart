@@ -56,6 +56,14 @@ void main() {
     expect(c.design.buildings.first.awning, isTrue);
     choice(c, 'buildingStyle', BuildingStyle.adobe.label).pick();
     expect(c.design.buildings.first.wall, WallFinish.cob);
+    choice(c, 'buildingBreakWalls', BreakWalls.all.label).pick();
+    expect(c.design.buildings.first.breakWalls, BreakWalls.all);
+    expect(
+      ((glbJson(exportRoomGlb(c.design))['extras']! as Map)['breakables']
+              as List)
+          .any((b) => (b as Map)['object'] == 'buildingWall'),
+      isTrue,
+    );
     row<NumberRow>(c, 'buildingUnits').onChanged(3);
     expect(c.design.buildings.first.units, 3);
     // Every row's id is unique.

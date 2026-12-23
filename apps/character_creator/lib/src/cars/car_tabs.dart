@@ -237,7 +237,8 @@ final List<CarCategory> carCategories = [
         (c) => [
           ?_slot(c, 'seats', 'cabin@doors'),
           ?_slot(c, 'seatCover', 'cabin@doors'),
-          ..._colours(c, const ['seat', 'seat2']),
+          ?_slot(c, 'seatSides', 'cabin@doors'),
+          ..._colours(c, const ['seat', 'seat2', 'seat3']),
           ?_slot(c, 'harness', 'cabin@doors'),
           ?_slot(c, 'rearCabin', 'cabin@doors'),
         ],
@@ -252,6 +253,14 @@ final List<CarCategory> carCategories = [
           ?_slot(c, 'dash', 'cabin@doors'),
           ?_slot(c, 'mats', 'cabin@doors'),
           ?_slot(c, 'rollCage', 'cabin@doors'),
+        ],
+      ),
+      CarPage(
+        'Back',
+        'load@back',
+        (c) => [
+          ?_slot(c, 'backFit', 'load@back'),
+          ..._colours(c, const ['back', 'back2']),
         ],
       ),
     ],

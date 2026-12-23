@@ -21,20 +21,209 @@ class CabinColors {
     required this.interior,
     required this.seat,
     required this.seat2,
+    this.seat3 = 0xFFF4ECD2,
     required this.accent,
     required this.body,
   });
 
-  /// Trim, dash and carpet; the seats' sides and their panels; the
-  /// accent (harness, a chequer mat, a clear knob); the body's paint (a
-  /// cage is painted with the shell).
-  final int interior, seat, seat2, accent, body;
+  /// Trim, dash and carpet; the seats' sides and their panels; a seat
+  /// pattern's own colour (a tartan's stripes, zebra stripes, motifs);
+  /// the accent (harness, a chequer mat, a clear knob); the body's paint
+  /// (a cage is painted with the shell).
+  final int interior, seat, seat2, seat3, accent, body;
 }
 
-/// A seat panel's texel in the cover [c]: ([tx], [ty]) in the panel,
-/// ([x], [y]) on the page (the grain's place).
+/// What the seats are covered in, for the game data: the seats, the
+/// panels' cover and its material, the sides' material, whether the
+/// pattern runs right round the seat, and the colours of the sides, the
+/// panels and the pattern (ARGB).
+Map<String, Object?> upholsteryGameData(InteriorSpec s, CabinColors k) {
+  final sides = SeatSides.resolve(s.sides, s.cover);
+  return {
+    'seats': s.seats.name,
+    'cover': s.cover.name,
+    'material': s.cover.material,
+    'sides': sides == SeatSides.match ? s.cover.material : sides.name,
+    'wholeSeat': sides == SeatSides.match,
+    'colors': {'sides': k.seat, 'panels': k.seat2, 'pattern': k.seat3},
+  };
+}
+
+/// A texel's own little number, 0..1, repeating every 32 (bouclé loops,
+/// fur strands, flecks).
+double _hash(int x, int y) {
+  var h = (x & 31) * 374761393 + (y & 31) * 668265263;
+  h = (h ^ (h >> 13)) * 1274126177;
+  return ((h ^ (h >> 16)) & 0xFFFF) / 0xFFFF;
+}
+
+/// Little prints in the quilted motifs' diamonds: a star, a heart.
+const _star = ['..#..', '.###.', '#####', '.###.', '#.#.#'];
+const _heart = ['.#.#.', '#####', '#####', '.###.', '..#..'];
+
+/// A tartan's sett across 32 threads: 0 the ground ('seat2'), 1 the wide
+/// bands ('seat'), 2 the fine lines ('seat3').
+int _sett(int i) {
+  final t = i & 31;
+  if (t < 8) return 1;
+  if (t == 11 || t == 26) return 2;
+  if (t >= 17 && t < 20) return 1;
+  return 0;
+}
+
+/// The fur's light and dark over its tile, -1..1 (32 x 32, repeating).
+/// Tufts lie over each other like thatch, each a fan of strands of
+/// their own lengths: deep in the pile at its root, standing proud and
+/// catching the light at its ragged tip, which lies over the roots of
+/// the tufts below. Fine strands are combed down every tuft.
+final Float32List _furLight = () {
+  const n = 32, cols = 6, rows = 9, reach = 3;
+  // The tufts: where each is rooted, which way it lies (off straight
+  // down: a slow swirl over the tile and its own lean), how long and
+  // wide it is, how it curls and how proud it stands.
+  final tufts = <List<double>>[
+    for (var r = 0; r < rows; r++)
+      for (var c = 0; c < cols; c++)
+        () {
+          final rx =
+              (c + 0.5 + (_hash(c, r + 11) - 0.5) * 0.9 + (r.isOdd ? 0.5 : 0)) *
+              n /
+              cols;
+          final ry = (r + 0.5 + (_hash(c + 7, r) - 0.5) * 0.9) * n / rows;
+          const tau = 2 * math.pi;
+          final swirl =
+              0.5 *
+              (math.sin(tau * rx / n + 1.3 * math.sin(tau * ry / n)) +
+                  0.6 * math.sin(tau * (ry / n * 2 + rx / n) + 2.1));
+          return [
+            rx,
+            ry,
+            swirl + (_hash(c + 3, r + 5) - 0.5) * 1.1,
+            6 + _hash(c + 13, r + 2) * 3.5,
+            3.3 + (_hash(c + 5, r + 17) - 0.5) * 1.6,
+            (_hash(c + 9, r + 21) - 0.5) * 0.6,
+            _hash(c + 19, r + 23),
+          ];
+        }(),
+  ];
+  // The tuft on top at each texel: how high it stands there, how far
+  // along it (0 its root, 1 its strand's tip) and which way it runs.
+  final height = Float32List(n * n)..fillRange(0, n * n, -0.3);
+  final along = Float32List(n * n)..fillRange(0, n * n, -1);
+  final lie = Float32List(n * n);
+  for (var y = 0; y < n; y++) {
+    for (var x = 0; x < n; x++) {
+      final i = y * n + x;
+      for (final (t, [rx, ry, th, len, wide, curl, proud]) in tufts.indexed) {
+        final dx = (x + 0.5 - rx + n / 2) % n - n / 2;
+        final dy = (y + 0.5 - ry + n / 2) % n - n / 2;
+        final ux = math.sin(th), uy = math.cos(th);
+        final s = (dx * ux + dy * uy) / len;
+        if (s < -0.15 || s > 1) continue;
+        final sc = math.max(s, 0.0);
+        final w = dx * uy - dy * ux - curl * len * sc * sc;
+        // Each strand across the tuft has its own length: a ragged tip.
+        final j = (w + 8).floor();
+        final end = 0.62 + 0.38 * _hash(t * 5 + j, t + j * 3);
+        if (sc > end) continue;
+        final q = sc / end;
+        final half =
+            wide *
+                math.sqrt(1 - math.pow(q, 2.2)) *
+                (s >= 0 ? 1 : 1 + s / 0.15) +
+            0.2;
+        if (w.abs() > half) continue;
+        final z =
+            proud * 0.25 + q + 0.25 * math.sqrt(1 - (w / half) * (w / half));
+        if (z > height[i]) {
+          height[i] = z;
+          along[i] = q;
+          lie[i] = th + 2 * curl * sc;
+        }
+      }
+    }
+  }
+  // Strands: the texels' own numbers, run together up and down the lie
+  // of the fur.
+  final strands = Float32List(n * n);
+  var mean = 0.0;
+  for (var y = 0; y < n; y++) {
+    for (var x = 0; x < n; x++) {
+      var sum = 0.0, weight = 0.0;
+      for (final way in const [-1, 1]) {
+        var px = x + 0.5, py = y + 0.5;
+        for (var k = 0; k <= reach; k++) {
+          if (way == -1 || k > 0) {
+            final w = 1 - k / (reach + 1);
+            sum += _hash(px.floor(), py.floor()) * w;
+            weight += w;
+          }
+          final a = lie[(py.floor() & 31) * n + (px.floor() & 31)];
+          px += way * math.sin(a);
+          py += way * math.cos(a);
+        }
+      }
+      mean += strands[y * n + x] = sum / weight;
+    }
+  }
+  mean /= n * n;
+  var spread = 0.0;
+  for (final v in strands) {
+    spread += (v - mean) * (v - mean);
+  }
+  spread = math.sqrt(spread / (n * n));
+  const bell = [1, 4, 6, 4, 1];
+  final light = Float32List(n * n);
+  for (var y = 0; y < n; y++) {
+    for (var x = 0; x < n; x++) {
+      final i = y * n + x;
+      // Soft shade in the hollows: lower than what is round it.
+      var round = 0.0;
+      for (var b = -2; b <= 2; b++) {
+        for (var a = -2; a <= 2; a++) {
+          round +=
+              bell[a + 2] *
+              bell[b + 2] *
+              height[((y + b) & 31) * n + ((x + a) & 31)];
+        }
+      }
+      final hollow = (height[i] - round / 256).clamp(-1.6, 1.2);
+      // Dark at the root, bright at the tip.
+      final q = along[i];
+      final rise = q < 0 ? -0.5 : q * q * (3 - 2 * q) - 0.5;
+      final strand = ((strands[i] - mean) / spread / 2.2).clamp(-1, 1);
+      light[i] = (0.18 * hollow + rise + 0.25 * strand).clamp(-1, 1).toDouble();
+    }
+  }
+  return light;
+}();
+
+/// Long fluffy fur in [base] (the owner's shag-fur van photos): ragged
+/// tufts lying thick over each other, bright at their tips and soft and
+/// deep at their roots, fine strands down them.
+int _fur(int base, int tx, int ty, int x, int y) {
+  final v = grain('foam_teal').tint(base, x, y, 0.05);
+  final t = _furLight[(ty & 31) * 32 + (tx & 31)];
+  // (Dark fur shows its tufts by their shine, pale fur by its shade,
+  // and the palest keeps its shade light: clean, not grey.)
+  final lum =
+      (((base >> 16) & 255) * 0.3 +
+          ((base >> 8) & 255) * 0.59 +
+          (base & 255) * 0.11) /
+      255;
+  if (t > 0) return mix(v, _white, t * (lum < 0.3 ? 0.55 : 0.8));
+  final deep = 0.5 - 0.2 * ((lum - 0.7) / 0.2).clamp(0, 1);
+  return shade(v, 1 + t * deep);
+}
+
+/// The shag fur's texel in [base] (the seat cover's: a shag carpet, a
+/// teddy).
+int furAt(int base, int tx, int ty, int x, int y) => _fur(base, tx, ty, x, y);
+
+/// A seat panel's texel in the cover [c]: ([tx], [ty]) in the tile
+/// (0..31, repeating), ([x], [y]) on the page (the grain's place).
 int coverAt(SeatCover c, CabinColors k, int tx, int ty, int x, int y) {
-  final s2 = k.seat2;
+  final s2 = k.seat2, s3 = k.seat3;
   switch (c) {
     case SeatCover.plain:
       final v = grain('vinyl').tint(s2, x, y, 0.14);
@@ -65,21 +254,162 @@ int coverAt(SeatCover c, CabinColors k, int tx, int ty, int x, int y) {
           : (v || h ? mix(k.seat, s2, dither(tx, ty, 0.5) ? 0.75 : 0.4) : s2);
       if (tx % 16 == 6 || ty % 16 == 6) col = mix(col, k.accent, 0.8);
       return g.tint(col, x, y, 0.14);
+    case SeatCover.leather:
+      // Smooth hide, a sheen down the middle, a welted seam every 16.
+      final v = grain('leather').tint(s2, x, y, 0.1);
+      final row = ty % 16;
+      if (row == 0) return shade(v, 0.58);
+      if (row == 1) return mix(v, _white, 0.18);
+      if (row == 15) return shade(v, 0.84);
+      final mid = (tx % 32 - 15.5).abs();
+      return mid < 6 ? mix(v, _white, 0.06) : v;
+    case SeatCover.pleated:
+      // Rolls 8 high: a stitched groove, the roll lit on top, shaded
+      // underneath.
+      final v = grain('leather').tint(s2, x, y, 0.1);
+      final row = ty % 8;
+      if (row == 0) return tx.isEven ? shade(v, 0.5) : shade(v, 0.66);
+      if (row == 1) return mix(v, _white, 0.2);
+      if (row == 2) return mix(v, _white, 0.1);
+      if (row == 6) return shade(v, 0.88);
+      if (row == 7) return shade(v, 0.74);
+      return v;
+    case SeatCover.tufted:
+      // Diamonds 16 across, puffed: brighter to the middle, creased
+      // along the lines, a deep button where they cross.
+      final v = grain('leather').tint(s2, x, y, 0.1);
+      final a = (tx + ty) % 16, b = ((tx - ty) % 16 + 16) % 16;
+      final d = math.min(math.min(a, 16 - a), math.min(b, 16 - b));
+      final bx = (tx + 4) % 8 - 4, by = (ty + 4) % 8 - 4;
+      final onButton =
+          ((tx + 4) ~/ 8 + (ty + 4) ~/ 8).isEven && bx.abs() + by.abs() <= 1;
+      if (onButton) return bx == 0 && by == 0 ? shade(v, 0.35) : shade(v, 0.6);
+      if (d == 0) return shade(v, 0.62);
+      if (d == 1) return shade(v, 0.84);
+      if (d >= 5) return mix(v, _white, 0.12);
+      if (d >= 3) return mix(v, _white, 0.05);
+      return v;
+    case SeatCover.suede:
+      final v = grain('jersey_brushed_brown').tint(s2, x, y, 0.1);
+      // The nap brushed one way: faint lighter streaks.
+      final h = _hash(tx ~/ 3, ty);
+      return h > 0.82 ? mix(v, _white, 0.07) : (h < 0.1 ? shade(v, 0.92) : v);
+    case SeatCover.boucle:
+      // Nubbly loops: bright and dark knots in a soft ground, a few
+      // flecks in the pattern colour.
+      final v = grain('foam_teal').tint(s2, x, y, 0.16);
+      final h = _hash(tx, ty), n = _hash(tx + 1, ty + 1);
+      if (h > 0.93) return mix(v, s3, 0.7);
+      if (h > 0.66 && n > 0.4) return mix(v, _white, 0.2);
+      if (h < 0.2) return shade(v, 0.8);
+      return v;
+    case SeatCover.shag:
+      return _fur(s2, tx, ty, x, y);
+    case SeatCover.sportCloth:
+      // Fine woven cloth, flecked in the pattern colour, channels 8
+      // across.
+      final v = grain('jersey_dark_b').tint(s2, x, y, 0.16);
+      final col = tx % 8;
+      if (col == 0) return shade(v, 0.66);
+      if (col == 1) return mix(v, _white, 0.1);
+      final h = _hash(tx, ty);
+      if (h > 0.88) return mix(v, s3, 0.75);
+      if (h < 0.08) return mix(v, _white, 0.3);
+      return v;
+    case SeatCover.tweed:
+      // Herringbone: columns of twill 4 wide, each leaning the other way,
+      // a light thread and a dark one (the pattern colour in it).
+      final band = (tx & 31) ~/ 4;
+      final d = band.isEven ? tx % 4 : 3 - tx % 4;
+      final on = (ty + d) % 4 < 2;
+      final c = on ? mix(s2, _white, 0.12) : mix(shade(s2, 0.58), s3, 0.25);
+      return grain('jersey_dark_b').tint(c, x, y, 0.07);
+    case SeatCover.tartan:
+      // Warp and weft in the same sett, a 2/2 twill: where the bands
+      // cross they darken.
+      final warp = _sett(tx), weft = _sett(ty);
+      int colour(int t) => t == 1 ? k.seat : (t == 2 ? s3 : s2);
+      final over = (tx + ty) % 4 < 2;
+      var c = colour(over ? warp : weft);
+      if (warp == 1 && weft == 1) c = shade(k.seat, 0.78);
+      if (warp != weft && warp != 0 && weft != 0) {
+        c = mix(colour(warp), colour(weft), over ? 0.3 : 0.7);
+      }
+      return grain('jersey_dark_b').tint(c, x, y, 0.14);
+    case SeatCover.zebra:
+      // Wavy stripes 8 apart, each swelling and thinning down the seat.
+      final t = 2 * math.pi * (ty & 31) / 32;
+      final wave = 1.6 * math.sin(2 * t) + 1.2 * math.sin(t + 1.1);
+      final width = 2.6 + math.sin(3 * t + tx * 0.2);
+      final u = ((tx + wave + (ty & 31) * 0.25) % 8 + 8) % 8;
+      final c = u < width ? s3 : s2;
+      return grain('jersey_dark_b').tint(c, x, y, 0.14);
+    case SeatCover.harlequin:
+      // Diamonds 8 across in the two colours, a fine check in the pale
+      // ones, a thread between them.
+      final a = (tx + ty) % 8, b = ((tx - ty) % 8 + 8) % 8;
+      final cell = ((tx + ty) ~/ 8 + (tx - ty + 32) ~/ 8).isEven;
+      var c = cell ? s3 : s2;
+      if (!cell && (tx + ty).isEven) c = mix(s2, s3, 0.22);
+      if (a == 0 || b == 0) c = mix(c, shade(s2, 0.5), 0.5);
+      return grain('jersey_dark_b').tint(c, x, y, 0.14);
+    case SeatCover.stripes:
+      // Pleats 8 across, a stripe in the pattern colour down each.
+      final col = tx % 8;
+      final c = col >= 3 && col <= 4 ? s3 : s2;
+      final v = grain('vinyl').tint(c, x, y, 0.12);
+      if (col == 0) return shade(v, 0.62);
+      if (col == 1) return mix(v, _white, 0.14);
+      if (col == 7) return shade(v, 0.86);
+      return v;
+    case SeatCover.motifs:
+      // Soft quilting 16 across; a little star or heart printed in the
+      // middle of each diamond.
+      final v = grain('vinyl').tint(s2, x, y, 0.08);
+      final a = (tx + ty) % 16, b = ((tx - ty) % 16 + 16) % 16;
+      // The diamonds' middles: (8, 0) and (0, 8) in each 16.
+      final mx = (tx + 4) % 8 - 4, my = (ty + 4) % 8 - 4;
+      final cx = (tx + 4) ~/ 8, cy = (ty + 4) ~/ 8;
+      if ((cx + cy).isOdd && mx.abs() <= 2 && my.abs() <= 2) {
+        final art = (cx ~/ 2 + cy ~/ 2).isEven ? _star : _heart;
+        if (art[my + 2][mx + 2] == '#') {
+          return grain('vinyl').tint(s3, x, y, 0.06);
+        }
+      }
+      if (a == 0 || b == 0) return shade(v, 0.7);
+      if (a == 1 || b == 1) return mix(v, _white, 0.18);
+      return v;
   }
 }
 
-/// A seat's sides and bolsters in the cover [c].
-int _bolsterAt(SeatCover c, CabinColors k, int tx, int ty, int x, int y) {
-  switch (c) {
-    case SeatCover.plain || SeatCover.check:
+/// A seat's sides and bolsters in [sides] round the cover [c].
+int _bolsterAt(
+  SeatSides sides,
+  SeatCover c,
+  CabinColors k,
+  int tx,
+  int ty,
+  int x,
+  int y,
+) {
+  switch (SeatSides.resolve(sides, c)) {
+    case SeatSides.match:
+      // A whole-seat cloth: its own pattern right round.
+      return coverAt(c, k, tx, ty, x, y);
+    case SeatSides.vinyl:
       return grain('vinyl').tint(k.seat, x, y, 0.14);
-    case SeatCover.velour:
+    case SeatSides.leather:
+      return grain('leather').tint(k.seat, x, y, 0.12);
+    case SeatSides.suede:
+      final v = grain('jersey_brushed_brown').tint(k.seat, x, y, 0.1);
+      return _hash(tx ~/ 3, ty) > 0.82 ? mix(v, _white, 0.07) : v;
+    case SeatSides.cloth:
+      return grain('jersey_dark_b').tint(k.seat, x, y, 0.14);
+    case SeatSides.velour:
       return grain('jersey_brushed_brown').tint(k.seat, x, y, 0.2);
-    case SeatCover.corduroy:
+    case SeatSides.corduroy:
       final v = grain('rib_navy').tint(k.seat, x, y, 0.12);
       return tx % 3 == 0 ? shade(v, 0.76) : v;
-    case SeatCover.quilted:
-      return grain('leather').tint(k.seat, x, y, 0.12);
   }
 }
 
@@ -91,11 +421,12 @@ Uint32List paintCabin(InteriorSpec s, CabinColors k) {
   final dash = shade(k.interior, 0.62);
 
   page.fill(CabinAtlas.seat, (x, y, tx, ty) {
-    return _bolsterAt(s.cover, k, tx, ty, x, y);
+    return _bolsterAt(s.sides, s.cover, k, tx, ty, x, y);
   });
   page.fill(CabinAtlas.insert, (x, y, tx, ty) {
     final c = coverAt(s.cover, k, tx, ty, x, y);
-    // The panel's seam.
+    // The panel's seam (lost in long fur).
+    if (s.cover == SeatCover.shag) return c;
     return tx == 0 || ty == 0 || tx == 31 || ty == 31 ? shade(c, 0.62) : c;
   });
 

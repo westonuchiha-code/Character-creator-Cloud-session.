@@ -59,6 +59,38 @@ Set<(int, int)> crownCells(RoomObjectType t, int x, int z, int turn) {
   };
 }
 
+/// [o] as the Creator holds it: an object with states but none set (a
+/// design written by hand or by a game) starts in its type's starting
+/// state, with the flags that go with it, as [repairRoom] sets it. One
+/// whose state is set is [o] itself, unchanged.
+PlacedObject startedObject(RoomObjectType t, PlacedObject o) {
+  final states = t.tags.states;
+  if (states.isEmpty || states.contains(o.value)) return o;
+  final flags = {...o.state};
+  for (final e in t.tags.startState.entries) {
+    if (flags[e.key] is! bool) flags[e.key] = e.value;
+  }
+  return o.copyWith(state: flags).withValue(t.tags.valueFor(flags));
+}
+
+/// [d] with each object [startedObject] ([d] itself when every object
+/// with states has one set).
+RoomDesign withStartStates(RoomDesign d) {
+  var changed = false;
+  final objects = [
+    for (final o in d.objects)
+      if (roomObjectType(o.type) case final t?)
+        () {
+          final s = startedObject(t, o);
+          if (!identical(s, o)) changed = true;
+          return s;
+        }()
+      else
+        o,
+  ];
+  return changed ? d.copyWith(objects: objects) : d;
+}
+
 /// Where [o] stands in the room: its middle on the floor or on what it
 /// stands on (x, y, z, metres) and its turn (radians about +y).
 (double, double, double, double) objectPlacement(RoomDesign d, PlacedObject o) {
@@ -801,6 +833,22 @@ RoomDesign repairRoom(RoomDesign d) {
               b.fittedTo(d.copyWith(width: w, depth: dp)),
           ]
         : const [],
+    // (Fence runs: outdoors only, each id once.)
+    fenceRuns: d.outdoor
+        ? [
+            for (final (i, f) in d.fenceRuns.take(maxFenceRuns).indexed)
+              if (d.fenceRuns.indexWhere((g) => g.id == f.id) == i) f,
+          ]
+        : const [],
+    // (Closed roads: outdoors only, each id once, on a street it has.)
+    closures: d.outdoor
+        ? [
+            for (final (i, c) in d.closures.take(maxClosures).indexed)
+              if (d.closures.indexWhere((g) => g.id == c.id) == i &&
+                  d.streets.any((s) => s.id == c.street))
+                c,
+          ]
+        : const [],
     // (Levels and ramps stand on a terrain.)
     landforms: d.outdoor && d.terrain != null
         ? [for (final f in d.landforms.take(maxLandforms)) f.fittedTo(d)]
@@ -891,6 +939,10 @@ RoomDesign repairRoom(RoomDesign d) {
     for (final k in state.keys.toList()) {
       if (o.state[k] is bool) state[k] = o.state[k];
     }
+    // (Its more looks past the swap: which one, kept while the type has it.)
+    final more = t.tags.swap == null ? 0 : t.tags.looks?.length ?? 0;
+    final look = (o.state['look'] as num?)?.toInt() ?? 0;
+    if (look > 0 && look <= more) state['look'] = look;
     // (Its state one of its type's, or what a version 1 file's flags
     // meant; the flags follow it.)
     final states = t.tags.states;

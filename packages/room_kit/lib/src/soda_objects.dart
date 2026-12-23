@@ -25,6 +25,7 @@ import 'package:engine3d/engine3d.dart';
 import 'audio_geo.dart' show AgGeo, AgP, agTop;
 import 'catalogue.dart';
 import 'colourways.dart';
+import 'low_detail.dart';
 import 'soda_art.dart' show caseFaces, caseNetH, caseNetW;
 
 /// A colour picture's tint (it keeps its own colours).
@@ -76,9 +77,14 @@ Vector3 _v(double x, double y, double z) => Vector3(x, y, z);
 
 // ----------------------------------------------------------------- round
 
-/// Round things stand along y, [_seg] sides round; a picture goes once
-/// round them, its start at -x, a quarter of it facing the front (+z).
-const _seg = 12;
+/// Round things stand along y, [_seg] sides round (8 in low detail:
+/// low_detail.dart); a picture goes once round them, its start at -x, a
+/// quarter of it facing the front (+z).
+int get _seg => _lo ? 8 : 12;
+
+/// Building in low detail: fewer sides, fewer rings, no small bits (a
+/// can's tab, a cap's underside, a bottle's neck ring).
+bool get _lo => buildingLowDetail;
 
 /// A label's three panels: turned so the middle of one faces the front.
 const _labelShift = 1 / 12;
@@ -298,6 +304,29 @@ List<_Pc> _can(
   const r = _canR;
   final l1 = hgt - 0.018, lid = hgt - _lidDrop;
   _Pc metal(List<_Ring> rings) => _Pc(_skin(rings, bend: bend), _alu, 'sd_alu');
+  if (_lo) {
+    return [
+      metal(const [(0, 0.025, 1), (0.009, r, 0.4)]),
+      _Pc(
+        _skin(
+          _run(0.009, l1, r, 1, 0, step: bend == null ? 1 : 0.024),
+          shift: _labelShift,
+          bend: bend,
+        ),
+        _pic,
+        label,
+        alt: alt,
+      ),
+      metal([
+        (l1, r, 1),
+        (hgt - 0.012, 0.0315, 0.8),
+        (hgt, 0.029, 0.2),
+        (lid, 0.025, 0),
+      ]),
+      _Pc(_disc(lid, 0.025, bend: bend), _alu, open ? 'sd_lidOpen' : 'sd_lid'),
+      if (bottom) metal(const [(0.008, 0, 0), (0, 0.025, 1)]),
+    ];
+  }
   return [
     metal(const [(0, 0.025, 1), (0.003, 0.0305, 0.7), (0.009, r, 0.4)]),
     _Pc(
@@ -456,7 +485,7 @@ List<_Pc> _bottle(
   final r = shape.firstWhere((s) => (s.$1 - l0).abs() < 1e-9).$2;
   ps.add(
     _Pc(
-      _skin(_run(l0, l1, r, 1, 0), shift: _labelShift),
+      _skin(_run(l0, l1, r, 1, 0, step: _lo ? 1 : 0.035), shift: _labelShift),
       _pic,
       label,
       alt: alt,
@@ -470,35 +499,52 @@ List<_Pc> _bottle(
 /// A twist cap from [y0] to [y1], [r] across, round a neck [neck]
 /// across: its closed underside, ridged side and top.
 List<_Pc> _twistCap(double y0, double y1, double r, double neck, int c) => [
-  _Pc(_skin([(y0, neck, 0.95), (y0, r, 1)]), c, 'sd_cap'),
-  _Pc(
-    _skin([(y0, r, 1), (y1 - 0.002, r, 0.1), (y1, r - 0.0015, 0)], reps: 4),
-    c,
-    'sd_cap',
-  ),
-  _Pc(_disc(y1, r - 0.0015), c, 'sd_capTop'),
+  if (_lo) ...[
+    _Pc(_skin([(y0, r, 1), (y1, r, 0)], reps: 4), c, 'sd_cap'),
+    _Pc(_disc(y1, r), c, 'sd_capTop'),
+  ] else ...[
+    _Pc(_skin([(y0, neck, 0.95), (y0, r, 1)]), c, 'sd_cap'),
+    _Pc(
+      _skin([(y0, r, 1), (y1 - 0.002, r, 0.1), (y1, r - 0.0015, 0)], reps: 4),
+      c,
+      'sd_cap',
+    ),
+    _Pc(_disc(y1, r - 0.0015), c, 'sd_capTop'),
+  ],
 ];
 
 /// A glass bottle with a crown cap: straight sides, a round shoulder, a
 /// long neck with a lip; a paper label round its middle.
 void _glass(ShapeKit k) {
   final ps = _bottle(
-    const [
-      (0, 0.026),
-      (0.002, 0.029),
-      (0.006, 0.03),
-      (0.04, 0.03),
-      (0.1, 0.03),
-      (0.122, 0.03),
-      (0.136, 0.0285),
-      (0.15, 0.0245),
-      (0.163, 0.019),
-      (0.175, 0.015),
-      (0.188, 0.0138),
-      (0.216, 0.0125),
-      (0.2175, 0.014),
-      (0.22, 0.014),
-    ],
+    _lo
+        ? const [
+            (0, 0.026),
+            (0.006, 0.03),
+            (0.04, 0.03),
+            (0.1, 0.03),
+            (0.136, 0.0285),
+            (0.163, 0.019),
+            (0.188, 0.0138),
+            (0.205, 0.0131),
+            (0.22, 0.0128),
+          ]
+        : const [
+            (0, 0.026),
+            (0.002, 0.029),
+            (0.006, 0.03),
+            (0.04, 0.03),
+            (0.1, 0.03),
+            (0.122, 0.03),
+            (0.136, 0.0285),
+            (0.15, 0.0245),
+            (0.163, 0.019),
+            (0.175, 0.015),
+            (0.188, 0.0138),
+            (0.216, 0.0125),
+            (0.2175, 0.014),
+            (0.22, 0.014),
+          ],
     0.04,
     0.1,
     0.188,
@@ -507,7 +553,20 @@ void _glass(ShapeKit k) {
     'sd_bandFruzz',
     'sd_bandHavox',
   );
-  // The crown: its underside, the crimped skirt, the top.
+  // The crown: its underside, the crimped skirt, the top (in low
+  // detail its skirt and top).
+  if (_lo) {
+    ps.add(
+      _Pc(
+        _skin(const [(0.22, 0.0158, 1), (0.227, 0.0128, 0)], reps: 5),
+        _gold,
+        'sd_crown',
+      ),
+    );
+    ps.add(_Pc(_disc(0.227, 0.0128), _gold, 'sd_capTop'));
+    _add(k, ps, Matrix4.rotationY(0.15));
+    return;
+  }
   ps.add(
     _Pc(
       _skin(const [(0.22, 0.014, 0.9), (0.22, 0.0158, 1)]),
@@ -535,26 +594,37 @@ void _glass(ShapeKit k) {
 /// a round shoulder, the neck's ring and a twist cap.
 void _halfLitre(ShapeKit k) {
   final ps = _bottle(
-    const [
-      (0, 0.02),
-      (0.004, 0.028),
-      (0.012, 0.0325),
-      (0.03, 0.0308),
-      (0.048, 0.0308),
-      (0.062, 0.0325),
-      (0.122, 0.0325),
-      (0.13, 0.0325),
-      (0.146, 0.03),
-      (0.16, 0.0252),
-      (0.171, 0.0195),
-      (0.177, 0.0165),
-      (0.183, 0.0138),
-      (0.188, 0.0128),
-      (0.189, 0.016),
-      (0.1905, 0.016),
-      (0.1915, 0.0128),
-      (0.193, 0.0128),
-    ],
+    _lo
+        ? const [
+            (0, 0.02),
+            (0.012, 0.0325),
+            (0.03, 0.0308),
+            (0.062, 0.0325),
+            (0.122, 0.0325),
+            (0.16, 0.0252),
+            (0.177, 0.0165),
+            (0.193, 0.0128),
+          ]
+        : const [
+            (0, 0.02),
+            (0.004, 0.028),
+            (0.012, 0.0325),
+            (0.03, 0.0308),
+            (0.048, 0.0308),
+            (0.062, 0.0325),
+            (0.122, 0.0325),
+            (0.13, 0.0325),
+            (0.146, 0.03),
+            (0.16, 0.0252),
+            (0.171, 0.0195),
+            (0.177, 0.0165),
+            (0.183, 0.0138),
+            (0.188, 0.0128),
+            (0.189, 0.016),
+            (0.1905, 0.016),
+            (0.1915, 0.0128),
+            (0.193, 0.0128),
+          ],
     0.062,
     0.122,
     0.177,
@@ -571,26 +641,37 @@ void _halfLitre(ShapeKit k) {
 /// its straight sides, a long shoulder, the neck's ring and a twist cap.
 void _twoLitre(ShapeKit k) {
   final ps = _bottle(
-    const [
-      (0, 0.03),
-      (0.006, 0.044),
-      (0.02, 0.054),
-      (0.07, 0.054),
-      (0.12, 0.054),
-      (0.226, 0.054),
-      (0.238, 0.054),
-      (0.256, 0.05),
-      (0.273, 0.041),
-      (0.286, 0.031),
-      (0.291, 0.0262),
-      (0.297, 0.02),
-      (0.303, 0.0148),
-      (0.308, 0.0128),
-      (0.309, 0.016),
-      (0.3105, 0.016),
-      (0.3115, 0.0128),
-      (0.313, 0.0128),
-    ],
+    _lo
+        ? const [
+            (0, 0.03),
+            (0.02, 0.054),
+            (0.12, 0.054),
+            (0.226, 0.054),
+            (0.256, 0.05),
+            (0.291, 0.0262),
+            (0.308, 0.0128),
+            (0.313, 0.0128),
+          ]
+        : const [
+            (0, 0.03),
+            (0.006, 0.044),
+            (0.02, 0.054),
+            (0.07, 0.054),
+            (0.12, 0.054),
+            (0.226, 0.054),
+            (0.238, 0.054),
+            (0.256, 0.05),
+            (0.273, 0.041),
+            (0.286, 0.031),
+            (0.291, 0.0262),
+            (0.297, 0.02),
+            (0.303, 0.0148),
+            (0.308, 0.0128),
+            (0.309, 0.016),
+            (0.3105, 0.016),
+            (0.3115, 0.0128),
+            (0.313, 0.0128),
+          ],
     0.12,
     0.226,
     0.291,

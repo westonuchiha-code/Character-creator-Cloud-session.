@@ -22,6 +22,10 @@ dependencies:
   # The tread maps the tyres are painted from (and their skid marks).
   skid_kit:
     path: ../skid_kit
+  # The Room Creator's objects (cans, snacks, bottles, computers, home
+  # things) set in a car's back as they are (parts/back_props.dart).
+  room_kit:
+    path: ../room_kit
 
 dev_dependencies:
   flutter_test:

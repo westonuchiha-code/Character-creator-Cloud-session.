@@ -16,6 +16,8 @@ import 'marks.dart';
 import 'water.dart';
 import 'room_sky.dart';
 import 'buildings.dart';
+import 'fences.dart';
+import 'closures.dart';
 import 'landforms.dart';
 import 'streets.dart';
 import 'tracks.dart';
@@ -28,7 +30,10 @@ export 'marks.dart';
 export 'water.dart';
 export 'room_sky.dart';
 export 'buildings.dart';
+export 'fences.dart';
+export 'closures.dart';
 export 'landforms.dart';
+export 'road_data.dart';
 export 'streets.dart';
 export 'tracks.dart';
 export 'terrain.dart';
@@ -736,6 +741,7 @@ class RoomDesign {
     this.fence = 0,
     this.sky = defaultSky,
     this.skyFade,
+    this.time,
     this.decks = const [],
     this.areas = const [],
     this.paths = const [],
@@ -743,6 +749,8 @@ class RoomDesign {
     this.tracks = const [],
     this.landforms = const [],
     this.buildings = const [],
+    this.fenceRuns = const [],
+    this.closures = const [],
     this.terrain,
     this.battle,
     this.marks = const [],
@@ -751,6 +759,7 @@ class RoomDesign {
     this.crumbled = false,
     this.vaulted = false,
     this.snow = 0,
+    this.wet = 0,
   });
 
   /// The Asset Locker kind, and the file format's version (5:
@@ -821,6 +830,12 @@ class RoomDesign {
   /// (outdoors; null: one colour).
   final SkyFade? skyFade;
 
+  /// The time of day it was set to (outdoors; null: none, its sky and
+  /// light as chosen by hand): [withTimeOfDay] sets the sky, the light
+  /// and the lamps for it, and the export carries every time's look and
+  /// files for a game to blend between (room_sky.dart).
+  final DayTime? time;
+
   /// Raised decks (one level up), each with its stairs and ramps.
   final List<RoomDeck> decks;
 
@@ -843,6 +858,15 @@ class RoomDesign {
   /// Buildings seen from outside (outdoors): houses, shops, apartment
   /// blocks (buildings.dart).
   final List<AreaBuilding> buildings;
+
+  /// Fences that break (outdoors): runs of picket, farm or steel bar
+  /// fence along streets, round building lots or along lines of cells
+  /// (fences.dart). Not [fence], an outdoor area's own walls.
+  final List<RoomFence> fenceRuns;
+
+  /// Streets closed off by something a car smashes through (outdoors;
+  /// closures.dart).
+  final List<RoomClosure> closures;
 
   /// The sculpted, painted ground (outdoors; null: flat ground with
   /// [areas]). With a terrain the area has no patches.
@@ -896,6 +920,18 @@ class RoomDesign {
 
   /// Whether snow lies on it ([snow], outdoors only).
   bool get snowy => outdoor && snow > 0;
+
+  /// How wet it is after rain (outdoors; 0: dry, up to 1: soaked): its
+  /// streets' roads, pavements and kerbs darken and shine (wet_ground.dart)
+  /// and its puddles show (puddles.dart), each tinted by the lights near
+  /// it. Under snow it stays as the snow has it.
+  final double wet;
+
+  /// The wet steps offered: (name, how wet).
+  static const wetLevels = [('Dry', 0.0), ('Damp', 0.5), ('Wet, puddles', 1.0)];
+
+  /// Whether it is wet after rain ([wet], outdoors, no snow).
+  bool get rainy => outdoor && wet > 0 && !snowy;
 
   /// Metres across and deep.
   double get widthM => width * cell;
@@ -1022,6 +1058,8 @@ class RoomDesign {
       for (final t in tracks) t.id,
       for (final f in landforms) f.id,
       for (final b in buildings) b.id,
+      for (final f in fenceRuns) f.id,
+      for (final c in closures) c.id,
       for (final w in waters) w.id,
     };
     for (var n = 1; ; n++) {
@@ -1044,6 +1082,7 @@ class RoomDesign {
     double? fence,
     int? sky,
     SkyFade? Function()? skyFade,
+    DayTime? Function()? time,
     List<RoomDeck>? decks,
     List<GroundArea>? areas,
     List<RoomPath>? paths,
@@ -1051,6 +1090,8 @@ class RoomDesign {
     List<RoomTrack>? tracks,
     List<RoomLandform>? landforms,
     List<AreaBuilding>? buildings,
+    List<RoomFence>? fenceRuns,
+    List<RoomClosure>? closures,
     RoomTerrain? Function()? terrain,
     RoomBattle? Function()? battle,
     List<RoomMark>? marks,
@@ -1059,6 +1100,7 @@ class RoomDesign {
     bool? crumbled,
     bool? vaulted,
     double? snow,
+    double? wet,
   }) => RoomDesign(
     name: name ?? this.name,
     width: width ?? this.width,
@@ -1074,6 +1116,7 @@ class RoomDesign {
     fence: fence ?? this.fence,
     sky: sky ?? this.sky,
     skyFade: skyFade == null ? this.skyFade : skyFade(),
+    time: time == null ? this.time : time(),
     decks: decks ?? this.decks,
     areas: areas ?? this.areas,
     paths: paths ?? this.paths,
@@ -1081,6 +1124,8 @@ class RoomDesign {
     tracks: tracks ?? this.tracks,
     landforms: landforms ?? this.landforms,
     buildings: buildings ?? this.buildings,
+    fenceRuns: fenceRuns ?? this.fenceRuns,
+    closures: closures ?? this.closures,
     terrain: terrain == null ? this.terrain : terrain(),
     battle: battle == null ? this.battle : battle(),
     marks: marks ?? this.marks,
@@ -1089,6 +1134,7 @@ class RoomDesign {
     crumbled: crumbled ?? this.crumbled,
     vaulted: vaulted ?? this.vaulted,
     snow: snow ?? this.snow,
+    wet: wet ?? this.wet,
   );
 
   /// [o] in place of the object with its id.
@@ -1130,6 +1176,7 @@ class RoomDesign {
     if (cut.isNotEmpty) 'plan': planRows,
     if (outdoor) ...{'outdoor': true, 'fence': fence, 'sky': colourHex(sky)},
     if (outdoor && skyFade != null) 'skyFade': skyFade!.toJson(),
+    if (outdoor && time != null) 'time': time!.name,
     'openings': [for (final o in openings) o.toJson()],
     'objects': [for (final o in objects) o.toJson()],
     if (decks.isNotEmpty) 'decks': [for (final k in decks) k.toJson()],
@@ -1144,6 +1191,10 @@ class RoomDesign {
       'landforms': [for (final f in landforms) f.toJson()],
     if (outdoor && buildings.isNotEmpty)
       'buildings': [for (final b in buildings) b.toJson()],
+    if (outdoor && fenceRuns.isNotEmpty)
+      'fenceRuns': [for (final f in fenceRuns) f.toJson()],
+    if (outdoor && closures.isNotEmpty)
+      'closures': [for (final c in closures) c.toJson()],
     if (battle != null) 'battle': battle!.toJson(),
     if (marks.isNotEmpty) 'marks': [for (final m in marks) m.toJson()],
     if (outdoor && waters.isNotEmpty)
@@ -1152,6 +1203,7 @@ class RoomDesign {
     if (crumbled && !outdoor) 'crumbled': true,
     if (vaulted && !outdoor) 'vaulted': true,
     if (snowy) 'snow': snow,
+    if (outdoor && wet > 0) 'wet': wet,
   };
 
   /// Reads a room back (null: not a room).
@@ -1199,6 +1251,9 @@ class RoomDesign {
           : 0,
       sky: colourFromHex(j['sky']) ?? defaultSky,
       skyFade: outdoor ? SkyFade.fromJson(j['skyFade']) : null,
+      time: outdoor
+          ? DayTime.values.where((t) => t.name == j['time']).firstOrNull
+          : null,
       decks: [
         if (j['decks'] is List)
           for (final k in j['decks'] as List) ?RoomDeck.fromJson(k),
@@ -1228,6 +1283,14 @@ class RoomDesign {
         if (outdoor && j['buildings'] is List)
           for (final b in j['buildings'] as List) ?AreaBuilding.fromJson(b),
       ],
+      fenceRuns: [
+        if (outdoor && j['fenceRuns'] is List)
+          for (final f in j['fenceRuns'] as List) ?RoomFence.fromJson(f),
+      ],
+      closures: [
+        if (outdoor && j['closures'] is List)
+          for (final c in j['closures'] as List) ?RoomClosure.fromJson(c),
+      ],
       battle: RoomBattle.fromJson(j['battle']),
       marks: [
         if (j['marks'] is List)
@@ -1243,6 +1306,7 @@ class RoomDesign {
       snow: outdoor
           ? ((j['snow'] as num?)?.toDouble() ?? 0).clamp(0.0, 1.0)
           : 0,
+      wet: outdoor ? ((j['wet'] as num?)?.toDouble() ?? 0).clamp(0.0, 1.0) : 0,
     );
   }
 
@@ -1264,6 +1328,7 @@ class RoomDesign {
       other.fence == fence &&
       other.sky == sky &&
       other.skyFade == skyFade &&
+      other.time == time &&
       _listEq(other.decks, decks) &&
       _listEq(other.areas, areas) &&
       _listEq(other.paths, paths) &&
@@ -1271,6 +1336,8 @@ class RoomDesign {
       _listEq(other.tracks, tracks) &&
       _listEq(other.landforms, landforms) &&
       _listEq(other.buildings, buildings) &&
+      _listEq(other.fenceRuns, fenceRuns) &&
+      _listEq(other.closures, closures) &&
       other.terrain == terrain &&
       other.battle == battle &&
       _listEq(other.marks, marks) &&
@@ -1278,7 +1345,8 @@ class RoomDesign {
       other.rough == rough &&
       other.crumbled == crumbled &&
       other.vaulted == vaulted &&
-      other.snow == snow;
+      other.snow == snow &&
+      other.wet == wet;
 
   @override
   int get hashCode => Object.hash(
@@ -1304,6 +1372,8 @@ class RoomDesign {
       Object.hashAll(landforms),
       Object.hashAll(buildings),
       Object.hashAll(tracks),
+      Object.hashAll(fenceRuns),
+      Object.hashAll(closures),
     ),
     terrain,
     Object.hash(
@@ -1314,6 +1384,8 @@ class RoomDesign {
       crumbled,
       vaulted,
       snow,
+      wet,
+      time,
     ),
   );
 }

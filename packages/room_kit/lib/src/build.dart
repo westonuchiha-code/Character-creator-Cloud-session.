@@ -8,6 +8,8 @@
 /// hide the room or sort wrongly over it.
 library;
 
+import 'low_detail.dart';
+
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -21,6 +23,7 @@ import 'catalogue.dart';
 import 'colourways.dart';
 import 'design.dart';
 import 'finishes.dart';
+import 'wet_ground.dart';
 import 'ground_variety.dart';
 import 'nature_photos.dart'
     show
@@ -30,19 +33,25 @@ import 'nature_photos.dart'
         panelledFinish,
         streetPaint,
         waterFinish;
+import 'puddles.dart';
 import 'room_items.dart';
 import 'rules.dart';
 import 'skater_art.dart';
 import 'skater_objects.dart' show cutoutMesh;
+import 'street_objects.dart' show fencePanelType, hoardingPanelType;
 import 'snow_ground.dart'
     show frostedWall, iceFinish, slushRoadFinish, slushedPaint, snowyGround;
 import 'vault.dart';
 
 part 'battle_build.dart';
+part 'building_breaks.dart';
 part 'building_build.dart';
+part 'closure_build.dart';
+part 'fence_build.dart';
 part 'ground_build.dart';
 part 'landform_build.dart';
 part 'openings.dart';
+part 'puddle_build.dart';
 part 'rough_build.dart';
 part 'snow_build.dart';
 part 'street_build.dart';
@@ -303,6 +312,9 @@ RoomModel buildRoomModel(
   FacetLook look = FacetLook.ps1,
   bool allLooks = false,
 }) {
+  // (An object with states but none set starts in its first, as the
+  // Creator places it: a design written by hand or by a game.)
+  d = withStartStates(d);
   final floor = _groundOr(d, d.floor);
   final walls = roomFinish(d.walls, FinishUse.walls);
   final ceiling = roomFinish(d.ceiling, FinishUse.ceiling);
@@ -469,9 +481,42 @@ RoomModel buildRoomModel(
     }
   }
 
+  // (Fences that break: a panel at a time along their runs, and the
+  // loose pieces they throw, hidden.)
+  if (d.outdoor && d.fenceRuns.isNotEmpty) {
+    root.children.addAll(_fenceParts(d));
+  }
+
+  // (Closed roads: what stands across each, and its loose chunks,
+  // hidden.)
+  if (d.outdoor && d.closures.isNotEmpty) {
+    root.children.addAll(_closureParts(d));
+  }
+
   // (The battle set-up: its spots, camera and backdrop.)
   if (d.battle case final b?) root.children.addAll(_battleParts(d, b));
   if (d.marks.isNotEmpty) root.children.addAll(_markParts(d));
+
+  // (Puddles after rain: on the streets, tinted by the lights near them;
+  // shown when wet, puddle_build.dart.)
+  if (d.outdoor && d.streets.isNotEmpty) {
+    final puddles = _puddleParts(d, root, lights);
+    root.children.addAll(puddles);
+    final wet = <String, String>{};
+    void looks(RoomPart p) {
+      if (p.extras case {'dry': final String a, 'wet': final String b}) {
+        wet[a] = b;
+      }
+      p.children.forEach(looks);
+    }
+
+    root.children.forEach(looks);
+    root.extras['weather'] = {
+      'wet': d.rainy ? round4(d.wet) : 0,
+      'puddles': [for (final p in puddles) p.name],
+      'wetMaterials': wet,
+    };
+  }
 
   // (Snow: settled on everything that faces up, icicles under the eaves,
   // the walls frosted and the road paint under slush: snow_build.dart.)
@@ -1819,6 +1864,7 @@ RoomPart _object(
   Set<String> doors = const {},
   bool allLooks = false,
 }) {
+  o = startedObject(t, o);
   // (Painted in its colourway: the same blocks, other colours and maybe
   // a photo material.)
   // (Only the parts in the look it shows: a plate's topping, a pan's
@@ -1890,13 +1936,14 @@ RoomPart _object(
   // in look [l], or (null) those in every look (only what is always
   // there cuts into what is always there).
   // (What is there in some states only cuts into nothing: [mine], the
-  // blocks of such a node, are cut by everything.)
-  List<ShapePart> cullFor(String g, [int? l, bool mine = false]) {
+  // blocks of such a node (shown in those states), are cut by what is
+  // always there and by what is there in one of the same states.)
+  List<ShapePart> cullFor(String g, [int? l, Set<String>? mine]) {
     final back = Matrix4.inverted(move(g));
     final gStill = still(g);
     final keep = [
       for (final q in k.parts)
-        if ((mine || !stated(q)) &&
+        if ((!stated(q) || (mine != null && q.inStates!.any(mine.contains))) &&
             (!every || (l == null ? always(q) : inLook(q, l))))
           q,
     ];
@@ -2009,7 +2056,7 @@ RoomPart _object(
           '${o.id}_state_${e.key}',
           children: [
             for (final b in byTex(e.value).entries)
-              make(b.key, b.value, cullFor(g, null, true)),
+              make(b.key, b.value, cullFor(g, null, shownIn.toSet())),
           ],
           extras: {
             'shownIn': shownIn,
@@ -2917,6 +2964,8 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
     name: 'backdrop',
   );
   surfaces['dim'] = Surface(color: dimColour, name: 'dim');
+  // (Puddles: their light in their colours.)
+  surfaces['puddle'] = Surface(lit: false, name: 'puddle');
   surfaces['glass'] = Surface(
     clear: Clear.glass,
     doubleSided: true,
@@ -3013,13 +3062,16 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
 
 /// An object on its own (a picture in the grid, the one in hand): its
 /// node, standing on y = 0, facing +z, lit up if [on], in [colourway]
-/// (null: its own look).
+/// (null: its own look), in state [value] (null: the one a new one
+/// starts in): only the parts of that state are shown (a fence's
+/// damage, an arcade cabinet's cracked screen).
 Node objectNode(
   RoomObjectType t, {
   bool on = true,
   int turn = 0,
   Map<String, Object?>? state,
   String? colourway,
+  String? value,
 }) {
   final o = PlacedObject(
     id: 'x',
@@ -3028,6 +3080,7 @@ Node objectNode(
     z: 0,
     turn: turn,
     state: state ?? {'on': on},
+    value: value ?? t.tags.startValue,
     colourway: colourway,
   );
   final p = _object(t, o);
@@ -3047,12 +3100,44 @@ Node objectNode(
           },
     position: p.position.clone(),
     rotation: Quaternion.copy(p.rotation),
+    // (Parts of another state than the one it is in: hidden.)
+    visible: p.extras['visible'] != false,
     layer: p.layer,
     sortGroup: roomSortGroupOf(p.layer),
     sortSlack: roomSortSlack,
     children: [for (final c in p.children) make(c)],
   );
   return make(p);
+}
+
+/// An object on its own as the room builds it (object space: standing
+/// on y = 0, facing +z): its parts, each with its mesh and material
+/// (`objects`, `tex:<id>`, `glow…`, `dim…`, `clear`), in [state] (null:
+/// off) and [colourway] (null: its own look). For other creators that
+/// set room objects in their own models (a car's back: car_kit).
+///
+/// [low]: the round small things (soda cans, bottles, a drinking glass)
+/// in low detail, about as fine as a car (low_detail.dart); the rest
+/// are as they are.
+RoomPart objectPart(
+  RoomObjectType t, {
+  Map<String, Object?>? state,
+  String? colourway,
+  bool low = false,
+}) {
+  RoomPart make() => _object(
+    t,
+    PlacedObject(
+      id: 'x',
+      type: t.id,
+      x: 0,
+      z: 0,
+      turn: 0,
+      state: state ?? const {'on': false},
+      colourway: colourway,
+    ),
+  );
+  return low ? lowDetail(make) : make();
 }
 
 /// A door or window of [style] (null: the plain [kind]) in a piece of

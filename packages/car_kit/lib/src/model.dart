@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:engine3d/engine3d.dart';
+import 'package:room_kit/room_kit.dart' show roomTextureImage;
 
 import 'bodies/body.dart';
 import 'design.dart';
@@ -13,6 +14,7 @@ import 'geometry.dart';
 import 'lights.dart';
 import 'mounts.dart';
 import 'paint/livery.dart';
+import 'parts/back_fit.dart';
 import 'parts/engine.dart';
 import 'parts/interior.dart';
 import 'parts/wheels.dart' show WheelSpec;
@@ -44,6 +46,7 @@ class CarPiece {
     this.stage = 0,
     this.base,
     this.dark = false,
+    this.room,
   }) : position = position ?? Vector3.zero(),
        axle = axle ?? Vector3(0, 0, 1);
   final String name;
@@ -63,6 +66,12 @@ class CarPiece {
 
   /// A lamp broken past lighting (a wrecked lamp): drawn, never lit.
   final bool dark;
+
+  /// A Room Creator object's piece (a can, a monitor in the back): drawn
+  /// with the room's material it names (`objects`: its colours alone;
+  /// `tex:<id>`: room_kit's texture `<id>`; `glow:<id>` or `glow`: the
+  /// same, unlit), not a page of the car's. Null: the car's own.
+  final String? room;
   final Vector3 position;
 
   /// It rolls: turns about [axle] through its [position] (the hub).
@@ -148,6 +157,7 @@ class CarPiece {
     stage: stage,
     base: base,
     dark: dark,
+    room: room,
   );
 }
 
@@ -206,6 +216,8 @@ class CarModel {
     this.cabinPageSize = 0,
     this.seats = const [],
     this.interior = const InteriorSpec(),
+    this.upholstery = const {},
+    this.back = const {},
     this.engine = const EngineSpec(),
     this.engineData = const {},
     this.litPage,
@@ -291,6 +303,13 @@ class CarModel {
   /// The interior it is built with.
   final InteriorSpec interior;
 
+  /// What the seats are covered in, as a game needs it
+  /// (`upholsteryGameData`).
+  final Map<String, Object?> upholstery;
+
+  /// What fills the back, as a game needs it (`backGameData`).
+  final Map<String, Object?> back;
+
   /// The engine bay and underside it is built with, and what a game
   /// needs to know about them (`engineGameData`).
   final EngineSpec engine;
@@ -333,6 +352,15 @@ class CarModel {
   ///
   /// And its tyres ('tyres': the tyre, its tread (skid_kit's id: the
   /// skid marks it leaves), its width in millimetres).
+  ///
+  /// And its seats' covers ('upholstery': the seats, the panels' cover
+  /// and what it is made of, the sides' material, the three seat
+  /// colours).
+  ///
+  /// And what fills the back ('back': the fill, in the cabin or the bed,
+  /// the lining's and the fit-out's colours, about what it weighs,
+  /// whether its fairy lights light, whether it lies over the engine's
+  /// lid in a bed's floor, its box).
   Map<String, Object?> get gameData => {
     'drive': design.drive.name,
     'seats': [for (final s in seats) s.toJson()],
@@ -345,6 +373,8 @@ class CarModel {
     },
     'livery': livery.gameData,
     'tyres': _tyres(WheelSpec.of(design, body)),
+    'upholstery': upholstery,
+    'back': back,
   };
 
   static Map<String, Object?> _tyres(WheelSpec w) => {
@@ -391,8 +421,9 @@ class CarModel {
 
   /// Its camera shots: 'full' (three-quarter front), 'front', 'side',
   /// 'back', 'wheel' (the front right wheel close up), 'cabin' (in at
-  /// the driver's door), 'engine' (down into the engine bay) and 'under'
-  /// (up at the floor).
+  /// the driver's door), 'engine' (down into the engine bay), 'under'
+  /// (up at the floor) and 'load' (in at the back, from behind and
+  /// above: what fills the back, or the bed).
   Map<String, CarShot> get shots {
     final t = Vector3(0, body.height / 2, 0);
     final span = body.length * 1.25;
@@ -411,7 +442,19 @@ class CarModel {
     final bay = box is BoxMount
         ? (box.min + box.max) * 0.5 + Vector3(0, lift, 0)
         : t;
+    // In at the back: the bed, or the room behind the front seats.
+    final bed = bedBack(mounts);
+    final room = bed ?? cabinBack(mounts.cabin);
+    final load = room == null
+        ? Vector3(mounts.cabin.rearX + 0.4, mounts.cabin.floorY + lift + 0.4, 0)
+        : Vector3((room.front + room.rear) / 2, room.floor + lift + 0.3, 0);
     return {
+      'load': CarShot(
+        load,
+        body.width * 1.7,
+        bed != null ? -0.7 : -0.42,
+        -math.pi / 2 - 0.5,
+      ),
       // (An engine behind the cabin: from the back corner.)
       'engine': CarShot(
         bay,
@@ -754,6 +797,19 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
     damageImages.add(img);
     damaged[e.key] = Surface(texture: img, lit: lit, name: 'car damage');
   }
+  // Room Creator objects' materials: their own textures (room_kit's
+  // pictures, made once and kept by room_kit), their light baked in as
+  // the car's.
+  final rooms = <String, Surface>{};
+  Surface roomSurface(String m) => rooms[m] ??= () {
+    final at = m.indexOf(':');
+    final img = at < 0 ? null : roomTextureImage(m.substring(at + 1));
+    return Surface(
+      texture: img,
+      lit: !m.startsWith('glow') && lit,
+      name: 'room $m',
+    );
+  }();
   final named = <String, Node>{};
   final root = Node(name: 'car');
   final movers = <String, Node>{
@@ -769,7 +825,9 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
       Node(
         name: p.name,
         mesh: p.mesh,
-        material: p.ground
+        material: p.room != null
+            ? roomSurface(p.room!)
+            : p.ground
             ? glowGround
             : p.plastic
             ? plastic(p.tint ?? carLensTint)

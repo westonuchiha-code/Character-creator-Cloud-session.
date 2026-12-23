@@ -498,11 +498,29 @@ class RoomTags {
 /// `explodes`: blows up, a barrel), how hard a hit it takes (a car's
 /// speed in metres a second, [speed]) and, if it explodes, how far the
 /// blast reaches ([blast], metres).
+///
+/// A thing that breaks by stages (a fence: dented, broken through,
+/// smashed flat) also has its [stages] (each damage state, the speed of
+/// hit that takes it there and the states it can come from: its own
+/// state's parts show it, [ShapePart.inStates]), the loose [pieces] that
+/// fly off (each a catalogue object of its own, where it sits and the
+/// states it is gone in) and its [mass] (kg, what moves when it is hit).
+/// The game does the hitting, the flying and the order.
 class BreakTag {
-  const BreakTag(this.kind, {this.speed = 3, this.blast});
+  const BreakTag(
+    this.kind, {
+    this.speed = 3,
+    this.blast,
+    this.stages = const [],
+    this.pieces = const [],
+    this.mass,
+  });
   final String kind;
   final double speed;
   final double? blast;
+  final List<BreakStage> stages;
+  final List<BreakPiece> pieces;
+  final double? mass;
 
   static const kinds = ['knocks', 'smashes', 'explodes'];
 
@@ -510,7 +528,86 @@ class BreakTag {
     'kind': kind,
     'speed': speed,
     'blast': ?blast,
+    if (stages.isNotEmpty) 'stages': [for (final s in stages) s.toJson()],
+    if (pieces.isNotEmpty) 'pieces': [for (final p in pieces) p.toJson()],
+    'mass': ?mass,
   };
+}
+
+/// One damage state of a thing that breaks by stages ([BreakTag.stages]):
+/// the [state], the speed of hit (m/s) that takes it there and the states
+/// it can come from.
+class BreakStage {
+  const BreakStage(this.state, this.speed, this.from);
+  final String state;
+  final double speed;
+  final List<String> from;
+
+  Map<String, Object?> toJson() => {
+    'state': state,
+    'speed': speed,
+    'from': from,
+  };
+}
+
+/// A loose piece of a thing that breaks ([BreakTag.pieces]): the
+/// catalogue [object] it is (built on its own, in the thing's
+/// colourway), where its own origin (its foot's middle) sits in the
+/// thing's space ([at], metres) turned [yaw] degrees about +Y, its
+/// [mass] (kg), the states it is gone in (flown off: the game throws it
+/// when the thing goes into one of them), and [part]: `post` for a post
+/// that stands in every state (in the thing's always-shown parts).
+class BreakPiece {
+  const BreakPiece(
+    this.object,
+    this.at,
+    this.mass, {
+    this.yaw = 0,
+    this.goneIn = const [],
+    this.part,
+    this.centre,
+    this.node,
+  });
+  final String object;
+
+  /// The node of its own model in the file, where it has one of its own
+  /// (a building wall's chunk: `<wall>_chunk_<n>`, placed where it sits);
+  /// null: the hidden model of [object] (a fence's pieces).
+  final String? node;
+
+  /// Where the piece sits on its panel (its own origin), and where its
+  /// middle is (its centre of mass; null: not worked out).
+  final (double, double, double) at;
+  final (double, double, double)? centre;
+
+  /// This piece with its [centre].
+  BreakPiece withCentre((double, double, double) c) => BreakPiece(
+    object,
+    at,
+    mass,
+    yaw: yaw,
+    goneIn: goneIn,
+    part: part,
+    centre: c,
+    node: node,
+  );
+  final double mass, yaw;
+  final List<String> goneIn;
+  final String? part;
+
+  Map<String, Object?> toJson() {
+    double r(double v) => (v * 1000).round() / 1000;
+    return {
+      'object': object,
+      'at': [r(at.$1), r(at.$2), r(at.$3)],
+      if (centre case final c?) 'centre': [r(c.$1), r(c.$2), r(c.$3)],
+      'yaw': r(yaw),
+      'mass': r(mass),
+      'goneIn': goneIn,
+      'part': ?part,
+      'node': ?node,
+    };
+  }
 }
 
 /// One block of an object's shape: a mesh, its colour, where it sits
@@ -1180,6 +1277,12 @@ final roomObjects = <RoomObjectType>[
   // Along the streets: lamps, signs, bins, the bus stop and the rest.
   ...streetObjects,
   ...trackObjects,
+  // Fences that break (picket, farm, steel bars and a gate) and the
+  // pieces that fly off them.
+  ...fenceObjects,
+  // Ramps to jump off and what closes a road off (whole, and the chunks
+  // that fly off it).
+  ...stuntObjects,
   ...beachObjects,
   // The snowy mountain town's snowmen, drifts, wood, skis and lights.
   ...winterObjects,

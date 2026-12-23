@@ -277,13 +277,31 @@ List<PageRow> _roomRows(RoomCtx ctx) {
                   ),
           ),
       ], id: 'fence'),
+      // A time of day in one go: the sky, the light, and the lamps,
+      // lit signs and shop fronts on from dusk to dawn (room_kit's
+      // time_of_day.dart); the export carries every time for a game to
+      // blend between.
+      ChoiceRow('Time of day', [
+        Choice(
+          'None',
+          selected: d.time == null,
+          pick: () => ctx.set(d.copyWith(time: () => null)),
+        ),
+        for (final t in DayTime.values)
+          Choice(
+            t.label,
+            selected: d.time == t,
+            swatch: t.sky,
+            pick: () => ctx.set(withTimeOfDay(d, t)),
+          ),
+      ], id: 'time'),
       ChoiceRow('Sky', [
         for (final (v, name) in roomSkies)
           Choice(
             name,
             selected: d.sky == v,
             swatch: v,
-            pick: () => ctx.set(d.copyWith(sky: v)),
+            pick: () => ctx.set(d.copyWith(sky: v, time: () => null)),
           ),
       ], id: 'sky'),
       // The sky fading to another colour at the horizon (the far fog
@@ -292,7 +310,8 @@ List<PageRow> _roomRows(RoomCtx ctx) {
         Choice(
           'Same',
           selected: d.skyFade == null,
-          pick: () => ctx.set(d.copyWith(skyFade: () => null)),
+          pick: () =>
+              ctx.set(d.copyWith(skyFade: () => null, time: () => null)),
         ),
         for (final (v, name) in roomHorizons)
           Choice(
@@ -301,6 +320,7 @@ List<PageRow> _roomRows(RoomCtx ctx) {
             swatch: v,
             pick: () => ctx.set(
               d.copyWith(
+                time: () => null,
                 skyFade: () => SkyFade(
                   v,
                   glow: d.skyFade?.glow,
@@ -319,6 +339,7 @@ List<PageRow> _roomRows(RoomCtx ctx) {
               swatch: v,
               pick: () => ctx.set(
                 d.copyWith(
+                  time: () => null,
                   skyFade: () =>
                       SkyFade(f.horizon, glow: v, glowTurn: f.glowTurn),
                 ),
@@ -338,6 +359,7 @@ List<PageRow> _roomRows(RoomCtx ctx) {
                 selected: f.glowTurn == v,
                 pick: () => ctx.set(
                   d.copyWith(
+                    time: () => null,
                     skyFade: () =>
                         SkyFade(f.horizon, glow: f.glow, glowTurn: v),
                   ),
@@ -355,6 +377,17 @@ List<PageRow> _roomRows(RoomCtx ctx) {
             pick: () => ctx.set(d.copyWith(snow: v)),
           ),
       ], id: 'snow'),
+      // Wet after rain: the streets darker and shining, puddles tinted
+      // by the lights near them (room_kit's wet_ground.dart, puddles.dart).
+      if (d.streets.isNotEmpty && !d.snowy)
+        ChoiceRow('After rain', [
+          for (final (name, v) in RoomDesign.wetLevels)
+            Choice(
+              name,
+              selected: (d.wet - v).abs() < 0.01,
+              pick: () => ctx.set(d.copyWith(wet: v)),
+            ),
+        ], id: 'wet'),
     ],
     _finishRow(
       ctx,
@@ -726,6 +759,15 @@ List<PageRow> _groundRows(RoomCtx ctx) {
         steps: RoomPath.maxWidth - RoomPath.minWidth,
         format: (v) => _metres(v * RoomDesign.cell),
         onChanged: (v) => setPath(p.copyWith(width: v.round())),
+      ),
+      // (Exported as a shortcut off the roads: where it leaves and
+      // rejoins them and what stands in its way, room_kit's
+      // road_stunts.dart.)
+      SwitchRow(
+        'A shortcut',
+        id: 'pathShortcut:${p.id}',
+        value: p.shortcut,
+        onChanged: (v) => setPath(p.copyWith(shortcut: v)),
       ),
     ]);
     for (final (k, (px, pz)) in p.points.indexed) {
@@ -1240,6 +1282,27 @@ List<PageRow> _streetRows(RoomCtx ctx) {
           );
         },
       ),
+    if (d.streets.length < maxStreets)
+      ActionRow(
+        'Add a roundabout',
+        id: 'addRoundabout',
+        icon: Icons.roundabout_left,
+        run: (_) => change(
+          d.copyWith(
+            streets: [
+              ...d.streets,
+              RoomStreet.roundabout(
+                id: d.freeId('street'),
+                x: d.width ~/ 2,
+                z: d.depth ~/ 2,
+                drive: d.streets.isEmpty
+                    ? DriveSide.right
+                    : d.streets.first.drive,
+              ),
+            ],
+          ),
+        ),
+      ),
     NoteRow(
       d.streets.isEmpty
           ? 'A street is a road with kerbs and raised pavements either '
@@ -1253,8 +1316,10 @@ List<PageRow> _streetRows(RoomCtx ctx) {
     rows.addAll([
       HeadingRow(
         'Street ${i + 1} · ${s.style == StreetStyle.town ? 'Town' : 'Plain'}'
-        ' · ${_metres(s.width)} road',
+        ' · ${s.forward} + ${s.backward} lanes'
+        '${s.median > 0 ? ', median' : ''} · ${_metres(s.width)} road',
       ),
+      if (streetProblem(d, s) case final problem?) NoteRow(problem),
       ChoiceRow('Style', [
         for (final (v, name) in const [
           (StreetStyle.town, 'Town (blue-black asphalt, warm slabs)'),
@@ -1316,7 +1381,88 @@ List<PageRow> _streetRows(RoomCtx ctx) {
         format: (v) => v == 0 ? 'flush' : '${(v * 100).round()} cm',
         onChanged: (v) => setStreet(s.copyWith(kerb: v)),
       ),
+      ChoiceRow('Guardrails', [
+        for (final v in StreetRails.values)
+          Choice(
+            v.label,
+            selected: s.rails == v,
+            pick: () => setStreet(s.copyWith(rails: v)),
+          ),
+      ], id: 'streetRails:${s.id}'),
+      ..._lineRows(ctx, s),
+      ...fenceRows(ctx, street: s.id),
+      ...closureRows(ctx, s.id),
+      ..._laneRows(s, setStreet),
+      ChoiceRow('Laid', [
+        Choice(
+          'Through points',
+          selected: !s.byPieces,
+          pick: () {
+            if (!s.byPieces) return;
+            // (Its start and its end, as cells.)
+            final net = streetNetOf(d);
+            final k = net.streets.indexWhere((x) => x.id == s.id);
+            final (ex, ez) = k < 0 ? (0.0, 0.0) : net.line(k).last;
+            final end = (
+              ((ex + d.widthM / 2) / RoomDesign.cell).floor().clamp(
+                0,
+                d.width - 1,
+              ),
+              ((ez + d.depthM / 2) / RoomDesign.cell).floor().clamp(
+                0,
+                d.depth - 1,
+              ),
+            );
+            setStreet(s.copyWith(points: [s.points.first, end], pieces: []));
+          },
+        ),
+        Choice(
+          'In pieces (straights and curves)',
+          selected: s.byPieces,
+          pick: () {
+            if (s.byPieces) return;
+            // (One straight along its first stretch.)
+            final (ax, az) = s.points.first;
+            final (bx, bz) = s.points.length > 1 ? s.points[1] : (ax, az + 40);
+            final dx = (bx - ax) * RoomDesign.cell;
+            final dz = (bz - az) * RoomDesign.cell;
+            setStreet(
+              s.copyWith(
+                points: [s.points.first],
+                heading: (math.atan2(dx, dz) * 180 / math.pi).round(),
+                pieces: [
+                  RoadPiece(
+                    length: math.max(
+                      RoadPiece.minLength,
+                      math.sqrt(dx * dx + dz * dz),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ], id: 'streetLaid:${s.id}'),
     ]);
+    if (s.byPieces) {
+      rows.addAll(_roadPieceRows(d, s, setStreet));
+      rows.add(
+        ActionRow(
+          'Remove street',
+          id: 'removeStreet:${s.id}',
+          icon: Icons.delete_outline,
+          run: (_) => change(
+            d.copyWith(
+              streets: [
+                for (final x in d.streets)
+                  if (x.id != s.id) x,
+              ],
+            ),
+          ),
+        ),
+      );
+      continue;
+    }
     for (final (k, (px, pz)) in s.points.indexed) {
       List<(int, int)> moved((int, int) p) => [
         for (final (j, q) in s.points.indexed) j == k ? p : q,
@@ -1399,6 +1545,564 @@ List<PageRow> _streetRows(RoomCtx ctx) {
         ),
       ),
     );
+  }
+  return rows;
+}
+
+/// How the street pages call street [s] of [d]: "street 2".
+/// The things a street can be lined with in one go, and how far apart.
+const _lineWith = [
+  ('sfLampTall', 'street lamps', 24.0),
+  ('sfLampPost', 'lantern posts', 16.0),
+  ('sfUtilityPole', 'utility poles', 30.0),
+  ('sfBollard', 'bollards', 4.0),
+  ('sfHydrant', 'hydrants', 60.0),
+];
+
+/// A street's "Line it with…" actions: lamps, poles, bollards set along
+/// its sides as ordinary objects (lamps lit at night).
+List<PageRow> _lineRows(RoomCtx ctx, RoomStreet s) {
+  final c = ctx.controller;
+  return [
+    for (final (type, name, gap) in _lineWith)
+      ActionRow(
+        'Line it with $name',
+        id: 'streetLine:${s.id}:$type',
+        icon: Icons.more_horiz,
+        run: (_) {
+          final (next, n) = lineStreet(ctx.d, s.id, type, gap: gap);
+          if (n > 0) c.set(next);
+        },
+      ),
+  ];
+}
+
+/// The fence along a street ([street]) or round a building's lot
+/// ([building]): its kind (or none), then, with one, the sides it lines
+/// or its yard and gate, and its colourway. Fences that break
+/// (room_kit's fences.dart): every panel exports in every state.
+List<PageRow> fenceRows(RoomCtx ctx, {String? street, String? building}) {
+  final d = ctx.d;
+  final key = street ?? building!;
+  final i = d.fenceRuns.indexWhere(
+    (f) => street != null ? f.street == street : f.building == building,
+  );
+  final f = i < 0 ? null : d.fenceRuns[i];
+  void put(RoomFence? n) {
+    final runs = [...d.fenceRuns];
+    if (n == null) {
+      if (i >= 0) runs.removeAt(i);
+    } else if (i >= 0) {
+      runs[i] = n;
+    } else {
+      if (runs.length >= maxFenceRuns) return;
+      runs.add(n);
+    }
+    ctx.controller.set(d.copyWith(fenceRuns: runs));
+  }
+
+  final type = f == null ? null : roomObjectType(f.kind.object);
+  return [
+    ChoiceRow(street != null ? 'Fence along it' : 'Fence round its lot', [
+      Choice('None', selected: f == null, pick: () => put(null)),
+      for (final k in FenceKind.values)
+        Choice(
+          k.label,
+          selected: f?.kind == k,
+          pick: () => put(
+            f?.copyWith(kind: k, colourway: () => null) ??
+                RoomFence(
+                  id: d.freeId('fence'),
+                  kind: k,
+                  street: street,
+                  building: building,
+                ),
+          ),
+        ),
+    ], id: 'fence:$key'),
+    if (f != null && street != null)
+      ChoiceRow('Fence on', [
+        for (final v in FenceSides.values)
+          Choice(
+            v.label,
+            selected: f.sides == v,
+            pick: () => put(f.copyWith(sides: v)),
+          ),
+      ], id: 'fenceSides:$key'),
+    if (f != null && building != null) ...[
+      NumberRow(
+        'Fence out from its walls',
+        id: 'fenceYard:$key',
+        value: f.yard,
+        min: 0.5,
+        max: RoomFence.maxYard,
+        steps: ((RoomFence.maxYard - 0.5) * 2).round(),
+        format: (v) => '${(v * 10).round() / 10}m',
+        onChanged: (v) => put(f.copyWith(yard: v)),
+      ),
+      SwitchRow(
+        f.kind.gateObject != null
+            ? 'A gate at its front'
+            : 'A way in at its front',
+        id: 'fenceGate:$key',
+        value: f.gate,
+        onChanged: (v) => put(f.copyWith(gate: v)),
+      ),
+    ],
+    if (f != null && type != null)
+      ChoiceRow('Fence colours', [
+        Choice(
+          'As made',
+          selected: f.colourway == null,
+          pick: () => put(f.copyWith(colourway: () => null)),
+        ),
+        for (final w in colourwaysOf(type))
+          Choice(
+            w.label,
+            selected: f.colourway == w.id,
+            pick: () => put(f.copyWith(colourway: () => w.id)),
+          ),
+      ], id: 'fenceColours:$key'),
+  ];
+}
+
+/// A street closed off ([street]): by what (or not), where along it, a
+/// chain-link one's gate, and its colours. Closed roads (room_kit's
+/// closures.dart): every piece across it exports in every state, whole
+/// and as chunks.
+List<PageRow> closureRows(RoomCtx ctx, String street) {
+  final d = ctx.d;
+  final i = d.closures.indexWhere((c) => c.street == street);
+  final c = i < 0 ? null : d.closures[i];
+  void put(RoomClosure? n) {
+    final all = [...d.closures];
+    if (n == null) {
+      if (i >= 0) all.removeAt(i);
+    } else if (i >= 0) {
+      all[i] = n;
+    } else {
+      if (all.length >= maxClosures) return;
+      all.add(n);
+    }
+    ctx.controller.set(d.copyWith(closures: all));
+  }
+
+  // (Its colours: those of the main piece across it.)
+  final type = c == null
+      ? null
+      : roomObjectType(switch (c.kind) {
+          ClosureKind.roadworks => 'cbBarrier',
+          ClosureKind.hoarding => 'cbHoarding',
+          ClosureKind.chainLink => 'fcChain',
+          ClosureKind.crates => 'cbCrates',
+        });
+  return [
+    ChoiceRow('Closed off', [
+      Choice('No', selected: c == null, pick: () => put(null)),
+      for (final k in ClosureKind.values)
+        Choice(
+          k.label,
+          selected: c?.kind == k,
+          pick: () => put(
+            c?.copyWith(kind: k, colourway: () => null) ??
+                RoomClosure(id: d.freeId('closed'), street: street, kind: k),
+          ),
+        ),
+    ], id: 'closure:$street'),
+    if (c != null) ...[
+      NumberRow(
+        'Closed where along it',
+        id: 'closureAt:$street',
+        value: c.at,
+        min: 0,
+        max: 1,
+        steps: 20,
+        format: (v) => '${(v * 100).round()}%',
+        onChanged: (v) => put(c.copyWith(at: v)),
+      ),
+      if (c.kind == ClosureKind.chainLink)
+        SwitchRow(
+          'A gate in it',
+          id: 'closureGate:$street',
+          value: c.gate,
+          onChanged: (v) => put(c.copyWith(gate: v)),
+        ),
+      if (type != null)
+        ChoiceRow('Closure colours', [
+          Choice(
+            'As made',
+            selected: c.colourway == null,
+            pick: () => put(c.copyWith(colourway: () => null)),
+          ),
+          for (final w in colourwaysOf(type))
+            Choice(
+              w.label,
+              selected: c.colourway == w.id,
+              pick: () => put(c.copyWith(colourway: () => w.id)),
+            ),
+        ], id: 'closureColours:$street'),
+    ],
+  ];
+}
+
+String _streetName(RoomDesign d, RoomStreet s) =>
+    'street ${d.streets.indexWhere((o) => o.id == s.id) + 1}';
+
+/// A street's lanes: a road type in one go, the lanes each way, their
+/// width, the median, the side traffic keeps to and the speed class.
+List<PageRow> _laneRows(RoomStreet s, void Function(RoomStreet) set) {
+  String lanes(double v) => '${v.round()}';
+  return [
+    ChoiceRow('Road type', [
+      for (final (name, f, b, lane, median) in const [
+        ('Two-lane street', 1, 1, 3.0, 0.0),
+        ('One-way street', 1, 0, 3.5, 0.0),
+        ('Four-lane road', 2, 2, 3.25, 0.0),
+        ('Six-lane road', 3, 3, 3.25, 0.0),
+        ('Divided highway, 4 lanes', 2, 2, 3.5, 3.0),
+        ('Divided highway, 6 lanes', 3, 3, 3.5, 3.0),
+        ('Divided highway, 8 lanes', 4, 4, 3.5, 4.0),
+      ])
+        Choice(
+          name,
+          selected:
+              s.forward == f &&
+              s.backward == b &&
+              (s.median > 0) == (median > 0) &&
+              (s.laneWidth - lane).abs() < 0.01,
+          pick: () {
+            final next = s.withLanes(
+              forward: f,
+              backward: b,
+              lane: lane,
+              median: median,
+            );
+            set(median > 0 ? next.copyWith(edges: true) : next);
+          },
+        ),
+    ], id: 'streetType:${s.id}'),
+    NumberRow(
+      'Lanes the way it runs',
+      id: 'streetFwd:${s.id}',
+      value: s.forward.toDouble(),
+      min: 0,
+      max: RoomStreet.maxLanes.toDouble(),
+      steps: RoomStreet.maxLanes,
+      format: lanes,
+      onChanged: (v) => set(s.withLanes(forward: v.round())),
+    ),
+    NumberRow(
+      'Lanes the other way',
+      id: 'streetBack:${s.id}',
+      value: s.backward.toDouble(),
+      min: 0,
+      max: RoomStreet.maxLanes.toDouble(),
+      steps: RoomStreet.maxLanes,
+      format: (v) => v < 0.5 ? 'none (one-way)' : lanes(v),
+      onChanged: (v) => set(s.withLanes(backward: v.round())),
+    ),
+    NumberRow(
+      'Lane width',
+      id: 'streetLane:${s.id}',
+      value: s.laneWidth,
+      min: RoomStreet.minLane,
+      max: RoomStreet.maxLane,
+      steps: ((RoomStreet.maxLane - RoomStreet.minLane) * 4).round(),
+      format: _metres,
+      onChanged: (v) => set(s.withLanes(lane: v)),
+    ),
+    NumberRow(
+      'Median',
+      id: 'streetMedian:${s.id}',
+      value: s.median,
+      min: 0,
+      max: RoomStreet.maxMedian,
+      steps: (RoomStreet.maxMedian * 2).round(),
+      format: (v) => v == 0 ? 'none' : _metres(v),
+      onChanged: (v) => set(s.withLanes(median: v)),
+    ),
+    ChoiceRow('Traffic keeps to the', [
+      for (final v in DriveSide.values)
+        Choice(
+          v.label,
+          selected: s.drive == v,
+          pick: () => set(s.copyWith(drive: v)),
+        ),
+    ], id: 'streetDrive:${s.id}'),
+    ChoiceRow('Speed class', [
+      Choice(
+        'From its lanes (${s.copyWith(speed: () => null).speedClass.label})',
+        selected: s.speed == null,
+        pick: () => set(s.copyWith(speed: () => null)),
+      ),
+      for (final v in RoadSpeed.values)
+        Choice(
+          '${v.label} (${v.kmh} km/h)',
+          selected: s.speed == v,
+          pick: () => set(s.copyWith(speed: () => v)),
+        ),
+    ], id: 'streetSpeed:${s.id}'),
+  ];
+}
+
+/// A street laid in pieces: its start and heading, each piece (a
+/// straight's length, a curve's turn and radius, the lanes and median at
+/// its end), added and removed.
+List<PageRow> _roadPieceRows(
+  RoomDesign d,
+  RoomStreet s,
+  void Function(RoomStreet) set,
+) {
+  String deg(double v) => '${v.round()}°';
+  void setPiece(int k, RoadPiece p) => set(
+    s.copyWith(
+      pieces: [for (final (j, q) in s.pieces.indexed) j == k ? p.fitted : q],
+    ),
+  );
+  final (px, pz) = s.points.first;
+  final slip = s.slip;
+  // (Streets a slip road may join: the others, not slip roads themselves.)
+  final hosts = [
+    for (final o in d.streets)
+      if (o.id != s.id && !(o.byPieces && o.slip != null)) o,
+  ];
+  final net = streetNetOf(d);
+  final host = slip == null
+      ? -1
+      : net.streets.indexWhere((o) => o.id == slip.street);
+  final rows = <PageRow>[
+    ChoiceRow('Starts', [
+      Choice(
+        'From its own start',
+        selected: slip == null,
+        pick: () => set(s.copyWith(slip: () => null).fitted),
+      ),
+      for (final o in hosts)
+        for (final kind in SlipKind.values)
+          Choice(
+            '${kind == SlipKind.off ? 'Off-ramp of' : 'On-ramp to'} '
+            '${_streetName(d, o)}',
+            selected: slip?.street == o.id && slip?.kind == kind,
+            pick: () => set(
+              s
+                  .copyWith(
+                    slip: () => (slip ?? RoadSlip(street: o.id)).copyWith(
+                      street: o.id,
+                      kind: kind,
+                    ),
+                  )
+                  .fitted,
+            ),
+          ),
+    ], id: 'streetSlip:${s.id}'),
+    if (slip != null) ...[
+      NoteRow(
+        slip.kind == SlipKind.off
+            ? 'An off-ramp starts beside that road\'s outermost lane and '
+                  'runs the way its traffic goes, widening out of it over '
+                  'its first ${_metres(StreetNet.slipTaper)}; lay its pieces '
+                  'away from there.'
+            : 'An on-ramp is laid back from where it joins that road\'s '
+                  'outermost lane (its traffic drives the other way, '
+                  'towards that road, and merges in over its last '
+                  '${_metres(StreetNet.slipTaper)}).',
+      ),
+      ChoiceRow('Side', [
+        Choice(
+          'Right of the way it is laid',
+          selected: slip.right,
+          pick: () => set(s.copyWith(slip: () => slip.copyWith(right: true))),
+        ),
+        Choice(
+          'Left',
+          selected: !slip.right,
+          pick: () => set(s.copyWith(slip: () => slip.copyWith(right: false))),
+        ),
+      ], id: 'streetSlipSide:${s.id}'),
+      if (host >= 0)
+        NumberRow(
+          'Where along it',
+          id: 'streetSlipAt:${s.id}',
+          value: slip.at.clamp(0.0, net.length(host)),
+          min: 0,
+          max: math.max(1, net.length(host)),
+          steps: math.max(1, net.length(host).round()),
+          format: _metres,
+          onChanged: (v) => set(s.copyWith(slip: () => slip.copyWith(at: v))),
+        ),
+    ],
+    if (slip == null) ...[
+      NumberRow(
+        'Start across',
+        id: 'streetX:${s.id}:0',
+        value: px.toDouble(),
+        min: 0,
+        max: (d.width - 1).toDouble(),
+        steps: d.width - 1,
+        format: (v) => _metres(v * RoomDesign.cell),
+        onChanged: (v) => set(s.copyWith(points: [(v.round(), pz)])),
+      ),
+      NumberRow(
+        'Start back to front',
+        id: 'streetZ:${s.id}:0',
+        value: pz.toDouble(),
+        min: 0,
+        max: (d.depth - 1).toDouble(),
+        steps: d.depth - 1,
+        format: (v) => _metres(v * RoomDesign.cell),
+        onChanged: (v) => set(s.copyWith(points: [(px, v.round())])),
+      ),
+      NumberRow(
+        'Start heading',
+        id: 'streetHeading:${s.id}',
+        value: s.heading.toDouble(),
+        min: 0,
+        max: 345,
+        steps: 23,
+        format: deg,
+        onChanged: (v) => set(s.copyWith(heading: v.round())),
+      ),
+    ],
+  ];
+  for (final (k, p) in s.pieces.indexed) {
+    final most = RoadPiece.maxRiseFor(p.lengthM);
+    final curve = p.kind == RoadPieceKind.curve;
+    rows.addAll([
+      HeadingRow(
+        'Piece ${k + 1} · ${p.kind.label}'
+        '${curve ? ' ${p.angle > 0 ? 'right' : 'left'} ${deg(p.angle.abs())}' : ''}'
+        ' · ${_metres(p.lengthM)}${p.changes ? ' · lanes change' : ''}'
+        '${p.rise != 0 ? ' · ${p.rise > 0 ? 'climbs' : 'falls'} ${_metres(p.rise.abs())}' : ''}'
+        '${p.bridge ? ' · bridge' : ''}',
+      ),
+      ChoiceRow('Kind', [
+        for (final v in RoadPieceKind.values)
+          Choice(
+            v.label,
+            selected: p.kind == v,
+            pick: () => setPiece(k, p.copyWith(kind: v)),
+          ),
+      ], id: 'roadKind:${s.id}:$k'),
+      if (curve) ...[
+        NumberRow(
+          'Turn (left − / right +)',
+          id: 'roadAngle:${s.id}:$k',
+          value: p.angle,
+          min: -RoadPiece.maxAngle,
+          max: RoadPiece.maxAngle,
+          steps: 24,
+          format: deg,
+          onChanged: (v) => setPiece(k, p.copyWith(angle: v)),
+        ),
+        NumberRow(
+          'Radius',
+          id: 'roadRadius:${s.id}:$k',
+          value: p.radius,
+          min: RoadPiece.minRadius,
+          max: 120,
+          steps: 57,
+          format: _metres,
+          onChanged: (v) => setPiece(k, p.copyWith(radius: v)),
+        ),
+      ] else
+        NumberRow(
+          'Length',
+          id: 'roadLen:${s.id}:$k',
+          value: p.length,
+          min: RoadPiece.minLength,
+          max: RoadPiece.maxLength,
+          steps: 49,
+          format: _metres,
+          onChanged: (v) => setPiece(k, p.copyWith(length: v)),
+        ),
+      for (final (label, key, value) in [
+        ('Lanes the way it runs, by its end', 'f', p.forward),
+        ('Lanes the other way, by its end', 'b', p.backward),
+      ])
+        NumberRow(
+          label,
+          id: 'roadLanes$key:${s.id}:$k',
+          value: (value ?? -1).toDouble(),
+          min: -1,
+          max: RoomStreet.maxLanes.toDouble(),
+          steps: RoomStreet.maxLanes + 1,
+          format: (v) => v < 0 ? 'as before' : '${v.round()}',
+          onChanged: (v) {
+            final n = v < 0 ? null : v.round();
+            setPiece(
+              k,
+              key == 'f'
+                  ? p.copyWith(forward: () => n)
+                  : p.copyWith(backward: () => n),
+            );
+          },
+        ),
+      NumberRow(
+        'Climb (falls below 0)',
+        id: 'roadRise:${s.id}:$k',
+        value: p.rise.clamp(-most, most),
+        min: -most,
+        max: most,
+        steps: math.max(2, (most * 20).round()),
+        format: (v) => v.abs() < 0.05
+            ? 'level'
+            : '${v > 0 ? 'up' : 'down'} ${v.abs().toStringAsFixed(1)} m',
+        onChanged: (v) => setPiece(k, p.copyWith(rise: v.abs() < 0.05 ? 0 : v)),
+      ),
+      ChoiceRow('Under it', [
+        Choice(
+          'The land (built up or cut away)',
+          selected: !p.bridge,
+          pick: () => setPiece(k, p.copyWith(bridge: false)),
+        ),
+        Choice(
+          'A bridge: a deck on piers',
+          selected: p.bridge,
+          pick: () => setPiece(k, p.copyWith(bridge: true)),
+        ),
+      ], id: 'roadBridge:${s.id}:$k'),
+      NumberRow(
+        'Median by its end',
+        id: 'roadMedian:${s.id}:$k',
+        value: p.median ?? -0.5,
+        min: -0.5,
+        max: RoomStreet.maxMedian,
+        steps: (RoomStreet.maxMedian * 2).round() + 1,
+        format: (v) => v < 0 ? 'as before' : (v == 0 ? 'none' : _metres(v)),
+        onChanged: (v) =>
+            setPiece(k, p.copyWith(median: () => v < 0 ? null : v)),
+      ),
+      if (s.pieces.length > 1)
+        ActionRow(
+          'Remove this piece',
+          id: 'removeRoadPiece:${s.id}:$k',
+          icon: Icons.remove_circle_outline,
+          run: (_) => set(
+            s.copyWith(
+              pieces: [
+                for (final (j, q) in s.pieces.indexed)
+                  if (j != k) q,
+              ],
+            ),
+          ),
+        ),
+    ]);
+  }
+  if (s.pieces.length < RoomStreet.maxPieces) {
+    for (final (label, piece) in const [
+      ('Add a straight', RoadPiece()),
+      ('Add a curve right', RoadPiece(kind: RoadPieceKind.curve, angle: 45)),
+      ('Add a curve left', RoadPiece(kind: RoadPieceKind.curve, angle: -45)),
+    ]) {
+      rows.add(
+        ActionRow(
+          label,
+          id: 'addRoadPiece:${s.id}:${piece.kind.name}${piece.angle}',
+          icon: Icons.add,
+          run: (_) => set(s.copyWith(pieces: [...s.pieces, piece])),
+        ),
+      );
+    }
   }
   return rows;
 }

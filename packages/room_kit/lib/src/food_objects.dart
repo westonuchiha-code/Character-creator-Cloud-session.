@@ -48,6 +48,7 @@ import 'package:engine3d/engine3d.dart';
 import 'audio_geo.dart' show AgGeo, AgP, agTop;
 import 'bake_geo.dart';
 import 'catalogue.dart';
+import 'low_detail.dart';
 import 'colourways.dart';
 
 // ---------------------------------------------------------------- colours
@@ -1996,20 +1997,38 @@ void _toast(ShapeKit k) {
 /// glass (the swap), a paper cup with a straw. The glasses are clear.
 void _drink(ShapeKit k) {
   final f = _Kit();
-  // Beer: a straight glass, 74 mm across, 150 tall.
+  // Beer: a straight glass, 74 mm across, 150 tall (in low detail,
+  // low_detail.dart: 8 sides, the beer in one ring).
+  final lo = buildingLowDetail;
+  final seg = lo ? 8 : 24, rings = lo ? 1 : 4;
   final beer = f.on({0});
   const pint = [(0.03, 0.0), (0.031, 0.003), (0.036, 0.14), (0.037, 0.15)];
   final pb = _Bowl(pint, wall: 0.003, fill: 0.012);
-  _spin(beer, 'glass', [...pb.prof, (0.0, 0.012)], rep: 0.03);
-  _spin(beer, 'beer', [
-    for (var i = 0; i <= 4; i++)
-      (pb.rIn(0.0125 + 0.1075 * i / 4) - 0.0012, 0.0125 + 0.1075 * i / 4),
-  ], rep: 0.03);
-  _spin(beer, 'foam', [
-    (pb.rIn(0.12) - 0.0012, 0.12),
-    (pb.rIn(0.138) - 0.0012, 0.138),
-    (0.0, 0.14),
-  ], rep: 0.03);
+  _spin(beer, 'glass', [...pb.prof, (0.0, 0.012)], rep: 0.03, seg: seg);
+  _spin(
+    beer,
+    'beer',
+    [
+      for (var i = 0; i <= rings; i++)
+        (
+          pb.rIn(0.0125 + 0.1075 * i / rings) - 0.0012,
+          0.0125 + 0.1075 * i / rings,
+        ),
+    ],
+    rep: 0.03,
+    seg: seg,
+  );
+  _spin(
+    beer,
+    'foam',
+    [
+      (pb.rIn(0.12) - 0.0012, 0.12),
+      if (!lo) (pb.rIn(0.138) - 0.0012, 0.138),
+      (0.0, 0.14),
+    ],
+    rep: 0.03,
+    seg: seg,
+  );
   // Iced coffee: a footed glass, 84 mm across, 160 tall.
   final coffee = f.on({1});
   const outside = [

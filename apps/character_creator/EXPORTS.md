@@ -1422,8 +1422,43 @@ alone). The Locker gets the model tagged `car` and its body. Also:
   `frontShare`), `lights` (each lamp: `kind`, its `node` and `litNode`,
   `side`, `position`, `direction`, `color`; a tail lamp is listed as
   `tail` and `brake`), `glow` (`underglow`, `dash`, `color`),
-  `livery` (its kind, colours, race number, plates, wear, dirt) and
-  `tyres` (`kind`, `tread`: its tread id (see Skid marks), `widthMm`).
+  `livery` (its kind, colours, race number, plates, wear, dirt),
+  `tyres` (`kind`, `tread`: its tread id (see Skid marks), `widthMm`) and
+  `upholstery` (what the seats are covered in: `seats`, the seats'
+  kind; `cover`, the panels' cover (`plain`, `velour`, `corduroy`,
+  `quilted`, `check`, `leather`, `pleated`, `tufted`, `suede`, `boucle`,
+  `shag`, `sportCloth`, `tweed`, `tartan`, `zebra`, `harlequin`,
+  `stripes`, `motifs`); `material`, what that is made of (`vinyl`,
+  `velour`, `corduroy`, `leather`, `cloth`, `suede`, `boucle`, `fur`);
+  `sides`, the bolsters' material; `wholeSeat`, the pattern runs round
+  the sides too; `colors`: `sides`, `panels`, `pattern`, ARGB; checked
+  on every body by `packages/car_kit/test/interior_test.dart`) and
+  `back` (what fills the back: `fit` (`none`, `lined`, `camper`, `tools`,
+  `bikes`, `skatePile`, `lounge`, `trash`, `computers`, `tinyRoom`,
+  `bottleCrates`, `bar`, `parts`, `atv`, `lumber`, `crates`, `hay`, `sacks`,
+  `firewood`, `tarp`, `canopy`), `place` (`cabin`: behind the front seats, `bed`: a
+  truck's bed, null when empty), `colors` (`lining`, `fitOut`, ARGB),
+  `massKg` (added to `mass`), `lights` (fairy lights, lit with the dials:
+  their bulbs are the `light.fairy` node, lamp `dash`), `overEngineLid`
+  (it lies over the engine's lid in the bed's floor: lift it out before
+  opening it), `box` (`{min, max}` of the fill), `triangles` (what the
+  fill draws), `roomTriangles` (how many of those are the Room
+  Creator's things in it) and `roomItems` (which things: room_kit
+  object ids, e.g. `sdGlass`, `skCrt`, `sfBinBags`); its pieces are the
+  `back.*` nodes. The Room Creator's things (trash, computer junk, the
+  tiny room, the bottle crates, the bar) keep their own materials and
+  pictures: each such piece's material is named `room <material>` with
+  `extras.room` the room_kit material (`objects`: its colours alone;
+  `tex:<id>`: room_kit's picture `<id>`), the picture is in the file as
+  image `room:<id>` at room_kit's own size (also in `textureSizes`), and
+  see-through glass is the car's `plastic`. Their light is baked into
+  their vertex colours as the car's own is. Round small things (soda
+  cans, bottles, a beer glass) are room_kit's **low-detail** versions
+  (8 sides, fewer rings, no pull tab or cap underside: about a quarter
+  of the triangles, the same labels and colours); the Room Creator
+  itself always builds them in full. Checked on every body (and read
+  back from the file, with each room picture) by
+  `packages/car_kit/test/back_fit_test.dart`).
   Labels and estimates, for a game to start from.
 - `seats` (the seat nodes' names) and `cabin`: the room over the seats,
   for seating people: `floorY`, `roofY`, `lining` (`[z, y]`: the roof
@@ -2332,8 +2367,15 @@ Each one:
 | Key | Value |
 |-----|-------|
 | `id` | its name |
-| `points` | `[[x, z], ...]` cells (2-12) its middle line runs through; a cell's middle is where the line goes |
-| `width` | the road's width in metres (3-14; default 6, two 3 m lanes) |
+| `points` | `[[x, z], ...]` cells (2-12) its middle line runs through; a cell's middle is where the line goes. Laid in pieces: one, its start |
+| `width` | the road's width in metres at its start, all its lanes and the median (3-36; default 6, two 3 m lanes) |
+| `forward`, `backward` | lanes (0-4) running the way it is laid and the other way (default 1 each; written only when not 1; 0 one way: a one-way road, its lanes centred on its line). Each lane is `(width - median) / (forward + backward)` wide, the same all along |
+| `median` | the median's width at its start in metres (0-8; default 0, written only when not 0): a raised strip between the two ways, kerbed and paved like the pavements, `kerb` high |
+| `drive` | `right` (default, not written) or `left`: the side traffic keeps to; on the right the `forward` lanes are right of the way it is laid |
+| `speed` | `residential`, `town`, `main`, `highway` (missing: from its lanes, see Roads and traffic) |
+| `heading`, `pieces` | (only when laid in pieces) the way it sets off from its start (degrees about +Y, 0 = +Z, 90 = +X, steps of 15) and its pieces end to end: `{kind: straight, length}` (2-100 m) or `{kind: curve, radius, angle}` (radius 6-250 m to its middle line, grown to keep its inside edge 3 m from the curve's middle; angle up to ±180°, + turns right), each with optional `forward`, `backward`, `median`: the lanes and median by its end (missing: as before), changing smoothly (eased) along it; optional `rise` (metres it climbs, below 0 falls; at most its length × tan 12° / 1.5, the Track kit's limit; missing: 0) and `bridge` (`true`: a deck on piers, see Roads and traffic) |
+| `rails` | guardrails along its sides: `both`, `left`, `right` (of the way it is laid; missing: none). A steel W-beam on posts out past its pavement (or its edge), built as `street_rails_<street>` (extras `street: rails`, `of`); up its ramps and across its bridges (where the bridge is widened to hold it); broken where another street meets it, inside a slip road's taper and at the area's edge |
+| `slip` | (only when laid in pieces) a slip road of another street: `{street, at, side, kind}`: that street's `id`, metres along it, `right` or `left` of the way it is laid, `off` (an off-ramp: starts there beside its outermost lane, laid the way that side's traffic goes, all its lanes `forward`) or `on` (an on-ramp: laid back from where it joins, all its lanes `backward`, driving towards that street); its start and heading come from that street (its own `points` and `heading` are kept but not used) |
 | `walk` | each pavement's width in metres (0-5; default 2.5) |
 | `kerb` | the kerb's height in metres (0-0.25; default 0.12): the pavement's top over the land |
 | `style` | `town` (blue-black asphalt `phAsphalt`, warm slabs `phPavement`, a yellow centre line) or `plain` (grey asphalt `phAsphaltGrey`, concrete `phConcrete`, white lines); kerbstones are `phKerb` |
@@ -2345,7 +2387,11 @@ Streets that meet join with rounded kerbs (a 2.5 m radius): the road is
 the smooth union of each street's band. The road lies 2 cm over the land;
 the pavement lies `kerb` over it, so the ground's height there (and what
 stands on it) is the land's plus `kerb`. Lines are plain painted bands,
-with no text; they stop near junctions, bends and the ends.
+with no text; they stop near junctions, bends and the ends. Lane lines
+(white, dashed 3 m with 5 m gaps, 9 m on a highway) run between lanes
+going the same way where the lane outside is full width; with `edges`, a
+median has a line along each side in the centre line's colour; a road
+laid in pieces has no bends, its lines follow its curves and tapers.
 
 In the .glb the streets are `street_<material>` nodes (layer -1, with
 per-triangle sort offsets like the terrain's), one per material:
@@ -2357,9 +2403,87 @@ the land) and `street_street_paint_RRGGBB` (the painted lines, material
 `surface` or `paint`; the first one also has `streets`: each street's JSON
 as above plus `line` (its middle line in metres, `[[x, z], ...]`, room
 space) and `crossings` (the zebras as `[from, to]` metres along that
-line), for a game's road graph or traffic. Checked by
+line), for a game's road graph (lanes and traffic: see Roads and traffic). Checked by
 `packages/room_kit/test/streets_test.dart` (the .glb holds every street
 mesh and loads back).
+
+### Roads and traffic
+
+What a game needs to drive traffic on a room's streets and to join roads
+on, in the .glb's file extras `roads` (`packages/room_kit/lib/src/road_data.dart`
+`streetGameData`, `glb_export.dart`; checked by
+`packages/room_kit/test/roads_test.dart`, which exports a highway and a
+town street and reads every item back, and
+`apps/character_creator/test/room_roads_test.dart`). Points are `[x, y, z]`
+metres in room space (+Y up), on the road's surface (the land plus 2 cm);
+`s` is metres along the street's middle line from its first point;
+`yaw` is degrees about +Y (0 = +Z, 90 = +X, as a car's .glb faces +Z).
+
+**`extras.roads`**: one entry a street (every street, laid through points
+or in pieces):
+
+| Key | Value |
+|-----|-------|
+| `id`, `laid` | the street's id; `points` or `pieces` |
+| `drive` | `right` or `left`: the side traffic keeps to |
+| `speedClass`, `speedKmh` | `residential` 30, `town` 50, `main` 70, `highway` 100 (km/h): its own, else from its lanes (a median and 2+ lanes a way anywhere: `highway`; 2+ lanes a way: `main`; else `town`) |
+| `laneWidth`, `width`, `walk`, `kerb` | metres: each lane, the road at its start, each pavement, the kerb (and median) height |
+| `length` | metres along its middle line |
+| `centreLine` | `{spacing: 2, s, points}`: its middle line every 2 m and its end |
+| `pieces` | (laid in pieces) each piece as in the design with `index`, `from`, `to` (`s`), `lanesStart` and `lanesEnd` (`{forward, backward, median}`), and on a curve `curveKmh`: the comfortable speed round it (a quarter of g sideways, never over `speedKmh`): what traffic slows to |
+| `lanes` | each lane (each run of it, if it comes and goes): `id` (`<street>_f<n>` forward, `<street>_b<n>` backward, `_2`... for a later run), `street`, `direction` (`forward`: the way the street is laid; `backward`), `index` (0 next to the middle or the median: the fast lane; higher outwards), `from`, `to` (`s`), `speedKmh`, `width` (its full width), `begins` / `ends` (`roadEnd`, or `taper`: it opens from the road's edge, `opensFrom` the lane inside it, or narrows away, `mergesInto` the lane inside it), `s`, `points` and `widths` (every 2 m **in the order its traffic drives**: a backward lane's run from high `s` to low), `full` (`[from, to]` in `s`: where it is its full width; traffic drives in it and cars are put in it only there, a taper is narrower than a car). Its points are at their real heights: on a ramp on the embankment or in the cutting, on a bridge on its deck, so traffic over and under a bridge never meets. A slip road's lane `begins` `slip` with `divergesFrom` (the lane of the street it leaves, its outermost on that side) and `divergesAt` (`s` on that street), or `ends` `slip` with `mergesInto` and `mergesAt`; `taper` (metres, 12, or 60% of a short slip road): over its first (or last) metres it widens from nothing at that lane's edge, quickly at first (width × (1 − (1 − t)²), t its share of the taper), its `full` span starting where the taper ends. That street's lane lists it in `exits` (`{lane, s}`: where traffic may leave for it) or `entries` (where traffic joins from it) |
+| `ends` | its two ends: `end` (`start` or `end`), `s`, `position` (the middle line's end), `outward` (a level unit, out of the road) and its `yaw`, `lanes` (`{forward, backward, median, laneWidth, drive}`: the profile another road must have to join on), `left`, `right` (metres from `position` to the road's edges, looking out), `across` (the lanes there, left to right looking out: `{lane, offset, leaving}`, `offset` metres right of `position`, `leaving` true for traffic driving out of this end), `joins` (`{street, s}` when the end lies on another street's road: traffic turns into that street there; a slip road's start also has `slip`: `off` or `on`; else null) and `open` (no street there: where a road in another area can join on; end a road on the area's edge to join areas) |
+| `slip` | (a slip road) `{street, at, side, kind}` as in the design |
+| `loop` | `true` on a ring (a roundabout): it ends where it starts, so it has no `ends`; its lanes have `loop: true` (their last point is their first) |
+| `joined` | the streets ending on its road, in order along it: `{street, end, s}` (that street's `end`, `start` or `end`, joins this one `s` metres along it). On a roundabout: where each road comes in, so traffic knows where to leave the ring. A street ending on a roundabout stops at the ring's outer edge (its lanes still run to the ring's middle line) |
+| `rails` | its guardrails, each run along one side: `side` (`left`, `right` of the way it is laid), `from`, `to` (`s`), `height` (0.78 m, the rail's top over its foot), `postGap` (2 m), `s` and `points` (about every metre: `[x, y, z]` the rail's foot at the road's height, 0.45 m out past the pavement or the road's edge), `ground` (each point's lowest reach for a post: the ground, or the deck's own height on a bridge). A barrier a car hits |
+| `bridges` | its bridges (bridge pieces in a row): `id` (`<street>_<n>`), `from`, `to`, `length` (`s`, metres), `deck` (`{lowest, highest}`: its road's height; `depth` 0.6 m under it, `parapet` 0.9 m high along each side), `piers` (`{position: [x, y, z] at its foot, height, size: 0.8}`, square, under its middle on a deck under 10 m wide, else two; none on a road or pavement), `over` (each street under it: `{street, s, clearance}`, the least room in metres between that road and the deck's underside), `longestSpan` (metres between its ends and piers), `marks` |
+| `crossings` | the zebra crossings as `[from, to]` in `s` |
+| `marks` | what does not work well, for a game's AI to read: `{kind, from, to, note}`: `pastAreaEdge` (its road runs past the area's edge and is cut off there); `heightGap` (with `gap`: an end meets the road it joins this many metres above it, below 0 below: traffic cannot drive across); `lowClearance` (with `street`, `clearance`: under 4 m over a road under its bridge: tall bodies and roof loads may not pass); `longSpan` (with `span`: over 30 m without a pier) |
+
+To join two areas' roads: put them side by side so an `open` end of one
+meets an `open` end of the other at the same `position`, `outward`
+opposite, with the same `lanes`; then lane `across[k]` of one meets
+`across[n - 1 - k]` of the other. Lanes are continuous along a street
+(through its pieces and tapers): a car follows its lane's `points`; where
+a lane `ends` with `mergesInto` it changes into that lane before the end.
+
+Ramps and bridges: a piece's `rise` builds the land up under it (an
+embankment, its bank easing back to the land) or cuts it away (a
+cutting); a run of climbing pieces is one smooth climb, level where the
+climb ends. A `bridge` piece's road is a deck on its own, built as
+`street_bridge_<street>_<n>_<material>` nodes (extras `street: bridge`,
+`bridge: <street>_<n>`): its road (lane lines painted), walkways and
+median a kerb higher, and its concrete (`..._concrete`, the concrete
+photo tile `tex:np_concrete`, each face shaded: light parapet tops and
+coping, the faces, a darker edge beam and underside, piers with a wider
+cap): low parapets, the deck's faces and underside, square piers down to
+the land. Nothing of it is in
+the street shape on the land: a road under it is built whole, the land
+under it is left as it is (easing up to its ends), and roads crossing
+under it do not meet it (no landing, no zebra, no join).
+
+The sample "Road network" (`roadSample`): a divided highway (2 + 2 lanes
+3.5 m, a 3 m median) gaining a lane each way, curving and dropping it
+again, open ends on two edges; a four-lane road curving and narrowing to
+two lanes into a T with a town street. The sample "Interchange"
+(`interchangeSample`): a diamond interchange: a divided highway (2 + 2)
+in a 2.6 m cutting, a two-lane road crossing over it on embankments and a
+30 m bridge (4.5 m clear under it), four one-lane slip roads (off-ramps
+climbing to the crossing road before the bridge, on-ramps coming down
+after it); checked by `packages/room_kit/test/road_bridges_test.dart`.
+The sample "Town streets" (`townStreetsSample`): a one-lane roundabout
+(`RoomStreet.roundabout`: two half-circle pieces, one-way, the island on
+the drivers' left for right-hand traffic, on their right for left-hand)
+with four roads joining it: two town streets with pavements and lamps,
+one lined with shops on paved lots; a country road with guardrails both
+sides and utility poles; a plain road with a guardrail on its right and
+roadworks (a barricade, cones). Lamps and poles set along a street in one
+go (`lineStreet` in `road_furniture.dart`) are ordinary objects (`obj_*`
+nodes with their light data); checked by
+`packages/room_kit/test/road_town_test.dart` (roundabouts, joins,
+guardrails, paved lots, furniture, the bridges' concrete, all read back
+from the .glb).
 
 ### Race tracks (version 5)
 
@@ -2427,6 +2551,7 @@ levels and ramps) with their fronts to the pavement. Each one:
 | `sign`, `stairs`, `clutter`, `arches`, `deck`, `beams` | a blank sign board (a picture slot); side stairs up to outside walkways; rooftop clutter (a water tank, AC units; a turret and antenna on round forms); arched doors and french windows; a timber deck along its front with steps; beam ends under the roof line |
 | `awning`, `acUnits`, `fireEscape`, `screen`, `timbered`, `roofStairs`, `crown`, `corners` | a striped awning over the ground floor; AC units under some upper windows; a fire escape down its right side (3 floors or more); a big blank screen over its upper front (a picture slot, glowing at night); timber framing; outside stairs up its right side to a flat roof; a band round its parapet, lit at night; a compound's round corner towers |
 | `lit` | its windows lit (night): most of them, about one in four left dark, the same ones each time |
+| `paving`, `pavingFront` | a pavement on its lot (missing: none): `paving` metres (0.5-6) out from its walls, all round it, or only across its front with `pavingFront: true`; the streets' own slabs and kerb, joined to the streets' pavements where they meet, built with the streets (`street_ground_*` nodes; an area with at least one street). Things put on it stand on it at the kerb's height |
 | `units` | a terraced row: its front split into this many houses (1-8), each standing level on the ground in front of it, so a row steps down a slope, each in its own shade |
 | `wings` | up to 4 wings joined to it: `side` (`left`, `right`, `back`, `top`: on its roof), `along` and `back` (cells moved along that side; on the roof, back from the middle) and the wing's own `width`, `depth`, `form`, `floors` ... `crown` as above. A wing takes the building's place, facing and lighting. Side and back wings stand on its ground floor; a top wing on its roof |
 | `rooms` | `{door key: room name}`: the room each door leads to |
@@ -2585,6 +2710,13 @@ kinds at most).
 unchanged: the state is read from the flags (`on` true: `on`, false:
 `off`; `open` true: `open`, false: `closed`).
 
+**No state set** (a design written by hand or by a game's AI): an
+object whose type has states but whose `state` is missing (or not one
+of them) is built and exported in its type's starting state (a light
+`on`, everything else its first state), with the flags that go with it,
+just as the Creator places it (room_kit `startedObject`); the exported
+`design` carries that state. An object whose state is set keeps it.
+
 ## Dungeons: `<name>.building.json` + `<key>.room.json`
 
 A dungeon (caves, ruins, sewers, factories; room_kit's `dungeonBuildings`,
@@ -2637,7 +2769,7 @@ crumbled rooms: saved, closed, clear to walk, in the export).
 | Doors | `door_<id>` on its hinge, `extras`: `opening`, `tags: ['door']`, `state` (`closed`, `open`, `locked`; a shutter `half` too), `states`, `flags` (`{open}`; a shutter `{lift}`), `door: {width, height, swing, hinge, openAngle, axis}` |
 | Tracks | `track_<id>` (a group) holding `track_<id>_surface_<material>` (flat, layer -1) and `track_<id>_surface_raised_<material>` (ramps, banks, jumps: layer 0), `track_<id>_paint...` (kerbs, edge lines), `track_<id>_lines` (start/finish line and grid boxes, layer -1), `track_<id>_boost_<piece>` (the pads, unlit `glow`), `track_<id>_barriers_<material>` and `track_<id>_gantry`; each `extras`: `track`, `trackPart`. The game data is in the file extras `tracks` (see Track kit) |
 | Layers | a node drawn under the rest has `extras.layer` (-2 the terrain, -1 what lies flat on it: floor, streets, flat track): a reader that draws without a depth buffer (or with ground nudged back, as engine3d's loader does from it) keeps the ground's order as the Creator does |
-| Materials | unlit, the light baked into `COLOR_0` (linear, 16 bits a channel: `UNSIGNED_SHORT`, normalized, so dark colours keep their steps; the Room Creator's own light: ambient plus the sun's colour as much as a face turns to the sun, `roomSunDirection`; indoors `roomAmbient` and `roomSunColour`, outdoors the light under its sky, as the root's `extras.light` says: dimmer and cooler at dusk and night; glow parts lit up unbaked, their dark copies baked, see Glow): `floor`, `walls`, `ceiling` (32 px PNG textures, repeating, filtered as the look says), `shell`, `objects`, `glow`, `glass` (blended); per object texture `tex:<id>`, and for glow parts `glow:<id>` / `dim:<id>` (and `dim`): the same picture, named `tex:<id>` once in `images` |
+| Materials | unlit, the light baked into `COLOR_0` (linear, 16 bits a channel: `UNSIGNED_SHORT`, normalized, so dark colours keep their steps; the Room Creator's own light: ambient plus the sun's colour as much as a face turns to the sun, `roomSunDirection`; indoors `roomAmbient` and `roomSunColour`, outdoors the light under its sky, as the root's `extras.light` says: dimmer and cooler at dusk and night; outdoors at dusk and night also the pools of the lights that are on (street lamps, lantern posts, any object with a light: its `glow` point, `colour`, `range`, as the Creator's renderer lights round it, weighted by how much night it is, none in the day, and not on the light's own object, which switches with it; listed in the file extras `lightPools`); glow parts lit up unbaked, their dark copies baked, see Glow): `floor`, `walls`, `ceiling` (32 px PNG textures, repeating, filtered as the look says), `shell`, `objects`, `glow`, `glass` (blended); per object texture `tex:<id>`, and for glow parts `glow:<id>` / `dim:<id>` (and `dim`): the same picture, named `tex:<id>` once in `images` |
 | States | see "Room object states" below: every look's parts, glow parts with both materials, `extras.switch` on the object |
 
 File extras: `room`, `kind` (`room`), `look`, `units`, `up`, `forward`, `width`, `depth`,
@@ -2650,7 +2782,56 @@ walkable area and navmesh border), `wallRuns` (each `name`, `wall`,
 deck nodes), `triangles`, `vertices`, `textureSize` (the biggest
 picture's side), `textureSizes` (each picture's `[w, h]` by its name),
 `textureFilter`,
-`vertexColors`, `skidMarks` (which skid marks go on each ground, and
+`vertexColors`, `lightPools` (outdoors at dusk and night, when lights
+are on: `{night, lights}`: how much night it is, 0 to 1, and the light
+objects' nodes whose pools are baked into `COLOR_0`; a game lighting
+those lamps itself skips them, or uses a day export, so they are not lit
+twice; switching one off in a game leaves its baked pool, so a game
+that switches lamps lights them itself; checked by
+`packages/room_kit/test/road_town_test.dart`), `weather` (an outdoor
+area with streets, step 10j4: `{wet, puddles, wetMaterials}`: how wet
+it was exported, 0 dry to 1 soaked; the puddle nodes' names; and each
+street material's wet twin, `{"ground:phAsphalt":
+"ground:phAsphalt~wet", "street:paint_F0ECE2": "street:paint_F0ECE2~wet",
+...}`, both in `materials` and `images` whatever the export's wetness:
+a game swaps each street mesh's material to show rain, and back. Each
+street mesh's node extras also carry its own `dry` and `wet` material
+names. The puddles are nodes `puddle_<n>` (material `puddle`: unlit, no
+picture, its look in `COLOR_0`: the sky darker at the rim and the
+colour of the lights near it baked in), on the street, pavement or lot
+they lie on, hidden (`KHR_node_visibility`, `extras.visible: false`)
+when exported dry: a game shows them after rain. Their extras: `kind`
+(`kerbside`, `dip`, `pothole`, `pavement`, `lot`), `onStreet` or
+`onBuilding` (the street's or building's id), `centre` [x, y, z], `size` [long, across] in metres, `yaw`
+(degrees, its long way, 0 along +z), `tint` (its middle's colour as
+baked), `lights` (what tints it, strongest first: `{of, colour, pull}`,
+the node of the light or glowing object, its colour, its pull 0..1 on
+the middle; a game turning that light off can fade its share) and, near
+a traffic light, `signals` (`{of, signal: red|amber|green, colour,
+pull}`: the lenses' nodes, not baked, as the game lights them; it tints
+the puddle with the lit lens's colour times its pull); checked by
+`packages/room_kit/test/weather_wet_test.dart`), `timeOfDay` (an
+outdoor area set to a time of day, step 10j4 part 2: `{now, looks}`:
+the time it was exported at, and every time in order of its hour, each
+`{name: dawn|day|dusk|night, hour (6, 12, 18.5, 22: a suggestion; the
+game's clock decides), sky, horizon, glow, glowTurn, glowHeight,
+fadeHeight (as skyFade), fog, ambient, sun (the light's colours, as
+baked), night (0..1: how much night, the pools' strength), lightsOn
+(lamps, lights and lit windows on), file}` where `file` is the suffix of
+that time's .glb beside this one (`.dusk.glb`; empty for this file).
+Whether the lamps are still on at dawn is the game's choice, so dawn
+(`lightsEitherWay: true`, when the area has lights) comes both ways:
+`file` with them on, `fileLightsOff` (`.dawn.lightsoff.glb`) with them
+off and no pools baked; a game that wants lamps off at dawn uses that
+file (or crossfades from one to the other at the hour it switches them
+off). The top-level `lightsOn` says which this file is.
+Every time's file holds the same nodes and meshes, vertex for vertex;
+only `COLOR_0`, which lights' glow parts show, the lit windows and the
+lamps' `flags.on` differ: a game blends two times by mixing their
+`COLOR_0` per vertex and their sky, fog and light by these numbers, and
+switches the lights at the time `lightsOn` changes. The Game Pack lists
+the other files under `timesOfDay`; checked by
+`packages/room_kit/test/time_of_day_test.dart`), `skidMarks` (which skid marks go on each ground, and
 their pictures beside the file: see Skid marks), `tracks` and
 `breakables` (see Track kit), and `design` (the whole
 room JSON: it can be rebuilt from the .glb).
@@ -2794,7 +2975,8 @@ flying whole: a cone, a tyre wall, a marker post), `smashes` (breaks into
 pieces: a crate, a chevron board) or `explodes` (an explosive barrel:
 `blast` is the radius in metres); `speed` is the impact speed (m/s) that
 does it. The same is on the object's node as `extras.logic.breaks`. How it
-breaks (pieces, fire) is the game's.
+breaks (pieces, fire) is the game's. Fence panels add `stages`,
+`pieces`, `mass` and `fence` (see Fences that break).
 
 **Track props** (Room Creator objects, group Track; each with 4
 colourways): `tkTyreWall` (a stack of tyres, knocks), `tkJersey` (a
@@ -2866,6 +3048,296 @@ In Godot:
     func set_look(obj: Node3D, look: int) -> void:
         for n in obj.find_children("*_look_*", "", true, false):
             n.visible = n.get_meta("extras", {}).get("look", -1) == look
+
+### Fences that break
+
+Fences that line streets and lots (master list 10j5, step 1:
+`packages/room_kit/lib/src/fences.dart` lays them out,
+`fence_props.dart` shapes them, `fence_build.dart` puts them in the
+area; checked by `packages/room_kit/test/fences_test.dart`, which
+builds every fence in every state, checks it stands on the ground, leaves
+a car-wide gap when broken and draws in order, lays runs on a curving,
+climbing street, round a lot and along drawn points, and reads every item
+below back from the exported .glb; sheets:
+`apps/character_creator/tool/fence_sheet_test.dart`). They are only the
+assets and the data: when a fence breaks, how far bits fly and what a
+car feels are the game's.
+
+**Kinds** (catalogue objects, group Fence, 4 colourways each, one muted):
+`fcPicket` (a house's picket fence, 2.4 m panels), `fcFarm` (farm post
+and rail, 2.8 m), `fcMetal` (steel bars with spear tips, 2.4 m) and
+`fcMetalGate` (a steel double gate, 3.2 m, its two posts its own),
+`fcChain` (chain-link on steel tube posts, 2.6 m) and `fcChainGate` (a
+chain-link double gate, 3.2 m: broken, one leaf torn off and thrown, the
+other folded down with its mesh ripped). Each can also be placed on its
+own as an ordinary object.
+
+**In the design**: `fenceRuns` (outdoor areas, at most 32): `[{id, kind
+(picket|farm|metal|chain), colourway?, street + sides (both|left|right) |
+building + yard (metres out from its walls, 0.5-8) + gate | points ([[x,
+z] cells], gate)}]`. A street run lines it past its pavement (or its
+guardrail), facing the road, following its curves and hills, stopping
+where another street meets it, on bridges and at buildings. A lot run
+goes round the building and its wings (never through any building:
+it stops 0.3 m short of a wall), its way in at the front middle: the steel
+fence's is its gate, the wooden ones leave a 3.2 m opening. A points run
+follows its points, a way in in the middle of its longest side when
+`gate` is on.
+
+**In the file**: each panel is an object node `obj_<run>_<n>`
+(`extras.fence` its run, `fenceIndex`), standing at its middle, turned
+along the run, its posts upright and its infill following the ground.
+It carries every state; the one shown is `intact`. Its states:
+`intact`, `leaning` (dented back: pickets tipped with two knocked
+out and two hanging askew, farm rails cracked in
+a V with the top rail hanging, steel bowed), `broken` (broken through:
+a car-wide gap, jagged stubs left on the posts: snapped pickets and rail
+ends, steel bar ends bent back; the gate with one leaf torn off and the
+other hanging), `flat` (smashed flat on the ground), plus
+`leaningFront` and `flatFront` (the same hit from behind: it falls the
+other way), and the gate's `open`. The posts stand in every state. Each
+state's parts are under `<node>_state_<states>` with `extras.shownIn`:
+switch them as in Room object states (`set_state` below works).
+
+**Two ways to break one** (a game picks; both are in every file):
+
+- **Whole:** swap the panel's state. `extras.breaks.stages` says which
+  hit does what: `[{state, speed, from}]`, `speed` the impact (m/s) that
+  takes it to `state`, `from` the states it can come from (a fence only
+  gets worse: intact → leaning → broken → flat). Pick `leaning`/`flat`
+  when the car pushes it the way it faces back (away from `front`),
+  `leaningFront`/`flatFront` when it comes from behind.
+- **Chunks:** throw it in pieces with physics. `extras.breaks.pieces`:
+  `[{object, at, centre, yaw, mass, goneIn, part?}]`, every chunk the
+  panel is made of, together the whole panel: its posts (`part:
+  post`), and the infill in game-sized chunks (picket: 0.6 m sections of
+  rail and pickets; farm: each rail in pieces; steel: 0.6 m sections;
+  gate: its two leaves, `part: leaf`). `at` is where the chunk's own
+  model sits on the panel (panel space: x along it, +z its front, y up
+  from its foot), turned `yaw` degrees about +Y; `centre` is the chunk's
+  middle (its centre of mass), `mass` kg. Each chunk's model is a hidden
+  node under `fence_pieces` (`extras.visible: false`, `fencePieces:
+  true`): `fencepiece_<object>_<colourway|original>`, `extras: {fencePiece,
+  colourway, label}`, in the colourway of the runs that use it. To
+  break it through: show `broken` and copy the chunks whose `goneIn`
+  holds `broken` (the rest are the stubs `broken` keeps) to the panel's
+  transform × `at`, then fling them; to smash it apart entirely: hide the
+  panel and throw every chunk (a post too, to knock the post out). On a
+  slope a panel's infill follows the ground, so the chunks sit a little
+  off it there. `extras.breaks.mass` is the infill's weight (posts left
+  out).
+
+**`extras.fenceRuns`**: `{runs, pieces}`. `runs`: one each `{id, kind,
+object, colourway, along (street|lot|points), street + sides | building +
+yard + gate | points, panels, marks}`; `panels` in order: `{node, id,
+object, index, from, to (its post feet, room space), length, yaw, along,
+front (level units; front faces the road on a street, out from a lot),
+posts {from, to} (whether it owns the post at each end: neighbours share
+one), prev, next (the panels sharing its posts, null at an end or a way
+in), states, state}`. `marks`: combinations that do not work well, for a
+game's AI to read rather than for us to fix: `{kind: steep, node, rise,
+note}` where a panel's ground climbs more than 1 in 4 (its infill
+shears to follow). `pieces`: every chunk node's extras, by node name.
+
+**`extras.breakables`** lists each panel (`{node, object, fence, kind:
+smashes, speed, stages, pieces, mass}`); a chunk on its own (placed as an
+object) is `kind: knocks`.
+
+In the Room Creator: a street's **Fence along it** and a building's
+**Fence round its lot** (see the manual).
+
+### Building walls that break
+
+A building's ground-floor walls can be smashed through (master list
+10j5, step 2: `packages/room_kit/lib/src/building_breaks.dart`, with
+`building_build.dart` leaving each section's place open in the wall;
+checked by `packages/room_kit/test/building_walls_test.dart`, which
+builds every building type, checks every section's states, its
+car-sized hole, that its chunks make up the whole of it, that the
+building keeps no seams and draws no worse than without them, and reads
+everything below back from the exported .glb; sheets:
+`apps/character_creator/tool/wall_sheet_test.dart`). The same break data
+as the fences, so a game reads both the same way. The rest of the
+building always stands: nothing above a section falls.
+
+**In the design**: a building's `breakWalls`: `none` (left out of the
+file), `front` or `all` (its front, back and sides; not under outside
+stairs up its right side). Its wings and terraced houses each break
+their own walls.
+
+**Which walls**: on the chosen sides of its ground floor, each stretch of
+plain wall at least 2 m wide between its doors and windows (kept 0.12 m
+clear of a window's sill, 0.2 m of a door, 0.25 m of a corner), from its
+plinth (0.25 m) to 0.35 m under the next floor, is one section (a long
+stretch is cut into sections of at most 4.2 m); each shop window's pane
+is one too (its frame and mullions stay). Brick, render (brick core),
+concrete, timber (siding, boards, logs), corrugated metal and glass.
+
+**In the file**: each section is a node `<building>_break_<side>_<n>`
+(side front|back|left|right), in its building's space, under the
+building's node. Under it, a node per state, `<section>_state_<state>`
+with `extras.shownIn: [state]`, only `intact` shown (the rest
+`extras.visible: false` and KHR_node_visibility off); switch them as in
+Room object states. Its states:
+
+- `intact`: the wall (or pane) as it was.
+- `cracked`: a web of cracks out from where it was hit (a wall's at
+  bumper height, about 0.6 m up), the face dented in round it, chips
+  knocked off along the cracks showing its core; a pane cracked in a
+  spider web, still in its frame.
+- `holed`: a car-sized hole punched through (a wall's from its foot,
+  at least 1.6 m wide and high: a kei car is 1.5 by 1.5 m; a pane's a
+  star of shards round the middle), its broken edges showing the core,
+  rubble (or glass) on the ground in front and on the floor inside, and a
+  dark room behind it.
+- `caved`: all of it gone but jagged stubs at its sides and top, a
+  bigger heap of rubble; the dark room behind.
+
+A shop window's pane keeps its night glow: its intact and cracked
+states (and the holed one's remaining glass) have a lit twin,
+`<section>_<state>_lit` (`state: lit`, `litWhen: true`) beside the dark
+glass (`litWhen: false`), as the building's other windows do.
+
+**Two ways to break one** (a game picks; both are in every file):
+
+- **Whole:** swap the section's state. `extras.breaks`: `{kind:
+  smashes, speed, stages: [{state, speed, from}], pieces, mass}`, the
+  stages `cracked`, `holed`, `caved`, each harder to reach (speeds in
+  m/s, by what it is made of: glass 2/4/7, timber and corrugated metal
+  4/8/14 and 4/9/16, brick 6/12/20, concrete 8/15/25). A wall only gets
+  worse.
+- **Chunks:** `extras.breaks.pieces`: `[{object (wallChunk|glassShard),
+  at, centre, yaw, mass, goneIn, node}]`, a grid of slabs (about 0.8 m,
+  as thick as the wall: brick 0.25 m, concrete 0.25, timber 0.12, metal
+  0.06; panes in 0.7 m shards 12 mm thick) that together make up the
+  whole section. Each is its own model: the node named `node`, under the
+  hidden `<section>_chunks` node, placed where it sits in the wall
+  (`at` = `centre`, building space), its mesh centred on itself; `mass`
+  kg (brick 1900 kg/m³, concrete 2400, timber 550, metal 600, glass
+  2500). `goneIn`: the states it is missing from (`[holed, caved]` for
+  the hole's, `[caved]` for the rest of the caved area, `[]` for the
+  stubs). To break it: show the state and fling the chunks whose
+  `goneIn` holds it, from where they sit; to blow the whole section out,
+  hide it and throw every chunk.
+
+`extras.breakWall` on the section: `{side, material (brick|concrete|
+timber|sheet metal|glass), finish, glass, bay [along0, up0, along1,
+up1] (m, in its wall's frame), origin, along, out (that frame in its
+building's space: the foot of the wall's start, along it, out of it),
+hole [wide, high], states, state, behind: 'dark room', insideRooms?}`.
+`insideRooms` names the rooms made for the building (its doors lead to
+them): a game can stand one behind the hole in place of the dark room,
+since rooms are their own designs. The building node's extras list its
+sections (`breakWalls: [{node, ...breakWall}]`), and `extras.breakables`
+lists each (`{node, object: buildingWall, building, kind: smashes, ...}`).
+
+**Marks** (`breakMarks` on the building node, for a game's AI to read
+rather than for us to fix): `noBreakWalls` (a dome, half-dome, cone
+dome, round tower, arch hut or walled compound: curved or solid walls,
+nothing breaks), `noBay` (a side with no stretch of plain wall 2 m
+wide), `timberOverHole` (its timber framing stays over a hole) and
+`deck` (rubble in front of its front lies on its deck).
+
+In the Room Creator: a building's **Walls that break** (see the manual).
+
+### Ramps, closed roads and shortcuts
+
+Ramps to jump, roads closed by things a car smashes through, and
+shortcuts off the roads (master list 10j5, step 3:
+`packages/room_kit/lib/src/stunt_props.dart` shapes the ramps and road
+blocks, `closures.dart` lays closures across their street,
+`closure_build.dart` puts them in the area, `road_stunts.dart` writes
+the data below; checked by `packages/room_kit/test/stunts_test.dart`
+(every ramp and road block in every state stands on the ground, fits
+its footprint and draws in order, each ramp's lip is where its data
+says) and `road_stunts_test.dart` (closures span their road, a landing
+on a building is marked, a shortcut finds its road ends and what is in
+its way, all read back from the exported .glb); sheets:
+`apps/character_creator/tool/stunt_sheet_test.dart`). They are the
+assets and the data: when something breaks, how a car flies and what
+it feels are the game's. Nothing is decided for a game: jump data comes
+at a range of speeds, every state ships, and what does not work well is
+marked.
+
+**Ramps** (catalogue objects, group Stunts, placed like any object;
+their front, +z turned by `turn`, is the way a car leaves): `rpPlank`
+(planks on two trestles, 0.9 m lip; states intact, cracked: middle
+planks snapped and sagging, broken: knocked over; chunks `rpPlankBoard`,
+`rpTrestle`, `rpTrestleLow`), `rpDirt` (a dirt kicker, 1 m), `rpSteel`
+(a steel loading ramp, 0.9 m; intact, bent) and `rpRoadEnd` (a
+half-built road end, 1.5 m, 7 m wide). **`extras.ramps`**: one each
+`{node, object, label, foot (where its run-up leaves the ground), lip
+(the middle of its top edge), lipHeight (over the ground there), angle
+(degrees up it leaves at), width (a car can use), direction, yaw,
+gravity (9.81), jumpsIn (the states it still jumps in: not broken),
+landings, marks}`, points in room space. `landings`: where a car
+leaving the lip lands at 8, 12, 16, 20, 25 and 30 m/s (29-108 km/h; no
+air drag, a game scales for its own): `{speed, speedKmh, at, distance,
+airtime, peak (highest over the lip), clear, blockedBy? (building |
+areaEdge), building?}`. `marks`: `landingBlocked` (`speeds`: where it
+hits or comes down on a building) and `landsOffArea` (past the area's
+edge), each with a note.
+
+**Road blocks** (group Roadblock, placed on their own or by a closure):
+`cbBarrier` (road-works barrier: striped board on legs with a lamp;
+damaged: top board hanging off one leg; broken: knocked flat; chunks
+`cbBarrierBoard`, `cbBarrierLeg`, `cbBarrierLamp`), `cbHoarding` (a
+builder's hoarding panel, 2.4 m; damaged: a hole punched low; broken: a
+car-wide gap, torn strips hanging from the top rail; chunks
+`cbHoardingStrip`, `cbHoardingStripTop`, `cbHoardingRail`,
+`cbHoardingPost`) and `cbCrates` (stacked crates; damaged: the top ones
+knocked off; broken: two crushed, boards scattered; chunk `cbCrate`).
+Their states, chunks (`goneIn`, `mass`, `centre`) and stages are in
+each node's `logic.breaks`, as for fences.
+
+**Closures in the design**: `closures` (outdoor areas, at most 32):
+`[{id, street, kind (roadworks|hoarding|chainLink|crates), at (0-1 of
+the street's length), gate? (chainLink: a double gate in the middle,
+where the road is wide enough), colourway?}]`. A closure stands across
+the whole road, a little past each kerb: road works = barriers end to
+end with a row of cones 3 m out each side; hoarding = `cbHoarding`
+panels; chain-link = `fcChain` panels (sharing posts) with the gate;
+crates = stacks across it. Each piece is an object node
+`obj_<closure>_<n>` (extras as any object's, plus `closure`), panels
+built to the length they are laid. Hidden, one of each chunk in each
+colourway used: `closure_pieces` (`visible: false`, `closurePieces:
+true`), children `closurepiece_<object>_<colourway|original>` (`extras:
+{closurePiece, colourway, label}`); a game copies them when a piece
+breaks, as with fences.
+
+**`extras.closures`**: `{closures, pieces}`. `closures`: one each `{id,
+kind, label, street, s (metres along it), at (the road's middle there),
+way (the street's direction there), width (across, kerb to kerb and a
+little past), gate?, colourway?, nodes, pieces [{node, object, at,
+length?}], marks}`; `marks`: `noGate` (a gate asked for, the road too
+narrow for it) and `gapsBetween` (crates: gaps a person slips through,
+not a car). `pieces`: every chunk node's extras by name.
+**`extras.breakables`** lists each closure piece that breaks (`{node,
+object, closure, kind: smashes|knocks, speed, stages, pieces, mass}`).
+
+**Shortcuts**: a path with `shortcut: true` in the design's `paths`.
+**`extras.shortcuts`**: one each `{id, ground, width, length, points
+(room space, on the ground), entry, exit, byRoad?, saves?, blocks,
+marks}`. `entry` / `exit`: the road nearest its first / last point
+`{street, s, road (the street's middle there), offRoad (how far outside
+the road that end is)}`, null without streets. `byRoad`: the distance
+along the street between them when both are on one street; `saves`:
+`byRoad - length` (below 0: a detour). `blocks`, in order along it
+(`along`, metres): `{kind: fence, node, object, fence, at}` (a panel
+it crosses), `{kind: closure, node, object, closure, at}`, `{kind:
+object, node, object, at}` (something that breaks, near its line) and
+`{kind: building, node, building, breakWalls (none|front|all), walls
+(the wall sections that break where it goes in and comes out), from,
+to}`. `marks`: `noRoad`, `endOffRoad` (an end more than 3 m past half
+its width from a road) and `throughBuilding` (it runs through a
+building whose walls do not break there: a car cannot get through).
+
+**`extras.roads`**: each road also lists `closures` (`[{id, s}]`) and
+`shortcuts` (`[{id, end: entry|exit, s}]`) on it, so a game's AI can
+route round a closure or take a shortcut from the road it is on.
+
+In the Room Creator: a street's **Closed off**, a path's **A shortcut**,
+and ramps and road blocks from the object list (see the manual).
 
 ## Attach points
 

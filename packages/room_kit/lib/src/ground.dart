@@ -142,11 +142,17 @@ class RoomPath {
     required this.points,
     this.ground = 'phGravel',
     this.width = 3,
+    this.shortcut = false,
   });
   final String id;
   final List<(int, int)> points;
   final String ground;
   final int width;
+
+  /// A shortcut off the road network (road_stunts.dart): exported in
+  /// `shortcuts` with where it leaves and rejoins the roads and what
+  /// stands in its way, so a game's AI can take it.
+  final bool shortcut;
 
   static const minWidth = 1, maxWidth = 8, maxPoints = 12;
 
@@ -158,11 +164,13 @@ class RoomPath {
     List<(int, int)>? points,
     String? ground,
     int? width,
+    bool? shortcut,
   }) => RoomPath(
     id: id ?? this.id,
     points: points ?? this.points,
     ground: ground ?? this.ground,
     width: width ?? this.width,
+    shortcut: shortcut ?? this.shortcut,
   );
 
   /// [p] in place of point [i].
@@ -173,6 +181,7 @@ class RoomPath {
     'id': id,
     'ground': ground,
     'width': width,
+    if (shortcut) 'shortcut': true,
     'points': [
       for (final (x, z) in points) [x, z],
     ],
@@ -186,6 +195,7 @@ class RoomPath {
       id: id,
       ground: j['ground'] is String ? j['ground'] as String : 'phGravel',
       width: (j['width'] as num?)?.toInt() ?? 3,
+      shortcut: j['shortcut'] == true,
       points: [
         if (j['points'] is List)
           for (final p in j['points'] as List)
@@ -201,6 +211,7 @@ class RoomPath {
         other.id != id ||
         other.ground != ground ||
         other.width != width ||
+        other.shortcut != shortcut ||
         other.points.length != points.length) {
       return false;
     }
@@ -211,7 +222,8 @@ class RoomPath {
   }
 
   @override
-  int get hashCode => Object.hash(id, ground, width, Object.hashAll(points));
+  int get hashCode =>
+      Object.hash(id, ground, width, shortcut, Object.hashAll(points));
 }
 
 /// The patch on top at cell ([x], [z]) of [d] (null: the base ground).

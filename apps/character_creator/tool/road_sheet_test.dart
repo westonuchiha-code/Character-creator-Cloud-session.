@@ -1,0 +1,1133 @@
+// Review sheets of the open-world road system, steps 1 to 3 (room_kit's
+// streets.dart, street_build.dart, road_data.dart; master list step
+// 10j2): multi-lane roads and highways laid as pieces. Everything is read
+// back from the exported files: each area's .glb (its meshes and its
+// `extras.roads`), the cars from their own .glb (car_kit), drawn by the
+// GPU renderer.
+//   MODE=pieces: each kind of road and piece alone, kei cars on its lanes
+//     (placed on the lanes' exported middle lines) for scale.
+//   MODE=network: a small joined network from above, with the lanes'
+//     exported lines drawn over it, and two views from the road.
+//   MODE=bridges: step 2's pieces alone (ramps, a cutting, bridges over a
+//     dip and over a road, slip roads), kei cars on their lanes.
+//   MODE=interchange: the sample "Interchange" from above with its lanes
+//     drawn, and views from the road.
+//   MODE=town: step 3, the sample "Town streets" from above and from the
+//     road, in the day (road_town.png) and at night (road_town_night.png):
+//     a roundabout, guardrails, paved lots, lamps and street furniture,
+//     the lamps lit from the lights the export carries; and the
+//     Interchange's bridge close up (its concrete).
+//   MODE=wet: step 10j4, wet after rain: "Town streets" wet, by day and
+//     at night (road_wet.png): the wet roads, pavements and kerbs, and the
+//     puddles, tinted by the lights near them (a shop lit up with an
+//     arcade cabinet glowing pink at its door), all from the export.
+//   MODE=times: step 10j4 part 2, "Town streets" at dawn, day, dusk and
+//     night (road_times.png), each read back from its own file (the
+//     dusk export and the three beside it): the sky and its glow from the
+//     file's design, the light and the lamps' pools baked in.
+//   MODE=all: every sheet.
+//
+//   flutter test --enable-impeller --enable-flutter-gpu \
+//     tool/road_sheet_test.dart --dart-define=OUT=/some/dir \
+//     --dart-define=MODE=all
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:car_kit/car_kit.dart';
+import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:room_kit/room_kit.dart';
+
+const _out = String.fromEnvironment('OUT', defaultValue: '.');
+const _mode = String.fromEnvironment('MODE', defaultValue: 'all');
+
+void _text(
+  ui.Canvas c,
+  String s,
+  double x,
+  double y, {
+  double size = 13,
+  double width = 1800,
+  int colour = 0xFFF2F2F4,
+}) {
+  final pb =
+      ui.ParagraphBuilder(
+          ui.ParagraphStyle(fontFamily: 'Inter', fontSize: size),
+        )
+        ..pushStyle(ui.TextStyle(color: ui.Color(colour)))
+        ..addText(s);
+  final p = pb.build()..layout(ui.ParagraphConstraints(width: width));
+  c.drawParagraph(p, ui.Offset(x, y));
+}
+
+Future<void> _fonts() async {
+  final l = FontLoader('Inter');
+  for (final path in [
+    '/usr/share/fonts/opentype/inter/Inter-Regular.otf',
+    'C:/Windows/Fonts/arial.ttf',
+  ]) {
+    final f = File(path);
+    if (f.existsSync()) {
+      l.addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
+    }
+  }
+  await l.load();
+}
+
+Map<String, Object?> _json(Uint8List glb) {
+  final bd = ByteData.sublistView(glb);
+  final len = bd.getUint32(12, Endian.little);
+  return jsonDecode(utf8.decode(glb.sublist(20, 20 + len)))
+      as Map<String, Object?>;
+}
+
+/// The area's .glb, read back: its node and its roads' game data.
+Future<(Node, List<Map>)> _area(RoomDesign d, String name) async {
+  final glb = exportRoomGlb(d);
+  final ex = _json(glb)['extras']! as Map;
+  final node = (await loadGltfModel(glb, name: name)).node;
+  return (node, ((ex['roads'] as List?) ?? const []).cast<Map>());
+}
+
+final _cars = <String, Uint8List>{};
+
+/// Car [body]'s .glb, read back, standing at [at] facing [yaw] degrees
+/// (0 along +Z).
+Future<Node> _car(String body, List at, num yaw, {int paint = 0}) async {
+  final glb = _cars['$body$paint'] ??= () {
+    final colours = [0xFFD8322E, 0xFF2E5CC8, 0xFFF2C434, 0xFF3A8C8A];
+    final d = CarKit.repair(
+      CarDesign(
+        name: body,
+        parts: {'body': body},
+        colors: {'paint': colours[paint % colours.length]},
+      ),
+    );
+    return exportCarGlb(buildCarModel(d));
+  }();
+  final n = (await loadGltfModel(glb, name: '$body$paint')).node;
+  n.position = Vector3(
+    (at[0] as num).toDouble(),
+    (at[1] as num).toDouble(),
+    (at[2] as num).toDouble(),
+  );
+  n.rotation = Quaternion.axisAngle(Vector3(0, 1, 0), yaw * math.pi / 180);
+  return n;
+}
+
+/// A car of [body] on lane [lane] (its exported data), [f] of the way
+/// along the stretch where it is its full width (`full`), facing the way
+/// its traffic goes.
+Future<Node> _onLane(Map lane, double f, String body, int paint) async {
+  final pts = (lane['points'] as List).cast<List>();
+  final ss = (lane['s'] as List).cast<num>();
+  final full = (lane['full'] as List?)?.cast<num>();
+  var lo = 0, hi = pts.length - 2;
+  if (full != null) {
+    final a = ss.indexWhere((v) => v == full[0]);
+    final b = ss.indexWhere((v) => v == full[1]);
+    lo = math.min(a, b).clamp(0, pts.length - 2);
+    hi = math.max(a, b).clamp(0, pts.length - 2);
+  }
+  final k = (lo + (hi - lo) * f).round().clamp(0, pts.length - 2);
+  final a = _v(pts[k]), b = _v(pts[k + 1]);
+  final yaw = math.atan2(b.x - a.x, b.z - a.z) * 180 / math.pi;
+  return _car(body, pts[k], yaw, paint: paint);
+}
+
+Scene _scene(RoomDesign d) => Scene(
+  sky: d.sky,
+  ambient: 0xFFB0B4BC,
+  sunDirection: Vector3(-0.4, -1, -0.3),
+  fogColor: d.sky,
+  fogNear: 90,
+  fogFar: 260,
+);
+
+Camera _look(Vector3 from, Vector3 to, double fov) {
+  final dd = to - from;
+  return Camera(
+    yaw: math.atan2(-dd.x, -dd.z),
+    pitch: math.asin(dd.y / dd.length),
+    fov: fov,
+    near: 0.1,
+  )..position = from;
+}
+
+/// Where world point [p] lands in a [w] × [h] picture from [cam] (null:
+/// behind it).
+ui.Offset? _project(Camera cam, Vector3 p, double w, double h) {
+  final v = cam.view.transformed3(p.clone());
+  if (v.z > -0.05) return null;
+  final t = math.tan(cam.fov * math.pi / 360);
+  return ui.Offset(
+    w / 2 + (v.x / -v.z) / t * h / 2,
+    h / 2 - (v.y / -v.z) / t * h / 2,
+  );
+}
+
+Vector3 _v(List p) => Vector3(
+  (p[0] as num).toDouble(),
+  (p[1] as num).toDouble(),
+  (p[2] as num).toDouble(),
+);
+
+final _renderer = GpuRenderer();
+
+Future<ui.Image> _shot(Scene s, Camera cam, double w, double h) =>
+    _renderer.renderImage(
+      s,
+      cam,
+      const RenderOptions(drawDistance: 220),
+      width: w.round(),
+      height: h.round(),
+    );
+
+Future<void> _save(ui.PictureRecorder rec, double w, double h, String n) async {
+  final img = await rec.endRecording().toImage(w.round(), h.round());
+  final png = await img.toByteData(format: ui.ImageByteFormat.png);
+  Directory(_out).createSync(recursive: true);
+  File('$_out/$n').writeAsBytesSync(png!.buffer.asUint8List());
+}
+
+ui.Canvas _start(ui.PictureRecorder rec, double w, double h) {
+  final c = ui.Canvas(rec);
+  c.drawRect(
+    ui.Rect.fromLTWH(0, 0, w, h),
+    ui.Paint()..color = const ui.Color(0xFF2E3036),
+  );
+  return c;
+}
+
+/// A flat 100 m area of grass with [streets] on it.
+RoomDesign _with(List<RoomStreet> streets) {
+  const d = RoomDesign(
+    name: 'roads',
+    width: 200,
+    depth: 200,
+    floor: 'phGrass',
+    outdoor: true,
+  );
+  return d.copyWith(terrain: () => RoomTerrain.flat(d), streets: streets);
+}
+
+/// A road laid in [pieces] from the middle of the area's front edge,
+/// heading back (+Z): [forward] + [backward] lanes [lane] m wide, a
+/// [median].
+RoomStreet _road(
+  List<RoadPiece> pieces, {
+  int forward = 1,
+  int backward = 1,
+  double lane = 3.0,
+  double median = 0,
+  double walk = 2.5,
+  StreetStyle style = StreetStyle.town,
+  StreetLine centre = StreetLine.dashed,
+  bool edges = false,
+  DriveSide drive = DriveSide.right,
+  (int, int) start = (100, 50),
+}) => RoomStreet(
+  id: 'r',
+  points: [start],
+  walk: walk,
+  style: style,
+  centre: centre,
+  edges: edges,
+  drive: drive,
+  pieces: pieces,
+).withLanes(forward: forward, backward: backward, lane: lane, median: median);
+
+/// Over a picture from [cam], from the export: each lane's middle line
+/// (forward lanes cyan, backward lanes orange) with an arrow the way it
+/// drives, and the roads' ends (white: open, green: joins another
+/// street).
+void _overlay(ui.Canvas c, Camera cam, List<Map> roads, double w, double h) {
+  ui.Offset? p(List q) => _project(cam, _v(q), w, h);
+  ui.Paint pen(int colour, double width) => ui.Paint()
+    ..color = ui.Color(colour)
+    ..strokeWidth = width
+    ..style = ui.PaintingStyle.stroke;
+  for (final r in roads) {
+    for (final l in (r['lanes'] as List).cast<Map>()) {
+      final colour = l['direction'] == 'forward' ? 0xCC30E0F0 : 0xCCF0A030;
+      final pts = (l['points'] as List).cast<List>();
+      final path = ui.Path();
+      for (final (i, q) in pts.indexed) {
+        final o = p(q);
+        if (o == null) continue;
+        i == 0 ? path.moveTo(o.dx, o.dy) : path.lineTo(o.dx, o.dy);
+      }
+      c.drawPath(path, pen(colour, 2));
+      for (var i = 4; i + 1 < pts.length; i += 10) {
+        final a = p(pts[i]), b = p(pts[i + 1]);
+        if (a == null || b == null) continue;
+        final dir = (b - a) / (b - a).distance;
+        final n = ui.Offset(-dir.dy, dir.dx);
+        c.drawPath(
+          ui.Path()
+            ..moveTo(b.dx + dir.dx * 6, b.dy + dir.dy * 6)
+            ..lineTo(b.dx - dir.dx * 4 + n.dx * 5, b.dy - dir.dy * 4 + n.dy * 5)
+            ..lineTo(b.dx - dir.dx * 4 - n.dx * 5, b.dy - dir.dy * 4 - n.dy * 5)
+            ..close(),
+          ui.Paint()..color = ui.Color(colour | 0xFF000000),
+        );
+      }
+    }
+    for (final e in (r['ends'] as List).cast<Map>()) {
+      final o = p(e['position'] as List);
+      if (o == null) continue;
+      c.drawCircle(o, 7, pen(e['open'] == true ? 0xFFFFFFFF : 0xFF40E060, 3));
+    }
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    await GpuRenderer.prepare();
+    await _fonts();
+  });
+  bool on(String m) => _mode == 'all' || _mode == m;
+
+  test('pieces sheet', skip: !on('pieces'), () async {
+    RoomStreet highway(
+      List<RoadPiece> pieces, {
+      int lanes = 2,
+      double median = 3,
+    }) => _road(
+      pieces,
+      forward: lanes,
+      backward: lanes,
+      lane: 3.5,
+      median: median,
+      walk: 0,
+      style: StreetStyle.plain,
+      centre: StreetLine.none,
+      edges: true,
+    );
+    final cells = <(String, RoomStreet)>[
+      (
+        'Two-lane town street: 3 m lanes, pavements',
+        _road([const RoadPiece(length: 40)]),
+      ),
+      (
+        'Four-lane road: 2 + 2, 3.25 m lanes',
+        _road(
+          [const RoadPiece(length: 40)],
+          forward: 2,
+          backward: 2,
+          lane: 3.25,
+        ),
+      ),
+      (
+        'Six-lane road: 3 + 3, plain style, edge lines',
+        _road(
+          [const RoadPiece(length: 40)],
+          forward: 3,
+          backward: 3,
+          lane: 3.25,
+          style: StreetStyle.plain,
+          edges: true,
+        ),
+      ),
+      (
+        'One-way road: 2 lanes',
+        _road(
+          [const RoadPiece(length: 40)],
+          forward: 2,
+          backward: 0,
+          lane: 3.25,
+        ),
+      ),
+      (
+        'Divided highway: 2 + 2, 3.5 m lanes, 3 m median',
+        highway([const RoadPiece(length: 40)]),
+      ),
+      (
+        'Divided highway: 4 + 4, 4 m median',
+        highway([const RoadPiece(length: 40)], lanes: 4, median: 4),
+      ),
+      (
+        'Curve right 45°, 30 m radius: four-lane road',
+        _road(
+          [
+            const RoadPiece(length: 10),
+            const RoadPiece(kind: RoadPieceKind.curve, radius: 30, angle: 45),
+            const RoadPiece(length: 10),
+          ],
+          forward: 2,
+          backward: 2,
+          lane: 3.25,
+        ),
+      ),
+      (
+        'Curve left 90°, 40 m radius: divided highway',
+        highway([
+          const RoadPiece(length: 6),
+          const RoadPiece(kind: RoadPieceKind.curve, radius: 40, angle: -90),
+          const RoadPiece(length: 6),
+        ]),
+      ),
+      (
+        'Lane change: 1 + 1 to 2 + 2 over 40 m',
+        _road([
+          const RoadPiece(length: 12),
+          const RoadPiece(length: 40, forward: 2, backward: 2),
+          const RoadPiece(length: 12),
+        ], lane: 3.25),
+      ),
+      (
+        'Lane drop: highway 3 + 3 to 2 + 2 (outer lanes merge)',
+        highway([
+          const RoadPiece(length: 10),
+          const RoadPiece(length: 50, forward: 2, backward: 2),
+          const RoadPiece(length: 10),
+        ], lanes: 3),
+      ),
+      (
+        'Median opens: 2 + 2 undivided to a divided highway',
+        _road(
+          [
+            const RoadPiece(length: 12),
+            const RoadPiece(length: 40, median: 4),
+            const RoadPiece(length: 12),
+          ],
+          forward: 2,
+          backward: 2,
+          lane: 3.5,
+          walk: 0,
+          style: StreetStyle.plain,
+          centre: StreetLine.double,
+          edges: true,
+        ),
+      ),
+      (
+        'Left-hand traffic: four-lane road (cars keep left)',
+        _road(
+          [const RoadPiece(length: 40)],
+          forward: 2,
+          backward: 2,
+          lane: 3.25,
+          drive: DriveSide.left,
+        ),
+      ),
+    ];
+    const cw = 480.0, ch = 340.0, cols = 4, head = 40.0;
+    final rows = (cells.length / cols).ceil();
+    final w = cw * cols, h = head + (ch + 24) * rows;
+    final rec = ui.PictureRecorder();
+    final c = _start(rec, w, h);
+    _text(
+      c,
+      'Roads, step 1: each road and piece alone, read back from the area '
+      'export; kei cars (3.4 m) placed on the exported lane lines, facing '
+      'their traffic.',
+      12,
+      10,
+      size: 18,
+    );
+    const bodies = ['hotHatch', 'keiVan', 'keiTruck', 'tallWagon'];
+    for (final (i, (label, st)) in cells.indexed) {
+      final d = _with([st]);
+      final (node, roads) = await _area(d, 'p$i');
+      final s = _scene(d)..root.add(node);
+      final lanes = (roads.first['lanes'] as List).cast<Map>();
+      for (final (k, l) in lanes.indexed) {
+        s.root.add(
+          await _onLane(
+            l,
+            const [0.3, 0.75, 0.55, 0.1][k % 4],
+            bodies[k % 4],
+            k,
+          ),
+        );
+      }
+      // (From behind its right side, over its middle.)
+      final net = streetNetOf(d);
+      final mid = net.length(0) / 2;
+      final (mx, mz, fx, fz) = net.frameAt(0, mid);
+      final half = net.maxHalf(0);
+      final target = Vector3(mx, 0, mz);
+      final from =
+          target +
+          Vector3(-fz, 0, fx) * (half + 14) +
+          Vector3(fx, 0, fz) * (-16) +
+          Vector3(0, 10 + half * 0.6, 0);
+      final x = (i % cols) * cw, y = head + (i ~/ cols) * (ch + 24);
+      final img = await _shot(s, _look(from, target, 55), cw - 8, ch);
+      c.drawImage(img, ui.Offset(x + 4, y + 20), ui.Paint());
+      _text(c, label, x + 6, y + 2, width: cw - 12);
+    }
+    await _save(rec, w, h, 'road_pieces.png');
+  });
+
+  test('network sheet', skip: !on('network'), () async {
+    final d = roadSample;
+    final (node, roads) = await _area(d, 'network');
+    final s = _scene(d)..root.add(node);
+    // Cars on the lanes.
+    const bodies = ['hotHatch', 'keiVan', 'keiTruck', 'tallWagon', 'roadster'];
+    var k = 0;
+    for (final r in roads) {
+      for (final l in (r['lanes'] as List).cast<Map>()) {
+        for (final f in const [0.25, 0.7]) {
+          s.root.add(await _onLane(l, f, bodies[k % bodies.length], k));
+          k++;
+        }
+      }
+    }
+    const w = 1400.0, h = 1400.0;
+    final cam = Camera(yaw: 0, pitch: -math.pi / 2 + 1e-4, fov: 44, near: 1)
+      ..position = Vector3(0, 125, 0.0);
+    const vh = 460.0;
+    final rec = ui.PictureRecorder();
+    final c = _start(rec, w, h + vh + 190);
+    final img = await _shot(s, cam, w, h);
+    c.drawImage(img, const ui.Offset(0, 0), ui.Paint());
+    _overlay(c, cam, roads, w, h);
+    _text(
+      c,
+      'The sample "Road network" from above (100 m square), read back from '
+      'its export: a divided highway (2 + 2, a lane added each way, a '
+      'curve, a lane dropped), a four-lane main road curving into a '
+      'two-lane street, a town street joining it. Lines over it are the '
+      'exported lanes (cyan forward, orange backward, arrows the way '
+      'traffic drives); circles are road ends (white open for joining '
+      'another area, green joining a street).',
+      12,
+      h + 8,
+      width: w - 24,
+      size: 15,
+    );
+    // Two views from the road.
+    Camera behind(Map lane, double f, {double back = 9, double up = 3}) {
+      final pts = (lane['points'] as List).cast<List>();
+      final k = ((pts.length - 2) * f).round();
+      final a = _v(pts[k]), b = _v(pts[k + 1]);
+      final dir = (b - a)..y = 0;
+      dir.normalize();
+      final from = a - dir * back + Vector3(0, up, 0);
+      return _look(from, a + dir * 12 + Vector3(0, 0.8, 0), 60);
+    }
+
+    Map lane(String id) => roads
+        .expand((r) => (r['lanes'] as List).cast<Map>())
+        .firstWhere((l) => l['id'] == id);
+    final views = [
+      (
+        'On the highway: the lane added, before the curve',
+        behind(lane('hw_f1'), 0.2),
+      ),
+      (
+        'On the main road, coming round to where it narrows',
+        behind(lane('main_f0'), 0.35),
+      ),
+    ];
+    for (final (i, (label, cam)) in views.indexed) {
+      final x = i * w / 2;
+      final im = await _shot(s, cam, w / 2 - 8, vh);
+      c.drawImage(im, ui.Offset(x + 4, h + 100 + 20), ui.Paint());
+      _text(c, label, x + 6, h + 100, width: w / 2 - 12);
+    }
+    await _save(rec, w, h + vh + 190, 'road_network.png');
+  });
+
+  test('bridges sheet', skip: !on('bridges'), () async {
+    RoomStreet highway(List<RoadPiece> pieces, {String id = 'r'}) => RoomStreet(
+      id: id,
+      points: const [(100, 4)],
+      walk: 0,
+      kerb: 0.15,
+      style: StreetStyle.plain,
+      centre: StreetLine.none,
+      edges: true,
+      crossings: false,
+      pieces: pieces,
+    ).withLanes(forward: 2, backward: 2, lane: 3.5, median: 3);
+    RoomStreet slip(String id, double at, SlipKind kind, List<RoadPiece> p) =>
+        RoomStreet(
+          id: id,
+          points: const [(100, 100)],
+          walk: 0,
+          kerb: 0.15,
+          style: StreetStyle.plain,
+          centre: StreetLine.none,
+          edges: true,
+          crossings: false,
+          slip: RoadSlip(street: 'r', at: at, kind: kind),
+          pieces: p,
+        ).withLanes(forward: 1, backward: 0, lane: 3.75);
+    // (A dip 4 m deep and about 16 m across, left to right.)
+    RoomDesign dip(List<RoomStreet> streets) {
+      final d = _with(streets);
+      final t = RoomTerrain.flat(d);
+      for (var k = 0; k < t.nz; k++) {
+        final z = k * RoomTerrain.spacing - d.depthM / 2;
+        final v = -4 * math.exp(-math.pow(z / 7, 4).toDouble());
+        for (var i = 0; i < t.nx; i++) {
+          t.heights[k * t.nx + i] = v;
+        }
+      }
+      return d.copyWith(terrain: () => t);
+    }
+
+    final cells = <(String, RoomDesign, double)>[
+      (
+        'Ramp: a two-lane road climbs 3 m on an embankment and comes down',
+        _with([
+          _road(
+            [
+              const RoadPiece(length: 12),
+              const RoadPiece(length: 30, rise: 3),
+              const RoadPiece(length: 12),
+              const RoadPiece(length: 30, rise: -3),
+              const RoadPiece(length: 10),
+            ],
+            start: (100, 4),
+          ),
+        ]),
+        0.5,
+      ),
+      (
+        'Cutting: a four-lane road drops 3 m below the land and climbs out',
+        _with([
+          _road(
+            [
+              const RoadPiece(length: 12),
+              const RoadPiece(length: 30, rise: -3),
+              const RoadPiece(length: 12),
+              const RoadPiece(length: 30, rise: 3),
+              const RoadPiece(length: 10),
+            ],
+            forward: 2,
+            backward: 2,
+            lane: 3.25,
+            start: (100, 4),
+          ),
+        ]),
+        0.5,
+      ),
+      (
+        'Bridge over a dip 4 m deep: deck, parapets, piers; the land left '
+            'as it is under it',
+        dip([
+          _road(
+            [
+              const RoadPiece(length: 32),
+              const RoadPiece(length: 30, bridge: true),
+              const RoadPiece(length: 32),
+            ],
+            start: (100, 4),
+          ),
+        ]),
+        0.5,
+      ),
+      (
+        'Overpass: a two-lane road climbs 4.3 m and bridges a four-lane '
+            'road dipping 1.5 m (5.2 m clear under it)',
+        _with([
+          _road(
+            [
+              const RoadPiece(length: 32.5, rise: 4.3),
+              const RoadPiece(length: 30, bridge: true),
+              const RoadPiece(length: 32.5, rise: -4.3),
+            ],
+            start: (100, 4),
+          ),
+          _road(
+            [
+              const RoadPiece(length: 25),
+              const RoadPiece(length: 15, rise: -1.5),
+              const RoadPiece(length: 19.5),
+              const RoadPiece(length: 15, rise: 1.5),
+              const RoadPiece(length: 25),
+            ],
+            forward: 2,
+            backward: 2,
+            lane: 3.25,
+            walk: 0,
+            style: StreetStyle.plain,
+            start: (0, 100),
+          ).copyWith(id: 'low', heading: 90),
+        ]),
+        0.5,
+      ),
+      (
+        'Off-ramp: a lane leaves the highway\'s outer lane and curves away',
+        _with([
+          highway([const RoadPiece(length: 95)]),
+          slip('off', 20, SlipKind.off, const [
+            RoadPiece(kind: RoadPieceKind.curve, radius: 50, angle: 15),
+            RoadPiece(length: 15),
+            RoadPiece(kind: RoadPieceKind.curve, radius: 50, angle: -15),
+            RoadPiece(length: 20),
+          ]),
+        ]),
+        0.45,
+      ),
+      (
+        'On-ramp: a lane curves in and merges into the highway\'s outer lane',
+        _with([
+          highway([const RoadPiece(length: 95)]),
+          slip('on', 75, SlipKind.on, const [
+            RoadPiece(kind: RoadPieceKind.curve, radius: 50, angle: -15),
+            RoadPiece(length: 15),
+            RoadPiece(kind: RoadPieceKind.curve, radius: 50, angle: 15),
+            RoadPiece(length: 20),
+          ]),
+        ]),
+        0.55,
+      ),
+    ];
+    const cw = 640.0, ch = 400.0, cols = 3, head = 40.0;
+    final rows = (cells.length / cols).ceil();
+    final w = cw * cols, h = head + (ch + 24) * rows;
+    final rec = ui.PictureRecorder();
+    final c = _start(rec, w, h);
+    _text(
+      c,
+      'Roads, step 2: ramps, bridges and slip roads, each alone, read back '
+      'from the area export; kei cars (3.4 m) on the exported lane lines '
+      '(at their exported heights), facing their traffic.',
+      12,
+      10,
+      size: 18,
+    );
+    const bodies = ['hotHatch', 'keiVan', 'keiTruck', 'tallWagon'];
+    for (final (i, (label, d, at)) in cells.indexed) {
+      final (node, roads) = await _area(d, 'b$i');
+      final s = _scene(d)..root.add(node);
+      var k = 0;
+      for (final r in roads) {
+        for (final l in (r['lanes'] as List).cast<Map>()) {
+          for (final f in r['slip'] != null ? [0.2, 0.75] : [0.15, 0.6]) {
+            s.root.add(await _onLane(l, f, bodies[k % 4], k));
+            k++;
+          }
+        }
+      }
+      // (From the right of the first road, a little behind its middle.)
+      final net = streetNetOf(d);
+      final mid = net.length(0) * at;
+      final (mx, mz, fx, fz) = net.frameAt(0, mid);
+      final top = streetSurfaceAt(d, net, 0, mid);
+      final target = Vector3(mx, top - 1, mz);
+      // (Low from the side for the bridge over a dip, to see under it.)
+      final low = i == 2;
+      final from =
+          target +
+          Vector3(-fz, 0, fx) * (low ? 34 : 30) +
+          Vector3(fx, 0, fz) * (low ? -6 : -22) +
+          Vector3(0, low ? 3 : 13, 0);
+      final x = (i % cols) * cw, y = head + (i ~/ cols) * (ch + 24);
+      final img = await _shot(s, _look(from, target, 55), cw - 8, ch);
+      c.drawImage(img, ui.Offset(x + 4, y + 20), ui.Paint());
+      _text(c, label, x + 6, y + 2, width: cw - 12);
+    }
+    await _save(rec, w, h, 'road_bridges.png');
+  });
+
+  test('interchange sheet', skip: !on('interchange'), () async {
+    final d = interchangeSample;
+    final (node, roads) = await _area(d, 'interchange');
+    final s = _scene(d)..root.add(node);
+    const bodies = ['hotHatch', 'keiVan', 'keiTruck', 'tallWagon', 'roadster'];
+    var k = 0;
+    for (final r in roads) {
+      for (final l in (r['lanes'] as List).cast<Map>()) {
+        final fs = r['slip'] != null ? const [0.5] : const [0.2, 0.5, 0.8];
+        for (final f in fs) {
+          s.root.add(await _onLane(l, f, bodies[k % bodies.length], k));
+          k++;
+        }
+      }
+    }
+    const w = 1400.0, h = 1400.0;
+    final cam = Camera(yaw: 0, pitch: -math.pi / 2 + 1e-4, fov: 44, near: 1)
+      ..position = Vector3(0, 125, 0.0);
+    const vh = 420.0;
+    final rec = ui.PictureRecorder();
+    final total = h + 2 * (vh + 40) + 110;
+    final c = _start(rec, w, total);
+    c.drawImage(await _shot(s, cam, w, h), ui.Offset.zero, ui.Paint());
+    _overlay(c, cam, roads, w, h);
+    _text(
+      c,
+      'The sample "Interchange" from above (100 m square), read back from '
+      'its export: a divided highway (2 + 2) in a cutting 2.6 m deep, a '
+      'two-lane road crossing over it on a 30 m bridge (4.5 m clear under '
+      'it), four slip roads joining them (off-ramps climb from the highway '
+      'before the bridge, on-ramps come down and join it after). Lines are '
+      'the exported lanes (cyan forward, orange backward, arrows the way '
+      'traffic drives); slip lanes leave and join the highway\'s outer '
+      'lanes; circles are road ends (white open, green joining a road).',
+      12,
+      h + 8,
+      width: w - 24,
+      size: 15,
+    );
+    Map lane(String id) => roads
+        .expand((r) => (r['lanes'] as List).cast<Map>())
+        .firstWhere((l) => l['id'] == id);
+    Camera behind(Map lane, double f, {double back = 9, double up = 3}) {
+      final pts = (lane['points'] as List).cast<List>();
+      final k = ((pts.length - 2) * f).round();
+      final a = _v(pts[k]), b = _v(pts[k + 1]);
+      final dir = (b - a)..y = 0;
+      dir.normalize();
+      final from = a - dir * back + Vector3(0, up, 0);
+      return _look(from, a + dir * 12 + Vector3(0, 0.8, 0), 60);
+    }
+
+    final views = [
+      (
+        'On the highway, coming up to the bridge in the cutting',
+        behind(lane('hw_f1'), 0.22),
+      ),
+      (
+        'Taking the off-ramp up to the crossing road',
+        behind(lane('nb_off_f0'), 0.3),
+      ),
+      (
+        'On the crossing road, over the bridge',
+        behind(lane('cross_f0'), 0.25, up: 3.5),
+      ),
+      (
+        'From the highway\'s hard edge in the cutting: the bridge, its '
+            'piers, traffic over and under it',
+        _look(Vector3(-7, -0.6, -24), Vector3(0, 1.2, 0), 60),
+      ),
+    ];
+    for (final (i, (label, cam)) in views.indexed) {
+      final x = (i % 2) * w / 2;
+      final y = h + 110 + (i ~/ 2) * (vh + 40);
+      final im = await _shot(s, cam, w / 2 - 8, vh);
+      c.drawImage(im, ui.Offset(x + 4, y + 20), ui.Paint());
+      _text(c, label, x + 6, y, width: w / 2 - 12);
+    }
+    await _save(rec, w, total, 'road_interchange.png');
+  });
+
+  test('wet sheet', skip: !on('wet'), () async {
+    await _wetSheet();
+  }, timeout: const Timeout(Duration(minutes: 15)));
+
+  test('times sheet', skip: !on('times'), () async {
+    await _timesSheet();
+  }, timeout: const Timeout(Duration(minutes: 20)));
+
+  test('town sheets', skip: !on('town'), () async {
+    for (final night in [false, true]) {
+      await _townSheet(night);
+    }
+  }, timeout: const Timeout(Duration(minutes: 15)));
+}
+
+/// The exported lights of an area's .glb ([j]: its JSON): each object
+/// node's `extras.logic.light` (its glow's place in the object, colour,
+/// reach), where the node stands; only those that are on.
+List<PointLight> _lightsOf(Map<String, Object?> j) {
+  final out = <PointLight>[];
+  for (final n in (j['nodes']! as List).cast<Map>()) {
+    final e = n['extras'];
+    if (e is! Map || e['logic'] is! Map) continue;
+    final l = (e['logic'] as Map)['light'];
+    if (l is! Map) continue;
+    if ((e['flags'] as Map?)?['on'] == false) continue;
+    final t = ((n['translation'] as List?) ?? const [0, 0, 0]).cast<num>();
+    final r = ((n['rotation'] as List?) ?? const [0, 0, 0, 1]).cast<num>();
+    final q = Quaternion(
+      r[0].toDouble(),
+      r[1].toDouble(),
+      r[2].toDouble(),
+      r[3].toDouble(),
+    );
+    final g = _v(l['glow'] as List);
+    final hex = (l['colour'] as String).substring(1);
+    out.add(
+      PointLight(
+        position: _v(t) + q.rotated(g),
+        color: 0xFF000000 | int.parse(hex, radix: 16),
+        range: (l['range'] as num).toDouble(),
+        intensity: 1.4,
+      ),
+    );
+  }
+  return out;
+}
+
+Future<void> _townSheet(bool night) async {
+  final base = townStreetsSample;
+  final d = night ? base.copyWith(sky: 0xFF141A30) : base;
+  final glb = exportRoomGlb(d);
+  final j = _json(glb);
+  final roads = (((j['extras']! as Map)['roads'] as List?) ?? const [])
+      .cast<Map>();
+  final node = (await loadGltfModel(glb, name: 'town')).node;
+  final s = night
+      ? (Scene(
+          sky: d.sky,
+          ambient: 0xFF2A3048,
+          sunDirection: Vector3(-0.4, -1, -0.3),
+          fogColor: d.sky,
+          fogNear: 60,
+          fogFar: 200,
+        )..lights.addAll(_lightsOf(j)))
+      : _scene(d);
+  s.root.add(node);
+  const bodies = ['keiVan', 'keiTruck', 'hotHatch', 'tallWagon', 'roadster'];
+  var k = 0;
+  for (final r in roads) {
+    for (final l in (r['lanes'] as List).cast<Map>()) {
+      final fs = r['loop'] == true ? const [0.1, 0.6] : const [0.45];
+      for (final f in fs) {
+        s.root.add(await _onLane(l, f, bodies[k % bodies.length], k));
+        k++;
+      }
+    }
+  }
+  // The Interchange's bridge, for its concrete (day only).
+  Scene? bridge;
+  if (!night) {
+    final (bn, _) = await _area(interchangeSample, 'interchange');
+    bridge = _scene(interchangeSample)..root.add(bn);
+  }
+  const w = 1400.0, h = 1400.0, vh = 420.0;
+  final cam = Camera(yaw: 0, pitch: -math.pi / 2 + 1e-4, fov: 44, near: 1)
+    ..position = Vector3(0, 125, 0.0);
+  final rec = ui.PictureRecorder();
+  final total = h + 3 * (vh + 40) + 110;
+  final c = _start(rec, w, total);
+  c.drawImage(await _shot(s, cam, w, h), ui.Offset.zero, ui.Paint());
+  if (!night) _overlay(c, cam, roads, w, h);
+  _text(
+    c,
+    'The sample "Town streets" ${night ? 'at night' : 'in the day'} from '
+    'above (100 m square), read back from its export: a roundabout (one '
+    'lane, one-way round its island) with four roads joining it; two town '
+    'streets with pavements and lamps, the right one lined with buildings '
+    'on paved lots; a country road with guardrails and utility poles '
+    '(left); a plain road with a guardrail on its right and roadworks '
+    '(front). ${night ? 'Each lamp\'s pool of light is baked into the export\'s colours (its colour and reach); its light data is in the export too.' : 'Lines are the exported lanes (cyan forward, orange backward, arrows the way traffic drives); green circles are ends joining a road, white open ones.'}',
+    12,
+    h + 8,
+    width: w - 24,
+    size: 15,
+  );
+  Map lane(String id) => roads
+      .expand((r) => (r['lanes'] as List).cast<Map>())
+      .firstWhere((l) => l['id'] == id);
+  Camera behind(Map lane, double f, {double back = 9, double up = 2.4}) {
+    final pts = (lane['points'] as List).cast<List>();
+    final k = ((pts.length - 2) * f).round();
+    final a = _v(pts[k]), b = _v(pts[k + 1]);
+    final dir = (b - a)..y = 0;
+    dir.normalize();
+    final from = a - dir * back + Vector3(0, up, 0);
+    return _look(from, a + dir * 12 + Vector3(0, 0.8, 0), 60);
+  }
+
+  final views = <(String, Scene, Camera)>[
+    (
+      'Coming up the town street to the roundabout',
+      s,
+      behind(lane('north_f0'), 0.3),
+    ),
+    ('Going round the roundabout', s, behind(lane('ring_f0'), 0.3)),
+    (
+      'On the country road: guardrails both sides, utility poles',
+      s,
+      behind(lane('west_f0'), 0.25),
+    ),
+    (
+      'The shops\' paved lots on the street to the right, lamps, post box, '
+          'bus shelter',
+      s,
+      _look(Vector3(15, 1.6, -5.2), Vector3(40, 1.2, -9), 60),
+    ),
+    (
+      'The plain road: a guardrail on its right, roadworks on its verge',
+      s,
+      _look(Vector3(-6, 1.7, 26), Vector3(-2, 0.8, 40), 60),
+    ),
+    if (bridge != null)
+      (
+        'The Interchange\'s bridge, its sunny side: concrete deck, '
+            'parapets and piers',
+        bridge,
+        _look(Vector3(6, -0.6, 20), Vector3(0, 1.6, 0), 62),
+      )
+    else
+      (
+        'Across the roundabout at night',
+        s,
+        _look(Vector3(-22, 2.2, -22), Vector3(0, 0.5, 0), 60),
+      ),
+  ];
+  for (final (i, (label, sc, cam)) in views.indexed) {
+    final x = (i % 2) * w / 2;
+    final y = h + 110 + (i ~/ 2) * (vh + 40);
+    final im = await _shot(sc, cam, w / 2 - 8, vh);
+    c.drawImage(im, ui.Offset(x + 4, y + 20), ui.Paint());
+    _text(c, label, x + 6, y, width: w / 2 - 12);
+  }
+  await _save(rec, w, total, night ? 'road_town_night.png' : 'road_town.png');
+}
+
+/// "Town streets" wet after rain: its shop b1 lit up, an arcade cabinet
+/// at its door; [wet] 0 dry, 1 soaked, [night].
+RoomDesign _wetTown({required double wet, required bool night}) {
+  var d = townStreetsSample;
+  d = d.copyWith(
+    buildings: [
+      for (final b in d.buildings) b.id == 'b1' ? b.copyWith(lit: true) : b,
+    ],
+  );
+  final (next, _) = placeObject(
+    d,
+    'grArcade',
+    146,
+    84,
+    0,
+    state: roomObjectType('grArcade')!.tags.startState,
+  );
+  d = next ?? d;
+  return d.copyWith(wet: wet, sky: night ? 0xFF141A30 : d.sky);
+}
+
+Future<void> _wetSheet() async {
+  const w = 1400.0, vh = 430.0;
+  final rows = <(String, RoomDesign, Camera)>[];
+  final shop = _look(Vector3(19, 1.5, -0.5), Vector3(25.5, 0.2, -8.6), 58);
+  final street = _look(Vector3(42, 1.6, -0.8), Vector3(20, 0.2, -1.6), 60);
+  final ring = _look(Vector3(-2.2, 1.7, -40), Vector3(0, 0.2, -20), 60);
+  for (final night in [false, true]) {
+    final t = night ? 'At night' : 'By day';
+    rows.addAll([
+      (
+        '$t, dry: the shop on the town street',
+        _wetTown(wet: 0, night: night),
+        shop,
+      ),
+      (
+        '$t, wet after rain: the same, puddles on its lot',
+        _wetTown(wet: 1, night: night),
+        shop,
+      ),
+      (
+        '$t, wet: down the town street (kerbside puddles)',
+        _wetTown(wet: 1, night: night),
+        street,
+      ),
+      (
+        '$t, wet: up the town street to the roundabout',
+        _wetTown(wet: 1, night: night),
+        ring,
+      ),
+    ]);
+  }
+  final total = 4 * (vh + 40) + 110;
+  final rec = ui.PictureRecorder();
+  final c = _start(rec, w, total);
+  _text(
+    c,
+    'Wet after rain (step 10j4, part 1), the sample "Town streets" read back '
+    'from its export: the roads, pavements, kerbs and lines darker and '
+    'glinting, and the puddles (along the kerbs, on wide pavements and on '
+    'the shops\' lots) tinted by the lights near them: the lamps, the lit '
+    'shop front and the arcade cabinet\'s pink glow at its door. Left: dry '
+    'for comparison. The dry and wet looks and every puddle are in the '
+    'same file.',
+    12,
+    10,
+    width: w - 24,
+    size: 15,
+  );
+  final models = <RoomDesign, (Node, Map<String, Object?>)>{};
+  for (final (i, (label, d, cam)) in rows.indexed) {
+    final (node, j) = models[d] ??= await () async {
+      final glb = exportRoomGlb(d);
+      return ((await loadGltfModel(glb, name: 'wet')).node, _json(glb));
+    }();
+    final night = outdoorNight(d) > 0.5;
+    final s = night
+        ? (Scene(
+            sky: d.sky,
+            ambient: 0xFF2A3048,
+            sunDirection: Vector3(-0.4, -1, -0.3),
+            fogColor: d.sky,
+            fogNear: 60,
+            fogFar: 200,
+          )..lights.addAll(_lightsOf(j)))
+        : _scene(d);
+    s.root.add(node);
+    final x = (i % 2) * w / 2;
+    final y = 110 + (i ~/ 2) * (vh + 40);
+    final im = await _shot(s, cam, w / 2 - 8, vh);
+    c.drawImage(im, ui.Offset(x + 4, y + 20), ui.Paint());
+    _text(c, label, x + 6, y, width: w / 2 - 12);
+    s.root.children.remove(node);
+  }
+  await _save(rec, w, total, 'road_wet.png');
+}
+
+Future<void> _timesSheet() async {
+  const w = 1400.0, vh = 430.0;
+  // The dusk export and its three other times beside it.
+  final d = withTimeOfDay(_wetTown(wet: 0, night: false), DayTime.dusk);
+  final files = {
+    'dusk': exportRoomGlb(d),
+    for (final e in roomTimeOfDayFiles(d).entries)
+      e.key.substring(1, e.key.length - 4): e.value,
+  };
+  final shop = _look(Vector3(19, 1.5, -0.5), Vector3(25.5, 0.2, -8.6), 58);
+  final street = _look(Vector3(42, 1.8, -0.8), Vector3(14, 3.0, -1.6), 64);
+  final total = 4 * (vh + 40) + 110;
+  final rec = ui.PictureRecorder();
+  final c = _start(rec, w, total);
+  _text(
+    c,
+    'Times of day (step 10j4, part 2), the sample "Town streets" (its shop '
+    'lit, an arcade cabinet at its door) exported at dusk with its dawn, day '
+    'and night files beside it, each read back: the sky, its horizon and '
+    'glow from the file, the light baked in (pinker at dawn, orange at dusk, '
+    'blue at night), and the lamps and shop front on from dusk to dawn with '
+    'their pools. The four files hold the same meshes, so a game blends the '
+    'colours of two of them, and the sky, fog and light from the numbers in '
+    'each file.',
+    12,
+    10,
+    width: w - 24,
+    size: 15,
+  );
+  var i = 0;
+  for (final t in DayTime.values) {
+    final glb = files[t.name]!;
+    final j = _json(glb);
+    final design = RoomDesign.fromJson((j['extras']! as Map)['design'])!;
+    final node = (await loadGltfModel(glb, name: t.name)).node;
+    for (final (label, cam) in [
+      ('${t.label}: the shop on the town street', shop),
+      ('${t.label}: down the town street', street),
+    ]) {
+      final s = Scene(sunDirection: Vector3(-0.4, -1, -0.3))
+        ..fogNear = 70
+        ..fogFar = 220;
+      roomSkyOn(s, design);
+      s.root.add(node);
+      final x = (i % 2) * w / 2;
+      final y = 110 + (i ~/ 2) * (vh + 40);
+      final im = await _shot(s, cam, w / 2 - 8, vh);
+      c.drawImage(im, ui.Offset(x + 4, y + 20), ui.Paint());
+      _text(c, label, x + 6, y, width: w / 2 - 12);
+      s.root.children.remove(node);
+      i++;
+    }
+  }
+  await _save(rec, w, total, 'road_times.png');
+}

@@ -17,9 +17,12 @@ import 'package:item_kit/item_kit.dart' show Surf;
 import 'build.dart';
 import 'catalogue.dart';
 import 'design.dart';
+import 'road_stunts.dart';
 import 'room_items.dart';
 import 'skater_art.dart';
 import 'skid_grounds.dart';
+import 'street_objects.dart' show fencePanelType;
+import 'time_of_day.dart';
 import 'vault.dart';
 
 const _float = 5126, _ushort = 5123, _uint = 5125;
@@ -59,6 +62,34 @@ Uint8List exportRoomGlb(RoomDesign d, {FacetLook look = FacetLook.ps1}) =>
       buildRoomModel(d, look: look, allLooks: true),
       look: look,
     );
+
+/// An outdoor area set to a time of day ([RoomDesign.time]): its other
+/// times' files, to go beside its .glb, by their suffixes
+/// ([timeOfDaySuffix]: `.dawn.glb`, ...): the same area at each, built
+/// alike, its colours baked for that time (empty: no time set).
+Map<String, Uint8List> roomTimeOfDayFiles(
+  RoomDesign d, {
+  FacetLook look = FacetLook.ps1,
+}) {
+  final now = d.time;
+  if (now == null || !d.outdoor) return const {};
+  // (This file: its time with its lights as they are; beside it every
+  // other time, and a time whose lights are the game's choice both ways.)
+  final json = timeOfDayJson(d)!;
+  final out = <String, Uint8List>{};
+  for (final l in (json['looks']! as List).cast<Map<String, Object?>>()) {
+    final t = DayTime.values.byName(l['name']! as String);
+    for (final (key, on) in [('file', t.lightsOn), ('fileLightsOff', false)]) {
+      final suffix = l[key];
+      if (suffix is! String || suffix.isEmpty) continue;
+      out[suffix] = exportRoomGlb(
+        withTimeOfDay(d, t, lightsOn: on),
+        look: look,
+      );
+    }
+  }
+  return out;
+}
 
 /// [m] as a .glb; [look] sets its textures' filter.
 Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
@@ -116,6 +147,15 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
   // (Outdoors, the light under its sky: dimmer and cooler at dusk, as the
   // Creator lights it, roomSkyOn.)
   final (ambient, sunColour) = outdoorLight(m.design);
+  // (Outdoors at night, the pools of the lights that are on baked in too,
+  // as the Creator's renderer lights round each one (engine3d's point
+  // lights), as strongly as it is night: none in the day.)
+  final night = outdoorNight(m.design);
+  final pools = [
+    if (night > 0)
+      for (final l in m.lights)
+        if (l.on) l,
+  ];
   double chan(int c, int s) => (c >> s & 0xFF) / 255;
   final nodes = <Map<String, Object?>>[];
   final cameras = <Map<String, Object?>>[];
@@ -130,7 +170,11 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
     // (Clear plastic exports as the windows' glass.)
     final name = m == 'clear' ? 'glass' : m;
     var i = names.indexOf(name);
-    if (i < 0 && (name.contains(':') || name == 'backdrop' || name == 'dim')) {
+    if (i < 0 &&
+        (name.contains(':') ||
+            name == 'backdrop' ||
+            name == 'dim' ||
+            name == 'puddle')) {
       names.add(name);
       i = names.length - 1;
     }
@@ -147,6 +191,8 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
     bool bake = false,
     String? material,
     int shade = 0xFFFFFFFF,
+    Matrix4? at,
+    String? owner,
   }) {
     final mesh = p.mesh;
     if (mesh == null || mesh.indices.isEmpty) return null;
@@ -163,6 +209,7 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
     final baked =
         bake ||
         (p.material != 'backdrop' &&
+            p.material != 'puddle' &&
             p.extras['glow'] != true &&
             !_glowish(p.material) &&
             itemMaterialOf(p.material) == null);
@@ -182,6 +229,34 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
         kr = chan(ambient, 16) + chan(sunColour, 16) * d;
         kg = chan(ambient, 8) + chan(sunColour, 8) * d;
         kb = chan(ambient, 0) + chan(sunColour, 0) * d;
+        if (pools.isNotEmpty && at != null) {
+          final w = at.transform3(
+            Vector3(
+              mesh.positions[i * 3],
+              mesh.positions[i * 3 + 1],
+              mesh.positions[i * 3 + 2],
+            ),
+          );
+          for (final l in pools) {
+            // (Not on its own object: it switches with it.)
+            if (l.objectId == owner) continue;
+            final r = l.tag.range;
+            final dx = l.position.x - w.x,
+                dy = l.position.y - w.y,
+                dz = l.position.z - w.z;
+            final d2 = dx * dx + dy * dy + dz * dz;
+            if (d2 > 16 * r * r) continue;
+            final dist = math.sqrt(d2) + 1e-6;
+            final k =
+                math.max(0.0, (nn.x * dx + nn.y * dy + nn.z * dz) / dist) *
+                RoomView.lightIntensity *
+                night /
+                (1 + d2 / (r * r) * 4);
+            kr += chan(l.tag.colour, 16) * k;
+            kg += chan(l.tag.colour, 8) * k;
+            kb += chan(l.tag.colour, 0) * k;
+          }
+        }
       }
       // (A colour [shade] multiplies in before the light is clamped, as
       // the Creator's renderer has it: a dark glow part's dim shade.)
@@ -249,8 +324,16 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
   var anyHidden = false;
   // (Each glow node's dark copy, by the glow node's index: its sibling.)
   final darkOf = <int, int>{};
-  int add(RoomPart p, Quaternion parent, Matrix4 parentAt, bool hiddenIn) {
+  int add(
+    RoomPart p,
+    Quaternion parent,
+    Matrix4 parentAt,
+    bool hiddenIn, [
+    String? within,
+  ]) {
     final world = parent * p.rotation;
+    // (The object it is part of, if any: its `obj_<id>` node.)
+    final owner = p.name.startsWith('obj_') ? p.name.substring(4) : within;
     final at = parentAt.multiplied(
       Matrix4.compose(p.position, p.rotation, Vector3.all(1)),
     );
@@ -281,17 +364,23 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
     final materials = switched
         ? (p.extras['materials']! as Map).cast<String, Object?>()
         : null;
+    // (A street's two looks, dry and wet: both materials in the file.)
+    for (final k in const ['dry', 'wet']) {
+      if (p.extras[k] case final String m) materialIndex(m);
+    }
     final mesh = meshOf(
       p,
       world,
       hidden: hidden,
       material: materials?['on'] as String?,
+      at: at,
+      owner: owner,
     );
     if (mesh != null && !hidden) bound();
     final kids = <int>[];
     for (final c in p.children) {
       if (!c.visible || c.stub) continue;
-      final i = add(c, world, at, hidden);
+      final i = add(c, world, at, hidden, owner);
       kids.add(i);
       if (darkOf[i] case final d?) kids.add(d);
     }
@@ -360,6 +449,8 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
         bake: true,
         material: off.contains(':') ? 'tex:${off.split(':').last}' : 'objects',
         shade: dimColour,
+        at: at,
+        owner: owner,
       );
       if (!offHidden) bound();
       nodes.add({
@@ -599,6 +690,21 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       'textureFilter': nearest ? 'nearest' : 'linear',
       'render': renderLookJson(nearest: nearest),
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
+      // (At night: the pools of the lights on, baked into COLOR_0 as
+      // strongly as it is night; a game lighting them itself does not
+      // light them twice.)
+      if (pools.isNotEmpty)
+        'lightPools': {
+          'night': round4(night),
+          'lights': [for (final l in pools) 'obj_${l.objectId}'],
+        },
+      // (After rain, step 10j4: how wet it is, its puddles' count, and
+      // each street material's wet twin, all in the file: a game shows
+      // the puddles and swaps the materials when it rains.)
+      if (m.root.extras['weather'] case final Map w) 'weather': w,
+      // (Times of day, step 10j4: every time's sky, fog, light and
+      // lights, and the files beside this one; time_of_day.dart.)
+      'timeOfDay': ?timeOfDayJson(d),
       // (Race tracks: what a racing game needs of each, tracks.dart.)
       if (trackLinesOf(d).isNotEmpty)
         'tracks': [
@@ -606,9 +712,51 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
             if (l.track.pieces.isNotEmpty)
               trackGameData(l, skidSet: roomGroundSkidSet(d, l.track.surface)),
         ],
+      // (Roads: lanes, directions, speed classes and ends, for traffic
+      // and for joining roads on, road_data.dart.)
+      // (Each with the closures and shortcuts on it: road_stunts.dart.)
+      if (d.outdoor && streetNetOf(d).streets.isNotEmpty)
+        'roads': linkRoads(
+          streetGameData(d),
+          closureGameData(d),
+          shortcutGameData(d, m.root),
+        ),
       // (What gives way when run into: each such object's node, how
-      // it goes and how hard a hit it takes, catalogue.dart's BreakTag.)
-      if (breakables(d).isNotEmpty) 'breakables': breakables(d),
+      // it goes and how hard a hit it takes, catalogue.dart's BreakTag;
+      // each fence panel too, its stages and pieces.)
+      if ([...breakables(d), ...wallBreakables(m.root), ...closureBreakables(d)]
+          case final bs when bs.isNotEmpty)
+        'breakables': bs,
+      // (Fences that break: each run's panels in order, their posts and
+      // neighbours, and the loose pieces' hidden nodes, fences.dart.)
+      if (d.outdoor && fenceLayout(d).isNotEmpty)
+        'fenceRuns': {
+          'runs': fenceGameData(d),
+          'pieces': {
+            for (final p in m.root.children)
+              if (p.name == 'fence_pieces')
+                for (final c in p.children) c.name: c.extras,
+          },
+        },
+      // (Ramps: where each leaves the ground and its lip, how high and
+      // steep, and where a car leaving it lands at a range of speeds,
+      // marked where that is on a building or off the area.)
+      if (rampGameData(d) case final rs when rs.isNotEmpty) 'ramps': rs,
+      // (Closed roads: what stands across each street and where, and the
+      // hidden loose chunks they throw, closures.dart.)
+      if (closureGameData(d) case final cs when cs.isNotEmpty)
+        'closures': {
+          'closures': cs,
+          'pieces': {
+            for (final p in m.root.children)
+              if (p.name == 'closure_pieces')
+                for (final c in p.children) c.name: c.extras,
+          },
+        },
+      // (Shortcuts off the roads: their line, where they leave and
+      // rejoin the roads, and what stands in their way.)
+      if (shortcutGameData(d, m.root) case final ss when ss.isNotEmpty)
+        'shortcuts': ss,
       // (Skid marks: the set on each ground, the pictures beside the
       // file: skid_grounds.dart.)
       'skidMarks': roomSkidMarks(d, names),
@@ -688,8 +836,51 @@ bool _glowish(String m) =>
 /// The objects of [d] that give way when run into ([BreakTag]): each
 /// one's node (`obj_<id>`), type, kind (`knocks`, `smashes`,
 /// `explodes`), the speed of hit it takes and an explosion's reach.
+/// The building walls that break under [root] (building_breaks.dart):
+/// each section's node, building and break data.
+List<Map<String, Object?>> wallBreakables(RoomPart root) {
+  final out = <Map<String, Object?>>[];
+  void walk(RoomPart p, String? building) {
+    final b = p.extras['building'] is Map
+        ? (p.extras['building']! as Map)['id'] as String?
+        : building;
+    if (p.extras['breaks'] case final Map<String, Object?> br
+        when p.extras['breakWall'] != null) {
+      out.add({
+        'node': p.name,
+        'object': 'buildingWall',
+        'building': ?b,
+        ...br,
+      });
+      return;
+    }
+    for (final c in p.children) {
+      walk(c, b);
+    }
+  }
+
+  walk(root, null);
+  return out;
+}
+
 List<Map<String, Object?>> breakables(RoomDesign d) => [
   for (final o in d.objects)
     if (roomObjectType(o.type)?.tags.breaks case final b?)
       {'node': 'obj_${o.id}', 'object': o.type, ...b.toJson()},
+  if (d.outdoor)
+    for (final run in fenceLayout(d))
+      for (final p in run.panels)
+        if (fencePanelType(
+              p.object,
+              p.length,
+              left: p.left,
+              right: p.right,
+            ).tags.breaks
+            case final b?)
+          {
+            'node': 'obj_${p.id}',
+            'object': p.object,
+            'fence': run.fence.id,
+            ...b.toJson(),
+          },
 ];

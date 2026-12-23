@@ -10,7 +10,8 @@ import 'dart:typed_data';
 import 'package:app_shell/app_shell.dart';
 import 'package:character_kit/facet.dart';
 import 'package:item_kit/item_kit.dart' show exportItemGlb, itemSidecar;
-import 'package:room_kit/room_kit.dart' show roomSkidCompanions;
+import 'package:room_kit/room_kit.dart'
+    show roomSkidCompanions, roomTimeOfDayFiles;
 import 'package:vehicle_kit/vehicle_kit.dart'
     show exportVehicleGlb, vehicleSidecar;
 
@@ -121,6 +122,17 @@ PackFiles packThingJob(PackJob job) {
               suffix: e.key,
               role: 'skid',
               slot: e.key.substring(6, e.key.length - 4),
+              bytes: e.value,
+            ),
+          // (Its other times of day: time_of_day.dart.)
+          for (final e in roomTimeOfDayFiles(
+            roomFromBytes(bytes),
+            look: FacetLook.values[look],
+          ).entries)
+            (
+              suffix: e.key,
+              role: 'time',
+              slot: e.key.substring(1, e.key.length - 4),
               bytes: e.value,
             ),
         ],
@@ -295,13 +307,14 @@ Future<PackResult> writeGamePack(
     // Beside it: its props and carried weapons (a room: its skid marks),
     // and its portraits.
     final props = <Map<String, Object?>>[], carried = <Map<String, Object?>>[];
-    final skids = <Map<String, Object?>>[];
+    final skids = <Map<String, Object?>>[], times = <Map<String, Object?>>[];
     for (final c in files.companions) {
       final path = '$dir/$stem${c.suffix}';
       await fs.write('$folder/$path', c.bytes);
       (switch (c.role) {
         'prop' => props,
         'skid' => skids,
+        'time' => times,
         _ => carried,
       }).add({
         if (c.slot != null) 'slot': c.slot,
@@ -337,6 +350,7 @@ Future<PackResult> writeGamePack(
       if (props.isNotEmpty) 'props': props,
       if (carried.isNotEmpty) 'carried': carried,
       if (skids.isNotEmpty) 'skidMarks': skids,
+      if (times.isNotEmpty) 'timesOfDay': times,
       if (pics.isNotEmpty) 'portraits': pics,
       'portraitsError': ?picsError,
     });

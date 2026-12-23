@@ -861,9 +861,76 @@ Categories and pages:
   wing, louvres, finish), Roof (roof rack, snorkel).
 - **Lights**: Lamps (headlights, covers, fog lamps, taillights) and Glow
   (underglow, dash glow, glow colour).
-- **Interior**: Seats (seats, covers, colours, harness, rear cabin) and
-  Cabin (steering wheel, shifter, knob, dash, mats, roll cage). The camera
-  opens the doors. A person sat in a seat has it set for them: down and
+- **Interior**: Seats (seats, covers, sides, colours, harness, rear cabin),
+  Cabin (steering wheel, shifter, knob, dash, mats, roll cage) and Back.
+  The camera opens the doors (on Back, the back door or tailgate too, and
+  looks in from behind). **Back** is what fills the empty space behind
+  the front seats, or a truck's bed: Empty, Lined (carpet over the floor),
+  Camper (a plank floor and sides, a bed platform with storage tubs under
+  it, a mattress, a gingham blanket, pillows, a teddy), Tools (a rubber
+  floor, a pegboard of tools behind the seats, a tool chest, a toolbox, a
+  fuel can; in a bed: a checker-plate box across it), Bikes and boards (a
+  BMX, two skateboards, a helmet), Skate pile (skateboards as they really
+  sit: on their edges, leant against the sides and against each other,
+  one stood on its tail against the side where the roof is high enough,
+  a helmet), Lounge (shag carpet up the sides, a
+  couch with patterned pillows, fairy lights under the roof that light
+  with the dials). Made from the Room Creator's own things (as they look
+  there, set in the car): Trash (bin bags, crushed and open cans, a
+  bottle on its side, snack wrappers, a fries tray), Computer junk (a CRT,
+  old monitors, a computer on a storage box, a carton of tapes with a box
+  of disks, drives, a console, a mouse), Tiny room (cabin only: carpet up
+  the sides, a poster on each side, a TV on a box, a console, a beanbag
+  where the roof is high enough, a lamp, a plant, records, books, a mug),
+  Bottle crates (crates two high where there is room, the back row open
+  with soda bottles standing in them, the rest shut; strapped in a bed)
+  and Bar (cabin only: a counter along the left side with a dark panel
+  behind it, a shelf of bottles where the roof leaves room, two taps over
+  a drip tray, a beer glass, bulbs hung from the roof, a stool). Each
+  thing is placed where it fits: a smaller car simply gets fewer. The
+  cans, bottles and the glass are the Room Creator's low-detail versions
+  (the same labels and colours, about a quarter of the triangles); the
+  Room Creator itself keeps them in full. In a bed only: Car parts (brake
+  discs, arms, an axle), Four-wheeler, Lumber (planks from the tailgate
+  onto the guard rail under a cargo net, two ratchet straps), Crates
+  (strapped down), Hay bales, Sacks (strapped down), Firewood, Tarp (a
+  tarp strapped flat over the bed, lumpy over its load, down over the
+  sides and tailgate, roped to the hooks, two straps across) and Canopy
+  (a tall cover on a frame over the bed, a little higher than the guard,
+  sagging between the hoops, a clear window at the back, roped down).
+  Two colours: **Back lining** (the carpet, the boards' stain, the shag,
+  the bar's front) and **Back fit-out** (the couch, the blanket, the
+  crates, the bike, the chest, the tarp and canopy). Which body takes
+  what: Micro Van and Kei Van every cabin fill; Tall Wagon and Kei 4×4
+  Lined, Tools, Skate pile, Lounge, Trash, Computer junk, Tiny room,
+  Bottle crates, Bar; Hot Hatch Lined, Tools, Skate pile, Trash, Computer
+  junk, Tiny room, Bottle crates, Bar; Retro Coupe Lined; Kei Truck
+  Tools, Bikes and boards, Skate pile, Trash, Computer junk, Bottle
+  crates and every bed load; Roadster
+  and Gullwing Coupe nothing (no room behind the seats). The rest are
+  marked with why (not enough length or headroom, needs an open bed). A
+  body with a back seat needs the rear set to Cargo floor first, and the
+  cabin fills don't go with a roll cage (both say so). A load lying over
+  the Kei Truck's engine lid is marked in the export (`overEngineLid`).
+  The fill, its colours, its weight, its box, its triangle count and the
+  Room Creator things in it are in the car's `.glb` (nodes `back.*`,
+  `light.fairy`, and `gameData.back`; the Room Creator things keep their
+  own materials and pictures). **Seat cover** is the panels' material and pattern:
+  Plain vinyl, Velour, Corduroy, Quilted diamond, Check inserts, Leather,
+  Pleated leather, Button tufted, Suede, Bouclé, Shag fur, Sport cloth,
+  Herringbone tweed, Tartan, Zebra stripe, Harlequin, Striped vinyl and
+  Quilted motifs (a little star or heart in each diamond). Shag fur, tweed,
+  tartan and zebra run right round the seat. **Seat sides** is the
+  bolsters' material: As the cover (vinyl round a check, leather round
+  quilting, suede round bouclé, the pattern itself round a whole-seat
+  cloth), or Vinyl, Leather, Suede, Cloth, Velour or Corduroy round any
+  cover (bouclé centres in suede, a tartan in leather). Three colours:
+  **Seats** (the sides), **Seat panels** and **Seat pattern** (a tartan's
+  lines, zebra stripes, harlequin diamonds, the stripe down striped vinyl,
+  motifs, flecks in sport cloth and bouclé, tweed's dark thread). Every
+  cover and side fits every seat of every body, the rear bench and the
+  door cards too, and comes out in the car's `.glb` (its texture, the
+  design, and `gameData.upholstery`). A person sat in a seat has it set for them: down and
   back as far as it goes until the head clears the roof, and their hair or
   hat counts too (under the roof's back slope as well); short hair sits as
   if there were none. Hair still too tall then is flattened against the
@@ -1057,7 +1124,25 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.
   area (dirt, sand...), with place, size, a slope and a rise. A step of
   0.25 m can be walked up; higher is a ledge.
 - **Paths** (outdoors, up to 12): a strip of ground through points; add
-  points to turn corners.
+  points to turn corners. Switch on **A shortcut** to export it as a way
+  off the roads for a game's cars (EXPORTS.md, Ramps, closed roads and
+  shortcuts): where it leaves the road and rejoins it, how much longer or
+  shorter it is than the road between, and what stands in its way in
+  order (fence panels, closed roads, things that break, a building with
+  the wall sections that break where it goes in and out). Lay it through
+  a fence, a lot or a building whose walls break (**Walls that break**)
+  for a smash-through; one through walls that don't break is marked.
+- **Ramps and road blocks** (outdoor objects, groups Stunts and
+  Roadblock, placed like any object): a **Plank ramp** on trestles, a
+  **Dirt kicker**, a **Steel loading ramp** and a **Half-built road
+  end**, each turned to face the way a car leaves it; and the road
+  blocks a closure is made of (**Road-works barrier**, **Builder's
+  hoarding**, **Stacked crates**), placed on their own anywhere. Each
+  ramp exports its jump data: its foot and lip, the lip's height, its
+  angle and width, and where a car leaving it lands at 29 to 108 km/h,
+  marked where that is on a building or past the area's edge. Ramps and
+  road blocks break in states too (a plank ramp cracks and collapses, a
+  steel ramp bends), and their loose chunks are their own objects.
 - **Streets** (outdoors, up to 12): a road with a kerb and a raised
   pavement on each side, laid on the land (up and down hills too, see
   "Man-made ground stays straight" below). Add
@@ -1069,10 +1154,149 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.
   - **Centre line**: none, dashed, solid or double. **Edge lines** on or
     off. **Zebra crossings at junctions** on or off. Lines stop at
     junctions, corners and the street's ends.
-  - **Road width** (3 m to 14 m; real lanes are 3-3.5 m each, so a
-    two-lane street is 6-7 m), **Pavement width** (none to 5 m; real
-    ones are 2-3 m) and **Kerb height** (flush to 25 cm). Things put on a
-    pavement stand on it, at the kerb's height.
+  - **Road width** (3 m to 36 m: all its lanes and the median; real
+    lanes are 3-3.5 m each, so a two-lane street is 6-7 m), **Pavement
+    width** (none to 5 m; real ones are 2-3 m) and **Kerb height** (flush
+    to 25 cm). Things put on a pavement (or a median) stand on it, at the
+    kerb's height.
+  - **Lanes** (the open-world road system): **Road type** sets them in
+    one go (Two-lane street, One-way street, Four-lane road, Six-lane
+    road, Divided highway with 4, 6 or 8 lanes). Or set **Lanes the way
+    it runs** and **Lanes the other way** (0 to 4 each; none the other
+    way is a one-way road, its lanes centred on its line), **Lane width**
+    (2.5 m to 3.75 m; the kei cars, 1.475 m wide, look right in 3-3.5 m
+    lanes), and a **Median** (none to 8 m: a raised, kerbed strip between
+    the two ways, paved like the pavements). The road's width follows.
+    Lane lines are painted between lanes going the same way (dashed,
+    longer gaps on a highway); with **Edge lines** on, a median gets a
+    line along each side in the centre line's colour.
+  - **Traffic keeps to the** right or left, and **Speed class**
+    (Residential 30, Town 50, Main road 70, Highway 100 km/h; by default
+    from its lanes: a median with two or more lanes a way is a highway,
+    two or more lanes a way a main road, else a town street). Both are
+    for a game's traffic (see EXPORTS.md "Roads and traffic").
+  - **Laid**: **Through points** (as below) or **In pieces (straights
+    and curves)**: a start (**Start across**, **Start back to front**,
+    **Start heading** in 15° steps) and pieces laid end to end, each
+    starting exactly where the last one ends, so they always snap
+    together. Each piece is a **Straight** (**Length** 2-100 m) or a
+    **Curve** (**Turn**, left − or right +, up to 180°, and **Radius** to
+    the road's middle; a curve too tight for a wide road is widened so
+    its inside edge stays 3 m from the curve's middle). A piece can
+    change the road by its end: **Lanes the way it runs, by its end**,
+    **Lanes the other way, by its end** and **Median by its end** ("as
+    before" leaves them): the road widens or narrows smoothly along the
+    piece, a new lane opening from the edge or an outer lane merging away
+    (lane lines start and stop where a lane is full width). **Add a
+    straight**, **Add a curve right**, **Add a curve left**, **Remove
+    this piece**. Switching to pieces turns the first stretch into one
+    straight; switching back keeps the start and the end. A note shows
+    when a road runs past the area's edge (its road is cut off there).
+    End a road on the area's edge to join it to the next area's road.
+    The sample **Road network** has a divided highway that gains a lane
+    each way, curves and drops it again, a four-lane road that curves
+    and narrows into a T with a town street.
+  - **Ramps and bridges** (pieces): each piece has a **Climb** (up to
+    its length × about 0.14; below 0 it falls) and **Under it**: **The
+    land** (built up into an embankment under a climbing road, cut away
+    into a cutting under a falling one) or **A bridge: a deck on piers**
+    (a concrete deck with low parapets and square piers; the land and any
+    road under it are left as they are, and traffic over and under it
+    never meets). A run of climbing pieces climbs smoothly as one ramp.
+    For an overpass: climb (about 4.5 m over 35 m), a bridge piece
+    across the road under it, then fall; or let the road under it fall
+    into a cutting so the climb can be shorter. A bridge too low over a
+    road (under 4 m clear) or over 30 m without a pier is marked in the
+    export.
+  - **Starts** (pieces): **From its own start**, or **Off-ramp of** /
+    **On-ramp to** another street: a slip road. It starts beside that
+    road's outermost lane (**Side**: right or left of the way that road
+    is laid; **Where along it**) and widens out of it over its first
+    12 m (quickly: a full lane beside it soon after, like a real ramp's),
+    its edge lines following it out. An off-ramp is laid the way that side's traffic goes; an
+    on-ramp is laid back from where it joins (its traffic drives towards
+    the road and merges in). All its lanes run one way. Lay its pieces
+    (and their climb) to where it meets the other road; a slip road
+    meeting a road at another height is marked in the export.
+    The sample **Interchange** has a divided highway in a cutting, a
+    two-lane road crossing over it on a bridge and four slip roads
+    joining them.
+  - **Add a roundabout**: a one-lane ring (28 m across its middle line,
+    a 4 m lane, wider than a street's so long cars get round, pavements
+    both sides) in the middle of the area, laid
+    as two half-circle pieces, so its size and lanes change like any
+    road in pieces. Traffic goes one way round it (the island on the
+    drivers' left for right-hand traffic). End a road on its road and it
+    joins it: the road stops at the ring's outer edge, its corners
+    rounded, and the island keeps its own shape.
+  - **Guardrails**: **None**, **Both sides**, **Left side** or **Right
+    side** (of the way it is laid): a steel W-beam on posts out past the
+    pavement (or the road's edge on a road without one), up its ramps and
+    over its bridges (the bridge widens to hold it), stopping where
+    another road meets it.
+  - **Line it with street lamps / lantern posts / utility poles /
+    bollards / hydrants**: sets them along both sides of the street in
+    one go, at a sensible spacing, near the kerb on a pavement (or out
+    past the guardrail), each facing the road; none where another road
+    meets it, on a bridge or where something already stands. They are
+    ordinary objects: move, recolour or remove any of them after. Lamps
+    are switched on, so they light at night: in the Creator, and in the
+    exported .glb of a dusk or night area, where each lamp's pool of
+    light is baked onto the road, pavement and everything near it, in
+    its colour and reach (any light that is on, in any outdoor area; a
+    day area's export has none).
+  - **Fence along it**: **None**, **Picket fence**, **Farm fence**,
+    **Steel bar fence** or **Chain-link fence**, then **Fence on** (both sides, left or right
+    of the way it is laid) and **Fence colours**. Panels line it past
+    the pavement (or the guardrail), facing the road, following its
+    curves and hills with their posts upright, stopping where another
+    road meets it, on bridges and at buildings. They break: each panel
+    is exported whole in every state (intact, leaning, broken through
+    with jagged stubs, smashed flat, and leaning or flat the other way)
+    and as chunks (posts, sections, rails, gate leaves) with their
+    weights, for a game to throw (EXPORTS.md, Fences that break).
+  - **Closed off**: **No**, **Road works** (barriers end to end across
+    it, with a row of cones on each side), **Builder's hoarding**
+    (plywood panels on posts), **Chain-link fence** (with **A gate in
+    it**: a double gate in the middle) or **Stacked crates**, then
+    **Closed where along it** (0-100% of its length) and **Closure
+    colours**. It stands across the whole road from kerb to kerb, for a
+    car to smash through: every piece is exported whole in each of its
+    states (intact, damaged, broken: a car-wide gap) and as chunks with
+    their weights (EXPORTS.md, Ramps, closed roads and shortcuts).
+  - Bridges are cast concrete: the concrete photo tile on the deck's
+    faces, parapets and piers, lighter on the tops, darker on the edge
+    beam and underside.
+  - The sample **Town streets** has a roundabout with four roads joining
+    it, guardrails, shops on paved lots, lamps, poles, signs, a post box,
+    a bus shelter and roadworks.
+  - **After rain** (Room page, an outdoor area with streets, not under
+    snow): Dry, Damp or Wet, puddles. Wet, every street's road, pavement,
+    kerb and painted lines turn darker, a touch deeper in colour, with a
+    few small glints, and puddles show: along the kerbs (the gutters),
+    in the low points of a road's dips, in potholes on plain roads, on
+    wide pavements and on the paved lots in front of buildings. They are
+    worked out from the streets and buildings, the same each time. Each
+    puddle shows the sky, darker at its rim, and takes the colour of the
+    lights near it: lamps that are on, lit shop fronts and windows,
+    glowing signs and screens, any object that glows (an arcade cabinet's
+    pink glow makes a pink puddle in front of it), strongest at night.
+    It is baked into the puddle's colours: no real reflections, the PS1
+    look. The export always holds both looks and every puddle, so a game
+    can make it rain without a second file (see EXPORTS.md).
+  - **Time of day** (Room page, outdoors): None, Dawn, Day, Dusk or
+    Night. Picking one sets the sky (its colour, the horizon and a low
+    sun glow: east at dawn, west at dusk), the light (pinker at dawn,
+    orange at dusk, blue at night) and switches every lamp, light and
+    building's windows on at dawn, dusk and night and off by day, so the
+    lamps' pools and the puddles' tints follow. Changing the sky, horizon
+    or glow by hand afterwards sets it back to None. An area set to a
+    time exports all four: its .glb at the time picked and the other
+    three beside it (`<name>.dawn.glb`, `.day.glb`, `.dusk.glb`,
+    `.night.glb`), the same meshes in each so a game can blend between
+    them while its own clock runs (see EXPORTS.md). Whether lamps are
+    still on at dawn is left to the game: dawn comes both ways, with
+    them on and with them off (`.dawn.lightsoff.glb`).
 - **Race tracks** (outdoors, up to 4; the Track kit): **Add a track** lays
   a small oval in the middle of the area. A track is pieces laid end to
   end from its start line; each piece starts where the last one ends.
@@ -1312,6 +1536,12 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   and it is in your hand in Place.
 - **Items**: your saved Item Creator items, by their pictures. Pick one and
   place it like any object. It is saved and exported with the room.
+- **Low detail, for other creators**: the soda cans (shut, open, crushed,
+  tall), the glass and plastic bottles and the beer glass also come in a
+  low-detail version (8 sides, fewer rings, no pull tab or cap underside:
+  about a quarter of the triangles, the same labels and colours). The Room
+  Creator always uses the full ones; the Car Creator's back fills use the
+  low ones so a truck can carry crates of bottles.
 - **Cheeses** (Small things): a wheel with a wedge cut out, a loose wedge,
   a whole wheel lying flat and a whole wheel standing on its edge. Each has
   six **Looks** (Orange rind, Black wax, Red wax, Woven rind, Pepper
@@ -1497,6 +1727,21 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
     green lamps are nodes of their own in the .glb (`red`, `amber`,
     `green`, extras `signal`), so a game can light one at a time.
     Colourways: the pole, the signal heads, the backplates.
+  - **Utility pole**: an 8.6 m wooden pole with a crossarm, three
+    insulators and a transformer drum. Colourways: the wood, the arm,
+    the metal (grey weathered, dark tar, painted blue, sun-bleached).
+  - **Post box**: a round pillar box on a plinth with a domed cap, a
+    posting slot and a collection plate; its Look swaps to **Box on a
+    post**. Colourways: red, blue, bottle green, yellow, a faded one.
+  - **Barricade**: a 1.6 m road barricade on folding legs, two striped
+    boards and an amber lamp on top (its own `glow` part, for a game to
+    flash); a car knocks it flying. Colourways: orange, red, yellow and
+    black, police blue, a worn one.
+  - **Road sign (stop, warning, direction)**: an eight-sided stop shape
+    (white rim, a white bar, no words); its Looks swap to **Diamond
+    warning** (a bend arrow) and **Direction board** (two arrows, no
+    place names, so any game adds its own). Colourways: the sign colours,
+    the post.
 - **Beach objects** (group **Beach**), for beach towns and shores (from
   the owner's beach photos): plain models whose options are the
   colourway (four bold ones and one faithful, calm one each). They stand
@@ -1626,6 +1871,24 @@ outdoors first.
 - **Terraced houses**: splits its front into 2 to 8 houses side by side,
   each in its own shade, each standing level on the ground in front of
   it, so a row steps down a hill.
+- **Pavement round its lot** (none to 6 m) and **Only across its
+  front**: the streets' own pavement and kerb out from its walls, joining
+  the street's pavement where they meet, so it sits on its lot like the
+  buildings along a street (laid with the streets: the area needs at
+  least one).
+- **Fence round its lot**: **None**, **Picket fence**, **Farm fence** or
+  **Steel bar fence** round the building, **Fence out from its walls**
+  (0.5 to 8 m), **A gate at its front** (the steel fence's double gate;
+  the wooden ones leave a way in) and **Fence colours**. It breaks like
+  a street's fence (see Fence along it).
+- **Walls that break**: **None**, **Its front** or **All round**. Each
+  stretch of plain ground-floor wall a car fits through (2 m wide or
+  more, between its doors and windows) and each shop window becomes a
+  section a game can smash: cracked (a web of cracks, dented in),
+  holed (a car-sized hole, rubble, a dark room behind) or caved in (all
+  but its edges gone), or thrown apart in chunks with their weights. The
+  rest of the building stands. Domes, towers, arch huts and walled
+  compounds don't break (a note says so, and the export marks it).
 - **Windows lit (night)**: most windows glow; about one in four stays
   dark, the same ones each time, so it looks lived in. The .glb has both
   looks.

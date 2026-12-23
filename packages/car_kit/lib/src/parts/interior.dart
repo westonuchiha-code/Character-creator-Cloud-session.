@@ -84,18 +84,115 @@ enum Seats {
   bool get across => this == bench;
 }
 
-/// What the seats are covered in.
+/// What the seats' panels are covered in: the material and its pattern
+/// (the owner's interior photos: plaid and zebra cloth, diamond-quilted,
+/// pleated and button-tufted leather, bouclé centres in suede, two-tone
+/// striped vinyl, quilted pastels with little printed motifs, harlequin
+/// diamonds, herringbone tweed, shag fur). Colours: the seats' channels
+/// ('seat' the sides, 'seat2' the panels, 'seat3' a pattern's own
+/// colour). [material]: what it is made of, for the game data; [whole]:
+/// a cloth whose pattern runs right round the seat (its sides too, unless
+/// [SeatSides] says otherwise).
 enum SeatCover {
-  plain('Plain', 'Grained vinyl with pleated panels'),
-  velour('Velour', 'Soft brushed cloth in wide channels'),
-  corduroy('Corduroy', 'Fine ribbed cloth'),
-  quilted('Quilted diamond', 'Leather stitched in diamonds'),
-  check('Check inserts', 'A woven check in the panels, vinyl round it');
+  plain('Plain', 'Grained vinyl with pleated panels', 'vinyl'),
+  velour('Velour', 'Soft brushed cloth in wide channels', 'velour'),
+  corduroy('Corduroy', 'Fine ribbed cloth', 'corduroy'),
+  quilted('Quilted diamond', 'Leather stitched in diamonds', 'leather'),
+  check(
+    'Check inserts',
+    'A woven check in the panels, vinyl round it',
+    'cloth',
+  ),
+  leather('Leather', 'Smooth leather, a seam across each panel', 'leather'),
+  pleated('Pleated leather', 'Fat stitched rolls across the seat', 'leather'),
+  tufted(
+    'Button tufted',
+    'Leather puffed into diamonds by deep buttons',
+    'leather',
+  ),
+  suede('Suede', 'Soft brushed suede, no seams', 'suede'),
+  boucle('Bouclé', 'Fluffy looped wool, flecked', 'boucle'),
+  shag('Shag fur', 'Long shaggy fur right round the seat', 'fur', whole: true),
+  sportCloth(
+    'Sport cloth',
+    'Woven cloth flecked in the pattern colour, fine channels',
+    'cloth',
+  ),
+  tweed(
+    'Herringbone tweed',
+    'A woven zigzag of two threads right round the seat',
+    'cloth',
+    whole: true,
+  ),
+  tartan(
+    'Tartan',
+    'Plaid in three colours right round the seat',
+    'cloth',
+    whole: true,
+  ),
+  zebra(
+    'Zebra stripe',
+    'Wavy stripes woven right round the seat',
+    'cloth',
+    whole: true,
+  ),
+  harlequin('Harlequin', 'Cloth in diamonds of two colours', 'cloth'),
+  stripes('Striped vinyl', 'Two-tone vinyl, a stripe down each pleat', 'vinyl'),
+  motifs(
+    'Quilted motifs',
+    'Soft quilting, a little star or heart printed in each diamond',
+    'vinyl',
+  );
 
-  const SeatCover(this.label, this.note);
-  final String label, note;
+  const SeatCover(this.label, this.note, this.material, {this.whole = false});
+  final String label, note, material;
+  final bool whole;
   static const slot = 'seatCover';
   static SeatCover of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// What the seats' sides and bolsters are covered in (the panels are the
+/// [SeatCover]): [match] keeps the cover's own (vinyl round a check,
+/// leather round quilting, suede round bouclé, the pattern itself round a
+/// whole-seat cloth); the rest put any cover in another material's
+/// sides, in the 'seat' colour (bouclé centres in suede, a tartan in
+/// leather, cloth panels in vinyl).
+enum SeatSides {
+  match('As the cover', "The cover's own sides"),
+  vinyl('Vinyl', 'Grained vinyl'),
+  leather('Leather', 'Smooth leather'),
+  suede('Suede', 'Soft brushed suede'),
+  cloth('Cloth', 'Plain woven cloth'),
+  velour('Velour', 'Soft brushed velour'),
+  corduroy('Corduroy', 'Fine ribbed cloth');
+
+  const SeatSides(this.label, this.note);
+  final String label, note;
+  static const slot = 'seatSides';
+  static SeatSides of(CarDesign d) => _named(values, d.parts[slot]);
+
+  /// The sides as built round [c] (never [match]).
+  static SeatSides resolve(SeatSides s, SeatCover c) => s != match
+      ? s
+      : switch (c) {
+          SeatCover.plain ||
+          SeatCover.check ||
+          SeatCover.stripes ||
+          SeatCover.motifs => vinyl,
+          SeatCover.velour => velour,
+          SeatCover.corduroy => corduroy,
+          SeatCover.quilted ||
+          SeatCover.leather ||
+          SeatCover.pleated ||
+          SeatCover.tufted => leather,
+          SeatCover.suede || SeatCover.boucle => suede,
+          SeatCover.sportCloth || SeatCover.harlequin => cloth,
+          // (A whole-seat cloth: its own pattern.)
+          SeatCover.shag ||
+          SeatCover.tweed ||
+          SeatCover.tartan ||
+          SeatCover.zebra => match,
+        };
 }
 
 /// The steering wheel. [radius]: to the rim's outside; [dish]: how far
@@ -214,6 +311,7 @@ class InteriorSpec {
   const InteriorSpec({
     this.seats = Seats.buckets,
     this.cover = SeatCover.plain,
+    this.sides = SeatSides.match,
     this.wheel = SteeringWheel.twoSpoke,
     this.shifter = Shifter.floor,
     this.knob = ShiftKnob.ball,
@@ -227,6 +325,7 @@ class InteriorSpec {
   factory InteriorSpec.of(CarDesign d) => InteriorSpec(
     seats: Seats.of(d),
     cover: SeatCover.of(d),
+    sides: SeatSides.of(d),
     wheel: SteeringWheel.of(d),
     shifter: Shifter.of(d),
     knob: ShiftKnob.of(d),
@@ -239,6 +338,7 @@ class InteriorSpec {
 
   final Seats seats;
   final SeatCover cover;
+  final SeatSides sides;
   final SteeringWheel wheel;
   final Shifter shifter;
   final ShiftKnob knob;

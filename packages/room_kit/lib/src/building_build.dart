@@ -270,6 +270,16 @@ class _BMesh {
     }
   }
 
+  /// Moves every corner by -[c] (a chunk made where it sits, then
+  /// centred on itself).
+  void _shift(Vector3 c) {
+    for (var i = 0; i + 2 < _p.length; i += 3) {
+      _p[i] -= c.x;
+      _p[i + 1] -= c.y;
+      _p[i + 2] -= c.z;
+    }
+  }
+
   Mesh build() => Mesh(
     positions: Float32List.fromList(_p),
     normals: Float32List.fromList(_n),
@@ -733,6 +743,11 @@ int _seedOf(String s) {
   _BMesh fin(String name, int colour) =>
       mesh(buildingMaterial(name, colour), () => buildingFinish(name, colour));
   var wall = fin(b.wall.tile, b.colour);
+  var wallCol = b.colour;
+  // (Its ground floor's breakable sections, building_breaks.dart: where
+  // facade() left them open, and how many each side got.)
+  final breaches = <_Breach>[];
+  final bays = <String, int>{};
   final trim = fin('stucco', b.trim);
   final accent = fin('cast', b.accent);
   final concrete = fin('cast', 0xFF9C9890);
@@ -949,7 +964,62 @@ int _seedOf(String s) {
     double v1,
     List<_Opening> openings, {
     List<Vector3> Function(List<Vector3>)? clip,
+    String? breakSide,
+    double room = 0,
   }) {
+    // (A ground floor wall that breaks: its plain stretches a car fits
+    // through, clear of its openings and its corners, each a bay left
+    // open for its section; its shop windows' panes too, below.)
+    final breaks = breakSide != null && clip == null;
+    if (breaks) {
+      bays[breakSide] ??= 0;
+      const va = 0.25;
+      final vb = v1 - 0.35;
+      final blocked = [
+        (-1.0, 0.25),
+        (len - 0.25, len + 1.0),
+        // (Clear of a window's sill (0.06 out), a door's frame.)
+        for (final q in openings)
+          q.kind == 'window' || q.kind == 'band'
+              ? (q.u0 - 0.12, q.u1 + 0.12)
+              : (q.u0 - 0.2, q.u1 + 0.2),
+      ]..sort((x, y) => x.$1.compareTo(y.$1));
+      var from = 0.25;
+      final spans = <(double, double)>[];
+      for (final (a, c) in blocked) {
+        if (a > from) spans.add((from, a));
+        from = math.max(from, c);
+      }
+      final added = <_Opening>[];
+      if (vb - va >= 2.0) {
+        for (final (a, c) in spans) {
+          // (Wide enough for a car-sized hole: a kei car is 1.5 m.)
+          if (c - a < 2.0) continue;
+          final k = ((c - a) / 4.2).ceil();
+          for (var i = 0; i < k; i++) {
+            final ua = a + (c - a) * i / k, ub = a + (c - a) * (i + 1) / k;
+            added.add(_Opening(ua, ub, va, vb, 'breach'));
+            breaches.add(
+              _Breach(
+                o,
+                u,
+                n,
+                ua,
+                ub,
+                va,
+                vb,
+                tile: b.wall.tile,
+                colour: wallCol,
+                side: breakSide,
+                room: room,
+              ),
+            );
+            bays[breakSide] = bays[breakSide]! + 1;
+          }
+        }
+      }
+      openings = [...openings, ...added];
+    }
     Vector3 at(double a, double v, [double depth = 0]) =>
         o + u * a + V(0, v, 0) - n * depth;
     void piece(List<Vector3> pts) {
@@ -983,6 +1053,7 @@ int _seedOf(String s) {
       }
     }
     for (final q in openings) {
+      if (q.kind == 'breach') continue;
       final shop = q.kind == 'shop' || q.kind == 'garage' || q.kind == 'stall';
       final round = q.kind == 'round';
       final arched = q.arch == true && !round;
@@ -1130,7 +1201,29 @@ int _seedOf(String s) {
               h1 = at(hx + 0.03, 1.12, dd - 0.05);
           trim.face([h0, V(h1.x, h0.y, h1.z), h1, V(h0.x, h1.y, h0.z)], n);
         default:
-          pane(fill, n);
+          if (breaks && q.kind == 'shop') {
+            // (A shop window that breaks: its pane is its section's.)
+            breaches.add(
+              _Breach(
+                o,
+                u,
+                n,
+                q.u0,
+                q.u1,
+                q.v0,
+                q.v1,
+                tile: 'glass',
+                colour: 0xFF46566C,
+                side: breakSide,
+                room: room,
+                glass: true,
+                dd: dd,
+              ),
+            );
+            bays[breakSide] = bays[breakSide]! + 1;
+          } else {
+            pane(fill, n);
+          }
           // (Mullions: frame bars down wide panes, every 1.5 m along a
           // band window, and across tall square windows.)
           if (!round) {
@@ -1489,7 +1582,10 @@ int _seedOf(String s) {
       final y0 = f == 0 ? foot : f * s, y1 = (f + 1) * s;
       final yf = f * s;
       final len = x1 - x0;
-      if (containers) wall = fin(b.wall.tile, colours[f % colours.length]);
+      if (containers) {
+        wallCol = colours[f % colours.length];
+        wall = fin(b.wall.tile, wallCol);
+      }
       // The front.
       final front = <_Opening>[];
       if (f == 0) {
@@ -1616,9 +1712,20 @@ int _seedOf(String s) {
           (f > 0 ||
               b.ground == GroundFloor.house ||
               b.ground == GroundFloor.plain);
-      facade(V(x0, yf, zf), V(1, 0, 0), V(0, 0, 1), len, y0 - yf, y1 - yf, [
-        for (final o in front) o,
-      ]);
+      // (Its ground floor's walls that break: the front, or all round.)
+      final brkFront = f == 0 && b.breakWalls != BreakWalls.none;
+      final brkAll = f == 0 && b.breakWalls == BreakWalls.all;
+      facade(
+        V(x0, yf, zf),
+        V(1, 0, 0),
+        V(0, 0, 1),
+        len,
+        y0 - yf,
+        y1 - yf,
+        [for (final o in front) o],
+        breakSide: brkFront ? 'front' : null,
+        room: zf - zb,
+      );
       if (framed) {
         frame(
           V(x0, yf, zf),
@@ -1650,6 +1757,8 @@ int _seedOf(String s) {
         y0 - yf,
         y1 - yf,
         backOps,
+        breakSide: brkAll ? 'back' : null,
+        room: zf - zb,
       );
       if (framed) {
         frame(
@@ -1719,7 +1828,10 @@ int _seedOf(String s) {
           y0 - yf,
           y1 - yf,
           leftOps,
+          breakSide: brkAll ? 'left' : null,
+          room: len,
         );
+        // (Not under outside stairs up its right side.)
         facade(
           V(x1, yf, zf),
           V(0, 0, -1),
@@ -1728,6 +1840,8 @@ int _seedOf(String s) {
           y0 - yf,
           y1 - yf,
           rightOps,
+          breakSide: brkAll && !p.stairs ? 'right' : null,
+          room: len,
         );
         if (framed) {
           frame(
@@ -3106,7 +3220,21 @@ int _seedOf(String s) {
   }
 
   // (Faces meeting corner to corner, no hairline cracks between them.)
-  _closeSeams([...meshes.values, darkGlass]);
+  final breachBuilds = [
+    for (final (k, q) in breaches.indexed)
+      () {
+        final name = '${b.id}_break_${q.side}_$k';
+        return (
+          name,
+          _breachBuild(d, b, base, q, name, seed + k * 31, finishes),
+        );
+      }(),
+  ];
+  _closeSeams([
+    ...meshes.values,
+    darkGlass,
+    for (final (_, bb) in breachBuilds) ...bb.all,
+  ]);
   // The parts: each finish one mesh, the glass and its lit twin (one
   // shown), the sign's picture slot, each door a point.
   final kids = <RoomPart>[];
@@ -3155,6 +3283,35 @@ int _seedOf(String s) {
     );
   }
   if (signPart != null) kids.add(signPart);
+  for (final (name, bb) in breachBuilds) {
+    kids.add(_breachPart(name, bb, b.lit));
+  }
+  // (What does not work well, for a game's AI to read.)
+  final breakMarks = <Map<String, Object?>>[
+    if (b.breakWalls != BreakWalls.none && !b.form.fronted)
+      {
+        'kind': 'noBreakWalls',
+        'note':
+            'a ${b.form.label.toLowerCase()} has curved or solid walls: '
+            'none of them break',
+      },
+    for (final e in bays.entries)
+      if (e.value == 0)
+        {
+          'kind': 'noBay',
+          'side': e.key,
+          'note':
+              'no stretch of plain wall 2 m wide between its openings '
+              'on its ${e.key}: nothing there breaks',
+        },
+    if (breaches.isNotEmpty && b.timbered)
+      {
+        'kind': 'timberOverHole',
+        'note': 'its timber framing stays where it was over a hole',
+      },
+    if (breaches.isNotEmpty && b.deck)
+      {'kind': 'deck', 'note': 'rubble in front of its front lies on its deck'},
+  ];
   kids.addAll(screenParts);
   final (bx0, bz0, bx1, bz1) = buildingRect(d, b);
   final doorInfo = <Map<String, Object?>>[];
@@ -3190,6 +3347,11 @@ int _seedOf(String s) {
     'sign': ?signInfo,
     'screen': ?screenInfo,
     'states': {'lit': b.lit},
+    if (breachBuilds.isNotEmpty)
+      'breakWalls': [
+        for (final (name, bb) in breachBuilds) {'node': name, ...bb.info},
+      ],
+    if (breakMarks.isNotEmpty) 'breakMarks': breakMarks,
   };
   return (
     RoomPart(

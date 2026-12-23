@@ -30,15 +30,19 @@ import 'package:engine3d/engine3d.dart';
 import 'audio_geo.dart' show AgGeo, AgP, agCap, agCcw, agLathe, agPrism, agTube;
 import 'catalogue.dart';
 import 'colourways.dart';
+import 'design.dart' show RoomDesign;
 import 'photo_tiles.dart' show photoTexId;
 
 part 'street_signs.dart';
 part 'street_bins.dart';
 part 'street_kerbside.dart';
+part 'street_utility.dart';
 part 'beach_props.dart';
 part 'beach_shore.dart';
 part 'winter_props.dart';
 part 'track_props.dart';
+part 'fence_props.dart';
+part 'stunt_props.dart';
 
 // ------------------------------------------------------------- helpers
 
@@ -475,6 +479,10 @@ final streetObjects = <RoomObjectType>[
   _coneType(),
   _meterType(),
   _trafficLightType(),
+  _utilityPoleType(),
+  _postBoxType(),
+  _barricadeType(),
+  _signRoadType(),
 ];
 
 const _cols = <String, _Cols>{
@@ -484,7 +492,10 @@ const _cols = <String, _Cols>{
   ..._signCols,
   ..._binCols,
   ..._kerbCols,
+  ..._utilityCols,
   ..._trackCols,
+  ..._fenceCols,
+  ..._stuntCols,
 };
 
 /// Each model's colour slots: every part painted in a slot's colour
@@ -552,5 +563,8 @@ final streetColourways = <String, List<RoomColourway>>{
   ..._signWays,
   ..._binWays,
   ..._kerbWays,
+  ..._utilityWays,
   ..._trackWays,
+  ..._fenceWays,
+  ..._stuntWays,
 };

@@ -1115,3 +1115,12 @@ bool isRoomBytes(List<int> bytes) {
 /// index (its textures' filter).
 Uint8List roomGlbJob((Map<String, Object?>, int) job) =>
     exportRoomGlb(RoomDesign.fromJson(job.$1)!, look: FacetLook.values[job.$2]);
+
+/// The room's other times of day's .glb files, by their suffixes
+/// (room_kit's [roomTimeOfDayFiles]; none when no time is set), built
+/// off the UI thread: the design and the look's index.
+Map<String, Uint8List> roomTimesJob((Map<String, Object?>, int) job) =>
+    roomTimeOfDayFiles(
+      RoomDesign.fromJson(job.$1)!,
+      look: FacetLook.values[job.$2],
+    );
