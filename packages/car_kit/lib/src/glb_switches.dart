@@ -114,6 +114,34 @@ class CarGlbSwitches {
       if (unlit == null || lit == null) continue;
       _lamps.add((CarLamp(kind, (e['side'] as num).toInt()), unlit, lit));
     }
+    // What a lamp is hidden behind until it opens (pop-up lids): the
+    // part's node, how it opens, and the lamps behind it.
+    final opens = <String, Map>{
+      for (final n in (json['nodes'] as List).cast<Map<String, Object?>>())
+        if (n['extras'] case final Map e when e['opens'] == true)
+          n['name'] as String: e,
+    };
+    if (extras['gameData'] case {'lights': final List lights}) {
+      for (final l in lights.cast<Map>()) {
+        final id = l['behind'];
+        if (id is! String || _covers.containsKey(id)) continue;
+        final node = _named[id];
+        if (node == null) continue;
+        if (opens[id] case {
+          'axis': [final num x, final num y, final num z],
+          'openAngle': final num angle,
+        }) {
+          _covers[id] = (
+            node,
+            node.rotation.clone(),
+            Quaternion.axisAngle(
+              Vector3(x.toDouble(), y.toDouble(), z.toDouble()),
+              angle.toDouble(),
+            ),
+          );
+        }
+      }
+    }
     final levels = (extras['lampLevels'] as Map?) ?? const {};
     for (final l in LampLevel.values) {
       _levels[l] = (levels[l.name] as num?)?.toDouble() ?? l.shade;
@@ -155,6 +183,15 @@ class CarGlbSwitches {
   final _named = <String, Node>{};
   final _lamps = <(CarLamp, Node, Node)>[];
   final _levels = <LampLevel, double>{};
+
+  /// The parts head lamps are hidden behind (pop-up lids), by id: the
+  /// node, how it stands shut, and the turn that opens it.
+  final _covers = <String, (Node, Quaternion, Quaternion)>{};
+
+  /// Whether the lamps' lids are up (no lids: false). They follow the
+  /// head lamps ([lights]): up whenever those are lit.
+  bool get lampLidsUp => _lidsUp;
+  bool _lidsUp = false;
   Node? _bay, _glow;
 
   /// The file's rim sparks (`tyres.sparks`), if it carries them.
@@ -223,6 +260,14 @@ class CarGlbSwitches {
       });
     }
     _glow?.visible = l.glow;
+    // (A lit head lamp is never behind a shut lid.)
+    final up =
+        l.level(const CarLamp(LampKind.head, 1)) != LampLevel.off ||
+        l.level(const CarLamp(LampKind.high, 1)) != LampLevel.off;
+    _lidsUp = up && _covers.isNotEmpty;
+    for (final (node, shut, open) in _covers.values) {
+      node.rotation = up ? open * shut : shut.clone();
+    }
   }
 
   /// Whether the engine bay is shown (with its cover open).
@@ -303,7 +348,8 @@ class CarGlbSwitches {
 
   static String? _cornerOf(String name) {
     final p = name.split('.');
-    if (p.length < 3 || !const {'wheel', 'tyre', 'caliper'}.contains(p[0])) {
+    if (p.length < 3 ||
+        !const {'wheel', 'tyre', 'caliper', 'fork'}.contains(p[0])) {
       return null;
     }
     return '${p[1]}.${p[2]}';

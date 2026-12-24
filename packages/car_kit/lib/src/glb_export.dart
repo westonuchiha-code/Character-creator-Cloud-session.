@@ -32,10 +32,13 @@ import 'fire_seats.dart';
 import 'fit_markers.dart';
 import 'racing_seats.dart';
 import 'lights.dart';
-import 'mounts.dart' show ArchMount;
+import 'mounts.dart' show ArchMount, CarSide;
 import 'model.dart';
-import 'parts/interior.dart' show CarSeat, RollCage;
+import 'parts/interior.dart' show CarSeat, RearCabin, RollCage, rearRow;
 import 'parts/interior_wear.dart' show InteriorWear;
+import 'parts/layout.dart';
+import 'parts/theatre.dart';
+import 'parts/work_load.dart';
 import 'parts/tyre_sparks.dart';
 import 'parts/tyres.dart';
 import 'parts/wheels.dart';
@@ -763,6 +766,66 @@ Uint8List exportCarGlb(
       if (wear.active) 'interiorWear': wear.toJson(wearTriangles),
       // Every tyre state of every wheel (EXPORTS.md, Cars: Tyres).
       'tyres': tyreStates.toJson(tyreTriangles),
+      // A show truck's add-ons: which nodes they are and what does not
+      // work well with them (EXPORTS.md, Cars: Show truck add-ons).
+      if (!TheatreSpec.of(m.design).isEmpty)
+        'showParts': {
+          'artPanel': ArtPanel.of(m.design).name,
+          'topper': SignTopper.of(m.design).name,
+          'decor': Decor.of(m.design).name,
+          if (SignTopper.of(m.design) != SignTopper.none)
+            'sign': m.design.texts[SignTopper.text] ?? 'SHOW TONIGHT',
+          'nodes': [
+            for (final p in m.pieces)
+              if (p.name.startsWith('art.') ||
+                  p.name.startsWith('sign.') ||
+                  p.name.startsWith('decor.'))
+                p.name,
+          ],
+          'markers': theatreMarkers(m.design, m.mounts),
+        },
+      // A working truck's fittings: the guard frame's node and what it
+      // does not go well with (EXPORTS.md, Cars: Work truck parts). (The
+      // ladder rack is the roof rack's; the paper load is the back's
+      // fill: `back`.)
+      if (CabGuard.of(m.design) != CabGuard.none)
+        'workParts': {
+          'cabGuard': CabGuard.of(m.design).name,
+          'nodes': [
+            for (final p in m.pieces)
+              if (p.name == 'guard.cab') p.name,
+          ],
+          'markers': cabGuardMarkers(
+            m.design,
+            m.mounts,
+            rearSeats:
+                rearRow(m.mounts.cabin).isNotEmpty &&
+                RearCabin.of(m.design) != RearCabin.cargoFloor,
+          ),
+        },
+      // A three-wheeler's nose: which wheels it has, what turns with
+      // its front wheel, and what it changes (EXPORTS.md, Cars:
+      // Three-wheeler nose).
+      if (Nose.of(m.design).isCowl)
+        'wheelLayout': {
+          'id': 'three',
+          'nose': Nose.of(m.design).name,
+          'wheels': WheelLayout.three.wheels,
+          'front': threeWheelFront,
+          // (Steers with the front wheel, about its own node, as the
+          // wheel does; let down with it on a flat.)
+          'fork': 'fork.$threeWheelFront',
+          'cowl': 'nose.cowl',
+          'blanks': [
+            for (final p in m.pieces)
+              if (p.name.startsWith('blank.front.')) p.name,
+          ],
+          'frontPlate': false,
+          // (Nothing opens on the cowl: the bonnet-open pose does
+          // nothing on this car.)
+          'bonnet': false,
+          'markers': threeWheelMarkers(m.design, m.mounts),
+        },
     },
     'extensionsUsed': [
       'KHR_materials_unlit',
@@ -1039,7 +1102,7 @@ class _DamageExport {
     wheels: [
       for (final p in buildWheels(
         WheelSpec.of(m.design, m.body),
-        m.mounts.arches,
+        m.wheelArches,
       ))
         if (p.wheel) p,
     ],
@@ -1203,7 +1266,7 @@ class _WearExport {
 /// contacts and marks.
 class _TyreExport {
   _TyreExport(this.m, {required this.every}) {
-    for (final a in m.mounts.arches) {
+    for (final a in m.wheelArches) {
       final id = wheelIdOf(a);
       final now = tyreOf(m.design, id);
       final names = <String, List<String>>{};
@@ -1221,6 +1284,12 @@ class _TyreExport {
           _hidden.addAll(pieces);
         }
       }
+      // (A wheel on the centre line stands upright: its own drops.)
+      final on = wheelOn(w, a);
+      final drops = on == w ? this.drops : tyreDrops(on);
+      _reach[id] = on.reach;
+      _drops[id] = drops;
+      double rolling(TyreState s) => on.reach - drops[s]!;
       final drop = drops[now]!;
       // (Measured on the tyre whole, whatever state it is in now.)
       final whole = [
@@ -1230,7 +1299,11 @@ class _TyreExport {
                 : wheelStatePieces(w, a, TyreState.good))
           if (p.wheel) p,
       ];
-      final room = wheelRoom(whole, m.pieces);
+      // (A three-wheeler's front wheel stands under the nose extension:
+      // its room is what that is built with.)
+      final room = a.side == CarSide.centre
+          ? (outer: threeWheelRoom, inside: threeWheelRoom)
+          : wheelRoom(whole, m.pieces);
       wheels[id] = {
         'label': tyreWheelLabel(id),
         'state': now.name,
@@ -1265,6 +1338,8 @@ class _TyreExport {
   late final WheelSpec w = WheelSpec.of(m.design, m.body);
   late final Map<TyreState, double> drops = tyreDrops(w);
   final wheels = <String, Object?>{};
+  final _reach = <String, double>{};
+  final _drops = <String, Map<TyreState, double>>{};
 
   /// The pieces of the states not shown.
   final hidden = <CarPiece>[];
@@ -1284,7 +1359,7 @@ class _TyreExport {
   double? radius(CarPiece p) {
     final t = tyrePieceOf(p.name);
     if (t == null || !p.wheel) return null;
-    return rolling(t.$2);
+    return (_reach[t.$1] ?? w.reach) - (_drops[t.$1] ?? drops)[t.$2]!;
   }
 
   Vector3 _hubOf(ArchMount a) => m.pieces

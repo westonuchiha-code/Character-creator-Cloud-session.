@@ -143,6 +143,15 @@ enum BackFit {
     {BackPlace.bed},
     45,
   ),
+  paper(
+    'Paper load',
+    'Bundled newspapers and magazines tied with twine, flattened '
+        'cartons and a box; roped down in a bed',
+    {BackPlace.cabin, BackPlace.bed},
+    140,
+    length: 0.4,
+    height: 0.3,
+  ),
   shopBox(
     'Shop box',
     'A tall box on the bed, out over the cab\'s roof: a big hatch in its '

@@ -18,6 +18,7 @@ import 'parts/back_fit.dart';
 import 'parts/engine.dart';
 import 'parts/interior.dart';
 import 'parts/interior_wear.dart' show InteriorWearSource;
+import 'parts/kit.dart' show lampLidsId;
 import 'parts/service.dart';
 import 'parts/tyres.dart' as tyres show tyreLean;
 import 'parts/tyres.dart' hide tyreLean;
@@ -170,6 +171,34 @@ class CarPiece {
     room: room,
     wear: wear,
   );
+
+  /// This piece with [mesh] for its own (cut, reshaped).
+  CarPiece withMesh(Mesh mesh) => CarPiece(
+    name,
+    mesh,
+    position: position,
+    wheel: wheel,
+    glass: glass,
+    mover: mover,
+    extra: extra,
+    tint: tint,
+    paint: paint,
+    axle: axle,
+    unsprung: unsprung,
+    kingpin: kingpin,
+    cabin: cabin,
+    plastic: plastic,
+    engine: engine,
+    bay: bay,
+    ground: ground,
+    picture: picture,
+    damagePart: damagePart,
+    stage: stage,
+    base: base,
+    dark: dark,
+    room: room,
+    wear: wear,
+  );
 }
 
 /// A part that opens: every piece of it turns about [pivot] round
@@ -244,7 +273,9 @@ class CarModel {
     this.wearStage = 0,
     this.wearPage,
     this.wearSource,
-  }) : undamaged = undamaged ?? pieces;
+    List<ArchMount>? wheelArches,
+  }) : undamaged = undamaged ?? pieces,
+       wheelArches = wheelArches ?? mounts.arches;
   final CarDesign design;
   final CarBody body;
 
@@ -274,6 +305,11 @@ class CarModel {
   /// The body's mounts, where they are on the body: the body stands
   /// [lift] higher in the car than they say (its ride height).
   final CarMounts mounts;
+
+  /// Where its wheels stand: the body's arches, or a three-wheeler's (its
+  /// rear arches and the single front wheel's place on the centre line;
+  /// parts/layout.dart).
+  final List<ArchMount> wheelArches;
 
   /// How much higher the body stands than stock (lowered: below 0).
   final double lift;
@@ -418,7 +454,9 @@ class CarModel {
     'widthMm': (w.width * 1000).round(),
     // (Each wheel's tyre as the design has it, and how far each state
     // lets its corner down: EXPORTS.md, Cars: Tyres.)
-    'states': {for (final id in tyreWheels) id: tyreOf(design, id).name},
+    'states': {
+      for (final id in tyreWheelsOf(design)) id: tyreOf(design, id).name,
+    },
     'drops': {
       for (final e in tyreDrops(w).entries)
         e.key.name: (e.value * 10000).round() / 10000,
@@ -430,7 +468,7 @@ class CarModel {
   late final TyreLean tyreLean = tyres.tyreLean(
     design,
     WheelSpec.of(design, body),
-    mounts.arches,
+    wheelArches,
   );
 
   /// The body's size: length (x), height (y), width (z).
@@ -480,7 +518,11 @@ class CarModel {
     final hub = pieces
         .firstWhere(
           (p) => p.name == 'wheel.front.right',
-          orElse: () => pieces.first,
+          // (A three-wheeler's: its one front wheel.)
+          orElse: () => pieces.firstWhere(
+            (p) => p.wheel && p.name.startsWith('wheel.front'),
+            orElse: () => pieces.first,
+          ),
         )
         .position;
     // In at the driver's door, from a little ahead and above.
@@ -610,6 +652,7 @@ class Car {
     for (final n in _ground) {
       n.visible = l.glow;
     }
+    if (_movers.containsKey(lampLidsId)) _setMovers();
   }
 
   /// Where each named node stands as built.
@@ -679,21 +722,38 @@ class Car {
     }
   }
 
+  /// How far the part [id] stands open: as the pose says; pop-up lamp
+  /// lids ([lampLidsId]) are also up whenever the head lamps behind them
+  /// are lit (a lit lamp is never shown through a shut lid).
+  double openOf(String id) {
+    final open = _pose.of(id);
+    if (id != lampLidsId) return open;
+    final lit =
+        _lights.level(const CarLamp(LampKind.head, 1)) != LampLevel.off ||
+        _lights.level(const CarLamp(LampKind.high, 1)) != LampLevel.off;
+    return lit ? 1 : open;
+  }
+
+  void _setMovers() {
+    for (final m in model.movers) {
+      final node = _movers[m.id];
+      if (node == null) continue;
+      final open = openOf(m.id);
+      final q = Quaternion.axisAngle(m.axis, m.angle * open);
+      if (m.slide case final by?) {
+        node.position = m.pivot + by * open;
+      }
+      node.rotation = q;
+      _rebake(node, q);
+    }
+  }
+
   /// Opens and shuts the doors, the bonnet and the hatch, and sets the
   /// lights ([lights]).
   set pose(CarPose pose) {
     _pose = pose;
     if (pose.lights != _lights) lights = pose.lights;
-    for (final m in model.movers) {
-      final node = _movers[m.id];
-      if (node == null) continue;
-      final q = Quaternion.axisAngle(m.axis, m.angle * pose.of(m.id));
-      if (m.slide case final by?) {
-        node.position = m.pivot + by * pose.of(m.id);
-      }
-      node.rotation = q;
-      _rebake(node, q);
-    }
+    _setMovers();
     final bay = pose.of(model.bayAccess) > 0;
     for (final p in model.pieces) {
       if (p.bay) _named[p.name]?.visible = bay;
@@ -889,7 +949,10 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
     final n = p.name.split('.');
     final id =
         tyrePieceOf(p.name)?.$1 ??
-        (n.length == 3 && n[0] == 'caliper' ? '${n[1]}.${n[2]}' : null);
+        // (What stands on a wheel: its calliper, a three-wheeler's fork.)
+        (n.length == 3 && (n[0] == 'caliper' || n[0] == 'fork')
+            ? '${n[1]}.${n[2]}'
+            : null);
     return Vector3(0, -(lean.wheel[id] ?? 0), 0);
   }
 

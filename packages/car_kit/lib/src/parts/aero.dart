@@ -118,6 +118,11 @@ enum RoofRack {
   none('None', ''),
   rack('Roof rack', 'Two cross bars on feet, side rails between them'),
   basket('Roof basket', 'A tray with a rail round it'),
+  ladder(
+    'Ladder rack',
+    'A tall work rack over the cab: side rails on four posts, cross '
+        'bars between them, a ladder lashed on',
+  ),
   lightBar('Light bar', 'One long lamp over the windscreen'),
   podRack('Rally rack', 'Four round lamps on a bar over the windscreen');
 

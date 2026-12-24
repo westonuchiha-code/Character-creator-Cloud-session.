@@ -194,7 +194,9 @@ Map<String, Object?> carFireSeats(
   // (Then it escapes along the foot of the body either side of it.)
   Map<String, Object?> sill(int side, double z0, double z1) {
     final s = box(['sill.right', 'sill.left']);
-    final y = s?.min.y ?? v3(wheels['front.right']!['hub']).y * 0.6;
+    final y =
+        s?.min.y ??
+        v3((wheels['front.right'] ?? wheels.values.first)['hub']).y * 0.6;
     return _seat(
       'line',
       Vector3(side < 0 ? b.min.x + 0.03 : b.max.x - 0.03, y, (z0 + z1) / 2),

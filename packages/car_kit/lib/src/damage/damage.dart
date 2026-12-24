@@ -182,6 +182,10 @@ String? damagePartOf(CarPiece p, String body) {
   if (p.wheel || p.cabin || p.engine || p.bay || p.ground || p.picture) {
     return null;
   }
+  // (A part drawn from a picture of its own, a painted art panel on a
+  // door: it stays as it is on the damaged panel under it; the damage
+  // pages hold only the body's own paint.)
+  if (p.room != null) return null;
   final n = p.name;
   for (final s in const ['right', 'left']) {
     if (n == 'light.head.$s' ||
@@ -268,7 +272,10 @@ String? damagePartOf(CarPiece p, String body) {
     return 'bumper.rear';
   }
   for (final s in const ['right', 'left']) {
-    if (n == 'wing.$s' || n == 'flare.front.$s' || n == 'apron.$s') {
+    if (n == 'wing.$s' ||
+        n == 'flare.front.$s' ||
+        n == 'blank.front.$s' ||
+        n == 'apron.$s') {
       return 'wing.front.$s';
     }
     if (n == 'quarter.$s' || n == 'flare.rear.$s' || n == 'bed.$s') {

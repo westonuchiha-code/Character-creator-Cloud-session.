@@ -82,7 +82,19 @@ void _blend(Node n) {
   }
 }
 
-enum _View { wide, nose, close, front, side, rear, hatch, inside, photo }
+enum _View {
+  wide,
+  nose,
+  close,
+  front,
+  side,
+  rear,
+  hatch,
+  inside,
+  photo,
+  low,
+  top,
+}
 
 /// A car read back from its file.
 class _Shown {
@@ -114,6 +126,15 @@ class _Shown {
       }
       final node = named[n['name'] as String];
       if (node == null) continue;
+      // (A sliding door: slid, in the file's own axes.)
+      if (e['slide'] case final List sl) {
+        node.position += Vector3(
+          (sl[0] as num).toDouble(),
+          (sl[1] as num).toDouble(),
+          (sl[2] as num).toDouble(),
+        );
+        continue;
+      }
       final a = (e['axis']! as List).cast<num>();
       node.rotation =
           Quaternion.axisAngle(
@@ -179,6 +200,14 @@ class _Shown {
         6.2,
       ),
       _View.front => _look(Vector3(0, 0.62, nose), 0, 0.08, 1, 3.3),
+      _View.low => _look(Vector3(0, 0.42, nose - 0.25), -0.8, 0.1, 1, 3.4),
+      _View.top => _look(
+        Vector3(0, top * 0.6, nose * 0.3),
+        -0.5,
+        0.75,
+        0.75,
+        5.6 + top,
+      ),
       _View.side => _look(Vector3(0, top * 0.48, 0), -1, 0.08, 0.1, 6.6),
       _View.rear => _look(
         Vector3(0, top * 0.5, 0),
@@ -599,6 +628,193 @@ void main() {
           cw: 440,
           ch: 380,
         );
+      }
+      if (want('trike')) {
+        const three = {'nose': 'cowlTwin'};
+        await _sheet(
+          'japan_three_wheel.png',
+          'The three-wheeler nose on every body (each car read back from '
+              'its exported .glb)',
+          presets,
+          [
+            ('Three-wheeler', (p, _) => _with(p, three), const {}, _View.wide),
+            (
+              'Low, front corner',
+              (p, _) => _with(p, three),
+              const {},
+              _View.low,
+            ),
+            (
+              'One lamp, front',
+              (p, _) => _with(p, {'nose': 'cowlSingle'}),
+              const {},
+              _View.front,
+            ),
+            ('Side', (p, _) => _with(p, three), const {}, _View.side),
+            (
+              'Bonnet-open pose (nothing opens)',
+              (p, _) => _with(p, {...three, 'engineView': 'model'}),
+              const {'bonnet'},
+              _View.wide,
+            ),
+            (
+              'Lifted, off-road tyres',
+              (p, _) =>
+                  _with(p, {...three, 'ride': 'lifted', 'tyre': 'offroad'}),
+              const {},
+              _View.low,
+            ),
+            (
+              'Slammed',
+              (p, _) => _with(p, {...three, 'ride': 'slammed'}),
+              const {},
+              _View.low,
+            ),
+          ],
+          cw: 400,
+          ch: 300,
+        );
+      }
+      if (want('extras')) {
+        // The seven small parts of the kei faces, each on every body.
+        const all = {
+          'mirrors': 'fender',
+          'bonnet': 'scoop',
+          'overfenders': 'bubble',
+          'sideLouvres': 'slats',
+          'louvres': 'slats',
+          'tyre': 'whitewall',
+          'aerial': 'whip',
+          'cornerLamps': 'amber',
+        };
+        await _sheet(
+          'faces_extras.png',
+          'Stalk mirrors, scoop, arch flares, side and rear louvres, '
+              'whitewalls, whip aerial and bumper corner indicators on '
+              'every body (each car read back from its exported .glb)',
+          presets,
+          [
+            ('All of them', (p, _) => _with(p, all), const {}, _View.wide),
+            ('Front', (p, _) => _with(p, all), const {}, _View.nose),
+            ('Side', (p, _) => _with(p, all), const {}, _View.side),
+            ('Rear', (p, _) => _with(p, all), const {}, _View.rear),
+            (
+              'Twin vents',
+              (p, _) => _with(p, {...all, 'bonnet': 'twinVents'}),
+              const {},
+              _View.nose,
+            ),
+            (
+              'Vented race, riveted flares',
+              (p, _) => _with(p, {
+                ...all,
+                'bonnet': 'ventedRace',
+                'overfenders': 'riveted',
+              }),
+              const {},
+              _View.nose,
+            ),
+          ],
+          cw: 400,
+          ch: 300,
+        );
+      }
+      if (want('work')) {
+        const work = {
+          'roofRack': 'ladder',
+          'cabGuard': 'frame',
+          'backFit': 'paper',
+          'rearCabin': 'cargoFloor',
+        };
+        await _sheet(
+          'japan_work_parts.png',
+          'Ladder rack, guard frame and a tied-down paper load on every '
+              'body (each car read back from its exported .glb; a part a '
+              'body has no place for is left off)',
+          presets,
+          [
+            ('All three', (p, _) => _with(p, work), const {}, _View.wide),
+            ('Side', (p, _) => _with(p, work), const {}, _View.side),
+            ('Rear', (p, _) => _with(p, work), const {}, _View.rear),
+            ('From above', (p, _) => _with(p, work), const {}, _View.top),
+            (
+              'Doors and hatch open',
+              (p, _) => _with(p, work),
+              const {
+                'door.rear.right',
+                'door.rear.left',
+                'door.right',
+                'hatch',
+                'tailgate',
+              },
+              _View.rear,
+            ),
+          ],
+          cw: 420,
+          ch: 320,
+        );
+      }
+      if (want('show')) {
+        const arts = ['waves', 'skyline', 'desert', 'flames', 'gears'];
+        Map<String, String> show(int i) => {
+          'artPanel': arts[i % arts.length],
+          'topper': i.isEven ? 'crest' : 'board',
+          'decor': 'both',
+        };
+        await _sheet(
+          'japan_show_parts.png',
+          'Painted panels, sign board, ivy and gears on every body (each '
+              'car read back from its exported .glb)',
+          presets,
+          [
+            (
+              'All of them, a three-wheeler',
+              (p, i) => _with(p, {...show(i), 'nose': 'cowlTwin'}),
+              const {},
+              _View.wide,
+            ),
+            ('Side', (p, i) => _with(p, show(i)), const {}, _View.side),
+            ('Rear', (p, i) => _with(p, show(i + 2)), const {}, _View.rear),
+            ('From above', (p, i) => _with(p, show(i)), const {}, _View.top),
+            ('Sign', (p, i) => _with(p, show(i + 1)), const {}, _View.front),
+            (
+              'Doors open',
+              (p, i) => _with(p, show(i + 3)),
+              const {
+                'door.rear.right',
+                'door.rear.left',
+                'door.right',
+                'box.hatch',
+              },
+              _View.wide,
+            ),
+          ],
+          cw: 400,
+          ch: 300,
+        );
+        if (beds.isNotEmpty) {
+          await _sheet(
+            'japan_show_box.png',
+            'On a shop box: the panels on its wall and its hatch, the sign '
+                'and decorations on its top',
+            beds,
+            [
+              for (final (i, a) in arts.indexed)
+                (
+                  a,
+                  (p, _) => _with(shopLooks[i % shopLooks.length].applyTo(p), {
+                    ...show(i),
+                    'artPanel': a,
+                    'nose': 'cowlTwin',
+                  }),
+                  i == 4 ? const {'box.hatch'} : const <String>{},
+                  i.isOdd || i == 4 ? _View.hatch : _View.wide,
+                ),
+            ],
+            cw: 440,
+            ch: 380,
+          );
+        }
       }
       if (want('photo') && _ref.isNotEmpty && beds.isNotEmpty) {
         // The photo's truck from the photo's side, beside the photo.

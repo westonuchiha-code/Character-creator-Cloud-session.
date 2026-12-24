@@ -17,6 +17,7 @@ import 'back_fit.dart';
 import 'back_props.dart';
 import 'interior.dart';
 import 'shop_box.dart';
+import 'work_load_build.dart';
 
 /// What [buildBack] makes: the pieces, where they are (null: nowhere)
 /// and the box round them (car space, as the body has it).
@@ -108,12 +109,15 @@ BackBuild buildBack(BackFit f, CarMounts m, InteriorSpec s) {
       b.tarp();
     case BackFit.canopy:
       b.canopy();
+    case BackFit.paper:
     case BackFit.shopBox:
       // (A box of its own: parts/shop_box.dart.)
       break;
   }
   var pieces = b.finish();
   if (f == BackFit.shopBox) (pieces, movers) = buildShopBox(m);
+  // (Its own pictures: parts/work_load_build.dart.)
+  if (f == BackFit.paper) pieces = buildPaperLoad(room, floor);
   if (pieces.isEmpty) return BackBuild.empty;
   final lo = [double.infinity, double.infinity, double.infinity];
   final hi = [-double.infinity, -double.infinity, -double.infinity];

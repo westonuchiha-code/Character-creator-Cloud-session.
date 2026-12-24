@@ -250,11 +250,16 @@ void main() {
               reason: '$w page ${s.name}',
             );
           }
-          // In good condition, the size it was before damage.
+          // In good condition, the size it was before damage. (The
+          // numbers record the day's sizes with a small margin: each new
+          // slot adds its name to every car's design, and the kitted
+          // car fits every part there is at once, so they move when
+          // parts are added; what is checked is that the damage data
+          // stays out, below.)
           if (look == 'good') {
             expect(
               bare.length,
-              lessThan(kind == 'plain' ? 420000 : 700000),
+              lessThan(kind == 'plain' ? 425000 : 845000),
               reason: '$w size',
             );
           }

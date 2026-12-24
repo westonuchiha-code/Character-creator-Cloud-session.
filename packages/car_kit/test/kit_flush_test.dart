@@ -187,7 +187,7 @@ const aeros = <String, Map<String, String>>{
   'cruiser': {
     'visors': 'smoke',
     'wing': 'gtLow',
-    'roofRack': 'lightBar',
+    'roofRack': 'ladder',
     'snorkel': 'snorkel',
   },
 };

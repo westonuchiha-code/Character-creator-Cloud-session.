@@ -202,6 +202,28 @@ final List<CarCategory> carCategories = [
     ],
     const ['sides', 'aero', 'roof'],
   ),
+  // A three-wheeler's nose, a show truck's add-ons, a working truck's
+  // guard frame (EXPORTS.md, Cars).
+  CarCategory(
+    'special',
+    'Special',
+    Icons.auto_awesome_outlined,
+    [
+      CarPage('Three-wheeler', 'front', (c) => [?_slot(c, 'nose', 'front')]),
+      CarPage(
+        'Show and work',
+        'full',
+        (c) => [
+          ?_slot(c, 'artPanel', 'side'),
+          ?_slot(c, 'topper', 'full'),
+          _text(c, SignTopper.text),
+          ?_slot(c, 'decor', 'full'),
+          ?_slot(c, 'cabGuard', 'full'),
+        ],
+      ),
+    ],
+    const ['special'],
+  ),
   // A taxi's sign and meter, a patrol car's lights; the doors' crest
   // (EXPORTS.md, Cars: Taxi and patrol parts).
   CarCategory(
@@ -407,7 +429,7 @@ final List<CarCategory> carCategories = [
       CarPage(
         'Tyres',
         'wheel',
-        (c) => [_allTyres(c), for (final w in tyreWheels) _tyre(c, w)],
+        (c) => [_allTyres(c), for (final w in tyreWheelsOf(c.d)) _tyre(c, w)],
       ),
     ],
     const [carDamageArea],
@@ -464,7 +486,7 @@ ChoiceRow _allTyres(CarCtx ctx) => _row(
       (
         s.label,
         withAllTyres(ctx.d, s),
-        tyreWheels.every((w) => tyreOf(ctx.d, w) == s),
+        tyreWheelsOf(ctx.d).every((w) => tyreOf(ctx.d, w) == s),
         null,
       ),
   ],
@@ -480,7 +502,7 @@ ChoiceRow _tyre(CarCtx ctx, String wheel) => _row(
     for (final s in TyreState.values)
       (s.label, withTyre(ctx.d, wheel, s), tyreOf(ctx.d, wheel) == s, null),
   ],
-  view: wheel == 'front.right'
+  view: wheel == 'front.right' || wheel == threeWheelFront
       ? 'wheel'
       : wheel.endsWith('.right')
       ? 'side'

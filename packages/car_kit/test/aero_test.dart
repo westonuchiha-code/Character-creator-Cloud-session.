@@ -44,7 +44,10 @@ const _slots = <String, (String, List<String>)>{
   ),
   'louvres': ('aero', ['none', 'slats']),
   'aeroFinish': ('aero', ['paint', 'black', 'carbon']),
-  'roofRack': ('roof', ['none', 'rack', 'basket', 'lightBar', 'podRack']),
+  'roofRack': (
+    'roof',
+    ['none', 'rack', 'basket', 'ladder', 'lightBar', 'podRack'],
+  ),
   'snorkel': ('roof', ['none', 'snorkel']),
 };
 

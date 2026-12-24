@@ -1342,6 +1342,66 @@ class _Aero {
             foot(rack, x, k * zf, top - flushGap);
           }
         }
+      case RoofRack.ladder:
+        // A work rack: a rail each side on two tall posts, four cross
+        // bars; an alloy ladder lying along it, lashed at both ends.
+        final top = crest + 0.13;
+        final x0 = xf - 0.1 * len, x1 = xr + 0.06 * len;
+        final w = half - 0.02;
+        const rt = 0.026;
+        for (final k in [1.0, -1.0]) {
+          rack.bar(
+            Vector3(x0 + 0.06, top, k * w),
+            Vector3(x1 - 0.06, top, k * w),
+            rt,
+            _black,
+          );
+          for (final x in [xf - 0.24 * len, xf - 0.84 * len]) {
+            foot(rack, x, k * w, top - rt / 2 - flushGap, 0.02);
+          }
+        }
+        for (var i = 0; i < 4; i++) {
+          final x = x0 + (x1 - x0) * i / 3;
+          rack.bar(
+            Vector3(x, top + rt + flushGap, -w - 0.04),
+            Vector3(x, top + rt + flushGap, w + 0.04),
+            rt,
+            _black,
+          );
+        }
+        // The ladder: two stiles, its rungs.
+        final ladder = f('roof.ladder');
+        final ly = top + 2 * rt + 2 * flushGap;
+        final lz = w * 0.38;
+        const lw = 0.17;
+        final la = x0 + 0.1, lb = x1 - 0.14;
+        for (final k in [1.0, -1.0]) {
+          _block(
+            ladder,
+            Vector3(0, ly, lz + k * lw),
+            fwd,
+            _up,
+            right,
+            lb,
+            la,
+            0,
+            0.05,
+            -0.011,
+            0.011,
+            _alloy,
+          );
+        }
+        final rungs = ((la - lb) / 0.3).floor().clamp(2, 4);
+        for (var i = 0; i < rungs; i++) {
+          final x = lb + (la - lb) * (i + 0.5) / rungs;
+          ladder.bar(
+            Vector3(x, ly + 0.025, lz - lw + 0.012),
+            Vector3(x, ly + 0.025, lz + lw - 0.012),
+            0.018,
+            _alloy,
+            open: 'both',
+          );
+        }
       case RoofRack.lightBar:
         // One long lamp over the windscreen: its lens set back under a
         // brow, in cells.

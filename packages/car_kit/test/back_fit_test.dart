@@ -14,6 +14,7 @@ import 'package:room_kit/room_kit.dart' show roomObjectType, roomTextures;
 /// What each body takes (beside 'none'), the rest marked with a reason.
 const _takes = {
   'hotHatch': {
+    'paper',
     'lined',
     'tools',
     'skatePile',
@@ -24,6 +25,7 @@ const _takes = {
     'bar',
   },
   'keiTruck': {
+    'paper',
     'tools',
     'bikes',
     'skatePile',
@@ -42,6 +44,7 @@ const _takes = {
     'shopBox',
   },
   'keiVan': {
+    'paper',
     'lined',
     'camper',
     'tools',
@@ -50,10 +53,11 @@ const _takes = {
     'lounge',
     ..._room,
   },
-  'tallWagon': {'lined', 'tools', 'skatePile', 'lounge', ..._room},
+  'tallWagon': {'paper', 'lined', 'tools', 'skatePile', 'lounge', ..._room},
   'roadster': <String>{},
   'gullwingCoupe': <String>{},
   'microVan': {
+    'paper',
     'lined',
     'camper',
     'tools',
@@ -62,8 +66,8 @@ const _takes = {
     'lounge',
     ..._room,
   },
-  'retroCoupe': {'lined'},
-  'kei4x4': {'lined', 'tools', 'skatePile', 'lounge', ..._room},
+  'retroCoupe': {'paper', 'lined'},
+  'kei4x4': {'paper', 'lined', 'tools', 'skatePile', 'lounge', ..._room},
 };
 
 /// The fills made of the Room Creator's things that a cabin takes.
