@@ -1,0 +1,69 @@
+// The moves on a realistic body (character_kit's realistic style): its
+// skeleton is every character's (the same 17 joints), so every move is
+// baked for it exactly as for the base set's characters (glb_moves.dart:
+// the move files are only read), on its own skinned shape, so the moves
+// that give the arms room from the body and place the hands measure this
+// body and not a cartoon's.
+import 'package:character_kit/facet.dart';
+import 'package:character_kit/realistic.dart';
+import 'package:engine3d/engine3d.dart';
+
+import 'glb_moves.dart';
+import 'moves/moves_remix.dart' show rigSpecs;
+import 'moves/rig.dart';
+
+/// A skeleton of [body]'s joints with its skin on it (one mesh,
+/// `skin:body`, as the base set's rigs have theirs), for the moves to be
+/// played on.
+Character realisticRig(RealisticBody body) {
+  final at = facetBindJoints(body.spec);
+  final root = Node(name: 'actor');
+  final joints = <String, Node>{};
+  for (final name in facetJoints) {
+    final up = realisticJointParents[name];
+    final n = Node(
+      name: name,
+      position: up == null ? at[name]! : at[name]! - at[up]!,
+    );
+    (up == null ? root : joints[up]!).add(n);
+    joints[name] = n;
+  }
+  // The skin as one mesh. It is bound with the arms out in an A (its
+  // shoulders and hips are shaped so); the joints here stand as every
+  // character's do, arms straight down, so a move's turns mean on it
+  // what they mean on any other.
+  final skin = body.skin;
+  final bind = realisticBind(body.spec);
+  final mesh = Mesh(
+    positions: skin.pos,
+    normals: skin.nor,
+    uvs: skin.uv,
+    indices: skin.idx,
+  );
+  root.add(
+    Node(name: 'skin:body', mesh: mesh)
+      ..skin = Skin(
+        joints: [for (final j in facetJoints) joints[j]!],
+        inverseBind: [
+          for (final j in facetJoints) Matrix4.fromList(bind[j]!.inverse),
+        ],
+        jointIndices: skin.joints,
+        weights: skin.weights,
+        mesh: mesh,
+      ),
+  );
+  final rig = Character(
+    'human',
+    root,
+    joints,
+    const {},
+    body.spec.hipsY,
+    liftRef: FacetCharacter.liftRef,
+  );
+  rigSpecs[rig] = body.spec;
+  return rig;
+}
+
+/// Move [id] baked for [rig] (a [realisticRig]) as a named animation, as
+/// every character's are (`bakeGlbClip`).
+FacetClip bakeRealisticClip(String id, Character rig) => bakeGlbClip(id, rig);

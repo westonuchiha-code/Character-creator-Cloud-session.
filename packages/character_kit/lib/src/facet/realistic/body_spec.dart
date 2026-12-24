@@ -1,0 +1,280 @@
+// The realistic style's bodies as every character's measurements: the
+// figures (`body_figure.dart`) written as a `FacetSpec` (the skeleton's
+// joints, the trunk's rings, the limbs' rings), so the same body sliders
+// (`Proportions`, `BodyTweaks`) reshape them and what is worn can be cut
+// from the same rings.
+import '../design.dart' show BodyTweaks, Proportions, proportionedSpec;
+import '../spec.dart';
+import 'body_figure.dart';
+
+/// The two bodies.
+enum RealisticSex {
+  male('Man'),
+  female('Woman');
+
+  const RealisticSex(this.label);
+  final String label;
+
+  /// The figure as drawn.
+  RFigure get figure => this == female ? RFigure.woman : RFigure.man;
+
+  static RealisticSex named(Object? name) {
+    for (final s in values) {
+      if (s.name == name) return s;
+    }
+    return male;
+  }
+}
+
+const _palette = FacetPalette(
+  skin: 0xFFDDA883,
+  skinShade: 0xFFA8684E,
+  hair: 0xFF3A2B21,
+  hairShade: 0xFF261C16,
+  hairLight: 0xFF685240,
+  eye: 0xFF68422A,
+  top: 0xFFE4E2DE,
+  topShade: 0xFFB2AFAC,
+  accent: 0xFF4A4E58,
+  accentShade: 0xFF33363E,
+  under: 0xFFE4E2DE,
+  bottom: 0xFFE4E2DE,
+  bottomShade: 0xFFB2AFAC,
+  shoe: 0xFFDDA883,
+  shoeShade: 0xFFA8684E,
+  sole: 0xFFA8684E,
+);
+
+FacetSpec _measured(RFigure f) {
+  final t = f.trunk;
+  return FacetSpec(
+    name: f.female ? 'Woman' : 'Man',
+    height: f.height,
+    head: FacetHead(height: f.headH, eyeY: 0.485, mouthY: 0.195, ears: true),
+    palette: _palette,
+    hair: HairStyle.bob,
+    top: TopStyle.layeredTee,
+    legs: LegStyle.longShorts,
+    shoes: ShoeStyle.skate,
+    neckY: f.neckY,
+    neckR: f.neckR,
+    shoulderY: f.shoulderY,
+    shoulderX: f.shoulderX,
+    chestY: f.chestY,
+    spineY: f.spineY,
+    hipsY: f.hipsY,
+    legTopY: f.legTopY,
+    legX: f.legX,
+    stance: f.stance,
+    kneeY: f.kneeY,
+    ankleY: f.ankleY,
+    upperArm: f.upperArm,
+    foreArm: f.foreArm,
+    handLen: f.handLen,
+    handW: f.handW,
+    headZ: 0,
+    // The trunk's rings, crotch to the shoulders' tops: the figure's own
+    // outline (half width, front, back about the widest line).
+    torso: [
+      for (var i = 0; i < t.length; i += 6)
+        if (t[i] <= f.shoulderY + 0.04)
+          TorsoRing(
+            t[i],
+            t[i + 1],
+            t[i + 2] - t[i + 4],
+            t[i + 4] - t[i + 3],
+            z: t[i + 4],
+          ),
+    ],
+    // The limbs' rings: each the figure's own, as half width and half
+    // depth about its middle.
+    arm: [
+      for (var i = 0; i < f.arm.length; i += 7)
+        LimbRing(
+          f.arm[i],
+          (f.arm[i + 1] + f.arm[i + 2]) / 2,
+          rz: (f.arm[i + 3] + f.arm[i + 4]) / 2,
+          x: (f.arm[i + 1] - f.arm[i + 2]) / 2 + f.arm[i + 5],
+          z: (f.arm[i + 3] - f.arm[i + 4]) / 2 + f.arm[i + 6],
+        ),
+    ],
+    leg: [
+      for (var i = 0; i < f.leg.length; i += 7)
+        LimbRing(
+          f.leg[i],
+          (f.leg[i + 2] + f.leg[i + 4]) / 2,
+          rz: (f.leg[i + 1] + f.leg[i + 3]) / 2,
+          x: (f.leg[i + 2] - f.leg[i + 4]) / 2 + f.leg[i + 5],
+          z: (f.leg[i + 1] - f.leg[i + 3]) / 2 + f.leg[i + 6],
+        ),
+    ],
+    footLen: f.footLen,
+    footW: f.footW,
+    soleH: 0,
+    shoeH: f.ankleY,
+  );
+}
+
+/// The man: 1.78 m, 6.8 heads, broad in the shoulder and chest, narrow
+/// in the hip.
+final FacetSpec realisticMale = _measured(RFigure.man);
+
+/// The woman: 1.66 m, 7 heads, a bust, a small waist, hips wider than
+/// her shoulders' joints, legs long for her size.
+final FacetSpec realisticFemale = _measured(RFigure.woman);
+
+/// The body of [sex] as measured.
+FacetSpec realisticBase(RealisticSex sex) =>
+    sex == RealisticSex.female ? realisticFemale : realisticMale;
+
+/// A realistic character as it is saved: which body, and the same body
+/// sliders every character has. (Clothes, hair and the face's own
+/// choices are later layers; the file says `model: realistic`, where the
+/// base set's say `facet`, so a loader knows which builder it is for.)
+class RealisticDesign {
+  const RealisticDesign({
+    this.name = 'Character',
+    this.sex = RealisticSex.male,
+    this.proportions = const Proportions(),
+    this.tweaks = const BodyTweaks(),
+    this.stubble = 0,
+    this.underwear = true,
+  });
+
+  static const kind = 'character';
+  static const model = 'realistic';
+  static const version = 2;
+
+  final String name;
+  final RealisticSex sex;
+
+  /// The body sliders, the very ones of the base set's characters.
+  final Proportions proportions;
+  final BodyTweaks tweaks;
+
+  /// The man's beard: 0 a clean shave, up to 1 a few days' growth.
+  final double stubble;
+
+  /// Whether it wears its underwear (the template's own; off: the bare
+  /// figure a game dresses, smooth as a doll).
+  final bool underwear;
+
+  /// Its measurements, with the sliders applied.
+  FacetSpec get spec => realisticSpec(sex, proportions, tweaks);
+
+  RealisticDesign copyWith({
+    String? name,
+    RealisticSex? sex,
+    Proportions? proportions,
+    BodyTweaks? tweaks,
+    double? stubble,
+    bool? underwear,
+  }) => RealisticDesign(
+    name: name ?? this.name,
+    sex: sex ?? this.sex,
+    proportions: proportions ?? this.proportions,
+    tweaks: tweaks ?? this.tweaks,
+    stubble: stubble ?? this.stubble,
+    underwear: underwear ?? this.underwear,
+  );
+
+  Map<String, Object?> toJson() => {
+    'kind': kind,
+    'version': version,
+    'model': model,
+    'name': name,
+    'body': sex.name,
+    if (!proportions.isIdentity) 'proportions': proportions.toJson(),
+    if (!tweaks.isIdentity) 'tweaks': tweaks.toJson(),
+    if (stubble != 0) 'stubble': stubble,
+    if (!underwear) 'underwear': false,
+  };
+
+  /// Whether [j] is a realistic character's file.
+  static bool isRealistic(Object? j) => j is Map && j['model'] == model;
+
+  factory RealisticDesign.fromJson(Map<String, Object?> j) => RealisticDesign(
+    name: j['name'] as String? ?? 'Character',
+    sex: RealisticSex.named(j['body']),
+    proportions: Proportions.fromJson(j['proportions']),
+    tweaks: BodyTweaks.fromJson(j['tweaks']),
+    stubble: ((j['stubble'] as num?)?.toDouble() ?? 0).clamp(0.0, 1.0),
+    underwear: j['underwear'] != false,
+  );
+}
+
+FacetSpec _with(FacetSpec s, List<TorsoRing> torso, double shoulderX) =>
+    FacetSpec(
+      name: s.name,
+      height: s.height,
+      head: s.head,
+      palette: s.palette,
+      hair: s.hair,
+      top: s.top,
+      legs: s.legs,
+      shoes: s.shoes,
+      neckY: s.neckY,
+      neckR: s.neckR,
+      shoulderY: s.shoulderY,
+      shoulderX: shoulderX,
+      chestY: s.chestY,
+      spineY: s.spineY,
+      hipsY: s.hipsY,
+      legTopY: s.legTopY,
+      legX: s.legX,
+      kneeY: s.kneeY,
+      ankleY: s.ankleY,
+      upperArm: s.upperArm,
+      foreArm: s.foreArm,
+      handLen: s.handLen,
+      handW: s.handW,
+      torso: torso,
+      arm: s.arm,
+      leg: s.leg,
+      footLen: s.footLen,
+      footW: s.footW,
+      soleH: s.soleH,
+      shoeH: s.shoeH < 0 ? 0 : s.shoeH,
+      headZ: s.headZ,
+      stance: s.stance,
+    );
+
+/// The body of [sex] with the sliders applied: the base set's own rule
+/// for every joint and limb (`proportionedSpec`), and for the trunk the
+/// same rule without its collar (the base set's top rings are a
+/// garment's collar and widen with the neck; these are the shoulders).
+FacetSpec realisticSpec(RealisticSex sex, Proportions p, BodyTweaks t) {
+  final base = realisticBase(sex);
+  if (p.isIdentity && t.isIdentity) return base;
+  final s = proportionedSpec(base, p, t);
+  final w = p.build * p.height;
+  final torso = <TorsoRing>[
+    for (final (i, r) in base.torso.indexed)
+      () {
+        final u = ((r.y - base.hipsY) / (base.chestY - base.hipsY)).clamp(
+          0.0,
+          1.0,
+        );
+        final wide = 1 + 0.14 * t.torsoWidth * u + 0.14 * t.hips * (1 - u);
+        final deep = 1 + 0.10 * t.torsoWidth * u + 0.08 * t.hips * (1 - u);
+        // (The shoulders' slider comes in from the waist to the chest.)
+        final sh =
+            1 +
+            (p.shoulders - 1) *
+                ((r.y - base.spineY) / (base.chestY - base.spineY)).clamp(
+                  0.0,
+                  1.0,
+                );
+        return TorsoRing(
+          s.torso[i].y,
+          r.w * w * sh * wide,
+          r.front * w * deep,
+          r.back * w * deep,
+          square: r.square,
+          z: s.torso[i].z,
+        );
+      }(),
+  ];
+  // (The arms stand off a thicker trunk with it.)
+  return _with(s, torso, s.shoulderX * (1 + (p.build - 1) * 0.8));
+}
