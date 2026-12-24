@@ -524,3 +524,4 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 17. ANSWERED: cloth sheet 1 (skirt grip before/after): walk/run/sit OK; "Yeah fix the kick so the skirt lifts".
 18. ANSWERED: realistic heads: owner discouraged by photo-projected heads (weird neck, old faces on young bodies). New plan, owner "Fine": build heads the cartoon way (own mesh measured from the 40, one seamless skin from tiles, parts from the sheets, age setting); fix the neck at the root; ONE man and ONE woman finished on their bodies first, nothing else until the owner approves.
 19. ANSWERED: painted-way heads were flat/doll-like; owner: "Yeah go back to my pictures with the new neck". Projected faces + new neck + age marker per head; one man + one woman (young) first.
+20. ANSWERED: Fable cloth sheet 1 (stage): "Kick looks good". Next: walk numbers to HEAD, .glb sheet, kneeling, coat.
