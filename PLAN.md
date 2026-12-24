@@ -537,4 +537,5 @@ Then ONE new job at a time, each started only when one finishes, commit after ea
 5. Realistic Character Creator step 1 (Opus; Start-menu entry, tests, screenshots, commit).
 6. Docs/wiring (Opus): EXPORTS/MANUAL for arcade, forest/industrial, energy, brush; energy moves in the picker.
 7. Extra body sliders 10n2, after the heads are approved.
+FABLE: owner, 2026-12-24, verbatim: "I also approve the use of fable for just all the projects you use to tonight". So every job in this overnight order may use Fable (tonight only; FABLE SCOPE: each Fable agent does only its own job).
 Not tonight (new stuff for the morning): 10n3 realistic accessories/shoes/clothes/hair, garage decorations.
