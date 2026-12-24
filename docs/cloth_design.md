@@ -176,6 +176,30 @@ cloth, not a black wedge, on the stage and in the file alike.
   including cloth spanning a gap between two supports (two thighs, two
   heels: the higher of the two lowest solid surfaces a few cm either way,
   four ways round); cloth with nothing on either side still fails.
+* `apps/character_creator/test/cloth_markers_test.dart`: the cloth
+  markers (below) on every base in a long skirt, a long coat and
+  tassets, and read back from an exported `.glb`. The two measures above
+  live in `apps/character_creator/lib/src/cloth_markers.dart`
+  (`ClothCheck`); the tests and the export use the same code.
+
+## Cloth markers (2026-12-24)
+
+What the solver does not reach is marked, not hidden (the owner's "mark
+what works"): the character's `.glb` lists, per move, a leg through the
+cloth (`legThroughCloth`: yellow over 1 cm, red over 5 cm, by size) and,
+on its knees, cloth resting off the floor (`clothOffFloor`: yellow over
+`manners_moves_test`'s own limit). 12 moments of every exported move
+(about 270), measured on the export's skinned rig, shared over the
+export's background isolates (about a minute of one core's work).
+EXPORTS.md, Cloth markers.
+
+Kneeling, looked at 2026-12-24: in seiza the back of a skirt or coat is
+sat on (its chain runs forward under the body, between the legs) and
+the side hems rest against the folded legs 7-10 cm up; the tucked back
+holds them there. It looks right from every side; the "stands off"
+measure reads 13-24 cm because it cannot tell that cloth from a fin in
+the air. The check is unchanged and still fails those cases; the moves
+carry the yellow marker.
 
 ## Weak spots (2026-12-18, legs 2026-12-19)
 

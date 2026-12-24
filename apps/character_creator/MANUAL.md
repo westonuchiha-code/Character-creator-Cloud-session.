@@ -446,6 +446,13 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
   like rubber. Hips and knees bend round instead of pinching, in every
   outfit. Nothing to set: it is worked out from the pose, the same every
   time.
+- **Cloth markers**: long clothes don't suit every move (a deep squat
+  or a wall climb in a buttoned long coat, lying down in a long skirt).
+  Nothing is refused; the exported .glb says, move by move, where a leg
+  shows through the cloth and by how much: green (not listed), yellow
+  (something small), red (a leg clearly shows), so a game can pick
+  another move for that outfit or use it anyway (EXPORTS.md, Cloth
+  markers).
 - **In the exported .glb** the same cloth is in every clip: each long
   garment has hidden cloth bones (`cloth_<panel>_<chain>_<k>`, under the
   hips) and each hip and knee has bend helpers (`bend_...`), keyed every

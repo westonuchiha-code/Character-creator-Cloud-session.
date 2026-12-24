@@ -4280,6 +4280,42 @@ character or a car): `kind: 'fit_profile'`, `version`, `profile`,
 `where` (where each file keeps its markers) and `bodies` (every car
 body's `seats`, as each plainly built body's own file has them).
 
+### Cloth markers: hanging clothes in each move (`clothMarkers`)
+
+A character in a long skirt, a long coat or armour tassets carries, in
+its own .glb (file extras `clothMarkers`; none when it wears no hanging
+cloth), how well the cloth works in each of its moves. The same three
+levels as the fit markers, and never a refusal (`blocks: false`): a game
+(or the AI writing it) can skip a red move for that outfit, pick another
+clip, or use it anyway. Made by `lib/src/cloth_markers.dart` with the
+same measures the cloth tests use; read back from the exported file by
+`test/cloth_markers_test.dart` (every base in each of the three).
+
+| Field | What |
+|-------|------|
+| `version` | `cloth-markers/1` |
+| `about` | the levels in words |
+| `cutoffs` | `clearMm` (a leg out by this or less is nothing), `yellowMm` (up to this: yellow; deeper: red), `offFloorMm` (on its knees, cloth resting further than this off the floor: yellow); millimetres at the character's own size (10, 50 and 55 at the reference height; 140 off the floor on the Mini frame) |
+| `moments`, `checked` | how many moments of each move were measured (12, evenly through it) and how many moves |
+| `moves` | by move id (the clip's name without `@loadout`), **only the moves that are not green**: `marker` (`yellow` or `red`: the worst of its conflicts) and `conflicts` |
+
+Each conflict: `code`, `level`, `part`, `mm` (the most, over the move),
+`time` (seconds into the move, where it is worst) and `says` (a
+sentence). Codes:
+
+- `legThroughCloth`: a thigh, knee or shin shows through the cloth
+  (`part`: `left knee`, `right thigh`...). Coming out from under the hem
+  is not counted, only passing through the cloth. Mostly deep squats,
+  wall and ladder climbs, lying down, and a closed long coat with the
+  knees wide apart.
+- `clothOffFloor`: on its knees (seiza, the kneeling bows, kneel), some
+  of the cloth rests off the floor: tucked under the body or against the
+  folded legs. The measure cannot tell hidden cloth from cloth that
+  shows, so this is always yellow, never red.
+
+A move not listed is green. Every conflict gives its mm, so a game can
+draw its own line.
+
 ## Effects: `<name>.png` + `<name>.vfx.json`
 
 Game effects (JRPG style) made entirely in code by `packages/vfx_kit`: no
