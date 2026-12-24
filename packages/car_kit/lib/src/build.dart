@@ -222,6 +222,13 @@ CarModel _build(CarDesign d, bool fit) {
   paintBack(CabinPage(cabinPage), lining: col('back'), fit: col('back2'));
   // (Only a car with the box carries its tiles: every other car's page
   // stays as it was.)
+  if (back.place != null && backFit.fitted) {
+    paintFittedBack(
+      CabinPage(cabinPage),
+      lining: col('back'),
+      fit: col('back2'),
+    );
+  }
   if (back.place != null && backFit == BackFit.shopBox) {
     paintShopBox(
       CabinPage(cabinPage),

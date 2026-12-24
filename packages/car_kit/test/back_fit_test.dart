@@ -5,6 +5,9 @@
 // the bed), what they cost in triangles, how they go with the rest of
 // the interior, and the fill, its colours and its box read back from
 // the exported .glb.
+import 'dart:math' as math;
+import 'dart:typed_data';
+
 import 'package:car_kit/car_kit.dart';
 import 'package:character_kit/facet.dart' show glbJson;
 import 'package:engine3d/engine3d.dart';
@@ -22,6 +25,7 @@ const _takes = {
     'tinyRoom',
     'bottleCrates',
     'bar',
+    ..._fitted,
   },
   'keiTruck': {
     'tools',
@@ -40,6 +44,8 @@ const _takes = {
     'tarp',
     'canopy',
     'shopBox',
+    'campKit',
+    'soundWall',
   },
   'keiVan': {
     'lined',
@@ -49,8 +55,9 @@ const _takes = {
     'skatePile',
     'lounge',
     ..._room,
+    ..._fitted,
   },
-  'tallWagon': {'lined', 'tools', 'skatePile', 'lounge', ..._room},
+  'tallWagon': {'lined', 'tools', 'skatePile', 'lounge', ..._room, ..._fitted},
   'roadster': <String>{},
   'gullwingCoupe': <String>{},
   'microVan': {
@@ -61,13 +68,17 @@ const _takes = {
     'skatePile',
     'lounge',
     ..._room,
+    ..._fitted,
   },
-  'retroCoupe': {'lined'},
-  'kei4x4': {'lined', 'tools', 'skatePile', 'lounge', ..._room},
+  'retroCoupe': {'lined', 'soundWall'},
+  'kei4x4': {'lined', 'tools', 'skatePile', 'lounge', ..._room, ..._fitted},
 };
 
 /// The fills made of the Room Creator's things that a cabin takes.
 const _room = {'trash', 'computers', 'tinyRoom', 'bottleCrates', 'bar'};
+
+/// The fitted interiors a cabin with room for a bed takes.
+const _fitted = {'showVan', 'campKit', 'soundWall'};
 
 /// The most triangles a fill may add of its own, and of the Room
 /// Creator's things in it (low detail where round).
@@ -397,5 +408,104 @@ void main() {
     final g = m.gameData['back'] as Map;
     expect(g['fit'], 'none');
     expect(g['place'], isNull);
+  });
+
+  // The fitted interiors: a show van, a camp kitchen, a sound wall.
+  for (final b in carBodies) {
+    test('${b.id}: the fitted interiors are built whole, painted only on '
+        'a car that has one, and in the .glb', () {
+      Uint32List tile(CarModel m, int x0, int y0) => Uint32List.fromList([
+        for (var y = y0; y < y0 + 16; y++)
+          for (var x = x0; x < x0 + 16; x++) m.cabinPage![y * 256 + x],
+      ]);
+      // (Their tiles: the tufting, the checker, the speaker, the door.)
+      const tiles = [(168, 176), (184, 176), (216, 176), (232, 176)];
+      final plain = buildCarModel(_car(b.id, 'none'));
+      final lined = buildCarModel(
+        _car(b.id, _takes[b.id]!.contains('lined') ? 'lined' : 'none'),
+      );
+      for (final (x, y) in tiles) {
+        expect(tile(plain, x, y).toSet(), hasLength(1), reason: b.id);
+        expect(tile(lined, x, y), tile(plain, x, y), reason: b.id);
+      }
+      const parts = {
+        'showVan': [
+          'back.floor',
+          'back.sides',
+          'back.ceiling',
+          'back.bed',
+          'back.mattress',
+          'back.pillows',
+          'back.cabinets',
+        ],
+        'campKit': ['back.bench', 'back.cushions', 'back.kitchen', 'back.tap'],
+        'soundWall': ['back.speakers'],
+      };
+      for (final f in _fitted) {
+        final why = '${b.id} $f';
+        if (!_takes[b.id]!.contains(f)) {
+          // (No room: a reason, and nothing built.)
+          final o = slot.options.firstWhere((o) => o.id == f);
+          expect(CarKit.fitProblem(o, b), isNotEmpty, reason: why);
+          continue;
+        }
+        final m = buildCarModel(
+          _car(
+            b.id,
+            f,
+          ).copyWith(colors: const {'back': 0xFF7A2848, 'back2': 0xFF2A9A8A}),
+        );
+        final names = {for (final p in _back(m)) p.name};
+        final bed = bedBack(CarKit.mountsOf(b)) != null;
+        for (final n in parts[f]!) {
+          // (In a bed there is no lining: the bench and the unit stand
+          // on the bed's floor.)
+          if (bed && (n == 'back.floor' || n == 'back.sides')) continue;
+          expect(names, contains(n), reason: why);
+        }
+        // Painted: the tiles are no longer bare, and carry its colours.
+        final painted = [for (final (x, y) in tiles) tile(m, x, y)];
+        for (final t in painted) {
+          expect(t.toSet().length, greaterThan(3), reason: why);
+        }
+        int near(Uint32List t, int c) => t.where((q) {
+          int d(int s) => ((q >> s & 255) - (c >> s & 255)).abs();
+          return d(16) + d(8) + d(0) < 70;
+        }).length;
+        expect(near(painted[0], 0xFF7A2848), greaterThan(60), reason: why);
+        expect(near(painted[1], 0xFF2A9A8A), greaterThan(60), reason: why);
+        expect(near(painted[2], 0xFF2A9A8A), greaterThan(6), reason: why);
+        // In the file: every piece, and the game data says what it is.
+        final glb = exportCarGlb(m);
+        final nodes = {
+          for (final n in glbJson(glb)!['nodes'] as List) (n as Map)['name'],
+        };
+        expect(nodes, containsAll(names), reason: why);
+        final g = m.gameData['back'] as Map;
+        expect(g['fit'], f, reason: why);
+        expect(g['place'], bed ? 'bed' : 'cabin', reason: why);
+      }
+    });
+  }
+
+  test('a sound wall faces the back; a show van has a bed and a ceiling', () {
+    final van = buildCarModel(_car('keiVan', 'showVan'));
+    final room = cabinBack(CarKit.mountsOf(carBody('keiVan')!).cabin)!;
+    double top(String name) =>
+        _back(van)
+            .where((p) => p.name == name)
+            .expand(_points)
+            .map((q) => q.y - van.lift)
+            .reduce(math.max);
+    // The ceiling is over everything; the mattress is at sitting height.
+    expect(top('back.ceiling'), greaterThan(top('back.cabinets') + 0.3));
+    expect(top('back.mattress') - room.floor, inInclusiveRange(0.25, 0.5));
+    final wall = buildCarModel(_car('keiTruck', 'soundWall'));
+    final sp = _back(wall).firstWhere((p) => p.name == 'back.speakers');
+    final xs = _points(sp).map((q) => q.x).toList();
+    final bed = bedBack(CarKit.mountsOf(carBody('keiTruck')!))!;
+    // Against the cab, no deeper than a speaker box.
+    expect(xs.reduce(math.max), closeTo(bed.front, 0.03));
+    expect(xs.reduce(math.max) - xs.reduce(math.min), lessThan(0.3));
   });
 }

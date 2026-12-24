@@ -1491,7 +1491,8 @@ alone). The Locker gets the model tagged `car` and its body. Also:
   on every body by `packages/car_kit/test/interior_test.dart`) and
   `back` (what fills the back: `fit` (`none`, `lined`, `camper`, `tools`,
   `bikes`, `skatePile`, `lounge`, `trash`, `computers`, `tinyRoom`,
-  `bottleCrates`, `bar`, `parts`, `atv`, `lumber`, `crates`, `hay`, `sacks`,
+  `bottleCrates`, `bar`, `showVan`, `campKit`, `soundWall`, `parts`,
+  `atv`, `lumber`, `crates`, `hay`, `sacks`,
   `firewood`, `tarp`, `canopy`), `place` (`cabin`: behind the front seats, `bed`: a
   truck's bed, null when empty), `colors` (`lining`, `fitOut`, ARGB),
   `massKg` (added to `mass`), `lights` (fairy lights, lit with the dials:

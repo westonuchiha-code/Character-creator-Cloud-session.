@@ -966,7 +966,20 @@ Categories and pages:
   with soda bottles standing in them, the rest shut; strapped in a bed)
   and Bar (cabin only: a counter along the left side with a dark panel
   behind it, a shelf of bottles where the roof leaves room, two taps over
-  a drip tray, a beer glass, bulbs hung from the roof, a stool). Each
+  a drip tray, a beer glass, bulbs hung from the roof, a stool). Three
+  fitted interiors: **Show van** (cabin only: button-tufted padding on
+  the walls and the ceiling in the lining colour, a checker floor in the
+  fit-out colour and white, a bed along the left with a bolster and
+  pillows, cabinets with brass-ringed porthole doors along the right and
+  a control panel of dials, switches and pilot lights on their front
+  end), **Camp kitchen** (wood-lined: a cushioned locker bench along the
+  left, a kitchen unit along the right with a steel sink, a tap and a
+  two-ring hob in its top, cupboards hung from the roof's edge over it
+  where the roof is high; in the Kei Truck the bench and the unit stand
+  on the bed) and **Sound wall** (speakers stacked right across, facing
+  the back, two to four across and up to three rows with a row of horns
+  on top where there is room; behind the seats in a cabin, against the
+  cab in a bed; their dust caps in the fit-out colour). Each
   thing is placed where it fits: a smaller car simply gets fewer. The
   cans, bottles and the glass are the Room Creator's low-detail versions
   (the same labels and colours, about a quarter of the triangles); the
@@ -983,10 +996,12 @@ Categories and pages:
   crates, the bike, the chest, the tarp and canopy). Which body takes
   what: Micro Van and Kei Van every cabin fill; Tall Wagon and Kei 4×4
   Lined, Tools, Skate pile, Lounge, Trash, Computer junk, Tiny room,
-  Bottle crates, Bar; Hot Hatch Lined, Tools, Skate pile, Trash, Computer
-  junk, Tiny room, Bottle crates, Bar; Retro Coupe Lined; Kei Truck
-  Tools, Bikes and boards, Skate pile, Trash, Computer junk, Bottle
-  crates and every bed load; Roadster
+  Bottle crates, Bar, Show van, Camp kitchen, Sound wall; Hot Hatch
+  Lined, Tools, Skate pile, Trash, Computer junk, Tiny room, Bottle
+  crates, Bar, Show van, Camp kitchen, Sound wall; Retro Coupe Lined
+  and Sound wall; Kei Truck Tools, Bikes and boards, Skate pile, Trash,
+  Computer junk, Bottle crates, Camp kitchen, Sound wall and every bed
+  load; Roadster
   and Gullwing Coupe nothing (no room behind the seats). The rest are
   marked with why (not enough length or headroom, needs an open bed). A
   body with a back seat needs the rear set to Cargo floor first, and the

@@ -5,7 +5,8 @@
 //   MODE=probe: the bodies as they are, the back from above.
 //   MODE=early: every fill in the Micro Van and the Kei Truck.
 //   MODE=cars: every body that takes them, each fill it takes.
-//   MODE=new: the newest fills on every body that takes them.
+//   MODE=new: the newest fills on every body that takes them (FITS=a,b:
+//     those fills instead).
 //   MODE=lod: room_kit's cans, bottles and a glass in full detail beside
 //     the low detail a car uses, close up.
 //   MODE=view: the creator's Back page view (the load shot, the live car
@@ -280,7 +281,16 @@ void main() {
   test('back fit sheet: view', () async {
     await _fonts();
     const cw = 420.0, ch = 340.0, cols = 5;
-    final cells = [for (final b in carBodies) car(b.id, fitsOf(b.id).last)];
+    // (FITS=a: that fill where it fits.)
+    const want = String.fromEnvironment('FITS');
+    final cells = [
+      for (final (i, b) in carBodies.indexed)
+        car(
+          b.id,
+          fitsOf(b.id).contains(want) ? want : fitsOf(b.id).last,
+          i: i + 2,
+        ),
+    ];
     final rows = (cells.length / cols).ceil();
     final rec = ui.PictureRecorder();
     final canvas = ui.Canvas(rec);
@@ -305,15 +315,19 @@ void main() {
 
   // The newest fills on every body that takes them.
   test('back fit sheet: new', () async {
-    const fresh = {
-      'trash',
-      'computers',
-      'tinyRoom',
-      'bottleCrates',
-      'bar',
-      'tarp',
-      'canopy',
-    };
+    // (FITS=a,b,c: those fills instead.)
+    const asked = String.fromEnvironment('FITS');
+    final fresh = asked.isNotEmpty
+        ? asked.split(',').toSet()
+        : const {
+            'trash',
+            'computers',
+            'tinyRoom',
+            'bottleCrates',
+            'bar',
+            'tarp',
+            'canopy',
+          };
     await sheet(
       'New: what fills the back',
       'Read back from the exported .glb. Roof, back doors and glass left out.',
