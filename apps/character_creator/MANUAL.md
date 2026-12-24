@@ -942,6 +942,13 @@ Categories and pages:
   glasses lenses and weapon parts). It tints all the window glass; lamp
   lenses keep their own. Saved with the car and in its `.glb` glass).
 - **Front**: bumper, grille, tow hook.
+  New whole fronts, on every body: front bumpers **Chrome blade** (a
+  slim chromed blade on brackets, two upright overriders on it) and
+  **Wide mouth** (a deep jaw, its mouth open right across, an
+  intercooler's core showing in it and a brake duct each side); grille
+  **Chrome bars** (bright bars in a dark band right across the nose,
+  from lamp to lamp). The front number plate stands before whichever
+  bumper is fitted.
 - **Rear**: bumper, exhaust.
 - **Aero**: Sides (skirts, over-fenders, mirrors, visors), Aero (bonnet,
   wing, louvres, finish), Roof (roof rack, snorkel).
@@ -986,6 +993,19 @@ Categories and pages:
   (underglow, dash glow, glow colour). Lit, a tail lamp is a deeper,
   brighter red than unlit (never pink), on every taillight style; an LED
   bar's points are a deep red until lit.
+  Six headlights are whole new corners of the nose rather than lamps in
+  the stock holes, on every body: **Round eyes** (one big round lamp in
+  a deep chrome bezel, a round amber indicator by it), **Frog eyes**
+  (big round lamps in long pods of the body colour, standing high and
+  proud of the nose), **Pop-up lids** (the lamps hidden under lids in
+  the body colour, which swing up to show them), **Cut-in** (a round
+  lamp and a small one beside it, sunk in funnels cut into a smooth
+  nose), **Box four** (two square lamps a side in a black box standing
+  on the nose) and **Slim** (a thin lamp strip across each corner). In
+  the exported `.glb` the pop-up lids are a part that opens, like a
+  door (`lamps`), and each head lamp says it is behind it, so a game
+  opens the lids before it lights them (EXPORTS.md, Cars: Whole
+  fronts).
 - **Interior**: Seats (seats, covers, sides, colours, harness, rear cabin),
   Cabin (steering wheel, shifter, knob, dash, mats, roll cage), Condition
   and Back. **Condition** is how worn the inside is: Like new (or

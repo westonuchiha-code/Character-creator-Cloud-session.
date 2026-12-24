@@ -1446,7 +1446,7 @@ it takes (`packages/car_kit/test/glb_export_test.dart`; review sheet:
 | Units / up / facing | metres, +Y up, the car points along **+Z** like every export (its right side is -X); built nose +X in car_kit and turned on the way out |
 | Ground | the wheels stand on Y = 0; the length is centred on Z = 0 |
 | Nodes | one node per piece under a root named after the car, each named as in car_kit (`body`, `glass`, `wheel.front.right`...) |
-| Parts that open | each its own node at its hinge (`door.right`, `door.left`, `bonnet`, `hatch`..., as the body has them), its pieces under it; `extras: {opens: true, axis, openAngle}` (turn about `axis` through the node by `openAngle` radians), or `slide` (how far a sliding door moves, metres) |
+| Parts that open | each its own node at its hinge (`door.right`, `door.left`, `bonnet`, `hatch`..., as the body has them; `lamps` with pop-up headlights, Cars: Whole fronts), its pieces under it; `extras: {opens: true, axis, openAngle}` (turn about `axis` through the node by `openAngle` radians), or `slide` (how far a sliding door moves, metres) |
 | Wheels | at their hubs, `extras: {wheel: true, axis: 'X', steer, radius, width, drive, tyre, tread}` (front wheels steer; `radius`: the tyre's, `width`: its width along the axle, metres; `drive`: the engine drives it; `tyre`: the Car Creator's tyre, `tread`: its tread id, which skid marks it leaves, see Skid marks); each wheel also has its flat and bare-rim states, hidden unless the design shows them (Cars: Tyres); a steered calliper `extras: {steer: true}` |
 | Seats | an empty node a seat, `seat_<id>` (`seat_front.right`...), at the hip spot; extras: `attach: 'seat'`, `seat`, `driver`, `row`, `halfWidth`, `cushionY`, `recline`, `maxRecline`, `maxDrop`, `slideForward` / `slideBack` (the driver's seat only), `cushion` / `back` (the seat's piece nodes), `reclineAxis` (the backrest turns about it), `tallestFits`, `shortestDrives` (the driver's) |
 | Lamps | each lamp piece `extras: {lamp, side, litNode}` (`lamp`: `head`, `high`, `indicator`, `tail`, `reverse`, `fog`, `roof`, `dash`, `glow`, `dashGlow`, and a taxi's or a patrol car's `sign`, `beacon`, `meter`: Cars: Taxi and patrol parts); beside it, hidden, `<piece>.lit`: the same triangles on the lit page (`car lit`, `cabin lit`; the glow lamps in the glow's colour) |
@@ -1474,7 +1474,8 @@ alone). The Locker gets the model tagged `car` and its body. Also:
   box `bay: {min, max}`), `mass` (estimates: `kerbKg`, `centre`,
   `frontShare`), `lights` (each lamp: `kind`, its `node` and `litNode`,
   `side`, `position`, `direction`, `color`; a tail lamp is listed as
-  `tail` and `brake`), `glow` (`underglow`, `dash`, `color`),
+  `tail` and `brake`; a head lamp under pop-up lids also `behind:
+  "lamps"`, Cars: Whole fronts), `glow` (`underglow`, `dash`, `color`),
   `livery` (its kind, colours, race number, plates, wear, dirt),
   `tyres` (`kind`, `tread`: its tread id (see Skid marks), `widthMm`,
   `states`: each wheel's tyre state, `good`, `flat` or `rim`, and `drops`:
@@ -2080,6 +2081,89 @@ back and switched, every pattern step; `service_flush_test.dart`: draw
 order on every body, lamps off and lit, doors shut and open; the
 creator's page: `apps/character_creator/test/car_test.dart`). Review
 sheet: `packages/car_kit/tool/service_sheet_test.dart`.
+
+### Cars: Whole fronts (headlights, grille, front bumper)
+
+Six headlights that replace the whole lamp corner of the nose instead of
+filling the stock lamp holes, one grille and two front bumpers
+(`packages/car_kit/lib/src/parts/kit.dart`, `kit_faces.dart`). Every one
+is an option on all nine bodies, with no fit limits. They are saved in
+the car's `design` under the usual keys, and exported as pieces like any
+other kit part.
+
+| Design key | Option id | Name in the creator | What |
+|------------|-----------|---------------------|------|
+| `headlights` | `roundEyes` | Round eyes | one big round lamp in a deep chrome bezel at each corner of a smooth nose, a round amber indicator by it |
+| `headlights` | `frogEye` | Frog eyes | big round lamps in long pods of the body colour, standing high and proud of the nose |
+| `headlights` | `popUp` | Pop-up lids | the lamps hidden under lids in the body colour; the lids swing up to show them (a part that opens: below) |
+| `headlights` | `cutIn` | Cut-in | a round lamp and a small one beside it, sunk in funnels cut into a smooth nose |
+| `headlights` | `boxFour` | Box four | two square lamps a side in a black box standing on the nose, an amber indicator at its outer end |
+| `headlights` | `slim` | Slim | a thin lamp strip right across each corner of a smooth nose |
+| `grille` | `chromeBar` | Chrome bars | bright bars in a dark band right across the nose, from lamp to lamp |
+| `bumperF` | `overrider` | Chrome blade | a slim chromed blade on brackets, two upright overriders on it |
+| `bumperF` | `wideMouth` | Wide mouth | a deep jaw, its mouth open right across: an intercooler's core shows in it, a brake duct each side |
+
+(The older ids are unchanged: `headlights` `rect`, `roundSingle`,
+`roundTwin`, `roundPod`, `square`, `slant`; `grille` `stock`, `mesh`,
+`slats`, `chromeRetro`, `ribbed`, `delete`, `intercooler`; `bumperF`
+`stock`, `lip`, `aero`, `rally`, `chunky`, `steelBar`, `bullBar`,
+`pushBar`, `winch`.)
+
+**Piece names** (nodes in the .glb; `<side>` is `right` or `left`):
+
+| Node | With | What |
+|------|------|------|
+| `pod.<side>` | `roundEyes`, `frogEye`, `boxFour`, `slim`, `cutIn` (and the older `roundPod`) | the panel over the body's own lamp socket, in the body's paint; the lamps stand on it or are sunk in it |
+| `light.head.<side>` | every headlight | the head lamp (a lamp piece: `extras.lamp: "head"`, with its hidden `light.head.<side>.lit` beside it, as every lamp) |
+| `light.head.<side>.high` | `boxFour` | the second square lamp of the box, a lamp piece of its own (`extras.lamp: "high"`: lit on high beam only) |
+| `lid.head.<side>` | `popUp` | the lid over the lamp, in the body's paint |
+| `lid.head.<side>.under` | `popUp` | the lid's underside |
+
+The front number plate (`plate.front`) now stands just before whichever
+bumper is fitted (a deep jaw or the wide mouth no longer half buries it).
+
+**Pop-up lids: the part `lamps`.** With `headlights: "popUp"` the file
+has one more part that opens, written like a door or the bonnet: a node
+named **`lamps`** at the lids' hinge line (one line across the car: both
+lids turn together), with
+
+```json
+"extras": {"opens": true, "axis": [x, y, z], "openAngle": 1.15}
+```
+
+and the four lid pieces (`lid.head.right`, `lid.head.left` and their
+`.under`) as its children. To open the lids, turn the `lamps` node about
+`axis` through the node by `openAngle` (1.15 radians, about 66 degrees)
+times how far open (0 shut, 1 open). In car_kit the pose key is the same
+name: `CarPose({'lamps': 1})`, and `CarPose.allOpen` includes it. A car
+without pop-up lids has no `lamps` node.
+
+Each head lamp under a lid says so in **`gameData.lights`**: every entry
+whose `node` starts with `light.head.` (the head lamp, and any `.high`
+or `.ind` part of it) carries **`behind: "lamps"`**:
+
+```json
+{"kind": "head", "node": "light.head.right", "side": "right",
+ "position": […], "direction": […], "color": …, "behind": "lamps"}
+```
+
+It means: this lamp is hidden until the part named there is open. **A
+game opens the lids before lighting the lamps** (and may shut them again
+when the lights go off): on "lights on", turn `lamps` to open, then
+switch the head lamps to their lit nodes as for any car. Lamps without
+`behind` (every other headlight, and this car's fogs, tail lamps and
+other lamps) light straight away. How fast the lids move, and whether
+they stay up by day, is the game's choice: the file ships the lids shut
+with the lights off, like everything else that opens.
+
+With damage, the lids belong to their side's headlight part (Cars:
+Damage): they change and come off with it.
+
+Checked on every body, read back from the .glb
+(`packages/car_kit/test/faces_test.dart`: every option, the pieces, the
+`lamps` part and `behind`; `faces_flush_test.dart`: the drawing order).
+Sheets: `packages/car_kit/tool/japan_sheet_test.dart`
+`SHEETS=faces,faceparts,facesets`.
 
 ## Monsters: `<name>.glb`
 
