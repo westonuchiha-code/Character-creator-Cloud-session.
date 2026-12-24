@@ -452,6 +452,7 @@ class WeaponHomeState extends State<WeaponHome> with CreatorInput<WeaponHome> {
         WeaponKind.sword => 0,
         WeaponKind.shield => 1,
         WeaponKind.vape => 3,
+        WeaponKind.brush => 4,
       },
       pad: inputMode == InputMode.pad ? padKind : null,
       tabs: [
@@ -483,6 +484,12 @@ class WeaponHomeState extends State<WeaponHome> with CreatorInput<WeaponHome> {
           [for (final x in readyWeapons(d, WeaponKind.vape)) ready(x)],
           note: weaponCarryNote,
           empty: 'No vape wands.',
+        ),
+        LoadTab(
+          'Paintbrushes',
+          [for (final x in readyWeapons(d, WeaponKind.brush)) ready(x)],
+          note: weaponCarryNote,
+          empty: 'No paintbrushes.',
         ),
       ],
     );

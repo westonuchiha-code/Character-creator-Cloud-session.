@@ -135,6 +135,7 @@ export 'src/facet/jewel.dart';
 export 'src/facet/lashes.dart'
     show lashStyle, lashStyleId, lashStyles, lashColors, EyeLids, eyeLidsOf;
 export 'src/facet/necklace.dart';
+export 'src/facet/paint_marks.dart';
 export 'src/facet/weapons.dart';
 export 'src/facet/wardrobe/materials.dart'
     show

@@ -598,8 +598,23 @@ void main() {
     final w = tester.state<WeaponHomeState>(find.byType(WeaponHome));
     ChoiceRow row() => w.nav.rows().first as ChoiceRow;
     expect(w.category.id, 'type');
-    expect(row().choices.map((c) => c.label), ['Blades', 'Shields', 'Wands']);
+    expect(row().choices.map((c) => c.label), [
+      'Blades',
+      'Shields',
+      'Wands',
+      'Brushes',
+    ]);
     expect(w.ctl.type.kind, WeaponKind.sword);
+    // Paintbrushes: their own parts, the bristles first.
+    row().choices[3].pick();
+    await tester.pump();
+    expect(w.ctl.type.kind, WeaponKind.brush);
+    expect(w.ctl.design.type, weaponTypesOf(WeaponKind.brush).first.id);
+    w.stepCategory(1);
+    await tester.pump();
+    expect(w.category.id, weaponSlotsOf(WeaponKind.brush).first.name);
+    w.stepCategory(-1);
+    await tester.pump();
     row().choices[2].pick();
     await tester.pump();
     expect(w.ctl.type.kind, WeaponKind.vape);

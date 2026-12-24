@@ -52,7 +52,8 @@ Map<String, List<FitView>> fitSequences(WeaponKind kind, {bool dense = false}) {
     for (var i = 0; i < n * k; i++)
       FitView(from * math.pi + (to - from) * math.pi * i / (n * k), pitch, id),
   ];
-  if (kind == WeaponKind.sword) {
+  // (A paintbrush is swung as a sword is.)
+  if (kind == WeaponKind.sword || kind == WeaponKind.brush) {
     return {
       'turn': turn(-0.15, 48),
       'high': turn(0.7, 24),
@@ -472,6 +473,12 @@ class WeaponChecker {
             (WeaponSlot.blade, WeaponSlot.guard),
             (WeaponSlot.guard, WeaponSlot.grip),
             (WeaponSlot.grip, WeaponSlot.pommel),
+          ]
+        : m.type.kind == WeaponKind.brush
+        ? const [
+            (WeaponSlot.bristles, WeaponSlot.ferrule),
+            (WeaponSlot.ferrule, WeaponSlot.handle),
+            (WeaponSlot.handle, WeaponSlot.handleEnd),
           ]
         : const [
             (WeaponSlot.rim, WeaponSlot.face),
@@ -1173,6 +1180,9 @@ List<String> weaponOptionProblems() {
   for (final slot in WeaponSlot.values) {
     // (The vape wands' parts have no rules here yet.)
     if (slot.kind == WeaponKind.vape) continue;
+    // (Nor the paintbrushes': test/brush_test.dart checks that their size
+    // options make their parts bigger.)
+    if (slot.kind == WeaponKind.brush) continue;
     for (final part in weaponPartsOf(slot)) {
       bool mine(WeaponPiece p) =>
           p.slot == slot && (slot != WeaponSlot.extras || p.role == part.id);

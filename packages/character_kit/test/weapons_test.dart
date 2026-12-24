@@ -59,7 +59,14 @@ void main() {
     expect(swords.length, greaterThanOrEqualTo(12));
     expect(shields.length, greaterThanOrEqualTo(15));
     final vapes = weaponTypesOf(WeaponKind.vape);
-    expect(swords.length + shields.length + vapes.length, weaponTypes.length);
+    final brushes = weaponTypesOf(WeaponKind.brush);
+    expect(
+      swords.length + shields.length + vapes.length + brushes.length,
+      weaponTypes.length,
+    );
+    for (final t in brushes) {
+      expect(t.carry, WeaponCarry.rightHand, reason: t.id);
+    }
     for (final t in swords) {
       expect(t.carry, WeaponCarry.rightHand, reason: t.id);
       expect(t.settles, isFalse, reason: t.id);

@@ -469,6 +469,134 @@ void main() {
     }
   }, timeout: const Timeout(Duration(minutes: 5)));
 
+  test('a paintbrush packed, on its own and carried: its .glb reads back '
+      'and the paint marks come with it', () async {
+    final tmp = await Directory.systemTemp.createTemp('game_pack');
+    addTearDown(() => tmp.delete(recursive: true));
+    const look = FacetLook.ps1;
+    const brush = WeaponDesign('giantBrush', 'arcade');
+    const quill = WeaponDesign('glassQuill');
+    final painter = junoDesign.withWeapon(WeaponCarry.rightHand, brush);
+    // (The carried brush is saved in the character's design.)
+    expect(
+      characterFromBytes(characterBytes(painter)).rightHand,
+      brush.normalized,
+    );
+    final r = await writeGamePack(
+      IoLockerFs(tmp),
+      parent: '',
+      name: 'Paint',
+      things: [
+        (
+          name: 'Painter',
+          kind: 'character',
+          design: Uint8List.fromList(characterBytes(painter)),
+        ),
+        (
+          name: 'Quill',
+          kind: 'weapon',
+          design: Uint8List.fromList(weaponBytes(quill)),
+        ),
+      ],
+      look: look,
+      build: (j) async => packThingJob(j),
+      buildPaintMarks: () async => packPaintMarksJob(null),
+    );
+    expect(r.failed, isEmpty);
+    final root = '${tmp.path}/Paint';
+    final list =
+        jsonDecode(File('$root/$packListFile').readAsStringSync()) as Map;
+    final things = (list['things'] as List).cast<Map>();
+    Uint8List read(String f) => File('$root/$f').readAsBytesSync();
+    Map extrasOf(Uint8List glb) {
+      final bd = ByteData.sublistView(glb);
+      final len = bd.getUint32(12, Endian.little);
+      return (jsonDecode(utf8.decode(glb.sublist(20, 20 + len)))
+              as Map)['extras']
+          as Map;
+    }
+
+    // The character's file has the hand's grip; the brush it carries is
+    // beside it, the weapon creator's own file, with its design, its
+    // paint and where it paints from.
+    final hero = things.firstWhere((t) => t['kind'] == 'character');
+    final body = await loadGltfModel(read(hero['file'] as String), name: 'p');
+    expect(body.node.find('grip_R'), isNotNull);
+    final carried = (hero['carried'] as List).cast<Map>().single;
+    expect(carried['slot'], 'rightHand');
+    final glb = read(carried['file'] as String);
+    expect(glb, gearGlbJob((brush.toJson(), look.index)));
+    final extras = extrasOf(glb);
+    expect(extras['weaponKind'], 'brush');
+    expect(
+      WeaponDesign.fromJson((extras['design'] as Map).cast()),
+      brush.normalized,
+    );
+    final info = extras['brush'] as Map;
+    expect(info['sizeClass'], 'staff');
+    expect((info['paint'] as Map)['load'], 'rainbow');
+    final held = await loadGltfModel(glb, name: 'brush');
+    expect(held.node.find('grip'), isNotNull);
+    expect(held.node.find('paint_tip'), isNotNull);
+    expect(held.node.find('grip_second'), isNotNull);
+    // The brush on its own.
+    final own = things.firstWhere((t) => t['kind'] == 'weapon');
+    expect(own['weaponKind'], 'brush');
+    expect(extrasOf(read(own['file'] as String))['type'], 'glassQuill');
+
+    // The paint marks, once: the manifest and every file it names, and
+    // every mark either brush leaves.
+    final marks = list['paintMarks'] as Map;
+    expect(marks['file'], 'paint_marks/paint_marks.json');
+    final files = (marks['files'] as Map).cast<String, int>();
+    for (final f in files.entries) {
+      expect(read(f.key).length, f.value, reason: f.key);
+    }
+    final manifest =
+        jsonDecode(utf8.decode(read(marks['file'] as String))) as Map;
+    final byId = {
+      for (final m in (manifest['marks'] as List).cast<Map>()) m['id']: m,
+    };
+    for (final x in [extras, extrasOf(read(own['file'] as String))]) {
+      final leaves = (x['brush'] as Map)['marks'] as Map;
+      for (final ids in leaves.values) {
+        for (final id in ids as List) {
+          final m = byId[id]!;
+          expect(files, contains('paint_marks/${m['mask']}'), reason: '$id');
+          expect(files, contains('paint_marks/${m['map']}'), reason: '$id');
+        }
+      }
+    }
+    for (final ramp in (manifest['ramps'] as Map).values) {
+      expect(files, contains('paint_marks/${(ramp as Map)['file']}'));
+    }
+  }, timeout: const Timeout(Duration(minutes: 5)));
+
+  test('a pack without a paintbrush carries no paint marks', () async {
+    final tmp = await Directory.systemTemp.createTemp('game_pack');
+    addTearDown(() => tmp.delete(recursive: true));
+    final sword = WeaponDesign(weaponTypesOf(WeaponKind.sword).first.id);
+    await writeGamePack(
+      IoLockerFs(tmp),
+      parent: '',
+      name: 'Plain',
+      things: [
+        (
+          name: 'Sword',
+          kind: 'weapon',
+          design: Uint8List.fromList(weaponBytes(sword)),
+        ),
+      ],
+      look: FacetLook.ps1,
+      build: (j) async => packThingJob(j),
+    );
+    final list = jsonDecode(
+      File('${tmp.path}/Plain/$packListFile').readAsStringSync(),
+    ) as Map;
+    expect(list.containsKey('paintMarks'), isFalse);
+    expect(Directory('${tmp.path}/Plain/paint_marks').existsSync(), isFalse);
+  });
+
   test('a car and its racing effects packed: every rig the car names, '
       'beside the flipbooks it draws', () async {
     final tmp = await Directory.systemTemp.createTemp('game_pack');

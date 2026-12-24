@@ -21,7 +21,14 @@ enum WeaponSlot {
   buttons('Buttons', WeaponKind.vape),
   port('Port', WeaponKind.vape),
   screen('Screen', WeaponKind.vape),
-  trim('Details', WeaponKind.vape);
+  trim('Details', WeaponKind.vape),
+  bristles('Bristles', WeaponKind.brush),
+  paint('Paint', WeaponKind.brush),
+  ferrule('Ferrule', WeaponKind.brush),
+  handle('Handle', WeaponKind.brush),
+  handleEnd('End', WeaponKind.brush),
+  brushFace('Face', WeaponKind.brush),
+  charm('Charm', WeaponKind.brush);
 
   const WeaponSlot(this.label, this.kind);
   final String label;
@@ -216,6 +223,13 @@ final Map<WeaponSlot, List<WeaponPart>> _partLists = {
   WeaponSlot.port: _vapePorts,
   WeaponSlot.screen: _vapeScreens,
   WeaponSlot.trim: _vapeTrims,
+  WeaponSlot.bristles: _brushHeads,
+  WeaponSlot.paint: _brushPaints,
+  WeaponSlot.ferrule: _brushFerrules,
+  WeaponSlot.handle: _brushHandles,
+  WeaponSlot.handleEnd: _brushEnds,
+  WeaponSlot.brushFace: _brushFaces,
+  WeaponSlot.charm: _brushCharms,
 };
 
 /// Every part for [slot], in order.
@@ -431,6 +445,7 @@ const _presets = <String, _Preset>{
     {'rim.band': 0.07},
   ),
   ..._vapePresets,
+  ..._brushPresets,
 };
 
 // ---- reading a part's options while it is built

@@ -276,6 +276,26 @@ _Finish _wanted(
       return own == _metal ? _Finish.edge : _Finish.metal;
     case WeaponSlot.tip || WeaponSlot.buttons || WeaponSlot.screen:
       return _Finish.core;
+    case WeaponSlot.ferrule:
+      // (A brush's ferrule: wound twine, or drawn metal.)
+      if (id == 'twine' && own == _metal) return _Finish.cord;
+      return own == _metal ? _Finish.edge : _Finish.metal;
+    case WeaponSlot.handle:
+      // (Its tape and its fittings; the handle itself wood, or lacquer.)
+      if (own == _second) return _Finish.leather;
+      if (own != _wrap) return _Finish.metal;
+      return id == 'lacquer' ? _Finish.core : _Finish.wood;
+    case WeaponSlot.handleEnd:
+      if (own == _second) return _Finish.cord;
+      if (own != _wrap) return _Finish.metal;
+      return d.partAt(WeaponSlot.handle)?.id == 'lacquer'
+          ? _Finish.core
+          : _Finish.wood;
+    case WeaponSlot.paint:
+      // (Wet paint: it shines.)
+      return _Finish.gem;
+    case WeaponSlot.charm:
+      return own == _second ? _Finish.cord : _Finish.metal;
     case null:
       // (The back: plain leather straps, wooden battens, metal fittings.)
       return own == _wrap ? _Finish.hide : _Finish.metal;

@@ -31,11 +31,13 @@ import 'package:engine3d/engine3d.dart';
 import 'body.dart' show facetBindJoints, fistGrip;
 import 'character.dart';
 import 'clear.dart';
+import 'paint_marks.dart';
 import 'painter.dart' show mixColor;
 import 'presets.dart' show juno;
 import 'spec.dart';
 import 'weapon_tiles.g.dart';
 
+part 'weapons_brush.dart';
 part 'weapons_colours.dart';
 part 'weapons_finish.dart';
 part 'weapons_hilts.dart';
@@ -52,8 +54,9 @@ enum WeaponCarry { rightHand, leftForearm }
 
 /// What a weapon is: a sword (held in the fist) or a shield (on the fore
 /// arm), or a vape wand (held in the fist like a sword: weapons_vape.dart).
-/// (A club like the glass paddle is held as a sword.)
-enum WeaponKind { sword, shield, vape }
+/// (A club like the glass paddle is held as a sword.) A paintbrush is
+/// held in the fist too, from a hand brush to a staff (weapons_brush.dart).
+enum WeaponKind { sword, shield, vape, brush }
 
 /// One colourway: [main] and [second] are the blade's edge and core, or
 /// a shield's two fields; [metal] the guard, pommel, rim and boss; [wrap]
@@ -88,6 +91,7 @@ class WeaponType {
     this.colourways, {
     this.settles = false,
     this.vape = false,
+    this.brush = false,
   });
   final String id, label;
   final WeaponCarry carry;
@@ -96,11 +100,16 @@ class WeaponType {
   /// A vape wand (held like a sword, made of its own parts).
   final bool vape;
 
+  /// A paintbrush (held like a sword, made of its own parts).
+  final bool brush;
+
   /// The first is the default.
   final List<WeaponColors> colourways;
 
   WeaponKind get kind => vape
       ? WeaponKind.vape
+      : brush
+      ? WeaponKind.brush
       : carry == WeaponCarry.rightHand
       ? WeaponKind.sword
       : WeaponKind.shield;
@@ -109,13 +118,15 @@ class WeaponType {
       colourways.firstWhere((c) => c.id == id, orElse: () => colourways.first);
 }
 
-/// Every design: the swords, then the shields, then the vape wands.
+/// Every design: the swords, then the shields, then the vape wands, then
+/// the paintbrushes.
 const weaponTypes = <WeaponType>[
   ..._classicSwords,
   ..._swordDesigns,
   ..._classicShields,
   ..._shieldDesigns,
   ..._vapeDesigns,
+  ..._brushDesigns,
 ];
 
 WeaponType? weaponType(String? id) {
@@ -494,6 +505,7 @@ WeaponModel _buildModel(WeaponType type, WeaponDesign n) {
   WeaponKind.sword => _buildSword(b, d, colors),
   WeaponKind.shield => _buildShield(b, d, colors),
   WeaponKind.vape => _buildVape(b, d, colors),
+  WeaponKind.brush => _buildBrush(b, d, colors),
 };
 
 /// The part whose zones' colours the painted face is painted in.
@@ -501,6 +513,7 @@ String _paintKey(WeaponKind kind) => switch (kind) {
   WeaponKind.sword => 'blade',
   WeaponKind.shield => 'face',
   WeaponKind.vape => 'body',
+  WeaponKind.brush => 'paint',
 };
 
 /// A weapon in a scene: [node] goes on a figure with [attachWeapon] (or

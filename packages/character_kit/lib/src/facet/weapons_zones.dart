@@ -151,6 +151,13 @@ List<(WeaponChannel, WeaponOption)> weaponMaterialOptions(WeaponPart p) {
     WeaponSlot.port ||
     WeaponSlot.screen ||
     WeaponSlot.trim => _vapeOwn(p),
+    WeaponSlot.bristles ||
+    WeaponSlot.paint ||
+    WeaponSlot.ferrule ||
+    WeaponSlot.handle ||
+    WeaponSlot.handleEnd ||
+    WeaponSlot.brushFace ||
+    WeaponSlot.charm => _brushOwn(p),
   };
   final ownId = make is _ExtraDef ? make.material : 'material';
   final out = <(WeaponChannel, WeaponOption)>[];

@@ -225,6 +225,22 @@ Map<String, Uint8List> packFitProfilesJob(Object? _) => {
 Future<Map<String, Uint8List>> packFitProfilesInBackground() =>
     runInBackground(packFitProfilesJob, null);
 
+/// The pack's folder for paint marks (EXPORTS.md, Paintbrushes).
+const packPaintMarksFolder = 'paint_marks';
+
+/// The paint marks a pack holding a paintbrush carries (the strokes,
+/// dabs, splatters and drips a game stamps with it: masks, maps, ramps
+/// and `paint_marks.json`), by file name, run in the background.
+Map<String, Uint8List> packPaintMarksJob(Object? _) => exportPaintMarks();
+
+/// [packPaintMarksJob] in the background.
+Future<Map<String, Uint8List>> packPaintMarksInBackground() =>
+    runInBackground(packPaintMarksJob, null);
+
+/// Whether a gear .glb is a paintbrush's.
+bool _isBrush(Uint8List glb) =>
+    (_glbJson(glb)['extras'] as Map?)?['weaponKind'] == WeaponKind.brush.name;
+
 /// What [writeGamePack] did: the folder it wrote (under the [LockerFs]'s
 /// root), how many things went in, and those that could not be made.
 typedef PackResult = ({String folder, int packed, List<String> failed});
@@ -261,7 +277,9 @@ typedef PackEffectBuilder = Future<PackEffect> Function(String name);
 /// the racing and fire rigs that use it beside them), then
 /// the list file. Each character also gets its held props and carried
 /// weapons as .glbs beside it, and, if [portraits] is given, its
-/// portraits in `portraits/<name>/`. [onProgress] hears each
+/// portraits in `portraits/<name>/`. A pack with a paintbrush in it (on
+/// its own or carried) also gets the paint marks, once, in
+/// `paint_marks/`. [onProgress] hears each
 /// thing as it starts (done, of all).
 Future<PackResult> writeGamePack(
   LockerFs fs, {
@@ -278,6 +296,8 @@ Future<PackResult> writeGamePack(
       equipSetInBackground,
   Future<Map<String, Uint8List>> Function() buildFitProfiles =
       packFitProfilesInBackground,
+  Future<Map<String, Uint8List>> Function() buildPaintMarks =
+      packPaintMarksInBackground,
   void Function(int done, int of)? onProgress,
   DateTime? made,
 }) async {
@@ -289,6 +309,7 @@ Future<PackResult> writeGamePack(
   final listed = <Map<String, Object?>>[];
   final failed = <String>[];
   final used = <String>{};
+  var brushes = false;
   // ([things] in the kinds' order, each kind in the order picked.)
   final order = [
     for (final (kind, _, _) in packKinds)
@@ -315,6 +336,7 @@ Future<PackResult> writeGamePack(
     used.add('$dir/$stem'.toLowerCase());
     final glbPath = '$dir/$stem.glb';
     await fs.write('$folder/$glbPath', files.glb);
+    if (t.kind == 'weapon' && _isBrush(files.glb)) brushes = true;
     final sidecars = <String, Object?>{};
     for (final e in files.sidecars.entries) {
       final path = '$dir/$stem${e.key}';
@@ -331,6 +353,7 @@ Future<PackResult> writeGamePack(
     for (final c in files.companions) {
       final path = '$dir/$stem${c.suffix}';
       await fs.write('$folder/$path', c.bytes);
+      if (c.role == 'weapon' && _isBrush(c.bytes)) brushes = true;
       (switch (c.role) {
         'prop' => props,
         'skid' => skids,
@@ -492,6 +515,22 @@ Future<PackResult> writeGamePack(
       });
     }
   }
+  // The paint marks, where a paintbrush was packed.
+  Map<String, Object?>? paintMarks;
+  if (brushes) {
+    final files = await buildPaintMarks();
+    for (final e in files.entries) {
+      await fs.write('$folder/$packPaintMarksFolder/${e.key}', e.value);
+    }
+    paintMarks = {
+      'file': '$packPaintMarksFolder/paint_marks.json',
+      'bytes': files['paint_marks.json']!.length,
+      'files': {
+        for (final e in files.entries)
+          '$packPaintMarksFolder/${e.key}': e.value.length,
+      },
+    };
+  }
   final list = {
     'kind': 'game_pack',
     'version': 1,
@@ -502,6 +541,7 @@ Future<PackResult> writeGamePack(
     'up': '+Y',
     'things': listed,
     if (fitProfiles.isNotEmpty) 'fitProfiles': fitProfiles,
+    'paintMarks': ?paintMarks,
   };
   await fs.write(
     '$folder/$packListFile',

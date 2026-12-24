@@ -12,6 +12,12 @@ part of 'gltf_export.dart';
 //   the blade runs to +Z, its edges up (+Y) and down (-Y).
 // - a vape wand: grip too, its body through the fist along +Z (a ray
 //   gun's pistol grip; its barrel along +Y); slots in the extras.
+// - a paintbrush: grip too, its handle through the fist along +Z, the
+//   bristles' tip at +Z; a flat head wide along Y. Also `paint_tip` (the
+//   bristles' tip: where it paints from) and, for a staff brush,
+//   `grip_second` (the other hand); `brush` in the extras
+//   (character_kit's brushInfo: its paint, its stroke, the marks it
+//   leaves, paint_marks.dart).
 // - a shield: `strap`, where its back lies on the fore arm (the origin);
 //   its face looks out along +X, its top is +Y, the fore arm runs down Y
 //   behind it.
@@ -174,6 +180,27 @@ GearGlbInfo? exportGearGlbInfo(
   final image = b.view(_png(model.page, WeaponModel.pageW, WeaponModel.pageH));
   final holdNode = sword ? 'grip' : 'strap';
   final nearest = look.nearest;
+  // A paintbrush: where it paints from, and its second hand's place.
+  final brush = brushInfo(design);
+  final brushNodes = <Map<String, Object?>>[
+    if (brush != null)
+      {
+        'name': 'paint_tip',
+        'translation': [brush.tip.x, brush.tip.y, brush.tip.z],
+        'extras': {
+          'role': 'paintTip',
+          'along': '+Z',
+          'width': brush.headWidth,
+          'thickness': brush.headThickness,
+        },
+      },
+    if (brush?.secondGrip case final z?)
+      {
+        'name': 'grip_second',
+        'translation': [0, 0, z],
+        'extras': {'attach': 'grip_L', 'role': 'secondHand'},
+      },
+  ];
 
   final json = <String, Object?>{
     'asset': {
@@ -206,6 +233,8 @@ GearGlbInfo? exportGearGlbInfo(
       'design': design.toJson(),
       // A vape wand's cartridge slots (a game's materia slots).
       if (model.type.kind == WeaponKind.vape) 'slots': vapeSlots(design),
+      // A paintbrush: what it paints with (its tip, stroke and marks).
+      if (brush != null) 'brush': brush.toJson(),
     },
     'extensionsUsed': ['KHR_materials_unlit'],
     'scene': 0,
@@ -218,13 +247,14 @@ GearGlbInfo? exportGearGlbInfo(
     'nodes': [
       {
         'name': name,
-        'children': [1, 2],
+        'children': [1, 2, for (var i = 0; i < brushNodes.length; i++) 3 + i],
       },
       {'name': 'mesh_${sword ? 'weapon' : 'shield'}', 'mesh': 0},
       {
         'name': holdNode,
         'extras': {'attach': sword ? 'grip_R' : 'shield_L'},
       },
+      ...brushNodes,
     ],
     'meshes': [
       {'name': 'mesh_${sword ? 'weapon' : 'shield'}', 'primitives': primitives},
