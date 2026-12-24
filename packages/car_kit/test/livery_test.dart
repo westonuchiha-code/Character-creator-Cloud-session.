@@ -81,6 +81,7 @@ void main() {
         [for (final s in CarKit.liverySlots) s.id],
         [
           'livery',
+          'wrap',
           'number',
           'numberTop',
           'script',

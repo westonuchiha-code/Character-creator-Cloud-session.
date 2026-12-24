@@ -1066,7 +1066,20 @@ Categories and pages:
   sill; the race number also comes as a **Colour disc**, a **Number
   board** and **Shadowed numerals** in two colours of your own, **Number
   colour** and **Number second colour**, and **Number on top** puts it
-  on the bonnet, the roof or both as well as the doors), Lettering (a
+  on the bonnet, the roof or both as well as the doors), Wrap (the
+  **Itasha wrap**: printed vinyl over the paint with one of YOUR
+  characters on it. Pick a backdrop (Petal storm, Star burst, Ribbons,
+  Halftone, or Picture only) and its two colours (**Wrap colour**,
+  **Wrap second colour**); the backdrop is whole at the tail and breaks
+  up toward the nose. **Character on the wrap** opens your saved
+  characters and puts a happy portrait of the one you pick, die-cut with
+  a white edge, on each side and big on the bonnet (on the roof of a
+  body with no bonnet, on the box roof of the Micro Van);
+  **Picture on the wrap** takes any picture from the Asset Locker
+  instead, and **Take the picture off** removes it. The picture is saved
+  inside the car, so the car still has it on another device and in every
+  export. It fits all nine bodies; numbers, script and signwriting go
+  over it), Lettering (a
   big **Script** along each side in your own words: Handwriting,
   Blackletter, Comic or Arcade; and a trade's **Signwriting**: an Arched
   name, an Oval badge, a Framed panel or a Menu board, from the name and

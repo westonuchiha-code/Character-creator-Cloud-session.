@@ -70,6 +70,8 @@ void main() {
         'livery1',
         'livery2',
         'livery3',
+        'wrap1',
+        'wrap2',
         'number1',
         'number2',
         'lettering1',

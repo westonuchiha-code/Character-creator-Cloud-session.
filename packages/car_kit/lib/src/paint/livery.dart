@@ -18,6 +18,7 @@ import 'patterns.dart';
 import 'service_crests.dart';
 import 'stickers.dart';
 import 'tiles.dart';
+import 'wrap.dart';
 
 T _named<T extends Enum>(List<T> values, String? name, T fallback) {
   for (final v in values) {
@@ -229,6 +230,9 @@ class LiverySpec {
     this.signName = 'Sunny Bakery',
     this.signLine = 'FRESH EVERY DAY',
     this.letterColors = const [0xFFF4F1E6, 0xFF1D2B5C],
+    this.wrap = WrapStyle.none,
+    this.wrapColors = const [0xFFF8B8D0, 0xFFD8306C],
+    this.wrapPicture,
   });
 
   factory LiverySpec.of(
@@ -237,6 +241,7 @@ class LiverySpec {
     List<int>? patternColors,
     List<int>? numberColors,
     List<int>? letterColors,
+    List<int>? wrapColors,
   }) => LiverySpec(
     livery: Livery.of(d),
     number: RaceNumber.of(d),
@@ -266,6 +271,9 @@ class LiverySpec {
     signName: d.texts[CarTexts.signName] ?? 'Sunny Bakery',
     signLine: d.texts[CarTexts.signLine] ?? 'FRESH EVERY DAY',
     letterColors: letterColors ?? const [0xFFF4F1E6, 0xFF1D2B5C],
+    wrap: WrapStyle.of(d),
+    wrapColors: wrapColors ?? const [0xFFF8B8D0, 0xFFD8306C],
+    wrapPicture: d.pictures[WrapStyle.pictureId],
   );
 
   final Livery livery;
@@ -312,6 +320,13 @@ class LiverySpec {
   final String signName, signLine;
   final List<int> letterColors;
 
+  /// The itasha wrap (paint/wrap.dart): its backdrop, the backdrop's two
+  /// colours, and the character's picture (null: none chosen; painted
+  /// only when the car has a wrap).
+  final WrapStyle wrap;
+  final List<int> wrapColors;
+  final CarPicture? wrapPicture;
+
   /// The banner's picture (null: none).
   Decal? get bannerArt =>
       bannerIds.contains(banner) ? bannerArtOf(banner, bannerText) : null;
@@ -333,6 +348,12 @@ class LiverySpec {
     if (number != RaceNumber.none) 'numberColors': numberColors,
     if (script != ScriptStyle.none || sign != SignStyle.none)
       'letterColors': letterColors,
+    if (wrap != WrapStyle.none)
+      'wrap': {
+        'style': wrap.name,
+        'colors': wrapColors,
+        'picture': wrapPicture != null,
+      },
     if (script != ScriptStyle.none) 'script': scriptText,
     if (sign != SignStyle.none)
       'sign': {'style': sign.name, 'name': signName, 'line': signLine},
@@ -428,7 +449,8 @@ class LiveryFrame {
 class LiveryPaint {
   LiveryPaint(this.spec, this.f)
     : _coats = [for (final c in spec.colors) Coat(spec.finish, c)],
-      pattern = PatternPaint(spec.pattern, f, spec.patternColors, spec.finish);
+      pattern = PatternPaint(spec.pattern, f, spec.patternColors, spec.finish),
+      wrap = WrapPaint(spec.wrap, f, spec.wrapColors);
   final LiverySpec spec;
   final LiveryFrame f;
   final List<Coat> _coats;
@@ -436,12 +458,16 @@ class LiveryPaint {
   /// The paint's pattern: under the livery, over the body's paint.
   final PatternPaint pattern;
 
+  /// The itasha wrap's backdrop: vinyl over the livery and the paint.
+  final WrapPaint wrap;
+
   bool get isNone => spec.livery == Livery.none;
 
   /// The coat over the point [s] back, [h] up, [z] out on [face]
   /// (null: the body's own paint). ([x], [y]: its page texel, for a
   /// fade's dither.)
   Coat? coat(PanelFace face, double s, double h, double z, int x, int y) {
+    if (wrap.coat(face, s, h, z) case final c?) return c;
     if (!isNone) {
       final k = channel(face, s, h, z, x, y);
       if (k != 0) return _coats[k - 1];
@@ -876,6 +902,10 @@ void paintStickers(
   final ty = (f.frame.y1 - f.frame.y0) / Atlas.sideR.h;
   // Signwriting: on the panel behind the doors where there is one wide
   // enough (a van's side), else across the doors between the wheels.
+  // The wrap's character first: lettering and numbers go over it.
+  if (spec.wrapPicture case final pic? when spec.wrap != WrapStyle.none) {
+    paintWrapPicture(page, pic, f);
+  }
   final (signS, signRoom, signLow, signTop) = signSpot(f);
   if (signArt(
         spec.sign,

@@ -20,6 +20,7 @@ class CarCtx {
     this.service = const CarServiceShow(),
     this.onService,
     this.typeText,
+    this.pickPicture,
   });
   final CarController controller;
   final FacetLook look;
@@ -31,6 +32,14 @@ class CarCtx {
 
   /// Asks for the words of [t] (null: nothing typed).
   final Future<String?> Function(BuildContext context, CarText t)? typeText;
+
+  /// Asks for a picture for the car: a saved character's portrait
+  /// ([character]) or a picture from the Locker (null: none picked).
+  final Future<CarPicture?> Function(
+    BuildContext context, {
+    required bool character,
+  })?
+  pickPicture;
 
   CarDesign get d => controller.design;
   void set(CarDesign next, {String? group}) =>
@@ -360,6 +369,26 @@ final List<CarCategory> carCategories = [
           _text(c, CarTexts.number),
           ?_slot(c, 'numberTop', 'full'),
           ..._colours(c, const ['number1', 'number2']),
+        ],
+      ),
+      CarPage(
+        'Wrap',
+        'side',
+        (c) => [
+          ?_slot(c, 'wrap', 'side'),
+          ..._colours(c, const ['wrap1', 'wrap2']),
+          _wrapPicture(c, character: true),
+          _wrapPicture(c, character: false),
+          if (c.d.pictures.containsKey(WrapStyle.pictureId))
+            ActionRow(
+              'Take the picture off',
+              id: 'wrap:clear',
+              icon: Icons.hide_image_outlined,
+              run: (_) => c.set(
+                c.d.withPicture(WrapStyle.pictureId, null),
+                group: 'wrap picture',
+              ),
+            ),
         ],
       ),
       CarPage(
@@ -710,6 +739,33 @@ ActionRow _text(CarCtx ctx, String id) {
       final typed = await ctx.typeText?.call(context, t);
       if (typed == null) return;
       ctx.set(ctx.d.withText(id, t.clean(typed)), group: 'text $id');
+    },
+  );
+}
+
+/// The wrap's picture: a saved character's portrait, or a picture from
+/// the Locker. Picking one puts a wrap on a car that has none.
+ActionRow _wrapPicture(CarCtx ctx, {required bool character}) {
+  final has = ctx.d.pictures.containsKey(WrapStyle.pictureId);
+  return ActionRow(
+    character ? 'Character on the wrap' : 'Picture on the wrap',
+    id: character ? 'wrap:character' : 'wrap:picture',
+    icon: character ? Icons.face_outlined : Icons.image_outlined,
+    value: has ? 'Change…' : 'Pick…',
+    enabled: ctx.pickPicture != null,
+    help: character
+        ? 'A portrait of one of your saved characters, die-cut on each '
+              'side and big on the bonnet'
+        : 'Any picture from the Asset Locker (its clear parts are cut '
+              'away)',
+    run: (context) async {
+      final pic = await ctx.pickPicture?.call(context, character: character);
+      if (pic == null) return;
+      var next = ctx.d.withPicture(WrapStyle.pictureId, pic);
+      if (WrapStyle.of(next) == WrapStyle.none) {
+        next = next.withPart(WrapStyle.slot, WrapStyle.petals.name);
+      }
+      ctx.set(next, group: 'wrap picture');
     },
   );
 }

@@ -8,9 +8,9 @@ import 'package:image/image.dart' as img;
 (Map<String, Object?>, Uint8List) glbParts(Uint8List glb) {
   final b = ByteData.sublistView(glb);
   final jsonLen = b.getUint32(12, Endian.little);
-  final json =
-      jsonDecode(utf8.decode(glb.sublist(20, 20 + jsonLen)))
-          as Map<String, Object?>;
+  final json = jsonDecode(
+    utf8.decode(glb.sublist(20, 20 + jsonLen)),
+  ) as Map<String, Object?>;
   final binAt = 20 + jsonLen;
   final binLen = b.getUint32(binAt, Endian.little);
   return (json, Uint8List.sublistView(glb, binAt + 8, binAt + 8 + binLen));

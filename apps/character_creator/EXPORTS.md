@@ -2036,6 +2036,16 @@ know is in `gameData`:
   ARGB numbers). The lettering is painted in the picture on both sides,
   reading the right way on each; the words are in the data so a game can
   show a shop's name in a caption or match a van to its shop.
+- **Itasha wrap**: `livery.wrap` (only on a car that has one) is
+  `style` (`petals`, `starburst`, `ribbons`, `halftone`, `picture`),
+  `colors` (two opaque ARGB numbers) and `picture` (whether a
+  character's picture is on it). The backdrop and the picture are
+  painted in the body picture like everything else. The picture itself
+  is saved in the car's design file (`pictures.wrap`: `w`, `h` and
+  `argb`, base64 of the texels as 32-bit ARGB, little-endian, 0 where it
+  is cut away; 96 texels a side at most), so a game that builds cars
+  from designs can put its own character on any car: set
+  `pictures.wrap` and a `wrap` style, and build.
 - `livery.wear` (`showroom`, `scratched`, `weathered`, `rusty`,
   `barnFind`, `primerDoor`) and `livery.dirt`: the condition painted in
   the picture. **Barn find** also rusts the wheels' tiles and fades the

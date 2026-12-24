@@ -12,6 +12,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:car_kit/car_kit.dart';
+import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -53,6 +54,75 @@ Future<void> _fonts() async {
     }
   }
   await l.load();
+}
+
+final _portraits = <String, CarPicture>{};
+
+/// A head-and-shoulders portrait of the cast's character [name], happy,
+/// as a wrap's picture (the creator's portrait camera).
+Future<CarPicture> _portrait(Renderer r, String name) async {
+  if (_portraits[name] case final p?) return p;
+  final d = castDesigns.firstWhere((c) => c.name == name);
+  final m = FacetModel.build(d.toSpec(), FacetLook.ps1);
+  final c = await instantiateFacet(m);
+  await c.setFaceState(FaceState.mood(Mood.joy));
+  final s = m.spec;
+  final h = s.height, head = s.head.height, chin = h - head;
+  final scene = Scene(
+    sky: 0x00000000,
+    ambient: 0xFFB4B4B8,
+    sunDirection: Vector3(0.45, -0.6, -0.66),
+    sunColor: 0xFF5C5A54,
+    fogNear: 50,
+    fogFar: 90,
+  )..root.add(c.root);
+  final b = boundsOf(c.root);
+  final top = b == null
+      ? h + head * 0.12
+      : (b[4] + head * 0.06).clamp(h + head * 0.12, h + head * 0.7);
+  final bottom = chin - head * 0.62;
+  const fov = 20.0;
+  final cam = Camera(yaw: 0.22, pitch: -0.03, fov: fov);
+  cam.position =
+      Vector3(0, (top + bottom) / 2, 0) -
+      cam.forward * ((top - bottom) / 2 / math.tan(fov / 2 * math.pi / 180));
+  const size = 192;
+  final img = await r.renderImage(
+    scene,
+    cam,
+    FacetLook.ps1.render.copyWith(fog: false),
+    width: size,
+    height: size,
+  );
+  final bytes = (await img.toByteData(
+    format: ui.ImageByteFormat.rawStraightRgba,
+  ))!.buffer.asUint8List();
+  img.dispose();
+  r.clearCache();
+  final pic = CarPicture.fromRgba(bytes, size, size);
+  const dump = String.fromEnvironment('PORTRAITS');
+  if (dump.isNotEmpty) {
+    final rgba = Uint8List(pic.w * pic.h * 4);
+    for (var i = 0; i < pic.px.length; i++) {
+      final c = pic.px[i];
+      rgba[i * 4] = c >> 16 & 255;
+      rgba[i * 4 + 1] = c >> 8 & 255;
+      rgba[i * 4 + 2] = c & 255;
+      rgba[i * 4 + 3] = c >>> 24;
+    }
+    final buf = await ui.ImmutableBuffer.fromUint8List(rgba);
+    final codec = await ui.ImageDescriptor.raw(
+      buf,
+      width: pic.w,
+      height: pic.h,
+      pixelFormat: ui.PixelFormat.rgba8888,
+    ).instantiateCodec();
+    final png = await (await codec.getNextFrame()).image.toByteData(
+      format: ui.ImageByteFormat.png,
+    );
+    File('$dump/portrait_$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+  }
+  return _portraits[name] = pic;
 }
 
 void main() {
@@ -107,6 +177,13 @@ void main() {
               parts: {'body': b.id, 'twoTone': 'mono', ...row.parts},
               colors: row.colorsFor(i),
               texts: row.texts,
+              pictures: {
+                if (row.people.isNotEmpty)
+                  'wrap': await _portrait(
+                    renderer,
+                    row.people[i % row.people.length],
+                  ),
+              },
             ),
           );
           final c = await instantiateCar(buildCarModel(design));
@@ -138,7 +215,8 @@ void main() {
           const fov = 14.0;
           final cam = Camera(yaw: yaw, pitch: pitch, fov: fov, near: 0.1);
           cam.position =
-              mid - cam.forward * (span / 2 / math.tan(fov / 2 * math.pi / 180));
+              mid -
+              cam.forward * (span / 2 / math.tan(fov / 2 * math.pi / 180));
           canvas.save();
           canvas.translate(x, y + label);
           canvas.clipRect(ui.Rect.fromLTWH(0, 0, cw - 2, ch - 2));

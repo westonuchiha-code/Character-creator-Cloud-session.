@@ -559,4 +559,181 @@ void main() {
       expect(differ, greaterThan(400));
     });
   });
+
+  group('itasha wrap', () {
+    const one = 0xFF40C8E8, two = 0xFF7030B8;
+    const skin = 0xFFE09060, hair = 0xFF20A040;
+
+    /// A made-up portrait: a round head under a cap of hair, cut out.
+    CarPicture portrait([int w = 48, int h = 48]) {
+      final px = Uint32List(w * h);
+      for (var y = 0; y < h; y++) {
+        for (var x = 0; x < w; x++) {
+          final dx = (x + 0.5 - w / 2) / (w * 0.4);
+          final dy = (y + 0.5 - h / 2) / (h * 0.46);
+          if (dx * dx + dy * dy < 1) px[y * w + x] = dy < -0.35 ? hair : skin;
+        }
+      }
+      return CarPicture(w, h, px);
+    }
+
+    CarDesign wrapped(String body, String style, {CarPicture? pic}) => _car(
+      body,
+      {'wrap': style},
+      colors: const {'wrap1': one, 'wrap2': two, 'paint': 0xFFF4F1E6},
+    ).withPicture('wrap', pic);
+
+    test('a picture is saved with the car and survives its JSON', () {
+      final d = wrapped('hotHatch', 'petals', pic: portrait(40, 56));
+      final back = CarDesign.fromJson(jsonDecode(jsonEncode(d.toJson())));
+      expect(back, d);
+      expect(back.pictures['wrap']!.w, 40);
+      expect(back.pictures['wrap']!.h, 56);
+      expect(CarKit.validate(d), isEmpty);
+      expect(CarKit.repair(d).pictures['wrap'], d.pictures['wrap']);
+      // One the kit does not know is named and dropped; a broken one in
+      // a file is left off.
+      final odd = d.withPicture('poster', portrait());
+      expect(CarKit.validate(odd), hasLength(1));
+      expect(CarKit.repair(odd).pictures.keys, ['wrap']);
+      final json = d.toJson();
+      (json['pictures']! as Map)['wrap'] = {'w': 4, 'h': 4, 'argb': 'AAAA'};
+      expect(CarDesign.fromJson(json).pictures, isEmpty);
+      expect(d.withPicture('wrap', null).pictures, isEmpty);
+      expect(d.withPicture('wrap', null), isNot(d));
+    });
+
+    test('a picture is made small, cut where it was clear', () {
+      const w = 192, h = 96;
+      final rgba = Uint8List(w * h * 4);
+      for (var y = 0; y < h; y++) {
+        for (var x = 0; x < w; x++) {
+          final o = (y * w + x) * 4;
+          if (x < w ~/ 2) {
+            rgba[o] = 200;
+            rgba[o + 1] = 40;
+            rgba[o + 2] = 20;
+            rgba[o + 3] = 255;
+          }
+        }
+      }
+      final p = CarPicture.fromRgba(rgba, w, h);
+      expect((p.w, p.h), (64, 32));
+      expect(p.at(5, 5), 0xFFC82814);
+      expect(p.at(60, 5), 0);
+      expect(p.cover, closeTo(0.5, 0.02));
+    });
+
+    test('the wrap is a livery slot with two colours; a new car has none', () {
+      expect(CarKit.slot('wrap')!.area, 'livery');
+      for (final c in ['wrap1', 'wrap2']) {
+        expect(CarKit.channel(c)!.area, 'livery');
+      }
+      expect(CarKit.liveryOf(CarKit.start).wrap, WrapStyle.none);
+    });
+
+    for (final b in carBodies) {
+      test('${b.id}: every backdrop and the character are on the car, '
+          'both sides and the top, and in the file', () {
+        final plain = buildCarModel(wrapped(b.id, 'none')).page!;
+        int changed(Uint32List page, Tex t) {
+          var n = 0;
+          final was = _texels(plain, t).iterator;
+          for (final c in _texels(page, t)) {
+            was.moveNext();
+            if (c != was.current) n++;
+          }
+          return n;
+        }
+
+        int near(Uint32List page, Tex t, int c) =>
+            _texels(page, t).where((q) => _dist(q, c) < 60).length;
+
+        final pic = portrait();
+        // A picture with no wrap chosen is not painted.
+        expect(
+          buildCarModel(wrapped(b.id, 'none', pic: pic)).page,
+          plain,
+          reason: b.id,
+        );
+        for (final style in WrapStyle.values.skip(1)) {
+          final why = '${b.id} ${style.name}';
+          final bare = buildCarModel(wrapped(b.id, style.name)).page!;
+          final m = buildCarModel(wrapped(b.id, style.name, pic: pic));
+          final page = m.page!;
+          if (style == WrapStyle.picture) {
+            expect(bare, plain, reason: why);
+          } else {
+            for (final t in [Atlas.sideR, Atlas.sideL]) {
+              // The backdrop: both colours on each side, most of it
+              // behind the middle, the nose's end left to the paint.
+              expect(near(bare, t, two), greaterThan(150), reason: why);
+              expect(near(bare, t, one), greaterThan(60), reason: why);
+              final frontThird = Tex(t.x, t.y, t.w * 0.14, t.h);
+              final backThird = Tex(t.x + t.w * 0.6, t.y, t.w * 0.3, t.h);
+              expect(
+                changed(bare, backThird),
+                greaterThan(changed(bare, frontThird) * 3),
+                reason: why,
+              );
+            }
+            // The same on both sides: point for point in the wrap, and
+            // on the page but for what only one side has (a filler flap,
+            // a door the other side has not).
+            final frame = modelledBodies[b.id]!.livery;
+            final paint = WrapPaint(style, frame, const [one, two]);
+            for (var u = 0.01; u < 1; u += 0.02) {
+              for (var v = 0.02; v < 1; v += 0.04) {
+                final (s, h, z) = frame.at(PanelFace.sideR, u, v);
+                expect(
+                  paint.channel(PanelFace.sideR, s, h, z),
+                  paint.channel(PanelFace.sideL, s, h, -z),
+                  reason: why,
+                );
+              }
+            }
+            expect(
+              changed(bare, Atlas.sideR),
+              closeTo(changed(bare, Atlas.sideL), 140),
+              reason: why,
+            );
+            expect(changed(bare, Atlas.front), 0, reason: why);
+          }
+          // The character: its colours on each side and on the top, with
+          // its white die-cut edge; the same size both sides.
+          for (final t in [Atlas.sideR, Atlas.sideL, Atlas.top]) {
+            expect(
+              near(page, t, skin) - near(bare, t, skin),
+              greaterThan(t == Atlas.top ? 250 : 60),
+              reason: why,
+            );
+            expect(
+              near(page, t, hair) - near(bare, t, hair),
+              greaterThan(10),
+              reason: why,
+            );
+          }
+          expect(
+            near(page, Atlas.sideR, skin),
+            near(page, Atlas.sideL, skin),
+            reason: why,
+          );
+          final glb = exportCarGlb(m);
+          _expectPageExported(m, glb, why);
+          final wrap = (glbGameData(glb)['livery']! as Map)['wrap']! as Map;
+          expect(wrap['style'], style.name, reason: why);
+          expect(wrap['colors'], [one, two], reason: why);
+          expect(wrap['picture'], isTrue, reason: why);
+        }
+        expect(
+          (glbGameData(
+                    exportCarGlb(buildCarModel(wrapped(b.id, 'none'))),
+                  )['livery']!
+                  as Map)
+              .containsKey('wrap'),
+          isFalse,
+        );
+      });
+    }
+  });
 }

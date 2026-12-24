@@ -137,6 +137,7 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
           service: s.service,
           onService: setService,
           typeText: _typeText,
+          pickPicture: _pickWrapPicture,
         );
 
   /// Switches the night preview on or off.
@@ -164,6 +165,45 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
       upper: true,
       pad: inputMode == InputMode.pad ? padKind : null,
     );
+  }
+
+  /// A picture for the car's wrap: the portrait of a saved character, or
+  /// a picture from the Locker.
+  Future<CarPicture?> _pickWrapPicture(
+    BuildContext context, {
+    required bool character,
+  }) async {
+    final locker = Shell.of(context).locker;
+    if (!locker.ready && !await locker.connect()) return null;
+    if (!context.mounted) return null;
+    final pad = inputMode == InputMode.pad ? padKind : null;
+    final info = character
+        ? await pickCreation(
+            context,
+            locker,
+            pad: pad,
+            kinds: const {CharacterDesign.kind},
+          )
+        : await pickFromLocker(
+            context,
+            locker,
+            types: const [AssetType.picture],
+          );
+    if (info == null) return null;
+    final bytes = await locker.read(info);
+    if (bytes == null) return null;
+    if (!character) {
+      final pic = await wrapPictureOfBytes(bytes);
+      if (pic == null) _snack('"${info.name}" is not a picture');
+      return pic;
+    }
+    try {
+      final d = CharacterDesign.fromJson(jsonDecode(utf8.decode(bytes)));
+      return await wrapPictureOfCharacter(d, s.look);
+    } on FormatException {
+      _snack('"${info.name}" is not a character');
+      return null;
+    }
   }
 
   void _syncNav() {

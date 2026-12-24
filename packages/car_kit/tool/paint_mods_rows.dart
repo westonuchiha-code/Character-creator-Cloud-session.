@@ -15,12 +15,17 @@ class PaintRow {
     this.texts = const {},
     this.views = const [],
     this.view = '',
+    this.people = const [],
   });
   final String name, note, view;
   final Map<String, String> parts, texts;
   final Map<String, int> colors;
   final List<Map<String, int>> colorSets;
   final List<String> views;
+
+  /// The cast's characters whose portraits are the wrap's picture, one
+  /// per body in turn (empty: no picture).
+  final List<String> people;
 
   Map<String, int> colorsFor(int i) => colorSets.isEmpty
       ? colors
@@ -44,6 +49,18 @@ const _mixed = [
   'side',
   'top',
   'left',
+];
+
+const _cast = [
+  'Cola',
+  'Cherry',
+  'Ramune',
+  'Volt',
+  'Melon',
+  'Ginger',
+  'Frost',
+  'Lagoon',
+  'Grape',
 ];
 
 const paintModSheets = [
@@ -661,6 +678,88 @@ const paintModSheets = [
           'number': '7',
         },
         views: ['side', '', 'side', '', 'side', '', 'side', '', 'side'],
+      ),
+    ],
+  ),
+  PaintSheet(
+    'paint_wrap',
+    'Car Creator: itasha wraps on all nine bodies',
+    'A printed backdrop in two colours of your own, whole at the tail '
+        'and breaking up toward the nose, with a portrait of one of our '
+        'own characters die-cut on each side and big on the bonnet (the '
+        'roof of a body with none). These are the cast\'s characters.',
+    [
+      PaintRow(
+        'Petal storm',
+        'Blossoms on a field of colour, blown loose toward the nose.',
+        {'wrap': 'petals'},
+        colorSets: [
+          {'paint': 0xFFF4F1E6, 'wrap1': 0xFFF8B8D0, 'wrap2': 0xFFD8306C},
+          {'paint': 0xFF202226, 'wrap1': 0xFFFFE08A, 'wrap2': 0xFF7030B8},
+          {'paint': 0xFF8FD8E8, 'wrap1': 0xFFF4F1E6, 'wrap2': 0xFF1E8C8A},
+        ],
+        views: ['side', '', 'side', '', 'side', '', 'side', '', 'side'],
+        people: _cast,
+      ),
+      PaintRow(
+        'Petal storm, three-quarter',
+        'The same from the front corner.',
+        {'wrap': 'petals'},
+        colorSets: [
+          {'paint': 0xFFF4F1E6, 'wrap1': 0xFFF8B8D0, 'wrap2': 0xFFD8306C},
+          {'paint': 0xFF202226, 'wrap1': 0xFFFFE08A, 'wrap2': 0xFF7030B8},
+          {'paint': 0xFF8FD8E8, 'wrap1': 0xFFF4F1E6, 'wrap2': 0xFF1E8C8A},
+        ],
+        views: ['', 'side', '', 'side', '', 'side', '', 'side', ''],
+        people: _cast,
+      ),
+      PaintRow(
+        'Star burst',
+        'Rays from behind the character, sparkles between.',
+        {'wrap': 'starburst'},
+        colorSets: [
+          {'paint': 0xFF1D2B5C, 'wrap1': 0xFFF2D640, 'wrap2': 0xFFE8742A},
+          {'paint': 0xFFF4F1E6, 'wrap1': 0xFF40C8E8, 'wrap2': 0xFF2848C8},
+          {'paint': 0xFFD8306C, 'wrap1': 0xFFFFE08A, 'wrap2': 0xFF7030B8},
+        ],
+        views: ['side', '', 'side', '', 'side', '', 'side', '', 'side'],
+        people: _cast,
+      ),
+      PaintRow(
+        'Ribbons',
+        'Ribbons streaming back, thinning to the nose.',
+        {'wrap': 'ribbons'},
+        colorSets: [
+          {'paint': 0xFFF4F1E6, 'wrap1': 0xFF40C8A0, 'wrap2': 0xFF7030B8},
+          {'paint': 0xFF202226, 'wrap1': 0xFFE8742A, 'wrap2': 0xFFD8306C},
+          {'paint': 0xFFF2D640, 'wrap1': 0xFF2848C8, 'wrap2': 0xFFC8302C},
+        ],
+        views: ['', 'side', '', 'side', '', 'side', '', 'side', ''],
+        people: _cast,
+      ),
+      PaintRow(
+        'Halftone',
+        'A field breaking into printed dots.',
+        {'wrap': 'halftone'},
+        colorSets: [
+          {'paint': 0xFFF4F1E6, 'wrap1': 0xFFF2D640, 'wrap2': 0xFF2848C8},
+          {'paint': 0xFF7030B8, 'wrap1': 0xFFF8B8D0, 'wrap2': 0xFF202226},
+          {'paint': 0xFFE8742A, 'wrap1': 0xFFF4F1E6, 'wrap2': 0xFF1E8C8A},
+        ],
+        views: ['side', '', 'side', '', 'side', '', 'side', '', 'side'],
+        people: _cast,
+      ),
+      PaintRow(
+        'From above',
+        'The portrait on the bonnet or the roof.',
+        {'wrap': 'starburst'},
+        colorSets: [
+          {'paint': 0xFF1D2B5C, 'wrap1': 0xFFF2D640, 'wrap2': 0xFFE8742A},
+          {'paint': 0xFFF4F1E6, 'wrap1': 0xFF40C8E8, 'wrap2': 0xFF2848C8},
+          {'paint': 0xFFD8306C, 'wrap1': 0xFFFFE08A, 'wrap2': 0xFF7030B8},
+        ],
+        views: ['top', 'top', 'top', 'top', 'top', 'top', 'top', 'top', 'top'],
+        people: _cast,
       ),
     ],
   ),

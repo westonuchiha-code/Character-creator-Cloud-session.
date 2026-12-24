@@ -242,14 +242,12 @@ class PatternPaint {
         final pick = _hash(i, j, seed);
         if (pick < 0.22) return 0;
         final r = 0.055 + 0.075 * _hash(i, j, seed + 1);
-        final cx = (i + r / cell + (1 - 2 * r / cell) * _hash(i, j, seed + 2)) *
-            cell;
-        final cy = (j + r / cell + (1 - 2 * r / cell) * _hash(i, j, seed + 3)) *
-            cell;
+        final cx =
+            (i + r / cell + (1 - 2 * r / cell) * _hash(i, j, seed + 2)) * cell;
+        final cy =
+            (j + r / cell + (1 - 2 * r / cell) * _hash(i, j, seed + 3)) * cell;
         // (On top: their points toward the nose.)
-        final hit = top
-            ? inStar(q - cy, cx - p, r)
-            : inStar(p - cx, q - cy, r);
+        final hit = top ? inStar(q - cy, cx - p, r) : inStar(p - cx, q - cy, r);
         return hit ? (pick < 0.62 ? 1 : 2) : 0;
 
       case BodyPattern.stars:
@@ -367,10 +365,19 @@ class PatternPaint {
 
       case BodyPattern.lace:
         // A panel: its edge lined, lace inside.
-        int panel(double p, double q, double p0, double p1, double q0,
-            double q1) {
+        int panel(
+          double p,
+          double q,
+          double p0,
+          double p1,
+          double q0,
+          double q1,
+        ) {
           if (p1 - p0 < 0.3 || q1 - q0 < 0.16) return 0;
-          final e = math.min(math.min(p - p0, p1 - p), math.min(q - q0, q1 - q));
+          final e = math.min(
+            math.min(p - p0, p1 - p),
+            math.min(q - q0, q1 - q),
+          );
           if (e < 0) return 0;
           if (e < 0.03) return 2;
           if (e < 0.05) return 0;
@@ -422,7 +429,10 @@ class PatternPaint {
           return e < rail ? 2 : 1;
         }
         final y1 = f.belt(s) - 0.04;
-        var e = math.min(math.min(h - y0, y1 - h), math.min(s - 0.1, l - 0.1 - s));
+        var e = math.min(
+          math.min(h - y0, y1 - h),
+          math.min(s - 0.1, l - 0.1 - s),
+        );
         // (Cut round the arches, framed there too.)
         for (final axle in [fa, ra]) {
           final d = math.sqrt((s - axle) * (s - axle) + (h - hub) * (h - hub));

@@ -19,6 +19,7 @@ import 'paint/finish.dart';
 import 'paint/lettering.dart';
 import 'paint/livery.dart';
 import 'paint/patterns.dart';
+import 'paint/wrap.dart';
 import 'paint/service_crests.dart';
 import 'paint/stickers.dart';
 import 'parts/aero.dart';
@@ -878,6 +879,18 @@ abstract final class CarKit {
       area: 'livery',
       sparse: true,
     ),
+    // (The itasha wrap: its backdrop here, its character's picture in
+    // the design's pictures; paint/wrap.dart.)
+    CarSlot(
+      WrapStyle.slot,
+      'Itasha wrap',
+      [
+        for (final w in WrapStyle.values)
+          CarOption(w.name, w.label, note: w.note),
+      ],
+      area: 'livery',
+      sparse: true,
+    ),
     CarSlot(
       RaceNumber.slot,
       'Race number',
@@ -1094,6 +1107,9 @@ abstract final class CarKit {
     ],
     letterColors: [
       for (final c in ['lettering1', 'lettering2']) channel(c)!.valueIn(d),
+    ],
+    wrapColors: [
+      for (final c in ['wrap1', 'wrap2']) channel(c)!.valueIn(d),
     ],
   );
 
@@ -1332,6 +1348,20 @@ abstract final class CarKit {
       'Numerals',
       0xFF141418,
       _liverySwatches,
+      area: 'livery',
+    ),
+    CarChannel(
+      'wrap1',
+      'Wrap colour',
+      0xFFF8B8D0,
+      _patternSwatches,
+      area: 'livery',
+    ),
+    CarChannel(
+      'wrap2',
+      'Wrap second colour',
+      0xFFD8306C,
+      _patternSwatches,
       area: 'livery',
     ),
     CarChannel(
@@ -1756,6 +1786,10 @@ abstract final class CarKit {
   /// The body [d] is built on.
   static CarBody bodyOf(CarDesign d) => carBody(d.body) ?? carBodies.first;
 
+  /// The pictures a car's design may carry ([CarDesign.pictures]):
+  /// 'wrap', the character on its itasha wrap (paint/wrap.dart).
+  static const pictureIds = ['wrap'];
+
   /// What is wrong with [d] in words (empty: it can be built). A slot or
   /// colour left out is fine (it is built with the slot's start); one
   /// that does not exist, or a part that does not fit the body, is not.
@@ -1794,6 +1828,9 @@ abstract final class CarKit {
       } else if (t.clean(e.value) != e.value) {
         out.add('The ${t.label.toLowerCase()} cannot read "${e.value}"');
       }
+    }
+    for (final id in d.pictures.keys) {
+      if (!pictureIds.contains(id)) out.add('A car has no picture "$id"');
     }
     out.addAll(damageProblems(d, body.id));
     out.addAll(tyreProblems(d));
@@ -1843,6 +1880,10 @@ abstract final class CarKit {
         texts: {for (final t in texts) t.id: t.valueIn(d)},
         damage: repairDamage(d, body.id),
         tyres: repairTyres(d),
+        pictures: {
+          for (final e in d.pictures.entries)
+            if (pictureIds.contains(e.key)) e.key: e.value,
+        },
       ),
     );
   }
