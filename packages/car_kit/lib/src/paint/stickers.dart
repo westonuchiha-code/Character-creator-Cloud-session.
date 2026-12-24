@@ -273,25 +273,25 @@ Decal _wave() => Decal.shape(15, 11, (x, y) {
   return _b;
 }).edged(_n);
 
-Decal _cone() => Decal.shape(11, 18, (x, y) {
-  if (_disc(x, y, 5.5, 1.2, 1.3)) return _r;
-  if (_disc(x, y, 5.5, 5.4, 4.2)) {
-    return _disc(x, y, 3.9, 3.9, 0.9) ? _w : _p;
+Decal _cone() => Decal.shape(10, 14, (x, y) {
+  if (_disc(x, y, 5, 1.1, 1.2)) return _r;
+  if (_disc(x, y, 5, 4.6, 3.7)) {
+    return _disc(x, y, 3.6, 3.4, 0.8) ? _w : _p;
   }
   // The cone: a waffle point.
-  if (y < 7.5) return 0;
-  if ((x - 5.5).abs() > 4.6 * (1 - (y - 7.5) / 10.5)) return 0;
+  if (y < 6.2) return 0;
+  if ((x - 5).abs() > 4.0 * (1 - (y - 6.2) / 7.8)) return 0;
   final i = x.floor(), j = y.floor();
   return (i + j) % 3 == 0 || (i - j) % 3 == 0 ? _o : _y;
 }).edged(_k);
 
-Decal _lolly() => Decal.shape(9, 18, (x, y) {
+Decal _lolly() => Decal.shape(8, 14, (x, y) {
   // The stick.
-  if (y >= 12) return (x - 4.5).abs() < 1.1 && y < 17.5 ? _y : 0;
+  if (y >= 9.5) return (x - 4).abs() < 1.05 && y < 13.6 ? _y : 0;
   // The ice: round-topped, three flavours, a bite out of a corner.
-  final ice = ((x - 4.5).abs() < 3.6 && y > 3.8) || _disc(x, y, 4.5, 3.9, 3.6);
-  if (!ice || _disc(x, y, 8.6, 1.2, 2.4)) return 0;
-  return y < 4.6 ? _r : (y < 8.3 ? _w : _c);
+  final ice = ((x - 4).abs() < 3.4 && y > 3.4) || _disc(x, y, 4, 3.5, 3.4);
+  if (!ice || _disc(x, y, 7.8, 1.0, 2.1)) return 0;
+  return y < 3.6 ? _r : (y < 6.6 ? _w : _c);
 }).edged(_k);
 
 Decal _cherries() => Decal.shape(13, 13, (x, y) {
@@ -315,16 +315,16 @@ Decal _cherries() => Decal.shape(13, 13, (x, y) {
   return 0;
 }).edged(_k);
 
-Decal _sunburst() => Decal.shape(17, 17, (x, y) {
-  final dx = x - 8.5, dy = y - 8.5;
-  if (dx * dx + dy * dy > 8.5 * 8.5) return 0;
+Decal _sunburst() => Decal.shape(14, 14, (x, y) {
+  final dx = x - 7, dy = y - 7;
+  if (dx * dx + dy * dy > 7 * 7) return 0;
   // The sea, a glint on it under the sun.
-  if (y > 12.5) return (x - 8.5).abs() < 2.2 && y.floor().isOdd ? _y : _n;
-  final sx = x - 8.5, sy = 12.5 - y;
-  if (sx * sx + sy * sy < 3.6 * 3.6) return _y;
+  if (y > 10) return (x - 7).abs() < 1.8 && y.floor().isOdd ? _y : _n;
+  final sx = x - 7, sy = 10 - y;
+  if (sx * sx + sy * sy < 3.1 * 3.1) return _y;
   // Rays: orange on a teal sky.
   final a = math.atan2(sy, sx);
-  return (a / (math.pi / 9)).floor().isEven ? _o : _c;
+  return (a / (math.pi / 7)).floor().isEven ? _o : _c;
 }).edged(_k);
 
 Decal _die() => Decal.shape(11, 11, (x, y) {
