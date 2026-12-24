@@ -509,6 +509,6 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 3. ANSWERED: night lighting next ("Sure"): starts when the outdoor fix agent finishes.
 4. ANSWERED: new fronts + extra parts from 14 face photos approved; start after 10m3 b.
 6. ANSWERED: Japan step c: "Yes", after the new fronts (10m4).
-7. Japan step d (ladder rack, cab guard, tied-down bed load): go?
+7. ANSWERED: Japan step d: "Yes", after step c.
 8. Paintbrush-specific moves (two-handed staff swings, painting strokes): wanted?
 5. Garage decorations: last, needs the owner's input.
