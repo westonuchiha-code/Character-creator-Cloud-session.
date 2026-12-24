@@ -38,6 +38,23 @@ final _cars = <String, Map<String, String>>{
     'rearCabin': 'cargoFloor',
     'backFit': 'paper',
   },
+  // (The kei faces' small parts, test/face_extras_test.dart: with a
+  // scoop, with vents.)
+  'extras': {
+    'mirrors': 'fender',
+    'bonnet': 'scoop',
+    'louvres': 'slats',
+    'sideLouvres': 'slats',
+    'aerial': 'whip',
+    'cornerLamps': 'amber',
+  },
+  'vents': {
+    'mirrors': 'fender',
+    'bonnet': 'ventedRace',
+    'sideLouvres': 'slats',
+    'cornerLamps': 'amber',
+    'bumperF': 'chunky',
+  },
 };
 
 const _own = [
@@ -51,6 +68,13 @@ const _own = [
   'roof.ladder',
   'guard.',
   'back.paper',
+  'mirror.',
+  'bonnet.addon',
+  'roof.scoop',
+  'louvres',
+  'aerial',
+  'lamp.corner',
+  'light.corner',
 ];
 
 bool _isOwn(Node n) => _own.any(n.name.startsWith);

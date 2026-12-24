@@ -27,6 +27,7 @@ import 'parts/interior.dart';
 import 'parts/interior_wear.dart' show InteriorWear;
 import 'parts/kit.dart';
 import 'parts/layout.dart';
+import 'parts/extras.dart';
 import 'parts/theatre.dart';
 import 'parts/work_load.dart';
 import 'parts/lights_build.dart';
@@ -291,6 +292,7 @@ abstract final class CarKit {
     noseSlot,
     cabGuardSlot,
     ...theatreSlots,
+    ...extraSlots,
   ];
 
   static CarOption _kit(
@@ -568,8 +570,9 @@ abstract final class CarKit {
           v,
           v.label,
           v.note,
+          // (Fender mirrors with no bonnet: on stalks on the nose's
+          // corners, parts/extras_build.dart.)
           needs: const {MountKind.mirror},
-          fit: v == Mirrors.fender ? fitFenderMirrors : null,
         ),
     ], area: 'sides'),
     CarSlot(Visors.slot, 'Window visors', [
@@ -582,10 +585,20 @@ abstract final class CarKit {
           b,
           b.label,
           b.note,
-          needs: b == BonnetStyle.stock ? const {} : const {MountKind.bonnet},
-          fit: b == BonnetStyle.stock || b == BonnetStyle.pins
+          // (A scoop and vents go on every body: sized to a short
+          // bonnet; with none, the scoop on the roof's front and the
+          // vents in the nose panel, parts/extras_build.dart. Pins hold
+          // a bonnet down.)
+          needs: b == BonnetStyle.pins ? const {MountKind.bonnet} : const {},
+          combo: b != BonnetStyle.scoop
               ? null
-              : fitBonnetAddOn,
+              : (d) =>
+                    !hasBonnetPanel(mountsOf(bodyOf(d))) &&
+                        (SignTopper.of(d) != SignTopper.none ||
+                            RoofRack.of(d) != RoofRack.none)
+                    ? 'With no bonnet the scoop stands on the roof\'s '
+                          'front: take the roof\'s rack or sign off first'
+                    : null,
         ),
     ], area: 'aero'),
     CarSlot(Wing.slot, 'Wing', [
@@ -604,8 +617,8 @@ abstract final class CarKit {
           l,
           l.label,
           l.note,
-          needs: l == Louvres.none ? const {} : const {MountKind.hatch},
-          fit: l == Louvres.none ? null : fitLouvres,
+          // (Over the hatch's window, or the cab's back window where
+          // the hatch has none, parts/extras_build.dart.)
         ),
     ], area: 'aero'),
     CarSlot(AeroFinish.slot, 'Aero finish', [
@@ -1144,6 +1157,43 @@ abstract final class CarKit {
       [for (final v in Decor.values) CarOption(v.name, v.label, note: v.note)],
       area: 'special',
       keep: true,
+      sparse: true,
+    ),
+  ];
+
+  /// Small parts on every body (parts/extras.dart): louvres on the
+  /// sides, a whip aerial, indicators in the front bumper's corners.
+  static final List<CarSlot> extraSlots = [
+    CarSlot(
+      SideLouvres.slot,
+      'Side louvres',
+      [
+        for (final v in SideLouvres.values)
+          CarOption(v.name, v.label, note: v.note),
+      ],
+      area: 'sides',
+      sparse: true,
+    ),
+    CarSlot(
+      Aerial.slot,
+      'Aerial',
+      [for (final v in Aerial.values) CarOption(v.name, v.label, note: v.note)],
+      area: 'sides',
+      sparse: true,
+    ),
+    CarSlot(
+      CornerLamps.slot,
+      'Bumper indicators',
+      [
+        for (final v in CornerLamps.values)
+          CarOption(
+            v.name,
+            v.label,
+            note: v.note,
+            needs: v == CornerLamps.none ? const {} : const {MountKind.bumperF},
+          ),
+      ],
+      area: 'lights',
       sparse: true,
     ),
   ];

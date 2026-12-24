@@ -214,6 +214,8 @@ final List<CarCategory> carCategories = [
         'Show and work',
         'full',
         (c) => [
+          ?_slot(c, 'sideLouvres', 'side'),
+          ?_slot(c, 'aerial', 'full'),
           ?_slot(c, 'artPanel', 'side'),
           ?_slot(c, 'topper', 'full'),
           _text(c, SignTopper.text),
@@ -264,6 +266,7 @@ final List<CarCategory> carCategories = [
         (c) => [
           _night(c),
           ?_slot(c, 'headlights', 'front@lit'),
+          ?_slot(c, 'cornerLamps', 'front@lit'),
           ?_slot(c, 'lightCovers', 'front@lit'),
           ?_slot(c, 'fogLamps', 'front@lit'),
           ?_slot(c, 'taillights', 'back@lit'),

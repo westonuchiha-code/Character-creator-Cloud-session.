@@ -57,6 +57,9 @@ export 'src/parts/japan_looks.dart';
 export 'src/parts/kit.dart';
 export 'src/parts/layout.dart';
 export 'src/parts/theatre.dart';
+export 'src/parts/extras.dart';
+export 'src/parts/extras_build.dart'
+    show ShellProbe, buildExtras, cornerLampTile;
 export 'src/parts/work_load.dart';
 export 'src/parts/work_load_build.dart'
     show buildCabGuard, buildPaperLoad, loadTexture;

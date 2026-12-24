@@ -719,6 +719,40 @@ void main() {
           ch: 300,
         );
       }
+      if (want('pipes')) {
+        // The show exhausts, each on every body.
+        await _sheet(
+          'mods_pipes.png',
+          'Show exhausts on every body: four tips, side pipes, and the '
+              'takeyari pipes in six forms (each car read back from its '
+              'exported .glb)',
+          presets,
+          [
+            for (final (label, id, view) in const [
+              ('Quad tips', 'quad', _View.rear),
+              ('Side pipes', 'sidePipes', _View.side),
+              ('Takeyari', 'takeyari', _View.rear),
+              ('Upright', 'takeyariTall', _View.rear),
+              ('Crossed', 'takeyariCross', _View.rear),
+              ('Over the roof', 'takeyariRoof', _View.wide),
+              ('Lightning (painted)', 'takeyariZigzag', _View.rear),
+              ('Organ pipes', 'takeyariOrgan', _View.rear),
+            ])
+              (
+                label,
+                (p, _) => _with(p, {
+                  'exhaust': id,
+                  'engine': 'stockThree',
+                  if (id == 'takeyariZigzag') 'pipeFinish': 'painted',
+                }),
+                const <String>{},
+                view,
+              ),
+          ],
+          cw: 340,
+          ch: 300,
+        );
+      }
       if (want('work')) {
         const work = {
           'roofRack': 'ladder',

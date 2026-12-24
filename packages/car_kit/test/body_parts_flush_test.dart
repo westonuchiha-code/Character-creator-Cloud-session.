@@ -167,8 +167,11 @@ void main() {
         CarKit.repair(CarDesign(parts: {'body': b.id})),
       );
       final stockKeys = {for (final p in stock.pieces) p.name: _key(p)};
+      // (PARTS_FLUSH_SLOTS=a,b: only those slots, while working on one.)
+      final slotsOnly = Platform.environment['PARTS_FLUSH_SLOTS'];
       for (final s in CarKit.slots) {
         if (s.id == 'body' || s.id == 'drive') continue;
+        if (slotsOnly != null && !slotsOnly.split(',').contains(s.id)) continue;
         final options = painted.contains(s.id)
             ? s.options.skip(1).take(1)
             : s.options.skip(1);

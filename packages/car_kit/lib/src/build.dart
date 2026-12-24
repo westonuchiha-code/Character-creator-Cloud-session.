@@ -28,6 +28,8 @@ import 'parts/back_fit.dart';
 import 'parts/back_fit_build.dart';
 import 'parts/back_fit_paint.dart';
 import 'parts/engine.dart';
+import 'parts/extras.dart';
+import 'parts/extras_build.dart';
 import 'parts/engine_build.dart';
 import 'parts/engine_picture.dart';
 import 'parts/engine_paint.dart';
@@ -172,6 +174,12 @@ CarModel _build(CarDesign d, bool fit) {
     // A taxi's sign, a patrol car's light bar: on the roof.
     ...buildService(service, mounts),
   ];
+  // The small parts laid against the shell as built, and the aero parts
+  // a body with no bonnet or hatch window carries elsewhere.
+  final extras = ExtrasSpec.of(r);
+  kitPieces.addAll(
+    buildExtras(extras, aero, mounts, skin, shell: whole, kit: [...kitPieces]),
+  );
   // The front plate stands on the bumper that is fitted: before a face
   // that comes further forward than the stock one, never sunk in it.
   _seatFrontPlate(shell, kitPieces);
@@ -246,6 +254,7 @@ CarModel _build(CarDesign d, bool fit) {
   paintKit(page, lampKit, accent: col('accent'), greyBox: modelled == null);
   paintAero(page, aero, coat: modelled == null ? null : _coat(r));
   paintService(page, service);
+  if (extras.cornerLamps != CornerLamps.none) paintCornerLamp(page);
   // The interior: its parts from the cabin mount, on their own page; the
   // door cards (a modelled body's) panelled in the seat cover.
   final interior = InteriorSpec.of(r);
@@ -438,7 +447,11 @@ CarModel _build(CarDesign d, bool fit) {
     lift: wheels.ride,
     cabinPage: cabinPage,
     cabinPageSize: cabinTexels,
-    litPage: litService(litPage(page.px, lampKit), service),
+    litPage: () {
+      final lit = litService(litPage(page.px, lampKit), service);
+      if (extras.cornerLamps != CornerLamps.none) litCornerLamp(lit);
+      return lit;
+    }(),
     litCabinPage: litServiceCabin(litCabinPage(cabinPage)),
     livery: livery,
     bayPicture: bayPicture,

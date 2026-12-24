@@ -242,12 +242,8 @@ String? fitVisors(CarMounts m) {
   return 'Needs doors';
 }
 
-/// Fender mirrors stand on the wings beside a bonnet.
-String? fitFenderMirrors(CarMounts m) => m.has(MountKind.bonnet)
-    ? null
-    : 'Needs a bonnet: fender mirrors stand on the wings beside it';
-
-/// The least bonnet a scoop, vents or a duct needs (hinge to nose).
+/// The least bonnet a scoop, vents or a duct go on full size (hinge to
+/// nose): on a shorter one they are made to its length.
 const bonnetRoom = 0.4;
 
 /// How long [m]'s bonnet is, hinge to nose (0: it has none).
@@ -261,15 +257,6 @@ double bonnetLength(CarMounts m) {
     if (d > far) far = d;
   }
   return far;
-}
-
-/// A scoop, vents or a duct need a bonnet long enough to stand on.
-String? fitBonnetAddOn(CarMounts m) {
-  final l = bonnetLength(m);
-  return l + 1e-9 >= bonnetRoom
-      ? null
-      : 'Needs a bonnet at least ${_mm(bonnetRoom)} mm long '
-            '(this one: ${_mm(l)} mm)';
 }
 
 /// The least deck a wing's legs need across the car.
@@ -294,14 +281,6 @@ String? fitWing(CarMounts m) {
       ? null
       : 'Needs a deck at least ${_mm(wingRoom)} mm wide for its legs '
             '(this one: ${_mm(w)} mm)';
-}
-
-/// Louvres lie over the back window of a lift-up hatch.
-String? fitLouvres(CarMounts m) {
-  final h = m.find(MountKind.hatch);
-  return h is DoorMount && h.glass.length == 4
-      ? null
-      : 'Needs a lift-up hatch with a window in it';
 }
 
 /// The least flat roof a rack or a basket needs, front to back.

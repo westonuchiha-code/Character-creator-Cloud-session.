@@ -203,17 +203,19 @@ void main() {
     test('what does not fit says why', () {
       String? why(String body, String slot, String id) =>
           CarKit.fitProblem(_option(slot, id), carBody(body)!);
-      // No bonnet: nothing to stand on it, no stalk mirrors beside it.
-      expect(why('keiTruck', 'bonnet', 'scoop'), contains('bonnet'));
-      expect(why('keiVan', 'bonnet', 'ventedRace'), contains('bonnet'));
-      expect(why('keiVan', 'mirrors', 'fender'), contains('bonnet'));
+      // No bonnet: no pins to hold one down. (The scoop, the vents and
+      // the stalk mirrors are reworked for a cab-over's nose and roof:
+      // test/face_extras_test.dart.)
+      expect(why('keiTruck', 'bonnet', 'scoop'), isNull);
+      expect(why('keiVan', 'bonnet', 'ventedRace'), isNull);
+      expect(why('keiVan', 'mirrors', 'fender'), isNull);
       expect(why('keiVan', 'bonnet', 'pins'), contains('bonnet'));
       // No boot lid or hatch top: no wing.
       expect(why('keiTruck', 'wing', 'gtLow'), isNotNull);
       expect(why('roadster', 'wing', 'gtLow'), isNull);
-      // Louvres go over a hatch's window.
-      expect(why('keiTruck', 'louvres', 'slats'), contains('hatch'));
-      expect(why('roadster', 'louvres', 'slats'), contains('hatch'));
+      // Louvres go over any back window.
+      expect(why('keiTruck', 'louvres', 'slats'), isNull);
+      expect(why('roadster', 'louvres', 'slats'), isNull);
       expect(why('keiVan', 'louvres', 'slats'), isNull);
       // Every reason is a sentence the creator can show.
       for (final b in carBodies) {
@@ -228,11 +230,21 @@ void main() {
 
     test('some body turns down every part that needs room', () {
       // (Not the visors: every body's doors have framed windows.)
+      // (Nor the stalk mirrors, the scoop and the louvres: reworked to
+      // go on every body.)
       for (final (slot, id) in [
         ('mirrors', 'fender'),
         ('bonnet', 'scoop'),
-        ('wing', 'gtHigh'),
         ('louvres', 'slats'),
+      ]) {
+        final o = _option(slot, id);
+        for (final b in carBodies) {
+          expect(CarKit.fitProblem(o, b), isNull, reason: '${b.id} $slot.$id');
+        }
+      }
+      for (final (slot, id) in [
+        ('bonnet', 'pins'),
+        ('wing', 'gtHigh'),
         ('roofRack', 'basket'),
         ('snorkel', 'snorkel'),
       ]) {
@@ -251,13 +263,13 @@ void main() {
     });
 
     test('validate names a part that cannot fit; repair swaps it', () {
-      final d = _car('keiTruck', {'bonnet': 'scoop', 'louvres': 'slats'});
+      final d = _car('keiTruck', {'bonnet': 'pins', 'wing': 'gtLow'});
       final v = CarKit.validate(d);
       expect(v.length, 2);
       expect(v.first, contains('Kei Truck'));
       final r = CarKit.repair(d);
       expect(r.parts['bonnet'], 'stock');
-      expect(r.parts['louvres'], 'none');
+      expect(r.parts['wing'], 'none');
       expect(CarKit.validate(r), isEmpty);
     });
 
@@ -292,7 +304,7 @@ void main() {
         final d = CarKit.repair(_car(b.id));
         for (final area in ['sides', 'aero', 'roof']) {
           final own = {
-            for (final s in CarKit.aeroSlots)
+            for (final s in CarKit.slots)
               if (s.area == area) s.id,
           };
           final seen = <String>{};

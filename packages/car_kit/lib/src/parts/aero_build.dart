@@ -808,7 +808,11 @@ class _Aero {
         // Its mouth forward under a short brow, dark inside.
         final d0 = 0.3 * l, d1 = math.min(d0 + 0.3, 0.8 * l);
         final hw = math.min(0.13, lid.half - 0.12);
-        const hm = 0.075, hr = 0.012, deep = 0.04;
+        // (Lower on a short bonnet, as it is shorter.)
+        final hm = l < bonnetRoom
+            ? 0.075 * ((d1 - d0) / 0.24).clamp(0.6, 1.0)
+            : 0.075;
+        const hr = 0.012, deep = 0.04;
         for (final k in [1.0, -1.0]) {
           final z = k * hw, zr = k * hw * 0.8;
           b.face(
@@ -865,8 +869,10 @@ class _Aero {
         );
       case BonnetStyle.twinVents:
         final zc = math.min(0.27, lid.half - 0.2);
+        // (As many as a short bonnet's length takes.)
+        final count = ((0.7 * l - 0.062) / 0.095).floor().clamp(0, 2) + 1;
         for (final k in [1.0, -1.0]) {
-          for (var i = 0; i < 3; i++) {
+          for (var i = 0; i < count; i++) {
             final d = 0.2 * l + i * 0.095;
             _wedge(
               b,
@@ -883,10 +889,12 @@ class _Aero {
         // A wide duct that lets the heat out behind, louvres beside it.
         final hw = math.min(0.19, lid.half - 0.2);
         final d0 = 0.22 * l;
-        _wedge(b, lid, d0, d0 + 0.3, -hw, hw, 0.045, slot: 0.045);
+        final short = l < bonnetRoom;
+        final duct = short ? math.min(0.3, 0.9 * l - d0) : 0.3;
+        _wedge(b, lid, d0, d0 + duct, -hw, hw, 0.045, slot: 0.045);
         final zc = hw + 0.03 + 0.065;
         for (final k in [1.0, -1.0]) {
-          for (var i = 0; i < 2; i++) {
+          for (var i = 0; i < (short ? 1 : 2); i++) {
             final d = 0.3 * l + i * 0.1;
             _wedge(
               b,

@@ -240,9 +240,13 @@ String? damagePartOf(CarPiece p, String body) {
   if (n == 'hatch' || n == 'tailgate' || n == 'bootLid' || n == 'deck') {
     return 'boot';
   }
+  // (Louvres over a cab's back window, not on a lid: no panel's.)
+  if (n == 'louvres' && mover == null) return null;
   if (n.startsWith('rearWing') || n == 'louvres') {
     return mover == null && body == 'keiTruck' ? null : 'boot';
   }
+  // (Vents in a cab-over's nose panel: with it.)
+  if (n == 'bonnet.addon' && _cabOvers.contains(body)) return 'bonnet';
   const front = {
     'bullbar',
     'pushbar',
@@ -258,6 +262,10 @@ String? damagePartOf(CarPiece p, String body) {
     'light.fog.right',
     'light.fog.left',
     'plate.front',
+    'lamp.corner.right',
+    'lamp.corner.left',
+    'light.corner.right',
+    'light.corner.left',
   };
   if (n == 'bumper.front' ||
       n.startsWith('bumper.front.') ||
