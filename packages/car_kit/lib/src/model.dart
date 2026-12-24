@@ -14,6 +14,7 @@ import 'geometry.dart';
 import 'lights.dart';
 import 'mounts.dart';
 import 'paint/finish.dart';
+import 'paint/patterns.dart' show SecondFinish;
 import 'paint/livery.dart';
 import 'parts/back_fit.dart';
 import 'parts/engine.dart';
@@ -428,6 +429,8 @@ class CarModel {
       'color': col('paint'),
       'twoTone': TwoTone.of(design).name,
       'second': col('paint2'),
+      if (SecondFinish.of(design) != SecondFinish.same)
+        'secondFinish': SecondFinish.of(design).name,
       if (finish == PaintFinish.shift)
         'shift': [col('paint'), col('paintShift')],
     };

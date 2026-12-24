@@ -12,6 +12,7 @@ import '../design.dart';
 import '../paint/finish.dart';
 import '../paint/livery.dart';
 import '../paint/page.dart';
+import '../paint/patterns.dart';
 import '../paint/tiles.dart';
 import '../parts/kit.dart';
 import '../parts/kit_paint.dart';
@@ -79,7 +80,9 @@ Uint32List paintHotHatch(CarDesign d) {
   // The paint (panels on the enamel grain, bumpers on the plastic) and
   // the second colour.
   final coat = Coat(finish, paint, shift: col('paintShift'));
-  final coat2 = tone == TwoTone.mono ? coat : Coat(finish, paint2);
+  final coat2 = tone == TwoTone.mono
+      ? coat
+      : SecondFinish.of(d).coat(finish, paint2);
   // The livery: its colours laid over the paint by where a point is on
   // the car (so a stripe runs on from region to region).
   final livery = LiveryPaint(CarKit.liveryOf(d), hatchLiveryFrame);

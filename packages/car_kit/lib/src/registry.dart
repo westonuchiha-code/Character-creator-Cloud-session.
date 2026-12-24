@@ -775,6 +775,17 @@ abstract final class CarKit {
     CarSlot(TwoTone.slot, 'Two-tone', [
       for (final t in TwoTone.values) CarOption(t.name, t.label, note: t.note),
     ], area: 'paint'),
+    // (The second colour's own finish: a carbon roof, a satin bonnet.)
+    CarSlot(
+      SecondFinish.slot,
+      'Second paint finish',
+      [
+        for (final f in SecondFinish.values)
+          CarOption(f.name, f.label, note: f.note),
+      ],
+      area: 'paint',
+      sparse: true,
+    ),
     CarSlot(TrimStyle.slot, 'Trim', [
       for (final t in TrimStyle.values)
         CarOption(t.name, t.label, note: t.note),

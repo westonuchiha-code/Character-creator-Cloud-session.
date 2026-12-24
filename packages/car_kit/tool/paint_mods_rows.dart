@@ -921,7 +921,8 @@ final paintModSheets = [
   ),
   PaintSheet(
     'paint_bonnet',
-    'Car Creator: the bonnet in the second colour, on all nine bodies',
+    'Car Creator: the bonnet in the second colour and the second '
+        'colour\'s own finish, on all nine bodies',
     'Second colour: Bonnet. The bonnet alone inside its shut lines; a '
         'body with no bonnet gets its nose panel under the windscreen.',
     [
@@ -949,6 +950,37 @@ final paintModSheets = [
           {'paint': 0xFFF4F1E6, 'paint2': 0xFFE8742A},
         ],
         view: 'top',
+      ),
+      PaintRow(
+        'Carbon bonnet',
+        'Second paint finish: Carbon weave, with the bonnet two-tone.',
+        {'twoTone': 'bonnet', 'finish2': 'carbon'},
+        colorSets: [
+          {'paint': 0xFFF4F1E6, 'paint2': 0xFF202226},
+          {'paint': 0xFFC8302C, 'paint2': 0xFF202226},
+          {'paint': 0xFF2848C8, 'paint2': 0xFF2848C8},
+        ],
+        view: 'top',
+      ),
+      PaintRow(
+        'Carbon roof',
+        'The same weave with the roof two-tone.',
+        {'twoTone': 'roof', 'finish2': 'carbon'},
+        colorSets: [
+          {'paint': 0xFFF2D640, 'paint2': 0xFF202226},
+          {'paint': 0xFF40C8A0, 'paint2': 0xFF202226},
+          {'paint': 0xFFD8306C, 'paint2': 0xFFD8306C},
+        ],
+        view: 'top',
+      ),
+      PaintRow(
+        'Satin lower half on a gloss car',
+        'Second paint finish: Satin, with the lower-half two-tone.',
+        {'twoTone': 'halves', 'finish2': 'satin', 'finish': 'metallic'},
+        colorSets: [
+          {'paint': 0xFF8FD8E8, 'paint2': 0xFF202226},
+          {'paint': 0xFFE8742A, 'paint2': 0xFF5A1830},
+        ],
       ),
     ],
   ),

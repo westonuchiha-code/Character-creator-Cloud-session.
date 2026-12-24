@@ -860,6 +860,11 @@ Categories and pages:
   Lower half, Roof, Roof and sills, or **Bonnet** (the bonnet alone,
   inside its shut lines: a black bonnet or any colour; a body with no
   bonnet gets its nose panel under the windscreen instead).
+  **Second paint finish** gives the second colour a finish of its own
+  wherever the two-tone puts it: As the paint, **Carbon weave** (a twill
+  weave under clear, tinted with the second colour; black is plain
+  carbon: a carbon roof or bonnet), Satin or Matte (a satin black bonnet
+  on a gloss car).
   Finishes: Solid, Metallic, Pearl, Candy, **Metal flake** (big flakes
   thick in the paint, glinting silver and two lights of the colour's
   own), **Colour shift** (the body colour low on the sides turns to the

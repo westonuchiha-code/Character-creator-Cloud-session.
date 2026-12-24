@@ -1126,4 +1126,77 @@ void main() {
       });
     }
   });
+
+  group('the second colour\'s own finish', () {
+    test('it is a paint slot; a new car has the paint\'s own', () {
+      expect(CarKit.slot('finish2')!.area, 'paint');
+      expect(SecondFinish.of(CarKit.start), SecondFinish.same);
+      // The weave: three shades of the tint, stepping along each row.
+      final c = CarbonCoat(0xFF202226);
+      final row = [for (var x = 0; x < 8; x++) c.at(x, 0, 0)];
+      expect(row.toSet(), hasLength(3));
+      expect(row.sublist(0, 4), row.sublist(4));
+      expect(c.at(1, 0, 0), c.at(0, 1, 0));
+    });
+
+    for (final b in carBodies) {
+      test('${b.id}: a carbon, satin or matte second colour is painted '
+          'where the two-tone puts it and nowhere else, and is in the '
+          'file', () {
+        CarDesign car(String finish2, [String tone = 'roof']) => CarKit.repair(
+          CarDesign(
+            parts: {
+              'body': b.id,
+              'twoTone': tone,
+              'finish': 'metallic',
+              'finish2': finish2,
+            },
+            colors: const {'paint': 0xFFF2D640, 'paint2': 0xFF2848C8},
+          ),
+        );
+        final same = buildCarModel(car('same')).page!;
+        for (final f in SecondFinish.values.skip(1)) {
+          final why = '${b.id} ${f.name}';
+          final m = buildCarModel(car(f.name));
+          final page = m.page!;
+          // The roof changes; the doors' foot between the wheels does
+          // not.
+          var top = 0;
+          final was = _texels(same, Atlas.top).iterator;
+          for (final c in _texels(page, Atlas.top)) {
+            was.moveNext();
+            if (c != was.current) top++;
+          }
+          expect(top, greaterThan(150), reason: why);
+          const t = Atlas.sideR;
+          final low = Tex(
+            t.x + t.w * 0.42,
+            t.y + t.h * 0.7,
+            t.w * 0.16,
+            t.h * 0.1,
+          );
+          expect(
+            _texels(page, low).toList(),
+            _texels(same, low).toList(),
+            reason: why,
+          );
+          // One colour all over: the second finish is not used.
+          expect(
+            buildCarModel(car(f.name, 'mono')).page,
+            buildCarModel(car('same', 'mono')).page,
+            reason: why,
+          );
+          final glb = exportCarGlb(m);
+          _expectPageExported(m, glb, why);
+          expect((glbGameData(glb)['paint']! as Map)['secondFinish'], f.name);
+        }
+        expect(
+          (buildCarModel(car('same')).gameData['paint']! as Map).containsKey(
+            'secondFinish',
+          ),
+          isFalse,
+        );
+      });
+    }
+  });
 }

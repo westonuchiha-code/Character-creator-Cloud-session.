@@ -12,6 +12,7 @@ import '../design.dart';
 import '../paint/finish.dart';
 import '../paint/livery.dart';
 import '../paint/page.dart';
+import '../paint/patterns.dart';
 import '../paint/tiles.dart';
 import '../parts/kit.dart';
 import '../parts/kit_paint.dart';
@@ -78,7 +79,9 @@ Uint32List paintShell(Shape S, CarDesign d) {
   final faceF = S.bumperFront.last.$3, faceR = S.bumperRear.last.$3;
   double artV(double h) => (h - S.base) / (S.crease - S.base);
   final coat = Coat(finish, paint, shift: col('paintShift'));
-  final coat2 = tone == TwoTone.mono ? coat : Coat(finish, paint2);
+  final coat2 = tone == TwoTone.mono
+      ? coat
+      : SecondFinish.of(d).coat(finish, paint2);
   final lf = shellLiveryFrame(S);
   final livery = LiveryPaint(CarKit.liveryOf(d), lf);
   final page = Page();

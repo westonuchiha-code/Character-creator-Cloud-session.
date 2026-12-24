@@ -115,6 +115,65 @@ class WoodCoat extends Coat {
   double get gloss => 0.3;
 }
 
+/// What the second colour's paint is, where the two-tone puts it: the
+/// car's own finish, or one of its own (a carbon roof, a satin black
+/// bonnet).
+enum SecondFinish {
+  same('As the paint', 'The same finish as the rest of the car'),
+  carbon(
+    'Carbon weave',
+    'A twill weave under clear, tinted with the second colour (black: '
+        'plain carbon)',
+  ),
+  satin('Satin', 'Half gloss, whatever the car\'s finish'),
+  matte('Matte', 'Flat, whatever the car\'s finish');
+
+  const SecondFinish(this.label, this.note);
+  final String label, note;
+
+  static const slot = 'finish2';
+  static SecondFinish of(CarDesign d) {
+    for (final v in values) {
+      if (v.name == d.parts[slot]) return v;
+    }
+    return same;
+  }
+
+  /// The second colour's coat in [color] on a car painted in [finish].
+  Coat coat(PaintFinish finish, int color) => switch (this) {
+    same => Coat(finish, color),
+    carbon => CarbonCoat(color),
+    satin => Coat(PaintFinish.satin, color),
+    matte => Coat(PaintFinish.matte, color),
+  };
+}
+
+/// Carbon fibre under clear: a two-by-two twill, its ribs running up
+/// the diagonal, tinted with [color].
+class CarbonCoat extends Coat {
+  CarbonCoat(int color) : super(PaintFinish.solid, color) {
+    // (The cloth is near black whatever the tint.)
+    final k = mix(0xFF16171A, this.color, 0.3);
+    _dark = shade(k, 0.72);
+    _mid = k;
+    _bright = mix(k, 0xFFD8DCE4, 0.3);
+  }
+  late final int _dark, _mid, _bright;
+
+  @override
+  int at(int x, int y, double light, {Grain? on}) {
+    // A tow passes over two and under two, each row a step along: the
+    // bright crown of each tow, its shoulders, the gap between.
+    final k = (x + y) & 3;
+    final c = k == 0 ? _bright : (k == 3 ? _dark : _mid);
+    // The clear over it: a little more light where the panel faces up.
+    return mix(c, 0xFFFFFFFF, 0.05 * light);
+  }
+
+  @override
+  double get gloss => 1.15;
+}
+
 /// A texel's own number, the same every time.
 double _hash(int x, int y, [int seed = 0]) {
   var h = (x * 374761393 + y * 668265263 + seed * 362437) & 0x7fffffff;
