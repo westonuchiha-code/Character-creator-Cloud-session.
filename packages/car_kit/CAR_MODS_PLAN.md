@@ -208,3 +208,37 @@ These are style only: no brand names, sponsor logos or real decals. Every part i
   - a bed and built-in cabinets with a porthole door;
   - a control panel.
 - **Shakotan rears** (70): low exhaust tips, chrome bumpers and a ducktail lip.
+
+# Added from photos 75-94
+
+## More looks, all as parts on the nine bodies
+- **Camper kit** (82, 83, 85):
+  - a pop-top roof that opens (in the export like the doors);
+  - a fixed high-roof extension;
+  - a fitted camp interior: bench, kitchen unit and cupboards;
+  - roof loads: luggage, a kayak, a surfboard.
+- **Modern van face** (84, 87): a light strip across the whole nose, with a V-shaped two-tone front.
+- **Art Deco streamline** (92):
+  - chrome speed lines along the sides;
+  - louvre grilles on the rear wings;
+  - fender skirts over the rear wheels;
+  - whitewalls.
+- **Delivery and shop** (88, 91, 94):
+  - a roof advertising sign board in our own art;
+  - a tall cargo box with double rear doors, on every body (a box back, or a high-roof box on cars and vans).
+- **Radio and press car** (75): roof radio antennas, a small roof beacon and a station-style livery.
+- **Expedition van** (93):
+  - a steel bumper with a winch and yellow round lamps;
+  - a roof rack with a ladder up the back;
+  - a bonnet scoop;
+  - mud tyres.
+
+## More parts
+- **Giant front jaw scoops** on a kaido nose (76).
+- **Butterfly rear flaps:** two tall panels standing up at the back (77).
+- **Rear light bar** across the tail, and a centre exhaust cluster (77).
+- **Different rim colours front and back** (80).
+- **Roof cargo pod** (80).
+- **Woodgrain side panels** (86).
+- **Side vent louvres** behind the doors (81).
+- **Fat rear arches** with side pipes, as a shorty-van look on every body (89).
