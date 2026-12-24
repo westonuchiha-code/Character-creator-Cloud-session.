@@ -228,7 +228,12 @@ void main() {
             .where((p) => p.name.startsWith(name) && p.stage == 0)
             .map((p) => _reach(p).$1)
             .reduce(math.min);
-        expect(got[3] - front('bumper.front'), inInclusiveRange(0, 0.007));
+        // (The number plate stands on the front bumper's face: the
+        // car's end is whichever of the two is further out, exactly.)
+        expect(
+          got[3],
+          closeTo(math.max(front('bumper.front'), front('plate.front')), 1e-6),
+        );
         expect(got[0], closeTo(rear('bumper.rear'), 1e-6));
         expect(got[1], closeTo(0, 1e-6));
       });
