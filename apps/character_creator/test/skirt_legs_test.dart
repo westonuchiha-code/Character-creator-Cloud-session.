@@ -39,23 +39,24 @@ const _dbg = String.fromEnvironment('DBG');
 
 /// How far out (cm) a leg may be today, per look and move, on the worst
 /// base (docs/cloth_design.md, Weak spots: the goal is none at all; these
-/// are what the solver reaches on 2026-12-19, a little over, so nothing
-/// gets worse. Before, 20-50 cm in most of these moves).
+/// are what the solver reaches on 2026-12-24, a little over, so nothing
+/// gets worse. Lowered that day, when the knee check began to count the
+/// hem's opening and a high kick stopped lifting the whole skirt).
 const _most = <String, Map<String, double>>{
   'long skirt': {
-    'idle': 1, 'kick': 30, 'jumpBig': 6, 'jump': 6, 'run': 7, //
-    'fleeRun': 11, 'sit': 8, 'crouch': 6, 'squatLow': 16, 'ropeClimb': 12,
-    'wallClimb': 33, 'ledgeHang': 1, 'ledgeGrab': 2,
+    'idle': 1, 'kick': 7, 'jumpBig': 5, 'jump': 5, 'run': 6, //
+    'fleeRun': 10, 'sit': 7, 'crouch': 5, 'squatLow': 15, 'ropeClimb': 10,
+    'wallClimb': 28, 'ledgeHang': 1, 'ledgeGrab': 1,
   },
   'long coat': {
-    'idle': 2, 'kick': 38, 'jumpBig': 18, 'jump': 3, 'run': 14, //
-    'fleeRun': 9, 'sit': 17, 'crouch': 6, 'squatLow': 20, 'ropeClimb': 18,
-    'wallClimb': 20, 'ledgeHang': 3, 'ledgeGrab': 3,
+    'idle': 1, 'kick': 13, 'jumpBig': 4, 'jump': 3, 'run': 6, //
+    'fleeRun': 5, 'sit': 12, 'crouch': 5, 'squatLow': 18, 'ropeClimb': 15,
+    'wallClimb': 18, 'ledgeHang': 2, 'ledgeGrab': 2,
   },
   'tassets': {
-    'idle': 1, 'kick': 12, 'jumpBig': 4, 'jump': 1, 'run': 4, //
-    'fleeRun': 5, 'sit': 13, 'crouch': 1, 'squatLow': 13, 'ropeClimb': 11,
-    'wallClimb': 10, 'ledgeHang': 1, 'ledgeGrab': 1,
+    'idle': 1, 'kick': 4, 'jumpBig': 3, 'jump': 1, 'run': 3, //
+    'fleeRun': 4, 'sit': 9, 'crouch': 1, 'squatLow': 12, 'ropeClimb': 10,
+    'wallClimb': 9, 'ledgeHang': 1, 'ledgeGrab': 1,
   },
 };
 

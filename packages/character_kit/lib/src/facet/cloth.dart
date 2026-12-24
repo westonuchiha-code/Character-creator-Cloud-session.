@@ -26,7 +26,6 @@
 //    right up stays round (plain skinning folds it into a slab).
 //  * A shirt tail's hinged front flap: a joint of its own, `tailHinge`,
 //    swung up out of a lifted thigh's way ([tailSwing]).
-import 'dart:io' show Platform;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -1142,10 +1141,7 @@ class ClothRig {
           g.leads[c][k],
           p[c][k - 1],
         );
-        final (rides, way, high) = shapes.ride(
-          p[c][k - 1],
-          g.room[c][k - 1],
-        );
+        final (rides, way, high) = shapes.ride(p[c][k - 1], g.room[c][k - 1]);
         if (way != null && rides > 0) {
           // (both: between the two ways, by how much each leads)
           final both = (along ?? Vector3.zero()) * lead + way * rides;
@@ -1242,23 +1238,6 @@ class ClothRig {
         most = ch.fold(most, math.max);
       }
       shared = high * most;
-      if (Platform.environment['CL_DBG'] != null) {
-        var worst = 0.0, wk = 0;
-        for (var k = 1; k <= g.rows; k++) {
-          for (var c = 0; c < g.chains; c++) {
-            if (on[c][k] < 0.5) continue;
-            for (var j = 0; j < g.chains; j++) {
-              if (count[j][k] < 0.5) continue;
-              final (arc, _) = g.arc(c, j, k);
-              if (arc < 1e-6) continue;
-              final r = (first[c][k] - first[j][k]).length / arc;
-              if (r > worst) { worst = r; wk = k; }
-            }
-          }
-        }
-        // ignore: avoid_print
-        print('NEED ${g.panel.name} high ${high.toStringAsFixed(2)} most ${most.toStringAsFixed(2)} ratio ${worst.toStringAsFixed(2)} row $wk/${g.rows}');
-      }
       if (shared > 0) {
         hung = first;
         hangs = count;
@@ -1277,14 +1256,6 @@ class ClothRig {
       tents[k] *= shared > 0 ? shared / high : 0;
     }
     // 2. Pulled together sideways, the links kept out of the shapes.
-    if (Platform.environment['CL_DBG'] != null) {
-      for (var c = 0; c < g.chains; c++) {
-        // ignore: avoid_print
-        print('WALK c$c ' + [for (var k = 0; k <= g.rows; k++) '(${(p[c][k].x * 100).round()},${(p[c][k].y * 100).round()},${(p[c][k].z * 100).round()}|${on[c][k].toStringAsFixed(1)}|${(hangs?[c][k] ?? -1).toStringAsFixed(1)})'].join(' '));
-      }
-      // ignore: avoid_print
-      print('TENTS $tents shared $shared high $high');
-    }
     final n = g.cut.loop ? g.chains : g.chains - 1;
     for (var it = 0; it < _iterations; it++) {
       // (each pass moves the cloth less than the one before, so it
@@ -1416,7 +1387,7 @@ class ClothRig {
       _pullAcross(g, p, n, last, runs, slips, tents, heavy, shared);
       // (a link across that the pulls have laid through a leg comes back
       // out of it: the cloth goes round the leg, not through it)
-      if (_labOn('LASTSEG') && (shared > 0 || _lab('LASTSEGALL', 0) > 0)) {
+      if (shared > 0) {
         for (var c = 0; c < n; c++) {
           final c1 = (c + 1) % g.chains;
           for (var k = 1; k <= g.rows; k++) {
@@ -1453,7 +1424,7 @@ class ClothRig {
     }
     // (cloth a leg holds lies on it: where the pushes above have stood
     // it up off the leg in a peak, it comes back down to it)
-    if (shared > 0 && _labOn('SETTLE')) {
+    if (shared > 0) {
       for (var c = 0; c < g.chains; c++) {
         for (var k = 1; k <= g.rows; k++) {
           if (on[c][k] <= 0) continue;
@@ -1709,11 +1680,11 @@ class ClothRig {
     fa.scale(wa);
     fb.scale(wb);
     if (ua != null) {
-      final g = ha * (_slideHooked + (_slide - _slideHooked) * sa);
+      final g = ha * _slide * sa;
       fa.add(ua * (g * ua.dot(d)));
     }
     if (ub != null) {
-      final g = hb * (_slideHooked + (_slide - _slideHooked) * sb);
+      final g = hb * _slide * sb;
       fb.add(ub * (g * ub.dot(d)));
     }
     final den = fa.dot(d) + fb.dot(d);
@@ -1829,28 +1800,43 @@ double _fade(double x) {
 /// little).
 const _stretch = 1.12;
 
-/// Past this a link across does not go; between the two it gives a share
-/// ([_give]) of what a pull asks each time.
-final _stretchMost = _lab('MOST', 3.0);
-final _tentFrom = _lab('TENTFROM', 1.19), _tentOver = _lab('TENTOVER', 0.21);
+/// How far a link across gives in a row tented over a leg raised high
+/// ([ClothRig._tooFar]): the cloth there is drawn out into the fold
+/// between the raised leg and the one that hangs.
+const _stretchMost = 3.0;
 
-/// How freely a point a leg holds goes any way (of a free point's 1), and
-/// how freely it slides along the leg: one that slips, one hooked over a
-/// bent knee.
-final _holdGive = _lab('HOLDGIVE', 0.02);
-final _slide = _lab('SLIDE', 0.15);
-final _standFrom = _lab('STANDFROM', 0.9), _standOver = _lab('STANDOVER', 0.07);
-final _frontFrom = _lab('FRONTFROM', -0.1), _frontOver = _lab('FRONTOVER', 0.3);
-final _peak = _lab('PEAK', 0.025);
-final _shelfReach = _lab('SHELF', 0.06);
-final _sagMore = _lab('SAGX', 2.0);
-final _liftGive = _lab('LIFT', 0.1);
-final _reach = _lab('REACH', 1.6), _reachLeast = _lab('REACHLEAST', 0.25);
-final _slideHooked = _lab('HOOK', 0.0);
+/// How far a thigh is raised (radians from hanging) before the cloth
+/// tents over it, and over how much more it does so fully: above the
+/// highest knee of a run (about 66 degrees), where the cloth still
+/// follows both legs.
+const _tentFrom = 1.19, _tentOver = 0.21;
 
-bool _labOn(String k) => Platform.environment['CL_$k'] != '0';
-double _lab(String k, double d) =>
-    double.tryParse(Platform.environment['CL_$k'] ?? '') ?? d;
+/// With cloth shared between a raised leg and one that hangs: how freely
+/// a point a leg holds goes any way (of a free point's 1), and how freely
+/// it slides along the leg.
+const _holdGive = 0.02, _slide = 0.15;
+
+/// How upright a thigh is (its way down, 0-1) before it counts as a leg
+/// that hangs, and over how much more it fully does.
+const _standFrom = 0.9, _standOver = 0.07;
+
+/// How far off a leg cloth it holds may stand after the last passes.
+const _peak = 0.025;
+
+/// How far beside a level leg cloth is still drawn up to its widest
+/// ([_Shapes.shelf]).
+const _shelfReach = 0.06;
+
+/// How much more the cloth sags while shared (times [_sag] more).
+const _sagMore = 2.0;
+
+/// How much of a lift cloth round a leg that hangs takes (0-1).
+const _liftGive = 0.1;
+
+/// How far cloth led out along a raised leg may be from cloth hanging on
+/// the far side (times the cloth between them), and the least of its
+/// link it keeps past the knee.
+const _reach = 1.6, _reachLeast = 0.25;
 
 /// How many times the points are drawn together (and out of the shapes).
 const _iterations = 16;
@@ -1947,7 +1933,7 @@ const _leadNear = 0.05;
 /// How firmly a leg holds the cloth on it in the last passes (0-1): a
 /// little less than in the relaxation, so the cloth either side is drawn
 /// back to it and no edge is torn across a raised knee.
-final _lastHold = _lab('LASTHOLD', 0.8);
+const _lastHold = 0.8;
 
 /// The hips' height (of their height standing) below which cloth that
 /// nothing holds up comes down ([ClothRig._lowness]): all of it by
@@ -2294,29 +2280,14 @@ class _Shapes {
           free = 1 - _fade((bend - 0.5) / 0.4);
         }
       }
-      // (a thigh raised high, its foot out in front of its hip, tents
-      // the cloth: the front lifts over it and the rest hangs. With the
-      // shin folded back under it, as a knee driven forward in a run,
-      // the leg is still inside the cloth behind, which follows it)
+      // (a thigh raised higher than a run's knee tents the cloth: the
+      // front lifts over it and the rest hangs round the other leg)
       if (_isThigh(c.from)) {
-        var front = 1.0;
-        if (i + 1 < capsules.length) {
-          final flat = Vector3(axis.x, 0, axis.z);
-          if (flat.length2 > 1e-9) {
-            flat.normalize();
-            final reach = (capsules[i + 1].b - c.a).dot(flat);
-            front = _smooth(
-              (reach / math.sqrt(c.len2) - _frontFrom) / _frontOver,
-            );
-          }
-        }
         tent = math.max(
           tent,
-          front *
-              _smooth(near / 0.3) *
+          _smooth(near / 0.3) *
               _smooth(
-                (math.acos((-axis.y).clamp(-1.0, 1.0)) - _tentFrom) /
-                    _tentOver,
+                (math.acos((-axis.y).clamp(-1.0, 1.0)) - _tentFrom) / _tentOver,
               ),
         );
       }
