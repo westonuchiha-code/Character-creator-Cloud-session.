@@ -1,0 +1,231 @@
+// The Realistic Character Creator's page: opens from the Start menu,
+// shows the body it will export, its sliders change the design, and the
+// design is saved, loaded and exported as a .glb that reads back.
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:app_shell/app_shell.dart';
+import 'package:character_creator/main.dart';
+import 'package:character_creator/src/exports.dart';
+import 'package:character_creator/src/home.dart';
+import 'package:character_creator/src/library.dart';
+import 'package:character_creator/src/realistic/realistic_home.dart';
+import 'package:character_creator/src/realistic/realistic_jobs.dart';
+import 'package:character_creator/src/realistic/realistic_stage.dart';
+import 'package:character_creator/src/render.dart';
+import 'package:character_creator/src/sfx.dart';
+import 'package:character_kit/facet.dart';
+import 'package:character_kit/realistic.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pad_input/pad_input.dart';
+
+Map<String, Object?> _glbJson(List<int> glb) {
+  final b = ByteData.sublistView(Uint8List.fromList(glb));
+  final len = b.getUint32(12, Endian.little);
+  return jsonDecode(utf8.decode(glb.sublist(20, 20 + len)))
+      as Map<String, Object?>;
+}
+
+void main() {
+  testWidgets('Realistic Character Creator: from the Start menu, sliders, '
+      'saved, loaded and exported', (tester) async {
+    tester.view.physicalSize = const Size(1280, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final dir = Directory.systemTemp.createTempSync('realistic_page');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    Exports.folderOverride = Directory('${dir.path}/exports');
+    addTearDown(() => Exports.folderOverride = null);
+    final services = (await tester.runAsync(
+      () => ShellServices.create(appConfig, root: dir),
+    ))!;
+    final factory = ModelFactory(inline: true);
+    await tester.pumpWidget(
+      ShellApp(
+        services: services,
+        home: (_) => CreatorApp(
+          factory: factory,
+          thumbs: ThumbCache(factory, enabled: false),
+          home: CreatorHome(
+            sfx: Sfx(enabled: false),
+            library: CharacterLibrary(services.storage)..loaded = true,
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    final home = tester.state<CreatorHomeState>(find.byType(CreatorHome));
+
+    Future<void> press(PadButton b) async {
+      home.handlePad(b);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+
+    Future<void> real([int ms = 300]) async {
+      await tester.runAsync(
+        () => Future<void>.delayed(Duration(milliseconds: ms)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    // Start, down to its row, A.
+    await press(PadButton.start);
+    for (
+      var i = 0;
+      i < 30 && find.byType(RealisticHome).evaluate().isEmpty;
+      i++
+    ) {
+      final c = FocusManager.instance.primaryFocus?.context;
+      String? t;
+      void look(Element e) {
+        if (t == null && e.widget is Text) t = (e.widget as Text).data;
+        e.visitChildren(look);
+      }
+
+      (c as Element?)?.visitChildren(look);
+      if (t == realisticCreatorName) {
+        await press(PadButton.south);
+        break;
+      }
+      await press(PadButton.down);
+    }
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(RealisticHome), findsOneWidget);
+    final page = tester.state<RealisticHomeState>(find.byType(RealisticHome));
+    final stage = page.stageKey.currentState!;
+
+    Future<void> pad(PadButton b) async {
+      expect(page.onPad(b), isTrue);
+      await tester.pump();
+    }
+
+    /// Waits for the preview to show the design on the page.
+    Future<void> shown() async {
+      for (var i = 0; i < 200 && stage.busy; i++) {
+        await real(100);
+      }
+      expect(stage.busy, isFalse, reason: 'the preview was not built');
+      expect(identical(stage.built, page.shown), isTrue);
+    }
+
+    // The preview is the exported file read back: it carries the design.
+    await shown();
+    expect(
+      jsonEncode(realisticGlbDesign(stage.shownGlb!)!.toJson()),
+      jsonEncode(page.shown.toJson()),
+    );
+    expect(find.text('LOADING…'), findsNothing);
+
+    // Every page has rows; every slider row moves its value both ways
+    // and comes back.
+    for (var p = 0; p < realisticPages.length; p++) {
+      expect(page.rowsOf(p), isNotEmpty, reason: realisticPages[p]);
+    }
+    expect(page.shown.sex, RealisticSex.male);
+    await pad(PadButton.right);
+    expect(page.shown.sex, RealisticSex.female);
+    for (var p = 0; p < 2; p++) {
+      page.selectPage(p);
+      await tester.pump();
+      for (var i = 0; i < page.rows.length; i++) {
+        if (page.rows[i].slider == null) continue;
+        page.moveTo(i);
+        final label = page.rows[i].label;
+        final was = page.rows[i].slider!.value;
+        await pad(PadButton.right);
+        final up = page.rows[i].slider!.value;
+        expect(up, greaterThan(was), reason: label);
+        await pad(PadButton.left);
+        await pad(PadButton.left);
+        expect(page.rows[i].slider!.value, lessThan(was), reason: label);
+        await pad(PadButton.right);
+        expect(page.rows[i].slider!.value, closeTo(was, 1e-9), reason: label);
+      }
+    }
+
+    // A taller woman with a changed part: the preview follows.
+    page.selectPage(0);
+    page.moveTo(1);
+    await pad(PadButton.right);
+    await pad(PadButton.right);
+    await pad(PadButton.r1);
+    expect(page.page, 1);
+    await pad(PadButton.right);
+    final made = page.shown;
+    expect(made.proportions.height, greaterThan(1));
+    expect(made.tweaks[BodyTweaks.ids.first], greaterThan(0));
+    await shown();
+    expect(
+      jsonEncode(realisticGlbDesign(stage.shownGlb!)!.toJson()),
+      jsonEncode(made.toJson()),
+    );
+
+    // X looks at the face and back; Y turns the view.
+    await pad(PadButton.west);
+    expect(page.cam.shot, RealisticShot.face);
+    await pad(PadButton.west);
+    expect(page.cam.shot, RealisticShot.body);
+    await pad(PadButton.north);
+
+    // Export (a controller: straight into the exports folder): the
+    // .glb reads back as this design, with every game move and the
+    // clips' sidecar beside it.
+    await tester.runAsync(page.exportGlb);
+    await tester.pump();
+    final files = Exports.folderOverride!.listSync().whereType<File>().toList();
+    final glbFile = files.singleWhere((f) => f.path.endsWith('.glb'));
+    final glb = glbFile.readAsBytesSync();
+    expect(
+      jsonEncode(realisticGlbDesign(glb)!.toJson()),
+      jsonEncode(made.toJson()),
+    );
+    final anims = [
+      for (final a in (_glbJson(glb)['animations'] as List).cast<Map>())
+        a['name'],
+    ];
+    expect(anims.toSet(), realisticMoveIds().toSet());
+    expect(
+      files.where((f) => f.path.endsWith(clipsSidecarSuffix)),
+      hasLength(1),
+    );
+    expect(find.textContaining('Something went wrong'), findsNothing);
+
+    // Saved to the Asset Locker as a realistic character, with a
+    // picture; a new character; loaded back the same.
+    await tester.runAsync(page.save);
+    await tester.pump();
+    final kept = (await tester.runAsync(
+      () => services.locker.list(type: AssetType.preset),
+    ))!;
+    expect(kept, hasLength(1));
+    expect(kept.single.extra['kind'], RealisticDesign.kind);
+    expect(kept.single.extra['model'], RealisticDesign.model);
+    expect(kept.single.tags, contains('realistic'));
+    final bytes = (await tester.runAsync(
+      () => services.locker.read(kept.single),
+    ))!;
+    expect(isRealisticBytes(bytes), isTrue);
+    page.selectPage(2);
+    page.moveTo(page.rows.indexWhere((r) => r.label == 'New character'));
+    await pad(PadButton.south);
+    await tester.pump();
+    expect(page.shown.proportions.height, 1);
+    expect(page.shown.sex, made.sex);
+    page.loadBytes(bytes);
+    await tester.pump();
+    expect(jsonEncode(page.shown.toJson()), jsonEncode(made.toJson()));
+
+    // A base-set character is not loaded here.
+    page.loadBytes(characterBytes(junoDesign));
+    await tester.pump();
+    expect(jsonEncode(page.shown.toJson()), jsonEncode(made.toJson()));
+    expect(find.textContaining('base set'), findsOneWidget);
+
+    await shown();
+    await tester.pumpWidget(const SizedBox());
+    await real(100);
+  }, timeout: const Timeout(Duration(minutes: 10)));
+}

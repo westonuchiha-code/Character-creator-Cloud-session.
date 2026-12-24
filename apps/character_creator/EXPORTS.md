@@ -1334,6 +1334,34 @@ Its `body` is the body type's id (`slim`, `lean`, `kid`: what loads) and
 `bodyName` its name as users see it (`Small frame`, `Large frame`, `Mini
 frame`). The same JSON is in a character `.glb`'s `extras.design`.
 
+## Realistic character: `<name>.glb` + `<name>.clips.json`
+
+From the Realistic Character Creator (Start menu). The same kind of file
+as a character's: glTF 2.0 binary, metres, +Y up, facing +Z, soles on
+y = 0, the same 17 joints by the same names, the same attach points
+(`extras.attachPoints`), animations at 30 fps under the same clip names
+with the same `extras.clips` and the same clips sidecar. A game that
+plays a Character Creator export plays this one the same way. What
+differs:
+
+| What | Value |
+|------|-------|
+| Told apart by | `extras.style` = `realistic` (and `extras.model` = `realistic`); `extras.body` is `male` or `female` |
+| Size | about 4,900 triangles (`extras.triangles`, `extras.vertices`, per piece in `extras.pieces`); smooth shading |
+| Skin | one skin; bound with the arms out in an A (`extras.bindPose`: `{arms: A, degrees: 40}`). The joints rest with the arms straight down, as on every character, so a move's rotations mean the same |
+| Body pieces | one mesh per zone, `body_<zone>` (`extras.bodyZones`: neck, chest, belly, hips, head, face, thighs, shins, arms, hands, feet): hide the ones a garment covers |
+| What it wears | `extras.wear`: each piece a mesh of its own (`node`, `wear_<id>`), with its `slot`, `label` and the zones it `covers`; hide or swap it |
+| Materials | `skin`, `under` (what it wears), `face`: unlit (`KHR_materials_unlit`), no vertex colours |
+| Pictures | `extras.textureSize` (1024); the light is painted into them (`extras.paintedLight`) |
+| Face | the mesh `body_face` on the `face` material. `extras.faces` is laid out as a character's (see Faces): `default`, `blink`, `lipSync`, `expressions`, `moods`, `sets`, `timing`, `textures`, plus this style's own `eyes`, `mouths`, `speech`, `blinkChain`, the `head` it started from (with an `age` marker) and `layers` (bare face, mouth, eyes, brows, over) for a game that mixes its own |
+| Design | `extras.design`: the realistic design (sex, the body sliders, the face); `realisticGlbDesign` reads it back. The Asset Locker save is this same JSON (kind `character`, model `realistic`) |
+
+The body sliders (Height, Head, Legs, Shoulders, Build and the ten
+part-by-part ones) are baked into the mesh, the joints and every move
+(`apps/character_creator/test/realistic_page_test.dart` reads the export
+back; `packages/character_kit/test/realistic_body_test.dart` checks the
+file).
+
 ## Character: `<name>.png`
 
 A picture of the character in the chosen pose, on a plain background.

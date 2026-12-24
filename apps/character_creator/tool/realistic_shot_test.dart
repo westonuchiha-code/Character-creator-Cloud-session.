@@ -1,0 +1,148 @@
+// Screenshots of the Realistic Character Creator's page: a TV with a
+// controller (1280×720), the Retroid Pocket Classic (1240×1080 px at
+// 2.75) and a phone (390×844 dp) with fingers.
+//
+//   flutter test --enable-impeller --enable-flutter-gpu \
+//     tool/realistic_shot_test.dart --dart-define=OUT=../../review/realistic
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:app_shell/app_shell.dart';
+import 'package:character_creator/main.dart';
+import 'package:character_creator/src/realistic/realistic_home.dart';
+import 'package:character_creator/src/realistic/realistic_stage.dart';
+import 'package:character_creator/src/theme.dart';
+import 'package:character_kit/realistic.dart';
+import 'package:engine3d/gpu.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pad_input/pad_input.dart';
+
+const out = String.fromEnvironment('OUT', defaultValue: '.');
+const _wait = int.fromEnvironment('WAIT');
+
+Future<void> _fonts() async {
+  for (final (fam, files) in [
+    ('PixelifySans', ['assets/fonts/PixelifySans.ttf']),
+    ('Barlow', ['assets/fonts/Barlow-600.ttf', 'assets/fonts/Barlow-700.ttf']),
+    (
+      'MaterialIcons',
+      [
+        '/opt/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+      ],
+    ),
+  ]) {
+    final l = FontLoader(fam);
+    for (final f in files) {
+      if (!File(f).existsSync()) continue;
+      l.addFont(Future.value(ByteData.sublistView(File(f).readAsBytesSync())));
+    }
+    await l.load();
+  }
+}
+
+void main() {
+  testWidgets('realistic creator shots', (t) async {
+    await t.runAsync(_fonts);
+    await t.runAsync(GpuRenderer.prepare);
+    addTearDown(t.view.reset);
+    final tmp = (await t.runAsync(
+      () => Directory.systemTemp.createTemp('realistic_shot'),
+    ))!;
+    final services = (await t.runAsync(
+      () => ShellServices.create(appConfig, root: tmp),
+    ))!;
+
+    Future<void> shot(
+      String name,
+      Size size,
+      double ratio, {
+      PadKind? pad,
+      required RealisticDesign design,
+      int page = 0,
+      int row = 0,
+      RealisticShot view = RealisticShot.body,
+    }) async {
+      t.view.physicalSize = size * ratio;
+      t.view.devicePixelRatio = ratio;
+      await t.pumpWidget(const SizedBox());
+      await t.pumpWidget(
+        RepaintBoundary(
+          key: const Key('s'),
+          child: ShellApp(
+            services: services,
+            home: (_) => Theme(
+              data: Cc.theme(),
+              child: Scaffold(
+                backgroundColor: Cc.night,
+                body: RealisticHome(pad: pad, start: design),
+              ),
+            ),
+          ),
+        ),
+      );
+      await t.pump(const Duration(milliseconds: 50));
+      final s = t.state<RealisticHomeState>(find.byType(RealisticHome));
+      s.selectPage(page);
+      s.moveTo(row);
+      s.cam.shot = view;
+      final stage = s.stageKey.currentState!;
+      for (var i = 0; i < 300 && stage.busy; i++) {
+        await t.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await t.pump(const Duration(milliseconds: 50));
+      }
+      // (WAIT: milliseconds of the idle played before the picture.)
+      for (var ms = 0; ms < _wait; ms += 50) {
+        await t.pump(const Duration(milliseconds: 50));
+      }
+      s.cam.snap();
+      await t.pump(const Duration(milliseconds: 100));
+      await t.pump(const Duration(milliseconds: 100));
+      final b = t.renderObject<RenderRepaintBoundary>(
+        find.byKey(const Key('s')),
+      );
+      final img = (await t.runAsync(() => b.toImage(pixelRatio: ratio)))!;
+      await t.runAsync(() async {
+        final png = await img.toByteData(format: ui.ImageByteFormat.png);
+        Directory(out).createSync(recursive: true);
+        File('$out/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+      });
+    }
+
+    const man = RealisticDesign(name: 'Man');
+    const woman = RealisticDesign(name: 'Woman', sex: RealisticSex.female);
+    await shot(
+      'realistic_tv_body',
+      const Size(1280, 720),
+      1,
+      pad: PadKind.xbox,
+      design: man,
+    );
+    await shot(
+      'realistic_tv_parts_face',
+      const Size(1280, 720),
+      1,
+      pad: PadKind.xbox,
+      design: woman,
+      page: 1,
+      row: 2,
+      view: RealisticShot.face,
+    );
+    await shot(
+      'realistic_retroid_save',
+      const Size(451, 393),
+      2.75,
+      pad: PadKind.xbox,
+      design: woman,
+      page: 2,
+      row: 1,
+    );
+    await shot('realistic_phone_body', const Size(390, 844), 2, design: man);
+    await t.pumpWidget(const SizedBox());
+    await t.runAsync(() => tmp.delete(recursive: true));
+  }, timeout: const Timeout(Duration(minutes: 10)));
+}

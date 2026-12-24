@@ -46,6 +46,7 @@ says what each file is for.
 20. [If something goes wrong](#20-if-something-goes-wrong)
 21. [Keeping this manual up to date](#21-keeping-this-manual-up-to-date)
 22. [Game UI](#22-game-ui)
+23. [Realistic Character Creator](#23-realistic-character-creator)
 
 ---
 
@@ -56,6 +57,7 @@ All creators are inside the one app. Open them from the Start menu.
 | Creator | What it makes | Saved as | Main export |
 |---|---|---|---|
 | Character Creator | People: body, face, hair, clothes, jewels, prints, gear | `character` | `.glb` with moves, `.png`, portraits |
+| Realistic Character Creator | People in the painted-texture style: the man or the woman, body sliders (first step) | `character` (model `realistic`) | `.glb` with moves |
 | Weapon Creator | Swords, shields and vape wands, built from parts | `weapon` | `.glb`, inventory icon |
 | Ride Creator | Skateboards | `ride` | `.glb` |
 | Vehicle Creator | Karts, cars, monster trucks and boats (toy-like, mix and match) | `vehicle` | `.glb` + `.vehicle.json` |
@@ -214,6 +216,8 @@ right change a setting on the spot; B or Start closes.
   Room Creator, Vehicle Creator, Item Creator, Car Creator, Monster Creator.
   Switching keeps each creator's work, undo history, page and camera, so you
   can come back to it.
+- **Realistic Character Creator** (from the Character Creator): the
+  second, painted-texture style (section 23).
 - **Effects**: the effects library (section 13).
 - **Game UI**: the game interface kit (section 22).
 - **Game pack** (from the Character Creator). The Poster maker is hidden (see section 14).
@@ -3183,3 +3187,39 @@ screens with soft edges, so they come as `<name>.png` and
 style (`neon_speedo`). Full detail for game makers: EXPORTS.md, "Racing
 HUD: ten styles". A single export also goes to the Asset Locker's
 Sprites.
+
+---
+
+## 23. Realistic Character Creator
+
+Start menu → **Realistic Character Creator** (from the Character Creator).
+The Character Creator's second style: people with painted skin and faces
+on smooth bodies, on the same skeleton, so every move plays on them. It is
+kept separate from the Character Creator: its characters are saved, loaded
+and exported here.
+
+This is its first step: the body. Faces, accessories, shoes, clothes and
+hair are not in the page yet.
+
+The preview on the right is the exported file itself, read back and
+playing its idle, so what you see is what a game gets. Drag it (or **Y**)
+to turn it; **X** switches between the whole body and the face. On a phone
+held upright the preview is above the rows.
+
+Pages (LB/RB flip them; up and down pick a row, left and right change it,
+A chooses, B closes):
+
+- **Body**: **Body** (Man / Woman), then the sliders every character has:
+  **Height, Head, Legs, Shoulders, Build** (85% to 115%). **As measured**
+  puts every slider back.
+- **Part by part**: **Neck length, Neck width, Torso width, Torso length,
+  Hips, Arm thickness, Arm length, Hand size, Leg thickness, Foot size**
+  (-100 to +100). **Parts as measured** puts these back.
+- **Save**: **Name**; **Save to Asset Locker** (Presets, with a picture;
+  kind `character`, model `realistic`); **Load from Asset Locker** (only
+  realistic characters load here: a Character Creator character is refused
+  with a message); **Export 3D model (.glb)** (every game move baked for
+  this body, with its clips sidecar); **Export 3D model, all moves (.glb)**
+  (the dances too); **New character**.
+
+What the file holds, for game makers: EXPORTS.md, "Realistic character".

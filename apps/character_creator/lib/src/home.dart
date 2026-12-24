@@ -49,6 +49,7 @@ import 'portraits.dart';
 import 'game_pack/equip_set.dart' show openEquipSet;
 import 'game_pack/game_pack_page.dart';
 import 'posters/poster_page.dart';
+import 'realistic/realistic_home.dart';
 import 'render.dart';
 import 'rides/ride_controller.dart';
 import 'rides/ride_render.dart';
@@ -1035,6 +1036,11 @@ class CreatorHomeState extends State<CreatorHome>
           context,
           pad: inputMode == InputMode.pad ? padKind : null,
         );
+      case 'realistic':
+        await openRealistic(
+          context,
+          pad: inputMode == InputMode.pad ? padKind : null,
+        );
       case 'gameui':
         await openGameUi(
           context,
@@ -1279,6 +1285,13 @@ List<MenuPage> creatorMenuPages(
           'subject:monsters',
           Icons.pest_control_outlined,
           'Monster Creator',
+        ),
+      // (The Character Creator's second style: painted-texture people.)
+      if (subject == SubjectKind.character)
+        const MenuEntry(
+          'realistic',
+          Icons.face_retouching_natural,
+          realisticCreatorName,
         ),
       const MenuEntry('effects', Icons.auto_awesome, 'Effects'),
       const MenuEntry('gameui', Icons.grid_view, 'Game UI'),

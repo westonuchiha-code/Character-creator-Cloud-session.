@@ -440,6 +440,57 @@ class RealisticHomeState extends State<RealisticHome> {
     final settings = Shell.of(context).settings;
     final list = rows;
     if (at >= list.length) at = list.length - 1;
+    // (A phone held upright: the preview above the rows, not squeezed
+    // beside them.)
+    final view = MediaQuery.sizeOf(context);
+    final tall = view.height > view.width * 1.2;
+    final rowList = ListView.builder(
+      key: const Key('realisticRows'),
+      controller: _scroll,
+      itemExtent: _rowHeight,
+      itemCount: list.length,
+      itemBuilder: (context, i) => _Row(
+        key: ValueKey('realistic ${list[i].label}'),
+        row: list[i],
+        on: i == at,
+        big: big,
+        onTap: () {
+          moveTo(i);
+          if (list[i].run != null && !busy) unawaited(choose());
+        },
+      ),
+    );
+    final preview = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: ClipRect(
+            child: RealisticStage(
+              key: stageKey,
+              design: design,
+              cam: cam,
+              look: savedLook(settings),
+              backdrop: savedBackdrop(settings),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          '${design.name}: ${design.sex.label.toLowerCase()}, '
+          '${(design.spec.height * 100).round()} cm',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Cc.head(big ? 20 : 15, color: Cc.amber),
+        ),
+        Text(
+          busy ? 'Working…' : message,
+          key: const Key('realisticMessage'),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: Cc.label(big ? 16 : 12, color: Cc.dim),
+        ),
+      ],
+    );
     return PadScope(
       autofocus: false,
       onButton: onPad,
@@ -455,64 +506,23 @@ class RealisticHomeState extends State<RealisticHome> {
           (PadButton.north, 'Turn'),
           (PadButton.east, 'Close'),
         ],
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(
-              width: big ? 360 : 200,
-              child: ListView.builder(
-                key: const Key('realisticRows'),
-                controller: _scroll,
-                itemExtent: _rowHeight,
-                itemCount: list.length,
-                itemBuilder: (context, i) => _Row(
-                  key: ValueKey('realistic ${list[i].label}'),
-                  row: list[i],
-                  on: i == at,
-                  big: big,
-                  onTap: () {
-                    moveTo(i);
-                    if (list[i].run != null && !busy) unawaited(choose());
-                  },
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
+        child: tall
+            ? Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: ClipRect(
-                      child: RealisticStage(
-                        key: stageKey,
-                        design: design,
-                        cam: cam,
-                        look: savedLook(settings),
-                        backdrop: savedBackdrop(settings),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '${design.name}: ${design.sex.label.toLowerCase()}, '
-                    '${(design.spec.height * 100).round()} cm',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Cc.head(big ? 20 : 15, color: Cc.amber),
-                  ),
-                  Text(
-                    busy ? 'Working…' : message,
-                    key: const Key('realisticMessage'),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Cc.label(big ? 16 : 12, color: Cc.dim),
-                  ),
+                  Expanded(flex: 5, child: preview),
+                  const SizedBox(height: 8),
+                  Expanded(flex: 6, child: rowList),
+                ],
+              )
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(width: big ? 360 : 200, child: rowList),
+                  const SizedBox(width: 10),
+                  Expanded(child: preview),
                 ],
               ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -558,12 +568,13 @@ class _Row extends StatelessWidget {
               const SizedBox(width: 8),
             ],
             if (s == null)
+              // (A long label on a small screen shrinks to fit: it is
+              // never cut short.)
               Expanded(
-                child: Text(
-                  row.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(row.label, maxLines: 1, style: text),
                 ),
               )
             else
