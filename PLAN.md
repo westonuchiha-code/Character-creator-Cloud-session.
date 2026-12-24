@@ -526,3 +526,15 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 19. ANSWERED: painted-way heads were flat/doll-like; owner: "Yeah go back to my pictures with the new neck". Projected faces + new neck + age marker per head; one man + one woman (young) first.
 20. ANSWERED: Fable cloth sheet 1 (stage): "Kick looks good". Next: walk numbers to HEAD, .glb sheet, kneeling, coat.
 21. OWNER (2026-12-24): "This skirt needs to be a background task while we work on other stuff cuz I can't f****** stand this being the main goddamn project". So: Fable cloth runs quietly; I check its sheets myself (close-ups, both sides, every base) and send only when it is truly right. No skirt talk otherwise.
+
+## OVERNIGHT ORDER (owner, 2026-12-24, verbatim: "I'm just going to go ahead and approve you finishing the list so that in the morning I can wake up to being able to start new stuff okay? Keep going one at a time though don't just start everything at once just one at a time until everything is finished make sure you save your work cuz I might not respond for 12 hours")
+Running now: realistic heads (Fable), skirt/cloth (Fable, background), car fronts plate fix + commit (Fable).
+Then ONE new job at a time, each started only when one finishes, commit after each, push now and then (standing yes):
+1. Energy phase 2: shrink the big wave's glow, run the unrun tests one by one, re-make sheets, commit (Opus; notes scratchpad/energy/NOTES_phase2.txt).
+2. Paintbrush: commit the build-out as is (no face work), then brush moves (Fable, approved).
+3. Outdoor fixes (Fable, approved): night lighting, wet roads, shadows, skies, backdrops, one at a time, sheets sent each.
+4. Japan step c (three-wheel layout option, every body) and step d (ladder rack, cab guard, bed load), then 10m5 steps (Fable, approved).
+5. Realistic Character Creator step 1 (Opus; Start-menu entry, tests, screenshots, commit).
+6. Docs/wiring (Opus): EXPORTS/MANUAL for arcade, forest/industrial, energy, brush; energy moves in the picker.
+7. Extra body sliders 10n2, after the heads are approved.
+Not tonight (new stuff for the morning): 10n3 realistic accessories/shoes/clothes/hair, garage decorations.
