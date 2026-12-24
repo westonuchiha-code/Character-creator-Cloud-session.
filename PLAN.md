@@ -516,3 +516,5 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 10. ANSWERED: tunnel hill "looks okay"; clothing physics restart "Yeah" (Opus started).
 11. ANSWERED: stripe "Yes save the stripe"; new fronts (10m4) next on the same agent.
 12. ANSWERED: smooth tunnel hill "Yes save it"; the same agent then starts night lighting (10j9).
+13. ANSWERED: 10m4 new fronts "Yeah they look good, fix the plate" (car agent, paused; resumes when a slot frees).
+## Paused (at most two agents at once, owner 2026-12-24): running = faces, clothing physics. Waiting to resume, in order: car fronts (plate fix + commit), outdoor night lighting, realistic app step 1, energy phase 2 commit, paintbrush commit + moves, taxi/police (committed, last test run).
