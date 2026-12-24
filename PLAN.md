@@ -504,8 +504,8 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - 2026-12-14: list started. Everything paused until the owner sets item 1.
 
 ## Waiting on the owner (ask until answered; owner 2026-12-24)
-1. Tunnel hill (10j8 fix): sent second_sheet; it reads as a smooth green dome. Fix further, or fine?
-2. Japan step b (10m3 b, business stripe livery): go?
-3. Outdoor fixes (10j9): first step from the review list (night lighting suggested first): go?
+1. ANSWERED: tunnel hill: "make it rougher and more natural" (sent to the outdoor agent).
+2. ANSWERED: Japan step b: "Yeah as an option" (started).
+3. ANSWERED: night lighting next ("Sure"): starts when the outdoor fix agent finishes.
 4. Car variety report (10m4): new parts need a yes and photos.
 5. Garage decorations: last, needs the owner's input.
