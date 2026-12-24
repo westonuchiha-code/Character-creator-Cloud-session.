@@ -1063,9 +1063,21 @@ Categories and pages:
   Under (skid plates, spare wheel).
 - **Livery**: Livery (pattern, colours, race number; the newest:
   Lightning, Diagonal bands and Sunrise, a '70s sun rising from the
-  sill), Stickers (door,
-  quarter, bonnet, window, rear), Plates (rear and front plate, banner; you
-  type the words), Wear (wear and dirt).
+  sill; the race number also comes as a **Colour disc**, a **Number
+  board** and **Shadowed numerals** in two colours of your own, **Number
+  colour** and **Number second colour**, and **Number on top** puts it
+  on the bonnet, the roof or both as well as the doors), Lettering (a
+  big **Script** along each side in your own words: Handwriting,
+  Blackletter, Comic or Arcade; and a trade's **Signwriting**: an Arched
+  name, an Oval badge, a Framed panel or a Menu board, from the name and
+  the line you type (a menu board takes the line's words, commas between
+  them). It goes on the panel behind the doors on a van, over the back
+  wheel on a blank box side, and across the doors on a short car; words
+  too long for a body are set on more lines or in smaller letters, never
+  cut through a letter. **Lettering colour** and **Lettering second
+  colour** are the letters' and their shadow's or board's), Stickers
+  (door, quarter, bonnet, window, rear), Plates (rear and front plate,
+  banner; you type the words), Wear (wear and dirt).
 - **Damage** (battle damage, for a game's car health): four stages for
   each part on its own: Good, Beat up (scuffs, scratched paint, small
   dents, chipped glass), Damaged (real dents, cracked glass and lamps, a

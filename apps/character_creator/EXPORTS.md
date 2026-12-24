@@ -2023,6 +2023,19 @@ know is in `gameData`:
   livery's, as before (new ids: `lightning`, `diagonalBands`,
   `sunrise`). Both are already painted in the picture; the ids are for
   a game that wants to name or sort cars by their paintwork.
+- `livery.number` (the numerals, or null), `livery.numberStyle`
+  (`plain`, `panel`, `roundel`, `disc`, `board`, `shadowed`),
+  `livery.numberTop` (`none`, `bonnet`, `roof`, `both`: where it is
+  painted besides the doors) and `livery.numberColors` (two opaque ARGB
+  numbers; used by `disc`, `board` and `shadowed`). A game that numbers
+  its own grid sets the design's text `number` and builds each car; the
+  numerals are part of the picture.
+- `livery.script` (the side script's words, when it has one) and
+  `livery.sign` (`style`: `arch`, `oval`, `panel`, `menu`; `name` and
+  `line`: the words as typed), with `livery.letterColors` (two opaque
+  ARGB numbers). The lettering is painted in the picture on both sides,
+  reading the right way on each; the words are in the data so a game can
+  show a shop's name in a caption or match a van to its shop.
 - **Metal flake** (`finish: flake`): the flakes are texels of the
   picture; draw it unfiltered (`textureFilter: nearest`) to keep them
   crisp.

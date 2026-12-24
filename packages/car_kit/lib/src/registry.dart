@@ -16,6 +16,7 @@ import 'lights.dart';
 import 'model.dart' show carStockGlass;
 import 'mounts.dart';
 import 'paint/finish.dart';
+import 'paint/lettering.dart';
 import 'paint/livery.dart';
 import 'paint/patterns.dart';
 import 'paint/service_crests.dart';
@@ -147,6 +148,7 @@ class CarText {
     required this.maxWidth,
     this.maxLength = 99,
     this.canBeEmpty = true,
+    this.caps = true,
   });
   final String id, label, start;
 
@@ -158,11 +160,14 @@ class CarText {
   final int maxWidth, maxLength;
   final bool canBeEmpty;
 
+  /// Typed in capitals (a script keeps its small letters).
+  final bool caps;
+
   /// [text] as it can be typed here: in capitals, what is not allowed
   /// left out, cut to what fits.
   String clean(String text) {
     final b = StringBuffer();
-    for (final ch in text.toUpperCase().split('')) {
+    for (final ch in (caps ? text.toUpperCase() : text).split('')) {
       if (!allowed.contains(ch)) continue;
       if (b.length >= maxLength || typedWidth('$b$ch') > maxWidth) break;
       b.write(ch);
@@ -884,6 +889,36 @@ abstract final class CarKit {
       sparse: true,
     ),
     CarSlot(
+      NumberTop.slot,
+      'Number on top',
+      [
+        for (final n in NumberTop.values)
+          CarOption(n.name, n.label, note: n.note),
+      ],
+      area: 'livery',
+      sparse: true,
+    ),
+    CarSlot(
+      ScriptStyle.slot,
+      'Side script',
+      [
+        for (final n in ScriptStyle.values)
+          CarOption(n.name, n.label, note: n.note),
+      ],
+      area: 'livery',
+      sparse: true,
+    ),
+    CarSlot(
+      SignStyle.slot,
+      'Signwriting',
+      [
+        for (final n in SignStyle.values)
+          CarOption(n.name, n.label, note: n.note),
+      ],
+      area: 'livery',
+      sparse: true,
+    ),
+    CarSlot(
       StickerSlots.door,
       'Door stickers',
       [
@@ -1004,6 +1039,38 @@ abstract final class CarKit {
       allowed: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-.! ',
       maxWidth: 60,
     ),
+    // (The side script keeps its small letters; the signwriting's name
+    // too. A menu board's lines are the trade's words between commas.)
+    CarText(
+      CarTexts.script,
+      'Side script',
+      'Night Runner',
+      allowed:
+          'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+          "0123456789-.!&' ",
+      maxWidth: 999,
+      maxLength: 14,
+      caps: false,
+    ),
+    CarText(
+      CarTexts.signName,
+      'Sign name',
+      'Sunny Bakery',
+      allowed:
+          'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+          "0123456789-.!&' ",
+      maxWidth: 999,
+      maxLength: 14,
+      caps: false,
+    ),
+    CarText(
+      CarTexts.signLine,
+      'Sign line',
+      'FRESH EVERY DAY',
+      allowed: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-.!&', ",
+      maxWidth: 999,
+      maxLength: 32,
+    ),
   ];
 
   static CarText? text(String id) {
@@ -1021,6 +1088,12 @@ abstract final class CarKit {
     ],
     patternColors: [
       for (final c in ['pattern1', 'pattern2']) channel(c)!.valueIn(d),
+    ],
+    numberColors: [
+      for (final c in ['number1', 'number2']) channel(c)!.valueIn(d),
+    ],
+    letterColors: [
+      for (final c in ['lettering1', 'lettering2']) channel(c)!.valueIn(d),
     ],
   );
 
@@ -1244,6 +1317,34 @@ abstract final class CarKit {
       'livery3',
       'Livery third colour',
       0xFFF2D640,
+      _liverySwatches,
+      area: 'livery',
+    ),
+    CarChannel(
+      'number1',
+      'Number ground',
+      0xFFF2D640,
+      _liverySwatches,
+      area: 'livery',
+    ),
+    CarChannel(
+      'number2',
+      'Numerals',
+      0xFF141418,
+      _liverySwatches,
+      area: 'livery',
+    ),
+    CarChannel(
+      'lettering1',
+      'Lettering',
+      0xFFF4F1E6,
+      _liverySwatches,
+      area: 'livery',
+    ),
+    CarChannel(
+      'lettering2',
+      'Lettering shadow',
+      0xFF1D2B5C,
       _liverySwatches,
       area: 'livery',
     ),

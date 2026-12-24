@@ -82,6 +82,9 @@ void main() {
         [
           'livery',
           'number',
+          'numberTop',
+          'script',
+          'signwriting',
           'stickerDoor',
           'stickerQuarter',
           'stickerBonnet',
@@ -104,7 +107,7 @@ void main() {
       }
       expect(
         [for (final t in CarKit.texts) t.id],
-        ['plate', 'number', 'banner'],
+        ['plate', 'number', 'banner', 'script', 'signName', 'signLine'],
       );
     });
 
@@ -200,7 +203,17 @@ void main() {
       expect(problems.where((p) => p.contains('motto')), hasLength(1));
       final r = CarKit.repair(d);
       expect(CarKit.validate(r), isEmpty);
-      expect(r.texts.keys, unorderedEquals(['plate', 'number', 'banner']));
+      expect(
+        r.texts.keys,
+        unorderedEquals([
+          'plate',
+          'number',
+          'banner',
+          'script',
+          'signName',
+          'signLine',
+        ]),
+      );
       expect(r.texts['plate'], CarKit.text('plate')!.clean('far too long'));
     });
 

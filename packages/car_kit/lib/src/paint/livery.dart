@@ -12,6 +12,7 @@ import '../bodies/body.dart';
 import '../design.dart';
 import '../geometry.dart';
 import 'finish.dart';
+import 'lettering.dart';
 import 'page.dart';
 import 'patterns.dart';
 import 'service_crests.dart';
@@ -97,7 +98,20 @@ enum RaceNumber {
   none('None', 'No number'),
   roundel('Roundel', 'Black on a white disc'),
   panel('Panel', 'Black on a white panel, a rally door plate'),
-  plain('Plain', 'White numerals, edged black');
+  plain('Plain', 'White numerals, edged black'),
+  disc(
+    'Colour disc',
+    'A disc in the number\'s colour, ringed, its numerals in the second',
+  ),
+  board(
+    'Number board',
+    'A square board in the number\'s colour, lined, its numerals in the '
+        'second',
+  ),
+  shadowed(
+    'Shadowed',
+    'Big numerals in the number\'s colour, a drop shadow in the second',
+  );
 
   const RaceNumber(this.label, this.note);
   final String label, note;
@@ -175,6 +189,8 @@ abstract final class StickerSlots {
 /// The typed words a car carries: their ids.
 abstract final class CarTexts {
   static const plate = 'plate', number = 'number', banner = 'banner';
+  static const script = 'script';
+  static const signName = 'signName', signLine = 'signLine';
 }
 
 /// A car's livery, stickers, plates and wear.
@@ -200,12 +216,22 @@ class LiverySpec {
     this.finish = PaintFinish.solid,
     this.pattern = BodyPattern.none,
     this.patternColors = const [0xFFF4F1E6, 0xFFE0408C],
+    this.numberTop = NumberTop.none,
+    this.numberColors = const [0xFFF2D640, 0xFF141418],
+    this.script = ScriptStyle.none,
+    this.scriptText = 'Night Runner',
+    this.sign = SignStyle.none,
+    this.signName = 'Sunny Bakery',
+    this.signLine = 'FRESH EVERY DAY',
+    this.letterColors = const [0xFFF4F1E6, 0xFF1D2B5C],
   });
 
   factory LiverySpec.of(
     CarDesign d, {
     List<int>? colors,
     List<int>? patternColors,
+    List<int>? numberColors,
+    List<int>? letterColors,
   }) => LiverySpec(
     livery: Livery.of(d),
     number: RaceNumber.of(d),
@@ -227,6 +253,14 @@ class LiverySpec {
     finish: PaintFinish.of(d),
     pattern: BodyPattern.of(d),
     patternColors: patternColors ?? const [0xFFF4F1E6, 0xFFE0408C],
+    numberTop: NumberTop.of(d),
+    numberColors: numberColors ?? const [0xFFF2D640, 0xFF141418],
+    script: ScriptStyle.of(d),
+    scriptText: d.texts[CarTexts.script] ?? 'Night Runner',
+    sign: SignStyle.of(d),
+    signName: d.texts[CarTexts.signName] ?? 'Sunny Bakery',
+    signLine: d.texts[CarTexts.signLine] ?? 'FRESH EVERY DAY',
+    letterColors: letterColors ?? const [0xFFF4F1E6, 0xFF1D2B5C],
   );
 
   final Livery livery;
@@ -259,6 +293,20 @@ class LiverySpec {
   final BodyPattern pattern;
   final List<int> patternColors;
 
+  /// The number on the bonnet and the roof too; the colours of the
+  /// number styles that take them (its ground, its numerals).
+  final NumberTop numberTop;
+  final List<int> numberColors;
+
+  /// The side script and the signwriting (paint/lettering.dart), their
+  /// words and their two colours (the letters; their shadow, outline or
+  /// ground).
+  final ScriptStyle script;
+  final String scriptText;
+  final SignStyle sign;
+  final String signName, signLine;
+  final List<int> letterColors;
+
   /// The banner's picture (null: none).
   Decal? get bannerArt =>
       bannerIds.contains(banner) ? bannerArtOf(banner, bannerText) : null;
@@ -275,6 +323,14 @@ class LiverySpec {
     'pattern': pattern.name,
     'patternColors': patternColors.take(pattern.colours).toList(),
     'number': number == RaceNumber.none ? null : numberText,
+    if (number != RaceNumber.none) 'numberStyle': number.name,
+    if (number != RaceNumber.none) 'numberTop': numberTop.name,
+    if (number != RaceNumber.none) 'numberColors': numberColors,
+    if (script != ScriptStyle.none || sign != SignStyle.none)
+      'letterColors': letterColors,
+    if (script != ScriptStyle.none) 'script': scriptText,
+    if (sign != SignStyle.none)
+      'sign': {'style': sign.name, 'name': signName, 'line': signLine},
     'plate': {
       'style': plate.name,
       'text': plateText,
@@ -367,12 +423,7 @@ class LiveryFrame {
 class LiveryPaint {
   LiveryPaint(this.spec, this.f)
     : _coats = [for (final c in spec.colors) Coat(spec.finish, c)],
-      pattern = PatternPaint(
-        spec.pattern,
-        f,
-        spec.patternColors,
-        spec.finish,
-      );
+      pattern = PatternPaint(spec.pattern, f, spec.patternColors, spec.finish);
   final LiverySpec spec;
   final LiveryFrame f;
   final List<Coat> _coats;
@@ -700,10 +751,53 @@ class DecalSpots {
 
 /// A race number's picture: [text] (one or two numerals) in the Arcade
 /// font, doubled.
-Decal numberArt(RaceNumber style, String text) {
-  final digits = arcadeNumerals(text);
-  final w = digits.w, h = digits.h;
+Decal numberArt(
+  RaceNumber style,
+  String text, {
+  List<int> colors = const [0xFFF2D640, 0xFF141418],
+}) {
+  final black = arcadeNumerals(text);
+  final w = black.w, h = black.h;
+  final ground = colors[0] | 0xFF000000, ink = colors[1] | 0xFF000000;
+  // (The numerals in a colour.)
+  Decal inked(int c) {
+    final d = Decal(w, h);
+    for (var i = 0; i < w * h; i++) {
+      if (black.px[i] != 0) d.px[i] = c;
+    }
+    return d;
+  }
+
+  final digits = black;
   switch (style) {
+    case RaceNumber.disc:
+      // (Two numerals: a disc drawn out to a pill.) Its ring: a line
+      // just inside its edge.
+      const r = 12.5;
+      final extra = math.max(0, w - 15);
+      final d = Decal.shape(25 + extra, 25, (x, y) {
+        final cx = x.clamp(r, r + extra);
+        final dx = x - cx, dy = y - r;
+        final q = math.sqrt(dx * dx + dy * dy);
+        if (q >= r) return 0;
+        return q > r - 2.6 && q < r - 1.2 ? ink : ground;
+      });
+      d.stamp(inked(ink), (d.w - w) ~/ 2, (25 - h) ~/ 2);
+      return d;
+    case RaceNumber.board:
+      final bw = math.max(w + 10, 25);
+      final d = Decal(bw, 25)..rect(0, 0, bw, 25, ink);
+      d.rect(1, 1, bw - 2, 23, ground);
+      d.rect(3, 3, bw - 6, 1, ink);
+      d.rect(3, 21, bw - 6, 1, ink);
+      d.stamp(inked(ink), (bw - w) ~/ 2, (25 - h) ~/ 2 + 1);
+      return d;
+    case RaceNumber.shadowed:
+      final d = Decal(w + 2, h + 2);
+      d.stamp(inked(ink), 2, 2);
+      d.stamp(inked(ink), 1, 1);
+      d.stamp(inked(ground), 0, 0);
+      return d;
     case RaceNumber.none:
       return Decal(1, 1);
     case RaceNumber.plain:
@@ -771,9 +865,106 @@ void paintStickers(
     final (x, y) = f.texel(PanelFace.top, spots.bonnet.$1, spots.bonnet.$2);
     stampDecal(page, art, x, y, turn: true, within: Atlas.top);
   }
-  if (spec.number != RaceNumber.none) {
-    sides(numberArt(spec.number, spec.numberText), spots.number);
+  final b = f.body;
+  final tx = f.length / Atlas.sideR.w;
+  final fa = b.frontAxleS, ra = b.rearAxleS, arch = b.archRadius;
+  final ty = (f.frame.y1 - f.frame.y0) / Atlas.sideR.h;
+  // Signwriting: on the panel behind the doors where there is one wide
+  // enough (a van's side), else across the doors between the wheels.
+  final (signS, signRoom, signLow, signTop) = signSpot(f);
+  if (signArt(
+        spec.sign,
+        spec.signName,
+        spec.signLine,
+        spec.letterColors[0] | 0xFF000000,
+        spec.letterColors[1] | 0xFF000000,
+        maxW: (signRoom / tx).floor().clamp(30, 64),
+        maxH: ((signTop - signLow) / ty).floor(),
+      )
+      case final art?) {
+    final mid = math.max(signTop - art.h * ty / 2, signLow + art.h * ty / 2);
+    sides(art, (signS, mid));
   }
+  // The side script: along the sill between the wheels.
+  final room = ra - fa - 2 * arch - 0.08;
+  if (scriptArt(
+        spec.script,
+        spec.scriptText,
+        spec.letterColors[0] | 0xFF000000,
+        spec.letterColors[1] | 0xFF000000,
+        maxW: (room / tx).floor(),
+      )
+      case final art?) {
+    sides(art, ((fa + ra) / 2, f.sill + 0.045 + art.h * ty / 2));
+  }
+  if (spec.number != RaceNumber.none) {
+    final art = numberArt(
+      spec.number,
+      spec.numberText,
+      colors: spec.numberColors,
+    );
+    sides(art, spots.number);
+    // On the top too: the bonnet (a body with none: the roof's front),
+    // the roof.
+    final roof = b.roofSpan;
+    final hasBonnet = b.cabin.first.$1 > 0.62;
+    final rs = roof.$2 - roof.$1;
+    final mid = (roof.$1 + roof.$2) / 2;
+    // (A body with no bonnet and a roof too short for two: one, in the
+    // roof's middle.)
+    final two = rs > 1.3;
+    final at = <double>[
+      if (spec.numberTop.onBonnet)
+        hasBonnet
+            ? b.cabin.first.$1 * 0.5
+            : (two && spec.numberTop.onRoof ? roof.$1 + 0.36 : mid),
+      if (spec.numberTop.onRoof)
+        if (hasBonnet || !spec.numberTop.onBonnet)
+          mid
+        else if (two)
+          roof.$2 - 0.36,
+    ];
+    for (final s in at) {
+      final (x, y) = f.texel(PanelFace.top, s, 0);
+      stampDecal(page, art, x, y, turn: true, within: Atlas.top);
+    }
+  }
+}
+
+/// Where [f]'s signwriting goes on a side: its middle (metres back from
+/// the nose), the room it has along the car, and its lowest and highest
+/// lines. A blank box side (a panel van's) takes it over the rear wheel,
+/// a side with a panel behind the doors takes it there, any other across
+/// the doors between the wheels.
+(double s, double room, double low, double top) signSpot(LiveryFrame f) {
+  final b = f.body;
+  final fa = b.frontAxleS, ra = b.rearAxleS, arch = b.archRadius;
+  final s0 = fa + arch + 0.05, s1 = ra - arch - 0.05;
+  final low = f.sill + 0.05;
+  // (Under the windows all along it.)
+  double top(double s, double room) =>
+      [
+        for (final ds in [-0.4, 0.0, 0.4]) f.belt(s + ds * room),
+      ].reduce(math.min) -
+      0.06;
+  if (b.doors.isNotEmpty) {
+    final back = b.doors.last.toS + 0.07;
+    final overWheel = b.wheelRadius + arch + 0.06;
+    final end = b.length - 0.15;
+    if (end - back > 0.9 &&
+        top((back + end) / 2, end - back) > overWheel + 0.6) {
+      final room = math.min(end - back, 1.1);
+      final s = back + room / 2;
+      return (s, room, overWheel, math.min(top(s, room), overWheel + 0.85));
+    }
+    if (s1 - back > 0.62) {
+      final s = (back + s1) / 2;
+      return (s, s1 - back, low, top(s, s1 - back));
+    }
+  }
+  // (Across the doors, as a signwriter letters a short car.)
+  final room = math.min(s1 - s0, 1.1);
+  return ((s0 + s1) / 2, room, low, top((s0 + s1) / 2, room));
 }
 
 /// Paints the window stickers' tiles: the banner, the back window's and

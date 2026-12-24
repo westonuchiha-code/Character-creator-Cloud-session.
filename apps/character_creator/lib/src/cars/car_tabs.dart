@@ -358,6 +358,20 @@ final List<CarCategory> carCategories = [
           ..._colours(c, const ['livery1', 'livery2', 'livery3']),
           ?_slot(c, 'number', 'side'),
           _text(c, CarTexts.number),
+          ?_slot(c, 'numberTop', 'full'),
+          ..._colours(c, const ['number1', 'number2']),
+        ],
+      ),
+      CarPage(
+        'Lettering',
+        'side',
+        (c) => [
+          ?_slot(c, 'script', 'side'),
+          _text(c, CarTexts.script),
+          ?_slot(c, 'signwriting', 'side'),
+          _text(c, CarTexts.signName),
+          _text(c, CarTexts.signLine),
+          ..._colours(c, const ['lettering1', 'lettering2']),
         ],
       ),
       CarPage(

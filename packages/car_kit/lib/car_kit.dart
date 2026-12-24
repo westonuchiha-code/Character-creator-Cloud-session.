@@ -32,6 +32,7 @@ export 'src/mounts.dart';
 export 'src/paint/finish.dart'
     show Coat, PaintFinish, TrimStyle, TwoTone, bakeFinish, isPaintTexel;
 export 'src/paint/cabin_page.dart' show BackAtlas, EngineAtlas, cabinTexels;
+export 'src/paint/lettering.dart';
 export 'src/paint/livery.dart';
 export 'src/paint/patterns.dart';
 export 'src/paint/page.dart' show pageTexels;

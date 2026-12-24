@@ -228,9 +228,9 @@ void main() {
             reason: why,
           );
           // The pattern's own colour is on the page.
-          final near = [
-            for (final t in regions) ..._texels(m.page!, t),
-          ].where((c) => _dist(c, one) < 70).length;
+          final near = [for (final t in regions) ..._texels(m.page!, t)]
+              .where((c) => _dist(c, one) < 70)
+              .length;
           if (p != BodyPattern.woodgrain) {
             expect(near, greaterThan(40), reason: why);
           }
@@ -285,5 +285,172 @@ void main() {
       expect(plainOnes, greaterThan(15));
       expect(seen.length, greaterThan(5));
     });
+  });
+
+  group('numbers, script and signwriting', () {
+    const ink = 0xFFE02090, ground = 0xFF20D0C0;
+
+    /// Texels of [t] on [page] that differ from [plain]'s.
+    int changed(Uint32List page, Uint32List plain, Tex t) {
+      var n = 0;
+      final was = _texels(plain, t).iterator;
+      for (final c in _texels(page, t)) {
+        was.moveNext();
+        if (c != was.current) n++;
+      }
+      return n;
+    }
+
+    test('are livery slots with their own colours and words', () {
+      for (final id in ['numberTop', 'script', 'signwriting']) {
+        expect(CarKit.slot(id)!.area, 'livery', reason: id);
+      }
+      for (final c in ['number1', 'number2', 'lettering1', 'lettering2']) {
+        expect(CarKit.channel(c)!.area, 'livery', reason: c);
+      }
+      // The owner's words keep their small letters; a new car's are
+      // real words.
+      expect(CarKit.text('script')!.clean('Night Runner'), 'Night Runner');
+      final spec = CarKit.liveryOf(CarKit.start);
+      expect(spec.script, ScriptStyle.none);
+      expect(spec.sign, SignStyle.none);
+      expect(spec.numberTop, NumberTop.none);
+      expect(spec.scriptText, isNotEmpty);
+      expect(spec.signName, isNotEmpty);
+    });
+
+    test('every sign keeps to its room, however long the words', () {
+      for (final style in SignStyle.values.skip(1)) {
+        for (final maxW in [30, 44, 64]) {
+          for (final maxH in [14, 22, 40]) {
+            final d = signArt(
+              style,
+              'Sunny Bakery and Sons',
+              'FRESH EVERY DAY, BREAD, BUNS, PIES',
+              ink,
+              ground,
+              maxW: maxW,
+              maxH: maxH,
+            )!;
+            expect(d.w, lessThanOrEqualTo(maxW), reason: '$style $maxW');
+          }
+        }
+        expect(signArt(style, ' ', 'x', ink, ground), isNull);
+      }
+      for (final style in ScriptStyle.values.skip(1)) {
+        final d = scriptArt(style, 'Night Runner', ink, ground, maxW: 60)!;
+        expect(d.w, lessThanOrEqualTo(60), reason: '$style');
+        expect(scriptArt(style, '', ink, ground), isNull);
+      }
+    });
+
+    for (final b in carBodies) {
+      test('${b.id}: numbers, script and signs are on the car, both '
+          'sides, and in the file', () {
+        const colors = {
+          'number1': ink,
+          'number2': ground,
+          'lettering1': ink,
+          'lettering2': ground,
+        };
+        final plain = buildCarModel(_car(b.id, const {})).page!;
+        final sides = [Atlas.sideR, Atlas.sideL];
+        // The numbers in colours of the owner's.
+        for (final style in ['disc', 'board', 'shadowed']) {
+          final why = '${b.id} $style';
+          final m = buildCarModel(
+            _car(
+              b.id,
+              {'number': style, 'numberTop': 'both'},
+              colors: colors,
+              texts: const {'number': '38'},
+            ),
+          );
+          for (final t in sides) {
+            expect(changed(m.page!, plain, t), greaterThan(60), reason: why);
+            expect(
+              _texels(m.page!, t).where((c) => _dist(c, ink) < 40).length,
+              greaterThan(20),
+              reason: why,
+            );
+          }
+          expect(
+            changed(m.page!, plain, Atlas.sideR),
+            changed(m.page!, plain, Atlas.sideL),
+            reason: why,
+          );
+          // On the top too, and more there than a doors-only number.
+          expect(
+            changed(m.page!, plain, Atlas.top),
+            greaterThan(100),
+            reason: why,
+          );
+          final doors = buildCarModel(
+            _car(b.id, {'number': style}, colors: colors),
+          );
+          expect(changed(doors.page!, plain, Atlas.top), 0, reason: why);
+          final glb = exportCarGlb(m);
+          _expectPageExported(m, glb, why);
+          final livery = glbGameData(glb)['livery']! as Map;
+          expect(livery['number'], '38', reason: why);
+          expect(livery['numberStyle'], style, reason: why);
+          expect(livery['numberTop'], 'both', reason: why);
+          expect(livery['numberColors'], [ink, ground], reason: why);
+        }
+        for (final style in ScriptStyle.values.skip(1)) {
+          final why = '${b.id} script ${style.name}';
+          final m = buildCarModel(
+            _car(
+              b.id,
+              {'script': style.name},
+              colors: colors,
+              texts: const {'script': 'Night Runner'},
+            ),
+          );
+          for (final t in sides) {
+            expect(changed(m.page!, plain, t), greaterThan(60), reason: why);
+          }
+          expect(changed(m.page!, plain, Atlas.top), 0, reason: why);
+          final glb = exportCarGlb(m);
+          _expectPageExported(m, glb, why);
+          final livery = glbGameData(glb)['livery']! as Map;
+          expect(livery['script'], 'Night Runner', reason: why);
+          expect(livery['letterColors'], [ink, ground], reason: why);
+        }
+        for (final style in SignStyle.values.skip(1)) {
+          final why = '${b.id} sign ${style.name}';
+          final m = buildCarModel(
+            _car(
+              b.id,
+              {'signwriting': style.name},
+              colors: colors,
+              texts: const {'signName': 'Moss & Son', 'signLine': 'PLUMBERS'},
+            ),
+          );
+          for (final t in sides) {
+            expect(changed(m.page!, plain, t), greaterThan(80), reason: why);
+          }
+          expect(
+            changed(m.page!, plain, Atlas.sideR),
+            changed(m.page!, plain, Atlas.sideL),
+            reason: why,
+          );
+          final glb = exportCarGlb(m);
+          _expectPageExported(m, glb, why);
+          final sign = (glbGameData(glb)['livery']! as Map)['sign']! as Map;
+          expect(sign['style'], style.name, reason: why);
+          expect(sign['name'], 'Moss & Son', reason: why);
+          expect(sign['line'], 'PLUMBERS', reason: why);
+        }
+        // A sign keeps clear of the wheel arches and the windows: its
+        // place is inside the side, between its low and high lines.
+        final f = modelledBodies[b.id]!.livery;
+        final (s, room, low, top) = signSpot(f);
+        expect(room, greaterThan(0.5), reason: b.id);
+        expect(top - low, greaterThan(0.25), reason: b.id);
+        expect(s - room / 2, greaterThan(0), reason: b.id);
+        expect(s + room / 2, lessThan(b.length), reason: b.id);
+      });
+    }
   });
 }

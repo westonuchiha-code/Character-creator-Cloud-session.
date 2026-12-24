@@ -312,4 +312,174 @@ const paintModSheets = [
       ),
     ],
   ),
+  PaintSheet(
+    'paint_lettering',
+    'Car Creator: race numbers, number boards, side script and signwriting '
+        'on all nine bodies',
+    'All lettering is in our own pixel fonts and in the words you type '
+        '(these are made-up names). Numbers, script and signs are painted '
+        'into the car\'s texture, so they are in the exported file; the '
+        'words are in its data too.',
+    [
+      PaintRow(
+        'Colour disc numbers, on the bonnet and roof too',
+        'A ringed disc in two colours of your own; "Number on top" puts it '
+            'on the bonnet (the roof\'s front on a body with none) and the '
+            'roof.',
+        {'number': 'disc', 'numberTop': 'both', 'livery': 'twinStripes'},
+        colorSets: [
+          {
+            'paint': 0xFF1D2B5C,
+            'livery1': 0xFFF4F1E6,
+            'livery2': 0xFFC8302C,
+            'number1': 0xFFF2D640,
+            'number2': 0xFF141418,
+          },
+          {
+            'paint': 0xFFC8302C,
+            'livery1': 0xFFF4F1E6,
+            'livery2': 0xFF202226,
+            'number1': 0xFFF4F1E6,
+            'number2': 0xFF1D2B5C,
+          },
+          {
+            'paint': 0xFFF4F1E6,
+            'livery1': 0xFF1E8C8A,
+            'livery2': 0xFFE8742A,
+            'number1': 0xFF202226,
+            'number2': 0xFFF2D640,
+          },
+        ],
+        texts: {'number': '36'},
+        views: ['', 'top', 'side', 'top', '', 'side', 'top', '', 'top'],
+      ),
+      PaintRow(
+        'Number boards',
+        'A square lined board, here with the lightning livery.',
+        {'number': 'board', 'numberTop': 'bonnet', 'livery': 'lightning'},
+        colorSets: [
+          {
+            'paint': 0xFF202226,
+            'livery1': 0xFFF2D640,
+            'livery2': 0xFFE8742A,
+            'number1': 0xFFF4F1E6,
+            'number2': 0xFF141418,
+          },
+          {
+            'paint': 0xFF7848B8,
+            'livery1': 0xFFF4F1E6,
+            'livery2': 0xFF38C0D8,
+            'number1': 0xFFE0408C,
+            'number2': 0xFFF4F1E6,
+          },
+        ],
+        texts: {'number': '8'},
+        views: ['side', '', 'top', 'side', '', 'top', 'side', '', 'side'],
+      ),
+      PaintRow(
+        'Shadowed numbers',
+        'Big numerals with a drop shadow, over the diagonal bands.',
+        {'number': 'shadowed', 'livery': 'diagonalBands'},
+        colors: {
+          'paint': 0xFFF2D640,
+          'livery1': 0xFF1E8C8A,
+          'livery2': 0xFFF4F1E6,
+          'number1': 0xFFC8302C,
+          'number2': 0xFF141418,
+        },
+        texts: {'number': '71'},
+        views: ['side', '', 'side', '', 'side', '', 'side', '', 'side'],
+      ),
+      PaintRow(
+        'Side script: Handwriting',
+        'Your words along the sill between the wheels, underlined with a '
+            'brush stroke.',
+        {'script': 'hand'},
+        colorSets: [
+          {'paint': 0xFF8C2A34, 'lettering1': 0xFFF4ECD2, 'lettering2': 0xFF202226},
+          {'paint': 0xFF1E8C8A, 'lettering1': 0xFFF2D640, 'lettering2': 0xFF1D2B5C},
+          {'paint': 0xFF202226, 'lettering1': 0xFFE0408C, 'lettering2': 0xFF5B2E5E},
+        ],
+        texts: {'script': 'Night Runner'},
+        views: ['side', '', 'side', '', 'side', '', 'side', '', 'side'],
+      ),
+      PaintRow(
+        'Side script: Blackletter, Comic, Arcade',
+        'The other three script styles, turn about.',
+        {'script': 'blackletter'},
+        colorSets: [
+          {'paint': 0xFF202226, 'lettering1': 0xFFF4F1E6, 'lettering2': 0xFFC8302C},
+        ],
+        texts: {'script': 'Moon Drifters'},
+        views: ['side', '', 'side', '', 'side', '', 'side', '', 'side'],
+      ),
+      PaintRow(
+        'Side script: Comic',
+        'Bold capitals, shadowed.',
+        {'script': 'comic'},
+        colorSets: [
+          {'paint': 0xFFF2D640, 'lettering1': 0xFFC8302C, 'lettering2': 0xFF202226},
+          {'paint': 0xFF38C0D8, 'lettering1': 0xFFF4F1E6, 'lettering2': 0xFF1D2B5C},
+        ],
+        texts: {'script': 'Wild Honey'},
+        views: ['side', '', 'side', '', 'side', '', 'side', '', 'side'],
+      ),
+      PaintRow(
+        'Side script: Arcade',
+        'Chunky capitals, outlined.',
+        {'script': 'arcade'},
+        colorSets: [
+          {'paint': 0xFF5B2E5E, 'lettering1': 0xFFB6E04A, 'lettering2': 0xFF141418},
+          {'paint': 0xFFE8742A, 'lettering1': 0xFFF4F1E6, 'lettering2': 0xFF202226},
+        ],
+        texts: {'script': 'Turbo Cats'},
+        views: ['side', '', 'side', '', 'side', '', 'side', '', 'side'],
+      ),
+      PaintRow(
+        'Signwriting: Arched name',
+        'On the panel behind the doors where a body has one, else on the '
+            'front door.',
+        {'signwriting': 'arch'},
+        colorSets: [
+          {'paint': 0xFFF4ECD2, 'lettering1': 0xFF8C2A34, 'lettering2': 0xFFD8B04A},
+          {'paint': 0xFF1E5A4A, 'lettering1': 0xFFF2D640, 'lettering2': 0xFF202226},
+        ],
+        texts: {'signName': 'Sunny Bakery', 'signLine': 'FRESH EVERY DAY'},
+        views: ['side', '', 'side', '', 'side', '', 'side', '', 'side'],
+      ),
+      PaintRow(
+        'Signwriting: Oval badge',
+        'The name and the trade in an oval.',
+        {'signwriting': 'oval'},
+        colorSets: [
+          {'paint': 0xFF2A62D8, 'lettering1': 0xFFF4F1E6, 'lettering2': 0xFFC8302C},
+          {'paint': 0xFFF4F1E6, 'lettering1': 0xFFF2D640, 'lettering2': 0xFF1E6E64},
+        ],
+        texts: {'signName': 'Moss & Son', 'signLine': 'PLUMBERS'},
+        views: ['side', '', 'side', '', 'side', '', 'side', '', 'side'],
+      ),
+      PaintRow(
+        'Signwriting: Framed panel',
+        'A script name over the trade, in a lined frame.',
+        {'signwriting': 'panel'},
+        colorSets: [
+          {'paint': 0xFFA8DCC8, 'lettering1': 0xFFF4ECD2, 'lettering2': 0xFF5B2E5E},
+          {'paint': 0xFFE8742A, 'lettering1': 0xFFF2D640, 'lettering2': 0xFF202226},
+        ],
+        texts: {'signName': 'Blue Heron', 'signLine': 'FISH & TACKLE'},
+        views: ['side', '', 'side', '', 'side', '', 'side', '', 'side'],
+      ),
+      PaintRow(
+        'Signwriting: Menu board',
+        'The name as a heading, then your words one to a line.',
+        {'signwriting': 'menu'},
+        colorSets: [
+          {'paint': 0xFFF2B8C8, 'lettering1': 0xFFF4F1E6, 'lettering2': 0xFF1E8C8A},
+          {'paint': 0xFFF4ECD2, 'lettering1': 0xFFF2D640, 'lettering2': 0xFFC8302C},
+        ],
+        texts: {'signName': 'Ices', 'signLine': 'CONE, CUP, FLOAT, SUNDAE'},
+        views: ['side', '', 'side', '', 'side', '', 'side', '', 'side'],
+      ),
+    ],
+  ),
 ];
