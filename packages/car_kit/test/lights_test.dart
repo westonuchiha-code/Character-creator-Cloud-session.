@@ -159,11 +159,25 @@ void main() {
                     as OpeningMount;
             final n = mount.facing.normalized();
             final c = mount.centre + Vector3(0, m.lift, 0);
+            // (A pod stands before the nose in a bucket of its own: its
+            // lenses are behind that bucket's bright rim, as deep.)
+            var rim = 0.0;
+            if (head && h.pod) {
+              final ring = m.pieces.firstWhere(
+                (x) => x.name == 'lamp.head.${l.side > 0 ? 'right' : 'left'}',
+              );
+              final rv = ring.mesh.positions;
+              rim = double.negativeInfinity;
+              for (var i = 0; i < rv.length; i += 3) {
+                final q = Vector3(rv[i], rv[i + 1], rv[i + 2]) + ring.position;
+                rim = math.max(rim, (q - c).dot(n));
+              }
+            }
             final v = p.mesh.positions;
             for (var i = 0; i < v.length; i += 3) {
               final q = Vector3(v[i], v[i + 1], v[i + 2]) + p.position;
               expect(
-                (q - c).dot(n),
+                (q - c).dot(n) - rim,
                 lessThan(-0.01),
                 reason: '${p.name} ($h, $t) sits in its socket',
               );

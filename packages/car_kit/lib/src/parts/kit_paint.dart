@@ -96,12 +96,23 @@ void paintKit(
         if (ty > 11) c = shade(c, 0.9);
         return c;
       });
-    case Headlights.roundSingle || Headlights.roundTwin || Headlights.square:
+    case Headlights.roundSingle ||
+        Headlights.roundTwin ||
+        Headlights.square ||
+        Headlights.roundPod:
       final round = k.headlights != Headlights.square;
       page.fill(head, (x, y, u, v) {
         final tx = x - head.x.toInt(), ty = y - head.y.toInt();
         final second = tx >= 16;
         final lx = tx % 16;
+        if (second && k.headlights.pod) {
+          // A round indicator: amber rings, a bright rim.
+          final dx = lx - 7.5, dy = ty - 7.5;
+          final q = math.sqrt(dx * dx + dy * dy);
+          if (q > 6.6) return _rim;
+          final c = q.floor().isEven ? _amber : shade(_amber, 0.82);
+          return dy < -1 && q > 2.5 && q < 5 ? mix(c, _white, 0.3) : c;
+        }
         if (second && k.headlights != Headlights.roundTwin) {
           // The indicator: amber flutes in a bright frame.
           if (lx == 0 || ty == 0 || lx == 15 || ty == 15) return _rim;
@@ -189,6 +200,14 @@ void paintKit(
         return (tx + ty) % 4 == 0 || (tx - ty) % 4 == 0
             ? plastic.tint(0xFF4A4E54, x, y, 0.1)
             : 0xFF0C0C10;
+      case Grille.ribbed:
+        // The vents' punched sheet: bright metal, rows of holes.
+        if (tx == 0 || tx == 31 || ty == 0 || ty == 7) {
+          return chrome.tint(0xFF8E949A, x, y, 0.08);
+        }
+        return tx.isOdd && ty.isOdd
+            ? 0xFF2A2C32
+            : chrome.tint(0xFFD0D4D8, x, y, 0.08);
       case Grille.intercooler:
         // Fine fins between flat tubes.
         final c = chrome.tint(0xFFAAB0B6, x, y, 0.1);

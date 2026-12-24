@@ -62,7 +62,8 @@ abstract final class CabinAtlas {
     Tex(64, 56, 16, 8),
     Tex(48, 112, 80, 16),
     Tex(160, 88, 48, 8),
-    Tex(144, 112, 112, 16),
+    // (The rest of this strip: the shop box's, parts/shop_box.dart.)
+    Tex(240, 112, 16, 16),
   ];
 }
 

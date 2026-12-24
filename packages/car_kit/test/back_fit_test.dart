@@ -39,6 +39,7 @@ const _takes = {
     'bottleCrates',
     'tarp',
     'canopy',
+    'shopBox',
   },
   'keiVan': {
     'lined',
@@ -75,6 +76,10 @@ const _budget = 1500, _roomBudget = 3200;
 /// Fills that cover a bed: over its sides and tailgate, down their
 /// outsides.
 const _covers = {'tarp', 'canopy'};
+
+/// Fills that are a body of their own standing on a bed's walls, out
+/// over the cab's roof: held to their own plan ([ShopBoxPlan]).
+const _boxes = {'shopBox'};
 
 CarDesign _car(
   String body,
@@ -161,6 +166,45 @@ void main() {
         final r = room!;
         final lift = m.lift;
         const eps = 0.012;
+        if (_boxes.contains(f)) {
+          // (On the bed's walls, a hand wider than them; forward over
+          // the cab's roof as far as its plan says, and no higher; its
+          // awning's roll just outside its wall.)
+          final plan = ShopBoxPlan.of(m0)!;
+          expect(plan.half, lessThan(b.width / 2 + 0.03), reason: b.id);
+          expect(plan.rear, greaterThanOrEqualTo(r.rear - 0.08), reason: b.id);
+          for (final p in ps) {
+            for (final q in _points(p)) {
+              final why = '${b.id} $f ${p.name} $q';
+              expect(q.x, greaterThanOrEqualTo(plan.rear - eps), reason: why);
+              expect(q.x, lessThanOrEqualTo(plan.nose + eps), reason: why);
+              expect(
+                q.z.abs(),
+                lessThanOrEqualTo(plan.half + 0.09),
+                reason: why,
+              );
+              expect(
+                q.y - lift,
+                greaterThanOrEqualTo(r.floor - eps),
+                reason: why,
+              );
+              expect(
+                q.y - lift,
+                lessThanOrEqualTo(plan.top + eps),
+                reason: why,
+              );
+              // (Over the cab: clear of its roof.)
+              if (q.x > plan.front + eps) {
+                expect(
+                  q.y - lift,
+                  greaterThanOrEqualTo(plan.shelf - eps),
+                  reason: why,
+                );
+              }
+            }
+          }
+          continue;
+        }
         // (Behind the seats' reach; in a bed, up to the guard over the
         // cab's back: lumber rests on its rail, short of the cab.)
         final seatFront = r.bed

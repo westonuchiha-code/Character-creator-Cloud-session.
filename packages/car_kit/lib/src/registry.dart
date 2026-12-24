@@ -290,12 +290,14 @@ abstract final class CarKit {
     Map<String, String> requires = const {},
     Map<String, Set<String>> requiresAny = const {},
     String requiresWhy = '',
+    String? Function(CarDesign)? combo,
   }) => CarOption(
     e.name,
     label,
     note: note,
     needs: needs,
     fit: fit,
+    combo: combo,
     requires: requires,
     requiresAny: requiresAny,
     requiresWhy: requiresWhy,
@@ -605,6 +607,8 @@ abstract final class CarKit {
           r.note,
           needs: r == RoofRack.none ? const {} : const {MountKind.roof},
           fit: r == RoofRack.rack || r == RoofRack.basket ? fitRack : null,
+          // (A shop box reaches over the cab: the roof is its.)
+          combo: r == RoofRack.none ? null : overRoofCombo,
         ),
     ], area: 'roof'),
     CarSlot(Snorkel.slot, 'Snorkel', [
@@ -722,12 +726,19 @@ abstract final class CarKit {
               ? null
               : (d) {
                   final m = mountsOf(bodyOf(d));
-                  return backCombo(
-                    v,
-                    d,
-                    m,
-                    hasRearRow: rearRow(m.cabin).isNotEmpty,
-                  );
+                  final rack = RoofRack.of(d), sign = RoofSign.of(d);
+                  final onRoof = rack != RoofRack.none
+                      ? rack.label.toLowerCase()
+                      : (sign != RoofSign.none
+                            ? sign.label.toLowerCase()
+                            : null);
+                  return underRoofCombo(v, onRoof) ??
+                      backCombo(
+                        v,
+                        d,
+                        m,
+                        hasRearRow: rearRow(m.cabin).isNotEmpty,
+                      );
                 },
         ),
     ], area: 'interior'),
@@ -799,7 +810,9 @@ abstract final class CarKit {
             note: s.note,
             needs: s == RoofSign.none ? const {} : const {MountKind.roof},
             fit: s == RoofSign.none ? null : fitRoofSign,
-            combo: s == RoofSign.none ? null : roofSignCombo,
+            combo: s == RoofSign.none
+                ? null
+                : (d) => roofSignCombo(d) ?? overRoofCombo(d),
           ),
       ],
       area: 'service',

@@ -142,6 +142,14 @@ enum BackFit {
     'A tall cover on a frame over the bed, roped down, a window at the back',
     {BackPlace.bed},
     45,
+  ),
+  shopBox(
+    'Shop box',
+    'A tall box on the bed, out over the cab\'s roof: a big hatch in its '
+        'kerb side lifts up, a rolled awning over it, a stripe along its '
+        'foot',
+    {BackPlace.bed},
+    180,
   );
 
   const BackFit(
@@ -167,6 +175,9 @@ enum BackFit {
 
   /// Glowing bulbs (lit with the car's lights, as the dials are).
   bool get lit => this == lounge;
+
+  /// It reaches over the cab's roof: nothing else stands there.
+  bool get overRoof => this == shopBox;
 }
 
 /// The room a fill has: along the car from [front] (the front of
@@ -301,6 +312,23 @@ String? backCombo(
   if (RollCage.of(d) != RollCage.none) return 'Not with a roll cage';
   return null;
 }
+
+/// Why nothing stands on the roof of [d] (null: something may): a fill
+/// that reaches over the cab has the roof's place.
+String? overRoofCombo(CarDesign d) {
+  final f = BackFit.of(d);
+  return f.overRoof
+      ? 'The ${f.label.toLowerCase()} reaches over the roof: '
+            'take it off first'
+      : null;
+}
+
+/// Why a fill that reaches over the cab does not go with what stands on
+/// [d]'s roof (null: it does; [onRoof]: what stands there, in words).
+String? underRoofCombo(BackFit f, String? onRoof) =>
+    f.overRoof && onRoof != null
+    ? 'Reaches over the roof: take the $onRoof off first'
+    : null;
 
 /// What fills the back, as a game needs it: the fill, where it is
 /// (in the cabin or the bed), the lining's and the fit-out's colours,

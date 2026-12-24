@@ -5,7 +5,8 @@ library;
 import 'lights.dart';
 
 /// How far each moving part is open: 0 shut .. 1 fully open, by the
-/// part's id ('door.right', 'door.left', 'bonnet', 'hatch'; and
+/// part's id ('door.right', 'door.left', 'bonnet', 'hatch'; 'box.hatch':
+/// a shop box's side hatch; and
 /// 'engineCover': what is over an engine that is not under a bonnet, a
 /// seat base or a lid. A body that does not model it yet still shows
 /// its engine when it is open: `CarModel.bayAccess`).
@@ -30,6 +31,7 @@ class CarPose {
     'bonnet': 1,
     'hatch': 1,
     engineCover: 1,
+    'box.hatch': 1,
   });
 
   final Map<String, double> open;

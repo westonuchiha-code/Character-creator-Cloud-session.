@@ -42,7 +42,19 @@ Tex shellPlain(Shape s) {
   final (ps, pz) = shellPlainAt(s);
   final x = Atlas.top.x + ps / s.length * Atlas.top.w;
   final y = Atlas.top.y + (pz + s.w2) / (2 * s.w2) * Atlas.top.h;
-  return Tex((x - 8).roundToDouble(), (y - 5).roundToDouble(), 16, 10);
+  var x0 = (x - 8).roundToDouble(), x1 = x0 + 16;
+  if (s.hasBonnet) {
+    // (A short bonnet: inside its front edge's line and before its
+    // washer jets, or the patch carries them onto what it paints.)
+    double at(double back) => Atlas.top.x + back / s.length * Atlas.top.w;
+    final lo = (at(s.bonnetS0) + 2).ceilToDouble();
+    final hi = (at(s.bonnetS1 - 0.112) - 1).floorToDouble();
+    if (hi - lo >= 4) {
+      if (x0 < lo) x0 = lo;
+      if (x1 > hi) x1 = hi;
+    }
+  }
+  return Tex(x0, (y - 5).roundToDouble(), x1 - x0, 10);
 }
 
 /// Where that patch is: metres back, out from the middle.

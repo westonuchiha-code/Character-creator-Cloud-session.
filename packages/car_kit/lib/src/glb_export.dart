@@ -929,12 +929,19 @@ Map<String, Object?> carGameDataFile(CarModel m, {bool damage = true}) {
   final mass = {...(g['mass'] as Map).cast<String, Object?>()};
   mass['centre'] = at(mass['centre']);
   final back = {...(g['back'] as Map? ?? const {}).cast<String, Object?>()};
-  if (back['box'] case final Map box) {
+  Map<String, Object?> turned(Map box) {
     final lo = at(box['min']), hi = at(box['max']);
-    back['box'] = {
+    return {
       'min': [for (var k = 0; k < 3; k++) math.min(lo[k], hi[k])],
       'max': [for (var k = 0; k < 3; k++) math.max(lo[k], hi[k])],
     };
+  }
+
+  if (back['box'] case final Map box) back['box'] = turned(box);
+  // (A shop box: the room inside, its hatch's opening.)
+  if (back['inside'] case final Map box) back['inside'] = turned(box);
+  if (back['hatch'] case final Map h when h['opening'] is Map) {
+    back['hatch'] = {...h, 'opening': turned(h['opening'] as Map)};
   }
   final partOf = m.page == null
       ? const <String, String>{}

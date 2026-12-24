@@ -161,7 +161,14 @@ class OpeningMount extends CarMount {
     required this.facing,
     this.depth = 0,
     this.lean = 0,
+    this.panel = const [],
   });
+
+  /// The flat panel it is cut in (the nose's face, published with the
+  /// grille), bottom to top: each row's height, how far along [facing]
+  /// the panel is there and its half width; straight between the rows.
+  /// Empty: not given.
+  final List<(double y, double out, double half)> panel;
 
   /// The opening's middle on the body's surface.
   final Vector3 centre;
@@ -192,6 +199,7 @@ class OpeningMount extends CarMount {
     facing: _mz(facing),
     depth: depth,
     lean: lean,
+    panel: panel,
   );
 }
 

@@ -53,6 +53,7 @@ export 'src/parts/interior_wear.dart'
 export 'src/parts/interior_wear_paint.dart' show interiorWearPage;
 export 'src/parts/interior_paint.dart'
     show CabinColors, coverAt, paintCabin, upholsteryGameData;
+export 'src/parts/japan_looks.dart';
 export 'src/parts/kit.dart';
 export 'src/parts/kit_build.dart'
     show KitSkin, buildKit, lensTint, smokedLens, yellowFilm;
@@ -119,6 +120,16 @@ export 'src/parts/service_build.dart'
         litServiceCabin,
         paintService,
         paintServiceCabin;
+export 'src/parts/shop_box.dart'
+    show
+        ShopAtlas,
+        ShopBoxPlan,
+        shopBoxGameData,
+        shopBoxOverRoof,
+        shopBoxRoofGap,
+        shopBoxWall,
+        shopHatchId,
+        shopHatchOpen;
 export 'src/parts/tyres.dart';
 export 'src/pose.dart';
 export 'src/racing_seats.dart' show carRacingSeats;

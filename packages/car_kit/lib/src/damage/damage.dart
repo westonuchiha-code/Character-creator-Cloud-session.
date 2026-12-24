@@ -190,6 +190,8 @@ String? damagePartOf(CarPiece p, String body) {
         n == 'lamp.head.$s' ||
         n == 'cover.head.$s' ||
         n == 'brow.$s' ||
+        n == 'pod.$s' ||
+        n == 'grille.vent.$s' ||
         n == 'eyelid.$s') {
       return 'headlight.$s';
     }

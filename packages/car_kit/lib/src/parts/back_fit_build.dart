@@ -16,6 +16,7 @@ import '../paint/cabin_page.dart';
 import 'back_fit.dart';
 import 'back_props.dart';
 import 'interior.dart';
+import 'shop_box.dart';
 
 /// What [buildBack] makes: the pieces, where they are (null: nowhere)
 /// and the box round them (car space, as the body has it).
@@ -27,8 +28,12 @@ class BackBuild {
     this.overEngineLid = false,
     this.roomItems = const [],
     this.roomTriangles = 0,
+    this.movers = const [],
   });
   final List<CarPiece> pieces;
+
+  /// What of it opens (the shop box's hatch).
+  final List<CarMover> movers;
   final BackPlace? place;
   final List<double>? box;
 
@@ -59,6 +64,7 @@ BackBuild buildBack(BackFit f, CarMounts m, InteriorSpec s) {
     floor = math.max(floor, m.cabin.floorY + 0.07 + 0.016);
   }
   final b = _Back(room, floor);
+  var movers = const <CarMover>[];
   switch (f) {
     case BackFit.none:
       break;
@@ -102,8 +108,12 @@ BackBuild buildBack(BackFit f, CarMounts m, InteriorSpec s) {
       b.tarp();
     case BackFit.canopy:
       b.canopy();
+    case BackFit.shopBox:
+      // (A box of its own: parts/shop_box.dart.)
+      break;
   }
-  final pieces = b.finish();
+  var pieces = b.finish();
+  if (f == BackFit.shopBox) (pieces, movers) = buildShopBox(m);
   if (pieces.isEmpty) return BackBuild.empty;
   final lo = [double.infinity, double.infinity, double.infinity];
   final hi = [-double.infinity, -double.infinity, -double.infinity];
@@ -122,6 +132,7 @@ BackBuild buildBack(BackFit f, CarMounts m, InteriorSpec s) {
     overEngineLid: room.bed && room.lid != null,
     roomItems: b.props.ids.toList()..sort(),
     roomTriangles: b.props.triangles,
+    movers: movers,
   );
 }
 

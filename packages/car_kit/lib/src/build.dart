@@ -14,6 +14,7 @@ import 'design.dart';
 import 'greybox.dart';
 import 'lights.dart';
 import 'model.dart';
+import 'mounts.dart' show CarMounts;
 import 'paint/finish.dart';
 import 'paint/livery.dart';
 import 'paint/cabin_page.dart';
@@ -40,6 +41,7 @@ import 'parts/lights_build.dart';
 import 'parts/lights_paint.dart';
 import 'parts/service.dart';
 import 'parts/service_build.dart';
+import 'parts/shop_box.dart';
 import 'parts/tyres.dart';
 import 'parts/wheel_paint.dart';
 import 'parts/wheels.dart';
@@ -154,6 +156,16 @@ CarModel _build(CarDesign d, bool fit) {
   // parts' page.
   final cabinPage = paintCabin(interior, cabinColors);
   paintBack(CabinPage(cabinPage), lining: col('back'), fit: col('back2'));
+  // (Only a car with the box carries its tiles: every other car's page
+  // stays as it was.)
+  if (back.place != null && backFit == BackFit.shopBox) {
+    paintShopBox(
+      CabinPage(cabinPage),
+      box: col('back2'),
+      panel: col('back'),
+      stripe: col('accent'),
+    );
+  }
   paintEngine(
     cabinPage,
     engine,
@@ -274,7 +286,10 @@ CarModel _build(CarDesign d, bool fit) {
     wearSource: wear,
     damagePages: {for (final s in stages) s: damagePage(page.px, damage, s)},
     mounts: mounts,
-    movers: [for (final m in movers) m.moved(lift)],
+    movers: [
+      for (final m in movers) m.moved(lift),
+      for (final m in back.movers) m.moved(lift),
+    ],
     page: page.px,
     pageSize: pageTexels,
     glassTint: CarKit.windowTintOf(r),
@@ -300,8 +315,10 @@ CarModel _build(CarDesign d, bool fit) {
       // (How worn the inside is: EXPORTS.md, Cars: Interior condition.)
       'condition': InteriorWear.values[wearStage].name,
     },
-    back: backGameData(
+    back: _backData(
       back.place == null ? BackFit.none : backFit,
+      mounts,
+      wheels.ride,
       place: back.place,
       lining: col('back'),
       fitOut: col('back2'),
@@ -327,6 +344,50 @@ CarModel _build(CarDesign d, bool fit) {
     ),
     seats: seats,
   );
+}
+
+/// [backGameData], and with a shop box its hatch and the room inside
+/// (at the ride height [ride]).
+Map<String, Object?> _backData(
+  BackFit f,
+  CarMounts m,
+  double ride, {
+  required BackPlace? place,
+  required int lining,
+  required int fitOut,
+  required bool overEngineLid,
+  required int triangles,
+  required int roomTriangles,
+  required List<String> roomItems,
+  List<double>? box,
+}) {
+  Object? up(Object? v) => switch (v) {
+    {
+      'min': [final num a, final num b, final num c],
+      'max': [final num d, final num e, final num g],
+    } =>
+      {
+        'min': [a, b + ride, c],
+        'max': [d, e + ride, g],
+      },
+    final Map v => {for (final e in v.entries) e.key: up(e.value)},
+    _ => v,
+  };
+  return {
+    ...backGameData(
+      f,
+      place: place,
+      lining: lining,
+      fitOut: fitOut,
+      overEngineLid: overEngineLid,
+      triangles: triangles,
+      roomTriangles: roomTriangles,
+      roomItems: roomItems,
+      box: box,
+    ),
+    if (f == BackFit.shopBox)
+      ...?(up(shopBoxGameData(m)) as Map?)?.cast<String, Object?>(),
+  };
 }
 
 /// What the interior's choices weigh over the stock cabin (estimates,

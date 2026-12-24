@@ -21,6 +21,11 @@ enum FrontBumper {
   lip('Lip', 'A chin lip under the stock bumper'),
   aero('Full aero', 'A deep jaw with a wide mouth and a splitter on rods'),
   rally('Rally', 'Square pockets for fog lamps'),
+  chunky(
+    'Chunky',
+    'A deep square bumper in the accent colour, ribbed along its face, '
+        'its ends turned round the corners',
+  ),
   steelBar('Steel bar', 'A plain chromed girder on brackets'),
   bullBar('Bull bar', 'A steel hoop and lamp guards over the bumper'),
   pushBar(
@@ -36,6 +41,9 @@ enum FrontBumper {
 
   /// It is made of steel (not painted with the body).
   bool get steel => this == steelBar || this == winch;
+
+  /// It is moulded in the accent colour (not painted with the body).
+  bool get moulded => this == chunky;
 }
 
 /// The grille.
@@ -44,6 +52,12 @@ enum Grille {
   mesh('Mesh', 'Black woven mesh'),
   slats('Slats', 'Three deep louvres in the trim'),
   chromeRetro('Chrome retro', 'A bright frame and upright bars'),
+  ribbed(
+    'Ribbed panel',
+    'A pressed panel over the nose between the lamps: a raised middle '
+        'with louvres, split down its centre, mesh vents over it where '
+        'the nose is tall',
+  ),
   delete('Delete', 'Smoothed over in the body colour'),
   intercooler('Intercooler', 'No grille: the intercooler\'s core shows');
 
@@ -58,8 +72,17 @@ enum Headlights {
   rect('Rectangular', 'The stock lamp: reflector and indicator in one'),
   roundSingle('Round', 'One round lamp, the indicator beside it'),
   roundTwin('Twin round', 'Two round lamps side by side'),
+  roundPod(
+    'Round pods',
+    'One big round lamp in a chrome ring, standing on a ribbed cheek '
+        'panel in its own bucket, a round amber indicator by it',
+  ),
   square('Square', 'A square sealed beam, the indicator beside it'),
   slant('Slant', 'The stock lamp under a brow that slopes to the grille');
+
+  /// The lamp stands on the nose in a bucket of its own (not set in the
+  /// socket).
+  bool get pod => this == roundPod;
 
   const Headlights(this.label, this.note);
   final String label, note;
@@ -263,7 +286,7 @@ class KitSpec {
       BumperArt(ArtKind.mesh, 0, 0.4, 0.05, 0.17),
       BumperArt(ArtKind.accent, 0.42, 0.9, 0.86, 0.93),
     ],
-    FrontBumper.steelBar || FrontBumper.winch => const [],
+    FrontBumper.steelBar || FrontBumper.winch || FrontBumper.chunky => const [],
   };
 
   /// The marks on the rear bumper's face.

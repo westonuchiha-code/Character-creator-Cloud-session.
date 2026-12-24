@@ -16,6 +16,8 @@ import '../paint/page.dart';
 import 'engine.dart' show UnderPlan;
 import 'kit.dart';
 
+part 'kit_retro.dart';
+
 /// How the kit's painted parts are skinned on a body.
 class KitSkin {
   const KitSkin({
@@ -547,6 +549,10 @@ class _Kit {
         strips(f('bumper.front.nose'), b, face);
         _winch(b, face);
         fogV = 0.6;
+      case FrontBumper.chunky:
+        // A deep square slab in the accent colour (kit_retro.dart).
+        face = _chunky(b, off);
+        strips(nose, b, face, cols: 3);
     }
     _frontFace = face;
 
@@ -584,6 +590,14 @@ class _Kit {
           : top.y +
                 (under.y - top.y) * (back - top.out) / (under.out - top.out);
       _podSeat = b.p(out, math.max(y, top.y - 0.03), 0);
+    }
+    // (Rally lamps stand before a ribbed panel, not in it.)
+    if (k.grille == Grille.ribbed && k.fogs == FogLamps.rallyPods) {
+      final seat = _podSeat!;
+      final clear = _ribbedFront(seat.y, seat.y + 0.17);
+      if (clear != null && seat.x * b.sx < clear + 0.014) {
+        _podSeat = Vector3(b.sx * (clear + 0.014), seat.y, seat.z);
+      }
     }
     fogs(b);
     hook(b);
@@ -1153,6 +1167,11 @@ class _Kit {
   void grille() {
     final mount = m.find(MountKind.grille);
     if (mount is! OpeningMount) return;
+    if (k.grille == Grille.ribbed) {
+      // A pressed panel over the nose (kit_retro.dart).
+      _ribbedGrille();
+      return;
+    }
     if (!modelled && (k.grille == Grille.stock || k.grille == Grille.delete)) {
       return;
     }
@@ -1270,6 +1289,8 @@ class _Kit {
             toward: fr.a * -side,
           );
         }
+      case Grille.ribbed:
+        break;
     }
   }
 
@@ -1440,6 +1461,11 @@ class _Kit {
       );
       // The plate's and the lens's planes: in the socket, or in a
       // housing standing on the face.
+      if (head && k.headlights.pod) {
+        // A round lamp in a bucket on a ribbed cheek (kit_retro.dart).
+        _pod(mount, body, lens, ind, glass);
+        continue;
+      }
       final z = socket ? -0.006 : 0.03;
       final zLens = socket ? -mount.depth + 0.003 : 0.009;
       final zFlat = socket ? -mount.depth : 0.01;
@@ -1590,6 +1616,8 @@ class _Kit {
               _Hole(-hw / 2, 0, r, r, 8, bTile),
               to: f('light.head.${side.name}.high'),
             );
+          case Headlights.roundPod:
+            break;
         }
         final zFront = socket ? 0.0 : z;
         switch (k.covers) {

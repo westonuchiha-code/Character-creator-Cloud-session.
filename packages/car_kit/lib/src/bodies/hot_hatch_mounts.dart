@@ -59,6 +59,10 @@ List<CarMount> hotHatchMounts() {
       facing: front,
       depth: _S.grilleDepth,
       lean: -_S.panelLean,
+      panel: [
+        for (final y in [_S.panelY0, _S.panelY1])
+          (y, _S.at(_S.panelS(y), y, 0).x, _S.panelZ(y) * _S.kz),
+      ],
     ),
   );
 

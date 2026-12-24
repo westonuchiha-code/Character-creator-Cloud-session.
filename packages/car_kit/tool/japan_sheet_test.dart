@@ -1,0 +1,470 @@
+// The parts from the owner's Japan photos (master list 10m3), as
+// exported: each .glb read back and drawn by the GPU renderer, on every
+// body.
+//
+//   flutter test --enable-impeller --enable-flutter-gpu \
+//     tool/japan_sheet_test.dart --dart-define=OUT=/some/dir
+//   (SHEETS=front,box,close... for some of them, ONLY=<body id> for one
+//   body, REF=<photo> to set a photo beside the close-up)
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:car_kit/car_kit.dart';
+import 'package:character_kit/facet.dart' show FacetLook;
+import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const _out = String.fromEnvironment('OUT', defaultValue: '.');
+const _only = String.fromEnvironment('ONLY');
+const _ref = String.fromEnvironment('REF');
+final _renderer = GpuRenderer();
+
+void _text(ui.Canvas c, String s, double x, double y, {double size = 12}) {
+  final pb =
+      ui.ParagraphBuilder(
+          ui.ParagraphStyle(fontFamily: 'Inter', fontSize: size),
+        )
+        ..pushStyle(ui.TextStyle(color: const ui.Color(0xFFF2F2F4)))
+        ..addText(s);
+  final p = pb.build()..layout(const ui.ParagraphConstraints(width: 2400));
+  c.drawParagraph(p, ui.Offset(x, y));
+}
+
+Future<void> _fonts() async {
+  final l = FontLoader('Inter');
+  for (final path in [
+    '/usr/share/fonts/opentype/inter/Inter-Regular.otf',
+    'C:/Windows/Fonts/arial.ttf',
+  ]) {
+    final f = File(path);
+    if (f.existsSync()) {
+      l.addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
+    }
+  }
+  await l.load();
+}
+
+void _walk(Node n, void Function(Node) f) {
+  f(n);
+  for (final c in n.children) {
+    _walk(c, f);
+  }
+}
+
+/// The blended materials of a read-back file drawn see-through.
+void _blend(Node n) {
+  n
+    ..sortGroup = carSortGroup
+    ..sortSlack = carSortSlack;
+  for (final s in [n.material, ...?n.parts?.map((p) => p.$3)]) {
+    if (s == null) continue;
+    final clear = switch (s.name) {
+      'glass' => carGlass,
+      'lens' => carLens,
+      'film' => carFilm,
+      'plastic' => Clear.plastic,
+      _ => null,
+    };
+    if (clear != null) {
+      s
+        ..clear = clear
+        ..doubleSided = true
+        ..color = s.color | 0xFF000000;
+    }
+  }
+  for (final c in n.children) {
+    _blend(c);
+  }
+}
+
+enum _View { wide, nose, close, front, side, rear, hatch, inside, photo }
+
+/// A car read back from its file.
+class _Shown {
+  _Shown(this.root, this.sw, this.json);
+  final Node root;
+  final CarGlbSwitches sw;
+  final Map<String, Object?> json;
+
+  static Future<_Shown> of(CarDesign d) async {
+    final glb = exportCarGlb(buildCarModel(d), look: FacetLook.clean);
+    final root = (await loadGltfModel(glb, name: d.body)).node;
+    _blend(root);
+    final bd = ByteData.sublistView(glb);
+    final len = bd.getUint32(12, Endian.little);
+    final json = jsonDecode(
+      utf8.decode(Uint8List.sublistView(glb, 20, 20 + len)),
+    ) as Map<String, Object?>;
+    return _Shown(root, CarGlbSwitches(root, glb), json);
+  }
+
+  /// Opens the parts named in [ids], by the file's `opens` extras.
+  void open(Set<String> ids) {
+    final named = <String, Node>{};
+    _walk(root, (n) => named.putIfAbsent(n.name, () => n));
+    for (final n in (json['nodes']! as List).cast<Map<String, Object?>>()) {
+      final e = n['extras'];
+      if (e is! Map || e['opens'] != true || !ids.contains(n['name'])) {
+        continue;
+      }
+      final node = named[n['name'] as String];
+      if (node == null) continue;
+      final a = (e['axis']! as List).cast<num>();
+      node.rotation =
+          Quaternion.axisAngle(
+            Vector3(a[0].toDouble(), a[1].toDouble(), a[2].toDouble()),
+            (e['openAngle']! as num).toDouble(),
+          ) *
+          node.rotation;
+    }
+  }
+
+  late final (Vector3, Vector3) box = () {
+    final lo = Vector3.all(1e9), hi = Vector3.all(-1e9);
+    root.visit(Matrix4.identity(), (n, w) {
+      final p = n.mesh?.positions;
+      if (p == null || !n.visible) return;
+      for (var i = 0; i + 2 < p.length; i += 3) {
+        final v = w.transformed3(Vector3(p[i], p[i + 1], p[i + 2]));
+        Vector3.min(lo, v, lo);
+        Vector3.max(hi, v, hi);
+      }
+    });
+    return (lo, hi);
+  }();
+
+  /// Drawn as [view] has it (the file's nose is +Z, its right -X).
+  Future<ui.Image> draw({
+    int w = 300,
+    int h = 225,
+    _View view = _View.wide,
+    CarLights lights = CarLights.off,
+  }) async {
+    sw.lights = lights;
+    final s = Scene(
+      sky: 0xFF9CB4CC,
+      ambient: 0xFFB0B4BC,
+      sunColor: 0xFFE8E0D0,
+      sunDirection: Vector3(-0.4, -1, 0.5),
+      fogNear: 200,
+      fogFar: 300,
+    )..root.add(root);
+    final top = box.$2.y, nose = box.$2.z, tail = box.$1.z;
+    final (at, from) = switch (view) {
+      _View.wide => _look(
+        Vector3(0, top * 0.5, 0),
+        -0.56,
+        0.3,
+        0.75,
+        5.2 + top * 1.1,
+      ),
+      _View.nose => _look(Vector3(-0.1, 0.62, nose - 0.3), -0.5, 0.22, 0.8, 3),
+      _View.close => _look(
+        Vector3(-0.05, (box.$1.y + top) * 0.28 + 0.3, nose - 0.1),
+        -0.5,
+        0.2,
+        0.8,
+        2.1,
+      ),
+      _View.photo => _look(
+        Vector3(0.1, top * 0.5, nose * 0.45),
+        0.42,
+        0.05,
+        1,
+        6.2,
+      ),
+      _View.front => _look(Vector3(0, 0.62, nose), 0, 0.08, 1, 3.3),
+      _View.side => _look(Vector3(0, top * 0.48, 0), -1, 0.08, 0.1, 6.6),
+      _View.rear => _look(
+        Vector3(0, top * 0.5, 0),
+        -0.6,
+        0.3,
+        -0.75,
+        5.2 + top * 1.1,
+      ),
+      _View.hatch => _look(
+        Vector3(0.3, top * 0.5, tail * 0.3),
+        1,
+        0.25,
+        0.45,
+        7.4,
+      ),
+      _View.inside => _look(
+        Vector3(0, top * 0.62, tail * 0.42),
+        1,
+        0.05,
+        0.1,
+        3.4,
+      ),
+    };
+    final dd = at - from;
+    final cam = Camera(
+      yaw: math.atan2(-dd.x, -dd.z),
+      pitch: math.asin(dd.y / dd.length),
+      fov: 34,
+      near: 0.05,
+    )..position = from;
+    final image = await _renderer.renderImage(
+      s,
+      cam,
+      RenderOptions.clean,
+      width: w,
+      height: h,
+    );
+    s.root.children.clear();
+    return image;
+  }
+}
+
+(Vector3, Vector3) _look(
+  Vector3 at,
+  double x,
+  double y,
+  double z,
+  double far,
+) => (at, at + (Vector3(x, y, z)..normalize()) * far);
+
+typedef _Cell = (
+  String title,
+  CarDesign Function(CarDesign preset, int row) design,
+  Set<String> open,
+  _View view,
+);
+
+/// A sheet: [cells] across, [presets] down, each car read back from its
+/// exported file.
+Future<void> _sheet(
+  String file,
+  String title,
+  List<CarDesign> presets,
+  List<_Cell> cells, {
+  double cw = 300,
+  double ch = 225,
+}) async {
+  const head = 60.0, left = 110.0;
+  final w = left + cw * cells.length, h = head + ch * presets.length;
+  final rec = ui.PictureRecorder();
+  final canvas = ui.Canvas(rec);
+  canvas.drawRect(
+    ui.Rect.fromLTWH(0, 0, w, h),
+    ui.Paint()..color = const ui.Color(0xFF30323A),
+  );
+  _text(canvas, title, 12, 8, size: 18);
+  for (final (c, cell) in cells.indexed) {
+    _text(canvas, cell.$1, left + c * cw + 6, head - 20, size: 11);
+  }
+  for (final (r, preset) in presets.indexed) {
+    final row = CarKit.presets.indexWhere((p) => p.body == preset.body);
+    _text(canvas, CarKit.bodyOf(preset).label, 8, head + r * ch + ch / 2 - 8);
+    for (final (c, (_, design, open, view)) in cells.indexed) {
+      final d = CarKit.repair(design(preset, row));
+      final shown = await _Shown.of(d)
+        ..open(open);
+      final image = await shown.draw(view: view, w: cw.round(), h: ch.round());
+      canvas.drawImage(
+        image,
+        ui.Offset(left + c * cw, head + r * ch),
+        ui.Paint(),
+      );
+    }
+  }
+  final sheet = await rec.endRecording().toImage(w.round(), h.round());
+  final png = await sheet.toByteData(format: ui.ImageByteFormat.png);
+  File('$_out/$file').writeAsBytesSync(png!.buffer.asUint8List());
+}
+
+CarDesign _with(CarDesign d, Map<String, String> parts) =>
+    d.copyWith(parts: {...d.parts, ...parts});
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(GpuRenderer.prepare);
+
+  test(
+    'the Japan photos\' parts on every body',
+    timeout: const Timeout(Duration(minutes: 60)),
+    () async {
+      await _fonts();
+      Directory(_out).createSync(recursive: true);
+      final presets = [
+        for (final p in CarKit.presets)
+          if (_only.isEmpty || p.body == _only) p,
+      ];
+      final which = const String.fromEnvironment('SHEETS', defaultValue: 'all');
+      bool want(String s) => which == 'all' || which.split(',').contains(s);
+
+      CarDesign look(CarDesign p, int i) =>
+          shopLooks[i % shopLooks.length].applyTo(p);
+      CarDesign blue(CarDesign p, int _) => shopLooks[0].applyTo(p);
+      if (want('stock')) {
+        await _sheet('japan_stock.png', 'Every body as it is', presets, [
+          ('Stock: nose', (p, _) => p, const {}, _View.nose),
+          ('Stock: front', (p, _) => p, const {}, _View.front),
+          ('Stock: side', (p, _) => p, const {}, _View.side),
+        ]);
+      }
+      if (want('front')) {
+        await _sheet(
+          'japan_front.png',
+          'The retro front on every body: ribbed panel, round pods, chunky '
+              'bumper (each car read back from its exported .glb)',
+          presets,
+          [
+            ('All three, a look a body', look, const {}, _View.close),
+            ('Front', look, const {}, _View.front),
+            (
+              'Ribbed panel alone (stock paint)',
+              (p, _) => _with(p, {'grille': 'ribbed'}),
+              const {},
+              _View.close,
+            ),
+            (
+              'Round pods alone',
+              (p, _) => _with(p, {'headlights': 'roundPod'}),
+              const {},
+              _View.close,
+            ),
+            (
+              'Chunky bumper alone',
+              (p, _) => _with(p, {'bumperF': 'chunky'}),
+              const {},
+              _View.close,
+            ),
+            ('Stock', (p, _) => p, const {}, _View.close),
+          ],
+          cw: 400,
+          ch: 300,
+        );
+      }
+      if (want('combos')) {
+        const front = {
+          'grille': 'ribbed',
+          'headlights': 'roundPod',
+          'bumperF': 'chunky',
+        };
+        CarDesign Function(CarDesign, int) on(Map<String, String> more) =>
+            (p, i) => _with(look(p, i), more);
+        await _sheet(
+          'japan_combos.png',
+          'The retro front with what else stands at the nose (each car read '
+              'back from its exported .glb)',
+          presets,
+          [
+            (
+              'Rally lamps, tow strap',
+              on({...front, 'fogLamps': 'rallyPods', 'towHook': 'strap'}),
+              const {},
+              _View.close,
+            ),
+            (
+              'Round fogs, eyelids',
+              on({
+                ...front,
+                'fogLamps': 'roundYellow',
+                'lightCovers': 'eyelids',
+              }),
+              const {},
+              _View.close,
+            ),
+            (
+              'Square fogs, clear covers, hook',
+              on({
+                ...front,
+                'fogLamps': 'square',
+                'lightCovers': 'clear',
+                'towHook': 'steel',
+              }),
+              const {},
+              _View.close,
+            ),
+            (
+              'Bull bar over the panel and pods',
+              on({'bumperF': 'bullBar'}),
+              const {},
+              _View.close,
+            ),
+            ('Push bar', on({'bumperF': 'pushBar'}), const {}, _View.close),
+            (
+              'Winch bumper, yellow film',
+              on({'bumperF': 'winch', 'lightCovers': 'yellow'}),
+              const {},
+              _View.close,
+            ),
+          ],
+          cw: 400,
+          ch: 300,
+        );
+      }
+      final beds = [
+        for (final p in presets)
+          if (CarKit.repair(blue(p, 0)).parts['backFit'] == 'shopBox') p,
+      ];
+      if (want('box')) {
+        const hatch = {'box.hatch'};
+        await _sheet(
+          'japan_box.png',
+          'The shop box, shut and open, on every body with a bed (each car '
+              'read back from its exported .glb)',
+          beds,
+          [
+            ('Shut', blue, const {}, _View.wide),
+            ('Shut: kerb side', blue, const {}, _View.hatch),
+            ('Hatch open', blue, hatch, _View.hatch),
+            ('Open: inside', blue, hatch, _View.inside),
+            ('Rear', blue, const {}, _View.rear),
+            ('Side', blue, const {}, _View.side),
+          ],
+          cw: 480,
+          ch: 400,
+        );
+        await _sheet(
+          'japan_box_looks.png',
+          'The shop looks (each car read back from its exported .glb)',
+          beds,
+          [
+            for (final (i, l) in shopLooks.indexed)
+              (
+                l.label + (l.faithful ? ' (the photo\'s)' : ''),
+                (p, _) => l.applyTo(p),
+                i.isOdd ? const {'box.hatch'} : const <String>{},
+                i.isOdd ? _View.hatch : _View.wide,
+              ),
+          ],
+          cw: 440,
+          ch: 380,
+        );
+      }
+      if (want('photo') && _ref.isNotEmpty && beds.isNotEmpty) {
+        // The photo's truck from the photo's side, beside the photo.
+        final shown = await _Shown.of(CarKit.repair(blue(beds.first, 0)));
+        const h = 1100, w = 820;
+        final ours = await shown.draw(view: _View.photo, w: w, h: h);
+        final codec = await ui.instantiateImageCodec(
+          File(_ref).readAsBytesSync(),
+          targetHeight: h,
+        );
+        final photo = (await codec.getNextFrame()).image;
+        final rec = ui.PictureRecorder();
+        final canvas = ui.Canvas(rec);
+        final full = (w + photo.width).toDouble();
+        canvas.drawRect(
+          ui.Rect.fromLTWH(0, 0, full, h + 40),
+          ui.Paint()..color = const ui.Color(0xFF30323A),
+        );
+        _text(canvas, 'Ours (read back from the exported .glb)', 10, 10);
+        _text(canvas, 'Photo 1 (style only)', w + 10, 10);
+        canvas.drawImage(ours, const ui.Offset(0, 40), ui.Paint());
+        canvas.drawImage(photo, ui.Offset(w.toDouble(), 40), ui.Paint());
+        final sheet = await rec.endRecording().toImage(full.round(), h + 40);
+        final png = await sheet.toByteData(format: ui.ImageByteFormat.png);
+        File('$_out/japan_photo.png')
+            .writeAsBytesSync(png!.buffer.asUint8List());
+      }
+    },
+  );
+}

@@ -62,6 +62,7 @@ List<CarMount> shellMounts(Shape S) {
       facing: front,
       depth: S.grilleDepth,
       lean: -S.panelLean,
+      panel: [for (final (y, s, z) in S.nose) (y, S.at(s, y, 0).x, z)],
     ),
   );
 

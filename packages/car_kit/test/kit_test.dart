@@ -51,6 +51,7 @@ const _slots = <String, (String, List<String>)>{
       'lip',
       'aero',
       'rally',
+      'chunky',
       'steelBar',
       'bullBar',
       'pushBar',
@@ -59,12 +60,20 @@ const _slots = <String, (String, List<String>)>{
   ),
   'grille': (
     'front',
-    ['stock', 'mesh', 'slats', 'chromeRetro', 'delete', 'intercooler'],
+    [
+      'stock',
+      'mesh',
+      'slats',
+      'chromeRetro',
+      'ribbed',
+      'delete',
+      'intercooler',
+    ],
   ),
   'towHook': ('front', ['none', 'strap', 'steel']),
   'headlights': (
     'lights',
-    ['rect', 'roundSingle', 'roundTwin', 'square', 'slant'],
+    ['rect', 'roundSingle', 'roundTwin', 'roundPod', 'square', 'slant'],
   ),
   'lightCovers': ('lights', ['none', 'clear', 'yellow', 'eyelids']),
   'fogLamps': ('lights', ['none', 'roundYellow', 'square', 'rallyPods']),
@@ -360,6 +369,8 @@ void main() {
         ('headlights', 'roundTwin'): ['lamp.head.right', 'lamp.head.left'],
         ('headlights', 'square'): ['lamp.head.right', 'lamp.head.left'],
         ('headlights', 'slant'): ['brow.right', 'brow.left'],
+        ('headlights', 'roundPod'): ['pod.right', 'pod.left'],
+        ('grille', 'ribbed'): ['grille.panel'],
         ('lightCovers', 'clear'): ['cover.head.right', 'cover.head.left'],
         ('lightCovers', 'eyelids'): ['eyelid.right', 'eyelid.left'],
         ('fogLamps', 'roundYellow'): ['fog.right', 'light.fog.right'],
@@ -431,24 +442,32 @@ void main() {
         final head =
             m.mounts.find(MountKind.headSocket, CarSide.right) as OpeningMount;
         final lens = m.pieces.firstWhere((p) => p.name == 'light.head.right');
-        // The lens' foremost point is behind the socket's mouth.
-        final front = _points(lens)
-            .map(
-              (v) => (v - Vector3(0, m.lift, 0) - head.centre).dot(
-                head.facing.normalized(),
-              ),
-            )
-            .reduce((a, b) => a > b ? a : b);
+        double out(Vector3 v) => (v - Vector3(0, m.lift, 0) - head.centre).dot(
+          head.facing.normalized(),
+        );
+        // The lens' foremost point is behind the socket's mouth (a pod
+        // stands before the nose in a bucket of its own: behind that
+        // bucket's bright rim, as deep).
+        var mouth = 0.0;
+        if (lamps.pod) {
+          final ring = m.pieces.firstWhere((p) => p.name == 'lamp.head.right');
+          mouth = _points(ring).map(out).reduce((a, b) => a > b ? a : b);
+          expect(mouth, greaterThan(0), reason: lamps.name);
+        }
+        final front =
+            _points(lens).map(out).reduce((a, b) => a > b ? a : b) - mouth;
         expect(front, lessThan(-0.005), reason: lamps.name);
         // Its glass is before it, and still behind the mouth.
         final glass = m.pieces.firstWhere((p) => p.name == 'lens.head.right');
-        final gz = _points(glass)
-            .map(
-              (v) => (v - Vector3(0, m.lift, 0) - head.centre).dot(
-                head.facing.normalized(),
-              ),
-            )
-            .reduce((a, b) => a < b ? a : b);
+        final gz =
+            _points(glass)
+                .map(
+                  (v) => (v - Vector3(0, m.lift, 0) - head.centre).dot(
+                    head.facing.normalized(),
+                  ),
+                )
+                .reduce((a, b) => a < b ? a : b) -
+            mouth;
         expect(gz, greaterThan(front + 0.003), reason: lamps.name);
         expect(gz, lessThan(0), reason: lamps.name);
         expect(front, greaterThan(-0.12), reason: lamps.name);

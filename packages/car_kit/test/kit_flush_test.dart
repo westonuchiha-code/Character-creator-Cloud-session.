@@ -97,6 +97,15 @@ const kits = <String, Map<String, String>>{
     'fogLamps': 'rallyPods',
     'taillights': 'smoked',
   },
+  // (A mobile shop's front: the ribbed panel, the pods, the chunky
+  // bumper; test/japan_flush_test.dart has it with the rest.)
+  'shop': {
+    'bumperF': 'chunky',
+    'grille': 'ribbed',
+    'headlights': 'roundPod',
+    'towHook': 'strap',
+    'taillights': 'round',
+  },
   'low': {
     'bumperF': 'aero',
     'towHook': 'steel',
