@@ -1,6 +1,6 @@
 # Parts from the 20 car photos (review/refs/car_mods/)
 
-These are style only: no brand names, sponsor logos or real decals. Every part goes on every body it fits; a fit marker goes where it doesn't.
+These are style only: no brand names, sponsor logos or real decals. Every part is reshaped to fit all nine bodies (owner: "I really want all of the pieces to work across all of the cars"); a fit marker only for a real clash after reworking. Photo numbers show where a look came from, not which cars get it.
 
 ## Japanese car-culture styles (each its own kit, from several parts below)
 - **Bosozoku / kaido racer** (photo 20, the van behind in 19):
