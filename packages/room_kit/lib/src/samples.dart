@@ -5,6 +5,8 @@
 library;
 
 import 'design.dart';
+import 'forest_sample.dart';
+import 'industrial_sample.dart';
 import 'outdoor_sample.dart';
 import 'pond_sample.dart';
 import 'road_sample.dart';
@@ -13,6 +15,8 @@ import 'track_sample.dart';
 import 'rules.dart';
 import 'showcase_rooms.dart';
 
+export 'forest_sample.dart' show forestSample;
+export 'industrial_sample.dart' show industrialSample;
 export 'outdoor_sample.dart' show meadowHollowSample;
 export 'pond_sample.dart' show boatPondSample;
 export 'town_edge_sample.dart' show townEdgeSample;
@@ -767,6 +771,8 @@ List<RoomDesign> get roomSamples => [
   roadSample,
   interchangeSample,
   townStreetsSample,
+  forestSample,
+  industrialSample,
   ...showcaseRooms,
 ];
 

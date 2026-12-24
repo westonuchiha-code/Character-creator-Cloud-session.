@@ -11,6 +11,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'ground.dart';
+import 'area_backdrop.dart';
 import 'battle.dart';
 import 'marks.dart';
 import 'water.dart';
@@ -18,11 +19,13 @@ import 'room_sky.dart';
 import 'buildings.dart';
 import 'fences.dart';
 import 'closures.dart';
+import 'linings.dart';
 import 'landforms.dart';
 import 'streets.dart';
 import 'tracks.dart';
 import 'terrain.dart';
 
+export 'area_backdrop.dart';
 export 'ground.dart';
 export 'grade.dart';
 export 'battle.dart';
@@ -32,6 +35,7 @@ export 'room_sky.dart';
 export 'buildings.dart';
 export 'fences.dart';
 export 'closures.dart';
+export 'linings.dart';
 export 'landforms.dart';
 export 'road_data.dart';
 export 'streets.dart';
@@ -751,6 +755,8 @@ class RoomDesign {
     this.buildings = const [],
     this.fenceRuns = const [],
     this.closures = const [],
+    this.linings = const [],
+    this.wires = false,
     this.terrain,
     this.battle,
     this.marks = const [],
@@ -760,6 +766,7 @@ class RoomDesign {
     this.vaulted = false,
     this.snow = 0,
     this.wet = 0,
+    this.backdrop = AreaBackdrop.none,
   });
 
   /// The Asset Locker kind, and the file format's version (5:
@@ -868,6 +875,14 @@ class RoomDesign {
   /// closures.dart).
   final List<RoomClosure> closures;
 
+  /// What lines its roads at any angle: walls of cedars, cut rock faces
+  /// (outdoors, linings.dart).
+  final List<RoomLining> linings;
+
+  /// Wires hung from pole to pole between its utility poles (outdoors,
+  /// wire_build.dart; a node of their own, `pole_wires`).
+  final bool wires;
+
   /// The sculpted, painted ground (outdoors; null: flat ground with
   /// [areas]). With a terrain the area has no patches.
   final RoomTerrain? terrain;
@@ -926,6 +941,10 @@ class RoomDesign {
   /// and its puddles show (puddles.dart), each tinted by the lights near
   /// it. Under snow it stays as the snow has it.
   final double wet;
+
+  /// The far backdrop round it (outdoors; area_backdrop.dart): hills,
+  /// mountains, a skyline or a harbour past its edge.
+  final AreaBackdrop backdrop;
 
   /// The wet steps offered: (name, how wet).
   static const wetLevels = [('Dry', 0.0), ('Damp', 0.5), ('Wet, puddles', 1.0)];
@@ -1060,6 +1079,7 @@ class RoomDesign {
       for (final b in buildings) b.id,
       for (final f in fenceRuns) f.id,
       for (final c in closures) c.id,
+      for (final l in linings) l.id,
       for (final w in waters) w.id,
     };
     for (var n = 1; ; n++) {
@@ -1092,6 +1112,8 @@ class RoomDesign {
     List<AreaBuilding>? buildings,
     List<RoomFence>? fenceRuns,
     List<RoomClosure>? closures,
+    List<RoomLining>? linings,
+    bool? wires,
     RoomTerrain? Function()? terrain,
     RoomBattle? Function()? battle,
     List<RoomMark>? marks,
@@ -1101,6 +1123,7 @@ class RoomDesign {
     bool? vaulted,
     double? snow,
     double? wet,
+    AreaBackdrop? backdrop,
   }) => RoomDesign(
     name: name ?? this.name,
     width: width ?? this.width,
@@ -1126,6 +1149,8 @@ class RoomDesign {
     buildings: buildings ?? this.buildings,
     fenceRuns: fenceRuns ?? this.fenceRuns,
     closures: closures ?? this.closures,
+    linings: linings ?? this.linings,
+    wires: wires ?? this.wires,
     terrain: terrain == null ? this.terrain : terrain(),
     battle: battle == null ? this.battle : battle(),
     marks: marks ?? this.marks,
@@ -1135,6 +1160,7 @@ class RoomDesign {
     vaulted: vaulted ?? this.vaulted,
     snow: snow ?? this.snow,
     wet: wet ?? this.wet,
+    backdrop: backdrop ?? this.backdrop,
   );
 
   /// [o] in place of the object with its id.
@@ -1195,6 +1221,9 @@ class RoomDesign {
       'fenceRuns': [for (final f in fenceRuns) f.toJson()],
     if (outdoor && closures.isNotEmpty)
       'closures': [for (final c in closures) c.toJson()],
+    if (outdoor && linings.isNotEmpty)
+      'linings': [for (final l in linings) l.toJson()],
+    if (outdoor && wires) 'wires': true,
     if (battle != null) 'battle': battle!.toJson(),
     if (marks.isNotEmpty) 'marks': [for (final m in marks) m.toJson()],
     if (outdoor && waters.isNotEmpty)
@@ -1204,6 +1233,7 @@ class RoomDesign {
     if (vaulted && !outdoor) 'vaulted': true,
     if (snowy) 'snow': snow,
     if (outdoor && wet > 0) 'wet': wet,
+    if (outdoor && backdrop != AreaBackdrop.none) 'backdrop': backdrop.name,
   };
 
   /// Reads a room back (null: not a room).
@@ -1291,6 +1321,11 @@ class RoomDesign {
         if (outdoor && j['closures'] is List)
           for (final c in j['closures'] as List) ?RoomClosure.fromJson(c),
       ],
+      linings: [
+        if (outdoor && j['linings'] is List)
+          for (final l in j['linings'] as List) ?RoomLining.fromJson(l),
+      ],
+      wires: outdoor && j['wires'] == true,
       battle: RoomBattle.fromJson(j['battle']),
       marks: [
         if (j['marks'] is List)
@@ -1307,6 +1342,9 @@ class RoomDesign {
           ? ((j['snow'] as num?)?.toDouble() ?? 0).clamp(0.0, 1.0)
           : 0,
       wet: outdoor ? ((j['wet'] as num?)?.toDouble() ?? 0).clamp(0.0, 1.0) : 0,
+      backdrop: outdoor
+          ? AreaBackdrop.byName(j['backdrop'])
+          : AreaBackdrop.none,
     );
   }
 
@@ -1338,6 +1376,8 @@ class RoomDesign {
       _listEq(other.buildings, buildings) &&
       _listEq(other.fenceRuns, fenceRuns) &&
       _listEq(other.closures, closures) &&
+      _listEq(other.linings, linings) &&
+      other.wires == wires &&
       other.terrain == terrain &&
       other.battle == battle &&
       _listEq(other.marks, marks) &&
@@ -1346,7 +1386,8 @@ class RoomDesign {
       other.crumbled == crumbled &&
       other.vaulted == vaulted &&
       other.snow == snow &&
-      other.wet == wet;
+      other.wet == wet &&
+      other.backdrop == backdrop;
 
   @override
   int get hashCode => Object.hash(
@@ -1374,6 +1415,8 @@ class RoomDesign {
       Object.hashAll(tracks),
       Object.hashAll(fenceRuns),
       Object.hashAll(closures),
+      Object.hashAll(linings),
+      wires,
     ),
     terrain,
     Object.hash(
@@ -1385,6 +1428,7 @@ class RoomDesign {
       vaulted,
       snow,
       wet,
+      backdrop,
       time,
     ),
   );

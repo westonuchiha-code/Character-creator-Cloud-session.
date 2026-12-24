@@ -38,11 +38,18 @@ import 'room_items.dart';
 import 'rules.dart';
 import 'skater_art.dart';
 import 'skater_objects.dart' show cutoutMesh;
-import 'street_objects.dart' show fencePanelType, hoardingPanelType;
+import 'street_objects.dart'
+    show
+        fencePanelType,
+        hoardingPanelType,
+        liningSpanType,
+        poleWirePoints,
+        poleWiresType;
 import 'snow_ground.dart'
     show frostedWall, iceFinish, slushRoadFinish, slushedPaint, snowyGround;
 import 'vault.dart';
 
+part 'area_backdrop_build.dart';
 part 'battle_build.dart';
 part 'building_breaks.dart';
 part 'building_build.dart';
@@ -50,12 +57,14 @@ part 'closure_build.dart';
 part 'fence_build.dart';
 part 'ground_build.dart';
 part 'landform_build.dart';
+part 'lining_build.dart';
 part 'openings.dart';
 part 'puddle_build.dart';
 part 'rough_build.dart';
 part 'snow_build.dart';
 part 'street_build.dart';
 part 'track_build.dart';
+part 'wire_build.dart';
 part 'terrain_build.dart';
 
 /// The engine's sort groups a room draws in ([Node.sortGroup]): where
@@ -493,8 +502,22 @@ RoomModel buildRoomModel(
     root.children.addAll(_closureParts(d));
   }
 
+  // (What lines the roads at any angle: walls of cedars, rock faces.)
+  if (d.outdoor && d.linings.isNotEmpty) {
+    root.children.addAll(_liningParts(d));
+  }
+
+  // (Wires from pole to pole.)
+  if (d.outdoor && d.wires) {
+    if (_wirePart(d) case final w?) root.children.add(w);
+  }
+
   // (The battle set-up: its spots, camera and backdrop.)
   if (d.battle case final b?) root.children.addAll(_battleParts(d, b));
+  // (The area's own far backdrop: hills, a skyline, a harbour.)
+  if (d.outdoor && d.backdrop != AreaBackdrop.none) {
+    root.children.add(_areaBackdrop(d));
+  }
   if (d.marks.isNotEmpty) root.children.addAll(_markParts(d));
 
   // (Puddles after rain: on the streets, tinted by the lights near them;
@@ -2733,7 +2756,9 @@ class RoomView {
     final i = model.lights.indexWhere((l) => l.objectId == id);
     final glows = _named['${id}_glow'];
     if (i < 0 && glows == null) return false;
-    if (i >= 0) lights[i].intensity = on ? lightIntensity : 0;
+    if (i >= 0) {
+      lights[i].intensity = on ? lightIntensity * model.lights[i].tag.power : 0;
+    }
     for (final n in glows ?? const <Node>[]) {
       final name = n.material?.name ?? '';
       final tex = name.contains(':') ? name.split(':').last : null;
@@ -3040,7 +3065,7 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
         position: l.position,
         color: l.tag.colour,
         range: l.tag.range,
-        intensity: l.on ? RoomView.lightIntensity : 0,
+        intensity: l.on ? RoomView.lightIntensity * l.tag.power : 0,
       ),
   ];
   return RoomView._(

@@ -126,6 +126,8 @@ void main() {
     'interchange': interchangeSample,
     'road_network': roadSample,
     'track_circuit': trackSample,
+    'cedar_pass': forestSample,
+    'the_works': industrialSample,
   };
 
   // A track with a curve each way, chevrons on both (or none: its

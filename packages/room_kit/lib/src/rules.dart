@@ -849,6 +849,19 @@ RoomDesign repairRoom(RoomDesign d) {
                 c,
           ]
         : const [],
+    // (Linings: outdoors only, each id once, along a street it has or a
+    // line of at least two cells.)
+    linings: d.outdoor
+        ? [
+            for (final (i, l) in d.linings.take(maxLinings).indexed)
+              if (d.linings.indexWhere((g) => g.id == l.id) == i &&
+                  (l.street == null
+                      ? l.points.length >= 2
+                      : d.streets.any((s) => s.id == l.street)))
+                l.fitted(),
+          ]
+        : const [],
+    wires: d.outdoor && d.wires,
     // (Levels and ramps stand on a terrain.)
     landforms: d.outdoor && d.terrain != null
         ? [for (final f in d.landforms.take(maxLandforms)) f.fittedTo(d)]

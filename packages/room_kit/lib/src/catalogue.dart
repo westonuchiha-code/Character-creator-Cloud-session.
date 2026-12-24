@@ -296,7 +296,9 @@ class RideWear {
 
 double _r4(double v) => (v * 1e4).roundToDouble() / 1e4;
 
-/// A light: where it glows from (object space), its colour and reach.
+/// A light: where it glows from (object space), its colour and reach,
+/// and how strong it is ([power] times a lamp's: a floodlight high on a
+/// mast, whose pool still shows on the ground under it).
 class LightTag {
   const LightTag(
     this.x,
@@ -304,8 +306,9 @@ class LightTag {
     this.z, {
     this.colour = 0xFFFFE8B0,
     this.range = 4,
+    this.power = 1,
   });
-  final double x, y, z, range;
+  final double x, y, z, range, power;
   final int colour;
 
   Map<String, Object?> toJson() => {
@@ -313,6 +316,7 @@ class LightTag {
     'colour':
         '#${(colour & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}',
     'range': range,
+    if (power != 1) 'power': power,
   };
 }
 
@@ -1289,6 +1293,11 @@ final roomObjects = <RoomObjectType>[
   ...beachObjects,
   // The snowy mountain town's snowmen, drifts, wood, skis and lights.
   ...winterObjects,
+  // The forest's cedars, logs, rope fence and shrine; the industrial
+  // district's tanks, pipes, containers, lights, crane and dock.
+  ...forestObjects,
+  ...forestMassObjects,
+  ...industrialObjects,
 ];
 
 /// The object type with [id] (null: none); an Item Creator item's

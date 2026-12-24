@@ -1,0 +1,400 @@
+part of 'build.dart';
+
+/// How far out an area's backdrop stands from its middle (metres): its
+/// nearest row and its farthest.
+(double, double) areaBackdropRadii(RoomDesign d) {
+  final corner = math.sqrt(d.widthM * d.widthM + d.depthM * d.depthM) / 2;
+  return (corner + 10, corner + 70);
+}
+
+/// The area's far backdrop (area_backdrop.dart; `area_backdrop`): a
+/// skirt of ground (a harbour's: water) from the area's edge out under
+/// it, then rows of silhouettes standing round it, each row farther,
+/// taller and more the sky's colour. Unlit, not fogged: the haze is in
+/// its colours; a dark sky darkens them and lights the windows and
+/// beacons.
+RoomPart _areaBackdrop(RoomDesign d) {
+  final kind = d.backdrop;
+  final sky = d.skyFade?.horizon ?? d.sky;
+  final (rNear, _) = areaBackdropRadii(d);
+  final lo = math.min(0.0, d.terrain?.span.$1 ?? 0);
+  final base = lo - 1.5;
+  int luma(int c) =>
+      ((c >> 16 & 255) * 3 + (c >> 8 & 255) * 6 + (c & 255)) ~/ 10;
+  final dark = (luma(sky) / luma(RoomDesign.defaultSky)).clamp(0.3, 1.0);
+  final night = dark < 0.62;
+  int shade(int c, [double k = 1]) => _bdMix(0xFF000000, c, k * dark);
+  // (A thing's colour [haze] of the way to the sky's.)
+  int far(int c, double haze) => _bdMix(shade(c), sky, haze);
+  final ground = roomFinish(d.floor, FinishUse.floor).colour | 0xFF000000;
+  final m = _TerrainMesh();
+  final rnd = math.Random(d.name.hashCode ^ kind.index * 977);
+
+  void quad(
+    double a0,
+    double a1,
+    double r,
+    double y0,
+    double y1,
+    int low,
+    int high, {
+    double? y0b,
+    double? y1b,
+  }) {
+    final c0 = math.cos(a0), s0 = math.sin(a0);
+    final c1 = math.cos(a1), s1 = math.sin(a1);
+    final v = m._n;
+    m
+      .._vert(c0 * r, y0, s0 * r, -c0, 0, -s0, 0, 0, low)
+      .._vert(c1 * r, y0b ?? y0, s1 * r, -c1, 0, -s1, 0, 0, low)
+      .._vert(c0 * r, y1, s0 * r, -c0, 0, -s0, 0, 0, high)
+      .._vert(c1 * r, y1b ?? y1, s1 * r, -c1, 0, -s1, 0, 0, high)
+      .._tri(v, v + 1, v + 2)
+      .._tri(v + 1, v + 3, v + 2);
+  }
+
+  // ---- The skirt: from the area's edge out past the last row.
+  final water = kind == AreaBackdrop.harbour;
+  final skirtY = lo - 0.06;
+  final hw = d.widthM / 2, hd = d.depthM / 2;
+  const n = 160;
+  final outer = rNear + 90;
+  final skirtNear = water
+      ? shade(0xFF3E7C96, 0.9)
+      : shade(_bdMix(ground, sky, 0.12), 0.8);
+  final skirtFar = water
+      ? _bdMix(shade(0xFF3E7C96, 0.9), sky, 0.75)
+      : _bdMix(shade(ground, 0.7), sky, 0.7);
+  for (var i = 0; i < n; i++) {
+    final a0 = i / n * 2 * math.pi, a1 = (i + 1) / n * 2 * math.pi;
+    (double, double) edge(double a) {
+      final cx = math.cos(a), sz = math.sin(a);
+      final k = math.min(
+        cx.abs() < 1e-9 ? double.infinity : hw / cx.abs(),
+        sz.abs() < 1e-9 ? double.infinity : hd / sz.abs(),
+      );
+      return (cx * k, sz * k);
+    }
+
+    final (ix0, iz0) = edge(a0);
+    final (ix1, iz1) = edge(a1);
+    final v = m._n;
+    m
+      .._vert(ix0, skirtY, iz0, 0, 1, 0, 0, 0, skirtNear)
+      .._vert(ix1, skirtY, iz1, 0, 1, 0, 0, 0, skirtNear)
+      .._vert(
+        math.cos(a0) * outer,
+        skirtY,
+        math.sin(a0) * outer,
+        0,
+        1,
+        0,
+        0,
+        0,
+        skirtFar,
+      )
+      .._vert(
+        math.cos(a1) * outer,
+        skirtY,
+        math.sin(a1) * outer,
+        0,
+        1,
+        0,
+        0,
+        0,
+        skirtFar,
+      )
+      .._tri(v, v + 2, v + 1)
+      .._tri(v + 1, v + 2, v + 3);
+  }
+
+  // (Smooth bumps round the ring: landscape's noise, wrapped round.)
+  double fbm(double a, int seed, double scale) {
+    var sum = 0.0, amp = 1.0, norm = 0.0;
+    for (var o = 0; o < 4; o++) {
+      final f = scale * (1 << o);
+      sum += amp * noise(math.cos(a) * f, math.sin(a) * f, seed + o);
+      norm += amp;
+      amp *= 0.5;
+    }
+    return sum / norm;
+  }
+
+  // (A ridge standing round at [r]: its top [height](a) over the
+  // lowest ground, [low] at its foot and [high] at its top; [teeth]
+  // metres of treetops along its top, 0: smooth.)
+  void ridge(
+    double r,
+    double Function(double a) height,
+    int low,
+    int high, {
+    double teeth = 0,
+    int steps = 200,
+  }) {
+    final count = teeth > 0 ? (2 * math.pi * r / (teeth * 1.3)).round() : steps;
+    double top(int i) {
+      final a = i / count * 2 * math.pi;
+      // (Treetops: a point, a notch, a point.)
+      final tooth = teeth > 0 && i.isOdd
+          ? teeth * (0.7 + 0.6 * ((i * 37) % 11) / 11)
+          : 0.0;
+      return lo + height(a) + tooth;
+    }
+
+    for (var i = 0; i < count; i++) {
+      quad(
+        i / count * 2 * math.pi,
+        (i + 1) / count * 2 * math.pi,
+        r,
+        base,
+        top(i),
+        low,
+        high,
+        y1b: top((i + 1) % count),
+      );
+    }
+  }
+
+  void greenHills(double r, double h, {required bool wooded}) {
+    final tree = wooded ? 0xFF1E5A4C : _bdMix(ground, 0xFF4E8A4A, 0.6);
+    final back = far(wooded ? 0xFF2A6A6A : 0xFF5E8A6A, 0.6);
+    ridge(
+      r + 34,
+      (a) => h * 1.9 * (0.5 + 0.5 * (0.5 + fbm(a, 71, 1.3))),
+      back,
+      _bdMix(back, sky, 0.2),
+      teeth: wooded ? 2.2 : 0,
+    );
+    final mid = far(tree, 0.4);
+    ridge(
+      r + 14,
+      (a) => h * 1.3 * (0.4 + 0.6 * (0.5 + fbm(a, 23, 1.8))),
+      _bdMix(mid, 0xFF000000, 0.15),
+      _bdMix(mid, sky, 0.1),
+      teeth: wooded ? 2.6 : 0,
+    );
+    if (wooded) {
+      // (The wood's own edge, close: dark trunks' shade under a jagged
+      // line of treetops.)
+      final near = far(tree, 0.18);
+      ridge(
+        r,
+        (a) => h * 0.75 * (0.75 + 0.25 * (0.5 + fbm(a, 5, 3.0))),
+        shade(0xFF14302E),
+        near,
+        teeth: 3.0,
+      );
+    }
+  }
+
+  void peaks(double r) {
+    // (Far rocky peaks, sharp, their upper third pale.)
+    final rock = far(0xFF6A7490, 0.62), snow = far(0xFFF4F2FA, 0.45);
+    const count = 96;
+    double top(int i) {
+      final a = i / count * 2 * math.pi;
+      return lo +
+          34 +
+          46 * (0.5 + fbm(a, 131, 1.1)) +
+          (i.isOdd ? 14 * (0.5 + fbm(a, 9, 4)) : 0);
+    }
+
+    for (var i = 0; i < count; i++) {
+      final a0 = i / count * 2 * math.pi, a1 = (i + 1) / count * 2 * math.pi;
+      final t0 = top(i), t1 = top((i + 1) % count);
+      final line = lo + 58;
+      quad(
+        a0,
+        a1,
+        r,
+        base,
+        math.min(t0, line),
+        rock,
+        rock,
+        y1b: math.min(t1, line),
+      );
+      if (t0 > line || t1 > line) {
+        quad(
+          a0,
+          a1,
+          r,
+          math.min(t0, line),
+          t0,
+          snow,
+          snow,
+          y0b: math.min(t1, line),
+          y1b: t1,
+        );
+      }
+    }
+  }
+
+  // (A row of buildings round at [r]: [wMin]..[wMax] metres wide,
+  // [hMin]..[hMax] high, [haze] of the way to the sky; windows in rows.)
+  void buildings(
+    double r,
+    double wMin,
+    double wMax,
+    double hMin,
+    double hMax,
+    double haze, {
+    double gap = 0,
+  }) {
+    const walls = [0xFF8C9CB4, 0xFFB48C8C, 0xFF8CB4A8, 0xFFB4A88C, 0xFF9C8CB4];
+    final lit = far(0xFFFFE08A, haze * 0.25);
+    var a = rnd.nextDouble();
+    final end = a + 2 * math.pi;
+    while (a < end) {
+      final w = wMin + rnd.nextDouble() * (wMax - wMin);
+      final tall = rnd.nextDouble();
+      final h = hMin + (hMax - hMin) * tall * tall;
+      final aw = math.min(w / r, end - a);
+      final wall = far(walls[rnd.nextInt(walls.length)], haze);
+      quad(a, a + aw, r, base, lo + h, _bdMix(wall, 0xFF000000, 0.2), wall);
+      // (A roof block or a mast on some.)
+      if (rnd.nextDouble() < 0.4) {
+        quad(
+          a + aw * 0.3,
+          a + aw * 0.6,
+          r,
+          lo + h,
+          lo + h + 2 + 4 * tall,
+          wall,
+          wall,
+        );
+      }
+      // (Windows: a little nearer than the wall.)
+      final cols = math.max(2, (w / 3.2).floor()), rows = (h / 3.6).floor();
+      final glass = _bdMix(wall, night ? 0xFF101828 : 0xFFE8F4FF, 0.35);
+      for (var j = 1; j < rows; j++) {
+        for (var i = 0; i < cols; i++) {
+          final on = night && rnd.nextDouble() < 0.55;
+          if (!night && (i + j).isOdd && cols > 3) continue;
+          final x0 = a + aw * (i + 0.25) / cols,
+              x1 = a + aw * (i + 0.75) / cols;
+          final y = lo + j * 3.6;
+          final c = on ? lit : glass;
+          quad(x0, x1, r - 0.4, y, y + 1.8, c, c);
+        }
+      }
+      a += aw + gap / r * rnd.nextDouble();
+    }
+  }
+
+  // (The harbour's own row: sheds, tanks, ships, dock cranes, chimneys.)
+  void docks(double r) {
+    final steel = far(0xFF5A6A80, 0.3), shed = far(0xFF7A8A90, 0.3);
+    final hull = far(0xFF8A3A3A, 0.3), white = far(0xFFE8E8F0, 0.3);
+    final craneC = far(0xFFE8742A, 0.28);
+    final beacon = night ? 0xFFFF5040 : far(0xFFC84A3A, 0.3);
+    var a = rnd.nextDouble();
+    final end = a + 2 * math.pi;
+    void box(
+      double a0,
+      double w,
+      double y0,
+      double y1,
+      int c, [
+      double dr = 0,
+    ]) => quad(a0, a0 + w / r, r - dr, lo + y0, lo + y1, c, c);
+    while (a < end) {
+      switch (rnd.nextInt(5)) {
+        case 0: // (A long shed, its roof a low gable.)
+          final w = 16 + rnd.nextDouble() * 14;
+          box(a, w, -1.5, 7, shed);
+          quad(a, a + w / 2 / r, r, lo + 7, lo + 7, shed, shed, y1b: lo + 9.5);
+          quad(
+            a + w / 2 / r,
+            a + w / r,
+            r,
+            lo + 7,
+            lo + 9.5,
+            shed,
+            shed,
+            y1b: lo + 7,
+          );
+          a += (w + 3) / r;
+        case 1: // (Tanks.)
+          for (var k = 0; k < 3; k++) {
+            final h = 8 + rnd.nextDouble() * 5;
+            box(a, 6, -1.5, h, white);
+            box(a + 0.8 / r, 4.4, h, h + 1, white);
+            a += 7 / r;
+          }
+        case 2: // (A ship: its hull, its house and funnel aft.)
+          final w = 34 + rnd.nextDouble() * 16;
+          box(a, w, -1.5, 5.5, hull);
+          box(a + w * 0.72 / r, w * 0.2, 5.5, 12, white, 0.2);
+          box(a + w * 0.8 / r, 2.6, 12, 15.5, beacon, 0.3);
+          for (var k = 0; k < 4; k++) {
+            box(
+              a + (3 + k * w * 0.15) / r,
+              w * 0.12,
+              5.5,
+              8.2,
+              far(
+                const [0xFFE8742A, 0xFF2E8C8A, 0xFFE8C43C, 0xFF2E5CC8][k],
+                0.3,
+              ),
+              0.2,
+            );
+          }
+          a += (w + 6) / r;
+        case 3: // (A dock crane: legs, a machine house, a boom out.)
+          box(a, 1.6, -1.5, 30, craneC);
+          box(a + 9 / r, 1.6, -1.5, 30, craneC);
+          box(a - 1 / r, 12.6, 14, 15.6, craneC);
+          box(a - 1 / r, 12.6, 30, 33, craneC);
+          box(a + 2 / r, 6, 33, 36.5, steel);
+          quad(
+            a - 13 / r,
+            a - 1 / r,
+            r,
+            lo + 39,
+            lo + 31.4,
+            craneC,
+            craneC,
+            y0b: lo + 30,
+            y1b: lo + 33,
+          );
+          box(a + 4.5 / r, 0.8, 36.5, 42, craneC);
+          box(a + 4.4 / r, 1, 42, 43, beacon, 0.2);
+          a += 17 / r;
+        default: // (A chimney, banded, a beacon on top.)
+          final h = 30 + rnd.nextDouble() * 14;
+          box(a, 2.6, -1.5, h, white);
+          box(a, 2.6, h * 0.62, h * 0.74, beacon, 0.2);
+          box(a, 2.6, h * 0.86, h * 0.96, beacon, 0.2);
+          a += 9 / r;
+      }
+      a += (2 + rnd.nextDouble() * 8) / r;
+    }
+  }
+
+  switch (kind) {
+    case AreaBackdrop.none:
+      break;
+    case AreaBackdrop.hills:
+      greenHills(rNear + 10, 9, wooded: false);
+    case AreaBackdrop.woodedHills:
+      greenHills(rNear, 16, wooded: true);
+    case AreaBackdrop.mountains:
+      peaks(rNear + 70);
+      greenHills(rNear, 14, wooded: true);
+    case AreaBackdrop.skyline:
+      buildings(rNear + 60, 12, 26, 30, 95, 0.62);
+      buildings(rNear + 28, 10, 20, 14, 46, 0.42, gap: 4);
+      buildings(rNear, 7, 14, 7, 18, 0.2, gap: 3);
+    case AreaBackdrop.harbour:
+      buildings(rNear + 70, 12, 26, 26, 90, 0.66);
+      buildings(rNear + 44, 10, 20, 12, 36, 0.5, gap: 6);
+      docks(rNear + 22);
+  }
+  return RoomPart(
+    'area_backdrop',
+    mesh: m.build(),
+    material: 'backdrop',
+    layer: -3,
+    extras: {'area': 'backdrop', 'backdrop': kind.name},
+  );
+}

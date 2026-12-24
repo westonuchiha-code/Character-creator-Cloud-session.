@@ -250,6 +250,7 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
             final k =
                 math.max(0.0, (nn.x * dx + nn.y * dy + nn.z * dz) / dist) *
                 RoomView.lightIntensity *
+                l.tag.power *
                 night /
                 (1 + d2 / (r * r) * 4);
             kr += chan(l.tag.colour, 16) * k;
@@ -638,6 +639,9 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       if (d.paths.isNotEmpty) 'paths': [for (final p in d.paths) p.toJson()],
       // (A terrain, version 5: its grid of heights; the heights and
       // paint themselves are in the design's `terrain`.)
+      // (The far backdrop round the area: its kind and its node.)
+      if (d.outdoor && d.backdrop != AreaBackdrop.none)
+        'backdrop': {'kind': d.backdrop.name, 'node': 'area_backdrop'},
       if (d.terrain case final t?)
         'terrain': {
           'grid': [t.nx, t.nz],
@@ -738,6 +742,20 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
                 for (final c in p.children) c.name: c.extras,
           },
         },
+      // (Wires from pole to pole: their node and which poles each
+      // set joins, wire_build.dart.)
+      if (d.outdoor && d.wires)
+        if (poleWireLinks(d) case final ws when ws.isNotEmpty)
+          'poleWires': {
+            'node': 'pole_wires',
+            'links': [
+              for (final ((a, b), _) in ws) ['obj_$a', 'obj_$b'],
+            ],
+          },
+      // (What lines the roads: each run's spans, their lines and how
+      // deep and high they stand, linings.dart.)
+      if (d.outdoor)
+        if (liningGameData(d) case final ls when ls.isNotEmpty) 'linings': ls,
       // (Ramps: where each leaves the ground and its lip, how high and
       // steep, and where a car leaving it lands at a range of speeds,
       // marked where that is on a building or off the area.)

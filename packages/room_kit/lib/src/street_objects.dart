@@ -33,6 +33,8 @@ import 'catalogue.dart';
 import 'colourways.dart';
 import 'design.dart' show RoomDesign;
 import 'low_detail.dart' show buildingLowDetail;
+import 'nature_photos.dart' show naturePhotoOf;
+import 'nature_shapes.dart';
 import 'photo_tiles.dart' show photoTexId;
 
 part 'street_signs.dart';
@@ -47,6 +49,11 @@ part 'fence_props.dart';
 part 'stunt_props.dart';
 part 'garage_tools.dart';
 part 'garage_kit.dart';
+part 'forest_linings.dart';
+part 'pole_wires.dart';
+part 'forest_masses.dart';
+part 'forest_props.dart';
+part 'industrial_props.dart';
 
 // ------------------------------------------------------------- helpers
 
@@ -511,6 +518,9 @@ final streetSlots = <String, List<ColourSlot>>{
         if (e.value.bySlot[s] case final c?) ColourSlot(s, [c]),
     ],
   ..._gtSlots,
+  ..._forestSlots,
+  ..._forestMassSlots,
+  ..._industrialSlots,
 };
 
 /// The colourways after each model's own look: bold pairings in the
@@ -573,4 +583,7 @@ final streetColourways = <String, List<RoomColourway>>{
   ..._fenceWays,
   ..._stuntWays,
   ..._gtWays,
+  ..._forestWays,
+  ..._forestMassWays,
+  ..._industrialWays,
 };

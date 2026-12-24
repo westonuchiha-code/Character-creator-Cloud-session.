@@ -338,6 +338,9 @@ void main() {
             trackObjects.length -
             fenceObjects.length -
             stuntObjects.length -
+            forestObjects.length -
+            forestMassObjects.length -
+            industrialObjects.length -
             garageToolObjects.length,
         inInclusiveRange(15, 20),
       );

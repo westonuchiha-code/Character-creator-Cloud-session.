@@ -196,6 +196,8 @@ void main() {
         (10, 10, 20),
         // (A long thing on a wall: a shopfront's shutter.)
         (2, 0, 12),
+        // (An 8 m wall of cedars, a rock face, a verge.)
+        (6, 8, 30),
       ]) {
         for (var turn = 0; turn < 4 && d0 == null; turn++) {
           d0 = placeObject(
