@@ -26,6 +26,7 @@ import 'cloth.dart';
 import 'drape.dart' show clothFloor;
 import 'design.dart';
 import 'emotion.dart';
+import 'energy_anchors.dart';
 import 'equip_pieces.dart';
 import 'export_size.dart';
 import 'face.dart' show faceStateOf, paintFaceState;
@@ -56,6 +57,7 @@ class FacetClip {
     required this.hips,
     this.scales = const {},
     this.attachRotations = const {},
+    this.attachTranslations = const {},
     this.extras = const {},
     this.clothFloor = clothFloorDefault,
   });
@@ -83,6 +85,10 @@ class FacetClip {
   /// Per attach point name (of [facetAttachNames]): x, y, z, w rotation
   /// per key (a strapped shield's turn on `shield_L`).
   final Map<String, Float32List> attachRotations;
+
+  /// Per node name (the energy origin, [facetEnergyOriginNode]): x, y, z
+  /// position per key.
+  final Map<String, Float32List> attachTranslations;
 
   /// Goes into the animation's `extras` (loop flag, beats, jump timings).
   final Map<String, Object?> extras;
@@ -827,6 +833,37 @@ FacetGlbInfo exportFacetGlbInfo(
     });
   }
 
+  // ---- energy origins (energy_anchors.dart): empty nodes on the
+  // joints, after every other node (all keep their numbers).
+  for (final a in facetEnergyAnchors(model.spec)) {
+    animated[a.name] = nodes.length;
+    final q = a.rotation;
+    nodes.add({
+      'name': a.name,
+      'translation': _f32([a.offset.x, a.offset.y, a.offset.z]),
+      if (q.w < 1 - 1e-9) 'rotation': _f32([q.x, q.y, q.z, q.w]),
+      'extras': {'energyOrigin': a.name},
+    });
+    final joint = nodes[nodeOf[a.joint]!];
+    ((joint['children'] ??= <int>[]) as List<int>).add(nodes.length - 1);
+  }
+  // The one an energy clip keys (where its attack starts and the way it
+  // goes): on the hips like the rest (the export standard keeps only the
+  // hips and the meshes under the root), at rest before the chest. A
+  // game reads its place in the world.
+  {
+    final core = facetEnergyAnchors(model.spec).last;
+    final p = at[core.joint]! + core.offset - at['hips']!;
+    animated[facetEnergyOriginNode] = nodes.length;
+    nodes.add({
+      'name': facetEnergyOriginNode,
+      'translation': _f32([p.x, p.y, p.z]),
+      'extras': {'energyOrigin': facetEnergyOriginNode, 'keyed': true},
+    });
+    final hips = nodes[nodeOf['hips']!];
+    ((hips['children'] ??= <int>[]) as List<int>).add(nodes.length - 1);
+  }
+
   // ---- the face pictures' textures, by name (the neutral face first).
   final firstFace = gearImage == null ? 2 : 3;
   final faceTextures = <String, int>{
@@ -906,6 +943,12 @@ FacetGlbInfo exportFacetGlbInfo(
       if (handOuts.isNotEmpty) 'hands': _handsFileExtras(model, handOuts),
       ...clothExtras(rig),
       'attachPoints': facetAttachNames,
+      'energyOrigins': facetEnergyOrigins,
+      'energyOriginNode': facetEnergyOriginNode,
+      ...energyFitExtras({
+        for (final c in clips)
+          if (c.extras['energy'] case final Map<String, Object?> e) c.name: e,
+      }),
       'animationFps': 30,
       // (three.js drops an animation's own extras; the file's extras come
       // back as gltf.userData, so the clips' extras are here as well.)
@@ -1702,6 +1745,9 @@ Map<String, Object?> _animation(
   }
   for (final e in c.attachRotations.entries) {
     channel(nodeOf[e.key]!, 'rotation', e.value, 4, 'VEC4');
+  }
+  for (final e in c.attachTranslations.entries) {
+    channel(nodeOf[e.key]!, 'translation', e.value, 3, 'VEC3');
   }
   // The leg bends, a tail's hinge and the cloth bones: solved for every
   // key from the pose it keys (cloth.dart, the same solve the stage runs),

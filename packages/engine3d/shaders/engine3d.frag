@@ -7,7 +7,8 @@ uniform FragInfo {
   vec4 fog_color;
   // x: 1 with a texture; y: 0 solid, 1 clear filter, 2 clear cover,
   // 3 clear glint, 4 clear filter over a see-through background;
-  // z: 1 when the texture has smaller copies (mip levels) to use.
+  // z: 1 when the texture has smaller copies (mip levels) to use;
+  // w: 1 for a glowing clear surface (Clear.glow).
   vec4 mode;
   // The see-through surface: tint, cover, edge, shine (see Clear).
   vec4 clear;
@@ -137,7 +138,8 @@ void main() {
     // Clear cover: its own lit colour, lighter toward the rims, over what
     // shows through; more of it at glancing angles.
     vec3 c = shade * t.rgb;
-    c += (vec3(1.0) - c) * (edge * 0.5);
+    // (A glowing surface, mode.w = 1: its own colour only, added.)
+    c += (vec3(1.0) - c) * (edge * 0.5) * (1.0 - frag_info.mode.w);
     float a =
         clamp((frag_info.clear.y + frag_info.clear.z * edge) * keep, 0.0, 1.0) *
         t.a;

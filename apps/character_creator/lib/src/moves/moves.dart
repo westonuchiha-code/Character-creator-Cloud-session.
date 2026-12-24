@@ -14,6 +14,7 @@ import 'hand_place.dart';
 import 'moves_body.dart';
 import 'moves_dance.dart';
 import 'moves_emotion.dart';
+import 'moves_energy.dart';
 import 'moves_gait.dart';
 import 'moves_human.dart';
 import 'moves_jrpg.dart';
@@ -1847,6 +1848,7 @@ final moves = <Move>[
   ...climbMoves,
   ...emotionPoses,
   ...rideMoves,
+  ...energyMoves,
 ];
 
 /// Moves for a skeleton kind.

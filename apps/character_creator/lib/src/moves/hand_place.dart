@@ -26,6 +26,7 @@ import 'dart:typed_data';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
+import 'moves_energy.dart' show energyHands;
 import 'moves_emotion.dart'
     show
         EmotionTouch,
@@ -74,6 +75,7 @@ Set<String> placedHands(String id) =>
     _micMoves.contains(id) || _atLips(id) != null
     ? const {'handR'}
     : _clapMoves.containsKey(id) ||
+          energyHands.containsKey(id) ||
           emotionTouch.containsKey(id) ||
           foldedHands.containsKey(id) ||
           emotionLowHands.containsKey(id) ||
@@ -615,6 +617,8 @@ void placeHands(
     _onKnees(root, joints, clip, count, toRest);
   } else if (_gripMoves.contains(id)) {
     _grip(root, joints, clip, count, toRest);
+  } else if (energyHands[id] case final k?) {
+    _energy(root, joints, clip, count, toRest, k.mode, k.keys);
   } else if (_atLips(id) case final v?) {
     double weight(double t) {
       if (t < v.from - _wandBlend || t > v.to + _wandBlend) return 0;
@@ -1516,6 +1520,159 @@ void _grip(
       final turn = _turn(w[arm.hand.name]!) * arm.rh.conjugated();
       final at = (arm == left ? wl : wr) + shift;
       arm.put(i, w, arm.solve(w, at, Vector3(s * 0.9, -0.35, 0.15), turn));
+    }
+  }
+}
+
+// ---- energy attacks (moves_energy.dart; added here)
+
+/// How far to its right the body (not the arms) comes within [band] of
+/// height [y], the figure at rest ([or] if it has no skin): the least x.
+double _rightSideAt(
+  Node root,
+  Set<Node> arms,
+  double y,
+  double band,
+  double or,
+) {
+  var side = or;
+  var found = false;
+  for (final child in root.children) {
+    child.visit(Matrix4.identity(), (n, _) {
+      final mesh = n.mesh, skin = n.skin;
+      if (mesh == null || skin == null) return;
+      final per = skin.jointIndices.length ~/ mesh.vertexCount;
+      for (var v = 0; v < mesh.vertexCount; v++) {
+        if ((skin.bindPositions[v * 3 + 1] - y).abs() > band) continue;
+        var best = 0;
+        for (var k = 1; k < per; k++) {
+          if (skin.weights[v * per + k] > skin.weights[v * per + best]) {
+            best = k;
+          }
+        }
+        if (arms.contains(skin.joints[skin.jointIndices[v * per + best]])) {
+          continue;
+        }
+        final x = skin.bindPositions[v * 3];
+        side = found ? math.min(side, x) : x;
+        found = true;
+      }
+    });
+  }
+  return side;
+}
+
+/// The radius (metres, Juno's size) of the ball the cupped hands hold.
+const energyCupRadius = 0.085;
+
+/// The hands of an energy move ([mode], [keys]: moves_energy.dart's
+/// energyHands). Cupped: the palms on either side of a ball at the
+/// right hip, clear of the body's side there, facing each other across
+/// it, the fingers running on from each fore arm. Thrust: both palms
+/// forward before the chest, heels together, the fingers spread up and
+/// out. Between the two the hands go the short way round the body's
+/// front. 'right': the right hand alone, under its ball at the hip, then
+/// palm forward before its own shoulder. 'finger': the right hand flat,
+/// palm down, its fingers straight at the enemy.
+void _energy(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  int count,
+  void Function() toRest,
+  String mode,
+  List<(double, double, double)> keys,
+) {
+  final hips = joints['hips'], chest = joints['chest'];
+  final left = _Arm.of('L', joints, clip), right = _Arm.of('R', joints, clip);
+  if (hips == null || chest == null || left == null || right == null) return;
+  toRest();
+  final rest = _worlds(root);
+  left.measure(rest);
+  right.measure(rest);
+  final reach = left.l1 + left.l2;
+  final size = left.l2 / 0.235;
+  final (long, thick, _) = _handShape(root, left, rest, size);
+  final arms = {
+    for (final a in [left, right]) ...[a.upper, a.lower, a.hand],
+  };
+  final hipsRest = rest[hips.name]!.getTranslation();
+  final chestRest = rest[chest.name]!.getTranslation();
+  // The ball's place: at the waist, off the body's right side by its own
+  // radius and a hand's thickness, a little forward.
+  final waist = hipsRest.y + 0.45 * (chestRest.y - hipsRest.y);
+  final ball = energyCupRadius * size;
+  final side = _rightSideAt(root, arms, waist, 0.07 * size, -0.15 * size);
+  final cup = Vector3(side - ball - 0.5 * thick, waist, 0.05 * size) - hipsRest;
+  // (from the right palm to the left: the right hand behind and under
+  // the ball, the left before and over it)
+  final across = Vector3(0.5, 0.42, 0.76).normalized();
+  final placed = [for (final k in keys) (k.$1, k.$2)];
+  final thrust = [for (final k in keys) (k.$1, k.$3)];
+  Vector3 square(Vector3 v, Vector3 to) => (v - to * v.dot(to)).normalized();
+  for (var i = 0; i < count; i++) {
+    final t = left.cu.times[i];
+    final e = _eased(placed, t);
+    if (e <= 0) continue;
+    final u = _eased(thrust, t);
+    clip.apply(t);
+    final w = _worlds(root);
+    final at = w[hips.name]!.getTranslation() + cup;
+    final sl = w[left.upper.name]!.getTranslation();
+    final sr = w[right.upper.name]!.getTranslation();
+    final before =
+        (sl + sr) * 0.5 + Vector3(0, -0.04 * reach, 0.92 * reach + thick);
+    for (final arm in mode == 'both' ? [left, right] : [right]) {
+      final s = arm.sign;
+      // Cupped.
+      final nc = mode == 'both'
+          ? across * -s
+          : Vector3(0.25, 0.75, 0.6).normalized();
+      final pc = mode == 'both' ? at + across * (s * ball) : at - nc * ball;
+      final poleC = arm == right
+          ? Vector3(-0.45, -0.1, -0.9)
+          : Vector3(0.75, -0.6, 0.3);
+      // (the fingers run on from the fore arm, as near as the palm lets)
+      arm.solve(w, pc - nc * thick, poleC, null);
+      final fc = square(arm.foreWay, nc);
+      // Thrust.
+      final Vector3 np, fp, pp;
+      if (mode == 'both') {
+        np = Vector3(-s * 0.14, 0, 1).normalized();
+        fp = square(Vector3(s * 0.6, 0.8, 0), np);
+        pp = before + Vector3(s * 0.3 * long, 0, 0);
+      } else if (mode == 'right') {
+        np = Vector3(0, 0, 1);
+        fp = Vector3(-0.2, 0.98, 0).normalized();
+        pp =
+            sr +
+            Vector3(0.3 * (sl.x - sr.x), -0.03 * reach, 0.94 * reach + thick);
+      } else {
+        np = Vector3(0, -1, 0);
+        fp = Vector3(0, 0, 1);
+        pp = sr + Vector3(0.22 * (sl.x - sr.x), 0.0, 0.96 * reach + 0.5 * long);
+      }
+      final poleP = Vector3(s * 0.75, -0.65, 0);
+      // Between: round the front, not through the body.
+      final n = (nc * (1 - u) + np * u).normalized();
+      final f = square(fc * (1 - u) + fp * u, n);
+      final p =
+          pc * (1 - u) +
+          pp * u +
+          Vector3(-0.1, 0, 0.14) * (size * math.sin(math.pi * u));
+      final pole = poleC * (1 - u) + poleP * u;
+      final turn = _frame(n * -s, -f, n.cross(f) * s);
+      _placeBy(
+        arm,
+        i,
+        w,
+        p - f * (0.5 * long) - n * thick,
+        turn,
+        pole,
+        e,
+        clip: clip,
+        root: root,
+      );
     }
   }
 }

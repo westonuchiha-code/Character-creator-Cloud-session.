@@ -1026,6 +1026,8 @@ class Renderer {
       while (j < tris.length &&
           identical(tris[j].material!.texture, tex) &&
           (tris[j].material!.clear != null) == clear &&
+          (tris[j].material!.clear?.glow ?? false) ==
+              (tris[i].material!.clear?.glow ?? false) &&
           j - i < 4096) {
         j++;
       }
@@ -1167,7 +1169,7 @@ class Renderer {
         final i = t * 3 + k;
         filter[i] = argb(c.tint * keep, mr, mg, mb);
         // Its own colour, lit, lighter toward the rims.
-        final w = e * 0.5;
+        final w = c.glow ? 0.0 : e * 0.5;
         final r = mr * tri.rgb[k * 3], g = mg * tri.rgb[k * 3 + 1];
         final b = mb * tri.rgb[k * 3 + 2];
         final ca = (c.cover + c.edge * e) * keep;
@@ -1205,8 +1207,10 @@ class Renderer {
       }
     }
 
-    pass(filter, ui.BlendMode.multiply);
-    if (anyCover) pass(cover, ui.BlendMode.srcOver);
+    // (Glowing: no filter, its colour added.)
+    final glow = n > 0 && tris[from].material!.clear!.glow;
+    if (!glow) pass(filter, ui.BlendMode.multiply);
+    if (anyCover) pass(cover, glow ? ui.BlendMode.plus : ui.BlendMode.srcOver);
     if (anyGlint) {
       stats.drawCalls++;
       canvas.drawVertices(
