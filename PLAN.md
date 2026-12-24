@@ -502,3 +502,10 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 - 2026-12-14: owner: FINISH THE CARS (Fable yes for the bodies). Running: Sonnet commits step 11; Fable builds the 8 body shells, checking every existing part on each body.
 - 2026-12-14: everything paused. Waiting for the owner to confirm this list.
 - 2026-12-14: list started. Everything paused until the owner sets item 1.
+
+## Waiting on the owner (ask until answered; owner 2026-12-24)
+1. Tunnel hill (10j8 fix): sent second_sheet; it reads as a smooth green dome. Fix further, or fine?
+2. Japan step b (10m3 b, business stripe livery): go?
+3. Outdoor fixes (10j9): first step from the review list (night lighting suggested first): go?
+4. Car variety report (10m4): new parts need a yes and photos.
+5. Garage decorations: last, needs the owner's input.
