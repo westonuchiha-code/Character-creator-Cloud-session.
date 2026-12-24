@@ -1051,7 +1051,10 @@ on a seat at their underside and is drawn forward (a chair, a bench, a
 car seat); on the floor it lies down and spreads. A raised or spread
 knee lifts the cloth in front of it: it lies along the thigh, over the
 knee and falls from there (a squat's skirt drapes over both knees), and
-slips back down a leg kicked straight out; the legs do not pass through
+slips back down a leg kicked straight out. With one leg kicked high
+and the other standing, a skirt or long coat tents over the kicked thigh
+as far as its knee and stays down round the standing leg (it is not
+dragged up to the kicked leg); the legs do not pass through
 it (checked by `apps/character_creator/test/skirt_legs_test.dart`). All
 of it is in the baked keys, so the file shows it as the stage does.
 

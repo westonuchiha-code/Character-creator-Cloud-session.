@@ -434,7 +434,8 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
   size: they fall from the hips, lie over a raised knee and hang from it,
   drape over both knees in a wide squat, slip back down a leg kicked
   straight out (the inside of a lifted skirt shows as its own colour,
-  darker, never a black hole), part at a coat's front split round the
+  darker, never a black hole), tent over a thigh kicked high while
+  staying down round the leg stood on, part at a coat's front split round the
   knees, slide off the thighs
   instead of standing out, are sat on when sitting, and spread on the
   floor (or a car's cabin floor) when kneeling, bowing or lying (kneeling,

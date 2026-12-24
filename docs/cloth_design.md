@@ -91,6 +91,23 @@ cloth (checked: 0.2 mm or less for a pose nudged 2 thousandths of a mm).
    only nudged near that end, never thrown. Each pass moves the cloth
    less than the one before (the last a sixteenth), so it settles instead
    of see-sawing between the legs.
+   **A leg raised high over one that hangs (2026-12-24).** A skirt or a
+   long coat (`ClothCut.tents`; not plates or a shirt's tail) has only so
+   much cloth: with one thigh raised higher than a run's knee (from about
+   68 degrees, fully from 80) and the other thigh upright, drawing every
+   row together dragged the whole ring to the raised thigh and left the
+   standing leg bare to the hip. Then, by how much that is so ("shared";
+   nothing below it, so runs, walks, sits and squats are as before):
+   the rows tented over the raised leg give sideways (up to 3x); cloth
+   round the standing leg is heavy and takes a tenth of any lift; cloth
+   led out past the raised knee goes only as far as the cloth hanging on
+   the far side lets it (a second walk of the chains it lies on; on the
+   thigh it always reaches the knee); cloth beside a level leg is held at
+   the leg's widest so the fold from its top to its side wraps it
+   (`_Shapes.shelf`); the cloth sags three times as much; and in the last
+   passes links across are pushed back out of the legs, so the stretched
+   fold goes round the standing shin, not through it, and cloth a leg
+   holds settles to within 2.5 cm of it.
 4. Last passes: pulled together again (a leg holding cloth holds it a
    little less here, so the cloth either side is drawn back to it and no
    edge is torn across a raised knee), then down each chain no link
@@ -149,8 +166,11 @@ cloth, not a black wedge, on the stage and in the file alike.
   (kicks, jumps, runs, sit, crouch, squat, climbs, ledge): no leg point
   outside a piece of cloth that lies between it and its own bone, and the
   knees and mid-thighs within reach of the cloth inside it (by most level
-  ways out) or come out under the hem (the hem's opening, filled in, lies
-  between the hip and that point). See Weak spots for what it allows.
+  ways out, through the cloth or the hem's opening filled in: since
+  2026-12-24, so a hem lifted in front does not count a leg the cloth
+  still hangs round as out) or come out under the hem (the opening lies
+  between the hip and that point). Its limits were lowered that day to
+  what the solver reaches. See Weak spots for what it allows.
 * `apps/character_creator/test/manners_moves_test.dart`'s "cloth stands
   off": measured to the nearest thing under the cloth that could hold it,
   including cloth spanning a gap between two supports (two thighs, two
@@ -187,6 +207,12 @@ Measured on every base, every move (in mm at Juno's size):
   now (a little over), so nothing gets worse; the goal is under a
   centimetre everywhere. More chains (sag between supports, cloth that
   shears) would take bones.
+  **High kick (2026-12-24).** Worst base now, cm: long skirt kick 6
+  (the standing leg stays covered to the ankle on all 11 bases; the hem
+  crosses the kicked knee), long coat kick 12, runs as before. The
+  kicked knee at the hem edge still reads 1-4 cm on a few bases
+  (Large frame skirt 4.4, Extreme short coat's thigh at the front
+  opening): the hem lies on the knee there.
 * **Stretched edges.** Up to about 2-3x in low poses (dogeza, kneeling,
   sitting up), where each bone is lifted off the floor on its own, and
   about 4x on a long skirt's lining on the tallest sliders standing up.
