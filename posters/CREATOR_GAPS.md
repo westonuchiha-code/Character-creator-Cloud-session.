@@ -24,8 +24,11 @@ The rule (owner): a poster uses only what the creators make. Nothing is drawn on
 12. Closest match for a tiny round two-seat bubble car was the Micro Van, which reads as a tall box van. Under "no new bodies" this may only be a note: perhaps a roof/back option that makes it a short two-seat city car.
 
 ## Asked for (newest)
-13. Striped socks, and thigh-high socks (plain and striped). Photo: purple and grey striped thigh-highs with shorts.
-14. A crop tee keeps its own colour under an open jacket: with jacket_crop_denim or jacket_crop_bomber worn open over top_crop_tee, the tee came out in the jacket's colour whatever was set for `top`.
-15. A move: standing, leaning back on a car's nose, both hands resting on the bonnet behind the hips. And one: standing close to a car, peeking in a side window, palms on the glass.
-16. A way to rest a hand on a surface of another model (a car's bonnet or window), so hands are not placed by eye.
-17. Twin round headlights (roundTwin) on the Retro Coupe and the Micro Van ("needs wider headlight sockets").
+
+The owner's rule: pick the closest thing the creators already have. Ask for something new only when a poster absolutely needs it. Headlights, car parts, sock patterns, extra moves and the like are NOT asked for: the closest existing option is used.
+
+Withdrawn (use the closest instead): twin round headlights for the Retro Coupe / Micro Van, striped and thigh-high socks, the two leaning moves, a short two-seat bubble car, coloured wide arches.
+
+Still reported, because they are faults in things that already exist, not new things:
+- tights_opaque with shoe_work_boot_timber clips: in the plain rest pose the tights show through and over the boot's ankle collar.
+- A crop tee under an open jacket (jacket_crop_denim or jacket_crop_bomber over top_crop_tee) came out in the jacket's colour whatever was set for `top`.
