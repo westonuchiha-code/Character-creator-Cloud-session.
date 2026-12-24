@@ -85,8 +85,6 @@ I think a request has a problem, I say so plainly; otherwise I do exactly what w
 finish it" set the goal; they never permit skipping a rule or a check. Before any
 agent starts, I read its prompt against WHO DOES WHAT, line by line, however urgent.
 
-**NEVER THROW ANYTHING AWAY, EVER (owner, 2026-12-24, verbatim):** "Don't ever ever ever ever ever ever ever ever ever ever throw anything away ever. I don't know why the options would be let it finish or throw it away throwing it away should never be a f****** option ever for any f****** reason". Throwing work away is never an option, and I never offer it as one: running work finishes, paused work is kept and resumed, built code is made to work.
-
 **Never throw away work that's already been paid for (owner, 2026-12-14).** If a
 job is already running, even on the wrong model, let it finish. Stopping it wastes
 everything it has spent, and redoing it on another model costs tokens again. Only
