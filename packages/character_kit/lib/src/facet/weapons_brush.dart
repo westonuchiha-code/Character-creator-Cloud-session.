@@ -2349,6 +2349,13 @@ BrushInfo? brushInfo(WeaponDesign d) {
   );
 }
 
+final _brushMeshes = Expando<BrushInfo>();
+
+/// What the brush built as [mesh] (a [WeaponModel]'s own mesh) paints
+/// with: its tip and its second hand's place for the moves that paint
+/// with it, read off the very mesh in the fist (null: not a brush's).
+BrushInfo? brushOfMesh(Mesh mesh) => _brushMeshes[mesh];
+
 /// How far below the handle's own end its end piece reaches.
 double _endReach(_BrushPlan p) {
   final r = p.rAt(p.zEnd), k = p.eo['size'];

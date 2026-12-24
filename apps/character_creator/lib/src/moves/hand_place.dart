@@ -20,12 +20,17 @@
 //  * fore arms on the knees (a low squat), the hands hanging;
 //  * two hands on one grip (a sword): they go where the keys send them,
 //    but round the head, never through it, elbows out.
+//  * a paintbrush (moves_brush.dart, added here): the brush put where
+//    the move wants it, its grip in the right fist and, a staff brush,
+//    the left fist on its second grip.
 import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
+import 'moves_brush.dart'
+    show BrushFigure, BrushHold, BrushSolve, brushHolds, brushSolved, heldBrush;
 import 'moves_energy.dart' show energyHands;
 import 'moves_emotion.dart'
     show
@@ -76,6 +81,7 @@ Set<String> placedHands(String id) =>
     ? const {'handR'}
     : _clapMoves.containsKey(id) ||
           energyHands.containsKey(id) ||
+          brushHolds.containsKey(id) ||
           emotionTouch.containsKey(id) ||
           foldedHands.containsKey(id) ||
           emotionLowHands.containsKey(id) ||
@@ -619,6 +625,8 @@ void placeHands(
     _grip(root, joints, clip, count, toRest);
   } else if (energyHands[id] case final k?) {
     _energy(root, joints, clip, count, toRest, k.mode, k.keys);
+  } else if (brushHolds[id] case final hold?) {
+    _brush(root, joints, clip, count, toRest, hold);
   } else if (_atLips(id) case final v?) {
     double weight(double t) {
       if (t < v.from - _wandBlend || t > v.to + _wandBlend) return 0;
@@ -1520,6 +1528,187 @@ void _grip(
       final turn = _turn(w[arm.hand.name]!) * arm.rh.conjugated();
       final at = (arm == left ? wl : wr) + shift;
       arm.put(i, w, arm.solve(w, at, Vector3(s * 0.9, -0.35, 0.15), turn));
+    }
+  }
+}
+
+// ---- paintbrush moves (moves_brush.dart; added here)
+
+/// [h] (a hand's turn in the world, holding something along [a]) turned
+/// round [a] so the hand runs on from the fore arm ([fore]: the way it
+/// runs) as nearly as holding it allows: the wrist bends the least.
+Quaternion _rollTo(Quaternion h, Vector3 a, Vector3 fore) {
+  final y = _rot(h, Vector3(0, -1, 0));
+  final from = y - a * y.dot(a), to = fore - a * fore.dot(a);
+  if (from.length2 < 1e-6 || to.length2 < 1e-6) return h;
+  from.normalize();
+  to.normalize();
+  final angle = math.atan2(from.cross(to).dot(a), from.dot(to));
+  return (Quaternion.axisAngle(a, angle) * h)..normalize();
+}
+
+/// A paintbrush put where its move wants it ([hold]), key by key: the
+/// right arm solved so the grip in its fist is there and the brush
+/// points that way; with a staff brush (and the left hand free) the left
+/// arm too, its closed fist on the brush's second grip, turned round
+/// the staff to wherever its wrist is straightest.
+void _brush(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  int count,
+  void Function() toRest,
+  BrushHold hold,
+) {
+  final left = _Arm.of('L', joints, clip), right = _Arm.of('R', joints, clip);
+  if (left == null || right == null) return;
+  toRest();
+  final rest = _worlds(root);
+  left.measure(rest);
+  right.measure(rest);
+  final size = right.l2 / 0.235;
+  final brush = heldBrush(right.hand, size);
+  final fig = BrushFigure(
+    reach: right.l1 + right.l2,
+    size: size,
+    restR: rest[right.upper.name]!.getTranslation(),
+    restL: rest[left.upper.name]!.getTranslation(),
+    brush: brush,
+  );
+  // (A left hand that carries something of its own, or a shield on its
+  // fore arm, stays as keyed.)
+  bool carries(Node n) => n.children.any((c) => c.name.startsWith('weapon'));
+  final full = carries(left.hand) || carries(left.lower);
+  final second = brush.second;
+  final two = second != null && !full;
+  final solved = BrushSolve(two: two, leftFull: second != null && full);
+  brushSolved[clip] = solved;
+  // The left fist: the mitt closed (moves.dart's 'fistL') while it holds.
+  Channel? fist;
+  for (final ch in clip.channels) {
+    if (ch.target == left.hand && ch.path == AnimPath.scale) fist = ch;
+  }
+  final open = left.hand.scale.clone();
+  final unseat = brush.seat.conjugated();
+  // (the staff through the middle of the closed mitt)
+  final gripL = Vector3(-brush.grip.x * 0.5, brush.grip.y * 0.56, brush.grip.z);
+  for (var i = 0; i < count; i++) {
+    final t = right.cu.times[i];
+    clip.apply(t);
+    final w = _worlds(root);
+    fig
+      ..nowR = w[right.upper.name]!.getTranslation()
+      ..nowL = w[left.upper.name]!.getTranslation()
+      ..hipR = (w[joints['upperLegR']?.name] ?? w[right.upper.name]!)
+          .getTranslation()
+      ..keyGrip = w[right.hand.name]!.transformed3(brush.grip.clone())
+      ..keyAxis = _rot(
+        _turn(w[right.hand.name]!) * brush.seat,
+        Vector3(0, 0, 1),
+      );
+    final p = hold(t, fig);
+    if (p.by <= 0) continue;
+    var a = p.axis.normalized();
+    var held = Quaternion.identity();
+    // The brush's own frame: +z along it, +y the way its head is wide.
+    void aim(Vector3 axis) {
+      a = axis;
+      var wide = p.across ?? Vector3(0, 1, 0);
+      wide = wide - a * wide.dot(a);
+      if (wide.length2 < 1e-4) wide = Vector3(1, 0, 0) - a * a.x;
+      wide.normalize();
+      held = _frame(wide.cross(a), wide, a) * unseat;
+    }
+
+    aim(a);
+    final poleR =
+        p.poleR ??
+        (two ? Vector3(-0.7, -0.3, -0.7) : Vector3(-0.9, -0.5, -0.2));
+    final poleL = p.poleL ?? Vector3(0.75, -0.65, 0.1);
+
+    Vector3 wristFor(Quaternion h, Vector3 at, Vector3 grip) =>
+        at - _rot(h, grip);
+    // (the hand turned round the brush to straighten its wrist)
+    Quaternion eased(_Arm arm, Vector3 at, Vector3 grip, Vector3 pole) {
+      var h = held;
+      for (var k = 0; k < 3; k++) {
+        arm.solve(w, wristFor(h, at, grip), pole, h * arm.rh.conjugated());
+        h = _rollTo(held, a, arm.foreWay);
+      }
+      return h;
+    }
+
+    // Both hands put, [by] of the way from the keys; returns how far each
+    // grip is from where it was sent.
+    (Vector3, Vector3) put(Vector3 at, double by) {
+      final hr = p.across == null ? eased(right, at, brush.grip, poleR) : held;
+      _placeBy(
+        right,
+        i,
+        w,
+        wristFor(hr, at, brush.grip),
+        hr * right.rh.conjugated(),
+        poleR,
+        by,
+        clip: clip,
+        root: root,
+      );
+      var offL = Vector3.zero();
+      if (two) {
+        final at2 = at + a * second;
+        final hl = eased(left, at2, gripL, poleL);
+        _placeBy(
+          left,
+          i,
+          w,
+          wristFor(hl, at2, gripL),
+          hl * left.rh.conjugated(),
+          poleL,
+          by,
+          clip: clip,
+          root: root,
+        );
+        if (fist != null) {
+          fist.values.setAll(i * 3, [
+            open.x * (1 + 0.75 * by),
+            open.y * (1 - 0.42 * by),
+            open.z * (1 - 0.08 * by),
+          ]);
+        }
+        clip.apply(t);
+        // (the closed mitt is scaled: its turn is the one it was sent)
+        final now = _worlds(root)[left.hand.name]!.getTranslation();
+        offL = at2 - (now + _rot(hl, gripL));
+      }
+      clip.apply(t);
+      final now = _worlds(root)[right.hand.name]!;
+      return (at - now.transformed3(brush.grip.clone()), offL);
+    }
+
+    // A brush in two hands is turned about its tip, which stays where
+    // the move put it, to where both arms reach their grips.
+    var at = p.grip.clone();
+    final tip = at + a * brush.tip.z;
+    var (offR, offL) = put(at, 1);
+    for (var pass = 0; two && p.fit && pass < 10; pass++) {
+      if (offR.length < 0.003 && offL.length < 0.003) break;
+      aim((tip - (at - (offR + offL))).normalized());
+      at = tip - a * brush.tip.z;
+      (offR, offL) = put(at, 1);
+    }
+    if (p.by >= 1) {
+      if (offR.length > solved.rightOff) {
+        solved
+          ..rightOff = offR.length
+          ..rightAt = t;
+      }
+      if (offL.length > solved.leftOff) {
+        solved
+          ..leftOff = offL.length
+          ..leftAt = t;
+      }
+    } else {
+      put(at, p.by);
     }
   }
 }

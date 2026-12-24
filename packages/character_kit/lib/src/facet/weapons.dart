@@ -477,10 +477,13 @@ WeaponModel _buildModel(WeaponType type, WeaponDesign n) {
     zones.colours[_paintKey(type.kind)],
     zones.custom,
   );
+  final mesh = b.build();
+  // (A paintbrush: what it paints with, for whoever holds this mesh.)
+  if (type.kind == WeaponKind.brush) _brushMeshes[mesh] = brushInfo(n)!;
   return WeaponModel._(
     type,
     colors,
-    b.build(),
+    mesh,
     _page(
       _withColours(built, null, zones.custom),
       paint,

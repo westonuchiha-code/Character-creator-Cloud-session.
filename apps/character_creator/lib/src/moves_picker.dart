@@ -15,6 +15,7 @@ import 'controller.dart';
 import 'graphics_safety.dart';
 import 'moves/gear_moves.dart';
 import 'moves/moves.dart';
+import 'moves/moves_brush.dart' show brushMoveIds, brushPaint, brushPlays;
 import 'moves/moves_dance.dart';
 import 'moves/moves_emotion.dart'
     show emotionGroups, emotionMoveIds, moodOfMove;
@@ -160,6 +161,8 @@ List<(String, List<Move>)> get moveGroups {
     ...jrpgWorldBorrowed,
     gearStanceId,
     ...vapeTiming.keys,
+    // (their own group, below)
+    ...brushMoveIds,
   };
   List<String> ids(Iterable<Move> list) => [for (final m in list) m.id];
   // The battle moves as a game uses them: waiting a turn, acting, being
@@ -238,6 +241,9 @@ List<(String, List<Move>)> get moveGroups {
     ('JRPG limit breaks', these(jrpgLimit.map((m) => m.id))),
     // A vape wand's puffs (moves_vape.dart): offered with one held.
     ('Vape puffs', these(vapePuffIds)),
+    // A paintbrush's strokes, dabs and swings (moves_brush.dart): offered
+    // with a brush held, those for its size.
+    ('Paintbrush', these(brushMoveIds)),
     (
       'JRPG world',
       // (a mood's body, sad, think or cheer, is under Emotions)
@@ -304,14 +310,20 @@ void poseCharacter(FacetCharacter c, PortraitPose pose) {
 /// hands) with the gear put away for the move, marked ([gearAwayBadge]).
 /// A move that carries a mood (moves_emotion.dart's [moodOfMove]) puts
 /// the mood's face on with it ([controller]).
+/// [brush]: the size class of the brush in the right hand (none: no
+/// brush): the paintbrush moves for it are offered.
 List<PageRow> movesRows({
   Loadout loadout = Loadout.unarmed,
   CreatorController? controller,
+  BrushSize? brush,
 }) => [
   for (final (name, all) in moveGroups)
     if ([
           for (final m in all)
-            if (gearSafe(m.id, loadout) || gearSafe(m.id, Loadout.unarmed)) m,
+            if (brushPaint.containsKey(m.id)
+                ? brushPlays(m.id, brush)
+                : gearSafe(m.id, loadout) || gearSafe(m.id, Loadout.unarmed))
+              m,
         ]
         case final list when list.isNotEmpty)
       ChoiceRow(

@@ -12,6 +12,7 @@ import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'brush_clips.dart' show brushSizeOf;
 import 'glb_moves.dart';
 import 'held_props.dart' show propFiles;
 import 'graphics_safety.dart';
@@ -277,6 +278,7 @@ _glbParts(
         shield: shield,
         loadout: loadout,
         allLoadouts: allLoadouts,
+        brush: brushSizeOf(d),
       ),
       ...seats.extras,
     },
@@ -318,6 +320,7 @@ _glbParts(
       shield: shield,
       loadout: loadout,
       allLoadouts: job.allLoadouts,
+      brush: brushSizeOf(d),
     ),
     // (Sat in every seat of every car body: EXPORTS.md, Car seats.)
     more: seatedGlbParts,

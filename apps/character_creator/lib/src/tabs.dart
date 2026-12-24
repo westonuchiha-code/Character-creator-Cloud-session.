@@ -6,6 +6,7 @@ import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart' show imageFromArgb;
 import 'package:material_ui/material_ui.dart';
 
+import 'brush_clips.dart' show brushSizeOf;
 import 'catalog.dart';
 import 'catalog_wear.dart' show armourInGlassOf, steelOfGlass, wearsGlassArmour;
 import 'controller.dart';
@@ -137,8 +138,11 @@ final List<Category> categories = [
     SubTab(
       'Moves',
       Framing.full,
-      (ctx) =>
-          movesRows(loadout: designLoadout(ctx.d), controller: ctx.controller),
+      (ctx) => movesRows(
+        loadout: designLoadout(ctx.d),
+        controller: ctx.controller,
+        brush: brushSizeOf(ctx.d),
+      ),
     ),
     SubTab('Pose', Framing.full, (ctx) => poseRows(ctx.d, ctx.look)),
   ], Shuffle.all),

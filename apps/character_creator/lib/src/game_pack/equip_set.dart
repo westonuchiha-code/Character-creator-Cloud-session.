@@ -12,6 +12,7 @@ import 'package:app_shell/app_shell.dart';
 import 'package:character_kit/facet.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../brush_clips.dart' show brushSizeOf;
 import '../exports.dart';
 import '../graphics_safety.dart';
 import '../glb_moves.dart';
@@ -95,8 +96,13 @@ _equipSetArgs(EquipSetJob job) {
       bigLeft: big.left,
       rightHand: rightHandGear(player),
     ),
-    extras: (_) =>
-        glbClipSet(all: false, sword: sword, shield: shield, loadout: loadout),
+    extras: (_) => glbClipSet(
+      all: false,
+      sword: sword,
+      shield: shield,
+      loadout: loadout,
+      brush: brushSizeOf(player),
+    ),
   );
 }
 

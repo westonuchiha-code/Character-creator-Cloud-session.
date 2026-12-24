@@ -31,6 +31,7 @@ import 'package:character_kit/facet.dart'
 import 'package:engine3d/engine3d.dart';
 
 import 'moves.dart';
+import 'moves_brush.dart' show brushPaint;
 import 'moves_jrpg.dart';
 import 'moves_limit.dart';
 import 'moves_more.dart' show mirrorPose;
@@ -174,8 +175,11 @@ const weaponClassOf = <String, WeaponClass>{
   'vapePuffSky': WeaponClass.staff,
 };
 
-/// [id]'s weapon class (a move not tagged holds nothing).
-WeaponClass weaponClass(String id) => weaponClassOf[id] ?? WeaponClass.unarmed;
+/// [id]'s weapon class (a move not tagged holds nothing; a paintbrush
+/// move, moves_brush.dart, holds its brush as a sword is held).
+WeaponClass weaponClass(String id) =>
+    weaponClassOf[id] ??
+    (brushPaint.containsKey(id) ? WeaponClass.sword : WeaponClass.unarmed);
 
 /// Moves that swing or hold a blade: a vape wand does not play them.
 const bladeWork = {
@@ -228,6 +232,11 @@ bool gearSafe(String id, Loadout l) =>
 /// tagged with a weapon class it can hold (anything with empty hands).
 bool gearPlays(String id, Loadout l) {
   if (vapeTiming.containsKey(id)) return l == Loadout.vape;
+  // (a paintbrush move: with a brush in the right fist, which the moves
+  // see as a sword there; offered and exported only for a brush)
+  if (brushPaint.containsKey(id)) {
+    return l != Loadout.unarmed && l != Loadout.vape;
+  }
   if (l == Loadout.unarmed) return true;
   final c = weaponClass(id);
   if (c == WeaponClass.unarmed) return false;

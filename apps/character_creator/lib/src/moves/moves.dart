@@ -12,6 +12,7 @@ import 'wrist_limits.dart';
 import 'rig.dart';
 import 'hand_place.dart';
 import 'moves_body.dart';
+import 'moves_brush.dart';
 import 'moves_dance.dart';
 import 'moves_emotion.dart';
 import 'moves_energy.dart';
@@ -1849,6 +1850,7 @@ final moves = <Move>[
   ...emotionPoses,
   ...rideMoves,
   ...energyMoves,
+  ...brushMoves,
 ];
 
 /// Moves for a skeleton kind.
