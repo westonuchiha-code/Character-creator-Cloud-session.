@@ -125,7 +125,7 @@ Outdoor Creator
    no pedals, no kids); a hat too tall comes off onto the passenger seat. No height cap: the
    Character Creator keeps every height. Running. Left after it: four Micro Van parts that
    broke with the two-seat change (window sticker, roll-cage feet, skid plates, underglow).
-10h2. 🔧 BUILT, waiting on the owner's look (2026-12-23: racing profile in every car and character export + game packs' fit_profiles/racing.json; green/yellow/red with explained conflicts; report tool; feet no longer judged in the seat check) **Fit markers: the software says what works with what** (owner, 2026-12-21: "the
+10h2. ✅ DONE (owner approved 2026-12-24: "Yes"; 2026-12-23: racing profile in every car and character export + game packs' fit_profiles/racing.json; green/yellow/red with explained conflicts; report tool; feet no longer judged in the seat check) **Fit markers: the software says what works with what** (owner, 2026-12-21: "the
    software would tell it what size characters are the best for the cars and what range you
    can and can't create characters Within, then that way when that game is coming up with its
    own art style and ideas it can make those judgments but it isn't actually locked out of
