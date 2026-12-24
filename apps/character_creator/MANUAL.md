@@ -2070,6 +2070,78 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   **Icy brick paving** and **Frosted cobbles** are in the ground list
   (near the top), for a snowy area's floor, patches and paths, with or
   without the area's **Snow** level.
+- **More arcade machines** (group **Arcade**), each with blank art
+  slots for a game's own artwork, five colourways (four bold, one plain)
+  and a switch (off, on, broken):
+  - **Cash machine**, **Bill changer**, **Bin with a tray top** (things
+    can stand on it) and **Brick pillar**.
+  - **Light-gun cabinet** (a pump gun on its cable, on front hooks) and
+    **Tall gun cabinet** (two players, two guns, under a curved hood).
+    The guns, their pump handles and cables are parts of their own for a
+    game to move.
+  - Claw machines: **Claw machine, big glass** (LED strips up its posts,
+    plush prizes), **Candy crane** (slim), **Prize cabinet** (squat,
+    boxed prizes) and **Claw machine, two bays**. Each claw is a part of
+    its own, with how far it may travel and drop.
+  - Uprights: **Wide upright** (two players, a big screen), **Small
+    upright**, **Low sit-down cabinet** (with its stool) and **Stand-up
+    driver** (wheel, pedal box).
+  - Drivers: **Off-road driver** (a separate padded seat, roof lamps,
+    grab rails), **Bucket-seat driver**, **Twin racer** (two seats in
+    lit pods before two screens) and **Cockpit sim** (an open-frame
+    cockpit on a stepped stage before two wide screens). Their steering
+    wheels turn, and a character can sit in each seat.
+  - **Car-back racers**: the back half of one of our own cars (the
+    roadster in Tangerine, Lilac or Coral, the hot hatch in Grape or
+    Night, the coupe in Lemon or Mint), its own seats facing a
+    twin-screen cabinet. **Kiddie rides**: a car at kids' size on a post
+    over a coin base (the roadster in three paints, the 4x4 and the kei
+    truck in two each); switched to **running**, the car rocks and bobs
+    with the child on it. A car's paint is the Car Creator's own, so
+    each colour is its own object.
+  - The game cabinets have a second look, **Attract** (the screen
+    showing its attract picture), as well as the cracked dead screen
+    while broken. Everything is in the exported `.glb` (EXPORTS.md,
+    "More arcade machines").
+- **Forest objects** (group **Forest**), for a road through a cedar
+  forest: **Tall cedar** (13 m, a car passes under its crown), **Cedar
+  stand (three)**, **Great cedar with its rope** (18 m), **Slender
+  tree**, **Fallen log** and **Rope fence** (both give way when a car
+  hits them), **Mossy stump**, **Wayside shrine**, **Cedar wall** (8 m of
+  trunks close together with crowns one behind another), **Cedar grove**
+  (seven cedars, seen from all round), **Cut rock face** (8 m) and
+  **Cut rock face, short** (4 m), **Undergrowth strip**, and the
+  tunnel: **Tunnel mouth** and **Tunnel section** (8 m, lamps along its
+  crown). A tunnel is a mouth, sections, and a mouth turned round, on a
+  level straight; it stands in a grassy hill with bushes and young
+  cedars on top, and a car drives through. The trees and rock have the
+  Photo look too.
+- **Industrial objects** (group **Industrial**), for yards between
+  warehouses: **Tank on legs**, **Pipe run** (sections butt end to
+  end), **Pipe bridge** (pipes carried over a road; a car drives
+  under), **Shipping container** (things can stand on it), **Yard
+  floodlight** (a strong light on a mast, its beam's pool on the ground
+  at night), **Gantry crane** (a car drives under it; a light),
+  **Loading dock** (a car drives up its ramp), **Yard wall**, **Concrete
+  barrier**, **Factory chimney** (24 m, a beacon), **Wall duct**,
+  **Switchgear cabinets** and **Wall lamp**.
+- **Ready-made driving areas: Cedar pass and The works** (Load room),
+  each 100 m x 100 m with its road ends open on the area's edges.
+  **Cedar pass** is a two-lane mountain road winding down through
+  cedars: a tunnel through a rock spur, a hairpin over a drop, a bridge
+  over a stream, a dirt shortcut, a clearing with the shrine and the
+  great cedar, mountains behind. **The works** is an industrial
+  district: two yard roads between warehouses and factories, pipe
+  bridges and the crane over them, floodlights, poles with wires from
+  one to the next, a harbour and a city behind, and ways through an
+  alley, the container stacks, a shed whose walls break, and the
+  loading dock. These two areas also use three things that have no
+  page of their own in the Room Creator yet (they are in the saved room
+  and in the export, and stay when you edit the area): **linings**
+  (walls of cedars or cut rock that follow a road round its bends),
+  **wires** hung from utility pole to utility pole, and a **far
+  backdrop** round the area (hills, wooded hills, mountains, a city
+  skyline or a harbour). EXPORTS.md, "Forest and industrial areas".
 - A note shows how many objects are in the room against the limit: 60 for a
   room up to 12 m square, more for bigger spaces (up to 200).
 

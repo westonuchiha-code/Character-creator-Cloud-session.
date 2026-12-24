@@ -3035,6 +3035,112 @@ Every part was checked turned to both ends of its range (no part passes
 through another). A child node's translation is its pivot less its
 parent's.
 
+### More arcade machines
+
+The arcade's and the lobby's other machines
+(`room_kit/lib/src/arcade_floor.dart`, `arcade_more.dart`,
+`arcade_racers.dart`, `arcade_cars.dart`), all in the group `Arcade`,
+exported as every room object is (node `obj_<id>`, `extras.object` the
+type id below). `<Set>` is the art set, as for the first cabinets
+(`Blank` ships: `acGunPlainBlank`...). No real name, logo or game art
+anywhere.
+
+| Type id | What | Cells, height | Seats | Parts a game moves |
+|---------|------|---------------|-------|--------------------|
+| `acAtm` | a freestanding cash machine: lit sign and screen | 1 x 2, 1.48 m | | |
+| `acBillChanger` | a bill changer: plate, bill slot, shelf, coin cup | 2 x 1, 1.16 m | | |
+| `acTrayBin` | a stainless and laminate bin with a tray top (a surface, top 1.02 m) | 2 x 2, 1.07 m | | |
+| `acBrickPillar` | a brick pillar under a stone cap | 2 x 2, 1.66 m | | |
+| `acGunPlain<Set>` | a light-gun cabinet, a pump gun on its cable | 2 x 2, 1.92 m | | `gun`, `pump`, `cable` |
+| `acGunTall<Set>` | a tall two-player gun cabinet under a curved hood | 2 x 2, 2.19 m | | `gun`, `pump`, `cable`, `gun2`, `pump2`, `cable2` |
+| `acClawGlass<Set>` | the big glass claw machine, LED strips up its posts, plush prizes | 2 x 2, 1.96 m | | `claw` |
+| `acClawCandy<Set>` | a slim candy crane | 2 x 2, 1.64 m | | `claw` |
+| `acClawSquat<Set>` | a squat prize cabinet, boxed prizes | 2 x 2, 1.58 m | | `claw` |
+| `acClawTwin<Set>` | a two-bay glass claw machine | 3 x 2, 1.96 m | | `claw`, `claw2` |
+| `acUprightWide<Set>` | a wide two-player upright with a big screen | 2 x 2, 1.92 m | | |
+| `acUprightSlim<Set>` | a small one-player upright | 2 x 2, 1.69 m | | |
+| `acCandyCab<Set>` | a low sit-down cabinet with its stool | 2 x 3, 1.57 m | 1 (on the stool, `facing` 3.1416: the player faces back toward the cabinet) | |
+| `acUprightDriver<Set>` | a stand-up driver: wheel, pedal box, tread plate | 2 x 2, 1.87 m | | `wheel` |
+| `acOffroad<Set>` | an off-road driver with a separate padded seat, roof lamps and grab rails | 2 x 4, 2.12 m | 1 | `wheel` |
+| `acBucketDriver<Set>` | a sit-down driver with a bucket seat | 2 x 4, 1.96 m | 1 | `wheel` |
+| `acTwinRacer<Set>` | two seats in lit pods before a twin-screen cabinet | 3 x 6, 1.82 m | 2 | `wheel`, `wheel2` |
+| `acCockpitSim<Set>` | an open-frame cockpit on a stepped stage before two wide screens | 4 x 5, 2.06 m | 1 | `wheel` |
+| `acCarBack<Car><Set>` | the back half of one of our own cars, its own seats facing a twin-screen cabinet | 3 x 6, 1.82 m | 2 | `wheel`, `wheel2` |
+| `acKiddie<Car>` | a coin-op kiddie ride: one of our own cars at 46 % on a post over a coin base | 2 x 4 | 1 child (on the part `ride`) | `ride` |
+
+**States.** The cabinets, the cash machine, the bill changer and the
+claw machines are lights (`off`, `on`, `broken`, sound `arcade` on the
+game machines), with every glow part in the file both ways (`_glow`,
+`_glow_off`) and the cracked dead screen under `<id>_state_broken`, as
+the first cabinets (Room object states). The game cabinets also have a
+second look, **`attract`** (`extras.switch.looks`: `original`, then
+`attract`; `flags.alt`): the screen showing its attract picture instead
+of its play picture, under `<id>_look_1`. A kiddie ride's states are
+`off` and `running` (`extras.switch.runningIn: ["running"]`).
+
+**Cars.** The car-back racers and the kiddie rides are the Car
+Creator's own bodies, baked into room_kit (`arcade_cars.g.dart`). Each
+paint is a type of its own (no colourway slots):
+
+- `acCarBack<Car><Set>`, `<Car>` one of `Tangerine`, `Lilac`, `Coral`
+  (the roadster), `HatchGrape`, `HatchNight` (the hot hatch),
+  `CoupeLemon`, `CoupeMint` (the coupe): e.g. `acCarBackHatchGrapeBlank`.
+- `acKiddie<Car>`, `<Car>` one of `Tangerine`, `Lilac`, `Coral` (the
+  roadster), `JeepTangerine`, `JeepLilac` (the 4x4), `TruckMint`,
+  `TruckLemon` (the kei truck): e.g. `acKiddieTruckMint`.
+
+Their pictures are in the file as `tex:ac_car_<body>_...` (`<body>`:
+`roadster`, `hotHatch`, `retroCoupe`, `kei4x4`, `keiTruck`). Every other
+machine has five colourways (four bold, one muted).
+
+**The parts** (nodes `<id>_<part>`, extras as written):
+
+| Part | Its extras | How a game uses it |
+|------|-----------|--------------------|
+| `wheel`, `wheel2` | `axis`, `openAngle` (2.36 radians either way) | turn the steering wheel about `axis` through the node, as the first driver's |
+| `gun`, `gun2` | `part`, `pivot` | the pump gun on its hooks: a node of its own, for a game to lift off and aim (take it to the player's hands; the gun's own space starts at `pivot`) |
+| `pump`, `pump2` | `part`, `parent` (`gun` / `gun2`), `slide` (`[-0.06, 0, 0]`; the second gun is turned round: `[0.06, 0, 0]`) | the pump handle, a child node of its gun: slide it by `slide` (metres) and back to pump |
+| `cable`, `cable2` | `part`, `to` (`gun` / `gun2`), `plug` (`[x, y, z]`: where the cable goes into the gun, from the gun's rest place), `length` (1.6 m) | the cable from the cabinet (the node's place) to the gun: a game that moves the gun draws its own cable from the node to the gun's `plug`, never longer than `length` |
+| `claw`, `claw2` | `part`, `pivot`, `travel` (`[x0, z0, x1, z1]`: the box the claw may move in, the object's own space, metres), `drop` (how far it can go down, metres) | move the claw inside `travel`, lower it by up to `drop`; a two-bay machine's two claws each stay in their own bay |
+| `ride` (a kiddie ride) | in the object's `extras.rideParts`: `part: "ride"`, `pivot`, `axis` `[1, 0, 0]`, `rock` 0.06 (radians either way), `rate` 0.7 (times a second), `bob` 0.012 (metres), `rider: "child"`; `logic.ride.kind: "kiddie"` | while `running`: turn the node about `axis` by `rock` x sin(2π x `rate` x t) and lift it by `bob` x sin(the same), as the fun park's rides (Rides); the seat is on this part, so the child rides with it |
+
+**Art slots**, drawn and added as the first cabinets' are (Arcade
+cabinets: files `<slot>_<set>.pixelforge.json`, the set `blank` ships).
+A game cabinet's slots are `<prefix>_screen` (playing),
+`<prefix>_attract` (the attract look) and `<prefix>_broken` (the cracked
+glass), all three the screen's size, plus `<prefix>_marquee` and, where
+it has them, `<prefix>_panel` and `<prefix>_side`:
+
+| Machine | Prefix | Screen (texels) | Marquee | Panel | Side |
+|---------|--------|-----------------|---------|-------|------|
+| `acGunPlain` | `ac_gun` | 36 x 27 | 48 x 16 | 50 x 18 | 34 x 52 |
+| `acGunTall` | `ac_gt` | 44 x 33 | 44 x 17 | 62 x 15 | 38 x 90 |
+| `acUprightWide` | `ac_uw` | 48 x 36 | 64 x 15 | 68 x 20 | 38 x 78 |
+| `acUprightSlim` | `ac_us` | 28 x 21 | 34 x 11 | 38 x 15 | 28 x 70 |
+| `acCandyCab` | `ac_cc` | 48 x 36 | 50 x 14 | 54 x 22 | 38 x 66 |
+| `acUprightDriver` | `ac_ud` | 36 x 27 | 48 x 15 | | 34 x 78 |
+| `acOffroad` | `ac_or` | 36 x 27 | 48 x 17 | | 30 x 78 |
+| `acBucketDriver` | `ac_bd` | 36 x 27 | 48 x 17 | | 30 x 78 |
+| `acTwinRacer` | `ac_tw` | 36 x 27 | 104 x 15 | | |
+| `acCockpitSim` | `ac_ckp` | 64 x 36 | 112 x 16 | | |
+| `acCarBack` | `ac_cb` | 36 x 27 | 104 x 15 | | |
+
+The claw machines have `<prefix>_marquee` and `<prefix>_front` (40 x 44,
+the panel under the glass): `ac_clg` (big glass, also `ac_clg_side`),
+`ac_cnd` (candy crane), `ac_sqt` (prize cabinet), `ac_twn` (two bays).
+The cash machine: `ac_atm_screen` and `ac_atm_broken` (24 x 18). Not art
+slots (the machines' own pictures): `ac_atm_sign`, `ac_chg_plate`,
+`ac_brick`, the LED strips `ac_led_*`, the twin racers' side cheeks
+`ac_tw_cheek` and `ac_cb_cheek_<car>`.
+
+Checked, read back from a room's .glb, by
+`packages/room_kit/test/arcade_more_test.dart` (every machine's node,
+states, seats, parts and their data, lit and unlit parts, the attract
+look, the art slots); `apps/character_creator/test/arcade_car_bake_test.dart`
+fails when the baked cars no longer match car_kit. Sheets:
+`apps/character_creator/tool/arcade_sheet_test.dart` (`WAYS=true`: the
+colourways; `SCENE=true`: the arcade room).
+
 ### The boat pond
 
 The Pond group (`room_kit/lib/src/pond_objects.dart`): round ponds
@@ -3511,6 +3617,147 @@ cracks along window heads, sills or floor lines, even at a PS1-style low
 resolution. Checked for every type, ground floor and upper floor kind,
 built and in the .glb, by `packages/room_kit/test/building_seams_test.dart`
 (sheet: `apps/character_creator/tool/building_seams_sheet_test.dart`).
+
+### Forest and industrial areas: linings, pole wires, the far backdrop
+
+What closes a road in, so a driving area reads as a place the whole way
+along (master list 10j8; `room_kit/lib/src/linings.dart`,
+`wire_build.dart`, `area_backdrop.dart`, `forest_props.dart`,
+`forest_masses.dart`, `industrial_props.dart`). Three new keys in an
+outdoor room's JSON, and two groups of objects.
+
+**`linings`** (up to 24): a wall of cedars or a cut rock face that
+follows a street round its bends and up its slopes, or a line of cells.
+
+| Key | Value |
+|-----|-------|
+| `id` | its name |
+| `kind` | `cedars` (a wall of cedars: 13 m high as made, 8 to 18) or `rock` (a cut rock face: 4.6 m, 1.5 to 9) |
+| `colourway` | (when not the original) a colourway of its catalogue object (`ntfCedarWall`, `ntfRockFace`) |
+| `height` | (when set) metres |
+| `street`, `side`, `from`, `to`, `out` | along a street: its id, `left` or `right` of the way the street is laid, the stretch (0 to 1 along it), and how far beyond its pavement or guardrail (metres, up to 12) |
+| `points` | or, without `street`: a line through cells' middles (`[[x, z], …]`, up to 24), its front facing right of the way it is drawn |
+
+Where a lining would cross another road, a building, a bridge, water or
+the area's edge it stops and starts again past it.
+
+In the .glb each run is built a span at a time (about 8 m), the spans
+meeting without a seam: nodes **`lining_<id>_<n>`** (n from 1), each
+with `extras`: `lining` (the run's id), `liningIndex` (from 0), `kind`,
+`colourway`. The file extras **`linings`** give each run for a game's
+collision (a lining is solid: a car does not go through it):
+
+```json
+"linings": [{"id": "west", "kind": "cedars", "object": "ntfCedarWall",
+             "colourway": "original", "street": "pass", "side": "left",
+             "height": 13, "depth": 3.7, "solid": true,
+             "spans": [{"node": "lining_west_1",
+                        "line": [[x, y, z], …],
+                        "back": [[bx, bz], …]}]}]
+```
+
+`line` is the span's front in the room, a point a metre (a rock face's
+foot, a cedar wall's trunks); `back` the way back from the road at each
+of those points (a unit vector, x and z); `depth` how far it stands
+behind its line (3.7 m cedars, 1.9 m rock) and `height` how high. A
+simple collision: a wall along `line`, `depth` thick toward `back`,
+`height` high.
+
+**`wires: true`**: wires hang from pole to pole. Every utility pole
+(`sfUtilityPole`) is joined to the pole nearest it and to the nearest
+one the other way (4 to 45 m apart), three wires a pair, each hanging in
+a curve. In the .glb they are one node, **`pole_wires`** (`extras`:
+`wires: true`, `links`: each pair's two object nodes, `["obj_<a>",
+"obj_<b>"]`), for a game to hide or sway; the file extras
+**`poleWires`** say the same (`node`, `links`). Looks only: no
+collision. A room without `wires` has neither.
+
+**`backdrop`**: a far backdrop round the area, so a road never runs out
+into empty sky: `hills` (two rows of low green hills), `woodedHills`
+(wooded ridges, their tops jagged with trees), `mountains` (wooded
+foothills under far rocky peaks), `skyline` (a town's roofs and a city's
+towers, windows lit at night) or `harbour` (water out to sheds, tanks,
+ships, cranes and chimneys, a city behind; beacons and windows lit at
+night). In the .glb: one node **`area_backdrop`** (material `backdrop`:
+unlit, double-sided, its haze in its vertex colours, darker under a dark
+sky; `extras`: `area: "backdrop"`, `backdrop: <kind>`, `layer: -3`), and
+the file extras `backdrop`: `{"kind": …, "node": "area_backdrop"}`.
+Looks only: nothing to drive on or hit. (A battle's own backdrop is
+another thing: `battle_backdrop`, Battle set-up.)
+
+**Group `Forest`** (object type ids; cells are half metres):
+
+| Type id | What | Cells, height |
+|---------|------|---------------|
+| `ntfCedar` | a tall straight cedar: a bare red trunk, a narrow dark crown high up (a car passes under it) | 2 x 2, 13 m |
+| `ntfCedarStand` | three cedars of different heights, one object | 8 x 6, 14 m |
+| `ntfCedarGiant` | the great cedar, its roots spreading, a straw rope round its trunk with paper streamers | 6 x 6, 18 m |
+| `ntfTreeThin` | a slender leaning forest tree | 1 x 1, 7.3 m |
+| `ntfLog` | a fallen log, moss along its top; gives way to a hard hit (`breaks`, kind `knocks`: Track kit) | 8 x 2, 0.72 m |
+| `ntfStump` | a cut mossy stump | 3 x 3, 0.56 m |
+| `frRopeFence` | two posts and two sagging ropes, laid end to end along a drop; knocked down by a car (`breaks`, kind `knocks`) | 4 x 1, 1.02 m |
+| `frShrine` | a wayside shrine: a red shelter with a plank roof on a concrete platform, three stone figures in bibs, two stone lanterns | 6 x 4, 1.95 m |
+| `ntfCedarWall` | a wall of cedars, 8 m: trunks close together, bushes between, crowns one behind another (what a `cedars` lining is made of) | 16 x 10, 16.3 m |
+| `ntfCedarGrove` | a clump of seven cedars, seen from all round | 12 x 12, 15.4 m |
+| `ntfRockFace`, `ntfRockFaceShort` | a cut rock face, 8 m and 4 m long, strata in ledges, grass along its top (what a `rock` lining is made of) | 16 x 4 and 8 x 4, 4.7 m |
+| `ntfVerge` | a strip of undergrowth, 8 m: ferns, tufts, low bushes | 16 x 2, 0.75 m |
+| `rdTunnelMouth` | a road tunnel's mouth: a concrete portal set into a hill, 2 m of tunnel behind it | 22 x 4, 8.7 m |
+| `rdTunnelBore` | 8 m of the tunnel under its hill, a row of lamps along its crown (a light: `range` 11) | 22 x 16, 14.3 m |
+
+A tunnel is a mouth, bores, and a mouth turned round, on a level
+straight; a car drives through (9 m wide inside, the arch 5 m high). Its
+footprint is the whole tunnel: a game reads the shape (the mesh) for
+collision. The hill's flanks reach 2.5 m past the piece's own cells each
+side, into the land. The trees and the rock run 0.8 m into the ground,
+so on a slope nothing hangs in the air. The trees, log, stump, walls and
+rock have the nature set's second look, `Photo` (`flags.alt`; Room
+object states).
+
+**Group `Industrial`:**
+
+| Type id | What | Cells, height |
+|---------|------|---------------|
+| `inTank` | a process tank on legs: a cone bottom, bands, a ladder in its hoops | 7 x 7, 6.34 m |
+| `inPipeRun` | 4 m of two pipes on concrete sleepers, flanged at their ends (sections butt end to end), a wheel valve | 8 x 2, 0.95 m |
+| `inPipeBridge` | pipes carried over a road: two lattice towers 9 m apart, girders 5.2 m up | 25 x 3, 5.7 m |
+| `inContainer` | a shipping container, 6.06 m, its doors +z (a surface, top 2.59 m) | 5 x 13, 2.59 m |
+| `inYardLight` | a floodlight mast, three heads; a light: `range` 6, `power` 6, `beam` 50 (Light pools) | 1 x 1, 8.7 m |
+| `inCrane` | a gantry crane on its rails: two A-frames 12 m apart, a girder 6.5 m up, a cab, a trolley and a hook; a light (`range` 16) | 27 x 10, 7.75 m |
+| `inDock` | a loading dock, 1.1 m high: a concrete ramp up to its platform (a surface, top 1.1 m) | 22 x 7, 2.16 m |
+| `inWall` | 4 m of yard wall, a pier at its left end | 8 x 1, 2.7 m |
+| `inBarrier` | a concrete road barrier, 2 m | 4 x 1, 0.82 m |
+| `inChimney` | a banded factory chimney with a beacon (a light: `range` 9) | 6 x 6, 24.5 m |
+| `inDuct` | a wall duct: a fan box, a riser, a cowl | 2 x 1, 5.82 m |
+| `inCabinet` | switchgear cabinets on a plinth, conduits up the wall | 3 x 1, 3.85 m |
+| `inWallLamp` | a lamp on a wall arm, 3.3 m up (a light: `range` 9) | 1 x 1, 3.45 m |
+
+A car drives under the pipe bridge and the crane and up the dock's ramp:
+their footprints are the whole thing, and a game reads the shape. Every
+light is an ordinary room light (`off` / `on`, both in the file; its
+pool baked at dusk and night, `lightPools`).
+
+**Two ready-made areas** (in `roomSamples`, Load room; their JSON:
+`packages/room_kit/samples/cedar_pass.room.json`,
+`the_works.room.json`), each 100 x 100 m, a racetrack first, their open
+road ends on the area's edges where the next area joins:
+
+- **Cedar pass**: a two-lane mountain road winding 9 m down, shut in the
+  whole way by walls of cedars, cut rock and rail, mountains behind: a
+  tunnel through a rock spur, a hairpin over a drop, a bridge over a
+  stream, a dirt shortcut down an old logging chute, a clearing with the
+  shrine and the great cedar, lamps lit from dusk.
+- **The works**: two yard roads between warehouses and factory blocks, a
+  harbour and a city behind: pipe bridges and the gantry crane over the
+  roads, floodlight masts along the kerbs, poles with their wires,
+  chimneys and tanks; ways through an alley, the container stacks, a
+  long shed whose walls break, and up the loading dock's ramp. Its
+  ground is wet after rain, with its dry look and its puddles both in
+  the export (the game picks).
+
+Checked by `packages/room_kit/test/forest_industrial_test.dart` (both
+areas read back from their .glb: backdrop, linings, wires, objects,
+lights at night, the design). Sheets:
+`apps/character_creator/tool/forest_industrial_sheet_test.dart`.
 
 ### Battle set-up (version 5)
 
