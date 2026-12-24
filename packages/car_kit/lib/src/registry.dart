@@ -671,6 +671,14 @@ abstract final class CarKit {
     CarSlot(Dash.slot, 'Dash', [
       for (final v in Dash.values) _kit(v, v.label, v.note),
     ], area: 'interior'),
+    // (An ornament and curtains: every body has a dash, a mirror's
+    // place and glass behind the seats, so every body takes them.)
+    CarSlot(DashOrnament.slot, 'Dash ornament', [
+      for (final v in DashOrnament.values) _kit(v, v.label, v.note),
+    ], area: 'interior'),
+    CarSlot(Curtains.slot, 'Curtains', [
+      for (final v in Curtains.values) _kit(v, v.label, v.note),
+    ], area: 'interior'),
     CarSlot(Mats.slot, 'Mats', [
       for (final v in Mats.values) _kit(v, v.label, v.note),
     ], area: 'interior'),
@@ -1265,6 +1273,16 @@ abstract final class CarKit {
       0xFF1E3A3C,
       0xFFB8B0A0,
     ], area: 'paint'),
+    CarChannel(Curtains.channel, 'Curtains', 0xFFE8C860, [
+      0xFFE8C860,
+      0xFFF4F1E6,
+      0xFFD85A8A,
+      0xFF3FA8A0,
+      0xFF7A4AB8,
+      0xFFE8742A,
+      0xFF2E5AA8,
+      0xFF8A1E2C,
+    ], area: 'interior'),
     CarChannel('seat', 'Seats', 0xFF54565C, _seatSwatches, area: 'interior'),
     CarChannel(
       'seat2',

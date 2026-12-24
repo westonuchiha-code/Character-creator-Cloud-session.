@@ -934,8 +934,19 @@ Categories and pages:
   brighter red than unlit (never pink), on every taillight style; an LED
   bar's points are a deep red until lit.
 - **Interior**: Seats (seats, covers, sides, colours, harness, rear cabin),
-  Cabin (steering wheel, shifter, knob, dash, mats, roll cage), Condition
-  and Back. **Condition** is how worn the inside is: Like new (or
+  Cabin (steering wheel, shifter, knob, dash, mats, dash ornament,
+  curtains, roll cage), Condition and Back. **Dash ornament**: a little
+  striped Helmet or a Nodding dog on the dash on the passenger's side
+  (made smaller on a shallow dash so it stands clear of the glass), or a
+  Hanging charm on a cord under the mirror; the helmet and the charm
+  take the Accent colour. The dog's head and the charm are parts of
+  their own so a game can nod or swing them. **Curtains**: Tied back
+  (gathered and tied at each end under a frilled pelmet) or Drawn (shut
+  across the glass), in their own colour (**Curtains**, shown once they
+  are on). They hang down the side windows behind the front seats; on a
+  body with no glass there (the Kei Truck's cab, the Roadster, the
+  Gullwing Coupe, the panel-sided Micro Van) they hang across the back
+  glass instead. Every body takes both. **Condition** is how worn the inside is: Like new (or
   renovated), Used (a worn patch on the driver's seat, light stains, a
   scuffed mat), Worn (faded, split seams, a cracked dash, knobs missing,
   dirty floors) or Wrecked (smoke-darkened, burns and tears, the stereo

@@ -205,12 +205,22 @@ CarModel _build(CarDesign d, bool fit) {
     seat3: col('seat3'),
     accent: col('accent'),
     body: modelled == null ? greyBody : _coat(r).base,
+    curtain: col(Curtains.channel),
   );
+  // (Glass in the sides behind the front doors: where curtains hang.)
+  final sideGlass =
+      modelled == null ||
+      built.any(
+        (p) =>
+            p.name.startsWith('glass.quarter') ||
+            p.name.startsWith('glass.door.rear'),
+      );
   final inside = buildInterior(
     interior,
     mounts,
     shell: modelled == null,
     clearTint: mix(col('accent'), 0xFFFFFFFF, 0.25),
+    sideGlass: sideGlass,
   );
   if (modelled != null) paintDoorCard(page, interior, cabinColors);
   // What fills the back: behind the front seats, or in the bed.
@@ -219,6 +229,7 @@ CarModel _build(CarDesign d, bool fit) {
   // The engine bay and the underside: from the mounts, on the interior
   // parts' page.
   final cabinPage = paintCabin(interior, cabinColors);
+  paintCabinExtras(CabinPage(cabinPage), interior, cabinColors);
   paintBack(CabinPage(cabinPage), lining: col('back'), fit: col('back2'));
   // (Only a car with the box carries its tiles: every other car's page
   // stays as it was.)
@@ -384,6 +395,12 @@ CarModel _build(CarDesign d, bool fit) {
     interior: interior,
     upholstery: {
       ...upholsteryGameData(interior, cabinColors),
+      ...cabinExtrasGameData(
+        interior,
+        mounts.cabin,
+        cabinColors,
+        sideGlass: sideGlass,
+      ),
       // (How worn the inside is: EXPORTS.md, Cars: Interior condition.)
       'condition': InteriorWear.values[wearStage].name,
     },

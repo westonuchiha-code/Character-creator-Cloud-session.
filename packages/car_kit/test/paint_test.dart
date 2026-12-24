@@ -63,6 +63,7 @@ void main() {
         'seat',
         'seat2',
         'seat3',
+        'curtain',
         'back',
         'back2',
         'camCover',

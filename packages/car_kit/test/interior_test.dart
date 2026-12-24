@@ -71,6 +71,8 @@ const _slots = <String, List<String>>{
   'shifter': ['floor', 'column', 'short'],
   'shiftKnob': ['ball', 'tall', 'clear'],
   'dash': ['stock', 'gaugePod', 'screen'],
+  'ornament': ['none', 'helmet', 'figure', 'charm'],
+  'curtains': ['none', 'tied', 'drawn'],
   'mats': ['plain', 'chequer'],
   'rollCage': ['none', 'half', 'full'],
   'harness': ['none', 'fourPoint'],
@@ -143,7 +145,7 @@ const _builds = <String, Map<String, String>>{
 
 void main() {
   group('options', () {
-    test('twelve slots in the interior area', () {
+    test('fourteen slots in the interior area', () {
       expect([for (final s in CarKit.interiorSlots) s.id], _slots.keys);
       for (final e in _slots.entries) {
         final s = CarKit.slot(e.key)!;

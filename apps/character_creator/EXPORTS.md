@@ -1488,7 +1488,17 @@ alone). The Locker gets the model tagged `car` and its body. Also:
   `velour`, `corduroy`, `leather`, `cloth`, `suede`, `boucle`, `fur`);
   `sides`, the bolsters' material; `wholeSeat`, the pattern runs round
   the sides too; `colors`: `sides`, `panels`, `pattern`, ARGB; checked
-  on every body by `packages/car_kit/test/interior_test.dart`) and
+  on every body by `packages/car_kit/test/interior_test.dart`;
+  `ornament`: `none`, `helmet`, `figure` (a nodding dog: nod its head by
+  turning the node `dash.ornament.head` about its own origin, its neck)
+  or `charm` (hung under the mirror: swing the node `dash.ornament`
+  about its origin, the top of its cord); `curtains`: `style` (`none`,
+  `tied`, `drawn`), `place` (`sides`: nodes `curtain.left` and
+  `curtain.right` down the side windows behind the front seats; `back`:
+  node `curtain.back` across the back glass; null with none) and
+  `color`, ARGB. A game that wants them open by day and shut at night
+  exports both styles and swaps the `curtain.*` nodes. Checked on every
+  body by `packages/car_kit/test/cabin_extras_test.dart`) and
   `back` (what fills the back: `fit` (`none`, `lined`, `camper`, `tools`,
   `bikes`, `skatePile`, `lounge`, `trash`, `computers`, `tinyRoom`,
   `bottleCrates`, `bar`, `showVan`, `campKit`, `soundWall`, `parts`,

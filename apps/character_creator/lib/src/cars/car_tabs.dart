@@ -308,6 +308,10 @@ final List<CarCategory> carCategories = [
           ?_slot(c, 'shiftKnob', 'cabin@doors'),
           ?_slot(c, 'dash', 'cabin@doors'),
           ?_slot(c, 'mats', 'cabin@doors'),
+          ?_slot(c, 'ornament', 'cabin@doors'),
+          ?_slot(c, 'curtains', 'cabin@doors'),
+          if (Curtains.of(c.d) != Curtains.none)
+            ..._colours(c, const ['curtain']),
           ?_slot(c, 'rollCage', 'cabin@doors'),
         ],
       ),
