@@ -16,6 +16,7 @@ import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
 
+import 'arcade_objects.dart' show arcadeColourways, arcadeSlots;
 import 'beanbag_objects.dart' show beanbagColourways, beanbagSlots;
 import 'handheld_objects.dart' show handheldColourways, handheldSlots;
 import 'audio_objects.dart' show audioColourways, audioSlots;
@@ -440,6 +441,7 @@ List<ColourSlot> colourSlotsOf(RoomObjectType t) => _slots[t.id] ??= () {
   if (homeSlots[t.id] case final own?) return own;
   if (officeSlots[t.id] case final own?) return own;
   if (townSlots[t.id] case final own?) return own;
+  if (arcadeSlots[t.id] case final own?) return own;
   if (natureSlots[t.id] case final own?) return own;
   if (streetSlots[t.id] case final own?) return own;
   if (beachSlots[t.id] case final own?) return own;
@@ -569,6 +571,9 @@ List<RoomColourway> colourwaysOf(RoomObjectType t) => _ways[t.id] ??= () {
     return [originalColourway, ...own];
   }
   if (townColourways[t.id] case final own?) {
+    return [originalColourway, ...own];
+  }
+  if (arcadeColourways[t.id] case final own?) {
     return [originalColourway, ...own];
   }
   if (natureColourways[t.id] case final own?) {

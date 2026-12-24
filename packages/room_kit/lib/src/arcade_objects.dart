@@ -21,11 +21,20 @@ import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
 
+import 'arcade_cars.dart';
 import 'catalogue.dart';
+import 'colourways.dart' show ColourSlot, RoomColourway;
 import 'kg_shapes.dart';
 import 'pa_kit.dart';
+import 'photo_tiles.dart' show photoTexId;
 import 'pond_arcade_graphics.dart';
 import 'skater_art.dart';
+import 'finishes.dart' show shade;
+import 'skater_graphics.dart' show Art;
+
+part 'arcade_floor.dart';
+part 'arcade_more.dart';
+part 'arcade_racers.dart';
 
 /// The artwork sets: each name has its own pictures in every slot
 /// (`ac_up_marquee_<name>`...). Only `blank` is drawn in code; another
@@ -1639,6 +1648,10 @@ final arcadeTextures = <String, RoomTexture>{
       () => _u32(_bikeBodyArt(accent)),
     ),
   'ac_pod_glass': RoomTexture.drawn('ac_pod_glass', 32, 32, podGlassArt),
+  ..._floorTextures,
+  ..._moreTextures,
+  ..._racerTextures,
+  ...arcadeCarTextures,
 };
 
 Uint32List _u32(List<int> l) => l is Uint32List ? l : Uint32List.fromList(l);
@@ -1732,4 +1745,7 @@ final arcadeObjects = <RoomObjectType>[
     0.99,
     _stanchions,
   ),
+  ..._floorObjects,
+  ..._moreObjects,
+  ..._racerObjects,
 ];

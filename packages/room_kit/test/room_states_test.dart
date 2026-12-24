@@ -288,16 +288,26 @@ void main() {
 
   test('a broken arcade cabinet: its cracked screen, on every cabinet and '
       'art set, switched in the file and live', () async {
+    // (Every lit machine with a screen: the eight first cabinets, the two
+    // light-gun cabinets, the wide and the small upright, the low
+    // sit-down cabinet, the stand-up, off-road and bucket-seat drivers,
+    // the twin racer, the cockpit sim and the seven car-back racers of
+    // each art set, and the cash machine. The claw machines, the bill
+    // changer and the kiddie rides have none.)
     final cabinets = [
       for (final t in arcadeObjects)
-        if (t.tags.light != null) t,
+        if (t.tags.light != null &&
+            t.shape().parts.any((p) => p.tex?.contains('_screen_') ?? false))
+          t,
     ];
-    expect(cabinets.length, arcadeArtSets.length * 8);
+    expect(cabinets.length, arcadeArtSets.length * 25 + 1);
     for (final t in cabinets) {
+      // (The cash machine is one model: its slots are the first set's.)
       final set = arcadeArtSets.firstWhere(
         (s) => t.id.toLowerCase().endsWith(s),
+        orElse: () => arcadeArtSets.first,
       );
-      expect(t.tags.states, ['off', 'on', 'broken']);
+      expect(t.tags.states, ['off', 'on', 'broken'], reason: t.id);
       for (final value in t.tags.states) {
         RoomDesign? d0;
         for (var turn = 0; turn < 4 && d0 == null; turn++) {
