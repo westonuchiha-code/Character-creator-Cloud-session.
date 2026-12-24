@@ -1996,6 +1996,29 @@ centre the loaded nodes' box, sane masses, `out` up and away). Review
 sheet: `racing_fx_sheet_test.dart` MODE=breakoff (a wreck throwing every
 piece by its `out`, mass and order, its debris at its impact seat).
 
+### Cars: Paint and livery
+
+Everything painted on a car (its finish, patterns, livery, numbers,
+lettering, wear) is in the file's body picture (the texture `car`, 256
+texels square) exactly as the creator shows it, on all nine bodies;
+nothing of it is drawn at run time. What a game may want to change or
+know is in `gameData`:
+
+- `paint`: `finish` (`solid`, `metallic`, `pearl`, `candy`, `flake`,
+  `shift`, `satin`, `matte`, `primer`), `color` and `second` (opaque
+  ARGB numbers) and `twoTone` (where the second colour goes).
+- **Colour shift** (`finish: shift`): `paint.shift` is the two ends,
+  `[body colour, shift colour]`. The file has the turn baked in by the
+  way each panel faces (the body colour low on the sides, the shift
+  colour on the roof, the bonnet and the shoulders, and a step on round
+  the colours in the vertex colours of the faces that tip to the ends).
+  That is the whole look for a fixed-light game. A game with a shader
+  of its own may instead turn between the two colours by the view
+  angle; it picks, the file carries both.
+- **Metal flake** (`finish: flake`): the flakes are texels of the
+  picture; draw it unfiltered (`textureFilter: nearest`) to keep them
+  crisp.
+
 ### Cars: Taxi and patrol parts
 
 A car can carry a taxi's or a patrol car's parts (master list 10m2), on

@@ -851,10 +851,17 @@ Categories and pages:
   fits every body. Each tread leaves its own skid marks (Room Creator,
   Skid marks); the car's `.glb` says each wheel's `tyre` and `tread`.
 - **Paint**: Colourway, Finish (paint finish, two-tone, trim style),
-  Colours (paint, second paint, accent, trim, interior, and **Window
+  Colours (paint, second paint, shift colour, accent, trim, interior).
+  Finishes: Solid, Metallic, Pearl, Candy, **Metal flake** (big flakes
+  thick in the paint, glinting silver and two lights of the colour's
+  own), **Colour shift** (the body colour low on the sides turns to the
+  **Shift colour** at the shoulder and on every panel that looks up),
+  Satin, Matte and Primer. Every finish is on every body and in the
+  car's `.glb` (EXPORTS.md, Cars: Paint and livery). Also on Colours:
+  **Window
   tint**: Stock, or any of the suite's clear colours (the same list as
   glasses lenses and weapon parts). It tints all the window glass; lamp
-  lenses keep their own. Saved with the car and in its `.glb` glass).
+  lenses keep their own. Saved with the car and in its `.glb` glass.
 - **Front**: bumper, grille, tow hook.
 - **Rear**: bumper, exhaust.
 - **Aero**: Sides (skirts, over-fenders, mirrors, visors), Aero (bonnet,

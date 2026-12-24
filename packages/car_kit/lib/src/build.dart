@@ -452,7 +452,11 @@ double _extraMass(InteriorSpec i) =>
     (i.rear == RearCabin.cargoFloor ? -14 : 0);
 
 Coat _coat(CarDesign d) =>
-    Coat(PaintFinish.of(d), CarKit.channel('paint')!.valueIn(d));
+    Coat(
+      PaintFinish.of(d),
+      CarKit.channel('paint')!.valueIn(d),
+      shift: CarKit.channel('paintShift')!.valueIn(d),
+    );
 
 /// [d] built and put in a scene in one go (on this thread).
 Future<Car> buildCar(CarDesign d, {bool lit = false}) =>

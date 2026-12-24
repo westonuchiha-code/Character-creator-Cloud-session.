@@ -13,6 +13,7 @@ import 'design.dart';
 import 'geometry.dart';
 import 'lights.dart';
 import 'mounts.dart';
+import 'paint/finish.dart';
 import 'paint/livery.dart';
 import 'parts/back_fit.dart';
 import 'parts/engine.dart';
@@ -23,6 +24,7 @@ import 'parts/tyres.dart' as tyres show tyreLean;
 import 'parts/tyres.dart' hide tyreLean;
 import 'parts/wheels.dart' show WheelSpec, tyreDrops, tyrePieceOf;
 import 'pose.dart';
+import 'registry.dart' show CarKit;
 
 /// One piece of a car: a mesh with the light baked into its colours,
 /// placed at [position] in car space.
@@ -406,11 +408,29 @@ class CarModel {
       for (final p in pieces)
         if (p.lamp != null) p.name,
     ]),
+    'paint': paintData,
     'livery': livery.gameData,
     'tyres': _tyres(WheelSpec.of(design, body)),
     'upholstery': upholstery,
     'back': back,
   };
+
+  /// The paint ('paint'): its finish, its colours (opaque ARGB) and where
+  /// the second one goes; a colour-shift paint's two ends ('shift': the
+  /// page has the turn baked in by the way each panel faces; a game
+  /// with a shader of its own can turn it by the view instead).
+  Map<String, Object?> get paintData {
+    int col(String id) => CarKit.channel(id)!.valueIn(design);
+    final finish = PaintFinish.of(design);
+    return {
+      'finish': finish.name,
+      'color': col('paint'),
+      'twoTone': TwoTone.of(design).name,
+      'second': col('paint2'),
+      if (finish == PaintFinish.shift)
+        'shift': [col('paint'), col('paintShift')],
+    };
+  }
 
   Map<String, Object?> _tyres(WheelSpec w) => {
     'kind': w.tyre.name,

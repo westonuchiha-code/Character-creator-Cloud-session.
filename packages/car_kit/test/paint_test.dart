@@ -51,6 +51,7 @@ void main() {
       expect(CarKit.channels.map((c) => c.id).toSet(), {
         'paint',
         'paint2',
+        'paintShift',
         'accent',
         'trim',
         'rim',

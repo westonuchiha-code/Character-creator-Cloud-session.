@@ -129,6 +129,7 @@ final List<CarCategory> carCategories = [
           ..._colours(c, const [
             'paint',
             'paint2',
+            'paintShift',
             'accent',
             'trim',
             'interior',

@@ -1051,6 +1051,19 @@ abstract final class CarKit {
   static const channels = [
     CarChannel('paint', 'Body colour', 0xFFF0F0EC, _swatches, area: 'paint'),
     CarChannel('paint2', 'Second colour', 0xFF2A2C30, _swatches, area: 'paint'),
+    // (What a colour-shift paint turns to.)
+    CarChannel('paintShift', 'Shift colour', 0xFF2AA89A, [
+      0xFF2AA89A,
+      0xFF7848B8,
+      0xFFD8B04A,
+      0xFFE0408C,
+      0xFF2A62D8,
+      0xFFB6E04A,
+      0xFFE8742A,
+      0xFF38C0D8,
+      0xFF8C2A34,
+      0xFF1D2B5C,
+    ], area: 'paint'),
     CarChannel('accent', 'Accent', 0xFFC8302C, [
       0xFFC8302C,
       0xFFF2D640,

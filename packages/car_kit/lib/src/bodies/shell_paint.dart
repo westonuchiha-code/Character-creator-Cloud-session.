@@ -77,7 +77,7 @@ Uint32List paintShell(Shape S, CarDesign d) {
   final frontArt = kit.frontArt, rearArt = kit.rearArt;
   final faceF = S.bumperFront.last.$3, faceR = S.bumperRear.last.$3;
   double artV(double h) => (h - S.base) / (S.crease - S.base);
-  final coat = Coat(finish, paint);
+  final coat = Coat(finish, paint, shift: col('paintShift'));
   final coat2 = tone == TwoTone.mono ? coat : Coat(finish, paint2);
   final lf = shellLiveryFrame(S);
   final livery = LiveryPaint(CarKit.liveryOf(d), lf);

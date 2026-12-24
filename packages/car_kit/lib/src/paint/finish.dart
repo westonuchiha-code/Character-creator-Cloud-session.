@@ -21,6 +21,16 @@ enum PaintFinish {
   metallic('Metallic', 'Fine silver flake; lighter where it meets the light'),
   pearl('Pearl', 'Shifts colour with the way each panel faces'),
   candy('Candy', 'A deep clear tint over silver: dark, rich shadows'),
+  flake(
+    'Metal flake',
+    'Big flakes thick in the paint, glinting silver, gold and the '
+        "colour's own light",
+  ),
+  shift(
+    'Colour shift',
+    'Turns from the body colour to the shift colour as a panel tips '
+        'up to the light',
+  ),
   satin('Satin', 'Half gloss: a soft sheen'),
   matte('Matte', 'No shine: flat light, the grain shows'),
   primer('Primer', 'Chalky, dusty and flat');
@@ -138,10 +148,13 @@ int multiply(int a, int b) {
   return 0xFF000000 | ch(16) << 16 | ch(8) << 8 | ch(0);
 }
 
-/// One coat of paint: a [finish] in a colour.
+/// One coat of paint: a [finish] in a colour. [shift]: the colour a
+/// colour-shift paint turns to (none given: the colour's own, a third
+/// of the way round the colour wheel).
 class Coat {
-  Coat(this.finish, int color) : color = 0xFF000000 | color {
+  Coat(this.finish, int color, {int? shift}) : color = 0xFF000000 | color {
     final c = this.color;
+    shiftTo = shift == null ? _shiftOf(c) : 0xFF000000 | shift;
     switch (finish) {
       case PaintFinish.candy:
         // The tint: the colour made deep and clear.
@@ -155,11 +168,67 @@ class Coat {
         base = desaturate(c, 0.05);
       case PaintFinish.primer:
         base = mix(desaturate(c, 0.45), 0xFFA8A6A0, 0.28);
-      case PaintFinish.solid || PaintFinish.metallic || PaintFinish.pearl:
+      case PaintFinish.solid ||
+          PaintFinish.metallic ||
+          PaintFinish.pearl ||
+          PaintFinish.flake ||
+          PaintFinish.shift:
         base = c;
     }
-    _flop = _pearlFlop(c);
+    _flop = finish == PaintFinish.shift ? _shiftFlop() : _pearlFlop(c);
+    if (finish == PaintFinish.shift) {
+      _ramp = [for (var i = 0; i < 4; i++) _hueMix(c, shiftTo, i / 3)];
+    }
+    if (finish == PaintFinish.flake) {
+      final (h, s, v) = _hsv(c);
+      // The flakes' glints: silver, a warm one and a cool one of the
+      // colour's own (a grey paint: silver, gold and ice).
+      _glints = s < 0.1
+          ? const [0xFFF4F4F0, 0xFFF2DC9A, 0xFFC8E4F4]
+          : [
+              0xFFF4F4F0,
+              _fromHsv(h + 0.07, s * 0.55, math.min(1, v * 1.5 + 0.25)),
+              _fromHsv(h - 0.07, s * 0.55, math.min(1, v * 1.5 + 0.25)),
+            ];
+    }
   }
+
+  /// The colour a colour-shift paint of [c] turns to when none is
+  /// chosen.
+  static int _shiftOf(int c) {
+    final (h, s, v) = _hsv(c);
+    if (s < 0.12) return _fromHsv(0.83, 0.45, math.max(0.55, v));
+    return _fromHsv(h + 0.33, s, math.max(0.5, v));
+  }
+
+  /// [a] to [b] the short way round the colour wheel ([t]: 0..1).
+  static int _hueMix(int a, int b, double t) {
+    final (ha, sa, va) = _hsv(a);
+    final (hb, sb, vb) = _hsv(b);
+    // (A grey has no hue of its own: it takes the other's.)
+    final h0 = sa < 0.05 ? hb : ha, h1 = sb < 0.05 ? ha : hb;
+    var d = h1 - h0;
+    if (d > 0.5) d -= 1;
+    if (d < -0.5) d += 1;
+    return _fromHsv(h0 + d * t, sa + (sb - sa) * t, va + (vb - va) * t);
+  }
+
+  /// What a colour-shift paint's faces that tip to the ends are
+  /// multiplied by: toward the colour midway.
+  int _shiftFlop() {
+    final p = _hueMix(color, shiftTo, 0.5);
+    int ch(int sh) {
+      final a = color >> sh & 255, b = p >> sh & 255;
+      return (a < 8 ? 255 : (255 * b / a).round()).clamp(176, 255);
+    }
+
+    return 0xFF000000 | ch(16) << 16 | ch(8) << 8 | ch(0);
+  }
+
+  /// The colour a colour-shift paint turns to.
+  late final int shiftTo;
+  late final List<int> _ramp;
+  late final List<int> _glints;
 
   final PaintFinish finish;
 
@@ -197,7 +266,7 @@ class Coat {
   /// How much of a gloss highlight it takes (1: a full gloss).
   double get gloss => switch (finish) {
     PaintFinish.solid || PaintFinish.metallic || PaintFinish.pearl => 1,
-    PaintFinish.candy => 1.15,
+    PaintFinish.candy || PaintFinish.flake || PaintFinish.shift => 1.15,
     PaintFinish.satin => 0.45,
     PaintFinish.matte || PaintFinish.primer => 0,
   };
@@ -258,6 +327,39 @@ class Coat {
           c = shade(c, 0.84);
         }
         return g.tint(c, x, y, 0.015);
+      case PaintFinish.flake:
+        var c = _sheen(
+          x,
+          y,
+          light,
+          shade(base, 0.86),
+          base,
+          mix(base, _white, 0.1),
+        );
+        // Big flakes, thick: one texel in nine glints (silver, or one of
+        // the colour's own lights), as many lie turned away, dark.
+        if (r < 0.1) {
+          final k = (_hash(x + 71, y + 13) * 3).floor().clamp(0, 2);
+          c = mix(c, _glints[k], 0.35 + 0.5 * _hash(y + 5, x + 3));
+        } else if (r < 0.19) {
+          c = shade(c, 0.82);
+        }
+        return g.tint(c, x, y, 0.012);
+      case PaintFinish.shift:
+        // The body colour low on a side, turning through the colours
+        // between to the shift colour on the faces that look up.
+        // (Most of the turn is at the shoulder: the lower side holds the
+        // body colour.)
+        final l = ((light - 0.3) / 0.62).clamp(0.0, 1.0);
+        final t = l * l * (3 - 2 * l) * 3;
+        final i = t.floor().clamp(0, 2);
+        var c = dither(x, y, t - i) ? _ramp[i + 1] : _ramp[i];
+        if (r < 0.04) {
+          c = mix(c, _white, _flake);
+        } else if (r < 0.07) {
+          c = shade(c, 0.9);
+        }
+        return g.tint(c, x, y, 0.015);
     }
   }
 
@@ -309,6 +411,15 @@ class Coat {
         final (h, s0, _) = _hsv(base);
         final deep = s0 < 0.08 ? _white : _fromHsv(h, 0.55, 1);
         return multiply(mix(_white, deep, (1 - f) * 0.6), grey(0.7 + 0.3 * f));
+      case PaintFinish.flake:
+        return grey(0.8 + 0.2 * f);
+      case PaintFinish.shift:
+        // Faces tipped to the ends turn a step on round the colours.
+        final t = n.x.abs() * 0.8 + math.max(0.0, n.y) * 0.15;
+        return multiply(
+          mix(_white, _flop, t.clamp(0.0, 1.0)),
+          grey(0.9 + 0.1 * f),
+        );
     }
   }
 }
