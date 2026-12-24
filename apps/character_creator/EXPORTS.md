@@ -22,6 +22,44 @@ bits a channel (`UNSIGNED_SHORT`, normalized), so dark shades keep every
 step. Voxel effects exported before 2026-12-19 wrote sRGB in `COLOR_0`
 (drawn washed out): export them again.
 
+## Picking between the versions a file ships
+
+The creators never decide what belongs to how a game plays or looks
+over time (the clock, the weather, whether a lamp is on, how worn or
+broken something is). Wherever there is such a choice, **the export
+carries every reasonable version, or the data to switch it, and the
+game picks**. Nothing is picked for the game except what the file shows
+as exported (its starting state). This is the list of those choices and
+where each is written; every row's section has the details.
+
+| The choice | What the file ships | How a game picks |
+|------------|--------------------|------------------|
+| **Time of day** (an outdoor area set to one) | one .glb a time, beside each other: `<name>.glb` as exported plus `.dawn.glb`, `.day.glb`, `.dusk.glb`, `.night.glb`; the file extras `timeOfDay`: `now` and `looks` (each time's `name`, suggested `hour`, sky, fog, light colours, `night`, `lightsOn`, `file`) | load the time's file by its `file` suffix; or, since every time's file has the same nodes and meshes vertex for vertex, load two and mix their `COLOR_0` per vertex and their sky, fog and light numbers by its own clock. The hours are suggestions. (Room: `<name>.glb`, file extras) |
+| **Lamps on or off at dawn** | dawn both ways (`lightsEitherWay: true`): `file` with the lamps on and their pools baked, `fileLightsOff` (`.dawn.lightsoff.glb`) with them off; top-level `lightsOn` says which this file is | use the one it wants, or crossfade from one to the other at the hour it switches them off |
+| **A lamp, sign, screen or window on or off** | both: each glow part is two nodes, `<id>_glow` (lit) and `<id>_glow_off` (dark); a building's `<pid>_windows` / `<pid>_windows_lit`; the object's `extras.switch.glowIn` | show one node, hide the other (Room object states). The pools baked into the ground do not switch: a game that switches lamps lights them itself and uses the day or lights-off file (`lightPools` names the lamps whose pools are baked) |
+| **Ground under a strong light** | `<name>_lit` nodes in `~lit` materials | nothing to pick: draw them; keep them in step with dry / wet (Light pools) |
+| **Dry or wet road** | both looks of every street surface: each street mesh's node extras `dry` and `wet` (two materials, both in the file), the file's `weather.wetMaterials` (dry name to wet name), and the puddles as nodes `puddle_<n>`, hidden when exported dry; `weather.wet` says how wet it was exported | swap each street mesh's material to its `wet` (and each `_lit` child's to its own `wet`), show the puddle nodes; swap back to dry. When and how fast is the game's |
+| **An object's look or state** (open / shut, on / off / broken, a swap look, a ride running) | every look and state as nodes, the ones not shown hidden; `extras.switch` | show the nodes of the state wanted, hide the rest (Room object states) |
+| **A fence, a wall, a closed road broken or whole** | every stage and its loose pieces as hidden nodes; `breakables`, `fenceRuns` | show the stage wanted (Fences that break, Building walls that break) |
+| **Car lamps** | each lamp piece and, beside it, hidden, `<piece>.lit`; `gameData.lights`; `lampLevels` (`dim`, `low`, `full`) | hide the piece and show its `litNode`, at the level wanted; which switch lights which lamp is the game's (Cars) |
+| **Pop-up headlight lids** | the lids as a part that opens (`lamps`); each head lamp `behind: "lamps"` | open `lamps` before lighting those lamps (Cars: Whole fronts) |
+| **Car doors, bonnet, hatch** | each a node at its hinge with `opens`, `axis`, `openAngle` (or `slide`) | turn or slide it, 0 shut to 1 open |
+| **Car damage, interior condition, tyre state** | every stage / condition / state as nodes, hidden unless the design shows them | show the one wanted (Cars: Damage, Interior condition, Tyres) |
+| **A taxi's sign and meter, a patrol car's beacons** | lit twins and every flash pattern as data | switch and time them itself (Cars: Taxi and patrol parts) |
+| **What a character holds** | a clip per loadout: `<moveId>@<loadout>`; each clip's `gear: held` or `stowed`; `clipSet` | ask for `<moveId>@<its loadout>`, fall back to `<moveId>`; hide the gear on `stowed` clips (Animations) |
+| **A character's face** | every expression and mood as textures | swap the face texture (Faces) |
+| **Energy attack: real-time or turn-based** | each attack written both ways (`realtime`, `turnBased`); seven colourways | use the one that matches how it plays; set its own three colours (Energy attacks) |
+| **A paintbrush's marks** | several marks a head, each as a mask, a map and ready-tinted pictures | pick any that suit the head; tint or use the baked ones (Paint marks) |
+| **Fire and rim sparks by day or night** | `strength` for `day` and `night`; effects seen from the side and end on | pick one or blend by its clock; pick by where its camera is (Effects) |
+| **Colour variants** | the variants' colours as data beside one model | recolour at load (Colour variants) |
+| **Something that fits badly** (a tall character in a low car, a hand attack with a sword in the hand) | nothing is locked: a fit marker with why | read the marker and offer, adjust or skip (Fit markers) |
+
+A rule of thumb for an AI writing a game from these files: **if a node
+is hidden in the file (`KHR_node_visibility`, `extras.visible: false`),
+it is another version of something, waiting to be shown; if a node or a
+material's extras name a twin (`wet`, `litNode`, `litOf`, `shownIn`,
+`glowIn`), the twin is in the file too.**
+
 ## Size: `size` and `bounds` (every export)
 
 Every .glb below (characters, equipment, weapons and shields, props,
@@ -4254,6 +4292,164 @@ its doors (`insideRooms`, and a door's `room`), stands that room behind
 the bay, as the walls that break do. **Marks** (`breakMarks`):
 `bayDoors` when its walls break (the roll-up doors don't; a car goes in
 through an open one).
+
+### Where grounds meet: the `edge_*` pieces
+
+Outdoors, where a road's asphalt meets the land, and where a dirt,
+gravel or sand path runs through grass or onto a road, the cut from one
+ground to the next is covered by edge pieces
+(`packages/room_kit/lib/src/ground_edges.dart` makes their pictures from
+the grounds' own tiles, `edge_build.dart` builds them). Each is an
+ordinary opaque mesh on the ground's layer (`extras.layer: -1`) lying a
+hair over what it covers (12 mm over a road, 3 cm over the land), as a
+puddle does. **A game has nothing to do: draw them like any other
+ground.** They are looks only: no collision, nothing to read for
+driving.
+
+| Node | `extras.edge` | What | Material | Other extras |
+|------|---------------|------|----------|--------------|
+| `edge_road_<road>_<ground>` | `road` | the roadside, along every stretch of road (or race-track) edge that has no pavement: from 0.2 m on the asphalt out a ragged metre or so over the land: asphalt crumbled and cracked along its rim, gravel, bare earth, then the land's own ground coming back in tufts | `edge:<road>:<ground>` | `road` (the road's ground id, e.g. `phAsphalt`), `ground` (the land's ground id), `dry` and `wet` |
+| `edge_path_<path id>` | `path` | a loose path's frayed sides and ends: ragged tongues of its own ground out over the land beside it | the path's own ground material | `path` (its id), `ground` |
+| `edge_mouth_<path id>` | `mouth` | where a loose path runs onto a road: its ground washed out over the asphalt, furthest along the two wheel lines (the path itself now stops at the road's edge) | the path's own ground material | `path`, `ground`, `mouths` (each mouth's point, `[x, y, z]`) |
+| `edge_tracks_<path id>` | `tracks` | two worn tyre tracks down the path's first 6 m from the road, fading out | `edge:tracks:<ground>` | `path`, `ground` |
+
+- One `edge_road_*` node for each pair of road ground and land ground
+  in the area (all its stretches in one mesh).
+- Which grounds get an edge: the land must be soil (`grass`, `phMeadow`,
+  `phGrass`, `phLitter`), earth (`phDirt`, `phEarth`), stones
+  (`phGravel`, `phStones`, `phPebbles`) or sand (`phSand`,
+  `phSandWhite`, `phSandCoral`, `phSandRipple`, `phSandWet`). Made
+  ground (paving, concrete, asphalt) has none. A path is "loose" when
+  its own ground is earth, stones or sand.
+- None under snow (the snow lies over the edges itself), none on a
+  bridge, over water, under a building.
+- **Dry and wet.** A roadside is a street surface: its node carries
+  `dry` and `wet` (`edge:<road>:<ground>` and `edge:<road>:<ground>~wet`)
+  like every street mesh, both materials and pictures are in the file,
+  and it is listed in the file's `weather.wetMaterials` (an area with
+  streets). A game that
+  swaps the street's materials for rain swaps these the same way (see
+  "Picking between the versions a file ships").
+- The pictures (`edge:<road>:<ground>`: 256 px, four different 8 m runs,
+  2 m across, 32 texels a metre like every ground) are in `images` and
+  `textureSizes` under the material's name.
+
+Checked by `packages/room_kit/test/ground_edges_test.dart` ("where
+grounds meet").
+
+### Light pools: `<name>_lit` nodes and `~lit` materials
+
+`COLOR_0` can only darken a picture. So a lamp's pool baked onto dark
+asphalt could never be brighter than the asphalt's own daytime grey, and
+did not read as light. Where an area's lights are strong on the ground,
+the exporter now moves those triangles into a brighter copy of the
+ground (`packages/room_kit/lib/src/glb_export.dart`):
+
+- **`<name>_lit`**: a node, a child of the ground part `<name>` it was
+  cut from (e.g. `street_ground_phAsphaltGrey_lit` under
+  `street_ground_phAsphaltGrey`), holding the triangles of that part
+  whose corners a light reaches strongly. The part itself keeps the
+  rest. Together they are the whole ground, with no gap and no overlap.
+- **`<material>~lit`**: the lit node's material (the floor's:
+  `ground:<finish>~lit`): the same picture made `gain` times as bright
+  (image and `textureSizes` entry of the same name). The lit node's
+  `COLOR_0` is that much lower, so **the two meet without a seam**, and
+  the pool has room to shine past the picture's own brightness.
+
+The lit node's `extras`:
+
+| Key | Value |
+|-----|-------|
+| `litOf` | the ground part's node name it was cut from |
+| `gain` | how many times brighter its picture is than the part's (1 to 2.5) |
+| `material` | its material's name (`<material>~lit`) |
+| `layer` | the part's layer (ground: -1 or -2) |
+| `dry`, `wet` | (a street surface) the lit twins of the part's own two looks: `<dry>~lit` and `<wet>~lit`, both in the file |
+| `visible` | `false` when the part itself is hidden |
+
+`roomLitGain` (room_kit, 2.5) is the most a twin is brighter than the
+ground's own picture; a picture whose own texels are already bright gets
+less (`gain` says how much; a twin under 1.02 is not made).
+
+When a file has them: an outdoor area with lights, exported with their
+pools baked (dusk or night, the lights on), **or set to a time of day**.
+With a time of day, every time's file (day and the lights-off dawn too)
+has the very same `_lit` nodes, corner for corner, because which
+triangles go to the twin is decided by how strongly the lights would
+reach them at full night with all of them on (over 0.8 of the day's
+sun), never by the time exported. So blending two times by mixing
+`COLOR_0` per vertex works on the lit nodes exactly as on the rest. An
+area with no time of day set, exported by day, has no `_lit` nodes.
+
+What a game does:
+
+- **Nothing**, to show the file as exported: draw `_lit` nodes like any
+  other ground (unlit material, `COLOR_0` times the picture).
+- **Dry / wet**: when swapping a street part's material to its `wet` (or
+  back), swap its `_lit` child to its own `wet` (or `dry`) too.
+- **Skid marks, decals, its own ground effects**: treat a part and its
+  `_lit` child as one surface.
+- **A game that lights the lamps itself** uses the day file (or a
+  time's file with the lights off), as before: see `lightPools`.
+
+Checked by `packages/room_kit/test/ground_edges_test.dart` ("light
+pools").
+
+**A light's beam: `beam`.** An object's light (`logic.light` in its node
+extras and in the room JSON's catalogue tags: `glow`, `colour`, `range`)
+can now also carry:
+
+| Key | Value |
+|-----|-------|
+| `power` | (when not 1) how many times a lamp's strength: a floodlight high on a mast, whose pool still shows on the ground |
+| `beam` | (when it has one) degrees from straight down to the beam's edge. 0 or missing: it shines all round, as a lamp does |
+
+A beamed light throws its light down in a cone, so its pool on the
+ground has a shape and an edge: inside the beam it is **2.3 times** as
+strong (`LightTag.beamGain`) as the same light shining all round;
+outside it only its spill is left, **0.5** (`LightTag.beamSpill`: the
+walls beside it, the ground far off); it fades smoothly between the two
+from 8 degrees inside the edge to 4 degrees past it. The two numbers are
+room_kit constants, not in the file. A game lighting such a lamp itself
+uses a spot light pointing straight down with that half angle (the
+baked pool is: how much the surface faces the light x `power` x the beam
+factor / (1 + 4 x distance² / `range`²)). Today the yard floodlight
+(`inYardLight`) has one: `beam: 50`, `power: 6`, `range: 6`.
+
+### The tunnel, its hill and the cedar wall (new look)
+
+The same object ids and nodes as before; what changed is how they look
+and how high they stand (`forest_masses.dart`, `hill_art.dart`,
+`forest_linings.dart`):
+
+- **`rdTunnelMouth`** (22 x 4 cells) is now 8.7 m high, **`rdTunnelBore`**
+  (22 x 16 cells) 14.3 m: `height` in an object's extras and its `size`
+  and `bounds` include the hill and what grows on it (the bore's young
+  cedars). The road's clear way through is unchanged: 9 m wide inside,
+  3.2 m walls, the arch 5 m high at its crown.
+- The portal is a modest collar of concrete round the arch (0.75 m); a
+  grass bank lies forward and down from the hill's crest to just over
+  it, worn to bare earth and stones toward its foot; cut rock shows only
+  beside the portal and low on the hill's flanks. On top: low bushes,
+  rocks showing through and, on a bore, young cedars. It reads as a
+  hillside the road goes into, not a block with a hole in it.
+- **Textures `nt_hill` and `nt_hillbank`** (in `images` as `tex:nt_hill`
+  and `tex:nt_hillbank`, 256 px, 32 texels a metre): `nt_hill` is a
+  hill's top (grass worn through to earth and stones in soft patches),
+  8 m square, tiling both ways; `nt_hillbank` a bank from its top (v 0:
+  grass) down to its foot (v 1: bare earth and stones), 8 m along,
+  tiling along only. Made from the owner's photo grounds.
+- **The cedar wall** (`ntfCedarWall`, and every `cedars` lining) has
+  depth: a second row of crowns stands about 1.5 m behind the front
+  row's trunks, taller, each its own shape, out of the wood's dark
+  mass, which now stands back behind them. Its footprint and the
+  linings' collision data (`depth`, `back`) are as before.
+- A **wooded backdrop**'s near edge is trees in two rows, each with a
+  lit side and a shaded one, instead of one jagged card. A single cedar's
+  crown is in tiers that catch the light.
+
+Checked by `packages/room_kit/test/ground_edges_test.dart` ("trees with
+depth", "the hill over a tunnel").
 
 ## Attach points
 

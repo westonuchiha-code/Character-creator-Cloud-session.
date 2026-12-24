@@ -1717,6 +1717,23 @@ the space outdoors.
 
 Saved and exported like any room: the land is in the room design and in
 its `.glb` (see EXPORTS.md, "Outdoor terrain").
+- **Where grounds meet.** Outdoors, a road with no pavement no longer
+  ends in a straight cut: its asphalt crumbles along its rim into
+  gravel, bare earth and then the land's own grass in tufts. A dirt,
+  gravel or sand path frays into the land along its sides, washes out
+  over a road where it meets one, and has two worn tyre tracks down its
+  first metres. These are made by themselves wherever such grounds meet
+  (nothing to place), not on paving or concrete, and not under snow.
+  They are in the exported `.glb` as the Creator shows them, with the
+  roadside's dry and wet looks both there (EXPORTS.md, "Where grounds
+  meet").
+- **Light pools at night.** At dusk and night a lamp's pool on dark
+  ground really shines: where the lights are strong the ground is drawn
+  from a brighter copy of its own picture, so the pool can be brighter
+  than the asphalt is by day. The **Yard floodlight** throws its light
+  down in a beam, so its pool has a shape and an edge. Every time of
+  day's file keeps the same pieces, so a game can blend from one time
+  to the next (EXPORTS.md, "Light pools").
 
 **Ready-made outdoor area: Meadow hollow.** Load > Ready-made has a 50 m ×
 50 m outdoor area made with these tools: a pine ridge with a rocky outcrop
