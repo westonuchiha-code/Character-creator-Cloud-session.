@@ -411,6 +411,7 @@ class CarModel {
     'paint': paintData,
     'livery': livery.gameData,
     'tyres': _tyres(WheelSpec.of(design, body)),
+    'rims': rimsData,
     'upholstery': upholstery,
     'back': back,
   };
@@ -429,6 +430,18 @@ class CarModel {
       'second': col('paint2'),
       if (finish == PaintFinish.shift)
         'shift': [col('paint'), col('paintShift')],
+    };
+  }
+
+  /// The rims ('rims'): their finish and their colours front and rear
+  /// (opaque ARGB; the same unless the rear rims have their own).
+  Map<String, Object?> get rimsData {
+    final w = WheelSpec.of(design, body);
+    final all = CarKit.channel('rim')!.valueIn(design);
+    return {
+      'finish': w.finish.name,
+      'front': w.rimFront ?? all,
+      'rear': w.rimRear ?? all,
     };
   }
 

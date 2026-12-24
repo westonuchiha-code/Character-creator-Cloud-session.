@@ -97,6 +97,9 @@ final List<CarCategory> carCategories = [
           ?_slot(c, 'rim', 'wheel'),
           ?_slot(c, 'rimFinish', 'wheel'),
           ..._colours(c, const ['rim']),
+          ?_slot(c, 'rimRear', 'wheel'),
+          if (RimSplit.of(c.d) == RimSplit.own)
+            ..._colours(c, const ['rimRear']),
           ?_slot(c, 'brakes', 'wheel'),
           ..._colours(c, const ['caliper']),
         ],

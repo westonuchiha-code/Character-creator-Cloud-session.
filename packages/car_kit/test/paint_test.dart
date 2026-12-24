@@ -57,6 +57,7 @@ void main() {
         'accent',
         'trim',
         'rim',
+        'rimRear',
         'caliper',
         'interior',
         'seat',

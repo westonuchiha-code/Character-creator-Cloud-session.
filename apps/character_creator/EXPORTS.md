@@ -2053,6 +2053,14 @@ know is in `gameData`:
   is the neglected car. A game that restores a car over time builds the
   same design at each `wear` step and swaps the picture: the shapes and
   the mapping are the same at every step.
+- `rims`: `finish` (`painted`, `polishedLip`, `chrome`, `gold`,
+  `gunmetal`) and the rims' colours `front` and `rear` (opaque ARGB; the
+  same unless the design's `rimRear` is `own`). The four wheels share
+  the picture's wheel tiles, so a front/back split is carried in the
+  wheels' own vertex colours (`COLOR_0` of `wheel.front.*` and
+  `wheel.rear.*`, which every glTF loader multiplies into the picture):
+  nothing for a game to do. A game that recolours rims itself can
+  multiply a wheel node's colour the same way.
 - **Metal flake** (`finish: flake`): the flakes are texels of the
   picture; draw it unfiltered (`textureFilter: nearest`) to keep them
   crisp.

@@ -120,7 +120,8 @@ Future<CarPicture> _portrait(Renderer r, String name) async {
     final png = await (await codec.getNextFrame()).image.toByteData(
       format: ui.ImageByteFormat.png,
     );
-    File('$dump/portrait_$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+    File('$dump/portrait_$name.png')
+        .writeAsBytesSync(png!.buffer.asUint8List());
   }
   return _portraits[name] = pic;
 }

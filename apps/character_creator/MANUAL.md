@@ -840,6 +840,10 @@ Categories and pages:
 - **Body**: the body, and which side the driver sits (LHD or RHD).
 - **Wheels**: Rims (rim, finish, colour, brakes and calliper colour) and
   Fitment (tyre, wheel size, tyre width, offset, camber, ride height).
+  **Rear rims**: Same as the front, or **Their own colour**: the back
+  wheels take the **Rear rims** colour, the front keep **Rims** (painted
+  rims of every style on all nine bodies; a polished lip stays polished;
+  a chrome, gold or gunmetal finish is one metal all round).
   Tyres: Street, Slick, Chunky off-road, White wall, Stretched, and the
   newer treads from the owner's kei van and truck tyre pictures: Kei van
   rib (four ribs, three straight grooves), Touring (symmetrical: shoulder

@@ -19,6 +19,7 @@ import 'paint/finish.dart';
 import 'paint/lettering.dart';
 import 'paint/livery.dart';
 import 'paint/patterns.dart';
+import 'paint/rim_split.dart';
 import 'paint/wrap.dart';
 import 'paint/service_crests.dart';
 import 'paint/stickers.dart';
@@ -1122,6 +1123,17 @@ abstract final class CarKit {
     CarSlot(WheelSlots.finish, 'Rim finish', [
       for (final f in RimFinish.values) CarOption(f.name, f.label),
     ], area: 'wheels'),
+    // (Rear rims in the colour 'rimRear': paint/rim_split.dart.)
+    CarSlot(
+      RimSplit.slot,
+      'Rear rims',
+      [
+        for (final r in RimSplit.values)
+          CarOption(r.name, r.label, note: r.note),
+      ],
+      area: 'wheels',
+      sparse: true,
+    ),
     CarSlot(WheelSlots.tyre, 'Tyres', [
       for (final t in TyreKind.values) CarOption(t.name, t.label),
     ], area: 'wheels'),
@@ -1203,6 +1215,12 @@ abstract final class CarKit {
     ], area: 'paint'),
     CarChannel('rim', 'Rims', 0xFFC4C8CC, [
       0xFFC4C8CC,
+      0xFFF4F1E6,
+      0xFF202226,
+      ..._swatches,
+    ], area: 'wheels'),
+    CarChannel(RimSplit.channel, 'Rear rims', 0xFFE8742A, [
+      0xFFE8742A,
       0xFFF4F1E6,
       0xFF202226,
       ..._swatches,

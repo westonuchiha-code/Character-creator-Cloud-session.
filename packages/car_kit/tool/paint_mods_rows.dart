@@ -63,7 +63,7 @@ const _cast = [
   'Grape',
 ];
 
-const paintModSheets = [
+final paintModSheets = [
   PaintSheet(
     'paint_finishes',
     'Car Creator: metal-flake and colour-shift paint, on all nine bodies',
@@ -761,6 +761,59 @@ const paintModSheets = [
         views: ['top', 'top', 'top', 'top', 'top', 'top', 'top', 'top', 'top'],
         people: _cast,
       ),
+    ],
+  ),
+  PaintSheet(
+    'paint_rims',
+    'Car Creator: front and back rims in different colours, on all nine '
+        'bodies',
+    '"Rear rims: Their own colour" gives the back wheels the Rear rims '
+        'colour. Painted rims of every style; the tyres, brakes and '
+        'polished lips keep their own.',
+    [
+      PaintRow(
+        'Front and back rims, two colours',
+        'Each body with its own pair.',
+        {'rimRear': 'own', 'rim': 'spoke5'},
+        colorSets: [
+          {'paint': 0xFFF4F1E6, 'rim': 0xFFE8742A, 'rimRear': 0xFF2848C8},
+          {'paint': 0xFF202226, 'rim': 0xFFF2D640, 'rimRear': 0xFFD8306C},
+          {'paint': 0xFF2848C8, 'rim': 0xFFF4F1E6, 'rimRear': 0xFFC8302C},
+          {'paint': 0xFFD8306C, 'rim': 0xFF40C8A0, 'rimRear': 0xFFF2D640},
+          {'paint': 0xFF1E8C8A, 'rim': 0xFFF8B8D0, 'rimRear': 0xFF202226},
+          {'paint': 0xFFF2D640, 'rim': 0xFF7030B8, 'rimRear': 0xFF40C8E8},
+          {'paint': 0xFFC8302C, 'rim': 0xFFF4F1E6, 'rimRear': 0xFF202226},
+          {'paint': 0xFF7030B8, 'rim': 0xFFB6E04A, 'rimRear': 0xFFE8742A},
+          {'paint': 0xFF8FD8E8, 'rim': 0xFFC8302C, 'rimRear': 0xFFF4F1E6},
+        ],
+        view: 'side',
+      ),
+      for (final (rim, name) in [
+        ('steelDome', 'Steel wheels'),
+        ('deepDish', 'Deep dish (its lip stays polished)'),
+        ('mesh', 'Mesh'),
+      ])
+        PaintRow(
+          name,
+          'The same split on another rim.',
+          {'rimRear': 'own', 'rim': rim},
+          colorSets: [
+            {'paint': 0xFFF4F1E6, 'rim': 0xFFD8306C, 'rimRear': 0xFF1E8C8A},
+            {'paint': 0xFF202226, 'rim': 0xFFF2D640, 'rimRear': 0xFF40C8E8},
+            {'paint': 0xFF2848C8, 'rim': 0xFFE8742A, 'rimRear': 0xFFF4F1E6},
+          ],
+          views: [
+            'side',
+            '',
+            'side',
+            'rearLeft',
+            'side',
+            '',
+            'side',
+            'rearLeft',
+            'side',
+          ],
+        ),
     ],
   ),
 ];

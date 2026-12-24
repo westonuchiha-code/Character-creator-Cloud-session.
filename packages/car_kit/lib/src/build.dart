@@ -20,6 +20,7 @@ import 'paint/finish.dart';
 import 'paint/livery.dart';
 import 'paint/cabin_page.dart';
 import 'paint/page.dart';
+import 'paint/rim_split.dart';
 import 'paint/tiles.dart' show mix;
 import 'parts/aero.dart';
 import 'parts/aero_build.dart';
@@ -176,7 +177,17 @@ CarModel _build(CarDesign d, bool fit) {
     paintWear(page, modelled.livery, livery.wear, livery.dirt);
   }
   int col(String id) => CarKit.channel(id)!.valueIn(r);
-  paintWheels(page, wheels, rim: col('rim'), caliper: col('caliper'));
+  paintWheels(
+    page,
+    wheels,
+    // (Rear rims of their own colour: the tiles in the colour both are
+    // tinted from, paint/rim_split.dart.)
+    rim: switch ((wheels.rimFront, wheels.rimRear)) {
+      (final front?, final rear?) => rimBase(front, rear),
+      _ => col('rim'),
+    },
+    caliper: col('caliper'),
+  );
   if (livery.wear == Wear.barnFind) {
     paintWheelRust(page, wheels.radius, wheels.rimRadius);
   }

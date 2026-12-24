@@ -35,6 +35,7 @@ export 'src/paint/cabin_page.dart' show BackAtlas, EngineAtlas, cabinTexels;
 export 'src/paint/lettering.dart';
 export 'src/paint/livery.dart';
 export 'src/paint/patterns.dart';
+export 'src/paint/rim_split.dart';
 export 'src/paint/wrap.dart';
 export 'src/paint/page.dart' show pageTexels;
 export 'src/paint/service_crests.dart';

@@ -736,4 +736,140 @@ void main() {
       });
     }
   });
+
+  group('front and back rim colours', () {
+    const front = 0xFFE8742A, rear = 0xFF2848C8;
+
+    /// The mean colour a wheel piece's rim shows: its vertex colours
+    /// times the page under them, over the faces in the middle of the
+    /// wheel's round picture.
+    (double, double, double) rimColour(CarModel m, String piece) {
+      final p = m.pieces.firstWhere((p) => p.name == piece);
+      final mesh = p.mesh;
+      const w = Atlas.wheel;
+      var r = 0.0, g = 0.0, b = 0.0, n = 0;
+      for (var v = 0; v < mesh.colors!.length; v++) {
+        final u = mesh.uvs[v * 2] * pageTexels;
+        final t = mesh.uvs[v * 2 + 1] * pageTexels;
+        final dx = (u - w.x) / w.w - 0.5, dy = (t - w.y) / w.h - 0.5;
+        final rho = dx * dx + dy * dy;
+        if (u < w.x || u > w.x + w.w || t < w.y || t > w.y + w.h) continue;
+        // (The spokes' ring: outside the cap, inside the lip.)
+        if (rho > 0.2 * 0.2 || rho < 0.08 * 0.08) continue;
+        final c = mesh.colors![v];
+        final x = u.floor().clamp(0, pageTexels - 1);
+        final y = t.floor().clamp(0, pageTexels - 1);
+        final px = m.page![y * pageTexels + x];
+        r += (c >> 16 & 255) * (px >> 16 & 255) / 255;
+        g += (c >> 8 & 255) * (px >> 8 & 255) / 255;
+        b += (c & 255) * (px & 255) / 255;
+        n++;
+      }
+      expect(n, greaterThan(8), reason: piece);
+      return (r / n, g / n, b / n);
+    }
+
+    test('the rear rims are a wheels slot and a colour; off on a new car', () {
+      expect(CarKit.slot('rimRear')!.area, 'wheels');
+      expect(CarKit.channel('rimRear')!.area, 'wheels');
+      expect(RimSplit.of(CarKit.start), RimSplit.match);
+      expect(rimBase(0xFF204080, 0xFF802010), 0xFF804080);
+    });
+
+    for (final b in carBodies) {
+      test('${b.id}: the front rims one colour, the rear another, in the '
+          'file; no split, no change', () {
+        CarDesign car(Map<String, String> parts) => _car(
+          b.id,
+          {'rim': 'spoke5', 'rimFinish': 'painted', ...parts},
+          colors: const {'rim': front, 'rimRear': rear},
+        );
+        final plain = buildCarModel(car(const {}));
+        final split = buildCarModel(car(const {'rimRear': 'own'}));
+        // Without the split the wheels are as they were: plain grey
+        // light in their vertices, the rims' colour in the page.
+        for (final p in plain.pieces.where((p) => p.wheel)) {
+          for (final c in p.mesh.colors!) {
+            expect(c >> 16 & 255, c & 255, reason: '${b.id} ${p.name}');
+          }
+        }
+        final (pr, pg, pb) = rimColour(plain, 'wheel.rear.left');
+        expect(pr, greaterThan(pb * 1.6), reason: b.id);
+        // With it: the front wheels show the front colour (orange: red
+        // over blue), the rear the rear's (blue over red), both sides.
+        for (final side in ['left', 'right']) {
+          final (fr, fg, fb) = rimColour(split, 'wheel.front.$side');
+          expect(fr, greaterThan(fb * 1.6), reason: '${b.id} front $side');
+          expect(fr, greaterThan(fg), reason: '${b.id} front $side');
+          final (rr, rg, rb) = rimColour(split, 'wheel.rear.$side');
+          expect(rb, greaterThan(rr * 1.6), reason: '${b.id} rear $side');
+          // (As bright as the same colour on all four would be.)
+          final all = buildCarModel(
+            _car(
+              b.id,
+              const {'rim': 'spoke5', 'rimFinish': 'painted'},
+              colors: const {'rim': rear},
+            ),
+          );
+          final (ar, ag, ab) = rimColour(all, 'wheel.rear.$side');
+          expect(rb, closeTo(ab, 14), reason: '${b.id} rear $side');
+          expect(rr, closeTo(ar, 14), reason: '${b.id} rear $side');
+          expect(rg, closeTo(ag, 14), reason: '${b.id} rear $side');
+        }
+        // The tyres stay black on both.
+        for (final p in split.pieces.where((p) => p.wheel)) {
+          final mesh = p.mesh;
+          var grey = 0;
+          for (final c in mesh.colors!) {
+            if ((c >> 16 & 255) == (c & 255)) grey++;
+          }
+          expect(grey, greaterThan(mesh.colors!.length ~/ 4), reason: p.name);
+        }
+        // The file: the wheels' own colours in it, the two named.
+        final glb = exportCarGlb(split);
+        _expectPageExported(split, glb, b.id);
+        final rims = glbGameData(glb)['rims']! as Map;
+        expect(rims['front'], front);
+        expect(rims['rear'], rear);
+        expect(rims['finish'], 'painted');
+        final (json, _) = glbParts(glb);
+        final nodes = (json['nodes']! as List).cast<Map>();
+        final meshes = (json['meshes']! as List).cast<Map>();
+        for (final axle in ['front', 'rear']) {
+          final node = nodes.firstWhere((n) => n['name'] == 'wheel.$axle.left');
+          final prim =
+              ((meshes[node['mesh'] as int]['primitives'] as List).first
+                  as Map);
+          expect(
+            (prim['attributes'] as Map).containsKey('COLOR_0'),
+            isTrue,
+            reason: '${b.id} $axle',
+          );
+        }
+        final same = glbGameData(exportCarGlb(plain))['rims']! as Map;
+        expect(same['front'], front);
+        expect(same['rear'], front);
+      });
+    }
+
+    test('a metal finish and a barn find are one colour all round', () {
+      for (final parts in [
+        const {'rimRear': 'own', 'rimFinish': 'chrome'},
+        const {'rimRear': 'own', 'rimFinish': 'painted', 'wear': 'barnFind'},
+      ]) {
+        final m = buildCarModel(
+          _car(
+            'hotHatch',
+            parts,
+            colors: const {'rim': front, 'rimRear': rear},
+          ),
+        );
+        for (final p in m.pieces.where((p) => p.wheel)) {
+          for (final c in p.mesh.colors!) {
+            expect(c >> 16 & 255, c & 255, reason: '$parts ${p.name}');
+          }
+        }
+      }
+    });
+  });
 }
