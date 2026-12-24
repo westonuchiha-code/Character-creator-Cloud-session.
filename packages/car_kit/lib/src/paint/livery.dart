@@ -82,6 +82,12 @@ enum Livery {
     "A '70s sun rising from the sill between the wheels, ringed in "
         'three colours',
     3,
+  ),
+  broadcast(
+    'Broadcast',
+    'A station car: the lower body in one colour under a fine line, '
+        'signal waves ringing out over the rear wheel',
+    3,
   );
 
   const Livery(this.label, this.note, this.colours);
@@ -332,8 +338,19 @@ class LiverySpec {
       bannerIds.contains(banner) ? bannerArtOf(banner, bannerText) : null;
 
   /// The back window's sticker and the side windows' (null: none).
-  Decal? get rearArt =>
-      (stickerIn(rearStickers, rear) ?? stickerIn(sceneStickers, rear))?.art;
+  Decal? get rearArt => rear == rearPictureId
+      ? (wrapPicture == null
+            ? null
+            : wrapPanel(wrapPicture!, Atlas.rearSticker.w.toInt(), 12))
+      : (stickerIn(rearStickers, rear) ?? stickerIn(sceneStickers, rear))?.art;
+
+  /// How big a texel of the back window's sticker is, in metres (the
+  /// picture: a mural the width of the glass).
+  double get rearTexel => rear == rearPictureId ? 0.026 : 0.012;
+
+  /// The back window's sticker that is the wrap's picture (a mural in
+  /// the back window).
+  static const rearPictureId = 'wrapPicture';
   Decal? get windowArt => stickerIn(windowStickers, window)?.art;
 
   /// What a game may want to know (JSON).
@@ -467,7 +484,7 @@ class LiveryPaint {
   /// (null: the body's own paint). ([x], [y]: its page texel, for a
   /// fade's dither.)
   Coat? coat(PanelFace face, double s, double h, double z, int x, int y) {
-    if (wrap.coat(face, s, h, z) case final c?) return c;
+    if (wrap.coat(face, s, h, z, x, y) case final c?) return c;
     if (!isNone) {
       final k = channel(face, s, h, z, x, y);
       if (k != 0) return _coats[k - 1];
@@ -697,6 +714,21 @@ class LiveryPaint {
         final k = (q / 0.3).floor();
         if (q - k * 0.3 > 0.2) return 0;
         return k == 1 ? 2 : 1;
+      case Livery.broadcast:
+        if (top) return 0;
+        final mid = f.sill + (f.belt(fa + arch + 0.3) - f.sill) * 0.46;
+        if ((h - mid).abs() < 0.014) return 2;
+        if (h < mid) return 1;
+        if (!side) return 0;
+        // The waves: rings about a point on the line over the rear
+        // wheel, the nearest the brightest.
+        final dx = s - (ra - 0.04), dy = h - mid;
+        final d = math.sqrt(dx * dx + dy * dy);
+        if (d < 0.06) return 3;
+        for (var k = 1; k <= 3; k++) {
+          if ((d - (0.06 + k * 0.1)).abs() < 0.021) return k.isOdd ? 2 : 3;
+        }
+        return 0;
       case Livery.sunrise:
         // A half sun on the sill between the wheels, three rings round
         // it; the outer ring's ends run on along the sill as a line.
@@ -904,7 +936,11 @@ void paintStickers(
   // enough (a van's side), else across the doors between the wheels.
   // The wrap's character first: lettering and numbers go over it.
   if (spec.wrapPicture case final pic? when spec.wrap != WrapStyle.none) {
-    paintWrapPicture(page, pic, f);
+    if (spec.wrap == WrapStyle.mural) {
+      paintWrapMural(page, pic, f);
+    } else {
+      paintWrapPicture(page, pic, f);
+    }
   }
   final (signS, signRoom, signLow, signTop) = signSpot(f);
   if (signArt(

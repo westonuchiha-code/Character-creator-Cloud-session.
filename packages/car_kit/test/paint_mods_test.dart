@@ -2,11 +2,13 @@
 // pattern and livery on all nine bodies, in the built car and in its
 // exported file (read back).
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:car_kit/car_kit.dart';
 import 'package:car_kit/src/geometry.dart' show Tex;
 import 'package:car_kit/src/paint/page.dart';
+import 'package:car_kit/src/paint/tiles.dart' show mix;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'paint_mods_read.dart';
@@ -656,7 +658,13 @@ void main() {
           plain,
           reason: b.id,
         );
-        for (final style in WrapStyle.values.skip(1)) {
+        for (final style in const [
+          WrapStyle.petals,
+          WrapStyle.starburst,
+          WrapStyle.ribbons,
+          WrapStyle.halftone,
+          WrapStyle.picture,
+        ]) {
           final why = '${b.id} ${style.name}';
           final bare = buildCarModel(wrapped(b.id, style.name)).page!;
           final m = buildCarModel(wrapped(b.id, style.name, pic: pic));
@@ -871,5 +879,196 @@ void main() {
         }
       }
     });
+  });
+
+  group('murals, the broadcast livery and the new decals', () {
+    const one = 0xFFF2D640, two = 0xFFC8302C;
+    const sea = 0xFF2060E0, sand = 0xFFE0B040;
+
+    /// A wide made-up scene: sand under a sea, no clear part.
+    CarPicture scene() {
+      const w = 96, h = 32;
+      final px = Uint32List(w * h);
+      for (var y = 0; y < h; y++) {
+        for (var x = 0; x < w; x++) {
+          px[y * w + x] = y < h ~/ 2 ? sea : sand;
+        }
+      }
+      return CarPicture(w, h, px);
+    }
+
+    CarDesign car(String body, Map<String, String> parts, {CarPicture? pic}) =>
+        _car(
+          body,
+          parts,
+          colors: const {'wrap1': one, 'wrap2': two, 'paint': 0xFF202226},
+        ).withPicture('wrap', pic);
+
+    int near(Uint32List page, Tex t, int c, [int d = 60]) =>
+        _texels(page, t).where((q) => _dist(q, c) < d).length;
+
+    test('they are choices of the wrap, the livery and the stickers', () {
+      final wraps = CarKit.slot('wrap')!.options.map((o) => o.id);
+      expect(wraps, containsAll(['flameMural', 'desertMural', 'mural']));
+      expect(CarKit.slot('livery')!.option('broadcast'), isNotNull);
+      for (final slot in ['stickerQuarter', 'stickerBonnet']) {
+        for (final id in ['cone', 'lolly', 'cherries', 'sunburst']) {
+          expect(CarKit.slot(slot)!.option(id), isNotNull, reason: '$slot $id');
+        }
+      }
+      expect(CarKit.slot('stickerRear')!.option('wrapPicture'), isNotNull);
+      // (The new decals: drawn, cut out round their shapes.)
+      for (final id in ['cone', 'lolly', 'cherries', 'sunburst']) {
+        final art = stickerIn(sceneStickers, id)!.art;
+        final clear = art.px.where((c) => c == 0).length;
+        expect(clear, greaterThan(art.px.length ~/ 12), reason: id);
+        expect(clear, lessThan(art.px.length * 3 ~/ 4), reason: id);
+      }
+    });
+
+    for (final b in carBodies) {
+      test('${b.id}: the murals, the station livery and the decals are on '
+          'the car, both sides, and in the file', () {
+        final plain = buildCarModel(car(b.id, const {})).page!;
+        int changed(Uint32List page, Tex t) {
+          var n = 0;
+          final was = _texels(plain, t).iterator;
+          for (final c in _texels(page, t)) {
+            was.moveNext();
+            if (c != was.current) n++;
+          }
+          return n;
+        }
+
+        // The airbrushed flames and the desert: on both sides alike and
+        // across the back, in shades from one colour to the other; the
+        // front and the top left to the paint.
+        for (final style in [WrapStyle.flameMural, WrapStyle.desertMural]) {
+          final why = '${b.id} ${style.name}';
+          final m = buildCarModel(car(b.id, {'wrap': style.name}));
+          final page = m.page!;
+          for (final t in [Atlas.sideR, Atlas.sideL]) {
+            expect(changed(page, t), greaterThan(900), reason: why);
+            expect(near(page, t, one, 100), greaterThan(40), reason: why);
+            expect(near(page, t, two, 40), greaterThan(40), reason: why);
+            // A shade between the two: sprayed, not two flat colours.
+            final mid = mix(one, two, 0.5);
+            expect(near(page, t, mid, 70), greaterThan(40), reason: why);
+          }
+          expect(
+            changed(page, Atlas.sideR),
+            closeTo(changed(page, Atlas.sideL), 160),
+            reason: why,
+          );
+          expect(changed(page, Atlas.back), greaterThan(100), reason: why);
+          expect(changed(page, Atlas.front), 0, reason: why);
+          expect(changed(page, Atlas.top), 0, reason: why);
+          final frame = modelledBodies[b.id]!.livery;
+          final paint = WrapPaint(style, frame, const [one, two]);
+          for (var u = 0.01; u < 1; u += 0.02) {
+            for (var v = 0.02; v < 1; v += 0.04) {
+              final (s, h, z) = frame.at(PanelFace.sideR, u, v);
+              expect(
+                paint.channel(PanelFace.sideR, s, h, z, 1, 2),
+                paint.channel(PanelFace.sideL, s, h, -z, 1, 2),
+                reason: why,
+              );
+            }
+          }
+          final glb = exportCarGlb(m);
+          _expectPageExported(m, glb, why);
+          final wrap = (glbGameData(glb)['livery']! as Map)['wrap']! as Map;
+          expect(wrap['style'], style.name);
+          expect(wrap['colors'], [one, two]);
+        }
+
+        // The picture mural: nothing without a picture; with one, the
+        // scene wide across each side, both sides the same.
+        expect(buildCarModel(car(b.id, const {'wrap': 'mural'})).page, plain);
+        final m = buildCarModel(
+          car(b.id, const {'wrap': 'mural'}, pic: scene()),
+        );
+        for (final t in [Atlas.sideR, Atlas.sideL]) {
+          expect(near(m.page!, t, sea), greaterThan(250), reason: b.id);
+          expect(near(m.page!, t, sand), greaterThan(250), reason: b.id);
+        }
+        expect(
+          near(m.page!, Atlas.sideR, sea),
+          near(m.page!, Atlas.sideL, sea),
+          reason: b.id,
+        );
+        final glb = exportCarGlb(m);
+        _expectPageExported(m, glb, b.id);
+        final wrap = (glbGameData(glb)['livery']! as Map)['wrap']! as Map;
+        expect(wrap['style'], 'mural');
+        expect(wrap['picture'], isTrue);
+
+        // The back-window mural: the picture on its tile, a piece of
+        // its own in the file, wider than a sticker's.
+        final rear = buildCarModel(
+          car(b.id, const {'stickerRear': 'wrapPicture'}, pic: scene()),
+        );
+        const tile = Tex(224, 160, 32, 12);
+        expect(near(rear.page!, tile, sea), greaterThan(120), reason: b.id);
+        expect(near(rear.page!, tile, sand), greaterThan(120), reason: b.id);
+        double width(CarModel m) {
+          final p = m.pieces.firstWhere((p) => p.name == 'sticker.rear');
+          var lo = double.infinity, hi = -double.infinity;
+          for (var i = 2; i < p.mesh.positions.length; i += 3) {
+            lo = math.min(lo, p.mesh.positions[i]);
+            hi = math.max(hi, p.mesh.positions[i]);
+          }
+          return hi - lo;
+        }
+
+        final small = buildCarModel(car(b.id, const {'stickerRear': 'star'}));
+        expect(width(rear), greaterThan(width(small) * 1.8), reason: b.id);
+        expect(width(rear), lessThan(1.2), reason: b.id);
+        final (json, _) = glbParts(exportCarGlb(rear));
+        expect(
+          (json['nodes']! as List).any(
+            (n) => (n as Map)['name'] == 'sticker.rear',
+          ),
+          isTrue,
+          reason: b.id,
+        );
+        // No picture: no piece.
+        expect(
+          buildCarModel(car(b.id, const {'stickerRear': 'wrapPicture'})).pieces
+              .any((p) => p.name == 'sticker.rear'),
+          isFalse,
+          reason: b.id,
+        );
+
+        // The station livery: its three colours on each side.
+        const c1 = 0xFF2848C8, c2 = 0xFFF2D640, c3 = 0xFFD8306C;
+        final station = buildCarModel(
+          _car(
+            b.id,
+            const {'livery': 'broadcast'},
+            colors: const {
+              'paint': 0xFFF4F1E6,
+              'livery1': c1,
+              'livery2': c2,
+              'livery3': c3,
+            },
+          ),
+        );
+        for (final t in [Atlas.sideR, Atlas.sideL]) {
+          expect(near(station.page!, t, c1), greaterThan(400), reason: b.id);
+          expect(near(station.page!, t, c2), greaterThan(40), reason: b.id);
+          expect(near(station.page!, t, c3), greaterThan(12), reason: b.id);
+        }
+        _expectPageExported(station, exportCarGlb(station), b.id);
+
+        // The new decals: on both rear quarters.
+        for (final id in ['cone', 'lolly', 'cherries', 'sunburst']) {
+          final d = buildCarModel(car(b.id, {'stickerQuarter': id}));
+          for (final t in [Atlas.sideR, Atlas.sideL]) {
+            expect(changed(d.page!, t), greaterThan(40), reason: '${b.id} $id');
+          }
+        }
+      });
+    }
   });
 }

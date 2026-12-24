@@ -2020,7 +2020,7 @@ know is in `gameData`:
   `pinstripes`, `scallops`, `lace`, `woodgrain`, `speedLines`, `waves`,
   `sunset`, `swooshSplit`, `vFront`) and the colours it uses (one or
   two opaque ARGB numbers). `livery.livery` and `livery.colors` are the
-  livery's, as before (new ids: `lightning`, `diagonalBands`,
+  livery's, as before (new ids: `lightning`, `diagonalBands`, `broadcast`,
   `sunrise`). Both are already painted in the picture; the ids are for
   a game that wants to name or sort cars by their paintwork.
 - `livery.number` (the numerals, or null), `livery.numberStyle`
@@ -2037,7 +2037,9 @@ know is in `gameData`:
   reading the right way on each; the words are in the data so a game can
   show a shop's name in a caption or match a van to its shop.
 - **Itasha wrap**: `livery.wrap` (only on a car that has one) is
-  `style` (`petals`, `starburst`, `ribbons`, `halftone`, `picture`),
+  `style` (`petals`, `starburst`, `ribbons`, `halftone`, `picture`, and
+  the airbrushed murals `flameMural`, `desertMural` and `mural`: the
+  picture across each side),
   `colors` (two opaque ARGB numbers) and `picture` (whether a
   character's picture is on it). The backdrop and the picture are
   painted in the body picture like everything else. The picture itself
@@ -2045,7 +2047,9 @@ know is in `gameData`:
   `argb`, base64 of the texels as 32-bit ARGB, little-endian, 0 where it
   is cut away; 96 texels a side at most), so a game that builds cars
   from designs can put its own character on any car: set
-  `pictures.wrap` and a `wrap` style, and build.
+  `pictures.wrap` and a `wrap` style, and build. The back window's
+  sticker `wrapPicture` puts the same picture across the back window: a
+  piece of its own, `sticker.rear`, as every back-window sticker is.
 - `livery.wear` (`showroom`, `scratched`, `weathered`, `rusty`,
   `barnFind`, `primerDoor`) and `livery.dirt`: the condition painted in
   the picture. **Barn find** also rusts the wheels' tiles and fades the

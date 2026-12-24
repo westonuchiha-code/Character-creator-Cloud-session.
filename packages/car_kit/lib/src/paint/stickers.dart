@@ -273,6 +273,60 @@ Decal _wave() => Decal.shape(15, 11, (x, y) {
   return _b;
 }).edged(_n);
 
+Decal _cone() => Decal.shape(11, 18, (x, y) {
+  if (_disc(x, y, 5.5, 1.2, 1.3)) return _r;
+  if (_disc(x, y, 5.5, 5.4, 4.2)) {
+    return _disc(x, y, 3.9, 3.9, 0.9) ? _w : _p;
+  }
+  // The cone: a waffle point.
+  if (y < 7.5) return 0;
+  if ((x - 5.5).abs() > 4.6 * (1 - (y - 7.5) / 10.5)) return 0;
+  final i = x.floor(), j = y.floor();
+  return (i + j) % 3 == 0 || (i - j) % 3 == 0 ? _o : _y;
+}).edged(_k);
+
+Decal _lolly() => Decal.shape(9, 18, (x, y) {
+  // The stick.
+  if (y >= 12) return (x - 4.5).abs() < 1.1 && y < 17.5 ? _y : 0;
+  // The ice: round-topped, three flavours, a bite out of a corner.
+  final ice = ((x - 4.5).abs() < 3.6 && y > 3.8) || _disc(x, y, 4.5, 3.9, 3.6);
+  if (!ice || _disc(x, y, 8.6, 1.2, 2.4)) return 0;
+  return y < 4.6 ? _r : (y < 8.3 ? _w : _c);
+}).edged(_k);
+
+Decal _cherries() => Decal.shape(13, 13, (x, y) {
+  for (final (cx, cy) in const [(3.4, 9.3), (9.5, 8.7)]) {
+    if (_disc(x, y, cx, cy, 3.0)) {
+      return _disc(x, y, cx - 1, cy - 1.1, 0.8) ? _w : _r;
+    }
+  }
+  // The stems, meeting under a leaf.
+  if (_disc(x, y, 9.4, 2.3, 2.0) && y < 3.3) return _g;
+  for (final (ax, ay) in const [(3.4, 6.6), (9.5, 6.0)]) {
+    const bx = 6.8, by = 1.6;
+    final dx = bx - ax, dy = by - ay;
+    final t = (((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)).clamp(
+      0.0,
+      1.0,
+    );
+    final qx = ax + dx * t - x, qy = ay + dy * t - y;
+    if (qx * qx + qy * qy < 0.42) return _g;
+  }
+  return 0;
+}).edged(_k);
+
+Decal _sunburst() => Decal.shape(17, 17, (x, y) {
+  final dx = x - 8.5, dy = y - 8.5;
+  if (dx * dx + dy * dy > 8.5 * 8.5) return 0;
+  // The sea, a glint on it under the sun.
+  if (y > 12.5) return (x - 8.5).abs() < 2.2 && y.floor().isOdd ? _y : _n;
+  final sx = x - 8.5, sy = 12.5 - y;
+  if (sx * sx + sy * sy < 3.6 * 3.6) return _y;
+  // Rays: orange on a teal sky.
+  final a = math.atan2(sy, sx);
+  return (a / (math.pi / 9)).floor().isEven ? _o : _c;
+}).edged(_k);
+
 Decal _die() => Decal.shape(11, 11, (x, y) {
   final corner = (x < 1 || x > 10) && (y < 1 || y > 10) || (x < 0) || (y < 0);
   if (corner) return 0;
@@ -426,6 +480,34 @@ final List<Sticker> sceneStickers = [
     _chevrons,
   ),
   Sticker('ball', 'Ball', StickerKind.scene, 'A violet ball', _eight),
+  Sticker(
+    'cone',
+    'Ice cream cone',
+    StickerKind.scene,
+    'A pink scoop in a waffle cone, a cherry on top',
+    _cone,
+  ),
+  Sticker(
+    'lolly',
+    'Ice lolly',
+    StickerKind.scene,
+    'A three-flavour ice lolly with a bite out of it',
+    _lolly,
+  ),
+  Sticker(
+    'cherries',
+    'Cherries',
+    StickerKind.scene,
+    'Two cherries on their stems',
+    _cherries,
+  ),
+  Sticker(
+    'sunburst',
+    'Sunburst',
+    StickerKind.scene,
+    'A roundel: a sun on the sea, its rays fanning over the sky',
+    _sunburst,
+  ),
 ];
 
 /// The parts makers' labels (all made up): a word and a small mark.

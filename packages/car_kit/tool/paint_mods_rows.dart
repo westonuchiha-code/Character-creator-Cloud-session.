@@ -816,4 +816,107 @@ final paintModSheets = [
         ),
     ],
   ),
+  PaintSheet(
+    'paint_murals',
+    'Car Creator: airbrushed murals, a station livery and new decals, on '
+        'all nine bodies',
+    'Murals are wraps (Livery, Wrap) in two colours of your own. The '
+        'picture mural and the back-window mural use the wrap\'s picture: '
+        'here the cast\'s characters.',
+    [
+      PaintRow(
+        'Airbrushed flames',
+        'Fire from the sills in airbrushed shades, taller toward the tail.',
+        {'wrap': 'flameMural'},
+        colorSets: [
+          {'paint': 0xFF202226, 'wrap1': 0xFFF2D640, 'wrap2': 0xFFC8302C},
+          {'paint': 0xFF1D2B5C, 'wrap1': 0xFF8FF0E0, 'wrap2': 0xFF7030B8},
+          {'paint': 0xFFF4F1E6, 'wrap1': 0xFFF8B8D0, 'wrap2': 0xFFD8306C},
+          {'paint': 0xFF5A1830, 'wrap1': 0xFFFFE08A, 'wrap2': 0xFFE8742A},
+          {'paint': 0xFF202226, 'wrap1': 0xFFB6E04A, 'wrap2': 0xFF1E8C8A},
+        ],
+        views: ['side', '', 'side', '', 'side', '', 'side', '', 'side'],
+      ),
+      PaintRow(
+        'Desert sunset',
+        'A scene the length of the car: sky, a low sun, mesas, cactus.',
+        {'wrap': 'desertMural'},
+        colorSets: [
+          {'paint': 0xFFF4F1E6, 'wrap1': 0xFFF2D640, 'wrap2': 0xFFD8306C},
+          {'paint': 0xFF202226, 'wrap1': 0xFFE8742A, 'wrap2': 0xFF7030B8},
+          {'paint': 0xFF8FD8E8, 'wrap1': 0xFFF8B8D0, 'wrap2': 0xFF2848C8},
+          {'paint': 0xFFF2D640, 'wrap1': 0xFFFFE08A, 'wrap2': 0xFF1E8C8A},
+        ],
+        views: ['side', '', 'side', 'rearLeft', 'side', '', 'side', '', 'side'],
+      ),
+      PaintRow(
+        'Picture mural',
+        'Your picture across the doors, misted at its edges.',
+        {'wrap': 'mural'},
+        colorSets: [
+          {'paint': 0xFF202226},
+          {'paint': 0xFFF4F1E6},
+          {'paint': 0xFF7030B8},
+          {'paint': 0xFF1E8C8A},
+        ],
+        view: 'side',
+        people: _cast,
+      ),
+      PaintRow(
+        'Back-window mural',
+        'Back window sticker: Your picture.',
+        {'wrap': 'mural', 'stickerRear': 'wrapPicture'},
+        colorSets: [
+          {'paint': 0xFFD8306C},
+          {'paint': 0xFF2848C8},
+          {'paint': 0xFFF4F1E6},
+        ],
+        view: 'rearLeft',
+        people: _cast,
+      ),
+      PaintRow(
+        'Broadcast livery',
+        'A station car: lower body in colour, signal waves at the tail.',
+        {'livery': 'broadcast'},
+        colorSets: [
+          {
+            'paint': 0xFFF4F1E6,
+            'livery1': 0xFF2848C8,
+            'livery2': 0xFFF2D640,
+            'livery3': 0xFFC8302C,
+          },
+          {
+            'paint': 0xFFF2D640,
+            'livery1': 0xFF202226,
+            'livery2': 0xFFF4F1E6,
+            'livery3': 0xFFD8306C,
+          },
+          {
+            'paint': 0xFF8FD8E8,
+            'livery1': 0xFF7030B8,
+            'livery2': 0xFFF4F1E6,
+            'livery3': 0xFFE8742A,
+          },
+        ],
+        views: ['side', '', 'side', '', 'side', '', 'side', '', 'side'],
+      ),
+      for (final (id, name) in [
+        ('cone', 'Ice cream cone'),
+        ('lolly', 'Ice lolly'),
+        ('cherries', 'Cherries'),
+        ('sunburst', 'Sunburst'),
+      ])
+        PaintRow(
+          'Decal: $name',
+          'On the rear quarters and the bonnet.',
+          {'stickerQuarter': id, 'stickerBonnet': id},
+          colorSets: [
+            {'paint': 0xFFF4F1E6},
+            {'paint': 0xFFF8B8D0},
+            {'paint': 0xFF8FD8E8},
+          ],
+          view: 'side',
+        ),
+    ],
+  ),
 ];

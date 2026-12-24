@@ -981,6 +981,13 @@ abstract final class CarKit {
       'Back window sticker',
       [
         const CarOption('none', 'None'),
+        const CarOption(
+          LiverySpec.rearPictureId,
+          'Your picture',
+          note:
+              'The wrap\'s picture (Livery, Wrap) filling the back '
+              'window: a mural',
+        ),
         for (final s in rearStickers) CarOption(s.id, s.label, note: s.note),
         for (final s in sceneStickers) CarOption(s.id, s.label, note: s.note),
       ],

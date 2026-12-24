@@ -78,7 +78,8 @@ List<CarPiece> hatchWindowStickers(LiverySpec spec) {
   }
 
   if (spec.rearArt case final art?) {
-    const texel = 0.012, lean = 0.152 / 0.485;
+    const lean = 0.152 / 0.485;
+    final texel = spec.rearTexel;
     Vector3 h(double y, double z) => _S.at(_S.hatchS(y) - 0.012 + _off, y, z);
     final w2 = art.w * texel / 2;
     const top = 1.265;

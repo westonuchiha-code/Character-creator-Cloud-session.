@@ -1083,7 +1083,21 @@ Categories and pages:
   instead, and **Take the picture off** removes it. The picture is saved
   inside the car, so the car still has it on another device and in every
   export. It fits all nine bodies; numbers, script and signwriting go
-  over it), Lettering (a
+  over it. The wrap also has three **airbrushed murals**: **Airbrushed
+  flames** (fire rising from the sills in sprayed shades from the first
+  colour at its heart to the second at its tips, taller toward the
+  tail), **Desert sunset** (a scene the length of the car: a sky shading
+  from the first colour at the horizon to the second, a low sun, mesas
+  and cactus in silhouette, misting away at the nose) and **Picture
+  mural** (your picture as tall as the doors across each side, soft at
+  its edges, no backdrop; a wide picture fills the whole side between
+  the wheels). **Back window sticker: Your picture** fills the back
+  window with the same picture. Under Livery there is a **Broadcast**
+  livery too (a station car: the lower body in one colour under a fine
+  line, signal waves ringing out over the rear wheel, three colours).
+  New decals for the rear quarters, the bonnet and the back window: Ice
+  cream cone, Ice lolly, Cherries and Sunburst (a sun on the sea in a
+  roundel)), Lettering (a
   big **Script** along each side in your own words: Handwriting,
   Blackletter, Comic or Arcade; and a trade's **Signwriting**: an Arched
   name, an Oval badge, a Framed panel or a Menu board, from the name and

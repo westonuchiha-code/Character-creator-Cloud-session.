@@ -15,6 +15,7 @@ import 'finish.dart';
 import 'livery.dart';
 import 'page.dart';
 import 'stickers.dart';
+import 'tiles.dart';
 
 /// A wrap's backdrop, in the wrap's two colours (the channels 'wrap1'
 /// and 'wrap2') and white.
@@ -38,7 +39,23 @@ enum WrapStyle {
     'Printed dots: a field of colour at the tail breaking into dots '
         'that shrink to nothing',
   ),
-  picture('Picture only', 'Just the character, no backdrop');
+  flameMural(
+    'Airbrushed flames',
+    'Fire rising from the sills in airbrushed shades, the first colour '
+        'at its heart, the second at its tips',
+  ),
+  desertMural(
+    'Desert sunset',
+    'An airbrushed scene the length of the car: the sky shading from '
+        'the first colour at the horizon to the second, a low sun, mesas '
+        'and cactus in silhouette',
+  ),
+  picture('Picture only', 'Just the character, no backdrop'),
+  mural(
+    'Picture mural',
+    'Your picture airbrushed across the whole side, soft at its edges '
+        '(a wide picture suits it); no backdrop',
+  );
 
   const WrapStyle(this.label, this.note);
   final String label, note;
@@ -90,23 +107,47 @@ class WrapPaint {
   WrapPaint(this.style, this.f, List<int> colors)
     : coats = [
         // (Printed vinyl: a plain gloss, whatever the paint under it.)
-        for (final c in [...colors.take(2), 0xFFF6F4EE])
+        for (final c in [
+          ...colors.take(2),
+          0xFFF6F4EE,
+          // (An airbrush's shades: six from the first colour to the
+          // second, then a silhouette's dark and a far one's.)
+          for (var i = 0; i < 6; i++) mix(colors[0], colors[1], i / 5),
+          shade(colors[1], 0.24),
+          mix(colors[1], shade(colors[1], 0.24), 0.55),
+        ])
           Coat(PaintFinish.solid, c | 0xFF000000),
       ];
 
   final WrapStyle style;
   final LiveryFrame f;
 
-  /// The wrap's first and second colour and its white.
+  /// The wrap's first and second colour and its white (1 to 3), six
+  /// shades from the first to the second (4 to 9), a silhouette's dark
+  /// (10) and a far silhouette's (11).
   final List<Coat> coats;
 
-  bool get isNone => style == WrapStyle.none || style == WrapStyle.picture;
+  bool get isNone =>
+      style == WrapStyle.none ||
+      style == WrapStyle.picture ||
+      style == WrapStyle.mural;
 
-  Coat? coat(PanelFace face, double s, double h, double z) {
+  /// ([x], [y]: the point's page texel, for an airbrushed shade's
+  /// dither.)
+  Coat? coat(
+    PanelFace face,
+    double s,
+    double h,
+    double z, [
+    int x = 0,
+    int y = 0,
+  ]) {
     if (isNone) return null;
-    final k = channel(face, s, h, z);
+    final k = channel(face, s, h, z, x, y);
     return k == 0 ? null : coats[k - 1];
   }
+
+  static const _bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
   /// One motif to a cell of a [pitch] grid over ([p], [q]), each at its
   /// own place in its cell, kept where [keep] of its own number allows:
@@ -133,8 +174,18 @@ class WrapPaint {
     return 0;
   }
 
-  /// 0: the paint shows; 1, 2: the wrap's colours; 3: white.
-  int channel(PanelFace face, double s, double h, double z) {
+  /// 0: the paint shows; 1, 2: the wrap's colours; 3: white; 4 and up:
+  /// an airbrush's shades (see [coats]).
+  int channel(
+    PanelFace face,
+    double s,
+    double h,
+    double z, [
+    int x = 0,
+    int y = 0,
+  ]) {
+    // (A texel's own share of a shade's step: -0.5 to 0.5.)
+    final dither = (_bayer[(y & 3) * 4 + (x & 3)] + 0.5) / 16 - 0.5;
     final side = face == PanelFace.sideR || face == PanelFace.sideL;
     final top = face == PanelFace.top;
     if (face == PanelFace.front) return 0;
@@ -154,8 +205,64 @@ class WrapPaint {
     final whole = top ? 0.0 : (face == PanelFace.back ? 1.0 : cover(s));
     final (cs, _, clow, ctop) = signSpot(f);
     switch (style) {
-      case WrapStyle.none || WrapStyle.picture:
+      case WrapStyle.none || WrapStyle.picture || WrapStyle.mural:
         return 0;
+      case WrapStyle.flameMural:
+        if (top) return 0;
+        // Tongues of fire from the body's foot, blown back as they
+        // rise, tall at the tail and low at the nose.
+        final up = h - f.base;
+        final pp = p - up * 0.75;
+        double tongue(double k, double ph) =>
+            math.pow(math.sin(pp * k + ph).abs(), 0.7).toDouble();
+        final lick =
+            0.3 +
+            0.45 * tongue(5.3, 0.4) * tongue(2.1, 1.3) +
+            0.25 * tongue(11.0, 2.2);
+        final tall =
+            (f.belt(side ? s : l - 0.1) - f.base) *
+            (side ? 0.4 + 0.75 * cover(s + 0.3) : 1.1);
+        final t = up / (tall * lick);
+        if (t < 0 || t >= 1) return 0;
+        return 4 + (t * 6 + dither * 0.9).floor().clamp(0, 5);
+      case WrapStyle.desertMural:
+        if (top) return 0;
+        // (Sprayed on: its front edge fades out in a mist.)
+        if (whole <= 0 || (whole < 1 && dither + 0.5 > whole)) return 0;
+        final horizon = f.sill + 0.15;
+        // The ground, a cactus here and there.
+        if (q < horizon + 0.012 * math.sin(p * 3.7)) return 10;
+        final cell = (p / 0.62).floor();
+        if (_hash(cell, 3, seed) < 0.6) {
+          final cx = (cell + 0.3 + 0.4 * _hash(cell, 4, seed)) * 0.62;
+          final dx = p - cx, dy = q - horizon;
+          final arm = _hash(cell, 5, seed) < 0.5 ? 1.0 : -1.0;
+          if (dx.abs() < 0.022 && dy < 0.17) return 10;
+          if ((dy - 0.075).abs() < 0.016 && dx * arm > 0 && dx * arm < 0.07) {
+            return 10;
+          }
+          if ((dx * arm - 0.062).abs() < 0.016 && dy > 0.075 && dy < 0.13) {
+            return 10;
+          }
+        }
+        // Mesas: a near range, flat-topped, and a far one.
+        final v = math.sin(p * 2.3 + 1.0) + 0.6 * math.sin(p * 5.1 + 0.3);
+        final near = v > 0.75 ? 0.12 : (v > 0.45 ? 0.085 : 0.0);
+        if (q < horizon + near) return 10;
+        final w2 = math.sin(p * 1.4 + 4.0) + 0.5 * math.sin(p * 3.9 + 2.0);
+        final far = w2 > 0.5 ? 0.2 : (w2 > 0.1 ? 0.15 : (w2 > -0.4 ? 0.06 : 0));
+        // The sun: low behind the far range, sliced by bars of sky
+        // toward its foot.
+        final (sp, sq) = side ? (cs, horizon + 0.1) : (7.3, horizon + 0.1);
+        final ds = math.sqrt((p - sp) * (p - sp) + (q - sq) * (q - sq));
+        final bar = ((q - horizon) / 0.03).floor();
+        final sun = ds < 0.19 && (q > sq || bar.isEven);
+        if (q < horizon + far) return 11;
+        if (sun) return 3;
+        // The sky.
+        final skyTop = math.max(f.belt(side ? s : l - 0.1), horizon + 0.3);
+        final t = ((q - horizon) / (skyTop - horizon)).clamp(0.0, 0.999);
+        return 4 + (t * 6 + dither * 0.9).floor().clamp(0, 5);
       case WrapStyle.petals:
         // Blossoms: thick where the field is, thinner before it, a few
         // on the roof and the bonnet.
@@ -289,13 +396,47 @@ class WrapPaint {
 /// [pic] drawn [w] x [h] texels (each the middle of the part of the
 /// picture it covers), cut where the picture is, with a die-cut white
 /// edge a texel wide round it.
-Decal wrapArt(CarPicture pic, int w, int h) {
+Decal wrapArt(CarPicture pic, int w, int h) => _scaled(
+  pic,
+  w,
+  h,
+  0,
+  0,
+  pic.w.toDouble(),
+  pic.h.toDouble(),
+).edged(0xFFF6F4EE);
+
+/// [pic] filling a panel [w] x [h] texels: the middle of it (of a tall
+/// picture: a little above the middle, where a face is), cropped to the
+/// panel's shape; no edge.
+Decal wrapPanel(CarPicture pic, int w, int h, {double texel = 1}) {
+  // (texel: how much wider than tall a texel of the panel is.)
+  final shape = w * texel / h;
+  var sw = pic.w.toDouble(), sh = pic.h.toDouble();
+  if (sw / sh > shape) {
+    sw = sh * shape;
+  } else {
+    sh = sw / shape;
+  }
+  return _scaled(pic, w, h, (pic.w - sw) / 2, (pic.h - sh) * 0.38, sw, sh);
+}
+
+/// The part of [pic] from ([sx], [sy]), [sw] x [sh], drawn [w] x [h].
+Decal _scaled(
+  CarPicture pic,
+  int w,
+  int h,
+  double sx,
+  double sy,
+  double sw,
+  double sh,
+) {
   final d = Decal(w, h);
   for (var y = 0; y < h; y++) {
     for (var x = 0; x < w; x++) {
       // (The average of the picture's texels under this one.)
-      final x0 = x * pic.w / w, x1 = (x + 1) * pic.w / w;
-      final y0 = y * pic.h / h, y1 = (y + 1) * pic.h / h;
+      final x0 = sx + x * sw / w, x1 = sx + (x + 1) * sw / w;
+      final y0 = sy + y * sh / h, y1 = sy + (y + 1) * sh / h;
       var r = 0.0, g = 0.0, b = 0.0, n = 0.0, all = 0.0;
       for (var j = y0.floor(); j < y1.ceil(); j++) {
         for (var i = x0.floor(); i < x1.ceil(); i++) {
@@ -320,7 +461,56 @@ Decal wrapArt(CarPicture pic, int w, int h) {
           (b / n).round();
     }
   }
-  return d.edged(0xFFF6F4EE);
+  return d;
+}
+
+/// Paints [pic] as a mural on each of [page]'s sides: across the doors
+/// between the wheels from the sill to the windows' foot (a blank box
+/// side: all of it over the wheel), its edges misted away.
+void paintWrapMural(Page page, CarPicture pic, LiveryFrame f) {
+  final b = f.body;
+  final tx = f.length / Atlas.sideR.w;
+  final ty = (f.frame.y1 - f.frame.y0) / Atlas.sideR.h;
+  final (cs, room, low, top) = signSpot(f);
+  final arch = b.archRadius;
+  final boxed = low > f.sill + 0.2;
+  final s0 = boxed ? cs - room / 2 : b.frontAxleS + arch + 0.04;
+  final s1 = boxed
+      ? math.min(f.length - 0.12, cs + room / 2 + 0.5)
+      : b.rearAxleS - arch - 0.04;
+  final y0 = boxed ? low : f.sill + 0.03;
+  final w = math.max(6, ((s1 - s0) / tx).round());
+  final h = math.max(4, ((top + 0.02 - y0) / ty).round());
+  // As tall as the panel; a wide picture's middle, a narrow one whole.
+  final full = math.max(4, (h * (ty / tx) * pic.w / pic.h).round());
+  final art = full > w
+      ? wrapPanel(pic, w, h, texel: tx / ty)
+      : _scaled(pic, full, h, 0, 0, pic.w.toDouble(), pic.h.toDouble());
+  final aw = art.w;
+  // The mist: fewer texels kept toward each edge.
+  const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  for (var y = 0; y < h; y++) {
+    for (var x = 0; x < aw; x++) {
+      final edge = math.min(
+        math.min(x, aw - 1 - x) / 4.0,
+        math.min(y, h - 1 - y) / 2.0,
+      );
+      if (edge < 1 && (bayer[(y & 3) * 4 + (x & 3)] + 0.5) / 16 > edge + 0.2) {
+        art.px[y * aw + x] = 0;
+      }
+    }
+  }
+  for (final face in [PanelFace.sideR, PanelFace.sideL]) {
+    final (x, y) = f.texel(face, (s0 + s1) / 2, (top + 0.02 + y0) / 2);
+    stampDecal(
+      page,
+      art,
+      x,
+      y,
+      flip: face == PanelFace.sideR,
+      within: LiveryFrame.region(face),
+    );
+  }
 }
 
 /// Paints the wrap's character [pic] on [page]: on each side where a
