@@ -529,7 +529,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 
 ## OVERNIGHT ORDER (owner, 2026-12-24, verbatim: "I'm just going to go ahead and approve you finishing the list so that in the morning I can wake up to being able to start new stuff okay? Keep going one at a time though don't just start everything at once just one at a time until everything is finished make sure you save your work cuz I might not respond for 12 hours")
 Running now: realistic heads (Fable), skirt/cloth (Fable, background), car fronts plate fix + commit (Fable).
-Then ONE new job at a time, each started only when one finishes, commit after each, push now and then (standing yes):
+Then ONE new job at a time, each started only when one finishes, commit after each; push ONLY when the owner says so, asked at 15-20 commits:
 1. Energy phase 2: shrink the big wave's glow, run the unrun tests one by one, re-make sheets, commit (Opus; notes scratchpad/energy/NOTES_phase2.txt).
 2. Paintbrush: commit the build-out as is (no face work), then brush moves (Fable, approved).
 3. Outdoor fixes (Fable, approved): night lighting, wet roads, shadows, skies, backdrops, one at a time, sheets sent each.
