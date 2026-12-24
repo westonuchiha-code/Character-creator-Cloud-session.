@@ -540,3 +540,4 @@ Then ONE new job at a time, each started only when one finishes, commit after ea
 FABLE: owner, 2026-12-24, verbatim: "I also approve the use of fable for just all the projects you use to tonight". So every job in this overnight order may use Fable (tonight only; FABLE SCOPE: each Fable agent does only its own job).
 Not tonight (new stuff for the morning): 10n3 realistic accessories/shoes/clothes/hair, garage decorations.
 22. ANSWERED: plate fix "Yeah the plates look good, save them"; car agent commits, then Japan step c.
+23. 10m2 taxi/patrol: committed 72772b9 (creator page, EXPORTS, MANUAL); car_kit/car_test/clip_studio/test_track pass. Still to run on a quiet machine: creator export_standard, glb_colour, glb_moves, room_track, triangles, car_pad_test. Worktree scratchpad/wt to remove later.
