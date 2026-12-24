@@ -1449,7 +1449,7 @@ it takes (`packages/car_kit/test/glb_export_test.dart`; review sheet:
 | Parts that open | each its own node at its hinge (`door.right`, `door.left`, `bonnet`, `hatch`..., as the body has them), its pieces under it; `extras: {opens: true, axis, openAngle}` (turn about `axis` through the node by `openAngle` radians), or `slide` (how far a sliding door moves, metres) |
 | Wheels | at their hubs, `extras: {wheel: true, axis: 'X', steer, radius, width, drive, tyre, tread}` (front wheels steer; `radius`: the tyre's, `width`: its width along the axle, metres; `drive`: the engine drives it; `tyre`: the Car Creator's tyre, `tread`: its tread id, which skid marks it leaves, see Skid marks); each wheel also has its flat and bare-rim states, hidden unless the design shows them (Cars: Tyres); a steered calliper `extras: {steer: true}` |
 | Seats | an empty node a seat, `seat_<id>` (`seat_front.right`...), at the hip spot; extras: `attach: 'seat'`, `seat`, `driver`, `row`, `halfWidth`, `cushionY`, `recline`, `maxRecline`, `maxDrop`, `slideForward` / `slideBack` (the driver's seat only), `cushion` / `back` (the seat's piece nodes), `reclineAxis` (the backrest turns about it), `tallestFits`, `shortestDrives` (the driver's) |
-| Lamps | each lamp piece `extras: {lamp, side, litNode}` (`lamp`: `head`, `high`, `indicator`, `tail`, `reverse`, `fog`, `roof`, `dash`, `glow`, `dashGlow`); beside it, hidden, `<piece>.lit`: the same triangles on the lit page (`car lit`, `cabin lit`; the glow lamps in the glow's colour) |
+| Lamps | each lamp piece `extras: {lamp, side, litNode}` (`lamp`: `head`, `high`, `indicator`, `tail`, `reverse`, `fog`, `roof`, `dash`, `glow`, `dashGlow`, and a taxi's or a patrol car's `sign`, `beacon`, `meter`: Cars: Taxi and patrol parts); beside it, hidden, `<piece>.lit`: the same triangles on the lit page (`car lit`, `cabin lit`; the glow lamps in the glow's colour) |
 | Engine bay | hidden under `engineBay` (`extras: {bay: true, shownWhenOpen}`): shown while `shownWhenOpen` (the `bonnet`, or `engineCover` for a body that shows its engine cut away) is open |
 | Underglow | its light on the ground, hidden under `underglow`: the glow's colour fading out (the `glow` picture's alpha, blended), shown while the glow is on |
 | Materials | unlit; `car` (the body's page: paint, livery, stickers, plates, wear, kit parts) and `cabin` (the interior's and the engine's page), the baked light in `COLOR_0` (linear, 16 bits); glass, lenses, films and clear plastic their tint, blended (`alphaMode: BLEND`), with `extras.clear` (`tint`, `cover`, `edge`, `shine`: how the creator draws them see-through; engine3d's loader reads it, and draws any BLEND material as clear glass or plastic without it) |
@@ -1543,7 +1543,9 @@ Switching, as the creator does: which lamps light for which switch is
 car_kit's `CarLights.level` (headlamps on low and high beam, `high` only
 on high beam, indicators while blinking on their side, tail lamps dim
 with the lights on and full on the brakes, reverse, fogs, roof, the
-dials with the lights or the ignition, the glow lamps with the glow). A
+dials with the lights or the ignition, the glow lamps with the glow; a
+taxi's sign and meter and a patrol car's beacons with their own
+switches, Cars: Taxi and patrol parts). A
 lit lamp hides its piece and shows its `litNode`. car_kit's
 `CarGlbSwitches` does it on a car read with engine3d's loader (`lights`,
 `bayShown`); checked against the creator, triangle for triangle, with
@@ -1993,6 +1995,91 @@ every piece's nodes in the file and in its part's wrecked stage, its
 centre the loaded nodes' box, sane masses, `out` up and away). Review
 sheet: `racing_fx_sheet_test.dart` MODE=breakoff (a wreck throwing every
 piece by its `out`, mass and order, its debris at its impact seat).
+
+### Cars: Taxi and patrol parts
+
+A car can carry a taxi's or a patrol car's parts (master list 10m2), on
+every body with a roof (the fare meter: every body with a cabin). They
+are the Car Creator's **Taxi & patrol** category: design slots
+`roofSign` (`none`, `taxiLantern`, `taxiGlobe`, `patrolBar`, `patrolVee`
+(the swept light bar), `beacon` (one beacon on a magnet foot, over the
+driver)), `fareMeter` (`none`, `dash`) and `doorCrest` (`none`,
+`crestLantern`, `crestChecker`, `crestPatrol`, `crestTower`,
+`crestLeaf`: made-up marks, painted on the middle of each front door;
+a race number has that place first), and colours `sign` (the sign's
+lens), `signMark` (the mark on it), `beacon` (a light bar's left half,
+a single beacon) and `beacon2` (a light bar's right half). A sign or a
+bar takes the roof rack's place. The push bar is a front bumper
+(`bumperF: pushBar`); the liveries `cabBand`, `cabDoors`,
+`patrolHalves` and `patrolBand` are the livery's (`livery`). The
+ready-made looks (car_kit's `taxiLooks`, `patrolLooks`) are colourways
+with these parts: a design that used one is a plain design.
+
+**Nodes** (only those the car has):
+
+| Node | What |
+|---|---|
+| `roof.sign` | what the sign, the bar or the beacon stands on: its stand and feet (cut to the roof's slope, on the roof's true surface) and the bar's siren speaker |
+| `light.sign` | a taxi sign's lens with its mark (lamp `sign`) |
+| `light.beacon.left`, `light.beacon.right` | a light bar's two halves (lamp `beacon`, `side` -1 / 1) |
+| `light.beacon` | a single beacon (lamp `beacon`, `side` 0) |
+| `light.meter` | the fare meter on the dash, before the passenger, turned to the driver; its display is the lamp (lamp `meter`, on the `cabin` page) |
+| `pushbar` | the push bar on the front bumper |
+
+Each lamp has its lit look beside it, hidden: `light.sign.lit`,
+`light.beacon.left.lit`, `light.beacon.right.lit`, `light.beacon.lit`,
+`light.meter.lit` (`extras: {litOf, lamp, visible: false}`), as every
+lamp (Cars: `<name>.glb`, Lamps). The lit sign is hot at its middle,
+its mark a dark shape on it; a lit beacon is its colour at full; the
+meter's lit display is its digits' glow (`0xFFFF6A30`). They are also
+in `gameData.lights` (kinds `sign`, `beacon`, `meter`, each with its
+`node`, `litNode`, `position`, `color`).
+
+**Switches** (car_kit's `CarLights`; `CarGlbSwitches.lights` does them
+on a car read from the .glb, as the creator does): `sign` (the sign
+lit), `meter` (the meter's display on), `beacon` (the beacons on),
+`beaconLeft` and `beaconRight` (which halves are lit while `beacon` is
+on; a single beacon goes with `beaconLeft`). Steady: `beacon` with both
+halves. All off to start; `CarLights.toJson` leaves them out while off.
+
+**`gameData.service`** (absent on a car with none of these parts):
+
+| Key | Value |
+|---|---|
+| `roof` | the `roofSign` choice |
+| `role` | `taxi` (a taxi sign, or a fare meter with no patrol light) or `patrol` (a light bar or a beacon); absent for a crest alone |
+| `crest` | the door crest's id, when there is one |
+| `sign` | `nodes` (`["light.sign"]`), `color` (the lens, ARGB), `mark` (the mark's colour), `states` (`off`, `lit`) |
+| `meter` | `nodes` (`["light.meter"]`), `color` (the display's glow), `states` (`off`, `lit`) |
+| `beacon` | `nodes` by side (`left`, `right` for a bar; `middle` for a single beacon), `colors` (`left`, `right`: ARGB), `modes` (`off`, `steady`, `flash`), `pattern` (the pattern the car starts with: `alternate` for a bar, `sweep` for a beacon), `patterns` (every pattern, by id) |
+
+Each of `patterns` is `{label, stepMs, steps}`: `steps` is a list of
+`[left, right]` (1 lit, 0 dark), each step `stepMs` milliseconds long,
+round and round. The patterns: `alternate` (side to side, 280 ms a
+step), `double` (two quick flashes a side, 70 ms), `together` (both
+halves on and off, 240 ms) and `sweep` (a turning beacon: on, a short
+dark, 150 ms).
+
+**How a game flashes them.** Which mode, which pattern, when the sign is
+lit (for hire, hired, off duty) and when the meter runs are the game's
+choices: the file carries every lamp's lit look and every pattern, and
+the creator decides none of them (its Lamps page only previews them). To
+flash: take a pattern from `patterns` (`pattern` is only where the car
+starts; any of them goes on any car), keep the time `t` (ms) since the
+flashing began, and each frame take step `steps[(t ~/ stepMs) %
+steps.length]`; show `light.beacon.left.lit` (and `light.beacon.lit`)
+while its `left` is 1, `light.beacon.right.lit` while its `right` is 1,
+hiding each lamp's own node while its lit node shows. With car_kit:
+`BeaconPattern.lights(lights, t)` gives the `CarLights` for that moment.
+Steady: both lit. Off: both dark. A game may make patterns of its own the
+same way.
+
+Checked on every body (`packages/car_kit/test/service_test.dart`: the
+registry, the paint, every look whole on every body, the export read
+back and switched, every pattern step; `service_flush_test.dart`: draw
+order on every body, lamps off and lit, doors shut and open; the
+creator's page: `apps/character_creator/test/car_test.dart`). Review
+sheet: `packages/car_kit/tool/service_sheet_test.dart`.
 
 ## Monsters: `<name>.glb`
 

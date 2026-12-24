@@ -859,6 +859,43 @@ Categories and pages:
 - **Rear**: bumper, exhaust.
 - **Aero**: Sides (skirts, over-fenders, mirrors, visors), Aero (bonnet,
   wing, louvres, finish), Roof (roof rack, snorkel).
+- **Taxi & patrol**: a taxi's or a patrol car's parts, on every body
+  with a roof (the meter: every body with a cabin). **Parts**: the
+  **Taxi and patrol** row is what stands on the roof, in the roof rack's
+  place (take the rack off first): Taxi lantern (a wide lantern sign
+  across the roof, its mark front and back), Taxi globe (a round lamp on
+  a collar, a band round it), Patrol light bar (two long lenses and a
+  siren speaker between them, on a raised stand), Swept light bar (its
+  lenses swept back from the speaker) or Beacon (one round beacon on a
+  magnet foot, over the driver). Each stands level on the roof's true
+  surface, on feet cut to its slope. Then its colours: **Taxi sign** (the
+  lens), **Sign mark** (the mark on it), **Beacon** (a bar's left half, a
+  single beacon) and **Beacon second colour** (a bar's right half: red
+  and blue, or one colour twice). **Door crest**: a made-up mark on the
+  middle of each front door (Cab lantern crest, Checker shield, Patrol
+  shield, Watchtower roundel, Ranger leaf; no real force's or company's); a race number takes
+  that place first. **Fare meter**: a meter on the dash before the
+  passenger, turned to the driver (the camera opens the doors). The
+  **push bar** is with the front bumpers (Front), and the four taxi and
+  patrol liveries with the liveries (Livery): Cab band (a chequered
+  band right round the car), Cab panels (the side between the wheels in
+  a second colour, a stripe at its foot), Patrol two-tone (the lower
+  body, the bonnet and the tail in a second colour) and Patrol band (a
+  wide band along the side, hashed at the tail). **Looks**: ready-made
+  **Taxi looks** (Sunflower, Mint, Tangerine, Plum, Sky and Night Cab)
+  and **Patrol looks** (Panda Patrol, Harbour Patrol, Night Watch,
+  Orchard Ranger, Violet Beat): each sets the paint, the livery and its
+  colours, the sign's or the beacons' colours and the parts that make
+  it (the roof's sign, the crest, the livery; a taxi's meter, a patrol
+  car's push bar), on any body; afterwards each part is yours to change.
+  **Lamps**: switches to see them lit: **Sign lit**, **Meter on** and
+  **Beacons** (Off, Steady, Flashing), and **Flash pattern** (Side to
+  side, Double flash, Together, Sweep; picking one flashes it). Only the
+  rows for the parts the car has show. They are a preview: in a game,
+  the game decides when the sign is lit, when the meter runs and how
+  the beacons flash, and the car's `.glb` carries every lamp's lit look
+  and every flash pattern for it (EXPORTS.md, Cars: Taxi and patrol
+  parts).
 - **Lights**: Lamps (headlights, covers, fog lamps, taillights) and Glow
   (underglow, dash glow, glow colour). Lit, a tail lamp is a deeper,
   brighter red than unlit (never pink), on every taillight style; an LED
